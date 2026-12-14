@@ -3963,6 +3963,37 @@
     "PRabahy"
    ],
    "issue": 175897
+  },
+  "mo-392856": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://mathoverflow.net/questions/392856",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-392856.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-392856.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186089"
+   ],
+   "reason": "Community review (issue 186089): The formal statement misrepresents the MathOverflow question by omitting the Galois-equivariant (or pulled-back-from-S) structure on the coefficient sheaf, turning a true statement about hypercover descent spectral sequences into a trivially false claim about arbitrary families of abelian groups. In addition, the actual question was already answered affirmatively on the MathOverflow thread. Source: https://mathoverflow.net/questions/392856 In the original question (\"Galois-action on spectral sequence\"), the author asks whether the descent spectral sequence for a proper surjective hypercover $X_\\bullet \\to S$ over $k$ is Galois-equivariant (discussing Galois representations of unequal weight and Tate twists). A Galois action on $H^*(S_{\\bar{k}}, \\mathcal{F})$ requires $\\mathcal{F}$ to be pulled back from $S$ or equipped with a Galois-equivariant structure; under that standard setting, Denis Nardin answered in the MathOverflow comments: \"Yes it is Galois-equivariant because the construction of the descent spectral sequence is natural in the proper surjective hypercover, as can be immediately verified from the construction.\" In `statements/mo-392856.lean`, hypercovers and spectral seq…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186089
+  },
+  "oeis-a002410": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186503"
+   ],
+   "reason": "Community review (issue 186503): Source (OEIS A002410 comment): \"Noninteger rationals of the form m/2^bigomega(m) that can be used to approximate this sequence, i.e. a(n) ~~ 2*Pi*A374074(n)/2^bigomega(A374074(n)) - n/2 +- (...), where '~~' means 'close to'.\" This is an informal heuristic with an unspecified error term, about a(n) = round(Im of the n-th zero). Lean (statements/oeis-a002410.lean): `Statement` is a conjunction whose only clause mentioning ζ is `∀ᶠ n in atTop, ∀ z : ℂ, PositiveZero z → (n+1:ℕ)/4 ≤ (⌊z.im+1/2⌋₊:ℝ) - prediction g c n`. 1. It quantifies over every zero z, not the n-th zero: a(n) does not occur anywhere in the statement. 2. The same `Statement` asserts `Tendsto (fun n = prediction g c n/(n+1)) atTop (𝓝 (-1/2))`. Hence -prediction g c n ≥ (n+1)/4 for all large n. Since z.im 0, ⌊z.im+1/2⌋₊ ≥ 0, and the zero clause holds for every z without using any property of ζ. With PositiveZero replaced by any predicate, the statement remains provable. So the formal statement carries no information about the zeros of ζ. It cannot count as solving the OEIS conjecture. The source's \"~~ ... +- (...)\" has no precise error term, so it is not formalizable as stated without choosing one; a faithful version wou…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "dchaplinsky"
+   ],
+   "issue": 186503
   }
  },
  "known": {
@@ -13161,6 +13192,98 @@
     "jswiergo"
    ],
    "issue": 183633
+  },
+  "oeis-a356714": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184216"
+   ],
+   "reason": "Community review (issue 184216): **Finding, in detail.** The disproof uses Conjecture 2 in G = ℤ. The same sets in ℚ refute Conjecture 1, so the refutation does not depend on the conjunction. I found no earlier refutation. **Pull request.** #120039 (disproof, goncalomsdias, agent claude-code, model claude-opus-5-5, opened 2026-11-29 21:14 UTC, merged 2026-12-01 08:32 UTC). The statement came from #61130 (SudharsanAnimations, merged 2026-11-29 06:34 UTC). **Source.** OEIS A356714 (Zhi-Wei Sun, Sep 26 2022). The comments are: Conjecture 1: Let A_1,...,A_n (n 3) be finite subsets of a field F with |A_i| 2*n for all i = 1..n. Then the set {a_1+...+a_n: a_1,...,a_n belong to A_1,...,A_n respectively, and a_1^2,...,a_n^2 are pairwise distinct} contains at least min{p(F), |A_1|+...+|A_n|-n^2+1} elements, where p(F) is the positive infinity if F is of characteristic zero, and p(F) is p if the characteristic of F is a prime p. Conjecture 2: Let G be any group with |G| 1, and let p(G) be the minimum of orders of all nonzero elements of G (which is the positive infinity if each nonzero element of G has infinite order). If A_1,...,A_n (n 3) are finite subsets of G with |A_i| 2*n for all i = 1..n. Then the set {a_1+...+a_n: a_…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ],
+   "issue": 184216
+  },
+  "oeis-a275391": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184386"
+   ],
+   "reason": "Community review (issue 184386): **Finding, in detail.** The first half of Israel's conjecture, a(n) ≤ n−2 for n 15, fails at n = 251003. The second half (a(n) = n−2 infinitely often) is not addressed, but the statement is the conjunction, so the disproof refutes the conjecture as written. I found no earlier refutation. **Pull request.** #66909 (disproof, MBMMurad, agent claude-code, model \"GPT-6.2 Extra High drafted the counterexample and Lean file, Claude fixed 5 compile errors\", created 2026-11-29 06:06 UTC, merged 09:30 UTC). The statement came from #39620 (LordMike, agent claude-code, model claude-sonnet-5-5, merged 2026-11-28 22:00 UTC). **Source.** OEIS A275391 (Altug Alkan, Aug 07 2016), \"Least k such that n divides sigma(k^k) (k 0)\", offset 1, b-file n = 1..10000 by Robert Israel. Comment: From _Robert Israel_, Aug 09 2016: (Start) a(n) = A038700(n) if n = 4, since sigma(k^k) == 0 (mod n) if k is an odd prime == -1 (mod n). If n is prime and n-2 is squarefree, then a(n) = n-2 since sigma((n-2)^(n-2)) == 0 (mod n). Conjecture: a(n) = n-2 for all n 15, but a(n) = n-2 for infinitely many n. (End) The history shows that Israel first wrote \"a(n) = n for n 11\" (revision #31) and changed it to the present form t…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "R-Dson"
+   ],
+   "issue": 184386
+  },
+  "oeis-a069929": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184413"
+   ],
+   "reason": "Community review (issue 184413): **Finding, in detail.** High confidence in the statement. The disproof is a real theorem (bounded average order), and I found no earlier statement of it. **Pull request.** #72572 (disproof, xor2k, merged 2026-11-29 12:21 UTC). The statement came from #52075 (jsnider3, merged 2026-11-29 02:55 UTC). **Source.** OEIS A069929 (Benoit Cloitre, May 05 2002; offset 1), \"Number of k, 1 = k = n, such that k^3+1 divides n^3+1.\" Formula section: Conjecture: (1/n)*Sum_{k=1..n} a(k) = C*log(log(n)) + o(log(log(n))) with 1 C 3/2. Revision 1 (2003) has \"C*ln(ln(n))+o(ln(ln(n))\", so the log is natural. The b-file (Alois P. Heinz) covers n = 1..10000. Greathouse IV added record values up to a(3080159) = 16 (Nov 2024). **Statement.** `statements/oeis-a069929.lean`: [code] This is faithful: mean = C·loglog n + o(loglog n) is equivalent to mean/loglog n → C. The definition, offset and range k = 1..n match. **Proof.** 783 lines. It counts pairs (k, m) with k ≤ m ≤ N and k³+1 | m³+1, split into four classes: - the diagonal k = m (≤ N pairs); - k³ ≤ N, bounded via the number ρ(d) of cube roots of −1 mod d, with ρ(d) ≤ 3^ω(d) and ρ ≪ d^(1/4) or d^(1/6); - N k³ ≤ N², bounded the same way; - k³ N², bounded…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "R-Dson"
+   ],
+   "issue": 184413
+  },
+  "oeis-a072612": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184417"
+   ],
+   "reason": "Community review (issue 184417): **Finding, in detail.** High confidence. No earlier explicit refutation found. The novelty is modest: the conjecture contradicts the classical fact that the values of σ have density zero (Erdős; Ford's counts), and it fails numerically from n ≈ 500. **Pull request.** #20719 (disproof, KoaOkano, agent codex, model gpt-6, merged 2026-11-28 23:27 UTC). The statement came from #15838 (Dugongue, merged 2026-11-28 23:16 UTC). **Source.** OEIS A072612 (Benoit Cloitre, Aug 11 2002; offset 1), \"Minimal value of { abs(n-sigma(k)) : k0 }\". The program is `(PARI) a(n)=vecmin(vector(n,k,abs(n-sigma(k))))`. Formula section: Conjecture : S(n) = sum( k=1, n, a(k) ) = n + O(sqrt(n)) and more precisely for n large enough : n - (5/2)*sqrt(n) S(n) n - (3/2)*sqrt(n) **Statement.** `statements/oeis-a072612.lean`: [code] - The statement follows the name, with k ranging over all k 0. - The DATA follow the PARI program, which only tries k ≤ n. The two differ: at n = 66 the DATA say a(66) = 3, but σ(67) = 68 gives |66 − 68| = 2. So DATA term a(66) does not match the name. I found 58 such n ≤ 3000. - This does not affect the verdict. a_PARI ≥ a_name pointwise, so any lower bound S_name(N) ≥ 1.1N also holds f…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "R-Dson"
+   ],
+   "issue": 184417
+  },
+  "oeis-a378980": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184470"
+   ],
+   "reason": "Community review (issue 184470): **Finding, in detail.** High confidence. All 69 terms below 10¹¹ satisfy the conjecture, so any counterexample must exceed 10¹¹. This one is 2.57·10¹³. Minimality is not known. **Pull request.** #123462 (disproof, cole-dexter, agent codex, model gpt-6.2-astra, opened 2026-11-29 22:44 UTC, merged 2026-12-02 00:31 UTC). The statement file credits Sudharsan Rajendiran. **Source.** OEIS A378980 (Antti Karttunen, Dec 12 2024), \"Numbers k such that (A003961(k)-2*k) divides (A003961(k)-sigma(k)), where A003961 is fully multiplicative with a(prime(i)) = prime(i+1)\". Comment: Conjecture: Apart from a(5)=6, this is a subsequence of A319630, i.e., for all terms k6, gcd(k, A003961(k)) = 1. See also A372562, A372566. **Statement.** `statements/oeis-a378980.lean`: [code] `Nat.nth Nat.Prime (Nat.primeCounting p)` is the next prime after p, because `Nat.nth` is 0-indexed. The divisibility is in ℤ, as in the PARI program (`(u-sigma(n))%((2*n)-u)`). A003961(k) is odd, so the divisor is never 0. Faithful. **Proof.** 149 lines. It certifies the next primes 2→3, 31→37, 37→41, 2161→2179 and 5191247→5191253 by small-divisor tables. It builds A003961 and σ multiplicatively, then checks the quotient 1029 a…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo"
+   ],
+   "issue": 184470
+  },
+  "oeis-a050327": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184611"
+   ],
+   "reason": "Community review (issue 184611): **Finding, in detail.** High confidence in the statement and the counterexample. The entry's b-file and a-file stop at index 500, before the failure (9# is term 948 of A025487). **Pull request.** #88545 (disproof, npnelson, agent codex, model gpt-6.2-astra, opened 2026-11-29 12:08 UTC, merged 17:41 UTC). The statement came from #71662 (SudharsanAnimations, merged 2026-11-29 11:42 UTC). A second disproof PR, #138002, is open and unmerged. **Source.** OEIS A050327 (Christian G. Bower, Oct 15 1999), \"Number of factorizations into distinct squarefree factors indexed by prime signatures. A050326(A025487).\" The comment is: From _Michael De Vlieger_, Oct 06 2017: (Start) Terms in A025487 that set records in this sequence: {1, 6, 30, 210, 420, 1260, 2310, 4620, 13860, 30030, 60060, 180180, 510510, 900900, 1021020, 3063060, 6126120, 9699690, ...}. Conjecture: prime signatures corresponding to primorials A002110(i) with i 1 set records in this sequence. (End) **Statement.** `statements/oeis-a050327.lean`: [code] - `f` counts sets of distinct squarefree divisors 1 with product m, which is A050326. `IsA025487` is \"products of primorials\" (nonincreasing exponents along consecutive primes). \"Set…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jwiedeman"
+   ],
+   "issue": 184611
+  },
+  "mo-433323": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185508"
+   ],
+   "reason": "Community review (issue 185508): **Pull request.** #69605 (proof, marcusbuffett, codex gpt-6.2-sol, opened 2026-11-29T06:56:46Z, merged 11:00:22Z). The body names statement PR #69574: \"A power-of-two matrix provides a counterexample to linear independence of the designated cosine-plus-X columns.\" **Source.** MathOverflow 433323 (2022-10-27, score 2, 0 answers, no comments). $C=A_1+A_2$ with $a_{k,l}=\\frac{2}{\\sqrt{n}}\\cos\\frac{2kl\\pi}{n}$ ($k,l=0,\\dots,n-1$) and $A_2=\\mathrm{diag}(2,B)$, where B is \"the $X$-shaped matrix in $M_{n-1}(\\mathbb{C})$ whose nonzero entries are all 1\". \"Is $\\mathcal{V}=\\{C_k : k\\equiv_41\\}$ a linearly independent set in $\\mathbb{C}^n$, at least when $n=2^m$?\" The catalogue statement is the same text. **Statement.** `entry i j = (2/√n)·cos(2·i·j·π/n) + (2 if i = j = 0; 1 if i,j ≠ 0 and (i = j or i + j = n); 0 otherwise)`, zero-based. `candidateColumns n` is the set of columns with `j % 4 = 1`, and `main : ∀ m, LinearIndepOn ℂ id (candidateColumns (2 ^ m))`. B's diagonal is i = j and its antidiagonal (row r + column c = n − 2 inside B) is i + j = n, so the encoding is right. The centre entry of B (i = j = n/2) is 1, as \"nonzero entries are all 1\" says. The set formulation matches \"linearly…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "PRabahy",
+    "jwiedeman"
+   ],
+   "issue": 185508
   }
  }
 }

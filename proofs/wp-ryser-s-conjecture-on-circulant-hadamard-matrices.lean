@@ -11,8 +11,8 @@ derived from OpenAI, openai/math (commits adc7f1241b42e322a6451854ab7e4b4c146bf7
 3344da59991ed94f9ba711217b29c1d760badfa6), Copyright OpenAI, licensed under the Apache License,
 Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0), with dependency modules inlined by the
 author of that merged proof. It provides
-  order_reduction: a real circulant sign Hadamard matrix of order n > 1 has n = 4 u^2 with u odd, and
-  not_exists_four_mul_odd_square: no such matrix has order 4 u^2 for odd u > 1.
+  zz6r: a real circulant sign Hadamard matrix of order n > 1 has n = 4 u^2 with u odd, and
+  zz0t: no such matrix has order 4 u^2 for odd u > 1.
 The only new part of this file is the final bridge from Matrix.circulant in the statement to the
 predicate ExistsRealCirculantHadamard used there. Distributed on an AS IS basis, without warranties
 or conditions of any kind.
@@ -139,7 +139,7 @@ theorem intCast_gram_apply (h : Fin n → ℤ) (i j : Fin n) :
   simp [Matrix.mul_apply, Matrix.transpose_apply, rowCirculant, Int.cast_sum,
     Int.cast_mul]
 
-private theorem MatrixBridge_intCast_scaled_identity_apply (i j : Fin n) :
+private theorem zz04 (i j : Fin n) :
     (((n : ℤ) • (1 : Matrix (Fin n) (Fin n) ℤ)) i j : ℝ) =
       ((n : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ)) i j := by
   by_cases hij : i = j <;> simp [Matrix.smul_apply, hij]
@@ -156,11 +156,11 @@ theorem gram_intCast_iff (h : Fin n → ℤ) :
   · intro hGram
     ext i j
     apply Int.cast_injective (α := ℝ)
-    rw [intCast_gram_apply, MatrixBridge_intCast_scaled_identity_apply]
+    rw [intCast_gram_apply, zz04]
     exact congrArg (fun M : Matrix (Fin n) (Fin n) ℝ => M i j) hGram
   · intro hGram
     ext i j
-    rw [← intCast_gram_apply, ← MatrixBridge_intCast_scaled_identity_apply]
+    rw [← intCast_gram_apply, ← zz04]
     exact congrArg (fun M : Matrix (Fin n) (Fin n) ℤ => (M i j : ℝ)) hGram
 
 /-- Every integer sign row gives the actual real circulant Hadamard matrix. -/
@@ -558,7 +558,7 @@ namespace CirculantHadamard
 
 open scoped BigOperators
 
-private theorem OrderSquareEven_positive_nat_square_of_int_square {n : ℕ} (hn : 0 < n)
+private theorem zz0i {n : ℕ} (hn : 0 < n)
     (z : ℤ) (hz : z ^ 2 = (n : ℤ)) :
     ∃ m : ℕ, 0 < m ∧ n = m ^ 2 := by
   have hsq : z.natAbs ^ 2 = n := by
@@ -569,7 +569,7 @@ private theorem OrderSquareEven_positive_nat_square_of_int_square {n : ℕ} (hn 
     exact (Nat.ne_of_gt hn) hzero
   exact ⟨z.natAbs, Nat.pos_of_ne_zero hm, hsq.symm⟩
 
-private theorem OrderSquareEven_even_card_of_sign_sum_zero {ι : Type uIota} [Fintype ι]
+private theorem zz0z {ι : Type uIota} [Fintype ι]
     (f : ι → ℤ) (hsign : ∀ i, IsSign (f i)) (hsum : ∑ i, f i = 0) :
     Even (Fintype.card ι) := by
   classical
@@ -586,7 +586,7 @@ private theorem OrderSquareEven_even_card_of_sign_sum_zero {ι : Type uIota} [Fi
   exact even_iff_two_dvd.mpr ((ZMod.natCast_eq_zero_iff _ _).mp hcard)
 
 /-- A nonidentity norm coefficient is a zero sum of exactly `n` signs. -/
-theorem order_even_of_sign_norm {n : ℕ} [NeZero n] (hn : 1 < n)
+theorem zz5e {n : ℕ} [NeZero n] (hn : 1 < n)
     (f : CyclicRing.Elem ℤ n) (hsign : CyclicSignRow f)
     (hnorm : f * CyclicRing.ringStar f = CyclicRing.scalar n (n : ℤ)) :
     Even n := by
@@ -596,21 +596,21 @@ theorem order_even_of_sign_norm {n : ℕ} [NeZero n] (hn : 1 < n)
     have h := congrArg (fun g : CyclicRing.Elem ℤ n => g.coeff 1) hnorm
     simpa only [CyclicRing.mul_ringStar_apply, star_trivial, CyclicRing.scalar_apply,
       if_neg (one_ne_zero : (1 : ZMod n) ≠ 0)] using h
-  have heven := OrderSquareEven_even_card_of_sign_sum_zero (fun a : ZMod n => f.coeff a * f.coeff (a - 1))
+  have heven := zz0z (fun a : ZMod n => f.coeff a * f.coeff (a - 1))
     (fun a => by
       rcases hsign a with ha | ha <;> rcases hsign (a - 1) with hb | hb <;>
         simp [IsSign, ha, hb]) hcorr
   simpa only [ZMod.card] using heven
 
 /-- Square and even order from the actual integer sign norm equation. -/
-theorem order_square_even_of_sign_norm {n : ℕ} [NeZero n] (hn : 1 < n)
+theorem zz30 {n : ℕ} [NeZero n] (hn : 1 < n)
     (f : CyclicRing.Elem ℤ n) (hsign : CyclicSignRow f)
     (hnorm : f * CyclicRing.ringStar f = CyclicRing.scalar n (n : ℤ)) :
     (∃ m : ℕ, 0 < m ∧ n = m ^ 2) ∧ Even n := by
   constructor
-  · exact OrderSquareEven_positive_nat_square_of_int_square (lt_trans Nat.zero_lt_one hn)
+  · exact zz0i (lt_trans Nat.zero_lt_one hn)
       (CyclicRing.augmentation n f) (CyclicRing.augmentation_norm f (n : ℤ) hnorm)
-  · exact order_even_of_sign_norm hn f hsign hnorm
+  · exact zz5e hn f hsign hnorm
 
 /-- A nontrivial actual real circulant sign Hadamard matrix has positive
 square order and even order. The integer row and its norm identity are
@@ -620,7 +620,7 @@ theorem order_square_even {n : ℕ} (hn : 1 < n)
     (∃ m : ℕ, 0 < m ∧ n = m ^ 2) ∧ Even n := by
   let : NeZero n := ⟨Nat.ne_of_gt (lt_trans Nat.zero_lt_one hn)⟩
   obtain ⟨f, hsign, hnorm⟩ := exists_cyclicSignRow_iff_real.mpr h
-  exact order_square_even_of_sign_norm hn f hsign hnorm
+  exact zz30 hn f hsign hnorm
 
 end CirculantHadamard
 
@@ -635,7 +635,7 @@ namespace BarkerOrderPort
 namespace CirculantHadamard
 
 /-- Extract the two-adic part from a specified positive square root. -/
-theorem exists_two_adic_square_decomposition_of_eq_sq {n m : ℕ}
+theorem zz0n {n m : ℕ}
     (hm : 0 < m) (hnm : n = m ^ 2) (heven : Even n) :
     ∃ s u : ℕ, 1 ≤ s ∧ 0 < u ∧ Odd u ∧ n = 2 ^ (2 * s) * u ^ 2 := by
   obtain ⟨s, u, hu, hroot⟩ := Nat.exists_eq_two_pow_mul_odd hm.ne'
@@ -653,11 +653,11 @@ theorem exists_two_adic_square_decomposition_of_eq_sq {n m : ℕ}
   rw [hnm, hroot, mul_pow, ← pow_mul, Nat.mul_comm s 2]
 
 /-- Interface for an order theorem that already supplies its positive root. -/
-theorem exists_two_adic_square_decomposition_of_positive_square {n : ℕ}
+theorem zz0c {n : ℕ}
     (hsquare : ∃ m : ℕ, 0 < m ∧ n = m ^ 2) (heven : Even n) :
     ∃ s u : ℕ, 1 ≤ s ∧ 0 < u ∧ Odd u ∧ n = 2 ^ (2 * s) * u ^ 2 := by
   obtain ⟨m, hm, hnm⟩ := hsquare
-  exact exists_two_adic_square_decomposition_of_eq_sq hm hnm heven
+  exact zz0n hm hnm heven
 
 end CirculantHadamard
 
@@ -778,7 +778,7 @@ namespace BarkerOrderPort
 namespace CirculantHadamard
 
 /-- The fiber of reduction modulo `m` consists of its two canonical lifts. -/
-theorem zmod_double_cast_eq_iff {m : ℕ} (hm : 0 < m) (h : m ∣ 2 * m)
+theorem zz0x {m : ℕ} (hm : 0 < m) (h : m ∣ 2 * m)
     (x : ZMod (2 * m)) (j : ZMod m) :
     ZMod.castHom h (ZMod m) x = j ↔
       x = (j.val : ZMod (2 * m)) ∨ x = ((j.val + m : ℕ) : ZMod (2 * m)) := by
@@ -840,7 +840,7 @@ section Fiber
 variable {A : Type uA} {B : Type uB} {R : Type uR} [Fintype A] [DecidableEq B] [AddCommMonoid R]
 
 /-- Mapping the domain adds precisely the coefficients in a quotient fiber. -/
-theorem mapDomain_apply_sum (q : A → B) (f : A →₀ R) (b : B) :
+theorem zz44 (q : A → B) (f : A →₀ R) (b : B) :
     Finsupp.mapDomain q f b = ∑ a ∈ Finset.univ.filter (fun a => q a = b), f a := by
   classical
   rw [Finsupp.mapDomain, Finsupp.sum_apply]
@@ -851,10 +851,10 @@ theorem mapDomain_apply_sum (q : A → B) (f : A →₀ R) (b : B) :
   simp [hzero]
 
 /-- The same coefficient formula, indexed by the subtype of the fiber. -/
-theorem mapDomain_apply_fiber (q : A → B) (f : A →₀ R) (b : B) :
+theorem zz6g (q : A → B) (f : A →₀ R) (b : B) :
     Finsupp.mapDomain q f b = ∑ a : {a : A // q a = b}, f a.val := by
   classical
-  rw [mapDomain_apply_sum]
+  rw [zz44]
   exact Finset.sum_subtype _ (by intro a; simp) _
 
 end Fiber
@@ -864,38 +864,38 @@ section Cyclic
 variable {R : Type uR} [Semiring R]
 
 /-- Coefficients of the actual cyclic group-ring quotient as a finite filter sum. -/
-theorem cyclicProjection_apply_sum {m n : ℕ} [NeZero n] (h : m ∣ n)
+theorem zz4d {m n : ℕ} [NeZero n] (h : m ∣ n)
     (f : CyclicRing.Elem R n) (a : ZMod m) :
     (cyclicProjection R h f).coeff a =
       ∑ x ∈ Finset.univ.filter (fun x : ZMod n =>
         ZMod.castHom h (ZMod m) x = a), f.coeff x := by
   change Finsupp.mapDomain (ZMod.castHom h (ZMod m)) f.coeff a = _
-  exact mapDomain_apply_sum _ _ _
+  exact zz44 _ _ _
 
 /-- Coefficients of the actual cyclic group-ring quotient as a fiber subtype sum. -/
-theorem cyclicProjection_apply_fiber {m n : ℕ} [NeZero n] (h : m ∣ n)
+theorem zz3n {m n : ℕ} [NeZero n] (h : m ∣ n)
     (f : CyclicRing.Elem R n) (a : ZMod m) :
     (cyclicProjection R h f).coeff a =
       ∑ x : {x : ZMod n // ZMod.castHom h (ZMod m) x = a}, f.coeff x.val := by
   change Finsupp.mapDomain (ZMod.castHom h (ZMod m)) f.coeff a = _
-  exact mapDomain_apply_fiber _ _ _
+  exact zz6g _ _ _
 
 /-- A quotient by the subgroup of order two adds opposite coefficients. -/
-theorem cyclicProjection_double_apply {m : ℕ} (hm : 0 < m) (h : m ∣ 2 * m)
+theorem zz3d {m : ℕ} (hm : 0 < m) (h : m ∣ 2 * m)
     (f : CyclicRing.Elem R (2 * m)) (j : ZMod m) :
     (cyclicProjection R h f).coeff j =
       f.coeff (j.val : ZMod (2 * m)) + f.coeff ((j.val + m : ℕ) : ZMod (2 * m)) := by
   classical
   let : NeZero (2 * m) := ⟨(Nat.mul_pos (by decide) hm).ne'⟩
-  rw [cyclicProjection_apply_sum]
+  rw [zz4d]
   refine Finset.sum_eq_add_of_mem _ _ ?_ ?_ (zmod_double_lifts_ne hm j) ?_
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (zmod_double_cast_eq_iff hm h _ j).mpr (Or.inl rfl)
+    exact (zz0x hm h _ j).mpr (Or.inl rfl)
   · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (zmod_double_cast_eq_iff hm h _ j).mpr (Or.inr rfl)
+    exact (zz0x hm h _ j).mpr (Or.inr rfl)
   · intro x hx hne
     have hx' := (Finset.mem_filter.mp hx).2
-    rcases (zmod_double_cast_eq_iff hm h x j).mp hx' with hxj | hxj
+    rcases (zz0x hm h x j).mp hx' with hxj | hxj
     · exact (hne.1 hxj).elim
     · exact (hne.2 hxj).elim
 
@@ -920,7 +920,7 @@ namespace CirculantHadamard
 open scoped BigOperators
 
 /-- Every fiber of reduction modulo a divisor has the exact quotient size. -/
-theorem cyclic_reduction_fiber_card {n m d : ℕ} [NeZero n] [NeZero m]
+theorem zz3z {n m d : ℕ} [NeZero n] [NeZero m]
     (hdiv : m ∣ n) (hn : n = m * d) (a : ZMod m) :
     Fintype.card {x : ZMod n // ZMod.castHom hdiv (ZMod m) x = a} = d := by
   classical
@@ -961,21 +961,21 @@ theorem odd_sum_of_signs {α : Type uα} [Fintype α] (f : α → ℤ)
 
 /-- The actual quotient coefficient is odd because its fiber consists of
 exactly the specified odd number of original signs. -/
-theorem cyclicProjection_odd_coefficients {n m d : ℕ} [NeZero n] [NeZero m]
+theorem zz28 {n m d : ℕ} [NeZero n] [NeZero m]
     (hdiv : m ∣ n) (hn : n = m * d) (hd : Odd d)
     (f : CyclicRing.Elem ℤ n) (hf : CyclicSignRow f) (a : ZMod m) :
     Odd ((cyclicProjection ℤ hdiv f).coeff a) := by
   classical
-  rw [cyclicProjection_apply_fiber]
+  rw [zz3n]
   apply odd_sum_of_signs
     (α := {x : ZMod n // ZMod.castHom hdiv (ZMod m) x = a})
     (fun x => f.coeff x.val) (fun x => hf x.val)
-  rw [cyclic_reduction_fiber_card hdiv hn a]
+  rw [zz3z hdiv hn a]
   exact hd
 
 /-- First projection in the order reduction: every coefficient is odd and
 the scalar on the right of the norm equation remains the original order. -/
-theorem exists_odd_cyclic_projection {n s u : ℕ} [NeZero n]
+theorem zz3l {n s u : ℕ} [NeZero n]
     (hu : Odd u) (heq : n = 2 ^ (2 * s) * u ^ 2)
     (f : CyclicRing.Elem ℤ n) (hsign : CyclicSignRow f)
     (hnorm : f * CyclicRing.ringStar f = CyclicRing.scalar n (n : ℤ)) :
@@ -986,7 +986,7 @@ theorem exists_odd_cyclic_projection {n s u : ℕ} [NeZero n]
   let : NeZero (2 ^ (2 * s)) := ⟨pow_ne_zero _ (by decide)⟩
   have hdiv : 2 ^ (2 * s) ∣ n := ⟨u ^ 2, heq⟩
   refine ⟨cyclicProjection ℤ hdiv f, ?_, ?_⟩
-  · exact cyclicProjection_odd_coefficients hdiv heq hu.pow f hsign
+  · exact zz28 hdiv heq hu.pow f hsign
   · calc
       _ = CyclicRing.scalar _ (n : ℤ) := cyclicProjection_norm hdiv hnorm
       _ = CyclicRing.scalar _ ((2 ^ (2 * s) * u ^ 2 : ℕ) : ℤ) := by rw [heq]
@@ -1009,7 +1009,7 @@ namespace CirculantHadamard
 
 /-- Divisibility by a rational prime power in its actual integer localization
 implies the same divisibility in the integers. -/
-theorem integer_prime_pow_dvd_of_localization
+theorem zz1e
     {A : Type uA} [CommRing A] [Algebra ℤ A]
     {P : Ideal ℤ} [P.IsPrime] [IsLocalization.AtPrime A P]
     {p : ℕ} (hp : p.Prime) (hP : P = Ideal.span ({(p : ℤ)} : Set ℤ))
@@ -1077,7 +1077,7 @@ theorem addVal_eq_of_unit_mul_uniformizer_pow {π p : R} {u : Rˣ} {D : ℕ}
     addVal R p = (D : ℕ∞) :=
   addVal_def p u ((irreducible_iff_uniformizer π).mpr hspan) D hp
 
-private theorem LocalDVR_finite_add_eq {a b : ℕ∞} {N : ℕ} (h : a + b = (N : ℕ∞)) :
+private theorem zz6a {a b : ℕ∞} {N : ℕ} (h : a + b = (N : ℕ∞)) :
     ∃ m n : ℕ, a = (m : ℕ∞) ∧ b = (n : ℕ∞) ∧ m + n = N := by
   have ha : a ≤ (N : ℕ∞) := by
     rw [← h]
@@ -1102,7 +1102,7 @@ theorem dvd_or_dvd_of_mul_eq_pow_mul_unit {p x y b : R} {D e : ℕ}
     addVal_eq_zero_iff.mpr hb, add_zero] at hv
   have hv' : addVal R x + addVal R y = ((e * D : ℕ) : ℕ∞) := by
     simpa only [nsmul_eq_mul, Nat.cast_mul] using hv
-  obtain ⟨m, n, hm, hn, hmn⟩ := LocalDVR_finite_add_eq hv'
+  obtain ⟨m, n, hm, hn, hmn⟩ := zz6a hv'
   have heD : 2 * D ≤ e * D := Nat.mul_le_mul_right D he
   have hsplit : D ≤ m ∨ D ≤ n := by omega
   rcases hsplit with hx | hy
@@ -1182,18 +1182,18 @@ instance isDiscreteValuationRing : IsDiscreteValuationRing Ring :=
   simp only [ideal, Ideal.mem_span_singleton, even_iff_two_dvd]
 
 /-- Exactly the odd integers become units. -/
-theorem isUnit_algebraMap_iff_odd (z : ℤ) :
+theorem zz4q (z : ℤ) :
     IsUnit (algebraMap ℤ Ring z) ↔ Odd z := by
   rw [IsLocalization.AtPrime.isUnit_to_map_iff Ring ideal z]
   change z ∉ ideal ↔ Odd z
   rw [mem_ideal_iff_even, Int.not_even_iff_odd]
 
-theorem isUnit_intCast_of_odd (z : ℤ) (hz : Odd z) : IsUnit (z : Ring) := by
-  simpa using (isUnit_algebraMap_iff_odd z).mpr hz
+theorem zz6i (z : ℤ) (hz : Odd z) : IsUnit (z : Ring) := by
+  simpa using (zz4q z).mpr hz
 
-theorem isUnit_natCast_of_odd (u : ℕ) (hu : Odd u) : IsUnit (u : Ring) := by
+theorem zz6h (u : ℕ) (hu : Odd u) : IsUnit (u : Ring) := by
   simpa only [Int.cast_natCast] using
-    isUnit_intCast_of_odd (u : ℤ) ((Int.odd_coe_nat u).mpr hu)
+    zz6i (u : ℤ) ((Int.odd_coe_nat u).mpr hu)
 
 end CirculantHadamard.IntegerTwoLocal
 
@@ -1488,7 +1488,7 @@ section Valuation
 variable {R : Type uR} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
 /-- Ring automorphisms of a DVR preserve its integer-valued order. -/
-theorem addVal_ringEquiv (e : R ≃+* R) (x : R) :
+theorem zz5s (e : R ≃+* R) (x : R) :
     addVal R (e x) = addVal R x := by
   by_cases hx : x = 0
   · simp only [hx, map_zero]
@@ -1501,7 +1501,7 @@ theorem addVal_ringEquiv (e : R ≃+* R) (x : R) :
   rw [addVal_def x u hπ m hu,
     addVal_def (e x) (Units.map e.toMonoidHom u) heπ m heu]
 
-private theorem RamifiedConjugation_enat_add_self_injective {a b : ℕ∞} (h : a + a = b + b) : a = b := by
+private theorem zz0w {a b : ℕ∞} (h : a + a = b + b) : a = b := by
   cases a using ENat.recTopCoe with
   | top =>
       cases b using ENat.recTopCoe with
@@ -1525,8 +1525,8 @@ theorem pow_dvd_of_norm_eq (e : R ≃+* R) (a x b : R) (t : ℕ)
     exact h
   have hv := congrArg (addVal R) hsq
   have hbval : addVal R b = 0 := addVal_eq_zero_iff.mpr hb
-  simp only [addVal_mul, addVal_ringEquiv, hbval, add_zero] at hv
-  exact addVal_le_iff_dvd.mp (RamifiedConjugation_enat_add_self_injective hv).symm.le
+  simp only [addVal_mul, zz5s, hbval, add_zero] at hv
+  exact addVal_le_iff_dvd.mp (zz0w hv).symm.le
 
 end Valuation
 
@@ -1539,7 +1539,7 @@ abbrev CyclotomicRing := AdjoinRoot (cyclotomic n A)
 
 /-- The adjoined root satisfies the stated order relation even before
 domainhood or characteristic zero has been established. -/
-theorem root_pow_order : AdjoinRoot.root (cyclotomic n A) ^ n = 1 := by
+theorem zz17 : AdjoinRoot.root (cyclotomic n A) ^ n = 1 := by
   have h : AdjoinRoot.mk (cyclotomic n A) (X ^ n - 1) = 0 :=
     AdjoinRoot.mk_eq_zero.mpr (cyclotomic.dvd_X_pow_sub_one n A)
   simpa only [map_sub, map_pow, map_one, AdjoinRoot.mk_X, sub_eq_zero] using h
@@ -1548,22 +1548,22 @@ variable [domain : IsDomain (CyclotomicRing A n)] [charZero : CharZero (Cyclotom
 
 
 /-- The quotient root is a primitive root of the exact specified order. -/
-theorem root_isPrimitiveRoot (hn : 0 < n) :
+theorem zz1g (hn : 0 < n) :
     IsPrimitiveRoot (AdjoinRoot.root (cyclotomic n A)) n := by
   apply (isRoot_cyclotomic_iff_charZero hn).mp
   simpa only [map_cyclotomic] using AdjoinRoot.isRoot_root (cyclotomic n A)
 
-theorem root_pow_pred_mul_root (hn : 0 < n) :
+theorem zz12 (hn : 0 < n) :
     AdjoinRoot.root (cyclotomic n A) ^ (n - 1) *
       AdjoinRoot.root (cyclotomic n A) = 1 := by
-  rw [← pow_succ, Nat.sub_add_cancel hn, root_pow_order]
+  rw [← pow_succ, Nat.sub_add_cancel hn, zz17]
 
-private theorem RamifiedConjugation_inverse_root_aeval (hn : 0 < n) :
+private theorem zz0b (hn : 0 < n) :
     aeval (AdjoinRoot.root (cyclotomic n A) ^ (n - 1)) (cyclotomic n A) = 0 := by
   have hcoprime : (n - 1).Coprime n :=
     (Nat.coprime_self_sub_left hn).mpr (Nat.coprime_one_left n)
   have hroot :=
-    ((root_isPrimitiveRoot A n hn).pow_of_coprime (n - 1) hcoprime).isRoot_cyclotomic hn
+    ((zz1g A n hn).pow_of_coprime (n - 1) hcoprime).isRoot_cyclotomic hn
   rw [aeval_def, ← eval_map, map_cyclotomic]
   exact hroot
 
@@ -1571,54 +1571,54 @@ private theorem RamifiedConjugation_inverse_root_aeval (hn : 0 < n) :
 def conjugationHom (hn : 0 < n) : CyclotomicRing A n →ₐ[A] CyclotomicRing A n :=
   AdjoinRoot.liftAlgHom (cyclotomic n A)
     (Algebra.ofId A (CyclotomicRing A n))
-    (AdjoinRoot.root (cyclotomic n A) ^ (n - 1)) (RamifiedConjugation_inverse_root_aeval A n hn)
+    (AdjoinRoot.root (cyclotomic n A) ^ (n - 1)) (zz0b A n hn)
 
-@[simp] theorem conjugationHom_root (hn : 0 < n) :
+@[simp] theorem zz1t (hn : 0 < n) :
     conjugationHom A n hn (AdjoinRoot.root (cyclotomic n A)) =
       AdjoinRoot.root (cyclotomic n A) ^ (n - 1) := by
   exact AdjoinRoot.liftAlgHom_root (cyclotomic n A)
     (Algebra.ofId A (CyclotomicRing A n))
-    (AdjoinRoot.root (cyclotomic n A) ^ (n - 1)) (RamifiedConjugation_inverse_root_aeval A n hn)
+    (AdjoinRoot.root (cyclotomic n A) ^ (n - 1)) (zz0b A n hn)
 
-theorem conjugationHom_comp_self (hn : 0 < n) :
+theorem zz1w (hn : 0 < n) :
     (conjugationHom A n hn).comp (conjugationHom A n hn) =
       AlgHom.id A (CyclotomicRing A n) := by
   apply AdjoinRoot.algHom_ext
   change conjugationHom A n hn
     (conjugationHom A n hn (AdjoinRoot.root (cyclotomic n A))) =
       AdjoinRoot.root (cyclotomic n A)
-  rw [conjugationHom_root]
+  rw [zz1t]
   have hzero : AdjoinRoot.root (cyclotomic n A) ≠ 0 :=
-    ((root_isPrimitiveRoot A n hn).isUnit (ne_of_gt hn)).ne_zero
+    ((zz1g A n hn).isUnit (ne_of_gt hn)).ne_zero
   apply mul_right_cancel₀ (pow_ne_zero (n - 1) hzero)
   calc
     conjugationHom A n hn (AdjoinRoot.root (cyclotomic n A) ^ (n - 1)) *
         AdjoinRoot.root (cyclotomic n A) ^ (n - 1) =
       conjugationHom A n hn (AdjoinRoot.root (cyclotomic n A) ^ (n - 1) *
-        AdjoinRoot.root (cyclotomic n A)) := by rw [map_mul, conjugationHom_root]
-    _ = 1 := by rw [root_pow_pred_mul_root A n hn, map_one]
+        AdjoinRoot.root (cyclotomic n A)) := by rw [map_mul, zz1t]
+    _ = 1 := by rw [zz12 A n hn, map_one]
     _ = AdjoinRoot.root (cyclotomic n A) *
         AdjoinRoot.root (cyclotomic n A) ^ (n - 1) := by
-      simpa only [mul_comm] using (root_pow_pred_mul_root A n hn).symm
+      simpa only [mul_comm] using (zz12 A n hn).symm
 
 /-- The actual involutive algebra automorphism inverting the cyclotomic root. -/
 def cyclotomicConjugation (hn : 0 < n) : CyclotomicRing A n ≃ₐ[A] CyclotomicRing A n :=
   AlgEquiv.ofAlgHom (conjugationHom A n hn) (conjugationHom A n hn)
-    (conjugationHom_comp_self A n hn) (conjugationHom_comp_self A n hn)
+    (zz1w A n hn) (zz1w A n hn)
 
-@[simp] theorem cyclotomicConjugation_root (hn : 0 < n) :
+@[simp] theorem zz4c (hn : 0 < n) :
     cyclotomicConjugation A n hn (AdjoinRoot.root (cyclotomic n A)) =
       AdjoinRoot.root (cyclotomic n A) ^ (n - 1) :=
-  conjugationHom_root A n hn
+  zz1t A n hn
 
 variable [IsDiscreteValuationRing (CyclotomicRing A n)]
 
 @[simp] theorem cyclotomicConjugation_addVal (hn : 0 < n) (x : CyclotomicRing A n) :
     addVal (CyclotomicRing A n) (cyclotomicConjugation A n hn x) =
       addVal (CyclotomicRing A n) x :=
-  addVal_ringEquiv (cyclotomicConjugation A n hn).toRingEquiv x
+  zz5s (cyclotomicConjugation A n hn).toRingEquiv x
 
-theorem cyclotomic_pow_dvd_of_norm_eq (hn : 0 < n) (a x b : CyclotomicRing A n) (t : ℕ)
+theorem zz3c (hn : 0 < n) (a x b : CyclotomicRing A n) (t : ℕ)
     (hb : IsUnit b)
     (h : x * cyclotomicConjugation A n hn x = a ^ (2 * t) * b) : a ^ t ∣ x :=
   pow_dvd_of_norm_eq (cyclotomicConjugation A n hn).toRingEquiv a x b t hb h
@@ -1653,16 +1653,16 @@ def integerCyclotomicEvaluation :
     CyclicRing.Elem ℤ n →+* AdjoinRoot (cyclotomic n A) :=
   CyclicRing.evaluate (Int.castRingHom (AdjoinRoot (cyclotomic n A)))
     (CyclicPolynomial.powerCharacter n (AdjoinRoot.root (cyclotomic n A))
-      (RamifiedConjugation.root_pow_order A n))
+      (RamifiedConjugation.zz17 A n))
 
-theorem integerCyclotomicEvaluation_apply (T : CyclicRing.Elem ℤ n) :
+theorem zz26 (T : CyclicRing.Elem ℤ n) :
     integerCyclotomicEvaluation A n T =
       ∑ a : ZMod n, (T.coeff a : AdjoinRoot (cyclotomic n A)) *
         AdjoinRoot.root (cyclotomic n A) ^ a.val := by
   rw [integerCyclotomicEvaluation, CyclicRing.evaluate_apply]
   rfl
 
-@[simp] theorem integerCyclotomicEvaluation_scalar (a : ℤ) :
+@[simp] theorem zz1z (a : ℤ) :
     integerCyclotomicEvaluation A n (CyclicRing.scalar n a) =
       (a : AdjoinRoot (cyclotomic n A)) :=
   CyclicRing.evaluate_scalar _ _ a
@@ -1673,17 +1673,17 @@ variable [CharZero (AdjoinRoot (cyclotomic n A))]
 
 /-- The actual character intertwines negation of its index and the proved
 cyclotomic conjugation. -/
-theorem cyclotomicPowerCharacter_neg (a : ZMod n) :
+theorem zz3m (a : ZMod n) :
     CyclicPolynomial.powerCharacter n (AdjoinRoot.root (cyclotomic n A))
-        (RamifiedConjugation.root_pow_order A n) (Multiplicative.ofAdd (-a)) =
+        (RamifiedConjugation.zz17 A n) (Multiplicative.ofAdd (-a)) =
       RamifiedConjugation.cyclotomicConjugation A n hn
         (CyclicPolynomial.powerCharacter n (AdjoinRoot.root (cyclotomic n A))
-          (RamifiedConjugation.root_pow_order A n) (Multiplicative.ofAdd a)) := by
+          (RamifiedConjugation.zz17 A n) (Multiplicative.ofAdd a)) := by
   let χ := CyclicPolynomial.powerCharacter n (AdjoinRoot.root (cyclotomic n A))
-    (RamifiedConjugation.root_pow_order A n)
+    (RamifiedConjugation.zz17 A n)
   have hnonzero : χ (Multiplicative.ofAdd a) ≠ 0 :=
     pow_ne_zero a.val
-      ((RamifiedConjugation.root_isPrimitiveRoot A n hn).isUnit (ne_of_gt hn)).ne_zero
+      ((RamifiedConjugation.zz1g A n hn).isUnit (ne_of_gt hn)).ne_zero
   apply mul_right_cancel₀ hnonzero
   have hleft : χ (Multiplicative.ofAdd (-a)) * χ (Multiplicative.ofAdd a) = 1 := by
     rw [← map_mul]
@@ -1697,34 +1697,34 @@ theorem cyclotomicPowerCharacter_neg (a : ZMod n) :
   change RamifiedConjugation.cyclotomicConjugation A n hn
       (AdjoinRoot.root (cyclotomic n A) ^ a.val) *
     AdjoinRoot.root (cyclotomic n A) ^ a.val = 1
-  rw [map_pow, RamifiedConjugation.cyclotomicConjugation_root, ← mul_pow,
-    RamifiedConjugation.root_pow_pred_mul_root A n hn, one_pow]
+  rw [map_pow, RamifiedConjugation.zz4c, ← mul_pow,
+    RamifiedConjugation.zz12 A n hn, one_pow]
 
 /-- Evaluating the integer cyclic involution is exactly the cyclotomic
 conjugate of the evaluated element. -/
-theorem integerCyclotomicEvaluation_ringStar (T : CyclicRing.Elem ℤ n) :
+theorem zz1j (T : CyclicRing.Elem ℤ n) :
     integerCyclotomicEvaluation A n (CyclicRing.ringStar T) =
       RamifiedConjugation.cyclotomicConjugation A n hn
         (integerCyclotomicEvaluation A n T) := by
   apply CyclicRing.evaluate_ringStar_intertwining
     (Int.castRingHom (AdjoinRoot (cyclotomic n A)))
     (CyclicPolynomial.powerCharacter n (AdjoinRoot.root (cyclotomic n A))
-      (RamifiedConjugation.root_pow_order A n))
+      (RamifiedConjugation.zz17 A n))
     (RamifiedConjugation.cyclotomicConjugation A n hn).toRingHom
   · intro r
     simp
-  · exact cyclotomicPowerCharacter_neg A n hn
+  · exact zz3m A n hn
 
 /-- A proved scalar norm equation in the integer group ring transfers to
 the actual cyclotomic norm equation. -/
-theorem integerCyclotomicEvaluation_norm (T : CyclicRing.Elem ℤ n) (a : ℤ)
+theorem zz2j (T : CyclicRing.Elem ℤ n) (a : ℤ)
     (hT : T * CyclicRing.ringStar T = CyclicRing.scalar n a) :
     integerCyclotomicEvaluation A n T *
       RamifiedConjugation.cyclotomicConjugation A n hn
         (integerCyclotomicEvaluation A n T) =
       (a : AdjoinRoot (cyclotomic n A)) := by
-  rw [← integerCyclotomicEvaluation_ringStar A n hn, ← map_mul, hT,
-    integerCyclotomicEvaluation_scalar]
+  rw [← zz1j A n hn, ← map_mul, hT,
+    zz1z]
 
 end CirculantHadamard
 
@@ -1836,25 +1836,25 @@ def remainder (m : ℕ) (c : ℕ → R) : R[X] :=
   coefficientPolynomial m (fun i => c i - c (i + m))
 
 @[simp]
-theorem coefficientPolynomial_coeff (n : ℕ) (c : ℕ → R) (j : ℕ) :
+theorem zz1a (n : ℕ) (c : ℕ → R) (j : ℕ) :
     (coefficientPolynomial n c).coeff j = if j < n then c j else 0 := by
   classical
   simp [coefficientPolynomial, coeff_monomial, Finsupp.single_apply]
 
-theorem degree_coefficientPolynomial_lt (n : ℕ) (c : ℕ → R) :
+theorem zz2u (n : ℕ) (c : ℕ → R) :
     (coefficientPolynomial n c).degree < (n : WithBot ℕ) := by
   rw [degree_lt_iff_coeff_zero]
   intro j hj
-  simp only [coefficientPolynomial_coeff, if_neg (not_lt.mpr hj)]
+  simp only [zz1a, if_neg (not_lt.mpr hj)]
 
 @[simp]
 theorem remainder_coeff (m : ℕ) (c : ℕ → R) (j : ℕ) (hj : j < m) :
     (remainder m c).coeff j = c j - c (j + m) := by
-  simp only [remainder, coefficientPolynomial_coeff, if_pos hj]
+  simp only [remainder, zz1a, if_pos hj]
 
 theorem degree_remainder_lt (m : ℕ) (c : ℕ → R) :
     (remainder m c).degree < (m : WithBot ℕ) :=
-  degree_coefficientPolynomial_lt m _
+  zz2u m _
 
 theorem remainder_eq_sub (m : ℕ) (c : ℕ → R) :
     remainder m c = coefficientPolynomial m c -
@@ -1862,7 +1862,7 @@ theorem remainder_eq_sub (m : ℕ) (c : ℕ → R) :
   simp only [remainder, coefficientPolynomial, monomial_sub, sum_sub_distrib]
 
 /-- Split the coefficient polynomial into its lower and upper blocks. -/
-theorem coefficientPolynomial_two_mul (m : ℕ) (c : ℕ → R) :
+theorem zz3e (m : ℕ) (c : ℕ → R) :
     coefficientPolynomial (2 * m) c = coefficientPolynomial m c +
       X ^ m * coefficientPolynomial m (fun i => c (i + m)) := by
   classical
@@ -1887,10 +1887,10 @@ theorem remainder_add_mul (m : ℕ) (c : ℕ → R) :
     add_comm (X ^ m * coefficientPolynomial m (fun i => c (i + m)))
       (coefficientPolynomial m (fun i => c (i + m))),
     ← add_assoc, sub_add_cancel]
-  exact (coefficientPolynomial_two_mul m c).symm
+  exact (zz3e m c).symm
 
 /-- The canonical monic remainder is exactly the paired coefficient difference. -/
-theorem coefficientPolynomial_modByMonic {m : ℕ} (hm : 0 < m) (c : ℕ → R) :
+theorem zz2n {m : ℕ} (hm : 0 < m) (c : ℕ → R) :
     coefficientPolynomial (2 * m) c %ₘ (X ^ m + 1) = remainder m c := by
   nontriviality R
   have hmonic : (X ^ m + (1 : R[X])).Monic := by
@@ -1904,16 +1904,16 @@ theorem coefficientPolynomial_modByMonic {m : ℕ} (hm : 0 < m) (c : ℕ → R) 
   exact degree_remainder_lt m c
 
 /-- The dyadic cyclotomic polynomial has the expected two terms. -/
-theorem cyclotomic_two_pow_succ (R : Type uR) [CommRing R] (k : ℕ) :
+theorem zz5j (R : Type uR) [CommRing R] (k : ℕ) :
     cyclotomic (2 ^ (k + 1)) R = (X : R[X]) ^ (2 ^ k) + 1 := by
   rw [cyclotomic_prime_pow_eq_geom_sum Nat.prime_two, geom_sum_two]
 
 /-- The remainder statement specialized to the dyadic cyclotomic polynomial. -/
-theorem coefficientPolynomial_modByMonic_cyclotomic (k : ℕ) (c : ℕ → R) :
+theorem zz0v (k : ℕ) (c : ℕ → R) :
     coefficientPolynomial (2 ^ (k + 1)) c %ₘ cyclotomic (2 ^ (k + 1)) R =
       remainder (2 ^ k) c := by
-  rw [cyclotomic_two_pow_succ, pow_succ, Nat.mul_comm (2 ^ k) 2]
-  exact coefficientPolynomial_modByMonic (pow_pos (by decide : 0 < (2 : ℕ)) k) c
+  rw [zz5j, pow_succ, Nat.mul_comm (2 ^ k) 2]
+  exact zz2n (pow_pos (by decide : 0 < (2 : ℕ)) k) c
 
 end CirculantHadamard.DyadicRemainder
 
@@ -2333,14 +2333,14 @@ open scoped BigOperators
 
 /-- The canonical polynomial with the literal integer coefficients of a cyclic
 element evaluates to the same element in the cyclotomic quotient. -/
-theorem integerCyclotomicEvaluation_coefficientPolynomial
+theorem zz0h
     (A : Type uA) [CommRing A] (n : ℕ) [NeZero n] (T : CyclicRing.Elem ℤ n) :
     integerCyclotomicEvaluation A n T =
       AdjoinRoot.mk (cyclotomic n A)
         (DyadicRemainder.coefficientPolynomial n
           (fun i => algebraMap ℤ A (T.coeff (i : ZMod n)))) := by
   classical
-  rw [integerCyclotomicEvaluation_apply]
+  rw [zz26]
   simp only [DyadicRemainder.coefficientPolynomial, map_sum,
     ← C_mul_X_pow_eq_monomial, map_mul, map_pow, AdjoinRoot.mk_X,
     algebraMap_int_eq, Int.coe_castRingHom, map_intCast]
@@ -2358,7 +2358,7 @@ theorem integerCyclotomicEvaluation_coefficientPolynomial
 /-- A scalar norm of the stated dyadic size forces each opposite coefficient
 difference to be divisible by its square-root dyadic factor. No condition on
 the parity of the coefficients, or separate positivity of `u`, is required. -/
-theorem dyadic_difference_dvd (k t u : ℕ)
+theorem zz6j (k t u : ℕ)
     (T : CyclicRing.Elem ℤ (2 ^ (k + 1))) (hu : Odd u)
     (hnorm : T * CyclicRing.ringStar T =
       CyclicRing.scalar (2 ^ (k + 1)) ((2 ^ (2 * t) * u ^ 2 : ℕ) : ℤ)) :
@@ -2379,7 +2379,7 @@ theorem dyadic_difference_dvd (k t u : ℕ)
   let : NeZero (2 ^ (k + 1)) := ⟨hn.ne'⟩
   let x : S := integerCyclotomicEvaluation A (2 ^ (k + 1)) T
   have huS : IsUnit ((u : S) ^ 2) := by
-    have hunit := (IntegerTwoLocal.isUnit_natCast_of_odd u hu).map
+    have hunit := (IntegerTwoLocal.zz6h u hu).map
       (algebraMap A S)
     have huS' : IsUnit (u : S) := by simpa only [map_natCast] using hunit
     exact huS'.pow 2
@@ -2395,25 +2395,25 @@ theorem dyadic_difference_dvd (k t u : ℕ)
               ((Nat.cast_pow (α := S) 2 (2 * t)).trans
                 (congrArg (fun a : S => a ^ (2 * t)) (Nat.cast_two (R := S))))
               (Nat.cast_pow (α := S) u 2)))
-    exact (integerCyclotomicEvaluation_norm A (2 ^ (k + 1)) hn T
+    exact (zz2j A (2 ^ (k + 1)) hn T
       ((2 ^ (2 * t) * u ^ 2 : ℕ) : ℤ) hnorm).trans hcast
   have hdiv : (2 : S) ^ t ∣ x :=
-    RamifiedConjugation.cyclotomic_pow_dvd_of_norm_eq A (2 ^ (k + 1)) hn
+    RamifiedConjugation.zz3c A (2 ^ (k + 1)) hn
       2 x ((u : S) ^ 2) t huS hnormS
   let c : ℕ → A := fun i => algebraMap ℤ A (T.coeff (i : ZMod (2 ^ (k + 1))))
   have hpoly : algebraMap A S ((2 : A) ^ t) ∣
       AdjoinRoot.mk (cyclotomic (2 ^ (k + 1)) A)
         (DyadicRemainder.coefficientPolynomial (2 ^ (k + 1)) c) := by
     simpa only [x, map_pow, map_ofNat,
-      integerCyclotomicEvaluation_coefficientPolynomial, c,
+      zz0h, c,
       eq_intCast] using hdiv
   intro j
   have hcoeff := CyclotomicRemainder.adjoinRoot_dvd_coeff_modByMonic
     (cyclotomic (2 ^ (k + 1)) A) (cyclotomic.monic _ _) ((2 : A) ^ t)
     (DyadicRemainder.coefficientPolynomial (2 ^ (k + 1)) c) hpoly j.val
-  rw [DyadicRemainder.coefficientPolynomial_modByMonic_cyclotomic,
+  rw [DyadicRemainder.zz0v,
     DyadicRemainder.remainder_coeff _ _ _ j.val_lt] at hcoeff
-  apply integer_prime_pow_dvd_of_localization (A := A) (P := IntegerTwoLocal.ideal)
+  apply zz1e (A := A) (P := IntegerTwoLocal.ideal)
     Nat.prime_two rfl t
   simpa only [c, map_sub, Nat.cast_ofNat] using hcoeff
 
@@ -2452,7 +2452,7 @@ theorem odd_pairAverage {a b : ℤ} (hb : Odd b) (hab : (4 : ℤ) ∣ a - b) :
   dsimp [pairAverage]
   omega
 
-theorem odd_pairAverage_of_two_pow_dvd {a b : ℤ} {t : ℕ}
+theorem zz31 {a b : ℤ} {t : ℕ}
     (hb : Odd b) (ht : 2 ≤ t) (hab : (2 : ℤ) ^ t ∣ a - b) :
     Odd (pairAverage a b) := by
   apply odd_pairAverage hb
@@ -2512,13 +2512,13 @@ theorem norm_of_double_norm {m : ℕ} [NeZero m] (T : Elem ℤ m) (c : ℤ)
 
 /-- Odd coefficients make the literal projected fiber sums exactly twice the
 integer averages. This is an identity for the actual cyclic quotient map. -/
-theorem cyclicProjection_eq_two_smul_halvePairs {m : ℕ} [NeZero m]
+theorem zz18 {m : ℕ} [NeZero m]
     (h : m ∣ 2 * m) (T : Elem ℤ (2 * m)) (hodd : ∀ j, Odd (T.coeff j)) :
     cyclicProjection ℤ h T = (2 : ℤ) • halvePairs T := by
   apply AddMonoidAlgebra.coeff_injective
   apply Finsupp.ext
   intro j
-  rw [cyclicProjection_double_apply (NeZero.pos m) h]
+  rw [zz3d (NeZero.pos m) h]
   change _ = 2 * pairAverage _ _
   exact (two_mul_pairAverage (hodd _) (hodd _)).symm
 
@@ -2530,12 +2530,12 @@ theorem halvePairs_norm {m : ℕ} [NeZero m] [NeZero (2 * m)]
     halvePairs T * ringStar (halvePairs T) = scalar m c := by
   have hdiv : m ∣ 2 * m := ⟨2, Nat.mul_comm 2 m⟩
   have hproj := cyclicProjection_norm hdiv hnorm
-  rw [cyclicProjection_eq_two_smul_halvePairs hdiv T hodd] at hproj
+  rw [zz18 hdiv T hodd] at hproj
   exact norm_of_double_norm (halvePairs T) c hproj
 
 /-- Algebraic halving with paired divisibility. In the dyadic case, cyclotomic
 evaluation supplies this divisibility from the norm equation. -/
-theorem halvePairs_odd_norm_of_pair_divisibility {m : ℕ} [NeZero m] [NeZero (2 * m)]
+theorem zz15 {m : ℕ} [NeZero m] [NeZero (2 * m)]
     (t u : ℕ) (T : Elem ℤ (2 * m)) (ht : 2 ≤ t)
     (hodd : ∀ j, Odd (T.coeff j))
     (hnorm : T * ringStar T = scalar (2 * m) ((2 ^ (2 * t) * u ^ 2 : ℕ) : ℤ))
@@ -2546,7 +2546,7 @@ theorem halvePairs_odd_norm_of_pair_divisibility {m : ℕ} [NeZero m] [NeZero (2
         scalar m ((2 ^ (2 * (t - 1)) * u ^ 2 : ℕ) : ℤ) := by
   constructor
   · intro j
-    exact odd_pairAverage_of_two_pow_dvd (hodd _) ht (hpair j)
+    exact zz31 (hodd _) ht (hpair j)
   · apply halvePairs_norm T _ hodd
     have hs : ((2 ^ (2 * t) * u ^ 2 : ℕ) : ℤ) =
         4 * ((2 ^ (2 * (t - 1)) * u ^ 2 : ℕ) : ℤ) := by
@@ -2573,9 +2573,9 @@ theorem exists_odd_halving (k t u : ℕ) (T : Elem ℤ (2 ^ (k + 1)))
         U * ringStar U = scalar (2 ^ k) ((2 ^ (2 * (t - 1)) * u ^ 2 : ℕ) : ℤ) := by
     subst n
     exact ⟨halvePairs S,
-      halvePairs_odd_norm_of_pair_divisibility t u S ht hS hnormS hpair⟩
+      zz15 t u S ht hS hnormS hpair⟩
   exact hstep (2 ^ (k + 1)) (pow_succ' 2 k) T hodd hnorm
-    (dyadic_difference_dvd k t u T hu hnorm)
+    (zz6j k t u T hu hnorm)
 
 end CirculantHadamard
 
@@ -2594,7 +2594,7 @@ namespace CirculantHadamard
 open scoped BigOperators
 
 /-- Every odd integer square is congruent to one modulo eight. -/
-theorem odd_sq_mod_eight {a : ℤ} (ha : Odd a) :
+theorem zz5q {a : ℤ} (ha : Odd a) :
     Int.ModEq 8 (a ^ 2) 1 := by
   rcases ha with ⟨k, rfl⟩
   obtain ⟨m, hm⟩ := Int.even_mul_succ_self k
@@ -2617,38 +2617,38 @@ theorem sum_odd_sq_mod_eight {ι : Type uIota} (s : Finset ι) (a : ι → ℤ)
       fun j hj => ha j (Finset.mem_insert_of_mem hj)
     simpa only [Finset.sum_insert hi, Finset.card_insert_of_notMem hi,
       Nat.cast_add, Nat.cast_one, add_comm (s.card : ℤ) 1] using
-      (odd_sq_mod_eight hiOdd).add (ih hsOdd)
+      (zz5q hiOdd).add (ih hsOdd)
 
 /-- The same congruence for all members of a finite type. -/
-theorem sum_univ_odd_sq_mod_eight {ι : Type uIota} [Fintype ι] (a : ι → ℤ)
+theorem zz4i {ι : Type uIota} [Fintype ι] (a : ι → ℤ)
     (ha : ∀ i, Odd (a i)) :
     Int.ModEq 8 (∑ i, a i ^ 2) (Fintype.card ι : ℤ) := by
   simpa using sum_odd_sq_mod_eight Finset.univ a (fun i _ => ha i)
 
 /-- A multiple of eight odd squares cannot sum to four times an odd square. -/
-theorem odd_sq_sum_ne_four_mul_sq {ι : Type uIota} [Fintype ι] (a : ι → ℤ)
+theorem zz4o {ι : Type uIota} [Fintype ι] (a : ι → ℤ)
     (ha : ∀ i, Odd (a i)) (hcard : 8 ∣ Fintype.card ι)
     {u : ℤ} (hu : Odd u) : (∑ i, a i ^ 2) ≠ 4 * u ^ 2 := by
   have hc : (8 : ℤ) ∣ (Fintype.card ι : ℤ) :=
     Int.natCast_dvd_natCast.mpr hcard
   have hzero : Int.ModEq 8 (∑ i, a i ^ 2) 0 :=
-    (sum_univ_odd_sq_mod_eight a ha).trans (Int.modEq_zero_iff_dvd.mpr hc)
+    (zz4i a ha).trans (Int.modEq_zero_iff_dvd.mpr hc)
   have hfour : Int.ModEq 8 (4 * u ^ 2) 4 := by
-    simpa using (odd_sq_mod_eight hu).mul_left 4
+    simpa using (zz5q hu).mul_left 4
   intro hsum
   rw [hsum] at hzero
   have hbad : Int.ModEq 8 (0 : ℤ) 4 := hzero.symm.trans hfour
   norm_num [Int.ModEq] at hbad
 
 /-- Natural norm parameters are cast only after forming the literal scalar. -/
-theorem odd_sq_sum_ne_four_mul_nat_sq {ι : Type uIota} [Fintype ι] (a : ι → ℤ)
+theorem zz38 {ι : Type uIota} [Fintype ι] (a : ι → ℤ)
     (ha : ∀ i, Odd (a i)) (hcard : 8 ∣ Fintype.card ι)
     {u : ℕ} (hu : Odd u) : (∑ i, a i ^ 2) ≠ ((4 * u ^ 2 : ℕ) : ℤ) := by
-  simpa using odd_sq_sum_ne_four_mul_sq a ha hcard ((Int.odd_coe_nat u).mpr hu)
+  simpa using zz4o a ha hcard ((Int.odd_coe_nat u).mpr hu)
 
 /-- The actual cyclic norm equation is impossible for an all-odd row when
 the cyclic order is divisible by eight and the norm parameter is odd. -/
-theorem odd_norm_four_impossible {n u : ℕ} [NeZero n]
+theorem zz4z {n u : ℕ} [NeZero n]
     (hcard : 8 ∣ n) (hu : Odd u) (T : CyclicRing.Elem ℤ n)
     (hodd : ∀ a, Odd (T.coeff a))
     (hnorm : T * CyclicRing.ringStar T =
@@ -2656,7 +2656,7 @@ theorem odd_norm_four_impossible {n u : ℕ} [NeZero n]
   have hsum : (∑ a : ZMod n, T.coeff a ^ 2) = ((4 * u ^ 2 : ℕ) : ℤ) := by
     rw [← cyclicNorm_identity_coeff T, hnorm]
     simp
-  exact odd_sq_sum_ne_four_mul_nat_sq (fun a : ZMod n => T.coeff a) hodd
+  exact zz38 (fun a : ZMod n => T.coeff a) hodd
     (by simpa using hcard) hu hsum
 
 end CirculantHadamard
@@ -2700,7 +2700,7 @@ theorem odd_norm_impossible {k t u : ℕ}
             have hpow : (2 : ℕ) ^ 3 ∣ 2 ^ k := pow_dvd_pow 2 (by omega)
             norm_num at hpow
             exact hpow
-          apply odd_norm_four_impossible hcard hu T hodd
+          apply zz4z hcard hu T hodd
           simpa only [Nat.zero_add, Nat.mul_one, Nat.reducePow] using hnorm
       | succ t =>
           cases k with
@@ -2727,19 +2727,19 @@ namespace CirculantHadamard
 
 /-- Every nontrivial actual real circulant sign Hadamard matrix has order
 `4 * u^2` for a positive odd natural number `u`. -/
-theorem order_reduction {n : ℕ} (hn : 1 < n)
+theorem zz6r {n : ℕ} (hn : 1 < n)
     (h : ExistsRealCirculantHadamard n) :
     ∃ u : ℕ, 0 < u ∧ Odd u ∧ n = 4 * u ^ 2 := by
   let : NeZero n := ⟨by omega⟩
   obtain ⟨hsquare, heven⟩ := order_square_even hn h
   obtain ⟨s, u, hs, huPos, hu, horder⟩ :=
-    exists_two_adic_square_decomposition_of_positive_square hsquare heven
+    zz0c hsquare heven
   obtain ⟨f, hf, hnorm⟩ := (exists_cyclicSignRow_iff_real (n := n)).2 h
   have hsOne : s = 1 := by
     by_contra hsOne
     have hsTwo : 2 ≤ s := by omega
     obtain ⟨T, hodd, hTnorm⟩ :=
-      exists_odd_cyclic_projection hu horder f hf hnorm
+      zz3l hu horder f hf hnorm
     exact odd_norm_impossible (by omega : 1 ≤ s) (by omega : s + 2 ≤ 2 * s)
       hu T hodd hTnorm
   refine ⟨u, huPos, hu, ?_⟩
@@ -2872,7 +2872,7 @@ theorem intCast_gram_apply (h : Fin n → ℤ) (i j : Fin n) :
   simp [Matrix.mul_apply, Matrix.transpose_apply, rowCirculant, Int.cast_sum,
     Int.cast_mul]
 
-private theorem intCast_scaled_identity_apply (i j : Fin n) :
+private theorem zz10 (i j : Fin n) :
     (((n : ℤ) • (1 : Matrix (Fin n) (Fin n) ℤ)) i j : ℝ) =
       ((n : ℝ) • (1 : Matrix (Fin n) (Fin n) ℝ)) i j := by
   by_cases hij : i = j <;> simp [Matrix.smul_apply, hij]
@@ -2889,11 +2889,11 @@ theorem gram_intCast_iff (h : Fin n → ℤ) :
   · intro hGram
     ext i j
     apply Int.cast_injective (α := ℝ)
-    rw [intCast_gram_apply, intCast_scaled_identity_apply]
+    rw [intCast_gram_apply, zz10]
     exact congrArg (fun M : Matrix (Fin n) (Fin n) ℝ => M i j) hGram
   · intro hGram
     ext i j
-    rw [← intCast_gram_apply, ← intCast_scaled_identity_apply]
+    rw [← intCast_gram_apply, ← zz10]
     exact congrArg (fun M : Matrix (Fin n) (Fin n) ℤ => (M i j : ℝ)) hGram
 
 /-- Every integer sign row gives the actual real circulant Hadamard matrix. -/
@@ -3547,7 +3547,7 @@ def partialEval (φ : R →+* S) (z : S) (hz : z ^ 4 = 1) :
     (AddMonoidAlgebra.singleZeroRingHom.comp φ) (partialCharacter m z hz)
     (fun _ _ => Commute.all _ _)
 
-@[simp] theorem partialEval_single (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
+@[simp] theorem zz2c (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
     (a : ZMod 4 × ZMod m) (r : R) :
     partialEval m φ z hz (AddMonoidAlgebra.single a r) =
       AddMonoidAlgebra.single a.2 (φ r * z ^ a.1.val) := by
@@ -3575,7 +3575,7 @@ theorem partialEval_apply (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
     _ = ∑ a : ZMod 4 × ZMod m,
         (AddMonoidAlgebra.single a.2 (φ (f.coeff a) * z ^ a.1.val)).coeff b := by
       rw [map_sum]
-      simp only [partialEval_single, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+      simp only [zz2c, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
     _ = _ := by
       rw [Fintype.sum_prod_type]
       simp [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
@@ -3586,7 +3586,7 @@ def mappedBlock (φ : R →+* S) (f : ProductElem R m) (j : ZMod 4) : Elem S m :
 @[simp] theorem mappedBlock_apply (φ : R →+* S) (f : ProductElem R m)
     (j : ZMod 4) (b : ZMod m) : (mappedBlock m φ f j).coeff b = φ (f.coeff (j, b)) := rfl
 
-theorem partialEval_four (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
+theorem zz3f (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
     (f : ProductElem R m) :
     partialEval m φ z hz f = mappedBlock m φ f 0 + z • mappedBlock m φ f 1 +
       z ^ 2 • mappedBlock m φ f 2 + z ^ 3 • mappedBlock m φ f 3 := by
@@ -3603,7 +3603,7 @@ theorem partialEval_four (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
 theorem partialEval_one (φ : R →+* S) (f : ProductElem R m) :
     partialEval m φ 1 (by simp) f = mappedBlock m φ f 0 + mappedBlock m φ f 1 +
       mappedBlock m φ f 2 + mappedBlock m φ f 3 := by
-  simpa using partialEval_four m φ 1 (by simp) f
+  simpa using zz3f m φ 1 (by simp) f
 
 theorem partialEval_neg_one (φ : R →+* S) (f : ProductElem R m) :
     partialEval m φ (-1) (by norm_num) f = mappedBlock m φ f 0 - mappedBlock m φ f 1 +
@@ -3611,24 +3611,24 @@ theorem partialEval_neg_one (φ : R →+* S) (f : ProductElem R m) :
   have hn2 : (-1 : S) ^ 2 = 1 := by norm_num
   have hn3 : (-1 : S) ^ 3 = -1 := by norm_num
   simpa only [hn2, hn3, one_smul, neg_one_smul, sub_eq_add_neg]
-    using partialEval_four m φ (-1) (by norm_num) f
+    using zz3f m φ (-1) (by norm_num) f
 
-theorem fourthRoot_pow_four (i : S) (hi : i ^ 2 = -1) : i ^ 4 = 1 := by
+theorem zz0f (i : S) (hi : i ^ 2 = -1) : i ^ 4 = 1 := by
   calc
     i ^ 4 = (i ^ 2) ^ 2 := by ring
     _ = 1 := by rw [hi]; norm_num
 
 /-- The Gaussian coefficient ring can use its actual imaginary unit directly. -/
-theorem partialEval_fourthRoot (φ : R →+* S) (i : S) (hi : i ^ 2 = -1)
+theorem zz5x (φ : R →+* S) (i : S) (hi : i ^ 2 = -1)
     (f : ProductElem R m) :
-    partialEval m φ i (fourthRoot_pow_four i hi) f =
+    partialEval m φ i (zz0f i hi) f =
       mappedBlock m φ f 0 + i • mappedBlock m φ f 1 -
         mappedBlock m φ f 2 - i • mappedBlock m φ f 3 := by
   have hi3 : i ^ 3 = -i := by
     rw [pow_succ, hi]
     ring
   simpa only [hi, hi3, neg_one_smul, neg_smul, one_smul, sub_eq_add_neg]
-    using partialEval_four m φ i (fourthRoot_pow_four i hi) f
+    using zz3f m φ i (zz0f i hi) f
 
 end Evaluation
 
@@ -3638,7 +3638,7 @@ variable {R : Type uR} {S : Type uS} [CommRing R] [StarRing R] [CommRing S] [Sta
 variable (m : ℕ) [NeZero m]
 
 /-- Intertwining is proved on the actual ring maps, with both parts of the star. -/
-theorem partialEval_groupStar (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
+theorem zz1c (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
     (hφ : ∀ r, φ (star r) = star (φ r))
     (hchar : ∀ a : ZMod 4, z ^ (-a).val = star (z ^ a.val))
     (f : ProductElem R m) :
@@ -3646,7 +3646,7 @@ theorem partialEval_groupStar (φ : R →+* S) (z : S) (hz : z ^ 4 = 1)
   have hs (a : ZMod 4 × ZMod m) (r : R) :
       partialEval m φ z hz (groupStar (AddMonoidAlgebra.single a r)) =
         ringStar (partialEval m φ z hz (AddMonoidAlgebra.single a r)) := by
-    rw [groupStar_single, partialEval_single, partialEval_single, ringStar_single]
+    rw [groupStar_single, zz2c, zz2c, ringStar_single]
     change AddMonoidAlgebra.single (-a.2) (φ (star r) * z ^ (-a.1).val) =
       AddMonoidAlgebra.single (-a.2) (star (φ r * z ^ a.1.val))
     rw [hφ, hchar, star_mul, mul_comm]
@@ -3663,7 +3663,7 @@ theorem one_character_star : ∀ a : ZMod 4, (1 : S) ^ (-a).val = star ((1 : S) 
   intro a
   simp
 
-theorem neg_one_character_star :
+theorem zz5z :
     ∀ a : ZMod 4, (-1 : S) ^ (-a).val = star ((-1 : S) ^ a.val) := by
   intro a
   fin_cases a
@@ -3676,7 +3676,7 @@ theorem neg_one_character_star :
   · change (-1 : S) ^ 1 = star ((-1 : S) ^ 3)
     norm_num
 
-theorem fourthRoot_character_star (i : S) (hi : i ^ 2 = -1) (hstar : star i = -i) :
+theorem zz4r (i : S) (hi : i ^ 2 = -1) (hstar : star i = -i) :
     ∀ a : ZMod 4, i ^ (-a).val = star (i ^ a.val) := by
   have hi3 : i ^ 3 = -i := by
     rw [pow_succ, hi]
@@ -3733,7 +3733,7 @@ theorem two_signOffset {x : ℤ} (hx : IsSign x) :
     2 * signOffset x = x - 1 := by
   rcases hx with rfl | rfl <;> norm_num [signOffset]
 
-theorem sign_eq_one_add {x : ℤ} (hx : IsSign x) :
+theorem zz6p {x : ℤ} (hx : IsSign x) :
     x = 1 + 2 * signOffset x := by
   linarith [two_signOffset hx]
 
@@ -3743,7 +3743,7 @@ variable {G : Type uG}
 noncomputable def castCoeffs {R : Type uR} [Ring R] (f : G →₀ ℤ) : G →₀ R :=
   Finsupp.mapRange (fun z : ℤ => (z : R)) (by simp) f
 
-@[simp] theorem castCoeffs_apply {R : Type uR} [Ring R] (f : G →₀ ℤ) (x : G) :
+@[simp] theorem zz3g {R : Type uR} [Ring R] (f : G →₀ ℤ) (x : G) :
     castCoeffs (R := R) f x = (f x : R) := rfl
 
 noncomputable def complexify (f : G →₀ ℤ) : G →₀ ℂ := castCoeffs f
@@ -3838,7 +3838,7 @@ theorem gOver_eq_ab {R : Type uR} [CommRing R] (i : R)
       castCoeffs (H 2) - i • castCoeffs (H 3) := by
   ext x
   simp only [gOver, liftPair, gReal, gImag, a, b, Finsupp.add_apply, Finsupp.sub_apply,
-    Finsupp.smul_apply, castCoeffs_apply, ofCoeffs_apply, smul_eq_mul]
+    Finsupp.smul_apply, zz3g, ofCoeffs_apply, smul_eq_mul]
   rw [halfDiff_eq (hH 0 x) (hH 2 x), halfDiff_eq (hH 1 x) (hH 3 x)]
   push_cast
   ring
@@ -3852,7 +3852,7 @@ theorem two_gOver {R : Type uR} [CommRing R] (i : R)
   have h1 := congrArg (fun z : ℤ => (z : R)) (two_halfDiff (hH 1 x) (hH 3 x))
   push_cast at h0 h1
   simp only [gOver, liftPair, gReal, gImag, Finsupp.add_apply, Finsupp.sub_apply,
-    Finsupp.smul_apply, castCoeffs_apply, ofCoeffs_apply, smul_eq_mul]
+    Finsupp.smul_apply, zz3g, ofCoeffs_apply, smul_eq_mul]
   calc
     _ = 2 * (halfDiff (H 0 x) (H 2 x) : R) +
         i * (2 * (halfDiff (H 1 x) (H 3 x) : R)) := by ring
@@ -3864,11 +3864,11 @@ theorem binary_identity_over {R : Type uR} [CommRing R] (i : R)
     castCoeffs (H 2) + i • castCoeffs (H 3) =
       (1 + i) • (JOver R : G →₀ R) + (2 : R) • UOver i H := by
   ext x
-  have h2 := congrArg (fun z : ℤ => (z : R)) (sign_eq_one_add (hH 2 x))
-  have h3 := congrArg (fun z : ℤ => (z : R)) (sign_eq_one_add (hH 3 x))
+  have h2 := congrArg (fun z : ℤ => (z : R)) (zz6p (hH 2 x))
+  have h3 := congrArg (fun z : ℤ => (z : R)) (zz6p (hH 3 x))
   push_cast at h2 h3
   simp only [UOver, liftPair, UReal, UImag, Finsupp.add_apply, Finsupp.smul_apply,
-    castCoeffs_apply, ofCoeffs_apply, JOver_apply, smul_eq_mul]
+    zz3g, ofCoeffs_apply, JOver_apply, smul_eq_mul]
   rw [h2, h3]
   ring
 
@@ -3892,13 +3892,13 @@ open scoped BigOperators
 /-- The fixed primitive root used in the `p`-direction. -/
 def rho (p : ℕ) : ℂ := Complex.exp (2 * Real.pi * Complex.I / p)
 
-theorem rho_isPrimitiveRoot (p : ℕ) (hp : p ≠ 0) : IsPrimitiveRoot (rho p) p :=
+theorem zz0e (p : ℕ) (hp : p ≠ 0) : IsPrimitiveRoot (rho p) p :=
   Complex.isPrimitiveRoot_exp p hp
 
 @[simp] theorem rho_zero : rho 0 = 1 := by simp [rho]
 
 theorem rho_pow (p : ℕ) (hp : p ≠ 0) : rho p ^ p = 1 :=
-  (rho_isPrimitiveRoot p hp).pow_eq_one
+  (zz0e p hp).pow_eq_one
 
 theorem I_isPrimitiveRoot : IsPrimitiveRoot Complex.I 4 := by
   apply IsPrimitiveRoot.mk_of_lt _ (by norm_num) Complex.I_pow_four
@@ -3907,7 +3907,7 @@ theorem I_isPrimitiveRoot : IsPrimitiveRoot Complex.I 4 := by
     norm_num [pow_one, Complex.I_sq, Complex.I_pow_three, Complex.ext_iff]
 
 /-- Conjugation of a complex root is an explicit nonnegative power. -/
-theorem star_eq_pow_pred_of_pow_eq_one {z : ℂ} {n : ℕ}
+theorem zz07 {z : ℂ} {n : ℕ}
     (hn : n ≠ 0) (hz : z ^ n = 1) : star z = z ^ (n - 1) := by
   have hz0 : z ≠ 0 := by
     intro h
@@ -3922,7 +3922,7 @@ theorem star_eq_pow_pred_of_pow_eq_one {z : ℂ} {n : ℕ}
   exact mul_right_cancel₀ hz0 (hs.trans hp.symm)
 
 theorem star_rho (p : ℕ) (hp : p ≠ 0) : star (rho p) = rho p ^ (p - 1) :=
-  star_eq_pow_pred_of_pow_eq_one hp (rho_pow p hp)
+  zz07 hp (rho_pow p hp)
 
 theorem rho_mul_star (p : ℕ) : rho p * star (rho p) = 1 := by
   by_cases hp : p = 0
@@ -3952,21 +3952,21 @@ abbrev awayRing (u p : ℕ) : Subalgebra ℤ ℂ := rootRing (u.primeFactors.era
 theorem I_mem_rootRing (s : Finset ℕ) : Complex.I ∈ rootRing s :=
   Algebra.subset_adjoin (Or.inl (by simp))
 
-theorem rho_mem_rootRing (s : Finset ℕ) (p : ℕ) (hp : p ∈ s) : rho p ∈ rootRing s :=
+theorem zz1s (s : Finset ℕ) (p : ℕ) (hp : p ∈ s) : rho p ∈ rootRing s :=
   Algebra.subset_adjoin (Or.inr ⟨p, hp, rfl⟩)
 
 theorem rho_mem_B (u p : ℕ) (hp : p ∈ u.primeFactors) : rho p ∈ B u :=
-  rho_mem_rootRing _ _ hp
+  zz1s _ _ hp
 
 theorem rho_mem_awayRing (u p q : ℕ) (hq : q ∈ u.primeFactors) (hne : q ≠ p) :
     rho q ∈ awayRing u p :=
-  rho_mem_rootRing _ _ (Finset.mem_erase.mpr ⟨hne, hq⟩)
+  zz1s _ _ (Finset.mem_erase.mpr ⟨hne, hq⟩)
 
 theorem rootRing_mono {s t : Finset ℕ} (hst : s ⊆ t) : rootRing s ≤ rootRing t := by
   apply Algebra.adjoin_mono
   exact Set.union_subset_union_right _ (Set.image_mono hst)
 
-theorem GaussianRing_le_rootRing (s : Finset ℕ) : GaussianRing ≤ rootRing s :=
+theorem zz0d (s : Finset ℕ) : GaussianRing ≤ rootRing s :=
   Algebra.adjoin_mono Set.subset_union_left
 
 theorem awayRing_le_B (u p : ℕ) : awayRing u p ≤ B u :=
@@ -3976,27 +3976,27 @@ def awayInclusion (u p : ℕ) : awayRing u p →ₐ[ℤ] B u :=
   Subalgebra.inclusion (awayRing_le_B u p)
 
 def gaussianToB (u : ℕ) : GaussianRing →ₐ[ℤ] B u :=
-  Subalgebra.inclusion (GaussianRing_le_rootRing _)
+  Subalgebra.inclusion (zz0d _)
 
 def gaussianToAway (u p : ℕ) : GaussianRing →ₐ[ℤ] awayRing u p :=
-  Subalgebra.inclusion (GaussianRing_le_rootRing _)
+  Subalgebra.inclusion (zz0d _)
 
 @[simp] theorem coe_awayInclusion (u p : ℕ) (x : awayRing u p) :
     (awayInclusion u p x).val = x.val := by
   exact Subalgebra.coe_inclusion (R := ℤ) (A := ℂ)
     (S := awayRing u p) (T := B u) (awayRing_le_B u p) x
 
-@[simp] theorem coe_gaussianToB (u : ℕ) (x : GaussianRing) :
+@[simp] theorem zz45 (u : ℕ) (x : GaussianRing) :
     (gaussianToB u x).val = x.val := by
   exact Subalgebra.coe_inclusion (R := ℤ) (A := ℂ)
-    (S := GaussianRing) (T := B u) (GaussianRing_le_rootRing _) x
+    (S := GaussianRing) (T := B u) (zz0d _) x
 
-@[simp] theorem coe_gaussianToAway (u p : ℕ) (x : GaussianRing) :
+@[simp] theorem zz2f (u p : ℕ) (x : GaussianRing) :
     (gaussianToAway u p x).val = x.val := by
   exact Subalgebra.coe_inclusion (R := ℤ) (A := ℂ)
-    (S := GaussianRing) (T := awayRing u p) (GaussianRing_le_rootRing _) x
+    (S := GaussianRing) (T := awayRing u p) (zz0d _) x
 
-private theorem star_mem_adjoin {S : Set ℂ}
+private theorem zz6o {S : Set ℂ}
     (hS : ∀ z ∈ S, star z ∈ Algebra.adjoin ℤ S) {z : ℂ}
     (hz : z ∈ Algebra.adjoin ℤ S) : star z ∈ Algebra.adjoin ℤ S := by
   refine Algebra.adjoin_induction (p := fun z _ => star z ∈ Algebra.adjoin ℤ S)
@@ -4008,25 +4008,25 @@ private theorem star_mem_adjoin {S : Set ℂ}
   · intro x y _ _ hx hy
     simpa only [star_mul] using (Algebra.adjoin ℤ S).mul_mem hy hx
 
-theorem star_mem_GaussianRing {z : ℂ} (hz : z ∈ GaussianRing) :
+theorem zz6d {z : ℂ} (hz : z ∈ GaussianRing) :
     star z ∈ GaussianRing := by
-  apply star_mem_adjoin (S := ({Complex.I} : Set ℂ)) ?_ hz
+  apply zz6o (S := ({Complex.I} : Set ℂ)) ?_ hz
   rintro z (rfl : z = Complex.I)
   simp
 
 theorem star_mem_rootRing (s : Finset ℕ) {z : ℂ} (hz : z ∈ rootRing s) :
     star z ∈ rootRing s := by
-  apply star_mem_adjoin ?_ hz
+  apply zz6o ?_ hz
   rintro z (hI | ⟨p, hp, rfl⟩)
   · rcases hI with rfl
     simpa [rootRing] using (rootRing s).neg_mem (I_mem_rootRing s)
   · by_cases hp0 : p = 0
     · simpa only [hp0, rho_zero, star_one, rootRing] using (rootRing s).one_mem
     · rw [star_rho p hp0]
-      exact (rootRing s).pow_mem (rho_mem_rootRing s p hp) _
+      exact (rootRing s).pow_mem (zz1s s p hp) _
 
 instance GaussianRingStarRing : StarRing GaussianRing where
-  star x := ⟨star (x : ℂ), star_mem_GaussianRing x.property⟩
+  star x := ⟨star (x : ℂ), zz6d x.property⟩
   star_involutive x := Subtype.ext (star_star (x : ℂ))
   star_mul x y := Subtype.ext (star_mul (x : ℂ) (y : ℂ))
   star_add x y := Subtype.ext (star_add (x : ℂ) (y : ℂ))
@@ -4037,43 +4037,43 @@ instance rootRingStarRing (s : Finset ℕ) : StarRing (rootRing s) where
   star_mul x y := Subtype.ext (star_mul (x : ℂ) (y : ℂ))
   star_add x y := Subtype.ext (star_add (x : ℂ) (y : ℂ))
 
-@[simp] theorem coe_star_GaussianRing (x : GaussianRing) :
+@[simp] theorem zz34 (x : GaussianRing) :
     ((star x : GaussianRing) : ℂ) = star (x : ℂ) := rfl
 
-@[simp] theorem coe_star_rootRing (s : Finset ℕ) (x : rootRing s) :
+@[simp] theorem zz2y (s : Finset ℕ) (x : rootRing s) :
     ((star x : rootRing s) : ℂ) = star (x : ℂ) := rfl
 
 @[simp] theorem gaussianToB_star (u : ℕ) (x : GaussianRing) :
     gaussianToB u (star x) = star (gaussianToB u x) := by
   apply Subtype.ext
-  exact (coe_gaussianToB u (star x)).trans
-    ((coe_star_GaussianRing x).trans
-      ((congrArg (star : ℂ → ℂ) (coe_gaussianToB u x).symm).trans
-        (coe_star_rootRing u.primeFactors (gaussianToB u x)).symm))
+  exact (zz45 u (star x)).trans
+    ((zz34 x).trans
+      ((congrArg (star : ℂ → ℂ) (zz45 u x).symm).trans
+        (zz2y u.primeFactors (gaussianToB u x)).symm))
 
 @[simp] theorem gaussianToAway_star (u p : ℕ) (x : GaussianRing) :
     gaussianToAway u p (star x) = star (gaussianToAway u p x) := by
   apply Subtype.ext
-  exact (coe_gaussianToAway u p (star x)).trans
-    ((coe_star_GaussianRing x).trans
-      ((congrArg (star : ℂ → ℂ) (coe_gaussianToAway u p x).symm).trans
-        (coe_star_rootRing (u.primeFactors.erase p) (gaussianToAway u p x)).symm))
+  exact (zz2f u p (star x)).trans
+    ((zz34 x).trans
+      ((congrArg (star : ℂ → ℂ) (zz2f u p x).symm).trans
+        (zz2y (u.primeFactors.erase p) (gaussianToAway u p x)).symm))
 
-private theorem rho_finite_order (p : ℕ) : ∃ n : ℕ, n ≠ 0 ∧ rho p ^ n = 1 := by
+private theorem zz5o (p : ℕ) : ∃ n : ℕ, n ≠ 0 ∧ rho p ^ n = 1 := by
   by_cases hp : p = 0
   · exact ⟨1, by decide, by simp [hp]⟩
   · exact ⟨p, hp, rho_pow p hp⟩
 
-private theorem map_star_of_pow_eq_one (S : Subalgebra ℤ ℂ) [StarRing S]
+private theorem zz60 (S : Subalgebra ℤ ℂ) [StarRing S]
     (hstar : ∀ x : S, ((star x : S) : ℂ) = star (x : ℂ))
     (σ : S →+* ℂ) (x : S) (n : ℕ) (hn : n ≠ 0) (hx : (x : ℂ) ^ n = 1) :
     σ (star x) = star (σ x) := by
   have hxS : x ^ n = 1 := Subtype.ext hx
   have hsource : star x = x ^ (n - 1) := by
     apply Subtype.ext
-    simpa only [hstar, Subalgebra.coe_pow] using star_eq_pow_pred_of_pow_eq_one hn hx
+    simpa only [hstar, Subalgebra.coe_pow] using zz07 hn hx
   have htarget : σ x ^ n = 1 := by rw [← map_pow, hxS, map_one]
-  rw [hsource, map_pow, star_eq_pow_pred_of_pow_eq_one hn htarget]
+  rw [hsource, map_pow, zz07 hn htarget]
 
 private theorem map_star_adjoin (S : Set ℂ) [StarRing (Algebra.adjoin ℤ S)]
     (hstar : ∀ x : Algebra.adjoin ℤ S, ((star x : Algebra.adjoin ℤ S) : ℂ) = star (x : ℂ))
@@ -4086,7 +4086,7 @@ private theorem map_star_adjoin (S : Set ℂ) [StarRing (Algebra.adjoin ℤ S)]
       star (σ (⟨z, hz⟩ : Algebra.adjoin ℤ S))) ?_ ?_ ?_ ?_ hx
   · intro z hz
     obtain ⟨n, hn, hzn⟩ := hS z hz
-    exact map_star_of_pow_eq_one _ hstar σ ⟨z, Algebra.subset_adjoin hz⟩ n hn hzn
+    exact zz60 _ hstar σ ⟨z, Algebra.subset_adjoin hz⟩ n hn hzn
   · intro a
     change σ (star (a : Algebra.adjoin ℤ S)) = star (σ (a : Algebra.adjoin ℤ S))
     simp
@@ -4103,16 +4103,16 @@ private theorem map_star_adjoin (S : Set ℂ) [StarRing (Algebra.adjoin ℤ S)]
 theorem map_star_rootRing (s : Finset ℕ) (σ : rootRing s →+* ℂ) (x : rootRing s) :
     σ (star x) = star (σ x) := by
   apply @map_star_adjoin (({Complex.I} : Set ℂ) ∪ rho '' (s : Set ℕ))
-    (rootRingStarRing s) (coe_star_rootRing s) ?_ σ x
+    (rootRingStarRing s) (zz2y s) ?_ σ x
   rintro z (hI | ⟨p, _, rfl⟩)
   · rcases hI with rfl
     exact ⟨4, by decide, Complex.I_pow_four⟩
-  · exact rho_finite_order p
+  · exact zz5o p
 
 theorem map_star_B (u : ℕ) (σ : B u →+* ℂ) (x : B u) :
     σ (star x) = star (σ x) := map_star_rootRing _ σ x
 
-private theorem integral_of_finite_order {z : ℂ} (h : ∃ n : ℕ, n ≠ 0 ∧ z ^ n = 1) :
+private theorem zz0q {z : ℂ} (h : ∃ n : ℕ, n ≠ 0 ∧ z ^ n = 1) :
     IsIntegral ℤ z := by
   obtain ⟨n, hn, hz⟩ := h
   apply IsIntegral.of_pow (Nat.pos_of_ne_zero hn)
@@ -4124,12 +4124,12 @@ instance rootRing_finite (s : Finset ℕ) : Module.Finite ℤ (rootRing s) := by
     ((Set.finite_singleton Complex.I).union (s.finite_toSet.image rho))
   rintro z (hI | ⟨p, _, rfl⟩)
   · rcases hI with rfl
-    exact integral_of_finite_order ⟨4, by decide, Complex.I_pow_four⟩
-  · exact integral_of_finite_order (rho_finite_order p)
+    exact zz0q ⟨4, by decide, Complex.I_pow_four⟩
+  · exact zz0q (zz5o p)
 
 instance GaussianRing_finite : Module.Finite ℤ GaussianRing :=
   Algebra.finite_adjoin_simple_of_isIntegral
-    (integral_of_finite_order ⟨4, by decide, Complex.I_pow_four⟩)
+    (zz0q ⟨4, by decide, Complex.I_pow_four⟩)
 
 private theorem primitive_mul {z w : ℂ} {m n : ℕ}
     (hz : IsPrimitiveRoot z m) (hw : IsPrimitiveRoot w n) (hcop : m.Coprime n) :
@@ -4140,7 +4140,7 @@ private theorem primitive_mul {z w : ℂ} {m n : ℕ}
   rw [← horder]
   exact IsPrimitiveRoot.orderOf _
 
-theorem prime_roots_prod_primitive (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
+theorem zz48 (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
     IsPrimitiveRoot (∏ p ∈ s, rho p) (∏ p ∈ s, p) := by
   classical
   revert hs
@@ -4153,7 +4153,7 @@ theorem prime_roots_prod_primitive (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime
       have hpp := hs p (Finset.mem_insert_self p s)
       have hsp : ∀ q ∈ s, Nat.Prime q := fun q hq => hs q (Finset.mem_insert_of_mem hq)
       rw [Finset.prod_insert hp, Finset.prod_insert hp]
-      apply primitive_mul (rho_isPrimitiveRoot p hpp.ne_zero) (ih hsp)
+      apply primitive_mul (zz0e p hpp.ne_zero) (ih hsp)
       apply Nat.coprime_prod_right_iff.mpr
       intro q hq
       apply (Nat.coprime_primes hpp (hsp q hq)).mpr
@@ -4165,10 +4165,10 @@ def etaOf (s : Finset ℕ) : ℂ := Complex.I * ∏ q ∈ s, rho q
 
 def orderOfSet (s : Finset ℕ) : ℕ := 4 * ∏ q ∈ s, q
 
-theorem etaOf_isPrimitiveRoot (s : Finset ℕ)
+theorem zz33 (s : Finset ℕ)
     (hs : ∀ p ∈ s, Nat.Prime p) (hodd : ∀ p ∈ s, Odd p) :
     IsPrimitiveRoot (etaOf s) (orderOfSet s) := by
-  apply primitive_mul I_isPrimitiveRoot (prime_roots_prod_primitive s hs)
+  apply primitive_mul I_isPrimitiveRoot (zz48 s hs)
   apply Nat.coprime_prod_right_iff.mpr
   intro p hp
   simpa using ((hodd p hp).coprime_two_left.pow_left 2)
@@ -4177,15 +4177,15 @@ theorem orderOfSet_pos (s : Finset ℕ) (hs : ∀ p ∈ s, Nat.Prime p) :
     0 < orderOfSet s :=
   Nat.mul_pos (by decide) (Finset.prod_pos (fun p hp => (hs p hp).pos))
 
-theorem rootRing_eq_singleton (s : Finset ℕ)
+theorem zz6e (s : Finset ℕ)
     (hs : ∀ p ∈ s, Nat.Prime p) (hodd : ∀ p ∈ s, Odd p) :
     rootRing s = Algebra.adjoin ℤ ({etaOf s} : Set ℂ) := by
   classical
-  have hη := etaOf_isPrimitiveRoot s hs hodd
+  have hη := zz33 s hs hodd
   let : NeZero (orderOfSet s) := ⟨(orderOfSet_pos s hs).ne'⟩
   have hηmem : etaOf s ∈ rootRing s :=
     (rootRing s).mul_mem (I_mem_rootRing s)
-      ((rootRing s).prod_mem (fun q hq => rho_mem_rootRing s q hq))
+      ((rootRing s).prod_mem (fun q hq => zz1s s q hq))
   have hpower {z : ℂ} (hz : z ^ orderOfSet s = 1) :
       z ∈ Algebra.adjoin ℤ ({etaOf s} : Set ℂ) := by
     obtain ⟨j, _, hj⟩ := hη.eq_pow_of_pow_eq_one hz
@@ -4199,7 +4199,7 @@ theorem rootRing_eq_singleton (s : Finset ℕ)
       apply hpower
       exact (I_isPrimitiveRoot.pow_eq_one_iff_dvd _).mpr (dvd_mul_right 4 _)
     · apply hpower
-      apply ((rho_isPrimitiveRoot q (hs q hq).ne_zero).pow_eq_one_iff_dvd _).mpr
+      apply ((zz0e q (hs q hq).ne_zero).pow_eq_one_iff_dvd _).mpr
       exact (Finset.dvd_prod_of_mem (fun q : ℕ => q) hq).trans (dvd_mul_left _ 4)
   · apply Algebra.adjoin_le
     simpa using hηmem
@@ -4210,21 +4210,21 @@ def awayOrder (u p : ℕ) : ℕ := orderOfSet (u.primeFactors.erase p)
 
 theorem eta_isPrimitiveRoot (u p : ℕ) (hu : Odd u) :
     IsPrimitiveRoot (eta u p) (awayOrder u p) := by
-  apply etaOf_isPrimitiveRoot
+  apply zz33
   · intro q hq
     exact Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hq)
   · intro q hq
     exact hu.of_dvd_nat (Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase hq))
 
-theorem awayRing_eq_singleton (u p : ℕ) (hu : Odd u) :
+theorem zz6n (u p : ℕ) (hu : Odd u) :
     awayRing u p = Algebra.adjoin ℤ ({eta u p} : Set ℂ) := by
-  apply rootRing_eq_singleton
+  apply zz6e
   · intro q hq
     exact Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase hq)
   · intro q hq
     exact hu.of_dvd_nat (Nat.dvd_of_mem_primeFactors (Finset.mem_of_mem_erase hq))
 
-theorem prime_not_dvd_awayOrder (u p : ℕ) (hu : Odd u) (hp : p ∈ u.primeFactors) :
+theorem zz5d (u p : ℕ) (hu : Odd u) (hp : p ∈ u.primeFactors) :
     ¬p ∣ awayOrder u p := by
   have hpp := Nat.prime_of_mem_primeFactors hp
   apply hpp.coprime_iff_not_dvd.mp
@@ -4319,7 +4319,7 @@ theorem norm_of_two_nsmul (u : ℕ) (x : Elem R n)
     _ = (4 : ℕ) • ((u ^ 2 : ℕ) : Elem R n) := by
       simp only [Nat.cast_mul, nsmul_eq_mul, Nat.cast_ofNat]
 
-theorem norm_of_evaluation
+theorem zz2d
     {A : Type uA} [CommRing A] (sigma : A → A)
     (eval : A →+* Elem R n) (u : ℕ) (h : A) (x : Elem R n)
     (hnorm : h * sigma h = ((4 * u ^ 2 : ℕ) : A))
@@ -4350,7 +4350,7 @@ theorem mappedBlock_intCast {R : Type uR} [CommRing R]
 
 /-- The value at one is twice the actual integral `c`, not a freely chosen
 element with a prescribed evaluation. -/
-theorem evaluation_one_eq_two_c (f : ProductElem ℤ m)
+theorem zz5h (f : ProductElem ℤ m)
     (hsign : ∀ a, IsSign (f.coeff a)) :
     partialEval m (RingHom.id ℤ) 1 (by simp) f =
       (2 : ℕ) • AddMonoidAlgebra.ofCoeff (c (fun j => (blocks f j).coeff)) := by
@@ -4362,7 +4362,7 @@ theorem evaluation_one_eq_two_c (f : ProductElem ℤ m)
   convert hv using 1 <;> rfl
 
 /-- The value at minus one is twice the actual integral `d`. -/
-theorem evaluation_neg_one_eq_two_d (f : ProductElem ℤ m)
+theorem zz3w (f : ProductElem ℤ m)
     (hsign : ∀ a, IsSign (f.coeff a)) :
     partialEval m (RingHom.id ℤ) (-1) (by norm_num) f =
       (2 : ℕ) • AddMonoidAlgebra.ofCoeff (d (fun j => (blocks f j).coeff)) := by
@@ -4376,12 +4376,12 @@ theorem evaluation_neg_one_eq_two_d (f : ProductElem ℤ m)
 /-- The fourth-root evaluation is twice the constructed Gaussian pair.
 The coefficient ring is arbitrary, including the actual Gaussian ring,
 without assuming a group-algebra domain. -/
-theorem evaluation_fourthRoot_eq_two_gOver {R : Type uR} [CommRing R]
+theorem zz22 {R : Type uR} [CommRing R]
     (i : R) (hi : i ^ 2 = -1) (f : ProductElem ℤ m)
     (hsign : ∀ a, IsSign (f.coeff a)) :
-    partialEval m (Int.castRingHom R) i (fourthRoot_pow_four i hi) f =
+    partialEval m (Int.castRingHom R) i (zz0f i hi) f =
       (2 : ℕ) • AddMonoidAlgebra.ofCoeff (gOver i (fun j => (blocks f j).coeff)) := by
-  rw [partialEval_fourthRoot m (Int.castRingHom R) i hi f]
+  rw [zz5x m (Int.castRingHom R) i hi f]
   simp only [mappedBlock_intCast]
   apply AddMonoidAlgebra.coeff_injective
   have hv := (two_gOver i (H := fun j => (blocks f j).coeff) (blocks_signs f hsign)).symm
@@ -4389,43 +4389,43 @@ theorem evaluation_fourthRoot_eq_two_gOver {R : Type uR} [CommRing R]
     AddMonoidAlgebra.coeff_smul, two_smul, blocks] at hv ⊢
   convert hv using 1 <;> rfl
 
-theorem c_norm_of_product_norm (u : ℕ) (f : ProductElem ℤ m)
+theorem zz67 (u : ℕ) (f : ProductElem ℤ m)
     (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * groupStar f = ((4 * u ^ 2 : ℕ) : ProductElem ℤ m)) :
     Mul.mul (α := Elem ℤ m) (AddMonoidAlgebra.ofCoeff (c (fun j => (blocks f j).coeff))) (ringStar (AddMonoidAlgebra.ofCoeff (c (fun j => (blocks f j).coeff)))) =
       scalar m ((u ^ 2 : ℕ) : ℤ) := by
-  exact norm_of_evaluation groupStar
+  exact zz2d groupStar
     (partialEval m (RingHom.id ℤ) 1 (by simp)) u f (AddMonoidAlgebra.ofCoeff (c (fun j => (blocks f j).coeff))) hnorm
-    (partialEval_groupStar m (RingHom.id ℤ) 1 (by simp)
+    (zz1c m (RingHom.id ℤ) 1 (by simp)
       (fun _ => by simp) one_character_star f)
-    (evaluation_one_eq_two_c f hsign)
+    (zz5h f hsign)
 
 /-- The second norm uses the real fourth root `-1` and its genuine star law. -/
-theorem d_norm_of_product_norm (u : ℕ) (f : ProductElem ℤ m)
+theorem zz63 (u : ℕ) (f : ProductElem ℤ m)
     (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * groupStar f = ((4 * u ^ 2 : ℕ) : ProductElem ℤ m)) :
     Mul.mul (α := Elem ℤ m) (AddMonoidAlgebra.ofCoeff (d (fun j => (blocks f j).coeff))) (ringStar (AddMonoidAlgebra.ofCoeff (d (fun j => (blocks f j).coeff)))) =
       scalar m ((u ^ 2 : ℕ) : ℤ) := by
-  exact norm_of_evaluation groupStar
+  exact zz2d groupStar
     (partialEval m (RingHom.id ℤ) (-1) (by norm_num)) u f (AddMonoidAlgebra.ofCoeff (d (fun j => (blocks f j).coeff))) hnorm
-    (partialEval_groupStar m (RingHom.id ℤ) (-1) (by norm_num)
-      (fun _ => by simp) neg_one_character_star f)
-    (evaluation_neg_one_eq_two_d f hsign)
+    (zz1c m (RingHom.id ℤ) (-1) (by norm_num)
+      (fun _ => by simp) zz5z f)
+    (zz3w f hsign)
 
 /-- The third norm uses conjugation of the fourth root, not exponent reversal
 alone. Both the square equation and the conjugation equation are explicit. -/
-theorem gOver_norm_of_product_norm {R : Type uR} [CommRing R] [StarRing R]
+theorem zz4b {R : Type uR} [CommRing R] [StarRing R]
     [IsDomain R] [CharZero R] (i : R) (hi : i ^ 2 = -1) (hstar : star i = -i)
     (u : ℕ) (f : ProductElem ℤ m) (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * groupStar f = ((4 * u ^ 2 : ℕ) : ProductElem ℤ m)) :
     Mul.mul (α := Elem R m) (AddMonoidAlgebra.ofCoeff (gOver i (fun j => (blocks f j).coeff))) (ringStar (AddMonoidAlgebra.ofCoeff (gOver i (fun j => (blocks f j).coeff)))) =
       scalar m ((u ^ 2 : ℕ) : R) := by
-  exact norm_of_evaluation groupStar
-    (partialEval m (Int.castRingHom R) i (fourthRoot_pow_four i hi))
+  exact zz2d groupStar
+    (partialEval m (Int.castRingHom R) i (zz0f i hi))
     u f (AddMonoidAlgebra.ofCoeff (gOver i (fun j => (blocks f j).coeff))) hnorm
-    (partialEval_groupStar m (Int.castRingHom R) i (fourthRoot_pow_four i hi)
-      (fun _ => by simp) (fourthRoot_character_star i hi hstar) f)
-    (evaluation_fourthRoot_eq_two_gOver i hi f hsign)
+    (zz1c m (Int.castRingHom R) i (zz0f i hi)
+      (fun _ => by simp) (zz4r i hi hstar) f)
+    (zz22 i hi f hsign)
 
 /-- Conjugation negates the imaginary unit in the actual Gaussian subring. -/
 theorem star_gaussianI : star CyclotomicRings.gaussianI = -CyclotomicRings.gaussianI := by
@@ -4434,14 +4434,14 @@ theorem star_gaussianI : star CyclotomicRings.gaussianI = -CyclotomicRings.gauss
   simp
 
 /-- The integral Gaussian norm, before any character evaluation or localization. -/
-theorem gaussian_g_norm_of_product_norm (u : ℕ) (f : ProductElem ℤ m)
+theorem zz2t (u : ℕ) (f : ProductElem ℤ m)
     (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * groupStar f = ((4 * u ^ 2 : ℕ) : ProductElem ℤ m)) :
     Mul.mul (α := Elem CyclotomicRings.GaussianRing m)
         (AddMonoidAlgebra.ofCoeff (gOver CyclotomicRings.gaussianI (fun j => (blocks f j).coeff)))
         (ringStar (AddMonoidAlgebra.ofCoeff (gOver CyclotomicRings.gaussianI (fun j => (blocks f j).coeff)))) =
       scalar m ((u ^ 2 : ℕ) : CyclotomicRings.GaussianRing) :=
-  gOver_norm_of_product_norm CyclotomicRings.gaussianI CyclotomicRings.gaussianI_sq
+  zz4b CyclotomicRings.gaussianI CyclotomicRings.gaussianI_sq
     star_gaussianI u f hsign hnorm
 
 end ActualBinaryElements
@@ -4450,7 +4450,7 @@ end ActualBinaryElements
 The CRT transport, block signs, doubled evaluation values, full-star
 compatibility, and scalar cancellation are all proved in the construction.
 No separate norm premise for `c`, `d`, or `g` is accepted. -/
-theorem binary_norms_of_cyclic_norm {u : ℕ} [NeZero u] (hu : Odd u)
+theorem zz41 {u : ℕ} [NeZero u] (hu : Odd u)
     (f : Elem ℤ (4 * u ^ 2)) (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * ringStar f = scalar (4 * u ^ 2) ((4 * u ^ 2 : ℕ) : ℤ)) :
     let H := BinaryBlocks.blocks (BinaryBlocks.crt ℤ u hu f)
@@ -4471,8 +4471,8 @@ theorem binary_norms_of_cyclic_norm {u : ℕ} [NeZero u] (hu : Odd u)
       hsign ((BinaryBlocks.crtIndex u hu).symm a)
   have hn : F * groupStar F = ((4 * u ^ 2 : ℕ) : BinaryBlocks.ProductElem ℤ (u ^ 2)) :=
     BinaryBlocks.crt_norm hu f (4 * u ^ 2) (by simpa only [scalar_natCast] using hnorm)
-  exact ⟨c_norm_of_product_norm u F hs hn, d_norm_of_product_norm u F hs hn,
-    gaussian_g_norm_of_product_norm u F hs hn⟩
+  exact ⟨zz67 u F hs hn, zz63 u F hs hn,
+    zz2t u F hs hn⟩
 
 end CirculantHadamard.BinaryNorms
 
@@ -4611,13 +4611,13 @@ abbrev PrimaryProduct (u : ℕ) := (p : PrimeIndex u) → Component u p
 theorem mem_primes {u p : ℕ} : p ∈ primes u ↔ p.Prime ∧ p ∣ u ∧ u ≠ 0 :=
   Nat.mem_primeFactors
 
-theorem prime_of_mem {u p : ℕ} (hp : p ∈ primes u) : p.Prime :=
+theorem zz02 {u p : ℕ} (hp : p ∈ primes u) : p.Prime :=
   (mem_primes.mp hp).1
 
 theorem dvd_of_mem {u p : ℕ} (hp : p ∈ primes u) : p ∣ u :=
   (mem_primes.mp hp).2.1
 
-theorem primes_nonempty {u : ℕ} (hu : 1 < u) : (primes u).Nonempty :=
+theorem zz6q {u : ℕ} (hu : 1 < u) : (primes u).Nonempty :=
   Nat.nonempty_primeFactors.mpr hu
 
 theorem prime_ne_two_of_odd {u p : ℕ} (hu : Odd u) (hp : p ∈ primes u) : p ≠ 2 := by
@@ -4626,15 +4626,15 @@ theorem prime_ne_two_of_odd {u p : ℕ} (hu : Odd u) (hp : p ∈ primes u) : p �
   simpa only [h] using dvd_of_mem hp
 
 theorem odd_of_mem {u p : ℕ} (hu : Odd u) (hp : p ∈ primes u) : Odd p :=
-  (prime_of_mem hp).odd_of_ne_two (prime_ne_two_of_odd hu hp)
+  (zz02 hp).odd_of_ne_two (prime_ne_two_of_odd hu hp)
 
 theorem exponent_pos {u p : ℕ} (hu : 0 < u) (hp : p ∈ primes u) :
     0 < exponent u p := by
-  apply (prime_of_mem hp).factorization_pos_of_dvd (pow_ne_zero 2 hu.ne')
+  apply (zz02 hp).factorization_pos_of_dvd (pow_ne_zero 2 hu.ne')
   exact (dvd_of_mem hp).trans (dvd_pow_self u (by decide : 2 ≠ 0))
 
 theorem order_pos {u p : ℕ} (hp : p ∈ primes u) : 0 < order u p :=
-  pow_pos (prime_of_mem hp).pos _
+  pow_pos (zz02 hp).pos _
 
 instance componentOrder_neZero (u : ℕ) (p : PrimeIndex u) : NeZero (order u p.val) :=
   ⟨(order_pos p.property).ne'⟩
@@ -4642,17 +4642,17 @@ instance componentOrder_neZero (u : ℕ) (p : PrimeIndex u) : NeZero (order u p.
 theorem prime_dvd_order {u p : ℕ} (hu : 0 < u) (hp : p ∈ primes u) :
     p ∣ order u p := dvd_pow_self p (exponent_pos hu hp).ne'
 
-theorem order_dvd_square (u p : ℕ) : order u p ∣ u ^ 2 :=
+theorem zz5p (u p : ℕ) : order u p ∣ u ^ 2 :=
   Nat.ordProj_dvd (u ^ 2) p
 
 def cofactor (u p : ℕ) : ℕ := u ^ 2 / order u p
 
 theorem order_mul_cofactor (u p : ℕ) : order u p * cofactor u p = u ^ 2 := by
-  exact Nat.mul_div_cancel' (order_dvd_square u p)
+  exact Nat.mul_div_cancel' (zz5p u p)
 
 theorem cofactor_coprime {u p : ℕ} (hu : 0 < u) (hp : p ∈ primes u) :
     Nat.Coprime p (cofactor u p) :=
-  Nat.coprime_ordCompl (prime_of_mem hp) (pow_ne_zero 2 hu.ne')
+  Nat.coprime_ordCompl (zz02 hp) (pow_ne_zero 2 hu.ne')
 
 theorem prod_order_finset (u : ℕ) (hu : 0 < u) :
     (∏ p ∈ primes u, order u p) = u ^ 2 := by
@@ -4669,7 +4669,7 @@ theorem prod_order (u : ℕ) (hu : 0 < u) :
 theorem pairwise_coprime (u : ℕ) :
     Pairwise (fun p q : PrimeIndex u => Nat.Coprime (order u p.val) (order u q.val)) := by
   intro p q hpq
-  exact Nat.coprime_pow_primes _ _ (prime_of_mem p.property) (prime_of_mem q.property)
+  exact Nat.coprime_pow_primes _ _ (zz02 p.property) (zz02 q.property)
     (fun h => hpq (Subtype.ext h))
 
 /-- The actual finite Chinese remainder equivalence, with no chosen-map premise. -/
@@ -4694,23 +4694,23 @@ def crt (u : ℕ) (hu : 0 < u) : ZMod (u ^ 2) ≃+ PrimaryProduct u :=
 theorem crt_apply (u : ℕ) (hu : 0 < u) (x : ZMod (u ^ 2)) (p : PrimeIndex u) :
     crt u hu x p = (ZMod.cast x : Component u p) := by
   obtain ⟨z, rfl⟩ := ZMod.intCast_surjective x
-  rw [crt_intCast, ZMod.cast_intCast (order_dvd_square u p.val)]
+  rw [crt_intCast, ZMod.cast_intCast (zz5p u p.val)]
 
 def primaryGenerator (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) : ZMod (u ^ 2) :=
   (crt u hu).symm (Pi.single p (1 : Component u p))
 
-@[simp] theorem crt_primaryGenerator (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
+@[simp] theorem zz3j (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
     crt u hu (primaryGenerator u hu p) = Pi.single p (1 : Component u p) :=
   (crt u hu).apply_symm_apply _
 
-@[simp] theorem crt_primaryGenerator_same (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
+@[simp] theorem zz4s (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
     crt u hu (primaryGenerator u hu p) p = 1 := by
-  rw [crt_primaryGenerator, Pi.single_eq_same]
+  rw [zz3j, Pi.single_eq_same]
 
-@[simp] theorem crt_primaryGenerator_ne (u : ℕ) (hu : 0 < u)
+@[simp] theorem zz5k (u : ℕ) (hu : 0 < u)
     (p q : PrimeIndex u) (hqp : q ≠ p) :
     crt u hu (primaryGenerator u hu p) q = 0 := by
-  rw [crt_primaryGenerator, Pi.single_eq_of_ne hqp]
+  rw [zz3j, Pi.single_eq_of_ne hqp]
 
 end CirculantHadamard.PrimeComponents
 
@@ -4750,7 +4750,7 @@ def weightedCharacter (f : ZMod n →+ ZMod m)
     change AddMonoidAlgebra.single (f (g.toAdd + h.toAdd)) (χ (g * h)) = _
     simp only [map_add, map_mul, AddMonoidAlgebra.single_mul_single]
 
-@[simp] theorem weightedCharacter_apply (f : ZMod n →+ ZMod m)
+@[simp] theorem zz5c (f : ZMod n →+ ZMod m)
     (χ : Multiplicative (ZMod n) →* S) (g : ZMod n) :
     weightedCharacter f χ (Multiplicative.ofAdd g) =
       AddMonoidAlgebra.single (f g) (χ (Multiplicative.ofAdd g)) := rfl
@@ -4761,29 +4761,29 @@ def weightedProjection (φ : R →+* S) (f : ZMod n →+ ZMod m)
     (χ : Multiplicative (ZMod n) →* S) : Elem R n →+* Elem S m :=
   evaluate (AddMonoidAlgebra.singleZeroRingHom.comp φ) (weightedCharacter f χ)
 
-@[simp] theorem weightedProjection_single (φ : R →+* S)
+@[simp] theorem zz06 (φ : R →+* S)
     (f : ZMod n →+ ZMod m) (χ : Multiplicative (ZMod n) →* S)
     (g : ZMod n) (r : R) :
     weightedProjection φ f χ (AddMonoidAlgebra.single g r) =
       AddMonoidAlgebra.single (f g) (φ r * χ (Multiplicative.ofAdd g)) := by
   simp only [weightedProjection, evaluate_single, RingHom.comp_apply,
     AddMonoidAlgebra.singleZeroRingHom_apply, AddMonoidAlgebra.singleAddHom,
-    weightedCharacter_apply,
+    zz5c,
     AddMonoidAlgebra.single_mul_single, zero_add]
 
-@[simp] theorem weightedProjection_scalar (φ : R →+* S)
+@[simp] theorem zz1l (φ : R →+* S)
     (f : ZMod n →+ ZMod m) (χ : Multiplicative (ZMod n) →* S) (r : R) :
     weightedProjection φ f χ (scalar n r) = scalar m (φ r) := by
-  rw [scalar, weightedProjection_single, map_zero]
+  rw [scalar, zz06, map_zero]
   change AddMonoidAlgebra.single 0 (φ r * χ 1) = _
   simp only [map_one, mul_one, scalar]
 
-private theorem toMultiplicative_apply (f : ZMod n →+ ZMod m) (a : ZMod n) :
+private theorem zz2o (f : ZMod n →+ ZMod m) (a : ZMod n) :
     f.toMultiplicative (Multiplicative.ofAdd a) = Multiplicative.ofAdd (f a) := rfl
 
 /-- Subsequent evaluation is exactly the product of the evaluated coefficients
 and the character of the retained coordinate. -/
-theorem evaluate_weightedProjection (φ : R →+* S) (ψ : S →+* T)
+theorem zz19 (φ : R →+* S) (ψ : S →+* T)
     (f : ZMod n →+ ZMod m) (χ : Multiplicative (ZMod n) →* S)
     (θ : Multiplicative (ZMod m) →* T) :
     (evaluate ψ θ).comp (weightedProjection φ f χ) =
@@ -4791,23 +4791,23 @@ theorem evaluate_weightedProjection (φ : R →+* S) (ψ : S →+* T)
         ((ψ.toMonoidHom.comp χ) * (θ.comp f.toMultiplicative)) := by
   apply AddMonoidAlgebra.ringHom_ext
   · intro r
-    simp only [RingHom.comp_apply, weightedProjection_single, evaluate_single,
+    simp only [RingHom.comp_apply, zz06, evaluate_single,
       map_zero, map_mul, MonoidHom.mul_apply, MonoidHom.comp_apply,
-      toMultiplicative_apply, RingHom.toMonoidHom_eq_coe]
+      zz2o, RingHom.toMonoidHom_eq_coe]
     simp
   · intro g
-    simp only [RingHom.comp_apply, weightedProjection_single, evaluate_single,
+    simp only [RingHom.comp_apply, zz06, evaluate_single,
       map_one, one_mul, MonoidHom.mul_apply, MonoidHom.comp_apply,
-      toMultiplicative_apply, RingHom.toMonoidHom_eq_coe]
+      zz2o, RingHom.toMonoidHom_eq_coe]
     rfl
 
 /-- Norm preservation is a consequence of the constructed ring homomorphism.
 In particular it does not require the residual group algebra to be a domain. -/
-theorem weightedProjection_product (φ : R →+* S) (f : ZMod n →+ ZMod m)
+theorem zz46 (φ : R →+* S) (f : ZMod n →+ ZMod m)
     (χ : Multiplicative (ZMod n) →* S) (x y : Elem R n) (r : R)
     (hxy : x * y = scalar n r) :
     weightedProjection φ f χ x * weightedProjection φ f χ y = scalar m (φ r) := by
-  rw [← map_mul, hxy, weightedProjection_scalar]
+  rw [← map_mul, hxy, zz1l]
 
 end WeightedProjection
 
@@ -4822,42 +4822,42 @@ def coordinate (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
 
 @[simp] theorem coordinate_generator (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
     coordinate u hu p (primaryGenerator u hu p) = 1 :=
-  crt_primaryGenerator_same u hu p
+  zz4s u hu p
 
-@[simp] theorem coordinate_generator_ne (u : ℕ) (hu : 0 < u)
+@[simp] theorem zz5l (u : ℕ) (hu : 0 < u)
     (p q : PrimeIndex u) (h : q ≠ p) :
     coordinate u hu q (primaryGenerator u hu p) = 0 :=
-  crt_primaryGenerator_ne u hu p q h
+  zz5k u hu p q h
 
 section RootCharacters
 variable {A : Type uA} [CommMonoid A]
 
-theorem root_order_pow (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+theorem zz35 (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (r : A) (hr : r ^ p.val = 1) : r ^ order u p.val = 1 := by
   obtain ⟨t, ht⟩ := prime_dvd_order hu p.property
   rw [ht, pow_mul, hr, one_pow]
 
 def componentCharacter (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (r : A) (hr : r ^ p.val = 1) : Multiplicative (ZMod (u ^ 2)) →* A :=
-  (CyclicPolynomial.powerCharacter (order u p.val) r (root_order_pow u hu p r hr)).comp
+  (CyclicPolynomial.powerCharacter (order u p.val) r (zz35 u hu p r hr)).comp
     (coordinate u hu p).toMultiplicative
 
-@[simp] theorem componentCharacter_apply (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+@[simp] theorem zz55 (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (r : A) (hr : r ^ p.val = 1) (a : ZMod (u ^ 2)) :
     componentCharacter u hu p r hr (Multiplicative.ofAdd a) =
       r ^ (coordinate u hu p a).val := rfl
 
-@[simp] theorem componentCharacter_generator (u : ℕ) (hu : 0 < u)
+@[simp] theorem zz3o (u : ℕ) (hu : 0 < u)
     (p : PrimeIndex u) (r : A) (hr : r ^ p.val = 1) :
     componentCharacter u hu p r hr (Multiplicative.ofAdd (primaryGenerator u hu p)) = r := by
-  change CyclicPolynomial.powerCharacter (order u p.val) r (root_order_pow u hu p r hr) (Multiplicative.ofAdd
+  change CyclicPolynomial.powerCharacter (order u p.val) r (zz35 u hu p r hr) (Multiplicative.ofAdd
     (coordinate u hu p (primaryGenerator u hu p))) = r
   rw [coordinate_generator, CyclicPolynomial.powerCharacter_generator]
 
-@[simp] theorem componentCharacter_generator_ne (u : ℕ) (hu : 0 < u)
+@[simp] theorem zz2w (u : ℕ) (hu : 0 < u)
     (p q : PrimeIndex u) (h : q ≠ p) (r : A) (hr : r ^ q.val = 1) :
     componentCharacter u hu q r hr (Multiplicative.ofAdd (primaryGenerator u hu p)) = 1 := by
-  rw [componentCharacter_apply, coordinate_generator_ne u hu p q h]
+  rw [zz55, zz5l u hu p q h]
   simp
 
 /-- A finite product of the actual primary-coordinate characters. -/
@@ -4866,7 +4866,7 @@ def rootsCharacter (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
     Multiplicative (ZMod (u ^ 2)) →* A :=
   ∏ p ∈ S, componentCharacter u hu p (r p) (hr p)
 
-@[simp] theorem rootsCharacter_apply (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
+@[simp] theorem zz3h (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
     (hr : ∀ p, r p ^ p.val = 1) (S : Finset (PrimeIndex u)) (a : ZMod (u ^ 2)) :
     rootsCharacter u hu r hr S (Multiplicative.ofAdd a) =
       ∏ p ∈ S, r p ^ (coordinate u hu p a).val := by
@@ -4876,7 +4876,7 @@ def rootsCharacter (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
     (hr : ∀ p, r p ^ p.val = 1) : rootsCharacter u hu r hr ∅ = 1 := by
   simp [rootsCharacter]
 
-theorem rootsCharacter_generator (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
+theorem zz4x (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
     (hr : ∀ p, r p ^ p.val = 1) (S : Finset (PrimeIndex u)) (p : PrimeIndex u) :
     rootsCharacter u hu r hr S (Multiplicative.ofAdd (primaryGenerator u hu p)) =
       if p ∈ S then r p else 1 := by
@@ -4887,8 +4887,8 @@ theorem rootsCharacter_generator (u : ℕ) (hu : 0 < u) (r : PrimeIndex u → A)
     intro q _
     by_cases h : q = p
     · subst q
-      simp only [componentCharacter_generator, ite_true]
-    · simp [h, componentCharacter_generator_ne u hu p q h]
+      simp only [zz3o, ite_true]
+    · simp [h, zz2w u hu p q h]
   rw [Finset.prod_congr rfl heq]
   simp
 
@@ -4902,31 +4902,31 @@ def rhoB (u : ℕ) (p : PrimeIndex u) : B u :=
     (rhoB u p : ℂ) = rho p.val := rfl
 
 theorem rhoB_pow (u : ℕ) (p : PrimeIndex u) : rhoB u p ^ p.val = 1 :=
-  Subtype.ext (rho_pow p.val (prime_of_mem p.property).ne_zero)
+  Subtype.ext (rho_pow p.val (zz02 p.property).ne_zero)
 
 theorem rhoB_ne_one (u : ℕ) (p : PrimeIndex u) : rhoB u p ≠ 1 := by
   intro h
-  exact (rho_isPrimitiveRoot p.val (prime_of_mem p.property).ne_zero).ne_one
-    (prime_of_mem p.property).one_lt (congrArg Subtype.val h)
+  exact (zz0e p.val (zz02 p.property).ne_zero).ne_one
+    (zz02 p.property).one_lt (congrArg Subtype.val h)
 
 def subsetCharacter (u : ℕ) (hu : 0 < u) (S : Finset (PrimeIndex u)) :
     Multiplicative (ZMod (u ^ 2)) →* B u :=
   rootsCharacter u hu (rhoB u) (rhoB_pow u) S
 
-@[simp] theorem subsetCharacter_empty (u : ℕ) (hu : 0 < u) :
+@[simp] theorem zz6c (u : ℕ) (hu : 0 < u) :
     subsetCharacter u hu ∅ = 1 := rootsCharacter_empty _ _ _ _
 
-theorem subsetCharacter_generator (u : ℕ) (hu : 0 < u)
+theorem zz4l (u : ℕ) (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (p : PrimeIndex u) :
     subsetCharacter u hu S (Multiplicative.ofAdd (primaryGenerator u hu p)) =
-      if p ∈ S then rhoB u p else 1 := rootsCharacter_generator _ _ _ _ _ _
+      if p ∈ S then rhoB u p else 1 := zz4x _ _ _ _ _ _
 
-theorem subsetCharacter_nonempty (u : ℕ) (hu : 0 < u)
+theorem zz4u (u : ℕ) (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (hS : S.Nonempty) :
     ∃ a : ZMod (u ^ 2), subsetCharacter u hu S (Multiplicative.ofAdd a) ≠ 1 := by
   obtain ⟨p, hp⟩ := hS
   refine ⟨primaryGenerator u hu p, ?_⟩
-  rw [subsetCharacter_generator, if_pos hp]
+  rw [zz4l, if_pos hp]
   exact rhoB_ne_one u p
 
 def subsetEvaluation (u : ℕ) (hu : 0 < u) (S : Finset (PrimeIndex u)) :
@@ -4945,7 +4945,7 @@ theorem rhoAway_pow (u : ℕ) (p q : PrimeIndex u) : rhoAway u p q ^ q.val = 1 :
   by_cases h : q = p
   · simp [rhoAway, h]
   · apply Subtype.ext
-    simpa [rhoAway, h] using rho_pow q.val (prime_of_mem q.property).ne_zero
+    simpa [rhoAway, h] using rho_pow q.val (zz02 q.property).ne_zero
 
 def awayCharacter (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) : Multiplicative (ZMod (u ^ 2)) →* awayRing u p.val :=
@@ -4958,17 +4958,17 @@ def partialEvaluation (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
   weightedProjection (gaussianToAway u p.val).toRingHom (coordinate u hu p)
     (awayCharacter u hu p S)
 
-theorem partialEvaluation_product (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+theorem zz4m (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) (x y : Elem GaussianRing (u ^ 2))
     (hxy : x * y = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing)) :
     partialEvaluation u hu p S x * partialEvaluation u hu p S y =
       scalar (order u p.val) ((u ^ 2 : ℕ) : awayRing u p.val) := by
   unfold partialEvaluation
-  simpa only [map_natCast] using weightedProjection_product
+  simpa only [map_natCast] using zz46
     (gaussianToAway u p.val).toRingHom (coordinate u hu p) (awayCharacter u hu p S)
     x y ((u ^ 2 : ℕ) : GaussianRing) hxy
 
-theorem awayCharacter_map (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+theorem zz5b (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) :
     (awayInclusion u p.val).toMonoidHom.comp (awayCharacter u hu p S) =
       subsetCharacter u hu (S.erase p) := by
@@ -4980,7 +4980,7 @@ theorem awayCharacter_map (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
       (Multiplicative.ofAdd a.toAdd)) =
     rootsCharacter u hu (rhoB u) (rhoB_pow u) (S.erase p)
       (Multiplicative.ofAdd a.toAdd)
-  simp only [rootsCharacter_apply, map_prod, map_pow]
+  simp only [zz3h, map_prod, map_pow]
   apply Finset.prod_congr rfl
   intro q hq
   have hqp := (Finset.mem_erase.mp hq).1
@@ -4988,7 +4988,7 @@ theorem awayCharacter_map (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
   apply Subtype.ext
   simp [rhoAway, hqp, rhoB]
 
-theorem subsetCharacter_insert (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+theorem zz5u (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) :
     subsetCharacter u hu (insert p S) =
       subsetCharacter u hu (S.erase p) * componentCharacter u hu p (rhoB u p) (rhoB_pow u p) := by
@@ -5013,65 +5013,65 @@ def partialAtRoot (u : ℕ) (hu : 0 < u) (p : PrimeIndex u) :
     Elem (awayRing u p.val) (order u p.val) →+* B u :=
   evaluate (awayInclusion u p.val).toRingHom
     (CyclicPolynomial.powerCharacter (order u p.val) (rhoB u p)
-      (root_order_pow u hu p (rhoB u p) (rhoB_pow u p)))
+      (zz35 u hu p (rhoB u p) (rhoB_pow u p)))
 
-private theorem gaussian_away_comp (u p : ℕ) :
+private theorem zz4h (u p : ℕ) :
     (awayInclusion u p).toRingHom.comp (gaussianToAway u p).toRingHom =
       (gaussianToB u).toRingHom := by
   apply RingHom.ext
   intro r
   apply Subtype.ext
   exact (coe_awayInclusion u p (gaussianToAway u p r)).trans
-    ((coe_gaussianToAway u p r).trans (coe_gaussianToB u r).symm)
+    ((zz2f u p r).trans (zz45 u r).symm)
 
-theorem partialEvaluation_at_one (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+theorem zz4y (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) :
     (partialAtOne u p).comp (partialEvaluation u hu p S) =
       subsetEvaluation u hu (S.erase p) := by
   unfold partialAtOne partialEvaluation
-  rw [evaluate_weightedProjection]
-  rw [gaussian_away_comp]
+  rw [zz19]
+  rw [zz4h]
   have ht : (1 : Multiplicative (Component u p) →* B u).comp
       (coordinate u hu p).toMultiplicative = 1 := by ext; rfl
   rw [ht, mul_one]
-  exact congrArg (evaluate (gaussianToB u).toRingHom) (awayCharacter_map u hu p S)
+  exact congrArg (evaluate (gaussianToB u).toRingHom) (zz5b u hu p S)
 
-theorem partialEvaluation_at_root (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+theorem zz4n (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) :
     (partialAtRoot u hu p).comp (partialEvaluation u hu p S) =
       subsetEvaluation u hu (insert p S) := by
   unfold partialAtRoot partialEvaluation
-  rw [evaluate_weightedProjection]
-  rw [gaussian_away_comp]
+  rw [zz19]
+  rw [zz4h]
   change evaluate (gaussianToB u).toRingHom
     (((awayInclusion u p.val).toMonoidHom.comp (awayCharacter u hu p S)) *
       componentCharacter u hu p (rhoB u p) (rhoB_pow u p)) = _
-  rw [awayCharacter_map, ← subsetCharacter_insert]
+  rw [zz5b, ← zz5u]
   rfl
 
-@[simp] theorem partialEvaluation_at_one_apply (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+@[simp] theorem zz2z (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) (hp : p ∉ S) (x : Elem GaussianRing (u ^ 2)) :
     partialAtOne u p (partialEvaluation u hu p S x) = subsetEvaluation u hu S x := by
   have h := congrArg (fun f : Elem GaussianRing (u ^ 2) →+* B u => f x)
-    (partialEvaluation_at_one u hu p S)
+    (zz4y u hu p S)
   simpa only [RingHom.comp_apply, Finset.erase_eq_of_notMem hp] using h
 
-@[simp] theorem partialEvaluation_at_root_apply (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
+@[simp] theorem zz2s (u : ℕ) (hu : 0 < u) (p : PrimeIndex u)
     (S : Finset (PrimeIndex u)) (x : Elem GaussianRing (u ^ 2)) :
     partialAtRoot u hu p (partialEvaluation u hu p S x) =
       subsetEvaluation u hu (insert p S) x :=
   congrArg (fun f : Elem GaussianRing (u ^ 2) →+* B u => f x)
-    (partialEvaluation_at_root u hu p S)
+    (zz4n u hu p S)
 
 theorem rhoB_mul_star (u : ℕ) (p : PrimeIndex u) : rhoB u p * star (rhoB u p) = 1 :=
   Subtype.ext (rho_mul_star p.val)
 
-theorem subsetCharacter_mul_star (u : ℕ) (hu : 0 < u)
+theorem zz4v (u : ℕ) (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (a : ZMod (u ^ 2)) :
     subsetCharacter u hu S (Multiplicative.ofAdd a) *
       star (subsetCharacter u hu S (Multiplicative.ofAdd a)) = 1 := by
   unfold subsetCharacter
-  rw [rootsCharacter_apply, star_prod, ← Finset.prod_mul_distrib]
+  rw [zz3h, star_prod, ← Finset.prod_mul_distrib]
   apply Finset.prod_eq_one
   intro p _
   rw [star_pow, ← mul_pow, rhoB_mul_star, one_pow]
@@ -5085,7 +5085,7 @@ theorem subsetCharacter_neg (u : ℕ) (hu : 0 < u)
     rw [← map_mul]
     change χ (Multiplicative.ofAdd (-a + a)) = 1
     simp
-  have hs := subsetCharacter_mul_star u hu S a
+  have hs := zz4v u hu S a
   change χ (Multiplicative.ofAdd a) * star (χ (Multiplicative.ofAdd a)) = 1 at hs
   calc
     χ (Multiplicative.ofAdd (-a)) = χ (Multiplicative.ofAdd (-a)) * 1 := (mul_one _).symm
@@ -5093,7 +5093,7 @@ theorem subsetCharacter_neg (u : ℕ) (hu : 0 < u)
         (χ (Multiplicative.ofAdd a) * star (χ (Multiplicative.ofAdd a))) := by rw [hs]
     _ = star (χ (Multiplicative.ofAdd a)) := by rw [← mul_assoc, hi, one_mul]
 
-theorem subsetEvaluation_norm (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
+theorem zz0k (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing)) :
     subsetEvaluation u hu S x * star (subsetEvaluation u hu S x) = ((u ^ 2 : ℕ) : B u) := by
@@ -5101,22 +5101,22 @@ theorem subsetEvaluation_norm (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
     (gaussianToB u).toRingHom (subsetCharacter u hu S)
     (gaussianToB_star u) (subsetCharacter_neg u hu S) x ((u ^ 2 : ℕ) : GaussianRing) hx
 
-theorem subsetEvaluation_ne_zero (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
+theorem zz1u (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing)) :
     subsetEvaluation u hu S x ≠ 0 := by
   intro h
-  have hn := subsetEvaluation_norm u hu S x hx
+  have hn := zz0k u hu S x hx
   rw [h, zero_mul] at hn
   exact (Nat.cast_ne_zero.mpr (pow_ne_zero 2 hu.ne')) hn.symm
 
 /-- Every complex embedding has the required norm. Compatibility with conjugation
 is derived from the actual adjoined roots in `map_star_B`. -/
-theorem subsetEvaluation_map_norm (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
+theorem zz4k (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
     (σ : B u →+* ℂ) : ‖σ (subsetEvaluation u hu S x)‖ = (u : ℝ) := by
-  have hn := congrArg (fun z : B u => ‖σ z‖) (subsetEvaluation_norm u hu S x hx)
+  have hn := congrArg (fun z : B u => ‖σ z‖) (zz0k u hu S x hx)
   simp only [map_mul, map_star_B, norm_mul, norm_star, map_natCast] at hn
   rw [RCLike.norm_natCast, Nat.cast_pow] at hn
   nlinarith [norm_nonneg (σ (subsetEvaluation u hu S x)), (show (0 : ℝ) ≤ (u : ℝ) from Nat.cast_nonneg u)]
@@ -5316,7 +5316,7 @@ def UValue (H : Fin 4 → Elem ℤ (u ^ 2)) (S : Finset (PrimeIndex u)) : B u :=
   subsetEvaluation u hu S (UG H)
 def JValue (S : Finset (PrimeIndex u)) : B u := subsetEvaluation u hu S JG
 
-theorem subsetEvaluation_smul (S : Finset (PrimeIndex u)) (r : GaussianRing)
+theorem zz6b (S : Finset (PrimeIndex u)) (r : GaussianRing)
     (x : Elem GaussianRing (u ^ 2)) :
     subsetEvaluation u hu S (gaussianScale r x) =
       gaussianToB u r * subsetEvaluation u hu S x := by
@@ -5343,20 +5343,20 @@ theorem gValue_eq {H : Fin 4 → Elem ℤ (u ^ 2)} (hH : Signs (fun j => (H j).c
     gValue u hu H S = aValue u hu H S + iB u * bValue u hu H S -
       ((1 + iB u) * JValue u hu S + 2 * UValue u hu H S) := by
   have h := congrArg (subsetEvaluation u hu S) (gG_eq hH)
-  simpa [map_add, map_sub, map_ofNat, subsetEvaluation_smul, iB, gValue, aValue, bValue,
+  simpa [map_add, map_sub, map_ofNat, zz6b, iB, gValue, aValue, bValue,
     JValue, UValue] using h
 
 end Values
 
 /-- All three Gaussian norm equations come from the original cyclic sign row. -/
-theorem gaussian_norms_of_cyclic_norm {u : ℕ} [NeZero u] (hu : Odd u)
+theorem zz3a {u : ℕ} [NeZero u] (hu : Odd u)
     (f : Elem ℤ (4 * u ^ 2)) (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * ringStar f = scalar (4 * u ^ 2) ((4 * u ^ 2 : ℕ) : ℤ)) :
     let H := BinaryBlocks.blocks (BinaryBlocks.crt ℤ u hu f)
     cG H * ringStar (cG H) = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing) ∧
       dG H * ringStar (dG H) = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing) ∧
       gG H * ringStar (gG H) = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing) := by
-  obtain ⟨hc, hd, hg⟩ := BinaryNorms.binary_norms_of_cyclic_norm hu f hsign hnorm
+  obtain ⟨hc, hd, hg⟩ := BinaryNorms.zz41 hu f hsign hnorm
   exact ⟨cG_norm _ (u ^ 2) hc, dG_norm _ (u ^ 2) hd, hg⟩
 
 end CirculantHadamard.BinaryEvaluation
@@ -5385,14 +5385,14 @@ noncomputable def localizationAtComapMap (f : A →+* B) (m : Ideal B) [m.IsPrim
   Localization.localRingHom (m.comap f) m f rfl
 
 /-- The induced map agrees with the original ring map on coefficients. -/
-@[simp] theorem localizationAtComapMap_algebraMap (f : A →+* B)
+@[simp] theorem zz25 (f : A →+* B)
     (m : Ideal B) [m.IsPrime] (a : A) :
     localizationAtComapMap f m (algebraMap A (Localization.AtPrime (m.comap f)) a) =
       algebraMap B (Localization.AtPrime m) (f a) :=
   Localization.localRingHom_to_map (m.comap f) m f rfl a
 
 /-- Integral coefficient extensions preserve maximality on contraction. -/
-theorem maximal_comap_of_integral (f : A →+* B) (hf : f.IsIntegral)
+theorem zz4p (f : A →+* B) (hf : f.IsIntegral)
     (m : Ideal B) [m.IsMaximal] : (m.comap f).IsMaximal :=
   Ideal.isMaximal_comap_of_isIntegral_of_isMaximal' f hf m
 
@@ -5401,7 +5401,7 @@ end LocalizationMap
 /-- Every rational prime has a maximal ideal above it in an integral
 integer algebra with injective integer map. The conclusion retains the exact
 contraction as well as membership of the prime in the maximal ideal. -/
-theorem exists_maximal_ideal_over_nat_prime (B : Type uB) [CommRing B]
+theorem zz1p (B : Type uB) [CommRing B]
     [Algebra ℤ B] [Algebra.IsIntegral ℤ B]
     (hB : Function.Injective (algebraMap ℤ B)) {p : ℕ} (hp : p.Prime) :
     ∃ m : Ideal B, m.IsMaximal ∧
@@ -5422,11 +5422,11 @@ theorem exists_maximal_ideal_over_nat_prime (B : Type uB) [CommRing B]
   simpa only [map_natCast] using hpm
 
 /-- Characteristic zero supplies the injective integer map automatically. -/
-theorem exists_maximal_ideal_over_nat_prime_of_charZero (B : Type uB) [CommRing B]
+theorem zz01 (B : Type uB) [CommRing B]
     [CharZero B] [Algebra ℤ B] [Algebra.IsIntegral ℤ B] {p : ℕ} (hp : p.Prime) :
     ∃ m : Ideal B, m.IsMaximal ∧
       m.comap (algebraMap ℤ B) = Ideal.span ({(p : ℤ)} : Set ℤ) ∧ (p : B) ∈ m :=
-  exists_maximal_ideal_over_nat_prime B (algebraMap ℤ B).injective_int hp
+  zz1p B (algebraMap ℤ B).injective_int hp
 
 end CirculantHadamard
 
@@ -5443,12 +5443,12 @@ universe uB uO uk uF
 namespace CirculantHadamard.BinaryLocalization
 
 /-- A finite characteristic-zero integer algebra has a maximal ideal over two. -/
-theorem exists_maximal_two_mem (B : Type uB) [CommRing B] [CharZero B]
+theorem zz13 (B : Type uB) [CommRing B] [CharZero B]
     [Module.Finite ℤ B] :
     ∃ m : Ideal B, m.IsMaximal ∧ (2 : B) ∈ m := by
   let : Algebra.IsIntegral ℤ B := Algebra.IsIntegral.of_finite ℤ B
   obtain ⟨m, hm, _, htwo⟩ :=
-    exists_maximal_ideal_over_nat_prime_of_charZero B Nat.prime_two
+    zz01 B Nat.prime_two
   exact ⟨m, hm, htwo⟩
 
 /-- The one residue field used by both first-order maps has characteristic two. -/
@@ -5483,7 +5483,7 @@ theorem map_odd_nat_eq_one {O : Type uO} {k : Type uk} [CommRing O] [Field k] [C
 
 /-- The odd norm supplies a unit without requiring the second factor to be a
 conjugation operation on the local ring. -/
-theorem isUnit_of_mul_eq_odd_square {O : Type uO} [CommRing O] [IsLocalRing O]
+theorem zz3t {O : Type uO} [CommRing O] [IsLocalRing O]
     [CharP (IsLocalRing.ResidueField O) 2] {x y : O} {u : ℕ}
     (hu : Odd u) (hxy : x * y = (u : O) ^ 2) : IsUnit x := by
   apply (IsLocalRing.residue_ne_zero_iff_isUnit x).mp
@@ -5511,13 +5511,13 @@ namespace CirculantHadamard.BinaryLocalRing
 open CyclotomicRings
 
 def twoIdeal (u : ℕ) : Ideal (B u) :=
-  Classical.choose (BinaryLocalization.exists_maximal_two_mem (B u))
+  Classical.choose (BinaryLocalization.zz13 (B u))
 
 instance twoIdeal_isMaximal (u : ℕ) : (twoIdeal u).IsMaximal :=
-  (Classical.choose_spec (BinaryLocalization.exists_maximal_two_mem (B u))).1
+  (Classical.choose_spec (BinaryLocalization.zz13 (B u))).1
 
 theorem two_mem (u : ℕ) : (2 : B u) ∈ twoIdeal u :=
-  (Classical.choose_spec (BinaryLocalization.exists_maximal_two_mem (B u))).2
+  (Classical.choose_spec (BinaryLocalization.zz13 (B u))).2
 
 abbrev O (u : ℕ) := Localization.AtPrime (twoIdeal u)
 
@@ -5533,7 +5533,7 @@ abbrev k (u : ℕ) := IsLocalRing.ResidueField (O u)
 
 def toLocal (u : ℕ) : B u →+* O u := algebraMap (B u) (O u)
 
-theorem toLocal_injective (u : ℕ) : Function.Injective (toLocal u) :=
+theorem zz58 (u : ℕ) : Function.Injective (toLocal u) :=
   IsLocalization.injective (O u) (twoIdeal u).primeCompl_le_nonZeroDivisors
 
 /-- The same localization embeds into the fraction field used for the
@@ -5542,7 +5542,7 @@ def toFraction (u : ℕ) : O u →ₐ[B u] FractionRing (B u) :=
   Localization.mapToFractionRing (FractionRing (B u)) (twoIdeal u).primeCompl
     (O u) (twoIdeal u).primeCompl_le_nonZeroDivisors
 
-@[simp] theorem toFraction_toLocal (u : ℕ) (x : B u) :
+@[simp] theorem zz2b (u : ℕ) (x : B u) :
     toFraction u (toLocal u x) = algebraMap (B u) (FractionRing (B u)) x :=
   (toFraction u).commutes x
 
@@ -5552,17 +5552,17 @@ theorem toFraction_injective (u : ℕ) : Function.Injective (toFraction u) := by
   intro a b
   change toLocal u a = toLocal u b ↔
     toFraction u (toLocal u a) = toFraction u (toLocal u b)
-  rw [toFraction_toLocal, toFraction_toLocal]
+  rw [zz2b, zz2b]
   constructor
   · intro h
-    exact congrArg (algebraMap (B u) (FractionRing (B u))) (toLocal_injective u h)
+    exact congrArg (algebraMap (B u) (FractionRing (B u))) (zz58 u h)
   · intro h
     exact congrArg (toLocal u) (IsFractionRing.injective (B u) (FractionRing (B u)) h)
 
 instance local_charZero (u : ℕ) : CharZero (O u) where
   cast_injective a b hab := by
     apply (Nat.cast_injective (R := B u))
-    apply toLocal_injective u
+    apply zz58 u
     simpa only [map_natCast] using hab
 
 instance residue_charTwo (u : ℕ) : CharP (k u) 2 :=
@@ -5588,7 +5588,7 @@ theorem two_ne_zero (u : ℕ) : (2 : O u) ≠ 0 :=
 /-- Every one of the actual character norms supplies its own local unit. -/
 theorem norm_isUnit (u : ℕ) (hu : Odd u) (x y : B u)
     (hxy : x * y = (u : B u) ^ 2) : IsUnit (toLocal u x) := by
-  apply BinaryLocalization.isUnit_of_mul_eq_odd_square hu
+  apply BinaryLocalization.zz3t hu
     (y := toLocal u y)
   have h := congrArg (toLocal u) hxy
   simpa only [map_mul, map_pow, map_natCast] using h
@@ -5628,18 +5628,18 @@ def subsetSign (S : Finset I) : ℤ := (-1) ^ S.card
 @[simp] theorem subsetSign_empty : subsetSign (∅ : Finset I) = 1 := by
   simp [subsetSign]
 
-theorem subsetSign_of_even (S : Finset I) (h : Even S.card) : subsetSign S = 1 := by
+theorem zz4e (S : Finset I) (h : Even S.card) : subsetSign S = 1 := by
   simpa only [subsetSign] using (h.neg_one_pow : (-1 : ℤ) ^ S.card = 1)
 
-theorem subsetSign_of_odd (S : Finset I) (h : Odd S.card) : subsetSign S = -1 := by
+theorem zz59 (S : Finset I) (h : Odd S.card) : subsetSign S = -1 := by
   simpa only [subsetSign] using (h.neg_one_pow : (-1 : ℤ) ^ S.card = -1)
 
-theorem subsetSign_insert [DecidableEq I] (p : I) (S : Finset I) (hp : p ∉ S) :
+theorem zz5a [DecidableEq I] (p : I) (S : Finset I) (hp : p ∉ S) :
     subsetSign (insert p S) = -subsetSign S := by
   simp only [subsetSign, Finset.card_insert_of_notMem hp, pow_succ, mul_neg_one]
 
 /-- The signed subset count vanishes by pairing along an actual element of `t`. -/
-theorem sum_subsetSign_eq_zero (t : Finset I) (ht : t.Nonempty) :
+theorem zz5t (t : Finset I) (ht : t.Nonempty) :
     ∑ S ∈ t.powerset, subsetSign S = 0 := by
   classical
   obtain ⟨p, hp⟩ := ht
@@ -5649,7 +5649,7 @@ theorem sum_subsetSign_eq_zero (t : Finset I) (ht : t.Nonempty) :
     rw [← Finset.sum_neg_distrib]
     apply Finset.sum_congr rfl
     intro S hS
-    exact subsetSign_insert p S
+    exact zz5a p S
       (fun h => (Finset.notMem_erase p t) ((Finset.mem_powerset.mp hS) h))
   calc
     _ = ∑ S ∈ (insert p (t.erase p)).powerset, subsetSign S := by
@@ -5660,7 +5660,7 @@ theorem sum_subsetSign_eq_zero (t : Finset I) (ht : t.Nonempty) :
     _ = 0 := by rw [hpaired, add_neg_cancel]
 
 /-- The even-cardinality and odd-cardinality subset filters have equal size. -/
-theorem card_even_subsets_eq_card_odd_subsets (t : Finset I) (ht : t.Nonempty) :
+theorem zz1f (t : Finset I) (ht : t.Nonempty) :
     (t.powerset.filter (fun S => Even S.card)).card =
       (t.powerset.filter (fun S => Odd S.card)).card := by
   classical
@@ -5670,7 +5670,7 @@ theorem card_even_subsets_eq_card_odd_subsets (t : Finset I) (ht : t.Nonempty) :
       _ = ∑ _S ∈ t.powerset.filter (fun S => Even S.card), (1 : ℤ) := by
         apply Finset.sum_congr rfl
         intro S hS
-        exact subsetSign_of_even S (Finset.mem_filter.mp hS).2
+        exact zz4e S (Finset.mem_filter.mp hS).2
       _ = _ := by simp
   have hodd : (∑ S ∈ t.powerset.filter (fun S => ¬ Even S.card), subsetSign S) =
       -((t.powerset.filter (fun S => Odd S.card)).card : ℤ) := by
@@ -5683,11 +5683,11 @@ theorem card_even_subsets_eq_card_odd_subsets (t : Finset I) (ht : t.Nonempty) :
       _ = ∑ _S ∈ t.powerset.filter (fun S => Odd S.card), (-1 : ℤ) := by
         apply Finset.sum_congr rfl
         intro S hS
-        exact subsetSign_of_odd S (Finset.mem_filter.mp hS).2
+        exact zz59 S (Finset.mem_filter.mp hS).2
       _ = _ := by simp
   have hsum := Finset.sum_filter_add_sum_filter_not t.powerset
     (fun S : Finset I => Even S.card) subsetSign
-  rw [heven, hodd, sum_subsetSign_eq_zero t ht] at hsum
+  rw [heven, hodd, zz5t t ht] at hsum
   exact Int.natCast_inj.mp (sub_eq_zero.mp (by simpa only [sub_eq_add_neg] using hsum))
 
 /-- Numerator before introducing any inverse, available in a coefficient ring. -/
@@ -5700,7 +5700,7 @@ def oddSubsetProduct {G : Type uG} [CommMonoid G] (t : Finset I)
     (x : Finset I → G) : G :=
   ∏ S ∈ t.powerset.filter (fun S => Odd S.card), x S
 
-theorem map_evenSubsetProduct {G : Type uG} {H : Type uH} [CommMonoid G] [CommMonoid H]
+theorem zz6f {G : Type uG} {H : Type uH} [CommMonoid G] [CommMonoid H]
     (f : G →* H) (t : Finset I) (x : Finset I → G) :
     f (evenSubsetProduct t x) = evenSubsetProduct t (fun S => f (x S)) := by
   simp only [evenSubsetProduct, map_prod]
@@ -5726,25 +5726,25 @@ def alternatingProduct (t : Finset I) (x : Finset I → G) : G :=
     alternatingProduct t (fun _ => (1 : G)) = 1 := by
   simp [alternatingProduct]
 
-theorem alternatingProduct_congr (t : Finset I) (x y : Finset I → G)
+theorem zz1x (t : Finset I) (x y : Finset I → G)
     (h : ∀ S ⊆ t, x S = y S) :
     alternatingProduct t x = alternatingProduct t y := by
   apply Finset.prod_congr rfl
   intro S hS
   rw [h S (Finset.mem_powerset.mp hS)]
 
-theorem alternatingProduct_mul (t : Finset I) (x y : Finset I → G) :
+theorem zz68 (t : Finset I) (x y : Finset I → G) :
     alternatingProduct t (fun S => x S * y S) =
       alternatingProduct t x * alternatingProduct t y := by
   simp only [alternatingProduct, mul_zpow, Finset.prod_mul_distrib]
 
-theorem alternatingProduct_inv (t : Finset I) (x : Finset I → G) :
+theorem zz69 (t : Finset I) (x : Finset I → G) :
     alternatingProduct t (fun S => (x S)⁻¹) = (alternatingProduct t x)⁻¹ := by
   simp only [alternatingProduct, inv_zpow, Finset.prod_inv_distrib]
 
 /-- A single direction pairs each omitted-`p` subset with its insertion.
 The exponent at the inserted subset is the negative of the original one. -/
-theorem alternatingProduct_insert [DecidableEq I] (t : Finset I)
+theorem zz4t [DecidableEq I] (t : Finset I)
     (x : Finset I → G) (p : I) (hp : p ∉ t) :
     alternatingProduct (insert p t) x =
       ∏ S ∈ t.powerset, (x S / x (insert p S)) ^ subsetSign S := by
@@ -5753,35 +5753,35 @@ theorem alternatingProduct_insert [DecidableEq I] (t : Finset I)
   apply Finset.prod_congr rfl
   intro S hS
   have hpS : p ∉ S := fun h => hp ((Finset.mem_powerset.mp hS) h)
-  rw [subsetSign_insert p S hpS, zpow_neg, div_zpow, div_eq_mul_inv]
+  rw [zz5a p S hpS, zpow_neg, div_zpow, div_eq_mul_inv]
 
-theorem alternatingProduct_pair [DecidableEq I] (t : Finset I)
+theorem zz5n [DecidableEq I] (t : Finset I)
     (x : Finset I → G) (p : I) (hp : p ∈ t) :
     alternatingProduct t x =
       ∏ S ∈ (t.erase p).powerset, (x S / x (insert p S)) ^ subsetSign S := by
   calc
     alternatingProduct t x = alternatingProduct (insert p (t.erase p)) x := by
       rw [Finset.insert_erase hp]
-    _ = _ := alternatingProduct_insert (t.erase p) x p (Finset.notMem_erase p t)
+    _ = _ := zz4t (t.erase p) x p (Finset.notMem_erase p t)
 
 /-- Even subsets contribute the value itself; odd subsets contribute its inverse. -/
-theorem alternatingProduct_eq_parity (t : Finset I) (x : Finset I → G) :
+theorem zz3q (t : Finset I) (x : Finset I → G) :
     alternatingProduct t x =
       ∏ S ∈ t.powerset, if Even S.card then x S else (x S)⁻¹ := by
   classical
   apply Finset.prod_congr rfl
   intro S _
   by_cases h : Even S.card
-  · simp only [subsetSign_of_even S h, zpow_one, if_pos h]
+  · simp only [zz4e S h, zpow_one, if_pos h]
   · have ho : Odd S.card := Nat.not_even_iff_odd.mp h
-    simp only [subsetSign_of_odd S ho, zpow_neg_one, if_neg h]
+    simp only [zz59 S ho, zpow_neg_one, if_neg h]
 
 /-- Collect the signed powers as a quotient of two ordinary products.
 Both products themselves make sense before passing to a fraction field. -/
-theorem alternatingProduct_eq_even_div_odd (t : Finset I) (x : Finset I → G) :
+theorem zz23 (t : Finset I) (x : Finset I → G) :
     alternatingProduct t x = evenSubsetProduct t x / oddSubsetProduct t x := by
   classical
-  rw [alternatingProduct_eq_parity, evenSubsetProduct, oddSubsetProduct,
+  rw [zz3q, evenSubsetProduct, oddSubsetProduct,
     Finset.prod_filter, Finset.prod_filter, div_eq_mul_inv,
     ← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
@@ -5798,7 +5798,7 @@ variable {G : Type uG} {H : Type uH} [CommGroup G] [DivisionCommMonoid H]
 
 /-- In particular this applies to the homomorphism from local units to the
 fraction field, retaining the single fixed alternating product. -/
-theorem map_alternatingProduct (f : G →* H) (t : Finset I) (x : Finset I → G) :
+theorem zz2q (f : G →* H) (t : Finset I) (x : Finset I → G) :
     f (alternatingProduct t x) = alternatingProduct t (fun S => f (x S)) := by
   simp only [alternatingProduct, map_prod, map_zpow]
 
@@ -5848,7 +5848,7 @@ def localUnitToFraction (u : ℕ) : (O u)ˣ →* FractionRing (B u) :=
 @[simp] theorem localUnitToFraction_apply (u : ℕ) (X : (O u)ˣ) :
     localUnitToFraction u X = toFraction u (X : O u) := rfl
 
-theorem localUnitToFraction_injective (u : ℕ) :
+theorem zz39 (u : ℕ) :
     Function.Injective (localUnitToFraction u) := by
   intro X Y h
   apply Units.ext
@@ -5856,30 +5856,30 @@ theorem localUnitToFraction_injective (u : ℕ) :
 
 /-- Transport of the literal signed subset product, using the supplied
 value equality only for subsets that occur in the product. -/
-theorem local_alternatingProduct_toFraction {I : Type uI} (u : ℕ) (t : Finset I)
+theorem zz1n {I : Type uI} (u : ℕ) (t : Finset I)
     (x : Finset I → B u) (X : Finset I → (O u)ˣ)
     (hX : ∀ S ⊆ t, (X S : O u) = toLocal u (x S)) :
     localUnitToFraction u (alternatingProduct t X) =
       alternatingProduct t (fun S => algebraMap (B u) (FractionRing (B u)) (x S)) := by
-  rw [map_alternatingProduct]
-  apply alternatingProduct_congr
+  rw [zz2q]
+  apply zz1x
   intro S hS
   change toFraction u (X S : O u) = _
-  rw [hX S hS, toFraction_toLocal]
+  rw [hX S hS, zz2b]
 
 /-- An exact fraction-field power identity holds for the actual local
 alternating product with precisely the same exponent. -/
-theorem local_alternatingProduct_pow_eq_one {I : Type uI} (u : ℕ) (t : Finset I)
+theorem zz1o {I : Type uI} (u : ℕ) (t : Finset I)
     (x : Finset I → B u) (X : Finset I → (O u)ˣ)
     (hX : ∀ S ⊆ t, (X S : O u) = toLocal u (x S)) (m : ℕ)
     (hpow : (alternatingProduct t
       (fun S => algebraMap (B u) (FractionRing (B u)) (x S))) ^ m = 1) :
     (alternatingProduct t X) ^ m = 1 := by
-  apply localUnitToFraction_injective u
-  rw [map_pow, map_one, local_alternatingProduct_toFraction u t x X hX]
+  apply zz39 u
+  rw [map_pow, map_one, zz1n u t x X hX]
   exact hpow
 
-theorem local_alternatingProduct_has_odd_power {I : Type uI} (u : ℕ) (t : Finset I)
+theorem zz09 {I : Type uI} (u : ℕ) (t : Finset I)
     (x : Finset I → B u) (X : Finset I → (O u)ˣ)
     (hX : ∀ S ⊆ t, (X S : O u) = toLocal u (x S))
     (hodd : ∃ m : ℕ, 0 < m ∧ Odd m ∧
@@ -5887,11 +5887,11 @@ theorem local_alternatingProduct_has_odd_power {I : Type uI} (u : ℕ) (t : Fins
         (fun S => algebraMap (B u) (FractionRing (B u)) (x S))) ^ m = 1) :
     ∃ m : ℕ, 0 < m ∧ Odd m ∧ (alternatingProduct t X) ^ m = 1 := by
   obtain ⟨m, hm, hmOdd, hpow⟩ := hodd
-  exact ⟨m, hm, hmOdd, local_alternatingProduct_pow_eq_one u t x X hX m hpow⟩
+  exact ⟨m, hm, hmOdd, zz1o u t x X hX m hpow⟩
 
 /-- The two concrete unit families produce an odd-power quotient family.
 No torsion of individual factors is assumed or inferred. -/
-theorem local_alternatingProduct_ratio_has_odd_power {I : Type uI}
+theorem zz03 {I : Type uI}
     (u : ℕ) (t : Finset I) (x y : Finset I → B u)
     (X Y : Finset I → (O u)ˣ)
     (hX : ∀ S ⊆ t, (X S : O u) = toLocal u (x S))
@@ -5904,10 +5904,10 @@ theorem local_alternatingProduct_ratio_has_odd_power {I : Type uI}
         (fun S => algebraMap (B u) (FractionRing (B u)) (y S))) ^ m = 1) :
     ∃ m : ℕ, 0 < m ∧ Odd m ∧
       (alternatingProduct t (fun S => X S * (Y S)⁻¹)) ^ m = 1 := by
-  simpa only [alternatingProduct_mul, alternatingProduct_inv] using
+  simpa only [zz68, zz69] using
     odd_power_mul_inv (alternatingProduct t X) (alternatingProduct t Y)
-      (local_alternatingProduct_has_odd_power u t x X hX hx)
-      (local_alternatingProduct_has_odd_power u t y Y hY hy)
+      (zz09 u t x X hX hx)
+      (zz09 u t y Y hY hy)
 
 end CirculantHadamard.BinaryProductTransport
 
@@ -5933,7 +5933,7 @@ variable {G : Type uG} {R : Type uR} [Group G] [Fintype G] [CommRing R]
 
 /-- A nontrivial value of a character forces its finite sum to vanish.
 The proof uses the permutation of `G` given by left translation. -/
-theorem character_sum_eq_zero [IsDomain R] (χ : G →* R)
+theorem zz6l [IsDomain R] (χ : G →* R)
     (hχ : ∃ g : G, χ g ≠ 1) : (∑ g : G, χ g) = 0 := by
   classical
   obtain ⟨g, hg⟩ := hχ
@@ -5963,7 +5963,7 @@ theorem evaluate_J_eq_zero [IsDomain R] (φ : A →+* R)
     (hχ : ∃ g : Multiplicative (ZMod n), χ g ≠ 1) :
     CyclicRing.evaluate φ χ (AddMonoidAlgebra.ofCoeff (BinaryCoefficients.JOver A) : CyclicRing.Elem A n) = 0 := by
   rw [evaluate_J_eq_sum]
-  exact character_sum_eq_zero χ hχ
+  exact zz6l χ hχ
 
 /-- At the trivial character, the actual group-ring `J` evaluates to `n`. -/
 theorem evaluate_J_trivial (φ : A →+* R) :
@@ -5977,7 +5977,7 @@ end ActualGroupRing
 /-- First prove the character sum in its domain, then change coefficient
 rings. This does not assume nontriviality of the reduced characters and also
 allows the coefficients `d S` to lie in a localization of the original ring. -/
-theorem subset_map_evaluate_J_mul
+theorem zz4j
     {I : Type uI} {A : Type uA} {R : Type uR} {T : Type uT} [Fintype I] [DecidableEq I] [CommRing A]
     [CommRing R] [IsDomain R] [CommRing T] {n : ℕ} [NeZero n]
     (φ : A →+* R) (ψ : R →+* T)
@@ -6016,7 +6016,7 @@ variable {R : Type uR} {k : Type uk} [CommRing R] [CommRing k] [Nontrivial k] [C
 
 /-- An odd cardinal times the inverse of a unit stays nonzero in any
 nontrivial characteristic-two residue ring. -/
-theorem residue_odd_mul_unit_inv_ne_zero (φ : R →+* k) {n : ℕ}
+theorem zz2h (φ : R →+* k) {n : ℕ}
     (hn : Odd n) (c : Rˣ) : φ ((n : R) * ↑(c⁻¹)) ≠ 0 := by
   rw [map_mul, map_natCast,
     natCast_eq_one_of_odd_of_two_eq_zero hn (CharTwo.two_eq_zero (R := k)), one_mul]
@@ -6030,10 +6030,10 @@ open CyclotomicRings PrimeComponents PrimeCharacterEvaluations
 
 /-- The witness is the actual CRT generator of a prime in the nonempty
 subset. Its value is the corresponding primitive prime root, hence not one. -/
-theorem actual_subsetCharacter_nontrivial (u : ℕ) (hu : 0 < u)
+theorem zz2a (u : ℕ) (hu : 0 < u)
     (S : Finset (PrimeIndex u)) (hS : S.Nonempty) :
     ∃ g : Multiplicative (ZMod (u ^ 2)), subsetCharacter u hu S g ≠ 1 := by
-  obtain ⟨a, ha⟩ := subsetCharacter_nonempty u hu S hS
+  obtain ⟨a, ha⟩ := zz4u u hu S hS
   exact ⟨Multiplicative.ofAdd a, ha⟩
 
 variable (u : ℕ) [NeZero (u ^ 2)] (hu : 0 < u)
@@ -6047,14 +6047,14 @@ theorem actual_subset_J_sum
       ψ (subsetEvaluation u hu S
         (AddMonoidAlgebra.ofCoeff (BinaryCoefficients.JOver GaussianRing) : CyclicRing.Elem GaussianRing (u ^ 2))) *
       d S) = ((u ^ 2 : ℕ) : T) * d ∅ := by
-  exact subset_map_evaluate_J_mul (gaussianToB u).toRingHom ψ
+  exact zz4j (gaussianToB u).toRingHom ψ
     (subsetCharacter u hu) (fun S => (subsetSign S : T)) d (by simp)
-    (subsetCharacter_empty u hu) (actual_subsetCharacter_nontrivial u hu)
+    (zz6c u hu) (zz2a u hu)
 
 /-- The concrete prime-character sum has nonzero characteristic-two residue.
 Oddness comes from the actual `u`; only the surviving denominator must be a
 unit. There is no assumption on reduced-character nontriviality. -/
-theorem actual_subset_J_residue_ne_zero
+theorem zz2x
     {T : Type uT} {k : Type uk} [CommRing T] [CommRing k] [Nontrivial k] [CharP k 2]
     (ψ : B u →+* T) (residue : T →+* k)
     (d : Finset (PrimeIndex u) → T) (c₀ : Tˣ)
@@ -6064,7 +6064,7 @@ theorem actual_subset_J_residue_ne_zero
         (AddMonoidAlgebra.ofCoeff (BinaryCoefficients.JOver GaussianRing) : CyclicRing.Elem GaussianRing (u ^ 2))) *
       d S) ≠ 0 := by
   rw [actual_subset_J_sum u hu ψ d, hd]
-  exact residue_odd_mul_unit_inv_ne_zero residue hodd.pow c₀
+  exact zz2h residue hodd.pow c₀
 
 end ActualSubsetCharacters
 
@@ -6113,7 +6113,7 @@ using the domain assumption and `t ≠ 0`. -/
 noncomputable def principalUnitCoeff (t : O) (u : principalUnits t) : O :=
   Classical.choose u.property
 
-theorem principalUnitCoeff_spec (t : O) (u : principalUnits t) :
+theorem zz0y (t : O) (u : principalUnits t) :
     ((u : Oˣ) : O) = 1 + t * principalUnitCoeff t u :=
   Classical.choose_spec u.property
 
@@ -6121,20 +6121,20 @@ section Domain
 
 variable [IsDomain O]
 
-theorem principalUnitCoeff_eq (t : O) (ht : t ≠ 0) (u : principalUnits t)
+theorem zz1b (t : O) (ht : t ≠ 0) (u : principalUnits t)
     {a : O} (ha : ((u : Oˣ) : O) = 1 + t * a) :
     principalUnitCoeff t u = a := by
   apply mul_left_cancel₀ ht
-  exact add_left_cancel ((principalUnitCoeff_spec t u).symm.trans ha)
+  exact add_left_cancel ((zz0y t u).symm.trans ha)
 
-theorem principalUnitCoeff_mul (t : O) (ht : t ≠ 0)
+theorem zz5w (t : O) (ht : t ≠ 0)
     (u v : principalUnits t) :
     principalUnitCoeff t (u * v) =
       principalUnitCoeff t u + principalUnitCoeff t v +
         t * principalUnitCoeff t u * principalUnitCoeff t v := by
-  apply principalUnitCoeff_eq t ht
+  apply zz1b t ht
   change ((u : Oˣ) : O) * ((v : Oˣ) : O) = _
-  rw [principalUnitCoeff_spec, principalUnitCoeff_spec]
+  rw [zz0y, zz0y]
   ring
 
 variable {K : Type uK} [Field K]
@@ -6147,24 +6147,24 @@ noncomputable def actualFirstOrder (φ : O →+* K) (t : O) (ht : t ≠ 0)
   map_one' := by
     apply Multiplicative.toAdd.injective
     change φ (principalUnitCoeff t 1) = 0
-    rw [principalUnitCoeff_eq t ht 1 (a := 0) (by simp), map_zero]
+    rw [zz1b t ht 1 (a := 0) (by simp), map_zero]
   map_mul' u v := by
     apply Multiplicative.toAdd.injective
     change φ (principalUnitCoeff t (u * v)) =
       φ (principalUnitCoeff t u) + φ (principalUnitCoeff t v)
-    rw [principalUnitCoeff_mul t ht]
+    rw [zz5w t ht]
     simp [hφt]
 
-theorem actualFirstOrder_apply_of_eq (φ : O →+* K) (t : O) (ht : t ≠ 0)
+theorem zz3r (φ : O →+* K) (t : O) (ht : t ≠ 0)
     (hφt : φ t = 0) (u : principalUnits t) {a : O}
     (ha : ((u : Oˣ) : O) = 1 + t * a) :
     (actualFirstOrder φ t ht hφt u).toAdd = φ a := by
   change φ (principalUnitCoeff t u) = φ a
-  rw [principalUnitCoeff_eq t ht u ha]
+  rw [zz1b t ht u ha]
 
 /-- An exact signed product identity among principal units gives a vanishing
 sum of their first-order residues. Representations are required only on `s`. -/
-theorem first_order_sum_eq_zero_of_prod_eq_one {ι : Type uIota}
+theorem zz0a {ι : Type uIota}
     (φ : O →+* K) (t : O) (ht : t ≠ 0) (hφt : φ t = 0)
     (s : Finset ι) (u : ι → Oˣ) (L : ι → O) (ε : ι → ℤ)
     (hrep : ∀ i ∈ s, (u i : O) = 1 + t * L i)
@@ -6203,7 +6203,7 @@ theorem first_order_sum_eq_zero_of_prod_eq_one {ι : Type uIota}
       have hvi : ((v i : Oˣ) : O) = 1 + t * L i := by
         rw [hv i hi]
         exact hrep i hi
-      rw [actualFirstOrder_apply_of_eq φ t ht hφt (v i) hvi, zsmul_eq_mul]
+      rw [zz3r φ t ht hφt (v i) hvi, zsmul_eq_mul]
     _ = 0 := hsum
 
 end Domain
@@ -6228,7 +6228,7 @@ variable {R : Type uR} {K : Type uK} [CommRing R] [IsDomain R] [Field K]
 
 /-- A root whose image is one is trivial if one of its torsion exponents
 is not divisible by the target characteristic. -/
-theorem eq_one_of_residue_one_of_not_dvd {p m : ℕ} [CharP K p]
+theorem zz0m {p m : ℕ} [CharP K p]
     (f : R →+* K) (z : R) (hmap : f z = 1) (hpow : z ^ m = 1)
     (hm : ¬ p ∣ m) : z = 1 := by
   by_contra hne
@@ -6244,27 +6244,27 @@ theorem eq_one_of_residue_one_of_not_dvd {p m : ℕ} [CharP K p]
 
 /-- Coprime-order torsion in the residue-one subgroup is trivial. The
 exponent need not be the exact order. -/
-theorem eq_one_of_residue_one_of_coprime {p m : ℕ} [CharP K p]
+theorem zz2l {p m : ℕ} [CharP K p]
     (f : R →+* K) (z : R) (hp : p.Prime) (hmap : f z = 1)
     (hpow : z ^ m = 1) (hcop : m.Coprime p) : z = 1 := by
-  exact eq_one_of_residue_one_of_not_dvd f z hmap hpow
+  exact zz0m f z hmap hpow
     (hp.coprime_iff_not_dvd.mp hcop.symm)
 
-theorem exists_prime_power_of_residue_one {p : ℕ} [CharP K p]
+theorem zz27 {p : ℕ} [CharP K p]
     (f : R →+* K) (z : R) (hp : p.Prime) (hmap : f z = 1)
     (hfinite : ∃ N : ℕ, 0 < N ∧ z ^ N = 1) :
     ∃ a : ℕ, z ^ (p ^ a) = 1 := by
   obtain ⟨N, hN, hpow⟩ := hfinite
   obtain ⟨a, m, hm, hNm⟩ :=
     Nat.exists_eq_pow_mul_and_not_dvd hN.ne' p hp.ne_one
-  refine ⟨a, eq_one_of_residue_one_of_not_dvd f (z ^ (p ^ a)) ?_ ?_ hm⟩
+  refine ⟨a, zz0m f (z ^ (p ^ a)) ?_ ?_ hm⟩
   · rw [map_pow, hmap, one_pow]
   · rw [← pow_mul, ← hNm]
     exact hpow
 
 /-- The characteristic-two consequence needed for the two alternating
 products: a unit of odd torsion exponent and residue one equals one. -/
-theorem units_eq_one_of_residue_one_of_odd [CharP K 2]
+theorem zz0g [CharP K 2]
     (f : R →+* K) (u : Rˣ) (hmap : f (u : R) = 1)
     (hfinite : ∃ m : ℕ, 0 < m ∧ Odd m ∧ u ^ m = 1) : u = 1 := by
   obtain ⟨m, _, hm, hu⟩ := hfinite
@@ -6272,7 +6272,7 @@ theorem units_eq_one_of_residue_one_of_odd [CharP K 2]
     simpa only [Units.val_pow_eq_pow_val, Units.val_one] using
       congrArg (fun v : Rˣ => (v : R)) hu
   apply Units.ext
-  exact eq_one_of_residue_one_of_coprime f (u : R) Nat.prime_two hmap hpow
+  exact zz2l f (u : R) Nat.prime_two hmap hpow
     hm.coprime_two_right
 
 end CirculantHadamard
@@ -6336,14 +6336,14 @@ theorem binary_ratio_w (c g : Oˣ) (a b J U i : O)
     _ = 1 + (1 + i) * binaryLw c i b J U := by rw [hc', hi']; ring
 
 /-- This identity is exact before applying the residue map. -/
-theorem binaryLr_add_binaryLw (c : Oˣ) (i b J U : O) :
+theorem zz6m (c : Oˣ) (i b J U : O) :
     binaryLr c b + binaryLw c i b J U =
       -J * (↑(c⁻¹) : O) - (1 - i) * (b + U) * (↑(c⁻¹) : O) := by
   unfold binaryLr binaryLw
   ring
 
 /-- Nonvanishing of `2` also makes the second first-order parameter nonzero. -/
-theorem binary_one_add_i_ne_zero (i : O) (hi : i ^ 2 = -1)
+theorem zz56 (i : O) (hi : i ^ 2 = -1)
     (h2 : (2 : O) ≠ 0) : 1 + i ≠ 0 := by
   have hi' : i * i = -1 := by simpa only [pow_two] using hi
   have hfactor : (1 + i) * (1 - i) = (2 : O) := by
@@ -6369,12 +6369,12 @@ theorem binary_residue_sum (φ : O →+* k) (c : Oˣ) (i b J U : O)
     (hi : φ i = 1) :
     φ (binaryLr c b) + φ (binaryLw c i b J U) =
       φ (J * (↑(c⁻¹) : O)) := by
-  rw [← map_add, binaryLr_add_binaryLw]
+  rw [← map_add, zz6m]
   simp [hi, CharTwo.neg_eq]
 
 /-- A signed product of units with residue one again has residue one.
 The powers are formed in the unit group, including for negative exponents. -/
-theorem binary_signed_product_residue_one [CharP k 2] {ι : Type uIota}
+theorem zz0j [CharP k 2] {ι : Type uIota}
     (φ : O →+* k) (s : Finset ι) (u : ι → Oˣ) (ε : ι → ℤ)
     (hu : ∀ j ∈ s, φ (u j : O) = 1) :
     φ ((∏ j ∈ s, (u j) ^ (ε j) : Oˣ) : O) = 1 := by
@@ -6398,7 +6398,7 @@ variable [IsDomain O]
 binary decompositions. All arithmetic input to the concrete application is
 explicit: unit decompositions, a square root of `-1`, odd torsion of both
 signed products, and a nonzero signed `J / c` residue sum. -/
-theorem binary_residue_contradiction {ι : Type uIota}
+theorem zz3p {ι : Type uIota}
     (φ : O →+* k) (i : O) (hi : i ^ 2 = -1) (hφi : φ i = 1)
     (h2 : (2 : O) ≠ 0) (s : Finset ι) (ε : ι → ℤ)
     (c d g : ι → Oˣ) (a b J U : ι → O)
@@ -6432,15 +6432,15 @@ theorem binary_residue_contradiction {ι : Type uIota}
   have hwMap (j : ι) (hj : j ∈ s) : φ ((g j * (c j)⁻¹ : Oˣ) : O) = 1 := by
     rw [hw j hj, map_add, map_one, map_mul, hφpi, zero_mul, add_zero]
   have hrOne : (∏ j ∈ s, (d j * (c j)⁻¹) ^ (ε j)) = 1 :=
-    units_eq_one_of_residue_one_of_odd φ _
-      (binary_signed_product_residue_one φ s (fun j => d j * (c j)⁻¹) ε hrMap) hrOdd
+    zz0g φ _
+      (zz0j φ s (fun j => d j * (c j)⁻¹) ε hrMap) hrOdd
   have hwOne : (∏ j ∈ s, (g j * (c j)⁻¹) ^ (ε j)) = 1 :=
-    units_eq_one_of_residue_one_of_odd φ _
-      (binary_signed_product_residue_one φ s (fun j => g j * (c j)⁻¹) ε hwMap) hwOdd
-  have hrSum := first_order_sum_eq_zero_of_prod_eq_one φ (2 : O) h2 hφ2 s
+    zz0g φ _
+      (zz0j φ s (fun j => g j * (c j)⁻¹) ε hwMap) hwOdd
+  have hrSum := zz0a φ (2 : O) h2 hφ2 s
     (fun j => d j * (c j)⁻¹) (fun j => binaryLr (c j) (b j)) ε hr hrOne
-  have hwSum := first_order_sum_eq_zero_of_prod_eq_one φ (1 + i)
-    (binary_one_add_i_ne_zero i hi h2) hφpi s
+  have hwSum := zz0a φ (1 + i)
+    (zz56 i hi h2) hφpi s
     (fun j => g j * (c j)⁻¹) (fun j => binaryLw (c j) i (b j) (J j) (U j)) ε hw hwOne
   apply hnonzero
   calc
@@ -6481,9 +6481,9 @@ def evaluationUnit (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
     (S : Finset (PrimeIndex u)) : (O u)ˣ :=
   normUnit u hodd (subsetEvaluation u hu S x) (star (subsetEvaluation u hu S x))
-    (by simpa only [Nat.cast_pow] using subsetEvaluation_norm u hu S x hx)
+    (by simpa only [Nat.cast_pow] using zz0k u hu S x hx)
 
-@[simp] theorem evaluationUnit_val (x : Elem GaussianRing (u ^ 2))
+@[simp] theorem zz2e (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
     (S : Finset (PrimeIndex u)) :
     (evaluationUnit u hu hodd x hx S : O u) = toLocal u (subsetEvaluation u hu S x) :=
@@ -6491,7 +6491,7 @@ def evaluationUnit (x : Elem GaussianRing (u ^ 2))
 
 /-- The concrete local argument. In particular, neither local units nor a
 nonzero residue sum are assumptions of this theorem. -/
-theorem contradiction_of_evaluated_data (hodd : Odd u)
+theorem zz2v (hodd : Odd u)
     (C D G : Elem GaussianRing (u ^ 2))
     (hC : C * ringStar C = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
     (hD : D * ringStar D = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
@@ -6518,18 +6518,18 @@ theorem contradiction_of_evaluated_data (hodd : Odd u)
   let d := evaluationUnit u hu hodd D hD
   let g := evaluationUnit u hu hodd G hG
   have cval (S) : (c S : O u) = toLocal u (subsetEvaluation u hu S C) :=
-    evaluationUnit_val u hu hodd C hC S
+    zz2e u hu hodd C hC S
   have dval (S) : (d S : O u) = toLocal u (subsetEvaluation u hu S D) :=
-    evaluationUnit_val u hu hodd D hD S
+    zz2e u hu hodd D hD S
   have gval (S) : (g S : O u) = toLocal u (subsetEvaluation u hu S G) :=
-    evaluationUnit_val u hu hodd G hG S
-  have hr := local_alternatingProduct_ratio_has_odd_power u Finset.univ
+    zz2e u hu hodd G hG S
+  have hr := zz03 u Finset.univ
     (fun S => subsetEvaluation u hu S D) (fun S => subsetEvaluation u hu S C)
     d c (fun S _ => dval S) (fun S _ => cval S) hDodd hCodd
-  have hw := local_alternatingProduct_ratio_has_odd_power u Finset.univ
+  have hw := zz03 u Finset.univ
     (fun S => subsetEvaluation u hu S G) (fun S => subsetEvaluation u hu S C)
     g c (fun S _ => gval S) (fun S _ => cval S) hGodd hCodd
-  apply binary_residue_contradiction (residue u) (imaginary u)
+  apply zz3p (residue u) (imaginary u)
     (imaginary_sq u) (residue_imaginary u) (two_ne_zero u)
     (Finset.univ : Finset (Finset (PrimeIndex u))) subsetSign c d g
     (fun S => toLocal u (a S)) (fun S => toLocal u (b S))
@@ -6548,7 +6548,7 @@ theorem contradiction_of_evaluated_data (hodd : Odd u)
     simp only [map_sub, map_add, map_mul, map_one, map_ofNat, hi_local]
   · simpa only [alternatingProduct, Finset.powerset_univ] using hr
   · simpa only [alternatingProduct, Finset.powerset_univ] using hw
-  · have hnonzero := BinaryCharacterSum.actual_subset_J_residue_ne_zero u hu
+  · have hnonzero := BinaryCharacterSum.zz2x u hu
       (toLocal u) (residue u) (fun S => (↑((c S)⁻¹) : O u)) (c ∅) rfl hodd
     have hsum : (residue u)
         (∑ S : Finset (PrimeIndex u), (subsetSign S : O u) *
@@ -6580,7 +6580,7 @@ namespace CirculantHadamard.AlternatingNorm
 
 open scoped BigOperators
 
-theorem norm_map_prod_of_const {R : Type uR} {ι : Type uIota} [CommRing R]
+theorem zz2p {R : Type uR} {ι : Type uIota} [CommRing R]
     (σ : R →+* ℂ) (x : ι → R) (s : Finset ι) (c : ℝ)
     (hx : ∀ i ∈ s, ‖σ (x i)‖ = c) :
     ‖σ (∏ i ∈ s, x i)‖ = c ^ s.card := by
@@ -6594,7 +6594,7 @@ theorem norm_map_prod_of_const {R : Type uR} {ι : Type uIota} [CommRing R]
 Only a genuine cleared identity in `R` is required; there is no assumed norm
 bound on `z`, no injectivity assumption on `σ`, and no fraction-field extension.
 -/
-theorem norm_eq_one_of_balanced_products {R : Type uR} {ι : Type uIota} [CommRing R]
+theorem zz2i {R : Type uR} {ι : Type uIota} [CommRing R]
     (σ : R →+* ℂ) (x : ι → R) (numerator denominator : Finset ι)
     (z : R) (c : ℝ) (hc : 0 < c)
     (hcard : numerator.card = denominator.card)
@@ -6606,8 +6606,8 @@ theorem norm_eq_one_of_balanced_products {R : Type uR} {ι : Type uIota} [CommRi
   rw [map_mul] at hmap
   have hnorm := congrArg norm hmap
   rw [norm_mul,
-    norm_map_prod_of_const σ x denominator c hdenominator,
-    norm_map_prod_of_const σ x numerator c hnumerator,
+    zz2p σ x denominator c hdenominator,
+    zz2p σ x numerator c hnumerator,
     hcard] at hnorm
   have hpositive : 0 < c ^ denominator.card := pow_pos hc _
   nlinarith
@@ -6628,7 +6628,7 @@ namespace CirculantHadamard
 
 open scoped BigOperators
 
-theorem oddSubsetProduct_ne_zero {I : Type uI} {K : Type uK} [Field K]
+theorem zz50 {I : Type uI} {K : Type uK} [Field K]
     (t : Finset I) (x : Finset I → K)
     (hx : ∀ S ⊆ t, x S ≠ 0) : oddSubsetProduct t x ≠ 0 := by
   classical
@@ -6638,7 +6638,7 @@ theorem oddSubsetProduct_ne_zero {I : Type uI} {K : Type uK} [Field K]
 
 /-- An equality in the fraction field genuinely clears to the coefficient
 ring. The field embedding is used only to reflect this polynomial identity. -/
-theorem cleared_alternatingProduct_identity {I : Type uI} {R : Type uR} {K : Type uK}
+theorem zz1q {I : Type uI} {R : Type uR} {K : Type uK}
     [CommRing R] [Field K] (f : R →+* K) (hf : Function.Injective f)
     (t : Finset I) (x : Finset I → R) (z : R)
     (hx : ∀ S ⊆ t, f (x S) ≠ 0)
@@ -6649,15 +6649,15 @@ theorem cleared_alternatingProduct_identity {I : Type uI} {R : Type uR} {K : Typ
     map_oddSubsetProduct f.toMonoidHom t x
   have heven : f (evenSubsetProduct t x) =
       evenSubsetProduct t (fun S => f (x S)) :=
-    map_evenSubsetProduct f.toMonoidHom t x
+    zz6f f.toMonoidHom t x
   apply hf
-  rw [map_mul, hodd, heven, hz, alternatingProduct_eq_even_div_odd]
-  exact div_mul_cancel₀ _ (oddSubsetProduct_ne_zero t (fun S => f (x S)) hx)
+  rw [map_mul, hodd, heven, hz, zz23]
+  exact div_mul_cancel₀ _ (zz50 t (fun S => f (x S)) hx)
 
 /-- Once the actual alternating fraction belongs to the coefficient ring,
 every complex homomorphism has modulus one if each character value has the
 same positive modulus. Subset parity supplies the equal factor counts. -/
-theorem norm_hom_integral_alternatingProduct {I : Type uI} {R : Type uR} {K : Type uK}
+theorem zz1i {I : Type uI} {R : Type uR} {K : Type uK}
     [CommRing R] [Field K] (f : R →+* K) (hf : Function.Injective f)
     (t : Finset I) (ht : t.Nonempty) (x : Finset I → R) (z : R)
     (hx : ∀ S ⊆ t, f (x S) ≠ 0)
@@ -6665,15 +6665,15 @@ theorem norm_hom_integral_alternatingProduct {I : Type uI} {R : Type uR} {K : Ty
     (σ : R →+* ℂ) (c : ℝ) (hc : 0 < c)
     (hnorm : ∀ S ⊆ t, ‖σ (x S)‖ = c) : ‖σ z‖ = 1 := by
   classical
-  apply AlternatingNorm.norm_eq_one_of_balanced_products σ x
+  apply AlternatingNorm.zz2i σ x
     (t.powerset.filter (fun S => Even S.card))
     (t.powerset.filter (fun S => Odd S.card)) z c hc
-    (card_even_subsets_eq_card_odd_subsets t ht)
+    (zz1f t ht)
   · intro S hS
     exact hnorm S (Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1)
   · intro S hS
     exact hnorm S (Finset.mem_powerset.mp (Finset.mem_filter.mp hS).1)
-  · exact cleared_alternatingProduct_identity f hf t x z hx hz
+  · exact zz1q f hf t x z hx hz
 
 end CirculantHadamard
 
@@ -6696,7 +6696,7 @@ variable {R : Type uR} {K : Type uK} [CommRing R] [IsDomain R] [Field K]
 
 /-- Membership in every maximal localization, realized inside a common fraction
 field, gives a base-ring representative. -/
-theorem exists_base_of_mem_all_maximal_localizations
+theorem zz0r
     {z : K}
     (hz : ∀ m : MaximalSpectrum R,
       z ∈ Localization.subalgebra.ofField K m.asIdeal.primeCompl
@@ -6711,14 +6711,14 @@ theorem exists_base_of_mem_all_maximal_localizations
 
 /-- A fraction-field element represented by an actual element of each maximal
 local ring is the image of a base-ring element. -/
-theorem exists_base_of_localization_images
+theorem zz21
     {z : K}
     (hz : ∀ m : MaximalSpectrum R, ∃ y : Localization.AtPrime m.asIdeal,
       Localization.mapToFractionRing K m.asIdeal.primeCompl
         (Localization.AtPrime m.asIdeal)
         m.asIdeal.primeCompl_le_nonZeroDivisors y = z) :
     ∃ r : R, algebraMap R K r = z := by
-  apply exists_base_of_mem_all_maximal_localizations
+  apply zz0r
   intro m
   obtain ⟨y, hy⟩ := hz m
   change ∃ (a s : R) (_ : s ∈ m.asIdeal.primeCompl),
@@ -6749,7 +6749,7 @@ variable {S : Type uS} {k : Type uk} [CommRing S] [CommRing k]
 def ResidueOneAssociated (residue : S →+* k) (x y : S) : Prop :=
   ∃ u : Sˣ, x = (u : S) * y ∧ residue (u : S) = 1
 
-theorem residue_inv_eq_one (residue : S →+* k) {u : Sˣ}
+theorem zz4f (residue : S →+* k) {u : Sˣ}
     (hu : residue (u : S) = 1) : residue (↑u⁻¹ : S) = 1 := by
   have h : residue (u : S) * residue (↑u⁻¹ : S) = 1 := by
     rw [← map_mul, Units.mul_inv, map_one]
@@ -6762,7 +6762,7 @@ variable {residue : S →+* k} {x y z c x' y' : S}
 theorem symm (h : ResidueOneAssociated residue x y) :
     ResidueOneAssociated residue y x := by
   obtain ⟨u, hxy, hu⟩ := h
-  refine ⟨u⁻¹, ?_, residue_inv_eq_one residue hu⟩
+  refine ⟨u⁻¹, ?_, zz4f residue hu⟩
   rw [hxy, Units.inv_mul_cancel_left]
 
 theorem trans (hxy : ResidueOneAssociated residue x y)
@@ -6792,7 +6792,7 @@ theorem mul (h : ResidueOneAssociated residue x y)
 
 /-- With equal nonzero products, a comparison for one factor gives the inverse
 unit as comparison for the other factor. Only regularity of `y` is needed. -/
-theorem product_complement_of_regular (h : ResidueOneAssociated residue x y)
+theorem zz37 (h : ResidueOneAssociated residue x y)
     (hprod : x * x' = y * y') (hy : IsLeftRegular y) :
     ResidueOneAssociated residue x' y' := by
   obtain ⟨u, hxy, hu⟩ := h
@@ -6802,18 +6802,18 @@ theorem product_complement_of_regular (h : ResidueOneAssociated residue x y)
       y * ((u : S) * x') = ((u : S) * y) * x' := by ac_rfl
       _ = x * x' := by rw [← hxy]
       _ = y * y' := hprod
-  refine ⟨u⁻¹, ?_, residue_inv_eq_one residue hu⟩
+  refine ⟨u⁻¹, ?_, zz4f residue hu⟩
   rw [← hcancel, Units.inv_mul_cancel_left]
 
 /-- The two-factor step used in the character-comparison base case. -/
-theorem product_complement [IsDomain S] (h : ResidueOneAssociated residue x y)
+theorem zz4g [IsDomain S] (h : ResidueOneAssociated residue x y)
     (hprod : x * x' = y * y') (hne : y * y' ≠ 0) :
     ResidueOneAssociated residue x' y' := by
   have hy : y ≠ 0 := fun hz => hne (by rw [hz, zero_mul])
-  exact h.product_complement_of_regular hprod (fun _ _ h => mul_left_cancel₀ hy h)
+  exact h.zz37 hprod (fun _ _ h => mul_left_cancel₀ hy h)
 
 /-- Two units with the same residue differ by a unit with residue one. -/
-theorem of_isUnit_of_residue_eq (residue : S →+* k)
+theorem zz5f (residue : S →+* k)
     (hx : IsUnit x) (hy : IsUnit y) (hres : residue x = residue y) :
     ResidueOneAssociated residue x y := by
   obtain ⟨u, rfl⟩ := hx
@@ -6838,10 +6838,10 @@ theorem isUnit_of_residue_eq (hy : IsUnit y)
 
 /-- Concrete local-ring base case: an augmentation unit and agreement in the
 residue field suffice to construct the comparison unit. -/
-theorem residueOneAssociated_of_isUnit_residue_eq (hy : IsUnit y)
+theorem zz05 (hy : IsUnit y)
     (hres : IsLocalRing.residue S x = IsLocalRing.residue S y) :
     ResidueOneAssociated (IsLocalRing.residue S) x y :=
-  ResidueOneAssociated.of_isUnit_of_residue_eq (IsLocalRing.residue S)
+  ResidueOneAssociated.zz5f (IsLocalRing.residue S)
     (isUnit_of_residue_eq hy hres) hy hres
 
 end ActualResidueField
@@ -7023,7 +7023,7 @@ theorem order_isUnit (hp : p.Prime) (hpL : ¬ p ∣ L)
     (IsLocalization.AtPrime.isUnit_to_map_iff (Local eta m) m (L : Order eta)).mpr
       (order_not_mem hp hpL m hpm)
 
-private theorem formallyUnramified_of_powerBasis
+private theorem zz2k
     {K : Type uK} {R : Type uR} {A : Type uA} [CommRing K] [CommRing R] [CommRing A] [Algebra K R] [Algebra K A]
     [Algebra R A] [IsScalarTower K R A] (M : Submonoid R) [IsLocalization M A]
     (pb : PowerBasis K R) {L : ℕ} (hL : 0 < L) (hroot : pb.gen ^ L = 1)
@@ -7081,7 +7081,7 @@ theorem formallyUnramified (hη : IsPrimitiveRoot eta L) (hp : p.Prime)
   let : Module (Order eta) (Local eta m) := Algebra.toModule
   let : IsScalarTower ℤ (Order eta) (Local eta m) :=
     AddCommGroup.intIsScalarTower
-  apply formallyUnramified_of_powerBasis m.primeCompl
+  apply zz2k m.primeCompl
     (powerBasis hη (order_pos hpL)) (order_pos hpL)
   · simpa only [powerBasis_gen] using generator_pow hη
   · exact order_isUnit hp hpL m hpm
@@ -7163,7 +7163,7 @@ instance awayLocal_algebra (u p : ℕ) (m : Ideal (B u)) [m.IsPrime] :
 
 /-- Integrality follows from the genuine finite integer module structure of
 the global root ring, through the coefficient inclusion. -/
-theorem awayInclusion_isIntegral (u p : ℕ) :
+theorem zz57 (u p : ℕ) :
     (awayInclusion u p).toRingHom.IsIntegral := by
   apply RingHom.IsIntegral.tower_top (algebraMap ℤ (awayRing u p))
     (awayInclusion u p).toRingHom
@@ -7173,18 +7173,18 @@ theorem awayInclusion_isIntegral (u p : ℕ) :
 
 theorem awayMaximal (u p : ℕ) (m : Ideal (B u)) [m.IsMaximal] :
     (awayPrime u p m).IsMaximal :=
-  maximal_comap_of_integral (awayInclusion u p).toRingHom
-    (awayInclusion_isIntegral u p) m
+  zz4p (awayInclusion u p).toRingHom
+    (zz57 u p) m
 
-private theorem natCast_mem_comap_of_mem {R : Type uR} {S : Type uS} [CommRing R] [CommRing S]
+private theorem zz51 {R : Type uR} {S : Type uS} [CommRing R] [CommRing S]
     (f : R →+* S) (m : Ideal S) (p : ℕ) (h : (p : S) ∈ m) :
     (p : R) ∈ m.comap f := by
   change f (p : R) ∈ m
   simpa only [map_natCast] using h
 
-theorem prime_mem_awayPrime (u p : ℕ) (m : Ideal (B u))
+theorem zz43 (u p : ℕ) (m : Ideal (B u))
     (hpm : (p : B u) ∈ m) : (p : awayRing u p) ∈ awayPrime u p m :=
-  natCast_mem_comap_of_mem (awayInclusion u p).toRingHom m p hpm
+  zz51 (awayInclusion u p).toRingHom m p hpm
 
 instance awayLocal_charZero (u p : ℕ) (m : Ideal (B u)) [m.IsPrime] :
     CharZero (AwayLocal u p m) :=
@@ -7197,7 +7197,7 @@ instance awayLocal_noetherian (u p : ℕ) (m : Ideal (B u)) [m.IsPrime] :
   IsLocalization.isNoetherianRing (awayPrime u p m).primeCompl (AwayLocal u p m)
     (IsNoetherianRing.of_finite ℤ (awayRing u p))
 
-private theorem maximalIdeal_eq_span_of_eq (S : Subalgebra ℤ ℂ) {z : ℂ} {L p : ℕ}
+private theorem zz49 (S : Subalgebra ℤ ℂ) {z : ℂ} {L p : ℕ}
     (hS : S = CyclotomicLocalBase.Order z) (hz : IsPrimitiveRoot z L)
     (hp : p.Prime) (hpL : ¬ p ∣ L) (m : Ideal S) [m.IsMaximal]
     (hpm : (p : S) ∈ m) :
@@ -7207,26 +7207,26 @@ private theorem maximalIdeal_eq_span_of_eq (S : Subalgebra ℤ ℂ) {z : ℂ} {L
 
 /-- The maximal ideal of the exact contracted localization is generated by
 the rational prime; no ring-property premise is assumed. -/
-theorem awayLocal_maximalIdeal_eq_span (u p : ℕ) (hu : Odd u)
+theorem zz0u (u p : ℕ) (hu : Odd u)
     (hp : p ∈ u.primeFactors) (m : Ideal (B u)) [m.IsMaximal]
     (hpm : (p : B u) ∈ m) :
     maximalIdeal (AwayLocal u p m) = Ideal.span {(p : AwayLocal u p m)} := by
   let := awayMaximal u p m
-  exact maximalIdeal_eq_span_of_eq (awayRing u p) (awayRing_eq_singleton u p hu)
+  exact zz49 (awayRing u p) (zz6n u p hu)
     (eta_isPrimitiveRoot u p hu) (Nat.prime_of_mem_primeFactors hp)
-    (prime_not_dvd_awayOrder u p hu hp) (awayPrime u p m)
-    (prime_mem_awayPrime u p m hpm)
+    (zz5d u p hu hp) (awayPrime u p m)
+    (zz43 u p m hpm)
 
-theorem awayLocal_prime_ne_zero (u p : ℕ) (hp : p ∈ u.primeFactors)
+theorem zz5m (u p : ℕ) (hp : p ∈ u.primeFactors)
     (m : Ideal (B u)) [m.IsPrime] : (p : AwayLocal u p m) ≠ 0 :=
   Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
 
-theorem awayLocal_isDiscreteValuationRing (u p : ℕ) (hu : Odd u)
+theorem zz29 (u p : ℕ) (hu : Odd u)
     (hp : p ∈ u.primeFactors) (m : Ideal (B u)) [m.IsMaximal]
     (hpm : (p : B u) ∈ m) : IsDiscreteValuationRing (AwayLocal u p m) :=
   LocalDVR.isDiscreteValuationRing_of_maximalIdeal_eq_span
-    (awayLocal_prime_ne_zero u p hp m)
-    (awayLocal_maximalIdeal_eq_span u p hu hp m hpm)
+    (zz5m u p hp m)
+    (zz0u u p hu hp m hpm)
 
 end CirculantHadamard.CyclotomicAwayLocal
 
@@ -7364,7 +7364,7 @@ variable {R : Type uR} {G : Type uG} [CommRing R] [IsDomain R] [AddMonoid G]
 
 /-- A scalar is cancellable because its action at each coefficient is
 injective. No domain structure is asserted for the group algebra. -/
-theorem scalar_mul_left_cancel (p : R) (hp : p ≠ 0)
+theorem zz5v (p : R) (hp : p ≠ 0)
     {F K : AddMonoidAlgebra R G}
     (h : AddMonoidAlgebra.single (0 : G) p * F =
       AddMonoidAlgebra.single (0 : G) p * K) : F = K := by
@@ -7377,12 +7377,12 @@ theorem scalar_mul_left_cancel (p : R) (hp : p ≠ 0)
 
 /-- Cancelling one regular scalar lowers the exponent of the norm equation
 by exactly one. This is valid although the group algebra has zero divisors. -/
-theorem scalar_mul_norm_division (p : R) (hp : p ≠ 0) (e : ℕ) (b : R)
+theorem zz4w (p : R) (hp : p ≠ 0) (e : ℕ) (b : R)
     (F K : AddMonoidAlgebra R G)
     (h : (AddMonoidAlgebra.single (0 : G) p * F) * K =
       AddMonoidAlgebra.single (0 : G) (p ^ (e + 1) * b)) :
     F * K = AddMonoidAlgebra.single (0 : G) (p ^ e * b) := by
-  apply scalar_mul_left_cancel p hp
+  apply zz5v p hp
   calc
     AddMonoidAlgebra.single (0 : G) p * (F * K) =
         (AddMonoidAlgebra.single (0 : G) p * F) * K := (mul_assoc _ _ _).symm
@@ -7401,7 +7401,7 @@ variable {R : Type uR} {G : Type uG} {H : Type uH} [CommRing R] [IsDomain R]
 
 /-- Project the norm equation along a genuine ring homomorphism and then
 divide the chosen projected factor by one coefficient scalar. -/
-theorem quotient_scalar_norm_division
+theorem zz36
     (q : AddMonoidAlgebra R G →+* AddMonoidAlgebra R H)
     (hscalar : ∀ r : R, q (AddMonoidAlgebra.single (0 : G) r) =
       AddMonoidAlgebra.single (0 : H) r)
@@ -7410,7 +7410,7 @@ theorem quotient_scalar_norm_division
     (hFK : F * K = AddMonoidAlgebra.single (0 : G) (p ^ (e + 1) * b))
     (hF : q F = AddMonoidAlgebra.single (0 : H) p * F') :
     F' * q K = AddMonoidAlgebra.single (0 : H) (p ^ e * b) := by
-  apply scalar_mul_norm_division p hp e b F' (q K)
+  apply zz4w p hp e b F' (q K)
   calc
     (AddMonoidAlgebra.single (0 : H) p * F') * q K = q F * q K := by rw [hF]
     _ = q (F * K) := (q.map_mul F K).symm
@@ -7443,7 +7443,7 @@ variable {A : Type uA} {S : Type uS} [CommRing A] [IsDomain A]
 
 /-- If the product has exactly one prime factor up to a unit, at least one
 factor is a unit. This elementary base step does not use a valuation. -/
-theorem isUnit_or_isUnit_of_mul_prime_unit {p x y : A} (hp : Prime p)
+theorem zz1y {p x y : A} (hp : Prime p)
     (b : Aˣ) (hxy : x * y = p * (b : A)) : IsUnit x ∨ IsUnit y := by
   have hdvd : p ∣ x * y := ⟨(b : A), hxy⟩
   rcases hp.dvd_or_dvd hdvd with hx | hy
@@ -7488,20 +7488,20 @@ theorem comparison_base (n p : ℕ) (φ : A →+* S) (hp : Prime (p : A))
   have hne : φ (augmentation n F) * φ (augmentation n K) ≠ 0 := by
     rw [← map_mul, haug, map_mul]
     exact mul_ne_zero hpS (b.isUnit.map φ).ne_zero
-  rcases isUnit_or_isUnit_of_mul_prime_unit hp b haug with hF | hK
-  · have h := residueOneAssociated_of_isUnit_residue_eq (hF.map φ) (vres F)
-    exact ⟨h, h.product_complement hprod hne⟩
-  · have h := residueOneAssociated_of_isUnit_residue_eq (hK.map φ) (vres K)
+  rcases zz1y hp b haug with hF | hK
+  · have h := zz05 (hF.map φ) (vres F)
+    exact ⟨h, h.zz4g hprod hne⟩
+  · have h := zz05 (hK.map φ) (vres K)
     have hprod' : v K * v F = φ (augmentation n K) * φ (augmentation n F) := by
       simpa only [mul_comm] using hprod
     have hne' : φ (augmentation n K) * φ (augmentation n F) ≠ 0 := by
       simpa only [mul_comm] using hne
-    exact ⟨h.product_complement hprod' hne', h⟩
+    exact ⟨h.zz4g hprod' hne', h⟩
 
 /-- Induction step when the first projected factor is divisible by `p`.
 The other factor is left intact. The two output associations are both
 transported, so the next step may divide either factor. -/
-theorem comparison_step_left [IsDomain S] (p e : ℕ) (φ : A →+* S)
+theorem zz3k [IsDomain S] (p e : ℕ) (φ : A →+* S)
     (hp : (p : A) ≠ 0)
     (v : Elem A (p ^ (e + 1)) →+* S)
     (v' : Elem A (p ^ (e + 2)) →+* S)
@@ -7525,7 +7525,7 @@ theorem comparison_step_left [IsDomain S] (p e : ℕ) (φ : A →+* S)
       (φ (augmentation (p ^ (e + 2)) K)) := by
   let q := cyclicProjection A (pow_dvd_pow p (Nat.le_succ (e + 1)))
   have hdiv : F' * q K = scalar (p ^ (e + 1)) ((p : A) ^ (e + 1) * (b : A)) :=
-    quotient_scalar_norm_division q (fun a => cyclicProjection_single_zero _ a)
+    zz36 q (fun a => cyclicProjection_single_zero _ a)
       (p : A) hp (e + 1) (b : A) F K F' hFK hF
   obtain ⟨hiF, hiK⟩ := ih F' (q K) hdiv
   have heval : v' F = φ (p : A) * v F' := by
@@ -7572,12 +7572,12 @@ theorem comparison_induction (p : ℕ) (φ : A →+* S)
   | succ e ih =>
       intro b F K hFK
       rcases hdivide e b F K hFK with ⟨F', hF⟩ | ⟨K', hK⟩
-      · exact comparison_step_left p e φ hp.ne_zero (v e) (v (e + 1))
+      · exact zz3k p e φ hp.ne_zero (v e) (v (e + 1))
           (vscalar e) (vq e) b F K hFK F' hF (ih b)
       · have hKF : K * F = scalar (p ^ (e + 2))
             ((p : A) ^ (e + 2) * (b : A)) := by
           simpa only [mul_comm] using hFK
-        exact (comparison_step_left p e φ hp.ne_zero (v e) (v (e + 1))
+        exact (zz3k p e φ hp.ne_zero (v e) (v (e + 1))
           (vscalar e) (vq e) b K F hKF K' hK (ih b)).symm
 
 end CirculantHadamard.LocalComparison
@@ -7612,7 +7612,7 @@ def cyclicProjectionAlgHom (h : m ∣ n) : Elem R n →ₐ[R] Elem R m :=
     cyclicProjectionAlgHom R h F = cyclicProjection R h F := rfl
 
 /-- Polynomial evaluation at the generator commutes with the cyclic quotient. -/
-theorem cyclicProjection_aeval (h : m ∣ n) (F : Polynomial R) :
+theorem zz64 (h : m ∣ n) (F : Polynomial R) :
     cyclicProjection R h (Polynomial.aeval (CyclicPolynomial.generator R n) F) =
       Polynomial.aeval (CyclicPolynomial.generator R m) F := by
   change cyclicProjectionAlgHom R h
@@ -7651,7 +7651,7 @@ def evaluateAt (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1) : Elem A n →ₐ[A
     (by simp [CyclicPolynomial.relation, hx])).comp
       (CyclicPolynomial.cyclicEquiv A n).toAlgHom
 
-@[simp] theorem evaluateAt_single (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1)
+@[simp] theorem zz0s (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1)
     (a : ZMod n) (r : A) :
     evaluateAt n x hx (AddMonoidAlgebra.single a r) = algebraMap A S r * x ^ a.val := by
   change (AdjoinRoot.liftAlgHom (CyclicPolynomial.relation A n) (Algebra.ofId A S) x
@@ -7687,26 +7687,26 @@ def evaluateAt (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1) : Elem A n →ₐ[A
 
 /-- The quotient construction and the finite-character construction are the same
 ring homomorphism. -/
-theorem evaluateAt_eq_evaluate (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1) :
+theorem zz62 (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1) :
     (evaluateAt (A := A) n x hx).toRingHom =
       evaluate (algebraMap A S) (CyclicPolynomial.powerCharacter n x hx) := by
   apply AddMonoidAlgebra.ringHom_ext
   · intro r
-    simp [evaluateAt_single]
+    simp [zz0s]
   · intro a
-    simp [evaluateAt_single, CyclicPolynomial.powerCharacter_apply]
+    simp [zz0s, CyclicPolynomial.powerCharacter_apply]
 
-theorem evaluateAt_apply (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1)
+theorem zz5r (n : ℕ) [NeZero n] (x : S) (hx : x ^ n = 1)
     (f : Elem A n) :
     evaluateAt n x hx f = ∑ a : ZMod n, algebraMap A S (f.coeff a) * x ^ a.val := by
   change (evaluateAt n x hx).toRingHom f = _
-  rw [evaluateAt_eq_evaluate, evaluate_apply]
+  rw [zz62, evaluate_apply]
   rfl
 
 /-- Evaluation at one is the actual augmentation followed by the coefficient map. -/
 @[simp] theorem evaluateAt_one (n : ℕ) [NeZero n] (f : Elem A n) :
     evaluateAt n (1 : S) (one_pow n) f = algebraMap A S (augmentation n f) := by
-  simp [evaluateAt_apply, augmentation_apply, map_sum]
+  simp [zz5r, augmentation_apply, map_sum]
 
 end CirculantHadamard.CyclicRing
 
@@ -7810,7 +7810,7 @@ open Polynomial
 variable {R : Type uR} {S : Type uS} [CommRing R] [CommRing S] [Algebra R S]
 
 /-- Every actual cyclic group-ring element has a polynomial representative. -/
-theorem exists_cyclic_polynomial (n : ℕ) [NeZero n]
+theorem zz54 (n : ℕ) [NeZero n]
     (F : AddMonoidAlgebra R (ZMod n)) :
     ∃ P : R[X], aeval (CyclicPolynomial.generator R n) P = F := by
   obtain ⟨P, hP⟩ := AdjoinRoot.mk_surjective (CyclicPolynomial.cyclicEquiv R n F)
@@ -7820,7 +7820,7 @@ theorem exists_cyclic_polynomial (n : ℕ) [NeZero n]
 
 /-- The actual root in the cyclotomic quotient satisfies its `n`th-power
 relation, directly because the cyclotomic polynomial divides `X ^ n - 1`. -/
-theorem cyclotomicAdjoinRoot_pow (n : ℕ) :
+theorem zz1v (n : ℕ) :
     AdjoinRoot.root (cyclotomic n R) ^ n = 1 := by
   have h : AdjoinRoot.mk (cyclotomic n R) ((X : R[X]) ^ n - 1) = 0 :=
     AdjoinRoot.mk_eq_zero.mpr (cyclotomic.dvd_X_pow_sub_one n R)
@@ -7831,17 +7831,17 @@ quotient, using the root's proved power relation. -/
 def cyclicCyclotomicEvaluation (R : Type uR) [CommRing R] (n : ℕ) [NeZero n] :
     AddMonoidAlgebra R (ZMod n) →ₐ[R] AdjoinRoot (cyclotomic n R) :=
   CyclicRing.evaluateAt n (AdjoinRoot.root (cyclotomic n R))
-    (cyclotomicAdjoinRoot_pow n)
+    (zz1v n)
 
 @[simp]
-theorem cyclicCyclotomicEvaluation_aeval (n : ℕ) [NeZero n] (P : R[X]) :
+theorem zz2m (n : ℕ) [NeZero n] (P : R[X]) :
     cyclicCyclotomicEvaluation R n (aeval (CyclicPolynomial.generator R n) P) =
       AdjoinRoot.mk (cyclotomic n R) P := by
   rw [cyclicCyclotomicEvaluation, CyclicRing.evaluateAt_aeval, AdjoinRoot.aeval_eq]
 
 /-- A prime-power cyclotomic polynomial becomes `p` at every element whose
 `p ^ e`th power is one. -/
-theorem aeval_cyclotomic_prime_pow_of_pow_eq_one {p e : ℕ} (hp : p.Prime)
+theorem zz16 {p e : ℕ} (hp : p.Prime)
     (x : S) (hx : x ^ (p ^ e) = 1) :
     aeval x (cyclotomic (p ^ (e + 1)) R) = (p : S) := by
   rw [cyclotomic_prime_pow_eq_geom_sum hp]
@@ -7849,7 +7849,7 @@ theorem aeval_cyclotomic_prime_pow_of_pow_eq_one {p e : ℕ} (hp : p.Prime)
 
 /-- Evaluating a monic division identity preserves integral divisibility if
 both the divisor's evaluation and the remainder have the stated scalar factor. -/
-theorem aeval_divisible_of_modByMonic_coeff (x : S) (F Q : R[X]) (a : R)
+theorem zz1r (x : S) (F Q : R[X]) (a : R)
     (_hQ : Q.Monic) (hQx : aeval x Q = algebraMap R S a)
     (hcoeff : ∀ i, a ∣ (F %ₘ Q).coeff i) :
     ∃ G : S, aeval x F = algebraMap R S a * G := by
@@ -7863,27 +7863,27 @@ theorem aeval_divisible_of_modByMonic_coeff (x : S) (F Q : R[X]) (a : R)
 
 /-- Integral divisibility at a `p ^ e`th root follows from coefficientwise
 divisibility of the remainder modulo the next cyclotomic polynomial. -/
-theorem aeval_divisible_of_cyclotomic_remainder_coeff {p e : ℕ} (hp : p.Prime)
+theorem zz0p {p e : ℕ} (hp : p.Prime)
     (x : S) (hx : x ^ (p ^ e) = 1) (F : R[X])
     (hcoeff : ∀ i, (p : R) ∣ (F %ₘ cyclotomic (p ^ (e + 1)) R).coeff i) :
     ∃ G : S, aeval x F = (p : S) * G := by
   have hQx : aeval x (cyclotomic (p ^ (e + 1)) R) =
       algebraMap R S (p : R) := by
-    simpa only [map_natCast] using aeval_cyclotomic_prime_pow_of_pow_eq_one hp x hx
-  simpa only [map_natCast] using aeval_divisible_of_modByMonic_coeff x F
+    simpa only [map_natCast] using zz16 hp x hx
+  simpa only [map_natCast] using zz1r x F
     (cyclotomic (p ^ (e + 1)) R) (p : R) (cyclotomic.monic _ _) hQx hcoeff
 
 /-- The concrete `p`-division step in the cyclic group algebra: project from
 order `p ^ (e + 1)` to order `p ^ e`, then divide integrally by `p`. -/
-theorem cyclicProjection_divisible_of_remainder_coeff {p e : ℕ} (hp : p.Prime)
+theorem zz0o {p e : ℕ} (hp : p.Prime)
     (F : R[X])
     (hcoeff : ∀ i, (p : R) ∣ (F %ₘ cyclotomic (p ^ (e + 1)) R).coeff i) :
     ∃ G : AddMonoidAlgebra R (ZMod (p ^ e)),
       cyclicProjection R (pow_dvd_pow p (Nat.le_succ e))
           (aeval (CyclicPolynomial.generator R (p ^ (e + 1))) F) =
         (p : AddMonoidAlgebra R (ZMod (p ^ e))) * G := by
-  rw [cyclicProjection_aeval]
-  exact aeval_divisible_of_cyclotomic_remainder_coeff hp
+  rw [zz64]
+  exact zz0p hp
     (CyclicPolynomial.generator R (p ^ e)) (CyclicPolynomial.generator_pow R (p ^ e))
     F hcoeff
 
@@ -7892,16 +7892,16 @@ divisibility after projecting the actual cyclic group-ring element.
 
 The concrete monic quotient's linear remainder map supplies coefficientwise
 divisibility of the remainder. -/
-theorem cyclicProjection_divisible_of_cyclotomicEvaluation {p e : ℕ}
+theorem zz00 {p e : ℕ}
     [NeZero p] (hp : p.Prime) (F : AddMonoidAlgebra R (ZMod (p ^ (e + 1))))
     (hdiv : (p : AdjoinRoot (cyclotomic (p ^ (e + 1)) R)) ∣
       cyclicCyclotomicEvaluation R (p ^ (e + 1)) F) :
     ∃ G : AddMonoidAlgebra R (ZMod (p ^ e)),
       cyclicProjection R (pow_dvd_pow p (Nat.le_succ e)) F =
         (p : AddMonoidAlgebra R (ZMod (p ^ e))) * G := by
-  obtain ⟨P, rfl⟩ := exists_cyclic_polynomial (p ^ (e + 1)) F
-  rw [cyclicCyclotomicEvaluation_aeval] at hdiv
-  apply cyclicProjection_divisible_of_remainder_coeff hp P
+  obtain ⟨P, rfl⟩ := zz54 (p ^ (e + 1)) F
+  rw [zz2m] at hdiv
+  apply zz0o hp P
   intro i
   exact CyclotomicRemainder.adjoinRoot_dvd_coeff_modByMonic
     (cyclotomic (p ^ (e + 1)) R) (cyclotomic.monic _ _) (p : R) P
@@ -7932,7 +7932,7 @@ variable {A : Type uA} [CommRing A]
 /-- The ramified DVR and its value of `p` imply the concrete choice of a
 divisible projected factor. These are local-ring properties, independent of
 the input factors. The scalar and group exponents are both `e + 2`. -/
-theorem projected_factor_divisible {p e D : ℕ} [NeZero p] (hp : p.Prime)
+theorem zz47 {p e D : ℕ} [NeZero p] (hp : p.Prime)
     [IsDomain (AdjoinRoot (cyclotomic (p ^ (e + 2)) A))]
     [IsDiscreteValuationRing (AdjoinRoot (cyclotomic (p ^ (e + 2)) A))]
     (hpS : (p : AdjoinRoot (cyclotomic (p ^ (e + 2)) A)) ≠ 0)
@@ -7962,10 +7962,10 @@ theorem projected_factor_divisible {p e D : ℕ} [NeZero p] (hp : p.Prime)
   rcases hchoose with hF | hK
   · left
     simpa only [scalar_natCast] using
-      cyclicProjection_divisible_of_cyclotomicEvaluation (e := e + 1) hp F hF
+      zz00 (e := e + 1) hp F hF
   · right
     simpa only [scalar_natCast] using
-      cyclicProjection_divisible_of_cyclotomicEvaluation (e := e + 1) hp K hK
+      zz00 (e := e + 1) hp K hK
 
 end CirculantHadamard.LocalComparison
 
@@ -7993,7 +7993,7 @@ variable {m n : ℕ} [NeZero m] [NeZero n]
 
 /-- The actual root evaluation is unchanged after reducing the cyclic index.
 Both root equations are stated explicitly to match the two evaluation maps. -/
-theorem evaluateAt_cyclicProjection (h : m ∣ n)
+theorem zz3y (h : m ∣ n)
     (x : S) (hm : x ^ m = 1) (hn : x ^ n = 1) (F : Elem R n) :
     evaluateAt m x hm (cyclicProjection R h F) = evaluateAt n x hn F := by
   refine AddMonoidAlgebra.induction_linear F ?_ ?_ ?_
@@ -8003,7 +8003,7 @@ theorem evaluateAt_cyclicProjection (h : m ∣ n)
       evaluateAt n x hn ((F : Elem R n) + G)
     simp only [map_add, hF, hG]
   · intro a r
-    simp only [cyclicProjection_single, evaluateAt_single]
+    simp only [cyclicProjection_single, zz0s]
     rw [ZMod.castHom_apply, ZMod.cast_eq_val, ZMod.val_natCast]
     rw [← pow_eq_pow_mod _ hm]
 
@@ -8432,9 +8432,9 @@ theorem orderPRoot_pow (p : ℕ) : orderPRoot A p ^ p = 1 := by
   calc
     orderPRoot A p ^ p = orderPRoot A p ^ (p ^ (0 + 1)) :=
       congrArg (fun n : ℕ => orderPRoot A p ^ n) (by simp)
-    _ = 1 := cyclotomicAdjoinRoot_pow (R := A) (p ^ (0 + 1))
+    _ = 1 := zz1v (R := A) (p ^ (0 + 1))
 
-theorem orderPRoot_pow_level (p e : ℕ) : orderPRoot A p ^ (p ^ (e + 1)) = 1 := by
+theorem zz1h (p e : ℕ) : orderPRoot A p ^ (p ^ (e + 1)) = 1 := by
   calc
     orderPRoot A p ^ (p ^ (e + 1)) = orderPRoot A p ^ (p * p ^ e) :=
       congrArg (fun n : ℕ => orderPRoot A p ^ n) (pow_succ' p e)
@@ -8445,19 +8445,19 @@ theorem orderPRoot_pow_level (p e : ℕ) : orderPRoot A p ^ (p ^ (e + 1)) = 1 :=
 order `p ^ (e + 1)`. -/
 def orderPValue (p e : ℕ) [NeZero p] :
     Elem A (p ^ (e + 1)) →ₐ[A] RamifiedLocal.Extension A p 0 :=
-  evaluateAt (p ^ (e + 1)) (orderPRoot A p) (orderPRoot_pow_level A p e)
+  evaluateAt (p ^ (e + 1)) (orderPRoot A p) (zz1h A p e)
 
 @[simp] theorem orderPValue_scalar (p e : ℕ) [NeZero p] (a : A) :
     orderPValue A p e (scalar (p ^ (e + 1)) a) =
       algebraMap A (RamifiedLocal.Extension A p 0) a :=
   (orderPValue A p e).commutes a
 
-theorem orderPValue_projection (p e : ℕ) [NeZero p]
+theorem zz5y (p e : ℕ) [NeZero p]
     (F : Elem A (p ^ (e + 2))) :
     orderPValue A p e
         (cyclicProjection A (pow_dvd_pow p (Nat.le_succ (e + 1))) F) =
       orderPValue A p (e + 1) F :=
-  evaluateAt_cyclicProjection _ _ _ _ F
+  zz3y _ _ _ _ F
 
 /-- The conclusion of comparison, expressed by an actual unit and membership
 in the actual ramified maximal ideal. -/
@@ -8474,7 +8474,7 @@ variable [IsDomain A] [CharZero A] [IsDiscreteValuationRing A]
 
 /-- Character comparison with every ramified extension constructed from the
 input DVR. Both factors are compared, with matching group/scalar exponents. -/
-theorem local_character_comparison (p : ℕ) [NeZero p] (hp : p.Prime)
+theorem zz4a (p : ℕ) [NeZero p] (hp : p.Prime)
     (hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p : A)})
     (e : ℕ) (b : Aˣ) (F K : Elem A (p ^ (e + 1)))
     (hFK : F * K = scalar (p ^ (e + 1)) ((p : A) ^ (e + 1) * (b : A))) :
@@ -8504,9 +8504,9 @@ theorem local_character_comparison (p : ℕ) [NeZero p] (hp : p.Prime)
       change IsLocalRing.residue (RamifiedLocal.Extension A p 0) (orderPValue A p 0 U) =
         IsLocalRing.residue (RamifiedLocal.Extension A p 0)
           (algebraMap A (RamifiedLocal.Extension A p 0) (augmentation (p ^ 1) U))
-      simp only [orderPValue, evaluateAt_apply,
+      simp only [orderPValue, zz5r,
         augmentation_apply, map_sum, map_mul, map_pow, hroot, one_pow, mul_one])
-    (fun k U => orderPValue_projection A p k U)
+    (fun k U => zz5y A p k U)
     (by
       intro k c U V hUV
       let : IsDomain (RamifiedLocal.Extension A p (k + 1)) :=
@@ -8520,7 +8520,7 @@ theorem local_character_comparison (p : ℕ) [NeZero p] (hp : p.Prime)
         apply hpA.ne_zero
         apply RamifiedLocal.algebraMap_injective A hp (k + 1)
         simpa only [map_natCast, map_zero] using h
-      exact projected_factor_divisible hp hpR
+      exact zz47 hp hpR
         (Nat.mul_pos (Nat.sub_pos_of_lt hp.one_lt) (pow_pos hp.pos (k + 1)))
         (RamifiedLocal.addVal_prime A hp (k + 1) hmax) c U V hUV)
     e b F K hFK
@@ -8564,32 +8564,32 @@ variable {R : Type uR} {S : Type uS} {T : Type uT} [Semiring R] [CommSemiring S]
 def coefficientMap (φ : R →+* S) (n : ℕ) : Elem R n →+* Elem S n :=
   weightedProjection φ (AddMonoidHom.id (ZMod n)) 1
 
-@[simp] theorem coefficientMap_single (φ : R →+* S) (n : ℕ)
+@[simp] theorem zz0l (φ : R →+* S) (n : ℕ)
     (a : ZMod n) (r : R) :
     coefficientMap φ n (AddMonoidAlgebra.single a r) =
       AddMonoidAlgebra.single a (φ r) := by
-  simp [coefficientMap, weightedProjection_single]
+  simp [coefficientMap, zz06]
 
-@[simp] theorem coefficientMap_scalar (φ : R →+* S) (n : ℕ) (r : R) :
+@[simp] theorem zz6k (φ : R →+* S) (n : ℕ) (r : R) :
     coefficientMap φ n (scalar n r) = scalar n (φ r) :=
-  weightedProjection_scalar φ (AddMonoidHom.id (ZMod n)) 1 r
+  zz1l φ (AddMonoidHom.id (ZMod n)) 1 r
 
 /-- Bundled naturality; no root-of-unity or nonzero-modulus premise is needed. -/
-theorem evaluate_coefficientMap_hom (φ : R →+* S) (ψ : S →+* T) (n : ℕ)
+theorem zz3x (φ : R →+* S) (ψ : S →+* T) (n : ℕ)
     (χ : Multiplicative (ZMod n) →* T) :
     (evaluate ψ χ).comp (coefficientMap φ n) = evaluate (ψ.comp φ) χ := by
   apply AddMonoidAlgebra.ringHom_ext
   · intro r
-    simp only [RingHom.comp_apply, coefficientMap_single, evaluate_single]
+    simp only [RingHom.comp_apply, zz0l, evaluate_single]
   · intro a
-    simp only [RingHom.comp_apply, coefficientMap_single, evaluate_single]
+    simp only [RingHom.comp_apply, zz0l, evaluate_single]
 
-theorem evaluate_coefficientMap (φ : R →+* S) (ψ : S →+* T) {n : ℕ}
+theorem zz5i (φ : R →+* S) (ψ : S →+* T) {n : ℕ}
     (χ : Multiplicative (ZMod n) →* T) (F : Elem R n) :
     evaluate ψ χ (coefficientMap φ n F) = evaluate (ψ.comp φ) χ F :=
-  congrArg (fun f : Elem R n →+* T => f F) (evaluate_coefficientMap_hom φ ψ n χ)
+  congrArg (fun f : Elem R n →+* T => f F) (zz3x φ ψ n χ)
 
-@[simp] theorem augmentation_coefficientMap (φ : R →+* S) (n : ℕ) [NeZero n]
+@[simp] theorem zz42 (φ : R →+* S) (n : ℕ) [NeZero n]
     (F : Elem R n) :
     augmentation n (coefficientMap φ n F) = φ (augmentation n F) := by
   calc
@@ -8600,7 +8600,7 @@ theorem evaluate_coefficientMap (φ : R →+* S) (ψ : S →+* T) {n : ℕ}
               (evaluate_trivial_eq_augmentation (R := S) (S := S) (n := n)
                 (RingHom.id S) (coefficientMap φ n F)).symm
     _ = evaluate ((RingHom.id S).comp φ) (1 : Multiplicative (ZMod n) →* S) F :=
-      evaluate_coefficientMap φ (RingHom.id S) 1 F
+      zz5i φ (RingHom.id S) 1 F
     _ = φ (augmentation n F) := by
       simpa only [RingHom.id_comp] using evaluate_trivial_eq_augmentation φ F
 
@@ -8646,7 +8646,7 @@ theorem toFraction_injective {R : Type uR} [CommRing R] [IsDomain R]
 
 /-- The integral representative and a local representative of the same fixed
 fraction agree under the actual coefficient localization map. -/
-theorem local_representative_eq {R : Type uR} [CommRing R] [IsDomain R]
+theorem zz5g {R : Type uR} [CommRing R] [IsDomain R]
     (K : Type uK) [Field K] [Algebra R K] [IsFractionRing R K]
     (m : MaximalSpectrum R) (b : R) (v : AtMaximal R m)
     (h : algebraMap R K b = toFraction K m v) :
@@ -8668,11 +8668,11 @@ def baseToLocal (f : A₀ →+* R) (m : MaximalSpectrum R) :
     AtComap f m →+* AtMaximal R m :=
   localizationAtComapMap f m.asIdeal
 
-@[simp] theorem baseToLocal_algebraMap (f : A₀ →+* R) (m : MaximalSpectrum R)
+@[simp] theorem zz14 (f : A₀ →+* R) (m : MaximalSpectrum R)
     (a : A₀) :
     baseToLocal f m (algebraMap A₀ (AtComap f m) a) =
       algebraMap R (AtMaximal R m) (f a) :=
-  localizationAtComapMap_algebraMap f m.asIdeal a
+  zz25 f m.asIdeal a
 
 /-- The comparison algebra is mapped by the universal property of its actual
 cyclotomic quotient, rather than by assuming an arbitrary extension map. -/
@@ -8683,7 +8683,7 @@ def comparisonToLocal (f : A₀ →+* R) (m : MaximalSpectrum R) (p : ℕ) (rho 
     rw [Polynomial.eval₂_eq_eval_map, Polynomial.map_cyclotomic,
       Polynomial.cyclotomic.eval_apply, hroot, map_zero])
 
-@[simp] theorem comparisonToLocal_root (f : A₀ →+* R) (m : MaximalSpectrum R)
+@[simp] theorem zz66 (f : A₀ →+* R) (m : MaximalSpectrum R)
     (p : ℕ) (rho : R) (hroot : (Polynomial.cyclotomic p R).eval rho = 0) :
     comparisonToLocal f m p rho hroot
         (AdjoinRoot.root (Polynomial.cyclotomic p (AtComap f m))) =
@@ -8726,7 +8726,7 @@ theorem residue_root_eq_one (m : MaximalSpectrum R) (p : ℕ) (hp : p.Prime)
   have hnil : (r - 1) ^ p = 0 := by rw [sub_pow_char, hpow, one_pow, sub_self]
   exact sub_eq_zero.mp (eq_zero_of_pow_eq_zero hnil)
 
-theorem residue_unit_eq_one_of_span {S : Type uS} {L : Type uL} [CommRing S] [CommRing L]
+theorem zz3s {S : Type uS} {L : Type uL} [CommRing S] [CommRing L]
     [IsLocalRing L] (f : S →+* L) (rho : S) (v : Sˣ)
     (hv : (v : S) - 1 ∈ Ideal.span ({rho - 1} : Set S))
     (hrho : IsLocalRing.residue L (f rho) = 1) :
@@ -8748,7 +8748,7 @@ end ActualComparisonMap
 
 /-- The local association is converted to the actual fraction-field quotient
 only after the augmentation image is known to be nonzero. -/
-theorem local_edge_of_associated {R : Type uR} {K : Type uK} [CommRing R] [IsDomain R]
+theorem zz53 {R : Type uR} {K : Type uK} [CommRing R] [IsDomain R]
     [Field K] [Algebra R K] [IsFractionRing R K] (m : MaximalSpectrum R)
     (a b : R) (hb : algebraMap R K b ≠ 0)
     (h : LocalComparison.ResidueOneAssociated (IsLocalRing.residue (AtMaximal R m))
@@ -8763,7 +8763,7 @@ theorem local_edge_of_associated {R : Type uR} {K : Type uK} [CommRing R] [IsDom
   simpa only [map_mul, AlgHom.commutes] using hmap.symm
 
 /-- A finite prime factorization supplies the away-from-u unit, including u=1. -/
-theorem natCast_isUnit_of_primeFactors {R : Type uR} [CommRing R]
+theorem zz32 {R : Type uR} [CommRing R]
     (u : ℕ) (hu : u ≠ 0) (hprime : ∀ p ∈ u.primeFactors, IsUnit (p : R)) :
     IsUnit (u : R) := by
   rw [← Nat.prod_primeFactorsList hu, Nat.cast_list_prod]
@@ -8772,13 +8772,13 @@ theorem natCast_isUnit_of_primeFactors {R : Type uR} [CommRing R]
   obtain ⟨p, hp, rfl⟩ := List.mem_map.mp ha
   exact hprime p (Nat.mem_primeFactors_iff_mem_primeFactorsList.mpr hp)
 
-theorem local_norm_factor_isUnit {R : Type uR} [CommRing R]
+theorem zz52 {R : Type uR} [CommRing R]
     (m : MaximalSpectrum R) (u : ℕ) (hu : u ≠ 0)
     (havoid : ∀ p ∈ u.primeFactors, (p : R) ∉ m.asIdeal)
     (x y : R) (hnorm : x * y = (u : R) ^ 2) :
     IsUnit (algebraMap R (AtMaximal R m) x) := by
   have huunit : IsUnit (u : AtMaximal R m) :=
-    natCast_isUnit_of_primeFactors u hu (fun p hp => by
+    zz32 u hu (fun p hp => by
       have h := (IsLocalization.AtPrime.isUnit_to_map_iff
         (AtMaximal R m) m.asIdeal (p : R)).mpr (havoid p hp)
       simpa only [map_natCast] using h)
@@ -8790,7 +8790,7 @@ section AlternatingUnits
 
 variable {I : Type uI} {R : Type uR} {K : Type uK} {k : Type uk} [DecidableEq I] [CommRing R] [Field K] [Field k]
 
-theorem exists_unit_of_edges (f : R →+* K) (res : R →+* k)
+theorem zz3i (f : R →+* K) (res : R →+* k)
     (t : Finset I) (p : I) (hp : p ∈ t) (x : Finset I → K)
     (hedge : ∀ S ∈ (t.erase p).powerset, ∃ v : Rˣ,
       f (v : R) = x (insert p S) / x S ∧ res (v : R) = 1) :
@@ -8807,7 +8807,7 @@ theorem exists_unit_of_edges (f : R →+* K) (res : R →+* k)
   let tok : Rˣ →* k := res.toMonoidHom.comp (Units.coeHom R)
   refine ⟨v, ?_, ?_⟩
   · change toK v = alternatingProduct t x
-    rw [alternatingProduct_pair t x p hp]
+    rw [zz5n t x p hp]
     simp only [v, map_prod, map_zpow, map_inv]
     apply Finset.prod_congr rfl
     intro S hS
@@ -8822,7 +8822,7 @@ theorem exists_unit_of_edges (f : R →+* K) (res : R →+* k)
 
 /-- Ordinary local units give an actual local unit representative of the fixed
 field product. The representatives are not independently chosen field values. -/
-theorem exists_unit_of_factor_units (f : R →+* K) (t : Finset I)
+theorem zz3v (f : R →+* K) (t : Finset I)
     (x : Finset I → R) (hx : ∀ S ⊆ t, IsUnit (x S)) :
     ∃ v : Rˣ, f (v : R) = alternatingProduct t (fun S => f (x S)) := by
   classical
@@ -8833,8 +8833,8 @@ theorem exists_unit_of_factor_units (f : R →+* K) (t : Finset I)
   let toK : Rˣ →* K := f.toMonoidHom.comp (Units.coeHom R)
   refine ⟨alternatingProduct t units, ?_⟩
   change toK (alternatingProduct t units) = _
-  rw [map_alternatingProduct]
-  apply alternatingProduct_congr
+  rw [zz2q]
+  apply zz1x
   intro S hS
   change f (units S : R) = f (x S)
   rw [hval S hS]
@@ -8848,16 +8848,16 @@ variable {I : Type uI} {R : Type uR} {K : Type uK} [DecidableEq I] [CommRing R] 
 
 /-- The away-from-u case uses only the evaluated norm identity and avoidance
 of the actual rational prime factors of u. -/
-theorem exists_local_unit_away (m : MaximalSpectrum R) (u : ℕ) (hu : u ≠ 0)
+theorem zz61 (m : MaximalSpectrum R) (u : ℕ) (hu : u ≠ 0)
     (t : Finset I) (x y : Finset I → R)
     (hnorm : ∀ S ⊆ t, x S * y S = (u : R) ^ 2)
     (havoid : ∀ p ∈ u.primeFactors, (p : R) ∉ m.asIdeal) :
     ∃ v : (AtMaximal R m)ˣ,
       toFraction K m (v : AtMaximal R m) =
         alternatingProduct t (fun S => algebraMap R K (x S)) := by
-  obtain ⟨v, hv⟩ := exists_unit_of_factor_units (toFraction K m).toRingHom t
+  obtain ⟨v, hv⟩ := zz3v (toFraction K m).toRingHom t
     (fun S => algebraMap R (AtMaximal R m) (x S))
-    (fun S hS => local_norm_factor_isUnit m u hu havoid (x S) (y S) (hnorm S hS))
+    (fun S hS => zz52 m u hu havoid (x S) (y S) (hnorm S hS))
   refine ⟨v, ?_⟩
   change toFraction K m (v : AtMaximal R m) = alternatingProduct t
     (fun S => toFraction K m (algebraMap R (AtMaximal R m) (x S))) at hv
@@ -8866,7 +8866,7 @@ theorem exists_local_unit_away (m : MaximalSpectrum R) (u : ℕ) (hu : u ≠ 0)
 /-- Every maximal ideal is covered either by a genuine prime-direction edge
 comparison or by the norm argument. Local character comparison supplies the
 edge hypotheses, without assuming that the product belongs to the base ring. -/
-theorem exists_base_of_edges_and_norm (u : ℕ) (hu : u ≠ 0)
+theorem zz3b (u : ℕ) (hu : u ≠ 0)
     (t : Finset I) (prime : I → ℕ)
     (hcover : ∀ p ∈ u.primeFactors, ∃ i ∈ t, prime i = p)
     (x y : Finset I → R) (hnorm : ∀ S ⊆ t, x S * y S = (u : R) ^ 2)
@@ -8878,20 +8878,20 @@ theorem exists_base_of_edges_and_norm (u : ℕ) (hu : u ≠ 0)
     ∃ b : R, algebraMap R K b =
       alternatingProduct t (fun S => algebraMap R K (x S)) := by
   classical
-  apply exists_base_of_localization_images
+  apply zz21
   intro m
   by_cases hm : ∃ p ∈ u.primeFactors, (p : R) ∈ m.asIdeal
   · obtain ⟨p, hp, hpm⟩ := hm
     obtain ⟨i, hi, hpi⟩ := hcover p hp
     have him : (prime i : R) ∈ m.asIdeal := by rw [hpi]; exact hpm
-    obtain ⟨v, hv, _⟩ := exists_unit_of_edges (toFraction K m).toRingHom
+    obtain ⟨v, hv, _⟩ := zz3i (toFraction K m).toRingHom
       (IsLocalRing.residue (AtMaximal R m)) t i hi
       (fun S => algebraMap R K (x S)) (hedge m i hi him)
     exact ⟨v, hv⟩
   · have havoid : ∀ p ∈ u.primeFactors, (p : R) ∉ m.asIdeal := by
       intro p hp hpm
       exact hm ⟨p, hp, hpm⟩
-    obtain ⟨v, hv⟩ := exists_local_unit_away (K := K) m u hu t x y hnorm havoid
+    obtain ⟨v, hv⟩ := zz61 (K := K) m u hu t x y hnorm havoid
     exact ⟨v, hv⟩
 
 end MaximalCover
@@ -8902,7 +8902,7 @@ open CyclicRing
 
 /-- Bezout makes the complementary integer factor a unit in the actual
 localization at any prime containing `p`. -/
-theorem coprime_natCast_isUnit {R : Type uR} [CommRing R]
+theorem zz65 {R : Type uR} [CommRing R]
     (I : Ideal R) [I.IsPrime] (p c : ℕ) (hpc : Nat.Coprime p c)
     (hpI : (p : R) ∈ I) : IsUnit (c : Localization.AtPrime I) := by
   have hcI : (c : R) ∉ I := by
@@ -8920,7 +8920,7 @@ variable {A₀ : Type uAZero} {R : Type uR} [CommRing A₀] [CommRing R]
 /-- Apply the proved DVR comparison after coefficient localization and map its
 actual unit through the cyclotomic quotient into the target maximal localization.
 The group order and scalar prime exponent are the same `p ^ (e + 1)`. -/
-theorem actual_local_character_association
+theorem zz24
     (f : A₀ →+* R) (m : MaximalSpectrum R)
     [IsDomain (AtComap f m)] [CharZero (AtComap f m)]
     [IsDiscreteValuationRing (AtComap f m)]
@@ -8946,14 +8946,14 @@ theorem actual_local_character_association
   have hFA : FA * KA = scalar (p ^ (e + 1))
       ((p : A) ^ (e + 1) * (hc.unit : A)) := by
     dsimp [FA, KA]
-    rw [← map_mul, hFK, coefficientMap_scalar, map_mul, map_pow,
+    rw [← map_mul, hFK, zz6k, map_mul, map_pow,
       map_natCast, map_natCast]
   obtain ⟨v, hv, hvspan⟩ :=
-    (LocalComparison.local_character_comparison A p hp hmax e hc.unit FA KA hFA).1
+    (LocalComparison.zz4a A p hp hmax e hc.unit FA KA hFA).1
   let j : RamifiedLocal.Extension A p 0 →+* L :=
     comparisonToLocal f m (p ^ (0 + 1)) rho (by simpa only [Nat.zero_add, pow_one] using hroot)
   have jroot : j (LocalComparison.orderPRoot A p) = algebraMap R L rho := by
-    exact comparisonToLocal_root f m _ rho _
+    exact zz66 f m _ rho _
   have jcoeff (a : A) : j (algebraMap A (RamifiedLocal.Extension A p 0) a) =
       baseToLocal f m a := by
     exact comparisonToLocal_of f m _ rho _ a
@@ -8965,38 +8965,38 @@ theorem actual_local_character_association
     apply AddMonoidAlgebra.ringHom_ext
     · intro r
       change j (evaluateAt (p ^ (e + 1)) (LocalComparison.orderPRoot A p)
-          (LocalComparison.orderPRoot_pow_level A p e)
+          (LocalComparison.zz1h A p e)
           (coefficientMap φ (p ^ (e + 1)) (AddMonoidAlgebra.single 0 r))) =
         algebraMap R L (evaluate f
           (CyclicPolynomial.powerCharacter (p ^ (e + 1)) rho hrhon)
           (AddMonoidAlgebra.single 0 r))
-      simp only [coefficientMap_single, evaluateAt_single, evaluate_single,
+      simp only [zz0l, zz0s, evaluate_single,
         CyclicPolynomial.powerCharacter_apply, map_mul, map_pow, jroot,
         jcoeff, φ]
       exact congrArg (fun z : L => z * (algebraMap R L rho) ^ (0 : ZMod (p ^ (e + 1))).val)
-        (baseToLocal_algebraMap f m r)
+        (zz14 f m r)
     · intro a
       change j (evaluateAt (p ^ (e + 1)) (LocalComparison.orderPRoot A p)
-          (LocalComparison.orderPRoot_pow_level A p e)
+          (LocalComparison.zz1h A p e)
           (coefficientMap φ (p ^ (e + 1)) (AddMonoidAlgebra.single a 1))) =
         algebraMap R L (evaluate f
           (CyclicPolynomial.powerCharacter (p ^ (e + 1)) rho hrhon)
           (AddMonoidAlgebra.single a 1))
-      simp only [coefficientMap_single, evaluateAt_single, evaluate_single,
+      simp only [zz0l, zz0s, evaluate_single,
         CyclicPolynomial.powerCharacter_apply, map_mul, map_pow, jroot,
         jcoeff, φ]
       exact congrArg (fun z : L => z * (algebraMap R L rho) ^ a.val)
-        (baseToLocal_algebraMap f m (1 : A₀))
+        (zz14 f m (1 : A₀))
   have evalOne : j (algebraMap A (RamifiedLocal.Extension A p 0)
       (augmentation (p ^ (e + 1)) FA)) =
         algebraMap R L (evaluate f 1 F) := by
     rw [jcoeff]
     dsimp [FA]
-    rw [augmentation_coefficientMap, baseToLocal_algebraMap,
+    rw [zz42, zz14,
       evaluate_trivial_eq_augmentation]
   have hres : IsLocalRing.residue L
       ((Units.map j.toMonoidHom v : Lˣ) : L) = 1 := by
-    apply residue_unit_eq_one_of_span j (LocalComparison.orderPRoot A p) v
+    apply zz3s j (LocalComparison.orderPRoot A p) v
     · exact hvspan
     · rw [jroot]
       exact residue_root_eq_one m p hp hpm rho hrho
@@ -9028,7 +9028,7 @@ instance B_fraction_algebra (u : ℕ) : Algebra (B u) (FractionRing (B u)) :=
 /-- The selected element of B satisfies the actual cyclotomic relation. -/
 theorem rhoB_cyclotomic_root (u : ℕ) (p : PrimeIndex u) :
     (Polynomial.cyclotomic p.val (B u)).eval (rhoB u p) = 0 := by
-  have hp := prime_of_mem p.property
+  have hp := zz02 p.property
   apply Subtype.val_injective
   change (B u).val ((Polynomial.cyclotomic p.val (B u)).eval (rhoB u p)) =
     (B u).val (0 : B u)
@@ -9036,9 +9036,9 @@ theorem rhoB_cyclotomic_root (u : ℕ) (p : PrimeIndex u) :
   change (B u).val.toRingHom
     ((Polynomial.cyclotomic p.val (B u)).eval (rhoB u p)) = 0
   rw [← Polynomial.cyclotomic.eval_apply]
-  exact (rho_isPrimitiveRoot p.val hp.ne_zero).isRoot_cyclotomic hp.pos
+  exact (zz0e p.val hp.ne_zero).isRoot_cyclotomic hp.pos
 
-theorem subset_evaluations_local_associated (u : ℕ) [NeZero (u ^ 2)]
+theorem zz1m (u : ℕ) [NeZero (u ^ 2)]
     (hu : 0 < u) (huodd : Odd u)
     (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
@@ -9050,12 +9050,12 @@ theorem subset_evaluations_local_associated (u : ℕ) [NeZero (u ^ 2)]
       (algebraMap (B u) (AtMaximal (B u) m) (subsetEvaluation u hu S x)) := by
   let f := (awayInclusion u p.val).toRingHom
   let A := AtComap f m
-  let : NeZero p.val := ⟨(prime_of_mem p.property).ne_zero⟩
+  let : NeZero p.val := ⟨(zz02 p.property).ne_zero⟩
   let : CharZero A := CyclotomicAwayLocal.awayLocal_charZero u p.val m.asIdeal
   let : IsDiscreteValuationRing A :=
-    CyclotomicAwayLocal.awayLocal_isDiscreteValuationRing u p.val huodd p.property m.asIdeal hpm
+    CyclotomicAwayLocal.zz29 u p.val huodd p.property m.asIdeal hpm
   have hmax : IsLocalRing.maximalIdeal A = Ideal.span {(p.val : A)} :=
-    CyclotomicAwayLocal.awayLocal_maximalIdeal_eq_span u p.val huodd p.property m.asIdeal hpm
+    CyclotomicAwayLocal.zz0u u p.val huodd p.property m.asIdeal hpm
   let e := exponent u p.val - 1
   have he : exponent u p.val = e + 1 := by
     dsimp [e]
@@ -9063,9 +9063,9 @@ theorem subset_evaluations_local_associated (u : ℕ) [NeZero (u ^ 2)]
     omega
   have hn : order u p.val = p.val ^ (e + 1) := by rw [order, he]
   have hc : IsUnit (cofactor u p.val : A) :=
-    coprime_natCast_isUnit (m.asIdeal.comap f) p.val (cofactor u p.val)
+    zz65 (m.asIdeal.comap f) p.val (cofactor u p.val)
       (cofactor_coprime hu p.property)
-      (CyclotomicAwayLocal.prime_mem_awayPrime u p.val m.asIdeal hpm)
+      (CyclotomicAwayLocal.zz43 u p.val m.asIdeal hpm)
   let F := partialEvaluation u hu p S x
   let K := partialEvaluation u hu p S (ringStar x)
   have hnum : u ^ 2 = p.val ^ (e + 1) * cofactor u p.val := by
@@ -9074,21 +9074,21 @@ theorem subset_evaluations_local_associated (u : ℕ) [NeZero (u ^ 2)]
   have hFK : F * K = scalar (order u p.val)
       ((p.val : awayRing u p.val) ^ (e + 1) * (cofactor u p.val : awayRing u p.val)) := by
     dsimp [F, K]
-    rw [partialEvaluation_product u hu p S x (ringStar x) hx]
+    rw [zz4m u hu p S x (ringStar x) hx]
     apply congrArg (scalar (order u p.val))
     exact_mod_cast hnum
-  have h := actual_local_character_association f m p.val (prime_of_mem p.property)
+  have h := zz24 f m p.val (zz02 p.property)
     hpm hmax (rhoB u p) (rhoB_pow u p) (rhoB_cyclotomic_root u p)
     (order u p.val) e (cofactor u p.val) hn
-    (root_order_pow u hu p (rhoB u p) (rhoB_pow u p)) hc F K hFK
+    (zz35 u hu p (rhoB u p) (rhoB_pow u p)) hc F K hFK
   change LocalComparison.ResidueOneAssociated _
     (algebraMap (B u) (AtMaximal (B u) m) (partialAtRoot u hu p F))
     (algebraMap (B u) (AtMaximal (B u) m) (partialAtOne u p F)) at h
-  simpa only [F, partialEvaluation_at_root_apply,
-    partialEvaluation_at_one_apply u hu p S hpS x] using h
+  simpa only [F, zz2s,
+    zz2z u hu p S hpS x] using h
 
 /-- The denominator is nonzero because it is an actual evaluated norm factor. -/
-theorem exists_local_edge_unit (u : ℕ) [NeZero (u ^ 2)]
+theorem zz2r (u : ℕ) [NeZero (u ^ 2)]
     (hu : 0 < u) (huodd : Odd u)
     (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
@@ -9100,16 +9100,16 @@ theorem exists_local_edge_unit (u : ℕ) [NeZero (u ^ 2)]
         algebraMap (B u) (FractionRing (B u)) (subsetEvaluation u hu (insert p S) x) /
           algebraMap (B u) (FractionRing (B u)) (subsetEvaluation u hu S x) ∧
       IsLocalRing.residue (AtMaximal (B u) m) (v : AtMaximal (B u) m) = 1 := by
-  apply local_edge_of_associated m _ _
+  apply zz53 m _ _
   · intro hz
-    apply subsetEvaluation_ne_zero u hu S x hx
+    apply zz1u u hu S x hx
     apply IsFractionRing.injective (B u) (FractionRing (B u))
     simpa only [map_zero] using hz
-  · exact subset_evaluations_local_associated u hu huodd x hx p m hpm S hpS
+  · exact zz1m u hu huodd x hx p m hpm S hpS
 
 /-- At every maximal ideal over p, the one fixed global alternating product
 is the image of a unit with residue one. No edge comparison is an input. -/
-theorem exists_local_unit_alternatingProduct (u : ℕ) [NeZero (u ^ 2)]
+theorem zz1k (u : ℕ) [NeZero (u ^ 2)]
     (hu : 0 < u) (huodd : Odd u)
     (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
@@ -9121,17 +9121,17 @@ theorem exists_local_unit_alternatingProduct (u : ℕ) [NeZero (u ^ 2)]
           (fun S => algebraMap (B u) (FractionRing (B u)) (subsetEvaluation u hu S x)) ∧
       IsLocalRing.residue (AtMaximal (B u) m) (v : AtMaximal (B u) m) = 1 := by
   classical
-  apply exists_unit_of_edges (toFraction (FractionRing (B u)) m).toRingHom
+  apply zz3i (toFraction (FractionRing (B u)) m).toRingHom
     (IsLocalRing.residue (AtMaximal (B u) m)) Finset.univ p (Finset.mem_univ p)
   intro S hS
   have hpS : p ∉ S := fun hp =>
     (Finset.mem_erase.mp ((Finset.mem_powerset.mp hS) hp)).1 rfl
-  exact exists_local_edge_unit u hu huodd x hx p m hpm S hpS
+  exact zz2r u hu huodd x hx p m hpm S hpS
 
 /-- Integrality of the actual subset-character alternating product. The
 maximal ideals over prime divisors use the proved local comparison; every
 other maximal ideal uses the actual norm identity. -/
-theorem exists_integral_alternatingProduct (u : ℕ) [NeZero (u ^ 2)]
+theorem zz20 (u : ℕ) [NeZero (u ^ 2)]
     (hu : 0 < u) (huodd : Odd u)
     (x : Elem GaussianRing (u ^ 2))
     (hx : x * ringStar x = scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing)) :
@@ -9139,17 +9139,17 @@ theorem exists_integral_alternatingProduct (u : ℕ) [NeZero (u ^ 2)]
       alternatingProduct (Finset.univ : Finset (PrimeIndex u))
         (fun S => algebraMap (B u) (FractionRing (B u)) (subsetEvaluation u hu S x)) := by
   classical
-  refine exists_base_of_edges_and_norm u hu.ne' Finset.univ
+  refine zz3b u hu.ne' Finset.univ
     (fun p : PrimeIndex u => p.val) ?_
     (fun S => subsetEvaluation u hu S x) (fun S => star (subsetEvaluation u hu S x)) ?_ ?_
   · intro p hp
     exact ⟨⟨p, hp⟩, Finset.mem_univ _, rfl⟩
   · intro S _
-    simpa only [Nat.cast_pow] using subsetEvaluation_norm u hu S x hx
+    simpa only [Nat.cast_pow] using zz0k u hu S x hx
   · intro m p _ hpm S hS
     have hpS : p ∉ S := fun hp =>
       (Finset.mem_erase.mp ((Finset.mem_powerset.mp hS) hp)).1 rfl
-    exact exists_local_edge_unit u hu huodd x hx p m hpm S hpS
+    exact zz2r u hu huodd x hx p m hpm S hpS
 
 end ActualAlternatingProduct
 
@@ -9262,7 +9262,7 @@ namespace CirculantHadamard
 
 /-- An algebraic integer in a number field with all embedding norms equal to
 one is a root of unity, with a positive exponent. -/
-theorem root_of_unity_of_norm_embeddings (K : Type uK) [Field K] [NumberField K]
+theorem zz2g (K : Type uK) [Field K] [NumberField K]
     {z : K} (hzi : IsIntegral ℤ z)
     (hz : ∀ σ : K →+* ℂ, ‖σ z‖ = 1) :
     ∃ n : ℕ, 0 < n ∧ z ^ n = 1 := by
@@ -9270,7 +9270,7 @@ theorem root_of_unity_of_norm_embeddings (K : Type uK) [Field K] [NumberField K]
     NumberField.Embeddings.pow_eq_one_of_norm_eq_one K ℂ hzi hz
   exact ⟨n, hn, hpow⟩
 
-theorem finite_adjoin_root_of_unity (s : Set ℂ) (hs : s.Finite)
+theorem zz3u (s : Set ℂ) (hs : s.Finite)
     (hroots : ∀ ζ ∈ s, ∃ n : ℕ, 0 < n ∧ ζ ^ n = 1)
     (z : Algebra.adjoin ℤ s)
     (hz : ∀ σ : Algebra.adjoin ℤ s →+* ℂ, ‖σ z‖ = 1) :
@@ -9280,7 +9280,7 @@ theorem finite_adjoin_root_of_unity (s : Set ℂ) (hs : s.Finite)
   have hnorm (σ : CyclotomicAdjoin.Field s →+* ℂ) :
       ‖σ (CyclotomicAdjoin.inclusion s z)‖ = 1 :=
     hz (σ.comp (CyclotomicAdjoin.inclusion s))
-  obtain ⟨n, hn, hpow⟩ := root_of_unity_of_norm_embeddings
+  obtain ⟨n, hn, hpow⟩ := zz2g
     (CyclotomicAdjoin.Field s) (CyclotomicAdjoin.inclusion_integral hroots z) hnorm
   refine ⟨n, hn, CyclotomicAdjoin.inclusion_injective s ?_⟩
   simpa only [map_pow, map_one] using hpow
@@ -9300,7 +9300,7 @@ namespace CirculantHadamard
 theorem B_root_of_unity (u : ℕ) (z : CyclotomicRings.B u)
     (hz : ∀ σ : CyclotomicRings.B u →+* ℂ, ‖σ z‖ = 1) :
     ∃ n : ℕ, 0 < n ∧ z ^ n = 1 := by
-  apply finite_adjoin_root_of_unity
+  apply zz3u
     (({Complex.I} : Set ℂ) ∪ CyclotomicRings.rho '' (u.primeFactors : Set ℕ))
     ((Set.finite_singleton Complex.I).union
       (u.primeFactors.finite_toSet.image CyclotomicRings.rho)) ?_ z hz
@@ -9337,7 +9337,7 @@ abbrev alternatingValue (u : ℕ) (hu : 0 < u)
 
 /-- Denominator removal and all complex homomorphisms are discharged for the
 actual character values before invoking Kronecker's criterion. -/
-theorem exists_integral_alternating_root_of_unity (u : ℕ) [NeZero (u ^ 2)]
+theorem zz11 (u : ℕ) [NeZero (u ^ 2)]
     (hu : 1 < u) (huodd : Odd u) (x : CyclicRing.Elem GaussianRing (u ^ 2))
     (hx : x * CyclicRing.ringStar x =
       CyclicRing.scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing)) :
@@ -9347,28 +9347,28 @@ theorem exists_integral_alternating_root_of_unity (u : ℕ) [NeZero (u ^ 2)]
       ∃ n : ℕ, 0 < n ∧ z ^ n = 1 := by
   classical
   let hu0 : 0 < u := lt_trans Nat.zero_lt_one hu
-  obtain ⟨z, hz⟩ := exists_integral_alternatingProduct u hu0 huodd x hx
+  obtain ⟨z, hz⟩ := zz20 u hu0 huodd x hx
   refine ⟨z, hz, B_root_of_unity u z ?_⟩
   intro σ
   have ht : (Finset.univ : Finset (PrimeIndex u)).Nonempty := by
-    obtain ⟨p, hp⟩ := primes_nonempty hu
+    obtain ⟨p, hp⟩ := zz6q hu
     exact ⟨⟨p, hp⟩, Finset.mem_univ _⟩
   have hne : ∀ S ⊆ (Finset.univ : Finset (PrimeIndex u)),
       algebraMap (B u) (FractionRing (B u)) (subsetEvaluation u hu0 S x) ≠ 0 := by
     intro S _ hS
-    apply subsetEvaluation_ne_zero u hu0 S x hx
+    apply zz1u u hu0 S x hx
     apply IsFractionRing.injective (B u) (FractionRing (B u))
     simpa only [map_zero] using hS
-  exact norm_hom_integral_alternatingProduct
+  exact zz1i
     (algebraMap (B u) (FractionRing (B u)))
     (IsFractionRing.injective (B u) (FractionRing (B u)))
     Finset.univ ht (fun S => subsetEvaluation u hu0 S x) z hne hz σ (u : ℝ)
-    (by exact_mod_cast hu0) (fun S _ => subsetEvaluation_map_norm u hu0 S x hx σ)
+    (by exact_mod_cast hu0) (fun S _ => zz4k u hu0 S x hx σ)
 
 /-- The same alternating product is killed by a power of every actual prime
 dividing u. The maximal ideal and characteristic-p residue field are built
 from the concrete integral coefficient ring. -/
-theorem alternatingProduct_prime_power_torsion (u : ℕ) [NeZero (u ^ 2)]
+theorem zz1d (u : ℕ) [NeZero (u ^ 2)]
     (hu : 1 < u) (huodd : Odd u) (x : CyclicRing.Elem GaussianRing (u ^ 2))
     (hx : x * CyclicRing.ringStar x =
       CyclicRing.scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing))
@@ -9376,16 +9376,16 @@ theorem alternatingProduct_prime_power_torsion (u : ℕ) [NeZero (u ^ 2)]
     ∃ a : ℕ, (alternatingValue u (lt_trans Nat.zero_lt_one hu) x) ^ (p.val ^ a) = 1 := by
   classical
   let hu0 : 0 < u := lt_trans Nat.zero_lt_one hu
-  obtain ⟨z, hz, hfinite⟩ := exists_integral_alternating_root_of_unity u hu huodd x hx
-  have hp : p.val.Prime := prime_of_mem p.property
-  obtain ⟨m, hm, _, hpm⟩ := exists_maximal_ideal_over_nat_prime_of_charZero (B u) hp
+  obtain ⟨z, hz, hfinite⟩ := zz11 u hu huodd x hx
+  have hp : p.val.Prime := zz02 p.property
+  obtain ⟨m, hm, _, hpm⟩ := zz01 (B u) hp
   let M : MaximalSpectrum (B u) := ⟨m, hm⟩
   let : Algebra (B u) (AtMaximal (B u) M) := B_local_algebra u M
   obtain ⟨v, hv, hvres⟩ :=
-    exists_local_unit_alternatingProduct u hu0 huodd x hx p M hpm
+    zz1k u hu0 huodd x hx p M hpm
   have hlocal : algebraMap (B u) (AtMaximal (B u) M) z =
       (v : AtMaximal (B u) M) :=
-    local_representative_eq (FractionRing (B u)) M z v (hz.trans hv.symm)
+    zz5g (FractionRing (B u)) M z v (hz.trans hv.symm)
   let : CharP (IsLocalRing.ResidueField (AtMaximal (B u) M)) p.val :=
     residue_charP M p.val hp hpm
   let f : B u →+* IsLocalRing.ResidueField (AtMaximal (B u) M) :=
@@ -9396,13 +9396,13 @@ theorem alternatingProduct_prime_power_torsion (u : ℕ) [NeZero (u ^ 2)]
       (algebraMap (B u) (AtMaximal (B u) M) z) = 1
     rw [hlocal]
     exact hvres
-  obtain ⟨a, ha⟩ := exists_prime_power_of_residue_one f z hp hres hfinite
+  obtain ⟨a, ha⟩ := zz27 f z hp hres hfinite
   refine ⟨a, ?_⟩
   have h := congrArg (algebraMap (B u) (FractionRing (B u))) ha
   simpa only [map_pow, map_one, hz] using h
 
 /-- The actual subset-character product has a positive odd torsion exponent. -/
-theorem alternatingProduct_odd_torsion (u : ℕ) [NeZero (u ^ 2)]
+theorem zz08 (u : ℕ) [NeZero (u ^ 2)]
     (hu : 1 < u) (huodd : Odd u) (x : CyclicRing.Elem GaussianRing (u ^ 2))
     (hx : x * CyclicRing.ringStar x =
       CyclicRing.scalar (u ^ 2) ((u : GaussianRing) ^ 2)) :
@@ -9412,9 +9412,9 @@ theorem alternatingProduct_odd_torsion (u : ℕ) [NeZero (u ^ 2)]
   have hx' : x * CyclicRing.ringStar x =
       CyclicRing.scalar (u ^ 2) ((u ^ 2 : ℕ) : GaussianRing) := by
     simpa only [Nat.cast_pow] using hx
-  obtain ⟨p, hp⟩ := primes_nonempty hu
-  obtain ⟨a, ha⟩ := alternatingProduct_prime_power_torsion u hu huodd x hx' ⟨p, hp⟩
-  exact ⟨p ^ a, pow_pos (prime_of_mem hp).pos _, (odd_of_mem huodd hp).pow, ha⟩
+  obtain ⟨p, hp⟩ := zz6q hu
+  obtain ⟨a, ha⟩ := zz1d u hu huodd x hx' ⟨p, hp⟩
+  exact ⟨p ^ a, pow_pos (zz02 hp).pos _, (odd_of_mem huodd hp).pow, ha⟩
 
 end CirculantHadamard
 
@@ -9435,7 +9435,7 @@ open CyclicRing BinaryEvaluation
 
 /-- The binary contradiction starts with the original integer sign row and
 its full cyclic norm equation. -/
-theorem binary_sign_norm_impossible {u : ℕ} [NeZero u]
+theorem zz40 {u : ℕ} [NeZero u]
     (hu : 1 < u) (hodd : Odd u)
     (f : Elem ℤ (4 * u ^ 2)) (hsign : ∀ a, IsSign (f.coeff a))
     (hnorm : f * ringStar f = scalar (4 * u ^ 2) ((4 * u ^ 2 : ℕ) : ℤ)) :
@@ -9444,31 +9444,31 @@ theorem binary_sign_norm_impossible {u : ℕ} [NeZero u]
   let H := BinaryBlocks.blocks (BinaryBlocks.crt ℤ u hodd f)
   have hH : BinaryCoefficients.Signs (fun j => (H j).coeff) :=
     BinaryBlocks.crt_blocks_signs hodd f hsign
-  obtain ⟨hc, hd, hg⟩ := gaussian_norms_of_cyclic_norm hodd f hsign hnorm
-  apply BinaryLocalFamily.contradiction_of_evaluated_data u hu0 hodd
+  obtain ⟨hc, hd, hg⟩ := zz3a hodd f hsign hnorm
+  apply BinaryLocalFamily.zz2v u hu0 hodd
     (cG H) (dG H) (gG H) hc hd hg
     (aValue u hu0 H) (bValue u hu0 H) (UValue u hu0 H)
   · exact fun S => cValue_eq u hu0 H S
   · exact fun S => dValue_eq u hu0 H S
   · exact fun S => gValue_eq u hu0 hH S
-  · exact alternatingProduct_odd_torsion u hu hodd (cG H)
+  · exact zz08 u hu hodd (cG H)
       (by simpa only [Nat.cast_pow] using hc)
-  · exact alternatingProduct_odd_torsion u hu hodd (dG H)
+  · exact zz08 u hu hodd (dG H)
       (by simpa only [Nat.cast_pow] using hd)
-  · exact alternatingProduct_odd_torsion u hu hodd (gG H)
+  · exact zz08 u hu hodd (gG H)
       (by simpa only [Nat.cast_pow] using hg)
 
 /-- No real circulant sign Hadamard matrix has order `4u²` for odd `u > 1`.
 The original real-matrix predicate is converted by the proved integer-row
 equivalence; every subsequent construction is made from that actual row. -/
-theorem not_exists_four_mul_odd_square {u : ℕ}
+theorem zz0t {u : ℕ}
     (hu : 1 < u) (hodd : Odd u) :
     ¬ ExistsRealCirculantHadamard (4 * u ^ 2) := by
   let : NeZero u := ⟨(lt_trans Nat.zero_lt_one hu).ne'⟩
   intro hH
   obtain ⟨f, hsign, hnorm⟩ :=
     (exists_cyclicSignRow_iff_real (n := 4 * u ^ 2)).mpr hH
-  exact binary_sign_norm_impossible hu hodd f hsign hnorm
+  exact zz40 hu hodd f hsign hnorm
 
 end CirculantHadamard
 
@@ -9489,9 +9489,9 @@ theorem OMA.solution :
     ⟨Matrix.circulant a, ⟨fun k => a (-k), fun i j => by simp [Matrix.circulant_apply]⟩,
       fun i j => ha _, h⟩
   obtain ⟨u, hu, huo, hnu⟩ :=
-    BarkerOrderPort.CirculantHadamard.order_reduction (by omega) hmatrix
+    BarkerOrderPort.CirculantHadamard.zz6r (by omega) hmatrix
   by_cases hlarge : 1 < u
-  · exact BarkerOddSquarePort.OAI.CirculantHadamard.not_exists_four_mul_odd_square
+  · exact BarkerOddSquarePort.OAI.CirculantHadamard.zz0t
       hlarge huo (hnu ▸ hmatrix)
   · have hu_one : u = 1 := by omega
     simp [hu_one] at hnu
