@@ -39,9 +39,9 @@ def NonstationaryFor (ht : T → OmegaOne) (S : Set OmegaOne) : Prop :=
     (∀ t, (∃ u : T, u < t.val) → f t < t.val) ∧
     ∀ u : T, IsSpecial (Subtype.val '' (f ⁻¹' {u}))
 
-theorem main (S : Set OmegaOne) (hS : StationaryInOmegaOne S)
-    (hlim : ∀ α ∈ S, IsLimitPointOf Set.univ α)
-    (hdiamond : DiamondOn Sᶜ) :
+theorem main : ∀ (S : Set OmegaOne), StationaryInOmegaOne S →
+    (∀ α ∈ S, IsLimitPointOf Set.univ α) →
+    DiamondOn Sᶜ →
     ∃ (T : Type) (_ : PartialOrder T) (ht : T → OmegaOne),
       IsAronszajn ht ∧ ¬ IsSpecial (Set.univ : Set T) ∧
       NonstationaryFor ht S := by sorry
