@@ -22,12 +22,15 @@ def H1 : Prop := ∀ n : ℕ, 4 < n → ∃ d : ℕ, Discriminates n d
 
 def H2 : Prop := ∀ n : ℕ, 4 < n → ∀ m : ℕ, IsLeast {d : ℕ | Discriminates n d} m → m.Prime
 
+/-- A nonempty set of natural numbers has a least element, its sInf. -/
+private lemma least_sInf {s : Set ℕ} (h : s.Nonempty) : IsLeast s (sInf s) :=
+  ⟨Nat.sInf_mem h, mem_lowerBounds.mpr fun _ he => Nat.sInf_le he⟩
+
 theorem main : H1 → H2 → type_of% @OMA.S_oeis_a390228.main := by
   intro h1 h2 n hn
   obtain ⟨d, hd⟩ := h1 n hn
-  have hne : {d : ℕ | Discriminates n d}.Nonempty := ⟨d, hd⟩
   have hleast : IsLeast {d : ℕ | Discriminates n d} (sInf {d : ℕ | Discriminates n d}) :=
-    ⟨Nat.sInf_mem hne, mem_lowerBounds.mpr fun _ he => Nat.sInf_le he⟩
+    least_sInf ⟨d, hd⟩
   exact ⟨_, hleast, h2 n hn _ hleast⟩
 
 end OMA.R_oeis_a390228_R1
