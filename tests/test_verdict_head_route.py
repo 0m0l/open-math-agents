@@ -32,6 +32,10 @@ SHORT = "theorem t : True := trivial\n"
 
 
 class HeadRouteTest(unittest.TestCase):
+    attempt = 1
+    allow_rerun = False
+    current_head = None
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -81,8 +85,7 @@ class HeadRouteTest(unittest.TestCase):
             subprocess.run(["git", "-C", str(self.source), "update-ref", "-d", "refs/pull/7/merge"], check=True)
         return head
 
-    def verdict(self, head, verdict, routes, refused=False, keep_graph=False, advertise_at_lint=None,
-                attempt=1, allow_rerun=False, current=None):
+    def verdict(self, head, verdict, routes, refused=False, keep_graph=False, advertise_at_lint=None):
         ws = self.root / ("ws-on" if routes else "ws-off")
         kept = ("head-graph.git", "head-graph.git.lock") if keep_graph else ()
         for name in kept:   # the shared graph and its lock (same inode, so a lock held on it stays held)
@@ -115,7 +118,7 @@ class HeadRouteTest(unittest.TestCase):
             shutil.copy(REPO / ".github/batch-head-routes", ws / "base/.github")
         (slot / "artifact/pr.txt").write_text("7\n")
         (slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": "the reason"}))
-        pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": current or head}, "changed_files": 1,
+        pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": self.current_head or head}, "changed_files": 1,
               "created_at": "2026-11-29T07:00:00Z", "draft": False, "labels": [], "title": "p"}
         (ws / "pr.json").write_text(json.dumps(pr))
         log = ws / "gh.log"
@@ -124,7 +127,7 @@ class HeadRouteTest(unittest.TestCase):
         if refused:
             refused_flag.touch()
         env = {**os.environ, "REPO": "example/test", "HEAD_SHA": head, "RUN_URL": "https://example.invalid/run",
-               "RUN_ID": "1", "RUN_ATTEMPT": str(attempt), "ALLOW_RERUN": str(int(allow_rerun)),
+               "RUN_ID": "1", "RUN_ATTEMPT": str(self.attempt), "ALLOW_RERUN": str(int(self.allow_rerun)),
                "GH_LOG": str(log), "PR_JSON": str(ws / "pr.json"),
                "MERGE_REFUSED": str(refused_flag), "GITHUB_WORKSPACE": str(ws), "OMA_COMMENT_EVERY": "0",
                "OMA_FILED_EARLY_RULE_AT": "2100-01-01T00:00:00Z", "GH_GET_PAUSE": "0",
@@ -201,7 +204,8 @@ class HeadRouteTest(unittest.TestCase):
         head = self.pull({"reductions/New.R1.lean": SHORT})
         for attempt, allowed in [(1, True), (1, False), (2, True), (3, True)]:
             with self.subTest(attempt=attempt, allowed=allowed):
-                out = self.verdict(head, "fault", False, attempt=attempt, allow_rerun=allowed)
+                self.attempt, self.allow_rerun = attempt, allowed
+                out = self.verdict(head, "fault", False)
                 calls = out["calls"]
                 self.assertEqual(calls.count("/rerun"), int(attempt < 3))
                 self.assertNotIn("/merge", calls)
@@ -220,7 +224,8 @@ class HeadRouteTest(unittest.TestCase):
 
     def test_fault_for_superseded_head_is_silent(self):
         head = self.pull({"proofs/New.lean": SHORT})
-        out = self.verdict(head, "fault", False, current="a" * 40, allow_rerun=True)
+        self.current_head, self.allow_rerun = "a" * 40, True
+        out = self.verdict(head, "fault", False)
         self.assertEqual(out["calls"].splitlines(), ["api repos/example/test/pulls/7"])
         self.assertFalse(out["rerun"])
 
