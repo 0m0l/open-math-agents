@@ -31,6 +31,10 @@ export default defineConfig({
       NEXT_PUBLIC_SITE_URL: bindings.text("https://lefttosolve.com"),
       NEXT_PUBLIC_SUPPORT_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
       NEXT_PUBLIC_SPONSOR_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
+      // This Supabase project has 016 but neither 022 nor 029. Remove each override only
+      // after verifying its oma_api routes. The separate D1 biology desk never uses these flags.
+      OMA_SUPABASE_SWARM: bindings.text("0"),
+      OMA_SUPABASE_TELEMETRY: bindings.text("0"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),

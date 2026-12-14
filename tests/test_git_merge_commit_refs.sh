@@ -20,7 +20,7 @@ sleep() { :; }; export -f sleep
 mkdir -p "$fixture/bin"
 cat > "$fixture/bin/git" <<EOF
 #!/usr/bin/env bash
-if [[ " \$* " == *' ls-remote --refs origin refs/heads/main ' && \$* == *refs/heads/main ]]; then
+if [[ " \$* " == *' ls-remote --refs --heads origin refs/heads/main ' && \$* == *refs/heads/main ]]; then
   if [[ \${FAIL_MODE:-} == unobservable && -e "$fixture/failed-once" ]]; then exit 1; fi
   if [[ \${FAIL_MODE:-} == before-push && ! -e "$fixture/advanced" ]]; then
     "$real_git" --git-dir="$fixture/origin.git" update-ref refs/heads/main refs/heads/race || exit 1

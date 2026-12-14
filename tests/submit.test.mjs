@@ -3886,3 +3886,34 @@ test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"):
     assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
   }
 });
+
+test("a failed first selection can retry the same claim id; a completed id cannot take another lot", { skip: !sqlite }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const base = d1(db);
+  let fail = true, replayed = 0;
+  const store = new D1SubmitStore({ ...base, prepare(sql) {
+    if (fail && sql.includes("WITH c AS MATERIALIZED")) {
+      fail = false;
+      throw new Error("simulated D1 timeout");
+    }
+    return base.prepare(sql);
+  } });
+  const now = new Date();
+  for (const id of ["one", "two"]) {
+    assert.ok((await acceptSubmission(store, lookup, await body("alice", { [`proofs/${id}.lean`]: id }), now, { live: true })).ok);
+  }
+  const acquire = () => store.claim(1, 8e6, "retrytimeout01", 3600, now, FAR, { onReplay: () => { replayed++; } });
+  await assert.rejects(acquire(), /simulated D1 timeout/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sub_claim_ids").get().n, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 1);
+  assert.equal(db.prepare("SELECT sum(attempts) n FROM sub_queue").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_claim_files").get().n, 1);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, "2000-01-01T00:00:00Z"), []);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, FAR, { onReplay: () => { replayed++; } }), []);
+  assert.equal(replayed, 2);
+  assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
+  db.close();
+});

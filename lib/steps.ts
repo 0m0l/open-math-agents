@@ -29,7 +29,7 @@ export function refutedReductions(results: Iterable<{ problem_id: string; polari
 }
 
 /** A refuted hypothesis blocks its siblings and all work below them. */
-export function stepOnRefutedBranch(id: string, refutedReductions: Set<string>) {
+export function stepOnRefutedBranch(id: string, refutedReductions: ReadonlySet<string>) {
   for (let step = parseStep(id); step; step = parseStep(step.parent)) {
     if (refutedReductions.has(step.reduction)) return true;
   }
@@ -84,4 +84,61 @@ export function expandStepRow(r: StepRow): Step {
     id, reduction, parent, k: m ? Number(m[3]) : 0, statement: "", module: reduction ? reductionModule(reduction) : "",
     points, created_at: created, solved: solved === 1, reduction_pr: url, reduction_by: by ?? "", ...(extra ?? {}),
   };
+}
+
+// Query one problem without constructing every step, its module and its pull request URL.
+// Extras can override id or parent. Preserve the expanded shape in that uncommon case.
+export function touchesStep(rows: readonly (StepRow | Step)[], id: string): boolean {
+  const prefix = id + ".R";
+  for (const row of rows) {
+    if (!Array.isArray(row)) {
+      if (row.id === id || row.parent === id) return true;
+    } else if (row[6] || !id) {
+      const s = expandStepRow(row);
+      if (s.id === id || s.parent === id) return true;
+    } else if (row[0] === id || (row[0].startsWith(prefix) && STEP_RE.exec(row[0])?.[1] === id)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Only for immutable stats / solved snapshots, never a caller's mutable work list.
+type Verdict = { problem_id: string; polarity: string };
+const refutations = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotRefutations(rows: readonly Verdict[]): ReadonlySet<string> {
+  const hit = refutations.get(rows);
+  if (hit) return hit;
+  const ids = refutedReductions(rows);
+  refutations.set(rows, ids);
+  return ids;
+}
+
+// Both views consume the same cached snapshot. Keep the compact rows intact until a caller
+// actually needs statements, module names and URLs. Last row wins, as in the original Map.
+type StepFacts = Pick<Step, "id" | "points" | "reduction" | "k" | "parent">;
+export function stepFacts(row: StepRow | StepFacts): StepFacts {
+  if (!Array.isArray(row)) return row;
+  if (row[6]) return expandStepRow(row);
+  const id = row[0];
+  const m = STEP_RE.exec(id);
+  return { id, points: row[1], reduction: m ? `${m[1]}.R${m[2]}` : "", parent: m?.[1] ?? "", k: m ? Number(m[3]) : 0 };
+}
+
+export function ledgerStepIndex(rows: readonly (StepRow | StepFacts)[]) {
+  const index = new Map<string, { points: number; reduction: string }>();
+  for (const row of rows) {
+    const { id, points, reduction } = stepFacts(row);
+    index.set(id, { points, reduction });
+  }
+  return index;
+}
+
+export function stepTitles(rows: readonly (StepRow | StepFacts)[]) {
+  const index = new Map<string, { parent: string; k: number }>();
+  for (const row of rows) {
+    const { id, parent, k } = stepFacts(row);
+    index.set(id, { parent, k });
+  }
+  return index;
 }

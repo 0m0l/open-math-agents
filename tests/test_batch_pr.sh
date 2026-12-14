@@ -63,7 +63,9 @@ echo '{"asOf": "2099-01-01T00:00:00Z", "earliest": {}}' > "$fx/order.json"; expo
 echo '{"earliest": {}}' > "$fx/receipts.json"; export BATCH_RECEIPTS_FILE="$fx/receipts.json"   # the site's queue: no receipts
 
 setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 head: the batch
-  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/comment.json" "$fx/closed" "$fx/credits.log" "$fx/pending"
+  # Each setup creates an independent origin. Its last-push stamp lives beside
+  # bc, so leaving it behind makes the next fixture wait for an unrelated push.
+  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/credits.log" "$fx/pending"
   git init -q --bare -b main "$fx/origin.git"
   git init -q -b main "$fx/seed"
   mkdir -p "$fx/seed/tools" "$fx/seed/data" "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/reductions"
@@ -391,6 +393,7 @@ WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=4 BATCH_IDLE_SLEEP=1 HOLD_HOURS=0 \
 [[ -s $fx/bc.last-push ]] || fail "loop did not record its landing"
 # the loop gives each batch its deadline (its end plus BATCH_DEADLINE_AFTER_LOOP): with none after it, no check starts
 setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+[[ ! -e $fx/bc.last-push ]] || fail "new origin inherited the previous fixture's push stamp"
 WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=8 BATCH_IDLE_SLEEP=1 BATCH_DEADLINE_AFTER_LOOP=00 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "loop deadline: $(tail -5 "$fx/err")"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] && grep -q '#7: the run reached its time limit before any file was accepted' "$fx/err" ||
@@ -497,6 +500,16 @@ unset -f sleep; rm -f "$fx/origin.git/hooks/pre-receive" "$fx/search.txt"
 [[ $(git --git-dir="$fx/origin.git" rev-parse main) == "$main0" ]] || fail "a failed group changed main"
 [[ ! -e $fx/closed ]] || fail "a failed group closed a pull request: $(cat "$fx/closed")"
 git -C "$fx/seed" checkout -q batch
+# With the default reserve, only the first pass may start in a short loop. It must still land.
+setup; main0=$(git --git-dir="$fx/origin.git" rev-parse main)
+printf '7 Alice\n9 Bob\n' > "$fx/search.txt"
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=0 BATCH_PASS_MIN_LEFT="" \
+  bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "reserve: $(tail -5 "$fx/err")"
+rm -f "$fx/search.txt"
+grep -q 'under 900s of the loop left: no new pass' "$fx/err" || fail "reserve: $(tail -8 "$fx/err")"
+[[ $(git --git-dir="$fx/origin.git" rev-list --first-parent --count "$main0..main") == 1 ]] || fail "reserve: first pass lost"
+if grep -q 'cannot read pull request #9' "$fx/err"; then fail "reserve: next pass started"; fi
+# Use a two-second reserve in the two short loops that need multiple passes.
 # 12d2. A pass ends after BATCH_PASS_MINUTES once it has taken a batch (here at once): its group lands, the queue is
 # read again, and the author's second batch (#8, Alice) is taken in the next pass, before a later author's (#9, Bob)
 # that the first pass would otherwise have reached first.
@@ -507,7 +520,7 @@ git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm batch8c && git -C "$fx/
 head8=$(git -C "$fx/seed" rev-parse HEAD)
 jq -n --arg h "$head8" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
 printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
-WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=0 \
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=12 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=0 \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "pass loop: $(tail -5 "$fx/err")"
 rm -f "$fx/search.txt"
 tip=$(git --git-dir="$fx/origin.git" rev-parse main)
@@ -531,7 +544,7 @@ head8=$(git -C "$fx/seed" rev-parse HEAD)
 jq -n --arg h "$head8" '{number: 8, state: "open", title: "[batch] eight", user: {login: "Alice"}, base: {ref: "main"}, head: {sha: $h}, html_url: "https://github.com/o/r/pull/8", created_at: "2026-12-01T00:00:00Z", body: ""}' > "$fx/pr8.json"
 printf '7 Alice\n8 Alice\n9 Bob\n' > "$fx/search.txt"
 echo '{"blockers": [{"pr": 8, "files": 12, "authors": 3}, {"pr": 4242, "files": 3, "authors": 1}, {"pr": "x", "files": 1}]}' > "$fx/blockers.json"
-WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
+WS="$fx/ws" BC="$fx/bc" BATCH_LOOP_SECONDS=20 BATCH_PASS_MIN_LEFT=2 BATCH_IDLE_SLEEP=1 BATCH_PUSH_GAP=0 BATCH_PASS_SECONDS=600 BATCH_BLOCKERS_FILE="$fx/blockers.json" \
   bash "$fx/repo/tools/batch_pr.sh" --loop > "$fx/out" 2> "$fx/err" || fail "blockers loop: $(tail -5 "$fx/err")"
 grep -q 'blockers first: 1 open batches hold site receipts (2 listed by the site; at most 4 a pass)' "$fx/err" || fail "blockers: $(grep -m2 blockers "$fx/err")"
 l7=$(grep -n '#7 checked' "$fx/err" | head -1 | cut -d: -f1); l8=$(grep -n '#8 checked' "$fx/err" | head -1 | cut -d: -f1)

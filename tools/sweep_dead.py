@@ -411,7 +411,7 @@ def fetch_live(base, live):
 
 
 def live_main_git(base):
-    out = git_retry(base, "ls-remote", "--refs", "origin", "refs/heads/main", timeout=60)
+    out = git_retry(base, "ls-remote", "--refs", "--heads", "origin", "refs/heads/main", timeout=60)
     lines = out.decode("ascii", "replace").splitlines() if out is not None else []
     m = re.fullmatch(r"([a-f0-9]{40})\trefs/heads/main", lines[0]) if len(lines) == 1 else None
     return m.group(1) if m else None
