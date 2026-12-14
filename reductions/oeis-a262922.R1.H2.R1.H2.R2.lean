@@ -3214,6 +3214,293 @@ theorem prime_dvd_slope_of_dvd_modulus
     rw [← Nat.mul_div_cancel' hgB]
     exact dvd_mul_of_dvd_right hB g
 
+
+/-- **The determinant is exactly `T`-periodic.**  With `D_x = T*a(N+x) - b(x)*(N+x+2)`,
+the affine relation and `b(x+T)=b(x)` give `D_{x+T}=D_x` for every lane (no reset or
+constant-gcd hypothesis is needed).   This is the integer/periodic form of the determinant. -/
+theorem det_period
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    (x : ℕ) :
+    (T : ℤ) * (sequence R u (N+(x+T)) : ℤ)
+        - ((d (x+T)).val : ℤ) * ((N+(x+T)+2 : ℕ) : ℤ)
+      = (T : ℤ) * (sequence R u (N+x) : ℤ)
+        - ((d x).val : ℤ) * ((N+x+2 : ℕ) : ℤ) := by
+  rw [hper x]
+  have h1 : N + (x + T) = N + x + T := by ring
+  have h2 : N + x + T + 2 = (N + x + 2) + T := by ring
+  rw [h1, h2, haff x]
+  push_cast
+  ring
+
+/-- **The determinant just after a reset is `T` times the reduced reset value.** -/
+theorem det_reset_next
+    (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x : ℕ} (hzero : (d (x+1)).val = 0)
+    (hres : T * sequence R u (N+x) = (d x).val * (N+x+2)) :
+    (T : ℤ) * (sequence R u (N+(x+1)) : ℤ)
+        - ((d (x+1)).val : ℤ) * ((N+(x+1)+2 : ℕ) : ℤ)
+      = (T : ℤ) * ((sequence R u (N+x) / (sequence R u (N+x)).gcd (N+x+2) : ℕ) : ℤ) := by
+  have hg : 2 ≤ (sequence R u (N+x)).gcd (N+x+2) :=
+    reset_divides (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT haff hzero hres
+  have hstep : sequence R u (N+(x+1)) =
+      sequence R u (N+x) / (sequence R u (N+x)).gcd (N+x+2) := by
+    have e : N + (x+1) = N+x+1 := by ring
+    rw [e, OMA.S_oeis_a262922.sequence, if_neg (by omega :
+      (sequence R u (N+x)).gcd (N+x+2) ≠ 1)]
+  rw [hstep, hzero]
+  push_cast
+  ring
+
+
+/-- **Exact determinant of every lane in a trailing division block.**  If the lanes
+`x, ..., x+k-1` all divide by constant gcds and lane `x+k` is a reset, then the determinant of
+the lane `x+(k-i)` is exactly `i` times its slope:
+`T*a = s*M + i*s` for `0 <= i <= k`. -/
+theorem trail_det_eq_mul_slope
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x k : ℕ}
+    (hdiv : ∀ j, j < k → ∃ g, 2 ≤ g ∧
+      ∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = g)
+    (hres : T * sequence R u (N+(x+k)) = (d (x+k)).val * (N+(x+k)+2)) :
+    ∀ i, i ≤ k →
+      T * sequence R u (N+(x+(k-i))) =
+        (d (x+(k-i))).val * (N+(x+(k-i))+2) +
+          i * (d (x+(k-i))).val := by
+  intro i
+  induction i with
+  | zero =>
+    intro hi
+    have h0 : x + (k - 0) = x + k := by omega
+    rw [h0]
+    simpa using hres
+  | succ i ih =>
+    intro hi
+    have hik : i ≤ k := by omega
+    have ih' := ih hik
+    let j := k - (i+1)
+    have hj : j < k := by omega
+    obtain ⟨g, hg, hgx⟩ := hdiv j hj
+    have hidx : x + (k - (i+1)) = x + j := rfl
+    have hnext : x + (k - i) = (x + j) + 1 := by dsimp [j]; omega
+    have hD : T * sequence R u (N+((x+j)+1)) =
+        (d ((x+j)+1)).val * (N+((x+j)+1)+2) +
+          i * (d ((x+j)+1)).val := by
+      simpa [hnext] using ih'
+    have hdet := div_lane_det_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+      hper haff (x := x+j) (g := g) (D := i * (d ((x+j)+1)).val) hg hgx hD
+    have hstep := lane_div_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+      hper haff (x := x+j) hg hgx
+    have hBnext : (d ((x+j)+1)).val = (d (x+j)).val / g := hstep.2
+    have hBmul : g * (d ((x+j)+1)).val = (d (x+j)).val := by
+      rw [hBnext]
+      calc g * ((d (x+j)).val / g) = ((d (x+j)).val / g) * g := by ring
+        _ = (d (x+j)).val := Nat.div_mul_cancel hstep.1
+    have harith : (d (x+j)).val + g * (i * (d ((x+j)+1)).val) =
+        (i + 1) * (d (x+j)).val := by
+      calc (d (x+j)).val + g * (i * (d ((x+j)+1)).val)
+          = (d (x+j)).val + i * (g * (d ((x+j)+1)).val) := by ring
+        _ = (d (x+j)).val + i * (d (x+j)).val := by rw [hBmul]
+        _ = (i + 1) * (d (x+j)).val := by ring
+    rw [hidx]
+    calc T * sequence R u (N+(x+j))
+        = (d (x+j)).val * (N+(x+j)+2) +
+            ((d (x+j)).val + g * (i * (d ((x+j)+1)).val)) := hdet
+      _ = (d (x+j)).val * (N+(x+j)+2) + (i + 1) * (d (x+j)).val := by rw [harith]
+
+
+/-- **Deteminant of the last addition lane before a reset.**  Suppose `y` is an addition
+lane, the following `i-1` lanes divide by constant gcds and the lane `y+i` is a reset, with
+`1 <= i <= R`.  Then
+`T*a(y) + T*(R-i) = s(y)*(N+y+2) + i*s(y)`,
+i.e. the (signed) determinant at `y` is `i*s(y) - T*(R-i)`. -/
+theorem last_add_det_form
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {y i : ℕ} (hi1 : 1 ≤ i) (hiR : i ≤ R)
+    (hadd : ∀ k, (sequence R u (N+y+k*T)).gcd (N+y+k*T+2) = 1)
+    (hdiv : ∀ j, j < i - 1 → ∃ g, 2 ≤ g ∧
+      ∀ k, (sequence R u (N+(y+1+j)+k*T)).gcd (N+(y+1+j)+k*T+2) = g)
+    (hres : T * sequence R u (N+(y+i)) = (d (y+i)).val * (N+(y+i)+2)) :
+    T * sequence R u (N+y) + T * (R - i) =
+      (d y).val * (N+y+2) + i * (d y).val := by
+  have hR1 : 1 ≤ R := hi1.trans hiR
+  have hres' : T * sequence R u (N+(y+1 + (i-1))) =
+      (d (y+1 + (i-1))).val * (N+(y+1 + (i-1))+2) := by
+    have e : y+1+(i-1) = y+i := by omega
+    rw [e]; exact hres
+  have htrail := trail_det_eq_mul_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hper haff (x := y+1) (k := i-1) hdiv hres' (i-1) (le_refl (i-1))
+  have hDnext : T * sequence R u (N+(y+1)) =
+      (d (y+1)).val * (N+(y+1)+2) + (i-1) * (d (y+1)).val := by
+    have e : y+1 + ((i-1) - (i-1)) = y+1 := by omega
+    simpa [e] using htrail
+  have hadstep := add_lane_det_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hper haff (x := y) hR1 hadd hDnext
+  have hBadd : (d (y+1)).val = (d y).val + T :=
+    (lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x:=y) hadd).1
+  rw [hBadd] at hadstep
+  have hi1' : (i - 1) + 1 = i := Nat.sub_add_cancel hi1
+  have harith : (i-1) * ((d y).val + T) + (d y).val =
+      i * (d y).val + (i-1) * T := by
+    calc (i-1) * ((d y).val + T) + (d y).val
+        = ((i-1) * (d y).val + (d y).val) + (i-1) * T := by ring
+      _ = (((i-1) + 1) * (d y).val) + (i-1) * T := by
+            rw [Nat.add_mul]; simp
+      _ = i * (d y).val + (i-1) * T := by rw [hi1']
+  rw [harith] at hadstep
+  have hTsplit : T * (R - 1) = T * (R - i) + (i-1) * T := by
+    have e : R - 1 = (R - i) + (i - 1) := by omega
+    rw [e]; ring
+  apply Nat.add_right_cancel (m := (i-1) * T)
+  have hsep : T * (R - 1) = T * (R - i) + (i-1) * T := hTsplit
+  calc
+    (T * sequence R u (N+y) + T * (R - i)) + (i-1) * T
+        = T * sequence R u (N+y) + (T * (R - i) + (i-1) * T) := by rw [Nat.add_assoc]
+    _ = T * sequence R u (N+y) + T * (R - 1) := by rw [← hTsplit]
+    _ = (d y).val * (N+y+2) + (i * (d y).val + (i-1) * T) := hadstep
+    _ = ((d y).val * (N+y+2) + i * (d y).val) + (i-1) * T := by ring
+
+
+/-- **Smoothness consequences at the last-addition trail.**  If `i >= 2`, the first lane
+after the last addition is a genuine nonreset lane with positive determinant
+`(i-1)*s(y+1)`.  Hence every prime dividing `i-1` and every prime dividing `s(y+1)` divides
+`T`. -/
+theorem last_add_trail_smooth
+    (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {y i : ℕ} (hi2 : 2 ≤ i) (hiR : i ≤ R)
+    (hadd : ∀ k, (sequence R u (N+y+k*T)).gcd (N+y+k*T+2) = 1)
+    (hdiv : ∀ j, j < i - 1 → ∃ g, 2 ≤ g ∧
+      ∀ k, (sequence R u (N+(y+1+j)+k*T)).gcd (N+(y+1+j)+k*T+2) = g)
+    (hres : T * sequence R u (N+(y+i)) = (d (y+i)).val * (N+(y+i)+2)) :
+    (∀ q : ℕ, q.Prime → q ∣ i - 1 → q ∣ T) ∧
+      (∀ q : ℕ, q.Prime → q ∣ (d (y+1)).val → q ∣ T) := by
+  have hR1 : 1 ≤ R := le_trans (by omega : 1 ≤ i) hiR
+  have hres' : T * sequence R u (N+(y+1 + (i-1))) =
+      (d (y+1 + (i-1))).val * (N+(y+1 + (i-1))+2) := by
+    have e : y+1+(i-1) = y+i := by omega
+    rw [e]; exact hres
+  have htrail := trail_det_eq_mul_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hper haff (x := y+1) (k := i-1) hdiv hres' (i-1) (le_refl (i-1))
+  have hDnext : T * sequence R u (N+(y+1)) =
+      (d (y+1)).val * (N+(y+1)+2) + (i-1) * (d (y+1)).val := by
+    have e : y+1 + ((i-1) - (i-1)) = y+1 := by rw [Nat.sub_self, Nat.add_zero]
+    simpa [e] using htrail
+  have hBadd : (d (y+1)).val = (d y).val + T :=
+    (lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x:=y) hadd).1
+  have hBpos : 0 < (d (y+1)).val := by rw [hBadd]; omega
+  have hDpos : 0 < (i-1) * (d (y+1)).val := Nat.mul_pos (by omega) hBpos
+  have hsmooth := lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hper haff (y+1) hDpos hDnext
+  constructor
+  · intro q hq hqd
+    exact hsmooth q hq (dvd_mul_of_dvd_left hqd _)
+  · intro q hq hqB
+    exact hsmooth q hq (dvd_mul_of_dvd_right hqB _)
+
+
+/-- **Exact factorisation of the excursion product and the addition-weight sum.**  With
+`p = A_n/g`, `m' = M_n/g` and `P, S1` as in `reset_scaled_identity`, there is an integer
+`K` with
+`P = m' * K` and `S1 = p * K`.
+In particular `p = S1 / gcd S1 P` and `m' = P / gcd S1 P` (the fraction `S1/P` in lowest
+terms). -/
+theorem reset_scaled_split
+    (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n : ℕ} (hflat : (d x0).val = 0)
+    (hlanes : ∀ j, j < n → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1))
+    (hres : T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (hpos : 0 < (d (x0+n)).val) :
+    ∃ K : ℕ,
+      (Finset.range n).prod (fun i =>
+          (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2))
+        = ((N+(x0+n)+2) / ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2))) * K ∧
+      (Finset.range n).sum (fun i =>
+          if (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2) = 1 then
+            (Finset.range i).prod (fun j =>
+              (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2))
+          else 0)
+        = (sequence R u (N+(x0+n)) /
+            ((sequence R u (N+(x0+n))).gcd (N+(x0+n)+2))) * K := by
+  let g := (sequence R u (N+(x0+n))).gcd (N+(x0+n)+2)
+  let p := sequence R u (N+(x0+n)) / g
+  let m := (N+(x0+n)+2) / g
+  let P := (Finset.range n).prod (fun i =>
+    (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2))
+  let S1 := (Finset.range n).sum (fun i =>
+    if (sequence R u (N+(x0+i))).gcd (N+(x0+i)+2) = 1 then
+      (Finset.range i).prod (fun j =>
+        (sequence R u (N+(x0+j))).gcd (N+(x0+j)+2))
+    else 0)
+  have hid := reset_scaled_identity (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hT hper haff hflat hlanes hres hpos
+  have hmdvd : m ∣ P := reduced_modulus_dvd_divisor_product (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hT hper haff hflat hlanes hres hpos
+  obtain ⟨K, hK⟩ := hmdvd
+  have hPpos : 0 < P := by
+    apply Finset.prod_pos
+    intro i hi
+    exact Nat.gcd_pos_of_pos_right _ (by omega)
+  have hmpos : 0 < m := Nat.pos_of_dvd_of_pos ⟨K, hK⟩ hPpos
+  refine ⟨K, ?_, ?_⟩
+  · exact hK
+  · have hPS : p * P = m * S1 := hid
+    have hmul : m * (p * K) = m * S1 := by
+      calc m * (p * K) = p * (m * K) := by ring
+        _ = p * P := by rw [← hK]
+        _ = m * S1 := hPS
+    exact (Nat.eq_of_mul_eq_mul_left hmpos hmul).symm
+
+
+/-- **Reduced denominator is unchanged by an addition step.**  For `S1/P` and the update
+`S1 -> S1 + P`, `P / gcd P (S1+P) = P / gcd P S1`. -/
+theorem reduced_denom_add (P S : ℕ) :
+    P / Nat.gcd P (S+P) = P / Nat.gcd P S := by
+  rw [Nat.gcd_add_self_right]
+
+/-- **The reduced denominator only grows (under divisibility) at a division step.**  If
+`P` is multiplied by `g` and `S` is kept, then
+`P / gcd P S` divides `(P*g) / gcd (P*g) S`. -/
+theorem reduced_denom_div (P S g : ℕ) (hP : 0 < P) :
+    P / Nat.gcd P S ∣ (P*g) / Nat.gcd (P*g) S := by
+  let d := Nat.gcd P S
+  let q := P / d
+  let s := S / d
+  have hdpos : 0 < d := Nat.gcd_pos_of_pos_left S hP
+  have hP_eq : d * q = P := Nat.mul_div_cancel' (Nat.gcd_dvd_left P S)
+  have hS_eq : d * s = S := Nat.mul_div_cancel' (Nat.gcd_dvd_right P S)
+  have hcop : q.Coprime s := by
+    simpa [d, q, s] using Nat.coprime_div_gcd_div_gcd (m := P) (n := S) hdpos
+  let h := Nat.gcd g s
+  have hd' : Nat.gcd (P*g) S = d * h := by
+    have h1 : P * g = d * (q * g) := by
+      rw [← hP_eq]; ring
+    have h2 : S = d * s := hS_eq.symm
+    rw [h1, h2, Nat.gcd_mul_left]
+    have h3 : Nat.gcd (q*g) s = Nat.gcd g s := by
+      exact hcop.gcd_mul_left_cancel g
+    rw [h3]
+  have hquot : (P*g) / Nat.gcd (P*g) S = q * (g / h) := by
+    rw [hd']
+    have hh : h ∣ g := Nat.gcd_dvd_left g s
+    calc (P * g) / (d * h)
+        = (d * (q * g)) / (d * h) := by
+            have e : P * g = d * (q * g) := by rw [← hP_eq]; ring
+            rw [e]
+      _ = (q * g) / h := Nat.mul_div_mul_left (q * g) h hdpos
+      _ = q * (g / h) := Nat.mul_div_assoc q hh
+  rw [hquot]
+  exact dvd_mul_right q (g / h)
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
