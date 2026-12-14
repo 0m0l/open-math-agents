@@ -7,20 +7,44 @@ read_review_pr_rest() { gh api "repos/$REPO/pulls/$PR" > pr.json; }
 
 read_current_review_pr() {
   local slot=${PWD##*/work_} ROOT=$GITHUB_WORKSPACE mode response read_rest=${1:-read_review_pr_rest}
-  local query='query($owner:String!,$repo:String!,$number:Int!){
-    repository(owner:$owner,name:$repo){nameWithOwner pullRequest(number:$number){
-      number state baseRefName headRefOid isDraft title body url createdAt
-      author{__typename login} labels(first:50){totalCount nodes{name} pageInfo{hasNextPage}}
-    }}}'
+  local hint query params="" projection="" changes=""
+  local -a variables=()
+  REVIEW_TREE=""
+  # The untrusted artifact can suggest one lookup, never select the reviewed
+  # file. The actual path comes from the normal diff after the PR read.
   if ! mode=$(step_read_mode "$slot" merger-pr-reads) ||
-      ! jq -es 'length == 1 and .[0].verdict == "accepted"' artifact/verdict.json >/dev/null 2>&1 ||
+      ! hint=$(jq -res '
+        select(length == 1 and .[0].verdict == "accepted") | .[0] |
+        if (.problem | type == "string" and test("^[A-Za-z0-9_][A-Za-z0-9_.-]{0,239}$")) then
+          (if .kind == "statement" then "statements/" elif .kind == "reduction" then "reductions/" else "proofs/" end)
+          + .problem + ".lean"
+        else "-" end' artifact/verdict.json 2>/dev/null) ||
       ! [[ $PR =~ ^[1-9][0-9]*$ && $HEAD_SHA =~ ^[0-9a-f]{40}$ && $REPO =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
     "$read_rest"
     return
   fi
 
+  # No new connection or separate query. Keep shadow reads and missing
+  # hints on the original projection. Only constants enter the query text.
+  if [[ $mode == use && ${MERGER_REVIEW_PATCH:-1} == 1 && -r base/tools/review_patch.py &&
+        $hint =~ ^(proofs|statements|reductions)/[A-Za-z0-9_][A-Za-z0-9_.-]{0,239}\.lean$ ]]; then
+    params=',$head:GitObjectID!,$path:String!'
+    projection='object(oid:$head){... on Commit{oid file(path:$path){path oid type mode size}}}'
+    # Limit the larger projection to the first 16 granted slots. Only a
+    # failed Git fetch may use this instead of requesting a test merge.
+    if [[ $slot =~ ^([1-9]|1[0-6])$ ]]; then
+      changes='changedFiles files(first:2){totalCount pageInfo{hasNextPage} nodes{path changeType additions deletions}}'
+      projection='object(oid:$head){... on Commit{oid file(path:$path){path oid type mode size object{... on Blob{oid byteSize isBinary isTruncated text}}}}}'
+    fi
+    variables=(-f head="$HEAD_SHA" -f path="$hint")
+  fi
+  query='query($owner:String!,$repo:String!,$number:Int!'"$params"'){
+    repository(owner:$owner,name:$repo){nameWithOwner pullRequest(number:$number){
+      number state baseRefName headRefOid isDraft title body url createdAt '"$changes"'
+      author{__typename login} labels(first:50){totalCount nodes{name} pageInfo{hasNextPage}}
+    }'"$projection"'}}'
   if response=$(timeout -k 1 4 bash -c 'gh "$@"' _ api graphql -f query="$query" -f owner="${REPO%/*}" \
-        -f repo="${REPO#*/}" -F number="$PR" 2>/dev/null) &&
+        -f repo="${REPO#*/}" -F number="$PR" "${variables[@]}" 2>/dev/null) &&
       jq -ces --arg repo "$REPO" --arg number "$PR" --arg head "$HEAD_SHA" '
         select(length == 1) | .[0] | select((.errors // []) == []) | .data.repository | select(.nameWithOwner == $repo) |
         .pullRequest | select((.number | tostring) == $number and
@@ -37,6 +61,7 @@ read_current_review_pr() {
       ' <<< "$response" > pr-query.json; then
     if [[ $mode == use ]]; then
       mv -- pr-query.json pr.json || return 1
+      if [[ -n $projection ]]; then REVIEW_TREE=$response; fi
       tick prquery
       return 0
     fi

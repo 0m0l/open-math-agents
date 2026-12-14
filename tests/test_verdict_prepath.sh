@@ -93,8 +93,10 @@ flock -n "$T/resistant/held.lock" true || fail "resistant: the lock is still hel
 echo "ok 2c a TERM-resistant launcher and everything it starts are killed"
 
 # 2d. The merger's own timeout ends the worker while the watchdog is stopping its reads: nothing is left stopped.
+# Bound a wedged watchdog as the real dispatcher does. A forced kill
+# must still fail the exit-code assertion, and case 8 tests TERM alone.
 setup outer
-rc=$(run "$T/outer" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout 3)
+rc=$(run "$T/outer" GH_STUB=resistant MERGER_PREPATH_DEADLINE=1 timeout -k 30 3)
 (( rc == 124 )) || { cat "$T/outer/log.txt"; fail "outer: exit $rc, want 124"; }
 gone outer
 echo "ok 2d the merger's timeout during the stop leaves nothing stopped"
