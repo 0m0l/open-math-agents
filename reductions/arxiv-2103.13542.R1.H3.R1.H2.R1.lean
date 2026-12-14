@@ -289,10 +289,28 @@ private theorem fourth_moment (h1 : H1) (h2 : OffDiagonal)
     change _ = ∑ i : I × I, ∑ j : I × I, g i j T at hi
     rw [hi]
     congr 1
-    simp only [d, Finset.sum_ite_eq', Finset.mem_univ, if_true]
-    rw [Fintype.sum_prod_type]
-    simp only [Finset.sum_ite_eq', Finset.mem_univ, if_true, C,
-      Finset.sum_mul, Complex.ofReal_sum]
+    have hrow (i : I × I) :
+        (∑ j : I × I, d i j T) =
+          if i.2 = i.1 then ((c i.1 * scale T : ℝ) : ℂ) else 0 := by
+      calc
+        _ = d i i T := by
+          refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) ?_
+          intro j _ hji
+          simp only [d, if_neg hji]
+        _ = _ := by simp only [d, if_pos rfl]
+    calc
+      _ = ∑ i : I × I, if i.2 = i.1 then ((c i.1 * scale T : ℝ) : ℂ) else 0 :=
+        Finset.sum_congr rfl fun i _ => hrow i
+      _ = ∑ i : I, ((c i * scale T : ℝ) : ℂ) := by
+        rw [Fintype.sum_prod_type]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        calc
+          _ = if i = i then ((c i * scale T : ℝ) : ℂ) else 0 := by
+            refine Finset.sum_eq_single_of_mem i (Finset.mem_univ i) ?_
+            intro j _ hji
+            rw [if_neg hji]
+          _ = _ := if_pos rfl
+      _ = _ := by simp only [C, Finset.sum_mul, Complex.ofReal_sum]
   refine ⟨C,hC,?_⟩
   exact hreal.trans_isBigO (isBigO_self_const_mul hC.ne' scale atTop)
 
