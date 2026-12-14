@@ -250,7 +250,7 @@ pull_request_gone() {
   grep -q 'HTTP 404' gone.err || return 1
   rm -f -- "$GONE_DIR/$PR"
 }
-REVIEW_TREE=""
+REVIEW_TREE="" REVIEW_PENDING=""
 if ! read_pr 2> pr.err; then
   cat pr.err >&2
   if pull_request_gone; then echo "skip: pull request #$PR not found (deleted), nothing to report"; exit 0; fi
@@ -477,13 +477,20 @@ slot_clean || :
 # Only after transport failure. A successful fetch with a moved head, a
 # conflicting diff or an incomplete ancestry keeps the normal merge route.
 projected_addition() {
-  local ROOT=${GITHUB_WORKSPACE:-}
-  [[ $HEAD_FETCH_FAILED == 1 && -n $REVIEW_TREE && -n $ROOT &&
-     ${PWD##*/work_} =~ ^([1-9]|1[0-6])$ ]] &&
-    [[ $(step_read_mode "${PWD##*/work_}" merger-pr-reads) == use ]] &&
-    python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" \
-      <<< "$REVIEW_TREE" > projected-files.json &&
-    mv -- projected-files.json files.json
+  local ROOT=${GITHUB_WORKSPACE:-} tree=${REVIEW_TREE:-} staged=0
+  [[ $HEAD_FETCH_FAILED == 1 && -n $ROOT && ${PWD##*/work_} =~ ^([1-9]|1[0-6])$ &&
+     ( -n $tree || -n ${REVIEW_PENDING:-} ) ]] &&
+    [[ $(step_read_mode "${PWD##*/work_}" merger-pr-reads) == use ]] || return 1
+  if [[ -z $tree ]]; then
+    tree=$(read_unhinted_addition) || return 1
+    staged=1
+  fi
+  python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" \
+    <<< "$tree" > projected-files.json || return 1
+  mv -- projected-files.json files.json || return 1
+  REVIEW_TREE=$tree
+  if (( staged )); then tick pathverified; fi
+  return 0
 }
 GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0
 if head_files; then
