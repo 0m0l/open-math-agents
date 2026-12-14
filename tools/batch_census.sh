@@ -263,19 +263,12 @@ else
 fi
 : > "$OUT/green-queue.tsv"
 export REJ_FROM
-CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" <<'PY' || exit 1
+CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" "$(dirname "$0")" <<'PY' || exit 1
 import datetime, json, os, re, sys, time
 t, out = sys.argv[1], sys.argv[2]
-done = {}
-for line in open(os.path.join(t, "done.tsv"), errors="replace"):
-    p = line.rstrip("\n").split("\t")
-    if len(p) >= 3 and p[0].isdigit() and re.fullmatch(r"[0-9a-f]{40}", p[1]):
-        key = (p[0], p[1])
-        # Shards inherit the census. At equal times retain positive evidence
-        # of an accepted proof even if an old worker dropped the fourth field.
-        stamp = int(p[2]) if p[2].isascii() and p[2].isdigit() and len(p[2]) <= 10 else 0
-        mark = p[3] if len(p) == 4 and (p[3] in ("green", "failed", "fault") or p[3].startswith("proofs/")) else ""
-        done[key] = max(done.get(key, (0, "")), (stamp, mark))
+sys.path.insert(0, sys.argv[4])
+from batch_routes import latest_answers
+done = latest_answers(t)
 rej_from = os.environ.get("REJ_FROM", "")
 commented = set(open(os.path.join(t, "commented.txt")).read().split()) if os.path.exists(os.path.join(t, "commented.txt")) else set()
 rej = {}

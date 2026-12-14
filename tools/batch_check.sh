@@ -985,10 +985,9 @@ active = {r[0] for r in opened}
 meta = {r[0]: r for r in rows("meta.tsv", 4) if len(r) == 6 and r[2].isascii() and r[2].isdigit() and len(r[2]) <= 12}
 recheck = {tuple(r) for r in rows("recheck.tsv", 3, active) if len(r) == 3}
 recheck_heads = {tuple(r[:2]) for r in recheck}
-answered = {}
-for p, h, stamp, *mark in rows("done.tsv", 3, active):
-    if stamp.isascii() and stamp.isdigit() and len(stamp) <= 10:
-        answered[p, h] = max(answered.get((p, h), (0, "")), (int(stamp), mark[0] if mark else ""))
+sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
+from batch_routes import latest_answers
+answered = latest_answers(bc, active)
 done = set(answered)
 done.update((p, h) for p, h, *fields in rows("rej.tsv", 2, active) if fields[-1:] != ["green"])
 for p, h, stamp in recheck:
@@ -1017,9 +1016,13 @@ for p, h, m in opened:
             key = d[4] if known and d[3] == "1" else mark
             if mark in ("green", "fault") and key.startswith("proofs/"):
                 resolved.append(f"{p}\t{h}\t{stamp}\t{key}\n")
-            if (reviewed and not mark and known) or (mark and mark != "failed" and key.startswith("proofs/")):
-                pr = int(p)
-                unreported[key] = min(pr, unreported.get(key, pr))
+            if not mark:  # Older workers supplied no status. Require a receipt snapshot.
+                if not reviewed or not known:
+                    continue
+            elif mark == "failed" or not key.startswith("proofs/"):
+                continue
+            pr = int(p)
+            unreported[key] = min(pr, unreported.get(key, pr))
         continue
     key = d[4] if d[3] == "1" else "#" + p
     if zlib.crc32(key.encode()) % shards != shard:
@@ -1362,15 +1365,12 @@ open(os.path.join(bc, "pub", "verdicts.jsonl"), "w", encoding="utf-8").writeline
 openp = None
 if os.path.exists(os.path.join(bc, "open.txt")):
     openp = {l.split()[0] for l in open(os.path.join(bc, "open.txt")) if l.split()}
-rows = {}
-for line in open(os.path.join(bc, "done.tsv"), errors="replace"):
-    p = line.rstrip("\n").split("\t")
-    if len(p) in (3, 4) and p[2].isascii() and p[2].isdigit() and len(p[2]) <= 10 and (not openp or p[0] in openp):
-        key = (p[0], p[1])
-        rows[key] = max(rows.get(key, (0, [])), (int(p[2]), p))
+sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
+from batch_routes import latest_answers
+rows = latest_answers(bc, openp or None)
 with open(os.path.join(bc, "pub", "done.tsv"), "w") as f:
-    for _, row in rows.values():
-        f.write("\t".join(row) + "\n")
+    for (pr, head), (stamp, mark) in rows.items():
+        f.write(f"{pr}\t{head}\t{stamp}" + ("\t" + mark if mark else "") + "\n")
 open(os.path.join(bc, "published.count"), "w").write("%d\n" % n)
 PY
   # Each producer shares only its part of the verified file map. The next

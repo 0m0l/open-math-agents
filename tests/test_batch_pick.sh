@@ -7,6 +7,8 @@ repo=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 export BC="$T/bc" WS="$T/ws" BATCH_CENSUS="$T/census" SHARD=0 SHARDS=1
 mkdir -p "$BC" "$WS" "$BATCH_CENSUS"
+mkdir -p "$WS/tools"
+cp "$repo/tools/batch_routes.py" "$WS/tools/"
 sed '/^case "$CMD" in/,$d' "$repo/tools/batch_check.sh" > "$T/shard.sh"
 source "$T/shard.sh"
 declare -a LANE_ITEM=()
@@ -137,6 +139,10 @@ cmp "$T/accepted" "$BC/pub/done.tsv"
 printf '1\t%s\t1\tgreen\n' "$(h 1)" > "$BC/done.tsv"
 cp "$BC/done.tsv" "$BC/rej.tsv"
 [[ $(pick 0) == "2 $(h 2) m2" ]]
+# A shard publishing the original status last must not erase the resolved path.
+printf '1\t%s\t1\tgreen\n' "$(h 1)" >> "$BC/done.tsv"
+publish_now > /dev/null
+grep -q $'\t1\tproofs/' "$BC/pub/done.tsv"
 # Retain the verified path if GitHub refreshes the merge ref at the same head.
 sed 's/ m1$/ refreshed/' "$T/open" > "$BC/open.txt"
 [[ $(pick 0) == "2 $(h 2) m2" ]]

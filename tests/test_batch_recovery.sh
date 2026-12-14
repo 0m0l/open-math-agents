@@ -163,6 +163,9 @@ echo 'Only the lost decision was checked again, and the new receipt drained it.'
   export WS="$scratch/worker-repo" BC="$scratch/worker-state"
   mkdir -p "$BC"
   git init -q "$WS"
+  touch "$BC/done.tsv"
+  mkdir -p "$WS/tools"
+  cp "$repo/tools/batch_routes.py" "$WS/tools/"
   git -C "$WS" config user.name test
   git -C "$WS" config user.email test@example.org
   git -C "$WS" remote add origin "$WS"

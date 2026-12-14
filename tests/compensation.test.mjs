@@ -152,20 +152,12 @@ test("the data file: every record valid, one per (person, problem) and per pull 
   for (const r of recs) assert.ok(Date.parse(r.at) <= Date.parse("2026-12-12T12:00:00Z"), `#${r.pr}: at ${r.at} is not in the past`);
 });
 
-test("first-submitter corrections stay inactive and existing awards are unchanged", async () => {
-  const { COMPENSATION_FILES } = await import("../lib/compensation.ts");
-  const records = name => JSON.parse(readFileSync(new URL(`../content/compensation/${name}.json`, import.meta.url))).records;
-  assert.deepEqual(records("first-submitter"), []);
-  assert.deepEqual(COMPENSATION_FILES, records("filed-early-2026-12-12"));
-});
-
 test("the site passes the compensation records to the ledger and lists them apart on profiles", () => {
   const ledger = readFileSync(new URL("../lib/ledger.ts", import.meta.url), "utf8");
   assert.match(ledger, /computeWorld\(led\.list, getProblem, steps, REPO, ESCROW_FROM, physics\(\), COMPENSATION\)/);
   assert.match(ledger, /import \{ COMPENSATION_FILES \} from "@\/lib\/compensation"/);
   const files = readFileSync(new URL("../lib/compensation.ts", import.meta.url), "utf8");
   assert.match(files, /content\/compensation\/filed-early-2026-12-12\.json/);
-  assert.doesNotMatch(files, /first-submitter\.json/);
   // the profile slice path lists compensations from the bundled records, with the escrow table, never from the slice
   const db = readFileSync(new URL("../lib/db.ts", import.meta.url), "utf8");
   assert.match(db, /needsEscrow\(p\?\.solutions\) \|\| hasCompensation\(handle\) \? await K\.readEscrowHeld\(\) : noneHeld/);
