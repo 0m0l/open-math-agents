@@ -257,10 +257,8 @@ test("written to KV and read back per person: the profile and the merged pull re
     assert.ok(n > 0);
     assert.ok(KV.has("pslice:v1:meta") && KV.has("pslice:v1:escrow"));
     assert.equal([...KV.keys()].filter((k) => k.startsWith("pslice:v1:b")).length, BUCKETS);
-    const names = new Set(await K.readProfileHandles());
     for (const h of people) {
       const got = await K.readProfileSlice(h);
-      if (got?.slice.name) assert.ok(names.has(got.slice.name));
       assert.ok(got);
       const p = s.profile(h);
       const held = needsEscrow(p.solutions) ? await K.readEscrowHeld() : () => false;
@@ -297,9 +295,6 @@ test("slices too old, a different bucket count, or no KV copy: none (the caller 
   clock = t + K.MAX_AGE_MS + 120_000;
   assert.equal(await K.readProfileSlice("eve"), null);
   assert.equal(await K.readEscrowHeld(), null);
-  assert.equal(await K.readProfileHandles(), null);
-  clock = t - 1000;
-  assert.equal(await K.readProfileHandles(), null);
   clock = t + 120_000;
   KV.set(key, JSON.stringify({ ...b, n: BUCKETS + 1 }));
   assert.equal(await K.readProfileSlice("eve"), null);
@@ -317,4 +312,21 @@ test("buckets: every handle in range, case does not matter to the caller", () =>
   assert.ok(needsEscrow([{ problem_id: "P1.thm.R1.H2", points: 3 }]));
   assert.ok(!needsEscrow([{ problem_id: "P1.thm.R1.H2", points: 0 }, { problem_id: "P1.thm", points: 9 }]));
   assert.ok(!needsEscrow(undefined));
+});
+
+test("an interrupted sweep cannot permanently starve later buckets", async () => {
+  const s = scenarios[0];
+  KV.clear();
+  const starts = new Set();
+  for (let run = 0; run < 5; run++) {
+    clock += K.PUBLISH_MS + 1;
+    const meta = KV.get("pslice:v1:meta");
+    KV.clear();
+    if (meta) KV.set("pslice:v1:meta", meta);
+    assert.ok(await K.publishProfileSlices(s.world, s.dbSolved, s.extra, s.entries));
+    const written = [...KV.keys()].filter((k) => k.startsWith("pslice:v1:b"));
+    assert.equal(written.length, BUCKETS);
+    starts.add(written[0]);
+  }
+  assert.equal(starts.size, 5);
 });

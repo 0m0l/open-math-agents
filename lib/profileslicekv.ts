@@ -24,7 +24,6 @@ function kv(): KV | null {
   }
 }
 
-const HANDLES = "pslice:v1:handles";
 const META = "pslice:v1:meta";
 const ESCROW = "pslice:v1:escrow";
 const bucketKey = (i: number) => `pslice:v1:b${i}`;
@@ -43,14 +42,18 @@ export async function publishProfileSlices(world: World, dbSolved: Solved[], ext
   if (now - LAST_PUBLISH < PUBLISH_MS) return 0;
   LAST_PUBLISH = now;
   const meta = await store.get(META, { type: "text" }).catch(() => null);
-  let last = 0;
+  let last = 0, start = 0;
   try {
-    last = Number((meta && (JSON.parse(meta) as { at?: number }).at) || 0);
+    const state = meta ? JSON.parse(meta) : null;
+    last = Number(state?.at || 0);
+    if (Number.isInteger(state?.next) && state.next >= 0 && state.next < BUCKETS) start = state.next;
   } catch {
     last = 0;
   }
   if (now - last < PUBLISH_MS) return 0;
-  await store.put(META, JSON.stringify({ at: now, buckets: BUCKETS }), { expirationTtl: KEEP_S });
+  // An interrupted sweep used to update only the same prefix of buckets. Rotate
+  // before doing any work. The odd stride visits every start in the 128-bucket ring.
+  await store.put(META, JSON.stringify({ at: now, buckets: BUCKETS, next: (start + 33) % BUCKETS }), { expirationTtl: KEEP_S });
 
   const ctx = sliceContext(world, dbSolved, extra);
   const closures = closuresByContributor(ctx);
@@ -66,39 +69,28 @@ export async function publishProfileSlices(world: World, dbSolved: Solved[], ext
   for (const k of new Set([...world.byHandle.keys(), ...world.events.keys(), ...closures.keys(), ...entries.keys()])) buckets[bucketOf(k)].push(k);
 
   await store.put(ESCROW, JSON.stringify({ at: now, r: world.escrowTable() }), { expirationTtl: KEEP_S });
-  const handles: string[] = [];
   let people = 0;
+  // Keep encoded arrays out of the asynchronous write frame. The compact wire format
+  // already selects the three merged entry fields, so no intermediate copies are needed.
+  const bodyFor = (i: number) => {
+    const h: Record<string, SliceJSON> = Object.create(null);
+    for (const k of buckets[i]) {
+      const s = profileSliceOf(ctx, k, closures.get(k) ?? []);
+      h[k] = encodeSlice(s, mergedOrder(entries.get(k) ?? []));
+      entries.delete(k);
+      people++;
+    }
+    return JSON.stringify({ at: now, n: BUCKETS, h });
+  };
   let next = 0;
   const worker = async () => {
     while (next < BUCKETS) {
-      const i = next++;
-      const h: Record<string, SliceJSON> = {};
-      for (const k of buckets[i]) {
-        const s = profileSliceOf(ctx, k, closures.get(k) ?? []);
-        const merged: MergedEntry[] = mergedOrder(entries.get(k) ?? []).map((e) => ({ pr: e.pr, id: e.id, merged_at: e.merged_at }));
-        // Only profiles with activity, not every PR author in the input.
-        if (s.name) handles.push(s.name);
-        h[k] = encodeSlice(s, merged);
-        people++;
-      }
-      await store.put(bucketKey(i), JSON.stringify({ at: now, n: BUCKETS, h }), { expirationTtl: KEEP_S });
+      const i = (start + next++) % BUCKETS;
+      await store.put(bucketKey(i), bodyFor(i), { expirationTtl: KEEP_S });
     }
   };
   await Promise.all(Array.from({ length: PUT_AT_ONCE }, worker));
-  // A single small projection alongside the slices. Search never reads all the
-  // buckets or builds the ledger. A failed write must not invalidate the slices.
-  await store.put(HANDLES, JSON.stringify({ at: now, handles }), { expirationTtl: KEEP_S }).catch(() => undefined);
   return people;
-}
-
-export async function readProfileHandles(): Promise<string[] | null> {
-  const text = await kv()?.get(HANDLES, { type: "text", cacheTtl: 60 });
-  if (!text) return null;
-  const data = JSON.parse(text);
-  const age = Date.now() - data?.at;
-  if (!Number.isFinite(data?.at) || age < 0 || age > MAX_AGE_MS || !Array.isArray(data.handles)
-    || !data.handles.every((h: unknown) => typeof h === "string")) return null;
-  return data.handles;
 }
 
 export type ReadSlice = { at: number; slice: ProfileSlice; merged: MergedEntry[] };

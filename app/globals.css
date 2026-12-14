@@ -354,7 +354,7 @@ html, body { overflow-x: clip; }
 @media (max-width: 560px) { .pactions { flex-direction: column; } .pactions .prompt { min-width: 0; max-width: 100%; width: 100%; } .pactions .btn { justify-content: center; } .timeline text { font-size: 22px; } }
 
 /* accent touches (favicon blue) */
-.tab[aria-pressed="true"], .tab[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
 .diff i b { background: var(--accent); }
 .rec .k, .panel h4, .panel h2 { color: var(--accent); }

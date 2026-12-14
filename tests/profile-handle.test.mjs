@@ -138,3 +138,34 @@ test("the contribution line separates steps and statements under review from con
   assert.equal(proofBreakdown(counts), "26 reduction steps · 4 accepted proofs awaiting statement review");
   assert.equal(proofBreakdown({ ...counts, open: 1, step: 0, pending: 0 }), "1 open problem solved");
 });
+
+test("exact contributor lookup uses public activity and distinguishes incomplete reads", async () => {
+  const { registerHooks } = await import("node:module");
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (name === "@/lib/db") return { shortCircuit: true, url: new URL("data:text/javascript," + encodeURIComponent(`
+        export const getLeaderboard2 = async () => [{handle:"AbelCz"}];
+        export const getProfileRead = async (h) => ({
+          ok: h !== "partial",
+          value: h === "offline" ? null : {
+            claims: 0, events: [], points: 0, solutions: h === "ilakkmanoharan" ? [{points:0}] : []
+          }
+        });
+      `)).href };
+      return next(name.startsWith("@/") ? new URL("../" + name.slice(2) + ".ts", import.meta.url).href : name, context);
+    },
+  });
+  try {
+    const { GET } = await import("../app/api/contributors/route.ts");
+    const lookup = (query) => GET(new Request("https://example.test/api/contributors?" + query));
+    for (const query of ["q=a", "handle=", "handle=-bad", "handle=" + "a".repeat(40)]) {
+      assert.equal((await lookup(query)).status, 400);
+    }
+    for (const [asked, handle] of [["ilakkmanoharan", "ilakkmanoharan"], ["abelcz", "AbelCz"], ["ilakk", null]]) {
+      assert.deepEqual(await (await lookup("handle=" + asked)).json(), { handle });
+    }
+    for (const h of ["offline", "partial"]) assert.equal((await lookup("handle=" + h)).status, 503);
+  } finally {
+    hooks.deregister();
+  }
+});
