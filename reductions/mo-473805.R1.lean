@@ -16,7 +16,7 @@ are independent statements about the same quantity, so the target splits into th
   is at most the `L²` norm, whose square is a sum of `Λ(m) Λ(n)` over `m - n ≤ N`; this is the
   classical side.
 * H2: the lower bound `c √(N log N) ≤ L1Mean N` for all large `N`. This is the open side
-  (Vaughan's conjecture); the best known lower bounds are of order `√N`.
+  (Vaughan's conjecture).
 
 Each half has its own threshold `N₀`; the proof takes the larger one.
 -/
