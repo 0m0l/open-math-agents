@@ -2461,6 +2461,360 @@ theorem reduced_modulus_dvd_divisor_product (hu : 0 < u) (hT : 0 < T)
   have hcop2 : Nat.Coprime m p := by rw [Nat.Coprime, Nat.gcd_comm]; exact hcop
   exact Nat.Coprime.dvd_of_dvd_mul_left hcop2 hm
 
+
+
+/-- For a prime `p` not dividing `y`, some `k` makes `p` divide `x + k*y`. -/
+theorem exists_k_of_not_dvd {p x y : ℕ} (hp : p.Prime) (hy : ¬ p ∣ y) :
+    ∃ k : ℕ, p ∣ x + k * y := by
+  have : Fact p.Prime := ⟨hp⟩
+  have : NeZero p := ⟨hp.ne_zero⟩
+  have hyne : (y : ZMod p) ≠ 0 := by
+    intro hz
+    apply hy
+    have h1 : ((y : ℤ) : ZMod p) = 0 := by rw [Int.cast_natCast]; exact hz
+    exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd (y : ℤ) p).mp h1
+  set kk : ZMod p := -((x : ZMod p)) * ((y : ZMod p))⁻¹
+  have hx : (x : ZMod p) + kk * (y : ZMod p) = 0 := by
+    have hy' : (y : ZMod p) * ((y : ZMod p))⁻¹ = 1 := mul_inv_cancel₀ hyne
+    dsimp [kk]
+    linear_combination (-((x : ZMod p))) * hy'
+  refine ⟨kk.val, ?_⟩
+  have hk : ((kk.val : ℕ) : ZMod p) = kk := ZMod.natCast_zmod_val kk
+  have h : (((x + kk.val * y : ℕ) : ℤ) : ZMod p) = 0 := by
+    rw [Int.cast_natCast]
+    push_cast
+    rw [hk]
+    exact hx
+  exact_mod_cast (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp h
+
+/-- **The reduced lane has gcd one.**  If the gcd of `A + k*B` and `M + k*T` is constant, then
+the reduced progressions `A/d + k*(B/d)` and `M/d + k*(T/d)` are coprime for every `k`. -/
+theorem reduced_gcd_one {A B M T d : ℕ} (hT : 0 < T) (hd : d = (A.gcd M).gcd (B.gcd T))
+    (hconst : ∀ k, (A + k*B).gcd (M + k*T) = d) (k : ℕ) :
+    (A/d + k*(B/d)).gcd (M/d + k*(T/d)) = 1 := by
+  have hred := gcd_reduce (A:=A) (B:=B) (M:=M) (T:=T) k
+  rw [← hd, hconst k] at hred
+  have hdpos : 0 < d := by
+    rw [hd]
+    exact Nat.gcd_pos_of_pos_right _ (Nat.gcd_pos_of_pos_right _ hT)
+  have h1 : d * ((A/d + k*(B/d)).gcd (M/d + k*(T/d))) = d * 1 := by
+    rw [← hred, Nat.mul_one]
+  exact Nat.eq_of_mul_eq_mul_left hdpos h1
+
+/-- **Condition (i) of the exact criterion.**  Let the lane gcd be constant and write
+`d = gcd (gcd A M) (gcd B T)`.  Every prime dividing both reduced data `M/d` and `T/d` divides
+the reduced slope `B/d` and does not divide the reduced value `A/d`. -/
+theorem prime_dvd_reduced_slope_of_gcd_mt {A B M T d : ℕ} (hT : 0 < T)
+    (hd : d = (A.gcd M).gcd (B.gcd T))
+    (hconst : ∀ k, (A + k*B).gcd (M + k*T) = d)
+    {p : ℕ} (hp : p.Prime) (hpm : p ∣ M/d) (hpt : p ∣ T/d) :
+    p ∣ B/d ∧ ¬ p ∣ A/d := by
+  have hred := fun k => reduced_gcd_one (A:=A) (B:=B) (M:=M) (T:=T) (d:=d) hT hd hconst k
+  refine ⟨?_, ?_⟩
+  · by_contra hnb
+    obtain ⟨k, hk⟩ := exists_k_of_not_dvd (x := A/d) (y := B/d) hp hnb
+    have hmkt : p ∣ M/d + k*(T/d) := by
+      have h2 : p ∣ k*(T/d) := dvd_mul_of_dvd_right hpt k
+      exact dvd_add hpm h2
+    have hgk : p ∣ (A/d + k*(B/d)).gcd (M/d + k*(T/d)) := Nat.dvd_gcd hk hmkt
+    rw [hred k] at hgk
+    exact hp.not_dvd_one hgk
+  · intro hpa
+    have hm0 : p ∣ M/d + 0*(T/d) := by simpa using hpm
+    have ha0 : p ∣ A/d + 0*(B/d) := by simpa using hpa
+    have hgk : p ∣ (A/d + 0*(B/d)).gcd (M/d + 0*(T/d)) := Nat.dvd_gcd ha0 hm0
+    rw [hred 0] at hgk
+    exact hp.not_dvd_one hgk
+
+/-- **Condition (ii) of the exact criterion (smoothness of the reduced determinant).**  With
+`d = gcd (gcd A M) (gcd B T)` and `W = (T/d)*(A/d) - (B/d)*(M/d)`, every prime factor of `W`
+divides the reduced period `T/d`.  This is strictly stronger than
+`prime_dvd_reduced_slope_of_const` (which only gives `p | B/d`). -/
+theorem prime_dvd_reduced_period_of_const {A B M T d : ℕ} (hT : 0 < T)
+    (hd : d = (A.gcd M).gcd (B.gcd T))
+    (hconst : ∀ k, (A + k*B).gcd (M + k*T) = d)
+    {p : ℕ} (hp : p.Prime)
+    (hpW : (p : ℤ) ∣ ((T/d : ℕ) : ℤ) * ((A/d : ℕ) : ℤ)
+          - ((B/d : ℕ) : ℤ) * ((M/d : ℕ) : ℤ)) :
+    p ∣ T/d := by
+  have hpb : p ∣ B/d := by
+    have h1 : (p : ℤ) ∣ ((T/((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+            * ((A/((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+          - ((B/((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+            * ((M/((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ) := by rw [← hd]; exact hpW
+    have h2 : ∀ k, (A + k*B).gcd (M + k*T) = (A.gcd M).gcd (B.gcd T) := by
+      intro k; rw [← hd]; exact hconst k
+    have h3 := prime_dvd_reduced_slope_of_const (A:=A) (B:=B) (M:=M) (T:=T) hT h2 hp h1
+    rwa [← hd] at h3
+  have hred := fun k => reduced_gcd_one (A:=A) (B:=B) (M:=M) (T:=T) (d:=d) hT hd hconst k
+  have hpta : p ∣ (T/d) * (A/d) := by
+    have hbm : p ∣ (B/d) * (M/d) := by
+      rw [mul_comm]; exact dvd_mul_of_dvd_right hpb (M/d)
+    have h2 : (p : ℤ) ∣ ((B/d : ℕ) : ℤ) * ((M/d : ℕ) : ℤ) := by exact_mod_cast hbm
+    have h3 := dvd_add hpW h2
+    have h4 : (p : ℤ) ∣ ((T/d : ℕ) : ℤ) * ((A/d : ℕ) : ℤ) := by
+      have e : (((T/d : ℕ) : ℤ) * ((A/d : ℕ) : ℤ)
+          - ((B/d : ℕ) : ℤ) * ((M/d : ℕ) : ℤ)) + ((B/d : ℕ) : ℤ) * ((M/d : ℕ) : ℤ)
+          = ((T/d : ℕ) : ℤ) * ((A/d : ℕ) : ℤ) := by ring
+      rw [e] at h3
+      exact h3
+    exact_mod_cast h4
+  by_cases hpa : p ∣ A/d
+  · by_contra hnt
+    obtain ⟨k, hk⟩ := exists_k_of_not_dvd (x := M/d) (y := T/d) hp hnt
+    have hakb : p ∣ A/d + k*(B/d) := by
+      have h2 : p ∣ k*(B/d) := dvd_mul_of_dvd_right hpb k
+      exact dvd_add hpa h2
+    have hgk : p ∣ (A/d + k*(B/d)).gcd (M/d + k*(T/d)) := Nat.dvd_gcd hakb hk
+    rw [hred k] at hgk
+    exact hp.not_dvd_one hgk
+  · exact (hp.dvd_mul.mp hpta).resolve_right hpa
+
+/-- **The head-lane form of condition (i).**  If the slope is `k*T` (the `k`-th lane after a
+flat lane), then `gcd (M/d) (T/d)` is coprime to the reduced value `A/d`. -/
+theorem head_lane_coprime {A M T k : ℕ} (hT : 0 < T)
+    (hconst : ∀ i, (A + i*(k*T)).gcd (M + i*T) = (A.gcd M).gcd T) :
+    ((M/((A.gcd M).gcd T)).gcd (T/((A.gcd M).gcd T))).Coprime
+      (A/((A.gcd M).gcd T)) := by
+  have hkT : (k*T).gcd T = T := Nat.gcd_eq_right (by rw [mul_comm]; exact dvd_mul_right T k)
+  set d := (A.gcd M).gcd T
+  have hd : d = (A.gcd M).gcd ((k*T).gcd T) := by rw [hkT]
+  have hconst' : ∀ i, (A + i*(k*T)).gcd (M + i*T) = d := hconst
+  by_contra hne
+  have hne' : ((M/d).gcd (T/d)).gcd (A/d) ≠ 1 := hne
+  obtain ⟨p, hp, hpdvd⟩ := Nat.exists_prime_and_dvd hne'
+  have hpm : p ∣ M/d := (hpdvd.trans (Nat.gcd_dvd_left _ _)).trans (Nat.gcd_dvd_left _ _)
+  have hpt : p ∣ T/d := (hpdvd.trans (Nat.gcd_dvd_left _ _)).trans (Nat.gcd_dvd_right _ _)
+  have hpa : p ∣ A/d := hpdvd.trans (Nat.gcd_dvd_right _ _)
+  have h := (prime_dvd_reduced_slope_of_gcd_mt (A:=A) (B:=k*T) (M:=M) (T:=T) (d:=d)
+    hT hd hconst' hp hpm hpt).2
+  exact h hpa
+
+/-- A block of division lanes does not change a sum that only counts addition lanes. -/
+private theorem sum_block {f gg : ℕ → ℕ} {a b : ℕ} (hab : a ≤ b)
+    (h : ∀ i, a ≤ i → i < b → gg i ≠ 1) :
+    (Finset.range b).sum (fun i => if gg i = 1 then f i else 0) =
+      (Finset.range a).sum (fun i => if gg i = 1 then f i else 0) := by
+  induction b with
+  | zero =>
+    have ha : a = 0 := by omega
+    subst ha; rfl
+  | succ b ih =>
+    by_cases hab' : a ≤ b
+    · have hb : gg b ≠ 1 := h b hab' (by omega)
+      have ih' := ih hab' (fun i hi1 hi2 => h i hi1 (by omega))
+      simp only [Finset.sum_range_succ, if_neg hb, add_zero, ih']
+    · have ha : a = b + 1 := by omega
+      subst ha; rfl
+
+private theorem mul_pred_add {a x : ℕ} (ha : 1 ≤ a) : a * x = (a - 1) * x + x := by
+  calc a * x = ((a - 1) + 1) * x := by congr 1; omega
+    _ = (a - 1) * x + x := by ring
+
+/-- **A flat lane of value one cannot be followed by `R - 1` division lanes before the reset.**
+
+Let the flat adding lane `x0` have value `1`, let the next reset be at `x0+n`, and suppose the
+`R-1` lanes before the reset divide while the lane `x0+n-R` adds (that is, the trailing run of
+division lanes has length exactly `R-1`).  Then the excursion identity
+`1 + R*S1 + S2 = n*S1` collapses to `1 = sum_{j < n-R, j adding} (n-R-j) * P_j`; the term `j = 0`
+is `n-R`, so `n = R+1` and the only adding lanes are `0` and `1`.  That is the minimal
+excursion, which `min_excursion_false` excludes.  Hence for a flat value `1` the trailing run
+has at most `R-2` division lanes. -/
+theorem one_value_no_full_trail (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 n : ℕ} (hflat : (d x0).val = 0)
+    (hadd0 : ∀ k, (sequence R u (N+x0+k*T)).gcd (N+x0+k*T+2) = 1)
+    (hval : sequence R u (N+x0) = 1)
+    (hlanes : ∀ j, j < n → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1))
+    (hres : 0 < (d (x0+n)).val ∧ (d (x0+n+1)).val = 0 ∧
+      T * sequence R u (N+(x0+n)) = (d (x0+n)).val * (N+(x0+n)+2))
+    (hdiv : ∀ i, 1 ≤ i → i ≤ R - 1 → ∃ g, 2 ≤ g ∧
+        ∀ k, (sequence R u (N+(x0+(n-i))+k*T)).gcd (N+(x0+(n-i))+k*T+2) = g)
+    (haddR : ∀ k, (sequence R u (N+(x0+(n-R))+k*T)).gcd (N+(x0+(n-R))+k*T+2) = 1) :
+    False := by
+  let A : ℕ → ℕ := fun j => sequence R u (N + (x0 + j))
+  let M : ℕ → ℕ := fun j => N + (x0 + j) + 2
+  let g : ℕ → ℕ := fun j => (A j).gcd (M j)
+  let P : ℕ → ℕ := fun j => (Finset.range j).prod (fun i => g i)
+  let S1 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then P i else 0)
+  let S2 : ℕ → ℕ := fun j => (Finset.range j).sum (fun i => if g i = 1 then i * P i else 0)
+  have hS1 : ∀ j, S1 (j+1) = S1 j + (if g j = 1 then P j else 0) :=
+    fun j => by simp [S1, Finset.sum_range_succ]
+  have hS2 : ∀ j, S2 (j+1) = S2 j + (if g j = 1 then j * P j else 0) :=
+    fun j => by simp [S2, Finset.sum_range_succ]
+  -- the excursion identity
+  obtain ⟨_, _, hid, hnR⟩ := excursion_scaled (R:=R) (u:=u) (T:=T) (N:=N) (d:=d)
+    hu hT hper haff hflat hlanes hres.2.2
+  dsimp only at hid hnR
+  -- the divisors of the lanes involved
+  have hg0 : g 0 = 1 := by
+    have h := hadd0 0
+    simpa [g, A, M] using h
+  have hgR : g (n-R) = 1 := by
+    have h := haddR 0
+    simpa [g, A, M] using h
+  have hgdiv : ∀ i, 1 ≤ i → i ≤ R - 1 → g (n-i) ≠ 1 := by
+    intro i hi1 hi2
+    obtain ⟨gg, hgg2, hgg⟩ := hdiv i hi1 hi2
+    have h := hgg 0
+    simp only [zero_mul, add_zero] at h
+    have hgj : g (n-i) = gg := by simpa [g, A, M] using h
+    omega
+  -- the trailing block of division lanes
+  have hblock : ∀ i, n - R + 1 ≤ i → i < n → g i ≠ 1 := by
+    intro i hi1 hi2
+    have h := hgdiv (n - i) (by omega) (by omega)
+    have e : n - (n - i) = i := by omega
+    rwa [e] at h
+  have eS1 : S1 n = S1 (n-R+1) :=
+    sum_block (f := P) (gg := g) (a := n-R+1) (b := n) (by omega) hblock
+  have eS2 : S2 n = S2 (n-R+1) :=
+    sum_block (f := fun i => i * P i) (gg := g) (a := n-R+1) (b := n) (by omega) hblock
+  have eS1R : S1 (n-R+1) = S1 (n-R) + P (n-R) := by
+    have h := hS1 (n-R)
+    rwa [if_pos hgR] at h
+  have eS2R : S2 (n-R+1) = S2 (n-R) + (n-R) * P (n-R) := by
+    have h := hS2 (n-R)
+    rwa [if_pos hgR] at h
+  -- `1 + S2 (n-R) = (n-R) * S1 (n-R)`
+  have hA0 : A 0 = 1 := by
+    have h : A 0 = sequence R u (N + x0) := by simp [A]
+    rw [h]; exact hval
+  have hid2 : A 0 + R * S1 n + S2 n = n * S1 n := hid
+  have hid' : 1 + S2 (n-R) = (n-R) * S1 (n-R) := by
+    have h1 := hid2
+    rw [hA0, eS1, eS2, eS1R, eS2R] at h1
+    have hn : (n - R) + R = n := by omega
+    have h2 : 1 + R * S1 (n-R) + S2 (n-R) + ((n - R) + R) * P (n-R) =
+        n * S1 (n-R) + n * P (n-R) := by linear_combination h1
+    rw [hn] at h2
+    have h3 : 1 + R * S1 (n-R) + S2 (n-R) = n * S1 (n-R) := Nat.add_right_cancel h2
+    have h4 : n * S1 (n-R) = (n - R) * S1 (n-R) + R * S1 (n-R) := by
+      calc n * S1 (n-R) = ((n - R) + R) * S1 (n-R) := by congr 1; omega
+        _ = (n - R) * S1 (n-R) + R * S1 (n-R) := by ring
+    rw [h4] at h3
+    have h5 : 1 + S2 (n-R) + R * S1 (n-R) =
+        (n - R) * S1 (n-R) + R * S1 (n-R) := by linear_combination h3
+    exact Nat.add_right_cancel h5
+  -- the bound `S2 j ≤ (j-1) * S1 j`
+  have hS2le : ∀ j, S2 j ≤ (j - 1) * S1 j := by
+    intro j
+    induction j with
+    | zero => simp [S1, S2]
+    | succ j ih =>
+      have h1 : S2 j ≤ j * S1 j := by
+        calc S2 j ≤ (j - 1) * S1 j := ih
+          _ ≤ j * S1 j := Nat.mul_le_mul_right (S1 j) (by omega)
+      by_cases hg1 : g j = 1
+      · rw [hS1, hS2, if_pos hg1, if_pos hg1, Nat.add_sub_cancel]
+        calc S2 j + j * P j ≤ j * S1 j + j * P j := Nat.add_le_add_right h1 _
+          _ = j * (S1 j + P j) := by ring
+      · rw [hS1, hS2, if_neg hg1, if_neg hg1, Nat.add_sub_cancel]
+        simp only [Nat.add_zero]
+        exact h1
+  have hS1le : S1 (n-R) ≤ 1 := by
+    have h := hS2le (n-R)
+    have h3 : (n-R) * S1 (n-R) = (n-R-1) * S1 (n-R) + S1 (n-R) :=
+      mul_pred_add (by omega)
+    have h4 : 1 + (n-R-1) * S1 (n-R) ≥ (n-R) * S1 (n-R) := by
+      have h5 : 1 + S2 (n-R) = (n-R) * S1 (n-R) := hid'
+      omega
+    rw [h3] at h4
+    omega
+  have hS1ge : 1 ≤ S1 (n-R) := by
+    have hmem : 0 ∈ Finset.range (n-R) := Finset.mem_range.mpr (by omega)
+    have hterm : (if g 0 = 1 then P 0 else 0) = 1 := by rw [if_pos hg0]; simp [P]
+    calc 1 = (if g 0 = 1 then P 0 else 0) := hterm.symm
+      _ ≤ S1 (n-R) := Finset.single_le_sum
+          (f := fun i => if g i = 1 then P i else 0) (fun _ _ => Nat.zero_le _) hmem
+  have hS1eq : S1 (n-R) = 1 := le_antisymm hS1le hS1ge
+  -- every lane between `0` and `n-R` divides
+  have hrest : (Finset.range (n-R-1)).sum (fun i => if g (i+1) = 1 then P (i+1) else 0) = 0 := by
+    have e : S1 (n-R) = (Finset.range (n-R-1)).sum (fun i => if g (i+1) = 1 then P (i+1) else 0)
+        + (if g 0 = 1 then P 0 else 0) := by
+      dsimp [S1]
+      have h : n - R = (n - R - 1) + 1 := by omega
+      conv_lhs => rw [h]
+      exact Finset.sum_range_succ' (fun i => if g i = 1 then P i else 0) (n-R-1)
+    have hterm : (if g 0 = 1 then P 0 else 0) = 1 := by rw [if_pos hg0]; simp [P]
+    rw [hterm, hS1eq] at e
+    omega
+  have hPpos : ∀ j, 0 < P j := by
+    intro j
+    apply Finset.prod_pos
+    intro i _
+    exact Nat.gcd_pos_of_pos_right _ (by dsimp [M]; omega)
+  have hgmid : ∀ j, 1 ≤ j → j < n - R → g j ≠ 1 := by
+    intro j hj1 hj2
+    have hmem : j - 1 ∈ Finset.range (n-R-1) := Finset.mem_range.mpr (by omega)
+    have hterm := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => Nat.zero_le _)).mp hrest
+      (j-1) hmem
+    have e : j - 1 + 1 = j := by omega
+    rw [e] at hterm
+    by_contra h1
+    rw [if_pos h1] at hterm
+    have := hPpos j
+    omega
+  -- `S2 (n-R) = 0`, hence `n = R + 1`
+  have hS2zero : S2 (n-R) = 0 := by
+    dsimp [S2]
+    have h : n - R = (n - R - 1) + 1 := by omega
+    conv_lhs => rw [h]
+    rw [Finset.sum_range_succ']
+    have h1 : (Finset.range (n-R-1)).sum
+        (fun i => if g (i+1) = 1 then (i+1) * P (i+1) else 0) = 0 := by
+      apply Finset.sum_eq_zero
+      intro i hi
+      have hi' : i < n - R - 1 := Finset.mem_range.mp hi
+      have hgi : g (i+1) ≠ 1 := hgmid (i+1) (by omega) (by omega)
+      rw [if_neg hgi]
+    rw [h1]
+    simp [hg0]
+  have hnR1 : n = R + 1 := by
+    have h := hid'
+    rw [hS2zero, hS1eq] at h
+    omega
+  -- the excursion is minimal
+  have hadd1 : ∀ k, (sequence R u (N+(x0+1)+k*T)).gcd (N+(x0+1)+k*T+2) = 1 := by
+    rcases hlanes 1 (by omega) with ⟨gg, hgg2, hgg⟩ | hadd
+    · exfalso
+      have h := hgg 0
+      simp only [zero_mul, add_zero] at h
+      have hgj : g 1 = gg := by simpa [g, A, M] using h
+      have h1 : g 1 = 1 := by
+        have : g (n-R) = 1 := hgR
+        rwa [show n - R = 1 by omega] at this
+      omega
+    · exact hadd
+  have hdivs : ∀ j, 2 ≤ j → j ≤ R → ∃ gg, 2 ≤ gg ∧
+      ∀ k, (sequence R u (N+(x0+j)+k*T)).gcd (N+(x0+j)+k*T+2) = gg := by
+    intro j hj1 hj2
+    rcases hlanes j (by omega) with ⟨gg, hgg2, hgg⟩ | hadd
+    · exact ⟨gg, hgg2, hgg⟩
+    · exfalso
+      have h := hadd 0
+      simp only [zero_mul, add_zero] at h
+      have hgj : g j = 1 := by simpa [g, A, M] using h
+      have hne : g j ≠ 1 := by
+        have h := hgdiv (n - j) (by omega) (by omega)
+        have e : n - (n - j) = j := by omega
+        rwa [e] at h
+      exact hne hgj
+  have hres' : 0 < (d (x0+R+1)).val ∧ (d (x0+R+2)).val = 0 ∧
+      T * sequence R u (N+(x0+R+1)) = (d (x0+R+1)).val * (N+(x0+R+1)+2) := by
+    have e1 : x0 + R + 1 = x0 + n := by omega
+    have e2 : x0 + R + 2 = x0 + n + 1 := by omega
+    rcases hres with ⟨h1, h2, h3⟩
+    refine ⟨?_, ?_, ?_⟩
+    · rw [e1]; exact h1
+    · rw [e2]; exact h2
+    · rw [e1]; exact h3
+  exact min_excursion_false (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hR hu hT hper haff
+    hflat hadd0 hadd1 hdivs hres'
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
