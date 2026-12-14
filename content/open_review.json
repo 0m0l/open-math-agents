@@ -38560,6 +38560,35 @@
     "https://mathoverflow.net/a/497834"
    ],
    "note": "The question (Santi Spadaro, 2017) is: is there a normal space with a G_delta-diagonal which is not submetrizable? The statement asks for a type X with a topology that is NormalSpace, whose diagonal is IsGdelta in X x X, and which has no coarser metrizable topology (in Mathlib's order the coarser topology is the larger one, t <= t', as the docstring says and as the proof uses). NormalSpace has no separation axiom, but a G_delta-diagonal forces T1, so the space is T4 and Tychonoff, as the question intends. The docstring says the possibly stronger ccc variant from the post is not stated; that is the secondary question, and the title question is stated as asked, which addresses the auto flag. The proof (393 lines, no sorry, axiom, native_decide or metaprogramming) builds a Bing-type space in ZFC: points of P = Set(Set(N x N)) are coded by the coordinates 'p in A' for all subsets A of P and 'r = p' for (r,n) in P x N, and the remaining points are isolated codes e with, for each r, some e(r,n) = false and only finitely many r with e(r,0) = true. Every subset of P is cut out by a clopen coordinate, which gives normality; the sets W_n(p) (coordinates (p,0..n) true) give countably many open sets whose intersection is the diagonal; and if a coarser metric existed, a counting lemma on finite supports of balls produces, inside any uncountable set of P-points, two points with a common isolated point near both, so P would be separable in the metric and inject into Set(N x N), contradicting Cantor's theorem. I read the whole proof and the argument is correct. Novelty: the only answer on the page (Jakobian, 2025) proves submetrizability of strongly collectionwise normal spaces and gives a submetrizable example, so it does not answer the question; web searches found no normal non-submetrizable space with a G_delta-diagonal in the literature (the standard examples, the Mrowka space and Buzyakova's spaces, are not normal). The catalogue PR 188794 is a batch whose merge commit does not contain this proof file; the proof on main was added by commit 9a80496 in PR 243648. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "mo-212974": {
+   "date": "2026-12-13",
+   "pr": 277907,
+   "evidence": [
+    "https://mathoverflow.net/questions/212974",
+    "https://mathoverflow.net/posts/212974/comments",
+    "https://arxiv.org/abs/1507.08709"
+   ],
+   "note": "The question (Ilan Barnea, 2015) asks whether there is a standard model structure on Top, i.e. one whose weak equivalences are the weak homotopy equivalences, with more cofibrations than the Mixed (Cole) model structure, whose fibrations are the Hurewicz fibrations. The statement asks for a Mathlib ModelCategory on TopCat (all topological spaces) whose weak equivalences are exactly the weak homotopy equivalences (bijections on path components and on all based homotopy classes GenLoop of positive dimension at every base point) and whose cofibrations strictly contain the Mixed cofibrations, defined as the maps with the left lifting property against Hurewicz fibrations (homotopy lifting against Z -> Z x I for every space Z) that are weak equivalences; this matches the question and its definitions. The proof (PR 277907, 2063 lines, no sorry, axiom, native_decide or other escape hatch) builds a genuine model structure: fibrations are the Hurewicz fibrations that also have the right lifting property against the fold map from the indiscrete two-point space to a point (fibres separate topologically indistinguishable points), cofibrations are the maps with the left lifting property against those fibrations that are weak equivalences, and all model axioms are proved, including both factorizations (a small-object style cell attachment along cubes with a sequential colimit, and a fibre-separating factorization of Hurewicz fibrations). The fold map is a cofibration of the new structure but not a Mixed cofibration (it does not lift against itself, an acyclic Hurewicz fibration), so the inclusion is strict. The construction uses non-T0 spaces, which belong to Top as in the question (all topological spaces, as in the nLab model structures it cites), so it answers the question as posed, though not the restricted version for nicer spaces. The MathOverflow page has no answer; the comments only sketch a conditional approach (Rosicky-Tholen left-determined model structures under Vopenka's principle) whose gaps the asker points out. Web searches for standard model structures on Top with more cofibrations than the mixed one found no earlier construction. No earlier proof found as of this review; corrections welcome."
+  },
+  "arxiv-2601.16944": {
+   "date": "2026-12-13",
+   "pr": 96322,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/2601.16944",
+    "https://arxiv.org/abs/0710.5277"
+   ],
+   "note": "Bogo-Li (arXiv 2601.16944, introduction, Conjecture*) conjecture that for j = 1, 2 and every prime p != 2, 17, the partial Hasse polynomials of the double cover Pi_17 of the Teichmueller curve W_17 are self-reciprocal: ph(J) = J^n ph(1/J). They verified this for p <= 100. The statement encodes ph_{p,j}, for each root alpha of alpha^2 = alpha + 4 in a field of characteristic p, as the monic-normalised Cartier-Manin entry of y^2 = f(x) for the paper's model (eq. W17), homogenised in (t, s) with J = 1/t. The entry is the coefficient of x^{p-1}, x^{2p-2} (split) or x^{2p-1}, x^{p-2} (inert) in f^{(p-1)/2}, and the conclusion is reflect = itself. I checked that the coefficients A..G match the paper. I also checked that this model is exactly Bouw-Moller's family (arXiv 0710.5277, Sect. on W_17, apart from an evident sign typo in their constant term of c_2), in which dx/y and x dx/y are the real-multiplication eigenforms. The Hasse-Witt entries in that basis are the partial Hasse invariants (the paper itself recalls this from BPf), and the degrees 5(p-1)/2 - e reproduce the paper's formulas (p-3)/2, 3(p-1)/2, (3p-1)/2, (p-1)/2. The 16-line proof uses the s <-> t symmetry of the homogeneous quintic, which is Bouw-Moller's symmetry c_k(1/t) = t^{5-k} c_k(t), i.e. the deck involution of Pi_17 -> W_17 (s = (t^2+1)/2t). That symmetry swaps the coefficient indices k and D-k, which is self-reciprocity. Caveat: the identification of ph with the normalised Cartier-Manin entry is argued in the docstring, not formalised. Searched: arXiv (only v1 of the paper, 23 Jan 2026) and the web, with no later proof. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2602.06553": {
+   "date": "2026-12-13",
+   "pr": 208526,
+   "routine": true,
+   "evidence": [
+    "https://arxiv.org/abs/2602.06553"
+   ],
+   "note": "Conjecture 1 of Berczi (arXiv 2602.06553v1, Sect. 'Focused benchmark') says that on the monic family z^3 + g + z^2 h (dimension 4, p = 3, g in a Frobenius-flat plateau/cross regime), the clean lex tuple R_lex = (c1, ..., c5) satisfies bounded-delay descent (Definition: the best-so-far rank strictly improves within every m steps) for a universal window m. The statement encodes the toy simulator of Sect. 3, and I checked it against the text: center selection (pure base power of maximal exponent, else a minimal-degree base monomial, else z), the exceptional exponent exc (minimal pure z-power, else minimal degree), the boundary update, the rewrite e_v -> max(0, e_v + e_z - exc) with zero monomials dropped, c1 = f0 + 1/4 outside the monomial phase, and c2 = f14 (residualised base degree over e_z, or over f0, excluding the pure z^{f0} term). The focused regime is read as z^3 first, other terms of z-degree 0 or 2 and degree >= 3, with at least two competing pure base powers of exponent >= 6 divisible by 3. The disproof takes z^3 + x^6 + y^6 + x z^2, which is of the paper's benchmark shape (cf. its p3_A4_z2_initial_perturb cases). After step 1 the z^2 term fixes exc = 2, so c1 = 9/4 forever, and c2 = 0 at step 1. From step 7 on the state is z^3 x^2 y^3 -> x^2 y^3 z^Z plus z^2 in the z-chart, so c2 = 5/Z > 0, and no later rank lex-beats step 1. My own Python re-simulation from the paper's text agrees, and the violation persists if the x/y tie is broken the other way. A caveat for owners: the same literal simulator also makes the paper's own benchmark case z^3 + z^2 x + x^9 + y^6 + w^6 violate R_lex, so the conjecture as written appears simply false. Searched: arXiv (only v1, 6 Feb 2026) and the paper's own discussion; its earlier counterexample (Lemma) lies outside the focused family. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
   }
  },
  "flagged": {
@@ -74876,6 +74905,24 @@
     "https://mathoverflow.net/posts/100223/comments"
    ],
    "reason": "The question asks whether the space C^infty(S^1, M) of smooth loops in a Riemannian manifold admits a (pre)Hilbert manifold structure, having seen it treated as a pre-Hilbert, Banach or Frechet manifold in the literature. The formal statement instead proves that the Frechet space C^infty(S^1, R) is not normable: no seminorm on it is both dominated by finitely many sup-norms of derivatives and dominates every one of them (the proof tests sin(2 pi N t)). That is a classical textbook fact (an infinite-dimensional Frechet-Montel space is not normable), and it only rules out a normed model compatible with the Frechet topology. It does not address the question as asked: as Andrew Stacey's comment explains, the smooth loops are a dense subspace of Hilbert manifolds of Sobolev loops (e.g. H^1 loops), so they carry an induced pre-Hilbert structure with a weaker topology, and the real issue is how badly such incomplete models behave, not whether the Frechet topology is normable. The statement therefore formalizes a different, already well-known side fact rather than the question."
+  },
+  "mo-513950": {
+   "date": "2026-12-13",
+   "pr": 188536,
+   "evidence": [
+    "https://mathoverflow.net/questions/513950"
+   ],
+   "reason": "The question (MathOverflow 513950) asks whether the identification 'dual of the base-change isomorphism Omega_{X'/Y'} = p^*Omega_{X/Y} equals the differential dp' is stated or used explicitly in the literature (EGA, Stacks Project, a textbook) so that it can be cited, and whether there are subtleties without local freeness or for algebraic spaces or stacks; the asker says he has already checked the identity on affine charts by hand. The statement only formalizes that affine-chart check: for a pushout square of rings and a functional theta on Omega_{B/S}, composing with the Mathlib base-change equivalence tensorKaehlerEquiv and the map a |-> 1 (x) dA equals the derivation of theta restricted along A -> B. This is a definitional unfolding, closed by a single `aesop` (the tiny-proof auto-flag is accurate), and it says nothing about the literature reference or the subtleties the question actually asks about. The open question is not what is stated.",
+   "note": ""
+  },
+  "arxiv-2309.01594": {
+   "date": "2026-12-13",
+   "pr": 206805,
+   "evidence": [
+    "https://arxiv.org/abs/2309.01594"
+   ],
+   "reason": "Saunders (arXiv 2309.01594v3, Section 'Homotopy operators for the horizontal differential', and the abstract) conjectures that the global vertical tensors S_nabla can be used to construct a global homotopy operator for d_h. He offers 'a possible method': the series P_nabla = sum_r (-1)^r (m-q)!/(p(m-q+r+1) r!) (C o d_h^nabla)^r C S_nabla^{r+1}. The statement fixes exactly these displayed weights (m = 2, p = 1, input q = 1) for one connection on R^2 (only Gamma^0_11 = x_0) and asks for P d_h theta_I = theta_I on contact generators at the origin. The 109-character disproof decides the single entry I = J = (0,1), and that entry does not involve the connection at all. I re-implemented the statement's definitions in my own Python: the coefficients for (0,1) -> (0,1) are 3 and 6 both for this connection and for Gamma = 0, so the same failure occurs for the flat connection. In the flat case the construction reduces to the local operators S^i, for which the paper's Proposition (from Crampin-Saunders) gives a valid homotopy operator, and with recalibrated weights (1/2, -1/12, 1/144, -1/2880) my flat check passes for all multi-indices up to order 3. So the proof refutes the normalisation of the displayed coefficients (the paper's own Appendix A derives coefficients that do not match its displayed formula either), not the conjecture that vertical tensors define a global homotopy operator. That addresses the trivial_or_vacuous flag. (With the flat-calibrated weights, my re-implementation does show off-diagonal failures for this curved connection. A genuine refutation of the series shape may exist, but it is not what is stated or proved.)",
+   "note": ""
   }
  },
  "known": {
@@ -115615,6 +115662,127 @@
     "https://mathoverflow.net/a/403693"
    ],
    "reason": "The question is a reference request for a classical theorem of Klein and Nagata: for a field k of characteristic not 2 and a non-singular quadratic form Q in n >= 5 variables, k[X_1..X_n]/(Q) is a UFD. It is not an open problem, and it was settled on the page itself: abx's comment points to Hartshorne, Algebraic Geometry, Exercise II.6.5, and the answer by Mare (https://mathoverflow.net/a/403693) gives Theorem 8.2 of the TIFR lecture notes tifr30 and Theorem 60.12 of Scheja-Storch, Lehrbuch der Algebra II. The formal statement proves only a special case of this known theorem, namely isotropic forms in the normal form X_0 X_1 + sum a_j Y_j^2 (with m >= 3, all a_j nonzero), via Nagata's criterion applied to the prime X_0; anisotropic non-singular forms (which exist over fields such as Q or R in five or more variables) are not covered. The Lean proof is a new formalization of part of a classical result, not a new solution."
+  },
+  "mo-307929": {
+   "date": "2026-12-13",
+   "pr": 278049,
+   "evidence": [
+    "https://mathoverflow.net/questions/307929",
+    "https://mathoverflow.net/questions/307929#comment766285_307929",
+    "https://mathoverflow.net/posts/307929/comments",
+    "https://arxiv.org/abs/1606.00619"
+   ],
+   "reason": "MathOverflow 307929 is not an open problem. Mykola Pochekai writes out a short derivation and asks only whether it is correct: for a smooth compact Calabi-Yau dg algebra A of dimension w, the bimodule isomorphism A = A*[-w] gives RHom_{A^e}(A,A) = (A tensor^L_{A^e} A)*[-w], hence a relation between HH_i(A,A) and HH^{w+i}(A,A). The question was settled on the page in the comments. Pavel Safronov (comment 766285) notes that (HH_•(A,A))* = HH^•(A,A*) holds for any dg algebra, so the bimodule isomorphism A = A*[-d] identifies the dual of Hochschild homology with shifted Hochschild cohomology, and that the asker's calculation is correct apart from the missing dual. He also points to the right Calabi-Yau structures of Brav-Dyckerhoff (arXiv 1606.00619). The asker's last comment fixes the shift as (HH_i)* = HH^{i+w}. The Lean statement encodes this setting with semifree diagonal resolutions, a finite semifree homotopy retract (smooth), finite total cohomology (compact) and a nondegenerate pairing standing for A = A*[-w]. It asks for a vector-space isomorphism HH_i = HH^{w+i} in every degree. The proof (PR 278049, 1540 lines, no sorry, axiom or native_decide) follows exactly that argument: it identifies HH^{w+i} with the dual of HH_i, shows both are finite-dimensional from smoothness and compactness, and compares dimensions. This is a careful formalization of a standard computation that was already confirmed in the question's own comment thread, not a new result."
+  },
+  "arxiv-2609.13417": {
+   "date": "2026-12-13",
+   "pr": 130307,
+   "evidence": [
+    "https://arxiv.org/abs/2609.13417",
+    "https://raw.githubusercontent.com/1337isnot1337/solved-conjectures/main/results/caiolo-ferroni-hoster/FIRST-INDEX.md",
+    "https://raw.githubusercontent.com/1337isnot1337/solved-conjectures/main/HISTORY.md"
+   ],
+   "reason": "The statement faithfully encodes Badalov's remaining question (arXiv 2609.13417: 'the universal first-index inequality remains open'), namely whether c_0 c_2 <= c_1^2 holds for the ordinary inverse Kazhdan-Lusztig polynomial of every loopless matroid, using the Gao-Xie reciprocity to pin down Q. The disproof, however, is not new: its own header says the q = 17 counterexample and flag formulas are due to Cinna Davis and the Solved Conjectures contributors and adapt the MIT-licensed CaioloFerroniHoster formalization of the 1337isnot1337/solved-conjectures repository. That repository's FIRST-INDEX.md gives the rank-five hyperplane-coalescence family (Berczi-Coron-Eur-Li construction) with c_1^2 < c_0 c_2 for every prime power q >= 17, explicitly as an answer to Badalov's remaining question, and its HISTORY.md dates this entry 2026-11-27 UTC, before the proof merged here on 2026-12-02. The result was therefore already settled elsewhere.",
+   "note": ""
+  },
+  "arxiv-1904.06426": {
+   "date": "2026-12-13",
+   "pr": 244552,
+   "evidence": [
+    "https://arxiv.org/abs/1904.06426",
+    "https://github.com/google-deepmind/formal-conjectures/pull/6966",
+    "https://raw.githubusercontent.com/azakhtyamov/atiyah-sutcliffe-disproof/6d837898caee85aee956e6ee643dde59b307a5a1/AtiyahSutcliffeDisproof.lean"
+   ],
+   "reason": "Malkoun's rank conjecture (arXiv 1904.06426) is, in his words, a generalization of the Atiyah-Sutcliffe problem to a Lie-theoretic setting: for type A_{n-1} with the first fundamental weight, the Weyl orbit has n elements, the columns are the n Atiyah point polynomials prod_{j != k}(u_kj X - v_kj) of the configuration, and the collinear rank is n, so the conjecture there is exactly Atiyah-Sutcliffe Conjecture 1 (linear independence for every configuration of n distinct points). The disproof in PR 244552 (opened 10 December 2026) works precisely in this case: type A_76, weight omega_1, a planar 77-point family whose coefficient determinant changes sign, so by continuity a configuration with dependent polynomials exists. Atiyah-Sutcliffe Conjecture 1 had already been refuted before this PR: formal-conjectures PR 6966 of 8 October 2026 marks AtiyahSutcliffe.conjecture_one solved, linking a Lean proof (azakhtyamov/atiyah-sutcliffe-disproof, axioms propext, Classical.choice, Quot.sound only) of an explicit injective 46-point configuration in R^3 whose point polynomials are linearly dependent. That earlier counterexample already refutes Malkoun's conjecture in the same (A_{n-1}, omega_1) case, so the falsity of the conjecture was known before this proof.",
+   "note": ""
+  },
+  "arxiv-1809.01340": {
+   "date": "2026-12-13",
+   "pr": 143556,
+   "evidence": [
+    "https://arxiv.org/abs/1809.01340",
+    "https://raw.githubusercontent.com/1337isnot1337/solved-conjectures/main/results/defant-engen-miller-lassalle/README.md",
+    "https://raw.githubusercontent.com/1337isnot1337/solved-conjectures/main/HISTORY.md"
+   ],
+   "reason": "The statement encodes Conjecture 7.1 of Defant, Engen and Miller (arXiv 1809.01340): for each k the counts A_{k+1}(l) of uniquely sorted permutations of [2k+1] (exactly one preimage under West's stack-sorting map) with first entry l form a log-concave sequence. The proof merged in PR 143556 (3 December 2026) states in its header 'External proof and source credit: https://itsdavis.com/solved-conjectures/results/defant-engen-miller-lassalle/', and its interval-certificate structure follows that external work. The 1337isnot1337/solved-conjectures repository lists 'Defant-Engen-Miller's Lassalle refinement conjecture: Proves strict log-concavity in every nontrivial row of the first-value refinement of the Lassalle sequence' under its 2026-11-24 history entry, with Lean verification entries dated 2026-11-25, all before the PR. The conjecture was therefore already proved elsewhere before this proof.",
+   "note": ""
+  },
+  "oeis-a152009": {
+   "date": "2026-12-13",
+   "pr": 52981,
+   "evidence": [
+    "https://oeis.org/A152009",
+    "https://github.com/dongxuelian2/oeis-papers/blob/main/papers/A214972-A152009/main.pdf",
+    "https://raw.githubusercontent.com/dongxuelian2/oeis-papers/main/papers/A214972-A152009/README.md"
+   ],
+   "reason": "The statement encodes Layman's conjecture in A152009 that iterating the (L)-sieve transform from any starting sequence converges (coordinatewise) to the triangular numbers, for every deletion set with infinite complement. This was already proved by Qichao Wang and Daoyu Dong, 'The L-Sieve, Triangular Stabilization, and the Jumps of A214972' (manuscript dated 26 October 2026 in the public dongxuelian2/oeis-papers repository): for every nonempty deletion set with infinite complement, the first k terms of the iterated transform are triangular after at most 2k-1 iterations. The OEIS entry now records 'The convergence conjecture is proved by Wang and Dong (2026)' and links the paper. The proof here was merged in PR 52981 on 29 November 2026, after that manuscript. The settled_check2 flag points the same way.",
+   "note": ""
+  },
+  "oeis-a079495": {
+   "date": "2026-12-13",
+   "pr": 50991,
+   "evidence": [
+    "https://oeis.org/A079495",
+    "https://github.com/dongxuelian2/oeis-papers/blob/main/papers/A079495/main.pdf",
+    "https://raw.githubusercontent.com/dongxuelian2/oeis-papers/main/README.md"
+   ],
+   "reason": "The statement encodes the A079495 conjecture that for every base b >= 2 the sum of squares of the base-b digits is equidistributed modulo b (natural density 1/b for each residue). This was already proved by Qichao Wang and Daoyu Dong, 'Squared Digit Sums Are Equidistributed Modulo Their Base' (manuscript dated 26 October 2026 in the public dongxuelian2/oeis-papers repository), which proves density 1/b for every residue class in every base b >= 2 and slope b for the corresponding sequences; the OEIS entry records 'The density and slope conjecture is proved in Wang and Dong (2026)' and links the paper. The proof here was merged in PR 50991 on 29 November 2026, after that manuscript.",
+   "note": ""
+  },
+  "oeis-a084030": {
+   "date": "2026-12-13",
+   "pr": 66588,
+   "evidence": [
+    "https://oeis.org/A084030",
+    "https://doi.org/10.5281/zenodo.24088120",
+    "https://zenodo.org/api/records/24088120"
+   ],
+   "reason": "The statement encodes Murthy's A084030 conjecture 'Only one term is zero': row n of A084029 has fewer than n positive n-digit multiples of n with digit sum n exactly when n = 2. This was already proved by Frederic Gaudin, 'Machine-checked proof of the unique-zero conjecture (OEIS A084030)', Zenodo record 24088120 published 9 November 2026, which proves that every row n >= 3 is full and that row 2 is the singleton {20}, with a Lean 4 artifact; the OEIS entry now marks the conjecture '[Proved in Gaudin (2026)]' and links that record. The proof here was merged in PR 66588 on 29 November 2026, after the Zenodo publication.",
+   "note": ""
+  },
+  "mo-99173": {
+   "date": "2026-12-13",
+   "pr": 192193,
+   "evidence": [
+    "https://mathoverflow.net/questions/99173",
+    "https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/LinearAlgebra/Charpoly/BaseChange.lean",
+    "https://github.com/leanprover-community/mathlib4/blob/master/Mathlib/RingTheory/TensorProduct/Basic.lean"
+   ],
+   "reason": "The question (MathOverflow 99173) asks whether alpha_* beta^* = gamma^* delta_* on K(C)^x for a Cartesian square of finite flat maps of proper curves; the asker writes 'I am sure this must be standard', and David Loeffler's comment fixes the pushforward as the norm. The statement reduces this to function fields: for finite extensions L/F and E/F and a unit c of L, the norm of 1 (x) c from E (x)_F L to E equals the image of N_{L/F}(c). This is the standard compatibility of the norm (a determinant) with base change, and the three-line proof (PR 192193) only rewrites with the existing Mathlib lemmas Algebra.baseChange_lmul (multiplication by 1 (x) f is the base change of multiplication by f) and LinearMap.det_baseChange (the determinant of a base-changed endomorphism is the image of the determinant). The identity was thus already established, as a library fact, before this proof; nothing new is proved.",
+   "note": ""
+  },
+  "arxiv-1805.08065": {
+   "date": "2026-12-13",
+   "pr": 247323,
+   "evidence": [
+    "https://arxiv.org/abs/1805.08065",
+    "https://arxiv.org/abs/2611.32669",
+    "https://raw.githubusercontent.com/openai/math/adc7f1241b42e322a6451854ab7e4b4c146bf78a/CONTENTS.md"
+   ],
+   "reason": "The statement encodes Iosevich-Passant's Conjecture 1.22 (arXiv 1805.08065): for every connected graph G on k+1 vertices and finite E in the plane with |E| = n, the number of G-distance vectors of tuples in E^{k+1} is >~ n^k (n^{k-eps} up to constants). The paper already shows (Theorem 'GenGraphErdosPin') that the pinned distance conjecture implies this via a spanning-tree argument, and the proof here (PR 247323, opened 10 December 2026) adapts OpenAI's 'The weak pinned planar distance theorem' (September 2026: all but o(n) points of an n-point planar set see at least n^{1-eps} distances), as its header says. This combination had already been carried out in print: Barnwal, Chen, Lee, Palsson, Pulver and Senger, arXiv 2611.32669 (24 November 2026), state that 'in the plane, the exponent |V(G)|-1 is known up to an arbitrarily small loss for every connected graph', prove a spanning-tree Proposition for any uniform pinned estimate, and apply it with OpenAI's weak pinned theorem to get |Delta_G(P)| >~ N^{|V(G)|-1-eps} for every connected G even for injective embeddings, which implies the stated bound. The conjecture was therefore settled before this proof.",
+   "note": ""
+  },
+  "Green97.green_97.variants.eberhard_manners_mrazovic": {
+   "date": "2026-12-13",
+   "pr": 186087,
+   "evidence": [
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/GreensOpenProblems/97.lean",
+    "https://arxiv.org/abs/1510.05987",
+    "https://github.com/lefttosolve2/open-math-agents/pull/186087"
+   ],
+   "reason": "The formal-conjectures declaration is tagged 'research solved'. It states the theorem of Eberhard, Manners and Mrazovic: for odd n, the number of pairs of bijections pi_1, pi_2 : {1..n} -> Z/nZ with pi_1 + pi_2 bijective is asymptotic to e^{-1/2} (n!)^3 / n^{n-1} (EMM19, Theorem 1.2; arXiv 1510.05987, J. Eur. Math. Soc. 2019, proved by a circle method on (Z/nZ)^n). The proof (6133 lines, added by PR 186087, MLGSW4G, merged 2026-12-06; traced via commit and PR search because merged_pr was null) formalizes that published circle-method argument, as its own docstrings say ('formalizing the exact discrete Fourier circle method of Eberhard, Manners, and Mrazovic'), via the complete-mapping normalization numAdditiveTriples n = n! * #complete mappings. So the result proved is a known published theorem, not an open problem.",
+   "note": ""
+  },
+  "Green95.green_95.variants.zakharov": {
+   "date": "2026-12-13",
+   "pr": 3689,
+   "evidence": [
+    "https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/GreensOpenProblems/95.lean",
+    "https://arxiv.org/abs/2402.10808",
+    "https://github.com/lefttosolve2/open-math-agents/pull/3689"
+   ],
+   "reason": "The formal-conjectures declaration is tagged 'research solved' and is Zakharov's theorem: for every base g >= 2 there is c > 0 such that, for all large X, at most X / log^c X integers n < X are sums of two positive base-g palindromes. This is D. Zakharov, 'Most integers are not a sum of two palindromes', arXiv 2402.10808 (Feb 2024; Math. Proc. Cambridge Philos. Soc.), Theorem 1, which answers the Baxter-Cilleruelo-Luca question. The site proof (added by PR 3689, marcusbuffett, merged 2026-11-27, and shortened by PR 154133 on 2026-12-04; traced via PR and commit search because merged_pr was null) is a self-contained digit-splitting and collision-counting argument with c = 1/32. It formalizes a published 2024 result, so the item is known, not new.",
+   "note": ""
   }
  },
  "reviewed": "2026-12-14"
