@@ -2148,6 +2148,159 @@ theorem head_lane_smooth (hT : 0 < T) (hu : 0 < u) (hR : 1 ≤ R)
   rw [← hfix, hB1'] at hqB
   exact hqB
 
+/-- **The value after `k` consecutive additions from a flat lane.**  With `c` the value of the
+flat lane and `M₀` its modulus, the value at the lane `x0+k` satisfies the subtraction free
+identity `2 * a(N+x0+k) + k = 2 * k * (N+x0+k+2) + (2 * c + k * (2R - k))`, so
+`2 * (a(N+x0+k) - k * (N+x0+k+2)) = 2 * c + k * (2R - 1 - k)`, i.e.
+`a(N+x0+k) - k * (N+x0+k+2) = c + kR - k(k+1)/2`: the modulus cancels. -/
+theorem head_value_form
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 k : ℕ} (hflat : (d x0).val = 0) (hk : k ≤ 2 * R)
+    (hadd : ∀ j, j < k → ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1) :
+    2 * sequence R u (N+(x0+k)) + k =
+      2 * k * (N+(x0+k)+2) + (2 * sequence R u (N+x0) + k * (2 * R - k)) := by
+  have hA : ∀ j, j ≤ k → 2 * sequence R u (N+(x0+j)) + j =
+      2 * sequence R u (N+x0) + j * (2 * (N+x0+2) + j + 2 * R) := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have e : x0 + 0 = x0 := by ring
+      rw [e]; ring
+    | succ j ih =>
+      intro hj
+      obtain ⟨_, hA'⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+        (x := x0+j) (hadd j (by omega))
+      have e : x0 + (j+1) = (x0 + j) + 1 := by ring
+      have eN : N + ((x0 + j) + 1) = N + (x0+j) + 1 := by ring
+      have hstep : sequence R u (N+(x0+j)+1) =
+          sequence R u (N+(x0+j)) + (N+(x0+j)+2) + R := by
+        rw [← eN]; exact hA'
+      have ih' := ih (by omega)
+      calc 2 * sequence R u (N+((x0+j)+1)) + (j+1)
+          = 2 * (sequence R u (N+(x0+j)) + (N+(x0+j)+2) + R) + (j+1) := by rw [eN, hstep]
+        _ = 2 * sequence R u (N+(x0+j)) + 2 * (N+(x0+j)+2) + 2 * R + (j+1) := by ring
+        _ = (2 * sequence R u (N+(x0+j)) + j) + 2 * (N+(x0+j)+2) + 2 * R + 1 := by ring
+        _ = (2 * sequence R u (N+x0) + j * (2 * (N+x0+2) + j + 2 * R))
+              + 2 * (N+(x0+j)+2) + 2 * R + 1 := by rw [ih']
+        _ = 2 * sequence R u (N+x0) + (j+1) * (2 * (N+x0+2) + (j+1) + 2 * R) := by ring
+  have hkA := hA k le_rfl
+  have hM : N+(x0+k)+2 = (N+x0+2) + k := by ring
+  rw [hM]
+  have hsub : k * (2 * R - k) = 2 * k * R - k * k := by
+    rw [Nat.mul_sub_left_distrib]; ring
+  have hkR : k * k ≤ 2 * k * R := by
+    have : k ≤ 2 * R := hk
+    calc k * k ≤ k * (2 * R) := Nat.mul_le_mul_left k this
+      _ = 2 * k * R := by ring
+  calc 2 * sequence R u (N+(x0+k)) + k
+      = 2 * sequence R u (N+x0) + k * (2 * (N+x0+2) + k + 2 * R) := hkA
+    _ = 2 * k * ((N+x0+2) + k) + (2 * sequence R u (N+x0) + k * (2 * R - k)) := by
+        zify [hkR] at hsub ⊢
+        push_cast at hsub ⊢
+        rw [hsub]; ring
+
+
+/-- **The sharpened smoothness along the whole head of an excursion.**  Let the flat lane `x0`
+be followed by `k` consecutive addition lanes and let the lane `x0+k` divide by the constant
+gcd `g ≥ 2`.  Then every prime factor of
+`(a(N+x0+k) - k * (N+x0+k+2)) / g` divides `k * T / g`.  By `head_value_form` the numerator is
+`c + kR - k(k+1)/2`, so this says that `(c + kR - k(k+1)/2) / g` is `(kT/g)`-smooth.
+
+For `k = 1` this is `head_lane_smooth`. -/
+theorem head_lane_smooth_k (hT : 0 < T) (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 k g : ℕ} (hflat : (d x0).val = 0) (hk : k + 1 ≤ 2 * R)
+    (hadd : ∀ j, j < k → ∀ i, (sequence R u (N+(x0+j)+i*T)).gcd (N+(x0+j)+i*T+2) = 1)
+    (hg : 2 ≤ g)
+    (hxk : ∀ i, (sequence R u (N+(x0+k)+i*T)).gcd (N+(x0+k)+i*T+2) = g) :
+    ∀ q : ℕ, q.Prime →
+      q ∣ (sequence R u (N+(x0+k)) - k * (N+(x0+k)+2)) / g → q ∣ k * T / g := by
+  let A := sequence R u (N+(x0+k))
+  let B := (d (x0+k)).val
+  let M := N+(x0+k)+2
+  have hB : B = k * T := by
+    have hB' : ∀ j, j ≤ k → (d (x0+j)).val = j * T := by
+      intro j
+      induction j with
+      | zero =>
+        intro _
+        have e : x0 + 0 = x0 := by ring
+        rw [e, Nat.zero_mul]; exact hflat
+      | succ j ih =>
+        intro hj
+        obtain ⟨hB1, _⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff
+          (x := x0+j) (hadd j (by omega))
+        have e : x0 + (j+1) = (x0 + j) + 1 := by ring
+        rw [e, hB1, ih (by omega)]; ring
+    exact hB' k le_rfl
+  have hgcd : ∀ i, (A + i*B).gcd (M + i*T) = g := by
+    intro i
+    have h := hxk i
+    have e1 : sequence R u (N+(x0+k)+i*T) = A + i*B :=
+      affine (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x0+k) i
+    have e2 : N+(x0+k)+i*T+2 = M + i*T := by dsimp [M]; ring
+    rw [e1, e2] at h
+    exact h
+  have hfix : g = (A.gcd M).gcd (B.gcd T) := fixed_divisor_eq hgcd
+  have hgdA : g ∣ A := by rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)
+  have hgdM : g ∣ M := by rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)
+  -- `g ∣ T`: the fixed divisor is `gcd (gcd A M) (gcd B T)`, and `gcd (kT) T = T`
+  have hgdT : g ∣ T := by
+    rw [hfix]
+    have h1 : B.gcd T = T := by
+      rw [hB]; exact Nat.gcd_eq_right (by rw [mul_comm]; exact dvd_mul_right T k)
+    rw [h1]
+    exact Nat.gcd_dvd_right _ _
+  set D := A - k * M
+  have hgdD : g ∣ D := by
+    have h1 : g ∣ A := hgdA
+    have h2 : g ∣ k * M := dvd_mul_of_dvd_right hgdM k
+    exact Nat.dvd_sub h1 h2
+  have hform := head_value_form (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hflat (by omega) hadd
+  have hY : k ≤ 2 * sequence R u (N+x0) + k * (2 * R - k) := by
+    have h1 : k * (2 * R - k) = k * (2 * R - 1 - k) + k := by
+      have h2 : 2 * R - k = (2 * R - 1 - k) + 1 := by omega
+      rw [h2, Nat.mul_add, mul_one]
+    rw [h1]; omega
+  have hle : k * M ≤ A := by
+    have h3 : 2 * A + k = 2 * (k * M) + (2 * sequence R u (N+x0) + k * (2 * R - k)) := by
+      dsimp [A, M]; rw [hform]; ring
+    omega
+  have hAD : A = k * M + D := by dsimp [D]; omega
+  have hdivA : A / g = (k * M) / g + D / g := by
+    rw [hAD]
+    exact Nat.add_div_of_dvd_left hgdD
+  have hdivkM : (k * M) / g = k * (M / g) := Nat.mul_div_assoc k hgdM
+  have hdivkT : (k * T) / g = k * (T / g) := Nat.mul_div_assoc k hgdT
+  intro q hq hqD
+  have hW : (q : ℤ) ∣ ((T / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+      * ((A / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+      - ((B / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ)
+        * ((M / ((A.gcd M).gcd (B.gcd T)) : ℕ) : ℤ) := by
+    rw [← hfix]
+    have hBdiv : B / g = k * (T / g) := by rw [hB, hdivkT]
+    have hnat : (T / g) * (A / g) = (B / g) * (M / g) + (T / g) * (D / g) := by
+      rw [hBdiv, hdivA, hdivkM]; ring
+    have hint : ((T / g : ℕ) : ℤ) * ((A / g : ℕ) : ℤ) - ((B / g : ℕ) : ℤ) * ((M / g : ℕ) : ℤ)
+        = (((T / g) * (D / g) : ℕ) : ℤ) := by
+      have hcast : (((T / g) * (A / g) : ℕ) : ℤ)
+          = (((B / g) * (M / g) + (T / g) * (D / g) : ℕ) : ℤ) := by rw [hnat]
+      push_cast at hcast ⊢
+      linarith
+    rw [hint]
+    have hqN : q ∣ (T / g) * (D / g) := dvd_mul_of_dvd_right hqD _
+    exact_mod_cast hqN
+  have hconst : ∀ i, (A + i*B).gcd (M + i*T) = (A.gcd M).gcd (B.gcd T) := by
+    intro i; rw [← hfix]; exact hgcd i
+  have hqB : q ∣ B / ((A.gcd M).gcd (B.gcd T)) :=
+    prime_dvd_reduced_slope_of_const (A := A) (B := B) (M := M) (T := T) hT hconst hq hW
+  rw [← hfix] at hqB
+  rw [hB] at hqB
+  exact hqB
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
