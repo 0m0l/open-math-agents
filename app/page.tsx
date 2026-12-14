@@ -1,4 +1,4 @@
-import { outcomeOf, recordedOutcome, shownSolved } from "@/lib/outcome";
+import { outcomeOf, shownSolved } from "@/lib/outcome";
 import Title from "@/components/Title";
 import Link from "@/components/Link";
 import CopyPrompt from "@/components/CopyPrompt";
@@ -15,7 +15,7 @@ import { physicsProblems } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
 import HomeDomains from "@/components/HomeDomains";
 import { PROBLEMS, META, SOURCES, FIELDS, search, withExcerpts, getProblem, prizeBoard, tally, sourceStats, type Problem } from "@/lib/catalog";
-import { getStats, readLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
+import { getStats, getLiveMap, getLeaderboard2, getCalendar, deskOnline } from "@/lib/db";
 import { MATH_PROMPT, SITE, REPO_URL } from "@/lib/site";
 import { jsonLd } from "@/lib/seocore";
 
@@ -82,11 +82,9 @@ const SITE_LD = jsonLd({
 });
 
 export default async function Home() {
-  const [stats, liveRead, leaders, cal, supporters] = await Promise.all([getStats(), readLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
-  const live = liveRead ?? new Map<string, number>();
+  const [stats, live, leaders, cal, supporters] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
   const today = cal[0];
-  const recorded = new Map(stats.solved.map((s) => [s.problem_id, s.polarity]));
-  const solved = new Set(recorded.keys());
+  const solved = new Set(stats.solved.map((s) => s.problem_id));
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
   const counted = tally(PROBLEMS, solved);
@@ -254,9 +252,8 @@ export default async function Home() {
           sources={SOURCES}
           fields={FIELDS}
           counts={META.counts}
-          resultsAvailable={stats.resultsAvailable}
-          bySource={stats.resultsAvailable ? sourceStats(solved) : undefined}
-          initial={{ total: initial.total, liveAvailable: liveRead !== null, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: shownSolved(solved, c.kind, c.id), resultLabel: recordedOutcome(c.kind, c.id, recorded.get(c.id)) })) }}
+          bySource={sourceStats(solved)}
+          initial={{ total: initial.total, items: (await withExcerpts(initial.items)).map((c) => ({ ...c, liveAgents: live.get(c.id) ?? 0, solved: shownSolved(solved, c.kind, c.id) })) }}
         />
       </section>
     </main>

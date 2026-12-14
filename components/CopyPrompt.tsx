@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 
 export default function CopyPrompt({ text, label = "Copy" }: { text: string; label?: string }) {
   const code = useRef<HTMLElement>(null);
+  const request = useRef(0);
   const [message, setMessage] = useState("");
   return (
     <div className="prompt">
@@ -10,10 +11,13 @@ export default function CopyPrompt({ text, label = "Copy" }: { text: string; lab
       <button
         type="button"
         onClick={async () => {
+          const id = ++request.current;
+          setMessage("");
           try {
             await navigator.clipboard.writeText(text);
-            setMessage("Copied to clipboard.");
+            if (request.current === id) setMessage("Copied to clipboard.");
           } catch {
+            if (request.current !== id) return;
             if (code.current) {
               const range = document.createRange();
               range.selectNodeContents(code.current);

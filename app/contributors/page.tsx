@@ -34,7 +34,7 @@ export default async function Contributors({ searchParams }: Props) {
       </p>
       <div className="tabs">
         {WINDOWS.map(([k, label]) => (
-          <Link key={k} href={k === "all" ? "/contributors" : `/contributors?window=${k}`} className="tab" aria-current={w === k ? "page" : undefined} style={{ textDecoration: "none" }}>{label}</Link>
+          <Link key={k} href={k === "all" ? "/contributors" : `/contributors?window=${k}`} className="tab" aria-pressed={w === k} style={{ textDecoration: "none" }}>{label}</Link>
         ))}
       </div>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}

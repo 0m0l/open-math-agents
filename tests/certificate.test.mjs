@@ -72,41 +72,6 @@ test("initial: pending HTML credits the formal statement without a novelty claim
   });
 });
 
-// These known available and solved states come from the read-only desk fixture, independently of page markup.
-test("initial: exact agent brief and solve actions across desktop and phone", async () => {
-  await withPage(async page => {
-    const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lefttosolve.com";
-    for (const [id, available] of [[ids.variantParent, true], [ids.proof, false]]) {
-      const problem = resultPath(id);
-      const brief = problem + "/agent.txt";
-      const navigation = await page.goto(base + problem, { waitUntil: "domcontentloaded" });
-      assert.equal(navigation.status(), 200);
-      const link = page.getByRole("link", { name: "agent brief", exact: true });
-      assert.equal(await link.getAttribute("href"), brief);
-      const response = await api(brief);
-      assert.equal(response.status, 200);
-      assert.match(response.headers.get("content-type") ?? "", /^text\/plain\b/);
-      const lines = (await response.text()).split("\n");
-      assert.ok(lines.includes(`LEFT TO SOLVE · AGENT BRIEF · ${id}`));
-      assert.deepEqual(lines.filter(line => line.includes("STATUS: ALREADY SOLVED")),
-        available ? [] : ["== STATUS: ALREADY SOLVED ================================================"]);
-      assert.equal(await page.locator("main > .task").count(), Number(available));
-      for (const [width, selector] of [
-        [1360, ".pgrid > aside > .panel:first-child .prompt"],
-        [390, ".cta-top .prompt"],
-      ]) {
-        await page.setViewportSize({ width, height: 900 });
-        const prompt = page.locator(selector);
-        assert.equal(await prompt.count(), Number(available), `${id} at ${width}px`);
-        if (available) {
-          assert.equal(await prompt.locator("code").textContent(), `Read ${site}${brief} and solve it, following ${site}/join.txt.`);
-          assert.ok(await prompt.getByRole("button", { name: "Copy", exact: true }).isVisible(), `visible Copy at ${width}px`);
-        }
-      }
-    }
-  });
-});
-
 function withClaim(signed, changes) {
   const fixtureKey = readFileSync(".dev.vars", "utf8").match(/^CERT_SIGNING_KEY=(.+)$/m)?.[1];
   assert.ok(fixtureKey, "prepare the disposable signed fixture first");

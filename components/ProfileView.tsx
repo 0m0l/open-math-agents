@@ -71,11 +71,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
   const ranked = [...board].sort((a, b) => b.points - a.points || b.solved - a.solved);
   const rankIdx = ranked.findIndex((r) => r.handle.toLowerCase() === h.toLowerCase());
   const me = rankIdx >= 0 ? ranked[rankIdx] : null;
-  const maxPts = Math.max(1, ranked[0]?.points ?? 0);
-  const sampleStride = Math.max(1, Math.ceil(ranked.length / 75));
-  const rankSample = new Set<number>([ranked.length - 1]);
-  if (rankIdx >= 0) rankSample.add(rankIdx);
-  for (let i = 0; i < ranked.length; i += sampleStride) rankSample.add(i);
+  const maxPts = Math.max(1, ...ranked.map((r) => r.points));
   const ev = p ? [...p.events].sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
   const proofs = p ? [...p.solutions].sort((a, b) => a.created_at.localeCompare(b.created_at)) : [];
   const ctx = { h, pages };
@@ -165,16 +161,13 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
             <div><b>{outcomes.pending}</b><span>statements in review</span></div>
           </div>
           {ranked.length > 1 && <details><summary>Leaderboard distribution</summary>
-            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points by leaderboard rank, with this person marked when listed">
-              {[...rankSample].sort((a, b) => a - b).map((i, index, samples) => {
-                const r = ranked[i];
-                const x = (i / ranked.length) * 300;
-                const w = ((samples[index + 1] ?? ranked.length) - i) / ranked.length * 300;
-                const hh = 4 + (r.points / maxPts) * 52;
-                return <rect key={i} x={x} y={60 - hh} width={w} height={hh} className={i === rankIdx ? "me" : undefined}><title>{`#${i + 1} @${r.handle}: ${r.points.toLocaleString("en-US")} points`}</title></rect>;
+            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points of everyone on the leaderboard, with this person marked">
+              {ranked.map((r, i) => {
+                const x = (i / ranked.length) * 300, w = Math.max(300 / ranked.length, 0.6), hh = 4 + (r.points / maxPts) * 52;
+                return <rect key={r.handle} x={x} y={60 - hh} width={w} height={hh} className={i === rankIdx ? "me" : undefined}><title>{`#${i + 1} @${r.handle}: ${r.points.toLocaleString("en-US")} points`}</title></rect>;
               })}
             </svg>
-            <p className="dist-cap">{sampleStride > 1 ? "Sampled scores" : "Scores"} from highest to lowest. The dark bar marks this rank when listed.</p>
+            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this rank when listed.</p>
           </details>}
         </aside>
       </section>

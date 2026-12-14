@@ -428,7 +428,6 @@ async function api<T>(fn: string, args: Record<string, unknown> = {}, revalidate
 }
 
 export type Stats = {
-  liveAvailable?: true;
   liveAgents: number;
   liveProblems: number;
   top: { problem_id: string; agents: number }[];
@@ -446,25 +445,24 @@ const EMPTY: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solv
 async function statsDb(): Promise<Stats> {
   if (!deskOnline) return EMPTY;
   try {
-    return { ...await api<Stats>("stats", {}, 60), liveAvailable: true };
+    return await api<Stats>("stats", {}, 60);
   } catch (e) {
     console.error(e);
     return EMPTY;
   }
 }
 
-/** Live agents per problem. A null result keeps an unavailable desk distinct from an empty desk. */
-export async function readLiveMap(scope: DeskScope = "main"): Promise<Map<string, number> | null> {
-  if (!deskOnlineFor(scope)) return null;
+/** Live agents per problem: the main desk's, or with scope "bio" the biology desk's (its own when it has one). */
+export async function getLiveMap(scope: DeskScope = "main"): Promise<Map<string, number>> {
+  if (!deskOnlineFor(scope)) return new Map();
   try {
     const rows = await api<{ problem_id: string; agents: number }[]>("live", {}, 45, undefined, scope);
     return new Map(rows.map((r) => [r.problem_id, r.agents]));
   } catch (e) {
     console.error(e);
-    return null;
+    return new Map();
   }
 }
-export const getLiveMap = async (scope: DeskScope = "main") => (await readLiveMap(scope)) ?? new Map<string, number>();
 
 /** Biology problems with a pull request reported open lately (lib/deskd1.ts pending_map): handed out last, and named in
  * the brief. Only the biology desk's own database answers it; anything else (no binding, an error) is an empty map, so
@@ -610,8 +608,16 @@ export type Graveyard = {
   recent: { id: number; problem_id: string; handle: string; reason: string; created_at: string }[];
   byProblem: { problem_id: string; total: number; seems_false: number; missing_lemma: number; too_hard: number; broken: number }[];
 };
-export const readGraveyard = () => safe<Graveyard | null>("graveyard", { limit: 150 }, null, 300);
-export const getGraveyard = async (): Promise<Graveyard> => (await readGraveyard()) ?? { recent: [], byProblem: [] };
+export async function getGraveyard(): Promise<Graveyard> {
+  const empty = { recent: [], byProblem: [] };
+  if (!deskOnline) return empty;
+  try {
+    return await api<Graveyard>("graveyard", { limit: 150 }, 300);
+  } catch (e) {
+    console.error(e);
+    return empty;
+  }
+}
 
 export const claim2 = (problem: string, handle: string, agent: string, ipHash: string | null, points: number) =>
   api<{ lease?: string; error?: string; role?: string; team?: Mate[]; notes?: TeamNote[]; last_note?: number | null }>("claim2", { problem, handle, agent, ip_hash: ipHash, points });
@@ -639,28 +645,22 @@ export type Solved = { problem_id: string; handle: string; agent: string | null;
  * applied: it is every solved problem and step, 58k on 11 Dec). Expanded in place, so the cached read holds the
  * objects only. */
 const SOLVED_FN = "solved_compact";
-// Keep a failed compact read distinct from a successful empty list through the merge.
-const unavailableSolved: Solved[] = [];
-const solvedDb = async () => {
-  const rows = await safe<SolvedRow[] | Solved[] | null>(SOLVED_FN, {}, null, 600);
-  return Array.isArray(rows) ? expandSolvedList(rows) : unavailableSolved;
-};
+const solvedDb = async () => expandSolvedList(await safe<SolvedRow[] | Solved[]>(SOLVED_FN, {}, [], 600));
 
 export type Day = { day: string; claims: number; released: number; submitted: number; solved: number; reduced: number; people: number };
 /** Days, newest first. Today alone (the home page's "Today so far") is read every 2 minutes, the long lists every 10. */
-export const readCalendar = (days = 90) => safe<Day[] | null>("calendar", { days }, null, days <= 1 ? 120 : 600);
-export const getCalendar = async (...args: Parameters<typeof readCalendar>) => (await readCalendar(...args)) ?? [];
+export const getCalendar = (days = 90) => safe<Day[]>("calendar", { days }, [], days <= 1 ? 120 : 600);
 
 export type Step = { id: string; reduction: string; parent: string; k: number; statement: string; module: string; points: number; created_at: string; solved: boolean; refuted?: boolean; blocked?: boolean; reduction_pr: string; reduction_by: string };
 /** Steps of accepted reductions. Pages: 60 s cache. The desk (fresh=true): 15 s; a step solved meanwhile is refused at claim time (already_solved). */
-export async function readSteps(parent?: string, fresh = false): Promise<Step[] | null> {
+export async function getSteps(parent?: string, fresh = false): Promise<Step[]> {
   const ttl = fresh ? 60 : 600;
   if (!parent) return allSteps(ttl);
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
   const all = await allSteps(ttl);
-  if (all?.length && !all.some((s) => s.id === parent || s.parent === parent)) return [];
-  return safe<Step[] | null>("steps", { parent }, null, ttl);
+  if (all.length > 0 && !all.some((s) => s.id === parent || s.parent === parent)) return [];
+  return safe<Step[]>("steps", { parent }, [], ttl);
 }
 
 /**
@@ -672,9 +672,9 @@ export async function readSteps(parent?: string, fresh = false): Promise<Step[] 
  * (each row replaced by its step), once per array: keeping the compact rows beside the steps cost the memory twice.
  */
 let EXPANDED: unknown[] | null = null;
-async function allSteps(ttl: number): Promise<Step[] | null> {
-  const rows = await safe<(StepRow | Step)[] | null>("steps_compact", {}, null, ttl);
-  if (!Array.isArray(rows)) return null;
+async function allSteps(ttl: number): Promise<Step[]> {
+  const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
+  if (!Array.isArray(rows)) return [];
   if (EXPANDED !== rows) {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
@@ -684,7 +684,6 @@ async function allSteps(ttl: number): Promise<Step[] | null> {
   }
   return rows as Step[];
 }
-export const getSteps = async (...args: Parameters<typeof readSteps>) => (await readSteps(...args)) ?? [];
 
 /** The same read with no cache and no fallback: throws DeskUnavailable when the database cannot answer. For the
  * verdict route, which must never mistake a failed read for "this step does not exist" (that refused merged work). */
@@ -785,12 +784,12 @@ function publishSlices(b: LedgerBase) {
 }
 
 /** A database read merged with the ledger; ok: false when it is the database's answer as it is (the ledger could not be
- * read, the merge failed, or a required source was unavailable). Not cached here: every caller goes through ledgerCached. */
-async function withLedger<T>(key: string, raw: () => Promise<T>, merge: (v: T, b: LedgerBase) => T, complete?: (b: LedgerBase, raw: T) => boolean): Promise<{ value: T; ok: boolean }> {
+ * read, or the merge failed). Not cached here: every caller goes through ledgerCached. */
+async function withLedger<T>(key: string, raw: () => Promise<T>, merge: (v: T, b: LedgerBase) => T): Promise<{ value: T; ok: boolean }> {
   const [v, b] = await Promise.all([raw(), ledgerBase()]);
   if (!b) return { value: v, ok: false };
   try {
-    return { value: merge(v, b), ok: complete?.(b, v) ?? true };
+    return { value: merge(v, b), ok: true };
   } catch (e) {
     console.error("ledger merge", key, e);
     return { value: v, ok: false };
@@ -809,21 +808,17 @@ async function withLedger<T>(key: string, raw: () => Promise<T>, merge: (v: T, b
  * (crawlers) would make KV writes unbounded; the fixed keys (stats, solved, boards, active ids) cost a few thousand a day.
  */
 function ledgerCached<T, R = T>(key: string, ttl: number, raw: () => Promise<T>, merge: (v: T, b: LedgerBase) => T,
-  opts: { out?: (v: T) => R; complete?: (b: LedgerBase, raw: T) => boolean; staleFor?: number; keepFor?: number } = {}): Promise<{ value: R; ok: boolean }> {
+  opts: { out?: (v: T) => R; staleFor?: number; keepFor?: number } = {}): Promise<{ value: R; ok: boolean }> {
   const out = opts.out ?? ((v: T) => v as unknown as R);
   return cachedIfOk(key, ttl, async () => {
-    const r = await withLedger(key, raw, merge, opts.complete);
+    const r = await withLedger(key, raw, merge);
     return { value: out(r.value), ok: r.ok };
   }, { staleFor: opts.staleFor, keepFor: opts.keepFor, global: !key.startsWith("ledger-merged-profile:") });
 }
 const valueOf = <R>(p: Promise<{ value: R }>) => p.then((r) => r.value);
 
 const statsMerged = (opts: { staleFor?: number; keepFor?: number }) =>
-  // Ledger additions alone may omit every result already in the compact reader. A separate live
-  // count cannot restore those rows. Share only merges backed by a successful stats read.
-  ledgerCached("ledger-merged-stats:v3", 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world),
-    { ...opts, complete: (_b, raw) => raw !== EMPTY })
-    .then(({ value, ok }) => ({ ...value, resultsAvailable: ok }));
+  valueOf(ledgerCached("ledger-merged-stats", 300, statsDb, (s, b) => b.L.mergeStats(s, b.extra, b.world), opts));
 // How long past its 5 minutes the merged stats may still be shown by getStatsForPage while they are redone in the
 // background (the colo keeps every copy that long). getStats itself (the desk, which skips solved problems with it, the
 // APIs and the other pages) stays at most 5 minutes old, as before.
@@ -843,11 +838,11 @@ export const getStatsForPage = () => withLiveCounts(statsMerged({ staleFor: STAT
  * hitting its memory limit). The live read is the one the per-problem counts already use, so the two now agree. If
  * it cannot be read, the merged figures stay as they were.
  */
-async function withLiveCounts<T extends Stats>(p: Promise<T>): Promise<T> {
+async function withLiveCounts(p: Promise<Stats>): Promise<Stats> {
   const [s, rows] = await Promise.all([p, liveRows()]);
   if (!rows) return s;
   const top = [...rows].sort((x, y) => y.agents - x.agents).slice(0, 12);
-  return { ...s, liveAvailable: true, liveAgents: rows.reduce((n, r) => n + r.agents, 0), liveProblems: rows.length, top };
+  return { ...s, liveAgents: rows.reduce((n, r) => n + r.agents, 0), liveProblems: rows.length, top };
 }
 async function liveRows(): Promise<{ problem_id: string; agents: number }[] | null> {
   if (!deskOnline) return null;
@@ -866,14 +861,12 @@ async function liveRows(): Promise<{ problem_id: string; agents: number }[] | nu
  * instead: the same merge of the same reads, sharing the objects of its solved read, where reading the shared copy
  * would hold a second copy of the whole list (11 Dec: profiles of crawled handles exceeded the memory limit).
  */
-const solvedMergedRead = async (opts: { staleFor?: number; keepFor?: number }) => {
+const solvedMerged = async (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => {
   const local = solvedFromBase();
-  if (local) return { value: local, ok: true };
-  const read = await ledgerCached("ledger-merged-solved:c2", 300, solvedDb,
-    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList, complete: (b) => b.solved !== unavailableSolved });
-  return { value: expandSolvedList(read.value), ok: read.ok };
+  if (local) return local;
+  return expandSolvedList(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
+    (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList })));
 };
-const solvedMerged = (opts: { staleFor?: number; keepFor?: number }) => valueOf(solvedMergedRead(opts));
 function solvedFromBase(): Solved[] | null {
   const b = BASE && Date.now() - BASE.at < MERGE_TTL ? BASE.value : null;
   if (!b || !b.solved.length) return null;
@@ -886,7 +879,6 @@ function solvedFromBase(): Solved[] | null {
 const SOLVED_PAGE_STALE = 1800;
 /** Every solved problem and step with its solver of record (oma_solved_list), and the ledger's the database lacks. */
 export const getSolved = () => solvedMerged({ keepFor: SOLVED_PAGE_STALE });
-export const readSolvedRecords = () => solvedMergedRead({ keepFor: SOLVED_PAGE_STALE });
 /** getSolved for the /solved pages only (display): past 5 minutes the last list is shown at once (up to
  * SOLVED_PAGE_STALE) and the merge is redone in the background, so a render no longer waits 2-6 s for it (the slow
  * "cold renders" of /solved). The same cache key as getSolved: one merge per colo serves both. */

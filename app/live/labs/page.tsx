@@ -24,7 +24,7 @@ export default async function LiveLabs() {
         checked against the original problem. Ties are broken by problems proved in Lean, then by all Lean proofs.
       </p>
       {r && <p className="updated">Updated {ago(new Date(r.at).toISOString())}.</p>}
-      {!r ? <p className="callout">The lab ranking is unavailable.</p> : rows.length === 0 ? <p className="callout">This ranking has no recorded model declarations in its current view.</p> : (
+      {rows.length === 0 ? <p className="callout">No proof declares a model yet.</p> : (
         <div className="tablewrap">
           <table className="t stack">
             <thead>

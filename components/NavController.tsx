@@ -17,22 +17,10 @@ export default function NavController() {
       else if (t.closest(".menu a")) closeAll();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      const target = e.target;
-      if ((e.key === "ArrowLeft" || e.key === "ArrowRight") &&
-          !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey &&
-          target instanceof HTMLElement && target.matches(".math-scroll, pre.lean") &&
-          target.scrollWidth > target.clientWidth) {
-        e.preventDefault();
-        target.scrollLeft += e.key === "ArrowRight" ? 48 : -48;
-        return;
-      }
-      if (e.key !== "Escape") return;
-      const focus = document.activeElement;
-      const open = focus?.closest<HTMLDetailsElement>("nav.nav details.drop[open]");
-      const summary = open?.querySelector<HTMLElement>(":scope > summary");
+      if (e.defaultPrevented || e.key !== "Escape") return;
+      const menu = document.activeElement?.closest("nav.nav details.drop[open]");
       closeAll();
-      if (summary && summary !== focus) summary.focus({ preventScroll: true });
+      menu?.querySelector<HTMLElement>(":scope > summary")?.focus({ preventScroll: true });
     };
     menus().forEach((d) => d.addEventListener("toggle", onToggle));
     document.addEventListener("click", onClick);

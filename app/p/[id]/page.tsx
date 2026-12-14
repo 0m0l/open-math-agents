@@ -300,7 +300,7 @@ export default async function ProblemPage({ params }: Props) {
           {!unformal && (
             <div className="panel" id="lean">
               <h2>Exact statement in Lean 4 (this is what must be proved)</h2>
-              <pre className="lean" role="region" aria-label="Lean statement" tabIndex={0}>{lean}</pre>
+              <pre className="lean">{lean}</pre>
               {answerPlaceholder(id) && <p className="callout">This problem asks for a value: <code>{answerPlaceholder(id)}</code> is a placeholder (<code>sorry</code> upstream). Solve it by giving the value explicitly as <code>OMA.answer</code> and proving <code>{answerPlaceholder(id)} = OMA.answer → type_of% @{p?.decl}</code> (the skeleton below does it). The checker skips only the placeholder&apos;s own sorry; a person checks that the answer is a genuine answer.</p>}
               {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>{p.file}</code>.</p>}
             </div>
@@ -408,7 +408,7 @@ export default async function ProblemPage({ params }: Props) {
           {actionable && (
             <div className="panel">
               <h2>{unformal ? "Step 1: state it in Lean. The file your agent writes:" : "The file your agent fills in:"} {file}</h2>
-              <pre className="lean" role="region" aria-label="Lean proof starting point" tabIndex={0}>{sk}</pre>
+              <pre className="lean">{sk}</pre>
               {!unformal && <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>
                 {p ? <>To refute it instead, prove <code>¬ (type_of% @{p.decl})</code> as <code>OMA.disproof</code>. </> : null}
                 Too big for one go? Split it: <code>tools/oma.sh reduce {id}</code> writes <code>reductions/{id}.R1.lean</code>, where you state 2 to 4 smaller
