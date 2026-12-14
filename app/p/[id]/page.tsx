@@ -324,7 +324,6 @@ export default async function ProblemPage({ params }: Props) {
               <p className="muted">{handoffNotice}</p>
               <p><strong>{handoff.change}.</strong> {handoff.assumptions}</p>
               <p>{handoff.reuse}</p>
-              <p><strong>Reuse check</strong> — {handoff.next}</p>
               <ul>
                 {handoff.links.map(link => <li key={link.href}><a href={link.href}>{link.label}</a></li>)}
               </ul>
