@@ -2815,6 +2815,113 @@ theorem one_value_no_full_trail (hR : 4 ≤ R) (hu : 0 < u) (hT : 0 < T)
   exact min_excursion_false (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hR hu hT hper haff
     hflat hadd0 hadd1 hdivs hres'
 
+
+
+/-- **The first lane after a flat lane of value one dies when `T ≡ 2 (mod 4)` and `4 ∣ R`.**
+
+Let the flat adding lane `x0` have value `1` and an odd modulus `M₀ = N + x0 + 2`.  The next
+lane has value `M₀ + R + 1`, modulus `M₀ + 1` and slope `T`, so its constant gcd is
+`g = gcd (R, M₀ + 1, T)`.  With `M₀ + 1` even, `R` even and `T` even, `g` is even; since
+`g ∣ T` and `4 ∤ T`, `g` is not divisible by `4`, so `T/g` is odd while `4 ∣ R` makes `R/g`
+even.  `head_lane_smooth` says that every prime of `R/g` divides `T/g`: with `q = 2` this is
+a contradiction. -/
+theorem head_one_dies_of_two_mod_four (hT : 0 < T) (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x0 : ℕ} (hflat : (d x0).val = 0)
+    (hadd0 : ∀ k, (sequence R u (N+x0+k*T)).gcd (N+x0+k*T+2) = 1)
+    (hval : sequence R u (N+x0) = 1)
+    (hR : 4 ≤ R) (h4R : 4 ∣ R) (hTeven : Even T) (hT2 : ¬ 4 ∣ T)
+    (hodd : Odd (N + x0 + 2))
+    {g : ℕ} (hconst : ∀ k, (sequence R u (N+(x0+1)+k*T)).gcd (N+(x0+1)+k*T+2) = g) :
+    False := by
+  -- the lane `x0+1`: value and slope
+  obtain ⟨hB, hA⟩ := lane_add (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x := x0) hadd0
+  rw [hflat, zero_add] at hB
+  have hA' : sequence R u (N+(x0+1)) = (N+(x0+1)+2) + R := by
+    have e : N + (x0+1) = N + x0 + 1 := by ring
+    rw [e, hA, hval]; ring
+  -- the constant gcd is the fixed divisor
+  have hfix : g = ((sequence R u (N+(x0+1))).gcd (N+(x0+1)+2)).gcd
+      (((d (x0+1)).val).gcd T) := by
+    apply fixed_divisor_eq
+    intro k
+    have h1 : sequence R u (N+(x0+1)+k*T) = sequence R u (N+(x0+1)) + k*(d (x0+1)).val :=
+      affine (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff (x0+1) k
+    have h2 : N+(x0+1)+k*T+2 = N+(x0+1)+2 + k*T := by ring
+    rw [← h1, ← h2]
+    exact hconst k
+  rw [hB, Nat.gcd_self] at hfix
+  have hgdT : g ∣ T := by
+    rw [hfix]; exact Nat.gcd_dvd_right _ _
+  have hgdM : g ∣ N + (x0+1) + 2 := by
+    rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)
+  have hgdA : g ∣ sequence R u (N+(x0+1)) := by
+    rw [hfix]; exact (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _)
+  have hgdR : g ∣ R := by
+    have h3 : g ∣ sequence R u (N+(x0+1)) - (N+(x0+1)+2) := Nat.dvd_sub hgdA hgdM
+    have h4 : sequence R u (N+(x0+1)) - (N+(x0+1)+2) = R := by
+      rw [hA']; omega
+    rwa [h4] at h3
+  -- `g` is even
+  have h2M : 2 ∣ N + (x0+1) + 2 := by
+    have : N + (x0+1) + 2 = (N + x0 + 2) + 1 := by ring
+    rw [this]; exact hodd.add_one.two_dvd
+  have h2R : 2 ∣ R := dvd_trans (by norm_num) h4R
+  have h2T : 2 ∣ T := hTeven.two_dvd
+  have h2A : 2 ∣ sequence R u (N+(x0+1)) := by
+    rw [hA']
+    have : (N+(x0+1)+2) + R = ((N+x0+2) + 1) + R := by ring
+    rw [this]; exact dvd_add hodd.add_one.two_dvd h2R
+  have h2g : 2 ∣ g := by
+    rw [hfix]; exact Nat.dvd_gcd (Nat.dvd_gcd h2A h2M) h2T
+  -- `g` is not divisible by 4
+  have h4g : ¬ 4 ∣ g := fun h => hT2 (h.trans hgdT)
+  -- `R/g` is even
+  have h2Rg : 2 ∣ R / g := by
+    by_contra hne
+    obtain ⟨b, hb⟩ := h2g
+    have he : g * (R / g) = R := Nat.mul_div_cancel' hgdR
+    have h4ge : 4 ∣ g * (R / g) := by rw [he]; exact h4R
+    have h4ge' : 4 ∣ 2 * (b * (R / g)) := by
+      have e1 : 2 * (b * (R / g)) = (2 * b) * (R / g) := by ring
+      have e2 : (2 * b) * (R / g) = g * (R / g) := by rw [← hb]
+      rw [e1, e2]; exact h4ge
+    obtain ⟨c, hc⟩ := h4ge'
+    have h2be : 2 ∣ b * (R / g) := by
+      refine ⟨c, ?_⟩
+      omega
+    rcases Nat.prime_two.dvd_mul.mp h2be with h2b | h2e
+    · apply h4g
+      obtain ⟨b', hb'⟩ := h2b
+      refine ⟨b', ?_⟩
+      calc g = 2 * b := hb
+        _ = 2 * (2 * b') := by rw [hb']
+        _ = 4 * b' := by ring
+    · exact hne h2e
+  -- `T/g` is odd
+  have hTgo : ¬ 2 ∣ T / g := by
+    intro h2
+    apply hT2
+    obtain ⟨b, hb⟩ := h2g
+    obtain ⟨c, hc⟩ := h2
+    have he : g * (T / g) = T := Nat.mul_div_cancel' hgdT
+    refine ⟨b * c, ?_⟩
+    calc T = g * (T / g) := he.symm
+      _ = (2 * b) * (2 * c) := by rw [← hb, ← hc]
+      _ = 4 * (b * c) := by ring
+  -- `head_lane_smooth` with `q = 2`
+  have hg2 : 2 ≤ g := by
+    obtain ⟨b, hb⟩ := h2g
+    omega
+  have hq : 2 ∣ (sequence R u (N+x0) + R - 1) / g := by
+    have : (sequence R u (N+x0) + R - 1) / g = R / g := by
+      rw [hval]; congr 1; omega
+    rw [this]; exact h2Rg
+  have hR1 : 1 ≤ R := by omega
+  exact hTgo (head_lane_smooth (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT hu hR1 hper haff
+    hflat hadd0 hg2 hconst 2 Nat.prime_two hq)
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
