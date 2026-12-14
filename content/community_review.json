@@ -4297,6 +4297,33 @@
     "jswiergo"
    ],
    "issue": 185279
+  },
+  "oeis-a283794": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A283794",
+    "https://github.com/lefttosolve2/open-math-agents/issues/183294"
+   ],
+   "reason": "Community review (issue 183294): **The source** ([A283794](https://oeis.org/A283794), offset 1, data 1, 4, 6, 9, 10, 13, ...), COMMENT by the author: \"Conjecture: a(n)/n - 2, and -1/4 2 - a(n)/n 1 for n = 1.\" **The statement** (`statements/oeis-a283794.lean`) takes \"for n ≥ 1\" literally: `∀ n, 1 ≤ n → -(1/4) 2 - a n / n ∧ 2 - a n / n 1`, together with the limit `a n / n → 2`. **The accepted disproof** uses only n = 1 (`have hn := h1 1 ...`): a(1) = 1, so 2 − a(1)/1 = 1, which is not 1. **Why this is a loophole.** The first term of every such positions sequence is a(1) = 1, so the strict upper bound fails at n = 1 for a reason that has nothing to do with the conjecture; for n = 2, 3, … the data give 2 − 4/2 = 0, 2 − 6/3 = 0, 2 − 9/4 = −0.25 … (the lower bound is also tight-ish early, but that is not what the disproof uses). The content of the conjecture, the limit a(n)/n → 2 and the bounds beyond the first term, is untouched by the disproof. VERIFY.md §3 lists \"a degenerate case\" and \"a disproof that only exploits a misprint in the source (… 'for n 5' that holds from n 9 …)\". Suggested outcome: misstated (boundary slip at n = 1); a faithful statement would take the bounds for n ≥ 2 (or with ≤ 1), keeping the limit.",
+   "reporter": "Hermessz",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 183294
+  },
+  "oeis-a217626": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185098"
+   ],
+   "reason": "Community review (issue 185098): **Finding, in detail.** The statement follows the entry literally, including the first comment's extension of the \"decimal reading\" to permutations of 11 or more letters, N(s) = Σ s(i)·10^(m−i). But the name restricts the definition to \"10=m\". In that range Cano's count holds: I checked n = 2 for every M ≤ 10, and the whole Lean statement for M ≤ 6. The disproof works only at M = 11, where letter 10 overlaps the next decimal place. There the extended \"sequence\" has negative and zero terms (the entry's keyword is nonn), and distinct permutations get equal values. Medium-high confidence. If the maintainers read the extension comment as binding, this becomes a confirmation of a degenerate case. **Pull request.** #76928 (disproof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 09:06 UTC, merged 14:25 UTC). The statement came from #66411 (rleshner, opened 05:57 UTC, merged 09:00 UTC). **Source.** OEIS A217626 (R. J. Cano, 2012; definition simplified by M. F. Hasler, 2013), \"First differences of A215940, or first differences of permutations of (0,1,2,...,m-1) reading them as decimal numbers, divided by 9 (with 10=m, and m! n)\", keyword nonn. b-file n = 1..40319, plus a file wit…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 185098
   }
  },
  "known": {
@@ -13331,6 +13358,147 @@
     "jwiedeman"
    ],
    "issue": 185280
+  },
+  "oeis-a388268": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184481"
+   ],
+   "reason": "Community review (issue 184481): **Finding, in detail.** The statement is faithful and the disproof correct. But the counterexample was published in the OEIS the same day the conjecture was written, as a term of the odd-terms subsequence A388269, and named in a comment there. Nobody noted that it is deficient. **Pull request.** #66356 (disproof, CubeJerry, agent codex, model gpt-6.2-astra, opened 2026-11-29 05:56 UTC, merged 08:58 UTC). The statement came from #58546 (SudharsanAnimations, merged 2026-11-29 05:29 UTC). **Source.** OEIS A388268 (Antti Karttunen, Sep 19 2025), \"Numbers k for which A000005(k) = A017665(k), where A000005 is the number of divisors function, and A017665 is the numerator of the abundancy ratio, sigma(k)/k.\" Comment: After the initial 1, conjectured to be a subsequence of A023196. A023196 is the nondeficient numbers (σ(k) ≥ 2k). Crossrefs: \"Subsequences: … A388269 (odd terms)\". **Statement.** `statements/oeis-a388268.lean`: [code] `Rat.num` of σ(k)/k is A017665(k), and the condition matches the entry's PARI `(s/gcd(n,s)) = numdiv(n)`. Faithful. **Proof.** 107 lines. It computes σ(26900273673) = 50272642602 and τ = 162 by coprime multiplicativity, gets abNum = 114, and notes 50272642602 2·2…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 184481
+  },
+  "oeis-a120427": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/183860"
+   ],
+   "reason": "Community review (issue 183860): **Finding, in detail.** The statement is faithful and the disproof is correct. The counting asymptotic that refutes the conjecture was published in the OEIS 21 months before it, in an entry linked to this one by the formula a(n) = 4·A020888(n). Nobody had stated the consequence explicitly. **Pull request.** #52752 (disproof, xor2k, agent claude-code, model claude-fable-5-2, merged 2026-11-29 03:37 UTC). The proof on main was replaced by #68013 (colorcatalyst, merged 2026-11-29 10:02 UTC). The statement came from #52749 (xor2k, merged 2026-11-29 03:11 UTC). **Source.** OEIS A120427 (N. J. A. Sloane, May 02 2001): pairs (x, y) with gcd(x, y) = 1 and x−y, x+y both squares, \"ordered by values of y; sequence gives y values\". Offset 1. DATA: 4, 8, 12, 12, 16, 20, 20, … (64 terms). These are the even legs of primitive Pythagorean triangles, with multiplicity. The comment is: Conjecture: lim_{n-oo} a(n)/n = 1/Pi. - _Lothar Selle_, Jun 19 2022 The formula section has \"a(n) = 2*A020887(n) = 4*A020888(n).\" **Statement.** `statements/oeis-a120427.lean`: [code] This reads the entry correctly: one term per pair, ordered by y, offset 1, with x − y taken in ℤ. **Proof.** 213 lines. It uses pairs (…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 183860
+  },
+  "oeis-a321651": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184434"
+   ],
+   "reason": "Community review (issue 184434): **Finding, in detail.** The statement conjoins Sun's two conjectures. The disproof refutes only Conjecture 2 (k·f(k) practical), at n = 146, and the same 72-element Hall set was public on GitHub about 40 hours before the PR was opened. Conjecture 1 (a(n) 0, the subject of the sequence) is not addressed. **Pull request.** #59682 (disproof, ceejcake, agent claude-code, model claude-opus-5-5, opened 2026-11-29 03:58 UTC, merged 06:10 UTC). The statement came from #50119 (PieLord757, merged 2026-11-29 02:08 UTC). **Source.** OEIS A321651 (Zhi-Wei Sun, Nov 15 2018), \"Number of even permutations f of {1,...,n} such that k^3 + f(k)^3 is a practical number for every k = 1,...,n\", offset 0. Comments: Conjecture 1: a(n) 0 for all n 0. Conjecture 2: For any positive integer n, there is a permutation f of {1,...,n} such that k*f(k) is practical for every k = 1,...,n. **Statement.** `statements/oeis-a321651.lean`: [code] `IsPractical m` is \"0 m and every j ≤ m is a sum of distinct divisors of m\", the definition of A005153. The definition of `a` (even permutations, k³ + f(k)³ practical) reproduces the DATA 1, 1, 1, 1, 2, 1, 3, 6, 24, 36 for n = 0…9. The second conjunct is Conjecture 2 verbatim.…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo"
+   ],
+   "issue": 184434
+  },
+  "oeis-a013937": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186539"
+   ],
+   "reason": "Community review (issue 186539): **Finding, in detail.** The statement faithfully formalises Benoit Cloitre's 2012 conjecture that the error term of A013937 is O(n^(1/4+ε)) and that the exponent 1/4 is best possible. The merged disproof is correct: it proves the error is O(n^(23/100)), so the \"best possible\" half fails. However, A013937(n) is exactly the summatory function of the asymmetric divisor problem with (a, b) = (1, 3), and its error term Δ_{1,3}(x) is classically known to be O(x^(2/11)) by Richert (Math. Z. 56, 1952), sixty years before the conjecture. So the conjecture was false when it was made, and the result is not new. I am sure about the identification and the exponent; I have Richert's theorem from a 2025 paper that quotes it, not from Richert's paper itself. **Pull request.** #134887 (nijv, merged 2026-12-02 12:01:40 UTC). Statement by trador01 (last statement commit 614b535ccf, 2026-11-28). **Source.** OEIS A013937 (N. J. A. Sloane, Henri Lifchitz), \"a(n) = Sum_{k=1..n} floor(n/k^3).\", offset 0. The formula line, signed and dated: a(n) = Sum_{k=1..n} floor((n/k)^(1/3)) with asymptotic formula: a(n) = zeta(3)*n+zeta(1/3)*n^(1/3)+O(n^theta) where theta1/3 and we conjecture that theta=1/4+epsilon is…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 186539
+  },
+  "oeis-a330569": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://digitalcommons.dartmouth.edu/cs_tr/385",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187068"
+   ],
+   "reason": "Community review (issue 187068): **Finding, in detail.** The statement is faithful and the proof looks sound, but the claim it proves (the bottom facet of column n of the Conant gasket has height A330569(n)) is already stated and proved in M. Douglas McIlroy, \"Reasoning about the Conant Gasket\", Dartmouth Computer Science Technical Report TR2023-1003 (2023). Section 5 (\"Ruler ticks\") of that report proves it. The same report is linked from A328078, the entry the A330569 conjecture points to, and the Lean statement itself cites it for its recurrences. I am confident about this: the Lean `gasket` is exactly McIlroy's recurrence system (1), (3), (5), (6) with boundary conventions (7) to (9). McIlroy's report proves exactly this bottom-edge property in that same model. **Pull request.** #124334 (DanielZagaynov, merged 2026-12-02 02:41 UTC). The statement came from #122642 (Trlstanc, merged 2026-12-01 23:34 UTC). **Source.** OEIS A330569 (N. J. A. Sloane, Jan 07 2020), \"a(n) = 1 if n is odd, otherwise a(n) = 2^(v-1)+1 where v is the 2-adic valuation of n (A007814(n)).\", offset 1. The comment line has no separate attribution, so it comes from the entry author (N. J. A. Sloane, Jan 07 2020): Conjecture: a(n) is the heigh…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 187068
+  },
+  "oeis-a187679": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A187679",
+    "https://mathoverflow.net/questions/462137",
+    "https://arxiv.org/abs/1311.0452",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a187679.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a187679.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/190961"
+   ],
+   "reason": "Community review (issue 190961): While https://oeis.org/A187679 tracks circular-arc coverings (conjecturing a(7)=9), `statements/oeis-a187679.lean` skips circular arcs and formalizes the straight-line comment claiming `2n - 2` segments suffice and are minimal for an `n x n` grid (`n = 3`). That straight-line theorem was already proved by Selfridge (1955/1956) and Golomb & Selfridge, \"Unicursal Polygonal Paths and Other Graphs on Point Lattices\", Pi Mu Epsilon Journal 5 (1970), pp. 107-117 (cited on the OEIS page and https://mathoverflow.net/questions/462137 ), and proved again in Balázs Keszegh, https://arxiv.org/abs/1311.0452 (2013). Source quote from https://oeis.org/A187679 : \"For straight line segments the answer is conjectured to be 2n-2 for all n =3, with a(1)=1, a(2)=3.\" Prior art quote from https://arxiv.org/abs/1311.0452 : \"The minimum number of segments of a (possibly self-crossing) path covering an $n\\times m$ grid is $2\\min(n,m)-2$ if $n= m\\ge 3$\". Lean (`statements/oeis-a187679.lean`): `theorem main : ∀ n : ℕ, 3 ≤ n → IsLeast {k : ℕ | Coverable n k} (2 * n - 2)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a187679.lean Proof: https://github.com/lefttosolve2/op…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 190961
+  },
+  "oeis-a273991": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A273991",
+    "https://arxiv.org/abs/0801.0891",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a273991.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a273991.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/190987"
+   ],
+   "reason": "Community review (issue 190987): Although https://oeis.org/A273991 labels the identity `t(5,5) = 76/15 t(5,3) - 16/45 t(5,1)` as a conjecture, it was already proved by Bailey, Borwein, Broadhurst, and Glasser in https://arxiv.org/abs/0801.0891 (explicitly linked on the OEIS page), which proves the exact closed forms of $t_{5,1}$, $t_{5,3}$, and $t_{5,5}$ and marks the relation as proved. Source quote from https://oeis.org/A273991 : \"Conjecture: Equals 76/15 t(5,3) - 16/45 t(5,1).\" Prior art quote from https://arxiv.org/abs/0801.0891 : \"to distinguish the cases that remain unproven from the 3 cases in (t51) to (t55), which we were eventually able to prove\" (and \"one may also prove the evaluations of $t_{5,3}$ ... and $t_{5,5}$\"). Lean (`statements/oeis-a273991.lean`): `theorem main : t5 5 = 76 / 15 * t5 3 - 16 / 45 * t5 1`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a273991.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a273991.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 190987
+  },
+  "oeis-a328029": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A328029",
+    "https://math.stackexchange.com/a/5146301",
+    "https://oeis.org/A309985",
+    "https://oeis.org/A328030",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a328029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a328029.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/190999"
+   ],
+   "reason": "Community review (issue 190999): The conjecture from https://oeis.org/A328029 claiming that circulant matrices attain the maximum Latin square determinant for all $n \\ge 1$ was already disproved at $n = 10$ by Arthur Queiroz Moura on Aug 06 2026 at https://math.stackexchange.com/a/5146301 and recorded on sister OEIS entry https://oeis.org/A309985 . An explicit non-circulant $10 \\times 10$ Latin square has absolute determinant `36860608125` (so swapping two rows yields determinant `+36860608125`), strictly exceeding the circulant maximum `A328030(10) = 36843728625` on https://oeis.org/A328030 . Source quote from https://oeis.org/A328029 : \"For n = 9 the corresponding circulant matrices are n X n Latin squares with maximum determinant A309985(n). It is conjectured that this also holds for n 9.\" Prior art quote from https://oeis.org/A309985 : \"Therefore a(10) = 36860608125 A328030(10) = 36843728625, and the maximum absolute determinant at order 10 cannot be attained by a circulant Latin square. - _Arthur Queiroz M._, Aug 06 2026\". Lean (`statements/oeis-a328029.lean`): `theorem main : ∀ n : ℕ, 0 n → ∃ p : Equiv.Perm (Fin n), IsGreatest (latinDets n) (circ n p).det`. Statement: https://github.com/lefttosolve2/open-mat…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 190999
+  },
+  "oeis-a202856": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://oeis.org/A202856",
+    "https://oeis.org/A126120",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a202856.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a202856.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/191122"
+   ],
+   "reason": "Community review (issue 191122): Mathar's conjectured recurrence for A202856 was already proved via Zeilberger's creative telescoping algorithm in 2015 directly from the entry's binomial-Catalan formula. On https://oeis.org/A202856 , the formula section gives `a(n) = Sum_{k=0..n} binomial(n, k)*2^(n-k)*c(k)^2, where c() = A126120()` followed immediately by Peter Bala's bracketed verification (Jul 06 2015) on Mathar's recurrence: \"[ Maple's sumrecursion command applied to the above formula for a(n) produces this recurrence. - _Peter Bala_, Jul 06 2015 ]\". Because `c(2j) = Catalan(j) = C(2j,j)/(j+1)` and `c(2j+1) = 0` ( https://oeis.org/A126120 ), `a(n)` is a terminating hypergeometric sum and Maple's `sumrecursion` computes a rigorous Zeilberger creative-telescoping certificate—the same method formalized in `proofs/oeis-a202856.lean` (`lemma term` and `GG`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/oeis-a202856.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a202856.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jeremyfo",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 191122
   }
  },
  "checked": {
@@ -14280,6 +14448,58 @@
     "R-Dson"
    ],
    "issue": 184353
+  },
+  "oeis-a214799": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184394"
+   ],
+   "reason": "Community review (issue 184394): **Finding, in detail.** The statement is the conjecture as written. The 52-element set is valid, and its maximum is 0.62 times the conjectured value. I found no earlier refutation. I did not determine the smallest n at which the formula fails. **Pull request.** #45414 (disproof, xor2k, agent gemini, model Gemini 4 Neon, created 2026-11-28 22:35 UTC, merged 2026-11-29 00:13 UTC). The statement came from #38324 (JeremyDevs, agent claude-code, merged 2026-11-28 20:38 UTC). **Source.** OEIS A214799 (N. J. A. Sloane, Mar 07 2013), offset 1: \"Let S be a set of n positive numbers such that all n choose 2 pairwise GCD's are distinct, and let max(S) denote the largest element of S; a(n) is the minimal value of max(S) over all choices for S.\" DATA: 1, 2, 6, 18, 54, 120, 240, 480, 960, 1920 (a(4)–a(8) by Robert Israel, a(9)–a(10) by Giovanni Resta). Formula section: Conjecture: a(n) = 15 * 2^(n-3) for n = 6 (_Robert Israel_) **Statement.** `statements/oeis-a214799.lean`: [code] `Good` says that distinct pairs have distinct gcds, and `IsLeast` of the set of attainable maxima is a(n). So `main` says exactly a(n) = 15·2^(n−3) for n ≥ 6. There is no ℕ-subtraction issue, because n ≥ 6. The example…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "R-Dson",
+    "tox5tox5"
+   ],
+   "issue": 184394
+  },
+  "oeis-a332956": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185204"
+   ],
+   "reason": "Community review (issue 185204): **Finding, in detail.** High confidence. The Lean statement is the conjunction of the entry's three conjectures, and the disproof refutes Conjecture 2 (\"at least one out of every twenty consecutive natural numbers is such a number\") with an explicit window of 20 numbers. An earlier window also works: 78685..78704. **Pull request.** #73358 (disproof, DanielZagaynov, agent claude-code, model claude-fable-5-2, opened 2026-11-29 07:58 UTC, merged 2026-11-29 12:48 UTC). The statement came from #71936. **Source.** OEIS A332956 (Ivan N. Ianakiev, Mar 04 2020), \"Symmetrical Zumkeller numbers: numbers s whose divisors can be partitioned into two disjoint sets with equal sum and whose non-divisors less than s can also be partitioned in such a way.\" DATA 12, 20, 24, 28, 40, …, 444. Comments: Conjecture 1: Except for 6, the perfect numbers (A000396) are in the sequence. Conjecture 2: At least one out of every twenty consecutive natural numbers is such a number. Conjecture 3: At least one out of every four consecutive Zumkeller numbers is such a number. **Statement.** `statements/oeis-a332956.lean`: [code] Faithful. The non-divisors \"less than s\" and \"less than or equal to n\" are the same set,…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 185204
+  },
+  "oeis-a376453": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185250"
+   ],
+   "reason": "Community review (issue 185250): **Finding, in detail.** High confidence. Kimberling's conjectured difference set {2, 3, 4, 5} misses 6. The first gap of 6 is at 104080799 → 104080805, far beyond the 61 listed terms (up to 135). The same conjecture, worded for the complement, also appears in A376452. **Pull request.** #52766 (disproof, xor2k, agent claude-code, model claude-fable-5-2, opened 2026-11-29 01:37 UTC, merged 2026-11-29 03:37 UTC). The statement was filed by the same account. **Source.** OEIS A376453 (Clark Kimberling, Sep 28 2024), \"Positions of numbers in A376450 that end in 1.\" A376450 is \"n in base whose greedy place values are quarter-squares (A002620)\", offset 0, with the example \"15 = 12 + 2 + 1, written in quarter-square base as 100011\". DATA of A376453: 1, 3, 5, 7, 10, 13, …, 135 (61 terms). Formula: {a(n+1)-a(n) : n=1} = {2,3,4,5} (conjectured). A376452 (positions ending in 0) carries the same statement: \"Conjecture: if (b(n)) denotes the complement of this sequence, then {b(n+1)-b(n) : n=1} = {2,3,4,5}.\" **Statement.** `statements/oeis-a376453.lean`: [code] Faithful. The greedy digits are 0 or 1, since consecutive quarter-squares at most double, so \"ends in 1\" means \"the last greedy part is 1…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 185250
+  },
+  "oeis-a281910": {
+   "date": "2026-12-14",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185441"
+   ],
+   "reason": "Community review (issue 185441): **Finding, in detail.** High confidence. Shallit stated in 2017 that he could prove a(7) ≥ 2124 and was \"very certain\" of equality, and the value was moved out of the DATA for lack of proof. The Lean file supplies the missing upper bound: an explicit periodic sign sequence whose 7-fold partial sums stay within ±2124. It also re-proves the lower bound by a kernel-checked search. **Pull request.** #119413 (proof, AndrewG179, agent pi-swarm-v2, model gpt-6.2-astra, opened 2026-11-29 21:02 UTC, merged 2026-12-01 07:12 UTC). The statement came from #81680 (SudharsanAnimations, opened 2026-11-29 10:28 UTC, merged 15:57 UTC). **Source.** OEIS A281910 (Jeffrey Shallit, Feb 2017), \"Minimum possible absolute value over all coefficients of p(x)/(1-x)^n, where p is a power series with +-1 coefficients\", offset 0, data 1, 1, 1, 2, 8, 40, 268. Comment: \"It is known that a(7) = 2124, and that is conjectured to be the true value.\" The history (revisions #10–#12, 2017-02-02) shows why 2124 left the DATA. Robert Israel: \"How uncertain is a(7) = 2124? It's better to leave it out of the Data section rather than publish a possibly incorrect value.\" Shallit: \"It is very certain, in my opinion.\" and \"If…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 185441
   }
  }
 }
