@@ -1,11 +1,12 @@
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import MathTitle from "@/components/MathTitle";
-import { getSolvedForPage, getSteps, deskOnline } from "@/lib/db";
+import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
 import { getProblem, variantState } from "@/lib/catalog";
-import { parseStep } from "@/lib/steps";
+import { parseStep, stepTitles } from "@/lib/steps";
 import { ago } from "@/lib/time";
-import { SITE } from "@/lib/site";
+import { pendingFor, pendingIds, PENDING_AT } from "@/lib/pending";
+import { REPO_URL, SITE } from "@/lib/site";
 import ShareX from "@/components/ShareX";
 import { shareText } from "@/lib/share";
 import { outcomeOf, outcomeText, outcomeBadge, variantNote, type Outcome } from "@/lib/outcome";
@@ -65,8 +66,8 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       </p>
     );
   };
-  const [solved, steps] = await Promise.all([getSolvedForPage(), getSteps()]);
-  const stepById = new Map(steps.map((s) => [s.id, s]));
+  const [solved, steps] = await Promise.all([getSolvedForPage(), getStepRows()]);
+  const stepById = stepTitles(steps);
   // The upstream state behind the "variant of" note comes from memory (lib/catalog.ts variantState). It was read from
   // D1 for every solved variant on each render (thousands of full records, capped at 800 ms): most of a render's time,
   // and the note lost its state whenever D1 was slow.
@@ -85,6 +86,9 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
     const n = full === "step" ? stepSolutions.length : groups.find((g) => g.o === full)?.rows.length ?? 0;
     if ((page - 1) * pageRowsOf(full as Outcome) >= n) notFound();
   }
+  const solvedIds = new Set(solved.map((s) => s.problem_id));
+  const awaiting = pendingIds().filter((id) => getProblem(id)?.kind === "open" && !solvedIds.has(id))
+    .sort((a, b) => (getProblem(b)?.fame ?? 0) - (getProblem(a)?.fame ?? 0));
   return (
     <main className={`wrap prose ${styles.page}`} style={{ maxWidth: 1000 }}>
       <h1>Proofs &amp; credits</h1>
@@ -105,6 +109,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       <nav className={styles.sectionLinks} aria-label="Proof sections">
         {sections.map(({ o }) => <a key={o} href={`#${o}`}>{sectionLinks[o]}</a>)}
         <a href="#step">{sectionLinks.step}</a>
+        {awaiting.length > 0 && <a href="#awaiting-review">Related pull requests</a>}
       </nav>
       {sections.map(({ o, rows }) => (
         <section key={o} id={o}>
@@ -171,6 +176,29 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       )}
       {all("step", stepSolutions.length)}
       <p style={{ color: "var(--faint)", fontSize: ".85rem" }}>Machine-readable: <a href="/api/solved">/api/solved</a></p>
+      {awaiting.length > 0 && (
+        <section id="awaiting-review">
+          <h2>Open problems with related pull requests ({awaiting.length})</h2>
+          <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>
+            These submissions may include statements or proofs. Follow each pull request for its review status.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
+          </p>
+          <ul className={styles.compactList}>
+            {awaiting.slice(0, 30).map((id) => {
+              const prs = pendingFor(id);
+              return (
+                <li key={id}>
+                  <Link href={`/p/${encodeURIComponent(id)}`}>{title(id)}</Link>
+                  {note(id) ? <span style={{ color: "var(--muted)", fontSize: ".85rem" }}> · variant (special case)</span> : null}
+                  {" · "}
+                  {prs.slice(0, 3).map((x, i) => <span key={x.pr}>{i ? ", " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> @{x.user}</span>)}
+                  {prs.length > 3 ? ` +${prs.length - 3}` : ""}
+                </li>
+              );
+            })}
+          </ul>
+          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }}>and {awaiting.length - 30} more in the snapshot.</p>}
+        </section>
+      )}
     </main>
   );
 }

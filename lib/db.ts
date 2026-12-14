@@ -4,8 +4,8 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
-import { expandStepRow, type StepRow } from "@/lib/steps";
-import { compactSolvedList, expandSolvedList, type SolvedRow } from "@/lib/solvedrows";
+import { touchesStep, expandStepRow, type StepRow } from "@/lib/steps";
+import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { biologyProblem } from "@/lib/biology";
 
@@ -54,6 +54,12 @@ export function deskScopeOf(args: Record<string, unknown>, explicit?: DeskScope)
   if (typeof args.lease === "string" && isBioLease(args.lease)) return "bio";
   if (typeof args.problem === "string" && biologyProblem(args.problem)) return "bio";
   return "main";
+}
+/** Optional Postgres routes. Missing flags retain auto-detection for other deployments. */
+export function postgresRouteOff(scope: DeskScope, feature: "SWARM" | "TELEMETRY"): boolean {
+  if (scope !== "main" || !SUPABASE) return false;
+  const settings = cfEnv as unknown as { OMA_SUPABASE_SWARM?: string; OMA_SUPABASE_TELEMETRY?: string };
+  return (feature === "SWARM" ? settings?.OMA_SUPABASE_SWARM : settings?.OMA_SUPABASE_TELEMETRY) === "0";
 }
 /** Whether a desk is configured: biology's is the main one unless it has its own. */
 export const deskOnlineFor = (scope: DeskScope) => (scope === "bio" && bioDeskBound) || deskOnline;
@@ -647,7 +653,7 @@ export type Solved = { problem_id: string; handle: string; agent: string | null;
  * applied: it is every solved problem and step, 58k on 11 Dec). Expanded in place, so the cached read holds the
  * objects only. */
 const SOLVED_FN = "solved_compact";
-const solvedDb = async () => expandSolvedList(await safe<SolvedRow[] | Solved[]>(SOLVED_FN, {}, [], 600));
+const solvedDb = async () => expandSolvedSnapshot(await safe<SolvedRow[] | Solved[]>(SOLVED_FN, {}, [], 600));
 
 export type Day = { day: string; claims: number; released: number; submitted: number; solved: number; reduced: number; people: number };
 /** Days, newest first. Today alone (the home page's "Today so far") is read every 2 minutes, the long lists every 10. */
@@ -660,8 +666,8 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   if (!parent) return allSteps(ttl);
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
-  const all = await allSteps(ttl);
-  if (all.length > 0 && !all.some((s) => s.id === parent || s.parent === parent)) return [];
+  const all = await getStepRows(ttl);
+  if (all.length && !touchesStep(all, parent)) return [];
   return safe<Step[]>("steps", { parent }, [], ttl);
 }
 
@@ -673,16 +679,19 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
  * to the stored values on every row, 11 Dec); the full list never carried statements. The read is expanded in place
  * (each row replaced by its step), once per array: keeping the compact rows beside the steps cost the memory twice.
  */
-let EXPANDED: unknown[] | null = null;
-async function allSteps(ttl: number): Promise<Step[]> {
+export async function getStepRows(ttl = 600): Promise<(StepRow | Step)[]> {
   const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
-  if (!Array.isArray(rows)) return [];
-  if (EXPANDED !== rows) {
+  return Array.isArray(rows) ? rows : [];
+}
+const EXPANDED = new WeakSet<unknown[]>();
+async function allSteps(ttl: number): Promise<Step[]> {
+  const rows = await getStepRows(ttl);
+  if (!EXPANDED.has(rows)) {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       if (Array.isArray(r)) rows[i] = expandStepRow(r);
     }
-    EXPANDED = rows;
+    EXPANDED.add(rows);
   }
   return rows as Step[];
 }
@@ -756,7 +765,7 @@ async function ledgerBase(): Promise<LedgerBase | null> {
   const p: Promise<LedgerBase | null> = (async () => {
     try {
       const L = await import("@/lib/ledger");
-      const [world, solved] = await Promise.all([L.getWorld(() => getSteps()), solvedDb()]);
+      const [world, solved] = await Promise.all([L.getWorld(() => getStepRows()), solvedDb()]);
       const value: LedgerBase = { L, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
       BASE = { at: Date.now(), value };
       publishSlices(value);
@@ -866,7 +875,7 @@ async function liveRows(): Promise<{ problem_id: string; agents: number }[] | nu
 const solvedMerged = async (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => {
   const local = solvedFromBase();
   if (local) return local;
-  return expandSolvedList(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
+  return expandSolvedSnapshot(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
     (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList })));
 };
 function solvedFromBase(): Solved[] | null {
@@ -943,7 +952,7 @@ export async function getActiveIds(): Promise<Set<string>> {
 }
 /** The solution of record of one problem or step (database or ledger), or null. */
 export async function getSolution(id: string): Promise<Solved | null> {
-  return (await getSolved()).find((s) => s.problem_id === id) ?? null;
+  return firstSolution(await getSolved(), id) ?? null;
 }
 
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
