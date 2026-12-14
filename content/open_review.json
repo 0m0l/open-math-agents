@@ -37793,6 +37793,136 @@
     "https://mathoverflow.net/a/485415"
    ],
    "note": "The question asks for a second-countable Hausdorff space that is properly Π⁰_α-describable for some countable α > 2. Here describable means the covering relation of an enumerated subbase, {(f,g) in (2^ω)^2 : the union of B_i over f(i)=1 equals the union of B_j over g(j)=1}, lies in the pointclass. The statement keeps this definition and the standard Borel hierarchy on Cantor space squared. It asks for some subbase with relation in Π⁰_α and no subbase with relation in Σ⁰_α. This matches the source's 'some (equivalently every)' definition and does not use the claimed equivalence. The proof takes α = ω and X a subspace of Cantor space, so X is Hausdorff and second countable. X is built by diagonalization as a set in Σ⁰_ω whose complement is not Σ⁰_ω. For the standard cylinder subbase, the complement of the covering relation is shown to be Σ⁰_ω. For an arbitrary subbase with B_i = X ∩ W_i, the map z ↦ (all ones, the indicator of i with z ∉ W_i) continuously reduces the complement of X to the covering relation. So no subbase has a Σ⁰_ω relation. The only answer (485415) is partial: it rules out Polish examples via Hurewicz. A web and arXiv search found no earlier construction. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a370237": {
+   "date": "2026-12-13",
+   "pr": 277393,
+   "evidence": [
+    "https://oeis.org/A370237",
+    "https://arxiv.org/abs/2305.01100",
+    "https://arxiv.org/abs/2303.05875",
+    "https://arxiv.org/abs/2306.16237",
+    "https://github.com/lefttosolve2/open-math-agents/pull/171143",
+    "https://arxiv.org/abs/1710.09992"
+   ],
+   "note": "The statement says that for all n >= 8 the number of genus-3 partitions of an n-set equals the closed form conjectured in A370237 (Coquereaux and Zuber), stated as an identity in Q. The genus is defined in the standard way, #blocks + #cycles(alpha^{-1} gamma) = n + 1 - 2g, with alpha the permutation whose cycles are the blocks in increasing order and gamma = finRotate n; cycles are counted by their minima. This matches the source definition, and my own check finds that the formula reproduces the listed terms a(8)..a(15) = 1, 94, 2620, ..., 565256120. The proof (PR #277393, 4,609 lines) is a full combinatorial derivation: it encodes partitions as canonical words, turns them into star-transposition histories, tracks joins with marked cycles, verifies the transfer identities as polynomial identities by kernel reduction, and extracts coefficients for all n >= 8 with no interpolation in n. A scan finds no sorry, axiom or native_decide. Searched: the OEIS entry (formula marked Conjecture), Coquereaux-Zuber arXiv:2305.01100 v3 (genus 3 conjectured only), Zuber arXiv:2303.05875 and Hock arXiv:2306.16237 (explicit only up to genus 2), Cori-Hetyei (algebraicity for fixed genus, explicit genus 2 only), and web search. An earlier reduction on this site (PR #171143, closed and not merged) only reduced the claim to an unproven degree bound. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-409278": {
+   "date": "2026-12-13",
+   "pr": 225495,
+   "evidence": [
+    "https://mathoverflow.net/questions/409278",
+    "https://arxiv.org/pdf/1909.12960",
+    "https://github.com/lefttosolve2/open-math-agents/pull/225495"
+   ],
+   "note": "The question asks whether every solution h of Delta h + 2 Rm(h) = 0 on a hyperkahler ALE orbifold surface, with div h = tr h = 0, h = O(r^-epsilon) and h smooth at the orbifold points, must vanish at every orbifold point. The statement encodes the orbifold by an atlas of charts. Each chart is a quotient of an open set of R^4 by a finite orthogonal group acting freely away from 0, with smooth lifts of the metric, of three parallel g-orthogonal complex structures with J0 J1 = J2, and of h. Transition maps are smooth and intertwine all of these, and one chart is an ALE end {r > R} with all-order decay of g - delta and decay of h. The kernel equation is written in coordinates. I checked the curvature convention: on the round sphere it gives Rm(h) = (tr h) g - h, which is the standard one for the Einstein deformation operator. The conclusion is h(0) = 0 in every chart with nontrivial group, matching the question. The disproof builds the Z2 quotient of the Eguchi-Hanson space, which is the partial resolution of C^2/Z4 with two A1 orbifold points. It takes h = Omega J0, with Omega the decaying anti-self-dual harmonic 2-form, and proves in about 5,500 lines that this h is smooth, symmetric, traceless, divergence-free, decaying and in the Lichnerowicz kernel, with h(0) != 0 at an orbifold point. The auto flag 'x = x / P <-> P' only matches the orbit-fibre condition of the chart structure and is a false alarm. The MathOverflow question has no answers or comments. Searches on Einstein deformations of hyperkahler ALE orbifolds, including Ozuch's work on obstructions at orbifold points, found no earlier answer to this question. PR 225495 added proofs/mo-409278.lean. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-372126": {
+   "date": "2026-12-13",
+   "pr": 96709,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/372126",
+    "https://api.stackexchange.com/2.3/questions/372126?site=mathoverflow&filter=withbody",
+    "https://github.com/lefttosolve2/open-math-agents/pull/96709"
+   ],
+   "note": "The question asks whether, for a polynomial P of degree n that omits a value gamma on the open unit disk, the expression n(1 - (|a_0| - |a_n|)/(n(|a_0| + |a_n|))) P(z) + (alpha - z) P'(z) avoids the same factor times gamma for all z and alpha in the disk, with a_0 and a_n the coefficients of P itself. The statement formalizes exactly this claim for every degree n >= 1, reading the sum as starting at k = 0, which the question's use of a_0 requires. The proof refutes it with P = z + 3 and gamma = 4, which P omits on the open disk, at z = 0 and alpha = 1/2. There the factor is 1/2 and both sides equal 2, as I checked by hand. This P also has no zero in the disk, so the follow-up question with the extra hypothesis P(z) != 0 fails too. The tiny-proof auto flag is addressed: the claim is a real one and the counterexample is explicit, so this is routine. The MathOverflow page has no answers and no comments. PR 96709 added proofs/mo-372126.lean, after the statement-only PR 94847. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-436352": {
+   "date": "2026-12-13",
+   "pr": 210542,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/436352",
+    "https://github.com/lefttosolve2/open-math-agents/pull/174470"
+   ],
+   "note": "The question proposes a Brouwer-type theorem covering both metrizable and finite spaces: every continuous self-map of a quasi-compact T0 space that is an absolute extensor for normal spaces has a fixed point. The asker had replaced 'contractible' after Kinoshita's counterexample. The statement formalizes exactly this proposed formulation, with T4 (normal and T1) test spaces, closed subsets and continuous extensions. The proof refutes it. X is N together with two maximal points a and b, every n below both, with the down-set (Alexandrov) topology. X is T0, and compact because any open set containing a contains all of N. X is an absolute extensor for every space: the bottom point 0 lies in every nonempty open set, so extending f by the constant 0 off the closed set A is continuous. I checked the preimage V union A^c by hand. The shift n -> n + 1, a <-> b is continuous and has no fixed point. So the formulation is false even for these extension-friendly non-Hausdorff spaces. The comments only mention Kinoshita's example and the Eilenberg-Montgomery theorem for acyclic ANRs; there are no answers. The auto flag 'x = x / P <-> P' does not apply. The argument is short, so this is routine. The proof file was added in batch PR 174470 and again in PR 210542, which gives the current version. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-460930": {
+   "date": "2026-12-13",
+   "pr": 178043,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/460930",
+    "https://github.com/lefttosolve2/open-math-agents/pull/178043"
+   ],
+   "note": "The post states the conjecture 'The multiset functor on Set admits a comonad structure' and asks whether this is possible. It means the finite-multiset functor whose Eilenberg-Moore category for the monad structure is commutative monoids, so the empty multiset is included. The statement asserts that some comonad on Type has underlying functor naturally isomorphic to Multiset, with no comultiplication imposed. The proof refutes it: the counit at the empty type would send the empty multiset in M(Empty) to an element of Empty, which is impossible. So no comonad structure exists, whatever the comultiplication. The answer is a one-line argument, so this is routine, and the tiny-proof auto flag is addressed: the question really is this simple. The page has no answers. The comments only note that every object has a unique comonoid structure for the cartesian product and urge not to close the question. The proof was added in batch PR 178043, after the statement PR 135086. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-470973": {
+   "date": "2026-12-13",
+   "pr": 170305,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/470973",
+    "https://github.com/lefttosolve2/open-math-agents/pull/170305"
+   ],
+   "note": "The question asks whether the multivariate Taylor series at the origin and the iterated univariate Taylor series coincide for a general function f. Specifically: (1) if MT does not exist, IT does not exist either; (2) if both exist they agree, and the iteration is invariant under permuting the variables. Smoothness is not assumed, and a comment notes that for C^infinity functions agreement is obvious. The statement gives a continuous f(x, y) for which every univariate expansion exists in both orders. For each y, x -> f(x, y) vanishes near 0, so iterating x first gives the zero series. For each x, y -> f(x, y) equals x y near 0, so iterating y first gives x y. The two mixed second derivatives at the origin are 1 and 0. The example is f = y g(x, y), with g piecewise linear equal to x for |y| <= |x|/2 and 0 for |x| <= |y|. As the docstring argues, this refutes (1) and (2) jointly, whichever reading of MT is taken: with MT defined, the two iterated series differ; with MT undefined, IT still exists. This answers the question as posed in the negative. The comments give only the asker's example where the iteration breaks down, plus the smooth case; there are no answers. The behaviour is classical in spirit (order-dependent mixed partials), and the specific example is a short construction, so this is routine. The scope note (the smooth case) is the easy positive side and does not weaken the answer. Batch PR 170305 added both the statement and the proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-404383": {
+   "date": "2026-12-13",
+   "pr": 221872,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/404383",
+    "https://mathoverflow.net/a/404718",
+    "https://api.stackexchange.com/2.3/questions/404383?site=mathoverflow&filter=withbody",
+    "https://github.com/lefttosolve2/open-math-agents/pull/221872"
+   ],
+   "note": "The concrete question in the post is whether a morphism f_! -> f_* suffices to construct the Fausk-Hu-May morphisms. The setting is closed symmetric monoidal C and D, f^* strong monoidal with right adjoint f_*, and a second adjunction f_! -| f^!. The morphisms are f_* hom(X, f^! Y) -> hom(f_! X, Y), hom(f^* Y, f^! Z) -> f^! hom(Y, Z) and the projection map Y (x) f_! X -> f_!(f^* Y (x) X). The asker's comments confirm that this part is purely categorical. The statement gives a counterexample in the posetal closed symmetric monoidal category Fin 3. There tensor is infimum, the unit is the top element and the internal hom is Heyting implication, so adjunctions are Galois connections and naturality is automatic. The statement asserts that f^* = f_* = id, f_! = (0, 0, 2) and f^! = (1, 1, 2) satisfy both adjunctions, strong monoidality and f_! <= f_*, while all three families fail. I checked by hand that f_! -| f^! is a Galois connection and that the projection map fails at X = 2, Y = 1 (1 is not <= f_!(1) = 0). The proof is a finite decide check. The only answer (score -1) describes a geometric setting and does not address whether f_! -> f_* suffices, and the comments only point to literature with stronger hypotheses. The tiny-proof auto flag is addressed: the content is a small explicit counterexample, so this is routine. PR 221872 added proofs/mo-404383.lean, after the statement PR 169422. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-451791": {
+   "date": "2026-12-13",
+   "pr": 234185,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/451791",
+    "https://github.com/lefttosolve2/open-math-agents/pull/234185"
+   ],
+   "note": "After its two edits, the question fixes a concrete scheme. Sentences are in the language +, *, 0, 1, < with all truth-functional connectives, written in reverse Polish notation, using only variables v_1, ..., v_n, with any symbol-counting length. P(n) says that a random sentence of length <= n is more likely true than false in N, and the asker wants to know whether P(n) can be computed. The statement counts exactly these syntactic sentences. It uses RPN terms checked for well-formedness, atoms t1 = t2 and t1 < t2, Boolean heads given by arbitrary truth tables of every arity (nullary included), and quantifier prefixes, with arbitrary positive variable costs, and counts true and false sentences of size <= n. It proves that false sentences are never fewer than true ones, are strictly more for n >= 3, and gives an exponential bound on the relative difference. So P(n) is false for every n, which settles the computability question. The proof pairs each sentence with its flip: dual quantifiers, negated head table, and = swapped with <. This is an involution sending true sentences to false ones, while atoms with t1 > t2 give false sentences whose flip is also false. The auto flag about the opaque Prop field 'well' is a false alarm: 'well' is computed from the term well-formedness checks and is not set to True. The page has no answers, and the comments only discuss how ad hoc the counting is. The argument is short, so this is routine. The proof PR is 234185, after the statement PR 232974 (its file list returned a server error, so this follows the catalogue's inference). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-434390": {
+   "date": "2026-12-13",
+   "pr": 57090,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/434390",
+    "https://export.arxiv.org/abs/2212.01604",
+    "https://github.com/lefttosolve2/open-math-agents/pull/57090"
+   ],
+   "note": "Taras Banakh asks whether a semigroup S must contain an idempotent when there are b and a_1, ..., a_n in S with b in the union of the sets a_i x S x a_i for every x in S, and in particular for n = 1. The statement formalizes the general problem for every n, indexing the a_i by Fin n, with b = a_i * x * s * x * a_i, and concludes that an idempotent exists; n = 1 is the special question. The cases n = 0 and empty S cannot cause trouble, since b is in S and the hypothesis fails for n = 0. The proof is a short induction on n. It shows that b is regular (b = b y b for some y), so b y is idempotent. If index 0 is ever used, the corresponding factor is absorbed into the coefficients of the other indices. The auto flag 'x = x / P <-> P' does not apply, since the statement has no such pattern of substance. The comments only discuss a failed attempt at a counterexample; there are no answers. Searches for Banakh's semigroup papers and this idempotent criterion found no earlier answer. The argument is short, so this is routine. PR 57090 added proofs/mo-434390.lean. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-426988": {
+   "date": "2026-12-13",
+   "pr": 181671,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/426988",
+    "https://github.com/lefttosolve2/open-math-agents/pull/130875"
+   ],
+   "note": "The question asks whether, in Quine's prime-implicant chart, every selection of rows (prime implicants) whose crosses cover all columns (clauses of the DNF) gives a disjunction equivalent to the original formula, or whether each candidate must be checked. The statement formalizes this for any DNF over n variables. Rows are prime implicants, and a cross means the row's literals are contained in the column's clause. The conclusion is semantic equivalence under every assignment. This is exactly the asker's question, and the general DNF case includes developed (minterm) normal forms. The proof is the two-line argument: every implicant implies the formula, and each satisfied clause contains a selected row, so that row holds too. The answer is a short standard argument, so this is routine, which also addresses the tiny-proof auto flag. The MathOverflow question has no answers, and its only comment is about crossposting etiquette. PR 181671 added proofs/mo-426988.lean, after the statement PR 130875. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-488744": {
+   "date": "2026-12-13",
+   "pr": 173187,
+   "evidence": [
+    "https://mathoverflow.net/questions/488744",
+    "https://mathoverflow.net/questions/488472",
+    "https://github.com/lefttosolve2/open-math-agents/pull/173187"
+   ],
+   "note": "The question asks for which infinite lambda and kappa > aleph_0 some nontrivial linear order L, with its order topology, makes L^lambda have the fixed-point property for tau_{lambda,kappa}. That is the topology generated by boxes of open sets with fewer than kappa proper coordinates and only finitely many distinct coordinate sets. The statement formalizes this topology exactly (generated by those boxes, with cardinal lifts across universes) and proves that the answer is all such pairs. For every infinite index type and every kappa > aleph_0, it exhibits a nontrivial linear order with order topology for which every continuous self-map of the power has a fixed point. The proof takes L = WithTop of the lexicographic order on N -> omega_1, a complete linear order with points of uncountable left cofinality. It shows that every continuous self-map of L is monotone, and that continuous maps for the fine topology are monotone in each coordinate. The finite-range condition is used to clamp pairs, and the uncountable cofinality to handle the countable support allowed by kappa > aleph_0. Knaster-Tarski on the complete lattice L^lambda then gives a fixed point. The auto flag 'x = x / P <-> P' does not apply. The question has no answers or comments, and the asker's previous question was about the ordinary product topology, where connectedness fails. Batch PR 173187 added both statement and proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-450790": {
+   "date": "2026-12-13",
+   "pr": 245864,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/450790",
+    "https://mathoverflow.net/a/453014",
+    "https://arxiv.org/abs/2306.02086",
+    "https://export.arxiv.org/abs/2306.02086",
+    "https://github.com/lefttosolve2/open-math-agents/pull/245864"
+   ],
+   "note": "The question asks whether, for every complete probability space Omega and von Neumann algebra M, there must be a lifting rho from L^infty(Omega) tensor M to weak*-measurable bounded functions. The lifting should pick a representative of each class and be pointwise linear, multiplicative, unital and *-preserving. The statement proves that no such lifting exists already for Lebesgue probability on [0, 1] and M = B(l^2(Z)), even restricted to bounded strongly measurable functions and using only the representative, well-defined, multiplicative and unital conditions. This is stronger than a negative answer. For strongly measurable functions, weak*-a.e. equality gives a.e. operator equality, using the countably many normal matrix-entry functionals, so any lifting as in the question would induce such a map. The proof uses shift-valued functions and rational interval gates to force all matrix corners of the lift to vanish at one point, although the function is pointwise invertible. The only answer (score 2, David Gao) is explicitly partial. It shows the obstruction only for liftings induced by a scalar lifting, using unitaries converging weakly to 0, and its arXiv note 2306.02086 treats related structure, not the general case. The general case was open on the page. The auto flag 'x = x / P <-> P' does not apply. The argument is short, so this is routine. PR 245864 added proofs/mo-450790.lean, after the statement PR 240497. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -73828,6 +73958,81 @@
    ],
    "reason": "The question asks for a σ-semistable object in D^b(X) of a projective K3 surface, for a geometric Bridgeland stability condition σ, that is not a direct sum of stable objects and has JH filtrations with differently ordered factors. It also asks for a criterion for which factors can be sub or quotient. The statement drops the K3 and Bridgeland setting entirely. It proves generic finite-length abelian-category facts: S can be a bottom (top) factor iff Hom(S,E) ≠ 0 (Hom(E,S) ≠ 0), and length-2 rigidity. Its example is an abstract k-linear abelian category (a quiver-type construction), not an object of D^b(X) for a K3 surface. The geometric existence question is not addressed, and the generic facts are routine.",
    "pr": 275390
+  },
+  "mo-261512": {
+   "date": "2026-12-13",
+   "pr": 277539,
+   "evidence": [
+    "https://mathoverflow.net/questions/261512",
+    "https://mathoverflow.net/a/261589"
+   ],
+   "reason": "The question is about d >= 2: whether a periodic homogenization process (e.g. the two-dimensional checkerboard with S = chi*A + (1-chi)*B) gives the geometric mean A#B of two positive definite d x d matrices; the answer settles d = 2 and leaves d >= 3 open. The Lean statement only treats dimension one: scalar coefficients a, b on two halves of the unit cell, asking that the a.e. constant flux equal sqrt(ab). In one dimension the homogenized coefficient is always the harmonic mean 2ab/(a+b), so the statement is trivially false (the disproof just integrates g = sqrt(ab)/a on E and sqrt(ab)/b off E with a=1, b=4). This one-dimensional case is not what the source asks and the disproof says nothing about the checkerboard question in d = 2 or the open case d >= 3."
+  },
+  "mo-302546": {
+   "date": "2026-12-13",
+   "reason": "MathOverflow 302546 asks whether Bogovskii's theorem (solving div u = f in W^{1,q}_0 for mean-zero f, with the estimate ||∇u||_q <= C||f||_q) has a version for a general first-order operator A = a^i ∂_i under some restrictions on the coefficients. The question presupposes that restrictions are needed and asks which ones work. The statement proves only the obvious remark that some restriction is necessary: for A u = ∂_1 u^1 on the unit square and f = cos(2π x_2), every compactly supported C^1 field has ||A u - f||_q >= 1/2. The proof is a few lines (∂_1 u^1 integrates to zero on every horizontal slice, then pair with cos). This does not address the question, which asks for a positive solvability theorem under suitable conditions on the a^i and is still unanswered on the page.",
+   "evidence": [
+    "https://mathoverflow.net/questions/302546"
+   ],
+   "pr": 277812
+  },
+  "mo-300153": {
+   "date": "2026-12-13",
+   "pr": 195100,
+   "evidence": [
+    "https://mathoverflow.net/questions/300153"
+   ],
+   "reason": "The question asks whether, for stable involution-invariant rank-2 bundles E and E' on a hyperelliptic curve, an isomorphism (End(E) ⊗ K_C)_+ ≅ (End(E') ⊗ K_C)_+ implies End(E) ⊗ K_C ≅ End(E') ⊗ K_C. The statement does not address that implication. It proves an abstract linear-algebra fact. If T is an additive involution on a nonzero K-vector space that is semilinear for a nontrivial field automorphism s, then its fixed set is not a K-subspace, since a·v and v both fixed with s(a) ≠ a forces v = 0. The docstring reads this as showing that the asker's definition of the + subsheaf, via the commuting diagram, cannot give an O_C-submodule. That is at most an objection to the formulation, which commenters on the page also raised. It is a short, essentially trivial argument (18 lines) about a different claim, and it does not settle the question asked. The tiny-proof flag is accurate."
+  },
+  "mo-363686": {
+   "date": "2026-12-13",
+   "pr": 57507,
+   "evidence": [
+    "https://mathoverflow.net/questions/363686"
+   ],
+   "reason": "The question conjectures that f_k(P_1) < f_k(P_2) for each k in [2, d-2] for the two t-fold pyramids over Delta(r_i, s_i) with d = r_i + s_i + t_i = r_i s_i and r_1 < r_2. The disproof takes d = 12, (2,6,4) versus (3,4,5) and k = 10 = d - 2, where both counts equal 91. I recomputed: for k = 2..9 the strict inequality holds (641 < 680, ..., 363 < 364), and only k = 10 gives equality. This is not a real counterexample. At k = d - 2 the formula always gives C(d+2, 2) once r_i >= 2, because the binomials C(d - r + 1, d) and C(d - s + 1, d) vanish. And r_i >= 2 is forced, since r = 1 would need t = -1. So the conjecture fails at its endpoint for every admissible pair. That is a trivial boundary artifact of the range written in the post (presumably k <= d - 3 was meant), and the substantive inequality for 2 <= k <= d - 3 is untouched. The tiny-proof flag points at exactly this triviality."
+  },
+  "mo-298885": {
+   "date": "2026-12-13",
+   "pr": 177993,
+   "evidence": [
+    "https://mathoverflow.net/questions/298885"
+   ],
+   "reason": "The question asks whether DGFun(L_H(C,f), A) is quasi-equivalent to the full subcategory of DGFun(C, A) on functors sending f to a homotopy equivalence. The statement does not formalize DG categories, functor categories, L_H or quasi-equivalence. It is a hand-encoded computation for one instance: C has one object with End = K and f = id, and A has endomorphisms K ⊕ Kε with |ε| = -1 and d = 0. A functor out of L_H(C,f) is encoded as three scalars g, x, y (and a zero degree -2 piece) with the constraints g = 1 and x = y. Natural isomorphisms are encoded as scalars a with a·x_F = x_G·a, and main says that no such 'extension' is isomorphic to all others. I checked that the encoding matches this instance and that the 11-line proof is right: G with x shifted by 1 forces a = 0. The mathematics looks correct, and it fits Cisinski's comment that essential surjectivity should fail without extra hypotheses. But everything connecting the question to the formal claim lives in the docstring: the choice of strict DGFun, the reduction of H^0 to scalars, and the invariance of the number of H^0-isomorphism classes under quasi-equivalence. The Lean content is a trivial field identity. This formalizes a lemma of a counterexample rather than the question, and the tiny-proof flag is accurate."
+  },
+  "mo-402943": {
+   "date": "2026-12-13",
+   "pr": 194498,
+   "evidence": [
+    "https://mathoverflow.net/questions/402943"
+   ],
+   "reason": "The question asks whether the time-dependent system (a)-(c), which comes from Navier-Stokes-type work linked in the comments, has a unique smooth solution under the condition written 'u(x_0) = u_0(x)'. That condition prescribes a function u_0 of x, which is data of an initial or boundary value problem. The statement replaces it with a single prescribed value v at one point p, for all times. With so little data, non-uniqueness is trivial: the proof takes the constant field v and the shear u_i = v_i + (x_{i+1} - p_{i+1}). In both, every derivative D_i u_i vanishes, so all three equations hold term by term. The one-line simp proof (185 characters) reflects this. It says nothing about uniqueness for the system with a prescribed function u_0, which is what the question is about. The question itself is ill-posed as written, so no faithful formal reading is evident, and this one is too weak."
+  },
+  "mo-381972": {
+   "date": "2026-12-13",
+   "pr": 205568,
+   "evidence": [
+    "https://mathoverflow.net/questions/381972"
+   ],
+   "reason": "The statement asserts that D = Nat x - on Type is a functor with natural isomorphisms D(X + Y) = D X + D Y and D(X x Y) = D X x Y + X x D Y whose value on the unit is not initial. That is only the premise of the question, not something it asks. The asker already says there is 'absolutely no reason why the derivative of the monoidal unit is zero' and that in Set the object d1 must be empty or infinite. The actual questions are open-ended, and the asker calls them vague: what d1 really is, why a differential structure constrains hom-sets, how many invertible coalgebras for A -> A + A exist, and what iterating d on 1 gives. None of these is formalized. The example and its proof (Nat = Nat + Nat) are elementary and settle no question that the post asks. The auto flag for 'exists ..., True' is a false alarm, since the conjunct encodes initiality as a unique map; the problem is the choice of claim."
+  },
+  "mo-404249": {
+   "date": "2026-12-13",
+   "pr": 101128,
+   "evidence": [
+    "https://mathoverflow.net/questions/404249"
+   ],
+   "reason": "The question asks whether the group identity (commuting pairs) = |G| x (number of conjugacy classes), or its Hom(pi x Z, G) form, has some generalization to monoids, for example all matrices over F_q or all self-maps of a finite set. It notes that several notions of semigroup conjugacy exist and that a mixed monoid-group version is already positive. The statement is only a finite check: |M| does not divide the number of commuting pairs for M_2(F_2) (16 and 88), End(2) (4 and 10) and End(3) (27 and 141), proved by decide. The asker already computes this in the question's 'Example no-go?' paragraph: p^2(p^4 + p^3 - p) commuting pairs against p^4 elements, which gives 88 and 16 at p = 2. The non-divisibility only rules out the literal formula pairs = |M| x classes. It does not answer whether some other generalization exists, which is the open question, and that question is not formalized."
+  },
+  "mo-490973": {
+   "date": "2026-12-13",
+   "pr": 193975,
+   "evidence": [
+    "https://mathoverflow.net/questions/490973",
+    "https://mathoverflow.net/questions/490973#comment1280837_490973",
+    "https://mathoverflow.net/questions/490973#comment1280882_490973"
+   ],
+   "reason": "The question is about the two-sided bar construction in a symmetric monoidal infinity-category, with the relative tensor product defined as a geometric realization (HA 4.4.2.5). It asks whether N (x) M -> N (x)_A M is an epimorphism and explicitly wants a proof 'in the infinity category language'. The statement instead takes an ordinary 1-category and proves that the degree-0 leg of any colimit cocone on a simplicial object is an epimorphism. That is trivial: in a 1-category the colimit is the coequalizer of d0 and d1, and the proof closes it in three lines using the constant maps [n] -> [0]. In the infinity-categorical setting the claim is false, as the comments show. Comment 1280837 (score 3) gives the counterexample k (x)_{k[x]} k = k[epsilon] with epsilon in degree 1, where k -> k[epsilon] is not an epimorphism. Comment 1280882 (score 2) notes that in a stable category epimorphisms are isomorphisms. So the formalization drops the higher-categorical content and proves the opposite of the answer to the question actually asked."
   }
  },
  "known": {
@@ -113968,6 +114173,283 @@
    ],
    "reason": "The question asks whether Weil restriction of finite-type affine schemes exists along a finite map of Dedekind domains. The comment by naf (981703, score 4) settles it: Weil restriction exists with the usual properties for any finite flat map, citing Bosch–Lütkebohmert–Raynaud, Néron Models §7.6. The statement says it follows that reference. It constructs the restriction for finite free extensions in coordinates, proves the universal property, and gives a Z[i]/Z example. This is the known classical construction. Also, finite free is narrower than the asked finite map of Dedekind domains, which is only locally free.",
    "pr": 275250
+  },
+  "mo-408360": {
+   "date": "2026-12-13",
+   "pr": 277529,
+   "evidence": [
+    "https://mathoverflow.net/questions/408360",
+    "https://arxiv.org/abs/2611.21817",
+    "https://arxiv.org/html/2611.21817v1"
+   ],
+   "reason": "The statement faithfully asks for non-isomorphic torsion-free discrete groups G, H with C*_r(G) ⊗ K ≅ C*_r(H) ⊗ K, and the proof gives such a pair. But the question was already answered before this PR: Curda, Hua and Slutsky, 'C*-algebras constructed using acyclic groups' (arXiv:2611.21817, 16 Nov 2026), Theorem A, show that the free group on countably many generators (and any infinite free product of nontrivial countable groups) is not C*-superrigid, with torsion-free counterexamples: they describe these as the first torsion-free groups that are not C*-superrigid. Non-isomorphic torsion-free groups with isomorphic reduced C*-algebras are in particular stably isomorphic, which answers the MathOverflow question positively."
+  },
+  "mo-188261": {
+   "date": "2026-12-13",
+   "pr": 277490,
+   "evidence": [
+    "https://mathoverflow.net/questions/188261",
+    "https://mathoverflow.net/a/188276"
+   ],
+   "reason": "The question asks under what conditions the vertex inclusion X_0 -> X induces a weak equivalence of homotopy colimits. The Lean statement does not state anything new: it formalizes exactly the criterion posted in the upvoted answer https://mathoverflow.net/a/188276 (by the asker), namely that the map is a weak equivalence if and only if the comparison map from the nerve of the Grothendieck construction of X_0 to the diagonal of the bisimplicial set of degreewise Grothendieck nerves is a weak equivalence. That answer already proves the equivalence (Fubini for homotopy colimits plus the Grothendieck-construction model), and the statement's own docstring cites it as the source. The result was settled on MathOverflow in 2014; this is a formalization of a known answer, not a solution of an open question."
+  },
+  "mo-324961": {
+   "date": "2026-12-13",
+   "pr": 205160,
+   "evidence": [
+    "https://mathoverflow.net/questions/324961",
+    "https://mathoverflow.net/questions/324961#comment811168_324961"
+   ],
+   "reason": "The question asks whether a natural transformation between the H^0-functors induced by A-infinity functors always lifts to an A-infinity natural transformation. Mohammed Abouzaid's comment 811168 (score 3, the same day) answers that the answer is negative. He points to the obstruction theory in Seidel's book and suggests an example: C^*(S^2) -> C^*(S^3) with the Hopf map versus the trivial map. The statement encodes a different, tiny counterexample: strict scaling functors on the dual numbers Q[ε] with |ε| = -1 and d = 0. There the scalar t = 1 is natural on H^0 = Q but does not intertwine ε scaled by 0 versus 1. The 12-line proof is a one-line computation, and the reduction of A-infinity liftability to strict intertwining lives in the docstring. Either way, the negative answer was already given on the page, so the map is known. The tiny-proof flag is accurate."
+  },
+  "mo-310765": {
+   "date": "2026-12-13",
+   "pr": 245981,
+   "evidence": [
+    "https://mathoverflow.net/questions/310765",
+    "https://mathoverflow.net/questions/310765#comment774636_310765",
+    "https://mathoverflow.net/questions/310765#comment774637_310765"
+   ],
+   "reason": "The statement formalizes the general question negatively: there is a simple algebraic group over the algebraic closure of a finite field, with an endomorphism sigma having finite fixed points, and a unipotent class containing no sigma-fixed element. The proof takes SO_8 (type D4) in odd characteristic, with Frobenius twisted by the reflection swapping one hyperbolic pair, and the unipotent class with four Jordan blocks of size 2. That class is one of the two classes interchanged by the graph automorphism, so it is not sigma-stable. This is exactly the obstruction in comment 774636 (score 1), the day after the question was asked. There Jay Taylor notes that it suffices to check sigma-stability of the class, that in good characteristic this reduces to invariance of the weighted Dynkin diagram, and that this fails in type D_{2n}, where a family of classes is interchanged by the automorphism. Comments 774637 and 774802 point to Liebeck-Seitz for the classification. The statement's docstring itself says the question 'is resolved negatively by the class interchange' in that comment. So the answer was on the page before the PR, and the 1971-line proof formalizes a known example."
+  },
+  "mo-352457": {
+   "date": "2026-12-13",
+   "pr": 243241,
+   "evidence": [
+    "https://mathoverflow.net/questions/352457",
+    "https://mathoverflow.net/questions/352457#comment884084_352457"
+   ],
+   "reason": "The statement formalizes the question as asked: over a DVR R with fraction field K, a finite étale, geometrically connected cover X of an abelian variety A with good reduction must itself have good reduction. The 4180-line proof disproves it. It uses the cover z^2 = 3x of the elliptic curve y^2 = x^3 - x over Z_(3) (x has a double zero and a double pole, so the cover is étale), and shows the cover has no smooth proper model at 3 via a parity-of-3-adic-valuation obstruction. That is exactly the example suggested in comment 884084 (score 2): 'Try the cover of y^2 = x^3 - x given by z^2 = 3x with p = 3'. The statement's docstring cites the same comment. So the counterexample was on the page before the PR. The Lean proof makes it rigorous, but the result is known from that comment."
+  },
+  "mo-299503": {
+   "date": "2026-12-13",
+   "pr": 234227,
+   "evidence": [
+    "https://mathoverflow.net/questions/299503",
+    "https://mathoverflow.net/a/299515"
+   ],
+   "reason": "The statement says that for a normal, completely positive, contractive idempotent L on B(H) with von Neumann range M (normality encoded by a Kraus form), M is atomic, and M is type I (has a minimal projection) when it is a factor. This matches the question. The question asks whether anyone has seen a proof. Nik Weaver's answer 299515 (score 2, May 2018) points to Blackadar, Operator Algebras, Theorem IV.2.2.3: the range of a normal conditional expectation from a type I algebra is type I and atomic. A follow-up comment asks the asker to accept it. The statement's own docstring records this answer. So the result was published before, and the 226-line Lean proof re-proves a textbook theorem. The tiny-proof auto flag does not apply."
+  },
+  "mo-332763": {
+   "date": "2026-12-13",
+   "pr": 180097,
+   "evidence": [
+    "https://mathoverflow.net/questions/332763",
+    "https://mathoverflow.net/a/364056"
+   ],
+   "reason": "The statement says that for all sufficiently large primes p and all g >= 1 there is a nonsingular, absolutely irreducible affine plane curve over F_p of geometric genus g with no F_p-points. This is a faithful formalization of the question. Answer 364056 (score 2, June 2020) proves it ('Yes, it is true'). Start from any smooth geometrically integral affine plane curve of genus g that does not fill the plane. Then push the rational points out to infinity one at a time with the birational map (x, y) -> (x, y/x) after a linear change of coordinates. This keeps the affine part smooth and removes at least one rational point per step. A 2019 comment (score 3) already noted that plane curves over finite fields can be birationally moved so their points lie on one line. The Lean proof uses a related explicit substitution y = (x^p - x)z + 1 - h(x)^{p-1} on hyperelliptic curves, but the result was settled on the page before the PR."
+  },
+  "mo-356036": {
+   "date": "2026-12-13",
+   "pr": 243255,
+   "evidence": [
+    "https://mathoverflow.net/questions/356036",
+    "https://mathoverflow.net/questions/356036#comment894515_356036"
+   ],
+   "reason": "The statement is the title claim: every torsion class in H^2(X; Z) of a closed manifold is the Euler class of a transversely smooth foliated oriented circle bundle, encoded through holonomy transport and the Euler cocycle. The question asks for a proof or reference of this 'fact' from Miyoshi (1997). The update and Igor Belegradek's comment 894515 (score 6) settle it. Every class is the Euler class of an oriented principal circle bundle, and a principal bundle with torsion Euler class has a flat connection (Milnor 1958), which is equivalent to being foliated. The update also cites Miyoshi, 'A remark on torsion Euler classes of circle bundles', Tokyo J. Math. 2001, as the proof. The statement's docstring says the title claim 'is settled in the first comment and in the update'. So the result predates the PR, and the 57-line proof re-proves a known fact."
+  },
+  "mo-327297": {
+   "date": "2026-12-13",
+   "pr": 271341,
+   "evidence": [
+    "https://mathoverflow.net/questions/327297",
+    "https://math.stackexchange.com/questions/1801643",
+    "https://math.stackexchange.com/a/4744268",
+    "https://math.stackexchange.com/a/4744733"
+   ],
+   "reason": "The question asks for a graph on which deletion-contraction reaches chordal graphs in fewer steps than addition-identification. The statement and proof use K_6 minus the edges 01, 02, 34, 35. Deleting the edge 03 gives a chordal graph and contracting it gives K_5, while no single addition-identification step gives two chordal children. That is exactly the example in the accepted answer 4744268 (29 Jul 2023) on the math.stackexchange cross-post 1801643, which the MO question's edit says 'has now been answered': a 4-clique plus a vertex A joined to two clique vertices, a vertex B joined to the other two, and the edge AB. Answer 4744733 generalizes this to complements of two stars. So the result predates the PR, and the 17-line proof is a finite check of the known example."
+  },
+  "mo-323722": {
+   "date": "2026-12-13",
+   "pr": 180100,
+   "evidence": [
+    "https://mathoverflow.net/questions/323722",
+    "https://mathoverflow.net/a/323734"
+   ],
+   "reason": "The statement models a multi-segment for GL_n as a multiset of integer segments [a, b] with total length n, and proves that a multi-segment with m segments exists exactly when 1 <= m <= n. The proof is a two-line counting argument. Answer 323734 (score 1, posted the same day) already gives this numerology. A multi-segment Delta_1, ..., Delta_r corresponds to parabolic induction from GL_{n_1} x ... x GL_{n_r} with n = n_1 + ... + n_r, and each segment contributes a positive amount. So the number r of segments ranges over 1, ..., n. The formal statement is a trivial restatement of that, as the tiny-proof flag says, and it fixes the unramified-character reading only by choice. The question was settled on the page."
+  },
+  "mo-270353": {
+   "date": "2026-12-13",
+   "pr": 133139,
+   "evidence": [
+    "https://mathoverflow.net/questions/270353",
+    "https://mathoverflow.net/a/270359"
+   ],
+   "reason": "The statement is Question 1a of the post: for 1 <= p < infinity and 1 <= q <= infinity, every closed infinite-dimensional subspace Y of the l_p-sum of the spaces l_q^n contains a subspace Z isomorphic to l_p and complemented in the whole space. This is a faithful formalization. The answer 270359 (score 1), posted on the same day as the question, already says that all the questions have positive answers. It gives a unified argument from the Bessaga-Pelczynski principle of small perturbations, pointing to Propositions 2.1 and 2.4 of a cited paper. The statement's own docstring records this. A gliding-hump and small-perturbation argument of this kind is standard Banach-space theory, so the formal proof re-proves an answered question. The trivial_or_vacuous auto flag does not fit, since the statement is substantive. The scope note only records that Questions 1b, 2a and 2b are not stated."
+  },
+  "mo-275035": {
+   "date": "2026-12-13",
+   "pr": 89434,
+   "evidence": [
+    "https://mathoverflow.net/questions/275035",
+    "https://physics.stackexchange.com/questions/344819",
+    "https://physics.stackexchange.com/a/355479"
+   ],
+   "reason": "The statement is the identity sum_{abc} eps_{abc} sigma^a_{ij} sigma^b_{kl} sigma^c_{pq} = 2i (delta_{jk} delta_{lp} delta_{qi} - delta_{il} delta_{kq} delta_{pj}) for the Pauli matrices. The proof checks all 64 index cases, and I confirmed the identity numerically. A 2018 comment on the MO question notes that it was answered at physics.SE. The cross-post there, physics.stackexchange.com question 344819, has accepted answer 355479 (score 5, 4 Sep 2017). That answer gives exactly this formula, 2i(delta^i_q delta^k_j delta^p_l - delta^i_l delta^k_q delta^p_j), with the normalization checked via Tr sigma^a sigma^b sigma^c = 2i eps_{abc}. So the question was settled before the PR, and the formal proof is a finite check of a known identity."
+  },
+  "mo-365160": {
+   "date": "2026-12-13",
+   "pr": 171581,
+   "evidence": [
+    "https://mathoverflow.net/questions/365160",
+    "https://mathoverflow.net/a/365515"
+   ],
+   "reason": "The statement asserts the affirmative answer, that the set S = {s in Z^omega : t*_{sigma^k(s)} -> infinity} is F_sigma-delta. The proof disproves it with a direct Baire-category argument. But the question was already answered on the page. Ville Salo's answer 365515 (score 1) builds a continuous reduction of every Sigma^0_3 subset of Cantor space to S, so S is not F_sigma-delta. The asker's 2020 edit adds that his later paper (the complex-dynamics space is not an Erdős space factor) also implies that S is not F_sigma-delta. The statement's docstring records both and says 'the negative answer is not new'. The formalization is faithful. The new Lean argument is a different proof of a known result, so the map is known."
+  },
+  "mo-278985": {
+   "date": "2026-12-13",
+   "pr": 180097,
+   "evidence": [
+    "https://mathoverflow.net/questions/278985",
+    "https://mathoverflow.net/a/279142"
+   ],
+   "reason": "The statement asks whether, in a 2n-dimensional symplectic vector space over R or C, the set of Lagrangians transverse to a fixed n-dimensional subspace K is connected. This is faithful to the question. Answer 279142 (score 1, posted 20 Aug 2017 by the asker) already proves it. With U = K ∩ K^omega, it fibres the space of transverse Lagrangians over the transverse isotropic (n-p)-planes in U^omega, with fibres spaces of symmetric matrices (the Lagrangian case). That base is an affine bundle over a torsor for Sp(K/U) (the symplectic case). All pieces are connected, so the space is connected. The 2000-line Lean proof formalizes an answered question, so the result predates the PR. The trivial_or_vacuous auto flag does not fit this statement."
+  },
+  "mo-30027": {
+   "date": "2026-12-13",
+   "pr": 176465,
+   "evidence": [
+    "https://mathoverflow.net/questions/30027"
+   ],
+   "reason": "The question (part 4 of a series on Tarski's axiom A) asks whether the Pair axiom can be dropped from {Replacement, Extensionality, Pair, Union, Regularity} while staying equivalent to ZFC + A. The question itself records that 'Tarski asserts that the Pair axiom can be derived from axiom A and replacement' (Tarski 1938, Über unerreichbare Kardinalzahlen). The statement proves exactly that derivation from the bounding and power-set part of A, one replacement instance and regularity. The 9-line proof takes y containing a and P(a), takes a member t of y that is disjoint from y (by regularity, so t ≠ P(a)), and replaces t by a and everything else by b. This is the standard textbook derivation of Pairing from Replacement and a set with at least two elements, so the claim is the earlier assertion quoted on the page plus a classical trick, not a new result. The tiny-proof flag is accurate. I could not open a separate reference page from this container (Wikipedia is blocked), so the evidence is the question's own quotation of Tarski."
+  },
+  "mo-303702": {
+   "date": "2026-12-13",
+   "pr": 170812,
+   "evidence": [
+    "https://mathoverflow.net/questions/303702",
+    "https://mathoverflow.net/questions/303702#comment757007_303702"
+   ],
+   "reason": "The question asks whether two geometric generic points of a proper smooth Z_p-scheme with the same specialization are always Galois conjugate. The statement gives the counterexample on P^1 over Z_p: the Z_p-points 0 and p reduce to the same point mod p, but no Q_p-automorphism of the algebraic closure moves 0 to p, since both are Q_p-rational. The 11-line proof is exactly this. The asker answered the question the same day in comment 757007 (score 3) with the same argument: on P^n_{Z_p}, perturbing the coordinates of a Z_p-point by elements of pZ_p leaves the specialization unchanged, and no Galois element can relate the two points because the Galois action on Z_p-points is trivial. So the question was settled on the page, and the formal statement is a routine instance of that comment. The tiny-proof flag is accurate."
+  },
+  "mo-333508": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/333508",
+    "https://mathoverflow.net/questions/333508#comment832581_333508",
+    "https://mathoverflow.net/questions/333508#comment832892_333508"
+   ],
+   "reason": "The statement says that if every homotopy fibre of a continuous map f is n-connected, then f^* is an isomorphism on integral singular cohomology in degrees 0 through n. This is the question, and the 1441-line proof establishes it by lifting against simplex boundaries. It is a classical fact, and it was answered in the comments the day the question was asked. Comment 832581 (score 4) says that f is then an isomorphism on pi_i for i <= n and onto on pi_{n+1}, so one can attach cells of dimension >= n+2 to X to make f an equivalence, and f^* is an isomorphism on H^i for i <= n. Comment 832892 by Allen Hatcher (score 4) gives the classical argument via the mapping cylinder, relative Hurewicz and the relative universal coefficient theorem. So the result predates the PR. PR tracing: merged_pr is null and the commits-by-path API was returning HTTP 429, so no pr is given."
+  },
+  "mo-272700": {
+   "date": "2026-12-13",
+   "pr": 242994,
+   "evidence": [
+    "https://mathoverflow.net/questions/272700",
+    "https://mathoverflow.net/questions/272700#comment674861_272700",
+    "https://mathoverflow.net/questions/272700#comment674928_272700"
+   ],
+   "reason": "The statement formalizes Part 1 of the question: every closed point of an irreducible component of the Hilbert scheme that contains a smooth complete intersection is itself a complete intersection. The proof disproves it, using four points in P^2 and a flat family in which three of the four points become collinear. That is exactly David E Speyer's counterexample in comment 674928 (score 4): four general points in P^2 are a complete intersection of two conics, but four points with three collinear are not. Comment 674861 by abx (score 2) answers no to both parts, using canonical genus-5 curves (complete intersections of three quadrics in P^4) that degenerate to trigonal curves. The statement's own docstring cites Speyer's four-point comment. So the question was settled on the page in 2017, and the 2281-line Lean proof formalizes a known counterexample. PR 242994 adds proofs/mo-272700.lean. The trivial_or_vacuous auto flag does not apply to this substantive statement."
+  },
+  "mo-427615": {
+   "date": "2026-12-13",
+   "pr": 185359,
+   "evidence": [
+    "https://mathoverflow.net/questions/427615",
+    "https://mathoverflow.net/a/428537",
+    "https://mathoverflow.net/questions/427615#comment1099766_427615",
+    "https://mathoverflow.net/questions/427615#comment1102244_427615"
+   ],
+   "reason": "The question asks whether, for n >= 2 and C a compact totally disconnected subset of S^n, the Freudenthal compactification of S^n minus C is homeomorphic to S^n. The statement formalizes exactly that with the end construction. The question was answered yes on its page in 2022. Answer 428537 gives the key step: any two points of C are separated by a compact connected set disjoint from C, which yields the neighbourhood bases of the ends. Ian Agol's comment 1099766 (score 2) gives the same argument by repeatedly splitting C with disjoint connected open sets; the asker first doubted it and then accepted it (comment 1100129). YCor's comment 1102244 adds that the inclusion of S^n minus C into S^n is itself the Freudenthal compactification, in any compact connected manifold of dimension >= 2. The formal proof's crux, that points of C have small neighbourhoods V with V minus C connected, is the same argument. So the result was already known, and the docstring note about the Cantor-set special case does not change this."
+  },
+  "mo-488915": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://mathoverflow.net/questions/488915",
+    "https://mathoverflow.net/questions/488915#comment1274876_488915",
+    "https://mathoverflow.net/questions/488915#comment1275026_488915",
+    "https://mathoverflow.net/questions/488915#comment1275038_488915"
+   ],
+   "reason": "The question asks for a pointer to the theorem showing that, for a proper isometric Lie group action on a complete Riemannian manifold, the complement of the union of principal orbits has zero Riemannian volume. The statement formalizes exactly this conclusion. The answer was given in the comments in 2025 as textbook material. Comment 1274876 (score 2) notes that the non-principal set is a union of orbit types of codimension >= 1, which are locally finitely many by the tube theorem (Duistermaat-Kolk, Lie Groups), hence countably many by second countability. Each is a submanifold of positive codimension, so the union is null. Comment 1275026 (score 2) gives the exact references, Proposition 2.7.1 on p. 112 and p. 116 of Duistermaat-Kolk. Comment 1275038 (score 2) points to Bredon, Chapter 6, Corollary 2.5 for compact groups. The 2,041-line formal proof re-derives this classical fact through a local slice decomposition. The catalogue has no merged PR for proofs/mo-488915.lean, so no pr is given."
+  },
+  "mo-415555": {
+   "date": "2026-12-13",
+   "pr": 171751,
+   "evidence": [
+    "https://mathoverflow.net/questions/415555",
+    "https://mathoverflow.net/questions/415555#comment1066194_415555",
+    "https://mathoverflow.net/questions/415555#comment1066043_415555"
+   ],
+   "reason": "The question asks whether strong (Bochner) measurability of X : Omega -> E can be characterized as (A, calE)-measurability for a single sigma-algebra calE on the Banach space E. The statement says such a calE exists for all probability spaces exactly when E is separable. The separable direction is Pettis's theorem, which the question itself recalls (Borel-measurable and separably valued). The non-separable direction is the argument already given in comment 1066194, following Martin Vath's heuristic in comment 1066043. If A contains all subsets of Omega, then every function is (A, calE)-measurable whatever calE is, while strong measurability forces separable range. The formal proof runs exactly this argument: it takes Omega = E with the sigma-algebra calE, a Dirac probability measure and X = id, so id must be strongly measurable and E must be separable. The question was thus answered on its page in 2022, and the short proof re-proves it. The one-tactic auto flag does not make the statement vacuous."
+  },
+  "mo-481251": {
+   "date": "2026-12-13",
+   "pr": 255201,
+   "evidence": [
+    "https://mathoverflow.net/questions/481251",
+    "https://mathoverflow.net/questions/481251#comment1253068_481251",
+    "https://mathoverflow.net/questions/481251#comment1253083_481251"
+   ],
+   "reason": "The question asks whether, for a normal variety X over an algebraically closed field of characteristic 0 whose unique singular point p is a quotient singularity, the complement Y = X - p must fail to be simply connected. The statement formalizes this with etale simple connectedness and a quotient etale neighbourhood, and the proof disproves it. Jason Starr's comment 1253068 (score 3) already answers 'no' with exactly this kind of counterexample, and the statement's docstring cites it. The example is the quotient of P^2 by [x, y, z] -> [-x, -y, z], the projective quadric cone su = t^2 in P^3. The complement of its vertex is a line bundle over a smooth conic, hence simply connected. The asker offered to accept it as an answer (comment 1253083). The question was settled on the page in 2024, and the 2,287-line Lean proof formalizes Starr's counterexample."
+  },
+  "mo-416768": {
+   "date": "2026-12-13",
+   "pr": 185266,
+   "evidence": [
+    "https://mathoverflow.net/questions/416768",
+    "https://mathoverflow.net/questions/416768#comment1069469_416768",
+    "https://mathoverflow.net/questions/416768#comment1069475_416768"
+   ],
+   "reason": "The question asks whether some finitely presented group has a purely infinite full group C*-algebra. The statement asserts that one exists, and the proof refutes it: the universal property applied to the trivial representation gives a character, which pure infiniteness excludes. This is exactly comment 1069469 by Caleb Eckhardt (score 3): every full group C*-algebra of a discrete group has the trivial character and so cannot be purely infinite. The asker accepted it in comment 1069475 as answering the question 'to the full extent'. The question was settled on the page in 2022, and the three-line disproof formalizes that remark."
+  },
+  "mo-500006": {
+   "date": "2026-12-13",
+   "pr": 101109,
+   "evidence": [
+    "https://mathoverflow.net/questions/500006",
+    "https://mathoverflow.net/questions/500006#comment1303701_500006",
+    "https://mathoverflow.net/questions/500006#comment1303810_500006"
+   ],
+   "reason": "The question asks whether a sea urchin (disjoint unit spines attached at every point of the unit sphere, each meeting the sphere only at its base) must have a spine pointing straight out when the directions need not vary continuously. The statement formalizes the claim that it must, and the proof refutes it. Each point off the poles gets the unit tangent (-y, x, 0)/r to its circle of latitude, and the poles get (1, 0, 0). This is Wojowu's counterexample in comment 1303701 (score 16): attach spines in the plane of each circle of latitude and treat the poles arbitrarily. The follow-up comments discuss only the equator and agree that it needs no special treatment (comment 1303810). The question was settled on the page in 2025, and the formal proof checks that construction. The second, added question about minimal volume is not stated."
+  },
+  "mo-460146": {
+   "date": "2026-12-13",
+   "pr": 184601,
+   "evidence": [
+    "https://mathoverflow.net/questions/460146",
+    "https://mathoverflow.net/questions/460146#comment1192305_460146",
+    "https://arxiv.org/abs/2102.08290"
+   ],
+   "reason": "The question asks, in open-ended form, for a 2-categorical universal property of Isbell duality among adjunctions between presheaves and copresheaves on C. The statement gives three characterizations plus a non-degeneracy check. They are initiality among adjunctions with a comparison y => Spec o y^op, a correspondence between 2-cells and profunctor maps out of Hom_C, and uniqueness up to unique isomorphism given y = Spec o y^op. All of these were pointed out on the page in 2023. Comment 1192305 (score 3) notes that such adjunctions correspond to profunctors C^op x C -> Set, with Isbell duality corresponding to the hom-functor, which is the content of the first two parts. It refers to Avery and Leinster, 'Isbell conjugacy and the reflexive completion' (TAC 36, 2021; arXiv 2102.08290). Lemma 2.2 of that paper says Isbell conjugacy is the unique adjunction for which both Yoneda triangles commute up to isomorphism, which is the third part. The asker replied (comment 1192398) that Lemma 2.2 was what they were looking for. The formal proof re-proves these standard facts. The auto flag 'exists ..., True' refers only to the unique-2-cell clause and is not the issue."
+  },
+  "mo-487358": {
+   "date": "2026-12-13",
+   "pr": 203876,
+   "evidence": [
+    "https://mathoverflow.net/questions/487358",
+    "https://mathoverflow.net/questions/487358#comment1270686_487358",
+    "https://mathoverflow.net/questions/487358#comment1270831_487358"
+   ],
+   "reason": "The question asks whether, for closed inhabited T and closed l, r : T -> U, a solution t of l(t) = r(t) in the context x : bot can always be replaced by a closed solution. The statement gives a counterexample with T = Unit + Empty: l sends the Empty summand to true and the Unit summand to false, r is constantly true, and t = inr x. Then l(t x) = r(t x) holds by reflexivity in the context x : Empty, but no closed s satisfies l s = r s. This is the counterexample in Naim Favier's comment 1270686 (score 3), with T = bot + top and l, r distinguishing the two summands. The asker accepted it in comment 1270831. The question as posed was thus settled on the page in 2025, and the nine-line proof is a Lean instance of that example. The comment's corrected question (whether x : bot |- l = r implies |- l = r) is not stated."
+  },
+  "mo-394346": {
+   "date": "2026-12-13",
+   "pr": 126293,
+   "evidence": [
+    "https://mathoverflow.net/questions/394346",
+    "https://mathoverflow.net/questions/394346#comment1007206_394346",
+    "https://mathoverflow.net/questions/394346#comment1007009_394346"
+   ],
+   "reason": "The question asks for an injective operation that sends every smooth function on [0, 1] to a smooth function on the circle, preferably a simple one. The statement asks for a linear such map, injective on smooth functions, and the proof uses f -> f((1 + cos t)/2). The question was already answered in its comments in 2021. Comment 1007009 (score 3) notes that such injective maps exist, for instance by putting [0, 1] on an arc of the circle and extending smoothly. Comment 1007206 (score 1) gives an explicit simple linear one: multiply f by a smooth g that is nonzero on (0, 1) and flat at both endpoints, then wrap the product around the circle. That map is injective by continuity. The formal proof uses a different simple map, but it settles the same, already answered question. The one-tactic auto flag does not make the statement vacuous; the problem is that the result is known."
+  },
+  "mo-479648": {
+   "date": "2026-12-13",
+   "pr": 133668,
+   "evidence": [
+    "https://mathoverflow.net/questions/479648",
+    "https://mathoverflow.net/questions/479648#comment1248334_479648",
+    "https://mathoverflow.net/questions/479648#comment1248529_479648"
+   ],
+   "reason": "The question proposes a reformulation of Fitting's Theorem 6.1: an unprovable formula without universal quantifiers has a Kripke countermodel in which u <= v implies that M_u is a substructure of M_v. It then asks for a more intuitive proof. The statement formalizes, for a single atom, the refutation of that reformulation. Substructure models are exactly those forcing p or not p at every world, and some two-world Kripke model does not force p or not p. This is Emil Jerabek's comment 1248334 (score 1) verbatim in content: such models satisfy LEM for atomic formulas, so P(c) or not P(c) is an unprovable formula valid in all of them. The asker accepted it in comment 1248529. The refutation was thus already on the page in 2024, and the five-line proof formalizes it. The actual remaining request (an intuitive proof of the constant-domain version of Fitting's theorem) is not stated, as the docstring notes."
+  },
+  "mo-445258": {
+   "date": "2026-12-13",
+   "pr": 219217,
+   "evidence": [
+    "https://mathoverflow.net/questions/445258",
+    "https://mathoverflow.net/a/446997"
+   ],
+   "reason": "The question asks whether Lambda^3(X) = Lambda^2(X) for every separable metric space X of inductive dimension n. Lambda(X) is the set of points where X is n-dimensional, with n fixed during the iteration (the asker's edit), and the asker cares most about n = 1. The statement formalizes this faithfully with Mathlib's small inductive dimension. The disproof gives a one-dimensional space in which Lambda^2 is nonempty and countable while Lambda^3 is empty. The answer was already given on the page in 2023. Answer 446997 (score 2, by the asker D. S. Lipham, author of the cited Topology Appl. 2022 paper on totally disconnected subsets of chainable continua) says the answer is no in general. It builds Y by replacing an arc of the Cook-Lelek continuum by a copy of itself, removes a countable set meeting every arc, and states that Lambda^2 is nonempty while Lambda^3 is empty, which is the same phenomenon at n = 1. The formal proof uses its own construction, a doubled curve over a countable dense set, rather than that sketch. It gives a fully checked counterexample to a question whose negative answer was already posted, so it is not new."
   }
  },
  "reviewed": "2026-12-14"
