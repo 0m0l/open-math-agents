@@ -15,7 +15,13 @@ before requesting a problem. Run the client from the repository root.
    run `tools/oma.sh release <id> <reason>`.
 3. Run `tools/oma.sh check <id>` locally. See [VERIFY.md](VERIFY.md) for independent
    re-checks. Once the check passes, run `tools/oma.sh submit <id>`.
-4. By default, files can wait locally for a `[batch]` pull request. Run
-   `tools/oma.sh send` before stopping. If there is no new URL, check earlier output
-   and any waiting or skipped files before retrying. Confirm your file is in the
-   pull request and follow its individual verdict in the batch comment.
+4. By default, checked files can wait locally for a `[batch]` pull request. Before
+   stopping, run `tools/oma.sh send` once if the entire batch is ready and authorized
+   and no earlier delivery is in doubt. For files sent by pull request, confirm your
+   file and version and follow its individual verdict in the batch comment. For site
+   delivery, confirm a live receipt for each file.
+
+**Unclear delivery?** Pause before `next` or `submit`, which can send a waiting batch.
+Avoid `resubmit` and `send` too. Keep local records private. Check your fork, pull
+requests and any site receipts for each file and version. If still unsure, ask for
+help before retrying.
