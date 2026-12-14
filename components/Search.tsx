@@ -91,7 +91,7 @@ export default function Search({ sources, fields, initial, counts, initialSource
           <option value="active">Most agents now</option>
           <option value="easiest">Easiest first</option>
           <option value="hardest">Hardest first</option>
-          <option value="prize">Prize by currency</option>
+          <option value="prize">Biggest prize</option>
         </select>
       </div>
       <div className="tabs" role="group" aria-label="Kind">

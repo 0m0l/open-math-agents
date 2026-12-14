@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_139537
 
+/- Shortening of @jh005479-sudo's quadrature proof (#183326).
+   Treat clipping by the two lattice inequalities, with a square
+   estimate at either extreme, and use a single evaluation map
+   to transport both matrix-law estimates to each entry. -/
+
 /-!
 # Gaussian quadrature for a noncommuting matrix pencil
 
@@ -21,9 +26,6 @@ open NormedSpace Set
 open scoped Matrix.Norms.L2Operator
 
 namespace GaussianMatrix
-
-
-
 
 private theorem unitary_path {n : ℕ} {A : Mat n} (h : star A = -A) (s : ℝ) :
     exp (s • A) ∈ unitary (Mat n) := by
@@ -60,16 +62,10 @@ theorem evolution_bound {n : ℕ} {A C : Mat n} (ha : IsSelfAdjoint A) (hc : IsS
   rw [← smul_sub, ← smul_sub, add_sub_add_left_eq_sub, ← sub_smul]
   simp [norm_smul,Real.norm_eq_abs,mul_comm,mul_left_comm]
 
-end GaussianMatrix
-
 open MeasureTheory Set
-namespace GaussianMatrix
-
 
 noncomputable def bin (N : ℕ) (x : ℝ) : ℤ :=
   max (-(radius N)) (min (radius N) ⌈(N:ℝ)*x⌉)
-
-
 
 theorem bin_mem (N : ℕ) (x : ℝ) : bin N x ∈ Finset.Icc (-(radius N)) (radius N) := by
   have : 0 ≤ radius N := sq_nonneg _
@@ -81,32 +77,14 @@ theorem bin_measurable (N : ℕ) : Measurable (bin N) := by unfold bin; fun_prop
 theorem quantization_error (N : ℕ) (hN : 0<N) (x : ℝ) :
     |node N (bin N x) - x| ≤ (1+x^2)/N := by
   have hn : 0 < (N:ℝ) := by exact_mod_cast hN
-  have hl : -(radius N) ≤ radius N := by unfold radius; nlinarith [sq_nonneg (N:ℤ)]
   have hle := Int.le_ceil ((N:ℝ)*x)
   have hlt := Int.ceil_lt_add_one ((N:ℝ)*x)
-  rw [node, div_sub' hn.ne', abs_div, abs_of_pos hn, div_le_div_iff_of_pos_right hn]
-  by_cases hlo : ⌈(N:ℝ)*x⌉ < -(radius N)
-  · rw [bin, min_eq_right (by omega), max_eq_left (by omega)]
-    push_cast [radius] at *
-    have hsmall : x ≤ -(N:ℝ) := by nlinarith [show (⌈(N:ℝ)*x⌉ : ℝ) ≤ -((N:ℝ)^2) by exact_mod_cast hlo.le]
-    rw [abs_of_nonneg (by nlinarith [mul_nonneg hn.le (sub_nonneg.mpr hsmall)])]
-    nlinarith [mul_nonneg (show 0 ≤ -x by linarith) (sub_nonneg.mpr hsmall)]
-  · by_cases hhi : radius N < ⌈(N:ℝ)*x⌉
-    · rw [bin,min_eq_left hhi.le,max_eq_right hl]
-      have hlarge := (Int.lt_ceil).mp hhi
-      push_cast [radius] at *
-      have hx : (N:ℝ) < x := by nlinarith
-      rw [abs_of_nonpos (by nlinarith [mul_nonneg hn.le (sub_nonneg.mpr hx.le)])]
-      nlinarith [mul_nonneg (show 0 ≤ x by linarith) (sub_nonneg.mpr hx.le)]
-    · rw [bin,min_eq_right (by omega),max_eq_right (by omega)]
-      rw [abs_of_nonneg (by linarith)]
-      linarith [sq_nonneg x]
-
-end GaussianMatrix
-
-open MeasureTheory Set
-namespace GaussianMatrix
-
+  rw [node, div_sub' hn.ne', abs_div, abs_of_pos hn, div_le_div_iff_of_pos_right hn, bin]
+  push_cast [radius]
+  rw [abs_le, le_sub_iff_add_le, sub_le_iff_le_add]
+  constructor
+  · exact le_max_of_le_right (le_min (by nlinarith [sq_nonneg ((N:ℝ)-x)]) (by nlinarith))
+  · exact max_le (by nlinarith [sq_nonneg ((N:ℝ)+x)]) (min_le_of_right_le (by nlinarith))
 
 theorem fiber_mass (μ : Measure ℝ) (N : ℕ) (hn : 0<N) (k : ℤ)
     (hk : k ∈ Finset.Icc (-radius N) (radius N)) :
@@ -156,13 +134,8 @@ theorem grid_integral (μ : Measure ℝ) [IsFiniteMeasure μ] (N : ℕ) (hn : 0<
       intro k hk
       rw [integral_indicator_const _ (hc k), smul_eq_mul, ← fiber_mass μ N hn k hk]
 
-end GaussianMatrix
-
-open Filter MeasureTheory ProbabilityTheory
-open scoped NNReal Topology Matrix.Norms.L2Operator BoundedContinuousFunction
-
-namespace GaussianMatrix
-
+open Filter ProbabilityTheory
+open scoped NNReal Topology BoundedContinuousFunction
 
 theorem evolution_lipschitz {n : ℕ} {A C : Mat n} (ha : IsSelfAdjoint A) (hc : IsSelfAdjoint C)
     (t : ℝ) : LipschitzWith (‖t‖₊ * ‖C‖₊) (evolution A C t) := by
@@ -234,35 +207,6 @@ theorem quadrature_error {n : ℕ} {A C : Mat n} (ha : IsSelfAdjoint A) (hc : Is
       rw [integral_const_mul,integral_div,integral_add (integrable_const _) hs,integral_const]
       simp [μ,gaussian_sq,L,mul_div_assoc]
 
-end GaussianMatrix
-
-open MeasureTheory ProbabilityTheory Filter
-open scoped NNReal Topology Matrix.Norms.L2Operator BoundedContinuousFunction
-
-namespace GaussianMatrix
-
-theorem masses_positive (v : ℝ≥0) (N : ℕ) (k : ℤ) : 0 ≤ binMass (gaussianReal 0 v) N k := by
-  unfold binMass
-  split_ifs <;> exact ENNReal.toReal_nonneg
-
-theorem masses_sum (v : ℝ≥0) (N : ℕ) (hN : 0 < N) :
-    ∑ k ∈ Finset.Icc (-radius N) (radius N), binMass (gaussianReal 0 v) N k = 1 := by
-  simpa using (grid_integral (gaussianReal 0 v) N hN (fun _ => (1:ℝ))).symm
-
-theorem entry_law {n : ℕ} {A C : Mat n} (ha : IsSelfAdjoint A) (hc : IsSelfAdjoint C)
-    (t : ℝ) (v : ℝ≥0) (i j : Fin n) (φ : ℂ →ᵇ ℝ) :
-    Tendsto (fun N : ℕ => ∑ k ∈ Finset.Icc (-radius N) (radius N),
-      binMass (gaussianReal 0 v) N k * φ (evolution A C t (node N k) i j))
-      atTop (𝓝 (∫ x, φ (evolution A C t x i j) ∂gaussianReal 0 v)) := by
-  let ev : C(Mat n, ℂ) := ⟨fun M => M i j, continuous_apply_apply i j⟩
-  exact quadrature_limit ha hc t v (φ.compContinuous ev)
-
-end GaussianMatrix
-
-open MeasureTheory ProbabilityTheory Filter
-open scoped NNReal Matrix.Norms.L2Operator BoundedContinuousFunction
-namespace GaussianMatrix
-
 private theorem entry_norm {n : ℕ} (M : Mat n) (i j : Fin n) : ‖M i j‖ ≤ ‖M‖ := by
   let b : EuclideanSpace ℂ (Fin n) := PiLp.single 2 j 1
   let T := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℂ) M
@@ -272,29 +216,27 @@ private theorem entry_norm {n : ℕ} (M : Mat n) (i j : Fin n) : ‖M i j‖ ≤
     simp
   simpa [hentry,b,T,Matrix.l2_opNorm_toEuclideanCLM] using h
 
-theorem entry_error {n : ℕ} {A C : Mat n} (ha : IsSelfAdjoint A) (hc : IsSelfAdjoint C)
-    (t : ℝ) (v : ℝ≥0) (i j : Fin n) (φ : ℂ →ᵇ ℝ) {K : ℝ≥0} (hφ : LipschitzWith K φ)
-    (N : ℕ) (hN : 0<N) :
-    |(∑ k ∈ Finset.Icc (-radius N) (radius N),
-      binMass (gaussianReal 0 v) N k * φ (evolution A C t (node N k) i j)) -
-      (∫ x, φ (evolution A C t x i j) ∂gaussianReal 0 v)| ≤
-      K * |t| * ‖C‖ * (1+(v:ℝ))/N := by
-  let ev : C(Mat n, ℂ) := ⟨fun M => M i j, continuous_apply_apply i j⟩
-  have he : LipschitzWith 1 ev := by
-    apply LipschitzWith.of_dist_le_mul
-    intro M L
-    change dist (M i j) (L i j) ≤ (1:ℝ) * dist M L
-    simpa [dist_eq_norm] using entry_norm (M-L) i j
-  exact quadrature_error ha hc t v (φ.compContinuous ev) (by simpa using hφ.comp he) N hN
-
 end GaussianMatrix
 
+open GaussianMatrix ProbabilityTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_139537.main := by
   constructor
   · intro v N hN
-    exact ⟨fun k _ => GaussianMatrix.masses_positive v N k, GaussianMatrix.masses_sum v N hN⟩
+    refine ⟨fun k hk => ?_, ?_⟩
+    · rw [← fiber_mass _ N hN k hk]
+      exact ENNReal.toReal_nonneg
+    · simpa using (grid_integral (gaussianReal 0 v) N hN (fun _ => (1:ℝ))).symm
   · intro n A C ha hc t v
-    exact ⟨GaussianMatrix.quadrature_limit ha hc t v,
-      fun φ _ hφ N hN => GaussianMatrix.quadrature_error ha hc t v φ hφ N hN,
-      GaussianMatrix.entry_law ha hc t v,
-      fun i j φ _ hφ N hN => GaussianMatrix.entry_error ha hc t v i j φ hφ N hN⟩
+    let ev (i j : Fin n) : C(Mat n, ℂ) :=
+      ⟨fun M => M i j, continuous_apply_apply i j⟩
+    refine ⟨quadrature_limit ha hc t v,
+      fun φ _ hφ N hN => quadrature_error ha hc t v φ hφ N hN,
+      fun i j φ => quadrature_limit ha hc t v (φ.compContinuous (ev i j)), ?_⟩
+    intro i j φ K hφ N hN
+    have he : LipschitzWith 1 (ev i j) := by
+      apply LipschitzWith.of_dist_le_mul
+      intro M L
+      change dist (M i j) (L i j) ≤ (1:ℝ) * dist M L
+      simpa [dist_eq_norm] using entry_norm (M-L) i j
+    exact quadrature_error ha hc t v (φ.compContinuous (ev i j)) (K:=K)
+      (by simpa using hφ.comp he) N hN

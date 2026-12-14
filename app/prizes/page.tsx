@@ -1,6 +1,6 @@
 import Link from "@/components/Link";
 import Title, { splitTitle } from "@/components/Title";
-import { prizeBoard, prizeOf, comparePrizes, erdosTotals, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
+import { erdosSummary, prizeBoard, prizeOf, getProblem, CLAY, CLAY_RULES, type Problem } from "@/lib/catalog";
 import { outcomeOf } from "@/lib/outcome";
 import { getSolved } from "@/lib/db";
 
@@ -9,7 +9,7 @@ export const metadata = { title: "Prize problems", description: "Open math probl
 
 const fmt = (n: number) => n.toLocaleString("en-US");
 
-type Group = { key: string; sponsor: "clay" | "erdos" | "other"; name: string | null; main: Problem; forms: Problem[]; label: string; by: string; url: string; solved: boolean; claimed: boolean };
+type Group = { key: string; sponsor: "clay" | "erdos" | "other"; name: string | null; main: Problem; forms: Problem[]; usd: number; label: string; by: string; url: string; solved: boolean; claimed: boolean };
 
 // One prize, one row: the Lean forms of the same prize (BSD over ℚ weak and strong, Navier–Stokes on ℝ³ and on the torus,
 // the variants of one Erdős problem) are listed under it instead of each looking like a prize of its own.
@@ -22,14 +22,15 @@ function groups(list: Problem[], solved: Set<string>): Group[] {
   return Array.from(by, ([key, ps]) => {
     const main = ps.find((p) => !/\.variants?\./.test(p.id)) ?? ps[0];
     const z = prizeOf(main)!;
+    const usd = Math.max(...ps.map((p) => prizeOf(p)?.usd ?? 0));
     const sponsor = key.startsWith("clay:") ? "clay" : key.startsWith("erdos:") ? "erdos" : "other";
     return {
-      key, sponsor, name: sponsor === "clay" ? key.slice(5) : null, main, forms: ps.filter((p) => p !== main),
+      key, sponsor, name: sponsor === "clay" ? key.slice(5) : null, main, forms: ps.filter((p) => p !== main), usd,
       label: z.label.replace(/ \(main problem\)$/, ""), by: z.by.replace(/ \(.*\)$/, ""), url: z.url,
       // The prize is won by the main problem, not by one of its special cases.
       solved: solved.has(main.id), claimed: ps.some((p) => p.claim),
     } as Group;
-  }).sort((a, b) => comparePrizes(a.main, b.main) || b.main.fame - a.main.fame);
+  }).sort((a, b) => b.usd - a.usd || b.main.fame - a.main.fame);
 }
 
 function Row({ g, solved }: { g: Group; solved: Set<string> }) {
@@ -71,7 +72,7 @@ export default async function Prizes() {
   const erdos = open.filter((g) => g.sponsor === "erdos");
   const other = open.filter((g) => g.sponsor === "other");
   const claimed = open.filter((g) => g.claimed).length;
-  const erdosTotal = erdosTotals(erdos.flatMap((g) => [g.main, ...g.forms]));
+  const { erdosTotal } = erdosSummary(erdos.flatMap((g) => [g.main, ...g.forms]));
   const section = (title: string, gs: Group[], note?: React.ReactNode) => gs.length > 0 && (
     <section style={{ marginTop: 28 }}>
       <h2 style={{ marginBottom: 4 }}>{title} <span style={{ color: "var(--faint)", fontWeight: 400, fontSize: "1rem" }}>· {gs.length}</span></h2>

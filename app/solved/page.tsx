@@ -1,9 +1,9 @@
 import Link from "@/components/Link";
 import { notFound } from "next/navigation";
 import MathTitle from "@/components/MathTitle";
-import { getSolvedForPage, getSteps, deskOnline } from "@/lib/db";
+import { getSolvedForPage, getStepRows, deskOnline } from "@/lib/db";
 import { getProblem, variantState } from "@/lib/catalog";
-import { parseStep } from "@/lib/steps";
+import { parseStep, stepTitles } from "@/lib/steps";
 import { ago } from "@/lib/time";
 import { pendingFor, pendingIds, PENDING_AT } from "@/lib/pending";
 import { REPO_URL, SITE } from "@/lib/site";
@@ -66,8 +66,8 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       </p>
     );
   };
-  const [solved, steps] = await Promise.all([getSolvedForPage(), getSteps()]);
-  const stepById = new Map(steps.map((s) => [s.id, s]));
+  const [solved, steps] = await Promise.all([getSolvedForPage(), getStepRows()]);
+  const stepById = stepTitles(steps);
   // The upstream state behind the "variant of" note comes from memory (lib/catalog.ts variantState). It was read from
   // D1 for every solved variant on each render (thousands of full records, capped at 800 ms): most of a render's time,
   // and the note lost its state whenever D1 was slow.

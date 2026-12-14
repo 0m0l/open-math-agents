@@ -1,131 +1,90 @@
 import OMAStatements.S_mo_82502
-import Mathlib
--- Credit: @pankajarm
 
-namespace OMA.X82502
+namespace OMA.S_mo_82502
 
-open OMA.S_mo_82502
+private theorem rp (t : ℝ) : 0 < rad t := Real.sqrt_pos_of_pos (by positivity)
+private theorem rs (t : ℝ) : rad t ^ 2 = 1 + t^2 := Real.sq_sqrt (by positivity)
 
-theorem rad_pos (t : ℝ) : 0 < rad t := Real.sqrt_pos.2 (by positivity)
-
-theorem rad_sq (t : ℝ) : rad t ^ 2 = 1 + t ^ 2 := Real.sq_sqrt (by positivity)
-
-theorem t_add_rad_pos (t : ℝ) : 0 < t + rad t := by
-  have h1 := rad_sq t
-  have h2 := rad_pos t
-  nlinarith [sq_nonneg (t - rad t), sq_abs t, abs_nonneg t, le_abs_self t, neg_abs_le t]
-
-theorem hasDerivAt_rad (t : ℝ) : HasDerivAt rad (t / rad t) t := by
-  have h : HasDerivAt (fun y : ℝ => 1 + y ^ 2) (2 * t) t := by
-    simpa using (hasDerivAt_pow 2 t).const_add 1
-  have h2 := h.sqrt (by positivity)
-  refine h2.congr_deriv ?_
-  have h1 := rad_pos t
-  unfold rad at *
-  field_simp
-
-theorem hasDerivAt_ash (t : ℝ) : HasDerivAt ash (1 / rad t) t := by
-  have h : HasDerivAt (fun y => Real.log (y + rad y)) ((1 + t / rad t) / (t + rad t)) t :=
-    ((hasDerivAt_id' t).add (hasDerivAt_rad t)).log (t_add_rad_pos t).ne'
-  refine h.congr_deriv ?_
-  have h1 := rad_pos t
-  have h2 := t_add_rad_pos t
-  field_simp
+private theorem dr (t : ℝ) : HasDerivAt rad (t / rad t) t := by
+  convert (((hasDerivAt_id' t).pow 2).const_add 1).sqrt (by dsimp; positivity) using 1 <;> try rfl
+  simp only [Pi.pow_apply, Nat.cast_ofNat, Nat.reduceSub, pow_one]
+  unfold rad
   ring
 
-theorem hasDerivAt_f (t : ℝ) : HasDerivAt f (ash t) t := by
-  have h : HasDerivAt (fun y => y * ash y - rad y) (1 * ash t + t * (1 / rad t) - t / rad t) t :=
-    ((hasDerivAt_id' t).mul (hasDerivAt_ash t)).sub (hasDerivAt_rad t)
-  refine h.congr_deriv ?_
-  have h1 := rad_pos t
+private theorem da (t : ℝ) : HasDerivAt ash (1 / rad t) t := by
+  have h : 0 < t + rad t := by nlinarith [rs t, rp t]
+  convert ((hasDerivAt_id' t).add (dr t)).log h.ne' using 1 <;> try rfl
+  simp only [Pi.add_apply]
+  have ht := (rp t).ne'
   field_simp
+  exact add_comm _ _
+
+private theorem df (t : ℝ) : HasDerivAt f (ash t) t := by
+  convert ((hasDerivAt_id' t).mul (da t)).sub (dr t) using 1 <;> try rfl
   ring
 
-theorem hasDerivAt_g (t : ℝ) : HasDerivAt g (rad t) t := by
-  have h : HasDerivAt (fun y => (y * rad y + ash y) / 2)
-      ((1 * rad t + t * (t / rad t) + 1 / rad t) / 2) t :=
-    (((hasDerivAt_id' t).mul (hasDerivAt_rad t)).add (hasDerivAt_ash t)).div_const 2
-  refine h.congr_deriv ?_
-  have h1 := rad_pos t
-  have h2 := rad_sq t
+private theorem dg (t : ℝ) : HasDerivAt g (rad t) t := by
+  convert (((hasDerivAt_id' t).mul (dr t)).add (da t)).div_const 2 using 1 <;> try rfl
+  have ht := (rp t).ne'
   field_simp
-  nlinarith
+  nlinarith [rs t]
 
-theorem hasDerivAt_vel (r s c b t : ℝ) (hc : 0 < c) :
+private theorem dv (r s c b t : ℝ) (hc : 0 < c) :
     HasDerivAt (vel r s c b) (acc r s c b t) t := by
-  have hl : HasDerivAt (fun y : ℝ => b + c * y) c t := by
-    simpa using ((hasDerivAt_id t).const_mul c).const_add b
-  have h1 := (hasDerivAt_ash (b + c * t)).comp t hl
-  have h2 := (hasDerivAt_rad (b + c * t)).comp t hl
-  have h : HasDerivAt (fun y => (r * ash (b + c * y) + s * rad (b + c * y)) / c)
-      ((r * (1 / rad (b + c * t) * c) + s * ((b + c * t) / rad (b + c * t) * c)) / c) t :=
-    ((h1.const_mul r).add (h2.const_mul s)).div_const c
-  refine h.congr_deriv ?_
-  have := rad_pos (b + c * t)
-  simp only [acc]
+  have dl : HasDerivAt (fun u => b+c*u) c t := by
+    simpa using! ((hasDerivAt_id' t).const_mul c).const_add b
+  convert ((((da _).comp t dl).const_mul r).add
+    (((dr _).comp t dl).const_mul s)).div_const c using 1 <;> try rfl
+  unfold acc
+  have ht := (rp (b+c*t)).ne'
   field_simp
 
-theorem hasDerivAt_pos (r s c b t : ℝ) (hc : 0 < c) :
+private theorem dp (r s c b t : ℝ) (hc : 0 < c) :
     HasDerivAt (pos r s c b) (vel r s c b t) t := by
-  have hl : HasDerivAt (fun y : ℝ => b + c * y) c t := by
-    simpa using ((hasDerivAt_id t).const_mul c).const_add b
-  have h1 := (hasDerivAt_f (b + c * t)).comp t hl
-  have h2 := (hasDerivAt_g (b + c * t)).comp t hl
-  have h : HasDerivAt (fun y => (r * f (b + c * y) + s * g (b + c * y)) / c ^ 2)
-      ((r * (ash (b + c * t) * c) + s * (rad (b + c * t) * c)) / c ^ 2) t :=
-    ((h1.const_mul r).add (h2.const_mul s)).div_const (c ^ 2)
-  refine h.congr_deriv ?_
-  simp only [vel]
+  have dl : HasDerivAt (fun u => b+c*u) c t := by
+    simpa using! ((hasDerivAt_id' t).const_mul c).const_add b
+  convert ((((df _).comp t dl).const_mul r).add
+    (((dg _).comp t dl).const_mul s)).div_const (c^2) using 1 <;> try rfl
+  unfold vel
   field_simp
 
-end OMA.X82502
+private theorem constant {T : ℝ} (hT : 0 ≤ T) (y : ℝ → ℝ)
+    (hy : ∀ t ∈ Set.Icc 0 T, HasDerivAt y 0 t) (u : ℝ) (hu : u ∈ Set.Icc 0 T) :
+    y u = y 0 := by
+  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le
+    (f := y) (f' := fun _ => (0 : ℝ)) (C := 0)
+    (fun t ht => (hy t ht).hasDerivWithinAt) (fun _ _ => by simp)
+    (convex_Icc 0 T) (Set.left_mem_Icc.mpr hT) hu
+  simpa [sub_eq_zero] using h
 
-open OMA.S_mo_82502 in
+end OMA.S_mo_82502
+
+open OMA.S_mo_82502 Finset
+
 theorem OMA.solution : type_of% @OMA.S_mo_82502.main := by
   intro r s c b T x₀ v₀ x₁ v₁ hc hT
+  let V := vel r s c b
+  let X := pos r s c b
+  let d := v₀ - V 0
+  have de (t : ℝ) : HasDerivAt (fun u => X u + d*u) (V t + d) t := by
+    simpa [X, V] using! (dp r s c b t hc).add ((hasDerivAt_id' t).const_mul d)
   constructor
-  · rintro ⟨x, v, hx0, hv0, hxT, hvT, hd⟩
-    have hv : ∀ y ∈ Set.Icc 0 T, v y = v₀ + vel r s c b y - vel r s c b 0 := by
-      refine eq_of_has_deriv_right_eq (f' := fun t => acc r s c b t) ?_ ?_ ?_ ?_ ?_
-      · intro t ht
-        exact (hd t (Set.Ico_subset_Icc_self ht)).2.hasDerivWithinAt
-      · intro t _
-        have := (OMA.X82502.hasDerivAt_vel r s c b t hc)
-        exact (((this.const_add v₀).sub_const (vel r s c b 0))).hasDerivWithinAt
-      · intro t ht
-        exact (hd t ht).2.continuousAt.continuousWithinAt
-      · intro t _
-        exact ((((OMA.X82502.hasDerivAt_vel r s c b t hc).const_add v₀).sub_const
-          (vel r s c b 0))).continuousAt.continuousWithinAt
-      · simp [hv0]
-    have hx : ∀ y ∈ Set.Icc 0 T,
-        x y = x₀ + (v₀ - vel r s c b 0) * y + pos r s c b y - pos r s c b 0 := by
-      refine eq_of_has_deriv_right_eq (f' := fun t => v t) ?_ ?_ ?_ ?_ ?_
-      · intro t ht
-        exact (hd t (Set.Ico_subset_Icc_self ht)).1.hasDerivWithinAt
-      · intro t ht
-        have h := ((((hasDerivAt_id t).const_mul (v₀ - vel r s c b 0)).const_add x₀).add
-          (OMA.X82502.hasDerivAt_pos r s c b t hc)).sub_const (pos r s c b 0)
-        rw [hv t (Set.Ico_subset_Icc_self ht)]
-        refine h.hasDerivWithinAt.congr_deriv ?_
-        simp; ring
-      · intro t ht
-        exact (hd t ht).1.continuousAt.continuousWithinAt
-      · intro t _
-        exact (((((hasDerivAt_id t).const_mul (v₀ - vel r s c b 0)).const_add x₀).add
-          (OMA.X82502.hasDerivAt_pos r s c b t hc)).sub_const
-            (pos r s c b 0)).continuousAt.continuousWithinAt
-      · simp [hx0]
-    have hTm : T ∈ Set.Icc 0 T := ⟨hT, le_refl T⟩
-    refine ⟨?_, ?_⟩
-    · rw [← hvT, hv T hTm]
-    · rw [← hxT, hx T hTm]
-  · rintro ⟨h1, h2⟩
-    refine ⟨fun y => x₀ + (v₀ - vel r s c b 0) * y + pos r s c b y - pos r s c b 0,
-      fun y => v₀ + vel r s c b y - vel r s c b 0, by simp, by simp, by rw [h2], by rw [h1],
-      fun t _ => ⟨?_, ?_⟩⟩
-    · have h := ((((hasDerivAt_id t).const_mul (v₀ - vel r s c b 0)).const_add x₀).add
-        (OMA.X82502.hasDerivAt_pos r s c b t hc)).sub_const (pos r s c b 0)
-      refine h.congr_deriv ?_
-      simp; ring
-    · exact ((OMA.X82502.hasDerivAt_vel r s c b t hc).const_add v₀).sub_const _
+  · rintro ⟨x,v,hx,hv,ex,ev,h⟩
+    have H (t : ℝ) (ht : t ∈ Set.Icc 0 T) : v t = V t + d := by
+      have q := constant hT (fun u => v u - V u) (fun u hu => by
+        simpa [V] using! (h u hu).2.sub (dv r s c b u hc)) t ht
+      dsimp [d] at *
+      linarith
+    have e := constant hT (fun u => x u - (X u + d*u)) (fun u hu => by
+      simpa [H u hu] using! (h u hu).1.sub (de u)) T (Set.right_mem_Icc.mpr hT)
+    have U := H T (Set.right_mem_Icc.mpr hT)
+    dsimp [d,V,X] at e U
+    constructor <;> linarith
+  · rintro ⟨hv,hx⟩
+    refine ⟨fun t => X t + d*t + (x₀-X 0), fun t => V t + d, ?_, ?_, ?_, ?_, ?_⟩
+    · ring
+    · dsimp [d]; ring
+    · dsimp [d,V,X]; linarith
+    · dsimp [d,V]; linarith
+    · intro t _
+      exact ⟨(de t).add_const _, (dv r s c b t hc).add_const _⟩
