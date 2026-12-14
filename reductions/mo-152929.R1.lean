@@ -12,12 +12,11 @@ Under the assumption that the natural density `density κ` of primes with order 
 `density κ / κ` as `κ` tends to `0` from above: it is positive, and it is finite. The two
 claims are independent, so the target splits into them.
 
-* H1: the liminf is finite (not `+∞`): the densities do not blow up too fast near `0`. This
-  needs uniform control of the index distribution (known under GRH for Dedekind zeta functions).
-* H2: the liminf is positive: the densities do not vanish too fast near `0`. This needs Chebotarev
-  density for the Kummer fields `ℚ(ζ_d, 2 ^ (1/d))`.
+* H1: the liminf is finite (not `+∞`): the densities do not blow up too fast as `κ` tends to `0`.
+* H2: the liminf is positive: the densities do not vanish too fast as `κ` tends to `0`.
 
 The liminf is written out in both hypotheses; it is the same expression as in the target.
+Neither claim is known.
 -/
 
 namespace OMA.R_mo_152929_R1
