@@ -37923,6 +37923,39 @@
     "https://github.com/lefttosolve2/open-math-agents/pull/245864"
    ],
    "note": "The question asks whether, for every complete probability space Omega and von Neumann algebra M, there must be a lifting rho from L^infty(Omega) tensor M to weak*-measurable bounded functions. The lifting should pick a representative of each class and be pointwise linear, multiplicative, unital and *-preserving. The statement proves that no such lifting exists already for Lebesgue probability on [0, 1] and M = B(l^2(Z)), even restricted to bounded strongly measurable functions and using only the representative, well-defined, multiplicative and unital conditions. This is stronger than a negative answer. For strongly measurable functions, weak*-a.e. equality gives a.e. operator equality, using the countably many normal matrix-entry functionals, so any lifting as in the question would induce such a map. The proof uses shift-valued functions and rational interval gates to force all matrix corners of the lift to vanish at one point, although the function is pointwise invertible. The only answer (score 2, David Gao) is explicitly partial. It shows the obstruction only for liftings induced by a scalar lifting, using unitaries converging weakly to 0, and its arXiv note 2306.02086 treats related structure, not the general case. The general case was open on the page. The auto flag 'x = x / P <-> P' does not apply. The argument is short, so this is routine. PR 245864 added proofs/mo-450790.lean, after the statement PR 240497. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-271471": {
+   "date": "2026-12-13",
+   "pr": 64909,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/271471",
+    "https://github.com/lefttosolve2/open-math-agents/pull/64909"
+   ],
+   "note": "The question conjectures that, for X ~ Bin(n, p) and Y ~ Bin(n, p + delta), the sum P(X >= (p + delta/2) n) + P(Y <= (p + delta/2) n) is maximized at p = (1 - delta)/2. After the edit, n is assumed even. The statement formalizes that conjecture for even n, with non-strict tail inequalities, for all 0 < delta < 1 and 0 < p < 1 - delta. The proof refutes it with one explicit instance: n = 4, delta = 1/20, p = 9/40. There the threshold is exactly 1 and the sum is 1.33471875, larger than 1.29818984375 at p = 19/40, where the threshold is 2. I recomputed both values with exact rationals. The comments note only the odd-n issue, which the edit removed, and symmetry in p; nobody settles the even case. The tiny-proof auto flag is addressed: the disproof is a finite numeric check, so this is routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-358973": {
+   "date": "2026-12-13",
+   "pr": 248578,
+   "evidence": [
+    "https://mathoverflow.net/questions/358973",
+    "https://mathoverflow.net/a/359006",
+    "https://mathoverflow.net/questions/358973#comment903302_358973"
+   ],
+   "note": "Question 1 of the post asks whether some torsion-free, finitely generated subgroup G of Homeo_+(S^1) has all powers chi^k of its Euler class nonzero in H^{2k}(G; Z). The statement formalizes exactly this. chi is represented by the standard normalized cocycle floor(g0~(g1~(0))) built from the lifts with g~(0) in [0,1), its powers by Alexander-Whitney cup powers, and nonvanishing is taken in Mathlib's group cohomology. Question 2 (the Torelli threshold) is not stated. PR 248578 adds proofs/mo-358973.lean: 2909 lines, with no sorry or axioms. The construction is a 2-generated left-ordered group G0 = Gamma_Z ⋊ Z, which contains infinitely generated pieces, so it has infinite cohomological dimension, together with a homomorphism Phi: G0 -> Z/2. G0 is embedded in Homeo_+(S^1) so that its Euler cocycle is Phi(g1)·Phi(g2), the pullback of the Euler class of the half-turn rotation. All powers are then shown to be nonzero by evaluating them mod 2 on explicit cubical cycles in the subgroups H_n. I checked the strategy and the statement's definitions, not every Lean step. The page does not settle Question 1. Answer 359006 and Randal-Williams' comment 903302 concern only Question 2, and the post notes that the known examples (Ghys-Sergiescu's Thompson-type group, Jekel's mapping class groups) either have torsion or vanish beyond degree 2g-2. Searching found no earlier torsion-free example. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-315018": {
+   "date": "2026-12-13",
+   "pr": 57393,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/315018",
+    "https://math.stackexchange.com/questions/2985890",
+    "https://math.stackexchange.com/a/2992723",
+    "https://math.stackexchange.com/a/2986002",
+    "https://github.com/lefttosolve2/open-math-agents/pull/57393"
+   ],
+   "note": "The question asks for a proof of the conjecture that Bob wins the digit-adding game (start 1, 2; each move adds a nonzero digit of the last number; the first to reach or surpass N wins) for every target N > 36. The statement encodes the game as a well-founded recursion (a position with k >= N is lost for the player to move) and states that the position after 2 is lost for Alice for all N > 36. I recomputed the game by brute force. Alice wins exactly for N in {3, 4, 9-16, 23, 24, 29-32, 36} below 3000, which matches the encoding and the conjecture. The 12-line proof unfolds the recursion at the 28 positions 2, 4, 8, 16-48 (for an arbitrary N > 36). It then lets grind close the resulting propositional constraints, treating the statuses of farther positions as unknown atoms. So it is a genuine proof for all N, not a finite check up to a bound. The MathOverflow page has no answers. The math.stackexchange thread it cites (answers 2986002, 2986270, 2992723) has only computer evidence up to 2500 and no proof. Short argument, hence routine. PR 57393 adds proofs/mo-315018.lean. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -74033,6 +74066,53 @@
     "https://mathoverflow.net/questions/490973#comment1280882_490973"
    ],
    "reason": "The question is about the two-sided bar construction in a symmetric monoidal infinity-category, with the relative tensor product defined as a geometric realization (HA 4.4.2.5). It asks whether N (x) M -> N (x)_A M is an epimorphism and explicitly wants a proof 'in the infinity category language'. The statement instead takes an ordinary 1-category and proves that the degree-0 leg of any colimit cocone on a simplicial object is an epimorphism. That is trivial: in a 1-category the colimit is the coequalizer of d0 and d1, and the proof closes it in three lines using the constant maps [n] -> [0]. In the infinity-categorical setting the claim is false, as the comments show. Comment 1280837 (score 3) gives the counterexample k (x)_{k[x]} k = k[epsilon] with epsilon in degree 1, where k -> k[epsilon] is not an epimorphism. Comment 1280882 (score 2) notes that in a stable category epimorphisms are isomorphisms. So the formalization drops the higher-categorical content and proves the opposite of the answer to the question actually asked."
+  },
+  "mo-500105": {
+   "date": "2026-12-13",
+   "pr": 171340,
+   "evidence": [
+    "https://mathoverflow.net/questions/500105"
+   ],
+   "reason": "The question is about symmetric monoidal presentable infinity-categories V and W with a lax symmetric monoidal adjunction F -| G. It asks when there is an adjunction between enriched categories with all weighted colimits, ideally with right adjoint G-hat, and the asker already says that in general F-hat does not seem to preserve weighted colimits. The statement asserts only that, for every lax monoidal endofunctor F of Type, base change of Set (self-enriched) along F has an initial object. The proof refutes this with F = Option. That disproves a claim the asker already expects to fail, in a 1-categorical Set-to-Set special case. It says nothing about the actual question: conditions on F, G for the adjunction to exist and whether its right adjoint is G-hat. The open question is not stated."
+  },
+  "mo-510143": {
+   "date": "2026-12-13",
+   "pr": 141251,
+   "evidence": [
+    "https://mathoverflow.net/questions/510143",
+    "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/CategoryTheory/Subobject/WellPowered.lean",
+    "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/CategoryTheory/Subobject/Comma.lean"
+   ],
+   "reason": "The statement is universe-vacuous. In current Mathlib, WellPowered.{w} C [LocallySmall.{w} C] carries its own size universe w. The statement writes WellPowered (Over (Spec (.of k)))^op without fixing w, so w is not tied to the hom universe (Type 0) of Scheme.{0}. Well-copoweredness in the question's sense needs w = 0: the epimorphisms out of X should form an essentially small family relative to the hom-sets. The whole proof is 'constructor; intro X; infer_instance'. Mathlib has no instance for well-copoweredness of schemes. The only general one, well_copowered_costructuredArrow, needs HasFiniteColimits, which Sch lacks. So instance search can only close Small.{w} (Subobject X) by choosing w large enough that Subobject X : Type 1 is trivially w-small. That says nothing about the question, which is open on the page: there are no answers, and the one attempted counterexample in the comments was retracted. This addresses the trivial_or_vacuous flag (129-character proof). Fix: pin the universe, e.g. WellPowered.{0} (Over (Spec (.of k)))^op."
+  },
+  "oeis-a227369": {
+   "date": "2026-12-13",
+   "pr": 187814,
+   "evidence": [
+    "https://oeis.org/A227369",
+    "https://oeis.org/A227370",
+    "https://oeis.org/A227368",
+    "https://oeis.org/A227183"
+   ],
+   "reason": "The statement formalizes a misprint, not the conjecture. A227369's FORMULA line 'a(n) = A227370(A227368(n))' composes in the wrong order. A227370 is a permutation of the small indices n, while A227368(n) is a code (5, 9, 17, ...), so the composition as printed is not meant to be used this way. The consistent form, matching A227368's own line a(n) = A227369(A227370(n)), is a(n) = A227368(A227370(n)). With the OEIS data I checked that A227368(A227370(n)) reproduces A227369 for n = 0..9, while the printed order fails already at n = 3 (A227370(5) = 6 != 4 = A227369(3)). The disproof refutes exactly that typo at n = 3 (newPosition 3 = 4 vs 6). The actual open problem is A227370 Conjecture 1 (A227370 is an involution, which makes both formulas valid) and Conjecture 2 (only adjacent transpositions 2k-1, 2k). The disproof says nothing about either. This also explains the trivial_or_vacuous flag (183-character decide proof). Fix: state the corrected composition, or the involution conjecture of A227370."
+  },
+  "oeis-a344186": {
+   "date": "2026-12-13",
+   "pr": 103869,
+   "evidence": [
+    "https://oeis.org/A344186",
+    "https://oeis.org/A344177"
+   ],
+   "reason": "The statement takes the conjecture literally for all m > 0, and that reading is contradicted by the entry's own data. For m a power of 2, P_m(x) = 1 + x^m. Then a(2) = 3 = P_1(2^1) and a(5) = 5 = P_2(2^1) (the trinomials x^2+x+1 and x^5+x^2+1), and k = 1 is odd. The disproof's witness (n=5, m=2, k=1) is exactly such a data point. The conjecture's motivation shows what is meant. The preceding comment says no term can be 15 = P_3(2), i.e. (1+x)^3, because x^n + (x+1)^3 irreducible implies x^n + x^3 + 1 irreducible (A057496, A344177). That points to P_m(2^k) = the mask of (1+x^k)^m with m not a power of 2, where the 'polynomial' has weight >= 4 and a lighter trinomial would win. The formalization therefore refutes a misreading that excludes even the data, not the intended claim. This also explains the trivial_or_vacuous flag (123-character proof). Fix: require m not a power of 2 (popcount m >= 2)."
+  },
+  "oeis-a295089": {
+   "date": "2026-12-13",
+   "pr": 137706,
+   "evidence": [
+    "https://oeis.org/A295089",
+    "https://oeis.org/A131649"
+   ],
+   "reason": "The statement's a131649 does not compute A131649, so the disproof refutes a mis-encoding. The formal definition counts all binary strings of length 2k-3 up to rotation and reflection (binary bracelets). For k = 5 that gives 18, and for k = 6..9 it gives 46, 126, 380, 1224 (my own Python). But A131649's data are 4, 8, 16, 32, 54, 82, ..., so A131649(5) = 16. The disproof at n = 2 compares 3*4 + 2 + 3 = 17 with 18 + 1 = 19, a mismatch that only comes from the wrong definition. With the actual OEIS terms, the conjectured A295089(n) = A131649(n+3) + 1 holds for every listed term (n = 2..18, checked in Python). It also agrees with Stephan's conjectured closed form A131649(k) = 3k^2 - 17k + 26 (k > 4). This also explains the trivial_or_vacuous flag (89-character proof). Fix: encode A131649 so that it reproduces its data (the entry's informal definition is unclear), or state the relation against Stephan's formula."
   }
  },
  "known": {
@@ -114450,6 +114530,160 @@
     "https://mathoverflow.net/a/446997"
    ],
    "reason": "The question asks whether Lambda^3(X) = Lambda^2(X) for every separable metric space X of inductive dimension n. Lambda(X) is the set of points where X is n-dimensional, with n fixed during the iteration (the asker's edit), and the asker cares most about n = 1. The statement formalizes this faithfully with Mathlib's small inductive dimension. The disproof gives a one-dimensional space in which Lambda^2 is nonempty and countable while Lambda^3 is empty. The answer was already given on the page in 2023. Answer 446997 (score 2, by the asker D. S. Lipham, author of the cited Topology Appl. 2022 paper on totally disconnected subsets of chainable continua) says the answer is no in general. It builds Y by replacing an arc of the Cook-Lelek continuum by a copy of itself, removes a countable set meeting every arc, and states that Lambda^2 is nonempty while Lambda^3 is empty, which is the same phenomenon at n = 1. The formal proof uses its own construction, a doubled curve over a countable dense set, rather than that sketch. It gives a fully checked counterexample to a question whose negative answer was already posted, so it is not new."
+  },
+  "mo-509988": {
+   "date": "2026-12-13",
+   "pr": 137806,
+   "evidence": [
+    "https://mathoverflow.net/questions/509988",
+    "https://mathoverflow.net/a/515352"
+   ],
+   "reason": "Answer 515352 was posted 2026-09-19, before the proof merged on 2026-12-02. It is upvoted (score 1, not accepted) and gives a complete construction. From the minimal-rank element of the monoid generated by the maps g_b, it builds a finite left rack W with s(u,v) = (u > v, u) and a map K_n = h^n J_n that intertwines the actions. It concludes that ker rho_{X,n} = ker rho_{W,n} for every n, which is stronger than the asked inclusion. The statement's docstring itself says it uses the rack convention of that answer. The question asker's convention r(a,b) = (b < a, b) is not a Yang-Baxter solution for the stated law, so the statement uses (a < b, a) and argues that the choice is immaterial. The trivial_or_vacuous flag (x = x / P <-> P) concerns a helper rewrite, not the main claim. The main claim is a non-trivial existence statement over all finite solutions. The comments question the style and authorship of the answer, but its argument is detailed, and the formal proof confirms that the affirmative answer is correct. So the result was already on the page."
+  },
+  "oeis-a234388": {
+   "date": "2026-12-13",
+   "pr": 28169,
+   "evidence": [
+    "https://oeis.org/A234388",
+    "https://oeis.org/A234399"
+   ],
+   "reason": "The statement is the conjunction of Sun's parts (i) and (ii). The disproof refutes part (i) at n = 5962, and its header credits this counterexample to Jason Yuen in A234399. A234399 records it: 'The conjecture is false. a(5962) = 0. - Jason Yuen, Nov 04 2024'. A234399 is the counting function for part (i), so this refutes part (i) two years before this proof merged on 2026-11-28. A234388 now also says both parts are false, with part (ii) failing at 9144, citing Dev Singh's Lean proofs (comment dated Nov 26 2026, also before the merge). The Lean certificate (divisors and Fermat witnesses for all m < 5962) is a valid formal check, but the counterexample is not new."
+  },
+  "mo-74679": {
+   "date": "2026-12-13",
+   "pr": 171581,
+   "evidence": [
+    "https://mathoverflow.net/questions/74679",
+    "https://mathoverflow.net/a/74683"
+   ],
+   "reason": "The question is a reference request about two standard analytic-number-theory estimates. The asker presents both as known results ('Could anyone point to me where can I read about things like these?'). The statement formalizes only the first: the sum of f(k) over k coprime to q equals phi(q)/q times the integral of f, up to O(tau(q)(sup|f| + int|f'|)). Answer 74683 (score 2) gives the method, Moebius inversion plus Euler-Maclaurin or partial summation, and cites Apostol and Iwaniec-Kowalski. The formal proof follows that method. The trivial_or_vacuous flag is right that the second displayed estimate and the actual request (a literature pointer) are not stated. What is stated is a correct, already-known textbook estimate, not an open problem."
+  },
+  "oeis-a228945": {
+   "date": "2026-12-13",
+   "pr": 239548,
+   "evidence": [
+    "https://oeis.org/A228945",
+    "https://oeis.org/A228945/b228945.txt"
+   ],
+   "reason": "The statement is the conjunction of Conjectures (a) and (b), and the disproof refutes (a), strict increase from n = 7. That failure was already known. Amiram Eldar's b-file (terms 1..84, 'More terms' dated Nov 03 2024) lists a(65) = 10088565 > a(66) = 9977643, and also a(69) = 27190054 > a(70) = 26899797. Pierre Guirguis's comment dated Nov 27 2026, before this proof merged on 2026-11-29, states explicitly that Conjecture (a) is false because a(65) > a(66). The Lean disproof certifies the same pair, which needs certifying H(65) and H(66) as highly composite and counting primes to about 1.47e9. That is a substantial formal check, but the counterexample is not new. Conjecture (b) is left untouched by the disproof. The settled_check2 flag recomputes the same pair."
+  },
+  "oeis-a077128": {
+   "date": "2026-12-13",
+   "pr": 72366,
+   "evidence": [
+    "https://oeis.org/A077128"
+   ],
+   "reason": "The conjecture that every term is prime was already settled on the OEIS entry before this proof merged (2026-11-29). A comment by Zhao Hui Du dated Nov 25 2026 records a proof, linked to a Zhihu article, and outlines it in three steps: (i) a non-prime a(n) would have to be >= (n+1)^2; (ii) primes above n(n+1)/2 bound the terms; (iii) pi(n(n+1)) - pi(n(n+1)/2) > n for n >= 20. The statement is faithful: blocks T(n-1)+1..T(n), a(1) = 2, least admissible value greater than the previous term. The settled_check2 flag cites the site's own accepted Lean proof, which is this proof, so it is circular; the independent earlier source is the OEIS comment above."
+  },
+  "mo-78305": {
+   "date": "2026-12-13",
+   "pr": 260150,
+   "evidence": [
+    "https://mathoverflow.net/questions/78305",
+    "https://mathoverflow.net/questions/78305#comment200352_78305"
+   ],
+   "reason": "The question is whether the complement of an affine open in a projective surface is always the support of an effective ample divisor. It was already answered negatively on the page. Jason Starr's comment 200352 (score 5) gives a counterexample, even among normal surfaces: the projective cone over a smooth plane cubic, with the ruling line through a point whose difference from every flex is non-torsion. The asker accepts this in an edit to the question ('The answer is negative even for normal surfaces'). The statement's docstring even refers to 'the cone example discussed by the asker'. The formal disproof uses a different, non-normal witness: the closure of Spec K[s,t^2,t^3] in P^3. But the general claim it refutes was already known to be false. The trivial_or_vacuous flag says the rational-surface follow-up is not stated, which is correct; the follow-up remains unaddressed."
+  },
+  "mo-501505": {
+   "date": "2026-12-13",
+   "pr": 194126,
+   "evidence": [
+    "https://mathoverflow.net/questions/501505",
+    "https://mathoverflow.net/questions/501505#comment1308104_501505",
+    "https://mathoverflow.net/questions/501505#comment1308108_501505"
+   ],
+   "reason": "The question asks what 3-morphisms (modifications) are between natural transformations of functors BG -> BH, for groups G and H regarded as one-object categories. The statement shows that, with BG and BH as locally discrete bicategories, transformations have conjugating components, and that a modification exists exactly when the components are equal and is then unique. This is the answer already given in the comments in 2025. Naim Favier (comment 1308104) says a modification between ordinary natural transformations is just an equality. Comment 1308108 (score 3) explains that since BG and BH are only 1-categories, the only modifications are trivial ones. The six-line proof formalizes that observation."
+  },
+  "oeis-a186860": {
+   "date": "2026-12-13",
+   "pr": 56407,
+   "evidence": [
+    "https://oeis.org/A186860",
+    "https://zenodo.org/api/records/24615919"
+   ],
+   "reason": "Kotesovec's 2023 conjecture, a(n) ~ 3^(3/2) sqrt(pi) n^(2n+1/2) / (2^(n-1) e^(2n)), is marked 'Proved in Huang (2026)' on the OEIS entry. Daniel Huang, 'Peak Height and Maximizing Exponents for OEIS A186860', Zenodo DOI 10.5281/zenodo.24615919, was published 2026-11-28 (record created 02:30Z). That is before this proof's PR 56407 was opened (2026-11-29T03:00Z) and merged (04:44Z). The record proves the asymptotic with a two-term Edgeworth expansion, and even gives the next correction, 1 - 77/(150n). The statement is exactly the asymptotic equivalence, with n factors of degrees 0..n-1 matching the data 1, 2, 7, 49, 562. It is faithful, but the result was already proved. The settled_check2 flag also names Huang as the source."
+  },
+  "mo-77800": {
+   "date": "2026-12-13",
+   "pr": 259514,
+   "evidence": [
+    "https://mathoverflow.net/questions/77800",
+    "https://mathoverflow.net/questions/77800#comment199054_77800",
+    "https://mathoverflow.net/questions/77800#comment199165_77800"
+   ],
+   "reason": "The question is whether H^0(X,F) = F_x^{pi_1(X,x)} for a lisse l-adic sheaf on a connected finite-type X over a field k that need not be algebraically closed. The asker already gives the proof in the question body: each F_n is represented by a finite etale cover, sections correspond to pi_1-fixed points of the fibre, then pass to the limit. They note that it does not use k = kbar. Comment 199054 says the argument is correct with no hypotheses on X. Comment 199165 (score 1) confirms it is valid for any connected scheme and calls it a 'well-known fact'. The statement formalizes this degree-zero claim over an arbitrary field k, with F an adic system of finite etale-represented levels, and the proof is the same unravelling. The trivial_or_vacuous flag (x = x / P <-> P) is a helper rewrite. The scope note (the K(pi,1) remark for curves is left out) concerns higher cohomology and is a side remark of the asker. The result was settled on the page before this proof."
+  },
+  "oeis-a217721": {
+   "date": "2026-12-13",
+   "evidence": [
+    "https://oeis.org/A217721",
+    "https://oeis.org/A350100/b350100.txt"
+   ],
+   "reason": "The conjecture a(n) > 0 for n > 1 was already refuted on the OEIS entry before the site's disproof. Charles Hale's comment dated Dec 06 2026 gives a(9586051852) = 0: the window n^2 - 1099..n^2 contains only composites, and the comment says exhaustive search shows this is the smallest such n. The Lean disproof uses the same n. Its header says the counterexample is 'recorded in the OEIS entry A217721', and the settled_check2 flag dates the site disproof to 2026-12-09. The same n was also already A350100(49), a record prime gap spanning n^2 (b-file, Jan 2026). The catalogue merged_pr 23551 is the statement-only PR (its file list shows only statements/oeis-a217721.lean), and I could not trace the proof PR with a PR search, so pr is omitted. The statement is faithful (real binary log, inclusive window), but the disproof is not new."
+  },
+  "oeis-a366891": {
+   "date": "2026-12-13",
+   "pr": 218220,
+   "evidence": [
+    "https://oeis.org/A366891",
+    "https://github.com/lefttosolve2/open-math-agents/pull/132973"
+   ],
+   "reason": "The statement asserts the Nov 2023 conjecture that A366891 equals the restricted-growth transform of the original A351040 triple composed with A163511. That was refuted on the OEIS before this proof merged (2026-12-07). Karttunen's comment dated Nov 30 2026 says only the implication holds. It gives the explicit pair i = 68694183827, j = 13510798881907741 found by Ashwin (flash631, linked PR 132973, which is the statement PR). These are the A163511-preimages of Leshner's A351040 counterexample. It also notes that the refutation follows directly because A163511 is a permutation. The Lean disproof (PR 218220, a different author) certifies this same transported counterexample, so it adds a formal check but no new result. The settled_check2 flag also reports 'only implication holds (Karttunen/Ashwin)'."
+  },
+  "oeis-a380333": {
+   "date": "2026-12-13",
+   "pr": 240846,
+   "evidence": [
+    "https://oeis.org/A380333",
+    "https://zenodo.org/api/records/24516893"
+   ],
+   "reason": "The conjecture, that no prime has pi_{8,3}(p) = pi_{8,7}(p) and pi_{8,5}(p) < pi_{8,1}(p), was refuted before this proof. Leandro Hector Gallego's Zenodo preprint (DOI 10.5281/zenodo.24516893, version 1.2.1, record created 2026-11-24) gives p = 5302221931939 with pi_{8,3} = pi_{8,7} = 46904258610 and pi_{8,5} - pi_{8,1} = -3637. The OEIS entry cites it, says it is the smallest such prime, and records 11789 such primes below 7*10^12. The catalogue proof PR 51593 merged 2026-11-29, after that. The statement is faithful (the integer differences as written). The Lean disproof uses a sign-change argument on the race between two certified points (axisLow and axisHigh) instead of naming the prime. It is an independent formal certificate of an already-known refutation. The settled_check2 flag cites Gallego as well."
+  },
+  "oeis-a334958": {
+   "date": "2026-12-13",
+   "pr": 55087,
+   "evidence": [
+    "https://oeis.org/A334958",
+    "https://github.com/martinezmarcos/open-conjectures/tree/main/results/hadjicostas-a334958-gcd"
+   ],
+   "reason": "Hadjicostas's conjectured formula a(n) = n! * prod_{p<=n} p^min(0, v_p(H'(n))) was proved on the OEIS entry before this proof. Marcos Martinez Jaime's comment is dated Nov 27 2026, and PR 54314 (sobrien032, a different author) was opened 2026-11-29T02:16Z and merged 03:55Z. The comment gives the complete argument. A024167(n+1) = (n+1) A024167(n) + (-1)^n n!, so a(n) = gcd(A024167(n), n!). Writing H'(n) = A/B in lowest terms then gives a(n) = n!/B, which is the stated product. It also links a Lean formalization. The FORMULA line a(n) = gcd(A024167(n), n!) was already on the entry. The statement is faithful, but the result was already known. The settled_check2 flag ('Source: proof + Lean') refers to the same OEIS proof."
+  },
+  "oeis-a382815": {
+   "date": "2026-12-13",
+   "pr": 84849,
+   "evidence": [
+    "https://oeis.org/A382815",
+    "https://oeis.org/A382815/a382815.lean.txt",
+    "https://github.com/lefttosolve2/open-math-agents/pull/84849"
+   ],
+   "reason": "Jwalin Bhatt's conjecture, that every record index of |sin(k)^k| is the numerator of an odd-denominator convergent or semiconvergent of Pi/2, was already proved before this PR. The OEIS comment carries the annotation '[Proved in lean. - Jwalin Bhatt, Nov 26 2026]', and the entry links Bhatt's own Mathlib-only Lean proof (a382815.lean.txt, built on Farey parents bracketing Pi/2 and a finite continued-fraction expansion). The catalogue PR 84849, by a different author, was opened on 2026-11-29 and merged on 2026-12-01, after Bhatt's proof was posted. The formal statement (records are P_m + j*P_{m+1} with 1 <= j <= c_m and odd denominator) is a fair encoding, but the result itself was not new here."
+  },
+  "oeis-a346149": {
+   "date": "2026-12-13",
+   "pr": 51691,
+   "evidence": [
+    "https://oeis.org/A346149",
+    "https://github.com/DevSingh05/oeis-a346149"
+   ],
+   "reason": "The conjecture, that a(n) > 0 whenever n = 1 or n is not 1 mod 3, was refuted on the OEIS entry before this proof merged (2026-11-29T00:14Z). Dev Singh's comment dated Nov 27 2026 gives n = 243779134570275685188 (0 mod 3), for which n^k + n + 1 is composite for every k > 1. The argument is a covering set: n^2+n+1 (divisible by 43) handles k = 2 mod 3, and the primes 5, 7, 11, 13, 19, 31, 37, 331, 757, 3511, 9091 handle the rest. A Lean proof is linked. The site's disproof uses a different covering-set witness (period 84), so the formal certificate is independent. The statement is faithful, but the refutation was already known."
+  },
+  "oeis-a381670": {
+   "date": "2026-12-13",
+   "pr": 54419,
+   "evidence": [
+    "https://oeis.org/A381670",
+    "https://the-omega-institute.github.io/trureturing-mdbook/Blueprint/D5/S1/Recurrence/Residue/CompositionalSquareDyadicDenominators.html"
+   ],
+   "reason": "The conjecture, that every denominator of the coefficients of the series A with A(A(x)) = x*(A(x)+1) is a power of two, was already proved before this PR. The OEIS entry links a Lean formalization by The Omega Institute, 'Dyadic Denominators of OEIS A381670' (trureturing, dated Sep 11 2026), and its comment now reads 'All terms are powers of two. This was proven by Wenlin Zhang et al. in a Lean certified prove.' The catalogue proof PR 54419 merged on 2026-11-29, after that formalization. The statement itself is faithful (the PARI recursion c_n = (c_{n-1} - [x^n]P(P(x)))/2 is correct), and the proof is the short argument that all coefficients lie in Z[1/2]; it is an independent re-proof of a known result."
+  },
+  "oeis-a303541": {
+   "date": "2026-12-13",
+   "pr": 67254,
+   "evidence": [
+    "https://oeis.org/A303541",
+    "https://oeis.org/A303540"
+   ],
+   "reason": "The statement, every n > 1 is a sum of two numbers of the form k^2 + C(2m,m), is the A303541 form of Sun's A303540 conjecture. Both the OEIS and the statement's own docstring call the two forms equivalent. The OEIS entry records the counterexample 210107364447 in a comment by Gregoire Golfier dated Nov 27 2026, before this proof merged (2026-11-29T04:57Z), pointing to A303540. The docstring itself says the same number refutes the already-merged oeis-a303540 statement. The Lean disproof certifies the same number: for each pair of central binomials it rules out a sum of two squares, by primes 3 mod 4 and small modular obstructions. It is a valid certificate, but the counterexample was already known. The settled_check2 flag also cites the same number."
   }
  },
  "reviewed": "2026-12-14"
