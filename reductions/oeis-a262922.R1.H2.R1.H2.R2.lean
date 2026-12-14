@@ -1861,6 +1861,39 @@ theorem excursion_det_ge_slope
         exact ⟨D, hD, hle⟩
   exact key k x hR hlanes hadd hres
 
+/-- **The flat value after a reset is at most `6` times a divisor of `T`.**  Combining
+`reset_structure` (`slope = (T / m') * p`) with the slope bound `slope ≤ 6T` gives
+`p ≤ 6 * m'` with `m' ∣ T`; in particular every flat value occurring in a closed chain is at
+most `6T`. -/
+theorem flat_value_le_six_reduced (hT : 0 < T) (hu : 0 < u)
+    {x : ℕ} (hpos : 0 < (d x).val)
+    (hres : T * sequence R u (N+x) = (d x).val * (N+x+2)) :
+    sequence R u (N+x) / ((sequence R u (N+x)).gcd (N+x+2)) ≤
+      6 * ((N+x+2) / ((sequence R u (N+x)).gcd (N+x+2))) ∧
+    (N+x+2) / ((sequence R u (N+x)).gcd (N+x+2)) ∣ T := by
+  obtain ⟨_, _, hmT, hB⟩ := reset_structure (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hT hu hpos hres
+  refine ⟨?_, hmT⟩
+  have hlt : (d x).val < 6 * T + 1 := (d x).isLt
+  have hle : (d x).val ≤ 6 * T := by omega
+  rw [hB] at hle
+  -- `(T / m) * p ≤ 6 * T` with `m ∣ T` gives `p ≤ 6 * m`
+  set m := (N+x+2) / ((sequence R u (N+x)).gcd (N+x+2))
+  set p := sequence R u (N+x) / ((sequence R u (N+x)).gcd (N+x+2))
+  obtain ⟨t, ht⟩ := hmT
+  have htpos : 0 < t := by
+    by_contra h0
+    have h0' : t = 0 := Nat.eq_zero_of_not_pos h0
+    rw [h0', mul_zero] at ht
+    omega
+  have hTm : T / m = t := by rw [ht]; exact Nat.mul_div_right t (by
+    have hmpos : 0 < m := Nat.div_pos (Nat.le_of_dvd (by omega) (Nat.gcd_dvd_right _ _))
+      (Nat.gcd_pos_of_pos_right _ (by omega))
+    exact hmpos)
+  rw [hTm] at hle
+  have h1 : t * p ≤ 6 * (m * t) := by rw [ht] at hle; exact hle
+  have h2 : t * p ≤ t * (6 * m) := by linarith
+  exact Nat.le_of_mul_le_mul_left h2 htpos
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
