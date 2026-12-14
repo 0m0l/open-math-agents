@@ -2301,6 +2301,77 @@ theorem head_lane_smooth_k (hT : 0 < T) (hu : 0 < u)
   rw [hB] at hqB
   exact hqB
 
+/-- **A flat run halves the value at every step.**  If the flat lane `x` is followed by `L`
+division lanes (each with a constant gcd `≥ 2`), then `2 ^ L ≤ a(N+x)`.  Since the flat value
+after a reset is at most `6 * T`, the flat run has length at most `log₂(6T)`. -/
+theorem flat_run_pow_two (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x L : ℕ} (hflat : (d x).val = 0)
+    (hdiv : ∀ j, j < L → ∃ g, 2 ≤ g ∧
+      ∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = g) :
+    2 ^ L ≤ sequence R u (N+x) := by
+  have hA : ∀ j, j ≤ L → 2 ^ j * sequence R u (N+(x+j)) ≤ sequence R u (N+x) := by
+    intro j
+    induction j with
+    | zero =>
+      intro _
+      have e : x + 0 = x := by ring
+      rw [e]; simp
+    | succ j ih =>
+      intro hj
+      obtain ⟨g, hg2, hx⟩ := hdiv j (by omega)
+      have hA1 : sequence R u (N+(x+j)+1) = sequence R u (N+(x+j)) / g :=
+        lane_div_value (d := d) (R:=R) (u:=u) (T:=T) (N:=N) (by omega : g ≠ 1) hx
+      have hgdA : g ∣ sequence R u (N+(x+j)) := by
+        have h0 := hx 0
+        simp only [zero_mul, add_zero] at h0
+        rw [← h0]; exact Nat.gcd_dvd_left _ _
+      have e : x + (j+1) = (x + j) + 1 := by ring
+      have eN : N + ((x + j) + 1) = N + (x + j) + 1 := by ring
+      rw [e, eN, hA1]
+      have h1 : 2 ^ (j+1) * (sequence R u (N+(x+j)) / g) = 2 ^ j * (2 * (sequence R u (N+(x+j)) / g)) := by
+        ring
+      rw [h1]
+      have h2 : 2 * (sequence R u (N+(x+j)) / g) ≤ sequence R u (N+(x+j)) := by
+        have h3 : sequence R u (N+(x+j)) / g * g = sequence R u (N+(x+j)) := Nat.div_mul_cancel hgdA
+        calc 2 * (sequence R u (N+(x+j)) / g) ≤ g * (sequence R u (N+(x+j)) / g) :=
+              Nat.mul_le_mul_right _ hg2
+          _ = sequence R u (N+(x+j)) := by rw [mul_comm]; exact h3
+      exact (Nat.mul_le_mul_left (2 ^ j) h2).trans (ih (by omega))
+  have hpos : 0 < sequence R u (N+(x+L)) := positive hu R (N+(x+L))
+  have hL := hA L le_rfl
+  have h1 : 2 ^ L ≤ 2 ^ L * sequence R u (N+(x+L)) := Nat.le_mul_of_pos_right _ hpos
+  exact h1.trans hL
+
+
+/-- **One step of the chain.**  Let `x` be a reset.  The flat lane `x+1` may divide `L` times
+(staying flat), then it adds and the excursion runs for `n` lanes to the next reset at
+`x+L+1+n`.  Then the two resets differ by `L + 1 + n ≥ L + R + 2`. -/
+theorem chain_step_advance (hu : 0 < u) (hT : 0 < T)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x L n : ℕ}
+    (hflatL : (d ((x+1)+L)).val = 0)
+    (hadd0 : ∀ i, (sequence R u (N+((x+1)+L)+i*T)).gcd (N+((x+1)+L)+i*T+2) = 1)
+    (hlanes : ∀ j, 1 ≤ j → j < n → (∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+((x+1)+L+j)+i*T)).gcd (N+((x+1)+L+j)+i*T+2) = g) ∨
+      (∀ i, (sequence R u (N+((x+1)+L+j)+i*T)).gcd (N+((x+1)+L+j)+i*T+2) = 1))
+    (hres : T * sequence R u (N+((x+1)+L+n)) = (d ((x+1)+L+n)).val * (N+((x+1)+L+n)+2)) :
+    R + 2 + L ≤ n + 1 + L := by
+  have hlanes' : ∀ j, j < n → (∃ g, 2 ≤ g ∧
+      ∀ i, (sequence R u (N+((x+1)+L+j)+i*T)).gcd (N+((x+1)+L+j)+i*T+2) = g) ∨
+    (∀ i, (sequence R u (N+((x+1)+L+j)+i*T)).gcd (N+((x+1)+L+j)+i*T+2) = 1) := by
+    intro j hj
+    by_cases hj0 : j = 0
+    · subst hj0
+      have e : (x+1) + L + 0 = (x+1) + L := by ring
+      right; intro i; rw [e]; exact hadd0 i
+    · exact hlanes j (by omega) hj
+  have hlt : R < n := excursion_length_ge (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hT hper haff
+    hflatL hlanes' hres
+  omega
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
