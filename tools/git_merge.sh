@@ -488,6 +488,18 @@ fetch_slot_batch() (
   stage=$(mktemp -d "$PWD/gm-objects.XXXXXXXX") || return 1
   trap 'rm -rf -- "$stage"' EXIT
   git init -q --bare --template= "$stage" || return 1
+  # Limit delta search in the disposable local sender only. Leave explicit
+  # pack/unpack policies alone and retain the original fetch on uncertainty.
+  local -a unpack=()
+  local policy='^(fetch\.unpacklimit|transfer\.unpacklimit|pack\.(window|threads|windowmemory))$'
+  if (( $# >= 8 && $# <= 11 )); then
+    if $G config --get-regexp "$policy" >/dev/null 2>&1; then
+      : # Existing policy.
+    elif [[ $? == 1 ]]; then
+      printf '\n[pack]\n\tthreads = 1\n\twindow = 4\n' >> "$stage/config" || return 1
+      unpack=(-c fetch.unpackLimit=8)
+    fi
+  fi
   # Include the leader first so upload-pack can exclude objects it already has.
   printf '%s\n' "$MYREPO/objects" > "$stage/objects/info/alternates" || return 1
   for record in "$@"; do
@@ -497,7 +509,7 @@ fetch_slot_batch() (
       printf '%s\n' "$head" >> "$stage/shallow" || return 1
     refs+=("refs/heads/$pr"); pins+=("$head")
   done
-  timeout -k 2 15 $G fetch -q --depth=1 --no-tags --no-write-fetch-head \
+  timeout -k 2 15 $G "${unpack[@]}" fetch -q --depth=1 --no-tags --no-write-fetch-head \
     --no-recurse-submodules "file://$stage" "${refs[@]}" || return 1
   actual=$(printf '%s\n' "${pins[@]}" |
     $G --no-lazy-fetch cat-file --batch-check='%(objectname) %(objecttype)') || return 1
@@ -954,6 +966,28 @@ use_paced_prefix() {
   reused=$n
 }
 
+# A late wave of pinned heads can use the same local transfer as fetch_group
+# while still outside the main lock. Require every extra head, in order, and
+# leave time for the original remote fetch after a 15s timeout + 2s grace.
+# This only warms objects. confirm_paced_refs still checks all live heads.
+prefetch_growth_slots() {
+  local deadline=$1 i pr head file mode pid note src ref
+  local -a pins=()
+  [[ ${OMA_WRITER_SPACING:-} == 1 ]] &&
+    (( ! handoff_request && ${#additions[@]} >= 3 && ${#additions[@]} <= 11 &&
+       ${#REQS[@]} + 1 == ${#group_refs[@]} )) && group_builder_enabled 4 || return 1
+  for i in "${!REQS[@]}"; do
+    ref=${group_refs[i+1]}
+    [[ -z ${warmed[$ref]+yes} ]] || continue
+    IFS=$'\t' read -r pr head file mode pid note src < "$Q/req/${REQS[i]}" || return 1
+    [[ $ref == "refs/pull/$pr/head" && $ref == "${additions[${#pins[@]}]:-}" ]] &&
+      slot_pin_matches "$pr" "$head" "$src" || return 1
+    pins+=("$pr"$'\t'"$head"$'\t'"$src")
+  done
+  (( ${#pins[@]} == ${#additions[@]} && deadline - $(date +%s) >= 24 )) || return 1
+  fetch_slot_batch "${pins[@]}"
+}
+
 # Fetch early arrivals once. If a second wave arrives before the turn, use
 # the remaining idle time for one delta fetch. One or two late heads already
 # have a cheap local-slot path. Final publication always rereads the live refs.
@@ -983,10 +1017,14 @@ prefetch_paced_batch() {
         [[ -n ${warmed[$ref]+yes} ]] || additions+=("$ref")
       done
       if (( ${#additions[@]} >= 3 )); then
-        group_refs=("${additions[@]}")
-        remaining=$(( deadline - $(date +%s) ))
-        if (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" paced-growth; then
+        if prefetch_growth_slots "$deadline"; then
           prepare_paced_prefix "$deadline"
+        else
+          group_refs=("${additions[@]}")
+          remaining=$(( deadline - $(date +%s) ))
+          if (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" paced-growth; then
+            prepare_paced_prefix "$deadline"
+          fi
         fi
         break
       fi
@@ -1176,7 +1214,31 @@ lead() {
         # end-based clock allowed. This is a turn measurement, not PR latency.
         prior_wait=$(writer_gap_remaining "$(date +%s)") || prior_wait=0
         (( prior_wait > 0 )) || prior_wait=0
-        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
+        # Serialize delta selection only for complete ordinary chains.
+        # Requests can outnumber actual commits when a group partly succeeds.
+        # Leave small workers and explicit Git packing settings alone.
+        local -a pack_opts=()
+        local pack_cpus=""
+        if (( ordinary_turn && ${#REQS[@]} >= 11 && ! complete_objects )) &&
+           pack_cpus=$(nproc 2>/dev/null) && [[ $pack_cpus =~ ^[1-9][0-9]{0,3}$ ]] &&
+           (( pack_cpus >= 4 )) &&
+           $G "${push_context[@]}" rev-parse --git-dir >/dev/null 2>&1 &&
+           awk -F '\t' -v count="${#REQS[@]}" -v tip="$TIP" '
+             NF != 3 || !$1 || seen[$1]++ || $2 != "OK" || length($3) != 40 || $3 ~ /[^0-9a-f]/ || $3 ~ /^0+$/ || oids[$3]++ { bad=1 }
+             { last=$3 }
+             END { exit (bad || NR != count || last != tip) }
+           ' gm_results 2>/dev/null; then
+          if $G "${push_context[@]}" config --get-regexp '^pack\.(threads|window|windowmemory|depth|compression)$' >/dev/null 2>&1; then
+            :
+          elif [[ $? == 1 ]]; then
+            if (( ${#REQS[@]} >= 36 )); then
+              pack_opts=(-c pack.threads=1 -c pack.window=1)
+            else
+              pack_opts=(-c pack.threads=1 -c pack.window=2)
+            fi
+          fi
+        fi
+        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
         else
