@@ -1640,6 +1640,91 @@ theorem last_trail_slope_smooth (hu : 0 < u)
   have he := last_trail_det_eq_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx hres
   exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff x hpos he
 
+/-- **The determinant step of a division lane, in the `+ D` form.**  If lane `x` divides by
+`g ≥ 2` and the next lane has determinant `D`, then lane `x` has determinant
+`s(x) + g * D`.  In particular the determinant of a division lane is at least its slope. -/
+theorem div_lane_det_step
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x g D : ℕ} (hg : 2 ≤ g)
+    (hx : ∀ k, (sequence R u (N+x+k*T)).gcd (N+x+k*T+2) = g)
+    (hD : T * sequence R u (N+x+1) = (d (x+1)).val * (N+x+1+2) + D) :
+    T * sequence R u (N+x) = (d x).val * (N+x+2) + ((d x).val + g * D) := by
+  obtain ⟨h1, h2⟩ := div_lane_scaled (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx
+  calc T * sequence R u (N+x) = T * sequence R u (N+x+1) * g := h1.symm
+    _ = ((d (x+1)).val * (N+x+1+2) + D) * g := by rw [hD]
+    _ = (d (x+1)).val * (N+x+1+2) * g + g * D := by ring
+    _ = (d x).val * (N+x+2) + (d x).val + g * D := by rw [h2]
+    _ = (d x).val * (N+x+2) + ((d x).val + g * D) := by ring
+
+/-- **The trail is the backward induction from the reset.**  If the lanes `x, ..., x+k-1` all
+divide and lane `x+k` is a reset, then every lane of the trail has a determinant at least as
+large as its slope (hence positive when the slope is). -/
+theorem trail_det_ge_slope
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x k : ℕ}
+    (hdiv : ∀ j, j < k → ∃ g, 2 ≤ g ∧
+      ∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = g)
+    (hres : T * sequence R u (N+(x+k)) = (d (x+k)).val * (N+(x+k)+2)) :
+    ∀ j, j < k → ∃ D, T * sequence R u (N+(x+j)) = (d (x+j)).val * (N+(x+j)+2) + D ∧
+      (d (x+j)).val ≤ D := by
+  have key : ∀ k' x', (∀ j, j < k' → ∃ g, 2 ≤ g ∧
+        ∀ i, (sequence R u (N+(x'+j)+i*T)).gcd (N+(x'+j)+i*T+2) = g) →
+      T * sequence R u (N+(x'+k')) = (d (x'+k')).val * (N+(x'+k')+2) →
+      ∀ j, j < k' → ∃ D, T * sequence R u (N+(x'+j)) = (d (x'+j)).val * (N+(x'+j)+2) + D ∧
+        (d (x'+j)).val ≤ D := by
+    intro k'
+    induction k' with
+    | zero => intro x' _ _ j hj; omega
+    | succ k' ih =>
+      intro x' hdiv' hres' j hj
+      have hstep : ∀ j', j' < k' → ∃ g, 2 ≤ g ∧
+          ∀ i, (sequence R u (N+((x'+1)+j')+i*T)).gcd (N+((x'+1)+j')+i*T+2) = g := by
+        intro j' hj'
+        obtain ⟨g, hg, hx⟩ := hdiv' (j'+1) (by omega)
+        have e : (x'+1) + j' = x' + (j'+1) := by ring
+        refine ⟨g, hg, fun i => ?_⟩
+        rw [e]; exact hx i
+      have hres2 : T * sequence R u (N+((x'+1)+k')) = (d ((x'+1)+k')).val * (N+((x'+1)+k')+2) := by
+        have e : (x'+1) + k' = x' + (k'+1) := by ring
+        rw [e]; exact hres'
+      by_cases hj0 : j = 0
+      · subst hj0
+        obtain ⟨g, hg, hx⟩ := hdiv' 0 (by omega)
+        by_cases hk0 : k' = 0
+        · subst hk0
+          have hres1 : T * sequence R u (N+x'+1) = (d (x'+1)).val * (N+x'+1+2) := hres'
+          refine ⟨(d x').val, ?_, le_rfl⟩
+          exact last_trail_det_eq_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx hres1
+        · obtain ⟨D, hD, _⟩ := ih (x'+1) hstep hres2 0 (by omega)
+          refine ⟨(d x').val + g * D, ?_, Nat.le_add_right (d x').val (g * D)⟩
+          exact div_lane_det_step (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hg hx hD
+      · obtain ⟨D, hD, hle⟩ := ih (x'+1) hstep hres2 (j-1) (by omega)
+        have e : (x'+1) + (j-1) = x' + j := by omega
+        rw [e] at hD hle
+        exact ⟨D, hD, hle⟩
+  exact key k x hdiv hres
+
+/-- **Every determinant of the trail is `T`-smooth.**  With a positive slope the determinant
+is positive, so `lane_prime_support` applies. -/
+theorem trail_det_smooth (hu : 0 < u)
+    (hper : ∀ n, d (n+T) = d n)
+    (haff : ∀ n, sequence R u (N+n+T) = sequence R u (N+n) + (d n).val)
+    {x k : ℕ}
+    (hdiv : ∀ j, j < k → ∃ g, 2 ≤ g ∧
+      ∀ i, (sequence R u (N+(x+j)+i*T)).gcd (N+(x+j)+i*T+2) = g)
+    (hres : T * sequence R u (N+(x+k)) = (d (x+k)).val * (N+(x+k)+2))
+    (hpos : ∀ j, j < k → 0 < (d (x+j)).val) :
+    ∀ j, j < k → ∃ D, 0 < D ∧
+      T * sequence R u (N+(x+j)) = (d (x+j)).val * (N+(x+j)+2) + D ∧
+      (∀ q : ℕ, q.Prime → q ∣ D → q ∣ T) := by
+  intro j hj
+  obtain ⟨D, hD, hle⟩ := trail_det_ge_slope (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hper haff hdiv hres j hj
+  have hposj : 0 < (d (x+j)).val := hpos j hj
+  refine ⟨D, by omega, hD, ?_⟩
+  exact lane_prime_support (R:=R) (u:=u) (T:=T) (N:=N) (d:=d) hu hper haff (x+j) (by omega) hD
+
 end A262922.ResetLag
 
 namespace OMA.R_oeis_a262922_R1_H2_R1_H2_R2
