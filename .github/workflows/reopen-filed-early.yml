@@ -39,7 +39,7 @@ jobs:
     steps:
       - name: Main's tool, list and switch (sparse, no history)
         run: |
-          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch --branch main \
+          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch --branch main --no-tags \
             "https://github.com/${{ github.repository }}" base
           git -C base sparse-checkout set --no-cone /tools/reopen_filed_early.py /.github/reopen-list.txt /.github/reopen-filed-early
           git -C base checkout -q main
@@ -68,7 +68,7 @@ jobs:
       - name: State (branch reopen-state)
         if: steps.mode.outputs.mode != 'off'
         run: |
-          if git clone -q --depth 1 --single-branch --branch reopen-state "https://github.com/${{ github.repository }}" state 2>/dev/null; then
+          if git clone -q --depth 1 --single-branch --branch reopen-state --no-tags "https://github.com/${{ github.repository }}" state 2>/dev/null; then
             echo "state: $(wc -l < state/reopen-log.tsv 2>/dev/null || echo 0) log lines"
           else
             git init -q -b reopen-state state

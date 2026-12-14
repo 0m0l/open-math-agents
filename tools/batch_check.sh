@@ -869,7 +869,8 @@ PY
 }
 
 read_open_refs() {
-  git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.txt" 2>/dev/null || return 1
+  # Bounded: an unbounded ls-remote over ~550k pull refs can hang until the job hard timeout under gitmon throttling.
+  timeout -k 5 "${BATCH_LS_SECONDS:-300}" git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.txt" 2>/dev/null || return 1
   # Census head routes (load_worker_routes): an open pull request with no merge ref at the routed head is listed with
   # its head in place of the merge commit. One with a merge ref, or whose head moved, is listed as before or not at all.
   local heads="$BC/head_routes.tsv"

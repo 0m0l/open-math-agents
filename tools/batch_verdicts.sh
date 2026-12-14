@@ -52,7 +52,8 @@ if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" |
 fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
 # Written whole or emptied, never seen half-written: tools/merger_order.sh (batch_row_dead) reads it too.
-if git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
+# Bounded: an unbounded ls-remote over ~550k pull refs can hang the merger poller under gitmon throttling.
+if timeout -k 5 "${BATCH_LS_SECONDS:-300}" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
   mv -f "$D/refs.tmp" "$D/refs.txt" || : > "$D/refs.txt"
 else
   rm -f "$D/refs.tmp"; : > "$D/refs.txt"
