@@ -1159,8 +1159,12 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     ORDER_RETRY=1
     note_review_failure "$ID.$ATT" "$W/log.txt"
     echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: worker failed before a decision, retained for retry" >> "$ROOT/vlog.txt"
+  elif [[ -e "$W/proof-fault.flag" ]]; then
+    # Keep the run marker but let the census recover this exact revision.
+    touch "$ROOT/done/fault.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
   elif [[ ! -e "$W/remerge.flag" && ! -e "$W/rerun.flag" ]]; then
     touch "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    if [[ -e "$ROOT/done/fault.$PR.$SHA" ]]; then rm -f "$ROOT/done/fault.$PR.$SHA"; fi
     echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
   fi
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true

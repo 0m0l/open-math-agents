@@ -1172,6 +1172,8 @@ case "$VERDICT" in
       touch rerun.flag
       comment "**FAULT** (our side, not your proof): $REASON. Re-running the check automatically (attempt $((RUN_ATTEMPT + 1)) of 3). [Run]($RUN_URL)"
     else
+      # Reporting an infrastructure fault does not settle a new proof.
+      if [[ $MODE == new && $FPATH == proofs/* ]]; then touch proof-fault.flag; fi
       comment "**FAULT** (our side, not your proof): $REASON. Three attempts failed; a maintainer has been notified. Pushing any new commit also re-runs the check. [Run]($RUN_URL)"
     fi ;;
 esac

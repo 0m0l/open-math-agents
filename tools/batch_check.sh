@@ -23,7 +23,7 @@
 #
 # Env: SHARD SHARDS (this job takes the files whose crc32 % SHARDS == SHARD), BC (work dir), WS (checkout of main:
 # tools data reductions statements), OMA_FC, ELAN_HOME, BATCH_DEADLINE (unix time: no new check after it), LANES.
-# State in $BC: done.tsv (pull request, head, time: verdict given, all shards), rej.tsv (heads check-proof rejected),
+# State in $BC: done.tsv (pull request, head, time, optional held proof path, green, fault or failed), rej.tsv (check-proof runs),
 # verdicts.jsonl; the census job of the workflow gathers them from the previous run's artifacts.
 set -uo pipefail
 # OMA_NO_LOCAL_CHECKS=1: the runner's own switch (its .env or service environment): no Lean check here, ever.
@@ -468,13 +468,19 @@ PY
   fi
   local finished; finished=$(date -u +%s)
   printf '%s\n' "$OUT" >> "$BC/verdicts.jsonl"
-  printf '%s\t%s\t%s\n' "$PR" "$H" "$finished" >> "$BC/done.tsv"; RECORDED=1
-  if [[ $V == accepted && -s "$W/file" ]]; then
-    local file; file=$(<"$W/file")
-    if [[ $file == proofs/* ]]; then
-      printf '%s\t%s\t%s\t%s\n' "$PR" "$H" "$finished" "$file" >> "$BC/recent-accepts.tsv"
-    fi
+  # One row survives publication, a restart and shard reassignment. The path
+  # comes from the checked diff, never the PR title or the verdict's problem.
+  # A fault is never a rejection. Keep the prior verified path if this
+  # attempt could not read the file. Only verdicts.jsonl conveys a verdict.
+  local mark=""
+  if [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
+    if [[ $V == rejected ]]; then mark=failed; else mark=$(<"$W/file"); fi
+  elif [[ $V == fault && ! -s "$W/file" ]]; then
+    mark=$(awk -F '\t' -v p="$PR" -v h="$H" '$1 == p && ("h" $2) == ("h" h) && $4 ~ /^proofs\// {path=$4}
+      END {print path}' "$BC/done.tsv")
+    mark=${mark:-fault}
   fi
+  printf '%s\t%s\t%s%s\n' "$PR" "$H" "$finished" "${mark:+$'\t'$mark}" >> "$BC/done.tsv"; RECORDED=1
   log "#$PR ${H:0:10}: $V $(printf '%s' "$OUT" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["reason"][:120])')"
 }
 
@@ -504,15 +510,16 @@ alone_mem() { local m=${CHECK_MEM_ALONE:-13G}
 # Every open pull request whose current head has no verdict yet: none from this checker (done.tsv, all shards) and no
 # rejection by check-proof.yml (rej.tsv, from the census job). Pull requests are grouped by the one file they add or
 # change; a group belongs to shard crc32(file) % SHARDS, and inside a group the oldest pull request is checked first and
-# alone, so a later copy of the same proof is never answered (and merged) before an earlier one: the first solve stays
-# with whoever filed first. One pick in three takes the group with the freshest head (new submissions are answered in
+# alone. This orders known, open PRs by number within this picker. It cannot order a PR whose path is still unknown
+# or prevent an independent merge. One pick in three takes the group with the freshest head (new submissions are answered in
 # minutes), one the freshest group among heads older than the census (those check-proof never answered), the third
 # the group with the oldest pull request (the backlog drains in filing order).
 # An earlier pull request this checker answered whose verdict the merger has not given yet (done.tsv, no
 # pr.<n>.<head> receipt in reviewed.tsv) keeps its file's turn: its later copies wait. A verdict lost on the way
 # (30 Nov - 1 Dec: about 3,950 open heads) otherwise dropped the first filing out of its group, and later copies of
 # the same proof were checked and merged first. The census lists such a head in recheck.tsv after 6 hours, and it is
-# then checked again in its place. Without a merger receipt snapshot (empty reviewed.tsv) nothing is held.
+# then checked again in its place. Even without a receipt snapshot, keep accepted proofs ahead of later submissions
+# until reviewed, requeued or no longer open at that head.
 
 # All 64 shards: until 30 Nov shards 32-63 still fetched every open pull request's merge ref by name (about 35,000,
 # 100 per fetch) before their first pick. That took 66-85 minutes of their 90 (shard 35 at 12:22: 79 minutes, one PR
@@ -745,27 +752,30 @@ describe() {
   # pick() already skips these exact PR + head pairs. Exclude them before
   # every shard fetches their merge commits. Keep open.txt intact for
   # publication, and leave historical batch receipts to the recovery rules.
-  local reviewed="$BC/reviewed.tsv" other="$BC/other_routes.tsv" exact="$BC/other_exact.tsv" heads="$BC/head_routes.tsv" report=""
+  local reviewed="$BC/reviewed.tsv" recheck="$BC/recheck.tsv" other="$BC/other_routes.tsv" exact="$BC/other_exact.tsv" heads="$BC/head_routes.tsv" report=""
   # A route is usable only for the same merge and submitted head. Its owner
   # still derives the full diff locally before selection: from the merge
   # commit, or from the head that describe_merge_heads proves for that merge.
   if [[ ( -s "$other" || -s "$exact" ) && ! -e "$BC/routes.logged" ]]; then report=1; fi
   [[ -r "$reviewed" ]] || reviewed=/dev/null
+  [[ -r "$recheck" ]] || recheck=/dev/null
   [[ -r "$other" ]] || other=/dev/null
   [[ -r "$exact" ]] || exact=/dev/null
   [[ -r "$heads" ]] || heads=/dev/null
   # A pull request listed with its head for merge commit (no merge ref) is this shard's only when the census route
   # says so (column 4); the owner proves it again from the head (describe_heads) before anything is picked.
-  awk -v report="$report" 'FILENAME == ARGV[1] || FILENAME == ARGV[2] {if (NF >= 2) answered[$1, $2] = 1; next}
+  awk -v report="$report" 'FILENAME == ARGV[1] {if (NF == 2 && $1 ~ /^[1-9][0-9]*$/ && length($2) == 40 && $2 ~ /^[0-9a-f]+$/) reviewed[$1, $2] = 1; next}
+       FILENAME == ARGV[2] {if (NF >= 2 && $4 != "green") answered[$1, $2] = 1; next}
        FILENAME == ARGV[3] {seen[$1] = 1; next}
        FILENAME == ARGV[4] {elsewhere[$1, $2] = 1; next}
        FILENAME == ARGV[5] {routed[$1, $2, $3] = 1; next}
        FILENAME == ARGV[6] {if ($4 != "own") headed[$1, $2] = 1; next}
-       !(($1, $2) in answered) && !($3 in seen) {
+       FILENAME == ARGV[7] {if (NF == 3) delete answered[$1, $2]; next}
+       !(($1, $2) in reviewed) && !(($1, $2) in answered) && !($3 in seen) {
          if (($3, $2) in elsewhere || ($1, $2, $3) in routed || ($2 == $3 && ($1, $2) in headed)) skipped++; else print
        }
        END {if (report) print "batch: left " skipped+0 " verified merge refs to their owning shards" > "/dev/stderr"}' \
-    "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$BC/open.txt" > "$BC/new.txt"
+    "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$recheck" "$BC/open.txt" > "$BC/new.txt"
   if [[ -n "$report" ]]; then touch "$BC/routes.logged"; fi
   describe_window
   describe_pending
@@ -899,7 +909,7 @@ discover_heads() {  # $1 answered heads, $2 previous head cache, $3 head cache o
   python3 -I "$WS/tools/batch_heads.py" open "$BC/refs.txt" "${REPO:-${GITHUB_REPOSITORY:-}}" > "$BC/heads_open.txt" || return 1
   # oldest first: when the time budget runs out, the earliest filings have been described (filing order, as the
   # merge-ref path keeps it); the listing itself is newest first so it can stop at the old PRs that have merge refs
-  awk 'FILENAME == ARGV[1] {answered[$1, $2] = 1; next} !(($1, $2) in answered)' "$done" "$BC/heads_open.txt" | sort -n -k1,1 > "$BC/heads_all.txt"
+  awk 'FILENAME == ARGV[1] {if (NF < 4 || $4 == "failed") answered[$1, $2] = 1; next} !(($1, $2) in answered)' "$done" "$BC/heads_open.txt" | sort -n -k1,1 > "$BC/heads_all.txt"
   # (heads the previous census answered first (no fetch: they are described again from the cache whatever the time
   # left), then the others, oldest first, while HEAD_DEADLINE allows)
   awk 'FILENAME == ARGV[1] {c[$1] = 1; next} ($2 in c)' "$previous" "$BC/heads_all.txt" > "$BC/heads_cached.txt"
@@ -973,47 +983,72 @@ discover() {  # $1 historical routes, $2 answered heads, $3 previous discovery, 
 pick() {  # $1 pick counter
   printf '%s\n' "${LANE_ITEM[@]}" | awk 'NF {print $1}' > "$BC/running.txt"
   python3 -I - "$BC" "$SHARD" "$SHARDS" "$1" <<'PY'
-import calendar, os, sys, time, zlib
+import calendar, os, re, sys, time, zlib
 bc, shard, shards, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-def rows(name, k):
+def rows(name, k, active=None):
     path = os.path.join(bc, name)
-    if not os.path.exists(path):
-        return []
-    return [l.rstrip("\n").split("\t") if "\t" in l else l.split() for l in open(path) if len(l.split()) >= k]
-meta = {r[0]: r for r in rows("meta.tsv", 4)}
-recheck = {tuple(r[:3]) for r in rows("recheck.tsv", 3)}
+    if os.path.exists(path):
+        with open(path, errors="replace") as source:
+            for line in source:
+                if active is not None and "\t" in line and line.partition("\t")[0] not in active:
+                    continue
+                fields = line.rstrip("\n").split("\t") if "\t" in line else line.split()
+                if len(fields) >= k:
+                    yield fields
+opened = [r for r in rows("open.txt", 3) if len(r) == 3 and r[0].isascii() and r[0].isdigit() and len(r[0]) <= 10]
+active = {r[0] for r in opened}
+meta = {r[0]: r for r in rows("meta.tsv", 4) if len(r) == 6 and r[2].isascii() and r[2].isdigit() and len(r[2]) <= 12}
+recheck = {tuple(r) for r in rows("recheck.tsv", 3, active) if len(r) == 3}
 recheck_heads = {tuple(r[:2]) for r in recheck}
-answered = {(r[0], r[1]) for r in rows("done.tsv", 2) if tuple(r[:3]) not in recheck}
+sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
+from batch_routes import latest_answers
+answered = latest_answers(bc, active)
 done = set(answered)
-reviewed = {(r[0], r[1]) for r in rows("reviewed.tsv", 2)}
+done.update((p, h) for p, h, *fields in rows("rej.tsv", 2, active) if fields[-1:] != ["green"])
+for p, h, stamp in recheck:
+    if (p, h) in answered and str(answered[p, h][0]) == stamp:
+        done.discard((p, h))
+receipt = re.compile(r"[1-9][0-9]*\t[0-9a-f]{40}\n")
+reviewed = set()
+if os.path.isfile(os.path.join(bc, "reviewed.tsv")):
+    with open(os.path.join(bc, "reviewed.tsv"), errors="replace") as source:
+        reviewed = {tuple(line.split()) for line in source if receipt.fullmatch(line)}
 done.update(reviewed)
-done.update((r[0], r[1]) for r in rows("rej.tsv", 2))
 running = {r[0] for r in rows("running.txt", 1)}
 deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
-recent = {(p, h, path) for p, h, ts, path, *_ in rows("recent-accepts.tsv", 4)
-          if len(ts) == 10 and ts.isascii() and ts.isdecimal() and 0 <= now - int(ts) < 600}
 groups = {}
-waiting = {}
 unreported = {}
-for p, h, m in rows("open.txt", 3):
+resolved = []
+for p, h, m in opened:
     d = meta.get(m)
-    if not d or d[1] != h or d[5] != "1":
-        continue   # not described yet, merge ref older than the head, or no submission
-    key = d[4] if d[3] == "1" else "#" + p
-    if (p, h) in done:
-        if (p, h, key) in recent and (p, h) not in reviewed:
-            pr = int(p)
-            waiting[key] = min(pr, waiting.get(key, pr))
-        if reviewed and (p, h) in answered and (p, h) not in reviewed:
+    known = d and d[1] == h and d[5] == "1"
+    if not known or (p, h) in done:
+        if (p, h) in answered and (p, h) not in reviewed:
+            stamp, mark = answered[p, h]
+            # Prefer the verified current diff. The stored path protects a
+            # pending proof even while a refreshed merge ref is undescribed.
+            key = d[4] if known and d[3] == "1" else mark
+            if mark in ("green", "fault") and key.startswith("proofs/"):
+                resolved.append(f"{p}\t{h}\t{stamp}\t{key}\n")
+            if not mark:  # Older workers supplied no status. Require a receipt snapshot.
+                if not reviewed or not known:
+                    continue
+            elif mark == "failed" or not key.startswith("proofs/"):
+                continue
             pr = int(p)
             unreported[key] = min(pr, unreported.get(key, pr))
         continue
+    key = d[4] if d[3] == "1" else "#" + p
     if zlib.crc32(key.encode()) % shards != shard:
         continue
     groups.setdefault(key, []).append((int(p), h, m, int(d[2])))
+# Once an individual check's path is verified, keep it across merge-ref
+# refreshes and publication. Preserve the original recovery clock.
+if resolved:
+    with open(os.path.join(bc, "done.tsv"), "a") as sink:
+        sink.writelines(resolved)
 cands = []
-sibling_wait = set()
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):
         continue   # one check per file at a time
@@ -1024,8 +1059,6 @@ for key, items in groups.items():
     if key in unreported and unreported[key] < p:
         continue   # an earlier filing answered here still waits for its verdict: it keeps its place
     cands.append((max(i[3] for i in items), p, h, m))
-    if key in waiting and waiting[key] < p:
-        sibling_wait.add(p)
 def settled(pool):
     # Heads committed 15 minutes before the census: check-proof has had time to answer them, and the census lists
     # its answers (rej.tsv), so what is left among them has no verdict at all. A newer head is usually one that
@@ -1054,12 +1087,12 @@ if cands:
         def awaiting_merge(item):
             _, pr, head, _ = item
             revision = str(pr), head
-            return revision not in recheck_heads and (revision in green or pr in sibling_wait)
+            return revision not in recheck_heads and revision in green
         if awaiting_merge(c):
             preferred = max((item for item in cands if not awaiting_merge(item)),
                             key=lambda item: (item[0], -item[1]), default=c)
             if preferred != c:
-                print(f"batch: chose PR #{preferred[1]} while #{c[1]} or an older proof for its file waits for the merger", file=sys.stderr)
+                print(f"batch: chose PR #{preferred[1]} while #{c[1]} waits for the merger", file=sys.stderr)
             c = preferred
     print(c[1], c[2], c[3])
 PY
@@ -1347,14 +1380,12 @@ open(os.path.join(bc, "pub", "verdicts.jsonl"), "w", encoding="utf-8").writeline
 openp = None
 if os.path.exists(os.path.join(bc, "open.txt")):
     openp = {l.split()[0] for l in open(os.path.join(bc, "open.txt")) if l.split()}
-rows = {}
-for line in open(os.path.join(bc, "done.tsv")):
-    p = line.rstrip("\n").split("\t")
-    if len(p) >= 3 and p[2].isdigit() and (openp is None or not openp or p[0] in openp):
-        rows[(p[0], p[1])] = p[2]
+sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
+from batch_routes import latest_answers
+rows = latest_answers(bc, openp or None)
 with open(os.path.join(bc, "pub", "done.tsv"), "w") as f:
-    for (a, b), t in rows.items():
-        f.write(f"{a}\t{b}\t{t}\n")
+    for (pr, head), (stamp, mark) in rows.items():
+        f.write(f"{pr}\t{head}\t{stamp}" + ("\t" + mark if mark else "") + "\n")
 open(os.path.join(bc, "published.count"), "w").write("%d\n" % n)
 PY
   # Each producer shares only its part of the verified file map. The next
