@@ -41819,6 +41819,167 @@
     "https://github.com/KalleNikula-Gill/math-results/blob/main/results/37-shannon-omega-permutation/supplement/PERMUTATION-PROOF.md"
    ],
    "note": "The entry's open claim is Scott R. Shannon's conjecture that A373350 (a(1) = 1, a(2) = 2, then the smallest unused positive integer whose number of distinct prime factors differs from those of the two previous terms) is a permutation of the positive integers; the fixed-point remark is a separate heuristic and is not stated. The Lean statement defines the sequence by exactly this greedy rule (shifted to start at index 0, with omega as primeFactors.card and the minimum as sInf) and states that it is injective with range the positive integers, which is the conjecture. The proof first shows every greedy step has a candidate (a large power of 2, 6 or 30), so each term is the least eligible value; injectivity is immediate; for surjectivity, if k were missing, all late terms exceed k, so no late term can share omega with k (k would have been chosen instead), and then k is eligible after two late terms, a contradiction. No sorry, axiom or native_decide. This is a short argument. Search: the entry has no proof note; not in LeanOpenProblems-results or the OEIS Open set; GitHub search found only KalleNikula-Gill/math-results, whose PERMUTATION-PROOF.md gives the same argument but was committed on 2026-11-30, two days after the site's merge on 2026-11-28, so it is not earlier. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a129393": {
+   "date": "2026-12-15",
+   "pr": 41994,
+   "evidence": [
+    "https://oeis.org/A129393",
+    "https://oeis.org/A129392"
+   ],
+   "note": "The statement gives both of Colin Barker's conjectures (Oct 07 2015) for the row sums of the A129392 triangle: a(n) = -2a(n-1) - a(n-2) + 4a(n-3) for n > 2, and the g.f. (4x^2-7x-1)/((x-1)(4x^2+3x+1)), with the denominator cleared over Z. The triangle is characterised as in A129392: rows of length 2r+1, edge entries 1, symmetric, and each interior entry x = a+b+c with a above x and b, c its left and right neighbours, i.e. T(r,c) = T(r,c-1) + T(r,c+1) + T(r-1,c-1). I checked this reproduces rows 1,3,1 and 1,-5,-7,-5,1. The statement also proves that such a triangle exists and is unique, so the hypothesis is not vacuous. The row sums 1, 5, -15 match the data. The proof (about 54 KB) solves the row system and derives the recurrence, with no sorry or axioms. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a134003": {
+   "date": "2026-12-15",
+   "pr": 41931,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A134003",
+    "https://oeis.org/A134002",
+    "https://github.com/blakestone-x/math/tree/main/A134002"
+   ],
+   "note": "Layman's conjecture in A134003 says: if k > 0 and k^2+(k+5)^2 is prime, then k(k+5) = a(a+5)+b(b+5) has no solution. The statement reads the unknowns as positive integers, following the companion entry A134002. This reading is forced, because b = 0 always gives a trivial solution, and the integer values -1..-4 add no new solutions for k > 0. The statement covers exactly the direction claimed in A134003. The converse, which is A134002's conjecture, is not stated, but it is a separate entry. The proof is the classical argument: 2p = (2k+5)^2 + 5^2 has an essentially unique representation as a sum of two squares when p is prime, and the proof does this through a divisibility and size argument in Z. It is a short argument. On novelty: Blake Stone's exact count, tau(k^2+(k+5)^2) - 2 solutions (GitHub; added as a comment to A134002 on Dec 6 2026 and dated Dec 02 2026 by him), implies this conjecture. But it comes 4 days after this merge (Nov 28 2026), so it does not predate it. I could not read the repository's commit dates because github.com was blocked from this session. The id is not in LeanOpenProblems-results or OEIS Open. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a176490": {
+   "date": "2026-12-15",
+   "pr": 42029,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A176490",
+    "https://oeis.org/A008292",
+    "https://oeis.org/A060187"
+   ],
+   "note": "The statement gives R. J. Mathar's conjectured order-5 recurrence (Jun 16 2015) for the row sums s(n) of the triangle T(n,k) = A008292(n+1,k+1) + A060187(n+1,k+1) - 1, for n >= 5. Both triangles are defined by the recurrences given in their own entries. The comment's final term a(n-5) is read as s(n-5). This is an evident typo correction: every other term is a row sum, and the literal reading (the flattened triangle) fails at n = 6. The correction does not change the substance of the claim. The proof shows the row sums are (n+1)! and 2^n n!, so s(n) = (n+1)! + 2^n n! - (n+1) (my check: 1, 2, 11, 68, 499, 4554, matching the entry), and then verifies the recurrence on this closed form. I also checked it numerically for n <= 30. It is a short identity. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a185966": {
+   "date": "2026-12-15",
+   "pr": 41954,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A185966"
+   ],
+   "note": "The statement gives R. J. Mathar's conjectured recurrence (Nov 15 2012) 6n(n+1)a(n) - n(n-14)a(n-1) + 2n(14n-19)a(n-2) - 4(n-2)(17n-48)a(n-3) + 6(2n-5)(n-4)a(n-4) = 0, for n >= 4. The polynomial coefficients were expanded correctly; I checked each one. a(n) = [x^n]G, where xG = T and T is the series reversion characterised by T(1-T+T^2) = x(1-T)^2 with T(0) = 0. This is the entry's definition (reversion of x(1-x+x^2)/(1-x)^2, the A028310 g.f.; Somos's equation). Such a T exists and is unique, so the hypotheses are not vacuous. The proof differentiates the algebraic equation, eliminates to obtain a linear ODE for T, and extracts coefficients. It is a short identity-type argument. Kotesovec's order-3 recurrence in the entry is a different recurrence and is not a proof of Mathar's. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and the web. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a198631": {
+   "date": "2026-12-15",
+   "pr": 42131,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A198631",
+    "https://oeis.org/A039755",
+    "https://oeis.org/A001147"
+   ],
+   "note": "The statement gives Werner Schulte's conjecture (Feb 16 2024): r(n) = Sum_{k=0..n} A001147(k) A039755(n,k) (-1)^k/(k+1), where r(n) = n! [x^n] 2/(1+exp(-x)). r(n) is defined from the e.g.f. as stated in the conjecture, A001147(k) = (2k-1)!! (with 0!! = 1), and A039755 by its own recurrence T(n,k) = T(n-1,k-1) + (2k+1)T(n-1,k). I checked rows 1; 1,1; 1,4,1. The middle expression a(n)/A006519(n+1) is the entry's other description of r(n) and is rightly not stated. The identity has a short proof: the column e.g.f. of A039755 is e^x (e^(2x)-1)^k/(2^k k!), and Sum_k C(2k,k)(-u/4)^k/(k+1) = 2(sqrt(1+u)-1)/u with u = e^(2x)-1 gives 2e^x/(e^x+1) = 2/(1+e^(-x)). The Lean proof is about 6 KB, with no sorry or axioms. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a220031": {
+   "date": "2026-12-15",
+   "pr": 42067,
+   "evidence": [
+    "https://oeis.org/A220031",
+    "https://oeis.org/A220032"
+   ],
+   "note": "The statement gives Hardin's empirical sextic for n > 2, Barker's g.f. over (1-x)^7, and his order-7 recurrence for n > 9. a(n) is defined directly from the entry's wording, with the same conventions as its sibling A220036: sorted 0..1 n X 7 arrays (rows lexicographically nondecreasing downward, columns lexicographically nonincreasing rightward), the minimum over the cell and its horizontal and main-diagonal neighbours, and distinct outputs counted. My own enumeration gives 7, 18, 55, 137 for n = 1..4, matching the data. The proof (about 61 KB) is structural, with no sorry or axioms. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a220036": {
+   "date": "2026-12-15",
+   "pr": 42026,
+   "evidence": [
+    "https://oeis.org/A220036",
+    "https://oeis.org/A220032"
+   ],
+   "note": "The statement gives Hardin's empirical quintic for n > 8, together with Barker's g.f. over (1-x)^6 and his order-6 recurrence for n > 14. a(n) is defined directly from the entry's wording. The source array is a 0..1 6 X n array whose rows are lexicographically nondecreasing top to bottom and whose columns are lexicographically nonincreasing left to right. Each output entry is the minimum of the cell and its horizontal and main-diagonal (upper-left/lower-right) neighbours, and a(n) counts the distinct outputs. My own enumeration over sorted arrays gives 7, 12, 28, 83 for n = 1..4, matching the data. The antidiagonal reading gives 7, 7, 27, 77, so the diagonal direction chosen is the right one. The proof (about 97 KB) is a structural argument with no sorry, axioms or native_decide. Searched the entry, LeanOpenProblems-results (absent), OEIS Open (arXiv:2608.11941) and Fried's OEIS papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a221788": {
+   "date": "2026-12-15",
+   "pr": 42018,
+   "evidence": [
+    "https://oeis.org/A221788",
+    "https://oeis.org/A221787"
+   ],
+   "note": "The statement gives both of Colin Barker's conjectures (Aug 10 2018): the g.f. x^4(5-16x+20x^2)/((1-x)^2(1-6x+x^2)) over Q, and the closed form in sqrt(2) for n > 2 over R. a(n) is defined directly from Hardin's wording. Each element of a 3 X n array moves to a horizontal neighbour or an antidiagonal (up-right/down-left) neighbour, with no 2-loops and no left turns (the cross product of consecutive steps is not positive). a(n) counts the distinct resulting occupancy arrays. My own backtracking enumeration of exactly this definition gives 0, 0, 0, 5, 24 for n = 1..5, which matches the data. Hardin's empirical order-4 recurrence is not stated separately, but it follows from the g.f. The proof (about 110 KB) is a structural transfer argument with no sorry, axioms or native_decide. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224258": {
+   "date": "2026-12-15",
+   "pr": 41952,
+   "evidence": [
+    "https://oeis.org/A224258",
+    "https://oeis.org/A224262"
+   ],
+   "note": "The statement gives all three conjectural formulas of A224258 together: Hardin's empirical degree-8 polynomial for n > 2, Barker's g.f. x(46 + 134x - ... + 2x^10)/(1-x)^9 as a power-series identity over Q, and Barker's order-9 recurrence for n > 11. a(n) is defined directly from the entry's (corrected) name: n X 4 arrays over 0..2 whose rows, diagonals and antidiagonals are unimodal (no entry strictly below an earlier and a later one) and whose columns are nondecreasing. My own brute-force count of that definition gives 46, 548, 3096, 12467, 41012, 116692 for n = 1..6, which matches the data. The proof (about 370 KB) is a structural transfer argument with no sorry, axioms or native_decide. Searched the entry (no proof noted), LeanOpenProblems-results (absent), OEIS Open (arXiv:2608.11941) and Sela Fried's OEIS-conjecture papers (arXiv:2607.24832; not covered). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a250883": {
+   "date": "2026-12-15",
+   "pr": 41825,
+   "evidence": [
+    "https://oeis.org/A250883",
+    "https://oeis.org/A250877"
+   ],
+   "note": "The statement gives both of Colin Barker's conjectures (Nov 22 2018): the g.f. 2x(77540 - 33292x + 32769x^2 - 8192x^3)/(1-x)^4 and the order-4 recurrence for n > 4. Hardin's empirical cubic is not stated separately but follows from the g.f. a(n) counts 7 X (n+1) arrays over 0..3 in which the horizontal difference x(i,j+1) - x(i,j) is nondecreasing down the rows and the vertical sum x(i,j) + x(i+1,j) is nondecreasing along the columns, as in the entry's name. My own column-transfer count gives 155080, 553736, 1350002 for n = 1..3, matching the data. The proof (about 42 KB) is structural, with no sorry or axioms. The PR number 41825 is inferred from the merge order and could not be verified from this session. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a253491": {
+   "date": "2026-12-15",
+   "pr": 42038,
+   "evidence": [
+    "https://oeis.org/A253491",
+    "https://oeis.org/A253495"
+   ],
+   "note": "The statement gives all formulas of the entry: Hardin's empirical recurrence a(n) = 6a(n-1) - 11a(n-2) + 6a(n-3) for n > 6, the closed form 2802 + 397*2^n + 49*3^(n-1) for n > 3 (Hardin's and Barker's forms agree), and Barker's g.f. over (1-x)(1-2x)(1-3x), with the denominator cleared over Z. a(n) counts (n+1) X 5 arrays over 0..2 in which the 2 X 2 'diagonal minus antidiagonal' sums x(i,j) + x(i+1,j+1) - x(i,j+1) - x(i+1,j) are nondecreasing horizontally, vertically, and from NE to SW (block (i,j+1) <= block (i+1,j)). My own transfer count of this definition gives 3639, 5386, 6476, 10477, 19475 for n = 1..5, matching the data. The proof (about 184 KB) is structural, with no sorry or axioms. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a253492": {
+   "date": "2026-12-15",
+   "pr": 42117,
+   "evidence": [
+    "https://oeis.org/A253492",
+    "https://oeis.org/A253495"
+   ],
+   "note": "This is the 6-column sibling of A253491. The statement gives Hardin's empirical order-3 recurrence (n > 6), both closed forms for n > 3 (Hardin's 49*3^(n-1) + 1435*2^(n-1) + 5723 and Barker's (34338 + 4305*2^n + 98*3^n)/6, stated as 6a(n) = ...), and Barker's g.f. over (1-x)(1-2x)(1-3x). a(n) counts (n+1) X 6 arrays over 0..2 whose 2 X 2 'diagonal minus antidiagonal' sums are nondecreasing horizontally, vertically and NE-to-SW, as in the entry's name. My own transfer count gives 8501, 9679, 11937 for n = 1..3, matching the data. The proof (about 225 KB) is structural, with no sorry or axioms. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a268601": {
+   "date": "2026-12-15",
+   "pr": 41968,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A268601"
+   ],
+   "note": "The statement gives R. J. Mathar's 'Conjecture D-finite' recurrence 3n(n-1)a(n) - 8(n-1)(5n-12)a(n-1) + 4(28n-73)a(n-2) + 160(2n-5)(2n-7)a(n-3) - 192(2n-5)(2n-7)a(n-4) = 0, for n >= 4 (offset 0). a(n) is [x^n] of the entry's defining g.f. 1/(2f) - 1/(4-2g), with f = sqrt(1-4x) and g = sqrt(1+4x). The branches are fixed by constant term 1, and G is characterised by 2F(4-2K)G = (4-2K) - 2F, whose factor has constant term 4, so G is unique. This is the entry's own definition (its name), not a derived formula. The proof derives a linear ODE from the algebraic relations and compares coefficients. It is a short identity-type argument. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's OEIS papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a298791": {
+   "date": "2026-12-15",
+   "pr": 42078,
+   "evidence": [
+    "https://oeis.org/A298791",
+    "https://oeis.org/A298789",
+    "http://rcsr.net/layers/bey"
+   ],
+   "note": "The statement gives both of Colin Barker's conjectures for A298791 (partial sums of the coordination sequence of the bey tiling at a tetravalent node): the order-7 recurrence and the g.f. (1+x)^4(1+x^2)/((1-x)^3(1+x+x^2)^2). The bey net is modelled as a graph on Z X Z: every horizontal edge is present, odd rows are joined to the row above at every x, and even row 2k is joined to row 2k+1 only where x - k is even. This gives squares and hexagons with vertex types 4.4.6.6 (tetravalent) and 4.4.6 (trivalent), rooted at the tetravalent node (0,0). This explicit coordinate model is a necessary formalisation choice for a tiling, not a formula for the sequence. My own BFS on this graph reproduces the first 60 terms of the A298789 b-file and the A298791 data. The proof (about 20 KB) computes the distance shells, with no sorry or axioms. Searched the entries, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313747": {
+   "date": "2026-12-15",
+   "pr": 42096,
+   "evidence": [
+    "https://oeis.org/A313747",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement gives Chai Wah Wu's conjectured order-10 recurrence (n > 10) and g.f. for the coordination sequence Gal.6.200.3. The tiling is modelled as an explicit periodic graph on Z^2 X 12 vertex classes, taken from the Ctrnact-Kopczynski tes-catalog, and the base vertex is (0,0,4) of type 3.3.3.4.4. Modelling a tiling this way is a necessary formalisation choice. I checked the identification myself: a BFS on the Lean edge list gives the entry's terms (first 30 checked), and the six vertex orbits of the model (degrees 4, 5, 5, 5, 6, 6) reproduce, in their first 12 terms, exactly the six coordination sequences Gal.6.200.1-6 in Galebach's list (vertex types 4^4, 3 X 4^2.3^3, 2 X 3^6). The model is therefore Galebach's tiling 200. The proof (about 350 KB) establishes connectivity and the shell structure, with no sorry, axioms or native_decide. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313912": {
+   "date": "2026-12-15",
+   "pr": 42102,
+   "evidence": [
+    "https://oeis.org/A313912",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement gives Chai Wah Wu's conjectured order-12 recurrence (n > 12) and g.f. for the coordination sequence Gal.6.207.6. The tiling is an explicit periodic graph from the tes-catalog, with base vertex (0,0,10) of type 3.3.3.4.4. I checked the identification myself: a BFS on the Lean edge list reproduces the entry's terms (first 30 checked), and the six vertex orbits of the model reproduce, in their first 12 terms, exactly the six coordination sequences Gal.6.207.1-6 in Galebach's list (types 4^4, 3 X 4^2.3^3, 2 X 3^6). The model is therefore tiling 207. The proof (about 385 KB) is a structural shell computation with no sorry, axioms or native_decide. Searched the entry, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a390791": {
+   "date": "2026-12-15",
+   "pr": 42028,
+   "evidence": [
+    "https://oeis.org/A390791"
+   ],
+   "note": "The statement gives Seiichi Manyama's conjectured g.f. 2(3-13x-2x^2)/(1-21x+26x^2-44x^3+8x^4), equivalently the initial values a(0..3) = 6, 100, 1940, 38404 and the order-4 recurrence. I checked that these match the g.f. expansion. a(n) is defined directly from the entry: the number of Hamiltonian paths (vertex lists that are Nodup, cover all vertices and are chains under adjacency) on C_4 X P_(2n+2), from (1,1) to (3,2n+2) in 1-based (row, column) numbering. Rows are cyclic mod 4 and columns form a path. The proof (about 110 KB) is a transfer argument with no sorry, axioms or native_decide. The entry is from Feb 2026. Searched the entry (no proof noted), the related A003752, LeanOpenProblems-results (absent), OEIS Open and Fried's papers. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -78471,6 +78632,32 @@
     "https://oeis.org/A288600"
    ],
    "reason": "The statement faithfully defines A288600 (fixed point of 00->0101, 10->1001 from 00) and states Kimberling's conjecture literally: a(n)/n -> 2 and -1/2 < 2 - a(n)/n < 1 for all n >= 1. The disproof only uses a(2) = 5, a value printed in the entry's own data, for which 2 - 5/2 = -1/2 violates the strict lower bound by equality (a(4) = 10 is a second equality case). My computation of the first 20000 terms shows the bounds hold strictly for every other n up to 20000, and the limit claim a(n)/n -> 2 is not addressed at all. So the 'disproof' exploits a boundary slip in the printed inequality (strict where it should be non-strict, or for n >= 5) that is visible in the data, and says nothing about the substantive conjecture."
+  },
+  "oeis-a221588": {
+   "date": "2026-12-15",
+   "pr": 41955,
+   "evidence": [
+    "https://oeis.org/A221588",
+    "https://oeis.org/A221590"
+   ],
+   "reason": "A221588 counts the distinct n X 3 binary 'equals one' maps: the cell is 1 if exactly one of its king-move neighbours has the same value, taken over all 0..3 colourings of an n X 3 array. The Lean statement does not define a(n) this way. It defines a(n) through a hand-built frontier automaton: 135 boundary states encoded as bits of a natural number, row patterns 000/001/010/011/012, counts capped at 2, and the functions advance/finish/continuations. The docstring argues informally that this counts each realisable output array once, but nothing in Lean proves that the automaton agrees with the actual definition. The proved identities (Barker's g.f. numerator, the closed form 8^n - 169*2^(2n-7) for n >= 5, and Hardin's recurrence for n >= 7) are therefore proved for the automaton's sequence, not for A221588 as defined. The proof notes that it checks the first seven sizes, which would match the data, but agreement on small n is not a proof of the link."
+  },
+  "oeis-a326478": {
+   "date": "2026-12-15",
+   "pr": 41982,
+   "evidence": [
+    "https://oeis.org/A326478",
+    "https://oeis.org/A121707"
+   ],
+   "reason": "The statement covers only the 'Empirical' comment, a(2n) = [x^n] x(2/(x-1)^2 - 1) for n >= 1. This is a triviality: B(2n-1) = 0 for n >= 2 gives a(2n) = 2n, and a(2) = 1 by direct computation. The proof is those two lines plus the coefficient of (1-x)^-2. The real open claim of the entry is the other comment, which the docstring explicitly leaves out: the odd fixed points > 1 of the sequence are A121707, that is, for n > 1, den(n*B(n-1)) = den(B(n-1)) iff n | Sum_{k=1..n-1} k^(n-1), as in Ordowski's conjectures in A121707. Stating only the trivial even-index observation does not address the open problem."
+  },
+  "oeis-a371113": {
+   "date": "2026-12-15",
+   "pr": 42057,
+   "evidence": [
+    "https://oeis.org/A371113"
+   ],
+   "reason": "The statement formalises Hasler's Conjecture 3 (a(3k+1) - a(3k) is 1 or 2), and the disproof exhibits k = 16170 with gap 3. But the sequence is not defined in Lean from the entry's definition. 'firstPair k' is a hand-built bounded simulation: a bitmap of 'used' values capped at 3k+1, a 'shortThird'/'scan' completion search with fuel, and 'next' with fuel fallbacks. Its agreement with A371113 is only argued informally in the docstring, not proved in Lean. Under the review rules this is a flag. For the owner: my own independent implementation of the actual definition (greedy least unused palindromic completion, with all widths considered) gives a(48510) = 32631 and a(48511) = 32634, a gap of 3 at k = 16170, and no earlier failure. So the counterexample appears to be genuine and would refute Hasler's Conjecture 3 (verified only to k = 3333 in the entry). A Lean proof linking firstPair to the true sequence would be needed to confirm it formally."
   }
  },
  "known": {
@@ -119545,6 +119732,25 @@
     "https://doi.org/10.1007/s00493-007-2297-2"
    ],
    "reason": "The statement faithfully formalizes Gus Wiseman's 2019 conjecture in A054726 that the simple graphs on {1..n} with no two nesting edges (a < c < d < b) are as many as those with no two crossing edges (a < c < b < d), for every n. But this equality was already proved long before: Anna de Mier (arXiv:math/0602195, Combinatorica 27 (2007) 699-720) writes in her introduction that 'Klazar [10] proves the equality between the numbers of noncrossing and nonnesting simple graphs, counted by order', citing M. Klazar, Counting pattern-free set partitions II: noncrossing and other hypergraphs, Electron. J. Combin. 7 (2000) R34, and she proves the stronger k-crossing/k-nesting version with given degree sequences; her definitions of crossing and nesting are exactly those of the Lean statement. The OEIS conjecture tag is out of date; the proof is not new."
+  },
+  "mo-237201": {
+   "date": "2026-12-15",
+   "pr": 42022,
+   "evidence": [
+    "https://mathoverflow.net/questions/237201",
+    "https://arxiv.org/abs/math/0406065",
+    "https://www.impan.pl/~rams/BKLR1.pdf"
+   ],
+   "reason": "The MathOverflow question asks whether, for every irrational xi > 0, the sequence xi_n = 2n{n xi} - n has a convergent subsequence with a finite limit. The Lean statement asks exactly this, and the proof (Dirichlet approximation plus a residue-class choice of n giving |{n xi} - 1/2| <= 5/(2 r.den), then Bolzano-Weierstrass on [-10, 10]) is correct. However, the answer follows at once from Minkowski's classical inhomogeneous approximation theorem (1901; Cassels, An Introduction to Diophantine Approximation, Ch. III, Thm. II; restated e.g. in Bugeaud-Laurent, arXiv:math/0406065). That theorem says: for irrational theta and gamma not in Z*theta + Z, there are infinitely many integers q with |q| * ||q theta - gamma|| <= 1/4. Take gamma = 1/2 (not in Z*xi + Z since xi is irrational). Because ||q xi - 1/2|| is unchanged when q is replaced by -q, there are infinitely many n > 0 with |{n xi} - 1/2| <= 1/(4n), i.e. |xi_n| <= 1/2. So a cluster point in [-1/2, 1/2] exists. The MO thread itself has only an experimental answer for sqrt(2), but the question was settled by this classical theorem long before the merge."
+  },
+  "mo-455501": {
+   "date": "2026-12-15",
+   "pr": 42045,
+   "evidence": [
+    "https://mathoverflow.net/questions/455501",
+    "https://doi.org/10.1016/0024-3795(88)90183-8"
+   ],
+   "reason": "The MathOverflow question asks how large C > 1 can be with lambda_1 >= C * d (d the average degree), and whether a graph with C = 2 exists. The Lean statement proves Hong's bound lambda_1^2 <= 2m - s + 1 for the s non-isolated vertices, the resulting sharp ratio bound n/(2 sqrt(s-1)) attained by stars with isolated vertices, that every rational ratio >= 1 occurs for a connected bipartite graph, and a 20-vertex example with ratio exactly 2. The core answer is classical and is the very reference the statement cites: Hong Yuan, 'A bound on the spectral radius of graphs' (Linear Algebra Appl. 1988), gives lambda_1 <= sqrt(2m - n + 1) for graphs without isolated vertices, with equality for stars. This immediately makes the maximal ratio n/(2 sqrt(n-1)), unbounded in n. The star K_{1,k} (lambda = sqrt(k), d = 2k/(k+1)) already shows C can be arbitrarily large, and a ratio-2 example follows by a trivial adjustment. The question has no answer on MO, but it was settled by this well-known 1988 result. The extra 'every rational ratio' construction is a minor addition that does not change this."
   }
  },
  "reviewed": "2026-12-15"
