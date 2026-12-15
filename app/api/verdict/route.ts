@@ -1,9 +1,10 @@
+import { reductionHypotheses } from "@/lib/auditstatic";
 import { timingSafeEqual } from "node:crypto";
 import { verdict2, registerReduction, deskOnline, getStepsStrict, logEvent } from "@/lib/db";
 import { getProblem } from "@/lib/catalog";
 import { json, guarded } from "@/lib/desk";
 import { mergeTime, pointsAtMerge } from "@/lib/points";
-import { REDUCTION_FILE_RE, STEP_RE, parseStep, reductionHypotheses, reductionModule } from "@/lib/steps";
+import { REDUCTION_FILE_RE, STEP_RE, parseStep, reductionNamespace, reductionModule } from "@/lib/steps";
 import { reductionFile } from "@/lib/stepinfo";
 import { REPO, SITE } from "@/lib/site";
 import { receiptAsPr } from "@/lib/submitcore";
@@ -165,7 +166,7 @@ async function post(req: Request) {
     const parentProblem = getProblem(target);
     const parentStep = parentProblem ? null : (await getStepsStrict(target)).find((s) => s.id === target);
     if (!parentProblem && !parentStep) return missingStep(target, "unknown_target");
-    const statements = reductionHypotheses(src);
+    const statements = reductionHypotheses(src, reductionNamespace(id));
     if (statements.length < 2 || statements.length > 4) return json({ error: "bad_reduction", found: statements.length }, 409);
     const points = parentProblem ? pointsAtMerge(parentProblem, mergedAt, pr.openedAt) : parentStep!.points;
     return json(await registerReduction({ id, problem: target, handle, pr: pr.url, module: reductionModule(id), statements, points }));

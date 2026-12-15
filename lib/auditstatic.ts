@@ -12,7 +12,7 @@ const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 const ID_CHAR = "[\\p{L}\\p{N}_'!?₀-₉ₐ-ₜ]";
 
 /** Docstrings and comments (where a file describes itself), and the code without them. */
-export function splitLean(src: string, preserveOffsets = false): { code: string; docs: string } {
+export function splitLean(src: string, preserveOffsets: boolean | "reduction" = false): { code: string; docs: string } {
   let code = "";
   let docs = "";
   const plain = /[^r/\-"«']+/y;
@@ -51,7 +51,10 @@ export function splitLean(src: string, preserveOffsets = false): { code: string;
         else j++;
       }
       docs += src.slice(i, j) + "\n";
-      code += preserveOffsets ? " ".repeat(j - i) : " ";
+      if (preserveOffsets === "reduction") {
+        const doc = src.startsWith("/--", i) || src.startsWith("/-!", i);
+        code += (doc ? "/--" : "") + src.slice(doc ? i + 3 : i, j).replace(/[^\r\n]/g, " ");
+      } else code += preserveOffsets ? " ".repeat(j - i) : " ";
       i = j;
     } else if (src.startsWith("--", i)) {
       const j = src.indexOf("\n", i);
@@ -222,4 +225,68 @@ export function staticChecks(lean: string): StaticCheck[] {
 export function summarize(checks: StaticCheck[]): string {
   const n = (s: Severity) => checks.filter((c) => c.severity === s).length;
   return (["high", "medium", "low"] as Severity[]).filter((s) => n(s) > 0).map((s) => `${n(s)} ${s}`).join(", ");
+}
+
+/** Source excerpts for the named reduction only. Earlier reductions can be embedded verbatim. */
+export function reductionHypotheses(src: string, namespace: string): string[] {
+  const { code } = splitLean(src, "reduction");
+  const out: string[] = [];
+  const scopes: { name: string; namespace: boolean }[] = [];
+  // Reserved commands may follow another command on the same line. A section
+  // can carry modifiers (e.g. public noncomputable section).
+  const lines = /(?<!\S)(?:namespace\s+(\S+)|(mutual|section|end)(?=\s|$)(?=\s*(\S*))|def\s+H(\d+)\s*:\s*Prop\s*:=)/gm;
+  // Require a complete command name. An ASCII word boundary also matches inside end₁.
+  const command = /(?:def|theorem|end|namespace|mutual|section|variable|public|private|protected|noncomputable|abbrev|instance|example|universe|attribute|opaque|axiom|structure|inductive|class|notation|syntax|macro|export|include|omit|local|scoped|open|set_option)(?=\s|$)|lemma(?=\s+[^\s:=]+\s*[:({⦃\[])|#(?:check|print|eval|reduce)(?=\s)|@\[|\/--/;
+  // An imported extension can reserve lemma. Keep it usable as a binder
+  // in core Lean and require the same declaration shape as at line start.
+  const lemma = /(?:^|\s)import\s+(?!(?:Init|Lean|Std)(?:\.|\s|$))/.test(code)
+    ? /(?<!\S)lemma(?=\s+[^\s:=]+\s*[:({⦃\[])/
+    : null;
+  const inline = /(?<!\S)(?:def|theorem|abbrev|example|public|private|protected|noncomputable|namespace|section|mutual|end|instance|inductive|structure|class|open|set_option)(?=\s|$)|\/--/;
+  const end = new RegExp(`^[ \\t]*(?:${command.source})|${inline.source}${lemma ? "|" + lemma.source : ""}`, "gm");
+  const afterIn = new RegExp(`^(?:${command.source})`);
+  // Whitespace can separate the directive, its arguments and the final "in".
+  // Stop at another command so a later "in" cannot absorb declarations.
+  const directive = new RegExp(`^(?:open(?:\\s+scoped)?|set_option)(?:\\s+(?!(?:${command.source}))(?!in(?=\\s))\\S+)+\\s+in\\s+`);
+  for (const m of code.matchAll(lines)) {
+    if (m[1] || m[2]) {
+      // The token after an anonymous section/end may start the next command.
+      const named = m[2] && m[2] !== "mutual" && !afterIn.test(code.slice(m.index! + m[0].length).trimStart());
+      const parts = (m[1] || (named ? m[3] : "")).split(".");
+      // A qualified end can span commands or close part of a dotted namespace.
+      // Section names participate in ends but never in declaration names.
+      if (m[2] === "end") {
+        for (const part of parts.reverse()) if (scopes.pop()?.name !== part) return [];
+      } else {
+        for (const name of parts) scopes.push({ name, namespace: !!m[1] });
+      }
+    } else if (scopes.filter(s => s.namespace).map(s => s.name).join(".") === namespace) {
+      const start = m.index! + m[0].length;
+      end.lastIndex = start;
+      if (!/^[1-4]$/.test(m[4])) return [];
+      const k = Number(m[4]) - 1;
+      if (out[k] !== undefined) return [];
+      let next;
+      while ((next = end.exec(code))) {
+        if (!/^(open|set_option)$/.test(next[0].trim())) break;
+        // Directives may wrap either a command or a term. Look through the whole
+        // chain before deciding which one the first directive belongs to.
+        let rest = code.slice(next.index).trimStart();
+        let wrapper;
+        while ((wrapper = directive.exec(rest))) rest = rest.slice(wrapper[0].length);
+        if (afterIn.test(rest)) break;
+        end.lastIndex = code.length - rest.length;
+      }
+      // Only comments and whitespace are blank in the mask. Preserve literals,
+      // leading notes and comments between tokens, excluding later commentary.
+      // An inline attribute belongs to the following declaration. Only peel
+      // it at a known boundary: let rec and where can also carry attributes.
+      const body = code.slice(start, next?.index).trimEnd();
+      const length = next && /^(?:def|theorem|lemma|abbrev|instance|example|public|private|protected|noncomputable)$/.test(next[0].trim())
+        ? body.replace(/@\[\s*(?:local\s+)?simp\s*\]$/, "").trimEnd().length
+        : body.length;
+      out[k] = src.slice(start, start + length).trimStart();
+    }
+  }
+  return out.filter(Boolean).length === out.length ? out : [];
 }
