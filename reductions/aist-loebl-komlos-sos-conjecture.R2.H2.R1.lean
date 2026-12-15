@@ -16,7 +16,9 @@ Here we use a Hall argument giving a degree-profile obstruction at all orders.
 Write a ≤ b for the colour sizes, d for n-k-1. We prove the target whenever
 d(a-1) ≤ 2(b-1). Otherwise we require an actual set of s vertices in the
 larger side, with 2 ≤ s < b, each of degree q satisfying (q-1)d ≥ b+1-s.
-Moreover s(b+1-s) < d(a-1), strictly. The two remaining tasks concern
+Moreover s(b+1-s) < d(a-1), strictly, and s ≤ a-1. A second pivot
+eliminates s=2 if d<b and d(a-1)<3(b-1). In particular three spare
+vertices suffice for every tree with unequal colour classes. The two remaining tasks concern
 small sets of high branching and large sets of nonleaves respectively.
 They cover only trees passing these tests. They need not be disjoint.
 No external tree embedding result is assumed.
@@ -503,7 +505,97 @@ theorem align {A C : Finset W} (sub : C ⊆ A) (hc : 1 < C.card)
   refine ⟨g,gi,eq,saving_union _ _ d (fun u hu => cap _ (mem u (sub hu))) hx hz xz ?_⟩
   simpa only [g,si,sj] using pair
 
-variable [Fintype W] [Fintype V]
+/-- Fill a prescribed block first and extend to a bijection of the two whole blocks. -/
+theorem place_block {A C : Finset W} {U L : Finset V}
+    (fallback : V) (sub : C ⊆ A) (good : L ⊆ U)
+    (eq : U.card = A.card) (enough : C.card ≤ L.card) :
+    ∃ g : W → V, Set.InjOn g ↑A ∧ A.image g = U ∧ ∀ x ∈ C, g x ∈ L := by
+  obtain ⟨K,kl,kc⟩ := exists_subset_card_eq enough
+  have ku : K ⊆ U := kl.trans good
+  obtain ⟨i⟩ := Function.Embedding.nonempty_of_card_le (α := ↥C) (β := ↥K)
+    (by simpa only [Fintype.card_coe] using kc.ge)
+  obtain ⟨j⟩ := Function.Embedding.nonempty_of_card_le (α := ↥(A \ C)) (β := ↥(U \ K))
+    (by rw [Fintype.card_coe,Fintype.card_coe,card_sdiff_of_subset sub,card_sdiff_of_subset ku,eq,kc])
+  let g (x : W) := if h : x ∈ C then (i ⟨x,h⟩).val
+    else if t : x ∈ A \ C then (j ⟨x,t⟩).val else fallback
+  have gi (x) (hx : x ∈ C) : g x = (i ⟨x,hx⟩).val := dif_pos hx
+  have gj (x) (hx : x ∈ A \ C) : g x = (j ⟨x,hx⟩).val :=
+    (dif_neg (mem_sdiff.mp hx).2).trans (dif_pos hx)
+  have ki (x) (hx : x ∈ C) : g x ∈ K := by rw [gi x hx]; exact (i ⟨x,hx⟩).property
+  have kj (x) (hx : x ∈ A \ C) : g x ∈ U ∧ g x ∉ K := by
+    rw [gj x hx]
+    exact mem_sdiff.mp (j ⟨x,hx⟩).property
+  have inj : Set.InjOn g ↑A := by
+    intro x hx y hy h
+    by_cases cx : x ∈ C
+    · by_cases cy : y ∈ C
+      · rw [gi x cx,gi y cy] at h
+        exact congrArg Subtype.val (i.injective (Subtype.ext h))
+      exact ((kj y (mem_sdiff.mpr ⟨hy,cy⟩)).2 (h ▸ ki x cx)).elim
+    have ax := mem_sdiff.mpr (show x ∈ A ∧ x ∉ C from ⟨hx,cx⟩)
+    by_cases cy : y ∈ C
+    · exact ((kj x ax).2 (h.symm ▸ ki y cy)).elim
+    have ay := mem_sdiff.mpr (show y ∈ A ∧ y ∉ C from ⟨hy,cy⟩)
+    rw [gj x ax,gj y ay] at h
+    exact congrArg Subtype.val (j.injective (Subtype.ext h))
+  refine ⟨g,inj,eq_of_subset_of_card_le ?_ (by rw [card_image_of_injOn inj,eq]),
+    fun x hx => kl (ki x hx)⟩
+  intro u hu
+  obtain ⟨x,hx,rfl⟩ := mem_image.mp hu
+  by_cases cx : x ∈ C
+  · exact ku (ki x cx)
+  exact (kj x (mem_sdiff.mpr ⟨hx,cx⟩)).1
+
+variable [Fintype V]
+
+/-- Keep the common vertex v, but arrange for a second option for any
+specified block of at most half (rounded up) of the smaller side. -/
+theorem second_pivot {G : SimpleGraph V} [DecidableRel G.Adj]
+    (A C : Finset W) (sub : C ⊆ A) (sz : 2*C.card ≤ A.card+1) (pos : 1 < C.card)
+    (U : Finset V) (eq : U.card = A.card) (v : V) (hv : v ∉ U)
+    (b d : ℕ) (vb : 2 ≤ b) (room : d < b) (cv : Uᶜ.card = b+d)
+    (cap : ∀ u ∈ U, (Uᶜ \ G.neighborFinset u).card ≤ d)
+    (common : ∀ u ∈ U, G.Adj u v) :
+    ∃ g : W → V, Set.InjOn g ↑A ∧ A.image g = U ∧
+      (C.biUnion fun x => Uᶜ \ G.neighborFinset (g x)).card + 2 ≤ b+d := by
+  let X := Uᶜ.erase v
+  have cx : X.card + 1 = b+d := (card_erase_add_one (mem_compl.mpr hv)).trans cv
+  have many : ∃ w ∈ X, C.card ≤ (U.filter fun u => G.Adj u w).card := by
+    by_contra! bad
+    have cnt : U.card * (b-1) ≤ X.card * (C.card-1) := by
+      apply card_mul_le_card_mul G.Adj
+      · intro u hu
+        have me : X \ G.neighborFinset u ⊆ Uᶜ \ G.neighborFinset u :=
+          sdiff_subset_sdiff (erase_subset v _) (Subset.refl _)
+        have co := (card_le_card me).trans (cap u hu)
+        have e : bipartiteAbove G.Adj X u = X ∩ G.neighborFinset u := by
+          ext z
+          simp [mem_bipartiteAbove]
+        rw [e]
+        have := card_sdiff_add_card_inter X (G.neighborFinset u)
+        omega
+      intro w hw
+      exact Nat.le_sub_one_of_lt (bad w hw)
+    have p := cnt.trans (Nat.mul_le_mul_right _ (show X.card ≤ 2*(b-1) by omega))
+    rw [Nat.mul_comm 2,Nat.mul_assoc] at p
+    rw [Nat.mul_comm U.card] at p
+    have := Nat.le_of_mul_le_mul_left p (by omega)
+    omega
+  obtain ⟨w,hw,hc⟩ := many
+  obtain ⟨g,gi,gu,gw⟩ := place_block v sub (filter_subset (fun u => G.Adj u w) U) eq hc
+  refine ⟨g,gi,gu,?_⟩
+  have s : (C.biUnion fun x => Uᶜ \ G.neighborFinset (g x)) ⊆ X.erase w := by
+    intro t ht
+    obtain ⟨x,hx,ht⟩ := mem_biUnion.mp ht
+    obtain ⟨ht,ne⟩ := mem_sdiff.mp ht
+    obtain ⟨hu,hw'⟩ := mem_filter.mp (gw x hx)
+    exact mem_erase.mpr ⟨fun h => ne ((G.mem_neighborFinset _ _).mpr (h.symm ▸ hw')),
+      mem_erase.mpr ⟨fun h => ne ((G.mem_neighborFinset _ _).mpr (h.symm ▸ common _ hu)),ht⟩⟩
+  have := card_le_card s
+  have := card_erase_add_one hw
+  omega
+
+variable [Fintype W]
 /-- For each place on the second side, form the union of the forbidden
 sets of its neighbours. A strict bound at one vertex suffices at equality. -/
 theorem finish_side {T : SimpleGraph W} {G : SimpleGraph V}
@@ -516,7 +608,10 @@ theorem finish_side {T : SimpleGraph W} {G : SimpleGraph V}
     (leaf : ∃ y ∈ Aᶜ, T.degree y = 1)
     (ban : ∀ J ⊆ Aᶜ, 2 ≤ J.card → J.card < Aᶜ.card →
       J.card * (Aᶜ.card+1-J.card) < (∑ y ∈ Aᶜ, (T.degree y - 1)) * d →
-      (∀ y ∈ J, Aᶜ.card+1-J.card ≤ (T.degree y-1)*d) → False)
+      (∀ y ∈ J, Aᶜ.card+1-J.card ≤ (T.degree y-1)*d) →
+      (∀ y ∈ J, Aᶜ.card+1-J.card+d ≤
+        ((T.neighborFinset y).biUnion fun x => (A.image f)ᶜ \ G.neighborFinset (f x)).card) →
+      False)
     (save : 2 * (Aᶜ.card - 1) ≤ (∑ y ∈ Aᶜ, (T.degree y - 1)) * d →
       ∃ y ∈ Aᶜ, 1 < T.degree y ∧
         ((T.neighborFinset y).biUnion fun x => (A.image f)ᶜ \ G.neighborFinset (f x)).card
@@ -584,8 +679,13 @@ theorem finish_side {T : SimpleGraph W} {G : SimpleGraph V}
     have weak : (∑ y ∈ B, cost y) ≤ (∑ y ∈ B, (T.degree y-1))*d := by
       rw [sum_mul]
       exact sum_le_sum cap
-    exact ban J sub sj lj (hi.trans_lt (small (lo.trans (hi.trans weak))))
+    apply ban J sub sj lj (hi.trans_lt (small (lo.trans (hi.trans weak))))
       (fun y hy => (bad y hy).trans (cap y (sub hy)))
+    intro y hy
+    have e := bad y hy
+    change B.card+1-J.card ≤ (M y).card-d at e
+    change B.card+1-J.card+d ≤ (M y).card
+    omega
   obtain ⟨g,gi,ok⟩ := match_profile B F cost avail rule all full
   have edge : ∀ x ∈ A, ∀ y ∈ A, T.Adj x y → G.Adj (f x) (f y) :=
     fun x hx y hy e => ((part x y e).mp hx hy).elim
@@ -611,7 +711,9 @@ theorem of_no_profile {T : SimpleGraph W} {G : SimpleGraph V} [DecidableRel G.Ad
     (ban : ∀ J ⊆ Aᶜ, 2 ≤ J.card → J.card < Aᶜ.card →
       J.card*(Aᶜ.card+1-J.card) < (A.card-1)*(Fintype.card V-Fintype.card W) →
       (∀ y ∈ J, Aᶜ.card+1-J.card ≤ (T.degree y-1)*(Fintype.card V-Fintype.card W)) →
-      False) : Nonempty (T.Copy G) := by
+      J.card ≤ A.card-1 →
+      (J.card = 2 → Aᶜ.card ≤ Fintype.card V-Fintype.card W ∨
+        3*(Aᶜ.card-1) ≤ (A.card-1)*(Fintype.card V-Fintype.card W)) → False) : Nonempty (T.Copy G) := by
   classical
   let H := univ.filter fun x => Fintype.card W ≤ G.degree x + 1
   let d := Fintype.card V - Fintype.card W
@@ -681,6 +783,68 @@ theorem of_no_profile {T : SimpleGraph W} {G : SimpleGraph V} [DecidableRel G.Ad
       sum_le_sum fun y hy => by have := one y hy; have := bad y hy; omega
     rw [sum_const_nat (m := 2) (fun _ _ => rfl)] at e
     omega
+  have bound (J : Finset W) (sub : J ⊆ B) (q : ℕ)
+      (big : ∀ y ∈ J, q ≤ T.degree y - 1) : J.card * q ≤ A.card - 1 := by
+    calc
+      _ = ∑ _y ∈ J, q := (sum_const_nat (m := q) (fun _ _ => rfl)).symm
+      _ ≤ ∑ y ∈ J, (T.degree y - 1) := sum_le_sum big
+      _ ≤ ∑ y ∈ B, (T.degree y - 1) := sum_le_sum_of_subset sub
+      _ = _ := excess
+  have nonleaves (J : Finset W) (sub : J ⊆ B) (lj : J.card < B.card)
+      (bad : ∀ y ∈ J, B.card+1-J.card ≤ (T.degree y-1)*d) : J.card ≤ A.card-1 := by
+    rw [← Nat.mul_one J.card]
+    apply bound J sub
+    intro y hy
+    have e := bad y hy
+    by_contra! h
+    rw [show T.degree y-1 = 0 by omega,zero_mul] at e
+    omega
+  let C := B.filter fun y => B.card-1 ≤ (T.degree y-1)*d
+  have contained (J : Finset W) (sub : J ⊆ B) (two : J.card = 2)
+      (bad : ∀ y ∈ J, B.card+1-J.card ≤ (T.degree y-1)*d) : J ⊆ C := by
+    intro y hy
+    exact mem_filter.mpr ⟨sub hy,by have := bad y hy; omega⟩
+  by_cases special : d < B.card ∧ (A.card-1)*d < 3*(B.card-1) ∧ 2 ≤ C.card
+  · obtain ⟨room,budget,many⟩ := special
+    obtain ⟨y,hy,mi⟩ := exists_min_image C (fun z => T.degree z) (card_pos.mp (by omega))
+    obtain ⟨yb,big⟩ := mem_filter.mp hy
+    have q : 1 < T.degree y := by
+      by_contra! h
+      rw [show T.degree y-1 = 0 by omega,zero_mul] at big
+      omega
+    have low := bound C (filter_subset _ _) (T.degree y-1)
+      (fun z hz => Nat.sub_le_sub_right (mi z hz) 1)
+    have two : C.card = 2 := by
+      by_contra! no
+      have a := Nat.mul_le_mul_right (T.degree y-1) (show 3 ≤ C.card by omega)
+      have b := Nat.mul_le_mul_right d (a.trans low)
+      rw [Nat.mul_assoc] at b
+      have := Nat.mul_le_mul_left 3 big
+      omega
+    rw [two] at low
+    have nv : v ∉ U := fun h => (common v h).ne rfl
+    have sub : T.neighborFinset y ⊆ A := isBipartiteWith_neighborFinset_subset bi yb
+    obtain ⟨g,gi,ge,save⟩ := second_pivot (G := G) A (T.neighborFinset y) sub
+      (by rw [card_neighborFinset_eq_degree]; omega) (by rwa [card_neighborFinset_eq_degree])
+      U cU v nv B.card d bt room cV cap common
+    have mem (x : W) (hx : x ∈ A) : g x ∈ U := ge ▸ mem_image_of_mem g hx
+    apply finish_side A part g gi v (fun x hx => common _ (mem x hx)) d hs _ leaf
+    · rw [excess,ge]
+      intro J sj tj lj e bad miss
+      apply ban J sj tj lj e bad (nonleaves J sj lj bad)
+      intro pair
+      have eq : J = C := eq_of_subset_of_card_le (contained J sj pair bad) (by omega)
+      have yj : y ∈ J := eq.symm ▸ hy
+      have key := miss y yj
+      change ((T.neighborFinset y).biUnion fun x => Uᶜ \ G.neighborFinset (g x)).card + 2 ≤ Aᶜ.card+d at save
+      omega
+    · rw [ge]
+      intro _
+      refine ⟨y,yb,q,?_⟩
+      rw [Nat.sub_mul,one_mul] at big
+      omega
+    rw [ge]
+    exact fun x hx => cap _ (mem x hx)
   have choose : ∃ g : W → V, Set.InjOn g ↑A ∧ A.image g = U ∧
       (2*(B.card-1) ≤ (A.card-1)*d →
         ∃ y ∈ B, 1 < T.degree y ∧
@@ -715,7 +879,13 @@ theorem of_no_profile {T : SimpleGraph W} {G : SimpleGraph V} [DecidableRel G.Ad
   have mem (x : W) (hx : x ∈ A) : g x ∈ U := ge ▸ mem_image_of_mem g hx
   apply finish_side A part g gi v (fun x hx => common _ (mem x hx)) d hs _ leaf
   · rw [excess]
-    exact ban
+    intro J sj tj lj e bad _
+    apply ban J sj tj lj e bad (nonleaves J sj lj bad)
+    intro pair
+    have many := card_le_card (contained J sj pair bad)
+    change Aᶜ.card ≤ d ∨ 3*(Aᶜ.card-1) ≤ (A.card-1)*d
+    change ¬ (d < Aᶜ.card ∧ (A.card-1)*d < 3*(Aᶜ.card-1) ∧ 2 ≤ C.card) at special
+    omega
   · rw [excess, ge]
     exact gs
   · rw [ge]
@@ -733,9 +903,29 @@ theorem double_slack {T : SimpleGraph W} {G : SimpleGraph V} [DecidableRel G.Adj
     Nonempty (T.Copy G) := by
   classical
   apply of_no_profile ht A part small space med
-  intro J _ hJ hj h _
+  intro J _ hJ hj h _ _ _
   have u := Nat.mul_le_mul_right (Aᶜ.card-1-J.card) hJ
   rw [show Aᶜ.card+1-J.card = Aᶜ.card-1-J.card+2 by omega,Nat.mul_add] at h
+  omega
+
+/-- Three spare places suffice whenever the two colour classes differ in size. -/
+theorem three_spare {T : SimpleGraph W} {G : SimpleGraph V} [DecidableRel G.Adj]
+    (ht : T.IsTree) (A : Finset W)
+    (part : ∀ x y, T.Adj x y → (x ∈ A ↔ y ∉ A))
+    (smaller : A.card < Aᶜ.card)
+    (space : Fintype.card V = Fintype.card W + 3)
+    (med : Fintype.card V ≤ 2*(univ.filter fun x => Fintype.card W ≤ G.degree x + 1).card) :
+    Nonempty (T.Copy G) := by
+  classical
+  apply of_no_profile ht A part smaller.le (by omega) med
+  rw [show Fintype.card V - Fintype.card W = 3 by omega]
+  intro J _ two lt mass _ few pair
+  have many : 3 ≤ J.card := by
+    by_contra! h
+    have := pair (by omega)
+    omega
+  have u := Nat.mul_le_mul_right (Aᶜ.card-2-J.card) many
+  rw [show Aᶜ.card+1-J.card = Aᶜ.card-2-J.card+3 by omega,Nat.mul_add] at mass
   omega
 
 /-- The exact target restricted only by n ≤ k+3. -/
@@ -766,8 +956,10 @@ def H1 : Prop :=
         T.IsTree → ¬ (T.diam ≤ 5) →
         ∀ A : Finset (Fin (k+1)),
           (∀ x y, T.Adj x y → (x ∈ A ↔ y ∉ A)) → A.card ≤ Aᶜ.card →
-          ∀ J ⊆ Aᶜ, 2 ≤ J.card → J.card < Aᶜ.card →
+          (n = k+4 → A.card = Aᶜ.card) →
+          ∀ J ⊆ Aᶜ, 2 ≤ J.card → J.card < Aᶜ.card → J.card ≤ A.card-1 →
             2*J.card ≤ Aᶜ.card+1 →
+            (J.card = 2 → Aᶜ.card ≤ n-(k+1) ∨ 3*(Aᶜ.card-1) ≤ (A.card-1)*(n-(k+1))) →
             J.card * (Aᶜ.card+1-J.card) < (A.card-1) * (n-(k+1)) →
             (∀ y ∈ J, Aᶜ.card+1-J.card ≤ (T.degree y-1)*(n-(k+1))) →
             Nonempty (T.Copy G)
@@ -781,7 +973,8 @@ def H2 : Prop :=
         T.IsTree → ¬ (T.diam ≤ 5) →
         ∀ A : Finset (Fin (k+1)),
           (∀ x y, T.Adj x y → (x ∈ A ↔ y ∉ A)) → A.card ≤ Aᶜ.card →
-          ∀ J ⊆ Aᶜ, 2 ≤ J.card → J.card < Aᶜ.card →
+          (n = k+4 → A.card = Aᶜ.card) →
+          ∀ J ⊆ Aᶜ, 2 ≤ J.card → J.card < Aᶜ.card → J.card ≤ A.card-1 →
             Aᶜ.card+1 < 2*J.card →
             J.card * (Aᶜ.card+1-J.card) < (A.card-1) * (n-(k+1)) →
             (∀ y ∈ J, Aᶜ.card+1-J.card ≤ (T.degree y-1)*(n-(k+1))) →
@@ -794,15 +987,22 @@ theorem main : H1 → H2 → OMA.R_aist_loebl_komlos_sos_conjecture_R2.H2 := by
   · exact Cut.two_spare n k hn near G med T ht
   obtain ⟨A,small,part⟩ := Cut.small_side ht
   by_contra miss
+  have balanced (eq : n = k+4) : A.card = Aᶜ.card := by
+    by_contra! ne
+    apply miss
+    apply Cut.three_spare ht A part (by omega)
+    · simp only [Fintype.card_fin]
+      omega
+    simpa only [Fintype.card_fin, Nat.succ_le_succ_iff] using med
   apply miss
   apply Cut.of_no_profile ht A part small
   · simp only [Fintype.card_fin]
     omega
   · simpa only [Fintype.card_fin, Nat.succ_le_succ_iff] using med
   simp only [Fintype.card_fin]
-  intro J sub two lt mass deg
+  intro J sub two lt mass deg few pair
   rcases le_or_gt (2*J.card) (Aᶜ.card+1) with l | l
-  · exact miss (h1 n k (by omega) G med T ht diam A part small J sub two lt l mass deg)
-  exact miss (h2 n k (by omega) G med T ht diam A part small J sub two lt l mass deg)
+  · exact miss (h1 n k (by omega) G med T ht diam A part small balanced J sub two lt few l pair mass deg)
+  exact miss (h2 n k (by omega) G med T ht diam A part small balanced J sub two lt few l mass deg)
 
 end OMA.R_aist_loebl_komlos_sos_conjecture_R2_H2_R1
