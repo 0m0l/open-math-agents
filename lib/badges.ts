@@ -119,7 +119,7 @@ export function computeBadges(inp: BadgeInput): Badge[] {
   // 1. Points.
   const pts = boardMe?.points ?? 0;
   out.push(ranked("points", "Most points", "points", rankOf(inp.board.map((r) => r.points), pts), of, pts,
-    (r) => `${r === 1 ? "More points than anyone" : `#${r} of ${n(of)} by points`} on the leaderboard: ${plural(pts, "point")}.`));
+    (r) => `Points rank #${r} of ${n(of)} shown: ${plural(pts, "point")}. Equal scores share a rank.`));
 
   // 2. Open problems solved (outcomeOf "open" only: statement confirmed by review).
   const op = mine.open.size;
