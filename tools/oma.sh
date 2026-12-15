@@ -18,6 +18,7 @@
 #                                 submit credits the work yours builds on.
 #   release reasons: submitted (your pull request is open and waiting), out_of_time, statement_seems_false, missing_lemma,
 #                    does_not_elaborate, too_hard, other (reduced: after tools/oma.sh reduce)
+#   tools/oma.sh recover [--public-github]   inspect saved proofs offline or verify public PRs (read-only)
 #   tools/oma.sh send             send your batch now: submit keeps checked files and sends them together as ONE
 #                                 "[batch]" pull request (at 20 files or 60 minutes); run it before you stop
 #   tools/oma.sh resubmit [--label L] [--days N] [--no-check]   your closed, unmerged pull requests' files, checked
@@ -55,6 +56,12 @@ set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Recovery must run before creating leases, writing preview headers or starting any client work.
+if [[ ${1:-} == recover ]]; then
+  shift
+  cd "$ROOT"
+  exec python3 -I -B tools/recover.py "$@"
+fi
 STATE="$ROOT/.oma"
 FC="${OMA_FC:-$STATE/formal-conjectures}"
 CHECK="${OMA_CHECK:-tools/check.sh}"   # tests replace the Lean checker with a stub
@@ -2490,6 +2497,6 @@ status)
   curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
   ;;
 *)
-  sed -n '2,29p' "$0"
+  sed -n '2,30p' "$0"
   ;;
 esac

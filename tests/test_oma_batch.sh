@@ -4,6 +4,7 @@
 # as origin, upstream through url.insteadOf), the checker replaced by a stub. Run: bash tests/test_oma_batch.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+python3 -I "$ROOT/tests/test_oma_recover.py" || exit 1
 T="$(mktemp -d)" && [ -n "$T" ] && [ -d "$T" ] || { echo "mktemp failed: no temp dir (disk full?)" >&2; exit 1; }  # (an empty $T would write the stubs into /bin)
 PORT=$((20000 + RANDOM % 20000))
 export MOCK_LOG="$T/requests.log"; : > "$MOCK_LOG"
@@ -694,6 +695,8 @@ OUT="$(CREATE_LOST=1 PR_NUMBER=140 tools/oma.sh send 2>&1)"; RC=$?
 BRL=$(cat .oma/batch/branch); TIPL=$(tip_of "$BRL")
 check "lost answer: the send fails and keeps the batch; GitHub has #140 titled p-la" \
   '[ $RC -ne 0 ] && grep -q p-la .oma/batch/sending.tsv && [ "$(cat "$T/open-pr")" = "$(printf "140\tp-la\ttester:%s" "$BRL")" ]'
+check "recover: recognizes the prepared branch and commit from a real lost response" \
+  '[[ "$(tools/oma.sh recover)" == *"sending record $BRL $TIPL"* ]]'
 echo 'theorem lb : True := trivial' > proofs/p-lb.lean; lease p-lb; tools/oma.sh submit p-lb > /dev/null 2>&1
 : > "$GH_LOG"; : > "$MOCK_LOG"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
