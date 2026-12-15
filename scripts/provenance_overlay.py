@@ -7,7 +7,6 @@ import gzip
 import hashlib
 import io
 import json
-import logging
 from pathlib import Path
 import re
 
@@ -15,11 +14,10 @@ REPO = "lefttosolve2/open-math-agents"
 DISPUTED = {"statement", "other"}
 SINGLE = DISPUTED | {"exact", "historical"}
 BLANK = {"missing_numbered", "unnumbered", "unnumbered_after_PR", "unseen_null"}
-GAPS = {"conflict", "lineage_gap", "missing_member", "missing_acceptance", "ambiguous"}
 ADVISORY = (
     "Review only. This overlay qualifies disputed links in one immutable lean-proofs release. "
-    "An unresolved reference supplies no revision PR. Even a verified revision identifies "
-    "neither original authorship nor credit. Disable PR-author fallback on all affected rows. "
+    "Withheld links establish neither "
+    "authorship nor direct origin. Never infer credit from a PR author. "
     "The base and earlier downloads retain the disputed links. Other links remain unaudited "
     "by this overlay.\n"
 ).encode()
@@ -67,13 +65,12 @@ def url(number):
 
 def validate_pin(pin):
     require(set(pin) == {"schema", "dataset_revision", "source_commit", "cutoff_utc",
-                         "policy", "classes", "shard_sha256", "ledger_sha256", "reviews_sha256"})
+                         "classes", "shard_sha256", "ledger_sha256", "reviews_sha256"})
     require(positive(pin["schema"]) and pin["schema"] == 1)
     require(oid(pin["dataset_revision"]) and oid(pin["source_commit"]))
     stamp = pin["cutoff_utc"]
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     require(datetime.strptime(stamp, fmt).strftime(fmt) == stamp)
-    require(pin["policy"] in {"pending", "snapshot_revision"})
     require(isinstance(pin["classes"], dict) and all(map(positive, pin["classes"].values())))
     shards = pin["shard_sha256"]
     require(isinstance(shards, list) and shards and len(set(shards)) == len(shards))
@@ -107,86 +104,13 @@ def select(raw, expected):
     return selected
 
 
-def decide(review, key, pin, events, first_parents, entries):
-    require(review.keys() == key.keys() | {"gap", "candidates"})
-    require(positive(review["exported_PR"]) and all(review[k] == v for k, v in key.items()))
-    gap, members = review["gap"], review["candidates"]
-    require(isinstance(members, list))
-    require(gap is None if members else gap in GAPS)
-    valid = []
-    broken = False
-    edges = set()
-    for m in members:
-        require(isinstance(m, dict) and set(m) == {
-            "event", "member", "head", "landing", "parent", "before_path", "before_blob",
-            "kind", "route", "revision_PR", "accepted", "continuous"})
-        event, number, landing = m["event"], m["revision_PR"], m["landing"]
-        require(isinstance(event, str) and event.strip())
-        require(all(oid(m[k]) for k in ("member", "head", "landing", "parent")))
-        require(type(m["continuous"]) is bool and type(m["accepted"]) is bool)
-        require((m["route"] == "direct" and number is None) or
-                (m["route"] == "pr" and positive(number)))
-        parent = m["parent"]
-        require(parent not in (landing, pin["source_commit"])
-                and first_parents.setdefault(landing, parent) == parent,
-                "impossible or inconsistent mainline parent")
-        require(key["cited_change"] not in (landing, m["member"])
-                and number != key["exported_PR"], "contradiction requires scope review")
-        if m["kind"] == "addition":
-            require(m["before_path"] is None and m["before_blob"] is None)
-        else:
-            require(path_ok(m["before_path"]) and oid(m["before_blob"]))
-            if m["kind"] == "edit":
-                require(m["before_path"] == key["path"] and m["before_blob"] != key["blob"])
-            else:
-                require(m["kind"] == "move" and m["before_path"] != key["path"])
-        # A Git tree has one value per path. An addition attests absence
-        # there in the first parent. A move attests the source path only.
-        before = m["before_path"] or key["path"]
-        require(entries.setdefault((parent, before), m["before_blob"]) == m["before_blob"]
-                and entries.setdefault((landing, key["path"]), key["blob"]) == key["blob"],
-                "inconsistent tree entry")
-        payload = (key["path"], m)
-        if event in events:
-            require(events[event] == payload, "conflicting event")
-            logging.warning("Collapsed identical member event redelivery")
-            continue
-        events[event] = payload
-        edge = (landing, m["member"])
-        require(edge not in edges, "duplicate member edge")
-        edges.add(edge)
-        if not m["continuous"]:
-            broken = True
-        elif m["accepted"]:
-            valid.append((landing, number))
-    if gap == "conflict":
-        reason = gap
-    elif pin["policy"] == "pending":
-        reason = "policy_pending"
-    elif gap or broken:
-        reason = gap or "lineage_gap"
-    elif len(valid) != 1:
-        reason = "ambiguous" if valid else "missing_acceptance"
-    else:
-        landing, number = valid[0]
-        return dict(disposition="verified_direct" if number is None else "verified_pr",
-                    reason="direct_verified" if number is None else "member_verified",
-                    landing=landing, revision_PR=number)
-    return dict(disposition="unresolved", reason=reason, landing=None, revision_PR=None)
-
-
 def join(raw, revision, blob, row):
     """Apply one already digest-verified overlay record to the pinned base view."""
     require((revision, raw["file"], blob, raw["pull_request"], raw["pull_request_url"]) ==
             (row["dataset_revision"], row["path"], row["blob"], row["exported_PR"], url(row["exported_PR"])))
-    number = row["revision_PR"]
-    if row["disposition"] == "verified_pr":
-        require(positive(number) and number != row["exported_PR"] and oid(row["landing"]))
-    else:
-        require(number is None and
-                ((row["disposition"] == "unresolved" and row["landing"] is None) or
-                 (row["disposition"] == "verified_direct" and oid(row["landing"]))))
-    return dict(raw, pull_request=number, pull_request_url=url(number), allow_pr_author_fallback=False)
+    require(positive(raw["pull_request"]) and row["allow_pr_author_fallback"] is False
+            and row["disposition"] == "withheld")
+    return dict(raw, pull_request=None, pull_request_url=None, allow_pr_author_fallback=False)
 
 
 def build(pin_path, ledger_path, reviews_path, output):
@@ -196,35 +120,24 @@ def build(pin_path, ledger_path, reviews_path, output):
     require(digest(ledger) == pin["ledger_sha256"] and digest(reviews) == pin["reviews_sha256"],
             "frozen input digest mismatch")
     selected = select(ledger, pin["classes"])
-    rows, events, first_parents, entries = {}, {}, {}, {}
+    rows = {}
     for line in reviews.splitlines():
         review = load(line)
         path = review["path"]
         require(path in selected and path not in rows, "unexpected or repeated review")
-        key = selected[path]
-        result = decide(review, key, pin, events, first_parents, entries)
-        rows[path] = dict(key, dataset_revision=pin["dataset_revision"], **result)
+        key = dict(selected[path], dataset_revision=pin["dataset_revision"])
+        require(positive(review["exported_PR"]) and review == dict(key, decision="withhold"),
+                "review does not match disputed association")
+        rows[path] = dict(key, disposition="withheld", allow_pr_author_fallback=False)
     require(rows.keys() == selected.keys(), "missing review")
-    # Observed first-parent edges must be disjoint chain segments. Missing
-    # intermediate edges still require the maintainer's ancestry audit.
-    parents = set(first_parents.values())
-    require(len(parents) == len(first_parents), "fork in mainline evidence")
-    remaining = set(first_parents)
-    for tip in remaining - parents:
-        while tip in remaining:
-            remaining.remove(tip)
-            tip = first_parents[tip]
-    require(not remaining, "cycle in mainline evidence")
     payload = b"".join(encode(rows[path]) for path in sorted(rows))
-    counts = Counter(row["disposition"] for row in rows.values())
     manifest = {k: pin[k] for k in ("dataset_revision", "source_commit", "cutoff_utc",
-                                     "shard_sha256", "policy", "classes")}
+                                     "shard_sha256", "classes")}
     manifest.update(
         schema="lean-proofs-provenance/1", dataset="Left-To-Solve/lean-proofs",
         source_repository=REPO, generator="provenance_overlay/1", review_only=True,
         generator_sha256=digest(Path(__file__).read_bytes()),
         included=len(rows), excluded=sum(pin["classes"].values()) - len(rows),
-        dispositions={k: counts[k] for k in ("unresolved", "verified_pr", "verified_direct")},
         sha256={"overlay.jsonl": digest(payload), "advisory.txt": digest(ADVISORY)})
     # Exclusive directory ownership. Only a complete, verified manifest indicates success.
     output.mkdir(mode=0o700)

@@ -23,9 +23,7 @@ row counts, Git path and body blob against that tree **before** preparing inputs
 * The trusted JSON pin contains integer `schema` 1, Git IDs `dataset_revision`
   and `source_commit`, UTC `cutoff_utc` at second precision ending in Z, ordered
   `shard_sha256` hashes, `classes` mapping each observed status to its positive
-  count, raw `ledger_sha256` and `reviews_sha256`, and `policy`. All hashes are
-  lowercase hex. Use `pending` until the publisher ratifies `snapshot_revision`.
-  An original-submission policy requires a separate design.
+  count and raw `ledger_sha256` and `reviews_sha256`. All hashes are lowercase hex.
 * The ledger is plain or gzipped unquoted TSV with headers `path`, `blob`, `PR`,
   `status`, `linked_commits`. Other columns are ignored. One row per included
   proof or reduction path. A single cited change can be `exact` (same after-blob),
@@ -36,37 +34,18 @@ row counts, Git path and body blob against that tree **before** preparing inputs
   `missing_numbered`, `unnumbered`, `unnumbered_after_PR` or `unseen_null`.
   Never treat a title, equal content elsewhere or an unavailable API as proof.
 * Reviews contain one JSON line per disputed key with `path`, `blob`,
-  `exported_PR`, `cited_change`, `gap` and `candidates`. Use an empty list and
-  a documented `conflict`, `lineage_gap`, `missing_member`, `missing_acceptance`
-  or `ambiguous` gap when unresolved. Otherwise supply null gap and the complete
-  set of attested candidates. A conflicting event or contradiction of the
-  original disputed scope requires a fresh audit.
-* Each candidate attests the enclosing final path and blob. Supply a globally
-  unique member event string `event`, Git IDs `member`, `head`, `landing`,
-  `parent`, booleans `continuous` and `accepted`, and explicit `route` of `pr`
-  with positive `revision_PR` or `direct` with null PR. Use `kind` of `addition`
-  with null `before_path` and `before_blob`, or `edit` or `move` with both
-  preimages. A reviewed move may include edits. Only attest continuity after
-  checking parent deltas to the pinned tree, including branch integration,
-  reverts and deletion boundaries. Recreated paths start fresh. Acceptance
-  requires a verified file-level decision and merge or attested direct event.
-  Use the landing commit’s mainline first parent for `parent` across all
-  members of that landing. The landing may be the pinned source commit.
-  Its parent must precede that snapshot. All preimages describe this parent,
-  including absence at an added path. A move describes the old path in the
-  parent. All attested values at one commit and path must agree, even across
-  reviews. The audit must verify actual ancestry and unobserved tree entries.
-  Keep rejected and superseded members ineligible. A PR can contain many rows.
+  `exported_PR` (integer), `cited_change`, `dataset_revision` and `decision` set to
+  `withhold`. Verify that the cited change omits this exact path even for a
+  batch PR. A blank link establishes neither direct origin nor authorship.
 
-## Verify the view
+## Using the local copy
 
-Use a fresh private directory per attempt. Discard incomplete outputs. Require
-successful exit, detached verification of the manifest, both payload hashes,
-and exact reproduction with reordered inputs and corresponding raw pins.
-Apply `join` only to verified rows, matching revision, path, body blob and
-original PR. Leave all other rows unchanged. Treat a replacement PR solely as
-the snapshot revision. Consumers must honor `allow_pr_author_fallback=False`
-even for verified PRs. Preserve original credits, mention order and file bytes.
-Keep the advisory available. To withdraw a local view, stop using its overlay
-and retain the advisory. Any publication requires separate owner, provenance,
-attribution and disclosure review.
+Keep the trusted inputs with the candidate. Verify the manifest against the pin,
+generator and output hashes. Discard incomplete directories. The overlay contains
+only disputed keys and retains the old number for audit. Never display that
+number as a source or use it for attribution. Match each row exactly once with
+`join(raw, revision, blob, row)` using the independently verified base blob.
+Abort on missing or duplicate matches. Pass other records through unchanged.
+Honor `allow_pr_author_fallback=false` even for empty credit. Consumers that
+ignore this flag cannot safely use the overlay. No replacement is supported.
+Keep the advisory with the copy. No release or publisher change is authorized.
