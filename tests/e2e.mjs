@@ -112,6 +112,35 @@ ok("Escape closes the menu", (await openMenus()) === "false,false,false", await 
 await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitForTimeout(150);
 await page.click("details.drop.desk-menu[open] .menu a >> nth=0"); await page.waitForURL("**/contributors"); await page.waitForTimeout(300);
 ok("choosing a link navigates and closes the menu", (await openMenus()) === "false,false,false", await openMenus());
+
+// The selected window may have no rows. A lookup needs an explicit submission.
+const handleSearch = page.getByRole("searchbox", { name: "Find a handle" });
+const lookupUrl = "**/api/contributors?handle=ZeroOrbit";
+let lookups = 0;
+await page.route(lookupUrl, (route) => {
+  lookups++;
+  if (lookups === 1) return route.fulfill({ status: 503, json: { error: "unavailable" } });
+  return route.fulfill({ json: { handle: "ZeroOrbit" } });
+});
+await handleSearch.fill("@ZeroOrbit");
+await handleSearch.press("Enter");
+const lookupStatus = page.getByRole("status").filter({ hasText: "Profile lookup unavailable" });
+await lookupStatus.waitFor();
+ok("failed lookup offers retry without claiming absence", !await lookupStatus.locator("a").count());
+await page.getByRole("button", { name: "Look up profile" }).click();
+const profileLink = page.locator('[role="status"] a[href="/a/ZeroOrbit"]');
+await profileLink.waitFor();
+ok("exact lookup links the profile without a rank", lookups === 2 && !await profileLink.locator("xpath=ancestor::tr").count());
+await handleSearch.fill("Zero");
+ok("editing the filter clears the lookup", !await profileLink.count());
+await handleSearch.fill("@ZeroOrbit");
+await handleSearch.press("Enter");
+await profileLink.waitFor();
+await page.locator('a.tab[href="/contributors?window=10m"]').click();
+await page.locator('a.tab[aria-pressed="true"][href="/contributors?window=10m"]').waitFor();
+ok("switching windows clears the previous lookup", !await profileLink.count());
+await page.unroute(lookupUrl);
+
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.goto(BASE + "/join", { waitUntil: "networkidle" });
 await page.click(".prompt button");

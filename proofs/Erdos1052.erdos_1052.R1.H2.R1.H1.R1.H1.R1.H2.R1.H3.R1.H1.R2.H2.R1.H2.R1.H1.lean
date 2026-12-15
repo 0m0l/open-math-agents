@@ -10,130 +10,21 @@ The second starts with a factor of `3^19 + 1`.
 namespace OMA.Erdos1052Residue409
 
 -- The Lucas checker is adapted from the reduction of the repeated-5 branch
--- by another contributor, Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1.
-set_option maxRecDepth 20000 in
-private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
-    let power := Nat.binaryRec (motive := fun _ => ℕ) (1 % p)
-      (fun b _ t => (if b then a * (t * t) else t * t) % p)
-    (decide (1 < p) && (p - 1 == L.prod) && (power (p - 1) == 1) &&
-      L.all (fun q => power ((p - 1) / q) != 1)) = true →
-    (∀ q ∈ L, q.Prime) → p.Prime := by
-  intro power hc hL
-  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true,
-    bne_iff_ne, ne_eq] at hc
-  obtain ⟨⟨⟨hp, hprod⟩, hfull⟩, hall⟩ := hc
-  have cast_power (n : ℕ) : (power n : ZMod p) = (a : ZMod p) ^ n := by
-    induction n using Nat.binaryRec with
-    | zero => simp [power, Nat.binaryRec_zero, ZMod.natCast_mod]
-    | bit b n ih =>
-      unfold power
-      rw [Nat.binaryRec_eq b n (Or.inl (by
-        change ((1 % p) * (1 % p)) % p = 1 % p
-        simpa only [one_mul] using (Nat.mul_mod 1 1 p).symm))]
-      change (((if b then a * (power n * power n) else power n * power n) % p : ℕ) : ZMod p) =
-        (a : ZMod p) ^ (n.bit b)
-      rw [ZMod.natCast_mod]
-      cases b
-      · simp [Nat.bit, two_mul, pow_add, ih]
-      · simp [Nat.bit, pow_add, ih, mul_comm, pow_mul, pow_two]
-  have power_lt (n : ℕ) : power n < p := by
-    induction n using Nat.binaryRec with
-    | zero => exact Nat.mod_lt _ (by omega)
-    | bit b n _ =>
-      unfold power
-      rw [Nat.binaryRec_eq b n (Or.inl (by
-        change ((1 % p) * (1 % p)) % p = 1 % p
-        simpa only [one_mul] using (Nat.mul_mod 1 1 p).symm))]
-      exact Nat.mod_lt _ (by omega)
-  apply lucas_primality p (a : ZMod p)
-  · simpa only [hfull, Nat.cast_one] using (cast_power (p - 1)).symm
-  · intro q hq hqd h
-    rw [hprod] at hqd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hqd
-    have hqx' : q = x := (Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx
-    subst hqx'
-    have hcast : (power ((p - 1) / q) : ZMod p) = ((1 : ℕ) : ZMod p) := by
-      rw [cast_power, h, Nat.cast_one]
-    have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
-    exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
+-- by @7fff-zip, Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1.
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-private theorem prime_594023 : Nat.Prime 594023 := by norm_num
-
-private theorem prime_52859 : Nat.Prime 52859 := by norm_num
-
-private theorem prime_153701 : Nat.Prime 153701 := by norm_num
-
-private theorem prime_31267 : Nat.Prime 31267 := by norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_29390981 : Nat.Prime 29390981 := by
-  refine prime_of_cert 29390981 10 [2, 2, 5, 47, 31267] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    first | exact prime_31267 | norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_477572942758053959 : Nat.Prime 477572942758053959 := by
-  refine prime_of_cert 477572942758053959 11 [2, 52859, 153701, 29390981] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;>
-    first | exact prime_52859 | exact prime_153701 | exact prime_29390981 | norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_176596029450915408652219208387 : Nat.Prime 176596029450915408652219208387 := by
-  refine prime_of_cert 176596029450915408652219208387 5 [2, 409, 761, 594023, 477572942758053959] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    first | exact prime_594023 | exact prime_477572942758053959 | norm_num
-
-private theorem prime_729301 : Nat.Prime 729301 := by norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_55624103 : Nat.Prime 55624103 := by
-  refine prime_of_cert 55624103 5 [2, 17, 73, 73, 307] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    first | norm_num
-
-private theorem prime_76757 : Nat.Prime 76757 := by norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_1303947917 : Nat.Prime 1303947917 := by
-  refine prime_of_cert 1303947917 2 [2, 2, 31, 137, 76757] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    first | exact prime_76757 | norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_1481112700037870778417029 : Nat.Prime 1481112700037870778417029 := by
-  refine prime_of_cert 1481112700037870778417029 2 [2, 2, 7, 729301, 55624103, 1303947917] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    first | exact prime_729301 | exact prime_55624103 | exact prime_1303947917 | norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_26660028600681674011506523 : Nat.Prime 26660028600681674011506523 := by
-  refine prime_of_cert 26660028600681674011506523 2 [2, 3, 3, 1481112700037870778417029] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl <;>
-    first | exact prime_1481112700037870778417029 | norm_num
-
-set_option maxRecDepth 20000 in
-private theorem prime_4905445262525428018117200233 : Nat.Prime 4905445262525428018117200233 := by
-  refine prime_of_cert 4905445262525428018117200233 3 [2, 2, 2, 23, 26660028600681674011506523] (by decide) ?_
-  intro q hq
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl <;>
-    first | exact prime_26660028600681674011506523 | norm_num
-
-private theorem prime_101917 : Nat.Prime 101917 := by norm_num
+@[simp] theorem prime_101917 : Nat.Prime 101917 := L _ 5 [2, 2, 3, 3, 19, 149]
+@[simp] theorem c5 : Nat.Prime 55624103 := L _ 5 [2, 17, 73, 73, 307]
+@[simp] theorem c6 : Nat.Prime 1303947917 := L _ 2 [2, 2, 31, 137, 76757]
+@[simp] theorem c4 : Nat.Prime 1481112700037870778417029 := L _ 2 [2, 2, 7, 729301, 55624103, 1303947917]
+@[simp] theorem c3 : Nat.Prime 26660028600681674011506523 := L _ 2 [2, 3, 3, 1481112700037870778417029]
+@[simp] theorem prime_4905445262525428018117200233 : Nat.Prime 4905445262525428018117200233 := L _ 3 [2, 2, 2, 23, 26660028600681674011506523]
+@[simp] theorem c8 : Nat.Prime 29390981 := L _ 10 [2, 2, 5, 47, 31267]
+@[simp] theorem c7 : Nat.Prime 477572942758053959 := L _ 11 [2, 52859, 153701, 29390981]
+@[simp] theorem prime_176596029450915408652219208387 : Nat.Prime 176596029450915408652219208387 := L _ 5 [2, 409, 761, 594023, 477572942758053959]
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts prime_dvd_prime_pow kernel_balance_one one_add_pow_dvd_of_odd_mul)

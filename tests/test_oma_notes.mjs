@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -25,7 +25,7 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   const lease = join(state, "leases", id);
   const token = "11111111-1111-1111-1111-111111111111";
   const requests = [];
-  let failure, feed = {}, since, releaseReply, changeLease;
+  let failure, receipt, feed = {}, since, releaseReply, changeLease;
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     res.setHeader("Content-Type", "application/json");
@@ -35,6 +35,7 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
       return;
     }
     if (url.pathname === "/api/desk/telemetry") return res.end("{}");
+    assert.equal(req.method, "POST");
     requests.push(url.pathname.split("/").pop());
     assert.equal(url.searchParams.get("lease"), token);
     if (url.pathname === "/api/desk/release") {
@@ -55,9 +56,11 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
       if (typeof obj?.note === "string") note = obj.note;
     } catch { /* plain text */ }
     notes.push(note.trim());
-    if (failure === "drop") return res.destroy();
-    if (failure === "missing") return res.end(JSON.stringify({ ok: true }));
-    if (failure === "offline") return res.end(JSON.stringify({ ok: true, stored: false, degraded: true }));
+    if (failure === "lost") return res.destroy();
+    if (receipt) {
+      if (receipt.error === "lead_taken") res.statusCode = 409;
+      return res.end(JSON.stringify({ note, ...receipt }));
+    }
     if (failure) {
       if (failure === 307) res.setHeader("Location", "/api/desk/note");
       res.statusCode = failure;
@@ -76,9 +79,8 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   writeFileSync(join(cwd, ".curlrc"), "retry = 1\nlocation\nmax-redirs = 1\n");
   function run(cmd, input = "", ok = true) {
     return new Promise((resolve, reject) => {
-      const args = Array.isArray(cmd) ? ["tools/oma.sh", "release", id, ...cmd]
-        : ["tools/oma.sh", cmd, id, cmd === "board" ? "--recent" : "-"];
-      const child = execFile("bash", [join(cwd, args[0]), ...args.slice(1)], { cwd: launch, env }, (err, stdout, stderr) => {
+      const args = Array.isArray(cmd) ? ["release", id, ...cmd] : [cmd, id, cmd === "board" ? "--recent" : "-"];
+      const child = execFile("bash", [join(cwd, "tools/oma.sh"), ...args], { cwd: launch, env }, (err, stdout, stderr) => {
         if (ok !== !err || (err && err.code !== 1)) reject(new Error(stdout + stderr));
         else resolve(stdout + stderr);
       });
@@ -135,18 +137,60 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await run("note", large, false);
   assert.ok(drafts().includes(large));
   assert.equal(notes.length, oldCount);
-  for (failure of [503, 307, 409]) {
+  const minimum = "😀".repeat(10); // desk counts UTF-16 code units
+  await run("note", minimum);
+  assert.equal(notes.at(-1), minimum);
+  await run("note", minimum.slice(2) + "x", false);
+  assert.ok(drafts().includes(minimum.slice(2) + "x"));
+  for (const [cmd, length] of [["note", 4000], ["plan", 3994]]) {
+    const exact = "😀".repeat(length / 2);
+    await run(cmd, exact);
+    assert.equal(notes.at(-1), (cmd === "plan" ? "PLAN: " : "") + exact);
+    const count = notes.length;
+    await run(cmd, exact + "x", false);
+    assert.equal(notes.length, count);
+    assert.ok(drafts().includes(exact + "x"));
+  }
+  await run("note", literal.padEnd(80000));
+  assert.equal(notes.at(-1), literal);
+  const marker = "Fictional research never printed";
+  receipt = { ok: true, stored: false, degraded: true };
+  assert.match(await run("note", marker, false), /note not stored/);
+  receipt = { ok: true, id: 8, stored: 0 };
+  const rejected = await run("note", marker, false);
+  assert.match(rejected, /unknown/);
+  assert.ok(!rejected.includes(marker) && !rejected.includes('"ok"'));
+  receipt = { ok: true, id: 9 };
+  assert.ok(!(await run("note", marker)).includes(marker));
+  assert.match(await run("plan", marker), /plan posted .*no subgoal addition confirmed/);
+  receipt = { error: "lead_taken", note: 10 };
+  assert.match(await run("note", marker, false), /reversed after note #10 was stored/);
+  receipt = undefined;
+  for (failure of [503, 307, 409, "lost"]) {
     const input = "Original research for response " + failure + "\r\n";
     const count = notes.length;
     const out = await run("note", input, false);
     assert.equal(notes.length, count + 1);
     assert.ok(drafts().includes(input));
-    if (failure === 503) {
+    assert.ok(!out.includes(input.trim()));
+    if (failure === "lost") assert.equal(notes.at(-1), input.trim());
+    if (failure === 409) assert.match(out, /desk refused note: too_many_notes/);
+    if (failure !== 409) {
       assert.match(out, /unknown|uncertain|unconfirmed/i);
       assert.doesNotMatch(out, /nothing was changed|retry in a minute/i);
     }
   }
 
+  if (process.platform !== "win32") {
+    for (const name of readdirSync(state).filter(n => n.startsWith("note."))) {
+      assert.equal(statSync(join(state, name)).mode & 0o777, 0o700);
+      assert.equal(statSync(join(state, name, "input")).mode & 0o777, 0o600);
+      assert.deepEqual(readdirSync(join(state, name)), ["input"]);
+    }
+  }
+  assert.match(await run("board"), /No recent notes returned/);
+  feed = { notes: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, handle: "tester", note: literal, at: "2026-12-15" })) };
+  assert.match(await run("board"), /older notes may be missing/);
   feed = { truncated: true, notes: [{ id: 51, handle: "tester", note: literal, at: "2026-12-15T00:00" }] };
   for (let i = 0; i < 2; i++) {
     const recent = await run("board");
@@ -168,10 +212,12 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
     assert.deepEqual(requests, expected);
     return out;
   }
+  // A body added by curl defaults would post another note on the release route.
+  writeFileSync(join(cwd, ".curlrc"), "retry = 1\nlocation\nmax-redirs = 1\ndata = extra\n");
   failure = undefined;
   for (const args of [["missing-research-handoff.md"], ["--note-file", "notes/missing draft.md"],
     ["--note-file", "missing-research-handoff.md"], ["--note-text", "short"], ["--note-text", "\uFEFF" + "x".repeat(19)],
-    ["--note-text", "😀".repeat(10)], ["--note-text", "😀".repeat(2001)], ["--note-stdin", "extra"]]) {
+    ["--note-text", "😀".repeat(9)], ["--note-text", "😀".repeat(2001)], ["--note-stdin", "extra"]]) {
     await release(args, "", false, []);
     assert.equal(readFileSync(lease, "utf8"), token);
   }
@@ -186,21 +232,25 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await release(["--note-stdin"], piped, false, []);
   assert.ok(drafts().includes(piped));
   writeFileSync(lease, token);
-  for (failure of [409, 503, "drop", "offline", "missing"]) {
-    const input = "Preserve this unconfirmed note " + failure + "\r\n";
+  for (const [status, response] of [[409], [503], ["lost"], [202], [0, { ok: true, stored: false }], [0, { ok: true }]]) {
+    failure = status;
+    receipt = response;
+    const input = "Preserve this unconfirmed note " + status + "\r\n";
     await release(["--note-stdin"], input, false, ["note"]);
     assert.ok(drafts().includes(input));
     assert.equal(readFileSync(lease, "utf8"), token);
   }
   failure = undefined;
+  receipt = undefined;
   const before = drafts().sort();
   let key;
   for (releaseReply of [null, [503, {}], [307, {}], [200, {}], [200, { ok: true, problem: "Wrong.p" }],
+    [200, { ok: true, stored: 0 }], [200, { ok: true, error: "" }], [409, { ok: true, error: "not_active" }],
     [200, { ok: true, stored: false }], [202, { accepted: true }], [409, { error: "refused" }]]) {
     const out = await release(["--note-text", text], "", false, ["note", "release"]);
     assert.match(out, /note saved.*without a note/s);
     assert.ok(!out.includes(token));
-    const retry = out.match(/--retry-release ([0-9a-f]{64})/);
+    const retry = out.match(/\ntools\/oma.sh release Example\.p other --retry-release ([0-9a-f]{64})\s*$/);
     assert.ok(retry);
     if (key) assert.equal(retry[1], key);
     key = retry[1];
@@ -219,8 +269,10 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   releaseReply = [202, { stored: false, degraded: true }];
   await release(["--retry-release", key], "", false, ["release"]);
   assert.equal(readFileSync(lease, "utf8"), token);
-  releaseReply = [200, { ok: true }];
-  await release(["--retry-release", key], "", true, ["release"]); // retry without a duplicate
+  releaseReply = [200, { ok: true, echo: token }];
+  const retryResult = await release(["--retry-release", key], "", true, ["release"]);
+  assert.match(retryResult, /assignment released/);
+  assert.ok(!retryResult.includes(token));
   assert.deepEqual(readdirSync(join(state, "leases")), []);
   for (const args of [["--note-file", file], ["--note-stdin"], ["--note-text", text], ["--note-text", file]]) {
     writeFileSync(lease, token);

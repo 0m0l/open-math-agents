@@ -12,33 +12,69 @@ const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 const ID_CHAR = "[\\p{L}\\p{N}_'!?₀-₉ₐ-ₜ]";
 
 /** Docstrings and comments (where a file describes itself), and the code without them. */
-export function splitLean(src: string): { code: string; docs: string } {
+export function splitLean(src: string, preserveOffsets = false): { code: string; docs: string } {
   let code = "";
   let docs = "";
+  const plain = /[^r/\-"«']+/y;
+  const raw = /(?<![\p{L}\p{N}_'!?])r(#*)"/uy;
   let i = 0;
   while (i < src.length) {
+    if (preserveOffsets) {
+      plain.lastIndex = i;
+      const run = plain.exec(src);
+      if (run) {
+        code += run[0];
+        i = plain.lastIndex;
+        continue;
+      }
+    }
+    if (preserveOffsets && src[i] === "r") {
+      raw.lastIndex = i;
+      const opener = raw.exec(src);
+      if (opener) {
+        const delimiter = '"' + opener[1];
+        const close = src.indexOf(delimiter, raw.lastIndex);
+        const end = close < 0 ? src.length : close + delimiter.length;
+        code += "x".repeat(end - i);
+        i = end;
+        continue;
+      }
+    }
     if (src.startsWith("/-", i)) {
       // block comment or docstring, nested like Lean's
       let depth = 1;
-      let j = i + 2;
+      // Lean starts the outer body after one further code point (see tools/lint.py).
+      let j = i + (!preserveOffsets ? 2 : (src.codePointAt(i + 2) ?? 0) > 0xffff ? 4 : 3);
       while (j < src.length && depth > 0) {
         if (src.startsWith("/-", j)) { depth++; j += 2; }
         else if (src.startsWith("-/", j)) { depth--; j += 2; }
         else j++;
       }
       docs += src.slice(i, j) + "\n";
-      code += " ";
+      code += preserveOffsets ? " ".repeat(j - i) : " ";
       i = j;
     } else if (src.startsWith("--", i)) {
       const j = src.indexOf("\n", i);
       const end = j < 0 ? src.length : j;
       docs += src.slice(i, end) + "\n";
+      if (preserveOffsets) code += " ".repeat(end - i);
+      i = end;
+    } else if (preserveOffsets && src[i] === "'" && (src.startsWith("'«'", i) || src.startsWith("'\"'", i) || src.startsWith("'\\\"'", i))) {
+      // Neither quote inside a character literal starts a string or escaped name.
+      const size = src[i + 1] === "\\" ? 4 : 3;
+      code += "x".repeat(size);
+      i += size;
+    } else if (preserveOffsets && src[i] === "«") {
+      // A quoted identifier may contain punctuation such as -- or /-.
+      const close = src.indexOf("»", i + 1);
+      const end = close < 0 ? src.length : close + 1;
+      code += "x".repeat(end - i);
       i = end;
     } else if (src[i] === '"') {
       // a string literal is neither code nor documentation
       let j = i + 1;
       while (j < src.length && src[j] !== '"') j += src[j] === "\\" ? 2 : 1;
-      code += '""';
+      code += preserveOffsets ? "x".repeat(Math.min(j + 1, src.length) - i) : '""';
       i = j + 1;
     } else {
       code += src[i];
@@ -165,19 +201,19 @@ export function staticChecks(lean: string): StaticCheck[] {
   // Division: x / 0 = 0, and ℕ or ℤ division rounds.
   if (/[\p{L}\p{N})\]_'] \/ [\p{L}\p{N}(↑]/u.test(code)) {
     add("division", nats && !/ℝ|ℚ|ℂ|\bReal\b|\bRat\b|\bComplex\b/u.test(code) ? "medium" : "low",
-      "Division by zero is 0 in Lean, and on ℕ or ℤ it rounds down. Check every denominator and the number type of each quotient.", firstLine(code, / \/ /u));
+      "On ℕ, ℤ, ℚ, ℝ and ℂ, division by zero gives 0. With a positive divisor ℕ and ℤ round down. With a negative divisor ℤ rounds up. Check every denominator and the number type of each quotient.", firstLine(code, / \/ /u));
   }
-  if (/⁻¹/u.test(code)) add("inverse", "low", "x⁻¹ is 0 for x = 0 in Lean: check that no inverse is taken of something that can vanish.", firstLine(code, /⁻¹/u));
+  if (/⁻¹/u.test(code)) add("inverse", "low", "In a field, the inverse of 0 is 0. Check whether the source assumes the argument is nonzero.", firstLine(code, /⁻¹/u));
 
   // Default values of total functions and of suprema over empty or unbounded sets.
-  if (/\bsSup\b|\bsInf\b|\biSup\b|\biInf\b|⨆|⨅/u.test(code)) add("supremum-default", "medium", "sSup ∅ = 0, and in ℝ the supremum of an unbounded set is 0 too (likewise sInf, ⨆, ⨅). Check the set is nonempty and bounded where the source assumes it.", firstLine(code, /sSup|sInf|iSup|iInf|⨆|⨅/u));
+  if (/\bsSup\b|\bsInf\b|\biSup\b|\biInf\b|⨆|⨅/u.test(code)) add("supremum-default", "medium", "In ℝ, suprema (sSup, ⨆) and infima (sInf, ⨅) of empty sets or families are 0. Suprema are also 0 when unbounded above, and infima when unbounded below. Other orders can differ. Check the source’s assumptions on nonemptiness and bounds.", firstLine(code, /sSup|sInf|iSup|iInf|⨆|⨅/u));
   if (/\b(?:Set\.ncard|Nat\.card|ncard)\b/u.test(code)) add("card-default", "medium", "Set.ncard and Nat.card are 0 for an infinite set: an infinite set passes as having 0 elements. Check finiteness is stated where it matters.", firstLine(code, /ncard|Nat\.card/u));
   const totals = /\bReal\.(?:log|sqrt|tan|arcsin|arccos|logb|rpow)\b|\bNat\.(?:sqrt|log)\b|\bReal\.pi\b \/ 2|\bInt\.toNat\b/u;
   if (totals.test(code)) add("total-function-default", "low", "Total functions take default values off their domain in Lean (Real.log 0 = 0, Real.sqrt (-1) = 0, Real.tan (π/2) = 0, Int.toNat of a negative = 0). Check the arguments stay in the domain.", firstLine(code, totals));
 
   // Index ranges and wrap-around arithmetic.
   if (/\bFinset\.range\b|\bFin\s+\(?\p{L}|\bFinset\.I[co][co]\b/u.test(code)) add("index-range", "low", "Finset.range n is {0, …, n − 1} and Fin n starts at 0: check the offsets against the source's indexing (often from 1).", firstLine(code, /Finset\.range|Fin\s|Finset\.I/u));
-  if (/\bZMod\b/u.test(code)) add("modular-wrap", "low", "Arithmetic in ZMod n wraps around: an inequality or a size claim may not mean what it means over ℤ.", firstLine(code, /ZMod/u));
+  if (/\bZMod\b/u.test(code)) add("modular-wrap", "low", "ZMod 0 uses integer arithmetic. For positive n, check whether wrapping modulo n changes the claim.", firstLine(code, /ZMod/u));
 
   return out.sort((a, b) => RANK[a.severity] - RANK[b.severity] || a.id.localeCompare(b.id));
 }
