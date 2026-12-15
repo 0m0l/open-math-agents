@@ -1999,7 +1999,7 @@ refusal_kind() {  # $1 git's output, $2 its exit status (124/137: the timeout), 
   # the pushed paths, longest first (a path that is a prefix of another must not leave the other's tail in the text)
   while IFS= read -r p; do [[ -n $p ]] && out=${out//"$p"/<file>}; done < <(for p; do printf '%s\t%s\n' "${#PATHS[$p]}" "${PATHS[$p]}"; done | sort -rn | cut -f2-)
   out=$(sed -E 's/[0-9a-f]{40}/<commit>/g' <<< "$out")
-  if grep -qiE 'fetch first|non-fast-forward|cannot lock ref|incorrect old value|failed to update ref' <<< "$out"; then echo race
+  if grep -qiE 'fetch first|non-fast-forward|stale info|cannot lock ref|incorrect old value|failed to update ref' <<< "$out"; then echo race
   elif (( rc == 124 || rc == 137 )) || grep -qiE 'HTTP[/ 0-9.]* 5[0-9][0-9]|error: 5[0-9][0-9]|returned error: 5|internal (server )?error|bad gateway|service unavailable|gateway time-?out|RPC failed|hung up|early EOF|timed? ?out|could not resolve|connection (reset|refused|closed|timed)|unable to access|temporarily|try again later|unexpected disconnect|SSL[_ ](certificate|connect|error)|TLS (handshake|connection)|gnutls' <<< "$out"; then echo transient
   elif grep -qiE 'GH006|protected branch|must be made through (a pull request|the merge queue)|merge queue|cannot update this protected ref|required status check|verified signatures|must be signed|code scanning|required (workflow|deployment)|must be deployed|permission to .* denied|write access to repository not granted|returned error: 40[13]|authentication failed|could not read Username' <<< "$out"; then echo closed
   elif grep -qiE 'declined|GH0[0-9][0-9]|rule violations|push protection|file size limit|large files detected' <<< "$out"; then echo declined
@@ -2221,7 +2221,10 @@ if (( has_accepted )); then
     if (( ${yield_waits:-0} < 90 )) && yield_capped && ! merger_push_ok "$LIVE"; then yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
     (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
     pushes=$(( pushes + 1 ))
-    out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); rc=$?
+    # A plain fast-forward could restore discarded commits if main rewound after retip.
+    # Require the remote tip to equal the landing commit's sole parent.
+    [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse "$C^") == "$LIVE" ]] || die "unexpected landing parent"
+    out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin --force-with-lease="refs/heads/main:$LIVE" "$C:refs/heads/main" 2>&1); rc=$?
     if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
       MERGED=$C; any_landed=1; github_up=1
       for i in "${LANDED[@]}"; do LANDED_AT[$i]=$C; printf '%s\n' "${PATHS[$i]}" >> "$BC/own-landed"; done

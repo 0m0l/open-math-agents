@@ -1780,7 +1780,7 @@ fi
 if want 90; then
 mkdir -p "$fx/bin-git"; real_git=$(command -v git)
 printf '%s\n' '#!/usr/bin/env bash' \
-  'if [[ " $* " == *" commit-tree "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
+  'if [[ " $* " == *" ${MOVE_AT:-commit-tree} "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
   "exec '$real_git' \"\$@\"" > "$fx/bin-git/git"; chmod +x "$fx/bin-git/git"
 move() {   # move <path> <content> [subject]: a script that commits it on main, as another lander would
   printf 'cd %q && printf %%s %q > %q && %q add -A && %q commit -qm %q && %q push -q %q main\n' "$fx/seed" "$2" "$1" \
@@ -1801,6 +1801,12 @@ PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_R
 setup; echo "905 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt changed
 PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rules: $(tail -5 "$fx/err")"
 [[ $(reported 905) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rules: $(reported 905)"
+# Even after retip, a rewind must not let the push restore a discarded allowance.
+setup; echo "906 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt expanded
+bash "$fx/move.sh" || fail "90 rewind setup"
+printf '%q --git-dir=%q update-ref refs/heads/main main~1\n' "$real_git" "$fx/origin.git" > "$fx/move.sh"
+PATH="$fx/bin-git:$PATH" MOVE_AT=push MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rewind: $(tail -5 "$fx/err")"
+[[ $(reported 906) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rewind: $(reported 906)"
 # (c) Another landing ([site]) in between, with BATCH_PUSH_GAP: not re-tipped straight behind it: planned again after
 # the gap, then lands (no push refused)
 setup; echo "903 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz "[site] 1 files from another claim"
