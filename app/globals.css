@@ -71,6 +71,7 @@ a { color: inherit; }
 .prompt button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 .prompt:has(.copy-feedback:not(:empty)) { flex-wrap: wrap; }
 .copy-feedback { flex: 1 0 100%; color: var(--muted); }
+.copy-feedback:empty { flex: 0 0 0; }
 .prompt-note { color: var(--faint); font-size: 0.85rem; margin-top: 10px; }
 /* Inside .prose (the /join page) the inline-code rule (.prose code: 1px padding, 0.85em) came later and squashed the
    box; these selectors outrank it, and give the line to copy the weight of the page's main action. */
