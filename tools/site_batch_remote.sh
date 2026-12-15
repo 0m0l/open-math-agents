@@ -39,6 +39,7 @@
 # stopped, nothing more is sent and nothing is checked here: the files not decided go back, keeping their place.
 # Verdicts (each needs env_commit, the main the server checked against, to be a commit of main (refs/batch/main) that
 # contains the commit the file was sent on: else it is the server's doing, r_infra):
+#   rejected (proof size only)      checked here against this runner's proof limits, including per-proof exceptions
 #   rejected (a genuine Lean error)  final, if the file's prerequisites at env_commit are those it was meant to be
 #                                   checked against (START's for one not in the claim, the claim's own blob for one in
 #                                   it), and its own path there is as on START (the shortest-proof rule); else checked
@@ -669,6 +670,13 @@ r_verdict() {
   fi
   case $v in
     rejected)   # (CHECKED: checked, by the server: its stored needsLocal no longer holds by itself, needs_lean)
+      # A server on older proof limits can refuse a proof the official checker should verify.
+      # The log preview above may stop before a second lint error.
+      if [[ ${PATHS[$i]} == proofs/* ]] && jq -e '
+        .reason | strings | test("\\A\\s*lint(?:\\s+\\(trusted\\s+re-check\\))?:\\s+file\\s+larger\\s+than\\s+[0-9]+\\s+KiB\\s*\\z"; "i")
+      ' "$f" >/dev/null 2>&1; then
+        r_local "$i" "recheck the proof size limit ($reason)"; return
+      fi
       err=$(jq -r '.log // ""' "$f" 2>/dev/null | grep -m1 -E ':[0-9]+:[0-9]+: error' | cut -c1-200)
       VERDICT[$i]=rejected; CHECKED["$i"]=1; REASON[$i]=$(printf '%s' "${reason:-Lean error}${err:+: $err}" | tr '\n' ' ' | cut -c1-300) ;;
     accepted)   # (landable: above; a file with counts (slow or runnerFaults) that passed: slowPassed if it goes back

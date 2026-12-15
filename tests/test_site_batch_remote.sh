@@ -370,6 +370,27 @@ run || fail "check mode: $(tail -5 "$fx/err")"
 (( $(site_commits) == 1 )) || fail "check mode: $(site_commits) commits"
 
 fi
+# The server might still use a previous proof limit. Check those files under the runner's rules.
+if want size; then
+for mode in check land; do
+  setup
+  printf '%s\n' "71 proofs/s2.lean alice oldsize" "72 proofs/s3.lean bob oldtrusted sorry" "73 proofs/s4.lean carol rejectme" \
+    "74 statements/n8.lean dave oldsize" | claim
+  SITE_REMOTE_ACCEPT=$mode run || fail "size $mode: $(tail -5 "$fx/err")"
+  [[ $(reported 71) == landed* && $(reported 72) == "rejected uses sorry"* && $(reported 73) == "rejected Lean error"* &&
+     $(reported 74) == "rejected lint: file larger than 512 KiB" && $(local_checks) == 2 && $(posts) == 1 ]] ||
+    fail "size $mode: $(cat "$MOCK_SITE/reports.log") local $(local_checks)"
+done
+setup
+echo "76 proofs/s2.lean alice mixedsize" | claim
+run || fail "mixed refusal: $(tail -5 "$fx/err")"
+[[ $(reported 76) == rejected* && $(local_checks) == 0 ]] || fail "mixed refusal: $(reported 76)"
+setup
+echo "75 proofs/s2.lean alice oldsize" | claim
+SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land run || fail "size without local Lean: $(tail -5 "$fx/err")"
+[[ $(reported 75) == "defer needs hosted runner: "* && $(nl 75) == 1 && -z $(flags 75) && $(local_checks) == 0 && $(posts) == 1 ]] ||
+  fail "size without local Lean: $(reported 75)"
+fi
 # 8. The server checked against a main older than the one the file was sent on: checked again, keeping its place.
 if want 8; then
 setup; echo "81 proofs/s2.lean alice p-s2" | claim
