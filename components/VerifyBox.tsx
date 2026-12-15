@@ -20,6 +20,8 @@ function VerifiedCertificate({ id, certificate, review }: Verified) {
     const number = Number(role.pr.slice(pull.length));
     if (Number.isSafeInteger(number) && number > 0 && role.pr === pull + number) contributions.add(number);
   }
+  const reviewPr = review?.reviewPr;
+  const hasReviewPr = typeof reviewPr === "number" && Number.isSafeInteger(reviewPr) && reviewPr > 0;
   const title = certificate.problem?.title;
   const target = certificate.problem?.id;
   const step = typeof target === "string" && parseStep(target) !== null;
@@ -41,8 +43,9 @@ function VerifiedCertificate({ id, certificate, review }: Verified) {
           <p>{outcome ? certificateReviewText[outcome] : review
             ? "The problem is listed as settled. Current review is unavailable."
             : "Current review is unavailable."}{review && <> <a href={review.resultPath}>View result</a></>}</p>
-          {review?.reviewPr && <p>Review references <a href={pull + review.reviewPr}>PR #{review.reviewPr}</a>.
-            {" "}A PR link alone does not identify the exact revision reviewed.</p>}
+          {hasReviewPr && <p>Current review references <a href={pull + reviewPr}>PR #{reviewPr}</a>.
+            {" "}This reference can change and is outside the signed certificate.</p>}
+          {(contributions.size > 0 || hasReviewPr) && <p>A PR link alone does not identify the exact revision reviewed.</p>}
           {certificate.firstSolution === true && <p>This file claims a {claim} for this target.
             {outcome && outcome !== "open" && <> The project’s current review status does not support this claim.</>}
           </p>}

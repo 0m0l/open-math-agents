@@ -313,16 +313,17 @@ test("initial: verifier shows signed polarity, current review and exact result l
     roles.push({ ...role, pr: "https://example.com/pull/42" });
     const text = await check(withClaim(proof, { holder: { ...proof.certificate.holder, roles } }));
     assert.match(text, /Signed contribution references PR #281247 PR #281505/);
-    assert.match(text, /Review references PR #14249/);
+    assert.match(text, /Current review references PR #14249/);
     assert.deepEqual(await status.locator("a").evaluateAll(links => links.map(a => a.href).filter(h => h.includes("/pull/"))),
       [pull + 281247, pull + 281505, pull + 14249]);
     const same = await check(withClaim(refutation, { holder: { ...refutation.certificate.holder,
       roles: [{ ...role, pr: pull + 34235 }] } }));
-    assert.match(same, /Review references PR #34235/);
+    assert.match(same, /Current review references PR #34235/);
+    assert.match(same, /outside the signed certificate/);
     assert.match(same, /does not identify the exact revision reviewed/);
     const pendingVariant = await check(await certificate(ids.pendingVariant));
     assert.match(pendingVariant, /review is pending/);
-    assert.doesNotMatch(pendingVariant, /Review references/);
+    assert.doesNotMatch(pendingVariant, /Current review references/);
     assert.equal(await link.getAttribute("href"), resultPath(ids.pendingVariant));
     assert.match(await check(step), /refutation of the reduction step/);
     assert.match(await status.innerText(), /makes no first-result claim/);
