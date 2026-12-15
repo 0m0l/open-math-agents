@@ -3,6 +3,7 @@ import ProfileTime, { SnapshotAdvice } from "@/components/ProfileTime";
 import type { Profile } from "@/lib/db";
 import { REPO_URL } from "@/lib/site";
 import { submissionMeaning, type Submission, type PrList } from "@/lib/submissions";
+import { recentQueue } from "@/lib/queueplace";
 import { OTHER_LABELS, OTHERS_PER_AUTHOR } from "@/lib/otherprs-core";
 import type { OthersFeed } from "@/lib/otherprs";
 import { creditOf, groupActivity, paginate, profileHref, proofPr, scalar, states, submissionMatches,
@@ -121,6 +122,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
   const { filtered, controls } = filters(ctx, "submissions", "status", matches, states, s => s.state);
   const page = paginate(filtered, pages.submissions ?? "");
   const credits = new Map(proofs.map(p => [proofPr(p.pr_url) + ":" + p.problem_id, p]));
+  const snapshot = ledgerAvailable && list && recentQueue(list) ? list.at : undefined;
   const prs = items.filter(s => s.pr !== null).length;
   return (
     <section className="panel profile-list" id="submissions">
@@ -137,7 +139,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
       {(!list || !ledgerAvailable) && <p className="callout">Partial results. {!list && "Open PR snapshot unavailable. "}{!ledgerAvailable && "Merge ledger unavailable."}</p>}
       {controls}
       {filtered.some(s => s.state === "sent" && !s.pr) && <p className="sub">Sent · The checker has yet to link these desk records to a PR.</p>}
-      {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} snapshot={ledgerAvailable ? list?.at : undefined} />)}
+      {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} snapshot={snapshot} />)}
       <Pager ctx={ctx} section="submissions" page={page} />
       <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide · {now.waiting} waiting · {now.minutes != null && (list?.queue.perHour ?? 0) >= 6 ? <>est. ~{minutes(now.minutes)} until a verdict for a new submission, from {list?.queue.perHour} verdicts in the last hour (merges and rejections; approximate)</> : <>no time estimate (fewer than 6 verdicts in the last hour)</>} · </>}
         <a href={`/api/pending?handle=${encodeURIComponent(h)}`}>Recent status JSON</a></p>

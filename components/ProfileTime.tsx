@@ -10,11 +10,12 @@ const Local = createContext(false);
 export function SnapshotAdvice({ at, children }: { at?: string; children: ReactNode }) {
   const [fresh, setFresh] = useState<string | null>(null);
   useEffect(() => {
+    if (!at) return;
     let timer: number | undefined;
     const check = () => {
       window.clearTimeout(timer);
-      const remaining = at ? snapshotRemaining(at) : 0;
-      setFresh(at && remaining ? at : null);
+      const remaining = snapshotRemaining(at);
+      setFresh(remaining ? at : null);
       if (remaining) timer = window.setTimeout(check, remaining);
     };
     check();
@@ -26,7 +27,7 @@ export function SnapshotAdvice({ at, children }: { at?: string; children: ReactN
       document.removeEventListener("visibilitychange", check);
     };
   }, [at]);
-  return at && fresh === at ? children : <small>Check the latest PR decision on GitHub before acting.</small>;
+  return at && fresh === at ? children : <small>Check the latest PR decision on GitHub before acting. </small>;
 }
 
 export function ProfileClock({ children }: { children: ReactNode }) {
