@@ -796,8 +796,7 @@ if [ "$VERDICT" = "accepted" ]; then
     tick blobpatch
   else
     tick blobapi
-    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content > checked.b64
-    base64 -d < checked.b64 > checked.lean
+    gh_checked_file "$FPATH" "$HEAD_SHA" checked.lean
     tick blobready
   fi
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
@@ -830,7 +829,7 @@ if [ "$VERDICT" = "accepted" ]; then
   if [ "$MODE" = replace ]; then
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
     if [ "$GITREF" = 1 ] && git -C base show "$(cat mergebase.txt):$FPATH" > old.lean 2>/dev/null; then :; else
-      gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .content | base64 -d > old.lean
+      gh_checked_file "$FPATH" main old.lean
     fi
   fi
   cp checked.lean "base/$FPATH"

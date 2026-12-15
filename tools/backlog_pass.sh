@@ -88,7 +88,7 @@ lane() {  # $1 = lane number; works in lane_$1/ with its own base/ checkout and 
   fi
   # the linter from main, on the exact file of the checked commit
   mkdir -p "base/$(dirname "$FPATH")"
-  gh api "repos/$REPO/contents/$FPATH?ref=$SHA" --jq .content | base64 -d > "base/$FPATH" || continue
+  gh_checked_file "$FPATH" "$SHA" "base/$FPATH" || continue
   if ! (cd base && python3 -I tools/lint.py "$FPATH" data/catalog.json > "${RELINT:-/tmp/relint.json}"); then
     echo "#$PR: trusted lint refused: $(jq -c .errors "${RELINT:-/tmp/relint.json}")"; rm -f "base/$FPATH"; continue
   fi
@@ -136,6 +136,7 @@ prepare_backlog_lane() {
   fi
 }
 
+source base/tools/gh_get.sh || exit 1
 source base/tools/merger_spacing.sh || exit 1
 PIDS=()
 trap 'kill "${PIDS[@]}" 2>/dev/null' TERM INT

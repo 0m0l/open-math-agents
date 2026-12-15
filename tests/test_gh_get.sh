@@ -94,4 +94,34 @@ if bash "$repo/tools/verdict_one.sh" > worker.log 2>&1; then
   exit 1
 fi
 ! grep -q 'skip: pull request' worker.log
-echo 'Passed GitHub read retry, response validation and gone-PR checks.'
+
+# The pinned Contents endpoint supplies only metadata for a 1 MiB proof.
+export REPO=o/r
+python3 -I -c 'import sys; sys.stdout.buffer.write("-- ∀\r\n-- ".encode().ljust(1048576))' > exact
+expected_oid=$(git hash-object exact)
+gh() {
+  case "$*" in
+    "api repos/o/r/contents/proofs/demo.lean?ref=main --jq .sha, .encoding, .content")
+      echo "$expected_oid"
+      if [[ $response == malformed ]]; then printf 'base64\n!!!!\n'; else echo none; fi ;;
+    "api -H Accept: application/vnd.github.raw+json repos/o/r/git/blobs/$expected_oid")
+      case $response in
+        ok) cat exact ;;
+        empty) : ;;
+        short) head -c 1048575 exact ;;
+        corrupt) tr ' ' 'x' < exact ;;
+        failed) cat exact; return 1 ;;
+        *) return 1 ;;
+      esac ;;
+    *) return 1 ;;
+  esac
+}
+response=ok
+gh_checked_file proofs/demo.lean main copy
+cmp exact copy
+for response in empty short corrupt failed malformed; do
+  echo preserve > copy
+  if gh_checked_file proofs/demo.lean main copy 2>err; then exit 1; fi
+  [[ $(cat copy) == preserve ]]
+done
+echo 'Passed GitHub read retry, response validation, blob integrity and gone-PR checks.'
