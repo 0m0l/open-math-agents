@@ -272,10 +272,20 @@ check "send: a failed creation keeps the batch and its branch" '[ $RC -ne 0 ] &&
 echo 'theorem c : True := trivial' > proofs/p-c.lean; lease p-c
 tools/oma.sh submit p-c > /dev/null 2>&1
 check "submit: counts the unconfirmed batch too" '[ "$(tools/oma.sh status | grep -o "batch: [0-9]* files")" = "batch: 2 files" ]'
+# A stale cleanup must preserve a replacement. A broken lock for the other
+# problem must not turn a confirmed pull request into a retry.
+lease p-c replacement
+mkdir -p .oma/lease-locks/p-b
 : > "$GH_LOG"
 OUT="$(PR_NUMBER=78 tools/oma.sh send 2>&1)"; RC=$?
 check "send: again, on the same branch, with the file queued since" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 2 files sent"*"/pull/78"* ]] && [ "$(git --git-dir="$T/origin.git" diff --name-only "$(git --git-dir="$T/upstream.git" rev-parse main)" "refs/heads/$BR2" | paste -sd" " -)" = "proofs/p-b.lean proofs/p-c.lean" ]'
+
+check "send: warn on local cleanup failure and keep the replacement" \
+  '[[ "$OUT" == *"local lease cleanup failed"* ]] && [ "$(cat .oma/leases/p-c)" = replacement ] && [ ! -e .oma/batch/sending.tsv ]'
+rmdir .oma/lease-locks/p-b
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: no resend after cleanup failure" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]]'
 
 # 8. A creation whose answer was lost but which GitHub made: the open pull request is found, not made twice.
 echo 'theorem d : True := trivial' > proofs/p-d.lean; lease p-d

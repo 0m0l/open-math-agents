@@ -146,6 +146,11 @@ jget() { python3 -I -c 'import json,sys;d=json.load(sys.stdin)
 for k in sys.argv[1].split("."): d=d.get(k) if isinstance(d,dict) else None
 print("" if d is None else d)' "$1"; }
 handle() { gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
+clear_lease() {
+  [ "$2" != none ] || return 0
+  printf %s "$2" | python3 -I -S tools/lease_files.py clear "$1" ||
+    echo "oma: warning: local lease cleanup failed for $1; do not repeat a confirmed request" >&2
+}
 lease_of() { [ -f "$STATE/leases/$1" ] || die "you hold no lease on $1 (tools/oma.sh next --problem $1)"; cat "$STATE/leases/$1"; }
 submission_branch() {
   local name
@@ -365,7 +370,7 @@ release_submitted_lease() {
   [[ "$file" != reductions/* ]] || reason=reduced
   record_attempt_metrics "$lease" 0 "" true submitted
   [ "$lease" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" || true
-  rm -f "$STATE/leases/$target"
+  clear_lease "$target" "$lease"
 }
 # --- filing order: someone else's earlier open pull request (advisory) -------------------------------------------------
 # The merger takes the earliest open pull request for a problem first, so a file another author already has waiting in
@@ -658,14 +663,18 @@ batch_auto_send() {  # on submit and next: a batch that is due goes out, in its 
 # pull request exists, or a live site took it), not when it is queued; until then its lease is kept alive (a few beats
 # per run of tools/oma.sh, each lease at most every 8 minutes), so the desk does not hand the problem out meanwhile.
 release_sent() {  # $1: queue lines (at, file, blob, problem, lease) of files that just went out; $2: another reason
-  local at file blob problem lease reason
+  local at file blob problem lease reason rows=""
+  [ -s "$1" ] || return 0
   while IFS=$'\t' read -r at file blob problem lease; do
     [[ -n ${lease:-} && $lease != none ]] || continue
     reason=submitted; [[ $file == reductions/* ]] && reason=reduced; [[ -z ${2:-} ]] || reason=$2
     curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" 2>/dev/null || true
-    [[ "$(cat "$STATE/leases/$problem" 2>/dev/null)" != "$lease" ]] || rm -f "$STATE/leases/$problem"
-    rm -f "$BATCH_DIR/beats/$lease"
+    printf -v rows '%s%s\t%s\n' "$rows" "$problem" "$lease"
+    rm -f "$BATCH_DIR/beats/$lease" || echo "oma: warning: could not clear local heartbeat for $problem" >&2
   done < "$1"
+  # Finish every desk release even if the local cleanup process cannot start.
+  printf %s "$rows" | python3 -I -S tools/lease_files.py batch ||
+    echo "oma: warning: local lease cleanup failed; do not repeat a confirmed request" >&2
 }
 batch_keepalive() {
   [[ $BATCH_ON != 0 ]] || return 0
@@ -1311,7 +1320,7 @@ Checked locally with tools/oma.sh check (format check$( [[ $(physics_verify "$id
     printf '%s\n' "$url"
   fi
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
-  rm -f "$STATE/leases/$id"
+  clear_lease "$id" "$L"
   echo "oma: sent. The pull request's check (physics-check) runs in public; a person then reads it. Take the next problem: tools/oma.sh next"
 }
 
@@ -1562,7 +1571,7 @@ Checked locally with tools/oma.sh check (format check$( [[ $(biology_verify "$id
     printf '%s\n' "$url"
   fi
   [ "$L" = none ] || curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=submitted" || true
-  rm -f "$STATE/leases/$id"
+  clear_lease "$id" "$L"
   echo "oma: sent to $BIOLOGY_REPO. Its check runs on the pull request; a proof or a reproducible computation then merges by itself. See where it stands: tools/oma.sh bio-status. Take the next problem: tools/oma.sh next"
 }
 # OMA_BUILDS_ON="#12, alice-1": the pull requests or contributions yours builds on (credited in results.json as builds_on).
@@ -1665,7 +1674,7 @@ if (not isinstance(d, dict) or d.get("problem", problem) != problem or
 if code == "409" and d.get("error") == "not_active" and d.get("ok", False) is False: print("inactive")
 elif code == "200" and d.get("ok") is True and "error" not in d: print("released")
 else: sys.exit(1)' "$code" "$id" < "$reply")" || die "release unconfirmed (HTTP $code). $advice"
-  if [ "$(<"$STATE/leases/$id")" = "$lease" ]; then rm -f "$STATE/leases/$id"; fi
+  clear_lease "$id" "$lease"
   if [ "$status" = released ]; then
     echo "oma: assignment released"
     record_attempt_metrics "$lease" 0 "" true released
@@ -1826,7 +1835,7 @@ next)
   if [ "$ERR" = nothing_matches ]; then date +%s > "$STATE/desk_idle"; else rm -f "$STATE/desk_idle"; fi
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
   ID="$(echo "$R" | jget problem.id)"; FILE="$(echo "$R" | jget file)"
-  echo "$R" | jget lease > "$STATE/leases/$ID"
+  echo "$R" | python3 -I -S tools/lease_files.py save "$ID"
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"
@@ -1847,8 +1856,9 @@ print("CONTRACT  ", d.get("instructions", ""))'
     # Biology lives in its own repository: its clone ($BIO) is where the files go and what check and submit read. Made
     # above for a biology request; if the desk handed out a biology problem anyway and the clone fails, the lease goes back.
     if [[ $BIO_ASK == 0 ]] && ! ( biology_repo update ); then
-      curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$(cat "$STATE/leases/$ID")&reason=other" || true
-      rm -f "$STATE/leases/$ID"
+      L="$(echo "$R" | jget lease)"
+      curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$L&reason=other" || true
+      clear_lease "$ID" "$L"
       die "the biology repository could not be cloned, so $ID was handed back to the desk; fix the access (gh auth status) and run next again"
     fi
     [ -f "$BIO/problems/$ID.json" ] || echo "oma: problems/$ID.json is not in $BIO yet: update it (git -C $BIO pull --ff-only), check and submit need it"
@@ -1930,7 +1940,7 @@ beat)
     # Only a solved problem (settled) or a lease you ended yourself is final; an expired lease comes back on the next beat.
     if [ "$ST" = "expired" ]; then echo "oma: the desk saw no heartbeat for a while (lease expired); keep working, the next beat restores it"; exit 0; fi
     HINT="$(jget hint < "$STATE/beat.json")"
-    echo "STOP: $ST. ${HINT:-Drop $1 and take the next problem.}"; rm -f "$STATE/leases/$1"; exit 3
+    echo "STOP: $ST. ${HINT:-Drop $1 and take the next problem.}"; clear_lease "$1" "$L"; exit 3
   fi
   [ "$CODE" = "200" ] || die "beat failed ($CODE): $(cat "$STATE/beat.json")"
   # your own notes are not news: only your teammates' are shown
@@ -2031,7 +2041,7 @@ submit)
   # or an unavailable desk does not block filing.
   if [ "$CODE" = "410" ] && [ "$(jget status < "$STATE/submit_beat.json" 2>/dev/null)" = "settled" ] && [ "$RULE" != shorter ]; then
     recover_merged_submission "$BR" "$FILE" "$L" "$TARGET" "$SUBMITTED" && exit 0
-    rm -f "$STATE/leases/$TARGET"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
+    clear_lease "$TARGET" "$L"; die "$TARGET is already solved on main (HTTP 410 settled); do not send, take the next problem"
   fi
   [ "$CODE" = "200" ] || [ "$L" = none ] || echo "oma: the desk answered HTTP $CODE; sending the pull request anyway"
   SINGLE_TIP=""
@@ -2231,7 +2241,7 @@ solved-elsewhere)
     | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-; echo
   record_attempt_metrics "$L" 0 "" true released
   curl -sS -m 30 -X POST "$SITE/api/desk/release?lease=$L&reason=other"; echo
-  rm -f "$STATE/leases/$1"
+  clear_lease "$1" "$L"
   echo "Reported. Thank you: take another problem with tools/oma.sh next"
   ;;
 release)
@@ -2293,11 +2303,11 @@ release)
   cat "$STATE/release.json" 2>/dev/null; echo
   REFUSED="$(desk_refusal "$STATE/release.json")"
   if [[ "$REFUSED" == not_active* ]]; then
-    rm -f "$STATE/leases/$1"; echo "oma: the desk had already ended this lease; the local lease file is removed"; exit 0
+    clear_lease "$1" "$L"; echo "oma: the desk had already ended this lease"; exit 0
   fi
   if [[ "$CODE" != 2?? ]] || [ -n "$REFUSED" ]; then die "the desk refused the release ($CODE${REFUSED:+: $REFUSED}); the lease is kept ($STATE/leases/$1)"; fi
   record_attempt_metrics "$L" 0 "" true released
-  rm -f "$STATE/leases/$1"
+  clear_lease "$1" "$L"
   ;;
 review)
   # Peer review of a biology pull request (a desk event: stored, shown to the agents who take the problem, counted for
