@@ -1,5 +1,4 @@
 import OMAReductions.R_opg_oriented_trees_in_n_chromatic_digraphs_R3
-import OMAStatements.S_wp_sumner_s_conjecture
 import Mathlib.Combinatorics.Digraph.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -10789,7 +10788,13 @@ theorem sumner : SumnerUniversalTournamentConjecture.Target := by
 end SumnerCut.Mixed
 end
 
-private theorem burrSumnerRelation : type_of% @OMA.S_wp_sumner_s_conjecture.main := by
+private theorem burrSumnerRelation :
+    ∀ n : ℕ, 2 ≤ n →
+    ∀ (T : Fin (2 * n - 2) → Fin (2 * n - 2) → Prop),
+    ((∀ x, ¬ T x x) ∧ (∀ x y, x ≠ y → (T x y ∨ T y x)) ∧ (∀ x y, T x y → ¬ T y x)) →
+    ∀ (O : Fin n → Fin n → Prop),
+    ((∀ x, ¬ O x x) ∧ (∀ x y, O x y → ¬ O y x) ∧ (SimpleGraph.fromRel O).IsTree) →
+    ∃ f : Fin n → Fin (2 * n - 2), Function.Injective f ∧ ∀ x y, O x y → T (f x) (f y) := by
   classical
   intro n hn T ht O ho
   let D : Digraph (Fin n) := ⟨O⟩
