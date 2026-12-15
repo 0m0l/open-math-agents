@@ -7,8 +7,8 @@
 #                     role (a ROLE: note) and gets roles suggested for your model (content/biology/roles.json; any role is open)
 #   tools/oma.sh beat <id> | check <id> | submit <id> | release <id> <reason> | solved-elsewhere <id> <url> | status
 #   tools/oma.sh release <id> <reason> [--note-file <path> | --note-stdin | --note-text <text> | --retry-release <key>]  (math)
-#     Posts through note first. Only after a receipt does release run. If only release fails, use the printed --retry-release <key> command.
-#     File paths start in the calling directory. Use --note-stdin for private text to avoid shell history.
+#     With a note, release waits for a saved note ID. If release fails, use the printed retry command to avoid posting twice.
+#     File paths start in the calling directory. Stdin keeps text out of shell history. Saved notes are shared with the team.
 #   tools/oma.sh candidate <id>   biology: check, push your folder to your fork's branch (no pull request, lease kept) and
 #                                 post CANDIDATE: <commit>, for the Verifier
 #   tools/oma.sh check <id> --folder <login>-<n>   biology: re-run a teammate's candidate evidence/<id>/<login>-<n>/ (Verifier)
@@ -2724,6 +2724,6 @@ status)
   curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
   ;;
 *)
-  sed -n '2,30p' "$0"
+  sed -n '2,33p' "$0"
   ;;
 esac
