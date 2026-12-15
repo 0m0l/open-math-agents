@@ -30,6 +30,15 @@ export interface D1Stmt {
 export const HOLD_RANGES = "((reason >= 'an earlier open batch from another author (#' AND reason < 'an earlier open batch from another author ($')" +
   " OR (reason >= 'an earlier open pull request from another author (#' AND reason < 'an earlier open pull request from another author ($'))";
 export const SCHEMA = [
+  // Empty by default. Only a separate, trusted coordinator may reserve a batch.
+  // Never expire automatically. An independently reconciled batch leaves its history.
+  `CREATE TABLE IF NOT EXISTS sub_hf_locks (
+     pr INTEGER PRIMARY KEY CHECK(pr > 0), head TEXT NOT NULL UNIQUE,
+     sha256 TEXT NOT NULL UNIQUE, path TEXT NOT NULL,
+     batch TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(path, batch))`,
+  `CREATE INDEX IF NOT EXISTS sub_hf_locks_batch ON sub_hf_locks (batch)`,
+  `CREATE TABLE IF NOT EXISTS sub_hf_reconciled (
+     batch TEXT PRIMARY KEY, evidence TEXT NOT NULL, reconciled_at TEXT NOT NULL) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS sub_receipts (seq INTEGER PRIMARY KEY, received_at TEXT NOT NULL, handle TEXT NOT NULL, path TEXT NOT NULL,
      git_blob TEXT NOT NULL, sha256 TEXT NOT NULL, submission TEXT NOT NULL, sig_digest TEXT NOT NULL, prev_hash TEXT NOT NULL,
      entry_hash TEXT NOT NULL)`,
@@ -783,10 +792,20 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // route refuses that)
     const marked = (sub: string) => `EXISTS (SELECT 1 FROM sub_needs_local nl JOIN sub_queue qn ON qn.seq = nl.seq WHERE qn.submission = ${sub} AND qn.state IN ('queued', 'claimed'))`;
     const noLocal = (sub: string) => opts.noLocal ? ` AND NOT ${marked(sub)}` : opts.needsLocalOnly ? ` AND ${marked(sub)}` : "";
+    // Exclude the entire submission, even if a sibling is outside this claim's
+    // window or temporarily held by prereqHeld. Never drop this guard on retry.
+    // The empty-table branch avoids reading receipts when no HF locks exist.
+    const availableToSite = (sub: string) => ` AND CASE WHEN EXISTS (SELECT 1 FROM sub_hf_locks)
+      THEN NOT EXISTS (
+        SELECT 1 FROM sub_receipts hr INDEXED BY sub_receipts_submission
+        WHERE hr.submission = ${sub} AND EXISTS (
+          SELECT 1 FROM sub_hf_locks hf WHERE (hf.sha256 = hr.sha256 OR hf.path = hr.path)
+          AND NOT EXISTS (SELECT 1 FROM sub_hf_reconciled done WHERE done.batch = hf.batch)))
+      ELSE 1 END`;
     const subReady = (sub: string, h: boolean, at: number) => `NOT EXISTS (SELECT 1 FROM sub_queue qa JOIN sub_receipts ra ON ra.seq = qa.seq WHERE qa.submission = ${sub} AND (
             (qa.state = 'queued' AND qa.retry_at > ?1) OR (qa.state = 'claimed' AND qa.claim_until >= ?1)
             OR (qa.state IN ('queued', 'claimed') AND EXISTS (SELECT 1 FROM sub_receipts r2 JOIN sub_queue q2 ON q2.seq = r2.seq
-                  WHERE r2.path = ra.path AND r2.seq < ra.seq AND q2.submission != qa.submission AND q2.state IN ('queued', 'claimed'))))${notHeld(h, "qa", "ra", at)})${noLocal(sub)}`;
+                  WHERE r2.path = ra.path AND r2.seq < ra.seq AND q2.submission != qa.submission AND q2.state IN ('queued', 'claimed'))))${notHeld(h, "qa", "ra", at)})${noLocal(sub)}${availableToSite(sub)}`;
     // a statement carrying the hold that fails (fail open): the hold is dropped for the rest of this claim and the
     // statement runs again without it (a failed statement wrote nothing; files already taken stay taken)
     const holding = async <T>(f: (h: { since: string; gen: number } | null) => Promise<T>): Promise<T> => {

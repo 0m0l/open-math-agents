@@ -544,6 +544,7 @@ const reserveLimits = (now = new Date(), over = {}) => ({
 // The D1 store's SQL, on SQLite (node:sqlite where this Node has it).
 let sqlite = null;
 try { sqlite = await import("node:sqlite"); } catch { /* older Node: skipped */ }
+if (sqlite) await import("./hfreserve.mjs");
 // (run results carry D1's meta: changes, and size_after, the database's size after the statement: pages x page size)
 const dbSize = (db) => Number(db.prepare("PRAGMA page_count").get().page_count) * Number(db.prepare("PRAGMA page_size").get().page_size);
 function d1(db) {
