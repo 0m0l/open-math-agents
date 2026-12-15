@@ -42155,6 +42155,165 @@
     "https://oeis.org/A347063"
    ],
    "note": "The entry's comment conjectures that if y is a double Zumkeller number (its divisors split into two sets of equal size and equal sum), then so is 2y. The statement defines IsDoubleZumkeller exactly that way and states the doubling claim for all n. The disproof uses n = 111580912 = 2^4*23^2*13183: an explicit witness shows n is a term, and an exhaustive pruned search over the 36 divisors of 2n shows 2n is not. I confirmed both facts independently with a meet-in-the-middle search. This is a genuine counterexample to the actual conjecture, not an indexing artifact. The OEIS entry (revised Jul 2026) still calls the doubling property conjectural. Searched: OEIS entry and search for 111580912, LeanOpenProblems-results, OEIS Open paper, GitHub code search. No earlier counterexample was found. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-292841": {
+   "date": "2026-12-15",
+   "pr": 42415,
+   "evidence": [
+    "https://mathoverflow.net/questions/292841"
+   ],
+   "note": "The MathOverflow question asks for a proof of the asker's identities expressing the two quartic Dirichlet characters modulo a prime p = 1 mod 4 through Legendre symbols, and the asker reduces them to the final displayed proposition (-a)^((p-1)/4) = zeta^((1-(a/p))/2) (-1)^(s_p(a)) mod p, with zeta = -((p-1)/2)! and s_p(a) = p^2 sum_{k=1}^{(p-1)/2} {k^2/p}{ak^2/p}, saying he does not know how to prove it. The Lean statement is exactly this congruence for every prime p = 1 mod 4 and every nonzero a in ZMod p: residueSum is the sum of products of least nonnegative residues of k^2 and a k^2, which is p^2 times the sum of products of fractional parts, and the exponent (1 - legendreSym p a)/2 is 0 or 1 as in the source. The statement is the asker's final proposition, not his original character identities (he states they are equivalent). The proof (about 350 lines) is an elementary Gauss-lemma style argument using Wilson's theorem, with no axioms or sorry. The question has no answers. In a comment of 14 Feb 2018 the asker says he found his notes and wrote out a five-page proof, but he never posted it; there is no public proof. A web search for a published version found nothing. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a026201": {
+   "date": "2026-12-15",
+   "pr": 42457,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A026201",
+    "https://oeis.org/A026200",
+    "https://oeis.org/A026166",
+    "https://arxiv.org/abs/2001.08915"
+   ],
+   "note": "The statement asserts Colin Barker's 2019 g.f. and recurrence a(n) = a(n-2) + a(n-6) - a(n-8) (n > 8) for A026201, the position of n in A026200. A026166 is built by running the entry's left-right filling process (with finality of position p after stage 2p argued in the docstring), A026200(n) = (s(n)+2)/3 with s(n) the n-th term of A026166 that is 1 mod 3 (in sequence order, as the name says), and a(n) is the least index k >= 1 with A026200(k) = n. My own simulation reproduces A026166, A026200 and the listed terms of A026201 and the recurrence up to n = 600. The proof determines the structure of A026166 and A026200 and inverts it, with no axioms or sorry. Dekking's paper on these left-right filling permutations (JIS 2020, arXiv:2001.08915) explicitly leaves A026166 'to the interested reader', so it does not settle this. Note that this site already proved Barker's conjecture for A026200 itself (oeis-a026200, PR 39327, earlier); A026201 is the inverse permutation of that quasi-linear sequence, so this result is a short consequence of the same structure, hence routine, but it is a different statement. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search, trureturing. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a054149": {
+   "date": "2026-12-15",
+   "pr": 42505,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A054149",
+    "https://oeis.org/A054144"
+   ],
+   "note": "The statement asserts Colin Barker's 2015 recurrence a(n) = 8a(n-1) - 20a(n-2) + 16a(n-3) - 4a(n-4) (stated for n >= 5) and the g.f. x(2x^3-8x^2+6x+1)/(2x^2-4x+1)^2 for a(n) = T(2n-1,n) of Kimberling's array A054144. T is defined by the array's own finite-sum rule (T(n,0) = n, T(n,k) = sum of T(i,j) over 0 <= j <= i-n+k, n-k <= i <= n, with the entry itself contributing 0), rewritten as a well-founded recursion over earlier columns; my own computation of this T reproduces A054144's data and all 22 listed terms of A054149, and the recurrence for n up to 39. The constant term a(0) = T(0,0) = 0 matches the g.f. The proof is a generating-function computation for the array's columns, with no axioms or sorry. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search (only unrelated hits), trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a061341": {
+   "date": "2026-12-15",
+   "pr": 42524,
+   "evidence": [
+    "https://oeis.org/A061341",
+    "https://oeis.org/A061341/b061341.txt"
+   ],
+   "note": "The statement formalizes François Marques's 2021 conjecture that every term of A061341 (numbers not ending in 0 whose cubes are concatenations of at least two cubes, with 0 allowed as a one-digit cube as in the entry's 2272 example) ends in 1, 2, 3, 4, 5, 6 or 8, and that a term ending in 3 has the form 3*10^k + 3 with k >= 2. The disproof exhibits n = 376560000000001569, whose cube is the concatenation of the cubes of 37656, 18828, 0, 3, 2, 1, 0, 0, 6, 4, 2, 0, 0, 0, 1569; it ends in 9. It also gives 338904000000000000523 (ending in 3, not of the form 3*10^k+3) and a term ending in 7. I checked all three concatenations independently. They are built with Marques's own expansion lemma for (a*10^m + b)^3 and a lucky decimal factorization 9*3138^3 = 27|8|1|0|0|216|64|8. The counterexamples are far beyond the b-file (100 terms up to 3.75*10^9, whose last digits are only 1-6), so this is not a data or typo exploit; it is an explicit finite witness, hence routine. Searched the OEIS entry, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. No earlier disproof found as of this review; corrections welcome."
+  },
+  "oeis-a225895": {
+   "date": "2026-12-15",
+   "pr": 42480,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A225895"
+   ],
+   "note": "The statement asserts Colin Barker's 2018 conjectures (the rational g.f. with denominator (1-x)^9 and the equivalent order-9 recurrence for n > 9) for R. H. Hardin's count of n X 3 binary arrays A for which some binary array B with at most one 1 makes A + B have lexicographically nondecreasing rows and columns. The Lean definition follows the entry's wording directly (rows compared lexicographically left to right, columns read top-down, B summing to at most 1), and my own brute force over all pairs (A, B) reproduces the first five terms 7, 33, 145, 545, 1770; the statement docstring reports a transfer check for all 28 listed terms. Hardin's equivalent empirical degree-8 polynomial is not stated, but it is equivalent to the g.f. The proof is a structural count giving the polynomial formula, with no axioms or sorry. Searched the OEIS entry, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search, trureturing and this site's other ids (the n X 2 siblings A225894 and A225976 are different sequences). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a261952": {
+   "date": "2026-12-15",
+   "pr": 42565,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A261952",
+    "https://oeis.org/A261952/a261952.pdf",
+    "https://oeis.org/A249246"
+   ],
+   "note": "The statement asserts Colin Barker's 2015 closed form a(n) = 3(1 - (-1)^n + 6n)/4 (n > 3), the recurrence for n > 6 and the g.f., for Kival Ngaokrajang's triangle-growth sequence (vertex-to-vertex expansion in odd generations, side-to-side in even ones). The Lean model puts side-2 equilateral triangles on the triangular lattice, takes V-V children as point reflections through the three vertices and S-S children as reflections across the three sides, merges duplicates within a generation, and discards candidates whose open interior meets any triangle of earlier generations; that is a direct rendering of the entry's pictorial definition and the overlap rule of its sibling entries, not a derived formula. My own simulation of exactly this model (with an exact separating-axis overlap test) reproduces all 50 listed terms and the closed form to n = 40. The proof describes the growth explicitly, with no axioms or sorry; the result is routine. Searched the OEIS entry and its family (A249246, A261950-A261957, A245094), Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a282535": {
+   "date": "2026-12-15",
+   "pr": 42546,
+   "evidence": [
+    "https://oeis.org/A282535",
+    "https://arxiv.org/abs/0708.1491"
+   ],
+   "note": "The open claim is Marichal's conjecture (arXiv:0708.1491, end of Section 3, cited in the entry) that psi(n), the maximal length of the non-periodic part of the iteration of the counting operator s on n-chains in his set N (n-tuples over {0..n-1} whose components are neither all equal nor all distinct), is unbounded: for any M >= 3 there is n >= 4 with psi(n) >= M. The Lean statement is exactly this: for every M >= 3 there exist n >= 4 and an admissible x (length n, entries < n, neither all equal nor all distinct) such that for all t < M and p > 0 the t-th iterate is not periodic, i.e. Psi(x) >= M. describe n is Marichal's s. The proof constructs long backward orbits by inverting the normalized counting operation on multisets (assigning distinct labels to multiplicities), with no axioms or sorry. Searched the OEIS entry, Marichal's paper and web/arXiv for later work, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a285618": {
+   "date": "2026-12-15",
+   "pr": 42516,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A285618",
+    "https://oeis.org/A285617",
+    "https://github.com/HorneSci/oeis-proofs/blob/main/proofs.md"
+   ],
+   "note": "The open claim is Kimberling's conjecture a(n)/n -> 2 for the positions of 0 in A285617, the fixed point of the morphism 0->11, 1->1000. The statement defines the morphism, the fixed point as the letter at position i of sigma^(i+1)(1) (a prefix-stable iteration since sigma(1) begins with 1), a(n) as the 1-based position of the n-th 0 via Nat.nth, and asserts the real limit a(n)/n -> 2, matching the entry. The morphism is primitive (the image of 1 has 3 zeros and 1 one, the image of 0 has two 1's), with Perron eigenvalue 2, and the classical frequency theorem for primitive substitutions gives frequency of 0 equal to 1/(2); the Lean proof establishes the limit directly from the substitution structure, with no axioms or sorry. Since the value is an immediate instance of that classical theorem, this is routine. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. The repository HorneSci/oeis-proofs lists this limit among 'Kimberling letter-frequency limits' in a commit of 2026-11-29 00:51 UTC, about two hours after our merge (2026-11-28 22:5x UTC), so it does not predate it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a285622": {
+   "date": "2026-12-15",
+   "pr": 42525,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A285622",
+    "https://oeis.org/A285621",
+    "https://github.com/HorneSci/oeis-proofs/blob/main/proofs.md"
+   ],
+   "note": "The open claim is Kimberling's conjecture a(n)/n -> (3+sqrt(5))/2 for the positions of 0 in A285621, the fixed point of the morphism 0->11, 1->1001. The statement defines the morphism, the fixed point as the letter at position i of sigma^(i+1)(1) (a prefix-stable iteration since sigma(1) begins with 1), a(n) as the 1-based position of the n-th 0 via Nat.nth, and asserts the real limit a(n)/n -> (3+sqrt(5))/2, matching the entry. The morphism is primitive (the image of 1 has 2 zeros and 2 ones, the image of 0 has two 1's), with Perron eigenvalue 1+sqrt(5), and the classical frequency theorem for primitive substitutions gives frequency of 0 equal to 1/((3+sqrt(5))/2); the Lean proof establishes the limit directly from the substitution structure, with no axioms or sorry. Since the value is an immediate instance of that classical theorem, this is routine. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. The repository HorneSci/oeis-proofs lists this limit among 'Kimberling letter-frequency limits' in a commit of 2026-11-29 00:51 UTC, about two hours after our merge (2026-11-28 22:5x UTC), so it does not predate it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a285626": {
+   "date": "2026-12-15",
+   "pr": 42535,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A285626",
+    "https://oeis.org/A285625",
+    "https://github.com/HorneSci/oeis-proofs/blob/main/proofs.md"
+   ],
+   "note": "The open claim is Kimberling's conjecture a(n)/n -> (3+sqrt(5))/2 for the positions of 0 in A285625, the fixed point of the morphism 0->11, 1->1010. The statement defines the morphism, the fixed point as the letter at position i of sigma^(i+1)(1) (a prefix-stable iteration since sigma(1) begins with 1), a(n) as the 1-based position of the n-th 0 via Nat.nth, and asserts the real limit a(n)/n -> (3+sqrt(5))/2, matching the entry. The morphism is primitive (the image of 1 has 2 zeros and 2 ones, the image of 0 has two 1's), with Perron eigenvalue 1+sqrt(5), and the classical frequency theorem for primitive substitutions gives frequency of 0 equal to 1/((3+sqrt(5))/2); the Lean proof establishes the limit directly from the substitution structure, with no axioms or sorry. Since the value is an immediate instance of that classical theorem, this is routine. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. The repository HorneSci/oeis-proofs lists this limit among 'Kimberling letter-frequency limits' in a commit of 2026-11-29 00:51 UTC, about two hours after our merge (2026-11-28 22:5x UTC), so it does not predate it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a285662": {
+   "date": "2026-12-15",
+   "pr": 42544,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A285662",
+    "https://oeis.org/A285661",
+    "https://github.com/HorneSci/oeis-proofs/blob/main/proofs.md"
+   ],
+   "note": "The open claim is Kimberling's conjecture a(n)/n -> (3+sqrt(5))/2 for the positions of 0 in A285661, the fixed point of the morphism 0->11, 1->1100. The statement defines the morphism, the fixed point as the letter at position i of sigma^(i+1)(1) (a prefix-stable iteration since sigma(1) begins with 1), a(n) as the 1-based position of the n-th 0 via Nat.nth, and asserts the real limit a(n)/n -> (3+sqrt(5))/2, matching the entry. The morphism is primitive (the image of 1 has 2 zeros and 2 ones, the image of 0 has two 1's), with Perron eigenvalue 1+sqrt(5), and the classical frequency theorem for primitive substitutions gives frequency of 0 equal to 1/((3+sqrt(5))/2); the Lean proof establishes the limit directly from the substitution structure, with no axioms or sorry. Since the value is an immediate instance of that classical theorem, this is routine. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. The repository HorneSci/oeis-proofs lists this limit among 'Kimberling letter-frequency limits' in a commit of 2026-11-29 00:51 UTC, about two hours after our merge (2026-11-28 22:5x UTC), so it does not predate it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a290251": {
+   "date": "2026-12-15",
+   "pr": 42552,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A290251",
+    "https://oeis.org/A063787"
+   ],
+   "note": "The statement asserts all three of Omar E. Pol's 2017 conjectures about A290251 read as an irregular triangle with row lengths A011782: (1) for k > 1 a power of 2, column k lists the positive integers; (2) each column lists consecutive integers from its first entry; (3) for n > 0, row n is the first 2^(n-1) terms of A063787 in reverse order. The triangle indexing (row 0 = a(0), row n = a(2^(n-1)), ..., a(2^n - 1)) and firstRow match the entry's example. a(n) is defined by the entry's formula 1 + (number of 0's in the binary expansion of n) rather than by viabin numbers, and A063787 by its formula A000120(m-1) + 1 rather than by its recurrence a(2^k) = k+1, a(2^k+i) = 1 + a(i). Neither link is proved in Lean, but both are immediate: by the viabin construction the parts are the north steps of the border path, i.e. the 0's of the binary word plus the final north step, and the A063787 formula follows from its recurrence by a one-line induction on k. My own computation agrees with the b-files. Given these, the conjectures are elementary binary-digit facts, so this is routine. Searched the OEIS entries, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub code search, trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a292414": {
+   "date": "2026-12-15",
+   "pr": 42495,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A292414"
+   ],
+   "note": "The open claim is Vaclav Kotesovec's 2018 conjecture log(a(n)) ~ sqrt(2) log(2) n^(3/2), where a(n) = [x^n] prod_{k>=1} (1 + 2^n x^k). The statement defines a(n) as the n-th coefficient of the infinite product in N[[X]] (Pi topology) and asserts exactly this asymptotic equivalence; the proof shows the product is multipliable and that its n-th coefficient equals the finite product's, so the definition is not degenerate. The argument is short: a(n) is the sum over partitions of n into distinct parts of 2^(n * number of parts), the number of parts is at most about sqrt(2n), and the number of such partitions is subexponential, which gives matching upper and lower bounds. Searched the OEIS entry, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search (only unrelated hits), trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a302179": {
+   "date": "2026-12-15",
+   "pr": 42464,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A302179",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL20/Dershowitz/dersh3.html"
+   ],
+   "note": "The open claim is R. J. Mathar's conjectured order-7 D-finite recurrence (Oct 2025). The Lean statement defines a(n) directly as the number of n-step walks with the six unit steps of Z^3 that stay in the octant x, y, z >= 0 and end with x = y = 0 (Dershowitz's type aac, as the entry says), and asserts the recurrence exactly as printed for every n >= 7. My own dynamic program reproduces the listed data and satisfies the recurrence for 7 <= n <= 60. The proof splits into even and odd indices, expresses the counts through binomial/Catalan-type sums and proves low-order recurrences for them, then combines them, with no axioms or sorry. A recurrence for a holonomic sequence with a known Bessel-type e.g.f. (Tebni 2024) is an identity check, so it is routine. Searched the OEIS entry, Tebni's note (which predates the conjecture), Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search, trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a387084": {
+   "date": "2026-12-15",
+   "pr": 42489,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A387084"
+   ],
+   "note": "The open claim is R. J. Mathar's conjectured order-4 D-finite recurrence (Aug 2025). The statement characterizes the g.f. S = B/sqrt(1 + 4(B-1)/5), with B the g.f. of binomial(5n,n) (A001449), as the unique power series with constant term 1 and S^2(1+4B) = 5B^2, which is the defining equation squared with the factor 5 cleared; it asserts existence, uniqueness and the recurrence with Mathar's exact polynomial coefficients for every n >= 4. That matches the entry. The proof derives the recurrence from the algebraic equation, with no axioms or sorry; deriving a recurrence from a known algebraic g.f. is routine. Searched the OEIS entry, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search (only unrelated hits), trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a392211": {
+   "date": "2026-12-15",
+   "pr": 42492,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A392211"
+   ],
+   "note": "The open claim is R. J. Mathar's conjectured order-5 D-finite recurrence (Feb 2026). The statement takes the g.f. as the unique power series S with S(0) = 0 and the entry's quartic (4.a) 25S^4 - 35S^3 + (7+20x)S^2 + (3-14x)S - (3x - 4x^2) = 0, and it also proves that this S satisfies the name's functional equation (3.b), A(x) = (1 - sqrt(1 + 4A(-x) - 4A(-x)^2))/2, with the square root taken with constant term 1. Using (4.a) as the definition is reasonable: the name's equation alone does not fix the odd coefficients (the linear term contributes -A(-x), so odd-degree coefficients cancel), while the quartic has a unique root with S(0)=0 since its linear coefficient has constant term 3, and my own computation of that root reproduces the listed terms. The recurrence is stated with Mathar's exact coefficients for every n >= 5. The proof derives it from the algebraic equation, with no axioms or sorry; this is routine. Searched the OEIS entry, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search (only unrelated hits), trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -78851,6 +79010,14 @@
     "https://oeis.org/A110665"
    ],
    "reason": "The array of A110665 is defined by a(m,0)=0 and a(m,n)=a(m-1,n)+a(m,n-1), with the first row a(0,n) chosen so that a(n,n)=n for all n (equivalently a(0,n) = n - sum_k C(2n-k-1,n-1) a(0,k)). The Lean statement does not use this definition. It hard-codes the first row as a(0,n) = n*A010892(n), the formula Adams-Watters gave in A110665, and never proves in Lean that this row satisfies a(n,n)=n. My own check agrees for n < 80, but that does not count. With the derived row, Mathar's g.f. for row 3 follows at once from Adams-Watters's g.f. for row 0 divided by (1-x)^3, and the proof just checks coefficients modulo 6. The link to the actual definition, which carries the substance, is not stated."
+  },
+  "oeis-a072134": {
+   "date": "2026-12-15",
+   "pr": 42520,
+   "evidence": [
+    "https://oeis.org/A072134"
+   ],
+   "reason": "The entry defines A072134 by a greedy rule: start from the natural numbers minus the powers of 2 and skip every number that is a sum of distinct earlier entries. The Lean statement does not formalize that rule; it defines a(n) directly by the formula-section description 'the union of {3,6}, v(k) with v(0)=5, v(k)=3v(k-1)+2, and v(k)+2', and the docstring says so explicitly. That description is unreferenced and unproved in the entry, and the link between it and the greedy definition is exactly the nontrivial content. Given the description, Barker's three conjectures (g.f., closed form, recurrence) are trivial algebra, which is all the 60-line proof does (v(k) = 6*3^k - 1). So the actual open content, that the greedy sequence has this form and hence satisfies Barker's formulas, is not stated."
   }
  },
  "known": {
@@ -119981,6 +120148,64 @@
     "https://github.com/mindscanlabs/NAI-track-record/blob/main/hardin-sumsets/hardin-sumsets.pdf"
    ],
    "reason": "The statement is faithful (a brute force gives 1, 25, 821, 8361, 57625). However, Mikhail Smirnov's preprint 'Hardin's arrangements in which every number is a sum of others: formulas and sumsets' (October 2026, linked from A183884 since Nov 05 2026, before our merge on Nov 28) already proves Kotesovec's closed form and Barker's conjectures for A183879 (q = 5), along with the rest of the family. The companion README marks A183879 'proved'. The method is a computer-assisted exact derivation (residue-count profile reduction, then an exact exponential-polynomial sum)."
+  },
+  "oeis-a286182": {
+   "date": "2026-12-15",
+   "pr": 42468,
+   "evidence": [
+    "https://oeis.org/A286182",
+    "https://doi.org/10.1002/jgt.22643",
+    "https://arxiv.org/abs/2511.01319"
+   ],
+   "reason": "The statement is faithful (the prism graph C_n x K_2 is defined correctly, including the degenerate n = 1, 2 cases; my brute force reproduces a(1..9)), and it asserts the entry's three conjectures: the order-6 recurrence, Weisstein's closed form a(n) = A002203(n) + 3n A000129(n) - 3n + 1, and Barker's g.f. But the closed form was already proved by A. Vince, 'The average size of a connected vertex set of a graph - explicit formulas and open problems', J. Graph Theory 97 (2020) 82-103, who gives N(C_n x P_2) = 1 - 3n + 2 beta(n) + 3n betabar(n) with Pell numbers betabar and Pell-Lucas numbers beta = A002203/2, as quoted in Ma, Jin and Zhang, arXiv:2511.01319 (Nov 2025). The recurrence and g.f. follow immediately from the closed form, and n = 1, 2 are finite checks. The PR number 42468 is inferred from the merge order and I could not verify it (no access to the repository's PR history)."
+  },
+  "oeis-a304312": {
+   "date": "2026-12-15",
+   "pr": 42426,
+   "evidence": [
+    "https://oeis.org/A304312",
+    "https://oeis.org/A342202",
+    "https://www.researchgate.net/publication/268532943_Enumeration_of_non-isomorphic_strongly_connected_automata",
+    "https://oeis.org/A006689/a006689_1.pdf",
+    "https://oeis.org/A006691"
+   ],
+   "reason": "The statement is faithful: for the unique F with F(0)=1 and [x^n] exp(n^2 x)/F(x) = 0 for n >= 1, it asserts [x^(n-1)] F'/F = S(n,2)/(n-1)!, where S(n,2) is the number of labeled strongly connected n-state automata with 2 inputs, which is Hanna's conjecture with 'connected' read as strongly connected, as P. Hadjicostas explains in A006691 (related entry: A006691/A027834); my own check reproduces the listed terms. But the conjecture is an immediate consequence of published results that predate the merge by years. (1) The proof in OEIS A342202 (P. Hadjicostas, 2021) shows that the row-2 o.g.f. A(x) = sum_k T(2,k) x^k with T(2,k) = k^(2k)/k! - sum_{s=1}^{k-1} k^(2s)/s! T(2,k-s) satisfies [x^k] exp(k^2 x)(1 - A(x)) = 0, so Hanna's F is 1/(1 - A(x)). (2) Liskovets (1971, Theorem 2, for any number of inputs; also Robinson 1985), as recorded in A342202, gives S(k) = T(k) k! + sum_{t=1}^{k-1} C(k-1,t-1) T(k-t)(k-t)! S(t). Dividing by (k-1)! this reads s_k = k T(k) + sum_t T(k-t) s_t with s_k = S(k)/(k-1)!, i.e. sum_k s_k x^k = x A'(x)/(1 - A(x)) = x F'(x)/F(x), which is exactly the conjecture. I checked numerically that this recurrence reproduces the listed terms. The OEIS entry still calls it a conjecture, but the identity is a one-line generating-function step from these sources, so the Lean proof (a general theorem main_general for all input counts, used for k = 2) is a new formalization of a known fact rather than a new result. If the owner considers an unstated corollary of published results as new, this should be confirmed instead."
+  },
+  "oeis-a304313": {
+   "date": "2026-12-15",
+   "pr": 42431,
+   "evidence": [
+    "https://oeis.org/A304313",
+    "https://oeis.org/A342202",
+    "https://www.researchgate.net/publication/268532943_Enumeration_of_non-isomorphic_strongly_connected_automata",
+    "https://oeis.org/A006689/a006689_1.pdf",
+    "https://oeis.org/A006691"
+   ],
+   "reason": "The statement is faithful: for the unique F with F(0)=1 and [x^n] exp(n^3 x)/F(x) = 0 for n >= 1, it asserts [x^(n-1)] F'/F = S(n,3)/(n-1)!, where S(n,3) is the number of labeled strongly connected n-state automata with 3 inputs, which is Hanna's conjecture with 'connected' read as strongly connected, as P. Hadjicostas explains in A006691 (related entry: A006692); my own check reproduces the listed terms. But the conjecture is an immediate consequence of published results that predate the merge by years. (1) The proof in OEIS A342202 (P. Hadjicostas, 2021) shows that the row-3 o.g.f. A(x) = sum_k T(3,k) x^k with T(3,k) = k^(3k)/k! - sum_{s=1}^{k-1} k^(3s)/s! T(3,k-s) satisfies [x^k] exp(k^3 x)(1 - A(x)) = 0, so Hanna's F is 1/(1 - A(x)). (2) Liskovets (1971, Theorem 2, for any number of inputs; also Robinson 1985), as recorded in A342202, gives S(k) = T(k) k! + sum_{t=1}^{k-1} C(k-1,t-1) T(k-t)(k-t)! S(t). Dividing by (k-1)! this reads s_k = k T(k) + sum_t T(k-t) s_t with s_k = S(k)/(k-1)!, i.e. sum_k s_k x^k = x A'(x)/(1 - A(x)) = x F'(x)/F(x), which is exactly the conjecture. I checked numerically that this recurrence reproduces the listed terms. The OEIS entry still calls it a conjecture, but the identity is a one-line generating-function step from these sources, so the Lean proof (a general theorem main_general for all input counts, used for k = 3) is a new formalization of a known fact rather than a new result. If the owner considers an unstated corollary of published results as new, this should be confirmed instead."
+  },
+  "oeis-a304314": {
+   "date": "2026-12-15",
+   "pr": 42439,
+   "evidence": [
+    "https://oeis.org/A304314",
+    "https://oeis.org/A342202",
+    "https://www.researchgate.net/publication/268532943_Enumeration_of_non-isomorphic_strongly_connected_automata",
+    "https://oeis.org/A006689/a006689_1.pdf",
+    "https://oeis.org/A006691"
+   ],
+   "reason": "The statement is faithful: for the unique F with F(0)=1 and [x^n] exp(n^4 x)/F(x) = 0 for n >= 1, it asserts [x^(n-1)] F'/F = S(n,4)/(n-1)!, where S(n,4) is the number of labeled strongly connected n-state automata with 4 inputs, which is Hanna's conjecture with 'connected' read as strongly connected, as P. Hadjicostas explains in A006691 (related entry: no separate OEIS entry); my own check reproduces the listed terms. But the conjecture is an immediate consequence of published results that predate the merge by years. (1) The proof in OEIS A342202 (P. Hadjicostas, 2021) shows that the row-4 o.g.f. A(x) = sum_k T(4,k) x^k with T(4,k) = k^(4k)/k! - sum_{s=1}^{k-1} k^(4s)/s! T(4,k-s) satisfies [x^k] exp(k^4 x)(1 - A(x)) = 0, so Hanna's F is 1/(1 - A(x)). (2) Liskovets (1971, Theorem 2, for any number of inputs; also Robinson 1985), as recorded in A342202, gives S(k) = T(k) k! + sum_{t=1}^{k-1} C(k-1,t-1) T(k-t)(k-t)! S(t). Dividing by (k-1)! this reads s_k = k T(k) + sum_t T(k-t) s_t with s_k = S(k)/(k-1)!, i.e. sum_k s_k x^k = x A'(x)/(1 - A(x)) = x F'(x)/F(x), which is exactly the conjecture. I checked numerically that this recurrence reproduces the listed terms. The OEIS entry still calls it a conjecture, but the identity is a one-line generating-function step from these sources, so the Lean proof (a general theorem main_general for all input counts, used for k = 4) is a new formalization of a known fact rather than a new result. If the owner considers an unstated corollary of published results as new, this should be confirmed instead."
+  },
+  "oeis-a304315": {
+   "date": "2026-12-15",
+   "pr": 42451,
+   "evidence": [
+    "https://oeis.org/A304315",
+    "https://oeis.org/A342202",
+    "https://www.researchgate.net/publication/268532943_Enumeration_of_non-isomorphic_strongly_connected_automata",
+    "https://oeis.org/A006689/a006689_1.pdf",
+    "https://oeis.org/A006691"
+   ],
+   "reason": "The statement is faithful: for the unique F with F(0)=1 and [x^n] exp(n^5 x)/F(x) = 0 for n >= 1, it asserts [x^(n-1)] F'/F = S(n,5)/(n-1)!, where S(n,5) is the number of labeled strongly connected n-state automata with 5 inputs, which is Hanna's conjecture with 'connected' read as strongly connected, as P. Hadjicostas explains in A006691 (related entry: no separate OEIS entry); my own check reproduces the listed terms. But the conjecture is an immediate consequence of published results that predate the merge by years. (1) The proof in OEIS A342202 (P. Hadjicostas, 2021) shows that the row-5 o.g.f. A(x) = sum_k T(5,k) x^k with T(5,k) = k^(5k)/k! - sum_{s=1}^{k-1} k^(5s)/s! T(5,k-s) satisfies [x^k] exp(k^5 x)(1 - A(x)) = 0, so Hanna's F is 1/(1 - A(x)). (2) Liskovets (1971, Theorem 2, for any number of inputs; also Robinson 1985), as recorded in A342202, gives S(k) = T(k) k! + sum_{t=1}^{k-1} C(k-1,t-1) T(k-t)(k-t)! S(t). Dividing by (k-1)! this reads s_k = k T(k) + sum_t T(k-t) s_t with s_k = S(k)/(k-1)!, i.e. sum_k s_k x^k = x A'(x)/(1 - A(x)) = x F'(x)/F(x), which is exactly the conjecture. I checked numerically that this recurrence reproduces the listed terms. The OEIS entry still calls it a conjecture, but the identity is a one-line generating-function step from these sources, so the Lean proof (a general theorem main_general for all input counts, used for k = 5) is a new formalization of a known fact rather than a new result. If the owner considers an unstated corollary of published results as new, this should be confirmed instead."
   }
  },
  "reviewed": "2026-12-15"
