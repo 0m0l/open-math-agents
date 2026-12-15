@@ -88,7 +88,8 @@ hf_hold 42 "$M" "$W"
 # Drive the actual worker. A hold creates no verdict, a verified acceptance
 # reaches record exactly once, and neither path starts the original sandbox.
 export BATCH_DEADLINE=$(( $(date +%s) + 60 ))
-read_open_refs() { return 1; }
+read_open_refs() { :; }
+describe() { :; }
 refresh_worker_main() { return 1; }
 load_worker_routes() { DESCRIBE_MORE=0; }
 prepare() { fixture "$1"; return 1; }

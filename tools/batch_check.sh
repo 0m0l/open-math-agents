@@ -1302,7 +1302,7 @@ reuse_hf_check() {  # work dir, PR, head, whether census history is partial
 
 worker() {
   declare -A LANE_ITEM=() LANE_PID=() LANE_T0=()
-  local LAST_MAIN=0 LAST_MAIN_ATTEMPT=0 LAST_REFS=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
+  local LAST_MAIN=0 LAST_MAIN_ATTEMPT=0 LAST_REFS=0 refs_ok=0 EXTRA_UNTIL=0 L PICKS=0 active occupied
   local receipt_refresh_at=0 degraded=0 probes_left=0
   if [[ -e "${BATCH_CENSUS:-/mnt/oma/census}/rejection-gaps.tsv" ]]; then
     degraded=1
@@ -1384,9 +1384,11 @@ worker() {
     # every 10 minutes: each listing is ~220k refs (~14 MB) per shard. 1 Dec: 15 s made ~70 full listings a minute,
     # 60 s still ~64 with every shard running, while GitHub was failing and ~20 pull requests an hour were opened.
     if [ $(( NOW - LAST_REFS )) -ge 600 ]; then
-      if read_open_refs; then describe; fi
+      if read_open_refs; then refs_ok=1; describe; else refs_ok=0; fi
       LAST_REFS=$(date -u +%s)   # after the pass: a long describe is still followed by a full checking interval
     fi
+    # Keep the last complete snapshot for bookkeeping, but only select work after a successful refresh.
+    if (( ! refs_ok )); then sleep 5; continue; fi
     local PICK P H M
     PICK=$(pick "$PICKS")
     if [ -z "$PICK" ]; then

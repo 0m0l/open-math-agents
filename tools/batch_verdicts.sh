@@ -11,6 +11,8 @@
 # START (unix time the merger started).
 set -uo pipefail
 D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
+# Concurrent queue cleanup must not infer a moved head from the previous poll while this one stalls.
+: > "$D/refs.txt" || exit 1
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
@@ -64,7 +66,7 @@ if (( limit > 0 )) && timeout -k 5 "$limit" git ls-remote "https://github.com/$R
   mv -f "$D/refs.tmp" "$D/refs.txt" || : > "$D/refs.txt"
 else
   echo "batch: pull refs unavailable, using ordinary artifact fallback" >&2
-  rm -f "$D/refs.tmp"; : > "$D/refs.txt"
+  rm -f "$D/refs.tmp"
 fi
 python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
 import datetime, glob, json, os, re, sys, tempfile
