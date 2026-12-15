@@ -241,6 +241,9 @@ check_size(RF, GOOD_RED, 512)
 limits = test_tools / "large_proofs.txt"
 limits.write_text(f"{P['id']} 1024\n{RED}.H2 1024\n")
 check_size(PF, GOOD_PROOF, 1024)
+# An oversized exception still stops at the existing 4 MiB ceiling.
+limits.write_text(f"{P['id']} 8192\n{RED}.H2 1024\n")
+check_size(PF, GOOD_PROOF, 4096)
 
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
 assert missing_step["missingPrerequisite"] == RF
