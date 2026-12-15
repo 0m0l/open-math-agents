@@ -313,3 +313,20 @@ test("buckets: every handle in range, case does not matter to the caller", () =>
   assert.ok(!needsEscrow([{ problem_id: "P1.thm.R1.H2", points: 0 }, { problem_id: "P1.thm", points: 9 }]));
   assert.ok(!needsEscrow(undefined));
 });
+
+test("an interrupted sweep cannot permanently starve later buckets", async () => {
+  const s = scenarios[0];
+  KV.clear();
+  const starts = new Set();
+  for (let run = 0; run < 5; run++) {
+    clock += K.PUBLISH_MS + 1;
+    const meta = KV.get("pslice:v1:meta");
+    KV.clear();
+    if (meta) KV.set("pslice:v1:meta", meta);
+    assert.ok(await K.publishProfileSlices(s.world, s.dbSolved, s.extra, s.entries));
+    const written = [...KV.keys()].filter((k) => k.startsWith("pslice:v1:b"));
+    assert.equal(written.length, BUCKETS);
+    starts.add(written[0]);
+  }
+  assert.equal(starts.size, 5);
+});

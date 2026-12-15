@@ -104,6 +104,10 @@ rej="$T/out/rej.tsv"
 grep -q "^11	$H1	" "$rej"                       # the rejection, as before
 grep -q "^12	$H2	" "$rej" && grep -q "^13	$H3	" "$rej"   # the acceptances: skipped by the shards
 ! grep -q "^14	" "$rej"                           # older than the look-back for green runs
+# Success must be distinguishable from rejection, even after the next checkpoint.
+grep -q "^12	$H2	.*	green$" "$rej"
+grep -q "^12	$H2	.*	green$" "$T/out/done.tsv"
+! grep -q "^11	$H1	" "$T/out/done.tsv"
 # 15-minute slices, newest first: the failure listing reaches back 6 h before the cursor, the success listing 1 h
 grep 'status=failure' "$T/calls" | head -n 1 | grep -q "created=$(iso $((now - 900)))..$(iso "$now")"
 grep 'status=failure' "$T/calls" | tail -n 1 | grep -q "created=$(iso $((cursor - 21600)))..$(iso $((cursor - 21600 + 900)))"

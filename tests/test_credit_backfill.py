@@ -406,6 +406,9 @@ class Backfill(unittest.TestCase):
         entry = json.loads((self.root / "run/ledger.jsonl").read_text())
         self.assertEqual((entry["pr"], entry["handle"], entry["kind"], entry["polarity"], entry["agent"]),
                          (301, "prover", "proof", "disproof", "claude-code"))
+        # the merge time goes with the credit (the site scores it at that time), the same as the ledger line's
+        self.assertRegex(sent["mergedAt"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+        self.assertEqual(sent["mergedAt"], entry["merged_at"])
         self.assertEqual(self.state().splitlines(), ["id real", "301 done 1 ok"])
         # the only GitHub call was the one GraphQL read
         self.assertEqual(len((self.root / "gh_calls.all").read_text().splitlines()), 1)
