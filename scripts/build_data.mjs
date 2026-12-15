@@ -150,11 +150,19 @@ const ELSEWHERE = Object.assign(
 );
 const OVERRIDE_SOLVED = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
 const settledElsewhere = (id) => REVIEW_KNOWN.has(id) || id in ELSEWHERE || OVERRIDE_SOLVED.has(id);
+// An entry with "from" (ISO time, set no earlier than the deploy that lists it) keeps the open-problem points for
+// work merged before then (lib/points.ts `was`): work already credited on the problem never loses points.
 let dropped = 0, relabelled = 0;
+const WAS = {};
 const all = [...core, ...mo].flatMap((p) => {
   if (!settledElsewhere(p.id) || (p.kind !== "open" && p.kind !== "unformalized")) return [p];
   if (p.kind === "unformalized") { dropped++; return []; }
   relabelled++;
+  const from = ELSEWHERE[p.id]?.from;
+  if (from && !REVIEW_KNOWN.has(p.id) && !OVERRIDE_SOLVED.has(p.id)) {
+    if (Number.isNaN(Date.parse(from))) throw new Error(`settled_elsewhere ${p.id}: bad "from" ${from}`);
+    WAS[p.id] = [p.kind, new Date(from).toISOString()];
+  }
   return [{ ...p, kind: "known", category: "already solved elsewhere", settledElsewhere: ELSEWHERE[p.id] ?? null }];
 });
 console.log(`solved elsewhere: ${relabelled} open problems relabelled known results, ${dropped} unformalized ones no longer listed`);
@@ -222,15 +230,24 @@ const KINDS = ["open", "known", "warmup", "unformalized"];
 // statement merged) must not change the bucket count, or every bucket row changes and the incremental D1 import
 // (scripts/d1sync.mjs) rewrites all of them. Buckets hold a little under 20 questions as questions move out.
 const MO_BUCKETS = Math.max(1, Math.ceil(e3.rows.length / 20));
-// id, title, source index, kind index, fields, tags, difficulty, fame, prize, forumPosts, erdos, decl, shard (0 core, 1 MathOverflow)
+// Intern field lists once at build time. An absent declaration means empty, null repeats the id.
+const fieldLists = [], fieldIndex = new Map();
+function fieldKey(fields) {
+  const key = JSON.stringify(fields);
+  if (!fieldIndex.has(key)) { fieldIndex.set(key, fieldLists.length); fieldLists.push(fields); }
+  return fieldIndex.get(key);
+}
 // Statement excerpts are not kept in memory: list pages read them from D1 for the rows they show.
 const rows = all.map((p) => [
-  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), p.fields ?? [], [], p.difficulty, p.fame, // tags: searched in D1, not kept in memory
-  p.prize ?? null, p.forumPosts ?? 0, p.erdos ?? null, p.decl ?? "", p.qid ? 1 : 0,
+  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), fieldKey(p.fields ?? []), p.difficulty, p.fame,
+  p.forumPosts ?? 0, p.qid ? 1 : 0,
+  ...(p.prize != null || p.erdos != null || p.decl ? [p.prize ?? null, p.erdos ?? null, p.decl === p.id ? null : p.decl ?? ""] : []),
 ]);
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
-  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
+  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, fieldLists, rows,
+  // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
+  ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));
 
 // ---- variant_states.json ------------------------------------------------------------------------------
@@ -242,29 +259,38 @@ const variantStates = {};
 for (const p of core) if (/\.variants?\./.test(p.id) && p.erdosState) variantStates[p.id] = p.erdosState;
 fs.writeFileSync(path.join(ROOT, "data", "gen", "variant_states.json"), JSON.stringify(variantStates));
 
+// A UTF-16 limit can land between the two halves of a single symbol.
+function prefix(text, limit) {
+  return text.slice(0, text.codePointAt(limit - 1) > 0xffff ? limit - 1 : limit);
+}
+
 // ---- public/map-data.json (static: the map's layout never depends on live data) -----------------------
 const solvedNow = new Set(overrides.filter((o) => o.status === "solved").map((o) => o.id));
-const mapRows = all.filter((p) => !solvedNow.has(p.id)).map((p) => [p.id, p.title.slice(0, cut(p.title, 70)), sources.indexOf(p.source), KINDS.indexOf(p.kind), p.difficulty]);
+const mapRows = all.filter((p) => !solvedNow.has(p.id)).map((p) => [p.id, prefix(p.title, 70), sources.indexOf(p.source), KINDS.indexOf(p.kind), p.difficulty]);
 fs.writeFileSync(path.join(ROOT, "public", "map-data.json"), JSON.stringify({ sources, rows: mapRows }));
 
 // ---- catalog.sql ---------------------------------------------------------------------------------------
 // D1 caps one SQL statement at 100 KB, so long values are split into parts of at most 12,000 characters (36 KB of UTF-8 at worst).
 const q = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 const PART = 12000;
-// JavaScript offsets count UTF-16 code units. Never encode half a surrogate pair into SQL.
-function cut(s, end) {
-  return /[\ud800-\udbff]/.test(s.charAt(end - 1)) && /[\udc00-\udfff]/.test(s.charAt(end)) ? end - 1 : end;
-}
-function parts(s) {
+function parts(text) {
   const chunks = [];
-  let i = 0;
   do {
-    const end = cut(s, i + PART);
-    chunks.push(s.slice(i, end));
-    i = end;
-  } while (i < s.length);
+    const chunk = prefix(text, PART);
+    chunks.push(chunk);
+    text = text.slice(chunk.length);
+  } while (text);
   return chunks;
 }
+
+// --if-changed compares versions before it sees any rows. Include the exact
+// SQL bytes of this partition, including newlines but excluding the version itself.
+function contentHash(rows) {
+  const hash = createHash("sha256");
+  for (const row of rows) hash.update(row).update("\n");
+  return hash.digest("hex");
+}
+
 const out = [
   "DROP TABLE IF EXISTS problem;", "DROP TABLE IF EXISTS fts;", "DROP TABLE IF EXISTS upstream_file;",
   "CREATE TABLE problem (id TEXT NOT NULL, part INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (id, part));",
@@ -279,18 +305,10 @@ for (const p of core) {
   for (const k of DETAIL) if (p[k] !== undefined && p[k] !== null && p[k] !== "") d[k] = p[k];
   parts(JSON.stringify(d)).forEach((s, i) => out.push(`INSERT INTO problem VALUES (${q(p.id)}, ${i}, ${q(s)});`));
   const extraText = [p.source, ...(p.fields ?? []), ...(p.tags ?? []), p.erdos ? `erdos ${p.erdos} erdős ${p.erdos}` : ""].join(" ");
-  const text = (p.statement ?? "").replace(/[\\${}_^]/g, " ");
-  out.push(`INSERT INTO fts (id, title, statement, decl, extra) VALUES (${q(p.id)}, ${q(p.title)}, ${q(text.slice(0, cut(text, PART)))}, ${q((p.decl ?? "").replace(/[._]/g, " "))}, ${q(extraText)});`);
+  out.push(`INSERT INTO fts (id, title, statement, decl, extra) VALUES (${q(p.id)}, ${q(p.title)}, ${q(prefix((p.statement ?? "").replace(/[\\${}_^]/g, " "), PART))}, ${q((p.decl ?? "").replace(/[._]/g, " "))}, ${q(extraText)});`);
 }
 const files = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(ROOT, "data", "fc_files.json.gz"))).toString("utf8"));
 for (const [p, content] of Object.entries(files)) parts(content).forEach((s, i) => out.push(`INSERT INTO upstream_file VALUES (${q(p)}, ${i}, ${q(s)});`));
-// --if-changed checks this value before comparing rows. Same-size corrections
-// must invalidate the affected part even when no problems were added.
-function contentHash(rows) {
-  const hash = createHash("sha256");
-  for (const row of rows) hash.update(row).update("\n");
-  return hash.digest("hex");
-}
 const version = `${catalog.meta.upstreamCommit.slice(0, 12)}-${core.length}-${Object.keys(statements).length}-${contentHash(out)}`;
 out.push(`INSERT OR REPLACE INTO meta VALUES ('version', ${q(version)});`);
 fs.writeFileSync(path.join(ROOT, "data", "gen", "catalog.sql"), out.join("\n") + "\n");

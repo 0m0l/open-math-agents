@@ -168,7 +168,46 @@ case "${1:-}" in
       (( shard > 0 )) || sweep_only=1
       (( shard > 0 )) || echo "$(date -u +%H:%M:%S) shard 0: credit sweeps only (BATCH_SWEEP_ALONE=1); the batches go to shards 1-$(( shards - 1 ))" >&2
     fi
+    # SITE_CLAIM_SHARDS (batch-pr.yml: the variable SHARD_SITE_SHARDS, default "0"): the shards that take site claims,
+    # a comma list, or "all" (as before). 12 Dec: shards 1-5 spent 31.8% of their loop time in site claims for ~4.7
+    # proofs per shard-hour, while the 4 site lanes took the site's queue; shard 0 (sweeping alone, no batch of its own)
+    # still claims, so the files only a runner with Lean may check (needsLocal) keep draining.
+    # (spaces or commas between the numbers; "all" or "none" in any case; any other value: a warning, and every shard
+    # claims, as before, so a typo never stops the site's claims on every shard)
+    site_shards=${SITE_CLAIM_SHARDS:-all}; site_shards=${site_shards,,}; site_shards=$(tr -s ' ,\t' ',,,' <<< "$site_shards")
+    site_shards=${site_shards#,}; site_shards=${site_shards%,}
+    if [[ ! $site_shards =~ ^(all|none|[0-9]+(,[0-9]+)*)$ ]]; then
+      echo "$(date -u +%H:%M:%S) SITE_CLAIM_SHARDS='${SITE_CLAIM_SHARDS:-}' is not a list of shards: every shard claims" >&2
+      site_shards=all
+    fi
+    if [[ $site_shards != all && ,$site_shards, != *",$shard,"* ]]; then
+      SITE_CLAIMS_PER_PASS=0
+      echo "$(date -u +%H:%M:%S) shard $shard: no site claims (SITE_CLAIM_SHARDS=$site_shards); its time goes to the batches" >&2
+    fi
+    # The open-batch map (build_open_paths) is built every pass, as before (with one listing of the heads, no longer 32,
+    # tools/batch_lib.sh); a build that fails keeps the last good one, cut to the batches still on this pass's list, and
+    # never handed to the site's claims (BATCH_OPEN_PATHS_AT=0). No pass starts with under BATCH_PASS_MIN_LEFT (900)
+    # seconds left. 13 Dec (run 49097179624): 3 of 4 builds in shard 3 ended "main could not be fetched" and the pass
+    # went on with no map at all; the last pass of shards 2 and 3 started 3-4 minutes before the loop's end and built
+    # its map for ~55 minutes after it, checking nothing, while the other shards and the next loop waited. (A map is not
+    # reused by age: batches opened since it was built are not in it, so between two of them the first filer would lose
+    # its precedence; a kept map after a failed build only adds checks against batches still open.)
+    map_ok_at=0
+    pass_min_left=${BATCH_PASS_MIN_LEFT:-900}; [[ $pass_min_left =~ ^[0-9]{1,6}$ ]] || pass_min_left=900; pass_min_left=$(( 10#$pass_min_left ))
+    keep_last_map() {  # the last good map, less the batches no longer on this pass's list ($BC.queue)
+      local x
+      awk -F'\t' 'FILENAME == ARGV[1] { split($0, f, /[ \t]+/); if (f[1] ~ /^[1-9][0-9]*$/) open[f[1]] = 1; next }
+        ($2 in open)' "$BC.queue" "$BC.open-paths.good" > "$BC.open-paths" || return 1
+      for x in .missing .nohead; do
+        awk 'FILENAME == ARGV[1] { split($0, f, /[ \t]+/); open[f[1]] = 1; next } ($1 in open)' \
+          "$BC.queue" "$BC.open-paths.good$x" > "$BC.open-paths$x" || return 1
+      done
+      : > "$BC.open-paths.partial"   # (the batches opened since are not in it)
+    }
     while (( $(date +%s) < end )); do
+      if (( ! first_pass && end - $(date +%s) < pass_min_left )); then
+        echo "$(date -u +%H:%M:%S) under ${pass_min_left}s of the loop left: no new pass" >&2; break
+      fi
       maybe_sweep
       pass_start=$(date +%s)
       # (the list is handed to the site's lane of this pass with its start time, tools/site_batch.sh: GitHub's search
@@ -179,8 +218,22 @@ case "${1:-}" in
       else echo "the open batches could not all be listed: none this pass" >&2; fi
       # every open batch's files (one git fetch), for the filing order between batches: an earlier batch from someone
       # else with the same file goes first. Unreadable: the batches of this pass wait (BATCH_OPEN_PATHS=unavailable).
-      export BATCH_OPEN_PATHS="$BC.open-paths"
-      build_open_paths "$BC.queue" "$BC.open-paths" || { BATCH_OPEN_PATHS=unavailable; echo "the open batches could not be read this pass: the filing order between batches is not checked" >&2; }
+      export BATCH_OPEN_PATHS="$BC.open-paths" BATCH_OPEN_PATHS_AT=0
+      if build_open_paths "$BC.queue" "$BC.open-paths"; then
+        # (when it was built, from this pass's list $SITE_OPEN_QUEUE: this pass's site claims use it as it is when it is
+        # whole, tools/site_batch.sh, instead of building it again)
+        BATCH_OPEN_PATHS_AT=$(date +%s)
+        # (kept for a later pass whose build fails; not from an empty list: shared_open_batches leaves the list empty
+        # when it could not be read, and an empty map would replace the last good one)
+        if [[ -s $BC.queue ]]; then
+          map_ok_at=$BATCH_OPEN_PATHS_AT
+          for x in "" .missing .nohead; do cp -f "$BC.open-paths$x" "$BC.open-paths.good$x" || map_ok_at=0; done
+        fi
+      elif (( map_ok_at > 0 )) && keep_last_map; then
+        echo "the open batches could not be read this pass: the map from $(date -u -d "@$map_ok_at" +%H:%M:%S) kept (its batches still open)" >&2
+      else
+        BATCH_OPEN_PATHS=unavailable; echo "the open batches could not be read this pass: the filing order between batches is not checked" >&2
+      fi
       if (( sweep_only )); then cp -f "$BC.queue" "$BC.order"; BLOCKERS=0   # (it takes no batch: no blockers asked for)
       else blockers_order "$BC.queue" "$BC.order"; fi
       did=0; declare -A this_pass=(); li=0; blk_taken=0; ord_taken=0
@@ -290,7 +343,7 @@ case "${1:-}" in
       fi
       group_tried "$tip" || { echo "$(date -u +%H:%M:%S) the push could not be noted: not pushed" >&2; sleep 5; continue; }
       if out=$(timeout -k 5 "$merger_push_s" git -C "$WS" "${auth[@]}" push -q origin "$tip:refs/heads/main" 2>&1) ||
-         [[ $(timeout 15 git -C "$WS" ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) == "$tip" ]]; then
+         [[ $(timeout 15 git -C "$WS" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$tip" ]]; then
         merged=1; break
       fi
       echo "$(date -u +%H:%M:%S) group push $attempts refused: $(printf '%s' "$out" | grep -E 'rejected|error|remote:' | head -2 | tr '\n' ' ' | cut -c1-200)" >&2
@@ -749,7 +802,7 @@ if (( accepted_any && ! DRY_RUN && ! CREDIT_ONLY && ! SAVED )); then
     merger_push_s=150
     if (( ${yield_waits:-0} < 90 )) && land_yield_capped && ! merger_push_ok "$LIVE"; then land_yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the landing was prepared: not pushed"; try=$(( try - 1 )); continue; fi
     if out=$(timeout -k 5 "$merger_push_s" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); then MERGED=$C; break; fi
-    if [[ $(timeout 15 "${G[@]}" ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; then MERGED=$C; break; fi
+    if [[ $(timeout 15 "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; then MERGED=$C; break; fi
     log "push $try refused: $(printf '%s' "$out" | grep -E 'rejected|error|remote:' | head -2 | tr '\n' ' ' | cut -c1-200)"
     if printf '%s' "$out" | grep -qiE 'fetch first|non-fast-forward|cannot lock ref|incorrect old value|failed to update ref'; then
       sleep $(( 1 + RANDOM % 3 ))   # another push landed first: again at once on the new main
@@ -921,10 +974,27 @@ if (( HEAD_MOVED )) && [[ -n ${BATCH_MOVED_DIR:-} ]]; then
   CLOSE_MOVED=1
   printf '\nThis batch changed three times while it waited, so it is closed: please send a new batch and do not push to it while it waits.\n' >> "$BC/report.md"
 fi
-jq -n --rawfile b "$BC/report.md" '{body: $b}' > "$BC/comment.json"
+# A timeout or a lost response may follow a successful POST. Give this publication a
+# unique receipt so an older identical report cannot stand in for the missing reply.
+receipt=$(python3 -I -c 'import uuid; print(uuid.uuid4().hex)') || die "cannot identify the report"
+jq -n --rawfile b "$BC/report.md" --arg id "$receipt" '{body: ($b + "\n<!-- batch-report " + $id + " -->")}' \
+  > "$BC/comment.json" || die "cannot prepare the report"
+comments="repos/$REPO/issues/$PR/comments"
 for t in 1 2 3 4; do
-  timeout 60 gh api -X POST "repos/$REPO/issues/$PR/comments" --input "$BC/comment.json" >/dev/null 2>&1 && break
-  sleep $(( 10 * t ))
+  timeout 60 gh api --include -X POST "$comments" --input "$BC/comment.json" > "$BC/response" 2>/dev/null && break
+  # Only an explicit refusal is safe to retry. Match gh's status line, never text in the body.
+  if [[ $(head -n 1 "$BC/response") =~ ^HTTP/[0-9.]+[[:space:]]+(400|401|403|404|413|422|429)([[:space:]]|$) ]]; then
+    if (( t == 4 )); then echo "::warning::#$PR report refused after $t attempts" >&2; break; fi
+    sleep $(( 10 * t )); continue
+  fi
+  if id=$(timeout 60 gh api --paginate "$comments?per_page=100" 2>/dev/null |
+      jq -r --slurpfile sent "$BC/comment.json" '.[] | select(.user.login == "github-actions[bot]" and
+        (.body | gsub("\r\n"; "\n")) == $sent[0].body) | .id') && [[ $id =~ ^[0-9]+$ ]]; then
+    log "#$PR: found comment $id after a failed POST"
+  else
+    echo "::warning::#$PR report delivery uncertain ($receipt). Check comments before resending." >&2
+  fi
+  break
 done
 # Closed only when every file was turned away for a reason of its own: never after a refused push, a moved head, or a
 # checker fault, which a maintainer can retry. TOO_SLOW (above) deliberately overrides the fault rule: its faults are

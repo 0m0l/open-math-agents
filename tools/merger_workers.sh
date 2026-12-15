@@ -406,10 +406,15 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
   done
   local linked_limit linked_mib linked_cost linked_slots
   if linked_limit=$(review_pack_slot_limit "$base" budget) && linked_mib=$(review_linkable_pack_mib "$base") &&
-      [[ $linked_mib =~ ^[1-9][0-9]*$ ]] && (( linked_mib < sparse )); then
-    # Price the extra slots out of currently free disk only. Keep the full
-    # sparse growth allowance, three full refreshes and one retired generation.
-    linked_cost=$(( sparse - linked_mib ))
+      [[ $linked_mib =~ ^[1-9][0-9]*$ ]] && (( linked_mib <= sparse - sparse / 5 - 20 )); then
+    # Only private bytes grow independently. The linked pack is immutable,
+    # and we already reserve a retired generation below. Keep 25% growth on
+    # private data and at least 256 MiB of headroom (or all the old allowance
+    # on small repos). Admission still checks disk again before each copy, without the discount.
+    local growth=$(( sparse / 5 )) discount=$(( linked_mib / 4 ))
+    if (( growth <= 256 )); then discount=0
+    elif (( discount > growth - 256 )); then discount=$(( growth - 256 )); fi
+    linked_cost=$(( sparse - linked_mib - discount ))
     linked_slots=$(( (free - 3072 - 3 * full - linked_mib) / linked_cost ))
     (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
     (( linked_slots <= limit )) || linked_slots=$limit

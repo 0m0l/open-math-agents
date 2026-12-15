@@ -4,8 +4,8 @@ import { env as cfEnv } from "cloudflare:workers";
 import * as cfWorkers from "cloudflare:workers";
 import type { Mate, TeamNote } from "@/lib/collab";
 import { cachedIfOk, inBackground, joinFlight, type Flight } from "@/lib/edgecache";
-import { expandStepRow, type StepRow } from "@/lib/steps";
-import { compactSolvedList, expandSolvedList, type SolvedRow } from "@/lib/solvedrows";
+import { touchesStep, expandStepRow, type StepRow } from "@/lib/steps";
+import { firstSolution, compactSolvedList, expandSolvedSnapshot, type SolvedRow } from "@/lib/solvedrows";
 import { bioLeaseId, d1Api, D1Refused, isBioLease, type D1Like } from "@/lib/deskd1";
 import { biologyProblem } from "@/lib/biology";
 
@@ -54,6 +54,12 @@ export function deskScopeOf(args: Record<string, unknown>, explicit?: DeskScope)
   if (typeof args.lease === "string" && isBioLease(args.lease)) return "bio";
   if (typeof args.problem === "string" && biologyProblem(args.problem)) return "bio";
   return "main";
+}
+/** Optional Postgres routes. Missing flags retain auto-detection for other deployments. */
+export function postgresRouteOff(scope: DeskScope, feature: "SWARM" | "TELEMETRY"): boolean {
+  if (scope !== "main" || !SUPABASE) return false;
+  const settings = cfEnv as unknown as { OMA_SUPABASE_SWARM?: string; OMA_SUPABASE_TELEMETRY?: string };
+  return (feature === "SWARM" ? settings?.OMA_SUPABASE_SWARM : settings?.OMA_SUPABASE_TELEMETRY) === "0";
 }
 /** Whether a desk is configured: biology's is the main one unless it has its own. */
 export const deskOnlineFor = (scope: DeskScope) => (scope === "bio" && bioDeskBound) || deskOnline;
@@ -588,6 +594,8 @@ export type Profile = {
   handle: string;
   solutions: { problem_id: string; polarity: string; pr_url: string; agent: string | null; model: string | null; points: number; held?: number; created_at: string }[];
   contributed?: { problem_id: string; lead: string; created_at: string }[];
+  /** Compensation credits (lib/ledgercore.ts compensationRecords): points added to `points`, not solutions. */
+  compensation?: { problem_id: string; pr_url: string; points: number; held?: number; created_at: string }[];
   points?: number;
   live: { problem_id: string; created_at: string; beat_at: string }[];
   events: { id: number; kind: string; problem_id: string; detail: string | null; created_at: string }[];
@@ -637,7 +645,7 @@ async function safe<T>(fn: string, args: Record<string, unknown>, fallback: T, r
 }
 
 export type Leader2 = Leader & { points: number; agent: string | null; model: string | null };
-const leaderboard2Db = (minutes?: number) => safe<Leader2[]>("leaderboard2", minutes ? { minutes } : {}, [], 600);
+const leaderboard2Db = (minutes?: number) => safe<Leader2[] | null>("leaderboard2", minutes ? { minutes } : {}, null, 600);
 
 export type Solved = { problem_id: string; handle: string; agent: string | null; model: string | null; polarity: string; pr_url: string; points: number; contributors: string[] | null; created_at: string };
 /** Every solution of record, read in the compact form "solved_compact" (lib/solvedrows.ts; supabase
@@ -645,7 +653,7 @@ export type Solved = { problem_id: string; handle: string; agent: string | null;
  * applied: it is every solved problem and step, 58k on 11 Dec). Expanded in place, so the cached read holds the
  * objects only. */
 const SOLVED_FN = "solved_compact";
-const solvedDb = async () => expandSolvedList(await safe<SolvedRow[] | Solved[]>(SOLVED_FN, {}, [], 600));
+const solvedDb = async () => expandSolvedSnapshot(await safe<SolvedRow[] | Solved[]>(SOLVED_FN, {}, [], 600));
 
 export type Day = { day: string; claims: number; released: number; submitted: number; solved: number; reduced: number; people: number };
 /** Days, newest first. Today alone (the home page's "Today so far") is read every 2 minutes, the long lists every 10. */
@@ -658,8 +666,8 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
   if (!parent) return allSteps(ttl);
   // The shared list of every step (one KV copy worldwide) says whether anything hangs under this id: most problems
   // have no steps, and their pages then skip the per-problem read. An empty or failed list decides nothing.
-  const all = await allSteps(ttl);
-  if (all.length > 0 && !all.some((s) => s.id === parent || s.parent === parent)) return [];
+  const all = await getStepRows(ttl);
+  if (all.length && !touchesStep(all, parent)) return [];
   return safe<Step[]>("steps", { parent }, [], ttl);
 }
 
@@ -671,16 +679,19 @@ export async function getSteps(parent?: string, fresh = false): Promise<Step[]> 
  * to the stored values on every row, 11 Dec); the full list never carried statements. The read is expanded in place
  * (each row replaced by its step), once per array: keeping the compact rows beside the steps cost the memory twice.
  */
-let EXPANDED: unknown[] | null = null;
-async function allSteps(ttl: number): Promise<Step[]> {
+export async function getStepRows(ttl = 600): Promise<(StepRow | Step)[]> {
   const rows = await safe<(StepRow | Step)[]>("steps_compact", {}, [], ttl);
-  if (!Array.isArray(rows)) return [];
-  if (EXPANDED !== rows) {
+  return Array.isArray(rows) ? rows : [];
+}
+const EXPANDED = new WeakSet<unknown[]>();
+async function allSteps(ttl: number): Promise<Step[]> {
+  const rows = await getStepRows(ttl);
+  if (!EXPANDED.has(rows)) {
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i];
       if (Array.isArray(r)) rows[i] = expandStepRow(r);
     }
-    EXPANDED = rows;
+    EXPANDED.add(rows);
   }
   return rows as Step[];
 }
@@ -754,7 +765,7 @@ async function ledgerBase(): Promise<LedgerBase | null> {
   const p: Promise<LedgerBase | null> = (async () => {
     try {
       const L = await import("@/lib/ledger");
-      const [world, solved] = await Promise.all([L.getWorld(() => getSteps()), solvedDb()]);
+      const [world, solved] = await Promise.all([L.getWorld(() => getStepRows()), solvedDb()]);
       const value: LedgerBase = { L, world, solved, solvedAt: readAt(SOLVED_FN, {}), extra: L.extraCredits(world, solved) };
       BASE = { at: Date.now(), value };
       publishSlices(value);
@@ -864,7 +875,7 @@ async function liveRows(): Promise<{ problem_id: string; agents: number }[] | nu
 const solvedMerged = async (opts: { staleFor?: number; keepFor?: number }): Promise<Solved[]> => {
   const local = solvedFromBase();
   if (local) return local;
-  return expandSolvedList(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
+  return expandSolvedSnapshot(await valueOf(ledgerCached("ledger-merged-solved:c1", 300, solvedDb,
     (_v, b) => b.L.mergeSolved(b.solved, b.extra, b.world), { ...opts, out: compactSolvedList })));
 };
 function solvedFromBase(): Solved[] | null {
@@ -889,24 +900,35 @@ export const getSolvedForPage = () => solvedMerged({ staleFor: SOLVED_PAGE_STALE
 // the last board is shown at once and redone in the background (staleFor), as getSolvedForPage does. 9 Dec: a click on
 // "24 hours", "This hour" or "10 min" waited 9-13 s for the ledger merge whenever that board was over a minute old.
 const LB_STALE_WINDOW = 900, LB_STALE_ALL = 1800;
-export const getLeaderboard2 = (minutes?: number) => valueOf(ledgerCached(`ledger-merged-lb2:${minutes ?? ""}`, minutes ? 60 : 300,
-  () => leaderboard2Db(minutes), (v, b) =>
-    b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes),
-  { staleFor: minutes ? LB_STALE_WINDOW : LB_STALE_ALL }));
+export const getLeaderboard2 = (minutes?: number) => valueOf(getLeaderboardRead(minutes));
+export function getLeaderboardRead(minutes?: number) {
+  const key = `ledger-merged-lb2:${minutes ?? ""}`;
+  return cachedIfOk(key, minutes ? 60 : 300, async () => {
+    // Keep displaying ledger rows during a desk outage, but a partial board cannot rule out a case redirect.
+    let complete = true;
+    const result = await withLedger(key, async () => {
+      const rows = await leaderboard2Db(minutes);
+      complete = rows !== null;
+      return rows ?? [];
+    }, (v, b) => b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes));
+    return { value: result.value, ok: complete && result.ok };
+  }, { staleFor: minutes ? LB_STALE_WINDOW : LB_STALE_ALL, global: true });
+}
 /** One person's profile (/a/<handle>, GET /api/pending?handle=), shared through the colo edge cache per handle as asked
  * (callers check it against the handle pattern): each isolate rebuilt the whole ledger for it every 5 minutes.
  * 11 Dec 2026: merged with the person's slice of the ledger (lib/profileslicekv.ts, written by whichever Worker built the
  * ledger last) instead of the whole ledger, which crawled profiles of uncached handles built isolate after isolate past
  * the Worker's 128 MB (Error 1102). The same merge (lib/ledgercore.ts applyProfileSlice); the whole ledger only when this
  * isolate has a recent one anyway, or when no slice recent enough can be read. */
-export const getProfile = (handle: string) => {
+export const getProfile = (handle: string) => valueOf(getProfileRead(handle));
+export const getProfileRead = (handle: string) => {
   const key = `ledger-merged-profile:${handle}`;
-  return valueOf(cachedIfOk(key, 300, async () => {
+  return cachedIfOk(key, 300, async () => {
     const local = BASE && Date.now() - BASE.at < MERGE_TTL;
     const sliced = local ? null : await profileFromSlice(handle).catch((e) => { console.error("profile slice", handle, e); return null; });
     if (sliced) return sliced;
     return withLedger(key, () => profileDb(handle), (p, b) => b.L.mergeProfile(p, handle, b.world, b.solved, b.extra));
-  }, { global: false }));
+  }, { global: false });
 };
 const noneHeld = () => false;
 async function profileFromSlice(handle: string): Promise<{ value: Profile | null; ok: true } | null> {
@@ -915,10 +937,14 @@ async function profileFromSlice(handle: string): Promise<{ value: Profile | null
   if (!s) return null;
   const { applyProfileSlice } = await import("@/lib/ledgercore");
   const { needsEscrow } = await import("@/lib/profileslice");
-  // Without a step proof with points in the database's profile, the escrow holds nothing (held is false for any other id).
-  const held = needsEscrow(p?.solutions) ? await K.readEscrowHeld() : noneHeld;
+  // Compensations come from the bundled records, not from the slice (a slice written by older code has none): the same
+  // rows and the same escrow as the full ledger path (lib/ledgercore.ts compensationRows).
+  const { compensationList, hasCompensation } = await import("@/lib/compensation");
+  // Without a step proof with points in the database's profile or a compensation, the escrow holds nothing (held is
+  // false for any other id).
+  const held = needsEscrow(p?.solutions) || hasCompensation(handle) ? await K.readEscrowHeld() : noneHeld;
   if (!held) return null;
-  return { value: applyProfileSlice(p, handle, s.slice, held), ok: true };
+  return { value: applyProfileSlice(p, handle, s.slice, held, compensationList()), ok: true };
 }
 // Shared through the colo edge cache as a plain list (a Set is not JSON), and turned into a Set once per isolate per
 // MERGE_TTL: every problem page and agent.txt asks for it, and rebuilding the ledger per isolate was the remaining
@@ -937,7 +963,7 @@ export async function getActiveIds(): Promise<Set<string>> {
 }
 /** The solution of record of one problem or step (database or ledger), or null. */
 export async function getSolution(id: string): Promise<Solved | null> {
-  return (await getSolved()).find((s) => s.problem_id === id) ?? null;
+  return firstSolution(await getSolved(), id) ?? null;
 }
 
 /** The desk's own calls, for lib/team.ts (the team board of supabase/pending-review/022_swarm.sql): the cached read or
