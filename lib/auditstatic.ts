@@ -285,7 +285,7 @@ export function reductionHypotheses(src: string, namespace: string): string[] {
       // it at a known boundary: let rec and where can also carry attributes.
       const body = code.slice(start, next?.index).trimEnd();
       const length = next && /^(?:def|theorem|lemma|abbrev|instance|example|public|private|protected|noncomputable|local)$/.test(next[0].trim())
-        ? body.replace(/@\[\s*(?:local\s+)?simp\s*\]$/, "").trimEnd().length
+        ? body.replace(/@\[[^\[\]]*\]$/, "").trimEnd().length
         : body.length;
       out[k] = src.slice(start, start + length).trimStart();
     }

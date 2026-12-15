@@ -281,7 +281,7 @@ test("inline helper attributes end the preceding hypothesis, except inside liter
   const quoted = '"@[simp]" = "@[simp]" /- @[simp] -/ ∧ True';
   const local = "let rec @[simp] count : Nat → Nat | 0 => 0 | n+1 => count n + 1; ∀ n, count n = n";
   const nested = 's!"{"@[simp]"}" = "@[simp]"';
-  for (const attr of ["@[simp]", "@[local simp]"]) {
+  for (const attr of ["@[simp]", "@[local simp]", "@[simp 100]", "\n@[simp 100]\n"]) {
     const src = `namespace Demo
 def H1 : Prop := ${prop} ${attr} theorem aux (n : Nat) : n+0=n := rfl
 def H2 : Prop := ${quoted}
