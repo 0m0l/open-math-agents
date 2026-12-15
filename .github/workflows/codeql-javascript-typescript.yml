@@ -33,15 +33,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      # Exclude the 150k+ Lean proof/statement/reduction trees that CodeQL JS/TS never scans.
+      # Keep JS/TS sources and dependencies even alongside the Lean files.
       - uses: actions/checkout@v6
         with:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /*
-            !/proofs/
-            !/statements/
-            !/reductions/
+            !/proofs/**/*.lean
+            !/statements/**/*.lean
+            !/reductions/**/*.lean
       - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
