@@ -719,7 +719,7 @@ private theorem fieldsOne_locality : fieldsOne.LocalCommutativity := by
 private theorem theoryOne_Axioms : theoryOne.Axioms :=
   ⟨theoryOne_W0, ⟨fieldsOne_domain, fieldsOne_adjoint⟩, theoryOne_W2, ⟨fieldsOne_locality⟩⟩
 
-theorem _root_.OMA.solution :
+theorem OMA.solution :
     OMA.R_wpc_yang_mills_existence_and_mass_gap_R1_H2_R2_H2_R1_H2_R1.H1 := by
   intro g hn hg hp
   obtain ⟨C, hC, _order, _hos, _T, _hconv⟩ := hp
