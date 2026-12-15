@@ -124,4 +124,12 @@ for response in empty short corrupt failed malformed; do
   if gh_checked_file proofs/demo.lean main copy 2>err; then exit 1; fi
   [[ $(cat copy) == preserve ]]
 done
+response=ok
+mkdir output-dir
+if gh_checked_file proofs/demo.lean main output-dir; then exit 1; fi
+[[ ! -e output-dir/data ]]
+# Even a matching digest is unusable if the hashing command failed.
+git() { command git "$@"; return 1; }
+if gh_checked_file proofs/demo.lean main copy 2>err; then exit 1; fi
+[[ $(cat copy) == preserve ]]
 echo 'Passed GitHub read retry, response validation, blob integrity and gone-PR checks.'

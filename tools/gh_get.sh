@@ -33,7 +33,8 @@ gh_get() {
 # Contents omits inline data starting at exactly 1 MiB. Fetch that blob by
 # its immutable object ID, even when the original lookup followed main.
 gh_checked_file() (
-  local path=$1 ref=$2 out=$3 dir oid encoding
+  local path=$1 ref=$2 out=$3 dir oid encoding actual
+  [[ ! -d $out ]] || return 1
   dir=$(mktemp -d "$(dirname -- "$out")/.gh-read.XXXXXX") || return 1
   trap 'rm -rf -- "$dir"' EXIT
   gh api "repos/$REPO/contents/$path?ref=$ref" --jq '.sha, .encoding, .content' > "$dir/meta" || return 1
@@ -45,7 +46,7 @@ gh_checked_file() (
       *) return 1 ;;
     esac
   } < "$dir/meta"
-  if [[ ! -s $dir/data || $(git hash-object --no-filters -- "$dir/data") != "$oid" ]]; then
+  if [[ ! -s $dir/data ]] || ! actual=$(git hash-object --no-filters -- "$dir/data") || [[ $actual != "$oid" ]]; then
     echo "Missing or mismatched GitHub blob $oid for $path" >&2
     return 1
   fi
