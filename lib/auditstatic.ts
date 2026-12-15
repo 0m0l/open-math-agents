@@ -12,33 +12,69 @@ const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 const ID_CHAR = "[\\p{L}\\p{N}_'!?₀-₉ₐ-ₜ]";
 
 /** Docstrings and comments (where a file describes itself), and the code without them. */
-export function splitLean(src: string): { code: string; docs: string } {
+export function splitLean(src: string, preserveOffsets = false): { code: string; docs: string } {
   let code = "";
   let docs = "";
+  const plain = /[^r/\-"«']+/y;
+  const raw = /(?<![\p{L}\p{N}_'!?])r(#*)"/uy;
   let i = 0;
   while (i < src.length) {
+    if (preserveOffsets) {
+      plain.lastIndex = i;
+      const run = plain.exec(src);
+      if (run) {
+        code += run[0];
+        i = plain.lastIndex;
+        continue;
+      }
+    }
+    if (preserveOffsets && src[i] === "r") {
+      raw.lastIndex = i;
+      const opener = raw.exec(src);
+      if (opener) {
+        const delimiter = '"' + opener[1];
+        const close = src.indexOf(delimiter, raw.lastIndex);
+        const end = close < 0 ? src.length : close + delimiter.length;
+        code += "x".repeat(end - i);
+        i = end;
+        continue;
+      }
+    }
     if (src.startsWith("/-", i)) {
       // block comment or docstring, nested like Lean's
       let depth = 1;
-      let j = i + 2;
+      // Lean starts the outer body after one further code point (see tools/lint.py).
+      let j = i + (!preserveOffsets ? 2 : (src.codePointAt(i + 2) ?? 0) > 0xffff ? 4 : 3);
       while (j < src.length && depth > 0) {
         if (src.startsWith("/-", j)) { depth++; j += 2; }
         else if (src.startsWith("-/", j)) { depth--; j += 2; }
         else j++;
       }
       docs += src.slice(i, j) + "\n";
-      code += " ";
+      code += preserveOffsets ? " ".repeat(j - i) : " ";
       i = j;
     } else if (src.startsWith("--", i)) {
       const j = src.indexOf("\n", i);
       const end = j < 0 ? src.length : j;
       docs += src.slice(i, end) + "\n";
+      if (preserveOffsets) code += " ".repeat(end - i);
+      i = end;
+    } else if (preserveOffsets && src[i] === "'" && (src.startsWith("'«'", i) || src.startsWith("'\"'", i) || src.startsWith("'\\\"'", i))) {
+      // Neither quote inside a character literal starts a string or escaped name.
+      const size = src[i + 1] === "\\" ? 4 : 3;
+      code += "x".repeat(size);
+      i += size;
+    } else if (preserveOffsets && src[i] === "«") {
+      // A quoted identifier may contain punctuation such as -- or /-.
+      const close = src.indexOf("»", i + 1);
+      const end = close < 0 ? src.length : close + 1;
+      code += "x".repeat(end - i);
       i = end;
     } else if (src[i] === '"') {
       // a string literal is neither code nor documentation
       let j = i + 1;
       while (j < src.length && src[j] !== '"') j += src[j] === "\\" ? 2 : 1;
-      code += '""';
+      code += preserveOffsets ? "x".repeat(Math.min(j + 1, src.length) - i) : '""';
       i = j + 1;
     } else {
       code += src[i];

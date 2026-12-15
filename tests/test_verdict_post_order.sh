@@ -13,7 +13,7 @@ mkdir -p "$D/bin" "$D/ws/base/.github" "$D/slot/base/.github"
 # the gh binary on PATH must never be used (it would spend the shared GITHUB_TOKEN)
 printf '#!/bin/sh\necho BIN >> "%s/gh.log"; exit 1\n' "$D" > "$D/bin/gh"
 # git: ls-remote of main answers $LS; anything else fails
-printf '#!/bin/sh\necho "git $*" >> "%s/git.log"\n[ "$*" = "-C base ls-remote --refs origin refs/heads/main" ] && [ -n "$LS" ] && printf "%%s\\trefs/heads/main\\n" "$LS"\n' "$D" > "$D/bin/git"
+printf '#!/bin/sh\necho "git $*" >> "%s/git.log"\n[ "$*" = "-C base ls-remote --refs --heads origin refs/heads/main" ] && [ -n "$LS" ] && printf "%%s\\trefs/heads/main\\n" "$LS"\n' "$D" > "$D/bin/git"
 chmod +x "$D/bin/gh" "$D/bin/git"
 post() {  # $1 FPATH; remaining args: VAR=value overrides. Prints EARLY_ON_MAIN, lint_main, ticket path, ticks.
   ( cd "$D/slot"; rm -f "$D/ticket.path" "$D/gh.log" "$D/git.log"; ticks=""

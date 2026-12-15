@@ -788,35 +788,6 @@ theorem root_carrier {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧
 -- ===== from E2.lean =====
 
 set_option maxHeartbeats 1000000 in
-theorem small_members4 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h11 : 11 ∉ T) :
-    ∀ r ∈ T, r ≤ 127 → r ∈ ({5, 19, 23, 29, 31, 37, 47, 53, 59, 61, 71, 73, 79, 89, 107, 113, 127} : Finset ℕ) := by
-  -- primes excluded by hT
-  have n7 : 7 ∉ T := fun h => (hT 7 h).2.2 (by simp)
-  have n17 : 17 ∉ T := fun h => (hT 17 h).2.2 (by simp)
-  have n67 : 67 ∉ T := fun h => (hT 67 h).2.2 (by simp)
-  have n83 : 83 ∉ T := fun h => (hT 83 h).2.2 (by simp)
-  -- primes excluded by closure: a prime above 3 dividing r + 1 would be a member
-  have n13 : 13 ∉ T := fun h => n7 (hcl 13 h 7 (by norm_num) (by norm_num) (by norm_num))
-  have n41 : 41 ∉ T := fun h => n7 (hcl 41 h 7 (by norm_num) (by norm_num) (by norm_num))
-  have n43 : 43 ∉ T := fun h => h11 (hcl 43 h 11 (by norm_num) (by norm_num) (by norm_num))
-  have n97 : 97 ∉ T := fun h => n7 (hcl 97 h 7 (by norm_num) (by norm_num) (by norm_num))
-  have n101 : 101 ∉ T := fun h => n17 (hcl 101 h 17 (by norm_num) (by norm_num) (by norm_num))
-  have n103 : 103 ∉ T := fun h => n13 (hcl 103 h 13 (by norm_num) (by norm_num) (by norm_num))
-  have n109 : 109 ∉ T := fun h => h11 (hcl 109 h 11 (by norm_num) (by norm_num) (by norm_num))
-  intro r hr hle
-  have hp := (hT r hr).1
-  have h3 := (hT r hr).2.1
-  -- 124 cases: excluded prime, or not a prime, or one of the seventeen listed values
-  interval_cases r <;> first | contradiction | (norm_num at hp; done) | simp
-
--- The seventeen ncparent4 lemmas share one pattern: write l + 1 = c * m, assume l is below the
--- bound, and go through the short range of m. Each case ends in one of three ways:
--- 3 ∣ l + 1 (omega), l is not a prime (norm_num), or closure puts 7 or 11 in T.
--- For c = 19, 53, 79 the range of m has at most one value and no case split is needed.
-
 theorem ncparent4_5 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
@@ -837,37 +808,6 @@ theorem ncparent4_5 (T : Finset ℕ)
     | omega
     | (norm_num at hp; done)
     | exact n7 (hcl _ hl 7 (by norm_num) (by norm_num) (by omega))
-
-theorem ncparent4_19 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 19 ∣ l + 1 → ¬ 3 ∣ l + 1 → 151 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: the only candidate below the bound is not a prime
-  have _ := h11
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  -- 128 < 19 * m ≤ 151 forces m = 7, and l = 132 is not a prime
-  obtain rfl : l = 132 := by omega
-  norm_num at hp
-
-theorem ncparent4_23 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 23 ∣ l + 1 → ¬ 3 ∣ l + 1 → 229 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have _ := h11
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 23 * m - 1 := by omega
-  have hm1 : 6 ≤ m := by omega
-  have hm2 : m ≤ 9 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
 
 theorem ncparent4_29 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
@@ -905,22 +845,6 @@ theorem ncparent4_31 (T : Finset ℕ)
     | omega
     | (norm_num at hp; done)
     | exact n7 (hcl _ hl 7 (by norm_num) (by norm_num) (by omega))
-
-theorem ncparent4_37 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 37 ∣ l + 1 → ¬ 3 ∣ l + 1 → 739 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have _ := h11
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 37 * m - 1 := by omega
-  have hm1 : 4 ≤ m := by omega
-  have hm2 : m ≤ 19 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
 
 theorem ncparent4_47 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
@@ -1003,27 +927,6 @@ theorem ncparent4_71 (T : Finset ℕ)
   have hm2 : m ≤ 3 := by omega
   interval_cases m <;> first | omega | exact absurd hp (by norm_num)
 
-theorem ncparent4_73 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 73 ∣ l + 1 → ¬ 3 ∣ l + 1 → 1459 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := h11
-  have n7 : 7 ∉ T := fun h => (hT 7 h).2.2 (by simp)
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 73 * m - 1 := by omega
-  have hm1 : 2 ≤ m := by omega
-  have hm2 : m ≤ 19 := by omega
-  -- m = 14 gives the prime 1021, and 1022 = 7 * 146 puts 7 in T
-  interval_cases m <;>
-    first
-    | omega
-    | (norm_num at hp; done)
-    | exact n7 (hcl _ hl 7 (by norm_num) (by norm_num) (by omega))
-
 theorem ncparent4_79 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
@@ -1066,22 +969,6 @@ theorem ncparent4_107 (T : Finset ℕ)
   by_contra hlt
   obtain ⟨m, hm⟩ := hd
   obtain rfl : l = 107 * m - 1 := by omega
-  have hm1 : 2 ≤ m := by omega
-  have hm2 : m ≤ 9 := by omega
-  interval_cases m <;> first | omega | exact absurd hp (by norm_num)
-
-theorem ncparent4_113 (T : Finset ℕ)
-    (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
-    (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
-    (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 113 ∣ l + 1 → ¬ 3 ∣ l + 1 → 1129 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl -- not needed: no candidate below the bound is a prime
-  have _ := h11
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 113 * m - 1 := by omega
   have hm1 : 2 ≤ m := by omega
   have hm2 : m ≤ 9 := by omega
   interval_cases m <;> first | omega | exact absurd hp (by norm_num)
@@ -1231,22 +1118,16 @@ lemma e3_sum_expand (S : Finset ℕ)
 lemma e3_pen4_5 (S : Finset ℕ) :
     pen4 S 5 = if 19 ∈ S ∨ 29 ∈ S ∨ 59 ∈ S ∨ 79 ∈ S ∨ 89 ∈ S then 1 else 200 / 198 := by
   simp [pen4]
-lemma e3_pen4_19 (S : Finset ℕ) : pen4 S 19 = if 37 ∈ S ∨ 113 ∈ S then 1 else 152 / 150 := by
-  simp [pen4]
-lemma e3_pen4_23 (S : Finset ℕ) : pen4 S 23 = 230 / 228 := by simp [pen4]
 lemma e3_pen4_29 (S : Finset ℕ) : pen4 S 29 = 464 / 462 := by simp [pen4]
 lemma e3_pen4_31 (S : Finset ℕ) : pen4 S 31 = if 61 ∈ S then 1 else 620 / 618 := by simp [pen4]
-lemma e3_pen4_37 (S : Finset ℕ) : pen4 S 37 = if 73 ∈ S then 1 else 740 / 738 := by simp [pen4]
 lemma e3_pen4_47 (S : Finset ℕ) : pen4 S 47 = 752 / 750 := by simp [pen4]
 lemma e3_pen4_53 (S : Finset ℕ) : pen4 S 53 = 212 / 210 := by simp [pen4]
 lemma e3_pen4_59 (S : Finset ℕ) : pen4 S 59 = 2714 / 2712 := by simp [pen4]
 lemma e3_pen4_61 (S : Finset ℕ) : pen4 S 61 = 488 / 486 := by simp [pen4]
 lemma e3_pen4_71 (S : Finset ℕ) : pen4 S 71 = 284 / 282 := by simp [pen4]
-lemma e3_pen4_73 (S : Finset ℕ) : pen4 S 73 = 1460 / 1458 := by simp [pen4]
 lemma e3_pen4_79 (S : Finset ℕ) : pen4 S 79 = 158 / 156 := by simp [pen4]
 lemma e3_pen4_89 (S : Finset ℕ) : pen4 S 89 = 1424 / 1422 := by simp [pen4]
 lemma e3_pen4_107 (S : Finset ℕ) : pen4 S 107 = 1070 / 1068 := by simp [pen4]
-lemma e3_pen4_113 (S : Finset ℕ) : pen4 S 113 = 1130 / 1128 := by simp [pen4]
 lemma e3_pen4_127 (S : Finset ℕ) : pen4 S 127 = 2540 / 2538 := by simp [pen4]
 
 lemma e3_bud4_vals : bud4 5 = 1 ∧ bud4 19 = 0 ∧ bud4 23 = 1 ∧ bud4 29 = 1 ∧ bud4 31 = 0 ∧
@@ -1265,19 +1146,6 @@ lemma e3_groupA (a31 a61 a127 : Prop) [Decidable a31] [Decidable a61] [Decidable
 
 /-- Group B: the carriers 23, 47, 53, 71, 107 (budgets 1, 1, 3, 2, 3) against `132 / 130` per
 budget unit. The largest ratio `21632 / 20691` (about `1.04548`) is reached at 23 and 47. -/
-lemma e3_groupB (a23 a47 a53 a71 a107 : Prop) [Decidable a23] [Decidable a47] [Decidable a53]
-    [Decidable a71] [Decidable a107] :
-    (if a23 then ((23 : ℚ) + 1) / 23 * (230 / 228) else 1) *
-      (if a47 then ((47 : ℚ) + 1) / 47 * (752 / 750) else 1) *
-      (if a53 then ((53 : ℚ) + 1) / 53 * (212 / 210) else 1) *
-      (if a71 then ((71 : ℚ) + 1) / 71 * (284 / 282) else 1) *
-      (if a107 then ((107 : ℚ) + 1) / 107 * (1070 / 1068) else 1) ≤
-    523 / 500 * (132 / 130) ^ (((if a23 then 1 else 0) + (if a47 then 1 else 0) +
-      (if a53 then 3 else 0) + (if a71 then 2 else 0) + (if a107 then 3 else 0) : ℕ)) := by
-  by_cases h23 : a23 <;> by_cases h47 : a47 <;> by_cases h53 : a53 <;> by_cases h71 : a71 <;>
-    by_cases h107 : a107 <;> simp only [h23, h47, h53, h71, h107, if_true, if_false] <;> norm_num
-
-/-- At most one of five propositions holds: six cases. -/
 lemma e3_six (a b c d e : Prop) (hab : ¬ (a ∧ b)) (hac : ¬ (a ∧ c)) (had : ¬ (a ∧ d))
     (hae : ¬ (a ∧ e)) (hbc : ¬ (b ∧ c)) (hbd : ¬ (b ∧ d)) (hbe : ¬ (b ∧ e)) (hcd : ¬ (c ∧ d))
     (hce : ¬ (c ∧ e)) (hde : ¬ (d ∧ e)) :
@@ -1299,126 +1167,6 @@ lemma e3_six (a b c d e : Prop) (hab : ¬ (a ∧ b)) (hac : ¬ (a ∧ c)) (had :
   · exact Or.inl ⟨ha, hb, hc, hd, he⟩
 
 /-- Not both of two propositions hold: three cases. -/
-lemma e3_three (a b : Prop) (hab : ¬ (a ∧ b)) : (¬ a ∧ ¬ b) ∨ (a ∧ ¬ b) ∨ (¬ a ∧ b) := by
-  tauto
-
-/-- Group F, the family of 5 (5 itself is present): at most one of 19, 29, 59, 79, 89, not both
-of 37 and 113, and 73; that is 36 cases. Budgets 29, 59, 113 cost 1 and 89 costs 2. The largest
-ratio `320 / 243` (about `1.31687`) is reached at 19, 37, 73. -/
-lemma e3_groupF (a19 a29 a37 a59 a73 a79 a89 a113 : Prop) [Decidable a19] [Decidable a29]
-    [Decidable a37] [Decidable a59] [Decidable a73] [Decidable a79] [Decidable a89]
-    [Decidable a113]
-    (h1 : ¬ (a19 ∧ a29)) (h2 : ¬ (a19 ∧ a59)) (h3 : ¬ (a19 ∧ a79)) (h4 : ¬ (a19 ∧ a89))
-    (h5 : ¬ (a29 ∧ a59)) (h6 : ¬ (a29 ∧ a79)) (h7 : ¬ (a29 ∧ a89)) (h8 : ¬ (a59 ∧ a79))
-    (h9 : ¬ (a59 ∧ a89)) (h10 : ¬ (a79 ∧ a89)) (h11 : ¬ (a37 ∧ a113)) :
-    ((5 : ℚ) + 1) / 5 * (if a19 ∨ a29 ∨ a59 ∨ a79 ∨ a89 then 1 else 200 / 198) *
-      (if a19 then ((19 : ℚ) + 1) / 19 * (if a37 ∨ a113 then 1 else 152 / 150) else 1) *
-      (if a29 then ((29 : ℚ) + 1) / 29 * (464 / 462) else 1) *
-      (if a37 then ((37 : ℚ) + 1) / 37 * (if a73 then 1 else 740 / 738) else 1) *
-      (if a59 then ((59 : ℚ) + 1) / 59 * (2714 / 2712) else 1) *
-      (if a73 then ((73 : ℚ) + 1) / 73 * (1460 / 1458) else 1) *
-      (if a79 then ((79 : ℚ) + 1) / 79 * (158 / 156) else 1) *
-      (if a89 then ((89 : ℚ) + 1) / 89 * (1424 / 1422) else 1) *
-      (if a113 then ((113 : ℚ) + 1) / 113 * (1130 / 1128) else 1) ≤
-    1317 / 1000 * (132 / 130) ^ (((if a29 then 1 else 0) + (if a59 then 1 else 0) +
-      (if a89 then 2 else 0) + (if a113 then 1 else 0) : ℕ)) := by
-  rcases e3_six a19 a29 a59 a79 a89 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 with
-    ⟨g19, g29, g59, g79, g89⟩ | ⟨g19, g29, g59, g79, g89⟩ | ⟨g19, g29, g59, g79, g89⟩ |
-    ⟨g19, g29, g59, g79, g89⟩ | ⟨g19, g29, g59, g79, g89⟩ | ⟨g19, g29, g59, g79, g89⟩ <;>
-  rcases e3_three a37 a113 h11 with ⟨g37, g113⟩ | ⟨g37, g113⟩ | ⟨g37, g113⟩ <;>
-  by_cases g73 : a73 <;>
-  simp only [g19, g29, g59, g79, g89, g37, g113, g73, if_true, if_false, or_self, or_true,
-    or_false] <;>
-  norm_num
-
-/-- The three group bounds multiply, and the budget turns into at most five powers of
-`132 / 130`. -/
-lemma e3_combine (x5 x19 x23 x29 x31 x37 x47 x53 x59 x61 x71 x73 x79 x89 x107 x113 x127 : ℚ)
-    (bB bF m : ℕ)
-    (hA : x31 * x61 * x127 ≤ 1063 / 1000)
-    (hB0 : 0 ≤ x23 * x47 * x53 * x71 * x107)
-    (hB : x23 * x47 * x53 * x71 * x107 ≤ 523 / 500 * (132 / 130) ^ bB)
-    (hF0 : 0 ≤ x5 * x19 * x29 * x37 * x59 * x73 * x79 * x89 * x113)
-    (hF : x5 * x19 * x29 * x37 * x59 * x73 * x79 * x89 * x113 ≤ 1317 / 1000 * (132 / 130) ^ bF)
-    (hb : bB + bF + m ≤ 5) :
-    x5 * (x19 * (x23 * (x29 * (x31 * (x37 * (x47 * (x53 * (x59 * (x61 * (x71 * (x73 * (x79 *
-      (x89 * (x107 * (x113 * x127))))))))))))))) * (132 / 130) ^ m ≤ 159 / 100 := by
-  have hr : (132 / 130 : ℚ) ^ (bB + bF + m) ≤ (132 / 130) ^ 5 :=
-    pow_le_pow_right₀ (by norm_num) hb
-  have hm : (0 : ℚ) ≤ (132 / 130) ^ m := by positivity
-  have h1 : x31 * x61 * x127 * (x23 * x47 * x53 * x71 * x107) *
-      (x5 * x19 * x29 * x37 * x59 * x73 * x79 * x89 * x113) ≤
-      1063 / 1000 * (523 / 500 * (132 / 130) ^ bB) * (1317 / 1000 * (132 / 130) ^ bF) :=
-    mul_le_mul (mul_le_mul hA hB hB0 (by norm_num)) hF hF0 (by positivity)
-  calc x5 * (x19 * (x23 * (x29 * (x31 * (x37 * (x47 * (x53 * (x59 * (x61 * (x71 * (x73 * (x79 *
-        (x89 * (x107 * (x113 * x127))))))))))))))) * (132 / 130) ^ m
-      = x31 * x61 * x127 * (x23 * x47 * x53 * x71 * x107) *
-        (x5 * x19 * x29 * x37 * x59 * x73 * x79 * x89 * x113) * (132 / 130) ^ m := by ring
-    _ ≤ 1063 / 1000 * (523 / 500 * (132 / 130) ^ bB) * (1317 / 1000 * (132 / 130) ^ bF) *
-        (132 / 130) ^ m := mul_le_mul_of_nonneg_right h1 hm
-    _ = 1063 / 1000 * (523 / 500) * (1317 / 1000) * (132 / 130) ^ (bB + bF + m) := by
-        rw [pow_add, pow_add]; ring
-    _ ≤ 1063 / 1000 * (523 / 500) * (1317 / 1000) * (132 / 130) ^ 5 :=
-        mul_le_mul_of_nonneg_left hr (by norm_num)
-    _ ≤ 159 / 100 := by norm_num
-
-/-- The product of the weights times the free units is at most `159 / 100`
-(the exact maximum is about `1.579043`). -/
-lemma e3_key (S : Finset ℕ)
-    (hS : S ⊆ ({5, 19, 23, 29, 31, 37, 47, 53, 59, 61, 71, 73, 79, 89, 107, 113, 127} : Finset ℕ))
-    (h5 : 5 ∈ S)
-    (hpar5 : ∀ a ∈ ({19, 29, 59, 79, 89} : Finset ℕ), ∀ b ∈ ({19, 29, 59, 79, 89} : Finset ℕ),
-      a ∈ S → b ∈ S → a = b)
-    (hpar19 : ¬ (37 ∈ S ∧ 113 ∈ S)) (m : ℕ) (hb : (∑ c ∈ S, bud4 c) + m ≤ 6) :
-    (∏ c ∈ S, (((c : ℚ) + 1) / c * pen4 S c)) * (132 / 130) ^ m ≤ 159 / 100 := by
-  have g1 : ¬ (19 ∈ S ∧ 29 ∈ S) := fun h =>
-    absurd (hpar5 19 (by simp) 29 (by simp) h.1 h.2) (by norm_num)
-  have g2 : ¬ (19 ∈ S ∧ 59 ∈ S) := fun h =>
-    absurd (hpar5 19 (by simp) 59 (by simp) h.1 h.2) (by norm_num)
-  have g3 : ¬ (19 ∈ S ∧ 79 ∈ S) := fun h =>
-    absurd (hpar5 19 (by simp) 79 (by simp) h.1 h.2) (by norm_num)
-  have g4 : ¬ (19 ∈ S ∧ 89 ∈ S) := fun h =>
-    absurd (hpar5 19 (by simp) 89 (by simp) h.1 h.2) (by norm_num)
-  have g5 : ¬ (29 ∈ S ∧ 59 ∈ S) := fun h =>
-    absurd (hpar5 29 (by simp) 59 (by simp) h.1 h.2) (by norm_num)
-  have g6 : ¬ (29 ∈ S ∧ 79 ∈ S) := fun h =>
-    absurd (hpar5 29 (by simp) 79 (by simp) h.1 h.2) (by norm_num)
-  have g7 : ¬ (29 ∈ S ∧ 89 ∈ S) := fun h =>
-    absurd (hpar5 29 (by simp) 89 (by simp) h.1 h.2) (by norm_num)
-  have g8 : ¬ (59 ∈ S ∧ 79 ∈ S) := fun h =>
-    absurd (hpar5 59 (by simp) 79 (by simp) h.1 h.2) (by norm_num)
-  have g9 : ¬ (59 ∈ S ∧ 89 ∈ S) := fun h =>
-    absurd (hpar5 59 (by simp) 89 (by simp) h.1 h.2) (by norm_num)
-  have g10 : ¬ (79 ∈ S ∧ 89 ∈ S) := fun h =>
-    absurd (hpar5 79 (by simp) 89 (by simp) h.1 h.2) (by norm_num)
-  rw [e3_sum_expand S hS] at hb
-  rw [e3_prod_expand S hS]
-  simp only [e3_bud4_vals, h5, if_true] at hb
-  simp only [e3_pen4_5, e3_pen4_19, e3_pen4_23, e3_pen4_29, e3_pen4_31, e3_pen4_37, e3_pen4_47,
-    e3_pen4_53, e3_pen4_59, e3_pen4_61, e3_pen4_71, e3_pen4_73, e3_pen4_79, e3_pen4_89,
-    e3_pen4_107, e3_pen4_113, e3_pen4_127, Nat.cast_ofNat, h5, if_true]
-  exact e3_combine _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m
-    (e3_groupA (31 ∈ S) (61 ∈ S) (127 ∈ S)) (by positivity)
-    (e3_groupB (23 ∈ S) (47 ∈ S) (53 ∈ S) (71 ∈ S) (107 ∈ S)) (by positivity)
-    (e3_groupF (19 ∈ S) (29 ∈ S) (37 ∈ S) (59 ∈ S) (73 ∈ S) (79 ∈ S) (89 ∈ S) (113 ∈ S)
-      g1 g2 g3 g4 g5 g6 g7 g8 g9 g10 hpar19) (by omega)
-
-theorem final_num4 (p m : ℕ) (S : Finset ℕ)
-    (hS : S ⊆ ({5, 19, 23, 29, 31, 37, 47, 53, 59, 61, 71, 73, 79, 89, 107, 113, 127} : Finset ℕ))
-    (h5 : 5 ∈ S)
-    (hpar5 : ∀ a ∈ ({19, 29, 59, 79, 89} : Finset ℕ), ∀ b ∈ ({19, 29, 59, 79, 89} : Finset ℕ),
-      a ∈ S → b ∈ S → a = b)
-    (hpar19 : ¬ (37 ∈ S ∧ 113 ∈ S))
-    (hp : 400 < p) (hb : (∑ c ∈ S, bud4 c) + m ≤ 6) :
-    (2048 / 2047 : ℚ) * (804 / 802) * (∏ c ∈ S, (((c : ℚ) + 1) / c * pen4 S c)) * (132 / 130) ^ m
-        * ((2 : ℚ) ^ p + 1) * 8 ^ 4 < 9 ^ 4 * 2 ^ p := by
-  have hx : (2 : ℚ) ^ 12 ≤ 2 ^ p := pow_le_pow_right₀ (by norm_num) (by omega)
-  have hx1 : (0 : ℚ) ≤ 2 ^ p + 1 := by positivity
-  linarith [mul_le_mul_of_nonneg_right (e3_key S hS h5 hpar5 hpar19 m hb) hx1]
-
--- ===== from E4.lean =====
-
-/-- Two odd primes: if `r ∣ p + 1` then `p + 1` is an even multiple of `r`, so `2 * r ≤ p + 1`. -/
 lemma q4_tail_bound_two_mul_le {p r : ℕ} (hp : p.Prime) (hp3 : 3 < p) (hr : r.Prime) (hr3 : 3 < r)
     (hd : r ∣ p + 1) : 2 * r ≤ p + 1 := by
   obtain ⟨k, hk⟩ := hd
