@@ -1455,33 +1455,44 @@ if t.startswith("{") or t.endswith("\ufffd"):
 sys.stdout.buffer.write(t.encode("utf-8"))' "$kind" < "$dir/input" > "$dir/body"
   [ "$(<"$STATE/leases/$id")" = "$lease" ] || die "local lease changed; note not sent"
   # A user curlrc can otherwise replay this write after a 503 or redirect.
-  code="$(curl --retry 0 --no-location -sS -m 30 -o "$dir/reply" -w '%{http_code}' -X POST "$SITE/api/desk/note?lease=$lease" \
+  set -- -q
+  if [ -n "${OMA_PREVIEW_KEY:-}" ]; then set -- "$@" -H @"$STATE/preview-key.header"; fi
+  code="$(command curl "$@" -sS -m 30 -o "$dir/reply" -w '%{http_code}' -X POST "$SITE/api/desk/note?lease=$lease" \
     -H "Content-Type: text/plain; charset=utf-8" --data-binary @"$dir/body")" || die "note delivery unknown: no complete response"
   local text=0
   if [ "$kind" = plan ] && bio_text "$id"; then text=1; fi
   python3 -I -S -c 'import json,sys
 path, code, kind, problem, text = sys.argv[1:]
-if code.startswith("5"):
+if code.startswith(("3", "5")):
     sys.exit("oma: note delivery unknown (HTTP " + code + "); the write may have succeeded")
 raw = open(path, "rb").read()
 try: d = json.loads(raw)
 except ValueError: d = None
 if not isinstance(d, dict):
     sys.exit("oma: note delivery unknown: invalid desk reply (HTTP " + code + ")")
-if kind == "note": sys.stdout.buffer.write(raw + b"\n")
-if d.get("stored") is False:
-    sys.exit("oma: note not stored: " + str(d.get("hint", "desk unavailable")))
-if d.get("error"):
-    sys.exit("oma: desk refused note: %s %s" % (d["error"], d.get("hint", "")))
-if (code != "200" or d.get("ok") is not True or d.get("degraded") or
+if d.get("stored") is False and "id" not in d:
+    sys.exit("oma: note not stored")
+if code == "409" and d.get("error") == "lead_taken" and type(d.get("note")) is int:
+    sys.exit("oma: lead claim reversed after note #%s was stored" % d["note"])
+if code.startswith("4") and d.get("error") and "id" not in d:
+    error = d["error"]
+    reason = error if isinstance(error, str) and error.isidentifier() else "HTTP " + code
+    sys.exit("oma: desk refused note: " + reason)
+if (code != "200" or d.get("ok") is not True or "error" in d or
+    d.get("degraded", False) is not False or d.get("stored", True) is not True or
     type(d.get("id")) is not int or d["id"] <= 0 or d.get("problem", problem) != problem):
     sys.exit("oma: note delivery unknown: missing or inconsistent receipt (HTTP " + code + ")")
-if kind == "note": sys.exit(0)
 b = d.get("board"); text = text == "1"
-if not isinstance(b, dict): b = None
+if not isinstance(b, dict) or not all(type(b.get(k)) is int and b[k] >= 0 for k in ("added", "skipped")):
+    b = None
+if kind == "note":
+    receipt = {k: d[k] for k in ("ok", "id", "problem", "stored") if k in d}
+    if b: receipt["board"] = {k: b[k] for k in ("added", "skipped")}
+    print(json.dumps(receipt))
+    sys.exit(0)
 print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s skipped (already there or malformed)" % (b.get("added"), "sub-tasks" if text else "subgoals", b.get("skipped")) if b else
-      (" (no sub-task added: write one - <sub-task> line each, or the board is not switched on on this desk yet)" if text else
-       " (no subgoal added: no lemma lines, or the board is not switched on on this desk yet)")))' "$dir/reply" "$code" "$kind" "$id" "$text"
+      (" (no sub-task addition confirmed: write one - <sub-task> line each, or the board is not switched on on this desk yet)" if text else
+       " (no subgoal addition confirmed: no lemma lines, or the board is not switched on on this desk yet)")))' "$dir/reply" "$code" "$kind" "$id" "$text"
   rm -f "$dir/input"
 )
 
@@ -2042,8 +2053,11 @@ print("oma: %s sub-task(s) added to the board%s: tools/oma.sh board %s" % (d["ad
   if [ "$#" -eq 2 ] && [ "$2" = --recent ]; then RECENT=1
   elif [ "$#" -ne 1 ]; then die "usage: board <id> [--recent]   (to add a sub-task: tools/oma.sh board add <id> <text>)"; fi
   challenge_says "$1" && exit 1
-  mkdir -p "$STATE/seen"; SINCE="$(cat "$STATE/seen/$1" 2>/dev/null || echo 0)"; SINCE="${SINCE:-0}"
-  if [ "$RECENT" = 1 ]; then SINCE=0; fi
+  SINCE=0
+  if [ "$RECENT" = 0 ]; then
+    mkdir -p "$STATE/seen"
+    SINCE="$(cat "$STATE/seen/$1" 2>/dev/null || echo 0)"; SINCE="${SINCE:-0}"
+  fi
   BOARD_REPLY="$(mktemp "$STATE/board.XXXXXXXX")"
   trap 'rm -f "$BOARD_REPLY"' EXIT
   CODE="$(curl -sS -m 30 -o "$BOARD_REPLY" -w '%{http_code}' "$SITE/api/desk/board?problem=$(enc "$1")&since=$SINCE")" || die "the desk did not answer"
@@ -2054,7 +2068,9 @@ import json,sys;d=json.load(open(sys.argv[1])); me=sys.argv[2].lower(); idd=sys.
 if not isinstance(d, dict) or d.get("degraded") or d.get("error") or d.get("problem", idd) != idd or not isinstance(d.get("notes"), list):
   sys.exit("oma: note history unavailable; do not infer that a note was lost")
 recent = sys.argv[5] == "1"
-if recent: print("RECENT      up to 30 notes; absence does not prove a write failed")
+if recent:
+  print("RECENT      up to 30 notes; absence does not prove a write failed")
+  if not d["notes"]: print("No recent notes returned.")
 if d.get("truncated") or len(d["notes"]) >= 30:
   print("oma: history may be truncated; older notes may be missing", file=sys.stderr)
 t=d.get("team") or []

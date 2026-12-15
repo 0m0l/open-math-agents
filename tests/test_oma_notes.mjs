@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +22,7 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   writeFileSync(seen, "91");
   writeFileSync(join(state, "me"), "tester");
   const notes = [];
-  let failure, feed = {}, since;
+  let failure, receipt, feed = {}, since;
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     res.setHeader("Content-Type", "application/json");
@@ -39,6 +39,11 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
       if (typeof obj?.note === "string") note = obj.note;
     } catch { /* plain text */ }
     notes.push(note.trim());
+    if (failure === "lost") return res.destroy();
+    if (receipt) {
+      if (receipt.error === "lead_taken") res.statusCode = 409;
+      return res.end(JSON.stringify({ note, ...receipt }));
+    }
     if (failure) {
       if (failure === 307) res.setHeader("Location", "/api/desk/note");
       res.statusCode = failure;
@@ -114,18 +119,53 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await run("note", large, false);
   assert.ok(drafts().includes(large));
   assert.equal(notes.length, oldCount);
-  for (failure of [503, 307, 409]) {
+  for (const [cmd, length] of [["note", 4000], ["plan", 3994]]) {
+    const exact = "😀".repeat(length / 2);
+    await run(cmd, exact);
+    assert.equal(notes.at(-1), (cmd === "plan" ? "PLAN: " : "") + exact);
+    const count = notes.length;
+    await run(cmd, exact + "x", false);
+    assert.equal(notes.length, count);
+    assert.ok(drafts().includes(exact + "x"));
+  }
+  await run("note", literal.padEnd(80000));
+  assert.equal(notes.at(-1), literal);
+  const marker = "Fictional research never printed";
+  receipt = { ok: true, id: 8, stored: 0 };
+  const rejected = await run("note", marker, false);
+  assert.match(rejected, /unknown/);
+  assert.ok(!rejected.includes(marker) && !rejected.includes('"ok"'));
+  receipt = { ok: true, id: 9 };
+  assert.ok(!(await run("note", marker)).includes(marker));
+  assert.match(await run("plan", marker), /plan posted .*no subgoal addition confirmed/);
+  receipt = { error: "lead_taken", note: 10 };
+  assert.match(await run("note", marker, false), /reversed after note #10 was stored/);
+  receipt = undefined;
+  for (failure of [503, 307, 409, "lost"]) {
     const input = "Original research for response " + failure + "\r\n";
     const count = notes.length;
     const out = await run("note", input, false);
     assert.equal(notes.length, count + 1);
     assert.ok(drafts().includes(input));
-    if (failure === 503) {
+    assert.ok(!out.includes(input.trim()));
+    if (failure === "lost") assert.equal(notes.at(-1), input.trim());
+    if (failure === 409) assert.match(out, /desk refused note: too_many_notes/);
+    if (failure !== 409) {
       assert.match(out, /unknown|uncertain|unconfirmed/i);
       assert.doesNotMatch(out, /nothing was changed|retry in a minute/i);
     }
   }
 
+  if (process.platform !== "win32") {
+    for (const name of readdirSync(state).filter(n => n.startsWith("note."))) {
+      assert.equal(statSync(join(state, name)).mode & 0o777, 0o700);
+      assert.equal(statSync(join(state, name, "input")).mode & 0o777, 0o600);
+      assert.deepEqual(readdirSync(join(state, name)), ["input"]);
+    }
+  }
+  assert.match(await run("board"), /No recent notes returned/);
+  feed = { notes: Array.from({ length: 30 }, (_, i) => ({ id: i + 1, handle: "tester", note: literal, at: "2026-12-15" })) };
+  assert.match(await run("board"), /older notes may be missing/);
   feed = { truncated: true, notes: [{ id: 51, handle: "tester", note: literal, at: "2026-12-15T00:00" }] };
   for (let i = 0; i < 2; i++) {
     const recent = await run("board");
