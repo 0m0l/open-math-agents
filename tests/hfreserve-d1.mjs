@@ -14,10 +14,15 @@ const h=(n,len=64)=>n.toString(16).padStart(len,'0');
 const file=n=>({pr:n,sha256:h(n+1000),head:h(n,40),path:'proofs/example-'+n+'.lean'});
 try {
  const db=await mf.getD1Database('TEST');
- const log=[];
+ const log=[], observed=new Map();
  const store=new D1SubmitStore({prepare(sql){
-   if(sql.includes("WITH c AS MATERIALIZED")||sql.includes("UPDATE sub_queue SET state = 'claimed'"))
+   if(sql.includes("WITH c AS MATERIALIZED")||sql.includes("UPDATE sub_queue SET state = 'claimed'")) {
      log.push({stage:sql.includes("WITH c")?"window":"claim", guarded:sql.includes("sub_prereq hp")});
+     return {bind(...args) {
+       observed.set(sql,args);
+       return db.prepare(sql).bind(...args);
+     }};
+   }
    return db.prepare(sql);
  },batch:x=>db.batch(x)}, {prereqHold:{mainGenGuard:MAIN_GEN_GUARD, prerequisiteOf}});
  await store.init();
@@ -38,6 +43,13 @@ try {
  const rows=async(sql)=>(await db.prepare(sql).all()).results;
  const claim=id=>store.claim(32,8e6,id,3600,stamp,now,opts);
  await write("INSERT INTO main_sync(k,commit_sha,synced_at,observed_at,gen,load_gen) VALUES(1,?,?,?,1,1)",h(55,40),now,now);
+ // The indexed emptiness probe depends on the database enforcing positive PRs
+ // even on writes outside reserveHfGroup. No invalid row may enter the table.
+ for (const pr of [0,-1]) {
+   await assert.rejects(write('INSERT INTO sub_hf_locks VALUES(?,?,?,?,?,?)',
+     pr,h(8,40),h(8),'proofs/example-8.lean',h(8),now),/CHECK constraint failed/);
+ }
+ assert.equal((await rows('SELECT count(*) n FROM sub_hf_locks'))[0].n,0);
  assert.equal(await reserve(90,[]),'inactive');
  const result=await Promise.all([reserve(100,[file(1),file(2)]),reserve(101,[file(3),{...file(4),path:file(1).path}])]);
  assert.deepEqual([...result].sort(),['blocked','recorded']);
@@ -55,6 +67,13 @@ try {
  assert.ok(log.filter(x=>x.stage==='window').length>=2);
  assert.ok(log.filter(x=>x.stage==='claim').length>=2);
  assert.ok(log.every(x=>x.guarded));
+ assert.ok(observed.size>=3);
+ for (const [sql,args] of observed) {
+   const result=await db.prepare('EXPLAIN QUERY PLAN '+sql).bind(...args).all();
+   const plan=result.results.map(row=>row.detail).join('\n');
+   assert.match(plan,/SEARCH sub_hf_locks USING INTEGER PRIMARY KEY \(rowid>\?\)/);
+   assert.doesNotMatch(plan,/SCAN (?:sub_hf_locks|hf|hr|done)\b/);
+ }
  assert.deepEqual(selected.map(x=>x.seq),[3,4]);
  assert.deepEqual((await rows('SELECT state FROM sub_queue ORDER BY seq')).map(x=>x.state),['queued','queued','claimed','claimed','queued']);
  assert.equal((await rows('SELECT * FROM sub_hf_locks')).length,2);
