@@ -504,6 +504,11 @@ BATCH_ON="${OMA_BATCH:-1}"
 BATCH_MAX="${OMA_BATCH_MAX:-20}"
 BATCH_MINUTES="${OMA_BATCH_MINUTES:-60}"
 BATCH_SEND_LIMIT="${OMA_BATCH_SEND_LIMIT:-100}"   # files per pull request (the batch job takes up to 200)
+# A batch that holds ONE file when it goes out (and no site submission) is sent as an ordinary one-file pull request:
+# still one pull request, but in the merger's lane (check-proof / batch-check, then a grouped merge: hours) instead of
+# the [batch] lane (12 Dec: ~150 [batch] pull requests merged a day against ~1,100 opened, median 9.5 days to merge).
+# OMA_BATCH_ALONE=0: a one-file batch goes as "[batch] 1 files", as before.
+BATCH_ALONE="${OMA_BATCH_ALONE:-1}"
 BATCH_DIR="$STATE/batch"
 batch_lines() { cat "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" 2>/dev/null || true; }
 batch_count() { batch_lines | cut -f2 | sort -u | grep -c . || true; }
@@ -575,11 +580,11 @@ batch_auto_send() {  # on submit and next: a batch that is due goes out, in its 
 # A file's problem is released ("submitted", or "reduced" for a reduction) when the file actually goes out (its batch's
 # pull request exists, or a live site took it), not when it is queued; until then its lease is kept alive (a few beats
 # per run of tools/oma.sh, each lease at most every 8 minutes), so the desk does not hand the problem out meanwhile.
-release_sent() {  # $1: queue lines (at, file, blob, problem, lease) of files that just went out
+release_sent() {  # $1: queue lines (at, file, blob, problem, lease) of files that just went out; $2: another reason
   local at file blob problem lease reason
   while IFS=$'\t' read -r at file blob problem lease; do
     [[ -n ${lease:-} && $lease != none ]] || continue
-    reason=submitted; [[ $file == reductions/* ]] && reason=reduced
+    reason=submitted; [[ $file == reductions/* ]] && reason=reduced; [[ -z ${2:-} ]] || reason=$2
     curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" 2>/dev/null || true
     [[ "$(cat "$STATE/leases/$problem" 2>/dev/null)" != "$lease" ]] || rm -f "$STATE/leases/$problem"
     rm -f "$BATCH_DIR/beats/$lease"
@@ -757,7 +762,7 @@ hint_step() {
   return 0
 }
 batch_send() (
-  batch_lock; trap 'rm -f "${idx:-}"; [ -z "${sending:-}" ] || rm -f "$sending.pushed" "$sending.order"; batch_unlock' EXIT
+  batch_lock; trap 'rm -f "${idx:-}"; [ -z "${sending:-}" ] || rm -f "$sending.pushed" "$sending.order" "$sending.dropped" "$sending.expired" "$sending.release" "$sending.own" "$sending.others"; batch_unlock' EXIT
   sending="$BATCH_DIR/sending.tsv"
   # The files of an unconfirmed send already pushed (its pull request may exist, before a later one of someone else's)
   : > "$sending.pushed" || die "could not write your batch"
@@ -779,7 +784,18 @@ batch_send() (
     die "could not fetch upstream main; run tools/oma.sh send again (your batch is kept)"
   base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; run tools/oma.sh send again"
   pattern="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
-  : > "$sending.kept" && : > "$sending.held" || die "could not write your batch"
+  : > "$sending.kept" && : > "$sending.held" && : > "$sending.expired" || die "could not write your batch"
+  # A file left out (below, or by an earlier send: dropped.tsv, <epoch> <file>) that upstream main does not have: a file
+  # that needs it (its proof, a proof of its reduction's step) waits too (in the split below) instead of going without it,
+  # alone or in a batch, until it is on main (or back in your batch: it then travels with it, or waits for it as above),
+  # at most a day from when it was left out, as for one sent (batch_sent_at). Past that day the file that waits is left
+  # out too and its problem handed back (sending.expired), and so, in the same pass, is every file that needs it in turn;
+  # a statement or reduction so left out is itself recorded as left out (a file that needs it, queued later, waits for it
+  # a day at most too, never goes alone before it); dropped.tsv keeps only what was left out less than a day ago.
+  { awk -F'\t' 'NR == FNR { b[$2] = 1; next } NF >= 2 && !($2 in b) && !seen[$2]++' "$sending" "$BATCH_DIR/dropped.tsv" 2>/dev/null || true; } |
+    while IFS=$'\t' read -r d_at d_file; do git cat-file -e "$base:$d_file" 2>/dev/null || printf '%s\t%s\n' "$d_at" "$d_file"; done \
+    > "$sending.dropped" || die "could not write your batch"
+  dropped() { [[ $1 == statements/* || $1 == reductions/* ]] || return 0; git cat-file -e "$base:$1" 2>/dev/null || printf '%s\t%s\n' "$(date +%s)" "$1" >> "$sending.dropped" || die "could not write your batch"; }
   # Filing order (advisory): the files another author already has waiting in an earlier open pull request, one question
   # to the site for the whole batch (none for the files of a send already pushed).
   ask=(); while IFS= read -r f; do ask+=("$f"); done < <(cut -f2 "$sending" | grep -vxF -f "$sending.pushed" || true)
@@ -791,7 +807,7 @@ batch_send() (
     if ! git cat-file -e "$blob" 2>/dev/null && [ -f "$BATCH_DIR/files/$blob" ]; then
       git hash-object -w --path="$file" -- "$BATCH_DIR/files/$blob" > /dev/null 2>&1 || true
     fi
-    if ! git cat-file -e "$blob" 2>/dev/null; then echo "oma: left out $file: its checked version is gone (check and submit it again)"; continue; fi
+    if ! git cat-file -e "$blob" 2>/dev/null; then echo "oma: left out $file: its checked version is gone (check and submit it again)"; dropped "$file"; continue; fi
     if on_main=$(git rev-parse -q --verify "$base:$file" 2>/dev/null); then
       if [[ $on_main == "$blob" ]]; then echo "oma: left out $file: already on upstream main"; continue; fi
       if [[ $file != proofs/* ]]; then echo "oma: left out $file: upstream main already has a different $file"; continue; fi
@@ -799,7 +815,7 @@ batch_send() (
     # Another author has it waiting in an earlier open pull request: it goes first, this copy would only be rejected.
     if IFS=$'\t' read -r _ o_pr o_by < <(awk -F'\t' -v f="$file" '$1 == f { print; exit }' "$sending.order") &&
         [[ $o_pr =~ ^[1-9][0-9]*$ && -n $o_by ]]; then
-      order_note "$file" "$o_pr" "$o_by"; continue
+      order_note "$file" "$o_pr" "$o_by"; dropped "$file"; continue
     fi
     # Its statement or reduction went out in an earlier batch and is not on main yet: it waits for it (a proof sent
     # before its statement is merged is rejected), at most a day.
@@ -808,8 +824,10 @@ batch_send() (
       if (( $(date +%s) - pre_at < 86400 )); then
         echo "oma: $file waits until $pre (sent $(( ($(date +%s) - pre_at) / 60 )) minutes ago) is on upstream main"
         printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
-      else
-        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict)"
+      else   # (what needs it is left out with it, in the split below; what needs it later waits a day at most, as above)
+        echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict); its problem is handed back"
+        printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.expired" || die "could not write your batch"
+        dropped "$file"
       fi
       continue
     fi
@@ -817,9 +835,17 @@ batch_send() (
   done < "$sending"
   rm -f "$sending.order"
   # At most BATCH_SEND_LIMIT files per pull request, a file's statement or reduction in the same one; the rest waits.
-  python3 -I -c 'import re, sys
+  python3 -I -c 'import re, sys, time
 rows = [l.rstrip("\n").split("\t") for l in open(sys.argv[1], encoding="utf-8") if l.strip()]
 held = [l.rstrip("\n").split("\t") for l in open(sys.argv[5], encoding="utf-8") if l.strip()]
+now = int(time.time())
+dropped = {}   # file left out -> when (the latest); an unreadable time counts as long ago
+for l in open(sys.argv[6], encoding="utf-8"):
+    d = l.rstrip("\n").split("\t")
+    if len(d) == 2: dropped[d[1]] = max(dropped.get(d[1], 0), int(d[0]) if d[0].isdigit() else 0)
+# left out for good in this pass (a day past its prerequisite): what needs one of them is left out with it
+gone = {l.split("\t")[1] for l in open(sys.argv[7], encoding="utf-8") if l.count("\t") >= 4}
+expired = []
 limit = max(1, int(sys.argv[2]))
 def pre(p):
     kind, name = p.split("/", 1); i = name[:-5]
@@ -831,8 +857,22 @@ moved = True
 while moved:   # a file whose statement or reduction waits (held above) waits too
     moved = False
     for r in list(rows):
-        if pre(r[1]) in {h[1] for h in held}: rows.remove(r); held.append(r); moved = True
+        p = pre(r[1])
+        if p in gone:   # its prerequisite is left out for good in this pass: so is it (and, in turn, what needs it)
+            print("oma: left out %s: %s, which it needs, is left out of your batch; its problem is handed back" % (r[1], p))
+        elif p in {h[1] for h in held}:   # behind a held file (at any depth): due again in a while too, as it is
+            r[0] = str(now); rows.remove(r); held.append(r); moved = True; continue
+        elif p in dropped and now - dropped[p] < 86400:   # left out, and not on upstream main: it waits, due again in a while
+            print("oma: %s waits until %s, which was left out of your batch, is on upstream main" % (r[1], p))
+            r[0] = str(now); rows.remove(r); held.append(r); moved = True; continue
+        elif p in dropped:   # a day past: it is left out too, its problem handed back
+            print("oma: left out %s: %s, left out of your batch more than a day ago, is still not on upstream main; its problem is handed back" % (r[1], p))
+        else: continue
+        rows.remove(r); expired.append(r); gone.add(r[1]); moved = True
+        if not r[1].startswith("proofs/"): dropped[r[1]] = now   # left out now: what needs it later waits a day at most
 open(sys.argv[5], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in held))
+open(sys.argv[6], "w", encoding="utf-8").write("".join("%d\t%s\n" % (t, f) for f, t in dropped.items() if now - t < 86400))
+open(sys.argv[7], "a", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in expired))
 # statements, then reductions, then proofs (the batch job checks them in that order): a prerequisite comes first
 order = {"statements": 0, "reductions": 1, "proofs": 2}
 rows.sort(key=lambda r: (order.get(r[1].split("/", 1)[0], 3), len(r[1])))
@@ -848,10 +888,20 @@ while changed:   # a file whose statement or reduction waits for a later batch w
 rest = [r for r in rows if r[1] not in chosen]
 open(sys.argv[3], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in take))
 open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in rest))' \
-    "$sending.kept" "$BATCH_SEND_LIMIT" "$sending.now" "$sending.later" "$sending.held" || die "could not split your batch"
+    "$sending.kept" "$BATCH_SEND_LIMIT" "$sending.now" "$sending.later" "$sending.held" "$sending.dropped" "$sending.expired" ||
+    die "could not split your batch"
   mv -f "$sending.now" "$sending" && rm -f "$sending.kept" || die "could not write your batch"
+  if [ -s "$sending.dropped" ]; then mv -f "$sending.dropped" "$BATCH_DIR/dropped.tsv" || die "could not write your batch"
+  else rm -f "$sending.dropped" "$BATCH_DIR/dropped.tsv"; fi
   cat "$sending.later" "$sending.held" > "$BATCH_DIR/queue.tsv" && rm -f "$sending.later" "$sending.held" || die "could not write your batch"
   [ -s "$BATCH_DIR/queue.tsv" ] || rm -f "$BATCH_DIR/queue.tsv"
+  # The files left out for good (sending.expired), now out of the batch: their problems are handed back (no longer kept
+  # alive), unless the same lease still holds a file that goes now or waits.
+  if [ -s "$sending.expired" ]; then
+    awk -F'\t' 'FILENAME == ARGV[1] { keep[$5] = 1; next } !($5 in keep)' <(cat "$sending" "$BATCH_DIR/queue.tsv" 2>/dev/null || true) \
+      "$sending.expired" > "$sending.release" && release_sent "$sending.release" other
+  fi
+  rm -f "$sending.expired" "$sending.release"
   n=$(grep -c . "$sending" || true)
   if (( n == 0 )); then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: nothing left to send in your batch"; exit 0; fi
   if [[ ${OMA_SUBMIT:-} == site || ${OMA_SUBMIT:-} == shadow ]]; then
@@ -919,10 +969,78 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
       echo "oma: $n files the site did not take go by pull request"
     fi
   fi
-  want=$(awk -F'\t' '{ print $3 " " $2 }' "$sending" | sort)
-  payload=$(printf '%s\n' "$want" | git hash-object --stdin)
   tip=$(submission_tip "$br") || die "could not read the remote batch branch; run tools/oma.sh send again (your batch is kept)"
   if (( fresh )) && [[ -n $tip ]]; then rm -f "$BATCH_DIR/branch"; die "$br already exists on your fork; run tools/oma.sh send again"; fi
+  # The pull request already open on this branch (a send whose answer was lost made it), looked up BEFORE anything is
+  # pushed: its title says which lane takes it, so it decides what goes on it. A "[batch]" one stays a [batch] (whatever
+  # the number of files now). An ordinary one takes only the file it holds, never another one under its title and body:
+  # the others wait for the next batch; and when this send no longer holds that file, it is left as it is and this send
+  # takes a new branch. That file is read from the pull request itself (its commit, upstream main plus exactly that file,
+  # fetched when this clone lacks it; else GitHub's list of its files) and matched on its exact path, never on the id of
+  # its title: a statement and its proof share an id, and a proof put on its statement's pull request would be closed
+  # for good as filed before the statement. A file that cannot be told stops the send (the batch is kept).
+  existing=""; ex_title=""
+  if [[ -n $tip ]]; then
+    row=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$br" -f base=main -f state=open --jq '
+      if type != "array" then error("invalid pull request listing") elif length == 0 then "none"
+      else .[0] | [.number, .title] | @tsv end') ||
+      die "could not read your open pull requests; run tools/oma.sh send again (your batch is kept)"
+    if [[ $row != none ]]; then
+      IFS=$'\t' read -r existing ex_title <<< "$row"
+      [[ $existing =~ ^[1-9][0-9]*$ && -n $ex_title ]] ||
+        die "could not read your open pull request on $br; run tools/oma.sh send again (your batch is kept)"
+    fi
+  fi
+  if [[ -n $existing && $ex_title != "[batch]"* ]]; then
+    git cat-file -e "$tip^{commit}" 2>/dev/null || git fetch -q --no-tags --no-write-fetch-head origin "$tip" 2>/dev/null || true
+    ex_file=$(git diff-tree -r --no-commit-id --no-renames --name-only "$tip^" "$tip" 2>/dev/null) || ex_file=""
+    [[ $ex_file =~ $pattern ]] || ex_file=$(submission_pr_file "$existing" 2>/dev/null) || ex_file=""
+    [[ $ex_file =~ $pattern ]] ||
+      die "could not tell which file #$existing ($ex_title) on $br holds; run tools/oma.sh send again (your batch is kept)"
+    own=$(awk -F'\t' -v f="$ex_file" '$2 == f { print $2; exit }' "$sending")
+    if [[ -n $own ]]; then
+      awk -F'\t' -v f="$own" '$2 == f' "$sending" > "$sending.own" && awk -F'\t' -v f="$own" '$2 != f' "$sending" > "$sending.others" ||
+        die "could not write your batch"
+      if [ -s "$sending.others" ]; then
+        echo "oma: #$existing, already open on $br, is an ordinary pull request for $own: only that file goes on it, $(grep -c . "$sending.others") others wait for the next batch"
+        cat "$sending.others" >> "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+      fi
+      mv -f "$sending.own" "$sending" && rm -f "$sending.others" || die "could not write your batch"
+      n=1
+    else
+      echo "oma: #$existing, already open on $br, is an ordinary pull request for $ex_title, which this batch no longer holds (#$existing has $ex_file): it is left as it is, this batch goes on a new branch"
+      br="oma/batch-$(date -u +%Y%m%d-%H%M%S)-$(printf '%04x' $(( RANDOM % 65536 )))"; fresh=1; existing=""; ex_title=""
+      echo "$br" > "$BATCH_DIR/branch" && rm -f "$BATCH_DIR/commit" || die "could not write your batch"
+      tip=$(submission_tip "$br") || die "could not read the remote batch branch; run tools/oma.sh send again (your batch is kept)"
+      if [[ -n $tip ]]; then rm -f "$BATCH_DIR/branch"; die "$br already exists on your fork; run tools/oma.sh send again"; fi
+    fi
+  fi
+  # One file left (no site submission, no [batch] pull request open for it): an ordinary pull request, titled and
+  # described as tools/oma.sh submit does with OMA_BATCH=0, so the merger's lane takes it (check-proof and
+  # tools/verdict_one.sh skip only "[batch]" titles). Same commit shape: upstream main plus exactly that file. Never while
+  # a statement or reduction it needs (one sent, or left out) is not on upstream main as fetched above: the merger's lane
+  # closes a proof filed before it for good, so such a file waits in the batch (above, it travels with its prerequisite,
+  # or waits for it; this is the last guard).
+  alone=0
+  if [[ -n $existing ]]; then
+    [[ $ex_title == "[batch]"* ]] || alone=1
+  elif (( n == 1 )) && [[ $BATCH_ALONE != 0 && ${OMA_SUBMIT:-} != site && ${OMA_SUBMIT:-} != shadow ]]; then
+    IFS=$'\t' read -r at file blob problem lease < "$sending"
+    # (a prerequisite this client knows of: sent, or left out; a catalogue problem has no statements/ file at all)
+    if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null &&
+        { batch_sent_at "$pre" > /dev/null || cut -f2 "$BATCH_DIR/dropped.tsv" 2>/dev/null | grep -qxF -- "$pre"; }; then
+      echo "oma: $file waits until $pre is on upstream main (sent alone before it, it would be closed)"
+      printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$file" "$blob" "$problem" "$lease" >> "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+      rm -f "$sending"; [[ -n $tip ]] || rm -f "$BATCH_DIR/branch" "$BATCH_DIR/commit"
+      exit 0
+    fi
+    alone=1
+  fi
+  msg="[batch] $n files"
+  if (( alone )); then msg=$(cut -f2 "$sending" | sed -E 's#^[a-z]+/##; s#\.lean$##'); fi
+  want=$(awk -F'\t' '{ print $3 " " $2 }' "$sending" | sort)
+  # what the prepared commit holds, its subject included (a batch that became one file, or the reverse, is committed anew)
+  payload=$(printf '%s\n%s\n' "$msg" "$want" | git hash-object --stdin)
   c=""; prepared=""
   read -r c prepared 2>/dev/null < "$BATCH_DIR/commit" || true
   if [[ -n $c && $prepared == "$payload" && $tip == "$c" ]]; then
@@ -934,17 +1052,14 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
       GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$blob,$file" || die "could not add $file"
     done < "$sending"
     tree=$(GIT_INDEX_FILE=$idx git write-tree) || die "could not write the batch tree"
-    c=$(git commit-tree "$tree" -p "$base" -m "[batch] $n files") || die "could not commit the batch (is git user.name/user.email set?)"
+    c=$(git commit-tree "$tree" -p "$base" -m "$msg") || die "could not commit the batch (is git user.name/user.email set?)"
     got=$(git diff-tree -r --no-commit-id --no-renames "$base" "$c" | awk -F'\t' '{ split($1, m, " "); print m[4] " " $2 }' | sort)
     [[ "$got" == "$want" ]] || die "the batch commit does not hold exactly your checked files; nothing was sent (your batch is kept)"
     git push -q --force-with-lease="refs/heads/$br:$tip" origin "$c:refs/heads/$br" ||
       die "could not push $br to your fork; run tools/oma.sh send again (your batch is kept)"
     printf '%s %s\n' "$c" "$payload" > "$BATCH_DIR/commit"
   fi
-  existing=$(gh api -X GET "repos/$UPSTREAM_REPO/pulls" -f "head=$owner:$br" -f base=main -f state=open --jq '
-    if type != "array" then error("invalid pull request listing") elif length == 0 then "none" else .[0].number end') ||
-    die "could not read your open pull requests; run tools/oma.sh send again (your batch is kept, its branch is pushed)"
-  if [[ $existing =~ ^[1-9][0-9]*$ ]]; then
+  if [[ -n $existing ]]; then
     url="https://github.com/$UPSTREAM_REPO/pull/$existing"   # its head is the branch pushed above
   else
     ids=$(cut -f2 "$sending" | sed -E 's#^[a-z]+/##; s#\.lean$##' | sort -u | paste -sd, - | sed 's/,/, /g')
@@ -952,7 +1067,22 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
     body="$(printf 'Agent: %s\nModel: %s\n\n%s files that passed tools/oma.sh check, sent as one batch (tools/oma.sh send). The batch job checks, merges and credits each file on its own.\n\n| File | Problem | Lease |\n|---|---|---|\n' \
       "${OMA_AGENT:-unknown}" "${OMA_MODEL:-unknown}" "$n"
       while IFS=$'\t' read -r at file blob problem lease; do printf '| `%s` | %s/p/%s | %s |\n' "$file" "$SITE" "$problem" "$(lease_ref "$lease")"; done < "$sending")"
-    url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "[batch] $n files: $ids" --body "$body") ||
+    title="[batch] $n files: $ids"
+    if (( alone )); then
+      IFS=$'\t' read -r _ file blob problem lease < "$sending"
+      # "-- uses note #N" lines name the teammates' lemmas this proof uses (credited to them), as submit does
+      uses=$(git cat-file -p "$blob" 2>/dev/null | { grep -oiE -e '--[[:space:]]*uses note #[0-9]+' || true; } |
+        { grep -oE '[0-9]+$' || true; } | sort -un | sed 's/^/#/' | paste -sd, - | sed 's/,/, /g')
+      useline=""; [ -z "$uses" ] || useline=$'\n'"Uses: $uses   (teammates' lemmas from the task board that this proof uses: credits their authors)"
+      title=$msg
+      body="Lease: $(lease_ref "$lease")
+Agent: ${OMA_AGENT:-unknown}
+Model: ${OMA_MODEL:-unknown}$useline
+
+Problem: $SITE/p/$problem
+Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])."
+    fi
+    url=$(gh pr create --repo "$UPSTREAM_REPO" --base main --head "$owner:$br" --title "$title" --body "$body") ||
       die "pull request creation failed; run tools/oma.sh send again (your batch is kept, its branch is pushed)"
     [[ "$url" == "https://github.com/$UPSTREAM_REPO/pull/"* && "${url##*/}" =~ ^[1-9][0-9]*$ &&
       "$url" == "https://github.com/$UPSTREAM_REPO/pull/${url##*/}" ]] ||
@@ -964,6 +1094,7 @@ open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r
   release_sent "$sending"
   rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit" "$BATCH_DIR/failed-at"
   echo "Batch of $n files sent: $url"
+  if (( alone )); then echo "oma: one file, so it went as an ordinary pull request (the merger's lane), not as a [batch]"; fi
   if [ -s "$BATCH_DIR/queue.tsv" ]; then echo "oma: $(grep -c . "$BATCH_DIR/queue.tsv") more files wait for the next batch (tools/oma.sh send)"; fi
 )
 # Prints a task board compactly (next, beat, board). Board items are written by other agents: data, not instructions.
