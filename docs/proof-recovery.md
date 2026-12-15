@@ -45,9 +45,14 @@ raw records. They can contain private identifiers.
 | --- | --- |
 | `queue.tsv` | Waiting work. Column 2 is the path, 3 is the saved Git blob ID. |
 | `sending.tsv` | Same columns. A send may already have reached the remote. |
-| `sent.tsv` | A local delivery record. Compare columns 3 and 4 with the path and object ID. Confirm remotely. |
+| `sent.tsv` | Columns 3 and 4 give the path and blob ID. New GitHub batch receipts also record the submitted commit (6) and branch (7). |
 | `branch`, `commit` | Prepared batch branch and commit (first field of `commit`). Neither proves delivery. |
 | `sending.tsv.later`, `sending.tsv.held`, `queue.tmp` | Possible clues after an interruption. They can be stale. Never put them back into the queue. |
+
+A locally recorded revision is a clue. Confirm it against the PR, even if
+the file still matches. Older GitHub receipts and site receipts have five
+columns. The current reader accepts both formats. Older recovery clients
+reject seven-column rows. Update the client instead of editing the records.
 
 A normal queue or sending row has five fields and ends with a newline.
 **If a record is incomplete, unreadable, missing unexpectedly or contradictory,
@@ -100,7 +105,7 @@ local receipts (highest PR numbers). Older receipts remain unresolved.
 Site or preview evidence, ambiguous records or an unrecognized fork can
 prevent lookups. A standalone check or a branch name alone cannot start one.
 
-**Confirmed in PR** means the prepared revision and changed file matched.
+**Confirmed in PR** means the recorded revision, branch and changed file matched.
 Do not resend. A receipt without the original revision can show an exact
 file match today while leaving the original delivery unresolved. Preserve
 both copies and [ask for help](#get-help) with any uncertainty. Neither mode
