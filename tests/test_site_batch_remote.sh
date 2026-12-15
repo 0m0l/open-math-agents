@@ -472,6 +472,25 @@ SITE_REMOTE_ACCEPT=land run || fail "bad env: exit $RC"
 [[ $(reported 144) == "defer the checking server did not say which main"* && $(reported 145) == rejected*"(waited a week)" ]] || fail "bad env: $(reported 144) / $(reported 145)"
 
 fi
+# A remote acceptance is tied to the server's lint rules, a local recheck to START.
+if want sizechange; then
+for mode in rollback check land; do
+  setup; echo "151 proofs/s2.lean alice p-s2" | claim
+  mkdir -p "$fx/seed/tools"; echo expanded > "$fx/seed/tools/lint.py"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm expanded
+  git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+  # In the rollback case main ends as it began, but the server checked the intervening revision.
+  if [[ $mode == rollback ]]; then git -C "$fx/seed" revert --no-edit HEAD > /dev/null; fi
+  echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+  accept=land; [[ $mode == check ]] && accept=check
+  SITE_REMOTE_ACCEPT=$accept run || fail "rules $mode: $(tail -5 "$fx/err")"
+  if [[ $mode == land ]]; then
+    [[ $(reported 151) == landed* && $(local_checks) == 0 ]] || fail "rules $mode: $(reported 151)"
+  else
+    [[ $(reported 151) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "rules $mode: $(reported 151)"
+  fi
+done
+fi
 # 15. (env_commit blob rule) The server checked the proof against a statement other than the one on main (main:
 # A, env_commit: B, a commit of main since replaced by A again): it does not land; it is checked again.
 if want 15; then
@@ -1778,6 +1797,10 @@ setup; echo "902/s902 proofs/s2.lean alice p-s2" | claim; move statements/s2.lea
 PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90b: $(tail -5 "$fx/err")"
 [[ ! -e $fx/move.once ]] && grep -q "main moved since the plan, on a path of this landing: planned again" "$fx/err" || fail "90b: $(grep -E 'push|moved' "$fx/err" | tail -4)"
 [[ $(reported 902) != landed* ]] || fail "90b: landed on a statement it was not checked against: $(reported 902)"
+# The exception list changes after planning. Replan before landing the proof.
+setup; echo "905 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt changed
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rules: $(tail -5 "$fx/err")"
+[[ $(reported 905) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rules: $(reported 905)"
 # (c) Another landing ([site]) in between, with BATCH_PUSH_GAP: not re-tipped straight behind it: planned again after
 # the gap, then lands (no push refused)
 setup; echo "903 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz "[site] 1 files from another claim"
