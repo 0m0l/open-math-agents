@@ -266,8 +266,11 @@ class RunTest(unittest.TestCase):
         os.makedirs(self.state)
         self.meta, self.site, self.rejected, self.receipts = {}, {}, set(), []
         self.writes, self.errors, self.clock, self.gql = [], {}, Clock(), []
-        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd.time, "sleep", self.clock.sleep),
-                  mock.patch.object(sd.time, "monotonic", self.clock.monotonic), mock.patch.object(sd, "REPO", "o/r"),
+        # Keep the fake clock local. A global sleep mock makes subprocess.wait(timeout=...)
+        # advance the simulated deadline while waiting for a real Git child to exit.
+        self.clock.time = time.time
+        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd, "time", self.clock),
+                  mock.patch.object(cr, "time", self.clock), mock.patch.object(sd, "REPO", "o/r"),
                   mock.patch.object(cr, "site_get", self.site_get),
                   mock.patch.object(sd, "protected_pr", sd.protected_pr)):
             p.start()
@@ -567,6 +570,13 @@ class RunTest(unittest.TestCase):
         self.populate()
         self.run_tool("dry 10")
         self.assertEqual(self.gql, [9])                           # 9 candidates past the merger's state: one query
+
+    def test_clock_is_local(self):
+        self.assertIsNot(sd.time, time)
+        self.assertIsNot(cr.time, time)
+        start = cr.time.monotonic()
+        sd.time.sleep(1)
+        self.assertEqual(cr.time.monotonic(), start + 1)
 
     def test_time_bound(self):
         self.populate()

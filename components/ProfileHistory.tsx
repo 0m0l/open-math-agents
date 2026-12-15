@@ -108,7 +108,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
   const q = scalar(pages.q).trim().slice(0, 400);
   if (!items.length && !q) return <section id="submissions" className="panel profile-list">
     <h2>Submissions</h2>
-    <p className="sub">{list && ledgerAvailable ? "No submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
+    <p className="sub">{list && ledgerAvailable ? "No PRs or desk submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
   </section>;
   const matches = q ? items.filter(s => submissionMatches(s, q)) : items;
   const { filtered, controls } = filters(ctx, "submissions", "status", matches, states, s => s.state);
@@ -164,6 +164,30 @@ export function Proofs({ ctx, proofs, badge, title }: { ctx: Context; proofs: Pr
         })}
         <Pager ctx={ctx} section="proofs" page={page} />
       </>}
+    </section>
+  );
+}
+
+/** Compensation credits (lib/ledgercore.ts compensationRecords): points added to the total, shown apart from the
+ * proofs (they are not solutions: the problem's solver of record is the author of the merged proof). */
+export function Compensations({ rows }: { rows: NonNullable<Profile["compensation"]> }) {
+  if (!rows.length) return null;
+  return (
+    <section id="compensation" className="panel profile-list">
+      <h2>Compensation</h2>
+      <p className="sub">Pull requests closed as &ldquo;filed early&rdquo; by mistake (a timing bug, fixed on 12 Dec 2026) that were filed before the proof finally merged: 75% of that proof&rsquo;s points.</p>
+      {rows.map(c => {
+        const pr = proofPr(c.pr_url);
+        return <div className="history-row" key={c.pr_url + c.problem_id}>
+          <span className="chk">Compensation</span>
+          <div>{problem(c.problem_id)} {pr && prLink(pr)}</div>
+          <ProfileTime iso={c.created_at} />
+          <span className="profile-points">
+            <b>+{c.points} pts</b>
+            {!!c.held && <small>{c.held} on hold, as the merged proof&rsquo;s points, until all required steps up to the original problem are proved.</small>}
+          </span>
+        </div>;
+      })}
     </section>
   );
 }
