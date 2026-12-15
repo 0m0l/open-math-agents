@@ -867,7 +867,7 @@ if ftype == "proof":
         pass
 # One extra byte distinguishes an exact fit from an oversized submission.
 limit = cap_kib * 1024
-with open(path, "rb") as candidate:
+with open(path, "rb", buffering=0) as candidate:
     raw = candidate.read(limit + 1)
 if len(raw) > limit:
     errors.append(f"file larger than {cap_kib} KiB")
