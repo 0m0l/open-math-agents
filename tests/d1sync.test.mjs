@@ -221,7 +221,8 @@ test("fallbacks: forced, schema change, manifest out of step, unreadable file", 
   db.d.exec("INSERT INTO problem VALUES ('stray', 0, '{}');");
   assert.match((await sync(db, "core", noPrefix)).reason, /out of step with problem/);
   // A file outside the supported grammar cannot authorize a rebuild.
-  const odd = coreSql(P2, F2, "v4").replace("INSERT OR REPLACE INTO meta", "INSERT INTO problem SELECT 'x', 0, '{}';\nINSERT OR REPLACE INTO meta");
+  const body = coreSql(P2, F2, "v4").split("INSERT OR REPLACE INTO meta")[0] + "INSERT INTO problem SELECT 'x', 0, '{}';\n";
+  const odd = body + `INSERT OR REPLACE INTO meta VALUES ('version', '${stamp(body, "core", "v4")}');\n`;
   await assert.rejects(sync(db, "core", odd), /unrecognised/);
   assert.equal((await sync(db, "core", noPrefix)).mode, "incremental");
 });
@@ -548,17 +549,38 @@ test("a missing search rowid on replay does not prove that the key was removed",
   assert.deepEqual(snapshot(db.d, "core"), before);
 });
 
-test("an omitted lookup result cannot authorize a rebuild or skip interrupted recovery", async () => {
+test("unchanged imports only read the table and metadata, and a short response must stop", async () => {
+  const db = sqliteDb();
+  const sql = coreSql(P1, F1, "v1");
+  await sync(db, "core", sql);
+  const query = db.query;
+  let reads = 0;
+  db.query = (s, p) => { reads++; return query(s, p); };
+  db.exec = db.importFull = async () => assert.fail("unexpected write");
+  assert.equal((await sync(db, "core", sql, { ifChanged: true })).mode, "unchanged");
+  assert.equal(reads, 2);
+  db.d.prepare("INSERT INTO meta VALUES ('sync_core_running', ?)").run(createHash("sha256").update(sql).digest("base64url").slice(0, 22));
   for (const key of ["table", "sync_core", "sync_core_running", "version"]) {
-    const db = sqliteDb();
-    const sql = coreSql(P1, F1, "v1");
-    await sync(db, "core", sql);
-    db.d.prepare("INSERT INTO meta VALUES ('sync_core_running', ?)").run(createHash("sha256").update(sql).digest("base64url").slice(0, 22));
-    const query = db.query;
-    db.query = (s, p) => (key === "table" ? s.includes("sqlite_master") : p?.[0] === key) ? [] : query(s, p);
-    db.exec = db.importFull = async () => assert.fail("unexpected write");
+    db.query = async (s, p) => {
+      const rows = await query(s, p);
+      return key === "table" && s.includes("sqlite_master") ? [] : rows.filter(row => row.k !== key);
+    };
     await assert.rejects(sync(db, "core", sql, { ifChanged: true }), /invalid (table lookup|metadata response)/);
   }
+  db.d.close();
+});
+
+test("a misplaced manifest entry cannot delete rows from the other partition", async () => {
+  const db = sqliteDb();
+  const core = coreSql(P1, F1, "v1");
+  await sync(db, "core", core);
+  await sync(db, "mo", moSql(M1, 3, "v1"));
+  const before = snapshot(db.d, "mo");
+  db.d.exec(`INSERT INTO sync_manifest SELECT 'core', k, h, r FROM sync_manifest
+             WHERE part = 'mo' AND k LIKE '%mo_detail%'`);
+  await assert.rejects(sync(db, "core", core), /invalid manifest partition/);
+  assert.deepEqual(snapshot(db.d, "mo"), before);
+  db.d.close();
 });
 
 test("reject a short manifest page or missing count even during an interrupted removal", async () => {

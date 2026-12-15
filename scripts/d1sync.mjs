@@ -116,6 +116,9 @@ export function parseInsert(stmt) {
   return { table, cols, vals };
 }
 
+const isDDL = stmt => /^(DROP|CREATE)\s/i.test(stmt);
+const schemaHash = ddl => sha([IMPORTER, ...ddl, ...Object.values(SOURCES).flatMap(x => [x.create, ...x.triggers])].join("\n"));
+
 /**
  * Sort the statements of one part's SQL file into
  *   ddl:     DROP / CREATE statements (their text is the schema),
@@ -126,7 +129,7 @@ export function parseInsert(stmt) {
 export function classify(stmts, part) {
   const ddl = [], trailer = [], rows = new Map();
   for (const stmt of stmts) {
-    if (/^(DROP|CREATE)\s/i.test(stmt)) { ddl.push(stmt); continue; }
+    if (isDDL(stmt)) { ddl.push(stmt); continue; }
     const p = parseInsert(stmt);
     if (!p) throw new Error(`unrecognised statement: ${stmt.slice(0, 120)}`);
     if (p.table === "meta") { trailer.push(stmt); continue; }
@@ -139,7 +142,7 @@ export function classify(stmts, part) {
     if (rows.has(key)) throw new Error(`duplicate row ${key}`);
     rows.set(key, { table: p.table, cols, vals: p.vals, stmt, h: sha(stmt) });
   }
-  return { ddl, trailer, rows, schema: sha([IMPORTER, ...ddl, ...Object.values(SOURCES).flatMap((x) => [x.create, ...x.triggers])].join("\n")) };
+  return { ddl, trailer, rows, schema: schemaHash(ddl) };
 }
 
 /** Compare the manifest in D1 (Map key -> hash) with the new rows. */
@@ -280,9 +283,13 @@ export function packRequests(groups, max = SQL_BYTES) {
 }
 
 /** The manifest rows per table, to check against the row counts of the tables before trusting the manifest. */
-export function manifestCounts(prev) {
+export function manifestCounts(prev, part) {
   const n = {};
-  for (const k of prev.keys()) { const t = JSON.parse(k)[0]; n[t] = (n[t] ?? 0) + 1; }
+  for (const k of prev.keys()) {
+    const [t] = JSON.parse(k);
+    if (typeof t !== "string" || TABLES[t]?.part !== part) throw new Error("invalid manifest partition");
+    n[t] = (n[t] ?? 0) + 1;
+  }
   return n;
 }
 
@@ -299,6 +306,25 @@ export function verifyCatalogue(sql, part, version) {
     throw new Error("catalogue content hash mismatch");
 }
 
+async function readMetadata(db, keys) {
+  // Distinguish an empty database from a failed read. Never turn a transport error into a destructive rebuild.
+  // An aggregate returns one row even for absence. A missing result is an error.
+  const tables = await db.query("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'meta'", []);
+  if (!Array.isArray(tables) || tables.length !== 1 || ![0, 1].includes(tables[0]?.n))
+    throw new Error("invalid table lookup");
+  if (!tables[0].n) return [];
+  // One snapshot, one aggregate per key. A missing row is not proof of an absent key.
+  const sql = keys.map(k => `SELECT ${sqlq(k)} AS k, count(*) AS n, max(v) AS v FROM meta WHERE k = ?`);
+  const rows = await db.query(sql.join(" UNION ALL "), keys);
+  if (!Array.isArray(rows) || rows.length !== keys.length) throw new Error("invalid metadata response");
+  return rows.map((row, i) => {
+    if (row?.k !== keys[i]) throw new Error("invalid metadata response");
+    if (row.n === 0 && row.v === null) return null;
+    if (row.n !== 1 || typeof row.v !== "string") throw new Error("invalid metadata response");
+    return row.v;
+  });
+}
+
 /**
  * Bring one part of the catalogue in a database up to date with its SQL file. The database is reached through
  * `db`: query(sql, params) -> rows; exec(stmts) -> rows written (one request, statements in order);
@@ -308,15 +334,21 @@ export function verifyCatalogue(sql, part, version) {
 export async function sync(db, part, sql, { expectedVersion, full = false, ifChanged = false, dryRun = false, log = () => {} } = {}) {
   const stmts = splitStatements(sql);
   const syncKey = `sync_${part}`;
-  const cls = classify(stmts, part);
+  const versionKey = part === "mo" ? "version_mo" : "version";
   const marker = parseInsert(stmts.at(-1) ?? "");
-  if (!["core", "mo"].includes(part) || cls.trailer.length !== 1 || marker?.table !== "meta" ||
-      marker.vals.length !== 2 || marker.vals[0] !== sqlq(part === "mo" ? "version_mo" : "version") ||
-      !/^'[A-Za-z0-9_-]+'$/.test(marker.vals[1]) || !cls.rows.size)
+  if (!["core", "mo"].includes(part) || marker?.table !== "meta" ||
+      marker.vals.length !== 2 || marker.vals[0] !== sqlq(versionKey) ||
+      !/^'[A-Za-z0-9_-]+'$/.test(marker.vals[1]))
     throw new Error("incomplete catalogue or invalid version trailer");
   const version = marker.vals[1].slice(1, -1);
   verifyCatalogue(sql, part, expectedVersion ?? version);
-  // A clean skip needs no rebuild SQL or second copy of the manifest.
+  const [storedSchema, interrupted, storedVersion] = full ? [] : await readMetadata(db, [syncKey, syncKey + "_running", versionKey]);
+  // The digest covers every row. On a clean match only the schema needs a separate check.
+  if (ifChanged && storedVersion === version && interrupted === null && storedSchema === schemaHash(stmts.filter(isDDL)))
+    return { mode: "unchanged", writes: 0, estimate: 0 };
+
+  const cls = classify(stmts, part);
+  if (cls.trailer.length !== 1 || !cls.rows.size) throw new Error("incomplete catalogue or invalid version trailer");
   const doFull = async (reason, fp = fullPlan(part, cls, stmts)) => {
     log(`full import (${reason}): about ${fp.writes} rows written`);
     if (dryRun) return { mode: "full", reason, writes: 0, estimate: fp.writes };
@@ -325,36 +357,12 @@ export async function sync(db, part, sql, { expectedVersion, full = false, ifCha
     return { mode: "full", reason, writes, estimate: fp.writes };
   };
   if (full) return doFull("asked for");
-  // Distinguish an empty database from a failed read. Never turn a transport error into a destructive rebuild.
-  // An aggregate returns one row even for absence. A missing result is an error.
-  const tables = await db.query("SELECT count(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'meta'", []);
-  if (!Array.isArray(tables) || tables.length !== 1 || ![0, 1].includes(tables[0]?.n))
-    throw new Error("invalid table lookup");
-  if (!tables[0].n) return doFull("no manifest yet");
-  const metadata = async (key) => {
-    const rows = await db.query("SELECT count(*) AS n, max(v) AS v FROM meta WHERE k = ?", [key]);
-    if (!Array.isArray(rows) || rows.length !== 1) throw new Error("invalid metadata response");
-    const { n, v } = rows[0] ?? {};
-    if (n === 0 && v === null) return null;
-    if (n !== 1 || typeof v !== "string") throw new Error("invalid metadata response");
-    return v;
-  };
-  const cur = await metadata(syncKey);
-  if (cur === null) return doFull("no manifest yet");
-  if (cur !== cls.schema) return doFull("schema or importer changed");
-  // The data write can precede its manifest update. Replaying a different
-  // target may then skip that row entirely. Older timestamps also need repair.
-  const interrupted = await metadata(syncKey + "_running");
+  if (storedSchema == null) return doFull("no manifest yet");
+  if (storedSchema !== cls.schema) return doFull("schema or importer changed");
+  // A partial update followed by rollback can have the old version but mixed rows.
   const stopped = interrupted !== null;
   if (stopped && interrupted !== sha(sql)) return doFull("interrupted import of a different catalogue");
-  if (ifChanged) {
-    const key = part === "mo" ? "version_mo" : "version";
-    if (await metadata(key) === version) {
-      // A partial update followed by rollback can have the old version but mixed rows.
-      if (stopped) return doFull("interrupted import with matching version");
-      return { mode: "unchanged", writes: 0, estimate: 0 };
-    }
-  }
+  if (stopped && ifChanged && storedVersion === version) return doFull("interrupted import with matching version");
   const prev = new Map(), rowids = new Map();
   for (let after = "";;) {
     const page = await db.query("SELECT k, h, r FROM sync_manifest WHERE part = ? AND k > ? ORDER BY k LIMIT 10000", [part, after]);
@@ -372,7 +380,7 @@ export async function sync(db, part, sql, { expectedVersion, full = false, ifCha
   // The manifest must describe the tables: compare row counts (a contentless index is counted by its source table).
   // Unless the last incremental import stopped halfway (it left its mark in meta): then the counts may differ, and
   // planning a fresh diff puts the tables and the manifest back in step.
-  const expect = manifestCounts(prev);
+  const expect = manifestCounts(prev, part);
   const countable = [...new Set([...Object.keys(expect), ...[...cls.rows.values()].map((r) => r.table)])];
   const counts = await db.query(countable.map((t) => `SELECT '${t}' AS t, count(*) AS n FROM ${target(t).table}`).join(" UNION ALL "));
   if (counts.length !== countable.length || counts.some((row, i) => row?.t !== countable[i] || !Number.isSafeInteger(row.n) || row.n < 0)) throw new Error("incomplete table counts");
