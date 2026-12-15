@@ -42,6 +42,7 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
       assert.equal(await readCapped({ body: Readable.toWeb(req) }, 80000), "");
       if (!releaseReply) return res.destroy();
       if (changeLease === "release") writeFileSync(lease, "replacement");
+      if (releaseReply[0] === 307) res.setHeader("Location", "/api/desk/release");
       res.statusCode = releaseReply[0];
       return res.end(JSON.stringify(releaseReply[1]));
     }
@@ -194,7 +195,7 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   failure = undefined;
   const before = drafts().sort();
   let key;
-  for (releaseReply of [null, [200, {}], [200, { ok: true, problem: "Wrong.p" }],
+  for (releaseReply of [null, [503, {}], [307, {}], [200, {}], [200, { ok: true, problem: "Wrong.p" }],
     [200, { ok: true, stored: false }], [202, { accepted: true }], [409, { error: "refused" }]]) {
     const out = await release(["--note-text", text], "", false, ["note", "release"]);
     assert.match(out, /note saved.*without a note/s);

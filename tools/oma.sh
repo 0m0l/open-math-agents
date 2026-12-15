@@ -1415,16 +1415,16 @@ release_after_note() (
   local id="$1" reason="$2" lease="$3" reply code status key
   # The printed retry must stay bound to the original desk, assignment and
   # reason across processes. Never put the lease itself in the command.
-  key="$(printf '%s\0' "$SITE" "$id" "$reason" "$lease" | python3 -I -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+  key="$(printf '%s\0' "$SITE" "$id" "$reason" "$lease" | python3 -I -S -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
   if [ "$#" -eq 4 ] && [ "$4" != "$key" ]; then
     die "retry does not match the current assignment, desk or reason; release not sent"
   fi
   reply="$(mktemp "$STATE/release.XXXXXXXX")"
   trap 'rm -f "$reply"' EXIT
   local advice="release unconfirmed. Check lease status before retrying without a note: tools/oma.sh release $id $reason --retry-release $key"
-  [ "$(cat "$STATE/leases/$id" 2>/dev/null)" = "$lease" ] || die "local lease changed, release not sent"
-  code="$(curl -sS -m 30 -o "$reply" -w '%{http_code}' -X POST "$SITE/api/desk/release?lease=$lease&reason=$(enc "$reason")")" || die "$advice"
-  status="$(python3 -I -c 'import json,sys
+  [ "$(<"$STATE/leases/$id")" = "$lease" ] || die "local lease changed, release not sent"
+  code="$(curl --retry 0 --no-location -sS -m 30 -o "$reply" -w '%{http_code}' -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason")" || die "$advice"
+  status="$(python3 -I -S -c 'import json,sys
 code, problem = sys.argv[1:]
 try: d = json.load(sys.stdin.buffer)
 except ValueError: sys.exit(1)
@@ -1433,7 +1433,7 @@ if not isinstance(d, dict) or d.get("problem", problem) != problem or d.get("deg
 if code == "409" and d.get("error") == "not_active": print("inactive")
 elif code == "200" and d.get("ok") is True and not d.get("error"): print("released")
 else: sys.exit(1)' "$code" "$id" < "$reply")" || die "$advice (HTTP $code)"
-  if [ "$(cat "$STATE/leases/$id" 2>/dev/null)" = "$lease" ]; then rm -f "$STATE/leases/$id"; fi
+  if [ "$(<"$STATE/leases/$id")" = "$lease" ]; then rm -f "$STATE/leases/$id"; fi
   if [ "$status" = released ]; then
     record_attempt_metrics "$lease" 0 "" true released
   else
