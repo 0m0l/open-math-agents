@@ -577,6 +577,8 @@ def H4 : Prop :=
           edist b c = edist b d → edist a c = edist a b + edist b c →
           edist a d = edist a b + edist b d → c = d
 
+section
+
 set_option maxHeartbeats 2000000 in
 theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_mo_414063.main := by
   intro hsc hinf hcov hloc n M em cs sm rb sb rm cp ne hn
@@ -592,5 +594,7 @@ theorem main : H1 → H2 → H3 → H4 → type_of% @OMA.S_mo_414063.main := by
   · obtain ⟨N, emN, csN, smN, rbN, sbN, rmN, cpN, neN, sc, p, hp⟩ := hcov n X hn h
     exact descendImages hp (continueArc (hloc n X hn)) (hsc n N hn sc)
   · exact hinf n X hn fun x => not_finite_iff_infinite.mp fun hx => h ⟨x, hx⟩
+
+end
 
 end OMA.R_mo_414063_R1
