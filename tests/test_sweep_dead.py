@@ -922,6 +922,25 @@ class GitSourceTest(unittest.TestCase):
         self.assertEqual(self.writes, [])
         self.assertIn("metadata unreadable", self.report)
 
+    def test_unreadable_fresh_labels_block_close_and_trigger_reopen(self):
+        self.add(101, "proofs/A.lean", SAME)
+        rest = self.rest
+        with mock.patch.object(self, "rest", lambda n: {**rest(n), "labels": [{}]}):
+            self.sweep("--apply")
+        self.assertEqual(self.writes, [])
+
+        def changed(n):
+            pr = rest(n)
+            if pr["state"] == "closed":
+                pr["labels"] = [{"name": None}]
+            return pr
+
+        with mock.patch.object(self, "rest", changed):
+            self.sweep("--apply")
+        self.assertEqual(self.writes, [101, 101])
+        self.assertEqual(self.meta[101]["state"], "OPEN")
+        self.assertIn("reopened", self.report)
+
     def test_partial_clone_never_fetches_a_missing_head(self):
         base = self.partial_base()
         dead = self.add(101, "proofs/A.lean", SAME)

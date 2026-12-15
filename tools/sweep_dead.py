@@ -868,14 +868,28 @@ def main_still_agrees(ref, n, path):
     return True
 
 
+def label_names(labels):
+    """None means we cannot rule out a hold."""
+    if not isinstance(labels, list):
+        return None
+    names = set()
+    for label in labels:
+        name = label.get("name") if isinstance(label, dict) else None
+        if not isinstance(name, str) or not name.strip():
+            return None
+        names.add(name)
+    return names
+
+
 def meta_verdict(pr):
     """The rules on the pull request's metadata: (decision, path, reason) when one applies, else None."""
     title = pr.get("title") or ""
     if pr.get("draft"):
         return "skip", "", "draft"
-    if pr.get("labels") is None and pr.get("meta") is not False:   # unread labels (more than one GraphQL page)
+    names = label_names(pr.get("labels"))
+    if names is None:
         return "skip", "", "labels unreadable"
-    held = HOLD_LABELS & {lb.get("name") for lb in pr.get("labels") or []}
+    held = HOLD_LABELS & names
     if held:
         return "skip", "", "label " + ",".join(sorted(held))
     if re.match(r"^\s*\[(infra|batch)\]", title, re.I):
@@ -1001,13 +1015,12 @@ def pr_head(pr):
 
 
 def protected_pr(pr):
-    base, labels = pr.get("base"), pr.get("labels")
+    base, names = pr.get("base"), label_names(pr.get("labels"))
     return (not isinstance(base, dict) or base.get("ref") != "main"
             or pr.get("draft") is not False or pr.get("changed_files") != 1
             or not isinstance(pr.get("author_association"), str) or pr["author_association"] in STAFF
             or not isinstance(pr.get("title"), str) or re.match(r"^\s*\[(infra|batch)\]", pr["title"], re.I)
-            or not isinstance(labels, list)
-            or any(not isinstance(lb, dict) or lb.get("name") in HOLD_LABELS for lb in labels))
+            or names is None or bool(names & HOLD_LABELS))
 
 
 def reopen(endpoint, head, reason):
@@ -1117,7 +1130,7 @@ def list_open(max_pages, newest_first):
                  expect=list)
         for p in prs:
             yield {"number": p.get("number"), "title": p.get("title"), "draft": p.get("draft"),
-                   "labels": [{"name": lb.get("name")} for lb in p.get("labels") or []],
+                   "labels": p.get("labels"),
                    "base": {"ref": (p.get("base") or {}).get("ref")}, "head": {"sha": (p.get("head") or {}).get("sha")},
                    "author_association": p.get("author_association")}
         if len(prs) < 100:
