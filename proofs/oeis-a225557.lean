@@ -2,6 +2,291 @@ import OMAStatements.S_oeis_a225557
 namespace OMA.S_oeis_a225557.Work
 open Filter
 open scoped Classical
+def ZD (x:ℤ):ℤ:=
+  if x < 12 then x else 12 + x % 2
+def Vp:List (ℤ×ℤ):=
+  [(1,1),(1,-1),(-1,1),(-1,-1),(2,0),(-2,0),(0,2),(0,-2)]
+def KP (a b:ℤ):=
+  ((nat_lit 0xa850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a8500000002850a850a800000010a850a8500000008850a850a800000040a850a850000000a050a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a8500000002850a850a8000000102850a8500000000810a850a8000000008850a8500000008040a850a800000040a050a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a8500000002850a850a8000000102850a85000000008102850a8000000000810a85000000000008850a8000000008040a8500000008040a050a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a8000000502850a85000000028102850a8000000100810285000000008000810a8000000000000801000000000008040a0000000408040a050000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a8502850a800000050281028500000002810081028000000100000080000000080000000000000000080000040000000200000408000000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a8502850000000a85028102800000050281008100000002810080000000000400800000000000008400000800000005080408000000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a8502800000050a8502810000000a85028100800000050a8100800000000081080000000000050a00080000000000000000000000000) >>> (64*(13*(a.toNat-1)+(b.toNat-1)))) % 2^64
+end OMA.S_oeis_a225557.Work
+namespace OMA.S_oeis_a225557.Work.Parallel
+def tile (width count word:ℕ):ℕ:=
+  ((2^(width*count)-1)/(2^width-1))*word
+open scoped Classical
+end OMA.S_oeis_a225557.Work.Parallel
+namespace OMA.S_oeis_a225557.Work.Finish
+def command:ℕ→Bool × ℤ × ℤ
+  | 0=>(false,1,1)
+  | 1=>(false,1,-1)
+  | 2=>(false,-1,1)
+  | 3=>(false,-1,-1)
+  | 4=>(false,2,0)
+  | 5=>(false,-2,0)
+  | 6=>(false,0,2)
+  | 7=>(false,0,-2)
+  | 8=>(true,1,0)
+  | 9=>(true,0,1)
+  | 10=>(true,-1,0)
+  | _=>(true,0,-1)
+end OMA.S_oeis_a225557.Work.Finish
+namespace OMA.S_oeis_a225557.Work.Sweep
+inductive Binary where
+  | sign (m:ℕ)
+  | bit (m:ℕ) (rest:Binary)
+namespace Binary
+def top:Binary→ℕ
+  | sign m=>m
+  | bit _ r=>top r
+def flip (f:ℕ):Binary→Binary
+  | sign m=>sign (f ^^^ m)
+  | bit m r=>bit (f ^^^ m) (flip f r)
+def carry (x y c:ℕ):=(x &&& y) ||| ((x ||| y) &&& c)
+def VH (f x:ℕ):Binary→ℕ→Binary
+  | sign y,c=>bit (x ^^^ y ^^^ c) (sign (carry x y (f ^^^ c)))
+  | bit y r,c=>bit (x ^^^ y ^^^ c) (VH f x r (carry x y c))
+def head:Binary→ℕ
+  | sign y | bit y _=>y
+def tail:Binary→Binary
+  | sign y=>sign y
+  | bit _ r=>r
+def add (f:ℕ):Binary→Binary→ℕ→Binary
+  | sign x,y,c=>VH f x y c
+  | bit x r,y,c=>bit (x ^^^ y.head ^^^ c) (add f r y.tail (carry x y.head c))
+def sub (f:ℕ) (x y:Binary):=add f x (flip f y) f
+def lt (f:ℕ) (x y:Binary):=(sub f x y).top
+end Binary
+open Parallel (tile)
+def pulse (w r:ℕ):=tile (w*2) r ((2^w-1) <<< w)
+def column (N u r j:ℕ):=
+  tile (u*r) (N/(u*r)) (pulse (u*2^j) (u*r/(u*2^j*2)+1) % 2^(u*r))
+def encode:ℕ→(ℕ→ℕ)→Binary
+  | 0,_=>.sign 0
+  | n+1,F=>.bit (F 0) (encode n fun j=>F (j+1))
+def coord (N u r:ℕ):=encode 5 (column N u r)
+def lit (f n:ℕ):=encode 5 fun j=>if n.testBit j then f else 0
+open Finish
+structure Fields where
+  f:ℕ
+  X:Binary
+  Y:Binary
+  a:Binary
+  b:Binary
+  c:Binary
+  d:Binary
+namespace Fields
+open Binary
+def zero:=sign 0
+def one (g:Fields):=bit g.f zero
+def Ux (g:Fields):=sign g.f
+def par (g:Fields):=bit g.X.head zero
+def plus (g:Fields) (x y:Binary):=add g.f x y 0
+def minus (g:Fields) (x y:Binary):=sub g.f x y
+def le (g:Fields) (x y:Binary):=g.f ^^^ lt g.f y x
+def eq (g:Fields) (x y:Binary):=g.le x y &&& g.le y x
+def between (g:Fields) (x y z:Binary):=
+  (lt g.f x y &&& lt g.f y z) ||| (lt g.f z y &&& lt g.f y x)
+def aim (g:Fields) (x y:Binary):=
+  (g.eq g.a x &&& (g.f ^^^ (g.eq g.c x &&& g.between y g.d g.b))) |||
+  (g.eq g.b y &&& (g.f ^^^ (g.eq g.d y &&& g.between x g.c g.a)))
+def attack (g:Fields):=
+  g.aim zero (g.minus zero g.par) ||| g.aim g.Ux (g.minus g.par g.one)
+def contact (g:Fields):=
+  let L:=g.minus g.a g.c
+  let R:=g.minus g.b g.d
+  let t:=g.plus g.one g.one
+  g.le (g.plus L R) t &&& g.le (g.minus L R) t &&&
+    g.le (g.minus R L) t &&& g.le (g.minus zero (g.plus L R)) t
+def occupied (g:Fields) (x y:Binary):=
+  (g.eq x zero ||| g.eq x g.Ux) &&& (g.eq y zero ||| g.eq y g.Ux)
+def clear (g:Fields):=
+  g.f ^^^ (g.eq g.a zero ||| g.eq g.a g.Ux ||| g.eq g.b zero ||| g.eq g.b g.Ux)
+end Fields
+open Finish
+open Finish Binary
+def limit (strip:Bool):ℕ:=if strip then 794880 else 1935360
+def whole (strip:Bool):=2^limit strip - 1
+def grid (strip:Bool):Fields:=
+  let f:=whole strip
+  let col:=coord (limit strip)
+  let c:=sub f (col 8 8) (lit f 2)
+  let d:=sub f (col 1 8) (lit f 2)
+  if strip then
+    ⟨f,add f (col 158976 5) (lit f 15) 0,add f (col 39744 4) (lit f 17) 0,
+      sub f (col 1728 23) (lit f 2),sub f (col 64 27) (lit f 6),c,d⟩
+  else
+    let X:=add f (col 138240 14) (lit f 3) 0
+    let L:=sub f (col 11520 12) (lit f 2)
+    let a:=sub f (col 576 20) (lit f 2)
+    let r:=sub f (col 64 9) (lit f 1)
+    ⟨f,X,add f X (bit 0 L) 0,a,sub f (sub f X a) (bit 0 r),c,d⟩
+open Finish
+def pull (d:ℤ) (m:ℕ):=
+  if 0≤d then m >>> d.toNat else m <<< (-d).toNat
+def offset (p:Bool) (x y a b c d:ℤ):=
+  d+8*c+64*(if p then b+27*(a+23*(y+4*x)) else
+    (x-a-b)/2+9*(a+20*((y-x)/2+12*x)))
+def jump (p:Bool) (u v:ℤ):=offset p 0 0 u v 0 0
+def stride (p:Bool) (m:Bool × ℤ × ℤ):=
+  let u:=m.2.1
+  let v:=m.2.2
+  if m.1 then offset p (-u-v) (-u+v) (-u) (-v) (-u) (-v)
+  else offset p 0 0 0 0 u v
+def Uz {α:Type} (f:α→ℕ):List α→ℕ
+  | []=>0
+  | a::l=>f a ||| Uz f l
+open Finish Binary
+namespace Fields
+def file (g:Fields):=g.minus (g.minus g.X g.a) g.b
+def rank (g:Fields):=g.plus (g.minus g.Y g.a) g.b
+def YL (g:Fields):=g.le zero g.file &&& g.le zero g.rank
+def YM (g:Fields) (p:Bool) (W:ℕ):=
+  g.contact ||| (if p then 0 else g.f ^^^ g.YL) |||
+    ((g.f ^^^ g.occupied g.a g.b) &&& (g.attack ||| W))
+def possible (g:Fields):=g.clear &&& (g.f ^^^ g.contact)
+end Fields
+def answers (p:Bool) (W:ℕ):=
+  let F:=whole p
+  let bad:=F ^^^ (grid p).YM p W
+  F ^^^ Uz (fun d=>pull (jump p d.1 d.2) bad) Vp
+open Finish Binary
+def leave (p:Bool) (g:Fields):=
+  if p then g.le (lit g.f 10) g.a ||| g.le (lit g.f 10) g.b else 0
+def Wp (p:Bool) (g:Fields) (d:ℤ × ℤ):=
+  pull (jump p d.1 d.2) g.possible &&&
+    (if d.1+d.2≤0 then g.f else g.le (lit g.f 2) g.file) &&&
+    (if d.1-d.2≤0 then g.f else g.le (lit g.f 2) g.rank)
+def escape (p:Bool) (g:Fields):=
+  leave p g ||| g.attack ||| Uz (Wp p g) Vp
+namespace Fields
+def even (g:Fields) (x:Binary):=g.f ^^^ x.head
+def RC (g:Fields):=
+  let u:=g.minus g.X g.c
+  g.le g.d u &&& g.le (g.minus g.c g.d) g.Y &&& g.le zero g.Y &&&
+  g.even (g.minus u g.d) &&& g.even (g.minus g.Y g.X)
+def free (g:Fields):=
+  g.f ^^^ (g.occupied g.a g.b ||| g.occupied g.c g.d ||| g.contact)
+end Fields
+open Finish Binary
+namespace Fields
+def bounds (g:Fields) (x:Binary) (l u:Binary):=g.le l x &&& g.le x u
+def interval (g:Fields) (x:Binary) (l u:ℕ):=g.bounds x (lit g.f l) (lit g.f u)
+def YP (g:Fields) (p:Bool):=
+  if p then g.interval g.a 0 18 &&& g.bounds g.b (g.minus zero (lit g.f 4)) (lit g.f 18)
+  else g.interval g.a 0 15 &&& g.interval g.b 0 15 &&& g.interval g.file 0 12
+def YQ (g:Fields) (p:Bool):=
+  if p then g.interval g.a 1 17 &&& g.bounds g.b (g.minus zero (lit g.f 4)) (lit g.f 17)
+  else g.interval g.a 1 15 &&& g.interval g.b 1 15 &&& g.interval g.file 0 12 &&&
+    g.YL &&& g.free &&& g.RC
+def guard (g:Fields) (x:Binary) (l h d:ℤ):=
+  if d=0 then g.f
+  else if d < 0 then
+    if 0≤l-d then g.le (lit g.f (l-d).toNat) x
+    else g.le (g.minus zero (lit g.f (d-l).toNat)) x
+  else g.le x (lit g.f (h-d).toNat)
+def allowed (g:Fields) (p:Bool) (m:Bool × ℤ × ℤ):=
+  let u:=m.2.1
+  let v:=m.2.2
+  if m.1 then
+    g.guard g.c (-2) 5 (-u) &&& g.guard g.d (-2) 5 (-v) &&&
+      (if p then g.guard g.X 15 19 (-u-v) &&& g.guard g.Y 17 20 (-u+v)
+       else g.guard g.X 3 16 (-u-v) &&& g.guard (g.minus g.Y g.X) (-4) 18 (2*v))
+  else g.guard g.c (-2) 5 u &&& g.guard g.d (-2) 5 v
+end Fields
+def choices (p:Bool) (M:ℕ):=
+  (grid p).YQ p &&& Uz (fun i=>
+    (grid p).allowed p (command i) &&& pull (stride p (command i)) M) (List.range 12)
+open Finish Binary
+open Finish Binary
+def ready (p high:Bool):=
+  let g:=grid p
+  g.YP p &&& g.RC &&& g.free &&& escape p g &&&
+    (if high then g.le (lit g.f 16) g.Y else g.f)
+def advance (p high:Bool) (W:ℕ):=choices p (ready p high &&& answers p W)
+open Finish Binary
+def widen (g:Fields) (x:Binary) (r:ℕ) (M:ℕ):=
+  ((g.le x (lit g.f 17) &&& M) |||
+    (g.interval x 18 19 &&& (M <<< (2*r))) |||
+    (g.eq x (lit g.f 20) &&& (M <<< (4*r)))) &&&
+  ((g.f ^^^ g.interval x 13 15) ||| (M >>> (2*r))) &&&
+  ((g.f ^^^ g.eq x (lit g.f 13)) ||| (M >>> (4*r)))
+def expand (p:Bool) (M:ℕ):=
+  if p then
+    let g:=grid true
+    widen g g.a 1728 (widen g g.b 64 M)
+  else M
+open Finish Binary
+def collect (p high:Bool) (M:ℕ):=M ||| expand p (advance p high M)
+def search (p high:Bool) (M:ℕ):ℕ→ℕ
+  | 0=>M
+  | k+1=>collect p high (search p high M k)
+def included (p:Bool) (x y:ℕ):=x &&& (whole p ^^^ y) == 0
+def HX:=search false false 0 74
+def layer:=(grid false).eq (grid false).Y (lit (whole false) 16)
+def entry:=HX &&& layer
+def uphill:=search false true entry 34
+def repeats:=included false entry (pull 11520 uphill)
+open Finish Binary
+def blocks (w:ℕ):ℕ→(ℕ→ℕ)→ℕ
+  | 0,_=>0
+  | n+1,f=>f 0 % 2^w ||| (blocks w n (fun j=>f (j+1)) <<< w)
+def RD (f:ℤ→ℤ→ℕ):=
+  blocks 8 8 fun i=>blocks 1 8 fun j=>f (i-2:ℤ) (j-2:ℤ)
+def Wu:=RD (fun c d=>if (1≤c∧c≤5)∧(1≤d∧d≤5) then 1 else 0)
+def Vf (a b:ℤ):=
+  if 1≤a∧1≤b then
+    KP (ZD a) (ZD b) &&& Wu
+  else 0
+def chart (f:ℤ→ℤ→ℕ):=
+  blocks 39744 20 fun _=>blocks 1728 23 fun i=>blocks 64 27 fun j=>
+    f (i-2:ℤ) (j-6:ℤ)
+def ordinary:=chart Vf
+def Ww:=RD (fun _ d=>if d = -2 then 1 else 0)
+def turned:=chart (fun a b=>(Vf a (-1-b) >>> 3) &&& Ww)
+open Finish Binary
+def VI (i j:ℕ):ℕ:=
+    let a:=(i:ℤ)-2
+    let b:=16-a-2*((j:ℤ)-1)
+    if 1≤j∧j≤8 then Vf a b else 0
+def WA:=(blocks 576 20 fun i=>blocks 64 9 (VI i)) <<< (138240*13+11520*2)
+def YW:=included false WA entry
+open Finish Binary
+def seeds (side:Bool) (X:ℕ):=
+  let g:=grid true
+  let atWall:=ordinary &&& g.interval g.X 16 (X-1)
+  if side then
+    let reset:=if X=17 then atWall else atWall &&& g.eq g.Y (lit g.f 20)
+    reset ||| (turned &&& g.eq g.Y (lit g.f 17))
+  else atWall
+open Finish Binary
+def inputs (side:Bool) (X Y:ℕ):=
+  let g:=grid true
+  ordinary &&& g.eq g.X (lit g.f X) &&& g.eq g.Y (lit g.f Y) &&&
+    g.interval g.a 1 17 &&& g.interval g.b 1 17 &&& g.even g.file &&&
+    (if side=true∧X=17 then g.le Fields.zero g.file else g.f)
+def test (side:Bool) (X Y depth:ℕ):=
+  included true (inputs side X Y) (search true false (seeds side X) depth)
+open Finish
+structure Regions:Prop where
+  start:YW=true
+  repeatStep:repeats=true
+  odd:test false 17 19 6=true
+  even:test false 18 18 4=true
+  bottom:test true 19 19 18=true
+  narrow:test true 17 19 6=true
+set_option maxRecDepth 32768 in
+set_option maxHeartbeats 0 in
+mutual
+theorem initial:YW=true:=by decide +kernel
+theorem repeated:repeats=true:=by decide +kernel
+theorem odd:test false 17 19 6=true:=by decide +kernel
+theorem even:test false 18 18 4=true:=by decide +kernel
+theorem bottom:test true 19 19 18=true:=by decide +kernel
+theorem narrow:test true 17 19 6=true:=by decide +kernel
+end
+end OMA.S_oeis_a225557.Work.Sweep
+namespace OMA.S_oeis_a225557.Work
+open Filter
+open scoped Classical
 abbrev YY:Prop:=
   Filter.Tendsto (fun n:ℕ=>(longestMate n:ℝ) / n)
     Filter.atTop (nhds (11 / 4:ℝ))
@@ -325,13 +610,11 @@ def Jm (w₀ w₁:Int):Bool:=
   JF.all (VK w₀ w₁)
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in
-lemma Kb:Jm 15 18=true:=by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-lemma WP:Jm 18 20=true:=by decide +kernel
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 8192 in
-lemma WQ:Jm 20 30=true:=by decide +kernel
+mutual
+theorem Kb:Jm 15 18=true:=by decide +kernel
+theorem WP:Jm 18 20=true:=by decide +kernel
+theorem WQ:Jm 20 30=true:=by decide +kernel
+end
 lemma WR {w₀ w₁:Int}{p:Qf}
     (h:Jm w₀ w₁=true) (hp:p∈JF):
     ∃ d∈ZY,Jw p d.1 d.2 w₀ w₁=true:=by
@@ -2800,8 +3083,6 @@ lemma Th {n:ℕ}{p:Position n}{i:Fin 2}{b c d:Square n}
     Qp (Jp p i d) i d c:=
   ⟨by simp [Jp],fun j hj=>by simpa [Jp,hj] using h.2.1 j hj,
    hc ▸ h.2.2⟩
-def ZD (x:ℤ):ℤ:=
-  if x < 12 then x else 12 + x % 2
 lemma KO (x:ℤ):(ZD x)%2=x%2:=by
   unfold ZD
   split_ifs <;> omega
@@ -2823,8 +3104,6 @@ lemma Ti {x y:ℤ} (h:|x|≤1∧|y|≤1) (hne:x≠0∨y≠0):
   simp only [abs_le] at h
   simp only [ZI,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq]
   omega
-def Vp:List (ℤ×ℤ):=
-  [(1,1),(1,-1),(-1,1),(-1,-1),(2,0),(-2,0),(0,2),(0,-2)]
 def Qj (t:ℕ) (u v:ℤ):Prop:=
   (u=0∨u= -1)∧(v=0∨v= -1)∧(u-v)%2=t
 instance (t:ℕ) (u v:ℤ):Decidable (Qj t u v):=by
@@ -2835,8 +3114,6 @@ def Qq (u v:ℤ):Prop:=
 instance (u v:ℤ):Decidable (Qq u v):=by
   unfold Qq
   infer_instance
-def KP (a b:ℤ):=
-  ((nat_lit 0xa850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a8500000002850a850a800000010a850a8500000008850a850a800000040a850a850000000a050a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a8500000002850a850a8000000102850a8500000000810a850a8000000008850a8500000008040a850a800000040a050a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a8500000002850a850a8000000102850a85000000008102850a8000000000810a85000000000008850a8000000008040a8500000008040a050a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a8000000502850a85000000028102850a8000000100810285000000008000810a8000000000000801000000000008040a0000000408040a050000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a8502850a800000050281028500000002810081028000000100000080000000080000000000000000080000040000000200000408000000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a8502850000000a85028102800000050281008100000002810080000000000400800000000000008400000800000005080408000000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a850a800000050a850a850000000a850a8502800000050a8502810000000a85028100800000050a8100800000000081080000000000050a00080000000000000000000000000) >>> (64*(13*(a.toNat-1)+(b.toNat-1)))) % 2^64
 def Jb (_:ℕ) (a b c d:ℤ):ℕ:=
   if (KP a b).testBit ((d+2).toNat + 8*(c+2).toNat) then 1 else 0
 def RW:Bool:=
@@ -5378,8 +5655,6 @@ lemma Lu {B m:ℕ} (hB:100≤B)
     · omega
 end OMA.S_oeis_a225557.Work
 namespace OMA.S_oeis_a225557.Work.Parallel
-def tile (width count word:ℕ):ℕ:=
-  ((2^(width*count)-1)/(2^width-1))*word
 lemma Lv {w:ℕ} (hw:0 < w) (n a:ℕ):
     tile w (n+1) a=2^w * tile w n a + a:=by
   have hp:1 < 2^w:=Nat.one_lt_two_pow hw.ne'
@@ -7061,19 +7336,6 @@ lemma Hx {n:ℕ}{w:Window}{x y:ℤ}{s:View}{p:Position n}{z:Zg}
     omega
   obtain ⟨_,_,_,_,_,_,_,_⟩:=hr
   omega
-def command:ℕ→Bool × ℤ × ℤ
-  | 0=>(false,1,1)
-  | 1=>(false,1,-1)
-  | 2=>(false,-1,1)
-  | 3=>(false,-1,-1)
-  | 4=>(false,2,0)
-  | 5=>(false,-2,0)
-  | 6=>(false,0,2)
-  | 7=>(false,0,-2)
-  | 8=>(true,1,0)
-  | 9=>(true,0,1)
-  | 10=>(true,-1,0)
-  | _=>(true,0,-1)
 def run (m:Bool × ℤ × ℤ) (s:View):View:=
   if m.1 then s.cut m.2.1 m.2.2 else s.walk m.2.1 m.2.2
 lemma YE (i:ℕ):
@@ -7191,16 +7453,10 @@ lemma inv {i f m:ℕ} (hf:On i f):On i (f ^^^ m)↔¬On i m:=by
   unfold On at *
   simp [hf]
 def digit (i m:ℕ):ℤ:=if m.testBit i then 1 else 0
-inductive Binary where
-  | sign (m:ℕ)
-  | bit (m:ℕ) (rest:Binary)
 namespace Binary
 def eval (i:ℕ):Binary→ℤ
   | sign m=>-digit i m
   | bit m r=>digit i m + 2*eval i r
-def top:Binary→ℕ
-  | sign m=>m
-  | bit _ r=>top r
 lemma negative (i:ℕ) (x:Binary):On i x.top↔eval i x < 0:=by
   induction x with
   | sign m=>simp [On,top,eval,digit];split <;> simp_all
@@ -7208,9 +7464,6 @@ lemma negative (i:ℕ) (x:Binary):On i x.top↔eval i x < 0:=by
     rw [top,ih,eval]
     unfold digit
     split <;> omega
-def flip (f:ℕ):Binary→Binary
-  | sign m=>sign (f ^^^ m)
-  | bit m r=>bit (f ^^^ m) (flip f r)
 lemma flipped {i f:ℕ} (hf:On i f) (x:Binary):
     eval i (flip f x) = -1-eval i x:=by
   have hd (m):digit i (f ^^^ m)=1-digit i m:=by
@@ -7220,18 +7473,6 @@ lemma flipped {i f:ℕ} (hf:On i f) (x:Binary):
   induction x with
   | sign m=>rw [flip,eval,hd,eval];omega
   | bit m r ih=>rw [flip,eval,hd,ih,eval];omega
-def carry (x y c:ℕ):=(x &&& y) ||| ((x ||| y) &&& c)
-def VH (f x:ℕ):Binary→ℕ→Binary
-  | sign y,c=>bit (x ^^^ y ^^^ c) (sign (carry x y (f ^^^ c)))
-  | bit y r,c=>bit (x ^^^ y ^^^ c) (VH f x r (carry x y c))
-def head:Binary→ℕ
-  | sign y | bit y _=>y
-def tail:Binary→Binary
-  | sign y=>sign y
-  | bit _ r=>r
-def add (f:ℕ):Binary→Binary→ℕ→Binary
-  | sign x,y,c=>VH f x y c
-  | bit x r,y,c=>bit (x ^^^ y.head ^^^ c) (add f r y.tail (carry x y.head c))
 lemma Wm (i x y c:ℕ):
     digit i (x ^^^ y ^^^ c) + 2*digit i (carry x y c) =
     digit i x + digit i y + digit i c:=by
@@ -7258,19 +7499,16 @@ lemma addition {i f:ℕ} (hf:On i f) (x y:Binary) (c:ℕ):
     rw [add,eval,ih,eval]
     have:=Wm i x y.head c
     omega
-def sub (f:ℕ) (x y:Binary):=add f x (flip f y) f
 lemma YF {i f:ℕ} (hf:On i f) (x y:Binary):
     eval i (sub f x y)=eval i x - eval i y:=by
   rw [sub,addition hf,flipped hf]
   have h:digit i f=1:=if_pos hf
   omega
-def lt (f:ℕ) (x y:Binary):=(sub f x y).top
 lemma less {i f:ℕ} (hf:On i f) (x y:Binary):
     On i (lt f x y)↔eval i x < eval i y:=by
   rw [lt,negative,YF hf,sub_neg]
 end Binary
 open Parallel (tile Rn)
-def pulse (w r:ℕ):=tile (w*2) r ((2^w-1) <<< w)
 lemma HC {w r i:ℕ} (hw:0 < w) (hi:i < w*2*r):
     (pulse w r).testBit i=true↔i/w%2=1:=by
   have h:(2^w-1) <<< w < 2^(w*2):=by
@@ -7280,8 +7518,6 @@ lemma HC {w r i:ℕ} (hw:0 < w) (hi:i < w*2*r):
     Bool.and_eq_true,decide_eq_true_eq,decide_eq_true_eq,← Nat.mod_mul_right_div_self]
   rw [eq_comm (a:=_ / w),le_antisymm_iff,Nat.le_div_iff_mul_le hw,Nat.div_le_iff_le_mul_add_pred hw]
   omega
-def column (N u r j:ℕ):=
-  tile (u*r) (N/(u*r)) (pulse (u*2^j) (u*r/(u*2^j*2)+1) % 2^(u*r))
 lemma HD {N u r i:ℕ} (hu:0 < u) (hr:0 < r)
     (hi:i < u*r*(N/(u*r))) (j:ℕ):
     (column N u r j).testBit i=(i/u%r).testBit j:=by
@@ -7292,9 +7528,6 @@ lemma HD {N u r i:ℕ} (hu:0 < u) (hr:0 < r)
     Nat.testBit_eq_decide_div_mod_eq,decide_eq_true_eq,← Nat.div_div_eq_div_mul]
   · rw [Nat.mod_mul_right_div_self]
   · exact h.trans (Nat.lt_mul_div_succ _ (by positivity))
-def encode:ℕ→(ℕ→ℕ)→Binary
-  | 0,_=>.sign 0
-  | n+1,F=>.bit (F 0) (encode n fun j=>F (j+1))
 lemma encoded {n x i:ℕ}{F:ℕ→ℕ} (hx:x < 2^n)
     (h:∀ j,(F j).testBit i=x.testBit j):
     Binary.eval i (encode n F)=x:=by
@@ -7307,12 +7540,10 @@ lemma encoded {n x i:ℕ}{F:ℕ→ℕ} (hx:x < 2^n)
     rw [encode,Binary.eval,ih (x:=x/2) (by omega) (fun j=>(h (j+1)).trans (Nat.testBit_succ x j))]
     simp only [digit,h,Nat.testBit_eq_decide_div_mod_eq,pow_zero,Nat.div_one,decide_eq_true_eq]
     split <;> omega
-def coord (N u r:ℕ):=encode 5 (column N u r)
 lemma HE {N u r i:ℕ} (hu:0 < u) (hr:0 < r)
     (hr' : r≤32) (hi:i < u*r*(N/(u*r))):
     Binary.eval i (coord N u r) = ↑(i/u%r):=
   encoded ((Nat.mod_lt _ hr).trans_le hr') (HD hu hr hi)
-def lit (f n:ℕ):=encode 5 fun j=>if n.testBit j then f else 0
 lemma literal {f i n:ℕ} (hf:On i f) (hn:n < 32):
     Binary.eval i (lit f n)=n:=by
   apply encoded hn
@@ -7320,26 +7551,10 @@ lemma literal {f i n:ℕ} (hf:On i f) (hn:n < 32):
   unfold On at hf
   split <;> simp_all
 open Finish
-structure Fields where
-  f:ℕ
-  X:Binary
-  Y:Binary
-  a:Binary
-  b:Binary
-  c:Binary
-  d:Binary
 namespace Fields
 open Binary
 def Js (g:Fields) (i:ℕ):View:=
   ⟨eval i g.X,eval i g.Y,eval i g.a,eval i g.b,eval i g.c,eval i g.d⟩
-def zero:=sign 0
-def one (g:Fields):=bit g.f zero
-def Ux (g:Fields):=sign g.f
-def par (g:Fields):=bit g.X.head zero
-def plus (g:Fields) (x y:Binary):=add g.f x y 0
-def minus (g:Fields) (x y:Binary):=sub g.f x y
-def le (g:Fields) (x y:Binary):=g.f ^^^ lt g.f y x
-def eq (g:Fields) (x y:Binary):=g.le x y &&& g.le y x
 variable {i:ℕ}{g:Fields}
 lemma QU (i:ℕ):eval i zero=0:=by simp [zero,eval,digit]
 lemma Wn (h:On i g.f):eval i g.one=1:=by
@@ -7369,37 +7584,20 @@ lemma Qz (h:On i g.f) (x y):On i (g.le x y)↔eval i x≤eval i y:=by
   rw [le,inv h,less h,not_lt]
 lemma Uy (h:On i g.f) (x y):On i (g.eq x y)↔eval i x=eval i y:=by
   rw [eq,band,Qz h,Qz h,le_antisymm_iff]
-def between (g:Fields) (x y z:Binary):=
-  (lt g.f x y &&& lt g.f y z) ||| (lt g.f z y &&& lt g.f y x)
-def aim (g:Fields) (x y:Binary):=
-  (g.eq g.a x &&& (g.f ^^^ (g.eq g.c x &&& g.between y g.d g.b))) |||
-  (g.eq g.b y &&& (g.f ^^^ (g.eq g.d y &&& g.between x g.c g.a)))
-def attack (g:Fields):=
-  g.aim zero (g.minus zero g.par) ||| g.aim g.Ux (g.minus g.par g.one)
 lemma Wo (h:On i g.f):
     On i g.attack↔let s:=g.Js i;Attacked s.par s.a s.b s.c s.d:=by
   simp only [attack,aim,between,bor,band,inv h,Uy h,less h,Qn h,Wn h,YG h,
     QU,HF,zero_sub,Attacked,Shot,ZF]
   rfl
-def contact (g:Fields):=
-  let L:=g.minus g.a g.c
-  let R:=g.minus g.b g.d
-  let t:=g.plus g.one g.one
-  g.le (g.plus L R) t &&& g.le (g.minus L R) t &&&
-    g.le (g.minus R L) t &&& g.le (g.minus zero (g.plus L R)) t
 lemma YI (h:On i g.f):
     On i g.contact↔let s:=g.Js i;Qi s.a s.b s.c s.d:=by
   simp only [contact,band,Qz h,YH h,Qn h,QU,Wn h,Js,Qi,
     abs_eq_max_neg]
   omega
-def occupied (g:Fields) (x y:Binary):=
-  (g.eq x zero ||| g.eq x g.Ux) &&& (g.eq y zero ||| g.eq y g.Ux)
 lemma YJ (h:On i g.f) (x y:Binary) (e:¬On i (g.occupied x y)):
     ¬Qj (g.Js i).par (eval i x) (eval i y):=by
   simp only [occupied,band,bor,Uy h,QU,YG h] at e
   exact fun t=>e ⟨t.1,t.2.1⟩
-def clear (g:Fields):=
-  g.f ^^^ (g.eq g.a zero ||| g.eq g.a g.Ux ||| g.eq g.b zero ||| g.eq g.b g.Ux)
 lemma HG (h:On i g.f):
     On i g.clear↔Qq (g.Js i).a (g.Js i).b:=by
   simp only [clear,inv h,bor,Uy h,QU,YG h,Js,Qq]
@@ -7439,7 +7637,6 @@ lemma HH {n:ℕ}{s:View} (hs:Inside n s.X s.Y s.a s.b)
     apply ok (u:=0) (v:=-2) (by unfold ZI;decide)
     all_goals simp only [Inside,Qq];omega
 open Finish Binary
-def limit (strip:Bool):ℕ:=if strip then 794880 else 1935360
 def inside (strip:Bool) (s:View):=
   (-2≤ s.c∧s.c≤5)∧(-2≤ s.d∧s.d≤5)∧
   if strip then
@@ -7455,7 +7652,6 @@ def address (strip:Bool) (s:View):ℤ:=
    else (s.X-s.a-s.b)/2+1+9*(s.a+2+20*((s.Y-s.X)/2+2+12*(s.X-3))))
 def index (strip:Bool) (s:View):=(address strip s).toNat
 def Hit (strip:Bool) (s:View) (M:ℕ):=On (index strip s) M
-def whole (strip:Bool):=2^limit strip - 1
 lemma bounded {p:Bool}{s:View} (h:inside p s):
     0≤address p s∧address p s < (limit p:ℤ):=by
   cases p <;> simp only [inside,address,limit,Bool.false_eq_true,ite_false,ite_true] at * <;> omega
@@ -7463,20 +7659,6 @@ lemma Qr {p:Bool}{s:View} (h:inside p s):Hit p s (whole p):=by
   have:=bounded h
   simp only [Hit,On,whole,Nat.testBit_two_pow_sub_one,decide_eq_true_eq,index]
   omega
-def grid (strip:Bool):Fields:=
-  let f:=whole strip
-  let col:=coord (limit strip)
-  let c:=sub f (col 8 8) (lit f 2)
-  let d:=sub f (col 1 8) (lit f 2)
-  if strip then
-    ⟨f,add f (col 158976 5) (lit f 15) 0,add f (col 39744 4) (lit f 17) 0,
-      sub f (col 1728 23) (lit f 2),sub f (col 64 27) (lit f 6),c,d⟩
-  else
-    let X:=add f (col 138240 14) (lit f 3) 0
-    let L:=sub f (col 11520 12) (lit f 2)
-    let a:=sub f (col 576 20) (lit f 2)
-    let r:=sub f (col 64 9) (lit f 1)
-    ⟨f,X,add f X (bit 0 L) 0,a,sub f (sub f X a) (bit 0 r),c,d⟩
 lemma HI (i:ℕ):digit i 0=0:=by simp [digit]
 lemma Jj (p:Bool):(grid p).f=whole p:=by cases p <;> rfl
 set_option maxHeartbeats 2000000 in
@@ -7528,8 +7710,6 @@ lemma ZU {p:Bool}{s:View} (h:inside p s):
       omega
   intro v;cases v;cases s;simp only [View.mk.injEq]
 open Finish
-def pull (d:ℤ) (m:ℕ):=
-  if 0≤d then m >>> d.toNat else m <<< (-d).toNat
 lemma pulled {p:Bool}{s t:View} (hs:inside p s) (ht:inside p t)
     {d:ℤ} (hd:address p t=address p s+d) (M:ℕ):
     Hit p s (pull d M)↔Hit p t M:=by
@@ -7541,21 +7721,12 @@ lemma pulled {p:Bool}{s t:View} (hs:inside p s) (ht:inside p t)
   · rw [Nat.testBit_shiftLeft,Bool.and_eq_true,decide_eq_true_eq,
       and_iff_right (by unfold index;omega),
       show index p s-(-d).toNat=index p t by unfold index;omega]
-def offset (p:Bool) (x y a b c d:ℤ):=
-  d+8*c+64*(if p then b+27*(a+23*(y+4*x)) else
-    (x-a-b)/2+9*(a+20*((y-x)/2+12*x)))
-def jump (p:Bool) (u v:ℤ):=offset p 0 0 u v 0 0
 lemma jumped {p:Bool}{s:View} (hs:inside p s){u v:ℤ}
     (ht:inside p (s.land u v)) (m:ℕ):
     Hit p s (pull (jump p u v) m)↔Hit p (s.land u v) m:=by
   apply pulled hs ht
   cases p <;> simp only [jump,offset,address,View.land,inside,
     Bool.false_eq_true,ite_false,ite_true] at hs ⊢ <;> omega
-def stride (p:Bool) (m:Bool × ℤ × ℤ):=
-  let u:=m.2.1
-  let v:=m.2.2
-  if m.1 then offset p (-u-v) (-u+v) (-u) (-v) (-u) (-v)
-  else offset p 0 0 0 0 u v
 lemma stepped {p:Bool}{s:View} (hs:inside p s){m:Bool × ℤ × ℤ}
     (ht:inside p (run m s)) (M:ℕ):
     Hit p s (pull (stride p m) M)↔Hit p (run m s) M:=by
@@ -7563,9 +7734,6 @@ lemma stepped {p:Bool}{s:View} (hs:inside p s){m:Bool × ℤ × ℤ}
   rcases m with ⟨b,u,v⟩
   cases p <;> cases b <;> simp only [stride,run,offset,address,View.cut,View.walk,
     Bool.false_eq_true,ite_false,ite_true] <;> omega
-def Uz {α:Type} (f:α→ℕ):List α→ℕ
-  | []=>0
-  | a::l=>f a ||| Uz f l
 lemma YK {α:Type} (i:ℕ) (f:α→ℕ) (l:List α):
     On i (Uz f l)↔∃ a∈l,On i (f a):=by
   induction l with
@@ -7573,13 +7741,6 @@ lemma YK {α:Type} (i:ℕ) (f:α→ℕ) (l:List α):
   | cons a l ih=>simp [Uz,bor,ih]
 open Finish Binary
 namespace Fields
-def file (g:Fields):=g.minus (g.minus g.X g.a) g.b
-def rank (g:Fields):=g.plus (g.minus g.Y g.a) g.b
-def YL (g:Fields):=g.le zero g.file &&& g.le zero g.rank
-def YM (g:Fields) (p:Bool) (W:ℕ):=
-  g.contact ||| (if p then 0 else g.f ^^^ g.YL) |||
-    ((g.f ^^^ g.occupied g.a g.b) &&& (g.attack ||| W))
-def possible (g:Fields):=g.clear &&& (g.f ^^^ g.contact)
 end Fields
 def YN (p:Bool) (s:View):=
   (p=true∨0≤ s.X-s.a-s.b∧0≤ s.Y-s.a+s.b)∧¬Qi s.a s.b s.c s.d
@@ -7614,10 +7775,6 @@ lemma YO {p:Bool}{s:View} (hs:inside p s) (h:Jk p s)
     {u v:ℤ} (hd:ZI u v):inside p (s.land u v):=by
   simp only [ZI,List.mem_cons,List.not_mem_nil,or_false,Prod.mk.injEq] at hd
   cases p <;> simp only [inside,Jk,View.land,Bool.false_eq_true,ite_true,ite_false] at * <;> omega
-def answers (p:Bool) (W:ℕ):=
-  let F:=whole p
-  let bad:=F ^^^ (grid p).YM p W
-  F ^^^ Uz (fun d=>pull (jump p d.1 d.2) bad) Vp
 lemma HL {p:Bool}{s:View} (hs:inside p s) (h:Jk p s)
     {W:ℕ} (ha:Hit p s (answers p W)){u v:ℤ} (hd:ZI u v)
     (hl:YN p (s.land u v)):
@@ -7631,8 +7788,6 @@ lemma HL {p:Bool}{s:View} (hs:inside p s) (h:Jk p s)
   exact ha ⟨(u,v),hd,(jumped hs ht _).mpr ((inv (Qr ht)).mpr hn)⟩
 open Finish Binary
 def Vd (p:Bool) (s:View):=p=true∧(10≤ s.a∨10≤ s.b)
-def leave (p:Bool) (g:Fields):=
-  if p then g.le (lit g.f 10) g.a ||| g.le (lit g.f 10) g.b else 0
 lemma HM {p:Bool}{s:View} (hs:inside p s):
     Hit p s (leave p (grid p))↔Vd p s:=by
   have hf:On (index p s) (grid p).f:=by rw [Jj];exact Qr hs
@@ -7644,12 +7799,6 @@ lemma HM {p:Bool}{s:View} (hs:inside p s):
     conv=>rhs;rw [← ZU hs]
     rfl
   · next h=>simp [h,On]
-def Wp (p:Bool) (g:Fields) (d:ℤ × ℤ):=
-  pull (jump p d.1 d.2) g.possible &&&
-    (if d.1+d.2≤0 then g.f else g.le (lit g.f 2) g.file) &&&
-    (if d.1-d.2≤0 then g.f else g.le (lit g.f 2) g.rank)
-def escape (p:Bool) (g:Fields):=
-  leave p g ||| g.attack ||| Uz (Wp p g) Vp
 lemma HN {p:Bool}{s:View} (hs:inside p s) (hb:Jk p s)
     (hm:0≤ s.Y∧(p=true∨0≤ s.b∧s.b≤15))
     (h:Hit p s (escape p (grid p))):
@@ -7686,7 +7835,6 @@ lemma HN {p:Bool}{s:View} (hs:inside p s) (hb:Jk p s)
   all_goals cases p <;>
     simp only [inside,Jk,Bool.false_eq_true,ite_false,ite_true] at hs hb hm <;> omega
 namespace Fields
-def even (g:Fields) (x:Binary):=g.f ^^^ x.head
 lemma Wq {i:ℕ}{g:Fields} (h:On i g.f) (x:Binary):
     On i (g.even x)↔eval i x % 2=0:=by
   rw [even,inv h]
@@ -7695,12 +7843,6 @@ lemma Wq {i:ℕ}{g:Fields} (h:On i g.f) (x:Binary):
   | bit m r=>
     simp only [On,head,eval,digit]
     cases m.testBit i <;> simp
-def RC (g:Fields):=
-  let u:=g.minus g.X g.c
-  g.le g.d u &&& g.le (g.minus g.c g.d) g.Y &&& g.le zero g.Y &&&
-  g.even (g.minus u g.d) &&& g.even (g.minus g.Y g.X)
-def free (g:Fields):=
-  g.f ^^^ (g.occupied g.a g.b ||| g.occupied g.c g.d ||| g.contact)
 end Fields
 lemma HO {p:Bool}{s:View} (hs:inside p s)
     (h:Hit p s (grid p).free):Free s:=by
@@ -7721,29 +7863,6 @@ lemma HP {p:Bool}{s:View} (hs:inside p s)
   cases p <;> simp only [inside,Bool.false_eq_true,ite_false,ite_true] at hs <;> omega
 open Finish Binary
 namespace Fields
-def bounds (g:Fields) (x:Binary) (l u:Binary):=g.le l x &&& g.le x u
-def interval (g:Fields) (x:Binary) (l u:ℕ):=g.bounds x (lit g.f l) (lit g.f u)
-def YP (g:Fields) (p:Bool):=
-  if p then g.interval g.a 0 18 &&& g.bounds g.b (g.minus zero (lit g.f 4)) (lit g.f 18)
-  else g.interval g.a 0 15 &&& g.interval g.b 0 15 &&& g.interval g.file 0 12
-def YQ (g:Fields) (p:Bool):=
-  if p then g.interval g.a 1 17 &&& g.bounds g.b (g.minus zero (lit g.f 4)) (lit g.f 17)
-  else g.interval g.a 1 15 &&& g.interval g.b 1 15 &&& g.interval g.file 0 12 &&&
-    g.YL &&& g.free &&& g.RC
-def guard (g:Fields) (x:Binary) (l h d:ℤ):=
-  if d=0 then g.f
-  else if d < 0 then
-    if 0≤l-d then g.le (lit g.f (l-d).toNat) x
-    else g.le (g.minus zero (lit g.f (d-l).toNat)) x
-  else g.le x (lit g.f (h-d).toNat)
-def allowed (g:Fields) (p:Bool) (m:Bool × ℤ × ℤ):=
-  let u:=m.2.1
-  let v:=m.2.2
-  if m.1 then
-    g.guard g.c (-2) 5 (-u) &&& g.guard g.d (-2) 5 (-v) &&&
-      (if p then g.guard g.X 15 19 (-u-v) &&& g.guard g.Y 17 20 (-u+v)
-       else g.guard g.X 3 16 (-u-v) &&& g.guard (g.minus g.Y g.X) (-4) 18 (2*v))
-  else g.guard g.c (-2) 5 u &&& g.guard g.d (-2) 5 v
 variable {i:ℕ}{g:Fields}
 lemma YR (hf:On i g.f) (x l h):
     On i (g.bounds x l h)↔eval i l≤eval i x∧eval i x≤eval i h:=by
@@ -7829,9 +7948,6 @@ lemma HS {p:Bool}{s:View}{m:Bool × ℤ × ℤ}
     · have h₃:=rule (by decide) (by decide) (by omega) (by omega) h.2.1
       have h₄:=rule (by decide) (by decide) (by omega) (by omega) h.2.2
       omega
-def choices (p:Bool) (M:ℕ):=
-  (grid p).YQ p &&& Uz (fun i=>
-    (grid p).allowed p (command i) &&& pull (stride p (command i)) M) (List.range 12)
 lemma pick {p:Bool}{s:View} (hs:inside p s){M:ℕ} (h:Hit p s (choices p M)):
     ∃ i,inside p (run (command i) s)∧Hit p (run (command i) s) M:=by
   rw [Hit,choices,band,YK] at h
@@ -7948,10 +8064,6 @@ lemma HT {p:Bool}{n:ℕ}{s t:View}{x y:ℤ} (h:Extends p 15 s t)
     · omega
   · exact .inl rfl
 open Finish Binary
-def ready (p high:Bool):=
-  let g:=grid p
-  g.YP p &&& g.RC &&& g.free &&& escape p g &&&
-    (if high then g.le (lit g.f 16) g.Y else g.f)
 def Covers (p:Bool) (n:ℕ) (x y k:ℤ) (M:ℕ):Prop:=
   ∀ s:View,inside p s→Hit p s M→
     ∀ t:View,Extends p k s t→Won n (t.shift x y)
@@ -7973,7 +8085,6 @@ lemma HU {p:Bool}{n:ℕ}{s t:View}{x y:ℤ}
     rw [RB hr]
     exact h'
   · exact Hx hr hq h'
-def advance (p high:Bool) (W:ℕ):=choices p (ready p high &&& answers p W)
 lemma HV {p high:Bool}{n:ℕ}{x y:ℤ}{W:ℕ}
     (hr:Uf p n x y) (hy:p=true∨y=0∨high=true)
     (hw:Covers p n x y 13 W):Covers p n x y 16 (advance p high W):=by
@@ -8014,12 +8125,6 @@ def ZX (z:ℤ):=if z < 16 then z else 16+z%2
 lemma YS (z:ℤ):Related true 16 (ZX z) z:=by
   simp only [ZX,Related,true_and]
   split <;> omega
-def widen (g:Fields) (x:Binary) (r:ℕ) (M:ℕ):=
-  ((g.le x (lit g.f 17) &&& M) |||
-    (g.interval x 18 19 &&& (M <<< (2*r))) |||
-    (g.eq x (lit g.f 20) &&& (M <<< (4*r)))) &&&
-  ((g.f ^^^ g.interval x 13 15) ||| (M >>> (2*r))) &&&
-  ((g.f ^^^ g.eq x (lit g.f 13)) ||| (M >>> (4*r)))
 lemma Ws {g:Fields}{x:Binary}{i r j M:ℕ} (hf:On i g.f)
     {a b:ℤ} (hx:eval i x=a) (h:Related true 13 a b) (hu:a≤20)
     (hj:(j:ℤ)=i+(ZX b-a)*r)
@@ -8047,11 +8152,6 @@ lemma Ws {g:Fields}{x:Binary}{i r j M:ℕ} (hf:On i g.f)
     exact hm.1.2.resolve_left (by omega)
   · rw [show j=4*r+i by omega]
     exact hm.2.resolve_left (by omega)
-def expand (p:Bool) (M:ℕ):=
-  if p then
-    let g:=grid true
-    widen g g.a 1728 (widen g g.b 64 M)
-  else M
 lemma HW {p:Bool}{n:ℕ}{x y:ℤ}{M:ℕ}
     (h:Covers p n x y 16 M):Covers p n x y 13 (expand p M):=by
   intro s hs hm t ht
@@ -8082,10 +8182,6 @@ lemma HW {p:Bool}{n:ℕ}{x y:ℤ}{M:ℕ}
   simp only [address,ite_true,u]
   omega
 open Finish Binary
-def collect (p high:Bool) (M:ℕ):=M ||| expand p (advance p high M)
-def search (p high:Bool) (M:ℕ):ℕ→ℕ
-  | 0=>M
-  | k+1=>collect p high (search p high M k)
 lemma YT {p high:Bool}{n:ℕ}{x y:ℤ}{W:ℕ}
     (hr:Uf p n x y) (hy:p=true∨y=0∨high=true)
     (hw:Covers p n x y 13 W) (k:ℕ):
@@ -8096,7 +8192,6 @@ lemma YT {p high:Bool}{n:ℕ}{x y:ℤ}{W:ℕ}
     intro s hs hm
     rw [search,collect,Hit,bor] at hm
     exact hm.elim (ih s hs) (HW (HV hr hy ih) s hs)
-def included (p:Bool) (x y:ℕ):=x &&& (whole p ^^^ y) == 0
 lemma YU {p:Bool}{x y:ℕ} (h:included p x y=true)
     {s:View} (hs:inside p s) (hx:Hit p s x):Hit p s y:=by
   by_contra hy
@@ -8104,11 +8199,6 @@ lemma YU {p:Bool}{x y:ℕ} (h:included p x y=true)
   have hm:=band.mpr ⟨hx,(inv hf).mpr hy⟩
   rw [eq_of_beq h] at hm
   simp [On] at hm
-def HX:=search false false 0 74
-def layer:=(grid false).eq (grid false).Y (lit (whole false) 16)
-def entry:=HX &&& layer
-def uphill:=search false true entry 34
-def repeats:=included false entry (pull 11520 uphill)
 lemma HY {s:View} (hs:inside false s):Hit false s layer↔s.Y=16:=by
   have hf:On (index false s) (grid false).f:=Qr hs
   have hv:eval (index false s) (grid false).Y=s.Y:=congrArg View.Y (ZU hs)
@@ -8152,9 +8242,6 @@ lemma Fa {n:ℕ} (hn:100≤n) (hc:repeats=true){s:View}
   have h:=climb hn hc k h₁ _ hs he _ ⟨rfl,rfl,.inl rfl,.inl rfl,rfl,rfl⟩
   rwa [h₂] at h
 open Finish Binary
-def blocks (w:ℕ):ℕ→(ℕ→ℕ)→ℕ
-  | 0,_=>0
-  | n+1,f=>f 0 % 2^w ||| (blocks w n (fun j=>f (j+1)) <<< w)
 lemma UA {w n i j:ℕ} (hi:i < w) (hj:j < n) (f:ℕ→ℕ):
     On (i+w*j) (blocks w n f)↔On i (f j):=by
   induction n generalizing j f with
@@ -8176,8 +8263,6 @@ def Active (a b c d:ℤ):Prop:=
   1≤a∧1≤b∧(1≤c∧c≤5)∧(1≤d∧d≤5)∧
     Jb ((a+b)%2).toNat (ZD a) (ZD b) c d≠0
 instance (a b c d:ℤ):Decidable (Active a b c d):=by unfold Active;infer_instance
-def RD (f:ℤ→ℤ→ℕ):=
-  blocks 8 8 fun i=>blocks 1 8 fun j=>f (i-2:ℤ) (j-2:ℤ)
 lemma Wt {c d:ℤ} (hc: -2≤c∧c≤5) (hd: -2≤d∧d≤5)
     (f:ℤ→ℤ→ℕ):On ((d+2).toNat + 8*(c+2).toNat) (RD f)↔On 0 (f c d):=by
   rw [RD,UA (by omega) (by omega)]
@@ -8185,11 +8270,6 @@ lemma Wt {c d:ℤ} (hc: -2≤c∧c≤5) (hd: -2≤d∧d≤5)
     (fun j=>f (↑(c+2).toNat-2) (j-2:ℤ))
   simpa only [one_mul,zero_add,show (↑(c+2).toNat:ℤ)-2=c by omega,
     show (↑(d+2).toNat:ℤ)-2=d by omega] using h'
-def Wu:=RD (fun c d=>if (1≤c∧c≤5)∧(1≤d∧d≤5) then 1 else 0)
-def Vf (a b:ℤ):=
-  if 1≤a∧1≤b then
-    KP (ZD a) (ZD b) &&& Wu
-  else 0
 lemma YV (a b:ℤ){c d:ℤ} (hc: -2≤c∧c≤5) (hd: -2≤d∧d≤5):
     On ((d+2).toNat + 8*(c+2).toNat) (Vf a b)↔Active a b c d:=by
   unfold Vf Active
@@ -8199,9 +8279,6 @@ lemma YV (a b:ℤ){c d:ℤ} (hc: -2≤c∧c≤5) (hd: -2≤d∧d≤5):
     split_ifs <;> simp_all
   · simp [On]
     tauto
-def chart (f:ℤ→ℤ→ℕ):=
-  blocks 39744 20 fun _=>blocks 1728 23 fun i=>blocks 64 27 fun j=>
-    f (i-2:ℤ) (j-6:ℤ)
 lemma Wv {s:View} (hs:inside true s) (f:ℤ→ℤ→ℕ):
     Hit true s (chart f)↔On ((s.d+2).toNat + 8*(s.c+2).toNat) (f s.a s.b):=by
   have e:index true s =
@@ -8214,9 +8291,6 @@ lemma Wv {s:View} (hs:inside true s) (f:ℤ→ℤ→ℕ):
   rw [UA (by omega) (by omega),UA (by omega) (by omega),
     UA (by omega) (by omega),
     show (↑(s.a+2).toNat:ℤ)-2=s.a by omega,show (↑(s.b+6).toNat:ℤ)-6=s.b by omega]
-def ordinary:=chart Vf
-def Ww:=RD (fun _ d=>if d = -2 then 1 else 0)
-def turned:=chart (fun a b=>(Vf a (-1-b) >>> 3) &&& Ww)
 lemma Wx {s:View} (hs:inside true s):
     Hit true s ordinary↔Active s.a s.b s.c s.d:=by
   rw [ordinary,Wv hs,YV _ _ hs.1 hs.2.1]
@@ -8251,12 +8325,6 @@ lemma Wz {p s t} (h:Extends p 13 s t) (ha:Active s.a s.b s.c s.d):
 open Finish Binary
 lemma Fc {i j M:ℕ}:On (i+j) (M <<< j)↔On i M:=by
   simp [On,Nat.testBit_shiftLeft]
-def VI (i j:ℕ):ℕ:=
-    let a:=(i:ℤ)-2
-    let b:=16-a-2*((j:ℤ)-1)
-    if 1≤j∧j≤8 then Vf a b else 0
-def WA:=(blocks 576 20 fun i=>blocks 64 9 (VI i)) <<< (138240*13+11520*2)
-def YW:=included false WA entry
 lemma Fd {s:View} (hx:s.X=16) (hy:s.Y=16)
     (hb:s.a+s.b≤16) (hh:(s.a+s.b)%2=0)
     (ha:Active s.a s.b s.c s.d):inside false s∧Hit false s WA:=by
@@ -8299,13 +8367,6 @@ lemma Fe {n:ℕ} (hn:100≤n)
   obtain ⟨hi,hl⟩:=Fd (s:={s with Y:=16}) hx rfl he.1 he.2.1 ha
   exact Fa hn hr (s:=s) hi (YU hc hi hl) ⟨hy,hb⟩ ht z q hv
 open Finish Binary
-def seeds (side:Bool) (X:ℕ):=
-  let g:=grid true
-  let atWall:=ordinary &&& g.interval g.X 16 (X-1)
-  if side then
-    let reset:=if X=17 then atWall else atWall &&& g.eq g.Y (lit g.f 20)
-    reset ||| (turned &&& g.eq g.Y (lit g.f 17))
-  else atWall
 def WB (side:Bool) (X:ℕ) (s:View):=
   (Active s.a s.b s.c s.d∧16≤ s.X∧s.X < X∧(side=false∨X=17∨s.Y=20))∨
   (side=true∧s.Y=17∧Active s.a (-1-s.b) s.c (-1-s.d))
@@ -8372,13 +8433,6 @@ lemma Fg {n X Y:ℕ}{x y:ℤ}{side:Bool} (hn:100≤n)
     apply Hu st (Wy hr' ha') _ ht' z q hq
     simp only [View.shift];omega
 open Finish Binary
-def inputs (side:Bool) (X Y:ℕ):=
-  let g:=grid true
-  ordinary &&& g.eq g.X (lit g.f X) &&& g.eq g.Y (lit g.f Y) &&&
-    g.interval g.a 1 17 &&& g.interval g.b 1 17 &&& g.even g.file &&&
-    (if side=true∧X=17 then g.le Fields.zero g.file else g.f)
-def test (side:Bool) (X Y depth:ℕ):=
-  included true (inputs side X Y) (search true false (seeds side X) depth)
 lemma Fh {s:View} (hs:inside true s){side:Bool}{X Y:ℕ}
     (hx:s.X=X) (hy:s.Y=Y) (ha:1≤ s.a∧s.a≤17) (hb:1≤ s.b∧s.b≤17)
     (he:(s.X-s.a-s.b)%2=0) (hl:side=true∧X=17→s.a+s.b≤ s.X)
@@ -8451,13 +8505,6 @@ lemma Fi {n X Y depth:ℕ}{x y:ℤ}{side:Bool} (hn:100≤n)
   unfold view at hv
   rwa [hx,hy] at hv
 open Finish
-structure Regions:Prop where
-  start:YW=true
-  repeatStep:repeats=true
-  odd:test false 17 19 6=true
-  even:test false 18 18 4=true
-  bottom:test true 19 19 18=true
-  narrow:test true 17 19 6=true
 lemma oriented {n:ℕ} (hn:100≤n) (h:Regions) (st:Straight n)
     {z:Zg}{t:ℕ}{q:Position n} (hs:QC z t q)
     (hb:Jc n z) (hy:ZK n z≤(n:ℤ)-1)
@@ -8635,40 +8682,20 @@ def codes91:=YX 0
 def costs91:List ℤ:=[1,2,3,4,5,6,7,8,9,10,11,12,15,16,17,19,20,21,22,24,25,26,28,30,31,32,33,34,35,36,38,39,40,41,42,44,45,46,47,50,51,52,55,56,59,60,61,62,63,64,65,66,67,71,72,75,76,77,78,80,82,83,84,85,88,90,94,95,98,101,102,103,105,106,107,111,112,113,115,120,133,134,135,141,142,150,159,170,190,210]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Fr:([0,1,2,3,4,5,6,7]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fs:([8,9,10,11,12,15,16,17]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Ft:([19,20,21,22,24,25,26,28]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fu:([30,31,32,33,34,35,36,38]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fv:([39,40,41,42,44,45,46,47]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fw:([50,51,52,55,56,59,60,61]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fx:([62,63,64,65,66,67,71,72]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fy:([75,76,77,78,80,82,83,84]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Fz:([85,88,90,94,95,98,101,102]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FA:([103,105,106,107,111,112,113,115]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FB:([120,133,134,135,141,142,150,159]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FC:([170,190,210]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+mutual
+theorem Fr:([0,1,2,3,4,5,6,7]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fs:([8,9,10,11,12,15,16,17]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Ft:([19,20,21,22,24,25,26,28]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fu:([30,31,32,33,34,35,36,38]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fv:([39,40,41,42,44,45,46,47]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fw:([50,51,52,55,56,59,60,61]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fx:([62,63,64,65,66,67,71,72]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fy:([75,76,77,78,80,82,83,84]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem Fz:([85,88,90,94,95,98,101,102]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem FA:([103,105,106,107,111,112,113,115]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem FB:([120,133,134,135,141,142,150,159]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+theorem FC:([170,190,210]:List ℤ).all (ZM (Zy 91 96) (ZL costs91 codes91))=true:=by decide +kernel
+end
 lemma check91:QH (Zy 91 96) (palette costs91 codes91) 222=true:=by
   refine Yy ?_ ?_
   · decide +kernel
@@ -8679,25 +8706,15 @@ def codes96:=YX 1
 def costs96:List ℤ:=[2,4,6,8,9,11,13,17,18,19,20,22,26,28,30,32,33,35,39,41,42,44,45,46,50,54,59,63,64,65,68,77,78,85,87,88,90,91,92,94,100,103,105,110,127,131,142,162,168,169,208]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma FD:([0,2,4,6,8,9,11,13]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FE:([17,18,19,20,22,26,28,30]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FF:([32,33,35,39,41,42,44,45]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FG:([46,50,54,59,63,64,65,68]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FH:([77,78,85,87,88,90,91,92]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FI:([94,100,103,105,110,127,131,142]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FJ:([162,168,169,208]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+mutual
+theorem FD:([0,2,4,6,8,9,11,13]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+theorem FE:([17,18,19,20,22,26,28,30]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+theorem FF:([32,33,35,39,41,42,44,45]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+theorem FG:([46,50,54,59,63,64,65,68]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+theorem FH:([77,78,85,87,88,90,91,92]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+theorem FI:([94,100,103,105,110,127,131,142]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+theorem FJ:([162,168,169,208]:List ℤ).all (ZM (Zy 96 99) (ZL costs96 codes96))=true:=by decide +kernel
+end
 lemma check96:QH (Zy 96 99) (palette costs96 codes96) 222=true:=by
   refine Yy ?_ ?_
   · decide +kernel
@@ -8708,28 +8725,16 @@ def codes99:=YX 2
 def costs99:List ℤ:=[3,6,7,10,12,13,14,16,20,21,22,25,26,28,29,30,32,35,38,43,44,45,47,50,51,55,57,62,63,65,66,68,69,72,73,74,81,83,84,86,87,94,97,98,100,105,106,109,112,131,140,142,160,174,177,217]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma FK:([0,3,6,7,10,12,13,14]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FL:([16,20,21,22,25,26,28,29]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FM:([30,32,35,38,43,44,45,47]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FN:([50,51,55,57,62,63,65,66]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FO:([68,69,72,73,74,81,83,84]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FP:([86,87,94,97,98,100,105,106]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FQ:([109,112,131,140,142,160,174,177]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma FR:([217]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+mutual
+theorem FK:([0,3,6,7,10,12,13,14]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FL:([16,20,21,22,25,26,28,29]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FM:([30,32,35,38,43,44,45,47]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FN:([50,51,55,57,62,63,65,66]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FO:([68,69,72,73,74,81,83,84]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FP:([86,87,94,97,98,100,105,106]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FQ:([109,112,131,140,142,160,174,177]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+theorem FR:([217]:List ℤ).all (ZM (Zy 99 102) (ZL costs99 codes99))=true:=by decide +kernel
+end
 lemma check99:QH (Zy 99 102) (palette costs99 codes99) 222=true:=by
   refine Yy ?_ ?_
   · decide +kernel
@@ -8850,188 +8855,188 @@ def Ga:ℕ→List ℕ
 def Zt (l:ℤ):=Ga (l+8).toNat
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take0:((levels 10 20).take 11).all (Zs Zt (-8))=true:=
+mutual
+theorem take0:((levels 10 20).take 11).all (Zs Zt (-8))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop0:((levels 10 20).drop 11).all (Zs Zt (-8))=true:=
+theorem drop0:((levels 10 20).drop 11).all (Zs Zt (-8))=true:=
   by decide +kernel
+end
 lemma layer0:(levels 10 20).all (Zs Zt (-8))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take0,drop0]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take1:((levels 10 20).take 11).all (Zs Zt (-7))=true:=
+mutual
+theorem take1:((levels 10 20).take 11).all (Zs Zt (-7))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop1:((levels 10 20).drop 11).all (Zs Zt (-7))=true:=
+theorem drop1:((levels 10 20).drop 11).all (Zs Zt (-7))=true:=
   by decide +kernel
+end
 lemma layer1:(levels 10 20).all (Zs Zt (-7))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take1,drop1]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take2:((levels 10 20).take 11).all (Zs Zt (-6))=true:=
+mutual
+theorem take2:((levels 10 20).take 11).all (Zs Zt (-6))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop2:((levels 10 20).drop 11).all (Zs Zt (-6))=true:=
+theorem drop2:((levels 10 20).drop 11).all (Zs Zt (-6))=true:=
   by decide +kernel
+end
 lemma layer2:(levels 10 20).all (Zs Zt (-6))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take2,drop2]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take3:((levels 10 20).take 11).all (Zs Zt (-5))=true:=
+mutual
+theorem take3:((levels 10 20).take 11).all (Zs Zt (-5))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop3:((levels 10 20).drop 11).all (Zs Zt (-5))=true:=
+theorem drop3:((levels 10 20).drop 11).all (Zs Zt (-5))=true:=
   by decide +kernel
+end
 lemma layer3:(levels 10 20).all (Zs Zt (-5))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take3,drop3]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take4:((levels 10 20).take 11).all (Zs Zt (-4))=true:=
+mutual
+theorem take4:((levels 10 20).take 11).all (Zs Zt (-4))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop4:((levels 10 20).drop 11).all (Zs Zt (-4))=true:=
+theorem drop4:((levels 10 20).drop 11).all (Zs Zt (-4))=true:=
   by decide +kernel
+end
 lemma layer4:(levels 10 20).all (Zs Zt (-4))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take4,drop4]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take5:((levels 10 20).take 11).all (Zs Zt (-3))=true:=
+mutual
+theorem take5:((levels 10 20).take 11).all (Zs Zt (-3))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop5:((levels 10 20).drop 11).all (Zs Zt (-3))=true:=
+theorem drop5:((levels 10 20).drop 11).all (Zs Zt (-3))=true:=
   by decide +kernel
+end
 lemma layer5:(levels 10 20).all (Zs Zt (-3))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take5,drop5]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take6:((levels 10 20).take 11).all (Zs Zt (-2))=true:=
+mutual
+theorem take6:((levels 10 20).take 11).all (Zs Zt (-2))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop6:((levels 10 20).drop 11).all (Zs Zt (-2))=true:=
+theorem drop6:((levels 10 20).drop 11).all (Zs Zt (-2))=true:=
   by decide +kernel
+end
 lemma layer6:(levels 10 20).all (Zs Zt (-2))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take6,drop6]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take7:((levels 10 20).take 11).all (Zs Zt (-1))=true:=
+mutual
+theorem take7:((levels 10 20).take 11).all (Zs Zt (-1))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop7:((levels 10 20).drop 11).all (Zs Zt (-1))=true:=
+theorem drop7:((levels 10 20).drop 11).all (Zs Zt (-1))=true:=
   by decide +kernel
+end
 lemma layer7:(levels 10 20).all (Zs Zt (-1))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take7,drop7]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take8:((levels 10 20).take 11).all (Zs Zt (0))=true:=
+mutual
+theorem take8:((levels 10 20).take 11).all (Zs Zt (0))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop8:((levels 10 20).drop 11).all (Zs Zt (0))=true:=
+theorem drop8:((levels 10 20).drop 11).all (Zs Zt (0))=true:=
   by decide +kernel
+end
 lemma layer8:(levels 10 20).all (Zs Zt (0))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take8,drop8]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take9:((levels 10 20).take 11).all (Zs Zt (1))=true:=
+mutual
+theorem take9:((levels 10 20).take 11).all (Zs Zt (1))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop9:((levels 10 20).drop 11).all (Zs Zt (1))=true:=
+theorem drop9:((levels 10 20).drop 11).all (Zs Zt (1))=true:=
   by decide +kernel
+end
 lemma layer9:(levels 10 20).all (Zs Zt (1))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take9,drop9]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take10:((levels 10 20).take 11).all (Zs Zt (2))=true:=
+mutual
+theorem take10:((levels 10 20).take 11).all (Zs Zt (2))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop10:((levels 10 20).drop 11).all (Zs Zt (2))=true:=
+theorem drop10:((levels 10 20).drop 11).all (Zs Zt (2))=true:=
   by decide +kernel
+end
 lemma layer10:(levels 10 20).all (Zs Zt (2))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take10,drop10]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take11:((levels 10 20).take 11).all (Zs Zt (3))=true:=
+mutual
+theorem take11:((levels 10 20).take 11).all (Zs Zt (3))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop11:((levels 10 20).drop 11).all (Zs Zt (3))=true:=
+theorem drop11:((levels 10 20).drop 11).all (Zs Zt (3))=true:=
   by decide +kernel
+end
 lemma layer11:(levels 10 20).all (Zs Zt (3))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take11,drop11]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take12:((levels 10 20).take 11).all (Zs Zt (4))=true:=
+mutual
+theorem take12:((levels 10 20).take 11).all (Zs Zt (4))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop12:((levels 10 20).drop 11).all (Zs Zt (4))=true:=
+theorem drop12:((levels 10 20).drop 11).all (Zs Zt (4))=true:=
   by decide +kernel
+end
 lemma layer12:(levels 10 20).all (Zs Zt (4))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take12,drop12]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take13:((levels 10 20).take 11).all (Zs Zt (5))=true:=
+mutual
+theorem take13:((levels 10 20).take 11).all (Zs Zt (5))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop13:((levels 10 20).drop 11).all (Zs Zt (5))=true:=
+theorem drop13:((levels 10 20).drop 11).all (Zs Zt (5))=true:=
   by decide +kernel
+end
 lemma layer13:(levels 10 20).all (Zs Zt (5))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take13,drop13]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take14:((levels 10 20).take 11).all (Zs Zt (6))=true:=
+mutual
+theorem take14:((levels 10 20).take 11).all (Zs Zt (6))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop14:((levels 10 20).drop 11).all (Zs Zt (6))=true:=
+theorem drop14:((levels 10 20).drop 11).all (Zs Zt (6))=true:=
   by decide +kernel
+end
 lemma layer14:(levels 10 20).all (Zs Zt (6))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take14,drop14]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take15:((levels 10 20).take 11).all (Zs Zt (7))=true:=
+mutual
+theorem take15:((levels 10 20).take 11).all (Zs Zt (7))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop15:((levels 10 20).drop 11).all (Zs Zt (7))=true:=
+theorem drop15:((levels 10 20).drop 11).all (Zs Zt (7))=true:=
   by decide +kernel
+end
 lemma layer15:(levels 10 20).all (Zs Zt (7))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take15,drop15]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma take16:((levels 10 20).take 11).all (Zs Zt (8))=true:=
+mutual
+theorem take16:((levels 10 20).take 11).all (Zs Zt (8))=true:=
   by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma drop16:((levels 10 20).drop 11).all (Zs Zt (8))=true:=
+theorem drop16:((levels 10 20).drop 11).all (Zs Zt (8))=true:=
   by decide +kernel
+end
 lemma layer16:(levels 10 20).all (Zs Zt (8))=true:=by
   rw [← List.take_append_drop 11 (levels 10 20),List.all_append,take16,drop16]
   rfl
@@ -9219,169 +9224,103 @@ def Zo (z:ℤ):List ℕ:=match z.toNat with
   | _=>[]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e0_0:([0,2,4,6,12,14,16,18]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_1:([20,22,24,26,28,30,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_2:([55,61,63,65,67,69,71,73]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_3:([75,77,79,81,104,106,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_4:([116,118,120,122,124,126,128,130]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_5:([155,161,163,165,167,169,171,173]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_6:([175,177,179,181,204,212,214,216]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_7:([218,220,222,224,226,228,263,265]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_8:([267,269,271,273,275,277,279,314]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_9:([316,318,320,322,324,326,328,365]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e0_10:([367,369,371,375,416,418,420,467]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+mutual
+theorem e0_0:([0,2,4,6,12,14,16,18]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_1:([20,22,24,26,28,30,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_2:([55,61,63,65,67,69,71,73]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_3:([75,77,79,81,104,106,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_4:([116,118,120,122,124,126,128,130]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_5:([155,161,163,165,167,169,171,173]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_6:([175,177,179,181,204,212,214,216]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_7:([218,220,222,224,226,228,263,265]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_8:([267,269,271,273,275,277,279,314]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_9:([316,318,320,322,324,326,328,365]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+theorem e0_10:([367,369,371,375,416,418,420,467]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by decide +kernel
+end
 lemma Gj:(0::Zi 0).all (Zn draws (Zl excluded Zi Zo) 0)=true:=by
   rw [show (0::Zi 0)=[0,2,4,6,12,14,16,18] ++ [20,22,24,26,28,30,51,53] ++ [55,61,63,65,67,69,71,73] ++ [75,77,79,81,104,106,112,114] ++ [116,118,120,122,124,126,128,130] ++ [155,161,163,165,167,169,171,173] ++ [175,177,179,181,204,212,214,216] ++ [218,220,222,224,226,228,263,265] ++ [267,269,271,273,275,277,279,314] ++ [316,318,320,322,324,326,328,365] ++ [367,369,371,375,416,418,420,467] by decide +kernel,
     List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,e0_0,e0_1,e0_2,e0_3,e0_4,e0_5,e0_6,e0_7,e0_8,e0_9,e0_10]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e1_0:([0,2,4,10,12,14,16,18]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_1:([20,22,24,26,28,30,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_2:([57,61,63,65,67,69,71,73]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_3:([75,77,81,102,104,110,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_4:([116,118,120,122,124,126,128,130]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_5:([132,153,155,161,163,165,167,169]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_6:([171,173,175,177,179,210,212,214]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_7:([216,218,220,222,224,226,263,265]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_8:([267,269,271,275,277,314,316,318]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e1_9:([322,365,367]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+mutual
+theorem e1_0:([0,2,4,10,12,14,16,18]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_1:([20,22,24,26,28,30,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_2:([57,61,63,65,67,69,71,73]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_3:([75,77,81,102,104,110,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_4:([116,118,120,122,124,126,128,130]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_5:([132,153,155,161,163,165,167,169]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_6:([171,173,175,177,179,210,212,214]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_7:([216,218,220,222,224,226,263,265]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_8:([267,269,271,275,277,314,316,318]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+theorem e1_9:([322,365,367]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by decide +kernel
+end
 lemma Gk:(0::Zi 1).all (Zn draws (Zl excluded Zi Zo) 1)=true:=by
   rw [show (0::Zi 1)=[0,2,4,10,12,14,16,18] ++ [20,22,24,26,28,30,51,53] ++ [57,61,63,65,67,69,71,73] ++ [75,77,81,102,104,110,112,114] ++ [116,118,120,122,124,126,128,130] ++ [132,153,155,161,163,165,167,169] ++ [171,173,175,177,179,210,212,214] ++ [216,218,220,222,224,226,263,265] ++ [267,269,271,275,277,314,316,318] ++ [322,365,367] by decide +kernel,
     List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,e1_0,e1_1,e1_2,e1_3,e1_4,e1_5,e1_6,e1_7,e1_8,e1_9]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e2_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_1:([16,18,20,22,24,26,28,30]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_2:([51,53,55,57,59,61,63,65]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_3:([67,69,71,73,75,77,79,81]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_4:([102,104,110,112,114,116,118,120]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_5:([122,124,126,153,159,161,163,165]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_6:([167,169,171,179,210,212,214,216]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e2_7:([218,220,222,259,263,265,269,310]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+mutual
+theorem e2_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_1:([16,18,20,22,24,26,28,30]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_2:([51,53,55,57,59,61,63,65]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_3:([67,69,71,73,75,77,79,81]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_4:([102,104,110,112,114,116,118,120]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_5:([122,124,126,153,159,161,163,165]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_6:([167,169,171,179,210,212,214,216]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+theorem e2_7:([218,220,222,259,263,265,269,310]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by decide +kernel
+end
 lemma Gl:(0::Zi 2).all (Zn draws (Zl excluded Zi Zo) 2)=true:=by
   rw [show (0::Zi 2)=[0,2,4,6,8,10,12,14] ++ [16,18,20,22,24,26,28,30] ++ [51,53,55,57,59,61,63,65] ++ [67,69,71,73,75,77,79,81] ++ [102,104,110,112,114,116,118,120] ++ [122,124,126,153,159,161,163,165] ++ [167,169,171,179,210,212,214,216] ++ [218,220,222,259,263,265,269,310] by decide +kernel,
     List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,e2_0,e2_1,e2_2,e2_3,e2_4,e2_5,e2_6,e2_7]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e3_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e3_1:([16,18,20,22,24,26,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e3_2:([55,57,59,61,63,65,67,69]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e3_3:([71,73,75,77,102,104,106,108]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e3_4:([110,112,114,116,118,120,124,155]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e3_5:([161,163,165,167,169,171,173,208]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e3_6:([212,214,216,259]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+mutual
+theorem e3_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+theorem e3_1:([16,18,20,22,24,26,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+theorem e3_2:([55,57,59,61,63,65,67,69]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+theorem e3_3:([71,73,75,77,102,104,106,108]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+theorem e3_4:([110,112,114,116,118,120,124,155]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+theorem e3_5:([161,163,165,167,169,171,173,208]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+theorem e3_6:([212,214,216,259]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by decide +kernel
+end
 lemma Gm:(0::Zi 3).all (Zn draws (Zl excluded Zi Zo) 3)=true:=by
   rw [show (0::Zi 3)=[0,2,4,6,8,10,12,14] ++ [16,18,20,22,24,26,51,53] ++ [55,57,59,61,63,65,67,69] ++ [71,73,75,77,102,104,106,108] ++ [110,112,114,116,118,120,124,155] ++ [161,163,165,167,169,171,173,208] ++ [212,214,216,259] by decide +kernel,
     List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,List.all_append,e3_0,e3_1,e3_2,e3_3,e3_4,e3_5,e3_6]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e4_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e4_1:([16,18,20,22,24,26,28,51]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e4_2:([53,55,57,59,61,63,65,67]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e4_3:([69,71,102,104,106,110,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e4_4:([116,120,153,155,157,163,165,208]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
+mutual
+theorem e4_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
+theorem e4_1:([16,18,20,22,24,26,28,51]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
+theorem e4_2:([53,55,57,59,61,63,65,67]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
+theorem e4_3:([69,71,102,104,106,110,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
+theorem e4_4:([116,120,153,155,157,163,165,208]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by decide +kernel
+end
 lemma Gn:(0::Zi 4).all (Zn draws (Zl excluded Zi Zo) 4)=true:=by
   rw [show (0::Zi 4)=[0,2,4,6,8,10,12,14] ++ [16,18,20,22,24,26,28,51] ++ [53,55,57,59,61,63,65,67] ++ [69,71,102,104,106,110,112,114] ++ [116,120,153,155,157,163,165,208] by decide +kernel,
     List.all_append,List.all_append,List.all_append,List.all_append,e4_0,e4_1,e4_2,e4_3,e4_4]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e5_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e5_1:([16,18,22,51,53,55,59,61]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e5_2:([63,65,102,104,106,110,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e5_3:([153,157]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
+mutual
+theorem e5_0:([0,2,4,6,8,10,12,14]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
+theorem e5_1:([16,18,22,51,53,55,59,61]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
+theorem e5_2:([63,65,102,104,106,110,112,114]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
+theorem e5_3:([153,157]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by decide +kernel
+end
 lemma Go:(0::Zi 5).all (Zn draws (Zl excluded Zi Zo) 5)=true:=by
   rw [show (0::Zi 5)=[0,2,4,6,8,10,12,14] ++ [16,18,22,51,53,55,59,61] ++ [63,65,102,104,106,110,112,114] ++ [153,157] by decide +kernel,
     List.all_append,List.all_append,List.all_append,e5_0,e5_1,e5_2,e5_3]
   rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma e6_0:([0,2,4,6,8,10,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 6)=true:=by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma e6_1:([55,59,61,102,104,106,153]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 6)=true:=by decide +kernel
+mutual
+theorem e6_0:([0,2,4,6,8,10,51,53]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 6)=true:=by decide +kernel
+theorem e6_1:([55,59,61,102,104,106,153]:List ℤ).all (Zn draws (Zl excluded Zi Zo) 6)=true:=by decide +kernel
+end
 lemma Gp:(0::Zi 6).all (Zn draws (Zl excluded Zi Zo) 6)=true:=by
   rw [show (0::Zi 6)=[0,2,4,6,8,10,51,53] ++ [55,59,61,102,104,106,153] by decide +kernel,
     List.all_append,e6_0,e6_1]
@@ -9406,24 +9345,6 @@ lemma Gq:
   exact ⟨h0,h1,h2,h3,h4,h5,h6,True.intro⟩
 end OMA.S_oeis_a225557.Work.Parallel
 namespace OMA.S_oeis_a225557.Work.Sweep
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-lemma initial:YW=true:=by decide +kernel
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-lemma repeated:repeats=true:=by decide +kernel
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-lemma odd:test false 17 19 6=true:=by decide +kernel
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-lemma even:test false 18 18 4=true:=by decide +kernel
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-lemma bottom:test true 19 19 18=true:=by decide +kernel
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 0 in
-lemma narrow:test true 17 19 6=true:=by decide +kernel
 lemma done:Regions:=⟨initial,repeated,odd,even,bottom,narrow⟩
 end OMA.S_oeis_a225557.Work.Sweep
 open OMA.S_oeis_a225557.Work OMA.S_oeis_a225557.Work.Parallel
