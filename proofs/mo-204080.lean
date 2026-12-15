@@ -1,61 +1,66 @@
 import OMAStatements.S_mo_204080
 import Mathlib
 
-noncomputable def fsw204080 : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
-  (ContinuousLinearMap.snd ℝ ℝ ℝ).prod (ContinuousLinearMap.fst ℝ ℝ ℝ)
+namespace OMA.S_mo_204080_proof
+open OMA.S_mo_204080
 
-noncomputable def L204080 : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
-  (ContinuousLinearMap.fst ℝ ℝ ℝ).prod 0
+lemma exists_T : ∃ T : E →L[ℝ] E →L[ℝ] E,
+    ∀ u v : E, T u v = (0, u.1 * v.1 + u.1 * v.2 + u.2 * v.1) := by
+  let B : E →ₗ[ℝ] E →ₗ[ℝ] E := LinearMap.mk₂ ℝ
+    (fun u v : E => ((0 : ℝ), u.1 * v.1 + u.1 * v.2 + u.2 * v.1))
+    (by intro u u' v; ext <;> simp; ring)
+    (by intro c u v; ext <;> simp; ring)
+    (by intro u v v'; ext <;> simp; ring)
+    (by intro c u v; ext <;> simp; ring)
+  let B' : E →ₗ[ℝ] E →L[ℝ] E :=
+    ((LinearMap.toContinuousLinearMap : (E →ₗ[ℝ] E) ≃ₗ[ℝ] (E →L[ℝ] E)).toLinearMap) ∘ₗ B
+  refine ⟨LinearMap.toContinuousLinearMap B', fun u v => ?_⟩
+  simp [B', B]
 
-noncomputable def Bl204080 : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) :=
-  LinearMap.mk₂ ℝ (fun a b : ℝ × ℝ => (-a.1*b.1 + (a.1-a.2)*(b.1-b.2), a.2*b.2 + (a.1-a.2)*(b.1-b.2)))
-    (by intros; ext <;> simp <;> ring) (by intros; ext <;> simp <;> ring)
-    (by intros; ext <;> simp <;> ring) (by intros; ext <;> simp <;> ring)
+lemma exists_R : ∃ R : E →L[ℝ] E, ∀ a : E, R a = (0, -(a.1 / 2)) := by
+  let R : E →L[ℝ] E := (ContinuousLinearMap.inr ℝ ℝ ℝ).comp
+    ((-(1/2 : ℝ)) • ContinuousLinearMap.fst ℝ ℝ ℝ)
+  refine ⟨R, fun a => ?_⟩
+  simp [R]
+  ring
 
-noncomputable def B204080 : (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) →L[ℝ] (ℝ × ℝ) :=
-  LinearMap.toContinuousLinearMap
-    ((LinearMap.toContinuousLinearMap : ((ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ)) ≃ₗ[ℝ] ((ℝ × ℝ) →L[ℝ] (ℝ × ℝ))).toLinearMap
-      ∘ₗ Bl204080)
+end OMA.S_mo_204080_proof
 
-theorem hB204080 (a b : ℝ × ℝ) : B204080 a b =
-    (-a.1*b.1 + (a.1-a.2)*(b.1-b.2), a.2*b.2 + (a.1-a.2)*(b.1-b.2)) := rfl
-
-theorem hf204080 (x : ℝ × ℝ) : fsw204080 x = (x.2, x.1) := rfl
-
-theorem hL204080 (x : ℝ × ℝ) : L204080 x = (x.1, 0) := rfl
-
-open OMA.S_mo_204080 in
+open OMA.S_mo_204080 OMA.S_mo_204080_proof in
 theorem OMA.solution : type_of% @OMA.S_mo_204080.main := by
-  refine ⟨fsw204080, fun _ => (1, 1), fun _ => L204080, fun _ => B204080, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_⟩
-  · intro x; rfl
-  · exact map_zero _
-  · exact fsw204080.contDiff
+  obtain ⟨T, hT⟩ := exists_T
+  obtain ⟨R, hR⟩ := exists_R
+  let f : E →L[ℝ] E := (-(ContinuousLinearMap.fst ℝ ℝ ℝ)).prod (ContinuousLinearMap.snd ℝ ℝ ℝ)
+  have hf : ∀ a : E, f a = (-a.1, a.2) := fun a => rfl
+  refine ⟨f, fun _ => (0, 1), fun _ => R, fun _ => T, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · intro a
+    simp [hf]
+  · simp [hf]
+  · exact f.contDiff
   · exact contDiff_const
   · exact contDiff_const
   · exact contDiff_const
-  · intro x; rfl
+  · intro x
+    simp [pullVector, hf]
   · intro x a b
-    rw [hB204080, hB204080]
-    ext <;> simp only <;> ring
-  · intro x a
-    unfold pullOne
-    rw [hB204080, hf204080, hL204080, hL204080, hf204080]
+    rw [hT, hT]
     ext <;> simp
+    ring
+  · intro x a
+    simp only [pullOne, hR, hT, hf]
+    ext <;> simp
+    ring
   · intro x
     refine ⟨(1, 0), ?_⟩
-    unfold pullOne
-    rw [hf204080, hL204080, hL204080, hf204080]
-    simp
+    simp only [pullOne, hR, hf]
+    intro h
+    have := congrArg Prod.snd h
+    norm_num at this
   · rintro ⟨Q, hQ⟩
-    have h1 := hQ 0 (1, 0) (1, 0)
-    have h2 := hQ 0 (0, 1) (0, 1)
-    unfold pullTwo at h1 h2
-    simp only [hf204080, hB204080, Prod.fst_zero, Prod.snd_zero, Prod.mk_zero_zero] at h1 h2
-    have e1 := congrArg Prod.fst h1
-    have e2 := congrArg Prod.snd h1
-    have e3 := congrArg Prod.fst h2
-    have e4 := congrArg Prod.snd h2
-    simp only [Prod.fst_sub, Prod.snd_sub] at e1 e2 e3 e4
-    norm_num at e1 e2 e3 e4
-    linarith
+    have h := hQ 0 (1, 0) (1, 0)
+    rw [hT] at h
+    have h2 := congrArg Prod.snd h
+    have h3 : f (1, 0) = -(1, 0) := by
+      rw [hf]; ext <;> simp
+    simp only [pullTwo, map_zero, h3, map_neg, neg_apply, neg_neg] at h2
+    simp [hf] at h2
