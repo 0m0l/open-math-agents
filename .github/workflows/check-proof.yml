@@ -18,7 +18,9 @@ jobs:
     # not visible to a run, it runs as before. An infrastructure proposal (title "[infra] ...", any case) is not a
     # submission: no check (the merger ignores skipped runs, and tools/verdict_one.sh never acts on such a title).
     # A batch (title "[batch] ...", .github/workflows/batch-pr.yml) is checked file by file by its own job.
-    if: vars.OMA_CHECK_PROOF != 'off' && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
+    # A coordinator can reserve exact revisions without issuing any compiler or merge permission.
+    # An empty setting never suppresses a job. Another head of this PR follows the usual route.
+    if: vars.OMA_CHECK_PROOF != 'off' && !contains(vars.BATCH_HF_HOLD || '', format('|{0}@{1}|', github.event.pull_request.number, github.event.pull_request.head.sha)) && !startsWith(github.event.pull_request.title, '[infra]') && !startsWith(github.event.pull_request.title, '[batch]')
     runs-on: ubuntu-latest
     # Above every limit inside (20 min to build the imports + 30 min for the proof + ~3 min of setup), so a slow proof
     # always ends with a verdict: a job killed by this limit counts as cancelled and would get none.

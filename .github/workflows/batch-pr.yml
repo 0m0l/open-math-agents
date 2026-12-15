@@ -61,6 +61,8 @@ jobs:
         shard: ${{ fromJSON(inputs.lane && format('[{0}]', toJSON(inputs.lane)) || (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
     timeout-minutes: 300
     env:
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{ vars.BATCH_HF_HOLD || '' }}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch

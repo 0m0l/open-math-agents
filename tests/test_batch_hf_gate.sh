@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic main, no network, no Lean. Exercise the hook independently of signatures.
 set -euo pipefail
+unset BATCH_HF_HOLD
 repo=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -54,6 +55,34 @@ expect 10 4 "$H" worker 0
 expect 10 142 "$H" worker 0
 : > "$W/root/tools/hf_scope.txt"
 expect 10 42 "$H" worker 0
+# An entire batch shares separators. Verify both ends and every inner entry.
+(
+  export BATCH_HF_HOLD='|'
+  for n in {41..56}; do BATCH_HF_HOLD+="$n@$(printf '%040x' "$n")|"; done
+  for n in {41..56}; do
+    rev=$(printf '%040x' "$n")
+    expect 20 "$n" "$rev" worker 0
+    expect 10 "$n" "$H" worker 0
+    expect 10 "1$n" "$rev" worker 0
+    expect 10 "$n" "$(printf '%040x' "$((n + 1))")" worker 0
+  done
+  [[ ! -e $HF_TEST_LOG ]]
+)
+# A run-level hold protects the exact head even during propagation or a checkout refresh.
+export BATCH_HF_HOLD="|99@$M|42@$H|"
+for mode in worker early solo single; do expect 20 42 "$H" "$mode" 0; done
+expect 10 142 "$H" worker 0
+expect 10 42 "$M" worker 0
+rm "$W/root/tools/hf_scope.txt"
+expect 20 42 "$H" worker 0
+fixture "$W"
+HF_TEST_KIND=ok expect 20 42 "$H" worker 1
+[[ ! -e $HF_TEST_LOG ]]
+HF_TEST_KIND=ok expect 0 42 "$H" worker 0
+rm "$W/verdict.json" "$HF_TEST_LOG"
+BATCH_HF_HOLD="|42@$M|" expect 20 42 "$M" worker 0
+rm "$HF_TEST_LOG"
+unset BATCH_HF_HOLD
 [[ ! -e $HF_TEST_LOG ]]
 fixture "$W"
 expect 10 42 "$M" worker 0
@@ -96,6 +125,18 @@ pick() { if [[ ! -e $BC/picked ]]; then touch "$BC/picked"; echo "42 $HF_TEST_HE
 sandbox() { touch "$T/compiled"; }
 record() { jq -e '.verdict=="accepted" and .checker=="remote"' "$1/verdict.json" >> "$T/record"; }
 sleep() { :; }
+# Neither a checkout mismatch nor a short-circuit local result is publishable for a held head.
+(
+  export BATCH_HF_HOLD="|42@$H|"
+  prepare() { fixture "$1"; rm "$1/root/tools/hf_scope.txt"; return 1; }
+  worker
+  [[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
+  rm "$BC/stop" "$BC/picked"
+  prepare() { fixture "$1"; return 0; }
+  worker
+  [[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
+  rm "$BC/stop" "$BC/picked"
+)
 HF_TEST_KIND=hold worker
 [[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
 rm "$BC/stop" "$BC/picked"
@@ -117,4 +158,12 @@ jq -n --arg head "$H" '{cases:{"42":{head:$head}}}' > "$T/multi/tools/hf_campaig
 rc=0
 REPO=test/repo BC="$T/multi-work" bash "$T/multi/tools/batch_pr.sh" 42 2> "$T/multi.log" || rc=$?
 [[ $rc == 75 ]] && grep -q 'HF review pending' "$T/multi.log" || exit 1
+rm "$T/multi/tools/hf_scope.txt" "$T/multi/tools/hf_campaign.json"
+rc=0
+BATCH_HF_HOLD="|42@$H|" REPO=test/repo BC="$T/multi-work" bash "$T/multi/tools/batch_pr.sh" 42 2> "$T/multi.log" || rc=$?
+[[ $rc == 75 ]] && grep -q 'HF review pending' "$T/multi.log" || exit 1
+grep -Fq 'vars.BATCH_HF_HOLD' "$repo/.github/workflows/check-proof.yml"
+grep -Fq 'github.event.pull_request.head.sha' "$repo/.github/workflows/check-proof.yml"
+grep -Fq 'BATCH_HF_HOLD:' "$repo/.github/workflows/batch-pr.yml"
+grep -Fq 'BATCH_HF_HOLD:' "$repo/.github/workflows/batch-check.yml"
 echo "HF gate routes, fail-closed holds, priority and worker reuse passed."
