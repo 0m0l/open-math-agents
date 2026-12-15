@@ -9,9 +9,9 @@ import communityReview from "@/content/community_review.json";
 
 export type Outcome = "open" | "pending" | "misstated" | "known" | "warmup" | "step";
 type Review = {
-  confirmed: Record<string, { by?: string; date?: string; note?: string }>;
-  flagged: Record<string, { reason: string; date?: string }>;
-  known?: Record<string, { reason: string; date?: string }>;
+  confirmed: Record<string, { by?: string; date?: string; note?: string; pr?: number }>;
+  flagged: Record<string, { reason: string; date?: string; pr?: number }>;
+  known?: Record<string, { reason: string; date?: string; pr?: number }>;
 };
 // Community votes (tools/review_vote.py) only add "flagged" and "known" findings; a maintainer review of the same id wins.
 const M = maintainerReview as unknown as Review;
@@ -64,7 +64,7 @@ export function outcomeOf(kind: string | undefined | null, id?: string | null): 
 
 /** Shown as solved in lists: a Lean proof, and for an open problem also both statement reviews (a proof of a misstated
  * or placeholder statement, or one still under review, is not shown as "Solved"). */
-export function shownSolved(solved: Set<string>, kind: string | undefined | null, id: string): boolean {
+export function shownSolved(solved: ReadonlySet<string>, kind: string | undefined | null, id: string): boolean {
   if (!solved.has(id)) return false;
   return !(kind === "open" || kind === "unformalized") || outcomeOf(kind, id) === "open";
 }

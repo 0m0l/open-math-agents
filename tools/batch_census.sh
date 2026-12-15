@@ -2,7 +2,8 @@
 # Census for the batch checker: the first job of .github/workflows/batch-check.yml, before the shards start. It writes
 # $OUT (uploaded as the artifact bcensus of the same run, which every shard downloads):
 #   done.tsv        heads the batch checker already answered: the newest trusted artifact of every shard (bv-0 ..
-#                   bv-<MAX_SHARDS - 1>, whatever the shard count was) and the previous census
+#                   bv-<MAX_SHARDS - 1>, whatever the shard count was) and the previous census. Optional fourth field:
+#                   held proof path, failed proof, fault or green individual check.
 #   reviewed.tsv    exact PR and head pairs already disposed of by the trusted merger in this snapshot
 #   green-queue.tsv  checkpoint time, then PR/head pairs with individual green checks waiting for the merger
 #   rej.tsv         heads check-proof.yml already answered (runs concluded "failure" or "success":
@@ -144,7 +145,7 @@ read_slice() {
   for (( TRY = 1; TRY <= TRIES; TRY++ )); do
     (( $(date -u +%s) < LIST_DEADLINE )) || return 1
     if timeout 30 gh api --paginate "repos/$REPO/actions/workflows/check-proof.yml/runs?status=$1&per_page=100&created=$(iso "$2")..$(iso "$3")" \
-        --jq '.workflow_runs[] | [.display_title, .head_sha, .created_at] | @tsv' > "$T/slice.tsv"; then
+        --jq '.workflow_runs[] | [.display_title, .head_sha, .created_at, .conclusion, (.updated_at // .created_at)] | @tsv' > "$T/slice.tsv"; then
       (( $(wc -l < "$T/slice.tsv") < 1000 )) || return 1
       cat "$T/slice.tsv" >> "$T/runs.tsv"
       return $?
@@ -233,6 +234,8 @@ read_api_checkpoint() {
   if recent_checkpoint; then
     timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/queue.tsv?ref=$STATE_SHA" > "$T/queue.tmp" &&
       mv "$T/queue.tmp" "$T/merger-queue" || return 1
+    timeout 3 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/flaghold.tsv?ref=$STATE_SHA" > "$T/holds.tmp" 2>/dev/null &&
+      mv "$T/holds.tmp" "$T/merger-holds" || true
   fi
 }
 read_git_checkpoint() {
@@ -250,10 +253,12 @@ read_git_checkpoint() {
   if recent_checkpoint; then
     git -C "$store" cat-file blob "$revision:queue.tsv" > "$T/queue.tmp" &&
       mv "$T/queue.tmp" "$T/merger-queue" || return 1
+    git -C "$store" cat-file blob "$revision:flaghold.tsv" > "$T/holds.tmp" 2>/dev/null &&
+      mv "$T/holds.tmp" "$T/merger-holds" || true
   fi
   echo "census: read merger checkpoint $revision through git"
 }
-rm -f "$T/merger-done" "$T/merger-queue"
+rm -f "$T/merger-done" "$T/merger-queue" "$T/merger-holds"
 read_api_checkpoint || read_git_checkpoint || true
 if [[ -f "$T/merger-done" ]]; then
   LC_ALL=C sed -nE 's/^pr\.([0-9]+)\.([0-9a-f]{40})$/\1\t\2/p' "$T/merger-done" > "$OUT/reviewed.tsv"
@@ -262,51 +267,23 @@ else
 fi
 : > "$OUT/green-queue.tsv"
 export REJ_FROM
-CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" <<'PY' || exit 1
-import json, os, re, sys, time
+CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" "$(dirname "$0")" <<'PY' || exit 1
+import datetime, json, os, re, subprocess, sys, time
 t, out = sys.argv[1], sys.argv[2]
-done = {}
-for line in open(os.path.join(t, "done.tsv")):
-    p = line.rstrip("\n").split("\t")
-    if len(p) >= 3 and p[0].isdigit() and re.fullmatch(r"[0-9a-f]{40}", p[1]):
-        key = (p[0], p[1])
-        # Each shard inherits the last census. A later shard can contain an older copy.
-        if p[2].isdigit() and int(p[2]) > int(done.get(key, "0")):
-            done[key] = p[2]
-        elif key not in done:
-            done[key] = "0"
-with open(os.path.join(out, "recheck.tsv"), "w") as recovery:
-    if os.path.exists(os.path.join(t, "merger-queue")):
-        markers = set(open(os.path.join(t, "merger-done")).read().splitlines())
-        # An ambiguous queue title is enough reason to leave this head alone.
-        queued = set()
-        green = set()
-        for line in open(os.path.join(t, "merger-queue")):
-            fields = line.rstrip("\n").split("\t")
-            if len(fields) < 7:
-                continue
-            run, head, attempt, url, _, conclusion, title = fields[:7]
-            queued.add(head)
-            pr = re.fullmatch(r"check-proof #([1-9][0-9]*)", title)
-            if (pr and conclusion == "success" and re.fullmatch(r"[1-9][0-9]*", run)
-                    and re.fullmatch(r"[1-9][0-9]*", attempt) and re.fullmatch(r"[0-9a-f]{40}", head)
-                    and url == f"https://github.com/{os.environ['REPO']}/actions/runs/{run}"):
-                green.add((pr[1], head))
-        with open(os.path.join(out, "green-queue.tsv"), "w") as hints:
-            hints.write(os.environ["CHECKPOINT_TIME"] + "\n")
-            hints.writelines(f"{pr}\t{head}\n" for pr, head in sorted(green))
-        for (pr, head), when in done.items():
-            if (0 < int(when) < time.time() - 6 * 3600 and head not in queued
-                    and f"b{pr}-{head[:12]}.3" in markers and f"pr.{pr}.{head}" not in markers):
-                recovery.write(f"{pr}\t{head}\t{when}\n")
+sys.path.insert(0, sys.argv[4])
+from batch_routes import latest_answers
+done = latest_answers(t)
 rej_from = os.environ.get("REJ_FROM", "")
 commented = set(open(os.path.join(t, "commented.txt")).read().split()) if os.path.exists(os.path.join(t, "commented.txt")) else set()
 rej = {}
+passed = {}
 for line in open(os.path.join(t, "rej.tsv")):
     p = line.split()
     # Prior census rows are positive evidence and do not depend on today's comment search.
     if len(p) >= 2 and p[0].isdigit() and re.fullmatch(r"[0-9a-f]{40}", p[1]):
         rej[(p[0], p[1])] = p[2] if len(p) >= 3 else ""
+        if p[3:] == ["green"]:
+            passed[p[0], p[1]] = p[2]
 if os.path.exists(os.path.join(t, "runs.tsv")):
     for line in open(os.path.join(t, "runs.tsv")):
         p = line.rstrip("\n").split("\t")
@@ -315,6 +292,147 @@ if os.path.exists(os.path.join(t, "runs.tsv")):
             if p[2] >= rej_from or m.group(1) in commented:
                 key = (m.group(1), p[1])
                 rej[key] = max(rej.get(key, ""), p[2])
+                if p[3:4] == ["success"]:
+                    # A retry keeps the original run creation time.
+                    passed[key] = max(passed.get(key, ""), p[4] if len(p) > 4 else p[2])
+# Keep individual green runs distinguishable from rejections. Carry the time
+# first seen, so repeatedly observing the same run never extends its wait.
+receipts = os.path.join(t, "merger-done")
+markers = set(open(receipts, errors="replace").read().splitlines()) if os.path.isfile(receipts) else set()
+# An exhausted check-proof run appears as a failure in the API. Only a
+# merger fault marker distinguishes it from a rejection. Retry it through
+# the normal exact-head path. A later receipt always wins over a fault.
+for marker in markers:
+    if marker.startswith("fault.") and (m := re.fullmatch(r"fault\.([1-9][0-9]*)\.([0-9a-f]{40})", marker)):
+        key = m.groups()
+        if f"pr.{key[0]}.{key[1]}" not in markers:
+            when, mark = done.get(key, (0, ""))
+            done[key] = when, mark or "fault"
+            rej.pop(key, None)
+checkpoint = os.path.isfile(os.path.join(t, "merger-queue"))
+if checkpoint:
+    # An ambiguous queue title is enough reason to leave this head alone.
+    queued, ambiguous = set(), set()
+    green = set()
+    for line in open(os.path.join(t, "merger-queue")):
+        fields = line.rstrip("\n").split("\t")
+        if len(fields) < 7:
+            continue
+        run, head, attempt, url, updated, conclusion, title = fields[:7]
+        number = re.fullmatch(r"(?:batch|check-proof) #([1-9][0-9]*)", title)
+        if number:
+            queued.add((number[1], head))
+        else:
+            ambiguous.add(head)
+        pr = re.fullmatch(r"check-proof #([1-9][0-9]*)", title)
+        if (pr and conclusion == "success" and re.fullmatch(r"[1-9][0-9]*", run)
+                and re.fullmatch(r"[1-9][0-9]*", attempt) and re.fullmatch(r"[0-9a-f]{40}", head)
+                and url == f"https://github.com/{os.environ['REPO']}/actions/runs/{run}"):
+            key = pr[1], head
+            green.add(key)
+            # A retry may be older than the run listing window. An exact
+            # queued success supersedes a stale rejection for this revision.
+            if key in rej or done.get(key, (0, ""))[1] == "failed":
+                passed[key] = max(passed.get(key, ""), updated)
+    with open(os.path.join(out, "green-queue.tsv"), "w") as hints:
+        hints.write(os.environ["CHECKPOINT_TIME"] + "\n")
+        hints.writelines(f"{pr}\t{head}\n" for pr, head in sorted(green))
+
+rej.update(passed)  # Keep the success time, even if a failure was listed later.
+for key, updated in passed.items():
+    when, mark = done.get(key, (int(time.time()), ""))
+    if f"pr.{key[0]}.{key[1]}" in markers:
+        if mark == "green":
+            del done[key]
+        continue
+    # A failed batch recheck is conclusive unless a later success is known.
+    if mark == "failed":
+        try:
+            success = int(datetime.datetime.fromisoformat(updated.replace("Z", "+00:00")).timestamp())
+        except (ValueError, OverflowError):
+            continue
+        if success <= when:
+            continue
+        when, mark = success, "green"
+    done[key] = when, mark or "green"
+
+# A deliberate hold is not a lost verdict. Confirm it against the trusted
+# census checkout (sparse, so read the commit), never a submission's tree.
+# Keep the answer and its timestamp so lifting the flag restores recovery.
+def active_holds():
+    path = os.path.join(t, "merger-holds")
+    def git(*args):
+        return subprocess.check_output(["git", "-C", os.environ["GITHUB_WORKSPACE"], *args], timeout=15)
+    try:
+        if not os.path.getsize(path):
+            return set()
+        rev = git("rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        proofs = set(git("ls-tree", "-z", "--name-only", rev + ":proofs").split(b"\0"))
+        flagged = set()
+        for name in ("open_review", "community_review"):
+            review = json.loads(git("show", f"{rev}:content/{name}.json"))
+            flags = review.get("flagged", {})
+            if not isinstance(flags, dict):
+                raise ValueError("invalid review flags")
+            flagged.update(flags)
+        checkpoint_time = int(os.environ["CHECKPOINT_TIME"])
+        held, seen = set(), set()
+        with open(path) as rows:
+            for row in rows:
+                # The checkpoint has one row per revision. Conflicting rows
+                # cannot establish which statement or timestamp is current.
+                identity = row.partition("\t")[0]
+                if identity in seen:
+                    held.discard(tuple(identity.split(".", 1)))
+                    continue
+                seen.add(identity)
+                m = re.fullmatch(r"([1-9][0-9]{0,8})\.([0-9a-f]{40})\t([A-Za-z0-9_.'-]+)\t"
+                                 r"v1 \1 \2 \3 [0-9a-f]{40} (?:-|[0-9a-f]{40}) - ([0-9]{10})\n", row)
+                if not m:
+                    continue
+                pr, head, problem, stamp = m.groups()
+                key = pr, head
+                if f"fault.{pr}.{head}" in markers:
+                    continue  # explicit technical recovery takes precedence
+                when, mark = done.get(key, (0, ""))
+                if mark not in ("green", f"proofs/{problem}.lean"):
+                    continue
+                stamp = int(stamp)
+                if not (0 < when <= checkpoint_time and stamp <= checkpoint_time):
+                    continue
+                # For green, when is first observation, which can lag the hold.
+                # A path can be a later batch answer, so keep its time bound.
+                if mark != "green" and when > stamp:
+                    continue
+                # The picker can replace green with a verified path while
+                # preserving the original timestamp. Check later runs too.
+                if mark == "green" or key in passed:
+                    try:
+                        success = datetime.datetime.fromisoformat(passed[key].replace("Z", "+00:00"))
+                        if success.tzinfo is None or not 0 < success.timestamp() <= stamp:
+                            continue
+                    except (KeyError, ValueError, OverflowError, OSError):
+                        continue
+                if problem in flagged and f"{problem}.lean".encode() not in proofs:
+                    held.add(key)
+        return held
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError):
+        print("census: could not confirm flagged holds, using ordinary recovery", file=sys.stderr)
+        return set()
+
+with open(os.path.join(out, "recheck.tsv"), "w") as recovery:
+    if checkpoint:
+        held = active_holds()
+        skipped = 0
+        for (pr, head), (when, mark) in done.items():
+            if ((when < time.time() - 6 * 3600 or when > time.time() + 300)
+                    and (pr, head) not in queued and head not in ambiguous
+                    and (mark not in ("", "failed") or f"b{pr}-{head[:12]}.3" in markers) and f"pr.{pr}.{head}" not in markers):
+                if (pr, head) in held:
+                    skipped += 1
+                    continue
+                recovery.write(f"{pr}\t{head}\t{when}\n")
+        print(f"census: skipped {skipped} rechecks for flagged statements")
 seen, lines, now = set(), [], time.time()
 for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     try:
@@ -325,9 +443,11 @@ for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     if k not in seen and now - d.get("t", 0) <= 10800:
         seen.add(k); lines.append(json.dumps(d, ensure_ascii=False) + "\n")
 with open(os.path.join(out, "done.tsv"), "w") as f:
-    f.writelines("%s\t%s\t%s\n" % (a, b, c) for (a, b), c in done.items())
+    for (pr, head), (when, mark) in done.items():
+        f.write(f"{pr}\t{head}\t{when}" + ("\t" + mark if mark else "") + "\n")
 with open(os.path.join(out, sys.argv[3]), "w") as f:
-    f.writelines("%s\t%s\t%s\n" % (a, b, c) for (a, b), c in sorted(rej.items()))
+    for (pr, head), when in sorted(rej.items()):
+        f.write(f"{pr}\t{head}\t{when}" + ("\tgreen" if (pr, head) in passed else "") + "\n")
 open(os.path.join(out, "verdicts.jsonl"), "w", encoding="utf-8").writelines(lines)
 print("census: %d heads answered by the batch checker, %d rejected by check-proof, %d recent verdicts" % (len(done), len(rej), len(lines)))
 PY

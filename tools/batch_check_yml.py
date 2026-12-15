@@ -84,6 +84,8 @@ jobs:
       matrix:
         shard: [{", ".join(str(i) for i in range(1, SHARDS))}]
     env: &batch_env
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{{{ vars.BATCH_HF_HOLD || '' }}}}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
@@ -183,6 +185,9 @@ START = f"""\
           GH_TOKEN: ${{{{ github.token }}}}
           # BATCH_REMOTE=1 (repository variable): each check goes first to the checking server, and only its clear
           # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here
+          # Offline signed receipts only. No Hub token on runners. Empty by default.
+          BATCH_HF_MODE: ${{{{ vars.BATCH_HF_MODE || 'off' }}}}
+          BATCH_HF_RECEIPT: ${{{{ vars.BATCH_HF_RECEIPT || '' }}}}
           BATCH_REMOTE: ${{{{ vars.BATCH_REMOTE || '0' }}}}
           LEANFAST_URL: ${{{{ vars.LEANFAST_URL || '' }}}}
           LEANFAST_KEY_ID: ${{{{ secrets.LEANFAST_BATCHCHECK_KEY_ID }}}}
