@@ -320,3 +320,16 @@ test("slots follow their numbers even in reverse order and raw strings cannot ch
   const src = "namespace Demo\ndef H2 : Prop := " + prop + "\ndef H1 : Prop := False\nend Demo";
   assert.deepEqual(reductionHypotheses(src, "Demo"), ["False", prop]);
 });
+
+test("multiline binders and local attributes stay inside terms, inline commands do not", () => {
+  const binder = "∀\n  lemma n : Nat, lemma = n";
+  const local = "let rec\n  @[simp] count : Nat → Nat | 0 => 0 | n+1 => count n + 1\n∀ n, count n = n";
+  for (const command of ["variable (a : Nat)", "universe u", "local instance : Inhabited Nat := ⟨0⟩"]) {
+    const src = `namespace Demo
+def H1 : Prop := ${binder}
+def H2 : Prop := ${local}
+def H3 : Prop := True ${command}
+end Demo`;
+    assert.deepEqual(reductionHypotheses(src, "Demo"), [binder, local, "True"]);
+  }
+});
