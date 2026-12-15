@@ -20,7 +20,7 @@ printf '%s\\n' "$*" >> "$GH_LOG"
 case "$*" in
   "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
   "api repos/example/test/pulls/7/files") echo '[{"filename":"proofs/New.lean","status":"added"}]' ;;
-  "api repos/example/test/contents/proofs/New.lean?ref=$HEAD_SHA --jq .sha, .encoding, .content")
+  "api repos/example/test/contents/proofs/New.lean?ref=$HEAD_SHA --jq "*)
     echo 5389ecd09caee5c664540519f308971acf38f614
     echo base64
     echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg==

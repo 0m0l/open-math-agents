@@ -97,11 +97,21 @@ fi
 
 # The pinned Contents endpoint supplies only metadata for a 1 MiB proof.
 export REPO=o/r
+revision=1111111111111111111111111111111111111111
 python3 -I -c 'import sys; sys.stdout.buffer.write("-- ∀\r\n-- ".encode().ljust(1048576))' > exact
 expected_oid=$(git hash-object exact)
 gh() {
   case "$*" in
-    "api repos/o/r/contents/proofs/demo.lean?ref=main --jq .sha, .encoding, .content")
+    "api repos/o/r/contents/proofs/demo.lean?ref=$revision --jq "*)
+      if [[ $response == missing ]]; then
+        printf '{"sha":"%s","encoding":"base64"}\n' "$(git hash-object --stdin </dev/null)" | jq -r "$4"
+        return
+      fi
+      if [[ $response == inline_empty ]]; then
+        git hash-object --stdin </dev/null
+        printf 'base64\n\n'
+        return
+      fi
       echo "$expected_oid"
       if [[ $response == malformed ]]; then printf 'base64\n!!!!\n'; else echo none; fi ;;
     "api -H Accept: application/vnd.github.raw+json repos/o/r/git/blobs/$expected_oid")
@@ -117,19 +127,23 @@ gh() {
   esac
 }
 response=ok
-gh_checked_file proofs/demo.lean main copy
+gh_checked_file proofs/demo.lean "$revision" copy
 cmp exact copy
-for response in empty short corrupt failed malformed; do
+response=inline_empty
+gh_checked_file proofs/demo.lean "$revision" copy
+[[ -f copy && ! -s copy ]]
+for response in missing empty short corrupt failed malformed; do
   echo preserve > copy
-  if gh_checked_file proofs/demo.lean main copy 2>err; then exit 1; fi
+  if gh_checked_file proofs/demo.lean "$revision" copy 2>err; then exit 1; fi
   [[ $(cat copy) == preserve ]]
 done
 response=ok
 mkdir output-dir
-if gh_checked_file proofs/demo.lean main output-dir; then exit 1; fi
+if gh_checked_file proofs/demo.lean "$revision" output-dir; then exit 1; fi
 [[ ! -e output-dir/data ]]
+if compgen -G '.gh-read.*' >/dev/null; then exit 1; fi
 # Even a matching digest is unusable if the hashing command failed.
 git() { command git "$@"; return 1; }
-if gh_checked_file proofs/demo.lean main copy 2>err; then exit 1; fi
+if gh_checked_file proofs/demo.lean "$revision" copy 2>err; then exit 1; fi
 [[ $(cat copy) == preserve ]]
 echo 'Passed GitHub read retry, response validation, blob integrity and gone-PR checks.'

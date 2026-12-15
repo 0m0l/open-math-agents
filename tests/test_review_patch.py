@@ -46,7 +46,7 @@ gh() {
   case "$*" in
     "api graphql "*) cat metadata ;;
     "api repos/o/r/pulls/7") echo '{}' ;;
-    "api repos/o/r/contents/$FPATH?ref=$HEAD_SHA --jq .sha, .encoding, .content")
+    "api repos/o/r/contents/$FPATH?ref=$HEAD_SHA --jq "*)
       base64 -d < pinned | git hash-object --stdin
       echo base64
       cat pinned
@@ -176,7 +176,10 @@ echo hit > route
         self.metadata, self.row = fixture()
         self.metadata["data"]["repository"]["object"]["oid"] = "b" * 40
         self.check()
+        (self.root / "checked.lean").write_bytes(b"previous")
         self.check(fail=True)
+        self.assertEqual((self.root / "checked.lean").read_bytes(), b"previous")
+        self.assertFalse((self.root / "checked.lean.part").exists())
 
     def test_no_extra_query_or_stale_reuse(self):
         self.check(hit=True)
