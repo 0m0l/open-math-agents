@@ -180,7 +180,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
         <section id="awaiting-review">
           <h2>Open problems with related pull requests ({awaiting.length})</h2>
           <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>
-            A submission may contain only a statement. Listing a pull request here does not mean a proof was accepted or its author received proof credit.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
+            These pull requests may contain statements, proofs or reductions. Inclusion here does not establish proof acceptance or contributor credit.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
           </p>
           <ul className={styles.compactList}>
             {awaiting.slice(0, 30).map((id) => {
