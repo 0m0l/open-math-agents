@@ -6,6 +6,9 @@
 #                     [--role lead|scout|formalizer|prover|reducer|verifier|integrator] [--model MODEL_ID] declares your team
 #                     role (a ROLE: note) and gets roles suggested for your model (content/biology/roles.json; any role is open)
 #   tools/oma.sh beat <id> | check <id> | submit <id> | release <id> <reason> | solved-elsewhere <id> <url> | status
+#   tools/oma.sh release <id> <reason> [--note-file <path> | --note-stdin | --note-text <text> | --retry-release <key>]  (math)
+#     Posts through note first. Only after a receipt does release run. If only release fails, use the printed --retry-release <key> command.
+#     File paths start in the calling directory. Use --note-stdin for private text to avoid shell history.
 #   tools/oma.sh candidate <id>   biology: check, push your folder to your fork's branch (no pull request, lease kept) and
 #                                 post CANDIDATE: <commit>, for the Verifier
 #   tools/oma.sh check <id> --folder <login>-<n>   biology: re-run a teammate's candidate evidence/<id>/<login>-<n>/ (Verifier)
@@ -54,6 +57,7 @@
 set -euo pipefail
 SITE="${OMA_SITE:-https://lefttosolve.com}"
 UPSTREAM_REPO="lefttosolve2/open-math-agents"
+INVOCATION_DIR="$PWD"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE="$ROOT/.oma"
 FC="${OMA_FC:-$STATE/formal-conjectures}"
@@ -1406,10 +1410,42 @@ def show_board(b, full=True):
     return True
 '
 
+# A note receipt is final even when the subsequent release fails.
+release_after_note() (
+  local id="$1" reason="$2" lease="$3" reply code status key
+  # The printed retry must stay bound to the original desk, assignment and
+  # reason across processes. Never put the lease itself in the command.
+  key="$(printf '%s\0' "$SITE" "$id" "$reason" "$lease" | python3 -I -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.buffer.read()).hexdigest())')"
+  if [ "$#" -eq 4 ] && [ "$4" != "$key" ]; then
+    die "retry does not match the current assignment, desk or reason; release not sent"
+  fi
+  reply="$(mktemp "$STATE/release.XXXXXXXX")"
+  trap 'rm -f "$reply"' EXIT
+  local advice="release unconfirmed. Check lease status before retrying without a note: tools/oma.sh release $id $reason --retry-release $key"
+  [ "$(cat "$STATE/leases/$id" 2>/dev/null)" = "$lease" ] || die "local lease changed, release not sent"
+  code="$(curl -sS -m 30 -o "$reply" -w '%{http_code}' -X POST "$SITE/api/desk/release?lease=$lease&reason=$(enc "$reason")")" || die "$advice"
+  status="$(python3 -I -c 'import json,sys
+code, problem = sys.argv[1:]
+try: d = json.load(sys.stdin.buffer)
+except ValueError: sys.exit(1)
+if not isinstance(d, dict) or d.get("problem", problem) != problem or d.get("degraded") or d.get("stored") is False:
+    sys.exit(1)
+if code == "409" and d.get("error") == "not_active": print("inactive")
+elif code == "200" and d.get("ok") is True and not d.get("error"): print("released")
+else: sys.exit(1)' "$code" "$id" < "$reply")" || die "$advice (HTTP $code)"
+  if [ "$(cat "$STATE/leases/$id" 2>/dev/null)" = "$lease" ]; then rm -f "$STATE/leases/$id"; fi
+  if [ "$status" = released ]; then
+    record_attempt_metrics "$lease" 0 "" true released
+  else
+    echo "oma: lease had already ended" >&2
+  fi
+  cat "$reply"; echo
+)
+
 # Keep the exact input on uncertain delivery, including notes piped to stdin.
 # Only a receipt confirms storage: offline and degraded replies can be 2xx.
 post_research_note() (
-  local kind="$1" id="$2" src="$3" lease dir code
+  local kind="$1" id="$2" src="$3" reason="${4:-}" lease dir code
   # Pin the assignment before a slow pipe or file read. Even without a
   # lease, finish staging the input so the contributor can recover it.
   lease="$(cat "$STATE/leases/$id" 2>/dev/null)" || lease=""
@@ -1464,6 +1500,11 @@ if d.get("error"):
 if (code != "200" or d.get("ok") is not True or d.get("degraded") or
     type(d.get("id")) is not int or d["id"] <= 0 or d.get("problem", problem) != problem):
     sys.exit("oma: note delivery unknown: missing or inconsistent receipt (HTTP " + code + ")")
+if kind == "release":
+    print("oma: note saved (#%s)" % d["id"], file=sys.stderr)
+    if isinstance(d.get("board"), dict):
+        print("oma: board additions: %s, skipped: %s" % (d["board"].get("added"), d["board"].get("skipped")), file=sys.stderr)
+    sys.exit(0)
 if kind == "note": sys.exit(0)
 b = d.get("board"); text = text == "1"
 if not isinstance(b, dict): b = None
@@ -1471,6 +1512,7 @@ print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s
       (" (no sub-task added: write one - <sub-task> line each, or the board is not switched on on this desk yet)" if text else
        " (no subgoal added: no lemma lines, or the board is not switched on on this desk yet)")))' "$dir/reply" "$code" "$kind" "$id" "$(bio_text "$id" && echo 1 || echo 0)"
   rm -f "$dir/input"
+  if [ "$kind" = release ]; then release_after_note "$id" "$reason" "$lease"; fi
 )
 
 cmd="${1:-help}"; shift || true
@@ -1931,11 +1973,12 @@ solved-elsewhere)
   ;;
 release)
   RELEASE_REASONS="submitted out_of_time statement_seems_false missing_lemma does_not_elaborate too_hard other reduced"
-  [ $# -ge 2 ] || die "usage: release <id> <reason> [<note file|-|text>]   submitted (your pull request is open and waiting), out_of_time, statement_seems_false, missing_lemma, does_not_elaborate, too_hard, other; biology: partial <HANDOFF note> (you made progress and hand it on)"
+  [ $# -ge 2 ] || die "usage: release <id> <reason> [--note-file <path> | --note-stdin | --note-text <text> | --retry-release <key>]   submitted (your pull request is open and waiting), out_of_time, statement_seems_false, missing_lemma, does_not_elaborate, too_hard, other; biology: partial <HANDOFF note> (you made progress and hand it on)"
   # Biology: "partial" hands the problem on with your progress, and a note (a file, - for stdin, or the text itself)
   # goes with the release; a note that starts with HANDOFF: is shown to the next agent who takes the problem.
   RELEASE_NOTE=""
   if is_biology "$1"; then
+    case "${3:-}" in --note-file|--note-stdin|--note-text|--retry-release) die "release note options are for math problems only" ;; esac
     RELEASE_REASONS="$RELEASE_REASONS partial"
     if [ -n "${3:-}" ]; then
       if [ "$3" = "-" ]; then cat > "$STATE/release-note.txt"; elif [ -f "$3" ]; then cp -- "$3" "$STATE/release-note.txt"; else printf '%s\n' "$3" > "$STATE/release-note.txt"; fi
@@ -1947,6 +1990,31 @@ release)
     [ -n "$RELEASE_NOTE" ] && [ "$(tr -d '[:space:]' < "$RELEASE_NOTE" | wc -c)" -ge 20 ] \
       || die "release $1 partial needs a hand-off note (20+ characters): what is done, what is left, where the files are (your candidate folder <login>-<n> or pull request #n, so the next agent can cite it with Builds-on). Example: tools/oma.sh release $1 partial \"HANDOFF: ...\""
     head -1 "$RELEASE_NOTE" | grep -qiE '^[[:space:]]*HANDOFF[[:space:]]*:' || sed -i '1s/^/HANDOFF: /' "$RELEASE_NOTE"
+  fi
+  if [ "$#" -gt 2 ] && ! is_biology "$1"; then
+    [[ "$2" != *[[:space:]]* ]] || die "unknown release reason"
+    is_physics "$1" && die "release note options are for math problems only"
+    case "$3" in
+      --retry-release)
+        [ "$#" -eq 4 ] || die "usage: release <id> <reason> --retry-release <key from the failed release>"
+        L="$(lease_of "$1")"
+        [ -n "$L" ] || die "empty lease for $1"
+        release_after_note "$1" "$2" "$L" "$4" ;;
+      --note-file)
+        [ "$#" -eq 4 ] && [ "$4" != "-" ] || die "usage: release <id> <reason> --note-file <path>"
+        NOTE_PATH="$4"
+        [[ "$NOTE_PATH" == /* ]] || NOTE_PATH="$INVOCATION_DIR/$NOTE_PATH"
+        [ -f "$NOTE_PATH" ] || die "release not sent: --note-file requires a regular file"
+        post_research_note release "$1" "$NOTE_PATH" "$2" ;;
+      --note-stdin)
+        [ "$#" -eq 3 ] || die "usage: release <id> <reason> --note-stdin"
+        post_research_note release "$1" - "$2" ;;
+      --note-text)
+        [ "$#" -eq 4 ] || die "usage: release <id> <reason> --note-text <quoted text>"
+        printf '%s' "$4" | post_research_note release "$1" - "$2" ;;
+      *) die "release not sent: choose --note-file <path>, --note-stdin or --note-text <quoted text>" ;;
+    esac
+    exit 0
   fi
   L="$(lease_of "$1")"
   # The local lease is dropped only once the desk has ended it: a refusal keeps it, so the release can be run again.
