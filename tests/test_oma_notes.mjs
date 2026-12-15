@@ -119,6 +119,11 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await run("note", large, false);
   assert.ok(drafts().includes(large));
   assert.equal(notes.length, oldCount);
+  const minimum = "😀".repeat(10); // desk counts UTF-16 code units
+  await run("note", minimum);
+  assert.equal(notes.at(-1), minimum);
+  await run("note", minimum.slice(2) + "x", false);
+  assert.ok(drafts().includes(minimum.slice(2) + "x"));
   for (const [cmd, length] of [["note", 4000], ["plan", 3994]]) {
     const exact = "😀".repeat(length / 2);
     await run(cmd, exact);
@@ -131,6 +136,8 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await run("note", literal.padEnd(80000));
   assert.equal(notes.at(-1), literal);
   const marker = "Fictional research never printed";
+  receipt = { ok: true, stored: false, degraded: true };
+  assert.match(await run("note", marker, false), /note not stored/);
   receipt = { ok: true, id: 8, stored: 0 };
   const rejected = await run("note", marker, false);
   assert.match(rejected, /unknown/);

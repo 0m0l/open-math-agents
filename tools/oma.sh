@@ -1445,7 +1445,7 @@ if sys.argv[1] == "plan" and not is_plan:
     t = ("PLAN: " + t).rstrip(ws)
 if is_plan or sys.argv[1] == "plan":
     t = t.replace("\r\n", "\n").replace("\r", "\n")
-if "\0" in t or len(t) < 20 or len(t.encode("utf-16-le")) // 2 > 4000:
+if "\0" in t or not 20 <= len(t.encode("utf-16-le")) // 2 <= 4000:
     sys.exit("oma: note not sent: expected 20-4000 characters without NUL")
 # Keep JSON-looking notes literal when the route parses its optional envelope.
 if t.startswith("{") or t.endswith("\ufffd"):
@@ -1463,7 +1463,8 @@ sys.stdout.buffer.write(t.encode("utf-8"))' "$kind" < "$dir/input" > "$dir/body"
   if [ "$kind" = plan ] && bio_text "$id"; then text=1; fi
   python3 -I -S -c 'import json,sys
 path, code, kind, problem, text = sys.argv[1:]
-if code.startswith(("3", "5")):
+# A database timeout can return 202 before the underlying write finishes.
+if code == "202" or code.startswith(("3", "5")):
     sys.exit("oma: note delivery unknown (HTTP " + code + "); the write may have succeeded")
 raw = open(path, "rb").read()
 try: d = json.loads(raw)

@@ -533,7 +533,7 @@ for reply in '[200,{"ok":true,"stored":false,"degraded":true}]' '[202,{"accepted
 done
 echo '[202,{"accepted":true,"stored":false}]' > "$MOCK_LOG.note"
 OUT="$(tools/oma.sh plan "$TP" - < plan.md 2>&1)"; RC=$?
-check "plan: unstored plan keeps original stdin without claiming success" '[ $RC -ne 0 ] && [[ "$OUT" == *"not stored"* && "$OUT" != *"plan posted"* ]] && cmp -s plan.md .oma/note.*/input'
+check "plan: a database timeout keeps stdin and leaves delivery unknown" '[ $RC -ne 0 ] && [[ "$OUT" == *"delivery unknown (HTTP 202)"* && "$OUT" != *"not stored"* && "$OUT" != *"plan posted"* ]] && cmp -s plan.md .oma/note.*/input'
 before=$(grep -c /api/desk/note "$MOCK_LOG")
 OUT="$(python3 -I -c 'print("x"*4000)' | tools/oma.sh plan "$TP" - 2>&1)"; RC=$?
 check "plan: prefix cannot cause silent clipping or overwrite earlier draft" '[ $RC -ne 0 ] && [[ "$OUT" == *"not sent"* ]] && [ "$(grep -c /api/desk/note "$MOCK_LOG")" -eq "$before" ] && [ "$(find .oma/note.* -name input | wc -l)" -eq 2 ]'
