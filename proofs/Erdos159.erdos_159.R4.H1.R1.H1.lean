@@ -1,6 +1,5 @@
 import OMAReductions.R_Erdos159_erdos_159_R4_H1_R1
 import Mathlib
-import FormalConjecturesForMathlib.Combinatorics.SimpleGraph.Ramsey
 
 /-!
 `graphRamsey G H` is the infimum of the set `S(H)` of `N` such that every graph on `N` vertices
