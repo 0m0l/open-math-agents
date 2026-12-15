@@ -39,6 +39,7 @@ if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/pulls" ]]
   fi
   if [[ ${EMPTY_OPEN_LIST:-} == 1 ]]; then exit 0; fi
   if [ -n "${EXISTING_PR_TIP:-}" ]; then
+    [[ -z ${EXPECTED_HEAD:-} || " $* " == *" head=tester:$EXPECTED_HEAD "* ]] || exit 1
     jq -n --arg sha "$EXISTING_PR_TIP" '[{number:4242,head:{sha:$sha}}]' | jq -r "${!#}"
   else
     echo '[]' | jq -r "${!#}"
@@ -103,6 +104,12 @@ cat > "$T/bin/curl" <<EOF
 #!/usr/bin/env bash
 for a in "\$@"; do
   case "\$a" in
+    *"/api/desk/taken?"*)
+      printf '%s\n' "\$*" >> "\${TAKEN_LOG:-/dev/null}"
+      case "\${TAKEN_MODE:-fail}" in
+        reply) cat "\$TAKEN_REPLY"; exit 0 ;;
+        *) echo 'curl: (22) The requested URL returned error: 404' >&2; exit 22 ;;
+      esac ;;
     *"/api/pending?view=earliest"*)
       printf '%s\n' "\$*" >> "\${PENDING_LOG:-/dev/null}"
       case "\${PENDING_MODE:-fail}" in
@@ -154,6 +161,30 @@ check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == REJECTED* ]]'
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
 check "submit: refuses when check fails" '[ $RC -ne 0 ] && [ ! -s "$GH_LOG" ]'
 sed '/REJECTME/d' "proofs/$PID.lean" > "$T/candidate" && mv "$T/candidate" "proofs/$PID.lean"
+# The checker in bubblewrap (OMA_SANDBOX=on): no network, the home directory and .oma hidden, the clone read-only,
+# formal-conjectures writable; the verdict still reaches .oma/verdict.json. Skipped where bubblewrap cannot run.
+if command -v bwrap > /dev/null && bwrap --unshare-all --ro-bind / / --dev /dev --proc /proc --tmpfs /tmp true 2> /dev/null; then
+  cat > tools/sandbox_stub.sh <<'EOF'
+#!/usr/bin/env bash
+seen=""
+[ -e "$HOME/secret" ] && seen+=" home"
+[ -e .oma/leases ] && seen+=" state"
+touch tools/written 2> /dev/null && seen+=" clone-writable"
+(exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null && seen+=" network"
+touch "$OMA_FC/sandbox-was-here" || seen+=" fc-read-only"
+printf '{"verdict":"accepted","reason":"stub ok%s","log":"","file":"%s"}\n' "$seen" "$1" > "$2"
+EOF
+  chmod +x tools/sandbox_stub.sh; mkdir -p "$T/home"; echo s > "$T/home/secret"; rm -f .oma/verdict.json
+  OUT="$(HOME="$T/home" OMA_SANDBOX=on OMA_CHECK=tools/sandbox_stub.sh PORT=$PORT tools/oma.sh check $PID 2>&1)"; RC=$?
+  check "check, sandboxed: no home, no .oma, no network, clone read-only" \
+    '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]] && grep -q "\"reason\":\"stub ok\"" .oma/verdict.json && [ ! -e tools/written ]'
+  check "check, sandboxed: formal-conjectures writable" '[ -e .oma/formal-conjectures/sandbox-was-here ]'
+  (exec 3<> "/dev/tcp/127.0.0.1/$PORT") 2> /dev/null; NET=$?
+  check "check, sandboxed: (outside it, the same stub test reaches the network)" '[ $NET -eq 0 ]'
+  rm -f tools/sandbox_stub.sh .oma/formal-conjectures/sandbox-was-here
+else
+  echo "SKIP check, sandboxed: bubblewrap cannot run here"
+fi
 
 echo "unrelated" > stray.txt
 git --git-dir="$T/origin.git" update-ref refs/heads/elsewhere "$(git --git-dir="$T/origin.git" rev-parse main)"
@@ -162,6 +193,7 @@ check "submit: succeeds" '[ $RC -eq 0 ] && [[ "$OUT" == *"sent"* ]]'
 check "submit: fetches only the fork's main, not its other branches" '! git show-ref --verify --quiet refs/remotes/origin/elsewhere'
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
+check "submit: the PR body carries only the lease's first 8 characters (it is public; the whole lease is a credential)" 'grep -q "^Lease: 22222222$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
 check "submit: pushed a branch with exactly that file" '[ "$(git --git-dir="$T/origin.git" diff --name-only main "$BR" 2>/dev/null)" = "proofs/$PID.lean" ]'
@@ -177,6 +209,18 @@ order_case() {  # id: a fresh checked proof and lease, empty logs
   : > "$GH_LOG"; : > "$MOCK_LOG"; : > "$PENDING_LOG"
 }
 export PENDING_REPLY="$T/pending.json"
+# Truncating a long step id can leave an invalid ref. Only those names need a fallback.
+prefix=$(printf 'a%.0s' {1..79})
+for long_id in "$prefix.R1.H1" "$prefix.R2.H1" "${prefix:0:75}.lock.R1" "$prefix-x"; do
+  order_case "$long_id"
+  blob=$(git hash-object "$file")
+  ref="oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+  if [[ $id == "$prefix-x" ]]; then ref="oma/$prefix-"; fi
+  OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
+  tip=$(git --git-dir="$T/origin.git" rev-parse --verify "refs/heads/$ref")
+  check "submit: long id sends just its checked file ($id)" \
+    '[[ $RC == 0 && $(git --git-dir="$T/origin.git" diff --name-only main "$tip") == "$file" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]] && grep -qxF "tester:$ref" "$GH_LOG"'
+done
 order_case ord-other; order_reply "$file" 555 Someone-Else
 OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: an earlier open pull request of another author keeps the file out" \
@@ -201,10 +245,65 @@ order_case ord-off; order_reply "$file" 559 someone-else
 OUT=$(OMA_ORDER_CHECK=0 PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
 check "order: OMA_ORDER_CHECK=0 sends without asking" '[[ $RC == 0 ]] && grep -qx "$id" "$GH_LOG" && [ ! -s "$PENDING_LOG" ]'
 
+# ---- taken (12 Dec; v3: advisory only) --------------------------------------------------------------------------
+# Whatever /api/desk/taken says, submit WARNS (naming the earlier filing, its source and time) and always sends, and the
+# lease is released as submitted as usual: anyone can open a pull request or release a lease, so it must never block.
+export TAKEN_LOG="$T/taken.log" TAKEN_REPLY="$T/taken.json"
+TK_SINCE=2026-12-12T09:30:00Z
+taken_reply() {  # <id> <why> <author> [<pull request>] [<passed true|false>]
+  jq -n --arg k "$1" --arg why "$2" --arg by "$3" --argjson pr "${4:-0}" --argjson ok "${5:-false}" --arg since "$TK_SINCE" \
+    '{by:"tester",sources:["pending"],taken:{($k):({taken:true,why:$why,by:$by,since:$since,passed:$ok,hint:("@"+$by+" already filed this")} + (if $pr > 0 then {pr:$pr} else {} end))}}' > "$TAKEN_REPLY"
+}
+taken_sent() {  # the proof went out as usual and its lease was released as submitted
+  [[ $RC == 0 && "$OUT" != *"not sent"* ]] && grep -qx "$id" "$GH_LOG" && [ ! -f ".oma/leases/$id" ] &&
+    grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && ! grep -q "\"reason\": \"other\"" "$MOCK_LOG"
+}
+order_case tk-other; taken_reply "$id" submitted someone-else; : > "$TAKEN_LOG"
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: a lease of another author released as submitted only warns, naming the source and time; the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a desk lease released as submitted, not verified, filed $TK_SINCE)"* && "$OUT" == *"Sent anyway"* ]] && taken_sent'
+check "taken: one question, for that problem, as you, with a 10 s limit" \
+  '[ "$(grep -c . "$TAKEN_LOG")" = 1 ] && grep -q -- "-m 10 " "$TAKEN_LOG" && grep -q "/api/desk/taken?ids=$id&by=tester" "$TAKEN_LOG"'
+order_case tk-site; taken_reply "$id" site someone-else
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: another author's receipt in the site's queue only warns (receipts can be faked); the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (a receipt in the site'"'"'s queue, filed $TK_SINCE)"* ]] && taken_sent'
+order_case tk-pr; taken_reply "$id" pr someone-else 4242 true
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: an open pull request whose check passed only warns, naming it; the proof is sent" \
+  '[[ "$OUT" == *"WARNING $id was filed before you by @someone-else (open pull request #4242, its check passed, filed $TK_SINCE)"* ]] && taken_sent'
+for why in on_main batch submitted site pr; do
+  order_case "tk-never-$why"; taken_reply "$id" "$why" someone-else 77 true
+  OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "taken: submit never refuses ($why): warns and sends, lease released as submitted" '[[ "$OUT" == *"WARNING $id was filed before you"* ]] && taken_sent'
+done
+order_case tk-own; taken_reply "$id" site Tester
+OUT=$(TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: your own submission says nothing and sends" '[[ "$OUT" != *"WARNING"* ]] && taken_sent'
+order_case tk-off; taken_reply "$id" site someone-else; : > "$TAKEN_LOG"
+OUT=$(OMA_TAKEN_CHECK=0 TAKEN_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: OMA_TAKEN_CHECK=0 skips the question and sends" '[[ "$OUT" != *"WARNING"* ]] && [ ! -s "$TAKEN_LOG" ] && taken_sent'
+order_case tk-down; taken_reply "$id" site someone-else
+OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
+check "taken: a site that cannot answer says nothing and sends" '[[ "$OUT" != *"WARNING"* ]] && taken_sent'
+taken_reply tk-q batch someone-else 31
+OUT=$(TAKEN_MODE=reply tools/oma.sh taken tk-q 2>&1); RC=$?
+check "taken: the command lists a taken problem (with its time) and exits 1" '[[ $RC == 1 && "$OUT" == "tk-q	batch	31	someone-else	0	$TK_SINCE	@someone-else already filed this" ]]'
+OUT=$(TAKEN_MODE=reply tools/oma.sh taken tk-free 2>&1); RC=$?
+check "taken: the command says when none is taken" '[[ $RC == 0 && "$OUT" == *"none of them is taken"* ]]'
+taken_reply "$PID" pr someone-else
+ERR=$(TAKEN_MODE=reply tools/oma.sh brief "$PID" 2>&1 >/dev/null); RC=$?
+check "taken: brief warns before you start work" '[[ $RC == 0 && "$ERR" == *"WARNING $PID is taken: @someone-else already filed this"* ]]'
+ERR=$(OMA_TAKEN_CHECK=0 TAKEN_MODE=reply tools/oma.sh brief "$PID" 2>&1 >/dev/null); RC=$?
+check "taken: OMA_TAKEN_CHECK=0 stops the warning" '[[ $RC == 0 && "$ERR" != *"WARNING"* ]]'
+
 # The branch was pushed. The PR creation response was lost before the client
 # could tell whether GitHub created it. Retry both outcomes on the same head.
-for outcome in created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
+for outcome in created long-created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
   id="retry-$outcome"; file="proofs/$id.lean"; branch="refs/heads/oma/$id"
+  if [[ $outcome == long-created ]]; then
+    id="$prefix.retry"; file="proofs/$id.lean"; branch="refs/heads/oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+  fi
   if [[ $outcome == missing || $outcome == edited-statement ]]; then mkdir -p statements; file="statements/$id.lean"; fi
   printf 'theorem retry : True := trivial\n' > "$file"
   blob=$(git hash-object "$file")
@@ -216,12 +315,14 @@ for outcome in created missing closed merged merged-on-main merged-settled merge
     '[[ $RC != 0 && "$OUT" == *"HTTP 502"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
   index=$(git write-tree)
   : > "$GH_LOG"
-  if [[ $outcome == created ]]; then
+  if [[ $outcome == created || $outcome == long-created ]]; then
     OUT=$(EMPTY_OPEN_LIST=1 tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: an empty listing response preserves the lease and avoids another create" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-push; chmod +x .git/hooks/pre-push
-    OUT=$(EXISTING_PR_TIP="$tip" EXISTING_PR_FILE="$file" tools/oma.sh submit "$id" 2>&1); RC=$?
+    batch=0
+    if [[ $outcome == long-created ]]; then batch=1; fi  # default mode must find the interrupted single send
+    OUT=$(OMA_BATCH=$batch EXPECTED_HEAD="${branch#refs/heads/}" EXISTING_PR_TIP="$tip" EXISTING_PR_FILE="$file" tools/oma.sh submit "$id" 2>&1); RC=$?
     rm .git/hooks/pre-push
     check "submit: recognizes the already-open PR without another push or create" '[[ $RC == 0 && "$OUT" == *"/pull/4242"* && ! -s "$GH_LOG" ]]'
   elif [[ $outcome == closed || $outcome == merged* ]]; then
@@ -324,6 +425,15 @@ blob=$(git hash-object "$file")
 OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
 check "submit: a branch for a different file is preserved locally and remotely" \
   '[[ $RC != 0 && "$OUT" == *"different change"* && ! -s "$GH_LOG" && $(git hash-object "$file") == "$blob" && $(git rev-parse "$branch") == "$tip" && $(git --git-dir="$T/origin.git" rev-parse "$branch") == "$tip" ]]'
+
+order_case "$prefix.foreign"
+branch="refs/heads/oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+git push -q origin "$tip:$branch"
+for batch in 0 1; do
+  OUT=$(OMA_BATCH=$batch tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "submit: unrelated fallback stays intact (batch=$batch)" \
+    '[[ $RC != 0 && "$OUT" == *"different change"* && ! -s "$GH_LOG" && ! -s .oma/batch/queue.tsv && $(git --git-dir="$T/origin.git" rev-parse "$branch") == "$tip" ]]'
+done
 
 caller=$(git branch --show-current)
 git checkout -q -b oma/already-stated origin/main

@@ -19,11 +19,9 @@ export default function CopyPrompt({ text, label = "Copy" }: { text: string; lab
           } catch {
             if (request.current !== id) return;
             if (code.current) {
-              const range = document.createRange();
-              range.selectNodeContents(code.current);
-              const selection = window.getSelection();
-              selection?.removeAllRanges();
-              selection?.addRange(range);
+              // Profiles normally show only the Copy link button.
+              code.current.style.display = "block";
+              window.getSelection()?.selectAllChildren(code.current);
             }
             setMessage("Automatic copy is unavailable. Use your device’s Copy command on the prompt text.");
           }

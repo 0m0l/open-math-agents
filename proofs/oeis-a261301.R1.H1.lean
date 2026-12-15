@@ -1,42 +1,73 @@
 import OMAReductions.R_oeis_a261301_R1
-import Mathlib
 
-/-!
-Step `oeis-a261301.R1.H1`.
-A261301 is the recurrence `a 1 = 1`, `a (n + 1) = |a n - gcd (a n) n|`, and the OEIS conjecture is
-that `a n = 0` only at primes. Iterating the recurrence in the kernel shows that the zeros below
-`3001` are exactly `2, 5, 11, 23, 47, 79, 157, 313, 619, 1237, 2473`, all prime. Ten `decide`
-calls over `Finset.Icc` blocks of 300 establish that no other `n ≤ 3000` is a zero, `omega` sorts
-`n` into one of the blocks, and the eleven remaining equalities are primality checks by `decide`.
+-- Step oeis-a261301.R1.H1: hypothesis H1 of reduction oeis-a261301.R1
+-- Credit: @JJYYY-JJY
+-- H1 := ∀ n : ℕ, 1 ≤ n → n ≤ 3000 → a n = 0 → (n).Prime
+--
+-- Proof: one linear pass `go` follows the recurrence from a 1 = 1 up to n = 3000 and, wherever
+-- the value is 0, checks that the index is prime by trial division (the zeros are at 2, 5, 11,
+-- 23, 47, 79, 157, 313, 619, 1237, 2473). `go_sound` shows the pass tracks `a`.
 
--/
+namespace OMA.A261301Proof
 
-set_option maxHeartbeats 400000000 in
-set_option maxRecDepth 400000 in
+open OMA.S_oeis_a261301
+
+/-- Trial division by every `d` with `2 ≤ d ≤ 55`; decides primality below `56 ^ 2`. -/
+def isPrimeS (m : ℕ) : Bool :=
+  decide (2 ≤ m) && (List.range' 2 54).all (fun d => decide (m ≤ d) || m % d != 0)
+
+theorem isPrimeS_iff {m : ℕ} (hm : m < 3136) : isPrimeS m = true ↔ m.Prime := by
+  unfold isPrimeS
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range'_1,
+    Bool.or_eq_true, bne_iff_ne, ne_eq]
+  constructor
+  · rintro ⟨h2, hall⟩
+    by_contra hp
+    have hm0 : 0 < m := by omega
+    have hsq := Nat.minFac_sq_le_self hm0 hp
+    have hge : 2 ≤ m.minFac := (Nat.minFac_prime (by omega)).two_le
+    have h56 : m.minFac < 56 := by nlinarith
+    rcases hall m.minFac ⟨hge, by omega⟩ with h | h
+    · have hlt : m.minFac < m := (Nat.not_prime_iff_minFac_lt h2).1 hp
+      omega
+    · exact h (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+  · intro hp
+    refine ⟨hp.two_le, fun d hd => ?_⟩
+    by_cases hdm : m ≤ d
+    · exact Or.inl hdm
+    · right
+      intro h0
+      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h0) with h | h <;> omega
+
+theorem a_succ (n : ℕ) (hn : 1 ≤ n) :
+    a (n + 1) = Int.natAbs ((a n : ℤ) - (Nat.gcd (a n) n : ℤ)) := by
+  rw [a, if_neg (by omega)]
+
+/-- `go f n v` follows the recurrence for `f` indices from the value `v` at `n`, checking that
+every index with value 0 is prime. -/
+def go : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | f + 1, n, v => (v != 0 || isPrimeS n) && go f (n + 1) (Int.natAbs ((v : ℤ) - (Nat.gcd v n : ℤ)))
+
+theorem go_sound : ∀ (f n v : ℕ), go f n v = true → 1 ≤ n → n + f ≤ 3136 → a n = v →
+    ∀ m, n ≤ m → m < n + f → a m = 0 → m.Prime
+  | 0, n, v, _, _, _, _, m, h1, h2, _ => absurd h2 (by omega)
+  | f + 1, n, v, h, hn, hb, ha, m, h1, h2, h0 => by
+    simp only [go, Bool.and_eq_true, Bool.or_eq_true, bne_iff_ne, ne_eq] at h
+    obtain ⟨hv, hgo⟩ := h
+    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
+    · rcases hv with hv | hv
+      · exact absurd (ha ▸ h0) hv
+      · exact (isPrimeS_iff (by omega)).1 hv
+    · refine go_sound f (n + 1) _ hgo (by omega) (by omega) ?_ m hlt (by omega) h0
+      rw [a_succ n hn, ha]
+
+set_option maxRecDepth 100000 in
+theorem walk : go 3000 1 1 = true := by decide +kernel
+
+end OMA.A261301Proof
+
+open OMA.S_oeis_a261301 OMA.A261301Proof in
 theorem OMA.solution : OMA.R_oeis_a261301_R1.H1 := by
-  intro n h1 h2 hz
-  have c0 : ∀ m ∈ Finset.Icc 1 300, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c1 : ∀ m ∈ Finset.Icc 301 600, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c2 : ∀ m ∈ Finset.Icc 601 900, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c3 : ∀ m ∈ Finset.Icc 901 1200, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c4 : ∀ m ∈ Finset.Icc 1201 1500, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c5 : ∀ m ∈ Finset.Icc 1501 1800, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c6 : ∀ m ∈ Finset.Icc 1801 2100, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c7 : ∀ m ∈ Finset.Icc 2101 2400, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c8 : ∀ m ∈ Finset.Icc 2401 2700, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have c9 : ∀ m ∈ Finset.Icc 2701 3000, OMA.S_oeis_a261301.a m = 0 → m = 2 ∨ m = 5 ∨ m = 11 ∨ m = 23 ∨ m = 47 ∨ m = 79 ∨ m = 157 ∨ m = 313 ∨ m = 619 ∨ m = 1237 ∨ m = 2473 := by decide
-  have hc : (1 ≤ n ∧ n ≤ 300) ∨ (301 ≤ n ∧ n ≤ 600) ∨ (601 ≤ n ∧ n ≤ 900) ∨ (901 ≤ n ∧ n ≤ 1200) ∨ (1201 ≤ n ∧ n ≤ 1500) ∨ (1501 ≤ n ∧ n ≤ 1800) ∨ (1801 ≤ n ∧ n ≤ 2100) ∨ (2101 ≤ n ∧ n ≤ 2400) ∨ (2401 ≤ n ∧ n ≤ 2700) ∨ (2701 ≤ n ∧ n ≤ 3000) := by omega
-  have hd : n = 2 ∨ n = 5 ∨ n = 11 ∨ n = 23 ∨ n = 47 ∨ n = 79 ∨ n = 157 ∨ n = 313 ∨ n = 619 ∨ n = 1237 ∨ n = 2473 := by
-    rcases hc with ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩
-    · exact c0 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c1 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c2 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c3 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c4 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c5 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c6 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c7 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c8 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-    · exact c9 n (Finset.mem_Icc.mpr ⟨ha, hb⟩) hz
-  rcases hd with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  all_goals decide
+  intro n h1 h2 h0
+  exact go_sound 3000 1 1 walk le_rfl (by norm_num) rfl n h1 (by omega) h0

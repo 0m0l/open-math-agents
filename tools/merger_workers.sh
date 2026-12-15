@@ -316,12 +316,14 @@ ready_review_slot() {
 # A slot's copy must be refreshed when a tools/ file its review reads changes. These files are read only from the
 # merger's own checkout (base/) or by other jobs, never from a slot (30 Nov: each push of merger_priority.txt, the
 # batch checker or the physics tools re-copied all 54 slots, 10-12 minutes of reduced capacity per push). Anything
-# not listed, including a new file, still refreshes every slot. .github/merger-full-tools-refresh (any content) turns
+# not listed, including a new file, still refreshes every slot. (The batch and site lanes' own scripts too: no review
+# reads them; 12 Dec 13:05Z, a batch_lib.sh push dropped busy slots to 21/46 for ~10 min.) .github/merger-full-tools-refresh (any content) turns
 # this off: the whole tools/ tree decides again.
 REVIEW_TOOLS_EXEMPT="merger_priority.txt merger_batch_dispatch.sh requeue.tsv batch_census.sh batch_check.sh
   batch_check_yml.py batch_pr.sh batch_routes.py batch_handover.py physics_check.py physics_claim.py physics_evidence_check.py
   physics_merge.py physics_record.py physics_requirements.txt physics_run.sh proposal_check.py proposal_vote.py
-  review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt"
+  review_vote.py writeup_check.py ledger_backfill.mjs fleet.sh audit_solved.txt
+  batch_lib.sh site_batch.sh site_batch_remote.sh site_lane.sh site_split.sh"
 review_tools_rev() {  # $1 a checkout of main: a digest of tools/ without the exempt files
   local repo=$1 list
   [[ ! -e "$repo/.github/merger-full-tools-refresh" ]] || return 1
@@ -404,10 +406,15 @@ review_slot_budget() {  # $1 base checkout, $2 MB free now, $3 MB of a full copy
   done
   local linked_limit linked_mib linked_cost linked_slots
   if linked_limit=$(review_pack_slot_limit "$base" budget) && linked_mib=$(review_linkable_pack_mib "$base") &&
-      [[ $linked_mib =~ ^[1-9][0-9]*$ ]] && (( linked_mib < sparse )); then
-    # Price the extra slots out of currently free disk only. Keep the full
-    # sparse growth allowance, three full refreshes and one retired generation.
-    linked_cost=$(( sparse - linked_mib ))
+      [[ $linked_mib =~ ^[1-9][0-9]*$ ]] && (( linked_mib <= sparse - sparse / 5 - 20 )); then
+    # Only private bytes grow independently. The linked pack is immutable,
+    # and we already reserve a retired generation below. Keep 25% growth on
+    # private data and at least 256 MiB of headroom (or all the old allowance
+    # on small repos). Admission still checks disk again before each copy, without the discount.
+    local growth=$(( sparse / 5 )) discount=$(( linked_mib / 4 ))
+    if (( growth <= 256 )); then discount=0
+    elif (( discount > growth - 256 )); then discount=$(( growth - 256 )); fi
+    linked_cost=$(( sparse - linked_mib - discount ))
     linked_slots=$(( (free - 3072 - 3 * full - linked_mib) / linked_cost ))
     (( linked_slots <= linked_limit )) || linked_slots=$linked_limit
     (( linked_slots <= limit )) || linked_slots=$limit

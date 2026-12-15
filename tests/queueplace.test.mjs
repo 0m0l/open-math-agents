@@ -108,3 +108,19 @@ print("ok")
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /ok/);
 });
+
+test("old, invalid and future snapshots cannot quote verdict times", () => {
+  for (const st of [undefined, "verdict"]) {
+    const row = { pr: 8, id: "P", since: at, by: "a", st };
+    for (const time of [now + 1800000, now - 1, NaN]) {
+      assert.match(queuePlace(list([row]), row, time).line, /no time estimate/);
+    }
+    assert.match(queuePlace(list([row]), row, now + 1799999).line, /until a verdict/);
+  }
+});
+
+test("invalid pace and malformed publication time cannot produce an estimate", () => {
+  for (const rate of [NaN, Infinity]) assert.equal(etaMinutes(rate, 3), null);
+  const p = { pr: 5, id: "X", by: "abc", since: at };
+  assert.deepEqual(queuePlace({ ...list([p]), at: "invalid" }, p, now), {});
+});

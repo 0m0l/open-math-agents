@@ -16,16 +16,16 @@ open SimpleGraph
 
 /-- Andrasfai graph `Gamma_i` on `Fin (3 * i - 1)` for `i ≥ 1`:
 two vertices are adjacent iff their cyclic difference lies in `[i, 2*i - 1]`. -/
-def andrasfaiAdj (i : ℕ) (x y : Fin (3 * i - 1)) : Prop :=
+def q3 (i : ℕ) (x y : Fin (3 * i - 1)) : Prop :=
   i ≤ (y.val + (3 * i - 1) - x.val) % (3 * i - 1) ∧
     (y.val + (3 * i - 1) - x.val) % (3 * i - 1) ≤ 2 * i - 1
 
-instance (i : ℕ) : DecidableRel (andrasfaiAdj i) := fun x y => by
-  unfold andrasfaiAdj; infer_instance
+instance (i : ℕ) : DecidableRel (q3 i) := fun x y => by
+  unfold q3; infer_instance
 
-lemma andrasfaiAdj_symm (i : ℕ) {x y : Fin (3 * i - 1)} (h : andrasfaiAdj i x y) :
-    andrasfaiAdj i y x := by
-  unfold andrasfaiAdj at h ⊢
+lemma q4 (i : ℕ) {x y : Fin (3 * i - 1)} (h : q3 i x y) :
+    q3 i y x := by
+  unfold q3 at h ⊢
   have hx : x.val < 3 * i - 1 := x.isLt
   have hy : y.val < 3 * i - 1 := y.isLt
   have hi : 1 ≤ i := by omega
@@ -48,8 +48,8 @@ lemma andrasfaiAdj_symm (i : ℕ) {x y : Fin (3 * i - 1)} (h : andrasfaiAdj i x 
       rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
     rw [hmod2]; omega
 
-lemma andrasfaiAdj_irrefl (i : ℕ) (x : Fin (3 * i - 1)) : ¬ andrasfaiAdj i x x := by
-  unfold andrasfaiAdj
+lemma q5 (i : ℕ) (x : Fin (3 * i - 1)) : ¬ q3 i x x := by
+  unfold q3
   have hx := x.isLt
   have hi : 1 ≤ i := by omega
   have h0 : (x.val + (3 * i - 1) - x.val) % (3 * i - 1) = 0 := by
@@ -57,33 +57,33 @@ lemma andrasfaiAdj_irrefl (i : ℕ) (x : Fin (3 * i - 1)) : ¬ andrasfaiAdj i x 
     rw [this, Nat.mod_self]
   rw [h0]; omega
 
-def andrasfai (i : ℕ) : SimpleGraph (Fin (3 * i - 1)) where
-  Adj := andrasfaiAdj i
-  symm := ⟨fun _ _ h => andrasfaiAdj_symm i h⟩
-  loopless := ⟨fun x h => andrasfaiAdj_irrefl i x h⟩
+def q6 (i : ℕ) : SimpleGraph (Fin (3 * i - 1)) where
+  Adj := q3 i
+  symm := ⟨fun _ _ h => q4 i h⟩
+  loopless := ⟨fun x h => q5 i x h⟩
 
-instance (i : ℕ) : DecidableRel (andrasfai i).Adj :=
-  inferInstanceAs (DecidableRel (andrasfaiAdj i))
+instance (i : ℕ) : DecidableRel (q6 i).Adj :=
+  inferInstanceAs (DecidableRel (q3 i))
 
-/-- Canonical tripartition of `andrasfai i`:
+/-- Canonical tripartition of `q6 i`:
 0: `{0 .. i-1}`, 1: `{i .. 2*i-1}`, 2: `{2*i .. 3*i-2}`. -/
-def andrasfaiPart (i : ℕ) (x : Fin (3 * i - 1)) : Fin 3 :=
+def q7 (i : ℕ) (x : Fin (3 * i - 1)) : Fin 3 :=
   if x.val < i then 0 else if x.val < 2 * i then 1 else 2
 
 /-- Subtype for `Gamma'_i = Gamma_i - {2*i - 1}`. -/
-abbrev PrimeVert (i : ℕ) := {x : Fin (3 * i - 1) // x.val ≠ 2 * i - 1}
+abbrev q8 (i : ℕ) := {x : Fin (3 * i - 1) // x.val ≠ 2 * i - 1}
 
 /-- Subtype for `Gamma''_i = Gamma_i - {0, 2*i - 1}`. -/
-abbrev DPrimeVert (i : ℕ) := {x : Fin (3 * i - 1) // x.val ≠ 0 ∧ x.val ≠ 2 * i - 1}
+abbrev q9 (i : ℕ) := {x : Fin (3 * i - 1) // x.val ≠ 0 ∧ x.val ≠ 2 * i - 1}
 
-def andrasfaiPrime (i : ℕ) : SimpleGraph (PrimeVert i) :=
-  (andrasfai i).comap Subtype.val
+def q10 (i : ℕ) : SimpleGraph (q8 i) :=
+  (q6 i).comap Subtype.val
 
-def andrasfaiDPrime (i : ℕ) : SimpleGraph (DPrimeVert i) :=
-  (andrasfai i).comap Subtype.val
+def q11 (i : ℕ) : SimpleGraph (q9 i) :=
+  (q6 i).comap Subtype.val
 
 /-- Regular integer weight certificate with ratio `K / (3*K - 1)` and `2 ≤ K`. -/
-def HasRegWeight {V : Type*} [Fintype V] [DecidableEq V]
+def q12 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] : Prop :=
   ∃ (K : ℕ) (w : V → ℕ), 2 ≤ K ∧
     (∑ v : V, w v = 3 * K - 1) ∧
@@ -110,7 +110,7 @@ structure MaxSimpleTripartite {V : Type*} [Fintype V] [DecidableEq V]
   max_YZ : ∀ y ∈ Y, ∀ z ∈ Z, ¬ G.Adj y z → ∃ x ∈ X, G.Adj x y ∧ G.Adj x z
 
 /-- No two distinct vertices in the same part have the same neighborhood in `G`. -/
-def TwinFreeInParts {V : Type*} [DecidableEq V]
+def q13 {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) : Prop :=
   (∀ u ∈ X, ∀ v ∈ X, (∀ t, G.Adj u t ↔ G.Adj v t) → u = v) ∧
   (∀ u ∈ Y, ∀ v ∈ Y, (∀ t, G.Adj u t ↔ G.Adj v t) → u = v) ∧
@@ -131,7 +131,7 @@ structure RegGood {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Vega shell structure on `G`: outer vertices `x`, optional `y`, six-cycle
 `a, v, c, u, b, w`, and inner tripartite subgraph `X ∪ Y ∪ Z` isomorphic
-(preserving parts) to `andrasfai i` or `andrasfaiPrime i` (`i ≥ 2`). -/
+(preserving parts) to `q6 i` or `q10 i` (`i ≥ 2`). -/
 structure VegaShell {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (i : ℕ) (hasY : Bool) (isPrime : Bool) where
   hi : 2 ≤ i
@@ -168,15 +168,15 @@ structure VegaShell {V : Type*} [Fintype V] [DecidableEq V]
   -- inner isomorphism to Gamma_i or Gamma'_i preserving parts (0 -> X, 1 -> Y, 2 -> Z)
   inner_iso :
     (isPrime = false ∧ ∃ e : Fin (3 * i - 1) ≃ {p : V // p ∈ X ∪ Y ∪ Z},
-      (∀ s t, (andrasfai i).Adj s t ↔ G.Adj (e s).1 (e t).1) ∧
-      (∀ s, ((e s).1 ∈ X ↔ andrasfaiPart i s = 0) ∧
-            ((e s).1 ∈ Y ↔ andrasfaiPart i s = 1) ∧
-            ((e s).1 ∈ Z ↔ andrasfaiPart i s = 2))) ∨
-    (isPrime = true ∧ ∃ e : PrimeVert i ≃ {p : V // p ∈ X ∪ Y ∪ Z},
-      (∀ s t, (andrasfaiPrime i).Adj s t ↔ G.Adj (e s).1 (e t).1) ∧
-      (∀ s, ((e s).1 ∈ X ↔ andrasfaiPart i s.1 = 0) ∧
-            ((e s).1 ∈ Y ↔ andrasfaiPart i s.1 = 1) ∧
-            ((e s).1 ∈ Z ↔ andrasfaiPart i s.1 = 2)))
+      (∀ s t, (q6 i).Adj s t ↔ G.Adj (e s).1 (e t).1) ∧
+      (∀ s, ((e s).1 ∈ X ↔ q7 i s = 0) ∧
+            ((e s).1 ∈ Y ↔ q7 i s = 1) ∧
+            ((e s).1 ∈ Z ↔ q7 i s = 2))) ∨
+    (isPrime = true ∧ ∃ e : q8 i ≃ {p : V // p ∈ X ∪ Y ∪ Z},
+      (∀ s t, (q10 i).Adj s t ↔ G.Adj (e s).1 (e t).1) ∧
+      (∀ s, ((e s).1 ∈ X ↔ q7 i s.1 = 0) ∧
+            ((e s).1 ∈ Y ↔ q7 i s.1 = 1) ∧
+            ((e s).1 ∈ Z ↔ q7 i s.1 = 2)))
 
 end Oe182084_Defs
 
@@ -185,17 +185,17 @@ namespace Oe182084_Mod1
 
 open Oe182084_Defs SimpleGraph
 
-instance instDecidableRelAndrasfaiPrime (i : ℕ) : DecidableRel (andrasfaiPrime i).Adj :=
-  fun x y => inferInstanceAs (Decidable ((andrasfai i).Adj x.1 y.1))
+instance instDecidableRelAndrasfaiPrime (i : ℕ) : DecidableRel (q10 i).Adj :=
+  fun x y => inferInstanceAs (Decidable ((q6 i).Adj x.1 y.1))
 
-/-! ### Section 1: Basic properties of `andrasfai i` -/
+/-! ### Section 1: Basic properties of `q6 i` -/
 
-lemma andrasfai_adj_iff {i : ℕ} (hi : 1 ≤ i) (x y : Fin (3 * i - 1)) :
-    (andrasfai i).Adj x y ↔
+lemma q14 {i : ℕ} (hi : 1 ≤ i) (x y : Fin (3 * i - 1)) :
+    (q6 i).Adj x y ↔
       (x.val + i ≤ y.val ∧ y.val < x.val + 2 * i) ∨
       (y.val + i ≤ x.val ∧ x.val < y.val + 2 * i) := by
-  change andrasfaiAdj i x y ↔ _
-  unfold andrasfaiAdj
+  change q3 i x y ↔ _
+  unfold q3
   have hx : x.val < 3 * i - 1 := x.isLt
   have hy : y.val < 3 * i - 1 := y.isLt
   by_cases hle : x.val ≤ y.val
@@ -210,75 +210,75 @@ lemma andrasfai_adj_iff {i : ℕ} (hi : 1 ≤ i) (x y : Fin (3 * i - 1)) :
     rw [hmod]
     omega
 
-lemma andrasfaiPart_eq_zero_iff {i : ℕ} (s : Fin (3 * i - 1)) :
-    andrasfaiPart i s = 0 ↔ s.val < i := by
-  unfold andrasfaiPart
+lemma q15 {i : ℕ} (s : Fin (3 * i - 1)) :
+    q7 i s = 0 ↔ s.val < i := by
+  unfold q7
   split_ifs with h1 h2
   · simp [h1]
   · exact ⟨fun h => absurd h (by decide), fun h => absurd h h1⟩
   · exact ⟨fun h => absurd h (by decide), fun h => absurd h h1⟩
 
-lemma andrasfaiPart_eq_one_iff {i : ℕ} (s : Fin (3 * i - 1)) :
-    andrasfaiPart i s = 1 ↔ i ≤ s.val ∧ s.val < 2 * i := by
-  unfold andrasfaiPart
+lemma q16 {i : ℕ} (s : Fin (3 * i - 1)) :
+    q7 i s = 1 ↔ i ≤ s.val ∧ s.val < 2 * i := by
+  unfold q7
   split_ifs with h1 h2
   · exact ⟨fun h => absurd h (by decide), fun h => by omega⟩
   · exact ⟨fun _ => by omega, fun _ => rfl⟩
   · exact ⟨fun h => absurd h (by decide), fun h => by omega⟩
 
-lemma andrasfaiPart_eq_two_iff {i : ℕ} (s : Fin (3 * i - 1)) :
-    andrasfaiPart i s = 2 ↔ 2 * i ≤ s.val := by
-  unfold andrasfaiPart
+lemma q17 {i : ℕ} (s : Fin (3 * i - 1)) :
+    q7 i s = 2 ↔ 2 * i ≤ s.val := by
+  unfold q7
   split_ifs with h1 h2
   · exact ⟨fun h => absurd h (by decide), fun h => by omega⟩
   · exact ⟨fun h => absurd h (by decide), fun h => by omega⟩
   · exact ⟨fun _ => by omega, fun _ => rfl⟩
 
-lemma andrasfai_tri_free {i : ℕ} (hi : 1 ≤ i) {x y z : Fin (3 * i - 1)}
-    (hxy : (andrasfai i).Adj x y) (hyz : (andrasfai i).Adj y z) :
-    ¬ (andrasfai i).Adj x z := by
+lemma q18 {i : ℕ} (hi : 1 ≤ i) {x y z : Fin (3 * i - 1)}
+    (hxy : (q6 i).Adj x y) (hyz : (q6 i).Adj y z) :
+    ¬ (q6 i).Adj x z := by
   intro hxz
-  rw [andrasfai_adj_iff hi] at hxy hyz hxz
+  rw [q14 hi] at hxy hyz hxz
   have hx := x.isLt
   have hy := y.isLt
   have hz := z.isLt
   rcases hxy with hxy | hxy <;> rcases hyz with hyz | hyz <;> rcases hxz with hxz | hxz <;> omega
 
-lemma andrasfai_common_neighbor {i : ℕ} (hi : 1 ≤ i) {x y : Fin (3 * i - 1)}
-    (hxy : ¬ (andrasfai i).Adj x y) :
-    ∃ z : Fin (3 * i - 1), (andrasfai i).Adj x z ∧ (andrasfai i).Adj y z := by
-  have aux : ∀ a b : Fin (3 * i - 1), a.val ≤ b.val → ¬ (andrasfai i).Adj a b →
-      ∃ z : Fin (3 * i - 1), (andrasfai i).Adj a z ∧ (andrasfai i).Adj b z := by
+lemma q19 {i : ℕ} (hi : 1 ≤ i) {x y : Fin (3 * i - 1)}
+    (hxy : ¬ (q6 i).Adj x y) :
+    ∃ z : Fin (3 * i - 1), (q6 i).Adj x z ∧ (q6 i).Adj y z := by
+  have aux : ∀ a b : Fin (3 * i - 1), a.val ≤ b.val → ¬ (q6 i).Adj a b →
+      ∃ z : Fin (3 * i - 1), (q6 i).Adj a z ∧ (q6 i).Adj b z := by
     intro a b hab hnab
     have ha := a.isLt
     have hb := b.isLt
-    rw [andrasfai_adj_iff hi] at hnab
+    rw [q14 hi] at hnab
     by_cases h1 : b.val < a.val + i
     · by_cases h2 : b.val + i < 3 * i - 1
       · refine ⟨⟨b.val + i, h2⟩, ?_, ?_⟩
-        · rw [andrasfai_adj_iff hi]; left; dsimp; omega
-        · rw [andrasfai_adj_iff hi]; left; dsimp; omega
+        · rw [q14 hi]; left; dsimp; omega
+        · rw [q14 hi]; left; dsimp; omega
       · refine ⟨⟨a.val - i, by omega⟩, ?_, ?_⟩
-        · rw [andrasfai_adj_iff hi]; right; dsimp; omega
-        · rw [andrasfai_adj_iff hi]; right; dsimp; omega
+        · rw [q14 hi]; right; dsimp; omega
+        · rw [q14 hi]; right; dsimp; omega
     · refine ⟨⟨a.val + i, by omega⟩, ?_, ?_⟩
-      · rw [andrasfai_adj_iff hi]; left; dsimp; omega
-      · rw [andrasfai_adj_iff hi]; right; dsimp; omega
+      · rw [q14 hi]; left; dsimp; omega
+      · rw [q14 hi]; right; dsimp; omega
   by_cases hle : x.val ≤ y.val
   · exact aux x y hle hxy
-  · obtain ⟨z, h1, h2⟩ := aux y x (by omega) (fun h => hxy ((andrasfai i).adj_symm h))
+  · obtain ⟨z, h1, h2⟩ := aux y x (by omega) (fun h => hxy ((q6 i).adj_symm h))
     exact ⟨z, h2, h1⟩
 
-lemma andrasfai_card_neighborFinset {i : ℕ} (hi : 1 ≤ i) (x : Fin (3 * i - 1)) :
-    ((andrasfai i).neighborFinset x).card = i := by
+lemma q20 {i : ℕ} (hi : 1 ≤ i) (x : Fin (3 * i - 1)) :
+    ((q6 i).neighborFinset x).card = i := by
   have hx := x.isLt
-  have hbij : (Finset.univ : Finset (Fin i)).card = ((andrasfai i).neighborFinset x).card := by
+  have hbij : (Finset.univ : Finset (Fin i)).card = ((q6 i).neighborFinset x).card := by
     refine Finset.card_bij
       (fun d _ => ⟨if x.val + i + d.val < 3 * i - 1 then x.val + i + d.val
                    else x.val + i + d.val - (3 * i - 1),
                    by have hd := d.isLt; split_ifs <;> omega⟩) ?_ ?_ ?_
     · intro d _
-      rw [mem_neighborFinset, andrasfai_adj_iff hi]
+      rw [mem_neighborFinset, q14 hi]
       have hd := d.isLt
       dsimp
       split_ifs <;> omega
@@ -292,7 +292,7 @@ lemma andrasfai_card_neighborFinset {i : ℕ} (hi : 1 ≤ i) (x : Fin (3 * i - 1
       ext
       split_ifs at hval <;> omega
     · intro y hy
-      rw [mem_neighborFinset, andrasfai_adj_iff hi] at hy
+      rw [mem_neighborFinset, q14 hi] at hy
       have hy_lt := y.isLt
       rcases hy with hy | hy
       · refine ⟨⟨y.val - x.val - i, by omega⟩, Finset.mem_univ _, ?_⟩
@@ -301,18 +301,18 @@ lemma andrasfai_card_neighborFinset {i : ℕ} (hi : 1 ≤ i) (x : Fin (3 * i - 1
         ext; dsimp; split_ifs <;> omega
   simpa using hbij.symm
 
-lemma andrasfai_not_two_colorable {i : ℕ} (hi : 2 ≤ i) : ¬ (andrasfai i).Colorable 2 := by
+lemma q21 {i : ℕ} (hi : 2 ≤ i) : ¬ (q6 i).Colorable 2 := by
   rintro ⟨c⟩
   let v0 : Fin (3 * i - 1) := ⟨0, by omega⟩
   let v1 : Fin (3 * i - 1) := ⟨i, by omega⟩
   let v2 : Fin (3 * i - 1) := ⟨2 * i, by omega⟩
   let v3 : Fin (3 * i - 1) := ⟨1, by omega⟩
   let v4 : Fin (3 * i - 1) := ⟨i + 1, by omega⟩
-  have h01 : (andrasfai i).Adj v0 v1 := by rw [andrasfai_adj_iff (by omega)]; left; dsimp [v0, v1]; omega
-  have h12 : (andrasfai i).Adj v1 v2 := by rw [andrasfai_adj_iff (by omega)]; left; dsimp [v1, v2]; omega
-  have h23 : (andrasfai i).Adj v2 v3 := by rw [andrasfai_adj_iff (by omega)]; right; dsimp [v2, v3]; omega
-  have h34 : (andrasfai i).Adj v3 v4 := by rw [andrasfai_adj_iff (by omega)]; left; dsimp [v3, v4]; omega
-  have h40 : (andrasfai i).Adj v4 v0 := by rw [andrasfai_adj_iff (by omega)]; right; dsimp [v4, v0]; omega
+  have h01 : (q6 i).Adj v0 v1 := by rw [q14 (by omega)]; left; dsimp [v0, v1]; omega
+  have h12 : (q6 i).Adj v1 v2 := by rw [q14 (by omega)]; left; dsimp [v1, v2]; omega
+  have h23 : (q6 i).Adj v2 v3 := by rw [q14 (by omega)]; right; dsimp [v2, v3]; omega
+  have h34 : (q6 i).Adj v3 v4 := by rw [q14 (by omega)]; left; dsimp [v3, v4]; omega
+  have h40 : (q6 i).Adj v4 v0 := by rw [q14 (by omega)]; right; dsimp [v4, v0]; omega
   have hc01 : (c v0).val ≠ (c v1).val := Fin.val_ne_of_ne (c.valid h01)
   have hc12 : (c v1).val ≠ (c v2).val := Fin.val_ne_of_ne (c.valid h12)
   have hc23 : (c v2).val ≠ (c v3).val := Fin.val_ne_of_ne (c.valid h23)
@@ -325,9 +325,9 @@ lemma andrasfai_not_two_colorable {i : ℕ} (hi : 2 ≤ i) : ¬ (andrasfai i).Co
   have h4 := (c v4).isLt
   omega
 
-/-! ### Section 2: Graph isomorphism helpers and blowup upper bound `admissible_a` -/
+/-! ### Section 2: Graph isomorphism helpers and blowup upper bound `q30` -/
 
-lemma iso_edist_eq {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
+lemma q22 {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
     (f : G ≃g G') (u v : α) : G'.edist (f u) (f v) = G.edist u v := by
   apply le_antisymm
   · refine le_iInf fun w => ?_
@@ -337,24 +337,24 @@ lemma iso_edist_eq {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
     have hle := edist_le (w.map f.symm.toHom)
     simpa [Walk.length_map] using hle
 
-lemma iso_ediam_eq {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
+lemma q23 {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
     (f : G ≃g G') : G.ediam = G'.ediam := by
   apply le_antisymm
   · refine ediam_le_of_edist_le fun u v => ?_
-    rw [← iso_edist_eq f u v]
+    rw [← q22 f u v]
     exact edist_le_ediam
   · refine ediam_le_of_edist_le fun u' v' => ?_
     have h1 : G'.edist u' v' = G.edist (f.symm u') (f.symm v') := by
-      have := iso_edist_eq f (f.symm u') (f.symm v')
+      have := q22 f (f.symm u') (f.symm v')
       simpa using this
     rw [h1]
     exact edist_le_ediam
 
-lemma iso_diam_eq {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
+lemma q24 {α β : Type*} {G : SimpleGraph α} {G' : SimpleGraph β}
     (f : G ≃g G') : G.diam = G'.diam := by
-  simp [diam, iso_ediam_eq f]
+  simp [diam, q23 f]
 
-lemma iso_card_neighborFinset_eq {α β : Type*} [Fintype α] [Fintype β]
+lemma q25 {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β]
     {G : SimpleGraph α} {G' : SimpleGraph β}
     [DecidableRel G.Adj] [DecidableRel G'.Adj]
@@ -373,7 +373,7 @@ lemma iso_card_neighborFinset_eq {α β : Type*} [Fintype α] [Fintype β]
     have : G'.Adj (f v) (f (f.symm u')) := by simpa using hu'
     exact f.map_rel_iff.mp this
 
-lemma four_le_egirth_of_tri_free {α : Type*} {G : SimpleGraph α}
+lemma q26 {α : Type*} {G : SimpleGraph α}
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w) :
     4 ≤ G.egirth := by
   rw [le_egirth]
@@ -389,7 +389,7 @@ lemma four_le_egirth_of_tri_free {α : Type*} {G : SimpleGraph α}
       exact_mod_cast (show 4 ≤ (Walk.cons _ (Walk.cons _ (Walk.cons _ (Walk.cons _ w')))).length by
         simp only [Walk.length_cons]; omega)
 
-lemma isCycle_of_four {α : Type*} {G : SimpleGraph α}
+lemma q27 {α : Type*} {G : SimpleGraph α}
     {v0 v1 v2 v3 : α}
     (h01 : G.Adj v0 v1) (h12 : G.Adj v1 v2) (h23 : G.Adj v2 v3) (h30 : G.Adj v3 v0)
     (hne01 : v0 ≠ v1) (hne02 : v0 ≠ v2) (hne03 : v0 ≠ v3)
@@ -406,20 +406,20 @@ lemma isCycle_of_four {α : Type*} {G : SimpleGraph α}
       and_true]
     exact ⟨⟨hne12, hne13, hne01.symm⟩, ⟨hne23, hne02.symm⟩, hne03.symm⟩
 
-def andrasfaiBlowup (p t : ℕ) : SimpleGraph (Fin (3 * p - 1) × Fin t) :=
-  (andrasfai p).comap Prod.fst
+def q28 (p t : ℕ) : SimpleGraph (Fin (3 * p - 1) × Fin t) :=
+  (q6 p).comap Prod.fst
 
-instance (p t : ℕ) : DecidableRel (andrasfaiBlowup p t).Adj := fun x y =>
-  inferInstanceAs (Decidable ((andrasfai p).Adj x.1 y.1))
+instance (p t : ℕ) : DecidableRel (q28 p t).Adj := fun x y =>
+  inferInstanceAs (Decidable ((q6 p).Adj x.1 y.1))
 
-def transportBlowup (p t N : ℕ) (e : Fin (3 * p - 1) × Fin t ≃ Fin N) : SimpleGraph (Fin N) :=
-  (andrasfaiBlowup p t).comap e.symm
+def q29 (p t N : ℕ) (e : Fin (3 * p - 1) × Fin t ≃ Fin N) : SimpleGraph (Fin N) :=
+  (q28 p t).comap e.symm
 
 instance (p t N : ℕ) (e : Fin (3 * p - 1) × Fin t ≃ Fin N) :
-    DecidableRel (transportBlowup p t N e).Adj := fun x y =>
-  inferInstanceAs (Decidable ((andrasfai p).Adj (e.symm x).1 (e.symm y).1))
+    DecidableRel (q29 p t N e).Adj := fun x y =>
+  inferInstanceAs (Decidable ((q6 p).Adj (e.symm x).1 (e.symm y).1))
 
-theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
+theorem q30 (n : ℕ) (hn : 3 ≤ n) :
     OMA.S_oeis_a182084.Admissible n (OMA.S_oeis_a182084.a n) := by
   set p := n.minFac with hp_def
   have hp_prime : p.Prime := Nat.minFac_prime (by omega)
@@ -433,8 +433,8 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
     rw [← hp_def, ← ht_def, Nat.sub_mul, one_mul, mul_assoc, hpt]
   let e : Fin (3 * p - 1) × Fin t ≃ Fin (OMA.S_oeis_a182084.a n) :=
     finProdFinEquiv.trans (finCongr ha)
-  let H := andrasfaiBlowup p t
-  let G := transportBlowup p t (OMA.S_oeis_a182084.a n) e
+  let H := q28 p t
+  let G := q29 p t (OMA.S_oeis_a182084.a n) e
   let iso : H ≃g G :=
     { toEquiv := e
       map_rel_iff' := by
@@ -445,27 +445,27 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
   · -- Regularity of degree n
     intro v
     have hdeg_eq : G.degree v = H.degree (e.symm v) := by
-      have h1 := iso_card_neighborFinset_eq iso (e.symm v)
+      have h1 := q25 iso (e.symm v)
       have h2 : iso (e.symm v) = v := e.apply_symm_apply v
       rw [h2] at h1
       exact h1.symm
     rw [hdeg_eq]
     change (H.neighborFinset (e.symm v)).card = n
     have hnf : H.neighborFinset (e.symm v) =
-        ((andrasfai p).neighborFinset (e.symm v).1) ×ˢ (Finset.univ : Finset (Fin t)) := by
+        ((q6 p).neighborFinset (e.symm v).1) ×ˢ (Finset.univ : Finset (Fin t)) := by
       ext z
       rw [Finset.mem_product, mem_neighborFinset, mem_neighborFinset]
-      simp [H, andrasfaiBlowup]
-    rw [hnf, Finset.card_product, andrasfai_card_neighborFinset (by omega), Finset.card_univ,
+      simp [H, q28]
+    rw [hnf, Finset.card_product, q20 (by omega), Finset.card_univ,
       Fintype.card_fin, hpt]
   · -- Non-2-colorable
     rintro ⟨c⟩
-    apply andrasfai_not_two_colorable hp
+    apply q21 hp
     refine ⟨Coloring.mk (fun x => c (e (x, ⟨0, ht⟩))) ?_⟩
     intro x y hxy
     exact c.valid (iso.map_rel_iff.mpr hxy)
   · -- Diameter = 2
-    rw [← iso_diam_eq iso, diam]
+    rw [← q24 iso, diam]
     have hediam : H.ediam = 2 := by
       apply le_antisymm
       · refine ediam_le_of_edist_le fun u v => ?_
@@ -474,11 +474,11 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
         · by_cases hadj : H.Adj u v
           · rw [edist_eq_one_iff_adj.mpr hadj]
             decide
-          · have hnadjp : ¬ (andrasfai p).Adj u.1 v.1 := hadj
-            obtain ⟨z, hz1, hz2⟩ := andrasfai_common_neighbor (by omega) hnadjp
+          · have hnadjp : ¬ (q6 p).Adj u.1 v.1 := hadj
+            obtain ⟨z, hz1, hz2⟩ := q19 (by omega) hnadjp
             have hw : H.edist u v ≤
                 (Walk.cons (show H.Adj u (z, ⟨0, ht⟩) from hz1)
-                  (Walk.cons (show H.Adj (z, ⟨0, ht⟩) v from (andrasfai p).adj_symm hz2)
+                  (Walk.cons (show H.Adj (z, ⟨0, ht⟩) v from (q6 p).adj_symm hz2)
                     Walk.nil)).length := edist_le _
             simpa using hw
       · let u0 : Fin (3 * p - 1) × Fin t := (⟨0, by omega⟩, ⟨0, ht⟩)
@@ -491,15 +491,15 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
             have := congrArg (fun z => z.1.val) h
             dsimp [u0, u1] at this
             omega
-          · change ¬ (andrasfai p).Adj u0.1 u1.1
-            rw [andrasfai_adj_iff (by omega)]
+          · change ¬ (q6 p).Adj u0.1 u1.1
+            rw [q14 (by omega)]
             dsimp [u0, u1]
             omega
-          · change (andrasfai p).Adj u0.1 uw.1
-            rw [andrasfai_adj_iff (by omega)]
+          · change (q6 p).Adj u0.1 uw.1
+            rw [q14 (by omega)]
             left; dsimp [u0, uw]; omega
-          · change (andrasfai p).Adj u1.1 uw.1
-            rw [andrasfai_adj_iff (by omega)]
+          · change (q6 p).Adj u1.1 uw.1
+            rw [q14 (by omega)]
             left; dsimp [u1, uw]; omega
         rw [← hed]
         exact edist_le_ediam
@@ -515,18 +515,18 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
           let v2 : Fin (3 * p - 1) × Fin t := (⟨1, by omega⟩, ⟨0, ht⟩)
           let v3 : Fin (3 * p - 1) × Fin t := (⟨p + 2, by omega⟩, ⟨0, ht⟩)
           have h01 : H.Adj v0 v1 := by
-            change (andrasfai p).Adj v0.1 v1.1
-            rw [andrasfai_adj_iff (by omega)]; left; dsimp [v0, v1]; omega
+            change (q6 p).Adj v0.1 v1.1
+            rw [q14 (by omega)]; left; dsimp [v0, v1]; omega
           have h12 : H.Adj v1 v2 := by
-            change (andrasfai p).Adj v1.1 v2.1
-            rw [andrasfai_adj_iff (by omega)]; right; dsimp [v1, v2]; omega
+            change (q6 p).Adj v1.1 v2.1
+            rw [q14 (by omega)]; right; dsimp [v1, v2]; omega
           have h23 : H.Adj v2 v3 := by
-            change (andrasfai p).Adj v2.1 v3.1
-            rw [andrasfai_adj_iff (by omega)]; left; dsimp [v2, v3]; omega
+            change (q6 p).Adj v2.1 v3.1
+            rw [q14 (by omega)]; left; dsimp [v2, v3]; omega
           have h30 : H.Adj v3 v0 := by
-            change (andrasfai p).Adj v3.1 v0.1
-            rw [andrasfai_adj_iff (by omega)]; right; dsimp [v3, v0]; omega
-          have hcyc := isCycle_of_four h01 h12 h23 h30
+            change (q6 p).Adj v3.1 v0.1
+            rw [q14 (by omega)]; right; dsimp [v3, v0]; omega
+          have hcyc := q27 h01 h12 h23 h30
             (by intro h; have := congrArg (fun z => z.1.val) h; dsimp [v0, v1] at this; omega)
             (by intro h; have := congrArg (fun z => z.1.val) h; dsimp [v0, v2] at this; omega)
             (by intro h; have := congrArg (fun z => z.1.val) h; dsimp [v0, v3] at this; omega)
@@ -541,18 +541,18 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
           let v2 : Fin (3 * p - 1) × Fin t := (⟨0, by omega⟩, ⟨1, by omega⟩)
           let v3 : Fin (3 * p - 1) × Fin t := (⟨2, by omega⟩, ⟨1, by omega⟩)
           have h01 : H.Adj v0 v1 := by
-            change (andrasfai p).Adj v0.1 v1.1
-            rw [andrasfai_adj_iff (by omega)]; left; dsimp [v0, v1]; omega
+            change (q6 p).Adj v0.1 v1.1
+            rw [q14 (by omega)]; left; dsimp [v0, v1]; omega
           have h12 : H.Adj v1 v2 := by
-            change (andrasfai p).Adj v1.1 v2.1
-            rw [andrasfai_adj_iff (by omega)]; right; dsimp [v1, v2]; omega
+            change (q6 p).Adj v1.1 v2.1
+            rw [q14 (by omega)]; right; dsimp [v1, v2]; omega
           have h23 : H.Adj v2 v3 := by
-            change (andrasfai p).Adj v2.1 v3.1
-            rw [andrasfai_adj_iff (by omega)]; left; dsimp [v2, v3]; omega
+            change (q6 p).Adj v2.1 v3.1
+            rw [q14 (by omega)]; left; dsimp [v2, v3]; omega
           have h30 : H.Adj v3 v0 := by
-            change (andrasfai p).Adj v3.1 v0.1
-            rw [andrasfai_adj_iff (by omega)]; right; dsimp [v3, v0]; omega
-          have hcyc := isCycle_of_four h01 h12 h23 h30
+            change (q6 p).Adj v3.1 v0.1
+            rw [q14 (by omega)]; right; dsimp [v3, v0]; omega
+          have hcyc := q27 h01 h12 h23 h30
             (by intro h; have := congrArg (fun z => z.1.val) h; dsimp [v0, v1] at this; omega)
             (by intro h; have := congrArg (fun z => z.2.val) h; dsimp [v0, v2] at this; omega)
             (by intro h; have := congrArg (fun z => z.1.val) h; dsimp [v0, v3] at this; omega)
@@ -560,16 +560,16 @@ theorem admissible_a (n : ℕ) (hn : 3 ≤ n) :
             (by intro h; have := congrArg (fun z => z.2.val) h; dsimp [v1, v3] at this; omega)
             (by intro h; have := congrArg (fun z => z.1.val) h; dsimp [v2, v3] at this; omega)
           simpa using egirth_le_length hcyc
-      · exact four_le_egirth_of_tri_free fun u v w huv hvw =>
-          andrasfai_tri_free (by omega) huv hvw
+      · exact q26 fun u v w huv hvw =>
+          q18 (by omega) huv hvw
     rw [hegirth]
     rfl
 
 /-! ### Section 3: Double-counting lower bound and Andrasfai weights -/
 
-theorem lower_of_hasRegWeight {V : Type*} [Fintype V] [DecidableEq V]
+theorem q31 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
-    (hgood : RegGood G m n N) (hw : HasRegWeight G) :
+    (hgood : RegGood G m n N) (hw : q12 G) :
     OMA.S_oeis_a182084.a n ≤ N := by
   obtain ⟨K, w, hK, hsum_w, hreg_w⟩ := hw
   have hL : ∑ v : V, ∑ u ∈ G.neighborFinset v, m v * w u = N * K := by
@@ -629,31 +629,31 @@ theorem lower_of_hasRegWeight {V : Type*} [Fintype V] [DecidableEq V]
   have hdense := hgood.dense
   omega
 
-theorem hasRegWeight_andrasfai {V : Type*} [Fintype V] [DecidableEq V]
+theorem q32 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {k : ℕ} (hk : 2 ≤ k)
-    (e : G ≃g andrasfai k) : HasRegWeight G := by
+    (e : G ≃g q6 k) : q12 G := by
   refine ⟨k, fun _ => 1, hk, ?_, ?_⟩
   · simp [Fintype.card_congr e.toEquiv]
   · intro v
     simp only [Finset.sum_const, smul_eq_mul, mul_one]
-    rw [iso_card_neighborFinset_eq e v, andrasfai_card_neighborFinset (by omega)]
+    rw [q25 e v, q20 (by omega)]
 
-/-! ### Section 4: `HasRegWeight` for all four Vega graph families -/
+/-! ### Section 4: `q12` for all four Vega graph families -/
 
-private lemma sum_if_none {α : Type*} [DecidableEq α] (s : Finset α) (f : α → ℕ) (b : ℕ)
+private lemma q33 {α : Type*} [DecidableEq α] (s : Finset α) (f : α → ℕ) (b : ℕ)
     (hf : ∀ x ∈ s, f x = b) : ∑ x ∈ s, f x = s.card * b := by
   rw [Finset.sum_congr rfl hf, Finset.sum_const, smul_eq_mul]
 
-private lemma sum_if_one {α : Type*} [DecidableEq α] (s : Finset α) (c : α) (hc : c ∈ s)
+private lemma q34 {α : Type*} [DecidableEq α] (s : Finset α) (c : α) (hc : c ∈ s)
     (f : α → ℕ) (a b : ℕ) (hfc : f c = a) (hfo : ∀ x ∈ s, x ≠ c → f x = b) :
     ∑ x ∈ s, f x = a + (s.card - 1) * b := by
   rw [← Finset.add_sum_erase s f hc, hfc]
   have herase : ∑ x ∈ s.erase c, f x = (s.erase c).card * b :=
-    sum_if_none (s.erase c) f b fun x hx =>
+    q33 (s.erase c) f b fun x hx =>
       hfo x (Finset.mem_of_mem_erase hx) (Finset.ne_of_mem_erase hx)
   rw [herase, Finset.card_erase_of_mem hc]
 
-private lemma sum_if_two {α : Type*} [DecidableEq α] (s : Finset α) (c1 c2 : α)
+private lemma q35 {α : Type*} [DecidableEq α] (s : Finset α) (c1 c2 : α)
     (hc1 : c1 ∈ s) (hc2 : c2 ∈ s) (hne : c1 ≠ c2)
     (f : α → ℕ) (a b : ℕ) (hf1 : f c1 = a) (hf2 : f c2 = a)
     (hfo : ∀ x ∈ s, x ≠ c1 → x ≠ c2 → f x = b) :
@@ -662,7 +662,7 @@ private lemma sum_if_two {α : Type*} [DecidableEq α] (s : Finset α) (c1 c2 : 
   have hc2' : c2 ∈ s.erase c1 := Finset.mem_erase.mpr ⟨hne.symm, hc2⟩
   rw [← Finset.add_sum_erase (s.erase c1) f hc2', hf2]
   have herase : ∑ x ∈ (s.erase c1).erase c2, f x = ((s.erase c1).erase c2).card * b :=
-    sum_if_none ((s.erase c1).erase c2) f b fun x hx =>
+    q33 ((s.erase c1).erase c2) f b fun x hx =>
       hfo x (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hx))
         (Finset.ne_of_mem_erase (Finset.mem_of_mem_erase hx))
         (Finset.ne_of_mem_erase hx)
@@ -671,217 +671,217 @@ private lemma sum_if_two {α : Type*} [DecidableEq α] (s : Finset α) (c1 c2 : 
   rw [h11]
   omega
 
-private lemma andrasfai_part_card {i : ℕ} (hi : 2 ≤ i) :
-    (Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 0)).card = i ∧
-    (Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 1)).card = i ∧
-    (Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 2)).card = i - 1 := by
+private lemma q36 {i : ℕ} (hi : 2 ≤ i) :
+    (Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 0)).card = i ∧
+    (Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 1)).card = i ∧
+    (Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 2)).card = i - 1 := by
   refine ⟨?_, ?_, ?_⟩
   · have hbij : (Finset.univ : Finset (Fin i)).card =
-        (Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 0)).card := by
+        (Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 0)).card := by
       refine Finset.card_bij (fun k _ => ⟨k.val, by have := k.isLt; omega⟩) ?_ ?_ ?_
       · intro k _
-        rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff]
+        rw [Finset.mem_filter, q15]
         exact ⟨Finset.mem_univ _, k.isLt⟩
       · intro k1 _ k2 _ h
         exact Fin.ext (congrArg (Fin.val : Fin (3 * i - 1) → ℕ) h)
       · intro s hs
-        rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff] at hs
+        rw [Finset.mem_filter, q15] at hs
         exact ⟨⟨s.val, hs.2⟩, Finset.mem_univ _, by ext; rfl⟩
     simpa using hbij.symm
   · have hbij : (Finset.univ : Finset (Fin i)).card =
-        (Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 1)).card := by
+        (Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 1)).card := by
       refine Finset.card_bij (fun k _ => ⟨i + k.val, by have := k.isLt; omega⟩) ?_ ?_ ?_
       · intro k _
-        rw [Finset.mem_filter, andrasfaiPart_eq_one_iff]
+        rw [Finset.mem_filter, q16]
         have hk := k.isLt
         exact ⟨Finset.mem_univ _, by dsimp; omega⟩
       · intro k1 _ k2 _ h
         have hv := congrArg Fin.val h
         ext; dsimp at hv; omega
       · intro s hs
-        rw [Finset.mem_filter, andrasfaiPart_eq_one_iff] at hs
+        rw [Finset.mem_filter, q16] at hs
         exact ⟨⟨s.val - i, by omega⟩, Finset.mem_univ _, by ext; dsimp; omega⟩
     simpa using hbij.symm
   · have hbij : (Finset.univ : Finset (Fin (i - 1))).card =
-        (Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 2)).card := by
+        (Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 2)).card := by
       refine Finset.card_bij (fun k _ => ⟨2 * i + k.val, by have := k.isLt; omega⟩) ?_ ?_ ?_
       · intro k _
-        rw [Finset.mem_filter, andrasfaiPart_eq_two_iff]
+        rw [Finset.mem_filter, q17]
         exact ⟨Finset.mem_univ _, by dsimp; omega⟩
       · intro k1 _ k2 _ h
         have hv := congrArg Fin.val h
         ext; dsimp at hv; omega
       · intro s hs
-        rw [Finset.mem_filter, andrasfaiPart_eq_two_iff] at hs
+        rw [Finset.mem_filter, q17] at hs
         have hs_lt := s.isLt
         exact ⟨⟨s.val - 2 * i, by omega⟩, Finset.mem_univ _, by ext; dsimp; omega⟩
     simpa using hbij.symm
 
-private lemma andrasfai_adj_zero_iff {i : ℕ} (hi : 2 ≤ i) (s : Fin (3 * i - 1)) :
-    (andrasfai i).Adj s ⟨0, by omega⟩ ↔ andrasfaiPart i s = 1 := by
-  rw [andrasfai_adj_iff (by omega), andrasfaiPart_eq_one_iff]
+private lemma q37 {i : ℕ} (hi : 2 ≤ i) (s : Fin (3 * i - 1)) :
+    (q6 i).Adj s ⟨0, by omega⟩ ↔ q7 i s = 1 := by
+  rw [q14 (by omega), q16]
   dsimp; omega
 
-private lemma andrasfai_adj_topY_iff {i : ℕ} (hi : 2 ≤ i) (s : Fin (3 * i - 1)) :
-    (andrasfai i).Adj s ⟨2 * i - 1, by omega⟩ ↔ andrasfaiPart i s = 0 := by
-  rw [andrasfai_adj_iff (by omega), andrasfaiPart_eq_zero_iff]
+private lemma q38 {i : ℕ} (hi : 2 ≤ i) (s : Fin (3 * i - 1)) :
+    (q6 i).Adj s ⟨2 * i - 1, by omega⟩ ↔ q7 i s = 0 := by
+  rw [q14 (by omega), q15]
   have hs := s.isLt
   dsimp; omega
 
-private lemma andrasfai_adj_topX_iff {i : ℕ} (hi : 2 ≤ i) (s : Fin (3 * i - 1)) :
-    (andrasfai i).Adj s ⟨i - 1, by omega⟩ ↔ s.val = 2 * i - 1 ∨ andrasfaiPart i s = 2 := by
-  rw [andrasfai_adj_iff (by omega), andrasfaiPart_eq_two_iff]
+private lemma q39 {i : ℕ} (hi : 2 ≤ i) (s : Fin (3 * i - 1)) :
+    (q6 i).Adj s ⟨i - 1, by omega⟩ ↔ s.val = 2 * i - 1 ∨ q7 i s = 2 := by
+  rw [q14 (by omega), q17]
   have hs := s.isLt
   dsimp; omega
 
-private def wInFull (i : ℕ) (s : Fin (3 * i - 1)) : ℕ :=
+private def q40 (i : ℕ) (s : Fin (3 * i - 1)) : ℕ :=
   if s.val = 0 ∨ s.val = 2 * i - 1 then 1 else 3
 
-private lemma wInFull_props {i : ℕ} (hi : 2 ≤ i) :
-    (∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 0),
-      wInFull i s = 3 * i - 2) ∧
-    (∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 1),
-      wInFull i s = 3 * i - 2) ∧
-    (∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 2),
-      wInFull i s = 3 * i - 3) ∧
+private lemma q41 {i : ℕ} (hi : 2 ≤ i) :
+    (∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 0),
+      q40 i s = 3 * i - 2) ∧
+    (∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 1),
+      q40 i s = 3 * i - 2) ∧
+    (∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 2),
+      q40 i s = 3 * i - 3) ∧
     (∀ s : Fin (3 * i - 1),
-      ∑ t ∈ (andrasfai i).neighborFinset s, wInFull i t =
-        if andrasfaiPart i s = 2 then 3 * i else 3 * i - 2) := by
-  obtain ⟨hc0, hc1, hc2⟩ := andrasfai_part_card hi
+      ∑ t ∈ (q6 i).neighborFinset s, q40 i t =
+        if q7 i s = 2 then 3 * i else 3 * i - 2) := by
+  obtain ⟨hc0, hc1, hc2⟩ := q36 hi
   let s0 : Fin (3 * i - 1) := ⟨0, by omega⟩
   let sY : Fin (3 * i - 1) := ⟨2 * i - 1, by omega⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · have hmem : s0 ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 0) := by
-      rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff]; exact ⟨Finset.mem_univ _, by dsimp [s0]; omega⟩
-    rw [sum_if_one _ s0 hmem _ 1 3 (by simp [wInFull, s0]) (by
+  · have hmem : s0 ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 0) := by
+      rw [Finset.mem_filter, q15]; exact ⟨Finset.mem_univ _, by dsimp [s0]; omega⟩
+    rw [q34 _ s0 hmem _ 1 3 (by simp [q40, s0]) (by
       intro x hx hne
-      rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff] at hx
+      rw [Finset.mem_filter, q15] at hx
       have hx0 : x.val ≠ 0 := fun h => hne (Fin.ext h)
-      simp [wInFull]; omega), hc0]
+      simp [q40]; omega), hc0]
     omega
-  · have hmem : sY ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = 1) := by
-      rw [Finset.mem_filter, andrasfaiPart_eq_one_iff]; exact ⟨Finset.mem_univ _, by dsimp [sY]; omega⟩
-    rw [sum_if_one _ sY hmem _ 1 3 (by simp [wInFull, sY]) (by
+  · have hmem : sY ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = 1) := by
+      rw [Finset.mem_filter, q16]; exact ⟨Finset.mem_univ _, by dsimp [sY]; omega⟩
+    rw [q34 _ sY hmem _ 1 3 (by simp [q40, sY]) (by
       intro x hx hne
-      rw [Finset.mem_filter, andrasfaiPart_eq_one_iff] at hx
+      rw [Finset.mem_filter, q16] at hx
       have hxy : x.val ≠ 2 * i - 1 := fun h => hne (Fin.ext h)
-      simp [wInFull]; omega), hc1]
+      simp [q40]; omega), hc1]
     omega
-  · rw [sum_if_none _ _ 3 (by
+  · rw [q33 _ _ 3 (by
       intro x hx
-      rw [Finset.mem_filter, andrasfaiPart_eq_two_iff] at hx
-      simp [wInFull]; omega), hc2]
+      rw [Finset.mem_filter, q17] at hx
+      simp [q40]; omega), hc2]
     omega
   · intro s
-    have hdeg := andrasfai_card_neighborFinset (by omega : 1 ≤ i) s
-    have hadj0 := andrasfai_adj_zero_iff hi s
-    have hadjY := andrasfai_adj_topY_iff hi s
-    by_cases hp0 : andrasfaiPart i s = 0
-    · have hnot2 : andrasfaiPart i s ≠ 2 := by rw [hp0]; decide
+    have hdeg := q20 (by omega : 1 ≤ i) s
+    have hadj0 := q37 hi s
+    have hadjY := q38 hi s
+    by_cases hp0 : q7 i s = 0
+    · have hnot2 : q7 i s ≠ 2 := by rw [hp0]; decide
       rw [if_neg hnot2]
-      have hmemY : sY ∈ (andrasfai i).neighborFinset s := by
+      have hmemY : sY ∈ (q6 i).neighborFinset s := by
         rw [mem_neighborFinset]; exact hadjY.mpr hp0
-      have hnot0 : s0 ∉ (andrasfai i).neighborFinset s := by
+      have hnot0 : s0 ∉ (q6 i).neighborFinset s := by
         rw [mem_neighborFinset, hadj0, hp0]; decide
-      rw [sum_if_one _ sY hmemY _ 1 3 (by simp [wInFull, sY]) (by
+      rw [q34 _ sY hmemY _ 1 3 (by simp [q40, sY]) (by
         intro t ht hneY
         have hne0 : t ≠ s0 := fun h => hnot0 (h ▸ ht)
         have ht0 : t.val ≠ 0 := fun h => hne0 (Fin.ext h)
         have htY : t.val ≠ 2 * i - 1 := fun h => hneY (Fin.ext h)
-        simp [wInFull, ht0, htY]), hdeg]
+        simp [q40, ht0, htY]), hdeg]
       omega
-    · by_cases hp1 : andrasfaiPart i s = 1
-      · have hnot2 : andrasfaiPart i s ≠ 2 := by rw [hp1]; decide
+    · by_cases hp1 : q7 i s = 1
+      · have hnot2 : q7 i s ≠ 2 := by rw [hp1]; decide
         rw [if_neg hnot2]
-        have hmem0 : s0 ∈ (andrasfai i).neighborFinset s := by
+        have hmem0 : s0 ∈ (q6 i).neighborFinset s := by
           rw [mem_neighborFinset]; exact hadj0.mpr hp1
-        have hnotY : sY ∉ (andrasfai i).neighborFinset s := by
+        have hnotY : sY ∉ (q6 i).neighborFinset s := by
           rw [mem_neighborFinset, hadjY, hp1]; decide
-        rw [sum_if_one _ s0 hmem0 _ 1 3 (by simp [wInFull, s0]) (by
+        rw [q34 _ s0 hmem0 _ 1 3 (by simp [q40, s0]) (by
           intro t ht hne0
           have hneY : t ≠ sY := fun h => hnotY (h ▸ ht)
           have ht0 : t.val ≠ 0 := fun h => hne0 (Fin.ext h)
           have htY : t.val ≠ 2 * i - 1 := fun h => hneY (Fin.ext h)
-          simp [wInFull, ht0, htY]), hdeg]
+          simp [q40, ht0, htY]), hdeg]
         omega
-      · have hp2 : andrasfaiPart i s = 2 := by
-          rw [andrasfaiPart_eq_zero_iff] at hp0
-          rw [andrasfaiPart_eq_one_iff] at hp1
-          rw [andrasfaiPart_eq_two_iff]
+      · have hp2 : q7 i s = 2 := by
+          rw [q15] at hp0
+          rw [q16] at hp1
+          rw [q17]
           omega
         rw [if_pos hp2]
-        have hnot0 : s0 ∉ (andrasfai i).neighborFinset s := by
+        have hnot0 : s0 ∉ (q6 i).neighborFinset s := by
           rw [mem_neighborFinset, hadj0, hp2]; decide
-        have hnotY : sY ∉ (andrasfai i).neighborFinset s := by
+        have hnotY : sY ∉ (q6 i).neighborFinset s := by
           rw [mem_neighborFinset, hadjY, hp2]; decide
-        rw [sum_if_none _ _ 3 (by
+        rw [q33 _ _ 3 (by
           intro t ht
           have hne0 : t ≠ s0 := fun h => hnot0 (h ▸ ht)
           have hneY : t ≠ sY := fun h => hnotY (h ▸ ht)
           have ht0 : t.val ≠ 0 := fun h => hne0 (Fin.ext h)
           have htY : t.val ≠ 2 * i - 1 := fun h => hneY (Fin.ext h)
-          simp [wInFull, ht0, htY]), hdeg]
+          simp [q40, ht0, htY]), hdeg]
         omega
 
-private def wInPrime (i : ℕ) (s : PrimeVert i) : ℕ :=
+private def q42 (i : ℕ) (s : q8 i) : ℕ :=
   if s.1.val = 0 ∨ s.1.val = i - 1 then 2 else 3
 
-private lemma andrasfaiPrime_part_card {i : ℕ} (hi : 2 ≤ i) :
-    (Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 0)).card = i ∧
-    (Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 1)).card = i - 1 ∧
-    (Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 2)).card = i - 1 := by
+private lemma q43 {i : ℕ} (hi : 2 ≤ i) :
+    (Finset.univ.filter (fun s : q8 i => q7 i s.1 = 0)).card = i ∧
+    (Finset.univ.filter (fun s : q8 i => q7 i s.1 = 1)).card = i - 1 ∧
+    (Finset.univ.filter (fun s : q8 i => q7 i s.1 = 2)).card = i - 1 := by
   refine ⟨?_, ?_, ?_⟩
   · have hbij : (Finset.univ : Finset (Fin i)).card =
-        (Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 0)).card := by
+        (Finset.univ.filter (fun s : q8 i => q7 i s.1 = 0)).card := by
       refine Finset.card_bij
         (fun k _ => ⟨⟨k.val, by have := k.isLt; omega⟩, by have := k.isLt; dsimp; omega⟩) ?_ ?_ ?_
       · intro k _
-        rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff]
+        rw [Finset.mem_filter, q15]
         exact ⟨Finset.mem_univ _, k.isLt⟩
       · intro k1 _ k2 _ h
-        ext; exact congrArg (fun z : PrimeVert i => z.1.val) h
+        ext; exact congrArg (fun z : q8 i => z.1.val) h
       · intro s hs
-        rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff] at hs
+        rw [Finset.mem_filter, q15] at hs
         exact ⟨⟨s.1.val, hs.2⟩, Finset.mem_univ _, by ext; rfl⟩
     simpa using hbij.symm
   · have hbij : (Finset.univ : Finset (Fin (i - 1))).card =
-        (Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 1)).card := by
+        (Finset.univ.filter (fun s : q8 i => q7 i s.1 = 1)).card := by
       refine Finset.card_bij
         (fun k _ => ⟨⟨i + k.val, by have := k.isLt; omega⟩, by have := k.isLt; dsimp; omega⟩) ?_ ?_ ?_
       · intro k _
-        rw [Finset.mem_filter, andrasfaiPart_eq_one_iff]
+        rw [Finset.mem_filter, q16]
         have hk := k.isLt
         exact ⟨Finset.mem_univ _, by dsimp; omega⟩
       · intro k1 _ k2 _ h
-        have hv := congrArg (fun z : PrimeVert i => z.1.val) h
+        have hv := congrArg (fun z : q8 i => z.1.val) h
         ext; dsimp at hv; omega
       · intro s hs
-        rw [Finset.mem_filter, andrasfaiPart_eq_one_iff] at hs
+        rw [Finset.mem_filter, q16] at hs
         have hne := s.2
         exact ⟨⟨s.1.val - i, by omega⟩, Finset.mem_univ _, by ext; dsimp; omega⟩
     simpa using hbij.symm
   · have hbij : (Finset.univ : Finset (Fin (i - 1))).card =
-        (Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 2)).card := by
+        (Finset.univ.filter (fun s : q8 i => q7 i s.1 = 2)).card := by
       refine Finset.card_bij
         (fun k _ => ⟨⟨2 * i + k.val, by have := k.isLt; omega⟩, by have := k.isLt; dsimp; omega⟩) ?_ ?_ ?_
       · intro k _
-        rw [Finset.mem_filter, andrasfaiPart_eq_two_iff]
+        rw [Finset.mem_filter, q17]
         exact ⟨Finset.mem_univ _, by dsimp; omega⟩
       · intro k1 _ k2 _ h
-        have hv := congrArg (fun z : PrimeVert i => z.1.val) h
+        have hv := congrArg (fun z : q8 i => z.1.val) h
         ext; dsimp at hv; omega
       · intro s hs
-        rw [Finset.mem_filter, andrasfaiPart_eq_two_iff] at hs
+        rw [Finset.mem_filter, q17] at hs
         have hs_lt := s.1.isLt
         exact ⟨⟨s.1.val - 2 * i, by omega⟩, Finset.mem_univ _, by ext; dsimp; omega⟩
     simpa using hbij.symm
 
-private lemma andrasfaiPrime_card_neighborFinset {i : ℕ} (hi : 2 ≤ i) (s : PrimeVert i) :
-    ((andrasfaiPrime i).neighborFinset s).card =
-      if andrasfaiPart i s.1 = 0 then i - 1 else i := by
+private lemma q44 {i : ℕ} (hi : 2 ≤ i) (s : q8 i) :
+    ((q10 i).neighborFinset s).card =
+      if q7 i s.1 = 0 then i - 1 else i := by
   let sY : Fin (3 * i - 1) := ⟨2 * i - 1, by omega⟩
-  have hbij : ((andrasfaiPrime i).neighborFinset s).card =
-      (((andrasfai i).neighborFinset s.1).erase sY).card := by
+  have hbij : ((q10 i).neighborFinset s).card =
+      (((q6 i).neighborFinset s.1).erase sY).card := by
     refine Finset.card_bij (fun t _ => t.1) ?_ ?_ ?_
     · intro t ht
       rw [mem_neighborFinset] at ht
@@ -895,107 +895,107 @@ private lemma andrasfaiPrime_card_neighborFinset {i : ℕ} (hi : 2 ≤ i) (s : P
       refine ⟨⟨t, fun hv => hne (Fin.ext hv)⟩, ?_, rfl⟩
       rw [mem_neighborFinset]; exact hadj
   rw [hbij]
-  have hdeg := andrasfai_card_neighborFinset (by omega : 1 ≤ i) s.1
-  by_cases hp0 : andrasfaiPart i s.1 = 0
+  have hdeg := q20 (by omega : 1 ≤ i) s.1
+  by_cases hp0 : q7 i s.1 = 0
   · rw [if_pos hp0]
-    have hmem : sY ∈ (andrasfai i).neighborFinset s.1 := by
-      rw [mem_neighborFinset]; exact (andrasfai_adj_topY_iff hi s.1).mpr hp0
+    have hmem : sY ∈ (q6 i).neighborFinset s.1 := by
+      rw [mem_neighborFinset]; exact (q38 hi s.1).mpr hp0
     rw [Finset.card_erase_of_mem hmem, hdeg]
   · rw [if_neg hp0]
-    have hnot : sY ∉ (andrasfai i).neighborFinset s.1 := by
-      rw [mem_neighborFinset, andrasfai_adj_topY_iff hi s.1]; exact hp0
+    have hnot : sY ∉ (q6 i).neighborFinset s.1 := by
+      rw [mem_neighborFinset, q38 hi s.1]; exact hp0
     rw [Finset.erase_eq_of_notMem hnot, hdeg]
 
-private lemma wInPrime_props {i : ℕ} (hi : 2 ≤ i) :
-    (∑ s ∈ Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 0),
-      wInPrime i s = 3 * i - 2) ∧
-    (∑ s ∈ Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 1),
-      wInPrime i s = 3 * i - 3) ∧
-    (∑ s ∈ Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 2),
-      wInPrime i s = 3 * i - 3) ∧
-    (∀ s : PrimeVert i,
-      ∑ t ∈ (andrasfaiPrime i).neighborFinset s, wInPrime i t =
-        if andrasfaiPart i s.1 = 0 then 3 * i - 3 else 3 * i - 1) := by
-  obtain ⟨hc0, hc1, hc2⟩ := andrasfaiPrime_part_card hi
-  let p0 : PrimeVert i := ⟨⟨0, by omega⟩, by dsimp; omega⟩
-  let pX : PrimeVert i := ⟨⟨i - 1, by omega⟩, by dsimp; omega⟩
+private lemma q45 {i : ℕ} (hi : 2 ≤ i) :
+    (∑ s ∈ Finset.univ.filter (fun s : q8 i => q7 i s.1 = 0),
+      q42 i s = 3 * i - 2) ∧
+    (∑ s ∈ Finset.univ.filter (fun s : q8 i => q7 i s.1 = 1),
+      q42 i s = 3 * i - 3) ∧
+    (∑ s ∈ Finset.univ.filter (fun s : q8 i => q7 i s.1 = 2),
+      q42 i s = 3 * i - 3) ∧
+    (∀ s : q8 i,
+      ∑ t ∈ (q10 i).neighborFinset s, q42 i t =
+        if q7 i s.1 = 0 then 3 * i - 3 else 3 * i - 1) := by
+  obtain ⟨hc0, hc1, hc2⟩ := q43 hi
+  let p0 : q8 i := ⟨⟨0, by omega⟩, by dsimp; omega⟩
+  let pX : q8 i := ⟨⟨i - 1, by omega⟩, by dsimp; omega⟩
   refine ⟨?_, ?_, ?_, ?_⟩
-  · have hmem0 : p0 ∈ Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 0) := by
-      rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff]; exact ⟨Finset.mem_univ _, by dsimp [p0]; omega⟩
-    have hmemX : pX ∈ Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = 0) := by
-      rw [Finset.mem_filter, andrasfaiPart_eq_zero_iff]; exact ⟨Finset.mem_univ _, by dsimp [pX]; omega⟩
+  · have hmem0 : p0 ∈ Finset.univ.filter (fun s : q8 i => q7 i s.1 = 0) := by
+      rw [Finset.mem_filter, q15]; exact ⟨Finset.mem_univ _, by dsimp [p0]; omega⟩
+    have hmemX : pX ∈ Finset.univ.filter (fun s : q8 i => q7 i s.1 = 0) := by
+      rw [Finset.mem_filter, q15]; exact ⟨Finset.mem_univ _, by dsimp [pX]; omega⟩
     have hne : p0 ≠ pX := by
-      intro h; have := congrArg (fun z : PrimeVert i => z.1.val) h; dsimp [p0, pX] at this; omega
-    rw [sum_if_two _ p0 pX hmem0 hmemX hne _ 2 3
-      (by simp [wInPrime, p0]) (by simp [wInPrime, pX]) (by
+      intro h; have := congrArg (fun z : q8 i => z.1.val) h; dsimp [p0, pX] at this; omega
+    rw [q35 _ p0 pX hmem0 hmemX hne _ 2 3
+      (by simp [q42, p0]) (by simp [q42, pX]) (by
       intro x _ hx0 hxX
       have hv0 : x.1.val ≠ 0 := fun h => hx0 (Subtype.ext (Fin.ext h))
       have hvX : x.1.val ≠ i - 1 := fun h => hxX (Subtype.ext (Fin.ext h))
-      simp [wInPrime, hv0, hvX]), hc0]
+      simp [q42, hv0, hvX]), hc0]
     omega
-  · rw [sum_if_none _ _ 3 (by
+  · rw [q33 _ _ 3 (by
       intro x hx
-      rw [Finset.mem_filter, andrasfaiPart_eq_one_iff] at hx
-      simp [wInPrime]; omega), hc1]
+      rw [Finset.mem_filter, q16] at hx
+      simp [q42]; omega), hc1]
     omega
-  · rw [sum_if_none _ _ 3 (by
+  · rw [q33 _ _ 3 (by
       intro x hx
-      rw [Finset.mem_filter, andrasfaiPart_eq_two_iff] at hx
-      simp [wInPrime]; omega), hc2]
+      rw [Finset.mem_filter, q17] at hx
+      simp [q42]; omega), hc2]
     omega
   · intro s
-    have hdeg := andrasfaiPrime_card_neighborFinset hi s
-    have hadj0 : (andrasfaiPrime i).Adj s p0 ↔ andrasfaiPart i s.1 = 1 :=
-      andrasfai_adj_zero_iff hi s.1
-    have hadjX : (andrasfaiPrime i).Adj s pX ↔ andrasfaiPart i s.1 = 2 := by
-      change (andrasfai i).Adj s.1 ⟨i - 1, by omega⟩ ↔ _
-      rw [andrasfai_adj_topX_iff hi s.1]
+    have hdeg := q44 hi s
+    have hadj0 : (q10 i).Adj s p0 ↔ q7 i s.1 = 1 :=
+      q37 hi s.1
+    have hadjX : (q10 i).Adj s pX ↔ q7 i s.1 = 2 := by
+      change (q6 i).Adj s.1 ⟨i - 1, by omega⟩ ↔ _
+      rw [q39 hi s.1]
       exact ⟨fun h => h.resolve_left s.2, Or.inr⟩
-    by_cases hp0 : andrasfaiPart i s.1 = 0
+    by_cases hp0 : q7 i s.1 = 0
     · rw [if_pos hp0] at hdeg ⊢
-      have hnot0 : p0 ∉ (andrasfaiPrime i).neighborFinset s := by
+      have hnot0 : p0 ∉ (q10 i).neighborFinset s := by
         rw [mem_neighborFinset, hadj0, hp0]; decide
-      have hnotX : pX ∉ (andrasfaiPrime i).neighborFinset s := by
+      have hnotX : pX ∉ (q10 i).neighborFinset s := by
         rw [mem_neighborFinset, hadjX, hp0]; decide
-      rw [sum_if_none _ _ 3 (by
+      rw [q33 _ _ 3 (by
         intro t ht
         have hne0 : t ≠ p0 := fun h => hnot0 (h ▸ ht)
         have hneX : t ≠ pX := fun h => hnotX (h ▸ ht)
         have ht0 : t.1.val ≠ 0 := fun h => hne0 (Subtype.ext (Fin.ext h))
         have htX : t.1.val ≠ i - 1 := fun h => hneX (Subtype.ext (Fin.ext h))
-        simp [wInPrime, ht0, htX]), hdeg]
+        simp [q42, ht0, htX]), hdeg]
       omega
     · rw [if_neg hp0] at hdeg ⊢
-      by_cases hp1 : andrasfaiPart i s.1 = 1
-      · have hmem0 : p0 ∈ (andrasfaiPrime i).neighborFinset s := by
+      by_cases hp1 : q7 i s.1 = 1
+      · have hmem0 : p0 ∈ (q10 i).neighborFinset s := by
           rw [mem_neighborFinset]; exact hadj0.mpr hp1
-        have hnotX : pX ∉ (andrasfaiPrime i).neighborFinset s := by
+        have hnotX : pX ∉ (q10 i).neighborFinset s := by
           rw [mem_neighborFinset, hadjX, hp1]; decide
-        rw [sum_if_one _ p0 hmem0 _ 2 3 (by simp [wInPrime, p0]) (by
+        rw [q34 _ p0 hmem0 _ 2 3 (by simp [q42, p0]) (by
           intro t ht hne0
           have hneX : t ≠ pX := fun h => hnotX (h ▸ ht)
           have ht0 : t.1.val ≠ 0 := fun h => hne0 (Subtype.ext (Fin.ext h))
           have htX : t.1.val ≠ i - 1 := fun h => hneX (Subtype.ext (Fin.ext h))
-          simp [wInPrime, ht0, htX]), hdeg]
+          simp [q42, ht0, htX]), hdeg]
         omega
-      · have hp2 : andrasfaiPart i s.1 = 2 := by
-          rw [andrasfaiPart_eq_zero_iff] at hp0
-          rw [andrasfaiPart_eq_one_iff] at hp1
-          rw [andrasfaiPart_eq_two_iff]
+      · have hp2 : q7 i s.1 = 2 := by
+          rw [q15] at hp0
+          rw [q16] at hp1
+          rw [q17]
           omega
-        have hmemX : pX ∈ (andrasfaiPrime i).neighborFinset s := by
+        have hmemX : pX ∈ (q10 i).neighborFinset s := by
           rw [mem_neighborFinset]; exact hadjX.mpr hp2
-        have hnot0 : p0 ∉ (andrasfaiPrime i).neighborFinset s := by
+        have hnot0 : p0 ∉ (q10 i).neighborFinset s := by
           rw [mem_neighborFinset, hadj0, hp2]; decide
-        rw [sum_if_one _ pX hmemX _ 2 3 (by simp [wInPrime, pX]) (by
+        rw [q34 _ pX hmemX _ 2 3 (by simp [q42, pX]) (by
           intro t ht hneX
           have hne0 : t ≠ p0 := fun h => hnot0 (h ▸ ht)
           have ht0 : t.1.val ≠ 0 := fun h => hne0 (Subtype.ext (Fin.ext h))
           have htX : t.1.val ≠ i - 1 := fun h => hneX (Subtype.ext (Fin.ext h))
-          simp [wInPrime, ht0, htX]), hdeg]
+          simp [q42, ht0, htX]), hdeg]
         omega
 
-private def vegaWeight {V : Type*} [Fintype V] [DecidableEq V]
+private def q46 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {i : ℕ} {hasY isPrime : Bool}
     (S : VegaShell G i hasY isPrime)
     (wx wy wa wb wc wu wv ww : ℕ)
@@ -1011,7 +1011,7 @@ private def vegaWeight {V : Type*} [Fintype V] [DecidableEq V]
   else if h : p ∈ S.X ∪ S.Y ∪ S.Z then wIn ⟨p, h⟩
   else 0
 
-private lemma vegaShell_hasRegWeight_of_params {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q47 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {i : ℕ} {hasY isPrime : Bool}
     (S : VegaShell G i hasY isPrime)
     (K wx wy wa wb wc wu wv ww sx sy sz nx ny nz : ℕ)
@@ -1038,7 +1038,7 @@ private lemma vegaShell_hasRegWeight_of_params {V : Type*} [Fintype V] [Decidabl
     (hdX : wa + wu + nx = K)
     (hdY : wb + wv + ny = K)
     (hdZ : wc + ww + nz = K) :
-    HasRegWeight G := by
+    q12 G := by
   set L : List V := [S.x, S.a, S.b, S.c, S.u, S.v, S.w] ++ S.oy.toList with hL_def
   let I : Finset V := S.X ∪ S.Y ∪ S.Z
   have hnodup : L.Nodup := S.outer_nodup
@@ -1063,31 +1063,31 @@ private lemma vegaShell_hasRegWeight_of_params {V : Type*} [Fintype V] [Decidabl
           ⟨hbc, hbu, hbv, hbw⟩,
           ⟨hcu, hcv, hcw⟩,
           ⟨huv, huw⟩, hvw⟩ := hbase_nodup
-  let f : V → ℕ := vegaWeight S wx wy wa wb wc wu wv ww wIn
-  have hfx : f S.x = wx := by simp [f, vegaWeight]
+  let f : V → ℕ := q46 S wx wy wa wb wc wu wv ww wIn
+  have hfx : f S.x = wx := by simp [f, q46]
   have hfy : ∀ y, S.oy = some y → f y = wy := by
     intro y hy
     have hny := hoy_disj y hy
     simp only [List.mem_cons, List.not_mem_nil, or_false, not_or] at hny
-    simp [f, vegaWeight, hy, hny.1]
+    simp [f, q46, hy, hny.1]
   have hfa : f S.a = wa := by
     have hna : S.oy ≠ some S.a := fun h => hoy_disj S.a h (by simp)
-    simp [f, vegaWeight, Ne.symm hxa, hna]
+    simp [f, q46, Ne.symm hxa, hna]
   have hfb : f S.b = wb := by
     have hnb : S.oy ≠ some S.b := fun h => hoy_disj S.b h (by simp)
-    simp [f, vegaWeight, Ne.symm hxb, hnb, Ne.symm hab]
+    simp [f, q46, Ne.symm hxb, hnb, Ne.symm hab]
   have hfc : f S.c = wc := by
     have hnc : S.oy ≠ some S.c := fun h => hoy_disj S.c h (by simp)
-    simp [f, vegaWeight, Ne.symm hxc, hnc, Ne.symm hac, Ne.symm hbc]
+    simp [f, q46, Ne.symm hxc, hnc, Ne.symm hac, Ne.symm hbc]
   have hfu : f S.u = wu := by
     have hnu : S.oy ≠ some S.u := fun h => hoy_disj S.u h (by simp)
-    simp [f, vegaWeight, Ne.symm hxu, hnu, Ne.symm hau, Ne.symm hbu, Ne.symm hcu]
+    simp [f, q46, Ne.symm hxu, hnu, Ne.symm hau, Ne.symm hbu, Ne.symm hcu]
   have hfv : f S.v = wv := by
     have hnv : S.oy ≠ some S.v := fun h => hoy_disj S.v h (by simp)
-    simp [f, vegaWeight, Ne.symm hxv, hnv, Ne.symm hav, Ne.symm hbv, Ne.symm hcv, Ne.symm huv]
+    simp [f, q46, Ne.symm hxv, hnv, Ne.symm hav, Ne.symm hbv, Ne.symm hcv, Ne.symm huv]
   have hfw : f S.w = ww := by
     have hnw : S.oy ≠ some S.w := fun h => hoy_disj S.w h (by simp)
-    simp [f, vegaWeight, Ne.symm hxw, hnw, Ne.symm haw, Ne.symm hbw, Ne.symm hcw, Ne.symm huw, Ne.symm hvw]
+    simp [f, q46, Ne.symm hxw, hnw, Ne.symm haw, Ne.symm hbw, Ne.symm hcw, Ne.symm huw, Ne.symm hvw]
   have hfI : ∀ p, (h : p ∈ I) → f p = wIn ⟨p, h⟩ := by
     intro p hp
     have hnotL : p ∉ L := fun hL => hdisjI p hL hp
@@ -1099,7 +1099,7 @@ private lemma vegaShell_hasRegWeight_of_params {V : Type*} [Fintype V] [Decidabl
     have hpv : p ≠ S.v := fun h => hnotL (by simp [hL_def, h])
     have hpw : p ≠ S.w := fun h => hnotL (by simp [hL_def, h])
     have hpy : S.oy ≠ some p := fun h => hnotL (by simp [hL_def, h])
-    simp only [f, vegaWeight, hpx, hpa, hpb, hpc, hpu, hpv, hpw, hpy, ite_false]
+    simp only [f, q46, hpx, hpa, hpb, hpc, hpu, hpv, hpw, hpy, ite_false]
     rw [dif_pos (show p ∈ S.X ∪ S.Y ∪ S.Z from hp)]
   have hsumX : ∑ p ∈ S.X, f p = sx := by
     rw [← hsx]
@@ -1468,20 +1468,20 @@ private lemma vegaShell_hasRegWeight_of_params {V : Type*} [Fintype V] [Decidabl
         Finset.sum_singleton, hfc, hfw]
       rw [← hdZ]
 
-theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
+theorem q48 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {i : ℕ} {hasY isPrime : Bool}
-    (S : VegaShell G i hasY isPrime) : HasRegWeight G := by
+    (S : VegaShell G i hasY isPrime) : q12 G := by
   have hi := S.hi
   rcases S.inner_iso with ⟨_, e, he_adj, he_part⟩ | ⟨_, e, he_adj, he_part⟩
-  · -- isPrime = false (inner graph is andrasfai i)
-    obtain ⟨hX_sum, hY_sum, hZ_sum, hN_sum⟩ := wInFull_props hi
-    let wIn : {p : V // p ∈ S.X ∪ S.Y ∪ S.Z} → ℕ := fun q => wInFull i (e.symm q)
+  · -- isPrime = false (inner graph is q6 i)
+    obtain ⟨hX_sum, hY_sum, hZ_sum, hN_sum⟩ := q41 hi
+    let wIn : {p : V // p ∈ S.X ∪ S.Y ∪ S.Z} → ℕ := fun q => q40 i (e.symm q)
     have hpart_sum : ∀ (T : Finset V) (k : Fin 3),
-        (∀ s : Fin (3 * i - 1), (e s).1 ∈ T ↔ andrasfaiPart i s = k) →
+        (∀ s : Fin (3 * i - 1), (e s).1 ∈ T ↔ q7 i s = k) →
         (T ⊆ S.X ∪ S.Y ∪ S.Z) →
         ∑ p ∈ T, (if h : p ∈ S.X ∪ S.Y ∪ S.Z then wIn ⟨p, h⟩ else 0) =
-          ∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => andrasfaiPart i s = k),
-            wInFull i s := by
+          ∑ s ∈ Finset.univ.filter (fun s : Fin (3 * i - 1) => q7 i s = k),
+            q40 i s := by
       intro T k hT hsub
       refine Finset.sum_bij (fun p hp => e.symm ⟨p, hsub hp⟩) ?_ ?_ ?_ ?_
       · intro p hp
@@ -1507,7 +1507,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
     have hnb_sum : ∀ (q : V) (hq : q ∈ S.X ∪ S.Y ∪ S.Z),
         ∑ p ∈ G.neighborFinset q ∩ (S.X ∪ S.Y ∪ S.Z),
           (if h : p ∈ S.X ∪ S.Y ∪ S.Z then wIn ⟨p, h⟩ else 0) =
-          ∑ t ∈ (andrasfai i).neighborFinset (e.symm ⟨q, hq⟩), wInFull i t := by
+          ∑ t ∈ (q6 i).neighborFinset (e.symm ⟨q, hq⟩), q40 i t := by
       intro q hq
       refine Finset.sum_bij (fun p hp => e.symm ⟨p, (Finset.mem_inter.mp hp).2⟩) ?_ ?_ ?_ ?_
       · intro p hp
@@ -1531,7 +1531,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
       intro q hq
       have hqI : q ∈ S.X ∪ S.Y ∪ S.Z := by simp [hq]
       rw [hnb_sum q hqI, hN_sum]
-      have hp0 : andrasfaiPart i (e.symm ⟨q, hqI⟩) = 0 := by
+      have hp0 : q7 i (e.symm ⟨q, hqI⟩) = 0 := by
         rw [← (he_part (e.symm ⟨q, hqI⟩)).1]; simpa using hq
       rw [if_neg (by rw [hp0]; decide)]
     have hny : ∀ q ∈ S.Y, ∑ p ∈ G.neighborFinset q ∩ (S.X ∪ S.Y ∪ S.Z),
@@ -1539,7 +1539,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
       intro q hq
       have hqI : q ∈ S.X ∪ S.Y ∪ S.Z := by simp [hq]
       rw [hnb_sum q hqI, hN_sum]
-      have hp1 : andrasfaiPart i (e.symm ⟨q, hqI⟩) = 1 := by
+      have hp1 : q7 i (e.symm ⟨q, hqI⟩) = 1 := by
         rw [← (he_part (e.symm ⟨q, hqI⟩)).2.1]; simpa using hq
       rw [if_neg (by rw [hp1]; decide)]
     have hnz : ∀ q ∈ S.Z, ∑ p ∈ G.neighborFinset q ∩ (S.X ∪ S.Y ∪ S.Z),
@@ -1547,11 +1547,11 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
       intro q hq
       have hqI : q ∈ S.X ∪ S.Y ∪ S.Z := by simp [hq]
       rw [hnb_sum q hqI, hN_sum]
-      have hp2 : andrasfaiPart i (e.symm ⟨q, hqI⟩) = 2 := by
+      have hp2 : q7 i (e.symm ⟨q, hqI⟩) = 2 := by
         rw [← (he_part (e.symm ⟨q, hqI⟩)).2.2]; simpa using hq
       rw [if_pos hp2]
     cases hasY
-    · exact vegaShell_hasRegWeight_of_params S
+    · exact q47 S
         (9 * i - 7) 2 0 (3 * i - 2) (3 * i - 2) (3 * i - 3) (3 * i - 3) (3 * i - 3) (3 * i - 4)
         (3 * i - 2) (3 * i - 2) (3 * i - 3) (3 * i - 2) (3 * i - 2) (3 * i)
         wIn (by omega) hsx hsy hsz hnx hny hnz
@@ -1559,7 +1559,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
         (by omega) (by omega) (by omega)
         (by simp; omega) (by simp; omega) (by simp; omega)
         (by omega) (by omega) (by omega)
-    · exact vegaShell_hasRegWeight_of_params S
+    · exact q47 S
         (9 * i - 6) 1 1 (3 * i - 2) (3 * i - 2) (3 * i - 3) (3 * i - 2) (3 * i - 2) (3 * i - 3)
         (3 * i - 2) (3 * i - 2) (3 * i - 3) (3 * i - 2) (3 * i - 2) (3 * i)
         wIn (by omega) hsx hsy hsz hnx hny hnz
@@ -1567,15 +1567,15 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
         (by omega) (by omega) (by omega)
         (by simp; omega) (by simp; omega) (by simp; omega)
         (by omega) (by omega) (by omega)
-  · -- isPrime = true (inner graph is andrasfaiPrime i)
-    obtain ⟨hX_sum, hY_sum, hZ_sum, hN_sum⟩ := wInPrime_props hi
-    let wIn : {p : V // p ∈ S.X ∪ S.Y ∪ S.Z} → ℕ := fun q => wInPrime i (e.symm q)
+  · -- isPrime = true (inner graph is q10 i)
+    obtain ⟨hX_sum, hY_sum, hZ_sum, hN_sum⟩ := q45 hi
+    let wIn : {p : V // p ∈ S.X ∪ S.Y ∪ S.Z} → ℕ := fun q => q42 i (e.symm q)
     have hpart_sum : ∀ (T : Finset V) (k : Fin 3),
-        (∀ s : PrimeVert i, (e s).1 ∈ T ↔ andrasfaiPart i s.1 = k) →
+        (∀ s : q8 i, (e s).1 ∈ T ↔ q7 i s.1 = k) →
         (T ⊆ S.X ∪ S.Y ∪ S.Z) →
         ∑ p ∈ T, (if h : p ∈ S.X ∪ S.Y ∪ S.Z then wIn ⟨p, h⟩ else 0) =
-          ∑ s ∈ Finset.univ.filter (fun s : PrimeVert i => andrasfaiPart i s.1 = k),
-            wInPrime i s := by
+          ∑ s ∈ Finset.univ.filter (fun s : q8 i => q7 i s.1 = k),
+            q42 i s := by
       intro T k hT hsub
       refine Finset.sum_bij (fun p hp => e.symm ⟨p, hsub hp⟩) ?_ ?_ ?_ ?_
       · intro p hp
@@ -1601,7 +1601,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
     have hnb_sum : ∀ (q : V) (hq : q ∈ S.X ∪ S.Y ∪ S.Z),
         ∑ p ∈ G.neighborFinset q ∩ (S.X ∪ S.Y ∪ S.Z),
           (if h : p ∈ S.X ∪ S.Y ∪ S.Z then wIn ⟨p, h⟩ else 0) =
-          ∑ t ∈ (andrasfaiPrime i).neighborFinset (e.symm ⟨q, hq⟩), wInPrime i t := by
+          ∑ t ∈ (q10 i).neighborFinset (e.symm ⟨q, hq⟩), q42 i t := by
       intro q hq
       refine Finset.sum_bij (fun p hp => e.symm ⟨p, (Finset.mem_inter.mp hp).2⟩) ?_ ?_ ?_ ?_
       · intro p hp
@@ -1625,7 +1625,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
       intro q hq
       have hqI : q ∈ S.X ∪ S.Y ∪ S.Z := by simp [hq]
       rw [hnb_sum q hqI, hN_sum]
-      have hp0 : andrasfaiPart i (e.symm ⟨q, hqI⟩).1 = 0 := by
+      have hp0 : q7 i (e.symm ⟨q, hqI⟩).1 = 0 := by
         rw [← (he_part (e.symm ⟨q, hqI⟩)).1]; simpa using hq
       rw [if_pos hp0]
     have hny : ∀ q ∈ S.Y, ∑ p ∈ G.neighborFinset q ∩ (S.X ∪ S.Y ∪ S.Z),
@@ -1633,7 +1633,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
       intro q hq
       have hqI : q ∈ S.X ∪ S.Y ∪ S.Z := by simp [hq]
       rw [hnb_sum q hqI, hN_sum]
-      have hp1 : andrasfaiPart i (e.symm ⟨q, hqI⟩).1 = 1 := by
+      have hp1 : q7 i (e.symm ⟨q, hqI⟩).1 = 1 := by
         rw [← (he_part (e.symm ⟨q, hqI⟩)).2.1]; simpa using hq
       rw [if_neg (by rw [hp1]; decide)]
     have hnz : ∀ q ∈ S.Z, ∑ p ∈ G.neighborFinset q ∩ (S.X ∪ S.Y ∪ S.Z),
@@ -1641,11 +1641,11 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
       intro q hq
       have hqI : q ∈ S.X ∪ S.Y ∪ S.Z := by simp [hq]
       rw [hnb_sum q hqI, hN_sum]
-      have hp2 : andrasfaiPart i (e.symm ⟨q, hqI⟩).1 = 2 := by
+      have hp2 : q7 i (e.symm ⟨q, hqI⟩).1 = 2 := by
         rw [← (he_part (e.symm ⟨q, hqI⟩)).2.2]; simpa using hq
       rw [if_neg (by rw [hp2]; decide)]
     cases hasY
-    · exact vegaShell_hasRegWeight_of_params S
+    · exact q47 S
         (9 * i - 8) 2 0 (3 * i - 2) (3 * i - 3) (3 * i - 3) (3 * i - 3) (3 * i - 4) (3 * i - 4)
         (3 * i - 2) (3 * i - 3) (3 * i - 3) (3 * i - 3) (3 * i - 1) (3 * i - 1)
         wIn (by omega) hsx hsy hsz hnx hny hnz
@@ -1653,7 +1653,7 @@ theorem hasRegWeight_vega {V : Type*} [Fintype V] [DecidableEq V]
         (by omega) (by omega) (by omega)
         (by simp; omega) (by simp; omega) (by simp; omega)
         (by omega) (by omega) (by omega)
-    · exact vegaShell_hasRegWeight_of_params S
+    · exact q47 S
         (9 * i - 7) 1 1 (3 * i - 2) (3 * i - 3) (3 * i - 3) (3 * i - 2) (3 * i - 3) (3 * i - 3)
         (3 * i - 2) (3 * i - 3) (3 * i - 3) (3 * i - 3) (3 * i - 1) (3 * i - 1)
         wIn (by omega) hsx hsy hsz hnx hny hnz
@@ -1672,10 +1672,10 @@ open Oe182084_Defs SimpleGraph
 
 /-! ### Section 1: Arithmetic and automorphism helpers for Andrasfai graphs -/
 
-lemma andrasfai_adj_iff_of_le (i : ℕ) {x y : Fin (3 * i - 1)} (hle : x.val ≤ y.val) :
-    (andrasfai i).Adj x y ↔ i ≤ y.val - x.val ∧ y.val - x.val ≤ 2 * i - 1 := by
-  change andrasfaiAdj i x y ↔ _
-  unfold andrasfaiAdj
+lemma q49 (i : ℕ) {x y : Fin (3 * i - 1)} (hle : x.val ≤ y.val) :
+    (q6 i).Adj x y ↔ i ≤ y.val - x.val ∧ y.val - x.val ≤ 2 * i - 1 := by
+  change q3 i x y ↔ _
+  unfold q3
   have hx := x.isLt
   have hy := y.isLt
   have hi : 1 ≤ i := by omega
@@ -1684,236 +1684,236 @@ lemma andrasfai_adj_iff_of_le (i : ℕ) {x y : Fin (3 * i - 1)} (hle : x.val ≤
     rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
   rw [hmod]
 
-lemma andrasfai_adj_iff (i : ℕ) (x y : Fin (3 * i - 1)) :
-    (andrasfai i).Adj x y ↔
+lemma q14 (i : ℕ) (x y : Fin (3 * i - 1)) :
+    (q6 i).Adj x y ↔
       (i ≤ y.val - x.val ∧ y.val - x.val ≤ 2 * i - 1) ∨
       (i ≤ x.val - y.val ∧ x.val - y.val ≤ 2 * i - 1) := by
   have hx := x.isLt
   have hy := y.isLt
   have hi : 1 ≤ i := by omega
   by_cases hle : x.val ≤ y.val
-  · rw [andrasfai_adj_iff_of_le i hle]
+  · rw [q49 i hle]
     constructor
     · intro h; left; exact h
     · rintro (h | h)
       · exact h
       · omega
   · have hle' : y.val ≤ x.val := by omega
-    rw [SimpleGraph.adj_comm, andrasfai_adj_iff_of_le i hle']
+    rw [SimpleGraph.adj_comm, q49 i hle']
     constructor
     · intro h; right; exact h
     · rintro (h | h)
       · omega
       · exact h
 
-lemma andrasfaiPart_eq_zero_iff (i : ℕ) (x : Fin (3 * i - 1)) :
-    andrasfaiPart i x = 0 ↔ x.val < i := by
-  unfold andrasfaiPart
+lemma q15 (i : ℕ) (x : Fin (3 * i - 1)) :
+    q7 i x = 0 ↔ x.val < i := by
+  unfold q7
   split_ifs <;> simp_all
 
-lemma andrasfaiPart_eq_one_iff (i : ℕ) (x : Fin (3 * i - 1)) :
-    andrasfaiPart i x = 1 ↔ i ≤ x.val ∧ x.val < 2 * i := by
-  unfold andrasfaiPart
+lemma q16 (i : ℕ) (x : Fin (3 * i - 1)) :
+    q7 i x = 1 ↔ i ≤ x.val ∧ x.val < 2 * i := by
+  unfold q7
   split_ifs <;> simp_all
 
-lemma andrasfaiPart_eq_two_iff (i : ℕ) (x : Fin (3 * i - 1)) :
-    andrasfaiPart i x = 2 ↔ 2 * i ≤ x.val := by
-  unfold andrasfaiPart
+lemma q17 (i : ℕ) (x : Fin (3 * i - 1)) :
+    q7 i x = 2 ↔ 2 * i ≤ x.val := by
+  unfold q7
   split_ifs with h1 h2
   · simp; omega
   · simp; omega
   · simp; omega
 
-private def mkPrime (i k : ℕ) (hlt : k < 3 * i - 1) (hne : k ≠ 2 * i - 1) : PrimeVert i :=
+private def q50 (i k : ℕ) (hlt : k < 3 * i - 1) (hne : k ≠ 2 * i - 1) : q8 i :=
   ⟨⟨k, hlt⟩, hne⟩
 
-private def mkDPrime (i k : ℕ) (hlt : k < 3 * i - 1) (h0 : k ≠ 0) (hne : k ≠ 2 * i - 1) :
-    DPrimeVert i :=
+private def q51 (i k : ℕ) (hlt : k < 3 * i - 1) (h0 : k ≠ 0) (hne : k ≠ 2 * i - 1) :
+    q9 i :=
   ⟨⟨k, hlt⟩, h0, hne⟩
 
-@[simp] private lemma mkPrime_val (i k hlt hne) : (mkPrime i k hlt hne).1.val = k := rfl
-@[simp] private lemma mkDPrime_val (i k hlt h0 hne) : (mkDPrime i k hlt h0 hne).1.val = k := rfl
+@[simp] private lemma mkPrime_val (i k hlt hne) : (q50 i k hlt hne).1.val = k := rfl
+@[simp] private lemma mkDPrime_val (i k hlt h0 hne) : (q51 i k hlt h0 hne).1.val = k := rfl
 
-def swap01Fun (i : ℕ) (x : Fin (3 * i - 1)) : Fin (3 * i - 1) :=
+def q52 (i : ℕ) (x : Fin (3 * i - 1)) : Fin (3 * i - 1) :=
   if h : x.val < 2 * i then
     ⟨2 * i - 1 - x.val, by have := x.isLt; omega⟩
   else
     ⟨5 * i - 2 - x.val, by have := x.isLt; omega⟩
 
-lemma swap01Fun_invol (i : ℕ) (x : Fin (3 * i - 1)) :
-    swap01Fun i (swap01Fun i x) = x := by
+lemma q53 (i : ℕ) (x : Fin (3 * i - 1)) :
+    q52 i (q52 i x) = x := by
   apply Fin.ext
   have hx := x.isLt
-  unfold swap01Fun
+  unfold q52
   by_cases h1 : x.val < 2 * i
   · rw [dif_pos h1, dif_pos (by dsimp; omega)]; dsimp; omega
   · rw [dif_neg h1, dif_neg (by dsimp; omega)]; dsimp; omega
 
-def swap01Equiv (i : ℕ) : Fin (3 * i - 1) ≃ Fin (3 * i - 1) where
-  toFun := swap01Fun i
-  invFun := swap01Fun i
-  left_inv := swap01Fun_invol i
-  right_inv := swap01Fun_invol i
+def q54 (i : ℕ) : Fin (3 * i - 1) ≃ Fin (3 * i - 1) where
+  toFun := q52 i
+  invFun := q52 i
+  left_inv := q53 i
+  right_inv := q53 i
 
-lemma swap01Fun_adj (i : ℕ) (x y : Fin (3 * i - 1)) :
-    (andrasfai i).Adj (swap01Fun i x) (swap01Fun i y) ↔ (andrasfai i).Adj x y := by
-  rw [andrasfai_adj_iff, andrasfai_adj_iff]
-  unfold swap01Fun
+lemma q55 (i : ℕ) (x y : Fin (3 * i - 1)) :
+    (q6 i).Adj (q52 i x) (q52 i y) ↔ (q6 i).Adj x y := by
+  rw [q14, q14]
+  unfold q52
   have hx := x.isLt
   have hy := y.isLt
   split_ifs <;> dsimp <;> omega
 
-lemma swap01Fun_part (i : ℕ) (x : Fin (3 * i - 1)) :
-    (andrasfaiPart i (swap01Fun i x) = 0 ↔ andrasfaiPart i x = 1) ∧
-    (andrasfaiPart i (swap01Fun i x) = 1 ↔ andrasfaiPart i x = 0) ∧
-    (andrasfaiPart i (swap01Fun i x) = 2 ↔ andrasfaiPart i x = 2) := by
-  simp only [andrasfaiPart_eq_zero_iff, andrasfaiPart_eq_one_iff, andrasfaiPart_eq_two_iff]
-  unfold swap01Fun
+lemma q56 (i : ℕ) (x : Fin (3 * i - 1)) :
+    (q7 i (q52 i x) = 0 ↔ q7 i x = 1) ∧
+    (q7 i (q52 i x) = 1 ↔ q7 i x = 0) ∧
+    (q7 i (q52 i x) = 2 ↔ q7 i x = 2) := by
+  simp only [q15, q16, q17]
+  unfold q52
   have hx := x.isLt
   split_ifs <;> dsimp <;> omega
 
-def swap01DPrimeFun (i : ℕ) (x : DPrimeVert i) : DPrimeVert i :=
-  ⟨swap01Fun i x.1, by
+def q57 (i : ℕ) (x : q9 i) : q9 i :=
+  ⟨q52 i x.1, by
     have hx := x.1.isLt
     have h0 := x.2.1
     have h1 := x.2.2
-    unfold swap01Fun
+    unfold q52
     split_ifs <;> dsimp <;> omega⟩
 
-def swap01DPrimeEquiv (i : ℕ) : DPrimeVert i ≃ DPrimeVert i where
-  toFun := swap01DPrimeFun i
-  invFun := swap01DPrimeFun i
-  left_inv x := Subtype.ext (swap01Fun_invol i x.1)
-  right_inv x := Subtype.ext (swap01Fun_invol i x.1)
+def q58 (i : ℕ) : q9 i ≃ q9 i where
+  toFun := q57 i
+  invFun := q57 i
+  left_inv x := Subtype.ext (q53 i x.1)
+  right_inv x := Subtype.ext (q53 i x.1)
 
-def swap12PrimeFun (i : ℕ) (x : PrimeVert i) : PrimeVert i :=
+def q59 (i : ℕ) (x : q8 i) : q8 i :=
   if h : x.1.val < i then
-    mkPrime i (i - 1 - x.1.val) (by have := x.1.isLt; omega) (by have := x.1.isLt; omega)
+    q50 i (i - 1 - x.1.val) (by have := x.1.isLt; omega) (by have := x.1.isLt; omega)
   else
-    mkPrime i (4 * i - 2 - x.1.val)
+    q50 i (4 * i - 2 - x.1.val)
       (by have := x.1.isLt; have := x.2; omega)
       (by have := x.1.isLt; have := x.2; omega)
 
-lemma swap12PrimeFun_invol (i : ℕ) (x : PrimeVert i) :
-    swap12PrimeFun i (swap12PrimeFun i x) = x := by
+lemma q60 (i : ℕ) (x : q8 i) :
+    q59 i (q59 i x) = x := by
   apply Subtype.ext
   apply Fin.ext
   have hx := x.1.isLt
   have h2 := x.2
-  unfold swap12PrimeFun
+  unfold q59
   by_cases h1 : x.1.val < i
-  · rw [dif_pos h1, dif_pos (by dsimp [mkPrime]; omega)]; dsimp [mkPrime]; omega
-  · rw [dif_neg h1, dif_neg (by dsimp [mkPrime]; omega)]; dsimp [mkPrime]; omega
+  · rw [dif_pos h1, dif_pos (by dsimp [q50]; omega)]; dsimp [q50]; omega
+  · rw [dif_neg h1, dif_neg (by dsimp [q50]; omega)]; dsimp [q50]; omega
 
-def swap12PrimeEquiv (i : ℕ) : PrimeVert i ≃ PrimeVert i where
-  toFun := swap12PrimeFun i
-  invFun := swap12PrimeFun i
-  left_inv := swap12PrimeFun_invol i
-  right_inv := swap12PrimeFun_invol i
+def q61 (i : ℕ) : q8 i ≃ q8 i where
+  toFun := q59 i
+  invFun := q59 i
+  left_inv := q60 i
+  right_inv := q60 i
 
-lemma swap12PrimeFun_adj (i : ℕ) (x y : PrimeVert i) :
-    (andrasfaiPrime i).Adj (swap12PrimeFun i x) (swap12PrimeFun i y) ↔
-      (andrasfaiPrime i).Adj x y := by
-  change (andrasfai i).Adj (swap12PrimeFun i x).1 (swap12PrimeFun i y).1 ↔
-    (andrasfai i).Adj x.1 y.1
-  rw [andrasfai_adj_iff, andrasfai_adj_iff]
-  unfold swap12PrimeFun
+lemma q62 (i : ℕ) (x y : q8 i) :
+    (q10 i).Adj (q59 i x) (q59 i y) ↔
+      (q10 i).Adj x y := by
+  change (q6 i).Adj (q59 i x).1 (q59 i y).1 ↔
+    (q6 i).Adj x.1 y.1
+  rw [q14, q14]
+  unfold q59
   have hx := x.1.isLt
   have hx2 := x.2
   have hy := y.1.isLt
   have hy2 := y.2
-  split_ifs <;> dsimp [mkPrime] <;> omega
+  split_ifs <;> dsimp [q50] <;> omega
 
-lemma swap12PrimeFun_part (i : ℕ) (x : PrimeVert i) :
-    (andrasfaiPart i (swap12PrimeFun i x).1 = 0 ↔ andrasfaiPart i x.1 = 0) ∧
-    (andrasfaiPart i (swap12PrimeFun i x).1 = 1 ↔ andrasfaiPart i x.1 = 2) ∧
-    (andrasfaiPart i (swap12PrimeFun i x).1 = 2 ↔ andrasfaiPart i x.1 = 1) := by
-  simp only [andrasfaiPart_eq_zero_iff, andrasfaiPart_eq_one_iff, andrasfaiPart_eq_two_iff]
-  unfold swap12PrimeFun
+lemma q63 (i : ℕ) (x : q8 i) :
+    (q7 i (q59 i x).1 = 0 ↔ q7 i x.1 = 0) ∧
+    (q7 i (q59 i x).1 = 1 ↔ q7 i x.1 = 2) ∧
+    (q7 i (q59 i x).1 = 2 ↔ q7 i x.1 = 1) := by
+  simp only [q15, q16, q17]
+  unfold q59
   have hx := x.1.isLt
   have hx2 := x.2
-  split_ifs <;> dsimp [mkPrime] <;> omega
+  split_ifs <;> dsimp [q50] <;> omega
 
 /-! ### Section 2: Standard tripartite isomorphism predicates -/
 
-def IsoGamma {V : Type*} [Fintype V] [DecidableEq V]
+def q64 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) (i : ℕ) : Prop :=
   1 ≤ i ∧ ∃ e : Fin (3 * i - 1) ≃ V,
-    (∀ s t, (andrasfai i).Adj s t ↔ G.Adj (e s) (e t)) ∧
-    (∀ s, (e s ∈ X ↔ andrasfaiPart i s = 0) ∧
-          (e s ∈ Y ↔ andrasfaiPart i s = 1) ∧
-          (e s ∈ Z ↔ andrasfaiPart i s = 2))
+    (∀ s t, (q6 i).Adj s t ↔ G.Adj (e s) (e t)) ∧
+    (∀ s, (e s ∈ X ↔ q7 i s = 0) ∧
+          (e s ∈ Y ↔ q7 i s = 1) ∧
+          (e s ∈ Z ↔ q7 i s = 2))
 
-def IsoGammaPrime {V : Type*} [Fintype V] [DecidableEq V]
+def q65 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) (i : ℕ) : Prop :=
-  1 ≤ i ∧ ∃ e : PrimeVert i ≃ V,
-    (∀ s t, (andrasfaiPrime i).Adj s t ↔ G.Adj (e s) (e t)) ∧
-    (∀ s, (e s ∈ X ↔ andrasfaiPart i s.1 = 0) ∧
-          (e s ∈ Y ↔ andrasfaiPart i s.1 = 1) ∧
-          (e s ∈ Z ↔ andrasfaiPart i s.1 = 2))
+  1 ≤ i ∧ ∃ e : q8 i ≃ V,
+    (∀ s t, (q10 i).Adj s t ↔ G.Adj (e s) (e t)) ∧
+    (∀ s, (e s ∈ X ↔ q7 i s.1 = 0) ∧
+          (e s ∈ Y ↔ q7 i s.1 = 1) ∧
+          (e s ∈ Z ↔ q7 i s.1 = 2))
 
-def IsoGammaDPrime {V : Type*} [Fintype V] [DecidableEq V]
+def q66 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) (i : ℕ) : Prop :=
-  1 ≤ i ∧ ∃ e : DPrimeVert i ≃ V,
-    (∀ s t, (andrasfaiDPrime i).Adj s t ↔ G.Adj (e s) (e t)) ∧
-    (∀ s, (e s ∈ X ↔ andrasfaiPart i s.1 = 0) ∧
-          (e s ∈ Y ↔ andrasfaiPart i s.1 = 1) ∧
-          (e s ∈ Z ↔ andrasfaiPart i s.1 = 2))
+  1 ≤ i ∧ ∃ e : q9 i ≃ V,
+    (∀ s t, (q11 i).Adj s t ↔ G.Adj (e s) (e t)) ∧
+    (∀ s, (e s ∈ X ↔ q7 i s.1 = 0) ∧
+          (e s ∈ Y ↔ q7 i s.1 = 1) ∧
+          (e s ∈ Z ↔ q7 i s.1 = 2))
 
-def IsStandardTripartite {V : Type*} [Fintype V] [DecidableEq V]
+def q67 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) (kind : Fin 3) (i : ℕ) : Prop :=
   match kind with
-  | ⟨0, _⟩ => IsoGamma G X Y Z i
-  | ⟨1, _⟩ => IsoGammaPrime G X Y Z i
-  | ⟨2, _⟩ => IsoGammaDPrime G X Y Z i
+  | ⟨0, _⟩ => q64 G X Y Z i
+  | ⟨1, _⟩ => q65 G X Y Z i
+  | ⟨2, _⟩ => q66 G X Y Z i
 
-lemma IsoGamma_swap01 {V : Type*} [Fintype V] [DecidableEq V]
+lemma q68 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} {i : ℕ}
-    (h : IsoGamma G X Y Z i) : IsoGamma G Y X Z i := by
+    (h : q64 G X Y Z i) : q64 G Y X Z i := by
   rcases h with ⟨hi, e, hadj, hpart⟩
-  refine ⟨hi, (swap01Equiv i).trans e, ?_, ?_⟩
+  refine ⟨hi, (q54 i).trans e, ?_, ?_⟩
   · intro s t
-    simpa [Equiv.trans_apply, swap01Equiv] using
-      (swap01Fun_adj i s t).symm.trans (hadj (swap01Fun i s) (swap01Fun i t))
+    simpa [Equiv.trans_apply, q54] using
+      (q55 i s t).symm.trans (hadj (q52 i s) (q52 i t))
   · intro s
-    have hp := hpart (swap01Fun i s)
-    have hsp := swap01Fun_part i s
-    simp only [Equiv.trans_apply, swap01Equiv, Equiv.coe_fn_mk]
+    have hp := hpart (q52 i s)
+    have hsp := q56 i s
+    simp only [Equiv.trans_apply, q54, Equiv.coe_fn_mk]
     exact ⟨hp.2.1.trans hsp.2.1, hp.1.trans hsp.1, hp.2.2.trans hsp.2.2⟩
 
-lemma IsoGammaDPrime_swap01 {V : Type*} [Fintype V] [DecidableEq V]
+lemma q69 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} {i : ℕ}
-    (h : IsoGammaDPrime G X Y Z i) : IsoGammaDPrime G Y X Z i := by
+    (h : q66 G X Y Z i) : q66 G Y X Z i := by
   rcases h with ⟨hi, e, hadj, hpart⟩
-  refine ⟨hi, (swap01DPrimeEquiv i).trans e, ?_, ?_⟩
+  refine ⟨hi, (q58 i).trans e, ?_, ?_⟩
   · intro s t
-    have h1 : (andrasfaiDPrime i).Adj (swap01DPrimeFun i s) (swap01DPrimeFun i t) ↔
-        (andrasfaiDPrime i).Adj s t := swap01Fun_adj i s.1 t.1
-    simpa [Equiv.trans_apply, swap01DPrimeEquiv] using
-      h1.symm.trans (hadj (swap01DPrimeFun i s) (swap01DPrimeFun i t))
+    have h1 : (q11 i).Adj (q57 i s) (q57 i t) ↔
+        (q11 i).Adj s t := q55 i s.1 t.1
+    simpa [Equiv.trans_apply, q58] using
+      h1.symm.trans (hadj (q57 i s) (q57 i t))
   · intro s
-    have hp := hpart (swap01DPrimeFun i s)
-    have hsp := swap01Fun_part i s.1
-    simp only [Equiv.trans_apply, swap01DPrimeEquiv, Equiv.coe_fn_mk]
+    have hp := hpart (q57 i s)
+    have hsp := q56 i s.1
+    simp only [Equiv.trans_apply, q58, Equiv.coe_fn_mk]
     exact ⟨hp.2.1.trans hsp.2.1, hp.1.trans hsp.1, hp.2.2.trans hsp.2.2⟩
 
-lemma IsoGammaPrime_swap12 {V : Type*} [Fintype V] [DecidableEq V]
+lemma q70 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} {i : ℕ}
-    (h : IsoGammaPrime G X Y Z i) : IsoGammaPrime G X Z Y i := by
+    (h : q65 G X Y Z i) : q65 G X Z Y i := by
   rcases h with ⟨hi, e, hadj, hpart⟩
-  refine ⟨hi, (swap12PrimeEquiv i).trans e, ?_, ?_⟩
+  refine ⟨hi, (q61 i).trans e, ?_, ?_⟩
   · intro s t
-    simpa [Equiv.trans_apply, swap12PrimeEquiv] using
-      (swap12PrimeFun_adj i s t).symm.trans (hadj (swap12PrimeFun i s) (swap12PrimeFun i t))
+    simpa [Equiv.trans_apply, q61] using
+      (q62 i s t).symm.trans (hadj (q59 i s) (q59 i t))
   · intro s
-    have hp := hpart (swap12PrimeFun i s)
-    have hsp := swap12PrimeFun_part i s
-    simp only [Equiv.trans_apply, swap12PrimeEquiv, Equiv.coe_fn_mk]
+    have hp := hpart (q59 i s)
+    have hsp := q63 i s
+    simp only [Equiv.trans_apply, q61, Equiv.coe_fn_mk]
     exact ⟨hp.1.trans hsp.1, hp.2.2.trans hsp.2.2, hp.2.1.trans hsp.2.1⟩
 
 /-! ### Section 3: Lemma 5 (2K2-free bipartite pairs) -/
 
-theorem bipartite_2K2_free_dom_or_iso {V : Type*} [DecidableEq V]
+theorem q71 {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y : Finset V)
     (hX : X.Nonempty) (hY : Y.Nonempty)
     (hno2K2 : ∀ x1 ∈ X, ∀ x2 ∈ X, ∀ y1 ∈ Y, ∀ y2 ∈ Y,
@@ -1949,7 +1949,7 @@ theorem bipartite_2K2_free_dom_or_iso {V : Type*} [DecidableEq V]
 
 /-! ### Section 4: Permutations, central vertices, and Lemma 8 (deletion) -/
 
-private lemma mstSwapXY {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q72 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} (h : MaxSimpleTripartite G X Y Z) :
     MaxSimpleTripartite G Y X Z where
   disj_XY := h.disj_XY.symm
@@ -1970,7 +1970,7 @@ private lemma mstSwapXY {V : Type*} [Fintype V] [DecidableEq V]
   max_XZ := h.max_YZ
   max_YZ := h.max_XZ
 
-private lemma mstSwapYZ {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q73 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} (h : MaxSimpleTripartite G X Y Z) :
     MaxSimpleTripartite G X Z Y where
   disj_XY := h.disj_XZ
@@ -1993,7 +1993,7 @@ private lemma mstSwapYZ {V : Type*} [Fintype V] [DecidableEq V]
     obtain ⟨x, hx, hxy, hxz⟩ := h.max_YZ y hy z hz (fun h' => hna (G.adj_symm h'))
     exact ⟨x, hx, hxz, hxy⟩
 
-private lemma mstPerm {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q74 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z A B C : Finset V} (h : MaxSimpleTripartite G X Y Z)
     (hp : (A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
           (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
@@ -2002,18 +2002,18 @@ private lemma mstPerm {V : Type*} [Fintype V] [DecidableEq V]
   rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                  ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
   · exact h
-  · exact mstSwapYZ h
-  · exact mstSwapXY h
-  · exact mstSwapYZ (mstSwapXY h)
-  · exact mstSwapXY (mstSwapYZ h)
-  · exact mstSwapXY (mstSwapYZ (mstSwapXY h))
+  · exact q73 h
+  · exact q72 h
+  · exact q73 (q72 h)
+  · exact q72 (q73 h)
+  · exact q72 (q73 (q72 h))
 
-private lemma tfPerm {V : Type*} [DecidableEq V]
-    {G : SimpleGraph V} {X Y Z A B C : Finset V} (h : TwinFreeInParts G X Y Z)
+private lemma q75 {V : Type*} [DecidableEq V]
+    {G : SimpleGraph V} {X Y Z A B C : Finset V} (h : q13 G X Y Z)
     (hp : (A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
           (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
           (A = Z ∧ B = X ∧ C = Y) ∨ (A = Z ∧ B = Y ∧ C = X)) :
-    TwinFreeInParts G A B C := by
+    q13 G A B C := by
   rcases h with ⟨hX, hY, hZ⟩
   rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                  ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
@@ -2024,14 +2024,14 @@ private lemma tfPerm {V : Type*} [DecidableEq V]
   · exact ⟨hZ, hX, hY⟩
   · exact ⟨hZ, hY, hX⟩
 
-def IsCentral {V : Type*} (G : SimpleGraph V) (A B C : Finset V) (v : V) : Prop :=
+def q76 {V : Type*} (G : SimpleGraph V) (A B C : Finset V) (v : V) : Prop :=
   v ∈ A ∧ (∀ b ∈ B, G.Adj v b) ∧ (∀ c ∈ C, ¬ G.Adj v c)
 
-private lemma exists_central_of_empty_third {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q77 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V}
-    (hM : MaxSimpleTripartite G A B C) (hT : TwinFreeInParts G A B C)
+    (hM : MaxSimpleTripartite G A B C) (hT : q13 G A B C)
     (hC : C = ∅) (hcard : 2 ≤ Fintype.card V) :
-    ∃ v : V, IsCentral G A B C v := by
+    ∃ v : V, q76 G A B C v := by
   have hAB : A ∪ B = Finset.univ := by
     have := hM.cover; rw [hC, Finset.union_empty] at this; exact this
   have hAne : A.Nonempty := by
@@ -2056,32 +2056,32 @@ private lemma exists_central_of_empty_third {V : Type*} [Fintype V] [DecidableEq
     rw [hC] at hcC
     exact (Finset.notMem_empty c hcC).elim
 
-private lemma exists_central {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q78 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V)
-    (hM : MaxSimpleTripartite G X Y Z) (hT : TwinFreeInParts G X Y Z)
+    (hM : MaxSimpleTripartite G X Y Z) (hT : q13 G X Y Z)
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w)
     (hcard : 2 ≤ Fintype.card V) :
     ∃ v : V,
-      IsCentral G X Y Z v ∨ IsCentral G X Z Y v ∨
-      IsCentral G Y X Z v ∨ IsCentral G Y Z X v ∨
-      IsCentral G Z X Y v ∨ IsCentral G Z Y X v := by
+      q76 G X Y Z v ∨ q76 G X Z Y v ∨
+      q76 G Y X Z v ∨ q76 G Y Z X v ∨
+      q76 G Z X Y v ∨ q76 G Z Y X v := by
   by_cases hZ : Z = ∅
-  · obtain ⟨v, hv⟩ := exists_central_of_empty_third hM hT hZ hcard
+  · obtain ⟨v, hv⟩ := q77 hM hT hZ hcard
     exact ⟨v, Or.inl hv⟩
   by_cases hY : Y = ∅
-  · obtain ⟨v, hv⟩ := exists_central_of_empty_third (mstSwapYZ hM)
-      (tfPerm hT (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))) hY hcard
+  · obtain ⟨v, hv⟩ := q77 (q73 hM)
+      (q75 hT (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))) hY hcard
     exact ⟨v, Or.inr (Or.inl hv)⟩
   by_cases hX : X = ∅
-  · obtain ⟨v, hv⟩ := exists_central_of_empty_third (mstSwapYZ (mstSwapXY hM))
-      (tfPerm hT (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))) hX hcard
+  · obtain ⟨v, hv⟩ := q77 (q73 (q72 hM))
+      (q75 hT (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))) hX hcard
     exact ⟨v, Or.inr (Or.inr (Or.inr (Or.inl hv)))⟩
   have hXne : X.Nonempty := Finset.nonempty_iff_ne_empty.mpr hX
   have hYne : Y.Nonempty := Finset.nonempty_iff_ne_empty.mpr hY
   have hZne : Z.Nonempty := Finset.nonempty_iff_ne_empty.mpr hZ
-  have hXY := bipartite_2K2_free_dom_or_iso G X Y hXne hYne hM.no2K2_XY
-  have hYZ := bipartite_2K2_free_dom_or_iso G Y Z hYne hZne hM.no2K2_YZ
-  have hZX := bipartite_2K2_free_dom_or_iso G Z X hZne hXne
+  have hXY := q71 G X Y hXne hYne hM.no2K2_XY
+  have hYZ := q71 G Y Z hYne hZne hM.no2K2_YZ
+  have hZX := q71 G Z X hZne hXne
     (fun z1 hz1 z2 hz2 x1 hx1 x2 hx2 h1 h2 h3 =>
       G.adj_symm (hM.no2K2_XZ x2 hx2 x1 hx1 z2 hz2 z1 hz1
         (G.adj_symm h2) (G.adj_symm h1) (fun h' => h3 (G.adj_symm h'))))
@@ -2106,148 +2106,148 @@ private lemma exists_central {V : Type*} [Fintype V] [DecidableEq V]
     obtain ⟨x, hx, hxy, _⟩ := hM.max_YZ y0 hy0 z hz hna
     exact hy0iso x hx hxy
 
-private def delSet {V : Type*} [Fintype V] [DecidableEq V]
+private def q79 {V : Type*} [Fintype V] [DecidableEq V]
     (S : Finset V) (v : V) : Finset {u : V // u ≠ v} :=
   Finset.univ.filter (fun u => u.1 ∈ S)
 
 @[simp]
-private lemma mem_delSet {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q80 {V : Type*} [Fintype V] [DecidableEq V]
     {S : Finset V} {v : V} {u : {u : V // u ≠ v}} :
-    u ∈ delSet S v ↔ u.1 ∈ S := by
-  simp [delSet]
+    u ∈ q79 S v ↔ u.1 ∈ S := by
+  simp [q79]
 
-private lemma delete_central {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q81 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V}
-    (hM : MaxSimpleTripartite G A B C) (hT : TwinFreeInParts G A B C)
-    (hv : IsCentral G A B C v) :
-    MaxSimpleTripartite (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) ∧
-    TwinFreeInParts (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) := by
+    (hM : MaxSimpleTripartite G A B C) (hT : q13 G A B C)
+    (hv : q76 G A B C v) :
+    MaxSimpleTripartite (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) ∧
+    q13 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) := by
   rcases hv with ⟨hvA, hvB, hvC⟩
-  have hM' : MaxSimpleTripartite (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) :=
+  have hM' : MaxSimpleTripartite (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) :=
     { disj_XY := Finset.disjoint_left.mpr fun u huA huB =>
-        Finset.disjoint_left.mp hM.disj_XY (mem_delSet.mp huA) (mem_delSet.mp huB)
+        Finset.disjoint_left.mp hM.disj_XY (q80.mp huA) (q80.mp huB)
       disj_XZ := Finset.disjoint_left.mpr fun u huA huC =>
-        Finset.disjoint_left.mp hM.disj_XZ (mem_delSet.mp huA) (mem_delSet.mp huC)
+        Finset.disjoint_left.mp hM.disj_XZ (q80.mp huA) (q80.mp huC)
       disj_YZ := Finset.disjoint_left.mpr fun u huB huC =>
-        Finset.disjoint_left.mp hM.disj_YZ (mem_delSet.mp huB) (mem_delSet.mp huC)
+        Finset.disjoint_left.mp hM.disj_YZ (q80.mp huB) (q80.mp huC)
       cover := by
         ext u
-        simp only [Finset.mem_union, mem_delSet, Finset.mem_univ, iff_true]
+        simp only [Finset.mem_union, q80, Finset.mem_univ, iff_true]
         have hu : u.1 ∈ A ∪ B ∪ C := by rw [hM.cover]; exact Finset.mem_univ u.1
         simp only [Finset.mem_union] at hu
         exact hu
-      indep_X := fun u hu w hw => hM.indep_X u.1 (mem_delSet.mp hu) w.1 (mem_delSet.mp hw)
-      indep_Y := fun u hu w hw => hM.indep_Y u.1 (mem_delSet.mp hu) w.1 (mem_delSet.mp hw)
-      indep_Z := fun u hu w hw => hM.indep_Z u.1 (mem_delSet.mp hu) w.1 (mem_delSet.mp hw)
+      indep_X := fun u hu w hw => hM.indep_X u.1 (q80.mp hu) w.1 (q80.mp hw)
+      indep_Y := fun u hu w hw => hM.indep_Y u.1 (q80.mp hu) w.1 (q80.mp hw)
+      indep_Z := fun u hu w hw => hM.indep_Z u.1 (q80.mp hu) w.1 (q80.mp hw)
       no2K2_XY := fun x1 hx1 x2 hx2 y1 hy1 y2 hy2 =>
-        hM.no2K2_XY x1.1 (mem_delSet.mp hx1) x2.1 (mem_delSet.mp hx2)
-                    y1.1 (mem_delSet.mp hy1) y2.1 (mem_delSet.mp hy2)
+        hM.no2K2_XY x1.1 (q80.mp hx1) x2.1 (q80.mp hx2)
+                    y1.1 (q80.mp hy1) y2.1 (q80.mp hy2)
       no2K2_XZ := fun x1 hx1 x2 hx2 z1 hz1 z2 hz2 =>
-        hM.no2K2_XZ x1.1 (mem_delSet.mp hx1) x2.1 (mem_delSet.mp hx2)
-                    z1.1 (mem_delSet.mp hz1) z2.1 (mem_delSet.mp hz2)
+        hM.no2K2_XZ x1.1 (q80.mp hx1) x2.1 (q80.mp hx2)
+                    z1.1 (q80.mp hz1) z2.1 (q80.mp hz2)
       no2K2_YZ := fun y1 hy1 y2 hy2 z1 hz1 z2 hz2 =>
-        hM.no2K2_YZ y1.1 (mem_delSet.mp hy1) y2.1 (mem_delSet.mp hy2)
-                    z1.1 (mem_delSet.mp hz1) z2.1 (mem_delSet.mp hz2)
+        hM.no2K2_YZ y1.1 (q80.mp hy1) y2.1 (q80.mp hy2)
+                    z1.1 (q80.mp hz1) z2.1 (q80.mp hz2)
       max_XY := fun x hx y hy hna => by
-        obtain ⟨z, hz, hzx, hzy⟩ := hM.max_XY x.1 (mem_delSet.mp hx) y.1 (mem_delSet.mp hy) hna
+        obtain ⟨z, hz, hzx, hzy⟩ := hM.max_XY x.1 (q80.mp hx) y.1 (q80.mp hy) hna
         have hzv : z ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_XZ hvA (heq ▸ hz)
-        exact ⟨⟨z, hzv⟩, mem_delSet.mpr hz, hzx, hzy⟩
+        exact ⟨⟨z, hzv⟩, q80.mpr hz, hzx, hzy⟩
       max_XZ := fun x hx z hz hna => by
-        obtain ⟨y, hy, hyx, hyz⟩ := hM.max_XZ x.1 (mem_delSet.mp hx) z.1 (mem_delSet.mp hz) hna
+        obtain ⟨y, hy, hyx, hyz⟩ := hM.max_XZ x.1 (q80.mp hx) z.1 (q80.mp hz) hna
         have hyv : y ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_XY hvA (heq ▸ hy)
-        exact ⟨⟨y, hyv⟩, mem_delSet.mpr hy, hyx, hyz⟩
+        exact ⟨⟨y, hyv⟩, q80.mpr hy, hyx, hyz⟩
       max_YZ := fun y hy z hz hna => by
-        obtain ⟨x, hx, hxy, hxz⟩ := hM.max_YZ y.1 (mem_delSet.mp hy) z.1 (mem_delSet.mp hz) hna
-        have hxv : x ≠ v := fun heq => hvC z.1 (mem_delSet.mp hz) (heq ▸ hxz)
-        exact ⟨⟨x, hxv⟩, mem_delSet.mpr hx, hxy, hxz⟩ }
-  have hT' : TwinFreeInParts (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) := by
+        obtain ⟨x, hx, hxy, hxz⟩ := hM.max_YZ y.1 (q80.mp hy) z.1 (q80.mp hz) hna
+        have hxv : x ≠ v := fun heq => hvC z.1 (q80.mp hz) (heq ▸ hxz)
+        exact ⟨⟨x, hxv⟩, q80.mpr hx, hxy, hxz⟩ }
+  have hT' : q13 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) := by
     refine ⟨?_, ?_, ?_⟩
     · intro u hu w hw htw
       apply Subtype.ext
-      apply hT.1 u.1 (mem_delSet.mp hu) w.1 (mem_delSet.mp hw)
+      apply hT.1 u.1 (q80.mp hu) w.1 (q80.mp hw)
       intro t
       by_cases htv : t = v
       · rw [htv]
-        exact ⟨fun h => absurd h (hM.indep_X u.1 (mem_delSet.mp hu) v hvA),
-               fun h => absurd h (hM.indep_X w.1 (mem_delSet.mp hw) v hvA)⟩
+        exact ⟨fun h => absurd h (hM.indep_X u.1 (q80.mp hu) v hvA),
+               fun h => absurd h (hM.indep_X w.1 (q80.mp hw) v hvA)⟩
       · exact htw ⟨t, htv⟩
     · intro u hu w hw htw
       apply Subtype.ext
-      apply hT.2.1 u.1 (mem_delSet.mp hu) w.1 (mem_delSet.mp hw)
+      apply hT.2.1 u.1 (q80.mp hu) w.1 (q80.mp hw)
       intro t
       by_cases htv : t = v
       · rw [htv]
-        exact ⟨fun _ => G.adj_symm (hvB w.1 (mem_delSet.mp hw)),
-               fun _ => G.adj_symm (hvB u.1 (mem_delSet.mp hu))⟩
+        exact ⟨fun _ => G.adj_symm (hvB w.1 (q80.mp hw)),
+               fun _ => G.adj_symm (hvB u.1 (q80.mp hu))⟩
       · exact htw ⟨t, htv⟩
     · intro u hu w hw htw
       apply Subtype.ext
-      apply hT.2.2 u.1 (mem_delSet.mp hu) w.1 (mem_delSet.mp hw)
+      apply hT.2.2 u.1 (q80.mp hu) w.1 (q80.mp hw)
       intro t
       by_cases htv : t = v
       · rw [htv]
-        exact ⟨fun h => absurd (G.adj_symm h) (hvC u.1 (mem_delSet.mp hu)),
-               fun h => absurd (G.adj_symm h) (hvC w.1 (mem_delSet.mp hw))⟩
+        exact ⟨fun h => absurd (G.adj_symm h) (hvC u.1 (q80.mp hu)),
+               fun h => absurd (G.adj_symm h) (hvC w.1 (q80.mp hw))⟩
       · exact htw ⟨t, htv⟩
   exact ⟨hM', hT'⟩
 
-private lemma delete_central_any {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q82 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} {v : V}
-    (hM : MaxSimpleTripartite G X Y Z) (hT : TwinFreeInParts G X Y Z)
-    (hv : IsCentral G X Y Z v ∨ IsCentral G X Z Y v ∨
-          IsCentral G Y X Z v ∨ IsCentral G Y Z X v ∨
-          IsCentral G Z X Y v ∨ IsCentral G Z Y X v) :
-    MaxSimpleTripartite (G.comap Subtype.val) (delSet X v) (delSet Y v) (delSet Z v) ∧
-    TwinFreeInParts (G.comap Subtype.val) (delSet X v) (delSet Y v) (delSet Z v) := by
+    (hM : MaxSimpleTripartite G X Y Z) (hT : q13 G X Y Z)
+    (hv : q76 G X Y Z v ∨ q76 G X Z Y v ∨
+          q76 G Y X Z v ∨ q76 G Y Z X v ∨
+          q76 G Z X Y v ∨ q76 G Z Y X v) :
+    MaxSimpleTripartite (G.comap Subtype.val) (q79 X v) (q79 Y v) (q79 Z v) ∧
+    q13 (G.comap Subtype.val) (q79 X v) (q79 Y v) (q79 Z v) := by
   rcases hv with h | h | h | h | h | h
-  · exact delete_central hM hT h
-  · obtain ⟨h1, h2⟩ := delete_central (mstSwapYZ hM) (tfPerm hT (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))) h
-    exact ⟨mstSwapYZ h1, tfPerm h2 (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))⟩
-  · obtain ⟨h1, h2⟩ := delete_central (mstSwapXY hM) (tfPerm hT (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))) h
-    exact ⟨mstSwapXY h1, tfPerm h2 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))⟩
-  · obtain ⟨h1, h2⟩ := delete_central (mstSwapYZ (mstSwapXY hM))
-      (tfPerm hT (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))) h
-    exact ⟨mstSwapXY (mstSwapYZ h1), tfPerm h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))⟩
-  · obtain ⟨h1, h2⟩ := delete_central (mstSwapXY (mstSwapYZ hM))
-      (tfPerm hT (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))) h
-    exact ⟨mstSwapYZ (mstSwapXY h1), tfPerm h2 (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))⟩
-  · obtain ⟨h1, h2⟩ := delete_central (mstSwapXY (mstSwapYZ (mstSwapXY hM)))
-      (tfPerm hT (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))))) h
-    exact ⟨mstSwapXY (mstSwapYZ (mstSwapXY h1)), tfPerm h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))))⟩
+  · exact q81 hM hT h
+  · obtain ⟨h1, h2⟩ := q81 (q73 hM) (q75 hT (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))) h
+    exact ⟨q73 h1, q75 h2 (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))⟩
+  · obtain ⟨h1, h2⟩ := q81 (q72 hM) (q75 hT (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))) h
+    exact ⟨q72 h1, q75 h2 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))⟩
+  · obtain ⟨h1, h2⟩ := q81 (q73 (q72 hM))
+      (q75 hT (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))) h
+    exact ⟨q72 (q73 h1), q75 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))⟩
+  · obtain ⟨h1, h2⟩ := q81 (q72 (q73 hM))
+      (q75 hT (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))))) h
+    exact ⟨q73 (q72 h1), q75 h2 (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))⟩
+  · obtain ⟨h1, h2⟩ := q81 (q72 (q73 (q72 hM)))
+      (q75 hT (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))))) h
+    exact ⟨q72 (q73 (q72 h1)), q75 h2 (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))))⟩
 
 /-! ### Section 5: Re-insertion lemmas for Theorem 8 -/
 
-private lemma reinsert_gamma_CBA {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q83 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V} {i : ℕ}
     (hM : MaxSimpleTripartite G A B C)
-    (hiso : IsoGamma (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) i)
-    (hv : IsCentral G C B A v) :
-    IsoGammaDPrime G C A B (i + 1) := by
+    (hiso : q64 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) i)
+    (hv : q76 G C B A v) :
+    q66 G C A B (i + 1) := by
   rcases hiso with ⟨hi, e, hadj, hpart⟩
   rcases hv with ⟨hvC, hvB, hvA⟩
   have hpartA : ∀ s, (e s).1 ∈ A ↔ s.val < i := fun s => by
-    have := (hpart s).1; rw [mem_delSet, andrasfaiPart_eq_zero_iff] at this; exact this
+    have := (hpart s).1; rw [q80, q15] at this; exact this
   have hpartB : ∀ s, (e s).1 ∈ B ↔ i ≤ s.val ∧ s.val < 2 * i := fun s => by
-    have := (hpart s).2.1; rw [mem_delSet, andrasfaiPart_eq_one_iff] at this; exact this
+    have := (hpart s).2.1; rw [q80, q16] at this; exact this
   have hpartC : ∀ s, (e s).1 ∈ C ↔ 2 * i ≤ s.val := fun s => by
-    have := (hpart s).2.2; rw [mem_delSet, andrasfaiPart_eq_two_iff] at this; exact this
-  let mapIdx : ∀ (s : DPrimeVert (i + 1)), s.1.val ≠ i → Fin (3 * i - 1) := fun s hs =>
+    have := (hpart s).2.2; rw [q80, q17] at this; exact this
+  let mapIdx : ∀ (s : q9 (i + 1)), s.1.val ≠ i → Fin (3 * i - 1) := fun s hs =>
     if h1 : s.1.val < i then ⟨s.1.val + 2 * i - 1, by have := s.1.isLt; have := s.2.1; omega⟩
     else if h2 : s.1.val < 2 * i + 1 then ⟨s.1.val - (i + 1), by omega⟩
     else ⟨s.1.val - (i + 2), by have := s.1.isLt; have := s.2.2; omega⟩
-  let toF : DPrimeVert (i + 1) → V := fun s =>
+  let toF : q9 (i + 1) → V := fun s =>
     if hs : s.1.val = i then v else (e (mapIdx s hs)).1
-  let invF : V → DPrimeVert (i + 1) := fun u =>
+  let invF : V → q9 (i + 1) := fun u =>
     if hu : u = v then
-      mkDPrime (i + 1) i (by omega) (by omega) (by omega)
+      q51 (i + 1) i (by omega) (by omega) (by omega)
     else
       let k := e.symm ⟨u, hu⟩
       if hk1 : k.val < i then
-        mkDPrime (i + 1) (k.val + i + 1) (by omega) (by omega) (by omega)
+        q51 (i + 1) (k.val + i + 1) (by omega) (by omega) (by omega)
       else if hk2 : k.val < 2 * i then
-        mkDPrime (i + 1) (k.val + i + 2) (by omega) (by omega) (by omega)
+        q51 (i + 1) (k.val + i + 2) (by omega) (by omega) (by omega)
       else
-        mkDPrime (i + 1) (k.val - 2 * i + 1) (by have := k.isLt; omega) (by omega) (by omega)
+        q51 (i + 1) (k.val - 2 * i + 1) (by have := k.isLt; omega) (by omega) (by omega)
   have hleft : Function.LeftInverse invF toF := by
     intro s
     apply Subtype.ext; apply Fin.ext
@@ -2266,16 +2266,16 @@ private lemma reinsert_gamma_CBA {V : Type*} [Fintype V] [DecidableEq V]
       · have hm : (mapIdx s hsi).val = s.1.val + 2 * i - 1 := by
           dsimp only [mapIdx]; rw [dif_pos h1]
         rw [dif_neg (by rw [hval, hm]; omega), dif_neg (by rw [hval, hm]; omega)]
-        simp only [mkDPrime, hval, hm]; omega
+        simp only [q51, hval, hm]; omega
       · by_cases h2 : s.1.val < 2 * i + 1
         · have hm : (mapIdx s hsi).val = s.1.val - (i + 1) := by
             dsimp only [mapIdx]; rw [dif_neg h1, dif_pos h2]
           rw [dif_pos (by rw [hval, hm]; omega)]
-          simp only [mkDPrime, hval, hm]; omega
+          simp only [q51, hval, hm]; omega
         · have hm : (mapIdx s hsi).val = s.1.val - (i + 2) := by
             dsimp only [mapIdx]; rw [dif_neg h1, dif_neg h2]
           rw [dif_neg (by rw [hval, hm]; omega), dif_pos (by rw [hval, hm]; omega)]
-          simp only [mkDPrime, hval, hm]; omega
+          simp only [q51, hval, hm]; omega
   have hright : Function.RightInverse invF toF := by
     intro u
     dsimp only [invF]
@@ -2289,32 +2289,32 @@ private lemma reinsert_gamma_CBA {V : Type*} [Fintype V] [DecidableEq V]
         exact congrArg Subtype.val this
       split_ifs with hk1 hk2
       · dsimp only [toF]
-        have hne : ¬ (mkDPrime (i + 1) (k.val + i + 1) (by omega) (by omega) (by omega)).1.val = i := by
-          dsimp [mkDPrime]; omega
+        have hne : ¬ (q51 (i + 1) (k.val + i + 1) (by omega) (by omega) (by omega)).1.val = i := by
+          dsimp [q51]; omega
         rw [dif_neg hne]
-        have hidx : mapIdx (mkDPrime (i + 1) (k.val + i + 1) (by omega) (by omega) (by omega)) hne = k := by
-          apply Fin.ext; dsimp only [mapIdx, mkDPrime]; split_ifs <;> dsimp <;> omega
+        have hidx : mapIdx (q51 (i + 1) (k.val + i + 1) (by omega) (by omega) (by omega)) hne = k := by
+          apply Fin.ext; dsimp only [mapIdx, q51]; split_ifs <;> dsimp <;> omega
         rw [hidx, hek]
       · dsimp only [toF]
-        have hne : ¬ (mkDPrime (i + 1) (k.val + i + 2) (by omega) (by omega) (by omega)).1.val = i := by
-          dsimp [mkDPrime]; omega
+        have hne : ¬ (q51 (i + 1) (k.val + i + 2) (by omega) (by omega) (by omega)).1.val = i := by
+          dsimp [q51]; omega
         rw [dif_neg hne]
-        have hidx : mapIdx (mkDPrime (i + 1) (k.val + i + 2) (by omega) (by omega) (by omega)) hne = k := by
-          apply Fin.ext; dsimp only [mapIdx, mkDPrime]; split_ifs <;> dsimp <;> omega
+        have hidx : mapIdx (q51 (i + 1) (k.val + i + 2) (by omega) (by omega) (by omega)) hne = k := by
+          apply Fin.ext; dsimp only [mapIdx, q51]; split_ifs <;> dsimp <;> omega
         rw [hidx, hek]
       · dsimp only [toF]
-        have hne : ¬ (mkDPrime (i + 1) (k.val - 2 * i + 1) (by omega) (by omega) (by omega)).1.val = i := by
-          dsimp [mkDPrime]; omega
+        have hne : ¬ (q51 (i + 1) (k.val - 2 * i + 1) (by omega) (by omega) (by omega)).1.val = i := by
+          dsimp [q51]; omega
         rw [dif_neg hne]
-        have hidx : mapIdx (mkDPrime (i + 1) (k.val - 2 * i + 1) (by omega) (by omega) (by omega)) hne = k := by
-          apply Fin.ext; dsimp only [mapIdx, mkDPrime]; split_ifs <;> dsimp <;> omega
+        have hidx : mapIdx (q51 (i + 1) (k.val - 2 * i + 1) (by omega) (by omega) (by omega)) hne = k := by
+          apply Fin.ext; dsimp only [mapIdx, q51]; split_ifs <;> dsimp <;> omega
         rw [hidx, hek]
-  let equiv : DPrimeVert (i + 1) ≃ V := ⟨toF, invF, hleft, hright⟩
-  have hmem_v : ∀ s : DPrimeVert (i + 1), ∀ hs : s.1.val ≠ i,
-      (andrasfai (i + 1)).Adj ⟨i, by omega⟩ s.1 ↔ G.Adj v (e (mapIdx s hs)).1 := by
+  let equiv : q9 (i + 1) ≃ V := ⟨toF, invF, hleft, hright⟩
+  have hmem_v : ∀ s : q9 (i + 1), ∀ hs : s.1.val ≠ i,
+      (q6 (i + 1)).Adj ⟨i, by omega⟩ s.1 ↔ G.Adj v (e (mapIdx s hs)).1 := by
     intro s hs
     have hsLt := s.1.isLt; have hs0 := s.2.1; have hs2 := s.2.2
-    rw [andrasfai_adj_iff]
+    rw [q14]
     by_cases h1 : s.1.val < i
     · have hC : (e (mapIdx s hs)).1 ∈ C := by
         rw [hpartC]; dsimp only [mapIdx]; rw [dif_pos h1]; dsimp; omega
@@ -2331,13 +2331,13 @@ private lemma reinsert_gamma_CBA {V : Type*} [Fintype V] [DecidableEq V]
         simp only [ha, iff_true]; omega
   refine ⟨by omega, equiv, ?_, ?_⟩
   · intro s t
-    change (andrasfai (i + 1)).Adj s.1 t.1 ↔ G.Adj (toF s) (toF t)
+    change (q6 (i + 1)).Adj s.1 t.1 ↔ G.Adj (toF s) (toF t)
     dsimp only [toF]
     by_cases hsi : s.1.val = i <;> by_cases hti : t.1.val = i
     · rw [dif_pos hsi, dif_pos hti]
       have hst : s.1 = t.1 := Fin.ext (hsi.trans hti.symm)
       rw [hst]
-      exact ⟨fun h => absurd h (andrasfaiAdj_irrefl (i + 1) t.1), fun h => absurd h (G.loopless.irrefl v)⟩
+      exact ⟨fun h => absurd h (q5 (i + 1) t.1), fun h => absurd h (G.loopless.irrefl v)⟩
     · rw [dif_pos hsi, dif_neg hti]
       have hs_eq : s.1 = ⟨i, by omega⟩ := Fin.ext hsi
       rw [hs_eq]
@@ -2348,18 +2348,18 @@ private lemma reinsert_gamma_CBA {V : Type*} [Fintype V] [DecidableEq V]
       exact hmem_v s hsi
     · rw [dif_neg hsi, dif_neg hti]
       have heq := hadj (mapIdx s hsi) (mapIdx t hti)
-      change (andrasfai i).Adj (mapIdx s hsi) (mapIdx t hti) ↔
+      change (q6 i).Adj (mapIdx s hsi) (mapIdx t hti) ↔
         G.Adj (e (mapIdx s hsi)).1 (e (mapIdx t hti)).1 at heq
-      rw [← heq, andrasfai_adj_iff, andrasfai_adj_iff]
+      rw [← heq, q14, q14]
       dsimp only [mapIdx]
       have hsLt := s.1.isLt; have hs0 := s.2.1; have hs2 := s.2.2
       have htLt := t.1.isLt; have ht0 := t.2.1; have ht2 := t.2.2
       split_ifs <;> dsimp <;> omega
   · intro s
-    change (toF s ∈ C ↔ andrasfaiPart (i + 1) s.1 = 0) ∧
-           (toF s ∈ A ↔ andrasfaiPart (i + 1) s.1 = 1) ∧
-           (toF s ∈ B ↔ andrasfaiPart (i + 1) s.1 = 2)
-    rw [andrasfaiPart_eq_zero_iff, andrasfaiPart_eq_one_iff, andrasfaiPart_eq_two_iff]
+    change (toF s ∈ C ↔ q7 (i + 1) s.1 = 0) ∧
+           (toF s ∈ A ↔ q7 (i + 1) s.1 = 1) ∧
+           (toF s ∈ B ↔ q7 (i + 1) s.1 = 2)
+    rw [q15, q16, q17]
     have hsLt := s.1.isLt; have hs0 := s.2.1; have hs2 := s.2.2
     dsimp only [toF]
     by_cases hsi : s.1.val = i
@@ -2374,21 +2374,21 @@ private lemma reinsert_gamma_CBA {V : Type*} [Fintype V] [DecidableEq V]
       dsimp only [mapIdx]
       split_ifs <;> dsimp <;> omega
 
-private lemma reinsert_gamma {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q84 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V} {i : ℕ}
-    (hM : MaxSimpleTripartite G A B C) (hT : TwinFreeInParts G A B C)
-    (hiso : IsoGamma (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) i)
-    (hcent : IsCentral G A B C v ∨ IsCentral G A C B v ∨
-             IsCentral G B A C v ∨ IsCentral G B C A v ∨
-             IsCentral G C A B v ∨ IsCentral G C B A v) :
-    IsoGammaDPrime G C A B (i + 1) ∨ IsoGammaDPrime G C B A (i + 1) := by
+    (hM : MaxSimpleTripartite G A B C) (hT : q13 G A B C)
+    (hiso : q64 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) i)
+    (hcent : q76 G A B C v ∨ q76 G A C B v ∨
+             q76 G B A C v ∨ q76 G B C A v ∨
+             q76 G C A B v ∨ q76 G C B A v) :
+    q66 G C A B (i + 1) ∨ q66 G C B A (i + 1) := by
   rcases hcent with hv | hv | hv | hv | hv | hv
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvA, hvB, hvC⟩
     let s0 : Fin (3 * i - 1) := ⟨0, by omega⟩
     have hs0A : (e s0).1 ∈ A := by
-      have := (hpart s0).1; rw [mem_delSet, andrasfaiPart_eq_zero_iff] at this
+      have := (hpart s0).1; rw [q80, q15] at this
       exact this.mpr (by dsimp [s0]; omega)
     have htw : ∀ t, G.Adj v t ↔ G.Adj (e s0).1 t := by
       intro t
@@ -2400,21 +2400,21 @@ private lemma reinsert_gamma {V : Type*} [Fintype V] [DecidableEq V]
         set k := e.symm t' with hk_def
         have ht_eq : (e k).1 = t := congrArg Subtype.val (e.apply_symm_apply t')
         have hkLt := k.isLt
-        have hadj_t : G.Adj (e s0).1 t ↔ (andrasfai i).Adj s0 k := by
+        have hadj_t : G.Adj (e s0).1 t ↔ (q6 i).Adj s0 k := by
           rw [← ht_eq]; exact (hadj s0 k).symm
-        rw [hadj_t, andrasfai_adj_iff]
+        rw [hadj_t, q14]
         by_cases hk1 : k.val < i
         · have htA : t ∈ A := by
-            rw [← ht_eq]; exact mem_delSet.mp (((hpart k).1).mpr ((andrasfaiPart_eq_zero_iff i k).mpr hk1))
+            rw [← ht_eq]; exact q80.mp (((hpart k).1).mpr ((q15 i k).mpr hk1))
           have h1 : ¬ G.Adj v t := hM.indep_X v hvA t htA
           simp only [h1, false_iff]; dsimp [s0]; omega
         · by_cases hk2 : k.val < 2 * i
           · have htB : t ∈ B := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.1).mpr ((andrasfaiPart_eq_one_iff i k).mpr ⟨by omega, hk2⟩))
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.1).mpr ((q16 i k).mpr ⟨by omega, hk2⟩))
             have h1 : G.Adj v t := hvB t htB
             simp only [h1, true_iff]; dsimp [s0]; omega
           · have htC : t ∈ C := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.2).mpr ((andrasfaiPart_eq_two_iff i k).mpr (by omega)))
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.2).mpr ((q17 i k).mpr (by omega)))
             have h1 : ¬ G.Adj v t := hvC t htC
             simp only [h1, false_iff]; dsimp [s0]; omega
     exact (e s0).2 (hT.1 v hvA (e s0).1 hs0A htw).symm
@@ -2423,25 +2423,25 @@ private lemma reinsert_gamma {V : Type*} [Fintype V] [DecidableEq V]
     rcases hv with ⟨hvA, hvC, hvB⟩
     let s1 : Fin (3 * i - 1) := ⟨2 * i - 1, by omega⟩
     have hs1B : (e s1).1 ∈ B :=
-      mem_delSet.mp (((hpart s1).2.1).mpr ((andrasfaiPart_eq_one_iff i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩))
+      q80.mp (((hpart s1).2.1).mpr ((q16 i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩))
     have hna : ¬ G.Adj v (e s1).1 := hvB _ hs1B
     obtain ⟨z, hzC, hzv, hzs1⟩ := hM.max_XY v hvA (e s1).1 hs1B hna
     have hzv_ne : z ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_XZ hvA (heq ▸ hzC)
     set k := e.symm ⟨z, hzv_ne⟩
     have hz_eq : (e k).1 = z := congrArg Subtype.val (e.apply_symm_apply ⟨z, hzv_ne⟩)
-    have hkC : 2 * i ≤ k.val := (andrasfaiPart_eq_two_iff i k).mp (((hpart k).2.2).mp (mem_delSet.mpr (hz_eq.symm ▸ hzC)))
-    have hadj_k : (andrasfai i).Adj k s1 := (hadj k s1).mpr (by simpa [hz_eq] using hzs1)
-    rw [andrasfai_adj_iff] at hadj_k
+    have hkC : 2 * i ≤ k.val := (q17 i k).mp (((hpart k).2.2).mp (q80.mpr (hz_eq.symm ▸ hzC)))
+    have hadj_k : (q6 i).Adj k s1 := (hadj k s1).mpr (by simpa [hz_eq] using hzs1)
+    rw [q14] at hadj_k
     have hkLt := k.isLt
     dsimp [s1] at hadj_k
     omega
   · exfalso
-    have hiso' := IsoGamma_swap01 hiso
+    have hiso' := q68 hiso
     rcases hiso' with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvB, hvA, hvC⟩
     let s0 : Fin (3 * i - 1) := ⟨0, by omega⟩
     have hs0B : (e s0).1 ∈ B :=
-      mem_delSet.mp (((hpart s0).1).mpr ((andrasfaiPart_eq_zero_iff i s0).mpr (by dsimp [s0]; omega)))
+      q80.mp (((hpart s0).1).mpr ((q15 i s0).mpr (by dsimp [s0]; omega)))
     have htw : ∀ t, G.Adj v t ↔ G.Adj (e s0).1 t := by
       intro t
       by_cases htv : t = v
@@ -2451,61 +2451,61 @@ private lemma reinsert_gamma {V : Type*} [Fintype V] [DecidableEq V]
       · set k := e.symm ⟨t, htv⟩
         have ht_eq : (e k).1 = t := congrArg Subtype.val (e.apply_symm_apply ⟨t, htv⟩)
         have hkLt := k.isLt
-        have hadj_t : G.Adj (e s0).1 t ↔ (andrasfai i).Adj s0 k := by
+        have hadj_t : G.Adj (e s0).1 t ↔ (q6 i).Adj s0 k := by
           rw [← ht_eq]; exact (hadj s0 k).symm
-        rw [hadj_t, andrasfai_adj_iff]
+        rw [hadj_t, q14]
         by_cases hk1 : k.val < i
         · have htB : t ∈ B := by
-            rw [← ht_eq]; exact mem_delSet.mp (((hpart k).1).mpr ((andrasfaiPart_eq_zero_iff i k).mpr hk1))
+            rw [← ht_eq]; exact q80.mp (((hpart k).1).mpr ((q15 i k).mpr hk1))
           have h1 : ¬ G.Adj v t := hM.indep_Y v hvB t htB
           simp only [h1, false_iff]; dsimp [s0]; omega
         · by_cases hk2 : k.val < 2 * i
           · have htA : t ∈ A := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.1).mpr ((andrasfaiPart_eq_one_iff i k).mpr ⟨by omega, hk2⟩))
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.1).mpr ((q16 i k).mpr ⟨by omega, hk2⟩))
             have h1 : G.Adj v t := hvA t htA
             simp only [h1, true_iff]; dsimp [s0]; omega
           · have htC : t ∈ C := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.2).mpr ((andrasfaiPart_eq_two_iff i k).mpr (by omega)))
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.2).mpr ((q17 i k).mpr (by omega)))
             have h1 : ¬ G.Adj v t := hvC t htC
             simp only [h1, false_iff]; dsimp [s0]; omega
     exact (e s0).2 (hT.2.1 v hvB (e s0).1 hs0B htw).symm
   · exfalso
-    have hiso' := IsoGamma_swap01 hiso
+    have hiso' := q68 hiso
     rcases hiso' with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvB, hvC, hvA⟩
     let s1 : Fin (3 * i - 1) := ⟨2 * i - 1, by omega⟩
     have hs1A : (e s1).1 ∈ A :=
-      mem_delSet.mp (((hpart s1).2.1).mpr ((andrasfaiPart_eq_one_iff i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩))
+      q80.mp (((hpart s1).2.1).mpr ((q16 i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩))
     have hna : ¬ G.Adj v (e s1).1 := hvA _ hs1A
-    obtain ⟨z, hzC, hzv, hzs1⟩ := (mstSwapXY hM).max_XY v hvB (e s1).1 hs1A hna
+    obtain ⟨z, hzC, hzv, hzs1⟩ := (q72 hM).max_XY v hvB (e s1).1 hs1A hna
     have hzv_ne : z ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_YZ hvB (heq ▸ hzC)
     set k := e.symm ⟨z, hzv_ne⟩
     have hz_eq : (e k).1 = z := congrArg Subtype.val (e.apply_symm_apply ⟨z, hzv_ne⟩)
-    have hkC : 2 * i ≤ k.val := (andrasfaiPart_eq_two_iff i k).mp (((hpart k).2.2).mp (mem_delSet.mpr (hz_eq.symm ▸ hzC)))
-    have hadj_k : (andrasfai i).Adj k s1 := (hadj k s1).mpr (by simpa [hz_eq] using hzs1)
-    rw [andrasfai_adj_iff] at hadj_k
+    have hkC : 2 * i ≤ k.val := (q17 i k).mp (((hpart k).2.2).mp (q80.mpr (hz_eq.symm ▸ hzC)))
+    have hadj_k : (q6 i).Adj k s1 := (hadj k s1).mpr (by simpa [hz_eq] using hzs1)
+    rw [q14] at hadj_k
     have hkLt := k.isLt
     dsimp [s1] at hadj_k
     omega
   · right
-    exact reinsert_gamma_CBA (mstSwapXY hM) (IsoGamma_swap01 hiso) hv
+    exact q83 (q72 hM) (q68 hiso) hv
   · left
-    exact reinsert_gamma_CBA hM hiso hv
+    exact q83 hM hiso hv
 
-private lemma reinsert_gammaPrime_BAC {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q85 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V} {i : ℕ}
     (hM : MaxSimpleTripartite G A B C)
-    (hiso : IsoGammaPrime (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) i)
-    (hv : IsCentral G B A C v) :
-    IsoGamma G A B C i := by
+    (hiso : q65 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) i)
+    (hv : q76 G B A C v) :
+    q64 G A B C i := by
   rcases hiso with ⟨hi, e, hadj, hpart⟩
   rcases hv with ⟨hvB, hvA, hvC⟩
-  have hpartA : ∀ s : PrimeVert i, (e s).1 ∈ A ↔ s.1.val < i := fun s => by
-    have := (hpart s).1; rw [mem_delSet, andrasfaiPart_eq_zero_iff] at this; exact this
-  have hpartB : ∀ s : PrimeVert i, (e s).1 ∈ B ↔ i ≤ s.1.val ∧ s.1.val < 2 * i := fun s => by
-    have := (hpart s).2.1; rw [mem_delSet, andrasfaiPart_eq_one_iff] at this; exact this
-  have hpartC : ∀ s : PrimeVert i, (e s).1 ∈ C ↔ 2 * i ≤ s.1.val := fun s => by
-    have := (hpart s).2.2; rw [mem_delSet, andrasfaiPart_eq_two_iff] at this; exact this
+  have hpartA : ∀ s : q8 i, (e s).1 ∈ A ↔ s.1.val < i := fun s => by
+    have := (hpart s).1; rw [q80, q15] at this; exact this
+  have hpartB : ∀ s : q8 i, (e s).1 ∈ B ↔ i ≤ s.1.val ∧ s.1.val < 2 * i := fun s => by
+    have := (hpart s).2.1; rw [q80, q16] at this; exact this
+  have hpartC : ∀ s : q8 i, (e s).1 ∈ C ↔ 2 * i ≤ s.1.val := fun s => by
+    have := (hpart s).2.2; rw [q80, q17] at this; exact this
   let toF : Fin (3 * i - 1) → V := fun s =>
     if hs : s.val = 2 * i - 1 then v else (e ⟨s, hs⟩).1
   let invF : V → Fin (3 * i - 1) := fun u =>
@@ -2533,10 +2533,10 @@ private lemma reinsert_gammaPrime_BAC {V : Type*} [Fintype V] [DecidableEq V]
       simp
   let equiv : Fin (3 * i - 1) ≃ V := ⟨toF, invF, hleft, hright⟩
   have hmem_v : ∀ s : Fin (3 * i - 1), ∀ hs : s.val ≠ 2 * i - 1,
-      (andrasfai i).Adj ⟨2 * i - 1, by omega⟩ s ↔ G.Adj v (e ⟨s, hs⟩).1 := by
+      (q6 i).Adj ⟨2 * i - 1, by omega⟩ s ↔ G.Adj v (e ⟨s, hs⟩).1 := by
     intro s hs
     have hsLt := s.isLt
-    rw [andrasfai_adj_iff]
+    rw [q14]
     by_cases h1 : s.val < i
     · have hA : (e ⟨s, hs⟩).1 ∈ A := (hpartA ⟨s, hs⟩).mpr h1
       simp only [hvA _ hA, iff_true]; omega
@@ -2552,7 +2552,7 @@ private lemma reinsert_gammaPrime_BAC {V : Type*} [Fintype V] [DecidableEq V]
     · rw [dif_pos hs, dif_pos ht]
       have hst : s = t := Fin.ext (hs.trans ht.symm)
       rw [hst]
-      exact ⟨fun h => absurd h (andrasfaiAdj_irrefl i t), fun h => absurd h (G.loopless.irrefl v)⟩
+      exact ⟨fun h => absurd h (q5 i t), fun h => absurd h (G.loopless.irrefl v)⟩
     · rw [dif_pos hs, dif_neg ht]
       have hs_eq : s = ⟨2 * i - 1, by omega⟩ := Fin.ext hs
       rw [hs_eq]
@@ -2566,7 +2566,7 @@ private lemma reinsert_gammaPrime_BAC {V : Type*} [Fintype V] [DecidableEq V]
   · intro s
     dsimp only [equiv, Equiv.coe_fn_mk, toF]
     by_cases hs : s.val = 2 * i - 1
-    · rw [dif_pos hs, andrasfaiPart_eq_zero_iff, andrasfaiPart_eq_one_iff, andrasfaiPart_eq_two_iff]
+    · rw [dif_pos hs, q15, q16, q17]
       have hv_nA : v ∉ A := fun h => Finset.disjoint_left.mp hM.disj_XY h hvB
       have hv_nC : v ∉ C := fun h => Finset.disjoint_left.mp hM.disj_YZ hvB h
       refine ⟨?_, ?_, ?_⟩
@@ -2575,23 +2575,23 @@ private lemma reinsert_gammaPrime_BAC {V : Type*} [Fintype V] [DecidableEq V]
       · simp [hv_nC, hs]; omega
     · rw [dif_neg hs]
       have hp := hpart ⟨s, hs⟩
-      simpa [mem_delSet] using hp
+      simpa [q80] using hp
 
-private lemma reinsert_gammaPrime {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q86 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V} {i : ℕ}
-    (hM : MaxSimpleTripartite G A B C) (hT : TwinFreeInParts G A B C)
-    (hiso : IsoGammaPrime (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) i)
-    (hcent : IsCentral G A B C v ∨ IsCentral G A C B v ∨
-             IsCentral G B A C v ∨ IsCentral G B C A v ∨
-             IsCentral G C A B v ∨ IsCentral G C B A v) :
-    IsoGamma G A B C i ∨ IsoGamma G A C B i := by
+    (hM : MaxSimpleTripartite G A B C) (hT : q13 G A B C)
+    (hiso : q65 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) i)
+    (hcent : q76 G A B C v ∨ q76 G A C B v ∨
+             q76 G B A C v ∨ q76 G B C A v ∨
+             q76 G C A B v ∨ q76 G C B A v) :
+    q64 G A B C i ∨ q64 G A C B i := by
   rcases hcent with hv | hv | hv | hv | hv | hv
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvA, hvB, hvC⟩
-    let s0 : PrimeVert i := mkPrime i 0 (by omega) (by omega)
+    let s0 : q8 i := q50 i 0 (by omega) (by omega)
     have hs0A : (e s0).1 ∈ A :=
-      mem_delSet.mp (((hpart s0).1).mpr ((andrasfaiPart_eq_zero_iff i s0.1).mpr (by dsimp [s0, mkPrime]; omega)))
+      q80.mp (((hpart s0).1).mpr ((q15 i s0.1).mpr (by dsimp [s0, q50]; omega)))
     have htw : ∀ t, G.Adj v t ↔ G.Adj (e s0).1 t := by
       intro t
       by_cases htv : t = v
@@ -2601,27 +2601,27 @@ private lemma reinsert_gammaPrime {V : Type*} [Fintype V] [DecidableEq V]
       · set k := e.symm ⟨t, htv⟩
         have ht_eq : (e k).1 = t := congrArg Subtype.val (e.apply_symm_apply ⟨t, htv⟩)
         have hkLt := k.1.isLt; have hk2 := k.2
-        have hadj_t : G.Adj (e s0).1 t ↔ (andrasfai i).Adj s0.1 k.1 := by
+        have hadj_t : G.Adj (e s0).1 t ↔ (q6 i).Adj s0.1 k.1 := by
           rw [← ht_eq]; exact (hadj s0 k).symm
-        rw [hadj_t, andrasfai_adj_iff]
+        rw [hadj_t, q14]
         by_cases hk1 : k.1.val < i
         · have htA : t ∈ A := by
-            rw [← ht_eq]; exact mem_delSet.mp (((hpart k).1).mpr ((andrasfaiPart_eq_zero_iff i k.1).mpr hk1))
-          simp only [hM.indep_X v hvA t htA, false_iff]; dsimp [s0, mkPrime]; omega
+            rw [← ht_eq]; exact q80.mp (((hpart k).1).mpr ((q15 i k.1).mpr hk1))
+          simp only [hM.indep_X v hvA t htA, false_iff]; dsimp [s0, q50]; omega
         · by_cases hk2' : k.1.val < 2 * i
           · have htB : t ∈ B := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.1).mpr ((andrasfaiPart_eq_one_iff i k.1).mpr ⟨by omega, hk2'⟩))
-            simp only [hvB t htB, true_iff]; dsimp [s0, mkPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.1).mpr ((q16 i k.1).mpr ⟨by omega, hk2'⟩))
+            simp only [hvB t htB, true_iff]; dsimp [s0, q50]; omega
           · have htC : t ∈ C := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.2).mpr ((andrasfaiPart_eq_two_iff i k.1).mpr (by omega)))
-            simp only [hvC t htC, false_iff]; dsimp [s0, mkPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.2).mpr ((q17 i k.1).mpr (by omega)))
+            simp only [hvC t htC, false_iff]; dsimp [s0, q50]; omega
     exact (e s0).2 (hT.1 v hvA (e s0).1 hs0A htw).symm
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvA, hvC, hvB⟩
-    let s1 : PrimeVert i := mkPrime i (i - 1) (by omega) (by omega)
+    let s1 : q8 i := q50 i (i - 1) (by omega) (by omega)
     have hs1A : (e s1).1 ∈ A :=
-      mem_delSet.mp (((hpart s1).1).mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkPrime]; omega)))
+      q80.mp (((hpart s1).1).mpr ((q15 i s1.1).mpr (by dsimp [s1, q50]; omega)))
     have htw : ∀ t, G.Adj v t ↔ G.Adj (e s1).1 t := by
       intro t
       by_cases htv : t = v
@@ -2631,78 +2631,78 @@ private lemma reinsert_gammaPrime {V : Type*} [Fintype V] [DecidableEq V]
       · set k := e.symm ⟨t, htv⟩
         have ht_eq : (e k).1 = t := congrArg Subtype.val (e.apply_symm_apply ⟨t, htv⟩)
         have hkLt := k.1.isLt; have hk2 := k.2
-        have hadj_t : G.Adj (e s1).1 t ↔ (andrasfai i).Adj s1.1 k.1 := by
+        have hadj_t : G.Adj (e s1).1 t ↔ (q6 i).Adj s1.1 k.1 := by
           rw [← ht_eq]; exact (hadj s1 k).symm
-        rw [hadj_t, andrasfai_adj_iff]
+        rw [hadj_t, q14]
         by_cases hk1 : k.1.val < i
         · have htA : t ∈ A := by
-            rw [← ht_eq]; exact mem_delSet.mp (((hpart k).1).mpr ((andrasfaiPart_eq_zero_iff i k.1).mpr hk1))
-          simp only [hM.indep_X v hvA t htA, false_iff]; dsimp [s1, mkPrime]; omega
+            rw [← ht_eq]; exact q80.mp (((hpart k).1).mpr ((q15 i k.1).mpr hk1))
+          simp only [hM.indep_X v hvA t htA, false_iff]; dsimp [s1, q50]; omega
         · by_cases hk2' : k.1.val < 2 * i
           · have htB : t ∈ B := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.1).mpr ((andrasfaiPart_eq_one_iff i k.1).mpr ⟨by omega, hk2'⟩))
-            simp only [hvB t htB, false_iff]; dsimp [s1, mkPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.1).mpr ((q16 i k.1).mpr ⟨by omega, hk2'⟩))
+            simp only [hvB t htB, false_iff]; dsimp [s1, q50]; omega
           · have htC : t ∈ C := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.2).mpr ((andrasfaiPart_eq_two_iff i k.1).mpr (by omega)))
-            simp only [hvC t htC, true_iff]; dsimp [s1, mkPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.2).mpr ((q17 i k.1).mpr (by omega)))
+            simp only [hvC t htC, true_iff]; dsimp [s1, q50]; omega
     exact (e s1).2 (hT.1 v hvA (e s1).1 hs1A htw).symm
   · left
-    exact reinsert_gammaPrime_BAC hM hiso hv
+    exact q85 hM hiso hv
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvB, hvC, hvA⟩
-    let s0 : PrimeVert i := mkPrime i 0 (by omega) (by omega)
+    let s0 : q8 i := q50 i 0 (by omega) (by omega)
     have hs0A : (e s0).1 ∈ A :=
-      mem_delSet.mp (((hpart s0).1).mpr ((andrasfaiPart_eq_zero_iff i s0.1).mpr (by dsimp [s0, mkPrime]; omega)))
+      q80.mp (((hpart s0).1).mpr ((q15 i s0.1).mpr (by dsimp [s0, q50]; omega)))
     have hna : ¬ G.Adj (e s0).1 v := fun h => hvA _ hs0A (G.adj_symm h)
     obtain ⟨z, hzC, hzs0, _⟩ := hM.max_XY (e s0).1 hs0A v hvB hna
     have hzv_ne : z ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_YZ hvB (heq ▸ hzC)
     set k := e.symm ⟨z, hzv_ne⟩
     have hz_eq : (e k).1 = z := congrArg Subtype.val (e.apply_symm_apply ⟨z, hzv_ne⟩)
-    have hkC : 2 * i ≤ k.1.val := (andrasfaiPart_eq_two_iff i k.1).mp (((hpart k).2.2).mp (mem_delSet.mpr (hz_eq.symm ▸ hzC)))
-    have hadj_k : (andrasfai i).Adj k.1 s0.1 := (hadj k s0).mpr (by simpa [hz_eq] using hzs0)
-    rw [andrasfai_adj_iff] at hadj_k
+    have hkC : 2 * i ≤ k.1.val := (q17 i k.1).mp (((hpart k).2.2).mp (q80.mpr (hz_eq.symm ▸ hzC)))
+    have hadj_k : (q6 i).Adj k.1 s0.1 := (hadj k s0).mpr (by simpa [hz_eq] using hzs0)
+    rw [q14] at hadj_k
     have hkLt := k.1.isLt
-    dsimp [s0, mkPrime] at hadj_k
+    dsimp [s0, q50] at hadj_k
     omega
   · right
-    exact reinsert_gammaPrime_BAC (mstSwapYZ hM) (IsoGammaPrime_swap12 hiso) hv
+    exact q85 (q73 hM) (q70 hiso) hv
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvC, hvB, hvA⟩
-    let s1 : PrimeVert i := mkPrime i (i - 1) (by omega) (by omega)
+    let s1 : q8 i := q50 i (i - 1) (by omega) (by omega)
     have hs1A : (e s1).1 ∈ A :=
-      mem_delSet.mp (((hpart s1).1).mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkPrime]; omega)))
+      q80.mp (((hpart s1).1).mpr ((q15 i s1.1).mpr (by dsimp [s1, q50]; omega)))
     have hna : ¬ G.Adj (e s1).1 v := fun h => hvA _ hs1A (G.adj_symm h)
     obtain ⟨y, hyB, hys1, _⟩ := hM.max_XZ (e s1).1 hs1A v hvC hna
     have hyv_ne : y ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_YZ (heq ▸ hyB) hvC
     set k := e.symm ⟨y, hyv_ne⟩
     have hy_eq : (e k).1 = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hyv_ne⟩)
-    have hkB := (andrasfaiPart_eq_one_iff i k.1).mp (((hpart k).2.1).mp (mem_delSet.mpr (hy_eq.symm ▸ hyB)))
-    have hadj_k : (andrasfai i).Adj k.1 s1.1 := (hadj k s1).mpr (by simpa [hy_eq] using hys1)
-    rw [andrasfai_adj_iff] at hadj_k
+    have hkB := (q16 i k.1).mp (((hpart k).2.1).mp (q80.mpr (hy_eq.symm ▸ hyB)))
+    have hadj_k : (q6 i).Adj k.1 s1.1 := (hadj k s1).mpr (by simpa [hy_eq] using hys1)
+    rw [q14] at hadj_k
     have hk2 := k.2
-    dsimp [s1, mkPrime] at hadj_k
+    dsimp [s1, q50] at hadj_k
     omega
 
-private lemma reinsert_gammaDPrime_ABC {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q87 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V} {i : ℕ}
     (hM : MaxSimpleTripartite G A B C)
-    (hiso : IsoGammaDPrime (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) i)
-    (hv : IsCentral G A B C v) :
-    IsoGammaPrime G A B C i := by
+    (hiso : q66 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) i)
+    (hv : q76 G A B C v) :
+    q65 G A B C i := by
   rcases hiso with ⟨hi, e, hadj, hpart⟩
   rcases hv with ⟨hvA, hvB, hvC⟩
-  have hpartA : ∀ s : DPrimeVert i, (e s).1 ∈ A ↔ s.1.val < i := fun s => by
-    have := (hpart s).1; rw [mem_delSet, andrasfaiPart_eq_zero_iff] at this; exact this
-  have hpartB : ∀ s : DPrimeVert i, (e s).1 ∈ B ↔ i ≤ s.1.val ∧ s.1.val < 2 * i := fun s => by
-    have := (hpart s).2.1; rw [mem_delSet, andrasfaiPart_eq_one_iff] at this; exact this
-  have hpartC : ∀ s : DPrimeVert i, (e s).1 ∈ C ↔ 2 * i ≤ s.1.val := fun s => by
-    have := (hpart s).2.2; rw [mem_delSet, andrasfaiPart_eq_two_iff] at this; exact this
-  let toF : PrimeVert i → V := fun s =>
+  have hpartA : ∀ s : q9 i, (e s).1 ∈ A ↔ s.1.val < i := fun s => by
+    have := (hpart s).1; rw [q80, q15] at this; exact this
+  have hpartB : ∀ s : q9 i, (e s).1 ∈ B ↔ i ≤ s.1.val ∧ s.1.val < 2 * i := fun s => by
+    have := (hpart s).2.1; rw [q80, q16] at this; exact this
+  have hpartC : ∀ s : q9 i, (e s).1 ∈ C ↔ 2 * i ≤ s.1.val := fun s => by
+    have := (hpart s).2.2; rw [q80, q17] at this; exact this
+  let toF : q8 i → V := fun s =>
     if hs : s.1.val = 0 then v else (e ⟨s.1, hs, s.2⟩).1
-  let invF : V → PrimeVert i := fun u =>
-    if hu : u = v then mkPrime i 0 (by omega) (by omega)
+  let invF : V → q8 i := fun u =>
+    if hu : u = v then q50 i 0 (by omega) (by omega)
     else ⟨(e.symm ⟨u, hu⟩).1, (e.symm ⟨u, hu⟩).2.2⟩
   have hleft : Function.LeftInverse invF toF := by
     intro s
@@ -2725,12 +2725,12 @@ private lemma reinsert_gammaDPrime_ABC {V : Type*} [Fintype V] [DecidableEq V]
       simp only [dif_neg hne]
       have := e.apply_symm_apply ⟨u, hu⟩
       simp
-  let equiv : PrimeVert i ≃ V := ⟨toF, invF, hleft, hright⟩
-  have hmem_v : ∀ s : PrimeVert i, ∀ hs : s.1.val ≠ 0,
-      (andrasfai i).Adj ⟨0, by omega⟩ s.1 ↔ G.Adj v (e ⟨s.1, hs, s.2⟩).1 := by
+  let equiv : q8 i ≃ V := ⟨toF, invF, hleft, hright⟩
+  have hmem_v : ∀ s : q8 i, ∀ hs : s.1.val ≠ 0,
+      (q6 i).Adj ⟨0, by omega⟩ s.1 ↔ G.Adj v (e ⟨s.1, hs, s.2⟩).1 := by
     intro s hs
     have hsLt := s.1.isLt; have hs2 := s.2
-    rw [andrasfai_adj_iff]
+    rw [q14]
     by_cases h1 : s.1.val < i
     · have hA : (e ⟨s.1, hs, s.2⟩).1 ∈ A := (hpartA ⟨s.1, hs, s.2⟩).mpr h1
       simp only [hM.indep_X v hvA _ hA, iff_false]; dsimp; omega
@@ -2741,13 +2741,13 @@ private lemma reinsert_gammaDPrime_ABC {V : Type*} [Fintype V] [DecidableEq V]
         simp only [hvC _ hC, iff_false]; dsimp; omega
   refine ⟨hi, equiv, ?_, ?_⟩
   · intro s t
-    change (andrasfai i).Adj s.1 t.1 ↔ G.Adj (toF s) (toF t)
+    change (q6 i).Adj s.1 t.1 ↔ G.Adj (toF s) (toF t)
     dsimp only [toF]
     by_cases hs : s.1.val = 0 <;> by_cases ht : t.1.val = 0
     · rw [dif_pos hs, dif_pos ht]
       have hst : s.1 = t.1 := Fin.ext (hs.trans ht.symm)
       rw [hst]
-      exact ⟨fun h => absurd h (andrasfaiAdj_irrefl i t.1), fun h => absurd h (G.loopless.irrefl v)⟩
+      exact ⟨fun h => absurd h (q5 i t.1), fun h => absurd h (G.loopless.irrefl v)⟩
     · rw [dif_pos hs, dif_neg ht]
       have hs_eq : s.1 = ⟨0, by omega⟩ := Fin.ext hs
       rw [hs_eq]
@@ -2761,7 +2761,7 @@ private lemma reinsert_gammaDPrime_ABC {V : Type*} [Fintype V] [DecidableEq V]
   · intro s
     dsimp only [equiv, Equiv.coe_fn_mk, toF]
     by_cases hs : s.1.val = 0
-    · rw [dif_pos hs, andrasfaiPart_eq_zero_iff, andrasfaiPart_eq_one_iff, andrasfaiPart_eq_two_iff]
+    · rw [dif_pos hs, q15, q16, q17]
       have hv_nB : v ∉ B := fun h => Finset.disjoint_left.mp hM.disj_XY hvA h
       have hv_nC : v ∉ C := fun h => Finset.disjoint_left.mp hM.disj_XZ hvA h
       refine ⟨?_, ?_, ?_⟩
@@ -2770,26 +2770,26 @@ private lemma reinsert_gammaDPrime_ABC {V : Type*} [Fintype V] [DecidableEq V]
       · simp [hv_nC, hs]; omega
     · rw [dif_neg hs]
       have hp := hpart ⟨s.1, hs, s.2⟩
-      simpa [mem_delSet] using hp
+      simpa [q80] using hp
 
-private lemma reinsert_gammaDPrime {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q88 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V} {i : ℕ}
-    (hM : MaxSimpleTripartite G A B C) (hT : TwinFreeInParts G A B C)
-    (hiso : IsoGammaDPrime (G.comap Subtype.val) (delSet A v) (delSet B v) (delSet C v) i)
+    (hM : MaxSimpleTripartite G A B C) (hT : q13 G A B C)
+    (hiso : q66 (G.comap Subtype.val) (q79 A v) (q79 B v) (q79 C v) i)
     (hi2 : 2 ≤ i)
-    (hcent : IsCentral G A B C v ∨ IsCentral G A C B v ∨
-             IsCentral G B A C v ∨ IsCentral G B C A v ∨
-             IsCentral G C A B v ∨ IsCentral G C B A v) :
-    IsoGammaPrime G A B C i ∨ IsoGammaPrime G B A C i := by
+    (hcent : q76 G A B C v ∨ q76 G A C B v ∨
+             q76 G B A C v ∨ q76 G B C A v ∨
+             q76 G C A B v ∨ q76 G C B A v) :
+    q65 G A B C i ∨ q65 G B A C i := by
   rcases hcent with hv | hv | hv | hv | hv | hv
   · left
-    exact reinsert_gammaDPrime_ABC hM hiso hv
+    exact q87 hM hiso hv
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvA, hvC, hvB⟩
-    let s1 : DPrimeVert i := mkDPrime i (i - 1) (by omega) (by omega) (by omega)
+    let s1 : q9 i := q51 i (i - 1) (by omega) (by omega) (by omega)
     have hs1A : (e s1).1 ∈ A :=
-      mem_delSet.mp (((hpart s1).1).mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkDPrime]; omega)))
+      q80.mp (((hpart s1).1).mpr ((q15 i s1.1).mpr (by dsimp [s1, q51]; omega)))
     have htw : ∀ t, G.Adj v t ↔ G.Adj (e s1).1 t := by
       intro t
       by_cases htv : t = v
@@ -2799,29 +2799,29 @@ private lemma reinsert_gammaDPrime {V : Type*} [Fintype V] [DecidableEq V]
       · set k := e.symm ⟨t, htv⟩
         have ht_eq : (e k).1 = t := congrArg Subtype.val (e.apply_symm_apply ⟨t, htv⟩)
         have hkLt := k.1.isLt; have hk0 := k.2.1; have hk2 := k.2.2
-        have hadj_t : G.Adj (e s1).1 t ↔ (andrasfai i).Adj s1.1 k.1 := by
+        have hadj_t : G.Adj (e s1).1 t ↔ (q6 i).Adj s1.1 k.1 := by
           rw [← ht_eq]; exact (hadj s1 k).symm
-        rw [hadj_t, andrasfai_adj_iff]
+        rw [hadj_t, q14]
         by_cases hk1 : k.1.val < i
         · have htA : t ∈ A := by
-            rw [← ht_eq]; exact mem_delSet.mp (((hpart k).1).mpr ((andrasfaiPart_eq_zero_iff i k.1).mpr hk1))
-          simp only [hM.indep_X v hvA t htA, false_iff]; dsimp [s1, mkDPrime]; omega
+            rw [← ht_eq]; exact q80.mp (((hpart k).1).mpr ((q15 i k.1).mpr hk1))
+          simp only [hM.indep_X v hvA t htA, false_iff]; dsimp [s1, q51]; omega
         · by_cases hk2' : k.1.val < 2 * i
           · have htB : t ∈ B := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.1).mpr ((andrasfaiPart_eq_one_iff i k.1).mpr ⟨by omega, hk2'⟩))
-            simp only [hvB t htB, false_iff]; dsimp [s1, mkDPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.1).mpr ((q16 i k.1).mpr ⟨by omega, hk2'⟩))
+            simp only [hvB t htB, false_iff]; dsimp [s1, q51]; omega
           · have htC : t ∈ C := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.2).mpr ((andrasfaiPart_eq_two_iff i k.1).mpr (by omega)))
-            simp only [hvC t htC, true_iff]; dsimp [s1, mkDPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.2).mpr ((q17 i k.1).mpr (by omega)))
+            simp only [hvC t htC, true_iff]; dsimp [s1, q51]; omega
     exact (e s1).2 (hT.1 v hvA (e s1).1 hs1A htw).symm
   · right
-    exact reinsert_gammaDPrime_ABC (mstSwapXY hM) (IsoGammaDPrime_swap01 hiso) hv
+    exact q87 (q72 hM) (q69 hiso) hv
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvB, hvC, hvA⟩
-    let s1 : DPrimeVert i := mkDPrime i i (by omega) (by omega) (by omega)
+    let s1 : q9 i := q51 i i (by omega) (by omega) (by omega)
     have hs1B : (e s1).1 ∈ B :=
-      mem_delSet.mp (((hpart s1).2.1).mpr ((andrasfaiPart_eq_one_iff i s1.1).mpr ⟨by dsimp [s1, mkDPrime]; omega, by dsimp [s1, mkDPrime]; omega⟩))
+      q80.mp (((hpart s1).2.1).mpr ((q16 i s1.1).mpr ⟨by dsimp [s1, q51]; omega, by dsimp [s1, q51]; omega⟩))
     have htw : ∀ t, G.Adj v t ↔ G.Adj (e s1).1 t := by
       intro t
       by_cases htv : t = v
@@ -2831,59 +2831,59 @@ private lemma reinsert_gammaDPrime {V : Type*} [Fintype V] [DecidableEq V]
       · set k := e.symm ⟨t, htv⟩
         have ht_eq : (e k).1 = t := congrArg Subtype.val (e.apply_symm_apply ⟨t, htv⟩)
         have hkLt := k.1.isLt; have hk0 := k.2.1; have hk2 := k.2.2
-        have hadj_t : G.Adj (e s1).1 t ↔ (andrasfai i).Adj s1.1 k.1 := by
+        have hadj_t : G.Adj (e s1).1 t ↔ (q6 i).Adj s1.1 k.1 := by
           rw [← ht_eq]; exact (hadj s1 k).symm
-        rw [hadj_t, andrasfai_adj_iff]
+        rw [hadj_t, q14]
         by_cases hk1 : k.1.val < i
         · have htA : t ∈ A := by
-            rw [← ht_eq]; exact mem_delSet.mp (((hpart k).1).mpr ((andrasfaiPart_eq_zero_iff i k.1).mpr hk1))
-          simp only [hvA t htA, false_iff]; dsimp [s1, mkDPrime]; omega
+            rw [← ht_eq]; exact q80.mp (((hpart k).1).mpr ((q15 i k.1).mpr hk1))
+          simp only [hvA t htA, false_iff]; dsimp [s1, q51]; omega
         · by_cases hk2' : k.1.val < 2 * i
           · have htB : t ∈ B := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.1).mpr ((andrasfaiPart_eq_one_iff i k.1).mpr ⟨by omega, hk2'⟩))
-            simp only [hM.indep_Y v hvB t htB, false_iff]; dsimp [s1, mkDPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.1).mpr ((q16 i k.1).mpr ⟨by omega, hk2'⟩))
+            simp only [hM.indep_Y v hvB t htB, false_iff]; dsimp [s1, q51]; omega
           · have htC : t ∈ C := by
-              rw [← ht_eq]; exact mem_delSet.mp (((hpart k).2.2).mpr ((andrasfaiPart_eq_two_iff i k.1).mpr (by omega)))
-            simp only [hvC t htC, true_iff]; dsimp [s1, mkDPrime]; omega
+              rw [← ht_eq]; exact q80.mp (((hpart k).2.2).mpr ((q17 i k.1).mpr (by omega)))
+            simp only [hvC t htC, true_iff]; dsimp [s1, q51]; omega
     exact (e s1).2 (hT.2.1 v hvB (e s1).1 hs1B htw).symm
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvC, hvA, hvB⟩
-    let s1 : DPrimeVert i := mkDPrime i i (by omega) (by omega) (by omega)
+    let s1 : q9 i := q51 i i (by omega) (by omega) (by omega)
     have hs1B : (e s1).1 ∈ B :=
-      mem_delSet.mp (((hpart s1).2.1).mpr ((andrasfaiPart_eq_one_iff i s1.1).mpr ⟨by dsimp [s1, mkDPrime]; omega, by dsimp [s1, mkDPrime]; omega⟩))
+      q80.mp (((hpart s1).2.1).mpr ((q16 i s1.1).mpr ⟨by dsimp [s1, q51]; omega, by dsimp [s1, q51]; omega⟩))
     have hna : ¬ G.Adj (e s1).1 v := fun h => hvB _ hs1B (G.adj_symm h)
     obtain ⟨x, hxA, hxs1, _⟩ := hM.max_YZ (e s1).1 hs1B v hvC hna
     have hxv_ne : x ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_XZ (heq ▸ hxA) hvC
     set k := e.symm ⟨x, hxv_ne⟩
     have hx_eq : (e k).1 = x := congrArg Subtype.val (e.apply_symm_apply ⟨x, hxv_ne⟩)
-    have hkA : k.1.val < i := (andrasfaiPart_eq_zero_iff i k.1).mp (((hpart k).1).mp (mem_delSet.mpr (hx_eq.symm ▸ hxA)))
-    have hadj_k : (andrasfai i).Adj k.1 s1.1 := (hadj k s1).mpr (by simpa [hx_eq] using hxs1)
-    rw [andrasfai_adj_iff] at hadj_k
+    have hkA : k.1.val < i := (q15 i k.1).mp (((hpart k).1).mp (q80.mpr (hx_eq.symm ▸ hxA)))
+    have hadj_k : (q6 i).Adj k.1 s1.1 := (hadj k s1).mpr (by simpa [hx_eq] using hxs1)
+    rw [q14] at hadj_k
     have hk0 := k.2.1
-    dsimp [s1, mkDPrime] at hadj_k
+    dsimp [s1, q51] at hadj_k
     omega
   · exfalso
     rcases hiso with ⟨hi, e, hadj, hpart⟩
     rcases hv with ⟨hvC, hvB, hvA⟩
-    let s1 : DPrimeVert i := mkDPrime i (i - 1) (by omega) (by omega) (by omega)
+    let s1 : q9 i := q51 i (i - 1) (by omega) (by omega) (by omega)
     have hs1A : (e s1).1 ∈ A :=
-      mem_delSet.mp (((hpart s1).1).mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkDPrime]; omega)))
+      q80.mp (((hpart s1).1).mpr ((q15 i s1.1).mpr (by dsimp [s1, q51]; omega)))
     have hna : ¬ G.Adj (e s1).1 v := fun h => hvA _ hs1A (G.adj_symm h)
     obtain ⟨y, hyB, hys1, _⟩ := hM.max_XZ (e s1).1 hs1A v hvC hna
     have hyv_ne : y ≠ v := fun heq => Finset.disjoint_left.mp hM.disj_YZ (heq ▸ hyB) hvC
     set k := e.symm ⟨y, hyv_ne⟩
     have hy_eq : (e k).1 = y := congrArg Subtype.val (e.apply_symm_apply ⟨y, hyv_ne⟩)
-    have hkB := (andrasfaiPart_eq_one_iff i k.1).mp (((hpart k).2.1).mp (mem_delSet.mpr (hy_eq.symm ▸ hyB)))
-    have hadj_k : (andrasfai i).Adj k.1 s1.1 := (hadj k s1).mpr (by simpa [hy_eq] using hys1)
-    rw [andrasfai_adj_iff] at hadj_k
+    have hkB := (q16 i k.1).mp (((hpart k).2.1).mp (q80.mpr (hy_eq.symm ▸ hyB)))
+    have hadj_k : (q6 i).Adj k.1 s1.1 := (hadj k s1).mpr (by simpa [hy_eq] using hys1)
+    rw [q14] at hadj_k
     have hk2 := k.2.2
-    dsimp [s1, mkDPrime] at hadj_k
+    dsimp [s1, q51] at hadj_k
     omega
 
 /-! ### Section 6: Theorem 8 (Classification of twin-free maximal simple tripartite graphs) -/
 
-private lemma perm3_trans {α : Type*} {X Y Z A B C P Q R : α}
+private lemma q89 {α : Type*} {X Y Z A B C P Q R : α}
     (h1 : (A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
           (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
           (A = Z ∧ B = X ∧ C = Y) ∨ (A = Z ∧ B = Y ∧ C = X))
@@ -2899,66 +2899,66 @@ private lemma perm3_trans {α : Type*} {X Y Z A B C P Q R : α}
                  ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
   simp
 
-private lemma central_of_perm {V : Type*} {G : SimpleGraph V} {X Y Z A B C : Finset V} {v : V}
+private lemma q90 {V : Type*} {G : SimpleGraph V} {X Y Z A B C : Finset V} {v : V}
     (hp : (A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
           (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
           (A = Z ∧ B = X ∧ C = Y) ∨ (A = Z ∧ B = Y ∧ C = X))
-    (hv : IsCentral G X Y Z v ∨ IsCentral G X Z Y v ∨
-          IsCentral G Y X Z v ∨ IsCentral G Y Z X v ∨
-          IsCentral G Z X Y v ∨ IsCentral G Z Y X v) :
-    IsCentral G A B C v ∨ IsCentral G A C B v ∨
-    IsCentral G B A C v ∨ IsCentral G B C A v ∨
-    IsCentral G C A B v ∨ IsCentral G C B A v := by
+    (hv : q76 G X Y Z v ∨ q76 G X Z Y v ∨
+          q76 G Y X Z v ∨ q76 G Y Z X v ∨
+          q76 G Z X Y v ∨ q76 G Z Y X v) :
+    q76 G A B C v ∨ q76 G A C B v ∨
+    q76 G B A C v ∨ q76 G B C A v ∨
+    q76 G C A B v ∨ q76 G C B A v := by
   rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                  ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
   rcases hv with h | h | h | h | h | h <;>
   simp [h]
 
-private lemma iso_singleton {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q91 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {A B C : Finset V} {v : V}
     (huniq : ∀ u : V, u = v) (hvA : v ∈ A) (hM : MaxSimpleTripartite G A B C) :
-    IsoGammaPrime G A B C 1 := by
+    q65 G A B C 1 := by
   have hB : v ∉ B := fun h => Finset.disjoint_left.mp hM.disj_XY hvA h
   have hC : v ∉ C := fun h => Finset.disjoint_left.mp hM.disj_XZ hvA h
-  let e : PrimeVert 1 ≃ V :=
+  let e : q8 1 ≃ V :=
     { toFun := fun _ => v
-      invFun := fun _ => mkPrime 1 0 (by omega) (by omega)
+      invFun := fun _ => q50 1 0 (by omega) (by omega)
       left_inv := fun s => by
         apply Subtype.ext; apply Fin.ext
-        have := s.1.isLt; have := s.2; dsimp [mkPrime]; omega
+        have := s.1.isLt; have := s.2; dsimp [q50]; omega
       right_inv := fun u => (huniq u).symm }
   refine ⟨le_rfl, e, ?_, ?_⟩
   · intro s t
     have hs : s.1.val = 0 := by have := s.1.isLt; have := s.2; omega
     have ht : t.1.val = 0 := by have := t.1.isLt; have := t.2; omega
     have hst : s.1 = t.1 := Fin.ext (hs.trans ht.symm)
-    change (andrasfai 1).Adj s.1 t.1 ↔ G.Adj v v
+    change (q6 1).Adj s.1 t.1 ↔ G.Adj v v
     rw [hst]
-    exact ⟨fun h => absurd h (andrasfaiAdj_irrefl 1 t.1), fun h => absurd h (G.loopless.irrefl v)⟩
+    exact ⟨fun h => absurd h (q5 1 t.1), fun h => absurd h (G.loopless.irrefl v)⟩
   · intro s
     have hs : s.1.val = 0 := by have := s.1.isLt; have := s.2; omega
-    change (v ∈ A ↔ andrasfaiPart 1 s.1 = 0) ∧
-           (v ∈ B ↔ andrasfaiPart 1 s.1 = 1) ∧
-           (v ∈ C ↔ andrasfaiPart 1 s.1 = 2)
-    rw [andrasfaiPart_eq_zero_iff, andrasfaiPart_eq_one_iff, andrasfaiPart_eq_two_iff]
+    change (v ∈ A ↔ q7 1 s.1 = 0) ∧
+           (v ∈ B ↔ q7 1 s.1 = 1) ∧
+           (v ∈ C ↔ q7 1 s.1 = 2)
+    rw [q15, q16, q17]
     simp [hvA, hB, hC, hs]
 
-private lemma classify_aux : ∀ (n : ℕ) {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q92 : ∀ (n : ℕ) {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V),
     Fintype.card V = n →
-    MaxSimpleTripartite G X Y Z → TwinFreeInParts G X Y Z →
+    MaxSimpleTripartite G X Y Z → q13 G X Y Z →
     (∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w) →
     ∃ (A B C : Finset V),
       ((A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
        (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
        (A = Z ∧ B = X ∧ C = Y) ∨ (A = Z ∧ B = Y ∧ C = X)) ∧
-      ∃ i : ℕ, IsoGamma G A B C i ∨ IsoGammaPrime G A B C i ∨ IsoGammaDPrime G A B C i := by
+      ∃ i : ℕ, q64 G A B C i ∨ q65 G A B C i ∨ q66 G A B C i := by
   intro n
   induction n with
   | zero =>
     intro V _ _ G _ X Y Z hcard _ _ _
     have : IsEmpty V := Fintype.card_eq_zero_iff.mp hcard
-    have : IsEmpty (DPrimeVert 1) := ⟨fun s => by have := s.1.isLt; have := s.2.1; have := s.2.2; omega⟩
+    have : IsEmpty (q9 1) := ⟨fun s => by have := s.1.isLt; have := s.2.1; have := s.2.2; omega⟩
     refine ⟨X, Y, Z, Or.inl ⟨rfl, rfl, rfl⟩, 1, Or.inr (Or.inr ⟨le_rfl, Equiv.equivOfIsEmpty _ _, ?_, ?_⟩)⟩
     · intro s; exact isEmptyElim s
     · intro s; exact isEmptyElim s
@@ -2970,15 +2970,15 @@ private lemma classify_aux : ∀ (n : ℕ) {V : Type*} [Fintype V] [DecidableEq 
       have hvc : v ∈ X ∪ Y ∪ Z := by rw [hM.cover]; exact Finset.mem_univ v
       rcases Finset.mem_union.mp hvc with hXY | hvZ
       · rcases Finset.mem_union.mp hXY with hvX | hvY
-        · exact ⟨X, Y, Z, Or.inl ⟨rfl, rfl, rfl⟩, 1, Or.inr (Or.inl (iso_singleton hv hvX hM))⟩
+        · exact ⟨X, Y, Z, Or.inl ⟨rfl, rfl, rfl⟩, 1, Or.inr (Or.inl (q91 hv hvX hM))⟩
         · exact ⟨Y, X, Z, Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)), 1,
-            Or.inr (Or.inl (iso_singleton hv hvY (mstSwapXY hM)))⟩
+            Or.inr (Or.inl (q91 hv hvY (q72 hM)))⟩
       · exact ⟨Z, X, Y, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))), 1,
-          Or.inr (Or.inl (iso_singleton hv hvZ (mstSwapXY (mstSwapYZ hM))))⟩
+          Or.inr (Or.inl (q91 hv hvZ (q72 (q73 hM))))⟩
     | succ k =>
       have hcard2 : 2 ≤ Fintype.card V := by omega
-      obtain ⟨v, hv⟩ := exists_central G X Y Z hM hT htri hcard2
-      obtain ⟨hM', hT'⟩ := delete_central_any hM hT hv
+      obtain ⟨v, hv⟩ := q78 G X Y Z hM hT htri hcard2
+      obtain ⟨hM', hT'⟩ := q82 hM hT hv
       let _ : DecidableRel (G.comap (Subtype.val : {u : V // u ≠ v} → V)).Adj :=
         fun a b => inferInstanceAs (Decidable (G.Adj a.1 b.1))
       have hcard' : Fintype.card {u : V // u ≠ v} = k + 1 := by
@@ -2990,12 +2990,12 @@ private lemma classify_aux : ∀ (n : ℕ) {V : Type*} [Fintype V] [DecidableEq 
           (G.comap Subtype.val).Adj u w → (G.comap Subtype.val).Adj w t →
           ¬ (G.comap Subtype.val).Adj u t := fun u w t => htri u.1 w.1 t.1
       obtain ⟨A', B', C', hperm', i, hiso⟩ :=
-        ih (G.comap Subtype.val) (delSet X v) (delSet Y v) (delSet Z v) hcard' hM' hT' htri'
+        ih (G.comap Subtype.val) (q79 X v) (q79 Y v) (q79 Z v) hcard' hM' hT' htri'
       have hlift : ∃ A B C : Finset V,
           ((A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
            (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
            (A = Z ∧ B = X ∧ C = Y) ∨ (A = Z ∧ B = Y ∧ C = X)) ∧
-          A' = delSet A v ∧ B' = delSet B v ∧ C' = delSet C v := by
+          A' = q79 A v ∧ B' = q79 B v ∧ C' = q79 C v := by
         rcases hperm' with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                            ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
         · exact ⟨X, Y, Z, Or.inl ⟨rfl, rfl, rfl⟩, rfl, rfl, rfl⟩
@@ -3005,18 +3005,18 @@ private lemma classify_aux : ∀ (n : ℕ) {V : Type*} [Fintype V] [DecidableEq 
         · exact ⟨Z, X, Y, Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)))), rfl, rfl, rfl⟩
         · exact ⟨Z, Y, X, Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)))), rfl, rfl, rfl⟩
       obtain ⟨A, B, C, hperm, rfl, rfl, rfl⟩ := hlift
-      have hM_ABC := mstPerm hM hperm
-      have hT_ABC := tfPerm hT hperm
-      have hv_ABC := central_of_perm hperm hv
+      have hM_ABC := q74 hM hperm
+      have hT_ABC := q75 hT hperm
+      have hv_ABC := q90 hperm hv
       rcases hiso with hG | hGP | hGDP
-      · rcases reinsert_gamma hM_ABC hT_ABC hG hv_ABC with h1 | h2
-        · exact ⟨C, A, B, perm3_trans hperm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))),
+      · rcases q84 hM_ABC hT_ABC hG hv_ABC with h1 | h2
+        · exact ⟨C, A, B, q89 hperm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))))),
             i + 1, Or.inr (Or.inr h1)⟩
-        · exact ⟨C, B, A, perm3_trans hperm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))),
+        · exact ⟨C, B, A, q89 hperm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))))),
             i + 1, Or.inr (Or.inr h2)⟩
-      · rcases reinsert_gammaPrime hM_ABC hT_ABC hGP hv_ABC with h1 | h2
+      · rcases q86 hM_ABC hT_ABC hGP hv_ABC with h1 | h2
         · exact ⟨A, B, C, hperm, i, Or.inl h1⟩
-        · exact ⟨A, C, B, perm3_trans hperm (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)), i, Or.inl h2⟩
+        · exact ⟨A, C, B, q89 hperm (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)), i, Or.inl h2⟩
       · have hi2 : 2 ≤ i := by
           rcases hGDP with ⟨hi1, e, _, _⟩
           by_contra hlt
@@ -3026,73 +3026,73 @@ private lemma classify_aux : ∀ (n : ℕ) {V : Type*} [Fintype V] [DecidableEq 
           obtain ⟨u⟩ := Fintype.card_pos_iff.mp hpos
           have s := e.symm u
           have := s.1.isLt; have := s.2.1; have := s.2.2; omega
-        rcases reinsert_gammaDPrime hM_ABC hT_ABC hGDP hi2 hv_ABC with h1 | h2
+        rcases q88 hM_ABC hT_ABC hGDP hi2 hv_ABC with h1 | h2
         · exact ⟨A, B, C, hperm, i, Or.inr (Or.inl h1)⟩
-        · exact ⟨B, A, C, perm3_trans hperm (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))), i, Or.inr (Or.inl h2)⟩
+        · exact ⟨B, A, C, q89 hperm (Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))), i, Or.inr (Or.inl h2)⟩
 
-theorem classify_maxSimpleTripartite {V : Type*} [Fintype V] [DecidableEq V]
+theorem q93 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V)
-    (hM : MaxSimpleTripartite G X Y Z) (hT : TwinFreeInParts G X Y Z)
+    (hM : MaxSimpleTripartite G X Y Z) (hT : q13 G X Y Z)
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w) :
     ∃ (A B C : Finset V),
       ((A = X ∧ B = Y ∧ C = Z) ∨ (A = X ∧ B = Z ∧ C = Y) ∨
        (A = Y ∧ B = X ∧ C = Z) ∨ (A = Y ∧ B = Z ∧ C = X) ∨
        (A = Z ∧ B = X ∧ C = Y) ∨ (A = Z ∧ B = Y ∧ C = X)) ∧
-      ∃ i : ℕ, IsoGamma G A B C i ∨ IsoGammaPrime G A B C i ∨ IsoGammaDPrime G A B C i :=
-  classify_aux (Fintype.card V) G X Y Z rfl hM hT htri
+      ∃ i : ℕ, q64 G A B C i ∨ q65 G A B C i ∨ q66 G A B C i :=
+  q92 (Fintype.card V) G X Y Z rfl hM hT htri
 
 /-! ### Section 7: Corollaries (3-colorable Andrasfai, twin quotient, Claims 12-13, DPrime central pair) -/
 
-theorem dprime_central_pair {V : Type*} [Fintype V] [DecidableEq V]
+theorem q94 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) (i : ℕ)
-    (hiso : IsoGammaDPrime G X Y Z i) (hi2 : 2 ≤ i) :
+    (hiso : q66 G X Y Z i) (hi2 : 2 ≤ i) :
     (∃ x1 ∈ X, ∀ y ∈ Y, ¬ G.Adj x1 y) ∧ (∃ y1 ∈ Y, ∀ x ∈ X, ¬ G.Adj y1 x) := by
   rcases hiso with ⟨_, e, hadj, hpart⟩
-  let sx : DPrimeVert i := mkDPrime i (i - 1) (by omega) (by omega) (by omega)
-  let sy : DPrimeVert i := mkDPrime i i (by omega) (by omega) (by omega)
+  let sx : q9 i := q51 i (i - 1) (by omega) (by omega) (by omega)
+  let sy : q9 i := q51 i i (by omega) (by omega) (by omega)
   have hxX : e sx ∈ X :=
-    (hpart sx).1.mpr ((andrasfaiPart_eq_zero_iff i sx.1).mpr (by dsimp [sx, mkDPrime]; omega))
+    (hpart sx).1.mpr ((q15 i sx.1).mpr (by dsimp [sx, q51]; omega))
   have hyY : e sy ∈ Y :=
-    (hpart sy).2.1.mpr ((andrasfaiPart_eq_one_iff i sy.1).mpr ⟨by dsimp [sy, mkDPrime]; omega, by dsimp [sy, mkDPrime]; omega⟩)
+    (hpart sy).2.1.mpr ((q16 i sy.1).mpr ⟨by dsimp [sy, q51]; omega, by dsimp [sy, q51]; omega⟩)
   refine ⟨⟨e sx, hxX, ?_⟩, ⟨e sy, hyY, ?_⟩⟩
   · intro y hy had
     set t := e.symm y
     have ht_eq : e t = y := e.apply_symm_apply y
-    have ht1 := (andrasfaiPart_eq_one_iff i t.1).mp ((hpart t).2.1.mp (ht_eq.symm ▸ hy))
-    have ha : (andrasfai i).Adj sx.1 t.1 := (hadj sx t).mpr (by simpa [ht_eq] using had)
-    rw [andrasfai_adj_iff] at ha
+    have ht1 := (q16 i t.1).mp ((hpart t).2.1.mp (ht_eq.symm ▸ hy))
+    have ha : (q6 i).Adj sx.1 t.1 := (hadj sx t).mpr (by simpa [ht_eq] using had)
+    rw [q14] at ha
     have ht2 := t.2.2
-    dsimp [sx, mkDPrime] at ha
+    dsimp [sx, q51] at ha
     omega
   · intro x hx had
     set t := e.symm x
     have ht_eq : e t = x := e.apply_symm_apply x
-    have ht0 := (andrasfaiPart_eq_zero_iff i t.1).mp ((hpart t).1.mp (ht_eq.symm ▸ hx))
-    have ha : (andrasfai i).Adj sy.1 t.1 := (hadj sy t).mpr (by simpa [ht_eq] using had)
-    rw [andrasfai_adj_iff] at ha
+    have ht0 := (q15 i t.1).mp ((hpart t).1.mp (ht_eq.symm ▸ hx))
+    have ha : (q6 i).Adj sy.1 t.1 := (hadj sy t).mpr (by simpa [ht_eq] using had)
+    rw [q14] at ha
     have ht0' := t.2.1
-    dsimp [sy, mkDPrime] at ha
+    dsimp [sy, q51] at ha
     omega
 
-theorem dprime_two_le_of_nonempty {V : Type*} [Fintype V] [DecidableEq V]
+theorem q95 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) (X Y Z : Finset V) (i : ℕ)
-    (hiso : IsoGammaDPrime G X Y Z i) (hX : X.Nonempty) : 2 ≤ i := by
+    (hiso : q66 G X Y Z i) (hX : X.Nonempty) : 2 ≤ i := by
   rcases hiso with ⟨hi, e, _, _⟩
   obtain ⟨x, _⟩ := hX
   set s := e.symm x
   have := s.1.isLt; have := s.2.1; have := s.2.2; omega
 
-theorem three_colorable_is_andrasfai {V : Type*} [Fintype V] [DecidableEq V]
+theorem q96 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V)
     (hM : MaxSimpleTripartite G X Y Z)
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w)
     (hmax : ∀ u v, u ≠ v → ¬ G.Adj u v → ∃ w, G.Adj w u ∧ G.Adj w v)
     (htf : ∀ u v, (∀ w, G.Adj u w ↔ G.Adj v w) → u = v)
     (hnb : ¬ G.Colorable 2) :
-    ∃ k : ℕ, 2 ≤ k ∧ Nonempty (G ≃g andrasfai k) := by
-  have hT : TwinFreeInParts G X Y Z :=
+    ∃ k : ℕ, 2 ≤ k ∧ Nonempty (G ≃g q6 k) := by
+  have hT : q13 G X Y Z :=
     ⟨fun u _ v _ h => htf u v h, fun u _ v _ h => htf u v h, fun u _ v _ h => htf u v h⟩
-  obtain ⟨A, B, C, _, i, hiso⟩ := classify_maxSimpleTripartite G X Y Z hM hT htri
+  obtain ⟨A, B, C, _, i, hiso⟩ := q93 G X Y Z hM hT htri
   rcases hiso with ⟨hi, e, hadj, _⟩ | ⟨hi, e, hadj, _⟩ | ⟨hi, e, hadj, _⟩
   · by_cases hi2 : 2 ≤ i
     · refine ⟨i, hi2, ⟨⟨e.symm, ?_⟩⟩⟩
@@ -3108,50 +3108,50 @@ theorem three_colorable_is_andrasfai {V : Type*} [Fintype V] [DecidableEq V]
       exact fun heq => G.ne_of_adj huv (e.symm.injective heq)
   · exfalso
     by_cases hi2 : 2 ≤ i
-    · let s0 : PrimeVert i := mkPrime i 0 (by omega) (by omega)
-      let s1 : PrimeVert i := mkPrime i (i - 1) (by omega) (by omega)
+    · let s0 : q8 i := q50 i 0 (by omega) (by omega)
+      let s1 : q8 i := q50 i (i - 1) (by omega) (by omega)
       have hne : e s0 ≠ e s1 := fun heq => by
-        have := congrArg (fun p : PrimeVert i => p.1.val) (e.injective heq)
-        dsimp [s0, s1, mkPrime] at this; omega
+        have := congrArg (fun p : q8 i => p.1.val) (e.injective heq)
+        dsimp [s0, s1, q50] at this; omega
       have hna : ¬ G.Adj (e s0) (e s1) := by
         rw [← hadj s0 s1]
-        change ¬ (andrasfai i).Adj s0.1 s1.1
-        rw [andrasfai_adj_iff]; dsimp [s0, s1, mkPrime]; omega
+        change ¬ (q6 i).Adj s0.1 s1.1
+        rw [q14]; dsimp [s0, s1, q50]; omega
       obtain ⟨w, hw0, hw1⟩ := hmax (e s0) (e s1) hne hna
       set t := e.symm w
       have ht_eq : e t = w := e.apply_symm_apply w
-      have ha0 : (andrasfai i).Adj t.1 s0.1 := (hadj t s0).mpr (by simpa [ht_eq] using hw0)
-      have ha1 : (andrasfai i).Adj t.1 s1.1 := (hadj t s1).mpr (by simpa [ht_eq] using hw1)
-      rw [andrasfai_adj_iff] at ha0 ha1
+      have ha0 : (q6 i).Adj t.1 s0.1 := (hadj t s0).mpr (by simpa [ht_eq] using hw0)
+      have ha1 : (q6 i).Adj t.1 s1.1 := (hadj t s1).mpr (by simpa [ht_eq] using hw1)
+      rw [q14] at ha0 ha1
       have htLt := t.1.isLt; have ht2 := t.2
-      dsimp [s0, s1, mkPrime] at ha0 ha1
+      dsimp [s0, s1, q50] at ha0 ha1
       omega
     · have hi1 : i = 1 := by omega
       subst hi1
       apply hnb
       refine ⟨SimpleGraph.Coloring.mk (fun _ => (0 : Fin 2)) ?_⟩
       intro u v huv
-      have ha : (andrasfai 1).Adj (e.symm u).1 (e.symm v).1 := (hadj (e.symm u) (e.symm v)).mpr (by simpa using huv)
-      rw [andrasfai_adj_iff] at ha
+      have ha : (q6 1).Adj (e.symm u).1 (e.symm v).1 := (hadj (e.symm u) (e.symm v)).mpr (by simpa using huv)
+      rw [q14] at ha
       have h1 := (e.symm u).1.isLt; have h2 := (e.symm u).2
       have h3 := (e.symm v).1.isLt; have h4 := (e.symm v).2
       omega
   · exfalso
     by_cases hi2 : 2 ≤ i
-    · let s0 : DPrimeVert i := mkDPrime i (i - 1) (by omega) (by omega) (by omega)
-      let s1 : DPrimeVert i := mkDPrime i i (by omega) (by omega) (by omega)
+    · let s0 : q9 i := q51 i (i - 1) (by omega) (by omega) (by omega)
+      let s1 : q9 i := q51 i i (by omega) (by omega) (by omega)
       have htw : ∀ w, G.Adj (e s0) w ↔ G.Adj (e s1) w := by
         intro w
         set t := e.symm w
         have ht_eq : e t = w := e.apply_symm_apply w
         rw [← ht_eq, ← hadj s0 t, ← hadj s1 t]
-        change (andrasfai i).Adj s0.1 t.1 ↔ (andrasfai i).Adj s1.1 t.1
-        rw [andrasfai_adj_iff, andrasfai_adj_iff]
+        change (q6 i).Adj s0.1 t.1 ↔ (q6 i).Adj s1.1 t.1
+        rw [q14, q14]
         have htLt := t.1.isLt; have ht0 := t.2.1; have ht2 := t.2.2
-        dsimp [s0, s1, mkDPrime]
+        dsimp [s0, s1, q51]
         omega
-      have heq := congrArg (fun p : DPrimeVert i => p.1.val) (e.injective (htf (e s0) (e s1) htw))
-      dsimp [s0, s1, mkDPrime] at heq
+      have heq := congrArg (fun p : q9 i => p.1.val) (e.injective (htf (e s0) (e s1) htw))
+      dsimp [s0, s1, q51] at heq
       omega
     · have hi1 : i = 1 := by omega
       subst hi1
@@ -3163,9 +3163,9 @@ theorem three_colorable_is_andrasfai {V : Type*} [Fintype V] [DecidableEq V]
       have s := e.symm u
       have := s.1.isLt; have := s.2.1; have := s.2.2; omega
 
-/-! ### Within-part twin transversal reduction (`tripartite_quotient`) -/
+/-! ### Within-part twin transversal reduction (`q98`) -/
 
-private lemma exists_twin_transversal {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q97 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) :
     ∃ T : Finset V, T ⊆ S ∧
       (∀ u ∈ S, ∃ r ∈ T, ∀ t, G.Adj u t ↔ G.Adj r t) ∧
@@ -3199,7 +3199,7 @@ private lemma exists_twin_transversal {V : Type*} [Fintype V] [DecidableEq V]
           have := htw t; tauto
         · exact htf r1 hr1T r2 hr2T htw
 
-theorem tripartite_quotient {V : Type*} [Fintype V] [DecidableEq V]
+theorem q98 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V)
     (hM : MaxSimpleTripartite G X Y Z)
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w) :
@@ -3220,12 +3220,12 @@ theorem tripartite_quotient {V : Type*} [Fintype V] [DecidableEq V]
          (A = Y0' ∧ B = X0' ∧ C = Z0') ∨ (A = Y0' ∧ B = Z0' ∧ C = X0') ∨
          (A = Z0' ∧ B = X0' ∧ C = Y0') ∨ (A = Z0' ∧ B = Y0' ∧ C = X0')) ∧
         ∃ i : ℕ,
-          IsoGamma (G.comap Subtype.val) A B C i ∨
-          IsoGammaPrime (G.comap Subtype.val) A B C i ∨
-          IsoGammaDPrime (G.comap Subtype.val) A B C i := by
-  obtain ⟨X0, hX0s, hX0c, hX0tf⟩ := exists_twin_transversal G X
-  obtain ⟨Y0, hY0s, hY0c, hY0tf⟩ := exists_twin_transversal G Y
-  obtain ⟨Z0, hZ0s, hZ0c, hZ0tf⟩ := exists_twin_transversal G Z
+          q64 (G.comap Subtype.val) A B C i ∨
+          q65 (G.comap Subtype.val) A B C i ∨
+          q66 (G.comap Subtype.val) A B C i := by
+  obtain ⟨X0, hX0s, hX0c, hX0tf⟩ := q97 G X
+  obtain ⟨Y0, hY0s, hY0c, hY0tf⟩ := q97 G Y
+  obtain ⟨Z0, hZ0s, hZ0c, hZ0tf⟩ := q97 G Z
   refine ⟨X0, Y0, Z0, hX0s, hY0s, hZ0s, hX0c, hY0c, hZ0c, hX0tf, hY0tf, hZ0tf, ?_⟩
   let W := {u : V // u ∈ X0 ∪ Y0 ∪ Z0}
   let _ : DecidableRel (G.comap (Subtype.val : W → V)).Adj :=
@@ -3296,7 +3296,7 @@ theorem tripartite_quotient {V : Type*} [Fintype V] [DecidableEq V]
         obtain ⟨r, hr, htw⟩ := hX0c x hx
         exact ⟨⟨r, Finset.mem_union_left _ (Finset.mem_union_left _ hr)⟩,
           Finset.mem_filter.mpr ⟨Finset.mem_univ _, hr⟩, (htw y.1).mp hxy, (htw z.1).mp hxz⟩ }
-  have hT0 : TwinFreeInParts (G.comap (Subtype.val : W → V)) X0' Y0' Z0' := by
+  have hT0 : q13 (G.comap (Subtype.val : W → V)) X0' Y0' Z0' := by
     have lift_tw : ∀ u w : W, (∀ r : W, (G.comap Subtype.val).Adj u r ↔ (G.comap Subtype.val).Adj w r) →
         ∀ t : V, G.Adj u.1 t ↔ G.Adj w.1 t := by
       intro u w htw t
@@ -3308,132 +3308,132 @@ theorem tripartite_quotient {V : Type*} [Fintype V] [DecidableEq V]
            fun u hu w hw htw => Subtype.ext (hZ0tf u.1 (Finset.mem_filter.mp hu).2 w.1 (Finset.mem_filter.mp hw).2 (lift_tw u w htw))⟩
   have htri0 : ∀ u v w : W, (G.comap Subtype.val).Adj u v → (G.comap Subtype.val).Adj v w →
       ¬ (G.comap Subtype.val).Adj u w := fun u v w => htri u.1 v.1 w.1
-  exact classify_maxSimpleTripartite (G.comap (Subtype.val : W → V)) X0' Y0' Z0' hM0 hT0 htri0
+  exact q93 (G.comap (Subtype.val : W → V)) X0' Y0' Z0' hM0 hT0 htri0
 
-/-! ### Helper 2a (`claim12_helper`) -/
+/-! ### Helper 2a (`q102`) -/
 
-private lemma gamma_no_mutual_indep {W : Type*} [Fintype W] [DecidableEq W]
+private lemma q99 {W : Type*} [Fintype W] [DecidableEq W]
     {H : SimpleGraph W} {P Q R : Finset W} {i : ℕ}
-    (hiso : IsoGamma H P Q R i) (hRne : R.Nonempty) :
+    (hiso : q64 H P Q R i) (hRne : R.Nonempty) :
     (¬ ((∃ p ∈ P, ∀ q ∈ Q, ¬ H.Adj p q) ∧ (∃ q ∈ Q, ∀ p ∈ P, ¬ H.Adj q p))) ∧
     (¬ ((∃ p ∈ P, ∀ r ∈ R, ¬ H.Adj p r) ∧ (∃ r ∈ R, ∀ p ∈ P, ¬ H.Adj r p))) ∧
     (¬ ((∃ q ∈ Q, ∀ r ∈ R, ¬ H.Adj q r) ∧ (∃ r ∈ R, ∀ q ∈ Q, ¬ H.Adj r q))) := by
   rcases hiso with ⟨hi, e, hadj, hpart⟩
   have hi2 : 2 ≤ i := by
     obtain ⟨r, hr⟩ := hRne
-    have h2 := (andrasfaiPart_eq_two_iff i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
+    have h2 := (q17 i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
     have := (e.symm r).isLt; omega
   refine ⟨?_, ?_, ?_⟩
   · rintro ⟨⟨p, hp, hpQ⟩, _⟩
     let s1 : Fin (3 * i - 1) := ⟨2 * i - 1, by omega⟩
-    have hs1Q : e s1 ∈ Q := (hpart s1).2.1.mpr ((andrasfaiPart_eq_one_iff i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩)
-    have hna : ¬ (andrasfai i).Adj (e.symm p) s1 := fun h => by
+    have hs1Q : e s1 ∈ Q := (hpart s1).2.1.mpr ((q16 i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩)
+    have hna : ¬ (q6 i).Adj (e.symm p) s1 := fun h => by
       have h' := (hadj (e.symm p) s1).mp h
       rw [e.apply_symm_apply] at h'
       exact hpQ (e s1) hs1Q h'
-    have hp0 := (andrasfaiPart_eq_zero_iff i (e.symm p)).mp ((hpart (e.symm p)).1.mp (by simpa using hp))
-    rw [andrasfai_adj_iff] at hna
+    have hp0 := (q15 i (e.symm p)).mp ((hpart (e.symm p)).1.mp (by simpa using hp))
+    rw [q14] at hna
     dsimp [s1] at hna; omega
   · rintro ⟨_, ⟨r, hr, hrP⟩⟩
     let s1 : Fin (3 * i - 1) := ⟨i - 1, by omega⟩
-    have hs1P : e s1 ∈ P := (hpart s1).1.mpr ((andrasfaiPart_eq_zero_iff i s1).mpr (by dsimp [s1]; omega))
-    have hna : ¬ (andrasfai i).Adj (e.symm r) s1 := fun h => by
+    have hs1P : e s1 ∈ P := (hpart s1).1.mpr ((q15 i s1).mpr (by dsimp [s1]; omega))
+    have hna : ¬ (q6 i).Adj (e.symm r) s1 := fun h => by
       have h' := (hadj (e.symm r) s1).mp h
       rw [e.apply_symm_apply] at h'
       exact hrP (e s1) hs1P h'
-    have hr2 := (andrasfaiPart_eq_two_iff i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
+    have hr2 := (q17 i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
     have hrLt := (e.symm r).isLt
-    rw [andrasfai_adj_iff] at hna
+    rw [q14] at hna
     dsimp [s1] at hna; omega
   · rintro ⟨_, ⟨r, hr, hrQ⟩⟩
     let s1 : Fin (3 * i - 1) := ⟨i, by omega⟩
-    have hs1Q : e s1 ∈ Q := (hpart s1).2.1.mpr ((andrasfaiPart_eq_one_iff i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩)
-    have hna : ¬ (andrasfai i).Adj (e.symm r) s1 := fun h => by
+    have hs1Q : e s1 ∈ Q := (hpart s1).2.1.mpr ((q16 i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩)
+    have hna : ¬ (q6 i).Adj (e.symm r) s1 := fun h => by
       have h' := (hadj (e.symm r) s1).mp h
       rw [e.apply_symm_apply] at h'
       exact hrQ (e s1) hs1Q h'
-    have hr2 := (andrasfaiPart_eq_two_iff i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
+    have hr2 := (q17 i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
     have hrLt := (e.symm r).isLt
-    rw [andrasfai_adj_iff] at hna
+    rw [q14] at hna
     dsimp [s1] at hna; omega
 
-private lemma gammaPrime_no_mutual_indep {W : Type*} [Fintype W] [DecidableEq W]
+private lemma q100 {W : Type*} [Fintype W] [DecidableEq W]
     {H : SimpleGraph W} {P Q R : Finset W} {i : ℕ}
-    (hiso : IsoGammaPrime H P Q R i) (hQne : Q.Nonempty) :
+    (hiso : q65 H P Q R i) (hQne : Q.Nonempty) :
     (¬ ((∃ p ∈ P, ∀ q ∈ Q, ¬ H.Adj p q) ∧ (∃ q ∈ Q, ∀ p ∈ P, ¬ H.Adj q p))) ∧
     (¬ ((∃ p ∈ P, ∀ r ∈ R, ¬ H.Adj p r) ∧ (∃ r ∈ R, ∀ p ∈ P, ¬ H.Adj r p))) ∧
     (¬ ((∃ q ∈ Q, ∀ r ∈ R, ¬ H.Adj q r) ∧ (∃ r ∈ R, ∀ q ∈ Q, ¬ H.Adj r q))) := by
   rcases hiso with ⟨hi, e, hadj, hpart⟩
   have hi2 : 2 ≤ i := by
     obtain ⟨q, hq⟩ := hQne
-    have h1 := (andrasfaiPart_eq_one_iff i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
+    have h1 := (q16 i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
     have h2 := (e.symm q).2; omega
   refine ⟨?_, ?_, ?_⟩
   · rintro ⟨_, ⟨q, hq, hqP⟩⟩
-    let s0 : PrimeVert i := mkPrime i 0 (by omega) (by omega)
-    have hs0P : e s0 ∈ P := (hpart s0).1.mpr ((andrasfaiPart_eq_zero_iff i s0.1).mpr (by dsimp [s0, mkPrime]; omega))
-    have hna : ¬ (andrasfai i).Adj (e.symm q).1 s0.1 := fun h => by
+    let s0 : q8 i := q50 i 0 (by omega) (by omega)
+    have hs0P : e s0 ∈ P := (hpart s0).1.mpr ((q15 i s0.1).mpr (by dsimp [s0, q50]; omega))
+    have hna : ¬ (q6 i).Adj (e.symm q).1 s0.1 := fun h => by
       have h' := (hadj (e.symm q) s0).mp h
       rw [e.apply_symm_apply] at h'
       exact hqP (e s0) hs0P h'
-    have hq1 := (andrasfaiPart_eq_one_iff i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
-    rw [andrasfai_adj_iff] at hna
-    dsimp [s0, mkPrime] at hna; omega
+    have hq1 := (q16 i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
+    rw [q14] at hna
+    dsimp [s0, q50] at hna; omega
   · rintro ⟨_, ⟨r, hr, hrP⟩⟩
-    let s1 : PrimeVert i := mkPrime i (i - 1) (by omega) (by omega)
-    have hs1P : e s1 ∈ P := (hpart s1).1.mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkPrime]; omega))
-    have hna : ¬ (andrasfai i).Adj (e.symm r).1 s1.1 := fun h => by
+    let s1 : q8 i := q50 i (i - 1) (by omega) (by omega)
+    have hs1P : e s1 ∈ P := (hpart s1).1.mpr ((q15 i s1.1).mpr (by dsimp [s1, q50]; omega))
+    have hna : ¬ (q6 i).Adj (e.symm r).1 s1.1 := fun h => by
       have h' := (hadj (e.symm r) s1).mp h
       rw [e.apply_symm_apply] at h'
       exact hrP (e s1) hs1P h'
-    have hr2 := (andrasfaiPart_eq_two_iff i (e.symm r).1).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
+    have hr2 := (q17 i (e.symm r).1).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
     have hrLt := (e.symm r).1.isLt
-    rw [andrasfai_adj_iff] at hna
-    dsimp [s1, mkPrime] at hna; omega
+    rw [q14] at hna
+    dsimp [s1, q50] at hna; omega
   · rintro ⟨_, ⟨r, hr, hrQ⟩⟩
-    let s1 : PrimeVert i := mkPrime i i (by omega) (by omega)
-    have hs1Q : e s1 ∈ Q := (hpart s1).2.1.mpr ((andrasfaiPart_eq_one_iff i s1.1).mpr ⟨by dsimp [s1, mkPrime]; omega, by dsimp [s1, mkPrime]; omega⟩)
-    have hna : ¬ (andrasfai i).Adj (e.symm r).1 s1.1 := fun h => by
+    let s1 : q8 i := q50 i i (by omega) (by omega)
+    have hs1Q : e s1 ∈ Q := (hpart s1).2.1.mpr ((q16 i s1.1).mpr ⟨by dsimp [s1, q50]; omega, by dsimp [s1, q50]; omega⟩)
+    have hna : ¬ (q6 i).Adj (e.symm r).1 s1.1 := fun h => by
       have h' := (hadj (e.symm r) s1).mp h
       rw [e.apply_symm_apply] at h'
       exact hrQ (e s1) hs1Q h'
-    have hr2 := (andrasfaiPart_eq_two_iff i (e.symm r).1).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
+    have hr2 := (q17 i (e.symm r).1).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
     have hrLt := (e.symm r).1.isLt
-    rw [andrasfai_adj_iff] at hna
-    dsimp [s1, mkPrime] at hna; omega
+    rw [q14] at hna
+    dsimp [s1, q50] at hna; omega
 
-private lemma gammaDPrime_no_mutual_indep_with_R {W : Type*} [Fintype W] [DecidableEq W]
+private lemma q101 {W : Type*} [Fintype W] [DecidableEq W]
     {H : SimpleGraph W} {P Q R : Finset W} {i : ℕ}
-    (hiso : IsoGammaDPrime H P Q R i) (hPne : P.Nonempty) :
+    (hiso : q66 H P Q R i) (hPne : P.Nonempty) :
     (¬ ((∃ p ∈ P, ∀ r ∈ R, ¬ H.Adj p r) ∧ (∃ r ∈ R, ∀ p ∈ P, ¬ H.Adj r p))) ∧
     (¬ ((∃ q ∈ Q, ∀ r ∈ R, ¬ H.Adj q r) ∧ (∃ r ∈ R, ∀ q ∈ Q, ¬ H.Adj r q))) := by
-  have hi2 : 2 ≤ i := dprime_two_le_of_nonempty H P Q R i hiso hPne
+  have hi2 : 2 ≤ i := q95 H P Q R i hiso hPne
   rcases hiso with ⟨_, e, hadj, hpart⟩
   refine ⟨?_, ?_⟩
   · rintro ⟨⟨p, hp, hpR⟩, _⟩
-    let s2 : DPrimeVert i := mkDPrime i (2 * i) (by omega) (by omega) (by omega)
-    have hs2R : e s2 ∈ R := (hpart s2).2.2.mpr ((andrasfaiPart_eq_two_iff i s2.1).mpr (by dsimp [s2, mkDPrime]; omega))
-    have hna : ¬ (andrasfai i).Adj (e.symm p).1 s2.1 := fun h => by
+    let s2 : q9 i := q51 i (2 * i) (by omega) (by omega) (by omega)
+    have hs2R : e s2 ∈ R := (hpart s2).2.2.mpr ((q17 i s2.1).mpr (by dsimp [s2, q51]; omega))
+    have hna : ¬ (q6 i).Adj (e.symm p).1 s2.1 := fun h => by
       have h' := (hadj (e.symm p) s2).mp h
       rw [e.apply_symm_apply] at h'
       exact hpR (e s2) hs2R h'
-    have hp0 := (andrasfaiPart_eq_zero_iff i (e.symm p).1).mp ((hpart (e.symm p)).1.mp (by simpa using hp))
+    have hp0 := (q15 i (e.symm p).1).mp ((hpart (e.symm p)).1.mp (by simpa using hp))
     have hp_nz := (e.symm p).2.1
-    rw [andrasfai_adj_iff] at hna
-    dsimp [s2, mkDPrime] at hna; omega
+    rw [q14] at hna
+    dsimp [s2, q51] at hna; omega
   · rintro ⟨⟨q, hq, hqR⟩, _⟩
-    let s2 : DPrimeVert i := mkDPrime i (3 * i - 2) (by omega) (by omega) (by omega)
-    have hs2R : e s2 ∈ R := (hpart s2).2.2.mpr ((andrasfaiPart_eq_two_iff i s2.1).mpr (by dsimp [s2, mkDPrime]; omega))
-    have hna : ¬ (andrasfai i).Adj (e.symm q).1 s2.1 := fun h => by
+    let s2 : q9 i := q51 i (3 * i - 2) (by omega) (by omega) (by omega)
+    have hs2R : e s2 ∈ R := (hpart s2).2.2.mpr ((q17 i s2.1).mpr (by dsimp [s2, q51]; omega))
+    have hna : ¬ (q6 i).Adj (e.symm q).1 s2.1 := fun h => by
       have h' := (hadj (e.symm q) s2).mp h
       rw [e.apply_symm_apply] at h'
       exact hqR (e s2) hs2R h'
-    have hq1 := (andrasfaiPart_eq_one_iff i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
+    have hq1 := (q16 i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
     have hq2 := (e.symm q).2.2
-    rw [andrasfai_adj_iff] at hna
-    dsimp [s2, mkDPrime] at hna; omega
+    rw [q14] at hna
+    dsimp [s2, q51] at hna; omega
 
-theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
+theorem q102 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (B Vset Y : Finset V)
     (hM : MaxSimpleTripartite G B Vset Y)
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w)
@@ -3457,7 +3457,7 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
   have _ := hB_no_iso
   have _ := hV_no_iso
   obtain ⟨B0, V0, Y0, hB0s, hV0s, hY0s, hB0c, hV0c, hY0c, hB0tf, hV0tf, hY0tf, hrest⟩ :=
-    tripartite_quotient G B Vset Y hM htri
+    q98 G B Vset Y hM htri
   let W := {u : V // u ∈ B0 ∪ V0 ∪ Y0}
   let B0' : Finset W := Finset.univ.filter (fun u => u.1 ∈ B0)
   let V0' : Finset W := Finset.univ.filter (fun u => u.1 ∈ V0)
@@ -3487,13 +3487,13 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
       exact hv_ind p.1 (hB0s (Finset.mem_filter.mp hp).2)
   have hmut_symm : (∃ q ∈ V0', ∀ p ∈ B0', ¬ (G.comap Subtype.val).Adj q p) ∧
                    (∃ p ∈ B0', ∀ q ∈ V0', ¬ (G.comap Subtype.val).Adj p q) := ⟨hmut.2, hmut.1⟩
-  have hDP : 2 ≤ i ∧ IsoGammaDPrime (G.comap Subtype.val) B0' V0' Y0' i := by
+  have hDP : 2 ≤ i ∧ q66 (G.comap Subtype.val) B0' V0' Y0' i := by
     rcases hiso with hG | hGP | hGDP
     · exfalso
       have hRne : R.Nonempty := by
         rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                           ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> assumption
-      have hno := gamma_no_mutual_indep hG hRne
+      have hno := q99 hG hRne
       rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · exact hno.1 hmut
@@ -3506,7 +3506,7 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
       have hQne : Q.Nonempty := by
         rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                           ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> assumption
-      have hno := gammaPrime_no_mutual_indep hGP hQne
+      have hno := q100 hGP hQne
       rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · exact hno.1 hmut
@@ -3518,41 +3518,41 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
     · have hPne : P.Nonempty := by
         rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                           ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> assumption
-      have hi2 := dprime_two_le_of_nonempty _ P Q R i hGDP hPne
-      have hno := gammaDPrime_no_mutual_indep_with_R hGDP hPne
+      have hi2 := q95 _ P Q R i hGDP hPne
+      have hno := q101 hGDP hPne
       rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · exact ⟨hi2, hGDP⟩
       · exact (hno.1 hmut).elim
-      · exact ⟨hi2, IsoGammaDPrime_swap01 hGDP⟩
+      · exact ⟨hi2, q69 hGDP⟩
       · exact (hno.1 hmut_symm).elim
       · exact (hno.2 hmut).elim
       · exact (hno.2 hmut_symm).elim
   rcases hDP with ⟨hi2, _, e, hadj, hpart⟩
   have hB0_part : ∀ s, (e s).1 ∈ B0 ↔ s.1.val < i := fun s => by
     have := (hpart s).1
-    simp only [B0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_zero_iff] at this
+    simp only [B0', Finset.mem_filter, Finset.mem_univ, true_and, q15] at this
     exact this
   have hV0_part : ∀ s, (e s).1 ∈ V0 ↔ i ≤ s.1.val ∧ s.1.val < 2 * i := fun s => by
     have := (hpart s).2.1
-    simp only [V0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_one_iff] at this
+    simp only [V0', Finset.mem_filter, Finset.mem_univ, true_and, q16] at this
     exact this
   have hY0_part : ∀ s, (e s).1 ∈ Y0 ↔ 2 * i ≤ s.1.val := fun s => by
     have := (hpart s).2.2
-    simp only [Y0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_two_iff] at this
+    simp only [Y0', Finset.mem_filter, Finset.mem_univ, true_and, q17] at this
     exact this
   constructor
   · intro hYtw
     have hi_eq : i = 2 := by
-      let s1 : DPrimeVert i := mkDPrime i (2 * i) (by omega) (by omega) (by omega)
-      let s2 : DPrimeVert i := mkDPrime i (3 * i - 2) (by omega) (by omega) (by omega)
-      have h1Y0 : (e s1).1 ∈ Y0 := (hY0_part s1).mpr (by dsimp [s1, mkDPrime]; omega)
-      have h2Y0 : (e s2).1 ∈ Y0 := (hY0_part s2).mpr (by dsimp [s2, mkDPrime]; omega)
+      let s1 : q9 i := q51 i (2 * i) (by omega) (by omega) (by omega)
+      let s2 : q9 i := q51 i (3 * i - 2) (by omega) (by omega) (by omega)
+      have h1Y0 : (e s1).1 ∈ Y0 := (hY0_part s1).mpr (by dsimp [s1, q51]; omega)
+      have h2Y0 : (e s2).1 ∈ Y0 := (hY0_part s2).mpr (by dsimp [s2, q51]; omega)
       have heq_val : (e s1).1 = (e s2).1 :=
         hY0tf _ h1Y0 _ h2Y0 (hYtw _ (hY0s h1Y0) _ (hY0s h2Y0))
       have heq : s1 = s2 := e.injective (Subtype.ext heq_val)
-      have := congrArg (fun p : DPrimeVert i => p.1.val) heq
-      dsimp [s1, s2, mkDPrime] at this; omega
+      have := congrArg (fun p : q9 i => p.1.val) heq
+      dsimp [s1, s2, q51] at this; omega
     constructor
     · intro b' hb' t
       obtain ⟨r, hr, hrtw⟩ := hB0c b' hb'
@@ -3593,25 +3593,25 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
       have hreq : r1 = r2 := congrArg Subtype.val (e.symm.injective heq)
       exact hntw (by rw [hr1tw t, hr2tw t, hreq])
     constructor
-    · let sb1 : DPrimeVert i := mkDPrime i 1 (by omega) (by omega) (by omega)
-      let sb2 : DPrimeVert i := mkDPrime i 2 (by omega) (by omega) (by omega)
-      have h1B0 : (e sb1).1 ∈ B0 := (hB0_part sb1).mpr (by dsimp [sb1, mkDPrime]; omega)
-      have h2B0 : (e sb2).1 ∈ B0 := (hB0_part sb2).mpr (by dsimp [sb2, mkDPrime]; omega)
+    · let sb1 : q9 i := q51 i 1 (by omega) (by omega) (by omega)
+      let sb2 : q9 i := q51 i 2 (by omega) (by omega) (by omega)
+      have h1B0 : (e sb1).1 ∈ B0 := (hB0_part sb1).mpr (by dsimp [sb1, q51]; omega)
+      have h2B0 : (e sb2).1 ∈ B0 := (hB0_part sb2).mpr (by dsimp [sb2, q51]; omega)
       have hne : (e sb1).1 ≠ (e sb2).1 := fun heq => by
-        have := congrArg (fun p : DPrimeVert i => p.1.val) (e.injective (Subtype.ext heq))
-        dsimp [sb1, sb2, mkDPrime] at this; omega
+        have := congrArg (fun p : q9 i => p.1.val) (e.injective (Subtype.ext heq))
+        dsimp [sb1, sb2, q51] at this; omega
       have hntw : ¬ (∀ t, G.Adj (e sb1).1 t ↔ G.Adj (e sb2).1 t) :=
         fun h => hne (hB0tf _ h1B0 _ h2B0 h)
       obtain ⟨t, ht⟩ := not_forall.mp hntw
       exact ⟨(e sb1).1, hB0s h1B0, (e sb2).1, hB0s h2B0, t, ht⟩
-    · let sy1 : DPrimeVert i := mkDPrime i (2 * i) (by omega) (by omega) (by omega)
-      let sy2 : DPrimeVert i := mkDPrime i (3 * i - 2) (by omega) (by omega) (by omega)
-      let sb1 : DPrimeVert i := mkDPrime i 1 (by omega) (by omega) (by omega)
-      let sv2 : DPrimeVert i := mkDPrime i (2 * i - 2) (by omega) (by omega) (by omega)
-      have hy1Y0 : (e sy1).1 ∈ Y0 := (hY0_part sy1).mpr (by dsimp [sy1, mkDPrime]; omega)
-      have hy2Y0 : (e sy2).1 ∈ Y0 := (hY0_part sy2).mpr (by dsimp [sy2, mkDPrime]; omega)
-      have hb1B0 : (e sb1).1 ∈ B0 := (hB0_part sb1).mpr (by dsimp [sb1, mkDPrime]; omega)
-      have hv2V0 : (e sv2).1 ∈ V0 := (hV0_part sv2).mpr ⟨by dsimp [sv2, mkDPrime]; omega, by dsimp [sv2, mkDPrime]; omega⟩
+    · let sy1 : q9 i := q51 i (2 * i) (by omega) (by omega) (by omega)
+      let sy2 : q9 i := q51 i (3 * i - 2) (by omega) (by omega) (by omega)
+      let sb1 : q9 i := q51 i 1 (by omega) (by omega) (by omega)
+      let sv2 : q9 i := q51 i (2 * i - 2) (by omega) (by omega) (by omega)
+      have hy1Y0 : (e sy1).1 ∈ Y0 := (hY0_part sy1).mpr (by dsimp [sy1, q51]; omega)
+      have hy2Y0 : (e sy2).1 ∈ Y0 := (hY0_part sy2).mpr (by dsimp [sy2, q51]; omega)
+      have hb1B0 : (e sb1).1 ∈ B0 := (hB0_part sb1).mpr (by dsimp [sb1, q51]; omega)
+      have hv2V0 : (e sv2).1 ∈ V0 := (hV0_part sv2).mpr ⟨by dsimp [sv2, q51]; omega, by dsimp [sv2, q51]; omega⟩
       refine ⟨(e sy1).1, hY0s hy1Y0, (e sy2).1, hY0s hy2Y0,
               (e sb1).1, hB0s hb1B0, (e sv2).1, hV0s hv2V0, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro b' hb'
@@ -3620,8 +3620,8 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
         rw [G.adj_comm, hrtw _, G.adj_comm]
         have hlt := (hB0_part (e.symm rw_)).mp (by simpa using hr)
         have hnz := (e.symm rw_).2.1
-        have ha : (andrasfai i).Adj sy1.1 (e.symm rw_).1 := by
-          rw [andrasfai_adj_iff]; dsimp [sy1, mkDPrime]; omega
+        have ha : (q6 i).Adj sy1.1 (e.symm rw_).1 := by
+          rw [q14]; dsimp [sy1, q51]; omega
         have := (hadj sy1 (e.symm rw_)).mp ha
         simpa [rw_] using this
       · intro v' hv'
@@ -3630,26 +3630,26 @@ theorem claim12_helper {V : Type*} [Fintype V] [DecidableEq V]
         rw [G.adj_comm, hrtw _, G.adj_comm]
         have hbd := (hV0_part (e.symm rw_)).mp (by simpa using hr)
         have hn2 := (e.symm rw_).2.2
-        have ha : (andrasfai i).Adj sy2.1 (e.symm rw_).1 := by
-          rw [andrasfai_adj_iff]; dsimp [sy2, mkDPrime]; omega
+        have ha : (q6 i).Adj sy2.1 (e.symm rw_).1 := by
+          rw [q14]; dsimp [sy2, q51]; omega
         have := (hadj sy2 (e.symm rw_)).mp ha
         simpa [rw_] using this
-      · exact (hadj sy1 sb1).mp (by change (andrasfai i).Adj sy1.1 sb1.1; rw [andrasfai_adj_iff]; dsimp [sy1, sb1, mkDPrime]; omega)
-      · exact (hadj sb1 sv2).mp (by change (andrasfai i).Adj sb1.1 sv2.1; rw [andrasfai_adj_iff]; dsimp [sb1, sv2, mkDPrime]; omega)
-      · exact (hadj sv2 sy2).mp (by change (andrasfai i).Adj sv2.1 sy2.1; rw [andrasfai_adj_iff]; dsimp [sv2, sy2, mkDPrime]; omega)
+      · exact (hadj sy1 sb1).mp (by change (q6 i).Adj sy1.1 sb1.1; rw [q14]; dsimp [sy1, sb1, q51]; omega)
+      · exact (hadj sb1 sv2).mp (by change (q6 i).Adj sb1.1 sv2.1; rw [q14]; dsimp [sb1, sv2, q51]; omega)
+      · exact (hadj sv2 sy2).mp (by change (q6 i).Adj sv2.1 sy2.1; rw [q14]; dsimp [sv2, sy2, q51]; omega)
       · intro h
-        have ha : (andrasfai i).Adj sy1.1 sv2.1 := (hadj sy1 sv2).mpr h
-        rw [andrasfai_adj_iff] at ha; dsimp [sy1, sv2, mkDPrime] at ha; omega
+        have ha : (q6 i).Adj sy1.1 sv2.1 := (hadj sy1 sv2).mpr h
+        rw [q14] at ha; dsimp [sy1, sv2, q51] at ha; omega
       · intro h
-        have ha : (andrasfai i).Adj sy2.1 sb1.1 := (hadj sy2 sb1).mpr h
-        rw [andrasfai_adj_iff] at ha; dsimp [sy2, sb1, mkDPrime] at ha; omega
+        have ha : (q6 i).Adj sy2.1 sb1.1 := (hadj sy2 sb1).mpr h
+        rw [q14] at ha; dsimp [sy2, sb1, q51] at ha; omega
       · intro heq
-        have := congrArg (fun p : DPrimeVert i => p.1.val) (e.injective (Subtype.ext heq))
-        dsimp [sy1, sy2, mkDPrime] at this; omega
+        have := congrArg (fun p : q9 i => p.1.val) (e.injective (Subtype.ext heq))
+        dsimp [sy1, sy2, q51] at this; omega
 
-/-! ### Helper 2b (`claim13_xyz_helper`) -/
+/-! ### Helper 2b (`q103`) -/
 
-theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
+theorem q103 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (X Y Z : Finset V)
     (hM : MaxSimpleTripartite G X Y Z)
     (htri : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w)
@@ -3668,7 +3668,7 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
            (∀ z ∈ Z, G.Adj y1 z) ∧ (∀ z ∈ Z, ¬ G.Adj y2 z) ∧
            G.Adj y1 x2 ∧ G.Adj x1 y2 ∧ ¬ G.Adj x1 y1)))) := by
   obtain ⟨X0, Y0, Z0, hX0s, hY0s, hZ0s, hX0c, hY0c, hZ0c, hX0tf, hY0tf, hZ0tf, hrest⟩ :=
-    tripartite_quotient G X Y Z hM htri
+    q98 G X Y Z hM htri
   let W := {u : V // u ∈ X0 ∪ Y0 ∪ Z0}
   let X0' : Finset W := Finset.univ.filter (fun u => u.1 ∈ X0)
   let Y0' : Finset W := Finset.univ.filter (fun u => u.1 ∈ Y0)
@@ -3722,23 +3722,23 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
                       ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> assumption
   rcases hiso with hG | hGP | hGDP
   · -- Case Gamma_i: must have i = 2 and R = Z0'
-    have hG2 : IsoGamma (G.comap Subtype.val) X0' Y0' Z0' 2 := by
+    have hG2 : q64 (G.comap Subtype.val) X0' Y0' Z0' 2 := by
       rcases hG with ⟨hi, e, hadj, hpart⟩
       have hi2 : 2 ≤ i := by
         obtain ⟨r, hr⟩ := hRne
-        have h2 := (andrasfaiPart_eq_two_iff i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
+        have h2 := (q17 i (e.symm r)).mp ((hpart (e.symm r)).2.2.mp (by simpa using hr))
         have := (e.symm r).isLt; omega
       have hP_two : ∃ u ∈ P, ∃ v ∈ P, u ≠ v := by
         let s0 : Fin (3 * i - 1) := ⟨0, by omega⟩
         let s1 : Fin (3 * i - 1) := ⟨1, by omega⟩
-        exact ⟨e s0, (hpart s0).1.mpr ((andrasfaiPart_eq_zero_iff i s0).mpr (by dsimp [s0]; omega)),
-               e s1, (hpart s1).1.mpr ((andrasfaiPart_eq_zero_iff i s1).mpr (by dsimp [s1]; omega)),
+        exact ⟨e s0, (hpart s0).1.mpr ((q15 i s0).mpr (by dsimp [s0]; omega)),
+               e s1, (hpart s1).1.mpr ((q15 i s1).mpr (by dsimp [s1]; omega)),
                fun heq => by have := congrArg Fin.val (e.injective heq); dsimp [s0, s1] at this; omega⟩
       have hQ_two : ∃ u ∈ Q, ∃ v ∈ Q, u ≠ v := by
         let s0 : Fin (3 * i - 1) := ⟨i, by omega⟩
         let s1 : Fin (3 * i - 1) := ⟨i + 1, by omega⟩
-        exact ⟨e s0, (hpart s0).2.1.mpr ((andrasfaiPart_eq_one_iff i s0).mpr ⟨by dsimp [s0]; omega, by dsimp [s0]; omega⟩),
-               e s1, (hpart s1).2.1.mpr ((andrasfaiPart_eq_one_iff i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩),
+        exact ⟨e s0, (hpart s0).2.1.mpr ((q16 i s0).mpr ⟨by dsimp [s0]; omega, by dsimp [s0]; omega⟩),
+               e s1, (hpart s1).2.1.mpr ((q16 i s1).mpr ⟨by dsimp [s1]; omega, by dsimp [s1]; omega⟩),
                fun heq => by have := congrArg Fin.val (e.injective heq); dsimp [s0, s1] at this; omega⟩
       have hRZ : R = Z0' ∧ ((P = X0' ∧ Q = Y0') ∨ (P = Y0' ∧ Q = X0')) := by
         rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
@@ -3754,15 +3754,15 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
         have hi3 : 3 ≤ i := by omega
         let s0 : Fin (3 * i - 1) := ⟨2 * i, by omega⟩
         let s1 : Fin (3 * i - 1) := ⟨2 * i + 1, by omega⟩
-        have h0R : e s0 ∈ R := (hpart s0).2.2.mpr ((andrasfaiPart_eq_two_iff i s0).mpr (by dsimp [s0]; omega))
-        have h1R : e s1 ∈ R := (hpart s1).2.2.mpr ((andrasfaiPart_eq_two_iff i s1).mpr (by dsimp [s1]; omega))
+        have h0R : e s0 ∈ R := (hpart s0).2.2.mpr ((q17 i s0).mpr (by dsimp [s0]; omega))
+        have h1R : e s1 ∈ R := (hpart s1).2.2.mpr ((q17 i s1).mpr (by dsimp [s1]; omega))
         have heq := hZ0_sub (e s0) (hRZ.1 ▸ h0R) (e s1) (hRZ.1 ▸ h1R)
         have := congrArg Fin.val (e.injective heq)
         dsimp [s0, s1] at this; omega
       subst hi_eq
       rcases hRZ with ⟨rfl, ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩⟩
       · exact ⟨hi, e, hadj, hpart⟩
-      · exact IsoGamma_swap01 ⟨hi, e, hadj, hpart⟩
+      · exact q68 ⟨hi, e, hadj, hpart⟩
     rcases hG2 with ⟨_, e, hadj, hpart⟩
     let s0 : Fin 5 := ⟨0, by omega⟩
     let s1 : Fin 5 := ⟨1, by omega⟩
@@ -3771,15 +3771,15 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
     let s4 : Fin 5 := ⟨4, by omega⟩
     have hX_part : ∀ s : Fin 5, (e s).1 ∈ X ↔ s.val < 2 := fun s => by
       have := (hpart s).1
-      simp only [X0', Finset.mem_filter, Finset.mem_univ, true_and, hX0_eq, andrasfaiPart_eq_zero_iff] at this
+      simp only [X0', Finset.mem_filter, Finset.mem_univ, true_and, hX0_eq, q15] at this
       exact this
     have hY0_part : ∀ s : Fin 5, (e s).1 ∈ Y0 ↔ 2 ≤ s.val ∧ s.val < 4 := fun s => by
       have := (hpart s).2.1
-      simp only [Y0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_one_iff] at this
+      simp only [Y0', Finset.mem_filter, Finset.mem_univ, true_and, q16] at this
       exact this
     have hZ0_part : ∀ s : Fin 5, (e s).1 ∈ Z0 ↔ 4 ≤ s.val := fun s => by
       have := (hpart s).2.2
-      simp only [Z0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_two_iff] at this
+      simp only [Z0', Finset.mem_filter, Finset.mem_univ, true_and, q17] at this
       exact this
     have hx1X : (e s1).1 ∈ X := (hX_part s1).mpr (by decide)
     have hx2X : (e s0).1 ∈ X := (hX_part s0).mpr (by decide)
@@ -3815,18 +3815,18 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
         · exact hx2X
     · intro z hz
       rw [G.adj_comm, hZ_eq z hz, G.adj_comm]
-      exact (hadj s1 s4).mp (by rw [andrasfai_adj_iff]; decide)
+      exact (hadj s1 s4).mp (by rw [q14]; decide)
     · intro z hz h
       rw [G.adj_comm, hZ_eq z hz, G.adj_comm] at h
       have ha := (hadj s0 s4).mpr h
-      rw [andrasfai_adj_iff] at ha; revert ha; decide
+      rw [q14] at ha; revert ha; decide
     · intro y hy
       obtain ⟨r, hr, hrtw⟩ := hY0c y hy
       rw [G.adj_comm, hrtw, G.adj_comm]
       let rw_ : W := ⟨r, Finset.mem_union_left _ (Finset.mem_union_right _ hr)⟩
       have hbd := (hY0_part (e.symm rw_)).mp (by simpa using hr)
-      have ha : (andrasfai 2).Adj s0 (e.symm rw_) := by
-        rw [andrasfai_adj_iff]; dsimp [s0]; omega
+      have ha : (q6 2).Adj s0 (e.symm rw_) := by
+        rw [q14]; dsimp [s0]; omega
       have := (hadj s0 (e.symm rw_)).mp ha
       simpa [rw_] using this
     · have hne : (e s2).1 ≠ (e s3).1 := fun heq => by
@@ -3865,44 +3865,44 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
           · exact hY0s hy2Y0
       · intro z hz
         rw [G.adj_comm, hZ_eq z hz, G.adj_comm]
-        exact (hadj s2 s4).mp (by rw [andrasfai_adj_iff]; decide)
+        exact (hadj s2 s4).mp (by rw [q14]; decide)
       · intro z hz h
         rw [G.adj_comm, hZ_eq z hz, G.adj_comm] at h
         have ha := (hadj s3 s4).mpr h
-        rw [andrasfai_adj_iff] at ha; revert ha; decide
-      · exact (hadj s2 s0).mp (by rw [andrasfai_adj_iff]; decide)
-      · exact (hadj s1 s3).mp (by rw [andrasfai_adj_iff]; decide)
+        rw [q14] at ha; revert ha; decide
+      · exact (hadj s2 s0).mp (by rw [q14]; decide)
+      · exact (hadj s1 s3).mp (by rw [q14]; decide)
       · intro h
         have ha := (hadj s1 s2).mpr h
-        rw [andrasfai_adj_iff] at ha; revert ha; decide
+        rw [q14] at ha; revert ha; decide
   · -- Case Gamma'_i: must have i = 2 and P = X0'
-    have hGP2 : IsoGammaPrime (G.comap Subtype.val) X0' Y0' Z0' 2 := by
+    have hGP2 : q65 (G.comap Subtype.val) X0' Y0' Z0' 2 := by
       rcases hGP with ⟨hi, e, hadj, hpart⟩
       have hi2 : 2 ≤ i := by
         obtain ⟨q, hq⟩ := hQne
-        have h1 := (andrasfaiPart_eq_one_iff i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
+        have h1 := (q16 i (e.symm q).1).mp ((hpart (e.symm q)).2.1.mp (by simpa using hq))
         have h2 := (e.symm q).2; omega
       have hi_eq : i = 2 := by
         by_contra hne2
         have hi3 : 3 ≤ i := by omega
         have hP_two : ∃ u ∈ P, ∃ v ∈ P, u ≠ v := by
-          let s0 : PrimeVert i := mkPrime i 0 (by omega) (by omega)
-          let s1 : PrimeVert i := mkPrime i 1 (by omega) (by omega)
-          exact ⟨e s0, (hpart s0).1.mpr ((andrasfaiPart_eq_zero_iff i s0.1).mpr (by dsimp [s0, mkPrime]; omega)),
-                 e s1, (hpart s1).1.mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkPrime]; omega)),
-                 fun heq => by have := congrArg (fun p : PrimeVert i => p.1.val) (e.injective heq); dsimp [s0, s1, mkPrime] at this; omega⟩
+          let s0 : q8 i := q50 i 0 (by omega) (by omega)
+          let s1 : q8 i := q50 i 1 (by omega) (by omega)
+          exact ⟨e s0, (hpart s0).1.mpr ((q15 i s0.1).mpr (by dsimp [s0, q50]; omega)),
+                 e s1, (hpart s1).1.mpr ((q15 i s1.1).mpr (by dsimp [s1, q50]; omega)),
+                 fun heq => by have := congrArg (fun p : q8 i => p.1.val) (e.injective heq); dsimp [s0, s1, q50] at this; omega⟩
         have hQ_two : ∃ u ∈ Q, ∃ v ∈ Q, u ≠ v := by
-          let s0 : PrimeVert i := mkPrime i i (by omega) (by omega)
-          let s1 : PrimeVert i := mkPrime i (i + 1) (by omega) (by omega)
-          exact ⟨e s0, (hpart s0).2.1.mpr ((andrasfaiPart_eq_one_iff i s0.1).mpr ⟨by dsimp [s0, mkPrime]; omega, by dsimp [s0, mkPrime]; omega⟩),
-                 e s1, (hpart s1).2.1.mpr ((andrasfaiPart_eq_one_iff i s1.1).mpr ⟨by dsimp [s1, mkPrime]; omega, by dsimp [s1, mkPrime]; omega⟩),
-                 fun heq => by have := congrArg (fun p : PrimeVert i => p.1.val) (e.injective heq); dsimp [s0, s1, mkPrime] at this; omega⟩
+          let s0 : q8 i := q50 i i (by omega) (by omega)
+          let s1 : q8 i := q50 i (i + 1) (by omega) (by omega)
+          exact ⟨e s0, (hpart s0).2.1.mpr ((q16 i s0.1).mpr ⟨by dsimp [s0, q50]; omega, by dsimp [s0, q50]; omega⟩),
+                 e s1, (hpart s1).2.1.mpr ((q16 i s1.1).mpr ⟨by dsimp [s1, q50]; omega, by dsimp [s1, q50]; omega⟩),
+                 fun heq => by have := congrArg (fun p : q8 i => p.1.val) (e.injective heq); dsimp [s0, s1, q50] at this; omega⟩
         have hR_two : ∃ u ∈ R, ∃ v ∈ R, u ≠ v := by
-          let s0 : PrimeVert i := mkPrime i (2 * i) (by omega) (by omega)
-          let s1 : PrimeVert i := mkPrime i (2 * i + 1) (by omega) (by omega)
-          exact ⟨e s0, (hpart s0).2.2.mpr ((andrasfaiPart_eq_two_iff i s0.1).mpr (by dsimp [s0, mkPrime]; omega)),
-                 e s1, (hpart s1).2.2.mpr ((andrasfaiPart_eq_two_iff i s1.1).mpr (by dsimp [s1, mkPrime]; omega)),
-                 fun heq => by have := congrArg (fun p : PrimeVert i => p.1.val) (e.injective heq); dsimp [s0, s1, mkPrime] at this; omega⟩
+          let s0 : q8 i := q50 i (2 * i) (by omega) (by omega)
+          let s1 : q8 i := q50 i (2 * i + 1) (by omega) (by omega)
+          exact ⟨e s0, (hpart s0).2.2.mpr ((q17 i s0.1).mpr (by dsimp [s0, q50]; omega)),
+                 e s1, (hpart s1).2.2.mpr ((q17 i s1.1).mpr (by dsimp [s1, q50]; omega)),
+                 fun heq => by have := congrArg (fun p : q8 i => p.1.val) (e.injective heq); dsimp [s0, s1, q50] at this; omega⟩
         rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                           ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
         · obtain ⟨u, hu, v, hv, hne⟩ := hR_two; exact hne (hZ0_sub u hu v hv)
@@ -3913,53 +3913,53 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
         · obtain ⟨u, hu, v, hv, hne⟩ := hP_two; exact hne (hZ0_sub u hu v hv)
       subst hi_eq
       have hQ_sub : ∀ u ∈ Q, ∀ v ∈ Q, u = v := fun u hu v hv => by
-        have h1 := (andrasfaiPart_eq_one_iff 2 (e.symm u).1).mp ((hpart (e.symm u)).2.1.mp (by simpa using hu))
-        have h2 := (andrasfaiPart_eq_one_iff 2 (e.symm v).1).mp ((hpart (e.symm v)).2.1.mp (by simpa using hv))
+        have h1 := (q16 2 (e.symm u).1).mp ((hpart (e.symm u)).2.1.mp (by simpa using hu))
+        have h2 := (q16 2 (e.symm v).1).mp ((hpart (e.symm v)).2.1.mp (by simpa using hv))
         have hu2 := (e.symm u).2; have hv2 := (e.symm v).2
         have heq : e.symm u = e.symm v := Subtype.ext (Fin.ext (by omega))
         exact e.symm.injective heq
       have hR_sub : ∀ u ∈ R, ∀ v ∈ R, u = v := fun u hu v hv => by
-        have h1 := (andrasfaiPart_eq_two_iff 2 (e.symm u).1).mp ((hpart (e.symm u)).2.2.mp (by simpa using hu))
-        have h2 := (andrasfaiPart_eq_two_iff 2 (e.symm v).1).mp ((hpart (e.symm v)).2.2.mp (by simpa using hv))
+        have h1 := (q17 2 (e.symm u).1).mp ((hpart (e.symm u)).2.2.mp (by simpa using hu))
+        have h2 := (q17 2 (e.symm v).1).mp ((hpart (e.symm v)).2.2.mp (by simpa using hv))
         have huL := (e.symm u).1.isLt; have hvL := (e.symm v).1.isLt
         have heq : e.symm u = e.symm v := Subtype.ext (Fin.ext (by omega))
         exact e.symm.injective heq
       rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · exact ⟨hi, e, hadj, hpart⟩
-      · exact IsoGammaPrime_swap12 ⟨hi, e, hadj, hpart⟩
+      · exact q70 ⟨hi, e, hadj, hpart⟩
       · obtain ⟨u, hu, v, hv, hne⟩ := hX0_two; exact (hne (hQ_sub u hu v hv)).elim
       · obtain ⟨u, hu, v, hv, hne⟩ := hX0_two; exact (hne (hR_sub u hu v hv)).elim
       · obtain ⟨u, hu, v, hv, hne⟩ := hX0_two; exact (hne (hQ_sub u hu v hv)).elim
       · obtain ⟨u, hu, v, hv, hne⟩ := hX0_two; exact (hne (hR_sub u hu v hv)).elim
     rcases hGP2 with ⟨_, e, hadj, hpart⟩
-    let s0 : PrimeVert 2 := mkPrime 2 0 (by omega) (by omega)
-    let s1 : PrimeVert 2 := mkPrime 2 1 (by omega) (by omega)
-    let s2 : PrimeVert 2 := mkPrime 2 2 (by omega) (by omega)
-    let s4 : PrimeVert 2 := mkPrime 2 4 (by omega) (by omega)
-    have hX_part : ∀ s : PrimeVert 2, (e s).1 ∈ X ↔ s.1.val < 2 := fun s => by
+    let s0 : q8 2 := q50 2 0 (by omega) (by omega)
+    let s1 : q8 2 := q50 2 1 (by omega) (by omega)
+    let s2 : q8 2 := q50 2 2 (by omega) (by omega)
+    let s4 : q8 2 := q50 2 4 (by omega) (by omega)
+    have hX_part : ∀ s : q8 2, (e s).1 ∈ X ↔ s.1.val < 2 := fun s => by
       have := (hpart s).1
-      simp only [X0', Finset.mem_filter, Finset.mem_univ, true_and, hX0_eq, andrasfaiPart_eq_zero_iff] at this
+      simp only [X0', Finset.mem_filter, Finset.mem_univ, true_and, hX0_eq, q15] at this
       exact this
-    have hY0_part : ∀ s : PrimeVert 2, (e s).1 ∈ Y0 ↔ 2 ≤ s.1.val ∧ s.1.val < 4 := fun s => by
+    have hY0_part : ∀ s : q8 2, (e s).1 ∈ Y0 ↔ 2 ≤ s.1.val ∧ s.1.val < 4 := fun s => by
       have := (hpart s).2.1
-      simp only [Y0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_one_iff] at this
+      simp only [Y0', Finset.mem_filter, Finset.mem_univ, true_and, q16] at this
       exact this
-    have hZ0_part : ∀ s : PrimeVert 2, (e s).1 ∈ Z0 ↔ 4 ≤ s.1.val := fun s => by
+    have hZ0_part : ∀ s : q8 2, (e s).1 ∈ Z0 ↔ 4 ≤ s.1.val := fun s => by
       have := (hpart s).2.2
-      simp only [Z0', Finset.mem_filter, Finset.mem_univ, true_and, andrasfaiPart_eq_two_iff] at this
+      simp only [Z0', Finset.mem_filter, Finset.mem_univ, true_and, q17] at this
       exact this
-    have hx1X : (e s1).1 ∈ X := (hX_part s1).mpr (by dsimp [s1, mkPrime]; omega)
-    have hx2X : (e s0).1 ∈ X := (hX_part s0).mpr (by dsimp [s0, mkPrime]; omega)
-    have hy2Y0 : (e s2).1 ∈ Y0 := (hY0_part s2).mpr (by dsimp [s2, mkPrime]; omega)
-    have hz4Z0 : (e s4).1 ∈ Z0 := (hZ0_part s4).mpr (by dsimp [s4, mkPrime]; omega)
+    have hx1X : (e s1).1 ∈ X := (hX_part s1).mpr (by dsimp [s1, q50]; omega)
+    have hx2X : (e s0).1 ∈ X := (hX_part s0).mpr (by dsimp [s0, q50]; omega)
+    have hy2Y0 : (e s2).1 ∈ Y0 := (hY0_part s2).mpr (by dsimp [s2, q50]; omega)
+    have hz4Z0 : (e s4).1 ∈ Z0 := (hZ0_part s4).mpr (by dsimp [s4, q50]; omega)
     have hY_eq : ∀ y ∈ Y, ∀ t, G.Adj y t ↔ G.Adj (e s2).1 t := by
       intro y hy t
       obtain ⟨r, hr, hrtw⟩ := hY0c y hy
       let rw_ : W := ⟨r, Finset.mem_union_left _ (Finset.mem_union_right _ hr)⟩
       have hbd := (hY0_part (e.symm rw_)).mp (by simpa using hr)
       have hn3 := (e.symm rw_).2
-      have heq : e.symm rw_ = s2 := Subtype.ext (Fin.ext (by dsimp [s2, mkPrime]; omega))
+      have heq : e.symm rw_ = s2 := Subtype.ext (Fin.ext (by dsimp [s2, q50]; omega))
       have hreq : r = (e s2).1 := (congrArg Subtype.val (by simpa [heq] using e.apply_symm_apply rw_)).symm
       rw [hrtw t, hreq]
     have hZ_eq : ∀ z ∈ Z, ∀ t, G.Adj z t ↔ G.Adj (e s4).1 t := by
@@ -3969,8 +3969,8 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
       rw [hrtw t, this]
     refine ⟨(e s1).1, hx1X, (e s0).1, hx2X, ?_, ?_, ?_, ?_, ?_, Or.inl ⟨?_, ?_, ?_⟩⟩
     · intro heq
-      have := congrArg (fun p : PrimeVert 2 => p.1.val) (e.injective (Subtype.ext heq))
-      dsimp [s1, s0, mkPrime] at this; omega
+      have := congrArg (fun p : q8 2 => p.1.val) (e.injective (Subtype.ext heq))
+      dsimp [s1, s0, q50] at this; omega
     · ext x
       simp only [Finset.mem_insert, Finset.mem_singleton]
       constructor
@@ -3980,8 +3980,8 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
         have hlt := (hX_part (e.symm xw)).mp (by simpa using hx)
         have hcases : e.symm xw = s1 ∨ e.symm xw = s0 := by
           by_cases h0 : (e.symm xw).1.val = 0
-          · right; exact Subtype.ext (Fin.ext (by dsimp [s0, mkPrime]; omega))
-          · left; exact Subtype.ext (Fin.ext (by dsimp [s1, mkPrime]; omega))
+          · right; exact Subtype.ext (Fin.ext (by dsimp [s0, q50]; omega))
+          · left; exact Subtype.ext (Fin.ext (by dsimp [s1, q50]; omega))
         rcases hcases with h | h
         · left; exact (congrArg Subtype.val (by simpa [h] using e.apply_symm_apply xw)).symm
         · right; exact (congrArg Subtype.val (by simpa [h] using e.apply_symm_apply xw)).symm
@@ -3990,46 +3990,46 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
         · exact hx2X
     · intro z hz
       rw [G.adj_comm, hZ_eq z hz, G.adj_comm]
-      exact (hadj s1 s4).mp (by change (andrasfai 2).Adj s1.1 s4.1; rw [andrasfai_adj_iff]; dsimp [s1, s4, mkPrime]; omega)
+      exact (hadj s1 s4).mp (by change (q6 2).Adj s1.1 s4.1; rw [q14]; dsimp [s1, s4, q50]; omega)
     · intro z hz h
       rw [G.adj_comm, hZ_eq z hz, G.adj_comm] at h
-      have ha : (andrasfai 2).Adj s0.1 s4.1 := (hadj s0 s4).mpr h
-      rw [andrasfai_adj_iff] at ha; dsimp [s0, s4, mkPrime] at ha; omega
+      have ha : (q6 2).Adj s0.1 s4.1 := (hadj s0 s4).mpr h
+      rw [q14] at ha; dsimp [s0, s4, q50] at ha; omega
     · intro y hy
       rw [G.adj_comm, hY_eq y hy, G.adj_comm]
-      exact (hadj s0 s2).mp (by change (andrasfai 2).Adj s0.1 s2.1; rw [andrasfai_adj_iff]; dsimp [s0, s2, mkPrime]; omega)
+      exact (hadj s0 s2).mp (by change (q6 2).Adj s0.1 s2.1; rw [q14]; dsimp [s0, s2, q50]; omega)
     · intro y hy h
       rw [G.adj_comm, hY_eq y hy, G.adj_comm] at h
-      have ha : (andrasfai 2).Adj s1.1 s2.1 := (hadj s1 s2).mpr h
-      rw [andrasfai_adj_iff] at ha; dsimp [s1, s2, mkPrime] at ha; omega
+      have ha : (q6 2).Adj s1.1 s2.1 := (hadj s1 s2).mpr h
+      rw [q14] at ha; dsimp [s1, s2, q50] at ha; omega
     · intro y hy z hz
       rw [hY_eq y hy, G.adj_comm, hZ_eq z hz, G.adj_comm]
-      exact (hadj s2 s4).mp (by change (andrasfai 2).Adj s2.1 s4.1; rw [andrasfai_adj_iff]; dsimp [s2, s4, mkPrime]; omega)
+      exact (hadj s2 s4).mp (by change (q6 2).Adj s2.1 s4.1; rw [q14]; dsimp [s2, s4, q50]; omega)
     · intro y1 hy1 y2 hy2 t
       rw [hY_eq y1 hy1, hY_eq y2 hy2]
   · -- Case Gamma''_i: impossible since all 3 parts have equal size (all 1 or all ≥ 2)
     exfalso
-    have hi2 : 2 ≤ i := dprime_two_le_of_nonempty _ P Q R i hGDP hPne
+    have hi2 : 2 ≤ i := q95 _ P Q R i hGDP hPne
     rcases hGDP with ⟨_, e, _, hpart⟩
     by_cases hi3 : 3 ≤ i
     · have hP_two : ∃ u ∈ P, ∃ v ∈ P, u ≠ v := by
-        let s0 : DPrimeVert i := mkDPrime i 1 (by omega) (by omega) (by omega)
-        let s1 : DPrimeVert i := mkDPrime i 2 (by omega) (by omega) (by omega)
-        exact ⟨e s0, (hpart s0).1.mpr ((andrasfaiPart_eq_zero_iff i s0.1).mpr (by dsimp [s0, mkDPrime]; omega)),
-               e s1, (hpart s1).1.mpr ((andrasfaiPart_eq_zero_iff i s1.1).mpr (by dsimp [s1, mkDPrime]; omega)),
-               fun heq => by have := congrArg (fun p : DPrimeVert i => p.1.val) (e.injective heq); dsimp [s0, s1, mkDPrime] at this; omega⟩
+        let s0 : q9 i := q51 i 1 (by omega) (by omega) (by omega)
+        let s1 : q9 i := q51 i 2 (by omega) (by omega) (by omega)
+        exact ⟨e s0, (hpart s0).1.mpr ((q15 i s0.1).mpr (by dsimp [s0, q51]; omega)),
+               e s1, (hpart s1).1.mpr ((q15 i s1.1).mpr (by dsimp [s1, q51]; omega)),
+               fun heq => by have := congrArg (fun p : q9 i => p.1.val) (e.injective heq); dsimp [s0, s1, q51] at this; omega⟩
       have hQ_two : ∃ u ∈ Q, ∃ v ∈ Q, u ≠ v := by
-        let s0 : DPrimeVert i := mkDPrime i i (by omega) (by omega) (by omega)
-        let s1 : DPrimeVert i := mkDPrime i (i + 1) (by omega) (by omega) (by omega)
-        exact ⟨e s0, (hpart s0).2.1.mpr ((andrasfaiPart_eq_one_iff i s0.1).mpr ⟨by dsimp [s0, mkDPrime]; omega, by dsimp [s0, mkDPrime]; omega⟩),
-               e s1, (hpart s1).2.1.mpr ((andrasfaiPart_eq_one_iff i s1.1).mpr ⟨by dsimp [s1, mkDPrime]; omega, by dsimp [s1, mkDPrime]; omega⟩),
-               fun heq => by have := congrArg (fun p : DPrimeVert i => p.1.val) (e.injective heq); dsimp [s0, s1, mkDPrime] at this; omega⟩
+        let s0 : q9 i := q51 i i (by omega) (by omega) (by omega)
+        let s1 : q9 i := q51 i (i + 1) (by omega) (by omega) (by omega)
+        exact ⟨e s0, (hpart s0).2.1.mpr ((q16 i s0.1).mpr ⟨by dsimp [s0, q51]; omega, by dsimp [s0, q51]; omega⟩),
+               e s1, (hpart s1).2.1.mpr ((q16 i s1.1).mpr ⟨by dsimp [s1, q51]; omega, by dsimp [s1, q51]; omega⟩),
+               fun heq => by have := congrArg (fun p : q9 i => p.1.val) (e.injective heq); dsimp [s0, s1, q51] at this; omega⟩
       have hR_two : ∃ u ∈ R, ∃ v ∈ R, u ≠ v := by
-        let s0 : DPrimeVert i := mkDPrime i (2 * i) (by omega) (by omega) (by omega)
-        let s1 : DPrimeVert i := mkDPrime i (2 * i + 1) (by omega) (by omega) (by omega)
-        exact ⟨e s0, (hpart s0).2.2.mpr ((andrasfaiPart_eq_two_iff i s0.1).mpr (by dsimp [s0, mkDPrime]; omega)),
-               e s1, (hpart s1).2.2.mpr ((andrasfaiPart_eq_two_iff i s1.1).mpr (by dsimp [s1, mkDPrime]; omega)),
-               fun heq => by have := congrArg (fun p : DPrimeVert i => p.1.val) (e.injective heq); dsimp [s0, s1, mkDPrime] at this; omega⟩
+        let s0 : q9 i := q51 i (2 * i) (by omega) (by omega) (by omega)
+        let s1 : q9 i := q51 i (2 * i + 1) (by omega) (by omega) (by omega)
+        exact ⟨e s0, (hpart s0).2.2.mpr ((q17 i s0.1).mpr (by dsimp [s0, q51]; omega)),
+               e s1, (hpart s1).2.2.mpr ((q17 i s1.1).mpr (by dsimp [s1, q51]; omega)),
+               fun heq => by have := congrArg (fun p : q9 i => p.1.val) (e.injective heq); dsimp [s0, s1, q51] at this; omega⟩
       rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                         ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
       · obtain ⟨u, hu, v, hv, hne⟩ := hR_two; exact hne (hZ0_sub u hu v hv)
@@ -4041,18 +4041,18 @@ theorem claim13_xyz_helper {V : Type*} [Fintype V] [DecidableEq V]
     · have hi_eq : i = 2 := by omega
       subst hi_eq
       have hP_sub : ∀ u ∈ P, ∀ v ∈ P, u = v := fun u hu v hv => by
-        have h1 := (andrasfaiPart_eq_zero_iff 2 (e.symm u).1).mp ((hpart (e.symm u)).1.mp (by simpa using hu))
-        have h2 := (andrasfaiPart_eq_zero_iff 2 (e.symm v).1).mp ((hpart (e.symm v)).1.mp (by simpa using hv))
+        have h1 := (q15 2 (e.symm u).1).mp ((hpart (e.symm u)).1.mp (by simpa using hu))
+        have h2 := (q15 2 (e.symm v).1).mp ((hpart (e.symm v)).1.mp (by simpa using hv))
         have hu0 := (e.symm u).2.1; have hv0 := (e.symm v).2.1
         exact e.symm.injective (Subtype.ext (Fin.ext (by omega)))
       have hQ_sub : ∀ u ∈ Q, ∀ v ∈ Q, u = v := fun u hu v hv => by
-        have h1 := (andrasfaiPart_eq_one_iff 2 (e.symm u).1).mp ((hpart (e.symm u)).2.1.mp (by simpa using hu))
-        have h2 := (andrasfaiPart_eq_one_iff 2 (e.symm v).1).mp ((hpart (e.symm v)).2.1.mp (by simpa using hv))
+        have h1 := (q16 2 (e.symm u).1).mp ((hpart (e.symm u)).2.1.mp (by simpa using hu))
+        have h2 := (q16 2 (e.symm v).1).mp ((hpart (e.symm v)).2.1.mp (by simpa using hv))
         have hu2 := (e.symm u).2.2; have hv2 := (e.symm v).2.2
         exact e.symm.injective (Subtype.ext (Fin.ext (by omega)))
       have hR_sub : ∀ u ∈ R, ∀ v ∈ R, u = v := fun u hu v hv => by
-        have h1 := (andrasfaiPart_eq_two_iff 2 (e.symm u).1).mp ((hpart (e.symm u)).2.2.mp (by simpa using hu))
-        have h2 := (andrasfaiPart_eq_two_iff 2 (e.symm v).1).mp ((hpart (e.symm v)).2.2.mp (by simpa using hv))
+        have h1 := (q17 2 (e.symm u).1).mp ((hpart (e.symm u)).2.2.mp (by simpa using hu))
+        have h2 := (q17 2 (e.symm v).1).mp ((hpart (e.symm v)).2.2.mp (by simpa using hv))
         have huL := (e.symm u).1.isLt; have hvL := (e.symm v).1.isLt
         exact e.symm.injective (Subtype.ext (Fin.ext (by omega)))
       obtain ⟨u, hu, v, hv, hne⟩ := hX0_two
@@ -4074,7 +4074,7 @@ open Oe182084_Defs SimpleGraph
 
 /-! ### Part 1: Quotient reduction from Admissible to RegGood -/
 
-private lemma tri_free_of_girth_eq_four {V : Type*} {G : SimpleGraph V}
+private lemma q104 {V : Type*} {G : SimpleGraph V}
     (hg : G.girth = 4) : ∀ u v w, G.Adj u v → G.Adj v w → ¬ G.Adj u w := by
   intro u v w huv hvw huw
   have hne_uv : u ≠ v := G.ne_of_adj huv
@@ -4107,7 +4107,7 @@ private lemma tri_free_of_girth_eq_four {V : Type*} {G : SimpleGraph V}
     exact ENat.toNat_le_of_le_natCast heg
   omega
 
-private lemma max_tri_free_of_diam_eq_two {V : Type*} {G : SimpleGraph V}
+private lemma q105 {V : Type*} {G : SimpleGraph V}
     (hd : G.diam = 2) : ∀ u v, u ≠ v → ¬ G.Adj u v → ∃ w, G.Adj w u ∧ G.Adj w v := by
   intro u v huv hna
   have hed_ne : G.ediam ≠ ⊤ := by
@@ -4132,7 +4132,7 @@ private lemma max_tri_free_of_diam_eq_two {V : Type*} {G : SimpleGraph V}
         simp only [Walk.length_cons] at hp
         omega
 
-theorem regGood_of_admissible {n N : ℕ} (hn : 3 ≤ n)
+theorem q106 {n N : ℕ} (hn : 3 ≤ n)
     (hadm : OMA.S_oeis_a182084.Admissible n N) (hdense : N < 3 * n) :
     ∃ (V0 : Type) (_ : Fintype V0) (_ : DecidableEq V0)
       (G0 : SimpleGraph V0) (_ : DecidableRel G0.Adj) (m : V0 → ℕ),
@@ -4141,9 +4141,9 @@ theorem regGood_of_admissible {n N : ℕ} (hn : 3 ≤ n)
   rcases hadm with ⟨G, hdecG, hreg, hnonbip, hdiam, hgirth⟩
   classical
   have htri : ∀ u v w : Fin N, G.Adj u v → G.Adj v w → ¬ G.Adj u w :=
-    tri_free_of_girth_eq_four hgirth
+    q104 hgirth
   have hmax : ∀ u v : Fin N, u ≠ v → ¬ G.Adj u v → ∃ w, G.Adj w u ∧ G.Adj w v :=
-    max_tri_free_of_diam_eq_two hdiam
+    q105 hdiam
   let twin : Fin N → Fin N → Prop := fun u v => ∀ w, G.Adj u w ↔ G.Adj v w
   have htwin_refl : ∀ u, twin u u := fun u w => Iff.rfl
   have htwin_symm : ∀ {u v}, twin u v → twin v u := fun h w => (h w).symm
@@ -4241,9 +4241,9 @@ theorem regGood_of_admissible {n N : ℕ} (hn : 3 ≤ n)
       rw [G.adj_comm, ← hrep_twin t u.1, G.adj_comm]
       exact ht
 
-/-! ### Part 2: Double counting (`dp_k`) and 6-cycle domination (`c6_dom_three`) -/
+/-! ### Part 2: Double counting (`q107`) and 6-cycle domination (`q108`) -/
 
-theorem dp_k {V : Type*} [Fintype V] [DecidableEq V]
+theorem q107 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (k : ℕ) (hk : 1 ≤ k) (f : Fin (3 * k) → V) :
     ∃ t : V, k + 1 ≤ (Finset.univ.filter (fun j : Fin (3 * k) => G.Adj t (f j))).card := by
@@ -4279,13 +4279,13 @@ theorem dp_k {V : Type*} [Fintype V] [DecidableEq V]
   have := h.dense
   omega
 
-theorem c6_dom_three {V : Type*} [Fintype V] [DecidableEq V]
+theorem q108 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (v : Fin 6 → V)
     (hcyc : ∀ i : Fin 6, G.Adj (v i) (v (i + 1))) :
     ∃ t : V, (G.Adj t (v 0) ∧ G.Adj t (v 2) ∧ G.Adj t (v 4)) ∨
              (G.Adj t (v 1) ∧ G.Adj t (v 3) ∧ G.Adj t (v 5)) := by
-  obtain ⟨t, ht⟩ := dp_k h 2 (by omega) v
+  obtain ⟨t, ht⟩ := q107 h 2 (by omega) v
   refine ⟨t, ?_⟩
   have hsum : (Finset.univ.filter (fun j : Fin 6 => G.Adj t (v j))).card =
       ∑ j : Fin 6, if G.Adj t (v j) then 1 else 0 := by
@@ -4308,9 +4308,9 @@ theorem c6_dom_three {V : Type*} [Fintype V] [DecidableEq V]
     by_cases h4 : G.Adj t (v 4) <;> by_cases h5 : G.Adj t (v 5) <;>
     simp_all
 
-/-! ### Part 3: Cube lemma (`no_induced_cube`) -/
+/-! ### Part 3: Cube lemma (`q110`) -/
 
-private lemma cube_step {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q109 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {d : ℕ} (hd : 1 ≤ d) (a b c : Fin d → V)
     (hab : ∀ i j : Fin d, i ≠ j → G.Adj (a i) (b j))
@@ -4341,7 +4341,7 @@ private lemma cube_step {V : Type*} [Fintype V] [DecidableEq V]
     | Sum.inr (Sum.inl i) => b i
     | Sum.inr (Sum.inr i) => c i
   let f : Fin (3 * d) → V := fun k => g (e k)
-  obtain ⟨t, ht⟩ := dp_k h d hd f
+  obtain ⟨t, ht⟩ := q107 h d hd f
   let Sa := Finset.univ.filter (fun i : Fin d => G.Adj t (a i))
   let Sb := Finset.univ.filter (fun i : Fin d => G.Adj t (b i))
   let Sc := Finset.univ.filter (fun i : Fin d => G.Adj t (c i))
@@ -4406,7 +4406,7 @@ private lemma cube_step {V : Type*} [Fintype V] [DecidableEq V]
   have hj : j ∈ Sc := by rw [hSc_eq]; exact Finset.mem_erase.mpr ⟨hji0, Finset.mem_univ j⟩
   exact (Finset.mem_filter.mp hj).2
 
-theorem no_induced_cube {V : Type*} [Fintype V] [DecidableEq V]
+theorem q110 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (a b : Fin 4 → V)
     (hab : ∀ i j : Fin 4, i ≠ j → G.Adj (a i) (b j))
@@ -4424,7 +4424,7 @@ theorem no_induced_cube {V : Type*} [Fintype V] [DecidableEq V]
   have hc0_ex : ∀ i : Fin 4, ∃ w : V, G.Adj w (a i) ∧ G.Adj w (b i) :=
     fun i => h.max_tri_free (a i) (b i) (hne i) (hno i)
   choose c0 hc0 using hc0_ex
-  obtain ⟨t0, i0, ht0a, ht0b, ht0c⟩ := cube_step h (by omega) a b c0 hab hc0
+  obtain ⟨t0, i0, ht0a, ht0b, ht0c⟩ := q109 h (by omega) a b c0 hab hc0
   let c1 : Fin 4 → V := Function.update c0 i0 t0
   have hc1 : ∀ i : Fin 4, G.Adj (c1 i) (a i) ∧ G.Adj (c1 i) (b i) := by
     intro i
@@ -4439,7 +4439,7 @@ theorem no_induced_cube {V : Type*} [Fintype V] [DecidableEq V]
     fun r s hrs => hab (f r) (f s) (fun hEq => hrs (Fin.succAbove_right_injective hEq))
   have hc1' : ∀ r : Fin 3, G.Adj (c1 (f r)) (a (f r)) ∧ G.Adj (c1 (f r)) (b (f r)) :=
     fun r => hc1 (f r)
-  obtain ⟨t1, r1, ht1a, ht1b, ht1c⟩ := cube_step h (by omega) (a ∘ f) (b ∘ f) (c1 ∘ f) hab' hc1'
+  obtain ⟨t1, r1, ht1a, ht1b, ht1c⟩ := q109 h (by omega) (a ∘ f) (b ∘ f) (c1 ∘ f) hab' hc1'
   let i1 : Fin 4 := f r1
   have hi1_ne : i1 ≠ i0 := Fin.succAbove_ne i0 r1
   let c2 : Fin 4 → V := Function.update c1 i1 t1
@@ -4458,7 +4458,7 @@ theorem no_induced_cube {V : Type*} [Fintype V] [DecidableEq V]
     have h1 := ht1c r hrr1
     simp only [Function.comp_apply, f, hr] at h1
     simp [c2, hj1, h1]
-  obtain ⟨t2, i2, _, _, ht2c⟩ := cube_step h (by omega) a b c2 hab hc2
+  obtain ⟨t2, i2, _, _, ht2c⟩ := q109 h (by omega) a b c2 hab hc2
   have hex_q : ∃ q : Fin 4, q ≠ i0 ∧ q ≠ i1 ∧ q ≠ i2 := by
     have hlt : ({i0, i1, i2} : Finset (Fin 4)).card < (Finset.univ : Finset (Fin 4)).card := by
       calc ({i0, i1, i2} : Finset (Fin 4)).card ≤ 3 := by
@@ -4476,9 +4476,9 @@ theorem no_induced_cube {V : Type*} [Fintype V] [DecidableEq V]
     have hi12 : i1 ≠ i2 := hi02 ▸ hi1_ne
     exact h.tri_free t2 (c2 i1) (c2 q) (ht2c i1 hi12) (hc2_1 q hq0 hq1) (ht2c q hq2)
 
-/-! ### Part 4: Independent set weight bound (`indep_weight_le`) -/
+/-! ### Part 4: Independent set weight bound (`q111`) -/
 
-theorem indep_weight_le {V : Type*} [Fintype V] [DecidableEq V]
+theorem q111 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (S : Finset V) (hS : ∀ u ∈ S, ∀ v ∈ S, ¬ G.Adj u v) :
     ∑ v ∈ S, m v ≤ n := by
@@ -4536,7 +4536,7 @@ theorem indep_weight_le {V : Type*} [Fintype V] [DecidableEq V]
         intro i j hij
         have hne : a i ≠ a j := fun hEq => hij (ha_inj hEq)
         exact G.adj_symm (hb j (a i) (Finset.mem_erase.mpr ⟨hne, ha_mem i⟩))
-      exact no_induced_cube h a b hab_ij hno_i
+      exact q110 h a b hab_ij hno_i
     have hT_pos : 1 ≤ T.card := Finset.card_pos.mpr hT_ne
     have hcases : T.card = 1 ∨ T.card = 2 ∨ T.card = 3 := by omega
     rcases hcases with h1 | h2 | h3
@@ -4643,7 +4643,7 @@ theorem indep_weight_le {V : Type*} [Fintype V] [DecidableEq V]
 
 /-! ### Part 5: Global structure of 4-chromatic regular good graphs -/
 
-private lemma eq_of_neighborFinset_subset {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q112 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {p q : V}
     (hsub : G.neighborFinset p ⊆ G.neighborFinset q) : p = q := by
@@ -4665,12 +4665,12 @@ private lemma eq_of_neighborFinset_subset {V : Type*} [Fintype V] [DecidableEq V
   intro w
   rw [← G.mem_neighborFinset p w, ← G.mem_neighborFinset q w, heq]
 
-private lemma sum_if_mem {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q113 {V : Type*} [Fintype V] [DecidableEq V]
     (m : V → ℕ) (A : Finset V) :
     ∑ v : V, (if v ∈ A then m v else 0) = ∑ v ∈ A, m v := by
   rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
 
-private lemma pairwise_disjoint_of_tag {α ι : Type*} [DecidableEq α] [DecidableEq ι]
+private lemma q114 {α ι : Type*} [DecidableEq α] [DecidableEq ι]
     (tag : α → ι) : ∀ (L : List (ι × Finset α)),
     (L.map Prod.fst).Nodup →
     (∀ pair ∈ L, ∀ p ∈ pair.2, tag p = pair.1) →
@@ -4678,7 +4678,7 @@ private lemma pairwise_disjoint_of_tag {α ι : Type*} [DecidableEq α] [Decidab
   | [], _, _ => List.Pairwise.nil
   | (i, S) :: rest, hnodup, htag => by
     simp only [List.map_cons, List.nodup_cons, List.pairwise_cons] at hnodup ⊢
-    refine ⟨?_, pairwise_disjoint_of_tag tag rest hnodup.2 (fun pair hp => htag pair (List.mem_cons_of_mem _ hp))⟩
+    refine ⟨?_, q114 tag rest hnodup.2 (fun pair hp => htag pair (List.mem_cons_of_mem _ hp))⟩
     intro T hT
     obtain ⟨⟨j, T'⟩, hjmem, rfl⟩ := List.mem_map.mp hT
     rw [Finset.disjoint_left]
@@ -4688,7 +4688,7 @@ private lemma pairwise_disjoint_of_tag {α ι : Type*} [DecidableEq α] [Decidab
     have hij : i = j := h1.symm.trans h2
     exact hnodup.1 (hij ▸ List.mem_map_of_mem (f := Prod.fst) hjmem)
 
-private lemma no2K2_of_isolated {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q115 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (P Q T : Finset V)
     (hPQ : Disjoint P Q)
@@ -4715,14 +4715,14 @@ private lemma no2K2_of_isolated {V : Type*} [Fintype V] [DecidableEq V]
     · exact ht2p2
     · exact h22
     · exact G.adj_symm ht1q2
-  obtain ⟨r, hr⟩ := c6_dom_three h cyc hcyc
+  obtain ⟨r, hr⟩ := q108 h cyc hcyc
   rcases hr with ⟨hrt1, hrq1, hrp2⟩ | ⟨hrp1, hrt2, hrq2⟩
   · have hrP : r ∈ P := hcn_QT q1 hq1 t1 ht1T r hrq1 hrt1
     exact hiP r hrP p2 hp2 hrp2
   · have hrT : r ∈ T := hcn_PQ p1 hp1 q2 hq2 r hrp1 hrq2
     exact hiT r hrT t2 ht2T hrt2
 
-private lemma maxSimpleTripartite_of_isolated {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q116 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (P Q T : Finset V)
     (hPQ : Disjoint P Q) (hPT : Disjoint P T) (hQT : Disjoint Q T)
@@ -4766,16 +4766,16 @@ private lemma maxSimpleTripartite_of_isolated {V : Type*} [Fintype V] [Decidable
     · exact Or.inl (Or.inr (Finset.mem_coe.mp h2))
     · exact Or.inr (Finset.mem_coe.mp h3)
   · intro x1 hx1 x2 hx2 y1 hy1 y2 hy2 h11 h22 hn12
-    exact no2K2_of_isolated h P Q T hPQ hiP hiT hcn_PQ hcn_QT
+    exact q115 h P Q T hPQ hiP hiT hcn_PQ hcn_QT
       (Finset.mem_filter.mp hx1).2 (Finset.mem_filter.mp hx2).2
       (Finset.mem_filter.mp hy1).2 (Finset.mem_filter.mp hy2).2 h11 h22 hn12
   · intro x1 hx1 x2 hx2 z1 hz1 z2 hz2 h11 h22 hn12
-    exact no2K2_of_isolated h P T Q hPT hiP hiQ hcn_PT
+    exact q115 h P T Q hPT hiP hiQ hcn_PT
       (fun t ht q hq r hrt hrq => hcn_QT q hq t ht r hrq hrt)
       (Finset.mem_filter.mp hx1).2 (Finset.mem_filter.mp hx2).2
       (Finset.mem_filter.mp hz1).2 (Finset.mem_filter.mp hz2).2 h11 h22 hn12
   · intro y1 hy1 y2 hy2 z1 hz1 z2 hz2 h11 h22 hn12
-    exact no2K2_of_isolated h Q T P hQT hiQ hiP hcn_QT
+    exact q115 h Q T P hQT hiQ hiP hcn_QT
       (fun t ht p hp r hrt hrp => hcn_PT p hp t ht r hrp hrt)
       (Finset.mem_filter.mp hy1).2 (Finset.mem_filter.mp hy2).2
       (Finset.mem_filter.mp hz1).2 (Finset.mem_filter.mp hz2).2 h11 h22 hn12
@@ -4804,7 +4804,7 @@ private lemma maxSimpleTripartite_of_isolated {V : Type*} [Fintype V] [Decidable
     exact ⟨⟨x, Set.mem_union_left _ (Set.mem_union_left _ (Finset.mem_coe.mpr hxP))⟩,
       Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxP⟩, hxy, hxz⟩
 
-private lemma claim4_and_claim5 {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q117 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {x a b c : V}
     (hxa : G.Adj x a) (hxb : G.Adj x b) (_hxc : G.Adj x c)
@@ -4884,7 +4884,7 @@ private lemma claim4_and_claim5 {V : Type*} [Fintype V] [DecidableEq V]
       · exact G.adj_symm hqu'
       · exact hqx1
       · exact G.adj_symm hx1_u
-    obtain ⟨t, ht⟩ := c6_dom_three h cyc hcyc
+    obtain ⟨t, ht⟩ := q108 h cyc hcyc
     rcases ht with ⟨htu, htx0, htq⟩ | ⟨htp, htu', htx1⟩
     · rcases hcover t with hxt | hat | hbt | hct
       · exact h.tri_free x q t hq_x (G.adj_symm htq) hxt
@@ -4925,7 +4925,7 @@ private lemma claim4_and_claim5 {V : Type*} [Fintype V] [DecidableEq V]
   have hu'p : G.Adj u' p := hclaim4 p hp_x (G.adj_symm hpu) u' hu'U
   exact h.tri_free p x0 u' hpx0 hx0u' (G.adj_symm hu'p)
 
-private lemma claim7_dom_pair {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q118 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {x a b c u v y p : V}
     (hxa : G.Adj x a) (hxb : G.Adj x b)
@@ -4962,7 +4962,7 @@ private lemma claim7_dom_pair {V : Type*} [Fintype V] [DecidableEq V]
     · exact hyv
     · exact G.adj_symm hy0v
     · exact hy0p
-  obtain ⟨t, ht⟩ := c6_dom_three h cyc hcyc
+  obtain ⟨t, ht⟩ := q108 h cyc hcyc
   rcases ht with ⟨htp, htu, htv⟩ | ⟨htx0, hty, hty0⟩
   · rcases hcover t with hxt | hat | hbt | hct
     · exact h.tri_free x p t hxp (G.adj_symm htp) hxt
@@ -5049,7 +5049,7 @@ structure GlobalFourChrom {V : Type*} [Fintype V] [DecidableEq V]
     (Finset.univ.filter fun p => p.1 ∈ Z)
     (Finset.univ.filter fun p => p.1 ∈ W)
 
-private lemma claim1_exists_abc {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q119 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (h4 : ¬ G.Colorable 3) {x : V}
     (hx_min_m : ∀ p : V, m x ≤ m p) :
@@ -5067,7 +5067,7 @@ private lemma claim1_exists_abc {V : Type*} [Fintype V] [DecidableEq V]
     intro z hz
     have hsub : G.neighborFinset x ⊆ G.neighborFinset z := fun y hy =>
       (G.mem_neighborFinset z y).mpr (hz y hy)
-    exact (eq_of_neighborFinset_subset h hsub).symm
+    exact (q112 h hsub).symm
   obtain ⟨T, hT_in, hT_min⟩ := Finset.exists_min_image Sub Finset.card ⟨G.neighborFinset x, hNx_in_Sub⟩
   have hTNx : T ⊆ G.neighborFinset x := Finset.mem_powerset.mp (Finset.mem_filter.mp hT_in).1
   have hT_dom : ∀ z : V, (∀ y ∈ T, G.Adj z y) → z = x := (Finset.mem_filter.mp hT_in).2
@@ -5112,7 +5112,7 @@ private lemma claim1_exists_abc {V : Type*} [Fintype V] [DecidableEq V]
     have hab_ij : ∀ i j : Fin 4, i ≠ j → G.Adj (fa i) (fb j) := by
       intro i j hij
       exact G.adj_symm (hfb_adj j (fa i) (Finset.mem_erase.mpr ⟨fun heq => hij (hfa_inj heq), hfa_mem i⟩))
-    exact no_induced_cube h fa fb hab_ij hno_i
+    exact q110 h fa fb hab_ij hno_i
   have hT_ne1 : T.card ≠ 1 := by
     intro h1
     obtain ⟨a0, hTa0⟩ := Finset.card_eq_one.mp h1
@@ -5174,7 +5174,7 @@ private lemma claim1_exists_abc {V : Type*} [Fintype V] [DecidableEq V]
             simp [mem_neighborFinset, Q, hpx, hx1, ha1, hnb]
           · by_cases hb1 : G.Adj b0 p <;> simp [mem_neighborFinset, Q, hpx, hx1, ha1, hb1]
     have hsum_eq := Finset.sum_congr (s₁ := Finset.univ) rfl (fun p _ => hpt p)
-    simp only [Finset.sum_add_distrib, sum_if_mem, h.reg_m, h.sum_m,
+    simp only [Finset.sum_add_distrib, q113, h.reg_m, h.sum_m,
       Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hsum_eq
     have hQ_empty : Q = ∅ := by
       by_contra hQne
@@ -5265,7 +5265,7 @@ private lemma claim1_exists_abc {V : Type*} [Fintype V] [DecidableEq V]
     have hlt := Finset.card_erase_lt_of_mem (hTabc ▸ by simp : c ∈ T)
     omega
 
-private lemma claim2_and_3 {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q120 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {x a b c : V}
     (hx_min_m : ∀ p : V, m x ≤ m p)
@@ -5295,7 +5295,7 @@ private lemma claim2_and_3 {V : Type*} [Fintype V] [DecidableEq V]
     · exact h.tri_free b p q hpb hpq hqb
     · exact h.tri_free c p q hpc hpq hqc
     · exact h.tri_free b p q hpb hpq hqb
-  have hmR_le : ∑ p ∈ R, m p ≤ n := indep_weight_le h R hR_indep
+  have hmR_le : ∑ p ∈ R, m p ≤ n := q111 h R hR_indep
   let Q := Finset.univ.filter (fun p : V => ¬ G.Adj x p ∧ ¬ G.Adj a p ∧ ¬ G.Adj b p ∧ ¬ G.Adj c p)
   have hpt_claim2 : ∀ p : V,
       (if p ∈ G.neighborFinset x then m p else 0) +
@@ -5329,7 +5329,7 @@ private lemma claim2_and_3 {V : Type*} [Fintype V] [DecidableEq V]
         · simp [mem_neighborFinset, Q, R, hpx, hxp, ha1, hb1, hc1]
         · simp [mem_neighborFinset, Q, R, hpx, hxp, ha1, hb1, hc1]
   have hsum_claim2 := Finset.sum_congr (s₁ := Finset.univ) rfl (fun p _ => hpt_claim2 p)
-  simp only [Finset.sum_add_distrib, sum_if_mem, h.reg_m, h.sum_m,
+  simp only [Finset.sum_add_distrib, q113, h.reg_m, h.sum_m,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hsum_claim2
   have hQ_empty : Q = ∅ := by
     by_contra hQne
@@ -5360,14 +5360,14 @@ private lemma claim2_and_3 {V : Type*} [Fintype V] [DecidableEq V]
       · exact hno r2 hr2 h12
       · exact hno r1 hr1 (G.adj_symm h12)
       · exact hR_indep r1 hr1 r2 hr2 h12
-    have hle := indep_weight_le h (insert p R) hind
+    have hle := q111 h (insert p R) hind
     rw [Finset.sum_insert hpR] at hle
     have hmp := hx_min_m p
     have := h.dense
     omega
   exact ⟨hR_indep, hclaim2, hcover4, hR_max⟩
 
-private lemma claim7_nodom_sub {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q121 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {x a b c u v w : V}
     (hx_min_m : ∀ p : V, m x ≤ m p)
@@ -5454,7 +5454,7 @@ private lemma claim7_nodom_sub {V : Type*} [Fintype V] [DecidableEq V]
           have hnv : ¬ G.Adj v p := fun h1 => h.tri_free c v p hcv h1 hcp
           by_cases hw1 : G.Adj w p <;> simp [hpR, hxp, hnq, mem_neighborFinset, hnu, hnv, hw1]
   have hsum7 := Finset.sum_le_sum (s := Finset.univ) (fun p _ => hpt7 p)
-  simp only [Finset.sum_add_distrib, sum_if_mem, h.reg_m, h.sum_m] at hsum7
+  simp only [Finset.sum_add_distrib, q113, h.reg_m, h.sum_m] at hsum7
   have hQ'_empty : Q' = ∅ := by
     by_contra hQ'ne
     obtain ⟨q, hqQ'⟩ := Finset.nonempty_iff_ne_empty.mpr hQ'ne
@@ -5469,7 +5469,7 @@ private lemma claim7_nodom_sub {V : Type*} [Fintype V] [DecidableEq V]
     omega
   exact Finset.sdiff_eq_empty_iff_subset.mp hQ'_empty
 
-theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
+theorem q122 {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (m : V → ℕ) (n N : ℕ)
     (h : RegGood G m n N) (h4 : ¬ G.Colorable 3) :
     Nonempty (GlobalFourChrom G m n N) := by
@@ -5494,7 +5494,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
     hx_deg p (Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp.trans hx_eq⟩)
   -- Step 1: Claim 1
   obtain ⟨a, b, c, hxa, hxb, hxc, hinter, hU_ne, hV_ne, hW_ne⟩ :=
-    claim1_exists_abc h h4 hx_min_m
+    q119 h h4 hx_min_m
   -- Step 2: Claim 2 and 3
   let U := (G.neighborFinset b ∩ G.neighborFinset c).erase x
   let Vset := (G.neighborFinset a ∩ G.neighborFinset c).erase x
@@ -5518,7 +5518,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       · exact Or.inr (Or.inr ⟨h1, h2⟩)
       · exact Or.inr (Or.inl ⟨h1, h2⟩)
       · exact Or.inl ⟨h1, h2⟩
-  obtain ⟨hR_indep, hclaim2, hcover4, hR_max⟩ := claim2_and_3 h hx_min_m hxa hxb hxc hinter
+  obtain ⟨hR_indep, hclaim2, hcover4, hR_max⟩ := q120 h hx_min_m hxa hxb hxc hinter
   have hR_indep' : ∀ p ∈ R, ∀ q ∈ R, ¬ G.Adj p q := by
     intro p hp q hq
     exact hR_indep p (by simpa [R] using hp) q (by simpa [R] using hq)
@@ -5542,9 +5542,9 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
   let Y := Finset.univ.filter (fun p : V => G.Adj b p ∧ ¬ G.Adj a p ∧ ¬ G.Adj c p)
   let Z := Finset.univ.filter (fun p : V => G.Adj c p ∧ ¬ G.Adj a p ∧ ¬ G.Adj b p)
   obtain ⟨u, huU, hcl4_u, hcl5_u⟩ :=
-    claim4_and_claim5 h hxa hxb hxc hinter hcover4 hR_max_prop hU_ne
+    q117 h hxa hxb hxc hinter hcover4 hR_max_prop hU_ne
   obtain ⟨v, hvV, hcl4_v, hcl5_v⟩ :=
-    claim4_and_claim5 h hxb hxa hxc
+    q117 h hxb hxa hxc
       (fun p h1 h2 h3 => hinter p h2 h1 h3)
       (fun p => match hcover4 p with
         | Or.inl h1 => Or.inl h1
@@ -5566,7 +5566,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
         · exact Or.inr (Or.inl ⟨hb, hc⟩))
       hV_ne
   obtain ⟨w, hwW, hcl4_w, hcl5_w⟩ :=
-    claim4_and_claim5 h hxc hxa hxb
+    q117 h hxc hxa hxb
       (fun p h1 h2 h3 => hinter p h2 h3 h1)
       (fun p => match hcover4 p with
         | Or.inl h1 => Or.inl h1
@@ -5687,7 +5687,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
   have hNx_sub_S : G.neighborFinset x ⊆ S := by
     cases hoy_case : oy with
     | none =>
-      exact claim7_nodom_sub h hx_min_m hxa hxb hcover4 hbu hcu hav hcv haw hbw
+      exact q121 h hx_min_m hxa hxb hcover4 hbu hcu hav hcv haw hbw
         hR_indep hclaim2 (hoy_none hoy_case)
     | some y =>
       have hy_adj : ∀ r, G.Adj y r ↔
@@ -5702,7 +5702,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       by_cases hup : G.Adj u p
       · have hnvp : ¬ G.Adj v p := fun hvp => hnot.1 hup hvp
         have hnwp : ¬ G.Adj w p := fun hwp => hnot.2.1 hup hwp
-        exact claim7_dom_pair h hxb hxc
+        exact q118 h hxb hxc
           (fun q => match hcover4 q with
             | Or.inl h1 => Or.inl h1
             | Or.inr (Or.inl h2) => Or.inr (Or.inr (Or.inr h2))
@@ -5722,7 +5722,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
           hcv hav hbw haw hxp hnvp hnwp
       · by_cases hvp : G.Adj v p
         · have hnwp : ¬ G.Adj w p := fun hwp => hnot.2.2 hvp hwp
-          exact claim7_dom_pair h hxa hxc
+          exact q118 h hxa hxc
             (fun q => match hcover4 q with
               | Or.inl h1 => Or.inl h1
               | Or.inr (Or.inl h2) => Or.inr (Or.inl h2)
@@ -5740,7 +5740,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
                 · exact Or.inl ⟨h1, h2⟩
                 · exact Or.inr (Or.inr ⟨h2, h1⟩))
             hcu hbu haw hbw hxp hup hnwp
-        · exact claim7_dom_pair h hxa hxb hcover4 hy_adj hbu hcu hav hcv hxp hup hvp
+        · exact q118 h hxa hxb hcover4 hy_adj hbu hcu hav hcv hxp hup hvp
   -- Step 6: Define A, B, C and establish exact partition, Claims 8, 9, 10
   let A := (G.neighborFinset x \ oy.toFinset).filter (fun p => G.Adj v p ∧ G.Adj w p)
   let B := (G.neighborFinset x \ oy.toFinset).filter (fun p => G.Adj u p ∧ G.Adj w p)
@@ -5827,7 +5827,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       [(0, {x}), (1, oy.toFinset), (2, A), (3, B), (4, C),
        (5, X), (6, Y), (7, Z), (8, U), (9, Vset), (10, W)]
     change (L.map Prod.snd).Pairwise Disjoint
-    apply pairwise_disjoint_of_tag tag L (by
+    apply q114 tag L (by
       show ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] : List (Fin 11)).Nodup
       decide)
     intro pair hpair p hp
@@ -6076,7 +6076,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       have hnw : ¬ G.Adj w p := hUVW_indep w (by simp [hwW']) p (by simp [hpW])
       simp [mem_neighborFinset, hne, hny, hap, hbp, hnc, hnu, hnv, hnw]; omega
   have hsum10 := Finset.sum_congr (s₁ := Finset.univ) rfl (fun p _ => hpt_claim10 p)
-  simp only [Finset.sum_add_distrib, sum_if_mem, h.reg_m, ← Finset.mul_sum, h.sum_m,
+  simp only [Finset.sum_add_distrib, q113, h.reg_m, ← Finset.mul_sum, h.sum_m,
     Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte] at hsum10
   have h_mx_dom : ∀ y : V, oy = some y → m x = 3 * n - N ∧ m y = 3 * n - N := by
     intro y hy
@@ -6150,7 +6150,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       (Finset.univ.filter fun p => p.1 ∈ X)
       (Finset.univ.filter fun p => p.1 ∈ Y)
       (Finset.univ.filter fun p => p.1 ∈ Z) := by
-    apply maxSimpleTripartite_of_isolated h X Y Z
+    apply q116 h X Y Z
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => (Finset.mem_filter.mp hp1).2.2.1 (Finset.mem_filter.mp hp2).2.1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => (Finset.mem_filter.mp hp1).2.2.2 (Finset.mem_filter.mp hp2).2.1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => (Finset.mem_filter.mp hp1).2.2.2 (Finset.mem_filter.mp hp2).2.1
@@ -6200,7 +6200,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       (Finset.univ.filter fun p => p.1 ∈ A)
       (Finset.univ.filter fun p => p.1 ∈ X)
       (Finset.univ.filter fun p => p.1 ∈ U) := by
-    apply maxSimpleTripartite_of_isolated h A X U
+    apply q116 h A X U
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => hx_no_X p hp2 (hA_props p hp1).1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => hx_no_UVW p (by simp [hp2]) (hA_props p hp1).1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => (Finset.mem_filter.mp hp1).2.2.1 (hU_props p hp2).2.2.1
@@ -6250,7 +6250,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       (Finset.univ.filter fun p => p.1 ∈ B)
       (Finset.univ.filter fun p => p.1 ∈ Y)
       (Finset.univ.filter fun p => p.1 ∈ Vset) := by
-    apply maxSimpleTripartite_of_isolated h B Y Vset
+    apply q116 h B Y Vset
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => hx_no_Y p hp2 (hB_props p hp1).1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => hx_no_UVW p (by simp [hp2]) (hB_props p hp1).1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => (Finset.mem_filter.mp hp1).2.2.1 (hV_props p hp2).2.1
@@ -6300,7 +6300,7 @@ theorem global_structure_four_chromatic {V : Type*} [Fintype V] [DecidableEq V]
       (Finset.univ.filter fun p => p.1 ∈ C)
       (Finset.univ.filter fun p => p.1 ∈ Z)
       (Finset.univ.filter fun p => p.1 ∈ W) := by
-    apply maxSimpleTripartite_of_isolated h C Z W
+    apply q116 h C Z W
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => hx_no_Z p hp2 (hC_props p hp1).1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => hx_no_UVW p (by simp [hp2]) (hC_props p hp1).1
     · exact Finset.disjoint_left.mpr fun p hp1 hp2 => (Finset.mem_filter.mp hp1).2.2.1 (hW_props p hp2).2.1
@@ -6410,14 +6410,14 @@ open Oe182084_Defs Oe182084_Mod1 Oe182084_Mod2 Oe182084_Mod3 SimpleGraph
 
 /-! ### Section 1: Basic utilities and 3-colorable case -/
 
-private lemma c6_dom_three_of {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q123 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) {v0 v1 v2 v3 v4 v5 : V}
     (h01 : G.Adj v0 v1) (h12 : G.Adj v1 v2) (h23 : G.Adj v2 v3)
     (h34 : G.Adj v3 v4) (h45 : G.Adj v4 v5) (h50 : G.Adj v5 v0) :
     ∃ t : V, (G.Adj t v0 ∧ G.Adj t v2 ∧ G.Adj t v4) ∨
              (G.Adj t v1 ∧ G.Adj t v3 ∧ G.Adj t v5) := by
-  apply c6_dom_three h ![v0, v1, v2, v3, v4, v5]
+  apply q108 h ![v0, v1, v2, v3, v4, v5]
   intro i
   fin_cases i
   · exact h01
@@ -6427,7 +6427,7 @@ private lemma c6_dom_three_of {V : Type*} [Fintype V] [DecidableEq V]
   · exact h45
   · exact h50
 
-private lemma fin3_eq_third {a b c x : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
+private lemma q124 {a b c x : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (hxa : x ≠ a) (hxb : x ≠ b) : x = c := by
   apply Fin.ext
   have ha := a.isLt; have hb := b.isLt; have hc := c.isLt; have hx := x.isLt
@@ -6438,9 +6438,9 @@ private lemma fin3_eq_third {a b c x : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (h
   have h5 : x.val ≠ b.val := fun h => hxb (Fin.ext h)
   omega
 
-private lemma hasRegWeight_of_three_colorable {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q125 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
-    (h : RegGood G m n N) (hcol : G.Colorable 3) : HasRegWeight G := by
+    (h : RegGood G m n N) (hcol : G.Colorable 3) : q12 G := by
   obtain ⟨col⟩ := hcol
   let X : Finset V := Finset.univ.filter (fun v => col v = 0)
   let Y : Finset V := Finset.univ.filter (fun v => col v = 1)
@@ -6453,7 +6453,7 @@ private lemma hasRegWeight_of_three_colorable {V : Type*} [Fintype V] [Decidable
     obtain ⟨w, hwu, hwv⟩ := h.max_tri_free u v hne hna
     have hw1 : col w ≠ c1 := fun heq => col.valid hwu (heq.trans hu.symm)
     have hw2 : col w ≠ c2 := fun heq => col.valid hwv (heq.trans hv.symm)
-    exact ⟨w, fin3_eq_third h12 h13 h23 hw1 hw2, hwu, hwv⟩
+    exact ⟨w, q124 h12 h13 h23 hw1 hw2, hwu, hwv⟩
   have hno2K2 : ∀ (c1 c2 c3 : Fin 3), c1 ≠ c2 → c1 ≠ c3 → c2 ≠ c3 →
       ∀ u1 u2 v1 v2, col u1 = c1 → col u2 = c1 → col v1 = c2 → col v2 = c2 →
         G.Adj u1 v1 → G.Adj u2 v2 → ¬ G.Adj u1 v2 → G.Adj u2 v1 := by
@@ -6461,16 +6461,16 @@ private lemma hasRegWeight_of_three_colorable {V : Type*} [Fintype V] [Decidable
     by_contra h21na
     obtain ⟨w1, hw1, hw1u1, hw1v2⟩ := hmax c1 c2 c3 h12 h13 h23 u1 v2 hu1 hv2 h12na
     obtain ⟨w2, hw2, hw2u2, hw2v1⟩ := hmax c1 c2 c3 h12 h13 h23 u2 v1 hu2 hv1 h21na
-    obtain ⟨t, ht⟩ := c6_dom_three_of h h11 (G.adj_symm hw2v1) hw2u2 h22 (G.adj_symm hw1v2) hw1u1
+    obtain ⟨t, ht⟩ := q123 h h11 (G.adj_symm hw2v1) hw2u2 h22 (G.adj_symm hw1v2) hw1u1
     rcases ht with ⟨ht1, ht3, ht2⟩ | ⟨ht2, ht1, ht3⟩
     · have htc1 : col t ≠ c1 := fun heq => col.valid ht1 (heq.trans hu1.symm)
       have htc2 : col t ≠ c2 := fun heq => col.valid ht2 (heq.trans hv2.symm)
       have htc3 : col t ≠ c3 := fun heq => col.valid ht3 (heq.trans hw2.symm)
-      exact htc3 (fin3_eq_third h12 h13 h23 htc1 htc2)
+      exact htc3 (q124 h12 h13 h23 htc1 htc2)
     · have htc1 : col t ≠ c1 := fun heq => col.valid ht1 (heq.trans hu2.symm)
       have htc2 : col t ≠ c2 := fun heq => col.valid ht2 (heq.trans hv1.symm)
       have htc3 : col t ≠ c3 := fun heq => col.valid ht3 (heq.trans hw1.symm)
-      exact htc3 (fin3_eq_third h12 h13 h23 htc1 htc2)
+      exact htc3 (q124 h12 h13 h23 htc1 htc2)
   have hM : MaxSimpleTripartite G X Y Z :=
     { disj_XY := Finset.disjoint_left.mpr fun v hv1 hv2 => by
         simp only [X, Y, Finset.mem_filter, Finset.mem_univ, true_and] at hv1 hv2
@@ -6489,7 +6489,7 @@ private lemma hasRegWeight_of_three_colorable {V : Type*} [Fintype V] [Decidable
         · exact Or.inl (Or.inl h0)
         · by_cases h1 : col v = 1
           · exact Or.inl (Or.inr h1)
-          · exact Or.inr (fin3_eq_third (by decide) (by decide) (by decide) h0 h1)
+          · exact Or.inr (q124 (by decide) (by decide) (by decide) h0 h1)
       indep_X := fun u hu v hv hadj => by
         simp only [X, Finset.mem_filter, Finset.mem_univ, true_and] at hu hv
         exact col.valid hadj (hu.trans hv.symm)
@@ -6524,10 +6524,10 @@ private lemma hasRegWeight_of_three_colorable {V : Type*} [Fintype V] [Decidable
           (Finset.mem_filter.mp hy).2 (Finset.mem_filter.mp hz).2 hna
         exact ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx⟩, hxy, hxz⟩ }
   obtain ⟨k, hk, ⟨e⟩⟩ :=
-    three_colorable_is_andrasfai G X Y Z hM h.tri_free h.max_tri_free h.twin_free h.nonbip
-  exact hasRegWeight_andrasfai hk e
+    q96 G X Y Z hM h.tri_free h.max_tri_free h.twin_free h.nonbip
+  exact q32 hk e
 
-private lemma maxSimpleTripartite_swapYZ {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q126 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} (hM : MaxSimpleTripartite G X Y Z) :
     MaxSimpleTripartite G X Z Y where
   disj_XY := hM.disj_XZ
@@ -6548,7 +6548,7 @@ private lemma maxSimpleTripartite_swapYZ {V : Type*} [Fintype V] [DecidableEq V]
     obtain ⟨x, hx, hxy, hxz⟩ := hM.max_YZ y hy z hz (fun h => hna (G.adj_symm h))
     exact ⟨x, hx, hxz, hxy⟩
 
-private lemma maxSimpleTripartite_swapXY {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q127 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V} (hM : MaxSimpleTripartite G X Y Z) :
     MaxSimpleTripartite G Y X Z where
   disj_XY := hM.disj_XY.symm
@@ -6569,7 +6569,7 @@ private lemma maxSimpleTripartite_swapXY {V : Type*} [Fintype V] [DecidableEq V]
   max_XZ := hM.max_YZ
   max_YZ := hM.max_XZ
 
-private lemma maxSimpleTripartite_induce_congr {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q128 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {S1 S2 : Set V} [Fintype S1] [Fintype S2]
     {P Q R : Finset V} (hS : S1 = S2)
     (hM : MaxSimpleTripartite (G.induce S1)
@@ -6642,7 +6642,7 @@ private lemma maxSimpleTripartite_induce_congr {V : Type*} [Fintype V] [Decidabl
         exact ⟨e.symm x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩,
           hxy, hxz⟩ }
 
-private lemma maxSimpleTripartite_induce_swapYZ {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q129 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V}
     (hM : MaxSimpleTripartite (G.induce (X ∪ Y ∪ Z : Set V))
       (Finset.univ.filter fun p => p.1 ∈ X)
@@ -6652,11 +6652,11 @@ private lemma maxSimpleTripartite_induce_swapYZ {V : Type*} [Fintype V] [Decidab
       (Finset.univ.filter fun p => p.1 ∈ X)
       (Finset.univ.filter fun p => p.1 ∈ Z)
       (Finset.univ.filter fun p => p.1 ∈ Y) :=
-  maxSimpleTripartite_induce_congr
+  q128
     (by ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto)
-    (maxSimpleTripartite_swapYZ hM)
+    (q126 hM)
 
-private lemma maxSimpleTripartite_induce_swapXY {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q130 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z : Finset V}
     (hM : MaxSimpleTripartite (G.induce (X ∪ Y ∪ Z : Set V))
       (Finset.univ.filter fun p => p.1 ∈ X)
@@ -6666,15 +6666,15 @@ private lemma maxSimpleTripartite_induce_swapXY {V : Type*} [Fintype V] [Decidab
       (Finset.univ.filter fun p => p.1 ∈ Y)
       (Finset.univ.filter fun p => p.1 ∈ X)
       (Finset.univ.filter fun p => p.1 ∈ Z) :=
-  maxSimpleTripartite_induce_congr
+  q128
     (by ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto)
-    (maxSimpleTripartite_swapXY hM)
+    (q127 hM)
 
-private lemma pairwise_disjoint_of_perm {α : Type*} {l1 l2 : List (Finset α)}
+private lemma q131 {α : Type*} {l1 l2 : List (Finset α)}
     (h : l1.Pairwise Disjoint) (hp : l1.Perm l2) : l2.Pairwise Disjoint :=
   (hp.pairwise_iff (fun {_ _} hd => hd.symm)).mp h
 
-private def swapBC {V : Type*} [Fintype V] [DecidableEq V]
+private def q132 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) : GlobalFourChrom G m n N where
   x := g.x
@@ -6707,7 +6707,7 @@ private def swapBC {V : Type*} [Fintype V] [DecidableEq V]
     have := g.hR p
     tauto
   hpart_disj := by
-    apply pairwise_disjoint_of_perm g.hpart_disj
+    apply q131 g.hpart_disj
     refine List.Perm.cons _ (List.Perm.cons _ (List.Perm.cons _ ?_))
     refine (List.Perm.swap g.C g.B _).trans (List.Perm.cons _ (List.Perm.cons _ ?_))
     refine List.Perm.cons _ ?_
@@ -6751,12 +6751,12 @@ private def swapBC {V : Type*} [Fintype V] [DecidableEq V]
       exact h9 p (by simp only [Finset.mem_union] at hp ⊢; tauto)
   h_mx_dom := g.h_mx_dom
   h_mx_nodom := g.h_mx_nodom
-  hXYZ := maxSimpleTripartite_induce_swapYZ g.hXYZ
+  hXYZ := q129 g.hXYZ
   hAXU := g.hAXU
   hBYV := g.hCZW
   hCZW := g.hBYV
 
-private def swapAB {V : Type*} [Fintype V] [DecidableEq V]
+private def q133 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) : GlobalFourChrom G m n N where
   x := g.x
@@ -6789,7 +6789,7 @@ private def swapAB {V : Type*} [Fintype V] [DecidableEq V]
     have := g.hR p
     tauto
   hpart_disj := by
-    apply pairwise_disjoint_of_perm g.hpart_disj
+    apply q131 g.hpart_disj
     refine List.Perm.cons _ (List.Perm.cons _ ?_)
     refine (List.Perm.swap g.B g.A _).trans (List.Perm.cons _ (List.Perm.cons _ (List.Perm.cons _ ?_)))
     refine (List.Perm.swap g.Y g.X _).trans (List.Perm.cons _ (List.Perm.cons _ (List.Perm.cons _ ?_)))
@@ -6832,14 +6832,14 @@ private def swapAB {V : Type*} [Fintype V] [DecidableEq V]
       exact h9 p (by simp only [Finset.mem_union] at hp ⊢; tauto)
   h_mx_dom := g.h_mx_dom
   h_mx_nodom := g.h_mx_nodom
-  hXYZ := maxSimpleTripartite_induce_swapXY g.hXYZ
+  hXYZ := q130 g.hXYZ
   hAXU := g.hBYV
   hBYV := g.hAXU
   hCZW := g.hCZW
 
 /-! ### Section 2: Partition sums and weight identities -/
 
-private lemma sum_univ_eq_parts {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q134 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) (f : V → ℕ) :
     ∑ p : V, f p =
@@ -6907,13 +6907,13 @@ private lemma sum_univ_eq_parts {V : Type*} [Fintype V] [DecidableEq V]
       Finset.sum_union h4, Finset.sum_union h3, Finset.sum_union h2,
       Finset.sum_union h1, Finset.sum_singleton]
 
-private lemma g_adj_x_A {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q135 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) {a' : V} (ha' : a' ∈ g.A) : G.Adj g.x a' := by
   rw [← G.mem_neighborFinset, g.hNx]
   simp [ha']
 
-private lemma g_adj_a_iff {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q136 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) (p : V) :
     G.Adj g.a p ↔ p = g.x ∨ p ∈ g.Vset ∨ p ∈ g.W ∨ p ∈ g.X ∨ (p ∈ g.U ∧ G.Adj g.a p) := by
@@ -6944,13 +6944,13 @@ private lemma g_adj_a_iff {V : Type*} [Fintype V] [DecidableEq V]
     · exact Or.inr (Or.inl hp)
     · exact Or.inr (Or.inr (Or.inl hp))
   · rintro (rfl | hp | hp | hp | ⟨_, hadj⟩)
-    · exact G.adj_symm (g_adj_x_A g g.haA)
+    · exact G.adj_symm (q135 g g.haA)
     · exact g.hAV g.a g.haA p hp
     · exact g.hAW g.a g.haA p hp
     · exact g.h_a_X p hp
     · exact hadj
 
-private lemma g_adj_u_iff {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q137 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) (p : V) :
     G.Adj g.u p ↔ g.oy = some p ∨ p ∈ g.B ∨ p ∈ g.C ∨ p ∈ g.X ∨ (p ∈ g.A ∧ G.Adj g.u p) := by
@@ -6975,7 +6975,7 @@ private lemma g_adj_u_iff {V : Type*} [Fintype V] [DecidableEq V]
     · exact g.h_u_X p hp
     · exact hadj
 
-private lemma sum_neighborFinset_a {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q138 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) :
     m g.x + (∑ p ∈ g.Vset, m p) + (∑ p ∈ g.W, m p) + (∑ p ∈ g.X, m p) +
@@ -6993,7 +6993,7 @@ private lemma sum_neighborFinset_a {V : Type*} [Fintype V] [DecidableEq V]
       ({g.x} : Finset V) ∪ g.Vset ∪ g.W ∪ g.X ∪ g.U.filter (G.Adj g.a) := by
     ext p
     simp only [mem_neighborFinset, Finset.mem_union, Finset.mem_singleton, Finset.mem_filter]
-    rw [g_adj_a_iff g p]; tauto
+    rw [q136 g p]; tauto
   have h1 := h.reg_m g.a
   rw [hnb] at h1
   have dU' : ∀ S : Finset V, Disjoint S g.U → Disjoint S (g.U.filter (G.Adj g.a)) :=
@@ -7009,7 +7009,7 @@ private lemma sum_neighborFinset_a {V : Type*} [Fintype V] [DecidableEq V]
       Finset.sum_singleton] at h1
   exact h1
 
-private lemma sum_neighborFinset_u {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q139 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) :
     (∑ p ∈ g.oy.toFinset, m p) + (∑ p ∈ g.B, m p) + (∑ p ∈ g.C, m p) + (∑ p ∈ g.X, m p) +
@@ -7026,7 +7026,7 @@ private lemma sum_neighborFinset_u {V : Type*} [Fintype V] [DecidableEq V]
       g.oy.toFinset ∪ g.B ∪ g.C ∪ g.X ∪ g.A.filter (G.Adj g.u) := by
     ext p
     simp only [mem_neighborFinset, Finset.mem_union, Option.mem_toFinset, Finset.mem_filter]
-    rw [g_adj_u_iff g p]; tauto
+    rw [q137 g p]; tauto
   have h1 := h.reg_m g.u
   rw [hnb] at h1
   have dA' : ∀ S : Finset V, Disjoint S g.A → Disjoint S (g.A.filter (G.Adj g.u)) :=
@@ -7068,7 +7068,7 @@ private structure GlobalWeights {V : Type*} [Fintype V] [DecidableEq V]
   hY_ne : g.Y.Nonempty
   hZ_ne : g.Z.Nonempty
 
-private lemma filter_empty_of_sum_zero {V : Type*} [DecidableEq V]
+private lemma q140 {V : Type*} [DecidableEq V]
     {m : V → ℕ} (hpos : ∀ v, 0 < m v) {S : Finset V} {P : V → Prop} [DecidablePred P]
     (h0 : ∑ p ∈ S.filter P, m p = 0) : ∀ p ∈ S, ¬ P p := by
   intro p hp hPp
@@ -7077,14 +7077,14 @@ private lemma filter_empty_of_sum_zero {V : Type*} [DecidableEq V]
   have := hpos p
   omega
 
-private lemma nonempty_of_sum_pos {V : Type*} {m : V → ℕ} {S : Finset V}
+private lemma q141 {V : Type*} {m : V → ℕ} {S : Finset V}
     (hpos : 0 < ∑ p ∈ S, m p) : S.Nonempty := by
   by_contra hemp
   rw [Finset.not_nonempty_iff_eq_empty] at hemp
   rw [hemp, Finset.sum_empty] at hpos
   omega
 
-private lemma weights_dom_arith {n N mx sA sB sC sX sY sZ sU sV sW sUa sVb sWc sAu sBv sCw : ℕ}
+private lemma q142 {n N mx sA sB sC sX sY sZ sU sV sW sUa sVb sWc sAu sBv sCw : ℕ}
     (hdense : N < 3 * n) (hmx : mx = 3 * n - N)
     (hN : N = mx + (3 * n - N) + sA + sB + sC + sX + sY + sZ + sU + sV + sW)
     (hNx : sA + sB + sC + (3 * n - N) = n)
@@ -7100,7 +7100,7 @@ private lemma weights_dom_arith {n N mx sA sB sC sX sY sZ sU sV sW sUa sVb sWc s
     sUa = 0 ∧ sVb = 0 ∧ sWc = 0 ∧ sAu = 0 ∧ sBv = 0 ∧ sCw = 0 := by
   omega
 
-private lemma weights_nodom_arith {n N mx sA sB sC sX sY sZ sU sV sW sUa sVb sWc sAu sBv sCw : ℕ}
+private lemma q143 {n N mx sA sB sC sX sY sZ sU sV sW sUa sVb sWc sAu sBv sCw : ℕ}
     (hdense : N < 3 * n) (hmx : mx = 6 * n - 2 * N)
     (hN : N = mx + 0 + sA + sB + sC + sX + sY + sZ + sU + sV + sW)
     (hNx : sA + sB + sC + 0 = n)
@@ -7115,7 +7115,7 @@ private lemma weights_nodom_arith {n N mx sA sB sC sX sY sZ sU sV sW sUa sVb sWc
     sUa = 0 ∧ sVb = 0 ∧ sWc = 0 ∧ sAu = 0 ∧ sBv = 0 ∧ sCw = 0 := by
   omega
 
-private lemma globalWeights_of {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q144 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) :
     GlobalWeights G m n N g := by
@@ -7125,7 +7125,7 @@ private lemma globalWeights_of {V : Type*} [Fintype V] [DecidableEq V]
         (∑ p ∈ g.A, m p) + (∑ p ∈ g.B, m p) + (∑ p ∈ g.C, m p) +
         (∑ p ∈ g.X, m p) + (∑ p ∈ g.Y, m p) + (∑ p ∈ g.Z, m p) +
         (∑ p ∈ g.U, m p) + (∑ p ∈ g.Vset, m p) + (∑ p ∈ g.W, m p) :=
-    h.sum_m.symm.trans (sum_univ_eq_parts g m)
+    h.sum_m.symm.trans (q134 g m)
   have hd := g.hpart_disj
   simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq] at hd
@@ -7145,13 +7145,13 @@ private lemma globalWeights_of {V : Type*} [Fintype V] [DecidableEq V]
         Finset.sum_union (Finset.disjoint_union_left.mpr ⟨dA_C, dB_C⟩),
         Finset.sum_union dA_B] at hx
     exact hx
-  have hNa := sum_neighborFinset_a h g
-  have hNb := sum_neighborFinset_a h (swapAB g)
-  have hNc := sum_neighborFinset_a h (swapAB (swapBC g))
-  have hNu := sum_neighborFinset_u h g
-  have hNv := sum_neighborFinset_u h (swapAB g)
-  have hNw := sum_neighborFinset_u h (swapAB (swapBC g))
-  dsimp only [swapAB, swapBC] at hNb hNc hNv hNw
+  have hNa := q138 h g
+  have hNb := q138 h (q133 g)
+  have hNc := q138 h (q133 (q132 g))
+  have hNu := q139 h g
+  have hNv := q139 h (q133 g)
+  have hNw := q139 h (q133 (q132 g))
+  dsimp only [q133, q132] at hNb hNc hNv hNw
   have h_common :
       (∑ p ∈ g.A, m p = ∑ p ∈ g.X, m p) ∧
       (∑ p ∈ g.B, m p = ∑ p ∈ g.Y, m p) ∧
@@ -7192,7 +7192,7 @@ private lemma globalWeights_of {V : Type*} [Fintype V] [DecidableEq V]
         rw [hoy, Option.toFinset_some, Finset.sum_singleton, hmy]
       rw [hoy_sum] at hN_parts hNx_sum hNu hNv hNw
       obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ :=
-        weights_dom_arith h.dense hmx hN_parts hNx_sum hNy_sum hNa hNb hNc hNu hNv hNw
+        q142 h.dense hmx hN_parts hNx_sum hNy_sum hNa hNb hNc hNu hNv hNw
       exact ⟨h1, h2, h3, fun _ _ => ⟨h4, h5, h6, h7⟩, fun hnone => by simp at hnone,
         h8, h9, h10, h11, h12, h13⟩
     | none =>
@@ -7201,7 +7201,7 @@ private lemma globalWeights_of {V : Type*} [Fintype V] [DecidableEq V]
         rw [hoy, Option.toFinset_none, Finset.sum_empty]
       rw [hoy_sum] at hN_parts hNx_sum hNu hNv hNw
       obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11, h12, h13⟩ :=
-        weights_nodom_arith h.dense hmx hN_parts hNx_sum hNa hNb hNc hNu hNv hNw
+        q143 h.dense hmx hN_parts hNx_sum hNa hNb hNc hNu hNv hNw
       exact ⟨h1, h2, h3, fun _ hy' => by simp at hy', fun _ => ⟨h4, h5, h6, h7⟩,
         h8, h9, h10, h11, h12, h13⟩
   obtain ⟨hAX, hBY, hCZ, hdom, hnodom, hUa, hVb, hWc, hAu, hBv, hCw⟩ := h_common
@@ -7218,19 +7218,19 @@ private lemma globalWeights_of {V : Type*} [Fintype V] [DecidableEq V]
       hSC_Z := hCZ
       h_dom_sums := hdom
       h_nodom_sums := hnodom
-      h_no_aU := filter_empty_of_sum_zero h.pos_m hUa
-      h_no_bV := filter_empty_of_sum_zero h.pos_m hVb
-      h_no_cW := filter_empty_of_sum_zero h.pos_m hWc
-      h_no_uA := filter_empty_of_sum_zero h.pos_m hAu
-      h_no_vB := filter_empty_of_sum_zero h.pos_m hBv
-      h_no_wC := filter_empty_of_sum_zero h.pos_m hCw
-      hX_ne := nonempty_of_sum_pos (hAX ▸ hSA_pos)
-      hY_ne := nonempty_of_sum_pos (hBY ▸ hSB_pos)
-      hZ_ne := nonempty_of_sum_pos (hCZ ▸ hSC_pos) }
+      h_no_aU := q140 h.pos_m hUa
+      h_no_bV := q140 h.pos_m hVb
+      h_no_cW := q140 h.pos_m hWc
+      h_no_uA := q140 h.pos_m hAu
+      h_no_vB := q140 h.pos_m hBv
+      h_no_wC := q140 h.pos_m hCw
+      hX_ne := q141 (hAX ▸ hSA_pos)
+      hY_ne := q141 (hBY ▸ hSB_pos)
+      hZ_ne := q141 (hCZ ▸ hSC_pos) }
 
 /-! ### Section 3: Helper A (all six outer parts are singletons -> VegaShell) -/
 
-private lemma common_nb_a_u_in_X {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q145 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) {t : V} (hta : G.Adj t g.a) (htu : G.Adj t g.u) :
     t ∈ g.X := by
@@ -7258,7 +7258,7 @@ private lemma common_nb_a_u_in_X {V : Type*} [Fintype V] [DecidableEq V]
   · exact (g.h_no_edges.2.1 t (by simp [ht]) g.u (by simp [g.huU]) htu).elim
   · exact (g.h_no_edges.2.1 t (by simp [ht]) g.u (by simp [g.huU]) htu).elim
 
-private lemma twinFree_X_of_singletons {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q146 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N)
     (hA : g.A = {g.a}) (hU : g.U = {g.u}) :
@@ -7304,7 +7304,7 @@ private lemma twinFree_X_of_singletons {V : Type*} [Fintype V] [DecidableEq V]
   · exact ⟨fun h1 => (g.h_no_edges.2.2.1 u.1 huX p (by simp [hp]) h1).elim,
            fun h1 => (g.h_no_edges.2.2.1 v.1 hvX p (by simp [hp]) h1).elim⟩
 
-private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q147 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N)
     (gw : GlobalWeights G m n N g)
@@ -7312,19 +7312,19 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
     (hU : g.U = {g.u}) (hV : g.Vset = {g.v}) (hW : g.W = {g.w})
     {i : ℕ}
     (hiso :
-      IsoGamma (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
+      q64 (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
         (Finset.univ.filter fun p => p.1 ∈ g.X)
         (Finset.univ.filter fun p => p.1 ∈ g.Y)
         (Finset.univ.filter fun p => p.1 ∈ g.Z) i ∨
-      IsoGammaPrime (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
+      q65 (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
         (Finset.univ.filter fun p => p.1 ∈ g.X)
         (Finset.univ.filter fun p => p.1 ∈ g.Y)
         (Finset.univ.filter fun p => p.1 ∈ g.Z) i ∨
-      IsoGammaDPrime (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
+      q66 (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
         (Finset.univ.filter fun p => p.1 ∈ g.X)
         (Finset.univ.filter fun p => p.1 ∈ g.Y)
         (Finset.univ.filter fun p => p.1 ∈ g.Z) i) :
-    HasRegWeight G := by
+    q12 G := by
   have hd := g.hpart_disj
   simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq] at hd
@@ -7416,7 +7416,7 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
     simp
   have hadj_a : ∀ p : V, G.Adj g.a p ↔ p = g.x ∨ p = g.v ∨ p = g.w ∨ p ∈ g.X := by
     intro p
-    rw [g_adj_a_iff g p, hV, hW]
+    rw [q136 g p, hV, hW]
     simp only [Finset.mem_singleton]
     refine ⟨?_, ?_⟩
     · rintro (rfl | rfl | rfl | hp | ⟨hpU, had⟩)
@@ -7432,8 +7432,8 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
   have hadj_b : ∀ p : V, G.Adj g.b p ↔ p = g.x ∨ p = g.u ∨ p = g.w ∨ p ∈ g.Y := by
     intro p
-    have hb := g_adj_a_iff (swapAB g) p
-    dsimp only [swapAB] at hb
+    have hb := q136 (q133 g) p
+    dsimp only [q133] at hb
     rw [hb, hU, hW]
     simp only [Finset.mem_singleton]
     refine ⟨?_, ?_⟩
@@ -7450,8 +7450,8 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
   have hadj_c : ∀ p : V, G.Adj g.c p ↔ p = g.x ∨ p = g.u ∨ p = g.v ∨ p ∈ g.Z := by
     intro p
-    have hc := g_adj_a_iff (swapAB (swapBC g)) p
-    dsimp only [swapAB, swapBC] at hc
+    have hc := q136 (q133 (q132 g)) p
+    dsimp only [q133, q132] at hc
     rw [hc, hU, hV]
     simp only [Finset.mem_singleton]
     refine ⟨?_, ?_⟩
@@ -7468,7 +7468,7 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
   have hadj_u : ∀ p : V, G.Adj g.u p ↔ g.oy = some p ∨ p = g.b ∨ p = g.c ∨ p ∈ g.X := by
     intro p
-    rw [g_adj_u_iff g p, hB, hC]
+    rw [q137 g p, hB, hC]
     simp only [Finset.mem_singleton]
     refine ⟨?_, ?_⟩
     · rintro (hp | rfl | rfl | hp | ⟨hpA, had⟩)
@@ -7484,8 +7484,8 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
   have hadj_v : ∀ p : V, G.Adj g.v p ↔ g.oy = some p ∨ p = g.a ∨ p = g.c ∨ p ∈ g.Y := by
     intro p
-    have hv := g_adj_u_iff (swapAB g) p
-    dsimp only [swapAB] at hv
+    have hv := q137 (q133 g) p
+    dsimp only [q133] at hv
     rw [hv, hA, hC]
     simp only [Finset.mem_singleton]
     refine ⟨?_, ?_⟩
@@ -7502,8 +7502,8 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
   have hadj_w : ∀ p : V, G.Adj g.w p ↔ g.oy = some p ∨ p = g.a ∨ p = g.b ∨ p ∈ g.Z := by
     intro p
-    have hw := g_adj_u_iff (swapAB (swapBC g)) p
-    dsimp only [swapAB, swapBC] at hw
+    have hw := q137 (q133 (q132 g)) p
+    dsimp only [q133, q132] at hw
     rw [hw, hA, hB]
     simp only [Finset.mem_singleton]
     refine ⟨?_, ?_⟩
@@ -7526,11 +7526,11 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       obtain ⟨z, hz⟩ := gw.hZ_ne
       let z' : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} := ⟨z, Or.inr hz⟩
       let s := e.symm z'
-      have hs2 : andrasfaiPart i s = 2 := by
+      have hs2 : q7 i s = 2 := by
         have hmem : e s ∈ Finset.univ.filter (fun p : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} => p.1 ∈ g.Z) := by
           rw [e.apply_symm_apply]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩
         exact (hpart s).2.2.mp hmem
-      have := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s).mp hs2
+      have := (Oe182084_Mod2.q17 i s).mp hs2
       have := s.isLt
       omega
     let S : VegaShell G i g.oy.isSome false :=
@@ -7551,16 +7551,16 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
             have hp := hpart s
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
             exact hp⟩ }
-    exact hasRegWeight_vega S
+    exact q48 S
   · have hi2 : 2 ≤ i := by
       obtain ⟨y, hy⟩ := gw.hY_ne
       let y' : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} := ⟨y, Or.inl (Or.inr hy)⟩
       let s := e.symm y'
-      have hs1 : andrasfaiPart i s.1 = 1 := by
+      have hs1 : q7 i s.1 = 1 := by
         have hmem : e s ∈ Finset.univ.filter (fun p : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} => p.1 ∈ g.Y) := by
           rw [e.apply_symm_apply]; exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩
         exact (hpart s).2.1.mp hmem
-      have ⟨h1, h2⟩ := (Oe182084_Mod2.andrasfaiPart_eq_one_iff i s.1).mp hs1
+      have ⟨h1, h2⟩ := (Oe182084_Mod2.q16 i s.1).mp hs1
       have hne := s.2
       omega
     let S : VegaShell G i g.oy.isSome true :=
@@ -7581,16 +7581,16 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
             have hp := hpart s
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
             exact hp⟩ }
-    exact hasRegWeight_vega S
+    exact q48 S
   · exfalso
     have hX'_ne : (Finset.univ.filter fun p : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} => p.1 ∈ g.X).Nonempty := by
       obtain ⟨x0, hx0⟩ := gw.hX_ne
       exact ⟨⟨x0, Or.inl (Or.inl hx0)⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hx0⟩⟩
-    have hi2 : 2 ≤ i := dprime_two_le_of_nonempty _ _ _ _ i hisoD hX'_ne
-    obtain ⟨⟨x1, hx1, hx1_ind⟩, ⟨y1, hy1, hy1_ind⟩⟩ := dprime_central_pair _ _ _ _ i hisoD hi2
+    have hi2 : 2 ≤ i := q95 _ _ _ _ i hisoD hX'_ne
+    obtain ⟨⟨x1, hx1, hx1_ind⟩, ⟨y1, hy1, hy1_ind⟩⟩ := q94 _ _ _ _ i hisoD hi2
     have hx1X : x1.1 ∈ g.X := (Finset.mem_filter.mp hx1).2
     have hy1Y : y1.1 ∈ g.Y := (Finset.mem_filter.mp hy1).2
-    obtain ⟨t, ht⟩ := c6_dom_three_of h
+    obtain ⟨t, ht⟩ := q123 h
       (g.h_a_X x1.1 hx1X)
       (G.adj_symm (g.h_u_X x1.1 hx1X))
       (G.adj_symm (g.hBU g.b g.hbB g.u g.huU))
@@ -7598,38 +7598,38 @@ private lemma hasRegWeight_of_singletons_aligned {V : Type*} [Fintype V] [Decida
       (G.adj_symm (g.h_v_Y y1.1 hy1Y))
       (G.adj_symm (g.hAV g.a g.haA g.v g.hvV))
     rcases ht with ⟨hta, htu, hty1⟩ | ⟨htx1, htb, htv⟩
-    · have htX : t ∈ g.X := common_nb_a_u_in_X g hta htu
+    · have htX : t ∈ g.X := q145 g hta htu
       exact hy1_ind ⟨t, Or.inl (Or.inl htX)⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, htX⟩)
         (G.adj_symm hty1)
-    · have htY : t ∈ g.Y := common_nb_a_u_in_X (swapAB g) htb htv
+    · have htY : t ∈ g.Y := q145 (q133 g) htb htv
       exact hx1_ind ⟨t, Or.inl (Or.inr htY)⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, htY⟩)
         (G.adj_symm htx1)
 
-private lemma iso_transfer_perm {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q148 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {X Y Z P Q R : Finset V} {i : ℕ}
     (hset : (X ∪ Y ∪ Z : Set V) = (P ∪ Q ∪ R : Set V))
     (hiso :
-      IsoGamma (G.induce (X ∪ Y ∪ Z : Set V))
+      q64 (G.induce (X ∪ Y ∪ Z : Set V))
         (Finset.univ.filter fun p => p.1 ∈ P)
         (Finset.univ.filter fun p => p.1 ∈ Q)
         (Finset.univ.filter fun p => p.1 ∈ R) i ∨
-      IsoGammaPrime (G.induce (X ∪ Y ∪ Z : Set V))
+      q65 (G.induce (X ∪ Y ∪ Z : Set V))
         (Finset.univ.filter fun p => p.1 ∈ P)
         (Finset.univ.filter fun p => p.1 ∈ Q)
         (Finset.univ.filter fun p => p.1 ∈ R) i ∨
-      IsoGammaDPrime (G.induce (X ∪ Y ∪ Z : Set V))
+      q66 (G.induce (X ∪ Y ∪ Z : Set V))
         (Finset.univ.filter fun p => p.1 ∈ P)
         (Finset.univ.filter fun p => p.1 ∈ Q)
         (Finset.univ.filter fun p => p.1 ∈ R) i) :
-    IsoGamma (G.induce (P ∪ Q ∪ R : Set V))
+    q64 (G.induce (P ∪ Q ∪ R : Set V))
       (Finset.univ.filter fun p => p.1 ∈ P)
       (Finset.univ.filter fun p => p.1 ∈ Q)
       (Finset.univ.filter fun p => p.1 ∈ R) i ∨
-    IsoGammaPrime (G.induce (P ∪ Q ∪ R : Set V))
+    q65 (G.induce (P ∪ Q ∪ R : Set V))
       (Finset.univ.filter fun p => p.1 ∈ P)
       (Finset.univ.filter fun p => p.1 ∈ Q)
       (Finset.univ.filter fun p => p.1 ∈ R) i ∨
-    IsoGammaDPrime (G.induce (P ∪ Q ∪ R : Set V))
+    q66 (G.induce (P ∪ Q ∪ R : Set V))
       (Finset.univ.filter fun p => p.1 ∈ P)
       (Finset.univ.filter fun p => p.1 ∈ Q)
       (Finset.univ.filter fun p => p.1 ∈ R) i := by
@@ -7652,80 +7652,80 @@ private lemma iso_transfer_perm {V : Type*} [Fintype V] [DecidableEq V]
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp ⊢
     exact hp
 
-private lemma set_union3_swapXY {V : Type*} (X Y Z : Finset V) :
+private lemma q149 {V : Type*} (X Y Z : Finset V) :
     (Y ∪ X ∪ Z : Set V) = (X ∪ Y ∪ Z : Set V) := by
   ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto
 
-private lemma set_union3_swapYZ {V : Type*} (X Y Z : Finset V) :
+private lemma q150 {V : Type*} (X Y Z : Finset V) :
     (X ∪ Z ∪ Y : Set V) = (X ∪ Y ∪ Z : Set V) := by
   ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto
 
-private lemma set_union3_cyc1 {V : Type*} (X Y Z : Finset V) :
+private lemma q151 {V : Type*} (X Y Z : Finset V) :
     (Y ∪ Z ∪ X : Set V) = (X ∪ Y ∪ Z : Set V) := by
   ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto
 
-private lemma set_union3_cyc2 {V : Type*} (X Y Z : Finset V) :
+private lemma q152 {V : Type*} (X Y Z : Finset V) :
     (Z ∪ X ∪ Y : Set V) = (X ∪ Y ∪ Z : Set V) := by
   ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto
 
-private lemma set_union3_rev {V : Type*} (X Y Z : Finset V) :
+private lemma q153 {V : Type*} (X Y Z : Finset V) :
     (Z ∪ Y ∪ X : Set V) = (X ∪ Y ∪ Z : Set V) := by
   ext p; simp only [Set.mem_union, Finset.mem_coe]; tauto
 
-private lemma hasRegWeight_of_singletons {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q154 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N)
     (hA : g.A = {g.a}) (hB : g.B = {g.b}) (hC : g.C = {g.c})
     (hU : g.U = {g.u}) (hV : g.Vset = {g.v}) (hW : g.W = {g.w}) :
-    HasRegWeight G := by
-  have hT : TwinFreeInParts (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
+    q12 G := by
+  have hT : q13 (G.induce (g.X ∪ g.Y ∪ g.Z : Set V))
       (Finset.univ.filter fun p => p.1 ∈ g.X)
       (Finset.univ.filter fun p => p.1 ∈ g.Y)
       (Finset.univ.filter fun p => p.1 ∈ g.Z) := by
-    refine ⟨twinFree_X_of_singletons h g hA hU, ?_, ?_⟩
+    refine ⟨q146 h g hA hU, ?_, ?_⟩
     · intro u hu v hv htw
-      have htf := twinFree_X_of_singletons h (swapAB g) hB hV
-      dsimp only [swapAB] at htf
+      have htf := q146 h (q133 g) hB hV
+      dsimp only [q133] at htf
       let eqS : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} ≃ {p : V // p ∈ (g.Y ∪ g.X ∪ g.Z : Set V)} :=
-        Equiv.setCongr (set_union3_swapXY g.X g.Y g.Z).symm
+        Equiv.setCongr (q149 g.X g.Y g.Z).symm
       have heq := htf (eqS u) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩)
         (eqS v) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩)
         (fun t => htw (eqS.symm t))
       exact eqS.injective heq
     · intro u hu v hv htw
-      have htf := twinFree_X_of_singletons h (swapAB (swapBC g)) hC hW
-      dsimp only [swapAB, swapBC] at htf
+      have htf := q146 h (q133 (q132 g)) hC hW
+      dsimp only [q133, q132] at htf
       let eqS : {p : V // p ∈ (g.X ∪ g.Y ∪ g.Z : Set V)} ≃ {p : V // p ∈ (g.Z ∪ g.X ∪ g.Y : Set V)} :=
-        Equiv.setCongr (set_union3_cyc2 g.X g.Y g.Z).symm
+        Equiv.setCongr (q152 g.X g.Y g.Z).symm
       have heq := htf (eqS u) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩)
         (eqS v) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hv).2⟩)
         (fun t => htw (eqS.symm t))
       exact eqS.injective heq
   obtain ⟨P, Q, R, hperm, i, hiso⟩ :=
-    classify_maxSimpleTripartite (G.induce (g.X ∪ g.Y ∪ g.Z : Set V)) _ _ _
+    q93 (G.induce (g.X ∪ g.Y ∪ g.Z : Set V)) _ _ _
       g.hXYZ hT (fun u v w h1 h2 => h.tri_free u.1 v.1 w.1 h1 h2)
   rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                     ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-  · exact hasRegWeight_of_singletons_aligned h g (globalWeights_of h g) hA hB hC hU hV hW hiso
-  · exact hasRegWeight_of_singletons_aligned h (swapBC g) (globalWeights_of h (swapBC g))
+  · exact q147 h g (q144 h g) hA hB hC hU hV hW hiso
+  · exact q147 h (q132 g) (q144 h (q132 g))
       hA hC hB hU hW hV
-      (iso_transfer_perm (set_union3_swapYZ g.X g.Y g.Z).symm hiso)
-  · exact hasRegWeight_of_singletons_aligned h (swapAB g) (globalWeights_of h (swapAB g))
+      (q148 (q150 g.X g.Y g.Z).symm hiso)
+  · exact q147 h (q133 g) (q144 h (q133 g))
       hB hA hC hV hU hW
-      (iso_transfer_perm (set_union3_swapXY g.X g.Y g.Z).symm hiso)
-  · exact hasRegWeight_of_singletons_aligned h (swapBC (swapAB g))
-      (globalWeights_of h (swapBC (swapAB g))) hB hC hA hV hW hU
-      (iso_transfer_perm (set_union3_cyc1 g.X g.Y g.Z).symm hiso)
-  · exact hasRegWeight_of_singletons_aligned h (swapAB (swapBC g))
-      (globalWeights_of h (swapAB (swapBC g))) hC hA hB hW hU hV
-      (iso_transfer_perm (set_union3_cyc2 g.X g.Y g.Z).symm hiso)
-  · exact hasRegWeight_of_singletons_aligned h (swapAB (swapBC (swapAB g)))
-      (globalWeights_of h (swapAB (swapBC (swapAB g)))) hC hB hA hW hV hU
-      (iso_transfer_perm (set_union3_rev g.X g.Y g.Z).symm hiso)
+      (q148 (q149 g.X g.Y g.Z).symm hiso)
+  · exact q147 h (q132 (q133 g))
+      (q144 h (q132 (q133 g))) hB hC hA hV hW hU
+      (q148 (q151 g.X g.Y g.Z).symm hiso)
+  · exact q147 h (q133 (q132 g))
+      (q144 h (q133 (q132 g))) hC hA hB hW hU hV
+      (q148 (q152 g.X g.Y g.Z).symm hiso)
+  · exact q147 h (q133 (q132 (q133 g)))
+      (q144 h (q133 (q132 (q133 g)))) hC hB hA hW hV hU
+      (q148 (q153 g.X g.Y g.Z).symm hiso)
 
 /-! ### Section 4: Helper B (dominated re-embedding into VegaShell G i false false) -/
 
-private lemma classify_dprime_of_mutual_central {W : Type*} [Fintype W] [DecidableEq W]
+private lemma q155 {W : Type*} [Fintype W] [DecidableEq W]
     {H : SimpleGraph W} {P Q R : Finset W}
     (hP_ne : P.Nonempty) (hQ_ne : Q.Nonempty) (hR_ne : R.Nonempty)
     (hP_ind_Q : ∃ p ∈ P, ∀ q ∈ Q, ¬ H.Adj p q)
@@ -7735,8 +7735,8 @@ private lemma classify_dprime_of_mutual_central {W : Type*} [Fintype W] [Decidab
              (A = Q ∧ B = P ∧ C = R) ∨ (A = Q ∧ B = R ∧ C = P) ∨
              (A = R ∧ B = P ∧ C = Q) ∨ (A = R ∧ B = Q ∧ C = P))
     {i : ℕ}
-    (hiso : IsoGamma H A B C i ∨ IsoGammaPrime H A B C i ∨ IsoGammaDPrime H A B C i) :
-    2 ≤ i ∧ IsoGammaDPrime H P Q R i := by
+    (hiso : q64 H A B C i ∨ q65 H A B C i ∨ q66 H A B C i) :
+    2 ≤ i ∧ q66 H P Q R i := by
   have hABC_ne : A.Nonempty ∧ B.Nonempty ∧ C.Nonempty := by
     rcases hperm with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ |
                       ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
@@ -7746,44 +7746,44 @@ private lemma classify_dprime_of_mutual_central {W : Type*} [Fintype W] [Decidab
     have hi2 : 2 ≤ i := by
       obtain ⟨c, hc⟩ := hABC_ne.2.2
       let s := e.symm c
-      have hs2 := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s).mp
+      have hs2 := (Oe182084_Mod2.q17 i s).mp
         ((hpart s).2.2.mp (by rw [e.apply_symm_apply]; exact hc))
       have := s.isLt
       omega
     have hAB : ∀ a ∈ A, ∃ b ∈ B, H.Adj a b := by
       intro a ha
       let s := e.symm a
-      have hs0 := (Oe182084_Mod2.andrasfaiPart_eq_zero_iff i s).mp
+      have hs0 := (Oe182084_Mod2.q15 i s).mp
         ((hpart s).1.mp (by rw [e.apply_symm_apply]; exact ha))
       let t : Fin (3 * i - 1) := ⟨s.val + i, by omega⟩
       have htB : e t ∈ B := (hpart t).2.1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_one_iff i t).mpr ⟨by dsimp [t]; omega, by dsimp [t]; omega⟩)
-      have hst : (andrasfai i).Adj s t := by
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; left; dsimp [t]; omega
+        ((Oe182084_Mod2.q16 i t).mpr ⟨by dsimp [t]; omega, by dsimp [t]; omega⟩)
+      have hst : (q6 i).Adj s t := by
+        rw [Oe182084_Mod2.q14]; left; dsimp [t]; omega
       exact ⟨e t, htB, by simpa [s] using (hadj s t).mp hst⟩
     have hCA : ∀ c ∈ C, ∃ a ∈ A, H.Adj c a := by
       intro c hc
       let s := e.symm c
-      have hs2 := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s).mp
+      have hs2 := (Oe182084_Mod2.q17 i s).mp
         ((hpart s).2.2.mp (by rw [e.apply_symm_apply]; exact hc))
       have hslt := s.isLt
       let t : Fin (3 * i - 1) := ⟨s.val - (2 * i - 1), by omega⟩
       have htA : e t ∈ A := (hpart t).1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_zero_iff i t).mpr (by dsimp [t]; omega))
-      have hst : (andrasfai i).Adj s t := by
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; right; dsimp [t]; omega
+        ((Oe182084_Mod2.q15 i t).mpr (by dsimp [t]; omega))
+      have hst : (q6 i).Adj s t := by
+        rw [Oe182084_Mod2.q14]; right; dsimp [t]; omega
       exact ⟨e t, htA, by simpa [s] using (hadj s t).mp hst⟩
     have hCB : ∀ c ∈ C, ∃ b ∈ B, H.Adj c b := by
       intro c hc
       let s := e.symm c
-      have hs2 := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s).mp
+      have hs2 := (Oe182084_Mod2.q17 i s).mp
         ((hpart s).2.2.mp (by rw [e.apply_symm_apply]; exact hc))
       have hslt := s.isLt
       let t : Fin (3 * i - 1) := ⟨s.val - i, by omega⟩
       have htB : e t ∈ B := (hpart t).2.1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_one_iff i t).mpr ⟨by dsimp [t]; omega, by dsimp [t]; omega⟩)
-      have hst : (andrasfai i).Adj s t := by
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; right; dsimp [t]; omega
+        ((Oe182084_Mod2.q16 i t).mpr ⟨by dsimp [t]; omega, by dsimp [t]; omega⟩)
+      have hst : (q6 i).Adj s t := by
+        rw [Oe182084_Mod2.q14]; right; dsimp [t]; omega
       exact ⟨e t, htB, by simpa [s] using (hadj s t).mp hst⟩
     obtain ⟨p0, hp0, hp0_ind⟩ := hP_ind_Q
     obtain ⟨q0, hq0, hq0_ind⟩ := hQ_ind_P
@@ -7799,48 +7799,48 @@ private lemma classify_dprime_of_mutual_central {W : Type*} [Fintype W] [Decidab
     have hi2 : 2 ≤ i := by
       obtain ⟨b, hb⟩ := hABC_ne.2.1
       let s := e.symm b
-      have ⟨hs1, hs2⟩ := (Oe182084_Mod2.andrasfaiPart_eq_one_iff i s.1).mp
+      have ⟨hs1, hs2⟩ := (Oe182084_Mod2.q16 i s.1).mp
         ((hpart s).2.1.mp (by rw [e.apply_symm_apply]; exact hb))
       have hne := s.2
       omega
     have hBA : ∀ b ∈ B, ∃ a ∈ A, H.Adj b a := by
       intro b hb
       let s := e.symm b
-      have ⟨hs1, hs2⟩ := (Oe182084_Mod2.andrasfaiPart_eq_one_iff i s.1).mp
+      have ⟨hs1, hs2⟩ := (Oe182084_Mod2.q16 i s.1).mp
         ((hpart s).2.1.mp (by rw [e.apply_symm_apply]; exact hb))
       have hne := s.2
-      let t : PrimeVert i := ⟨⟨s.1.val - i, by omega⟩, by dsimp; omega⟩
+      let t : q8 i := ⟨⟨s.1.val - i, by omega⟩, by dsimp; omega⟩
       have htA : e t ∈ A := (hpart t).1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_zero_iff i t.1).mpr (by dsimp [t]; omega))
-      have hst : (andrasfaiPrime i).Adj s t := by
-        change (andrasfai i).Adj s.1 t.1
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; right; dsimp [t]; omega
+        ((Oe182084_Mod2.q15 i t.1).mpr (by dsimp [t]; omega))
+      have hst : (q10 i).Adj s t := by
+        change (q6 i).Adj s.1 t.1
+        rw [Oe182084_Mod2.q14]; right; dsimp [t]; omega
       exact ⟨e t, htA, by simpa [s] using (hadj s t).mp hst⟩
     have hBC : ∀ b ∈ B, ∃ c ∈ C, H.Adj b c := by
       intro b hb
       let s := e.symm b
-      have ⟨hs1, hs2⟩ := (Oe182084_Mod2.andrasfaiPart_eq_one_iff i s.1).mp
+      have ⟨hs1, hs2⟩ := (Oe182084_Mod2.q16 i s.1).mp
         ((hpart s).2.1.mp (by rw [e.apply_symm_apply]; exact hb))
       have hne := s.2
-      let t : PrimeVert i := ⟨⟨s.1.val + i, by omega⟩, by dsimp; omega⟩
+      let t : q8 i := ⟨⟨s.1.val + i, by omega⟩, by dsimp; omega⟩
       have htC : e t ∈ C := (hpart t).2.2.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_two_iff i t.1).mpr (by dsimp [t]; omega))
-      have hst : (andrasfaiPrime i).Adj s t := by
-        change (andrasfai i).Adj s.1 t.1
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; left; dsimp [t]; omega
+        ((Oe182084_Mod2.q17 i t.1).mpr (by dsimp [t]; omega))
+      have hst : (q10 i).Adj s t := by
+        change (q6 i).Adj s.1 t.1
+        rw [Oe182084_Mod2.q14]; left; dsimp [t]; omega
       exact ⟨e t, htC, by simpa [s] using (hadj s t).mp hst⟩
     have hCA : ∀ c ∈ C, ∃ a ∈ A, H.Adj c a := by
       intro c hc
       let s := e.symm c
-      have hs2 := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s.1).mp
+      have hs2 := (Oe182084_Mod2.q17 i s.1).mp
         ((hpart s).2.2.mp (by rw [e.apply_symm_apply]; exact hc))
       have hslt := s.1.isLt
-      let t : PrimeVert i := ⟨⟨s.1.val - (2 * i - 1), by omega⟩, by dsimp; omega⟩
+      let t : q8 i := ⟨⟨s.1.val - (2 * i - 1), by omega⟩, by dsimp; omega⟩
       have htA : e t ∈ A := (hpart t).1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_zero_iff i t.1).mpr (by dsimp [t]; omega))
-      have hst : (andrasfaiPrime i).Adj s t := by
-        change (andrasfai i).Adj s.1 t.1
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; right; dsimp [t]; omega
+        ((Oe182084_Mod2.q15 i t.1).mpr (by dsimp [t]; omega))
+      have hst : (q10 i).Adj s t := by
+        change (q6 i).Adj s.1 t.1
+        rw [Oe182084_Mod2.q14]; right; dsimp [t]; omega
       exact ⟨e t, htA, by simpa [s] using (hadj s t).mp hst⟩
     obtain ⟨p0, hp0, hp0_ind⟩ := hP_ind_Q
     obtain ⟨q0, hq0, hq0_ind⟩ := hQ_ind_P
@@ -7852,33 +7852,33 @@ private lemma classify_dprime_of_mutual_central {W : Type*} [Fintype W] [Decidab
     · obtain ⟨q, hq, had⟩ := hCA p0 hp0; exact hp0_ind q hq had
     · obtain ⟨q, hq, had⟩ := hBC p0 hp0; exact hp0_ind q hq had
     · obtain ⟨p, hp, had⟩ := hBC q0 hq0; exact hq0_ind p hp had
-  · have hi2 : 2 ≤ i := dprime_two_le_of_nonempty H A B C i hisoD hABC_ne.1
+  · have hi2 : 2 ≤ i := q95 H A B C i hisoD hABC_ne.1
     rcases hisoD with ⟨hi1, e, hadj, hpart⟩
     have hCA : ∀ c ∈ C, ∃ a ∈ A, H.Adj c a := by
       intro c hc
       let s := e.symm c
-      have hs2 := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s.1).mp
+      have hs2 := (Oe182084_Mod2.q17 i s.1).mp
         ((hpart s).2.2.mp (by rw [e.apply_symm_apply]; exact hc))
       have hslt := s.1.isLt
-      let t : DPrimeVert i := ⟨⟨s.1.val - (2 * i - 1), by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩⟩
+      let t : q9 i := ⟨⟨s.1.val - (2 * i - 1), by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩⟩
       have htA : e t ∈ A := (hpart t).1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_zero_iff i t.1).mpr (by dsimp [t]; omega))
-      have hst : (andrasfaiDPrime i).Adj s t := by
-        change (andrasfai i).Adj s.1 t.1
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; right; dsimp [t]; omega
+        ((Oe182084_Mod2.q15 i t.1).mpr (by dsimp [t]; omega))
+      have hst : (q11 i).Adj s t := by
+        change (q6 i).Adj s.1 t.1
+        rw [Oe182084_Mod2.q14]; right; dsimp [t]; omega
       exact ⟨e t, htA, by simpa [s] using (hadj s t).mp hst⟩
     have hCB : ∀ c ∈ C, ∃ b ∈ B, H.Adj c b := by
       intro c hc
       let s := e.symm c
-      have hs2 := (Oe182084_Mod2.andrasfaiPart_eq_two_iff i s.1).mp
+      have hs2 := (Oe182084_Mod2.q17 i s.1).mp
         ((hpart s).2.2.mp (by rw [e.apply_symm_apply]; exact hc))
       have hslt := s.1.isLt
-      let t : DPrimeVert i := ⟨⟨s.1.val - i, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩⟩
+      let t : q9 i := ⟨⟨s.1.val - i, by omega⟩, ⟨by dsimp; omega, by dsimp; omega⟩⟩
       have htB : e t ∈ B := (hpart t).2.1.mpr
-        ((Oe182084_Mod2.andrasfaiPart_eq_one_iff i t.1).mpr ⟨by dsimp [t]; omega, by dsimp [t]; omega⟩)
-      have hst : (andrasfaiDPrime i).Adj s t := by
-        change (andrasfai i).Adj s.1 t.1
-        rw [Oe182084_Mod2.andrasfai_adj_iff]; right; dsimp [t]; omega
+        ((Oe182084_Mod2.q16 i t.1).mpr ⟨by dsimp [t]; omega, by dsimp [t]; omega⟩)
+      have hst : (q11 i).Adj s t := by
+        change (q6 i).Adj s.1 t.1
+        rw [Oe182084_Mod2.q14]; right; dsimp [t]; omega
       exact ⟨e t, htB, by simpa [s] using (hadj s t).mp hst⟩
     obtain ⟨p0, hp0, hp0_ind⟩ := hP_ind_Q
     obtain ⟨q0, hq0, hq0_ind⟩ := hQ_ind_P
@@ -7886,14 +7886,14 @@ private lemma classify_dprime_of_mutual_central {W : Type*} [Fintype W] [Decidab
                       ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
     · exact ⟨hi2, hi1, e, hadj, hpart⟩
     · exfalso; obtain ⟨p, hp, had⟩ := hCA q0 hq0; exact hq0_ind p hp had
-    · exact ⟨hi2, IsoGammaDPrime_swap01 ⟨hi1, e, hadj, hpart⟩⟩
+    · exact ⟨hi2, q69 ⟨hi1, e, hadj, hpart⟩⟩
     · exfalso; obtain ⟨q, hq, had⟩ := hCA p0 hp0; exact hp0_ind q hq had
     · exfalso; obtain ⟨p, hp, had⟩ := hCB q0 hq0; exact hq0_ind p hp had
     · exfalso; obtain ⟨q, hq, had⟩ := hCB p0 hp0; exact hp0_ind q hq had
 
-private def extendDPrimeToFun {V : Type*} [DecidableEq V] {i : ℕ}
+private def q156 {V : Type*} [DecidableEq V] {i : ℕ}
     {C Z W : Finset V} {x y : V}
-    (e : DPrimeVert i ≃ {p : V // p ∈ (C ∪ Z ∪ W : Set V)})
+    (e : q9 i ≃ {p : V // p ∈ (C ∪ Z ∪ W : Set V)})
     (s : Fin (3 * i - 1)) : {p : V // p ∈ insert x W ∪ insert y C ∪ Z} :=
   if h0 : s.val = 0 then
     ⟨x, Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_insert_self _ _))⟩
@@ -7909,17 +7909,17 @@ private def extendDPrimeToFun {V : Type*} [DecidableEq V] {i : ℕ}
       · exact Or.inr hz
       · exact Or.inl (Or.inl (Or.inr hw))⟩
 
-private noncomputable def extend_dprime_equiv {V : Type*} [DecidableEq V] {i : ℕ} (hi2 : 2 ≤ i)
+private noncomputable def q157 {V : Type*} [DecidableEq V] {i : ℕ} (hi2 : 2 ≤ i)
     {C Z W : Finset V} {x y : V}
     (hxy_ne : x ≠ y)
     (hx_not : x ∉ (C ∪ Z ∪ W : Set V)) (hy_not : y ∉ (C ∪ Z ∪ W : Set V))
-    (e : DPrimeVert i ≃ {p : V // p ∈ (C ∪ Z ∪ W : Set V)}) :
+    (e : q9 i ≃ {p : V // p ∈ (C ∪ Z ∪ W : Set V)}) :
     Fin (3 * i - 1) ≃ {p : V // p ∈ insert x W ∪ insert y C ∪ Z} :=
-  Equiv.ofBijective (extendDPrimeToFun e) <| by
+  Equiv.ofBijective (q156 e) <| by
     constructor
     · intro s t heq
       have hval := congrArg Subtype.val heq
-      dsimp only [extendDPrimeToFun] at hval
+      dsimp only [q156] at hval
       by_cases hs0 : s.val = 0
       · rw [dif_pos hs0] at hval
         by_cases ht0 : t.val = 0
@@ -7944,17 +7944,17 @@ private noncomputable def extend_dprime_equiv {V : Type*} [DecidableEq V] {i : �
             · rw [dif_neg ht0, dif_pos ht1] at hval; dsimp only at hval
               exact (hy_not (hval ▸ (e ⟨s, hs0, hs1⟩).2)).elim
             · rw [dif_neg ht0, dif_neg ht1] at hval; dsimp only at hval
-              have hst : (⟨s, hs0, hs1⟩ : DPrimeVert i) = ⟨t, ht0, ht1⟩ :=
+              have hst : (⟨s, hs0, hs1⟩ : q9 i) = ⟨t, ht0, ht1⟩ :=
                 e.injective (Subtype.ext hval)
               exact congrArg Subtype.val hst
     · intro p
       by_cases hx : p.1 = x
       · refine ⟨⟨0, by omega⟩, Subtype.ext ?_⟩
-        dsimp only [extendDPrimeToFun]
+        dsimp only [q156]
         rw [dif_pos rfl]; exact hx.symm
       · by_cases hy : p.1 = y
         · refine ⟨⟨2 * i - 1, by omega⟩, Subtype.ext ?_⟩
-          dsimp only [extendDPrimeToFun]
+          dsimp only [q156]
           have hne0 : (⟨2 * i - 1, by omega⟩ : Fin (3 * i - 1)).val ≠ 0 := by dsimp; omega
           rw [dif_neg hne0, dif_pos rfl]; exact hy.symm
         · have hp : p.1 ∈ (C ∪ Z ∪ W : Set V) := by
@@ -7969,14 +7969,14 @@ private noncomputable def extend_dprime_equiv {V : Type*} [DecidableEq V] {i : �
             · exact Or.inl (Or.inr hz)
           let dp := e.symm ⟨p.1, hp⟩
           refine ⟨dp.1, Subtype.ext ?_⟩
-          dsimp only [extendDPrimeToFun]
+          dsimp only [q156]
           rw [dif_neg dp.2.1, dif_neg dp.2.2]
           dsimp only
-          have hdp : (⟨dp.1, dp.2.1, dp.2.2⟩ : DPrimeVert i) = dp := Subtype.ext rfl
+          have hdp : (⟨dp.1, dp.2.1, dp.2.2⟩ : q9 i) = dp := Subtype.ext rfl
           rw [hdp]
           exact congrArg Subtype.val (e.apply_symm_apply ⟨p.1, hp⟩)
 
-private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q158 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g)
     {y x1 x2 y1 : V} (hoy : g.oy = some y)
@@ -7984,7 +7984,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
     (hx1x2 : x1 ≠ x2) (hX_eq : g.X = {x1, x2}) (hY_eq : g.Y = {y1})
     (hx1_Z : ∀ z ∈ g.Z, G.Adj x1 z) (hx2_Z : ∀ z ∈ g.Z, ¬ G.Adj x2 z)
     (hx2_y1 : G.Adj x2 y1) (hx1_y1 : ¬ G.Adj x1 y1) (hy1_Z : ∀ z ∈ g.Z, G.Adj y1 z) :
-    HasRegWeight G := by
+    q12 G := by
   have hd := g.hpart_disj
   simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq] at hd
@@ -8002,7 +8002,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
   have hx1X : x1 ∈ g.X := by rw [hX_eq]; simp
   have hx2X : x2 ∈ g.X := by rw [hX_eq]; simp
   have hy1Y : y1 ∈ g.Y := by rw [hY_eq]; simp
-  have hT_CZW : TwinFreeInParts (G.induce (g.C ∪ g.Z ∪ g.W : Set V))
+  have hT_CZW : q13 (G.induce (g.C ∪ g.Z ∪ g.W : Set V))
       (Finset.univ.filter fun p => p.1 ∈ g.C)
       (Finset.univ.filter fun p => p.1 ∈ g.Z)
       (Finset.univ.filter fun p => p.1 ∈ g.W) := by
@@ -8012,8 +8012,8 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
       have hvC : v.1 ∈ g.C := (Finset.mem_filter.mp hv).2
       apply Subtype.ext; apply h.twin_free; intro p
       rcases g.hpart_cover p with rfl | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp
-      · exact ⟨fun _ => G.adj_symm (g_adj_x_A (swapAB (swapBC g)) hvC),
-               fun _ => G.adj_symm (g_adj_x_A (swapAB (swapBC g)) huC)⟩
+      · exact ⟨fun _ => G.adj_symm (q135 (q133 (q132 g)) hvC),
+               fun _ => G.adj_symm (q135 (q133 (q132 g)) huC)⟩
       · have hno : ∀ c' ∈ g.C, ¬ G.Adj c' p := fun c' hc' hcp => by
           rcases (g.hy_dom p hp c').mp (G.adj_symm hcp) with h1 | h1 | h1 | h1
           · exact Finset.disjoint_left.mp dx_C (Finset.mem_singleton.mpr h1) hc'
@@ -8091,7 +8091,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
                fun h1 => (g.h_no_edges.2.1 v.1 (by simp [hvW]) p (by simp [hp]) h1).elim⟩
       · exact htw ⟨p, Or.inr hp⟩
   obtain ⟨P, Q, R, hperm, i, hiso⟩ :=
-    classify_maxSimpleTripartite (G.induce (g.C ∪ g.Z ∪ g.W : Set V)) _ _ _
+    q93 (G.induce (g.C ∪ g.Z ∪ g.W : Set V)) _ _ _
       g.hCZW hT_CZW (fun u v w h1 h2 => h.tri_free u.1 v.1 w.1 h1 h2)
   let C' : Finset {p : V // p ∈ (g.C ∪ g.Z ∪ g.W : Set V)} := Finset.univ.filter (fun p => p.1 ∈ g.C)
   let Z' : Finset {p : V // p ∈ (g.C ∪ g.Z ∪ g.W : Set V)} := Finset.univ.filter (fun p => p.1 ∈ g.Z)
@@ -8121,7 +8121,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
     · exact Or.inl h1
     · exact Or.inr (Or.inl h1)
   obtain ⟨hi2, _, e, he_adj, he_part⟩ :=
-    classify_dprime_of_mutual_central hW'_ne hC'_ne hZ'_ne hW_ind_C hC_ind_W hperm' hiso
+    q155 hW'_ne hC'_ne hZ'_ne hW_ind_C hC_ind_W hperm' hiso
   let Xnew : Finset V := insert g.x g.W
   let Ynew : Finset V := insert y g.C
   let Znew : Finset V := g.Z
@@ -8139,19 +8139,19 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
             fun hz => Finset.disjoint_left.mp doy_Z hy_mem hz⟩,
            fun hw => Finset.disjoint_left.mp doy_W hy_mem hw⟩
   let e_full : Fin (3 * i - 1) ≃ {p : V // p ∈ Xnew ∪ Ynew ∪ Znew} :=
-    extend_dprime_equiv hi2 hxy_ne hx_not_CZW hy_not_CZW e
+    q157 hi2 hxy_ne hx_not_CZW hy_not_CZW e
   have he_full_part : ∀ s : Fin (3 * i - 1),
-      ((e_full s).1 ∈ Xnew ↔ andrasfaiPart i s = 0) ∧
-      ((e_full s).1 ∈ Ynew ↔ andrasfaiPart i s = 1) ∧
-      ((e_full s).1 ∈ Znew ↔ andrasfaiPart i s = 2) := by
+      ((e_full s).1 ∈ Xnew ↔ q7 i s = 0) ∧
+      ((e_full s).1 ∈ Ynew ↔ q7 i s = 1) ∧
+      ((e_full s).1 ∈ Znew ↔ q7 i s = 2) := by
     intro s
-    have he_eq : e_full s = extendDPrimeToFun e s := rfl
+    have he_eq : e_full s = q156 e s := rfl
     rw [he_eq]
-    dsimp only [extendDPrimeToFun]
+    dsimp only [q156]
     by_cases h0 : s.val = 0
     · simp only [h0, dite_true]
-      have hp0 : andrasfaiPart i s = 0 :=
-        (Oe182084_Mod2.andrasfaiPart_eq_zero_iff i s).mpr (by omega)
+      have hp0 : q7 i s = 0 :=
+        (Oe182084_Mod2.q15 i s).mpr (by omega)
       rw [hp0]
       refine ⟨by simp [Xnew], ?_, ?_⟩
       · simp only [Ynew, Finset.mem_insert, show (0 : Fin 3) ≠ 1 by decide, iff_false, not_or]
@@ -8160,8 +8160,8 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
         exact fun hz => Finset.disjoint_left.mp dx_Z (by simp) hz
     · by_cases h1 : s.val = 2 * i - 1
       · rw [dif_neg h0, dif_pos h1]
-        have hp1 : andrasfaiPart i s = 1 :=
-          (Oe182084_Mod2.andrasfaiPart_eq_one_iff i s).mpr ⟨by omega, by omega⟩
+        have hp1 : q7 i s = 1 :=
+          (Oe182084_Mod2.q16 i s).mpr ⟨by omega, by omega⟩
         rw [hp1]
         refine ⟨?_, by simp [Ynew], ?_⟩
         · simp only [Xnew, Finset.mem_insert, show (1 : Fin 3) ≠ 0 by decide, iff_false, not_or]
@@ -8217,33 +8217,33 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
       · exact hqw
     · intro hw; exact Or.inr (Or.inr (Or.inr hw))
   have he_full_adj : ∀ s t : Fin (3 * i - 1),
-      (andrasfai i).Adj s t ↔ G.Adj (e_full s).1 (e_full t).1 := by
-    have h0_dp : ∀ t : DPrimeVert i,
-        (andrasfai i).Adj ⟨0, by omega⟩ t.1 ↔ G.Adj g.x (e t).1 := by
+      (q6 i).Adj s t ↔ G.Adj (e_full s).1 (e_full t).1 := by
+    have h0_dp : ∀ t : q9 i,
+        (q6 i).Adj ⟨0, by omega⟩ t.1 ↔ G.Adj g.x (e t).1 := by
       intro t
       rw [hx_CZW_adj (e t)]
       have hp := (he_part t).2.1
       simp only [C', Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      rw [hp, Oe182084_Mod2.andrasfaiPart_eq_one_iff, Oe182084_Mod2.andrasfai_adj_iff]
+      rw [hp, Oe182084_Mod2.q16, Oe182084_Mod2.q14]
       have := t.1.isLt; have := t.2.1; have := t.2.2
       dsimp; omega
-    have h1_dp : ∀ t : DPrimeVert i,
-        (andrasfai i).Adj ⟨2 * i - 1, by omega⟩ t.1 ↔ G.Adj y (e t).1 := by
+    have h1_dp : ∀ t : q9 i,
+        (q6 i).Adj ⟨2 * i - 1, by omega⟩ t.1 ↔ G.Adj y (e t).1 := by
       intro t
       rw [hy_CZW_adj (e t)]
       have hp := (he_part t).1
       simp only [W', Finset.mem_filter, Finset.mem_univ, true_and] at hp
-      rw [hp, Oe182084_Mod2.andrasfaiPart_eq_zero_iff, Oe182084_Mod2.andrasfai_adj_iff]
+      rw [hp, Oe182084_Mod2.q15, Oe182084_Mod2.q14]
       have := t.1.isLt; have := t.2.1; have := t.2.2
       dsimp; omega
-    have h01_adj : (andrasfai i).Adj ⟨0, by omega⟩ ⟨2 * i - 1, by omega⟩ := by
-      rw [Oe182084_Mod2.andrasfai_adj_iff]; left; dsimp; omega
+    have h01_adj : (q6 i).Adj ⟨0, by omega⟩ ⟨2 * i - 1, by omega⟩ := by
+      rw [Oe182084_Mod2.q14]; left; dsimp; omega
     have hxy_adj : G.Adj g.x y := G.adj_symm ((g.hy_dom y hoy g.x).mpr (Or.inl rfl))
     intro s t
-    have hes : e_full s = extendDPrimeToFun e s := rfl
-    have het : e_full t = extendDPrimeToFun e t := rfl
+    have hes : e_full s = q156 e s := rfl
+    have het : e_full t = q156 e t := rfl
     rw [hes, het]
-    dsimp only [extendDPrimeToFun]
+    dsimp only [q156]
     by_cases hs0 : s.val = 0
     · rw [dif_pos hs0]
       have hs_eq : s = ⟨0, by omega⟩ := Fin.ext hs0
@@ -8251,7 +8251,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
       · rw [dif_pos ht0]
         have ht_eq : t = ⟨0, by omega⟩ := Fin.ext ht0
         rw [hs_eq, ht_eq]
-        exact ⟨fun h1 => ((andrasfai i).loopless.irrefl _ h1).elim,
+        exact ⟨fun h1 => ((q6 i).loopless.irrefl _ h1).elim,
                fun h1 => (G.loopless.irrefl _ h1).elim⟩
       · by_cases ht1 : t.val = 2 * i - 1
         · rw [dif_neg ht0, dif_pos ht1]
@@ -8267,12 +8267,12 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
         · rw [dif_pos ht0]
           have ht_eq : t = ⟨0, by omega⟩ := Fin.ext ht0
           rw [hs_eq, ht_eq]
-          exact ⟨fun _ => G.adj_symm hxy_adj, fun _ => (andrasfai i).adj_symm h01_adj⟩
+          exact ⟨fun _ => G.adj_symm hxy_adj, fun _ => (q6 i).adj_symm h01_adj⟩
         · by_cases ht1 : t.val = 2 * i - 1
           · rw [dif_neg ht0, dif_pos ht1]
             have ht_eq : t = ⟨2 * i - 1, by omega⟩ := Fin.ext ht1
             rw [hs_eq, ht_eq]
-            exact ⟨fun h1 => ((andrasfai i).loopless.irrefl _ h1).elim,
+            exact ⟨fun h1 => ((q6 i).loopless.irrefl _ h1).elim,
                    fun h1 => (G.loopless.irrefl _ h1).elim⟩
           · rw [dif_neg ht0, dif_neg ht1, hs_eq]
             exact h1_dp ⟨t, ht0, ht1⟩
@@ -8280,12 +8280,12 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
         by_cases ht0 : t.val = 0
         · rw [dif_pos ht0]
           have ht_eq : t = ⟨0, by omega⟩ := Fin.ext ht0
-          rw [ht_eq, (andrasfai i).adj_comm, G.adj_comm]
+          rw [ht_eq, (q6 i).adj_comm, G.adj_comm]
           exact h0_dp ⟨s, hs0, hs1⟩
         · by_cases ht1 : t.val = 2 * i - 1
           · rw [dif_neg ht0, dif_pos ht1]
             have ht_eq : t = ⟨2 * i - 1, by omega⟩ := Fin.ext ht1
-            rw [ht_eq, (andrasfai i).adj_comm, G.adj_comm]
+            rw [ht_eq, (q6 i).adj_comm, G.adj_comm]
             exact h1_dp ⟨s, hs0, hs1⟩
           · rw [dif_neg ht0, dif_neg ht1]
             exact he_adj ⟨s, hs0, hs1⟩ ⟨t, ht0, ht1⟩
@@ -8425,7 +8425,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
           · exact hx2_y1
       adj_y := fun _ hy => absurd hy (by simp)
       adj_a := fun p => by
-        rw [g_adj_a_iff g p, hV, hX_eq]
+        rw [q136 g p, hV, hX_eq]
         simp only [Xnew, Finset.mem_singleton, Finset.mem_insert]
         constructor
         · rintro (rfl | rfl | hp | (rfl | rfl) | ⟨hpU, had⟩)
@@ -8442,7 +8442,7 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
           · exact Or.inl rfl
           · exact Or.inr (Or.inr (Or.inl hp))
       adj_b := fun p => by
-        rw [g_adj_u_iff g p, hB, hX_eq]
+        rw [q137 g p, hB, hX_eq]
         simp only [Ynew, Finset.mem_singleton, Finset.mem_insert]
         constructor
         · rintro (hp | rfl | hp | (rfl | rfl) | ⟨hpA, had⟩)
@@ -8489,8 +8489,8 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
           · exact G.adj_symm (g.h_v_Y y1 hy1Y)
           · exact hy1_Z p hp
       adj_u := fun p => by
-        have hb := g_adj_a_iff (swapAB g) p
-        dsimp only [swapAB] at hb
+        have hb := q136 (q133 g) p
+        dsimp only [q133] at hb
         rw [hb, hU, hY_eq]
         simp only [reduceCtorEq, false_or, Xnew, Finset.mem_singleton, Finset.mem_insert]
         constructor
@@ -8506,8 +8506,8 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
           · exact Or.inl rfl
           · exact Or.inr (Or.inr (Or.inl hp))
       adj_v := fun p => by
-        have hv := g_adj_u_iff (swapAB g) p
-        dsimp only [swapAB] at hv
+        have hv := q137 (q133 g) p
+        dsimp only [q133] at hv
         rw [hv, hA, hY_eq]
         simp only [reduceCtorEq, false_or, Ynew, Finset.mem_singleton, Finset.mem_insert]
         constructor
@@ -8550,11 +8550,11 @@ private lemma hasRegWeight_of_dom_reembed {V : Type*} [Fintype V] [DecidableEq V
           · exact G.adj_symm (g.h_u_X x1 hx1X)
           · exact hx1_Z p hp
       inner_iso := Or.inl ⟨rfl, e_full, he_full_adj, he_full_part⟩ }
-  exact hasRegWeight_vega S
+  exact q48 S
 
 /-! ### Section 5: Lemma 9, Claim 12, Claim 13, and main theorems -/
 
-private lemma equiv_union_dichotomy {V : Type*} {Z : Finset V} {R1 R2 : V → V → Prop}
+private lemma q159 {V : Type*} {Z : Finset V} {R1 R2 : V → V → Prop}
     (h1_symm : ∀ a b, R1 a b → R1 b a) (h1_trans : ∀ a b c, R1 a b → R1 b c → R1 a c)
     (h2_symm : ∀ a b, R2 a b → R2 b a) (h2_trans : ∀ a b c, R2 a b → R2 b c → R2 a c)
     (hcov : ∀ a ∈ Z, ∀ b ∈ Z, R1 a b ∨ R2 a b) :
@@ -8573,7 +8573,7 @@ private lemma equiv_union_dichotomy {V : Type*} {Z : Finset V} {R1 R2 : V → V 
   have h1_b1c : R1 b1 c := (hcov b1 hb1 c hc).resolve_right h2_b1c
   exact h1not (h1_trans a1 c b1 h1_a1c (h1_symm b1 c h1_b1c))
 
-private lemma tripartite_path3_of_not_twins {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q160 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} {P Q R : Finset V}
     (hM : MaxSimpleTripartite (G.induce (P ∪ Q ∪ R : Set V))
       (Finset.univ.filter fun p => p.1 ∈ P)
@@ -8621,7 +8621,7 @@ private lemma tripartite_path3_of_not_twins {V : Type*} [Fintype V] [DecidableEq
     exact hdiff ⟨fun h1 => (hM.indep_Z r1' hr1' t' ht' h1).elim,
                  fun h2 => (hM.indep_Z r2' hr2' t' ht' h2).elim⟩
 
-private lemma no_dom_Z_XY_CW {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q161 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (g : GlobalFourChrom G m n N) {z0 p0 q0 t : V}
     (hz0 : z0 ∈ g.Z) (hp0 : p0 ∈ g.X ∨ p0 ∈ g.Y) (hq0 : q0 ∈ g.C ∨ q0 ∈ g.W)
@@ -8654,14 +8654,14 @@ private lemma no_dom_Z_XY_CW {V : Type*} [Fintype V] [DecidableEq V]
     · exact g.h_no_edges.2.2.1 p0 hpX t (by simp [ht]) (G.adj_symm htp)
     · exact g.h_no_edges.2.2.2.1 p0 hpY t (by simp [ht]) (G.adj_symm htp)
 
-private lemma lemma9_Z {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q162 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) :
     (∀ z1 ∈ g.Z, ∀ z2 ∈ g.Z, ∀ t ∈ g.X ∪ g.Y ∪ g.Z, G.Adj z1 t ↔ G.Adj z2 t) ∨
     (∀ z1 ∈ g.Z, ∀ z2 ∈ g.Z, ∀ t ∈ g.C ∪ g.Z ∪ g.W, G.Adj z1 t ↔ G.Adj z2 t) := by
   let R1 : V → V → Prop := fun a b => ∀ t ∈ g.X ∪ g.Y ∪ g.Z, G.Adj a t ↔ G.Adj b t
   let R2 : V → V → Prop := fun a b => ∀ t ∈ g.C ∪ g.Z ∪ g.W, G.Adj a t ↔ G.Adj b t
-  apply equiv_union_dichotomy (Z := g.Z) (R1 := R1) (R2 := R2)
+  apply q159 (Z := g.Z) (R1 := R1) (R2 := R2)
     (fun _ _ h1 t ht => (h1 t ht).symm)
     (fun _ _ _ h1 h2 t ht => (h1 t ht).trans (h2 t ht))
     (fun _ _ h1 t ht => (h1 t ht).symm)
@@ -8676,23 +8676,23 @@ private lemma lemma9_Z {V : Type*} [Fintype V] [DecidableEq V]
     obtain ⟨t, ht, hne⟩ : ∃ t ∈ g.C ∪ g.Z ∪ g.W, ¬ (G.Adj z1 t ↔ G.Adj z2 t) := by
       simpa [R2] using hntw2
     exact ⟨t, by simp only [Finset.mem_union] at ht ⊢; tauto, hne⟩
-  obtain ⟨x0, hx0, y0, hy0, hpath1⟩ := tripartite_path3_of_not_twins g.hXYZ hz1 hz2 h1'
+  obtain ⟨x0, hx0, y0, hy0, hpath1⟩ := q160 g.hXYZ hz1 hz2 h1'
   have hCWZ : MaxSimpleTripartite (G.induce (g.C ∪ g.W ∪ g.Z : Set V))
       (Finset.univ.filter fun p => p.1 ∈ g.C)
       (Finset.univ.filter fun p => p.1 ∈ g.W)
       (Finset.univ.filter fun p => p.1 ∈ g.Z) :=
-    maxSimpleTripartite_induce_swapYZ g.hCZW
-  obtain ⟨c0, hc0, w0, hw0, hpath2⟩ := tripartite_path3_of_not_twins hCWZ hz1 hz2 h2'
+    q129 g.hCZW
+  obtain ⟨c0, hc0, w0, hw0, hpath2⟩ := q160 hCWZ hz1 hz2 h2'
   have hcycle : ∀ {p1 p2 q1 q2 : V},
       (p1 ∈ g.X ∨ p1 ∈ g.Y) → (p2 ∈ g.X ∨ p2 ∈ g.Y) →
       (q1 ∈ g.C ∨ q1 ∈ g.W) → (q2 ∈ g.C ∨ q2 ∈ g.W) →
       G.Adj z1 p1 → G.Adj p1 p2 → G.Adj p2 z2 →
       G.Adj z1 q1 → G.Adj q1 q2 → G.Adj q2 z2 → False := by
     intro p1 p2 q1 q2 hp1 hp2 hq1 hq2 e1 e2 e3 f1 f2 f3
-    obtain ⟨t, ht⟩ := c6_dom_three_of h e1 e2 e3 (G.adj_symm f3) (G.adj_symm f2) (G.adj_symm f1)
+    obtain ⟨t, ht⟩ := q123 h e1 e2 e3 (G.adj_symm f3) (G.adj_symm f2) (G.adj_symm f1)
     rcases ht with ⟨htz1, htp2, htq2⟩ | ⟨htp1, htz2, htq1⟩
-    · exact no_dom_Z_XY_CW g hz1 hp2 hq2 htz1 htp2 htq2
-    · exact no_dom_Z_XY_CW g hz2 hp1 hq1 htz2 htp1 htq1
+    · exact q161 g hz1 hp2 hq2 htz1 htp2 htq2
+    · exact q161 g hz2 hp1 hq1 htz2 htp1 htq1
   rcases hpath1 with ⟨e1, e2, e3⟩ | ⟨e1, e2, e3⟩ <;>
   rcases hpath2 with ⟨f1, f2, f3⟩ | ⟨f1, f2, f3⟩
   · exact hcycle (Or.inl hx0) (Or.inr hy0) (Or.inl hc0) (Or.inr hw0) e1 e2 e3 f1 f2 f3
@@ -8700,7 +8700,7 @@ private lemma lemma9_Z {V : Type*} [Fintype V] [DecidableEq V]
   · exact hcycle (Or.inr hy0) (Or.inl hx0) (Or.inl hc0) (Or.inr hw0) e1 e2 e3 f1 f2 f3
   · exact hcycle (Or.inr hy0) (Or.inl hx0) (Or.inr hw0) (Or.inl hc0) e1 e2 e3 f1 f2 f3
 
-private lemma twin_in_G_of_C_twins {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q163 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N)
     {c' : V} (hc' : c' ∈ g.C)
@@ -8714,8 +8714,8 @@ private lemma twin_in_G_of_C_twins {V : Type*} [Fintype V] [DecidableEq V]
   apply h.twin_free
   intro p
   rcases g.hpart_cover p with rfl | hp | hp | hp | hp | hp | hp | hp | hp | hp | hp
-  · exact ⟨fun _ => G.adj_symm (g_adj_x_A (swapAB (swapBC g)) g.hcC),
-           fun _ => G.adj_symm (g_adj_x_A (swapAB (swapBC g)) hc')⟩
+  · exact ⟨fun _ => G.adj_symm (q135 (q133 (q132 g)) g.hcC),
+           fun _ => G.adj_symm (q135 (q133 (q132 g)) hc')⟩
   · have hno : ∀ c0 ∈ g.C, ¬ G.Adj c0 p := fun c0 hc0 hcp => by
       rcases (g.hy_dom p hp c0).mp (G.adj_symm hcp) with h1 | h1 | h1 | h1
       · exact Finset.disjoint_left.mp dx_C (Finset.mem_singleton.mpr h1) hc0
@@ -8737,7 +8737,7 @@ private lemma twin_in_G_of_C_twins {V : Type*} [Fintype V] [DecidableEq V]
   · exact ⟨fun _ => g.hCV g.c g.hcC p hp, fun _ => g.hCV c' hc' p hp⟩
   · exact htw p (by simp [hp])
 
-private lemma twin_in_G_of_W_twins {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q164 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N)
     {w' : V} (hw' : w' ∈ g.W)
@@ -8765,7 +8765,7 @@ private lemma twin_in_G_of_W_twins {V : Type*} [Fintype V] [DecidableEq V]
            fun h1 => (g.h_no_edges.2.1 g.w (by simp [g.hwW]) p (by simp [hp]) h1).elim⟩
   · exact htw p (by simp [hp])
 
-private lemma claim12_CZW {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q165 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g) :
     ((∀ z1 ∈ g.Z, ∀ z2 ∈ g.Z, ∀ t ∈ g.C ∪ g.Z ∪ g.W, G.Adj z1 t ↔ G.Adj z2 t) →
@@ -8781,7 +8781,7 @@ private lemma claim12_CZW {V : Type*} [Fintype V] [DecidableEq V]
   let C' : Finset S := Finset.univ.filter (fun p => p.1 ∈ g.C)
   let Z' : Finset S := Finset.univ.filter (fun p => p.1 ∈ g.Z)
   let W' : Finset S := Finset.univ.filter (fun p => p.1 ∈ g.W)
-  have hM : MaxSimpleTripartite H C' W' Z' := maxSimpleTripartite_swapYZ g.hCZW
+  have hM : MaxSimpleTripartite H C' W' Z' := q126 g.hCZW
   let c0 : S := ⟨g.c, Or.inl (Or.inl g.hcC)⟩
   let w0 : S := ⟨g.w, Or.inr g.hwW⟩
   have hc0 : c0 ∈ C' := Finset.mem_filter.mpr ⟨Finset.mem_univ _, g.hcC⟩
@@ -8789,7 +8789,7 @@ private lemma claim12_CZW {V : Type*} [Fintype V] [DecidableEq V]
   have hZ'_ne : Z'.Nonempty := by
     obtain ⟨z, hz⟩ := gw.hZ_ne
     exact ⟨⟨z, Or.inl (Or.inr hz)⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩⟩
-  have hres := claim12_helper H C' W' Z' hM
+  have hres := q102 H C' W' Z' hM
     (fun u v w h1 h2 => h.tri_free u.1 v.1 w.1 h1 h2)
     c0 hc0 w0 hw0 hZ'_ne
     (fun z hz => g.h_c_Z z.1 (Finset.mem_filter.mp hz).2)
@@ -8813,13 +8813,13 @@ private lemma claim12_CZW {V : Type*} [Fintype V] [DecidableEq V]
     refine ⟨?_, ?_⟩
     · ext p
       simp only [Finset.mem_singleton]
-      refine ⟨fun hp => twin_in_G_of_C_twins h g hp fun t ht => ?_, fun heq => heq ▸ g.hcC⟩
+      refine ⟨fun hp => q163 h g hp fun t ht => ?_, fun heq => heq ▸ g.hcC⟩
       have htS : t ∈ S := by
         simp only [Finset.mem_union] at ht; simp only [S, Set.mem_union, Finset.mem_coe]; exact ht
       exact hC_tw ⟨p, Or.inl (Or.inl hp)⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩) ⟨t, htS⟩
     · ext p
       simp only [Finset.mem_singleton]
-      refine ⟨fun hp => twin_in_G_of_W_twins h g hp fun t ht => ?_, fun heq => heq ▸ g.hwW⟩
+      refine ⟨fun hp => q164 h g hp fun t ht => ?_, fun heq => heq ▸ g.hwW⟩
       have htS : t ∈ S := by
         simp only [Finset.mem_union] at ht; simp only [S, Set.mem_union, Finset.mem_coe]; exact ht
       exact hW_tw ⟨p, Or.inr hp⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩) ⟨t, htS⟩
@@ -8846,7 +8846,7 @@ private lemma claim12_CZW {V : Type*} [Fintype V] [DecidableEq V]
       fun w' hw' => hz2_W ⟨w', Or.inr hw'⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hw'⟩),
       e1, e2, e3, na1, na2, fun heq => hne (Subtype.ext heq)⟩
 
-private lemma exists_edge_XZ {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q166 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g) :
     ∃ x0 ∈ g.X, ∃ z0 ∈ g.Z, G.Adj x0 z0 := by
@@ -8854,7 +8854,7 @@ private lemma exists_edge_XZ {V : Type*} [Fintype V] [DecidableEq V]
   push Not at hno
   obtain ⟨x0, hx0⟩ := gw.hX_ne
   obtain ⟨z0, hz0⟩ := gw.hZ_ne
-  obtain ⟨t, ht⟩ := c6_dom_three_of h
+  obtain ⟨t, ht⟩ := q123 h
     (g.h_a_X x0 hx0)
     (G.adj_symm (g.h_u_X x0 hx0))
     (G.adj_symm (g.hCU g.c g.hcC g.u g.huU))
@@ -8862,12 +8862,12 @@ private lemma exists_edge_XZ {V : Type*} [Fintype V] [DecidableEq V]
     (G.adj_symm (g.h_w_Z z0 hz0))
     (G.adj_symm (g.hAW g.a g.haA g.w g.hwW))
   rcases ht with ⟨hta, htu, htz0⟩ | ⟨htx0, htc, htw⟩
-  · have htX : t ∈ g.X := common_nb_a_u_in_X g hta htu
+  · have htX : t ∈ g.X := q145 g hta htu
     exact hno t htX z0 hz0 htz0
-  · have htZ : t ∈ g.Z := common_nb_a_u_in_X (swapAB (swapBC g)) htc htw
+  · have htZ : t ∈ g.Z := q145 (q133 (q132 g)) htc htw
     exact hno x0 hx0 t htZ (G.adj_symm htx0)
 
-private lemma exists_not_twins_XYZ {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q167 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g) :
     (∃ x1 ∈ g.X, ∃ x2 ∈ g.X, ∃ t ∈ g.X ∪ g.Y ∪ g.Z, ¬ (G.Adj x1 t ↔ G.Adj x2 t)) ∨
@@ -8876,16 +8876,16 @@ private lemma exists_not_twins_XYZ {V : Type*} [Fintype V] [DecidableEq V]
   by_contra hall
   push Not at hall
   obtain ⟨hXtw, hYtw, hZtw⟩ := hall
-  obtain ⟨x0, hx0, z0, hz0, hxz⟩ := exists_edge_XZ h g gw
-  obtain ⟨x1, hx1, y1, hy1, hxy⟩ := exists_edge_XZ h (swapBC g) (globalWeights_of h (swapBC g))
-  obtain ⟨y2, hy2, z2, hz2, hyz⟩ := exists_edge_XZ h (swapAB g) (globalWeights_of h (swapAB g))
-  dsimp only [swapBC, swapAB] at hx1 hy1 hxy hy2 hz2 hyz
+  obtain ⟨x0, hx0, z0, hz0, hxz⟩ := q166 h g gw
+  obtain ⟨x1, hx1, y1, hy1, hxy⟩ := q166 h (q132 g) (q144 h (q132 g))
+  obtain ⟨y2, hy2, z2, hz2, hyz⟩ := q166 h (q133 g) (q144 h (q133 g))
+  dsimp only [q132, q133] at hx1 hy1 hxy hy2 hz2 hyz
   have h1 : G.Adj x0 y1 := (hXtw x1 hx1 x0 hx0 y1 (by simp [hy1])).mp hxy
   have h2 : G.Adj y1 z2 := (hYtw y2 hy2 y1 hy1 z2 (by simp [hz2])).mp hyz
   have h3 : G.Adj x0 z2 := (hZtw z0 hz0 z2 hz2 x0 (by simp [hx0])).mp (G.adj_symm hxz) |> G.adj_symm
   exact h.tri_free x0 y1 z2 h1 h2 h3
 
-private lemma card_fin10_bound {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj]
+private lemma q168 {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj]
     (p : V) (f : Fin 10 → V) :
     (∑ j : Fin 10, if G.Adj p (f j) then 1 else 0) =
       (if G.Adj p (f 0) then 1 else 0) + (if G.Adj p (f 1) then 1 else 0) +
@@ -8899,7 +8899,7 @@ private lemma card_fin10_bound {V : Type*} {G : SimpleGraph V} [DecidableRel G.A
       Fin.sum_univ_one]
   rfl
 
-private lemma subbranch_II1_false {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q169 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g)
     {x1 x2 y1 y2 z1 z2 b1 v2 c1 w2 : V}
@@ -8923,7 +8923,7 @@ private lemma subbranch_II1_false {V : Type*} [Fintype V] [DecidableEq V]
       (if G.Adj p z1 then 1 else 0) + (if G.Adj p z2 then 1 else 0) +
       (if G.Adj p b1 then 1 else 0) + (if G.Adj p v2 then 1 else 0) +
       (if G.Adj p c1 then 1 else 0) + (if G.Adj p w2 then 1 else 0) := fun p => by
-    dsimp only [cnt]; rw [card_fin10_bound]; rfl
+    dsimp only [cnt]; rw [q168]; rfl
   have hsum1 : ∑ j : Fin 10, ∑ p ∈ G.neighborFinset (f j), m p = 10 * n := by
     simp [h.reg_m]
   have hsum2 : ∑ j : Fin 10, ∑ p ∈ G.neighborFinset (f j), m p = ∑ p : V, cnt p * m p := by
@@ -8940,7 +8940,7 @@ private lemma subbranch_II1_false {V : Type*} [Fintype V] [DecidableEq V]
           refine Finset.sum_congr rfl fun j _ => ?_
           split_ifs <;> simp
   have h10n : 10 * n = ∑ p : V, cnt p * m p := hsum1.symm.trans hsum2
-  rw [sum_univ_eq_parts g (fun p => cnt p * m p)] at h10n
+  rw [q134 g (fun p => cnt p * m p)] at h10n
   have hd := g.hpart_disj
   simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
     forall_eq_or_imp, forall_eq] at hd
@@ -9155,21 +9155,21 @@ private lemma subbranch_II1_false {V : Type*} [Fintype V] [DecidableEq V]
     rw [hoy_sum] at b_oy
     omega
 
-private lemma claim13_of_X_not_twins_Z_not_CZW {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q170 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g)
     (hA : g.A = {g.a}) (hU : g.U = {g.u})
     (hX_not_XYZ : ∃ x1 ∈ g.X, ∃ x2 ∈ g.X, ∃ t ∈ g.X ∪ g.Y ∪ g.Z, ¬ (G.Adj x1 t ↔ G.Adj x2 t))
     (hZ_not_CZW : ∃ z1 ∈ g.Z, ∃ z2 ∈ g.Z, ∃ t ∈ g.C ∪ g.Z ∪ g.W, ¬ (G.Adj z1 t ↔ G.Adj z2 t)) :
-    HasRegWeight G := by
+    q12 G := by
   have hZ_tw_XYZ : ∀ z1 ∈ g.Z, ∀ z2 ∈ g.Z, ∀ t ∈ g.X ∪ g.Y ∪ g.Z, G.Adj z1 t ↔ G.Adj z2 t := by
-    rcases lemma9_Z h g with h1 | h2
+    rcases q162 h g with h1 | h2
     · exact h1
     · exfalso
       obtain ⟨z1, hz1, z2, hz2, t, ht, hne⟩ := hZ_not_CZW
       exact hne (h2 z1 hz1 z2 hz2 t ht)
   obtain ⟨hC_card, z1, hz1, z2, hz2, c1, hc1, w2, hw2, _, _, hz1c1, hc1w2, hw2z2, _, _, _⟩ :=
-    (claim12_CZW h g gw).2 hZ_not_CZW
+    (q165 h g gw).2 hZ_not_CZW
   let S := (g.X ∪ g.Y ∪ g.Z : Set V)
   let H := G.induce S
   let X' : Finset S := Finset.univ.filter (fun p => p.1 ∈ g.X)
@@ -9195,9 +9195,9 @@ private lemma claim13_of_X_not_twins_Z_not_CZW {V : Type*} [Fintype V] [Decidabl
            ⟨xb, Or.inl (Or.inl hxb)⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hxb⟩,
            ⟨t, htS⟩, hdiff⟩
   have hX'_tf : ∀ u ∈ X', ∀ v ∈ X', (∀ t : S, H.Adj u t ↔ H.Adj v t) → u = v :=
-    twinFree_X_of_singletons h g hA hU
+    q146 h g hA hU
   obtain ⟨x1', hx1', x2', hx2', hx12_ne', hX'_eq, hx1'_Z, hx2'_Z, hx2'_Y, hdisj⟩ :=
-    claim13_xyz_helper H X' Y' Z' g.hXYZ
+    q103 H X' Y' Z' g.hXYZ
       (fun u v w h1 h2 => h.tri_free u.1 v.1 w.1 h1 h2)
       hX'_ne hY'_ne hZ'_ne hZ'_tw hX'_not hX'_tf
   let x1 := x1'.1; let x2 := x2'.1
@@ -9224,15 +9224,15 @@ private lemma claim13_of_X_not_twins_Z_not_CZW {V : Type*} [Fintype V] [Decidabl
     hx2'_Y ⟨y, Or.inl (Or.inr hy)⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩)
   by_cases hY_BYV : ∀ y1 ∈ g.Y, ∀ y2 ∈ g.Y, ∀ t ∈ g.B ∪ g.Y ∪ g.Vset, G.Adj y1 t ↔ G.Adj y2 t
   · -- Subbranch II.2: Y are all twins in BYV -> B = {b}, Vset = {v}
-    have hBYV_c12 := (claim12_CZW h (swapBC g) (globalWeights_of h (swapBC g))).1
-    dsimp only [swapBC] at hBYV_c12
+    have hBYV_c12 := (q165 h (q132 g) (q144 h (q132 g))).1
+    dsimp only [q132] at hBYV_c12
     obtain ⟨hB, hV⟩ := hBYV_c12 hY_BYV
     have hY'_tf : ∀ u ∈ Y', ∀ v ∈ Y', (∀ t : S, H.Adj u t ↔ H.Adj v t) → u = v := by
       intro u hu v hv htw
-      have htf := twinFree_X_of_singletons h (swapAB g) hB hV
-      dsimp only [swapAB] at htf
+      have htf := q146 h (q133 g) hB hV
+      dsimp only [q133] at htf
       let eqS : S ≃ {p : V // p ∈ (g.Y ∪ g.X ∪ g.Z : Set V)} :=
-        Equiv.setCongr (set_union3_swapXY g.X g.Y g.Z).symm
+        Equiv.setCongr (q149 g.X g.Y g.Z).symm
       exact eqS.injective (htf (eqS u)
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hu).2⟩)
         (eqS v)
@@ -9284,7 +9284,7 @@ private lemma claim13_of_X_not_twins_Z_not_CZW {V : Type*} [Fintype V] [Decidabl
         hYZ_dom y1' hy1' ⟨z, Or.inr hz⟩ (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hz⟩)
       cases hoy : g.oy with
       | some y =>
-        exact hasRegWeight_of_dom_reembed h g gw hoy hA hU hB hV hx12_ne hX_eq hY_eq
+        exact q158 h g gw hoy hA hU hB hV hx12_ne hX_eq hY_eq
           hx1_Z hx2_Z hx2_y1 hx1_y1 hy1_Z
       | none =>
         exfalso
@@ -9551,8 +9551,8 @@ private lemma claim13_of_X_not_twins_Z_not_CZW {V : Type*} [Fintype V] [Decidabl
       by_contra hne
       exact hall ⟨y1, hy1, y2, hy2, t, ht, hne⟩
     have hY_tw_XYZ : ∀ y1 ∈ g.Y, ∀ y2 ∈ g.Y, ∀ t ∈ g.X ∪ g.Y ∪ g.Z, G.Adj y1 t ↔ G.Adj y2 t := by
-      have hlem := lemma9_Z h (swapBC g)
-      dsimp only [swapBC] at hlem
+      have hlem := q162 h (q132 g)
+      dsimp only [q132] at hlem
       rcases hlem with h1 | h2
       · intro y1 hy1 y2 hy2 t ht
         exact h1 y1 hy1 y2 hy2 t (by
@@ -9570,52 +9570,52 @@ private lemma claim13_of_X_not_twins_Z_not_CZW {V : Type*} [Fintype V] [Decidabl
       · exfalso
         exact hdiff (hY_tw_XYZ ya.1 (Finset.mem_filter.mp hya).2 yb.1 (Finset.mem_filter.mp hyb).2
           t.1 (by have ht := t.2; simp only [S, Set.mem_union, Finset.mem_coe] at ht; simp only [Finset.mem_union]; exact ht))
-    have hBYV_c12 := (claim12_CZW h (swapBC g) (globalWeights_of h (swapBC g))).2
-    dsimp only [swapBC] at hBYV_c12
+    have hBYV_c12 := (q165 h (q132 g) (q144 h (q132 g))).2
+    dsimp only [q132] at hBYV_c12
     obtain ⟨_, y1, hy1, y2, hy2, b1, hb1, v2, hv2, _, _, hy1b1, hb1v2, hv2y2, _, _, _⟩ :=
       hBYV_c12 hY_not_BYV
-    exact subbranch_II1_false h g gw hX_eq hx1_ind_Y hx2_Z
+    exact q169 h g gw hX_eq hx1_ind_Y hx2_Z
       hy1 hy2 hb1 hv2 hy1b1 hb1v2 hv2y2 hz1 hz2 hc1 hw2 hz1c1 hc1w2 hw2z2
 
-private lemma claim13_of_X_not_twins {V : Type*} [Fintype V] [DecidableEq V]
+private lemma q171 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
     (h : RegGood G m n N) (g : GlobalFourChrom G m n N) (gw : GlobalWeights G m n N g)
     (hX_not_XYZ : ∃ x1 ∈ g.X, ∃ x2 ∈ g.X, ∃ t ∈ g.X ∪ g.Y ∪ g.Z, ¬ (G.Adj x1 t ↔ G.Adj x2 t)) :
-    HasRegWeight G := by
+    q12 G := by
   have hX_tw_AXU : ∀ x1 ∈ g.X, ∀ x2 ∈ g.X, ∀ t ∈ g.A ∪ g.X ∪ g.U, G.Adj x1 t ↔ G.Adj x2 t := by
-    have hlem := lemma9_Z h (swapBC (swapAB g))
-    dsimp only [swapBC, swapAB] at hlem
+    have hlem := q162 h (q132 (q133 g))
+    dsimp only [q132, q133] at hlem
     rcases hlem with h1 | h2
     · exfalso
       obtain ⟨x1, hx1, x2, hx2, t, ht, hne⟩ := hX_not_XYZ
       exact hne (h1 x1 hx1 x2 hx2 t (by simp only [Finset.mem_union] at ht ⊢; tauto))
     · exact h2
-  have hAXU_c12 := (claim12_CZW h (swapBC (swapAB g)) (globalWeights_of h (swapBC (swapAB g)))).1
-  dsimp only [swapBC, swapAB] at hAXU_c12
+  have hAXU_c12 := (q165 h (q132 (q133 g)) (q144 h (q132 (q133 g)))).1
+  dsimp only [q132, q133] at hAXU_c12
   obtain ⟨hA, hU⟩ := hAXU_c12 hX_tw_AXU
   by_cases hZ_CZW : ∀ z1 ∈ g.Z, ∀ z2 ∈ g.Z, ∀ t ∈ g.C ∪ g.Z ∪ g.W, G.Adj z1 t ↔ G.Adj z2 t
   · by_cases hY_BYV : ∀ y1 ∈ g.Y, ∀ y2 ∈ g.Y, ∀ t ∈ g.B ∪ g.Y ∪ g.Vset, G.Adj y1 t ↔ G.Adj y2 t
-    · obtain ⟨hC, hW⟩ := (claim12_CZW h g gw).1 hZ_CZW
-      have hBYV_c12 := (claim12_CZW h (swapBC g) (globalWeights_of h (swapBC g))).1
-      dsimp only [swapBC] at hBYV_c12
+    · obtain ⟨hC, hW⟩ := (q165 h g gw).1 hZ_CZW
+      have hBYV_c12 := (q165 h (q132 g) (q144 h (q132 g))).1
+      dsimp only [q132] at hBYV_c12
       obtain ⟨hB, hV⟩ := hBYV_c12 hY_BYV
-      exact hasRegWeight_of_singletons h g hA hB hC hU hV hW
+      exact q154 h g hA hB hC hU hV hW
     · have hY_not_BYV : ∃ y1 ∈ g.Y, ∃ y2 ∈ g.Y, ∃ t ∈ g.B ∪ g.Y ∪ g.Vset, ¬ (G.Adj y1 t ↔ G.Adj y2 t) := by
         by_contra hall
         apply hY_BYV
         intro y1 hy1 y2 hy2 t ht
         by_contra hne
         exact hall ⟨y1, hy1, y2, hy2, t, ht, hne⟩
-      have hX_not' : ∃ x1 ∈ (swapBC g).X, ∃ x2 ∈ (swapBC g).X,
-          ∃ t ∈ (swapBC g).X ∪ (swapBC g).Y ∪ (swapBC g).Z, ¬ (G.Adj x1 t ↔ G.Adj x2 t) := by
+      have hX_not' : ∃ x1 ∈ (q132 g).X, ∃ x2 ∈ (q132 g).X,
+          ∃ t ∈ (q132 g).X ∪ (q132 g).Y ∪ (q132 g).Z, ¬ (G.Adj x1 t ↔ G.Adj x2 t) := by
         obtain ⟨x1, hx1, x2, hx2, t, ht, hne⟩ := hX_not_XYZ
         exact ⟨x1, hx1, x2, hx2, t, by
-          dsimp only [swapBC]; simp only [Finset.mem_union] at ht ⊢
+          dsimp only [q132]; simp only [Finset.mem_union] at ht ⊢
           rcases ht with (h | h) | h
           · exact Or.inl (Or.inl h)
           · exact Or.inr h
           · exact Or.inl (Or.inr h), hne⟩
-      exact claim13_of_X_not_twins_Z_not_CZW h (swapBC g) (globalWeights_of h (swapBC g))
+      exact q170 h (q132 g) (q144 h (q132 g))
         hA hU hX_not' hY_not_BYV
   · have hZ_not_CZW : ∃ z1 ∈ g.Z, ∃ z2 ∈ g.Z, ∃ t ∈ g.C ∪ g.Z ∪ g.W, ¬ (G.Adj z1 t ↔ G.Adj z2 t) := by
       by_contra hall
@@ -9623,23 +9623,23 @@ private lemma claim13_of_X_not_twins {V : Type*} [Fintype V] [DecidableEq V]
       intro z1 hz1 z2 hz2 t ht
       by_contra hne
       exact hall ⟨z1, hz1, z2, hz2, t, ht, hne⟩
-    exact claim13_of_X_not_twins_Z_not_CZW h g gw hA hU hX_not_XYZ hZ_not_CZW
+    exact q170 h g gw hA hU hX_not_XYZ hZ_not_CZW
 
-theorem hasRegWeight_of_regGood {V : Type*} [Fintype V] [DecidableEq V]
+theorem q172 {V : Type*} [Fintype V] [DecidableEq V]
     {G : SimpleGraph V} [DecidableRel G.Adj] {m : V → ℕ} {n N : ℕ}
-    (h : RegGood G m n N) : HasRegWeight G := by
+    (h : RegGood G m n N) : q12 G := by
   by_cases h3 : G.Colorable 3
-  · exact hasRegWeight_of_three_colorable h h3
-  · obtain ⟨g⟩ := global_structure_four_chromatic G m n N h h3
-    have gw := globalWeights_of h g
-    rcases exists_not_twins_XYZ h g gw with hX | hY | hZ
-    · exact claim13_of_X_not_twins h g gw hX
-    · refine claim13_of_X_not_twins h (swapAB g) (globalWeights_of h (swapAB g)) ?_
+  · exact q125 h h3
+  · obtain ⟨g⟩ := q122 G m n N h h3
+    have gw := q144 h g
+    rcases q167 h g gw with hX | hY | hZ
+    · exact q171 h g gw hX
+    · refine q171 h (q133 g) (q144 h (q133 g)) ?_
       obtain ⟨y1, hy1, y2, hy2, t, ht, hne⟩ := hY
-      exact ⟨y1, hy1, y2, hy2, t, by dsimp only [swapAB]; simp only [Finset.mem_union] at ht ⊢; tauto, hne⟩
-    · refine claim13_of_X_not_twins h (swapAB (swapBC g)) (globalWeights_of h (swapAB (swapBC g))) ?_
+      exact ⟨y1, hy1, y2, hy2, t, by dsimp only [q133]; simp only [Finset.mem_union] at ht ⊢; tauto, hne⟩
+    · refine q171 h (q133 (q132 g)) (q144 h (q133 (q132 g))) ?_
       obtain ⟨z1, hz1, z2, hz2, t, ht, hne⟩ := hZ
-      exact ⟨z1, hz1, z2, hz2, t, by dsimp only [swapAB, swapBC]; simp only [Finset.mem_union] at ht ⊢; tauto, hne⟩
+      exact ⟨z1, hz1, z2, hz2, t, by dsimp only [q133, q132]; simp only [Finset.mem_union] at ht ⊢; tauto, hne⟩
 
 end Oe182084_Mod4
 
@@ -9648,8 +9648,8 @@ end Oe182084_Mod4
 -- of the vertices is the symmetric matrix of the step.
 theorem OMA.solution : OMA.R_oeis_a182084_R1.H1 := by
   intro n N hn hN hadm
-  obtain ⟨V0, _, _, G0, _, m, hgood⟩ := Oe182084_Mod3.regGood_of_admissible hn hadm hN
-  obtain ⟨K, w, hK, hw, hwK⟩ := Oe182084_Mod4.hasRegWeight_of_regGood hgood
+  obtain ⟨V0, _, _, G0, _, m, hgood⟩ := Oe182084_Mod3.q106 hn hadm hN
+  obtain ⟨K, w, hK, hw, hwK⟩ := Oe182084_Mod4.q172 hgood
   let e := Fintype.equivFin V0
   have hnb : ∀ (v : V0) (f : V0 → ℕ),
       (∑ u ∈ G0.neighborFinset v, f u) = ∑ u, if G0.Adj v u then f u else 0 := by

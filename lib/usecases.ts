@@ -31,7 +31,8 @@ export type UseCaseBlock = {
 export type UseCases = {
   overline: string;
   hero: {
-    figure: string;
+    /** The large figure. Left out when the entry has no number to show; the caption then stands alone. */
+    figure?: string;
     unit?: string;
     caption: UseCaseRun[];
     headline: string;

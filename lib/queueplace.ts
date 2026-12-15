@@ -57,7 +57,7 @@ export function formatDuration(minutes: number): string {
   return `${days} d`;
 }
 
-function pendingFor(since: string, now: number): string | null {
+export function pendingFor(since: string, now: number): string | null {
   const t = Date.parse(since);
   if (!Number.isFinite(t)) return null;
   const ms = Math.max(0, now - t);
@@ -71,11 +71,17 @@ function pendingFor(since: string, now: number): string | null {
 
 /** Minutes until this position is reached, or null when the last hour is too quiet to estimate. */
 export function etaMinutes(perHour: number | null | undefined, ahead: number): number | null {
-  if ((perHour ?? 0) < MIN_VERDICTS) return null;
-  return Math.max(CHECK_MINUTES, Math.round((ahead + 1) / ((perHour as number) / 60)));
+  if (perHour == null || !Number.isFinite(perHour) || perHour < MIN_VERDICTS) return null;
+  return Math.max(CHECK_MINUTES, Math.round((ahead + 1) / (perHour / 60)));
+}
+
+export function recentQueue(list: Pick<QueueList, "at">, now = Date.now()) {
+  const age = now - Date.parse(list.at);
+  return age >= 0 && age < 30 * 60_000;
 }
 
 function etaClause(perHour: number | null | undefined, ahead: number): string {
+  if (perHour == null) return "no time estimate (recent pace unavailable)";
   const min = etaMinutes(perHour, ahead);
   if (min == null) return "no time estimate (fewer than 6 verdicts in the last hour, so a wait would be a guess)";
   return `est. ~${formatDuration(min)} until a verdict, from ${perHour} verdicts in the last hour (merges and rejections; approximate)`;
@@ -164,9 +170,9 @@ function findParent(list: QueueList, p: QueuePr, statementRequired: (id: string)
   return hits[0] ?? null;
 }
 
-function where(list: QueueList, p: QueuePr): string {
+function where(list: QueueList, p: QueuePr, now: number): string {
   const idx = indexQueue(list);
-  const per = list.queue.perHour;
+  const per = recentQueue(list, now) ? list.queue.perHour : null;
   if (p.st === "review") return "awaiting manual review (needs-human-review), with no automatic time estimate";
   if (p.st === "checking") return "being checked by Lean now";
   const merge = idx.merge.get(p.pr);
@@ -188,6 +194,7 @@ export function queuePlace(
   now = Date.now(),
   statementRequired: (id: string) => boolean = () => true,
 ): QueuePlace {
+  if (!Number.isFinite(Date.parse(list.at))) return {};
   const idx = indexQueue(list);
   const named = !!(p.reason && PREREQ_REASON.test(p.reason));
   const filedEarly = !!(p.reason && /filed before its prerequisite/.test(p.reason));
@@ -205,7 +212,7 @@ export function queuePlace(
       const age = pendingFor(parent.since, now);
       const waited = age ? `, pending merge for ${age}` : "";
       return {
-        blocker: `Blocked: ${label} PR #${parent.pr}${waited} (${where(list, parent)}). This submission is not merged until that pull request is on main.`,
+        blocker: `Blocked: ${label} PR #${parent.pr}${waited} (${where(list, parent, now)}). This submission is not merged until that pull request is on main.`,
       };
     }
     return {
@@ -230,7 +237,7 @@ export function queuePlace(
       lane: "verdict",
       place: slot.place,
       queueSize: slot.size,
-      line: `Verdict queue approx. #${slot.place} of ${slot.size} · ${etaClause(list.queue.perHour, slot.place - 1)}. Position is approximate: rejections and faults go first, then tools/merger_priority.txt, across parallel slots. This queue includes failed checks waiting to be rejected.`,
+      line: `Verdict queue approx. #${slot.place} of ${slot.size} · ${etaClause(recentQueue(list, now) ? list.queue.perHour : null, slot.place - 1)}. Position is approximate: rejections and faults go first, then tools/merger_priority.txt, across parallel slots. This queue includes failed checks waiting to be rejected.`,
     };
   }
   if (!p.st && idx.check.has(p.pr)) {
@@ -240,7 +247,7 @@ export function queuePlace(
       lane: "check",
       place,
       queueSize: idx.checkSize,
-      line: `Check queue approx. #${place} of ${idx.checkSize} · ${etaClause(list.queue.perHour, ahead)}. GitHub runs checks in parallel, then the result still waits for a verdict.`,
+      line: `Check queue approx. #${place} of ${idx.checkSize} · ${etaClause(recentQueue(list, now) ? list.queue.perHour : null, ahead)}. GitHub runs checks in parallel, then the result still waits for a verdict.`,
     };
   }
   return {};

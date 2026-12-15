@@ -9,6 +9,7 @@ import BiologyTeam from "@/components/BiologyTeam";
 import { ROLES } from "@/lib/biology-roles";
 import { biologyIssueUrl, biologyPullUrl, biologyReportUrl, biologyReportsUrl, biologySourceUrl } from "@/lib/biology-links";
 import { renderStatement, renderTitle } from "@/lib/render";
+import UseCases, { hasUseCases } from "@/components/UseCases";
 import { texPlain } from "@/lib/texplain";
 import { plainStatement } from "@/lib/biology-plain";
 import { jsonLd, breadcrumbList, biologyDescription } from "@/lib/seocore";
@@ -111,6 +112,7 @@ export default async function BiologyProblemPage({ params }: Props) {
         {statement && <a className="btn" href="#lean">Lean</a>}
         <a className="btn" href="#contract">Contract</a>
         <a className="btn" href="#results">Results</a>
+        {hasUseCases(id) && <a className="btn usecases-jump" href="#usecases">Jump to use cases ↓</a>}
       </nav>
 
       {p.status === "flagged" && (
@@ -261,6 +263,7 @@ export default async function BiologyProblemPage({ params }: Props) {
           </p>
         </aside>
       </div>
+      <UseCases id={id} />
     </main>
   );
 }

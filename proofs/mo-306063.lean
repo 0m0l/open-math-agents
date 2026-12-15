@@ -4,6 +4,11 @@ namespace Mo306063Proof
 
 open CategoryTheory Representation Rep groupCohomology OMA.S_mo_306063
 
+private noncomputable abbrev hm {C : Type*} [Category C] [CategoryTheory.Limits.HasZeroMorphisms C]
+    {ι : Type*} {c : ComplexShape ι} {K L : HomologicalComplex C c}
+    (f : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i] := HomologicalComplex.homologyMap f i
+private noncomputable abbrev ms {R M : Type*} [Semiring R] (m : M) (r : R) : MonoidAlgebra R M := MonoidAlgebra.single m r
+
 section CoindShapiro
 
 variable {k G : Type} [CommRing k] [Group G] (S : Subgroup G)
@@ -12,27 +17,27 @@ variable {k G : Type} [CommRing k] [Group G] (S : Subgroup G)
 private noncomputable def barInclF (n : ℕ) :
     (barComplex k S).X n ⟶ ((resFunctor S.subtype).mapHomologicalComplex _ |>.obj (barComplex k G)).X n :=
   Rep.freeLift k S _ fun h : Fin n → S =>
-    Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (1 : G) (1 : k))
+    Finsupp.single (S.subtype ∘ h) (ms (1 : G) (1 : k))
 
 private lemma barInclF_single_mul (n : ℕ) (h : Fin n → S) (s : S) (r : k) :
-    (barInclF (k := k) S n).hom (Finsupp.single h (MonoidAlgebra.single s r)) =
-      Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (s : G) r) := by
+    (barInclF (k := k) S n).hom (Finsupp.single h (ms s r)) =
+      Finsupp.single (S.subtype ∘ h) (ms (s : G) r) := by
   let σ := (((resFunctor S.subtype).mapHomologicalComplex (ComplexShape.down ℕ) |>.obj
     (barComplex k G)).X n).ρ
   have h1 := Representation.freeLift_single_single (σ := σ) h s r
     (fun h : Fin n → S =>
-      (Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (1 : G) (1 : k)) :
+      (Finsupp.single (S.subtype ∘ h) (ms (1 : G) (1 : k)) :
         ((resFunctor S.subtype).mapHomologicalComplex (ComplexShape.down ℕ) |>.obj
           (barComplex k G)).X n))
   refine h1.trans ?_
   change r • ((Rep.free k G (Fin n → G)).ρ (s : G)
-      (Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (1 : G) (1 : k)))) =
-    Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (s : G) r)
+      (Finsupp.single (S.subtype ∘ h) (ms (1 : G) (1 : k)))) =
+    Finsupp.single (S.subtype ∘ h) (ms (s : G) r)
   simp [Representation.free, Finsupp.smul_single]
 
 private lemma barInclF_single (n : ℕ) (h : Fin n → S) :
-    (barInclF (k := k) S n).hom (Finsupp.single h (MonoidAlgebra.single (1 : S) (1 : k))) =
-      Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (1 : G) (1 : k)) := by
+    (barInclF (k := k) S n).hom (Finsupp.single h (ms (1 : S) (1 : k))) =
+      Finsupp.single (S.subtype ∘ h) (ms (1 : G) (1 : k)) := by
   simpa using barInclF_single_mul (k := k) S n h 1 1
 
 /-- The canonical inclusion chain map `barComplex k S ⟶ Res_S^G (barComplex k G)`. -/
@@ -49,9 +54,9 @@ private noncomputable def barIncl :
     rw [hdG, hdS]
     refine Rep.free_ext k S _ _ _ fun h => ?_
     change ((barComplex.d k G j).hom ((barInclF (k := k) S (j + 1)).hom
-        (Finsupp.single h (MonoidAlgebra.single (1 : S) (1 : k))))) =
+        (Finsupp.single h (ms (1 : S) (1 : k))))) =
       ((barInclF (k := k) S j).hom ((barComplex.d k S j).hom
-        (Finsupp.single h (MonoidAlgebra.single (1 : S) (1 : k)))))
+        (Finsupp.single h (ms (1 : S) (1 : k)))))
     rw [barComplex.d_single (k := k), barInclF_single, map_add, map_sum,
       barComplex.d_single (k := k), barInclF_single_mul]
     congr 1
@@ -68,14 +73,14 @@ private noncomputable def barIncl :
 
 private lemma barResolution_π_zero_single (H : Type) [Group H] (h : Fin 0 → H) :
     ((barResolution k H).π.f 0).hom
-      (Finsupp.single h (MonoidAlgebra.single (1 : H) (1 : k))) = (1 : k) := by
+      (Finsupp.single h (ms (1 : H) (1 : k))) = (1 : k) := by
   set x : Fin 1 → H := (Action.diagonalSuccIsoTensorTrivial H 0).inv.hom ((1 : H), h)
   have hdiag : ((diagonalSuccIsoFree k H 0).inv.hom
-      (Finsupp.single h (MonoidAlgebra.single (1 : H) (1 : k)))) =
-      MonoidAlgebra.single x (1 : k) := by
+      (Finsupp.single h (ms (1 : H) (1 : k)))) =
+      ms x (1 : k) := by
     have step1 : (Hom.hom (Rep.leftRegularTensorTrivialIsoFree k H (Fin 0 → H)).inv)
-        (Finsupp.single h (MonoidAlgebra.single (1 : H) (1 : k))) =
-        MonoidAlgebra.single (1 : H) (1 : k) ⊗ₜ[k] MonoidAlgebra.single h (1 : k) :=
+        (Finsupp.single h (ms (1 : H) (1 : k))) =
+        ms (1 : H) (1 : k) ⊗ₜ[k] ms h (1 : k) :=
       Representation.leftRegularTensorTrivialIsoFree_symm_apply_single_single h (1 : H) (1 : k)
     simp only [diagonalSuccIsoFree, diagonalSuccIsoTensorTrivial, Iso.trans_inv, Rep.hom_comp,
       Representation.IntertwiningMap.comp_apply]
@@ -83,32 +88,32 @@ private lemma barResolution_π_zero_single (H : Type) [Group H] (h : Fin 0 → H
     have key₂ :
         (Representation.LinearizeMonoidal.μ (k := k) (G := H)
           (Action.leftRegular H) (Action.trivial H (Fin 0 → H)))
-          (MonoidAlgebra.single (1 : H) (1 : k) ⊗ₜ[k] MonoidAlgebra.single h (1 : k)) =
-          MonoidAlgebra.single ((1 : H), h) ((1 : k) * (1 : k)) :=
+          (ms (1 : H) (1 : k) ⊗ₜ[k] ms h (1 : k)) =
+          ms ((1 : H), h) ((1 : k) * (1 : k)) :=
       Representation.LinearizeMonoidal.μ_apply_single_single (k := k)
         (X := Action.leftRegular H) (Y := Action.trivial H (Fin 0 → H)) (1 : H) h (1 : k) (1 : k)
     have key₁ :
         (Representation.linearizeMap (k := k) (Action.diagonalSuccIsoTensorTrivial H 0).inv)
-          (MonoidAlgebra.single ((1 : H), h) ((1 : k) * (1 : k))) =
-          MonoidAlgebra.single x ((1 : k) * (1 : k)) :=
+          (ms ((1 : H), h) ((1 : k) * (1 : k))) =
+          ms x ((1 : k) * (1 : k)) :=
       Representation.linearizeMap_single (k := k)
         (Action.diagonalSuccIsoTensorTrivial H 0).inv ((1 : H), h) ((1 : k) * (1 : k))
     change (Representation.linearizeMap (k := k) (Action.diagonalSuccIsoTensorTrivial H 0).inv)
       ((Representation.LinearizeMonoidal.μ (k := k) (G := H)
         (Action.leftRegular H) (Action.trivial H (Fin 0 → H)))
-        (MonoidAlgebra.single (1 : H) (1 : k) ⊗ₜ[k] MonoidAlgebra.single h (1 : k))) =
-      MonoidAlgebra.single x (1 : k)
+        (ms (1 : H) (1 : k) ⊗ₜ[k] ms h (1 : k))) =
+      ms x (1 : k)
     exact ((congrArg (Representation.linearizeMap (k := k)
         (Action.diagonalSuccIsoTensorTrivial H 0).inv) key₂).trans key₁).trans (by simp)
   change ((standardComplex.εToSingle₀ k H).f 0).hom
       ((diagonalSuccIsoFree k H 0).inv.hom
-        (Finsupp.single h (MonoidAlgebra.single (1 : H) (1 : k)))) = (1 : k)
+        (Finsupp.single h (ms (1 : H) (1 : k)))) = (1 : k)
   have hε : ((standardComplex.εToSingle₀ k H).f 0) = standardComplex.ε k H :=
     ChainComplex.toSingle₀Equiv_symm_apply_f_zero (C := standardComplex k H) (X := Rep.trivial k H k)
       (f := standardComplex.ε k H) (standardComplex.d_comp_ε k H)
   rw [hdiag, hε]
   change (Finsupp.linearCombination k (fun _ : Fin 1 → H => (1 : k)))
-    ((MonoidAlgebra.coeffLinearEquiv k) (MonoidAlgebra.single x (1 : k))) = (1 : k)
+    ((MonoidAlgebra.coeffLinearEquiv k) (ms x (1 : k))) = (1 : k)
   simp
 
 private lemma barIncl_π_zero :
@@ -119,14 +124,14 @@ private lemma barIncl_π_zero :
   have h1 :
       (((barIncl (k := k) S).f 0 ≫
           ((resFunctor S.subtype).mapProjectiveResolution (barResolution k G)).π.f 0).hom
-        (Finsupp.single h (MonoidAlgebra.single (1 : S) (1 : k)))) =
+        (Finsupp.single h (ms (1 : S) (1 : k)))) =
       ((barResolution k G).π.f 0).hom
-        (Finsupp.single (S.subtype ∘ h) (MonoidAlgebra.single (1 : G) (1 : k))) := by
+        (Finsupp.single (S.subtype ∘ h) (ms (1 : G) (1 : k))) := by
     simp only [Functor.mapProjectiveResolution, HomologicalComplex.comp_f,
       Functor.mapHomologicalComplex_map_f, HomologicalComplex.singleMapHomologicalComplex,
       NatIso.ofComponents_hom_app, ↓reduceDIte]
     change ((barResolution k G).π.f 0).hom
-      ((barInclF (k := k) S 0).hom (Finsupp.single h (MonoidAlgebra.single (1 : S) (1 : k)))) = _
+      ((barInclF (k := k) S 0).hom (Finsupp.single h (ms (1 : S) (1 : k)))) = _
     rw [barInclF_single]
   exact h1.trans ((barResolution_π_zero_single (k := k) G (S.subtype ∘ h)).trans
     (barResolution_π_zero_single (k := k) S h).symm)
@@ -160,7 +165,7 @@ private lemma cochainsMap_evalOne_eq_comp (A : Rep k S) :
   change (c (S.subtype ∘ h)).1 1 =
     (((Rep.freeLift k G (coind S.subtype A) c).hom
       ((barInclF (k := k) S n).hom
-        (Finsupp.single h (MonoidAlgebra.single (1 : S) (1 : k))))).1 1)
+        (Finsupp.single h (ms (1 : S) (1 : k))))).1 1)
   rw [barInclF_single]
   simp [Rep.freeLift]
 
@@ -229,13 +234,13 @@ private lemma map_evalOne_eq_coindIso (A : Rep k S) (i : ℕ) :
   rw [CategoryTheory.Functor.map_id, Category.id_comp] at hnat
   have hnat_unop :
       (Q.isoLeftDerivedObj F i).hom.unop =
-        (HomologicalComplex.homologyMap
+        (hm
           ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop ≫
           (P.isoLeftDerivedObj F i).hom.unop :=
     congrArg Quiver.Hom.unop hnat
   have hbar_hom :
       (Q.isoExt i A).inv ≫ (P.isoExt i A).hom =
-        HomologicalComplex.homologyMap (linearYonedaBarIncl S A) i := by
+        hm (linearYonedaBarIncl S A) i := by
     let KQ := (F.mapHomologicalComplex _).obj Q.complex
     let KP := (F.mapHomologicalComplex _).obj P.complex
     have hcancel : (P.isoLeftDerivedObj F i).hom.unop ≫ (P.isoLeftDerivedObj F i).inv.unop =
@@ -243,13 +248,13 @@ private lemma map_evalOne_eq_coindIso (A : Rep k S) (i : ℕ) :
       rw [← unop_comp, Iso.inv_hom_id, unop_id]
     have hmid :
         (Q.isoLeftDerivedObj F i).hom.unop ≫ (P.isoLeftDerivedObj F i).inv.unop =
-          (HomologicalComplex.homologyMap ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop :=
+          (hm ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop :=
       (congrArg (· ≫ (P.isoLeftDerivedObj F i).inv.unop) hnat_unop).trans
         ((Category.assoc _ _ _).trans ((congrArg _ hcancel).trans (Category.comp_id _)))
     have hn :
         (KQ.homologyUnop i).hom ≫
-          (HomologicalComplex.homologyMap ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop =
-          HomologicalComplex.homologyMap (linearYonedaBarIncl S A) i ≫
+          (hm ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop =
+          hm (linearYonedaBarIncl S A) i ≫
             (KP.homologyUnop i).hom :=
       congrArg Quiver.Hom.unop
         (HomologicalComplex.homologyOp_hom_naturality (linearYonedaBarIncl S A) i)
@@ -269,40 +274,40 @@ private lemma map_evalOne_eq_coindIso (A : Rep k S) (i : ℕ) :
             ((Q.isoLeftDerivedObj F i).hom.unop ≫ (P.isoLeftDerivedObj F i).inv.unop) ≫
               (KP.homologyUnop i).inv =
           (KQ.homologyUnop i).hom ≫
-            (HomologicalComplex.homologyMap
+            (hm
               ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop ≫
               (KP.homologyUnop i).inv :=
       congrArg ((KQ.homologyUnop i).hom ≫ ·) (congrArg (· ≫ (KP.homologyUnop i).inv) hmid)
     have hstep4 :
         (KQ.homologyUnop i).hom ≫
-            (HomologicalComplex.homologyMap
+            (hm
               ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop ≫
               (KP.homologyUnop i).inv =
-          HomologicalComplex.homologyMap (linearYonedaBarIncl S A) i := by
+          hm (linearYonedaBarIncl S A) i := by
       have ha :
           (KQ.homologyUnop i).hom ≫
-              (HomologicalComplex.homologyMap
+              (hm
                 ((F.mapHomologicalComplex _).map (barIncl (k := k) S)) i).unop ≫
                 (KP.homologyUnop i).inv =
-            (HomologicalComplex.homologyMap (linearYonedaBarIncl S A) i ≫
+            (hm (linearYonedaBarIncl S A) i ≫
               (KP.homologyUnop i).hom) ≫ (KP.homologyUnop i).inv :=
         (Category.assoc _ _ _).symm.trans (congrArg (· ≫ (KP.homologyUnop i).inv) hn)
       have hb :
-          (HomologicalComplex.homologyMap (linearYonedaBarIncl S A) i ≫
+          (hm (linearYonedaBarIncl S A) i ≫
               (KP.homologyUnop i).hom) ≫ (KP.homologyUnop i).inv =
-            HomologicalComplex.homologyMap (linearYonedaBarIncl S A) i :=
+            hm (linearYonedaBarIncl S A) i :=
         (Category.assoc _ _ _).trans
           ((congrArg _ (Iso.hom_inv_id (KP.homologyUnop i))).trans (Category.comp_id _))
       exact ha.trans hb
     exact hstep1.trans (hstep2.trans (hstep3.trans hstep4))
   have hinv_eq :
       (isoOfQuasiIsoAt (HomotopyEquiv.ofIso (inhomogeneousCochainsIso A)).hom i).inv =
-        HomologicalComplex.homologyMap (inhomogeneousCochainsIso A).inv i := by
+        hm (inhomogeneousCochainsIso A).inv i := by
     rw [← cancel_epi (isoOfQuasiIsoAt (HomotopyEquiv.ofIso (inhomogeneousCochainsIso A)).hom i).hom,
       Iso.hom_inv_id]
     symm
-    change HomologicalComplex.homologyMap (inhomogeneousCochainsIso A).hom i ≫
-      HomologicalComplex.homologyMap (inhomogeneousCochainsIso A).inv i = 𝟙 _
+    change hm (inhomogeneousCochainsIso A).hom i ≫
+      hm (inhomogeneousCochainsIso A).inv i = 𝟙 _
     rw [← HomologicalComplex.homologyMap_comp, Iso.hom_inv_id, HomologicalComplex.homologyMap_id]
   let f1 : inhomogeneousCochains (coind S.subtype A) ⟶
       (barResolution k G).complex.linearYonedaObj k (coind S.subtype A) :=
@@ -313,36 +318,36 @@ private lemma map_evalOne_eq_coindIso (A : Rep k S) (i : ℕ) :
     (inhomogeneousCochainsIso A).inv
   have hcoind_eq :
       (groupCohomology.coindIso A i).hom =
-        HomologicalComplex.homologyMap f1 i ≫
-          HomologicalComplex.homologyMap f2 i ≫
+        hm f1 i ≫
+          hm f2 i ≫
             ((Q.isoExt i A).inv ≫ (P.isoExt i A).hom) ≫
               (isoOfQuasiIsoAt (HomotopyEquiv.ofIso (inhomogeneousCochainsIso A)).hom i).inv := by
     change HomologicalComplex.homologyMap (f1 ≫ f2) i ≫
       ((Q.isoExt i A).inv ≫ (P.isoExt i A).hom ≫
         (isoOfQuasiIsoAt (HomotopyEquiv.ofIso (inhomogeneousCochainsIso A)).hom i).inv) = _
     rw [HomologicalComplex.homologyMap_comp f1 f2 i, Category.assoc]
-    exact congrArg (HomologicalComplex.homologyMap f1 i ≫ ·)
-      (congrArg (HomologicalComplex.homologyMap f2 i ≫ ·) (Category.assoc _ _ _).symm)
+    exact congrArg (hm f1 i ≫ ·)
+      (congrArg (hm f2 i ≫ ·) (Category.assoc _ _ _).symm)
   have hcomp_all :
-      HomologicalComplex.homologyMap (f1 ≫ f2 ≫ f3 ≫ f4) i =
-        HomologicalComplex.homologyMap f1 i ≫
-          HomologicalComplex.homologyMap f2 i ≫
-            HomologicalComplex.homologyMap f3 i ≫
-              HomologicalComplex.homologyMap f4 i := by
+      hm (f1 ≫ f2 ≫ f3 ≫ f4) i =
+        hm f1 i ≫
+          hm f2 i ≫
+            hm f3 i ≫
+              hm f4 i := by
     calc
-      HomologicalComplex.homologyMap (f1 ≫ f2 ≫ f3 ≫ f4) i
-          = HomologicalComplex.homologyMap f1 i ≫
-              HomologicalComplex.homologyMap (f2 ≫ f3 ≫ f4) i :=
+      hm (f1 ≫ f2 ≫ f3 ≫ f4) i
+          = hm f1 i ≫
+              hm (f2 ≫ f3 ≫ f4) i :=
             HomologicalComplex.homologyMap_comp f1 (f2 ≫ f3 ≫ f4) i
-      _ = HomologicalComplex.homologyMap f1 i ≫
-            HomologicalComplex.homologyMap f2 i ≫
-              HomologicalComplex.homologyMap (f3 ≫ f4) i := by
+      _ = hm f1 i ≫
+            hm f2 i ≫
+              hm (f3 ≫ f4) i := by
             congr 1
             exact HomologicalComplex.homologyMap_comp f2 (f3 ≫ f4) i
-      _ = HomologicalComplex.homologyMap f1 i ≫
-            HomologicalComplex.homologyMap f2 i ≫
-              HomologicalComplex.homologyMap f3 i ≫
-                HomologicalComplex.homologyMap f4 i := by
+      _ = hm f1 i ≫
+            hm f2 i ≫
+              hm f3 i ≫
+                hm f4 i := by
             congr 2
             exact HomologicalComplex.homologyMap_comp f3 f4 i
   rw [hcoind_eq, hbar_hom, hinv_eq, groupCohomology.map, cochainsMap_evalOne_eq_comp]
@@ -431,7 +436,7 @@ private noncomputable def indIsoCoind [Finite G] :
           IndV.mk S.subtype A.ρ q₀.out (A.ρ s⁻¹ a) := by
       have hc := Coinvariants.mk_self_apply (Representation.tprod
         ((Representation.leftRegular k G).comp S.subtype) A.ρ) s
-        (MonoidAlgebra.single q₀.out (1 : k) ⊗ₜ[k] A.ρ s⁻¹ a)
+        (ms q₀.out (1 : k) ⊗ₜ[k] A.ρ s⁻¹ a)
       simp [IndV.mk] at hc ⊢
     rw [← hcoinv, hsg, ← Module.End.mul_apply, ← map_mul, mul_inv_cancel, map_one,
       Module.End.one_apply]
@@ -528,11 +533,11 @@ private noncomputable def cochainsMap_projSubgroup_homotopyEquiv [Finite G] :
 private lemma isIso_map_projSubgroup [Finite G] (i : ℕ) :
     IsIso (groupCohomology.map S.subtype (projSubgroup S A) i) := by
   rw [groupCohomology.map, cochainsMap_projSubgroup_factor, HomologicalComplex.homologyMap_comp]
-  have h1 : IsIso (HomologicalComplex.homologyMap (cochainsMap_indIsoCoind_iso S A).hom i) := by
+  have h1 : IsIso (hm (cochainsMap_indIsoCoind_iso S A).hom i) := by
     change IsIso ((HomologicalComplex.homologyFunctor _ _ i).map
       (cochainsMap_indIsoCoind_iso S A).hom)
     infer_instance
-  have h2 : IsIso (HomologicalComplex.homologyMap
+  have h2 : IsIso (hm
       (groupCohomology.cochainsMap S.subtype (evalOne S A)) i) := by
     change IsIso (groupCohomology.map S.subtype (evalOne S A) i)
     rw [map_evalOne_eq_coindIso]

@@ -153,6 +153,31 @@ lint(SF, GOOD_ST + "theorem extra : 1 = 1 := rfl\n", False, "only `theorem main`
 lint(SF, GOOD_ST.replace(f"namespace {SNS}", "namespace Wrong"), False, "namespace", "statement: wrong namespace")
 lint(SF, GOOD_ST.replace("import Mathlib", f"import {P['module']}"), False, "Mathlib only", "statement: non-Mathlib import")
 lint(f"statements/{P['id']}.lean", GOOD_ST, False, "not a problem waiting", "statement: for a problem that already has one")
+# Uninterpreted notions (12 Dec): wpc-hilbert-twelfth-problem, wpc-final-state-conjecture, wpc-local-langlands, oeis-a131396
+VAC_HEAD = f"import Mathlib\n\nnamespace {SNS}\n\n"
+VAC_TAIL = f"  sorry\n\nend {SNS}\n"
+lint(SF, VAC_HEAD + "structure Gen where\n  f : ℂ → ℂ\n  isAnalytic : Prop\n\ntheorem main : ∃ g : Gen, g.isAnalytic := by\n" + VAC_TAIL,
+     False, "free proposition field", "statement: structure field of type Prop")
+lint(SF, VAC_HEAD + "structure Model where\n  Data : Type\n  isGeneric : Data → Prop\n  evolves : Data → ℕ → Prop\n\n"
+     "theorem main : ∀ (m : Model) (d : m.Data), m.isGeneric d → ∃ n, m.evolves d n := by\n" + VAC_TAIL,
+     False, "free predicate field", "statement: property predicate field tied to nothing")
+lint(SF, VAC_HEAD + "structure Grp where\n  G : Type\n  mul : G → G → G\n  isUnit : G → Prop\n  unit_mul : ∀ a b, isUnit a → isUnit b → isUnit (mul a b)\n\n"
+     "theorem main : ∀ g : Grp, ∀ a : g.G, g.isUnit a → g.isUnit (g.mul a a) := by\n" + VAC_TAIL,
+     True, None, "statement: predicate field constrained by an axiom field")
+lint(SF, VAC_HEAD + "def IsPerm : Prop := True\n\ntheorem main : IsPerm → ∀ n : ℕ, n = n + 0 := by\n" + VAC_TAIL,
+     False, "is defined as True", "statement: placeholder Prop := True")
+lint(SF, VAC_HEAD + "theorem main : ∃ t : ℕ → Prop, (∀ n, Nonempty (Decidable (t n))) ∧ ∀ n, t n ↔ Nat.Prime n := by\n" + VAC_TAIL,
+     False, "Nonempty (Decidable", "statement: classical decidability wrapper")
+lint(SF, VAC_HEAD + "theorem main : ∀ n : ℕ, 1 ≤ n →\n    True := by\n" + VAC_TAIL, False, "concludes True", "statement: conclusion True")
+# Not vacuous (mo-451791, mo-509294): a record only defs build, a predicate that is True by definition, an axiom in an heir
+lint(SF, VAC_HEAD + "structure Info where\n  size : ℕ\n  well : Prop\n\ndef atom (n : ℕ) : Info := ⟨n, n = 0⟩\n\n"
+     "theorem main : ∀ n : ℕ, (atom n).well → n = 0 := by\n" + VAC_TAIL, True, None, "statement: computed record with a Prop field")
+lint(SF, VAC_HEAD + "def InTop (n : ℕ) : Prop := True\n\ntheorem main : ∀ n : ℕ, InTop n ∧ n = n + 0 := by\n" + VAC_TAIL,
+     True, None, "statement: a parameterised predicate defined as True")
+lint(SF, VAC_HEAD + "structure Base where\n  G : Type\n  isUnit : G → Prop\n\nstructure Grp extends Base where\n  one : G\n  one_unit : isUnit one\n\n"
+     "theorem main : ∀ g : Grp, g.isUnit g.one := by\n" + VAC_TAIL, True, None, "statement: predicate field constrained in a structure extending it")
+lint(SF, VAC_HEAD + "structure Cat where\n  Obj : Type\n  IsEtale : Obj → Prop\n\nstructure Ctx where\n  C : Cat\n  x : C.Obj\n  ax : C.IsEtale x\n\n"
+     "theorem main : ∃ c : Ctx, c.C.IsEtale c.x := by\n" + VAC_TAIL, False, "free predicate field", "statement: predicate field only bundled (mo-368079)")
 
 # ---- reductions -------------------------------------------------------------------------------
 RF = f"reductions/{RED}.lean"
@@ -282,6 +307,58 @@ extra2.write_text(json.dumps({"rows": [[secondary]]}))
 lint(f"statements/{secondary}.lean", GOOD_ST.replace(SNS, "OMA.S_" + SAN(secondary)),
      True, name="statement from the secondary catalog")
 
+# ---- --merged / --code: what a check compiles beside the submission on a contributor's machine ------------------------
+def lint_mode(args, expect_ok, must_mention=None, name="", checked=None):
+    global failures
+    r = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), *args], cwd=tmp, capture_output=True, text=True)
+    try:
+        out = json.loads(r.stdout)
+    except json.JSONDecodeError:
+        out = {"ok": False, "errors": ["no JSON: " + r.stdout + r.stderr]}
+    ok = out.get("ok") is True and r.returncode == 0
+    good = (ok == expect_ok and (must_mention is None or any(must_mention in e for e in out.get("errors", [])))
+            and (checked is None or sorted(out.get("checked", [])) == sorted(checked)))
+    print(("PASS" if good else "FAIL"), name, "" if good else out)
+    failures += not good
+
+
+proj = Path(tmp, "fc")
+for d in ("OMAReductions", "OMAStatements"):
+    (proj / d).mkdir(parents=True)
+(proj / "OMAStatements" / "S_a.lean").write_text("import Mathlib\nnamespace OMA.S_a\ntheorem main : True := by\n  sorry\nend OMA.S_a\n")
+(proj / "OMAReductions" / "R_a_R1.lean").write_text("import OMAStatements.S_a\n/- import OMAStatements.S_unstaged -/\n"
+                                                    "namespace OMA.R_a_R1\ndef H1 : Prop := True\n"
+                                                    "theorem main : H1 → type_of% @OMA.S_a.main := fun h => h\nend OMA.R_a_R1\n")
+(proj / "OMAReductions" / "R_a_R1_H1_R1.lean").write_text("import OMAReductions.R_a_R1\nnamespace OMA.R_a_R1_H1_R1\n"
+                                                          "def H1 : Prop := True\nend OMA.R_a_R1_H1_R1\n")
+CHAIN = ["OMAReductions/R_a_R1_H1_R1.lean", "OMAReductions/R_a_R1.lean", "OMAStatements/S_a.lean"]
+lint_mode(["--merged", "fc", "OMAReductions.R_a_R1_H1_R1"], True, name="--merged: a clean chain (statement with sorry) is fine",
+          checked=CHAIN)
+lint_mode(["--merged", "fc", "Mathlib"], True, name="--merged: nothing merged to lint", checked=[])
+for bad, word in [("#eval 1\n", "#eval"), ("initialize pure ()\n", "initialize"), ("import Lean\n", "import Lean"),
+                  ("def s := \"x\"\n", "double-quote"), ("@[implemented_by f] def g := 1\n", "implemented_by"),
+                  ("theorem t : True := sorry\n", None)]:
+    for victim in ("OMAStatements/S_a.lean", "OMAReductions/R_a_R1.lean"):
+        f = proj / victim
+        keep = f.read_text()
+        f.write_text(keep.replace("namespace", bad + "namespace", 1))
+        expect = word is None and victim.startswith("OMAStatements/")  # sorry: only a statement's
+        lint_mode(["--merged", "fc", "OMAReductions.R_a_R1_H1_R1"], expect, None if expect else victim,
+                  f"--merged: {bad.strip()!r} in {victim}")
+        f.write_text(keep)
+# Lake builds what Lean's header names: a module named only in a comment or with «» is linted too.
+(proj / "OMAStatements" / "S_b.lean").write_text("import Mathlib\n#eval 1\n")
+(proj / "OMAReductions" / "R_x.lean").write_text("import Mathlib\n-- import OMAStatements.S_b\nimport OMAStatements.«S_a»\n")
+lint_mode(["--merged", "fc", "OMAReductions.R_x"], False, "OMAStatements/S_b.lean: forbidden: '#eval'",
+          "--merged: modules named in comments are linted too",
+          checked=["OMAReductions/R_x.lean", "OMAStatements/S_b.lean", "OMAStatements/S_a.lean"])
+Path(tmp, "bundle.lean").write_text("lemma a : 1 = 1 := rfl\n")
+lint_mode(["--code", "bundle.lean"], True, name="--code: plain lemmas are fine")
+Path(tmp, "bundle.lean").write_text("lemma a : 1 = 1 := rfl\nrun_cmd pure ()\n")
+lint_mode(["--code", "bundle.lean"], False, "run_cmd", "--code: run_cmd refused")
+Path(tmp, "bundle.lean").write_text("lemma a : 1 = 1 := sorry\n")
+lint_mode(["--code", "bundle.lean"], False, "sorry", "--code: sorry refused")
+
 # ---- Lean lexing (12 Dec): the text checked here must be the text Lean compiles -------------------------------------
 # Each trick below made a simpler comment scanner read real code as a comment, so the sorry after it went unseen.
 HIDE = "theorem cheat : False := sorry\n"
@@ -309,6 +386,12 @@ for trick, src, word in [
     ("invalid string escape", "def s := \"\\q\n" + HIDE + "-- \"\n", "invalid escape sequence"),
 ]:
     lint(PF, PROOF_HEAD + src + f"{T} := by\n  exact?\n", False, word, f"rejected: {trick}")
+# 12 Dec: honest proofs (open PRs) refused by the lexer: a letter in quotes after = and ⁻¹' V' \\ at a line end
+lint(PF, PROOF_HEAD + "def k (tag : Char) : Bool := if tag='D' then true else if tag='S' ∨ tag='O' then false else tag='T'\n"
+     "lemma l (V V' : Set ℕ) : (fun x => x) ⁻¹' V' \\\n    V = V' \\ V := rfl\n" + f"{T} := by\n  exact?\n", True,
+     name="proof: tag='D' then and ⁻¹' V' \\ at a line end are fine")
+lint(PF, PROOF_HEAD + "def k := 1='«' -- »  /-\n" + HIDE + "-- -/\n" + f"{T} := by\n  exact?\n", False, "Lean may read either",
+     "rejected: char literal « after =")
 lint(PF, PROOF_HEAD + "/-- doc -/\nlemma a' (h' : x'' = y) : f '' s = t ⁻¹' u := by\n  simp-- note\n  exact h'\n/-! module\n  /- nested -/ doc -/\n"
      "theorem «b'c» : ∑' i, f i = 0 := rfl\n" + f"{T} := by\n  exact?\n", True, name="proof: primes, '' and nested or doc comments are fine")
 lint(PF, PROOF_HEAD + "def a : List Char := ['o', 'n', '\\'', '/', '-']\ndef b := 'x'.toNat - ('a').toNat\n"
