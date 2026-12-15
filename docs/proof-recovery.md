@@ -77,8 +77,10 @@ Stop on unexpected loss, errors or conflicting records.
 
 ## Confirm delivery
 
-First [preserve both copies and find the expected branch, commit and blob](#find-the-checked-copy).
-If you cannot establish them, stop and [ask for help](#get-help).
+First [preserve both copies and identify the checked blob](#find-the-checked-copy).
+A file that never left the queue may have no branch or commit. After a
+possible send, use the recorded branch and commit to confirm a PR. If you
+cannot establish them, stop and [ask for help](#get-help).
 
 In [upstream PRs](https://github.com/lefttosolve2/open-math-agents/pulls),
 remove the open filter and search by author and by head branch separately
@@ -90,13 +92,16 @@ With a signed-in GitHub CLI, replace 123 with each candidate number. These
 read-only queries show identity and revision, then changed paths and blob IDs.
 
 ```bash
-pr=repos/lefttosolve2/open-math-agents/pulls/123
-gh api "$pr" --jq '[.user.login,.head.repo.full_name,.head.ref,.head.sha,.base.ref,.state,.merged,.changed_files]'
-gh api --paginate "$pr/files?per_page=100" --jq '.[] | [.status,.filename,.sha]'
-gh api "$pr" --jq '.head.sha'
+(
+  set -eu
+  pr=repos/lefttosolve2/open-math-agents/pulls/123
+  gh api "$pr" --jq '[.user.login,.head.repo.full_name,.head.ref,.head.sha,.base.ref,.state,.merged,.changed_files]'
+  gh api --paginate "$pr/files?per_page=100" --jq '.[] | [.status,.filename,.sha]'
+  gh api "$pr" --jq '.head.sha'
+)
 ```
 
-Require your author, fork, branch, expected full commit (both head readings),
+Stop on any error or missing output. Require your author, fork, branch, expected full commit (both head readings),
 base `main`, and all changed files. Match the exact path and **blob ID** on
 an added or modified row. The commit identifies the whole revision.
 The blob identifies the file bytes. Compare each path separately.
