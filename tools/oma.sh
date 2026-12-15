@@ -526,7 +526,14 @@ BATCH_SEND_LIMIT="${OMA_BATCH_SEND_LIMIT:-100}"   # files per pull request (the 
 # OMA_BATCH_ALONE=0: a one-file batch goes as "[batch] 1 files", as before.
 BATCH_ALONE="${OMA_BATCH_ALONE:-1}"
 BATCH_DIR="$STATE/batch"
-batch_lines() { cat "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" 2>/dev/null || true; }
+batch_lines() {
+  local list
+  set --
+  for list in "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv"; do
+    [[ -f $list && ! -L $list ]] && set -- "$@" "$list"
+  done
+  (( $# )) && cat "$@" 2>/dev/null || true
+}
 batch_count() { batch_lines | cut -f2 | sort -u | grep -c . || true; }
 batch_has() { batch_lines | cut -f2 | grep -qxF -- "$1"; }
 batch_has_blob() { batch_lines | awk -F'\t' -v f="$1" -v b="$2" '$2 == f && $3 == b { found = 1 } END { exit !found }'; }
@@ -568,14 +575,63 @@ batch_unlock() {
   [[ -n ${BATCH_LOCK_PID:-} && "$(cat "$BATCH_DIR/lock/pid" 2>/dev/null)" == "$BATCH_LOCK_PID" ]] || return 0
   rm -rf "$BATCH_DIR/lock"
 }
+BATCH_PATH="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
+batch_epoch() {
+  local now
+  now=$(date +%s) && [[ $now =~ ^[0-9]+$ ]] || return 1
+  printf '%s\n' "$now"
+}
+# Before replacing a manifest under the batch lock, distinguish absent from unreadable
+# or incomplete. Never print a row: the last column can contain a private lease.
+batch_read() {
+  python3 -I -c '
+import os, re, stat, sys
+submission = re.compile(sys.argv[1].encode("ascii"))
+if sys.argv[2] == "add":
+    try:
+        sys.stdin.buffer.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        sys.exit("oma: invalid batch problem or lease")
+for path in sys.argv[3:]:
+    error = "oma: cannot read a complete " + os.path.basename(path) + ". Preserve .oma/batch and check it before retrying."
+    try:
+        mode = os.lstat(path).st_mode
+    except FileNotFoundError:
+        continue
+    except OSError:
+        sys.exit(error)
+    if not stat.S_ISREG(mode):
+        sys.exit(error)
+    try:
+        with open(path, "rb") as rows:
+            for row in rows:
+                # The later split reads UTF-8 with universal newlines.
+                row.decode("utf-8")
+                fields = row.rstrip(b"\n").split(b"\t")
+                if not row.endswith(b"\n") or len(fields) != 5 or not all(fields) or b"\0" in row or b"\r" in row:
+                    sys.exit(error)
+                # Bash read collapses adjacent tabs, shifting the remaining columns.
+                if not fields[0].isdigit() or not submission.fullmatch(fields[1]):
+                    sys.exit(error)
+                if not re.fullmatch(rb"[0-9a-f]{40}(?:[0-9a-f]{24})?", fields[2]):
+                    sys.exit(error)
+                if sys.argv[2] == "send" or path.endswith("/queue.tsv"):
+                    sys.stdout.buffer.write(row)
+    except (OSError, UnicodeDecodeError):
+        sys.exit(error)
+' "$BATCH_PATH" "$@"
+}
 batch_add() (  # file blob problem lease [keep: leave a different version already waiting alone, exit 3]
   batch_lock; trap batch_unlock EXIT
   if [[ ${5:-} == keep ]] && batch_has "$1" && ! batch_has_blob "$1" "$2"; then exit 3; fi
+  [[ $1 =~ $BATCH_PATH ]] || die "invalid batch submission path"
+  [[ -n $3 && -n $4 && $3$4 != *$'\t'* && $3$4 != *$'\n'* && $3$4 != *$'\r'* ]] || die "invalid batch problem or lease"
+  queued_at=$(batch_epoch) || die "could not timestamp your batch"
+  batch_read add "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" <<< "$3"$'\t'"$4" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/queue.tmp" &&
+    printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/queue.tmp" || die "could not write the batch"
   mkdir -p "$BATCH_DIR/files"
   git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
     die "could not keep a copy of $1"
-  { awk -F'\t' -v f="$1" '$2 != f' "$BATCH_DIR/queue.tsv" 2>/dev/null || true
-    printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$1" "$2" "$3" "$4"; } > "$BATCH_DIR/queue.tmp" || die "could not write the batch"
   mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write the batch"
 )
 batch_due() {
@@ -780,12 +836,12 @@ hint_step() {
 batch_send() (
   batch_lock; trap 'rm -f "${idx:-}"; [ -z "${sending:-}" ] || rm -f "$sending.pushed" "$sending.order" "$sending.dropped" "$sending.expired" "$sending.release" "$sending.own" "$sending.others"; batch_unlock' EXIT
   sending="$BATCH_DIR/sending.tsv"
+  # What waits: an unconfirmed send first, then the queue; one line per file, the latest version of each.
+  batch_read send "$sending" "$BATCH_DIR/queue.tsv" | awk -F'\t' '{ if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
+    END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
   # The files of an unconfirmed send already pushed (its pull request may exist, before a later one of someone else's)
   : > "$sending.pushed" || die "could not write your batch"
-  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending" > "$sending.pushed" || true; fi
-  # What waits: an unconfirmed send first, then the queue; one line per file, the latest version of each.
-  { cat "$sending" "$BATCH_DIR/queue.tsv" 2>/dev/null || true; } | awk -F'\t' 'NF >= 5 { if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
-    END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
+  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending" > "$sending.pushed" || die "could not record pushed paths from sending.tsv"; fi
   mv -f "$sending.tmp" "$sending" || die "could not write your batch"
   rm -f "$BATCH_DIR/queue.tsv" || die "could not clear your batch queue"
   if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: no file waits in your batch"; exit 0; fi
@@ -799,7 +855,6 @@ batch_send() (
   git fetch -q --no-tags "https://github.com/$UPSTREAM_REPO.git" refs/heads/main ||
     die "could not fetch upstream main; run tools/oma.sh send again (your batch is kept)"
   base=$(git rev-parse --verify 'FETCH_HEAD^{commit}') || die "could not read upstream main; run tools/oma.sh send again"
-  pattern="^(proofs|reductions|statements)/[A-Za-z0-9_.'-]+\\.lean\$"
   : > "$sending.kept" && : > "$sending.held" && : > "$sending.expired" || die "could not write your batch"
   # A file left out (below, or by an earlier send: dropped.tsv, <epoch> <file>) that upstream main does not have: a file
   # that needs it (its proof, a proof of its reduction's step) waits too (in the split below) instead of going without it,
@@ -818,7 +873,7 @@ batch_send() (
   earlier_open "$owner" ${ask[@]+"${ask[@]}"} > "$sending.order" 2>/dev/null || : > "$sending.order"
   rm -f "$sending.pushed"
   while IFS=$'\t' read -r at file blob problem lease; do
-    if [[ ! $file =~ $pattern ]]; then echo "oma: left out $file: not a submission path"; continue; fi
+    [[ $file =~ $BATCH_PATH ]] || die "invalid submission path in sending.tsv"
     # the kept copy restores a checked version git pruned meanwhile
     if ! git cat-file -e "$blob" 2>/dev/null && [ -f "$BATCH_DIR/files/$blob" ]; then
       git hash-object -w --path="$file" -- "$BATCH_DIR/files/$blob" > /dev/null 2>&1 || true
@@ -837,9 +892,10 @@ batch_send() (
     # before its statement is merged is rejected), at most a day.
     if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null && ! cut -f2 "$sending" | grep -qxF -- "$pre" &&
         pre_at=$(batch_sent_at "$pre"); then
-      if (( $(date +%s) - pre_at < 86400 )); then
-        echo "oma: $file waits until $pre (sent $(( ($(date +%s) - pre_at) / 60 )) minutes ago) is on upstream main"
-        printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
+      held_at=$(batch_epoch) || die "could not timestamp your batch"
+      if (( held_at - pre_at < 86400 )); then
+        echo "oma: $file waits until $pre (sent $(( (held_at - pre_at) / 60 )) minutes ago) is on upstream main"
+        printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$sending.held" || die "could not write your batch"
       else   # (what needs it is left out with it, in the split below; what needs it later waits a day at most, as above)
         echo "oma: left out $file: $pre, sent a day ago, is still not on upstream main (see its batch's verdict); its problem is handed back"
         printf '%s\t%s\t%s\t%s\t%s\n' "$at" "$file" "$blob" "$problem" "$lease" >> "$sending.expired" || die "could not write your batch"
@@ -1026,8 +1082,8 @@ save_rows(sys.argv[4], rest)' \
   if [[ -n $existing && $ex_title != "[batch]"* ]]; then
     git cat-file -e "$tip^{commit}" 2>/dev/null || git fetch -q --no-tags --no-write-fetch-head origin "$tip" 2>/dev/null || true
     ex_file=$(git diff-tree -r --no-commit-id --no-renames --name-only "$tip^" "$tip" 2>/dev/null) || ex_file=""
-    [[ $ex_file =~ $pattern ]] || ex_file=$(submission_pr_file "$existing" 2>/dev/null) || ex_file=""
-    [[ $ex_file =~ $pattern ]] ||
+    [[ $ex_file =~ $BATCH_PATH ]] || ex_file=$(submission_pr_file "$existing" 2>/dev/null) || ex_file=""
+    [[ $ex_file =~ $BATCH_PATH ]] ||
       die "could not tell which file #$existing ($ex_title) on $br holds; run tools/oma.sh send again (your batch is kept)"
     own=$(awk -F'\t' -v f="$ex_file" '$2 == f { print $2; exit }' "$sending")
     if [[ -n $own ]]; then
@@ -1062,7 +1118,8 @@ save_rows(sys.argv[4], rest)' \
     if pre=$(prereq_of "$file") && ! git cat-file -e "$base:$pre" 2>/dev/null &&
         { batch_sent_at "$pre" > /dev/null || cut -f2 "$BATCH_DIR/dropped.tsv" 2>/dev/null | grep -qxF -- "$pre"; }; then
       echo "oma: $file waits until $pre is on upstream main (sent alone before it, it would be closed)"
-      printf '%s\t%s\t%s\t%s\t%s\n' "$(date +%s)" "$file" "$blob" "$problem" "$lease" >> "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+      held_at=$(batch_epoch) || die "could not timestamp your batch"
+      printf '%s\t%s\t%s\t%s\t%s\n' "$held_at" "$file" "$blob" "$problem" "$lease" >> "$BATCH_DIR/queue.tsv" || die "could not write your batch"
       rm -f "$sending"; [[ -n $tip ]] || rm -f "$BATCH_DIR/branch" "$BATCH_DIR/commit"
       exit 0
     fi
