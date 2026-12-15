@@ -140,6 +140,7 @@ class DecideTest(unittest.TestCase):
     def test_historical_size_refusal(self):
         for path in ("proofs/X.lean", "proofs/X.R1.H2.lean"):
             for reason in ("lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB",
+                           "lint: file larger than 512 KiB ; forbidden: x",
                            " LINT: file   larger than 512 KiB", "lint: forbidden: 'sorry'; file larger than 1024 KiB"):
                 self.assertEqual(self.d(row={"reason": reason}, file={"path": path, "on_main": False})[0], "keep")
         row = {"reason": "lint: file larger than 512 KiB"}
@@ -151,7 +152,9 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(row=compiler, file={"on_main": False})[:2], ("close", "B"))
 
     def test_size_text_in_quoted_import(self):
-        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB"):
+        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB",
+                     "import Bad; file larger than 512 KiB; forbidden: x",
+                     "import Bad'; file larger than 512 KiB; forbidden: x"):
             row = {"reason": f"lint: only Mathlib imports may follow the first import: {text!r}"}
             self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
 

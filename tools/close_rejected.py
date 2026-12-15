@@ -217,8 +217,10 @@ def classify(reason):
             return "keep", "a lint error this tool does not know"
         if any(w in low for w in TRANSIENT if w not in ("unexpected",)):
             return "keep", "transient or infrastructure"
-        # Match a lint clause, not text quoted by an unrelated error.
-        if any(re.fullmatch(r"file larger than [0-9]+ KiB", part, re.I) for part in parts):
+        # Import diagnostics quote the source with repr(), including any embedded "; ".
+        # A genuine size clause keeps a proof open even alongside other intrinsic errors.
+        unquoted = re.sub(r""": (['"])(?:\\.|(?!\1)[^\\])*(?:\1|$)""", ": ...", lint.group(1))
+        if any(re.fullmatch(r"file larger than [0-9]+ KiB", part.strip(), re.I) for part in unquoted.split("; ")):
             return "size", "the linter refused the file"
         return "B", "the linter refused the file"
     if any(w in low for w in TRANSIENT):
