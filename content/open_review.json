@@ -40951,6 +40951,204 @@
     "https://github.com/zenorogue/tes-catalog"
    ],
    "note": "A314772 is the coordination sequence Gal.4.126.3 (a 3.3.3.4.4 vertex of 4-uniform tiling 126 in Galebach's list); the open claims are Chai Wah Wu's 2025 conjectures a(n) = 2a(n-5) - a(n-10) for n > 13 and the g.f. with denominator x^10 - 2x^5 + 1. The Lean statement defines the tiling graph explicitly as a periodic graph on Z^2 x Fin 9 (44 edge orbits, taken from the Ctrnact-Kopczynski tes-catalog file whose vertex types are 3.6.3.6, 3.3.3.3.6, 3.3.3.4.4), sets a(n) = number of vertices at graph distance n from the base vertex (0,0,7), and states both of Wu's conjectures exactly (the g.f. as A(x)(x^10 - 2x^5 + 1) = numerator over Q). Identifying the tiling with Galebach's numbering cannot be checked from the entry's text, but my own BFS of the stated graph reproduces all 50 listed terms, including the irregular dips (83, 83, ..., 109, 107, ...), which pins it down well, and the docstring reports that no other catalog file has these terms. The proof gives explicit linear potentials per vertex class (a distance certificate checked by the kernel), with no sorry, axiom or native_decide. Coordination sequences of periodic graphs are known to have rational generating functions in general (Benson 1983 for uniform tilings; Nakamura-Sakamoto-Mase-Nakagawa 2021; arXiv:2307.15803), but those results do not give this specific numerator, denominator or onset, and the explicit formulas proved by Shutov and Maleev cover only the 2-uniform tilings. The entry records no proof, the sequence has no run in epoch-research LeanOpenProblems-results and is not in Adamczewski's OEIS Open (arXiv:2608.11941), and I found nothing else. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-171746": {
+   "date": "2026-12-15",
+   "pr": 41153,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/171746"
+   ],
+   "note": "The MathOverflow question asks whether f(X) = vec(X)^* D^* (Z[T kron X(I+X^*X)^{-1}X^*]Z^*)^{-1} D vec(X) is quasi-convex for complex N x N matrices X, any positive definite M x M matrix T, any 0/1 matrix Z (Q x MN, Q < MN) with exactly one nonzero per row, and any Q x N^2 matrix D with exactly one nonzero per row and a nonzero in every column; the asker only had numerical evidence. The Lean statement encodes exactly these hypotheses (complex matrices, Hermitian transpose, Mathlib Kronecker product indexed by Fin m x Fin n, vec as the map (i,j) -> X i j, whose ordering is absorbed by the arbitrary D) and asserts the quasi-convexity inequality f((1-t)X+tY) <= max(f(X), f(Y)) on every segment along which both inverses exist, which is the natural meaning of quasi-convexity for a function whose domain is the set where the inverse exists. The disproof takes M=3, N=2, Q=4, T=I, Z selecting coordinates (0,0),(0,1),(1,0),(1,1), D a permutation selector, and X(t) = diag(1, (2t-1) + i/2). Then f = 2|z|^2 + (1+|z|^2)/|z|^2, which is 4.3 at both endpoints and 5.5 at t = 1/2 (I recomputed these values by hand), and the segment stays inside the domain. This refutes the question as literally posed. The question has no answers and only two comments about a typo (checked through the Stack Exchange API). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-234468": {
+   "date": "2026-12-15",
+   "pr": 41183,
+   "evidence": [
+    "https://mathoverflow.net/questions/234468"
+   ],
+   "note": "The MathOverflow question (On random divisor sums modulo 2^k) asks, for each i, for the smallest k such that x^(2^i)+1 divides q_k(x) = sum over divisors d of k of x^d. This also settles the asker's first question about n_0, because x^(2^i)+1 is the irreducible cyclotomic polynomial Phi_(2^(i+1)), so n_0 is the largest of these minima over the relevant i. The asker found the anomaly that the minimum is 27 rather than a prime for i = 3, and commenters computed 2, 3, 5, 27, 17, 97, 193, 641, 257 for i = 0..8 without finding a pattern. The Lean statement defines divisorPolynomial n over Q[X] faithfully. It proves that the minima are 2 and 3 for i = 0, 1, and that for every i >= 2 the candidate set is nonempty and the least admissible n equals the least element of an explicit candidate set: odd prime powers p^(2d-1) with p^d = 1 + 2^i mod 2^(i+1), and products pq of primes with p = -1 and q = 2^i - 1 mod 2^(i+1). This is a genuine structural answer in terms of primes in residue classes, not a restatement of the divisibility condition, and it explains the 27 = 3^3 anomaly. My own brute-force check agrees for i = 0..10 (least values 2, 3, 5, 27, 17, 97, 193, 641, 257, 7681, 13313, with the candidate minimum equal to the true minimum for i >= 1). The proof is a real argument with Dirichlet characters and residue reduction, with no sorry or extra axioms. Left out: the asker's general side question of how q_k factors. The only MO answer (score -1) gives the Catalan-conjecture heuristic for the 27 case and is not a proof. A web search found nothing on this sequence. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a059456": {
+   "date": "2026-12-15",
+   "pr": 41199,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A059456",
+    "https://oeis.org/A005385"
+   ],
+   "note": "Vincenzo Librandi's comment (Aug 07 2010) conjectures that A059456 (unsafe primes, primes q with (q-1)/2 not prime) is what remains of the primes after a sieve: going through the primes in order, each kept prime p removes its Cunningham-chain iterates 2p+1, 2(2p+1)+1, ... while they stay prime. The Lean statement defines Kept by strong recursion exactly as this sieve (the j-th iterate is 2^j(p+1) - 1, and the chain stops at the first composite). It states Kept q <-> (q prime and not a safe prime) for all q. The comment's wording is loose, but the reading where every prime sieves gives the same set, because a prime is removed under either reading iff (q-1)/2 is prime. The proof is a short argument: a removed q has (q-1)/2 equal to the previous chain element or to the kept starting prime, and conversely a safe prime q = 2p+1 extends p's chain or is hit directly by p. No sorry or extra axioms. Routine short argument. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, and the entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a129509": {
+   "date": "2026-12-15",
+   "pr": 41257,
+   "evidence": [
+    "https://oeis.org/A129509",
+    "https://oeis.org/A167638"
+   ],
+   "note": "A129509 is defined by its g.f. A(x) = (1 + x + x^2 - sqrt(1 + 2x + 3x^2 - 2x^3 + x^4))/2. It carries two conjectures: Joerg Arndt's (2013) that A = x^2(1 - 1/G(0)) for the continued fraction G(k) = 1 + x/(1 + x^2/G(k+1)), and Peter Bala's (Sep 10 2024) that A(x) = x^3 exp(Sum_{n>=1} g(n,x)(-x)^n/n) with g(n,x) = Sum_k C(n,k)^2 x^k. The Lean statement characterizes A as the unique power series with A(0) = 0 solving A^2 - (1+x+x^2)A + x^3 = 0. I checked that the discriminant is exactly 1 + 2x + 3x^2 - 2x^3 + x^4 and that the root vanishing at 0 is the entry's g.f., so this matches the definition. It represents the periodic continued fraction by its fixed-point equation G(G + x^2) = G + x^2 + xG with G(0) = 1, which has a unique such solution, the formal limit of the fraction. It states both conjectures, Arndt's as G(x^2 - A) = x^2 and Bala's with the log and exp series defined faithfully. Arndt's part is short algebra from the quadratic, equivalent to Somos's 2014 continued-fraction formula in the entry. The main open content is Bala's exp identity, which the proof establishes via the three-term recurrence of the polynomials Sum_k C(n,k)^2 T^k and an algebraic generating-function argument, with no sorry or extra axioms. Generating-function identities, so routine. The statement file was read from a blobless clone (the downloaded copy was empty). Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, and a web search found no proof of Bala's conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a145656": {
+   "date": "2026-12-15",
+   "pr": 41219,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A145656",
+    "https://oeis.org/A068566"
+   ],
+   "note": "A145656 is the numerator of A[1,n](2) = Sum_{d=1..n-1} 2^(n-d)/d. The entry has two conjectures by Peter Bala: (2024) a(n) = numerator(2^n log 2 - 2^(n+1) Integral_0^1 x^(2n-1)/(1+x^2)^n dx), and (2025) a(n) is a multiple of A068566(n-1), the numerator of Sum_{k=1..n-1} 1/(k 2^k). The Lean statement defines both finite sums exactly (polynomialValue n and harmonicPart k, reindexed with d = i+1, matching the listed terms). It states (1) for every n >= 1 the real expression equals a rational whose reduced numerator equals that of polynomialValue n, and (2) for n >= 2, num(harmonicPart(n-1)) divides num(polynomialValue n). These are exactly the two conjectures. Both are easy: substituting u = x^2/(1+x^2) shows the integral equals (log 2 - harmonicPart(n-1))/2, so the expression is exactly 2^n harmonicPart(n-1) = polynomialValue n. Multiplying a reduced fraction N/D by 2^n gives a numerator N 2^n / gcd(2^n, D), which is a multiple of N. The proof carries out the calculus (moment recursion via an explicit antiderivative) and the divisibility, with no sorry or extra axioms. Routine short argument. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, and the entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a167638": {
+   "date": "2026-12-15",
+   "pr": 41231,
+   "evidence": [
+    "https://oeis.org/A167638",
+    "https://oeis.org/A129509"
+   ],
+   "note": "Peter Bala's conjecture (Sep 10 2024) on A167638 is that its g.f. A(x) = (1 + 2x - x^3 - sqrt(1 - 4x^2 - 2x^3 + x^6))/(2x(1+x)) equals 1 + x^3 exp(Sum_{n>=1} g(n,x) x^(2n)/n) with g(n,x) = Sum_k C(n,k)^2 (1+x)^k. The Lean statement characterizes A as the unique power series with A(0) = 1 solving x(1+x)A^2 - (1+2x-x^3)A + (1+x-x^2) = 0. I checked that this quadratic's discriminant is exactly 1 - 4x^2 - 2x^3 + x^6 and that the root regular at 0 is the entry's g.f. (it reproduces the 30 listed terms I compared). The log series and the exponential, via the standard coefficient recursion n a(n) = Sum k [x^k]L a(n-k), are defined faithfully. The statement uses the entry's established g.f. rather than the Dyck-path definition. This is appropriate because that g.f. is a stated theorem in the entry (Deutsch's formula), and Bala's conjecture is itself an identity about that g.f. The proof establishes the identity through a three-term recurrence for the Legendre/Delannoy-type polynomials Sum_k C(n,k)^2 T^k and an algebraic generating-function argument, with no sorry or extra axioms. This is a generating-function identity, so it is marked routine. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, the entry still lists it as a conjecture, and a web search found no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a214621": {
+   "date": "2026-12-15",
+   "pr": 41194,
+   "evidence": [
+    "https://oeis.org/A214621",
+    "https://oeis.org/A214620",
+    "https://oeis.org/A214619"
+   ],
+   "note": "A214621 lists the numbers k that have a partner m != k with the same smallest and the same largest prime factor and the same multisets of decimal and of binary digits. The entry conjectures that there is X such that more than 50% of the integers above X are in the sequence. The Lean statement defines membership exactly this way (n, m >= 2, minFac, largest prime factor, Nat.digits permutations in bases 10 and 2, with partners not restricted in size). It states the conjecture as: for all sufficiently large N, more than half of 1..N are members. This is the natural density reading of the comment, and the proof's polylogarithmic signature-counting argument gives the majority property for every large N. My own enumeration with this definition reproduces all 41 listed terms (the density below 2^14 is only about 0.25%, so the claim is genuinely asymptotic). The proof bounds the number of joint signatures (prime-factor data plus digit histograms in both bases) with Chebyshev-type estimates and pigeonholes, with no sorry or extra axioms. The proof file credits earlier Left to Solve proofs of the binary-only and decimal-only variants (A214620, A214619) as its source. A web search, LeanOpenProblems-results and Adamczewski's OEIS Open list show no earlier proof of A214621 itself, and the entry still lists it as a conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a219472": {
+   "date": "2026-12-15",
+   "pr": 41182,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A219472",
+    "https://oeis.org/A219471"
+   ],
+   "note": "The open part of A219472 is the empirical formula: Hardin's degree-8 polynomial for n > 3, and Colin Barker's conjectured g.f. with denominator (1-x)^9 and order-9 recurrence for n > 12. The Lean statement defines a(n) as the number of distinct derived arrays (each entry replaced by the minimum of itself and its horizontal and antidiagonal neighbours inside the array) over all 2 X n arrays on 0..3 with lexicographically nondecreasing rows and columns, which is Hardin's definition. It states Barker's g.f. and recurrence exactly. The g.f. with numerator degree 12 over (1-x)^9 is equivalent to Hardin's polynomial for n > 3 together with the initial terms, so the whole formula block is covered. My brute-force enumeration with this reading reproduces a(1..5) = 10, 23, 68, 211, 547, and the stated g.f. reproduces all 31 listed terms. The proof is a kernel-checked transfer-matrix argument valid for all n, with no sorry or extra axioms. Routine computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a219515": {
+   "date": "2026-12-15",
+   "pr": 41220,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A219515",
+    "https://oeis.org/A219519"
+   ],
+   "note": "The open part of A219515 is the empirical formula block: Hardin's degree-8 polynomial for n > 6 and Colin Barker's g.f. over (1-x)^9 with the order-9 recurrence for n > 15. The Lean statement defines a(n) as the number of distinct derived arrays over all n X 4 arrays on 0..1 with lexicographically nondecreasing rows and columns, each entry replaced by the minimum of itself and its horizontal, diagonal and antidiagonal neighbours, which is R. H. Hardin's definition, with the neighbour relation and sorting directions matching the entry's name. It states Barker's g.f. and recurrence exactly; the g.f. with numerator of degree 15 over (1-x)^9 is equivalent to Hardin's polynomial for n > 6, so the whole formula block is covered. My brute-force enumeration with this reading reproduces a(1..5) = 4, 5, 24, 68, 187, and the stated g.f. reproduces all 31 listed terms. The proof is a kernel-checked transfer-matrix argument valid for all n, with no sorry or extra axioms. Routine computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a219700": {
+   "date": "2026-12-15",
+   "pr": 41266,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A219700",
+    "https://oeis.org/A219704"
+   ],
+   "note": "The open part of A219700 is the empirical formula block: Hardin's degree-8 polynomial for n > 4 and Colin Barker's g.f. over (1-x)^9 with the order-9 recurrence for n > 13. The Lean statement defines a(n) as the number of distinct derived arrays over all n X 4 arrays on 0..1 with lexicographically nondecreasing rows and columns, each entry replaced by the minimum of itself and its horizontal, vertical and antidiagonal neighbours, which is R. H. Hardin's definition, with the neighbour relation and sorting directions matching the entry's name. It states Barker's g.f. and recurrence exactly; the g.f. with numerator of degree 13 over (1-x)^9 is equivalent to Hardin's polynomial for n > 4, so the whole formula block is covered. My brute-force enumeration with this reading reproduces a(1..5) = 4, 7, 25, 64, 158, and the stated g.f. reproduces all 32 listed terms. The proof is a kernel-checked transfer-matrix argument valid for all n, with no sorry or extra axioms. Routine computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a219769": {
+   "date": "2026-12-15",
+   "pr": 41321,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A219769",
+    "https://oeis.org/A219773"
+   ],
+   "note": "The open part of A219769 is the empirical formula block: Hardin's degree-8 polynomial for n > 5 and Colin Barker's g.f. over (1-x)^9 with the order-9 recurrence for n > 14. The Lean statement defines a(n) as the number of distinct derived arrays over all n X 4 arrays on 0..1 with lexicographically nondecreasing rows and columns, each entry replaced by the minimum of itself and its horizontal and antidiagonal neighbours inside the array. This is R. H. Hardin's definition. It states Barker's g.f. and recurrence exactly. The g.f., with numerator degree 14 over (1-x)^9, is equivalent to Hardin's polynomial for n > 5, so the whole formula block is covered. My brute-force enumeration with this reading reproduces a(1..5) = 4, 9, 33, 100, 283, and the stated g.f. reproduces all 31 listed terms. The proof (read from a blobless clone, since the downloaded copy was empty) is a kernel-checked transfer-matrix argument valid for all n, with no sorry or extra axioms. Routine computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a220148": {
+   "date": "2026-12-15",
+   "pr": 41375,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A220148",
+    "https://oeis.org/A220153"
+   ],
+   "note": "The open part of A220148 is the empirical formula block: Hardin's degree-11 polynomial (for all n) and Colin Barker's g.f. over (1-x)^12 with the order-12 recurrence for n > 12. The Lean statement defines a(n) as the number of distinct derived arrays over all n X 3 arrays on 0..2 with lexicographically nondecreasing rows and lexicographically nonincreasing columns, each entry replaced by the minimum of itself and its horizontal and diagonal neighbours, which is R. H. Hardin's definition, with the neighbour relation and sorting directions matching the entry's name. It states Barker's g.f. and recurrence exactly; the g.f. with numerator of degree 12 over (1-x)^12 is equivalent to Hardin's polynomial for all n >= 1, so the whole formula block is covered. My brute-force enumeration with this reading reproduces a(1..4) = 6, 23, 77, 242, and the stated g.f. reproduces all 28 listed terms. The proof is a kernel-checked transfer-matrix argument valid for all n, with no sorry or extra axioms. Routine computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224145": {
+   "date": "2026-12-15",
+   "pr": 41178,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A224145",
+    "https://oeis.org/A224146"
+   ],
+   "note": "A224145 counts n X 7 binary arrays with unimodal rows and antidiagonals and nondecreasing columns. The open part is Hardin's empirical degree-7 polynomial for n > 4, plus Colin Barker's conjectured g.f. over (1-x)^8 and order-8 recurrence for n > 12. The Lean statement defines the count directly: rows, columns and antidiagonals of x : Fin n -> Fin 7 -> Fin 2, with unimodality as 'no entry strictly below both an earlier and a later entry', which is equivalent to weakly increasing then weakly decreasing. It states all three formulas exactly. My own brute force with this reading gives a(1..6) = 29, 239, 1037, 3296, 8838, 21183, matching the data; the g.f. reproduces all 27 listed terms, and the polynomial matches them from n = 5. The proof is a kernel-checked transfer-matrix argument valid for all n, with no sorry or extra axioms. The statement file was read from a blobless clone (the downloaded copy was empty). Routine computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a281260": {
+   "date": "2026-12-15",
+   "pr": 41076,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A281260",
+    "https://oeis.org/A103365",
+    "https://oeis.org/A281260/a281260.pdf",
+    "http://kpmit.dvfu.ru/conf2019/abstracts/Kruchinin/Abstract_TUSUR.pdf"
+   ],
+   "note": "Werner Schulte's conjecture in A281260 is that Sum_{k=1..n-m} C(n+1-k,m) N_m(n,k) A103365(n+1-m-k) = (m+1)^2 [n = m+1] for all n > m >= 0, where N_m are the generalized Narayana numbers of the entry's first comment. The Lean statement defines N_m(n,k) exactly as in the entry (division in Q, N_m(n,0) = [n = m]). It defines A103365 faithfully as the first column of the inverse of the Narayana triangle A001263 (lower unitriangular, so c is fixed by Sum_j nar(N,j) c(j) = [N = 1]), and states the identity for all m and all n > m. The docstring's checks reproduce the A281260 and A103365 data. The proof is a short identity: each term C(n+1-k,m) N_m(n,k) factors as (m+1) C(n,m) nar(n-m, n+1-m-k), so the sum collapses to (m+1) C(n,m) times the defining sum of c, which is [n-m = 1]. No sorry or extra axioms. Routine short argument. Neither the Kruchinin-Kruchinin-Shablya abstract nor Callan's note linked from the entry addresses the conjecture, and it is not in LeanOpenProblems-results or Adamczewski's OEIS Open list. The PR number 41076 is the work list's inferred value and could not be verified here (GitHub API access to the repository is not enabled in this session). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a295460": {
+   "date": "2026-12-15",
+   "pr": 41367,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A295460"
+   ],
+   "note": "Peter Bala's conjecture (Jul 29 2026) in A295460 is that a(n/2) = (15n)!(3n/2)!(n)!/((15n/2)!(5n)!(3n)!(2n)!) and a(n/4) = (15n/2)!(3n/4)!(n/2)!/((15n/4)!(5n/2)!(3n/2)!n!) are integers for all n >= 0, with x! := Gamma(x+1). The Lean statement transcribes both quotients literally over the reals with ffact x = Gamma(x+1) and asserts each equals an integer for every natural n, which is exactly the conjecture. The proof uses Legendre's duplication formula to turn half-integer factorials into integer ones, and pairs quarter-integer Gamma values into arithmetic-progression products. It checks the p-adic (Landau-type floor-sum) inequalities by reducing to finite residue grids verified with decide in the kernel, and computes the 2-adic valuations exactly. No sorry or extra axioms. This is the standard factorial-ratio integrality technique with a finite check, so it is marked routine. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, the entry still lists it as a conjecture, and web searches found no proof (only proofs of other Bala conjectures). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312927": {
+   "date": "2026-12-15",
+   "pr": 41201,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A312927",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The open part of A312927 is Chai Wah Wu's conjectured recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the matching generating function (Feb 14 2020) for the coordination sequence Gal.6.149.5 of Galebach's 6-uniform tiling 149. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex in an explicit periodic graph (a tes-catalog tiling with 11 vertex classes) and states both conjectures exactly as written. Since the entry only names a tiling from Galebach's picture list, the identification is by data, which I checked: a BFS on the statement's graph reproduces all 50 listed terms from the base vertex, and the set of 50-term sequences over all its vertex classes equals Galebach's table for all six vertex types Gal.6.149.1-6 in the A250120 list; the g.f. and recurrence agree with the BFS up to n = 300. The proof is a kernel-checked distance certificate valid for all n (no sorry, axioms or native_decide). Routine certificate computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313698": {
+   "date": "2026-12-15",
+   "pr": 41179,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313698",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The open part of A313698 is Chai Wah Wu's conjectured recurrence and generating function (Sep 08 2025) for the coordination sequence Gal.6.157.3 of Galebach's 6-uniform tiling 157. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex in an explicit periodic graph (a tes-catalog tiling with 12 vertex classes) and states both conjectures exactly as written, the g.f. as A(x)D(x) = N(x) over the rationals and the recurrence for n > 10 over the integers. The graph cannot be tied to Galebach's tiling by a proof, since the entry only names a tiling from a picture list, so I checked the identification myself: a BFS on the statement's graph (symmetric adjacency) reproduces all 50 listed terms from the base vertex, and the set of 50-term sequences over all its vertex classes equals Galebach's table for all six vertex types Gal.6.157.1-6 in the A250120 list; the stated g.f. and recurrence also agree with the BFS up to n = 300. The proof is a kernel-checked distance certificate valid for all n (no sorry, axioms or native_decide). It is a routine certificate computation. Not in LeanOpenProblems-results, not in Adamczewski's OEIS Open list, and the OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a328005": {
+   "date": "2026-12-15",
+   "pr": 41380,
+   "evidence": [
+    "https://oeis.org/A328005"
+   ],
+   "note": "A328005 counts the distinct coefficients of p_n(p_n(x)), where p_n(x) = 1 + x + ... + x^(n-1) (the entry's Maple program removes 0). The open part is the empirical formula a(n) = (2n^2 + (-1)^n + 3)/4 for n >= 5 and the conjectured g.f. (x^7 - x^6 - x^5 + 2x^3 + 1)x/((x+1)(1-x)^3). The Lean statement defines a(n) as the number of distinct values of the composed polynomial's coefficients on its support (so zero is excluded) and states the g.f. as a power-series identity. The g.f., with numerator degree 8 over a degree-4 denominator, is equivalent to the closed form for n >= 5 together with the initial terms, so the whole conjecture is covered. The docstring records agreement with the data for n <= 20. The proof is a genuine structural argument (about 600 lines): it decomposes p_n o p_n into interval polynomials, uses their symmetry, and counts the coincidences among coefficients for all n. No sorry, axioms or native_decide (the only match of that word is in a comment). Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, the entry still says 'It appears', and a web search found no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a369425": {
+   "date": "2026-12-15",
+   "pr": 41395,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A369425",
+    "https://oeis.org/A142978",
+    "https://oeis.org/A003056"
+   ],
+   "note": "Mikhail Kurkov's conjecture (Jun 13 2026) in A369425 is a(n) = b(n) - b(n-2), where b(n) = Sum_{k=1..n} A142978(n-k+1, A003056(k)) and a(n) is the coefficient of x^n in Sum_{m>=1} x^(m(m+1)/2) ((1+x)/(1-x))^m. The Lean statement defines a(n) as that coefficient (truncating m at n, which drops only terms of degree > n). It uses A142978(n,k) = Sum_i C(n-1,i) C(k+i,n), the entry's defining formula for the cross-polytope figurate table, and A003056(k) = (isqrt(1+8k) - 1)/2, which equals the floor formula. It asserts the identity for all n >= 1, with b(-1) read as b(0) = 0, matching the entry. My own check confirms the identity for n <= 45 and reproduces the data. The proof is a generating-function argument using the Pascal-type recurrence of A142978 and its row g.f. x(1+x)^(n-1)/(1-x)^(n+1), with no sorry or extra axioms. Routine identity. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, and the entry still lists it as a conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a380573": {
+   "date": "2026-12-15",
+   "pr": 41324,
+   "evidence": [
+    "https://oeis.org/A380573",
+    "https://oeis.org/A237593",
+    "https://oeis.org/A237271",
+    "https://oeis.org/A245092"
+   ],
+   "note": "Omar E. Pol's conjecture in A380573 is that the straight polyomino I_k (width 1, length k) first appears as a terrace (a part of the symmetric representation of sigma) at level 2k-1 of the stepped pyramid of A245092. The Lean statement builds level n as the region under the symmetric Dyck path of A237593 (run lengths h from T(n,k) = ceil((n+1)/k - (k+1)/2), then reversed), minus the region of level n-1. A terrace is a maximal 4-connected component of that difference. It states that for every k >= 1 some component is exactly a 1 x k bar (in either orientation) at level 2k-1, and that none is at any level 1 <= n < 2k-1. Since the geometry is encoded by hand, I validated it with a Python copy of the definitions: for n = 1..300 the layer has area sigma(n) and its number of components equals A237271(n) (the b-file values), so the construction is the symmetric representation of sigma. The same copy confirms first appearance at 2k-1 for k = 1..59. The proof shows the longest boundary run has length floor(n/2)+1, is unique, is isolated at odd levels and attached at even levels, and proves the edge characterization equivalent to the literal maximal-component definition. No sorry or extra axioms. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, and the entry (from 2025) still lists it as a conjecture. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -77471,6 +77669,68 @@
     "https://github.com/lefttosolve2/open-math-agents/issues/122261"
    ],
    "reason": "Kimberling's comment conjectures -1 < 2 - a(n)/n < 1 for n >= 1, where a(n) are the positions of 0 in the fixed point A288306 of 00->0010, 1->110. The disproof only uses the entry's own first term a(1) = 1, where 2 - a(1)/1 = 1 is not < 1 (a(2) = 2 fails in the same way). These are values printed in the entry's DATA, so the 'n >= 1' range is a misprinted starting index for an asymptotic observation. My own computation of the word shows the bounds hold for every n from 3 to 190,906 (with 2 - a(n)/n between -0.07 and 0.23 for n > 5), and the disproof says nothing about them, nor about the real content (a(n)/n stays near 2). The disproof is formally correct but only exploits the misprinted index; the community report (issue 122261, confirmed by three reviewers) says the same."
+  },
+  "oeis-a001277": {
+   "date": "2026-12-15",
+   "pr": 41283,
+   "evidence": [
+    "https://oeis.org/A001277",
+    "https://oeis.org/A136123",
+    "https://oeis.org/A177265"
+   ],
+   "reason": "The open parts of A001277 are R. J. Mathar's two conjectures (2022): a(n) = A177265(n) for even n and A177265(n) - 1 for odd n, and the D-finite recurrence a(n) - n a(n-1) + (n-1) a(n-3) = 0. The Lean statement does not use either sequence's definition. A001277 (permutations of length n 'by rises', identified with column 1 of A136123, permutations with exactly one maximal string of increasing consecutive integers) is replaced by a hand-derived inclusion-exclusion formula a(n) = Sum_k Sum_start avoid(n-k, n-k-1). A177265 (permutations with exactly one string of consecutive fixed points) is replaced by another hand-derived formula, fixedBlock(n) = Sum_r (r+1) avoid(r,r). The combinatorial arguments that these formulas count the permutations in question appear only in the docstring and are not proved; the statement contains no permutations at all. What is proved is an identity between two explicit sums (both reduce to derangement numbers) plus a recurrence for one of them. The link to the entries' definitions, which is where the content of the conjectures lies, is not proved. A faithful statement would count permutations (for example over Equiv.Perm (Fin n)) with the stated properties."
+  },
+  "oeis-a108348": {
+   "date": "2026-12-15",
+   "pr": 41304,
+   "evidence": [
+    "https://oeis.org/A108348",
+    "https://en.wikipedia.org/wiki/Goormaghtigh_conjecture"
+   ],
+   "reason": "The open question in A108348 is Vrabec's: are there numbers other than 31 with two or more representations as 1 + p + ... + p^k with p prime? This is open, since it is essentially a prime-base case of the Goormaghtigh conjecture. The Lean statement does not address it. It assumes the Goormaghtigh conjecture as a hypothesis and proves that then 31 is the only term with exactly two representations. That is Jianing Song's comment ('Goormaghtigh conjecture implies that 31 is the only term with 2 representations'), which the entry states as an observation, not a conjecture. Its proof is a short reduction: the k = 1 case makes p composite, and the solution (90, 2, 3, 13) is excluded because 90 is not prime. The unconditional question, and the 'or more' part, remain untouched, so the statement replaces the open problem with an easy conditional remark."
+  },
+  "oeis-a108863": {
+   "date": "2026-12-15",
+   "pr": 41394,
+   "evidence": [
+    "https://oeis.org/A108863",
+    "https://oeis.org/A001651"
+   ],
+   "reason": "A108863 counts Dyck paths of semilength n with exactly one UUUD. Mathar's conjecture is that it is the Motzkin transform of (0,0,0, A001651). The Lean statement does not define Dyck paths. It defines a(n) by a hand-made recursion (short/forest/a) justified only by an informal decomposition argument in the docstring, and states the transform identity A (1-t)^2 (1+t) = t^3 (1+t+t^2) with t = x M(x) for that recursion. The link between the recursion and the entry's definition (paths with exactly one UUUD) is not proved, so the theorem is an identity about a derived recurrence, not about the entry's sequence. Even with a faithful definition the result would be an algebraic consequence of the g.f. already printed in the entry (Callan's formula in terms of the Motzkin series M). The proof is exactly such a short power-series computation."
+  },
+  "oeis-a165373": {
+   "date": "2026-12-15",
+   "pr": 41229,
+   "evidence": [
+    "https://oeis.org/A165373"
+   ],
+   "reason": "A165373 counts slanted n X 4 arrays on 1..4 (row i occupying columns i..i+3) with all four colour classes connected, with the four corners coloured 1, 2, 3, 4, and the open part is Hardin's empirical recurrence and Barker's conjectured g.f. and polynomial formula. The Lean statement does not define this count. It defines a(n) as the output of a hand-written transfer-matrix automaton (pack/advance/nextLayer/run/ways over encoded states with a mask of closed colours and two flags), and the docstring argues informally why the automaton should count the arrays. No direct definition of the arrays or of colour-class connectivity appears in the statement, so the proof cannot and does not show that the automaton equals the entry's sequence. Proving the formulas for this automaton is a statement about a derived recurrence, not the entry's definition, so the link that carries all the mathematical risk (correctness of the connectivity bookkeeping) is unproved. A faithful version would define the arrays and connectivity directly (for example with SimpleGraph on the slanted grid) and prove the automaton equivalent."
+  },
+  "oeis-a165381": {
+   "date": "2026-12-15",
+   "pr": 41289,
+   "evidence": [
+    "https://oeis.org/A165381"
+   ],
+   "reason": "A165381 counts slanted n X 4 arrays on 1..4 (row i occupying columns i..i+3) with all four colour classes connected, with the four corners coloured 1, 2, 3, 4 and no element having more than 3 same-valued neighbours, and the open part is Hardin's empirical recurrence and Barker's conjectured g.f. and polynomial formula. The Lean statement does not define this count. It defines a(n) as the output of a hand-written transfer-matrix automaton (pack/advance/nextLayer/run/ways over encoded states with a mask of closed colours and two flags), and the docstring argues informally why the automaton should count the arrays. No direct definition of the arrays or of colour-class connectivity appears in the statement, so the proof cannot and does not show that the automaton equals the entry's sequence. Proving the formulas for this automaton is a statement about a derived recurrence, not the entry's definition, so the link that carries all the mathematical risk (correctness of the connectivity bookkeeping) is unproved. A faithful version would define the arrays and connectivity directly (for example with SimpleGraph on the slanted grid) and prove the automaton equivalent."
+  },
+  "oeis-a270924": {
+   "date": "2026-12-15",
+   "pr": 41285,
+   "evidence": [
+    "https://oeis.org/A270924"
+   ],
+   "reason": "Peter Bala's comment in A270924 (Apr 18 2023) has two parts. It states as a fact that the Gauss congruences a(n p^k) = a(n p^(k-1)) (mod p^k) hold for all primes p. Its only conjecture is the stronger supercongruence a(n p^k) = a(n p^(k-1)) (mod p^(2k)) for all primes p >= 3. The Lean statement (whose docstring mislabels it as 'Conjecture') formalizes only the Gauss congruences mod p^k. Those are not open: they hold for [x^n] F(x)^n for any integer power series F with F(0) = 1, a standard fact, and the proof indeed uses a generic cyclic-group-action counting argument. The open claim, the mod p^(2k) supercongruence for p >= 3, is not stated. The formalized definition of a(n) itself looks fine."
+  },
+  "oeis-a288308": {
+   "date": "2026-12-15",
+   "pr": 41228,
+   "evidence": [
+    "https://oeis.org/A288308",
+    "https://oeis.org/A288308/b288308.txt",
+    "https://github.com/lefttosolve2/open-math-agents/issues/122286"
+   ],
+   "reason": "Kimberling's conjecture is -1 < 2 - a(n)/n < 1 for n >= 1, and the Lean statement encodes it literally. The disproof only uses a(1) = 3, the first term printed in the entry's own data, which gives 2 - 3/1 = -1, so the strict lower bound fails at n = 1. In the b-file (n = 1..10000), n = 1 is the only index where the bound fails. The conjecture is clearly an asymptotic observation whose printed range 'n >= 1' starts one term too early. The disproof exploits that misprinted starting index and a value already in the entry's data. It says nothing about the real content (the bounds for n >= 2, and the behaviour of a(n)/n). This agrees with the community flag in issue 122286."
   }
  },
  "known": {
@@ -118505,6 +118765,16 @@
     "https://oeis.org/A204061"
    ],
    "reason": "The statement is faithful: with Pell numbers and exp(Sum C(n) x^n/n) defined through the recurrence n a(n) = Sum C(j) a(n-j), it asserts Paul D. Hanna's three conjectures for every k >= 1 ((1) exp(Sum 2 Pell(n)^(2k) x^n/n) is an integer series, (2) the 2 Pell(n)^(2k-1) version is not, (3) the Pell(n)^(2k) version is not), and the Lean proof (Gauss congruences via an Euler-product/Dwork criterion, plus explicit coefficient obstructions at p = 3 and p = 2) is sound. But all three were proved earlier by Lien-Hung Su, 'Congruences for Restricted-Cycle and Pell-Weighted Permutations', Zenodo preprint published 18 Oct 2026 (DOI 10.5281/zenodo.23445724, linked from OEIS A204061): Theorem 6.1 proves integrality of exp(Sum 2 P_d^(2k) x^d/d) for each k >= 1 (with a sharp 2-adic congruence) and names A208034 and A208055 as the cases k = 1, 2, and Proposition 6.2 proves that the 2 P_d^(2k-1) and P_d^(2k) series are not integral, 'verifying the two accompanying conjectures recorded in A208034'. Our merge (28 Nov 2026) is about six weeks later."
+  },
+  "oeis-a094420": {
+   "date": "2026-12-15",
+   "pr": 40978,
+   "evidence": [
+    "https://oeis.org/A094420",
+    "https://oeis.org/A094416",
+    "https://arxiv.org/abs/quant-ph/0303030"
+   ],
+   "reason": "Yanev's conjecture (Jul 27 2026) says a(n) = polylog(-n, n/(n+1))/(n+1), i.e. Sum_{j>=1} j^n (n/(n+1))^j = (n+1) a(n). The Lean statement is faithful, with a(n) = Sum k! n^k S2(n,k), which is the Bo(r,n) definition of the parent array A094416 at r = n. But this is the r = n case of a formula already printed in A094416, whose main diagonal is A094420: 'Bo(r,n) = Sum_{k=0..n} k! r^k Stirling2(n,k) = 1/(r+1) Sum_{k>=1} k^n (r/(r+1))^k, for r>0, n>0', in the entry by Ralf Stephan (2004). It is the classical Dobinski-type / geometric-polynomial identity Sum_k k^n x^k = (1/(1-x)) Sum_k S2(n,k) k! (x/(1-x))^k (Blasiak-Penson-Solomon, arXiv:quant-ph/0303030; also the geometric-distribution moment comment in A094416). Substituting x = n/(n+1) gives the conjecture immediately. Our proof proves exactly this classical identity (expanding j^n through Stirling numbers and summing C(j,k) z^j). The conjecture was a known identity when it was posted."
   }
  },
  "reviewed": "2026-12-15"
