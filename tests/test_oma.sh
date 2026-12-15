@@ -39,6 +39,7 @@ if [[ "$1 $2 $3 $4" == "api -X GET repos/lefttosolve2/open-math-agents/pulls" ]]
   fi
   if [[ ${EMPTY_OPEN_LIST:-} == 1 ]]; then exit 0; fi
   if [ -n "${EXISTING_PR_TIP:-}" ]; then
+    [[ -z ${EXPECTED_HEAD:-} || " $* " == *" head=tester:$EXPECTED_HEAD "* ]] || exit 1
     jq -n --arg sha "$EXISTING_PR_TIP" '[{number:4242,head:{sha:$sha}}]' | jq -r "${!#}"
   else
     echo '[]' | jq -r "${!#}"
@@ -319,7 +320,9 @@ for outcome in created long-created missing closed merged merged-on-main merged-
     check "submit: an empty listing response preserves the lease and avoids another create" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
     printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-push; chmod +x .git/hooks/pre-push
-    OUT=$(EXISTING_PR_TIP="$tip" EXISTING_PR_FILE="$file" tools/oma.sh submit "$id" 2>&1); RC=$?
+    batch=0
+    if [[ $outcome == long-created ]]; then batch=1; fi  # default mode must find the interrupted single send
+    OUT=$(OMA_BATCH=$batch EXPECTED_HEAD="${branch#refs/heads/}" EXISTING_PR_TIP="$tip" EXISTING_PR_FILE="$file" tools/oma.sh submit "$id" 2>&1); RC=$?
     rm .git/hooks/pre-push
     check "submit: recognizes the already-open PR without another push or create" '[[ $RC == 0 && "$OUT" == *"/pull/4242"* && ! -s "$GH_LOG" ]]'
   elif [[ $outcome == closed || $outcome == merged* ]]; then
