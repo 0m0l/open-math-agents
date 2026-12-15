@@ -181,7 +181,7 @@ REASON_CAP = 300           # the merger publishes at most this many characters o
 
 
 def classify(reason):
-    """("A" | "B" | "keep", what): the class a recorded reason supports. A needs the git checks still; keep wins."""
+    """("A" | "B" | "size" | "keep", what). Size supports B only for non-proofs. A still needs the git checks."""
     r = re.sub(r"\s+", " ", reason or "").strip()
     low = r.lower()
     if not r:
@@ -217,6 +217,9 @@ def classify(reason):
             return "keep", "a lint error this tool does not know"
         if any(w in low for w in TRANSIENT if w not in ("unexpected",)):
             return "keep", "transient or infrastructure"
+        # Match a lint clause, not text quoted by an unrelated error.
+        if any(re.fullmatch(r"file larger than [0-9]+ KiB", part, re.I) for part in parts):
+            return "size", "the linter refused the file"
         return "B", "the linter refused the file"
     if any(w in low for w in TRANSIENT):
         return "keep", "transient or infrastructure"
@@ -320,11 +323,10 @@ def decide(c):
             return "close", "A", "already on main" + (f" (not shorter: yours {lens[0]}, main {lens[1]})" if lens else "")
     elif rcls == "A":
         return "keep", "", "the reason says already on main, but the file is not on main now"
-    if rcls == "B":
-        # A proof's limit or exception may have changed since the recorded lint verdict.
-        if path.startswith("proofs/") and reason.lstrip().lower().startswith("lint"):
-            if "file larger than" in " ".join(reason.lower().split()):
-                return "keep", "", "the proof size limit may have changed"
+    # A proof's limit or exception may have changed since the recorded lint verdict.
+    if rcls == "size" and path.startswith("proofs/"):
+        return "keep", "", "the proof size limit may have changed"
+    if rcls in ("B", "size"):
         return "close", "B", rwhat
     if a_fail:
         return "keep", "", a_fail

@@ -150,6 +150,11 @@ class DecideTest(unittest.TestCase):
         compiler = {"reason": "compiler reported errors: file larger than expected"}
         self.assertEqual(self.d(row=compiler, file={"on_main": False})[:2], ("close", "B"))
 
+    def test_size_text_in_quoted_import(self):
+        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB"):
+            row = {"reason": f"lint: only Mathlib imports may follow the first import: {text!r}"}
+            self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
+
     def test_close_b(self):
         row = {"reason": "compiler reported errors"}
         self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
