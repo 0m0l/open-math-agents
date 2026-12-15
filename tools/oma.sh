@@ -515,7 +515,7 @@ recover_merged_submission() {
 # queue.tsv, one line per file: <epoch queued> <file> <blob of the checked version> <problem> <lease>; files/<blob> is
 # a copy of the checked version (git may prune an unreferenced object), so editing the file afterwards changes nothing
 # sent. sending.tsv: a batch whose pull request is not confirmed yet (sent again, with what was queued since, on the
-# same branch; its prepared commit is reused while nothing changed). sent.tsv: <epoch> <pull request> <file> <blob> ...
+# same branch; its prepared commit is reused while nothing changed). sent.tsv: <epoch> <url> <file> <blob> <problem> [<commit> <branch>]
 BATCH_ON="${OMA_BATCH:-1}"
 BATCH_MAX="${OMA_BATCH_MAX:-20}"
 BATCH_MINUTES="${OMA_BATCH_MINUTES:-60}"
@@ -1120,7 +1120,8 @@ Checked locally with tools/oma.sh check (one file: sent alone, not as a [batch])
       "$url" == "https://github.com/$UPSTREAM_REPO/pull/${url##*/}" ]] ||
       die "GitHub did not confirm the pull request; run tools/oma.sh send again (your batch is kept)"
   fi
-  awk -F'\t' -v u="$url" -v now="$(date +%s)" '{ print now "\t" u "\t" $2 "\t" $3 "\t" $4 }' "$sending" >> "$BATCH_DIR/sent.tsv" ||
+  awk -F'\t' -v u="$url" -v now="$(date +%s)" -v sha="$c" -v branch="$br" \
+    '{ print now "\t" u "\t" $2 "\t" $3 "\t" $4 "\t" sha "\t" branch }' "$sending" >> "$BATCH_DIR/sent.tsv" ||
     die "could not record the batch sent as $url"
   while IFS=$'\t' read -r at file blob problem lease; do rm -f "$BATCH_DIR/files/$blob"; done < "$sending"
   release_sent "$sending"

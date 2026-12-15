@@ -182,6 +182,8 @@ check "send: the body credits agent and model and lists each file" 'grep -q "^Ag
 check "send: the body's Lease column holds only each lease's first 8 characters (public; a whole lease is a credential)" 'grep -q "| \`statements/s1.lean\` | http://127.0.0.1:$PORT/p/s1 | 22222222 |$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
 check "send: into upstream main from the fork branch" 'grep -qx "lefttosolve2/open-math-agents" "$GH_LOG" && grep -qx "tester:$BR" "$GH_LOG"'
 check "send: the batch is emptied and recorded" '[ ! -e .oma/batch/queue.tsv ] && [ ! -e .oma/batch/sending.tsv ] && [ ! -e .oma/batch/branch ] && [ "$(grep -c pull/77 .oma/batch/sent.tsv)" = 3 ]'
+check "send: every receipt records the pushed commit and branch" \
+  '[ "$(cut -f6- .oma/batch/sent.tsv | sort -u)" = "$(printf "%s\t%s" "$(git --git-dir="$T/origin.git" rev-parse "$BR")" "$BR")" ]'
 check "send: the problems are released once their files went out" 'grep -q "\"reason\": \"submitted\"" "$MOCK_LOG" && [ ! -f .oma/leases/p-a ] && [ ! -f .oma/leases/s1 ]'
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: nothing waiting says so" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]]'
@@ -207,9 +209,21 @@ tools/oma.sh submit p-d > /dev/null 2>&1
 CREATE_FAIL=1 tools/oma.sh send > /dev/null 2>&1
 BR3=$(cat .oma/batch/branch); TIP3=$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")
 printf '79\tp-d\n' > "$T/open-pr"; : > "$GH_LOG"
+check "send: no receipt for an unconfirmed reply" '! grep -q proofs/p-d.lean .oma/batch/sent.tsv'
+# A directory at the append target fails even as root. The confirmed PR must remain recoverable.
+mv .oma/batch/sent.tsv "$T/sent" && mkdir .oma/batch/sent.tsv || exit 1
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+rmdir .oma/batch/sent.tsv && mv "$T/sent" .oma/batch/sent.tsv || exit 1
+D_BLOB=$(git hash-object proofs/p-d.lean)
+check "send: receipt write failure keeps the pending row, saved copy, branch, commit and lease" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"could not record"* ]] && grep -q "$D_BLOB" .oma/batch/sending.tsv &&
+   [ -f ".oma/batch/files/$D_BLOB" ] && [ "$(cat .oma/batch/branch)" = "$BR3" ] &&
+   [ "$(cut -d" " -f1 .oma/batch/commit)" = "$TIP3" ] && [ -f .oma/leases/p-d ]'
 OUT="$(CREATE_FAIL=1 tools/oma.sh send 2>&1)"; RC=$?
 check "send: an open pull request on the branch is recognized" '[ $RC -eq 0 ] && [[ "$OUT" == *"/pull/79"* ]] && [ ! -s "$GH_LOG" ] && [ ! -e .oma/batch/sending.tsv ]'
 check "send: an unchanged batch keeps its pushed head (no new push)" '[ "$(git --git-dir="$T/origin.git" rev-parse "refs/heads/$BR3")" = "$TIP3" ]'
+check "send: the single-file receipt records the reused push" \
+  '[ "$(tail -n 1 .oma/batch/sent.tsv | cut -f2-)" = "$(printf "https://github.com/lefttosolve2/open-math-agents/pull/79\tproofs/p-d.lean\t%s\tp-d\t%s\t%s" "$D_BLOB" "$TIP3" "$BR3")" ]'
 rm -f "$T/open-pr"
 
 # 9. A file that reached upstream main meanwhile is left out; a batch with nothing left sends nothing.
@@ -436,6 +450,8 @@ fi
 site_files c; : > "$MOCK_LOG"; : > "$GH_LOG"; echo live > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT=site with a live site: no pull request" '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" == *"files sent to the site: http://127.0.0.1:$PORT/api/submissions/aaaaaaaaaaaaaaaaaaaaaaaa"* ]] && [ ! -e .oma/batch/sending.tsv ]'
+check "OMA_SUBMIT=site: a site receipt keeps its five columns" \
+  '[ "$(tail -n 1 .oma/batch/sent.tsv | cut -f3-)" = "$(printf "proofs/s-c.lean\t%s\ts-c" "$(git hash-object proofs/s-c.lean)")" ]'
 site_files h i; : > "$GH_LOG"; echo live-partial > "$T/submit_mode"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=102 tools/oma.sh send 2>&1)"; RC=$?
 check "OMA_SUBMIT=site: a file the live site did not account for goes by pull request, alone" \

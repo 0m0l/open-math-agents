@@ -50,11 +50,12 @@ def records():
         seen = set()
         for line in (read(BATCH / (source + ".tsv")) or b"").splitlines(keepends=True):
             fields = line.rstrip(b"\n").split(b"\t")
-            if len(fields) != 5 or not all(fields) or not fields[0].isdigit() or not line.endswith(b"\n"):
+            extended = source == "sent" and len(fields) == 7
+            if (not extended and len(fields) != 5) or not all(fields) or not fields[0].isdigit() or not line.endswith(b"\n"):
                 blocked = "incomplete batch record"
                 continue
             if source == "sent":
-                _, url, path, oid, _ = fields
+                _, url, path, oid, _ = fields[:5]
             else:
                 _, path, oid, _, _ = fields
             path, oid = path.decode("ascii"), oid.decode("ascii")
@@ -70,7 +71,13 @@ def records():
                 if not match:
                     blocked = "site or unknown receipt"
                 else:
-                    info.setdefault("prs", set()).add(int(match[1]))
+                    revisions = info.setdefault("prs", {}).setdefault(int(match[1]), set())
+                    if extended:
+                        commit, branch = fields[5].decode("ascii"), fields[6].decode("ascii")
+                        if not SHA.fullmatch(commit) or not BRANCH.fullmatch(branch):
+                            blocked = "invalid receipt revision"
+                        else:
+                            revisions.add((branch, commit))
             info[source] = True
     return versions, blocked
 
@@ -165,12 +172,23 @@ def github(versions, batch):
             candidate = rows[0]["number"]
     # sent.tsv grows indefinitely. Check the active batch first and bound historical
     # lookups to five recent PRs, once each, even if they contain hundreds of files.
-    history = {n for info in versions.values() for n in info.get("prs", ())}
+    # Check for contradictions across the PR, but never borrow a revision from
+    # another file to upgrade a legacy receipt.
+    revisions = {}
+    for info in versions.values():
+        for number, recorded in info.get("prs", {}).items():
+            revisions.setdefault(number, set()).update(recorded)
+    if candidate:
+        revisions.setdefault(candidate, set()).add(batch)
+    history = set(revisions)
     numbers = ([candidate] if candidate else []) + sorted(history - {candidate}, reverse=True)[:5]
     results = {}
     for number in numbers:
+        if len(revisions[number]) > 1:
+            continue
+        expected = next(iter(revisions[number]), None)
         try:
-            results[number] = inspect_pr(number, fork, batch[0] if number == candidate else None)
+            results[number] = inspect_pr(number, fork, expected[0] if expected else None)
         except LOOKUP_ERRORS:
             results[number] = None
     for key, info in versions.items():
@@ -183,16 +201,22 @@ def github(versions, batch):
             info["delivery"] = "unresolved (multiple PR records)"
             continue
         number = matches.pop()
-        if number not in results:
+        if len(revisions[number]) > 1:
+            info["delivery"] = "unresolved (conflicting PR revisions)"
+        elif number not in results:
             info["delivery"] = "unresolved (older receipt outside lookup limit)"
         elif results[number] is None:
             info["delivery"] = "unresolved (PR inaccessible, incomplete or inconsistent)"
         else:
             revision, changed = results[number]
             url = f"{LINK}{number} at {revision}"
+            if info.get("sending"):
+                expected = batch if number == candidate else None
+            else:
+                expected = next(iter(info["prs"][number]), None)
             if key not in changed:
                 info["delivery"] = "unresolved (path or blob mismatch)"
-            elif info.get("sending") and number == candidate and revision == batch[1]:
+            elif expected and revision == expected[1]:
                 info["delivery"] = f"confirmed in PR {url} — do not resend"
             else:
                 info["delivery"] = (f"unresolved (exact file observed in {url}, "
@@ -254,6 +278,9 @@ def report(public):
             print("  sending record", *(batch or ()))
         if info.get("sent"):
             print("  local delivery record")
+            for number, revisions in info.get("prs", {}).items():
+                for branch, commit in sorted(revisions):
+                    print(f"  locally recorded PR #{number} {branch} {commit}")
         print("  delivery:", info.get("delivery", f"unresolved ({reason or 'no public delivery evidence'})"))
 
 
