@@ -771,7 +771,7 @@ batch_send() (
   { cat "$sending" "$BATCH_DIR/queue.tsv" 2>/dev/null || true; } | awk -F'\t' 'NF >= 5 { if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
     END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
   mv -f "$sending.tmp" "$sending" || die "could not write your batch"
-  rm -f "$BATCH_DIR/queue.tsv"
+  rm -f "$BATCH_DIR/queue.tsv" || die "could not clear your batch queue"
   if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: no file waits in your batch"; exit 0; fi
   owner=$(handle) || exit 1
   br=$(cat "$BATCH_DIR/branch" 2>/dev/null || true); fresh=0
@@ -870,9 +870,13 @@ while moved:   # a file whose statement or reduction waits (held above) waits to
         else: continue
         rows.remove(r); expired.append(r); gone.add(r[1]); moved = True
         if not r[1].startswith("proofs/"): dropped[r[1]] = now   # left out now: what needs it later waits a day at most
-open(sys.argv[5], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in held))
-open(sys.argv[6], "w", encoding="utf-8").write("".join("%d\t%s\n" % (t, f) for f, t in dropped.items() if now - t < 86400))
-open(sys.argv[7], "a", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in expired))
+def save_rows(path, rows, mode="w"):
+    with open(path, mode, encoding="utf-8") as out:
+        out.writelines("\t".join(r) + "\n" for r in rows)
+save_rows(sys.argv[5], held)
+save_rows(sys.argv[7], expired, "a")
+with open(sys.argv[6], "w", encoding="utf-8") as out:
+    out.writelines("%d\t%s\n" % (t, f) for f, t in dropped.items() if now - t < 86400)
 # statements, then reductions, then proofs (the batch job checks them in that order): a prerequisite comes first
 order = {"statements": 0, "reductions": 1, "proofs": 2}
 rows.sort(key=lambda r: (order.get(r[1].split("/", 1)[0], 3), len(r[1])))
@@ -886,15 +890,27 @@ while changed:   # a file whose statement or reduction waits for a later batch w
         if pre(r[1]) is not None and pre(r[1]) not in chosen and any(x[1] == pre(r[1]) for x in rows):
             take.remove(r); chosen.discard(r[1]); changed = True
 rest = [r for r in rows if r[1] not in chosen]
-open(sys.argv[3], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in take))
-open(sys.argv[4], "w", encoding="utf-8").write("".join("\t".join(r) + "\n" for r in rest))' \
+save_rows(sys.argv[3], take)
+save_rows(sys.argv[4], rest)' \
     "$sending.kept" "$BATCH_SEND_LIMIT" "$sending.now" "$sending.later" "$sending.held" "$sending.dropped" "$sending.expired" ||
     die "could not split your batch"
-  mv -f "$sending.now" "$sending" && rm -f "$sending.kept" || die "could not write your batch"
+  # Publish the waiting rows before narrowing the send. If interrupted between renames,
+  # the next send combines both files by path, with the queued version taking precedence.
+  if [ -s "$sending.later" ] || [ -s "$sending.held" ]; then
+    cat "$sending.later" "$sending.held" > "$BATCH_DIR/queue.tmp" &&
+      mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write your batch"
+  fi
+  # Record new holds before narrowing. Keep old markers until expired rows are gone.
+  if [ -s "$sending.dropped" ] && [ -s "$sending.expired" ] && [ -s "$BATCH_DIR/dropped.tsv" ]; then
+    cat "$sending.dropped" "$BATCH_DIR/dropped.tsv" > "$sending.tmp" &&
+      mv -f "$sending.tmp" "$BATCH_DIR/dropped.tsv" || die "could not write your batch"
+  elif [ -s "$sending.dropped" ]; then
+    mv -f "$sending.dropped" "$BATCH_DIR/dropped.tsv" || die "could not write your batch"
+  fi
+  mv -f "$sending.now" "$sending" || die "could not write your batch"
   if [ -s "$sending.dropped" ]; then mv -f "$sending.dropped" "$BATCH_DIR/dropped.tsv" || die "could not write your batch"
-  else rm -f "$sending.dropped" "$BATCH_DIR/dropped.tsv"; fi
-  cat "$sending.later" "$sending.held" > "$BATCH_DIR/queue.tsv" && rm -f "$sending.later" "$sending.held" || die "could not write your batch"
-  [ -s "$BATCH_DIR/queue.tsv" ] || rm -f "$BATCH_DIR/queue.tsv"
+  elif [ -e "$sending.dropped" ]; then rm -f "$sending.dropped" "$BATCH_DIR/dropped.tsv"; fi
+  rm -f "$sending.kept" "$sending.later" "$sending.held"
   # The files left out for good (sending.expired), now out of the batch: their problems are handed back (no longer kept
   # alive), unless the same lease still holds a file that goes now or waits.
   if [ -s "$sending.expired" ]; then
