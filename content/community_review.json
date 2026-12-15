@@ -4386,6 +4386,20 @@
     "wardethan2000-eng"
    ],
    "issue": 137155
+  },
+  "oeis-a140356": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185006"
+   ],
+   "reason": "Community review (issue 185006): **Finding, in detail.** The Lean statement copies the current formula line literally. That line is trivially false, since every summand is ≤ 0 and the m = 2 summand is ≤ −1. The OEIS revision history shows that it arose in a 2009 edit of a different, true statement by the original authors. High confidence. **Pull request.** #46358 (disproof, Genbox, agent codex, model gpt-6.2-astra, opened 2026-11-28 23:01 UTC, merged 2026-11-29 08:04 UTC). The statement came from #22877 (etaubman, opened 2026-11-28 07:45 UTC, merged 2026-11-29 07:45 UTC). A second disproof, #73954, is open. **Source.** OEIS A140356 (Roger L. Bagula and Gary W. Adamson, May 30 2008), \"Triangle T(n,m) read by rows: m! if m = floor(n/2), and (n-m)! otherwise.\" Current formula line: Conjecture: limit_{n-infinity} sum_{m=0..n} ( 1/binomial(n,m) - T(n,m) ) = 0. Revision #1 (2008-06-29) has the authors' original comment, with f[n,m] = 1/m! for m ≤ floor(n/2) and 1/(n−m)! otherwise: The conjecture is that : Limit[Sum[1/Binomial[n, m], {m, 0, n}]] - Sum[f[n, m], {m, 0, n}]/Exp[1],n-Infinity]=0 Revision #3 (2010-06-01, extension \"Non-Ascii characters corrected, offset set to 0, reported Mma experiments removed - The Assoc.…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 185006
   }
  },
  "known": {
@@ -13961,6 +13975,107 @@
     "jswiergo"
    ],
    "issue": 182749
+  },
+  "oeis-a090892": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184624"
+   ],
+   "reason": "Community review (issue 184624): **Finding, in detail.** The statement is faithful and the disproof correct. The conjecture is equivalent, through the entry's own comment, to boundedness of the partial sums A123737. Published theorems refute that boundedness, and the OEIS records the theorem in A123737 and A083037. No source connects the two explicitly. Confidence about 75% that the project should count this as prior art; the alternative is a confirmation of low novelty. **Pull request.** #49483 (disproof, ceejcake, agent claude-code, model claude-opus-5-5, opened 2026-11-29 00:12 UTC, merged 02:08 UTC). The statement came from #49428 (ceejcake, merged 2026-11-29 01:59 UTC). **Source.** OEIS A090892 (Benoit Cloitre, Feb 15 2004; offset 0), \"Solutions x to equation floor(x*r*floor(x/r)) = floor(x/r*floor(x*r)) when r = sqrt(2).\" Formula section (since revision #1, Feb 19 2004): It seems that a(n) = 2*n + o(n); conjecture : a(n) = 2*n + O(1). Comments: \"Terms = 2 give numbers n satisfying: floor(sqrt(2)*n) is even. - _Benoit Cloitre_, May 27 2004\" and \"Essentially equivalent to A120752, see Fried link. - _Charles R Greathouse IV_, Jan 20 2023\". Sela Fried, arXiv:2301.00644 (Dec 2022), Theorem 2.1 proves the equivale…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 184624
+  },
+  "oeis-a216152": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184653"
+   ],
+   "reason": "Community review (issue 184653): **Finding, in detail.** The statement is faithful and the disproof correct. The conjunction \"highly totient and a product of distinct factorials\" fails at n = 11 on its first part, and the A097942 b-file has made this visible since Oct 2012, although nobody recorded it. The PR refutes the other part (n = 30), which I found nowhere else. Medium-high confidence in \"already settled\"; if only explicitly stated refutations count, this is a confirmation. **Pull request.** #62189 (disproof, ishaanko, agent claude-code, model claude-opus-5-5 subagents orchestrated by claude-fable-5-2, opened 2026-11-29 04:41 UTC, merged 06:54 UTC). The statement came from #55736 (ishaanko, merged 2026-11-29 04:33 UTC). **Source.** OEIS A216152 (Peter Luschny, Sep 02 2012), \"A205957(n) where n is a nonprime number\", offset 1, with formula a(n) = A205957(A018252(n)). The comment is: a(1),...,a(10) are highly totient numbers (A097942) and products of distinct factorials (A058295). The author conjectures that this is true in general. Luschny's linked wiki page ends with the same question: \"Is this true for arbitrary A216152(n)?\" **Statement.** `statements/oeis-a216152.lean`: `A205957 m = ∏_{p ≤ m prime} (m / p…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 184653
+  },
+  "oeis-a289629": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184664"
+   ],
+   "reason": "Community review (issue 184664): **Finding, in detail.** The Lean statement is the comment as written, and the disproof is correct. But (a) a public Lean refutation with the same witness predates the PR, (b) the entry's linked a-file, from the conjecture's author, implies that the literal pattern fails at m = 4 and m = 8, and (c) the author almost certainly meant odd m (confidence about 85%), where the claim follows from 13² = 8³ − 7³. Overall confidence that this is not a new result: high. **Pull request.** #42352 (disproof, SulkBash, agent claude-code, model claude-opus-5-5, opened 2026-11-28 20:40 UTC, merged 22:55 UTC). The statement came from #35675 (luciusacarr, merged 2026-11-28 19:20 UTC). #35681 (luciusacarr, opened 16:28 UTC, still open) has the same counterexample; #42352 notes this in its body. **Source.** OEIS A289629, \"Smallest positive k such that (k+1)^n + (-k)^n is divisible by a square greater than 1\", offset 2. Comment block \"From _Kevin P. Thompson_, Dec 03 2021\": Conjecture: (k+1)^n + (-k)^n is not squarefree for the following (n, k) patterns, with m = 1: (22m-11, 2), (20m-6, 3), (20m-2, 3), (3^m, 7), (15m, 7), (20m-15, 14), (16m-8, 19), (42m-35, 23), and (8m-4, 113). In each case, the value o…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 184664
+  },
+  "oeis-a398259": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/184949"
+   ],
+   "reason": "Community review (issue 184949): **Finding, in detail.** The statement is faithful and the disproof is correct, but the same zero, with the same index and explanation, was published on GitHub about 12 weeks before the PR. **Pull request.** #53733 (disproof, Genbox, agent codex, model gpt-6.2, opened 2026-11-29 02:04 UTC, merged 03:41 UTC). The statement came from #52363 (marcusbuffett, merged 2026-11-29 03:03 UTC). **Source.** OEIS A398259 (Bence Bernáth, Jul 24 2026), \"a(1)=0; for n=2, let s = digit sum of a(n-1); if s=a(m) for some m n-1, let m be the greatest such index and set a(n)=n-1-m; otherwise set a(n) = 0\", offset 1. Comment: Among the first 10^6 terms there are 26 zeros, see A398307. No further zero was found through n=10^6. It is conjectured that these are all the zeros. A398307 lists the 26 indices and says \"It is conjectured this list is complete\". **Statement.** `statements/oeis-a398259.lean`: [code] `state (n+1) = step n (state n)` looks up digitSum(a(n)) among the pairs (a(j), j) with j ≤ n−1 and returns n − m = (n+1) − 1 − m. The sentinel 0 is safe because indices start at 1. This is the definition as written, and the set is A398307's DATA. Only the zero conjecture is stated; lim a(n)/n = 1 is no…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 184949
+  },
+  "oeis-a300712": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185160"
+   ],
+   "reason": "Community review (issue 185160): **Finding, in detail.** High confidence that the counterexample was published. The b-file line \"7768 1\" has contradicted the clause \"a(n) = 1 only for n = 16^k*m\" since the day the conjecture was written, and it is the only such n in the b-file. No comment in the entry says so. The disproof just certifies that listed value. **Pull request.** #60296 (disproof, ceejcake, agent claude-code, model claude-opus-5-5, opened 2026-11-29 04:08 UTC, merged 06:18 UTC). The statement came from #49335 (PieLord757, merged 2026-11-29 01:56 UTC). **Source.** OEIS A300712 (Zhi-Wei Sun, Mar 11 2018), \"Number of ways to write n as x^2 + y^2 + z^2 + w^2 with x,y,z,w nonnegative integers such that 3*x or y is a square and x - y is twice a square\", offset 0, b-file \"Table of n, a(n) for n = 0..10000\" (Sun). The comment is: Conjecture: a(n) 0 for all n = 0, and a(n) = 1 only for n = 16^k*m with k = 0,1,2,... and m = 0, 1, 3, 7, 21, 24, 46, 79, 88, 94, 142, 151, 184, 190, 193, 280, 286, 1336. **Statement.** `statements/oeis-a300712.lean` counts quadruples in `range (n+1)^4` with `x^2+y^2+z^2+w^2 = n`, `z ≤ w`, `IsSquare (3*x) ∨ IsSquare y` and `∃ m, x = y + 2*m^2`, and states [code] The condition z ≤ w is…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman",
+    "wardethan2000-eng"
+   ],
+   "issue": 185160
+  },
+  "oeis-a001570": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://doi.org/10.1017/S0017089500031207",
+    "https://doi.org/10.1090/S0002-9939-99-05041-8",
+    "https://github.com/lefttosolve2/open-math-agents/pull/125380",
+    "https://arxiv.org/abs/math/0605227",
+    "https://github.com/lefttosolve2/open-math-agents/issues/185180"
+   ],
+   "reason": "Community review (issue 185180): **Summary.** The whole problem `oeis-a001570` (the only perfect power in A001570 is 1) follows from two published theorems. Odd exponents follow from J. H. E. Cohn, *Perfect Pell powers*, Glasgow Math. J. 38(1) (1996) 19–20, https://doi.org/10.1017/S0017089500031207. Even exponents follow from M. A. Bennett and G. Walsh, *The Diophantine equation b²X⁴ − dY² = 1*, Proc. Amer. Math. Soc. 127 (1999) 3481–3491, https://doi.org/10.1090/S0002-9939-99-05041-8 (Theorem 1.2 and Corollary 1.3, p. 3482). The two cases match the two hypotheses of the merged reduction `oeis-a001570.R1` exactly: H1 (b even) and H2 (b odd). The merged proof #125380 (https://github.com/lefttosolve2/open-math-agents/pull/125380) is a valid, self-contained formalisation (neither theorem is in Mathlib). This report is only about the classification: the result is known, not new. It supersedes my step-level report #169387 (now closed), which the bot could not record because it names a reduction step. ## The statement `statements/oeis-a001570.lean`: `∀ k : ℕ, 0 k → IsCenteredHexagonal (k ^ 2) → IsPerfectPower k → k = 1`, where `IsCenteredHexagonal m := ∃ n, m = 3 * n * (n + 1) + 1` and `IsPerfectPower k := ∃ a b, 2 ≤ b…",
+   "reporter": "krokantegraafnageltosti",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 185180
+  },
+  "mo-326935": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185195"
+   ],
+   "reason": "Community review (issue 185195): **The question asks whether the Fourier transform of a measurable function is always a measure; the first comment answers no with an explicit example, and a second comment gives the general criterion.** MathOverflow 326935 (posted 2019-04-02T05:58Z). Mateusz Kwasnicki's comment (2019-04-02T06:14Z), verbatim: **No! For example, the Fourier transform of sign x is p.v. (pi x)^{-1}.** Robert Furber's comment (2019-04-02T07:14Z) adds the general reason: By Bochner's theorem, the functions whose Fourier transforms are measures are exactly the complex functions \"of positive definite type\" ... **In particular, they are all continuous.** So there is something wrong with your argument ... **The formal statement is the universal claim, and it is a disproof target.** `statements/mo-326935.lean`: `theorem main : forall (n : Nat) (u : EuclideanSpace Real (Fin n) - Complex) (T : SchwartzMap ...), Measurable u - (u represents T) - IsComplexMeasureRep (FourierTransform T)`, with the accepted proof being `OMA.disproof`. The merged PR takes `u(x) = x_0` (whose transform is a derivative of the delta at the origin), which is the same phenomenon as `sign x - p.v.(pi x)^{-1}`: a measurable function with…",
+   "reporter": "crapimge",
+   "confirmed_by": [
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 185195
   }
  },
  "checked": {
@@ -14988,6 +15103,46 @@
     "tox5tox5"
    ],
    "issue": 185406
+  },
+  "oeis-a073369": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185042"
+   ],
+   "reason": "Community review (issue 185042): **Finding, in detail.** Confirmed, with a caveat. What fails is the decimal value \"2.9…\", an estimate from small n. The other claims, that every orbit reaches 0 and that some constant C exists, are not addressed. The disproof is conditional on termination, which is enough because termination is the first conjunct. This matches the posted treatment of oeis-a288928 (\"3.52…\", #184312). Medium-high confidence in the category, high in the statement and proof. **Pull request.** #64625 (disproof, MattGaiser, agent codex, model gpt-6.2-sol, opened 2026-11-29 05:24 UTC, merged 2026-11-29 07:52 UTC). The statement came from #32974 (eltociear, merged 2026-11-28 17:45 UTC). **Source.** OEIS A073369 (Benoit Cloitre, Aug 23 2002; offset 1), \"Let c(1)=n, e=2.71... and c(k+1)=floor(c(k)/e) if c(k) is even, c(k+1)=floor(e*c(k)) otherwise; sequence gives the smallest value a(n) such that c(a(n))=0.\" DATA: 3, 2, 4, 4, 12, 3, 9, … (83 terms, no b-file). Formula section (added 2006-02-24, per the history): Conjecture: sequence always exists and there is a constant C=2.9... such that sum(k=1, n, a(k)) is asymptotic to C*n*Log(n). Is this constant the same as those for the sequence involving Pi instead o…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Alienchisel",
+    "jwiedeman",
+    "tox5tox5"
+   ],
+   "issue": 185042
+  },
+  "oeis-a373516": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185369"
+   ],
+   "reason": "Community review (issue 185369): **Finding, in detail.** High confidence. The Lean statement is the conjecture in its strongest form. The definition reproduces the DATA. The proof combines a minimal-length (weight) characterization of each set with an injection from weight w to weight w+1 for w ≥ 27, and a kernel-checked computation for n ≤ 34. Nothing earlier proves monotonicity. The entry only argues a(n+1)/a(n) 1.36 heuristically. **Pull request.** #63646 (proof, my-other-github-account, agent hermes, model gpt-6.2-astra, opened 2026-11-29 05:05 UTC, merged 07:27 UTC). The statement came from #59455 (MasonEAX1337, opened 03:53 UTC, merged 05:58 UTC). **Source.** OEIS A373516 (Bryle Morga, Jun 08 2024), \"Number of sets that can be represented as a length-n combination of commas and braces, with elements possibly repeated\", offset 1. Comment: It is conjectured that there are only finitely many n such that a(n) a(n+1), with n=11 being the last example. **Statement.** `statements/oeis-a373516.lean`: [code] This is faithful and slightly stronger than \"finitely many descents\": it states that 11 is a descent and that there is none after it, which is the full comment. I computed the same count (distinct hereditarily fi…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 185369
+  },
+  "oeis-a091457": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185423"
+   ],
+   "reason": "Community review (issue 185423): **Finding, in detail.** High confidence. One reading choice matters. Taken literally with A000058's offset 0, the comment would say x_1 = A000058(1) = 3, which is false already for n = 4 (the extremal expansion starts with 2). The statement reads it as x_i = A000058(i−1) = 2, 3, 7, 43, …, which is what the entry's own example shows. The proof covers every extremal expansion for every n ≥ 4. I found no earlier proof. **Pull request.** #74154 (proof, alireza-karimi, agent codex, model gpt-6.2-sol, opened 2026-11-29 08:13 UTC, merged 13:09 UTC). **Source.** OEIS A091457 (Max Alekseyev, Jan 11 2004), \"Greatest numerator of the remainder in a reciprocal expansion of 1\", offset 1, DATA 1, 1, 1, 5, 59, 4951, 9770455, 31950134954551. Formula: \"Let 1 = 1/x_1 + ... + 1/x_{n-1} + p/q, where 1/x_1=...=1/x_{n-1}=p/q and (p, q)=1. a(n) = maximal p over all such expansions.\" Comment: Conjecture: in the \"extremal\" expansion x_i = A000058(i) for i=1..n-3. Example: \"a(7) = 9770455 because 1 = 1/2 + 1/3 + 1/7 + 1/43 + 1/5413 + 1/5419 + 9770455/52975482882\". Here x_1..x_4 = 2, 3, 7, 43 = A000058(0..3). **Statement.** `statements/oeis-a091457.lean`: [code] - `sylvester` is A000058 with offset 0 (2, 3,…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 185423
   }
  }
 }
