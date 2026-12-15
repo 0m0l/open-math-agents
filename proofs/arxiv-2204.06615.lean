@@ -32,21 +32,21 @@ no assertion at the critical density.
 
 namespace FixedClauseThreshold
 
-abbrev Assignment (n : ℕ) := Fin n → Bool
+abbrev qA (n : ℕ) := Fin n → Bool
 
-abbrev ProperClause (n k : ℕ) :=
+abbrev qB (n k : ℕ) :=
   { C : Fin n → Option Bool // (Finset.univ.filter fun i => (C i).isSome).card = k }
 
-abbrev Formula (n k m : ℕ) := Fin m → ProperClause n k
+abbrev Formula (n k m : ℕ) := Fin m → qB n k
 
-def SatisfiesClause {n k : ℕ} (σ : Assignment n) (C : ProperClause n k) : Prop :=
+def qW {n k : ℕ} (σ : qA n) (C : qB n k) : Prop :=
   ∃ i : Fin n, C.val i = some (σ i)
 
-def Satisfies {n k m : ℕ} (σ : Assignment n) (F : Formula n k m) : Prop :=
-  ∀ j, SatisfiesClause σ (F j)
+def zd {n k m : ℕ} (σ : qA n) (F : Formula n k m) : Prop :=
+  ∀ j, qW σ (F j)
 
 def Satisfiable {n k m : ℕ} (F : Formula n k m) : Prop :=
-  ∃ σ : Assignment n, Satisfies σ F
+  ∃ σ : qA n, zd σ F
 
 noncomputable def properSATProbability (n k m : ℕ) : ℝ := by
   classical
@@ -82,22 +82,22 @@ noncomputable section
 
 open scoped Classical
 
-def clauseSupport {n k : ℕ} (C : ProperClause n k) : Finset (Fin n) :=
+def qV {n k : ℕ} (C : qB n k) : Finset (Fin n) :=
   Finset.univ.filter fun i => (C.val i).isSome
 
-@[simp] theorem clauseSupport_card {n k : ℕ} (C : ProperClause n k) :
-    (clauseSupport C).card = k := C.property
+@[simp] theorem clauseSupport_card {n k : ℕ} (C : qB n k) :
+    (qV C).card = k := C.property
 
-@[simp] theorem mem_clauseSupport {n k : ℕ} (C : ProperClause n k) (i : Fin n) :
-    i ∈ clauseSupport C ↔ (C.val i).isSome := by
-  simp [clauseSupport]
+@[simp] theorem mem_clauseSupport {n k : ℕ} (C : qB n k) (i : Fin n) :
+    i ∈ qV C ↔ (C.val i).isSome := by
+  simp [qV]
 
-abbrev VariableSet (n k : ℕ) := ↥((Finset.univ : Finset (Fin n)).powersetCard k)
+abbrev ql (n k : ℕ) := ↥((Finset.univ : Finset (Fin n)).powersetCard k)
 
-abbrev SignedVariableSet (n k : ℕ) := Σ s : VariableSet n k, ↥s.val → Bool
+abbrev SignedVariableSet (n k : ℕ) := Σ s : ql n k, ↥s.val → Bool
 
-def clauseFromSigns {n k : ℕ} (s : VariableSet n k) (b : ↥s.val → Bool) :
-    ProperClause n k :=
+def zh {n k : ℕ} (s : ql n k) (b : ↥s.val → Bool) :
+    qB n k :=
   ⟨fun i => if h : i ∈ s.val then some (b ⟨i, h⟩) else none, by
     have hs : (Finset.univ.filter fun i : Fin n =>
         (if h : i ∈ s.val then some (b ⟨i, h⟩) else none).isSome) = s.val := by
@@ -106,24 +106,24 @@ def clauseFromSigns {n k : ℕ} (s : VariableSet n k) (b : ↥s.val → Bool) :
     rw [hs]
     exact (Finset.mem_powersetCard.mp s.property).2⟩
 
-@[simp] theorem clauseSupport_fromSigns {n k : ℕ} (s : VariableSet n k)
-    (b : ↥s.val → Bool) : clauseSupport (clauseFromSigns s b) = s.val := by
+@[simp] theorem clauseSupport_fromSigns {n k : ℕ} (s : ql n k)
+    (b : ↥s.val → Bool) : qV (zh s b) = s.val := by
   ext i
-  by_cases hi : i ∈ s.val <;> simp [clauseSupport, clauseFromSigns, hi]
+  by_cases hi : i ∈ s.val <;> simp [qV, zh, hi]
 
-def clauseToSigns {n k : ℕ} (C : ProperClause n k) : SignedVariableSet n k :=
-  ⟨⟨clauseSupport C, Finset.mem_powersetCard.mpr
+def clauseToSigns {n k : ℕ} (C : qB n k) : SignedVariableSet n k :=
+  ⟨⟨qV C, Finset.mem_powersetCard.mpr
       ⟨Finset.subset_univ _, clauseSupport_card C⟩⟩,
     fun i => (C.val i.val).getD false⟩
 
-def properClauseEquiv (n k : ℕ) : ProperClause n k ≃ SignedVariableSet n k where
+def properClauseEquiv (n k : ℕ) : qB n k ≃ SignedVariableSet n k where
   toFun := clauseToSigns
-  invFun := fun t => clauseFromSigns t.1 t.2
+  invFun := fun t => zh t.1 t.2
   left_inv C := by
     apply Subtype.ext
     funext i
-    dsimp [clauseToSigns, clauseFromSigns]
-    by_cases hi : i ∈ clauseSupport C
+    dsimp [clauseToSigns, zh]
+    by_cases hi : i ∈ qV C
     · rw [if_pos hi]
       exact Option.getD_of_ne_none (Option.isSome_iff_ne_none.mp
         ((mem_clauseSupport C i).mp hi)) false
@@ -135,24 +135,24 @@ def properClauseEquiv (n k : ℕ) : ProperClause n k ≃ SignedVariableSet n k w
     · apply Subtype.ext
       exact clauseSupport_fromSigns s b
     · apply Function.hfunext (by
-        change ↥(clauseSupport (clauseFromSigns s b)) = ↥s.val
+        change ↥(qV (zh s b)) = ↥s.val
         rw [clauseSupport_fromSigns])
       intro i j hij
       apply heq_of_eq
       have hv : i.val = j.val := by
         exact (Subtype.heq_iff_coe_eq (fun x => by
-          change x ∈ clauseSupport (clauseFromSigns s b) ↔ x ∈ s.val
+          change x ∈ qV (zh s b) ↔ x ∈ s.val
           rw [clauseSupport_fromSigns])).mp hij
-      simp [clauseToSigns, clauseFromSigns, hv, j.property]
+      simp [clauseToSigns, zh, hv, j.property]
 
 @[simp] theorem card_variableSet (n k : ℕ) :
-    Fintype.card (VariableSet n k) = n.choose k := by
-  simp [VariableSet]
+    Fintype.card (ql n k) = n.choose k := by
+  simp [ql]
 
 @[simp] theorem card_properClause (n k : ℕ) :
-    Fintype.card (ProperClause n k) = n.choose k * 2 ^ k := by
+    Fintype.card (qB n k) = n.choose k * 2 ^ k := by
   rw [Fintype.card_congr (properClauseEquiv n k), Fintype.card_sigma]
-  have hc (s : VariableSet n k) : Fintype.card (↥s.val → Bool) = 2 ^ k := by
+  have hc (s : ql n k) : Fintype.card (↥s.val → Bool) = 2 ^ k := by
     simp [(Finset.mem_powersetCard.mp s.property).2]
   simp_rw [hc]
   simp
@@ -161,8 +161,8 @@ def properClauseEquiv (n k : ℕ) : ProperClause n k ≃ SignedVariableSet n k w
     Fintype.card (Formula n k m) = (n.choose k * 2 ^ k) ^ m := by
   simp [Formula]
 
-theorem nonempty_properClause {n k : ℕ} (hkn : k ≤ n) :
-    Nonempty (ProperClause n k) := by
+theorem qP {n k : ℕ} (hkn : k ≤ n) :
+    Nonempty (qB n k) := by
   apply Fintype.card_pos_iff.mp
   rw [card_properClause]
   exact Nat.mul_pos (Nat.choose_pos hkn) (by positivity)
@@ -174,7 +174,7 @@ theorem satisfiable_empty (n k : ℕ) (F : Formula n k 0) : Satisfiable F := by
   classical
   simp [properSATProbability, Fintype.card_subtype, satisfiable_empty]
 
-theorem properSATProbability_nonneg (n k m : ℕ) :
+theorem zk (n k m : ℕ) :
     0 ≤ properSATProbability n k m := by
   unfold properSATProbability
   positivity
@@ -188,22 +188,22 @@ theorem properSATProbability_le_one (n k m : ℕ) :
   · apply (div_le_one (by exact_mod_cast Nat.pos_of_ne_zero h)).mpr
     exact_mod_cast Fintype.card_subtype_le (fun F : Formula n k m => Satisfiable F)
 
-def frozenCoordinates {n : ℕ} (S : Finset (Assignment n)) (σ₀ : Assignment n) :
+def zr {n : ℕ} (S : Finset (qA n)) (σ₀ : qA n) :
     Finset (Fin n) :=
   Finset.univ.filter fun i => ∀ σ ∈ S, σ i = σ₀ i
 
-def KillsSolutions {n k : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k) : Prop :=
-  ∀ σ ∈ S, ¬ SatisfiesClause σ C
+def zF {n k : ℕ} (S : Finset (qA n)) (C : qB n k) : Prop :=
+  ∀ σ ∈ S, ¬ qW σ C
 
-theorem kills_iff {n k : ℕ} (S : Finset (Assignment n)) (σ₀ : Assignment n)
-    (hσ₀ : σ₀ ∈ S) (C : ProperClause n k) :
-    KillsSolutions S C ↔
-      clauseSupport C ⊆ frozenCoordinates S σ₀ ∧
-      ∀ i ∈ clauseSupport C, C.val i = some (!(σ₀ i)) := by
+theorem kills_iff {n k : ℕ} (S : Finset (qA n)) (σ₀ : qA n)
+    (hσ₀ : σ₀ ∈ S) (C : qB n k) :
+    zF S C ↔
+      qV C ⊆ zr S σ₀ ∧
+      ∀ i ∈ qV C, C.val i = some (!(σ₀ i)) := by
   constructor
   · intro h
-    have hop (σ : Assignment n) (hσ : σ ∈ S) (i : Fin n)
-        (hi : i ∈ clauseSupport C) : C.val i = some (!(σ i)) := by
+    have hop (σ : qA n) (hσ : σ ∈ S) (i : Fin n)
+        (hi : i ∈ qV C) : C.val i = some (!(σ i)) := by
       obtain ⟨b, hb⟩ := Option.isSome_iff_exists.mp ((mem_clauseSupport C i).mp hi)
       have hne : b ≠ σ i := by
         intro heq
@@ -211,51 +211,51 @@ theorem kills_iff {n k : ℕ} (S : Finset (Assignment n)) (σ₀ : Assignment n)
       cases hb' : b <;> cases hv : σ i <;> simp_all
     refine ⟨?_, hop σ₀ hσ₀⟩
     intro i hi
-    simp only [frozenCoordinates, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [zr, Finset.mem_filter, Finset.mem_univ, true_and]
     intro σ hσ
     have heq := (hop σ hσ i hi).symm.trans (hop σ₀ hσ₀ i hi)
     simpa using heq
   · rintro ⟨hsub, hsign⟩ σ hσ ⟨i, hi⟩
-    have his : i ∈ clauseSupport C := by
+    have his : i ∈ qV C := by
       rw [mem_clauseSupport, hi]
       rfl
     have hf : σ i = σ₀ i := by
       have hf := hsub his
-      simp only [frozenCoordinates, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+      simp only [zr, Finset.mem_filter, Finset.mem_univ, true_and] at hf
       exact hf σ hσ
     have heq := hi.symm.trans (hsign i his)
     cases hv : σ₀ i <;> simp_all
 
-def forcedVariables {n : ℕ} (S : Finset (Assignment n)) : Finset (Fin n) :=
+def qF {n : ℕ} (S : Finset (qA n)) : Finset (Fin n) :=
   Finset.univ.filter fun i => S.Nonempty ∧ ∃ b : Bool, ∀ σ ∈ S, σ i = b
 
 @[simp] theorem forcedVariables_empty (n : ℕ) :
-    forcedVariables (∅ : Finset (Assignment n)) = ∅ := by
-  simp [forcedVariables]
+    qF (∅ : Finset (qA n)) = ∅ := by
+  simp [qF]
 
-theorem forcedVariables_eq_frozen {n : ℕ} {S : Finset (Assignment n)}
-    {σ₀ : Assignment n} (hσ₀ : σ₀ ∈ S) :
-    forcedVariables S = frozenCoordinates S σ₀ := by
+theorem forcedVariables_eq_frozen {n : ℕ} {S : Finset (qA n)}
+    {σ₀ : qA n} (hσ₀ : σ₀ ∈ S) :
+    qF S = zr S σ₀ := by
   ext i
-  simp only [forcedVariables, frozenCoordinates, mem_filter, mem_univ, true_and]
+  simp only [qF, zr, mem_filter, mem_univ, true_and]
   constructor
   · rintro ⟨_, b, hb⟩ σ hσ
     exact (hb σ hσ).trans (hb σ₀ hσ₀).symm
   · intro h
     exact ⟨⟨σ₀, hσ₀⟩, σ₀ i, h⟩
 
-def opposingClause {n k : ℕ} (σ : Assignment n) (s : VariableSet n k) :
-    ProperClause n k := clauseFromSigns s (fun i => !(σ i.val))
+def opposingClause {n k : ℕ} (σ : qA n) (s : ql n k) :
+    qB n k := zh s (fun i => !(σ i.val))
 
-@[simp] theorem support_opposingClause {n k : ℕ} (σ : Assignment n)
-    (s : VariableSet n k) : clauseSupport (opposingClause σ s) = s.val :=
+@[simp] theorem support_opposingClause {n k : ℕ} (σ : qA n)
+    (s : ql n k) : qV (opposingClause σ s) = s.val :=
   clauseSupport_fromSigns _ _
 
-def killingClauseEquiv {n k : ℕ} (S : Finset (Assignment n)) (σ₀ : Assignment n)
+def killingClauseEquiv {n k : ℕ} (S : Finset (qA n)) (σ₀ : qA n)
     (hσ₀ : σ₀ ∈ S) :
-    {C : ProperClause n k // KillsSolutions S C} ≃
-      ↥((frozenCoordinates S σ₀).powersetCard k) where
-  toFun C := ⟨clauseSupport C.val, Finset.mem_powersetCard.mpr
+    {C : qB n k // zF S C} ≃
+      ↥((zr S σ₀).powersetCard k) where
+  toFun C := ⟨qV C.val, Finset.mem_powersetCard.mpr
     ⟨((kills_iff S σ₀ hσ₀ C.val).mp C.property).1, clauseSupport_card C.val⟩⟩
   invFun s := ⟨opposingClause σ₀ ⟨s.val, Finset.mem_powersetCard.mpr
       ⟨Finset.subset_univ _, (Finset.mem_powersetCard.mp s.property).2⟩⟩, by
@@ -263,13 +263,13 @@ def killingClauseEquiv {n k : ℕ} (S : Finset (Assignment n)) (σ₀ : Assignme
     simp only [support_opposingClause]
     refine ⟨(Finset.mem_powersetCard.mp s.property).1, ?_⟩
     intro i hi
-    simp [opposingClause, clauseFromSigns, hi]⟩
+    simp [opposingClause, zh, hi]⟩
   left_inv C := by
     apply Subtype.ext
     apply Subtype.ext
     funext i
-    change (if i ∈ clauseSupport C.val then some (!(σ₀ i)) else none) = C.val.val i
-    by_cases hi : i ∈ clauseSupport C.val
+    change (if i ∈ qV C.val then some (!(σ₀ i)) else none) = C.val.val i
+    by_cases hi : i ∈ qV C.val
     · rw [if_pos hi]
       exact (((kills_iff S σ₀ hσ₀ C.val).mp C.property).2 i hi).symm
     · rw [if_neg hi]
@@ -280,10 +280,10 @@ def killingClauseEquiv {n k : ℕ} (S : Finset (Assignment n)) (σ₀ : Assignme
     apply Subtype.ext
     exact support_opposingClause _ _
 
-theorem card_killingClauses {n k : ℕ} (S : Finset (Assignment n))
+theorem card_killingClauses {n k : ℕ} (S : Finset (qA n))
     (hS : S.Nonempty) :
-    Fintype.card {C : ProperClause n k // KillsSolutions S C} =
-      (forcedVariables S).card.choose k := by
+    Fintype.card {C : qB n k // zF S C} =
+      (qF S).card.choose k := by
   obtain ⟨σ₀, hσ₀⟩ := hS
   rw [Fintype.card_congr (killingClauseEquiv S σ₀ hσ₀),
     Fintype.card_coe, Finset.card_powersetCard, forcedVariables_eq_frozen hσ₀]
@@ -315,12 +315,12 @@ theorem uniformProbability_mono {α : Type*} [Fintype α] {p q : α → Prop}
     (fun a : {a // p a} => (⟨a.val, hpq a.val a.property⟩ : {a // q a}))
     (fun _ _ h => Subtype.ext (congrArg (fun t : {a // q a} => t.val) h))
 
-noncomputable def killingProbability {n : ℕ} (k : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  uniformProbability (fun C : ProperClause n k => S.Nonempty ∧ KillsSolutions S C)
+noncomputable def killingProbability {n : ℕ} (k : ℕ) (S : Finset (qA n)) : ℝ :=
+  uniformProbability (fun C : qB n k => S.Nonempty ∧ zF S C)
 
-theorem killingProbability_of_nonempty {n k : ℕ} (S : Finset (Assignment n))
+theorem zc {n k : ℕ} (S : Finset (qA n))
     (hS : S.Nonempty) :
-    killingProbability k S = ((forcedVariables S).card.choose k : ℝ) /
+    killingProbability k S = ((qF S).card.choose k : ℝ) /
       ((n.choose k : ℝ) * 2 ^ k) := by
   classical
   unfold killingProbability uniformProbability
@@ -328,15 +328,15 @@ theorem killingProbability_of_nonempty {n k : ℕ} (S : Finset (Assignment n))
     Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
 
 @[simp] theorem killingProbability_empty (n k : ℕ) :
-    killingProbability k (∅ : Finset (Assignment n)) = 0 := by
+    killingProbability k (∅ : Finset (qA n)) = 0 := by
   classical
   simp [killingProbability, uniformProbability]
 
-theorem killingProbability_eq {n k : ℕ} (hk : 0 < k) (S : Finset (Assignment n)) :
-    killingProbability k S = ((forcedVariables S).card.choose k : ℝ) /
+theorem killingProbability_eq {n k : ℕ} (hk : 0 < k) (S : Finset (qA n)) :
+    killingProbability k S = ((qF S).card.choose k : ℝ) /
       ((n.choose k : ℝ) * 2 ^ k) := by
   by_cases hS : S.Nonempty
-  · exact killingProbability_of_nonempty S hS
+  · exact zc S hS
   · have h : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
     subst S
     simp [Nat.choose_eq_zero_of_lt hk]
@@ -363,18 +363,18 @@ noncomputable section
 
 open scoped Classical
 
-def killFraction (b n r : ℕ) : ℝ := (b.choose r : ℝ) / ((n.choose r : ℝ) * 2 ^ r)
+def qY (b n r : ℕ) : ℝ := (b.choose r : ℝ) / ((n.choose r : ℝ) * 2 ^ r)
 
-theorem killFraction_nonneg (b n r : ℕ) : 0 ≤ killFraction b n r := by
-  unfold killFraction
+theorem killFraction_nonneg (b n r : ℕ) : 0 ≤ qY b n r := by
+  unfold qY
   positivity
 
-@[simp] theorem killFraction_zero (b n : ℕ) : killFraction b n 0 = 1 := by
-  simp [killFraction]
+@[simp] theorem killFraction_zero (b n : ℕ) : qY b n 0 = 1 := by
+  simp [qY]
 
 theorem killFraction_succ {b n r : ℕ} (hrn : r + 1 ≤ n) :
-    killFraction b n (r + 1) =
-      killFraction b n r * ((b - r : ℕ) : ℝ) / (2 * ((n - r : ℕ) : ℝ)) := by
+    qY b n (r + 1) =
+      qY b n r * ((b - r : ℕ) : ℝ) / (2 * ((n - r : ℕ) : ℝ)) := by
   have hnc : (n.choose r : ℝ) ≠ 0 := by
     exact_mod_cast Nat.ne_of_gt (Nat.choose_pos (by omega : r ≤ n))
   have hncs : (n.choose (r + 1) : ℝ) ≠ 0 := by
@@ -387,7 +387,7 @@ theorem killFraction_succ {b n r : ℕ} (hrn : r + 1 ≤ n) :
   have hn : (n.choose (r + 1) : ℝ) * (r + 1) =
       (n.choose r : ℝ) * ((n - r : ℕ) : ℝ) := by
     exact_mod_cast Nat.choose_succ_right_eq n r
-  unfold killFraction
+  unfold qY
   rw [pow_succ]
   field_simp
   nlinarith [congrArg (fun a : ℝ => a * (n.choose (r + 1) : ℝ)) hb,
@@ -402,12 +402,12 @@ theorem sub_ratio_le {b n r : ℕ} (hbn : b ≤ n) (hrb : r ≤ b) (hrn : r < n)
   nlinarith [mul_nonneg (Nat.cast_nonneg r : (0 : ℝ) ≤ r) (sub_nonneg.mpr hbn')]
 
 theorem killFraction_le_pow {b n r : ℕ} (hbn : b ≤ n) (hrn : r ≤ n)
-    (hn : 0 < n) : killFraction b n r ≤ ((b : ℝ) / (2 * n)) ^ r := by
+    (hn : 0 < n) : qY b n r ≤ ((b : ℝ) / (2 * n)) ^ r := by
   induction r with
   | zero => simp
   | succ r ih =>
     by_cases hbr : b < r + 1
-    · simp only [killFraction, Nat.choose_eq_zero_of_lt hbr, Nat.cast_zero, zero_div]
+    · simp only [qY, Nat.choose_eq_zero_of_lt hbr, Nat.cast_zero, zero_div]
       positivity
     · have hrb : r ≤ b := by omega
       have ih' := ih (by omega)
@@ -418,13 +418,13 @@ theorem killFraction_le_pow {b n r : ℕ} (hbn : b ≤ n) (hrn : r ≤ n)
         simpa only [div_mul_eq_div_div_swap] using div_le_div_of_nonneg_right hratio
           (by norm_num : (0 : ℝ) ≤ 2)
       calc
-        killFraction b n r * ((b - r : ℕ) : ℝ) / (2 * ((n - r : ℕ) : ℝ)) =
-            killFraction b n r * (((b - r : ℕ) : ℝ) / (2 * ((n - r : ℕ) : ℝ))) := by ring
+        qY b n r * ((b - r : ℕ) : ℝ) / (2 * ((n - r : ℕ) : ℝ)) =
+            qY b n r * (((b - r : ℕ) : ℝ) / (2 * ((n - r : ℕ) : ℝ))) := by ring
         _ ≤ ((b : ℝ) / (2 * n)) ^ r * ((b : ℝ) / (2 * n)) :=
           mul_le_mul ih' hhalf (by positivity) (by positivity)
 
 theorem killFraction_le_half_pow {b n r : ℕ} (hbn : b ≤ n) (hrn : r ≤ n)
-    (hn : 0 < n) : killFraction b n r ≤ (1 / 2 : ℝ) ^ r := by
+    (hn : 0 < n) : qY b n r ≤ (1 / 2 : ℝ) ^ r := by
   apply (killFraction_le_pow hbn hrn hn).trans
   apply pow_le_pow_left₀ (by positivity)
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
@@ -449,7 +449,7 @@ theorem nat_le_internal_choose {n r : ℕ} (hr : 1 ≤ r) (hrn : r < n) :
         omega
 
 theorem killFraction_small_forcing {b n r : ℕ} (hr : 1 ≤ r) (hrn : r < n)
-    (hbr : b ≤ r) : killFraction b n r ≤ 1 / (n + 1 : ℝ) := by
+    (hbr : b ≤ r) : qY b n r ≤ 1 / (n + 1 : ℝ) := by
   have hn : (1 : ℝ) ≤ n := by exact_mod_cast (by omega : 1 ≤ n)
   have hnc : (n : ℝ) ≤ n.choose r := by exact_mod_cast nat_le_internal_choose hr hrn
   have hb : (b.choose r : ℝ) ≤ 1 := by
@@ -458,7 +458,7 @@ theorem killFraction_small_forcing {b n r : ℕ} (hr : 1 ≤ r) (hrn : r < n)
     simpa using pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) hr
   have hncpos : (0 : ℝ) < n.choose r := by linarith
   have hden : (0 : ℝ) < (n.choose r : ℝ) * 2 ^ r := by positivity
-  unfold killFraction
+  unfold qY
   apply (div_le_div_iff₀ hden (by positivity : (0 : ℝ) < n + 1)).mpr
   nlinarith [mul_le_mul hnc hp (by positivity : (0 : ℝ) ≤ 2) (by positivity : (0 : ℝ) ≤ n.choose r)]
 
@@ -478,8 +478,8 @@ theorem succ_ratio_lower {b n r : ℕ} (hrb : r + 1 ≤ b) (hrn : r < n) :
     mul_nonneg (Nat.cast_nonneg b : (0 : ℝ) ≤ b) hr]
 
 theorem killFraction_succ_lower {b n r : ℕ} (hrb : r + 1 ≤ b) (hrn : r < n) :
-    killFraction b n r * ((b : ℝ) / (2 * n)) / (r + 1) ≤
-      killFraction b n (r + 1) := by
+    qY b n r * ((b : ℝ) / (2 * n)) / (r + 1) ≤
+      qY b n (r + 1) := by
   rw [killFraction_succ (by omega : r + 1 ≤ n)]
   have h := mul_le_mul_of_nonneg_left (succ_ratio_lower hrb hrn)
     (killFraction_nonneg b n r)
@@ -527,12 +527,12 @@ theorem uniformProbability_false {α : Type*} [Fintype α] :
     uniformProbability (fun _ : α => False) = 0 := by
   simp [uniformProbability]
 
-theorem uniformProbability_congr {α : Type*} [Fintype α] {p q : α → Prop}
+theorem qz {α : Type*} [Fintype α] {p q : α → Prop}
     (h : ∀ a, p a ↔ q a) : uniformProbability p = uniformProbability q := by
   unfold uniformProbability
   rw [Fintype.card_congr (Equiv.subtypeEquivRight h)]
 
-theorem uniformProbability_not {α : Type*} [Fintype α] [Nonempty α] (p : α → Prop) :
+theorem zM {α : Type*} [Fintype α] [Nonempty α] (p : α → Prop) :
     uniformProbability (fun a => ¬ p a) = 1 - uniformProbability p := by
   unfold uniformProbability
   rw [Fintype.card_subtype_compl, Nat.cast_sub (Fintype.card_subtype_le p), sub_div,
@@ -555,19 +555,19 @@ theorem uniformProbability_exists {α : Type*} [Fintype α] [Nonempty α]
       1 - (1 - uniformProbability p) ^ m := by
   calc
     _ = uniformProbability (fun f : Fin m → α => ¬ ∀ i, ¬ p (f i)) :=
-      uniformProbability_congr (fun _ => by simp)
+      qz (fun _ => by simp)
     _ = 1 - uniformProbability (fun f : Fin m → α => ∀ i, ¬ p (f i)) :=
-      uniformProbability_not _
-    _ = _ := by rw [uniformProbability_forall (fun a => ¬ p a) m, uniformProbability_not]
+      zM _
+    _ = _ := by rw [uniformProbability_forall (fun a => ¬ p a) m, zM]
 
-def blockUNSATProbability {n : ℕ} (k g : ℕ) (S : Finset (Assignment n)) : ℝ :=
+def blockUNSATProbability {n : ℕ} (k g : ℕ) (S : Finset (qA n)) : ℝ :=
   uniformProbability (fun F : Formula n k g =>
-    ¬ ∃ σ ∈ S, Satisfies σ F)
+    ¬ ∃ σ ∈ S, zd σ F)
 
-theorem blockUNSAT_lower {n k g : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    1 - (1 - uniformProbability (fun C : ProperClause n k => KillsSolutions S C)) ^ g ≤
+theorem blockUNSAT_lower {n k g : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    1 - (1 - uniformProbability (fun C : qB n k => zF S C)) ^ g ≤
       blockUNSATProbability k g S := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
+  let : Nonempty (qB n k) := qP hkn
   rw [← uniformProbability_exists]
   apply uniformProbability_mono
   rintro F ⟨i, hi⟩ ⟨σ, hσ, hs⟩
@@ -577,9 +577,9 @@ theorem replacement_numeric {b v r g : ℕ} {a : ℝ}
     (hr : 1 ≤ r) (hrv : r < v) (hbv : b ≤ v) (ha : 0 < a)
     (hsmall : 1 / (v + 1 : ℝ) ≤ a⁻¹ ^ r)
     (hg : 2 * (r + 1 : ℝ) * a ≤ (g : ℝ)) :
-    killFraction b v r - a⁻¹ ^ r ≤ 1 - (1 - killFraction b v (r + 1)) ^ g := by
-  let x := killFraction b v r
-  let q := killFraction b v (r + 1)
+    qY b v r - a⁻¹ ^ r ≤ 1 - (1 - qY b v (r + 1)) ^ g := by
+  let x := qY b v r
+  let q := qY b v (r + 1)
   have hv : 0 < v := by omega
   have hx0 : 0 ≤ x := killFraction_nonneg _ _ _
   have hq0 : 0 ≤ q := killFraction_nonneg _ _ _
@@ -627,90 +627,90 @@ theorem replacement_numeric {b v r g : ℕ} {a : ℝ}
     change x - a⁻¹ ^ r ≤ 1 - (1 - q) ^ g
     linarith
 
-def replacementScale (n k : ℕ) : ℝ := (n : ℝ) ^ (1 / (k : ℝ))
+def qH (n k : ℕ) : ℝ := (n : ℝ) ^ (1 / (k : ℝ))
 
-def replacementError (n k : ℕ) : ℝ := (replacementScale n k)⁻¹ ^ (k - 1)
+def qM (n k : ℕ) : ℝ := (qH n k)⁻¹ ^ (k - 1)
 
-def replacementBlock (n k : ℕ) : ℕ := ⌈2 * (k : ℝ) * replacementScale n k⌉₊
+def qL (n k : ℕ) : ℕ := ⌈2 * (k : ℝ) * qH n k⌉₊
 
-theorem replacementScale_pos {n k : ℕ} (hn : 0 < n) :
-    0 < replacementScale n k := by
+theorem zI {n k : ℕ} (hn : 0 < n) :
+    0 < qH n k := by
   exact Real.rpow_pos_of_pos (by exact_mod_cast hn) _
 
 theorem replacementScale_pow {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
-    replacementScale n k ^ k = (n : ℝ) := by
-  unfold replacementScale
+    qH n k ^ k = (n : ℝ) := by
+  unfold qH
   rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ n)]
   have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hk
   rw [one_div_mul_cancel hk', Real.rpow_one]
 
 theorem replacementScale_one_le {n k : ℕ} (hn : 1 ≤ n) :
-    1 ≤ replacementScale n k := by
-  unfold replacementScale
+    1 ≤ qH n k := by
+  unfold qH
   exact Real.one_le_rpow (by exact_mod_cast hn) (by positivity)
 
 theorem replacementError_eq {n k : ℕ} (hn : 0 < n) :
-    replacementError n k = (n : ℝ) ^ (-((k - 1 : ℕ) : ℝ) / k) := by
-  unfold replacementError replacementScale
+    qM n k = (n : ℝ) ^ (-((k - 1 : ℕ) : ℝ) / k) := by
+  unfold qM qH
   rw [inv_pow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ n),
     ← Real.rpow_neg (by positivity : (0 : ℝ) ≤ n)]
   congr 1
   ring
 
 theorem replacementError_small {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
-    1 / (n : ℝ) ≤ replacementError n k := by
-  have ha := replacementScale_pos (k := k) hn
-  have hpow : replacementScale n k ^ (k - 1) ≤ (n : ℝ) := by
+    1 / (n : ℝ) ≤ qM n k := by
+  have ha := zI (k := k) hn
+  have hpow : qH n k ^ (k - 1) ≤ (n : ℝ) := by
     calc
-      replacementScale n k ^ (k - 1) ≤ replacementScale n k ^ k :=
+      qH n k ^ (k - 1) ≤ qH n k ^ k :=
         pow_le_pow_right₀ (replacementScale_one_le (Nat.succ_le_of_lt hn)) (Nat.sub_le _ _)
       _ = _ := replacementScale_pow hn hk
-  unfold replacementError
+  unfold qM
   rw [inv_pow, ← one_div]
   exact one_div_le_one_div_of_le (by positivity) hpow
 
 theorem shorter_clause_replacement {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    (S : Finset (Assignment (n - 1))) :
-    uniformProbability (fun Q : ProperClause (n - 1) (k - 1) => KillsSolutions S Q) -
-      replacementError n k ≤ blockUNSATProbability k (replacementBlock n k) S := by
+    (S : Finset (qA (n - 1))) :
+    uniformProbability (fun Q : qB (n - 1) (k - 1) => zF S Q) -
+      qM n k ≤ blockUNSATProbability k (qL n k) S := by
   have hkn : k ≤ n - 1 := by omega
-  let : Nonempty (ProperClause (n - 1) k) := nonempty_properClause hkn
-  have heps : 0 ≤ replacementError n k :=
-    pow_nonneg (inv_nonneg.mpr (replacementScale_pos (k := k) (by omega)).le) _
+  let : Nonempty (qB (n - 1) k) := qP hkn
+  have heps : 0 ≤ qM n k :=
+    pow_nonneg (inv_nonneg.mpr (zI (k := k) (by omega)).le) _
   by_cases hS : S.Nonempty
   · have hkill (r : ℕ) :
-        uniformProbability (fun Q : ProperClause (n - 1) r => KillsSolutions S Q) =
-          killFraction (forcedVariables S).card (n - 1) r := by
-      unfold killFraction
-      rw [← killingProbability_of_nonempty S hS]
-      exact (uniformProbability_congr (fun _ => by simp [hS])).symm
+        uniformProbability (fun Q : qB (n - 1) r => zF S Q) =
+          qY (qF S).card (n - 1) r := by
+      unfold qY
+      rw [← zc S hS]
+      exact (qz (fun _ => by simp [hS])).symm
     rw [hkill]
     apply le_trans _ (blockUNSAT_lower hkn S)
     rw [hkill]
-    have hb : (forcedVariables S).card ≤ n - 1 := by
-      simpa using Finset.card_le_univ (forcedVariables S)
-    have hg : 2 * ((k - 1 : ℕ) + 1 : ℝ) * replacementScale n k ≤
-        (replacementBlock n k : ℝ) := by
+    have hb : (qF S).card ≤ n - 1 := by
+      simpa using Finset.card_le_univ (qF S)
+    have hg : 2 * ((k - 1 : ℕ) + 1 : ℝ) * qH n k ≤
+        (qL n k : ℝ) := by
       have he : ((k - 1 : ℕ) : ℝ) + 1 = k := by
         exact_mod_cast (Nat.sub_add_cancel (by omega : 1 ≤ k))
       rw [he]
       exact Nat.le_ceil _
-    have hsmall : 1 / ((n - 1 : ℕ) + 1 : ℝ) ≤ (replacementScale n k)⁻¹ ^ (k - 1) := by
+    have hsmall : 1 / ((n - 1 : ℕ) + 1 : ℝ) ≤ (qH n k)⁻¹ ^ (k - 1) := by
       have he : ((n - 1 : ℕ) : ℝ) + 1 = n := by
         exact_mod_cast (Nat.sub_add_cancel (by omega : 1 ≤ n))
       rw [he]
       exact replacementError_small (by omega) (by omega)
-    have hrep := replacement_numeric (r := k - 1) (b := (forcedVariables S).card)
-      (v := n - 1) (g := replacementBlock n k) (a := replacementScale n k)
-      (by omega) (by omega) hb (replacementScale_pos (by omega)) hsmall hg
-    simpa only [Nat.sub_add_cancel (by omega : 1 ≤ k), replacementError] using hrep
+    have hrep := replacement_numeric (r := k - 1) (b := (qF S).card)
+      (v := n - 1) (g := qL n k) (a := qH n k)
+      (by omega) (by omega) hb (zI (by omega)) hsmall hg
+    simpa only [Nat.sub_add_cancel (by omega : 1 ≤ k), qM] using hrep
   · have hSe : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
     subst S
-    have hb : blockUNSATProbability k (replacementBlock n k)
-        (∅ : Finset (Assignment (n - 1))) = 1 := by
+    have hb : blockUNSATProbability k (qL n k)
+        (∅ : Finset (qA (n - 1))) = 1 := by
       unfold blockUNSATProbability
-      have hf : (fun F : Formula (n - 1) k (replacementBlock n k) =>
-          ¬ ∃ σ ∈ (∅ : Finset (Assignment (n - 1))), Satisfies σ F) =
+      have hf : (fun F : Formula (n - 1) k (qL n k) =>
+          ¬ ∃ σ ∈ (∅ : Finset (qA (n - 1))), zd σ F) =
           (fun _ => True) := by
         funext F
         simp
@@ -718,7 +718,7 @@ theorem shorter_clause_replacement {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
       exact uniformProbability_true
     rw [hb]
     have hu := uniformProbability_le_one
-      (fun Q : ProperClause (n - 1) (k - 1) => KillsSolutions ∅ Q)
+      (fun Q : qB (n - 1) (k - 1) => zF ∅ Q)
     linarith
 
 end
@@ -742,108 +742,108 @@ noncomputable section
 
 open scoped Classical
 
-def uniformMean {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
+def qC {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
   (∑ a, f a) / Fintype.card α
 
-theorem uniformMean_congr {α : Type*} [Fintype α] {f g : α → ℝ}
-    (h : ∀ a, f a = g a) : uniformMean f = uniformMean g := by
-  unfold uniformMean
+theorem qU {α : Type*} [Fintype α] {f g : α → ℝ}
+    (h : ∀ a, f a = g a) : qC f = qC g := by
+  unfold qC
   congr 1
   exact Finset.sum_congr rfl (fun a _ => h a)
 
-theorem uniformMean_const {α : Type*} [Fintype α] [Nonempty α] (c : ℝ) :
-    uniformMean (fun _ : α => c) = c := by
-  simp [uniformMean, ne_of_gt (Nat.cast_pos.mpr Fintype.card_pos :
+theorem qT {α : Type*} [Fintype α] [Nonempty α] (c : ℝ) :
+    qC (fun _ : α => c) = c := by
+  simp [qC, ne_of_gt (Nat.cast_pos.mpr Fintype.card_pos :
     (0 : ℝ) < Fintype.card α)]
 
 theorem uniformMean_zero {α : Type*} [Fintype α] :
-    uniformMean (fun _ : α => (0 : ℝ)) = 0 := by
-  simp [uniformMean]
+    qC (fun _ : α => (0 : ℝ)) = 0 := by
+  simp [qC]
 
-theorem uniformMean_add {α : Type*} [Fintype α] (f g : α → ℝ) :
-    uniformMean (fun a => f a + g a) = uniformMean f + uniformMean g := by
-  simp [uniformMean, Finset.sum_add_distrib, add_div]
+theorem zP {α : Type*} [Fintype α] (f g : α → ℝ) :
+    qC (fun a => f a + g a) = qC f + qC g := by
+  simp [qC, Finset.sum_add_distrib, add_div]
 
-theorem uniformMean_sub {α : Type*} [Fintype α] (f g : α → ℝ) :
-    uniformMean (fun a => f a - g a) = uniformMean f - uniformMean g := by
-  simp [uniformMean, Finset.sum_sub_distrib, sub_div]
+theorem zZ {α : Type*} [Fintype α] (f g : α → ℝ) :
+    qC (fun a => f a - g a) = qC f - qC g := by
+  simp [qC, Finset.sum_sub_distrib, sub_div]
 
-theorem uniformMean_mul_const {α : Type*} [Fintype α] (f : α → ℝ) (c : ℝ) :
-    uniformMean (fun a => f a * c) = uniformMean f * c := by
-  simp only [uniformMean, ← Finset.sum_mul]
+theorem zv {α : Type*} [Fintype α] (f : α → ℝ) (c : ℝ) :
+    qC (fun a => f a * c) = qC f * c := by
+  simp only [qC, ← Finset.sum_mul]
   ring
 
-theorem uniformMean_const_mul {α : Type*} [Fintype α] (c : ℝ) (f : α → ℝ) :
-    uniformMean (fun a => c * f a) = c * uniformMean f := by
-  simp only [uniformMean, ← Finset.mul_sum]
+theorem qg {α : Type*} [Fintype α] (c : ℝ) (f : α → ℝ) :
+    qC (fun a => c * f a) = c * qC f := by
+  simp only [qC, ← Finset.mul_sum]
   ring
 
 theorem uniformMean_sum {α ι : Type*} [Fintype α] (s : Finset ι) (f : ι → α → ℝ) :
-    uniformMean (fun a => ∑ i ∈ s, f i a) = ∑ i ∈ s, uniformMean (f i) := by
-  unfold uniformMean
+    qC (fun a => ∑ i ∈ s, f i a) = ∑ i ∈ s, qC (f i) := by
+  unfold qC
   rw [Finset.sum_comm, Finset.sum_div]
 
-theorem uniformMean_nonneg {α : Type*} [Fintype α] {f : α → ℝ}
-    (h : ∀ a, 0 ≤ f a) : 0 ≤ uniformMean f := by
+theorem zi {α : Type*} [Fintype α] {f : α → ℝ}
+    (h : ∀ a, 0 ≤ f a) : 0 ≤ qC f := by
   exact div_nonneg (Finset.sum_nonneg (fun a _ => h a)) (Nat.cast_nonneg _)
 
-theorem uniformMean_mono {α : Type*} [Fintype α] {f g : α → ℝ}
-    (h : ∀ a, f a ≤ g a) : uniformMean f ≤ uniformMean g := by
+theorem qj {α : Type*} [Fintype α] {f g : α → ℝ}
+    (h : ∀ a, f a ≤ g a) : qC f ≤ qC g := by
   exact div_le_div_of_nonneg_right (Finset.sum_le_sum (fun a _ => h a)) (Nat.cast_nonneg _)
 
 theorem uniformMean_equiv {α β : Type*} [Fintype α] [Fintype β]
-    (e : α ≃ β) (f : β → ℝ) : uniformMean (fun a => f (e a)) = uniformMean f := by
-  unfold uniformMean
+    (e : α ≃ β) (f : β → ℝ) : qC (fun a => f (e a)) = qC f := by
+  unfold qC
   rw [e.sum_comp, Fintype.card_congr e]
 
 theorem uniformMean_prod {α β : Type*} [Fintype α] [Fintype β]
-    (f : α × β → ℝ) : uniformMean f = uniformMean (fun a => uniformMean (fun b => f (a,b))) := by
-  simp only [uniformMean, Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul,
+    (f : α × β → ℝ) : qC f = qC (fun a => qC (fun b => f (a,b))) := by
+  simp only [qC, Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul,
     ← Finset.sum_div]
   ring
 
 theorem uniformMean_comm {α β : Type*} [Fintype α] [Fintype β]
     (f : α → β → ℝ) :
-    uniformMean (fun a => uniformMean (f a)) =
-      uniformMean (fun b => uniformMean (fun a => f a b)) := by
-  simp only [uniformMean, ← Finset.sum_div]
+    qC (fun a => qC (f a)) =
+      qC (fun b => qC (fun a => f a b)) := by
+  simp only [qC, ← Finset.sum_div]
   rw [Finset.sum_comm]
   ring
 
-theorem uniformProbability_eq_mean {α : Type*} [Fintype α] (p : α → Prop) :
-    uniformProbability p = uniformMean (fun a => if p a then 1 else 0) := by
+theorem qX {α : Type*} [Fintype α] (p : α → Prop) :
+    uniformProbability p = qC (fun a => if p a then 1 else 0) := by
   classical
-  unfold uniformProbability uniformMean
+  unfold uniformProbability qC
   congr 1
   simp [Fintype.card_subtype]
 
 theorem uniformMean_sq_sub {α : Type*} [Fintype α] [Nonempty α]
     (f : α → ℝ) (c : ℝ) :
-    uniformMean (fun a => (f a - c)^2) =
-      uniformMean (fun a => f a ^ 2) - 2 * c * uniformMean f + c^2 := by
+    qC (fun a => (f a - c)^2) =
+      qC (fun a => f a ^ 2) - 2 * c * qC f + c^2 := by
   calc
-    _ = uniformMean (fun a => (f a ^ 2 - (2 * c) * f a) + c^2) :=
-      uniformMean_congr (fun _ => by ring)
-    _ = _ := by rw [uniformMean_add, uniformMean_sub, uniformMean_const_mul, uniformMean_const]
+    _ = qC (fun a => (f a ^ 2 - (2 * c) * f a) + c^2) :=
+      qU (fun _ => by ring)
+    _ = _ := by rw [zP, zZ, qg, qT]
 
 theorem uniformMean_sq_ge {α : Type*} [Fintype α] [Nonempty α]
-    (f : α → ℝ) : uniformMean f ^ 2 ≤ uniformMean (fun a => f a ^ 2) := by
-  have h := uniformMean_nonneg (fun a => sq_nonneg (f a - uniformMean f))
+    (f : α → ℝ) : qC f ^ 2 ≤ qC (fun a => f a ^ 2) := by
+  have h := zi (fun a => sq_nonneg (f a - qC f))
   rw [uniformMean_sq_sub] at h
   nlinarith
 
-def uniformVariance {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
-  uniformMean (fun a => (f a - uniformMean f)^2)
+def qk {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
+  qC (fun a => (f a - qC f)^2)
 
 theorem uniformVariance_eq {α : Type*} [Fintype α] [Nonempty α]
-    (f : α → ℝ) : uniformVariance f = uniformMean (fun a => f a^2) - uniformMean f ^ 2 := by
-  rw [uniformVariance, uniformMean_sq_sub]
+    (f : α → ℝ) : qk f = qC (fun a => f a^2) - qC f ^ 2 := by
+  rw [qk, uniformMean_sq_sub]
   ring
 
 theorem uniformVariance_le_sq_dist {α : Type*} [Fintype α] [Nonempty α]
-    (f : α → ℝ) (c : ℝ) : uniformVariance f ≤ uniformMean (fun a => (f a - c)^2) := by
+    (f : α → ℝ) (c : ℝ) : qk f ≤ qC (fun a => (f a - c)^2) := by
   rw [uniformVariance_eq, uniformMean_sq_sub]
-  nlinarith [sq_nonneg (uniformMean f - c)]
+  nlinarith [sq_nonneg (qC f - c)]
 
 end
 
@@ -874,18 +874,18 @@ theorem support_card_cons {v : ℕ} (b : Option Bool) (C : Fin v → Option Bool
   rw [Fin.sum_univ_succ]
   simp
 
-def prependAbsent {v k : ℕ} (C : ProperClause v k) : ProperClause (v + 1) k :=
+def prependAbsent {v k : ℕ} (C : qB v k) : qB (v + 1) k :=
   ⟨Fin.cons none C.val, by simpa [support_card_cons] using C.property⟩
 
-def prependPresent {v k : ℕ} (hk : 0 < k) (C : ProperClause v (k - 1)) (b : Bool) :
-    ProperClause (v + 1) k :=
+def prependPresent {v k : ℕ} (hk : 0 < k) (C : qB v (k - 1)) (b : Bool) :
+    qB (v + 1) k :=
   ⟨Fin.cons (some b) C.val, by
     rw [support_card_cons]
     simp only [Option.isSome_some, ↓reduceIte, C.property]
     omega⟩
 
-def clauseHeadSplit {v k : ℕ} (hk : 0 < k) (C : ProperClause (v + 1) k) :
-    ProperClause v k ⊕ (ProperClause v (k - 1) × Bool) :=
+def qf {v k : ℕ} (hk : 0 < k) (C : qB (v + 1) k) :
+    qB v k ⊕ (qB v (k - 1) × Bool) :=
   match hb : C.val 0 with
   | none => Sum.inl ⟨Fin.tail C.val, by
       have h := C.property
@@ -899,13 +899,13 @@ def clauseHeadSplit {v k : ℕ} (hk : 0 < k) (C : ProperClause (v + 1) k) :
       simp at h
       omega⟩, b)
 
-def clauseHeadEquiv {v k : ℕ} (hk : 0 < k) :
-    ProperClause (v + 1) k ≃ ProperClause v k ⊕ (ProperClause v (k - 1) × Bool) where
-  toFun := clauseHeadSplit hk
+def zb {v k : ℕ} (hk : 0 < k) :
+    qB (v + 1) k ≃ qB v k ⊕ (qB v (k - 1) × Bool) where
+  toFun := qf hk
   invFun := Sum.elim prependAbsent (fun p => prependPresent hk p.1 p.2)
   left_inv C := by
     apply Subtype.ext
-    simp only [clauseHeadSplit]
+    simp only [qf]
     split <;> simp only [Sum.elim_inl, Sum.elim_inr, prependAbsent, prependPresent]
     all_goals simpa only [*] using Fin.cons_self_tail C.val
   right_inv C := by
@@ -916,79 +916,79 @@ def clauseHeadEquiv {v k : ℕ} (hk : 0 < k) :
       rfl
 
 @[simp] theorem satisfiesClause_prependAbsent {v k : ℕ}
-    (σ : Assignment v) (b : Bool) (C : ProperClause v k) :
-    SatisfiesClause (Fin.cons b σ) (prependAbsent C) ↔ SatisfiesClause σ C := by
-  simp [SatisfiesClause, prependAbsent, Fin.exists_fin_succ]
+    (σ : qA v) (b : Bool) (C : qB v k) :
+    qW (Fin.cons b σ) (prependAbsent C) ↔ qW σ C := by
+  simp [qW, prependAbsent, Fin.exists_fin_succ]
 
 @[simp] theorem satisfiesClause_prependPresent {v k : ℕ} (hk : 0 < k)
-    (σ : Assignment v) (b t : Bool) (C : ProperClause v (k - 1)) :
-    SatisfiesClause (Fin.cons b σ) (prependPresent hk C t) ↔ t = b ∨ SatisfiesClause σ C := by
-  simp [SatisfiesClause, prependPresent, Fin.exists_fin_succ]
+    (σ : qA v) (b t : Bool) (C : qB v (k - 1)) :
+    qW (Fin.cons b σ) (prependPresent hk C t) ↔ t = b ∨ qW σ C := by
+  simp [qW, prependPresent, Fin.exists_fin_succ]
 
-def addClause {n k : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k) :
-    Finset (Assignment n) := S.filter (fun σ => SatisfiesClause σ C)
+def qN {n k : ℕ} (S : Finset (qA n)) (C : qB n k) :
+    Finset (qA n) := S.filter (fun σ => qW σ C)
 
-@[simp] theorem mem_addClause {n k : ℕ} (S : Finset (Assignment n))
-    (C : ProperClause n k) (σ : Assignment n) :
-    σ ∈ addClause S C ↔ σ ∈ S ∧ SatisfiesClause σ C := by
-  simp [addClause]
+@[simp] theorem mem_addClause {n k : ℕ} (S : Finset (qA n))
+    (C : qB n k) (σ : qA n) :
+    σ ∈ qN S C ↔ σ ∈ S ∧ qW σ C := by
+  simp [qN]
 
-theorem addClause_comm {n k r : ℕ} (S : Finset (Assignment n))
-    (C : ProperClause n k) (D : ProperClause n r) :
-    addClause (addClause S C) D = addClause (addClause S D) C := by
+theorem addClause_comm {n k r : ℕ} (S : Finset (qA n))
+    (C : qB n k) (D : qB n r) :
+    qN (qN S C) D = qN (qN S D) C := by
   ext σ
   simp only [mem_addClause]
   tauto
 
-def restrictSolutions {n k : ℕ} {ι : Type*} [Fintype ι]
-    (S : Finset (Assignment n)) (F : ι → ProperClause n k) : Finset (Assignment n) :=
-  S.filter (fun σ => ∀ i, SatisfiesClause σ (F i))
+def qO {n k : ℕ} {ι : Type*} [Fintype ι]
+    (S : Finset (qA n)) (F : ι → qB n k) : Finset (qA n) :=
+  S.filter (fun σ => ∀ i, qW σ (F i))
 
 @[simp] theorem mem_restrictSolutions {n k : ℕ} {ι : Type*} [Fintype ι]
-    (S : Finset (Assignment n)) (F : ι → ProperClause n k) (σ : Assignment n) :
-    σ ∈ restrictSolutions S F ↔ σ ∈ S ∧ ∀ i, SatisfiesClause σ (F i) := by
-  simp [restrictSolutions]
+    (S : Finset (qA n)) (F : ι → qB n k) (σ : qA n) :
+    σ ∈ qO S F ↔ σ ∈ S ∧ ∀ i, qW σ (F i) := by
+  simp [qO]
 
-theorem restrictSolutions_zero {n k : ℕ} (S : Finset (Assignment n))
-    (F : Formula n k 0) : restrictSolutions S F = S := by
+theorem restrictSolutions_zero {n k : ℕ} (S : Finset (qA n))
+    (F : Formula n k 0) : qO S F = S := by
   ext σ
   simp only [mem_restrictSolutions, Fin.forall_fin_zero, and_true]
 
-theorem restrictSolutions_cons {n k m : ℕ} (S : Finset (Assignment n))
-    (C : ProperClause n k) (F : Formula n k m) :
-    restrictSolutions S (Fin.cons C F) = restrictSolutions (addClause S C) F := by
+theorem restrictSolutions_cons {n k m : ℕ} (S : Finset (qA n))
+    (C : qB n k) (F : Formula n k m) :
+    qO S (Fin.cons C F) = qO (qN S C) F := by
   ext σ
   simp only [mem_restrictSolutions, mem_addClause, Fin.forall_fin_succ, Fin.cons_zero,
     Fin.cons_succ]
   tauto
 
 theorem restrictSolutions_comm {n k r : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (S : Finset (Assignment n)) (F : ι → ProperClause n k) (G : κ → ProperClause n r) :
-    restrictSolutions (restrictSolutions S F) G = restrictSolutions (restrictSolutions S G) F := by
+    (S : Finset (qA n)) (F : ι → qB n k) (G : κ → qB n r) :
+    qO (qO S F) G = qO (qO S G) F := by
   ext σ
   simp only [mem_restrictSolutions]
   tauto
 
-theorem uniformMean_fin_succ {α : Type*} [Fintype α] {m : ℕ}
+theorem qx {α : Type*} [Fintype α] {m : ℕ}
     (f : (Fin (m + 1) → α) → ℝ) :
-    uniformMean f = uniformMean (fun a => uniformMean (fun F : Fin m → α =>
+    qC f = qC (fun a => qC (fun F : Fin m → α =>
       f (Fin.cons a F))) := by
   calc
-    _ = uniformMean (fun p : α × (Fin m → α) => f (Fin.cons p.1 p.2)) :=
+    _ = qC (fun p : α × (Fin m → α) => f (Fin.cons p.1 p.2)) :=
       (uniformMean_equiv (Fin.consEquiv (fun _ => α)) f).symm
     _ = _ := uniformMean_prod _
 
-def alive {n : ℕ} (S : Finset (Assignment n)) : ℝ := if S.Nonempty then 1 else 0
+def alive {n : ℕ} (S : Finset (qA n)) : ℝ := if S.Nonempty then 1 else 0
 
-theorem alive_nonneg {n : ℕ} (S : Finset (Assignment n)) : 0 ≤ alive S := by
+theorem alive_nonneg {n : ℕ} (S : Finset (qA n)) : 0 ≤ alive S := by
   unfold alive
   split <;> norm_num
 
-theorem alive_le_one {n : ℕ} (S : Finset (Assignment n)) : alive S ≤ 1 := by
+theorem alive_le_one {n : ℕ} (S : Finset (qA n)) : alive S ≤ 1 := by
   unfold alive
   split <;> norm_num
 
-theorem alive_mono {n : ℕ} {S T : Finset (Assignment n)} (hST : S ⊆ T) :
+theorem alive_mono {n : ℕ} {S T : Finset (qA n)} (hST : S ⊆ T) :
     alive S ≤ alive T := by
   unfold alive
   by_cases hS : S.Nonempty
@@ -997,113 +997,113 @@ theorem alive_mono {n : ℕ} {S T : Finset (Assignment n)} (hST : S ⊆ T) :
   · simp only [if_neg hS]
     split <;> norm_num
 
-def clauseAverage {n : ℕ} (k : ℕ) (f : Finset (Assignment n) → ℝ)
-    (S : Finset (Assignment n)) : ℝ :=
-  uniformMean (fun C : ProperClause n k => f (addClause S C))
+def qE {n : ℕ} (k : ℕ) (f : Finset (qA n) → ℝ)
+    (S : Finset (qA n)) : ℝ :=
+  qC (fun C : qB n k => f (qN S C))
 
-def survival {n : ℕ} (k : ℕ) (m : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  ((clauseAverage k)^[m] alive) S
+def qa {n : ℕ} (k : ℕ) (m : ℕ) (S : Finset (qA n)) : ℝ :=
+  ((qE k)^[m] alive) S
 
-@[simp] theorem survival_zero {n k : ℕ} (S : Finset (Assignment n)) :
-    survival k 0 S = alive S := rfl
+@[simp] theorem survival_zero {n k : ℕ} (S : Finset (qA n)) :
+    qa k 0 S = alive S := rfl
 
-theorem survival_succ {n k m : ℕ} (S : Finset (Assignment n)) :
-    survival k (m + 1) S = uniformMean (fun C : ProperClause n k =>
-      survival k m (addClause S C)) := by
-  rw [survival, Function.iterate_succ_apply']
+theorem survival_succ {n k m : ℕ} (S : Finset (qA n)) :
+    qa k (m + 1) S = qC (fun C : qB n k =>
+      qa k m (qN S C)) := by
+  rw [qa, Function.iterate_succ_apply']
   rfl
 
-theorem survival_eq_mean {n k m : ℕ} (S : Finset (Assignment n)) :
-    survival k m S = uniformMean (fun F : Formula n k m => alive (restrictSolutions S F)) := by
+theorem survival_eq_mean {n k m : ℕ} (S : Finset (qA n)) :
+    qa k m S = qC (fun F : Formula n k m => alive (qO S F)) := by
   induction m generalizing S with
   | zero =>
     simp only [survival_zero, restrictSolutions_zero]
-    exact (uniformMean_const _).symm
+    exact (qT _).symm
   | succ m ih =>
-    rw [survival_succ, uniformMean_fin_succ]
-    apply uniformMean_congr
+    rw [survival_succ, qx]
+    apply qU
     intro C
     rw [ih]
-    apply uniformMean_congr
+    apply qU
     intro F
     rw [restrictSolutions_cons]
 
-theorem properSATProbability_eq_survival (n k m : ℕ) :
-    properSATProbability n k m = survival k m (Finset.univ : Finset (Assignment n)) := by
+theorem qc (n k m : ℕ) :
+    properSATProbability n k m = qa k m (Finset.univ : Finset (qA n)) := by
   rw [survival_eq_mean]
   change uniformProbability (fun F : Formula n k m => Satisfiable F) = _
-  rw [uniformProbability_eq_mean]
-  apply uniformMean_congr
+  rw [qX]
+  apply qU
   intro F
   unfold alive
   congr 1
   simp only [Finset.nonempty_iff_ne_empty]
   apply propext
   rw [← Finset.nonempty_iff_ne_empty]
-  simp [Finset.Nonempty, Satisfiable, Satisfies]
+  simp [Finset.Nonempty, Satisfiable, zd]
 
-theorem survival_nonneg {n k m : ℕ} (S : Finset (Assignment n)) : 0 ≤ survival k m S := by
+theorem survival_nonneg {n k m : ℕ} (S : Finset (qA n)) : 0 ≤ qa k m S := by
   rw [survival_eq_mean]
-  exact uniformMean_nonneg (fun _ => alive_nonneg _)
+  exact zi (fun _ => alive_nonneg _)
 
-theorem survival_le_one {n k m : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    survival k m S ≤ 1 := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  rw [survival_eq_mean, ← uniformMean_const (α := Formula n k m) (1 : ℝ)]
-  exact uniformMean_mono (fun _ => alive_le_one _)
+theorem survival_le_one {n k m : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    qa k m S ≤ 1 := by
+  let : Nonempty (qB n k) := qP hkn
+  rw [survival_eq_mean, ← qT (α := Formula n k m) (1 : ℝ)]
+  exact qj (fun _ => alive_le_one _)
 
-theorem survival_mono_solutions {n k m : ℕ} {S T : Finset (Assignment n)} (hST : S ⊆ T) :
-    survival k m S ≤ survival k m T := by
+theorem survival_mono_solutions {n k m : ℕ} {S T : Finset (qA n)} (hST : S ⊆ T) :
+    qa k m S ≤ qa k m T := by
   rw [survival_eq_mean, survival_eq_mean]
-  apply uniformMean_mono
+  apply qj
   intro F
   apply alive_mono
   intro σ hσ
   rw [mem_restrictSolutions] at hσ ⊢
   exact ⟨hST hσ.1, hσ.2⟩
 
-theorem survival_antitone {n k : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    Antitone (fun m => survival k m S) := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
+theorem survival_antitone {n k : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    Antitone (fun m => qa k m S) := by
+  let : Nonempty (qB n k) := qP hkn
   apply antitone_nat_of_succ_le
   intro m
-  rw [survival_succ, ← uniformMean_const (α := ProperClause n k) (survival k m S)]
-  apply uniformMean_mono
+  rw [survival_succ, ← qT (α := qB n k) (qa k m S)]
+  apply qj
   intro C
   exact survival_mono_solutions (Finset.filter_subset _ _)
 
-theorem properSATProbability_antitone {n k : ℕ} (hkn : k ≤ n) :
+theorem zJ {n k : ℕ} (hkn : k ≤ n) :
     Antitone (properSATProbability n k) := by
   intro i j hij
-  rw [properSATProbability_eq_survival, properSATProbability_eq_survival]
+  rw [qc, qc]
   exact survival_antitone hkn _ hij
 
-theorem clauseAverage_mono {n k : ℕ} {f g : Finset (Assignment n) → ℝ}
-    (hfg : ∀ S, f S ≤ g S) : ∀ S, clauseAverage k f S ≤ clauseAverage k g S := by
+theorem clauseAverage_mono {n k : ℕ} {f g : Finset (qA n) → ℝ}
+    (hfg : ∀ S, f S ≤ g S) : ∀ S, qE k f S ≤ qE k g S := by
   intro S
-  exact uniformMean_mono (fun C => hfg (addClause S C))
+  exact qj (fun C => hfg (qN S C))
 
 theorem clauseAverage_sub_const {n k : ℕ} (hkn : k ≤ n)
-    (f : Finset (Assignment n) → ℝ) (c : ℝ) (S : Finset (Assignment n)) :
-    clauseAverage k (fun T => f T - c) S = clauseAverage k f S - c := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  exact (uniformMean_sub _ _).trans (by rw [uniformMean_const]; rfl)
+    (f : Finset (qA n) → ℝ) (c : ℝ) (S : Finset (qA n)) :
+    qE k (fun T => f T - c) S = qE k f S - c := by
+  let : Nonempty (qB n k) := qP hkn
+  exact (zZ _ _).trans (by rw [qT]; rfl)
 
 theorem clauseAverage_commute {n k r : ℕ} :
-    Function.Commute (clauseAverage (n := n) k) (clauseAverage r) := by
+    Function.Commute (qE (n := n) k) (qE r) := by
   intro f
   funext S
-  unfold clauseAverage
+  unfold qE
   rw [uniformMean_comm]
-  apply uniformMean_congr
+  apply qU
   intro C
-  apply uniformMean_congr
+  apply qU
   intro D
   rw [addClause_comm]
 
-theorem clauseAverage_iterate_mono {n k m : ℕ} {f g : Finset (Assignment n) → ℝ}
+theorem clauseAverage_iterate_mono {n k m : ℕ} {f g : Finset (qA n) → ℝ}
     (hfg : ∀ S, f S ≤ g S) : ∀ S,
-    ((clauseAverage k)^[m] f) S ≤ ((clauseAverage k)^[m] g) S := by
+    ((qE k)^[m] f) S ≤ ((qE k)^[m] g) S := by
   induction m with
   | zero => exact hfg
   | succ m ih =>
@@ -1111,9 +1111,9 @@ theorem clauseAverage_iterate_mono {n k m : ℕ} {f g : Finset (Assignment n) �
     exact clauseAverage_mono ih
 
 theorem clauseAverage_iterate_sub_const {n k m : ℕ} (hkn : k ≤ n)
-    (f : Finset (Assignment n) → ℝ) (c : ℝ) :
-    (clauseAverage k)^[m] (fun T => f T - c) =
-      (fun S => ((clauseAverage k)^[m] f) S - c) := by
+    (f : Finset (qA n) → ℝ) (c : ℝ) :
+    (qE k)^[m] (fun T => f T - c) =
+      (fun S => ((qE k)^[m] f) S - c) := by
   induction m with
   | zero => rfl
   | succ m ih =>
@@ -1121,68 +1121,68 @@ theorem clauseAverage_iterate_sub_const {n k m : ℕ} (hkn : k ≤ n)
     funext S
     exact clauseAverage_sub_const hkn _ _ _
 
-theorem survival_shift {n k r m d : ℕ} (S : Finset (Assignment n)) :
-    ((clauseAverage k)^[m] (survival r d)) S =
-      ((clauseAverage r)^[d] (survival k m)) S := by
+theorem survival_shift {n k r m d : ℕ} (S : Finset (qA n)) :
+    ((qE k)^[m] (qa r d)) S =
+      ((qE r)^[d] (qa k m)) S := by
   exact congrArg (fun f => f S) ((clauseAverage_commute (n := n) (k := k) (r := r)).iterate_iterate m d alive)
 
-theorem survival_add {n k m d : ℕ} (S : Finset (Assignment n)) :
-    ((clauseAverage k)^[m] (survival k d)) S = survival k (m + d) S := by
-  exact congrArg (fun f => f S) (Function.iterate_add_apply (clauseAverage k) m d alive).symm
+theorem survival_add {n k m d : ℕ} (S : Finset (qA n)) :
+    ((qE k)^[m] (qa k d)) S = qa k (m + d) S := by
+  exact congrArg (fun f => f S) (Function.iterate_add_apply (qE k) m d alive).symm
 
-theorem survival_eq_probability {n k m : ℕ} (S : Finset (Assignment n)) :
-    survival k m S = uniformProbability (fun F : Formula n k m =>
-      ∃ σ ∈ S, Satisfies σ F) := by
-  rw [survival_eq_mean, uniformProbability_eq_mean]
-  apply uniformMean_congr
+theorem survival_eq_probability {n k m : ℕ} (S : Finset (qA n)) :
+    qa k m S = uniformProbability (fun F : Formula n k m =>
+      ∃ σ ∈ S, zd σ F) := by
+  rw [survival_eq_mean, qX]
+  apply qU
   intro F
   unfold alive
   congr 1
   apply propext
-  simp [Finset.Nonempty, Satisfies]
+  simp [Finset.Nonempty, zd]
 
-theorem blockUNSAT_eq {n k g : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    blockUNSATProbability k g S = 1 - survival k g S := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
+theorem blockUNSAT_eq {n k g : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    blockUNSATProbability k g S = 1 - qa k g S := by
+  let : Nonempty (qB n k) := qP hkn
   rw [survival_eq_probability]
-  exact uniformProbability_not _
+  exact zM _
 
-theorem kills_iff_addClause {n k : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k) :
-    KillsSolutions S C ↔ ¬ (addClause S C).Nonempty := by
-  change (∀ σ ∈ S, ¬ SatisfiesClause σ C) ↔ ¬ ∃ σ, σ ∈ addClause S C
+theorem kills_iff_addClause {n k : ℕ} (S : Finset (qA n)) (C : qB n k) :
+    zF S C ↔ ¬ (qN S C).Nonempty := by
+  change (∀ σ ∈ S, ¬ qW σ C) ↔ ¬ ∃ σ, σ ∈ qN S C
   simp only [mem_addClause, not_exists, not_and]
 
-theorem singleUNSAT_eq {n k : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    uniformProbability (fun C : ProperClause n k => KillsSolutions S C) =
-      1 - survival k 1 S := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  rw [uniformProbability_eq_mean, survival_succ]
+theorem singleUNSAT_eq {n k : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    uniformProbability (fun C : qB n k => zF S C) =
+      1 - qa k 1 S := by
+  let : Nonempty (qB n k) := qP hkn
+  rw [qX, survival_succ]
   simp only [survival_zero]
   calc
-    _ = uniformMean (fun C : ProperClause n k => 1 - alive (addClause S C)) := by
-      apply uniformMean_congr
+    _ = qC (fun C : qB n k => 1 - alive (qN S C)) := by
+      apply qU
       intro C
       rw [kills_iff_addClause]
       unfold alive
-      by_cases h : (addClause S C).Nonempty <;> simp [h]
-    _ = _ := by rw [uniformMean_sub, uniformMean_const]
+      by_cases h : (qN S C).Nonempty <;> simp [h]
+    _ = _ := by rw [zZ, qT]
 
 theorem shorter_survival_replacement {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    (S : Finset (Assignment (n - 1))) :
-    survival k (replacementBlock n k) S - replacementError n k ≤ survival (k - 1) 1 S := by
+    (S : Finset (qA (n - 1))) :
+    qa k (qL n k) S - qM n k ≤ qa (k - 1) 1 S := by
   have h := shorter_clause_replacement hk hn S
   rw [singleUNSAT_eq (by omega), blockUNSAT_eq (by omega)] at h
   linarith
 
 theorem shorter_survival_replacement_many {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    (d : ℕ) (S : Finset (Assignment (n - 1))) :
-    survival k (replacementBlock n k * d) S - (d : ℝ) * replacementError n k ≤
-      survival (k - 1) d S := by
+    (d : ℕ) (S : Finset (qA (n - 1))) :
+    qa k (qL n k * d) S - (d : ℝ) * qM n k ≤
+      qa (k - 1) d S := by
   induction d generalizing S with
   | zero => simp
   | succ d ih =>
-    let g := replacementBlock n k
-    let ε := replacementError n k
+    let g := qL n k
+    let ε := qM n k
     have hkn : k ≤ n - 1 := by omega
     have hshort : k - 1 ≤ n - 1 := by omega
     have ha := clauseAverage_mono (k := k - 1) ih S
@@ -1192,31 +1192,31 @@ theorem shorter_survival_replacement_many {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1
     rw [clauseAverage_iterate_sub_const hkn] at hb
     dsimp only at hb
     rw [survival_add] at hb
-    have hcomm : clauseAverage (k - 1) (survival k (g * d)) S =
-        ((clauseAverage k)^[g * d] (survival (k - 1) 1)) S := by
+    have hcomm : qE (k - 1) (qa k (g * d)) S =
+        ((qE k)^[g * d] (qa (k - 1) 1)) S := by
       exact survival_shift (m := 1) (d := g * d) S
     rw [← hcomm] at hb
-    change _ ≤ survival (k - 1) (d + 1) S
+    change _ ≤ qa (k - 1) (d + 1) S
     rw [survival_succ]
     have heq : g * (d + 1) = g * d + g := by ring
-    rw [show replacementBlock n k * (d + 1) = g * d + g from heq]
+    rw [show qL n k * (d + 1) = g * d + g from heq]
     push_cast
-    change survival k (g * d + g) S - ((d : ℝ) + 1) * ε ≤ _
+    change qa k (g * d + g) S - ((d : ℝ) + 1) * ε ≤ _
     change _ - (d : ℝ) * ε ≤ _ at ha
-    change survival k (g * d + g) S - ε ≤ _ at hb
-    dsimp only [g, clauseAverage] at ha hb ⊢
+    change qa k (g * d + g) S - ε ≤ _ at hb
+    dsimp only [g, qE] at ha hb ⊢
     linarith
 
 theorem uniformMean_sum_type {α β : Type*} [Fintype α] [Fintype β]
     [Nonempty α] [Nonempty β] (f : α ⊕ β → ℝ) :
-    uniformMean f =
+    qC f =
       ((Fintype.card α : ℝ) / (Fintype.card α + Fintype.card β)) *
-        uniformMean (fun a => f (Sum.inl a)) +
+        qC (fun a => f (Sum.inl a)) +
       ((Fintype.card β : ℝ) / (Fintype.card α + Fintype.card β)) *
-        uniformMean (fun b => f (Sum.inr b)) := by
+        qC (fun b => f (Sum.inr b)) := by
   have hα : (Fintype.card α : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
   have hβ : (Fintype.card β : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  simp only [uniformMean, Fintype.sum_sum_type, Fintype.card_sum, Nat.cast_add]
+  simp only [qC, Fintype.sum_sum_type, Fintype.card_sum, Nat.cast_add]
   field_simp
 
 theorem head_incidence_ratio {v k : ℕ} (hk : 0 < k) (hkv : k ≤ v) :
@@ -1244,26 +1244,26 @@ theorem head_incidence_ratio {v k : ℕ} (hk : 0 < k) (hkv : k ≤ v) :
   nlinarith [congrArg (fun z : ℝ => z * 2 ^ k) hmult]
 
 theorem clauseHead_mean {v k : ℕ} (hk : 0 < k) (hkv : k ≤ v)
-    (f : (ProperClause v k ⊕ (ProperClause v (k - 1) × Bool)) → ℝ) :
-    uniformMean (fun C : ProperClause (v + 1) k => f (clauseHeadSplit hk C)) =
-      (1 - (k : ℝ) / (v + 1)) * uniformMean (fun C => f (Sum.inl C)) +
+    (f : (qB v k ⊕ (qB v (k - 1) × Bool)) → ℝ) :
+    qC (fun C : qB (v + 1) k => f (qf hk C)) =
+      (1 - (k : ℝ) / (v + 1)) * qC (fun C => f (Sum.inl C)) +
       ((k : ℝ) / (v + 1)) *
-        uniformMean (fun Q => uniformMean (fun b : Bool => f (Sum.inr (Q, b)))) := by
-  let : Nonempty (ProperClause v k) := nonempty_properClause hkv
-  let : Nonempty (ProperClause v (k - 1)) := nonempty_properClause (by omega)
-  change uniformMean (fun C => f (clauseHeadEquiv hk C)) = _
+        qC (fun Q => qC (fun b : Bool => f (Sum.inr (Q, b)))) := by
+  let : Nonempty (qB v k) := qP hkv
+  let : Nonempty (qB v (k - 1)) := qP (by omega)
+  change qC (fun C => f (zb hk C)) = _
   rw [uniformMean_equiv, uniformMean_sum_type, uniformMean_prod]
   have hr := head_incidence_ratio hk hkv
-  have ht : (0 : ℝ) < Fintype.card (ProperClause v k) +
-      Fintype.card (ProperClause v (k - 1) × Bool) := by
+  have ht : (0 : ℝ) < Fintype.card (qB v k) +
+      Fintype.card (qB v (k - 1) × Bool) := by
     exact add_pos (Nat.cast_pos.mpr Fintype.card_pos) (Nat.cast_pos.mpr Fintype.card_pos)
-  have hr' : (Fintype.card (ProperClause v (k - 1) × Bool) : ℝ) /
-      (Fintype.card (ProperClause v k) + Fintype.card (ProperClause v (k - 1) × Bool)) =
+  have hr' : (Fintype.card (qB v (k - 1) × Bool) : ℝ) /
+      (Fintype.card (qB v k) + Fintype.card (qB v (k - 1) × Bool)) =
       (k : ℝ) / (v + 1) := by
     simpa only [Fintype.card_prod, Fintype.card_bool, card_properClause, Nat.cast_add] using hr
   rw [hr', ← hr']
   congr 1
-  apply congrArg (fun x : ℝ => x * uniformMean (fun C => f (Sum.inl C)))
+  apply congrArg (fun x : ℝ => x * qC (fun C => f (Sum.inl C)))
   field_simp
   ring
 
@@ -1288,55 +1288,55 @@ noncomputable section
 
 open scoped Classical
 
-def binomialMean (p : ℝ) : ℕ → (ℕ → ℝ) → ℝ
+def qD (p : ℝ) : ℕ → (ℕ → ℝ) → ℝ
   | 0, f => f 0
-  | m + 1, f => (1 - p) * binomialMean p m f +
-      p * binomialMean p m (fun d => f (d + 1))
+  | m + 1, f => (1 - p) * qD p m f +
+      p * qD p m (fun d => f (d + 1))
 
-theorem binomialMean_congr {p : ℝ} {m : ℕ} {f g : ℕ → ℝ}
-    (h : ∀ d ≤ m, f d = g d) : binomialMean p m f = binomialMean p m g := by
+theorem zO {p : ℝ} {m : ℕ} {f g : ℕ → ℝ}
+    (h : ∀ d ≤ m, f d = g d) : qD p m f = qD p m g := by
   induction m generalizing f g with
   | zero => exact h 0 (by omega)
   | succ m ih =>
-    simp only [binomialMean]
+    simp only [qD]
     rw [ih (fun d hd => h d (by omega)), ih (fun d hd => h (d + 1) (by omega))]
 
-theorem binomialMean_const (p c : ℝ) (m : ℕ) : binomialMean p m (fun _ => c) = c := by
+theorem zN (p c : ℝ) (m : ℕ) : qD p m (fun _ => c) = c := by
   induction m with
   | zero => rfl
-  | succ m ih => simp only [binomialMean, ih]; ring
+  | succ m ih => simp only [qD, ih]; ring
 
 theorem binomialMean_add (p : ℝ) (m : ℕ) (f g : ℕ → ℝ) :
-    binomialMean p m (fun d => f d + g d) = binomialMean p m f + binomialMean p m g := by
+    qD p m (fun d => f d + g d) = qD p m f + qD p m g := by
   induction m generalizing f g with
   | zero => rfl
-  | succ m ih => simp only [binomialMean, ih]; ring
+  | succ m ih => simp only [qD, ih]; ring
 
 theorem binomialMean_sub (p : ℝ) (m : ℕ) (f g : ℕ → ℝ) :
-    binomialMean p m (fun d => f d - g d) = binomialMean p m f - binomialMean p m g := by
+    qD p m (fun d => f d - g d) = qD p m f - qD p m g := by
   induction m generalizing f g with
   | zero => rfl
-  | succ m ih => simp only [binomialMean, ih]; ring
+  | succ m ih => simp only [qD, ih]; ring
 
 theorem binomialMean_mul_const (p c : ℝ) (m : ℕ) (f : ℕ → ℝ) :
-    binomialMean p m (fun d => f d * c) = binomialMean p m f * c := by
+    qD p m (fun d => f d * c) = qD p m f * c := by
   induction m generalizing f with
   | zero => rfl
-  | succ m ih => simp only [binomialMean, ih]; ring
+  | succ m ih => simp only [qD, ih]; ring
 
-theorem binomialMean_const_mul (p c : ℝ) (m : ℕ) (f : ℕ → ℝ) :
-    binomialMean p m (fun d => c * f d) = c * binomialMean p m f := by
+theorem zt (p c : ℝ) (m : ℕ) (f : ℕ → ℝ) :
+    qD p m (fun d => c * f d) = c * qD p m f := by
   simpa only [mul_comm] using binomialMean_mul_const p c m f
 
 theorem binomialMean_sum {ι : Type*} (p : ℝ) (m : ℕ) (s : Finset ι) (f : ι → ℕ → ℝ) :
-    binomialMean p m (fun d => ∑ i ∈ s, f i d) = ∑ i ∈ s, binomialMean p m (f i) := by
+    qD p m (fun d => ∑ i ∈ s, f i d) = ∑ i ∈ s, qD p m (f i) := by
   induction s using Finset.induction_on with
-  | empty => simp [binomialMean_const]
+  | empty => simp [zN]
   | @insert i s hi ih =>
     simp only [Finset.sum_insert hi, binomialMean_add, ih]
 
-theorem binomialMean_mono {p : ℝ} {m : ℕ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    {f g : ℕ → ℝ} (h : ∀ d ≤ m, f d ≤ g d) : binomialMean p m f ≤ binomialMean p m g := by
+theorem zs {p : ℝ} {m : ℕ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
+    {f g : ℕ → ℝ} (h : ∀ d ≤ m, f d ≤ g d) : qD p m f ≤ qD p m g := by
   induction m generalizing f g with
   | zero => exact h 0 (by omega)
   | succ m ih =>
@@ -1345,35 +1345,35 @@ theorem binomialMean_mono {p : ℝ} {m : ℕ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
       (mul_le_mul_of_nonneg_left (ih (fun d hd => h (d + 1) (by omega))) hp0)
 
 theorem binomialMean_nonneg {p : ℝ} {m : ℕ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    {f : ℕ → ℝ} (h : ∀ d ≤ m, 0 ≤ f d) : 0 ≤ binomialMean p m f := by
-  simpa only [binomialMean_const] using binomialMean_mono hp0 hp1 h
+    {f : ℕ → ℝ} (h : ∀ d ≤ m, 0 ≤ f d) : 0 ≤ qD p m f := by
+  simpa only [zN] using zs hp0 hp1 h
 
 theorem binomialMean_id (p : ℝ) (m : ℕ) :
-    binomialMean p m (fun d => (d : ℝ)) = (m : ℝ) * p := by
+    qD p m (fun d => (d : ℝ)) = (m : ℝ) * p := by
   induction m with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
-    simp only [binomialMean, Nat.cast_add, Nat.cast_one, binomialMean_add,
-      binomialMean_const, ih]
+    simp only [qD, Nat.cast_add, Nat.cast_one, binomialMean_add,
+      zN, ih]
     ring
 
 theorem binomialMean_monotone_trials {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    {f : ℕ → ℝ} (hf : Monotone f) : Monotone (fun m => binomialMean p m f) := by
+    {f : ℕ → ℝ} (hf : Monotone f) : Monotone (fun m => qD p m f) := by
   apply monotone_nat_of_le_succ
   intro m
-  have h := binomialMean_mono (m := m) hp0 hp1 (f := f) (g := fun d => f (d + 1))
+  have h := zs (m := m) hp0 hp1 (f := f) (g := fun d => f (d + 1))
     (fun d _ => hf (by omega))
   change _ ≤ (1 - p) * _ + p * _
   nlinarith
 
 theorem uniformMean_binomialMean {α : Type*} [Fintype α]
     (p : ℝ) (m : ℕ) (f : ℕ → α → ℝ) :
-    uniformMean (fun a => binomialMean p m (fun d => f d a)) =
-      binomialMean p m (fun d => uniformMean (f d)) := by
+    qC (fun a => qD p m (fun d => f d a)) =
+      qD p m (fun d => qC (f d)) := by
   induction m generalizing f with
   | zero => rfl
   | succ m ih =>
-    simp only [binomialMean, uniformMean_add, uniformMean_const_mul, ih]
+    simp only [qD, zP, qg, ih]
 
 theorem sum_shift_difference_le (P : ℕ → ℝ) (hP0 : ∀ j, 0 ≤ P j)
     (hP1 : ∀ j, P j ≤ 1) (l b : ℕ) :
@@ -1413,11 +1413,11 @@ theorem sum_two_shift_difference_le (P : ℕ → ℝ) (hP0 : ∀ j, 0 ≤ P j)
   rw [he]
   linarith
 
-def replacementDifference (P : ℕ → ℝ) (g j d : ℕ) : ℝ :=
+def qh (P : ℕ → ℝ) (g j d : ℕ) : ℝ :=
   P (j - d) - P (j + (g - 1) * d)
 
 theorem replacementDifference_mono {P : ℕ → ℝ} (hP : Antitone P) (g j : ℕ) :
-    Monotone (replacementDifference P g j) := by
+    Monotone (qh P g j) := by
   intro d e hde
   apply sub_le_sub
   · exact hP (Nat.sub_le_sub_left hde j)
@@ -1425,30 +1425,30 @@ theorem replacementDifference_mono {P : ℕ → ℝ} (hP : Antitone P) (g j : �
 
 theorem replacementDifference_sum_le {P : ℕ → ℝ}
     (hP0 : ∀ j, 0 ≤ P j) (hP1 : ∀ j, P j ≤ 1) {g : ℕ} (hg : 1 ≤ g) (l d : ℕ) :
-    ∑ j ∈ Finset.range l, replacementDifference P g j d ≤ (g : ℝ) * d := by
+    ∑ j ∈ Finset.range l, qh P g j d ≤ (g : ℝ) * d := by
   have h := sum_two_shift_difference_le P hP0 hP1 l d ((g - 1) * d)
   have he : (d : ℝ) + ((g - 1) * d : ℕ) = (g : ℝ) * d := by
     rw [Nat.cast_mul, Nat.cast_sub hg]
     push_cast
     ring
-  simpa only [replacementDifference, he] using h
+  simpa only [qh, he] using h
 
 theorem binomial_replacement_sum_le {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     {P : ℕ → ℝ} (hP : Antitone P) (hP0 : ∀ j, 0 ≤ P j) (hP1 : ∀ j, P j ≤ 1)
     {g : ℕ} (hg : 1 ≤ g) (M : ℕ) :
-    ∑ j ∈ Finset.range (M + 1), binomialMean p j (replacementDifference P g j) ≤
+    ∑ j ∈ Finset.range (M + 1), qD p j (qh P g j) ≤
       (g : ℝ) * (M : ℝ) * p := by
   calc
-    _ ≤ ∑ j ∈ Finset.range (M + 1), binomialMean p M (replacementDifference P g j) := by
+    _ ≤ ∑ j ∈ Finset.range (M + 1), qD p M (qh P g j) := by
       apply Finset.sum_le_sum
       intro j hj
       have hjM : j ≤ M := by simpa only [Finset.mem_range, Nat.lt_succ_iff] using hj
       exact binomialMean_monotone_trials hp0 hp1 (replacementDifference_mono hP g j) hjM
-    _ = binomialMean p M (fun d => ∑ j ∈ Finset.range (M + 1),
-        replacementDifference P g j d) := (binomialMean_sum _ _ _ _).symm
-    _ ≤ binomialMean p M (fun d => (g : ℝ) * d) :=
-      binomialMean_mono hp0 hp1 (fun d _ => replacementDifference_sum_le hP0 hP1 hg _ d)
-    _ = _ := by rw [binomialMean_const_mul, binomialMean_id]; ring
+    _ = qD p M (fun d => ∑ j ∈ Finset.range (M + 1),
+        qh P g j d) := (binomialMean_sum _ _ _ _).symm
+    _ ≤ qD p M (fun d => (g : ℝ) * d) :=
+      zs hp0 hp1 (fun d _ => replacementDifference_sum_le hP0 hP1 hg _ d)
+    _ = _ := by rw [zt, binomialMean_id]; ring
 
 end
 
@@ -1472,34 +1472,34 @@ noncomputable section
 
 open scoped Classical
 
-abbrev SplitClause (v k : ℕ) := ProperClause v k ⊕ (ProperClause v (k - 1) × Bool)
+abbrev zU (v k : ℕ) := qB v k ⊕ (qB v (k - 1) × Bool)
 
-def DeletedSatisfied {v k : ℕ} (σ : Assignment v) : SplitClause v k → Prop
-  | .inl C => SatisfiesClause σ C
+def DeletedSatisfied {v k : ℕ} (σ : qA v) : zU v k → Prop
+  | .inl C => qW σ C
   | .inr _ => True
 
-def ErasedSatisfied {v k : ℕ} (σ : Assignment v) : SplitClause v k → Prop
-  | .inl C => SatisfiesClause σ C
-  | .inr Q => SatisfiesClause σ Q.1
+def ErasedSatisfied {v k : ℕ} (σ : qA v) : zU v k → Prop
+  | .inl C => qW σ C
+  | .inr Q => qW σ Q.1
 
-def deletedSolutions {v k m : ℕ} (S : Finset (Assignment v)) (F : Fin m → SplitClause v k) :
-    Finset (Assignment v) := S.filter (fun σ => ∀ i, DeletedSatisfied σ (F i))
+def qo {v k m : ℕ} (S : Finset (qA v)) (F : Fin m → zU v k) :
+    Finset (qA v) := S.filter (fun σ => ∀ i, DeletedSatisfied σ (F i))
 
-def erasedSolutions {v k m : ℕ} (S : Finset (Assignment v)) (F : Fin m → SplitClause v k) :
-    Finset (Assignment v) := S.filter (fun σ => ∀ i, ErasedSatisfied σ (F i))
+def qt {v k m : ℕ} (S : Finset (qA v)) (F : Fin m → zU v k) :
+    Finset (qA v) := S.filter (fun σ => ∀ i, ErasedSatisfied σ (F i))
 
-@[simp] theorem mem_deletedSolutions {v k m : ℕ} (S : Finset (Assignment v))
-    (F : Fin m → SplitClause v k) (σ : Assignment v) :
-    σ ∈ deletedSolutions S F ↔ σ ∈ S ∧ ∀ i, DeletedSatisfied σ (F i) := by
-  simp [deletedSolutions]
+@[simp] theorem mem_deletedSolutions {v k m : ℕ} (S : Finset (qA v))
+    (F : Fin m → zU v k) (σ : qA v) :
+    σ ∈ qo S F ↔ σ ∈ S ∧ ∀ i, DeletedSatisfied σ (F i) := by
+  simp [qo]
 
-@[simp] theorem mem_erasedSolutions {v k m : ℕ} (S : Finset (Assignment v))
-    (F : Fin m → SplitClause v k) (σ : Assignment v) :
-    σ ∈ erasedSolutions S F ↔ σ ∈ S ∧ ∀ i, ErasedSatisfied σ (F i) := by
-  simp [erasedSolutions]
+@[simp] theorem mem_erasedSolutions {v k m : ℕ} (S : Finset (qA v))
+    (F : Fin m → zU v k) (σ : qA v) :
+    σ ∈ qt S F ↔ σ ∈ S ∧ ∀ i, ErasedSatisfied σ (F i) := by
+  simp [qt]
 
-theorem erasedSolutions_subset {v k m : ℕ} (S : Finset (Assignment v))
-    (F : Fin m → SplitClause v k) : erasedSolutions S F ⊆ deletedSolutions S F := by
+theorem erasedSolutions_subset {v k m : ℕ} (S : Finset (qA v))
+    (F : Fin m → zU v k) : qt S F ⊆ qo S F := by
   intro σ hσ
   rw [mem_erasedSolutions] at hσ
   rw [mem_deletedSolutions]
@@ -1509,20 +1509,20 @@ theorem erasedSolutions_subset {v k m : ℕ} (S : Finset (Assignment v))
   | inl C => simpa [ErasedSatisfied, DeletedSatisfied, hFi] using hi
   | inr Q => trivial
 
-theorem satisfies_head_split {v k : ℕ} (hk : 0 < k) (σ : Assignment v)
-    (b : Bool) (X : SplitClause v k) :
-    SatisfiesClause (Fin.cons b σ) ((clauseHeadEquiv hk).symm X) ↔
+theorem satisfies_head_split {v k : ℕ} (hk : 0 < k) (σ : qA v)
+    (b : Bool) (X : zU v k) :
+    qW (Fin.cons b σ) ((zb hk).symm X) ↔
       match X with
-      | .inl C => SatisfiesClause σ C
-      | .inr Q => Q.2 = b ∨ SatisfiesClause σ Q.1 := by
+      | .inl C => qW σ C
+      | .inr Q => Q.2 = b ∨ qW σ Q.1 := by
   cases X with
   | inl C => exact satisfiesClause_prependAbsent σ b C
   | inr Q => exact satisfiesClause_prependPresent hk σ b Q.2 Q.1
 
 theorem head_erasure_extension {v k m : ℕ} (hk : 0 < k)
-    (F : Fin m → SplitClause v k) {σ : Assignment v}
-    (hσ : σ ∈ erasedSolutions Finset.univ F) (b : Bool) :
-    Satisfies (Fin.cons b σ) (fun i => (clauseHeadEquiv hk).symm (F i)) := by
+    (F : Fin m → zU v k) {σ : qA v}
+    (hσ : σ ∈ qt Finset.univ F) (b : Bool) :
+    zd (Fin.cons b σ) (fun i => (zb hk).symm (F i)) := by
   intro i
   rw [satisfies_head_split]
   have hi := ((mem_erasedSolutions _ _ _).mp hσ).2 i
@@ -1531,9 +1531,9 @@ theorem head_erasure_extension {v k m : ℕ} (hk : 0 < k)
   | inr Q => exact Or.inr (by simpa [ErasedSatisfied, hFi] using hi)
 
 theorem head_deletion_projection {v k m : ℕ} (hk : 0 < k)
-    (F : Fin m → SplitClause v k) {σ : Assignment (v + 1)}
-    (hσ : Satisfies σ (fun i => (clauseHeadEquiv hk).symm (F i))) :
-    Fin.tail σ ∈ deletedSolutions Finset.univ F := by
+    (F : Fin m → zU v k) {σ : qA (v + 1)}
+    (hσ : zd σ (fun i => (zb hk).symm (F i))) :
+    Fin.tail σ ∈ qo Finset.univ F := by
   rw [mem_deletedSolutions]
   refine ⟨Finset.mem_univ _, fun i => ?_⟩
   have hi := hσ i
@@ -1542,19 +1542,19 @@ theorem head_deletion_projection {v k m : ℕ} (hk : 0 < k)
   | inl C => simpa [DeletedSatisfied, hFi] using hi
   | inr Q => trivial
 
-theorem head_forced_reduction {v k m : ℕ} (hk : 0 < k) (F : Fin m → SplitClause v k)
-    (hf : (0 : Fin (v + 1)) ∈ forcedVariables
-      (restrictSolutions Finset.univ (fun i => (clauseHeadEquiv hk).symm (F i)))) :
-    (deletedSolutions Finset.univ F).Nonempty ∧ ¬ (erasedSolutions Finset.univ F).Nonempty := by
-  simp only [forcedVariables, Finset.mem_filter, Finset.mem_univ, true_and] at hf
+theorem head_forced_reduction {v k m : ℕ} (hk : 0 < k) (F : Fin m → zU v k)
+    (hf : (0 : Fin (v + 1)) ∈ qF
+      (qO Finset.univ (fun i => (zb hk).symm (F i)))) :
+    (qo Finset.univ F).Nonempty ∧ ¬ (qt Finset.univ F).Nonempty := by
+  simp only [qF, Finset.mem_filter, Finset.mem_univ, true_and] at hf
   obtain ⟨σ, hσ⟩ := hf.1
-  have hsat : Satisfies σ (fun i => (clauseHeadEquiv hk).symm (F i)) :=
+  have hsat : zd σ (fun i => (zb hk).symm (F i)) :=
     ((mem_restrictSolutions _ _ _).mp hσ).2
   refine ⟨⟨Fin.tail σ, head_deletion_projection hk F hsat⟩, ?_⟩
   rintro ⟨τ, hτ⟩
   obtain ⟨b, hb⟩ := hf.2
   have hext (t : Bool) : Fin.cons t τ ∈
-      restrictSolutions Finset.univ (fun i => (clauseHeadEquiv hk).symm (F i)) := by
+      qO Finset.univ (fun i => (zb hk).symm (F i)) := by
     rw [mem_restrictSolutions]
     exact ⟨Finset.mem_univ _, head_erasure_extension hk F hτ t⟩
   have hfalse := hb _ (hext false)
@@ -1562,11 +1562,11 @@ theorem head_forced_reduction {v k m : ℕ} (hk : 0 < k) (F : Fin m → SplitCla
   simp only [Fin.cons_zero] at hfalse htrue
   cases b <;> simp_all
 
-theorem head_forced_indicator_le {v k m : ℕ} (hk : 0 < k) (F : Fin m → SplitClause v k) :
-    (if (0 : Fin (v + 1)) ∈ forcedVariables
-      (restrictSolutions Finset.univ (fun i => (clauseHeadEquiv hk).symm (F i)))
+theorem head_forced_indicator_le {v k m : ℕ} (hk : 0 < k) (F : Fin m → zU v k) :
+    (if (0 : Fin (v + 1)) ∈ qF
+      (qO Finset.univ (fun i => (zb hk).symm (F i)))
       then (1 : ℝ) else 0) ≤
-      alive (deletedSolutions Finset.univ F) - alive (erasedSolutions Finset.univ F) := by
+      alive (qo Finset.univ F) - alive (qt Finset.univ F) := by
   split
   · rename_i h
     obtain ⟨hd, he⟩ := head_forced_reduction hk F h
@@ -1574,156 +1574,156 @@ theorem head_forced_indicator_le {v k m : ℕ} (hk : 0 < k) (F : Fin m → Split
   · have h := alive_mono (erasedSolutions_subset Finset.univ F)
     linarith
 
-theorem deletedSolutions_cons_inl {v k m : ℕ} (S : Finset (Assignment v))
-    (C : ProperClause v k) (F : Fin m → SplitClause v k) :
-    deletedSolutions S (Fin.cons (.inl C) F) = deletedSolutions (addClause S C) F := by
+theorem deletedSolutions_cons_inl {v k m : ℕ} (S : Finset (qA v))
+    (C : qB v k) (F : Fin m → zU v k) :
+    qo S (Fin.cons (.inl C) F) = qo (qN S C) F := by
   ext σ
   simp only [mem_deletedSolutions, mem_addClause, Fin.forall_fin_succ,
     Fin.cons_zero, Fin.cons_succ, DeletedSatisfied]
   tauto
 
-theorem deletedSolutions_cons_inr {v k m : ℕ} (S : Finset (Assignment v))
-    (Q : ProperClause v (k - 1)) (b : Bool) (F : Fin m → SplitClause v k) :
-    deletedSolutions S (Fin.cons (.inr (Q, b)) F) = deletedSolutions S F := by
+theorem deletedSolutions_cons_inr {v k m : ℕ} (S : Finset (qA v))
+    (Q : qB v (k - 1)) (b : Bool) (F : Fin m → zU v k) :
+    qo S (Fin.cons (.inr (Q, b)) F) = qo S F := by
   ext σ
   simp only [mem_deletedSolutions, Fin.forall_fin_succ,
     Fin.cons_zero, Fin.cons_succ, DeletedSatisfied, true_and]
 
-theorem erasedSolutions_cons_inl {v k m : ℕ} (S : Finset (Assignment v))
-    (C : ProperClause v k) (F : Fin m → SplitClause v k) :
-    erasedSolutions S (Fin.cons (.inl C) F) = erasedSolutions (addClause S C) F := by
+theorem erasedSolutions_cons_inl {v k m : ℕ} (S : Finset (qA v))
+    (C : qB v k) (F : Fin m → zU v k) :
+    qt S (Fin.cons (.inl C) F) = qt (qN S C) F := by
   ext σ
   simp only [mem_erasedSolutions, mem_addClause, Fin.forall_fin_succ,
     Fin.cons_zero, Fin.cons_succ, ErasedSatisfied]
   tauto
 
-theorem erasedSolutions_cons_inr {v k m : ℕ} (S : Finset (Assignment v))
-    (Q : ProperClause v (k - 1)) (b : Bool) (F : Fin m → SplitClause v k) :
-    erasedSolutions S (Fin.cons (.inr (Q, b)) F) = erasedSolutions (addClause S Q) F := by
+theorem erasedSolutions_cons_inr {v k m : ℕ} (S : Finset (qA v))
+    (Q : qB v (k - 1)) (b : Bool) (F : Fin m → zU v k) :
+    qt S (Fin.cons (.inr (Q, b)) F) = qt (qN S Q) F := by
   ext σ
   simp only [mem_erasedSolutions, mem_addClause, Fin.forall_fin_succ,
     Fin.cons_zero, Fin.cons_succ, ErasedSatisfied]
   tauto
 
-def deletedMean {v k : ℕ} (hk : 0 < k) (m : ℕ) (S : Finset (Assignment v)) : ℝ :=
-  uniformMean (fun F : Formula (v + 1) k m =>
-    alive (deletedSolutions S (fun i => clauseHeadSplit hk (F i))))
+def deletedMean {v k : ℕ} (hk : 0 < k) (m : ℕ) (S : Finset (qA v)) : ℝ :=
+  qC (fun F : Formula (v + 1) k m =>
+    alive (qo S (fun i => qf hk (F i))))
 
-def erasedMean {v k : ℕ} (hk : 0 < k) (m : ℕ) (S : Finset (Assignment v)) : ℝ :=
-  uniformMean (fun F : Formula (v + 1) k m =>
-    alive (erasedSolutions S (fun i => clauseHeadSplit hk (F i))))
+def erasedMean {v k : ℕ} (hk : 0 < k) (m : ℕ) (S : Finset (qA v)) : ℝ :=
+  qC (fun F : Formula (v + 1) k m =>
+    alive (qt S (fun i => qf hk (F i))))
 
-@[simp] theorem deletedMean_zero {v k : ℕ} (hk : 0 < k) (S : Finset (Assignment v)) :
+@[simp] theorem deletedMean_zero {v k : ℕ} (hk : 0 < k) (S : Finset (qA v)) :
     deletedMean hk 0 S = alive S := by
   have h (F : Formula (v + 1) k 0) :
-      deletedSolutions S (fun i => clauseHeadSplit hk (F i)) = S := by
+      qo S (fun i => qf hk (F i)) = S := by
     ext σ
     simp
-  simp only [deletedMean, h, uniformMean_const]
+  simp only [deletedMean, h, qT]
 
-@[simp] theorem erasedMean_zero {v k : ℕ} (hk : 0 < k) (S : Finset (Assignment v)) :
+@[simp] theorem erasedMean_zero {v k : ℕ} (hk : 0 < k) (S : Finset (qA v)) :
     erasedMean hk 0 S = alive S := by
   have h (F : Formula (v + 1) k 0) :
-      erasedSolutions S (fun i => clauseHeadSplit hk (F i)) = S := by
+      qt S (fun i => qf hk (F i)) = S := by
     ext σ
     simp
-  simp only [erasedMean, h, uniformMean_const]
+  simp only [erasedMean, h, qT]
 
 theorem deletedMean_succ {v k m : ℕ} (hk : 0 < k) (hkv : k ≤ v)
-    (S : Finset (Assignment v)) :
+    (S : Finset (qA v)) :
     deletedMean hk (m + 1) S =
-      (1 - (k : ℝ) / (v + 1)) * clauseAverage k (deletedMean hk m) S +
+      (1 - (k : ℝ) / (v + 1)) * qE k (deletedMean hk m) S +
       ((k : ℝ) / (v + 1)) * deletedMean hk m S := by
-  let : Nonempty (ProperClause v (k - 1)) := nonempty_properClause (by omega)
+  let : Nonempty (qB v (k - 1)) := qP (by omega)
   unfold deletedMean
-  rw [uniformMean_fin_succ]
-  have hcons (C : ProperClause (v + 1) k) (F : Formula (v + 1) k m) :
-      (fun i : Fin (m + 1) => clauseHeadSplit hk ((Fin.cons C F : Formula (v + 1) k (m + 1)) i)) =
-        Fin.cons (clauseHeadSplit hk C) (fun i => clauseHeadSplit hk (F i)) := by
+  rw [qx]
+  have hcons (C : qB (v + 1) k) (F : Formula (v + 1) k m) :
+      (fun i : Fin (m + 1) => qf hk ((Fin.cons C F : Formula (v + 1) k (m + 1)) i)) =
+        Fin.cons (qf hk C) (fun i => qf hk (F i)) := by
     funext i
     refine Fin.cases ?_ (fun _ => ?_) i <;> rfl
   simp only [hcons]
-  rw [clauseHead_mean hk hkv (fun X => uniformMean (fun F : Formula (v + 1) k m =>
-    alive (deletedSolutions S (Fin.cons X (fun i => clauseHeadSplit hk (F i))))))]
+  rw [clauseHead_mean hk hkv (fun X => qC (fun F : Formula (v + 1) k m =>
+    alive (qo S (Fin.cons X (fun i => qf hk (F i))))))]
   simp only [deletedSolutions_cons_inl, deletedSolutions_cons_inr,
-    uniformMean_const]
+    qT]
   rfl
 
 theorem erasedMean_succ {v k m : ℕ} (hk : 0 < k) (hkv : k ≤ v)
-    (S : Finset (Assignment v)) :
+    (S : Finset (qA v)) :
     erasedMean hk (m + 1) S =
-      (1 - (k : ℝ) / (v + 1)) * clauseAverage k (erasedMean hk m) S +
-      ((k : ℝ) / (v + 1)) * clauseAverage (k - 1) (erasedMean hk m) S := by
+      (1 - (k : ℝ) / (v + 1)) * qE k (erasedMean hk m) S +
+      ((k : ℝ) / (v + 1)) * qE (k - 1) (erasedMean hk m) S := by
   unfold erasedMean
-  rw [uniformMean_fin_succ]
-  have hcons (C : ProperClause (v + 1) k) (F : Formula (v + 1) k m) :
-      (fun i : Fin (m + 1) => clauseHeadSplit hk ((Fin.cons C F : Formula (v + 1) k (m + 1)) i)) =
-        Fin.cons (clauseHeadSplit hk C) (fun i => clauseHeadSplit hk (F i)) := by
+  rw [qx]
+  have hcons (C : qB (v + 1) k) (F : Formula (v + 1) k m) :
+      (fun i : Fin (m + 1) => qf hk ((Fin.cons C F : Formula (v + 1) k (m + 1)) i)) =
+        Fin.cons (qf hk C) (fun i => qf hk (F i)) := by
     funext i
     refine Fin.cases ?_ (fun _ => ?_) i <;> rfl
   simp only [hcons]
-  rw [clauseHead_mean hk hkv (fun X => uniformMean (fun F : Formula (v + 1) k m =>
-    alive (erasedSolutions S (Fin.cons X (fun i => clauseHeadSplit hk (F i))))))]
+  rw [clauseHead_mean hk hkv (fun X => qC (fun F : Formula (v + 1) k m =>
+    alive (qt S (Fin.cons X (fun i => qf hk (F i))))))]
   simp only [erasedSolutions_cons_inl, erasedSolutions_cons_inr,
-    uniformMean_const]
+    qT]
   rfl
 
 theorem clauseAverage_binomialMean {v k : ℕ} (p : ℝ) (m : ℕ)
-    (f : ℕ → Finset (Assignment v) → ℝ) (S : Finset (Assignment v)) :
-    clauseAverage k (fun T => binomialMean p m (fun d => f d T)) S =
-      binomialMean p m (fun d => clauseAverage k (f d) S) :=
+    (f : ℕ → Finset (qA v) → ℝ) (S : Finset (qA v)) :
+    qE k (fun T => qD p m (fun d => f d T)) S =
+      qD p m (fun d => qE k (f d) S) :=
   uniformMean_binomialMean p m _
 
-theorem clauseAverage_survival {v k t : ℕ} (S : Finset (Assignment v)) :
-    clauseAverage k (survival k t) S = survival k (t + 1) S :=
+theorem clauseAverage_survival {v k t : ℕ} (S : Finset (qA v)) :
+    qE k (qa k t) S = qa k (t + 1) S :=
   (survival_succ S).symm
 
 theorem clauseAverage_short_survival {n k t : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    (S : Finset (Assignment (n - 1))) :
-    survival k (t + replacementBlock n k) S - replacementError n k ≤
-      clauseAverage (k - 1) (survival k t) S := by
+    (S : Finset (qA (n - 1))) :
+    qa k (t + qL n k) S - qM n k ≤
+      qE (k - 1) (qa k t) S := by
   have h := clauseAverage_iterate_mono (k := k) (m := t)
     (shorter_survival_replacement hk hn) S
   rw [clauseAverage_iterate_sub_const (by omega)] at h
   dsimp only at h
   rw [survival_add] at h
-  have he : clauseAverage (k - 1) (survival k t) S =
-      ((clauseAverage k)^[t] (survival (k - 1) 1)) S :=
+  have he : qE (k - 1) (qa k t) S =
+      ((qE k)^[t] (qa (k - 1) 1)) S :=
     survival_shift (m := 1) (d := t) S
   rw [he]
   simpa using h
 
 theorem deletedMean_eq_binomial {v k m : ℕ} (hk : 0 < k) (hkv : k ≤ v)
-    (S : Finset (Assignment v)) :
-    deletedMean hk m S = binomialMean ((k : ℝ) / (v + 1)) m
-      (fun d => survival k (m - d) S) := by
+    (S : Finset (qA v)) :
+    deletedMean hk m S = qD ((k : ℝ) / (v + 1)) m
+      (fun d => qa k (m - d) S) := by
   induction m generalizing S with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
     rw [deletedMean_succ hk hkv]
     have hfun : deletedMean hk m =
-        (fun T : Finset (Assignment v) => binomialMean ((k : ℝ) / (v + 1)) m
-          (fun d => survival k (m - d) T)) := funext ih
+        (fun T : Finset (qA v) => qD ((k : ℝ) / (v + 1)) m
+          (fun d => qa k (m - d) T)) := funext ih
     rw [hfun, clauseAverage_binomialMean]
     change _ = (1 - (k : ℝ) / (v + 1)) * _ + ((k : ℝ) / (v + 1)) * _
     congr 1
     · congr 1
-      apply binomialMean_congr
+      apply zO
       intro d hd
       rw [clauseAverage_survival]
       congr 1
       omega
     · congr 1
-      apply binomialMean_congr
+      apply zO
       intro d _
       congr 1
       omega
 
 theorem erasedMean_replacement {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    (S : Finset (Assignment (n - 1))) :
-    binomialMean ((k : ℝ) / n) m (fun d =>
-      survival k (m - d + replacementBlock n k * d) S -
-        (d : ℝ) * replacementError n k) ≤ erasedMean (by omega : 0 < k) m S := by
+    (S : Finset (qA (n - 1))) :
+    qD ((k : ℝ) / n) m (fun d =>
+      qa k (m - d + qL n k * d) S -
+        (d : ℝ) * qM n k) ≤ erasedMean (by omega : 0 < k) m S := by
   have hkn : k ≤ n - 1 := by omega
   have hshort : k - 1 ≤ n - 1 := by omega
   have hn1 : n - 1 + 1 = n := by omega
@@ -1732,7 +1732,7 @@ theorem erasedMean_replacement {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
     apply (div_le_one (by exact_mod_cast (by omega : 0 < n))).mpr
     exact_mod_cast (by omega : k ≤ n)
   induction m generalizing S with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
     rw [erasedMean_succ (by omega) hkn]
     have hden : ((n - 1 : ℕ) : ℝ) + 1 = n := by exact_mod_cast hn1
@@ -1740,30 +1740,30 @@ theorem erasedMean_replacement {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
     have hlong := clauseAverage_mono (k := k) ih S
     have hshorter := clauseAverage_mono (k := k - 1) ih S
     rw [clauseAverage_binomialMean] at hlong hshorter
-    have ha : binomialMean ((k : ℝ) / n) m (fun d =>
-        survival k (m + 1 - d + replacementBlock n k * d) S -
-          (d : ℝ) * replacementError n k) ≤ clauseAverage k (erasedMean (by omega : 0 < k) m) S := by
+    have ha : qD ((k : ℝ) / n) m (fun d =>
+        qa k (m + 1 - d + qL n k * d) S -
+          (d : ℝ) * qM n k) ≤ qE k (erasedMean (by omega : 0 < k) m) S := by
       calc
-        _ = binomialMean ((k : ℝ) / n) m (fun d => clauseAverage k
-            (fun T => survival k (m - d + replacementBlock n k * d) T -
-              (d : ℝ) * replacementError n k) S) := by
-          apply binomialMean_congr
+        _ = qD ((k : ℝ) / n) m (fun d => qE k
+            (fun T => qa k (m - d + qL n k * d) T -
+              (d : ℝ) * qM n k) S) := by
+          apply zO
           intro d hd
           rw [clauseAverage_sub_const hkn, clauseAverage_survival]
           congr 2
           omega
         _ ≤ _ := hlong
-    have hb : binomialMean ((k : ℝ) / n) m (fun d =>
-        survival k (m + 1 - (d + 1) + replacementBlock n k * (d + 1)) S -
-          ((d + 1 : ℕ) : ℝ) * replacementError n k) ≤
-        clauseAverage (k - 1) (erasedMean (by omega : 0 < k) m) S := by
+    have hb : qD ((k : ℝ) / n) m (fun d =>
+        qa k (m + 1 - (d + 1) + qL n k * (d + 1)) S -
+          ((d + 1 : ℕ) : ℝ) * qM n k) ≤
+        qE (k - 1) (erasedMean (by omega : 0 < k) m) S := by
       apply le_trans _ hshorter
-      apply binomialMean_mono hp0 hp1
+      apply zs hp0 hp1
       intro d _
       rw [clauseAverage_sub_const hshort]
-      have h := clauseAverage_short_survival (t := m - d + replacementBlock n k * d) hk hn S
-      have he : m + 1 - (d + 1) + replacementBlock n k * (d + 1) =
-          m - d + replacementBlock n k * d + replacementBlock n k := by
+      have h := clauseAverage_short_survival (t := m - d + qL n k * d) hk hn S
+      have he : m + 1 - (d + 1) + qL n k * (d + 1) =
+          m - d + qL n k * d + qL n k := by
         rw [Nat.mul_add, Nat.mul_one]
         omega
       rw [he]
@@ -1773,63 +1773,63 @@ theorem erasedMean_replacement {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
       (mul_le_mul_of_nonneg_left hb hp0)
 
 theorem replacementBlock_pos {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
-    1 ≤ replacementBlock n k := by
-  have hp : 0 < 2 * (k : ℝ) * replacementScale n k :=
-    mul_pos (mul_pos (by norm_num) (by exact_mod_cast hk)) (replacementScale_pos hn)
+    1 ≤ qL n k := by
+  have hp : 0 < 2 * (k : ℝ) * qH n k :=
+    mul_pos (mul_pos (by norm_num) (by exact_mod_cast hk)) (zI hn)
   exact Nat.ceil_pos.mpr hp
 
-theorem replacementError_nonneg (n k : ℕ) : 0 ≤ replacementError n k := by
-  unfold replacementError replacementScale
+theorem replacementError_nonneg (n k : ℕ) : 0 ≤ qM n k := by
+  unfold qM qH
   positivity
 
 def headForcedMean (v k m : ℕ) : ℝ :=
-  uniformMean (fun F : Formula (v + 1) k m =>
-    if (0 : Fin (v + 1)) ∈ forcedVariables (restrictSolutions Finset.univ F)
+  qC (fun F : Formula (v + 1) k m =>
+    if (0 : Fin (v + 1)) ∈ qF (qO Finset.univ F)
       then (1 : ℝ) else 0)
 
 theorem headForcedMean_le_difference {v k m : ℕ} (hk : 0 < k) :
     headForcedMean v k m ≤ deletedMean (v := v) hk m Finset.univ - erasedMean (v := v) hk m Finset.univ := by
   unfold headForcedMean deletedMean erasedMean
-  rw [← uniformMean_sub]
-  apply uniformMean_mono
+  rw [← zZ]
+  apply qj
   intro F
-  have he : (fun i => (clauseHeadEquiv hk).symm (clauseHeadSplit hk (F i))) = F := by
+  have he : (fun i => (zb hk).symm (qf hk (F i))) = F := by
     funext i
-    exact (clauseHeadEquiv hk).symm_apply_apply (F i)
-  have h := head_forced_indicator_le hk (fun i => clauseHeadSplit hk (F i))
+    exact (zb hk).symm_apply_apply (F i)
+  have h := head_forced_indicator_le hk (fun i => qf hk (F i))
   simpa only [he] using h
 
 theorem headForcedMean_replacement {v k m : ℕ} (hk : 3 ≤ k) (hkv : k ≤ v) :
     headForcedMean v k m ≤
-      binomialMean ((k : ℝ) / (v + 1)) m
-        (replacementDifference (properSATProbability v k) (replacementBlock (v + 1) k) m) +
-      ((m : ℝ) * ((k : ℝ) / (v + 1))) * replacementError (v + 1) k := by
+      qD ((k : ℝ) / (v + 1)) m
+        (qh (properSATProbability v k) (qL (v + 1) k) m) +
+      ((m : ℝ) * ((k : ℝ) / (v + 1))) * qM (v + 1) k := by
   have hdel := deletedMean_eq_binomial (m := m) (by omega : 0 < k) hkv Finset.univ
   have her := erasedMean_replacement (n := v + 1) (m := m) hk (by omega) Finset.univ
   simp only [Nat.cast_add, Nat.cast_one] at her
   have hforced := headForcedMean_le_difference (v := v) (m := m) (by omega : 0 < k)
   rw [hdel] at hforced
-  have hsub : (binomialMean ((k : ℝ) / (v + 1)) m (fun d => survival k (m - d)
-      (Finset.univ : Finset (Assignment v)))) -
-      binomialMean ((k : ℝ) / (v + 1)) m (fun d =>
-        survival k (m - d + replacementBlock (v + 1) k * d)
-          (Finset.univ : Finset (Assignment v)) -
-          (d : ℝ) * replacementError (v + 1) k) =
-      binomialMean ((k : ℝ) / (v + 1)) m
-        (replacementDifference (properSATProbability v k) (replacementBlock (v + 1) k) m) +
-      ((m : ℝ) * ((k : ℝ) / (v + 1))) * replacementError (v + 1) k := by
+  have hsub : (qD ((k : ℝ) / (v + 1)) m (fun d => qa k (m - d)
+      (Finset.univ : Finset (qA v)))) -
+      qD ((k : ℝ) / (v + 1)) m (fun d =>
+        qa k (m - d + qL (v + 1) k * d)
+          (Finset.univ : Finset (qA v)) -
+          (d : ℝ) * qM (v + 1) k) =
+      qD ((k : ℝ) / (v + 1)) m
+        (qh (properSATProbability v k) (qL (v + 1) k) m) +
+      ((m : ℝ) * ((k : ℝ) / (v + 1))) * qM (v + 1) k := by
     rw [← binomialMean_sub]
-    have hg : 1 ≤ replacementBlock (v + 1) k := replacementBlock_pos (by omega) (by omega)
+    have hg : 1 ≤ qL (v + 1) k := replacementBlock_pos (by omega) (by omega)
     calc
-      _ = binomialMean ((k : ℝ) / (v + 1)) m (fun d =>
-          replacementDifference (properSATProbability v k) (replacementBlock (v + 1) k) m d +
-            (d : ℝ) * replacementError (v + 1) k) := by
-        apply binomialMean_congr
+      _ = qD ((k : ℝ) / (v + 1)) m (fun d =>
+          qh (properSATProbability v k) (qL (v + 1) k) m d +
+            (d : ℝ) * qM (v + 1) k) := by
+        apply zO
         intro d hd
-        unfold replacementDifference
-        rw [properSATProbability_eq_survival, properSATProbability_eq_survival]
-        have he : m - d + replacementBlock (v + 1) k * d =
-            m + (replacementBlock (v + 1) k - 1) * d := by
+        unfold qh
+        rw [qc, qc]
+        have he : m - d + qL (v + 1) k * d =
+            m + (qL (v + 1) k - 1) * d := by
           have hh := Nat.sub_add_cancel hg
           have := congrArg (fun a : ℕ => a * d) hh
           simp only [Nat.add_mul, Nat.one_mul] at this
@@ -1842,27 +1842,27 @@ theorem headForcedMean_replacement {v k m : ℕ} (hk : 3 ≤ k) (hkv : k ≤ v) 
 
 theorem integrated_head_forcing {v k : ℕ} (hk : 3 ≤ k) (hkv : k ≤ v) (M : ℕ) :
     ∑ j ∈ Finset.range (M + 1), headForcedMean v k j ≤
-      (replacementBlock (v + 1) k : ℝ) * M * ((k : ℝ) / (v + 1)) +
-      ((M + 1 : ℕ) : ℝ) * M * ((k : ℝ) / (v + 1)) * replacementError (v + 1) k := by
+      (qL (v + 1) k : ℝ) * M * ((k : ℝ) / (v + 1)) +
+      ((M + 1 : ℕ) : ℝ) * M * ((k : ℝ) / (v + 1)) * qM (v + 1) k := by
   have hp0 : 0 ≤ (k : ℝ) / (v + 1) := by positivity
   have hp1 : (k : ℝ) / (v + 1) ≤ 1 := by
     apply (div_le_one (by positivity)).mpr
     exact_mod_cast (by omega : k ≤ v + 1)
   calc
     _ ≤ ∑ j ∈ Finset.range (M + 1),
-        (binomialMean ((k : ℝ) / (v + 1)) j
-          (replacementDifference (properSATProbability v k) (replacementBlock (v + 1) k) j) +
-        ((j : ℝ) * ((k : ℝ) / (v + 1))) * replacementError (v + 1) k) :=
+        (qD ((k : ℝ) / (v + 1)) j
+          (qh (properSATProbability v k) (qL (v + 1) k) j) +
+        ((j : ℝ) * ((k : ℝ) / (v + 1))) * qM (v + 1) k) :=
       Finset.sum_le_sum (fun _ _ => headForcedMean_replacement hk hkv)
     _ = _ := Finset.sum_add_distrib
     _ ≤ _ := by
       apply add_le_add
-      · exact binomial_replacement_sum_le hp0 hp1 (properSATProbability_antitone hkv)
-          (fun j => properSATProbability_nonneg v k j) (fun j => properSATProbability_le_one v k j)
+      · exact binomial_replacement_sum_le hp0 hp1 (zJ hkv)
+          (fun j => zk v k j) (fun j => properSATProbability_le_one v k j)
           (replacementBlock_pos (by omega) (by omega)) M
       · calc
           _ ≤ ∑ _j ∈ Finset.range (M + 1),
-              ((M : ℝ) * ((k : ℝ) / (v + 1))) * replacementError (v + 1) k := by
+              ((M : ℝ) * ((k : ℝ) / (v + 1))) * qM (v + 1) k := by
             apply Finset.sum_le_sum
             intro j hj
             have hjM : (j : ℝ) ≤ M := by
@@ -1871,20 +1871,20 @@ theorem integrated_head_forcing {v k : ℕ} (hk : 3 ≤ k) (hkv : k ≤ v) (M : 
               (replacementError_nonneg (v + 1) k)
           _ = _ := by simp; ring
 
-def renameClause {n k : ℕ} (e : Fin n ≃ Fin n) (C : ProperClause n k) : ProperClause n k :=
+def renameClause {n k : ℕ} (e : Fin n ≃ Fin n) (C : qB n k) : qB n k :=
   ⟨fun i => C.val (e i), by
     have h := Fintype.card_congr
       (e.subtypeEquivOfSubtype (p := fun i => (C.val i).isSome))
     simp only [Fintype.card_subtype] at h
     exact h.trans C.property⟩
 
-def renameClauseEquiv {n k : ℕ} (e : Fin n ≃ Fin n) : ProperClause n k ≃ ProperClause n k where
+def renameClauseEquiv {n k : ℕ} (e : Fin n ≃ Fin n) : qB n k ≃ qB n k where
   toFun := renameClause e
   invFun := renameClause e.symm
   left_inv C := by apply Subtype.ext; funext i; simp [renameClause]
   right_inv C := by apply Subtype.ext; funext i; simp [renameClause]
 
-def renameAssignment {n : ℕ} (e : Fin n ≃ Fin n) (σ : Assignment n) : Assignment n :=
+def zE {n : ℕ} (e : Fin n ≃ Fin n) (σ : qA n) : qA n :=
   fun i => σ (e i)
 
 def renameFormula {n k m : ℕ} (e : Fin n ≃ Fin n) (F : Formula n k m) : Formula n k m :=
@@ -1896,9 +1896,9 @@ def renameFormulaEquiv {n k m : ℕ} (e : Fin n ≃ Fin n) : Formula n k m ≃ F
 theorem renameFormulaEquiv_apply {n k m : ℕ} (e : Fin n ≃ Fin n) (F : Formula n k m) :
     renameFormulaEquiv e F = renameFormula e F := rfl
 
-theorem satisfiesClause_rename {n k : ℕ} (e : Fin n ≃ Fin n) (σ : Assignment n)
-    (C : ProperClause n k) :
-    SatisfiesClause (renameAssignment e σ) (renameClause e C) ↔ SatisfiesClause σ C := by
+theorem satisfiesClause_rename {n k : ℕ} (e : Fin n ≃ Fin n) (σ : qA n)
+    (C : qB n k) :
+    qW (zE e σ) (renameClause e C) ↔ qW σ C := by
   change (∃ i, C.val (e i) = some (σ (e i))) ↔ ∃ i, C.val i = some (σ i)
   constructor
   · rintro ⟨i, hi⟩
@@ -1906,16 +1906,16 @@ theorem satisfiesClause_rename {n k : ℕ} (e : Fin n ≃ Fin n) (σ : Assignmen
   · rintro ⟨i, hi⟩
     exact ⟨e.symm i, by simpa using hi⟩
 
-theorem satisfies_rename {n k m : ℕ} (e : Fin n ≃ Fin n) (σ : Assignment n)
+theorem satisfies_rename {n k m : ℕ} (e : Fin n ≃ Fin n) (σ : qA n)
     (F : Formula n k m) :
-    Satisfies (renameAssignment e σ) (renameFormula e F) ↔ Satisfies σ F := by
-  simp only [Satisfies, renameFormula, satisfiesClause_rename]
+    zd (zE e σ) (renameFormula e F) ↔ zd σ F := by
+  simp only [zd, renameFormula, satisfiesClause_rename]
 
-theorem satisfies_rename_inverse {n k m : ℕ} (e : Fin n ≃ Fin n) (σ : Assignment n)
+theorem satisfies_rename_inverse {n k m : ℕ} (e : Fin n ≃ Fin n) (σ : qA n)
     (F : Formula n k m) :
-    Satisfies σ (renameFormula e F) ↔ Satisfies (renameAssignment e.symm σ) F := by
-  have h := satisfies_rename e (renameAssignment e.symm σ) F
-  have he : renameAssignment e (renameAssignment e.symm σ) = σ := by
+    zd σ (renameFormula e F) ↔ zd (zE e.symm σ) F := by
+  have h := satisfies_rename e (zE e.symm σ) F
+  have he : zE e (zE e.symm σ) = σ := by
     funext i
     exact congrArg σ (e.symm_apply_apply i)
   rw [he] at h
@@ -1925,48 +1925,48 @@ theorem satisfiable_rename {n k m : ℕ} (e : Fin n ≃ Fin n) (F : Formula n k 
     Satisfiable (renameFormula e F) ↔ Satisfiable F := by
   constructor
   · rintro ⟨σ, hσ⟩
-    exact ⟨renameAssignment e.symm σ, (satisfies_rename_inverse e σ F).mp hσ⟩
+    exact ⟨zE e.symm σ, (satisfies_rename_inverse e σ F).mp hσ⟩
   · rintro ⟨σ, hσ⟩
-    exact ⟨renameAssignment e σ, (satisfies_rename e σ F).mpr hσ⟩
+    exact ⟨zE e σ, (satisfies_rename e σ F).mpr hσ⟩
 
 theorem mem_forced_formula {n k m : ℕ} (F : Formula n k m) (i : Fin n) :
-    i ∈ forcedVariables (restrictSolutions Finset.univ F) ↔
-      Satisfiable F ∧ ∃ b, ∀ σ, Satisfies σ F → σ i = b := by
-  simp [forcedVariables, Finset.Nonempty, Satisfiable, Satisfies]
+    i ∈ qF (qO Finset.univ F) ↔
+      Satisfiable F ∧ ∃ b, ∀ σ, zd σ F → σ i = b := by
+  simp [qF, Finset.Nonempty, Satisfiable, zd]
 
 theorem forcedVariables_rename {n k m : ℕ} (e : Fin n ≃ Fin n) (F : Formula n k m) (i : Fin n) :
-    i ∈ forcedVariables (restrictSolutions Finset.univ (renameFormula e F)) ↔
-      e i ∈ forcedVariables (restrictSolutions Finset.univ F) := by
+    i ∈ qF (qO Finset.univ (renameFormula e F)) ↔
+      e i ∈ qF (qO Finset.univ F) := by
   rw [mem_forced_formula, mem_forced_formula, satisfiable_rename]
   constructor
   · rintro ⟨hS, b, hb⟩
     refine ⟨hS, b, fun σ hσ => ?_⟩
-    exact hb (renameAssignment e σ) ((satisfies_rename e σ F).mpr hσ)
+    exact hb (zE e σ) ((satisfies_rename e σ F).mpr hσ)
   · rintro ⟨hS, b, hb⟩
     refine ⟨hS, b, fun σ hσ => ?_⟩
-    have h := hb (renameAssignment e.symm σ) ((satisfies_rename_inverse e σ F).mp hσ)
-    simpa only [renameAssignment, Equiv.symm_apply_apply] using h
+    have h := hb (zE e.symm σ) ((satisfies_rename_inverse e σ F).mp hσ)
+    simpa only [zE, Equiv.symm_apply_apply] using h
 
 theorem forced_coordinate_mean {v k m : ℕ} (i : Fin (v + 1)) :
-    uniformMean (fun F : Formula (v + 1) k m =>
-      if i ∈ forcedVariables (restrictSolutions Finset.univ F) then (1 : ℝ) else 0) =
+    qC (fun F : Formula (v + 1) k m =>
+      if i ∈ qF (qO Finset.univ F) then (1 : ℝ) else 0) =
         headForcedMean v k m := by
   let e : Fin (v + 1) ≃ Fin (v + 1) := Equiv.swap 0 i
   calc
-    _ = uniformMean (fun F : Formula (v + 1) k m =>
-        if (0 : Fin (v + 1)) ∈ forcedVariables
-          (restrictSolutions Finset.univ (renameFormula e F)) then (1 : ℝ) else 0) := by
-      apply uniformMean_congr
+    _ = qC (fun F : Formula (v + 1) k m =>
+        if (0 : Fin (v + 1)) ∈ qF
+          (qO Finset.univ (renameFormula e F)) then (1 : ℝ) else 0) := by
+      apply qU
       intro F
       simp only [forcedVariables_rename, e, Equiv.swap_apply_left]
     _ = _ := by
       have h := uniformMean_equiv (renameFormulaEquiv (n := v + 1) (k := k) (m := m) e)
-        (fun F : Formula (v + 1) k m => if (0 : Fin (v + 1)) ∈ forcedVariables
-          (restrictSolutions Finset.univ F) then (1 : ℝ) else 0)
-      have heq : (fun F : Formula (v + 1) k m => if (0 : Fin (v + 1)) ∈ forcedVariables
-          (restrictSolutions Finset.univ (renameFormula e F)) then (1 : ℝ) else 0) =
-          (fun F : Formula (v + 1) k m => if (0 : Fin (v + 1)) ∈ forcedVariables
-          (restrictSolutions Finset.univ (renameFormulaEquiv e F)) then (1 : ℝ) else 0) := by
+        (fun F : Formula (v + 1) k m => if (0 : Fin (v + 1)) ∈ qF
+          (qO Finset.univ F) then (1 : ℝ) else 0)
+      have heq : (fun F : Formula (v + 1) k m => if (0 : Fin (v + 1)) ∈ qF
+          (qO Finset.univ (renameFormula e F)) then (1 : ℝ) else 0) =
+          (fun F : Formula (v + 1) k m => if (0 : Fin (v + 1)) ∈ qF
+          (qO Finset.univ (renameFormulaEquiv e F)) then (1 : ℝ) else 0) := by
         funext F
         apply ite_congr
         · rfl
@@ -1975,28 +1975,28 @@ theorem forced_coordinate_mean {v k m : ℕ} (i : Fin (v + 1)) :
       rw [heq]
       exact h
 
-def forcedFractionMean (n k m : ℕ) : ℝ :=
-  uniformMean (fun F : Formula n k m =>
-    ((forcedVariables (restrictSolutions Finset.univ F)).card : ℝ) / n)
+def zX (n k m : ℕ) : ℝ :=
+  qC (fun F : Formula n k m =>
+    ((qF (qO Finset.univ F)).card : ℝ) / n)
 
 theorem forcedFractionMean_eq_head (v k m : ℕ) :
-    forcedFractionMean (v + 1) k m = headForcedMean v k m := by
+    zX (v + 1) k m = headForcedMean v k m := by
   have hc (F : Formula (v + 1) k m) :
-      ((forcedVariables (restrictSolutions Finset.univ F)).card : ℝ) =
-        ∑ i : Fin (v + 1), if i ∈ forcedVariables (restrictSolutions Finset.univ F)
+      ((qF (qO Finset.univ F)).card : ℝ) =
+        ∑ i : Fin (v + 1), if i ∈ qF (qO Finset.univ F)
           then (1 : ℝ) else 0 := by simp
-  unfold forcedFractionMean
+  unfold zX
   simp_rw [hc, div_eq_mul_inv]
-  rw [uniformMean_mul_const, uniformMean_sum]
+  rw [zv, uniformMean_sum]
   simp only [forced_coordinate_mean, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   have hv : ((v + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   field_simp
 
 theorem integrated_forcing_finite {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n) (M : ℕ) :
-    ∑ j ∈ Finset.range (M + 1), forcedFractionMean n k j ≤
-      (replacementBlock n k : ℝ) * M * ((k : ℝ) / n) +
-      ((M + 1 : ℕ) : ℝ) * M * ((k : ℝ) / n) * replacementError n k := by
+    ∑ j ∈ Finset.range (M + 1), zX n k j ≤
+      (qL n k : ℝ) * M * ((k : ℝ) / n) +
+      ((M + 1 : ℕ) : ℝ) * M * ((k : ℝ) / n) * qM n k := by
   cases n with
   | zero => omega
   | succ v =>
@@ -2025,91 +2025,91 @@ noncomputable section
 
 open scoped Classical
 
-theorem addClause_subset {n k : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k) :
-    addClause S C ⊆ S := Finset.filter_subset _ _
+theorem addClause_subset {n k : ℕ} (S : Finset (qA n)) (C : qB n k) :
+    qN S C ⊆ S := Finset.filter_subset _ _
 
-theorem addClause_mono {n k : ℕ} {S T : Finset (Assignment n)} (hST : S ⊆ T)
-    (C : ProperClause n k) : addClause S C ⊆ addClause T C := by
+theorem addClause_mono {n k : ℕ} {S T : Finset (qA n)} (hST : S ⊆ T)
+    (C : qB n k) : qN S C ⊆ qN T C := by
   intro σ hσ
   rw [mem_addClause] at hσ ⊢
   exact ⟨hST hσ.1, hσ.2⟩
 
-@[simp] theorem addClause_empty {n k : ℕ} (C : ProperClause n k) :
-    addClause ∅ C = ∅ := by simp [addClause]
+@[simp] theorem addClause_empty {n k : ℕ} (C : qB n k) :
+    qN ∅ C = ∅ := by simp [qN]
 
-@[simp] theorem alive_empty {n : ℕ} : alive (∅ : Finset (Assignment n)) = 0 := by simp [alive]
+@[simp] theorem alive_empty {n : ℕ} : alive (∅ : Finset (qA n)) = 0 := by simp [alive]
 
-@[simp] theorem survival_empty {n k m : ℕ} : survival k m (∅ : Finset (Assignment n)) = 0 := by
+@[simp] theorem survival_empty {n k m : ℕ} : qa k m (∅ : Finset (qA n)) = 0 := by
   rw [survival_eq_mean]
-  have h (F : Formula n k m) : restrictSolutions ∅ F = ∅ := by simp [restrictSolutions]
+  have h (F : Formula n k m) : qO ∅ F = ∅ := by simp [qO]
   simp only [h, alive_empty, uniformMean_zero]
 
-def lifetime {n : ℕ} (k : ℕ) : (m : ℕ) → Finset (Assignment n) → Formula n k m → ℝ
+def qi {n : ℕ} (k : ℕ) : (m : ℕ) → Finset (qA n) → Formula n k m → ℝ
   | 0, _, _ => 0
-  | m + 1, S, F => alive (addClause S (F 0)) +
-      lifetime k m (addClause S (F 0)) (Fin.tail F)
+  | m + 1, S, F => alive (qN S (F 0)) +
+      qi k m (qN S (F 0)) (Fin.tail F)
 
-@[simp] theorem lifetime_zero {n k : ℕ} (S : Finset (Assignment n)) (F : Formula n k 0) :
-    lifetime k 0 S F = 0 := rfl
+@[simp] theorem lifetime_zero {n k : ℕ} (S : Finset (qA n)) (F : Formula n k 0) :
+    qi k 0 S F = 0 := rfl
 
-@[simp] theorem lifetime_cons {n k m : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k)
-    (F : Formula n k m) : lifetime k (m + 1) S (Fin.cons C F) =
-      alive (addClause S C) + lifetime k m (addClause S C) F := rfl
+@[simp] theorem lifetime_cons {n k m : ℕ} (S : Finset (qA n)) (C : qB n k)
+    (F : Formula n k m) : qi k (m + 1) S (Fin.cons C F) =
+      alive (qN S C) + qi k m (qN S C) F := rfl
 
-@[simp] theorem lifetime_empty {n k m : ℕ} (F : Formula n k m) : lifetime k m ∅ F = 0 := by
+@[simp] theorem lifetime_empty {n k m : ℕ} (F : Formula n k m) : qi k m ∅ F = 0 := by
   induction m with
   | zero => rfl
-  | succ m ih => simp [lifetime, ih]
+  | succ m ih => simp [qi, ih]
 
-theorem lifetime_nonneg {n k m : ℕ} (S : Finset (Assignment n)) (F : Formula n k m) :
-    0 ≤ lifetime k m S F := by
+theorem lifetime_nonneg {n k m : ℕ} (S : Finset (qA n)) (F : Formula n k m) :
+    0 ≤ qi k m S F := by
   induction m generalizing S with
   | zero => exact le_rfl
   | succ m ih => exact add_nonneg (alive_nonneg _) (ih _ _)
 
-theorem lifetime_le {n k m : ℕ} (S : Finset (Assignment n)) (F : Formula n k m) :
-    lifetime k m S F ≤ m := by
+theorem lifetime_le {n k m : ℕ} (S : Finset (qA n)) (F : Formula n k m) :
+    qi k m S F ≤ m := by
   induction m generalizing S with
-  | zero => simp [lifetime]
+  | zero => simp [qi]
   | succ m ih =>
-    simp only [lifetime, Nat.cast_add, Nat.cast_one]
-    linarith [alive_le_one (addClause S (F 0)), ih (addClause S (F 0)) (Fin.tail F)]
+    simp only [qi, Nat.cast_add, Nat.cast_one]
+    linarith [alive_le_one (qN S (F 0)), ih (qN S (F 0)) (Fin.tail F)]
 
-theorem lifetime_mono {n k m : ℕ} {S T : Finset (Assignment n)} (hST : S ⊆ T)
-    (F : Formula n k m) : lifetime k m S F ≤ lifetime k m T F := by
+theorem lifetime_mono {n k m : ℕ} {S T : Finset (qA n)} (hST : S ⊆ T)
+    (F : Formula n k m) : qi k m S F ≤ qi k m T F := by
   induction m generalizing S T with
   | zero => exact le_rfl
   | succ m ih =>
     exact add_le_add (alive_mono (addClause_mono hST (F 0)))
       (ih (addClause_mono hST (F 0)) (Fin.tail F))
 
-def lifetimeMean {n : ℕ} (k m : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  uniformMean (lifetime k m S)
+def qs {n : ℕ} (k m : ℕ) (S : Finset (qA n)) : ℝ :=
+  qC (qi k m S)
 
-def lifetimeVariance {n : ℕ} (k m : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  uniformVariance (lifetime k m S)
+def lifetimeVariance {n : ℕ} (k m : ℕ) (S : Finset (qA n)) : ℝ :=
+  qk (qi k m S)
 
-theorem lifetimeMean_succ {n k m : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    lifetimeMean k (m + 1) S = clauseAverage k (fun T => alive T + lifetimeMean k m T) S := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  unfold lifetimeMean
-  rw [uniformMean_fin_succ]
-  simp only [lifetime_cons, uniformMean_add, uniformMean_const]
-  simp only [clauseAverage, uniformMean_add]
+theorem lifetimeMean_succ {n k m : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    qs k (m + 1) S = qE k (fun T => alive T + qs k m T) S := by
+  let : Nonempty (qB n k) := qP hkn
+  unfold qs
+  rw [qx]
+  simp only [lifetime_cons, zP, qT]
+  simp only [qE, zP]
 
 theorem clauseAverage_sum {n k : ℕ} {ι : Type*} (s : Finset ι)
-    (f : ι → Finset (Assignment n) → ℝ) (S : Finset (Assignment n)) :
-    clauseAverage k (fun T => ∑ i ∈ s, f i T) S =
-      ∑ i ∈ s, clauseAverage k (f i) S := uniformMean_sum s _
+    (f : ι → Finset (qA n) → ℝ) (S : Finset (qA n)) :
+    qE k (fun T => ∑ i ∈ s, f i T) S =
+      ∑ i ∈ s, qE k (f i) S := uniformMean_sum s _
 
-theorem lifetimeMean_eq_sum {n k m : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    lifetimeMean k m S = ∑ j ∈ Finset.range m, survival k (j + 1) S := by
+theorem lifetimeMean_eq_sum {n k m : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    qs k m S = ∑ j ∈ Finset.range m, qa k (j + 1) S := by
   induction m generalizing S with
   | zero => exact uniformMean_zero
   | succ m ih =>
     rw [lifetimeMean_succ hkn]
-    have hfun : (fun T : Finset (Assignment n) => alive T + lifetimeMean k m T) =
-        fun T => ∑ j ∈ Finset.range (m + 1), survival k j T := by
+    have hfun : (fun T : Finset (qA n) => alive T + qs k m T) =
+        fun T => ∑ j ∈ Finset.range (m + 1), qa k j T := by
       funext T
       rw [Finset.sum_range_succ', ih, survival_zero]
       ring
@@ -2118,32 +2118,32 @@ theorem lifetimeMean_eq_sum {n k m : ℕ} (hkn : k ≤ n) (S : Finset (Assignmen
     intro j _
     exact clauseAverage_survival S
 
-def killingChance {n : ℕ} (k : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  alive S - survival k 1 S
+def qm {n : ℕ} (k : ℕ) (S : Finset (qA n)) : ℝ :=
+  alive S - qa k 1 S
 
-theorem killingChance_nonneg {n k : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    0 ≤ killingChance k S := by
+theorem killingChance_nonneg {n k : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    0 ≤ qm k S := by
   have h := survival_antitone hkn S (Nat.zero_le 1)
   exact sub_nonneg.mpr h
 
-theorem killingChance_le_one {n k : ℕ} (S : Finset (Assignment n)) : killingChance k S ≤ 1 := by
-  unfold killingChance
+theorem killingChance_le_one {n k : ℕ} (S : Finset (qA n)) : qm k S ≤ 1 := by
+  unfold qm
   linarith [alive_le_one S, survival_nonneg (k := k) (m := 1) S]
 
-theorem killingChance_eq_mean {n k : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    killingChance k S = uniformMean (fun C : ProperClause n k => alive S - alive (addClause S C)) := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  rw [uniformMean_sub, uniformMean_const]
+theorem killingChance_eq_mean {n k : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    qm k S = qC (fun C : qB n k => alive S - alive (qN S C)) := by
+  let : Nonempty (qB n k) := qP hkn
+  rw [zZ, qT]
   rfl
 
-theorem killingChance_eq_probability {n k : ℕ} (hkn : k ≤ n) {S : Finset (Assignment n)}
+theorem killingChance_eq_probability {n k : ℕ} (hkn : k ≤ n) {S : Finset (qA n)}
     (hS : S.Nonempty) :
-    killingChance k S = uniformProbability (fun C : ProperClause n k => KillsSolutions S C) := by
+    qm k S = uniformProbability (fun C : qB n k => zF S C) := by
   rw [singleUNSAT_eq hkn]
-  simp [killingChance, alive, hS]
+  simp [qm, alive, hS]
 
-theorem survival_le_geometric {n k d : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    survival k d S ≤ (1 - killingChance k S) ^ d := by
+theorem survival_le_geometric {n k d : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    qa k d S ≤ (1 - qm k S) ^ d := by
   by_cases hS : S.Nonempty
   · have h := blockUNSAT_lower (g := d) hkn S
     rw [blockUNSAT_eq hkn, ← killingChance_eq_probability hkn hS] at h
@@ -2153,83 +2153,83 @@ theorem survival_le_geometric {n k d : ℕ} (hkn : k ≤ n) (S : Finset (Assignm
     rw [survival_empty]
     exact pow_nonneg (sub_nonneg.mpr (killingChance_le_one ∅)) _
 
-def insertionDelay {n : ℕ} (k m : ℕ) (S : Finset (Assignment n))
-    (C : ProperClause n k) (F : Formula n k m) : ℝ :=
-  (alive S + lifetime k m S F) - (alive (addClause S C) + lifetime k m (addClause S C) F)
+def qy {n : ℕ} (k m : ℕ) (S : Finset (qA n))
+    (C : qB n k) (F : Formula n k m) : ℝ :=
+  (alive S + qi k m S F) - (alive (qN S C) + qi k m (qN S C) F)
 
-def insertionSecond {n : ℕ} (k m : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  uniformMean (fun C : ProperClause n k => uniformMean (fun F : Formula n k m =>
-    insertionDelay k m S C F ^ 2))
+def za {n : ℕ} (k m : ℕ) (S : Finset (qA n)) : ℝ :=
+  qC (fun C : qB n k => qC (fun F : Formula n k m =>
+    qy k m S C F ^ 2))
 
-theorem insertionDelay_zero {n k : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k)
-    (F : Formula n k 0) : insertionDelay k 0 S C F = alive S - alive (addClause S C) := by
-  simp [insertionDelay]
+theorem insertionDelay_zero {n k : ℕ} (S : Finset (qA n)) (C : qB n k)
+    (F : Formula n k 0) : qy k 0 S C F = alive S - alive (qN S C) := by
+  simp [qy]
 
-theorem insertionDelay_cons {n k m : ℕ} (S : Finset (Assignment n)) (C D : ProperClause n k)
-    (F : Formula n k m) : insertionDelay k (m + 1) S C (Fin.cons D F) =
-      alive S - alive (addClause S C) + insertionDelay k m (addClause S D) C F := by
-  simp only [insertionDelay, lifetime_cons, addClause_comm S C D]
+theorem insertionDelay_cons {n k m : ℕ} (S : Finset (qA n)) (C D : qB n k)
+    (F : Formula n k m) : qy k (m + 1) S C (Fin.cons D F) =
+      alive S - alive (qN S C) + qy k m (qN S D) C F := by
+  simp only [qy, lifetime_cons, addClause_comm S C D]
   ring
 
-theorem pivot_sq {n k : ℕ} (S : Finset (Assignment n)) (C : ProperClause n k) :
-    (alive S - alive (addClause S C)) ^ 2 = alive S - alive (addClause S C) := by
+theorem pivot_sq {n k : ℕ} (S : Finset (qA n)) (C : qB n k) :
+    (alive S - alive (qN S C)) ^ 2 = alive S - alive (qN S C) := by
   have hsub := alive_mono (addClause_subset S C)
   unfold alive at hsub ⊢
   split_ifs at hsub ⊢ <;> norm_num at *
 
-theorem insertionDelay_cross {n k m : ℕ} {S T : Finset (Assignment n)} (hTS : T ⊆ S)
-    (C : ProperClause n k) (F : Formula n k m) :
-    (alive S - alive (addClause S C)) * insertionDelay k m T C F =
-      (alive S - alive (addClause S C)) * (alive T + lifetime k m T F) := by
-  by_cases hzero : alive S - alive (addClause S C) = 0
+theorem insertionDelay_cross {n k m : ℕ} {S T : Finset (qA n)} (hTS : T ⊆ S)
+    (C : qB n k) (F : Formula n k m) :
+    (alive S - alive (qN S C)) * qy k m T C F =
+      (alive S - alive (qN S C)) * (alive T + qi k m T F) := by
+  by_cases hzero : alive S - alive (qN S C) = 0
   · rw [hzero, zero_mul, zero_mul]
-  · have he : addClause S C = ∅ := by
+  · have he : qN S C = ∅ := by
       by_contra hn
       have hSC := Finset.nonempty_iff_ne_empty.mpr hn
       have hS := hSC.mono (addClause_subset S C)
       simp [alive, hSC, hS] at hzero
-    have hf : addClause T C = ∅ := Finset.subset_empty.mp (by
+    have hf : qN T C = ∅ := Finset.subset_empty.mp (by
       rw [← he]
       exact addClause_mono hTS C)
-    simp [insertionDelay, hf]
+    simp [qy, hf]
 
-theorem insertionDelay_cons_sq {n k m : ℕ} (S : Finset (Assignment n)) (C D : ProperClause n k)
-    (F : Formula n k m) : insertionDelay k (m + 1) S C (Fin.cons D F) ^ 2 =
-      insertionDelay k m (addClause S D) C F ^ 2 + (alive S - alive (addClause S C)) +
-      2 * (alive S - alive (addClause S C)) *
-        (alive (addClause S D) + lifetime k m (addClause S D) F) := by
+theorem insertionDelay_cons_sq {n k m : ℕ} (S : Finset (qA n)) (C D : qB n k)
+    (F : Formula n k m) : qy k (m + 1) S C (Fin.cons D F) ^ 2 =
+      qy k m (qN S D) C F ^ 2 + (alive S - alive (qN S C)) +
+      2 * (alive S - alive (qN S C)) *
+        (alive (qN S D) + qi k m (qN S D) F) := by
   rw [insertionDelay_cons]
   have h := insertionDelay_cross (addClause_subset S D) C F
   have hs := pivot_sq S C
   nlinarith [hs, h]
 
-theorem insertionSecond_zero {n k : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    insertionSecond k 0 S = killingChance k S := by
+theorem insertionSecond_zero {n k : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    za k 0 S = qm k S := by
   rw [killingChance_eq_mean hkn]
-  unfold insertionSecond
-  apply uniformMean_congr
+  unfold za
+  apply qU
   intro C
-  simp only [insertionDelay_zero, pivot_sq, uniformMean_const]
+  simp only [insertionDelay_zero, pivot_sq, qT]
 
-theorem insertionSecond_succ {n k m : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    insertionSecond k (m + 1) S = clauseAverage k (insertionSecond k m) S +
-      killingChance k S * (1 + 2 * lifetimeMean k (m + 1) S) := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  unfold insertionSecond
-  simp_rw [uniformMean_fin_succ, insertionDelay_cons_sq, uniformMean_add,
-    uniformMean_const_mul, uniformMean_const]
-  rw [uniformMean_comm (fun C D => uniformMean
-    (fun F : Formula n k m => insertionDelay k m (addClause S D) C F ^ 2))]
+theorem insertionSecond_succ {n k m : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    za k (m + 1) S = qE k (za k m) S +
+      qm k S * (1 + 2 * qs k (m + 1) S) := by
+  let : Nonempty (qB n k) := qP hkn
+  unfold za
+  simp_rw [qx, insertionDelay_cons_sq, zP,
+    qg, qT]
+  rw [uniformMean_comm (fun C D => qC
+    (fun F : Formula n k m => qy k m (qN S D) C F ^ 2))]
   rw [← killingChance_eq_mean hkn]
-  have hmean : (uniformMean fun D : ProperClause n k =>
-      alive (addClause S D) + uniformMean (lifetime k m (addClause S D))) =
-      lifetimeMean k (m + 1) S := (lifetimeMean_succ hkn S).symm
-  simp_rw [uniformMean_add, uniformMean_const]
-  simp only [uniformMean_add] at hmean
+  have hmean : (qC fun D : qB n k =>
+      alive (qN S D) + qC (qi k m (qN S D))) =
+      qs k (m + 1) S := (lifetimeMean_succ hkn S).symm
+  simp_rw [zP, qT]
+  simp only [zP] at hmean
   rw [hmean]
-  simp only [uniformMean_mul_const, uniformMean_const_mul,
+  simp only [zv, qg,
     ← killingChance_eq_mean hkn]
-  dsimp only [clauseAverage]
+  dsimp only [qE]
   ring
 
 theorem killing_geometric_sum {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (t : ℕ) :
@@ -2247,259 +2247,259 @@ theorem killing_geometric_sum {q : ℝ} (hq0 : 0 ≤ q) (hq1 : q ≤ 1) (t : ℕ
   · rw [hgeom]
     linarith [pow_nonneg (sub_nonneg.mpr hq1) t]
 
-def truncatedKilling {n : ℕ} (k M : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  min ((M : ℝ) * killingChance k S) 1
+def qn {n : ℕ} (k M : ℕ) (S : Finset (qA n)) : ℝ :=
+  min ((M : ℝ) * qm k S) 1
 
 theorem pivotal_local_bound {n k m M : ℕ} (hkn : k ≤ n) (hm : m + 1 ≤ M)
-    (S : Finset (Assignment n)) :
-    killingChance k S * (1 + 2 * lifetimeMean k m S) ≤ 2 * truncatedKilling k M S := by
+    (S : Finset (qA n)) :
+    qm k S * (1 + 2 * qs k m S) ≤ 2 * qn k M S := by
   have hq0 := killingChance_nonneg hkn S
   have hq1 := killingChance_le_one (k := k) S
-  have hsum : 1 + lifetimeMean k m S ≤
-      ∑ j ∈ Finset.range (m + 1), (1 - killingChance k S)^j := by
+  have hsum : 1 + qs k m S ≤
+      ∑ j ∈ Finset.range (m + 1), (1 - qm k S)^j := by
     rw [lifetimeMean_eq_sum hkn, Finset.sum_range_succ']
     simp only [pow_zero]
     simpa only [add_comm] using add_le_add_left
       (Finset.sum_le_sum (fun j (_ : j ∈ Finset.range m) =>
         survival_le_geometric (d := j + 1) hkn S)) 1
   have hgeom := killing_geometric_sum hq0 hq1 (m + 1)
-  have hmin : min (((m + 1 : ℕ) : ℝ) * killingChance k S) 1 ≤ truncatedKilling k M S := by
+  have hmin : min (((m + 1 : ℕ) : ℝ) * qm k S) 1 ≤ qn k M S := by
     exact min_le_min (mul_le_mul_of_nonneg_right (by exact_mod_cast hm) hq0) le_rfl
   have hh := mul_le_mul_of_nonneg_left hsum hq0
   nlinarith
 
-def occupation {n : ℕ} (k : ℕ) (f : Finset (Assignment n) → ℝ) :
-    ℕ → Finset (Assignment n) → ℝ
+def qp {n : ℕ} (k : ℕ) (f : Finset (qA n) → ℝ) :
+    ℕ → Finset (qA n) → ℝ
   | 0, _ => 0
-  | m + 1, S => f S + clauseAverage k (occupation k f m) S
+  | m + 1, S => f S + qE k (qp k f m) S
 
-theorem occupation_eq_sum {n k m : ℕ} (f : Finset (Assignment n) → ℝ)
-    (S : Finset (Assignment n)) :
-    occupation k f m S = ∑ j ∈ Finset.range m, ((clauseAverage k)^[j] f) S := by
+theorem occupation_eq_sum {n k m : ℕ} (f : Finset (qA n) → ℝ)
+    (S : Finset (qA n)) :
+    qp k f m S = ∑ j ∈ Finset.range m, ((qE k)^[j] f) S := by
   induction m generalizing S with
-  | zero => simp [occupation]
+  | zero => simp [qp]
   | succ m ih =>
-    simp only [occupation]
-    have he : occupation k f m = fun T => ∑ j ∈ Finset.range m, ((clauseAverage k)^[j] f) T :=
+    simp only [qp]
+    have he : qp k f m = fun T => ∑ j ∈ Finset.range m, ((qE k)^[j] f) T :=
       funext ih
     rw [he, clauseAverage_sum, Finset.sum_range_succ']
     simp only [Function.iterate_succ_apply', Function.iterate_zero, id_eq]
     ring
 
-theorem occupation_nonneg {n k m : ℕ} {f : Finset (Assignment n) → ℝ}
-    (hf : ∀ S, 0 ≤ f S) (S : Finset (Assignment n)) : 0 ≤ occupation k f m S := by
+theorem occupation_nonneg {n k m : ℕ} {f : Finset (qA n) → ℝ}
+    (hf : ∀ S, 0 ≤ f S) (S : Finset (qA n)) : 0 ≤ qp k f m S := by
   induction m generalizing S with
   | zero => exact le_rfl
-  | succ m ih => exact add_nonneg (hf S) (uniformMean_nonneg (fun C => ih _))
+  | succ m ih => exact add_nonneg (hf S) (zi (fun C => ih _))
 
 theorem insertionSecond_le_occupation {n k m M : ℕ} (hkn : k ≤ n) (hm : m + 1 ≤ M)
-    (S : Finset (Assignment n)) :
-    insertionSecond k m S ≤ 2 * occupation k (truncatedKilling k M) (m + 1) S := by
+    (S : Finset (qA n)) :
+    za k m S ≤ 2 * qp k (qn k M) (m + 1) S := by
   induction m generalizing S with
   | zero =>
     rw [insertionSecond_zero hkn]
     have hp := pivotal_local_bound (m := 0) hkn hm S
-    simpa [occupation, clauseAverage, uniformMean_zero, lifetimeMean, lifetime, uniformMean] using hp
+    simpa [qp, qE, uniformMean_zero, qs, qi, qC] using hp
   | succ m ih =>
-    rw [insertionSecond_succ hkn, occupation]
+    rw [insertionSecond_succ hkn, qp]
     have hp := pivotal_local_bound (m := m + 1) hkn hm S
     have havg := clauseAverage_mono (k := k) (fun T => ih (by omega) T) S
-    change clauseAverage k (insertionSecond k m) S ≤
-      uniformMean (fun C : ProperClause n k => 2 * occupation k (truncatedKilling k M) (m + 1)
-        (addClause S C)) at havg
-    rw [uniformMean_const_mul] at havg
-    change clauseAverage k (insertionSecond k m) S ≤
-      2 * clauseAverage k (occupation k (truncatedKilling k M) (m + 1)) S at havg
+    change qE k (za k m) S ≤
+      qC (fun C : qB n k => 2 * qp k (qn k M) (m + 1)
+        (qN S C)) at havg
+    rw [qg] at havg
+    change qE k (za k m) S ≤
+      2 * qE k (qp k (qn k M) (m + 1)) S at havg
     linarith
 
 theorem uniformVariance_const_add {α : Type*} [Fintype α] [Nonempty α]
-    (f : α → ℝ) (c : ℝ) : uniformVariance (fun a => c + f a) = uniformVariance f := by
-  unfold uniformVariance
-  rw [uniformMean_add, uniformMean_const]
-  apply uniformMean_congr
+    (f : α → ℝ) (c : ℝ) : qk (fun a => c + f a) = qk f := by
+  unfold qk
+  rw [zP, qT]
+  apply qU
   intro a
   congr 1
   ring
 
 theorem uniformVariance_product {α β : Type*} [Fintype α] [Fintype β]
     [Nonempty α] [Nonempty β] (f : α → β → ℝ) :
-    uniformVariance (fun p : α × β => f p.1 p.2) =
-      uniformMean (fun a => uniformVariance (f a)) +
-        uniformVariance (fun a => uniformMean (f a)) := by
-  simp only [uniformVariance_eq, uniformMean_prod, uniformMean_sub]
+    qk (fun p : α × β => f p.1 p.2) =
+      qC (fun a => qk (f a)) +
+        qk (fun a => qC (f a)) := by
+  simp only [uniformVariance_eq, uniformMean_prod, zZ]
   ring
 
 theorem uniformVariance_fin_succ {α : Type*} [Fintype α] [Nonempty α] {m : ℕ}
     (f : (Fin (m + 1) → α) → ℝ) :
-    uniformVariance f = uniformMean (fun C => uniformVariance (fun F : Fin m → α =>
-      f (Fin.cons C F))) + uniformVariance (fun C => uniformMean (fun F : Fin m → α =>
+    qk f = qC (fun C => qk (fun F : Fin m → α =>
+      f (Fin.cons C F))) + qk (fun C => qC (fun F : Fin m → α =>
       f (Fin.cons C F))) := by
-  simp only [uniformVariance_eq, uniformMean_fin_succ, uniformMean_sub]
+  simp only [uniformVariance_eq, qx, zZ]
   ring
 
-theorem lifetimeVariance_succ_le {n k m : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
+theorem lifetimeVariance_succ_le {n k m : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
     lifetimeVariance k (m + 1) S ≤
-      clauseAverage k (lifetimeVariance k m) S + insertionSecond k m S := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
+      qE k (lifetimeVariance k m) S + za k m S := by
+  let : Nonempty (qB n k) := qP hkn
   unfold lifetimeVariance
   rw [uniformVariance_fin_succ]
   simp only [lifetime_cons, uniformVariance_const_add]
   apply add_le_add le_rfl
-  let c := alive S + lifetimeMean k m S
+  let c := alive S + qs k m S
   calc
-    _ ≤ uniformMean (fun C : ProperClause n k =>
-        (uniformMean (fun F : Formula n k m =>
-          alive (addClause S C) + lifetime k m (addClause S C) F) - c)^2) :=
+    _ ≤ qC (fun C : qB n k =>
+        (qC (fun F : Formula n k m =>
+          alive (qN S C) + qi k m (qN S C) F) - c)^2) :=
         uniformVariance_le_sq_dist _ c
-    _ ≤ insertionSecond k m S := by
-      apply uniformMean_mono
+    _ ≤ za k m S := by
+      apply qj
       intro C
-      have h := uniformMean_sq_ge (fun F : Formula n k m => insertionDelay k m S C F)
-      have he : uniformMean (fun F : Formula n k m => insertionDelay k m S C F) =
-          c - uniformMean (fun F : Formula n k m =>
-            alive (addClause S C) + lifetime k m (addClause S C) F) := by
-        simp only [insertionDelay, uniformMean_sub, uniformMean_add, uniformMean_const,
-          c, lifetimeMean]
+      have h := uniformMean_sq_ge (fun F : Formula n k m => qy k m S C F)
+      have he : qC (fun F : Formula n k m => qy k m S C F) =
+          c - qC (fun F : Formula n k m =>
+            alive (qN S C) + qi k m (qN S C) F) := by
+        simp only [qy, zZ, zP, qT,
+          c, qs]
       rw [he] at h
       nlinarith
 
-theorem clauseAverage_const_mul {n k : ℕ} (c : ℝ) (f : Finset (Assignment n) → ℝ)
-    (S : Finset (Assignment n)) :
-    clauseAverage k (fun T => c * f T) S = c * clauseAverage k f S :=
-  uniformMean_const_mul c _
+theorem clauseAverage_const_mul {n k : ℕ} (c : ℝ) (f : Finset (qA n) → ℝ)
+    (S : Finset (qA n)) :
+    qE k (fun T => c * f T) S = c * qE k f S :=
+  qg c _
 
 theorem lifetimeVariance_le_occupation {n k m M : ℕ} (hkn : k ≤ n) (hm : m ≤ M)
-    (S : Finset (Assignment n)) :
-    lifetimeVariance k m S ≤ 2 * m * occupation k (truncatedKilling k M) m S := by
+    (S : Finset (qA n)) :
+    lifetimeVariance k m S ≤ 2 * m * qp k (qn k M) m S := by
   induction m generalizing S with
-  | zero => simp [lifetimeVariance, lifetime, uniformVariance, uniformMean]
+  | zero => simp [lifetimeVariance, qi, qk, qC]
   | succ m ih =>
     have hv := lifetimeVariance_succ_le (m := m) hkn S
     have hi := insertionSecond_le_occupation hkn hm S
     have havg := clauseAverage_mono (k := k) (fun T => ih (by omega) T) S
     rw [clauseAverage_const_mul] at havg
-    have hq : 0 ≤ truncatedKilling k M S :=
+    have hq : 0 ≤ qn k M S :=
       le_min (mul_nonneg (Nat.cast_nonneg _) (killingChance_nonneg hkn S)) zero_le_one
-    have he : occupation k (truncatedKilling k M) (m + 1) S =
-        truncatedKilling k M S + clauseAverage k (occupation k (truncatedKilling k M) m) S := rfl
+    have he : qp k (qn k M) (m + 1) S =
+        qn k M S + qE k (qp k (qn k M) m) S := rfl
     simp only [Nat.cast_add, Nat.cast_one]
     nlinarith [mul_nonneg (Nat.cast_nonneg m : (0 : ℝ) ≤ m) hq]
 
 theorem killingChance_eq_killingProbability {n k : ℕ} (hkn : k ≤ n)
-    (S : Finset (Assignment n)) : killingChance k S = killingProbability k S := by
+    (S : Finset (qA n)) : qm k S = killingProbability k S := by
   by_cases hS : S.Nonempty
   · rw [killingChance_eq_probability hkn hS]
     simp [killingProbability, hS]
   · have he : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
     subst S
-    simp [killingChance]
+    simp [qm]
 
-def forcedFraction {n : ℕ} (S : Finset (Assignment n)) : ℝ :=
-  ((forcedVariables S).card : ℝ) / n
+def qZ {n : ℕ} (S : Finset (qA n)) : ℝ :=
+  ((qF S).card : ℝ) / n
 
-theorem forcedFraction_nonneg {n : ℕ} (S : Finset (Assignment n)) : 0 ≤ forcedFraction S := by
-  unfold forcedFraction
+theorem forcedFraction_nonneg {n : ℕ} (S : Finset (qA n)) : 0 ≤ qZ S := by
+  unfold qZ
   positivity
 
-theorem forcedFraction_le_one {n : ℕ} (S : Finset (Assignment n)) : forcedFraction S ≤ 1 := by
+theorem forcedFraction_le_one {n : ℕ} (S : Finset (qA n)) : qZ S ≤ 1 := by
   by_cases hn : n = 0
-  · simp [forcedFraction, hn]
-  · rw [forcedFraction, div_le_one (by exact_mod_cast Nat.pos_of_ne_zero hn)]
-    exact_mod_cast (show (forcedVariables S).card ≤ n by simpa using Finset.card_le_univ (forcedVariables S))
+  · simp [qZ, hn]
+  · rw [qZ, div_le_one (by exact_mod_cast Nat.pos_of_ne_zero hn)]
+    exact_mod_cast (show (qF S).card ≤ n by simpa using Finset.card_le_univ (qF S))
 
 theorem killingChance_le_forced_pow {n k : ℕ} (hk : 0 < k) (hkn : k ≤ n)
-    (S : Finset (Assignment n)) : killingChance k S ≤ forcedFraction S ^ k := by
+    (S : Finset (qA n)) : qm k S ≤ qZ S ^ k := by
   rw [killingChance_eq_killingProbability hkn, killingProbability_eq hk]
   have hn : 0 < n := lt_of_lt_of_le hk hkn
-  have hbn : (forcedVariables S).card ≤ n := by simpa using Finset.card_le_univ (forcedVariables S)
+  have hbn : (qF S).card ≤ n := by simpa using Finset.card_le_univ (qF S)
   have h := killFraction_le_pow hbn hkn hn
   apply h.trans
   apply pow_le_pow_left₀ (by positivity)
-  unfold forcedFraction
+  unfold qZ
   apply div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by exact_mod_cast hn)
   linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
 
 theorem truncatedKilling_le_forced {n k M : ℕ} {L : ℝ}
     (hk : 0 < k) (hkn : k ≤ n) (hL : 1 ≤ L) (hM : (M : ℝ) ≤ L * n)
-    (S : Finset (Assignment n)) :
-    truncatedKilling k M S ≤ L * replacementScale n k * forcedFraction S := by
+    (S : Finset (qA n)) :
+    qn k M S ≤ L * qH n k * qZ S := by
   have hn : 0 < n := lt_of_lt_of_le hk hkn
-  have ha := replacementScale_pos (k := k) hn
+  have ha := zI (k := k) hn
   have hr := forcedFraction_nonneg S
-  have ht : 0 ≤ replacementScale n k * forcedFraction S := mul_nonneg ha.le hr
-  by_cases hsmall : replacementScale n k * forcedFraction S ≤ 1
+  have ht : 0 ≤ qH n k * qZ S := mul_nonneg ha.le hr
+  by_cases hsmall : qH n k * qZ S ≤ 1
   · calc
-      truncatedKilling k M S ≤ (M : ℝ) * killingChance k S := min_le_left _ _
-      _ ≤ (L * n) * forcedFraction S ^ k :=
+      qn k M S ≤ (M : ℝ) * qm k S := min_le_left _ _
+      _ ≤ (L * n) * qZ S ^ k :=
         mul_le_mul hM (killingChance_le_forced_pow hk hkn S)
           (killingChance_nonneg hkn S) (by positivity)
-      _ = L * (replacementScale n k * forcedFraction S)^k := by
+      _ = L * (qH n k * qZ S)^k := by
         rw [mul_pow, replacementScale_pow hn hk]
         ring
-      _ ≤ L * (replacementScale n k * forcedFraction S) := by
+      _ ≤ L * (qH n k * qZ S) := by
         apply mul_le_mul_of_nonneg_left _ (by linarith)
-        have he : (replacementScale n k * forcedFraction S)^k =
-            (replacementScale n k * forcedFraction S)^(k - 1) *
-              (replacementScale n k * forcedFraction S) := by
+        have he : (qH n k * qZ S)^k =
+            (qH n k * qZ S)^(k - 1) *
+              (qH n k * qZ S) := by
           rw [← pow_succ, Nat.sub_add_cancel hk]
         rw [he]
         exact mul_le_of_le_one_left ht (pow_le_one₀ ht hsmall)
       _ = _ := by ring
   · calc
-      truncatedKilling k M S ≤ 1 := min_le_right _ _
-      _ ≤ L * (replacementScale n k * forcedFraction S) := by
+      qn k M S ≤ 1 := min_le_right _ _
+      _ ≤ L * (qH n k * qZ S) := by
         nlinarith [mul_nonneg (sub_nonneg.mpr hL) ht]
       _ = _ := by ring
 
-theorem clauseAverage_iterate_eq_mean {n k m : ℕ} (f : Finset (Assignment n) → ℝ)
-    (S : Finset (Assignment n)) :
-    ((clauseAverage k)^[m] f) S = uniformMean (fun F : Formula n k m =>
-      f (restrictSolutions S F)) := by
+theorem clauseAverage_iterate_eq_mean {n k m : ℕ} (f : Finset (qA n) → ℝ)
+    (S : Finset (qA n)) :
+    ((qE k)^[m] f) S = qC (fun F : Formula n k m =>
+      f (qO S F)) := by
   induction m generalizing S with
   | zero =>
-    simp only [Function.iterate_zero, id_eq, restrictSolutions_zero, uniformMean_const]
+    simp only [Function.iterate_zero, id_eq, restrictSolutions_zero, qT]
   | succ m ih =>
-    rw [Function.iterate_succ_apply', uniformMean_fin_succ]
-    change uniformMean (fun C : ProperClause n k =>
-      ((clauseAverage k)^[m] f) (addClause S C)) = _
-    apply uniformMean_congr
+    rw [Function.iterate_succ_apply', qx]
+    change qC (fun C : qB n k =>
+      ((qE k)^[m] f) (qN S C)) = _
+    apply qU
     intro C
     rw [ih]
-    apply uniformMean_congr
+    apply qU
     intro F
     rw [restrictSolutions_cons]
 
 theorem occupation_forced_eq {n k m : ℕ} :
-    occupation k (forcedFraction (n := n)) m Finset.univ =
-      ∑ j ∈ Finset.range m, forcedFractionMean n k j := by
+    qp k (qZ (n := n)) m Finset.univ =
+      ∑ j ∈ Finset.range m, zX n k j := by
   rw [occupation_eq_sum]
   apply Finset.sum_congr rfl
   intro j _
   exact clauseAverage_iterate_eq_mean _ _
 
-theorem occupation_mono {n k m : ℕ} {f g : Finset (Assignment n) → ℝ}
-    (hfg : ∀ S, f S ≤ g S) (S : Finset (Assignment n)) :
-    occupation k f m S ≤ occupation k g m S := by
+theorem occupation_mono {n k m : ℕ} {f g : Finset (qA n) → ℝ}
+    (hfg : ∀ S, f S ≤ g S) (S : Finset (qA n)) :
+    qp k f m S ≤ qp k g m S := by
   rw [occupation_eq_sum, occupation_eq_sum]
   exact Finset.sum_le_sum fun _ _ => clauseAverage_iterate_mono hfg S
 
-theorem occupation_const_mul {n k m : ℕ} (c : ℝ) (f : Finset (Assignment n) → ℝ)
-    (S : Finset (Assignment n)) :
-    occupation k (fun T => c * f T) m S = c * occupation k f m S := by
+theorem occupation_const_mul {n k m : ℕ} (c : ℝ) (f : Finset (qA n) → ℝ)
+    (S : Finset (qA n)) :
+    qp k (fun T => c * f T) m S = c * qp k f m S := by
   induction m generalizing S with
-  | zero => simp [occupation]
+  | zero => simp [qp]
   | succ m ih =>
-    simp only [occupation]
-    have he : occupation k (fun T => c * f T) m = fun T => c * occupation k f m T := funext ih
+    simp only [qp]
+    have he : qp k (fun T => c * f T) m = fun T => c * qp k f m T := funext ih
     rw [he, clauseAverage_const_mul]
     ring
 
 theorem lifetimeVariance_forcing_bound {n k M : ℕ} {L : ℝ}
     (hk : 0 < k) (hkn : k ≤ n) (hL : 1 ≤ L) (hM : (M : ℝ) ≤ L * n) :
-    lifetimeVariance k M (Finset.univ : Finset (Assignment n)) ≤
-      (2 * M * L * replacementScale n k) *
-        ∑ j ∈ Finset.range M, forcedFractionMean n k j := by
-  have hv := lifetimeVariance_le_occupation hkn (le_refl M) (Finset.univ : Finset (Assignment n))
+    lifetimeVariance k M (Finset.univ : Finset (qA n)) ≤
+      (2 * M * L * qH n k) *
+        ∑ j ∈ Finset.range M, zX n k j := by
+  have hv := lifetimeVariance_le_occupation hkn (le_refl M) (Finset.univ : Finset (qA n))
   have ho := occupation_mono (k := k) (m := M)
     (fun S => truncatedKilling_le_forced hk hkn hL hM S) Finset.univ
   rw [occupation_const_mul, occupation_forced_eq] at ho
@@ -2528,133 +2528,133 @@ noncomputable section
 
 open scoped Classical
 
-def capMultiplier (k : ℕ) : ℕ := 2^(k + 1)
+def qG (k : ℕ) : ℕ := 2^(k + 1)
 
-def mainCap (n k : ℕ) : ℕ := capMultiplier k * n
+def mainCap (n k : ℕ) : ℕ := qG k * n
 
 def center (n k : ℕ) : ℝ :=
-  lifetimeMean k (mainCap n k) (Finset.univ : Finset (Assignment n)) / n
+  qs k (mainCap n k) (Finset.univ : Finset (qA n)) / n
 
 def varianceConstant (k : ℕ) : ℝ :=
-  2 * (capMultiplier k : ℝ)^3 * k * (2 * k + capMultiplier k + 2)
+  2 * (qG k : ℝ)^3 * k * (2 * k + qG k + 2)
 
-theorem capMultiplier_pos (k : ℕ) : 0 < capMultiplier k := by
-  unfold capMultiplier
+theorem capMultiplier_pos (k : ℕ) : 0 < qG k := by
+  unfold qG
   positivity
 
 theorem replacementBlock_le {n k : ℕ} (hn : 1 ≤ n) :
-    (replacementBlock n k : ℝ) ≤ (2 * k + 1) * replacementScale n k := by
+    (qL n k : ℝ) ≤ (2 * k + 1) * qH n k := by
   have ha := replacementScale_one_le (k := k) hn
-  have hc := Nat.ceil_lt_add_one (show 0 ≤ 2 * (k : ℝ) * replacementScale n k by positivity)
-  change (replacementBlock n k : ℝ) < 2 * k * replacementScale n k + 1 at hc
+  have hc := Nat.ceil_lt_add_one (show 0 ≤ 2 * (k : ℝ) * qH n k by positivity)
+  change (qL n k : ℝ) < 2 * k * qH n k + 1 at hc
   nlinarith
 
 theorem replacementError_mul {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
-    (n : ℝ) * replacementError n k = replacementScale n k := by
-  have ha := replacementScale_pos (k := k) hn
-  have hp : replacementScale n k ^ (k - 1) * replacementScale n k = (n : ℝ) := by
+    (n : ℝ) * qM n k = qH n k := by
+  have ha := zI (k := k) hn
+  have hp : qH n k ^ (k - 1) * qH n k = (n : ℝ) := by
     rw [← pow_succ, Nat.sub_add_cancel hk, replacementScale_pow hn hk]
-  unfold replacementError
+  unfold qM
   rw [inv_pow]
   rw [mul_inv_eq_iff_eq_mul₀ (pow_ne_zero _ (ne_of_gt ha))]
   nlinarith [hp]
 
 theorem integrated_forcing_capped {n k L : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n) :
-    ∑ j ∈ Finset.range (L * n), forcedFractionMean n k j ≤
-      ((L : ℝ) * k * (2 * k + L + 2)) * replacementScale n k := by
+    ∑ j ∈ Finset.range (L * n), zX n k j ≤
+      ((L : ℝ) * k * (2 * k + L + 2)) * qH n k := by
   have hn0 : 0 < n := by omega
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn0
   have h := integrated_forcing_finite hk hn (L * n)
-  have hpartial : (∑ j ∈ Finset.range (L * n), forcedFractionMean n k j) ≤
-      ∑ j ∈ Finset.range (L * n + 1), forcedFractionMean n k j := by
+  have hpartial : (∑ j ∈ Finset.range (L * n), zX n k j) ≤
+      ∑ j ∈ Finset.range (L * n + 1), zX n k j := by
     rw [Finset.sum_range_succ]
-    exact le_add_of_nonneg_right (uniformMean_nonneg (fun _ => by positivity))
+    exact le_add_of_nonneg_right (zi (fun _ => by positivity))
   have heps := replacementError_mul (k := k) hn0 (by omega)
   have hg := replacementBlock_le (k := k) (by omega : 1 ≤ n)
-  have ha := replacementScale_pos (k := k) hn0
+  have ha := zI (k := k) hn0
   have he0 := replacementError_nonneg n k
-  have hclean : (replacementBlock n k : ℝ) * ((L * n : ℕ) : ℝ) * ((k : ℝ) / n) +
-      ((L * n + 1 : ℕ) : ℝ) * ((L * n : ℕ) : ℝ) * ((k : ℝ) / n) * replacementError n k =
-      (L : ℝ) * k * replacementBlock n k +
-        ((L : ℝ) * n + 1) * L * k * replacementError n k := by
+  have hclean : (qL n k : ℝ) * ((L * n : ℕ) : ℝ) * ((k : ℝ) / n) +
+      ((L * n + 1 : ℕ) : ℝ) * ((L * n : ℕ) : ℝ) * ((k : ℝ) / n) * qM n k =
+      (L : ℝ) * k * qL n k +
+        ((L : ℝ) * n + 1) * L * k * qM n k := by
     simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_one]
     field_simp
   rw [hclean] at h
-  have he : replacementError n k ≤ replacementScale n k := by
+  have he : qM n k ≤ qH n k := by
     nlinarith [mul_nonneg (sub_nonneg.mpr hn1) he0]
   have hg' := mul_le_mul_of_nonneg_left hg (by positivity : (0 : ℝ) ≤ L * k)
   have he' := mul_le_mul_of_nonneg_left he (by positivity : (0 : ℝ) ≤ L * k)
-  have hp : ((L : ℝ) * n + 1) * L * k * replacementError n k =
-      (L : ℝ)^2 * k * replacementScale n k + L * k * replacementError n k := by
+  have hp : ((L : ℝ) * n + 1) * L * k * qM n k =
+      (L : ℝ)^2 * k * qH n k + L * k * qM n k := by
     nlinarith [congrArg (fun x : ℝ => (L : ℝ)^2 * k * x) heps]
   rw [hp] at h
   nlinarith
 
 theorem variance_capped {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n) :
-    lifetimeVariance k (mainCap n k) (Finset.univ : Finset (Assignment n)) ≤
-      varianceConstant k * n * replacementScale n k ^ 2 := by
-  have hL : (1 : ℝ) ≤ capMultiplier k := by exact_mod_cast capMultiplier_pos k
+    lifetimeVariance k (mainCap n k) (Finset.univ : Finset (qA n)) ≤
+      varianceConstant k * n * qH n k ^ 2 := by
+  have hL : (1 : ℝ) ≤ qG k := by exact_mod_cast capMultiplier_pos k
   have hv := lifetimeVariance_forcing_bound (n := n) (k := k) (M := mainCap n k)
-    (L := capMultiplier k) (by omega) (by omega) hL (by simp [mainCap])
-  have hf := integrated_forcing_capped (L := capMultiplier k) hk hn
+    (L := qG k) (by omega) (by omega) hL (by simp [mainCap])
+  have hf := integrated_forcing_capped (L := qG k) hk hn
   have hmul := mul_le_mul_of_nonneg_left hf
-    (show 0 ≤ 2 * (mainCap n k : ℝ) * capMultiplier k * replacementScale n k by
-      have ha := replacementScale_pos (k := k) (by omega : 0 < n)
+    (show 0 ≤ 2 * (mainCap n k : ℝ) * qG k * qH n k by
+      have ha := zI (k := k) (by omega : 0 < n)
       positivity)
   apply hv.trans
   exact hmul.trans_eq (by simp only [mainCap, Nat.cast_mul, varianceConstant]; ring)
 
 theorem uniform_chebyshev {α : Type*} [Fintype α] [Nonempty α]
     (f : α → ℝ) {t : ℝ} (ht : 0 < t) :
-    uniformProbability (fun a => t ≤ |f a - uniformMean f|) ≤ uniformVariance f / t^2 := by
-  rw [le_div_iff₀ (sq_pos_of_pos ht), uniformProbability_eq_mean, ← uniformMean_mul_const]
-  apply uniformMean_mono
+    uniformProbability (fun a => t ≤ |f a - qC f|) ≤ qk f / t^2 := by
+  rw [le_div_iff₀ (sq_pos_of_pos ht), qX, ← zv]
+  apply qj
   intro a
-  by_cases h : t ≤ |f a - uniformMean f|
+  by_cases h : t ≤ |f a - qC f|
   · simp only [if_pos h, one_mul]
-    nlinarith [sq_abs (f a - uniformMean f)]
+    nlinarith [sq_abs (f a - qC f)]
   · simp only [if_neg h, zero_mul]
     exact sq_nonneg _
 
-theorem alive_univ (n : ℕ) : alive (Finset.univ : Finset (Assignment n)) = 1 := by
+theorem alive_univ (n : ℕ) : alive (Finset.univ : Finset (qA n)) = 1 := by
   simp [alive]
 
 theorem uniformProbability_fin_succ {α : Type*} [Fintype α] {m : ℕ}
     (p : (Fin (m + 1) → α) → Prop) :
-    uniformProbability p = uniformMean (fun C : α => uniformProbability
+    uniformProbability p = qC (fun C : α => uniformProbability
       (fun F : Fin m → α => p (Fin.cons C F))) := by
-  rw [uniformProbability_eq_mean, uniformMean_fin_succ]
-  apply uniformMean_congr
+  rw [qX, qx]
+  apply qU
   intro C
-  exact (uniformProbability_eq_mean _).symm
+  exact (qX _).symm
 
 theorem lifetime_tail_probability {n k m M : ℕ} (hkn : k ≤ n) (hm : m ≤ M)
-    (S : Finset (Assignment n)) :
-    uniformProbability (fun F : Formula n k M => S.Nonempty ∧ (m : ℝ) ≤ lifetime k M S F) =
-      survival k m S := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
+    (S : Finset (qA n)) :
+    uniformProbability (fun F : Formula n k M => S.Nonempty ∧ (m : ℝ) ≤ qi k M S F) =
+      qa k m S := by
+  let : Nonempty (qB n k) := qP hkn
   induction m generalizing M S with
   | zero =>
-    rw [uniformProbability_eq_mean, survival_zero]
-    have he : (fun F : Formula n k M => if S.Nonempty ∧ (0 : ℝ) ≤ lifetime k M S F
+    rw [qX, survival_zero]
+    have he : (fun F : Formula n k M => if S.Nonempty ∧ (0 : ℝ) ≤ qi k M S F
         then (1 : ℝ) else 0) = fun _ => alive S := by
       funext F
       simp only [and_iff_left (lifetime_nonneg S F), alive]
-    simp only [Nat.cast_zero, he, uniformMean_const]
+    simp only [Nat.cast_zero, he, qT]
   | succ m ih =>
     cases M with
     | zero => omega
     | succ M =>
       rw [uniformProbability_fin_succ]
-      have he (C : ProperClause n k) (F : Formula n k M) :
-          (S.Nonempty ∧ ((m + 1 : ℕ) : ℝ) ≤ lifetime k (M + 1) S (Fin.cons C F)) ↔
-          (addClause S C).Nonempty ∧ (m : ℝ) ≤ lifetime k M (addClause S C) F := by
+      have he (C : qB n k) (F : Formula n k M) :
+          (S.Nonempty ∧ ((m + 1 : ℕ) : ℝ) ≤ qi k (M + 1) S (Fin.cons C F)) ↔
+          (qN S C).Nonempty ∧ (m : ℝ) ≤ qi k M (qN S C) F := by
         rw [lifetime_cons, Nat.cast_add, Nat.cast_one]
-        by_cases hC : (addClause S C).Nonempty
+        by_cases hC : (qN S C).Nonempty
         · have hS : S.Nonempty := hC.mono (addClause_subset S C)
           simp only [hS, hC, alive, ite_true, true_and]
           constructor <;> intro h <;> linarith
-        · have hempty : addClause S C = ∅ := Finset.not_nonempty_iff_eq_empty.mp hC
+        · have hempty : qN S C = ∅ := Finset.not_nonempty_iff_eq_empty.mp hC
           simp only [hempty, alive_empty, lifetime_empty, add_zero, Finset.not_nonempty_empty,
             false_and]
           have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg _
@@ -2662,14 +2662,14 @@ theorem lifetime_tail_probability {n k m M : ℕ} (hkn : k ≤ n) (hm : m ≤ M)
           · rintro ⟨_, hh⟩; linarith
           · exact False.elim
       rw [survival_succ]
-      apply uniformMean_congr
+      apply qU
       intro C
-      exact (uniformProbability_congr (he C)).trans (ih (M := M) (by omega) (addClause S C))
+      exact (qz (he C)).trans (ih (M := M) (by omega) (qN S C))
 
-theorem properSATProbability_eq_lifetime_tail {n k m M : ℕ} (hkn : k ≤ n) (hm : m ≤ M) :
+theorem zC {n k m M : ℕ} (hkn : k ≤ n) (hm : m ≤ M) :
     properSATProbability n k m = uniformProbability (fun F : Formula n k M =>
-      (m : ℝ) ≤ lifetime k M Finset.univ F) := by
-  rw [properSATProbability_eq_survival, ← lifetime_tail_probability hkn hm]
+      (m : ℝ) ≤ qi k M Finset.univ F) := by
+  rw [qc, ← lifetime_tail_probability hkn hm]
   congr 1
   funext F
   simp
@@ -2678,9 +2678,9 @@ def delta (k : ℕ) : ℝ := ((k : ℝ) - 2) / (4 * k)
 
 def eta (k : ℕ) : ℝ := ((k : ℝ) - 2) / (2 * k)
 
-def fluctuationWindow (n k : ℕ) : ℝ := (n : ℝ) ^ (1 - delta k)
+def qI (n k : ℕ) : ℝ := (n : ℝ) ^ (1 - delta k)
 
-def concentrationError (n k : ℕ) : ℝ := varianceConstant k * (n : ℝ) ^ (-eta k)
+def qQ (n k : ℕ) : ℝ := varianceConstant k * (n : ℝ) ^ (-eta k)
 
 theorem delta_pos {k : ℕ} (hk : 3 ≤ k) : 0 < delta k := by
   have hk' : (3 : ℝ) ≤ k := by exact_mod_cast hk
@@ -2700,15 +2700,15 @@ theorem varianceConstant_nonneg (k : ℕ) : 0 ≤ varianceConstant k := by
   unfold varianceConstant
   positivity
 
-theorem fluctuationWindow_pos {n k : ℕ} (hn : 0 < n) : 0 < fluctuationWindow n k :=
+theorem fluctuationWindow_pos {n k : ℕ} (hn : 0 < n) : 0 < qI n k :=
   Real.rpow_pos_of_pos (by exact_mod_cast hn) _
 
-theorem concentrationError_nonneg (n k : ℕ) : 0 ≤ concentrationError n k :=
+theorem concentrationError_nonneg (n k : ℕ) : 0 ≤ qQ n k :=
   mul_nonneg (varianceConstant_nonneg k) (Real.rpow_nonneg (Nat.cast_nonneg _) _)
 
 theorem variance_window_identity {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
-    (n : ℝ) * replacementScale n k ^ 2 =
-      fluctuationWindow n k ^ 2 * (n : ℝ)^(-eta k) := by
+    (n : ℝ) * qH n k ^ 2 =
+      qI n k ^ 2 * (n : ℝ)^(-eta k) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hk' : (k : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hk
   have hexp : 1 + (1 / (k : ℝ)) * 2 = (1 - delta k) * 2 + -eta k := by
@@ -2726,63 +2726,63 @@ theorem variance_window_identity {n k : ℕ} (hn : 0 < n) (hk : 0 < k) :
 
 theorem concentration_capped {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n) :
     uniformProbability (fun F : Formula n k (mainCap n k) =>
-      fluctuationWindow n k ≤ |lifetime k (mainCap n k) Finset.univ F -
-        (n : ℝ) * center n k|) ≤ concentrationError n k := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause (by omega)
+      qI n k ≤ |qi k (mainCap n k) Finset.univ F -
+        (n : ℝ) * center n k|) ≤ qQ n k := by
+  let : Nonempty (qB n k) := qP (by omega)
   have hn0 : 0 < n := by omega
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hn0
-  have hm : (n : ℝ) * center n k = lifetimeMean k (mainCap n k) (Finset.univ : Finset (Assignment n)) := by
+  have hm : (n : ℝ) * center n k = qs k (mainCap n k) (Finset.univ : Finset (qA n)) := by
     unfold center
     field_simp
   rw [hm]
-  have h := uniform_chebyshev (lifetime k (mainCap n k) (Finset.univ : Finset (Assignment n)))
+  have h := uniform_chebyshev (qi k (mainCap n k) (Finset.univ : Finset (qA n)))
     (fluctuationWindow_pos (k := k) hn0)
   apply h.trans
   have hv := div_le_div_of_nonneg_right (variance_capped hk hn)
-    (sq_nonneg (fluctuationWindow n k))
+    (sq_nonneg (qI n k))
   apply hv.trans_eq
   have hid := variance_window_identity (k := k) hn0 (by omega)
-  unfold concentrationError
+  unfold qQ
   calc
-    _ = varianceConstant k * ((n : ℝ) * replacementScale n k^2) / fluctuationWindow n k^2 := by ring
+    _ = varianceConstant k * ((n : ℝ) * qH n k^2) / qI n k^2 := by ring
     _ = _ := by
       rw [hid]
       field_simp [ne_of_gt (fluctuationWindow_pos (k := k) hn0)]
 
 theorem center_nonneg (n k : ℕ) : 0 ≤ center n k := by
-  unfold center lifetimeMean
-  exact div_nonneg (uniformMean_nonneg (fun F => lifetime_nonneg _ F)) (Nat.cast_nonneg _)
+  unfold center qs
+  exact div_nonneg (zi (fun F => lifetime_nonneg _ F)) (Nat.cast_nonneg _)
 
 theorem center_le_capMultiplier {n k : ℕ} (hkn : k ≤ n) (hn : 0 < n) :
-    center n k ≤ capMultiplier k := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  have h := uniformMean_mono (fun F : Formula n k (mainCap n k) => lifetime_le Finset.univ F)
-  rw [uniformMean_const] at h
-  unfold center lifetimeMean
+    center n k ≤ qG k := by
+  let : Nonempty (qB n k) := qP hkn
+  have h := qj (fun F : Formula n k (mainCap n k) => lifetime_le Finset.univ F)
+  rw [qT] at h
+  unfold center qs
   rw [div_le_iff₀ (by exact_mod_cast hn : (0 : ℝ) < n)]
   simpa [mainCap] using h
 
 theorem properSATProbability_center_upper {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
     (hm : m ≤ mainCap n k)
-    (hgap : (n : ℝ) * center n k + fluctuationWindow n k ≤ m) :
-    properSATProbability n k m ≤ concentrationError n k := by
-  rw [properSATProbability_eq_lifetime_tail (by omega) hm]
+    (hgap : (n : ℝ) * center n k + qI n k ≤ m) :
+    properSATProbability n k m ≤ qQ n k := by
+  rw [zC (by omega) hm]
   apply (uniformProbability_mono (fun F hF => ?_)).trans (concentration_capped hk hn)
   exact le_trans (by linarith) (le_abs_self _)
 
 theorem properSATProbability_center_lower {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
     (hm : m ≤ mainCap n k)
-    (hgap : (m : ℝ) + fluctuationWindow n k ≤ (n : ℝ) * center n k) :
-    1 - concentrationError n k ≤ properSATProbability n k m := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause (by omega)
-  rw [properSATProbability_eq_lifetime_tail (by omega) hm]
+    (hgap : (m : ℝ) + qI n k ≤ (n : ℝ) * center n k) :
+    1 - qQ n k ≤ properSATProbability n k m := by
+  let : Nonempty (qB n k) := qP (by omega)
+  rw [zC (by omega) hm]
   have h := uniformProbability_mono (p := fun F : Formula n k (mainCap n k) =>
-    ¬ (m : ℝ) ≤ lifetime k (mainCap n k) Finset.univ F)
-    (q := fun F => fluctuationWindow n k ≤
-      |lifetime k (mainCap n k) Finset.univ F - (n : ℝ) * center n k|) (fun F hF => by
-        have hh : lifetime k (mainCap n k) Finset.univ F < m := lt_of_not_ge hF
+    ¬ (m : ℝ) ≤ qi k (mainCap n k) Finset.univ F)
+    (q := fun F => qI n k ≤
+      |qi k (mainCap n k) Finset.univ F - (n : ℝ) * center n k|) (fun F hF => by
+        have hh : qi k (mainCap n k) Finset.univ F < m := lt_of_not_ge hF
         exact le_trans (by linarith) (neg_le_abs _))
-  rw [uniformProbability_not] at h
+  rw [zM] at h
   linarith [concentration_capped hk hn]
 
 end
@@ -2807,12 +2807,12 @@ noncomputable section
 
 open scoped Classical
 
-theorem uniformProbability_exists_le {α β : Type*} [Fintype α] [Fintype β]
+theorem zg {α β : Type*} [Fintype α] [Fintype β]
     (p : α → β → Prop) :
     uniformProbability (fun a => ∃ b, p a b) ≤ ∑ b, uniformProbability (fun a => p a b) := by
-  simp only [uniformProbability_eq_mean]
+  simp only [qX]
   rw [← uniformMean_sum]
-  apply uniformMean_mono
+  apply qj
   intro a
   by_cases h : ∃ b, p a b
   · obtain ⟨b, hb⟩ := h
@@ -2836,22 +2836,22 @@ theorem uniformProbability_forall_fintype {α β : Type*} [Fintype α] [Fintype 
   rw [hc]
   simp only [Nat.card_eq_fintype_card, Fintype.card_fun, Nat.cast_pow, div_pow]
 
-@[simp] theorem forcedVariables_singleton {n : ℕ} (σ : Assignment n) :
-    forcedVariables ({σ} : Finset (Assignment n)) = Finset.univ := by
+@[simp] theorem forcedVariables_singleton {n : ℕ} (σ : qA n) :
+    qF ({σ} : Finset (qA n)) = Finset.univ := by
   ext i
-  simp [forcedVariables]
+  simp [qF]
 
-theorem randomClause_satisfies {n k : ℕ} (hkn : k ≤ n) (σ : Assignment n) :
-    uniformProbability (fun C : ProperClause n k => SatisfiesClause σ C) = 1 - (2 : ℝ)⁻¹ ^ k := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  have h := killingProbability_of_nonempty (k := k) {σ} (Finset.singleton_nonempty σ)
+theorem randomClause_satisfies {n k : ℕ} (hkn : k ≤ n) (σ : qA n) :
+    uniformProbability (fun C : qB n k => qW σ C) = 1 - (2 : ℝ)⁻¹ ^ k := by
+  let : Nonempty (qB n k) := qP hkn
+  have h := zc (k := k) {σ} (Finset.singleton_nonempty σ)
   have hc : (n.choose k : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.choose_pos hkn)
   have hp : killingProbability k {σ} =
-      uniformProbability (fun C : ProperClause n k => ¬SatisfiesClause σ C) := by
-    apply uniformProbability_congr
+      uniformProbability (fun C : qB n k => ¬qW σ C) := by
+    apply qz
     intro C
-    simp [KillsSolutions]
-  rw [hp, uniformProbability_not, forcedVariables_singleton, Finset.card_univ, Fintype.card_fin] at h
+    simp [zF]
+  rw [hp, zM, forcedVariables_singleton, Finset.card_univ, Fintype.card_fin] at h
   have hr : (n.choose k : ℝ) / ((n.choose k : ℝ) * 2^k) = (2 : ℝ)⁻¹ ^ k := by
     rw [inv_pow]
     field_simp
@@ -2860,12 +2860,12 @@ theorem randomClause_satisfies {n k : ℕ} (hkn : k ≤ n) (σ : Assignment n) :
 
 theorem first_moment_bound {n k m : ℕ} (hkn : k ≤ n) :
     properSATProbability n k m ≤ (2 : ℝ)^n * (1 - (2 : ℝ)⁻¹ ^ k)^m := by
-  change uniformProbability (fun F : Formula n k m => ∃ σ, Satisfies σ F) ≤ _
-  have h := uniformProbability_exists_le (fun F : Formula n k m => fun σ => Satisfies σ F)
-  have hσ (σ : Assignment n) :
-      uniformProbability (fun F : Formula n k m => Satisfies σ F) =
+  change uniformProbability (fun F : Formula n k m => ∃ σ, zd σ F) ≤ _
+  have h := zg (fun F : Formula n k m => fun σ => zd σ F)
+  have hσ (σ : qA n) :
+      uniformProbability (fun F : Formula n k m => zd σ F) =
         (1 - (2 : ℝ)⁻¹ ^ k)^m := by
-    change uniformProbability (fun F : Formula n k m => ∀ j, SatisfiesClause σ (F j)) = _
+    change uniformProbability (fun F : Formula n k m => ∀ j, qW σ (F j)) = _
     rw [uniformProbability_forall, randomClause_satisfies hkn]
   simp only [hσ, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_bool,
     Fintype.card_fin, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat] at h
@@ -2873,9 +2873,9 @@ theorem first_moment_bound {n k m : ℕ} (hkn : k ≤ n) :
 
 theorem uniformMean_lower_tail {α : Type*} [Fintype α] (f : α → ℝ)
     (hf : ∀ a, 0 ≤ f a) {t : ℝ} (_ht : 0 ≤ t) :
-    t * uniformProbability (fun a => t ≤ f a) ≤ uniformMean f := by
-  rw [uniformProbability_eq_mean, ← uniformMean_const_mul]
-  apply uniformMean_mono
+    t * uniformProbability (fun a => t ≤ f a) ≤ qC f := by
+  rw [qX, ← qg]
+  apply qj
   intro a
   by_cases h : t ≤ f a
   · simpa only [if_pos h, mul_one] using h
@@ -2883,36 +2883,36 @@ theorem uniformMean_lower_tail {α : Type*} [Fintype α] (f : α → ℝ)
 
 theorem uniformMean_upper_cutoff {α : Type*} [Fintype α] [Nonempty α]
     (f : α → ℝ) {M t : ℝ} (hf : ∀ a, f a ≤ M) (ht : 0 ≤ t) :
-    uniformMean f ≤ t + M * uniformProbability (fun a => t ≤ f a) := by
+    qC f ≤ t + M * uniformProbability (fun a => t ≤ f a) := by
   calc
-    _ ≤ uniformMean (fun a => t + M * if t ≤ f a then (1 : ℝ) else 0) := by
-      apply uniformMean_mono
+    _ ≤ qC (fun a => t + M * if t ≤ f a then (1 : ℝ) else 0) := by
+      apply qj
       intro a
       by_cases h : t ≤ f a
       · simp only [if_pos h, mul_one]
         linarith [hf a]
       · simp only [if_neg h, mul_zero, add_zero]
         exact le_of_not_ge h
-    _ = _ := by rw [uniformMean_add, uniformMean_const, uniformMean_const_mul,
-      ← uniformProbability_eq_mean]
+    _ = _ := by rw [zP, qT, qg,
+      ← qX]
 
 theorem center_lower_by_probability {n k m : ℕ} (hkn : k ≤ n) (hm : m ≤ mainCap n k) :
     (m : ℝ) / n * properSATProbability n k m ≤ center n k := by
-  have h := uniformMean_lower_tail (lifetime k (mainCap n k) (Finset.univ : Finset (Assignment n)))
+  have h := uniformMean_lower_tail (qi k (mainCap n k) (Finset.univ : Finset (qA n)))
     (fun F => lifetime_nonneg _ F) (show 0 ≤ (m : ℝ) by positivity)
-  rw [← properSATProbability_eq_lifetime_tail hkn hm] at h
-  unfold center lifetimeMean
+  rw [← zC hkn hm] at h
+  unfold center qs
   have hh := div_le_div_of_nonneg_right h (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
   simpa only [div_mul_eq_mul_div] using hh
 
 theorem center_upper_by_probability {n k m : ℕ} (hkn : k ≤ n) (hn : 0 < n)
     (hm : m ≤ mainCap n k) :
-    center n k ≤ (m : ℝ) / n + capMultiplier k * properSATProbability n k m := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  have h := uniformMean_upper_cutoff (lifetime k (mainCap n k) (Finset.univ : Finset (Assignment n)))
+    center n k ≤ (m : ℝ) / n + qG k * properSATProbability n k m := by
+  let : Nonempty (qB n k) := qP hkn
+  have h := uniformMean_upper_cutoff (qi k (mainCap n k) (Finset.univ : Finset (qA n)))
     (fun F => lifetime_le _ F) (show 0 ≤ (m : ℝ) by positivity)
-  rw [← properSATProbability_eq_lifetime_tail hkn hm] at h
-  unfold center lifetimeMean
+  rw [← zC hkn hm] at h
+  unfold center qs
   have hh := div_le_div_of_nonneg_right h (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
   apply hh.trans_eq
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hn
@@ -2921,9 +2921,9 @@ theorem center_upper_by_probability {n k m : ℕ} (hkn : k ≤ n) (hn : 0 < n)
 
 theorem satisfiable_of_matching {n k m : ℕ} (F : Formula n k m)
     (f : Fin m → Fin n) (hf : Function.Injective f)
-    (hmem : ∀ j, f j ∈ clauseSupport (F j)) : Satisfiable F := by
+    (hmem : ∀ j, f j ∈ qV (F j)) : Satisfiable F := by
   let b : Fin m → Bool := fun j => ((F j).val (f j)).getD false
-  let σ : Assignment n := fun i => if h : ∃ j, f j = i then b (Classical.choose h) else false
+  let σ : qA n := fun i => if h : ∃ j, f j = i then b (Classical.choose h) else false
   refine ⟨σ, fun j => ⟨f j, ?_⟩⟩
   have he : ∃ j', f j' = f j := ⟨j, rfl⟩
   have hc : Classical.choose he = j := hf (Classical.choose_spec he)
@@ -2933,28 +2933,28 @@ theorem satisfiable_of_matching {n k m : ℕ} (F : Formula n k m)
   simp [b, hv]
 
 theorem unsatisfiable_deficiency {n k m : ℕ} (F : Formula n k m) (hF : ¬Satisfiable F) :
-    ∃ J : Finset (Fin m), (J.biUnion fun j => clauseSupport (F j)).card < J.card := by
+    ∃ J : Finset (Fin m), (J.biUnion fun j => qV (F j)).card < J.card := by
   by_contra h
   push Not at h
   obtain ⟨f, hf, hmem⟩ :=
-    (Finset.all_card_le_biUnion_card_iff_exists_injective (fun j => clauseSupport (F j))).mp h
+    (Finset.all_card_le_biUnion_card_iff_exists_injective (fun j => qV (F j))).mp h
   exact hF (satisfiable_of_matching F f hf hmem)
 
-def firstMomentBase : ℝ := 2 * Real.exp (-1)
+def zu : ℝ := 2 * Real.exp (-1)
 
-theorem firstMomentBase_nonneg : 0 ≤ firstMomentBase := by
-  unfold firstMomentBase
+theorem firstMomentBase_nonneg : 0 ≤ zu := by
+  unfold zu
   positivity
 
-theorem firstMomentBase_lt_one : firstMomentBase < 1 := by
-  rw [firstMomentBase, Real.exp_neg]
+theorem firstMomentBase_lt_one : zu < 1 := by
+  rw [zu, Real.exp_neg]
   have h : (2 : ℝ) < Real.exp 1 := by
     have := Real.add_one_lt_exp (by norm_num : (1 : ℝ) ≠ 0)
     linarith
   exact (mul_inv_lt_iff₀ (Real.exp_pos 1)).mpr (by simpa using h)
 
 theorem first_moment_linear {n k : ℕ} (hkn : k ≤ n) :
-    properSATProbability n k (2^k * n) ≤ firstMomentBase^n := by
+    properSATProbability n k (2^k * n) ≤ zu^n := by
   apply (first_moment_bound hkn).trans
   have hq : 0 ≤ 1 - (2 : ℝ)⁻¹^k := by
     have := pow_le_one₀ (by norm_num : 0 ≤ (2 : ℝ)⁻¹) (by norm_num : (2 : ℝ)⁻¹ ≤ 1) (n := k)
@@ -2968,12 +2968,12 @@ theorem first_moment_linear {n k : ℕ} (hkn : k ≤ n) :
     have hk : (2 : ℝ)^k ≠ 0 := by positivity
     field_simp
   rw [he] at hp
-  simpa only [firstMomentBase, mul_pow] using mul_le_mul_of_nonneg_left hp (by positivity : (0 : ℝ) ≤ 2^n)
+  simpa only [zu, mul_pow] using mul_le_mul_of_nonneg_left hp (by positivity : (0 : ℝ) ≤ 2^n)
 
 theorem center_first_moment {n k : ℕ} (hkn : k ≤ n) (hn : 0 < n) :
-    center n k ≤ (2 : ℝ)^k + capMultiplier k * firstMomentBase^n := by
+    center n k ≤ (2 : ℝ)^k + qG k * zu^n := by
   have hm : 2^k * n ≤ mainCap n k := by
-    dsimp [mainCap, capMultiplier]
+    dsimp [mainCap, qG]
     gcongr <;> omega
   have h := center_upper_by_probability hkn hn hm
   have he : ((2^k * n : ℕ) : ℝ) / n = (2 : ℝ)^k := by
@@ -2981,7 +2981,7 @@ theorem center_first_moment {n k : ℕ} (hkn : k ≤ n) (hn : 0 < n) :
     exact mul_div_cancel_right₀ _ (by exact_mod_cast Nat.ne_of_gt hn)
   rw [he] at h
   exact h.trans (add_le_add_right (mul_le_mul_of_nonneg_left (first_moment_linear hkn)
-    (Nat.cast_nonneg (capMultiplier k) : (0 : ℝ) ≤ capMultiplier k)) _)
+    (Nat.cast_nonneg (qG k) : (0 : ℝ) ≤ qG k)) _)
 
 theorem uniformProbability_equiv {α β : Type*} [Fintype α] [Fintype β]
     (e : α ≃ β) (p : β → Prop) :
@@ -3010,7 +3010,7 @@ theorem uniformProbability_forall_mem {α β : Type*} [Fintype α] [Nonempty α]
   let e := Equiv.piEquivPiSubtypeProd (fun j => j ∈ J) (fun _ : β => α)
   calc
     _ = uniformProbability (fun f : β → α => ∀ j : ↥J, p ((e f).1 j)) :=
-      uniformProbability_congr (fun f => by simp [e])
+      qz (fun f => by simp [e])
     _ = uniformProbability (fun f : (↥J → α) × ({j : β // j ∉ J} → α) =>
         ∀ j, p (f.1 j)) := uniformProbability_equiv
           (α := β → α) (β := (↥J → α) × ({j : β // j ∉ J} → α)) e
@@ -3023,14 +3023,14 @@ theorem uniformProbability_forall_mem {α β : Type*} [Fintype α] [Nonempty α]
       simpa only [Fintype.card_coe] using h
 
 theorem uniformMean_support {n k : ℕ} (f : Finset (Fin n) → ℝ) :
-    uniformMean (fun C : ProperClause n k => f (clauseSupport C)) =
-      uniformMean (fun s : VariableSet n k => f s.val) := by
+    qC (fun C : qB n k => f (qV C)) =
+      qC (fun s : ql n k => f s.val) := by
   have he := uniformMean_equiv (properClauseEquiv n k) (fun s => f s.1.val)
-  change uniformMean (fun C : ProperClause n k => f (clauseSupport C)) = _ at he
+  change qC (fun C : qB n k => f (qV C)) = _ at he
   rw [he]
-  have hc (s : VariableSet n k) : Fintype.card (↥s.val → Bool) = 2^k := by
+  have hc (s : ql n k) : Fintype.card (↥s.val → Bool) = 2^k := by
     simp [(Finset.mem_powersetCard.mp s.property).2]
-  simp only [uniformMean, Fintype.sum_sigma, Finset.sum_const, Finset.card_univ,
+  simp only [qC, Fintype.sum_sigma, Finset.sum_const, Finset.card_univ,
     nsmul_eq_mul, Fintype.card_sigma, hc, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
   rw [← Finset.mul_sum]
   have h2 : (2 : ℝ)^k ≠ 0 := by positivity
@@ -3038,25 +3038,25 @@ theorem uniformMean_support {n k : ℕ} (f : Finset (Fin n) → ℝ) :
   field_simp
 
 theorem uniformProbability_support_subset {n k : ℕ} (T : Finset (Fin n)) :
-    uniformProbability (fun C : ProperClause n k => clauseSupport C ⊆ T) =
+    uniformProbability (fun C : qB n k => qV C ⊆ T) =
       (T.card.choose k : ℝ) / n.choose k := by
   have hm := uniformMean_support (k := k) (fun S => if S ⊆ T then (1 : ℝ) else 0)
-  have hp : uniformProbability (fun C : ProperClause n k => clauseSupport C ⊆ T) =
-      uniformProbability (fun s : VariableSet n k => s.val ⊆ T) := by
-    rw [uniformProbability_eq_mean, uniformProbability_eq_mean]
+  have hp : uniformProbability (fun C : qB n k => qV C ⊆ T) =
+      uniformProbability (fun s : ql n k => s.val ⊆ T) := by
+    rw [qX, qX]
     calc
-      _ = uniformMean (fun C : ProperClause n k =>
-          if clauseSupport C ⊆ T then (1 : ℝ) else 0) := by
-            apply uniformMean_congr
+      _ = qC (fun C : qB n k =>
+          if qV C ⊆ T then (1 : ℝ) else 0) := by
+            apply qU
             intro C
-            by_cases h : clauseSupport C ⊆ T <;> simp only [h, ite_true, ite_false]
+            by_cases h : qV C ⊆ T <;> simp only [h, ite_true, ite_false]
       _ = _ := hm
       _ = _ := by
-        apply uniformMean_congr
+        apply qU
         intro C
         by_cases h : C.val ⊆ T <;> simp only [h, ite_true, ite_false]
   rw [hp]
-  let e : {s : VariableSet n k // s.val ⊆ T} ≃ ↥(T.powersetCard k) := {
+  let e : {s : ql n k // s.val ⊆ T} ≃ ↥(T.powersetCard k) := {
     toFun := fun s => ⟨s.val.val, Finset.mem_powersetCard.mpr
       ⟨s.property, (Finset.mem_powersetCard.mp s.val.property).2⟩⟩
     invFun := fun s => ⟨⟨s.val, Finset.mem_powersetCard.mpr
@@ -3075,8 +3075,8 @@ theorem choose_quotient_le_pow {b n k : ℕ} (hbn : b ≤ n) (hkn : k ≤ n) (hn
     (by positivity : (0 : ℝ) ≤ 2^k)
   have h2 : (2 : ℝ)^k ≠ 0 := by positivity
   calc
-    _ = killFraction b n k * 2^k := by
-      unfold killFraction
+    _ = qY b n k * 2^k := by
+      unfold qY
       field_simp
     _ ≤ ((b : ℝ) / (2 * n))^k * 2^k := h
     _ = _ := by
@@ -3085,20 +3085,20 @@ theorem choose_quotient_le_pow {b n k : ℕ} (hbn : b ≤ n) (hkn : k ≤ n) (hn
       field_simp
 
 theorem clause_subset_bound {n k : ℕ} (hkn : k ≤ n) (hn : 0 < n) (T : Finset (Fin n)) :
-    uniformProbability (fun C : ProperClause n k => clauseSupport C ⊆ T) ≤
+    uniformProbability (fun C : qB n k => qV C ⊆ T) ≤
       ((T.card : ℝ) / n)^k := by
   rw [uniformProbability_support_subset]
   exact choose_quotient_le_pow (by simpa using Finset.card_le_univ T) hkn hn
 
 theorem unsatisfiable_container {n k m : ℕ} (hmn : m ≤ n) (F : Formula n k m)
     (hF : ¬Satisfiable F) :
-    ∃ t : Fin m, ∃ J : VariableSet m (t.val + 1), ∃ T : VariableSet n (t.val + 1),
-      ∀ j ∈ J.val, clauseSupport (F j) ⊆ T.val := by
+    ∃ t : Fin m, ∃ J : ql m (t.val + 1), ∃ T : ql n (t.val + 1),
+      ∀ j ∈ J.val, qV (F j) ⊆ T.val := by
   obtain ⟨J, hdef⟩ := unsatisfiable_deficiency F hF
   have ht : 0 < J.card := lt_of_le_of_lt (Nat.zero_le _) hdef
   have htm : J.card ≤ m := by simpa using Finset.card_le_univ J
   obtain ⟨T, hUT, _, hT⟩ := Finset.exists_subsuperset_card_eq
-    (Finset.subset_univ (J.biUnion fun j => clauseSupport (F j))) hdef.le
+    (Finset.subset_univ (J.biUnion fun j => qV (F j))) hdef.le
       (show J.card ≤ (Finset.univ : Finset (Fin n)).card by simpa using htm.trans hmn)
   have hts : J.card - 1 + 1 = J.card := Nat.sub_add_cancel ht
   refine ⟨⟨J.card - 1, by omega⟩,
@@ -3111,18 +3111,18 @@ theorem deficiency_union_bound {n k m : ℕ} (hkn : k ≤ n) (hn : 0 < n) (hmn :
     1 - properSATProbability n k m ≤
       ∑ t ∈ Finset.range m, (m.choose (t + 1) : ℝ) * n.choose (t + 1) *
         (((t + 1 : ℕ) : ℝ) / n)^(k * (t + 1)) := by
-  let : Nonempty (ProperClause n k) := nonempty_properClause hkn
-  let E (F : Formula n k m) (t : Fin m) (J : VariableSet m (t.val + 1))
-      (T : VariableSet n (t.val + 1)) : Prop := ∀ j ∈ J.val, clauseSupport (F j) ⊆ T.val
+  let : Nonempty (qB n k) := qP hkn
+  let E (F : Formula n k m) (t : Fin m) (J : ql m (t.val + 1))
+      (T : ql n (t.val + 1)) : Prop := ∀ j ∈ J.val, qV (F j) ⊆ T.val
   have hsat : 1 - properSATProbability n k m =
       uniformProbability (fun F : Formula n k m => ¬Satisfiable F) :=
-    (uniformProbability_not (fun F : Formula n k m => Satisfiable F)).symm
-  have hE (t : Fin m) (J : VariableSet m (t.val + 1)) (T : VariableSet n (t.val + 1)) :
+    (zM (fun F : Formula n k m => Satisfiable F)).symm
+  have hE (t : Fin m) (J : ql m (t.val + 1)) (T : ql n (t.val + 1)) :
       uniformProbability (fun F : Formula n k m => E F t J T) ≤
         (((t.val + 1 : ℕ) : ℝ) / n)^(k * (t.val + 1)) := by
     dsimp [E]
-    rw [uniformProbability_forall_mem (α := ProperClause n k) (β := Fin m) J.val
-      (fun C => clauseSupport C ⊆ T.val)]
+    rw [uniformProbability_forall_mem (α := qB n k) (β := Fin m) J.val
+      (fun C => qV C ⊆ T.val)]
     have ht := (Finset.mem_powersetCard.mp T.property).2
     have hj := (Finset.mem_powersetCard.mp J.property).2
     rw [hj]
@@ -3134,17 +3134,17 @@ theorem deficiency_union_bound {n k m : ℕ} (hkn : k ≤ n) (hn : 0 < n) (hmn :
     _ ≤ uniformProbability (fun F : Formula n k m => ∃ t, ∃ J, ∃ T, E F t J T) :=
       uniformProbability_mono (fun F hF => unsatisfiable_container hmn F hF)
     _ ≤ ∑ t : Fin m, uniformProbability (fun F : Formula n k m => ∃ J, ∃ T, E F t J T) :=
-      uniformProbability_exists_le _
-    _ ≤ ∑ t : Fin m, ∑ J : VariableSet m (t.val + 1),
-        ∑ T : VariableSet n (t.val + 1),
+      zg _
+    _ ≤ ∑ t : Fin m, ∑ J : ql m (t.val + 1),
+        ∑ T : ql n (t.val + 1),
           uniformProbability (fun F : Formula n k m => E F t J T) := by
       apply Finset.sum_le_sum
       intro t _
-      apply (uniformProbability_exists_le _).trans
+      apply (zg _).trans
       apply Finset.sum_le_sum
       intro J _
-      exact uniformProbability_exists_le _
-    _ ≤ ∑ t : Fin m, ∑ _ : VariableSet m (t.val + 1), ∑ _ : VariableSet n (t.val + 1),
+      exact zg _
+    _ ≤ ∑ t : Fin m, ∑ _ : ql m (t.val + 1), ∑ _ : ql n (t.val + 1),
         (((t.val + 1 : ℕ) : ℝ) / n)^(k * (t.val + 1)) := by
       gcongr with t _ J _ T _
       exact hE t J T
@@ -3172,24 +3172,24 @@ theorem choose_exp_bound (N t : ℕ) (ht : 0 < t) :
       exact mul_le_mul_of_nonneg_left hinv (by positivity)
     _ = _ := by rw [← mul_pow]; congr 1; ring
 
-def smallDensity : ℝ := Real.exp (-2) / 4
+def zD : ℝ := Real.exp (-2) / 4
 
-theorem smallDensity_pos : 0 < smallDensity := by unfold smallDensity; positivity
+theorem smallDensity_pos : 0 < zD := by unfold zD; positivity
 
-theorem smallDensity_le_one : smallDensity ≤ 1 := by
-  unfold smallDensity
+theorem smallDensity_le_one : zD ≤ 1 := by
+  unfold zD
   have : Real.exp (-2) ≤ 1 := Real.exp_le_one_iff.mpr (by norm_num)
   linarith
 
-theorem smallDensity_calibration : Real.exp 1 ^ 2 * smallDensity = 1 / 4 := by
-  unfold smallDensity
+theorem smallDensity_calibration : Real.exp 1 ^ 2 * zD = 1 / 4 := by
+  unfold zD
   rw [← Real.exp_nat_mul]
   norm_num
   rw [← mul_div_assoc, ← Real.exp_add]
   norm_num
 
 theorem hall_summand_bound {n k m t : ℕ} (hk : 3 ≤ k) (hn : 0 < n) (ht : 0 < t)
-    (htn : t ≤ n) (hm : (m : ℝ) ≤ smallDensity * n) :
+    (htn : t ≤ n) (hm : (m : ℝ) ≤ zD * n) :
     (m.choose t : ℝ) * n.choose t * ((t : ℝ) / n)^(k * t) ≤
       (1 / n : ℝ) * (1 / 2 : ℝ)^t := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
@@ -3211,7 +3211,7 @@ theorem hall_summand_bound {n k m t : ℕ} (hk : 3 ≤ k) (hn : 0 < n) (ht : 0 <
         rw [pow_mul, ← mul_pow, ← mul_pow]
         congr 1
         field_simp
-      _ ≤ (Real.exp 1 ^ 2 * smallDensity * ((t : ℝ) / n))^t := by
+      _ ≤ (Real.exp 1 ^ 2 * zD * ((t : ℝ) / n))^t := by
         apply pow_le_pow_left₀ (by positivity)
         gcongr
         exact (div_le_iff₀ hn0).mpr hm
@@ -3240,7 +3240,7 @@ theorem half_geometric_sum_le (m : ℕ) : ∑ t ∈ Finset.range m, (1 / 2 : ℝ
   nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) m]
 
 theorem small_density_probability_bound {n k m : ℕ} (hk : 3 ≤ k) (hkn : k ≤ n)
-    (hm : (m : ℝ) ≤ smallDensity * n) :
+    (hm : (m : ℝ) ≤ zD * n) :
     1 - (1 / n : ℝ) ≤ properSATProbability n k m := by
   have hn : 0 < n := by omega
   have hmn : m ≤ n := by
@@ -3259,45 +3259,45 @@ theorem small_density_probability_bound {n k m : ℕ} (hk : 3 ≤ k) (hkn : k �
         simpa using mul_le_mul_of_nonneg_left (half_geometric_sum_le m) (by positivity : (0 : ℝ) ≤ 1/n)
   linarith
 
-def lowerCenterBound : ℝ := smallDensity / 4
+def zj : ℝ := zD / 4
 
-theorem lowerCenterBound_pos : 0 < lowerCenterBound := div_pos smallDensity_pos (by norm_num)
+theorem lowerCenterBound_pos : 0 < zj := div_pos smallDensity_pos (by norm_num)
 
 theorem center_lower_explicit {n k : ℕ} (hk : 3 ≤ k) (hkn : k ≤ n)
-    (hn : 2 ≤ n) (hlarge : 2 ≤ smallDensity * n) : lowerCenterBound ≤ center n k := by
-  let m : ℕ := ⌊smallDensity * n⌋₊
+    (hn : 2 ≤ n) (hlarge : 2 ≤ zD * n) : zj ≤ center n k := by
+  let m : ℕ := ⌊zD * n⌋₊
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have hm : (m : ℝ) ≤ smallDensity * n := Nat.floor_le (by positivity)
+  have hm : (m : ℝ) ≤ zD * n := Nat.floor_le (by positivity)
   have hmn : m ≤ n := by
     have h := mul_le_mul_of_nonneg_right smallDensity_le_one hn0.le
     exact_mod_cast (show (m : ℝ) ≤ n from hm.trans (by simpa using h))
   have hmcap : m ≤ mainCap n k := hmn.trans (by
     unfold mainCap
-    exact Nat.le_mul_of_pos_left _ (by unfold capMultiplier; positivity))
+    exact Nat.le_mul_of_pos_left _ (by unfold qG; positivity))
   have hprob := small_density_probability_bound hk hkn hm
   have hinv : (1 / n : ℝ) ≤ 1 / 2 := by
     apply one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 2)
     exact_mod_cast hn
   have hhalf : (1 / 2 : ℝ) ≤ properSATProbability n k m := by linarith
-  have hfloor : smallDensity * n < (m : ℝ) + 1 := Nat.lt_floor_add_one _
-  have hratio : smallDensity / 2 ≤ (m : ℝ) / n := by
+  have hfloor : zD * n < (m : ℝ) + 1 := Nat.lt_floor_add_one _
+  have hratio : zD / 2 ≤ (m : ℝ) / n := by
     apply (le_div_iff₀ hn0).mpr
     nlinarith
   have hl := center_lower_by_probability hkn hmcap
   have hmul := mul_le_mul hratio hhalf (by norm_num : (0 : ℝ) ≤ 1 / 2)
     (div_nonneg (Nat.cast_nonneg m) hn0.le)
-  unfold lowerCenterBound
+  unfold zj
   nlinarith
 
 theorem center_bounds_eventually (k : ℕ) (hk : 3 ≤ k) :
-    ∀ᶠ n : ℕ in Filter.atTop, lowerCenterBound ≤ center n k ∧ center n k ≤ (2 : ℝ)^k + 1 := by
-  have hlin : ∀ᶠ n : ℕ in Filter.atTop, 2 ≤ smallDensity * n := by
+    ∀ᶠ n : ℕ in Filter.atTop, zj ≤ center n k ∧ center n k ≤ (2 : ℝ)^k + 1 := by
+  have hlin : ∀ᶠ n : ℕ in Filter.atTop, 2 ≤ zD * n := by
     have ht := (tendsto_natCast_atTop_atTop (R := ℝ)).const_mul_atTop smallDensity_pos
     exact ht.eventually (Filter.eventually_ge_atTop 2)
   have hpow := tendsto_pow_atTop_nhds_zero_of_lt_one firstMomentBase_nonneg firstMomentBase_lt_one
-  have ht : Filter.Tendsto (fun n : ℕ => (capMultiplier k : ℝ) * firstMomentBase^n)
+  have ht : Filter.Tendsto (fun n : ℕ => (qG k : ℝ) * zu^n)
       Filter.atTop (nhds 0) := by
-    simpa only [mul_zero] using hpow.const_mul (capMultiplier k : ℝ)
+    simpa only [mul_zero] using hpow.const_mul (qG k : ℝ)
   have hu := ht.eventually_lt_const (by norm_num : (0 : ℝ) < 1)
   have hn : ∀ᶠ n : ℕ in Filter.atTop, k + 1 ≤ n := Filter.eventually_ge_atTop _
   filter_upwards [hlin, hu, hn] with n hlarge hu hn
@@ -3327,50 +3327,50 @@ noncomputable section
 
 open scoped Classical
 
-abbrev AuxiliaryClause (n k : ℕ) := Fin k → (Fin n × Bool)
+abbrev qw (n k : ℕ) := Fin k → (Fin n × Bool)
 
-def auxiliarySatisfies {n k : ℕ} (σ : Assignment n) (C : AuxiliaryClause n k) : Prop :=
+def qr {n k : ℕ} (σ : qA n) (C : qw n k) : Prop :=
   ∃ j, σ (C j).1 = (C j).2
 
-def finiteClauseAverage {n : ℕ} {C : Type*} [Fintype C]
-    (sat : C → Assignment n → Prop) (f : Finset (Assignment n) → ℝ)
-    (S : Finset (Assignment n)) : ℝ := uniformMean (fun c => f (S.filter (sat c)))
+def qJ {n : ℕ} {C : Type*} [Fintype C]
+    (sat : C → qA n → Prop) (f : Finset (qA n) → ℝ)
+    (S : Finset (qA n)) : ℝ := qC (fun c => f (S.filter (sat c)))
 
-theorem finiteClauseAverage_mono {n : ℕ} {C : Type*} [Fintype C]
-    (sat : C → Assignment n → Prop) {f g : Finset (Assignment n) → ℝ}
-    (hfg : ∀ S, f S ≤ g S) : ∀ S, finiteClauseAverage sat f S ≤ finiteClauseAverage sat g S := by
+theorem zA {n : ℕ} {C : Type*} [Fintype C]
+    (sat : C → qA n → Prop) {f g : Finset (qA n) → ℝ}
+    (hfg : ∀ S, f S ≤ g S) : ∀ S, qJ sat f S ≤ qJ sat g S := by
   intro S
-  exact uniformMean_mono (fun c => hfg _)
+  exact qj (fun c => hfg _)
 
 theorem finiteClauseAverage_add {n : ℕ} {C : Type*} [Fintype C]
-    (sat : C → Assignment n → Prop) (f g : Finset (Assignment n) → ℝ) :
-    finiteClauseAverage sat (fun S => f S + g S) =
-      (fun S => finiteClauseAverage sat f S + finiteClauseAverage sat g S) := by
+    (sat : C → qA n → Prop) (f g : Finset (qA n) → ℝ) :
+    qJ sat (fun S => f S + g S) =
+      (fun S => qJ sat f S + qJ sat g S) := by
   funext S
-  exact uniformMean_add _ _
+  exact zP _ _
 
 theorem finiteClauseAverage_const_mul {n : ℕ} {C : Type*} [Fintype C]
-    (sat : C → Assignment n → Prop) (f : Finset (Assignment n) → ℝ) (c : ℝ) :
-    finiteClauseAverage sat (fun S => c * f S) = (fun S => c * finiteClauseAverage sat f S) := by
+    (sat : C → qA n → Prop) (f : Finset (qA n) → ℝ) (c : ℝ) :
+    qJ sat (fun S => c * f S) = (fun S => c * qJ sat f S) := by
   funext S
-  exact uniformMean_const_mul _ _
+  exact qg _ _
 
 theorem finiteClauseAverage_mul_const {n : ℕ} {C : Type*} [Fintype C]
-    (sat : C → Assignment n → Prop) (f : Finset (Assignment n) → ℝ) (c : ℝ) :
-    finiteClauseAverage sat (fun S => f S * c) = (fun S => finiteClauseAverage sat f S * c) := by
+    (sat : C → qA n → Prop) (f : Finset (qA n) → ℝ) (c : ℝ) :
+    qJ sat (fun S => f S * c) = (fun S => qJ sat f S * c) := by
   funext S
-  exact uniformMean_mul_const _ _
+  exact zv _ _
 
-theorem finiteClauseAverage_commute {n : ℕ} {C D : Type*} [Fintype C] [Fintype D]
-    (satC : C → Assignment n → Prop) (satD : D → Assignment n → Prop) :
-    Function.Commute (finiteClauseAverage satC) (finiteClauseAverage satD) := by
+theorem zV {n : ℕ} {C D : Type*} [Fintype C] [Fintype D]
+    (satC : C → qA n → Prop) (satD : D → qA n → Prop) :
+    Function.Commute (qJ satC) (qJ satD) := by
   intro f
   funext S
-  unfold finiteClauseAverage
+  unfold qJ
   rw [uniformMean_comm]
-  apply uniformMean_congr
+  apply qU
   intro d
-  apply uniformMean_congr
+  apply qU
   intro c
   congr 1
   ext σ
@@ -3378,14 +3378,14 @@ theorem finiteClauseAverage_commute {n : ℕ} {C D : Type*} [Fintype C] [Fintype
   tauto
 
 theorem finiteClauseAverage_binomialMean {n : ℕ} {C : Type*} [Fintype C]
-    (sat : C → Assignment n → Prop) (p : ℝ) (m : ℕ)
-    (f : ℕ → Finset (Assignment n) → ℝ) :
-    finiteClauseAverage sat (fun S => binomialMean p m (fun j => f j S)) =
-      (fun S => binomialMean p m (fun j => finiteClauseAverage sat (f j) S)) := by
+    (sat : C → qA n → Prop) (p : ℝ) (m : ℕ)
+    (f : ℕ → Finset (qA n) → ℝ) :
+    qJ sat (fun S => qD p m (fun j => f j S)) =
+      (fun S => qD p m (fun j => qJ sat (f j) S)) := by
   funext S
   exact uniformMean_binomialMean _ _ _
 
-theorem iterate_compare_of_commute {X : Type*}
+theorem zp {X : Type*}
     (A B : (X → ℝ) → (X → ℝ)) (hA : Monotone A) (hB : Monotone B)
     (hcomm : Function.Commute A B) {f : X → ℝ} (hf : B f ≤ A f) (m : ℕ) :
     B^[m] f ≤ A^[m] f := by
@@ -3411,47 +3411,47 @@ theorem mixedAverage_mono {X : Type*} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (mul_le_mul_of_nonneg_left (hA hfg S) hp0)
 
 theorem finiteClauseAverage_commute_mix {n : ℕ} {C D E : Type*}
-    [Fintype C] [Fintype D] [Fintype E] (satC : C → Assignment n → Prop)
-    (satD : D → Assignment n → Prop) (satE : E → Assignment n → Prop) (p : ℝ) :
-    Function.Commute (finiteClauseAverage satC)
-      (mixedAverage p (finiteClauseAverage satD) (finiteClauseAverage satE)) := by
+    [Fintype C] [Fintype D] [Fintype E] (satC : C → qA n → Prop)
+    (satD : D → qA n → Prop) (satE : E → qA n → Prop) (p : ℝ) :
+    Function.Commute (qJ satC)
+      (mixedAverage p (qJ satD) (qJ satE)) := by
   intro f
   unfold mixedAverage
   rw [finiteClauseAverage_add, finiteClauseAverage_const_mul, finiteClauseAverage_const_mul,
-    finiteClauseAverage_commute satC satD f, finiteClauseAverage_commute satC satE f]
+    zV satC satD f, zV satC satE f]
 
-def embedAuxiliaryClause {n v k : ℕ} (e : Fin v → Fin n) (C : AuxiliaryClause v k) :
-    AuxiliaryClause n k := fun j => (e (C j).1, (C j).2)
+def zK {n v k : ℕ} (e : Fin v → Fin n) (C : qw v k) :
+    qw n k := fun j => (e (C j).1, (C j).2)
 
-def embeddedAverage {n v : ℕ} (e : Fin v → Fin n) (k : ℕ) :
-    (Finset (Assignment n) → ℝ) → (Finset (Assignment n) → ℝ) :=
-  finiteClauseAverage (fun C : AuxiliaryClause v k => fun σ => auxiliarySatisfies σ (embedAuxiliaryClause e C))
+def qe {n v : ℕ} (e : Fin v → Fin n) (k : ℕ) :
+    (Finset (qA n) → ℝ) → (Finset (qA n) → ℝ) :=
+  qJ (fun C : qw v k => fun σ => qr σ (zK e C))
 
-def auxiliaryAverage {n : ℕ} (k : ℕ) :
-    (Finset (Assignment n) → ℝ) → (Finset (Assignment n) → ℝ) :=
-  embeddedAverage (id : Fin n → Fin n) k
+def qv {n : ℕ} (k : ℕ) :
+    (Finset (qA n) → ℝ) → (Finset (qA n) → ℝ) :=
+  qe (id : Fin n → Fin n) k
 
-def auxiliarySurvival {n : ℕ} (k m : ℕ) (S : Finset (Assignment n)) : ℝ :=
-  ((auxiliaryAverage k)^[m] alive) S
+def zH {n : ℕ} (k m : ℕ) (S : Finset (qA n)) : ℝ :=
+  ((qv k)^[m] alive) S
 
-def auxiliaryProbability (n k m : ℕ) : ℝ :=
-  auxiliarySurvival k m (Finset.univ : Finset (Assignment n))
+def qK (n k m : ℕ) : ℝ :=
+  zH k m (Finset.univ : Finset (qA n))
 
-def embeddedForced {n v : ℕ} (S : Finset (Assignment n)) (e : Fin v → Fin n) : Finset (Fin v) :=
-  Finset.univ.filter (fun i => e i ∈ forcedVariables S)
+def qq {n v : ℕ} (S : Finset (qA n)) (e : Fin v → Fin n) : Finset (Fin v) :=
+  Finset.univ.filter (fun i => e i ∈ qF S)
 
-@[simp] theorem mem_embeddedForced {n v : ℕ} (S : Finset (Assignment n)) (e : Fin v → Fin n) (i : Fin v) :
-    i ∈ embeddedForced S e ↔ e i ∈ forcedVariables S := by simp [embeddedForced]
+@[simp] theorem mem_embeddedForced {n v : ℕ} (S : Finset (qA n)) (e : Fin v → Fin n) (i : Fin v) :
+    i ∈ qq S e ↔ e i ∈ qF S := by simp [qq]
 
-@[simp] theorem embeddedForced_id {n : ℕ} (S : Finset (Assignment n)) :
-    embeddedForced S (id : Fin n → Fin n) = forcedVariables S := by ext i; simp
+@[simp] theorem embeddedForced_id {n : ℕ} (S : Finset (qA n)) :
+    qq S (id : Fin n → Fin n) = qF S := by ext i; simp
 
-theorem opposing_literal_iff {n v : ℕ} (S : Finset (Assignment n)) (e : Fin v → Fin n)
-    (σ₀ : Assignment n) (hσ₀ : σ₀ ∈ S) (l : Fin v × Bool) :
+theorem opposing_literal_iff {n v : ℕ} (S : Finset (qA n)) (e : Fin v → Fin n)
+    (σ₀ : qA n) (hσ₀ : σ₀ ∈ S) (l : Fin v × Bool) :
     (∀ σ ∈ S, σ (e l.1) ≠ l.2) ↔
-      l.1 ∈ embeddedForced S e ∧ l.2 = !(σ₀ (e l.1)) := by
+      l.1 ∈ qq S e ∧ l.2 = !(σ₀ (e l.1)) := by
   rw [mem_embeddedForced, forcedVariables_eq_frozen hσ₀]
-  simp only [frozenCoordinates, Finset.mem_filter, Finset.mem_univ, true_and]
+  simp only [zr, Finset.mem_filter, Finset.mem_univ, true_and]
   constructor
   · intro h
     have h0 := h σ₀ hσ₀
@@ -3464,12 +3464,12 @@ theorem opposing_literal_iff {n v : ℕ} (S : Finset (Assignment n)) (e : Fin v 
     rw [h σ hσ, hb]
     cases σ₀ (e l.1) <;> decide
 
-theorem opposing_literal_probability {n v : ℕ} (S : Finset (Assignment n))
+theorem opposing_literal_probability {n v : ℕ} (S : Finset (qA n))
     (e : Fin v → Fin n) (hS : S.Nonempty) :
     uniformProbability (fun l : Fin v × Bool => ∀ σ ∈ S, σ (e l.1) ≠ l.2) =
-      ((embeddedForced S e).card : ℝ) / (2 * v) := by
+      ((qq S e).card : ℝ) / (2 * v) := by
   obtain ⟨σ₀, hσ₀⟩ := hS
-  let eqv : {l : Fin v × Bool // ∀ σ ∈ S, σ (e l.1) ≠ l.2} ≃ ↥(embeddedForced S e) := {
+  let eqv : {l : Fin v × Bool // ∀ σ ∈ S, σ (e l.1) ≠ l.2} ≃ ↥(qq S e) := {
     toFun := fun l => ⟨l.val.1, ((opposing_literal_iff S e σ₀ hσ₀ l.val).mp l.property).1⟩
     invFun := fun i => ⟨(i.val, !(σ₀ (e i.val))),
       (opposing_literal_iff S e σ₀ hσ₀ _).mpr ⟨i.property, rfl⟩⟩
@@ -3487,15 +3487,15 @@ theorem opposing_literal_probability {n v : ℕ} (S : Finset (Assignment n))
     Fintype.card_fin, Fintype.card_bool, Nat.cast_mul, Nat.cast_ofNat]
   rw [mul_comm (v : ℝ) 2]
 
-theorem embedded_kill_probability {n v k : ℕ} (S : Finset (Assignment n))
+theorem embedded_kill_probability {n v k : ℕ} (S : Finset (qA n))
     (e : Fin v → Fin n) (hS : S.Nonempty) :
-    uniformProbability (fun C : AuxiliaryClause v k =>
-      ¬ (S.filter fun σ => auxiliarySatisfies σ (embedAuxiliaryClause e C)).Nonempty) =
-      (((embeddedForced S e).card : ℝ) / (2 * v))^k := by
+    uniformProbability (fun C : qw v k =>
+      ¬ (S.filter fun σ => qr σ (zK e C)).Nonempty) =
+      (((qq S e).card : ℝ) / (2 * v))^k := by
   calc
-    _ = uniformProbability (fun C : AuxiliaryClause v k =>
+    _ = uniformProbability (fun C : qw v k =>
         ∀ j, ∀ σ ∈ S, σ (e (C j).1) ≠ (C j).2) := by
-      apply uniformProbability_congr
+      apply qz
       intro C
       constructor
       · intro h j σ hσ heq
@@ -3512,69 +3512,69 @@ theorem embedded_kill_probability {n v k : ℕ} (S : Finset (Assignment n))
       simpa only [Fintype.card_fin, opposing_literal_probability S e hS] using hf
 
 theorem embeddedAverage_alive {n v k : ℕ} (hv : 0 < v) (e : Fin v → Fin n)
-    (S : Finset (Assignment n)) :
-    embeddedAverage e k alive S = alive S *
-      (1 - (((embeddedForced S e).card : ℝ) / (2 * v))^k) := by
+    (S : Finset (qA n)) :
+    qe e k alive S = alive S *
+      (1 - (((qq S e).card : ℝ) / (2 * v))^k) := by
   let : NeZero v := ⟨Nat.ne_of_gt hv⟩
   by_cases hS : S.Nonempty
   · have ha : alive S = 1 := by simp [alive, hS]
     rw [ha, one_mul]
-    have h := uniformProbability_not (fun C : AuxiliaryClause v k =>
-      (S.filter fun σ => auxiliarySatisfies σ (embedAuxiliaryClause e C)).Nonempty)
+    have h := zM (fun C : qw v k =>
+      (S.filter fun σ => qr σ (zK e C)).Nonempty)
     rw [embedded_kill_probability S e hS] at h
-    have he : embeddedAverage e k alive S = uniformProbability (fun C : AuxiliaryClause v k =>
-        (S.filter fun σ => auxiliarySatisfies σ (embedAuxiliaryClause e C)).Nonempty) := by
-      rw [uniformProbability_eq_mean]
-      unfold embeddedAverage finiteClauseAverage
-      apply uniformMean_congr
+    have he : qe e k alive S = uniformProbability (fun C : qw v k =>
+        (S.filter fun σ => qr σ (zK e C)).Nonempty) := by
+      rw [qX]
+      unfold qe qJ
+      apply qU
       intro C
-      by_cases hC : (S.filter fun σ => auxiliarySatisfies σ (embedAuxiliaryClause e C)).Nonempty
+      by_cases hC : (S.filter fun σ => qr σ (zK e C)).Nonempty
       · simp only [alive, if_pos hC]
       · simp only [alive, if_neg hC]
     rw [he]
     linarith
   · have he : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
     subst S
-    simp [embeddedAverage, finiteClauseAverage, alive_empty, uniformMean_zero]
+    simp [qe, qJ, alive_empty, uniformMean_zero]
 
-theorem auxiliaryAverage_alive {n k : ℕ} (hn : 0 < n) (S : Finset (Assignment n)) :
-    auxiliaryAverage k alive S = alive S * (1 - (forcedFraction S / 2)^k) := by
-  rw [auxiliaryAverage, embeddedAverage_alive hn, embeddedForced_id]
+theorem auxiliaryAverage_alive {n k : ℕ} (hn : 0 < n) (S : Finset (qA n)) :
+    qv k alive S = alive S * (1 - (qZ S / 2)^k) := by
+  rw [qv, embeddedAverage_alive hn, embeddedForced_id]
   congr 2
-  unfold forcedFraction
+  unfold qZ
   ring
 
-theorem forced_card_partition {r s : ℕ} (S : Finset (Assignment (r + s))) :
-    (forcedVariables S).card = (embeddedForced S (Fin.castAdd s)).card +
-      (embeddedForced S (Fin.natAdd r)).card := by
+theorem forced_card_partition {r s : ℕ} (S : Finset (qA (r + s))) :
+    (qF S).card = (qq S (Fin.castAdd s)).card +
+      (qq S (Fin.natAdd r)).card := by
   have h := Fin.sum_univ_add (fun i : Fin (r + s) =>
-    if i ∈ forcedVariables S then (1 : ℕ) else 0)
+    if i ∈ qF S then (1 : ℕ) else 0)
   simpa only [← Finset.sum_filter, Finset.sum_const, smul_eq_mul, mul_one,
-    Finset.filter_mem_eq_inter, Finset.univ_inter, embeddedForced] using h
+    Finset.filter_mem_eq_inter, Finset.univ_inter, qq] using h
 
 theorem partition_kill_convex {r s k : ℕ} (hr : 0 < r) (hs : 0 < s)
-    (S : Finset (Assignment (r + s))) :
-    (forcedFraction S / 2)^k ≤
-      ((r : ℝ) / (r + s)) * (((embeddedForced S (Fin.castAdd s)).card : ℝ) / (2 * r))^k +
-      ((s : ℝ) / (r + s)) * (((embeddedForced S (Fin.natAdd r)).card : ℝ) / (2 * s))^k := by
+    (S : Finset (qA (r + s))) :
+    (qZ S / 2)^k ≤
+      ((r : ℝ) / (r + s)) * (((qq S (Fin.castAdd s)).card : ℝ) / (2 * r))^k +
+      ((s : ℝ) / (r + s)) * (((qq S (Fin.natAdd r)).card : ℝ) / (2 * s))^k := by
   have hr' : (0 : ℝ) < r := by exact_mod_cast hr
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs
   have hsum : (r : ℝ) / (r + s) + (s : ℝ) / (r + s) = 1 := by field_simp
   have h := (convexOn_pow (𝕜 := ℝ) k).2
-    (show ((embeddedForced S (Fin.castAdd s)).card : ℝ) / (2 * r) ∈ Set.Ici (0 : ℝ) by simp only [Set.mem_Ici]; positivity)
-    (show ((embeddedForced S (Fin.natAdd r)).card : ℝ) / (2 * s) ∈ Set.Ici (0 : ℝ) by simp only [Set.mem_Ici]; positivity)
+    (show ((qq S (Fin.castAdd s)).card : ℝ) / (2 * r) ∈ Set.Ici (0 : ℝ) by simp only [Set.mem_Ici]; positivity)
+    (show ((qq S (Fin.natAdd r)).card : ℝ) / (2 * s) ∈ Set.Ici (0 : ℝ) by simp only [Set.mem_Ici]; positivity)
     (show 0 ≤ (r : ℝ) / (r + s) by positivity)
     (show 0 ≤ (s : ℝ) / (r + s) by positivity) hsum
   simp only [smul_eq_mul] at h
   convert h using 1
   congr 1
-  unfold forcedFraction
+  unfold qZ
   rw [forced_card_partition, Nat.cast_add, Nat.cast_add]
   field_simp
 
 theorem globalAverage_ge_local {r s k : ℕ} (hr : 0 < r) (hs : 0 < s) :
-    mixedAverage ((r : ℝ) / (r + s)) (embeddedAverage (Fin.castAdd s) k)
-      (embeddedAverage (Fin.natAdd r) k) alive ≤ auxiliaryAverage k alive := by
+    mixedAverage ((r : ℝ) / (r + s)) (qe (Fin.castAdd s) k)
+      (qe (Fin.natAdd r) k) alive ≤ qv k alive := by
   intro S
   have hr' : (0 : ℝ) < r := by exact_mod_cast hr
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs
@@ -3587,47 +3587,47 @@ theorem globalAverage_ge_local {r s k : ℕ} (hr : 0 < r) (hs : 0 < s) :
   nlinarith
 
 theorem mixed_finiteAverage_iterate {n : ℕ} {C D : Type*} [Fintype C] [Fintype D]
-    (satC : C → Assignment n → Prop) (satD : D → Assignment n → Prop)
-    (p : ℝ) (m : ℕ) (f : Finset (Assignment n) → ℝ) :
-    (mixedAverage p (finiteClauseAverage satC) (finiteClauseAverage satD))^[m] f =
-      (fun S => binomialMean p m (fun j =>
-        ((finiteClauseAverage satC)^[j] ((finiteClauseAverage satD)^[m - j] f)) S)) := by
+    (satC : C → qA n → Prop) (satD : D → qA n → Prop)
+    (p : ℝ) (m : ℕ) (f : Finset (qA n) → ℝ) :
+    (mixedAverage p (qJ satC) (qJ satD))^[m] f =
+      (fun S => qD p m (fun j =>
+        ((qJ satC)^[j] ((qJ satD)^[m - j] f)) S)) := by
   induction m with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
     rw [Function.iterate_succ_apply', ih]
     unfold mixedAverage
     rw [finiteClauseAverage_binomialMean, finiteClauseAverage_binomialMean]
     funext S
-    rw [binomialMean]
+    rw [qD]
     congr 1
     · congr 1
-      apply binomialMean_congr
+      apply zO
       intro j hj
-      rw [(finiteClauseAverage_commute satD satC).iterate_right j,
-        ← Function.iterate_succ_apply' (finiteClauseAverage satD) (m - j) f]
+      rw [(zV satD satC).iterate_right j,
+        ← Function.iterate_succ_apply' (qJ satD) (m - j) f]
       rw [show (m - j).succ = m.succ - j by omega]
     · congr 1
-      apply binomialMean_congr
+      apply zO
       intro j hj
-      rw [← Function.iterate_succ_apply' (finiteClauseAverage satC) j]
+      rw [← Function.iterate_succ_apply' (qJ satC) j]
       simp only [Nat.add_sub_add_right]
 
-def blockSet {r s : ℕ} (S : Finset (Assignment r)) (T : Finset (Assignment s)) :
-    Finset (Assignment (r + s)) :=
+def blockSet {r s : ℕ} (S : Finset (qA r)) (T : Finset (qA s)) :
+    Finset (qA (r + s)) :=
   Finset.univ.filter (fun σ => (fun i => σ (Fin.castAdd s i)) ∈ S ∧
     (fun i => σ (Fin.natAdd r i)) ∈ T)
 
-@[simp] theorem mem_blockSet {r s : ℕ} (S : Finset (Assignment r)) (T : Finset (Assignment s))
-    (σ : Assignment (r + s)) : σ ∈ blockSet S T ↔
+@[simp] theorem mem_blockSet {r s : ℕ} (S : Finset (qA r)) (T : Finset (qA s))
+    (σ : qA (r + s)) : σ ∈ blockSet S T ↔
       (fun i => σ (Fin.castAdd s i)) ∈ S ∧ (fun i => σ (Fin.natAdd r i)) ∈ T := by
   simp [blockSet]
 
 @[simp] theorem blockSet_univ (r s : ℕ) :
-    blockSet (Finset.univ : Finset (Assignment r)) (Finset.univ : Finset (Assignment s)) =
+    blockSet (Finset.univ : Finset (qA r)) (Finset.univ : Finset (qA s)) =
       Finset.univ := by ext σ; simp
 
-theorem blockSet_nonempty {r s : ℕ} (S : Finset (Assignment r)) (T : Finset (Assignment s)) :
+theorem blockSet_nonempty {r s : ℕ} (S : Finset (qA r)) (T : Finset (qA s)) :
     (blockSet S T).Nonempty ↔ S.Nonempty ∧ T.Nonempty := by
   constructor
   · rintro ⟨σ, hσ⟩
@@ -3637,15 +3637,15 @@ theorem blockSet_nonempty {r s : ℕ} (S : Finset (Assignment r)) (T : Finset (A
     refine ⟨Fin.addCases σ τ, ?_⟩
     simpa only [mem_blockSet, Fin.addCases_left, Fin.addCases_right] using And.intro hσ hτ
 
-theorem alive_blockSet {r s : ℕ} (S : Finset (Assignment r)) (T : Finset (Assignment s)) :
+theorem alive_blockSet {r s : ℕ} (S : Finset (qA r)) (T : Finset (qA s)) :
     alive (blockSet S T) = alive S * alive T := by
   simp only [alive, blockSet_nonempty]
   split_ifs <;> simp_all
 
-theorem filter_blockSet_left {r s k : ℕ} (S : Finset (Assignment r))
-    (T : Finset (Assignment s)) (C : AuxiliaryClause r k) :
-    (blockSet S T).filter (fun σ => auxiliarySatisfies σ (embedAuxiliaryClause (Fin.castAdd s) C)) =
-      blockSet (S.filter (fun σ => auxiliarySatisfies σ C)) T := by
+theorem filter_blockSet_left {r s k : ℕ} (S : Finset (qA r))
+    (T : Finset (qA s)) (C : qw r k) :
+    (blockSet S T).filter (fun σ => qr σ (zK (Fin.castAdd s) C)) =
+      blockSet (S.filter (fun σ => qr σ C)) T := by
   ext σ
   constructor
   · intro h
@@ -3657,10 +3657,10 @@ theorem filter_blockSet_left {r s k : ℕ} (S : Finset (Assignment r))
     obtain ⟨hS, hC⟩ := Finset.mem_filter.mp hS
     exact Finset.mem_filter.mpr ⟨(mem_blockSet S T σ).mpr ⟨hS, hT⟩, hC⟩
 
-theorem filter_blockSet_right {r s k : ℕ} (S : Finset (Assignment r))
-    (T : Finset (Assignment s)) (C : AuxiliaryClause s k) :
-    (blockSet S T).filter (fun σ => auxiliarySatisfies σ (embedAuxiliaryClause (Fin.natAdd r) C)) =
-      blockSet S (T.filter (fun σ => auxiliarySatisfies σ C)) := by
+theorem filter_blockSet_right {r s k : ℕ} (S : Finset (qA r))
+    (T : Finset (qA s)) (C : qw s k) :
+    (blockSet S T).filter (fun σ => qr σ (zK (Fin.natAdd r) C)) =
+      blockSet S (T.filter (fun σ => qr σ C)) := by
   ext σ
   constructor
   · intro h
@@ -3672,61 +3672,61 @@ theorem filter_blockSet_right {r s k : ℕ} (S : Finset (Assignment r))
     obtain ⟨hT, hC⟩ := Finset.mem_filter.mp hT
     exact Finset.mem_filter.mpr ⟨(mem_blockSet S T σ).mpr ⟨hS, hT⟩, hC⟩
 
-theorem auxiliarySurvival_succ {n k m : ℕ} (S : Finset (Assignment n)) :
-    auxiliarySurvival k (m + 1) S = uniformMean (fun C : AuxiliaryClause n k =>
-      auxiliarySurvival k m (S.filter (fun σ => auxiliarySatisfies σ C))) := by
-  unfold auxiliarySurvival
+theorem auxiliarySurvival_succ {n k m : ℕ} (S : Finset (qA n)) :
+    zH k (m + 1) S = qC (fun C : qw n k =>
+      zH k m (S.filter (fun σ => qr σ C))) := by
+  unfold zH
   rw [Function.iterate_succ_apply']
   rfl
 
-theorem local_iterates_block {r s k : ℕ} (j l : ℕ) (S : Finset (Assignment r))
-    (T : Finset (Assignment s)) :
-    ((embeddedAverage (Fin.castAdd s) k)^[j]
-      ((embeddedAverage (Fin.natAdd r) k)^[l] alive)) (blockSet S T) =
-      auxiliarySurvival k j S * auxiliarySurvival k l T := by
+theorem local_iterates_block {r s k : ℕ} (j l : ℕ) (S : Finset (qA r))
+    (T : Finset (qA s)) :
+    ((qe (Fin.castAdd s) k)^[j]
+      ((qe (Fin.natAdd r) k)^[l] alive)) (blockSet S T) =
+      zH k j S * zH k l T := by
   induction j generalizing S T with
   | zero =>
     simp only [Function.iterate_zero, id_eq]
-    change _ = alive S * auxiliarySurvival k l T
+    change _ = alive S * zH k l T
     induction l generalizing T with
     | zero => exact alive_blockSet S T
     | succ l ih =>
-      rw [Function.iterate_succ_apply', auxiliarySurvival_succ, ← uniformMean_const_mul]
-      unfold embeddedAverage finiteClauseAverage
-      apply uniformMean_congr
+      rw [Function.iterate_succ_apply', auxiliarySurvival_succ, ← qg]
+      unfold qe qJ
+      apply qU
       intro C
       rw [filter_blockSet_right]
       exact ih _
   | succ j ih =>
-    rw [Function.iterate_succ_apply', auxiliarySurvival_succ, ← uniformMean_mul_const]
-    unfold embeddedAverage finiteClauseAverage
-    apply uniformMean_congr
+    rw [Function.iterate_succ_apply', auxiliarySurvival_succ, ← zv]
+    unfold qe qJ
+    apply qU
     intro C
     rw [filter_blockSet_left]
     exact ih _ _
 
 theorem auxiliary_interpolation {r s k : ℕ} (hr : 0 < r) (hs : 0 < s) (m : ℕ) :
-    binomialMean ((r : ℝ) / (r + s)) m (fun j =>
-      auxiliaryProbability r k j * auxiliaryProbability s k (m - j)) ≤
-      auxiliaryProbability (r + s) k m := by
+    qD ((r : ℝ) / (r + s)) m (fun j =>
+      qK r k j * qK s k (m - j)) ≤
+      qK (r + s) k m := by
   have hp0 : 0 ≤ (r : ℝ) / (r + s) := by positivity
   have hp1 : (r : ℝ) / (r + s) ≤ 1 := by
     apply (div_le_one (by positivity : (0 : ℝ) < r + s)).mpr
     exact le_add_of_nonneg_right (Nat.cast_nonneg s)
-  have h := iterate_compare_of_commute (auxiliaryAverage (n := r + s) k)
-    (mixedAverage ((r : ℝ) / (r + s)) (embeddedAverage (Fin.castAdd s) k)
-      (embeddedAverage (Fin.natAdd r) k))
-    (fun _ _ h => finiteClauseAverage_mono _ h) (mixedAverage_mono hp0 hp1
-      (fun _ _ h => finiteClauseAverage_mono _ h) (fun _ _ h => finiteClauseAverage_mono _ h))
+  have h := zp (qv (n := r + s) k)
+    (mixedAverage ((r : ℝ) / (r + s)) (qe (Fin.castAdd s) k)
+      (qe (Fin.natAdd r) k))
+    (fun _ _ h => zA _ h) (mixedAverage_mono hp0 hp1
+      (fun _ _ h => zA _ h) (fun _ _ h => zA _ h))
     (finiteClauseAverage_commute_mix _ _ _ _) (globalAverage_ge_local hr hs) m Finset.univ
-  change _ ≤ auxiliaryProbability (r + s) k m at h
+  change _ ≤ qK (r + s) k m at h
   convert h using 1
-  unfold embeddedAverage
+  unfold qe
   rw [mixed_finiteAverage_iterate]
-  apply binomialMean_congr
+  apply zO
   intro j hj
-  change _ = ((embeddedAverage (Fin.castAdd s) k)^[j]
-      ((embeddedAverage (Fin.natAdd r) k)^[m - j] alive)) Finset.univ
+  change _ = ((qe (Fin.castAdd s) k)^[j]
+      ((qe (Fin.natAdd r) k)^[m - j] alive)) Finset.univ
   rw [← blockSet_univ r s, local_iterates_block]
   rfl
 
@@ -3752,7 +3752,7 @@ noncomputable section
 
 open scoped Classical
 
-def properFraction (n k : ℕ) : ℝ := (n.descFactorial k : ℝ) / (n : ℝ)^k
+def qR (n k : ℕ) : ℝ := (n.descFactorial k : ℝ) / (n : ℝ)^k
 
 theorem card_injective_lists (n k : ℕ) :
     Fintype.card {f : Fin k → Fin n // Function.Injective f} = n.descFactorial k := by
@@ -3760,17 +3760,17 @@ theorem card_injective_lists (n k : ℕ) :
     Fintype.card_embedding_eq, Fintype.card_fin, Fintype.card_fin]
 
 theorem properFraction_probability (n k : ℕ) :
-    properFraction n k = uniformProbability (fun f : Fin k → Fin n => Function.Injective f) := by
-  unfold properFraction uniformProbability
+    qR n k = uniformProbability (fun f : Fin k → Fin n => Function.Injective f) := by
+  unfold qR uniformProbability
   simp only [← Nat.card_eq_fintype_card]
   simp only [Nat.card_eq_fintype_card, card_injective_lists, Fintype.card_fun,
     Fintype.card_fin, Nat.cast_pow]
 
-theorem properFraction_nonneg (n k : ℕ) : 0 ≤ properFraction n k := by
-  unfold properFraction
+theorem properFraction_nonneg (n k : ℕ) : 0 ≤ qR n k := by
+  unfold qR
   positivity
 
-theorem properFraction_le_one (n k : ℕ) : properFraction n k ≤ 1 := by
+theorem ze (n k : ℕ) : qR n k ≤ 1 := by
   rw [properFraction_probability]
   exact uniformProbability_le_one _
 
@@ -3802,26 +3802,26 @@ theorem repetition_count_mono {b n k : ℕ} (hbn : b ≤ n) :
   simpa only [Nat.cast_sub (hd _), Nat.cast_pow] using h'
 
 theorem properFraction_mul_kill {b n k : ℕ} (hkn : k ≤ n) (hn : 0 < n) :
-    properFraction n k * killFraction b n k =
+    qR n k * qY b n k =
       (b.descFactorial k : ℝ) / ((2 : ℝ)^k * (n : ℝ)^k) := by
   have hc : (n.choose k : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt (Nat.choose_pos hkn)
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hn
-  unfold properFraction killFraction
+  unfold qR qY
   rw [Nat.descFactorial_eq_factorial_mul_choose n k, Nat.descFactorial_eq_factorial_mul_choose b k]
   push_cast
   field_simp
 
 theorem auxiliary_kill_le_repetition {b n k : ℕ} (hbn : b ≤ n) (hkn : k ≤ n)
     (hn : 0 < n) :
-    ((b : ℝ) / (2 * n))^k ≤ 1 - properFraction n k +
-      properFraction n k * killFraction b n k := by
+    ((b : ℝ) / (2 * n))^k ≤ 1 - qR n k +
+      qR n k * qY b n k := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hcount := repetition_count_mono (k := k) hbn
-  have hq := properFraction_le_one n k
+  have hq := ze n k
   have hden : (0 : ℝ) < (2 : ℝ)^k * (n : ℝ)^k := by positivity
   have hp : (1 : ℝ) ≤ 2^k := one_le_pow₀ (by norm_num)
   rw [properFraction_mul_kill hkn hn]
-  unfold properFraction at hq ⊢
+  unfold qR at hq ⊢
   rw [div_le_one (by positivity)] at hq
   rw [div_pow, mul_pow]
   have hnonneg : 0 ≤ (n : ℝ)^k - n.descFactorial k := sub_nonneg.mpr hq
@@ -3835,42 +3835,42 @@ theorem auxiliary_kill_le_repetition {b n k : ℕ} (hbn : b ≤ n) (hkn : k ≤ 
   rw [he, sub_div] at hdiv
   linarith
 
-theorem clauseAverage_alive {n k : ℕ} (hkn : k ≤ n) (S : Finset (Assignment n)) :
-    clauseAverage k alive S = alive S * (1 - killFraction (forcedVariables S).card n k) := by
+theorem clauseAverage_alive {n k : ℕ} (hkn : k ≤ n) (S : Finset (qA n)) :
+    qE k alive S = alive S * (1 - qY (qF S).card n k) := by
   by_cases hS : S.Nonempty
   · have h := singleUNSAT_eq hkn S
-    have he : (uniformProbability (fun C : ProperClause n k => KillsSolutions S C)) =
+    have he : (uniformProbability (fun C : qB n k => zF S C)) =
         killingProbability k S := by
-      apply uniformProbability_congr
+      apply qz
       exact fun _ => (and_iff_right hS).symm
-    rw [he, killingProbability_of_nonempty S hS] at h
-    change killFraction _ _ _ = 1 - clauseAverage k alive S at h
+    rw [he, zc S hS] at h
+    change qY _ _ _ = 1 - qE k alive S at h
     simp only [alive, if_pos hS, one_mul]
     linarith
   · have he : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
     subst S
-    simp [clauseAverage, addClause, alive_empty, uniformMean_zero]
+    simp [qE, qN, alive_empty, uniformMean_zero]
 
 theorem auxiliaryAverage_le_proper {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) :
-    auxiliaryAverage k alive ≤ clauseAverage (n := n) k alive := by
+    qv k alive ≤ qE (n := n) k alive := by
   intro S
   rw [auxiliaryAverage_alive hn, clauseAverage_alive hkn]
   apply mul_le_mul_of_nonneg_left _ (alive_nonneg S)
   apply sub_le_sub_left
-  have hb : (forcedVariables S).card ≤ n := by simpa using Finset.card_le_univ (forcedVariables S)
+  have hb : (qF S).card ≤ n := by simpa using Finset.card_le_univ (qF S)
   have h := killFraction_le_pow hb hkn hn
-  simpa only [forcedFraction, div_mul_eq_div_div_swap] using h
+  simpa only [qZ, div_mul_eq_div_div_swap] using h
 
 theorem scaled_proper_le_auxiliaryAverage {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) :
-    (fun S => properFraction n k * clauseAverage k alive S) ≤ auxiliaryAverage (n := n) k alive := by
+    (fun S => qR n k * qE k alive S) ≤ qv (n := n) k alive := by
   intro S
-  change properFraction n k * clauseAverage k alive S ≤ auxiliaryAverage k alive S
+  change qR n k * qE k alive S ≤ qv k alive S
   rw [auxiliaryAverage_alive hn, clauseAverage_alive hkn]
-  have hb : (forcedVariables S).card ≤ n := by simpa using Finset.card_le_univ (forcedVariables S)
+  have hb : (qF S).card ≤ n := by simpa using Finset.card_le_univ (qF S)
   have h := auxiliary_kill_le_repetition hb hkn hn
-  have hh : properFraction n k * (1 - killFraction (forcedVariables S).card n k) ≤
-      1 - (forcedFraction S / 2)^k := by
-    unfold forcedFraction
+  have hh : qR n k * (1 - qY (qF S).card n k) ≤
+      1 - (qZ S / 2)^k := by
+    unfold qZ
     rw [div_div]
     rw [mul_comm (n : ℝ) 2]
     linarith
@@ -3878,119 +3878,119 @@ theorem scaled_proper_le_auxiliaryAverage {n k : ℕ} (hn : 0 < n) (hkn : k ≤ 
   nlinarith
 
 theorem auxiliaryProbability_le_proper {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) (m : ℕ) :
-    auxiliaryProbability n k m ≤ properSATProbability n k m := by
-  rw [properSATProbability_eq_survival]
-  exact iterate_compare_of_commute (clauseAverage k) (auxiliaryAverage k)
-    (fun _ _ h => finiteClauseAverage_mono _ h) (fun _ _ h => finiteClauseAverage_mono _ h)
-    (finiteClauseAverage_commute _ _) (auxiliaryAverage_le_proper hn hkn) m Finset.univ
+    qK n k m ≤ properSATProbability n k m := by
+  rw [qc]
+  exact zp (qE k) (qv k)
+    (fun _ _ h => zA _ h) (fun _ _ h => zA _ h)
+    (zV _ _) (auxiliaryAverage_le_proper hn hkn) m Finset.univ
 
 theorem proper_scaled_le_auxiliaryProbability {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) (m : ℕ) :
-    (properFraction n k)^m * properSATProbability n k m ≤ auxiliaryProbability n k m := by
+    (qR n k)^m * properSATProbability n k m ≤ qK n k m := by
   have hstep := scaled_proper_le_auxiliaryAverage hn hkn
-  let B : (Finset (Assignment n) → ℝ) → (Finset (Assignment n) → ℝ) :=
-    fun f S => properFraction n k * clauseAverage k f S
+  let B : (Finset (qA n) → ℝ) → (Finset (qA n) → ℝ) :=
+    fun f S => qR n k * qE k f S
   have hB : Monotone B := by
     intro f g h S
-    exact mul_le_mul_of_nonneg_left (finiteClauseAverage_mono _ h S) (properFraction_nonneg n k)
-  have hcomm : Function.Commute (auxiliaryAverage (n := n) k) B := by
+    exact mul_le_mul_of_nonneg_left (zA _ h S) (properFraction_nonneg n k)
+  have hcomm : Function.Commute (qv (n := n) k) B := by
     intro f
-    unfold B auxiliaryAverage embeddedAverage
+    unfold B qv qe
     rw [finiteClauseAverage_const_mul]
     funext S
     congr 1
-    exact congrFun (finiteClauseAverage_commute
-      (fun C : AuxiliaryClause n k => fun σ => auxiliarySatisfies σ (embedAuxiliaryClause id C))
-      (fun C : ProperClause n k => fun σ => SatisfiesClause σ C) f) S
-  have hit (j : ℕ) (f : Finset (Assignment n) → ℝ) :
-      B^[j] f = (fun S => (properFraction n k)^j * (clauseAverage k)^[j] f S) := by
+    exact congrFun (zV
+      (fun C : qw n k => fun σ => qr σ (zK id C))
+      (fun C : qB n k => fun σ => qW σ C) f) S
+  have hit (j : ℕ) (f : Finset (qA n) → ℝ) :
+      B^[j] f = (fun S => (qR n k)^j * (qE k)^[j] f S) := by
     induction j with
     | zero => funext S; simp
     | succ j ih =>
       rw [Function.iterate_succ_apply', ih]
-      unfold B clauseAverage
+      unfold B qE
       funext S
-      rw [uniformMean_const_mul]
+      rw [qg]
       rw [Function.iterate_succ_apply', pow_succ]
       ring
-  have h := iterate_compare_of_commute (auxiliaryAverage k) B
-    (fun _ _ h => finiteClauseAverage_mono _ h) hB hcomm hstep m Finset.univ
+  have h := zp (qv k) B
+    (fun _ _ h => zA _ h) hB hcomm hstep m Finset.univ
   rw [hit] at h
-  rw [properSATProbability_eq_survival]
+  rw [qc]
   exact h
 
-def repeatPairs (k : ℕ) : ℝ := (k.choose 2 : ℝ)
+def qb (k : ℕ) : ℝ := (k.choose 2 : ℝ)
 
-@[simp] theorem repeatPairs_zero : repeatPairs 0 = 0 := by norm_num [repeatPairs]
+@[simp] theorem repeatPairs_zero : qb 0 = 0 := by norm_num [qb]
 
-theorem repeatPairs_succ (k : ℕ) : repeatPairs (k + 1) = repeatPairs k + k := by
-  simp only [repeatPairs, Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add]
+theorem repeatPairs_succ (k : ℕ) : qb (k + 1) = qb k + k := by
+  simp only [qb, Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add]
   ring
 
-theorem repeatPairs_nonneg (k : ℕ) : 0 ≤ repeatPairs k := Nat.cast_nonneg _
+theorem repeatPairs_nonneg (k : ℕ) : 0 ≤ qb k := Nat.cast_nonneg _
 
 theorem properFraction_succ {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) :
-    properFraction n (k + 1) = properFraction n k * (1 - (k : ℝ) / n) := by
+    qR n (k + 1) = qR n k * (1 - (k : ℝ) / n) := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast Nat.ne_of_gt hn
-  unfold properFraction
+  unfold qR
   rw [Nat.descFactorial_succ, Nat.cast_mul, Nat.cast_sub hkn, pow_succ]
   field_simp
 
 theorem properFraction_lower {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) :
-    1 - repeatPairs k / n ≤ properFraction n k := by
+    1 - qb k / n ≤ qR n k := by
   induction k with
-  | zero => simp [properFraction]
+  | zero => simp [qR]
   | succ k ih =>
     have hkn' : k ≤ n := by omega
     have hi := ih hkn'
-    have hle := properFraction_le_one n k
+    have hle := ze n k
     have hprod := mul_le_mul_of_nonneg_right hle (show 0 ≤ (k : ℝ) / n by positivity)
     rw [properFraction_succ hn hkn', repeatPairs_succ, add_div]
     nlinarith
 
-theorem auxiliarySurvival_nonneg {n k : ℕ} (m : ℕ) (S : Finset (Assignment n)) :
-    0 ≤ auxiliarySurvival k m S := by
+theorem auxiliarySurvival_nonneg {n k : ℕ} (m : ℕ) (S : Finset (qA n)) :
+    0 ≤ zH k m S := by
   induction m generalizing S with
   | zero => exact alive_nonneg S
-  | succ m ih => rw [auxiliarySurvival_succ]; exact uniformMean_nonneg (fun _ => ih _)
+  | succ m ih => rw [auxiliarySurvival_succ]; exact zi (fun _ => ih _)
 
-theorem auxiliarySurvival_le_one {n k : ℕ} (hn : 0 < n) (m : ℕ) (S : Finset (Assignment n)) :
-    auxiliarySurvival k m S ≤ 1 := by
+theorem auxiliarySurvival_le_one {n k : ℕ} (hn : 0 < n) (m : ℕ) (S : Finset (qA n)) :
+    zH k m S ≤ 1 := by
   let : NeZero n := ⟨Nat.ne_of_gt hn⟩
   induction m generalizing S with
   | zero => exact alive_le_one S
   | succ m ih =>
-    rw [auxiliarySurvival_succ, ← uniformMean_const (α := AuxiliaryClause n k) (1 : ℝ)]
-    exact uniformMean_mono (fun _ => ih _)
+    rw [auxiliarySurvival_succ, ← qT (α := qw n k) (1 : ℝ)]
+    exact qj (fun _ => ih _)
 
-theorem auxiliaryProbability_nonneg (n k m : ℕ) : 0 ≤ auxiliaryProbability n k m :=
+theorem zl (n k m : ℕ) : 0 ≤ qK n k m :=
   auxiliarySurvival_nonneg _ _
 
 theorem auxiliaryProbability_le_one {n : ℕ} (hn : 0 < n) (k m : ℕ) :
-    auxiliaryProbability n k m ≤ 1 := auxiliarySurvival_le_one hn _ _
+    qK n k m ≤ 1 := auxiliarySurvival_le_one hn _ _
 
 theorem finite_model_sandwich {n k : ℕ} (hn : 0 < n) (hkn : k ≤ n) (m : ℕ) :
-    (properFraction n k)^m * properSATProbability n k m ≤ auxiliaryProbability n k m ∧
-      auxiliaryProbability n k m ≤
-        binomialMean (properFraction n k) m (properSATProbability n k) := by
+    (qR n k)^m * properSATProbability n k m ≤ qK n k m ∧
+      qK n k m ≤
+        qD (qR n k) m (properSATProbability n k) := by
   refine ⟨proper_scaled_le_auxiliaryProbability hn hkn m, ?_⟩
   apply (auxiliaryProbability_le_proper hn hkn m).trans
-  rw [← binomialMean_const (properFraction n k) (properSATProbability n k m) m]
-  apply binomialMean_mono (properFraction_nonneg n k) (properFraction_le_one n k)
+  rw [← zN (qR n k) (properSATProbability n k m) m]
+  apply zs (properFraction_nonneg n k) (ze n k)
   intro d hd
-  exact properSATProbability_antitone hkn hd
+  exact zJ hkn hd
 
 theorem thinned_count_mean_bounds {n k m : ℕ} {L : ℝ} (hn : 0 < n) (hkn : k ≤ n)
     (hm : (m : ℝ) ≤ L * n) :
-    (m : ℝ) - L * repeatPairs k ≤ binomialMean (properFraction n k) m (fun j => (j : ℝ)) ∧
-      binomialMean (properFraction n k) m (fun j => (j : ℝ)) ≤ m := by
+    (m : ℝ) - L * qb k ≤ qD (qR n k) m (fun j => (j : ℝ)) ∧
+      qD (qR n k) m (fun j => (j : ℝ)) ≤ m := by
   rw [binomialMean_id]
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hl := properFraction_lower hn hkn
-  have hu := properFraction_le_one n k
+  have hu := ze n k
   have h1 := mul_le_mul_of_nonneg_left hl (Nat.cast_nonneg m : (0 : ℝ) ≤ m)
-  have h2 := mul_le_mul_of_nonneg_right hm (show 0 ≤ repeatPairs k / n by
+  have h2 := mul_le_mul_of_nonneg_right hm (show 0 ≤ qb k / n by
     exact div_nonneg (repeatPairs_nonneg k) hn'.le)
-  have he : L * n * (repeatPairs k / n) = L * repeatPairs k := by field_simp
+  have he : L * n * (qb k / n) = L * qb k := by field_simp
   rw [he] at h2
   constructor
   · nlinarith
@@ -4005,36 +4005,36 @@ theorem exp_neg_two_le_one_sub {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ 1 / 2) :
   rw [← Real.exp_add, show 2 * x + -2 * x = 0 by ring, Real.exp_zero]
   simpa only [mul_comm] using hh
 
-def transferFactor (k : ℕ) : ℝ := Real.exp (-2 * (capMultiplier k : ℝ) * repeatPairs k)
+def transferFactor (k : ℕ) : ℝ := Real.exp (-2 * (qG k : ℝ) * qb k)
 
-def transferLower (k : ℕ) : ℝ := transferFactor k / 2
+def zf (k : ℕ) : ℝ := transferFactor k / 2
 
 theorem transferFactor_pos (k : ℕ) : 0 < transferFactor k := Real.exp_pos _
 
-theorem transferLower_pos (k : ℕ) : 0 < transferLower k := div_pos (transferFactor_pos k) (by norm_num)
+theorem transferLower_pos (k : ℕ) : 0 < zf k := div_pos (transferFactor_pos k) (by norm_num)
 
 theorem properFraction_pow_lower {n k m : ℕ} (hn : 0 < n) (hkn : k ≤ n)
-    (hnrep : 2 * repeatPairs k ≤ n) (hm : m ≤ mainCap n k) :
-    transferFactor k ≤ (properFraction n k)^m := by
+    (hnrep : 2 * qb k ≤ n) (hm : m ≤ mainCap n k) :
+    transferFactor k ≤ (qR n k)^m := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hx0 : 0 ≤ repeatPairs k / n := div_nonneg (repeatPairs_nonneg k) hn'.le
-  have hx : repeatPairs k / n ≤ 1 / 2 := (div_le_iff₀ hn').mpr (by linarith)
+  have hx0 : 0 ≤ qb k / n := div_nonneg (repeatPairs_nonneg k) hn'.le
+  have hx : qb k / n ≤ 1 / 2 := (div_le_iff₀ hn').mpr (by linarith)
   have hbase := (exp_neg_two_le_one_sub hx0 hx).trans (properFraction_lower hn hkn)
   have hpow := pow_le_pow_left₀ (Real.exp_pos _).le hbase m
   rw [← Real.exp_nat_mul] at hpow
   apply le_trans _ hpow
   apply Real.exp_le_exp.mpr
-  have hm' : (m : ℝ) ≤ (capMultiplier k : ℝ) * n := by exact_mod_cast hm
+  have hm' : (m : ℝ) ≤ (qG k : ℝ) * n := by exact_mod_cast hm
   have hh := mul_le_mul_of_nonneg_right hm' hx0
-  have he : ((capMultiplier k : ℝ) * n) * (repeatPairs k / n) =
-      (capMultiplier k : ℝ) * repeatPairs k := by field_simp
+  have he : ((qG k : ℝ) * n) * (qb k / n) =
+      (qG k : ℝ) * qb k := by field_simp
   rw [he] at hh
   nlinarith
 
-theorem auxiliaryProbability_center_lower {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    (hnrep : 2 * repeatPairs k ≤ n) (herror : concentrationError n k ≤ 1 / 2)
-    (hgap : (m : ℝ) + fluctuationWindow n k ≤ (n : ℝ) * center n k) :
-    transferLower k ≤ auxiliaryProbability n k m := by
+theorem zm {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
+    (hnrep : 2 * qb k ≤ n) (herror : qQ n k ≤ 1 / 2)
+    (hgap : (m : ℝ) + qI n k ≤ (n : ℝ) * center n k) :
+    zf k ≤ qK n k m := by
   have hn0 : 0 < n := by omega
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
   have hcenter := center_le_capMultiplier (by omega : k ≤ n) hn0
@@ -4050,58 +4050,58 @@ theorem auxiliaryProbability_center_lower {n k m : ℕ} (hk : 3 ≤ k) (hn : k +
   have hmul := mul_le_mul (properFraction_pow_lower hn0 (by omega) hnrep hm) hhalf
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (properFraction_nonneg n k |> fun h => pow_nonneg h m)
   apply le_trans _ (proper_scaled_le_auxiliaryProbability hn0 (by omega) m)
-  simpa only [transferLower, div_eq_mul_inv, one_mul] using hmul
+  simpa only [zf, div_eq_mul_inv, one_mul] using hmul
 
 theorem auxiliaryProbability_center_upper {n k m : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
     (hm : m ≤ mainCap n k)
-    (hgap : (n : ℝ) * center n k + fluctuationWindow n k ≤ m) :
-    auxiliaryProbability n k m ≤ concentrationError n k :=
+    (hgap : (n : ℝ) * center n k + qI n k ≤ m) :
+    qK n k m ≤ qQ n k :=
   (auxiliaryProbability_le_proper (by omega) (by omega) m).trans
     (properSATProbability_center_upper hk hn hm hgap)
 
 theorem binomialMean_square (p : ℝ) (m : ℕ) :
-    binomialMean p m (fun j => (j : ℝ)^2) = m * p * (1 - p) + ((m : ℝ) * p)^2 := by
+    qD p m (fun j => (j : ℝ)^2) = m * p * (1 - p) + ((m : ℝ) * p)^2 := by
   induction m with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
-    rw [binomialMean]
-    have he : binomialMean p m (fun j => ((j + 1 : ℕ) : ℝ)^2) =
-        binomialMean p m (fun j => (j : ℝ)^2) + 2 * ((m : ℝ) * p) + 1 := by
+    rw [qD]
+    have he : qD p m (fun j => ((j + 1 : ℕ) : ℝ)^2) =
+        qD p m (fun j => (j : ℝ)^2) + 2 * ((m : ℝ) * p) + 1 := by
       calc
-        _ = binomialMean p m (fun j => (j : ℝ)^2 + 2 * j + 1) := by
-          apply binomialMean_congr
+        _ = qD p m (fun j => (j : ℝ)^2 + 2 * j + 1) := by
+          apply zO
           intro j _
           push_cast
           ring
         _ = _ := by
-          rw [binomialMean_add, binomialMean_add, binomialMean_const_mul,
-            binomialMean_id, binomialMean_const]
+          rw [binomialMean_add, binomialMean_add, zt,
+            binomialMean_id, zN]
     rw [he, ih, Nat.cast_add, Nat.cast_one]
     ring
 
 theorem binomialMean_centered_square (p : ℝ) (m : ℕ) :
-    binomialMean p m (fun j => ((j : ℝ) - (m : ℝ) * p)^2) = (m : ℝ) * p * (1 - p) := by
+    qD p m (fun j => ((j : ℝ) - (m : ℝ) * p)^2) = (m : ℝ) * p * (1 - p) := by
   calc
-    _ = binomialMean p m (fun j => (j : ℝ)^2 - 2 * ((m : ℝ) * p) * j + ((m : ℝ) * p)^2) := by
-      apply binomialMean_congr
+    _ = qD p m (fun j => (j : ℝ)^2 - 2 * ((m : ℝ) * p) * j + ((m : ℝ) * p)^2) := by
+      apply zO
       intro j _
       ring
     _ = _ := by
-      rw [binomialMean_add, binomialMean_sub, binomialMean_const_mul,
-        binomialMean_const, binomialMean_square, binomialMean_id]
+      rw [binomialMean_add, binomialMean_sub, zt,
+        zN, binomialMean_square, binomialMean_id]
       ring
 
 theorem binomialMean_div_const (p c : ℝ) (m : ℕ) (f : ℕ → ℝ) :
-    binomialMean p m (fun j => f j / c) = binomialMean p m f / c := by
+    qD p m (fun j => f j / c) = qD p m f / c := by
   simp only [div_eq_mul_inv, binomialMean_mul_const]
 
 theorem binomialMean_all_success {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
     (m : ℕ) (f : ℕ → ℝ) (hf : ∀ j ≤ m, 0 ≤ f j) :
-    p^m * f m ≤ binomialMean p m f := by
+    p^m * f m ≤ qD p m f := by
   induction m generalizing f with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
-    rw [binomialMean, pow_succ]
+    rw [qD, pow_succ]
     have h0 := binomialMean_nonneg hp0 hp1 (m := m) (f := f) (fun j hj => hf j (by omega))
     have h1 := ih (fun j => f (j + 1)) (fun j hj => hf (j + 1) (by omega))
     have hm := mul_le_mul_of_nonneg_left h1 hp0
@@ -4126,11 +4126,11 @@ theorem product_lower_two_deviations {κ x y a b : ℝ} (hκ : 0 ≤ κ)
       mul_nonpos_of_nonneg_of_nonpos (sq_nonneg κ) (by linarith)
     exact hle.trans (mul_nonneg ha hb)
 
-def samplingError (n k : ℕ) : ℝ :=
-  (capMultiplier k : ℝ) * n / (fluctuationWindow n k)^2
+def zR (n k : ℕ) : ℝ :=
+  (qG k : ℝ) * n / (qI n k)^2
 
-theorem samplingError_nonneg (n k : ℕ) : 0 ≤ samplingError n k := by
-  unfold samplingError
+theorem samplingError_nonneg (n k : ℕ) : 0 ≤ zR n k := by
+  unfold zR
   positivity
 
 end
@@ -4157,13 +4157,13 @@ open scoped Classical
 
 theorem auxiliary_interpolation_center_lower {r s k m : ℕ} (hk : 3 ≤ k)
     (hr : k + 1 ≤ r) (hs : k + 1 ≤ s)
-    (hrrep : 2 * repeatPairs k ≤ r) (hsrep : 2 * repeatPairs k ≤ s)
-    (hrerr : concentrationError r k ≤ 1 / 2) (hserr : concentrationError s k ≤ 1 / 2)
-    (hm : (m : ℝ) ≤ (capMultiplier k : ℝ) * ((r : ℝ) + s))
-    (hgapr : (m : ℝ) * ((r : ℝ) / (r + s)) + 2 * fluctuationWindow r k ≤ (r : ℝ) * center r k)
-    (hgaps : (m : ℝ) * ((s : ℝ) / (r + s)) + 2 * fluctuationWindow s k ≤ (s : ℝ) * center s k) :
-    (transferLower k)^2 * (1 - samplingError r k - samplingError s k) ≤
-      auxiliaryProbability (r + s) k m := by
+    (hrrep : 2 * qb k ≤ r) (hsrep : 2 * qb k ≤ s)
+    (hrerr : qQ r k ≤ 1 / 2) (hserr : qQ s k ≤ 1 / 2)
+    (hm : (m : ℝ) ≤ (qG k : ℝ) * ((r : ℝ) + s))
+    (hgapr : (m : ℝ) * ((r : ℝ) / (r + s)) + 2 * qI r k ≤ (r : ℝ) * center r k)
+    (hgaps : (m : ℝ) * ((s : ℝ) / (r + s)) + 2 * qI s k ≤ (s : ℝ) * center s k) :
+    (zf k)^2 * (1 - zR r k - zR s k) ≤
+      qK (r + s) k m := by
   have hr0 : 0 < r := by omega
   have hs0 : 0 < s := by omega
   have hr' : (0 : ℝ) < r := by exact_mod_cast hr0
@@ -4178,117 +4178,117 @@ theorem auxiliary_interpolation_center_lower {r s k m : ℕ} (hk : 3 ≤ k)
   have hwr := fluctuationWindow_pos (k := k) hr0
   have hws := fluctuationWindow_pos (k := k) hs0
   have hpoint : ∀ j ≤ m,
-      (transferLower k)^2 * (1 - ((j : ℝ) - m * p)^2 / (fluctuationWindow r k)^2 -
-        ((j : ℝ) - m * p)^2 / (fluctuationWindow s k)^2) ≤
-      auxiliaryProbability r k j * auxiliaryProbability s k (m - j) := by
+      (zf k)^2 * (1 - ((j : ℝ) - m * p)^2 / (qI r k)^2 -
+        ((j : ℝ) - m * p)^2 / (qI s k)^2) ≤
+      qK r k j * qK s k (m - j) := by
     intro j hj
     apply product_lower_two_deviations (transferLower_pos k).le (by positivity) (by positivity)
-      (auxiliaryProbability_nonneg r k j) (auxiliaryProbability_nonneg s k (m - j))
+      (zl r k j) (zl s k (m - j))
     · intro hdev
-      apply auxiliaryProbability_center_lower hk hr hrrep hrerr
-      have hsq : ((j : ℝ) - m * p)^2 < (fluctuationWindow r k)^2 :=
+      apply zm hk hr hrrep hrerr
+      have hsq : ((j : ℝ) - m * p)^2 < (qI r k)^2 :=
         (div_lt_one (sq_pos_of_pos hwr)).mp hdev
       by_contra hgap
-      have hdiff : fluctuationWindow r k < (j : ℝ) - m * p := by
-        change (m : ℝ) * p + 2 * fluctuationWindow r k ≤ (r : ℝ) * center r k at hgapr
+      have hdiff : qI r k < (j : ℝ) - m * p := by
+        change (m : ℝ) * p + 2 * qI r k ≤ (r : ℝ) * center r k at hgapr
         linarith
       nlinarith
     · intro hdev
-      apply auxiliaryProbability_center_lower hk hs hsrep hserr
-      have hsq : ((j : ℝ) - m * p)^2 < (fluctuationWindow s k)^2 :=
+      apply zm hk hs hsrep hserr
+      have hsq : ((j : ℝ) - m * p)^2 < (qI s k)^2 :=
         (div_lt_one (sq_pos_of_pos hws)).mp hdev
       rw [← hpq] at hgaps
       rw [Nat.cast_sub hj]
       by_contra hgap
-      have hdiff : fluctuationWindow s k < -((j : ℝ) - m * p) := by linarith
+      have hdiff : qI s k < -((j : ℝ) - m * p) := by linarith
       nlinarith
-  have hmean := binomialMean_mono hp0 hp1 hpoint
-  rw [binomialMean_const_mul, binomialMean_sub, binomialMean_sub, binomialMean_const,
+  have hmean := zs hp0 hp1 hpoint
+  rw [zt, binomialMean_sub, binomialMean_sub, zN,
     binomialMean_div_const, binomialMean_div_const, binomialMean_centered_square] at hmean
   apply le_trans _ (hmean.trans (auxiliary_interpolation hr0 hs0 m))
   apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
-  have hmp : (m : ℝ) * p ≤ (capMultiplier k : ℝ) * r := by
+  have hmp : (m : ℝ) * p ≤ (qG k : ℝ) * r := by
     have h := mul_le_mul_of_nonneg_right hm hp0
-    have he : ((capMultiplier k : ℝ) * ((r : ℝ) + s)) * p =
-        (capMultiplier k : ℝ) * r := by dsimp [p]; field_simp
+    have he : ((qG k : ℝ) * ((r : ℝ) + s)) * p =
+        (qG k : ℝ) * r := by dsimp [p]; field_simp
     simpa only [he] using h
-  have hmq : (m : ℝ) * (1 - p) ≤ (capMultiplier k : ℝ) * s := by
+  have hmq : (m : ℝ) * (1 - p) ≤ (qG k : ℝ) * s := by
     have h := mul_le_mul_of_nonneg_right hm (sub_nonneg.mpr hp1)
-    have he : ((capMultiplier k : ℝ) * ((r : ℝ) + s)) * (1 - p) =
-        (capMultiplier k : ℝ) * s := by rw [hpq]; field_simp
+    have he : ((qG k : ℝ) * ((r : ℝ) + s)) * (1 - p) =
+        (qG k : ℝ) * s := by rw [hpq]; field_simp
     simpa only [he] using h
-  have hvr : (m : ℝ) * p * (1 - p) ≤ (capMultiplier k : ℝ) * r := by
+  have hvr : (m : ℝ) * p * (1 - p) ≤ (qG k : ℝ) * r := by
     have h := mul_le_mul_of_nonneg_left (show 1 - p ≤ 1 by linarith)
       (mul_nonneg (Nat.cast_nonneg m) hp0)
     nlinarith
-  have hvs : (m : ℝ) * p * (1 - p) ≤ (capMultiplier k : ℝ) * s := by
+  have hvs : (m : ℝ) * p * (1 - p) ≤ (qG k : ℝ) * s := by
     have h := mul_le_mul_of_nonneg_left hp1
       (mul_nonneg (Nat.cast_nonneg m) (sub_nonneg.mpr hp1))
     nlinarith
-  have hfr := div_le_div_of_nonneg_right hvr (sq_nonneg (fluctuationWindow r k))
-  have hfs := div_le_div_of_nonneg_right hvs (sq_nonneg (fluctuationWindow s k))
-  unfold samplingError
+  have hfr := div_le_div_of_nonneg_right hvr (sq_nonneg (qI r k))
+  have hfs := div_le_div_of_nonneg_right hvs (sq_nonneg (qI s k))
+  unfold zR
   linarith
 
-def densityWindow (n k : ℕ) : ℝ := (n : ℝ)^(-delta k)
+def qd (n k : ℕ) : ℝ := (n : ℝ)^(-delta k)
 
-theorem densityWindow_pos {n k : ℕ} (hn : 0 < n) : 0 < densityWindow n k :=
+theorem densityWindow_pos {n k : ℕ} (hn : 0 < n) : 0 < qd n k :=
   Real.rpow_pos_of_pos (by exact_mod_cast hn) _
 
-theorem fluctuationWindow_eq_mul {n k : ℕ} (hn : 0 < n) :
-    fluctuationWindow n k = (n : ℝ) * densityWindow n k := by
-  unfold fluctuationWindow densityWindow
+theorem zS {n k : ℕ} (hn : 0 < n) :
+    qI n k = (n : ℝ) * qd n k := by
+  unfold qI qd
   rw [sub_eq_add_neg, Real.rpow_add (by exact_mod_cast hn), Real.rpow_one]
 
 theorem fluctuationWindow_one_le {n k : ℕ} (hk : 3 ≤ k) (hn : 0 < n) :
-    1 ≤ fluctuationWindow n k := by
+    1 ≤ qI n k := by
   apply Real.one_le_rpow (by exact_mod_cast hn : (1 : ℝ) ≤ n)
   have h := delta_lt_half hk
   linarith
 
 theorem densityWindow_antitone {r s k : ℕ} (hk : 3 ≤ k) (hr : 0 < r) (hrs : r ≤ s) :
-    densityWindow s k ≤ densityWindow r k :=
+    qd s k ≤ qd r k :=
   Real.rpow_le_rpow_of_nonpos (by exact_mod_cast hr) (by exact_mod_cast hrs)
     (neg_nonpos.mpr (delta_pos hk).le)
 
 theorem densityWindow_tendsto (k : ℕ) (hk : 3 ≤ k) :
-    Filter.Tendsto (fun n : ℕ => densityWindow n k) Filter.atTop (nhds 0) :=
+    Filter.Tendsto (fun n : ℕ => qd n k) Filter.atTop (nhds 0) :=
   (tendsto_rpow_neg_atTop (delta_pos hk)).comp (tendsto_natCast_atTop_atTop (R := ℝ))
 
-theorem concentrationError_tendsto (k : ℕ) (hk : 3 ≤ k) :
-    Filter.Tendsto (fun n : ℕ => concentrationError n k) Filter.atTop (nhds 0) := by
+theorem zY (k : ℕ) (hk : 3 ≤ k) :
+    Filter.Tendsto (fun n : ℕ => qQ n k) Filter.atTop (nhds 0) := by
   have hη : 0 < eta k := by rw [eta_eq_twice_delta]; positivity [delta_pos hk]
   have ht := (tendsto_rpow_neg_atTop hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  simpa only [concentrationError, Function.comp_apply, mul_zero] using ht.const_mul (varianceConstant k)
+  simpa only [qQ, Function.comp_apply, mul_zero] using ht.const_mul (varianceConstant k)
 
 theorem samplingError_identity {n k : ℕ} (hn : 0 < n) :
-    samplingError n k = (capMultiplier k : ℝ) * (n : ℝ)^(-(1 - 2 * delta k)) := by
+    zR n k = (qG k : ℝ) * (n : ℝ)^(-(1 - 2 * delta k)) := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  unfold samplingError fluctuationWindow
+  unfold zR qI
   rw [← Real.rpow_two ((n : ℝ)^(1 - delta k)), ← Real.rpow_mul hn'.le]
   have he : -(1 - 2 * delta k) = 1 - (1 - delta k) * 2 := by ring
   rw [he, Real.rpow_sub hn', Real.rpow_one]
   ring
 
 theorem samplingError_tendsto (k : ℕ) (hk : 3 ≤ k) :
-    Filter.Tendsto (fun n : ℕ => samplingError n k) Filter.atTop (nhds 0) := by
+    Filter.Tendsto (fun n : ℕ => zR n k) Filter.atTop (nhds 0) := by
   have hd : 0 < 1 - 2 * delta k := by linarith [delta_lt_half hk]
   have ht := (tendsto_rpow_neg_atTop hd).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-  have ht' : Filter.Tendsto (fun n : ℕ => (capMultiplier k : ℝ) * (n : ℝ)^(-(1 - 2 * delta k)))
-      Filter.atTop (nhds 0) := by simpa only [Function.comp_apply, mul_zero] using ht.const_mul (capMultiplier k : ℝ)
+  have ht' : Filter.Tendsto (fun n : ℕ => (qG k : ℝ) * (n : ℝ)^(-(1 - 2 * delta k)))
+      Filter.atTop (nhds 0) := by simpa only [Function.comp_apply, mul_zero] using ht.const_mul (qG k : ℝ)
   apply ht'.congr'
   filter_upwards [Filter.eventually_ge_atTop 1] with n hn
   exact (samplingError_identity (k := k) (by omega)).symm
 
 theorem fluctuationWindow_tendsto (k : ℕ) (hk : 3 ≤ k) :
-    Filter.Tendsto (fun n : ℕ => fluctuationWindow n k) Filter.atTop Filter.atTop := by
+    Filter.Tendsto (fun n : ℕ => qI n k) Filter.atTop Filter.atTop := by
   have hd : 0 < 1 - delta k := by linarith [delta_lt_half hk]
   exact (tendsto_rpow_atTop hd).comp (tendsto_natCast_atTop_atTop (R := ℝ))
 
 theorem center_lower_of_auxiliary_probability {n k : ℕ} (hk : 3 ≤ k) (hn : k + 1 ≤ n)
-    {c : ℝ} (hc0 : 0 ≤ c) (hcL : c ≤ capMultiplier k)
-    (hprob : concentrationError n k < auxiliaryProbability n k ⌊c * n⌋₊) :
-    c - 2 * densityWindow n k < center n k := by
+    {c : ℝ} (hc0 : 0 ≤ c) (hcL : c ≤ qG k)
+    (hprob : qQ n k < qK n k ⌊c * n⌋₊) :
+    c - 2 * qd n k < center n k := by
   have hn0 : 0 < n := by omega
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
   have hf := Nat.floor_le (mul_nonneg hc0 hn'.le)
@@ -4298,41 +4298,41 @@ theorem center_lower_of_auxiliary_probability {n k : ℕ} (hk : 3 ≤ k) (hn : k
       simpa only [mainCap, Nat.cast_mul] using h)
   by_contra h
   have hw := fluctuationWindow_one_le (n := n) hk hn0
-  have he := fluctuationWindow_eq_mul (k := k) hn0
-  have hc : center n k + 2 * densityWindow n k ≤ c := by linarith
+  have he := zS (k := k) hn0
+  have hc : center n k + 2 * qd n k ≤ c := by linarith
   have hmul := mul_le_mul_of_nonneg_left hc hn'.le
   have hfloor := Nat.lt_floor_add_one (c * (n : ℝ))
-  have hgap : (n : ℝ) * center n k + fluctuationWindow n k ≤ ⌊c * (n : ℝ)⌋₊ := by
+  have hgap : (n : ℝ) * center n k + qI n k ≤ ⌊c * (n : ℝ)⌋₊ := by
     nlinarith
   exact not_lt_of_ge (auxiliaryProbability_center_upper hk hn hm hgap) hprob
 
 theorem center_sum_comparison_of_bounds {r s k : ℕ} (hk : 3 ≤ k)
     (hr : k + 1 ≤ r) (hs : k + 1 ≤ s)
-    (hrrep : 2 * repeatPairs k ≤ r) (hsrep : 2 * repeatPairs k ≤ s)
-    (hrerr : concentrationError r k ≤ 1 / 2) (hserr : concentrationError s k ≤ 1 / 2)
-    (hrsample : samplingError r k ≤ 1 / 4) (hssample : samplingError s k ≤ 1 / 4)
-    (hNerr : concentrationError (r + s) k < (transferLower k)^2 / 2)
-    (hlow : 2 * densityWindow (min r s) k ≤ min (center r k) (center s k)) :
-    min (center r k) (center s k) - 4 * densityWindow (min r s) k ≤ center (r + s) k := by
+    (hrrep : 2 * qb k ≤ r) (hsrep : 2 * qb k ≤ s)
+    (hrerr : qQ r k ≤ 1 / 2) (hserr : qQ s k ≤ 1 / 2)
+    (hrsample : zR r k ≤ 1 / 4) (hssample : zR s k ≤ 1 / 4)
+    (hNerr : qQ (r + s) k < (zf k)^2 / 2)
+    (hlow : 2 * qd (min r s) k ≤ min (center r k) (center s k)) :
+    min (center r k) (center s k) - 4 * qd (min r s) k ≤ center (r + s) k := by
   have hr0 : 0 < r := by omega
   have hs0 : 0 < s := by omega
   have hu0 : 0 < min r s := lt_min hr0 hs0
   have hr' : (0 : ℝ) < r := by exact_mod_cast hr0
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs0
   have hN' : (0 : ℝ) < (r : ℝ) + s := by positivity
-  let c := min (center r k) (center s k) - 2 * densityWindow (min r s) k
+  let c := min (center r k) (center s k) - 2 * qd (min r s) k
   have hc0 : 0 ≤ c := sub_nonneg.mpr hlow
-  have hcL : c ≤ capMultiplier k := by
+  have hcL : c ≤ qG k := by
     have hh := (min_le_left (center r k) (center s k)).trans (center_le_capMultiplier (by omega) hr0)
     dsimp [c]
     have hp := (densityWindow_pos (k := k) hu0).le
     linarith
-  have hcr : c + 2 * densityWindow r k ≤ center r k := by
+  have hcr : c + 2 * qd r k ≤ center r k := by
     have hd := densityWindow_antitone hk hu0 (min_le_left r s)
     have hh := min_le_left (center r k) (center s k)
     dsimp [c]
     linarith
-  have hcs : c + 2 * densityWindow s k ≤ center s k := by
+  have hcs : c + 2 * qd s k ≤ center s k := by
     have hd := densityWindow_antitone hk hu0 (min_le_right r s)
     have hh := min_le_right (center r k) (center s k)
     dsimp [c]
@@ -4349,51 +4349,51 @@ theorem center_sum_comparison_of_bounds {r s k : ℕ} (hk : 3 ≤ k)
     rwa [he] at hh
   have hprob := auxiliary_interpolation_center_lower hk hr hs hrrep hsrep hrerr hserr
     (hm.trans (mul_le_mul_of_nonneg_right hcL hN'.le))
-    (show (m : ℝ) * ((r : ℝ) / (r + s)) + 2 * fluctuationWindow r k ≤ (r : ℝ) * center r k by
-      rw [fluctuationWindow_eq_mul hr0]
+    (show (m : ℝ) * ((r : ℝ) / (r + s)) + 2 * qI r k ≤ (r : ℝ) * center r k by
+      rw [zS hr0]
       have hh := mul_le_mul_of_nonneg_left hcr hr'.le
       nlinarith)
-    (show (m : ℝ) * ((s : ℝ) / (r + s)) + 2 * fluctuationWindow s k ≤ (s : ℝ) * center s k by
-      rw [fluctuationWindow_eq_mul hs0]
+    (show (m : ℝ) * ((s : ℝ) / (r + s)) + 2 * qI s k ≤ (s : ℝ) * center s k by
+      rw [zS hs0]
       have hh := mul_le_mul_of_nonneg_left hcs hs'.le
       nlinarith)
-  have hhalf : (transferLower k)^2 / 2 ≤ auxiliaryProbability (r + s) k m := by
-    have hh := mul_le_mul_of_nonneg_left (show (1 / 2 : ℝ) ≤ 1 - samplingError r k - samplingError s k by linarith)
-      (sq_nonneg (transferLower k))
+  have hhalf : (zf k)^2 / 2 ≤ qK (r + s) k m := by
+    have hh := mul_le_mul_of_nonneg_left (show (1 / 2 : ℝ) ≤ 1 - zR r k - zR s k by linarith)
+      (sq_nonneg (zf k))
     nlinarith
   have hcN := center_lower_of_auxiliary_probability hk (by omega : k + 1 ≤ r + s) hc0 hcL
-    (show concentrationError (r + s) k < auxiliaryProbability (r + s) k ⌊c * ((r + s : ℕ) : ℝ)⌋₊ by
+    (show qQ (r + s) k < qK (r + s) k ⌊c * ((r + s : ℕ) : ℝ)⌋₊ by
       simpa only [Nat.cast_add, ← show ⌊c * ((r : ℝ) + s)⌋₊ = m from rfl] using hNerr.trans_le hhalf)
   have hd := densityWindow_antitone hk hu0 (show min r s ≤ r + s by omega)
   dsimp [c] at hcN
   linarith
 
-def neighborFactor (k : ℕ) : ℝ := Real.exp (-2 * (capMultiplier k : ℝ))
+def neighborFactor (k : ℕ) : ℝ := Real.exp (-2 * (qG k : ℝ))
 
-def neighborLower (k : ℕ) : ℝ := neighborFactor k * transferLower k
+def neighborLower (k : ℕ) : ℝ := neighborFactor k * zf k
 
 theorem neighborLower_pos (k : ℕ) : 0 < neighborLower k :=
   mul_pos (Real.exp_pos _) (transferLower_pos k)
 
-@[simp] theorem auxiliaryProbability_zero (n k : ℕ) : auxiliaryProbability n k 0 = 1 := by
-  simp only [auxiliaryProbability, auxiliarySurvival, Function.iterate_zero, id_eq, alive_univ]
+@[simp] theorem auxiliaryProbability_zero (n k : ℕ) : qK n k 0 = 1 := by
+  simp only [qK, zH, Function.iterate_zero, id_eq, alive_univ]
 
 theorem neighbor_all_left {s k m : ℕ} (hs : 0 < s) :
-    ((s : ℝ) / (s + 1))^m * auxiliaryProbability s k m ≤ auxiliaryProbability (s + 1) k m := by
+    ((s : ℝ) / (s + 1))^m * qK s k m ≤ qK (s + 1) k m := by
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs
   have hp0 : 0 ≤ (s : ℝ) / (s + 1) := by positivity
   have hp1 : (s : ℝ) / (s + 1) ≤ 1 := by
     apply (div_le_one (by positivity : (0 : ℝ) < s + 1)).mpr
     linarith
   have h := binomialMean_all_success hp0 hp1 m
-    (fun j => auxiliaryProbability s k j * auxiliaryProbability 1 k (m - j))
-    (fun j _ => mul_nonneg (auxiliaryProbability_nonneg _ _ _) (auxiliaryProbability_nonneg _ _ _))
+    (fun j => qK s k j * qK 1 k (m - j))
+    (fun j _ => mul_nonneg (zl _ _ _) (zl _ _ _))
   simp only [Nat.sub_self, auxiliaryProbability_zero, mul_one] at h
   apply h.trans
   simpa only [Nat.cast_one] using (auxiliary_interpolation (k := k) hs (by omega : 0 < 1) m)
 
 theorem neighbor_pow_lower {s k m : ℕ} (hs : 0 < s)
-    (hm : (m : ℝ) ≤ (capMultiplier k : ℝ) * ((s : ℝ) + 1)) :
+    (hm : (m : ℝ) ≤ (qG k : ℝ) * ((s : ℝ) + 1)) :
     neighborFactor k ≤ ((s : ℝ) / (s + 1))^m := by
   have hs' : (1 : ℝ) ≤ s := by exact_mod_cast hs
   have hN : (0 : ℝ) < s + 1 := by linarith
@@ -4409,45 +4409,45 @@ theorem neighbor_pow_lower {s k m : ℕ} (hs : 0 < s)
   apply le_trans _ hpow
   apply Real.exp_le_exp.mpr
   have hh := mul_le_mul_of_nonneg_right hm hx0
-  have he' : (capMultiplier k : ℝ) * ((s : ℝ) + 1) * (1 / ((s : ℝ) + 1)) = capMultiplier k := by field_simp
+  have he' : (qG k : ℝ) * ((s : ℝ) + 1) * (1 / ((s : ℝ) + 1)) = qG k := by field_simp
   rw [he'] at hh
   nlinarith
 
 theorem center_neighbor_comparison_of_bounds {s k : ℕ} (hk : 3 ≤ k)
-    (hs : k + 1 ≤ s) (hsrep : 2 * repeatPairs k ≤ s)
-    (hserr : concentrationError s k ≤ 1 / 2)
-    (hNerr : concentrationError (s + 1) k < neighborLower k)
-    (hlow : 2 * densityWindow s k ≤ center s k)
-    (hwindow : (capMultiplier k : ℝ) ≤ fluctuationWindow s k) :
-    center s k - 4 * densityWindow s k ≤ center (s + 1) k := by
+    (hs : k + 1 ≤ s) (hsrep : 2 * qb k ≤ s)
+    (hserr : qQ s k ≤ 1 / 2)
+    (hNerr : qQ (s + 1) k < neighborLower k)
+    (hlow : 2 * qd s k ≤ center s k)
+    (hwindow : (qG k : ℝ) ≤ qI s k) :
+    center s k - 4 * qd s k ≤ center (s + 1) k := by
   have hs0 : 0 < s := by omega
   have hs' : (0 : ℝ) < s := by exact_mod_cast hs0
-  let c := center s k - 2 * densityWindow s k
+  let c := center s k - 2 * qd s k
   have hc0 : 0 ≤ c := sub_nonneg.mpr hlow
   have hcenter := center_le_capMultiplier (by omega : k ≤ s) hs0
-  have hcL : c ≤ capMultiplier k := by
+  have hcL : c ≤ qG k := by
     have hp := (densityWindow_pos (k := k) hs0).le
     dsimp [c]
     linarith
   let m := ⌊c * ((s : ℝ) + 1)⌋₊
   have hm : (m : ℝ) ≤ c * ((s : ℝ) + 1) := Nat.floor_le (by positivity)
   have hmL := hm.trans (mul_le_mul_of_nonneg_right hcL (by positivity : (0 : ℝ) ≤ (s : ℝ) + 1))
-  have hgap : (m : ℝ) + fluctuationWindow s k ≤ (s : ℝ) * center s k := by
-    have hw := fluctuationWindow_eq_mul (k := k) hs0
-    have he : c * ((s : ℝ) + 1) = (s : ℝ) * center s k - 2 * fluctuationWindow s k + c := by
+  have hgap : (m : ℝ) + qI s k ≤ (s : ℝ) * center s k := by
+    have hw := zS (k := k) hs0
+    have he : c * ((s : ℝ) + 1) = (s : ℝ) * center s k - 2 * qI s k + c := by
       rw [hw]
       dsimp [c]
       ring
     rw [he] at hm
     linarith
-  have hlocal := auxiliaryProbability_center_lower hk hs hsrep hserr hgap
+  have hlocal := zm hk hs hsrep hserr hgap
   have hpow := neighbor_pow_lower (k := k) hs0 hmL
   have hprod := mul_le_mul hpow hlocal (transferLower_pos k).le
     (pow_nonneg (by positivity : (0 : ℝ) ≤ (s : ℝ) / (s + 1)) m)
-  have hprob : neighborLower k ≤ auxiliaryProbability (s + 1) k m :=
+  have hprob : neighborLower k ≤ qK (s + 1) k m :=
     hprod.trans (neighbor_all_left hs0)
   have hcN := center_lower_of_auxiliary_probability hk (by omega : k + 1 ≤ s + 1) hc0 hcL
-    (show concentrationError (s + 1) k < auxiliaryProbability (s + 1) k ⌊c * ((s + 1 : ℕ) : ℝ)⌋₊ by
+    (show qQ (s + 1) k < qK (s + 1) k ⌊c * ((s + 1 : ℕ) : ℝ)⌋₊ by
       simpa only [Nat.cast_add, Nat.cast_one] using hNerr.trans_le hprob)
   have hd := densityWindow_antitone hk hs0 (Nat.le_succ s)
   dsimp [c] at hcN
@@ -4455,28 +4455,28 @@ theorem center_neighbor_comparison_of_bounds {s k : ℕ} (hk : 3 ≤ k)
 
 structure CenterRegular (k n : ℕ) : Prop where
   size : k + 1 ≤ n
-  repetition : 2 * repeatPairs k ≤ n
-  error : concentrationError n k ≤ 1 / 2
-  sampling : samplingError n k ≤ 1 / 4
-  sumError : concentrationError n k < (transferLower k)^2 / 2
-  neighborError : concentrationError n k < neighborLower k
-  centerLower : lowerCenterBound ≤ center n k
-  densitySmall : 2 * densityWindow n k ≤ lowerCenterBound
-  windowLarge : (capMultiplier k : ℝ) ≤ fluctuationWindow n k
+  repetition : 2 * qb k ≤ n
+  error : qQ n k ≤ 1 / 2
+  sampling : zR n k ≤ 1 / 4
+  sumError : qQ n k < (zf k)^2 / 2
+  neighborError : qQ n k < neighborLower k
+  centerLower : zj ≤ center n k
+  densitySmall : 2 * qd n k ≤ zj
+  windowLarge : (qG k : ℝ) ≤ qI n k
 
 theorem centerRegular_eventually (k : ℕ) (hk : 3 ≤ k) :
     ∀ᶠ n : ℕ in Filter.atTop, CenterRegular k n := by
   have hsize : ∀ᶠ n : ℕ in Filter.atTop, k + 1 ≤ n := Filter.eventually_ge_atTop _
   have hrep := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (Filter.eventually_ge_atTop (2 * repeatPairs k))
-  have he := (concentrationError_tendsto k hk).eventually_lt_const (by norm_num : (0 : ℝ) < 1 / 2)
+    (Filter.eventually_ge_atTop (2 * qb k))
+  have he := (zY k hk).eventually_lt_const (by norm_num : (0 : ℝ) < 1 / 2)
   have hs := (samplingError_tendsto k hk).eventually_lt_const (by norm_num : (0 : ℝ) < 1 / 4)
-  have heSum := (concentrationError_tendsto k hk).eventually_lt_const
-    (div_pos (sq_pos_of_pos (transferLower_pos k)) (by norm_num) : (0 : ℝ) < (transferLower k)^2 / 2)
-  have heNeighbor := (concentrationError_tendsto k hk).eventually_lt_const (neighborLower_pos k)
+  have heSum := (zY k hk).eventually_lt_const
+    (div_pos (sq_pos_of_pos (transferLower_pos k)) (by norm_num) : (0 : ℝ) < (zf k)^2 / 2)
+  have heNeighbor := (zY k hk).eventually_lt_const (neighborLower_pos k)
   have hd := (densityWindow_tendsto k hk).eventually_lt_const
-    (div_pos lowerCenterBound_pos (by norm_num) : (0 : ℝ) < lowerCenterBound / 2)
-  have hw := (fluctuationWindow_tendsto k hk).eventually (Filter.eventually_ge_atTop (capMultiplier k : ℝ))
+    (div_pos lowerCenterBound_pos (by norm_num) : (0 : ℝ) < zj / 2)
+  have hw := (fluctuationWindow_tendsto k hk).eventually (Filter.eventually_ge_atTop (qG k : ℝ))
   filter_upwards [hsize, hrep, he, hs, heSum, heNeighbor, center_bounds_eventually k hk, hd, hw]
     with n hn hr he hs hes hen hc hd hw
   exact ⟨hn, hr, he.le, hs.le, hes, hen, hc.1, by linarith, hw⟩
@@ -4484,8 +4484,8 @@ theorem centerRegular_eventually (k : ℕ) (hk : 3 ≤ k) :
 theorem center_comparisons (k : ℕ) (hk : 3 ≤ k) :
     ∃ N : ℕ,
       (∀ r ≥ N, ∀ s ≥ N,
-        min (center r k) (center s k) - 4 * densityWindow (min r s) k ≤ center (r + s) k) ∧
-      (∀ s ≥ N, center s k - 4 * densityWindow s k ≤ center (s + 1) k) := by
+        min (center r k) (center s k) - 4 * qd (min r s) k ≤ center (r + s) k) ∧
+      (∀ s ≥ N, center s k - 4 * qd s k ≤ center (s + 1) k) := by
   obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (centerRegular_eventually k hk)
   refine ⟨N, ?_, ?_⟩
   · intro r hr s hs
@@ -4524,14 +4524,14 @@ noncomputable section
 
 open scoped Classical
 
-def balanceConstant (β : ℝ) : ℝ := (3 : ℝ)^β / ((3 / 2 : ℝ)^β - 1)
+def qu (β : ℝ) : ℝ := (3 : ℝ)^β / ((3 / 2 : ℝ)^β - 1)
 
-theorem balanceConstant_pos {β : ℝ} (hβ : 0 < β) : 0 < balanceConstant β :=
+theorem balanceConstant_pos {β : ℝ} (hβ : 0 < β) : 0 < qu β :=
   div_pos (Real.rpow_pos_of_pos (by norm_num) _) (sub_pos.mpr (Real.one_lt_rpow (by norm_num) hβ))
 
 theorem balanced_power_potential {β a b q : ℝ} (hβ : 0 < β) (hb : 0 < b)
     (hq : 0 < q) (haq : q / 3 ≤ a) (hbq : b ≤ q / (3 / 2)) :
-    a^(-β) ≤ balanceConstant β * (b^(-β) - q^(-β)) := by
+    a^(-β) ≤ qu β * (b^(-β) - q^(-β)) := by
   have hA := Real.rpow_le_rpow_of_nonpos (div_pos hq (by norm_num)) haq (neg_nonpos.mpr hβ.le)
   rw [Real.div_rpow hq.le (by norm_num : (0 : ℝ) ≤ 3), Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 3),
     div_inv_eq_mul] at hA
@@ -4539,12 +4539,12 @@ theorem balanced_power_potential {β a b q : ℝ} (hβ : 0 < β) (hb : 0 < b)
   rw [Real.div_rpow hq.le (by norm_num : (0 : ℝ) ≤ 3 / 2),
     Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 3 / 2), div_inv_eq_mul] at hB
   have hd : (3 / 2 : ℝ)^β - 1 ≠ 0 := ne_of_gt (sub_pos.mpr (Real.one_lt_rpow (by norm_num) hβ))
-  have hf : balanceConstant β * ((3 / 2 : ℝ)^β - 1) = (3 : ℝ)^β := by
+  have hf : qu β * ((3 / 2 : ℝ)^β - 1) = (3 : ℝ)^β := by
     exact div_mul_cancel₀ _ hd
   calc
     a^(-β) ≤ q^(-β) * (3 : ℝ)^β := hA
-    _ = balanceConstant β * (q^(-β) * ((3 / 2 : ℝ)^β - 1)) := by rw [← hf]; ring
-    _ ≤ balanceConstant β * (b^(-β) - q^(-β)) :=
+    _ = qu β * (q^(-β) * ((3 / 2 : ℝ)^β - 1)) := by rw [← hf]; ring
+    _ ≤ qu β * (b^(-β) - q^(-β)) :=
       mul_le_mul_of_nonneg_left (by nlinarith [hB]) (balanceConstant_pos hβ).le
 
 theorem balanced_blocks_bound (u : ℕ → ℝ) {A β : ℝ} (hA : 0 ≤ A) (hβ : 0 < β)
@@ -4554,14 +4554,14 @@ theorem balanced_blocks_bound (u : ℕ → ℝ) {A β : ℝ} (hA : 0 ≤ A) (hβ
     (hnext : u s - A * (s : ℝ)^(-β) ≤ u (s + 1)) :
     ∀ q : ℕ, 1 ≤ q → ∀ r : ℕ, r ≤ q →
       u s - A * (s : ℝ)^(-β) -
-        A * balanceConstant β * (s : ℝ)^(-β) * (1 - (q : ℝ)^(-β)) ≤ u (q * s + r) := by
+        A * qu β * (s : ℝ)^(-β) * (1 - (q : ℝ)^(-β)) ≤ u (q * s + r) := by
   intro q
   induction q using Nat.strong_induction_on with
   | h q ih =>
     intro hq r hr
     have hs' : (0 : ℝ) < s := by exact_mod_cast hs
     have hpow : 0 ≤ (s : ℝ)^(-β) := (Real.rpow_pos_of_pos hs' _).le
-    have hcoef : 0 ≤ A * balanceConstant β * (s : ℝ)^(-β) :=
+    have hcoef : 0 ≤ A * qu β * (s : ℝ)^(-β) :=
       mul_nonneg (mul_nonneg hA (balanceConstant_pos hβ).le) hpow
     by_cases hq1 : q = 1
     · subst q
@@ -4596,7 +4596,7 @@ theorem balanced_blocks_bound (u : ℕ → ℝ) {A β : ℝ} (hA : 0 ≤ A) (hβ
       have habpow : (b : ℝ)^(-β) ≤ (a : ℝ)^(-β) :=
         Real.rpow_le_rpow_of_nonpos ha' (by exact_mod_cast hab) (neg_nonpos.mpr hβ.le)
       have hchild : u s - A * (s : ℝ)^(-β) -
-          A * balanceConstant β * (s : ℝ)^(-β) * (1 - (b : ℝ)^(-β)) ≤
+          A * qu β * (s : ℝ)^(-β) * (1 - (b : ℝ)^(-β)) ≤
           min (u (a * s + r₁)) (u (b * s + r₂)) := by
         apply le_min
         · have hh := mul_le_mul_of_nonneg_left habpow hcoef
@@ -4635,13 +4635,13 @@ theorem balanced_tail_bound (u : ℕ → ℝ) {A β : ℝ} (hA : 0 ≤ A) (hβ :
       min (u r) (u t) - A * (min r t : ℝ)^(-β) ≤ u (r + t))
     (hnext : u s - A * (s : ℝ)^(-β) ≤ u (s + 1)) :
     ∀ n ≥ s * s,
-      u s - A * (1 + balanceConstant β) * (s : ℝ)^(-β) ≤ u n := by
+      u s - A * (1 + qu β) * (s : ℝ)^(-β) ≤ u n := by
   intro n hn
   have hq : s ≤ n / s := (Nat.le_div_iff_mul_le hs).mpr hn
   have hr : n % s ≤ n / s := (Nat.mod_lt n hs).le.trans hq
   have hb := balanced_blocks_bound u hA hβ hsN hs hadd hnext (n / s) (by omega) (n % s) hr
   rw [Nat.mul_comm (n / s) s, Nat.div_add_mod] at hb
-  have hcoef : 0 ≤ A * balanceConstant β * (s : ℝ)^(-β) * ((n / s : ℕ) : ℝ)^(-β) := by
+  have hcoef : 0 ≤ A * qu β * (s : ℝ)^(-β) * ((n / s : ℕ) : ℝ)^(-β) := by
     have hB := (balanceConstant_pos hβ).le
     exact mul_nonneg (mul_nonneg (mul_nonneg hA hB) (Real.rpow_nonneg (Nat.cast_nonneg _) _))
       (Real.rpow_nonneg (Nat.cast_nonneg _) _)
@@ -4662,14 +4662,14 @@ theorem summable_min_convergence (u : ℕ → ℝ) {A β : ℝ} (hA : 0 ≤ A) (
     let ε := (α - a) / 3
     have hε : 0 < ε := by dsimp [ε, α]; linarith
     have ht := (tendsto_rpow_neg_atTop hβ).comp (tendsto_natCast_atTop_atTop (R := ℝ))
-    have hcost : Filter.Tendsto (fun s : ℕ => A * (1 + balanceConstant β) * (s : ℝ)^(-β))
+    have hcost : Filter.Tendsto (fun s : ℕ => A * (1 + qu β) * (s : ℝ)^(-β))
         Filter.atTop (nhds 0) := by
-      simpa only [Function.comp_apply, mul_zero] using ht.const_mul (A * (1 + balanceConstant β))
+      simpa only [Function.comp_apply, mul_zero] using ht.const_mul (A * (1 + qu β))
     have hsmall := hcost.eventually_lt_const hε
     have hhigh : ∃ᶠ s : ℕ in Filter.atTop, α - ε < u s :=
       Filter.frequently_lt_of_lt_limsup hLower.isCoboundedUnder_le (by change α - ε < α; linarith)
     have hgood : ∀ᶠ s : ℕ in Filter.atTop,
-        N ≤ s ∧ 0 < s ∧ A * (1 + balanceConstant β) * (s : ℝ)^(-β) < ε := by
+        N ≤ s ∧ 0 < s ∧ A * (1 + qu β) * (s : ℝ)^(-β) < ε := by
       filter_upwards [Filter.eventually_ge_atTop (max N 1), hsmall] with s hs he
       exact ⟨by omega, by omega, he⟩
     obtain ⟨s, hsHigh, hsN, hs, hsSmall⟩ := (hhigh.and_eventually hgood).exists
@@ -4704,10 +4704,10 @@ noncomputable section
 
 open scoped Classical
 
-def limitingCenter (k : ℕ) : ℝ := Filter.limsup (fun n : ℕ => center n k) Filter.atTop
+def qS (k : ℕ) : ℝ := Filter.limsup (fun n : ℕ => center n k) Filter.atTop
 
 theorem center_tendsto (k : ℕ) (hk : 3 ≤ k) :
-    Filter.Tendsto (fun n : ℕ => center n k) Filter.atTop (nhds (limitingCenter k)) := by
+    Filter.Tendsto (fun n : ℕ => center n k) Filter.atTop (nhds (qS k)) := by
   have hb := center_bounds_eventually k hk
   have hUpper : Filter.IsBoundedUnder (· ≤ ·) Filter.atTop (fun n : ℕ => center n k) :=
     Filter.isBoundedUnder_of_eventually_le (hb.mono (fun _ h => h.2))
@@ -4718,27 +4718,27 @@ theorem center_tendsto (k : ℕ) (hk : 3 ≤ k) :
   obtain ⟨N, hadd, hnext⟩ := center_comparisons k hk
   refine ⟨N, ?_, ?_⟩
   · intro r hr s hs
-    simpa only [densityWindow, Nat.cast_min] using hadd r hr s hs
+    simpa only [qd, Nat.cast_min] using hadd r hr s hs
   · intro s hs
     exact hnext s hs
 
 theorem limitingCenter_bounds (k : ℕ) (hk : 3 ≤ k) :
-    lowerCenterBound ≤ limitingCenter k ∧ limitingCenter k ≤ (2 : ℝ)^k + 1 := by
+    zj ≤ qS k ∧ qS k ≤ (2 : ℝ)^k + 1 := by
   have ht := center_tendsto k hk
   have hb := center_bounds_eventually k hk
   exact ⟨ge_of_tendsto ht (hb.mono (fun _ h => h.1)), le_of_tendsto ht (hb.mono (fun _ h => h.2))⟩
 
-theorem limitingCenter_pos (k : ℕ) (hk : 3 ≤ k) : 0 < limitingCenter k :=
+theorem limitingCenter_pos (k : ℕ) (hk : 3 ≤ k) : 0 < qS k :=
   lowerCenterBound_pos.trans_le (limitingCenter_bounds k hk).1
 
-theorem limitingCenter_lt_cap (k : ℕ) (hk : 3 ≤ k) : limitingCenter k < capMultiplier k := by
+theorem limitingCenter_lt_cap (k : ℕ) (hk : 3 ≤ k) : qS k < qG k := by
   have hp : (1 : ℝ) < 2^k := one_lt_pow₀ (by norm_num) (by omega : k ≠ 0)
-  have he : (capMultiplier k : ℝ) = 2^k * 2 := by simp [capMultiplier, pow_succ]
+  have he : (qG k : ℝ) = 2^k * 2 := by simp [qG, pow_succ]
   rw [he]
   have h := (limitingCenter_bounds k hk).2
   linarith
 
-theorem floor_density_le_cap {n k : ℕ} {c : ℝ} (hc0 : 0 ≤ c) (hcL : c ≤ capMultiplier k) :
+theorem floor_density_le_cap {n k : ℕ} {c : ℝ} (hc0 : 0 ≤ c) (hcL : c ≤ qG k) :
     ⌊c * (n : ℝ)⌋₊ ≤ mainCap n k := by
   have h := (Nat.floor_le (mul_nonneg hc0 (Nat.cast_nonneg n : (0 : ℝ) ≤ n))).trans
     (mul_le_mul_of_nonneg_right hcL (Nat.cast_nonneg n : (0 : ℝ) ≤ n))
@@ -4746,69 +4746,69 @@ theorem floor_density_le_cap {n k : ℕ} {c : ℝ} (hc0 : 0 ≤ c) (hcL : c ≤ 
     simpa only [mainCap, Nat.cast_mul] using h)
 
 theorem subcritical_limit (k : ℕ) (hk : 3 ≤ k) (c : ℝ) (hc0 : 0 ≤ c)
-    (hc : c < limitingCenter k) :
+    (hc : c < qS k) :
     Filter.Tendsto (fun n : ℕ => properSATProbability n k ⌊c * (n : ℝ)⌋₊)
       Filter.atTop (nhds 1) := by
-  have hcL : c ≤ capMultiplier k := (hc.trans (limitingCenter_lt_cap k hk)).le
-  have hcenter : Filter.Tendsto (fun n : ℕ => center n k - densityWindow n k)
-      Filter.atTop (nhds (limitingCenter k)) := by
+  have hcL : c ≤ qG k := (hc.trans (limitingCenter_lt_cap k hk)).le
+  have hcenter : Filter.Tendsto (fun n : ℕ => center n k - qd n k)
+      Filter.atTop (nhds (qS k)) := by
     simpa only [sub_zero] using (center_tendsto k hk).sub (densityWindow_tendsto k hk)
   have hmargin := hcenter.eventually (Ioi_mem_nhds hc)
   have hlower : ∀ᶠ n : ℕ in Filter.atTop,
-      1 - concentrationError n k ≤ properSATProbability n k ⌊c * (n : ℝ)⌋₊ := by
+      1 - qQ n k ≤ properSATProbability n k ⌊c * (n : ℝ)⌋₊ := by
     filter_upwards [hmargin, Filter.eventually_ge_atTop (k + 1)] with n hmargin hn
     apply properSATProbability_center_lower hk hn (floor_density_le_cap hc0 hcL)
     have hn0 : 0 < n := by omega
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
-    rw [fluctuationWindow_eq_mul hn0]
+    rw [zS hn0]
     have hmul := mul_le_mul_of_nonneg_left hmargin.le hn'.le
     have hf := Nat.floor_le (mul_nonneg hc0 hn'.le)
     nlinarith
-  have hlowT : Filter.Tendsto (fun n : ℕ => 1 - concentrationError n k) Filter.atTop (nhds 1) := by
-    simpa only [sub_zero] using (concentrationError_tendsto k hk).const_sub 1
+  have hlowT : Filter.Tendsto (fun n : ℕ => 1 - qQ n k) Filter.atTop (nhds 1) := by
+    simpa only [sub_zero] using (zY k hk).const_sub 1
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlowT tendsto_const_nhds hlower
     (Filter.Eventually.of_forall fun n => properSATProbability_le_one n k _)
 
 theorem supercritical_limit_below_cap (k : ℕ) (hk : 3 ≤ k) (c : ℝ)
-    (hc : limitingCenter k < c) (hcL : c ≤ capMultiplier k) :
+    (hc : qS k < c) (hcL : c ≤ qG k) :
     Filter.Tendsto (fun n : ℕ => properSATProbability n k ⌊c * (n : ℝ)⌋₊)
       Filter.atTop (nhds 0) := by
   have hc0 : 0 ≤ c := ((limitingCenter_pos k hk).trans hc).le
-  have hd : Filter.Tendsto (fun n : ℕ => 2 * densityWindow n k) Filter.atTop (nhds 0) := by
+  have hd : Filter.Tendsto (fun n : ℕ => 2 * qd n k) Filter.atTop (nhds 0) := by
     simpa only [mul_zero] using (densityWindow_tendsto k hk).const_mul (2 : ℝ)
-  have hcenter : Filter.Tendsto (fun n : ℕ => center n k + 2 * densityWindow n k)
-      Filter.atTop (nhds (limitingCenter k)) := by
+  have hcenter : Filter.Tendsto (fun n : ℕ => center n k + 2 * qd n k)
+      Filter.atTop (nhds (qS k)) := by
     simpa only [add_zero] using (center_tendsto k hk).add hd
   have hmargin := hcenter.eventually_lt_const hc
   have hupper : ∀ᶠ n : ℕ in Filter.atTop,
-      properSATProbability n k ⌊c * (n : ℝ)⌋₊ ≤ concentrationError n k := by
+      properSATProbability n k ⌊c * (n : ℝ)⌋₊ ≤ qQ n k := by
     filter_upwards [hmargin, Filter.eventually_ge_atTop (k + 1)] with n hmargin hn
     apply properSATProbability_center_upper hk hn (floor_density_le_cap hc0 hcL)
     have hn0 : 0 < n := by omega
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn0
     have hw := fluctuationWindow_one_le (n := n) hk hn0
-    have he := fluctuationWindow_eq_mul (k := k) hn0
+    have he := zS (k := k) hn0
     have hmul := mul_le_mul_of_nonneg_left hmargin.le hn'.le
     have hf := Nat.lt_floor_add_one (c * (n : ℝ))
     nlinarith
-  exact squeeze_zero' (Filter.Eventually.of_forall fun n => properSATProbability_nonneg n k _)
-    hupper (concentrationError_tendsto k hk)
+  exact squeeze_zero' (Filter.Eventually.of_forall fun n => zk n k _)
+    hupper (zY k hk)
 
 theorem supercritical_limit (k : ℕ) (hk : 3 ≤ k) (c : ℝ)
-    (hc : limitingCenter k < c) :
+    (hc : qS k < c) :
     Filter.Tendsto (fun n : ℕ => properSATProbability n k ⌊c * (n : ℝ)⌋₊)
       Filter.atTop (nhds 0) := by
-  let d := min c (capMultiplier k : ℝ)
-  have hd : limitingCenter k < d := lt_min hc (limitingCenter_lt_cap k hk)
-  have hdL : d ≤ capMultiplier k := min_le_right _ _
+  let d := min c (qG k : ℝ)
+  have hd : qS k < d := lt_min hc (limitingCenter_lt_cap k hk)
+  have hdL : d ≤ qG k := min_le_right _ _
   have ht := supercritical_limit_below_cap k hk d hd hdL
-  apply squeeze_zero' (Filter.Eventually.of_forall fun n => properSATProbability_nonneg n k _) _ ht
+  apply squeeze_zero' (Filter.Eventually.of_forall fun n => zk n k _) _ ht
   filter_upwards [Filter.eventually_ge_atTop k] with n hn
-  apply properSATProbability_antitone hn
-  exact Nat.floor_mono (mul_le_mul_of_nonneg_right (min_le_left c (capMultiplier k : ℝ)) (Nat.cast_nonneg n))
+  apply zJ hn
+  exact Nat.floor_mono (mul_le_mul_of_nonneg_right (min_le_left c (qG k : ℝ)) (Nat.cast_nonneg n))
 
 theorem main (k : ℕ) (hk : 3 ≤ k) : HasLimitingThreshold k := by
-  refine ⟨limitingCenter k, limitingCenter_pos k hk, ?_, ?_⟩
+  refine ⟨qS k, limitingCenter_pos k hk, ?_, ?_⟩
   · intro c hc0 hc
     exact subcritical_limit k hk c hc0 hc
   · intro c hc
@@ -4936,7 +4936,7 @@ ordered proper clause whose literals all have the same colour. -/
 
 variable {n k : ℕ}
 
-abbrev Colouring (n : ℕ) := Fin n → Bool → Bool
+abbrev zL (n : ℕ) := Fin n → Bool → Bool
 
 def holds (C : Clause n k) (a : Fin n → Bool) : Prop :=
   ∃ j, a (C.1 j) = C.2 j
@@ -4949,131 +4949,131 @@ def fail (F : Finset (Clause n k)) : ℝ := if feasible F then 0 else 1
 def failAt (F : Finset (Clause n k)) (i : Fin n) (b : Bool) : ℝ :=
   if ∃ a : Fin n → Bool, a i = b ∧ ∀ C ∈ F, holds C a then 0 else 1
 
-def monochrome (c : Colouring n) (C : Clause n k) : Prop :=
+def monochrome (c : zL n) (C : Clause n k) : Prop :=
   ∃ t, ∀ j, c (C.1 j) (C.2 j) = t
 
-def pool (k : ℕ) (c : Colouring n) : Finset (Clause n k) :=
+def pool (k : ℕ) (c : zL n) : Finset (Clause n k) :=
   univ.filter (monochrome c)
 
-def recolour (c : Colouring n) (i : Fin n) (u v : Bool) : Colouring n :=
+def zo (c : zL n) (i : Fin n) (u v : Bool) : zL n :=
   fun l b => if l = i then (if b then v else u) else c l b
 
-def basePool (k : ℕ) (c : Colouring n) (i : Fin n) : Finset (Clause n k) :=
+def basePool (k : ℕ) (c : zL n) (i : Fin n) : Finset (Clause n k) :=
   (pool k c).filter fun C => ∀ j, C.1 j ≠ i
 
-def incident (k : ℕ) (c : Colouring n) (i : Fin n) (b t : Bool) :
+def zq (k : ℕ) (c : zL n) (i : Fin n) (b t : Bool) :
     Finset (Clause n k) :=
   univ.filter fun C =>
     (∃ j, C.1 j = i ∧ C.2 j = b) ∧ (∀ j, C.1 j ≠ i → c (C.1 j) (C.2 j) = t)
 
-@[simp] lemma mem_pool {c : Colouring n} {C : Clause n k} :
+@[simp] lemma mem_pool {c : zL n} {C : Clause n k} :
     C ∈ pool k c ↔ monochrome c C := by simp [pool]
 
-@[simp] lemma mem_base {c : Colouring n} {C : Clause n k} {i : Fin n} :
+@[simp] lemma mem_base {c : zL n} {C : Clause n k} {i : Fin n} :
     C ∈ basePool k c i ↔ monochrome c C ∧ ∀ j, C.1 j ≠ i := by simp [basePool]
 
-@[simp] lemma mem_incident {c : Colouring n} {C : Clause n k} {i : Fin n} {b t : Bool} :
-    C ∈ incident k c i b t ↔
+@[simp] lemma mem_incident {c : zL n} {C : Clause n k} {i : Fin n} {b t : Bool} :
+    C ∈ zq k c i b t ↔
       (∃ j, C.1 j = i ∧ C.2 j = b) ∧ (∀ j, C.1 j ≠ i → c (C.1 j) (C.2 j) = t) := by
-  simp [incident]
+  simp [zq]
 
 lemma sign_unique {C : Clause n k} {i : Fin n} {b : Bool}
     (h : ∃ j, C.1 j = i ∧ C.2 j = b) {l : Fin k} (hl : C.1 l = i) : C.2 l = b := by
   obtain ⟨j, hj, hb⟩ := h
   rwa [C.1.injective (hl.trans hj.symm)]
 
-lemma pool_recolour (k : ℕ) (c : Colouring n) (i : Fin n) (u v : Bool) :
-    pool k (recolour c i u v) =
-      basePool k c i ∪ (incident k c i false u ∪ incident k c i true v) := by
+lemma pool_recolour (k : ℕ) (c : zL n) (i : Fin n) (u v : Bool) :
+    pool k (zo c i u v) =
+      basePool k c i ∪ (zq k c i false u ∪ zq k c i true v) := by
   ext C
   simp only [mem_pool, mem_union, mem_base, mem_incident, monochrome]
   constructor
   · rintro ⟨t, ht⟩
     have old : ∀ j, C.1 j ≠ i → c (C.1 j) (C.2 j) = t := by
       intro j hj
-      simpa only [recolour, if_neg hj] using ht j
+      simpa only [zo, if_neg hj] using ht j
     by_cases h : ∀ j, C.1 j ≠ i
     · exact Or.inl ⟨⟨t, fun j => old j (h j)⟩, h⟩
     push Not at h
     obtain ⟨j, hj⟩ := h
     have htj := ht j
     cases hb : C.2 j
-    · have he : u = t := by simpa [recolour, hj, hb] using htj
+    · have he : u = t := by simpa [zo, hj, hb] using htj
       rw [← he] at old
       exact Or.inr (Or.inl ⟨⟨j, hj, hb⟩, old⟩)
-    · have he : v = t := by simpa [recolour, hj, hb] using htj
+    · have he : v = t := by simpa [zo, hj, hb] using htj
       rw [← he] at old
       exact Or.inr (Or.inr ⟨⟨j, hj, hb⟩, old⟩)
   · rintro (⟨⟨t, ht⟩, h⟩ | ⟨hb, ht⟩ | ⟨hb, ht⟩)
-    · exact ⟨t, fun j => by simpa [recolour, h j] using ht j⟩
+    · exact ⟨t, fun j => by simpa [zo, h j] using ht j⟩
     · refine ⟨u, fun j => ?_⟩
       by_cases hj : C.1 j = i
-      · simp [recolour, hj, sign_unique hb hj]
-      · simpa [recolour, hj] using ht j hj
+      · simp [zo, hj, sign_unique hb hj]
+      · simpa [zo, hj] using ht j hj
     · refine ⟨v, fun j => ?_⟩
       by_cases hj : C.1 j = i
-      · simp [recolour, hj, sign_unique hb hj]
-      · simpa [recolour, hj] using ht j hj
+      · simp [zo, hj, sign_unique hb hj]
+      · simpa [zo, hj] using ht j hj
 
-lemma base_disjoint (k : ℕ) (c : Colouring n) (i : Fin n) (b t : Bool) :
-    Disjoint (basePool k c i) (incident k c i b t) := by
+lemma base_disjoint (k : ℕ) (c : zL n) (i : Fin n) (b t : Bool) :
+    Disjoint (basePool k c i) (zq k c i b t) := by
   refine disjoint_left.mpr fun C hC hI => ?_
   obtain ⟨j, hj, _⟩ := (mem_incident.mp hI).1
   exact (mem_base.mp hC).2 j hj
 
-lemma incident_disjoint (k : ℕ) (c : Colouring n) (i : Fin n) (u v : Bool) :
-    Disjoint (incident k c i false u) (incident k c i true v) := by
+lemma incident_disjoint (k : ℕ) (c : zL n) (i : Fin n) (u v : Bool) :
+    Disjoint (zq k c i false u) (zq k c i true v) := by
   refine disjoint_left.mpr fun C hC hI => ?_
   obtain ⟨j, hj, hb⟩ := (mem_incident.mp hI).1
   exact Bool.false_ne_true ((sign_unique (mem_incident.mp hC).1 hj).symm.trans hb)
 
-def switchClause (i : Fin n) (C : Clause n k) : Clause n k :=
+def zn (i : Fin n) (C : Clause n k) : Clause n k :=
   (C.1, fun j => if C.1 j = i then !(C.2 j) else C.2 j)
 
 lemma switch_twice (i : Fin n) (C : Clause n k) :
-    switchClause i (switchClause i C) = C := by
+    zn i (zn i C) = C := by
   refine Prod.ext rfl ?_
   funext j
-  simp only [switchClause]
+  simp only [zn]
   by_cases hj : C.1 j = i <;> simp [hj]
 
 def switchEmb (k : ℕ) (i : Fin n) : Clause n k ↪ Clause n k :=
-  ⟨switchClause i, (show Function.Involutive (switchClause (k := k) i) from
+  ⟨zn i, (show Function.Involutive (zn (k := k) i) from
     switch_twice i).injective⟩
 
-lemma switch_incident {c : Colouring n} {i : Fin n} {b t : Bool} {C : Clause n k}
-    (hC : C ∈ incident k c i b t) : switchClause i C ∈ incident k c i (!b) t := by
+lemma switch_incident {c : zL n} {i : Fin n} {b t : Bool} {C : Clause n k}
+    (hC : C ∈ zq k c i b t) : zn i C ∈ zq k c i (!b) t := by
   obtain ⟨⟨j, hj, hs⟩, ht⟩ := mem_incident.mp hC
-  refine mem_incident.mpr ⟨⟨j, hj, by simp [switchClause, hj, hs]⟩, ?_⟩
+  refine mem_incident.mpr ⟨⟨j, hj, by simp [zn, hj, hs]⟩, ?_⟩
   intro j hj
   change C.1 j ≠ i at hj
-  simpa [switchClause, hj] using ht j hj
+  simpa [zn, hj] using ht j hj
 
-lemma map_incident (k : ℕ) (c : Colouring n) (i : Fin n) (b t : Bool) :
-    (incident k c i b t).map (switchEmb k i) = incident k c i (!b) t := by
+lemma map_incident (k : ℕ) (c : zL n) (i : Fin n) (b t : Bool) :
+    (zq k c i b t).map (switchEmb k i) = zq k c i (!b) t := by
   ext C
   rw [mem_map]
   constructor
   · rintro ⟨D, hD, rfl⟩
     exact switch_incident hD
   · intro hC
-    exact ⟨switchClause i C, by simpa only [Bool.not_not] using switch_incident hC,
+    exact ⟨zn i C, by simpa only [Bool.not_not] using switch_incident hC,
       switch_twice i C⟩
 
-def switchAssignment (i : Fin n) (a : Fin n → Bool) : Fin n → Bool :=
+def zQ (i : Fin n) (a : Fin n → Bool) : Fin n → Bool :=
   fun l => if l = i then !(a l) else a l
 
 lemma holds_switch (i : Fin n) (a : Fin n → Bool) (C : Clause n k) :
-    holds (switchClause i C) (switchAssignment i a) ↔ holds C a := by
+    holds (zn i C) (zQ i a) ↔ holds C a := by
   apply exists_congr
   intro j
-  by_cases h : C.1 j = i <;> simp [switchClause, switchAssignment, h]
+  by_cases h : C.1 j = i <;> simp [zn, zQ, h]
 
 lemma failAt_switch (i : Fin n) (F : Finset (Clause n k)) (b : Bool) :
     failAt (F.map (switchEmb k i)) i (!b) = failAt F i b := by
   unfold failAt
   have he (a : Fin n → Bool) :
-      (∀ C ∈ F.map (switchEmb k i), holds C (switchAssignment i a)) ↔
+      (∀ C ∈ F.map (switchEmb k i), holds C (zQ i a)) ↔
         ∀ C ∈ F, holds C a := by
     rw [forall_mem_map]
     exact forall_congr' fun C => forall_congr' fun _ => holds_switch i a C
@@ -5081,15 +5081,15 @@ lemma failAt_switch (i : Fin n) (F : Finset (Clause n k)) (b : Bool) :
   apply propext
   constructor
   · rintro ⟨a, ha, h⟩
-    refine ⟨switchAssignment i a, by simp [switchAssignment, ha], (he _).mp ?_⟩
-    have hinv : switchAssignment i (switchAssignment i a) = a := by
+    refine ⟨zQ i a, by simp [zQ, ha], (he _).mp ?_⟩
+    have hinv : zQ i (zQ i a) = a := by
       funext j
-      by_cases hj : j = i <;> simp [switchAssignment, hj]
+      by_cases hj : j = i <;> simp [zQ, hj]
     rwa [hinv]
   · rintro ⟨a, ha, h⟩
-    exact ⟨switchAssignment i a, by simp [switchAssignment, ha], (he _).mpr h⟩
+    exact ⟨zQ i a, by simp [zQ, ha], (he _).mpr h⟩
 
-lemma switch_base {c : Colouring n} {i : Fin n} {F : Finset (Clause n k)}
+lemma switch_base {c : zL n} {i : Fin n} {F : Finset (Clause n k)}
     (hF : F ⊆ basePool k c i) : F.map (switchEmb k i) = F := by
   have he (C : Clause n k) (hC : C ∈ F) : switchEmb k i C = C := by
     refine Prod.ext rfl ?_
@@ -5106,8 +5106,8 @@ lemma fail_or (A B : Prop) [Decidable A] [Decidable B] [Decidable (A ∨ B)] :
     (if A ∨ B then (0 : ℝ) else 1) = (if A then 0 else 1) * (if B then 0 else 1) := by
   by_cases ha : A <;> by_cases hb : B <;> simp [ha, hb]
 
-lemma fail_split {c : Colouring n} {i : Fin n} {F L R : Finset (Clause n k)}
-    {u v : Bool} (hL : L ⊆ incident k c i false u) (hR : R ⊆ incident k c i true v) :
+lemma fail_split {c : zL n} {i : Fin n} {F L R : Finset (Clause n k)}
+    {u v : Bool} (hL : L ⊆ zq k c i false u) (hR : R ⊆ zq k c i true v) :
     fail (F ∪ (L ∪ R)) = failAt (F ∪ L) i true * failAt (F ∪ R) i false := by
   have eq : feasible (F ∪ (L ∪ R)) ↔
       (∃ a : Fin n → Bool, a i = true ∧ ∀ C ∈ F ∪ L, holds C a) ∨
@@ -5140,15 +5140,15 @@ lemma fail_split {c : Colouring n} {i : Fin n} {F L R : Finset (Clause n k)}
   rw [eq]
   exact @fail_or _ _ _ _ _
 
-def sideFail (q : ℝ) (c : Colouring n) (i : Fin n) (F : Finset (Clause n k))
+def sideFail (q : ℝ) (c : zL n) (i : Fin n) (F : Finset (Clause n k))
     (t : Bool) : ℝ :=
-  coins q (incident k c i false t) (fun L => failAt (F ∪ L) i true)
+  coins q (zq k c i false t) (fun L => failAt (F ∪ L) i true)
 
-lemma sideFail_eq (q : ℝ) (c : Colouring n) (i : Fin n) {F : Finset (Clause n k)}
+lemma sideFail_eq (q : ℝ) (c : zL n) (i : Fin n) {F : Finset (Clause n k)}
     (hF : F ⊆ basePool k c i) (t : Bool) :
-    coins q (incident k c i true t) (fun R => failAt (F ∪ R) i false) =
+    coins q (zq k c i true t) (fun R => failAt (F ∪ R) i false) =
       sideFail q c i F t := by
-  have hmap : (incident k c i false t).map (switchEmb k i) = incident k c i true t :=
+  have hmap : (zq k c i false t).map (switchEmb k i) = zq k c i true t :=
     map_incident k c i false t
   rw [← hmap, coins_map]
   refine coins_congr fun T _ => ?_
@@ -5156,10 +5156,10 @@ lemma sideFail_eq (q : ℝ) (c : Colouring n) (i : Fin n) {F : Finset (Clause n 
   rw [map_union, switch_base hF] at h
   exact h
 
-def colourFail (k : ℕ) (q : ℝ) (c : Colouring n) : ℝ := coins q (pool k c) fail
+def colourFail (k : ℕ) (q : ℝ) (c : zL n) : ℝ := coins q (pool k c) fail
 
-lemma colour_split (k : ℕ) (q : ℝ) (c : Colouring n) (i : Fin n) (u v : Bool) :
-    colourFail k q (recolour c i u v) =
+lemma colour_split (k : ℕ) (q : ℝ) (c : zL n) (i : Fin n) (u v : Bool) :
+    colourFail k q (zo c i u v) =
       coins q (basePool k c i) (fun F => sideFail q c i F u * sideFail q c i F v) := by
   unfold colourFail
   rw [pool_recolour, coins_union (disjoint_union_right.mpr
@@ -5167,8 +5167,8 @@ lemma colour_split (k : ℕ) (q : ℝ) (c : Colouring n) (i : Fin n) (u v : Bool
   refine coins_congr fun F hF => ?_
   rw [coins_union (incident_disjoint k c i u v)]
   calc
-    _ = coins q (incident k c i false u)
-        (fun L => coins q (incident k c i true v)
+    _ = coins q (zq k c i false u)
+        (fun L => coins q (zq k c i true v)
           (fun R => failAt (F ∪ L) i true * failAt (F ∪ R) i false)) := by
             exact coins_congr fun L hL => coins_congr fun R hR => fail_split hL hR
     _ = _ := by
@@ -5176,11 +5176,11 @@ lemma colour_split (k : ℕ) (q : ℝ) (c : Colouring n) (i : Fin n) (u v : Bool
       rfl
 
 /-- Pairing opposite colours minimises the conditional chance that both extensions fail. -/
-lemma recolour_bound (k : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1) (c : Colouring n)
+lemma recolour_bound (k : ℕ) {q : ℝ} (hq : 0 ≤ q) (hq' : q ≤ 1) (c : zL n)
     (i : Fin n) :
-    colourFail k q (recolour c i false true) ≤
-      (1 / 2) * colourFail k q (recolour c i false false) +
-      (1 / 2) * colourFail k q (recolour c i true true) := by
+    colourFail k q (zo c i false true) ≤
+      (1 / 2) * colourFail k q (zo c i false false) +
+      (1 / 2) * colourFail k q (zo c i true true) := by
   simp only [colour_split, ← coins_smul, ← coins_add]
   refine coins_mono hq hq' fun F _ => ?_
   nlinarith [sq_nonneg (sideFail q c i F false - sideFail q c i F true)]
@@ -5196,11 +5196,11 @@ noncomputable section
 variable {n k : ℕ} {q : ℝ}
 
 lemma coins_card {α : Type} (q : ℝ) (U : Finset α) (f : ℕ → ℝ) :
-    coins q U (fun S => f S.card) = binomialMean q U.card f := by
+    coins q U (fun S => f S.card) = qD q U.card f := by
   induction U using Finset.induction_on generalizing f with
-  | empty => simp [binomialMean]
+  | empty => simp [qD]
   | @insert a U ha ih =>
-    rw [coins_insert ha, card_insert_of_notMem ha, binomialMean, ih f,
+    rw [coins_insert ha, card_insert_of_notMem ha, qD, ih f,
       ← ih (fun d => f (d+1))]
     congr 2
     exact coins_congr fun T hT => congrArg f (card_insert_of_notMem (notMem_mono hT ha))
@@ -5239,14 +5239,14 @@ lemma mem_classPool {U : Finset (Fin n)} {C : Clause n k} :
     rw [Equiv.symm_apply_apply]
     rfl
 
-def splitColour (U D : Finset (Fin n)) : Colouring n :=
+def zT (U D : Finset (Fin n)) : zL n :=
   fun i b => if i ∈ U then b else decide (i ∈ D)
 
 lemma pool_split (k : ℕ) (D : Finset (Fin n)) :
-    pool k (splitColour ∅ D) = classPool k D ∪ classPool k Dᶜ := by
+    pool k (zT ∅ D) = classPool k D ∪ classPool k Dᶜ := by
   ext C
   rw [mem_pool, mem_union, mem_classPool, mem_classPool]
-  simp only [monochrome, splitColour, notMem_empty, if_false, mem_compl]
+  simp only [monochrome, zT, notMem_empty, if_false, mem_compl]
   constructor
   · rintro ⟨b, hb⟩
     cases b
@@ -5296,15 +5296,15 @@ lemma fail_paste (U : Finset (Fin n)) (F : Finset (Clause U.card k))
   · unfold fail
     split_ifs <;> norm_num
 
-def classicalFail (n k : ℕ) (q : ℝ) : ℝ :=
+def zG (n k : ℕ) (q : ℝ) : ℝ :=
   coins q (univ : Finset (Clause n k)) fail
 
 def polarFail (n k : ℕ) (q : ℝ) : ℝ :=
   colourFail (n := n) k q (fun _ b => b)
 
 lemma split_fail (hk : 0 < k) (hq : 0 ≤ q) (hq' : q ≤ 1) (D : Finset (Fin n)) :
-    colourFail k q (splitColour ∅ D) ≤
-      classicalFail D.card k q + classicalFail (n - D.card) k q := by
+    colourFail k q (zT ∅ D) ≤
+      zG D.card k q + zG (n - D.card) k q := by
   rw [colourFail, pool_split, coins_union (classPool_disjoint hk D)]
   unfold classPool
   rw [coins_map]
@@ -5313,31 +5313,31 @@ lemma split_fail (hk : 0 < k) (hq : 0 ≤ q) (hq' : q ≤ 1) (D : Finset (Fin n)
     (fun F => coins q (univ : Finset (Clause Dᶜ.card k)) (fun G => fail F + fail G)))
   · exact coins_mono hq hq' fun F _ => coins_mono hq hq' fun G _ => fail_paste D F G
   · simp only [coins_add, coins_const]
-    change classicalFail D.card k q + classicalFail Dᶜ.card k q ≤ _
+    change zG D.card k q + zG Dᶜ.card k q ≤ _
     rw [card_compl, Fintype.card_fin]
 
 lemma split_induct (k : ℕ) (hq : 0 ≤ q) (hq' : q ≤ 1) (U D : Finset (Fin n))
     (hd : Disjoint U D) :
-    colourFail k q (splitColour U D) ≤
-      coins (1/2) U (fun T => colourFail k q (splitColour ∅ (T ∪ D))) := by
+    colourFail k q (zT U D) ≤
+      coins (1/2) U (fun T => colourFail k q (zT ∅ (T ∪ D))) := by
   induction U using Finset.induction_on generalizing D with
   | empty => simp
   | @insert i U hi ih =>
     obtain ⟨hid, hud⟩ := disjoint_insert_left.mp hd
-    have e (b : Bool) : recolour (splitColour U D) i b b =
-        splitColour U (if b then insert i D else D) := by
+    have e (b : Bool) : zo (zT U D) i b b =
+        zT U (if b then insert i D else D) := by
       funext j t
       by_cases hj : j = i
       · subst j
-        cases b <;> simp [recolour, splitColour, hi, hid]
-      · cases b <;> simp [recolour, splitColour, hj]
-    have e' : recolour (splitColour U D) i false true = splitColour (insert i U) D := by
+        cases b <;> simp [zo, zT, hi, hid]
+      · cases b <;> simp [zo, zT, hj]
+    have e' : zo (zT U D) i false true = zT (insert i U) D := by
       funext j t
       by_cases hj : j = i
       · subst j
-        cases t <;> simp [recolour, splitColour]
-      · simp [recolour, splitColour, hj]
-    have h := recolour_bound k hq hq' (splitColour U D) i
+        cases t <;> simp [zo, zT]
+      · simp [zo, zT, hj]
+    have h := recolour_bound k hq hq' (zT U D) i
     rw [e', e false, e true] at h
     rw [coins_insert hi, show (1:ℝ)-1/2=1/2 by norm_num]
     simp only [Bool.false_eq_true, if_false, if_true] at h
@@ -5348,15 +5348,15 @@ lemma split_induct (k : ℕ) (hq : 0 ≤ q) (hq' : q ≤ 1) (U D : Finset (Fin n
     exact mul_le_mul_of_nonneg_left h' (by norm_num)
 
 theorem pairing_bound (n : ℕ) (hk : 0 < k) (hq : 0 ≤ q) (hq' : q ≤ 1) :
-    polarFail n k q ≤ binomialMean (1/2) n
-      (fun j => classicalFail j k q + classicalFail (n-j) k q) := by
+    polarFail n k q ≤ qD (1/2) n
+      (fun j => zG j k q + zG (n-j) k q) := by
   have h := split_induct k hq hq' (univ : Finset (Fin n)) ∅ (by simp)
-  have he : splitColour (univ : Finset (Fin n)) ∅ = fun _ b => b := by
+  have he : zT (univ : Finset (Fin n)) ∅ = fun _ b => b := by
     funext i b
-    simp [splitColour]
+    simp [zT]
   rw [he] at h
   have hc := coins_card (1/2) (univ : Finset (Fin n))
-    (fun j => classicalFail j k q + classicalFail (n-j) k q)
+    (fun j => zG j k q + zG (n-j) k q)
   rw [card_univ, Fintype.card_fin] at hc
   rw [← hc]
   refine h.trans (coins_mono (by norm_num) (by norm_num) fun T _ => ?_)
@@ -5376,15 +5376,15 @@ All estimates are for a test on the set of atoms present. -/
 
 variable {α : Type}
 
-def subsetMean (U : Finset α) (m : ℕ) (f : Finset α → ℝ) : ℝ :=
+def zW (U : Finset α) (m : ℕ) (f : Finset α → ℝ) : ℝ :=
   (∑ T ∈ U.powersetCard m, f T) / (U.card.choose m : ℝ)
 
 def drawMean [Fintype α] [DecidableEq α] (m : ℕ) (f : Finset α → ℝ) : ℝ :=
-  uniformMean (fun g : Fin m → α => f (univ.image g))
+  qC (fun g : Fin m → α => f (univ.image g))
 
 lemma coins_subsets (q : ℝ) (U : Finset α) (f : Finset α → ℝ) :
-    coins q U f = binomialMean q U.card (fun m => subsetMean U m f) := by
-  rw [← coins_card q U (fun m => subsetMean U m f)]
+    coins q U f = qD q U.card (fun m => zW U m f) := by
+  rw [← coins_card q U (fun m => zW U m f)]
   unfold coins
   rw [sum_powerset, sum_powerset]
   refine sum_congr rfl fun m hm => ?_
@@ -5394,16 +5394,16 @@ lemma coins_subsets (q : ℝ) (U : Finset α) (f : Finset α → ℝ) :
   calc
     _ = ∑ T ∈ U.powersetCard m, w * f T := by
       exact sum_congr rfl fun T hT => by rw [(mem_powersetCard.mp hT).2]
-    _ = ∑ _T ∈ U.powersetCard m, w * subsetMean U m f := by
-      rw [← mul_sum, sum_const, card_powersetCard, nsmul_eq_mul, subsetMean]
+    _ = ∑ _T ∈ U.powersetCard m, w * zW U m f := by
+      rw [← mul_sum, sum_const, card_powersetCard, nsmul_eq_mul, zW]
       field_simp
     _ = _ := by
       exact sum_congr rfl fun T hT => by simp only [w, (mem_powersetCard.mp hT).2]
 
 lemma subsetMean_bounds {U : Finset α} {m : ℕ} {f : Finset α → ℝ}
     (h0 : ∀ T, 0 ≤ f T) (h1 : ∀ T, f T ≤ 1) :
-    0 ≤ subsetMean U m f ∧ subsetMean U m f ≤ 1 := by
-  unfold subsetMean
+    0 ≤ zW U m f ∧ zW U m f ≤ 1 := by
+  unfold zW
   constructor
   · exact div_nonneg (sum_nonneg fun T _ => h0 T) (Nat.cast_nonneg _)
   · apply div_le_of_le_mul₀ (by positivity) (by norm_num)
@@ -5458,14 +5458,14 @@ lemma sum_injective_draws (m : ℕ) (f : Finset α → ℝ) :
 
 lemma scaled_subsetMean_le_drawMean (m : ℕ) (hm : m ≤ Fintype.card α)
     {f : Finset α → ℝ} (h0 : ∀ T, 0 ≤ f T) :
-    properFraction (Fintype.card α) m * subsetMean univ m f ≤ drawMean m f := by
+    qR (Fintype.card α) m * zW univ m f ≤ drawMean m f := by
   have hc : ((Fintype.card α).choose m : ℝ) ≠ 0 := by
     exact_mod_cast (Nat.choose_pos hm).ne'
   have hs : (∑ g ∈ univ.filter (fun g : Fin m → α => Function.Injective g), f (univ.image g))
       ≤ ∑ g : Fin m → α, f (univ.image g) :=
     sum_le_sum_of_subset_of_nonneg (subset_univ _) (fun _ _ _ => h0 _)
   rw [sum_injective_draws] at hs
-  unfold drawMean uniformMean subsetMean properFraction
+  unfold drawMean qC zW qR
   rw [Fintype.card_fun, Fintype.card_fin, Nat.cast_pow, card_univ,
     Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
   rw [div_mul_eq_mul_div, mul_assoc, mul_div_cancel₀ _ hc]
@@ -5474,32 +5474,32 @@ lemma scaled_subsetMean_le_drawMean (m : ℕ) (hm : m ≤ Fintype.card α)
 lemma drawMean_bounds [Nonempty α] {m : ℕ} {f : Finset α → ℝ}
     (h0 : ∀ T, 0 ≤ f T) (h1 : ∀ T, f T ≤ 1) :
     0 ≤ drawMean m f ∧ drawMean m f ≤ 1 := by
-  refine ⟨uniformMean_nonneg (fun _ => h0 _), ?_⟩
-  rw [← uniformMean_const (α := Fin m → α) 1]
-  exact uniformMean_mono fun _ => h1 _
+  refine ⟨zi (fun _ => h0 _), ?_⟩
+  rw [← qT (α := Fin m → α) 1]
+  exact qj fun _ => h1 _
 
 lemma sampling_error [Nonempty α] {m : ℕ} (hm : m ≤ Fintype.card α)
     {f : Finset α → ℝ} (h0 : ∀ T, 0 ≤ f T) (h1 : ∀ T, f T ≤ 1) :
-    |subsetMean univ m f - drawMean m f| ≤ (m : ℝ)^2 / Fintype.card α := by
+    |zW univ m f - drawMean m f| ≤ (m : ℝ)^2 / Fintype.card α := by
   have hcard := Fintype.card_pos (α := α)
   have hc : ((Fintype.card α).choose m : ℝ) ≠ 0 := by
     exact_mod_cast (Nat.choose_pos hm).ne'
-  have hsub : subsetMean univ m (fun T => 1 - f T) = 1 - subsetMean univ m f := by
-    unfold subsetMean
+  have hsub : zW univ m (fun T => 1 - f T) = 1 - zW univ m f := by
+    unfold zW
     rw [sum_sub_distrib, sub_div, sum_const, nsmul_eq_mul, mul_one, card_powersetCard,
       card_univ, div_self hc]
   have hdraw : drawMean m (fun T => 1 - f T) = 1 - drawMean m f := by
     unfold drawMean
-    rw [uniformMean_sub, uniformMean_const]
+    rw [zZ, qT]
   have hmul := scaled_subsetMean_le_drawMean m hm h0
   have hmul' := scaled_subsetMean_le_drawMean m hm
     (f := fun T => 1 - f T) (fun T => sub_nonneg.mpr (h1 T))
   rw [hsub, hdraw] at hmul'
   obtain ⟨hl, hu⟩ := subsetMean_bounds (U := univ) (m := m) h0 h1
-  have hp := properFraction_le_one (Fintype.card α) m
+  have hp := ze (Fintype.card α) m
   have he := properFraction_lower hcard hm
-  have hr : repeatPairs m ≤ (m : ℝ)^2 := by
-    rw [repeatPairs, Nat.cast_choose_two]
+  have hr : qb m ≤ (m : ℝ)^2 := by
+    rw [qb, Nat.cast_choose_two]
     nlinarith [Nat.cast_nonneg (α := ℝ) m]
   have hr' := div_le_div_of_nonneg_right hr (Nat.cast_nonneg (Fintype.card α) : (0:ℝ) ≤ _)
   apply abs_le.mpr
@@ -5530,7 +5530,7 @@ lemma count_witness (hs : Tendsto s atTop atTop)
     (f : ℕ → ℕ → ℝ) (hf : ∀ᶠ n in atTop, ∀ j ≤ m n, 0 ≤ f n j ∧ f n j ≤ 2) :
     ∃ (j : ℕ → ℕ) (e : ℕ → ℝ), (∀ n, j n ≤ m n) ∧
       Tendsto (fun n => (j n : ℝ) / s n) atTop (𝓝 r) ∧ Tendsto e atTop (𝓝 0) ∧
-      ∀ᶠ n in atTop, binomialMean (p n) (m n) (f n) ≤ f n (j n) + e n := by
+      ∀ᶠ n in atTop, qD (p n) (m n) (f n) ≤ f n (j n) + e n := by
   let d (n : ℕ) := (s n : ℝ)
   let a (n : ℕ) := (m n : ℝ) * p n
   let e (n : ℕ) := a n / d n / Real.sqrt (d n)
@@ -5548,14 +5548,14 @@ lemma count_witness (hs : Tendsto s atTop atTop)
   have he : Tendsto e atTop (𝓝 0) := hm.div_atTop ht
   have hpos : ∀ᶠ n in atTop, 0 < d n := hd.eventually_gt_atTop 0
   have hkey : ∀ᶠ n in atTop,
-      binomialMean (p n) (m n) (f n) + cost n (j n) ≤ f n (j n) + e n := by
+      qD (p n) (m n) (f n) + cost n (j n) ≤ f n (j n) + e n := by
     filter_upwards [hp, hpos] with n hp' hd'
-    have h := binomialMean_mono hp'.1 hp'.2 (f := score n)
+    have h := zs hp'.1 hp'.2 (f := score n)
       (g := fun _ => score n (j n)) (hmax n)
-    rw [binomialMean_const] at h
-    change binomialMean (p n) (m n) (fun i => f n i - cost n i) ≤ f n (j n) - cost n (j n) at h
+    rw [zN] at h
+    change qD (p n) (m n) (fun i => f n i - cost n i) ≤ f n (j n) - cost n (j n) at h
     rw [binomialMean_sub] at h
-    have hc : binomialMean (p n) (m n) (cost n) ≤ e n := by
+    have hc : qD (p n) (m n) (cost n) ≤ e n := by
       unfold cost e a
       rw [binomialMean_div_const, binomialMean_centered_square, div_div]
       have hμ : 0 ≤ (m n : ℝ) * p n := mul_nonneg (Nat.cast_nonneg _) hp'.1
@@ -5594,7 +5594,7 @@ lemma binomial_small (hs : Tendsto s atTop atTop)
     (hsmall : ∀ j : ℕ → ℕ, (∀ n, j n ≤ m n) →
       Tendsto (fun n => (j n : ℝ) / s n) atTop (𝓝 r) →
       Tendsto (fun n => f n (j n)) atTop (𝓝 0)) :
-    Tendsto (fun n => binomialMean (p n) (m n) (f n)) atTop (𝓝 0) := by
+    Tendsto (fun n => qD (p n) (m n) (f n)) atTop (𝓝 0) := by
   obtain ⟨j, e, hj, hjr, he, hu⟩ := count_witness hs hp hm f hf
   refine squeeze_zero' ?_ hu (by simpa only [zero_add] using (hsmall j hj hjr).add he)
   filter_upwards [hp, hf] with n hp' hf'
@@ -5649,7 +5649,7 @@ lemma weight_sum (hkn : k ≤ n) (p : ℝ) : ∑ C : Clause n k, weight p C = 1 
   simp only [weight, ← sum_div, signMass_sum, sum_const, card_univ, nsmul_eq_mul]
   rw [mul_one, div_self (emb_pos hkn).ne']
 
-abbrev States (n : ℕ) := Finset (Assignment n)
+abbrev States (n : ℕ) := Finset (qA n)
 
 def polOp (n k : ℕ) (p : ℝ) (f : States n → ℝ) (S : States n) : ℝ :=
   ∑ C : Clause n k, weight p C * f (S.filter (holds C))
@@ -5784,28 +5784,28 @@ lemma polar_coins (n : ℕ) (hk : 0 < k) (q : ℝ) :
 
 lemma draw_law {α : Type} [Fintype α] [DecidableEq α] [Nonempty α]
     (e : α ↪ Clause n k)
-    (h : ∀ g : Clause n k → ℝ, ∑ C, weight p C * g C = uniformMean (fun x => g (e x))) :
+    (h : ∀ g : Clause n k → ℝ, ∑ C, weight p C * g C = qC (fun x => g (e x))) :
     drawMean m (fun U => fail (U.map e)) = 1 - satProbability n k m p := by
   have hmean (m : ℕ) (S : States n) :
       (polOp n k p)^[m] alive S =
-        uniformMean (fun F : Fin m → α => alive (retain S (fun i => e (F i)))) := by
+        qC (fun F : Fin m → α => alive (retain S (fun i => e (F i)))) := by
     induction m generalizing S with
-    | zero => simp [retain, uniformMean_const]
+    | zero => simp [retain, qT]
     | succ m ih =>
-      rw [Function.iterate_succ_apply', polOp, h, uniformMean_fin_succ]
-      apply uniformMean_congr
+      rw [Function.iterate_succ_apply', polOp, h, qx]
+      apply qU
       intro x
       rw [ih]
-      apply uniformMean_congr
+      apply qU
       intro F
       have hc : (fun i => e ((Fin.cons x F : Fin (m + 1) → α) i)) = Fin.cons (e x) (fun j => e (F j)) := by
         funext i
         cases i using Fin.cases <;> simp
       rw [hc, retain_cons]
   rw [sat_eq, hmean, drawMean]
-  refine Eq.trans ?_ ((uniformMean_sub (fun _ : Fin m → α => (1 : ℝ))
-    (fun F => alive (retain univ (fun i => e (F i))))).trans (by rw [uniformMean_const]))
-  apply uniformMean_congr
+  refine Eq.trans ?_ ((zZ (fun _ : Fin m → α => (1 : ℝ))
+    (fun F => alive (retain univ (fun i => e (F i))))).trans (by rw [qT]))
+  apply qU
   intro F
   have he : feasible ((univ.image F).map e) ↔
       (retain univ (fun i => e (F i))).Nonempty := by
@@ -5825,8 +5825,8 @@ lemma draw_classical (hkn : k ≤ n) (m : ℕ) :
     drawMean m (fail (n := n) (k := k)) = 1 - satProbability n k m (1 / 2) := by
   let _ : Nonempty (Clause n k) := ⟨Fin.castLEEmb hkn, fun _ => false⟩
   have h (g : Clause n k → ℝ) : ∑ C, weight (1/2) C * g C =
-      uniformMean (fun x => g ((Function.Embedding.refl _) x)) := by
-    simp only [weight_half, ← mul_sum, uniformMean, Function.Embedding.refl_apply]
+      qC (fun x => g ((Function.Embedding.refl _) x)) := by
+    simp only [weight_half, ← mul_sum, qC, Function.Embedding.refl_apply]
     ring
   simpa only [map_refl] using draw_law (m := m) (Function.Embedding.refl _) h
 
@@ -5847,7 +5847,7 @@ lemma draw_polar (hkn : k ≤ n) (hk : 0 < k) (m : ℕ) :
   let _ : Nonempty (MonoAtom n k) := ⟨Fin.castLEEmb hkn, false⟩
   apply draw_law (monoEmb hk)
   intro g
-  rw [Fintype.sum_prod_type, uniformMean_prod, uniformMean, sum_div]
+  rw [Fintype.sum_prod_type, uniformMean_prod, qC, sum_div]
   refine sum_congr rfl fun e _ => ?_
   have h0 (s : Fin k → Bool) : signs 0 s =
       if s = (fun _ => false) then 1 else 0 := signs_atom false s
@@ -5855,7 +5855,7 @@ lemma draw_polar (hkn : k ≤ n) (hk : 0 < k) (m : ℕ) :
       if s = (fun _ => true) then 1 else 0 := signs_atom true s
   simp only [weight, signMass_eq, sub_zero, h0, h1, div_mul_eq_mul_div, add_mul, ite_mul,
     one_mul, zero_mul, ← sum_div, sum_add_distrib, sum_ite_eq', mem_univ, if_true,
-    uniformMean, Fintype.sum_bool, Fintype.card_bool, Nat.cast_ofNat]
+    qC, Fintype.sum_bool, Fintype.card_bool, Nat.cast_ofNat]
   ring!
 
 end
@@ -5871,11 +5871,11 @@ variable {n k m : ℕ} {p : ℝ}
 /-! Bounds on the weighted sum over distinct indices. The slack in the
 lower bound will be used to thin a comparison formula. -/
 
-def distinctPower (k : ℕ) (w : Fin n → ℝ) : ℝ :=
+def zB (k : ℕ) (w : Fin n → ℝ) : ℝ :=
   ∑ e : Fin k ↪ Fin n, ∏ j, w (e j)
 
 lemma distinctPower_succ (k : ℕ) (w : Fin n → ℝ) :
-    distinctPower (k+1) w =
+    zB (k+1) w =
       ∑ e : Fin k ↪ Fin n, (∏ j, w (e j)) * ∑ i : ↥(Set.range e)ᶜ, w i := by
   calc
     _ = ∑ e : Option (Fin k) ↪ Fin n, ∏ j, w (e j) := by
@@ -5909,29 +5909,29 @@ lemma remaining_bounds {w : Fin n → ℝ} (h0 : ∀ i, 0 ≤ w i) (h1 : ∀ i, 
 
 lemma distinctPower_bounds (k : ℕ) {w : Fin n → ℝ}
     (h0 : ∀ i, 0 ≤ w i) (h1 : ∀ i, w i ≤ 1) :
-    (max ((∑ i, w i) - k) 0)^k ≤ distinctPower k w ∧
-    distinctPower k w ≤ (∑ i, w i)^k := by
+    (max ((∑ i, w i) - k) 0)^k ≤ zB k w ∧
+    zB k w ≤ (∑ i, w i)^k := by
   induction k with
-  | zero => simp [distinctPower]
+  | zero => simp [zB]
   | succ k ih =>
     let x := ∑ i, w i
     have hx : 0 ≤ x := sum_nonneg fun i _ => h0 i
     have hprod (e : Fin k ↪ Fin n) : 0 ≤ ∏ j, w (e j) :=
       prod_nonneg fun j _ => h0 _
-    have hl : (max (x - k) 0)^(k+1) ≤ distinctPower (k+1) w := by
+    have hl : (max (x - k) 0)^(k+1) ≤ zB (k+1) w := by
       rw [pow_succ, distinctPower_succ]
       refine le_trans (mul_le_mul_of_nonneg_right ih.1 (le_max_right _ _)) ?_
-      rw [distinctPower, sum_mul]
+      rw [zB, sum_mul]
       exact sum_le_sum fun e _ => mul_le_mul_of_nonneg_left (remaining_bounds h0 h1 e).1 (hprod e)
     refine ⟨le_trans (pow_le_pow_left₀ (le_max_right _ 0) ?_ _) hl, ?_⟩
     · exact max_le_max (sub_le_sub_left (by simp) x) le_rfl
     · rw [pow_succ, distinctPower_succ]
       refine le_trans ?_ (mul_le_mul_of_nonneg_right ih.2 hx)
-      rw [distinctPower, sum_mul]
+      rw [zB, sum_mul]
       exact sum_le_sum fun e _ => mul_le_mul_of_nonneg_left (remaining_bounds h0 h1 e).2 (hprod e)
 
 lemma distinctPower_indicator (k : ℕ) (U : Finset (Fin n)) (t : ℝ) :
-    distinctPower k (fun i => if i ∈ U then t else 0) = (U.card.descFactorial k : ℝ) * t^k := by
+    zB k (fun i => if i ∈ U then t else 0) = (U.card.descFactorial k : ℝ) * t^k := by
   have hc : (univ.filter (fun e : Fin k ↪ Fin n => ∀ j, e j ∈ U)).card =
       Fintype.card (Fin k ↪ ↥U) := by
     rw [← card_univ]
@@ -5944,7 +5944,7 @@ lemma distinctPower_indicator (k : ℕ) (U : Finset (Fin n)) (t : ℝ) :
       let d : Fin k ↪ ↥U := ⟨fun j => ⟨e j, (mem_filter.mp he).2 j⟩,
         fun _ _ h => e.injective (congrArg Subtype.val h)⟩
       exact ⟨d, mem_univ _, rfl⟩
-  simp only [distinctPower, Fintype.prod_ite_zero, prod_const, card_univ, Fintype.card_fin,
+  simp only [zB, Fintype.prod_ite_zero, prod_const, card_univ, Fintype.card_fin,
     ← sum_filter, sum_const, hc, Fintype.card_embedding_eq, Fintype.card_coe, nsmul_eq_mul]
 
 def slack (k : ℕ) (a : ℝ) : ℝ := ((k : ℝ) / (1 - a)) ^ k
@@ -6010,12 +6010,12 @@ lemma loss_prod (S : States n) (t : ℝ) (e : Fin k ↪ Fin n) :
   split_ifs <;> rfl
 
 def killNumerator (k : ℕ) (p : ℝ) (S : States n) : ℝ :=
-  (distinctPower k (loss S p) + distinctPower k (loss S (1 - p))) / 2
+  (zB k (loss S p) + zB k (loss S (1 - p))) / 2
 
 lemma sum_kills (k : ℕ) (p : ℝ) (S : States n) :
     (∑ C : Clause n k, if kills S C then weight p C else 0) =
       killNumerator k p S / n.descFactorial k := by
-  rw [Fintype.sum_prod_type, killNumerator, distinctPower, distinctPower,
+  rw [Fintype.sum_prod_type, killNumerator, zB, zB,
     ← sum_add_distrib, sum_div, sum_div]
   refine sum_congr rfl fun e _ => ?_
   rw [← loss_prod, ← loss_prod, ← sum_add_distrib, sum_div, sum_div]
@@ -6032,10 +6032,10 @@ lemma polOp_alive (hkn : k ≤ n) (p : ℝ) (S : States n) :
 
 
 lemma loss_half {S : States n} (hS : S.Nonempty) :
-    loss S (1/2) = fun i => if i ∈ forcedVariables S then 1/2 else 0 := by
+    loss S (1/2) = fun i => if i ∈ qF S then 1/2 else 0 := by
   funext i
-  have he : i ∈ forcedVariables S ↔ dead S i true ∨ dead S i false := by
-    simp only [forcedVariables, mem_filter, mem_univ, true_and, hS]
+  have he : i ∈ qF S ↔ dead S i true ∨ dead S i false := by
+    simp only [qF, mem_filter, mem_univ, true_and, hS]
     constructor
     · rintro ⟨b, hb⟩
       cases b
@@ -6051,14 +6051,14 @@ lemma loss_half {S : States n} (hS : S.Nonempty) :
   split_ifs <;> norm_num <;> tauto
 
 lemma classical_step (hkn : k ≤ n) :
-    polOp n k (1/2) alive = clauseAverage k alive := by
+    polOp n k (1/2) alive = qE k alive := by
   funext S
   by_cases hS : S.Nonempty
   · rw [polOp_alive hkn, clauseAverage_alive hkn, alive, if_pos hS, one_mul, killNumerator,
       show (1:ℝ) - 1/2 = 1/2 by norm_num, loss_half hS, distinctPower_indicator]
     have hc : (n.choose k : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hkn).ne'
     have hfac : (k.factorial : ℝ) ≠ 0 := by exact_mod_cast (Nat.factorial_pos k).ne'
-    unfold killFraction
+    unfold qY
     rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.descFactorial_eq_factorial_mul_choose]
     push_cast
     rw [div_pow, one_pow]
@@ -6068,22 +6068,22 @@ lemma classical_step (hkn : k ≤ n) :
     simp [polOp]
 
 lemma classical_commute (n k : ℕ) :
-    Function.Commute (polOp n k (1/2)) (clauseAverage k) := by
+    Function.Commute (polOp n k (1/2)) (qE k) := by
   intro f
   funext S
-  simp only [polOp, clauseAverage, uniformMean, ← sum_div, ← mul_div_assoc, mul_sum]
+  simp only [polOp, qE, qC, ← sum_div, ← mul_div_assoc, mul_sum]
   rw [sum_comm]
   congr 1
   refine sum_congr rfl fun D _ => sum_congr rfl fun C _ => ?_
   congr 2
   ext
-  simp [addClause, and_comm, and_left_comm]
+  simp [qN, and_comm, and_left_comm]
 
 lemma sat_classical (hkn : k ≤ n) (m : ℕ) :
     satProbability n k m (1/2) = properSATProbability n k m := by
-  rw [sat_eq, properSATProbability_eq_survival, survival]
+  rw [sat_eq, qc, qa]
   have h := classical_commute n k
-  have he (m : ℕ) : (polOp n k (1/2))^[m] alive = (clauseAverage k)^[m] alive := by
+  have he (m : ℕ) : (polOp n k (1/2))^[m] alive = (qE k)^[m] alive := by
     induction m with
     | zero => rfl
     | succ m ih =>
@@ -6159,8 +6159,8 @@ lemma moment_bounds (S : States n) (k : ℕ) (hp : 0 ≤ p) (hp' : p ≤ 1)
     a^k * moment k p S - slack k a ≤ killNumerator k p S ∧
       killNumerator k p S ≤ moment k p S := by
   have aux {t : ℝ} (ht : 0 ≤ t) (ht' : t ≤ 1) :
-      a^k * lossSum S t ^ k - slack k a ≤ distinctPower k (loss S t) ∧
-        distinctPower k (loss S t) ≤ lossSum S t ^ k := by
+      a^k * lossSum S t ^ k - slack k a ≤ zB k (loss S t) ∧
+        zB k (loss S t) ≤ lossSum S t ^ k := by
     have h := distinctPower_bounds k (w := loss S t) (fun i => (loss_bounds S ht ht' i).1)
       (fun i => (loss_bounds S ht ht' i).2)
     exact ⟨(power_slack k (lossSum_nonneg S ht ht') ha ha').trans h.1, h.2⟩
@@ -6227,26 +6227,26 @@ lemma thinned_commute (hkn : k ≤ n) :
   rw [polOp_shift hkn, polOp_linear, polOp_commute u v f]
 
 lemma polOp_binomial (n k : ℕ) (p ρ : ℝ) (m : ℕ) (f : ℕ → States n → ℝ) (S : States n) :
-    polOp n k p (fun T => binomialMean ρ m (fun j => f j T)) S =
-      binomialMean ρ m (fun j => polOp n k p (f j) S) := by
-  simp only [polOp, binomialMean_sum, binomialMean_const_mul]
+    polOp n k p (fun T => qD ρ m (fun j => f j T)) S =
+      qD ρ m (fun j => polOp n k p (f j) S) := by
+  simp only [polOp, binomialMean_sum, zt]
 
 lemma thinned_iterate (hkn : k ≤ n) (m : ℕ) (S : States n) :
     (thinned n k v ρ ε)^[m] alive S =
-      binomialMean ρ m (fun j => (polOp n k v)^[j] alive S) + m * ε := by
+      qD ρ m (fun j => (polOp n k v)^[j] alive S) + m * ε := by
   induction m generalizing S with
-  | zero => simp [binomialMean]
+  | zero => simp [qD]
   | succ m ih =>
     rw [Function.iterate_succ_apply', thinned, funext ih, polOp_shift hkn,
-      polOp_binomial n k v ρ m (fun j => (polOp n k v)^[j] alive), binomialMean]
+      polOp_binomial n k v ρ m (fun j => (polOp n k v)^[j] alive), qD]
     simp only [Function.iterate_succ_apply', Nat.cast_succ]
     ring
 
 lemma compare_formulas (hkn : k ≤ n) (m : ℕ) (hu : 0 ≤ u) (hu' : u ≤ 1)
     (hv : 0 ≤ v) (hv' : v ≤ 1) (hdom : dominates k u v) (ha : 0 ≤ a) (ha' : a < 1) :
-    satProbability n k m u ≤ binomialMean (a^k) m (fun j => satProbability n k j v) +
+    satProbability n k m u ≤ qD (a^k) m (fun j => satProbability n k j v) +
       m * (slack k a / n.descFactorial k) := by
-  have h := iterate_compare_of_commute
+  have h := zp
     (thinned n k v (a^k) (slack k a / n.descFactorial k)) (polOp n k u)
     (thinned_mono hv hv' (pow_nonneg ha k) (pow_le_one₀ ha ha'.le))
     (polOp_mono hu hu') (thinned_commute hkn) (f := alive)
@@ -6294,12 +6294,12 @@ lemma density_lt {l : ℕ → ℕ} {t : ℝ} (hr : r < t)
     h.not_ge (div_le_div_of_nonneg_right (by exact_mod_cast he) (Nat.cast_nonneg _))
 
 lemma proper_limit (k : ℕ) (hs : Tendsto s atTop atTop) :
-    Tendsto (fun n => properFraction (s n) k) atTop (𝓝 1) := by
-  have h : Tendsto (fun n => 1 - repeatPairs k / s n) atTop (𝓝 1) := by
+    Tendsto (fun n => qR (s n) k) atTop (𝓝 1) := by
+  have h : Tendsto (fun n => 1 - qb k / s n) atTop (𝓝 1) := by
     simpa only [sub_zero] using
-      ((tendsto_const_nhds (x := repeatPairs k)).div_atTop (cast_atTop hs)).const_sub 1
+      ((tendsto_const_nhds (x := qb k)).div_atTop (cast_atTop hs)).const_sub 1
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' h tendsto_const_nhds ?_
-    (Eventually.of_forall fun _ => properFraction_le_one _ _)
+    (Eventually.of_forall fun _ => ze _ _)
   filter_upwards [hs.eventually_gt_atTop 0, hs.eventually_ge_atTop k] with n h0 hk
   exact properFraction_lower h0 hk
 
@@ -6309,7 +6309,7 @@ lemma falling_growth {l : ℕ} (hl : l < k) (hs : Tendsto s atTop atTop) :
     (tendsto_pow_atTop (by omega : k-l ≠ 0)).comp (cast_atTop hs)
   apply ((proper_limit k hs).pos_mul_atTop zero_lt_one ht).congr'
   filter_upwards [hs.eventually_gt_atTop 0] with n hn
-  unfold properFraction
+  unfold qR
   have he : (s n : ℝ)^k = (s n : ℝ)^(k-l) * (s n : ℝ)^l := by
     rw [← pow_add, Nat.sub_add_cancel hl.le]
   rw [he]
@@ -6355,7 +6355,7 @@ lemma polar_count (hk : 3 ≤ k) (r : ℝ) :
   rw [one_mul] at h
   apply h.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
-  simp only [id_eq, properFraction, rate, Fintype.card_prod, Fintype.card_embedding_eq,
+  simp only [id_eq, qR, rate, Fintype.card_prod, Fintype.card_embedding_eq,
     Fintype.card_fin, Fintype.card_bool, Nat.cast_mul, Nat.cast_ofNat]
   have he : (n : ℝ)^k = (n : ℝ)^(k-1) * n := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
   rw [he]
@@ -6370,7 +6370,7 @@ lemma classical_count (hk : 3 ≤ k) (r : ℝ)
   rw [one_mul, show (2:ℝ) * (1/2) = 1 by norm_num, one_pow, mul_one] at h
   apply h.congr'
   filter_upwards [eventually_gt_atTop 0, hs'.eventually_gt_atTop 0] with n hn hn'
-  simp only [properFraction, rate, Fintype.card_prod, Fintype.card_embedding_eq,
+  simp only [qR, rate, Fintype.card_prod, Fintype.card_embedding_eq,
     Fintype.card_fin, Fintype.card_fun, Fintype.card_bool, Nat.cast_mul, Nat.cast_pow,
     Nat.cast_ofNat, mul_pow, div_pow]
   have he (x : ℝ) : x^k = x^(k-1) * x := by rw [← pow_succ, Nat.sub_add_cancel (by omega)]
@@ -6403,11 +6403,11 @@ lemma coins_fail_bounds {n : ℕ} (U : Finset (Clause n k)) {q : ℝ} (hq : 0 �
     exact coins_mono hq hq' fun T _ => (fail_bounds T).2
 
 lemma class_subset_bounds {n m : ℕ} :
-    0 ≤ subsetMean univ m (fail (n := n) (k := k)) ∧
-    subsetMean univ m (fail (n := n) (k := k)) ≤ 1 :=
+    0 ≤ zW univ m (fail (n := n) (k := k)) ∧
+    zW univ m (fail (n := n) (k := k)) ≤ 1 :=
   subsetMean_bounds (fun T => (fail_bounds T).1) (fun T => (fail_bounds T).2)
 
-lemma classical_below (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter k)
+lemma classical_below (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < qS k)
     (hs : Tendsto s atTop atTop)
     (hm : Tendsto (fun n => (m n : ℝ) / s n) atTop (𝓝 r)) :
     Tendsto (fun n => satProbability (s n) k (m n) (1/2)) atTop (𝓝 1) := by
@@ -6419,12 +6419,12 @@ lemma classical_below (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter k)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' ht' tendsto_const_nhds ?_ ?_
   · filter_upwards [density_lt hrt hm hf, hs.eventually_ge_atTop k] with n hn hkn
     rw [sat_classical hkn]
-    exact properSATProbability_antitone hkn hn.le
+    exact zJ hkn hn.le
   · filter_upwards [hs.eventually_ge_atTop k] with n hkn
     rw [sat_classical hkn]
     exact properSATProbability_le_one _ _ _
 
-lemma classical_above (hk : 3 ≤ k) (hr : limitingCenter k < r)
+lemma classical_above (hk : 3 ≤ k) (hr : qS k < r)
     (hm : Tendsto (fun n => (m n : ℝ) / n) atTop (𝓝 r)) :
     Tendsto (fun n => satProbability n k (m n) (1/2)) atTop (𝓝 0) := by
   obtain ⟨t, ht, htr⟩ := _root_.exists_between hr
@@ -6432,16 +6432,16 @@ lemma classical_above (hk : 3 ≤ k) (hr : limitingCenter k < r)
   refine squeeze_zero' ?_ ?_ (supercritical_limit k hk t ht)
   · filter_upwards [eventually_ge_atTop k] with n hkn
     rw [sat_classical hkn]
-    exact properSATProbability_nonneg _ _ _
+    exact zk _ _ _
   · filter_upwards [density_lt (s := id) htr (floor_ratio ht0) hm,
       eventually_ge_atTop k] with n hn hkn
     rw [sat_classical hkn]
-    exact properSATProbability_antitone hkn hn.le
+    exact zJ hkn hn.le
 
-lemma classical_subset_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter k)
+lemma classical_subset_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < qS k)
     (hs : Tendsto s atTop atTop) (hcard : ∀ n, m n ≤ Fintype.card (Clause (s n) k))
     (hm : Tendsto (fun n => (m n : ℝ) / s n) atTop (𝓝 r)) :
-    Tendsto (fun n => subsetMean univ (m n) (fail (n := s n) (k := k))) atTop (𝓝 0) := by
+    Tendsto (fun n => zW univ (m n) (fail (n := s n) (k := k))) atTop (𝓝 0) := by
   have hdraw := (classical_below hk hr hr' hs hm).const_sub 1
   have herr := collision_limit hk hs hm (by positivity : 0 < (2:ℕ)^k)
   have he : Tendsto (fun n => (m n : ℝ)^2 / (Fintype.card (Clause (s n) k) : ℝ))
@@ -6458,11 +6458,11 @@ lemma classical_subset_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCe
   rw [draw_classical hkn] at hh
   linarith
 
-lemma classical_coins_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter k)
+lemma classical_coins_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < qS k)
     (hs : Tendsto (fun n => (s n : ℝ) / n) atTop (𝓝 (1/2))) :
-    Tendsto (fun n => classicalFail (s n) k (rate k r n)) atTop (𝓝 0) := by
+    Tendsto (fun n => zG (s n) k (rate k r n)) atTop (𝓝 0) := by
   have hs' := ratio_atTop (by norm_num : (0:ℝ) < 1/2) hs
-  simp only [classicalFail, coins_subsets, card_univ]
+  simp only [zG, coins_subsets, card_univ]
   refine binomial_small hs' (rate_bounds hk hr) (classical_count hk r hs) _ ?_ ?_
   · exact Eventually.of_forall fun n j _ => ⟨class_subset_bounds.1,
       class_subset_bounds.2.trans (by norm_num)⟩
@@ -6487,9 +6487,9 @@ lemma other_half (hs : ∀ n, s n ≤ n)
   filter_upwards [eventually_gt_atTop 0] with n hn
   rw [Nat.cast_sub (hs n), sub_div, div_self (by positivity)]
 
-lemma polar_coins_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter k) :
+lemma polar_coins_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < qS k) :
     Tendsto (fun n => polarFail n k (rate k r n)) atTop (𝓝 0) := by
-  let f := fun n j => classicalFail j k (rate k r n) + classicalFail (n-j) k (rate k r n)
+  let f := fun n j => zG j k (rate k r n) + zG (n-j) k (rate k r n)
   have ht : Tendsto (fun n : ℕ => (n : ℝ) * (1/2) / n) atTop (𝓝 (1/2)) := by
     apply tendsto_const_nhds.congr'
     filter_upwards [eventually_gt_atTop 0] with n hn
@@ -6497,7 +6497,7 @@ lemma polar_coins_small (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter 
   have hf : ∀ᶠ n in atTop, ∀ j ≤ n, 0 ≤ f n j ∧ f n j ≤ 2 := by
     filter_upwards [rate_bounds hk hr] with n hq
     intro j _
-    have hb (l : ℕ) : 0 ≤ classicalFail l k (rate k r n) ∧ classicalFail l k (rate k r n) ≤ 1 :=
+    have hb (l : ℕ) : 0 ≤ zG l k (rate k r n) ∧ zG l k (rate k r n) ≤ 1 :=
       coins_fail_bounds univ hq.1 hq.2
     unfold f
     exact ⟨add_nonneg (hb _).1 (hb _).1, by linarith [(hb j).2, (hb (n-j)).2]⟩
@@ -6518,7 +6518,7 @@ lemma high_witness {q g : ℕ → ℝ}
     (hm : Tendsto (fun n => (m n : ℝ) * q n / n) atTop (𝓝 r))
     (f : ℕ → ℕ → ℝ) (hf : ∀ᶠ n in atTop, ∀ j ≤ m n, 0 ≤ f n j ∧ f n j ≤ 1)
     (hg : Tendsto g atTop (𝓝 1))
-    (hle : ∀ᶠ n in atTop, g n ≤ binomialMean (q n) (m n) (f n)) :
+    (hle : ∀ᶠ n in atTop, g n ≤ qD (q n) (m n) (f n)) :
     ∃ j : ℕ → ℕ, (∀ n, j n ≤ m n) ∧ Tendsto (fun n => (j n : ℝ) / n) atTop (𝓝 r) ∧
       Tendsto (fun n => f n (j n)) atTop (𝓝 1) := by
   obtain ⟨j,e,hj,hjr,he,hu⟩ := count_witness (s := id) tendsto_id hq hm f
@@ -6533,11 +6533,11 @@ lemma high_witness {q g : ℕ → ℝ}
   · filter_upwards [hf] with n hn
     exact (hn (j n) (hj n)).2
 
-theorem polar_below_witness (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCenter k) :
+theorem polar_below_witness (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < qS k) :
     ∃ m : ℕ → ℕ, Tendsto (fun n => (m n : ℝ) / n) atTop (𝓝 r) ∧
       Tendsto (fun n => satProbability n k (m n) 0) atTop (𝓝 1) := by
   have hk0 : 0 < k := by omega
-  let f (n j : ℕ) := 1 - subsetMean univ j (monoFail (n := n) hk0)
+  let f (n j : ℕ) := 1 - zW univ j (monoFail (n := n) hk0)
   have hf (n j : ℕ) : 0 ≤ f n j ∧ f n j ≤ 1 := by
     have hb := subsetMean_bounds (m := j) (U := univ) (f := monoFail (n := n) hk0)
       (fun T => (fail_bounds _).1) (fun T => (fail_bounds _).2)
@@ -6548,7 +6548,7 @@ theorem polar_below_witness (hk : 3 ≤ k) (hr : 0 ≤ r) (hr' : r < limitingCen
     (Eventually.of_forall fun n i _ => hf n i) hg (by
       refine Eventually.of_forall fun n => ?_
       simp only [f, polar_coins n hk0, coins_subsets, card_univ, binomialMean_sub,
-        binomialMean_const, le_refl])
+        zN, le_refl])
   have he : Tendsto (fun n => (j n : ℝ)^2 / (Fintype.card (MonoAtom n k) : ℝ))
       atTop (𝓝 0) := by
     simpa only [id_eq, Fintype.card_prod, Fintype.card_embedding_eq, Fintype.card_fin,
@@ -6597,7 +6597,7 @@ variable {p : ℕ → ℝ}
 
 /-- The sign parameter may vary with the number of variables. -/
 theorem below_limit (hk : 3 ≤ k) (hp : ∀ n, 0 ≤ p n) (hp' : ∀ n, p n ≤ 1)
-    (hr : r < limitingCenter k)
+    (hr : r < qS k)
     (hm : Tendsto (fun n => (m n : ℝ) / n) atTop (𝓝 r)) :
     Tendsto (fun n => satProbability n k (m n) (p n)) atTop (𝓝 1) := by
   obtain ⟨t, hrt, ht⟩ :=
@@ -6624,7 +6624,7 @@ theorem below_limit (hk : 3 ≤ k) (hp : ∀ n, 0 ≤ p n) (hp' : ∀ n, p n ≤
     exact (sat_bounds hn (hp n) (hp' n) _).2
 
 theorem above_limit (hk : 3 ≤ k) (hp : ∀ n, 0 ≤ p n) (hp' : ∀ n, p n ≤ 1)
-    (hr : limitingCenter k < r)
+    (hr : qS k < r)
     (hm : Tendsto (fun n => (m n : ℝ) / n) atTop (𝓝 r)) :
     Tendsto (fun n => satProbability n k (m n) (p n)) atTop (𝓝 0) := by
   obtain ⟨a, ha, ha', hslack⟩ := choose_thinning k hr
@@ -6665,15 +6665,15 @@ lemma uniform_of_varying (R : ℕ → ℝ → Prop)
 /-- Uniform sharp threshold, with arbitrary positive density and probability gaps. -/
 theorem sharp_threshold (hk : 3 ≤ k) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < δ) :
     ∀ᶠ n : ℕ in atTop, ∀ t : ℝ, 0 ≤ t → t ≤ 1 → ∀ m : ℕ,
-      ((m : ℝ) ≤ (limitingCenter k - ε) * n → 1 - δ < satProbability n k m t) ∧
-      ((limitingCenter k + ε) * n ≤ (m : ℝ) → satProbability n k m t < δ) := by
+      ((m : ℝ) ≤ (qS k - ε) * n → 1 - δ < satProbability n k m t) ∧
+      ((qS k + ε) * n ≤ (m : ℝ) → satProbability n k m t < δ) := by
   apply uniform_of_varying
   intro q hq hq'
   have hc := limitingCenter_pos k hk
-  let l := max (limitingCenter k / 2) (limitingCenter k - ε)
-  have hl : 0 < l := lt_of_lt_of_le (by linarith : 0 < limitingCenter k / 2) (le_max_left _ _)
-  have hl' : l < limitingCenter k := max_lt (by linarith) (by linarith)
-  have hu : 0 < limitingCenter k + ε := by linarith
+  let l := max (qS k / 2) (qS k - ε)
+  have hl : 0 < l := lt_of_lt_of_le (by linarith : 0 < qS k / 2) (le_max_left _ _)
+  have hl' : l < qS k := max_lt (by linarith) (by linarith)
+  have hu : 0 < qS k + ε := by linarith
   have hlo := below_limit hk hq hq' hl' (floor_ratio hl)
   have hhi := above_limit hk hq hq' (lt_add_of_pos_right _ hε) (floor_ratio hu)
   filter_upwards [eventually_ge_atTop k, hlo.eventually_const_lt (sub_lt_self 1 hδ),
@@ -6686,28 +6686,28 @@ theorem sharp_threshold (hk : 3 ≤ k) {ε δ : ℝ} (hε : 0 < ε) (hδ : 0 < �
       Nat.le_floor (hm.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (Nat.cast_nonneg _)))
     exact hnlo.trans_le (hant hm')
   · intro hm
-    have hm' : ⌊(limitingCenter k + ε) * n⌋₊ ≤ m := by
+    have hm' : ⌊(qS k + ε) * n⌋₊ ≤ m := by
       exact_mod_cast (Nat.floor_le (mul_nonneg hu.le (Nat.cast_nonneg n : (0:ℝ) ≤ n))).trans hm
     exact (hant hm').trans_lt hnhi
 
 /-- Uniform convergence of the median densities, including both endpoints. -/
 theorem uniform_median (hk : 3 ≤ k) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n in atTop, ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
-      |medianDensity n k t - limitingCenter k| < ε := by
+      |medianDensity n k t - qS k| < ε := by
   have hd : 0 < ε/2 := by positivity
   have ht := sharp_threshold hk hd (by norm_num : (0:ℝ) < 1/2)
   have hn' := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_gt_atTop (1/(ε/2))
   filter_upwards [ht, hn', eventually_gt_atTop 0] with n h hn hn0
   intro t hp hp'
   let A := {m : ℕ | satProbability n k m t ≤ 1/2}
-  let u := (limitingCenter k + ε/2) * n
+  let u := (qS k + ε/2) * n
   have hu : 0 ≤ u := mul_nonneg (add_nonneg (limitingCenter_pos k hk).le hd.le) (Nat.cast_nonneg _)
   have hhigh : ⌊u⌋₊ + 1 ∈ A := by
     apply ((h t hp hp' _).2 _).le
     push_cast
     exact (Nat.lt_floor_add_one _).le
   have hmin : satProbability n k (sInf A) t ≤ 1/2 := Nat.sInf_mem ⟨_, hhigh⟩
-  have hlo : (limitingCenter k - ε/2) * n < (↑(sInf A : ℕ) : ℝ) := by
+  have hlo : (qS k - ε/2) * n < (↑(sInf A : ℕ) : ℝ) := by
     by_contra! hle
     linarith [(h t hp hp' (sInf A)).1 hle]
   have hhi : (↑(sInf A : ℕ) : ℝ) ≤ u + 1 := by
@@ -6716,13 +6716,13 @@ theorem uniform_median (hk : 3 ≤ k) {ε : ℝ} (hε : 0 < ε) :
       (by linarith [Nat.floor_le hu])
   have hnpos : (0:ℝ) < n := by exact_mod_cast hn0
   have hgap := (div_lt_iff₀ hd).mp hn
-  change |(↑(sInf A : ℕ) : ℝ) / n - limitingCenter k| < ε
+  change |(↑(sInf A : ℕ) : ℝ) / n - qS k| < ε
   rw [abs_lt, lt_sub_iff_add_lt, sub_lt_iff_lt_add, lt_div_iff₀ hnpos, div_lt_iff₀ hnpos]
   unfold u at hhi
   constructor <;> nlinarith
 
 theorem median_limit {t : ℝ} (hk : 3 ≤ k) (ht : 0 ≤ t) (ht' : t ≤ 1) :
-    Tendsto (fun n => medianDensity n k t) atTop (𝓝 (limitingCenter k)) := by
+    Tendsto (fun n => medianDensity n k t) atTop (𝓝 (qS k)) := by
   apply Metric.tendsto_nhds.mpr
   intro ε hε
   filter_upwards [uniform_median hk hε] with n hn
