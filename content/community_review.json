@@ -4356,6 +4356,36 @@
     "wardethan2000-eng"
    ],
    "issue": 185432
+  },
+  "oeis-a292177": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A292177",
+    "https://github.com/lefttosolve2/open-math-agents/issues/132966"
+   ],
+   "reason": "Community review (issue 132966): Source: https://oeis.org/A292177 The OEIS entry (P. D. Hanna, Sep 10 2017) defines a(n) by the g.f. \"Limit_{K-oo} Sum_{n=-oo..+oo} x^(n-K) * (1 - x^n + n*(n+1)/6 * x^(n+K))^n\" and conjectures \"a(p) = 0 for odd prime p (conjecture)\". The statement does not formalize this limit of bilateral series. Instead it defines `coefficient n` as a sum over `n.divisors` of `positiveCoefficient d (n / d) + negativeCoefficient d (n / d)`, a closed formula derived only informally in the docstring (\"the terms independent of the perturbation cancel... only the linear terms contribute\"). The main `∀ p : ℕ, p.Prime → Odd p → coefficient p = 0` then follows by evaluating the formula at the two divisors 1 and p. The 14-line proof is `rw [Nat.Prime.divisors hp, Finset.sum_pair ...]`, `unfold positiveCoefficient negativeCoefficient` and `simp [e1, show ¬ p - 1 ≤ 1 by omega, show ¬ (2 ≤ 1) by omega]`. The hard step, that the g.f. coefficients equal this divisor sum, is assumed and never proved.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "wardethan2000-eng"
+   ],
+   "issue": 132966
+  },
+  "oeis-a283680": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A283680",
+    "https://github.com/lefttosolve2/open-math-agents/issues/137155"
+   ],
+   "reason": "Community review (issue 137155): Source: https://oeis.org/A283680 A283680 records: \"a(n) ~ cn(loglog n)^(3/2)/(log n)^(1+eta), where eta = 1-(1+loglog 2)/log 2 = 0.086..., perhaps with c about 4/3. - Conjectured by Carl Pomerance, Mar 15 2017\". Read literally, the right side is o(n). But a(n) is a strictly increasing sequence of odd numbers, so a(n) ≥ 2n − 1. The Ford-type exponents (η and (loglog)^{3/2}) show that the intended statement is a counting-function asymptotic, i.e. the formula is garbled. The merged main line keeps the literal form `IsEquivalent atTop (fun n = (a n : ℝ)) (fun n = c * n * Real.log (Real.log n) ^ (3/2) / Real.log n ^ (1 + eta))`. PR #77442 (opened 2026-11-29) disproves it via `isLittleO_log_rpow_rpow_atTop` (the right side is o(n)). It never touches the arithmetic of the sequence, so the actual Pomerance heuristic is untested.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "wardethan2000-eng"
+   ],
+   "issue": 137155
   }
  },
  "known": {
