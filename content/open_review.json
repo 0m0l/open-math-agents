@@ -41149,6 +41149,244 @@
     "https://oeis.org/A245092"
    ],
    "note": "Omar E. Pol's conjecture in A380573 is that the straight polyomino I_k (width 1, length k) first appears as a terrace (a part of the symmetric representation of sigma) at level 2k-1 of the stepped pyramid of A245092. The Lean statement builds level n as the region under the symmetric Dyck path of A237593 (run lengths h from T(n,k) = ceil((n+1)/k - (k+1)/2), then reversed), minus the region of level n-1. A terrace is a maximal 4-connected component of that difference. It states that for every k >= 1 some component is exactly a 1 x k bar (in either orientation) at level 2k-1, and that none is at any level 1 <= n < 2k-1. Since the geometry is encoded by hand, I validated it with a Python copy of the definitions: for n = 1..300 the layer has area sigma(n) and its number of components equals A237271(n) (the b-file values), so the construction is the symmetric representation of sigma. The same copy confirms first appearance at 2k-1 for k = 1..59. The proof shows the longest boundary run has length floor(n/2)+1, is unique, is isolated at odd levels and attached at even levels, and proves the edge characterization equivalent to the literal maximal-component definition. No sorry or extra axioms. Not in LeanOpenProblems-results or Adamczewski's OEIS Open list, and the entry (from 2025) still lists it as a conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-119813": {
+   "date": "2026-12-15",
+   "pr": 41784,
+   "evidence": [
+    "https://mathoverflow.net/questions/119813"
+   ],
+   "note": "The question asks when a smooth vector field v, a smooth averaging weight phi supported in [0,1] with integral 1, and the weighted average of a trajectory determine the trajectory, and proposes as a possible answer that for any vector field some phi works ('take a sufficiently good approximation of a delta-function'). The Lean statement is that proposed answer in its global form (every smooth v on a finite-dimensional space has a weight phi for which equal averages force equal trajectories on [0,1]), and the proof disproves it: for v(z) = i|z|^2 z on C = R^2 the trajectory from z is z e^{i|z|^2 t}, its average is z K(|z|^2) with K(s) = integral of phi(t) e^{ist}, integration by parts gives s|K(s)| bounded, so r|K(r^2)| vanishes at 0 and tends to 0 at infinity, and two different radii give averages of the same modulus, which a rotation makes equal. This refutes the asker's first proposed answer as stated. The answers on the page (Nicolaescu: a positive local answer when phi is close to a Dirac mass; Pietro Majer: the scalar and monotone cases) do not contradict it, since the counterexample is global. The question is open-ended, so this settles one proposed answer rather than the whole 'under what conditions' question. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-120980": {
+   "date": "2026-12-15",
+   "pr": 41728,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/120980"
+   ],
+   "note": "The MathOverflow question asks whether there exist a, b in M_n(C) that generate M_n(C) as an algebra while the minimal polynomial of every combination alpha*a + beta*b has degree at most n - 1. The question has no answers and no comments. The Lean statement asserts existence for some n >= 2 of such a pair (generation as Algebra.adjoin = top, and natDegree of minpoly <= n - 1 for all complex alpha, beta), which is the affirmative answer to the literal question; it does not say for which n such pairs exist (for n = 2 they cannot), so the note should be read as 'yes, for n = 6'. The proof gives explicit 0/1 matrices in M_6, shows by explicit words in A and B that all matrix units lie in the generated algebra, and factors alpha*A + beta*B = U V with U 6x4, V 4x6, so that W = V U satisfies W^4 = c2 W + c1, hence alpha*A + beta*B is annihilated by a degree-5 polynomial. This is an explicit construction with a short verification. Searched the MathOverflow page and the literature on pencils of matrices without cyclic (nonderogatory) elements that generate M_n; nothing settles this question. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-237737": {
+   "date": "2026-12-15",
+   "pr": 41777,
+   "evidence": [
+    "https://mathoverflow.net/questions/237737"
+   ],
+   "note": "The question recalls Minkowski's theorem (theta irrational, alpha not of the form m*theta + n: infinitely many q with |q| ||q theta + alpha|| < 1/4) and asks whether there are choices of theta and alpha for which these q can be characterized precisely; the page has no answers. The Lean statement exhibits theta = sqrt(2)/2, alpha = 1/2, proves the Minkowski hypotheses, and proves that q satisfies |q| ||q theta + 1/2|| < 1/4 exactly when |q| is a Pell number (0, 1, 2, 5, 12, ...), with 'qualifies' a faithful encoding of the distance-to-nearest-integer condition. My numerical check for |q| <= 300000 agrees. This answers the question affirmatively with an explicit proved characterization; it does not treat the other choices mentioned in the comments (theta = 1/sqrt(5), 1/sqrt(3)). The proof is a Pell-equation argument, with no sorry or axioms. Searched the MathOverflow page and web search for this characterization. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a057063": {
+   "date": "2026-12-15",
+   "pr": 41733,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A057063",
+    "https://oeis.org/A057033"
+   ],
+   "note": "The conjecture (Mikhail Kurkov, Mar 2022) is that a(n) = A057033(n-1) + 1 for n > 1, where both sequences are limits of the iterated block-rotation construction, A057063 fixing the first m terms and A057033 the first m - 1 terms at stage m. The Lean file defines both limits directly from the construction (position-tracking under left rotation of each later block of m, with the stabilization stage made explicit), which is the entry's definition; my own simulation of the construction reproduces both data sections and the identity for n < 60. The proof is a one-lemma induction: shifting the position by one with one more fixed term gives the same value plus one. This is a short argument. The entry and its MathOverflow link (question 416089, about which a(n)+1 are prime) do not prove this relation, and A057033 still lists the reverse statement as a 2023 conjecture. Searched the source page, a web search for the entry, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941), where it is absent. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a129507": {
+   "date": "2026-12-15",
+   "pr": 41742,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A129507"
+   ],
+   "note": "A129507 is defined by its g.f. 2(1+x+x^2-sqrt(1+2x+3x^2-2x^3+x^4)); Joerg Arndt's 2013 conjecture is that the g.f. equals 4q^2(1 - 1/G(0)) with the continued fraction G(k) = 1 + q/(1 + q^2/G(k+1)). The Lean statement takes any family G(k) in Q[[X]] with constant terms 1 satisfying the tail recursion (written without division) and shows that A = 4X^2(1 - 1/G(0)) satisfies (1+X+X^2 - A/2)^2 = 1+2X+3X^2-2X^3+X^4; since A has constant term 0 this pins A to the entry's g.f. (the square root with constant term 1 is unique), so this is the conjecture. The proof first shows that all G(k) are equal (an X-adic contraction argument), so G(0) satisfies G^2 - (1+X-X^2)G - X^2 = 0, and then the identity is algebra. This is a short argument. Note: Michael Somos added in 2014 (after the conjecture) the formula 'G.f.: 4*(1 + x - (1 + x/(1 + x^2/...)))', stated without proof, and 4(1 + x - G) = 4x^2(1 - 1/G) follows from the same quadratic, so Arndt's conjecture is a one-line rewrite of Somos's formula; the owner may prefer to treat it as already settled by that formula. Searched the source page, a web search for the entry, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941), where it is absent. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a138670": {
+   "date": "2026-12-15",
+   "pr": 41772,
+   "evidence": [
+    "https://oeis.org/A138670",
+    "https://oeis.org/A106036",
+    "https://oeis.org/A116178"
+   ],
+   "note": "A138670 lists the positions of 0's in Stewart's choral sequence A116178; Sean A. Irvine's 2022 conjecture is that it is essentially the partial sums of A106036. The Lean file defines the choral sequence as the fixed point of 0 -> 001, 1 -> 011 (equivalent to the entry's recurrence a(3n) = 0, a(3n+1) = a(n), a(3n+2) = 1, since letter n maps to positions 3n, 3n+1, 3n+2), defines A106036 as the fixed point of 1 -> 12, 2 -> 123, 3 -> 1233, extracts the zero positions (zero-based, offset 0 as in the entry), and states a(n) = sum_{i<n} A106036(i), which is the precise reading of 'essentially partial sums' (data 0, 1, 3, 4, 6, 9, ...). My computation confirms it for the first 9842 zeros. The proof is a morphism-coding argument (each block of the choral word corresponds to a letter of the gap word), with no sorry or axioms. Searched the OEIS entries, a web search (including work on running sums of the choral sequence, arXiv:2405.17536, which does not treat this), the epoch-research LeanOpenProblems-results repository and the OEIS Open list (absent). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a167199": {
+   "date": "2026-12-15",
+   "pr": 41745,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A167199",
+    "https://oeis.org/A167196"
+   ],
+   "note": "Gladkovskii's 2012 conjecture says the e.g.f. 2/(2+4x+x^2) equals G(0)/(1+x) for the continued fraction G(k) = 1 - x/((1+x) - x(1+x)/(x - 2(1+x)/G(k+1))). The Lean statement formalizes the continued-fraction part: any family G(k) in Q[[X]] with constant terms 1 satisfying the tail recursion (written without division) has (2+4X+X^2) G(0) = 2(1+X). It does not define A167199 (the first column of the inverse of the triangle A167196) and so does not state that 2/(2+4x+x^2) is its e.g.f.; that part is a standard exponential-Riordan-array inversion and is consistent with Navarrete's closed form in the entry, so the continued-fraction identity is the genuinely conjectural part. The proof shows that G(k) - H satisfies a contraction relation with an X^2 factor, forcing G(k) = H = 2(1+X)/(2+4X+X^2). This is a short argument. Searched the source page, a web search for the entry, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941), where it is absent. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a188474": {
+   "date": "2026-12-15",
+   "pr": 41679,
+   "evidence": [
+    "https://oeis.org/A188474",
+    "https://oeis.org/A137398"
+   ],
+   "note": "A188474 is Paul Barry's generalized Deutsch triangle T(n,k) = sum_{j=0..n-k+1} (j/(n+2-j)) C(n+2-j,n-k+1) C(n+2-j,k+1) 2^(j-1); the open claim is that its row sums are A137398 (written 'A137398(n+1)', which is correct when A137398 is read from 0; with A137398's OEIS offset 1 the row sum of row n is A137398(n+2), since rows sum to 1, 2, 7, 22, 74 = a(2), a(3), a(4), ...). The Lean statement defines T by the entry's formula over Q (dropping the zero j = 0 term) and defines A137398 by the recurrence a(1)=0, a(2)=1, a(3)=2, a(n) = 2a(n-1) + 2a(n-2) + sum_{k=1..n-3} C_k a(n-k-1) listed (not as a conjecture) in A137398's formula section, and states that row n sums to A137398(n+2); the index shift only corrects the offset and does not change the claim. I checked numerically that the recurrence reproduces A137398's data and that the identity holds for n < 30. The proof is a genuine combinatorial argument (ballot/first-passage numbers, Vandermonde, Segner's Catalan recurrence), with no sorry or axioms. Searched the OEIS entries, web search for the A-numbers, the epoch-research LeanOpenProblems-results repository and the OEIS Open benchmark list (absent). The merged PR number 41679 is marked inferred and I could not verify it (no GitHub access to the repository from this session). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a193550": {
+   "date": "2026-12-15",
+   "pr": 41768,
+   "evidence": [
+    "https://oeis.org/A193550"
+   ],
+   "note": "A193550 has o.g.f. A(x) = 1/(1 - x/(1 - x/(1 - 9x/(1 - 9x/(1 - 25x/...))))) with odd squares, and Paul D. Hanna's 2011 conjecture is that sqrt((A(x) - 1)/x) has integer coefficients. The Lean file defines A coefficientwise from depth-n truncations of the continued fraction (tail recursion A_k = (1 - w x A_{k+1})/(1 - w x (1 + A_{k+1})), w = (2k+1)^2, which matches Gladkovskii's 1/Q(0) form), and my computation of this definition reproduces the listed terms 1, 1, 2, 13, 206, 5794, ...; it states that there is S in Z[[X]] with X S^2 = A - 1, which is exactly the conjecture. The proof writes B = (A - 1)/X, shows B (1 - 2X - X^2 C^2) = 1 + 4X H with C the Catalan series and H integral (a mod-4 analysis of the truncated tails), and uses that 1/(1 - 4XG) has an integral square root, so B = (C R)^2. No sorry or axioms. Searched the source page, a web search for the entry, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941), where it is absent. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310393": {
+   "date": "2026-12-15",
+   "pr": 41712,
+   "evidence": [
+    "https://oeis.org/A310393",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A310393 is the coordination sequence Gal.6.193.4 (offset 0) of a vertex in tiling 193 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Feb 08 2021) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-3) - a(n-4) - a(n-6) + a(n-7) + a(n-9) - a(n-10) for n > 10. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 4 sibling entries Gal.6.193.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a311385": {
+   "date": "2026-12-15",
+   "pr": 41716,
+   "evidence": [
+    "https://oeis.org/A311385",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A311385 is the coordination sequence Gal.6.221.1 (offset 0) of a vertex in tiling 221 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Jan 13 2023) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.221.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312944": {
+   "date": "2026-12-15",
+   "pr": 41737,
+   "evidence": [
+    "https://oeis.org/A312944",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A312944 is the coordination sequence Gal.6.245.2 (offset 0) of a vertex in tiling 245 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Feb 14 2020) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.245.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312980": {
+   "date": "2026-12-15",
+   "pr": 41757,
+   "evidence": [
+    "https://oeis.org/A312980",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A312980 is the coordination sequence Gal.6.248.2 (offset 0) of a vertex in tiling 248 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (May 01 2024) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 5 sibling entries Gal.6.248.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313124": {
+   "date": "2026-12-15",
+   "pr": 41763,
+   "evidence": [
+    "https://oeis.org/A313124",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A313124 is the coordination sequence Gal.6.250.2 (offset 0) of a vertex in tiling 250 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Nov 19 2025) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.250.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313259": {
+   "date": "2026-12-15",
+   "pr": 41695,
+   "evidence": [
+    "https://oeis.org/A313259",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A313259 is the coordination sequence Gal.6.204.1 (offset 0) of a vertex in tiling 204 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Aug 19 2020) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.204.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313296": {
+   "date": "2026-12-15",
+   "pr": 41709,
+   "evidence": [
+    "https://oeis.org/A313296",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A313296 is the coordination sequence Gal.6.209.1 (offset 0) of a vertex in tiling 209 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (May 16 2026) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.209.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313639": {
+   "date": "2026-12-15",
+   "pr": 41701,
+   "evidence": [
+    "https://oeis.org/A313639",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A313639 is the coordination sequence Gal.6.204.2 (offset 0) of a vertex in tiling 204 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Apr 17 2025) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.204.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313730": {
+   "date": "2026-12-15",
+   "pr": 41727,
+   "evidence": [
+    "https://oeis.org/A313730",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A313730 is the coordination sequence Gal.6.234.4 (offset 0) of a vertex in tiling 234 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Aug 18 2025) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.234.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313824": {
+   "date": "2026-12-15",
+   "pr": 41719,
+   "evidence": [
+    "https://oeis.org/A313824",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A313824 is the coordination sequence Gal.6.195.5 (offset 0) of a vertex in tiling 195 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (May 31 2026) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-3) - a(n-4) - a(n-6) + a(n-7) + a(n-9) - a(n-10) for n > 10. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.195.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314108": {
+   "date": "2026-12-15",
+   "pr": 41738,
+   "evidence": [
+    "https://oeis.org/A314108",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A314108 is the coordination sequence Gal.6.198.6 (offset 0) of a vertex in tiling 198 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Dec 29 2021) giving the rational g.f. and the recurrence a(n) = 2a(n-1) - a(n-2) - a(n-4) + 2a(n-5) - a(n-6) - a(n-8) + 2a(n-9) - a(n-10) for n > 10. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 6 sibling entries Gal.6.198.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314847": {
+   "date": "2026-12-15",
+   "pr": 41752,
+   "evidence": [
+    "https://oeis.org/A314847",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A314847 is the coordination sequence Gal.6.193.3 (offset 0) of a vertex in tiling 193 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Jul 18 2025) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-3) - a(n-4) - a(n-6) + a(n-7) + a(n-9) - a(n-10) for n > 10. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 4 sibling entries Gal.6.193.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314849": {
+   "date": "2026-12-15",
+   "pr": 41744,
+   "evidence": [
+    "https://oeis.org/A314849",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A314849 is the coordination sequence Gal.6.246.3 (offset 0) of a vertex in tiling 246 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Nov 19 2025) giving the rational g.f. and the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 3 sibling entries Gal.6.246.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315679": {
+   "date": "2026-12-15",
+   "pr": 41771,
+   "evidence": [
+    "https://oeis.org/A315679",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "A315679 is the coordination sequence Gal.6.252.5 (offset 0) of a vertex in tiling 252 of Galebach's list of 6-uniform tilings; the only open claim is Chai Wah Wu's conjecture (Apr 15 2024) giving the rational g.f. and the recurrence the order-10 recurrence a(n) = 2a(n-1) - 2a(n-2) + ... + 2a(n-9) - a(n-10) for n > 10. The Lean statement encodes the tiling as an explicit doubly periodic graph on Z x Z x (vertex classes) built from the edge list of the Ctrnact-Kopczynski tes-catalog file named in the docstring, takes a(n) as the number of vertices at SimpleGraph.dist exactly n from the base vertex, and states both the g.f. (as A(x)*D(x) = N(x) in Q[[x]], D having constant term 1) and the recurrence with the entry's exact range; I checked symbolically that N/D equals the entry's g.f. The tiling itself cannot be referenced formally, so the identification is computational, and I re-checked it independently: by my own BFS on the encoded graph the base vertex reproduces all 50 listed terms, and every one of the 4 sibling entries Gal.6.252.v returned by an OEIS search matches the coordination sequence of a distinct vertex class of the same graph, with vertex degrees consistent with the stated vertex types; the g.f. and recurrence also hold on my BFS up to n = 300. The proof is a full Lean argument (a piecewise-linear potential/distance function on the periodic graph with packed tables and kernel decide, no sorry, axioms or native_decide) for all n, not a finite check. Searched: the OEIS entry (no proof or 'proved' comment), web search for the A-number, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941, absent), and the literature on coordination sequences of k-uniform tilings (general rationality results, but no proof of this particular g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a340162": {
+   "date": "2026-12-15",
+   "pr": 41748,
+   "evidence": [
+    "https://oeis.org/A340162"
+   ],
+   "note": "A340162 is the greedy sequence a(1) = 7, a(n) = least unused number with three 1-bits whose product with a(n-1) has three 1-bits; Chai Wah Wu's 2021 conjecture gives the g.f. x(7+14x+5x^2-15x^4-28x^5-46x^6)/((1-2x^2)(1-2x^4)) and the recurrence a(n) = 2a(n-2) + 2a(n-4) - 4a(n-6) for n > 7. The Lean file defines the sequence by the greedy rule itself (sInf over unused numbers with popcount 3 and popcount-3 product, state carried as the set used so far) and states the coefficient identity of (1 - 2x^2 - 2x^4 + 4x^6) times the g.f. for every n, with a(0) = 0 and truncated subtraction giving exactly the entry's numerator; I checked the numerator against the entry's g.f., and for n > 7 the identity is the recurrence. The proof classifies the allowed successors of 7, 19, 37 and their power-of-two multiples (bit-weight lemmas plus finite kernel tables) and proves the period pattern a(2k) = 7*2^k, a(4k-1) = 19*2^(k-1), a(4k+1) = 37*2^(k-1) by induction, with no sorry or axioms. Searched the source page, a web search for the entry, the epoch-research LeanOpenProblems-results repository and Adamczewski's OEIS Open benchmark list (arXiv:2608.11941), where it is absent. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a363609": {
+   "date": "2026-12-15",
+   "pr": 41769,
+   "evidence": [
+    "https://oeis.org/A363609",
+    "https://github.com/mdonahoe/oeis/blob/main/A363609/dice.py"
+   ],
+   "note": "A363609(n) is the minimum total of visible pips over polycubes of n standard dice (each die rotated independently, opposite faces summing to 7, all exposed faces counted, a(1) = 21); Matt Donahoe's conjecture is a(k^3) = 6k(k+2) for k > 1. The Lean file takes face-connected finite sets of lattice cells and scores each die by localCost of its exposure pattern, the minimum over rotations of the exposed pips (7 for each axis exposed on both sides plus 1 + ... + s for s singly exposed axes); this per-die minimum is not proved in Lean, but it is a finite fact and I verified it by brute force over all 24 rotations and all 64 exposure patterns, so the score equals the minimum over rotations and the statement IsLeast {score S : |S| = k^3, S connected} (6(k+2)k) is the conjecture. The proof shows the k x k x k cube attains 6k(k+2) and gives a matching lower bound via a projection (Loomis-Whitney type) argument on exposed faces. Searched the OEIS entry (only Branicky's bounds), a web search for the formula, the epoch-research LeanOpenProblems-results repository and the OEIS Open list (absent). No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -77731,6 +77969,41 @@
     "https://github.com/lefttosolve2/open-math-agents/issues/122286"
    ],
    "reason": "Kimberling's conjecture is -1 < 2 - a(n)/n < 1 for n >= 1, and the Lean statement encodes it literally. The disproof only uses a(1) = 3, the first term printed in the entry's own data, which gives 2 - 3/1 = -1, so the strict lower bound fails at n = 1. In the b-file (n = 1..10000), n = 1 is the only index where the bound fails. The conjecture is clearly an asymptotic observation whose printed range 'n >= 1' starts one term too early. The disproof exploits that misprinted starting index and a value already in the entry's data. It says nothing about the real content (the bounds for n >= 2, and the behaviour of a(n)/n). This agrees with the community flag in issue 122286."
+  },
+  "mo-369168": {
+   "date": "2026-12-15",
+   "pr": 41520,
+   "evidence": [
+    "https://mathoverflow.net/questions/369168",
+    "https://mathoverflow.net/questions/124217"
+   ],
+   "reason": "The question (joro, 2020) lists three 6-vertex digraphs and asks Q1, whether they are counterexamples to Nash-Williams's 1975 degree-sequence conjecture for Hamiltonian digraphs, and Q2, whether infinitely many counterexamples can be obtained from small ones. The Lean statement covers only Q1, a finite check, and the docstring says Q2 is not stated. Q1 is not new: by my own computation g1 is isomorphic to the 2013 counterexample of MathOverflow 124217, already accepted there in comments and explained in an answer (Amar-Manoussakis), and Louis D's comment under the question says that the listed examples satisfy the Nash-Williams condition and have no Hamiltonian cycle (apparently for an earlier labelling). The checks themselves are correct (I confirmed strong connectivity, the condition for i = 1, 2 and the absence of a directed Hamilton cycle by brute force), but the stated part is a routine finite verification that was largely already done, and the open part of the question (Q2) is not stated. The merged PR number 41520 is marked inferred-statement and I could not verify it."
+  },
+  "oeis-a001278": {
+   "date": "2026-12-15",
+   "pr": 41694,
+   "evidence": [
+    "https://oeis.org/A001278",
+    "https://oeis.org/A136123"
+   ],
+   "reason": "A001278 is defined as T(n,2) of A136123, the number of permutations of [n] with exactly two maximal strings of increasing consecutive integers, and Mathar's conjecture is that this sequence satisfies the order-6 polynomial-coefficient recurrence. The Lean file does not define the permutation count at all: it defines a(n) by a nested inclusion-exclusion sum (sum over j < n, r < j of C(r,2) times the number of succession-free arrangements of r blocks), derived informally in the docstring, and the link between this formula and the entry's definition is not proved. My brute force agrees for n <= 9 and the formula reproduces the data, but the proof only shows that this closed-form sum satisfies the recurrence, which is routine algebra once the formula is given; the combinatorial identification, which is what makes the recurrence a statement about A001278, is assumed."
+  },
+  "oeis-a007390": {
+   "date": "2026-12-15",
+   "pr": 41715,
+   "evidence": [
+    "https://oeis.org/A007390",
+    "https://oeis.org/A007380/a007380.pdf"
+   ],
+   "reason": "A007390 counts strict (-1)st-order maximal independent sets in the cycle graph C_n. The Lean statement does not define that count: it defines a(n) as Sean A. Irvine's formula L(n) - b(n) (Lucas numbers minus an explicit correction), which the entry lists since Jan 2018 without being marked as a conjecture, and the link to the graph count is not formalized. With this definition Colin Barker's 2019 g.f. and recurrence are an immediate algebraic consequence of a closed form that was already in the entry before the conjecture was posted, and the proof is exactly that few-line computation. So the formal statement proves nothing that was open: either Irvine's formula is accepted, in which case the conjecture was already settled by it, or it is not, in which case the actual content (the count equals the formula) is missing from the statement."
+  },
+  "oeis-a008909": {
+   "date": "2026-12-15",
+   "pr": 41731,
+   "evidence": [
+    "https://oeis.org/A008909"
+   ],
+   "reason": "A008909 counts arc diagrams (n arcs above a line) whose crossing graph is a path, and the entry has two conjectured g.f.s: Gladkovskii's continued fraction (2013) and Weiner's algebraic formula (2019). The Lean statement never defines the sequence. It only says that any power series A obtained from Gladkovskii's continued fraction satisfies the quadratic equation of Weiner's closed form, i.e. that the two conjectured formulas agree with each other. That consistency check is a short algebraic elimination (the proof is a few linear_combination steps) and says nothing about whether either formula is the g.f. of the arc-diagram count, which is the actual open claim."
   }
  },
  "known": {
