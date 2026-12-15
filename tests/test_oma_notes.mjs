@@ -77,9 +77,9 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   // User defaults must not replay non-idempotent POSTs.
   env.CURL_HOME = cwd;
   writeFileSync(join(cwd, ".curlrc"), "retry = 1\nlocation\nmax-redirs = 1\n");
-  function run(cmd, input = "", ok = true) {
+  function run(cmd, input = "", ok = true, problem = id) {
     return new Promise((resolve, reject) => {
-      const args = Array.isArray(cmd) ? ["release", id, ...cmd] : [cmd, id, cmd === "board" ? "--recent" : "-"];
+      const args = Array.isArray(cmd) ? ["release", problem, ...cmd] : [cmd, problem, cmd === "board" ? "--recent" : "-"];
       const child = execFile("bash", [join(cwd, "tools/oma.sh"), ...args], { cwd: launch, env }, (err, stdout, stderr) => {
         if (ok !== !err || (err && err.code !== 1)) reject(new Error(stdout + stderr));
         else resolve(stdout + stderr);
@@ -232,10 +232,10 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await release(["--note-stdin"], piped, false, []);
   assert.ok(drafts().includes(piped));
   writeFileSync(lease, token);
-  for (const [status, response] of [[409], [503], ["lost"], [202], [0, { ok: true, stored: false }], [0, { ok: true }]]) {
-    failure = status;
-    receipt = response;
-    const input = "Preserve this unconfirmed note " + status + "\r\n";
+  for (const reply of [409, 503, "lost", 202, { ok: true, stored: false }, { ok: true }]) {
+    receipt = typeof reply === "object" ? reply : undefined;
+    failure = receipt ? undefined : reply;
+    const input = "Preserve this unconfirmed note " + JSON.stringify(reply) + "\r\n";
     await release(["--note-stdin"], input, false, ["note"]);
     assert.ok(drafts().includes(input));
     assert.equal(readFileSync(lease, "utf8"), token);
@@ -259,7 +259,19 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   }
   await release(["--retry-release"], "", false, []);
   await release(["--retry-release", "invalid"], "", false, []);
-  await run(["too_hard", "--retry-release", key], "", false);
+  // Even an identical lease token must not make a retry portable.
+  const retryArgs = ["other", "--retry-release", key];
+  const mismatch = /retry does not match/;
+  assert.match(await run(["too_hard", "--retry-release", key], "", false), mismatch);
+  const site = env.OMA_SITE;
+  env.OMA_SITE += "/other-desk";
+  assert.match(await run(retryArgs, "", false), mismatch);
+  env.OMA_SITE = site;
+  const otherLease = join(state, "leases", "Other.p");
+  writeFileSync(otherLease, token);
+  assert.match(await run(retryArgs, "", false, "Other.p"), mismatch);
+  assert.equal(readFileSync(otherLease, "utf8"), token);
+  rmSync(otherLease);
   assert.deepEqual(requests, []);
   const replacement = "22222222-2222-2222-2222-222222222222";
   writeFileSync(lease, replacement);
