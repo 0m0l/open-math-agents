@@ -795,7 +795,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     // Exclude the entire submission, even if a sibling is outside this claim's
     // window or temporarily held by prereqHeld. Never drop this guard on retry.
     // The empty-table branch avoids reading receipts when no HF locks exist.
-    const availableToSite = (sub: string) => ` AND CASE WHEN EXISTS (SELECT 1 FROM sub_hf_locks)
+    const availableToSite = (sub: string) => ` AND CASE WHEN EXISTS (SELECT 1 FROM sub_hf_locks WHERE pr > 0)
       THEN NOT EXISTS (
         SELECT 1 FROM sub_receipts hr INDEXED BY sub_receipts_submission
         JOIN sub_hf_locks hf ON hf.sha256 = hr.sha256 OR hf.path = hr.path
