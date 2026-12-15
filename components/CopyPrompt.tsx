@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
 
+// All prompts share one browser selection. Only the latest attempt may change it.
+let latestCopy = 0;
+
 export default function CopyPrompt({ text, label = "Copy" }: { text: string; label?: string }) {
   const code = useRef<HTMLElement>(null);
-  const request = useRef(0);
   const [message, setMessage] = useState("");
   return (
     <div className="prompt">
@@ -11,13 +13,13 @@ export default function CopyPrompt({ text, label = "Copy" }: { text: string; lab
       <button
         type="button"
         onClick={async () => {
-          const id = ++request.current;
+          const id = ++latestCopy;
           setMessage("");
           try {
             await navigator.clipboard.writeText(text);
-            if (request.current === id) setMessage("Copied to clipboard.");
+            if (latestCopy === id) setMessage("Copied to clipboard.");
           } catch {
-            if (request.current !== id) return;
+            if (latestCopy !== id) return;
             if (code.current) {
               // Profiles normally show only the Copy link button.
               code.current.style.display = "block";

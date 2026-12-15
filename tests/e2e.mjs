@@ -153,6 +153,21 @@ const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() 
 ok("copy button copies the join line", clip.includes("join.txt"), clip);
 const prompt = page.locator(".prompt").first();
 await prompt.getByRole("status").filter({ hasText: "Copied to clipboard" }).waitFor();
+const second = page.locator(".prompt").nth(1);
+await page.evaluate(() => {
+  const denials = [];
+  Object.defineProperty(navigator, "clipboard", { value: {
+    writeText: () => new Promise((_, reject) => denials.push(reject)),
+  } });
+  window.denyCopy = i => denials[i](new Error("denied"));
+});
+await prompt.getByRole("button").click();
+await second.getByRole("button").click();
+await page.evaluate(() => window.denyCopy(1));
+await second.getByRole("status").filter({ hasText: "Automatic copy is unavailable" }).waitFor();
+await page.evaluate(() => window.denyCopy(0));
+ok("a late denial cannot replace the second prompt selection", await second.locator("code").evaluate(el =>
+  el.contains(window.getSelection()?.anchorNode) && window.getSelection()?.toString() === el.textContent));
 await page.goto(BASE + "/a/somebody", { waitUntil: "networkidle" });
 const share = page.locator(".profile-share .prompt");
 await page.evaluate(() => {
