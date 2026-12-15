@@ -178,8 +178,11 @@ await share.getByRole("status").filter({ hasText: "Automatic copy is unavailable
 ok("copy denial reveals and selects the profile link", await share.locator("code").isVisible() &&
   (await page.evaluate(() => window.getSelection()?.toString())) === await share.locator("code").textContent());
 await page.goto(BASE + "/verify", { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "Open a file" }).focus();
-const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+// Start intercepting the chooser before Playwright focuses the button and presses Enter.
+const [chooser] = await Promise.all([
+  page.waitForEvent("filechooser"),
+  page.getByRole("button", { name: "Open a file" }).press("Enter"),
+]);
 await chooser.setFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from("{}") });
 await page.waitForFunction(() => document.querySelector("textarea")?.value === "{}");
 ok("keyboard file selection fills the certificate input", await page.getByLabel("Signed certificate JSON").inputValue() === "{}");
