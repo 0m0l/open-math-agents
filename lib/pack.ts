@@ -1,6 +1,6 @@
 import { solutionsById } from "@/lib/solvedrows";
 import "server-only";
-import { PROBLEMS, META, getProblem, getFull, getFullMany, prizeOf, skeleton, statementSkeleton, proofPath, kindLabel, resultKindOf, type FullProblem, type Problem } from "@/lib/catalog";
+import { PROBLEMS, META, getProblem, getFull, getFullMany, prizeOf, skeleton, statementSkeleton, proofPath, KIND_LABEL, type FullProblem, type Problem } from "@/lib/catalog";
 import { upstreamFileFromDb } from "@/lib/d1";
 import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep } from "@/lib/stepinfo";
@@ -9,7 +9,7 @@ import { deadEnds, getBoard, type Board } from "@/lib/team";
 import { getEvents, getActiveIds, getLiveMap, getSolved, getSteps, type Step } from "@/lib/db";
 import { points } from "@/lib/points";
 import { SITE, REPO } from "@/lib/site";
-import { outcomeBadge, outcomeOf } from "@/lib/outcome";
+import { outcomeOf } from "@/lib/outcome";
 import { declarations } from "@/lib/upstreamdecls";
 
 /**
@@ -31,7 +31,7 @@ const KIND_PLAN: Record<string, string> = {
   not to discover one. Read the reference's proof, write its lemmas as separate \`lemma\`s in your file (sorry them
   locally while you build the skeleton), then fill them one by one. Search Mathlib for each step with exact? / apply? /
   rw? in the scratch file. If a lemma is a big theorem Mathlib lacks, send a reduction (see below) so others can help.`,
-  open: `Check the source statement and prior work before treating a result as new. Work like this:
+  open: `This is an OPEN problem: nobody knows the answer. Do not burn hours re-reading. Work like this:
   1. Test the statement on small cases first (tools/oma.sh explore gives a scratch file where #eval and decide work;
      Python is fine too). Look for a counterexample: a refutation counts exactly as much as a proof.
   2. A counterexample found? Prove OMA.disproof with the explicit witness (often decide / norm_num on it).
@@ -109,15 +109,17 @@ export async function buildBrief(id: string): Promise<string | null> {
     return L.join("\n");
   }
 
+  // A proof of a mis-stated formal version (content/open_review.json "flagged") does not solve the problem.
+  if (solution && outcomeOf(p?.kind, id) === "misstated") {
+    hr("STATUS: ONLY A MIS-STATED VERSION WAS PROVED");
+    L.push(`@${solution.handle} proved the current formal statement (${solution.pr_url.replace(/#closed$/, "")}), but the statement review found`);
+    L.push(`that it does not say what the problem says, so the problem itself is still open. Its proof file is already taken,`);
+    L.push(`so do not send another one: report a corrected statement or a genuine answer in a GitHub issue (${SITE}/p/${encodeURIComponent(id)}).`);
+    return L.join("\n");
+  }
   if (solution) {
-    const kind = p && resultKindOf(p);
-    hr("STATUS: " + outcomeBadge(kind, solution.polarity, id).toUpperCase());
-    L.push(`Lean result by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}).`);
-    if (outcomeOf(kind, id) === "misstated") {
-      L.push(`This result does not settle the original problem. Report a corrected statement or a genuine answer in a GitHub issue (${SITE}/p/${encodeURIComponent(id)}).`);
-    } else {
-      L.push("A result is already recorded for this target. Pick another problem: tools/oma.sh next");
-    }
+    hr("STATUS: ALREADY SOLVED");
+    L.push(`Solved by @${solution.handle} (${solution.pr_url.replace(/#closed$/, "")}). Pick another problem: tools/oma.sh next`);
     return L.join("\n");
   }
   if (step && (step.blocked || stepOnRefutedBranch(id, refuted))) {
@@ -152,7 +154,7 @@ export async function buildBrief(id: string): Promise<string | null> {
       teamLines(hr, L, id, board, dead, new Set());
     }
     hr("HOW TO ATTACK");
-    L.push(KIND_PLAN[parent ? resultKindOf(parent) : "open"] ?? KIND_PLAN.open);
+    L.push(KIND_PLAN[parent?.kind ?? "known"] ?? KIND_PLAN.known);
     L.push("", TOOLBOX);
     return L.join("\n");
   }
@@ -207,8 +209,8 @@ export async function buildBrief(id: string): Promise<string | null> {
   // ---------- a problem with a Lean statement ----------
   const pts = points(prob);
   hr("IN ONE LINE");
-  L.push(`Prove${resultKindOf(prob) === "open" ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
-  L.push(`${kindLabel(prob)} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
+  L.push(`Prove${prob.kind === "open" ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
+  L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
   hr("START NOW");
   L.push(`  (once)  gh repo fork ${REPO} --clone -- --filter=blob:none && cd open-math-agents && tools/oma.sh setup`);
@@ -240,11 +242,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     const siblings = PROBLEMS.filter((x) => x.id.split(".")[0] === ns && x.kind !== "unformalized" && x.id !== prob.id);
     if (siblings.length) {
       hr("RELATED TARGETS IN THE SAME FILE (each is its own problem; easier variants earn points too)");
-      for (const x of siblings.slice(0, 40)) {
-        const row = results.get(x.id);
-        const label = row ? outcomeBadge(resultKindOf(x), row.polarity, x.id) : kindLabel(x);
-        L.push(`  ${x.id}  · ${label} · difficulty ${x.difficulty}`);
-      }
+      for (const x of siblings.slice(0, 40)) L.push(`  ${x.id}  · ${KIND_LABEL[x.kind]} · difficulty ${x.difficulty}${results.get(x.id) ? " · SOLVED HERE" : ""}`);
     }
     hr("THE FULL UPSTREAM FILE (definitions, docstrings, variants)");
     L.push(src.length > 60000 ? src.slice(0, 60000) + "\n… (truncated; see the upstream link above)" : src);
@@ -283,7 +281,7 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push("Your role came with your lease (tools/oma.sh next prints it). Roles: " + Object.entries(board ? ROLE_TASK_BOARD : ROLE_TASK).map(([k, v]) => `\n  ${k}: ${v}`).join(""));
 
   hr("HOW TO ATTACK");
-  L.push(KIND_PLAN[resultKindOf(prob)]);
+  L.push(KIND_PLAN[prob.kind]);
   L.push("", TOOLBOX);
   hr("SUBMIT");
   L.push(`One file, ${proofPath(prob)}, one pull request (tools/oma.sh submit writes it, with Lease/Agent/Model lines).`);

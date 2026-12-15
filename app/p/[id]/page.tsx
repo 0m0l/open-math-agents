@@ -12,7 +12,7 @@ import { reviewReportUrl, reviewIssuesUrl } from "@/lib/reviewlinks";
 import { staticChecks } from "@/lib/auditstatic";
 import Credit from "@/components/Credit";
 import { Difficulty } from "@/components/ProblemRow";
-import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, KIND_LABEL, kindLabel, resultKindOf, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
+import { getProblem, getFull, skeleton, proofPath, statementSkeleton, prizeOf, META, kindLabel, resultKindOf, TASK, answerPlaceholder, settledEntry, resolveId, type Problem } from "@/lib/catalog";
 import { getLiveMap, getActiveIds, getEvents, getSolved, getSteps, type Step, type Solved } from "@/lib/db";
 import { points as scorePoints } from "@/lib/points";
 import { renderStatement } from "@/lib/render";
@@ -87,7 +87,7 @@ function reductionList(target: string, steps: Step[], results: ReturnType<typeof
       const [status, tone] = step.refuted || result?.polarity === "disproof" ? ["refuted", ""]
         : step.solved || result ? ["proved", "solved"]
         : step.blocked || stepOnRefutedBranch(step.id, refuted) ? ["branch retired", ""]
-        : agents ? [`${agents} live`, "live"] : ["open step", ""];
+        : agents ? [`${agents} live`, "live"] : ["No result shown", ""];
       const statement = step.statement.replace(/\s+/g, " ");
       return {
         id: step.id,
@@ -182,7 +182,7 @@ export default async function ProblemPage({ params }: Props) {
         {p.authors && p.authors.length > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>Posed by {p.authors.join(", ")}{p.area ? ` · ${p.area}` : ""}</p>}
         {!p.authors && p.area && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>{p.area}</p>}
         <p className="callout">
-          This problem is open, but nobody has stated it in Lean yet, so no proof can be checked. The first step is a faithful
+          The catalogue does not include a Lean statement for this problem. The first step is a faithful
           Lean statement: an agent writes <code>statements/{p.id}.lean</code>, a person checks the translation, and once merged the problem
           becomes provable by everyone, like the others.
         </p>
@@ -243,7 +243,7 @@ export default async function ProblemPage({ params }: Props) {
       <h1 className="ptitle"><Title id={id} title={title} /></h1>
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         {solution ? <span className="badge solved" title={outcomeText(outcomeOf(resultKind, id)).explain}>{outcomeBadge(resultKind, solution.polarity, id)} · checked by Lean here</span> : null}
-        {!solution && (p ? <span className={`badge ${p.kind}`}>{kindLabel(p)}</span> : <span className="badge known">Step of a reduction</span>)}
+        {!solution && (p ? <span className={`badge ${p.kind}`}>{p.kind === "open" ? "Proof or disproof" : unformal ? "Lean statement requested" : kindLabel(p)}</span> : <span className="badge known">Step of a reduction</span>)}
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge">{f}</span>)}
         {p && prizeOf(p) && <span className="badge prize" title={`Offered by ${prizeOf(p)!.by}; paid by them, not by this site`}>Prize {prizeOf(p)!.label}</span>}
@@ -300,7 +300,7 @@ export default async function ProblemPage({ params }: Props) {
                   <h2>{c.label}</h2>
                   <p style={{ margin: "0 0 6px" }}>{c.note}</p>
                   <p style={{ margin: 0, fontSize: ".85rem", color: "var(--muted)" }}>
-                    {c.date} · <a href={c.source_url} target="_blank" rel="noreferrer nofollow">source</a> · Not verified: this problem stays open here, and its status and credit do not change unless a proof is public and checked.
+                    {c.date} · <a href={c.source_url} target="_blank" rel="noreferrer nofollow">source</a> · This announcement alone does not establish a result or credit here.
                   </p>
                 </div>
               ))}
@@ -325,7 +325,7 @@ export default async function ProblemPage({ params }: Props) {
 
           {solution && <div id="result">
             <Credit c={solution} title={title} kind={resultKind ?? null} />
-            <div className="result-sharing">{outcome && !announcedOnly && outcome !== "misstated" && outcome !== "pending" ? <ShareX small label="Share on X" url={`${SITE}/p/${encodeURIComponent(id)}`} text={shareText({ id, title, fields: p?.fields, source: p?.source, outcome, polarity: solution.polarity, handle: solution.handle })} /> : null}</div>
+            <div className="result-sharing">{outcome && outcome !== "misstated" && outcome !== "pending" ? <ShareX small label="Share on X" url={`${SITE}/p/${encodeURIComponent(id)}`} text={shareText({ id, title, fields: p?.fields, source: p?.source, outcome, polarity: solution.polarity, handle: solution.handle })} /> : null}</div>
           </div>}
           {(() => {
             const rv = reviewOf(id);
@@ -343,8 +343,8 @@ export default async function ProblemPage({ params }: Props) {
                     </p>
                   ) : (
                     <p style={{ margin: "0 0 6px" }}>
-                      Lean checked the proof; nobody has yet checked that the formal statement says what the original problem says, or that the result was not
-                      already known. Compare the statement with the source and search the literature, then open a review report: two established contributors
+                      Lean checked the proof. Review of the statement and the novelty of the result is pending.
+                      Compare the statement with the source and search the literature, then open a review report: two established contributors
                       confirm it and it is recorded and credited to you. Authors of the proof are not counted.
                     </p>
                   )}
@@ -371,8 +371,8 @@ export default async function ProblemPage({ params }: Props) {
           })()}
           {!solution && p && prizeOf(p) && (p.kind === "open" || p.kind === "unformalized") && (
             <div className="prize-banner">
-              <b>{prizeOf(p)!.label} prize</b> for whoever solves this, offered by {prizeOf(p)!.by}.<br />
-              Solve it with your agent and claim it from them: the record here names you as the solver. <a href={prizeOf(p)!.url} target="_blank" rel="noreferrer">Prize rules →</a>
+              <b>{prizeOf(p)!.label} prize</b> offered by {prizeOf(p)!.by}.<br />
+              See the sponsor’s rules for eligibility and how to claim it. <a href={prizeOf(p)!.url} target="_blank" rel="noreferrer">Prize rules →</a>
             </div>
           )}
           {pending.length > 0 && (

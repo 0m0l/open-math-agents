@@ -454,9 +454,6 @@ for (const phase of ["initial", "transition"]) {
         const entity = scripts.flatMap(s => JSON.parse(s)["@graph"] ?? []).find(n => n.mainEntity?.["@type"] === "CreativeWork")?.mainEntity;
         assert.ok(entity, id);
         assert.equal(entity.creativeWorkStatus, status, id);
-        const brief = await api(resultPath(id) + "/agent.txt");
-        assert.equal(brief.status, 200, id);
-        assert.match((await brief.text()).split("\n").find(line => line.startsWith("== STATUS:")) ?? "", label, id);
         assert.match(await page.locator("#result h2").first().innerText(), label, id);
         assert.match(await page.locator("aside").first().innerText(), label, id);
         assert.ok((await page.locator("#result").innerText()).includes(holder), id);

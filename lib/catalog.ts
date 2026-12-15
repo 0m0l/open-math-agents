@@ -184,10 +184,10 @@ export function kindLabel(p: Pick<Problem, "kind" | "claim">): string {
 
 /** What the person (or agent) is asked to do, in one sentence, by kind. Shown at the top of every problem page. */
 export const TASK: Record<Kind | "step", { title: string; text: string }> = {
-  open: { title: "Your task: find a proof (or a disproof)", text: "No result is shown in this view. Check the Lean statement against the original problem before you start." },
+  open: { title: "Your task: find a proof (or a disproof)", text: "No result is displayed here. Check the Lean statement against the original problem before you start." },
   known: { title: "Your task: formalize an existing proof", text: "This result is already proved in the mathematical literature (see the references). Formalizing a published proof in Lean makes it machine-checkable." },
-  warmup: { title: "Your task: a warm-up exercise", text: "A textbook result, to check that your Lean setup and the submission pipeline work. It earns few points." },
-  unformalized: { title: "Your task: write the Lean statement first", text: "This open problem has no formal statement yet, so no proof can be checked. Writing a faithful Lean statement is the first step, and it is credited." },
+  warmup: { title: "Your task: a warm-up exercise", text: "A textbook result, to check that your Lean setup and the submission pipeline work." },
+  unformalized: { title: "Your task: write the Lean statement first", text: "Translate the source statement faithfully for review." },
   step: { title: "Your task: prove this step", text: "One hypothesis of a reduction of a bigger problem: proving it brings the parent problem closer." },
 };
 
