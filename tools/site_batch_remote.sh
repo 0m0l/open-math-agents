@@ -671,8 +671,10 @@ r_verdict() {
   case $v in
     rejected)   # (CHECKED: checked, by the server: its stored needsLocal no longer holds by itself, needs_lean)
       # A server on older proof limits can refuse a proof the official checker should verify.
-      local size_lint='^[[:space:]]*lint([[:space:]]+\(trusted[[:space:]]+re-check\))?:[[:space:]]+file[[:space:]]+larger[[:space:]]+than[[:space:]]+[0-9]+[[:space:]]+kib$'
-      if [[ ${PATHS[$i]} == proofs/* && ${reason,,} =~ $size_lint ]]; then
+      # The log preview above may stop before a second lint error.
+      if [[ ${PATHS[$i]} == proofs/* ]] && jq -e '
+        .reason | strings | test("\\A\\s*lint(?:\\s+\\(trusted\\s+re-check\\))?:\\s+file\\s+larger\\s+than\\s+[0-9]+\\s+KiB\\s*\\z"; "i")
+      ' "$f" >/dev/null 2>&1; then
         r_local "$i" "recheck the proof size limit ($reason)"; return
       fi
       err=$(jq -r '.log // ""' "$f" 2>/dev/null | grep -m1 -E ':[0-9]+:[0-9]+: error' | cut -c1-200)

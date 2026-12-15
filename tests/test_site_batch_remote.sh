@@ -382,6 +382,10 @@ for mode in check land; do
     fail "size $mode: $(cat "$MOCK_SITE/reports.log") local $(local_checks)"
 done
 setup
+echo "76 proofs/s2.lean alice mixedsize" | claim
+run || fail "mixed refusal: $(tail -5 "$fx/err")"
+[[ $(reported 76) == rejected* && $(local_checks) == 0 ]] || fail "mixed refusal: $(reported 76)"
+setup
 echo "75 proofs/s2.lean alice oldsize" | claim
 SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land run || fail "size without local Lean: $(tail -5 "$fx/err")"
 [[ $(reported 75) == "defer needs hosted runner: "* && $(nl 75) == 1 && -z $(flags 75) && $(local_checks) == 0 && $(posts) == 1 ]] ||
