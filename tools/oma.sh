@@ -295,12 +295,12 @@ push_shorter_proof() (
 )
 enc() { python3 -I -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$1"; }
 record_attempt_metrics() {
-  local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" payload
+  local lease="$1" delta="$2" category="$3" finish="$4" outcome="$5" request encoded payload
   [ "$lease" != none ] && [ -n "$lease" ] || return 0
-  payload=$(OMA_METRIC_DELTA="$delta" OMA_METRIC_CATEGORY="$category" OMA_METRIC_FINISH="$finish" OMA_METRIC_OUTCOME="$outcome" \
+  request=$(OMA_METRIC_LEASE="$lease" OMA_METRIC_DELTA="$delta" OMA_METRIC_CATEGORY="$category" OMA_METRIC_FINISH="$finish" OMA_METRIC_OUTCOME="$outcome" \
     OMA_METRIC_INPUT_TOKENS="${OMA_INPUT_TOKENS:-}" OMA_METRIC_OUTPUT_TOKENS="${OMA_OUTPUT_TOKENS:-}" OMA_METRIC_MODEL="${OMA_MODEL:-}" \
     python3 -I -c '
-import json, os, re
+import json, os, re, urllib.parse
 d = {"lean_attempt_delta": int(os.environ["OMA_METRIC_DELTA"]), "finish": os.environ["OMA_METRIC_FINISH"] == "true"}
 for key, env in (("input_tokens", "OMA_METRIC_INPUT_TOKENS"), ("output_tokens", "OMA_METRIC_OUTPUT_TOKENS")):
     value = os.environ[env]
@@ -308,8 +308,10 @@ for key, env in (("input_tokens", "OMA_METRIC_INPUT_TOKENS"), ("output_tokens", 
 if os.environ["OMA_METRIC_MODEL"]: d["model"] = os.environ["OMA_METRIC_MODEL"][:80]
 if os.environ["OMA_METRIC_CATEGORY"]: d["failure_category"] = os.environ["OMA_METRIC_CATEGORY"]
 if os.environ["OMA_METRIC_OUTCOME"]: d["outcome"] = os.environ["OMA_METRIC_OUTCOME"]
-print(json.dumps(d, separators=(",", ":")))') || return 0
-  curl -fsS -m 30 -X POST "$SITE/api/desk/telemetry?lease=$(enc "$lease")" -H "Content-Type: application/json" --data-binary "$payload" >/dev/null ||
+print(urllib.parse.quote(os.environ["OMA_METRIC_LEASE"]), json.dumps(d, separators=(",", ":")), sep="\t")') || return 0
+  # Both URL quoting and JSON escaping keep literal tabs out of the fields.
+  IFS=$'\t' read -r encoded payload <<< "$request" || return 0
+  curl -fsS -m 30 -X POST "$SITE/api/desk/telemetry?lease=$encoded" -H "Content-Type: application/json" --data-binary "$payload" >/dev/null ||
     echo "oma: telemetry could not be saved (the check/release result is unchanged)" >&2
 }
 submission_pr_file() {
@@ -1834,8 +1836,8 @@ next)
   # an empty desk is remembered for tools/fleet.sh, which then waits longer before starting its agent again
   if [ "$ERR" = nothing_matches ]; then date +%s > "$STATE/desk_idle"; else rm -f "$STATE/desk_idle"; fi
   [ -z "$ERR" ] || die "desk said: $ERR $(echo "$R" | jget hint)$(U="$(echo "$R" | jget url)"; [ -z "$U" ] || printf ' (source: %s)' "$U")"
-  ID="$(echo "$R" | jget problem.id)"; FILE="$(echo "$R" | jget file)"
-  echo "$R" | python3 -I -S tools/lease_files.py save "$ID"
+  ID="$(echo "$R" | python3 -I -S tools/lease_files.py save)"
+  FILE="$(echo "$R" | jget file)"
   mkdir -p "$STATE/briefs"; curl -sS -m 60 "$SITE/p/$(enc "$ID")/agent.txt" -o "$STATE/briefs/$ID.txt" || true
   if [[ "$(echo "$R" | jget problem.kind)" == physics ]]; then
     printf '%s' "$R" > "$STATE/next.json"
