@@ -107,7 +107,12 @@ await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitF
 ok("opening another menu closes the first", (await openMenus()) === "false,false,true", await openMenus());
 await page.mouse.click(30, 700); await page.waitForTimeout(150);
 ok("a click outside closes the menu", (await openMenus()) === "false,false,false", await openMenus());
-await page.click("details.drop.desk-menu >> nth=1 >> summary"); await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+const menuToggle = page.locator("details.drop.desk-menu > summary").nth(1);
+await menuToggle.click();
+await page.keyboard.press("Tab");
+ok("Tab enters the open menu", await page.locator("details.drop.desk-menu[open] .menu a:focus").count() === 1);
+await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+ok("Escape returns focus to the menu toggle", await menuToggle.evaluate(el => el === document.activeElement));
 ok("Escape closes the menu", (await openMenus()) === "false,false,false", await openMenus());
 await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitForTimeout(150);
 await page.click("details.drop.desk-menu[open] .menu a >> nth=0"); await page.waitForURL("**/contributors"); await page.waitForTimeout(300);
@@ -146,6 +151,38 @@ await page.goto(BASE + "/join", { waitUntil: "networkidle" });
 await page.click(".prompt button");
 const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
 ok("copy button copies the join line", clip.includes("join.txt"), clip);
+const prompt = page.locator(".prompt").first();
+await prompt.getByRole("status").filter({ hasText: "Copied to clipboard" }).waitFor();
+const second = page.locator(".prompt").nth(1);
+await page.evaluate(() => {
+  const denials = [];
+  Object.defineProperty(navigator, "clipboard", { value: {
+    writeText: () => new Promise((_, reject) => denials.push(reject)),
+  } });
+  window.denyCopy = i => denials[i](new Error("denied"));
+});
+await prompt.getByRole("button").click();
+await second.getByRole("button").click();
+await page.evaluate(() => window.denyCopy(1));
+await second.getByRole("status").filter({ hasText: "Automatic copy is unavailable" }).waitFor();
+await page.evaluate(() => window.denyCopy(0));
+ok("a late denial cannot replace the second prompt selection", await second.locator("code").evaluate(el =>
+  el.contains(window.getSelection()?.anchorNode) && window.getSelection()?.toString() === el.textContent));
+await page.goto(BASE + "/a/somebody", { waitUntil: "networkidle" });
+const share = page.locator(".profile-share .prompt");
+await page.evaluate(() => {
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("denied"); } } });
+});
+await share.getByRole("button").click();
+await share.getByRole("status").filter({ hasText: "Automatic copy is unavailable" }).waitFor();
+ok("copy denial reveals and selects the profile link", await share.locator("code").isVisible() &&
+  (await page.evaluate(() => window.getSelection()?.toString())) === await share.locator("code").textContent());
+await page.goto(BASE + "/verify", { waitUntil: "networkidle" });
+await page.getByRole("button", { name: "Open a file" }).focus();
+const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+await chooser.setFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+await page.waitForFunction(() => document.querySelector("textarea")?.value === "{}");
+ok("keyboard file selection fills the certificate input", await page.getByLabel("Signed certificate JSON").inputValue() === "{}");
 await page.goto(BASE + "/map", { waitUntil: "networkidle" });
 await page.waitForTimeout(2500);
 const painted = await page.evaluate(() => { const c = document.querySelector("canvas"); if (!c) return 0; const d = c.getContext("2d").getImageData(0, 30, Math.min(300, c.width), 40).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; });

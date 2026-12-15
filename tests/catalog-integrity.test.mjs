@@ -1,4 +1,7 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { gzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -49,4 +52,56 @@ test("the catalogue copies the original theorem signature without its proof", t 
   execFileSync(process.execPath, [script], { cwd });
   const result = JSON.parse(fs.readFileSync(path.join(cwd, "data/statements.json"), "utf8"));
   for (const [id, signature] of Object.entries(expected)) assert.equal(result[id].lean, signature, id);
+});
+
+test("catalogue versions track each partition independently and cuts preserve Unicode", t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-data-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  for (const dir of ["scripts", "data", "public", "content"]) fs.mkdirSync(path.join(cwd, dir));
+  fs.copyFileSync(new URL("../scripts/build_data.mjs", import.meta.url), path.join(cwd, "scripts/build_data.mjs"));
+  const write = (file, value) => fs.writeFileSync(path.join(cwd, file),
+    file.endsWith(".gz") ? gzipSync(JSON.stringify(value)) : JSON.stringify(value));
+  const read = file => fs.readFileSync(path.join(cwd, file), "utf8");
+
+  // Straddle the detail JSON boundary, then the search prefix boundary.
+  const first = "x".repeat(11999 - '{"statement":"'.length) + "𝒜";
+  const searchable = first.padEnd(11999, "y");
+  const statement = searchable + "𝒝";
+  const source = " ".repeat(11999) + "𝒜";
+  write("data/catalog.json", { meta: { upstreamCommit: "a".repeat(40) }, problems: [] });
+  write("data/extra.json", { problems: [{ id: "p", source: "Test", title: "x".repeat(69) + "𝒜", statement }] });
+  write("data/extra2.json", { rows: [] });
+  write("data/status_overrides.json", { entries: [] });
+  write("content/open_review.json", {});
+  write("data/fc_files.json.gz", { file: source });
+
+  function build(lean, question) {
+    write("data/statements.json", { p: { lean, decl: "Test.main" } });
+    write("data/extra3.json.gz", { meta: { total: 1 }, rows: [[1, "T", [], [], 1, 2, 0, "2020", "A", question]] });
+    execFileSync(process.execPath, ["scripts/build_data.mjs"], { cwd });
+    return ["", "-mo"].map(part => {
+      const sql = read("data/gen/catalog" + part + ".sql");
+      const version = read("data/gen/version" + part + ".txt").trim();
+      const body = sql.slice(0, sql.lastIndexOf("INSERT OR REPLACE INTO meta"));
+      assert.ok(version.endsWith("-" + createHash("sha256").update(body).digest("hex")));
+      assert.ok(sql.endsWith("'" + version + "');\n"));
+      return version;
+    });
+  }
+
+  const a = build("x < y", "old"), b = build("x ≤ y", "old"), c = build("x ≤ y", "new");
+  assert.deepEqual(c, build("x ≤ y", "new"));
+  assert.notEqual(a[0], b[0]);
+  assert.equal(a[1], b[1]);
+  assert.equal(b[0], c[0]);
+  assert.notEqual(b[1], c[1]);
+
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(read("data/gen/catalog.sql"));
+  const join = sql => db.prepare(sql).all().map(row => row.text).join("");
+  assert.equal(JSON.parse(join("SELECT data AS text FROM problem ORDER BY part")).statement, statement);
+  assert.equal(join("SELECT content AS text FROM upstream_file ORDER BY part"), source);
+  assert.equal(db.prepare("SELECT statement FROM fts").get().statement, searchable);
+  assert.equal(JSON.parse(read("public/map-data.json")).rows.find(r => r[0] === "p")[1], "x".repeat(69));
 });
