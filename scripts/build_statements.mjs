@@ -21,7 +21,7 @@ if (fs.existsSync(dir)) {
     // A local sorry followed by more of the type or proof is not the outer body.
     const closed = body && /^\s*(?:$|(?:end|theorem|lemma|def|example|open)(?:\s|$))/.test(code.slice(body.index + body[0].length));
     const type = heading && closed && !extra && code.slice(heading.index + heading[0].length, body.index).trimEnd();
-    const signature = type && !/(?:^|\s)(?:theorem|lemma|def)\s/u.test(type)
+    const signature = type && !/(?:^|\s)(?:theorem|lemma|def|example)\s/u.test(type)
       ? src.slice(heading.index, heading.index + heading[0].length + type.length) : "";
     out[id] = {
       decl: `OMA.${san(id)}.main`,

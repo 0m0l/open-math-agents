@@ -78,6 +78,7 @@ test("ignore similar names and reject ambiguous proof boundaries", t => {
   const target = "theorem main (n : ℕ) : n = n";
   write("statements/good.lean", "/- 🧮 -/ theorem main₁ : True := by trivial\n" + target + " := by sorry");
   write("statements/neighbor.lean", "theorem main : True := by trivial\ntheorem main_aux : False := by sorry");
+  write("statements/example.lean", "theorem main : True := by trivial\nexample : True := by sorry");
   write("statements/local.lean", "theorem main : let h : True := by sorry; True := by trivial");
   write("statements/proof.lean", "theorem main : True := by\n  have h : True := by sorry\n  exact h");
   write("statements/two.lean", "theorem main : let h : True := by sorry; True := by sorry");
@@ -85,6 +86,7 @@ test("ignore similar names and reject ambiguous proof boundaries", t => {
   const shown = JSON.parse(read("data/statements.json"));
   assert.equal(shown.good.lean, target);
   assert.equal(shown.neighbor.lean, "");
+  assert.equal(shown.example.lean, "");
   assert.equal(shown.local.lean, "");
   assert.equal(shown.proof.lean, "");
   assert.equal(shown.two.lean, "");
