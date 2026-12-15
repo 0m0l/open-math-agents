@@ -672,6 +672,10 @@ class LoadSheddingTest(unittest.TestCase):
     def test_read_stops_when_heavy_load_persists(self):
         self.assertEqual(self.run_gh([(1, "", self.HEAVY)] * sd.RETRIES), ("stopped", sd.RETRIES))
 
+    def test_heavy_load_near_deadline_is_still_a_failure(self):
+        with mock.patch.dict(sd.GIT, deadline=61), mock.patch.object(sd.time, "monotonic", return_value=60):
+            self.assertEqual(self.run_gh([(1, "", self.HEAVY)]), ("stopped", 1))
+
     def test_write_stops_at_once(self):
         self.assertEqual(self.run_gh([(1, "", self.HEAVY), (0, "{}", "")], method="PATCH"), ("stopped", 1))
 
@@ -992,10 +996,18 @@ class GitSourceTest(unittest.TestCase):
         oids = [f"{i:040x}" for i in range(1, 61)]
         sd.GIT.clear()
         with mock.patch.object(sd, "git_run_result", fake_git), mock.patch.object(sd.time, "sleep"):
-            sd.fetch_oids(self.base, [], "origin", oids)
+            with self.assertRaisesRegex(sd.FetchFailed, "429"):
+                sd.fetch_oids(self.base, [], "origin", oids)
         self.assertEqual(len(calls), 3)                                 # 3 batch attempts, zero 50- or 1-OID bisects
         self.assertTrue(all(len(batch) == 60 for batch in calls))
-        self.assertIn("429", sd.GIT.get("throttled", ""))
+
+    def test_throttled_blob_prefetch_stops_before_lazy_fetches(self):
+        with mock.patch.dict(sd.GIT, blobs={("head", "a"): "ab"}), \
+                mock.patch.object(sd, "live_main", return_value="main"), \
+                mock.patch.object(sd, "tree_blobs", return_value={}), \
+                mock.patch.object(sd, "git_run_result", return_value=(None, "HTTP 429")):
+            with self.assertRaisesRegex(sd.FetchFailed, "429"):
+                sd.prefetch_blobs(self.base, "main", [("head", "a")])
 
     def test_fetch_oids_bisects_on_missing_ref(self):
         """A single missing/force-pushed ref skips redundant batch retries and bisects to fetch the rest."""
@@ -1015,7 +1027,6 @@ class GitSourceTest(unittest.TestCase):
         with mock.patch.object(sd, "git_run_result", fake_git), mock.patch.object(sd.time, "sleep"):
             sd.fetch_oids(self.base, [], "origin", good + [bad])
         self.assertEqual(fetched, set(good))
-        self.assertNotIn("throttled", sd.GIT)
         # First call fails with "not our ref" and immediately bisects (no 3x batch retry).
         self.assertEqual(len(calls[0]), 5)
         self.assertNotEqual(len(calls[1]), 5)
@@ -1030,7 +1041,7 @@ class GitSourceTest(unittest.TestCase):
             counts1 = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
             self.assertEqual(counts1.get("closed"), 1)
             self.assertEqual(self.writes, [101])
-            self.assertEqual(sd.read_cursor(cursor), 101)
+            self.assertEqual(sd.read_cursor(cursor), (101, 103))
             # Simulate a throttled git fetch on PR #102: cursor must stay at 101 so #102 is retried next run.
             def throttle(base, *args, inp=None, timeout=300, lazy=True):
                 if "fetch" in args:
@@ -1041,39 +1052,141 @@ class GitSourceTest(unittest.TestCase):
                 counts_throttled = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
             self.assertEqual(counts_throttled.get("stopped: git fetch throttled"), 1)
             self.assertTrue(sd.failed(counts_throttled))
-            self.assertEqual(sd.read_cursor(cursor), 101)
+            self.assertEqual(sd.read_cursor(cursor), (101, 103))
             # Next healthy run resumes at #102 (not #101) and closes #102.
             self.writes.clear()
             counts2 = self.sweep("--apply", "--limit", "1", "--cursor", cursor)
             self.assertEqual(counts2.get("closed"), 1)
             self.assertEqual(self.writes, [102])
-            self.assertEqual(sd.read_cursor(cursor), 102)
+            self.assertEqual(sd.read_cursor(cursor), (102, 103))
 
-    def test_run_seconds_stops_cleanly_and_saves_cursor(self):
-        """--run-seconds stops cleanly (exit 0) between chunks and persists the cursor."""
+    def test_limit_stops_before_fetching_another_chunk(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- second\n" + LONG)
+        with mock.patch.object(sd, "CHUNK", 1), mock.patch.object(sd, "head_subjects", wraps=sd.head_subjects) as read:
+            counts = self.sweep("--apply", "--limit", "1")
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual(counts["stopped at limit"], 1)
+        self.assertEqual(self.writes, [101])
+
+    def test_partial_chunk_never_skips_pending_candidate(self):
+        self.add(101, "proofs/A.lean", SHORT)
+        self.add(102, "proofs/A.lean", SAME)
+        self.add(103, "proofs/A.lean", LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--apply", "--limit", "1"]
+        # The keeper at 103 finishes before 102's metadata arrives.
+        with mock.patch.object(sd, "pr_meta", side_effect=sd.RateLimited("HTTP 429")):
+            counts = self.sweep(*args)
+        self.assertTrue(sd.failed(counts))
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))
+        self.assertEqual(self.writes, [])
+        self.sweep("--cursor", cursor)
+        self.assertEqual(sd.read_cursor(cursor), (101, 103))  # dry run leaves scheduled progress alone
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102])
+
+    def test_new_arrivals_cannot_starve_deferred_candidate(self):
         self.add(101, "proofs/A.lean", SAME)
         self.add(102, "proofs/A.lean", "-- second\n" + LONG)
         cursor = os.path.join(self.tmp.name, "cursor.tsv")
-        now = [1000.0]
+        args = ["--cursor", cursor, "--closed-cache", cursor + ".closed", "--apply", "--limit", "1"]
+        meta = self.meta.pop(101)
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102])
+        self.meta[101] = meta
+        self.add(103, "proofs/A.lean", "-- new\n" + LONG)
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102, 101])
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102, 101, 103])
 
-        def fake_monotonic():
-            return now[0]
+    def test_time_stop_after_keeper_and_rate_limit_at_deadline(self):
+        self.add(101, "proofs/A.lean", SHORT)
+        self.add(102, "proofs/A.lean", SAME)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--apply", "--run-seconds", "60"]
+        now = [0]
+        judge = sd.judge
 
-        real_chunk = sd.sweep_chunk
+        def delayed(*args):
+            result = judge(*args)
+            now[0] += 61
+            return result
 
-        def advance_clock(run, on_main, prs):
-            ok = real_chunk(run, on_main, prs)
-            now[0] += 120.0
-            return ok
+        def limited(*args):
+            now[0] += 61
+            raise sd.RateLimited("HTTP 429")
 
-        with mock.patch.object(sd, "CHUNK", 1), \
-                mock.patch.object(sd.time, "monotonic", fake_monotonic), \
-                mock.patch.object(sd, "sweep_chunk", advance_clock):
-            counts = self.sweep("--cursor", cursor, "--run-seconds", "60")
-        self.assertEqual(counts.get("would close"), 1)
+        with mock.patch.object(sd.time, "monotonic", lambda: now[0]):
+            with mock.patch.object(sd, "judge", delayed):
+                counts = self.sweep(*args)
+            self.assertEqual(counts.get("stopped: time bound reached"), 1)
+            self.assertFalse(sd.failed(counts))
+            self.assertEqual(sd.read_cursor(cursor), (101, 102))
+            with mock.patch.object(sd, "judge", limited):
+                counts = self.sweep(*args)
+            self.assertEqual(counts.get("stopped: rate limited"), 1)
+            self.assertTrue(sd.failed(counts))
+            self.assertEqual(sd.read_cursor(cursor), (101, 102))
+        self.assertEqual(self.writes, [])
+        self.sweep(*args)
+        self.assertEqual(self.writes, [102])
+
+    def test_slow_initial_chunk_makes_progress_or_reports_a_stall(self):
+        for n in range(101, 105):
+            self.add(n, "proofs/A.lean", f"-- {n}\n" + LONG)
+        cursor = os.path.join(self.tmp.name, "cursor.tsv")
+        args = ["--cursor", cursor, "--apply", "--run-seconds", "60"]
+        now = [0]
+        judge = sd.judge
+
+        def slow(*args):
+            result = judge(*args)
+            now[0] += 21
+            return result
+
+        with mock.patch.object(sd.time, "monotonic", lambda: now[0]), mock.patch.object(sd, "judge", slow):
+            for n in (101, 102):
+                counts = self.sweep(*args)
+                self.assertFalse(sd.failed(counts))
+                self.assertEqual(sd.read_cursor(cursor), (n, 104))
+            with mock.patch.object(sd, "fetch_heads", side_effect=sd.BudgetExpired):
+                counts = self.sweep(*args)
+            self.assertTrue(sd.failed(counts))
+            self.assertEqual(sd.read_cursor(cursor), (102, 104))
+        self.assertEqual(self.writes, [101, 102])
+
+    def test_write_verification_finishes_after_deadline(self):
+        self.add(101, "proofs/A.lean", SAME)
+        self.add(102, "proofs/A.lean", "-- next\n" + LONG)
+        now = [0]
+
+        def delayed(cmd, inp):
+            result = self.api(cmd, inp)
+            if cmd[3] == "PATCH":
+                now[0] = 61
+            return result
+
+        with mock.patch.object(sd.time, "monotonic", lambda: now[0]), mock.patch.object(sd, "_run", delayed):
+            counts = self.sweep("--apply", "--no-comment", "--run-seconds", "60")
+        self.assertEqual(self.writes, [101])
+        self.assertEqual(self.calls[-1], ("GET", "repos/o/r/pulls/101"))
+        self.assertEqual(counts.get("closed"), 1)
         self.assertEqual(counts.get("stopped: time bound reached"), 1)
-        self.assertFalse(sd.failed(counts))                             # clean exit 0 for cron
-        self.assertEqual(sd.read_cursor(cursor), 101)
+
+    def test_batch_errors_do_not_amplify_and_retries_fit_budget(self):
+        oids = [f"{i:040x}" for i in range(400)]
+        with mock.patch.object(sd, "git_run_result", return_value=(None, "fatal: Authentication failed")) as fetch:
+            with self.assertRaisesRegex(sd.FetchFailed, "failed"):
+                sd.fetch_oids(self.base, [], "origin", oids)
+            self.assertEqual(fetch.call_count, 3)
+        with mock.patch.dict(sd.GIT, deadline=61), mock.patch.object(sd.time, "monotonic", return_value=60), \
+                mock.patch.object(sd.subprocess, "run", return_value=subprocess.CompletedProcess([], 1, b"", b"429")) as git:
+            with self.assertRaisesRegex(sd.FetchFailed, "429"):
+                sd.fetch_oids(self.base, [], "origin", oids)
+            self.assertEqual(git.call_count, 1)
+            self.assertEqual(git.call_args.kwargs["timeout"], 1)
 
 
 if __name__ == "__main__":

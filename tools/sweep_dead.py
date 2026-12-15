@@ -68,7 +68,7 @@ Finding the pull request that added a file walks main's history. Successful hist
 commit are reused across candidates in one sweep. Build the changed-path index once in --base to make it fast: git commit-graph write --reachable --changed-paths
 
 Exit status 1 when a run stopped early (listing failed, rate limited, hold list unreadable); 0 otherwise, including
-a stop at --limit or --run-seconds (soft wall-clock budget).
+a stop at --limit or a productive --run-seconds stop (soft wall-clock budget).
 
 Usage: REPO=owner/name python3 -I tools/sweep_dead.py --base <checkout of main> [--ref HEAD] [--apply] [--limit 200]
        [--no-comment] [--max-pages N] [--newest-first] [--thorough] [--source auto|git|api] [--closed-cache FILE]
@@ -123,15 +123,38 @@ class RateLimited(Exception):
     instead of carrying on without its comments or answering every later pull request with a doubt."""
 
 
+class BudgetExpired(Exception):
+    """Stop between reads. Never interrupt reconciliation of a write."""
+
+
+class FetchFailed(Exception):
+    """A batch failed for a reason other than a missing object."""
+
+
 STOP = {}
+
+
+def time_left():
+    return GIT["deadline"] - time.monotonic() if "deadline" in GIT else float("inf")
+
+
+def check_budget(timeout=None):
+    """Check before a new read and cap its timeout at the remaining soft budget."""
+    left = time_left()
+    if left <= 0:
+        raise BudgetExpired
+    if timeout is None:
+        return left if "deadline" in GIT else None
+    return min(timeout, left)
 
 
 def _run(cmd, inp):
     # errors="replace": a submitted file with invalid UTF-8 must not stop the run (prooflen.py reads the same way)
     try:
         r = subprocess.run(cmd, input=inp, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                           timeout=45)
+                           timeout=check_budget(45))
     except subprocess.TimeoutExpired:
+        check_budget()
         return 1, "", "GitHub request timed out"
     return r.returncode, r.stdout, r.stderr
 
@@ -147,7 +170,12 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
     err, status = "", None
     for attempt in range(RETRIES if retry else 1):
         if attempt:
-            time.sleep(2 ** attempt)
+            delay = 2 ** attempt
+            if status == 429:
+                delay += 15 * attempt
+            if time_left() <= delay:
+                break
+            time.sleep(delay)
         rc, out, err = _run(cmd, inp)
         if rc != 0:
             m = re.search(r"HTTP (\d{3})", err)
@@ -156,7 +184,6 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
             # try again" (1 Dec), not a rate limit: a read is retried after a longer pause; a write still stops the run.
             if (status == 429 and method == "GET" and "heavy server load" in err.lower()
                     and attempt + 1 < (RETRIES if retry else 1)):
-                time.sleep(15 * (attempt + 1))
                 continue
             if status == 429 or (status == 403 and "rate limit" in err.lower()):
                 raise RateLimited(f"{method} {path}: {err.strip()[:200]}")
@@ -174,6 +201,8 @@ def gh(path, method="GET", fields=None, raw=False, expect=None, retry=True):
             err, status = f"unexpected answer {str(data)[:80]}", None
             continue
         return data
+    if status == 429:  # no budget left to retry a heavy-load read
+        raise RateLimited(f"{method} {path}: {err.strip()[:200]}")
     raise Doubt(f"{method} {path}: {err.strip()[:200]}", status)
 
 
@@ -247,8 +276,12 @@ def no_lazy_env():
 
 
 def git_out(base, *args, lazy=True):
-    r = subprocess.run(["git", *NO_GC, "-C", base, *args], capture_output=True, text=True, encoding="utf-8",
-                       errors="replace", env=None if lazy else no_lazy_env())
+    try:
+        r = subprocess.run(["git", *NO_GC, "-C", base, *args], capture_output=True, text=True, encoding="utf-8",
+                           errors="replace", env=None if lazy else no_lazy_env(),
+                           timeout=check_budget())
+    except subprocess.TimeoutExpired as e:
+        raise BudgetExpired from e
     return r.stdout if r.returncode == 0 else None
 
 
@@ -373,10 +406,12 @@ STATUS = {"A": "added", "M": "modified", "D": "removed", "T": "changed"}
 
 def git_run_result(base, *args, inp=None, timeout=300, lazy=True):
     """git in base, returning (stdout_bytes_or_None, stderr_text). lazy=False: no on-demand fetch (no_lazy_env)."""
+    timeout = check_budget(timeout)
     try:
         r = subprocess.run(["git", *NO_GC, "-C", base, *args], input=inp, capture_output=True, timeout=timeout,
                            env=None if lazy else no_lazy_env())
     except subprocess.TimeoutExpired:
+        check_budget()
         return None, "git command timed out"
     except OSError as e:
         return None, str(e)
@@ -393,6 +428,8 @@ def git_run(base, *args, inp=None, timeout=300, lazy=True):
 def git_retry(base, *args, inp=None, timeout=300, tries=3):
     for attempt in range(tries):
         if attempt:
+            if time_left() <= 2 ** attempt:
+                return None
             time.sleep(2 ** attempt)
         out = git_run(base, *args, inp=inp, timeout=timeout)
         if out is not None:
@@ -512,50 +549,32 @@ def drop_head_refs(base):
 def fetch_oids(repo, opts, remote, oids, prefix=None):
     """Fetch objects by id (each under prefix<id> when prefix is given).
 
-    One id the server no longer serves (a head force-pushed since the listing) fails the whole fetch: then bisect in
-    parts of 50, then one by one for a part that still fails. However, when the server is throttling or timing out
-    (HTTP 429/502/503/504, gitmon, timeout, transport EOF), bisecting would turn 1 failed 400-OID fetch into 411
-    sequential fetches and guarantee a job timeout — so stop immediately and record GIT["throttled"] instead.
-    A missing object is the caller's doubt."""
+    Only split a batch when the server identifies a missing object. A transport or authentication
+    failure affects the whole batch and splitting it would amplify load."""
     def fetch(part, tries):
         specs = "".join((f"+{o}:{prefix}{o}" if prefix else o) + "\n" for o in part).encode()
-        last_err = ""
         for attempt in range(tries):
             if attempt:
-                time.sleep(2 ** attempt)
+                delay = 2 ** attempt
+                if time_left() <= delay:
+                    break
+                time.sleep(delay)
             out, err = git_run_result(repo, "fetch", "-q", "--no-tags", "--no-write-fetch-head", *opts, "--stdin",
                                       remote, inp=specs, timeout=600)
             if out is not None:
-                return "ok"
-            last_err = err
-            # A missing/force-pushed ref is permanent for this batch: skip redundant retries and bisect directly.
+                return True
             if GIT_MISSING_REF_RE.search(err) and not GIT_THROTTLE_RE.search(err):
-                return "missing"
-        if GIT_THROTTLE_RE.search(last_err):
-            GIT["throttled"] = last_err.strip().splitlines()[-1][:200] if last_err.strip() else "git fetch throttled"
-            return "throttled"
-        return "other"
+                return False
+        kind = "throttled" if GIT_THROTTLE_RE.search(err) else "failed"
+        raise FetchFailed(kind, err.strip().splitlines()[-1][:200] if err.strip() else "git fetch failed")
 
-    GIT.pop("throttled", None)
-    if not oids:
-        return
-    status = fetch(oids, 3)
-    if status in ("ok", "throttled") or len(oids) == 1:
-        return
-    if len(oids) <= 50:
-        for oid in oids:
-            if fetch([oid], 1) == "throttled":
-                return
+    if not oids or fetch(oids, 3) or len(oids) == 1:
         return
     for i in range(0, len(oids), 50):
         part = oids[i:i + 50]
-        sub = fetch(part, 1)
-        if sub == "throttled":
-            return
-        if sub != "ok" and len(part) > 1:
+        if len(oids) <= 50 or (not fetch(part, 1) and len(part) > 1):
             for oid in part:
-                if fetch([oid], 1) == "throttled":
-                    return
+                fetch([oid], 1)
 
 
 def git_files(sha):
@@ -609,15 +628,17 @@ def tree_blobs(base, rev, paths):
 
 def prefetch_blobs(base, ref, pairs):
     """One fetch for the blobs the rules may read: each (head, path)'s text at the head, in --ref and on live main.
-    Best effort: a blob that does not arrive is fetched on demand when it is read."""
+    Missing blobs can be read on demand. Stop on throttling before triggering more reads."""
     paths = sorted({p for _, p in pairs})
     want = {GIT["blobs"][k] for k in pairs if k in GIT["blobs"]}
     for rev in {ref, live_main(max_age=LIVE_TTL)}:
         for i in range(0, len(paths), 500):
             want.update(tree_blobs(base, rev, paths[i:i + 500]).values())
-    if want:   # one fetch, best effort: what does not arrive is fetched on demand
-        git_run(base, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--stdin", "origin",
-                inp="".join(o + "\n" for o in sorted(want)).encode(), timeout=600)
+    if want:   # never turn a throttled prefetch into hundreds of on-demand requests
+        out, err = git_run_result(base, "fetch", "-q", "--no-tags", "--no-write-fetch-head", "--stdin", "origin",
+                                  inp="".join(o + "\n" for o in sorted(want)).encode(), timeout=600)
+        if out is None and GIT_THROTTLE_RE.search(err):
+            raise FetchFailed("throttled", err.strip().splitlines()[-1][:200])
 
 
 # ---- pull request metadata for the pull requests the git rules would close ------------------------------------------
@@ -696,40 +717,32 @@ def write_cache(path, known):
 
 
 def read_cursor(path):
-    """The last pull request number fully decided by an earlier run (0 when absent or unreadable)."""
+    """Last decision and end of this pass. Accept the original single-number cursor too."""
     try:
         with open(path, encoding="utf-8") as f:
-            for line in f:
-                m = re.fullmatch(r"([1-9][0-9]*)", line.strip())
-                if m:
-                    return int(m.group(1))
-    except OSError:
+            match = re.fullmatch(r"([1-9][0-9]*)(?:\t([1-9][0-9]*))?", f.readline().strip())
+            if match:
+                return int(match[1]), int(match[2] or 0)
+    except (OSError, ValueError):
         pass
-    return 0
+    return 0, 0
 
 
-def write_cursor(path, n):
+def write_cursor(path, n, end):
     tmp = path + ".tmp"
-    try:
-        with open(tmp, "w", encoding="utf-8") as f:
-            f.write(f"{int(n)}\n")
-        os.replace(tmp, path)
-    except OSError as e:
-        print(f"cursor not written: {e}", file=sys.stderr)
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(f"{n}\t{end}\n")
+    os.replace(tmp, path)
 
 
-def resume_order(rows, cursor, newest_first=False):
-    """Reorder rows to resume strictly past cursor, then wrap around so every pull request is still visited."""
+def resume_order(rows, cursor, end, newest_first=False):
+    """Finish the original pass before wrapping. New arrivals cannot keep moving its end."""
     if not cursor:
         return rows
     if newest_first:
         return [r for r in rows if r["number"] < cursor] + [r for r in rows if r["number"] >= cursor]
-    return [r for r in rows if r["number"] > cursor] + [r for r in rows if r["number"] <= cursor]
-
-
-def time_exceeded(run):
-    deadline = run.get("deadline") or 0.0
-    return bool(deadline and time.monotonic() >= deadline)
+    tail = [r for r in rows if cursor < r["number"] <= end]
+    return tail + [r for r in rows if r["number"] <= cursor or r["number"] > end]
 
 
 # The same comparison from git when --base can reach the live main: one fetch of main, then local reads. GitHub's
@@ -1036,6 +1049,17 @@ def close(n, sha, path, comment, ref):
         return False, "head changed", pr_head(cur) or sha
     if protected_pr(cur):
         return False, "pull request is now protected or its metadata is incomplete", sha
+    check_budget()
+    # Once a write starts, finish verification and any necessary reopen even if the budget expires.
+    deadline = GIT.pop("deadline", None)
+    try:
+        return close_and_verify(endpoint, n, sha, path, comment, ref)
+    finally:
+        if deadline:
+            GIT["deadline"] = deadline
+
+
+def close_and_verify(endpoint, n, sha, path, comment, ref):
     try:
         res = write(endpoint, "PATCH", {"state": "closed"})
     except RateLimited:
@@ -1118,21 +1142,32 @@ def main(argv=None):
                     "api (GitHub's REST API), auto (git when --base's origin answers, default)")
     ap.add_argument("--closed-cache", help="file of pull requests known closed (\"pr<TAB>head\" rows), read and "
                     "updated: the git source does not read them again while their head is unchanged")
-    ap.add_argument("--cursor", help="file of the last pull request number fully decided, read and updated: the next "
-                    "--source git run resumes past it (wrapping around) instead of restarting at the oldest pull request")
+    ap.add_argument("--cursor", help="git sweep checkpoint (last decided PR and pass end); only --apply advances it")
     ap.add_argument("--run-seconds", type=int, default=int(os.environ.get("RUN_SECONDS") or RUN_SECONDS),
                     help="soft wall-clock budget in seconds (0: unlimited; default RUN_SECONDS env or 0); stops cleanly "
                     "before starting a new chunk or close so caches, cursor and report are saved")
     a = ap.parse_args(argv)
-    _cached_history_read.cache_clear()
-    _main_delta.clear()
-    COMPARE_BASE["path"] = a.base
-    GIT.clear()
-    GIT.update(base=a.base, files={}, blobs={})
     shallow = is_shallow(a.base)
     if a.apply and shallow:
         ap.error("--base is a shallow clone: git fetch --unshallow first (the pull request that added a file is "
                  "read from main's history)")
+    GIT.clear()
+    if a.run_seconds > 0:
+        GIT["deadline"] = time.monotonic() + a.run_seconds
+    try:
+        return run_sweep(a, shallow)
+    except BudgetExpired:
+        print("stopped: time bound reached during setup", file=sys.stderr)
+        return {"stopped: time bound reached during setup": 1}
+    finally:
+        GIT.pop("deadline", None)
+
+
+def run_sweep(a, shallow):
+    _cached_history_read.cache_clear()
+    _main_delta.clear()
+    COMPARE_BASE["path"] = a.base
+    GIT.update(base=a.base, files={}, blobs={})
     refsha = (git_out(a.base, "rev-parse", "--verify", a.ref + "^{commit}") or "").strip()
     try:  # files, holds and "(#N)" come from --ref: it must be main or behind it, never a branch beside it
         live = live_main()
@@ -1166,27 +1201,29 @@ def main(argv=None):
     GIT["on"] = heads is not None
     if GIT["on"]:
         GIT.pop("no_ls_remote", None)
-    run = {
-        "a": a, "ref": refsha, "counts": {}, "closed": 0, "known": {}, "seen_closed": {},
-        "cursor": read_cursor(a.cursor) if a.cursor else 0,
-        "deadline": (time.monotonic() + a.run_seconds) if a.run_seconds > 0 else 0.0,
-    }
+    run = {"a": a, "ref": refsha, "counts": {}, "closed": 0, "known": {}, "seen_closed": {}}
     if a.closed_cache:
         run["known"] = read_cache(a.closed_cache)
     STOP.clear()
     print("pr\thead\tpath\tdecision")
-    if GIT["on"]:
-        with tempfile.TemporaryDirectory(prefix="sweep-heads-") as scratch:
-            GIT["scratch"] = scratch   # head_subjects() makes a scratch repository in it for each chunk
-            try:
-                sweep_git(run, on_main, heads)
-            finally:
-                GIT.pop("scratch", None)
-                drop_head_refs(a.base)
-    else:
-        sweep_api(run, on_main)
+    try:
+        if GIT["on"]:
+            with tempfile.TemporaryDirectory(prefix="sweep-heads-") as scratch:
+                GIT["scratch"] = scratch
+                try:
+                    sweep_git(run, on_main, heads)
+                finally:
+                    GIT.pop("deadline", None)  # allow local cleanup even after a time stop
+                    GIT.pop("scratch", None)
+                    drop_head_refs(a.base)
+        else:
+            sweep_api(run, on_main)
+    except BudgetExpired:
+        reason = "stopped: time bound reached"
+        if a.apply and a.cursor and GIT["on"] and not run.get("checkpointed"):
+            reason = "stopped: time bound reached without checkpoint progress"
+        run["counts"][reason] = 1
     save_cache(run)
-    save_cursor(run)
     counts = run["counts"]
     if run.get("early"):
         return counts
@@ -1215,6 +1252,8 @@ def settle(run, pr, decision, path, reason):
     a, counts, n = run["a"], run["counts"], pr.get("number")
     head = pr_head(pr)
     try:
+        if decision == "dead":
+            check_budget()
         if decision == "dead" and a.apply:
             ok, why, head = close(n, head, path, not a.no_comment, run["ref"])
             decision, reason = ("closed", why) if ok else ("closed?", why) if ok is None else ("keep", why)
@@ -1283,9 +1322,7 @@ def sweep_api(run, on_main):
             break
         if at_limit(run):
             break
-        if time_exceeded(run):
-            counts["stopped: time bound reached"] = 1
-            break
+        check_budget()
         decision, path, reason = judged(pr, on_main, a.base, run["ref"], a.thorough)
         if not settle(run, pr, decision, path, reason):
             break
@@ -1308,19 +1345,25 @@ def sweep_git(run, on_main, heads):
             counts["excluded: known closed"] = counts.get("excluded: known closed", 0) + 1
         else:
             rows.append({"number": n, "head": {"sha": heads[n]}, "meta": False})
-    rows = resume_order(rows, run.get("cursor", 0), a.newest_first)
+    if not rows:
+        return
+    cursor, end = read_cursor(a.cursor) if a.cursor else (0, 0)
+    last = rows[-1]["number"]
+    end = end or last
+    rows = resume_order(rows, cursor, end, a.newest_first)
     if a.max_pages:
         rows = rows[:a.max_pages * 100]
     for i in range(0, len(rows), CHUNK):
-        if time_exceeded(run):
-            counts["stopped: time bound reached"] = 1
+        if at_limit(run):
             break
-        GIT.pop("throttled", None)
+        check_budget()
         chunk = rows[i:i + CHUNK]
+        run["decided"] = set()
         try:
             going = sweep_chunk(run, on_main, chunk)
-            if going and chunk:
-                run["cursor"] = chunk[-1]["number"]
+        except FetchFailed as e:
+            print(f"listing stopped: git fetch {e.args[0]} ({e.args[1]})", file=sys.stderr)
+            counts["stopped: git fetch " + e.args[0]], going = 1, False
         except RateLimited as e:   # live main read through the API (ls-remote failing) outside judge(): a clean stop
             print(f"stopped: {e.args[0]}", file=sys.stderr)
             counts["stopped: rate limited"], going = 1, False
@@ -1329,7 +1372,18 @@ def sweep_git(run, on_main, heads):
             counts["stopped: main could not be read"], going = 1, False
         finally:
             save_cache(run)   # after every chunk: a cancelled or stopped run keeps what it learned
-            save_cursor(run)
+            # Held and prefiltered rows may finish ahead of candidates waiting for metadata.
+            # Only checkpoint the consecutive prefix, never jump over an unresolved PR.
+            if a.cursor and a.apply:
+                n = None
+                for row in chunk:
+                    if row["number"] not in run["decided"]:
+                        break
+                    n = row["number"]
+                if n is not None:
+                    boundary = end if not a.newest_first and cursor < n <= end else last
+                    write_cursor(a.cursor, n, boundary)
+                    run["checkpointed"] = True
         if not going:
             return
 
@@ -1341,27 +1395,18 @@ def save_cache(run):
         run["saved"] = len(run["seen_closed"])
 
 
-def save_cursor(run):
-    path = run["a"].cursor
-    cur = run.get("cursor", 0)
-    if path and cur and (cur != run.get("saved_cursor", -1) or not os.path.exists(path)):
-        write_cursor(path, cur)
-        run["saved_cursor"] = cur
-
-
 def sweep_chunk(run, on_main, prs):
     """One chunk of git-listed pull requests; False when the run stops."""
     a, ref, counts, base = run["a"], run["ref"], run["counts"], run["a"].base
-    def emit(pr, *verdict, advance=False):   # the --limit and --run-seconds stops come before the next pull request is reported
+
+    def emit(pr, *verdict):
         if at_limit(run):
             return False
-        if time_exceeded(run):
-            counts["stopped: time bound reached"] = 1
+        if not settle(run, pr, *verdict):
             return False
-        ok = settle(run, pr, *verdict)
-        if ok and advance:
-            run["cursor"] = pr["number"]
-        return ok
+        run["decided"].add(pr["number"])
+        return True
+
     todo = []
     for pr in prs:
         if pr["number"] in HELD:
@@ -1372,10 +1417,6 @@ def sweep_chunk(run, on_main, prs):
     if todo and not a.thorough:
         # the head commit's subject ("proof: <id>") stands for the title: read for every head, commits only
         subjects = head_subjects(base, [pr["head"]["sha"] for pr in todo])
-        if GIT.get("throttled"):
-            print(f"listing stopped: head commit fetch throttled ({GIT['throttled']})", file=sys.stderr)
-            counts["stopped: git fetch throttled"] = 1
-            return False
         if not subjects:
             print("listing stopped: head commits could not be fetched", file=sys.stderr)
             counts["stopped: git fetch failed"] = 1
@@ -1385,6 +1426,7 @@ def sweep_chunk(run, on_main, prs):
             subject = subjects.get(pr["head"]["sha"])
             if subject is not None and not preselected(subject, on_main):
                 counts["none"] = counts.get("none", 0) + 1
+                run["decided"].add(pr["number"])
             else:   # preselected, or a head whose commit did not arrive: its fetch below decides
                 chosen.append(pr)
         todo = chosen
@@ -1392,10 +1434,6 @@ def sweep_chunk(run, on_main, prs):
         return True
     shas = [pr["head"]["sha"] for pr in todo]
     ok_heads = fetch_heads(base, shas)
-    if GIT.get("throttled"):
-        print(f"listing stopped: head fetch throttled ({GIT['throttled']})", file=sys.stderr)
-        counts["stopped: git fetch throttled"] = 1
-        return False
     if not ok_heads and not any(have_commit(base, h) for h in shas):
         print("listing stopped: heads could not be fetched", file=sys.stderr)
         counts["stopped: git fetch failed"] = 1
@@ -1409,13 +1447,25 @@ def sweep_chunk(run, on_main, prs):
     prefetch_blobs(base, ref, pairs)
     pending = []
     for pr in todo:
+        if at_limit(run):
+            return False
+        check_budget()
         decision, path, reason = judged(pr, on_main, base, ref, True)
         if decision == "dead":
             pending.append((pr, path, reason))
+            # Settle the very first row before doing hundreds more judgments. Otherwise
+            # a slow first chunk can time out at the same candidate every day.
+            if a.apply and a.cursor and not run.get("checkpointed") and pr is prs[0]:
+                if not settle_pending(run, pending, emit):
+                    return False
+                pending.clear()
         elif not emit(pr, decision, path, reason):
             return False
-    if not pending:
-        return True
+    return not pending or settle_pending(run, pending, emit)
+
+
+def settle_pending(run, pending, emit):
+    check_budget()
     try:
         metas = pr_meta([pr["number"] for pr, _, _ in pending])
     except RateLimited as e:
@@ -1428,10 +1478,12 @@ def sweep_chunk(run, on_main, prs):
         meta = metas.get(n)
         if not isinstance(meta, dict):
             verdict = ("keep", path, "doubt: pull request metadata unreadable")
-        elif meta.get("state") != "open":
+        elif meta.get("state") == "closed":
             verdict = ("none", path, "not open")
             if pr_head(meta) == sha:
                 run["seen_closed"][n] = sha
+        elif meta.get("state") != "open":
+            verdict = ("keep", path, "doubt: pull request state unreadable")
         elif (meta.get("base") or {}).get("ref") != "main":
             verdict = ("none", path, "not into main")
         elif pr_head(meta) != sha:
@@ -1439,7 +1491,7 @@ def sweep_chunk(run, on_main, prs):
         else:
             verdict = meta_verdict(meta) or ("dead", path, reason)
             pr = {**meta, "number": n}
-        if not emit(pr, *verdict, advance=True):
+        if not emit(pr, *verdict):
             return False
     return True
 
@@ -1450,7 +1502,7 @@ def tsv(x):
 
 
 def failed(counts):
-    """A run that stopped early (listing, rate limit, hold list) is a failure for cron; --limit and --run-seconds are not."""
+    """A limit or a productive time stop is normal. Fail on errors and stalled checkpoints."""
     return bool(counts.get("closed?")) or any(
         k.startswith("stopped") and k not in ("stopped at limit", "stopped: time bound reached") for k in counts
     )
