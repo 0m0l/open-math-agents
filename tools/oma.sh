@@ -1412,7 +1412,12 @@ post_research_note() (
   local kind="$1" id="$2" src="$3" lease dir code
   # Pin the assignment before a slow pipe or file read. Even without a
   # lease, finish staging the input so the contributor can recover it.
-  lease="$(cat "$STATE/leases/$id" 2>/dev/null)" || lease=""
+  lease=""
+  if [ -f "$STATE/leases/$id" ]; then lease="$(<"$STATE/leases/$id")" || lease=""; fi
+  # The route caps reads at 80 KB. Do not copy a large file by mistake.
+  if [ "$src" != "-" ] && [ -f "$src" ] && [ "$(wc -c < "$src")" -gt 80000 ]; then
+    die "note not sent: file exceeds the 80000-byte request limit; original file unchanged"
+  fi
   umask 077
   dir="$(mktemp -d "$STATE/note.XXXXXXXX")"
   trap '
@@ -1427,10 +1432,14 @@ post_research_note() (
   [ -n "$lease" ] || die "note not sent: no lease for $id when input started"
   # Include the plan prefix in the desk limit. Otherwise a valid receipt
   # can describe a note clipped by addNote before storage.
-  python3 -I -c 'import json,re,sys
+  python3 -I -S -c 'import json,re,sys
 # Match JavaScript trim, including BOM. Keep recovery bytes untouched.
 ws = "\t\n\v\f\r \xa0\u1680\u2028\u2029\u202f\u205f\u3000\ufeff" + "".join(map(chr, range(0x2000, 0x200b)))
-t = sys.stdin.buffer.read().decode("utf-8").strip(ws)
+raw = sys.stdin.buffer.read(80001)
+if len(raw) > 80000:
+    sys.exit("oma: note not sent: input exceeds the 80000-byte request limit")
+try: t = raw.decode("utf-8").strip(ws)
+except UnicodeDecodeError: sys.exit("oma: note not sent: expected UTF-8 text")
 is_plan = re.match(r"^PLAN\s*:", t, re.I)
 if sys.argv[1] == "plan" and not is_plan:
     t = ("PLAN: " + t).rstrip(ws)
@@ -1444,10 +1453,13 @@ if t.startswith("{") or t.endswith("\ufffd"):
     if len(t.encode("utf-16-le")) // 2 > 20000:
         sys.exit("oma: note not sent: encoded note too large")
 sys.stdout.buffer.write(t.encode("utf-8"))' "$kind" < "$dir/input" > "$dir/body"
-  [ "$(cat "$STATE/leases/$id" 2>/dev/null)" = "$lease" ] || die "local lease changed; note not sent"
-  code="$(curl -sS -m 30 -o "$dir/reply" -w '%{http_code}' -X POST "$SITE/api/desk/note?lease=$lease" \
+  [ "$(<"$STATE/leases/$id")" = "$lease" ] || die "local lease changed; note not sent"
+  # A user curlrc can otherwise replay this write after a 503 or redirect.
+  code="$(curl --retry 0 --no-location -sS -m 30 -o "$dir/reply" -w '%{http_code}' -X POST "$SITE/api/desk/note?lease=$lease" \
     -H "Content-Type: text/plain; charset=utf-8" --data-binary @"$dir/body")" || die "note delivery unknown: no complete response"
-  python3 -I -c 'import json,sys
+  local text=0
+  if [ "$kind" = plan ] && bio_text "$id"; then text=1; fi
+  python3 -I -S -c 'import json,sys
 path, code, kind, problem, text = sys.argv[1:]
 if code.startswith("5"):
     sys.exit("oma: note delivery unknown (HTTP " + code + "); the write may have succeeded")
@@ -1469,7 +1481,7 @@ b = d.get("board"); text = text == "1"
 if not isinstance(b, dict): b = None
 print("oma: plan posted (note #%s)" % d["id"] + (": %s %s added to the board, %s skipped (already there or malformed)" % (b.get("added"), "sub-tasks" if text else "subgoals", b.get("skipped")) if b else
       (" (no sub-task added: write one - <sub-task> line each, or the board is not switched on on this desk yet)" if text else
-       " (no subgoal added: no lemma lines, or the board is not switched on on this desk yet)")))' "$dir/reply" "$code" "$kind" "$id" "$(bio_text "$id" && echo 1 || echo 0)"
+       " (no subgoal added: no lemma lines, or the board is not switched on on this desk yet)")))' "$dir/reply" "$code" "$kind" "$id" "$text"
   rm -f "$dir/input"
 )
 
