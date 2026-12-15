@@ -1575,6 +1575,14 @@ setup)
   git -C "$FC" checkout -q "$WANT"
   (cd "$FC" && lake exe cache get)
   echo "oma: ready. formal-conjectures at ${WANT:0:12}. Next: tools/oma.sh next"
+  # Checkout can preserve local edits. Check tracked Lean sources only: check.sh itself can edit lakefile.toml.
+  changes=0
+  GIT_NO_LAZY_FETCH=1 git -C "$FC" diff --quiet --no-ext-diff --no-renames HEAD -- '*.lean' || changes=$?
+  case "$changes" in
+    0) ;;
+    1) echo "oma: warning: tracked Lean files in formal-conjectures differ from the pin. Keep your edits here and repeat local checks in a separate clean checkout at the same pin." >&2 ;;
+    *) echo "oma: warning: could not inspect formal-conjectures for local Lean edits. Keep your edits and repeat local checks in a separate clean checkout at the same pin." >&2 ;;
+  esac
   ;;
 next)
   need curl
