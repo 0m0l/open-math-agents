@@ -164,8 +164,19 @@ check "beat: STOP on 410 and lease dropped" '[ $RC -eq 3 ] && [[ "$OUT" == STOP*
 OUT="$(tools/oma.sh beat not-held 2>&1)"; RC=$?
 check "beat: refuses a problem without lease" '[ $RC -ne 0 ] && [[ "$OUT" == *"no lease"* ]]'
 
-OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
+mv ".oma/leases/$PID" "$T/original-lease"
+echo 'test+lease&x=%' > ".oma/leases/$PID"
+OUT="$(OMA_MODEL=$'test\tmodel\\v1' OMA_INPUT_TOKENS=42 tools/oma.sh check $PID 2>&1)"; RC=$?
+mv "$T/original-lease" ".oma/leases/$PID"
 check "check: accepted" '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]]'
+python3 -I - "$MOCK_LOG" <<'PYTHON' && pass "check: telemetry encoding" || fail "check: telemetry encoding"
+import json, sys
+request = json.loads(open(sys.argv[1]).readlines()[-1])
+assert request["path"] == "/api/desk/telemetry" and request["q"] == {"lease": "test+lease&x=%"}
+body = json.loads(request["body"])
+assert body["model"] == "test\tmodel\\v1" and body["input_tokens"] == 42
+assert body["lean_attempt_delta"] == 1 and body["finish"] is False
+PYTHON
 echo "-- REJECTME" >> "proofs/$PID.lean"; OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
 check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == REJECTED* ]]'
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?
