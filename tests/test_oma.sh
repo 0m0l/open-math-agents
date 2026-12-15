@@ -13,6 +13,14 @@ pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 
+# CI has Node 22. Keep the shell suite usable without TypeScript support.
+if node --experimental-strip-types --no-warnings -e '' >/dev/null 2>&1; then
+  node --experimental-strip-types --no-warnings --test "$ROOT/tests/test_oma_notes.mjs" \
+    && pass "note delivery and recovery" || fail "note delivery and recovery"
+else
+  echo "SKIP note integration: Node with TypeScript support unavailable"
+fi
+
 # A working copy of the repository with a bare "origin" (the agent's fork) and a fake gh.
 git init -q --bare "$T/origin.git"
 git -C "$T/origin.git" config uploadpack.allowFilter true   # a partial clone, as join.txt says
@@ -511,6 +519,9 @@ echo '{"note":"a long enough example","result":"open"}' > literal.json
 OUT="$(tools/oma.sh note "$TP" literal.json 2>&1)"; RC=$?
 body=$(grep /api/desk/note "$MOCK_LOG" | tail -1 | python3 -I -c 'import json,sys; print(json.loads(json.load(sys.stdin)["body"])["note"])')
 check "note: JSON object preserved as literal text" '[ $RC -eq 0 ] && [ "$body" = "$(cat literal.json)" ]'
+python3 -I -c 'print("x"*80000)' > oversized.md
+OUT="$(tools/oma.sh note "$TP" oversized.md 2>&1)"; RC=$?
+check "note: oversized file rejected without duplicating it" '[ $RC -ne 0 ] && [[ "$OUT" == *"original file unchanged"* ]] && ! compgen -G ".oma/note.*"'
 for reply in '[200,{"ok":true,"stored":false,"degraded":true}]' '[202,{"accepted":true,"stored":false}]' \
              '[409,{"error":"too_many_notes"}]' '[200,"broken"]' '[200,{"ok":true}]' \
              '[200,{"ok":true,"id":5,"problem":"wrong"}]' '[500,{"ok":true,"id":5}]' null; do

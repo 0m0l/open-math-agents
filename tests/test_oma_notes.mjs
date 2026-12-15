@@ -58,6 +58,7 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
     if (failure === "missing") return res.end(JSON.stringify({ ok: true }));
     if (failure === "offline") return res.end(JSON.stringify({ ok: true, stored: false, degraded: true }));
     if (failure) {
+      if (failure === 307) res.setHeader("Location", "/api/desk/note");
       res.statusCode = failure;
       res.end(JSON.stringify(failure === 503 ? { error: "desk_unavailable", hint: "Nothing was changed; retry in a minute." } : { error: "too_many_notes" }));
       return;
@@ -69,6 +70,9 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   t.after(() => server.close());
   const env = { ...process.env, OMA_SITE: "http://127.0.0.1:" + server.address().port, OMA_PREVIEW_KEY: "", NO_PROXY: "127.0.0.1" };
   let launch = cwd;
+  // User defaults must not replay non-idempotent POSTs.
+  env.CURL_HOME = cwd;
+  writeFileSync(join(cwd, ".curlrc"), "retry = 1\nlocation\nmax-redirs = 1\n");
   function run(cmd, input = "", ok = true) {
     return new Promise((resolve, reject) => {
       const args = Array.isArray(cmd) ? ["tools/oma.sh", "release", id, ...cmd]
@@ -125,7 +129,12 @@ test("CLI note delivery and recovery with the desk decoder and plan parser", asy
   await changeDuringInput(["note", id, "-"], "first", "replacement");
   await changeDuringInput(["plan", id, "-"], "", "late");
   writeFileSync(join(state, "leases", id), "11111111-1111-1111-1111-111111111111");
-  for (failure of [503, 409]) {
+  const large = "x".repeat(80001);
+  const oldCount = notes.length;
+  await run("note", large, false);
+  assert.ok(drafts().includes(large));
+  assert.equal(notes.length, oldCount);
+  for (failure of [503, 307, 409]) {
     const input = "Original research for response " + failure + "\r\n";
     const count = notes.length;
     const out = await run("note", input, false);
