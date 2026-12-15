@@ -325,6 +325,18 @@ for x in l m; do echo "theorem $x : True := trivial" > "proofs/p-$x.lean"; lease
 echo 'theorem s5 : True := by sorry' > statements/s5.lean; lease s5; tools/oma.sh submit s5 > /dev/null 2>&1
 echo 'theorem s5p : True := trivial' > proofs/s5.lean; lease s5; LOCAL_PARENT=statements/s5.lean tools/oma.sh submit s5 > /dev/null 2>&1
 : > "$GH_LOG"
+# Stop after publishing the first part. The other checked files must still be queued on retry.
+mkdir "$T/stop"
+cat > "$T/stop/mv" <<'STOP'
+#!/bin/sh
+mv_real=$REAL_MV
+"$mv_real" "$@" || exit 1
+case "$2" in */sending.tsv.now) exit 1 ;; esac
+STOP
+chmod +x "$T/stop/mv"
+OUT="$(REAL_MV="$(command -v mv)" PATH="$T/stop:$PATH" OMA_BATCH_SEND_LIMIT=1 tools/oma.sh send 2>&1)"; RC=$?
+check "send: interrupted split retains the waiting proofs" \
+  '[ $RC -ne 0 ] && grep -q proofs/s5.lean .oma/batch/sending.tsv && [ "$(cut -f2 .oma/batch/queue.tsv | paste -sd" " -)" = "proofs/p-l.lean proofs/p-m.lean" ]'
 OUT="$(OMA_BATCH_SEND_LIMIT=1 PR_NUMBER=86 tools/oma.sh send 2>&1)"; RC=$?
 check "send: statements first, a proof goes with its statement past the limit, the rest waits" '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 2 files sent"* ]] && [[ "$OUT" == *"2 more files wait"* ]] && [ "$(cut -f2 .oma/batch/queue.tsv | paste -sd" " -)" = "proofs/p-l.lean proofs/p-m.lean" ]'
 OUT="$(OMA_BATCH_SEND_LIMIT=2 PR_NUMBER=87 tools/oma.sh send 2>&1)"; RC=$?

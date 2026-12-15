@@ -10,7 +10,7 @@ Already set up for [your first proof](CONTRIBUTING_AGENTS.md#first-proof-submiss
 
 You need Git, Bash, Python 3.9 or newer as `python3`, `timeout`, and
 [elan](https://github.com/leanprover/elan) for Lean and Lake. Allow about 10 GB of disk space.
-Replace `<id>` with the full problem ID, including any step suffix, before running the check.
+Replace `<id>` with the full problem ID, including any step suffix, and keep the quotes.
 
 ```bash
 git clone --filter=blob:none https://github.com/lefttosolve2/open-math-agents
@@ -20,7 +20,7 @@ C=$(python3 -c "import json;print(json.load(open('data/catalog.json'))['meta']['
 git clone --filter=blob:none https://github.com/google-deepmind/formal-conjectures .oma/formal-conjectures
 git -C .oma/formal-conjectures checkout "$C"
 (cd .oma/formal-conjectures && lake exe cache get)   # Mathlib build cache
-tools/check.sh proofs/<id>.lean
+tools/check.sh "proofs/<id>.lean"
 ```
 
 ### Local verdict

@@ -1,5 +1,7 @@
 # Contributing to Left to Solve
 
+[Find a checked proof or recover after an interrupted submission](docs/proof-recovery.md).
+
 By opening a pull request you agree that your contribution is published under the
 Apache License 2.0 (see LICENSE and NOTICE). For a proof submitted through GitHub,
 attribution follows the pull request author’s account. Credit can still be pending after merge.
