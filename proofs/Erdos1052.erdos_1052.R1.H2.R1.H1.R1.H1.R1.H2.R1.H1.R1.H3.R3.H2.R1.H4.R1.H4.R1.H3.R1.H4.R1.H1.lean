@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H3_R1_H4_R1
 
-/-! The general forest enumeration and soundness argument are from the merged four-unit least-prime proof, with its original credits below. The residual state with one ternary recipient after cancelling 383 and the certificates below are derived separately. -/
-/-!
+/-  The general forest enumeration and soundness argument are from the merged four-unit least-prime proof, with its original credits below. The residual state with one ternary recipient after cancelling 383 and the certificates below are derived separately. -/
+/- 
 # Forest bounds for the exponent-eleven census of Erdős problem 1052
 
 The census through `below_two` comes from `Erdos1052ElevenCensus.lean`.
@@ -116,46 +116,41 @@ theorem candidate_of_form {K b lo hi p k j : Nat} {slots : List Nat}
   exact List.mem_filter.mpr ⟨List.mem_map.mpr ⟨p+1,hm,by omega⟩,
     decide_eq_true_eq.mpr ⟨hlo,hhi⟩⟩
 
-def modPow (m a : Nat) : Nat → Nat → Nat
+
+/-  Process four binary digits of the exponent per division. -/
+def powWindow (m a : Nat) : Nat → Nat → Nat
   | 0, _ => 1 % m
-  | fuel+1, e =>
-    if e=0 then 1 % m else
-      let r := modPow m a fuel (e/2)
-      (r*r*(a^(e%2))) % m
-theorem modPow_lt (m a fuel e : Nat) (hm : 0 < m) :
-    modPow m a fuel e < m := by
-  cases fuel with
+  | n + 1, e =>
+    if e = 0 then 1 % m else
+    ((powWindow m a n (e / 16)) ^ 16 * a ^ (e % 16)) % m
+
+theorem powWindow_lt (m a n e : Nat) (hm : 0 < m) : powWindow m a n e < m := by
+  cases n with
   | zero => exact Nat.mod_lt _ hm
-  | succ fuel =>
-    simp only [modPow]
-    split <;> exact Nat.mod_lt _ hm
-theorem modPow_modEq (m a fuel e : Nat) (he : e < 2^fuel) :
-    modPow m a fuel e ≡ a^e [MOD m] := by
-  induction fuel generalizing e with
+  | succ n => simp only [powWindow]; split <;> exact Nat.mod_lt _ hm
+
+theorem powWindow_congr (m a n e : Nat) (he : e < 16^n) :
+    powWindow m a n e ≡ a^e [MOD m] := by
+  induction n generalizing e with
   | zero =>
-    have he0 : e=0 := by simpa using he
-    simp [he0,modPow,Nat.ModEq]
-  | succ fuel ih =>
-    by_cases he0 : e=0
-    · simp [he0,modPow,Nat.ModEq]
-    · have hh : e/2 < 2^fuel := by rw [pow_succ] at he; omega
-      let r := modPow m a fuel (e/2)
-      have hr : r ≡ a^(e/2) [MOD m] := ih (e/2) hh
-      simp only [modPow,if_neg he0]
-      change (r*r*a^(e%2))%m ≡ a^e [MOD m]
-      calc
-        (r*r*a^(e%2))%m ≡ r*r*a^(e%2) [MOD m] := by simp [Nat.ModEq]
-        _ ≡ a^(e/2)*a^(e/2)*a^(e%2) [MOD m] :=
-          (hr.mul hr).mul (Nat.ModEq.refl _)
-        _ ≡ a^e [MOD m] := by
-          rw [← pow_add,← pow_add]
-          have heq : e/2+e/2+e%2=e := by omega
-          rw [heq]
-theorem modPow_correct (m a fuel e : Nat) (hm : 0 < m) (he : e < 2^fuel) :
-    modPow m a fuel e = a^e % m := by
-  have h := modPow_modEq m a fuel e he
-  change modPow m a fuel e % m = a^e % m at h
-  rwa [Nat.mod_eq_of_lt (modPow_lt m a fuel e hm)] at h
+    have h : e = 0 := by simpa using he
+    simp [h,powWindow,Nat.ModEq]
+  | succ n ih =>
+    by_cases h : e = 0
+    · simp [h,powWindow,Nat.ModEq]
+    · have q : e/16 < 16^n := by rw [pow_succ] at he; omega
+      have val := ((ih (e/16) q).pow 16).mul_right (a^(e%16))
+      simp only [powWindow,if_neg h]
+      apply Nat.ModEq.trans (Nat.mod_modEq _ _)
+      rw [← pow_mul, ← pow_add] at val
+      rwa [show e / 16 * 16 + e % 16 = e by omega] at val
+
+theorem powWindow_correct (m a n e : Nat) (hm : 0 < m) (he : e < 16^n) :
+    powWindow m a n e = a^e % m := by
+  have h := powWindow_congr m a n e he
+  change powWindow m a n e % m = a^e % m at h
+  rwa [Nat.mod_eq_of_lt (powWindow_lt m a n e hm)] at h
+
 def divisorReject (p a : Nat) : Bool := decide (1<a ∧ a<p ∧ p%a=0)
 theorem divisorReject_sound {p a : Nat} (h : divisorReject p a = true) : ¬ p.Prime := by
   intro hp
@@ -163,7 +158,7 @@ theorem divisorReject_sound {p a : Nat} (h : divisorReject p a = true) : ¬ p.Pr
   obtain ⟨ha,hap,hd⟩ := decide_eq_true_eq.mp h
   rcases (Nat.dvd_prime hp).mp (Nat.dvd_of_mod_eq_zero hd) with h1 | h2 <;> omega
 def fermatReject (fuel p a : Nat) : Bool :=
-  decide (1<a ∧ a<p ∧ p-1<2^fuel) && !(modPow p a fuel (p-1) == 1)
+  decide (1<a ∧ a<p ∧ p-1<16^fuel) && !(powWindow p a fuel (p-1) == 1)
 theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
     ¬ p.Prime := by
   intro hp
@@ -176,11 +171,10 @@ theorem fermatReject_sound {fuel p a : Nat} (h : fermatReject fuel p a = true) :
   have hc : a.Coprime p := ((hp.coprime_iff_not_dvd).mpr hn).symm
   have hf := Nat.ModEq.pow_card_sub_one_eq_one hp hc
   change a^(p-1)%p = 1%p at hf
-  have hmod : modPow p a fuel (p-1) = 1 := by
-    rw [modPow_correct _ _ _ _ hp.pos hfuel,hf,Nat.mod_eq_of_lt hp.one_lt]
+  have hmod : powWindow p a fuel (p-1) = 1 := by
+    rw [powWindow_correct _ _ _ _ hp.pos hfuel,hf,Nat.mod_eq_of_lt hp.one_lt]
   simp [hmod] at hbad
 def trialBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,157]
-def fermatBases : List Nat := [2,3,5,7,11,13,17,19,23,29,31,37]
 def trialReject (p : Nat) : Bool := trialBases.any (divisorReject p)
 
 theorem trialReject_sound {p : Nat} (h : trialReject p = true) : ¬ p.Prime := by
@@ -199,7 +193,6 @@ structure Frac where
 def Frac.mul (a b : Frac) : Frac := ⟨a.n*b.n, a.d*b.d⟩
 def Frac.pow (a : Frac) (k : Nat) : Frac := ⟨a.n^k,a.d^k⟩
 def Frac.val (a : Frac) : ℚ := (a.n : ℚ)/a.d
-def aWeight (p : Nat) : Frac := ⟨p+1,p⟩
 def bWeight (p : Nat) : Frac := ⟨p+1,p-1⟩
 
 def mExponents : List Nat := [2, 3, 5, 7, 13, 17, 19, 31, 61]
@@ -369,30 +362,6 @@ theorem present_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
   · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h] at cost
     simpa only [show (37+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] using cost
 
-theorem absent_root {a : ℕ} {T : Finset ℕ} (bal : balance a T)
-    (cost : ∑ p ∈ T, (p+1).factorization 3 = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p ∈ S, (p+1)) = 2^(a+1)*282007899*(∏ p ∈ S, p) ∧
-    ∑ p ∈ S, (p+1).factorization 3 = 4 := by
-  classical
-  dsimp only
-  have still31 : 31 ∈ T.erase 23 := mem_erase.mpr ⟨by decide,h31⟩
-  unfold balance at bal
-  rw [← mul_prod_erase T (fun p : ℕ => p+1) h23, ← mul_prod_erase T (fun p : ℕ => p) h23,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p+1) still31,
-    ← mul_prod_erase (T.erase 23) (fun p : ℕ => p) still31] at bal
-  constructor
-  · apply Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3)
-    calc
-      3*((2^a+1)*2^29*(∏ p ∈ (T.erase 23).erase 31, (p+1))) =
-          (2^a+1)*2^21*((23+1)*((31+1)*(∏ p ∈ (T.erase 23).erase 31, (p+1)))) := by ring
-      _ = 2^(a+1)*(3^5*257*19)*(23*(31*(∏ p ∈ (T.erase 23).erase 31, p))) := bal
-      _ = 3*(2^(a+1)*282007899*(∏ p ∈ (T.erase 23).erase 31, p)) := by ring
-  · rw [← add_sum_erase T (fun p : ℕ => (p+1).factorization 3) h23,
-      ← add_sum_erase (T.erase 23) (fun p : ℕ => (p+1).factorization 3) still31] at cost
-    simp only [show (23+1 : ℕ).factorization 3 = 1 by decide +kernel,
-      show (31+1 : ℕ).factorization 3 = 0 by decide +kernel, zero_add] at cost
-    omega
 end OMA.ElevenPartitionStart
 
 namespace OMA.ElevenPartitionBridge
@@ -415,13 +384,10 @@ def partition (S : Finset ℕ) : Pattern :=
 
 def value (p : Pattern) := p.ones + 2*p.twos + 3*p.threes + 4*p.fours + 5*p.fives
 
-/-- The entries count parts of size one through five, in that order. -/
+/-  The entries count parts of size one through five, in that order. -/
 def presentPatterns : List Pattern :=
   [⟨0,0,0,0,1⟩, ⟨1,0,0,1,0⟩, ⟨0,1,1,0,0⟩, ⟨2,0,1,0,0⟩,
    ⟨1,2,0,0,0⟩, ⟨3,1,0,0,0⟩, ⟨5,0,0,0,0⟩]
-
-def absentPatterns : List Pattern :=
-  [⟨0,0,0,1,0⟩, ⟨1,0,1,0,0⟩, ⟨0,2,0,0,0⟩, ⟨2,1,0,0,0⟩, ⟨4,0,0,0,0⟩]
 
 theorem count_insert {p : ℕ} {S : Finset ℕ} (hp : p ∉ S) (j : ℕ) :
     count (insert p S) j = count S j + if cost p = j then 1 else 0 := by
@@ -460,26 +426,12 @@ private theorem five {p : Pattern} (hv : value p = 5) : p ∈ presentPatterns :=
   · right; right; right; right; right; left; omega
   · right; right; right; right; right; right; omega
 
-private theorem four {p : Pattern} (hv : value p = 4) : p ∈ absentPatterns := by
-  rcases p with ⟨u,v,w,x,y⟩
-  change u+2*v+3*w+4*x+5*y = 4 at hv
-  simp only [absentPatterns,List.mem_cons,List.not_mem_nil,or_false,Pattern.mk.injEq]
-  by_cases hx : 0 < x
-  · left; omega
-  by_cases hw : 0 < w
-  · right; left; omega
-  by_cases hv2 : v = 2
-  · right; right; left; omega
-  by_cases hv1 : v = 1
-  · right; right; right; left; omega
-  · right; right; right; right; omega
-
 theorem bounded_cost {S : Finset ℕ} (h : ∑ p∈S,cost p ≤ 5) :
     ∀ p ∈ S, cost p ≤ 5 := by
   intro p hp
   exact (Finset.single_le_sum (f := cost) (fun _ _ => Nat.zero_le _) hp).trans h
 
-/-- Every actual normalized solution starts in one of the seven 37-present jobs. -/
+/-  Every actual normalized solution starts in one of the seven 37-present jobs. -/
 theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
     (budget : ∑ p ∈ T,cost p = 5) (h : 37 ∈ T) :
     let S := T.erase 37
@@ -488,27 +440,19 @@ theorem present {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a
   obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h
   exact ⟨eq,five ((partition_value _ (bounded_cost sum.le)).trans sum)⟩
 
-/-- Every actual normalized solution in the 37-absent case starts in one of the five jobs. -/
-theorem absent {a : ℕ} {T : Finset ℕ} (bal : ElevenPartitionStart.balance a T)
-    (budget : ∑ p ∈ T,cost p = 5) (h23 : 23 ∈ T) (h31 : 31 ∈ T) :
-    let S := (T.erase 23).erase 31
-    (2^a+1)*2^29*(∏ p∈S,(p+1)) = 2^(a+1)*282007899*(∏ p∈S,p) ∧
-    partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  exact ⟨eq,four ((partition_value _ (bounded_cost (sum.le.trans (by decide)))).trans sum)⟩
-
-/-- An actual positive cost is always admitted by its partition slot. -/
+/-  Every actual normalized solution in the 37-absent case starts in one of the five jobs. -/
+/-  An actual positive cost is always admitted by its partition slot. -/
 theorem count_pos {S : Finset ℕ} {p : ℕ} (hp : p∈S) : 0 < count S (cost p) := by
   exact Finset.card_pos.mpr ⟨p,Finset.mem_filter.mpr ⟨hp,rfl⟩⟩
 
-/-- Erasing one prime updates every slot exactly, including repeated costs. -/
+/-  Erasing one prime updates every slot exactly, including repeated costs. -/
 theorem erase_count {S : Finset ℕ} {p : ℕ} (hp : p∈S) (j : ℕ) :
     count (S.erase p) j = count S j - if cost p=j then 1 else 0 := by
   have he := count_insert (Finset.notMem_erase p S) j
   rw [Finset.insert_erase hp] at he
   omega
 
-/-- This is the exact integer update in the C++ visit loop, conditional on
+/-  This is the exact integer update in the C++ visit loop, conditional on
 the independently verified successor shape and positive odd divisor. -/
 theorem erase_balance {S : Finset ℕ} {p a z k D d : ℕ} (hp : p∈S)
     (shape : p+1 = 2^k*d) (dpos : 0<d) (div : d∣D)
@@ -532,7 +476,7 @@ namespace OMA.ElevenPartitionBridge
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
-/-- The simple factors consumed by this successor. -/
+/-  The simple factors consumed by this successor. -/
 def used (p : ℕ) := ((p+1).primeFactors.erase 2).erase 3
 
 theorem used_iff {p c : ℕ} : c ∈ used p ↔ c.Prime ∧ c ≠ 2 ∧ c ≠ 3 ∧ c ∣ p+1 := by
@@ -540,7 +484,7 @@ theorem used_iff {p c : ℕ} : c ∈ used p ↔ c.Prime ∧ c ≠ 2 ∧ c ≠ 3 
   have : p+1 ≠ 0 := by omega
   tauto
 
-/-- The search can preload 37, or 19,23,31, before starting at 4. No order
+/-  The search can preload 37, or 19,23,31, before starting at 4. No order
 assumption between already open primes and future primes is required. -/
 theorem least_consumes_open {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
     (least : ∀ q∈S,p≤q) (pr : p.Prime) (p5 : 5≤p)
@@ -554,7 +498,7 @@ theorem least_consumes_open {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
     have := least c future
     omega
 
-/-- Squarefreeness of the odd factors other than 3 gives the exact
+/-  Squarefreeness of the odd factors other than 3 gives the exact
 candidate shape, including the case with no simple factors. -/
 theorem candidate_shape {p : ℕ}
     (square : ∀ c, c.Prime → c≠2 → c≠3 → ¬ c*c ∣ p+1) :
@@ -590,23 +534,8 @@ theorem candidate_shape {p : ℕ}
     _ = ∏ c∈insert 2 (insert 3 (used p)),f c := same
     _ = _ := by rw [prod_insert first,prod_insert second,unweighted]; simp [f,cost,mul_assoc]
 
-/-- Erasing a chosen supplier removes each simple factor it consumed from
+/-  Erasing a chosen supplier removes each simple factor it consumed from
 the open set. Unique supply prevents any remaining successor from using it. -/
-theorem remaining_children {O S : Finset ℕ} {p : ℕ} (hp : p∈S)
-    (children : ∀ q∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∈O∪S)
-    (unique : ∀ q∈S, ∀ r∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 → c∣r+1 → q=r) :
-    ∀ q∈S.erase p, ∀ c, c.Prime → c≠2 → c≠3 → c∣q+1 →
-      c∈insert p (O \ used p) ∪ S.erase p := by
-  intro q hq c prime c2 c3 dv
-  obtain ⟨ne,hs⟩ := mem_erase.mp hq
-  rcases mem_union.mp (children q hs c prime c2 c3 dv) with old|future
-  · refine mem_union_left _ (mem_insert_of_mem (mem_sdiff.mpr ⟨old,?_⟩))
-    intro hu
-    exact ne (unique q hs p hp c prime c2 c3 dv (used_iff.mp hu).2.2.2)
-  · by_cases e : c=p
-    · exact mem_union_left _ (mem_insert.mpr (Or.inl e))
-    · exact mem_union_right _ (mem_erase.mpr ⟨e,future⟩)
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
@@ -618,7 +547,7 @@ def oddPart (p : ℕ) := 3^(cost p)*(∏ c∈used p,c)
 theorem oddPart_pos (p : ℕ) : 0 < oddPart p :=
   Nat.mul_pos (by positivity) (Finset.prod_pos fun c hc => (used_iff.mp hc).1.pos)
 
-/-- The exact division in the implementation is justified by the product
+/-  The exact division in the implementation is justified by the product
 of the current open primes and the remaining three-adic budget. -/
 theorem denominator_step {O : Finset ℕ} {p b : ℕ} (sub : used p ⊆ O)
     (fresh : p ∉ O) (budget : cost p ≤ b) :
@@ -638,7 +567,7 @@ theorem denominator_step {O : Finset ℕ} {p b : ℕ} (sub : used p ⊆ O)
 
 def recipients (x : Pattern) := x.ones+x.twos+x.threes+x.fours+x.fives
 
-/-- This identifies the number of paths charged by the C++ horizon to the
+/-  This identifies the number of paths charged by the C++ horizon to the
 number of positive three-adic recipients in the actual remaining set. -/
 theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
     recipients (partition S) = (S.filter (fun p => 3∣p+1)).card := by
@@ -660,14 +589,12 @@ theorem recipient_count (S : Finset ℕ) (small : ∀ p∈S,cost p ≤ 5) :
     · have zero : cost p=0 := by have hn := mt hd.mpr v; omega
       simp [v,zero,ih']
 
-theorem listed_once : presentPatterns.Nodup ∧ absentPatterns.Nodup := by decide
-
 end OMA.ElevenPartitionBridge
 
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-/-- Every state records the unexpanded actual prime set. The integer equation,
+/-  Every state records the unexpanded actual prime set. The integer equation,
 rather than the output of an external program, constrains each transition. -/
 structure State (a z b : ℕ) (O S : Finset ℕ) : Prop where
   old : ∀ r∈O,r.Prime ∧ 5≤r
@@ -714,7 +641,7 @@ private theorem ordinary_budget {a z b c : ℕ} {O S : Finset ℕ}
   change _ ≤ if c∈P then 1 else 0
   omega
 
-/-- The right side of the exact state equation contains every open or future
+/-  The right side of the exact state equation contains every open or future
 ordinary prime just once. This rules out both repeated use and squares. -/
 theorem graph {a z b : ℕ} {O S : Finset ℕ} (state : State a z b O S) :
     (∀ p∈S, ∀ c, c.Prime → c≠2 → c≠3 → c∣p+1 → c∈O∪S) ∧
@@ -789,83 +716,8 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-abbrev InitialPrime (T : Finset ℕ) :=
-  ∀ p∈T,p.Prime ∧ p≠2 ∧ p∉({3,5,7,11,17,19,43,67,83,257,331,661}:Finset ℕ)
-
-private theorem initial_prime {T : Finset ℕ} (h : InitialPrime T) {p : ℕ} (hp : p∈T) :
-    p.Prime ∧ 5 ≤ p := by
-  obtain ⟨pr,n2,excluded⟩ := h p hp
-  have n3 : p≠3 := fun he => excluded (by rw [he]; decide)
-  have n4 : p≠4 := fun he => (by have hh : (4:ℕ).Prime := he ▸ pr; norm_num at hh)
-  exact ⟨pr,by have := pr.two_le; omega⟩
-
-theorem present_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h37 : 37∈T) :
-    State a 22 5 {37} (T.erase 37) ∧ partition (T.erase 37) ∈ presentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.present_root bal budget h37
-  refine ⟨⟨?_,fun p hp => initial_prime h (mem_of_mem_erase hp),?_,
-    fun p hp => no257 p (mem_of_mem_erase hp),sum,?_⟩,(present bal budget h37).2⟩
-  · intro p hp
-    have := mem_singleton.mp hp
-    subst p; decide
-  · simp
-  · simpa only [show denominator 5 {37}=2310687 by decide] using eq
-
-theorem absent_state {a : ℕ} {T : Finset ℕ} (h : InitialPrime T)
-    (bal : ElevenPartitionStart.balance a T) (no257 : ∀ p∈T,¬257∣p+1)
-    (budget : ∑p∈T,cost p=5) (h23 : 23∈T) (h31 : 31∈T) :
-    let S := (T.erase 23).erase 31
-    State a 29 4 {19,23,31} S ∧ partition S ∈ absentPatterns := by
-  obtain ⟨eq,sum⟩ := ElevenPartitionStart.absent_root bal budget h23 h31
-  let S := (T.erase 23).erase 31
-  have inc : S⊆T := fun _ hp => mem_of_mem_erase (mem_of_mem_erase hp)
-  refine ⟨⟨?_,fun _ hp => initial_prime h (inc hp),?_,fun p hp => no257 p (inc hp),sum,?_⟩,
-    (absent bal budget h23 h31).2⟩
-  · intro p hp
-    simp only [mem_insert,mem_singleton] at hp
-    rcases hp with rfl|rfl|rfl <;> decide
-  · apply Finset.disjoint_left.mpr
-    intro p ho hf
-    simp only [mem_insert,mem_singleton] at ho
-    rcases ho with rfl|rfl|rfl
-    · exact (h 19 (inc hf)).2.2 (by decide)
-    · exact (mem_erase.mp (mem_of_mem_erase hf)).1 rfl
-    · exact (mem_erase.mp hf).1 rfl
-  · simpa only [show denominator 4 {19,23,31}=282007899 by decide] using eq
-
-/-- An empty actual remainder necessarily triggers the recorded exact-terminal
+/-  An empty actual remainder necessarily triggers the recorded exact-terminal
 condition. The census requires the count of such terminal hits to be zero. -/
-theorem terminal {a z b : ℕ} {O : Finset ℕ} (ha : 0<a) (state : State a z b O ∅) :
-    b=0 ∧ z=a+1 ∧ denominator b O=2^a+1 ∧ 2*denominator b O-2^z=2 := by
-  have bzero : b=0 := by simpa using state.total.symm
-  have nodvd : ¬2 ∣ denominator b O := by
-    intro h
-    rcases Nat.prime_two.dvd_mul.mp h with v|v
-    · rcases Nat.prime_two.dvd_mul.mp v with w|w
-      · exact (by decide : ¬2∣257) w
-      · exact (by decide : ¬2∣3) (Nat.prime_two.dvd_of_dvd_pow w)
-    · obtain ⟨p,hp,dv⟩ := (Prime.dvd_finsetProd_iff Nat.prime_two.prime _).mp v
-      have eq := (Nat.prime_dvd_prime_iff_eq Nat.prime_two (state.old p hp).1).mp dv
-      have := (state.old p hp).2
-      omega
-  have E : (2^a+1)*2^z=2^(a+1)*denominator b O := by simpa using state.balance
-  have nodvd1 : ¬2∣2^a+1 := by
-    have even : 2∣(2:ℕ)^a := dvd_pow_self _ (by omega)
-    omega
-  have hd : denominator b O≠0 := fun he => nodvd (by simp [he])
-  have val := congrArg (fun n : ℕ => n.factorization 2) E
-  simp [Nat.factorization_mul (show 2^a+1≠0 by omega) (show (2:ℕ)^z≠0 by positivity),
-    Nat.factorization_mul (show (2:ℕ)^(a+1)≠0 by positivity) hd,
-    Nat.factorization_eq_zero_of_not_dvd nodvd1,Nat.factorization_eq_zero_of_not_dvd nodvd,
-    Nat.factorization_pow,Nat.prime_two.factorization] at val
-  have zeq : z=a+1 := val
-  rw [zeq,mul_comm (2^a+1)] at E
-  have deq : denominator b O = 2^a+1 := (Nat.eq_of_mul_eq_mul_left (by positivity) E).symm
-  refine ⟨bzero,zeq,deq,?_⟩
-  rw [zeq,deq,pow_succ]
-  omega
-
 end OMA.ElevenPartitionBridge
 
 namespace ElevenCensusState
@@ -935,7 +787,7 @@ private theorem child_lt {p c : Nat} (hp : p.Prime) (hp2 : p ≠ 2)
   have hc' := hc.two_le
   omega
 
-/-- Once every possible supplier of an open prime r has been proved at least L r,
+/-  Once every possible supplier of an open prime r has been proved at least L r,
 its remaining path costs at most BW (L r). All other paths start at Mersenne
 primes or primes with successor supported on two and three. -/
 theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
@@ -1092,77 +944,12 @@ theorem weight_by_roots (O T : Finset ℕ) (L : ℕ → ℕ) (smooth mers : ℚ)
   exact hTbound.trans (mul_le_mul_of_nonneg_left hRcap
     (Finset.prod_nonneg (fun p hp => (bw_pos (hL p hp)).le)))
 
-/-- Bound the contribution of at most this many distinct roots in one valuation class,
+/-  Bound the contribution of at most this many distinct roots in one valuation class,
 using its smallest eligible candidate values and a common bound for the rest. -/
 def rootCap (floor : ℕ) : ℕ → List ℕ → ℚ
   | 0, _ => 1
   | b+1, [] => BW floor ^ (b+1)
   | b+1, y::ys => BW y * rootCap floor b ys
-
-private theorem rootCap_one {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ)
-    (he : ∀ p ∈ es, 2 ≤ p) : 1 ≤ rootCap floor b es := by
-  induction b generalizing es with
-  | zero => simp [rootCap]
-  | succ b ih =>
-    cases es with
-    | nil => exact one_le_pow₀ (bw_ge hf)
-    | cons y ys =>
-      exact one_le_mul_of_one_le_of_one_le (bw_ge (he y (by simp)))
-        (ih ys (fun p hp => he p (by simp [hp])))
-
-theorem rootCap_sound {floor : ℕ} (hf : 2 ≤ floor) (b : ℕ) (es : List ℕ) (R : Finset ℕ)
-    (he : ∀ p ∈ es, 2 ≤ p ∧ p ≤ floor) (horder : es.Pairwise (· ≤ ·))
-    (hcard : R.card ≤ b) (hcover : ∀ p ∈ R, p ∈ es ∨ floor ≤ p) :
-    ∏ p ∈ R, BW p ≤ rootCap floor b es := by
-  classical
-  induction b generalizing es R with
-  | zero =>
-    have hr : R = ∅ := Finset.card_eq_zero.mp (by omega)
-    simp [hr,rootCap]
-  | succ b ih =>
-    cases es with
-    | nil =>
-      apply prod_le_pow_of_card (bw_ge hf) _ hcard
-      intro q hq
-      have hh : floor ≤ q := by simpa using hcover q hq
-      exact ⟨(bw_pos (hf.trans hh)).le, B_anti hf hh⟩
-    | cons y ys =>
-      have hy := he y (by simp)
-      have hys : ∀ t ∈ ys, 2 ≤ t ∧ t ≤ floor := fun t ht => he t (by simp [ht])
-      obtain ⟨hord,htail⟩ := List.pairwise_cons.mp horder
-      by_cases hnon : R.Nonempty
-      · obtain ⟨q,hq,hpick⟩ : ∃ q ∈ R, y ∈ R → q = y := by
-          by_cases h : y ∈ R
-          · exact ⟨y,h,fun _ => rfl⟩
-          · obtain ⟨q,hq⟩ := hnon
-            exact ⟨q,hq,fun hyR => (h hyR).elim⟩
-        have hyq : y ≤ q := by
-          rcases hcover q hq with h | hfar
-          · rcases List.mem_cons.mp h with eq | ht
-            · exact le_of_eq eq.symm
-            · exact hord _ ht
-          · exact hy.2.trans hfar
-        have hnext := ih ys (R.erase q) hys htail (by
-          rw [Finset.card_erase_of_mem hq]; omega) (by
-          intro p hp
-          obtain ⟨hne,hpr⟩ := Finset.mem_erase.mp hp
-          rcases hcover p hpr with hi | hfar
-          · rcases List.mem_cons.mp hi with hy' | ht
-            · subst p
-              exact (hne (hpick hpr).symm).elim
-            · exact Or.inl ht
-          · exact Or.inr hfar)
-        rw [← Finset.mul_prod_erase R BW hq]
-        apply mul_le_mul (B_anti hy.1 hyq) hnext _ (bw_pos hy.1).le
-        apply Finset.prod_nonneg
-        intro p hp
-        rcases hcover p (Finset.mem_of_mem_erase hp) with hh | hh
-        · exact (bw_pos (he p hh).1).le
-        · exact (bw_pos (hf.trans hh)).le
-      · have hr : R = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnon
-        rw [hr, Finset.prod_empty]
-        exact rootCap_one hf _ _ fun p hp => (he p hp).1
-
 
 end ElevenForest
 
@@ -1459,12 +1246,27 @@ theorem extended_sound {p : Nat} (yes : extended p=true) : ¬p.Prime := by
   intro prime
   have eq := (prime.dvd_iff_eq (by omega : p.gcd extraWheel≠1)).mp (Nat.gcd_dvd_left p extraWheel)
   omega
+/-  These divisors come from the archived factor witnesses. A strict proper gcd
+    certifies compositeness for every input. -/
+def storedFactors : Nat := 0x33255af2142372201ef3b5b982864fc648c7fc1421a2a7fd1ff06a80d5b4fa62e888c79468656673ea7f4beaaba25ebca8bc0c4343d1870c48b29173b5132b83860eb480d4c6e4ba5f37e65413a5394d62eec21d35136bd4c92c57f484db8bc16b9c03173f0f6f68c1224f7aa6ca4fd26e69806e7e74a6701902345d63e4adaff57007fc4e9bc96f6f811d96fde50663be45d2d3b86e06f7f9dc25b4e8e101193297c4805757ed454d619cef19fe3e185cbccfeac216de107ee6b34d7a44ac45d12e9effc39d8beb0c67064ce3545b255ede6354fbe6b8a916a86ce7168bc1027c6955085630a553efb8b80fbc46fddf85ec2e7b7891aab0fd6afae1b038f11ddf9343e06f35b1fa6c1d6d3b6e1fa8ee3a28fb4496e890ae0f164fe57e131222c6b8aa6efe7a7151cb9ce953e53ce07c14205d3c8e5db80503377190e0cb3ffe61d1570a571f932ec6b69394f96e1992d622d74bf6c9680c97a97ab6adf7133ca8c421b5de7802bb6703841a025f15522d4aa63b7eac73def498952b4ab73cd90b3e7640aab4912e54e5855605d554b66976323f35cce8ea0ee52fe91f314c7eb7eef789e949f093c6437889cbef4388a0637a1beff20d053d2a4a023b6c722a318b8d37902bedab8640a747570aa7c35a7eec7c04eec50df77d8e2031065776ad6bc9b03ea99ce7ce5313f2df53089d5aea4ea6ab2b5a7d92cb6903745e8d52de9e65db2f21ffc0070386b7c3ceff3c80bdf3cc88a381bbd3c74122cfe424c37c3c833587892a78cb9c426e84029a888a7f1e2e8416dd1b95a67a1c7c6551ebf6ba798f4aa3fc46b470e41d584dfb780af5f85422d7c60cfb48d45813fa760ad5f34067376fedfce91fef7393955a2163dbfa67cf02de7d662dfb4341c70f0022a722b1e4f52628a90364eae97e0bb0ad42086f96254475202fad074ca73ea85a74159fd8a595d20baf86fd3a351813accfdfe33d9c7997abc18b977a0c146d8da418af9edfc8483fe6693756118d5200607a92b1d77145852023d6f714dc71f3ef6646b510fbb2cad354aa304c6dc9690c9a3216c0be8e40d311608bc9b55d2c37ab8bcecb765734134f8346a719e2b9d9a068f7a67bfe8ce967f1c437c48baa1aff7b33dc5b08d17ae276a19f6175c730b3ecce60110f79fec0f43b17874a9cdd71003f816c27fe901d7ca2afef5c533c306e465ea9de16cc589ac2e6ac9d599c2a1b19baa228bada0323294535f47dcc6093ab15f3ea5ded7840ef3811235e1d9eb8162369d6939d4168f0125c34231d2cf33bc12fcf0925c26e804778df19b9f045ce3087a52b9cc558a617d24ecfd28b9171860b9e6b144446b3a74f06b0275b653352e8b704d84f28e6ce7401693aa032cdf3c5837de2ddc949b257215dd35eb5e0a67050e8c6d8cfa565f40491b980a05b9aba5a17e63478a98c65b82244d7dc60d69cdba29ee17b1410fa5239274217972e24879756e8f2a7d2d8465daf1ca82e146738ed9036b16ee1f11de43eec727493cc7a8b0f0b46c1597907213426e84e5c64bb5e2af7b5a2117d47fa2ada7dfb6131013ff3e681e0253b8b31dbb6c6f50e041f063946a71a3514d43d04fb4d80e97e0ad09b8ac80def916e9fd8917b6096f416b67211ef2fcb011bea662e974c8bde511564c226ce2c321e9f7234d6c900ec9d7207fc30371cc19170cb5d2b8bda60aaa8ce3dc213d26c32f45a024ec3ec78fabaa4cdd07868ec29c9db71c947c541845c1e792a4ce0d5e01defc949abdf0d0e622ab91792b9fd2f60e9fa8a3b1537e06e651cd7af2e0f98485c768b9ad25b4927238f9b020d2bd1643c897ed74befcea5d13fea885a57c191aaaf1abb675920a74d741b3d22e0377483de539ec59e3bace15b7a11efdc80b24189ce42326cee5508660ff8c6ddf289a14167fa238f65f0730e233aba431744b546648905c2de6dd5c45000537e408ad3b700b0b7a14163c83c4d2e913b95646ba066d9b9b0036f1187aeccde438e9d1806d25c324d73252b62cd861a60f424c96eb97f9cff3d54fc95a5554fb57f2c5b20dec122919f0c16b85ef8f6d642c4ae7df5169df3d2ad427fea8691330e742dce494edc5dc5c5dadaeb131babe2210898e311fd16ed0a209353eb2ad5885a2e8f82735fddca1745d67a69e8acc24d13a152d16fefdf9e8341173f25bba5113144b0d66b49c5492d2109105637a5f019a9acea435cc9daca2913a3e200fa16fe56cdbe008940389fe2776dac7110dc04573d8c3b43fee0d4557d051908b6ba694e1f5bc5f2d19076d471847dc6443b0a2315df74bc6925c29a59490f115230e352c6cc23117d454389fc3ded238d5af8e57e710aefac58a8d198986f5ce17b0fd9e0d5390bcbfa33c6748be04d2159943be8ac56f718f8471aa9edb2f600e2220f5a992f559acdcc1140c9ee2c53ce8e74a2fc36956fcd0a06b8e3583bed804904166330702752c1e1763e72513c61357a0586f3bb3b05373b65878b170abae193cdb79f2987686669fd3dd3a5a9996a35770473f2b475d3b8b1d7ee9f4761be5b1afeb54e42f0c4c6337c06561512351c8c7c35a6e4484dde92f68679a55de5b42e9cc81af369d6a71299a9f4e8a07e2d61a4825585ab8d16521675dae8be541798caf6d9cb3d1ff6fd629c2be244a059fc1c6a32251c4f6f85719c23a10ec055fd46706cc79b09b3ba29eba271
+
+def hasFactor (p : Nat) : Bool :=
+  let d := p.gcd storedFactors
+  decide (1 < d ∧ d < p)
+
+theorem hasFactor_sound {p : Nat} (h : hasFactor p = true) : ¬ p.Prime := by
+  obtain ⟨large,small⟩ := of_decide_eq_true h
+  intro hp
+  have eq := (hp.dvd_iff_eq (by omega : p.gcd storedFactors ≠ 1)).mp (Nat.gcd_dvd_left p storedFactors)
+  omega
 end PP77Admissibility
 
 def excludesComposite (p : Nat) : Bool :=
   if PP77Admissibility.trial p then true else
   if PP77Admissibility.keep p then false else
-  PP77Admissibility.extended p || Core243Event.fermatReject 128 p 2 || Core243Event.fermatReject 128 p 3
+  if PP77Admissibility.extended p then true else
+  if PP77Admissibility.hasFactor p then true else
+  Core243Event.fermatReject 32 p 2 || Core243Event.fermatReject 32 p 3
 
 theorem excludesComposite_sound {p : Nat} (h : excludesComposite p=true) : ¬p.Prime := by
   unfold excludesComposite at h
@@ -1472,11 +1274,12 @@ theorem excludesComposite_sound {p : Nat} (h : excludesComposite p=true) : ¬p.P
   · exact PP77Admissibility.trial_sound (by assumption)
   · split at h
     · cases h
-    · simp only [Bool.or_eq_true] at h
-      rcases h with (ha|hb)|hc
-      · exact PP77Admissibility.extended_sound ha
-      · exact Core243Event.fermatReject_sound hb
-      · exact Core243Event.fermatReject_sound hc
+    · split at h
+      · exact PP77Admissibility.extended_sound (by assumption)
+      · split at h
+        · exact PP77Admissibility.hasFactor_sound (by assumption)
+        · rcases Bool.or_eq_true_iff.mp h with h | h <;> exact Core243Event.fermatReject_sound h
+
 
 def choices (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
   let ps := Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes
@@ -1630,31 +1433,7 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-def fixedPresent : Finset ℕ := {5,7,11,17,19,37,43,67,83,257,331,661}
-def fixedAbsent : Finset ℕ := insert 23 (insert 31 fixedPresent)
-
-theorem present_exclusions {T : Finset ℕ} (h : InitialPrime T) :
-    Disjoint fixedPresent (T.erase 37) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have hx := (h p (mem_of_mem_erase hs)).2.2
-  have n37 := (mem_erase.mp hs).1
-  simp only [fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
-theorem absent_exclusions {T : Finset ℕ} (h : InitialPrime T) (no37 : 37∉T) :
-    Disjoint fixedAbsent ((T.erase 23).erase 31) := by
-  apply Finset.disjoint_left.mpr
-  intro p fixed hs
-  have ht := mem_of_mem_erase (mem_of_mem_erase hs)
-  have hx := (h p ht).2.2
-  have n31 := (mem_erase.mp hs).1
-  have n23 := (mem_erase.mp (mem_of_mem_erase hs)).1
-  have n37 : p≠37 := fun e => no37 (e ▸ ht)
-  simp only [fixedAbsent,fixedPresent,mem_insert,mem_singleton,not_or] at fixed hx
-  tauto
-
-/-- Every genuine state with positive gap has a genuine next choice. It passes the
+/-  Every genuine state with positive gap has a genuine next choice. It passes the
 interval, fixed-prime, exact partition, factorization, and exact-division tests.
 The final conjunct preserves the lower endpoint for the recursive call. -/
 theorem next_choice {a z b H first : ℕ} {O S fixed : Finset ℕ} (state : State a z b O S)
@@ -1687,7 +1466,7 @@ end OMA.ElevenPartitionBridge
 namespace OMA.ElevenPartitionBridge
 open Finset
 
-/-- The finite supplier list contains the least genuine remaining prime.
+/-  The finite supplier list contains the least genuine remaining prime.
 The list may use any duplicate-free enumeration of the open set. -/
 theorem mem_candidates {a z b p lo hi K : ℕ} {O S : Finset ℕ}
     (state : State a z b O S) (hp : p∈S) (least : ∀q∈S,p≤q)
@@ -1714,7 +1493,7 @@ theorem mem_candidates {a z b p lo hi K : ℕ} {O S : Finset ℕ}
   apply Core243Event.candidate_of_form choose positive two max2 max3 (by omega) high
   simpa only [oddPart,mul_assoc,prodEq] using shape
 
-/-- Interface for a finite certificate at the C++ floor and horizon. A
+/-  Interface for a finite certificate at the C++ floor and horizon. A
 genuine successor survives fixed-prime exclusions, has a valid updated state,
 and gives the lower endpoint for the next recursive call. -/
 theorem next_listed {a z b H first K lo hi : ℕ} {O S fixed : Finset ℕ}
@@ -1756,142 +1535,18 @@ deriving DecidableEq
 def entry (p : ℕ) : Entry := ⟨p,cost p,used p⟩
 def ordered (es : List Entry) := es.Pairwise fun e f => e.p ≤ f.p
 
-/-- Sorting and interval facts plus completeness only for future primes with no future child. -/
+/-  Sorting and interval facts plus completeness only for future primes with no future child. -/
 structure Catalog (O S : Finset ℕ) (es : List Entry) (C : ℕ) : Prop where
   order : ordered es
   bounds : ∀ e∈es, 2≤e.p ∧ e.p≤C
   cover : ∀ p∈S, p≤C → used p ⊆ O → entry p ∈ es
-
-def supplier (es : List Entry) (r m C : ℕ) :=
-  let default := max (2*r-1) (C+1)
-  let found := ((es.find? (fun e => decide (r∈e.spent))).map Entry.p).getD default
-  min (2*r*m-1) (min default found)
 
 def smoothList (es : List Entry) (j : ℕ) :=
   (es.filter fun e => decide (e.spent=∅ ∧ e.j=j)).map Entry.p
 
 def smoothFloor (C j : ℕ) := max (C+1) (2*3^j-1)
 
-def remainingWeight (es : List Entry) (O : Finset ℕ) (n : ℕ → ℕ) (m C : ℕ) : ℚ :=
-  (∏r∈O, BW (supplier es r m C)) *
-    ((∏j∈Icc 1 5, rootCap (smoothFloor C j) (n j) (smoothList es j)) *
-      (Core243Large.mtDynamic (m-1)).val)
-
-private theorem first_match {es : List Entry} {pred : Entry → Bool} (ord : ordered es)
-    {e : Entry} (mem : e∈es) (yes : pred e = true) :
-    ∃ f, es.find? pred = some f ∧ f.p≤e.p := by
-  induction es with
-  | nil => simp at mem
-  | cons a es ih =>
-    obtain ⟨head,tail⟩ := List.pairwise_cons.mp ord
-    by_cases hit : pred a = true
-    · refine ⟨a,by simp [List.find?,hit],?_⟩
-      rcases List.mem_cons.mp mem with rfl|h
-      · exact le_rfl
-      · exact head _ h
-    · have af : pred a = false := Bool.eq_false_iff.mpr hit
-      have m : e∈es := (List.mem_cons.mp mem).resolve_left (fun he => hit (he ▸ yes))
-      obtain ⟨f,hf,bound⟩ := ih tail m
-      exact ⟨f,by simpa [List.find?,af] using hf,bound⟩
-
-theorem supplier_two {O S : Finset ℕ} {es : List Entry} {C r m : ℕ}
-    (cat : Catalog O S es C) (hr : 5 ≤ r) (hm : 2 ≤ m) : 2 ≤ supplier es r m C := by
-  have mul : 2*r*2≤2*r*m := Nat.mul_le_mul_left _ hm
-  have d : 2 ≤ max (2*r-1) (C+1) := (show 2≤2*r-1 by omega).trans (le_max_left _ _)
-  unfold supplier
-  apply le_min (by omega)
-  apply le_min d
-  cases he : es.find? (fun e => decide (r∈e.spent)) with
-  | none => exact d
-  | some e => exact (cat.bounds _ (List.mem_of_find?_eq_some he)).1
-
-private theorem supplier_le {a z b : ℕ} {O S : Finset ℕ} {es : List Entry} {C m : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (low : ∀ q∈S,m≤q)
-    {r p : ℕ} (hr : r∈O) (hp : p∈S) (dv : r∣p+1) : supplier es r m C ≤ p := by
-  obtain ⟨rpr,r5⟩ := st.old _ hr
-  obtain ⟨ppr,p5⟩ := st.future _ hp
-  have step := two_mul_le rpr (by omega) ppr (by omega) dv
-  unfold supplier
-  by_cases hi : p≤C
-  · by_cases old : used p⊆O
-    · have yes : (decide (r∈(entry p).spent)) = true :=
-        decide_eq_true (used_iff.mpr ⟨rpr,by omega,by omega,dv⟩)
-      obtain ⟨f,hf,le⟩ := first_match (pred:=fun e => decide (r∈e.spent)) cat.order
-        (cat.cover _ hp hi old) yes
-      rw [hf]
-      exact (min_le_right _ _).trans ((min_le_right _ _).trans le)
-    · obtain ⟨c,hc,hn⟩ := Finset.not_subset.mp old
-      obtain ⟨pr,c2,c3,dc⟩ := used_iff.mp hc
-      have cS := (mem_union.mp ((graph st).1 _ hp _ pr c2 c3 dc)).resolve_left hn
-      have rc : r≠c := fun e => hn (e ▸ hr)
-      have tr := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
-      have tc := (Nat.coprime_primes Nat.prime_two pr).mpr (by omega)
-      have rc' := (Nat.coprime_primes rpr pr).mpr rc
-      have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-      have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-      have both : 2*r*c ∣ p+1 := (Nat.coprime_mul_iff_left.mpr ⟨tc,rc'⟩).mul_dvd_of_dvd_of_dvd
-        (tr.mul_dvd_of_dvd_of_dvd even dv) dc
-      have size := (Nat.mul_le_mul_left (2*r) (low _ cS)).trans (Nat.le_of_dvd (by omega) both)
-      exact (min_le_left _ _).trans (by omega)
-  · exact (min_le_right _ _).trans ((min_le_left _ _).trans (max_le (by omega) (by omega)))
-
-private theorem smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
-  rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
-private theorem smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
-    (small : ∀p∈S,cost p≤5) (sub : R⊆S)
-    (smooth : ∀p∈R, 3∣p+1 ∧ ∃ k j : ℕ, p+1=2^k*3^j) :
-    (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
-  classical
-  have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
-  · intro j hj
-    apply Finset.prod_nonneg
-    intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
-    unfold BW
-    apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
-  · intro j hj
-    apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
-    · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
-      intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
-    · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
-      obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := smooth_empty shape
-      by_cases hi : p≤C
-      · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
-        simp [entry,empty,hj']
-      · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
-        have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
-        have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
-        have bound := Nat.mul_le_mul_right (3^j) two
-        exact max_le (by omega) (by omega)
-
-/-- The smallest retained entry is a lower bound for every future prime: the actual
+/-  The smallest retained entry is a lower bound for every future prime: the actual
 least prime has only old children and the global horizon places it in the catalog. -/
 theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entry} {C : ℕ}
     (st : State a z b O S) (cat : Catalog O S (e::es) C) (within : ∃p∈S,p≤C) :
@@ -1908,29 +1563,8 @@ theorem first_lower {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entr
     · exact (List.pairwise_cons.mp cat.order).1 _ mem
   exact fun q hq => eu.trans (least _ hq)
 
-/-- The exact three factors in the C++ per-node comparison, with the real multiplicities,
+/-  The exact three factors in the C++ per-node comparison, with the real multiplicities,
 including missing recipients and suppliers beyond the horizon. -/
-theorem remainingWeight_sound {a z b : ℕ} {O S : Finset ℕ} {e : Entry} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S (e::es) C) (small : ∀q∈S,cost q≤5)
-    (within : ∃p∈S,p≤C) :
-    (∏p∈S, AW p) ≤ remainingWeight (e::es) O (count S) e.p C := by
-  classical
-  have low := first_lower st cat within
-  have bounds := cat.bounds e (by simp)
-  have g := graph st
-  apply weight_by_roots O S _ _ _ st.old st.future st.disjoint g.1 g.2.1
-  · intro r hr
-    exact supplier_two cat (st.old _ hr).2 bounds.1
-  · intro r hr p hp hv
-    exact supplier_le st cat low hr hp hv
-  · intro R sub h
-    exact smooth_bound st cat (by omega) small sub h
-  · intro R sub h
-    apply Core243Large.mersenne_dynamic (e.p-1) R (fun p hp => (st.future _ (sub hp)).1) h
-    intro p hp
-    have := low p (sub hp)
-    omega
-
 end OMA.ElevenRemainingWeight
 
 /- Equality of the executable per-node rational weight and the graph bound. -/
@@ -1944,75 +1578,6 @@ def tag (s : Node) (p : ℕ) : E :=
   ⟨p,valuation 3 128 (p+1),(s.openPrimes.filter (fun r => (p+1)%r==0)).toFinset⟩
 
 def val (v : Ratio) : ℚ := (v.numerator:ℚ)/v.denominator
-def frac (v : Ratio) : Core243Large.Frac := ⟨v.numerator,v.denominator⟩
-
-private theorem inc_val (v : Ratio) {p : ℕ} (hp : 1≤p) :
-    val (includePath v p)=val v * BW p := by
-  simp [val,includePath,BW,Nat.cast_sub hp,div_mul_div_comm]
-
-private theorem fold_factor {α : Type} (xs : List α) (step : Ratio → α → Ratio) (f : α → ℚ)
-    (h : ∀v,∀x∈xs,val (step v x)=val v*f x) (v : Ratio) :
-    val (xs.foldl step v)=val v*(xs.map f).prod := by
-  induction xs generalizing v with
-  | nil => simp
-  | cons x xs ih =>
-    rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
-    simp [mul_assoc]
-
-private theorem tail_frac (first : ℕ) (hfirst : 1≤first) :
-    frac (mersenneTail first)=Core243Large.mtDynamic (first-1) := by
-  let start : Ratio := ⟨2^60,2^60-1⟩
-  have same (l : List ℕ) (v : Ratio) :
-      frac ((l.filter (fun p => decide (first≤p))).foldl includePath v) =
-      l.foldl (fun acc p => acc.mul (if first-1<p then Core243Large.bWeight p else ⟨1,1⟩))
-        (frac v) := by
-    induction l generalizing v with
-    | nil => rfl
-    | cons p l ih =>
-      by_cases yes : first≤p
-      · have pos : first-1<p := by omega
-        simp only [List.filter_cons,decide_eq_true yes,ite_true,List.foldl_cons,if_pos pos]
-        exact ih (includePath v p)
-      · have neg : ¬first-1<p := by omega
-        simpa [List.filter_cons,yes,neg,Core243Large.Frac.mul,frac] using ih v
-  by_cases big : first>2305843009213693951
-  · have test : ¬first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_pos big,Core243Large.mtDynamic,if_neg test]
-    simp [frac,Core243Large.dyadicCeiling,
-      show first-1+1=first by omega]
-  · have test : first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_neg big,Core243Large.mtDynamic,if_pos test]
-    exact same mersennes start
-
-private theorem smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
-    ElevenRemainingWeight.smoothList (xs.map (tag s)) j = smoothList xs s.openPrimes j := by
-  simp only [ElevenRemainingWeight.smoothList,List.filter_map,List.map_map]
-  change (List.map id _)=_
-  rw [List.map_id]
-  apply List.filter_congr
-  intro p hp
-  simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
-  apply Bool.eq_iff_iff.mpr
-  simp [List.any_eq_false, and_comm]
-
-private theorem slot_tags (xs : List ℕ) (s : Node) {r first hi : ℕ}
-    (hr : r∈s.openPrimes) (bounded : ∀p∈xs,p≤hi) :
-    ElevenRemainingWeight.supplier (xs.map (tag s)) r first hi = slotFloor xs first hi r := by
-  unfold ElevenRemainingWeight.supplier slotFloor
-  rw [List.find?_map]
-  have same : (fun e : E => decide (r∈e.spent)) ∘ tag s =
-      (fun p => (p+1)%r==0) := by
-    funext p
-    apply Bool.eq_iff_iff.mpr
-    simp [tag,hr]
-  rw [same]
-  cases h : xs.find? (fun p => (p+1)%r==0) with
-  | none => simp [min_comm]
-  | some p =>
-    have b := bounded _ (List.mem_of_find?_eq_some h)
-    have le : p ≤ max (2*r-1) (hi+1) := b.trans ((Nat.le_succ _).trans (le_max_right _ _))
-    simp [tag,min_eq_right le,min_comm]
-
 private theorem cap_take (f n : ℕ) (l : List ℕ) :
     ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
   induction n generalizing l with
@@ -2021,80 +1586,6 @@ private theorem cap_take (f n : ℕ) (l : List ℕ) :
     cases l with
     | nil => simp [rootCap]
     | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
-
-private theorem smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
-    val (smoothCap xs s hi v j) = val v *
-      rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
-  let n := s.parts.count j
-  let l := smoothList xs s.openPrimes j
-  let f := ElevenRemainingWeight.smoothFloor hi j
-  have fl : 1≤f := (show 1≤hi+1 by omega).trans (le_max_left _ _)
-  by_cases zero : n=0
-  · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
-  · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
-    change val ((List.replicate (n-(l.take n).length) f).foldl includePath
-      ((l.take n).foldl includePath v)) = val v * rootCap f n l
-    rw [fold_factor _ includePath BW (by
-      intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
-      exact inc_val a (eq ▸ fl))]
-    rw [fold_factor _ includePath BW (by
-      intro a p hp
-      have mem := List.mem_of_mem_take hp
-      exact inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
-    rw [List.map_replicate,List.prod_replicate,mul_assoc,cap_take]
-
-private theorem cap_value {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j) :
-    val (cap (h::t) s h C)=ElevenRemainingWeight.remainingWeight
-      ((h::t).map (tag s)) O (count S) h C := by
-  let xs := h::t
-  let rs := xs.map (tag s)
-  have bounds (p : ℕ) (hp : p∈xs) : 2≤p ∧ p≤C :=
-    cat.bounds _ (List.mem_map_of_mem (f:=tag s) hp)
-  have hh := bounds h (by simp [xs])
-  have floors (r : ℕ) (hr : r∈s.openPrimes) :
-      2 ≤ ElevenRemainingWeight.supplier rs r h C := by
-    have ho : r∈O := rep ▸ List.mem_toFinset.mpr hr
-    exact ElevenRemainingWeight.supplier_two cat (st.old _ ho).2 hh.1
-  let slot := fun r => ElevenRemainingWeight.supplier rs r h C
-  let smooth := fun j => rootCap (ElevenRemainingWeight.smoothFloor C j) (count S j)
-      (ElevenRemainingWeight.smoothList rs j)
-  have jset : ([1,2,3,4,5]:List ℕ).toFinset = Icc 1 5 := by decide
-  have proveJ (j : ℕ) (hj : j∈([1,2,3,4,5]:List ℕ)) (v : Ratio) :
-      val (smoothCap xs s C v j) = val v * smooth j := by
-    have jmem : j∈Icc 1 5 := jset ▸ List.mem_toFinset.mpr hj
-    rw [smooth_value xs s C j v (fun p hp => (bounds _ hp).1) (by omega)]
-    simp only [smooth,rs,smooth_tags,parts j jmem]
-  have jint := List.prod_toFinset smooth (l:=[1,2,3,4,5]) (by decide)
-  rw [jset] at jint
-  have sint := List.prod_toFinset (fun r => BW (slot r)) nd
-  rw [rep] at sint
-  unfold cap
-  rw [fold_factor _ (smoothCap xs s C) smooth (fun v j hj => proveJ _ hj v),←jint]
-  rw [fold_factor _ _ (fun r => BW (slot r)) (by
-    intro v r hr
-    rw [←slot_tags xs s hr (fun p hp => (bounds _ hp).2)]
-    exact inc_val _ ((by decide : 1≤2).trans (floors _ hr))),←sint]
-  have mt := congrArg Core243Large.Frac.val (tail_frac h ((by decide : 1≤2).trans hh.1))
-  change val (mersenneTail h)=_ at mt
-  rw [mt]
-  unfold ElevenRemainingWeight.remainingWeight
-  change _ = (∏r∈O,BW (slot r))*((∏j∈Icc 1 5,smooth j)*_)
-  ring
-
-theorem cap_sound {a z b : ℕ} {O S : Finset ℕ} {s : Node} {h : ℕ} {t : List ℕ} {C : ℕ}
-    (st : State a z b O S) (cat : Cata O S ((h::t).map (tag s)) C)
-    (nd : s.openPrimes.Nodup) (rep : s.openPrimes.toFinset=O)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (small : ∀p∈S,cost p≤5) (within : ∃p∈S,p≤C) :
-    (∏p∈S,AW p) ≤ val (cap (h::t) s h C) := by
-  rw [cap_value st cat nd rep parts]
-  exact ElevenRemainingWeight.remainingWeight_sound st cat small within
 
 end OMA.ElevenReplayCap
 
@@ -2162,33 +1653,13 @@ theorem choices_catalog {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finse
     rw [←true_tag st short old]
     exact List.mem_map_of_mem (survives p hp (old_shape st nd hp old (lower _ hp) hhi limit) short)
 
-theorem choices_cap_cross {present : Bool} {a z lo hi : ℕ} {s : Node} {S : Finset ℕ}
-    {h : ℕ} {t : List ℕ} (st : State a z s.parts.sum s.openPrimes.toFinset S)
-    (nd : s.openPrimes.Nodup) (lo2 : 2≤lo) (lower : ∀p∈S,lo≤p)
-    (limit : hi+1<2^128) (within : ∃p∈S,p≤hi) (small : ∀p∈S,cost p≤5)
-    (parts : ∀j∈Icc 1 5,s.parts.count j=count S j)
-    (survives : ∀p∈S,p∈Core243Event.candidates 128 s.parts.sum (lo-1) hi s.openPrimes →
-      p+1<2^128 → p∈choices present s lo hi) (head : choices present s lo hi=h::t) :
-    let v := cap (h::t) s h hi
-    (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator := by
-  let v := cap (h::t) s h hi
-  have cat := choices_catalog st nd lo2 lower limit survives
-  rw [head] at cat
-  have bound := cap_sound st cat nd rfl parts small within
-  change (∏p∈S,AW p) ≤ (v.numerator:ℚ)/v.denominator at bound
-  change (v.denominator:ℚ)*(∏p∈S,AW p) ≤ v.numerator
-  by_cases zero : v.denominator=0
-  · simp [zero]
-  · have pos : (0:ℚ)<v.denominator := by exact_mod_cast Nat.pos_of_ne_zero zero
-    simpa only [mul_comm] using (le_div_iff₀ pos).mp bound
-
 end OMA.ElevenReplayCap
 
 /- Soundness of the exact integer replay for the exponent-eleven balance. -/
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
 
-/-- Connect the executable node to the actual finite set of unexpanded primes. -/
+/-  Connect the executable node to the actual finite set of unexpanded primes. -/
 structure Realizes (present : Bool) (a : ℕ) (s : Node) (S : Finset ℕ) : Prop where
   state : State a s.twos s.parts.sum s.openPrimes.toFinset S
   den : s.denominator = denominator s.parts.sum s.openPrimes.toFinset
@@ -2289,17 +1760,8 @@ end OMA.ElevenReplaySound
 namespace OMA.ElevenReplaySound
 open Finset ElevenCensusReplay ElevenPartitionBridge
 
-/-- The only analytic pruning input to the recursive soundness theorem.
+/-  The only analytic pruning input to the recursive soundness theorem.
 The cap ratio is cross-multiplied to allow a zero denominator. -/
-def CapSound : Prop :=
-  ∀ {present : Bool} {a : ℕ} {s : Node} {S : Finset ℕ} {first : ℕ} {rest : List ℕ},
-    Realizes present a s S → 262≤a →
-    2^s.twos<2*s.denominator → 2^s.twos<threshold*(2*s.denominator-2^s.twos) →
-    ceiling s+1<2^128 → floor s≤ceiling s →
-    choices present s (floor s) (ceiling s)=first::rest →
-    let v := cap (first::rest) s first (ceiling s)
-    (v.denominator:ℚ)*(∏p∈S,ElevenForest.AW p) ≤ v.numerator
-
 private theorem erase_sum {present a s S p} (r : Realizes present a s S) (hp : p∈S) :
     (s.parts.erase (cost p)).sum = s.parts.sum-cost p := by
   by_cases z : cost p=0
@@ -2399,65 +1861,9 @@ theorem below_two {present a s S} (r : Realizes present a s S) (ha : 262≤a) :
 
 end OMA.ElevenReplaySound
 
-/-! A faster rational upper bound for each of the four remaining distributions. -/
+/-  A faster rational upper bound for each of the four remaining distributions. -/
 namespace OMA.ElevenRemainingWeight
 open Finset ElevenForest ElevenPartitionBridge
-private theorem rapid_smooth_empty {p k j : ℕ} (h : p+1=2^k*3^j) : used p=∅ := by
-  apply Finset.eq_empty_iff_forall_notMem.mpr
-  intro c hc
-  obtain ⟨pr,c2,c3,dv⟩ := used_iff.mp hc
-  rw [h] at dv
-  rcases pr.dvd_mul.mp dv with d|d
-  · exact c2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow d))
-  · exact c3 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_three).mp (pr.dvd_of_dvd_pow d))
-
-private theorem rapid_smooth_bound {a z b : ℕ} {O S R : Finset ℕ} {es : List Entry} {C : ℕ}
-    (st : State a z b O S) (cat : Catalog O S es C) (C1 : 1≤C)
-    (small : ∀p∈S,cost p≤5) (sub : R⊆S)
-    (smooth : ∀p∈R, 3∣p+1 ∧ ∃ k j : ℕ, p+1=2^k*3^j) :
-    (∏p∈R,BW p) ≤ ∏j∈Icc 1 5, rootCap (smoothFloor C j) (count S j) (smoothList es j) := by
-  classical
-  have maps (p : ℕ) (hp : p∈R) : cost p∈Icc 1 5 :=
-    mem_Icc.mpr ⟨Nat.prime_three.factorization_pos_of_dvd (by omega) (smooth _ hp).1,small _ (sub hp)⟩
-  rw [← Finset.prod_fiberwise_of_maps_to maps BW]
-  apply Finset.prod_le_prod
-  · intro j hj
-    apply Finset.prod_nonneg
-    intro p hp
-    obtain ⟨_,p5⟩ := st.future _ (sub (mem_filter.mp hp).1)
-    unfold BW
-    apply div_nonneg (by positivity)
-    exact sub_nonneg.mpr (by exact_mod_cast (show 1≤p by omega))
-  · intro j hj
-    apply rootCap_sound (floor:=smoothFloor C j) ((by omega : 2≤C+1).trans (le_max_left _ _))
-    · intro p hp
-      obtain ⟨e,he,rfl⟩ := List.mem_map.mp hp
-      have hh := cat.bounds _ (List.mem_filter.mp he).1
-      exact ⟨hh.1,hh.2.trans ((Nat.le_succ C).trans (le_max_left _ _))⟩
-    · exact List.pairwise_map.mpr (cat.order.filter _)
-    · apply Finset.card_le_card
-      intro p hp
-      obtain ⟨hr,eq⟩ := mem_filter.mp hp
-      exact mem_filter.mpr ⟨sub hr,eq⟩
-    · intro p hp
-      obtain ⟨hr,hj'⟩ := mem_filter.mp hp
-      obtain ⟨_,k,t,shape⟩ := smooth _ hr
-      have empty := rapid_smooth_empty shape
-      by_cases hi : p≤C
-      · left
-        apply List.mem_map.mpr
-        refine ⟨entry p,List.mem_filter.mpr ⟨cat.cover _ (sub hr) hi (by simp [empty]),?_⟩,rfl⟩
-        simp [entry,empty,hj']
-      · right
-        have odd := Nat.odd_iff.mp ((st.future p (sub hr)).1.odd_of_ne_two (by have := (st.future p (sub hr)).2; omega))
-        have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-        have twos := Nat.prime_two.factorization_pos_of_dvd (by omega : p+1≠0) even
-        have two : 2≤2^(p+1).factorization 2 := Nat.pow_le_pow_right (n:=2) (by decide) twos
-        have form := candidate_shape ((graph st).2.2 _ (sub hr))
-        rw [empty,Finset.prod_empty,mul_one,hj'] at form
-        have bound := Nat.mul_le_mul_right (3^j) two
-        exact max_le (by omega) (by omega)
-
 end OMA.ElevenRemainingWeight
 namespace OMA.ElevenReplayCap
 open Finset ElevenForest ElevenPartitionBridge ElevenCensusReplay
@@ -2474,31 +1880,6 @@ private theorem rapid_fold_factor {α : Type} (xs : List α) (step : Ratio → �
     rw [List.foldl_cons,ih (fun v y hy => h v y (by simp [hy])),h v x (by simp)]
     simp [mul_assoc]
 
-private theorem rapid_tail_frac (first : ℕ) (hfirst : 1≤first) :
-    frac (mersenneTail first)=Core243Large.mtDynamic (first-1) := by
-  let start : Ratio := ⟨2^60,2^60-1⟩
-  have same (l : List ℕ) (v : Ratio) :
-      frac ((l.filter (fun p => decide (first≤p))).foldl includePath v) =
-      l.foldl (fun acc p => acc.mul (if first-1<p then Core243Large.bWeight p else ⟨1,1⟩))
-        (frac v) := by
-    induction l generalizing v with
-    | nil => rfl
-    | cons p l ih =>
-      by_cases yes : first≤p
-      · have pos : first-1<p := by omega
-        simp only [List.filter_cons,decide_eq_true yes,ite_true,List.foldl_cons,if_pos pos]
-        exact ih (includePath v p)
-      · have neg : ¬first-1<p := by omega
-        simpa [List.filter_cons,yes,neg,Core243Large.Frac.mul,frac] using ih v
-  by_cases big : first>2305843009213693951
-  · have test : ¬first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_pos big,Core243Large.mtDynamic,if_neg test]
-    simp [frac,Core243Large.dyadicCeiling,
-      show first-1+1=first by omega]
-  · have test : first-1<2^61-1 := by norm_num; omega
-    rw [mersenneTail,if_neg big,Core243Large.mtDynamic,if_pos test]
-    exact same mersennes start
-
 private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
     ElevenRemainingWeight.smoothList (xs.map (tag s)) j = smoothList xs s.openPrimes j := by
   simp only [ElevenRemainingWeight.smoothList,List.filter_map,List.map_map]
@@ -2509,39 +1890,6 @@ private theorem rapid_smooth_tags (xs : List ℕ) (s : Node) (j : ℕ) :
   simp only [Function.comp_apply,tag,List.toFinset_eq_empty_iff,List.filter_eq_nil_iff,beq_iff_eq]
   apply Bool.eq_iff_iff.mpr
   simp [List.any_eq_false, and_comm]
-
-private theorem rapid_cap_take (f n : ℕ) (l : List ℕ) :
-    ((l.take n).map BW).prod * BW f^(n-(l.take n).length)=rootCap f n l := by
-  induction n generalizing l with
-  | zero => simp [rootCap]
-  | succ n ih =>
-    cases l with
-    | nil => simp [rootCap]
-    | cons x l => simpa [rootCap,mul_assoc] using congrArg (BW x * ·) (ih l)
-
-private theorem rapid_smooth_value (xs : List ℕ) (s : Node) (hi j : ℕ) (v : Ratio)
-    (bounded : ∀p∈xs,2≤p) (C1 : 1≤hi) :
-    val (smoothCap xs s hi v j) = val v *
-      rootCap (ElevenRemainingWeight.smoothFloor hi j) (s.parts.count j) (smoothList xs s.openPrimes j) := by
-  let n := s.parts.count j
-  let l := smoothList xs s.openPrimes j
-  let f := ElevenRemainingWeight.smoothFloor hi j
-  have fl : 1≤f := (show 1≤hi+1 by omega).trans (le_max_left _ _)
-  by_cases zero : n=0
-  · simp [smoothCap,show s.parts.count j=0 from zero,rootCap]
-  · have nn : (s.parts.count j==0)=false := by simpa [n] using zero
-    simp only [smoothCap,nn,Bool.false_eq_true,if_false]
-    change val ((List.replicate (n-(l.take n).length) f).foldl includePath
-      ((l.take n).foldl includePath v)) = val v * rootCap f n l
-    rw [rapid_fold_factor _ includePath BW (by
-      intro a p hp
-      have eq := (List.mem_replicate.mp hp).2
-      exact rapid_inc_val a (eq ▸ fl))]
-    rw [rapid_fold_factor _ includePath BW (by
-      intro a p hp
-      have mem := List.mem_of_mem_take hp
-      exact rapid_inc_val a ((by decide : 1≤2).trans (bounded _ (List.mem_filter.mp mem).1)))]
-    rw [List.map_replicate,List.prod_replicate,mul_assoc,rapid_cap_take]
 
 end OMA.ElevenReplayCap
 
@@ -2555,157 +1903,23 @@ namespace OMA.ElevenParentRapid
 open Finset ElevenCensusReplay ElevenPartitionBridge ElevenReplaySound ElevenForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
-/-- If some ternary factors remain, any multiplier smaller than 23 is 3-smooth.
+/-  If some ternary factors remain, any multiplier smaller than 23 is 3-smooth.
 When none remain the multiplier is dyadic. -/
 def factors (remaining : Bool) : List Nat :=
   if remaining then [1,2,3,4,6,8,9,12,16,18] else [1,2,4,8,16]
 def parentReject (p : Nat) := (excluded true).contains p || excludesComposite p
-def multFloor (s : Node) (p : Nat) : Nat :=
-  (((factors (!s.parts.isEmpty)).filter (fun k=> !parentReject (2*k*p-1))).foldr min 23)
 def shifted (p t : Nat) := 1 + 2*(t*p-1)/(t+1)
 def enabled (s : Node) : Bool := 23 ≤ s.first && s.openPrimes.all (fun p=>23 ≤ p)
-def effect (s : Node) (p : Nat) : Nat := if enabled s then shifted p (multFloor s p) else p
-
-private theorem factors_ok (remaining : Bool) : ∀ k : Fin 23, k.val=0 ∨ k.val∈factors remaining ∨
-    ∃c : Fin 23, 3 ≤ c.val ∧ c.val.Prime ∧ c.val ∣ k.val ∧ (c.val ≠ 3 ∨ remaining=false) := by
-  cases remaining <;> decide
-
-private theorem default_lo (xs : List Nat) (pos : ∀x∈xs,1 ≤ x) : 1 ≤ xs.foldr min 23 := by
-  induction xs with
-  | nil => decide
-  | cons x xs ih => exact le_min (pos _ (by simp)) (ih (fun y h=>pos _ (by simp [h])))
-private theorem default_hi (xs : List Nat) : xs.foldr min 23  ≤  23 := by
-  induction xs with
-  | nil => decide
-  | cons x xs ih => exact (min_le_right _ _).trans ih
-private theorem item_hi (xs : List Nat) {k} (hk : k∈xs) : xs.foldr min 23  ≤  k := by
-  induction xs with
-  | nil => simp at hk
-  | cons x xs ih =>
-    rcases List.mem_cons.mp hk with rfl|h
-    · exact min_le_left _ _
-    · exact (min_le_right _ _).trans (ih h)
-theorem multi_pos (s : Node) (p : Nat) : 1 ≤ multFloor s p := by
-  apply default_lo
-  intro x hx
-  have h := (List.mem_filter.mp hx).1
-  cases he : (!s.parts.isEmpty) <;> simp [factors,he] at h <;> omega
-
-private theorem mult_max (s : Node) (p : Nat) : multFloor s p ≤ 23 := default_hi _
-private theorem first_le {s : Node} {p k : Nat} (mem : k∈factors (!s.parts.isEmpty))
-    (h : parentReject (2*k*p-1)=false) : multFloor s p ≤ k :=
-  item_hi _ (List.mem_filter.mpr ⟨mem, by simp [h]⟩)
-
-private theorem parent_possible {a s S p} (r : Realizes side a s S) (hp : p∈S) :
-    parentReject p=false := by
-  apply Bool.eq_false_iff.mpr
-  intro h
-  rcases Bool.or_eq_true_iff.mp h with fixed|bad
-  · have incl : (excluded true).toFinset ⊆ (excluded side).toFinset := by cases side <;> decide
-    exact Finset.disjoint_left.mp r.fixed (incl (List.mem_toFinset.mpr (List.contains_iff_mem.mp fixed))) hp
-  · exact excludesComposite_sound bad (r.state.future _ hp).1
-
-theorem edge_mult {a s S r p} (st : Realizes side a s S) (en : enabled s=true)
-    (hr : r∈S) (hp : p∈S) (dv : r∣p+1) : 2*multFloor s r*r  ≤  p+1 := by
-  simp only [enabled,Bool.and_eq_true,List.isEmpty_iff,decide_eq_true_eq,List.all_eq_true] at en
-  obtain ⟨lower,old⟩ := en
-  obtain ⟨rpr,r5⟩ := st.state.future _ hr
-  obtain ⟨ppr,p5⟩ := st.state.future _ hp
-  have odd := Nat.odd_iff.mp (ppr.odd_of_ne_two (by omega))
-  have even : 2∣p+1 := Nat.dvd_of_mod_eq_zero (by omega)
-  have co := (Nat.coprime_primes Nat.prime_two rpr).mpr (by omega)
-  obtain ⟨k,form⟩ := co.mul_dvd_of_dvd_of_dvd even dv
-  have kpos : 0  <  k := by by_contra! no; simp [Nat.eq_zero_of_le_zero no] at form
-  have mult : multFloor s r  ≤  k := by
-    by_cases kbig : 23  ≤  k
-    · exact (mult_max s r).trans kbig
-    rcases factors_ok (!s.parts.isEmpty) ⟨k,by omega⟩ with zer|good|⟨c,lc,prime,dc,ternary⟩
-    · exact False.elim (kpos.ne' zer)
-    · apply first_le good
-      have e : 2*k*r-1=p := by rw [mul_right_comm,←form]; omega
-      rw [e]
-      exact parent_possible st hp
-    · have dp : c.val∣p+1 := form ▸ dvd_trans dc (dvd_mul_left k (2*r))
-      have small := c.isLt
-      by_cases c3 : c.val=3
-      · have none := ternary.resolve_left (fun h => h c3)
-        have zero : s.parts=[] := by
-          cases e : s.parts with
-          | nil => rfl
-          | cons x xs => simp [e] at none
-        rw [c3] at dp
-        have costpos := Nat.prime_three.factorization_pos_of_dvd (by omega : p+1≠0) dp
-        have limit := (Finset.single_le_sum (f:=cost) (fun _ _=>Nat.zero_le _) hp).trans st.state.total.le
-        simp [zero,cost] at limit
-        omega
-      · have live := (graph st.state).1 p hp _ prime (by omega) c3 dp
-        rcases Finset.mem_union.mp live with ho|hs
-        · have h := old c.val (List.mem_toFinset.mp ho); omega
-        · have h := st.lower _ hs; omega
-  rw [form,mul_right_comm 2 r k]
-  exact Nat.mul_le_mul_right _ (Nat.mul_le_mul_left 2 mult)
-
-theorem shifted_ge {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) : p  ≤  shifted p t := by
-  have h : (p-1)*(t+1)  ≤  2*(t*p-1) := by
-    have zp : 0  <  t*p := Nat.mul_pos (by omega) (by omega)
-    have e1 : p-1+1=p := by omega
-    have e2 : t*p-1+1=t*p := by omega
-    have h := Nat.mul_le_mul_left (p+1) ht
-    nlinarith only [e1,e2,h]
-  have hl := (Nat.le_div_iff_mul_le (by omega : 0 < t+1)).2 h
-  unfold shifted
-  omega
-
-theorem effect_ge (s : Node) {p : Nat} (hp : 2 ≤ p) : p  ≤  effect s p := by
-  unfold effect
-  split
-  · exact shifted_ge hp (multi_pos s _)
-  · exact le_rfl
-
-theorem shifted_cap {p t : Nat} (hp : 2 ≤ p) (ht : 1 ≤ t) :
-    AW p * BW (2*t*p-1)  ≤  BW (shifted p t) := by
-  let E := shifted p t
-  have e2 : 2 ≤ E := hp.trans (shifted_ge hp ht)
-  have tp : 2 ≤ t*p := (Nat.mul_le_mul_right p ht) |> fun h=> by simpa using hp.trans (by simpa using h)
-  have hn : (E-1)*(t+1)  ≤  2*(t*p-1) := by
-    simpa only [E,shifted,Nat.add_sub_cancel_left] using Nat.div_mul_le_self (2*(t*p-1)) (t+1)
-  have hq : ((E:ℚ)-1)*(t+1)  ≤  2*((t:ℚ)*p-1) := by
-    have h : (((E-1)*(t+1):ℕ):ℚ)  ≤  ((2*(t*p-1):ℕ):ℚ) := by exact_mod_cast hn
-    push_cast [Nat.cast_sub (show 1  ≤  E by omega),Nat.cast_sub (show 1  ≤  t*p by omega)] at h
-    exact h
-  have pp : (0:ℚ) < p := by exact_mod_cast (show 0 < p by omega)
-  have tq : (1:ℚ) < (t:ℚ)*p := by exact_mod_cast (show 1 < t*p by omega)
-  have eq : (1:ℚ) < E := by exact_mod_cast (show 1 < E by omega)
-  have height : 1 ≤ 2*t*p := by nlinarith
-  change AW p * BW (2*t*p-1)  ≤  BW E
-  unfold AW BW
-  push_cast [Nat.cast_sub height]
-  have rewrite : (1+1/(p:ℚ))*(((2*(t:ℚ)*p-1)+1)/((2*t*p-1)-1)) =
-      1+((t:ℚ)+1)/((t:ℚ)*p-1) := by
-    have nz : 2*(t:ℚ)*p-1-1≠0 := by linarith
-    have h1 : 1+1/(p:ℚ)=((p:ℚ)+1)/p := by field_simp [ne_of_gt pp]
-    have h2 : 1+((t:ℚ)+1)/((t:ℚ)*p-1) =
-        (((t:ℚ)*p-1)+(t+1))/((t:ℚ)*p-1) := by
-      conv_rhs => rw [add_div,div_self (sub_ne_zero.mpr (ne_of_gt tq))]
-    rw [h1,h2,div_mul_div_comm]
-    apply (div_eq_div_iff (mul_ne_zero (ne_of_gt pp) nz) (sub_ne_zero.mpr (ne_of_gt tq))).mpr
-    ring
-  rw [rewrite]
-  have rhs : ((E:ℚ)+1)/((E:ℚ)-1)=1+2/((E:ℚ)-1) := by field_simp [sub_ne_zero.mpr (ne_of_gt eq)]; ring
-  rw [rhs,add_le_add_iff_left]
-  exact (div_le_div_iff₀ (by linarith) (by linarith)).mpr (by linarith)
-
 end OMA.ElevenParentRapid
 
 namespace ElevenMinimalRoots
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
 def roots (T : Finset ℕ) := T.filter (fun p => ∀ c ∈ T, ¬ c ∣ p+1)
-def sockets (O : Finset ℕ) (p : ℕ) := O.filter (fun c => c ∣ p+1)
 def W (p : ℕ) : ℚ := 1+1/(p:ℚ)
 def B (p : ℕ) : ℚ := ((p:ℚ)+1)/((p:ℚ)-1)
 
-/-- Use a child in T whenever possible. Every starting vertex then has all its
+/-  Use a child in T whenever possible. Every starting vertex then has all its
 ordinary children in the already open set, independent of the first-prime cutoff. -/
 theorem path_roots (T : Finset ℕ) (β : ℕ → ℚ)
     (hp : ∀ r ∈ T, r.Prime ∧ 5≤r)
@@ -2756,40 +1970,6 @@ private theorem bpos {n : Nat} (h : 2 ≤ n) : 0 < BW n :=
 private theorem bone {n : Nat} (hn : 2 ≤ n) : 1  ≤  BW n :=
   (le_add_of_nonneg_right (by positivity : 0  ≤  1/(n:ℚ))).trans (one_add_le_B hn)
 
-theorem path_effect {a s S} (r : Realizes side a s S) :
-    (∏p∈S,AW p)  ≤  ∏p∈ElevenMinimalRoots.roots S,BW (effect s p) := by
-  apply ElevenMinimalRoots.path_roots S (fun p=>BW (effect s p)) r.state.future
-  · intro x hx p hp q hq vp vq
-    obtain ⟨pr,ge⟩ := r.state.future _ hx
-    exact (graph r.state).2.1 p hp q hq x pr (by omega) (by omega) vp vq
-  · intro p hp
-    have p5 := (r.state.future _ hp).2
-    by_cases en : enabled s=true
-    · have mp := multi_pos s p
-      have step := shifted_cap (p:=p) (by omega) mp
-      have h : 2  ≤  2*multFloor s p*p-1 := by rw [Nat.mul_assoc]; have h:=Nat.mul_le_mul_right p mp; omega
-      change AW p  ≤  _
-      rw [effect,if_pos en]
-      exact (le_mul_of_one_le_right (apos _).le (bone h)).trans step
-    · simpa [effect,en,ElevenMinimalRoots.W,AW,BW] using (one_add_le_B (p:=p) (by omega))
-  · intro x hx p hp dvd
-    obtain ⟨xp,x5⟩ := r.state.future _ hx
-    obtain ⟨pp,p5⟩ := r.state.future _ hp
-    have ordinary := two_mul_le xp (by omega) pp (by omega) dvd
-    have height := effect_ge s (p:=p) (by omega)
-    have small := B_anti (a:=p) (by omega : 2 ≤ p) height
-    change AW x * BW (effect s p)  ≤  BW (effect s x)
-    apply (mul_le_mul_of_nonneg_left small (apos _).le).trans
-    by_cases en : enabled s=true
-    · have m := edge_mult r en hx hp dvd
-      have t := multi_pos s x
-      have h : 2  ≤  2*multFloor s x*x-1 := by rw [Nat.mul_assoc]; have h:=Nat.mul_le_mul_right x t; omega
-      have hB := B_anti h (show 2*multFloor s x*x-1 ≤ p by omega)
-      rw [effect,if_pos en]
-      exact (mul_le_mul_of_nonneg_left hB (apos _).le).trans (shifted_cap (by omega) t)
-    · rw [effect,if_neg en]
-      apply B_step (by omega) ordinary
-
 theorem root_old {a s S} (st : Realizes side a s S) {p} (hp : p∈ElevenMinimalRoots.roots S) :
     used p ⊆ s.openPrimes.toFinset := by
   obtain ⟨mem,leaf⟩ := mem_filter.mp hp
@@ -2799,7 +1979,7 @@ theorem root_old {a s S} (st : Realizes side a s S) {p} (hp : p∈ElevenMinimalR
 
 end OMA.ElevenParentRapid
 
-/-! Bounds for one edge with a certified lower bound on the height of its parent. -/
+/-  Bounds for one edge with a certified lower bound on the height of its parent. -/
 namespace PP77DeepHeight
 open ElevenForest OMA.ElevenParentRapid
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -2810,11 +1990,6 @@ private theorem quotient_le (p y : Nat) : 2*p*(y-1)/(y+2*p+1) ≤ 2*p := by
   have m : y-1 ≤ y+2*p+1 := by omega
   have le := Nat.div_le_div_right (c:=y+2*p+1) (Nat.mul_le_mul_left (2*p) m)
   simpa [Nat.mul_div_cancel (2*p) (by omega : 0<y+2*p+1)] using le
-
-theorem lift_upper (p y : Nat) : liftHeight p y ≤ 2*p+1 := by
-  unfold liftHeight
-  have h:=quotient_le p y
-  omega
 
 theorem lift_ge {p y : Nat} (hp : 2≤p) (hy : 2*p≤y+1) : p≤liftHeight p y := by
   have py : (p-1)*(y+2*p+1)≤2*p*(y-1) := by
@@ -3776,7 +2951,7 @@ theorem owned_forest {a s S} (st : Realizes side a s S) (F : Nat→Nat) (smooth 
 end OMA.ElevenParentRapid
 
 
-/-! The charge is attached to the root prime. Distinct roots can have the same certified path bound. -/
+/-  The charge is attached to the root prime. Distinct roots can have the same certified path bound. -/
 namespace PP77RootHeight
 open Finset ElevenForest OMA.ElevenParentRapid
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
@@ -4296,7 +3471,7 @@ theorem coverage_bound {a s S x xs C} (r : Realizes side a s S)
 
 end OMA.ElevenParentRapid
 
-/-! The guided prefix and chunk proofs are adapted from the registered
+/-  The guided prefix and chunk proofs are adapted from the registered
 37/23/31 two-and-two certificate. The candidate catalogue may retain
 composites, and any rejected candidate must pass a sound compositeness check.
 The original cut uses the unshifted weight when the parent estimate is
@@ -4304,7 +3479,7 @@ disabled, including states with an open 19. -/
 
 
 
-/-! Bound all dyadic rows formed by adjoining any subset of later prime suppliers. -/
+/-  Bound all dyadic rows formed by adjoining any subset of later prime suppliers. -/
 /- The complete dyadic row enumerator and its equivalence proof are from the merged two-and-two prime-forest certificate, PR 67114. Each row below has been recomputed for the new residual state. -/
 namespace OMA.ElevenCensusReplay
 def choicesReference (present : Bool) (s : Node) (lo hi : ℕ) : List ℕ :=
@@ -5371,7 +4546,7 @@ theorem row_sound {a s S x} {side : Bool} (st : Realizes side a s S)
 
 end PP77ZeroBudget
 
-/-! Use one table of checked dyadic primality tests for the catalogue and the root weights. -/
+/-  Use one table of checked dyadic primality tests for the catalogue and the root weights. -/
 namespace PP77SharedRows
 open OMA.ElevenCensusReplay OMA.ElevenReplaySound PP77DyadicGroups
 open OMA.ElevenCensusReplay.RowCache
@@ -5580,6 +4755,173 @@ theorem no_kill {a s S x} {side : Bool} (st : Realizes side a s S) (ha : 262≤a
   exact (not_lt_of_ge natural) (of_decide_eq_true yes)
 end PP77ZeroBudget
 
+namespace PP77PairFloor
+open Finset ElevenForest OMA.ElevenCensusReplay OMA.ElevenPartitionBridge OMA.ElevenReplaySound
+open OMA.ElevenParentRapid OMA.ElevenReplayCap
+open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
+
+/-  The first possible successor at or above x when d divides p+1. -/
+def multipleFloor (x d : Nat) := (x/d+1)*d-1
+
+theorem multipleFloor_le {x p d : Nat} (least : x≤p) (positive : 0<d) (divides : d∣p+1) :
+    multipleFloor x d ≤ p := by
+  obtain ⟨k,hk⟩ := divides
+  have h : x/d < k := (Nat.div_lt_iff_lt_mul positive).mpr (by simpa [Nat.mul_comm] using least.trans_lt (Nat.lt_succ_self p) |>.trans_eq hk)
+  have z := Nat.mul_le_mul_right d (show x/d+1≤k by omega)
+  have eq : k*d = p+1 := by simpa [Nat.mul_comm] using hk.symm
+  unfold multipleFloor
+  omega
+
+/-  A root with several old prime divisors is charged to the least one. -/
+def mixed (x r : Nat) (single : Nat) : List Nat → Nat
+  | [] => single
+  | q::qs =>
+    if r<q then min (multipleFloor x (2*r*q)) (mixed x r single qs)
+    else mixed x r single qs
+
+theorem mixed_le_single (x r single : Nat) (qs : List Nat) : mixed x r single qs ≤ single := by
+  induction qs with
+  | nil => rfl
+  | cons q qs ih =>
+    simp only [mixed]
+    split
+    · exact (min_le_right _ _).trans ih
+    · exact ih
+
+theorem mixed_le_pair (x r single : Nat) (qs : List Nat) {q} (h : q∈qs) (hr : r<q) :
+    mixed x r single qs ≤ multipleFloor x (2*r*q) := by
+  induction qs with
+  | nil => simp at h
+  | cons t ts ih =>
+    rcases List.mem_cons.mp h with eq | hit
+    · subst t
+      simp only [mixed,if_pos hr,min_le_left]
+    · simp only [mixed]
+      split
+      · exact (min_le_right _ _).trans (ih hit)
+      · exact ih hit
+
+def price (side : Bool) (s : Node) (x r : Nat) :=
+  max 2 (mixed x r (PP77ZeroBudget.initial side s x r) s.openPrimes)
+
+def product (f : Nat→Nat) (base : Ratio) : List Nat → Ratio
+  | [] => base
+  | r::rs => includePath (product f base rs) (f r)
+
+theorem product_val (f : Nat→Nat) (hf : ∀r,2≤f r) (base : Ratio) (rs : List Nat) :
+    val (product f base rs) = (rs.map (fun r=>BW (f r))).prod * val base := by
+  induction rs with
+  | nil => simp [product]
+  | cons r rs ih =>
+    have inc (v : Ratio) : val (includePath v (f r)) = val v * BW (f r) := by
+      have pos : 1≤f r := (by have := hf r; omega)
+      simp [OMA.ElevenReplayCap.val,includePath,BW,Nat.cast_sub pos,div_mul_div_comm]
+    simp only [product,inc,ih,List.map_cons,List.prod_cons]
+    ring
+
+def bound (side : Bool) (s : Node) (x : Nat) :=
+  product (price side s x) (PP77RootHeight.tail s x) s.openPrimes
+
+theorem bound_sound {side a s S x} (st : Realizes side a s S) (empty : s.parts=[])
+    (least : ∀p∈S,x≤p) : (∏p∈S,AW p) ≤ val (bound side s x) := by
+  classical
+  let f := price side s x
+  have hf (r) : 2≤f r := le_max_left _ _
+  have none {p} (h : p∈S) : cost p=0 := by
+    have b := (Finset.single_le_sum (f:=cost) (fun _ _=>Nat.zero_le _) h).trans st.state.total.le
+    simpa [empty] using b
+  unfold bound
+  rw [product_val f hf, ← List.prod_toFinset (fun r=>BW (f r)) st.nodup]
+  have bound := owned_forest st f 1 (val (PP77RootHeight.tail s x)) (fun r _=>hf r)
+  rw [one_mul] at bound
+  apply bound
+  · intro p root nonempty
+    have mem := (Finset.mem_filter.mp root).1
+    have pp := (st.state.future _ mem).1
+    have h5 := (st.state.future _ mem).2
+    have even : 2∣p+1 := by
+      obtain ⟨k,hk⟩ := pp.odd_of_ne_two (by omega)
+      exact ⟨k+1,by omega⟩
+    let r := (used p).min' nonempty
+    have hr : r∈used p := Finset.min'_mem _ _
+    have hp2 := pp.two_le
+    have deep := PP77DeepHeight.fast_ge s hp2
+    refine ⟨r,hr,max_le (hp2.trans deep) ?_⟩
+    by_cases single : used p={r}
+    · have form := candidate_shape ((graph st.state).2.2 p mem)
+      rw [none mem,pow_zero,mul_one,single,Finset.prod_singleton] at form
+      refine (mixed_le_single x r _ _).trans ?_
+      exact PP77SharedRows.shared_good st least mem r (2^180) _
+        (Nat.prime_two.factorization_pos_of_dvd (by omega) even) form
+    · have ex : ∃q∈used p,q≠r := by
+        by_contra! h
+        exact single (Finset.eq_singleton_iff_unique_mem.mpr ⟨hr,h⟩)
+      obtain ⟨q,hq,ne⟩ := ex
+      have lt : r<q := lt_of_le_of_ne (Finset.min'_le _ _ hq) ne.symm
+      have inc := List.mem_toFinset.mp (root_old st root hq)
+      rcases used_iff.mp hr with ⟨rp,r2,_,rd⟩
+      rcases used_iff.mp hq with ⟨qp,q2,_,qd⟩
+      have cr := (Nat.coprime_primes Nat.prime_two rp).mpr r2.symm
+      have cq := (Nat.coprime_primes Nat.prime_two qp).mpr q2.symm
+      have rq := (Nat.coprime_primes rp qp).mpr ne.symm
+      have div := (Nat.coprime_mul_iff_left.mpr ⟨cq,rq⟩).mul_dvd_of_dvd_of_dvd (cr.mul_dvd_of_dvd_of_dvd even rd) qd
+      exact ((mixed_le_pair x r _ _ inc lt).trans (multipleFloor_le (least p mem) (by have := rp.pos; have := qp.pos; positivity) div)).trans deep
+  · intro R sub ternary
+    have e : R=∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro p hp
+      have pos := Nat.prime_three.factorization_pos_of_dvd (by omega : p+1≠0) (ternary p hp).1
+      exact (none (sub hp)).not_gt pos
+    simp [e]
+  · intro R sub shape
+    exact PP77RootHeight.tail_bound s x R (fun p hp=>(st.state.future p (sub hp)).1) shape
+      (fun p hp=>least p (sub hp))
+def enough (side : Bool) (s : Node) (x : Nat) : Bool :=
+  let v := bound side s x
+  2^s.twos*v.numerator*(threshold+1)<s.denominator*v.denominator*(2*threshold)
+
+theorem no_cut {a s S x} {side : Bool} (st : Realizes side a s S) (ha : 262≤a)
+    (empty : s.parts=[]) (least : ∀p∈S,x≤p) : enough side s x=false := by
+  apply Bool.eq_false_iff.mpr
+  intro yes
+  let v:=bound side s x
+  let W:=(∏p∈S,ElevenForest.AW p)
+  have h:=bound_sound st empty least
+  change W    ≤    (v.numerator:ℚ)/v.denominator at h
+  have hQ : (v.denominator:ℚ)*W    ≤    v.numerator := by
+    by_cases zero : v.denominator=0
+    · simp [zero]
+    · exact (mul_comm _ _).trans_le ((le_div_iff₀ (by exact_mod_cast Nat.pos_of_ne_zero zero)).mp h)
+  have low := (div_le_iff₀ (by positivity : 0 < (threshold:ℚ)+1)).mp (weight_bounds st ha).1
+  let N : ℚ := ((2^s.twos:ℕ):ℚ)
+  change 2*(s.denominator:ℚ)*threshold    ≤    N*W*((threshold:ℚ)+1) at low
+  have rat : (s.denominator:ℚ)*v.denominator*(2*threshold)    ≤    N*v.numerator*((threshold:ℚ)+1) := calc
+    _ = (v.denominator:ℚ)*(2*s.denominator*threshold) := by ring
+    _    ≤    (v.denominator:ℚ)*(N*W*((threshold:ℚ)+1)) :=
+      mul_le_mul_of_nonneg_left low (Nat.cast_nonneg _)
+    _ = (N*((threshold:ℚ)+1))*((v.denominator:ℚ)*W) := by ring
+    _    ≤    (N*((threshold:ℚ)+1))*v.numerator :=
+      mul_le_mul_of_nonneg_left hQ (by dsimp [N]; positivity)
+    _ = _ := by ring
+  have natural : s.denominator*v.denominator*(2*threshold)   ≤   2^s.twos*v.numerator*(threshold+1) := by
+    dsimp only [N] at rat
+    exact_mod_cast rat
+  exact (not_lt_of_ge natural) (of_decide_eq_true yes)
+end PP77PairFloor
+
+namespace PP77Pruned
+open OMA.ElevenCensusReplay OMA.ElevenReplaySound
+
+def kills (side : Bool) (s : Node) (x : Nat) : Bool :=
+  PP77PairFloor.enough side s x || PP77ZeroBudget.kills side s x
+
+theorem no_kill {a s S x} {side : Bool} (st : Realizes side a s S) (ha : 262≤a)
+    (empty : s.parts=[]) (least : ∀p∈S,x≤p) : kills side s x=false := by
+  simp only [kills, PP77PairFloor.no_cut st ha empty least,
+    PP77ZeroBudget.no_kill st ha empty least, Bool.false_or]
+end PP77Pruned
+
+
 namespace OMA.ElevenParentRapid.GuidedFull
 open Finset ElevenCensusReplay ElevenReplayCap ElevenReplaySound
 
@@ -5589,7 +4931,7 @@ private theorem choice_bounds {present s lo hi p} (h : p∈choices present s lo 
   have limits : lo-1<p ∧ p≤hi := of_decide_eq_true (List.mem_filter.mp raw).2
   omega
 
-/-- Zero requests the reference test, one keeps the candidate, and a larger
+/-  Zero requests the reference test, one keeps the candidate, and a larger
 value proposes a proper divisor. Keeping an extra number merely adds a case. -/
 def hintedReject (hint : Nat → Nat) (p : Nat) : Bool :=
   match hint p with
@@ -5605,7 +4947,7 @@ theorem hintedReject_sound (hint : Nat → Nat) {p : Nat} (hp : p.Prime) :
   · rfl
   · exact Bool.eq_false_iff.mpr (fun h => Core243Event.divisorReject_sound h hp)
 
-/-- A certificate can replace this lookup with numeric hints. The proof of
+/-  A certificate can replace this lookup with numeric hints. The proof of
 catalogue completeness holds for every possible lookup function. -/
 def hints (_p : Nat) : Nat := 0
 
@@ -5658,7 +5000,7 @@ def valid (s : Node) (xs : List Nat) (C : Nat) (P : Prices) (rich : Bool) : Bool
     P.any (fun (r,L)=>(p+1)%r==0 && (L ≤ p || (rich && L ≤ PP77DeepHeight.fast s p))))
 
 def failure (s : Node) (scan : Nat) (rich : Bool) (codes : List Nat) (x : Nat) (xs : List Nat) : Bool :=
-  if s.parts=[] then PP77ZeroBudget.kills true s x else
+  if s.parts=[] then PP77Pruned.kills true s x else
   let ps:=x::xs
   let P:=getPrices s ps scan codes
   let v:=upper s ps x scan P
@@ -5666,7 +5008,8 @@ def failure (s : Node) (scan : Nat) (rich : Bool) (codes : List Nat) (x : Nat) (
     valid s ps scan P rich
 
 def leafCut (side : Bool) (s : Node) (count : Nat) : Bool :=
-  if count=0 ∧ s.parts=[] then PP77ZeroBudget.kills side s (floor s) else false
+  if s.parts=[] then PP77PairFloor.enough side s (floor s) ||
+    (count == 0 && PP77ZeroBudget.kills side s (floor s)) else false
 
 def run (side : Bool) : Nat→Node→Plan→Bool
   | 0,_,_=>false
@@ -5715,7 +5058,7 @@ private theorem no_failure {side : Bool} {a s S x xs scan rich codes} (r : Reali
       cases side <;> decide
     have rt : Realizes true a s S := {r with fixed:=r.fixed.mono_left inc}
     have lo := ElevenRemainingWeight.first_lower r.state cat within
-    exact Bool.false_ne_true ((PP77ZeroBudget.no_kill rt ha empty lo).symm.trans yes)
+    exact Bool.false_ne_true ((PP77Pruned.no_kill rt ha empty lo).symm.trans yes)
   have yesParts:=Bool.and_eq_true_iff.mp yes
   let P:=getPrices s (x::xs) scan codes
   let v:=upper s (x::xs) x scan P
@@ -5821,8 +5164,9 @@ theorem run_sound {side : Bool} {a} (ha : 262 ≤ a) (fuel : Nat) (s : Node) (t 
     have noLeaf : leafCut side s kids.length=false := by
       unfold leafCut
       split
-      · rename_i test
-        exact PP77ZeroBudget.no_kill real ha test.2 (fun q mem=>low.trans (least q mem))
+      · rename_i empty
+        have lower (q) (hq : q∈S) := low.trans (least q hq)
+        simp [PP77PairFloor.no_cut real ha empty lower, PP77ZeroBudget.no_kill real ha empty lower]
       · rfl
     simp only [noLeaf,Bool.false_eq_true,if_false] at h
     have raw:=mem_candidates real.state hp least s.openPrimes real.nodup rfl low (top.trans wide) limit.le
@@ -5911,7 +5255,7 @@ def checkWith (pool : Pool) (side : Bool) (refs : List Point) : Nat → Node →
 
 abbrev check := checkWith (choicesWith hints)
 
-/-- A table or specialized enumerator can prove the same subtree claim by
+/-  A table or specialized enumerator can prove the same subtree claim by
 agreeing with the reference catalogue on every input. -/
 theorem useExact {pool : Pool}
     (same : ∀ side s lo hi, pool side s lo hi = choicesWith hints side s lo hi)
@@ -5999,11 +5343,6 @@ theorem join {side : Bool} (p : Point) (refs : List {q : Point // Closed side q}
     subst q
     simpa only [witness,e] using Classical.choose_spec r.property
 
-theorem atRoot {side : Bool} {p : Point} {fuel : Nat} {s : Node} (eq : p=(fuel,s)) (done : Closed side p) :
-    ∃t,ElevenParentRapid.GuidedFull.run side fuel s t=true := by
-  subst p
-  exact done
-
 end OMA.ElevenGuidedFullChunks
 
 
@@ -6023,7 +5362,7 @@ def give {side : Bool} (x : Box) (rs : List (Ticket side)) (ok : good side x (rs
   simpa only [good,List.map_map,Function.comp_def] using ok
 end OMA.ElevenGuidedFullChunks
 
-/-! Extract a short, exhaustive list of possible minima after a verified tail cut. -/
+/-  Extract a short, exhaustive list of possible minima after a verified tail cut. -/
 namespace OMA.ElevenGuidedFullChunks
 open ElevenCensusReplay ElevenParentRapid.GuidedFull
 theorem samePool (side : Bool) (s : Node) (lo hi : Nat) :
@@ -6146,110 +5485,550 @@ end PP77Single383
 
 namespace PP77Single383
 open OMA.ElevenGuidedFullChunks OMA.ElevenCensusReplay
-private def box0 : Box := ((73,⟨[61, 73, 383, 16381, 131071, 218947, 524287, 6152191],[],664614043504687387907633119220966707,120,6152192⟩),PP77Packing.unpack 157 0x23827084210806100840021004e1080430c200108061842010840210804207c02100840300806108420186100840210840138600180421004e10840300842000100c30c020018609c0200007c3080403000c218006001840210081f0842100c21080004210)
-private def box1 : Box := ((75,⟨[61, 73, 383, 751, 16381, 131071, 218947],[],154742835831557469400203421,88,218948⟩),PP77Packing.unpack 229 0xf84210c20108421006e07c21080607c2100804002001fe0dc17842007c00002000bc218601080042100c207c30c20100804201843000800610008421000842108061800420108400f8270c02100c002108040021003e09c02007c2184210840000200bc303e01008420103e0100861003e01000c21084210003e18420100842001000c30081f0c0030804021008421080061008607c020100)
-private def box2 : Box := ((76,⟨[61, 127, 383, 431, 751, 16381, 149503],[],604467531817848794515031,80,149504⟩),PP77Packing.unpack 100 0x30c0030843080421004e09c200bc2010842010804210084210801f04e000100084201840f80004201861840210806010804210084210c020180421860100c0210)
-private def box3 : Box := ((76,⟨[61, 73, 127, 431, 751, 16381, 98047],[],75558176242515166573489,77,98048⟩),PP77Packing.unpack 98 0x3e180417802703e100000003e01827080004020186186100842001008600181f0c0000308420108040f840f8000618402100840210081f080270c02001008402010)
-private def box4 : Box := ((74,⟨[61, 431, 751, 8191, 18541, 98047, 131071, 524287],[],5192305741222602811021692513845593,113,524288⟩),PP77Packing.unpack 204 0x1f03e09c0f804207c30800400303e010804210082f0c20180027000c201084021800270801f08060001827000008402100c3008042010842100c02018421003e1084030086010084210c0f800402100c021004e10c000021084218610008403008430c021084021084300840304e00010843086100804210c00300842108421008430804210)
-private def box5 : Box := ((77,⟨[61, 73, 127, 383, 751, 8191, 27583],[],9445102509157777148683,74,27584⟩),PP77Packing.unpack 224 0x9c1384021804201840f80040201840308400303e1806184002100c3084218600100840308060100842108061861080607c0f8040002108040f8040f84201008042108618004030c02108600103e018610840210804300c207c00210080042100c303e10c201084030c021840021084021084201086001084210c210804021861860100c20108042108421840210842100)
-private def box6 : Box := ((77,⟨[73, 383, 431, 751, 8191, 15493],[],295151103575148045389,69,15494⟩),PP77Packing.unpack 219 0x4e1003e07c3008421000802f03e07c0f8400201080430003e10c001380421008060018403084201084000f8610c000f81f000080420186184002108400f8610c0f84021000c21008040201840002103e0010840308421800601086010860100c0210c207c30c308000430008042108042100c021804201801f05e0018006010084218042007c0201000c2103e0010804210)
-private def box7 : Box := ((77,⟨[61, 73, 127, 383, 431, 751, 16381],[],295152136229393135921,69,16382⟩),PP77Packing.unpack 159 0x6e07c207c000210801f080270c2001800610c0021804210084210804030843000c1380403008061804030080007f83708e1804030c0021008e00bc0f800040300000802f00080402100c02010840020100c2001080610c021084021804020003fe1842100860001002ff0)
-private def box8 : Box := ((72,⟨[47, 61, 127, 431, 9343, 12241, 16381, 131071],[],9903576881714085698237319239,94,131072⟩),PP77Packing.unpack 233 0x138430080618610008430c02100c2001084300801f080607c178060009c020000dc2100c2108430008043080000001f0c210c3008061008042184020104e18618000609c20108040030c0f8040020108042108042108000004218618430806001084210c201003e010840201084210081f08421861084002184201004e10081f08430008607c0303e00007c00002100861080430008042010)
-private def box9 : Box := ((74,⟨[47, 73, 431, 8191, 12241, 15493],[],590364801558163352291,70,15494⟩),PP77Packing.unpack 133 0x430840f842108402010801f03e10c218042100860108043000840303e07c0000f81f0c0201008040308420010861008421008430c30c0308042108421080430806100842010081f0827084020108042010084021084210)
-private def box10 : Box := ((74,⟨[47, 61, 73, 127, 431, 12241, 16381],[],590366867085654513599,70,16382⟩),PP77Packing.unpack 132 0xc3008421843080421800420108610c304e0bc201840030084021008060108400f8421008420180402009c1386000bc201084210000806180060010842010c3008060100860010c000f80421008420184021084210)
-private def box11 : Box := ((75,⟨[47, 61, 127, 431, 6121, 8191, 9343],[],18892414336174399981019,75,9344⟩),PP77Packing.unpack 232 0x3e10c0f80607c2001084000210802703e07c30c01380601008042100084210802704e0184210008040300084218043000806186010801f0086010806010840218402180402108421004e1806181f0c21086001080430008430c218004300084300800007f8607c002010804210c2100c002180430800609c300c000f84020007c13842108420100c00201080421086001084300804210842010)
-private def box12 : Box := ((77,⟨[47, 61, 73, 127, 431, 6121],[],18021338615853299,55,6122⟩),PP77Packing.unpack 240 0x81f00ff081f0c2100081f00c201800607c03000840210081f08421003e1084201842010c30c002103e0108420108400210c30c00210c200010860009c0f8610c0013806018001f080402100842180400f8430801f03e00180400218001f003e10800609c0308042018421084300804218004210c0210c00210842100861008420184021804210c0201001ff02ff084210c30c3008420180421008421080421084300)
-private def box13 : Box := ((78,⟨[47, 73, 127, 431, 1531, 1951],[],144167475153047699,58,1952⟩),PP77Packing.unpack 236 0x6007c30c0f86108413800600010806108618040210c20100c0030840300804304e10080607c30c0300801f084209c0021008042108420108402108610804209c02007c0f800000402010842108403086010842010842010c308042010084218601842184030860100861008061842010c2186100c00210842100800430804021086001084207c30008610843080061804021084210084210)
-private def box14 : Box := ((79,⟨[47, 61, 73, 127, 431, 1531],[],4507542790536089,53,1532⟩),PP77Packing.unpack 200 0x7c20bc0f81f08040200bc303e108042010842010842108600018400f81f0008000421080610842108420108040f82f08421840201842100c2010842010081f086001840020108420108420100c0f8610861000c21000c2100804218042010c218610c020100840218042018421843000c021080618042001008421842010860001fe101ff)
-private def box15 : Box := ((76,⟨[73, 127, 383, 6007, 8191, 15583],[3],18891562137439367887317,75,15584⟩),PP77Packing.unpack 139 0x117831f00c210004e001081f0080400b0c30080421804030c2180040f84200100c3084308040304e1086108001f0843000842100c3000c003081f00c2108043084002108042108402100c300c30008042010c2108061840021000)
-private def box16 : Box := ((77,⟨[73, 127, 383, 487, 6007, 8191],[3],590399201754025037613,70,8192⟩),PP77Packing.unpack 155 0x8dc9b9372ca50284210086001860100c021082270804093d160047d32c8fa2700841f028040a00050080016005b40b000023e009008607c00207c02010084200010861800421000ff044e47c02108421080610804210c3084207c21008400210842100840000b000)
-private def box17 : Box := ((73,⟨[751, 863, 1531, 8191, 18541, 131071, 249727],[],1267655483598911222296519688017,101,249728⟩),PP77Packing.unpack 216 0xc0f861084020100842108420181f03e184201086009c0000201084207c021008400f8420182703e10804200184000f81f03e000010c308600100840210c210084021084210804210842010840218609c2010084030c020108400303e181f0000842010840210c30843080421080402100840303e100086108420180402108402186100861084201086180060010)
-private def box18 : Box := ((75,⟨[751, 863, 1531, 1951, 8191, 18541],[],75559033830186616083151,77,18542⟩),PP77Packing.unpack 200 0x607c303e09c0201840021084207c20100842100084210c207c2010000843008421000ff0c2181f0c0f8270860010802708006000108403080420180421008421004e108430008006108060100c210842010c2100843080421080601008607c30003e10c0210c30084030084021860100c0021084210c0201084210800421842010c0210)
-private def box19 : Box := ((76,⟨[73, 127, 751, 863, 1531, 1951, 8191],[],37781554535335748757181,76,8192⟩),PP77Packing.unpack 188 0x3e09c02108420010c304e100086001008609c0020108040210c207c00201004e07c207c308040201003e10c210084210842007c1781f00008400f843008430000806100804030c2108004021840300084210c30800402103e09c0030000c308610800618403003e100800042018430008004210804207c210008421000ff)
-private def box20 : Box := ((68,⟨[73, 127, 863, 8191, 12241, 4194271, 6152191, 7995391, 16777183],[],713623873344485794526416376742709850266596103,150,16777184⟩),PP77Packing.unpack 206 0x7c0f800618402100c0f81f0c021003e100c002010801f03e18610086103e108610800421804021008402108400f8043008042100c2100086010c020007c308400210c0218402001843008600100c02103e10842100c02108420018601840303e07c3008042108420108402010c0308004218402010c0210c207c020108402103e10840210842100)
-private def box21 : Box := ((72,⟨[61, 73, 127, 751, 863, 8191, 12241, 131071, 524287],[],649037511968312996691386633240677,110,524288⟩),PP77Packing.unpack 141 0x182704e07c02018040030c3084201080004021003e0186103e00100840210804218042018601080400f80609c0f81f0c21000842010c02001861080420100c30861000860184000f84201008421000ff08421084300084210c210c002010)
-private def box22 : Box := ((73,⟨[61, 73, 127, 751, 863, 8191, 12241, 131071],[],1237943172286005559343234971,91,131072⟩),PP77Packing.unpack 121 0x270c207c3000c021804021084201086181f03e1000000c30008421008421000ff0c02108402103e07c2007c3000c0218601003e07c0200103e00100c3000080610c21080042186100c00200108430084210)
-private def box23 : Box := ((71,⟨[61, 127, 751, 6121, 8191, 13807, 131071, 149503, 524287],[],10633857990167252664763807495558584923,124,524288⟩),PP77Packing.unpack 235 0xc2182703e09c300801f00c0020186001008040200fc13860007c02180400000f860100c201000c2010860007c020009c0002009c21003e010c03000080601005e10801f0804300c000308001f0c03008421000840210c001382700008402104e18400210084020100843000081f0801f03e1084308001f003e10000c308042010c002180402100842010840210c0f80610c2010086100800601084210)
-private def box24 : Box := ((73,⟨[61, 73, 127, 751, 6121, 8191, 13807, 131071],[],9903637134352390653867236339,94,131072⟩),PP77Packing.unpack 201 0x1f03e181f04e1003e09c013840000201000804020180430840002180421080607c30860009c00f842108400f8061804200186001081f084210840021003e10860100081f08430c03086000007c218040000210840210842100c2180400f843080042108042108421000842001fe07c1380000430804210840f80004210806108600108421084210)
-private def box25 : Box := ((74,⟨[61, 73, 127, 751, 863, 8191, 12241],[],9444828926963291340901,74,12242⟩),PP77Packing.unpack 182 0x5e01fe07c02184210084030c30c300840218610080270806018420010c201084020018060010c021081f080601008401380270000842108402184210084201860010801f03e01806010842108430080601804218610842100c0210804218601008421800421086100842010840308421084021084210)
-private def box26 : Box := ((76,⟨[61, 73, 127, 863, 3061, 6007],[],2306329195344057967,62,6008⟩),PP77Packing.unpack 219 0xf843080401381f0c0030c2103e01084001b803f008001f008402009c21084030c000f8618420100c2100c021003e010804200010842010842108042018601008061008420184020007c300861860104e1000c000210801f0801f003e10c0f804308004300080430c0030000840f80600001082f081f0804030003e1008402018601080403080040210804210800042010)
-private def box27 : Box := ((76,⟨[61, 73, 127, 751, 863, 6121],[],576584086209040291,60,6122⟩),PP77Packing.unpack 210 0x9c17807f82703e07c21003e0180402007c03008060010c02108610084210084210c0210801f0801f000806100860003fe10c0f80040210840030804210842010c0f81f08618421008421000003e10c210008420108042100842180420186184201086001086010c20108042007c0f86184030c02007c0021080421003e0180042100c3008420108421084002100)
-private def box28 : Box := ((80,⟨[47, 73, 127, 383, 487],[3],563960986679403,50,488⟩),PP77Packing.unpack 217 0xf82f46e18421860100860108420108430c021000c30c218040210842010c21842010c00210842108610840210008430860010843081f080402010c21800421860007c020001fe5b400a010c3084303e1000c02108420108618040200010c30843084201081f0861008420103e0186007c0200010c020001084008fa659600090480004b04e1084210800165000)
-private def box29 : Box := ((80,⟨[47, 61, 73, 127, 383, 431],[],1127621743158277,51,432⟩),PP77Packing.unpack 179 0x607c308042108421005e01fe03fe181f003e09c308610800400f81f00c3008042100842018006010086018043080420108430084030c0f8004210008421080421080421084030c30c207c21003e10840300840308421008420184030c000300840f80421084020108017f84210842007fe18042100c0210c021004ff)
-private def box30 : Box := ((81,⟨[47, 61, 73, 127, 383],[3],70639877181609,47,384⟩),PP77Packing.unpack 142 0x21f00ff01ff0c2182703e100c02100842005fe181f086010c0209c0f84201084201003e1080402100c30c02001000c020108402108600108421003e07fe09fe184308430c201842010c3000c0f804020100842186108402108040308402010284b4960050)
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts0 : (rowGood true box0 [] ∧ (rowGood true box1 [box0] ∧ rowGood true box2 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts1 : (rowGood true box3 [] ∧ (rowGood true box4 [] ∧ rowGood true box5 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts2 : (rowGood true box6 [] ∧ (rowGood true box7 [box3,box1,box2] ∧ rowGood true box8 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts3 : (rowGood true box9 [] ∧ (rowGood true box10 [] ∧ rowGood true box11 [box8])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts4 : (rowGood true box12 [box11,box9,box10] ∧ (rowGood true box13 [] ∧ rowGood true box14 [box13,box12])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts5 : (rowGood true box15 [] ∧ (rowGood true box16 [box15] ∧ rowGood true box17 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts6 : (rowGood true box18 [box17] ∧ (rowGood true box19 [box18] ∧ rowGood true box20 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts7 : (rowGood true box21 [box20] ∧ (rowGood true box22 [box21] ∧ rowGood true box23 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts8 : (rowGood true box24 [box23] ∧ (rowGood true box25 [box22] ∧ rowGood true box26 [])) :=
- ⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem facts9 : ((rowGood true box27 [box25,box24] ∧ rowGood true box28 [box16]) ∧ (rowGood true box29 [box6,box7,box4,box5,box14] ∧ rowGood true box30 [box29,box28,box19,box26,box27])) :=
- ⟨⟨(by decide +kernel),(by decide +kernel)⟩,⟨(by decide +kernel),(by decide +kernel)⟩⟩
-private def ticket0 : Ticket true := giveRows box0 [] facts0.1
-private def ticket1 : Ticket true := giveRows box1 [ticket0] facts0.2.1
-private def ticket2 : Ticket true := giveRows box2 [] facts0.2.2
-private def ticket3 : Ticket true := giveRows box3 [] facts1.1
-private def ticket4 : Ticket true := giveRows box4 [] facts1.2.1
-private def ticket5 : Ticket true := giveRows box5 [] facts1.2.2
-private def ticket6 : Ticket true := giveRows box6 [] facts2.1
-private def ticket7 : Ticket true := giveRows box7 [ticket3,ticket1,ticket2] facts2.2.1
-private def ticket8 : Ticket true := giveRows box8 [] facts2.2.2
-private def ticket9 : Ticket true := giveRows box9 [] facts3.1
-private def ticket10 : Ticket true := giveRows box10 [] facts3.2.1
-private def ticket11 : Ticket true := giveRows box11 [ticket8] facts3.2.2
-private def ticket12 : Ticket true := giveRows box12 [ticket11,ticket9,ticket10] facts4.1
-private def ticket13 : Ticket true := giveRows box13 [] facts4.2.1
-private def ticket14 : Ticket true := giveRows box14 [ticket13,ticket12] facts4.2.2
-private def ticket15 : Ticket true := giveRows box15 [] facts5.1
-private def ticket16 : Ticket true := giveRows box16 [ticket15] facts5.2.1
-private def ticket17 : Ticket true := giveRows box17 [] facts5.2.2
-private def ticket18 : Ticket true := giveRows box18 [ticket17] facts6.1
-private def ticket19 : Ticket true := giveRows box19 [ticket18] facts6.2.1
-private def ticket20 : Ticket true := giveRows box20 [] facts6.2.2
-private def ticket21 : Ticket true := giveRows box21 [ticket20] facts7.1
-private def ticket22 : Ticket true := giveRows box22 [ticket21] facts7.2.1
-private def ticket23 : Ticket true := giveRows box23 [] facts7.2.2
-private def ticket24 : Ticket true := giveRows box24 [ticket23] facts8.1
-private def ticket25 : Ticket true := giveRows box25 [ticket22] facts8.2.1
-private def ticket26 : Ticket true := giveRows box26 [] facts8.2.2
-private def ticket27 : Ticket true := giveRows box27 [ticket25,ticket24] facts9.1.1
-private def ticket28 : Ticket true := giveRows box28 [ticket16] facts9.1.2
-private def ticket29 : Ticket true := giveRows box29 [ticket6,ticket7,ticket4,ticket5,ticket14] facts9.2.1
-private def ticket30 : Ticket true := giveRows box30 [ticket29,ticket28,ticket19,ticket26,ticket27] facts9.2.2
+private abbrev G := rowGood true
+private abbrev T := Ticket true
 
-theorem checked0 : Closed true (81,(⟨[47, 61, 73, 127, 383],[3],70639877181609,47,384⟩ : Node)) := ticket30.property
+private def b0 : Box := ((74,⟨[73, 383, 431, 751, 8191, 15493, 131071, 1048573],[],40564833245859752556605301779687,106,1048574⟩),PP77Packing.unpack 53 0x3e18430003e07c000201080618610008421003e184303e100840030840201008061000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t0 : T := giveRows b0 [] (show G b0 [] from by decide +kernel)
+
+private def b1 : Box := ((74,⟨[73, 383, 431, 751, 15493, 131071, 524287, 1048447],[],2596149327437477799480145191594701,112,1048448⟩),PP77Packing.unpack 44 0xf81f03e10008042010c000f8430004e0108402018006100c2108042100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t1 : T := giveRows b1 [] (show G b1 [] from by decide +kernel)
+
+private def b2 : Box := ((75,⟨[73, 383, 431, 751, 8191, 15493, 131071, 524287],[],20282435965805024627417379480653,105,524288⟩),PP77Packing.unpack 60 0xbc03fc07fc2103e0010840308421800601086010860100c0210c207c30c30800043000804210804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t2 : T := giveRows b2 [t1,t0] (show G b2 [b1,b0] from by decide +kernel)
+
+private def b3 : Box := ((72,⟨[73, 127, 431, 98047, 499711, 524287, 6152191, 33548287],[],5444518062695736802240865964287943867751,133,33548288⟩),PP77Packing.unpack 29 0x1f00c138400020100c30c3080421000804300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t3 : T := giveRows b3 [] (show G b3 [] from by decide +kernel)
+
+private def b4 : Box := ((74,⟨[61, 127, 383, 431, 751, 16381, 149503, 67108351],[],40564819293335864967241575123881,106,67108352⟩),PP77Packing.unpack 37 0x47005e07c00020180000401780040201080601008420010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t4 : T := giveRows b4 [] (show G b4 [] from by decide +kernel)
+
+private def b5 : Box := ((72,⟨[61, 73, 383, 131071, 218947, 524287, 6152191, 33548287],[],1361129520525348778145754555541798883089,131,33548288⟩),PP77Packing.unpack 38 0xc30c020018609c0200007c3080403000c218006001840210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t5 : T := giveRows b5 [] (show G b5 [] from by decide +kernel)
+
+private def b6 : Box := ((72,⟨[61, 73, 16381, 131071, 218947, 524287, 6152191, 25100287],[],43556144219838483764391438076113526796723,136,25100288⟩),PP77Packing.unpack 36 0x13842010c3080042018610804210084201081f00840210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t6 : T := giveRows b6 [] (show G b6 [] from by decide +kernel)
+
+private def b7 : Box := ((72,⟨[73, 383, 16381, 131071, 218947, 524287, 6152191, 31981567],[],348449156745673352629884564160398926962129,139,31981568⟩),PP77Packing.unpack 25 0x138600180421004e1084030084200010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t7 : T := giveRows b7 [] (show G b7 [] from by decide +kernel)
+
+private def b8 : Box := ((72,⟨[61, 73, 751, 16381, 131071, 524287, 7006303, 25100287],[],170141191730106937233958810871403070847,128,25100288⟩),PP77Packing.unpack 44 0xbc218601080042100c207c30c201008042018430008006100084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t8 : T := giveRows b8 [] (show G b8 [] from by decide +kernel)
+
+private def b9 : Box := ((72,⟨[73, 383, 751, 16381, 131071, 218947, 7995391, 16777183],[],340282382742894287913463754652178424833,129,16777184⟩),PP77Packing.unpack 48 0xbc303e01008420103e0100861003e01000c21084210003e1842010084200100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t9 : T := giveRows b9 [] (show G b9 [] from by decide +kernel)
+
+private def b10 : Box := ((73,⟨[61, 73, 383, 16381, 131071, 218947, 524287, 6152191],[],664614043504687387907633119220966707,120,6152192⟩),PP77Packing.unpack 61 0x23827084210806100840021000ff0c020184210806184021008421001ff02ff081f0842100c21080004210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t10 : T := giveRows b10 [t6,t7,t5] (show G b10 [b6,b7,b5] from by decide +kernel)
+
+private def b11 : Box := ((73,⟨[73, 383, 751, 16381, 131071, 218947, 524287, 7995391],[],10633825094542022789361370829377415137,124,7995392⟩),PP77Packing.unpack 42 0x3e09c02007c21842108400002001fe1860103e18006100804201084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t11 : T := giveRows b11 [t9] (show G b11 [b9] from by decide +kernel)
+
+private def b12 : Box := ((73,⟨[61, 73, 383, 751, 16381, 131071, 524287, 7006303],[],2596148658883101892843146556999423,112,7006304⟩),PP77Packing.unpack 32 0x1b82f08400f8000040003fc021084201860010804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t12 : T := giveRows b12 [t8] (show G b12 [b8] from by decide +kernel)
+
+private def b13 : Box := ((75,⟨[61, 73, 383, 751, 16381, 131071, 218947],[],154742835831557469400203421,88,218948⟩),PP77Packing.unpack 67 0xf84210c20108421006e07c21080607c2100804002001fe03fe07c13860108060010840200108017f8061008607c020100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t13 : T := giveRows b13 [t10,t12,t11] (show G b13 [b10,b12,b11] from by decide +kernel)
+
+private def b14 : Box := ((73,⟨[61, 383, 751, 16381, 149503, 218947, 1048573],[],2535301753440663071573497251553,102,1048574⟩),PP77Packing.unpack 45 0x4e1005e1008421008402108042108400f827000080042100c207c000210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t14 : T := giveRows b14 [] (show G b14 [] from by decide +kernel)
+
+private def b15 : Box := ((76,⟨[61, 73, 127, 431, 751, 16381, 98047],[],75558176242515166573489,77,98048⟩),PP77Packing.unpack 70 0x7c30082f004e07c200000001fe181f0c0000308420108040f840f8000618402100840210081f080270c02001008402010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t15 : T := giveRows b15 [t3] (show G b15 [b3] from by decide +kernel)
+
+private def b16 : Box := ((76,⟨[61, 127, 383, 431, 751, 16381, 149503],[],604467531817848794515031,80,149504⟩),PP77Packing.unpack 56 0x30c0030843080421004e01fe1861840210806010804210084210c020180421860100c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t16 : T := giveRows b16 [t14] (show G b16 [b14] from by decide +kernel)
+
+private def b17 : Box := ((76,⟨[61, 73, 127, 383, 431, 751, 16381, 131071],[],38685885647722787718301391,86,131072⟩),PP77Packing.unpack 53 0x6e11c300806180042001fe100c2001080610c021084021804020003fe18421008600010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t17 : T := giveRows b17 [t4,t13] (show G b17 [b4,b13] from by decide +kernel)
+
+private def b18 : Box := ((74,⟨[383, 431, 8191, 18541, 91621, 131071, 524287],[],40564859586006154942425313507247,106,524288⟩),PP77Packing.unpack 53 0x270c21842001003e07c030c02010840210806001804021806010c2010804210c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t18 : T := giveRows b18 [] (show G b18 [] from by decide +kernel)
+
+private def b19 : Box := ((70,⟨[61, 431, 751, 18541, 98047, 524287, 2096893, 33554167],[],340282370947107656154690227758942204003,129,33554168⟩),PP77Packing.unpack 68 0x303e010804210082f0c20180027000c201084021800270801f08060001827000008402100c300804201084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t19 : T := giveRows b19 [] (show G b19 [] from by decide +kernel)
+
+private def b20 : Box := ((72,⟨[61, 431, 751, 18541, 98047, 131071, 524287, 2096893],[],1329228368041690547700123291470544139,121,2096894⟩),PP77Packing.unpack 53 0x2703e01081f0c20010000ff0c02018421003e1084030086010084210c0f800402100c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t20 : T := giveRows b20 [t19] (show G b20 [b19] from by decide +kernel)
+
+private def b21 : Box := ((73,⟨[61, 431, 751, 18541, 98047, 131071, 524287, 1048447],[],664614500972727902503633311080926681,120,1048448⟩),PP77Packing.unpack 43 0x7c03fc13843000008421086184002100c0210c30084210084210c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t21 : T := giveRows b21 [t20] (show G b21 [b20] from by decide +kernel)
+
+private def b22 : Box := ((74,⟨[431, 751, 8191, 18541, 98047, 131071, 499711],[],81129769596288507395804112288589,107,499712⟩),PP77Packing.unpack 52 0x61840f842007c210806010806108420108403080618000601081f00842108040210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t22 : T := giveRows b22 [] (show G b22 [] from by decide +kernel)
+
+private def b23 : Box := ((76,⟨[61, 431, 751, 8191, 18541, 98047],[],75558713568979418251609,77,98048⟩),PP77Packing.unpack 53 0x61807f81f01ff0c1380004210c218402010843000c021084210840210c201084021084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t23 : T := giveRows b23 [t22,t21] (show G b23 [b22,b21] from by decide +kernel)
+
+private def b24 : Box := ((73,⟨[61, 751, 8191, 74167, 98047, 131071, 220663],[],20282476187310649189890727172189,105,220664⟩),PP77Packing.unpack 38 0x18420181f03e0100008420103e0103e10804020108421860010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t24 : T := giveRows b24 [] (show G b24 [] from by decide +kernel)
+
+private def b25 : Box := ((75,⟨[61, 751, 8191, 27583, 74167, 98047],[],19343111847188366427268619,85,98048⟩),PP77Packing.unpack 43 0x30c03fc30c02108600103e018610840210804300c207c0021008004210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t25 : T := giveRows b25 [t24] (show G b25 [b24] from by decide +kernel)
+
+private def b26 : Box := ((76,⟨[73, 127, 383, 8191, 27583, 91621],[],18889998842888055273613,75,91622⟩),PP77Packing.unpack 47 0x30c0f84308042100c300861000842100842108042180042108430842010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t26 : T := giveRows b26 [] (show G b26 [] from by decide +kernel)
+
+private def b27 : Box := ((76,⟨[61, 383, 751, 8191, 27583, 74167],[],75559801294003328420491,77,74168⟩),PP77Packing.unpack 40 0x607c300c30800420186108430c002010806100c020108421000ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t27 : T := giveRows b27 [t25] (show G b27 [b25] from by decide +kernel)
+
+private def b28 : Box := ((77,⟨[61, 73, 127, 383, 431, 751, 16381],[],295152136229393135921,69,16382⟩),PP77Packing.unpack 71 0xdc0f840f8000421003e1004e184003000c2180043008420108421008061086001827008060100c300806010000ff01ff02ff0)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t28 : T := giveRows b28 [t15,t17,t16] (show G b28 [b15,b17,b16] from by decide +kernel)
+
+private def b29 : Box := ((77,⟨[73, 383, 431, 751, 8191, 15493],[],295151103575148045389,69,15494⟩),PP77Packing.unpack 65 0x9c2007c0f86010842001000ff0c021804201801f05e0018006010084218042007c0201000c2103e0010804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t29 : T := giveRows b29 [t2] (show G b29 [b2] from by decide +kernel)
+
+private def b30 : Box := ((77,⟨[61, 73, 127, 383, 751, 8191, 27583],[],9445102509157777148683,74,27584⟩),PP77Packing.unpack 60 0x9c1384021804201840f8004020184030840003fc07fc21861860100c20108042108421840210842100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t30 : T := giveRows b30 [t27,t26] (show G b30 [b27,b26] from by decide +kernel)
+
+private def b31 : Box := ((75,⟨[47, 61, 127, 1531, 1723, 9343, 16381],[],37779113648983804376527,76,16382⟩),PP77Packing.unpack 53 0x178607c210084021084021084210c00030801f03e0010000842100c21084210840210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t31 : T := giveRows b31 [] (show G b31 [] from by decide +kernel)
+
+private def b32 : Box := ((76,⟨[47, 61, 127, 1531, 1723, 8191, 9343],[],18890709962690088617797,75,9344⟩),PP77Packing.unpack 59 0x3e07c201008007f840f82f08421840201842100c2010842010081f08600184002010842010842010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t32 : T := giveRows b32 [t31] (show G b32 [b31] from by decide +kernel)
+
+private def b33 : Box := ((76,⟨[73, 127, 1531, 1723, 8191, 11467],[],590346388837604041067,70,11468⟩),PP77Packing.unpack 48 0x607c3084308006108006108040210c021008610c308601008042010c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t33 : T := giveRows b33 [] (show G b33 [] from by decide +kernel)
+
+private def b34 : Box := ((71,⟨[47, 127, 8191, 9343, 27583, 48991, 131071, 499423],[],10384627735881292371605014490592721,114,499424⟩),PP77Packing.unpack 64 0x181f0c300c02007c2108270008402010842108042100842184201082700801f03e0000010080421084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t34 : T := giveRows b34 [] (show G b34 [] from by decide +kernel)
+
+private def b35 : Box := ((74,⟨[47, 127, 431, 1531, 9343, 15607, 16381],[],2417872259746976691852953,82,16382⟩),PP77Packing.unpack 41 0x1f0c210827000c0002100c210c30080421840201800610806010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t35 : T := giveRows b35 [] (show G b35 [] from by decide +kernel)
+
+private def b36 : Box := ((75,⟨[47, 127, 431, 1531, 1951, 9343, 16381],[],302253397755260557814129,79,16382⟩),PP77Packing.unpack 55 0x2108618061086100c2180402184020186108043086184030008421084020010c2010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t36 : T := giveRows b36 [] (show G b36 [] from by decide +kernel)
+
+private def b37 : Box := ((76,⟨[47, 127, 431, 1531, 1951, 8191, 9343],[],151135924608591614007419,78,9344⟩),PP77Packing.unpack 36 0x30c03fc218270804007fc3086010842010842010c30804201002ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t37 : T := giveRows b37 [t35,t34,t36] (show G b37 [b35,b34,b36] from by decide +kernel)
+
+private def b38 : Box := ((72,⟨[47, 431, 8191, 9343, 12241, 15493, 131071],[],9903542231886240528682367051,94,131072⟩),PP77Packing.unpack 50 0xf861802700c02010084200108421004e09c03084200100806001084300860010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t38 : T := giveRows b38 [] (show G b38 [] from by decide +kernel)
+
+private def b39 : Box := ((68,⟨[47, 127, 431, 9343, 16381, 131071, 391711, 1048573, 7995391],[],43556150493958760369720904781086430989047,136,7995392⟩),PP77Packing.unpack 63 0x3e18421860100c2010084308040209c30c30000c1384021008006181f008004021008421008421000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t39 : T := giveRows b39 [] (show G b39 [] from by decide +kernel)
+
+private def b40 : Box := ((70,⟨[47, 61, 127, 431, 9343, 16381, 131071, 391711, 524287],[],166153707428444630529182046077438903,118,524288⟩),PP77Packing.unpack 39 0xc0f82f00c00138040001b8420184210860010086100000000ff00)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t40 : T := giveRows b40 [t39] (show G b40 [b39] from by decide +kernel)
+
+private def b41 : Box := ((71,⟨[47, 127, 431, 9343, 12241, 16381, 131071, 499711],[],81129939461282417677899492364589,107,499712⟩),PP77Packing.unpack 62 0x81f08421861084002184201004e10081f08430008607c0303e00007c00002100861080430008042010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t41 : T := giveRows b41 [] (show G b41 [] from by decide +kernel)
+
+private def b42 : Box := ((72,⟨[47, 61, 127, 431, 9343, 12241, 16381, 131071],[],9903576881714085698237319239,94,131072⟩),PP77Packing.unpack 72 0x138430080618610008430c02100c2001084300801f08007f84218618430806001084210c201003e01084020108421001ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t42 : T := giveRows b42 [t40,t41] (show G b42 [b40,b41] from by decide +kernel)
+
+private def b43 : Box := ((73,⟨[47, 61, 127, 431, 9343, 12241, 16381],[],75558871769606440007609,77,16382⟩),PP77Packing.unpack 60 0x1386018607c30842180042010c00210c30860010c00210c0200001fe181f00080420108430840300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t43 : T := giveRows b43 [t42] (show G b43 [b42] from by decide +kernel)
+
+private def b44 : Box := ((73,⟨[47, 61, 127, 8191, 9343, 12241, 27583],[],2417943838921026138577507,82,27584⟩),PP77Packing.unpack 53 0x304e18060007c2010003e09c210842100806001008402108430008421804021084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t44 : T := giveRows b44 [] (show G b44 [] from by decide +kernel)
+
+private def b45 : Box := ((73,⟨[73, 127, 431, 8191, 11467, 24481],[],2361309241947133484749,72,24482⟩),PP77Packing.unpack 56 0x40f84210801f0842100c210086186001081f008421008420010861860010861000084300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t45 : T := giveRows b45 [] (show G b45 [] from by decide +kernel)
+
+private def b46 : Box := ((72,⟨[61, 127, 12241, 13723, 16381, 27583],[],151117426949225993071331,78,27584⟩),PP77Packing.unpack 56 0xf801f08400304e018402100c21084218040210c00210860108600108421080430804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t46 : T := giveRows b46 [] (show G b46 [] from by decide +kernel)
+
+private def b47 : Box := ((70,⟨[47, 73, 12241, 15493, 16381, 131071, 220663],[],79228749563021606830770096223,97,220664⟩),PP77Packing.unpack 52 0x210c30c300c201084210842010c2018402108040207c209c210080420108040210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t47 : T := giveRows b47 [] (show G b47 [] from by decide +kernel)
+
+private def b48 : Box := ((72,⟨[47, 73, 12241, 15493, 16381, 27583],[],75559342466735021054233,77,27584⟩),PP77Packing.unpack 66 0x7c0f843086010840218042010c002100c0f81f00003e07c300804020100c21080042184021084003fc21084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t48 : T := giveRows b48 [t47] (show G b48 [b47] from by decide +kernel)
+
+private def b49 : Box := ((67,⟨[73, 127, 16381, 24481, 27583, 31231, 524287, 770047, 4194271],[],1393796817477026019892339619759739543889829,141,4194272⟩),PP77Packing.unpack 48 0x2704e18002f08042108400020186001800421080430c02018040218004300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t49 : T := giveRows b49 [] (show G b49 [] from by decide +kernel)
+
+private def b50 : Box := ((73,⟨[47, 61, 73, 127, 431, 16381, 24481],[],1180685505524377758959,71,24482⟩),PP77Packing.unpack 66 0x210c218609c1784030800601080420100c0210801f0842010840300804003fc0f80421008420184021084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t50 : T := giveRows b50 [t49] (show G b50 [b49] from by decide +kernel)
+
+private def b51 : Box := ((74,⟨[61, 127, 431, 8191, 12241, 13723],[],1180719774158128341937,71,13724⟩),PP77Packing.unpack 62 0x3e18430004e018060007c201008402108601003e10c2007c0f800601000860001fe184021804210c02010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t51 : T := giveRows b51 [t46] (show G b51 [b46] from by decide +kernel)
+
+private def b52 : Box := ((75,⟨[47, 61, 127, 431, 6121, 8191, 9343],[],18892414336174399981019,75,9344⟩),PP77Packing.unpack 72 0xf84303e0181f08004210000842009c0f807f86186010801f0086010806010840218402180402108421001ff086010c20005fe10)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t52 : T := giveRows b52 [t38,t43,t44] (show G b52 [b38,b43,b44] from by decide +kernel)
+
+private def b53 : Box := ((75,⟨[47, 61, 73, 127, 431, 8191, 12241],[],295201453409352061589,69,12242⟩),PP77Packing.unpack 72 0x13807f8430840f842108402010800ff861804210c21840210c0021002ff084210c30c3008420180421008421080421084300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t53 : T := giveRows b53 [t51,t48,t50] (show G b53 [b51,b48,b50] from by decide +kernel)
+
+private def b54 : Box := ((78,⟨[47, 73, 127, 431, 1531, 1951],[],144167475153047699,58,1952⟩),PP77Packing.unpack 44 0x6007c03fc21086001084207c30008610843080061804021084210084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t54 : T := giveRows b54 [t37] (show G b54 [b37] from by decide +kernel)
+
+private def b55 : Box := ((78,⟨[47, 61, 73, 127, 1531, 1723],[],18019712826203437,55,1724⟩),PP77Packing.unpack 39 0x82f00ff01ff0c210c21800601084030c021000804210c210084300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t55 : T := giveRows b55 [t32,t33] (show G b55 [b32,b33] from by decide +kernel)
+
+private def b56 : Box := ((79,⟨[61, 73, 127, 383, 431, 751],[],18017955938550341,55,752⟩),PP77Packing.unpack 64 0x7c308042108421005e01fe03fe181f003e05fe18607c002108004210840210840210842007fe09fe18042100c0210c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t56 : T := giveRows b56 [t29,t28,t18,t23,t30] (show G b56 [b29,b28,b18,b23,b30] from by decide +kernel)
+
+private def b57 : Box := ((75,⟨[127, 383, 6007, 8191, 9343, 15583],[3],2417861165069808413304147,82,15584⟩),PP77Packing.unpack 70 0x1372ca50284210086001860100c021082270804093d160047d32c8fa2700841f028040a00050080016005b40b0000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t57 : T := giveRows b57 [] (show G b57 [] from by decide +kernel)
+
+private def b58 : Box := ((71,⟨[383, 6007, 8191, 15583, 18541, 110587, 131071, 524287],[],10633848253647631020586527565344280759,124,524288⟩),PP77Packing.unpack 67 0x18270843084000f8421800421080618006001840f806108402184200108402108420108061806180040210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t58 : T := giveRows b58 [] (show G b58 [] from by decide +kernel)
+
+private def b59 : Box := ((75,⟨[383, 6007, 8191, 15583, 18541],[3],37781086569977706827607,76,18542⟩),PP77Packing.unpack 50 0x58618040210c02018610c00207c21000806184218402001fe10c21080618400210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t59 : T := giveRows b59 [t58] (show G b59 [b58] from by decide +kernel)
+
+private def b60 : Box := ((76,⟨[73, 127, 383, 487, 6007, 16381],[3],1180726324494284475783,71,16382⟩),PP77Packing.unpack 44 0x11391f0084210842018420108430c21081f08402100084210840210000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t60 : T := giveRows b60 [] (show G b60 [] from by decide +kernel)
+
+private def b61 : Box := ((77,⟨[73, 127, 383, 487, 6007, 8191],[3],590399201754025037613,70,8192⟩),PP77Packing.unpack 66 0x46e4dc03fc8f802402181f00081f008040210800042186001084117831f00c210004e001081f008040007fc0000bfcb000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t61 : T := giveRows b61 [t57,t59,t60] (show G b61 [b57,b59,b60] from by decide +kernel)
+
+private def b62 : Box := ((77,⟨[73, 127, 383, 487, 6007, 6911],[],18449557930891027799,65,6912⟩),PP77Packing.unpack 41 0xc30c218040210842010c21842010c002108421086108402100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t62 : T := giveRows b62 [] (show G b62 [] from by decide +kernel)
+
+private def b63 : Box := ((78,⟨[73, 127, 383, 487, 6007],[3],72079013765599443,57,6008⟩),PP77Packing.unpack 71 0x2370c210c30080430084210084218601080007f84218430008421840f840201008610c00210c30003e010001ff2da0050)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t63 : T := giveRows b63 [t62,t61] (show G b63 [b62,b61] from by decide +kernel)
+
+private def b64 : Box := ((78,⟨[73, 127, 383, 487, 751, 6911],[],2306578659247405007,62,6912⟩),PP77Packing.unpack 44 0x430c210c210804207c218402108040f8061801f008000430080004210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t64 : T := giveRows b64 [] (show G b64 [] from by decide +kernel)
+
+private def b65 : Box := ((73,⟨[73, 127, 751, 863, 1951, 16381, 131071, 3135487],[],20282418250572890435709410093557,105,3135488⟩),PP77Packing.unpack 69 0xf843084021084210801f05e07c00021003e10c0210c00020184020100c308420010086100c002108430c20010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t65 : T := giveRows b65 [] (show G b65 [] from by decide +kernel)
+
+private def b66 : Box := ((74,⟨[73, 127, 751, 863, 1531, 1951, 16381, 131071],[],9903527694940880079257578441,94,131072⟩),PP77Packing.unpack 54 0x3e103e1840201008007f84207c13800600018610c21000c30806007c201000084030860010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t66 : T := giveRows b66 [t65] (show G b66 [b65] from by decide +kernel)
+
+private def b67 : Box := ((69,⟨[751, 863, 18541, 131071, 249727, 524287, 2096893, 3135487],[],348449211788061426248653109300163644418409,139,3135488⟩),PP77Packing.unpack 61 0x609c0f842010800610003e07c0f80000430c21800402100843084021008421084201084210804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t67 : T := giveRows b67 [] (show G b67 [] from by decide +kernel)
+
+private def b68 : Box := ((70,⟨[751, 863, 1531, 18541, 131071, 249727, 524287, 2096893],[],170141270956480458565667122950454120717,128,2096894⟩),PP77Packing.unpack 63 0x7c21000ff0861827080402100c30080421000c0f8607c00021080421008430c210c20108420100840210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t68 : T := giveRows b68 [t67] (show G b68 [b67] from by decide +kernel)
+
+private def b69 : Box := ((71,⟨[751, 863, 1531, 18541, 131071, 249727, 524287, 1048447],[],85070676048090707223400525470796445743,127,1048448⟩),PP77Packing.unpack 51 0x7c0f86108042180270000080421081f0084021000ff0c0f84002184210806010084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t69 : T := giveRows b69 [t68] (show G b69 [b68] from by decide +kernel)
+
+private def b70 : Box := ((69,⟨[863, 1531, 1951, 18541, 131071, 524221, 6152191, 16777183],[],87112286314861481356424804327252184422653,137,16777184⟩),PP77Packing.unpack 39 0xc0f82708600108027080060001084030804201804210084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t70 : T := giveRows b70 [] (show G b70 [] from by decide +kernel)
+
+private def b71 : Box := ((72,⟨[751, 863, 1531, 1951, 18541, 131071, 262111, 524287],[],166153854067797309682751108872277167,118,524288⟩),PP77Packing.unpack 50 0x10c0f860007c21804218601080601080430c0201800421084218040210842100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t71 : T := giveRows b71 [] (show G b71 [] from by decide +kernel)
+
+private def b72 : Box := ((73,⟨[751, 863, 1531, 1951, 18541, 131071, 262111],[],316913930858093581726709052241,99,262112⟩),PP77Packing.unpack 50 0xc2181f00ff04e108430008006108060100c210842010c2100843080421080601001ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t72 : T := giveRows b72 [t70,t71] (show G b72 [b70,b71] from by decide +kernel)
+
+private def b73 : Box := ((73,⟨[751, 863, 1951, 8191, 18541, 131071, 195967],[],1267654091051984500739274500797,101,195968⟩),PP77Packing.unpack 48 0x303e09c0201840021084207c20100842100084210c207c20100008430084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t73 : T := giveRows b73 [] (show G b73 [] from by decide +kernel)
+
+private def b74 : Box := ((75,⟨[751, 863, 1531, 1951, 8191, 18541],[],75559033830186616083151,77,18542⟩),PP77Packing.unpack 60 0x607c03fc303e184210080402108421080603fe10c30804308421008430c0030008017f8421842010c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t74 : T := giveRows b74 [t73,t69,t72] (show G b74 [b73,b69,b72] from by decide +kernel)
+
+private def b75 : Box := ((76,⟨[73, 127, 751, 863, 1531, 1951, 8191],[],37781554535335748757181,76,8192⟩),PP77Packing.unpack 67 0xf8270084210800430c13840021800402182700080420100843081f000804013807f804210804207c210008421001ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t75 : T := giveRows b75 [t66,t74] (show G b75 [b66,b74] from by decide +kernel)
+
+private def b76 : Box := ((76,⟨[127, 751, 863, 1531, 1951, 9343],[],590345675128970320981,70,9344⟩),PP77Packing.unpack 54 0xc0f84300860104e07c2100842100801f08402010806186010008006010084201084300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t76 : T := giveRows b76 [] (show G b76 [] from by decide +kernel)
+
+private def b77 : Box := ((70,⟨[61, 127, 3061, 6007, 8191, 13807, 131071, 149503, 16777183],[],1361129522185616231891941076969004451559,131,16777184⟩),PP77Packing.unpack 64 0x1f804000f804201004e1084201860007c30c210080610806010801f0084021000084210084210840210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t77 : T := giveRows b77 [] (show G b77 [] from by decide +kernel)
+
+private def b78 : Box := ((71,⟨[73, 127, 3061, 6007, 13807, 131071, 262111, 499711],[],10384623619327509998378124073814453,114,499712⟩),PP77Packing.unpack 59 0x180430c30082708006000108400f8400f801f08607c02184002180040218600180004207c030000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t78 : T := giveRows b78 [] (show G b78 [] from by decide +kernel)
+
+private def b79 : Box := ((72,⟨[61, 73, 127, 3061, 6007, 13807, 131071, 262111],[],1267656787180946807056609857503,101,262112⟩),PP77Packing.unpack 40 0x7c03fc2105e103e1008060007c2010804030c021008061000804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t79 : T := giveRows b79 [t78] (show G b79 [b78] from by decide +kernel)
+
+private def b80 : Box := ((63,⟨[73, 127, 863, 8191, 6152191, 16777183, 33554167, 1023410041, 1604452351],[],95780971357511529693988145731517386805503694670183991,177,1604452352⟩),PP77Packing.unpack 59 0xf81f0c308043081f084308400210c020108042010842007c0218040210806108004300860100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t80 : T := giveRows b80 [] (show G b80 [] from by decide +kernel)
+
+private def b81 : Box := ((67,⟨[73, 127, 863, 8191, 12241, 4194271, 7995391, 16777183, 49217527],[],5708990870760808611634513661161770515359836991,153,49217528⟩),PP77Packing.unpack 70 0x18601840303e07c3008042108420108402010c0308004218402010c0210c207c020108402103e10840210842100)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t81 : T := giveRows b81 [] (show G b81 [] from by decide +kernel)
+
+private def b82 : Box := ((67,⟨[73, 127, 863, 8191, 12241, 6152191, 7995391, 16777183, 33554167],[],5708990816613357810848908193285508339444532831,153,33554168⟩),PP77Packing.unpack 57 0x3e00186100840303e07c3008400f84030008042001fe07c308400210c021840200184300860010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t82 : T := giveRows b82 [t80] (show G b82 [b80] from by decide +kernel)
+
+private def b83 : Box := ((68,⟨[73, 127, 863, 8191, 12241, 524287, 4194271, 6152191, 15990781],[],44601491953291333891075565277621194008660597,146,15990782⟩),PP77Packing.unpack 27 0xf81f0c21000842010c0200186108042010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t83 : T := giveRows b83 [] (show G b83 [] from by decide +kernel)
+
+private def b84 : Box := ((70,⟨[61, 73, 127, 863, 8191, 12241, 524287, 4194271, 6152191],[],170141221316880730675731815846573899957,128,6152192⟩),PP77Packing.unpack 72 0x304e01fe18610c20010c0308001f08402010842007c07fc300840f842108403008421080017f84210842180042108610860010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t84 : T := giveRows b84 [t83,t82,t81] (show G b84 [b83,b82,b81] from by decide +kernel)
+
+private def b85 : Box := ((72,⟨[61, 73, 127, 751, 863, 12241, 131071, 1048447],[],158456574918049770562414439707,98,1048448⟩),PP77Packing.unpack 67 0x2103e07c2007c3000c0218601003e07c0200103e00100c3000080610c21080042186100c00200108430084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t85 : T := giveRows b85 [] (show G b85 [] from by decide +kernel)
+
+private def b86 : Box := ((72,⟨[61, 73, 127, 751, 863, 8191, 12241, 131071, 524287],[],649037511968312996691386633240677,110,524288⟩),PP77Packing.unpack 66 0x609c1381f0080601000c30c21080420001008400f8061840f800402100842010860108061804201003e001fe10)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t86 : T := giveRows b86 [t84] (show G b86 [b84] from by decide +kernel)
+
+private def b87 : Box := ((73,⟨[61, 127, 751, 863, 8191, 12241, 149503],[],19342880261202643086831811,85,149504⟩),PP77Packing.unpack 69 0x1f0086108402100c30c30c021008618402009c201806108004308042100800601800430084207c2018040210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t87 : T := giveRows b87 [] (show G b87 [] from by decide +kernel)
+
+private def b88 : Box := ((73,⟨[61, 73, 127, 751, 863, 12241, 262111],[],302233372588850599030021,79,262112⟩),PP77Packing.unpack 66 0x7c0f8060180421084210c02018060108618421084030084201086180402108600108421840210804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t88 : T := giveRows b88 [] (show G b88 [] from by decide +kernel)
+
+private def b89 : Box := ((73,⟨[61, 73, 127, 751, 863, 8191, 12241, 131071],[],1237943172286005559343234971,91,131072⟩),PP77Packing.unpack 55 0x9c3081f0c0030086010084210804218607c0f840000030c0021084021084003fc3008421001ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t89 : T := giveRows b89 [t86,t85] (show G b89 [b86,b85] from by decide +kernel)
+
+private def b90 : Box := ((67,⟨[127, 6121, 13807, 131071, 149503, 499711, 1048447, 6152191, 16777183],[],2923003340404806729679145078608696304301497471129,162,16777184⟩),PP77Packing.unpack 65 0x3e108421003e0186010800618004207c21084210008400f842180400207c210c300c21800001f086010000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t90 : T := giveRows b90 [] (show G b90 [] from by decide +kernel)
+
+private def b91 : Box := ((66,⟨[61, 127, 751, 13807, 149503, 783487, 1048447, 1048573, 67108351, 2147483647],[],383123885372269102857695704230107605181980024463067881,179,2147483648⟩),PP77Packing.unpack 37 0x17842007c2010c030000c20007c300c02108400210084300)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t91 : T := giveRows b91 [] (show G b91 [] from by decide +kernel)
+
+private def b92 : Box := ((67,⟨[61, 127, 751, 13807, 149503, 783487, 1048447, 1048573, 67108351],[],178405961743870314490779311731870713137952023,148,67108352⟩),PP77Packing.unpack 65 0xfc13860007c02180400000f860100c201000c2010860007c020009c0002009c21003e010c03000080601000ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t92 : T := giveRows b92 [t91] (show G b92 [b91] from by decide +kernel)
+
+private def b93 : Box := ((68,⟨[61, 127, 751, 13807, 131071, 149503, 783487, 1048447, 1048573],[],348449149223333262809883902049806383138583,139,1048574⟩),PP77Packing.unpack 58 0x4e07c138601003e018004030c0020100804003fc1382700008402104e18400210084020100843000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t93 : T := giveRows b93 [t92] (show G b93 [b92] from by decide +kernel)
+
+private def b94 : Box := ((70,⟨[61, 127, 751, 8191, 13807, 131071, 149503, 524287, 783487],[],1361132085466781618780885679345320866781,131,783488⟩),PP77Packing.unpack 50 0x10c03fc207c2007c0f84210c20007c00f8400030c20108043000860100840210804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t94 : T := giveRows b94 [t93] (show G b94 [b93] from by decide +kernel)
+
+private def b95 : Box := ((71,⟨[127, 751, 6121, 8191, 13807, 131071, 149503, 499711],[],166154015510415691054264172336002679,118,499712⟩),PP77Packing.unpack 52 0x303e18430004e001fe108420108421080610c02007c218400210840210842108004210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t95 : T := giveRows b95 [t90] (show G b95 [b90] from by decide +kernel)
+
+private def b96 : Box := ((71,⟨[61, 127, 751, 6121, 13807, 131071, 149503, 262111],[],649037945721537950919120062282309,110,262112⟩),PP77Packing.unpack 42 0x303e09c2007c13802708000040200100804030086108000430084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t96 : T := giveRows b96 [] (show G b96 [] from by decide +kernel)
+
+private def b97 : Box := ((72,⟨[61, 127, 751, 6121, 8191, 13807, 131071, 149503],[],20282513184891581642809773073829,105,149504⟩),PP77Packing.unpack 32 0x1f00ff01ff0c0bfc210c0f80610c2010086100800601084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t97 : T := giveRows b97 [t96,t95,t94] (show G b97 [b96,b95,b94] from by decide +kernel)
+
+private def b98 : Box := ((73,⟨[61, 751, 6121, 8191, 13807, 74167],[],604466501640597536817293,80,74168⟩),PP77Packing.unpack 46 0x7c0f842007c030080400f8060100c0021804210c20108420108421804210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t98 : T := giveRows b98 [] (show G b98 [] from by decide +kernel)
+
+private def b99 : Box := ((74,⟨[61, 73, 127, 751, 6121, 8191, 13807],[],75559331464262809117709,77,13808⟩),PP77Packing.unpack 71 0x4e01fe07c2007c00201840218001f01ff03e09c00002184021084207c000210840308430008421084210804303e0010084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t99 : T := giveRows b99 [t98,t97] (show G b99 [b98,b97] from by decide +kernel)
+
+private def b100 : Box := ((74,⟨[61, 73, 127, 751, 863, 8191, 12241],[],9444828926963291340901,74,12242⟩),PP77Packing.unpack 49 0x5e01fe03fe09c01380004210842010c2108042100c30008400bfc308421084021084210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t100 : T := giveRows b100 [t89,t87,t88] (show G b100 [b89,b87,b88] from by decide +kernel)
+
+private def b101 : Box := ((75,⟨[61, 73, 127, 751, 863, 6121, 8191],[],4722800250138249023581,73,8192⟩),PP77Packing.unpack 59 0x5e01fe03fe018402108421008607c0f8430c210804210800001f0861080042100840210804210c0210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t101 : T := giveRows b101 [t100,t99] (show G b101 [b100,b99] from by decide +kernel)
+
+private def b102 : Box := ((75,⟨[61, 73, 127, 751, 863, 12241],[],1153073974723878811,61,12242⟩),PP77Packing.unpack 50 0x7c0f86184030c02007c0021080421003e0180042100c300842010842108400210)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t102 : T := giveRows b102 [] (show G b102 [] from by decide +kernel)
+
+private def b103 : Box := ((76,⟨[61, 73, 127, 863, 3061, 6007],[],2306329195344057967,62,6008⟩),PP77Packing.unpack 59 0xf843080401381f0c0030c2103e01084001b8007f86180402018402108061008000ff84210800042010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t103 : T := giveRows b103 [t77,t79] (show G b103 [b77,b79] from by decide +kernel)
+
+private def b104 : Box := ((76,⟨[61, 73, 127, 751, 863, 3061, 8191],[],2361785911725727864921,72,8192⟩),PP77Packing.unpack 50 0x184308430c201842010c3000c0f804020100842186108402108040308402010)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t104 : T := giveRows b104 [] (show G b104 [] from by decide +kernel)
+
+private def b105 : Box := ((80,⟨[61, 73, 127, 383, 751],[3],1128735058795497,51,752⟩),PP77Packing.unpack 65 0x308609c0f8403008402108007f80ff842108400f817f82703ff0c30c2100843000843008610084021004ff005ff284b4960050)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t105 : T := giveRows b105 [t75,t76,t103,t101,t102,t104] (show G b105 [b75,b76,b103,b101,b102,b104] from by decide +kernel)
+
+private def b106 : Box := ((80,⟨[47, 73, 127, 383, 487],[3],563960986679403,50,488⟩),PP77Packing.unpack 64 0x3e0bc03fc2186108607c2001804210840210c30080400007fc08fa659600090480004b04e1084210800165000)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t106 : T := giveRows b106 [t63,t64] (show G b106 [b63,b64] from by decide +kernel)
+
+private def b107 : Box := ((81,⟨[47, 61, 73, 127, 383],[3],70639877181609,47,384⟩),PP77Packing.unpack 42 0x87c300ff03e03fe05fe1081f03ff081f0c2100081f00c201800607c0300084021004ff05ff06ff07ff)
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 20000000 in
+private def t107 : T := giveRows b107 [t56,t55,t54,t52,t45,t53,t106,t105] (show G b107 [b56,b55,b54,b52,b45,b53,b106,b105] from by decide +kernel)
+
+theorem checked0 : Closed true (81,(⟨[47, 61, 73, 127, 383],[3],70639877181609,47,384⟩ : Node)) := t107.property
 end PP77Single383
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H3_R1_H4_R1.H1 := 
