@@ -1,52 +1,47 @@
 import OMAStatements.S_mo_471361
 
-open OMA.S_mo_471361
+namespace OMA.S_mo_471361
+
+end OMA.S_mo_471361
+
+open OMA.S_mo_471361 Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_471361.main := by
   intro K _ _ _ a b c d e
   constructor
   · rintro ⟨x, y, z, rfl, rfl, rfl, rfl, rfl⟩
-    by_cases hx : x = 0
+    by_cases h : x = 0
     · subst x
       right
-      refine ⟨by simp, by simp, ?_⟩
-      simp <;> ring
+      refine ⟨by ring, by ring, by ring⟩
     · left
-      exact ⟨pow_ne_zero _ hx, by ring, by ring⟩
-  · rintro (⟨ha, hd, he⟩ | ⟨ha, hb, hde⟩)
-    · obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq a zero_lt_two
-      have hx0 : x ≠ 0 := fun h => ha (by rw [← hx, h]; simp)
-      have h2x : 2 * x ≠ 0 := mul_ne_zero (by norm_num) hx0
-      let y := b / (2 * x)
-      let z := (c - y ^ 2) / (2 * x)
-      have hb : b = 2 * x * y := (mul_div_cancel₀ b h2x).symm
-      have hc : c = y ^ 2 + 2 * x * z := by
-        change c = y ^ 2 + (2 * x) * ((c - y ^ 2) / (2 * x))
-        rw [mul_div_cancel₀ _ h2x]
-        ring
-      refine ⟨x, y, z, hx.symm, hb, hc, ?_, ?_⟩
-      · apply mul_left_cancel₀ (a := 8 * a ^ 2)
-          (mul_ne_zero (by norm_num) (pow_ne_zero _ ha))
-        rw [hd, ← hx, hb, hc]
-        ring
-      · apply mul_left_cancel₀ (a := 64 * a ^ 3)
-          (mul_ne_zero (by norm_num) (pow_ne_zero _ ha))
-        rw [he, ← hx, hb, hc]
-        ring
-    · by_cases hc : c = 0
-      · have hd : d = 0 := by
-          rw [hc, mul_zero, zero_mul] at hde
-          exact mul_self_eq_zero.mp (by simpa only [pow_two] using hde)
-        obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq e zero_lt_two
-        exact ⟨0, 0, z, by simpa using ha, by simpa using hb, by simpa using hc,
-          by simpa using hd, hz.symm⟩
-      · obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq c zero_lt_two
-        have hy0 : y ≠ 0 := fun h => hc (by rw [← hy, h]; simp)
-        have h2y : 2 * y ≠ 0 := mul_ne_zero (by norm_num) hy0
-        let z := d / (2 * y)
-        have hd : d = 2 * y * z := (mul_div_cancel₀ d h2y).symm
-        refine ⟨0, y, z, by simpa using ha, by simpa using hb, by simpa using hy.symm,
-          hd, ?_⟩
-        apply mul_left_cancel₀ (a := 4 * c) (mul_ne_zero (by norm_num) hc)
-        rw [← hde, hd, ← hy]
-        ring
+      exact ⟨pow_ne_zero _ h, by ring, by ring⟩
+  rintro (⟨ha, hd, he⟩ | ⟨rfl, rfl, hd⟩)
+  · obtain ⟨x, hx⟩ := IsAlgClosed.exists_pow_nat_eq a (n := 2) (by decide)
+    subst a
+    have hn : x ≠ 0 := by intro h; simp [h] at ha
+    refine ⟨x, b/(2*x), (4*x^2*c-b^2)/(8*x^3), rfl, ?_, ?_, ?_, ?_⟩
+    · field_simp
+    · field_simp
+      ring
+    · apply mul_left_cancel₀ (show 8*(x^2)^2 ≠ 0 by exact mul_ne_zero (by norm_num) (pow_ne_zero _ ha))
+      rw [hd]
+      field_simp
+    · apply mul_left_cancel₀ (show 64*(x^2)^3 ≠ 0 by exact mul_ne_zero (by norm_num) (pow_ne_zero _ ha))
+      rw [he]
+      field_simp
+      ring
+  · by_cases hc : c = 0
+    · subst c
+      have h : d = 0 := by simpa using hd
+      subst d
+      obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq e (n := 2) (by decide)
+      exact ⟨0, 0, z, by ring, by ring, by ring, by ring, hz.symm⟩
+    obtain ⟨y, hy⟩ := IsAlgClosed.exists_pow_nat_eq c (n := 2) (by decide)
+    subst c
+    have hn : y ≠ 0 := by intro h; simp [h] at hc
+    refine ⟨0, y, d/(2*y), by ring, by ring, by ring, by field_simp, ?_⟩
+    apply mul_left_cancel₀ (show 4*y^2 ≠ 0 by exact mul_ne_zero (by norm_num) hc)
+    rw [← hd]
+    field_simp
+    ring

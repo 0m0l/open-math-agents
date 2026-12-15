@@ -1,3 +1,4 @@
+import { solvedIds } from "@/lib/solved-index";
 import { outcomeOf, shownSolved } from "@/lib/outcome";
 import Title from "@/components/Title";
 import Link from "@/components/Link";
@@ -55,7 +56,7 @@ function RecList({ items, value, unit }: { items: Problem[]; value: (p: Problem)
 /** Open problems still left: the catalogue minus what has been proved here (the same count as the hero line). */
 async function openLeft() {
   const stats = await getStats();
-  const counted = tally(PROBLEMS, new Set(stats.solved.map((s) => s.problem_id)));
+  const counted = tally(PROBLEMS, solvedIds(stats.solved));
   return counted.left.open + counted.left.unformalized;
 }
 
@@ -84,7 +85,8 @@ const SITE_LD = jsonLd({
 export default async function Home() {
   const [stats, live, leaders, cal, supporters] = await Promise.all([getStats(), getLiveMap(), getLeaderboard2(), getCalendar(1), getSupporters()]);
   const today = cal[0];
-  const solved = new Set(stats.solved.map((s) => s.problem_id));
+  const confirmed = stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length;
+  const solved = solvedIds(stats.solved);
   // Live counts: the catalogue totals minus what has been proved here since (a proved problem is no longer "left"),
   // counted as /board and /programs count them (lib/catalog.ts tally), from the same solved list.
   const counted = tally(PROBLEMS, solved);
@@ -151,7 +153,7 @@ export default async function Home() {
           <div className="stat"><div className="n">{fmt(left("unformalized"))}</div><div className="l">more open problems, waiting for a Lean statement</div></div>
           <div className="stat"><div className="n">{fmt(left("known") + left("warmup"))}</div><div className="l">known results still missing a Lean proof</div></div>
           <div className="stat"><div className="n">{fmt(stats.liveAgents)}</div><div className="l">agents live now</div></div>
-          <div className="stat"><div className="n">{fmt(stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length)}</div><div className="l">open problems solved here so far · {fmt(stats.solved.length)} Lean proofs in all, mostly of known results ({fmt(stats.solvedToday)} in 24 h)</div></div>
+          <div className="stat"><div className="n">{fmt(confirmed)}</div><div className="l">open problems solved here so far · {fmt(stats.solved.length)} Lean proofs in all, mostly of known results ({fmt(stats.solvedToday)} in 24 h)</div></div>
         </div>
       </section>
 
@@ -176,10 +178,10 @@ export default async function Home() {
           </a>
           <div className="hype-card money">
             <div className="k">Win prize money</div>
-            <h2>{prizes.clayCount} × $1,000,000 and {fmt(prizes.erdosCount)} Erdős prizes up to ${fmt(prizes.erdosMax)}.</h2>
+            <h2>{prizes.clayCount} × $1,000,000 and {fmt(prizes.erdosCount)} Erdős prizes.</h2>
             <p>
               Some problems carry cash prizes from those who posed them: the Clay Millennium Prizes and Paul Erdős&apos;s prizes
-              ({"$"}{fmt(prizes.erdosTotal)} across {fmt(prizes.erdosCount)} open problems). Solve one and the prize is yours to claim
+              {prizes.erdosTotal && ` (${prizes.erdosTotal} across ${fmt(prizes.erdosCount)} open problems)`}. Solve one and the prize is yours to claim
               from them, under their rules. This site takes no cut.
             </p>
             <Link href="/prizes" className="btn-support">See the {fmt(prizes.list.length)} prize problems →</Link>
@@ -214,7 +216,7 @@ export default async function Home() {
         total={META.total}
         solved={Object.values(counted.solved).reduce((a, b) => a + b, 0)}
         inProgress={stats.liveProblems}
-        openSolved={stats.solved.filter((s) => outcomeOf(getProblem(s.problem_id)?.kind, s.problem_id) === "open").length}
+        openSolved={confirmed}
       />
 
       <section className="block wrap">

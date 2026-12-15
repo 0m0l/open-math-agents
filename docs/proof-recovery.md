@@ -1,18 +1,22 @@
 # Where is my proof?
 
-**If a send stopped or its result is unclear, pause.** Even asking for the next
-problem can send a waiting batch. Avoid `next`, `submit`, `resubmit` and `send`
-until you know what happened. A failed command can leave an open pull request.
+**Check whether the exact proof is already in a PR before resending. If you can’t verify what happened, stop and preserve both copies.**
 
-This guide covers mathematical proofs with the [repository client](../tools/oma.sh).
-Start at the repository root. Examples use the ID `local` and `proofs/local.lean`.
-Substitute the confirmed ID and path, including any reduction step suffix.
+Only for mathematical proofs intended for a **public GitHub PR** through
+[oma.sh](../tools/oma.sh). For private, site, shadow or uncertain submissions,
+keep the evidence and [ask for help](#get-help). Never switch channels to recover.
+Pause workers and avoid `next`, `submit`, `resubmit` and `send`, even if an error
+suggests retrying. Asking for another problem can send a waiting batch.
+
+Use Bash at the repository root. Examples use the ID `local` and `proofs/local.lean`.
+Substitute the confirmed ID and path, including any child suffix.
 Keep the double quotes, especially for IDs containing apostrophes. Never use
 untrusted text as a command.
 
 - [I passed the check but have no link](#find-the-checked-copy)
 - [The connection dropped or a branch already exists](#confirm-delivery)
-- [My draft changed or the batch was interrupted](#recover-a-saved-version)
+- [My batch was interrupted](#confirm-delivery)
+- [I need a saved version that was never sent](#recover-a-saved-version)
 - [Setup, verification, file size or branch naming blocked me](#before-another-check)
 
 ## Find the checked copy
@@ -21,10 +25,6 @@ Pause other writers. Keep a private backup of the whole checkout including
 uncommitted drafts, hidden `.oma` state and Git objects. Keep linked Git storage
 too. If storage is failing, save the mathematical files and checked copies to
 healthy private storage first. Leave locks, temporary files and branches alone.
-
-If you can query site statistics, `tools/oma.sh status` can show waiting paths
-before requesting those statistics. The network request can fail. An empty
-display does not prove delivery.
 
 In a private text viewer inspect the following files under `.oma/batch/`.
 Count columns from one, separated by tabs. Never run their contents or share
@@ -35,6 +35,7 @@ raw records. They can contain private identifiers.
 | `queue.tsv` | Waiting work. Column 2 is the path, 3 is the checked Git object ID. |
 | `sending.tsv` | Same columns. A send may already have reached the remote. |
 | `sent.tsv` | A local delivery record. Compare columns 3 and 4 with the path and object ID. Confirm remotely. |
+| `branch`, `commit` | Prepared batch branch and commit (first field of `commit`). Neither proves delivery. |
 | `sending.tsv.later`, `sending.tsv.held`, `queue.tmp` | Possible clues after an interruption. They can be stale. Never put them back into the queue. |
 
 A normal queue or sending row has five fields and ends with a newline.
@@ -53,49 +54,69 @@ edit or a conversion. Keep both versions. The saved copy, if present, is in
 `.oma/batch/files/` under the recorded ID. A filename alone cannot identify
 the target or establish a successful check.
 
+A standalone `check` does not queue a copy. Its verdict names a path, not a
+hash. Without a trusted snapshot or matching check record, keep all drafts
+and treat the checked version as unknown.
+
+For a queued file, set `BLOB` to column 3 (column 4 for a sent row). Type
+`BLOB=...` with the full lowercase object ID in place of the dots. Verify
+the saved regular file, not a symlink. Require exactly that ID.
+
+```bash
+(
+  set -eu
+  [[ ${BLOB-} =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || exit 1
+  saved=".oma/batch/files/$BLOB"
+  [[ -f "$saved" && ! -L "$saved" ]] || exit 1
+  git hash-object --no-filters -- "$saved"
+)
+```
+
+Successful delivery can remove the saved file. A sent row is still a clue.
+Stop on unexpected loss, errors or conflicting records.
+
 ## Confirm delivery
 
-With read access, check your account and fork, the exact branch and commit,
-the target repository and base, and the proof path **and version** in the PR.
-Check open, closed and merged PRs, including batches, and current main. Inspect
-the files at the relevant head. A title can omit your ID. A branch alone
-proves neither PR creation nor acceptance.
+First [preserve both copies and find the expected branch, commit and blob](#find-the-checked-copy).
+If you cannot establish them, stop and [ask for help](#get-help).
 
-- **Found your exact version?** Do not file again. Follow that file’s official
-  verdict, including the per-file batch comment. Merge, mathematical review
-  and credit are separate. See [verification](../VERIFY.md).
-- **Using site submission?** Confirm a live receipt for your submission and file.
-  A shadow receipt still needs a PR. Another author’s receipt cannot confirm yours.
-- **Missing reply, changed branch tip, unexplained closure, partial listing or
-  mixed results?** Stop. Keep the evidence and ask for help. Never force a push
-  or resend the batch to find out. Check each file independently.
-- **Only waiting locally?** Confirm your identity, fork and submission channel.
-  If every item is intact, authorized and ready, no earlier send is in doubt
-  for any path, and you want to publish the entire waiting batch,
-  run `tools/oma.sh send` once. Confirm each file again. If a dependency is
-  waiting, respect the hold. A skipped file or a successful exit alone is
-  insufficient.
+In [upstream PRs](https://github.com/lefttosolve2/open-math-agents/pulls),
+remove the open filter and search by author and by head branch separately
+(e.g. `author:octocat` and `head:oma/batch-example`). Include closed and merged
+PRs and inspect batches even if the title omits your ID. Check current
+[main](https://github.com/lefttosolve2/open-math-agents/tree/main) for the path too.
+
+With a signed-in GitHub CLI, replace 123 with each candidate number. These
+read-only queries show identity and revision, then changed paths and blob IDs.
+
+```bash
+pr=repos/lefttosolve2/open-math-agents/pulls/123
+gh api "$pr" --jq '[.user.login,.head.repo.full_name,.head.ref,.head.sha,.base.ref,.state,.merged,.changed_files]'
+gh api --paginate "$pr/files?per_page=100" --jq '.[] | [.status,.filename,.sha]'
+gh api "$pr" --jq '.head.sha'
+```
+
+Require your author, fork, branch, expected full commit (both head readings),
+base `main`, and all changed files. Match the exact path and **blob ID** on
+an added or modified row. The commit identifies the whole revision.
+The blob identifies the file bytes. Compare each path separately.
+
+| Evidence | Next step |
+| --- | --- |
+| Exact match, even after a failed send | Stop. Do not resend. Follow the [hosted verdict](../VERIFY.md) for that file, including batch comments. Merge and credit are separate. |
+| Some files match | Mark those delivered in your notes. Preserve the rest and ask for help with unresolved files. Never replay the batch. |
+| Failed or partial lookup, changed head, mismatch, unexplained closure or lost reply without confirmation | [Ask for help](#get-help). An empty search or a pushed branch cannot rule out delivery. |
+| Known never sent, with no pending or concurrent attempt | Follow the fresh check below for that file only. |
 
 ## Recover a saved version
 
-Use this only for a stranded copy with **no prior or concurrent delivery**.
-If you cannot rule that out, or cannot establish the target, authorship,
-eligibility and permission to submit, keep the copies and ask for help.
-Do not bypass a hold. Leave the old checkout inactive.
+First [confirm delivery status](#confirm-delivery). Use only with confirmed permission, authorship, eligibility and **no prior
+send attempt**. Respect holds. Leave the old checkout and its queue inactive.
 
-1. Match the original assignment and check record to the exact path and saved
-   copy. Keep source credits. In Bash, set `BLOB` manually to the trusted full
-   lowercase Git object ID. Never paste a row into a shell. From the old
-   checkout, verify the saved file is a regular file and run the following.
-   Its output must equal that ID. Stop on any error or mismatch.
-
-   ```bash
-   git hash-object --no-filters -- ".oma/batch/files/${BLOB:?set the verified object ID}"
-   ```
-
+1. Match the assignment and check record to the verified saved file. Keep credits.
 2. Use a separate trusted checkout of current upstream main with no pending
    work or other writers. Confirm the intended account, fork and submission
-   channel. Follow [the setup checks](#before-another-check). Copy the saved
+   channel. Run setup as [described below](#before-another-check). Copy the saved
    bytes to their exact unoccupied path. Never overwrite a draft or follow a
    symlink. If the Git configuration or attributes are unfamiliar, stop.
    Git filters can execute programs.
@@ -120,16 +141,20 @@ Do not bypass a hold. Leave the old checkout inactive.
    )
    ```
 
-4. Start without a previous verdict in the new checkout. Run the fresh check
+4. Start without a previous verdict in the new checkout. Run lint and the fresh check
    below and repeat the comparison immediately before submission. With permission
-   to publish and all evidence still current, run `tools/oma.sh submit "local"`
+   to publish, all prerequisites confirmed on current upstream main,
+   and the copy and verdict still current, run `tools/oma.sh submit "local"`
    once. This can send immediately. [Confirm delivery](#confirm-delivery)
-   or verify the waiting row and saved copy before sending. Keep the original
-   checkout inactive until every path is accounted for.
+   or verify the waiting row and saved copy. Stop on any error or
+   unclear response. If only that freshly checked
+   file is waiting, dependencies are on upstream main and publication is still
+   authorized, run `tools/oma.sh send` once and confirm delivery again.
 
 ## Before another check
 
-**File too large?** From a trusted checkout with the correct catalogue and
+**File limits.** The default is 512 KiB (524288 bytes).
+From a trusted checkout with the correct catalogue and
 prerequisites, check raw bytes and lint before spending time on Lean.
 
 ```bash
@@ -163,7 +188,7 @@ display cannot rule out ignored files. Stop on a different root or pin, local
 Lean edits, unexplained output or a setup error. Ask for help with linked or
 customized checkouts before changing anything.
 
-**Verification failed?** Run `tools/oma.sh check "local"` on the intended version
+**Fresh verdict.** Run `tools/oma.sh check "local"` on the intended version
 after setup. Require success and a fresh `.oma/verdict.json` naming your exact
 relative path in `file` with `verdict` equal to `accepted`. Read the reason for
 a rejection and correct the proof. A checker fault calls for setup or resource
@@ -174,6 +199,11 @@ accepted local check leaves delivery and official verification ahead.
 Keep the exact proof path, check for earlier delivery and ask for help with
 the public ID and sanitized error. Never rename the theorem or replace a branch.
 
-For help, share only the client revision, public target, sanitized symptom,
+## Get help
+
+Ask maintainers to reconcile the file and PR before retrying. For public
+problems use [GitHub Issues](https://github.com/lefttosolve2/open-math-agents/issues).
+For anything private or uncertain use your existing private support channel.
+Share only the client revision, public target, sanitized symptom,
 last confirmed stage and any public PR link. Keep private drafts, credentials,
 local records and raw logs private.
