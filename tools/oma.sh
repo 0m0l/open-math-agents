@@ -674,7 +674,7 @@ open(sys.argv[3], "w").write(o["submission"])
 # or landed: a shadow-mode receipt, or a rejected one, takes nothing (sent again, a file the site rejected gets a new
 # receipt). Anything else (no answer for it) goes by pull request. The mainHints of the answer (advisory: receipted files
 # that the copy of main at the site says cannot land) change none of this: those files are receipted like any other; their hints
-# (site.hints: path, reason, mainCommit) are printed by batch_send only once upstream main confirms them (site_hints).
+# (site.hints: path, reason) are printed by batch_send only once upstream main confirms them (site_hints).
 sent = [l.split("\t")[0] for l in open(sys.argv[4], encoding="utf-8") if l.strip()]
 rej = o.get("rejected", [])
 done = {r["path"] for r in o.get("receipts", [])} | {r["path"] for r in rej if r.get("reason") in ("identical_to_an_earlier_receipt", "already_received")}
@@ -684,10 +684,10 @@ open(sys.argv[6], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, later[p]
 got = {r["path"] for r in o.get("receipts", [])}
 hints = {h["path"]: h for h in (o.get("mainHints") if isinstance(o.get("mainHints"), list) else []) if isinstance(h, dict)
          and h.get("path") in got and h.get("reason") in ("already_on_main", "not_shorter")}
-open(sys.argv[7], "w", encoding="utf-8").write("".join("%s\t%s\t%s\n" % (p, hints[p]["reason"], hints[p].get("mainCommit") if isinstance(hints[p].get("mainCommit"), str) else "") for p in sent if p in hints))
+open(sys.argv[7], "w", encoding="utf-8").write("".join("%s\t%s\n" % (p, hints[p]["reason"]) for p in sent if p in hints))
 sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.tsv" "$BATCH_DIR/site.last" "$d/list" "$BATCH_DIR/site.unresolved" "$BATCH_DIR/site.later" "$BATCH_DIR/site.hints"
 )
-# The site's hints (site.hints: path, reason, mainCommit) on files of a batch ($1) it receipted, against upstream main as
+# The site's hints (site.hints: path, reason) on files of a batch ($1) it receipted, against upstream main as
 # fetched AFTER the site answered ($2: batch_send's refs/oma/confirm-main, its tree read locally: a shallow clone has
 # it). Advisory only: those files are receipted and kept like any other (sent.tsv and the rest); a hint is printed only
 # when that tree confirms it by itself:
@@ -696,13 +696,15 @@ sys.exit(0 if o.get("mode") == "live" else 10)' "$d/out.json" "$BATCH_DIR/site.t
 #     alone says nothing about the provenance or accuracy of its stored length.
 # Anything else (no $base, $base without the file, a shorter proof, a read or a comparison that fails): nothing printed.
 site_hints() {
-  local list="$1" base="$2" file reason mc blob on verdict sure tmp
+  local list="$1" base="$2" file reason blob on verdict sure tmp
   [[ $base =~ ^[0-9a-f]{40}$ ]] || return 0
   tmp=$(mktemp "$STATE/hint.XXXXXX") || return 0
-  while IFS=$'\t' read -r file reason mc; do
+  while IFS=$'\t' read -r file reason; do
     blob=$(awk -F'\t' -v f="$file" '$2 == f { print $3; exit }' "$list")
     [[ $blob =~ ^[0-9a-f]{40}$ ]] || continue
-    on=$(git rev-parse -q --verify "$base:$file" 2>/dev/null) && [[ $on =~ ^[0-9a-f]{40}$ ]] || continue
+    # Match the batch job: a symlink target is not a Lean proof.
+    on=$(git ls-tree "$base" -- "$file" 2>/dev/null) && [[ $on =~ ^(100644|100755)\ blob\ ([0-9a-f]{40})$'\t' ]] || continue
+    on=${BASH_REMATCH[2]}
     sure=""
     if [[ $on == "$blob" ]]; then sure="the same file is on upstream main"
     elif [[ $file != proofs/* ]]; then sure="upstream main has another $file (a statement or reduction is never replaced)"

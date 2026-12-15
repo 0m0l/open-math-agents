@@ -3105,8 +3105,8 @@ const onMain = async (db, path, content, len = normLen(content), load = LOAD) =>
   db.prepare("INSERT OR REPLACE INTO main_files (path, blob, norm_len, added_at, load_gen) VALUES (?, ?, ?, ?, ?)").run(path, await gitBlobId(enc.encode(content)), len, "2026-12-01T00:00:00Z", load);
 // the index's record: complete at `commit`, main observed at `at` (generation gen); mainSync's own bump is tested in mainindex
 const indexAt = (db, at, commit = "a".repeat(40), gen = 1) =>
-  db.prepare("INSERT OR REPLACE INTO main_sync (k, commit_sha, synced_at, observed_at, pending, pending_at, gen, load_gen) VALUES (1, ?, ?, ?, NULL, NULL, ?, ?)")
-    .run(commit, at.toISOString(), at.toISOString(), gen, LOAD);
+  db.prepare("INSERT OR REPLACE INTO main_sync (k, commit_sha, synced_at, observed_at, obs_commit, pending, pending_at, gen, load_gen) VALUES (1, ?, ?, ?, ?, NULL, NULL, ?, ?)")
+    .run(commit, at.toISOString(), at.toISOString(), commit, gen, LOAD);
 // the purge as the batch job runs it (lib/mainpurge.ts, tools/site_batch.sh purge_run): the site's candidates, each
 // "confirmed" by a job whose main is the site's copy here (o.mainOf(path) -> {blob, normLen} | null overrides it: main
 // as the job fetched it), then purgeConfirm; answered as one result
@@ -3204,7 +3204,7 @@ test("purge keeps a qualifying proof despite a stale offer and rejects one chara
   for (const [old, cutoff] of [[100, 80], [500, 475]]) {
     for (const len of [cutoff, cutoff + 1]) {
       const db = new sqlite.DatabaseSync(":memory:");
-      const s = new D1SubmitStore(d1(db)), proof = "x".repeat(len), incumbent = "y".repeat(old);
+      const s = new D1SubmitStore(d1(db)), proof = "x".repeat(len) + " -- padding", incumbent = "y".repeat(old);
       const { receipts: [{ seq }] } = await acceptSubmission(s, lookup, await body("alice", { [path]: proof }), now, { live: true });
       await indexAt(db, now, commit);
       const item = { seq, path, reason: "not_shorter", len: cutoff + 1, mainLen: old, gen: 1,
@@ -3226,7 +3226,7 @@ test("purge keeps a qualifying proof despite a stale offer and rejects one chara
 test("purge confirmation remeasures the queued proof and guards the active generation", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const { purgeConfirmAction } = await import("../lib/mainpurge.ts");
   const db = new sqlite.DatabaseSync(":memory:");
-  const s = new D1SubmitStore(d1(db));
+  const log = [], s = new D1SubmitStore(d1Logged(db, log));
   const now = new Date(), path = "proofs/recheck.lean", commit = "a".repeat(40);
   const [seq] = (await acceptSubmission(s, lookup, await body("alice", { [path]: "abcd" }), new Date(now.getTime() - 400000), { live: true })).receipts.map(r => r.seq);
   await onMain(db, path, "abcd -- incumbent");
@@ -3235,9 +3235,15 @@ test("purge confirmation remeasures the queued proof and guards the active gener
     commit: tip, observedAt: at.toISOString(), confirmed: [{ seq, path, reason: "not_shorter", len, mainLen,
       gen: 1, gitBlob: await gitBlobId(enc.encode("abcd")), mainBlob: await gitBlobId(enc.encode("abcd -- incumbent")), ...overrides }],
   }, now, { normLen, isShorter, gitBlobId }, async () => true)).body.rejected;
+  const legacy = { seq, path, reason: "not_shorter", len: 4, mainLen: 4 }, other = { seq, path, reason: "already_on_main" };
+  for (const confirmed of [[legacy, other], [other, legacy]]) {
+    assert.equal((await purgeConfirmAction(s, { commit, observedAt: now.toISOString(), confirmed }, now,
+      { normLen, isShorter, gitBlobId }, async () => true)).status, 400, "conflicting confirmations");
+  }
   db.exec("UPDATE sub_blobs SET content = 'dcba'");
   assert.deepEqual(await confirm(4), [], "corrupt content of the same normalized length");
   db.exec("UPDATE sub_blobs SET content = 'abcd'");
+  log.length = 0;
   assert.deepEqual(await confirm(99), [], "stale measurement, even with a supplied guard");
   assert.deepEqual(await confirm(4, 3), [], "incumbent mismatch");
   assert.deepEqual(await confirm(4, 4, "b".repeat(40)), [], "new upstream commit");
@@ -3247,10 +3253,17 @@ test("purge confirmation remeasures the queued proof and guards the active gener
     assert.deepEqual(await confirm(4, 4, commit, {}, new Date(now.getTime() + delta)), [], "job timestamp");
   await indexAt(db, new Date(now.getTime() - 300001), commit);
   assert.deepEqual(await confirm(4), []);
+  assert.equal(log.some(({ sql }) => sql.includes("b.content")), false, "contradictory metadata needs no proof bytes");
   await indexAt(db, now, commit);
   const write = s.purgeConfirm.bind(s);
   s.purgeConfirm = (...args) => { db.exec("UPDATE main_sync SET gen = gen + 1"); return write(...args); };
   assert.deepEqual(await confirm(4), [], "republication between read and write");
+  assert.equal(log.filter(({ sql }) => sql.includes("b.content")).length, 1, "remeasure when metadata agrees");
+  for (const observed of [null, "b".repeat(40)]) {
+    await indexAt(db, now, commit);
+    s.purgeConfirm = (...args) => { db.prepare("UPDATE main_sync SET obs_commit = ?").run(observed); return write(...args); };
+    assert.deepEqual(await confirm(4), [], "missing or contradictory observation at write");
+  }
   assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq=?").get(seq).state, "queued");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_taken WHERE seq=?").get(seq).n, 1);
   s.purgeConfirm = write;

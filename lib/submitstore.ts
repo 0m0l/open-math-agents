@@ -6,7 +6,7 @@
 import type { MainFile, MainIndexStore, MainInvalidateRequest, MainSnapshot, MainSyncRequest, MainSyncResult, MainSyncState } from "@/lib/mainindex";
 import type { prerequisiteOf } from "@/lib/prereq";
 import type {
-  Blob, CommitLimits, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
+  Blob, CommitLimits, CreditReceipt, CreditState, Hold, PurgeCandidate, PurgeConfirmItem, PurgeConfirmResult, PurgeOffer, PurgeOptions, QueueFile, QueueResult, QueueStore, Receipt, ReserveLimits, ReserveResult,
   SubmissionRow, SubmitStore,
 } from "@/lib/submitcore";
 
@@ -1679,11 +1679,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
    * Nothing is written: the offer names the cursors' next places (cursor, tail), which purgeConfirm
    * stores with the job's confirmations, so a round whose confirmations are lost moves neither.
    */
-  async purgeCandidates(now: Date, o: {
-    normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
-    paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
-    recheck?: { seqs: number[]; verifyBlob: (bytes: Uint8Array) => Promise<string> };
-  }): Promise<PurgeOffer> {
+  async purgeCandidates(now: Date, o: PurgeOptions): Promise<PurgeOffer> {
     await this.init();
     const limit = Math.max(1, o.limit ?? 200), scan = Math.max(1, o.scan ?? 2000);
     const maxBytes = Math.max(1, o.maxBytes ?? 8_000_000), batchBytes = Math.max(1, o.batchBytes ?? 2_000_000);
@@ -1706,8 +1702,16 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     let examined = 0;
     // Confirmation only needs the offered receipts. Never rescan unrelated queue windows.
     if (o.recheck) {
-      for (const x of await bySeq(o.recheck.seqs)) cand.set(Number(x.seq), x);
-      examined = o.recheck.seqs.length;
+      if (snap.commit !== o.recheck.commit) return empty("stale");
+      const expected = new Map(o.recheck.items.filter(x => x.gen === snap.gen).map(x => [x.seq, x]));
+      if (!expected.size) return empty("stale");
+      // Discard contradictions before reading bodies. The write still guards against a later change.
+      for (const h of await bySeq([...expected.keys()])) {
+        const x = expected.get(h.seq);
+        if (x && x.path === h.path && x.gitBlob === h.git_blob && x.mainBlob === h.main_blob &&
+            x.mainLen === h.norm_len && h.size !== null && x.len !== undefined && x.len <= h.size) cand.set(h.seq, h);
+      }
+      examined = expected.size;
     }
     const paths = [...new Set(o.paths ?? [])];
     for (let i = 0; i < paths.length && examined < scan; i += 500) {
@@ -1831,7 +1835,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       const check = x.reason === "not_shorter";
       const guard = check ? `AND r.git_blob = ? AND EXISTS (
         SELECT 1 FROM main_sync s JOIN main_files m ON m.load_gen = s.load_gen AND m.path = r.path
-        WHERE s.k = 1 AND s.pending IS NULL AND s.commit_sha = ? AND s.gen = ? AND m.norm_len = ? AND m.blob = ?)` : "";
+        WHERE s.k = 1 AND s.pending IS NULL AND s.obs_commit = s.commit_sha AND s.commit_sha = ?
+          AND s.gen = ? AND m.norm_len = ? AND m.blob = ?)` : "";
       const params = check ? [x.gitBlob ?? null, o.commit, x.gen ?? null, x.mainLen ?? null, x.mainBlob ?? null] : [];
       stmts.push(
         this.db.prepare(

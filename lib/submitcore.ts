@@ -887,13 +887,14 @@ export interface QueueStore {
    * batch job judges each against main as it fetched it itself, as it judges a claimed file, and sends back those it
    * confirms with the offer's cursors (purgeConfirm): rejected only if still never claimed, the cursors stored with them.
    */
-  purgeCandidates?(now: Date, o: {
-    normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
-    paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
-    recheck?: { seqs: number[]; verifyBlob: (bytes: Uint8Array) => Promise<string> };
-  }): Promise<PurgeOffer>;
+  purgeCandidates?(now: Date, o: PurgeOptions): Promise<PurgeOffer>;
   purgeConfirm?(now: Date, o: { commit?: string; observedAt?: string; items: PurgeConfirmItem[]; cursor?: number; tail?: number }): Promise<PurgeConfirmResult>;
 }
+export type PurgeOptions = {
+  normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
+  paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
+  recheck?: { commit: string; items: PurgeConfirmItem[]; verifyBlob: typeof gitBlobId };
+};
 /**
  * A purge candidate as offered to the batch job: the receipt, its path and git blob, its reason on the site's copy of
  * main (a guess the job never takes on trust) and, for a proof that differs from that copy's, its length for the

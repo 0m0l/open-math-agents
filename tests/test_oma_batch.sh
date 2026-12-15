@@ -568,12 +568,15 @@ rm -f "$T/main_commit"
 check "OMA_SUBMIT=site: a differing proof is remeasured even at the exact mainCommit" \
   '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ha)"* ]] && [[ "$OUT" == *"$(hint_of hb) (not_shorter: not shorter"* ]]'
 # A stale length would say not_shorter on the very commit we just fetched.
-site_files ua ub uc; main_has ua; : > "$GH_LOG"
+site_files ua ub uc; : > "$GH_LOG"
+ln -s s-ha.lean "$T/seed/proofs/s-ua.lean"
 cp "$T/seed/proofs/s-ha.lean" "$T/seed/proofs/s-ub.lean"
 git -C "$T/seed" add -A && git -C "$T/seed" commit -qm "long incumbent" && git -C "$T/seed" push -q origin HEAD:main
 git -C "$T/seed" rev-parse HEAD > "$T/main_commit"
 OUT="$(OMA_SUBMIT=site OMA_SSH_KEY="$T/sshkey" PR_NUMBER=122 tools/oma.sh send 2>&1)"; RC=$?
 rm -f "$T/main_commit"
+check "OMA_SUBMIT=site: a symlink target is not measured as a proof" \
+  '[ $RC -eq 0 ] && [[ "$OUT" != *"$(hint_of ua)"* ]] && grep -q proofs/s-ua.lean .oma/batch/sent.tsv'
 check "OMA_SUBMIT=site: a stale length hint at the exact mainCommit cannot discourage a shorter proof" \
   '[ $RC -eq 0 ] && [ ! -s "$GH_LOG" ] && [[ "$OUT" != *"$(hint_of ub)"* ]] && grep -q proofs/s-ub.lean .oma/batch/sent.tsv'
 # another author's identical receipt only QUEUED: not taken yet (theirs may be rejected); kept here, not by pull request,

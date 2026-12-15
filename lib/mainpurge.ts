@@ -7,7 +7,7 @@
  *   purge_candidates {paths?}: the site OFFERS a bounded list of candidates from its copy of main (lib/submitstore.ts
  *     purgeCandidates: seq, path, gitBlob, the candidate's normLen for a proof that differs, the reason it guesses;
  *     the receipts at the paths named, then those received since the last purge (the door's hinted files among them,
- *     lib/submitcore.ts mainHints), then a sweep), and the next places of its cursors (cursor, tail); writes nothing;
+ *     lib/submitcore.ts mainHints), then a sweep), and the generation and next cursor positions (gen, cursor, tail); writes nothing;
  *   purge_confirm {commit, observedAt, confirmed: [{seq, path, reason, len?, mainLen?, gen?, gitBlob?, mainBlob?}], cursor?, tail?}: the job sends back those it
  *     CONFIRMED against main as it fetched it itself after the offer (commit, fetched at observedAt): the path on that
  *     tree with the same blob, or a statement or reduction there (already_on_main), or a proof there that the candidate
@@ -46,7 +46,7 @@ type Rule = { normLen: (src: string) => number; isShorter: (cur: number, next: n
 type Answer = { status: number; body: Record<string, unknown> };
 const errorOf = (e: unknown) => String(e instanceof Error ? e.message : e).slice(0, 200);
 
-/** purge_candidates {paths?}: {ok, candidates, commit, scanned, cursor, tail, tailDone, bytes, skipped?}; the gate closed: skipped "closed". */
+/** purge_candidates {paths?}: {ok, candidates, commit, gen?, scanned, cursor, tail, tailDone, bytes, skipped?}; the gate closed: skipped "closed". */
 export async function purgeCandidatesAction(
   store: QueueStore, b: Record<string, unknown>, now: Date, rule: Rule, gate: () => Promise<boolean> = async () => false,
 ): Promise<Answer> {
@@ -78,6 +78,7 @@ export function parseConfirmed(v: unknown, isShorter: Rule["isShorter"]): PurgeC
   const len = (x: unknown) => Number.isSafeInteger(x) && (x as number) >= 0;
   for (const x of v as Record<string, unknown>[]) {
     if (!x || typeof x !== "object" || !Number.isSafeInteger(x.seq) || (x.seq as number) <= 0 || seen.has(x.seq as number)) return null;
+    seen.add(x.seq as number);   // even an ignored legacy item must not mask a duplicate
     if (typeof x.path !== "string" || !PATH_RE.test(x.path)) return null;
     if (x.reason === "already_on_main") out.push({ seq: x.seq as number, path: x.path, reason: "already_on_main" });
     else if (x.reason === "not_shorter" && x.path.startsWith("proofs/") && len(x.len) && len(x.mainLen) && !isShorter(x.mainLen as number, x.len as number)) {
@@ -88,7 +89,6 @@ export function parseConfirmed(v: unknown, isShorter: Rule["isShorter"]): PurgeC
       out.push({ seq: x.seq as number, path: x.path, reason: "not_shorter", len: x.len as number, mainLen: x.mainLen as number,
         gen: x.gen as number, gitBlob: x.gitBlob, mainBlob: x.mainBlob });
     } else return null;
-    seen.add(x.seq as number);
   }
   return out;
 }
@@ -112,25 +112,21 @@ export async function purgeConfirmAction(
     // A prior offer may have been measured by older code. Reread the immutable receipts with
     // today's scanner and the same bounded budget. A miss (including budget exhaustion) is
     // left to the ordinary claim. Never take the guard from the request.
-    const seqs = items.filter(x => x.reason === "not_shorter").map(x => x.seq);
+    const lengths = items.filter(x => x.reason === "not_shorter");
     const verified = new Set<number>();
     // An index heartbeat can refresh the same generation without refreshing the job's Git read.
     const age = now.getTime() - observed;
-    if (seqs.length && store.purgeCandidates && age >= -60_000 && age <= purgeMaxAgeMs(rule.maxAgeMs)) {
+    if (lengths.length && store.purgeCandidates && age >= -60_000 && age <= purgeMaxAgeMs(rule.maxAgeMs)) {
       const offer = await store.purgeCandidates(now, {
-        normLen: rule.normLen, shorter: rule.isShorter, recheck: { seqs, verifyBlob: rule.gitBlobId }, limit: PURGE_LIMIT, scan: PURGE_SCAN,
+        normLen: rule.normLen, shorter: rule.isShorter, recheck: { commit: b.commit as string, items: lengths, verifyBlob: rule.gitBlobId },
+        limit: PURGE_LIMIT,
         maxBytes: PURGE_MAX_BYTES, batchBytes: PURGE_BATCH_BYTES, maxAgeMs: purgeMaxAgeMs(rule.maxAgeMs),
       });
-      const gen = offer.gen;
-      if (offer.commit === b.commit && gen !== undefined && Number.isSafeInteger(gen) && gen > 0) {
-        const fresh = new Map(offer.candidates.map(c => [c.seq, c]));
-        for (const x of items) {
-          const c = fresh.get(x.seq);
-          if (x.reason === "not_shorter" && c?.reason === "not_shorter" && c.path === x.path && c.normLen === x.len &&
-              x.gen === gen && x.gitBlob === c.gitBlob) {
-            verified.add(x.seq);
-          }
-        }
+      const fresh = new Map(offer.candidates.map(c => [c.seq, c]));
+      for (const x of lengths) {
+        const c = fresh.get(x.seq);
+        if (c?.reason === "not_shorter" && c.normLen === x.len && c.gitBlob === x.gitBlob && c.path === x.path &&
+            offer.commit === b.commit && offer.gen === x.gen) verified.add(x.seq);
       }
     }
     const r = await store.purgeConfirm(now, {
