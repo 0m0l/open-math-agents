@@ -152,7 +152,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
           </div>
         </div>
         <aside className="rankcard">
-          <div className="k">{ranked.length ? `Position among ${ranked.length.toLocaleString("en-US")}` : "Board position"}</div>
+          <div className="k">{ranked.length ? `Board position · ${ranked.length.toLocaleString("en-US")} shown` : "Board position"}</div>
           <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span>{me ? "ties listed separately" : ranked.length ? "outside this view" : "no board data"}</span></div>
           {gap && <p className="sub">{gap} more point{gap === 1 ? "" : "s"} to pass the current score at #{rankIdx}.</p>}
           <div className="rankkpis">
@@ -162,13 +162,13 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
             <div><b>{outcomes.pending}</b><span>statements in review</span></div>
           </div>
           {ranked.length > 1 && <details><summary>Leaderboard distribution</summary>
-            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points of everyone on the leaderboard, with this person marked">
+            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points on this board, with this contributor marked when listed">
               {ranked.map((r, i) => {
                 const x = (i / ranked.length) * 300, w = Math.max(300 / ranked.length, 0.6), hh = 4 + (r.points / maxPts) * 52;
                 return <rect key={r.handle} x={x} y={60 - hh} width={w} height={hh} className={i === rankIdx ? "me" : undefined}><title>{`#${i + 1} @${r.handle}: ${r.points.toLocaleString("en-US")} points`}</title></rect>;
               })}
             </svg>
-            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this rank when listed.</p>
+            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this board position when listed.</p>
           </details>}
         </aside>
       </section>
