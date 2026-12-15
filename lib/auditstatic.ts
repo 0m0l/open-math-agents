@@ -235,19 +235,16 @@ export function reductionHypotheses(src: string, namespace: string): string[] {
   // Reserved commands may follow another command on the same line. A section
   // can carry modifiers (e.g. public noncomputable section).
   const lines = /(?<!\S)(?:namespace\s+(\S+)|(mutual|section|end)(?=\s|$)(?=\s*(\S*))|def\s+H(\d+)\s*:\s*Prop\s*:=)/gm;
-  // Require a complete command name. An ASCII word boundary also matches inside end₁.
-  const command = /(?:def|theorem|end|namespace|mutual|section|variable|public|private|protected|noncomputable|abbrev|instance|example|universe|attribute|opaque|axiom|structure|inductive|class|notation|syntax|macro|export|include|omit|local|scoped|open|set_option)(?=\s|$)|lemma(?=\s+[^\s:=]+\s*[:({⦃\[])|#(?:check|print|eval|reduce)(?=\s)|\/--/;
-  // An imported extension can reserve lemma. Keep it usable as a binder
-  // in core Lean and require the same declaration shape as at line start.
-  const lemma = /(?:^|\s)import\s+(?!(?:Init|Lean|Std)(?:\.|\s|$))/.test(code)
-    ? /(?<!\S)lemma(?=\s+[^\s:=]+\s*[:({⦃\[])/
-    : null;
-  const inline = /(?<!\S)(?:def|theorem|abbrev|example|public|private|protected|noncomputable|namespace|section|mutual|end|instance|inductive|structure|class|variable|universe|local|open|set_option)(?=\s|$)|\/--/;
-  const end = new RegExp(`^[ \\t]*(?:${command.source})|${inline.source}${lemma ? "|" + lemma.source : ""}`, "gm");
-  const afterIn = new RegExp(`^(?:${command.source})`);
+  // Reserved commands have the same boundaries on one line or across lines.
+  // Core Lean also permits "lemma" as a binder. Only treat it as an inline
+  // command when an imported extension can reserve it.
+  const command = /(?:def|theorem|end|namespace|mutual|section|variable|public|private|protected|noncomputable|abbrev|instance|example|universe|attribute|opaque|axiom|structure|inductive|class|notation|syntax|macro|export|include|omit|local|scoped|open|set_option)(?=\s|$)|#(?:check|print|eval|reduce)(?=\s)|lemma(?=\s+[^\s:=]+\s*[:({⦃\[])/;
+  const inlineLemma = code.includes("lemma") && /(?:^|\s)import\s+(?!(?:Init|Lean|Std)(?:\.|\s|$))/.test(code);
+  const end = new RegExp(`(?<!\\S)(?:${command.source})|/--`, "g");
+  const afterIn = new RegExp(`^(?:${command.source}|/--)`);
   // Whitespace can separate the directive, its arguments and the final "in".
   // Stop at another command so a later "in" cannot absorb declarations.
-  const directive = new RegExp(`^(?:open(?:\\s+scoped)?|set_option)(?:\\s+(?!(?:${command.source}))(?!in(?=\\s))\\S+)+\\s+in\\s+`);
+  const directive = new RegExp(`^(?:open(?:\\s+scoped)?|set_option)(?:\\s+(?!(?:${command.source}|/--))(?!in(?=\\s))\\S+)+\\s+in\\s+`);
   for (const m of code.matchAll(lines)) {
     if (m[1] || m[2]) {
       // The token after an anonymous section/end may start the next command.
@@ -269,8 +266,12 @@ export function reductionHypotheses(src: string, namespace: string): string[] {
       let next;
       while ((next = end.exec(code))) {
         // A core Lean binder may start a continuation line after a quantifier.
-        if (next[0].trim() === "lemma" && /[∀∃λ]\s*$/u.test(code.slice(start, next.index))) continue;
-        if (!/^(open|set_option)$/.test(next[0].trim())) break;
+        if (next[0] === "lemma") {
+          const prefix = code.slice(start, next.index);
+          if (/[∀∃λ]\s*$/u.test(prefix)) continue;
+          if (!inlineLemma && !/\n[ \t]*$/.test(prefix)) continue;
+        }
+        if (!/^(open|set_option)$/.test(next[0])) break;
         // Directives may wrap either a command or a term. Look through the whole
         // chain before deciding which one the first directive belongs to.
         let rest = code.slice(next.index).trimStart();
@@ -284,7 +285,7 @@ export function reductionHypotheses(src: string, namespace: string): string[] {
       // An inline attribute belongs to the following declaration. Only peel
       // it at a known boundary: let rec and where can also carry attributes.
       const body = code.slice(start, next?.index).trimEnd();
-      const length = next && /^(?:def|theorem|lemma|abbrev|instance|example|public|private|protected|noncomputable|local)$/.test(next[0].trim())
+      const length = next && /^(?:def|theorem|lemma|abbrev|opaque|axiom|instance|example|public|private|protected|noncomputable|local)$/.test(next[0])
         ? body.replace(/@\[[^\[\]]*\]$/, "").trimEnd().length
         : body.length;
       out[k] = src.slice(start, start + length).trimStart();
