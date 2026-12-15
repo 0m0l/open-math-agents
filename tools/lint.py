@@ -23,6 +23,7 @@ execute code at compile time is refused outright. Keep the naming rules identica
 from functools import lru_cache
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -867,7 +868,8 @@ if ftype == "proof":
         pass
 # One extra byte distinguishes an exact fit from an oversized submission.
 limit = cap_kib * 1024
-with open(path, "rb", buffering=0) as candidate:
+# Retry short reads through EOF without rounding up to a larger block.
+with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
     raw = candidate.read(limit + 1)
 if len(raw) > limit:
     errors.append(f"file larger than {cap_kib} KiB")
