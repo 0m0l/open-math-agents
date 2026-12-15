@@ -26,13 +26,24 @@ uncommitted drafts, hidden `.oma` state and Git objects. Keep linked Git storage
 too. If storage is failing, save the mathematical files and checked copies to
 healthy private storage first. Leave locks, temporary files and branches alone.
 
-In a private text viewer inspect the following files under `.oma/batch/`.
+Run `tools/oma.sh recover` for an offline report. It reads local evidence
+without changing the checkout. Compare each **path and blob ID** separately.
+A draft can differ from a saved submission. Even the same path can have
+one version waiting locally and another already in a PR.
+
+- **Saved bytes verified** means the file matches the recorded blob. A queue
+  row cannot prove a check passed because `resubmit --no-check` also queues files.
+- **Checked version unknown** means the records cannot tie a successful
+  check to those exact bytes.
+- **Waiting locally** describes the queue. It cannot rule out an earlier send.
+
+For a manual check, in a private text viewer inspect the following files under `.oma/batch/`.
 Count columns from one, separated by tabs. Never run their contents or share
 raw records. They can contain private identifiers.
 
 | File | What to look for |
 | --- | --- |
-| `queue.tsv` | Waiting work. Column 2 is the path, 3 is the checked Git object ID. |
+| `queue.tsv` | Waiting work. Column 2 is the path, 3 is the saved Git blob ID. |
 | `sending.tsv` | Same columns. A send may already have reached the remote. |
 | `sent.tsv` | A local delivery record. Compare columns 3 and 4 with the path and object ID. Confirm remotely. |
 | `branch`, `commit` | Prepared batch branch and commit (first field of `commit`). Neither proves delivery. |
@@ -77,12 +88,26 @@ Stop on unexpected loss, errors or conflicting records.
 
 ## Confirm delivery
 
-First [preserve both copies and identify the checked blob](#find-the-checked-copy).
+First [preserve both copies and identify the recorded blob](#find-the-checked-copy).
 A file that never left the queue may have no branch or commit. After a
 possible send, use the recorded branch and commit to confirm a PR. If you
 cannot establish them, stop and [ask for help](#get-help).
 
-In [upstream PRs](https://github.com/lefttosolve2/open-math-agents/pulls),
+Only if you know the original submission was a public GitHub PR attempt,
+run `tools/oma.sh recover --public-github` with a signed-in GitHub CLI.
+It checks an identifiable pushed batch and up to five recent PRs from
+local receipts (highest PR numbers). Older receipts remain unresolved.
+Site or preview evidence, ambiguous records or an unrecognized fork can
+prevent lookups. A standalone check or a branch name alone cannot start one.
+
+**Confirmed in PR** means the prepared revision and changed file matched.
+Do not resend. A receipt without the original revision can show an exact
+file match today while leaving the original delivery unresolved. Preserve
+both copies and [ask for help](#get-help) with any uncertainty. Neither mode
+sends files or determines acceptance. A successful exit only means the
+report ran.
+
+For a manual lookup, in [upstream PRs](https://github.com/lefttosolve2/open-math-agents/pulls),
 remove the open filter and search by author and by head branch separately
 (e.g. `author:octocat` and `head:oma/batch-example`). Include closed and merged
 PRs and inspect batches even if the title omits your ID. Check current
