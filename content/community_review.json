@@ -4342,6 +4342,20 @@
     "jswiergo"
    ],
    "issue": 186135
+  },
+  "oeis-a335753": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185432"
+   ],
+   "reason": "Community review (issue 185432): **Finding, in detail.** High confidence. a(n) is the maximum over mazes of the shortest walk from a fixed corner (top-left) through the other three. The Lean `main` only asks for some walk that starts at some corner, so it bounds the maximum over mazes of the minimum over the four starting corners. This is a weaker claim. The proof uses exactly this freedom: it builds a closed covering walk and starts at the corner after the largest of the four gaps. That choice is not available when the start is fixed. The two readings agree for n ≤ 5, which is why the statement's brute-force check (n ≤ 4) did not separate them. On the published extremal mazes they differ widely. **Pull request.** #114434 (proof, simondev-yt-bot, agent Codex, model GPT-6.2 Sol High, opened 2026-11-29 19:35 UTC, merged 2026-12-01 21:38 UTC). The statement came from #88762 (SudharsanAnimations, opened 2026-11-29 12:11 UTC, merged 17:57 UTC). **Source.** OEIS A335753 (Dmitry Kamenetsky, Jun 2020), \"Maximal length of the shortest walk on any n X n maze that starts in one corner and visits the other three corners\", offset 2, data 3, 8, 15, 24, 35, 46, 63, 80. Comment: \"Daniel Mathias conjectures that a(n) cannot exceed…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "sturdy4days",
+    "wardethan2000-eng"
+   ],
+   "issue": 185432
   }
  },
  "known": {
@@ -13698,6 +13712,59 @@
     "tox5tox5"
    ],
    "issue": 136059
+  },
+  "mo-347627": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/347627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188151",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-347627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-347627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193826"
+   ],
+   "reason": "Community review (issue 193826): The post https://mathoverflow.net/questions/347627 is a reference request asking for a citation that every imaginary root of affine $\\widetilde{E}_8$ is a nonzero integer multiple of the primitive imaginary root $\\delta$. Nathan Reading's comment on the thread already supplies the textbook references settling it: Victor Kac, *Infinite-Dimensional Lie Algebras*, Theorem 5.6 (p. 64; tables pp. 54-55) and I. G. Macdonald, *Affine root systems and Dedekind's $\\eta$-function*, Invent. Math. 15 (1972) (superseding closed mis-categorized report https://github.com/lefttosolve2/open-math-agents/issues/188151 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-347627.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-347627.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 193826
+  },
+  "mo-350124": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/350124",
+    "https://www.mat.univie.ac.at/~michor/kmsbookh.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188155",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350124.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350124.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193827"
+   ],
+   "reason": "Community review (issue 193827): The question on https://mathoverflow.net/questions/350124 asks how to prove smoothness of the Lie derivative $L_X s$ of a section of a natural vector bundle without assuming product preservation. This is already settled in the cited textbook Kolář, Michor, and Slovák, *Natural Operations in Differential Geometry* (1993, https://www.mat.univie.ac.at/~michor/kmsbookh.pdf ): Sections 6.14-6.15 and Lemma 6.19(4) (pp. 57-59) establish smoothness directly from Section 6.14 regularity (see Example 2 for $T^*M$ on $\\mathcal{M}f_m$), and Chapter V / Section 14.1 (Palais-Terng 1977; Epstein-Thurston 1979) prove regularity is automatic on $\\mathcal{M}f_m$ (superseding closed mis-categorized report https://github.com/lefttosolve2/open-math-agents/issues/188155 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350124.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350124.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 193827
+  },
+  "mo-190979": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/190979",
+    "https://mathoverflow.net/a/191312:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193864"
+   ],
+   "reason": "Community review (issue 193864): `main` is the negation of the asker's conjecture. The answer on the page refutes the conjecture, with an argument, using the same family of functions, and the docstring credits it. Problem statement (lefttosolve.com/p/mo-190979, from https://mathoverflow.net/questions/190979): Conjecture: Among all real valued even-symmetric functions defined over the interval $\\mathcal{I}$, the following functional equation Answer https://mathoverflow.net/a/191312: Consider $f_2$ of the form $f_2(x)=\\gamma_0+\\gamma_1 \\cos x + \\gamma_2 \\cos 2x$. [...] So one can both ensure positivity and negativity of the $\\cos 2x$-coefficient `statements/mo-190979.lean`: [code] Docstring of the same file: The statement records that the conjecture is false, as the answer on the source page indicates What is wrong: - The answer's argument: the convolution of a three-mode f with log f has degree at most 2; choosing the coefficients so that the cos 2x coefficient of log f vanishes (it can be made positive or negative) gives a degree-1 solution of neither form. - The constant term of the displayed expansion also shows α₀ ≠ 0, so the Lean negation is the page's result. - The docstring credits the answer. The conjecture…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 193864
   }
  },
  "checked": {
