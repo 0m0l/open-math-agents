@@ -27,6 +27,7 @@ function coreSql(problems, files, version, ftsDdl = FTS_DDL) {
     out.push(`INSERT INTO fts (id, title, statement, decl, extra) VALUES (${q(p.id)}, ${q(p.title)}, ${q(p.statement)}, ${q(p.decl ?? "")}, ${q(p.extra ?? "")});`);
   }
   for (const [path, content] of Object.entries(files)) parts(content).forEach((s, i) => out.push(`INSERT INTO upstream_file VALUES (${q(path)}, ${i}, ${q(s)});`));
+  version = stamp(out.join("\n") + "\n", "core", version);
   out.push(`INSERT OR REPLACE INTO meta VALUES ('version', ${q(version)});`);
   return out.join("\n") + "\n";
 }
@@ -41,6 +42,7 @@ function moSql(questions, buckets, version) {
   for (const m of questions) { const b = m.qid % buckets; if (!by.has(b)) by.set(b, {}); by.get(b)[`mo-${m.qid}`] = { statement: m.statement }; }
   for (const [b, obj] of by) out.push(`INSERT INTO mo_detail VALUES (${b}, ${q(JSON.stringify(obj))});`);
   for (const m of questions) out.push(`INSERT INTO mo_fts (rowid, title, statement, extra) VALUES (${m.qid}, ${q(m.title)}, ${q(m.statement)}, ${q(m.extra)});`);
+  version = stamp(out.join("\n") + "\n", "mo", version);
   out.push(`INSERT OR REPLACE INTO meta VALUES ('version_mo', ${q(version)});`);
   return out.join("\n") + "\n";
 }
@@ -270,24 +272,32 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
   fs.mkdirSync(d + "/data/gen", { recursive: true });
   for (const file of ["seed_d1.mjs", "d1sync.mjs"])
     fs.copyFileSync(new URL("../scripts/" + file, import.meta.url), d + "/scripts/" + file);
-  const version = stamp(coreSql(P1, F1, "old"), "core");
+  const sql = coreSql(P1, F1, "old");
+  const version = parseInsert(splitStatements(sql).at(-1)).vals[1].slice(1, -1);
   fs.writeFileSync(d + "/data/gen/version.txt", version);
-  fs.writeFileSync(d + "/data/gen/catalog.sql", coreSql(P1, F1, version));
+  fs.writeFileSync(d + "/data/gen/catalog.sql", sql);
   fs.writeFileSync(d + "/fake.mjs", `
     globalThis.setTimeout = cb => cb();
     let receipt, checks = 0, polls = 0;
     const mode = process.env.CASE;
     globalThis.fetch = async (url, opts) => {
+      if (mode === "local" && !opts) return { json: async () => [{ name: "catalog", id: "local" }] };
       if (opts.redirect !== "error") throw Error("unsafe redirect policy");
       const ok = result => ({ ok: true, json: async () => ({ success: true, result }) });
+      if (mode === "local") {
+        console.log("mutation");
+        return { ok: false, status: 503, json: async () => ({}) };
+      }
       if (opts.method === "PUT") {
         if (mode === "lost_upload") { console.log("mutation"); throw Error("private-upload-detail"); }
         receipt = opts.body.match(/'import_core', '([a-f0-9-]+)'/)?.[1];
         return ok({});
       }
       const { action, sql } = JSON.parse(opts.body);
+      if (mode === "bad_init" && action === "init") return ok({ status: "error", filename: "fixture" });
       if (action === "init") return ok({ upload_url: "mock", filename: "fixture" });
       if (action === "ingest") {
+        if (mode === "bad_init") console.log("unexpected ingest");
         if (mode === "bad_envelope") return ok({ status: "complete", success: "false" });
         if (mode === "bad_result") return ok({ status: "complete", result: { success: null } });
         if (mode === "active_missing") return ok({ status: "active" });
@@ -297,7 +307,7 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
         if (mode === "unknown") return ok({ status: "unknown" });
         if (mode === "contradiction") return ok({ status: "complete", error: "failed" });
         if (mode === "pending_poll" || mode === "failed_poll") return ok({ status: "pending", at_bookmark: "test" });
-        if (mode === "complete" || mode === "stale" || mode === "receipt_error") return ok({ status: "complete" });
+        if (mode === "empty_receipt" || mode === "complete" || mode === "stale" || mode === "receipt_error") return ok({ status: "complete" });
         if (mode === "stale_poll") return ok({ status: "pending", at_bookmark: "fixture" });
         if (mode === "lost_ingest") {
           console.log("mutation");
@@ -318,6 +328,7 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
       }
       if (sql?.startsWith("SELECT")) {
         checks++;
+        if (mode === "empty_receipt") return ok([{ success: true, results: [] }]);
         if (mode === "receipt_error") return ok([{ success: true, error: "failed", results: [{ v: receipt }] }]);
         if (mode === "read_retry" && checks === 1) throw Error("transient read failure");
         const ready = (mode.startsWith("active") || mode === "bad_envelope" || mode === "bad_result") ? mode !== "active_stale" : ["missing", "unknown", "contradiction", "pending_poll", "failed_poll", "complete"].includes(mode) || (!["failed", "pending", "stale", "stale_poll"].includes(mode) && checks >= 2);
@@ -335,13 +346,17 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
       return ok([{ success: process.env.CASE !== "bad_write", meta: { rows_written: 1 } }]);
     };
   `);
-  const invalid = ["bad_result", "bad_envelope", "active_empty", "active_missing", "active_changed", "active_exhausted", "missing", "unknown", "contradiction", "pending_poll", "failed_poll"];
+  const invalid = ["bad_init", "bad_result", "bad_envelope", "active_empty", "active_missing", "active_changed", "active_exhausted", "missing", "unknown", "contradiction", "pending_poll", "failed_poll"];
   const ambiguous = ["lost_ingest", "lost_write", "lost_write_503", "lost_write_429"];
-  for (const mode of ["active", "active_stale", "lost_upload", ...invalid, "receipt_error", "write_errors", "failed", "pending", "bad_read", "bad_write", "unconfirmed", "finished", "read_retry", "stale", "stale_poll", "complete", ...ambiguous]) {
-    const r = spawnSync(process.execPath, ["--import", "./fake.mjs", "scripts/seed_d1.mjs", "--remote", "dummy", "dummy", "--full"],
+  for (const mode of ["local", "empty_receipt", "active", "active_stale", "lost_upload", ...invalid, "receipt_error", "write_errors", "failed", "pending", "bad_read", "bad_write", "unconfirmed", "finished", "read_retry", "stale", "stale_poll", "complete", ...ambiguous]) {
+    const r = spawnSync(process.execPath, ["--import", "./fake.mjs", "scripts/seed_d1.mjs", mode === "local" ? "--local" : "--remote", "dummy", "dummy", "--full"],
       { cwd: d, env: { CASE: mode }, encoding: "utf8", timeout: 5000 });
     assert.ifError(r.error);
-    if (mode === "lost_upload") {
+    if (mode === "local") {
+      assert.notEqual(r.status, 0);
+      assert.equal(r.stdout.match(/mutation/g)?.length, 1);
+      assert.match(r.stderr, /unconfirmed local D1 batch/);
+    } else if (mode === "lost_upload") {
       assert.notEqual(r.status, 0);
       assert.equal(r.stdout.match(/mutation/g)?.length, 1);
       assert.doesNotMatch(r.stdout, /post-import/);
@@ -349,9 +364,10 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
       assert.match(r.stderr, /unconfirmed upload/);
     } else if (invalid.includes(mode)) {
       assert.notEqual(r.status, 0, mode);
+      assert.doesNotMatch(r.stdout, /unexpected ingest/);
       assert.doesNotMatch(r.stdout, /post-import/, mode);
       assert.match(r.stderr, /import (error|pending)/, mode);
-    } else if (mode === "active_stale" || mode === "receipt_error" || mode === "stale" || mode === "stale_poll") {
+    } else if (mode === "empty_receipt" || mode === "active_stale" || mode === "receipt_error" || mode === "stale" || mode === "stale_poll") {
       assert.notEqual(r.status, 0);
       assert.doesNotMatch(r.stdout, /post-import/);
       assert.match(r.stderr, /missing import receipt/);
@@ -417,22 +433,25 @@ test("the first import after v1 rebuilds even with a clean but stale manifest", 
   }
 });
 
-function stamp(sql, part) {
-  const body = sql.slice(0, sql.lastIndexOf("INSERT OR REPLACE INTO meta"));
-  return (part === "core" ? "abcdef012345-1-2-" : "mo-1-2-3-") + createHash("sha256").update(body).digest("hex");
+function stamp(body, part, label) {
+  // Keep distinct fixture revisions even when two versions have identical rows.
+  const revision = parseInt(label, 36);
+  return (part === "core" ? `abcdef012345-${revision}-2-` : `mo-${revision}-2-3-`) + createHash("sha256").update(body).digest("hex");
 }
 
 test("missing trailer, changed content and failed reads cannot initiate a write", async () => {
-  for (const [part, make] of [["core", v => coreSql(P1,F1,v)], ["mo", v => moSql(M1,3,v)]]) {
-    const v = stamp(make("before"), part), sql = make(v);
+  for (const [part, sql] of [["core", coreSql(P1, F1, "v1")], ["mo", moSql(M1, 3, "m1")]]) {
+    const v = parseInsert(splitStatements(sql).at(-1)).vals[1].slice(1, -1);
     verifyCatalogue(sql, part, v);
-    const cut = sql.slice(0, sql.lastIndexOf("INSERT OR REPLACE INTO meta"));
+    const cut = sql.split("INSERT OR REPLACE INTO meta")[0];
     assert.throws(() => verifyCatalogue(cut, part, v));
     assert.throws(() => verifyCatalogue(sql.replace("CREATE","CReATE"), part, v), /hash/);
     assert.throws(() => verifyCatalogue(sql, part, v + "1"));
     const no = async () => assert.fail("unexpected write");
     const db = {query: async () => { throw Error("offline"); }, exec:no, importFull:no};
     await assert.rejects(sync(db, part, sql.replace("CREATE","CReATE"), {full:true}), /hash/);
+    await assert.rejects(sync(db, part, sql.replace(v, "legacy"), { full: true }), /invalid catalogue version/);
+    await assert.rejects(sync(db, part, sql, { expectedVersion: v.slice(0, -1) + (v.endsWith("0") ? "1" : "0") }), /trailer/);
     await assert.rejects(sync(db, part, cut, {full:true}), /trailer/);
     await assert.rejects(sync(db, part, sql), /offline/);
   }
@@ -553,5 +572,27 @@ test("reject a short manifest page or missing count even during an interrupted r
     };
     db.exec = db.importFull = async () => assert.fail("unexpected write");
     await assert.rejects(sync(db, "core", sql), /incomplete manifest/);
+  }
+});
+
+test("same-count edits and reversals update both search and detail", async () => {
+  for (const part of ["core", "mo"]) {
+    const db = sqliteDb();
+    const core = part === "core";
+    for (const [i, word] of ["orchards", "wisteria", "orchards"].entries()) {
+      const sql = core
+        ? coreSql([...FILL, { ...P1[42], statement: word }], F1, "v1")
+        : moSql([...MFILL, { ...M1[40], statement: word }], 100, "m1");
+      const result = await sync(db, part, sql, { ifChanged: true });
+      assert.equal(result.mode, i ? "incremental" : "full");
+      const detail = core
+        ? JSON.parse(db.d.prepare("SELECT data FROM problem WHERE id='collatz'").get().data)
+        : JSON.parse(db.d.prepare("SELECT data FROM mo_detail WHERE b=1").get().data)["mo-101"];
+      assert.equal(detail.statement, word);
+      const search = db.d.prepare(core ? "SELECT id FROM fts WHERE fts MATCH ?" : "SELECT rowid AS id FROM mo_fts WHERE mo_fts MATCH ?");
+      for (const term of ["orchards", "wisteria"])
+        assert.deepEqual(search.all(term).map(r => r.id), term === word ? [core ? "collatz" : 101] : []);
+    }
+    db.d.close();
   }
 });

@@ -346,11 +346,12 @@ export async function d1Api(db: D1Like, fn: string, a: Record<string, unknown>, 
     return { ok: true, problem: l.problem_id, handle: l.handle, id, pr, verdict: v };
   };
 
+  // A verdict sent again never lowers the points recorded (a credit once shown never reads lower): MAX, as 033 on Supabase.
   const verdict = async () => {
     const problem = String(a.problem ?? ""), handle = String(a.handle ?? ""), pr = String(a.pr ?? ""), v = String(a.verdict ?? "");
     if (!problem || !pr || !["accepted", "rejected", "fault"].includes(v)) return { error: "bad_verdict" };
     await run(`INSERT INTO oma_desk_solutions (pr_url, problem_id, handle, verdict, polarity, agent, model, points, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT (pr_url) DO UPDATE SET verdict = excluded.verdict, agent = excluded.agent, model = excluded.model, points = excluded.points`,
+      ON CONFLICT (pr_url) DO UPDATE SET verdict = excluded.verdict, agent = excluded.agent, model = excluded.model, points = MAX(points, excluded.points)`,
       pr, problem, handle, v, a.polarity === "disproof" ? "disproof" : "proof", str(a.agent)?.slice(0, 80) ?? null, str(a.model)?.slice(0, 80) ?? null, int(a.points) ?? 0, now);
     await event(v, problem, handle, pr);
     if (v === "accepted") await run("UPDATE oma_desk_leases SET status = 'settled', ended_at = ? WHERE problem_id = ? AND status = 'active'", now, problem);

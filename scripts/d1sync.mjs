@@ -305,7 +305,7 @@ export function verifyCatalogue(sql, part, version) {
  * importFull(stmts) -> rows written (the whole file). Options: full (skip the incremental path), dryRun (plan only),
  * log. Returns { mode, reason, writes, estimate, add, change, remove }.
  */
-export async function sync(db, part, sql, { full = false, ifChanged = false, dryRun = false, log = () => {} } = {}) {
+export async function sync(db, part, sql, { expectedVersion, full = false, ifChanged = false, dryRun = false, log = () => {} } = {}) {
   const stmts = splitStatements(sql);
   const syncKey = `sync_${part}`;
   const cls = classify(stmts, part);
@@ -315,9 +315,9 @@ export async function sync(db, part, sql, { full = false, ifChanged = false, dry
       !/^'[A-Za-z0-9_-]+'$/.test(marker.vals[1]) || !cls.rows.size)
     throw new Error("incomplete catalogue or invalid version trailer");
   const version = marker.vals[1].slice(1, -1);
-  if (/-[a-f0-9]{64}$/.test(version)) verifyCatalogue(sql, part, version);
-  const fp = fullPlan(part, cls, stmts);
-  const doFull = async (reason) => {
+  verifyCatalogue(sql, part, expectedVersion ?? version);
+  // A clean skip needs no rebuild SQL or second copy of the manifest.
+  const doFull = async (reason, fp = fullPlan(part, cls, stmts)) => {
     log(`full import (${reason}): about ${fp.writes} rows written`);
     if (dryRun) return { mode: "full", reason, writes: 0, estimate: fp.writes };
     let writes = await db.importFull(fp.stmts);
@@ -347,11 +347,9 @@ export async function sync(db, part, sql, { full = false, ifChanged = false, dry
   const interrupted = await metadata(syncKey + "_running");
   const stopped = interrupted !== null;
   if (stopped && interrupted !== sha(sql)) return doFull("interrupted import of a different catalogue");
-  if (ifChanged && cls.trailer.length === 1) {
+  if (ifChanged) {
     const key = part === "mo" ? "version_mo" : "version";
-    const [k, v] = parseInsert(cls.trailer[0]).vals;
-    const current = await metadata(key);
-    if (k === sqlq(key) && current !== null && v === sqlq(current)) {
+    if (await metadata(key) === version) {
       // A partial update followed by rollback can have the old version but mixed rows.
       if (stopped) return doFull("interrupted import with matching version");
       return { mode: "unchanged", writes: 0, estimate: 0 };
@@ -402,8 +400,9 @@ export async function sync(db, part, sql, { full = false, ifChanged = false, dry
   }
   const plan = incrementalPlan(part, cls, d, { rowids, nextRowid, replay: stopped });
   const stats = { add: d.add.length, change: d.change.length, remove: d.remove.length };
+  const fp = fullPlan(part, cls, stmts);
   log(`incremental: ${stats.add} new, ${stats.change} changed, ${stats.remove} removed rows; about ${plan.writes} rows written (a full import: ${fp.writes})`);
-  if (plan.writes > fp.writes * 0.8) return doFull(`most rows changed`);
+  if (plan.writes > fp.writes * 0.8) return doFull(`most rows changed`, fp);
   // A plausible but swapped manifest id would update the wrong contributor's search entry.
   const affected = [...d.change, ...d.remove].filter(k => rowids.has(k));
   for (let i = 0; i < affected.length; i += 100) {

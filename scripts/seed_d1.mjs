@@ -22,7 +22,7 @@ const versionFile = part === "mo" ? "version-mo.txt" : "version.txt";
 const receiptKey = part === "mo" ? "import_mo" : "import_core";
 const sql = fs.readFileSync(new URL(`../data/gen/${sqlFile}`, import.meta.url), "utf8");
 const version = fs.readFileSync(new URL(`../data/gen/${versionFile}`, import.meta.url), "utf8").trim();
-verifyCatalogue(sql, part, version);
+
 const forceFull = process.argv.includes("--full") || /^(1|true|yes)$/i.test(process.env.SEED_D1_FULL ?? "");
 const dryRun = process.argv.includes("--dry-run");
 
@@ -70,6 +70,8 @@ if (mode === "--remote") {
       .then(rows => rows.length === 1 && rows[0].v === receipt, () => false);
     const etag = crypto.createHash("md5").update(body).digest("hex");
     const init = await call("/import", { action: "init", etag });
+    if (failed(init) || init?.status === "error" || typeof init?.filename !== "string" || !init.filename.trim())
+      throw new Error("import error during initialization");
     // No upload URL: D1 already holds a file with this etag (an earlier import of the same SQL); ingest it again.
     if (init.upload_url) {
       let up;
@@ -119,11 +121,12 @@ if (mode === "--remote") {
     },
     importFull,
   };
-  const res = await sync(db, part, sql, { full: forceFull, ifChanged: process.argv.includes("--if-changed"), dryRun, log: (m) => console.log(`${part}: ${m}`) });
+  const res = await sync(db, part, sql, { expectedVersion: version, full: forceFull, ifChanged: process.argv.includes("--if-changed"), dryRun, log: (m) => console.log(`${part}: ${m}`) });
   console.log(`${part}: ${dryRun ? "dry run, nothing written" : `${res.mode} import done (${version}); rows written: ${res.writes || "?"}`}`);
   process.exit(0);
 }
 
+verifyCatalogue(sql, part, version);
 const stmts = splitStatements(sql);
 let url, headers = { "Content-Type": "application/json" };
 if (mode === "--local") {
@@ -141,13 +144,10 @@ const MAX = 90_000; // bytes of SQL per request: the whole batch counts against 
 let batch = [], size = 0, done = 0;
 async function flush() {
   if (!batch.length) return;
-  for (let attempt = 1; ; attempt++) {
-    const r = await fetch(url, { method: "POST", headers, body: JSON.stringify({ sql: batch.join("\n") }) });
-    const j = await r.json().catch(() => ({}));
-    if (r.ok && j.success !== false) break;
-    if (attempt >= 4) throw new Error(`batch at ${done}: HTTP ${r.status} ${JSON.stringify(j.errors ?? j).slice(0, 400)}`);
-    await new Promise((res) => setTimeout(res, 1000 * attempt));
-  }
+  const r = await fetch(url, { redirect: "error", method: "POST", headers, body: JSON.stringify({ sql: batch.join("\n") }) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok || j?.success !== true)
+    throw new Error(`unconfirmed local D1 batch at ${done} (HTTP ${r.status})`);
   done += batch.length; batch = []; size = 0;
   if (done % 5000 < batch.length || done === stmts.length) console.log(`${done}/${stmts.length} statements`);
 }
