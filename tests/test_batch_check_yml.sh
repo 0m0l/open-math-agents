@@ -13,3 +13,4 @@ diff -u "$repo/.github/workflows/batch-check.yml" "$out" ||
 echo "batch-check.yml: matches its generator."
 # The worker hook is off by default. Check both fallback and explicitly reviewed fixtures.
 python3 -IB "$repo/tests/test_hf_receipt.py"
+python3 -IB "$repo/tests/test_batch_shared_objects.py"

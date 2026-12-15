@@ -54,8 +54,48 @@ jobs:
           name: bcensus
           path: ${{ runner.temp }}/bcensus/
           retention-days: 7
+  shared_objects:
+    if: github.ref == 'refs/heads/main' && (vars.BATCH_SHARED_OBJECTS == 'pilot' || vars.BATCH_SHARED_OBJECTS == 'all')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    continue-on-error: true
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            tools
+            data
+            reductions
+            statements
+      - name: Pack sparse blobs only
+        id: pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          dest="$RUNNER_TEMP/sparse.pack"
+          # Cone mode includes all root files. Parse only the object metadata, never a path.
+          {
+            git ls-tree HEAD
+            git ls-tree -r HEAD -- tools data reductions statements
+          } | awk '$2=="blob" {print $3}' |
+            LC_ALL=C sort -u | git --no-lazy-fetch pack-objects --stdout > "$dest"
+          test "$(wc -c < "$dest")" -le 536870912
+          printf 'digest=%s\n' "$(sha256sum "$dest" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sparse-blobs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/sparse.pack
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
   check:
-    needs: census
+    needs: [census, shared_objects]
+    if: "!cancelled() && needs.census.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -73,7 +113,35 @@ jobs:
       PUBLISH_EVERY: "180"   # each upload costs the merger one API call to read: 16 shards, one upload each 3 minutes at most
       PUBLISH_WAIT: "240"
     steps: &batch_steps
+      - name: Read optional blob pack
+        id: blobs
+        if: needs.shared_objects.result == 'success' && needs.shared_objects.outputs.digest != '' && (vars.BATCH_SHARED_OBJECTS == 'all' || (vars.BATCH_SHARED_OBJECTS == 'pilot' && (matrix.shard == 1 || matrix.shard == 2)))
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: actions/download-artifact@v4
+        with:
+          name: sparse-blobs-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/shared-blobs
+      - name: Verify the pack before use
+        id: indexed
+        if: steps.blobs.outcome == 'success'
+        continue-on-error: true
+        env:
+          EXPECT: ${{ needs.shared_objects.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/shared-blobs"
+          test -f sparse.pack && test ! -L sparse.pack || exit 1
+          [[ "$EXPECT" =~ ^[0-9a-f]{64}$ ]]
+          test "$(wc -c < sparse.pack)" -le 536870912
+          test "$(sha256sum sparse.pack | cut -d' ' -f1)" = "$EXPECT"
+          git init --bare -q objects.git
+          git --git-dir=objects.git index-pack --strict --stdin < sparse.pack
+          printf 'alternate=%s\n' "$PWD/objects.git/objects" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
+        env:
+          GIT_ALTERNATE_OBJECT_DIRECTORIES: ${{ steps.indexed.outputs.alternate }}
         with:
           ref: main
           fetch-depth: 1
@@ -83,6 +151,13 @@ jobs:
             data
             reductions
             statements
+      - name: Keep the verified alternate for this checkout
+        if: steps.indexed.outcome == 'success' && steps.indexed.outputs.alternate != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .git/objects/info
+          printf '%s\n' "$RUNNER_TEMP/shared-blobs/objects.git/objects" >> .git/objects/info/alternates
       - name: Sandbox (bubblewrap) and work directory
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
@@ -1270,7 +1345,8 @@ jobs:
           retention-days: 1
   fallback:
     name: check (${{ matrix.shard }})
-    needs: census
+    needs: [census, shared_objects]
+    if: "!cancelled() && needs.census.result == 'success'"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
