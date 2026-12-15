@@ -1,5 +1,7 @@
 """Offline Git fixtures and synthetic, one-use Ed25519 keys. No network or Lean."""
 import base64
+import contextlib
+import io
 import json
 import os
 from pathlib import Path
@@ -10,6 +12,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 TOOLS = Path(__file__).resolve().parents[1] / 'tools'
 GATE = TOOLS / 'hf_gate.py'
@@ -123,6 +126,115 @@ class Gate(unittest.TestCase):
             self.assertEqual(json.loads(proc.stdout),dict(self.lint,verdict='accepted',reason='',checker='remote'))
         else:
             self.assertEqual(proc.stdout,b'')
+
+    def dynamic(self):
+        self.init()
+        (self.root/'tools/hf_scope.txt').write_bytes(b'')
+        (self.root/'tools/hf_campaign.json').write_bytes(b'{}\n')
+        self.env.update(BATCH_HF_CAMPAIGN_SHA256=sha(enc(self.cfg)),
+                        BATCH_HF_HOLD='|42@' + self.merge + '|', BATCH_HF_RECEIPT='',
+                        GITHUB_REPOSITORY='lefttosolve2/open-math-agents',
+                        GITHUB_REF='refs/heads/main', GITHUB_EVENT_NAME='schedule', GITHUB_RUN_ATTEMPT='1',
+                        GITHUB_WORKFLOW_REF='lefttosolve2/open-math-agents/.github/workflows/batch-check.yml@refs/heads/main')
+        return enc(dict(campaign=self.cfg, receipt=self.wire()))
+
+    def deliver(self, packet, **changes):
+        stream = io.StringIO()
+        with mock.patch.dict(os.environ, dict(self.env, **changes), clear=True), \
+                mock.patch.dict(g['run'].__globals__, fetch_packet=lambda pin: packet), \
+                contextlib.redirect_stdout(stream):
+            self.assertEqual(g['run'](self.work, '42', self.merge, self.repo, self.repo,
+                                      self.merge, 'worker', '0'), 0)
+        self.assertEqual(json.loads(stream.getvalue()), dict(self.lint, verdict='accepted', reason='', checker='remote'))
+
+    def test_delivery_exact_scope_and_environment(self):
+        packet = self.dynamic()
+        self.deliver(packet)
+        for key, value in dict(BATCH_HF_HOLD='|42@'+self.merge+'|43@'+'a'*40+'|',
+            BATCH_HF_MODE='observe', BATCH_HF_RECEIPT='stale', BATCH_HF_CAMPAIGN_SHA256='f'*64,
+            GITHUB_REPOSITORY='other/fork', GITHUB_REF='refs/heads/feature', GITHUB_EVENT_NAME='pull_request',
+            GITHUB_RUN_ATTEMPT='2', GITHUB_WORKFLOW_REF='other').items():
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.deliver(packet, **{key:value})
+        (self.root/'tools/hf_scope.txt').write_text('42\n')
+        with self.assertRaises(ValueError):
+            self.deliver(packet)
+
+    def test_delivery_malformed_stale_or_mismatched(self):
+        packet = self.dynamic()
+        for bad in (b'', packet[:-1], packet+b' ', b'{"campaign":{},'+packet[1:],
+                    enc(dict(campaign=self.cfg, receipt=self.wire(), extra=1)),
+                    enc(dict(campaign=self.cfg, receipt=self.wire(reviewer={'campaign':'d'*64}))),
+                    enc(dict(campaign=self.cfg, receipt=self.wire(witness={'expires':self.now-1}))),
+                    enc(dict(campaign=self.cfg, receipt=self.wire(reviewer={'accepted':[]}))),
+                    enc(dict(campaign=dict(self.cfg, reviewer=pair()[1]),receipt=self.wire()))):
+            with self.assertRaises(ValueError):
+                self.deliver(bad)
+        (self.work/'submission.lean').write_text('changed')
+        with self.assertRaises(ValueError):
+            self.deliver(packet)
+
+    def test_delivery_transport(self):
+        packet = self.dynamic()
+        pin = sha(enc(self.cfg))
+        with mock.patch('http.client.HTTPSConnection') as connect:
+            conn = connect.return_value
+            response = conn.getresponse.return_value
+            response.status = 200
+            response.getheader.return_value = None
+            response.read.return_value = packet
+            self.assertEqual(g['fetch_packet'](pin), packet)
+            connect.assert_called_once_with('raw.githubusercontent.com', timeout=2)
+            args, kw = conn.request.call_args
+            self.assertEqual(args[0], 'GET')
+            self.assertRegex(args[1], r'^/lefttosolve2/open-math-agents/refs/heads/hf-receipts/campaigns/'
+                             + pin + r'\.json\?window=[0-9]+$')
+            self.assertEqual(kw, {'headers':{'Accept':'application/json','Cache-Control':'no-cache'}})
+            response.read.assert_called_once_with(g['PACKET_LIMIT']+1)
+            conn.close.assert_called_once()
+            for status, coding, data in [(301,None,packet),(404,None,packet),(200,'gzip',packet),
+                                         (200,None,b'x'*(g['PACKET_LIMIT']+1))]:
+                response.status = status
+                response.getheader.return_value = coding
+                response.read.return_value = data
+                with self.assertRaises(ValueError):
+                    g['fetch_packet'](pin)
+            with self.assertRaises(ValueError):
+                g['fetch_packet']('../path')
+
+    def test_delivery_worker_records_once(self):
+        packet = self.dynamic()
+        # A local fixture replaces only the GET. All cryptographic checks, the
+        # worker gate, file comparison and ordinary verdict writer are real.
+        gate = self.root/'tools/hf_gate.py'
+        source = GATE.read_text().replace('def fetch_packet(pin):', 'def fetch_packet(pin):\n    return ' + repr(packet))
+        gate.write_text(source)
+        shell = (TOOLS/'batch_check.sh').read_text()
+        functions = []
+        for name in ('judged_commit','hf_route','record','hf_hold','hf_delivery_tick','past_deadline','log'):
+            start = shell.index('\n'+name+'() {')
+            end = shell.index('\n', start+1) if name=='log' else shell.index('\n}',start)+2
+            functions.append(shell[start:end])
+        cmd = '\n'.join(functions) + '''
+pick() { [[ -s $BC/done.tsv ]] || echo "42 $REV $REV"; }
+prepare() { return 1; }
+sandbox() { touch "$BC/unexpected-compile"; }
+hf_delivery_tick
+hf_delivery_tick
+'''
+        (self.work/'open.txt').write_text('open\n')
+        (self.work/'meta.tsv').write_text('meta\n')
+        (self.work/'hf-delivery').symlink_to(self.work, target_is_directory=True)
+        proc = sp.run(['bash','-c',cmd], capture_output=True, timeout=12,env=dict(self.env, REV=self.merge,
+                      WS=str(self.repo),BC=str(self.work),OMA_FC=str(self.repo)))
+        self.assertEqual(proc.returncode,0,proc.stderr)
+        self.assertFalse((self.work/'unexpected-compile').exists())
+        self.assertFalse((self.work/'hf-wait.tsv').exists(),proc.stdout)
+        lines=(self.work/'verdicts.jsonl').read_text().splitlines()
+        self.assertEqual(len(lines),1)
+        verdict=json.loads(lines[0])
+        self.assertEqual((verdict['pr'],verdict['head'],verdict['verdict']),(42,self.merge,'accepted'))
+        self.assertEqual(len((self.work/'done.tsv').read_text().splitlines()),1)
 
     def test_exact_native_and_hold(self):
         self.init()
