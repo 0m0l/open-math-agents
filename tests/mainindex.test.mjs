@@ -45,6 +45,9 @@ test("shortest-proof decisions agree across Lean tokens and ambiguous suffixes",
     's!"{"/-"}" -- tail', 'r##"a -- b"## -- tail', 'r"\\" -- tail', '"\\q" -- tail',
     "a /- unclosed", "a' -- ok", "𝒜' -- ok", "t = 'D' -- ok", "0x1F'«' -- tail",
     "a -- first\r\nb /- unfinished", "∑' i, f i -- end", "a /-😀-/ b", "2e-- tail",
+    "𝔽 /- removed -/ 'a' -- gone\r\n /- unterminated -- counted",
+    String.raw`'\x41' '\u03bb' "\x40\u0041" -- gone`, String.raw`'\x4g' -- counted`,
+    String.raw`"\u12" -- counted`, '𝔽 -- drop\r\n"a" /- c -/ '.repeat(4097),
   ];
   const prog = `import json,sys; sys.path.insert(0,sys.argv[1]); import prooflen
 print(json.dumps([[prooflen.strip(s),prooflen.strip(s,keep_whitespace=True)] for s in json.load(sys.stdin)]))`;
