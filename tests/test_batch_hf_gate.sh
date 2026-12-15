@@ -55,6 +55,19 @@ expect 10 4 "$H" worker 0
 expect 10 142 "$H" worker 0
 : > "$W/root/tools/hf_scope.txt"
 expect 10 42 "$H" worker 0
+# An entire batch shares separators. Verify both ends and every inner entry.
+(
+  export BATCH_HF_HOLD='|'
+  for n in {41..56}; do BATCH_HF_HOLD+="$n@$(printf '%040x' "$n")|"; done
+  for n in {41..56}; do
+    rev=$(printf '%040x' "$n")
+    expect 20 "$n" "$rev" worker 0
+    expect 10 "$n" "$H" worker 0
+    expect 10 "1$n" "$rev" worker 0
+    expect 10 "$n" "$(printf '%040x' "$((n + 1))")" worker 0
+  done
+  [[ ! -e $HF_TEST_LOG ]]
+)
 # A run-level hold protects the exact head even during propagation or a checkout refresh.
 export BATCH_HF_HOLD="|99@$M|42@$H|"
 for mode in worker early solo single; do expect 20 42 "$H" "$mode" 0; done
