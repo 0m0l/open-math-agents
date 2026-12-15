@@ -142,13 +142,21 @@ check "send: keep both manifests when an active record is incomplete" \
 OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
 check "submit: preserve both manifests on a malformed active row" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"sending.tsv"* ]] && cmp -s "$T/partial" .oma/batch/sending.tsv && cmp -s "$T/waiting" .oma/batch/queue.tsv'
+check "rejected submit and send leave no temporary files that block recover" \
+  '[ ! -e .oma/batch/queue.tmp ] && [ ! -e .oma/batch/sending.tsv.tmp ] && [ ! -e .oma/batch/lock ]'
 rm -f .oma/batch/sending.tsv
 printf '123\tproofs/safe.lean\t\tsafe\tnone\n' > "$T/bad-blob"
 cat "$T/waiting" "$T/bad-blob" > "$T/mixed"
 cp "$T/mixed" .oma/batch/queue.tsv
+# Interrupted bookkeeping from an earlier operation is evidence for recover.
+for f in queue.tmp sending.tsv.tmp sending.tsv.dropped; do echo previous > ".oma/batch/$f"; done
+cp -R .oma/batch "$T/before-rejection"
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: an empty checked object ID must not consume the queue" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && cmp -s "$T/mixed" .oma/batch/queue.tsv'
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+check "rejected send and submit keep prior recovery evidence and checked copies" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && diff -qr "$T/before-rejection" .oma/batch'
 # A missing timestamp shifts the path into the first column when Bash reads the row.
 for bad in empty-time bad-time empty-path bad-path empty-problem empty-lease carriage-return invalid-utf8; do
   stamp=123; path=proofs/safe.lean; problem=safe; token=private-lease

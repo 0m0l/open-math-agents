@@ -627,12 +627,13 @@ batch_add() (  # file blob problem lease [keep: leave a different version alread
   [[ $1 =~ $BATCH_PATH ]] || die "invalid batch submission path"
   [[ -n $3 && -n $4 && $3$4 != *$'\t'* && $3$4 != *$'\n'* && $3$4 != *$'\r'* ]] || die "invalid batch problem or lease"
   queued_at=$(batch_epoch) || die "could not timestamp your batch"
-  batch_read add "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" <<< "$3"$'\t'"$4" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/queue.tmp" &&
-    printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/queue.tmp" || die "could not write the batch"
+  # Stage in our lock so a rejected read neither leaves nor overwrites recovery evidence.
+  batch_read add "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" <<< "$3"$'\t'"$4" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/lock/queue.tmp" &&
+    printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/lock/queue.tmp" || die "could not write the batch"
   mkdir -p "$BATCH_DIR/files"
   git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
     die "could not keep a copy of $1"
-  mv -f "$BATCH_DIR/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write the batch"
+  mv -f "$BATCH_DIR/lock/queue.tmp" "$BATCH_DIR/queue.tsv" || die "could not write the batch"
 )
 batch_due() {
   local n oldest
@@ -834,15 +835,16 @@ hint_step() {
   return 0
 }
 batch_send() (
-  batch_lock; trap 'rm -f "${idx:-}"; [ -z "${sending:-}" ] || rm -f "$sending.pushed" "$sending.order" "$sending.dropped" "$sending.expired" "$sending.release" "$sending.own" "$sending.others"; batch_unlock' EXIT
+  batch_lock; trap batch_unlock EXIT
   sending="$BATCH_DIR/sending.tsv"
   # What waits: an unconfirmed send first, then the queue; one line per file, the latest version of each.
   batch_read send "$sending" "$BATCH_DIR/queue.tsv" | awk -F'\t' '{ if (!($2 in last)) order[++n] = $2; last[$2] = $0 }
-    END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
+    END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$BATCH_DIR/lock/sending.tmp" || die "could not read your batch"
   # The files of an unconfirmed send already pushed (its pull request may exist, before a later one of someone else's)
-  : > "$sending.pushed" || die "could not write your batch"
-  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending" > "$sending.pushed" || die "could not record pushed paths from sending.tsv"; fi
-  mv -f "$sending.tmp" "$sending" || die "could not write your batch"
+  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending"; fi > "$BATCH_DIR/lock/pushed" ||
+    die "could not record pushed paths from sending.tsv"
+  mv -f "$BATCH_DIR/lock/sending.tmp" "$sending" || die "could not write your batch"
+  trap 'rm -f "${idx:-}" "$sending.order" "$sending.dropped" "$sending.expired" "$sending.release" "$sending.own" "$sending.others"; batch_unlock' EXIT
   rm -f "$BATCH_DIR/queue.tsv" || die "could not clear your batch queue"
   if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: no file waits in your batch"; exit 0; fi
   owner=$(handle) || exit 1
@@ -869,9 +871,8 @@ batch_send() (
   dropped() { [[ $1 == statements/* || $1 == reductions/* ]] || return 0; git cat-file -e "$base:$1" 2>/dev/null || printf '%s\t%s\n' "$(date +%s)" "$1" >> "$sending.dropped" || die "could not write your batch"; }
   # Filing order (advisory): the files another author already has waiting in an earlier open pull request, one question
   # to the site for the whole batch (none for the files of a send already pushed).
-  ask=(); while IFS= read -r f; do ask+=("$f"); done < <(cut -f2 "$sending" | grep -vxF -f "$sending.pushed" || true)
+  ask=(); while IFS= read -r f; do ask+=("$f"); done < <(cut -f2 "$sending" | grep -vxF -f "$BATCH_DIR/lock/pushed" || true)
   earlier_open "$owner" ${ask[@]+"${ask[@]}"} > "$sending.order" 2>/dev/null || : > "$sending.order"
-  rm -f "$sending.pushed"
   while IFS=$'\t' read -r at file blob problem lease; do
     [[ $file =~ $BATCH_PATH ]] || die "invalid submission path in sending.tsv"
     # the kept copy restores a checked version git pruned meanwhile
