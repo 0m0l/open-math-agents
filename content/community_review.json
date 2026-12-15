@@ -4324,6 +4324,24 @@
     "jeremyfo"
    ],
    "issue": 185098
+  },
+  "mo-171409": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/171409",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-171409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186135"
+   ],
+   "reason": "Community review (issue 186135): The MathOverflow post fixes a constant $M 0$ for which the admissible set $\\mathcal{K}_M$ of probability densities is nonempty (explicitly taking a minimizing sequence $\\{u_n\\} \\subset \\mathcal{K}_M$ and a weak $L^1$ limit $u^* \\in \\mathcal{K}_M$) and asks how to show that $u^*$ minimizes the $H^{-1}$ functional $F[u]$. However, `statements/mo-171409.lean` quantifies universally over every `M 0` without assuming `∃ u, K M u` (and specializes to $d = 1$ with kernel $|x - y|$). As a result, `proofs/mo-171409.lean` chooses `M = 1/1024` where `K M` is empty and discards the functional `F` altogether using a wildcard `-`. Source: https://mathoverflow.net/questions/171409 Verbatim source excerpt: Let me consider the following subset of probability measures in $R^d$ ... $\\mathcal{K}_M$ ... for some fixed $M0$. ... Goal: show that there is a minimizer $u^*\\in \\mathcal{K}_M$ $F[u^*]=\\min_{u\\in \\mathcal{K}_M}F[u].$ What I have so far: since my functional is bounded from below there is a minimizing sequence $\\{u_n\\}_n\\subset \\mathcal{K}_M$. By the Dunford-Pettis theorem and easy arguments that I shall not detail here, it is possible to show that there is some $u^*\\in \\mathcal{K}_M$ such that…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186135
   }
  },
  "known": {
