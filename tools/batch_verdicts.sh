@@ -53,9 +53,17 @@ fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
 # Written whole or emptied, never seen half-written: tools/merger_order.sh (batch_row_dead) reads it too.
 # Bounded: an unbounded ls-remote over ~550k pull refs can hang the merger poller under gitmon throttling.
-if timeout -k 5 "${BATCH_LS_SECONDS:-300}" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
+# Leave time for the kill grace and verdict hydration inside merger_loop's 240 s poll.
+limit=${BATCH_LS_SECONDS:-300}
+[[ $limit =~ ^[1-9][0-9]{0,8}$ ]] || limit=300
+if [[ ${BATCH_LS_DEADLINE:-} =~ ^[1-9][0-9]{0,10}$ ]]; then
+  left=$(( BATCH_LS_DEADLINE - ${EPOCHSECONDS:-$(date -u +%s)} ))
+  (( left >= limit )) || limit=$left
+fi
+if (( limit > 0 )) && timeout -k 5 "$limit" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
   mv -f "$D/refs.tmp" "$D/refs.txt" || : > "$D/refs.txt"
 else
+  echo "batch: pull refs unavailable, using ordinary artifact fallback" >&2
   rm -f "$D/refs.tmp"; : > "$D/refs.txt"
 fi
 python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'

@@ -870,7 +870,13 @@ PY
 
 read_open_refs() {
   # Bounded: an unbounded ls-remote over ~550k pull refs can hang until the job hard timeout under gitmon throttling.
-  timeout -k 5 "${BATCH_LS_SECONDS:-300}" git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.txt" 2>/dev/null || return 1
+  local limit=${BATCH_LS_SECONDS:-300}
+  [[ $limit =~ ^[1-9][0-9]{0,8}$ ]] || limit=300
+  timeout -k 5 "$limit" git -C "$WS" ls-remote origin 'refs/pull/*/head' 'refs/pull/*/merge' > "$BC/refs.tmp" 2>/dev/null || {
+    rm -f "$BC/refs.tmp"
+    return 1
+  }
+  mv -f "$BC/refs.tmp" "$BC/refs.txt" || return 1
   # Census head routes (load_worker_routes): an open pull request with no merge ref at the routed head is listed with
   # its head in place of the merge commit. One with a merge ref, or whose head moved, is listed as before or not at all.
   local heads="$BC/head_routes.tsv"
@@ -879,7 +885,8 @@ read_open_refs() {
        {split($2, a, "/"); if (a[4] == "head") h[a[3]] = $1; else m[a[3]] = $1}
        END {for (p in m) if (p in h) print p, h[p], m[p]
             for (p in r) if (!(p in m) && h[p] == r[p]) print p, r[p], r[p]}' \
-    "$heads" "$BC/refs.txt" | sort -n > "$BC/open.txt"
+    "$heads" "$BC/refs.txt" | sort -n > "$BC/open.tmp" || return 1
+  mv -f "$BC/open.tmp" "$BC/open.txt"
 }
 
 # The owner's own pull requests with no merge ref: the head with its parent (depth 2), proved again here

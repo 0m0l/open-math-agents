@@ -1458,7 +1458,7 @@ slow_poll() {
     if [ -f base/tools/batch_verdicts.sh ] && [ $(( NOW - LAST_BATCH )) -ge 300 ]; then
       # three hours back even after a hand-over: a queue lost with the previous merger is found again (cheaply: verdicts
       # of pull requests merged or closed since are dropped without an API call)
-      LAST_BATCH=$NOW; ROOT="$ROOT" START="$START" FLOOR=$(( START - 10800 )) timeout 240 bash base/tools/batch_verdicts.sh 2>> batchv.log | spool || true
+      LAST_BATCH=$NOW; ROOT="$ROOT" START="$START" FLOOR=$(( START - 10800 )) BATCH_LS_DEADLINE=$(( ${EPOCHSECONDS:-$(date -u +%s)} + 210 )) timeout 240 bash base/tools/batch_verdicts.sh 2>> batchv.log | spool || true
     fi
     # verdict jobs queued by the old per-proof trigger still run: leave their commits to them (no double report)
     if [ "$OLDJOBS" = 1 ] && [ $(( NOW - LAST_OLD )) -ge 300 ]; then
