@@ -46,6 +46,19 @@ export type Problem = {
 
 /** A problem with everything the catalogue knows about it, read from D1. */
 export type FullProblem = Problem & {
+  // The unversioned Lean fields always describe the submission target.
+  statementV2?: {
+    submissionTarget: false;
+    start: number;
+    terms: string[];
+    originalLast: string;
+    successor: boolean;
+    lean: string;
+    decl: string;
+    original: string;
+    corrected: string;
+    source: string;
+  };
   statement: string;
   lean: string;
   module: string;
