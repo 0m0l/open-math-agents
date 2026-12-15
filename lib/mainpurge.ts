@@ -8,7 +8,7 @@
  *     purgeCandidates: seq, path, gitBlob, the candidate's normLen for a proof that differs, the reason it guesses;
  *     the receipts at the paths named, then those received since the last purge (the door's hinted files among them,
  *     lib/submitcore.ts mainHints), then a sweep), and the next places of its cursors (cursor, tail); writes nothing;
- *   purge_confirm {commit, observedAt, confirmed: [{seq, path, reason, len?, mainLen?}], cursor?, tail?}: the job sends back those it
+ *   purge_confirm {commit, observedAt, confirmed: [{seq, path, reason, len?, mainLen?, gen?, gitBlob?, mainBlob?}], cursor?, tail?}: the job sends back those it
  *     CONFIRMED against main as it fetched it itself after the offer (commit, fetched at observedAt): the path on that
  *     tree with the same blob, or a statement or reduction there (already_on_main), or a proof there that the candidate
  *     is not shorter than (not_shorter: main's length measured by the job with tools/prooflen.py, the shortest-proof
@@ -69,7 +69,7 @@ export async function purgeCandidatesAction(
 
 /**
  * The confirmations, as the job sends them: each {seq, path, reason}, and for not_shorter both lengths (whole numbers)
- * with the candidate's not shorter than main's (isShorter: the rule the job applied). Anything malformed: null.
+ * and the generation and both blob IDs, with the candidate's not shorter than main's (isShorter: the rule the job applied). Anything malformed: null.
  */
 export function parseConfirmed(v: unknown, isShorter: Rule["isShorter"]): PurgeConfirmItem[] | null {
   if (!Array.isArray(v) || v.length > PURGE_LIMIT) return null;
@@ -81,7 +81,12 @@ export function parseConfirmed(v: unknown, isShorter: Rule["isShorter"]): PurgeC
     if (typeof x.path !== "string" || !PATH_RE.test(x.path)) return null;
     if (x.reason === "already_on_main") out.push({ seq: x.seq as number, path: x.path, reason: "already_on_main" });
     else if (x.reason === "not_shorter" && x.path.startsWith("proofs/") && len(x.len) && len(x.mainLen) && !isShorter(x.mainLen as number, x.len as number)) {
-      out.push({ seq: x.seq as number, path: x.path, reason: "not_shorter", len: x.len as number, mainLen: x.mainLen as number });
+      // Legacy jobs cannot tie the comparison to an offer. Leave these for ordinary verification.
+      if (!Number.isSafeInteger(x.gen) || (x.gen as number) <= 0 ||
+          typeof x.gitBlob !== "string" || !/^[0-9a-f]{40}$/.test(x.gitBlob) ||
+          typeof x.mainBlob !== "string" || !/^[0-9a-f]{40}$/.test(x.mainBlob)) continue;
+      out.push({ seq: x.seq as number, path: x.path, reason: "not_shorter", len: x.len as number, mainLen: x.mainLen as number,
+        gen: x.gen as number, gitBlob: x.gitBlob, mainBlob: x.mainBlob });
     } else return null;
     seen.add(x.seq as number);
   }
@@ -98,7 +103,7 @@ export async function purgeConfirmAction(
   const mark = (v: unknown) => v === undefined || (Number.isSafeInteger(v) && (v as number) >= 0);
   const stamped = typeof b.commit === "string" && /^[0-9a-f]{40}$/.test(b.commit) && Number.isFinite(observed);
   if (!items || (items.length && !stamped) || (b.commit !== undefined && !stamped) || !mark(b.cursor) || !mark(b.tail)) {
-    return { status: 400, body: { error: "bad_request", hint: `commit (40 hex) and observedAt (ISO time) with any confirmation, confirmed: at most ${PURGE_LIMIT} [{seq, path, reason: already_on_main | not_shorter, len?, mainLen?}], cursor?, tail? (whole numbers)` } };
+    return { status: 400, body: { error: "bad_request", hint: `commit (40 hex) and observedAt (ISO time) with any confirmation, confirmed: at most ${PURGE_LIMIT} [{seq, path, reason: already_on_main | not_shorter, len?, mainLen?, gen?, gitBlob?, mainBlob?}], cursor?, tail? (whole numbers)` } };
   }
   const none = (skipped: string, extra: Record<string, unknown> = {}) => ({ status: 200, body: { ok: true, rejected: [], already_on_main: 0, not_shorter: 0, skipped, ...extra } });
   if (!store.purgeConfirm) return none("unsupported");
@@ -107,10 +112,13 @@ export async function purgeConfirmAction(
     // A prior offer may have been measured by older code. Reread the immutable receipts with
     // today's scanner and the same bounded budget. A miss (including budget exhaustion) is
     // left to the ordinary claim. Never take the guard from the request.
-    const paths = items.filter(x => x.reason === "not_shorter").map(x => x.path);
-    if (paths.length && store.purgeCandidates) {
+    const seqs = items.filter(x => x.reason === "not_shorter").map(x => x.seq);
+    const verified = new Set<number>();
+    // An index heartbeat can refresh the same generation without refreshing the job's Git read.
+    const age = now.getTime() - observed;
+    if (seqs.length && store.purgeCandidates && age >= -60_000 && age <= purgeMaxAgeMs(rule.maxAgeMs)) {
       const offer = await store.purgeCandidates(now, {
-        normLen: rule.normLen, shorter: rule.isShorter, paths, verifyBlob: rule.gitBlobId, limit: PURGE_LIMIT, scan: PURGE_SCAN,
+        normLen: rule.normLen, shorter: rule.isShorter, recheck: { seqs, verifyBlob: rule.gitBlobId }, limit: PURGE_LIMIT, scan: PURGE_SCAN,
         maxBytes: PURGE_MAX_BYTES, batchBytes: PURGE_BATCH_BYTES, maxAgeMs: purgeMaxAgeMs(rule.maxAgeMs),
       });
       const gen = offer.gen;
@@ -118,15 +126,16 @@ export async function purgeConfirmAction(
         const fresh = new Map(offer.candidates.map(c => [c.seq, c]));
         for (const x of items) {
           const c = fresh.get(x.seq);
-          if (x.reason === "not_shorter" && c?.reason === "not_shorter" && c.path === x.path && c.normLen === x.len) {
-            x.guard = { gen, gitBlob: c.gitBlob };
+          if (x.reason === "not_shorter" && c?.reason === "not_shorter" && c.path === x.path && c.normLen === x.len &&
+              x.gen === gen && x.gitBlob === c.gitBlob) {
+            verified.add(x.seq);
           }
         }
       }
     }
     const r = await store.purgeConfirm(now, {
       ...(stamped ? { commit: b.commit as string, observedAt: new Date(observed).toISOString() } : {}),
-      items: items.filter(x => x.reason === "already_on_main" || x.guard),
+      items: items.filter(x => x.reason === "already_on_main" || verified.has(x.seq)),
       ...(b.cursor !== undefined ? { cursor: b.cursor as number } : {}), ...(b.tail !== undefined ? { tail: b.tail as number } : {}),
     });
     return { status: 200, body: { ok: true, ...r } };

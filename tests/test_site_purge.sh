@@ -65,7 +65,7 @@ run() { RC=0; rm -f "$MOCK_SITE"/candidates.log "$MOCK_SITE"/confirm.log; WS="$f
 cand() { jq -nc --argjson s "$1" --arg p "$2" --arg b "$3" --argjson n "${4:-null}" --arg r "${5:-already_on_main}" '{seq: $s, path: $p, gitBlob: $b, normLen: $n, reason: $r}'; }
 offer() {  # <n> <cursor> <candidate lines...>: the answer to the n-th purge_candidates call
   local n=$1 c=$2; shift 2
-  printf '%s\n' "$@" | grep . | jq -sc --argjson c "$c" '{ok: true, candidates: ., commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", scanned: 9, cursor: $c, tail: (100 + $c), bytes: 0}' > "$MOCK_SITE/cands.$n.json"
+  printf '%s\n' "$@" | grep . | jq -sc --argjson c "$c" '{ok: true, candidates: ., gen: 7, commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", scanned: 9, cursor: $c, tail: (100 + $c), bytes: 0}' > "$MOCK_SITE/cands.$n.json"
 }
 confirmed() { jq -c '.confirmed[]' "$MOCK_SITE/confirm.log" 2>/dev/null | jq -sc 'map({seq, reason, len, mainLen}) | sort_by(.seq)'; }
 
@@ -84,6 +84,7 @@ offer 1 0 \
   "$(cand 10 'proofs/../x.lean' "$(blob y)")" \
   "$(cand 11 statements/absent.lean nothex)"
 run --main-sync
+jq -e --arg b "$(blob "$long -- mine")" --arg m "$(blob "$long")" '.confirmed[3] | .gen == 7 and .gitBlob == $b and .mainBlob == $m' "$MOCK_SITE/confirm.log" >/dev/null || fail "length evidence"
 want='[{"seq":1,"reason":"already_on_main","len":null,"mainLen":null},{"seq":2,"reason":"already_on_main","len":null,"mainLen":null},{"seq":3,"reason":"already_on_main","len":null,"mainLen":null},{"seq":4,"reason":"not_shorter","len":'"$L"',"mainLen":'"$L"'}]'
 [[ $(confirmed) == "$want" ]] && ok "only what main as fetched confirms (removed upstream, lengthened upstream, shorter, symlink, no length, malformed: not)" ||
   fail "confirmed: $(confirmed) / want $want; $(grep purge "$fx/err")"

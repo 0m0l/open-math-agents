@@ -3119,7 +3119,7 @@ const purge = async (s, now, o = {}) => {
     const m = mainOf ? mainOf(c.path) : snap?.files.get(c.path);
     if (!m) continue;
     if (m.blob === c.gitBlob || !c.path.startsWith("proofs/")) items.push({ seq: c.seq, path: c.path, reason: "already_on_main" });
-    else if (typeof c.normLen === "number" && typeof m.normLen === "number" && !isShorter(m.normLen, c.normLen)) items.push({ seq: c.seq, path: c.path, reason: "not_shorter", len: c.normLen, mainLen: m.normLen, guard: { gen: offer.gen, gitBlob: c.gitBlob } });
+    else if (typeof c.normLen === "number" && typeof m.normLen === "number" && !isShorter(m.normLen, c.normLen)) items.push({ seq: c.seq, path: c.path, reason: "not_shorter", len: c.normLen, mainLen: m.normLen, gen: offer.gen, gitBlob: c.gitBlob, mainBlob: m.blob });
   }
   // (the offer's cursors stored with the confirmations, as the job sends them once it judged the whole offer)
   const done = offer.skipped ? { rejected: [], already_on_main: 0, not_shorter: 0 } : await s.purgeConfirm(now, { ...(items.length ? { commit, observedAt } : {}), items, cursor: offer.cursor, tail: offer.tail });
@@ -3203,12 +3203,12 @@ test("purge confirmation remeasures the queued proof and guards the active gener
   const db = new sqlite.DatabaseSync(":memory:");
   const s = new D1SubmitStore(d1(db));
   const now = new Date(), path = "proofs/recheck.lean", commit = "a".repeat(40);
-  const [seq] = (await acceptSubmission(s, lookup, await body("alice", { [path]: "abcd" }), now, { live: true })).receipts.map(r => r.seq);
+  const [seq] = (await acceptSubmission(s, lookup, await body("alice", { [path]: "abcd" }), new Date(now.getTime() - 400000), { live: true })).receipts.map(r => r.seq);
   await onMain(db, path, "abcd -- incumbent");
   await indexAt(db, now, commit);
-  const confirm = async (len, mainLen = 4, tip = commit) => (await purgeConfirmAction(s, {
-    commit: tip, observedAt: now.toISOString(), confirmed: [{ seq, path, reason: "not_shorter", len, mainLen,
-      guard: { gen: 1, gitBlob: await gitBlobId(enc.encode("abcd")) } }],
+  const confirm = async (len, mainLen = 4, tip = commit, overrides = {}, at = now) => (await purgeConfirmAction(s, {
+    commit: tip, observedAt: at.toISOString(), confirmed: [{ seq, path, reason: "not_shorter", len, mainLen,
+      gen: 1, gitBlob: await gitBlobId(enc.encode("abcd")), mainBlob: await gitBlobId(enc.encode("abcd -- incumbent")), ...overrides }],
   }, now, { normLen, isShorter, gitBlobId }, async () => true)).body.rejected;
   db.exec("UPDATE sub_blobs SET content = 'dcba'");
   assert.deepEqual(await confirm(4), [], "corrupt content of the same normalized length");
@@ -3216,13 +3216,23 @@ test("purge confirmation remeasures the queued proof and guards the active gener
   assert.deepEqual(await confirm(99), [], "stale measurement, even with a supplied guard");
   assert.deepEqual(await confirm(4, 3), [], "incumbent mismatch");
   assert.deepEqual(await confirm(4, 4, "b".repeat(40)), [], "new upstream commit");
+  for (const stale of [{ gen: undefined }, { gen: 2 }, { gitBlob: "c".repeat(40) }, { mainBlob: "d".repeat(40) }])
+    assert.deepEqual(await confirm(4, 4, commit, stale), []);
+  for (const delta of [-300001, 60001])
+    assert.deepEqual(await confirm(4, 4, commit, {}, new Date(now.getTime() + delta)), [], "job timestamp");
+  await indexAt(db, new Date(now.getTime() - 300001), commit);
+  assert.deepEqual(await confirm(4), []);
+  await indexAt(db, now, commit);
   const write = s.purgeConfirm.bind(s);
   s.purgeConfirm = (...args) => { db.exec("UPDATE main_sync SET gen = gen + 1"); return write(...args); };
   assert.deepEqual(await confirm(4), [], "republication between read and write");
   assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq=?").get(seq).state, "queued");
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_taken WHERE seq=?").get(seq).n, 1);
   s.purgeConfirm = write;
-  assert.deepEqual(await confirm(4), [{ seq, reason: "not_shorter" }]);
+  await indexAt(db, now, commit, 3);
+  assert.deepEqual(await confirm(4, 4, commit, { gen: 3 }), [{ seq, reason: "not_shorter" }]);
+  assert.deepEqual(await confirm(4, 4, commit, { gen: 3 }), [], "retry");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_receipts").get().n, 1);
 });
 
 test("the purge fails open: main_files unreadable, or a store without it, leaves the queue as it was; a confirmation that fails rejects nothing", { skip: !sqlite && "node:sqlite unavailable" }, async () => {

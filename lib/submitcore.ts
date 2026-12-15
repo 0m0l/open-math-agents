@@ -890,7 +890,7 @@ export interface QueueStore {
   purgeCandidates?(now: Date, o: {
     normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
     paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
-    verifyBlob?: (bytes: Uint8Array) => Promise<string>;
+    recheck?: { seqs: number[]; verifyBlob: (bytes: Uint8Array) => Promise<string> };
   }): Promise<PurgeOffer>;
   purgeConfirm?(now: Date, o: { commit?: string; observedAt?: string; items: PurgeConfirmItem[]; cursor?: number; tail?: number }): Promise<PurgeConfirmResult>;
 }
@@ -904,7 +904,7 @@ export type PurgeCandidate = { seq: number; path: string; gitBlob: string; normL
 export type PurgeOffer = { gen?: number; candidates: PurgeCandidate[]; commit: string | null; scanned: number; cursor: number | null; tail: number | null; tailDone?: boolean; bytes: number; skipped?: string };
 /** A receipt the batch job confirmed on its own main (commit): already_on_main, or not_shorter with both lengths
  * (len: the candidate's, as offered; mainLen: main's proof, measured by the job with tools/prooflen.py). */
-export type PurgeConfirmItem = { seq: number; path: string; reason: OnMainReason; len?: number; mainLen?: number; guard?: { gen: number; gitBlob: string } };
+export type PurgeConfirmItem = { seq: number; path: string; reason: OnMainReason; len?: number; mainLen?: number; gen?: number; gitBlob?: string; mainBlob?: string };
 export type PurgeConfirmResult = { rejected: { seq: number; reason: OnMainReason }[]; already_on_main: number; not_shorter: number };
 /**
  * GET /api/queue?view=earliest: for each file, the earliest receipt not yet landed or rejected from another author (the

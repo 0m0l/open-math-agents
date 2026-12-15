@@ -670,7 +670,7 @@ o, n = int(sys.argv[2]), int(sys.argv[3])
 print("shorter" if m["shorter"](o, n) else "not_shorter", o)' "$ROOT/tools/prooflen.py" "$m" "$n" 2> /dev/null
 }
 purge_run() {
-  local C0 lastf last round rounds ans sk n PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole
+  local C0 lastf last round rounds ans sk n gen PC="" pobs="" k seq path blob len line mb conf=0 rej res cur whole
   local -a P=()
   local -A on=()
   rm -rf "${PG_DIR:?}"; mkdir -p "$PG_DIR" "$MS_DIR" || return 1
@@ -696,6 +696,7 @@ purge_run() {
     [[ -z $sk ]] || { log "purge: nothing offered ($sk)"; return 0; }
     jq -r '.candidates[] | [(.seq | tostring), (.path | tostring), (.gitBlob | tostring), (if (.normLen | type) == "number" then .normLen | tostring else "-" end)] | @tsv' \
       <<< "$ans" > "$PG_DIR/cands.tsv" 2> /dev/null || { log "purge: the site's candidates are not readable: nothing purged"; return 1; }
+    gen=$(jq -c '.gen // null' <<< "$ans")
     n=$(wc -l < "$PG_DIR/cands.tsv")
     : > "$PG_DIR/confirmed"; whole=1
     if (( n > 0 )); then
@@ -728,7 +729,8 @@ purge_run() {
           res=$(pg_len "$mb" "$len") || { (( $? == 2 )) && { whole=0; break; }; continue; }
           [[ $res =~ ^not_shorter\ ([0-9]+)$ ]] || continue
           jq -nc --argjson s "$seq" --arg p "$path" --argjson l "$len" --argjson m "${BASH_REMATCH[1]}" \
-            '{seq: $s, path: $p, reason: "not_shorter", len: $l, mainLen: $m}' >> "$PG_DIR/confirmed"
+            --arg b "$blob" --arg mb "$mb" --argjson gen "$gen" \
+            '{seq: $s, path: $p, reason: "not_shorter", len: $l, mainLen: $m, gitBlob: $b, mainBlob: $mb, gen: $gen}' >> "$PG_DIR/confirmed"
         fi
       done < "$PG_DIR/cands.tsv"
     fi

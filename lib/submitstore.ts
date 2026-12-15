@@ -1661,7 +1661,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
   async purgeCandidates(now: Date, o: {
     normLen: (src: string) => number; shorter: (cur: number, next: number) => boolean;
     paths?: string[]; limit?: number; scan?: number; maxBytes?: number; batchBytes?: number; maxAgeMs?: number;
-    verifyBlob?: (bytes: Uint8Array) => Promise<string>;
+    recheck?: { seqs: number[]; verifyBlob: (bytes: Uint8Array) => Promise<string> };
   }): Promise<PurgeOffer> {
     await this.init();
     const limit = Math.max(1, o.limit ?? 200), scan = Math.max(1, o.scan ?? 2000);
@@ -1683,6 +1683,11 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     ).bind(JSON.stringify(seqs), seenBy).all<Meta>()).results;
     const cand = new Map<number, Meta>();
     let examined = 0;
+    // Confirmation only needs the offered receipts. Never rescan unrelated queue windows.
+    if (o.recheck) {
+      for (const x of await bySeq(o.recheck.seqs)) cand.set(Number(x.seq), x);
+      examined = o.recheck.seqs.length;
+    }
     const paths = [...new Set(o.paths ?? [])];
     for (let i = 0; i < paths.length && examined < scan; i += 500) {
       // first the receipt numbers: each path's newest PURGE_PER_PATH receipts (sub_receipts_path, a range per path from
@@ -1696,7 +1701,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       for (let j = 0; j < take.length; j += 500) for (const x of await bySeq(take.slice(j, j + 500))) cand.set(Number(x.seq), x);
     }
     const meta = async (k: string) => Number((await this.db.prepare("SELECT v FROM sub_meta WHERE k = ?").bind(k).first<{ v: string }>())?.v ?? 0) || 0;
-    const after = await meta("purge_after"), tailAfter = await meta("purge_tail");
+    const after = o.recheck ? 0 : await meta("purge_after"), tailAfter = o.recheck ? 0 : await meta("purge_tail");
     // a stretch of the queue: at most `n` queue ids after `from` from the (state, seq) index, nothing else read; then
     // their receipt times by primary key, and the stretch cut at the first received after the observation (the end of
     // what this copy of main may judge)
@@ -1712,9 +1717,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       for (let i = 0; i < kept.length; i += 500) for (const x of await bySeq(kept.slice(i, i + 500))) cand.set(Number(x.seq), x);
       return { ids: kept, ended: ids.length < n || late !== null };
     };
-    const tailLimit = Math.ceil(Math.max(0, scan - examined) / 2);
+    const tailLimit = o.recheck ? 0 : Math.ceil(Math.max(0, scan - examined) / 2);
     const tail = tailLimit > 0 ? await stretch(tailAfter, tailLimit) : null;
-    const winLimit = scan - examined;
+    const winLimit = o.recheck ? 0 : scan - examined;
     const window = winLimit > 0 ? await stretch(after, winLimit) : null;
     const all = [...cand.values()].sort((a, b) => Number(a.seq) - Number(b.seq));
     // a proof that differs from the copy's, of known length on both sides, and whose bytes fit in a call's budget (a
@@ -1752,7 +1757,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
           ).bind(JSON.stringify(take)).all<{ seq: number; content: string }>();
           for (const x of r.results) {
             const id = Number(x.seq);
-            if (o.verifyBlob && await o.verifyBlob(new TextEncoder().encode(x.content)) !== cand.get(id)?.git_blob) continue;
+            if (o.recheck && await o.recheck.verifyBlob(new TextEncoder().encode(x.content)) !== cand.get(id)?.git_blob) continue;
             lens.set(id, o.normLen(x.content));
           }
           for (const t of take) if (!lens.has(t)) lens.set(t, -1);   // (its bytes gone: left alone)
@@ -1805,8 +1810,8 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       const check = x.reason === "not_shorter";
       const guard = check ? `AND r.git_blob = ? AND EXISTS (
         SELECT 1 FROM main_sync s JOIN main_files m ON m.load_gen = s.load_gen AND m.path = r.path
-        WHERE s.k = 1 AND s.pending IS NULL AND s.commit_sha = ? AND s.gen = ? AND m.norm_len = ?)` : "";
-      const params = check ? [x.guard?.gitBlob ?? null, o.commit, x.guard?.gen ?? null, x.mainLen ?? null] : [];
+        WHERE s.k = 1 AND s.pending IS NULL AND s.commit_sha = ? AND s.gen = ? AND m.norm_len = ? AND m.blob = ?)` : "";
+      const params = check ? [x.gitBlob ?? null, o.commit, x.gen ?? null, x.mainLen ?? null, x.mainBlob ?? null] : [];
       stmts.push(
         this.db.prepare(
           `UPDATE sub_queue AS q SET state = 'rejected', reason = ?, claim = NULL, claim_until = NULL, retry_at = NULL, updated_at = ?

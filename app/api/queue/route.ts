@@ -63,7 +63,7 @@ async function get(req: Request) {
  *   purge_candidates {paths?}: queued receipts the site's index of main says can no longer land, OFFERED to the job
  *          (never rejected on the site's index alone): {ok, candidates: [{seq, path, gitBlob, normLen|null, reason}],
  *          commit, cursor, tail, scanned, bytes, skipped?} (lib/mainpurge.ts; tools/site_batch.sh --main-sync)
- *   purge_confirm {commit?, observedAt?, confirmed: [{seq, path, reason, len?, mainLen?}], cursor?, tail?}: those the job
+ *   purge_confirm {commit?, observedAt?, confirmed: [{seq, path, reason, len?, mainLen?, gen?, gitBlob?, mainBlob?}], cursor?, tail?}: those the job
  *          confirmed on main as it fetched it, rejected if still never claimed, and the offer's cursors stored with them:
  *          {ok, rejected, already_on_main, not_shorter}
  * (purge_*: nothing while the site is not live or its receipt log is being restored: skipped "closed")
