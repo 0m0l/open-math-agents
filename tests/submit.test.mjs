@@ -3198,6 +3198,31 @@ test("the purge after a main sync is bounded: at most `limit` rejections and a w
   assert.deepEqual(db.prepare("SELECT seq FROM sub_queue WHERE state = 'queued' ORDER BY seq").all().map((x) => Number(x.seq)), [seqs[0], seqs[5]]);
 });
 
+test("purge keeps a qualifying proof despite a stale offer and rejects one character beyond the cutoff", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
+  const { purgeConfirmAction } = await import("../lib/mainpurge.ts");
+  const now = new Date(), commit = "a".repeat(40), path = "proofs/cutoff.lean";
+  for (const [old, cutoff] of [[100, 80], [500, 475]]) {
+    for (const len of [cutoff, cutoff + 1]) {
+      const db = new sqlite.DatabaseSync(":memory:");
+      const s = new D1SubmitStore(d1(db)), proof = "x".repeat(len), incumbent = "y".repeat(old);
+      const { receipts: [{ seq }] } = await acceptSubmission(s, lookup, await body("alice", { [path]: proof }), now, { live: true });
+      await indexAt(db, now, commit);
+      const item = { seq, path, reason: "not_shorter", len: cutoff + 1, mainLen: old, gen: 1,
+        gitBlob: await gitBlobId(enc.encode(proof)), mainBlob: await gitBlobId(enc.encode(incumbent)) };
+      const confirm = async () => (await purgeConfirmAction(s, { commit, observedAt: now.toISOString(), confirmed: [item] },
+        now, { normLen, isShorter, gitBlobId }, async () => true)).body;
+      assert.deepEqual((await confirm()).rejected, [], "missing index row");
+      await onMain(db, path, incumbent);
+      const result = await confirm();
+      assert.equal(result.skipped, undefined);
+      assert.deepEqual(result.rejected, len === cutoff ? [] : [{ seq, reason: "not_shorter" }]);
+      assert.equal(db.prepare("SELECT state FROM sub_queue WHERE seq=?").get(seq).state, len === cutoff ? "queued" : "rejected");
+      assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sub_receipts").get().n, 1);
+      db.close();
+    }
+  }
+});
+
 test("purge confirmation remeasures the queued proof and guards the active generation", { skip: !sqlite && "node:sqlite unavailable" }, async () => {
   const { purgeConfirmAction } = await import("../lib/mainpurge.ts");
   const db = new sqlite.DatabaseSync(":memory:");
