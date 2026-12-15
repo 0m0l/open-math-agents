@@ -407,6 +407,18 @@ state_save() {
       python3 -I "$ROOT/base/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$D" || exit 1
     fi
   ) 9>> "$ROOT/review-checkpoint.lock" || return 1
+  # Workers record publication before marking a review done. Snapshot in
+  # reverse order so a completed review cannot lose its confirmation.
+  (
+    flock -s -w 15 9 || exit 1
+    python3 -IS -c '
+import re, sys, time
+now = int(time.time())
+record = re.compile(rb"[1-9][0-9]{9}\t[0-9a-f]{40}\t(?:statements|reductions)/[^/\t\r\n]+\.lean\n")
+for line in sys.stdin.buffer:
+    if record.fullmatch(line) and now - 604800 < int(line[:10]) <= now:
+        sys.stdout.buffer.write(line)' < "$ROOT/publications.tsv" > "$D/publications.tsv"
+  ) 9>> "$ROOT/publications.tsv" || return 1
   (cd "$ROOT/remerge" || exit 1
    shopt -s nullglob
    for F in *; do
@@ -453,7 +465,7 @@ state_save() {
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
-  T=$(for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 0
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 0
   timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
@@ -476,7 +488,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   [ $(( $(date -u +%s) - S )) -lt 43200 ] || { echo "merger: saved state too old, ignored"; return 0; }
   D=$(mktemp -d "$ROOT/state-load.XXXXXXXX") || return 1
   files=$($G ls-tree --name-only "$ref") || return 1
-  for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
+  for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
     if grep -Fqx "$F" <<< "$files"; then $G show "$ref:$F" > "$D/$F" || return 1
     elif [[ $F == queue.tsv || $F == done.list ]]; then return 1
     else : > "$D/$F" || return 1; fi   # older checkpoints predate some of the retry files
@@ -484,6 +496,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   if [[ -s "$D/writer-turns.tsv" ]]; then
     python3 -I "$ROOT/base/tools/merger_turn.py" restore-writer "$D/writer-turns.tsv" "$ROOT/writer-turns" || return 1
   fi
+  mv "$D/publications.tsv" "$ROOT/publications.tsv" || return 1
   cat "$D/queue.tsv" >> "$ROOT/queue.tsv" || return 1
   (cd "$ROOT/done" && awk '/^[A-Za-z0-9._-]+$/' "$D/done.list" | xargs -r touch --) || return 1
   while IFS=$'\t' read -r F N; do
