@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import type { Certificate } from "@/lib/cert";
 import { certificateReviewText, isCertificateV1, type CertificateReview } from "@/lib/certificate-format";
+import { REPO_URL } from "@/lib/site";
 import { parseStep } from "@/lib/steps";
 
 type Verified = { id: string; certificate: Partial<Certificate>; review: CertificateReview | null };
@@ -12,6 +13,15 @@ const unavailable: Check = { state: "error", message: "The signature check is te
 function VerifiedCertificate({ id, certificate, review }: Verified) {
   const supported = isCertificateV1(certificate);
   const holder = certificate.holder;
+  const pull = REPO_URL + "/pull/";
+  const contributions = new Set<number>();
+  for (const role of Array.isArray(holder?.roles) ? holder.roles : []) {
+    if (typeof role?.pr !== "string" || !role.pr.startsWith(pull)) continue;
+    const number = Number(role.pr.slice(pull.length));
+    if (Number.isSafeInteger(number) && number > 0 && role.pr === pull + number) contributions.add(number);
+  }
+  const reviewPr = review?.reviewPr;
+  const hasReviewPr = typeof reviewPr === "number" && Number.isSafeInteger(reviewPr) && reviewPr > 0;
   const title = certificate.problem?.title;
   const target = certificate.problem?.id;
   const step = typeof target === "string" && parseStep(target) !== null;
@@ -28,9 +38,14 @@ function VerifiedCertificate({ id, certificate, review }: Verified) {
           {hasCredit && <p>@{holder.handle} contributed {holder.sharePercent}% to {work
             ? <>the Lean-checked {work} of {step ? "the reduction step" : "the formal statement for"}</>
             : "the Lean work for"} &ldquo;{title}&rdquo;.</p>}
+          {contributions.size > 0 && <p>Signed contribution references{Array.from(contributions, n =>
+            <span key={n}> <a href={pull + n}>PR #{n}</a></span>)}.</p>}
           <p>{outcome ? certificateReviewText[outcome] : review
             ? "The problem is listed as settled. Current review is unavailable."
             : "Current review is unavailable."}{review && <> <a href={review.resultPath}>View result</a></>}</p>
+          {hasReviewPr && <p>Current review references <a href={pull + reviewPr}>PR #{reviewPr}</a>.
+            {" "}This reference can change and is outside the signed certificate.</p>}
+          {(contributions.size > 0 || hasReviewPr) && <p>A PR link alone does not identify the exact revision reviewed.</p>}
           {certificate.firstSolution === true && <p>This file claims a {claim} for this target.
             {outcome && outcome !== "open" && <> The project’s current review status does not support this claim.</>}
           </p>}
