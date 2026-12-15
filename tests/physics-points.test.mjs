@@ -147,7 +147,7 @@ test("physics ids can never collide with a catalogue, step or reduction id", () 
 test("the site reads the physics records and the baselines, and the problem page follows a physics credit link", () => {
   const ledger = readFileSync(new URL("../lib/ledger.ts", import.meta.url), "utf8");
   assert.match(ledger, /import physicsResults from "@\/content\/physics\/results\.json"/);
-  assert.match(ledger, /computeWorld\(led\.list, getProblem, steps, REPO, ESCROW_FROM, physics\(\)\)/);
+  assert.match(ledger, /computeWorld\(led\.list, getProblem, steps, REPO, ESCROW_FROM, physics\(\)(, COMPENSATION)?\)/);
   const base = JSON.parse(readFileSync(new URL("../content/physics/baselines.json", import.meta.url), "utf8"));
   for (const [id, b] of Object.entries(base.baselines)) {
     assert.ok(b.lo !== null || b.hi !== null, id);

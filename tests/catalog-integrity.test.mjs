@@ -4,13 +4,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { gzipSync } from "node:zlib";
 
 function fixture(t) {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), "oma-catalog-"));
   t.after(() => fs.rmSync(d, { recursive: true, force: true }));
-  for (const dir of ["scripts", "statements", "content", "public", "lib", "data"]) fs.mkdirSync(path.join(d, dir));
-  for (const file of ["scripts/build_statements.mjs", "scripts/build_data.mjs", "lib/auditstatic.ts"])
+  for (const dir of ["scripts", "statements", "lib", "data"]) fs.mkdirSync(path.join(d, dir));
+  for (const file of ["scripts/build_statements.mjs", "lib/auditstatic.ts"])
     fs.copyFileSync(new URL("../" + file, import.meta.url), path.join(d, file));
   const read = file => fs.readFileSync(path.join(d, file), "utf8");
   const write = (file, data) => fs.writeFileSync(path.join(d, file), data);
@@ -72,4 +71,17 @@ test("the outer Lean comment opener consumes its third character", t => {
   write("statements/c.lean", "/-/- test -/\n" + target + " := by sorry");
   run("build_statements");
   assert.equal(JSON.parse(read("data/statements.json")).c.lean, target);
+});
+
+test("ignore similar names and reject ambiguous proof boundaries", t => {
+  const { read, write, run } = fixture(t);
+  const target = "theorem main (n : ℕ) : n = n";
+  write("statements/good.lean", "/- 🧮 -/ theorem main₁ : True := by trivial\n" + target + " := by sorry");
+  write("statements/neighbor.lean", "theorem main : True := by trivial\ntheorem main_aux : False := by sorry");
+  write("statements/two.lean", "theorem main : let h : True := by sorry; True := by sorry");
+  run("build_statements");
+  const shown = JSON.parse(read("data/statements.json"));
+  assert.equal(shown.good.lean, target);
+  assert.equal(shown.neighbor.lean, "");
+  assert.equal(shown.two.lean, "");
 });

@@ -15,8 +15,12 @@ if (fs.existsSync(dir)) {
     // Match the placeholder accepted by tools/lint.py, not a local proof inside the type.
     // Mask comments and strings for matching only. Keep the original text for reviewers.
     const { code } = splitLean(src, true);
-    const m = /(?<![\p{ID_Continue}\p{N}_'!?])theorem\s+main(?=\s*[:({⦃\[])[\s\S]*?(?=:=\s*(?:by\s+)?sorry(?![\p{ID_Continue}\p{N}_'!?]))/u.exec(code);
-    const signature = m ? src.slice(m.index, m.index + m[0].trimEnd().length) : "";
+    const heading = /(?<![\p{ID_Continue}\p{N}_'!?])theorem\s+main(?=\s*[:({⦃\[])/u.exec(code);
+    const [body, extra] = code.matchAll(/:=\s*(?:by\s+)?sorry(?![\p{ID_Continue}\p{N}_'!?])/gu);
+    // Never cross into another declaration to find a missing proof.
+    const type = heading && body && !extra && code.slice(heading.index + heading[0].length, body.index).trimEnd();
+    const signature = type && !/(?:^|\s)(?:theorem|lemma|def)\s/u.test(type)
+      ? src.slice(heading.index, heading.index + heading[0].length + type.length) : "";
     out[id] = {
       decl: `OMA.${san(id)}.main`,
       module: `OMAStatements.${san(id)}`,

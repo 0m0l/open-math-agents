@@ -120,38 +120,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a270010.main := by
     1 * X ^ 0 + (9 : ℚ⟦X⟧) * (1 * X ^ 1) - (3 : ℚ⟦X⟧) * (1 * X ^ 2) + (22 : ℚ⟦X⟧) * (1 * X ^ 3) + (3 : ℚ⟦X⟧) * (1 * X ^ 4) + 1 * X ^ 5 - 1 * X ^ 6 := by ring
     rw [e1, e2, k3, k9, k22]
     ext n
-    simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_mk]
-    match n with
-    | 0 => simp [v0] <;> norm_num
-    | 1 => simp [v0, v1] <;> norm_num
-    | 2 => simp [v0, v1, v2] <;> norm_num
-    | 3 => simp [v0, v1, v2, v3] <;> norm_num
-    | 4 => simp [v0, v1, v2, v3, v4] <;> norm_num
-    | 5 => simp [v0, v1, v2, v3, v4, v5] <;> norm_num
-    | 6 => simp [v0, v1, v2, v3, v4, v5, v6] <;> norm_num
-    | (m + 7) =>
-      have h := hrec m
-      have hq : (a (m + 7) : ℚ) = 3 * a (m + 5) - 3 * a (m + 3) + a (m + 1) := by exact_mod_cast h
-      have s1 : m + 7 - 1 = m + 6 := by omega
-      have c1 : (1 : ℕ) ≤ m + 7 := by omega
-      have t1 : ¬ (m + 6 = 0) := by omega
-      have s2 : m + 7 - 2 = m + 5 := by omega
-      have c2 : (2 : ℕ) ≤ m + 7 := by omega
-      have t2 : ¬ (m + 5 = 0) := by omega
-      have s3 : m + 7 - 3 = m + 4 := by omega
-      have c3 : (3 : ℕ) ≤ m + 7 := by omega
-      have t3 : ¬ (m + 4 = 0) := by omega
-      have s4 : m + 7 - 4 = m + 3 := by omega
-      have c4 : (4 : ℕ) ≤ m + 7 := by omega
-      have t4 : ¬ (m + 3 = 0) := by omega
-      have s5 : m + 7 - 5 = m + 2 := by omega
-      have c5 : (5 : ℕ) ≤ m + 7 := by omega
-      have t5 : ¬ (m + 2 = 0) := by omega
-      have s6 : m + 7 - 6 = m + 1 := by omega
-      have c6 : (6 : ℕ) ≤ m + 7 := by omega
-      have t6 : ¬ (m + 1 = 0) := by omega
-      have s7 : m + 7 - 7 = m := by omega
-      have c7 : (7 : ℕ) ≤ m + 7 := by omega
-      have t0 : ¬ (m + 7 = 0) := by omega
-      simp only [s1, c1, t1, s2, c2, t2, s3, c3, t3, s4, c4, t4, s5, c5, t5, s6, c6, t6, s7, c7, t0, if_true, zero_le, if_false, Nat.sub_zero]
-      rw [hq]; ring
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_mk]
+    rcases Nat.lt_or_ge n 7 with hn | hn
+    · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6] <;> norm_num
+    · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+      simp (disch := omega) only [if_pos, if_neg, hrec m, Nat.add_sub_assoc, Nat.reduceSub, Nat.add_eq_zero_iff, one_ne_zero, and_false, mul_zero, sub_zero, zero_add, if_false, neg_zero]
+      ring

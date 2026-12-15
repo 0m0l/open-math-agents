@@ -12,12 +12,22 @@ const RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 const ID_CHAR = "[\\p{L}\\p{N}_'!?₀-₉ₐ-ₜ]";
 
 /** Docstrings and comments (where a file describes itself), and the code without them. */
-export function splitLean(src: string, preserveOffsets: boolean | "reduction" = false): { code: string; docs: string } {
+export function splitLean(src: string, preserveOffsets = false): { code: string; docs: string } {
   let code = "";
   let docs = "";
+  const plain = /[^r/\-"«']+/y;
   const raw = /(?<![\p{L}\p{N}_'!?])r(#*)"/uy;
   let i = 0;
   while (i < src.length) {
+    if (preserveOffsets) {
+      plain.lastIndex = i;
+      const run = plain.exec(src);
+      if (run) {
+        code += run[0];
+        i = plain.lastIndex;
+        continue;
+      }
+    }
     if (preserveOffsets && src[i] === "r") {
       raw.lastIndex = i;
       const opener = raw.exec(src);
@@ -34,16 +44,14 @@ export function splitLean(src: string, preserveOffsets: boolean | "reduction" = 
       // block comment or docstring, nested like Lean's
       let depth = 1;
       // Lean starts the outer body after one further code point (see tools/lint.py).
-      let j = i + ((src.codePointAt(i + 2) ?? 0) > 0xffff ? 4 : 3);
+      let j = i + (!preserveOffsets ? 2 : (src.codePointAt(i + 2) ?? 0) > 0xffff ? 4 : 3);
       while (j < src.length && depth > 0) {
         if (src.startsWith("/-", j)) { depth++; j += 2; }
         else if (src.startsWith("-/", j)) { depth--; j += 2; }
         else j++;
       }
       docs += src.slice(i, j) + "\n";
-      const keepDoc = preserveOffsets === "reduction" && (src.startsWith("/--", i) || src.startsWith("/-!", i));
-      if (keepDoc) code += "/--";
-      code += preserveOffsets ? src.slice(keepDoc ? i + 3 : i, j).replace(/[^\r\n]/g, " ") : " ";
+      code += preserveOffsets ? " ".repeat(j - i) : " ";
       i = j;
     } else if (src.startsWith("--", i)) {
       const j = src.indexOf("\n", i);
