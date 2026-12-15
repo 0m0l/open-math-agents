@@ -33,9 +33,10 @@ gh_get() {
 # Contents omits inline data starting at exactly 1 MiB. Fetch that blob by
 # its immutable object ID. Missing inline content must not decode as empty.
 gh_checked_file() (
-  local path=$1 ref=$2 out=$3 dir oid encoding actual
+  local path=$1 ref=$2 out=$3 dir oid encoding actual parent=.
   [[ ! -d $out ]] || return 1
-  dir=$(mktemp -d "$(dirname -- "$out")/.gh-read.XXXXXX") || return 1
+  if [[ $out == */* ]]; then parent=${out%/*}; fi
+  dir=$(mktemp -d "$parent/.gh-read.XXXXXX") || return 1
   trap 'rm -rf -- "$dir"' EXIT
   gh api "repos/$REPO/contents/$path?ref=$ref" \
     --jq 'select(.encoding == "none" or (.content | type == "string")) | .sha, .encoding, .content' > "$dir/meta" || return 1
