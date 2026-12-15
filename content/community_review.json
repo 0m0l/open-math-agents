@@ -13795,6 +13795,84 @@
     "scott-cmd11"
    ],
    "issue": 193864
+  },
+  "mo-436062": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/436062",
+    "https://github.com/lefttosolve2/open-math-agents/issues/170152"
+   ],
+   "reason": "Community review (issue 170152): The question (https://mathoverflow.net/questions/436062) asks: The question asks whether, for A ⊆ π₁[𝓔], e ∈ cl_T(A) implies (e,e) ∈ cl_{T×T}((A×S) ∩ 𝓔), under the stated semigroup hypotheses. COMMENT1 (Taras Banakh): \"In fact, this is a purely topological question as you can endow any topological space X with the continuous semigroup operation xy=x. And in the topological setting a suitable example exists in the product of the sequential fan and the metric fan.\" `statements/mo-436062.lean` states the corresponding claim: [code] so the answer — or, where `main` is the affirmative claim and the entry is a `disproof` entry, the refutation — is already given on the source page.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 170152
+  },
+  "mo-165534": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/165534",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175647"
+   ],
+   "reason": "Community review (issue 175647): `statements/mo-165534.lean` states that for a finite S ⊂ ℝⁿ and a basis-type family B, (i) there is a w injective on the \"grid\" {x | each ⟨B i, x⟩ lies in the projection of S}, and (ii) for any V ⊇ range B containing such a w, the points whose projections along every v ∈ V lie in the projections of S are exactly S. In other words, n + 1 suitable directions reconstruct S. This is the answer on https://mathoverflow.net/questions/165534 (Marco Golla, score 2): \"n+1 generic vectors are enough; on the other hand, n never suffice. Take the canonical basis {e_1,…,e_n} … The set S lies in E = E_1 × ⋯ × E_n, which is a finite set … any generic v separates points in E, and P_v is guaranteed to be injective on S; so we are able to decide which points of E are actually in S.\" `main` formalizes the same construction (the grid E, a w injective on it, then reconstruction), so the result was already given on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "RoaringRagnar"
+   ],
+   "issue": 175647
+  },
+  "mo-239094": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/239094",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175779"
+   ],
+   "reason": "Community review (issue 175779): `statements/mo-239094.lean` asserts that for some q 2 a Balog–Szemerédi–Gowers conclusion holds under the hypothesis ‖1_A * 1_B‖_q ≥ K⁻¹|A||B|^{1/q} (`∃ q, 2 q ∧ ∃ C, … → ∃ A' ⊆ A, ∃ B' ⊆ B, … |A' + B'| ≤ K^C |B'|`). The asker answered this on https://mathoverflow.net/questions/239094 (Pablo Shmerkin, 2016-05-21, score 2): \"Sorry to answer my own question, but I realized the answer is easy …: yes, the B-S-G theorem holds for any q ∈ (2,+∞): if q 2, ‖1_A*1_B‖_q^q ≤ ‖1_A*1_B‖_2^2 ‖1_A*1_B‖_∞^{q−2} ≤ ‖1_A*1_B‖_2^2 |A|^{q−2} … and then ‖1_A*1_B‖_2 ≥ K^{−q/2} ‖1_A‖_1 ‖1_B‖_2, and we can apply the Balog-Szemerédi-Gowers Theorem.\" `main` is that reduction to the q = 2 BSG theorem, already on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "tox5tox5"
+   ],
+   "issue": 175779
+  },
+  "oeis-a073365": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A073365",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176277"
+   ],
+   "reason": "Community review (issue 176277): `statements/oeis-a073365.lean` states [code] so the open conjecture (Schanuel's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A073365): \"Cheng, Dietel, Herblot, Huang, Krieger, Marques, Mason, Mereb, & Wilson show, expanding a remark by S. Lang, that Schanuel's conjecture implies that this constant and Pi are algebraically independent over a set E which includes the algebraic numbers and (in a technical sense) allows any finite number of exponentiations, see the paper for details and a still more general result. - _Charles R Greathouse IV_, Dec 16 2019\" That conditional result is attributed there to Cheng, Dietel, Herblot, Huang, Krieger, Marques, Mason, Mereb and Wilson, i.e. it is published. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 176277
+  },
+  "mo-495339": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/495339",
+    "https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/statements/mo-495339.lean",
+    "https://mathoverflow.net/a/495380",
+    "https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/proofs/mo-495339.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/177165"
+   ],
+   "reason": "Community review (issue 177165): The [source question](https://mathoverflow.net/questions/495339) specifies a locally finite chain of compact arcs, an arc in the one-point compactification of their union, and asks whether deleting its endpoint at infinity leaves a closed retract of the ambient metric space. Both conclusions appear together in the [merged theorem](https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/statements/mo-495339.lean). [Pierre PC’s 2025 answer](https://mathoverflow.net/a/495380) proves both. The parameterization identifies the punctured arc R with [0,1). Local finiteness allows closedness to be tested near each point using just finitely many compact arcs. The inverse parameterization on the closed subset R then extends continuously to X with values in [0,1), by the Tietze argument in the answer and its footnote. Composing that extension with the original parameterization fixes R pointwise, exactly the retraction identity in Lean. The [accepted proof](https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/proofs/mo-495339.lean) also constructs a closed embedding with range R and extends the interval coordinate.…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Alienchisel",
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 177165
   }
  },
  "checked": {
