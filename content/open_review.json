@@ -41387,6 +41387,438 @@
     "https://github.com/mdonahoe/oeis/blob/main/A363609/dice.py"
    ],
    "note": "A363609(n) is the minimum total of visible pips over polycubes of n standard dice (each die rotated independently, opposite faces summing to 7, all exposed faces counted, a(1) = 21); Matt Donahoe's conjecture is a(k^3) = 6k(k+2) for k > 1. The Lean file takes face-connected finite sets of lattice cells and scores each die by localCost of its exposure pattern, the minimum over rotations of the exposed pips (7 for each axis exposed on both sides plus 1 + ... + s for s singly exposed axes); this per-die minimum is not proved in Lean, but it is a finite fact and I verified it by brute force over all 24 rotations and all 64 exposure patterns, so the score equals the minimum over rotations and the statement IsLeast {score S : |S| = k^3, S connected} (6(k+2)k) is the conjecture. The proof shows the k x k x k cube attains 6k(k+2) and gives a matching lower bound via a projection (Loomis-Whitney type) argument on exposed faces. Searched the OEIS entry (only Branicky's bounds), a web search for the formula, the epoch-research LeanOpenProblems-results repository and the OEIS Open list (absent). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-120573": {
+   "date": "2026-12-15",
+   "pr": 41643,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/120573"
+   ],
+   "note": "The question asks for a Noetherian local ring (R,m), an endomorphism phi and an ideal a with a) phi(m)R m-primary, b) phi^n(m)R in m^2 for n >> 0, c) phi(a) in a and rad(phi(a)R) = rad(a), but d) phi^n(a)R not in a^2, or else a proof that a)+b)+c) imply phi^n(a)R in a^2 for n >> 0. The Lean main is exactly that implication for all Noetherian local rings (with a) as rad(phi(m)R) = m), and the disproof refutes it, which answers the main question negatively (the negation gives infinitely many n with failure; in the example it fails for every n, as d) asks). The counterexample is R = Q[[t]][e]/(e^2), phi(t) = t^2, phi(e) = t e, a = (e): phi(m)R = (t^2, t e) = m^2 is m-primary, rad(phi(a)R) = rad(a) = (e), a^2 = 0, and phi^n(e) = t^(2^n - 1) e is never 0. I checked these conditions by hand; the proof formalizes them with no sorry or axioms. The asker's secondary request (an example among regular power series rings) is not addressed, since this ring is non-reduced. The MO question has no answers since 2013 (one comment points to related work of Epstein and Yao). Short explicit example. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-218359": {
+   "date": "2026-12-15",
+   "pr": 41640,
+   "evidence": [
+    "https://mathoverflow.net/questions/218359"
+   ],
+   "note": "The question (2015, unanswered) asks for good lower and upper bounds, for large s, on the maximal number A_n(s) (resp. B_n(s)) of steps of the averaging algorithm (pick i with u_{i+1} < u_i and replace the pair by ((u_i+u_{i+1}-1)/2, (u_i+u_{i+1}+1)/2)) when |u_i| <= s (resp. |u_i| <= i s), mainly for the rule 'smallest i with maximal u_i - u_{i+1}', and whether that rule is optimal. The Lean model matches: gap u i = u_{i-1} - u_i + 1, a move is legal iff u_i < u_{i-1}, sorted means no descent, greedy is maximal gap with smallest index. Main proves, for all n >= 3 and s >= 0: greedy terminates on every real input within 2n^3 + 2W log(2+s/n) steps (resp. 2n^3 + 2W log(2+s)), and some integer input forces at least W log(1+floor(s/n))/4 (resp. W log(1+floor(s))/4) steps for every legal strategy, where W = sum i(n-i) = n(n^2-1)/6. So A_n(s) and B_n(s) are Theta(n^3 log s) for every strategy, with greedy optimal up to a constant factor of about 8; it also gives an integer input with n = 4 on which greedy is not optimal, answering the per-input optimality question in the negative. The constants are not sharp, which the question does not demand. The 1523-line proof is a potential-function argument with no sorry, axioms or native_decide. No answers or comments on MO; web search found only unrelated consensus-averaging results. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-220631": {
+   "date": "2026-12-15",
+   "pr": 41420,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/220631",
+    "https://mathoverflow.net/questions/220440",
+    "https://oeis.org/A234950"
+   ],
+   "note": "The question asks for a proof that the normalized minimizer q_n (a combination of the Legendre polynomials P_n, P_{n-2}, ... normalized so q_n(1)=1) has coefficients equal to 2^{-n} times the entries of Borel's triangle A234950 read diagonally with alternating signs. The displayed formula in the question (and in the linked answer 220489) has a typo in the weights, 2/(2k+1) instead of the inverse squared norms (2k+1)/2; the linked answer's own distance computation and all displayed examples q_0..q_6 use the inverse squared norms, and the Lean statement uses those weights with normalizing constant 2/((n+1)(n+2)), so this correction keeps the intended meaning (I checked by hand that the question's literal weights do not give q_2=(5x^2-1)/4, while the Lean weights do). The Lean borel(n,k) = C(2n+2,n-k)C(n+k,k)/(n+1) equals A234950 (I checked rows 0-4 against the OEIS data), and main states for every n the full coefficient identity q_n = sum_i (-1)^i T(n-i,i) x^{n-2i}/2^n over Q[X]; my sympy check confirms it for n<=13. The proof is a direct Lean argument with no sorry, axioms or native_decide. The MO question has no answers, only a 2015 comment saying it reduces to a hypergeometric identity and leaving the details as an exercise; mathematically it also follows from the classical identity sum (2k+1)P_k = P'_{n+1}, so this is a short identity. Searched the MO thread and the linked question, OEIS A234950 and A062991 and the web. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-473425": {
+   "date": "2026-12-15",
+   "pr": 41548,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/473425",
+    "https://mathoverflow.net/a/473443"
+   ],
+   "note": "The question asks for a joint density p(x,y,z) where p(y|x) is less regular than p(y|x,z), in its 'weakest' form: p(y|x) Lipschitz but with a.e. derivative not Lipschitz, while p(y|x,z) has Lipschitz derivative, with a bonus for support in [0,1]^3. The Lean statement asks for a measurable, integrable, nonnegative p supported in [0,1]^3 with total mass 1 such that for every x with positive marginal, y -> p(y|x) is Lipschitz but not differentiable at y=1/2 (which rules out a Lipschitz a.e. derivative, since a Lipschitz function with Lipschitz a.e. derivative is C^1), and for every (x,z) with positive marginal, y -> p(y|x,z) is differentiable on R with Lipschitz derivative. This matches the question including the bonus. The proof uses p proportional to 1[x in [0,1]] 1[z in [0,1]] beta(y) z/sqrt((y-1/2)^2+z^2) with a smooth bump beta; integrating over z gives beta(y)(sqrt((y-1/2)^2+1) - |y-1/2|), which has a cusp at 1/2. No sorry, axioms or native_decide. The only MO answer (473443, score 2, not accepted) proposes f(y|z) proportional to y^3 sin(1/y^(1-z)), which takes negative values for z<1 and so is not a density, and it asserts the key non-Lipschitz property without proof; I do not count it as an earlier solution. No other source found. The construction is a short explicit argument. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a097724": {
+   "date": "2026-12-15",
+   "pr": 41471,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A097724"
+   ],
+   "note": "Peter Bala's 2025 conjecture says that u(n,x+1) = sum_{k=0..n} T(n,k) u(k,x), where u(n,x)=U(n,x/2) and T is the triangle of left factors of peakless Motzkin paths by endpoint height (the 'row reverse' wording only means that the coefficient of u(k,x) is T(n,k), as the entry's row-7 example shows). The Lean statement defines T(n,k) directly from the combinatorial definition (all step sequences of length n from height 0 with U, H, and D only from positive height and never right after U, counted by end height), defines u by u0=1, u1=x, u(n+2)=x u(n+1) - u(n), and states the polynomial identity over Z[X] for every n. My Python check reproduces row 7 (37, 62, 69, 59, 40, 21, 7, 1) and the identity for n<=12. The proof is a 91-line induction with no sorry or axioms. The LeanOpenProblems-results repository (OEIS Open, arXiv:2608.11941) does not contain A097724, and searches found no proof of the conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a183712": {
+   "date": "2026-12-15",
+   "pr": 41470,
+   "evidence": [
+    "https://oeis.org/A183712"
+   ],
+   "note": "The entry's open claim (Greathouse, 2014) is a(n) ~ c*k^n with k the largest root of x^3-3x^2-x+1 and c 'conjecturally' the largest root of 148x^3-296x^2+90x-1. The Lean statement defines a(n) from the entry's actual definition (1/20 of the number of (n+1) X 3 arrays over 0..4 whose 2 X 2 subblocks are strictly increasing clockwise or counterclockwise with one decrease), not from the recurrence, and asserts existence of k and c given as the greatest real roots of the two cubics with a(n)/k^n -> c. The entry prints k = 1.629316..., which is the decimal of c, not of k; the statement follows the defining property of k (3.2143...), which is the evident intent, and this misprint plays no role in the proof. My brute-force transfer-matrix count with the Lean admissibility rule reproduces the data 5, 17, 54, 174, 559, 1797, 5776, and the recurrence numerically gives a(n)/k^n -> 1.62931620..., the root of the second cubic. The proof reduces the count to a transfer matrix (using a value-shift symmetry) and then does the asymptotic algebra, with no sorry or axioms; it therefore also proves the link between the array definition and the order-3 recurrence. Once that recurrence is known the value of c is routine algebra, so this is marked routine. Not in LeanOpenProblems-results (OEIS Open); no proof found on the entry or by web search. The PR number 41470 is inferred from merge order and could not be verified here (no GitHub access to the repository from this session, and the local clone has no history). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a184547": {
+   "date": "2026-12-15",
+   "pr": 41574,
+   "evidence": [
+    "https://oeis.org/A184547",
+    "https://oeis.org/A184548"
+   ],
+   "note": "The open claims are Hardin's empirical degree-10 polynomial formula and Barker's 2018 conjectured g.f. (denominator (1-x)^11) and order-11 recurrence for the number of (n+2) X 10 binary arrays whose 3 X 3 subblocks have lexicographically nondecreasing rows and columns. The Lean statement defines a(n) by that count directly (Lex3 with 0 < 1, rows top-to-bottom and columns left-to-right, equal neighbours allowed) and states all three formulas exactly as printed (recurrence for n > 11, g.f. over Q with zero constant term for offset 1, polynomial for n >= 1). To validate the predicate I ran a transfer-matrix count with the same rule on small boards and reproduced the A184548 table entries 45, 89, 147, 220 / 89, 193, 340, 537 / 147, 340, 631, 1048; the polynomial also gives the 11 data terms. The proof is a transfer-matrix argument (91 live row pairs in 27 classes, explicit linear system, kernel decide), with no sorry, axioms or native_decide. Routine finite-state counting. Not in LeanOpenProblems-results (OEIS Open); no proof in the entry or found by web/GitHub search. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a221374": {
+   "date": "2026-12-15",
+   "pr": 41085,
+   "evidence": [
+    "https://oeis.org/A221374"
+   ],
+   "note": "The open claims are Colin Barker's 2018 conjectures (g.f. x(3-2x)(1-2x)/((1-x)(1-8x+4x^2)) and closed form a(n) = (1 + (4-2 sqrt 3)^n + (2(2+sqrt 3))^n)/3), together with Hardin's empirical recurrence, which follows from the g.f. The Lean statement defines a(n) from the entry's own definition: the number of distinct occupancy arrays of an n X 2 board in which every element stays or moves to a horizontal, vertical or antidiagonal (up-right/down-left) neighbour inside the board, with every occupancy at most 2. My brute-force enumeration with this rule gives 3, 19, 139, 1035, matching the data (the other antidiagonal convention gives the same counts by reflecting the rows). Main states both the g.f. (as a power-series identity over Z with zero constant term for offset 1) and the closed form over R for n >= 1. The proof is a transfer-matrix argument over row states with kernel decide, no sorry, axioms or native_decide. Not in LeanOpenProblems-results (OEIS Open); no proof in the entry or found by web/GitHub search. The PR number 41085 is inferred from merge order and could not be verified here (no GitHub access to this repository from this session). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224042": {
+   "date": "2026-12-15",
+   "pr": 41624,
+   "evidence": [
+    "https://oeis.org/A224042",
+    "https://oeis.org/A224038"
+   ],
+   "note": "The open claims are Hardin's empirical degree-6 polynomial for n > 4 and Barker's 2018 conjectured g.f. (denominator (1-x)^7) and order-7 recurrence for n > 11, for the number of 6 X n binary arrays with nondecreasing rows and down-right diagonals and unimodal antidiagonals. The Lean statement defines the count directly (unimodal as 'no entry strictly smaller than an earlier and a later entry on the same antidiagonal', which is equivalent to weakly up then weakly down) and states all three formulas exactly as printed, with the g.f. as A(x)(1-x)^7 = numerator over Q. My brute force over row thresholds with this definition gives 64, 377, 848, 1422, 2149, 3107, 4395, 6124, matching the data. The large proof is an exact structural enumeration of the arrays, with no sorry, axioms or native_decide. Routine finite-state counting. Not in LeanOpenProblems-results; no proof in the entry or found by search. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a258173": {
+   "date": "2026-12-15",
+   "pr": 41440,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A258173",
+    "https://oeis.org/A371567"
+   ],
+   "note": "Kurkov's conjecture (2024, stated in both A258173 and A371567) is a(n) = A371567(n-1,0) for n > 0 with a(0)=1, where a(n) sums over Dyck paths of semilength n the product of peak heights and A371567 is the array A(n,k) = A(n-1,k+1) + (k+1) sum_{j<=k} A(n-1,j), A(0,k)=k+1. The Lean statement defines a(n) by a path-completion recursion that multiplies in the height of each peak exactly once (equivalent to Heinz's Maple program in the entry) and defines the array exactly by the A371567 recurrence; my Python check of both definitions gives 1, 1, 3, 12, 58, 321, 1975, ... matching the data and the conjecture up to n=11. The 14-line proof shows walk(u,h+1,true) = table(u,h) by induction, a short argument. Not in LeanOpenProblems-results (OEIS Open), and no proof was found in the entries or on the web. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a258219": {
+   "date": "2026-12-15",
+   "pr": 41594,
+   "evidence": [
+    "https://oeis.org/A258219",
+    "https://doi.org/10.1017/S0004972700005219"
+   ],
+   "note": "Peter Bala's 2022 conjecture says that, for every k, the column g.f. G(k,x) of A(n,k) (sum over Dyck paths of semilength n of the product over peaks of (x_p + k y_p)/y_p) satisfies the Riccati equation 2x^2 G' + 1 + (kx - 1)G + xG^2 = 0 and hence has the Stieltjes continued fraction with numerators (k+1)x, 3x, (k+3)x, 5x, .... The Lean statement defines the weights by a path-completion recursion that multiplies each peak's factor (h+2n)/h + k exactly once; my Python check reproduces columns k = 0..3 of the table (1, 1, 4, 25, 208, 2146; 1, 2, 10, 74, 706, 8162; ...). Main asserts, for every k, the Riccati equation as a formal power series identity and the existence of tails with tail_0 = G and tail_i (1 - c_i x tail_{i+1}) = 1 with exactly those c_i; since such tails determine every coefficient, this is the full formal S-fraction. Both parts of the conjecture are stated. The proof derives the Riccati equation from the path recursion (a genuine generating-function argument, about 300 lines) and builds the tails, with no sorry, axioms or native_decide. Searched the entry, Stokes (1982), the related entries A258222/A258306, LeanOpenProblems-results and the web. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310089": {
+   "date": "2026-12-15",
+   "pr": 41506,
+   "evidence": [
+    "https://oeis.org/A310089",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 10), dated Dec 10 2018, for the coordination sequence Gal.6.42.3. The Lean statement defines the tiling as an explicit periodic graph (11 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.42.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310244": {
+   "date": "2026-12-15",
+   "pr": 41518,
+   "evidence": [
+    "https://oeis.org/A310244",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 15), dated Jun 12 2025, for the coordination sequence Gal.6.45.2. The Lean statement defines the tiling as an explicit periodic graph (11 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.45.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a311094": {
+   "date": "2026-12-15",
+   "pr": 41644,
+   "evidence": [
+    "https://oeis.org/A311094",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 15), dated May 12 2026, for the coordination sequence Gal.6.32.5. The Lean statement defines the tiling as an explicit periodic graph (11 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.32.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312950": {
+   "date": "2026-12-15",
+   "pr": 41627,
+   "evidence": [
+    "https://oeis.org/A312950",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 8), dated Feb 14 2020, for the coordination sequence Gal.6.151.2. The Lean statement defines the tiling as an explicit periodic graph (12 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.151.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling (Galebach also lists Gal.6.256.2 with the same 50 terms; this does not affect the identification, since all six entries of tiling 6.151 occur among the classes of this graph). The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312961": {
+   "date": "2026-12-15",
+   "pr": 41639,
+   "evidence": [
+    "https://oeis.org/A312961",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 12), dated Feb 14 2020, for the coordination sequence Gal.6.152.2. The Lean statement defines the tiling as an explicit periodic graph (11 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.152.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313154": {
+   "date": "2026-12-15",
+   "pr": 41579,
+   "evidence": [
+    "https://oeis.org/A313154",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 10), dated Jan 13 2021, for the coordination sequence Gal.6.252.2. The Lean statement defines the tiling as an explicit periodic graph (10 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.252.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314024": {
+   "date": "2026-12-15",
+   "pr": 41661,
+   "evidence": [
+    "https://oeis.org/A314024",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 10), dated Apr 20 2024, for the coordination sequence Gal.6.156.5. The Lean statement defines the tiling as an explicit periodic graph (12 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.156.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314963": {
+   "date": "2026-12-15",
+   "pr": 41686,
+   "evidence": [
+    "https://oeis.org/A314963",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 12), dated Feb 02 2023, for the coordination sequence Gal.6.199.2. The Lean statement defines the tiling as an explicit periodic graph (11 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.199.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling. The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315681": {
+   "date": "2026-12-15",
+   "pr": 41690,
+   "evidence": [
+    "https://oeis.org/A315681",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The entry's only open claims are Chai Wah Wu's conjectured g.f. and recurrence (for n > 10), dated Nov 15 2024, for the coordination sequence Gal.6.159.5. The Lean statement defines the tiling as an explicit periodic graph (12 vertex classes per cell, edges listed with lattice offsets, taken from the Ctrnact-Kopczynski tes-catalog) and a(n) as the number of vertices at graph distance exactly n from the base vertex, and states both the g.f. (A(x)D(x)=N(x) with the entry's numerator and denominator) and the recurrence exactly as printed. I parsed the edge list from the statement and ran my own BFS: the base vertex reproduces all 50 listed terms and the 50 terms in Galebach's table, and every one of the six Gal.6.159.v sequences in Galebach's table occurs as the sequence of some vertex class, which supports the identification of the graph with the named tiling (Galebach also lists Gal.6.200.6 with the same 50 terms; this does not affect the identification, since all six entries of tiling 6.159 occur among the classes of this graph). The stated g.f. and recurrence hold for the BFS counts up to n=300. The proof is a kernel-checked growth/potential certificate (packed tables, decide), with no sorry, axioms or native_decide, so it holds for all n. This is a routine periodic-graph computation, consistent with how earlier Gal.u.t.v entries were handled. Not in LeanOpenProblems-results (OEIS Open); a GitHub code search for the A-number in Lean files found only unrelated hex-string matches; the entry has no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a336973": {
+   "date": "2026-12-15",
+   "pr": 41561,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A336973"
+   ],
+   "note": "The open claims are Colin Barker's 2020 conjectured g.f. and order-15 recurrence for a(n) = sum of smallest plus largest side over integer triangles of perimeter n. The Lean statement defines a(n) directly from the name (triples x <= y <= z of positive integers with x+y+z = n and x+y > z, summing x+z) and states the recurrence for n > 15 exactly as printed; the g.f. is not stated separately, but with the 15 initial terms it is equivalent to the recurrence, so nothing of substance is left out. My Python count reproduces the data and confirms the recurrence for 16 <= n <= 150. The proof derives the generating function of the count as a power series (keyZ) and reads off the recurrence, with no sorry, axioms or native_decide. This is a routine quasi-polynomial counting identity. Not in LeanOpenProblems-results (OEIS Open); no proof in the entry or found by web/GitHub search. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-101140": {
+   "date": "2026-12-15",
+   "pr": 41799,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/101140"
+   ],
+   "note": "The MathOverflow question (2012, no answers) asks, for families F of nonempty subsets of [n] (repetitions allowed) in which every element lies in exactly n sets, whether there is a word over [n] of length at most n^alpha in which every set of F is the union of at most n^beta contiguous blocks, for exponents 'in between' the trivial alpha = 1, beta = 1 and alpha = 2, beta = 0. The Lean statement answers this negatively: there are no reals alpha < 2 and beta < 1 such that every regular family (IsRegular: nonempty sets, each element in exactly n of the indexed sets) admits such a word, where UsesBlocks says the set equals the set of symbols in b (possibly empty) intervals of the word. That is the natural reading of 'in between', and the definitions match the question. The statement asks the bounds for every n > 0 without constants, but the proof's counting argument works for all large n and would equally refute a version with a constant factor or 'for large n' only, so nothing hinges on this. The proof is an information-theoretic count: it encodes an arbitrary (n+2) x n bit matrix as a regular family (rows plus their complements, using two extra symbols), notes that a word of length L with B blocks per set can describe at most (n+2)^L (L+1)^(2B(n+2)) families, and shows this is below 2^(n(n+2)) for large n when L <= n^alpha, B <= n^beta with alpha < 2, beta < 1. No sorry, axiom or native_decide. This is a short counting argument. Search: the MO question has no answers and its comments only discuss the 'partitions' special case; a web search found no paper on this word-with-blocks problem; nothing on erdosproblems or in LeanOpenProblems-results. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-513625": {
+   "date": "2026-12-15",
+   "pr": 41878,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/513625"
+   ],
+   "note": "The MathOverflow question (July 2026, no answers) asks to prove that the odd numbers not of the forms 12xy - 2x - 2y + 1, 12xy + 2x + 2y + 1, 12xy + 2x - 2y - 1, 12xy - 2x + 2y - 1, multiplied by 3, are averages of two cousin primes (p, p + 4). The Lean statement proves the stronger two-way version for every odd n >= 3, with x, y >= 1 integers: 3n - 2 and 3n + 2 are both prime if and only if n is of none of the four forms. Two readings are fixed openly in the docstring and are forced: x, y must be positive (with x = 0 the second form already covers every odd number >= 3), and n = 1 is excluded because 3*1 - 2 = 1 is not prime, a trivial literal exception at the very first term rather than part of the conjecture. The proof is the elementary factorization 3k1 - 2 = (6x-1)(6y-1), 3k2 - 2 = (6x+1)(6y+1), 3k3 + 2 = (6x-1)(6y+1), 3k4 + 2 = (6x+1)(6y-1), and conversely every factor of a number prime to 6 is 6x +- 1; no sorry, axiom or native_decide. My check agrees for odd n < 2000. This is a short argument, the cousin-prime analogue of the classical 6xy +- x +- y sieve for twin primes. Search: the question has no answers and its comments only ask for clarification; I found no earlier write-up of this specific four-form characterization. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a220030": {
+   "date": "2026-12-15",
+   "pr": 41837,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A220030",
+    "https://oeis.org/A220032"
+   ],
+   "note": "The entry's open claims are Hardin's empirical quintic a(n) = n^5/120 + n^4/8 + 5n^3/24 + 15n^2/8 + 227n/60 - 4 for n > 1, and Colin Barker's g.f. x(3 - 6x + 6x^2 - 2x^3)(2 - 3x + 4x^2 - 2x^3)/(1 - x)^6 and order-6 recurrence for n > 7, for Hardin's count of n X 6 arrays of minima over each cell and its horizontal or diagonal neighbours, taken over 0..1 arrays with lexicographically nondecreasing rows and nonincreasing columns. The Lean statement defines a(n) directly from that description (Sorted via toLex Monotone/Antitone, minima over the cell, its two horizontal neighbours and the two neighbours on the top-left to bottom-right diagonal, number of distinct minima arrays) and states all three conjectures with the entry's ranges. The entry does not say which diagonal; the docstring shows only this one reproduces the data, and my own brute-force enumeration with these definitions gives 6, 15, 42, 95 for n = 1..4, matching the entry, so this is the intended reading, not a convenient change. I also checked that the g.f. reproduces all 37 listed terms. The proof is a kernel-checked transfer-automaton computation giving a linear recurrence and the initial values a(1..7), from which the polynomial, g.f. and recurrence follow; no sorry, axiom or native_decide. This is a routine finite-state computation. Search: the entry has no proof note; GitHub search found only data mirrors; not in LeanOpenProblems-results or the OEIS Open set. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a221764": {
+   "date": "2026-12-15",
+   "pr": 41842,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A221764",
+    "https://oeis.org/A221768"
+   ],
+   "note": "The entry's open claims are Colin Barker's conjectured g.f. x^2(3 - 8x + 6x^2)/((1 - x)^2(1 - 6x + x^2)) and the closed form in powers of 3 +- 2*sqrt(2), for R. H. Hardin's count of n X 3 occupancy arrays after every element moves to a horizontal or vertical neighbour without 2-loops or left turns. Hardin's 'empirical' order-4 recurrence is not stated separately, but it is the denominator of Barker's g.f. and follows from it. The Lean statement defines a(n) directly from Hardin's description: maps m on the cells of the n X 3 array with every move to an orthogonal neighbour inside the array, no 2-loop (m(m c) != c) and no left turn along c -> m c -> m(m c) (positive cross product), and counts the distinct occupancy arrays; it states the g.f. over Q (coefficient 0 at x^0, offset 1) and the closed form in R for n >= 1, exactly as printed. Which of left or right is excluded does not matter, since mirroring the array exchanges them and preserves the count. My own brute-force enumeration with these definitions gives 0, 3, 16, 92, 536 for n = 1..5, matching the data, and the closed form matches the first 12 terms. The proof is a kernel-checked transfer-matrix computation over row states proving the g.f., then the closed form from it; no sorry, axiom or native_decide. This is a routine finite-state computation. Search: the entry has no proof note; GitHub search found only data mirrors; not in LeanOpenProblems-results or the OEIS Open set; I know of no published treatment of Hardin's moving-element arrays. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310499": {
+   "date": "2026-12-15",
+   "pr": 41901,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A310499",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the g.f. over x^12 - x^11 - x + 1, for the coordination sequence Gal.6.351.1 of tiling 351 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.351.1 to Gal.6.351.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 1. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A310499 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310501": {
+   "date": "2026-12-15",
+   "pr": 41854,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A310501",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the g.f. over x^12 - x^11 - x + 1, for the coordination sequence Gal.6.328.1 of tiling 328 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.328.1 to Gal.6.328.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 1. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A310501 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310504": {
+   "date": "2026-12-15",
+   "pr": 41862,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A310504",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence for n > 10 and the g.f. with denominator (x-1)^2(x^4-x^3+x^2-x+1)(x^4+x^3+x^2+x+1), for the coordination sequence Gal.6.329.1 of tiling 329 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 10 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 10 vertex classes coincide with the six sequences Gal.6.329.1 to Gal.6.329.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 1. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A310504 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310512": {
+   "date": "2026-12-15",
+   "pr": 41906,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A310512",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence for n > 10 and the g.f. with denominator (x-1)^2(x^4-x^3+x^2-x+1)(x^4+x^3+x^2+x+1), for the coordination sequence Gal.6.352.1 of tiling 352 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 10 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 10 vertex classes coincide with the six sequences Gal.6.352.1 to Gal.6.352.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 1. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A310512 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310532": {
+   "date": "2026-12-15",
+   "pr": 41883,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A310532",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence for n > 10 and the g.f. with denominator (x-1)^2(x^4-x^3+x^2-x+1)(x^4+x^3+x^2+x+1), for the coordination sequence Gal.6.333.1 of tiling 333 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 10 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 10 vertex classes coincide with the six sequences Gal.6.333.1 to Gal.6.333.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 1. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A310532 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313615": {
+   "date": "2026-12-15",
+   "pr": 41817,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313615",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the g.f. over x^12 - x^11 - x + 1, for the coordination sequence Gal.6.323.3 of tiling 323 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.323.1 to Gal.6.323.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 3. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A313615 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313707": {
+   "date": "2026-12-15",
+   "pr": 41882,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313707",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence 2a(n-1) - a(n-2) - a(n-4) + 2a(n-5) - a(n-6) - a(n-8) + 2a(n-9) - a(n-10) for n > 10 and the g.f. over (x^8+x^4+1)(x-1)^2, for the coordination sequence Gal.6.198.3 of tiling 198 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 12 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 12 vertex classes coincide with the six sequences Gal.6.198.1 to Gal.6.198.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 3. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A313707 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313929": {
+   "date": "2026-12-15",
+   "pr": 41888,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313929",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the g.f. over x^12 - x^11 - x + 1, for the coordination sequence Gal.6.334.2 of tiling 334 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.334.1 to Gal.6.334.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 2. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A313929 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314127": {
+   "date": "2026-12-15",
+   "pr": 41845,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A314127",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12, the g.f. over x^12 - x^11 - x + 1, and Stefano Spezia's a(n) ~ 58n/11 (stated as Asymptotics.IsEquivalent in the reals), for the coordination sequence Gal.6.326.4 of tiling 326 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.326.1 to Gal.6.326.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 4. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A314127 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314234": {
+   "date": "2026-12-15",
+   "pr": 41879,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A314234",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the factored g.f. (x+1)^2(x^4+x^3+x^2+x+1)(x^6+x^5-x^4+x^3-x^2+x+1)/(x^12 - x^11 - x + 1), for the coordination sequence Gal.6.332.6 of tiling 332 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.332.1 to Gal.6.332.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 6. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A314234 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314955": {
+   "date": "2026-12-15",
+   "pr": 41801,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A314955",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the g.f. over x^12 - x^11 - x + 1, for the coordination sequence Gal.6.322.3 of tiling 322 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.322.1 to Gal.6.322.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 3. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A314955 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315203": {
+   "date": "2026-12-15",
+   "pr": 41787,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315203",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence for n > 10 and the g.f. with denominator (x-1)^2(x^4-x^3+x^2-x+1)(x^4+x^3+x^2+x+1), for the coordination sequence Gal.6.321.6 of tiling 321 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 10 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 10 vertex classes coincide with the six sequences Gal.6.321.1 to Gal.6.321.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 6. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A315203 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315316": {
+   "date": "2026-12-15",
+   "pr": 41826,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315316",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12, the g.f. over x^12 - x^11 - x + 1, and Stefano Spezia's a(n) ~ 56n/11 (stated as Asymptotics.IsEquivalent in the reals; it follows from the g.f., since the numerator sums to 56 over the period 11), for the coordination sequence Gal.6.324.5 of tiling 324 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.324.1 to Gal.6.324.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 5. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A315316 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315327": {
+   "date": "2026-12-15",
+   "pr": 41874,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315327",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence for n > 10 and the g.f. with denominator (x-1)^2(x^4-x^3+x^2-x+1)(x^4+x^3+x^2+x+1), for the coordination sequence Gal.6.329.6 of tiling 329 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 10 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 10 vertex classes coincide with the six sequences Gal.6.329.1 to Gal.6.329.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 6. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A315327 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315420": {
+   "date": "2026-12-15",
+   "pr": 41909,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315420",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the recurrence a(n) = a(n-1) + a(n-11) - a(n-12) for n > 12 and the g.f. over x^12 - x^11 - x + 1, for the coordination sequence Gal.6.355.4 of tiling 355 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 11 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 11 vertex classes coincide with the six sequences Gal.6.355.1 to Gal.6.355.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 4. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A315420 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315644": {
+   "date": "2026-12-15",
+   "pr": 41833,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315644",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The entry's open claims are Chai Wah Wu's conjectures, the order-10 recurrence for n > 10, the g.f. with denominator (x-1)^2(x^4-x^3+x^2-x+1)(x^4+x^3+x^2+x+1), and Stefano Spezia's a(n) ~ 26n/5 (stated as Asymptotics.IsEquivalent in the reals), for the coordination sequence Gal.6.325.6 of tiling 325 in Galebach's list of 6-uniform tilings. The Lean statement defines a(n) as the number of vertices at graph distance n from a base vertex of a periodic graph (SimpleGraph.fromRel of the translates of an explicit edge list with 10 vertex classes per cell), taken from the Ctrnact-Kopczynski tes-catalog, and states every conjecture of the entry's formula block exactly as printed (g.f. with the denominator cleared in Q[[X]], recurrence in Z with the same range). The graph is a hand-built model of the tiling, so I checked the identification independently: a BFS on the formal graph reproduces all 50 listed terms from the base vertex, and the 50-term coordination sequences of all 10 vertex classes coincide with the six sequences Gal.6.325.1 to Gal.6.325.6 in Galebach's table (oeis.org/A250120/a250120.html), every listed vertex type being matched and the base vertex matching type 6. I also checked that the Lean g.f. and recurrence are equal to the entry's (as rational functions and term by term) and that they hold for the BFS values up to n = 300. The proof imports the statement unchanged and is a kernel-checked certificate (facet potentials giving the exact distance beyond a small radius, then a periodic closed form), with no sorry, axiom or native_decide. This is a routine periodic-graph computation. Novelty search: the entry has no proof note; GitHub code search for A315644 finds only program mirrors (joeis, LODA, ATP benchmarks) and no Lean proof; the conjecture is not in epoch-research/LeanOpenProblems-results or the 492-item OEIS Open set (Adamczewski, arXiv:2608.11941); I know of no literature proof of Wu's conjectures for 6-uniform tilings (general rationality theorems for periodic graphs do not give the specific g.f.). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a319371": {
+   "date": "2026-12-15",
+   "pr": 41885,
+   "evidence": [
+    "https://oeis.org/A319371",
+    "https://oeis.org/A004772"
+   ],
+   "note": "The entry's open claims are a(n) = A004772(n) for n > 1 (the orders k whose wheel-graph characteristic polynomial has exactly one zero coefficient are 1 and the numbers > 1 not congruent to 1 mod 4), and Colin Barker's g.f. x(1+x+x^2+x^4)/((1-x)^2(1+x+x^2)) and recurrence a(n) = a(n-1) + a(n-3) - a(n-4) for n > 5. The Lean statement defines the wheel exactly as SageMath's graphs.WheelGraph(k) used in the entry's program (hub 0 joined to all, rim 1..k-1 a cycle, so k = 1, 2, 3 give K1, K2, K3), takes the characteristic polynomial of its adjacency matrix over Z, counts zero coefficients among x^0..x^k, defines a(n) as the n-th term via Nat.nth, A004772 as the n-th number not congruent to 1 mod 4 from 0, and states all three conjectures with the entry's ranges; this matches the entry and its examples (k = 4 is a term, k = 5 is not). The proof computes the characteristic polynomial in closed form for every k >= 4 (hub Laplace expansion, the rim cycle via the shift matrix, Chebyshev-type polynomials U), twists x to ix to get polynomials with nonnegative coefficients whose supports decide every zero coefficient, handles k = 1, 2, 3 directly, and then counts; no sorry, axiom or native_decide. Search: the entry records no proof; the provables/sequencelib file for A319371 is only a synthesized program with no theorem; not in LeanOpenProblems-results or the OEIS Open set; closed forms for wheel spectra are classical, but I found no earlier proof of this zero-coefficient characterization. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a324478": {
+   "date": "2026-12-15",
+   "pr": 41831,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A324478"
+   ],
+   "note": "The open part of the entry is Peter Bala's comment (Feb 2023): there is a constant C(r) with C(r)*(4n)!/(n!*(n+r)!^3) an integer for all n, and calculation suggests C(r) = (1/8)*(4r)!/r! for r >= 1 (his first sentence about (11!/12)*a(n) is the case r = 3 and follows). The Lean statement is the conjunction of (1) for every r a positive natural C with n!*(n+r)!^3 dividing C*(4n)! for all n (equivalent to a nonzero rational constant), and (2) for r >= 1, 8*r! divides (4r)! and (4r)!/(8*r!) is such a constant. This is exactly the comment, including the suggested value. The proof is a Landau/Legendre argument: for every prime power q, floor(r/q) + floor(n/q) + 3*floor((n+r)/q) <= floor(4r/q) + floor(4n/q), giving r!*n!*(n+r)!^3 | (4r)!*(4n)!, and at p = 2 the identity v2((4m)!) = v2(m!) + 3m leaves three extra factors of 2; (1) then follows from (2) applied to r+1. No sorry, axiom or native_decide. This is a short argument. Search: the entry has no proof of the comment; it is not in LeanOpenProblems-results or the OEIS Open set; a web search on generalized super Catalan and integral factorial ratios (Gessel, Bober, Soundararajan) found the analogous two-factor results but not this cubed family or Bala's constant. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a373350": {
+   "date": "2026-12-15",
+   "pr": 41808,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A373350",
+    "https://github.com/KalleNikula-Gill/math-results/blob/main/results/37-shannon-omega-permutation/supplement/PERMUTATION-PROOF.md"
+   ],
+   "note": "The entry's open claim is Scott R. Shannon's conjecture that A373350 (a(1) = 1, a(2) = 2, then the smallest unused positive integer whose number of distinct prime factors differs from those of the two previous terms) is a permutation of the positive integers; the fixed-point remark is a separate heuristic and is not stated. The Lean statement defines the sequence by exactly this greedy rule (shifted to start at index 0, with omega as primeFactors.card and the minimum as sInf) and states that it is injective with range the positive integers, which is the conjecture. The proof first shows every greedy step has a candidate (a large power of 2, 6 or 30), so each term is the least eligible value; injectivity is immediate; for surjectivity, if k were missing, all late terms exceed k, so no late term can share omega with k (k would have been chosen instead), and then k is eligible after two late terms, a contradiction. No sorry, axiom or native_decide. This is a short argument. Search: the entry has no proof note; not in LeanOpenProblems-results or the OEIS Open set; GitHub search found only KalleNikula-Gill/math-results, whose PERMUTATION-PROOF.md gives the same argument but was committed on 2026-11-30, two days after the site's merge on 2026-11-28, so it is not earlier. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -78004,6 +78436,41 @@
     "https://oeis.org/A008909"
    ],
    "reason": "A008909 counts arc diagrams (n arcs above a line) whose crossing graph is a path, and the entry has two conjectured g.f.s: Gladkovskii's continued fraction (2013) and Weiner's algebraic formula (2019). The Lean statement never defines the sequence. It only says that any power series A obtained from Gladkovskii's continued fraction satisfies the quadratic equation of Weiner's closed form, i.e. that the two conjectured formulas agree with each other. That consistency check is a short algebraic elimination (the proof is a few linear_combination steps) and says nothing about whether either formula is the g.f. of the arc-diagram count, which is the actual open claim."
+  },
+  "mo-169226": {
+   "date": "2026-12-15",
+   "pr": 41616,
+   "evidence": [
+    "https://mathoverflow.net/questions/169226"
+   ],
+   "reason": "The question asks for a characterization of the solutions of a N(alpha) - b N(beta) = 1 in Gaussian integers, especially a = 1 and b = p prime with p = 3 mod 4. The Lean 'characterization' (only a = 1) says x^2+y^2 - b(z^2+w^2) = 1 iff there are m > 0, n, r, s with gcd 1 and q > 0 such that (m^2+n^2 - b(r^2+s^2)) q = 2m and |x| = qm - 1, y = qn, z = qr, w = qs. This is just the substitution x -> |x|+1 followed by dividing out the common gcd: the parameters must themselves satisfy an equation of the same kind, so it re-encodes the question rather than describing the solutions (it gives no way to list or count them, and nothing about p = 3 mod 4). The 30-line proof is a direct algebraic rewrite (linear_combination), confirming the statement is essentially tautological. The open question (a genuine description of the solution set) is not stated."
+  },
+  "mo-432164": {
+   "date": "2026-12-15",
+   "pr": 41680,
+   "evidence": [
+    "https://mathoverflow.net/questions/432164"
+   ],
+   "reason": "The question asks whether there is a result relating |Im P mod p^n| to |Im P mod p^(n+1)|, 'perhaps in terms of some divisibility', motivated by the observed divisibility of the unit-image counts for P = x^k (which a comment attributes to Hensel's lemma when p does not divide k). The Lean statement replaces this with (i) the elementary bounds |Im mod m| <= |Im mod mp| <= p |Im mod m|, which follow at once from reduction mod m being onto and having fibres of size p, and (ii) one small counterexample, P = 1 + 2x^3 with p = 2 and n = 2, to divisibility of unit-image counts for general P. The proof is 47 lines and closes the counterexample by decide. Neither part addresses the actual question (a meaningful relation, or the x^k case the asker observed, which needs p not dividing k and is not stated). The counterexample uses p = 2 with a polynomial whose derivative vanishes mod 2, exactly the Hensel-degenerate case the comment already sets aside, and the asker never claimed divisibility for general P. This is a trivial reformulation, not a solution of the open question."
+  },
+  "oeis-a109196": {
+   "date": "2026-12-15",
+   "pr": 41533,
+   "evidence": [
+    "https://oeis.org/A109196",
+    "https://oeis.org/A025565",
+    "https://oeis.org/A103872"
+   ],
+   "reason": "The disproof only refutes the side clause 'C = 3F2(1-n,(1-n)/2,-n/2; 2,-n-1; 4) = A025565(n)/n' of Irwin's 2016 conjecture, at n=2 (C(2)=4/3 while A025565(2)/2 = 1). This is an index misprint: my exact computation gives C(n) = A025565(n+1)/(n+1) for every n from 2 to 11 (4/3, 5/2, 26/5, 35/3, ...), so the intended identification is off by one. The main claim, a(n) = (2(-1)^n + 2*3^n + 2^n(2n-1)!!(3A-4B)/n! - 3(n+1)C)/8 with the true hypergeometric C, holds for n = 2..11 against the data, and the clause 2^n(2n-1)!!(3A-4B)/n! = A103872(n-2) also holds for those n. The 14-line disproof evaluates C(2) and never touches the main formula, so it says nothing about Irwin's actual conjecture; a faithful statement would use A025565(n+1)/(n+1) or state only the main formula."
+  },
+  "oeis-a288602": {
+   "date": "2026-12-15",
+   "pr": 41549,
+   "evidence": [
+    "https://oeis.org/A288602",
+    "https://oeis.org/A288600"
+   ],
+   "reason": "The statement faithfully defines A288600 (fixed point of 00->0101, 10->1001 from 00) and states Kimberling's conjecture literally: a(n)/n -> 2 and -1/2 < 2 - a(n)/n < 1 for all n >= 1. The disproof only uses a(2) = 5, a value printed in the entry's own data, for which 2 - 5/2 = -1/2 violates the strict lower bound by equality (a(4) = 10 is a second equality case). My computation of the first 20000 terms shows the bounds hold strictly for every other n up to 20000, and the limit claim a(n)/n -> 2 is not addressed at all. So the 'disproof' exploits a boundary slip in the printed inequality (strict where it should be non-strict, or for n >= 5) that is visible in the data, and says nothing about the substantive conjecture."
   }
  },
  "known": {
@@ -119048,6 +119515,36 @@
     "https://arxiv.org/abs/quant-ph/0303030"
    ],
    "reason": "Yanev's conjecture (Jul 27 2026) says a(n) = polylog(-n, n/(n+1))/(n+1), i.e. Sum_{j>=1} j^n (n/(n+1))^j = (n+1) a(n). The Lean statement is faithful, with a(n) = Sum k! n^k S2(n,k), which is the Bo(r,n) definition of the parent array A094416 at r = n. But this is the r = n case of a formula already printed in A094416, whose main diagonal is A094420: 'Bo(r,n) = Sum_{k=0..n} k! r^k Stirling2(n,k) = 1/(r+1) Sum_{k>=1} k^n (r/(r+1))^k, for r>0, n>0', in the entry by Ralf Stephan (2004). It is the classical Dobinski-type / geometric-polynomial identity Sum_k k^n x^k = (1/(1-x)) Sum_k S2(n,k) k! (x/(1-x))^k (Blasiak-Penson-Solomon, arXiv:quant-ph/0303030; also the geometric-distribution moment comment in A094416). Substituting x = n/(n+1) gives the conjecture immediately. Our proof proves exactly this classical identity (expanding j^n through Stirling numbers and summing C(j,k) z^j). The conjecture was a known identity when it was posted."
+  },
+  "oeis-a093681": {
+   "date": "2026-12-15",
+   "pr": 41584,
+   "evidence": [
+    "https://oeis.org/A093681",
+    "https://arxiv.org/abs/1408.1940",
+    "https://oeis.org/A093682"
+   ],
+   "reason": "The statement is faithful (greedy 3-AP-free sequence from 1, 28; Stephan's formula with the 16-periodic f for all n >= 1; my check agrees with the greedy sequence for n <= 1500). But A093681 is 1 + S(0,27), the Stanley sequence S(0,3^3), whose complete closed-form description was given by Odlyzko and Stanley (1978) and published with proof by Rolnick, 'On the classification of Stanley sequences' (arXiv:1408.1940, 2014; European J. Combin. 2017), Theorem 1.2 with k=3 and the family {empty set}: S(0,27) is the set of x >= 0 whose ternary digits other than the 27s digit are 0 or 1, with x mod 27 = 0 when that digit is 0 and x mod 27 != 0 when it is 2. I checked that 1 + this set equals the sequence for 1500 terms. Stephan's formula is a direct digit computation from this description (the sum is the n-th number with ternary digits 0/1, and f records the 27s-digit correction), so the conjecture was settled long before this merge. The OEIS remark in A093682 that none of these formulas is proved predates Rolnick's paper. If the owner prefers to count a first explicit derivation of the stated formula, this would be at most a routine confirmation."
+  },
+  "oeis-a292035": {
+   "date": "2026-12-15",
+   "pr": 41654,
+   "evidence": [
+    "https://oeis.org/A292035",
+    "https://arxiv.org/abs/1709.01995"
+   ],
+   "reason": "The statement faithfully gives Barker's recurrence a(n) = 7a(n-1) - 7a(n-2) + 7a(n-3) - a(n-4) (n > 4) for a(n) = round(lambda(7) alpha(7)^n). But this is the content of the paper the entry is built on: Abrate, Barbero, Cerruti and Murru, 'Linear divisibility sequences and Salem numbers' (arXiv:1709.01995, Sep 2017, before Barker's Dec 2017 comment), Section 4. There the standard LDS u_n with characteristic polynomial x^4 - t x^3 + t x^2 - t x + 1 is written by Binet's formula, and the paper shows that u_n = E(lambda alpha^n) for all n >= 1 whenever |lambda_1/alpha| + |lambda_2| + |lambda_3| < 1/2. It then presents E(lambda alpha^n) with lambda = 1/sqrt((t-4)t+8) as these LDSs for t >= 6, naming t = 7 (1, 7, 41, 245, ...) explicitly. The paper does not print the numerical check of that condition for t = 7; my computation gives 0.4022 < 1/2, and lambda_1 = lambda = 0.18570 as in the entry, so the paper's argument applies directly. The OEIS 'conjecture' only re-derives the defining recurrence of the paper's sequence. If the owner does not accept an unprinted numerical check as 'known', the alternative is a routine confirmation (44-line proof)."
+  },
+  "oeis-a054726": {
+   "date": "2026-12-15",
+   "pr": 41910,
+   "evidence": [
+    "https://oeis.org/A054726",
+    "https://arxiv.org/abs/math/0602195",
+    "https://www.combinatorics.org/ojs/index.php/eljc/article/view/v7i1r34",
+    "https://doi.org/10.1007/s00493-007-2297-2"
+   ],
+   "reason": "The statement faithfully formalizes Gus Wiseman's 2019 conjecture in A054726 that the simple graphs on {1..n} with no two nesting edges (a < c < d < b) are as many as those with no two crossing edges (a < c < b < d), for every n. But this equality was already proved long before: Anna de Mier (arXiv:math/0602195, Combinatorica 27 (2007) 699-720) writes in her introduction that 'Klazar [10] proves the equality between the numbers of noncrossing and nonnesting simple graphs, counted by order', citing M. Klazar, Counting pattern-free set partitions II: noncrossing and other hypergraphs, Electron. J. Combin. 7 (2000) R34, and she proves the stronger k-crossing/k-nesting version with given degree sequences; her definitions of crossing and nesting are exactly those of the Lean statement. The OEIS conjecture tag is out of date; the proof is not new."
   }
  },
  "reviewed": "2026-12-15"
