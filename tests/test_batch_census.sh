@@ -200,12 +200,17 @@ fi
   source "$T/shard.sh"
   printf '%s\t%s\t%s\t1\tproofs/%s.lean\t1\n' \
     m7 "$H6" 1 a m8 "$H6" 2 a m9 "$H7" 3 b m10 "$H4" 4 c m21 "$H8" 5 d m22 "$H5" 6 e m23 "$H9" 7 g > "$BC/meta.tsv"
-  git() {
-    for item in "7 $H6" "8 $H6" "9 $H7" "10 $H4" "21 $H8" "22 $H5" "23 $H9"; do
-      read -r pr head <<< "$item"
-      printf '%s\trefs/pull/%s/head\nm%s\trefs/pull/%s/merge\n' "$head" "$pr" "$pr" "$pr"
-    done
-  }
+  # timeout runs an executable, so a shell function would let the worker query the real origin.
+  cat > "$BC/git" <<'GIT'
+#!/usr/bin/env bash
+[[ $3 == ls-remote ]] || exit 1
+for item in "7 $H6" "8 $H6" "9 $H7" "10 $H4" "21 $H8" "22 $H5" "23 $H9"; do
+  read -r pr head <<< "$item"
+  printf '%s\trefs/pull/%s/head\nm%s\trefs/pull/%s/merge\n' "$head" "$pr" "$pr" "$pr"
+done
+GIT
+  chmod +x "$BC/git"
+  export PATH="$BC:$PATH"
   refresh_worker_main() { LAST_MAIN=$now; }
   describe() { :; }
   prepare() { mkdir -p "$1"; echo '{"verdict":"accepted"}' > "$1/verdict.json"; }
