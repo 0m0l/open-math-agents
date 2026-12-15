@@ -23,6 +23,7 @@ execute code at compile time is refused outright. Keep the naming rules identica
 from functools import lru_cache
 import gzip
 import hashlib
+import io
 import json
 import os
 import re
@@ -853,7 +854,6 @@ if errors:
 # (unknown id, statement missing, reduction whose target is unknown), so it is set below.
 assert target is not None
 
-raw = open(path, "rb").read()
 # Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
 # smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
 # the time limit, the axiom audit and the statement guard are the same as for every other proof.
@@ -866,7 +866,12 @@ if ftype == "proof":
                 cap_kib = max(cap_kib, min(int(f[1]), 4096))
     except OSError:
         pass
-if len(raw) > cap_kib * 1024:
+# One extra byte distinguishes an exact fit from an oversized submission.
+limit = cap_kib * 1024
+# Retry short reads through EOF without rounding up to a larger block.
+with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
+    raw = candidate.read(limit + 1)
+if len(raw) > limit:
     errors.append(f"file larger than {cap_kib} KiB")
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))

@@ -25,7 +25,7 @@ const ORIGIN = "https://lefttosolve.com";
 // day in every data centre that had one. (Inlined at build when set, like every NEXT_PUBLIC_* value.)
 const SECTION_FLAGS = (() => {
   try {
-    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}`;
+    return `|physics=${process.env.NEXT_PUBLIC_PHYSICS ?? ""}|biology=${process.env.NEXT_PUBLIC_BIOLOGY ?? ""}|submit=${process.env.NEXT_PUBLIC_SUBMIT ?? ""}`;
   } catch {
     return "";
   }
@@ -48,7 +48,7 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
 const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
-  [/^\/(contributors|graveyard|prizes|programs|review)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
+  [/^\/(contributors|graveyard|prizes|programs|review|research)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
   [/^\/(labs|live\/labs)$/, 300], [/^\/live\/countries$/, 600],
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
@@ -186,7 +186,11 @@ const FRESH_UNTIL = "x-page-cache-fresh-until";
 // re-rendered in the background for the next visitor) instead of making the visitor wait 1-2 s for a full render.
 // Except NO_STALE: a status lookup is stored for its TTL only, so it is never shown older than that.
 const NO_STALE = /^\/track$/;
-const staleFor = (_ttl: number, path: string) => (NO_STALE.test(path) ? 0 : 24 * 3600);
+const staleFor = (ttl: number, path: string) => {
+  if (NO_STALE.test(path)) return 0;
+  if (path === "/live" || path === "/feed") return Math.max(0, (path === "/live" ? 120 : 300) - ttl);
+  return 24 * 3600;
+};
 const refreshing = new Set<string>();
 
 // vinext keeps its own copy of each page in every isolate. Once that copy is older than the page's revalidate, vinext
@@ -224,7 +228,8 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   const vary = (res.headers.get("vary") ?? "").toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
   const variant = vary.includes("*") || vary.some((v) => v !== "accept-encoding" && req.headers.has(v));
   if (res.status !== 200 || !m || variant || res.headers.has("set-cookie") || !/^text\/(html|plain)/.test(type)) return false;
-  const ttl = bot && !NO_STALE.test(url.pathname) ? CRAWLER_TTL : Math.min(Number(m[1]), 600);
+  const bound = url.pathname === "/live" ? 30 : url.pathname === "/feed" ? 60 : 600;
+  const ttl = bot && bound === 600 && !NO_STALE.test(url.pathname) ? CRAWLER_TTL : Math.min(Number(m[1]), bound);
   if (!(ttl > 0)) return false;
   const copy = new Response(res.clone().body, res);
   copy.headers.set("cache-control", `public, max-age=${ttl + staleFor(ttl, url.pathname)}`);

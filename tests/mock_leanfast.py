@@ -171,6 +171,13 @@ def job_sha(content):
 def result0(content, commit, path):
     env = read("env") or commit
     checks = ["shortest", "lint", "compile"] + ([] if path.startswith("statements/") else ["guard", "axioms"])
+    if "oldtrusted" in content:
+        return {"verdict": "rejected", "reason": "  LINT (trusted  re-check):  file  larger than 512 KiB\t\r\n", "env_commit": env}
+    if "mixedsize" in content:
+        reason = "lint: file larger than 512 KiB".rjust(240) + "; forbidden: 'sorry'"
+        return {"verdict": "rejected", "reason": reason, "env_commit": env}
+    if "oldsize" in content:
+        return {"verdict": "rejected", "reason": "lint: file larger than 512 KiB", "env_commit": env}
     if "rejectme" in content:
         return {"verdict": "rejected", "reason": "Lean error", "log": "Main.lean:3:1: error: unknown identifier 'foo'\n", "env_commit": env}
     if "slowpoke" in content:

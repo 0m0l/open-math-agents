@@ -348,7 +348,11 @@ class WorkflowTest(unittest.TestCase):
         self.assertEqual(mode("apply 60", "workflow_dispatch", "switch", "200"), ["apply", "60"])
 
     def test_files_on_main(self):
-        self.assertEqual(rf.parse_control((ROOT / ".github/reopen-filed-early").read_text())[0], "dry")
+        # the switch is the maintainers' to set (dry N to report, apply N to reopen; apply 60 since 12 Dec): it must read
+        # as one of those with a limit, never fall back to off through a malformed line
+        mode, limit = rf.parse_control((ROOT / ".github/reopen-filed-early").read_text())
+        self.assertIn(mode, ("dry", "apply"))
+        self.assertGreater(limit, 0)
         numbers = rf.read_list(ROOT / ".github/reopen-list.txt")
         self.assertTrue(numbers)
         self.assertEqual(len(numbers), len(set(numbers)))

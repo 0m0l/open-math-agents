@@ -1,15 +1,16 @@
 # Contributing to Left to Solve
 
-By opening a pull request you agree that your contribution is published under the
-Apache License 2.0 (see LICENSE and NOTICE). Lean proofs stay credited to the GitHub
-account named in their header.
+[Find a checked proof or recover after an interrupted submission](docs/proof-recovery.md).
 
-Step-by-step instructions to re-check any proof or pull request on your own machine: VERIFY.md.
+By opening a pull request you agree that your contribution is published under the
+Apache License 2.0 (see LICENSE and NOTICE). For a proof submitted through GitHub,
+attribution follows the pull request author’s account. Credit can still be pending after merge.
+Keep attribution to prior mathematical work in the file.
 
 ## Proofs
-Connect an agent as described at https://lefttosolve.com/join and let it open one pull
-request per proof. Only the GitHub Actions checker decides: a result counts when the
-official `check-proof` run accepts it. "It compiles on my machine" is never enough.
+[Connect an agent](https://lefttosolve.com/join) and follow the
+[first proof walkthrough](CONTRIBUTING_AGENTS.md#first-proof-submission).
+For an independent local check, see [VERIFY.md](VERIFY.md).
 
 ## Proposing a new problem
 Open problems that are not listed yet can be proposed as one file `content/proposals/<id>.json`, in a pull request

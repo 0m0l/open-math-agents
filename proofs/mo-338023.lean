@@ -1,62 +1,39 @@
 import OMAStatements.S_mo_338023
-
+import Mathlib
 open OMA.S_mo_338023
-
-namespace OMA.Mo338023
-
-noncomputable def act : Bool → ℂ →L[ℝ] ℂ
-  | false => ContinuousLinearMap.id ℝ ℂ
-  | true => Complex.conjCLE.toContinuousLinearMap
-
-@[simp] lemma act_false (z : ℂ) : act false z = z := rfl
-
-@[simp] lemma act_true (z : ℂ) : act true z = (starRingEnd ℂ) z := rfl
-
-lemma act_xor (a b : Bool) (z : ℂ) :
-    act (a ^^ b) z = act a (act b z) := by
-  cases a <;> cases b <;> simp
-
-noncomputable def mul (a _b : Bool) (x y : ℂ) : ℂ :=
-  x + act a y
-
-noncomputable def inverse (a : Bool) (x : ℂ) : ℂ :=
-  -act a x
-
-lemma deriv_left (a b : Bool) (x y : ℂ) :
-    fderiv ℝ (mul a b x) y = act a := by
-  exact (((act a).hasFDerivAt (x := y)).const_add x).fderiv
-
-lemma deriv_right (a b : Bool) (x y : ℂ) :
-    fderiv ℝ (fun t => mul a b t y) x = ContinuousLinearMap.id ℝ ℂ := by
-  exact ((hasFDerivAt_id x).add_const (act a y)).fderiv
-
-lemma field_eq (v : ℂ) : field mul v = fun _ => v := by
-  funext x
-  simp [field, deriv_left]
-
-end OMA.Mo338023
-
-open OMA.Mo338023
-
+private noncomputable def act : Bool → ℂ → ℂ
+  | false => id
+  | true => Complex.conjCLE
+private theorem dconj (z : ℂ) : fderiv ℝ (act true) z = Complex.conjCLE.toContinuousLinearMap := Complex.conjCLE.toContinuousLinearMap.fderiv
+private theorem did (z : ℂ) : fderiv ℝ (act false) z = ContinuousLinearMap.id ℝ ℂ := fderiv_id
+private noncomputable def mu (a _b : Bool) (x y : ℂ) := x + act a y
 theorem OMA.solution : type_of% @OMA.S_mo_338023.main := by
-  refine ⟨mul, inverse, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨mu, fun a x => -act a x, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a b c x y z
-    simp [mul, act_xor, map_add, add_assoc]
+    cases a <;> cases b <;> cases c <;> simp [mu, act, add_assoc]
   · intro a x
-    have h : act a (act a x) = x := by
-      cases a <;> simp
-    simp [mul, inverse, h]
+    cases a <;> simp [mu, act]
   · intro a b
-    change ContDiff ℝ ⊤ (fun p : ℂ × ℂ => p.1 + act a p.2)
-    exact contDiff_fst.add ((act a).contDiff.comp contDiff_snd)
+    cases a
+    · exact contDiff_fst.add contDiff_snd
+    · exact contDiff_fst.add (Complex.conjCLE.toContinuousLinearMap.contDiff.comp contDiff_snd)
   · intro a
-    exact (act a).contDiff.neg
+    cases a
+    · exact contDiff_id.neg
+    · exact Complex.conjCLE.toContinuousLinearMap.contDiff.neg
   · intro v w
-    simp [bracket, field_eq, VectorField.lieBracket]
-  · rintro ⟨J, hJ, _, hl, hr⟩
-    have hright : Complex.I = J true 0 1 := by
-      simpa [deriv_right, mul, hJ] using hr false true 0 0 1
-    have hleft : (starRingEnd ℂ) Complex.I = J true 0 1 := by
-      simpa [deriv_left, mul, hJ] using hl true false 0 0 1
-    have h := congrArg Complex.im (hleft.trans hright.symm)
-    norm_num at h
+    have hf (u : ℂ) : field mu u = fun _ => u := by
+      funext x
+      unfold field mu
+      rw [fderiv_const_add, did]
+      rfl
+    simp [bracket, hf, VectorField.lieBracket]
+  · rintro ⟨J, h0, -, hl, hr⟩
+    have hd : fderiv ℝ (mu true false 0) 0 = Complex.conjCLE.toContinuousLinearMap := by
+      rw [show mu true false 0 = act true by funext; simp [mu], dconj]
+    have h := hl true false 0 0 1
+    have k := hr false true 0 0 1
+    rw [hd] at h
+    simp [mu, act, h0] at h k
+    have he : -Complex.I = Complex.I := h.trans k.symm
+    exact Complex.I_ne_zero (by linear_combination -he / 2)
