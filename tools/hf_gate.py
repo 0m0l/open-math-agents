@@ -231,19 +231,77 @@ def match(work, repo, project, merge, item, cfg, row):
     return dict(lint, verdict='accepted', reason='', checker='remote')
 
 
+PACKET_LIMIT = 1024 * 1024
+
+
+def fetch_packet(pin):
+    """Untrusted bytes only. No credentials, redirects, executable files or PR URLs."""
+    import http.client
+    hx(pin)
+    conn = http.client.HTTPSConnection('raw.githubusercontent.com', timeout=2)
+    try:
+        # A previous 404 must not be cached for the entire 15-minute receipt.
+        path = ('/lefttosolve2/open-math-agents/refs/heads/hf-receipts/campaigns/'
+                + pin + '.json?window=' + str(int(time.time()) // 60))
+        conn.request('GET', path, headers={'Accept': 'application/json', 'Cache-Control': 'no-cache'})
+        response = conn.getresponse()
+        require(response.status == 200 and not response.getheader('Content-Encoding'))
+        packet = response.read(PACKET_LIMIT + 1)
+        require(0 < len(packet) <= PACKET_LIMIT)
+        return packet
+    finally:
+        conn.close()
+
+
+def delivery(packet, pin, hold):
+    """The repository variable commits to both public keys and every case before the run."""
+    require(0 < len(packet) <= PACKET_LIMIT)
+    obj = decode(packet)
+    exact(obj, 'campaign receipt')
+    raw = encode(obj['campaign'])
+    require(sha(raw) == hx(pin) and packet == encode(obj))
+    require(type(obj['receipt']) is str and obj['receipt'].isascii())
+    cases = obj['campaign']['cases']
+    cfg = policy(raw, list(cases))
+    expected = '|' + '|'.join(n + '@' + cases[n]['head'] for n in sorted(cases, key=int)) + '|'
+    require(hold == expected)
+    return raw, cfg, obj['receipt']
+
+
 def run(work, pr, head, repo, project, merge, mode, degraded):
     tools = work / 'root/tools'
     scope = read(tools / 'hf_scope.txt').decode('ascii').split()
-    if pr not in scope:
-        return 10
-    raw = read(tools / 'hf_campaign.json')
-    cfg = policy(raw, scope)
-    item = cfg['cases'][pr]
-    if hx(head, 40) != item['head']:
-        return 10
+    pin = os.environ.get('BATCH_HF_CAMPAIGN_SHA256', '')
+    hold = os.environ.get('BATCH_HF_HOLD', '')
+    wire = os.environ.get('BATCH_HF_RECEIPT', '')
+    if pin and f'|{pr}@{head}|' in hold:
+        # Never combine a static policy or a stale receipt with a new campaign.
+        require(not scope and not wire and read(tools / 'hf_campaign.json') == b'{}\n')
+        require(os.environ.get('GITHUB_REPOSITORY') == 'lefttosolve2/open-math-agents'
+                and os.environ.get('GITHUB_REF') == 'refs/heads/main'
+                and os.environ.get('GITHUB_WORKFLOW_REF') ==
+                'lefttosolve2/open-math-agents/.github/workflows/batch-check.yml@refs/heads/main'
+                and os.environ.get('GITHUB_RUN_ATTEMPT') == '1'
+                and os.environ.get('GITHUB_EVENT_NAME') in ('push', 'schedule', 'workflow_dispatch'))
+        require(mode == 'worker' and degraded == '0' and os.environ.get('BATCH_HF_MODE') == 'reuse')
+        raw, cfg, wire = delivery(fetch_packet(pin), pin, hold)
+        item = cfg['cases'][pr]
+        require(hx(head, 40) == item['head'])
+    else:
+        if pr not in scope:
+            return 10
+        raw = read(tools / 'hf_campaign.json')
+        cfg = policy(raw, scope)
+        item = cfg['cases'][pr]
+        if hx(head, 40) != item['head']:
+            return 10
     require(mode == 'worker' and degraded == '0' and os.environ.get('BATCH_HF_MODE') == 'reuse')
-    approved = evidence(raw, cfg, os.environ.get('BATCH_HF_RECEIPT', ''), time.time())
+    approved = evidence(raw, cfg, wire, time.time())
     result = match(work, repo, project, merge, item, cfg, approved[pr])
+    if pin and f'|{pr}@{head}|' in hold:
+        # A slow filesystem cannot extend the signed delivery window.
+        end = decode(base64.b64decode(wire.split('.')[0], validate=True))['expires']
+        require(time.time() < min(end, cfg['closes']))
     print(encode(result).decode())
     return 0
 
