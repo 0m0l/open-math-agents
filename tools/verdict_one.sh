@@ -815,6 +815,66 @@ local_lint_main() (
       --no-auto-maintenance --depth=1 "file://$root/base" "$sha" &&
     git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
 )
+# The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300) seconds ago (merger_loop.sh stamps
+# base_refreshed_at "<epoch> <sha>" after a good refresh, drops it on a failed reset): printed when the stamp is still
+# the checkout's HEAD. 13 Dec: GitHub's ls-refs for the live advertisement above times out under gitmon throttling (129
+# of 159 reviews 20:00-22:00Z then fetched main over the network). Not live-confirmed: a lint failure on it is checked
+# again on live main (lint_live_retry). Off: env MERGER_LOCAL_MAIN=0 or .github/merger-local-main 'off'.
+recent_runner_main() {
+  local root=${GITHUB_WORKSPACE:-} ctl="" at sha
+  [[ ${MERGER_LOCAL_MAIN:-1} == 1 && -z ${WRITER_ADMISSION:-} && $root == /* && -r $root/base_refreshed_at ]] || return 1
+  read -r ctl 2>/dev/null < "$root/base/.github/merger-local-main" || :
+  [[ ${ctl,,} != off* ]] || return 1
+  read -r at sha < "$root/base_refreshed_at" && [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] || return 1
+  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-300} )) || return 1
+  [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] && printf '%s\n' "$sha"
+}
+# main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
+# unreadable tree is "unknown", never "absent")
+main_lacks_proposals() {
+  local top sub
+  top=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1" 2>/dev/null) || return 1
+  grep -qx content <<< "$top" || return 0
+  sub=$(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$1:content" 2>/dev/null) || return 1
+  ! grep -qx proposals <<< "$sub"
+}
+lint_keep_turn() {  # like save_writer_turn below: a retried review keeps its place in the file's filing order
+  [[ -n ${OMA_WRITER_TURN:-} && $PR =~ ^[1-9][0-9]{0,8}$ && -n $FPATH ]] || return 0
+  mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
+    mv -- "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN" || true
+}
+# Lint failed on a tree that is not live main's (the runner's recent main, or a fetch or checkout that failed): once
+# more on live main before any rejection. Live main unreadable: no verdict now (exit 1, the run is retried later), its
+# file turn kept, and the failed read counted by the dispatcher's back-off ("GitHub read failed or timed out").
+lint_live_retry() {
+  (( ! (lint_main_live && lint_base_ready) )) || return 1
+  tick lintlive
+  local keep="" ok=0 fetched=0
+  if [[ -f base/$FPATH ]]; then
+    cp -- "base/$FPATH" lint-file.tmp || { lint_keep_turn; echo "lint: could not keep a copy of $FPATH: no verdict, retried later" >&2; exit 1; }
+    keep=1
+  fi
+  if timeout -k 5 "${LINT_LIVE_FETCH_TIMEOUT:-120}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null &&
+     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}'); then
+    fetched=1
+    if git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null; then
+      ok=1
+      if ! git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null && ! main_lacks_proposals "$lint_main"; then ok=0; fi
+    fi
+    [[ -z $keep ]] || cp -- lint-file.tmp "base/$FPATH" || ok=0
+  fi
+  if (( ok )); then
+    lint_main_live=1; lint_base_ready=1; lint_props=1
+    trusted_lint; return
+  fi
+  lint_keep_turn
+  if (( fetched )); then
+    echo "lint: live main $lint_main fetched but its checkout or the file restore failed in this slot: no verdict, retried later" >&2
+  else
+    echo "lint ran on a tree that is not live main's, and GitHub read failed or timed out for live main: no verdict, retried later" >&2
+  fi
+  exit 1
+}
 WRITER_ADMISSION=""
 if [ "$VERDICT" = "accepted" ]; then
   # The files API can supply the diff even when we already fetched the head.
@@ -846,7 +906,8 @@ if [ "$VERDICT" = "accepted" ]; then
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
-  lint_base_ready=0; lint_main=""
+  # lint_main_live: the lint tree is live main's (set once its checkout is complete); only then may lint reject
+  lint_base_ready=0; lint_props=0; lint_main=""; lint_main_live=0; lint_live_main=1
   # The files API fallback can also have the current main on disk.
   # Use only an exact, successful live advertisement and a local commit.
   # A previous merge ref's first parent alone cannot authorize reuse.
@@ -859,13 +920,21 @@ if [ "$VERDICT" = "accepted" ]; then
       lint_main=$candidate; tick lintlocal
     fi
   fi
-  if [[ -z $lint_main ]] && git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then
+  if [[ -z $lint_main ]] && candidate=$(recent_runner_main) &&
+     { git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null || local_lint_main "$candidate" 2>/dev/null; }; then
+    lint_main=$candidate; lint_live_main=0; tick lintrecent
+  fi
+  if [[ -z $lint_main ]] && timeout -k 5 "${LINT_MAIN_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""
     tick lintremote
   fi
   if [[ -n $lint_main ]]; then
     git -C base checkout -q "$lint_main" -- statements reductions data 2>/dev/null && lint_base_ready=1
-    if git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null && [[ -n $WRITER_ADMISSION ]] && (( lint_base_ready )); then
+    lint_props=0   # 1: content/proposals checked out, 2: main has none
+    if git -C base checkout -q "$lint_main" -- content/proposals 2>/dev/null; then lint_props=1
+    elif main_lacks_proposals "$lint_main"; then lint_props=2; fi
+    (( lint_base_ready && lint_props && lint_live_main )) && lint_main_live=1   # only a complete live tree may reject
+    if (( lint_props == 1 )) && [[ -n $WRITER_ADMISSION ]] && (( lint_base_ready )); then
       printf '%s\n' "$lint_main" > writer-lint-base
     fi
   fi
@@ -891,7 +960,11 @@ if [ "$VERDICT" = "accepted" ]; then
   fi
 tick lintprep
   if [ "$VERDICT" != accepted ]; then :
-  elif ! trusted_lint; then
+  elif ! trusted_lint && ! lint_live_retry; then
+    VERDICT=rejected; REASON="lint (trusted re-check): $(python3 -I -c 'import json,os;print("; ".join(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["errors"]))')"
+  elif (( ! (lint_base_ready && lint_props) )) && ! lint_live_retry; then
+    # No complete main tree was checked out (every main read failed, or its checkout failed), so the pass above was on
+    # the slot's own or a partial tree: it counts only after the same live re-check (a failure rejects; live main unreadable: no verdict, retried later with its file turn kept).
     VERDICT=rejected; REASON="lint (trusted re-check): $(python3 -I -c 'import json,os;print("; ".join(json.load(open(os.environ.get("RELINT","/tmp/relint.json")))["errors"]))')"
   elif [[ $MODE == new ]] && ! grandfathered && filed_before_prerequisite accepted; then
     # Opened before its statement or reduction was merged, pushed again after (#143154): checked here, at its merge turn.
@@ -944,7 +1017,8 @@ case "$VERDICT" in
     # wait and a group turn: such reviews took ~12% of slot time. Only an exact listing in that main's tree counts
     # (no lazy fetch); any doubt, a durable-writer offer or MERGER_EARLY_ON_MAIN=0 takes the usual path.
     EARLY_ON_MAIN=0
-    if [[ ${MODE:-} == new && -n ${lint_main:-} && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] &&
+    # only on a live main: a file the runner's recent main lists may have been removed from main since (13 Dec)
+    if [[ ${MODE:-} == new && -n ${lint_main:-} && ${lint_main_live:-0} == 1 && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]] &&
        ! [[ ${OMA_DEDICATED_WRITER_STORE:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
             ( -e $GITHUB_WORKSPACE/writer-has-claims || -e $GITHUB_WORKSPACE/writer-block-main ) ]] &&
        [[ $(GIT_NO_LAZY_FETCH=1 git -C base ls-tree --name-only "$lint_main" -- "$FPATH" 2>/dev/null) == "$FPATH" ]]; then

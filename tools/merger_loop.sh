@@ -681,7 +681,9 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   # --try: give up at once (return 3) while base.lock is held, so the dispatcher does not wait behind a slot copy or the
   # backlog copy (11 Dec: 12 dispatcher freezes of 28-202 s in 30 min, no review admitted meanwhile).
   # Returns 0 once main is fetched and checked out, 1 when the lock wait timed out, 2 when the fetch or reset failed.
-  local rc=0 wait=${MERGER_REFRESH_LOCK_WAIT:-300}
+  # read_at: taken before the lock wait and the fetch, so the stamp below is never newer than the main it names
+  local rc=0 wait=${MERGER_REFRESH_LOCK_WAIT:-300} read_at
+  read_at=$(date -u +%s)
   [[ $wait =~ ^[0-9]{1,4}$ ]] && wait=$(( 10#$wait )) || wait=300
   ( if [[ ${1:-} == --try ]]; then flock -n 7 || exit 3; else flock -w "$wait" 7 || exit 1; fi
     # Bounded: a hung fetch held base.lock (and the dispatcher) for minutes. TERM first: git removes its own lock files
@@ -702,7 +704,7 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
       timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 origin refs/heads/main || frc=$?
     fi
     if (( frc == 0 )); then
-      git -C "$ROOT/base" reset -q --hard "$target" || frc=2
+      git -C "$ROOT/base" reset -q --hard "$target" || { frc=2; rm -f "$ROOT/base_refreshed_at"; }   # half-reset tree: no lint use
     else
       echo "$(date -u +%H:%M:%S) refresh: fetch of main failed (exit $frc), base kept at $(git -C "$ROOT/base" rev-parse --short HEAD 2>/dev/null)" >> "$ROOT/merger_out.txt"
     fi
@@ -728,6 +730,10 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   ) 7> "$ROOT/base.lock" || rc=$?
   (( rc != 3 )) || return 3
   BASE_REV=$(git -C "$ROOT/base" rev-parse HEAD 2>/dev/null || date +%s%N)
+  # when main was last read, for the reviews' lint (verdict_one.sh recent_runner_main); a failed read keeps the old stamp
+  if (( rc == 0 )) && [[ $BASE_REV =~ ^[0-9a-f]{40}$ ]]; then
+    printf '%s %s\n' "$read_at" "$BASE_REV" > "$ROOT/base_refreshed_at.tmp" && mv -f "$ROOT/base_refreshed_at.tmp" "$ROOT/base_refreshed_at"
+  fi
   TOOLS_REV=$(review_tools_rev "$ROOT/base" || git -C "$ROOT/base" rev-parse HEAD:tools 2>/dev/null || echo "$BASE_REV")
   use_reviewed_checkout_revision
   load_held_batch_rows
