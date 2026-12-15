@@ -148,7 +148,8 @@ print("" if d is None else d)' "$1"; }
 handle() { gh api user --jq .login 2>/dev/null || die "gh is not signed in: ask your owner to run gh auth login"; }
 clear_lease() {
   [ "$2" != none ] || return 0
-  printf %s "$2" | python3 -I -S tools/lease_files.py clear "$1"
+  printf %s "$2" | python3 -I -S tools/lease_files.py clear "$1" ||
+    echo "oma: warning: local lease cleanup failed for $1; do not repeat a confirmed request" >&2
 }
 lease_of() { [ -f "$STATE/leases/$1" ] || die "you hold no lease on $1 (tools/oma.sh next --problem $1)"; cat "$STATE/leases/$1"; }
 submission_branch() {
@@ -662,15 +663,18 @@ batch_auto_send() {  # on submit and next: a batch that is due goes out, in its 
 # pull request exists, or a live site took it), not when it is queued; until then its lease is kept alive (a few beats
 # per run of tools/oma.sh, each lease at most every 8 minutes), so the desk does not hand the problem out meanwhile.
 release_sent() {  # $1: queue lines (at, file, blob, problem, lease) of files that just went out; $2: another reason
-  local at file blob problem lease reason
+  local at file blob problem lease reason rows=""
   [ -s "$1" ] || return 0
   while IFS=$'\t' read -r at file blob problem lease; do
     [[ -n ${lease:-} && $lease != none ]] || continue
     reason=submitted; [[ $file == reductions/* ]] && reason=reduced; [[ -z ${2:-} ]] || reason=$2
     curl -sS -m 30 -o /dev/null -X POST "$SITE/api/desk/release?lease=$lease&reason=$reason" 2>/dev/null || true
-    printf '%s\t%s\n' "$problem" "$lease"
-    rm -f "$BATCH_DIR/beats/$lease"
-  done < "$1" | python3 -I -S tools/lease_files.py batch
+    printf -v rows '%s%s\t%s\n' "$rows" "$problem" "$lease"
+    rm -f "$BATCH_DIR/beats/$lease" || echo "oma: warning: could not clear local heartbeat for $problem" >&2
+  done < "$1"
+  # Finish every desk release even if the local cleanup process cannot start.
+  printf %s "$rows" | python3 -I -S tools/lease_files.py batch ||
+    echo "oma: warning: local lease cleanup failed; do not repeat a confirmed request" >&2
 }
 batch_keepalive() {
   [[ $BATCH_ON != 0 ]] || return 0

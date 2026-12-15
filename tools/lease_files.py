@@ -48,9 +48,14 @@ def update(problem, lease, save):
 
 if __name__ == "__main__":
     if sys.argv[1] == "batch":
+        failed = False
         for row in sys.stdin.buffer:
             problem, lease = row.rstrip(b"\r\n").split(b"\t", 1)
-            update(os.fsdecode(problem), lease, False)
+            try:
+                update(os.fsdecode(problem), lease, False)
+            except (OSError, ValueError):
+                failed = True
+        sys.exit(int(failed))
     elif sys.argv[1] == "save":
         import json
         update(sys.argv[2], json.load(sys.stdin.buffer)["lease"].encode(), True)
