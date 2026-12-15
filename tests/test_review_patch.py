@@ -37,15 +37,18 @@ SETUP = r"""
 set -euo pipefail
 export REPO=o/r PR=7 GITHUB_WORKSPACE="$PWD"
 source base/tools/merger_pr_read.sh
+source base/tools/gh_get.sh
 step_read_mode() { [[ $GRANT != off ]] && echo "$GRANT"; }
 tick() { echo "$1" >> phases; }
-git() { return 1; }
+git() { [[ $1 == hash-object ]] && command git "$@"; }
 gh() {
   printf '%s\n' "$*" >> calls
   case "$*" in
     "api graphql "*) cat metadata ;;
     "api repos/o/r/pulls/7") echo '{}' ;;
-    "api repos/o/r/contents/$FPATH?ref=$HEAD_SHA --jq .content")
+    "api repos/o/r/contents/$FPATH?ref=$HEAD_SHA --jq "*)
+      base64 -d < pinned | git hash-object --stdin
+      echo base64
       cat pinned
       return "$CONTENTS_RC" ;;
     *) exit 92 ;;
@@ -173,7 +176,10 @@ echo hit > route
         self.metadata, self.row = fixture()
         self.metadata["data"]["repository"]["object"]["oid"] = "b" * 40
         self.check()
+        (self.root / "checked.lean").write_bytes(b"previous")
         self.check(fail=True)
+        self.assertEqual((self.root / "checked.lean").read_bytes(), b"previous")
+        self.assertFalse((self.root / "checked.lean.part").exists())
 
     def test_no_extra_query_or_stale_reuse(self):
         self.check(hit=True)
