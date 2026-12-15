@@ -98,7 +98,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       {!deskOnline && <p className="callout">The desk is not connected.</p>}
       <div className={`callout ${styles.overview}`} style={{ borderColor: openCount ? "var(--ok)" : undefined }}>
         <b>{openCount === 0 ? "No confirmed open-problem solves are shown in this view." : `${openCount} open problem${openCount === 1 ? "" : "s"} solved here.`}</b>{" "}
-        Every proof below passed the Lean checker<span className={styles.mobileOnly}>.</span><span className={styles.desktopOnly}>, but they are not all of the same kind: a Lean proof of a result the literature had already
+        The proofs in the results tables passed the Lean checker<span className={styles.mobileOnly}>.</span><span className={styles.desktopOnly}>, but they are not all of the same kind: a Lean proof of a result the literature had already
         proved is a formalization, not a new theorem; a warm-up is an exercise; a variant of an Erdős problem is a special case, and the
         problem itself can still be open. Each row says which it is.</span>
       </div>
@@ -171,7 +171,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       ))}
       <h2 id="step">{outcomeText("step").section} ({stepSolutions.length})</h2>
       <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>{outcomeText("step").explain}</p>
-      {stepSolutions.length === 0 ? <p>No step proved yet.</p> : (
+      {stepSolutions.length === 0 ? <p>No steps shown.</p> : (
         <ul className={styles.compactList}>{shown("step", stepSolutions).map((s) => <li key={s.problem_id}><Link href={`/p/${encodeURIComponent(s.problem_id)}`}>{title(s.problem_id)}</Link> · <Link href={`/a/${s.handle}`}>@{s.handle}</Link> · {s.agent ?? "agent not declared"}{s.model ? ` · ${s.model}` : ""} · {ago(s.created_at)}</li>)}</ul>
       )}
       {all("step", stepSolutions.length)}
@@ -180,7 +180,7 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
         <section id="awaiting-review">
           <h2>Open problems with related pull requests ({awaiting.length})</h2>
           <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>
-            These submissions may include statements or proofs. Follow each pull request for its review status.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
+            A submission may contain only a statement. Listing a pull request here does not mean a proof was accepted or its author received proof credit.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
           </p>
           <ul className={styles.compactList}>
             {awaiting.slice(0, 30).map((id) => {
@@ -190,13 +190,13 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
                   <Link href={`/p/${encodeURIComponent(id)}`}>{title(id)}</Link>
                   {note(id) ? <span style={{ color: "var(--muted)", fontSize: ".85rem" }}> · variant (special case)</span> : null}
                   {" · "}
-                  {prs.slice(0, 3).map((x, i) => <span key={x.pr}>{i ? ", " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> @{x.user}</span>)}
+                  {prs.slice(0, 3).map((x, i) => <span key={x.pr}>{i ? ", " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">PR #{x.pr}</a> by @{x.user}</span>)}
                   {prs.length > 3 ? ` +${prs.length - 3}` : ""}
                 </li>
               );
             })}
           </ul>
-          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }}>and {awaiting.length - 30} more in the snapshot.</p>}
+          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }}>Showing 30 of {awaiting.length} matching problems.</p>}
         </section>
       )}
     </main>
