@@ -1,28 +1,8 @@
 import OMAStatements.S_mo_459641
-import Mathlib
 
-theorem OMA.solution : type_of% @OMA.S_mo_459641.main := by
-  intro H _ _ k hk
-  have eqClass (u v : H) : k.range.mkQ u = k.range.mkQ v ↔ ∃ c : ℝ, v = u + k c := by
-    rw [eq_comm]
-    change Submodule.Quotient.mk v = Submodule.Quotient.mk u ↔ _
-    rw [Submodule.Quotient.eq]
-    constructor
-    · rintro ⟨c,hc⟩
-      exact ⟨c, by rw [hc]; abel⟩
-    · rintro ⟨c,rfl⟩
-      exact ⟨c, by abel⟩
-  refine ⟨?_, eqClass, ?_⟩
-  · intro q
-    obtain ⟨u,rfl⟩ := k.range.mkQ_surjective q
-    refine ⟨u, ?_⟩
-    ext v
-    change k.range.mkQ v = k.range.mkQ u ↔ ∃ c : ℝ, u + k c = v
-    rw [eq_comm, eqClass]
-    simp only [eq_comm]
-  · ext x
-    constructor
-    · intro _
-      exact Set.mem_univ x
-    · intro _
-      exact ⟨(x,0), by simp⟩
+-- Each part is one simp call on Submodule.Quotient.eq (or eq'), after reducing q to mkQ u by surjectivity;
+-- the range is everything since p = (x, 0) hits x.
+theorem OMA.solution : type_of% @OMA.S_mo_459641.main := fun H _ _ k _ =>
+  ⟨k.range.mkQ_surjective.forall.2 fun u => ⟨u, by ext; simp [Submodule.Quotient.eq, eq_sub_iff_add_eq']⟩,
+   by simp [Submodule.Quotient.eq', neg_add_eq_iff_eq_add, eq_comm],
+   top_unique fun x _ => ⟨(x, 0), by simp⟩⟩

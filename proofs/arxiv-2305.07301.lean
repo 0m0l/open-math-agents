@@ -2,7 +2,7 @@ import OMAStatements.S_arxiv_2305_07301
 
 open OMA.S_arxiv_2305_07301
 
-private theorem closure_commutative {G : Type} [Group G] {S : Set G}
+theorem closure_commutative {G : Type} [Group G] {S : Set G}
     (h : (commutingGraph G).IsClique S) : IsMulCommutative (Subgroup.closure S) := by
   apply Subgroup.isMulCommutative_closure
   intro a ha b hb
@@ -11,7 +11,7 @@ private theorem closure_commutative {G : Type} [Group G] {S : Set G}
     rfl
   · exact (h ha hb hab).2
 
-private theorem commutative_clique {G : Type} [Group G] {H : Subgroup G}
+theorem commutative_clique {G : Type} [Group G] {H : Subgroup G}
     (h : IsMulCommutative H) : (commutingGraph G).IsClique (H : Set G) := by
   intro a ha b hb hab
   exact ⟨hab, congrArg Subtype.val (h.is_comm.comm (⟨a, ha⟩ : H) ⟨b, hb⟩)⟩
@@ -21,9 +21,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2305_07301.main := by
   have he : {S : Set G | Maximal (commutingGraph G).IsClique S} =
       maximalAbelianCarriers G := by
     ext S
-    change Maximal (commutingGraph G).IsClique S ↔
-      ∃ H : Subgroup G, Maximal (fun K : Subgroup G => IsMulCommutative K) H ∧
-        (H : Set G) = S
     constructor
     · intro hs
       let H := Subgroup.closure S
@@ -52,3 +49,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2305_07301.main := by
     exact ⟨hab.1, S, hS, hsub (by simp), hsub (by simp)⟩
   · rintro ⟨hne, S, hS, ha, hb⟩
     exact hS.1 ha hb hne
+

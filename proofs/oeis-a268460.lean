@@ -15,21 +15,11 @@ open scoped Classical
 
 abbrev Word (n : ℕ) := Fin 6 → Fin (n + 1)
 
-@[simp] private theorem cast0 : (0 : Fin 5).castSucc = (0 : Fin 6) := rfl
-@[simp] private theorem cast1 : (1 : Fin 5).castSucc = (1 : Fin 6) := rfl
-@[simp] private theorem cast2 : (2 : Fin 5).castSucc = (2 : Fin 6) := rfl
-@[simp] private theorem cast3 : (3 : Fin 5).castSucc = (3 : Fin 6) := rfl
-@[simp] private theorem succ0 : (0 : Fin 5).succ = (1 : Fin 6) := rfl
-@[simp] private theorem succ1 : (1 : Fin 5).succ = (2 : Fin 6) := rfl
-@[simp] private theorem succ2 : (2 : Fin 5).succ = (3 : Fin 6) := rfl
-@[simp] private theorem succ3 : (3 : Fin 5).succ = (4 : Fin 6) := rfl
 
 
 private def valid {n : ℕ} (w : Word n) :=
   ∀ i j : Fin 5, i < j → ¬ reversed w i j
 
-@[simp] private theorem cast4 : (4 : Fin 5).castSucc = (4 : Fin 6) := rfl
-@[simp] private theorem succ4 : (4 : Fin 5).succ = (5 : Fin 6) := rfl
 
 private theorem valid_iff {n : ℕ} (w : Word n) :
     valid w ↔ ¬ (reversed w 0 1 ∨ reversed w 0 2 ∨
@@ -149,23 +139,22 @@ private def fromLayout {n r : ℕ} (width : Fin r → ℕ) (layout : Fin 6 → F
 -- offset of each coordinate gives the bound on its possible starting values.
 private theorem countLayout {n r : ℕ} {P : Word n → Prop}
     (width : Fin r → ℕ) (basePos topPos : Fin r → Fin 6) (layout : Fin 6 → Fin r × ℕ)
-    (atBase : ∀ j, layout (basePos j) = (j, 0))
-    (atTop : ∀ j, layout (topPos j) = (j, width j))
-    (bounds : ∀ i, (layout i).2 ≤ width (layout i).1)
-    (sound : ∀ x, P (fromLayout width layout bounds x))
+    (h : (∀ j, layout (basePos j) = (j, 0)) ∧ (∀ j, layout (topPos j) = (j, width j)) ∧
+      (∀ i, (layout i).2 ≤ width (layout i).1))
+    (sound : ∀ x, P (fromLayout width layout h.2.2 x))
     (complete : ∀ w, P w → ∀ i,
       (w i).val = (w (basePos (layout i).1)).val + (layout i).2) :
     Nat.card {w : Word n // P w} = ∏ j, (n + 1 - width j) := by
   let read (w : {w : Word n // P w}) (j : Fin r) : Fin (n + 1 - width j) :=
     ⟨(w.1 (basePos j)).val, by
-      have h := complete w.1 w.2 (topPos j)
-      rw [atTop j] at h
+      have hc := complete w.1 w.2 (topPos j)
+      rw [h.2.1 j] at hc
       have ht := (w.1 (topPos j)).isLt
-      dsimp at h
+      dsimp at hc
       omega⟩
   let e : {w : Word n // P w} ≃ (∀ j, Fin (n + 1 - width j)) := {
     toFun := read
-    invFun := fun x => ⟨fromLayout width layout bounds x, sound x⟩
+    invFun := fun x => ⟨fromLayout width layout h.2.2 x, sound x⟩
     left_inv := fun w => by
       apply Subtype.ext
       funext i
@@ -173,8 +162,8 @@ private theorem countLayout {n r : ℕ} {P : Word n → Prop}
     right_inv := fun x => by
       funext j
       apply Fin.ext
-      simpa [read, fromLayout, atBase, translate] using
-        congrArg (fun k => (x k).val) (congrArg Prod.fst (atBase j)) }
+      simpa [read, fromLayout, h.1, translate] using
+        congrArg (fun k => (x k).val) (congrArg Prod.fst (h.1 j)) }
   simpa [Nat.card_pi] using Nat.card_congr e
 
 private theorem count01 (n : ℕ) :
@@ -182,7 +171,7 @@ private theorem count01 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0, 0] ![0, 3, 4, 5] ![1, 3, 4, 5]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -195,7 +184,7 @@ private theorem count02 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0] ![0, 4, 5] ![1, 4, 5]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 1), (0, 0), (1, 0), (2, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -208,7 +197,7 @@ private theorem count03 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0] ![0, 2, 5] ![1, 2, 5]
-        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (1, 0), (0, 1), (0, 0), (2, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -221,7 +210,7 @@ private theorem count04 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0] ![0, 2, 3] ![1, 2, 3]
-        ![(0, 0), (0, 1), (1, 0), (2, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (1, 0), (2, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -234,7 +223,7 @@ private theorem count12 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0, 0] ![1, 0, 4, 5] ![2, 0, 4, 5]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (2, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (0, 0), (0, 1), (0, 0), (2, 0), (3, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -247,7 +236,7 @@ private theorem count13 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0] ![1, 0, 5] ![2, 0, 5]
-        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (2, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (0, 0), (0, 1), (0, 1), (0, 0), (2, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -260,7 +249,7 @@ private theorem count14 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0] ![1, 0, 3] ![2, 0, 3]
-        ![(1, 0), (0, 0), (0, 1), (2, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (0, 0), (0, 1), (2, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -273,7 +262,7 @@ private theorem count23 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0, 0] ![2, 0, 1, 5] ![3, 0, 1, 5]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 0), (3, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 0), (3, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -286,7 +275,7 @@ private theorem count24 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0] ![2, 0, 1] ![3, 0, 1]
-        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (2, 0), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -299,7 +288,7 @@ private theorem count34 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0, 0, 0] ![3, 0, 1, 2] ![4, 0, 1, 2]
-        ![(1, 0), (2, 0), (3, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (2, 0), (3, 0), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -312,7 +301,7 @@ private theorem count0104 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0] ![0, 3] ![1, 3]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 0), (1, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -325,7 +314,7 @@ private theorem count0134 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 1] ![0, 3] ![1, 4]
-        ![(0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 0), (1, 0), (1, 1), (1, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -338,7 +327,7 @@ private theorem count0312 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![2, 0] ![0, 5] ![2, 5]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 0), (1, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -351,7 +340,7 @@ private theorem count0412 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 2), (0, 1), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -364,7 +353,7 @@ private theorem count0413 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![2] ![0] ![2]
-        ![(0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 2), (0, 2), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -377,7 +366,7 @@ private theorem count0423 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![2] ![0] ![3]
-        ![(0, 0), (0, 1), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -390,7 +379,7 @@ private theorem count0434 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0] ![0, 2] ![1, 2]
-        ![(0, 0), (0, 1), (1, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (1, 0), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -403,7 +392,7 @@ private theorem count1423 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![2, 0] ![1, 0] ![3, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (0, 0), (0, 1), (0, 2), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -416,7 +405,7 @@ private theorem count010323 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0] ![0, 5] ![1, 5]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (1, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 0), (1, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -429,7 +418,7 @@ private theorem count010424 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 0), (0, 1), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -442,7 +431,7 @@ private theorem count010434 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 0), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -455,7 +444,7 @@ private theorem count020434 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1] ![0] ![1]
-        ![(0, 0), (0, 1), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(0, 0), (0, 1), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i
@@ -468,7 +457,7 @@ private theorem count121434 (n : ℕ) :
   calc
     _ = _ := by
       refine countLayout ![1, 0] ![1, 0] ![2, 0]
-        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) (by decide) (by decide) ?_ ?_
+        ![(1, 0), (0, 0), (0, 1), (0, 0), (0, 1), (0, 0)] (by decide) ?_ ?_
       · intro x
         simp [fromLayout, translate, reversed]
       · intro w h i

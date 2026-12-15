@@ -1,23 +1,25 @@
 import OMAStatements.S_mo_300337
 import Mathlib
+open RingHom
 
 theorem OMA.solution : type_of% @OMA.S_mo_300337.main := by
   intro R S _ _ _ _ _ hR hS hd
-  have hinj : Function.Injective (algebraMap R S) := by
+  let f := algebraMap R S
+  have hinj : Function.Injective f := by
     by_contra h
     obtain ⟨m, hm⟩ := Ideal.exists_maximal S
     let := hm
-    let p := m.comap (algebraMap R S)
-    have hk : (RingHom.ker (algebraMap R S)).IsPrime := Ideal.comap_isPrime _ ⊥
-    have hk0 : RingHom.ker (algebraMap R S) ≠ ⊥ := by simpa [RingHom.injective_iff_ker_eq_bot] using h
+    let p := m.comap f
+    have hk : (ker f).IsPrime := Ideal.comap_isPrime _ ⊥
+    have hk0 : ker f ≠ ⊥ := by simpa [injective_iff_ker_eq_bot] using h
     have hkm := hk.isMaximal hk0
-    have he : RingHom.ker (algebraMap R S) = p := hkm.eq_of_le (Ideal.IsPrime.ne_top inferInstance) (Ideal.comap_mono bot_le)
+    have he : ker (f) = p := hkm.eq_of_le (Ideal.IsPrime.ne_top inferInstance) (Ideal.comap_mono bot_le)
     have hp : p.IsMaximal := he ▸ hkm
     have hz : p.map (algebraMap R (Localization.AtPrime m)) = ⊥ := by
       rw [Ideal.map_eq_bot_iff_le_ker, ← he]
       intro x hx
       change algebraMap R (Localization.AtPrime m) x = 0
-      rw [IsScalarTower.algebraMap_apply R S, show algebraMap R S x = 0 from hx, map_zero]
+      rw [IsScalarTower.algebraMap_apply R S, show f x = 0 from hx, map_zero]
     have hh := hd m
     change ringKrullDim (Localization.AtPrime m) = ringKrullDim (Localization.AtPrime p) + ringKrullDim (Localization.AtPrime m ⧸ p.map _) at hh
     rw [hz] at hh
@@ -27,7 +29,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_300337.main := by
   letI : Module.IsTorsionFree R S := by
     constructor
     intro r hr a b hab
-    have hab' : algebraMap R S r * a = algebraMap R S r * b := by
+    have hab' : f r * a = f r * b := by
       simpa only [Algebra.smul_def] using hab
     exact mul_left_cancel₀ (fun e => hr.ne_zero (hinj (e.trans (map_zero _).symm))) hab'
   infer_instance
+

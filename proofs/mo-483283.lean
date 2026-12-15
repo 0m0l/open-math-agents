@@ -25,21 +25,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_483283.main := by
         intro hx hy
         exact h (OnePoint.coe_injective (hx.symm.trans hy))
       simp [this]
-      exact Filter.eventually_bot
+      exact eventually_bot
   · rintro ⟨g, hg, hglue⟩
-    have hi : Integrable (fun x => ‖g x‖^2) (μ.restrict U) := by
-      simpa using hg.integrable_norm_rpow (by norm_num) (by norm_num)
+    have hi := by simpa using hg.integrable_norm_rpow (by norm_num) (by norm_num)
     have hb : ∀ n : ℕ, (n + 1 : ℝ)^2 ≤ ∫ x, ‖g x‖^2 ∂(μ.restrict U) := by
       intro n
-      have hsub : V n ⊆ U := subset_iUnion V n
-      have heq := hglue n
       have hposn : 0 < (μ (V n)).toReal := by
         apply ENNReal.toReal_pos _ (measure_ne_top _ _)
         exact ne_of_gt ((hv n).measure_pos μ (singleton_nonempty _))
       have hval : (∫ x, ‖g x‖^2 ∂(μ.restrict (V n))) = (n + 1 : ℝ)^2 := by
         calc
           _ = ∫ x, ‖s n x‖^2 ∂(μ.restrict (V n)) := integral_congr_ae (by
-            filter_upwards [heq] with x hx
+            filter_upwards [hglue n] with x hx
             rw [hx])
           _ = _ := by
             simp only [s, Complex.norm_real, Real.norm_eq_abs, sq_abs, integral_const,
@@ -47,9 +44,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_483283.main := by
             rw [div_pow, Real.sq_sqrt hposn.le]
             field_simp
       rw [← hval]
-      exact integral_mono_measure (Measure.restrict_mono hsub le_rfl)
-        (by filter_upwards [] with x; exact sq_nonneg _) hi
+      exact integral_mono_measure (Measure.restrict_mono (subset_iUnion V n) le_rfl)
+        (by filter_upwards [] with x; positivity) hi
     obtain ⟨n, hn⟩ := exists_nat_gt (∫ x, ‖g x‖^2 ∂(μ.restrict U))
     have := hb n
-    have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    nlinarith [sq_nonneg (n : ℝ)]
+    nlinarith [sq_nonneg (n : ℝ), (Nat.cast_nonneg n : (0 : ℝ) ≤ n)]

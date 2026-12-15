@@ -55,8 +55,6 @@ def extendRowsEquiv (n : ℕ) : Triple R × (Fin n → R) ≃ (Fin (n + 3) → R
       · rfl
       · refine Fin.cases ?_ (fun i => ?_) i <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 @[simp] theorem extendRows_cons {n : ℕ} (t : Triple R) (d : R) (w : Fin n → R) :
     extendRows t (Fin.cons d w) = Fin.cons (t 0) (extendRows (shift t d) w) := rfl
 
@@ -65,8 +63,6 @@ def PathOK (edge : Triple R → R → Prop) :
   | 0, _, _ => True
   | n + 1, t, w => edge t (w 0) ∧ PathOK edge n (shift t (w 0)) (Fin.tail w)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance pathDecidable (edge : Triple R → R → Prop) [∀ t d, Decidable (edge t d)]
     (n : ℕ) (t : Triple R) (w : Fin n → R) : Decidable (PathOK edge n t w) := by
   induction n generalizing t with
@@ -81,8 +77,6 @@ def continuations [Fintype R] (edge : Triple R → R → Prop) [∀ t d, Decidab
   | 0, _ => 1
   | n + 1, t => ∑ d : R, if edge t d then continuations edge n (shift t d) else 0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem sum_paths_eq_continuations [Fintype R]
     (edge : Triple R → R → Prop) [∀ t d, Decidable (edge t d)] :
     ∀ (n : ℕ) (t : Triple R),
@@ -103,8 +97,6 @@ theorem sum_paths_eq_continuations [Fintype R]
       · simp [PathOK, Fin.consEquiv, h]
 
 /- A semantic source bridge plus the local transition relation gives the exact count. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem count_arrays [Fintype R] (n : ℕ)
     (good : (Fin (n + 3) → R) → Prop) [DecidablePred good]
     (first : Triple R → Prop) [DecidablePred first]
@@ -145,26 +137,16 @@ def vGood (t u : Triple) : Prop :=
 def nextOK (t : Triple) (d : Row) : Prop :=
   hGood (TripleWindow.shift t d) ∧ vGood t (TripleWindow.shift t d)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance (t : Triple) : Decidable (hGood t) := by unfold hGood; infer_instance
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance (t u : Triple) : Decidable (vGood t u) := by unfold vGood; infer_instance
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance (t : Triple) (d : Row) : Decidable (nextOK t d) := by
   unfold nextOK; infer_instance
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma aZhf {n : ℕ} (t : Triple) (w : Fin n → Row) :
     head3 (TripleWindow.extendRows t w) = t := by
   funext i
   fin_cases i <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma aZ16o {n : ℕ} (v : Fin (n + 3) → Row) (r : Fin 3) (c : ℕ) :
     ent (n := n + 1) v r c = ent (head3 v) r c := by
   have h0 : 0 < n + 3 := by omega
@@ -173,15 +155,11 @@ lemma aZ16o {n : ℕ} (v : Fin (n + 3) → Row) (r : Fin 3) (c : ℕ) :
   fin_cases r <;> simp [ent, head3, h0, h1, h2, Nat.add_assoc]
   congr 1
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma aZ6c {n : ℕ} (v : Fin (n + 3) → Row) (j : ℕ) :
     blk (n := n + 1) v 0 j = blk (head3 v) 0 j := by
   ext r c
   simpa only [blk, Matrix.of_apply, Nat.zero_add] using aZ16o v r (j + c)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma ent_cons_succ {n : ℕ} (x : Row) (v : Fin (n + 3) → Row) (r c : ℕ) :
     ent (n := n + 2) (Fin.cons x v) (r + 1) c = ent (n := n + 1) v r c := by
   have hb : r + 1 < n + 2 + 2 ↔ r < n + 1 + 2 := by omega
@@ -192,16 +170,12 @@ lemma ent_cons_succ {n : ℕ} (x : Row) (v : Fin (n + 3) → Row) (r c : ℕ) :
     · simp [ent, hb, hr, hc]
   · simp [ent, hb, hr]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma blk_cons_succ {n : ℕ} (x : Row) (v : Fin (n + 3) → Row) (i j : ℕ) :
     blk (n := n + 2) (Fin.cons x v) (i + 1) j = blk (n := n + 1) v i j := by
   ext r c
   simpa only [blk, Matrix.of_apply, Nat.add_right_comm i 1 r] using
     ent_cons_succ x v (i + r) (j + c)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma good_cons {n : ℕ} (x : Row) (v : Fin (n + 3) → Row) :
     Good (n := n + 2) (Fin.cons x v) ↔
       hGood (head3 (Fin.cons x v)) ∧
@@ -242,13 +216,9 @@ lemma good_cons {n : ℕ} (x : Row) (v : Fin (n + 3) → Row) :
         exact hv j
       · simpa only [Fin.val_succ, blk_cons_succ x v] using vt i j
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 lemma good_three (t : Triple) : Good (n := 1) t ↔ hGood t := by
   simp [Good, hGood]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem good_extend_iff (n : ℕ) (t : Triple) (w : Fin n → Row) :
     Good (n := n + 1) (TripleWindow.extendRows t w) ↔
       hGood t ∧ TripleWindow.PathOK nextOK n t w := by
@@ -269,8 +239,6 @@ theorem good_extend_iff (n : ℕ) (t : Triple) (w : Fin n → Row) :
       simp only [TripleWindow.PathOK, Fin.cons_zero, Fin.tail_cons, nextOK]
       tauto
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem a_eq_continuations (n : ℕ) :
     (a (n + 1) : ℤ) =
       ∑ t : Triple, if hGood t then TripleWindow.continuations nextOK n t else 0 := by
@@ -324,8 +292,6 @@ def ValidCode : ℕ → ℕ → Prop
   | 0, c => c < 19683
   | k+1, c => ValidCode k (c / 27) ∧ qok ((c/27)%19683) (c%27)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance (k c : ℕ) : Decidable (ValidCode k c) := by
   induction k generalizing c with
   | zero => unfold ValidCode; infer_instance
@@ -335,8 +301,6 @@ abbrev Q (b n : ℕ) : Prop :=
   ∀ s : Fin n, ∀ d : Fin 27,
     qok (b + s.val) d.val = (rawNext (b + s.val)).contains d.val
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem use_chunk {b n s d : ℕ} (h : Q b n)
     (hl : b ≤ s) (hu : s < b + n) (hd : d < 27) :
     qok s d = (rawNext s).contains d := by
@@ -344,1857 +308,623 @@ theorem use_chunk {b n s d : ℕ} (h : Q b n)
   change qok (b + (s - b)) d = (rawNext (b + (s - b))).contains d at hh
   simpa only [Nat.add_sub_of_le hl] using hh
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16d : Q 0 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16e : Q 32 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16f : Q 64 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16g : Q 96 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16h : Q 128 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16i : Q 160 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16j : Q 192 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16k : Q 224 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16l : Q 256 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ16m : Q 288 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ133 : Q 320 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ134 : Q 352 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ135 : Q 384 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ136 : Q 416 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ137 : Q 448 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ138 : Q 480 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ139 : Q 512 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13a : Q 544 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13b : Q 576 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13c : Q 608 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13d : Q 640 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13e : Q 672 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13f : Q 704 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13g : Q 736 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13h : Q 768 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13i : Q 800 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13j : Q 832 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13k : Q 864 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13l : Q 896 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13m : Q 928 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13n : Q 960 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13o : Q 992 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13p : Q 1024 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13q : Q 1056 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13r : Q 1088 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13s : Q 1120 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13t : Q 1152 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13u : Q 1184 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13v : Q 1216 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13w : Q 1248 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13x : Q 1280 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13y : Q 1312 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ13z : Q 1344 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ140 : Q 1376 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ141 : Q 1408 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ142 : Q 1440 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ143 : Q 1472 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ144 : Q 1504 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ145 : Q 1536 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ146 : Q 1568 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ147 : Q 1600 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ148 : Q 1632 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ149 : Q 1664 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14a : Q 1696 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14b : Q 1728 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14c : Q 1760 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14d : Q 1792 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14e : Q 1824 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14f : Q 1856 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14g : Q 1888 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14h : Q 1920 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14i : Q 1952 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14j : Q 1984 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14k : Q 2016 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14l : Q 2048 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14m : Q 2080 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14n : Q 2112 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14o : Q 2144 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14p : Q 2176 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14q : Q 2208 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14r : Q 2240 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14s : Q 2272 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14t : Q 2304 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14u : Q 2336 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14v : Q 2368 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14w : Q 2400 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14x : Q 2432 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14y : Q 2464 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ14z : Q 2496 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ150 : Q 2528 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ151 : Q 2560 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ152 : Q 2592 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ153 : Q 2624 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ154 : Q 2656 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ155 : Q 2688 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ156 : Q 2720 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ157 : Q 2752 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ158 : Q 2784 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ159 : Q 2816 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15a : Q 2848 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15b : Q 2880 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15c : Q 2912 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15d : Q 2944 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15e : Q 2976 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15f : Q 3008 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15g : Q 3040 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15h : Q 3072 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15i : Q 3104 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15j : Q 3136 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ15k : Q 3168 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnq : Q 3200 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnr : Q 3232 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZns : Q 3264 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnt : Q 3296 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnu : Q 3328 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnv : Q 3360 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnw : Q 3392 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnx : Q 3424 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZny : Q 3456 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnz : Q 3488 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo0 : Q 3520 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo1 : Q 3552 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo2 : Q 3584 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo3 : Q 3616 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo4 : Q 3648 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo5 : Q 3680 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo6 : Q 3712 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo7 : Q 3744 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo8 : Q 3776 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZo9 : Q 3808 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoa : Q 3840 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZob : Q 3872 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoc : Q 3904 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZod : Q 3936 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoe : Q 3968 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZof : Q 4000 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZog : Q 4032 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoh : Q 4064 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoi : Q 4096 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoj : Q 4128 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZok : Q 4160 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZol : Q 4192 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZom : Q 4224 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZon : Q 4256 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoo : Q 4288 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZop : Q 4320 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoq : Q 4352 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZor : Q 4384 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZos : Q 4416 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZot : Q 4448 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZou : Q 4480 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZov : Q 4512 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZow : Q 4544 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZox : Q 4576 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoy : Q 4608 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZoz : Q 4640 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp0 : Q 4672 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp1 : Q 4704 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp2 : Q 4736 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp3 : Q 4768 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp4 : Q 4800 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp5 : Q 4832 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp6 : Q 4864 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp7 : Q 4896 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp8 : Q 4928 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZp9 : Q 4960 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpa : Q 4992 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpb : Q 5024 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpc : Q 5056 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpd : Q 5088 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpe : Q 5120 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpf : Q 5152 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpg : Q 5184 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZph : Q 5216 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpi : Q 5248 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpj : Q 5280 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpk : Q 5312 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpl : Q 5344 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpm : Q 5376 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpn : Q 5408 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpo : Q 5440 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpp : Q 5472 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpq : Q 5504 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpr : Q 5536 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZps : Q 5568 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpt : Q 5600 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpu : Q 5632 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpv : Q 5664 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpw : Q 5696 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpx : Q 5728 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpy : Q 5760 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZpz : Q 5792 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq0 : Q 5824 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq1 : Q 5856 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq2 : Q 5888 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq3 : Q 5920 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq4 : Q 5952 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq5 : Q 5984 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq6 : Q 6016 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq7 : Q 6048 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq8 : Q 6080 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZq9 : Q 6112 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqa : Q 6144 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqb : Q 6176 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqc : Q 6208 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqd : Q 6240 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqe : Q 6272 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqf : Q 6304 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqg : Q 6336 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqh : Q 6368 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqi : Q 6400 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqj : Q 6432 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqk : Q 6464 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZql : Q 6496 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqm : Q 6528 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqn : Q 6560 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqo : Q 6592 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqp : Q 6624 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqq : Q 6656 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqr : Q 6688 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqs : Q 6720 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqt : Q 6752 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqu : Q 6784 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqv : Q 6816 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqw : Q 6848 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqx : Q 6880 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqy : Q 6912 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZqz : Q 6944 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr0 : Q 6976 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr1 : Q 7008 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr2 : Q 7040 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr3 : Q 7072 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr4 : Q 7104 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr5 : Q 7136 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr6 : Q 7168 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr7 : Q 7200 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr8 : Q 7232 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZr9 : Q 7264 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZra : Q 7296 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrb : Q 7328 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrc : Q 7360 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrd : Q 7392 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZre : Q 7424 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrf : Q 7456 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrg : Q 7488 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrh : Q 7520 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZri : Q 7552 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrj : Q 7584 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrk : Q 7616 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrl : Q 7648 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrm : Q 7680 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrn : Q 7712 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZro : Q 7744 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrp : Q 7776 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrq : Q 7808 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrr : Q 7840 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrs : Q 7872 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrt : Q 7904 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZru : Q 7936 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrv : Q 7968 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrw : Q 8000 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrx : Q 8032 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZry : Q 8064 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZrz : Q 8096 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs0 : Q 8128 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs1 : Q 8160 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs2 : Q 8192 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs3 : Q 8224 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs4 : Q 8256 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs5 : Q 8288 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs6 : Q 8320 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs7 : Q 8352 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs8 : Q 8384 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZs9 : Q 8416 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsa : Q 8448 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsb : Q 8480 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsc : Q 8512 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsd : Q 8544 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZse : Q 8576 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsf : Q 8608 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsg : Q 8640 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsh : Q 8672 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsi : Q 8704 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsj : Q 8736 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsk : Q 8768 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsl : Q 8800 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsm : Q 8832 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsn : Q 8864 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZso : Q 8896 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsp : Q 8928 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsq : Q 8960 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsr : Q 8992 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZss : Q 9024 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZst : Q 9056 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsu : Q 9088 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsv : Q 9120 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsw : Q 9152 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsx : Q 9184 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsy : Q 9216 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZsz : Q 9248 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt0 : Q 9280 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt1 : Q 9312 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt2 : Q 9344 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt3 : Q 9376 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt4 : Q 9408 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt5 : Q 9440 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt6 : Q 9472 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt7 : Q 9504 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt8 : Q 9536 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZt9 : Q 9568 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZta : Q 9600 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtb : Q 9632 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtc : Q 9664 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtd : Q 9696 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZte : Q 9728 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtf : Q 9760 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtg : Q 9792 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZth : Q 9824 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZti : Q 9856 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtj : Q 9888 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtk : Q 9920 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtl : Q 9952 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtm : Q 9984 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtn : Q 10016 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZto : Q 10048 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtp : Q 10080 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtq : Q 10112 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtr : Q 10144 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZts : Q 10176 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtt : Q 10208 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtu : Q 10240 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtv : Q 10272 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtw : Q 10304 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtx : Q 10336 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZty : Q 10368 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZtz : Q 10400 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu0 : Q 10432 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu1 : Q 10464 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu2 : Q 10496 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu3 : Q 10528 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu4 : Q 10560 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu5 : Q 10592 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu6 : Q 10624 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu7 : Q 10656 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu8 : Q 10688 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZu9 : Q 10720 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZua : Q 10752 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZub : Q 10784 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuc : Q 10816 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZud : Q 10848 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZue : Q 10880 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuf : Q 10912 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZug : Q 10944 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuh : Q 10976 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZui : Q 11008 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuj : Q 11040 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuk : Q 11072 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZul : Q 11104 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZum : Q 11136 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZun : Q 11168 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuo : Q 11200 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZup : Q 11232 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuq : Q 11264 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZur : Q 11296 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZus : Q 11328 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZut : Q 11360 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuu : Q 11392 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuv : Q 11424 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuw : Q 11456 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZux : Q 11488 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuy : Q 11520 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZuz : Q 11552 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv0 : Q 11584 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv1 : Q 11616 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv2 : Q 11648 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv3 : Q 11680 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv4 : Q 11712 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv5 : Q 11744 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv6 : Q 11776 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv7 : Q 11808 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv8 : Q 11840 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZv9 : Q 11872 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZva : Q 11904 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvb : Q 11936 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvc : Q 11968 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvd : Q 12000 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZve : Q 12032 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvf : Q 12064 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvg : Q 12096 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvh : Q 12128 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvi : Q 12160 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvj : Q 12192 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvk : Q 12224 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvl : Q 12256 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvm : Q 12288 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvn : Q 12320 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvo : Q 12352 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvp : Q 12384 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvq : Q 12416 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvr : Q 12448 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvs : Q 12480 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvt : Q 12512 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvu : Q 12544 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvv : Q 12576 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvw : Q 12608 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvx : Q 12640 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvy : Q 12672 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZvz : Q 12704 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw0 : Q 12736 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw1 : Q 12768 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw2 : Q 12800 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw3 : Q 12832 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw4 : Q 12864 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw5 : Q 12896 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw6 : Q 12928 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw7 : Q 12960 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw8 : Q 12992 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZw9 : Q 13024 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwa : Q 13056 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwb : Q 13088 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwc : Q 13120 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwd : Q 13152 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwe : Q 13184 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwf : Q 13216 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwg : Q 13248 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwh : Q 13280 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwi : Q 13312 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwj : Q 13344 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwk : Q 13376 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwl : Q 13408 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwm : Q 13440 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwn : Q 13472 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwo : Q 13504 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwp : Q 13536 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwq : Q 13568 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwr : Q 13600 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZws : Q 13632 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwt : Q 13664 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwu : Q 13696 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwv : Q 13728 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZww : Q 13760 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwx : Q 13792 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwy : Q 13824 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZwz : Q 13856 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx0 : Q 13888 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx1 : Q 13920 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx2 : Q 13952 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx3 : Q 13984 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx4 : Q 14016 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx5 : Q 14048 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx6 : Q 14080 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx7 : Q 14112 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx8 : Q 14144 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZx9 : Q 14176 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxa : Q 14208 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxb : Q 14240 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxc : Q 14272 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxd : Q 14304 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxe : Q 14336 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxf : Q 14368 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxg : Q 14400 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxh : Q 14432 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxi : Q 14464 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxj : Q 14496 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxk : Q 14528 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxl : Q 14560 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxm : Q 14592 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxn : Q 14624 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxo : Q 14656 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxp : Q 14688 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxq : Q 14720 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxr : Q 14752 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxs : Q 14784 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxt : Q 14816 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxu : Q 14848 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxv : Q 14880 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxw : Q 14912 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxx : Q 14944 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxy : Q 14976 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZxz : Q 15008 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy0 : Q 15040 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy1 : Q 15072 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy2 : Q 15104 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy3 : Q 15136 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy4 : Q 15168 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy5 : Q 15200 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy6 : Q 15232 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy7 : Q 15264 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy8 : Q 15296 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZy9 : Q 15328 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZya : Q 15360 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyb : Q 15392 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyc : Q 15424 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyd : Q 15456 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZye : Q 15488 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyf : Q 15520 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyg : Q 15552 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyh : Q 15584 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyi : Q 15616 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyj : Q 15648 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyk : Q 15680 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyl : Q 15712 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZym : Q 15744 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyn : Q 15776 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyo : Q 15808 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyp : Q 15840 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyq : Q 15872 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyr : Q 15904 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZys : Q 15936 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyt : Q 15968 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyu : Q 16000 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyv : Q 16032 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyw : Q 16064 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyx : Q 16096 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyy : Q 16128 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZyz : Q 16160 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz0 : Q 16192 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz1 : Q 16224 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz2 : Q 16256 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz3 : Q 16288 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz4 : Q 16320 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz5 : Q 16352 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz6 : Q 16384 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz7 : Q 16416 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz8 : Q 16448 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZz9 : Q 16480 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZza : Q 16512 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzb : Q 16544 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzc : Q 16576 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzd : Q 16608 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZze : Q 16640 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzf : Q 16672 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzg : Q 16704 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzh : Q 16736 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzi : Q 16768 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzj : Q 16800 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzk : Q 16832 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzl : Q 16864 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzm : Q 16896 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzn : Q 16928 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzo : Q 16960 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzp : Q 16992 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzq : Q 17024 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzr : Q 17056 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzs : Q 17088 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzt : Q 17120 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzu : Q 17152 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzv : Q 17184 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzw : Q 17216 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzx : Q 17248 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzy : Q 17280 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZzz : Q 17312 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ100 : Q 17344 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ101 : Q 17376 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ102 : Q 17408 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ103 : Q 17440 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ104 : Q 17472 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ105 : Q 17504 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ106 : Q 17536 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ107 : Q 17568 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ108 : Q 17600 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ109 : Q 17632 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10a : Q 17664 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10b : Q 17696 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10c : Q 17728 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10d : Q 17760 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10e : Q 17792 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10f : Q 17824 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10g : Q 17856 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10h : Q 17888 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10i : Q 17920 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10j : Q 17952 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10k : Q 17984 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10l : Q 18016 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10m : Q 18048 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10n : Q 18080 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10o : Q 18112 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10p : Q 18144 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10q : Q 18176 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10r : Q 18208 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10s : Q 18240 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10t : Q 18272 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10u : Q 18304 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10v : Q 18336 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10w : Q 18368 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10x : Q 18400 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10y : Q 18432 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ10z : Q 18464 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ110 : Q 18496 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ111 : Q 18528 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ112 : Q 18560 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ113 : Q 18592 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ114 : Q 18624 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ115 : Q 18656 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ116 : Q 18688 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ117 : Q 18720 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ118 : Q 18752 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ119 : Q 18784 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11a : Q 18816 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11b : Q 18848 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11c : Q 18880 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11d : Q 18912 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11e : Q 18944 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11f : Q 18976 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11g : Q 19008 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11h : Q 19040 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11i : Q 19072 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11j : Q 19104 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11k : Q 19136 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11l : Q 19168 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11m : Q 19200 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11n : Q 19232 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11o : Q 19264 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11p : Q 19296 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11q : Q 19328 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11r : Q 19360 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11s : Q 19392 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11t : Q 19424 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11u : Q 19456 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11v : Q 19488 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11w : Q 19520 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11x : Q 19552 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11y : Q 19584 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ11z : Q 19616 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ120 : Q 19648 32 := by decide +kernel
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ121 : Q 19680 3 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem join_chunk {b n m : ℕ} (h₁ : Q b n) (h₂ : Q (b + n) m) :
     Q b (n + m) := by
   intro s d
@@ -2206,27 +936,19 @@ theorem join_chunk {b n m : ℕ} (h₁ : Q b n) (h₂ : Q (b + n) m) :
     have he : b + n + (s.val - n) = b + s.val := by omega
     simpa only [he] using hh
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qok_all : Q 0 19683 :=
   (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZ16d aZ16e) (join_chunk aZ16f aZ16g)) (join_chunk (join_chunk aZ16h aZ16i) (join_chunk aZ16j (join_chunk aZ16k aZ16l)))) (join_chunk (join_chunk (join_chunk aZ16m aZ133) (join_chunk aZ134 (join_chunk aZ135 aZ136))) (join_chunk (join_chunk aZ137 aZ138) (join_chunk aZ139 (join_chunk aZ13a aZ13b))))) (join_chunk (join_chunk (join_chunk (join_chunk aZ13c aZ13d) (join_chunk aZ13e aZ13f)) (join_chunk (join_chunk aZ13g aZ13h) (join_chunk aZ13i (join_chunk aZ13j aZ13k)))) (join_chunk (join_chunk (join_chunk aZ13l aZ13m) (join_chunk aZ13n (join_chunk aZ13o aZ13p))) (join_chunk (join_chunk aZ13q aZ13r) (join_chunk aZ13s (join_chunk aZ13t aZ13u)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZ13v aZ13w) (join_chunk aZ13x aZ13y)) (join_chunk (join_chunk aZ13z aZ140) (join_chunk aZ141 (join_chunk aZ142 aZ143)))) (join_chunk (join_chunk (join_chunk aZ144 aZ145) (join_chunk aZ146 (join_chunk aZ147 aZ148))) (join_chunk (join_chunk aZ149 aZ14a) (join_chunk aZ14b (join_chunk aZ14c aZ14d))))) (join_chunk (join_chunk (join_chunk (join_chunk aZ14e aZ14f) (join_chunk aZ14g (join_chunk aZ14h aZ14i))) (join_chunk (join_chunk aZ14j aZ14k) (join_chunk aZ14l (join_chunk aZ14m aZ14n)))) (join_chunk (join_chunk (join_chunk aZ14o aZ14p) (join_chunk aZ14q (join_chunk aZ14r aZ14s))) (join_chunk (join_chunk aZ14t aZ14u) (join_chunk aZ14v (join_chunk aZ14w aZ14x))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZ14y aZ14z) (join_chunk aZ150 aZ151)) (join_chunk (join_chunk aZ152 aZ153) (join_chunk aZ154 (join_chunk aZ155 aZ156)))) (join_chunk (join_chunk (join_chunk aZ157 aZ158) (join_chunk aZ159 (join_chunk aZ15a aZ15b))) (join_chunk (join_chunk aZ15c aZ15d) (join_chunk aZ15e (join_chunk aZ15f aZ15g))))) (join_chunk (join_chunk (join_chunk (join_chunk aZ15h aZ15i) (join_chunk aZ15j aZ15k)) (join_chunk (join_chunk aZnq aZnr) (join_chunk aZns (join_chunk aZnt aZnu)))) (join_chunk (join_chunk (join_chunk aZnv aZnw) (join_chunk aZnx (join_chunk aZny aZnz))) (join_chunk (join_chunk aZo0 aZo1) (join_chunk aZo2 (join_chunk aZo3 aZo4)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZo5 aZo6) (join_chunk aZo7 aZo8)) (join_chunk (join_chunk aZo9 aZoa) (join_chunk aZob (join_chunk aZoc aZod)))) (join_chunk (join_chunk (join_chunk aZoe aZof) (join_chunk aZog (join_chunk aZoh aZoi))) (join_chunk (join_chunk aZoj aZok) (join_chunk aZol (join_chunk aZom aZon))))) (join_chunk (join_chunk (join_chunk (join_chunk aZoo aZop) (join_chunk aZoq (join_chunk aZor aZos))) (join_chunk (join_chunk aZot aZou) (join_chunk aZov (join_chunk aZow aZox)))) (join_chunk (join_chunk (join_chunk aZoy aZoz) (join_chunk aZp0 (join_chunk aZp1 aZp2))) (join_chunk (join_chunk aZp3 aZp4) (join_chunk aZp5 (join_chunk aZp6 aZp7)))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZp8 aZp9) (join_chunk aZpa aZpb)) (join_chunk (join_chunk aZpc aZpd) (join_chunk aZpe (join_chunk aZpf aZpg)))) (join_chunk (join_chunk (join_chunk aZph aZpi) (join_chunk aZpj (join_chunk aZpk aZpl))) (join_chunk (join_chunk aZpm aZpn) (join_chunk aZpo (join_chunk aZpp aZpq))))) (join_chunk (join_chunk (join_chunk (join_chunk aZpr aZps) (join_chunk aZpt aZpu)) (join_chunk (join_chunk aZpv aZpw) (join_chunk aZpx (join_chunk aZpy aZpz)))) (join_chunk (join_chunk (join_chunk aZq0 aZq1) (join_chunk aZq2 (join_chunk aZq3 aZq4))) (join_chunk (join_chunk aZq5 aZq6) (join_chunk aZq7 (join_chunk aZq8 aZq9)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZqa aZqb) (join_chunk aZqc aZqd)) (join_chunk (join_chunk aZqe aZqf) (join_chunk aZqg (join_chunk aZqh aZqi)))) (join_chunk (join_chunk (join_chunk aZqj aZqk) (join_chunk aZql (join_chunk aZqm aZqn))) (join_chunk (join_chunk aZqo aZqp) (join_chunk aZqq (join_chunk aZqr aZqs))))) (join_chunk (join_chunk (join_chunk (join_chunk aZqt aZqu) (join_chunk aZqv (join_chunk aZqw aZqx))) (join_chunk (join_chunk aZqy aZqz) (join_chunk aZr0 (join_chunk aZr1 aZr2)))) (join_chunk (join_chunk (join_chunk aZr3 aZr4) (join_chunk aZr5 (join_chunk aZr6 aZr7))) (join_chunk (join_chunk aZr8 aZr9) (join_chunk aZra (join_chunk aZrb aZrc))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZrd aZre) (join_chunk aZrf aZrg)) (join_chunk (join_chunk aZrh aZri) (join_chunk aZrj (join_chunk aZrk aZrl)))) (join_chunk (join_chunk (join_chunk aZrm aZrn) (join_chunk aZro (join_chunk aZrp aZrq))) (join_chunk (join_chunk aZrr aZrs) (join_chunk aZrt (join_chunk aZru aZrv))))) (join_chunk (join_chunk (join_chunk (join_chunk aZrw aZrx) (join_chunk aZry aZrz)) (join_chunk (join_chunk aZs0 aZs1) (join_chunk aZs2 (join_chunk aZs3 aZs4)))) (join_chunk (join_chunk (join_chunk aZs5 aZs6) (join_chunk aZs7 (join_chunk aZs8 aZs9))) (join_chunk (join_chunk aZsa aZsb) (join_chunk aZsc (join_chunk aZsd aZse)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZsf aZsg) (join_chunk aZsh aZsi)) (join_chunk (join_chunk aZsj aZsk) (join_chunk aZsl (join_chunk aZsm aZsn)))) (join_chunk (join_chunk (join_chunk aZso aZsp) (join_chunk aZsq (join_chunk aZsr aZss))) (join_chunk (join_chunk aZst aZsu) (join_chunk aZsv (join_chunk aZsw aZsx))))) (join_chunk (join_chunk (join_chunk (join_chunk aZsy aZsz) (join_chunk aZt0 (join_chunk aZt1 aZt2))) (join_chunk (join_chunk aZt3 aZt4) (join_chunk aZt5 (join_chunk aZt6 aZt7)))) (join_chunk (join_chunk (join_chunk aZt8 aZt9) (join_chunk aZta (join_chunk aZtb aZtc))) (join_chunk (join_chunk aZtd aZte) (join_chunk aZtf (join_chunk aZtg aZth))))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZti aZtj) (join_chunk aZtk aZtl)) (join_chunk (join_chunk aZtm aZtn) (join_chunk aZto (join_chunk aZtp aZtq)))) (join_chunk (join_chunk (join_chunk aZtr aZts) (join_chunk aZtt (join_chunk aZtu aZtv))) (join_chunk (join_chunk aZtw aZtx) (join_chunk aZty (join_chunk aZtz aZu0))))) (join_chunk (join_chunk (join_chunk (join_chunk aZu1 aZu2) (join_chunk aZu3 aZu4)) (join_chunk (join_chunk aZu5 aZu6) (join_chunk aZu7 (join_chunk aZu8 aZu9)))) (join_chunk (join_chunk (join_chunk aZua aZub) (join_chunk aZuc (join_chunk aZud aZue))) (join_chunk (join_chunk aZuf aZug) (join_chunk aZuh (join_chunk aZui aZuj)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZuk aZul) (join_chunk aZum aZun)) (join_chunk (join_chunk aZuo aZup) (join_chunk aZuq (join_chunk aZur aZus)))) (join_chunk (join_chunk (join_chunk aZut aZuu) (join_chunk aZuv (join_chunk aZuw aZux))) (join_chunk (join_chunk aZuy aZuz) (join_chunk aZv0 (join_chunk aZv1 aZv2))))) (join_chunk (join_chunk (join_chunk (join_chunk aZv3 aZv4) (join_chunk aZv5 (join_chunk aZv6 aZv7))) (join_chunk (join_chunk aZv8 aZv9) (join_chunk aZva (join_chunk aZvb aZvc)))) (join_chunk (join_chunk (join_chunk aZvd aZve) (join_chunk aZvf (join_chunk aZvg aZvh))) (join_chunk (join_chunk aZvi aZvj) (join_chunk aZvk (join_chunk aZvl aZvm))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZvn aZvo) (join_chunk aZvp aZvq)) (join_chunk (join_chunk aZvr aZvs) (join_chunk aZvt (join_chunk aZvu aZvv)))) (join_chunk (join_chunk (join_chunk aZvw aZvx) (join_chunk aZvy (join_chunk aZvz aZw0))) (join_chunk (join_chunk aZw1 aZw2) (join_chunk aZw3 (join_chunk aZw4 aZw5))))) (join_chunk (join_chunk (join_chunk (join_chunk aZw6 aZw7) (join_chunk aZw8 aZw9)) (join_chunk (join_chunk aZwa aZwb) (join_chunk aZwc (join_chunk aZwd aZwe)))) (join_chunk (join_chunk (join_chunk aZwf aZwg) (join_chunk aZwh (join_chunk aZwi aZwj))) (join_chunk (join_chunk aZwk aZwl) (join_chunk aZwm (join_chunk aZwn aZwo)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZwp aZwq) (join_chunk aZwr aZws)) (join_chunk (join_chunk aZwt aZwu) (join_chunk aZwv (join_chunk aZww aZwx)))) (join_chunk (join_chunk (join_chunk aZwy aZwz) (join_chunk aZx0 (join_chunk aZx1 aZx2))) (join_chunk (join_chunk aZx3 aZx4) (join_chunk aZx5 (join_chunk aZx6 aZx7))))) (join_chunk (join_chunk (join_chunk (join_chunk aZx8 aZx9) (join_chunk aZxa (join_chunk aZxb aZxc))) (join_chunk (join_chunk aZxd aZxe) (join_chunk aZxf (join_chunk aZxg aZxh)))) (join_chunk (join_chunk (join_chunk aZxi aZxj) (join_chunk aZxk (join_chunk aZxl aZxm))) (join_chunk (join_chunk aZxn aZxo) (join_chunk aZxp (join_chunk aZxq aZxr)))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZxs aZxt) (join_chunk aZxu aZxv)) (join_chunk (join_chunk aZxw aZxx) (join_chunk aZxy (join_chunk aZxz aZy0)))) (join_chunk (join_chunk (join_chunk aZy1 aZy2) (join_chunk aZy3 (join_chunk aZy4 aZy5))) (join_chunk (join_chunk aZy6 aZy7) (join_chunk aZy8 (join_chunk aZy9 aZya))))) (join_chunk (join_chunk (join_chunk (join_chunk aZyb aZyc) (join_chunk aZyd aZye)) (join_chunk (join_chunk aZyf aZyg) (join_chunk aZyh (join_chunk aZyi aZyj)))) (join_chunk (join_chunk (join_chunk aZyk aZyl) (join_chunk aZym (join_chunk aZyn aZyo))) (join_chunk (join_chunk aZyp aZyq) (join_chunk aZyr (join_chunk aZys aZyt)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZyu aZyv) (join_chunk aZyw aZyx)) (join_chunk (join_chunk aZyy aZyz) (join_chunk aZz0 (join_chunk aZz1 aZz2)))) (join_chunk (join_chunk (join_chunk aZz3 aZz4) (join_chunk aZz5 (join_chunk aZz6 aZz7))) (join_chunk (join_chunk aZz8 aZz9) (join_chunk aZza (join_chunk aZzb aZzc))))) (join_chunk (join_chunk (join_chunk (join_chunk aZzd aZze) (join_chunk aZzf (join_chunk aZzg aZzh))) (join_chunk (join_chunk aZzi aZzj) (join_chunk aZzk (join_chunk aZzl aZzm)))) (join_chunk (join_chunk (join_chunk aZzn aZzo) (join_chunk aZzp (join_chunk aZzq aZzr))) (join_chunk (join_chunk aZzs aZzt) (join_chunk aZzu (join_chunk aZzv aZzw))))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZzx aZzy) (join_chunk aZzz aZ100)) (join_chunk (join_chunk aZ101 aZ102) (join_chunk aZ103 (join_chunk aZ104 aZ105)))) (join_chunk (join_chunk (join_chunk aZ106 aZ107) (join_chunk aZ108 (join_chunk aZ109 aZ10a))) (join_chunk (join_chunk aZ10b aZ10c) (join_chunk aZ10d (join_chunk aZ10e aZ10f))))) (join_chunk (join_chunk (join_chunk (join_chunk aZ10g aZ10h) (join_chunk aZ10i aZ10j)) (join_chunk (join_chunk aZ10k aZ10l) (join_chunk aZ10m (join_chunk aZ10n aZ10o)))) (join_chunk (join_chunk (join_chunk aZ10p aZ10q) (join_chunk aZ10r (join_chunk aZ10s aZ10t))) (join_chunk (join_chunk aZ10u aZ10v) (join_chunk aZ10w (join_chunk aZ10x aZ10y)))))) (join_chunk (join_chunk (join_chunk (join_chunk (join_chunk aZ10z aZ110) (join_chunk aZ111 aZ112)) (join_chunk (join_chunk aZ113 aZ114) (join_chunk aZ115 (join_chunk aZ116 aZ117)))) (join_chunk (join_chunk (join_chunk aZ118 aZ119) (join_chunk aZ11a (join_chunk aZ11b aZ11c))) (join_chunk (join_chunk aZ11d aZ11e) (join_chunk aZ11f (join_chunk aZ11g aZ11h))))) (join_chunk (join_chunk (join_chunk (join_chunk aZ11i aZ11j) (join_chunk aZ11k (join_chunk aZ11l aZ11m))) (join_chunk (join_chunk aZ11n aZ11o) (join_chunk aZ11p (join_chunk aZ11q aZ11r)))) (join_chunk (join_chunk (join_chunk aZ11s aZ11t) (join_chunk aZ11u (join_chunk aZ11v aZ11w))) (join_chunk (join_chunk aZ11x aZ11y) (join_chunk aZ11z (join_chunk aZ120 aZ121))))))))))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qok_next (s d : ℕ) (hs : s < 19683) (hd : d < 27) :
     qok s d = (rawNext s).contains d :=
   use_chunk qok_all (Nat.zero_le s) hs hd
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextCols_good (s : ℕ) : (nextCols s).Nodup ∧ ∀ d ∈ nextCols s, d < 27 := by
   constructor
   · exact List.Nodup.filter _ (List.nodup_dedup _)
   · intro d hd
     simpa [nextCols] using (List.mem_filter.mp hd).2
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextCols_mem (s d : ℕ) (hs : s < 19683) :
     d ∈ nextCols s ↔ d < 27 ∧ qok s d := by
   constructor
@@ -2240,8 +962,6 @@ theorem nextCols_mem (s d : ℕ) (hs : s < 19683) :
     have hm : d ∈ rawNext s := by simpa using hq
     simpa [nextCols] using And.intro hm hd
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enum_mem (k c : ℕ) : c ∈ enum k ↔ ValidCode k c := by
   induction k generalizing c with
   | zero => simp [enum, ValidCode]
@@ -2259,8 +979,6 @@ theorem enum_mem (k c : ℕ) : c ∈ enum k ↔ ValidCode k c := by
       · exact (nextCols_mem _ _ (Nat.mod_lt _ (by decide))).mpr ⟨Nat.mod_lt _ (by decide),hq⟩
       · omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enum_nodup (k : ℕ) : (enum k).Nodup := by
   induction k with
   | zero => exact List.nodup_range
@@ -2278,8 +996,6 @@ theorem enum_nodup (k : ℕ) : (enum k).Nodup := by
       apply hne
       omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enum_bound (k c : ℕ) (hc : c ∈ enum k) : c < 27 ^ (k + 3) := by
   induction k generalizing c with
   | zero => simpa [enum] using hc
@@ -2326,31 +1042,21 @@ def stripEquiv : Triple ≃ Fin (27 ^ 7) :=
 
 def code (t : Triple) : ℕ := (stripEquiv t).val
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem code_lt (t : Triple) : code t < 27 ^ 7 := (stripEquiv t).isLt
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem code_injective : Function.Injective code := by
   intro t u h
   exact stripEquiv.injective (Fin.ext h)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem code_surjective (c : ℕ) (hc : c < 27 ^ 7) : ∃ t, code t = c := by
   refine ⟨stripEquiv.symm ⟨c, hc⟩, ?_⟩
   exact congrArg Fin.val (stripEquiv.apply_symm_apply ⟨c, hc⟩)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem col_digit (t : Triple) (j : Fin 7) (r : Fin 3) :
     (colCode t j : ℕ) / 3 ^ (r : ℕ) % 3 = (t r j : ℕ) := by
   exact congrArg Fin.val
     (congrFun (finFunctionFinEquiv.symm_apply_apply (fun r : Fin 3 => t r j)) r)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem code_column (t : Triple) (j : Fin 7) :
     code t / 27 ^ (j.rev : ℕ) % 27 = (colCode t j : ℕ) := by
   have h := congrFun
@@ -2359,8 +1065,6 @@ theorem code_column (t : Triple) (j : Fin 7) :
     27 ^ (j.rev : ℕ) % 27 = (colCode t j : ℕ)
   simpa only [finFunctionFinEquiv_symm_apply_val, Fin.rev_rev] using congrArg Fin.val h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem code_entry (t : Triple) (r : Fin 3) (j : Fin 7) :
     (code t / 27 ^ (j.rev : ℕ) % 27) / 3 ^ (r : ℕ) % 3 = (t r j : ℕ) := by
   rw [code_column, col_digit]
@@ -2374,8 +1078,6 @@ open AZ1c AZ3 OMA.S_oeis_a186564
 def codeMat (a b c : ℕ) : Matrix (Fin 3) (Fin 3) ℤ :=
   fun r j => (digit (![a, b, c] j) r : ℤ)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qok_codes (a b c d : ℕ) (hb : b < 27) (hc : c < 27) :
     qok (729 * a + 27 * b + c) d ↔
       codeMat a b c * codeMat b c d = codeMat b c d * codeMat a b c := by
@@ -2390,8 +1092,6 @@ theorem qok_codes (a b c d : ℕ) (hb : b < 27) (hc : c < 27) :
   norm_cast
   simp [add_assoc, and_assoc]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem block_codeMat (t : Triple) (j : Fin 5) :
     blk t 0 j = codeMat
       (colCode t ⟨j, by omega⟩) (colCode t ⟨j + 1, by omega⟩)
@@ -2409,8 +1109,6 @@ theorem block_codeMat (t : Triple) (j : Fin 5) :
     symm
     exact col_digit t _ r
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem code_window (t : Triple) (j : Fin 4) :
     code t / 27 ^ (4 - (j : ℕ)) % 19683 =
       729 * (colCode t ⟨j, by omega⟩ : ℕ) +
@@ -2421,8 +1119,6 @@ theorem code_window (t : Triple) (j : Fin 4) :
   have h2 := code_column t ⟨j + 2, by omega⟩
   fin_cases j <;> norm_num [Fin.val_rev] at h0 h1 h2 ⊢ <;> omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qok_block (t : Triple) (j : Fin 4) :
     qok (code t / 27 ^ (4 - (j : ℕ)) % 19683)
       (code t / 27 ^ (3 - (j : ℕ)) % 27) ↔
@@ -2436,8 +1132,6 @@ theorem qok_block (t : Triple) (j : Fin 4) :
   rw [hd', qok_codes _ _ _ _ (colCode t _).isLt (colCode t _).isLt]
   rw [block_codeMat t ⟨j, by omega⟩, block_codeMat t ⟨j + 1, by omega⟩]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ16n (c : ℕ) (hc : c < 27 ^ 7) :
     ValidCode 4 c ↔ ∀ j : Fin 4,
       qok (c / 27 ^ (4 - (j : ℕ)) % 19683) (c / 27 ^ (3 - (j : ℕ)) % 27) := by
@@ -2447,8 +1141,6 @@ theorem aZ16n (c : ℕ) (hc : c < 27 ^ 7) :
   norm_num only
   simp only [hb, true_and, and_assoc, Nat.div_one, Fin.forall_fin_zero, and_true]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem hGood_iff_valid (t : Triple) : hGood t ↔ ValidCode 4 (code t) := by
   rw [aZ16n _ (code_lt t)]
   exact forall_congr' fun j => (qok_block t j).symm
@@ -2565,25 +1257,17 @@ def vectorTable : List (List ℤ) := [
 
 def certVec (n : ℕ) (c : Fin 32) : ℤ := (vectorTable.getD n []).getD c.val 0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem certificate_initial : ∀ c : Fin 32, qvec 0 c = certVec 0 c := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem certificate_steps : ∀ n : Fin 13, ∀ c : Fin 32,
     certVec (n.val + 1) c = qstep (certVec n.val) c := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem certificate_recurrence : ∀ c : Fin 32,
     certVec 13 c = ∑ j : Fin 7, recCoeff j * certVec (6 + j.val) c := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qvec_eq_certVec (n : ℕ) (hn : n ≤ 13) : qvec n = certVec n := by
   induction n with
   | zero => funext c; exact certificate_initial c
@@ -2592,8 +1276,6 @@ theorem qvec_eq_certVec (n : ℕ) (hn : n ≤ 13) : qvec n = certVec n := by
     rw [qvec, ih (by omega)]
     exact (certificate_steps ⟨n, by omega⟩ c).symm
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qstep_sum {r : ℕ} (b : Fin r → ℤ) (u : Fin r → Fin 32 → ℤ) :
     qstep (fun c => ∑ j : Fin r, b j * u j c) =
       fun c => ∑ j : Fin r, b j * qstep (u j) c := by
@@ -2606,8 +1288,6 @@ theorem qstep_sum {r : ℕ} (b : Fin r → ℤ) (u : Fin r → Fin 32 → ℤ) :
   intro d _
   ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qvec_recurrence_base :
     qvec 13 = fun c => ∑ j : Fin 7, recCoeff j * qvec (6 + j.val) c := by
   funext c
@@ -2617,8 +1297,6 @@ theorem qvec_recurrence_base :
   intro j _
   rw [qvec_eq_certVec (6 + j.val) (by omega)]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qvec_recurrence (n : ℕ) :
     qvec (n + 13) = fun c => ∑ j : Fin 7, recCoeff j * qvec (n + 6 + j.val) c := by
   induction n with
@@ -2629,8 +1307,6 @@ theorem qvec_recurrence (n : ℕ) :
       fun c => ∑ j : Fin 7, recCoeff j * qstep (qvec (n + 6 + j.val)) c
     rw [ih, qstep_sum]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem totalA_recurrence_sum (n : ℕ) :
     totalA (n + 14) = ∑ j : Fin 7, recCoeff j * totalA (n + 7 + j.val) := by
   have hleft : n + 14 = (n + 13) + 1 := by omega
@@ -2646,8 +1322,6 @@ theorem totalA_recurrence_sum (n : ℕ) :
   intro c _
   ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem totalA_recurrence_shift (n : ℕ) :
     totalA (n + 14) = 2 * totalA (n + 13) - totalA (n + 12) +
       2 * totalA (n + 11) - 4 * totalA (n + 10) + 2 * totalA (n + 9) +
@@ -2656,8 +1330,6 @@ theorem totalA_recurrence_shift (n : ℕ) :
   norm_num [Fin.sum_univ_succ, recCoeff, recurrenceCoefficients]
   ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem totalA_rec (n : ℕ) (hn : 14 ≤ n) :
     totalA n = 2 * totalA (n - 1) - totalA (n - 2) + 2 * totalA (n - 3) -
       4 * totalA (n - 4) + 2 * totalA (n - 5) + 2 * totalA (n - 6) -
@@ -2674,14 +1346,10 @@ def initialValues : List ℕ := [0, 12122, 2617, 4807, 11557, 21007, 23389, 2739
 def certTotal (n : ℕ) : ℤ :=
   if n = 0 then 0 else ∑ c : Fin 32, (classMultiplicity c : ℤ) * certVec (n - 1) c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem certificate_totals : ∀ n : Fin 14,
     certTotal n.val = (initialValues.getD n.val 0 : ℤ) := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem totalA_eq_certTotal (n : ℕ) (hn : n ≤ 14) : totalA n = certTotal n := by
   cases n with
   | zero => rfl
@@ -2689,15 +1357,11 @@ theorem totalA_eq_certTotal (n : ℕ) (hn : n ≤ 14) : totalA n = certTotal n :
     simp only [totalA, certTotal, Nat.add_one_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
     rw [qvec_eq_certVec n (by omega)]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem totalA_initial (n : Fin 14) :
     totalA n.val = (initialValues.getD n.val 0 : ℤ) := by
   rw [totalA_eq_certTotal n.val (by omega)]
   exact certificate_totals n
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem totalA_initial_values :
     totalA 1 = 12122 ∧ totalA 2 = 2617 ∧ totalA 3 = 4807 ∧ totalA 4 = 11557 ∧ totalA 5 = 21007 ∧ totalA 6 = 23389 ∧ totalA 7 = 27391 ∧ totalA 8 = 33445 ∧ totalA 9 = 44263 ∧ totalA 10 = 68269 ∧ totalA 11 = 104335 ∧ totalA 12 = 154693 ∧ totalA 13 = 256359 := by
   have h := totalA_initial
@@ -2716,8 +1380,6 @@ namespace AZ12f
 
 open PowerSeries
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem coeff_X_pow_mul_left (k n : ℕ) (p : PowerSeries ℚ) :
     coeff n (X ^ k * p) = if k ≤ n then coeff (n - k) p else 0 := by
   by_cases hk : k ≤ n
@@ -2732,15 +1394,11 @@ theorem coeff_X_pow_mul_left (k n : ℕ) (p : PowerSeries ℚ) :
       omega
     rw [coeff_X_pow, if_neg hp1.ne, zero_mul]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem coeff_C_X_pow (c : ℚ) (k n : ℕ) :
     coeff n (C c * X ^ k) = if n = k then c else 0 := by
   rw [coeff_C_mul, coeff_X_pow]
   split_ifs <;> ring
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem gf_of_recurrence (a : ℕ → ℕ)
     (hinit : a 1 = 12122 ∧ a 2 = 2617 ∧ a 3 = 4807 ∧ a 4 = 11557 ∧
       a 5 = 21007 ∧ a 6 = 23389 ∧ a 7 = 27391 ∧ a 8 = 33445 ∧
@@ -2802,8 +1460,6 @@ end AZ12f
 namespace AZe6
 open PowerSeries
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem complete_of_count (a : ℕ → ℕ)
     (hcount : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = AZ4.totalA n) :
     (∀ n : ℕ, 14 ≤ n →
@@ -2842,8 +1498,6 @@ end AZe6
 
 namespace FiniteClassCount
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem sum_by_class {A C : Type*} [Fintype A] [Fintype C] [DecidableEq C]
     (p : A → Prop) [DecidablePred p] (label : A → C) (v : C → ℤ) :
     (∑ x : A, if p x then v (label x) else 0) =
@@ -2871,8 +1525,6 @@ namespace AZe7
 
 open AZ1c AZ4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem continuations_eq_qvec (label : Triple → Fin 32)
     (hrow : ∀ t, hGood t → ∀ c : Fin 32,
       ((Finset.univ : Finset Row).filter (fun d =>
@@ -2902,8 +1554,6 @@ theorem continuations_eq_qvec (label : Triple → Fin 32)
         _ = qstep (qvec n) (label t) := by
           simp only [hrow t ht, qstep]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem count_of_cert (label : Triple → Fin 32)
     (hrow : ∀ t, hGood t → ∀ c : Fin 32,
       ((Finset.univ : Finset Row).filter (fun d =>
@@ -2994,43 +1644,29 @@ def pairCodeEquiv : (Triple × Row) ≃ Fin (81 ^ 7) := pairEquiv.trans quadEqui
 
 def pairCode (t : Triple) (d : Row) : ℕ := (pairCodeEquiv (t, d)).val
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 @[simp] theorem pairCode_eq (t : Triple) (d : Row) :
     pairCode t d = qCode (pairEquiv (t, d)) := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qCode_lt (q : Quad) : qCode q < 81 ^ 7 := (quadEquiv q).isLt
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem pairCode_lt (t : Triple) (d : Row) : pairCode t d < 81 ^ 7 :=
   (pairCodeEquiv (t, d)).isLt
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem pairCode_injective : Function.Injective (fun p : Triple × Row => pairCode p.1 p.2) := by
   intro p q h
   exact pairCodeEquiv.injective (Fin.ext h)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem pairCode_surjective (x : ℕ) (hx : x < 81 ^ 7) :
     ∃ t d, pairCode t d = x := by
   let p := pairCodeEquiv.symm ⟨x, hx⟩
   refine ⟨p.1, p.2, ?_⟩
   exact congrArg Fin.val (pairCodeEquiv.apply_symm_apply ⟨x, hx⟩)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qCol_digit (q : Quad) (j : Fin 7) (r : Fin 4) :
     (qColCode q j : ℕ) / 3 ^ (r : ℕ) % 3 = (q r j : ℕ) := by
   exact congrArg Fin.val
     (congrFun (finFunctionFinEquiv.symm_apply_apply (fun r : Fin 4 => q r j)) r)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qCode_column (q : Quad) (j : Fin 7) :
     qCode q / 81 ^ (j.rev : ℕ) % 81 = (qColCode q j : ℕ) := by
   have h := congrFun
@@ -3039,8 +1675,6 @@ theorem qCode_column (q : Quad) (j : Fin 7) :
     81 ^ (j.rev : ℕ) % 81 = (qColCode q j : ℕ)
   simpa only [finFunctionFinEquiv_symm_apply_val, Fin.rev_rev] using congrArg Fin.val h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qCol_pair_top (t : Triple) (d : Row) (j : Fin 7) :
     (qColCode (pairEquiv (t, d)) j : ℕ) % 27 = (AZ5.colCode t j : ℕ) := by
   have h0 := (t 0 j).isLt
@@ -3055,8 +1689,6 @@ theorem qCol_pair_top (t : Triple) (d : Row) (j : Fin 7) :
       (t 0 j : ℕ) * 1 + ((t 1 j : ℕ) * 3 + ((t 2 j : ℕ) * 9 + 0))
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qCol_pair_bottom (t : Triple) (d : Row) (j : Fin 7) :
     (qColCode (pairEquiv (t, d)) j : ℕ) / 3 =
       (AZ5.colCode (TripleWindow.shift t d) j : ℕ) := by
@@ -3073,8 +1705,6 @@ theorem qCol_pair_bottom (t : Triple) (d : Row) (j : Fin 7) :
       (t 1 j : ℕ) * 1 + ((t 2 j : ℕ) * 3 + ((d j : ℕ) * 9 + 0))
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem top_pairCode (t : Triple) (d : Row) :
     top 7 (pairCode t d) = AZ5.code t := by
   change (∑ i ∈ Finset.range 7, (pairCode t d / 81 ^ i % 27) * 27 ^ i) =
@@ -3088,8 +1718,6 @@ theorem top_pairCode (t : Triple) (d : Row) :
   congr 1
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem bottom_pairCode (t : Triple) (d : Row) :
     bottom 7 (pairCode t d) = AZ5.code (TripleWindow.shift t d) := by
   change (∑ i ∈ Finset.range 7, (pairCode t d / 81 ^ i / 3 % 27) * 27 ^ i) =
@@ -3104,8 +1732,6 @@ theorem bottom_pairCode (t : Triple) (d : Row) :
   congr 1
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem pair_good (t : Triple) (d : Row) :
     OMA.S_oeis_a186564.Good (n := 2) (pairEquiv (t, d)) ↔
       hGood t ∧ nextOK t d := by
@@ -3137,8 +1763,6 @@ def ValidFourCode : ℕ → ℕ → Prop
   | 0, x => x < 531441 ∧ vok x
   | k+1, x => ValidFourCode k (x / 81) ∧ step4 ((x / 81) % 531441) (x % 81)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance (k x : ℕ) : Decidable (ValidFourCode k x) := by
   induction k generalizing x with
   | zero => unfold ValidFourCode; infer_instance
@@ -3162,8 +1786,6 @@ namespace AZ2
 open AZ1c AZ5 AZ3 OMA.S_oeis_a186564
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem row3_lt (s r : ℕ) : row3 s r < 27 := by
   have h0 : digit (s / 6561) r < 3 := Nat.mod_lt _ (by decide)
   have h1 : digit (s / 81 % 81) r < 3 := Nat.mod_lt _ (by decide)
@@ -3171,8 +1793,6 @@ theorem row3_lt (s r : ℕ) : row3 s r < 27 := by
   unfold row3
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ12r (a b c : ℕ) (ha : a < 3) (hb : b < 3) (hc : c < 3)
     (i : Fin 3) : digit (a + 3 * b + 9 * c) i = ![a, b, c] i := by
   fin_cases i
@@ -3183,8 +1803,6 @@ theorem aZ12r (a b c : ℕ) (ha : a < 3) (hb : b < 3) (hc : c < 3)
   · change (a + 3 * b + 9 * c) / 9 % 3 = c
     omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZeu (a b c r : ℕ) (hb : b < 81) (hc : c < 81) :
     row3 (6561 * a + 81 * b + c) r = digit a r + 3 * digit b r + 9 * digit c r := by
   have h0 : (6561 * a + 81 * b + c) / 6561 = a := by omega
@@ -3192,8 +1810,6 @@ theorem aZeu (a b c r : ℕ) (hb : b < 81) (hc : c < 81) :
   have h2 : (6561 * a + 81 * b + c) % 81 = c := by omega
   simp only [row3, h0, h1, h2]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem qCode_window (q : Quad) (j : Fin 5) :
     qCode q / 81 ^ (4 - (j : ℕ)) % 531441 =
       6561 * (qColCode q ⟨j, by omega⟩ : ℕ) +
@@ -3204,8 +1820,6 @@ theorem qCode_window (q : Quad) (j : Fin 5) :
   have h2 := qCode_column q ⟨j + 2, by omega⟩
   fin_cases j <;> norm_num [Fin.val_rev] at h0 h1 h2 ⊢ <;> omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ6i (q : Quad) (j : Fin 5) (r : Fin 4) (c : Fin 3) :
     digit (row3 (qCode q / 81 ^ (4 - (j : ℕ)) % 531441) r) c =
       (q r ⟨j + c, by omega⟩ : ℕ) := by
@@ -3223,29 +1837,21 @@ theorem aZ6i (q : Quad) (j : Fin 5) (r : Fin 4) (c : Fin 3) :
   · change (qColCode q ⟨j + 2, by omega⟩ : ℕ) / 3 ^ (r : ℕ) % 3 = (q r ⟨j + 2, by omega⟩ : ℕ)
     exact qCol_digit q _ r
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem block_entry (t : Triple) (j : Fin 5) (r c : Fin 3) :
     blk t 0 j r c = ((t r ⟨j + c, by omega⟩ : ℕ) : ℤ) := by
   simp only [blk, Matrix.of_apply, Nat.zero_add]
   unfold ent
   rw [dif_pos (by constructor <;> omega)]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjw (s : ℕ) (r c : Fin 3) :
     codeMat (row3 s 0) (row3 s 1) (row3 s 2) r c = (digit (row3 s c) r : ℤ) := by
   fin_cases c <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZhe (s : ℕ) (r c : Fin 3) :
     codeMat (row3 s 1) (row3 s 2) (row3 s 3) r c =
       (digit (row3 s (c + 1 : ℕ)) r : ℤ) := by
   fin_cases c <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem window_top_transpose (t : Triple) (d : Row) (j : Fin 5) :
     codeMat
       (row3 (pairCode t d / 81 ^ (4 - (j : ℕ)) % 531441) 0)
@@ -3259,8 +1865,6 @@ theorem window_top_transpose (t : Triple) (d : Row) (j : Fin 5) :
   rw [h]
   congr 1 <;> fin_cases c <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem window_bottom_transpose (t : Triple) (d : Row) (j : Fin 5) :
     codeMat
       (row3 (pairCode t d / 81 ^ (4 - (j : ℕ)) % 531441) 1)
@@ -3274,8 +1878,6 @@ theorem window_bottom_transpose (t : Triple) (d : Row) (j : Fin 5) :
   rw [h]
   congr 1 <;> fin_cases c <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem vok_block (t : Triple) (d : Row) (j : Fin 5) :
     vok (pairCode t d / 81 ^ (4 - (j : ℕ)) % 531441) ↔
       blk t 0 j * blk (TripleWindow.shift t d) 0 j =
@@ -3291,24 +1893,18 @@ theorem vok_block (t : Triple) (d : Row) (j : Fin 5) :
     have ht := congrArg Matrix.transpose h
     simpa only [Matrix.transpose_mul] using ht.symm
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem top_threecols (a b c : ℕ) (ha : a < 81) (hb : b < 81) (hc : c < 81) :
     top 3 (6561 * a + 81 * b + c) = 729 * (a % 27) + 27 * (b % 27) + c % 27 := by
   simp only [top, Finset.sum_range_succ, Finset.sum_range_zero]
   norm_num only
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem bottom_threecols (a b c : ℕ) (ha : a < 81) (hb : b < 81) (hc : c < 81) :
     bottom 3 (6561 * a + 81 * b + c) = 729 * (a / 3) + 27 * (b / 3) + c / 3 := by
   simp only [bottom, Finset.sum_range_succ, Finset.sum_range_zero]
   norm_num only
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem top_window (t : Triple) (d : Row) (j : Fin 4) :
     top 3 (pairCode t d / 81 ^ (4 - (j : ℕ)) % 531441) =
       code t / 27 ^ (4 - (j : ℕ)) % 19683 := by
@@ -3316,8 +1912,6 @@ theorem top_window (t : Triple) (d : Row) (j : Fin 4) :
   rw [top_threecols _ _ _ (qColCode _ _).isLt (qColCode _ _).isLt (qColCode _ _).isLt]
   simp only [qCol_pair_top]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem bottom_window (t : Triple) (d : Row) (j : Fin 4) :
     bottom 3 (pairCode t d / 81 ^ (4 - (j : ℕ)) % 531441) =
       code (TripleWindow.shift t d) / 27 ^ (4 - (j : ℕ)) % 19683 := by
@@ -3325,8 +1919,6 @@ theorem bottom_window (t : Triple) (d : Row) (j : Fin 4) :
   rw [bottom_threecols _ _ _ (qColCode _ _).isLt (qColCode _ _).isLt (qColCode _ _).isLt]
   simp only [qCol_pair_bottom]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem top_next_column (t : Triple) (d : Row) (j : Fin 4) :
     (pairCode t d / 81 ^ (3 - (j : ℕ)) % 81) % 27 =
       code t / 27 ^ (3 - (j : ℕ)) % 27 := by
@@ -3337,8 +1929,6 @@ theorem top_next_column (t : Triple) (d : Row) (j : Fin 4) :
     show 7 - ((j : ℕ) + 3 + 1) = 3 - (j : ℕ) by omega] using
       (congrArg (fun x : ℕ => x % 27) hq).trans (hp.trans ht.symm)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem bottom_next_column (t : Triple) (d : Row) (j : Fin 4) :
     (pairCode t d / 81 ^ (3 - (j : ℕ)) % 81) / 3 =
       code (TripleWindow.shift t d) / 27 ^ (3 - (j : ℕ)) % 27 := by
@@ -3349,8 +1939,6 @@ theorem bottom_next_column (t : Triple) (d : Row) (j : Fin 4) :
     show 7 - ((j : ℕ) + 3 + 1) = 3 - (j : ℕ) by omega] using
       (congrArg (fun x : ℕ => x / 3) hq).trans (hp.trans ht.symm)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ15l (t : Triple) (d : Row) (j : Fin 4) :
     step4 (pairCode t d / 81 ^ (4 - (j : ℕ)) % 531441)
       (pairCode t d / 81 ^ (3 - (j : ℕ)) % 81) ↔
@@ -3368,8 +1956,6 @@ theorem aZ15l (t : Triple) (d : Row) (j : Fin 4) :
   rw [vok_block t d ⟨j + 1, by omega⟩, qok_block, qok_block]
   tauto
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjx (x : ℕ) (hx : x < 81 ^ 7) :
     ValidFourCode 4 x ↔
       vok (x / 81 ^ 4 % 531441) ∧ ∀ j : Fin 4,
@@ -3380,8 +1966,6 @@ theorem aZjx (x : ℕ) (hx : x < 81 ^ 7) :
   norm_num only
   simp only [hb, true_and, Nat.mod_eq_of_lt hb, and_assoc, Nat.div_one]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem validFour_pairCode (t : Triple) (d : Row) :
     ValidFourCode 4 (pairCode t d) ↔ hGood t ∧ nextOK t d := by
   rw [aZjx _ (pairCode_lt t d)]
@@ -3401,12 +1985,8 @@ namespace AZ2
 open AZ3
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem digit_lt (x r : ℕ) : digit x r < 3 := Nat.mod_lt _ (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ12s (a b c d : ℕ)
     (ha : a < 3) (hb : b < 3) (hc : c < 3) (hd : d < 3) (i : Fin 4) :
     digit (a + 3 * b + 9 * c + 27 * d) i = ![a, b, c, d] i := by
@@ -3427,8 +2007,6 @@ def column4 (q j : ℕ) : ℕ :=
   digit (originalRow q 0) j + 3 * digit (originalRow q 1) j +
     9 * digit (originalRow q 2) j + 27 * digit (originalRow q 3) j
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem originalRow_lt (q : ℕ) (hq : q < 531441) (r : Fin 4) :
     originalRow q r < 27 := by
   fin_cases r
@@ -3438,8 +2016,6 @@ theorem originalRow_lt (q : ℕ) (hq : q < 531441) (r : Fin 4) :
   · exact Nat.mod_lt _ (by decide)
   · exact Nat.mod_lt _ (by decide)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ7p (q j : ℕ) : column4 q j < 81 := by
   have h0 := digit_lt (originalRow q 0) j
   have h1 := digit_lt (originalRow q 1) j
@@ -3448,21 +2024,15 @@ theorem aZ7p (q j : ℕ) : column4 q j < 81 := by
   unfold column4
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ7q (q j : ℕ) (r : Fin 4) :
     digit (column4 q j) r = digit (originalRow q r) j := by
   unfold column4
   rw [aZ12s _ _ _ _ (digit_lt _ _) (digit_lt _ _) (digit_lt _ _) (digit_lt _ _) r]
   fin_cases r <;> rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem transposeCode_eq (q : ℕ) :
     transposeCode q = 6561 * column4 q 0 + 81 * column4 q 1 + column4 q 2 := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem transposeCode_lt (q : ℕ) : transposeCode q < 531441 := by
   rw [transposeCode_eq]
   have h0 := aZ7p q 0
@@ -3470,8 +2040,6 @@ theorem transposeCode_lt (q : ℕ) : transposeCode q < 531441 := by
   have h2 := aZ7p q 2
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem transposeBack_lt (s : ℕ) : transposeBack s < 531441 := by
   have h0 := row3_lt s 0
   have h1 := row3_lt s 1
@@ -3480,23 +2048,17 @@ theorem transposeBack_lt (s : ℕ) : transposeBack s < 531441 := by
   unfold transposeBack
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem unpack3 (x : ℕ) (hx : x < 27) : digit x 0 + 3 * digit x 1 + 9 * digit x 2 = x := by
   unfold digit
   norm_num only
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ1o (q : ℕ) (hq : q < 531441) (r : Fin 4) :
     row3 (transposeCode q) r = originalRow q r := by
   rw [transposeCode_eq, aZeu _ _ _ _ (aZ7p q 1) (aZ7p q 2)]
   rw [aZ7q, aZ7q, aZ7q]
   exact unpack3 _ (originalRow_lt q hq r)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem transposeBack_transposeCode (q : ℕ) (hq : q < 531441) :
     transposeBack (transposeCode q) = q := by
   unfold transposeBack
@@ -3511,8 +2073,6 @@ theorem transposeBack_transposeCode (q : ℕ) (hq : q < 531441) :
   rw [h0, h1, h2, h3]
   omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem transposeCode_transposeBack (s : ℕ) (hs : s < 531441) :
     transposeCode (transposeBack s) = s := by
   let f : Fin 531441 → Fin 531441 := fun q => ⟨transposeCode q, transposeCode_lt q⟩
@@ -3526,8 +2086,6 @@ theorem transposeCode_transposeBack (s : ℕ) (hs : s < 531441) :
   have he : transposeCode q.val = s := congrArg Fin.val hq
   rw [← he, transposeBack_transposeCode _ q.isLt]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem transposeBack_div_mod (s : ℕ) :
     transposeBack s / 27 = 729 * row3 s 0 + 27 * row3 s 1 + row3 s 2 ∧
       transposeBack s % 27 = row3 s 3 := by
@@ -3535,15 +2093,11 @@ theorem transposeBack_div_mod (s : ℕ) :
   unfold transposeBack
   constructor <;> omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem vok_transposeBack (s : ℕ) :
     vok s ↔ qok (transposeBack s / 27) (transposeBack s % 27) := by
   rw [(transposeBack_div_mod s).1, (transposeBack_div_mod s).2]
   rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem valid_one_transposeBack (s : ℕ) :
     ValidCode 1 (transposeBack s) ↔ vok s := by
   have hb : transposeBack s / 27 < 19683 := by
@@ -3552,8 +2106,6 @@ theorem valid_one_transposeBack (s : ℕ) :
   simp only [ValidCode, hb, true_and, Nat.mod_eq_of_lt hb]
   exact (vok_transposeBack s).symm
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem validFour_zero_iff (s : ℕ) :
     ValidFourCode 0 s ↔ ∃ q : ℕ, ValidCode 1 q ∧ transposeCode q = s := by
   constructor
@@ -3590,16 +2142,12 @@ def all {α : Type} (p : ℕ → α → Bool) : Tree α → Bool
   | .nil => true
   | .node l k v r => all p l && p k v && all p r
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem all_node {α : Type} (p : ℕ → α → Bool) (l : Tree α) (k : ℕ) (v : α) (r : Tree α)
     (hl : all p l = true) (hv : p k v = true) (hr : all p r = true) :
     all p (.node l k v r) = true := by
   simp only [all, Bool.and_eq_true]
   exact ⟨⟨hl, hv⟩, hr⟩
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem find_mem {α : Type} (t : Tree α) (x : ℕ) (v : α)
     (h : find t x = some v) : (x, v) ∈ entries t := by
   induction t with
@@ -3614,8 +2162,6 @@ theorem find_mem {α : Type} (t : Tree α) (x : ℕ) (v : α)
       simp [entries]
     · exact List.mem_append_right _ (List.mem_cons_of_mem _ (ihr h))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem all_find {α : Type} (p : ℕ → α → Bool) (t : Tree α) (x : ℕ) (v : α)
     (hall : all p t = true) (h : find t x = some v) : p x v = true := by
   induction t with
@@ -3631,8 +2177,6 @@ theorem all_find {α : Type} (p : ℕ → α → Bool) (t : Tree α) (x : ℕ) (
       exact hh.1.2
     · exact ihr hh.2 h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem all_getD {α : Type} (p : ℕ → α → Bool) (t : Tree α) (x : ℕ) (v₀ : α)
     (hall : all p t = true) (h₀ : p x v₀ = true) :
     p x ((find t x).getD v₀) = true := by
@@ -3640,8 +2184,6 @@ theorem all_getD {α : Type} (p : ℕ → α → Bool) (t : Tree α) (x : ℕ) (
   | none => simpa [h] using h₀
   | some v => simpa [h] using all_find p t x v hall h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem find_iff_mem {α : Type} (t : Tree α)
     (hits : ∀ kv ∈ entries t, find t kv.1 = some kv.2) (x : ℕ) (v : α) :
     find t x = some v ↔ (x, v) ∈ entries t :=
@@ -3734,144 +2276,76 @@ def NodeOK (s : ℕ) (v : ℕ × List ℕ) : Prop :=
     ∀ c : Fin 32, v.2.countP (fun q => classOf (AZ2.bottom 7 q) == c) =
       weight (Fin.ofNat 32 v.1) c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 instance (s : ℕ) (v : ℕ × List ℕ) : Decidable (NodeOK s v) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZng : AZ1.all (fun s v => decide (NodeOK s v)) aZ12g = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnh : AZ1.all (fun s v => decide (NodeOK s v)) aZ12h = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZni : AZ1.all (fun s v => decide (NodeOK s v)) aZ12i = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnj : AZ1.all (fun s v => decide (NodeOK s v)) aZ12j = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnk : AZ1.all (fun s v => decide (NodeOK s v)) aZ12k = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnl : AZ1.all (fun s v => decide (NodeOK s v)) aZ12l = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnm : AZ1.all (fun s v => decide (NodeOK s v)) aZ12m = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnn : AZ1.all (fun s v => decide (NodeOK s v)) aZ12n = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZno : AZ1.all (fun s v => decide (NodeOK s v)) aZ12o = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnp : AZ1.all (fun s v => decide (NodeOK s v)) aZ12p = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZk0 : AZ1.all (fun s v => decide (NodeOK s v)) aZjz = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZk2 : AZ1.all (fun s v => decide (NodeOK s v)) aZk1 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZk4 : AZ1.all (fun s v => decide (NodeOK s v)) aZk3 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZk6 : AZ1.all (fun s v => decide (NodeOK s v)) aZk5 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZk8 : AZ1.all (fun s v => decide (NodeOK s v)) aZk7 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZka : AZ1.all (fun s v => decide (NodeOK s v)) aZk9 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZkc : AZ1.all (fun s v => decide (NodeOK s v)) aZkb = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZke : AZ1.all (fun s v => decide (NodeOK s v)) aZkd = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZkg : AZ1.all (fun s v => decide (NodeOK s v)) aZkf = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZki : AZ1.all (fun s v => decide (NodeOK s v)) aZkh = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZkk : AZ1.all (fun s v => decide (NodeOK s v)) aZkj = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZkm : AZ1.all (fun s v => decide (NodeOK s v)) aZkl = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZko : AZ1.all (fun s v => decide (NodeOK s v)) aZkn = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZkq : AZ1.all (fun s v => decide (NodeOK s v)) aZkp = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZks : AZ1.all (fun s v => decide (NodeOK s v)) aZkr = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZku : AZ1.all (fun s v => decide (NodeOK s v)) aZkt = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZkw : AZ1.all (fun s v => decide (NodeOK s v)) aZkv = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZky : AZ1.all (fun s v => decide (NodeOK s v)) aZkx = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl0 : AZ1.all (fun s v => decide (NodeOK s v)) aZkz = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl2 : AZ1.all (fun s v => decide (NodeOK s v)) aZl1 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl4 : AZ1.all (fun s v => decide (NodeOK s v)) aZl3 = true := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl6 : AZ1.all (fun s v => decide (NodeOK s v)) aZl5 = true := by decide +kernel
 
 def liveTree_ok : AZ1.all (fun s v => decide (NodeOK s v)) liveTree = true :=
   (AZ1.all_node _ _ 3486786040 (8, [2541865841956, 2636009020783, 2730152199610, 10167463326943, 10261606505770, 10355749684597, 17793060811930, 17887203990757, 17981347169584]) _ (AZ1.all_node _ _ 774841036 (4, [564859073128, 659002251955, 753145430782]) _ (AZ1.all_node _ _ 387420497 (4, [282429536489, 376572715316, 470715894143]) _ (AZ1.all_node _ _ 880 (10, [6982, 94143185809, 188286364636, 7625597491969, 7719740670796, 7813883849623, 15251194976956, 15345338155783, 15439481334610]) _ (AZ1.all_node _ _ 34 (12, [88, 94143178915, 188286357742, 7625597485075, 7719740663902, 7813883842729, 15251194970062, 15345338148889, 15439481327716]) _ aZng (by decide +kernel) aZnh) (by decide +kernel) (AZ1.all_node _ _ 597111 (25, [44702448]) _ aZni (by decide +kernel) aZnj)) (by decide +kernel) (AZ1.all_node _ _ 387422188 (3, [282429550276, 376572729103, 470715907930]) _ (AZ1.all_node _ _ 387420550 (4, [282429536650, 376572715477, 470715894304]) _ aZnk (by decide +kernel) aZnl) (by decide +kernel) (AZ1.all_node _ _ 774840984 (4, [564859072968, 659002251795, 753145430622]) _ aZnm (by decide +kernel) aZnn))) (by decide +kernel) (AZ1.all_node _ _ 2582803263 (6, [1759663861041, 9385261346028, 17010858831015]) _ (AZ1.all_node _ _ 1291401634 (6, [879831930523, 8505429415510, 16131026900497]) _ (AZ1.all_node _ _ 774842648 (3, [564859086674, 659002265501, 753145444328]) _ aZno (by decide +kernel) aZnp) (by decide +kernel) (AZ1.all_node _ _ 1291401686 (6, [879831930683, 8505429415670, 16131026900657]) _ aZk0 (by decide +kernel) aZk2)) (by decide +kernel) (AZ1.all_node _ _ 3486784404 (8, [2541865828332, 2636009007159, 2730152185986, 10167463313319, 10261606492146, 10355749670973, 17793060798306, 17887203977133, 17981347155960]) _ (AZ1.all_node _ _ 2582803316 (6, [1759663861202, 9385261346189, 17010858831176]) _ aZk4 (by decide +kernel) aZk6) (by decide +kernel) (AZ1.all_node _ _ 3486784456 (13, [2541865828492, 2636009007319, 2730152186146, 10167463313479, 10261606492306, 10355749671133, 17793060798466, 17887203977293, 17981347156120]) _ aZk8 (by decide +kernel) aZka)))) (by decide +kernel) (AZ1.all_node _ _ 6973568856 (18, [5083731656820, 5083731656847, 5083731656874, 5177874835647, 5177874835674, 5177874835701, 5272018014474, 5272018014501, 5272018014528, 12709329141807, 12709329141834, 12709329141861, 12803472320634, 12803472320661, 12803472320688, 12897615499461, 12897615499488, 12897615499515, 20334926626794, 20334926626821, 20334926626848, 20429069805621, 20429069805648, 20429069805675, 20523212984448, 20523212984475, 20523212984502]) _ (AZ1.all_node _ _ 5036466419 (24, [11297181459410]) _ (AZ1.all_node _ _ 4778186086 (7, [3515840937838, 11141438422825, 18767035907812]) _ (AZ1.all_node _ _ 4778186034 (7, [3515840937678, 11141438422665, 18767035907652]) _ aZkc (by decide +kernel) aZke) (by decide +kernel) (AZ1.all_node _ _ 5036466383 (31, [11297181459320]) _ aZkg (by decide +kernel) aZki)) (by decide +kernel) (AZ1.all_node _ _ 6069587693 (7, [4395672868280, 12021270353267, 19646867838254]) _ (AZ1.all_node _ _ 5230176601 (31, [11438396227480]) _ aZkk (by decide +kernel) aZkm) (by decide +kernel) (AZ1.all_node _ _ 6973568804 (13, [5083731656660, 5177874835487, 5272018014314, 12709329141647, 12803472320474, 12897615499301, 20334926626634, 20429069805461, 20523212984288]) _ aZko (by decide +kernel) aZkq))) (by decide +kernel) (AZ1.all_node _ _ 9556372068 (7, [7031681875356, 14657279360343, 22282876845330]) _ (AZ1.all_node _ _ 8264970434 (7, [6151849944833, 13777447429820, 21403044914807]) _ (AZ1.all_node _ _ 6973570441 (8, [5083731670285, 5177874849112, 5272018027939, 12709329155272, 12803472334099, 12897615512926, 20334926640259, 20429069819086, 20523212997913]) _ aZks (by decide +kernel) aZku) (by decide +kernel) (AZ1.all_node _ _ 8264970486 (17, [6151849944993, 6151849945020, 6151849945047, 13777447429980, 13777447430007, 13777447430034, 21403044914967, 21403044914994, 21403044915021]) _ aZkw (by decide +kernel) aZky)) (by decide +kernel) (AZ1.all_node _ _ 10072932742 (21, [22594362918562]) _ (AZ1.all_node _ _ 9556372121 (7, [7031681875517, 14657279360504, 22282876845491]) _ aZl0 (by decide +kernel) aZl2) (by decide +kernel) (AZ1.all_node _ _ 10072933534 (26, [22594362925294]) _ aZl4 (by decide +kernel) aZl6)))))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem default_ok (s : ℕ) : NodeOK s (0, []) := by
   constructor
   · simp
@@ -3881,15 +2355,11 @@ theorem default_ok (s : ℕ) : NodeOK s (0, []) := by
     have hw : ∀ c : Fin 32, weight 0 c = 0 := by decide +kernel
     simpa [weight] using (hw c).symm
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem node_ok (s : ℕ) : NodeOK s (node s) := by
   have h := AZ1.all_getD (fun s v => decide (NodeOK s v)) liveTree s (0, []) liveTree_ok
     (by simpa using (default_ok s))
   exact of_decide_eq_true h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def liveTree_hits : ∀ kv ∈ AZ1.entries liveTree, AZ1.find liveTree kv.1 = some kv.2 := by decide +kernel
 
 end AZ1n
@@ -3900,16 +2370,12 @@ open AZ1 AZ4 AZ2
 
 def sourceCodes : List ℕ := (AZ1.entries liveTree).map Prod.fst
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem edgeCodes_eq_grouped : edgeCodes = sourceCodes.flatMap nextQuads := by
   simp only [edgeCodes, sourceCodes, List.flatMap_map]
   apply List.flatMap_congr
   intro kv hkv
   simp only [Function.comp_apply, nextQuads, node, liveTree_hits kv hkv, Option.getD_some]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextQuads_default (s : ℕ) (hs : s ∉ sourceCodes) : nextQuads s = [] := by
   cases h : AZ1.find liveTree s with
   | none => simp only [nextQuads, node, h, Option.getD_none]
@@ -3918,17 +2384,11 @@ theorem nextQuads_default (s : ℕ) (hs : s ∉ sourceCodes) : nextQuads s = [] 
     apply hs
     exact List.mem_map.mpr ⟨(s, v), AZ1.find_mem liveTree s v h, rfl⟩
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextQuads_nodup (s : ℕ) : (nextQuads s).Nodup := (node_ok s).1
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextQuads_source (s q : ℕ) (hq : q ∈ nextQuads s) : top 7 q = s :=
   (node_ok s).2.1 q hq
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem row_count (s : ℕ) (c : Fin 32) :
     (nextQuads s).countP (fun q => classOf (bottom 7 q) == c) = weight (classOf s) c :=
   (node_ok s).2.2 c
@@ -3947,16 +2407,10 @@ def unpackCodes : ℕ → ℕ → List ℕ
 def expandCols (s : ℕ) : List ℕ :=
   (nextCols (s % 19683)).map (fun d => 27*s+d)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enum_expand (n : ℕ) : enum (n+1) = (enum n).flatMap expandCols := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enum_zero_eq : enum 0 = List.range 19683 := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem flatMap_range_append (f : ℕ → List ℕ) (s m n : ℕ) :
     (List.range' s (m+n)).flatMap f =
       (List.range' s m).flatMap f ++ (List.range' (s+m) n).flatMap f := by
@@ -3964,15 +2418,11 @@ theorem flatMap_range_append (f : ℕ → List ℕ) (s m n : ℕ) :
     simpa only [Nat.one_mul] using (@List.range'_append s m n 1)
   rw [← h, List.flatMap_append]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem flatMap_append_of_eq (f : ℕ → List ℕ) {a b c d : List ℕ}
     (ha : a.flatMap f = c) (hb : b.flatMap f = d) :
     (a ++ b).flatMap f = c ++ d := by
   rw [List.flatMap_append, ha, hb]
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enum_succ_eq (n : ℕ) (a b c d : List ℕ)
     (he : enum n = a) (ha : a = b)
     (hx : b.flatMap expandCols = c) (hr : c = d) : enum (n+1) = d :=
@@ -3994,250 +2444,166 @@ def aZ5g : List ℕ := AZ0.codes 81 0 0xd6435907cc0366801e7c814b94060f80357019cc
 def aZ6e : List ℕ := aZ5b ++ aZ5c ++ aZ5d ++ aZ5e ++ aZ5f ++ aZ5g
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZez : aZ6e = aZ5b ++ aZ5c ++ aZ5d ++ aZ5e ++ aZ5f ++ aZ5g := rfl
 
 def aZb7 : List ℕ := AZ0.codes 119 0 0x39b08157f4081380409c02045f50204e010270081128408102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408100
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhg : (List.range' 0 512).flatMap expandCols = aZb7 := by decide +kernel
 
 def aZb8 : List ℕ := AZ0.codes 64 0 0x148940810204081020408102040810204081020408102040810678f0336782990c60f0c12244653c0463401d830211ec18302d01830288183060c183060c273c6
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhh : (List.range' 512 512).flatMap expandCols = aZb8 := by decide +kernel
 
 def aZb9 : List ℕ := AZ0.codes 27 0 0x7c0403706041010215dc4f9060c0b4060c0a2060c183060c1830291b01cd8437c5e
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhi : (List.range' 1024 512).flatMap expandCols = aZb9 := by decide +kernel
 
 def aZba : List ℕ := AZ0.codes 43 0 0x6a4673d81439808102040810204081020408102040810204081020408107d8f1e0c1891e3c78f0c122456b78
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhj : (List.range' 1536 512).flatMap expandCols = aZba := by decide +kernel
 
 def aZbb : List ℕ := AZ0.codes 33 0 0xf9f3e7c61e3c78f1e3c78f00ebac28d5818109ee1c66c1031983060c183060c180c4ac6f87c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhk : (List.range' 2048 512).flatMap expandCols = aZbb := by decide +kernel
 
 def aZbc : List ℕ := AZ0.codes 23 0 0x1c6a40c082020433a89122328ce631d83060c183060c181cd848e7d6
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhl : (List.range' 2560 512).flatMap expandCols = aZbc := by decide +kernel
 
 def aZbd : List ℕ := AZ0.codes 22 0 0x6998147d806002ac07e3e7cf9f0678f1e3c78f1e3c050e20c18a3554
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhm : (List.range' 3072 512).flatMap expandCols = aZbd := by decide +kernel
 
 def aZbe : List ℕ := AZ0.codes 39 0 0x140030014403f1f02dcf1e3c78f1e3c780b8e4206b5122447d041010208086a728f067318ec183060c183060cc21de
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhn : (List.range' 3584 512).flatMap expandCols = aZbe := by decide +kernel
 
 def aZbf : List ℕ := AZ0.codes 21 0 0x6041010201b5a08103318c760c183060c183060312b31fcdfa50
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZho : (List.range' 4096 512).flatMap expandCols = aZbf := by decide +kernel
 
 def aZbg : List ℕ := AZ0.codes 24 0 0x60c183060c18302f759f3e1141e3c78f1e3c78f00fe98cb61c94f3be6
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhp : (List.range' 4608 512).flatMap expandCols = aZbg := by decide +kernel
 
 def aZ7r : List ℕ := AZ0.codes 19 0 0xd2c1d8c075d608202041010d42270881067109122328ce6030f5d0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf0 : (List.range' 5120 512).flatMap expandCols = aZ7r := by decide +kernel
 
 def aZ7s : List ℕ := AZ0.codes 38 0 0x810404186a119fc48901ab80ce631d83060c183060c180f5acf9f3e7c0a503e807d0678f1e3c78f1e3c032b844
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf1 : (List.range' 5632 512).flatMap expandCols = aZ7s := by decide +kernel
 
 def aZ7t : List ℕ := AZ0.codes 22 0 0x16213e467319ccbeb01f8f9f3e7c1f63c78f1e3c78f1e02df00f42034a75e
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf2 : (List.range' 6144 512).flatMap expandCols = aZ7t := by decide +kernel
 
 def aZ7u : List ℕ := AZ0.codes 6 0 0x5ab31ac81fc019bc0ce803622e0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf3 : (List.range' 6656 512).flatMap expandCols = aZ7u := by decide +kernel
 
 def aZ7v : List ℕ := AZ0.codes 16 0 0x2d015805503591d7633a8370076077033a0ce80f988ca3398ce6038237c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf4 : (List.range' 7168 512).flatMap expandCols = aZ7v := by decide +kernel
 
 def aZ7w : List ℕ := AZ0.codes 6 0 0x357019cc6730291b1a66039b870
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf5 : (List.range' 7680 512).flatMap expandCols = aZ7w := by decide +kernel
 
 def aZ7x : List ℕ := AZ0.codes 7 0 0xc7f029bf06c80347001a5b0cea03b22fa
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf6 : (List.range' 8192 512).flatMap expandCols = aZ7x := by decide +kernel
 
 def aZ7y : List ℕ := AZ0.codes 11 0 0x3590cf23588d627f1877c33a194c3398ce603ceac8
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf7 : (List.range' 8704 512).flatMap expandCols = aZ7y := by decide +kernel
 
 def aZ7z : List ℕ := AZ0.codes 9 0 0x2be067420f846519cc67302fb487f003e77cc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf8 : (List.range' 9216 512).flatMap expandCols = aZ7z := by decide +kernel
 
 def aZ80 : List ℕ := AZ0.codes 13 0 0xce603daa12b007b600b100ec2710d6435903e62518d62050307e
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZf9 : (List.range' 9728 512).flatMap expandCols = aZ80 := by decide +kernel
 
 def aZ81 : List ℕ := AZ0.codes 8 0 0x35987cc1588d6469280f3e406ae0051eb60
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfa : (List.range' 10240 512).flatMap expandCols = aZ81 := by decide +kernel
 
 def aZ82 : List ℕ := AZ0.codes 8 0 0x18f280cea8065e23398ce65f58ac0053e344
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfb : (List.range' 10752 512).flatMap expandCols = aZ82 := by decide +kernel
 
 def aZ83 : List ℕ := AZ0.codes 11 0 0x119467319cc07b540b11b4c3779bce5ba03600553cc8
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfc : (List.range' 11264 512).flatMap expandCols = aZ83 := by decide +kernel
 
 def aZ84 : List ℕ := AZ0.codes 10 0 0x1bc01f301c7e8d643380d6235880cdb0062d8056f848
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfd : (List.range' 11776 512).flatMap expandCols = aZ84 := by decide +kernel
 
 def aZ85 : List ℕ := AZ0.codes 9 0 0x9463588160b406ae03398ce65f58370058b160
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfe : (List.range' 12288 512).flatMap expandCols = aZ85 := by decide +kernel
 
 def aZ86 : List ℕ := AZ0.codes 10 0 0x15200dae067319cc6741bc43e602a198d6405a684c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZff : (List.range' 12800 512).flatMap expandCols = aZ86 := by decide +kernel
 
 def aZ87 : List ℕ := AZ0.codes 6 0 0x1fc00fe980677603b8ce805bf8d8
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfg : (List.range' 13312 512).flatMap expandCols = aZ87 := by decide +kernel
 
 def aZ88 : List ℕ := AZ0.codes 11 0 0xd1bc0634a33a0ce831d19ce0f988ca3398ce605db372
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfh : (List.range' 13824 512).flatMap expandCols = aZ88 := by decide +kernel
 
 def aZ89 : List ℕ := AZ0.codes 10 0 0x33a0ce81f300d5c067319cc07b542560e7c05f7450
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfi : (List.range' 14336 512).flatMap expandCols = aZ89 := by decide +kernel
 
 def aZ8a : List ℕ := AZ0.codes 6 0 0x33997d62b000c9d00a1da07171e6
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfj : (List.range' 14848 512).flatMap expandCols = aZ8a := by decide +kernel
 
 def aZ8b : List ℕ := AZ0.codes 8 0 0x65282c40387634900a019d007f4e072b44a
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfk : (List.range' 15360 512).flatMap expandCols = aZ8b := by decide +kernel
 
 def aZ8c : List ℕ := AZ0.codes 9 0 0x1f3018d70ce803b3f119467319cc07b5407472f0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfl : (List.range' 15872 512).flatMap expandCols = aZ8c := by decide +kernel
 
 def aZ8d : List ℕ := AZ0.codes 8 0 0x67319ccbeb2fa86b20fbc0a8d207634cc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfm : (List.range' 16384 512).flatMap expandCols = aZ8d := by decide +kernel
 
 def aZ8e : List ℕ := AZ0.codes 8 0 0x3b2e34983e601af619e033a1462077e5f6
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfn : (List.range' 16896 512).flatMap expandCols = aZ8e := by decide +kernel
 
 def aZ8f : List ℕ := AZ0.codes 7 0 0x152055f219cc67301895816a07971d0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfo : (List.range' 17408 512).flatMap expandCols = aZ8f := by decide +kernel
 
 def aZ8g : List ℕ := AZ0.codes 10 0 0xeb1119467319ccbeb01d1a0d623588c7407b35e0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfp : (List.range' 17920 512).flatMap expandCols = aZ8g := by decide +kernel
 
 def aZ8h : List ℕ := AZ0.codes 9 0 0xd6433c1ac60f989463588160b40636e07cee40
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfq : (List.range' 18432 512).flatMap expandCols = aZ8h := by decide +kernel
 
 def aZ8i : List ℕ := AZ0.codes 6 0 0x297280c1f006ae03398ce607e7c5c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfr : (List.range' 18944 512).flatMap expandCols = aZ8i := by decide +kernel
 
 def aZ8j : List ℕ := AZ0.codes 5 0 518056332547866524109529340
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfs : (List.range' 19456 227).flatMap expandCols = aZ8j := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZev : aZb7 ++ (aZb8 ++ (aZb9 ++ (aZba ++ (aZbb ++ (aZbc ++ (aZbd ++ (aZbe ++ (aZbf ++ (aZbg ++ (aZ7r ++ (aZ7s ++ (aZ7t ++ (aZ7u ++ (aZ7v ++ (aZ7w ++ (aZ7x ++ (aZ7y ++ (aZ7z ++ (aZ80 ++ (aZ81 ++ (aZ82 ++ (aZ83 ++ (aZ84 ++ (aZ85 ++ (aZ86 ++ (aZ87 ++ (aZ88 ++ (aZ89 ++ (aZ8a ++ (aZ8b ++ (aZ8c ++ (aZ8d ++ (aZ8e ++ (aZ8f ++ (aZ8g ++ (aZ8h ++ (aZ8i ++ (aZ8j)))))))))))))))))))))))))))))))))))))) = aZ6e := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ6d : enum 1 = aZ6e := by
 
   rw [enum_expand 0, enum_zero_eq, List.range_eq_range']
@@ -4371,57 +2737,37 @@ def aZ23 : List ℕ := AZ0.codes 101 0 0x16b73035a88974cc61db53adb08df288183060c
 def aZ6f : List ℕ := aZ5h ++ aZ5i ++ aZ5j ++ aZ5k ++ aZ5l ++ aZ5m ++ aZ5n ++ aZ5o ++ aZ5p ++ aZ5q ++ aZ1r ++ aZ1s ++ aZ1t ++ aZ1u ++ aZ1v ++ aZ1w ++ aZ1x ++ aZ1y ++ aZ1z ++ aZ20 ++ aZ21 ++ aZ22 ++ aZ23
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZft : aZ6f = aZ5h ++ aZ5i ++ aZ5j ++ aZ5k ++ aZ5l ++ aZ5m ++ aZ5n ++ aZ5o ++ aZ5p ++ aZ5q ++ aZ1r ++ aZ1s ++ aZ1t ++ aZ1u ++ aZ1v ++ aZ1w ++ aZ1x ++ aZ1y ++ aZ1z ++ aZ20 ++ aZ21 ++ aZ22 ++ aZ23 := rfl
 
 def aZ4v : List ℕ := AZ0.codes 218 0 0x81020408102040b202040810204081028008102040810204081020408102040810204081020408101ad7fb01ad7fb0181e3f02040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204084fdf4081380409c02045f50204e010270081128408102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408100
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhq : aZ5b.flatMap expandCols = aZ4v := by decide +kernel
 
 def aZ4w : List ℕ := AZ0.codes 272 0 0x102040810204081400408102040810204081020408102040810204081020408e75a4ce070477e318b369bdad8f9f08a0f1e3c78f1e3c78125f018104040806d682040cc631d83060c183060c19243d808102040810204081020408102040810204081020408101c9b00f80806e0c08202041327502040810204081020408102040810204081020408102042b6ca040810204081020590102040810204081400408102040810204081020408102040810204081020409ceac806b5fec67058739b63e7cf9f1878f1e3c78f1e3c03aeb0a356060427b8719b040c660c183060c183060f3ad02040810204081020408102040810204081020408102042b94e040810204081020408102040810204081020408102040995603b06040936f52
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhr : aZ5c.flatMap expandCols = aZ4w := by decide +kernel
 
 def aZ4x : List ℕ := AZ0.codes 413 0 0x2b27a040810204081020408102040810204081020408102040856d94081020408102040b20204081020408102800810204081020408102040810204081020408102040811ceb48ac4c0e77e86d30dde6f39a483588155bc065e23398ce6032e05220405dea8183060c183060c1f854082020410105c3e4467c604081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810adb281020408102040816404081020408102050010204081020408102040810204081020408102040810273ab2169779ceac8079d83590cf23588d62033a119d0ca619cc67337b9406041010213f9f0604101020b89e83060c183060c183ceb40810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215b650204081020408102c8081020408102040a0020408102040810204081020408102040810204081020406b5fec06970b06b201aba0ce833a0c763398ce6718ed0c0822ad404081020408102040810204081020408102040810204085729c08102040810204081020408102040810204081020408106d42b36004081020408102192b24e
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhs : aZ5d.flatMap expandCols = aZ4x := by decide +kernel
 
 def aZ4y : List ℕ := AZ0.codes 486 0 0x8f4d005db001b5e060410102118510574800e6520c183060c183060f3ad02040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204085729c08102040810204081020408102040810204081020408101ad7fb01a72be03a9e95e6d02ba46052360c0822ad404081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810227f7101d1a0d6235881cfa80abe43398ce60327a7019ae301814fd04082020c2d2b6060c183060c1832487b010204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102042b6ca0408102040810205901020408102040814004081020408102040810204081020408102040810204098f9e40a478039b834900a019d007f4e3398ce6691f7168d60651e0b6edc082020410109cfc840af1ac183060c183060c1e75a04081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810adb2810204081020408164040810204081020500102040810204081020408102040810204081020408102033fb42077b019d067401c9e0ce63399aced856c7017e2d1acdf86041010226a38010204081020408102040810204081020408102040810231ab1d0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZht : aZ5e.flatMap expandCols = aZ4y := by decide +kernel
 
 def aZ4z : List ℕ := AZ0.codes 925 0 0x810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810263e7907e1c864cdc9fdc045624339bb055e88573c407329060c183060c183079d6810204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204080cfed08369e8d676c4346516ab98251b0302080811351c00810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102042b9c617a2406b511e7fc02e6d61d4e012e9980c3d5803060c183060c19243d80810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102044fee205db01485505e7980e6c25523f0b9b68afd8c2e65841a341da370c6584183060c183060c1e75a04081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810263e790291e0b76f82f3502f4ae139fe15fdc4860fe3fde002040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204085729c08102040810204081020408102040810204081020408113fb88477e006277a02e7620d6a204b7e85cdc457ff061d7d060c183060c1832487b010204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204098f9e41f87263fbb0291e16e8273fc0b9b981cd844ba663182d1da3706f8d4183060c183060c1e75a04081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae538102040810204081020408102040810204081020408102033fb420da7a359db0b44c02e66a359bf0c0820204231bc1595a010204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102042b94e0408102040810204081020408102040810204081020408e75a45626077e3005c5d9158948bc6c15d3e06b3503060c183060c19243d80810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca70204081020408102040810204081020408102040810204e75642d2ef39d59014df812df8555a85c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhu : aZ5f.flatMap expandCols = aZ4z := by decide +kernel
 
 def aZ50 : List ℕ := AZ0.codes 603 0 0x16b73035a88974cc61db53adb08df288183060c183060c921ec04081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810213fb9168980b5aa00e6c225d330187ae81de9f1c6a94183060c183060c1e75a04081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810227f712c9300b59a82aecc033216a79d9ffc900810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca7020408102040810204081020408102040810204081020473ad2031e038fb30b41cc1ad440316cda23176060c183060c1832487b010204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204089fdc44fee023bf13da528b40d40e6c25186a2dfbc83060c183060c183ceb40810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca70204081020408102040810204081020408102040810204c7cf2499a2159390148f0a66ec2bff70bd339acfe00810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102044fee211df81f8741bdccceaef22ba2006b3503060c183060c19243d808102040810204081020408102040810204081020408101a36ee6c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhv : aZ5g.flatMap expandCols = aZ50 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZew : aZ4v ++ aZ4w ++ aZ4x ++ aZ4y ++ aZ4z ++ aZ50 = aZ6f := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZcx : (aZ5b ++ aZ5c ++ aZ5d ++ aZ5e ++ aZ5f ++ aZ5g).flatMap expandCols = aZ4v ++ aZ4w ++ aZ4x ++ aZ4y ++ aZ4z ++ aZ50 :=
   (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols aZhq aZhr) aZhs) aZht) aZhu) aZhv)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZe8 : enum 2 = aZ6f :=
   ((congrArg enum (show 1+1 = 2 from by decide)).symm).trans
     (enum_succ_eq 1 aZ6e (aZ5b ++ aZ5c ++ aZ5d ++ aZ5e ++ aZ5f ++ aZ5g) (aZ4v ++ aZ4w ++ aZ4x ++ aZ4y ++ aZ4z ++ aZ50) aZ6f
@@ -4534,159 +2880,107 @@ def aZ3m : List ℕ := AZ0.codes 66 0 0x4ddbde016cfde010204081020408102040810204
 def aZ6g : List ℕ := aZ5r ++ aZ5s ++ aZ5t ++ aZ5u ++ aZ5v ++ aZ5w ++ aZ5x ++ aZ5y ++ aZ5z ++ aZ60 ++ aZ2h ++ aZ2i ++ aZ2j ++ aZ2k ++ aZ2l ++ aZ2m ++ aZ2n ++ aZ2o ++ aZ2p ++ aZ2q ++ aZ2r ++ aZ2s ++ aZ2t ++ aZ2u ++ aZ2v ++ aZ2w ++ aZ2x ++ aZ2y ++ aZ2z ++ aZ30 ++ aZ31 ++ aZ32 ++ aZ33 ++ aZ34 ++ aZ35 ++ aZ36 ++ aZ37 ++ aZ38 ++ aZ39 ++ aZ3a ++ aZ3b ++ aZ3c ++ aZ3d ++ aZ3e ++ aZ3f ++ aZ3g ++ aZ3h ++ aZ3i ++ aZ3j ++ aZ3k ++ aZ3l ++ aZ3m
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZfu : aZ6g = aZ5r ++ aZ5s ++ aZ5t ++ aZ5u ++ aZ5v ++ aZ5w ++ aZ5x ++ aZ5y ++ aZ5z ++ aZ60 ++ aZ2h ++ aZ2i ++ aZ2j ++ aZ2k ++ aZ2l ++ aZ2m ++ aZ2n ++ aZ2o ++ aZ2p ++ aZ2q ++ aZ2r ++ aZ2s ++ aZ2t ++ aZ2u ++ aZ2v ++ aZ2w ++ aZ2x ++ aZ2y ++ aZ2z ++ aZ30 ++ aZ31 ++ aZ32 ++ aZ33 ++ aZ34 ++ aZ35 ++ aZ36 ++ aZ37 ++ aZ38 ++ aZ39 ++ aZ3a ++ aZ3b ++ aZ3c ++ aZ3d ++ aZ3e ++ aZ3f ++ aZ3g ++ aZ3h ++ aZ3i ++ aZ3j ++ aZ3k ++ aZ3l ++ aZ3m := rfl
 
 def aZ51 : List ℕ := AZ0.codes 182 0 0xf8c3c78f1e3c78f1e049bebf02040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204084fdf4081380409c02045f50204e010270081128408102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408100
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhw : aZ5h.flatMap expandCols = aZ51 := by decide +kernel
 
 def aZ52 : List ℕ := AZ0.codes 220 0 0x1e3c78f1e3c098eb467cf9f3e30f1e3c78f1e3c785675e040810204081020408102040810204081020408102040995603b06040936b6e040810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e01020408102040930204081020408102040810204081020408102040810204081020408102040925fb5f8102040810204081020408102040810204081020408102497ed7e0408102040810204081020408102040810204081020408dd88d69f3e1141e3c78f1e3c78f0263ad19f3e098f5ea
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhx : aZ5i.flatMap expandCols = aZ52 := by decide +kernel
 
 def aZ53 : List ℕ := AZ0.codes 290 0 0x3020808101f79df9f3e7cf8c3c78f1e3c78f1e04c76a90204081020408126040810204081024c08102040810204e0102040810204093020408102040812604081020408102700810204081020498102040810204081020408102040810204081020408102040810204081020462a7cb008102040810204081020408102040810204081020408124bf6bf02040810204081020408102040810204081020408102042b869ec62a62d06b201aba0ce833a0c763398ce6718ed0c0822ad404081020408102040810204081020408102040810204085729c08102040810204081020408102040810204081020408106d42b3600408102040810205901020408102040814004081020408102040810204081020408102040810204081c39339f3e1141e01ed96ee6
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhy : aZ5j.flatMap expandCols = aZ53 := by decide +kernel
 
 def aZ54 : List ℕ := AZ0.codes 324 0 0x3e7c61e3c78f1e3c78f0173b840260cd981020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c0810204081020408102040810204081020408102040810204081020408102192aef20408102040810204081020408102040810204081020408ae1a7b077e8f48102040810204081020408102040810204081020408102154b6e62f6626c077b019d067401c9e0ce633980f18dd06041010226a3801020408102040810204081020408102040810204081021b50564f40810204081020408102040810204081020408102040810adb28102040810204081640408102040810205001020408102040810204081020408102040810204081021f373f47cf845078f1e3c78f1e3c5577802040810204081020408102040810204081020408102040726c03e0203c75f2cc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhz : aZ5k.flatMap expandCols = aZ54 := by decide +kernel
 
 def aZ55 : List ℕ := AZ0.codes 243 0 0xf0263ad19f3e7cf8c3c78f1e3c78f1e04c76a90204081020408126040810204081024c08102040810204e0102040810204093020408102040812604081020408102700810204081020498102040810204081020408102040810204081020408102040810204081020492fdafc081020408102040810204081020408102040810204081238b9e12ef7885748c2af5004081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae5381020408102040810204081020408102040810204081022fde07018101e18b69f3e1141e3c78f1e3c78f0263ad19f0599fb36a
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi0 : aZ5l.flatMap expandCols = aZ55 := by decide +kernel
 
 def aZ56 : List ℕ := AZ0.codes 294 0 0xf9f3e7c61e3c78f1e3c78f0263b5481020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c08102040810204081020408102040810204081020408102040810204081023153e5804081020408102040810204081020408102040810204084d6eb18c54fb31df8c05a260173352bdd58acad00810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca702040810204081020408102040810204081020408102045ecc4a830208081045af9006041010204d75330204081020408102c8081020408102040a002040810204081020408102040810204081020408102040e1c99cf9f08a0f1e3c78f1e06ff0297c
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi1 : aZ5m.flatMap expandCols = aZ56 := by decide +kernel
 
 def aZ57 : List ℕ := AZ0.codes 320 0 0x3e7cf9f1878f1e3c78f1e3c098ed52040810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e01020408102040930204081020408102040810204081020408102040810204081020408102040864abbc810204081020408102040810204081020408102040810211e3c76315e3442ddbe0bcd40bd2b80704fb07fbc004081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040810ae5381020408102040810204081020408102040810204081023fa6a682013b4184081020408102040b202040810204081028008102040810204081020408102040810204081020408103a39690410102080813565b808102040810204081020408102040810204081020408107a36f93e7c2283c78f1e3c78f1e08d97b25a
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi2 : aZ5n.flatMap expandCols = aZ57 := by decide +kernel
 
 def aZ58 : List ℕ := AZ0.codes 252 0 0x78f1e3c78131d68cf9f3e7c61e3c78f1e3c78f0263b5481020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c081020408102040810204081020408102040810204081020408102040810243af95203cefd0558ec02040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204085729c08102040810204081020408102040810204081020408116bb326098372a0581caf02040810204081020408102040810204081020408102042e765dc302080810849c131f3e1141e3c78f1e3c78f02e6f04080ab3de858
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi3 : aZ5o.flatMap expandCols = aZ58 := by decide +kernel
 
 def aZ59 : List ℕ := AZ0.codes 294 0 0x3c78f1e04c75a33e7cf9f1878f1e3c78f1e3c098ed52040810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e010204081020409302040810204081020408102040810204081020408102040810204081020408ac3af71cefd0aeb642bff70bd339acfe00810204081020408102040810204081020408102040810ae53810204081020408102040810204081020408102040810215ca7020408102040810204081020408102040810204081020457fcff826a6c98165deec081020408102040810204081020408102040810204081139797f04101020808223ec9040809990ba0204081020408102c8081020408102040a002040810204081020408102040810204081020408102040e1c99cf9f08a0f1e0c8f6e86e
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi4 : aZ5p.flatMap expandCols = aZ59 := by decide +kernel
 
 def aZ5a : List ℕ := AZ0.codes 296 0 0x3e7c2283c78f1e3c78f1e04c75a33e7cf9f1878f1e3c78f1e3c098ed52040810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e01020408102040930204081020408102040810204081020408102040810204081020408102040845af999649805acd4035ee6c7ff2402040810204081020408102040810204081020408102042b94e04081020408102040810204081020408102040810204085729c0810204081020408102040810204081020408102040811f933f805ad2e702040810204081020408102040810204081020408102046e4669c1020808304d6df30102040810204081640408102040810205001020408102040810204081020408102040810204081021f373f47cf845078f1e0de9e71c8
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi5 : aZ5q.flatMap expandCols = aZ5a := by decide +kernel
 
 def aZ24 : List ℕ := AZ0.codes 397 0 0x40810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e010204081020409302040810204081020408102040810204081020408102040810204081020408c54f960102040810204081020408102040810204081020408102135bac63153ecc77e3001efc2602040810204081020408102040810204081020408102041b1cbc83e159f00667fc09afd81810404081e5fae0131fcb006b59fc081020408102040b202040810204081028008102040810204081020408102040810204081020408103872673e7c2283c78f1e3c78f1e04c75a33e7cf9f1878f1e3c78f1e3c098ed52040810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e01020408102040930204081020408102040810204081020408102040810204081020408102040925fb5f810204081020408102040810204081020408102040810247173c203679fc0408102040810204081020408102040810204081020408959a518263ff39cefb83020fcbe6478
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfv : aZ1r.flatMap expandCols = aZ24 := by decide +kernel
 
 def aZ25 : List ℕ := AZ0.codes 243 0 0xf9f3e7c61e3c78f1e3c78f0263b5481020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c0810204081020408102040810204081020408102040810204081020408102192aef20408102040810204081020408102040810204081020408478f1d8cd0ebb0155d9701020408102040810204081020408102040810204081021d825f81db7d500992afe05b3cf40408102040810205901020408102040814004081020408102040810204081020408102040810204087cdcfd1f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e12f1c3b68
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfw : aZ1s.flatMap expandCols = aZ25 := by decide +kernel
 
 def aZ26 : List ℕ := AZ0.codes 201 0 0x3e7c2283c78f1e3c78f1e04c75a33e7cf9f1878f1e3c78f1e3c098ed52040810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e0102040810204093020408102040810204081020408102040810204081020408102040810204090ebe548173d1b01020408102040810204081020408102040810204081022d7664c134fcf009baac204081020408102040810204081020408102040810204085cecbb860410102079bf3e08f78e83e7c2283c78f1e3c78f1e14d5cb5f4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfx : aZ1t.flatMap expandCols = aZ26 := by decide +kernel
 
 def aZ27 : List ℕ := AZ0.codes 489 0 0x40810204081024c081020408102049810204081020409c0204081020408126040810204081024c08102040810204e01020408102040930204081020408102040810204081020408102040810204081020408102040845af9981efc3301020408102040810204081020408102040810204081023b0e9c409be4c205b3f7804081020408102040810204081020408102040810204080f7e30826edb804d1f1b8102040810204081020408102040810204081020408102299bef60408102040810205901020408102040814004081020408102040810204081020408102040810204087cdcfd1f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e04c76a90204081020408126040810204081024c08102040810204e01020408102040930204081020408126040810204081027008102040810204981020408102040810204081020408102040810204081020408102040810204561d7b80e8e4f8081020408102040810204081020408102040810204081158b82a39dfa09cff0223ecd81376fb806b5f8408102040810204081020408102040810204081020408107f92e702040810204081020408102040810204081020408102042aaeae032b56e017bc8b0081020408102040b202040810204081028008102040810204081020408102040810204081020408116b752d44
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfy : aZ1u.flatMap expandCols = aZ27 := by decide +kernel
 
 def aZ28 : List ℕ := AZ0.codes 199 0 0x7cf9f3e30f1e3c78f1e3c78131daa408102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408115875ee39dfa04e997d0279911810204081020408102040810204081020408102040810213d38d6111f66c258be7c04081020408102040810204081020408102040810204086fbeb006dca369f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e19ddaa240
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZfz : aZ1v.flatMap expandCols = aZ28 := by decide +kernel
 
 def aZ29 : List ℕ := AZ0.codes 244 0 0x1f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e04c76a90204081020408126040810204081024c08102040810204e0102040810204093020408102040812604081020408102700810204081020498102040810204081020408102040810204081020408102040810204081020422d7ccc0667fc022e7ee013ce2c006b5f8408102040810204081020408102040810204081020408111e3c750dff6fd04dd36d0204081020408102040810204081020408102040810204378c8d032b56c02abf6e4081020408102040b202040810204081028008102040810204081020408102040810204081020408103872673e7c2283c78f1e3c78f1e1bc1afccc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg0 : aZ1w.flatMap expandCols = aZ29 := by decide +kernel
 
 def aZ2a : List ℕ := AZ0.codes 417 0 0x8102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408121d7ca902e7a3602040810204081020408102040810204081020408102045aecc983a14ee408102040810204081020408102040810204081020408109b71bb01e77bc0c0820204212704c7cf845078f1e3c78f1e3c098eb467cf9f3e30f1e3c78f1e3c78131daa408102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408104c78ba04f3f2302d9fbc020408102040810204081020408102040810204081020467771fc13768e41a1409c08102040810204081020408102040810204081020408107f92e70204081020408102040810204081020408102040810204731c9f0081020408102040b20204081020408102800810204081020408102040810204081020408102040811dbb62342
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg1 : aZ1x.flatMap expandCols = aZ2a := by decide +kernel
 
 def aZ2b : List ℕ := AZ0.codes 243 0 0xf9f3e7c61e3c78f1e3c78f0263b5481020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c08102040810204081020408102040810204081020408102040810204081022b0ebdc074727c04081020408102040810204081020408102040810204082c9add0875f32076097081020408102040810204081020408102040810204081023506e72131efca035acfe0408102040810205901020408102040814004081020408102040810204081020408102040810204081c39339f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e20c98e8d8
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg2 : aZ1y.flatMap expandCols = aZ2b := by decide +kernel
 
 def aZ2c : List ℕ := AZ0.codes 240 0 0x1f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e04c76a90204081020408126040810204081024c08102040810204e0102040810204093020408102040812604081020408102700810204081020498102040810204081020408102040810204081020408102040810204081020422d7ccc0f7e1980810204081020408102040810204081020408102040810d8d5e417b30fb020408102040810204081020408102040810204081020463563ac263f8e00b679e8081020408102040b20204081020408102800810204081020408102040810204081020408102040810f9b9fa3e7c2283c78f1e3c78f1e22ad96364
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg3 : aZ1z.flatMap expandCols = aZ2c := by decide +kernel
 
 def aZ2d : List ℕ := AZ0.codes 386 0 0x8102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c0204081020408126040810204081020408102040810204081020408102040810204081020408108b5f3308b5f3207bf0e7020408102040810204081020408102040810204081020467b69dc269529c06b5f8408102040810204081020408102040810204081020408124bf57d0204081020408102c8081020408102040a002040810204081020408102040810204081020408102040e1c99cf9f08a0f1e3c78f1e3c78131d68cf9f3e7c61e3c78f1e3c78f0263b5481020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c08102040810204081020408102040810204081020408102040810204081022b0ebdc1f721e2040810204081020408102040810204081020408102040847b83b9cefd046c71e8268f7e808102040810204081020408102040810204081020408104f563624b586cd4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg4 : aZ20.flatMap expandCols = aZ2d := by decide +kernel
 
 def aZ2e : List ℕ := AZ0.codes 242 0 0x1f3e7cf8c3c78f1e3c78f1e04c76a90204081020408126040810204081024c08102040810204e010204081020409302040810204081260408102040810270081020408102049810204081020408102040810204081020408102040810204081020408102043255de40810204081020408102040810204081020408102040811df948c41e9004d2d7d016cfde01020408102040810204081020408102040810204081023b476ec0f3744e0408102040810205901020408102040814004081020408102040810204081020408102040810204087cdcfd1f3e1141e3c78f1e3c78f0263ad19f3e7cf8c3c78f1e3c78f1e27b572f70
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg5 : aZ21.flatMap expandCols = aZ2e := by decide +kernel
 
 def aZ2f : List ℕ := AZ0.codes 267 0 0x8102040810204081020408102040810204081020408124bf57d0204081020408102c8081020408102040a002040810204081020408102040810204081020408102040e1c99cf9f08a0f1e3c78f1e3c78131d68cf9f3e7c61e3c78f1e3c78f0263b5481020408102040930204081020408126040810204081027008102040810204981020408102040930204081020408138040810204081024c0810204081020408102040810204081020408102040810204081020408102116be66259f9e01373578040810204081020408102040810204081020408102040825aa7910458f6810204081020408102040810204081020408102040810233ab11afd6fc3e7c2283c78f1e3c78f1e29997a9fc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg6 : aZ22.flatMap expandCols = aZ2f := by decide +kernel
 
 def aZ2g : List ℕ := AZ0.codes 311 0 0x1376f7805b3f7804081020408102040810204081020408102040810204087f8af40102040810204081020408102040810204081020408102299e17a0408102040810204081020408102040810204081020408c70ff485eeada0102040810204081640408102040810205001020408102040810204081020408102040810204081021f373f47cf845078f1e3c78f1e3c098eb467cf9f3e30f1e3c78f1e3c78131daa408102040810204981020408102040930204081020408138040810204081024c081020408102049810204081020409c02040810204081260408102040810204081020408102040810204081020408102040810204081049b7aa09a7e7809bb16901ad7e102040810204081020408102040810204081020408102041fe4b9c0810204081020408102040810204081020408102040812bfd0b6ee
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg7 : aZ23.flatMap expandCols = aZ2g := by decide +kernel
 
 set_option maxRecDepth 1000000 in
 set_option maxHeartbeats 0 in
 def aZex : aZ51 ++ aZ52 ++ aZ53 ++ aZ54 ++ aZ55 ++ aZ56 ++ aZ57 ++ aZ58 ++ aZ59 ++ aZ5a ++ aZ24 ++ aZ25 ++ aZ26 ++ aZ27 ++ aZ28 ++ aZ29 ++ aZ2a ++ aZ2b ++ aZ2c ++ aZ2d ++ aZ2e ++ aZ2f ++ aZ2g = aZ6g := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZcy : (aZ5h ++ aZ5i ++ aZ5j ++ aZ5k ++ aZ5l ++ aZ5m ++ aZ5n ++ aZ5o ++ aZ5p ++ aZ5q ++ aZ1r ++ aZ1s ++ aZ1t ++ aZ1u ++ aZ1v ++ aZ1w ++ aZ1x ++ aZ1y ++ aZ1z ++ aZ20 ++ aZ21 ++ aZ22 ++ aZ23).flatMap expandCols = aZ51 ++ aZ52 ++ aZ53 ++ aZ54 ++ aZ55 ++ aZ56 ++ aZ57 ++ aZ58 ++ aZ59 ++ aZ5a ++ aZ24 ++ aZ25 ++ aZ26 ++ aZ27 ++ aZ28 ++ aZ29 ++ aZ2a ++ aZ2b ++ aZ2c ++ aZ2d ++ aZ2e ++ aZ2f ++ aZ2g :=
   (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols aZhw aZhx) aZhy) aZhz) aZi0) aZi1) aZi2) aZi3) aZi4) aZi5) aZfv) aZfw) aZfx) aZfy) aZfz) aZg0) aZg1) aZg2) aZg3) aZg4) aZg5) aZg6) aZg7)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZe9 : enum 3 = aZ6g :=
   ((congrArg enum (show 2+1 = 3 from by decide)).symm).trans
     (enum_succ_eq 2 aZ6f (aZ5h ++ aZ5i ++ aZ5j ++ aZ5k ++ aZ5l ++ aZ5m ++ aZ5n ++ aZ5o ++ aZ5p ++ aZ5q ++ aZ1r ++ aZ1s ++ aZ1t ++ aZ1u ++ aZ1v ++ aZ1w ++ aZ1x ++ aZ1y ++ aZ1z ++ aZ20 ++ aZ21 ++ aZ22 ++ aZ23) (aZ51 ++ aZ52 ++ aZ53 ++ aZ54 ++ aZ55 ++ aZ56 ++ aZ57 ++ aZ58 ++ aZ59 ++ aZ5a ++ aZ24 ++ aZ25 ++ aZ26 ++ aZ27 ++ aZ28 ++ aZ29 ++ aZ2a ++ aZ2b ++ aZ2c ++ aZ2d ++ aZ2e ++ aZ2f ++ aZ2g) aZ6g
@@ -4798,229 +3092,117 @@ def aZ1b : List ℕ := AZ0.codes 139 0 0x3ff720e80408102040810204081020408102040
 
 def aZ3o : List ℕ := aZ1d ++ aZ1e ++ aZ1f ++ aZ1g ++ aZ1h ++ aZ1i ++ aZ1j ++ aZ1k ++ aZ1l ++ aZ1m ++ aZ6 ++ aZ7 ++ aZ8 ++ aZ9 ++ aZa ++ aZb ++ aZc ++ aZd ++ aZe ++ aZf ++ aZg ++ aZh ++ aZi ++ aZj ++ aZk ++ aZl ++ aZm ++ aZn ++ aZo ++ aZp ++ aZq ++ aZr ++ aZs ++ aZt ++ aZu ++ aZv ++ aZw ++ aZx ++ aZy ++ aZz ++ aZ10 ++ aZ11 ++ aZ12 ++ aZ13 ++ aZ14 ++ aZ15 ++ aZ16 ++ aZ17 ++ aZ18 ++ aZ19 ++ aZ1a ++ aZ1b
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ16c : aZ3o = aZ1d ++ aZ1e ++ aZ1f ++ aZ1g ++ aZ1h ++ aZ1i ++ aZ1j ++ aZ1k ++ aZ1l ++ aZ1m ++ aZ6 ++ aZ7 ++ aZ8 ++ aZ9 ++ aZa ++ aZb ++ aZc ++ aZd ++ aZe ++ aZf ++ aZg ++ aZh ++ aZi ++ aZj ++ aZk ++ aZl ++ aZm ++ aZn ++ aZo ++ aZp ++ aZq ++ aZr ++ aZs ++ aZt ++ aZu ++ aZv ++ aZw ++ aZx ++ aZy ++ aZz ++ aZ10 ++ aZ11 ++ aZ12 ++ aZ13 ++ aZ14 ++ aZ15 ++ aZ16 ++ aZ17 ++ aZ18 ++ aZ19 ++ aZ1a ++ aZ1b := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi6 : aZ5r.flatMap expandCols = aZ1d := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi7 : aZ5s.flatMap expandCols = aZ1e := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi8 : aZ5t.flatMap expandCols = aZ1f := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZi9 : aZ5u.flatMap expandCols = aZ1g := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZia : aZ5v.flatMap expandCols = aZ1h := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZib : aZ5w.flatMap expandCols = aZ1i := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZic : aZ5x.flatMap expandCols = aZ1j := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZid : aZ5y.flatMap expandCols = aZ1k := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZie : aZ5z.flatMap expandCols = aZ1l := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZif : aZ60.flatMap expandCols = aZ1m := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg8 : aZ2h.flatMap expandCols = aZ6 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZg9 : aZ2i.flatMap expandCols = aZ7 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZga : aZ2j.flatMap expandCols = aZ8 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgb : aZ2k.flatMap expandCols = aZ9 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgc : aZ2l.flatMap expandCols = aZa := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgd : aZ2m.flatMap expandCols = aZb := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZge : aZ2n.flatMap expandCols = aZc := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgf : aZ2o.flatMap expandCols = aZd := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgg : aZ2p.flatMap expandCols = aZe := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgh : aZ2q.flatMap expandCols = aZf := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgi : aZ2r.flatMap expandCols = aZg := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgj : aZ2s.flatMap expandCols = aZh := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgk : aZ2t.flatMap expandCols = aZi := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgl : aZ2u.flatMap expandCols = aZj := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgm : aZ2v.flatMap expandCols = aZk := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgn : aZ2w.flatMap expandCols = aZl := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgo : aZ2x.flatMap expandCols = aZm := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgp : aZ2y.flatMap expandCols = aZn := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgq : aZ2z.flatMap expandCols = aZo := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgr : aZ30.flatMap expandCols = aZp := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgs : aZ31.flatMap expandCols = aZq := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgt : aZ32.flatMap expandCols = aZr := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgu : aZ33.flatMap expandCols = aZs := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgv : aZ34.flatMap expandCols = aZt := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgw : aZ35.flatMap expandCols = aZu := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgx : aZ36.flatMap expandCols = aZv := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgy : aZ37.flatMap expandCols = aZw := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZgz : aZ38.flatMap expandCols = aZx := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh0 : aZ39.flatMap expandCols = aZy := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh1 : aZ3a.flatMap expandCols = aZz := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh2 : aZ3b.flatMap expandCols = aZ10 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh3 : aZ3c.flatMap expandCols = aZ11 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh4 : aZ3d.flatMap expandCols = aZ12 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh5 : aZ3e.flatMap expandCols = aZ13 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh6 : aZ3f.flatMap expandCols = aZ14 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh7 : aZ3g.flatMap expandCols = aZ15 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh8 : aZ3h.flatMap expandCols = aZ16 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZh9 : aZ3i.flatMap expandCols = aZ17 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZha : aZ3j.flatMap expandCols = aZ18 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhb : aZ3k.flatMap expandCols = aZ19 := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhc : aZ3l.flatMap expandCols = aZ1a := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZhd : aZ3m.flatMap expandCols = aZ1b := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZey : aZ1d ++ aZ1e ++ aZ1f ++ aZ1g ++ aZ1h ++ aZ1i ++ aZ1j ++ aZ1k ++ aZ1l ++ aZ1m ++ aZ6 ++ aZ7 ++ aZ8 ++ aZ9 ++ aZa ++ aZb ++ aZc ++ aZd ++ aZe ++ aZf ++ aZg ++ aZh ++ aZi ++ aZj ++ aZk ++ aZl ++ aZm ++ aZn ++ aZo ++ aZp ++ aZq ++ aZr ++ aZs ++ aZt ++ aZu ++ aZv ++ aZw ++ aZx ++ aZy ++ aZz ++ aZ10 ++ aZ11 ++ aZ12 ++ aZ13 ++ aZ14 ++ aZ15 ++ aZ16 ++ aZ17 ++ aZ18 ++ aZ19 ++ aZ1a ++ aZ1b = aZ3o := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZcz : (aZ5r ++ aZ5s ++ aZ5t ++ aZ5u ++ aZ5v ++ aZ5w ++ aZ5x ++ aZ5y ++ aZ5z ++ aZ60 ++ aZ2h ++ aZ2i ++ aZ2j ++ aZ2k ++ aZ2l ++ aZ2m ++ aZ2n ++ aZ2o ++ aZ2p ++ aZ2q ++ aZ2r ++ aZ2s ++ aZ2t ++ aZ2u ++ aZ2v ++ aZ2w ++ aZ2x ++ aZ2y ++ aZ2z ++ aZ30 ++ aZ31 ++ aZ32 ++ aZ33 ++ aZ34 ++ aZ35 ++ aZ36 ++ aZ37 ++ aZ38 ++ aZ39 ++ aZ3a ++ aZ3b ++ aZ3c ++ aZ3d ++ aZ3e ++ aZ3f ++ aZ3g ++ aZ3h ++ aZ3i ++ aZ3j ++ aZ3k ++ aZ3l ++ aZ3m).flatMap expandCols = aZ1d ++ aZ1e ++ aZ1f ++ aZ1g ++ aZ1h ++ aZ1i ++ aZ1j ++ aZ1k ++ aZ1l ++ aZ1m ++ aZ6 ++ aZ7 ++ aZ8 ++ aZ9 ++ aZa ++ aZb ++ aZc ++ aZd ++ aZe ++ aZf ++ aZg ++ aZh ++ aZi ++ aZj ++ aZk ++ aZl ++ aZm ++ aZn ++ aZo ++ aZp ++ aZq ++ aZr ++ aZs ++ aZt ++ aZu ++ aZv ++ aZw ++ aZx ++ aZy ++ aZz ++ aZ10 ++ aZ11 ++ aZ12 ++ aZ13 ++ aZ14 ++ aZ15 ++ aZ16 ++ aZ17 ++ aZ18 ++ aZ19 ++ aZ1a ++ aZ1b :=
   (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols (flatMap_append_of_eq expandCols aZi6 aZi7) aZi8) aZi9) aZia) aZib) aZic) aZid) aZie) aZif) aZg8) aZg9) aZga) aZgb) aZgc) aZgd) aZge) aZgf) aZgg) aZgh) aZgi) aZgj) aZgk) aZgl) aZgm) aZgn) aZgo) aZgp) aZgq) aZgr) aZgs) aZgt) aZgu) aZgv) aZgw) aZgx) aZgy) aZgz) aZh0) aZh1) aZh2) aZh3) aZh4) aZh5) aZh6) aZh7) aZh8) aZh9) aZha) aZhb) aZhc) aZhd)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZ1q : enum 4 = aZ3o :=
   ((congrArg enum (show 3+1 = 4 from by decide)).symm).trans
     (enum_succ_eq 3 aZ6g (aZ5r ++ aZ5s ++ aZ5t ++ aZ5u ++ aZ5v ++ aZ5w ++ aZ5x ++ aZ5y ++ aZ5z ++ aZ60 ++ aZ2h ++ aZ2i ++ aZ2j ++ aZ2k ++ aZ2l ++ aZ2m ++ aZ2n ++ aZ2o ++ aZ2p ++ aZ2q ++ aZ2r ++ aZ2s ++ aZ2t ++ aZ2u ++ aZ2v ++ aZ2w ++ aZ2x ++ aZ2y ++ aZ2z ++ aZ30 ++ aZ31 ++ aZ32 ++ aZ33 ++ aZ34 ++ aZ35 ++ aZ36 ++ aZ37 ++ aZ38 ++ aZ39 ++ aZ3a ++ aZ3b ++ aZ3c ++ aZ3d ++ aZ3e ++ aZ3f ++ aZ3g ++ aZ3h ++ aZ3i ++ aZ3j ++ aZ3k ++ aZ3l ++ aZ3m) (aZ1d ++ aZ1e ++ aZ1f ++ aZ1g ++ aZ1h ++ aZ1i ++ aZ1j ++ aZ1k ++ aZ1l ++ aZ1m ++ aZ6 ++ aZ7 ++ aZ8 ++ aZ9 ++ aZa ++ aZb ++ aZc ++ aZd ++ aZe ++ aZf ++ aZg ++ aZh ++ aZi ++ aZj ++ aZk ++ aZl ++ aZm ++ aZn ++ aZo ++ aZp ++ aZq ++ aZr ++ aZs ++ aZt ++ aZu ++ aZv ++ aZw ++ aZx ++ aZy ++ aZz ++ aZ10 ++ aZ11 ++ aZ12 ++ aZ13 ++ aZ14 ++ aZ15 ++ aZ16 ++ aZ17 ++ aZ18 ++ aZ19 ++ aZ1a ++ aZ1b) aZ3o
@@ -5222,474 +3404,286 @@ def startFourChunks : List (List ℕ) := [aZcn, aZco, aZcp, aZcq, aZcr, aZcs, aZ
 
 def startFour : List ℕ := startFourChunks.flatten
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6b : startFour = aZ6e.map transposeCode := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def startFour_eq_map : startFour = (enum 1).map transposeCode := by
   rw [aZ6d]
   exact aZ6b
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12t : ∀ s ∈ aZcn, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12u : ∀ s ∈ aZco, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12v : ∀ s ∈ aZcp, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12w : ∀ s ∈ aZcq, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12x : ∀ s ∈ aZcr, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12y : ∀ s ∈ aZcs, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ12z : ∀ s ∈ aZct, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ130 : ∀ s ∈ aZcu, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ131 : ∀ s ∈ aZcv, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ132 : ∀ s ∈ aZcw, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl7 : ∀ s ∈ aZ8u, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl8 : ∀ s ∈ aZ8v, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZl9 : ∀ s ∈ aZ8w, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZla : ∀ s ∈ aZ8x, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlb : ∀ s ∈ aZ8y, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlc : ∀ s ∈ aZ8z, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZld : ∀ s ∈ aZ90, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZle : ∀ s ∈ aZ91, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlf : ∀ s ∈ aZ92, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlg : ∀ s ∈ aZ93, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlh : ∀ s ∈ aZ94, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZli : ∀ s ∈ aZ95, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlj : ∀ s ∈ aZ96, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlk : ∀ s ∈ aZ97, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZll : ∀ s ∈ aZ98, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlm : ∀ s ∈ aZ99, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZln : ∀ s ∈ aZ9a, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlo : ∀ s ∈ aZ9b, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlp : ∀ s ∈ aZ9c, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlq : ∀ s ∈ aZ9d, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlr : ∀ s ∈ aZ9e, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZls : ∀ s ∈ aZ9f, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlt : ∀ s ∈ aZ9g, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlu : ∀ s ∈ aZ9h, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlv : ∀ s ∈ aZ9i, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlw : ∀ s ∈ aZ9j, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlx : ∀ s ∈ aZ9k, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZly : ∀ s ∈ aZ9l, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZlz : ∀ s ∈ aZ9m, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm0 : ∀ s ∈ aZ9n, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm1 : ∀ s ∈ aZ9o, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm2 : ∀ s ∈ aZ9p, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm3 : ∀ s ∈ aZ9q, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm4 : ∀ s ∈ aZ9r, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm5 : ∀ s ∈ aZ9s, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm6 : ∀ s ∈ aZ9t, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm7 : ∀ s ∈ aZ9u, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm8 : ∀ s ∈ aZ9v, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZm9 : ∀ s ∈ aZ9w, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZma : ∀ s ∈ aZ9x, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmb : ∀ s ∈ aZ9y, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmc : ∀ s ∈ aZ9z, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmd : ∀ s ∈ aZa0, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZme : ∀ s ∈ aZa1, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmf : ∀ s ∈ aZa2, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmg : ∀ s ∈ aZa3, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmh : ∀ s ∈ aZa4, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmi : ∀ s ∈ aZa5, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmj : ∀ s ∈ aZa6, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmk : ∀ s ∈ aZa7, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZml : ∀ s ∈ aZa8, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmm : ∀ s ∈ aZa9, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmn : ∀ s ∈ aZaa, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmo : ∀ s ∈ aZab, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmp : ∀ s ∈ aZac, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmq : ∀ s ∈ aZad, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmr : ∀ s ∈ aZae, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZms : ∀ s ∈ aZaf, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmt : ∀ s ∈ aZag, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmu : ∀ s ∈ aZah, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmv : ∀ s ∈ aZai, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmw : ∀ s ∈ aZaj, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmx : ∀ s ∈ aZak, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmy : ∀ s ∈ aZal, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZmz : ∀ s ∈ aZam, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn0 : ∀ s ∈ aZan, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn1 : ∀ s ∈ aZao, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn2 : ∀ s ∈ aZap, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn3 : ∀ s ∈ aZaq, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn4 : ∀ s ∈ aZar, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn5 : ∀ s ∈ aZas, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn6 : ∀ s ∈ aZat, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn7 : ∀ s ∈ aZau, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn8 : ∀ s ∈ aZav, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZn9 : ∀ s ∈ aZaw, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZna : ∀ s ∈ aZax, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnb : ∀ s ∈ aZay, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnc : ∀ s ∈ aZaz, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnd : ∀ s ∈ aZb0, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZne : ∀ s ∈ aZb1, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZnf : ∀ s ∈ aZb2, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem startFour_next : ∀ s ∈ startFour, ∀ d : Fin 81,
     step4 s d.val = (rawNextFour s).contains d.val := by
   have hchunks : ∀ cs ∈ startFourChunks, ∀ s ∈ cs, ∀ d : Fin 81,
@@ -5713,8 +3707,6 @@ def aZ15n : List ℕ := AZ0.codes 45 0 0x2c09b6f8039d8754703c75f1d0caf53eccaf53e
 def aZ12q : List ℕ := aZ15m ++ aZ15n
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZb3 : enumFour 1 = aZ12q := by
   change (startFour.flatMap fun s => (nextFour (s % 531441)).map (fun d => 81*s+d)) = aZ12q
   decide +kernel
@@ -5730,8 +3722,6 @@ def aZ15r : List ℕ := AZ0.codes 17 0 0x6ab4604a98122d8cd5ae829fe2cf3dc0f7f3aba
 def aZ16p : List ℕ := aZ15o ++ aZ15p ++ aZ15q ++ aZ15r
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZb4 : enumFour 2 = aZ16p := by
   rw [enumFour, aZb3]
   decide +kernel
@@ -5763,8 +3753,6 @@ def aZ123 : List ℕ := [184665466160, 7060738412, 282429536480]
 def aZ16q : List ℕ := aZ15s ++ aZ15t ++ aZ15u ++ aZ15v ++ aZ15w ++ aZ15x ++ aZ15y ++ aZ15z ++ aZ160 ++ aZ161 ++ aZ122 ++ aZ123
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZb5 : enumFour 3 = aZ16q := by
   rw [enumFour, aZb4]
   decide +kernel
@@ -5814,8 +3802,6 @@ def aZ12e : List ℕ := AZ0.codes 57 0 0x2a4ca8906be0881b16bfdcf449d60f35e8b377d
 def aZjy : List ℕ := aZ162 ++ aZ163 ++ aZ164 ++ aZ165 ++ aZ166 ++ aZ167 ++ aZ168 ++ aZ169 ++ aZ16a ++ aZ16b ++ aZ124 ++ aZ125 ++ aZ126 ++ aZ127 ++ aZ128 ++ aZ129 ++ aZ12a ++ aZ12b ++ aZ12c ++ aZ12d ++ aZ12e
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZb6 : enumFour 4 = aZjy := by
   rw [enumFour, aZb5]
   decide +kernel
@@ -5827,8 +3813,6 @@ namespace AZ2
 open AZ3
 
 /- The base enumeration follows from the checked transpose map and horizontal completeness. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem startFour_mem_of_cert
     (hStartEq : startFour = (enum 1).map transposeCode)
     (hEnum : ∀ q, q ∈ enum 1 ↔ ValidCode 1 q)
@@ -5843,8 +3827,6 @@ theorem startFour_mem_of_cert
     exact ⟨q, (hEnum q).mpr hq, heq⟩
 
 /- Every valid prefix ends in a vertically commuting three-column window. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem validFour_tail_vok (k x : ℕ) (hx : ValidFourCode k x) :
     vok (x % 531441) := by
   cases k with
@@ -5858,8 +3840,6 @@ theorem validFour_tail_vok (k x : ℕ) (hx : ValidFourCode k x) :
           x % 531441 := by omega
       simpa only [hm] using hstep.1
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextFour_good (s : ℕ) :
     (nextFour s).Nodup ∧ ∀ d ∈ nextFour s, d < 81 := by
   constructor
@@ -5869,8 +3849,6 @@ theorem nextFour_good (s : ℕ) :
       (List.mem_filter.mp hd).2
 
 /- Only vertically admissible prefixes need a finite next-column certificate. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextFour_mem_of_cert
     (hStart : ∀ x, x ∈ startFour ↔ ValidFourCode 0 x)
     (hNext : ∀ s ∈ startFour, ∀ d : Fin 81,
@@ -5894,8 +3872,6 @@ theorem nextFour_mem_of_cert
     have hm : d ∈ rawNextFour s := by simpa using hstep
     simpa [nextFour] using And.intro hm hd
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enumFour_mem_of_cert
     (hStart : ∀ x, x ∈ startFour ↔ ValidFourCode 0 x)
     (hNext : ∀ s ∈ startFour, ∀ d : Fin 81,
@@ -5923,8 +3899,6 @@ theorem enumFour_mem_of_cert
               ⟨Nat.mod_lt _ (by decide), hstep⟩
         · omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem validFourCode_bound (k x : ℕ) (hx : ValidFourCode k x) :
     x < 81 ^ (k + 3) := by
   induction k generalizing x with
@@ -5937,8 +3911,6 @@ theorem validFourCode_bound (k x : ℕ) (hx : ValidFourCode k x) :
       rw [hk, Nat.pow_succ]
       omega
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enumFour_bound_of_cert
     (hStart : ∀ x, x ∈ startFour ↔ ValidFourCode 0 x)
     (hNext : ∀ s ∈ startFour, ∀ d : Fin 81,
@@ -5952,24 +3924,16 @@ namespace AZ2
 
 open AZ3
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem startFour_mem (x : ℕ) : x ∈ startFour ↔ ValidFourCode 0 x :=
   startFour_mem_of_cert startFour_eq_map (fun q => enum_mem 1 q) validFour_zero_iff x
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem nextFour_mem (s d : ℕ) (hs : s < 531441) (hv : vok s) :
     d ∈ nextFour s ↔ d < 81 ∧ step4 s d :=
   nextFour_mem_of_cert startFour_mem startFour_next s d hs hv
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enumFour_mem (k x : ℕ) : x ∈ enumFour k ↔ ValidFourCode k x :=
   enumFour_mem_of_cert startFour_mem startFour_next k x
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem enumFour_bound (k x : ℕ) (hx : x ∈ enumFour k) : x < 81 ^ (k + 3) :=
   enumFour_bound_of_cert startFour_mem startFour_next k x hx
 
@@ -5988,8 +3952,6 @@ def mergeCodes : ℕ → List ℕ → List ℕ → List ℕ
       if x ≤ y then x :: mergeCodes fuel xs (y :: ys)
       else y :: mergeCodes fuel (x :: xs) ys
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem mem_mergeCodes (fuel : ℕ) (xs ys : List ℕ) (q : ℕ) :
     q ∈ mergeCodes fuel xs ys ↔ q ∈ xs ∨ q ∈ ys := by
   induction fuel generalizing xs ys with
@@ -6015,8 +3977,6 @@ def sortCodes : ℕ → List ℕ → List ℕ
         (sortCodes fuel (xs.take (xs.length / 2)))
         (sortCodes fuel (xs.drop (xs.length / 2)))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem mem_sortCodes (fuel : ℕ) (xs : List ℕ) (q : ℕ) :
     q ∈ sortCodes fuel xs ↔ q ∈ xs := by
   induction fuel generalizing xs with
@@ -6026,8 +3986,6 @@ theorem mem_sortCodes (fuel : ℕ) (xs : List ℕ) (q : ℕ) :
       rw [← List.mem_append, List.take_append_drop]
 
 /- A sorted-list certificate transports the complete semantic enumeration. -/
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem mem_of_sorted_enum (edges states : List ℕ)
     (enumeration : ℕ → List ℕ) (valid : ℕ → ℕ → Prop) (fuel k : ℕ)
     (hsort : sortCodes fuel edges = sortCodes fuel states)
@@ -6041,26 +3999,18 @@ theorem mem_of_sorted_enum (edges states : List ℕ)
     _ ↔ q ∈ enumeration k := by rw [henum]
     _ ↔ valid k q := hmem q
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem bound_of_mem_certificate (edges : List ℕ) (valid : ℕ → Prop) (bound : ℕ)
     (hmem : ∀ q, q ∈ edges ↔ valid q)
     (hbound : ∀ q, valid q → q < bound) (q : ℕ) (hq : q ∈ edges) : q < bound :=
   hbound q ((hmem q).mp hq)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def edgeCodes_sorted : sortCodes 12 edgeCodes = sortCodes 12 aZjy :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem edgeCodes_mem (q : ℕ) : q ∈ edgeCodes ↔ ValidFourCode 4 q :=
   mem_of_sorted_enum edgeCodes aZjy enumFour ValidFourCode 12 4
     edgeCodes_sorted aZb6 (enumFour_mem 4) q
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem edgeCodes_bound (q : ℕ) (hq : q ∈ edgeCodes) : q < 81 ^ 7 :=
   bound_of_mem_certificate edgeCodes (ValidFourCode 4) (81 ^ 7)
     edgeCodes_mem (validFourCode_bound 4) q hq
@@ -6073,16 +4023,12 @@ namespace AZ1n
 
 open AZ3 AZ4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem countP_labels (xs : List ℕ) (labels : List (Fin 32))
     (h : xs.map classOf = labels) (c : Fin 32) :
     xs.countP (fun x => classOf x == c) = labels.countP (fun x => x == c) := by
   simpa only [List.countP_map, Function.comp_def] using
     congrArg (fun ys : List (Fin 32) => ys.countP (fun y => y == c)) h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem countP_append_cert {xs ys : List ℕ} {a b : ℕ} (c : Fin 32)
     (hx : xs.countP (fun x => classOf x == c) = a)
     (hy : ys.countP (fun x => classOf x == c) = b) :
@@ -6093,19 +4039,13 @@ def aZea : List (Fin 32) := (AZ0.codes 182 0 0xc40006400000000000000000000000000
 
 def aZ61 : List ℕ := AZ0.codes 32 0 0x50c0058c0204200000058c4680fa40000000000000007ec1fc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZeb : aZ1d.map classOf = aZea :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8k : ∀ c : Fin 32,
     aZea.countP (fun x => x == c) = aZ61.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjm (c : Fin 32) :
     aZ1d.countP (fun s => classOf s == c) = aZ61.getD c.val 0 :=
   (countP_labels _ _ aZeb c).trans (aZ8k c)
@@ -6114,19 +4054,13 @@ def aZec : List (Fin 32) := (AZ0.codes 291 0 0x380000000002009960000000000401334
 
 def aZ62 : List ℕ := AZ0.codes 32 0 0x2c6050c00000000000000143000000000000000b2e901840fe43fa
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZed : aZ1e.map classOf = aZec :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8l : ∀ c : Fin 32,
     aZec.countP (fun x => x == c) = aZ62.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjn (c : Fin 32) :
     aZ1e.countP (fun s => classOf s == c) = aZ62.getD c.val 0 :=
   (countP_labels _ _ aZed c).trans (aZ8l c)
@@ -6135,19 +4069,13 @@ def aZee : List (Fin 32) := (AZ0.codes 102 0 0x5aa000000000000000000000000000000
 
 def aZ63 : List ℕ := AZ0.codes 32 0 0x41000000000000000000000000000000008d2000594166
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZef : aZ1f.map classOf = aZee :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8m : ∀ c : Fin 32,
     aZee.countP (fun x => x == c) = aZ63.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjo (c : Fin 32) :
     aZ1f.countP (fun s => classOf s == c) = aZ63.getD c.val 0 :=
   (countP_labels _ _ aZef c).trans (aZ8m c)
@@ -6156,19 +4084,13 @@ def aZeg : List (Fin 32) := (AZ0.codes 196 0 0x370001c00000000000000000000000000
 
 def aZ64 : List ℕ := AZ0.codes 32 0 0x16300000000000000000000000000000000000000000000000bec2fc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZeh : aZ1g.map classOf = aZeg :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8n : ∀ c : Fin 32,
     aZeg.countP (fun x => x == c) = aZ64.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjp (c : Fin 32) :
     aZ1g.countP (fun s => classOf s == c) = aZ64.getD c.val 0 :=
   (countP_labels _ _ aZeh c).trans (aZ8n c)
@@ -6177,19 +4099,13 @@ def aZei : List (Fin 32) := (AZ0.codes 346 0 0x600000000000000000000000000000000
 
 def aZ65 : List ℕ := AZ0.codes 32 0 0xa180000000000000000000143000000000000000b2e01004133c4d0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZej : aZ1h.map classOf = aZei :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8o : ∀ c : Fin 32,
     aZei.countP (fun x => x == c) = aZ65.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjq (c : Fin 32) :
     aZ1h.countP (fun s => classOf s == c) = aZ65.getD c.val 0 :=
   (countP_labels _ _ aZej c).trans (aZ8o c)
@@ -6198,19 +4114,13 @@ def aZek : List (Fin 32) := (AZ0.codes 162 0 418366390984209596416).map (fun x =
 
 def aZ66 : List ℕ := AZ0.codes 32 0 0x4100000000000000000000000000000000000000b042c2
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZel : aZ1i.map classOf = aZek :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8p : ∀ c : Fin 32,
     aZek.countP (fun x => x == c) = aZ66.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjr (c : Fin 32) :
     aZ1i.countP (fun s => classOf s == c) = aZ66.getD c.val 0 :=
   (countP_labels _ _ aZel c).trans (aZ8p c)
@@ -6219,19 +4129,13 @@ def aZem : List (Fin 32) := (AZ0.codes 318 0 0x370001c00000000000000000000000000
 
 def aZ67 : List ℕ := AZ0.codes 32 0 0x224800000000000000000000000000000000000000000000013a44ea
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZen : aZ1j.map classOf = aZem :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8q : ∀ c : Fin 32,
     aZem.countP (fun x => x == c) = aZ67.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjs (c : Fin 32) :
     aZ1j.countP (fun s => classOf s == c) = aZ67.getD c.val 0 :=
   (countP_labels _ _ aZen c).trans (aZ8q c)
@@ -6240,19 +4144,13 @@ def aZeo : List (Fin 32) := (AZ0.codes 156 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ68 : List ℕ := AZ0.codes 32 0 10338936
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZep : aZ1k.map classOf = aZeo :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8r : ∀ c : Fin 32,
     aZeo.countP (fun x => x == c) = aZ68.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjt (c : Fin 32) :
     aZ1k.countP (fun s => classOf s == c) = aZ68.getD c.val 0 :=
   (countP_labels _ _ aZep c).trans (aZ8r c)
@@ -6261,19 +4159,13 @@ def aZeq : List (Fin 32) := (AZ0.codes 324 0 0x720003a000000000000000001c8000e80
 
 def aZ69 : List ℕ := AZ0.codes 32 0 0xb1800000000000000000000a180000000000000d5b0000000013044c2
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZer : aZ1l.map classOf = aZeq :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8s : ∀ c : Fin 32,
     aZeq.countP (fun x => x == c) = aZ69.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZju (c : Fin 32) :
     aZ1l.countP (fun s => classOf s == c) = aZ69.getD c.val 0 :=
   (countP_labels _ _ aZer c).trans (aZ8s c)
@@ -6282,19 +4174,13 @@ def aZes : List (Fin 32) := (AZ0.codes 141 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ6a : List ℕ := AZ0.codes 32 0 9847386
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZet : aZ1m.map classOf = aZes :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ8t : ∀ c : Fin 32,
     aZes.countP (fun x => x == c) = aZ6a.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjv (c : Fin 32) :
     aZ1m.countP (fun s => classOf s == c) = aZ6a.getD c.val 0 :=
   (countP_labels _ _ aZet c).trans (aZ8t c)
@@ -6303,19 +4189,13 @@ def aZbh : List (Fin 32) := (AZ0.codes 138 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ3p : List ℕ := AZ0.codes 32 0 9749076
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd0 : aZ6.map classOf = aZbh :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6j : ∀ c : Fin 32,
     aZbh.countP (fun x => x == c) = aZ3p.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZig (c : Fin 32) :
     aZ6.countP (fun s => classOf s == c) = aZ3p.getD c.val 0 :=
   (countP_labels _ _ aZd0 c).trans (aZ6j c)
@@ -6324,19 +4204,13 @@ def aZbi : List (Fin 32) := (AZ0.codes 247 0 0x3d7c00000000000000000000000000000
 
 def aZ3q : List ℕ := AZ0.codes 32 0 0x10000000000000000000000000000000000000000000000000000fac3ec
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd1 : aZ7.map classOf = aZbi :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6k : ∀ c : Fin 32,
     aZbi.countP (fun x => x == c) = aZ3q.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZih (c : Fin 32) :
     aZ7.countP (fun s => classOf s == c) = aZ3q.getD c.val 0 :=
   (countP_labels _ _ aZd1 c).trans (aZ6k c)
@@ -6345,19 +4219,13 @@ def aZbj : List (Fin 32) := (AZ0.codes 237 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ3r : List ℕ := AZ0.codes 32 0 16139226
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd2 : aZ8.map classOf = aZbj :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6l : ∀ c : Fin 32,
     aZbj.countP (fun x => x == c) = aZ3r.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZii (c : Fin 32) :
     aZ8.countP (fun s => classOf s == c) = aZ3r.getD c.val 0 :=
   (countP_labels _ _ aZd2 c).trans (aZ6l c)
@@ -6366,19 +4234,13 @@ def aZbk : List (Fin 32) := (AZ0.codes 262 0 0x3d7c00000000000000000000000000000
 
 def aZ3s : List ℕ := AZ0.codes 32 0 0x1000000000000000000000000000000000000000000000000000112444a
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd3 : aZ9.map classOf = aZbk :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6m : ∀ c : Fin 32,
     aZbk.countP (fun x => x == c) = aZ3s.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZij (c : Fin 32) :
     aZ9.countP (fun s => classOf s == c) = aZ3s.getD c.val 0 :=
   (countP_labels _ _ aZd3 c).trans (aZ6m c)
@@ -6387,19 +4249,13 @@ def aZbl : List (Fin 32) := (AZ0.codes 160 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ3t : List ℕ := AZ0.codes 32 0 10470080
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd4 : aZa.map classOf = aZbl :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6n : ∀ c : Fin 32,
     aZbl.countP (fun x => x == c) = aZ3t.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZik (c : Fin 32) :
     aZa.countP (fun s => classOf s == c) = aZ3t.getD c.val 0 :=
   (countP_labels _ _ aZd4 c).trans (aZ6n c)
@@ -6408,19 +4264,13 @@ def aZbm : List (Fin 32) := (AZ0.codes 237 0 0xe40007400000000000000000390001d00
 
 def aZ3u : List ℕ := AZ0.codes 32 0 0xb1800000000000000000000a180000000000000d5b000000000d4c354
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd5 : aZb.map classOf = aZbm :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6o : ∀ c : Fin 32,
     aZbm.countP (fun x => x == c) = aZ3u.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZil (c : Fin 32) :
     aZb.countP (fun s => classOf s == c) = aZ3u.getD c.val 0 :=
   (countP_labels _ _ aZd5 c).trans (aZ6o c)
@@ -6429,19 +4279,13 @@ def aZbn : List (Fin 32) := (AZ0.codes 123 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ3v : List ℕ := AZ0.codes 32 0 8208886
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd6 : aZc.map classOf = aZbn :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6p : ∀ c : Fin 32,
     aZbn.countP (fun x => x == c) = aZ3v.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZim (c : Fin 32) :
     aZc.countP (fun s => classOf s == c) = aZ3v.getD c.val 0 :=
   (countP_labels _ _ aZd6 c).trans (aZ6p c)
@@ -6450,19 +4294,13 @@ def aZbo : List (Fin 32) := (AZ0.codes 311 0 0x3d7c00000000000000000000000000000
 
 def aZ3w : List ℕ := AZ0.codes 32 0 0x100000000000000000000000000000000000000000000000000013ac4ec
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd7 : aZd.map classOf = aZbo :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6q : ∀ c : Fin 32,
     aZbo.countP (fun x => x == c) = aZ3w.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZin (c : Fin 32) :
     aZd.countP (fun s => classOf s == c) = aZ3w.getD c.val 0 :=
   (countP_labels _ _ aZd7 c).trans (aZ6q c)
@@ -6471,19 +4309,13 @@ def aZbp : List (Fin 32) := (AZ0.codes 159 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ3x : List ℕ := AZ0.codes 32 0 10437246
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd8 : aZe.map classOf = aZbp :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6r : ∀ c : Fin 32,
     aZbp.countP (fun x => x == c) = aZ3x.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZio (c : Fin 32) :
     aZe.countP (fun s => classOf s == c) = aZ3x.getD c.val 0 :=
   (countP_labels _ _ aZd8 c).trans (aZ6r c)
@@ -6492,19 +4324,13 @@ def aZbq : List (Fin 32) := (AZ0.codes 247 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ3y : List ℕ := AZ0.codes 32 0 16466926
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZd9 : aZf.map classOf = aZbq :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6s : ∀ c : Fin 32,
     aZbq.countP (fun x => x == c) = aZ3y.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZip (c : Fin 32) :
     aZf.countP (fun s => classOf s == c) = aZ3y.getD c.val 0 :=
   (countP_labels _ _ aZd9 c).trans (aZ6s c)
@@ -6513,19 +4339,13 @@ def aZbr : List (Fin 32) := (AZ0.codes 158 0 0x100000000000000000000000000000000
 
 def aZ3z : List ℕ := AZ0.codes 32 0 0x400000000000000000000a18000002c600000c0c303200000000000076c1dc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZda : aZg.map classOf = aZbr :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6t : ∀ c : Fin 32,
     aZbr.countP (fun x => x == c) = aZ3z.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZiq (c : Fin 32) :
     aZg.countP (fun s => classOf s == c) = aZ3z.getD c.val 0 :=
   (countP_labels _ _ aZda c).trans (aZ6t c)
@@ -6534,19 +4354,13 @@ def aZbs : List (Fin 32) := (AZ0.codes 326 0 8915832243113532562866236).map (fun
 
 def aZ40 : List ℕ := AZ0.codes 32 0 0x58c000000000000000000000000000000000000000000000000013fc540
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdb : aZh.map classOf = aZbs :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6u : ∀ c : Fin 32,
     aZbs.countP (fun x => x == c) = aZ40.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZir (c : Fin 32) :
     aZh.countP (fun s => classOf s == c) = aZ40.getD c.val 0 :=
   (countP_labels _ _ aZdb c).trans (aZ6u c)
@@ -6555,19 +4369,13 @@ def aZbt : List (Fin 32) := (AZ0.codes 123 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ41 : List ℕ := AZ0.codes 32 0 8208886
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdc : aZi.map classOf = aZbt :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6v : ∀ c : Fin 32,
     aZbt.countP (fun x => x == c) = aZ41.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZis (c : Fin 32) :
     aZi.countP (fun s => classOf s == c) = aZ41.getD c.val 0 :=
   (countP_labels _ _ aZdc c).trans (aZ6v c)
@@ -6576,19 +4384,13 @@ def aZbu : List (Fin 32) := (AZ0.codes 355 0 0x3d7c00000000000000000000000000000
 
 def aZ42 : List ℕ := AZ0.codes 32 0 0x1000000000000000000000000000000000000000000000000000170c5c4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdd : aZj.map classOf = aZbu :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6w : ∀ c : Fin 32,
     aZbu.countP (fun x => x == c) = aZ42.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZit (c : Fin 32) :
     aZj.countP (fun s => classOf s == c) = aZ42.getD c.val 0 :=
   (countP_labels _ _ aZdd c).trans (aZ6w c)
@@ -6597,19 +4399,13 @@ def aZbv : List (Fin 32) := (AZ0.codes 242 0 0xf5f000000000000000000000000000000
 
 def aZ43 : List ℕ := AZ0.codes 32 0 0x10000000000000000000000000000000000000000000000000000f843e2
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZde : aZk.map classOf = aZbv :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6x : ∀ c : Fin 32,
     aZbv.countP (fun x => x == c) = aZ43.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZiu (c : Fin 32) :
     aZk.countP (fun s => classOf s == c) = aZ43.getD c.val 0 :=
   (countP_labels _ _ aZde c).trans (aZ6x c)
@@ -6618,19 +4414,13 @@ def aZbw : List (Fin 32) := (AZ0.codes 218 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ44 : List ℕ := AZ0.codes 32 0 14467956
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdf : aZl.map classOf = aZbw :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6y : ∀ c : Fin 32,
     aZbw.countP (fun x => x == c) = aZ44.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZiv (c : Fin 32) :
     aZl.countP (fun s => classOf s == c) = aZ44.getD c.val 0 :=
   (countP_labels _ _ aZdf c).trans (aZ6y c)
@@ -6639,19 +4429,13 @@ def aZbx : List (Fin 32) := (AZ0.codes 322 0 0x2f000000000180285a00000000030050e
 
 def aZ45 : List ℕ := AZ0.codes 32 0 0x3000000000469000b18000050c00000000000000cda000000005111c44e
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdg : aZm.map classOf = aZbx :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ6z : ∀ c : Fin 32,
     aZbx.countP (fun x => x == c) = aZ45.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZiw (c : Fin 32) :
     aZm.countP (fun s => classOf s == c) = aZ45.getD c.val 0 :=
   (countP_labels _ _ aZdg c).trans (aZ6z c)
@@ -6660,19 +4444,13 @@ def aZby : List (Fin 32) := (AZ0.codes 132 0 0xcc0000000000000000000000000000034
 
 def aZ46 : List ℕ := AZ0.codes 32 0 0x11a4000000000000000000000000000000000000000000078c1e4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdh : aZn.map classOf = aZby :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ70 : ∀ c : Fin 32,
     aZby.countP (fun x => x == c) = aZ46.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZix (c : Fin 32) :
     aZn.countP (fun s => classOf s == c) = aZ46.getD c.val 0 :=
   (countP_labels _ _ aZdh c).trans (aZ70 c)
@@ -6681,19 +4459,13 @@ def aZbz : List (Fin 32) := (AZ0.codes 371 0 0x1ebe00000000000000000000000000000
 
 def aZ47 : List ℕ := AZ0.codes 32 0 0x1000000000000000000000000000000000000000000000000000178c5e4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdi : aZo.map classOf = aZbz :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ71 : ∀ c : Fin 32,
     aZbz.countP (fun x => x == c) = aZ47.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZiy (c : Fin 32) :
     aZo.countP (fun s => classOf s == c) = aZ47.getD c.val 0 :=
   (countP_labels _ _ aZdi c).trans (aZ71 c)
@@ -6702,19 +4474,13 @@ def aZc0 : List (Fin 32) := (AZ0.codes 132 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ48 : List ℕ := AZ0.codes 32 0 9552456
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdj : aZp.map classOf = aZc0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ72 : ∀ c : Fin 32,
     aZc0.countP (fun x => x == c) = aZ48.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZiz (c : Fin 32) :
     aZp.countP (fun s => classOf s == c) = aZ48.getD c.val 0 :=
   (countP_labels _ _ aZdj c).trans (aZ72 c)
@@ -6723,19 +4489,13 @@ def aZc1 : List (Fin 32) := (AZ0.codes 366 0 0x7af800000000000000000000000000000
 
 def aZ49 : List ℕ := AZ0.codes 32 0 0x100000000000000000000000000000000000000000000000000017645da
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdk : aZq.map classOf = aZc1 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ73 : ∀ c : Fin 32,
     aZc1.countP (fun x => x == c) = aZ49.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj0 (c : Fin 32) :
     aZq.countP (fun s => classOf s == c) = aZ49.getD c.val 0 :=
   (countP_labels _ _ aZdk c).trans (aZ73 c)
@@ -6744,19 +4504,13 @@ def aZc2 : List (Fin 32) := (AZ0.codes 133 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4a : List ℕ := AZ0.codes 32 0 9585226
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdl : aZr.map classOf = aZc2 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ74 : ∀ c : Fin 32,
     aZc2.countP (fun x => x == c) = aZ4a.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj1 (c : Fin 32) :
     aZr.countP (fun s => classOf s == c) = aZ4a.getD c.val 0 :=
   (countP_labels _ _ aZdl c).trans (aZ74 c)
@@ -6765,19 +4519,13 @@ def aZc3 : List (Fin 32) := (AZ0.codes 221 0 0xf5f000000000000000000000000000000
 
 def aZ4b : List ℕ := AZ0.codes 32 0 0x1000000000000000000000050c00000000000000cda0000000000bf42fe
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdm : aZs.map classOf = aZc3 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ75 : ∀ c : Fin 32,
     aZc3.countP (fun x => x == c) = aZ4b.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj2 (c : Fin 32) :
     aZs.countP (fun s => classOf s == c) = aZ4b.getD c.val 0 :=
   (countP_labels _ _ aZdm c).trans (aZ75 c)
@@ -6786,19 +4534,13 @@ def aZc4 : List (Fin 32) := (AZ0.codes 342 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4c : List ℕ := AZ0.codes 32 0 22725996
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdn : aZt.map classOf = aZc4 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ76 : ∀ c : Fin 32,
     aZc4.countP (fun x => x == c) = aZ4c.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj3 (c : Fin 32) :
     aZt.countP (fun s => classOf s == c) = aZ4c.getD c.val 0 :=
   (countP_labels _ _ aZdn c).trans (aZ76 c)
@@ -6807,19 +4549,13 @@ def aZc5 : List (Fin 32) := (AZ0.codes 158 0 0x3d7c00000000000000000000000000000
 
 def aZ4d : List ℕ := AZ0.codes 32 0 0x100000000000000000000000000000000000000000000000000009e427a
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdo : aZu.map classOf = aZc5 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ77 : ∀ c : Fin 32,
     aZc5.countP (fun x => x == c) = aZ4d.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj4 (c : Fin 32) :
     aZu.countP (fun s => classOf s == c) = aZ4d.getD c.val 0 :=
   (countP_labels _ _ aZdo c).trans (aZ77 c)
@@ -6828,19 +4564,13 @@ def aZc6 : List (Fin 32) := (AZ0.codes 317 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4e : List ℕ := AZ0.codes 32 0 20858106
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdp : aZv.map classOf = aZc6 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ78 : ∀ c : Fin 32,
     aZc6.countP (fun x => x == c) = aZ4e.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj5 (c : Fin 32) :
     aZv.countP (fun s => classOf s == c) = aZ4e.getD c.val 0 :=
   (countP_labels _ _ aZdp c).trans (aZ78 c)
@@ -6849,19 +4579,13 @@ def aZc7 : List (Fin 32) := (AZ0.codes 156 0 0x1e00000003b0001600000000000000000
 
 def aZ4f : List ℕ := AZ0.codes 32 0 0x1230000000000000000000a18000002c600000c0c303200000000000072c1cc
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdq : aZw.map classOf = aZc7 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ79 : ∀ c : Fin 32,
     aZc7.countP (fun x => x == c) = aZ4f.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj6 (c : Fin 32) :
     aZw.countP (fun s => classOf s == c) = aZ4f.getD c.val 0 :=
   (countP_labels _ _ aZdq c).trans (aZ79 c)
@@ -6870,19 +4594,13 @@ def aZc8 : List (Fin 32) := (AZ0.codes 328 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4g : List ℕ := AZ0.codes 32 0 22267216
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdr : aZx.map classOf = aZc8 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7a : ∀ c : Fin 32,
     aZc8.countP (fun x => x == c) = aZ4g.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj7 (c : Fin 32) :
     aZx.countP (fun s => classOf s == c) = aZ4g.getD c.val 0 :=
   (countP_labels _ _ aZdr c).trans (aZ7a c)
@@ -6891,19 +4609,13 @@ def aZc9 : List (Fin 32) := (AZ0.codes 241 0 0xf5f000000000000000000000000000000
 
 def aZ4h : List ℕ := AZ0.codes 32 0 0x10000000000000000000000000000000000000000000000000000f7c3e0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZds : aZy.map classOf = aZc9 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7b : ∀ c : Fin 32,
     aZc9.countP (fun x => x == c) = aZ4h.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj8 (c : Fin 32) :
     aZy.countP (fun s => classOf s == c) = aZ4h.getD c.val 0 :=
   (countP_labels _ _ aZds c).trans (aZ7b c)
@@ -6912,19 +4624,13 @@ def aZca : List (Fin 32) := (AZ0.codes 219 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4i : List ℕ := AZ0.codes 32 0 14500726
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdt : aZz.map classOf = aZca :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7c : ∀ c : Fin 32,
     aZca.countP (fun x => x == c) = aZ4i.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZj9 (c : Fin 32) :
     aZz.countP (fun s => classOf s == c) = aZ4i.getD c.val 0 :=
   (countP_labels _ _ aZdt c).trans (aZ7c c)
@@ -6933,19 +4639,13 @@ def aZcb : List (Fin 32) := (AZ0.codes 341 0 0xf5f000000000000000000000000000000
 
 def aZ4j : List ℕ := AZ0.codes 32 0 0x1000000000000000000000000000000000000000000000000000159c568
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdu : aZ10.map classOf = aZcb :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7d : ∀ c : Fin 32,
     aZcb.countP (fun x => x == c) = aZ4j.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZja (c : Fin 32) :
     aZ10.countP (fun s => classOf s == c) = aZ4j.getD c.val 0 :=
   (countP_labels _ _ aZdu c).trans (aZ7d c)
@@ -6954,19 +4654,13 @@ def aZcc : List (Fin 32) := (AZ0.codes 126 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4k : List ℕ := AZ0.codes 32 0 8307196
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdv : aZ11.map classOf = aZcc :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7e : ∀ c : Fin 32,
     aZcc.countP (fun x => x == c) = aZ4k.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjb (c : Fin 32) :
     aZ11.countP (fun s => classOf s == c) = aZ4k.getD c.val 0 :=
   (countP_labels _ _ aZdv c).trans (aZ7e c)
@@ -6975,19 +4669,13 @@ def aZcd : List (Fin 32) := (AZ0.codes 327 0 0x3d7c00000000000000000000000000000
 
 def aZ4l : List ℕ := AZ0.codes 32 0 0x1000000000000000000000050c00000000000000cda00000000013444d2
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdw : aZ12.map classOf = aZcd :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7f : ∀ c : Fin 32,
     aZcd.countP (fun x => x == c) = aZ4l.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjc (c : Fin 32) :
     aZ12.countP (fun s => classOf s == c) = aZ4l.getD c.val 0 :=
   (countP_labels _ _ aZdw c).trans (aZ7f c)
@@ -6996,19 +4684,13 @@ def aZce : List (Fin 32) := (AZ0.codes 213 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4m : List ℕ := AZ0.codes 32 0 14304106
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdx : aZ13.map classOf = aZce :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7g : ∀ c : Fin 32,
     aZce.countP (fun x => x == c) = aZ4m.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjd (c : Fin 32) :
     aZ13.countP (fun s => classOf s == c) = aZ4m.getD c.val 0 :=
   (countP_labels _ _ aZdx c).trans (aZ7g c)
@@ -7017,19 +4699,13 @@ def aZcf : List (Fin 32) := (AZ0.codes 246 0 0x3d7c00000000000000000000000000000
 
 def aZ4n : List ℕ := AZ0.codes 32 0 0x10000000000000000000000000000000000000000000000000000fa43ea
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdy : aZ14.map classOf = aZcf :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7h : ∀ c : Fin 32,
     aZcf.countP (fun x => x == c) = aZ4n.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZje (c : Fin 32) :
     aZ14.countP (fun s => classOf s == c) = aZ4n.getD c.val 0 :=
   (countP_labels _ _ aZdy c).trans (aZ7h c)
@@ -7038,19 +4714,13 @@ def aZcg : List (Fin 32) := (AZ0.codes 368 0 0x3d7c00000000000000000000000000000
 
 def aZ4o : List ℕ := AZ0.codes 32 0 0x100000000000000000000000000000000000000000000000000017745de
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZdz : aZ15.map classOf = aZcg :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7i : ∀ c : Fin 32,
     aZcg.countP (fun x => x == c) = aZ4o.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjf (c : Fin 32) :
     aZ15.countP (fun s => classOf s == c) = aZ4o.getD c.val 0 :=
   (countP_labels _ _ aZdz c).trans (aZ7i c)
@@ -7059,19 +4729,13 @@ def aZch : List (Fin 32) := (AZ0.codes 125 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4p : List ℕ := AZ0.codes 32 0 8274426
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZe0 : aZ16.map classOf = aZch :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7j : ∀ c : Fin 32,
     aZch.countP (fun x => x == c) = aZ4p.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjg (c : Fin 32) :
     aZ16.countP (fun s => classOf s == c) = aZ4p.getD c.val 0 :=
   (countP_labels _ _ aZe0 c).trans (aZ7j c)
@@ -7080,19 +4744,13 @@ def aZci : List (Fin 32) := (AZ0.codes 326 0 0x3d7c00000000000000000000000000000
 
 def aZ4q : List ℕ := AZ0.codes 32 0 0x1000000000000000000000050c00000000000000cda000000000133c4d0
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZe1 : aZ17.map classOf = aZci :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7k : ∀ c : Fin 32,
     aZci.countP (fun x => x == c) = aZ4q.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjh (c : Fin 32) :
     aZ17.countP (fun s => classOf s == c) = aZ4q.getD c.val 0 :=
   (countP_labels _ _ aZe1 c).trans (aZ7k c)
@@ -7101,19 +4759,13 @@ def aZcj : List (Fin 32) := (AZ0.codes 213 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4r : List ℕ := AZ0.codes 32 0 14304106
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZe2 : aZ18.map classOf = aZcj :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7l : ∀ c : Fin 32,
     aZcj.countP (fun x => x == c) = aZ4r.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZji (c : Fin 32) :
     aZ18.countP (fun s => classOf s == c) = aZ4r.getD c.val 0 :=
   (countP_labels _ _ aZe2 c).trans (aZ7l c)
@@ -7122,19 +4774,13 @@ def aZck : List (Fin 32) := (AZ0.codes 259 0 0x1a0000000000000000000000000000000
 
 def aZ4s : List ℕ := AZ0.codes 32 0 0x30000011a4469000b180000000000000000000000000000000050d7c366
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZe3 : aZ19.map classOf = aZck :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7m : ∀ c : Fin 32,
     aZck.countP (fun x => x == c) = aZ4s.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjj (c : Fin 32) :
     aZ19.countP (fun s => classOf s == c) = aZ4s.getD c.val 0 :=
   (countP_labels _ _ aZe3 c).trans (aZ7m c)
@@ -7143,19 +4789,13 @@ def aZcl : List (Fin 32) := (AZ0.codes 240 0 0).map (fun x => (⟨x % 32, Nat.mo
 
 def aZ4t : List ℕ := AZ0.codes 32 0 16237536
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZe4 : aZ1a.map classOf = aZcl :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7n : ∀ c : Fin 32,
     aZcl.countP (fun x => x == c) = aZ4t.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjk (c : Fin 32) :
     aZ1a.countP (fun s => classOf s == c) = aZ4t.getD c.val 0 :=
   (countP_labels _ _ aZe4 c).trans (aZ7n c)
@@ -7164,34 +4804,22 @@ def aZcm : List (Fin 32) := (AZ0.codes 139 0 0xf80000000000000000000000000000000
 
 def aZ4u : List ℕ := AZ0.codes 32 0 0x1000000000000000000000000000000000000000000000000000094c254
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZe5 : aZ1b.map classOf = aZcm :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def aZ7o : ∀ c : Fin 32,
     aZcm.countP (fun x => x == c) = aZ4u.getD c.val 0 :=
   by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem aZjl (c : Fin 32) :
     aZ1b.countP (fun s => classOf s == c) = aZ4u.getD c.val 0 :=
   (countP_labels _ _ aZe5 c).trans (aZ7o c)
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem initial_append : aZ3o = aZ1d ++ aZ1e ++ aZ1f ++ aZ1g ++ aZ1h ++ aZ1i ++ aZ1j ++ aZ1k ++ aZ1l ++ aZ1m ++ aZ6 ++ aZ7 ++ aZ8 ++ aZ9 ++ aZa ++ aZb ++ aZc ++ aZd ++ aZe ++ aZf ++ aZg ++ aZh ++ aZi ++ aZj ++ aZk ++ aZl ++ aZm ++ aZn ++ aZo ++ aZp ++ aZq ++ aZr ++ aZs ++ aZt ++ aZu ++ aZv ++ aZw ++ aZx ++ aZy ++ aZz ++ aZ10 ++ aZ11 ++ aZ12 ++ aZ13 ++ aZ14 ++ aZ15 ++ aZ16 ++ aZ17 ++ aZ18 ++ aZ19 ++ aZ1a ++ aZ1b := rfl
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def initial_total : ∀ c : Fin 32,
     (((((((((((((((((((((((((((((((((((((((((((((((((((aZ61.getD c.val 0) + aZ62.getD c.val 0) + aZ63.getD c.val 0) + aZ64.getD c.val 0) + aZ65.getD c.val 0) + aZ66.getD c.val 0) + aZ67.getD c.val 0) + aZ68.getD c.val 0) + aZ69.getD c.val 0) + aZ6a.getD c.val 0) + aZ3p.getD c.val 0) + aZ3q.getD c.val 0) + aZ3r.getD c.val 0) + aZ3s.getD c.val 0) + aZ3t.getD c.val 0) + aZ3u.getD c.val 0) + aZ3v.getD c.val 0) + aZ3w.getD c.val 0) + aZ3x.getD c.val 0) + aZ3y.getD c.val 0) + aZ3z.getD c.val 0) + aZ40.getD c.val 0) + aZ41.getD c.val 0) + aZ42.getD c.val 0) + aZ43.getD c.val 0) + aZ44.getD c.val 0) + aZ45.getD c.val 0) + aZ46.getD c.val 0) + aZ47.getD c.val 0) + aZ48.getD c.val 0) + aZ49.getD c.val 0) + aZ4a.getD c.val 0) + aZ4b.getD c.val 0) + aZ4c.getD c.val 0) + aZ4d.getD c.val 0) + aZ4e.getD c.val 0) + aZ4f.getD c.val 0) + aZ4g.getD c.val 0) + aZ4h.getD c.val 0) + aZ4i.getD c.val 0) + aZ4j.getD c.val 0) + aZ4k.getD c.val 0) + aZ4l.getD c.val 0) + aZ4m.getD c.val 0) + aZ4n.getD c.val 0) + aZ4o.getD c.val 0) + aZ4p.getD c.val 0) + aZ4q.getD c.val 0) + aZ4r.getD c.val 0) + aZ4s.getD c.val 0) + aZ4t.getD c.val 0) + aZ4u.getD c.val 0 = classMultiplicity c := by decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 def initial_count (c : Fin 32) :
     aZ3o.countP (fun s => classOf s == c) = classMultiplicity c := by
   exact (congrArg (fun xs : List ℕ => xs.countP (fun s => classOf s == c))
@@ -7232,8 +4860,6 @@ theorem start_count_encoded (S : Finset ℕ) (classOf : ℕ → Fin 32)
     refine ⟨t, ?_, ht⟩
     simpa only [Finset.mem_filter, Finset.mem_univ, true_and] using hp
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem row_count_encoded (E : Finset ℕ) (classOf : ℕ → Fin 32)
     (hE : ∀ t : Triple, ∀ d : Row,
       pairCode t d ∈ E ↔ hGood t ∧ nextOK t d)
@@ -7324,8 +4950,6 @@ variable {A B : Type*} [DecidableEq A] [DecidableEq B]
       rw [hdefault s hs] at hx
       cases hx
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem grouped_filter_card_eq_length (E : List B) (S : List A)
     (next : A → List B) (source : B → A) (hE : E = S.flatMap next)
     (hsrc : ∀ t ∈ S, ∀ x ∈ next t, source x = t)
@@ -7345,8 +4969,6 @@ namespace AZ6h
 open AZ1c AZ5 AZ2 AZ4
 
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem card_filter_class (l : List ℕ) (hn : l.Nodup)
     (classOf : ℕ → Fin 32) (c : Fin 32) :
     (l.toFinset.filter (fun x => classOf x = c)).card =
@@ -7358,8 +4980,6 @@ theorem card_filter_class (l : List ℕ) (hn : l.Nodup)
   rw [← he]
   exact hn.card_eq_countP
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem count_of_lists
     (S E sources : List ℕ) (nextQuads : ℕ → List ℕ) (classOf : ℕ → Fin 32)
     (hS : ∀ x : ℕ, x ∈ S ↔ AZ3.ValidCode 4 x)
@@ -7406,8 +5026,6 @@ namespace AZ6h
 
 open AZ3 AZ1n AZ4
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem count (n : ℕ) (hn : 1 ≤ n) :
     (OMA.S_oeis_a186564.a n : ℤ) = totalA n := by
   apply count_of_lists aZ3o edgeCodes sourceCodes nextQuads classOf
@@ -7425,7 +5043,5 @@ theorem count (n : ℕ) (hn : 1 ≤ n) :
 
 end AZ6h
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a186564.main :=
   AZe6.complete_of_count OMA.S_oeis_a186564.a AZ6h.count

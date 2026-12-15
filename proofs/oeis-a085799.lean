@@ -98,12 +98,6 @@ theorem det_pathMatrix {R : Type*} [CommRing R] (x : ℕ → R) (n : ℕ) :
   dsimp [total, gap]
   ring
 
-/-- Arbitrary edge weights, including zero, with no order or positivity assumptions. -/
-theorem det_edgeWeights {R : Type*} [CommRing R] (w : ℕ → R) (n : ℕ) :
-    (pathMatrix (fun k => ∑ i ∈ Finset.range k, w i) (n + 2)).det =
-      -(∑ i ∈ Finset.range (n + 1), w i) * (-2) ^ n * ∏ i : Fin (n + 1), w i.val := by
-  simpa [Finset.sum_range_succ] using det_pathMatrix (fun k => ∑ i ∈ Finset.range k, w i) n
-
 end WeightedPath
 
 open OMA.S_oeis_a085799
@@ -179,9 +173,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a085799.main := by
     have e : ((2 * n - 1).factorial : ℚ) = (n - 2).factorial *
         ((2 * n - 1).descFactorial (n + 1) : ℚ) := by
       exact_mod_cast fact.symm
-    rw [formula n h, e]
-    rw [abs_div, abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
-      abs_of_nonneg (show (0 : ℚ) ≤ n + 1 by positivity), abs_of_pos (show (0 : ℚ) < 2 by norm_num),
+    rw [formula n h, e, abs_div, abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
+      one_mul, abs_of_nonneg (by positivity), abs_of_pos (by norm_num),
       abs_of_nonneg (show (0 : ℚ) ≤ _ * _ by positivity), abs_of_nonneg (by positivity)]
     push_cast
     field_simp

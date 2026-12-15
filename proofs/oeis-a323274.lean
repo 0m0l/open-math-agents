@@ -1,16 +1,11 @@
 import OMAStatements.S_oeis_a323274
 import Mathlib
-
 namespace OMA.A323274proof
 
 open OMA.S_oeis_a323274
 
-lemma s4 : ∑ k ∈ Finset.range (4 + 1), 1 / (k.factorial : ℝ) = 65 / 24 := by
-  norm_num [Finset.sum_range_succ, Nat.factorial]
-
-lemma s5 : ∑ k ∈ Finset.range (5 + 1), 1 / (k.factorial : ℝ) = 163 / 60 := by
-  norm_num [Finset.sum_range_succ, Nat.factorial]
-
+lemma s4 : ∑ k ∈ Finset.range (4 + 1), 1 / (k.factorial : ℝ) = 65 / 24 := by bound
+lemma s5 : ∑ k ∈ Finset.range (5 + 1), 1 / (k.factorial : ℝ) = 163 / 60 := by bound
 /-- As written, b(4) = a(4)/a(5) is at most 1, far below n + 1 = 5. -/
 theorem a323274_false : ¬ (type_of% @OMA.S_oeis_a323274.main) := by
   intro h

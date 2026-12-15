@@ -10,7 +10,6 @@ contained in the second and the counting bound carries over.
 -/
 
 theorem OMA.solution : OMA.R_Erdos971_erdos_971_R1_H2_R1.H1 := by
-  unfold OMA.R_Erdos971_erdos_971_R1_H2_R1.H1
   rintro ⟨m, M, N, hm, hM, h⟩
   refine ⟨m, M, hm, hM, ?_⟩
   rw [Filter.eventually_atTop]
@@ -30,3 +29,4 @@ theorem OMA.solution : OMA.R_Erdos971_erdos_971_R1_H2_R1.H1 := by
       ((m : ℝ) + 1) * (d.totient : ℝ) * Real.log d / m by field_simp]
   rw [div_lt_iff₀ hm']
   linarith
+

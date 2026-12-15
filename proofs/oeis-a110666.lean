@@ -1,391 +1,260 @@
 import OMAStatements.S_oeis_a110666
-import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.Tactic.LinearCombination
 
-/-!
-The triangular binomial transform is expressed through substitution by
-X/(1+X). After the substitution, the homogeneous numerator and denominator
-reduce to a second substitution by X/(1+X)^2. All but the last term of
-the resulting coefficient sum cancel by symmetry of binomial coefficients.
--/
+-- Credit: @vavo. Reuse the row-zero identity from A110667.
 
-namespace OMA.S_oeis_a110666
+open OMA.S_oeis_a110666
+open PowerSeries
 
-open Finset PowerSeries
+private def invOneSub : PowerSeries ℤ := mk (fun _ => 1)
 
-private noncomputable def x : (PowerSeries ℤ) := PowerSeries.X
-private noncomputable def c (a : ℤ) : (PowerSeries ℤ) := PowerSeries.C (R := ℤ) a
-private noncomputable def cf (n : ℕ) := PowerSeries.coeff (R := ℤ) n
-
-private theorem cf_one (n : ℕ) : cf n 1 = if n = 0 then 1 else 0 :=
-  PowerSeries.coeff_one n
-
-private theorem cf_c (n : ℕ) (a : ℤ) (f : (PowerSeries ℤ)) : cf n (c a*f) = a * cf n f :=
-  PowerSeries.coeff_C_mul _ _ _
-
-private theorem cf_xpow (n k : ℕ) (f : (PowerSeries ℤ)) :
-    cf n (x^k*f) = if k ≤ n then cf (n-k) f else 0 :=
-  PowerSeries.coeff_X_pow_mul' f k n
-
-private theorem cf_x_mul (n : ℕ) (f : (PowerSeries ℤ)) : cf (n+1) (x*f) = cf n f := by
-  simpa only [x, cf, pow_one] using PowerSeries.coeff_X_pow_mul f 1 n
-
-private theorem cf_x_zero (f : (PowerSeries ℤ)) : cf 0 (x*f) = 0 := by
-  simpa only [pow_one, show ¬ 1 ≤ (0 : ℕ) by decide, if_false] using cf_xpow 0 1 f
-
-private theorem cf_mk (f : ℕ → ℤ) (n : ℕ) : cf n (PowerSeries.mk f) = f n :=
-  PowerSeries.coeff_mk _ _
-
-private noncomputable def q (v : (PowerSeries ℤ)) : (PowerSeries ℤ) := x*v
-
-private noncomputable def part (v f : (PowerSeries ℤ)) (n : ℕ) : (PowerSeries ℤ) :=
-  ∑ k ∈ range (n+1), c (cf k f) * q v ^ k
-
-private theorem part_agree (v f : (PowerSeries ℤ)) (m n : ℕ) (hmn : m ≤ n) :
-    cf m (part v f n) = cf m (part v f m) := by
-  induction n, hmn using Nat.le_induction with
-  | base => rfl
-  | succ n hmn ih =>
-    rw [show part v f (n+1) = part v f n + c (cf (n+1) f)*q v^(n+1) by
-      unfold part; rw [sum_range_succ]]
-    rw [map_add, ih, cf_c, q, mul_pow, cf_xpow, if_neg (by omega), mul_zero, add_zero]
-
-private noncomputable def compose (v : (PowerSeries ℤ)) : (PowerSeries ℤ) →+ (PowerSeries ℤ) where
-  toFun f := PowerSeries.mk fun n => cf n (part v f n)
-  map_zero' := by
-    apply PowerSeries.ext
-    intro n
-    change cf n (PowerSeries.mk fun k => cf k (part v 0 k)) = cf n 0
-    rw [cf_mk]
-    simp [part, c]
-  map_add' f g := by
-    have h (n : ℕ) : part v (f+g) n = part v f n + part v g n := by
-      unfold part c
-      simp only [map_add, add_mul, sum_add_distrib]
-    apply PowerSeries.ext
-    intro n
-    change cf n (PowerSeries.mk fun k => cf k (part v (f+g) k)) =
-      cf n (PowerSeries.mk (fun k => cf k (part v f k)) + PowerSeries.mk (fun k => cf k (part v g k)))
-    simp only [cf_mk, h, map_add]
-
-private theorem cf_compose (v f : (PowerSeries ℤ)) (n : ℕ) :
-    cf n (compose v f) = cf n (part v f n) := by
-  change cf n (PowerSeries.mk (fun k => cf k (part v f k))) = _
-  rw [cf_mk]
-
-private theorem cf_mul_compose (v f g : (PowerSeries ℤ)) (n : ℕ) :
-    cf n (g * compose v f) = cf n (g * part v f n) := by
-  unfold cf
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
-  apply sum_congr rfl
-  intro p hp
-  change cf p.1 g * cf p.2 (compose v f) = cf p.1 g * cf p.2 (part v f n)
-  have hl : p.2 ≤ n := by
-    have he := mem_antidiagonal.1 hp
-    omega
-  rw [cf_compose, part_agree _ _ _ _ hl]
-
-private theorem compose_one (v : (PowerSeries ℤ)) : compose v 1 = 1 := by
-  apply PowerSeries.ext
-  intro n
-  change cf n (compose v 1) = cf n 1
-  rw [cf_compose]
-  have h : part v 1 n = 1 := by
-    unfold part
-    rw [sum_eq_single_of_mem 0 (mem_range.mpr (by omega))]
-    · simp [cf_one, c]
-    · intro k _ hk
-      simp [cf_one, c, hk]
-  rw [h]
-
-private theorem compose_x_mul (v f : (PowerSeries ℤ)) : compose v (x*f) = q v * compose v f := by
-  apply PowerSeries.ext
-  intro n
-  change cf n (compose v (x*f)) = cf n (q v * compose v f)
-  rw [cf_compose]
+private lemma one_sub_X_mul_invOneSub : (1 - X) * invOneSub = 1 := by
+  ext n
   cases n with
+  | zero => simp [invOneSub]
+  | succ n => simp [invOneSub, sub_mul]
+
+private lemma coeff_invOneSub_pow (k m : ℕ) (hk : 1 ≤ k) :
+    coeff m (invOneSub ^ k) = (Nat.choose (m + k - 1) (k - 1) : ℤ) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  induction k generalizing m with
+  | zero => simp [invOneSub]
+  | succ k ih =>
+    rw [pow_succ, coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i (invOneSub ^ (k + 1)) * coeff j invOneSub)]
+    simp only [invOneSub, coeff_mk, mul_one]
+    have hsum : (∑ i ∈ Finset.range (m + 1), coeff i ((mk fun _ => 1) ^ (k + 1))) =
+        ∑ i ∈ Finset.range (m + 1), (Nat.choose (i + k) k : ℤ) := by
+      refine Finset.sum_congr rfl fun i _ => ?_
+      simpa [invOneSub] using ih i
+    rw [hsum, ← Nat.cast_sum, Nat.sum_range_add_choose]
+    congr 2
+
+private noncomputable def W : PowerSeries ℤ := X * (1 - X)
+
+private noncomputable def P (N : ℕ) : PowerSeries ℤ :=
+  ∑ m ∈ Finset.range N, ((m + 1 : ℤ) : PowerSeries ℤ) * W ^ m
+
+private noncomputable def g (n : ℕ) : ℤ :=
+  coeff n (X * (1 - 2 * X) * P (n + 1))
+
+private lemma g_zero : g 0 = 0 := by
+  simp [g, mul_assoc]
+
+private lemma coeff_X_mul_W_pow_eq_zero {N k : ℕ} (hk : k ≤ N) (f : PowerSeries ℤ) :
+    coeff k (X * f * W ^ N) = 0 := by
+  have hW : X ^ N ∣ W ^ N := pow_dvd_pow_of_dvd ⟨1 - X, rfl⟩ N
+  obtain ⟨q, hq⟩ := hW
+  have hdiv : X ^ (N + 1) ∣ X * f * W ^ N := by
+    refine ⟨f * q, ?_⟩
+    rw [hq, pow_succ']
+    ring
+  obtain ⟨q', hq'⟩ := hdiv
+  rw [hq', coeff_X_pow_mul' q' (N + 1) k, if_neg (by omega)]
+
+private lemma g_eq_coeff_P {N k : ℕ} (hk : k ≤ N) :
+    g k = coeff k (X * (1 - 2 * X) * P N) := by
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
+  induction d with
   | zero =>
-    rw [show q v * compose v f = x * (v * compose v f) by simp only [q, mul_assoc], cf_x_zero]
-    simp [part, cf_x_zero, c]
-  | succ n =>
-    have h : cf (n+1) (q v * compose v f) = cf (n+1) (q v * part v f n) := by
-      simp only [q, mul_assoc, cf_x_mul]
-      exact cf_mul_compose v f v n
-    rw [h]
+    simp only [add_zero, g, P, Finset.sum_range_succ, mul_add, map_add]
+    have h0 : coeff k (X * (1 - 2 * X) * (((k + 1 : ℤ) : PowerSeries ℤ) * W ^ k)) = 0 := by
+      have := coeff_X_mul_W_pow_eq_zero (le_refl k) ((1 - 2 * X) * ((k + 1 : ℤ) : PowerSeries ℤ))
+      simpa [mul_assoc] using this
+    rw [h0, add_zero]
+  | succ d ih =>
+    rw [ih (by omega), show k + (d + 1) = (k + d) + 1 by omega]
+    simp only [P, Finset.sum_range_succ, mul_add, map_add]
+    have h0 : coeff k (X * (1 - 2 * X) * ((((k + d : ℕ) + 1 : ℤ) : PowerSeries ℤ) * W ^ (k + d))) = 0 := by
+      have := coeff_X_mul_W_pow_eq_zero (by omega : k ≤ k + d)
+        ((1 - 2 * X) * ((((k + d : ℕ) + 1 : ℤ) : PowerSeries ℤ)))
+      simpa [mul_assoc] using this
+    rw [h0, add_zero]
+
+private lemma gf_g : (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk g = X * (1 - 2 * X) := by
+  ext n
+  have h1W : 1 - W = X ^ 2 - X + 1 := by
+    rw [W]; ring
+  have hP_id : (1 - W) ^ 2 * P (n + 1) =
+      1 - W ^ (n + 1) * (1 + ((n + 1 : ℤ) : PowerSeries ℤ) * (1 - W)) := by
+    have h1 : (1 - W) * P (n + 1) =
+        (∑ m ∈ Finset.range (n + 1), W ^ m) - ((n + 1 : ℤ) : PowerSeries ℤ) * W ^ (n + 1) := by
+      clear h1W
+      induction n with
+      | zero => simp [P]
+      | succ n ih =>
+        rw [P, Finset.sum_range_succ, mul_add, ← P, ih]
+        rw [show n + 1 + 1 = (n + 1) + 1 from rfl, Finset.sum_range_succ _ (n + 1)]
+        push_cast
+        ring
+    have h2 : (1 - W) * (∑ m ∈ Finset.range (n + 1), W ^ m) = 1 - W ^ (n + 1) := by
+      rw [← neg_sub W 1, neg_mul, mul_comm, geom_sum_mul, neg_sub]
+    calc (1 - W) ^ 2 * P (n + 1)
+        = (1 - W) * ((1 - W) * P (n + 1)) := by ring
+      _ = (1 - W) * (∑ m ∈ Finset.range (n + 1), W ^ m) -
+            ((n + 1 : ℤ) : PowerSeries ℤ) * (1 - W) * W ^ (n + 1) := by
+          rw [h1]; ring
+      _ = 1 - W ^ (n + 1) * (1 + ((n + 1 : ℤ) : PowerSeries ℤ) * (1 - W)) := by
+          rw [h2]; ring
+  have hmk : coeff n ((X ^ 2 - X + 1) ^ 2 * PowerSeries.mk g) =
+      coeff n ((X ^ 2 - X + 1) ^ 2 * (X * (1 - 2 * X) * P (n + 1))) := by
+    rw [coeff_mul, coeff_mul,
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i ((X ^ 2 - X + 1) ^ 2) * coeff j (PowerSeries.mk g)),
+      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i ((X ^ 2 - X + 1) ^ 2) * coeff j (X * (1 - 2 * X) * P (n + 1)))]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi_le : n - i ≤ n + 1 := by omega
+    rw [coeff_mk, g_eq_coeff_P hi_le]
+  rw [hmk, ← h1W, mul_left_comm, hP_id, mul_sub, mul_one, map_sub]
+  have h0 : coeff n (X * (1 - 2 * X) * (W ^ (n + 1) * (1 + ((n + 1 : ℤ) : PowerSeries ℤ) * (1 - W)))) = 0 := by
+    have := coeff_X_mul_W_pow_eq_zero (Nat.le_succ n)
+      ((1 - 2 * X) * (1 + ((n + 1 : ℤ) : PowerSeries ℤ) * (1 - W)))
+    simpa [mul_assoc, mul_comm (W ^ (n + 1))] using this
+  rw [h0, sub_zero]
+
+private lemma choose_two_mul_eq (k : ℕ) (hk : 1 ≤ k) :
+    Nat.choose (2 * k) k = 2 * Nat.choose (2 * k - 1) (k - 1) := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  rw [show 2 * (k + 1) = (2 * k + 1) + 1 by omega, Nat.choose_succ_succ,
+    show 2 * k + 1 + 1 - 1 = 2 * k + 1 by omega, Nat.add_sub_cancel]
+  have hsymm : Nat.choose (2 * k + 1) (k + 1) = Nat.choose (2 * k + 1) k := by
+    rw [← Nat.choose_symm (by omega : k + 1 ≤ 2 * k + 1)]
     congr 1
-    unfold part
-    rw [sum_range_succ', mul_sum]
-    simp only [cf_x_zero, pow_zero, mul_one, c, map_zero, add_zero]
-    apply sum_congr rfl
-    intro k _
-    rw [cf_x_mul, pow_succ]
-    ring
+    omega
+  rw [hsymm]
+  omega
 
-private theorem compose_powers_mul (v f : (PowerSeries ℤ)) (k : ℕ) :
-    compose v (x^k*f) = q v ^ k * compose v f := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ' x, mul_assoc, compose_x_mul, ih, pow_succ', mul_assoc]
-
-private theorem compose_x_pow (v : (PowerSeries ℤ)) (k : ℕ) : compose v (x^k) = q v ^ k := by
-  simpa only [mul_one, compose_one] using compose_powers_mul v 1 k
-
-
-private noncomputable def J : (PowerSeries ℤ) := 1+x
-private noncomputable def Ji : (PowerSeries ℤ) := PowerSeries.invOfUnit J 1
-private noncomputable def D : (PowerSeries ℤ) := 1-x+x^2
-private noncomputable def U : (PowerSeries ℤ) := 1-x
-private noncomputable def target : (PowerSeries ℤ) := x-x^2-x^2
-private noncomputable def G : (PowerSeries ℤ) := PowerSeries.mk fun n => (n : ℤ)+1
-
-private theorem J_mul_Ji : J*Ji=1 := by
-  apply PowerSeries.mul_invOfUnit
-  simp [J, x]
-
-private theorem cf_Ji_zero : cf 0 Ji = 1 := by
-  unfold cf Ji
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.constantCoeff_invOfUnit]
-  rfl
-
-private theorem J_power_cancel (n k : ℕ) (hk : k ≤ n) : J^n * Ji^k = J^(n-k) := by
-  conv_lhs => rw [← Nat.sub_add_cancel hk, pow_add]
-  rw [mul_assoc, ←mul_pow, J_mul_Ji, one_pow, mul_one]
-
-private theorem cf_J_pow (n k : ℕ) : cf k (J^n) = (n.choose k : ℤ) := by
-  have h : J^n = (((1 + Polynomial.X : Polynomial ℤ)^n : Polynomial ℤ) : (PowerSeries ℤ)) := by
-    simp [J, x]
-  rw [h, cf, Polynomial.coeff_coe, Polynomial.coeff_one_add_X_pow]
-
-private theorem compose_x (v : (PowerSeries ℤ)) : compose v x = q v := by
-  simpa only [pow_one] using compose_x_pow v 1
-
-private theorem compose_D_mul (v f : (PowerSeries ℤ)) :
-    compose v (D*f) = (1-q v+q v^2)*compose v f := by
-  rw [show D*f=f-x*f+x^2*f by unfold D; ring, map_add, map_sub,
-    compose_x_mul, compose_powers_mul]
-  ring
-
-private theorem compose_D_sq_mul (v f : (PowerSeries ℤ)) :
-    compose v (D^2*f) = (1-q v+q v^2)^2 * compose v f := by
-  rw [pow_two, mul_assoc, compose_D_mul, compose_D_mul, ←mul_assoc, ←pow_two]
-
-private theorem compose_U_mul (v f : (PowerSeries ℤ)) :
-    compose v (U*f) = (1-q v)*compose v f := by
-  rw [show U*f=f-x*f by unfold U; ring, map_sub, compose_x_mul]
-  ring
-
-private theorem compose_U_sq_mul (v f : (PowerSeries ℤ)) :
-    compose v (U^2*f) = (1-q v)^2 * compose v f := by
-  rw [pow_two, mul_assoc, compose_U_mul, compose_U_mul, ←mul_assoc, ←pow_two]
-
-private theorem u_sq_G : U^2*G=1 := by
-  apply PowerSeries.ext
-  intro n
-  change cf n (U^2*G) = cf n 1
-  have h : U^2*G = G-x*G-x*G+x^2*G := by unfold U; ring
-  rw [h]
-  simp only [map_add, map_sub, cf_one, cf_xpow, G, cf_mk]
-  cases n with
-  | zero =>
-    simp [G, cf_mk, cf_x_zero]
-  | succ n =>
-    cases n with
-    | zero => simp [G, cf_x_mul, cf_mk]
-    | succ n =>
-      have ht : 2 ≤ n+1+1 := by omega
-      have he : n+1+1-2=n := by omega
-      simp only [show n+1+1 ≠ 0 by omega, ht, he, if_false, if_true, G, cf_mk,
-        cf_x_mul, Nat.cast_add, Nat.cast_one]
-      ring
-
-private theorem transformed_kernel :
-    1-q Ji+q Ji^2 = 1-q (Ji^2) := by
-  have hi := J_mul_Ji
-  unfold J at hi
-  unfold q
-  linear_combination x*Ji*hi
-
-private theorem transformed_target :
-    compose Ji target = x*(1-x)*Ji^2 := by
-  simp only [target, map_sub, compose_x, compose_x_pow, q]
-  have hi := J_mul_Ji
-  unfold J at hi
-  linear_combination -x*Ji*hi
-
-private theorem transformed_row (R : (PowerSeries ℤ)) (hR : D^2*R=target) :
-    compose Ji R = x*(1-x)*Ji^2*compose (Ji^2) G := by
-  have hi := congrArg (compose (Ji^2)) u_sq_G
-  have hr := congrArg (compose Ji) hR
-  change compose (Ji^2) (U^2*G) = compose (Ji^2) 1 at hi
-  change compose Ji (D^2*R) = compose Ji target at hr
-  rw [compose_U_sq_mul, compose_one] at hi
-  rw [compose_D_sq_mul, transformed_kernel, transformed_target] at hr
-  calc
-    _ = ((1-q (Ji^2))^2*compose (Ji^2) G) * compose Ji R := by rw [hi, one_mul]
-    _ = ((1-q (Ji^2))^2*compose Ji R) * compose (Ji^2) G := by ring
-    _ = _ := by rw [hr]
-
-
-private theorem binomial_weight (R : (PowerSeries ℤ)) (n : ℕ) (hn : 1 ≤ n) :
-    cf n (J^(2*n-1)*compose Ji R) =
-      ∑ k ∈ range (n+1), cf k R * ((2*n-k-1).choose (n-1) : ℤ) := by
-  rw [cf_mul_compose, part, mul_sum, map_sum]
-  apply sum_congr rfl
-  intro k hk
-  have hk' : k ≤ n := by have h := mem_range.1 hk; omega
-  have hp : k ≤ 2*n-1 := by omega
-  have h :
-      J^(2*n-1) * (c (cf k R) * q Ji^k) =
-        c (cf k R) * (x^k*(J^(2*n-1)*Ji^k)) := by
-    rw [q, mul_pow]
-    ring
-  rw [h, cf_c, cf_xpow, if_pos hk', J_power_cancel _ _ hp, cf_J_pow]
-  have hb : n-k ≤ 2*n-1-k := by omega
-  rw [← Nat.choose_symm hb, show 2*n-1-k-(n-k)=n-1 by omega,
-    show 2*n-1-k=2*n-k-1 by omega]
-
-private theorem centered_J (l : ℕ) (hl : 1 ≤ l) :
-    cf l (U*J^(2*l-1)) = 0 := by
-  have h : U*J^(2*l-1) = J^(2*l-1)-x*J^(2*l-1) := by unfold U; ring
-  rw [h, map_sub, show cf l (x*J^(2*l-1)) = cf (l-1) (J^(2*l-1)) by
-    simpa only [pow_one, if_pos hl] using cf_xpow l 1 (J^(2*l-1))]
-  rw [cf_J_pow, cf_J_pow, ← Nat.choose_symm (show l ≤ 2*l-1 by omega),
-    show 2*l-1-l=l-1 by omega, sub_self]
-
-private theorem transformed_term (m j : ℕ) :
-    (J^(2*m+1)*U*Ji^2) * (c (cf j G) * q (Ji^2)^j) =
-      c ((j : ℤ)+1) * (x^j*(U*(J^(2*m+1)*Ji^(2*j+2)))) := by
-  rw [G, cf_mk, q, mul_pow, ← pow_mul, pow_add Ji (2*j) 2]
-  ring
-
-private theorem transformed_last (m : ℕ) :
-    cf m ((J^(2*m+1)*U*Ji^2) * (c (cf m G) * q (Ji^2)^m)) = (m : ℤ)+1 := by
-  rw [transformed_term, cf_c, cf_xpow, if_pos le_rfl, Nat.sub_self,
-    show 2*m+2=(2*m+1)+1 by omega, pow_succ Ji (2*m+1), ← mul_assoc (J^_) (Ji^_),
-    J_power_cancel _ _ le_rfl, Nat.sub_self, pow_zero, one_mul]
-  rw [show U*Ji=Ji-x*Ji by unfold U; ring, map_sub, cf_x_zero, cf_Ji_zero, sub_zero, mul_one]
-
-private theorem transformed_other (m j : ℕ) (hj : j < m) :
-    cf m ((J^(2*m+1)*U*Ji^2) * (c (cf j G) * q (Ji^2)^j)) = 0 := by
-  rw [transformed_term, cf_c, cf_xpow, if_pos hj.le, J_power_cancel _ _ (by omega),
-    show 2*m+1-(2*j+2)=2*(m-j)-1 by omega, centered_J _ (by omega), mul_zero]
-
-private theorem transformed_coefficient (R : (PowerSeries ℤ)) (hR : D^2*R=target) (m : ℕ) :
-    cf (m+1) (J^(2*(m+1)-1)*compose Ji R) = (m : ℤ)+1 := by
-  rw [transformed_row R hR, show 2*(m+1)-1=2*m+1 by omega]
-  have hr : J^(2*m+1) * (x*(1-x)*Ji^2*compose (Ji^2) G) =
-      x * ((J^(2*m+1)*U*Ji^2)*compose (Ji^2) G) := by unfold U; ring
-  rw [hr, cf_x_mul, cf_mul_compose, part, mul_sum, map_sum, sum_range_succ, transformed_last]
-  rw [sum_eq_zero (fun j hj => transformed_other m j (mem_range.1 hj)), zero_add]
-
-private theorem triangular (R : (PowerSeries ℤ)) (hR : D^2*R=target) (n : ℕ) (hn : 1 ≤ n) :
-    (∑ k ∈ range (n+1), cf k R * ((2*n-k-1).choose (n-1) : ℤ)) = (n : ℤ) := by
-  rw [← binomial_weight R n hn]
-  have h := transformed_coefficient R hR (n-1)
-  have he : n-1+1=n := by omega
-  have hc : ((n-1 : ℕ) : ℤ)+1=(n : ℤ) := by exact_mod_cast he
-  simpa only [he, hc] using h
-
-private theorem cf_R_zero (R : (PowerSeries ℤ)) (hR : D^2*R=target) : cf 0 R = 0 := by
-  have h := congrArg (PowerSeries.constantCoeff (R := ℤ)) hR
-  change PowerSeries.constantCoeff (R := ℤ) (D^2*R) = PowerSeries.constantCoeff (R := ℤ) target at h
-  simp only [D, target, map_mul, map_pow, map_add, map_sub, map_one, x,
-    PowerSeries.constantCoeff_X, sub_zero, zero_pow (by decide : (2 : ℕ) ≠ 0),
-    add_zero, one_pow, one_mul] at h
-  rw [cf, PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  exact h
-
-
-private theorem row0_coeff (R : (PowerSeries ℤ)) (hR : D^2*R=target) (n : ℕ) : cf n R = row0 n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases hz : n = 0
-    · subst n
-      rw [cf_R_zero R hR, row0]
-      simp
-    · have hn : 1 ≤ n := by omega
-      have hs := triangular R hR n hn
-      rw [sum_range_succ, show 2*n-n-1=n-1 by omega, Nat.choose_self] at hs
-      simp only [Nat.cast_one, mul_one] at hs
-      have hsum :
-          (∑ k ∈ range n, cf k R * ((2*n-k-1).choose (n-1) : ℤ)) =
-            ∑ k : Fin n, ((2*n-k.val-1).choose (n-1) : ℤ) * row0 k := by
-        rw [Fin.sum_univ_eq_sum_range (fun k => ((2*n-k-1).choose (n-1) : ℤ) * row0 k)]
-        apply sum_congr rfl
-        intro k hk
-        rw [ih k (mem_range.1 hk), mul_comm]
-      rw [hsum] at hs
-      rw [row0]
+private lemma sum_choose_mul_g (n : ℕ) (hn : 1 ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n - k - 1) (n - 1) : ℤ) * g k = n := by
+  have hsum_eq : ∑ k ∈ Finset.range (n + 1), (Nat.choose (2 * n - k - 1) (n - 1) : ℤ) * g k =
+      coeff n (invOneSub ^ n * (X * (1 - 2 * X) * P n)) := by
+    rw [mul_comm (invOneSub ^ n), coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+      (fun i j => coeff i (X * (1 - 2 * X) * P n) * coeff j (invOneSub ^ n))]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    have hkn : k ≤ n := by simpa using Finset.mem_range.mp hk
+    rw [coeff_invOneSub_pow n (n - k) hn, ← g_eq_coeff_P hkn, mul_comm]
+    rw [show 2 * n - k - 1 = n - k + n - 1 by omega]
+  rw [hsum_eq, P, Finset.mul_sum, Finset.mul_sum, map_sum]
+  have hterm : ∀ m ∈ Finset.range n,
+      coeff n (invOneSub ^ n * (X * (1 - 2 * X) * (((m + 1 : ℤ) : PowerSeries ℤ) * W ^ m))) =
+        if m + 1 = n then (n : ℤ) else 0 := by
+    intro m hm
+    rw [Finset.mem_range] at hm
+    have hpow_sub : invOneSub ^ n * (1 - X) ^ m = invOneSub ^ (n - m) := by
+      nth_rw 1 [← Nat.sub_add_cancel hm.le]
+      rw [pow_add, mul_assoc, ← mul_pow,
+        mul_comm invOneSub (1 - X), one_sub_X_mul_invOneSub, one_pow, mul_one]
+    have hrewrite : invOneSub ^ n * (X * (1 - 2 * X) * (((m + 1 : ℤ) : PowerSeries ℤ) * W ^ m)) =
+        ((m + 1 : ℤ) : PowerSeries ℤ) * (X ^ (m + 1) * ((1 - 2 * X) * invOneSub ^ (n - m))) := by
+      rw [W, mul_pow, pow_succ]
+      calc invOneSub ^ n * (X * (1 - 2 * X) * (((m + 1 : ℤ) : PowerSeries ℤ) * (X ^ m * (1 - X) ^ m)))
+          = ((m + 1 : ℤ) : PowerSeries ℤ) * ((X ^ m * X) * ((1 - 2 * X) * (invOneSub ^ n * (1 - X) ^ m))) := by
+              ring
+        _ = ((m + 1 : ℤ) : PowerSeries ℤ) * ((X ^ m * X) * ((1 - 2 * X) * invOneSub ^ (n - m))) := by
+              rw [hpow_sub]
+    rw [hrewrite]
+    have hcoeff_m : ∀ f : PowerSeries ℤ,
+        coeff n (((m + 1 : ℤ) : PowerSeries ℤ) * (X ^ (m + 1) * f)) =
+          (m + 1 : ℤ) * coeff (n - (m + 1)) f := by
+      intro f
+      have hcast : ((m + 1 : ℤ) : PowerSeries ℤ) * (X ^ (m + 1) * f) =
+          ((m : ℤ) + 1) • (X ^ (m + 1) * f) := by simp [zsmul_eq_mul]
+      rw [hcast, map_zsmul, coeff_X_pow_mul' f (m + 1) n, if_pos (by omega), smul_eq_mul]
+    rw [hcoeff_m]
+    set k := n - (m + 1)
+    have hnm : n - m = k + 1 := by omega
+    rw [hnm]
+    by_cases hk0 : k = 0
+    · have hm_eq : m + 1 = n := by omega
+      simp only [hk0, hm_eq, Nat.zero_add, pow_one, invOneSub]
+      norm_num
       omega
+    · have hk1 : 1 ≤ k := Nat.pos_of_ne_zero hk0
+      have hm_ne : m + 1 ≠ n := by omega
+      rw [if_neg hm_ne]
+      have hdiff : coeff k ((1 - 2 * X) * invOneSub ^ (k + 1)) = 0 := by
+        rw [sub_mul, one_mul, map_sub, coeff_invOneSub_pow (k + 1) k (by omega)]
+        have h2X : coeff k (2 * X * invOneSub ^ (k + 1)) =
+            2 * coeff (k - 1) (invOneSub ^ (k + 1)) := by
+          rw [mul_assoc, show (2 : PowerSeries ℤ) * (X * invOneSub ^ (k + 1)) =
+            (2 : ℤ) • (X * invOneSub ^ (k + 1)) by simp, map_zsmul]
+          congr 1
+          rw [← pow_one X, coeff_X_pow_mul' (invOneSub ^ (k + 1)) 1 k, if_pos hk1]
+        rw [h2X, coeff_invOneSub_pow (k + 1) (k - 1) (by omega)]
+        simp only [Nat.add_sub_cancel]
+        rw [show k + (k + 1) - 1 = 2 * k by omega,
+          show k - 1 + (k + 1) - 1 = 2 * k - 1 by omega]
+        have hsymm : Nat.choose (2 * k - 1) k = Nat.choose (2 * k - 1) (k - 1) := by
+          rw [← Nat.choose_symm (by omega : k ≤ 2 * k - 1)]
+          congr 1; omega
+        rw [hsymm, choose_two_mul_eq k hk1]
+        push_cast
+        ring
+      rw [hdiff, mul_zero]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_eq_single (n - 1)]
+  · simp [show n - 1 + 1 = n by omega]
+  · intro m hm hne
+    rw [Finset.mem_range] at hm
+    rw [if_neg (by omega)]
+  · intro h
+    exfalso
+    exact h (Finset.mem_range.mpr (by omega))
 
-private theorem row1_from_row0 (R : (PowerSeries ℤ)) (hR : D^2*R=target) :
-    U * PowerSeries.mk a = R := by
-  apply PowerSeries.ext
-  intro n
-  change cf n (U * PowerSeries.mk a) = cf n R
-  rw [show U * PowerSeries.mk a = PowerSeries.mk a - x*PowerSeries.mk a by unfold U; ring,
-    map_sub, cf_mk, row0_coeff R hR]
-  cases n with
-  | zero => rw [cf_x_zero, a, row0]; simp
-  | succ n => rw [cf_x_mul, cf_mk, a]; ring
+private lemma row0_zero : row0 0 = 0 := by
+  rw [row0]
+  simp
 
-private noncomputable def ones : (PowerSeries ℤ) := PowerSeries.mk (fun _ => 1)
+private lemma row0_eq_g (n : ℕ) : row0 n = g n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero =>
+      rw [g_zero, row0_zero]
+    | succ n =>
+      rw [row0]
+      have hih : ∑ k : Fin (n + 1), ((Nat.choose (2 * (n + 1) - k - 1) n : ℕ) : ℤ) * row0 k =
+          ∑ k : Fin (n + 1), ((Nat.choose (2 * (n + 1) - k - 1) n : ℕ) : ℤ) * g k := by
+        refine Finset.sum_congr rfl fun k _ => ?_
+        rw [ih k k.2]
+      simp only [Nat.succ_sub_one] at hih ⊢
+      rw [hih, Fin.sum_univ_eq_sum_range (fun k => ((Nat.choose (2 * (n + 1) - k - 1) n : ℕ) : ℤ) * g k)]
+      have hsum := sum_choose_mul_g (n + 1) (Nat.succ_pos n)
+      simp only [Nat.succ_sub_one] at hsum
+      have hself : Nat.choose (2 * (n + 1) - (n + 1) - 1) n = 1 := by
+        rw [show 2 * (n + 1) - (n + 1) - 1 = n by omega, Nat.choose_self]
+      rw [Finset.sum_range_succ, hself, Nat.cast_one, one_mul] at hsum
+      linarith
 
-private theorem U_ones : U * ones = 1 := by
-  apply PowerSeries.ext
-  intro n
-  change cf n (U*ones) = cf n 1
-  rw [show U*ones=ones-x*ones by unfold U; ring, map_sub, cf_one, ones, cf_mk]
-  cases n with
-  | zero => rw [cf_x_zero]; decide
-  | succ n => rw [cf_x_mul, cf_mk]; simp
-
-private theorem row1_alternate (B Cseq : (PowerSeries ℤ))
-    (hB : D*B=1) (hC : D^2*Cseq=1+x) (hT : D^2*(U*PowerSeries.mk a)=target) :
-    PowerSeries.mk a = -x*B+Cseq-ones := by
-  have hinv : (D^2*U)*(B^2*ones) = 1 := by
-    calc
-      _ = (D*B)^2*(U*ones) := by ring
-      _ = _ := by rw [hB, U_ones, one_pow, one_mul]
-  have hne : D^2*U ≠ 0 := by
-    intro h
-    rw [h, zero_mul] at hinv
-    exact zero_ne_one hinv
-  apply mul_left_cancel₀ hne
-  rw [mul_assoc, hT]
-  have h : (D^2*U)*(-x*B+Cseq-ones) = -x*D*U*(D*B)+U*(D^2*Cseq)-D^2*(U*ones) := by ring
-  rw [h, hB, hC, U_ones]
-  unfold target D U
-  ring
-
-end OMA.S_oeis_a110666
-
-open OMA.S_oeis_a110666 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a110666.main := by
   intro B Cseq hB hC
-  change D*B=1 at hB
-  change D^2*Cseq=1+x at hC
-  let R := B^2*target
-  have hR : D^2*R=target := by
-    calc
-      _ = (D*B)^2*target := by dsimp [R]; ring
-      _ = _ := by rw [hB, one_pow, one_mul]
-  have hT : D^2*(U*PowerSeries.mk a)=target := by
-    rw [row1_from_row0 R hR, hR]
+  let D : ℤ⟦X⟧ := 1 - X + X ^ 2
+  let U : ℤ⟦X⟧ := 1 - X
+  change D * B = 1 at hB
+  change D ^ 2 * Cseq = 1 + X at hC
+  have hrow0 : PowerSeries.mk row0 = PowerSeries.mk g := by
+    ext n
+    simp [row0_eq_g n]
+  have hrow1 : U * PowerSeries.mk a = PowerSeries.mk row0 := by
+    ext n
+    cases n with
+    | zero => simp [U, sub_mul, a, row0_zero]
+    | succ n =>
+      simp only [U, sub_mul, one_mul, map_sub, coeff_succ_X_mul, coeff_mk, a]
+      abel
+  have hT : D ^ 2 * (U * PowerSeries.mk a) = X * (1 - 2 * X) := by
+    rw [show D = X ^ 2 - X + 1 by dsimp [D]; ring, hrow1, hrow0, gf_g]
   constructor
-  · have he : (x-1)*(x^2-x+1)^2*PowerSeries.mk a = -(D^2*(U*PowerSeries.mk a)) := by
-      unfold D U
+  · calc (X - 1) * (X ^ 2 - X + 1) ^ 2 * PowerSeries.mk a
+        = -(D ^ 2 * (U * PowerSeries.mk a)) := by dsimp [D, U]; ring
+      _ = X * (-1 + 2 * X) := by rw [hT]; ring
+  · have hA : PowerSeries.mk a = -(X * B) + Cseq - invOneSub := by
+      apply mul_left_cancel₀ (show D ^ 2 * U ≠ 0 from fun h => by
+        simpa [D, U] using congrArg (coeff 0) h)
+      rw [mul_assoc, hT]
+      rw [show D ^ 2 * U * (-(X * B) + Cseq - invOneSub) =
+        -X * D * U * (D * B) + U * (D ^ 2 * Cseq) - D ^ 2 * (U * invOneSub) by ring,
+        hB, hC, show U * invOneSub = 1 from one_sub_X_mul_invOneSub]
+      dsimp [D, U]
       ring
-    change (x-1)*(x^2-x+1)^2*PowerSeries.mk a = x*(-1+2*x)
-    rw [he,hT]
-    unfold target
-    ring
-  · intro n hn
-    have h := row1_alternate B Cseq hB hC hT
-    have hx : cf n (x*B)=cf (n-1) B := by
-      simpa only [pow_one, if_pos hn] using cf_xpow n 1 B
-    have hcf := congrArg (cf n) h
-    change cf n (PowerSeries.mk a) = cf n (-x*B+Cseq-ones) at hcf
-    rw [show -x*B+Cseq-ones=-(x*B)+Cseq-ones by ring, map_sub, map_add, map_neg,
-      cf_mk, hx, ones, cf_mk] at hcf
-    exact hcf
+    intro n hn
+    have hc := congrArg (coeff n) hA
+    rw [map_sub, map_add, map_neg, coeff_mk, ← pow_one X, coeff_X_pow_mul', if_pos hn] at hc
+    simpa [invOneSub] using hc

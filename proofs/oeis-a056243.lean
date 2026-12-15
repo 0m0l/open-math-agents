@@ -42,7 +42,7 @@ theorem a056243_sum (m : ℕ) :
   unfold a T
   rw [if_neg (by omega), show m + 3 - 2 = m + 1 by omega, show m + 1 - 1 = m by omega]
   refine Finset.sum_congr rfl (fun j _ => ?_)
-  rw [show m - j = m - j from rfl, show m + 3 + 2 * j - 1 = m + 2 + 2 * j by omega,
+  rw [show m + 3 + 2 * j - 1 = m + 2 + 2 * j by omega,
     Nat.choose_symm_of_eq_add (show m + 2 + 2 * j = 2 * j + (m + 2) by omega)]
 
 theorem a056243_coeff (m : ℕ) :
@@ -93,13 +93,6 @@ theorem a056243_closedQ (n : ℕ) (hn : 3 ≤ n) :
   push_cast
   linear_combination (1 / 8 : ℚ) * h'
 
-theorem a056243_small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 1 ∧ a 4 = 9 ∧ a 5 = 41 := by
-  have h0 := a056243_closed8 0
-  have h1 := a056243_closed8 1
-  have h2 := a056243_closed8 2
-  norm_num at h0 h1 h2
-  refine ⟨by simp [a], by simp [a], by simp [a], by omega, by omega, by omega⟩
-
 open PowerSeries in
 theorem a056243_gf :
     PowerSeries.mk a * (1 - 2 * X) ^ 3 = X ^ 3 * (1 + 3 * X - X ^ 2) := by
@@ -116,26 +109,16 @@ theorem a056243_gf :
   ext k
   simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow]
   simp only [coeff_mul_X_pow', hA, coeff_mk]
-  obtain ⟨s0, s1, s2, s3, s4, s5⟩ := a056243_small
-  rcases k with _ | _ | _ | _ | _ | _ | j
-  · simp [s0]
-  · simp [s0, s1]
-  · simp [s0, s1, s2]
-  · simp [s0, s1, s2, s3]
-  · simp [s1, s2, s3, s4]
-  · simp [s2, s3, s4, s5]
+  rcases k with _ | _ | _ | _ | _ | _ | j <;> try decide
   · have e : j + 1 + 1 + 1 + 1 + 1 + 1 = j + 6 := rfl
     simp only [e, show 1 ≤ j + 6 by omega, show 2 ≤ j + 6 by omega, show 3 ≤ j + 6 by omega,
       show j + 6 - 1 = j + 5 by omega, show j + 6 - 2 = j + 4 by omega,
       show j + 6 - 3 = j + 3 by omega,
       show ¬ (j + 6 = 3) by omega, show ¬ (j + 6 = 4) by omega,
       show ¬ (j + 6 = 5) by omega, if_true, if_false]
-    have c3 : 8 * a (j + 6) = 2 ^ (j + 3) * (9 * ((j + 3 : ℕ) : ℤ) ^ 2 + 19 * ((j + 3 : ℕ) : ℤ) + 8) :=
-      a056243_closed8 (j + 3)
-    have c2 : 8 * a (j + 5) = 2 ^ (j + 2) * (9 * ((j + 2 : ℕ) : ℤ) ^ 2 + 19 * ((j + 2 : ℕ) : ℤ) + 8) :=
-      a056243_closed8 (j + 2)
-    have c1 : 8 * a (j + 4) = 2 ^ (j + 1) * (9 * ((j + 1 : ℕ) : ℤ) ^ 2 + 19 * ((j + 1 : ℕ) : ℤ) + 8) :=
-      a056243_closed8 (j + 1)
+    have c3 := a056243_closed8 (j + 3)
+    have c2 := a056243_closed8 (j + 2)
+    have c1 := a056243_closed8 (j + 1)
     have c0 := a056243_closed8 j
     have h8 : 8 * (a (j + 6) - 6 * a (j + 5) + 12 * a (j + 4) - 8 * a (j + 3)) = 0 := by
       push_cast at c3 c2 c1 c0

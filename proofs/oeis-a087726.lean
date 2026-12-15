@@ -1,6 +1,15 @@
 import OMAStatements.S_oeis_a087726
 import Mathlib
 
+/-!
+This proof preserves the square-zero matrix enumeration and CRT argument by
+@SulkBash (with Claude Opus 5.5), from
+https://github.com/lefttosolve2/open-math-agents/blob/d03dff4cbcf5e085611825aac4c3e337850b61f6/proofs/oeis-a087726.lean.
+The exact excess formula below replaces the original parity-based positivity
+argument, and gives the amount by which each prime-power count exceeds its square.
+The OEIS formulas are due to Robert Israel and Ben Branman.
+-/
+
 namespace OMA.P087726
 
 open Finset
@@ -434,11 +443,9 @@ lemma card_split (e : ℕ) :
   omega
 
 lemma card_Q0 : (univ.filter (fun v : V p K => Q 0 v)).card = p ^ (4 * K) := by
-  have : univ.filter (fun v : V p K => Q 0 v) = univ := by
-    ext v; simp [Q]
-  rw [this, card_univ]
-  simp only [Fintype.card_prod, ZMod.card]
+  simp [Q, Fintype.card_prod, ZMod.card]
   ring
+
 
 
 /-- The closed form `N(e) = ⌈e/2⌉ (p² - 1) p^(2e-2) + p^(4⌊e/2⌋)` (and `N(0) = 1`). -/
@@ -554,74 +561,50 @@ lemma a_prime_pow (hK : 1 ≤ K) : OMA.S_oeis_a087726.a (p ^ K) = Nf p K := by
   rw [mul_comm (p ^ (4 * K))] at h
   exact Nat.eq_of_mul_eq_mul_right hpos h
 
+lemma Nf_excess {k : ℕ} (hk : 0 < k) :
+    Nf p k = (p^k)^2 + (k/2)*(p^2-1)*p^(2*k-2) := by
+  have hp2 : 1 ≤ p^2 := Nat.one_le_pow _ _ hp.out.pos
+  have hsq : (p^k)^2 = p^2*p^(2*k-2) := by
+    rw [← pow_mul, ← pow_add]
+    congr 1
+    omega
+  rw [hsq]
+  simp only [Nf,show k ≠ 0 by omega,if_false]
+  rcases Nat.even_or_odd k with ⟨j,rfl⟩ | ⟨j,rfl⟩
+  · rw [show (j+j+1)/2=j by omega, show (j+j)/2=j by omega,
+      show 4*j=(2*(j+j)-2)+2 by omega,pow_add]
+    zify [hp2]
+    ring
+  · rw [show (2*j+1+1)/2=j+1 by omega,show (2*j+1)/2=j by omega,
+      show 4*j=2*(2*j+1)-2 by omega]
+    zify [hp2]
+    ring
+
 lemma israel (k : ℕ) (hk : 0 < k) :
     4 * (Nf p k : ℤ) = (1 + 3 * (p : ℤ) ^ 2 + 2 * k * ((p : ℤ) ^ 2 - 1) +
       (-1 : ℤ) ^ k * ((p : ℤ) ^ 2 - 1)) * (p : ℤ) ^ (2 * k - 2) := by
   have hp2 : 1 ≤ p ^ 2 := Nat.one_le_pow _ _ hp.out.pos
-  simp only [Nf, show k ≠ 0 by omega, if_false]
-  rcases Nat.even_or_odd k with ⟨j, rfl⟩ | ⟨j, rfl⟩
-  · rw [show (j + j + 1) / 2 = j by omega, show (j + j) / 2 = j by omega,
-      show 4 * j = (2 * (j + j) - 2) + 2 by omega, pow_add]
-    push_cast [Nat.cast_sub hp2]
-    rw [Even.neg_one_pow ⟨j, rfl⟩]
+  have hsq : (p^k)^2 = p^2*p^(2*k-2) := by
+    rw [← pow_mul, ← pow_add]; congr 1; omega
+  rw [Nf_excess hk, hsq]
+  push_cast only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub hp2]
+  rcases Nat.even_or_odd k with ⟨j,rfl⟩ | ⟨j,rfl⟩
+  · rw [show (j+j)/2=j by omega, Even.neg_one_pow ⟨j,rfl⟩]
+    push_cast
     ring
-  · rw [show (2 * j + 1 + 1) / 2 = j + 1 by omega, show (2 * j + 1) / 2 = j by omega,
-      show 4 * j = 2 * (2 * j + 1) - 2 by omega]
-    push_cast [Nat.cast_sub hp2]
-    rw [Odd.neg_one_pow ⟨j, rfl⟩]
+  · rw [show (2*j+1)/2=j by omega, Odd.neg_one_pow ⟨j,rfl⟩]
+    push_cast
     ring
-
 
 lemma Nf_ge {k : ℕ} (hk : 0 < k) :
-    (p ^ k) ^ 2 ≤ Nf p k ∧ (Nf p k = (p ^ k) ^ 2 ↔ k = 1) := by
-  have hp2 : (4 : ℤ) ≤ (p : ℤ) ^ 2 := by
-    have : (2 : ℤ) ≤ p := by exact_mod_cast hp.out.two_le
-    nlinarith
-  have hA : (0 : ℤ) < (p : ℤ) ^ (2 * k - 2) := pow_pos (by exact_mod_cast hp.out.pos) _
-  have hsq : ((p : ℤ) ^ k) ^ 2 = (p : ℤ) ^ 2 * (p : ℤ) ^ (2 * k - 2) := by
-    rw [← pow_mul, ← pow_add]; congr 1; omega
-  have key : 4 * (Nf p k : ℤ) - 4 * ((p : ℤ) ^ k) ^ 2 =
-      (2 * k - 1 + (-1 : ℤ) ^ k) * ((p : ℤ) ^ 2 - 1) * (p : ℤ) ^ (2 * k - 2) := by
-    rw [israel k hk, hsq]; ring
-  have hkz : (1 : ℤ) ≤ k := by exact_mod_cast hk
-  have hP : (0 : ℤ) < ((p : ℤ) ^ 2 - 1) * (p : ℤ) ^ (2 * k - 2) := by
-    apply mul_pos <;> linarith
-  rcases neg_one_pow_eq_or ℤ k with hs | hs
-  · rw [hs] at key
-    have hpos : (0 : ℤ) < 4 * (Nf p k : ℤ) - 4 * ((p : ℤ) ^ k) ^ 2 := by
-      rw [key, mul_assoc]; exact mul_pos (by linarith) hP
-    refine ⟨?_, ?_⟩
-    · have : ((p ^ k) ^ 2 : ℕ) < Nf p k := by exact_mod_cast (by linarith : ((p : ℤ) ^ k) ^ 2 < Nf p k)
-      omega
-    · constructor
-      · intro h
-        exfalso
-        have : (Nf p k : ℤ) = ((p : ℤ) ^ k) ^ 2 := by exact_mod_cast h
-        linarith
-      · rintro rfl
-        norm_num at hs
-  · rw [hs] at key
-    rcases Nat.lt_or_ge 1 k with hk1 | hk1
-    · have hpos : (0 : ℤ) < 4 * (Nf p k : ℤ) - 4 * ((p : ℤ) ^ k) ^ 2 := by
-        rw [key, mul_assoc]
-        have : (1 : ℤ) < k := by exact_mod_cast hk1
-        exact mul_pos (by linarith) hP
-      refine ⟨?_, ?_⟩
-      · have : ((p ^ k) ^ 2 : ℕ) < Nf p k := by
-          exact_mod_cast (by linarith : ((p : ℤ) ^ k) ^ 2 < Nf p k)
-        omega
-      · constructor
-        · intro h
-          exfalso
-          have : (Nf p k : ℤ) = ((p : ℤ) ^ k) ^ 2 := by exact_mod_cast h
-          linarith
-        · intro h; omega
-    · have hk' : k = 1 := by omega
-      subst hk'
-      have : Nf p 1 = (p ^ 1) ^ 2 := by
-        have h1 := Nat.one_le_pow 2 p hp.out.pos
-        simp [Nf]; omega
-      exact ⟨this.ge, ⟨fun _ => rfl, fun _ => this⟩⟩
+    (p^k)^2 ≤ Nf p k ∧ (Nf p k = (p^k)^2 ↔ k=1) := by
+  rw [Nf_excess hk]
+  refine ⟨Nat.le_add_right _ _, ?_⟩
+  have hpos : 0 < p^2-1 := Nat.sub_pos_of_lt (by have := hp.out.two_le; nlinarith)
+  have hpow : 0 < p^(2*k-2) := pow_pos hp.out.pos _
+  simp only [add_eq_left,mul_eq_zero,hpos.ne',hpow.ne',or_false]
+  omega
+
 
 /-! ## Multiplicativity via the Chinese remainder theorem -/
 
@@ -660,10 +643,7 @@ lemma a_mul {m n : ℕ} (hmn : m.Coprime n) :
 
 lemma a_one : OMA.S_oeis_a087726.a 1 = 1 := by
   unfold OMA.S_oeis_a087726.a
-  rw [Nat.card_eq_one_iff_unique]
-  refine ⟨⟨fun x y => Subtype.ext ?_⟩, ⟨⟨0, by simp⟩⟩⟩
-  ext i j
-  exact Subsingleton.elim _ _
+  exact Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, ⟨⟨0, by simp⟩⟩⟩
 
 lemma key (n : ℕ) : 0 < n →
     (OMA.S_oeis_a087726.a n = n ^ 2 ↔ Squarefree n) ∧ n ^ 2 ≤ OMA.S_oeis_a087726.a n := by
@@ -683,25 +663,11 @@ lemma key (n : ℕ) : 0 < n →
     obtain ⟨ha1, ha2⟩ := iha (by omega)
     obtain ⟨hb1, hb2⟩ := ihb (by omega)
     rw [a_mul hab, Nat.squarefree_mul_iff]
-    have hA : 0 < a ^ 2 := by positivity
-    have hB : 0 < b ^ 2 := by positivity
     refine ⟨?_, by rw [mul_pow]; exact Nat.mul_le_mul ha2 hb2⟩
     rw [mul_pow, ← ha1, ← hb1]
-    constructor
-    · intro h
-      refine ⟨hab, ?_, ?_⟩
-      · by_contra hne
-        have hlt : a ^ 2 < OMA.S_oeis_a087726.a a := lt_of_le_of_ne ha2 (Ne.symm hne)
-        have : a ^ 2 * b ^ 2 < OMA.S_oeis_a087726.a a * OMA.S_oeis_a087726.a b :=
-          Nat.mul_lt_mul_of_lt_of_le hlt hb2 (lt_of_lt_of_le hB hb2)
-        omega
-      · by_contra hne
-        have hlt : b ^ 2 < OMA.S_oeis_a087726.a b := lt_of_le_of_ne hb2 (Ne.symm hne)
-        have : a ^ 2 * b ^ 2 < OMA.S_oeis_a087726.a a * OMA.S_oeis_a087726.a b :=
-          Nat.mul_lt_mul_of_le_of_lt ha2 hlt (lt_of_lt_of_le hA ha2)
-        omega
-    · rintro ⟨-, h1, h2⟩
-      rw [h1, h2]
+    rw [eq_comm, mul_eq_mul_iff_eq_and_eq_of_pos ha2 hb2 (by positivity)
+      (lt_of_lt_of_le (by positivity) hb2)]
+    exact (and_congr eq_comm eq_comm).trans (and_iff_right hab).symm
 
 end OMA.P087726
 

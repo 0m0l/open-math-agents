@@ -34,20 +34,14 @@ lemma valid_cons {n : ℕ} (x : Fin 6) (g : Fin (n + 1) → Fin 6) :
       have := h i.succ j.succ (by simp [hij])
       simpa using this
   · rintro ⟨h0, hg⟩ i j hij
-    induction i using Fin.cases with
+    cases i using Fin.cases with
     | zero =>
-      induction j using Fin.cases with
-      | zero => simp at hij
-      | succ j =>
-        have hj : j = 0 := by ext; simp at hij; omega
-        subst hj
-        simpa using h0
+      have hj : j = 1 := Fin.ext (by simpa using hij)
+      simpa [hj] using h0
     | succ i =>
-      induction j using Fin.cases with
+      cases j using Fin.cases with
       | zero => simp at hij
-      | succ j =>
-        simp only [Fin.cons_succ]
-        exact hg i j (by simp at hij; omega)
+      | succ j => exact hg i j (by simpa using hij)
 
 lemma a_succ (n : ℕ) : a (n + 1) = ∑ x : Fin 6, W n x := by
   rw [a_eq]
@@ -94,11 +88,8 @@ lemma W_succ (n : ℕ) (x : Fin 6) :
     constructor
     · rintro ⟨hv, h0⟩
       refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons x (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
-        rw [hf, valid_cons] at hv
-        exact hv
-      · rw [← h0]; exact Fin.cons_self_tail f
+      · rwa [← valid_cons, ← h0, Fin.cons_self_tail]
+      · rw [← h0, Fin.cons_self_tail]
     · rintro ⟨g, hg, rfl⟩
       exact ⟨(valid_cons x g).2 hg, by simp⟩
   unfold W
@@ -109,11 +100,7 @@ lemma W_succ (n : ℕ) (x : Fin 6) :
   · congr 1
     ext g
     simp only [mem_filter, mem_univ, true_and]
-    constructor
-    · rintro ⟨⟨_, hg⟩, h0⟩
-      exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨h0 ▸ hxy, hg⟩, h0⟩
+    constructor <;> rintro ⟨h, rfl⟩ <;> simp_all
   · rw [card_eq_zero]
     ext g
     simp only [mem_filter, mem_univ, true_and, notMem_empty, iff_false]
@@ -153,11 +140,10 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 
     6 * X * (1 + X) := by
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - 2 * X - 4 * X ^ 2) = A - A * X ^ 1 * C 2 - A * X ^ 2 * C 4 := by
-    rw [show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm,
-      show (4 : ℚ⟦X⟧) = C 4 from (map_ofNat C 4).symm]
+    simp only [map_ofNat]
     ring
   have e2 : (6 : ℚ⟦X⟧) * X * (1 + X) = X ^ 1 * C 6 + X ^ 2 * C 6 := by
-    rw [show (6 : ℚ⟦X⟧) = C 6 from (map_ofNat C 6).symm]
+    simp only [map_ofNat]
     ring
   rw [e1, e2]
   ext n

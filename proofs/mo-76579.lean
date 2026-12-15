@@ -1,35 +1,13 @@
 import OMAStatements.S_mo_76579
-import Mathlib
+
+-- One lemma: preimage commutes with dn on a union of regular sets; the singleton case gives regularity.
+
 open OMA.S_mo_76579
-private theorem down {P : Type*} [PartialOrder P] {U : Set P} (h : Regular U) {p q : P} (hp : p ∈ U) (hq : q ≤ p) : q ∈ U := by
-  change dn U = U at h
-  rw [← h] at hp ⊢
-  intro r hr
-  exact hp r (hr.trans hq)
-private theorem commutes {P Q : Type*} [PartialOrder P] [PartialOrder Q] (f : P →o Q)
-    (lift : ∀ p q, q ≤ f p → ∃ r ≤ p, f r ≤ q) (U : Set Q)
-    (closed : ∀ {a b}, a ∈ U → b ≤ a → b ∈ U) : f ⁻¹' dn U = dn (f ⁻¹' U) := by
-  ext p
-  constructor
-  · intro h s hs
-    obtain ⟨t, ht, hu⟩ := h (f s) (f.monotone hs)
-    obtain ⟨r, hr, hr'⟩ := lift s t ht
-    exact ⟨r, hr, closed hu hr'⟩
-  · intro h t ht
-    obtain ⟨s, hs, hs'⟩ := lift p t ht
-    obtain ⟨r, hr, hu⟩ := h s hs
-    exact ⟨f r, (f.monotone hr).trans hs', hu⟩
+
 theorem OMA.solution : type_of% @OMA.S_mo_76579.main := by
   intro P Q _ _ f lift
-  refine ⟨?_, rfl, fun _ _ => rfl, ?_⟩
-  · intro U h
-    change dn (f ⁻¹' U) = f ⁻¹' U
-    rw [← commutes f lift U (fun hu hb => down h hu hb), show dn U = U from h]
-  · intro S hS
-    have hc : ∀ {a b : Q}, a ∈ ⋃₀ S → b ≤ a → b ∈ ⋃₀ S := by
-      rintro a b ⟨U,hU,ha⟩ hb
-      exact ⟨U,hU,down (hS U hU) ha hb⟩
-    rw [commutes f lift _ hc]
-    congr 1
-    ext p
-    simp
+  have C : ∀ S : Set (Set Q), (∀ U ∈ S, Regular U) → f ⁻¹' dn (⋃₀ S) = dn (f ⁻¹' ⋃₀ S) := fun S hS => Set.ext fun p =>
+    ⟨fun H s hs => let ⟨t, ht, V, hV, hu⟩ := H _ (f.2 hs); let ⟨r, hr, hr'⟩ := lift s t ht; ⟨r, hr, V, hV, hS V hV ▸ fun q hq => (hS V hV ▸ hu) q (hq.trans hr')⟩,
+     fun H t ht => let ⟨s, hs, hs'⟩ := lift p t ht; let ⟨r, hr, hu⟩ := H s hs; ⟨f r, (f.2 hr).trans hs', hu⟩⟩
+  refine ⟨fun U h => by simpa [Regular, show dn U = U from h] using (C {U} (by simp [h])).symm, rfl, fun _ _ => rfl, fun S hS => ?_⟩
+  rw [C S hS, Set.sUnion_image, Set.preimage_sUnion]

@@ -1,331 +1,264 @@
 import OMAStatements.S_mo_169119
 import Mathlib
 
-namespace OMA.Mo169119
+namespace OMA.P169119
+open LinearPMap
 
-section Helpers
+variable {H : Type} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
+lemma sa_symm {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (x y : A.domain) :
+    inner ℂ (A x) (y : H) = inner ℂ (x : H) (A y) := by
+  have h1 : (A†).IsFormalAdjoint A := adjoint_isFormalAdjoint hA.dense_domain
+  have key : ∀ T : H →ₗ.[ℂ] H, T = A → T.IsFormalAdjoint A → A.IsFormalAdjoint A := by
+    rintro T rfl h
+    exact h
+  exact key _ (isSelfAdjoint_def.mp hA) h1 x y
 
-private lemma isFormalAdjoint_self_of_isSelfAdjoint {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) :
-    A.IsFormalAdjoint A := by
-  have h := LinearPMap.adjoint_isFormalAdjoint hA.dense_domain
-  rwa [LinearPMap.isSelfAdjoint_def.mp hA] at h
+lemma sa_dom {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (z w : H)
+    (h : ∀ x : A.domain, inner ℂ w (x : H) = inner ℂ z (A x)) :
+    ∃ hz : z ∈ A.domain, A ⟨z, hz⟩ = w := by
+  have hz : z ∈ A†.domain := mem_adjoint_domain_of_exists z ⟨w, h⟩
+  have he : A† ⟨z, hz⟩ = w := adjoint_apply_eq hA.dense_domain ⟨z, hz⟩ h
+  have key : ∀ T : H →ₗ.[ℂ] H, T = A → ∀ hz : z ∈ T.domain, T ⟨z, hz⟩ = w →
+      ∃ hz : z ∈ A.domain, A ⟨z, hz⟩ = w := by
+    rintro T rfl hz h
+    exact ⟨hz, h⟩
+  exact key _ (isSelfAdjoint_def.mp hA) hz he
 
-private lemma norm_add_I_smul_sq {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (μ : ℝ) (x : A.domain) :
-    ‖A x + (Complex.I * (μ : ℂ)) • (x : H)‖ ^ 2 = ‖A x‖ ^ 2 + μ ^ 2 * ‖(x : H)‖ ^ 2 := by
-  have hsym := isFormalAdjoint_self_of_isSelfAdjoint hA x x
-  have him : (inner ℂ (A x) (x : H)).im = 0 := by
-    have hconj : starRingEnd ℂ (inner ℂ (A x) (x : H)) = inner ℂ (A x) (x : H) := by
-      rw [inner_conj_symm, hsym]
-    have him' := congr_arg Complex.im hconj
-    simp only [Complex.conj_im] at him'
-    linarith
-  have hre : RCLike.re (inner ℂ (A x) ((Complex.I * (μ : ℂ)) • (x : H))) = 0 := by
-    rw [inner_smul_right]
-    simp [him]
-  have hnorm_smul : ‖(Complex.I * (μ : ℂ)) • (x : H)‖ ^ 2 = μ ^ 2 * ‖(x : H)‖ ^ 2 := by
-    rw [norm_smul, norm_mul, Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs,
-      mul_pow, sq_abs]
-  rw [norm_add_sq (𝕜 := ℂ), hre, hnorm_smul]
-  ring
+lemma nid {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (s : ℝ) (x : A.domain) :
+    ‖A x + ((s : ℂ) * Complex.I) • (x : H)‖ ^ 2 = ‖A x‖ ^ 2 + s ^ 2 * ‖(x : H)‖ ^ 2 := by
+  rw [@norm_add_sq ℂ, inner_smul_right, norm_smul]
+  have hr : (inner ℂ (A x) (x : H)).im = 0 := by
+    have h1 := sa_symm hA x x
+    have h2 : (starRingEnd ℂ) (inner ℂ (A x) (x : H)) = inner ℂ (x : H) (A x) :=
+      inner_conj_symm _ _
+    rw [← h1] at h2
+    exact Complex.conj_eq_iff_im.1 h2
+  have hn : ‖((s : ℂ) * Complex.I)‖ = |s| := by simp
+  rw [hn, mul_pow, sq_abs]
+  simp [Complex.mul_re, hr]
 
-private def shiftMap (A : H →ₗ.[ℂ] H) (μ : ℝ) : A.domain →ₗ[ℂ] H where
-  toFun x := A x + (Complex.I * (μ : ℂ)) • (x : H)
-  map_add' x y := by
-    simp only [LinearPMap.map_add, Submodule.coe_add, smul_add]
-    abel
-  map_smul' c x := by
-    simp only [LinearPMap.map_smul, Submodule.coe_smul_of_tower, RingHom.id_apply, smul_add,
-      smul_smul, mul_comm c]
-
-omit [CompleteSpace H] in
-private lemma shiftMap_apply (A : H →ₗ.[ℂ] H) (μ : ℝ) (x : A.domain) :
-    shiftMap A μ x = A x + (Complex.I * (μ : ℂ)) • (x : H) := rfl
-
-private lemma shiftMap_injective {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {μ : ℝ} (hμ : μ ≠ 0) :
-    Function.Injective (shiftMap A μ) := by
-  intro x y hxy
-  have h0 : shiftMap A μ (x - y) = 0 := by
-    rw [map_sub, hxy, sub_self]
-  have hsq := norm_add_I_smul_sq hA μ (x - y)
-  rw [← shiftMap_apply, h0, norm_zero, zero_pow two_ne_zero] at hsq
-  have hμ2 : 0 < μ ^ 2 := sq_pos_of_ne_zero hμ
-  have hxn2 : ‖((x - y : A.domain) : H)‖ ^ 2 = 0 := by
-    nlinarith [sq_nonneg ‖A (x - y)‖, sq_nonneg ‖((x - y : A.domain) : H)‖]
-  have hxn : ‖((x - y : A.domain) : H)‖ = 0 := sq_eq_zero_iff.mp hxn2
-  have hsub : x - y = 0 := by
-    ext
-    exact norm_eq_zero.mp hxn
-  exact sub_eq_zero.mp hsub
-
-private lemma norm_le_shiftMap {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (μ : ℝ) (x : A.domain) :
-    ‖A x‖ ≤ ‖shiftMap A μ x‖ ∧ |μ| * ‖(x : H)‖ ≤ ‖shiftMap A μ x‖ := by
-  have hsq := norm_add_I_smul_sq hA μ x
-  rw [← shiftMap_apply] at hsq
+lemma bnd {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (s : ℝ) (x : A.domain) :
+    ‖A x‖ ≤ ‖A x + ((s : ℂ) * Complex.I) • (x : H)‖ ∧
+    |s| * ‖(x : H)‖ ≤ ‖A x + ((s : ℂ) * Complex.I) • (x : H)‖ := by
+  have h := nid hA s x
+  have h1 := norm_nonneg (A x)
+  have h2 := norm_nonneg (A x + ((s : ℂ) * Complex.I) • (x : H))
+  have h3 := norm_nonneg (x : H)
+  have h4 := abs_nonneg s
+  have h5 : s ^ 2 = |s| ^ 2 := (sq_abs s).symm
   constructor
-  · have h1 : ‖A x‖ ^ 2 ≤ ‖shiftMap A μ x‖ ^ 2 := by
-      rw [hsq]
-      nlinarith [sq_nonneg μ, sq_nonneg ‖(x : H)‖]
-    nlinarith [norm_nonneg (A x), norm_nonneg (shiftMap A μ x)]
-  · have h2 : (|μ| * ‖(x : H)‖) ^ 2 ≤ ‖shiftMap A μ x‖ ^ 2 := by
-      rw [mul_pow, sq_abs, hsq]
-      nlinarith [sq_nonneg ‖A x‖]
-    have hnn : 0 ≤ |μ| * ‖(x : H)‖ := mul_nonneg (abs_nonneg μ) (norm_nonneg _)
-    nlinarith [norm_nonneg (shiftMap A μ x)]
+  · nlinarith
+  · nlinarith [mul_nonneg h4 h3]
 
-private lemma shiftMap_range_isClosed {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {μ : ℝ} (hμ : μ ≠ 0) :
-    IsClosed (LinearMap.range (shiftMap A μ) : Set H) := by
-  refine IsSeqClosed.isClosed ?_
-  intro u w hu htend
-  choose x hx using hu
-  have hcauchy_u : CauchySeq u := htend.cauchySeq
-  have hμ_pos : 0 < |μ| := abs_pos.mpr hμ
-  have hcauchy_x : CauchySeq (fun n => (x n : H)) := by
-    rw [Metric.cauchySeq_iff] at hcauchy_u ⊢
-    intro ε hε
-    obtain ⟨N, hN⟩ := hcauchy_u (|μ| * ε) (mul_pos hμ_pos hε)
-    refine ⟨N, fun m hm n hn => ?_⟩
-    have hdist : dist (u m) (u n) < |μ| * ε := hN m hm n hn
-    rw [dist_eq_norm] at hdist ⊢
-    have hdiff : shiftMap A μ (x m - x n) = u m - u n := by
-      rw [map_sub, hx m, hx n]
-    have hbd := (norm_le_shiftMap hA μ (x m - x n)).2
-    rw [hdiff, Submodule.coe_sub] at hbd
-    have hmul : |μ| * ‖(x m : H) - (x n : H)‖ < |μ| * ε := lt_of_le_of_lt hbd hdist
-    exact lt_of_mul_lt_mul_left hmul (le_of_lt hμ_pos)
-  have hcauchy_Ax : CauchySeq (fun n => A (x n)) := by
-    rw [Metric.cauchySeq_iff] at hcauchy_u ⊢
-    intro ε hε
-    obtain ⟨N, hN⟩ := hcauchy_u ε hε
-    refine ⟨N, fun m hm n hn => ?_⟩
-    have hdist : dist (u m) (u n) < ε := hN m hm n hn
-    rw [dist_eq_norm] at hdist ⊢
-    have hdiff : shiftMap A μ (x m - x n) = u m - u n := by
-      rw [map_sub, hx m, hx n]
-    have hbd := (norm_le_shiftMap hA μ (x m - x n)).1
-    rw [hdiff, LinearPMap.map_sub] at hbd
-    exact lt_of_le_of_lt hbd hdist
-  obtain ⟨x₀, hx₀⟩ := cauchySeq_tendsto_of_complete hcauchy_x
-  obtain ⟨v₀, hv₀⟩ := cauchySeq_tendsto_of_complete hcauchy_Ax
-  have hpair : Filter.Tendsto (fun n => ((x n : H), A (x n))) Filter.atTop (nhds (x₀, v₀)) :=
-    hx₀.prodMk_nhds hv₀
-  have hmem_graph : (x₀, v₀) ∈ A.graph :=
-    hA.isClosed.mem_of_tendsto hpair (Filter.Eventually.of_forall fun n => A.mem_graph (x n))
-  rw [LinearPMap.mem_graph_iff] at hmem_graph
-  obtain ⟨x', hx'1, hx'2⟩ := hmem_graph
-  have htend_shift : Filter.Tendsto (fun n => shiftMap A μ (x n)) Filter.atTop
-      (nhds (v₀ + (Complex.I * (μ : ℂ)) • x₀)) := by
-    exact hv₀.add (hx₀.const_smul (Complex.I * (μ : ℂ)))
-  have htend_u' : Filter.Tendsto u Filter.atTop (nhds (v₀ + (Complex.I * (μ : ℂ)) • x₀)) := by
-    simpa only [hx] using htend_shift
-  have hw_eq : w = v₀ + (Complex.I * (μ : ℂ)) • x₀ := tendsto_nhds_unique htend htend_u'
-  refine ⟨x', ?_⟩
-  rw [shiftMap_apply, hx'1, hx'2, hw_eq]
+lemma surj {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (s : ℝ) (hs : s ≠ 0) (h : H) :
+    ∃ x : A.domain, A x + ((s : ℂ) * Complex.I) • (x : H) = h := by
+  let L : A.domain →ₗ[ℂ] H := A.toFun + ((s : ℂ) * Complex.I) • A.domain.subtype
+  have hLx : ∀ x, L x = A x + ((s : ℂ) * Complex.I) • (x : H) := fun x => rfl
+  have hsp : 0 < |s| := abs_pos.2 hs
+  have hclosed : IsClosed ((LinearMap.range L : Submodule ℂ H) : Set H) := by
+    have : CompleteSpace A.graph := hA.isClosed.completeSpace_coe
+    let f : A.graph →L[ℂ] H := (ContinuousLinearMap.snd ℂ H H +
+      ((s : ℂ) * Complex.I) • ContinuousLinearMap.fst ℂ H H).comp A.graph.subtypeL
+    have hf : AntilipschitzWith (Real.toNNReal (1 + |s|⁻¹)) f := by
+      apply f.antilipschitz_of_bound
+      rintro ⟨⟨x, y⟩, hp⟩
+      have hp' := hp
+      rw [mem_graph_iff] at hp'
+      obtain ⟨x', hx1, hx2⟩ := hp'
+      have hfp : f ⟨(x, y), hp⟩ = A x' + ((s : ℂ) * Complex.I) • (x' : H) := by
+        simp [f, hx1, hx2]
+      rw [hfp, Real.coe_toNNReal _ (by positivity)]
+      obtain ⟨b1, b2⟩ := bnd hA s x'
+      set N := ‖A x' + ((s : ℂ) * Complex.I) • (x' : H)‖
+      have hN : 0 ≤ N := norm_nonneg _
+      have hx' : ‖(x' : H)‖ ≤ |s|⁻¹ * N := by
+        rw [le_inv_mul_iff₀ hsp]; exact b2
+      have hnorm : ‖(⟨(x, y), hp⟩ : A.graph)‖ = max ‖x‖ ‖y‖ := rfl
+      simp only at hx1 hx2
+      rw [hnorm, ← hx1, ← hx2]
+      apply max_le
+      · nlinarith [inv_nonneg.2 hsp.le]
+      · nlinarith [inv_nonneg.2 hsp.le]
+    have hrange : Set.range f = ((LinearMap.range L : Submodule ℂ H) : Set H) := by
+      ext u
+      simp only [Set.mem_range, SetLike.mem_coe, LinearMap.mem_range]
+      constructor
+      · rintro ⟨⟨⟨x, y⟩, hp⟩, rfl⟩
+        have hp' := hp
+        rw [mem_graph_iff] at hp'
+        obtain ⟨x', hx1, hx2⟩ := hp'
+        refine ⟨x', ?_⟩
+        rw [hLx]
+        simp [f, hx1, hx2]
+      · rintro ⟨x, rfl⟩
+        refine ⟨⟨(x, A x), ?_⟩, ?_⟩
+        · rw [mem_graph_iff]; exact ⟨x, rfl, rfl⟩
+        · rw [hLx]; simp [f]
+    rw [← hrange]
+    exact hf.isClosed_range f.uniformContinuous
+  have : CompleteSpace (LinearMap.range L) := hclosed.completeSpace_coe
+  have hbot : (LinearMap.range L)ᗮ = ⊥ := by
+    rw [Submodule.eq_bot_iff]
+    intro z hz
+    rw [Submodule.mem_orthogonal] at hz
+    have hz' : ∀ x : A.domain, inner ℂ z (L x) = 0 := by
+      intro x
+      rw [← inner_conj_symm, hz _ ⟨x, rfl⟩, _root_.map_zero]
+    have hw : ∀ x : A.domain, inner ℂ (((s : ℂ) * Complex.I) • z) (x : H) = inner ℂ z (A x) := by
+      intro x
+      have := hz' x
+      rw [hLx, inner_add_right, inner_smul_right] at this
+      rw [inner_smul_left]
+      have hc : (starRingEnd ℂ) ((s : ℂ) * Complex.I) = -((s : ℂ) * Complex.I) := by
+        simp [Complex.conj_ofReal]
+      rw [hc]
+      linear_combination -this
+    obtain ⟨hzD, hAz⟩ := sa_dom hA z _ hw
+    have h0 := hz' ⟨z, hzD⟩
+    rw [hLx, hAz] at h0
+    simp only at h0
+    rw [← add_smul, inner_smul_right] at h0
+    have hc : ((s : ℂ) * Complex.I + (s : ℂ) * Complex.I) ≠ 0 := by
+      intro hc
+      have := congrArg Complex.im hc
+      simp at this
+      exact hs this
+    have := (mul_eq_zero.1 h0).resolve_left hc
+    exact inner_self_eq_zero.1 this
+  have htop : LinearMap.range L = ⊤ := (Submodule.orthogonal_eq_bot_iff).1 hbot
+  have hh : h ∈ LinearMap.range L := htop ▸ Submodule.mem_top
+  obtain ⟨x, hx⟩ := hh
+  exact ⟨x, hx⟩
 
-private lemma shiftMap_range_orthogonal_eq_bot {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
-    {μ : ℝ} (hμ : μ ≠ 0) :
-    (LinearMap.range (shiftMap A μ))ᗮ = ⊥ := by
-  rw [Submodule.eq_bot_iff]
-  intro y hy
-  have horth : ∀ x : A.domain, inner ℂ (shiftMap A μ x) y = 0 := fun x =>
-    (Submodule.mem_orthogonal _ _).mp hy _ ⟨x, rfl⟩
-  have hinner : ∀ x : A.domain,
-      inner ℂ ((Complex.I * (μ : ℂ)) • y) (x : H) = inner ℂ y (A x) := by
-    intro x
-    have h0 : inner ℂ y (shiftMap A μ x) = 0 := by
-      rw [← inner_conj_symm, horth x, map_zero]
-    rw [shiftMap_apply, inner_add_right, inner_smul_right] at h0
-    rw [inner_smul_left]
-    have hstar : starRingEnd ℂ (Complex.I * (μ : ℂ)) = -(Complex.I * (μ : ℂ)) := by
-      simp
-    rw [hstar]
-    linear_combination -h0
-  have hy_dom' : y ∈ A.adjoint.domain :=
-    LinearPMap.mem_adjoint_domain_of_exists y ⟨(Complex.I * (μ : ℂ)) • y, hinner⟩
-  have hy_val' : A.adjoint ⟨y, hy_dom'⟩ = (Complex.I * (μ : ℂ)) • y :=
-    LinearPMap.adjoint_apply_eq hA.dense_domain ⟨y, hy_dom'⟩ hinner
-  have hAdjEq : A.adjoint = A := LinearPMap.isSelfAdjoint_def.mp hA
-  have hy_dom : y ∈ A.domain := hAdjEq ▸ hy_dom'
-  have hy_val : A ⟨y, hy_dom⟩ = (Complex.I * (μ : ℂ)) • y := by
-    have hle : A.adjoint ≤ A := le_of_eq hAdjEq
-    rw [← hle.2 (x := ⟨y, hy_dom'⟩) (y := ⟨y, hy_dom⟩) rfl, hy_val']
-  have hsym := isFormalAdjoint_self_of_isSelfAdjoint hA ⟨y, hy_dom⟩ ⟨y, hy_dom⟩
-  rw [hy_val, inner_smul_left, inner_smul_right] at hsym
-  have hstar : starRingEnd ℂ (Complex.I * (μ : ℂ)) = -(Complex.I * (μ : ℂ)) := by
-    simp
-  rw [hstar] at hsym
-  have h2 : (2 * Complex.I * (μ : ℂ)) * inner ℂ y y = 0 := by
-    linear_combination -hsym
-  have hcoeff : (2 : ℂ) * Complex.I * (μ : ℂ) ≠ 0 := by
-    refine mul_ne_zero (mul_ne_zero two_ne_zero Complex.I_ne_zero) ?_
-    exact Complex.ofReal_ne_zero.mpr hμ
-  have hyy : inner ℂ y y = 0 := (mul_eq_zero.mp h2).resolve_left hcoeff
-  exact inner_self_eq_zero.mp hyy
-
-private lemma shiftMap_bijective {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) {μ : ℝ} (hμ : μ ≠ 0) :
-    Function.Bijective (shiftMap A μ) := by
-  refine ⟨shiftMap_injective hA hμ, ?_⟩
-  have hcl := shiftMap_range_isClosed hA hμ
-  have horth := shiftMap_range_orthogonal_eq_bot hA hμ
-  have htop : LinearMap.range (shiftMap A μ) = ⊤ := by
-    rw [← hcl.submodule_topologicalClosure_eq, ← Submodule.orthogonal_orthogonal_eq_closure,
-      horth, Submodule.bot_orthogonal_eq_top]
-  intro w
-  have hw : w ∈ LinearMap.range (shiftMap A μ) := by
-    rw [htop]
-    exact Submodule.mem_top
-  exact hw
-
-private lemma perturbed_surjective {A B : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A)
-    (hdom : A.domain ≤ B.domain) {a b μ : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hμ : μ ≠ 0)
-    (hlt : a + b / |μ| < 1)
-    (hbd : ∀ x : A.domain, ‖B ⟨x.1, hdom x.2⟩‖ ≤ a * ‖A x‖ + b * ‖(x : H)‖)
-    (c : ℂ) (hc : ‖c‖ = 1) :
-    ∀ w : H, ∃ x : A.domain, A x + c • B ⟨x.1, hdom x.2⟩ + (Complex.I * (μ : ℂ)) • (x : H) = w := by
-  let e : A.domain ≃ₗ[ℂ] H := LinearEquiv.ofBijective (shiftMap A μ) (shiftMap_bijective hA hμ)
-  let L : H →ₗ[ℂ] H :=
-    { toFun := fun u => c • B ⟨(e.symm u : H), hdom (e.symm u).2⟩
-      map_add' := fun u v => by
-        have h1 : (⟨(e.symm (u + v) : H), hdom (e.symm (u + v)).2⟩ : B.domain) =
-            ⟨(e.symm u : H), hdom (e.symm u).2⟩ + ⟨(e.symm v : H), hdom (e.symm v).2⟩ := by
-          ext
-          simp [map_add]
-        rw [h1, LinearPMap.map_add, smul_add]
-      map_smul' := fun r u => by
-        have h1 : (⟨(e.symm (r • u) : H), hdom (e.symm (r • u)).2⟩ : B.domain) =
-            r • ⟨(e.symm u : H), hdom (e.symm u).2⟩ := by
-          ext
-          simp [map_smul]
-        rw [h1, LinearPMap.map_smul, RingHom.id_apply, smul_comm] }
-  have hμ_pos : 0 < |μ| := abs_pos.mpr hμ
-  have hC_nonneg : 0 ≤ a + b / |μ| := add_nonneg ha (div_nonneg hb (le_of_lt hμ_pos))
-  have hL_bd : ∀ u : H, ‖L u‖ ≤ (a + b / |μ|) * ‖u‖ := by
+lemma surj_pert {A : H →ₗ.[ℂ] H} (hA : IsSelfAdjoint A) (C : A.domain →ₗ[ℂ] H) (a b : ℝ)
+    (ha0 : 0 ≤ a) (ha1 : a < 1) (hb : 0 ≤ b)
+    (hC : ∀ x, ‖C x‖ ≤ a * ‖A x‖ + b * ‖(x : H)‖) (s : ℝ) (hs : 2 * (b + 1) / (1 - a) ≤ |s|)
+    (h : H) : ∃ x : A.domain, A x + C x + ((s : ℂ) * Complex.I) • (x : H) = h := by
+  have h1a : 0 < 1 - a := by linarith
+  have hpos : 0 < 2 * (b + 1) / (1 - a) := by positivity
+  have hsp : 0 < |s| := lt_of_lt_of_le hpos hs
+  have hs0 : s ≠ 0 := abs_pos.1 hsp
+  let L : A.domain →ₗ[ℂ] H := A.toFun + ((s : ℂ) * Complex.I) • A.domain.subtype
+  have hLx : ∀ x, L x = A x + ((s : ℂ) * Complex.I) • (x : H) := fun x => rfl
+  have hinj : Function.Injective L := by
+    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    intro x hx
+    rw [LinearMap.mem_ker, hLx] at hx
+    have := (bnd hA s x).2
+    rw [hx, norm_zero] at this
+    have hx0 : ‖(x : H)‖ = 0 := by
+      have := norm_nonneg (x : H)
+      nlinarith
+    exact Subtype.ext (by simpa using hx0)
+  let e := LinearEquiv.ofBijective L ⟨hinj, fun h => (surj hA s hs0 h).imp fun x hx => by
+    rw [hLx]; exact hx⟩
+  have he : ∀ u, L (e.symm u) = u := fun u => e.apply_symm_apply u
+  -- key estimate
+  have hbs : b * |s|⁻¹ ≤ (1 - a) / 2 := by
+    rw [← div_eq_mul_inv, div_le_iff₀ hsp]
+    rw [div_le_iff₀ h1a] at hs
+    nlinarith
+  have hest : ∀ u, ‖C (e.symm u)‖ ≤ (1 + a) / 2 * ‖u‖ := by
     intro u
-    change ‖c • B ⟨(e.symm u : H), hdom (e.symm u).2⟩‖ ≤ (a + b / |μ|) * ‖u‖
-    rw [norm_smul, hc, one_mul]
-    have hshift : shiftMap A μ (e.symm u) = u := e.apply_symm_apply u
-    have h1 := (norm_le_shiftMap hA μ (e.symm u)).1
-    have h2 := (norm_le_shiftMap hA μ (e.symm u)).2
-    rw [hshift] at h1 h2
-    have h2' : ‖(e.symm u : H)‖ ≤ ‖u‖ / |μ| := (le_div_iff₀' hμ_pos).mpr h2
-    calc
-      ‖B ⟨(e.symm u : H), hdom (e.symm u).2⟩‖
-          ≤ a * ‖A (e.symm u)‖ + b * ‖(e.symm u : H)‖ := hbd (e.symm u)
-      _ ≤ a * ‖u‖ + b * (‖u‖ / |μ|) :=
-          add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2' hb)
-      _ = (a + b / |μ|) * ‖u‖ := by ring
-  let S : H →L[ℂ] H := L.mkContinuous (a + b / |μ|) hL_bd
-  have hS_norm : ‖S‖ < 1 :=
-    lt_of_le_of_lt (LinearMap.mkContinuous_norm_le L hC_nonneg hL_bd) hlt
-  let U : (H →L[ℂ] H)ˣ := Units.oneSub (-S) (by rwa [norm_neg])
-  have hU_val : (U : H →L[ℂ] H) = 1 + S := by
-    change 1 - (-S) = 1 + S
-    rw [sub_neg_eq_add]
-  intro w
-  let u : H := (↑U⁻¹ : H →L[ℂ] H) w
+    obtain ⟨b1, b2⟩ := bnd hA s (e.symm u)
+    rw [← hLx, he] at b1 b2
+    have hx : ‖((e.symm u : A.domain) : H)‖ ≤ |s|⁻¹ * ‖u‖ := by
+      rw [le_inv_mul_iff₀ hsp]; exact b2
+    have := hC (e.symm u)
+    have hu := norm_nonneg u
+    have : b * ‖((e.symm u : A.domain) : H)‖ ≤ b * (|s|⁻¹ * ‖u‖) :=
+      mul_le_mul_of_nonneg_left hx hb
+    nlinarith
+  let K : NNReal := Real.toNNReal ((1 + a) / 2)
+  have hK : (K : ℝ) = (1 + a) / 2 := Real.coe_toNNReal _ (by linarith)
+  let Φ : H → H := fun u => h - C (e.symm u)
+  have hΦ : ContractingWith K Φ := by
+    constructor
+    · rw [← NNReal.coe_lt_coe, hK]; simp; linarith
+    · apply LipschitzWith.of_dist_le_mul
+      intro u v
+      rw [dist_eq_norm, dist_eq_norm, hK]
+      have : Φ u - Φ v = C (e.symm (v - u)) := by
+        simp only [Φ, _root_.map_sub]; abel
+      rw [this, ← norm_neg (u - v), neg_sub]
+      exact hest _
+  let u := ContractingWith.fixedPoint Φ hΦ
+  have hu : Φ u = u := ContractingWith.fixedPoint_isFixedPt (f := Φ) hΦ
   refine ⟨e.symm u, ?_⟩
-  have hUw : (1 + S) u = w := by
-    rw [← hU_val]
-    change ((U : H →L[ℂ] H) * (↑U⁻¹ : H →L[ℂ] H)) w = w
-    rw [Units.mul_inv]
-    rfl
-  have hSu : S u = c • B ⟨(e.symm u : H), hdom (e.symm u).2⟩ := rfl
-  have heu : A (e.symm u) + (Complex.I * (μ : ℂ)) • (e.symm u : H) = u := e.apply_symm_apply u
-  have hsum : u + S u = w := by
-    simpa only [add_apply, one_apply_eq_self] using hUw
-  have hsum2 : A (e.symm u) + (Complex.I * (μ : ℂ)) • (e.symm u : H) +
-      c • B ⟨(e.symm u : H), hdom (e.symm u).2⟩ = w := by
-    rw [heu, ← hSu]
-    exact hsum
-  calc
-    A (e.symm u) + c • B ⟨(e.symm u : H), hdom (e.symm u).2⟩ +
-        (Complex.I * (μ : ℂ)) • (e.symm u : H)
-        = A (e.symm u) + (Complex.I * (μ : ℂ)) • (e.symm u : H) +
-            c • B ⟨(e.symm u : H), hdom (e.symm u).2⟩ := by abel
-    _ = w := hsum2
+  have := he u
+  rw [hLx] at this
+  simp only [Φ] at hu
+  rw [add_right_comm, this]
+  exact (sub_eq_iff_eq_add.mp hu).symm
 
-end Helpers
+end OMA.P169119
 
-end OMA.Mo169119
-
+open LinearPMap OMA.P169119 in
 theorem OMA.solution : type_of% @OMA.S_mo_169119.main := by
   intro H _ _ _ A B hA hB hrel
-  rcases hrel with ⟨hdom, a, b, ha0, ha1, hb0, hbd⟩
-  have hdom_add : (A + Complex.I • B).domain = A.domain := by
-    change A.domain ⊓ B.domain = A.domain
-    exact inf_eq_left.mpr hdom
-  have hdom_sub : (A - Complex.I • B).domain = A.domain := by
-    change A.domain ⊓ B.domain = A.domain
-    exact inf_eq_left.mpr hdom
-  have hDense : Dense ((A + Complex.I • B).domain : Set H) := by
-    rw [hdom_add]
-    exact hA.dense_domain
-  have hAsym : A.IsFormalAdjoint A := OMA.Mo169119.isFormalAdjoint_self_of_isSelfAdjoint hA
+  obtain ⟨hdom, a, b, ha0, ha1, hb, hab⟩ := hrel
+  have hTdom : (A + Complex.I • B).domain = A.domain := inf_eq_left.2 hdom
+  have hSdom : (A - Complex.I • B).domain = A.domain := inf_eq_left.2 hdom
+  let CB : A.domain →ₗ[ℂ] H := B.toFun.comp (Submodule.inclusion hdom)
+  have hCB : ∀ x : A.domain, CB x = B ⟨x, hdom x.2⟩ := fun x => rfl
+  have hTx : ∀ x : A.domain, (A + Complex.I • B) ⟨x, x.2, hdom x.2⟩ = A x + Complex.I • CB x :=
+    fun x => rfl
   have hFA : (A + Complex.I • B).IsFormalAdjoint (A - Complex.I • B) := by
     intro x y
-    change inner ℂ (A ⟨x.1, x.2.1⟩ + Complex.I • B ⟨x.1, x.2.2⟩) (y : H) =
-      inner ℂ (x : H) (A ⟨y.1, y.2.1⟩ - Complex.I • B ⟨y.1, y.2.2⟩)
+    change inner ℂ (A ⟨x, x.2.1⟩ + Complex.I • B ⟨x, x.2.2⟩) (y : H) =
+      inner ℂ (x : H) (A ⟨y, y.2.1⟩ - Complex.I • B ⟨y, y.2.2⟩)
     rw [inner_add_left, inner_smul_left, inner_sub_right, inner_smul_right]
-    rw [hAsym ⟨x.1, x.2.1⟩ ⟨y.1, y.2.1⟩, hB ⟨x.1, x.2.2⟩ ⟨y.1, y.2.2⟩]
-    simp [sub_eq_add_neg]
-  have hle : A - Complex.I • B ≤ (A + Complex.I • B).adjoint :=
-    LinearPMap.IsFormalAdjoint.le_adjoint hDense hFA
-  let μ : ℝ := 2 * b / (1 - a) + 1
-  have h1a : 0 < 1 - a := sub_pos.mpr ha1
-  have hμ_pos : 0 < μ := by
-    have : 0 ≤ 2 * b / (1 - a) := div_nonneg (mul_nonneg (by norm_num) hb0) (le_of_lt h1a)
-    linarith
-  have hμ_ne : μ ≠ 0 := ne_of_gt hμ_pos
-  have hlt_pos : a + b / |μ| < 1 := by
-    rw [abs_of_pos hμ_pos]
-    have hdiv : b / μ ≤ (1 - a) / 2 := by
-      rw [div_le_div_iff₀ hμ_pos (by norm_num : (0 : ℝ) < 2)]
-      have hmul : 2 * b = (2 * b / (1 - a)) * (1 - a) := (div_mul_cancel₀ (2 * b) (ne_of_gt h1a)).symm
-      nlinarith
-    linarith
-  have hlt_neg : a + b / |-μ| < 1 := by
-    rwa [abs_neg]
-  have hsurj_pos := OMA.Mo169119.perturbed_surjective hA hdom ha0 hb0 hμ_ne hlt_pos hbd
-    Complex.I Complex.norm_I
-  have hsurj_neg := OMA.Mo169119.perturbed_surjective hA hdom ha0 hb0 (neg_ne_zero.mpr hμ_ne)
-    hlt_neg hbd (-Complex.I) (by rw [norm_neg, Complex.norm_I])
-  have hdom_le : (A + Complex.I • B).adjoint.domain ≤ (A - Complex.I • B).domain := by
-    intro y hy
-    let z : H := (A + Complex.I • B).adjoint ⟨y, hy⟩
-    have hadj : ∀ x : (A + Complex.I • B).domain,
-        inner ℂ z (x : H) = inner ℂ y ((A + Complex.I • B) x) :=
-      LinearPMap.adjoint_isFormalAdjoint hDense ⟨y, hy⟩
-    obtain ⟨y₀, hy₀⟩ := hsurj_neg (z - (Complex.I * (μ : ℂ)) • y)
-    have horth_all : ∀ x : A.domain,
-        inner ℂ (y - (y₀ : H))
-          (A x + Complex.I • B ⟨x.1, hdom x.2⟩ + (Complex.I * (μ : ℂ)) • (x : H)) = 0 := by
-      intro x
-      let x' : (A + Complex.I • B).domain := ⟨x.1, ⟨x.2, hdom x.2⟩⟩
-      have hx'val : (A + Complex.I • B) x' = A x + Complex.I • B ⟨x.1, hdom x.2⟩ := rfl
-      have h1 : inner ℂ y (A x + Complex.I • B ⟨x.1, hdom x.2⟩ + (Complex.I * (μ : ℂ)) • (x : H)) =
-          inner ℂ (z - (Complex.I * (μ : ℂ)) • y) (x : H) := by
-        rw [inner_add_right, ← hx'val, ← hadj x', inner_sub_left, inner_smul_left, inner_smul_right]
-        have hstar : starRingEnd ℂ (Complex.I * (μ : ℂ)) = -(Complex.I * (μ : ℂ)) := by
-          simp
-        rw [hstar]
-        ring
-      have h2 : inner ℂ (y₀ : H)
-          (A x + Complex.I • B ⟨x.1, hdom x.2⟩ + (Complex.I * (μ : ℂ)) • (x : H)) =
-          inner ℂ (z - (Complex.I * (μ : ℂ)) • y) (x : H) := by
-        rw [← hy₀]
-        simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-          Complex.ofReal_neg, mul_neg]
-        rw [hAsym y₀ x, hB ⟨y₀.1, hdom y₀.2⟩ ⟨x.1, hdom x.2⟩]
-        have hstar1 : starRingEnd ℂ (-Complex.I) = Complex.I := by simp
-        have hstar2 : starRingEnd ℂ (-(Complex.I * (μ : ℂ))) = Complex.I * (μ : ℂ) := by
-          simp
-        rw [hstar1, hstar2]
-      rw [inner_sub_left, h1, h2, sub_self]
-    obtain ⟨x, hx⟩ := hsurj_pos (y - (y₀ : H))
-    have hzero : inner ℂ (y - (y₀ : H)) (y - (y₀ : H)) = 0 := by
-      simpa [hx] using horth_all x
-    have hy_eq : y = (y₀ : H) := sub_eq_zero.mp (inner_self_eq_zero.mp hzero)
-    rw [hdom_sub, hy_eq]
-    exact y₀.2
-  exact (LinearPMap.eq_of_le_of_domain_eq hle (le_antisymm hle.1 hdom_le)).symm
+    have h1 := sa_symm hA ⟨x, x.2.1⟩ ⟨y, y.2.1⟩
+    have h2 := hB ⟨x, x.2.2⟩ ⟨y, y.2.2⟩
+    simp only at h1 h2
+    rw [h1, h2, Complex.conj_I]
+    ring
+  have hdense : Dense ((A + Complex.I • B).domain : Set H) := by
+    rw [hTdom]; exact hA.dense_domain
+  have hle : A - Complex.I • B ≤ (A + Complex.I • B)† := hFA.le_adjoint hdense
+  refine (eq_of_le_of_domain_eq hle (le_antisymm hle.1 ?_)).symm
+  intro y hy
+  rw [hSdom]
+  set T := A + Complex.I • B
+  set z := T† ⟨y, hy⟩
+  have hz : ∀ x : A.domain, inner ℂ z (x : H) = inner ℂ y (A x + Complex.I • CB x) := by
+    intro x
+    rw [← hTx]
+    exact adjoint_isFormalAdjoint hdense ⟨y, hy⟩ ⟨x, x.2, hdom x.2⟩
+  set s0 : ℝ := 2 * (b + 1) / (1 - a)
+  have hs0 : 0 ≤ s0 := by
+    have : 0 < 1 - a := by linarith
+    positivity
+  have hCBb : ∀ x, ‖CB x‖ ≤ a * ‖A x‖ + b * ‖(x : H)‖ := fun x => hab x
+  have hC1 : ∀ x, ‖((-Complex.I) • CB) x‖ ≤ a * ‖A x‖ + b * ‖(x : H)‖ := by
+    intro x; simpa [norm_smul] using hCBb x
+  have hC2 : ∀ x, ‖(Complex.I • CB) x‖ ≤ a * ‖A x‖ + b * ‖(x : H)‖ := by
+    intro x; simpa [norm_smul] using hCBb x
+  obtain ⟨w, hw⟩ := surj_pert hA ((-Complex.I) • CB) a b ha0 ha1 hb hC1 (-s0)
+    (by rw [abs_neg, abs_of_nonneg hs0]) (z - ((s0 : ℂ) * Complex.I) • y)
+  have horth : ∀ x : A.domain,
+      inner ℂ (y - (w : H)) (A x + (Complex.I • CB) x + ((s0 : ℂ) * Complex.I) • (x : H)) = 0 := by
+    intro x
+    have hAw : A w = z - ((s0 : ℂ) * Complex.I) • y - ((-Complex.I) • CB) w -
+        (((-s0 : ℝ) : ℂ) * Complex.I) • (w : H) := by
+      rw [← hw]; abel
+    have hsw := sa_symm hA w x
+    have hBw : inner ℂ (CB w) (x : H) = inner ℂ (w : H) (CB x) := hB ⟨w, hdom w.2⟩ ⟨x, hdom x.2⟩
+    have hzx := hz x
+    rw [hAw] at hsw
+    simp only [LinearMap.smul_apply] at hsw ⊢
+    simp only [inner_sub_left, inner_add_right, inner_smul_left, inner_smul_right,
+      inner_add_left, inner_sub_right, Complex.conj_I, map_mul, Complex.conj_ofReal,
+      _root_.map_neg] at hsw hzx ⊢
+    rw [← hBw] at ⊢
+    push_cast at hsw ⊢
+    linear_combination hsw - hzx
+  obtain ⟨x, hx⟩ := surj_pert hA (Complex.I • CB) a b ha0 ha1 hb hC2 s0
+    (by rw [abs_of_nonneg hs0]) (y - (w : H))
+  have h0 := horth x
+  rw [hx] at h0
+  have : y - (w : H) = 0 := inner_self_eq_zero.1 h0
+  rw [sub_eq_zero] at this
+  rw [this]
+  exact w.2

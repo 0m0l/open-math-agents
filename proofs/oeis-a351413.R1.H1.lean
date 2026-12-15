@@ -6,21 +6,9 @@ Constructive proof of oeis-a351413.R1.H1: the C2^3 XOR Latin stable-marriage ins
 order 8 has 268 stable matchings.
 -/
 
-private def xor8 (a b : Fin 8) : Fin 8 :=
-  match a.val, b.val with
-  | 0, x => ⟨x % 8, Nat.mod_lt _ (by decide)⟩
-  | x, 0 => ⟨x % 8, Nat.mod_lt _ (by decide)⟩
-  | 1, 1 => 0 | 1, 2 => 3 | 1, 3 => 2 | 1, 4 => 5 | 1, 5 => 4 | 1, 6 => 7 | 1, 7 => 6
-  | 2, 1 => 3 | 2, 2 => 0 | 2, 3 => 1 | 2, 4 => 6 | 2, 5 => 7 | 2, 6 => 4 | 2, 7 => 5
-  | 3, 1 => 2 | 3, 2 => 1 | 3, 3 => 0 | 3, 4 => 7 | 3, 5 => 6 | 3, 6 => 5 | 3, 7 => 4
-  | 4, 1 => 5 | 4, 2 => 6 | 4, 3 => 7 | 4, 4 => 0 | 4, 5 => 1 | 4, 6 => 2 | 4, 7 => 3
-  | 5, 1 => 4 | 5, 2 => 7 | 5, 3 => 6 | 5, 4 => 1 | 5, 5 => 0 | 5, 6 => 3 | 5, 7 => 2
-  | 6, 1 => 7 | 6, 2 => 4 | 6, 3 => 5 | 6, 4 => 2 | 6, 5 => 3 | 6, 6 => 0 | 6, 7 => 1
-  | 7, 1 => 6 | 7, 2 => 5 | 7, 3 => 4 | 7, 4 => 3 | 7, 5 => 2 | 7, 6 => 1 | 7, 7 => 0
-  | _, _ => 0
+private abbrev xor8 (a b : Fin 8) : Fin 8 := a ^^^ b
 
-private theorem xor8_symm : ∀ a b : Fin 8, xor8 a b = xor8 b a := by
-  decide
+private theorem xor8_symm : ∀ a b : Fin 8, xor8 a b = xor8 b a := Fin.xor_comm
 
 private theorem xor8_invol : ∀ a b : Fin 8, xor8 a (xor8 a b) = b := by
   decide

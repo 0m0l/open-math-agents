@@ -1,18 +1,8 @@
 import OMAStatements.S_mo_92455
 
-open scoped ContinuousMap
-
 theorem OMA.solution : type_of% @OMA.S_mo_92455.main := by
   intro X Y _ _
-  refine ⟨{ toFun := fun p => (ContinuousMap.fst.comp p, ContinuousMap.snd.comp p)
-            invFun := fun p => p.1.prodMk p.2
-            left_inv := ?_
-            right_inv := ?_ }, ?_⟩
-  · intro p
-    apply ContinuousMap.ext
-    intro t
-    rfl
-  · intro p
-    apply Prod.ext <;> apply ContinuousMap.ext <;> intro t <;> rfl
-  · intro p t
-    rfl
+  refine ⟨⟨fun p => (ContinuousMap.fst.comp p, ContinuousMap.snd.comp p),
+    fun q => q.1.prodMk q.2, fun p => ContinuousMap.ext fun _ => rfl,
+    fun q => Prod.ext (ContinuousMap.ext fun _ => rfl) (ContinuousMap.ext fun _ => rfl)⟩,
+    fun p t => rfl⟩

@@ -42,14 +42,10 @@ lemma R (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 10001 * a (n - 2) - 10000 * a (n 
 theorem OMA.solution : type_of% @OMA.S_oeis_a267035.main := by
   refine ⟨R, ?_⟩
   have v : a 0 = 1 ∧ a 1 = 11 ∧ a 2 = 10000 ∧ a 3 = 111111 := by decide
-  set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X)) = F - (10001 : ℤ) • (F * X ^ 2) +
-      (10000 : ℤ) • (F * X ^ 4) by simp only [zsmul_eq_mul]; push_cast; ring,
-    show (1 + 11 * X - X ^ 2 + 1100 * X ^ 3 : ℤ⟦X⟧) = X ^ 0 + (11 : ℤ) • X ^ 1 - X ^ 2 + (1100 : ℤ) • X ^ 3 by
-      simp only [zsmul_eq_mul]; push_cast; ring]
+  rw [show (((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X)) : ℤ⟦X⟧) = 1 - 10001 * X ^ 2 + 10000 * X ^ 4 by ring, show (1 + 11 * X - X ^ 2 + 1100 * X ^ 3 : ℤ⟦X⟧) = X ^ 0 + 11 * X ^ 1 - X ^ 2 + 1100 * X ^ 3 by ring]
   ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
+  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_C, ← map_ofNat (C : ℤ →+* _), -eq_intCast, -pow_one]
   rcases Nat.lt_or_ge n 4 with h | h
-  · interval_cases n <;> simp [v.1, v.2.1, v.2.2.1, v.2.2.2]
+  · interval_cases n <;> simp [v]
   · have := R n (by omega)
     split_ifs <;> first | omega | linarith

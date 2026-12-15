@@ -1,31 +1,8 @@
 import OMAStatements.S_mo_332341
-import Mathlib
-open OMA.S_mo_332341 MeasureTheory
+open OMA.S_mo_332341
 
-theorem OMA.solution : type_of% @OMA.S_mo_332341.main := by
-  intro R hR
-  let a := R + 1
-  have ha : 1 ≤ a := by dsimp [a]; linarith
-  refine ⟨fun _ => a, -(3*a^2+1), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro j
-    fun_prop
-  · fun_prop
-  · intro x
-    norm_num
-  · intro j
-    rw [abs_of_nonneg (by linarith : 0 ≤ a)]
-    dsimp [a]; linarith
-  · rw [abs_neg, abs_of_nonneg (by positivity : 0 ≤ 3*a^2+1)]
-    dsimp [a]; nlinarith [sq_nonneg R]
-  · rintro ⟨e,f,he,_,hn,h⟩
-    apply hn
-    filter_upwards [h] with x hx
-    have hb : symbol (fun _ => a) (-(3*a^2+1)) x ≤ 0 := by
-      unfold symbol
-      rw [Fin.sum_univ_three]
-      nlinarith [sq_nonneg (2*x 0+a), sq_nonneg (2*x 1+a), sq_nonneg (2*x 2+a), sq_nonneg a]
-    change f x = 0
-    by_contra hf
-    have hh := mul_right_cancel₀ hf hx
-    have hr := Complex.ofReal_injective hh
-    linarith
+-- A j = R + 1, B = -(R + 1)^2: completing the square shows the symbol is never positive,
+-- so it never equals e > 0 and the eigen-equation forces f x = 0 almost everywhere.
+theorem OMA.solution : type_of% @OMA.S_mo_332341.main := fun R _ => ⟨fun _ => R+1, -(R+1)^2, by fun_prop, by fun_prop, by simp, by simp [lt_abs], by simp; nlinarith, fun ⟨e,f,_,_,hn,h⟩ => hn (h.mono fun x hx => by
+  simp at hx
+  exact hx.resolve_left (by simp [symbol, Fin.sum_univ_succ]; nlinarith [sq_nonneg (2*x 0+R+1), sq_nonneg (2*x 1+R+1), sq_nonneg (2*x 2+R+1)]))⟩

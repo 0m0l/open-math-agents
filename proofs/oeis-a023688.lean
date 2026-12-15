@@ -137,8 +137,6 @@ private lemma dPS_add (f g : PowerSeries ℚ) : dPS (f + g) = dPS f + dPS g := m
 
 private lemma dPS_sub (f g : PowerSeries ℚ) : dPS (f - g) = dPS f - dPS g := map_sub _ _ _
 
-private lemma dPS_neg (f : PowerSeries ℚ) : dPS (-f) = -dPS f := map_neg _ _
-
 private lemma dPS_mul (f g : PowerSeries ℚ) : dPS (f * g) = dPS f * g + f * dPS g := by
   simp only [dPS, Derivation.leibniz, smul_eq_mul]; ring
 
@@ -163,8 +161,6 @@ private lemma coeff_psSq_odd (m : ℕ) (f : PowerSeries ℚ) :
     coeff (2 * m + 1) (psSq f) = 0 := by
   simp [coeff_psSq]
 
-private lemma psSq_zero : psSq 0 = 0 := map_zero _
-
 private lemma psSq_one : psSq 1 = 1 := map_one _
 
 private lemma psSq_C (r : ℚ) : psSq (C r) = C r := expand_C _ _ _
@@ -174,8 +170,6 @@ private lemma psSq_X : psSq X = X ^ 2 := expand_X _ _
 private lemma psSq_add (f g : PowerSeries ℚ) : psSq (f + g) = psSq f + psSq g := map_add _ _ _
 
 private lemma psSq_sub (f g : PowerSeries ℚ) : psSq (f - g) = psSq f - psSq g := map_sub _ _ _
-
-private lemma psSq_neg (f : PowerSeries ℚ) : psSq (-f) = -psSq f := map_neg _ _
 
 private lemma psSq_mul (f g : PowerSeries ℚ) : psSq (f * g) = psSq f * psSq g := map_mul _ _ _
 
@@ -218,15 +212,6 @@ private lemma psInv_mul {f : PowerSeries ℚ} (hf : coeff 0 f ≠ 0) : psInv f *
 private lemma coeff_zero_psInv {f : PowerSeries ℚ} (hf : coeff 0 f ≠ 0) :
     coeff 0 (psInv f) = (coeff 0 f)⁻¹ := by
   simp [psInv, coeff_zero_eq_constantCoeff_apply]
-
-private lemma psSq_psInv {f : PowerSeries ℚ} (hf : coeff 0 f ≠ 0) :
-    psSq (psInv f) = psInv (psSq f) := by
-  have h0 : coeff 0 (psSq f) ≠ 0 := by rwa [coeff_psSq_even 0 f]
-  have h1 : psSq f * psSq (psInv f) = 1 := by
-    rw [← psSq_mul, mul_psInv hf, psSq_one]
-  have h2 : psSq f * psInv (psSq f) = 1 := mul_psInv h0
-  have hne : psSq f ≠ 0 := by intro hz; rw [hz, map_zero] at h0; exact h0 rfl
-  exact mul_left_cancel₀ hne (h1.trans h2.symm)
 
 /-! #### Composition `psComp f g` for `coeff 0 g = 0` -/
 
@@ -1610,139 +1595,6 @@ private lemma agm2 : T3 ^ 2 - T4 ^ 2 = 2 * X * psSq (T2' ^ 2) := by
           nlinarith [hqsum, hu, hv]
         exact ⟨⟨⟨by nlinarith, by nlinarith⟩, ⟨by nlinarith, by nlinarith⟩⟩, hsum⟩
       · exact Prod.ext (by omega) (by omega)
-
-private lemma agm3 : T3 * T4 = psSq (T4 ^ 2) := by
-  ext n
-  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i T3 * coeff j T4)]
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · rw [coeff_psSq_even, coeff_T4_sq, coeff_T3_sq]
-    have hlhs : ∑ i ∈ Finset.range (2 * m + 1), coeff i T3 * coeff (2 * m - i) T4 =
-        ∑ p ∈ (Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ) ×ˢ Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ)).filter
-          (fun p => p.1 * p.1 + p.2 * p.2 = ((2 * m : ℕ) : ℤ)), (-1 : ℚ) ^ p.2.natAbs := by
-      have hterm : ∀ i ∈ Finset.range (2 * m + 1),
-          coeff i T3 * coeff (2 * m - i) T4 =
-          ∑ p ∈ (Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ) ×ˢ Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ)).filter
-            (fun p => p.1 * p.1 = (i : ℤ) ∧ p.2 * p.2 = ((2 * m - i : ℕ) : ℤ)), (-1 : ℚ) ^ p.2.natAbs := by
-        intro i hi
-        rw [Finset.mem_range] at hi
-        unfold T4; simp only [coeff_mk]
-        have hconst : ∀ p ∈ (Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ) ×ˢ Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ)).filter
-            (fun p => p.1 * p.1 = (i : ℤ) ∧ p.2 * p.2 = ((2 * m - i : ℕ) : ℤ)),
-            (-1 : ℚ) ^ p.2.natAbs = (-1 : ℚ) ^ (2 * m - i) := by
-          intro p hp
-          rw [Finset.mem_filter] at hp
-          rw [neg_one_pow_natAbs_eq_sq, hp.2.2, Int.toNat_natCast]
-        rw [Finset.sum_congr rfl hconst, Finset.sum_const, nsmul_eq_mul, mul_comm]
-        have hcard : (((Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ) ×ˢ Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ)).filter
-            (fun p => p.1 * p.1 = (i : ℤ) ∧ p.2 * p.2 = ((2 * m - i : ℕ) : ℤ))).card : ℚ) =
-            coeff i T3 * coeff (2 * m - i) T3 := by
-          unfold T3; simp only [coeff_mk]
-          have hA : (Finset.Icc (-(i : ℤ)) i).filter (fun k => k * k = (i : ℤ)) =
-              (Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ)).filter (fun k => k * k = (i : ℤ)) := by
-            ext k; simp only [Finset.mem_filter, Finset.mem_Icc]; constructor
-            · rintro ⟨⟨_, _⟩, hk⟩; exact ⟨⟨by omega, by omega⟩, hk⟩
-            · rintro ⟨⟨_, _⟩, hk⟩; exact ⟨⟨by nlinarith, by nlinarith⟩, hk⟩
-          have hB : (Finset.Icc (-((2 * m - i : ℕ) : ℤ)) (2 * m - i : ℕ)).filter (fun k => k * k = ((2 * m - i : ℕ) : ℤ)) =
-              (Finset.Icc (-((2 * m : ℕ) : ℤ)) (2 * m : ℕ)).filter (fun k => k * k = ((2 * m - i : ℕ) : ℤ)) := by
-            ext k; simp only [Finset.mem_filter, Finset.mem_Icc]; constructor
-            · rintro ⟨⟨_, _⟩, hk⟩; exact ⟨⟨by omega, by omega⟩, hk⟩
-            · rintro ⟨⟨_, _⟩, hk⟩; exact ⟨⟨by nlinarith, by nlinarith⟩, hk⟩
-          rw [hA, hB, ← Nat.cast_mul, ← Finset.card_product]
-          congr 2; ext ⟨a, b⟩; simp only [Finset.mem_product, Finset.mem_filter]; tauto
-        rw [hcard]; ring
-      rw [Finset.sum_congr rfl hterm, ← Finset.sum_biUnion]
-      · congr 1
-        ext ⟨a, b⟩
-        simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter]
-        constructor
-        · rintro ⟨i, _, hab, ha, hb⟩; exact ⟨hab, by omega⟩
-        · rintro ⟨hab, hsum⟩
-          refine ⟨(a * a).toNat, ?_, hab, ?_, ?_⟩
-          · have h1 := Int.toNat_of_nonneg (mul_self_nonneg a); have h2 := mul_self_nonneg b; omega
-          · exact (Int.toNat_of_nonneg (mul_self_nonneg a)).symm
-          · have h1 := Int.toNat_of_nonneg (mul_self_nonneg a); have h2 := mul_self_nonneg b; omega
-      · intro i _ j _ hij
-        rw [Function.onFun, Finset.disjoint_left]
-        intro p hp1 hp2
-        simp only [Finset.mem_filter] at hp1 hp2
-        omega
-    rw [hlhs]
-    have hrhs : (-1 : ℚ) ^ m * (((Finset.Icc (-(m : ℤ)) m ×ˢ Finset.Icc (-(m : ℤ)) m).filter
-        (fun p => p.1 * p.1 + p.2 * p.2 = (m : ℤ))).card : ℚ) =
-        ∑ p ∈ (Finset.Icc (-(m : ℤ)) m ×ˢ Finset.Icc (-(m : ℤ)) m).filter
-          (fun p => p.1 * p.1 + p.2 * p.2 = (m : ℤ)), (-1 : ℚ) ^ m := by
-      rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
-    rw [hrhs]
-    symm
-    apply Finset.sum_bij (fun p _ => (p.1 + p.2, p.1 - p.2))
-    · intro p hp
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hp ⊢
-      have hsum : (p.1 + p.2) * (p.1 + p.2) + (p.1 - p.2) * (p.1 - p.2) = ((2 * m : ℕ) : ℤ) := by
-        push_cast; linarith [hp.2]
-      exact ⟨⟨⟨by nlinarith, by nlinarith⟩, ⟨by nlinarith, by nlinarith⟩⟩, hsum⟩
-    · intro p₁ _ p₂ _ h
-      simp only [Prod.mk.injEq] at h
-      exact Prod.ext (by omega) (by omega)
-    · intro q hq
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at hq
-      have hpar : (q.1 + q.2) % 2 = 0 := by
-        have hmod : (q.1 * q.1 + q.2 * q.2) % 2 = 0 := by rw [hq.2]; omega
-        have h1 : (q.1 + q.2) * (q.1 + q.2) = q.1 * q.1 + q.2 * q.2 + 2 * (q.1 * q.2) := by ring
-        have h2 : ((q.1 + q.2) * (q.1 + q.2)) % 2 = 0 := by omega
-        by_contra hne
-        have : (q.1 + q.2) % 2 = 1 := by omega
-        have : ((q.1 + q.2) * (q.1 + q.2)) % 2 = 1 := by rw [Int.mul_emod, this]; norm_num
-        omega
-      refine ⟨((q.1 + q.2) / 2, (q.1 - q.2) / 2), ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-        have hq1 : 2 * ((q.1 + q.2) / 2) = q.1 + q.2 := by omega
-        have hq2 : 2 * ((q.1 - q.2) / 2) = q.1 - q.2 := by omega
-        have hqsum : q.1 * q.1 + q.2 * q.2 = 2 * (m : ℤ) := by push_cast at hq; exact hq.2
-        have hsum : ((q.1 + q.2) / 2) * ((q.1 + q.2) / 2) + ((q.1 - q.2) / 2) * ((q.1 - q.2) / 2) = (m : ℤ) := by
-          nlinarith [hqsum, hq1, hq2]
-        exact ⟨⟨⟨by nlinarith, by nlinarith⟩, ⟨by nlinarith, by nlinarith⟩⟩, hsum⟩
-      · exact Prod.ext (by omega) (by omega)
-    · intro p hp
-      simp only [Finset.mem_filter] at hp
-      rw [neg_one_pow_natAbs_eq_sq]
-      have hpar : ((p.1 - p.2) * (p.1 - p.2)).toNat % 2 = m % 2 := by
-        have h1 : ((p.1 - p.2) * (p.1 - p.2)).toNat = ((p.1 - p.2) * (p.1 - p.2)) := by
-          exact_mod_cast Int.toNat_of_nonneg (mul_self_nonneg (p.1 - p.2))
-        have h2 : (p.1 - p.2) * (p.1 - p.2) = (m : ℤ) - 2 * (p.1 * p.2) := by linarith [hp.2]
-        omega
-      rcases Nat.even_or_odd m with ⟨r, hr⟩ | ⟨r, hr⟩
-      · have he : Even ((p.1 - p.2) * (p.1 - p.2)).toNat := by
-          refine ⟨((p.1 - p.2) * (p.1 - p.2)).toNat / 2, by omega⟩
-        rw [Even.neg_one_pow ⟨r, hr⟩, Even.neg_one_pow he]
-      · have ho : Odd ((p.1 - p.2) * (p.1 - p.2)).toNat := by
-          refine ⟨((p.1 - p.2) * (p.1 - p.2)).toNat / 2, by omega⟩
-        rw [Odd.neg_one_pow ⟨r, hr⟩, Odd.neg_one_pow ho]
-  · rw [coeff_psSq_odd]
-    -- Reverse sum i ↦ 2m + 1 - i negates every term since (-1)^(2m+1-i) = -(-1)^i!
-    set S := ∑ i ∈ Finset.range (2 * m + 1 + 1), coeff i T3 * coeff (2 * m + 1 - i) T4
-    have hneg : S = -S := by
-      dsimp only [S]
-      rw [← Finset.sum_neg_distrib]
-      apply Finset.sum_bij (fun i _ => 2 * m + 1 - i)
-      · intro i hi; rw [Finset.mem_range] at hi ⊢; omega
-      · intro a ha b hb h; rw [Finset.mem_range] at ha hb; omega
-      · intro j hj; rw [Finset.mem_range] at hj
-        exact ⟨2 * m + 1 - j, by rw [Finset.mem_range]; omega, by omega⟩
-      · intro i hi
-        rw [Finset.mem_range] at hi
-        unfold T4; simp only [coeff_mk]
-        rw [show 2 * m + 1 - (2 * m + 1 - i) = i by omega]
-        have hsign : (-1 : ℚ) ^ (2 * m + 1 - i) = -((-1 : ℚ) ^ i) := by
-          have hp : (-1 : ℚ) ^ (2 * m + 1 - i) * (-1 : ℚ) ^ i = -1 := by
-            rw [← pow_add, Nat.sub_add_cancel (by omega), Odd.neg_one_pow ⟨m, rfl⟩]
-          have hsq : (-1 : ℚ) ^ i * (-1 : ℚ) ^ i = 1 := by
-            rw [← pow_add, show i + i = 2 * i by omega, Even.neg_one_pow ⟨i, by omega⟩]
-          calc (-1 : ℚ) ^ (2 * m + 1 - i)
-              = (-1 : ℚ) ^ (2 * m + 1 - i) * ((-1 : ℚ) ^ i * (-1 : ℚ) ^ i) := by rw [hsq, mul_one]
-            _ = ((-1 : ℚ) ^ (2 * m + 1 - i) * (-1 : ℚ) ^ i) * (-1 : ℚ) ^ i := by ring
-            _ = -((-1 : ℚ) ^ i) := by rw [hp]; ring
-        rw [hsign]; ring
-    linarith
 
 private lemma agm4 : T2' ^ 2 = 2 * psSq (T3 * T2') := by
   ext n

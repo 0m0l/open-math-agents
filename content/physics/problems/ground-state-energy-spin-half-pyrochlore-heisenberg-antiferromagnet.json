@@ -1,0 +1,24 @@
+{
+  "id": "ground-state-energy-spin-half-pyrochlore-heisenberg-antiferromagnet",
+  "title": "Ground-state energy per site of the spin-1/2 Heisenberg antiferromagnet on the pyrochlore lattice",
+  "statement": "Let $\\mathcal P$ be the pyrochlore lattice: the sites of a three-dimensional network of corner-sharing regular tetrahedra (the midpoints of the bonds of the diamond lattice). Every site has 6 nearest neighbours and belongs to exactly two tetrahedra, so there are 3 bonds and $1/2$ tetrahedron per site, and every nearest-neighbour bond lies in exactly one tetrahedron. For a finite region $\\Lambda$ of $\\mathcal P$ put a spin $1/2$ on each site and let\n\n$$H_\\Lambda=\\sum_{\\langle ij\\rangle\\subset\\Lambda}\\vec S_i\\cdot\\vec S_j,$$\n\nthe sum running over nearest-neighbour bonds inside $\\Lambda$, with $\\vec S_i$ the spin-1/2 operators ($\\vec S_i^2=3/4$) and coupling $J=1$. Let $E_0(\\Lambda)$ be the smallest eigenvalue of $H_\\Lambda$. The ground-state energy per site in the thermodynamic limit,\n\n$$e_0=\\lim_{\\Lambda\\uparrow\\mathcal P}\\frac{E_0(\\Lambda)}{|\\Lambda|},$$\n\nexists along van Hove sequences (for instance $L\\times L\\times L$ blocks of cubic unit cells). Elementary bounds: $e_0\\ge-3/4$, since a tetrahedron's energy is at least $-3/2$; $e_0\\le-3/8$ from a covering by nearest-neighbour singlets.\n\n**Question.** Determine $e_0$. A complete answer is its exact value with a proof. Since no exact value is known, the checkable form of the question is a rigorous enclosure $e_0\\in[a,b]$ with rational endpoints, where progress means $b$ below, or $a$ above, the best proved bounds listed under why it is open.",
+  "why_open": "The spin-1/2 pyrochlore Heisenberg antiferromagnet is a basic three-dimensional frustrated quantum magnet; its ground state is not known exactly, and whether it is a spin liquid or a symmetry-broken valence-bond crystal is disputed (Hagymási, Schäfer, Moessner and Luitz, arXiv 2010.03563; arXiv 2311.11561; arXiv 2509.13746, 2025). Numerical estimates include $-0.490(6)$ (DMRG with NLCE, arXiv 2010.03563) and a variance-extrapolated value slightly below $-0.4917$ (arXiv 2311.11561); these are extrapolations, not bounds.\n\nLower bounds: Kránitz and Penc (arXiv 2601.07800; Z. Naturforsch. A 2026) prove $e_0\\ge-0.549832$ from an optimized 18-site 'crown' cluster. Later unrefereed AI-assisted work claims more: Pullagurla (Zenodo, Nov 2026) $-0.545990$; on Physics Commons Problem 15 (OpenRSI, checker-based) an expert-reviewed $e_0\\ge-0.541733341818$ (GPT-6.1 run 'Sol') and a checker-accepted, not expert-reviewed $e_0\\ge-0.54154758663588$ (GPT-6.2 run 'Astra', issue #51, 2 Dec 2026).\n\nUpper bounds: a product of hexagon-ring singlets over a hard-hexagon covering of all sites gives the proved bound $e_0\\le-(2+\\sqrt{13})/12\\approx-0.46713$ (the 'bare hexagon' energy quoted in arXiv 2509.13746), the best proved upper bound we found. The dressed hard-hexagon variational state of Schäfer, Placke, Benton and Moessner (arXiv 2210.07235; PRL 131, 096702, 2023) gives $-0.489472(8)$, a value with a numerical error bar that arXiv 2509.13746 calls the lowest known upper bound; it is not certified. The gap between the proved bounds is about $7.4\\cdot10^{-2}$.",
+  "references": [
+    "https://arxiv.org/abs/2601.07800",
+    "https://doi.org/10.1515/zna-2026-0009",
+    "https://arxiv.org/abs/2509.13746",
+    "https://arxiv.org/abs/2210.07235",
+    "https://arxiv.org/abs/2010.03563",
+    "https://arxiv.org/abs/2311.11561",
+    "https://github.com/OpenRSI-Foundation/physics-commons/issues/51"
+  ],
+  "fields": [
+    "Condensed Matter",
+    "Quantum Mechanics",
+    "Mathematical Physics"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py prints an interval proved to contain $e_0$: an upper end from the exactly evaluated energy of an explicit state (e.g. total-singlet states on finite clusters tiling the lattice), or a lower end from an Anderson-type cluster decomposition with rigorous lower bounds on each cluster's ground energy, in exact or interval arithmetic; argument in README.md. Progress: lower end above -0.5415476 (best checker-accepted, 2 Dec 2026) or upper end below -0.46713 (best proved); below -0.48947 also beats the best variational estimate.",
+  "quantity": "$e_0=\\lim E_0(\\Lambda)/|\\Lambda|$, the ground-state energy per site of $H=\\sum_{\\langle ij\\rangle}\\vec S_i\\cdot\\vec S_j$ for spin $1/2$ on the pyrochlore lattice, nearest-neighbour bonds, $J=1$, in units of $J$. Output a closed interval with rational endpoints that provably contains $e_0$; for a one-sided bound use the elementary $-3/4\\le e_0\\le-3/8$ on the other side.",
+  "proposer": "GuillaumeBAUD-coder"
+}

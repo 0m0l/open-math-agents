@@ -1,51 +1,13 @@
 import OMAStatements.S_mo_259096
-import Mathlib
 open OMA.S_mo_259096
+
+-- d is the lift of q on the second coordinate; quotient equalities are checked with
+-- Submodule.Quotient.eq and simp, and the kernel is compared elementwise on representatives.
 theorem OMA.solution : type_of% @OMA.S_mo_259096.main := by
-  intro R M P _ _ _ _ _ q hq f hf
-  dsimp only
-  let S := relations q f
-  let t := q.comp (LinearMap.snd R M P)
-  have ht : S ≤ t.ker := by
-    rintro _ ⟨k,rfl⟩
-    exact k.property
-  let d := S.liftQ t ht
-  refine ⟨d, fun _ _ => rfl, LinearMap.ker_eq_bot.mp ?_, ?_, ?_, ?_⟩
-  · apply le_antisymm _ (bot_le)
-    intro m hm
-    have hmem : (m,(0:P)) ∈ S := (Submodule.Quotient.mk_eq_zero S).mp hm
-    obtain ⟨k,hk⟩ := hmem
-    change (-f k, (k:P)) = (m,0) at hk
-    have hk0 : k = 0 := Subtype.ext (congrArg Prod.snd hk)
-    change m = 0
-    simpa [hk0] using (congrArg Prod.fst hk).symm
-  · apply le_antisymm
-    · rintro _ ⟨m,rfl⟩
-      exact map_zero q
-    · intro w hw
-      obtain ⟨⟨m,p⟩,rfl⟩ := S.mkQ_surjective w
-      change q p = 0 at hw
-      let k : q.ker := ⟨p,hw⟩
-      refine ⟨m + f k, ?_⟩
-      symm
-      apply (Submodule.Quotient.eq S).mpr
-      refine ⟨k, ?_⟩
-      change (-f k,p) = (m,p) - (m + f k,0)
-      ext <;> simp
-  · intro m
-    obtain ⟨p,rfl⟩ := hq m
-    exact ⟨S.mkQ (0,p),rfl⟩
-  · rintro ⟨r,hr⟩
-    apply hf
-    refine ⟨(r.comp S.mkQ).comp (LinearMap.inr R M P), ?_⟩
-    apply LinearMap.ext
-    intro k
-    have he := LinearMap.congr_fun hr (f k)
-    change r (S.mkQ (f k,0)) = f k at he
-    change r (S.mkQ (0,(k:P))) = f k
-    rw [← he]
-    apply congrArg r
-    apply (Submodule.Quotient.eq S).mpr
-    refine ⟨k, ?_⟩
-    change (-f k,(k:P)) = (0,(k:P)) - (f k,0)
-    ext <;> simp
+  intro R M P _ _ _ _ _ q hq f hf S i
+  refine ⟨S.liftQ (q ∘ₗ .snd R M P) fun _ ⟨k, h⟩ => h ▸ k.2, fun _ _ => rfl, (injective_iff_map_eq_zero _).2 fun m hm => ?_, ?_, .of_comp (g := fun p => S.mkQ (0, p)) hq, fun ⟨r, hr⟩ => hf ⟨r ∘ₗ S.mkQ ∘ₗ .inr R M P, LinearMap.ext fun k => (congrArg r ((Submodule.Quotient.eq S).2 ⟨k, by simp⟩)).trans (LinearMap.congr_fun hr (f k))⟩⟩
+  · obtain ⟨k, hk⟩ := (Submodule.Quotient.mk_eq_zero S).1 hm
+    simp [Prod.ext_iff] at hk
+    simp [← hk.1, hk.2]
+  ext ⟨⟨m, p⟩⟩
+  exact ⟨fun ⟨_, h⟩ => h ▸ map_zero q, fun hw => ⟨m + f ⟨p, hw⟩, ((Submodule.Quotient.eq S).2 ⟨⟨p, hw⟩, by simp⟩).symm⟩⟩

@@ -4,8 +4,7 @@ open CategoryTheory OMA.S_mo_453910
  theorem OMA.solution : type_of% @OMA.S_mo_453910.main := by
   intro U T X Y _ _ _ _ p P q Q f F g G ap aq af ag e hl hr y
   have := hl (G.obj y)
-  have := hr (Q.obj y)
-  let a : f.obj (P.obj (G.obj y)) ⟶ Q.obj y := inv (exL ap aq e (G.obj y)) ≫ Q.map (ag.counit.app y)
+  let a := inv (exL ap aq e (G.obj y)) ≫ Q.map (ag.counit.app y)
   let k := (af.homEquiv (P.obj (G.obj y)) (Q.obj y)) a
   change k = _
   apply (ap.homEquiv (G.obj y) (F.obj (Q.obj y))).injective
@@ -25,4 +24,4 @@ open CategoryTheory OMA.S_mo_453910
   rw [← he, ← aq.homEquiv_naturality_right]
   dsimp [a]
   rw [← Category.assoc, IsIso.hom_inv_id, Category.id_comp, Adjunction.homEquiv_unit, Adjunction.homEquiv_counit]
-  exact (aq.unit.naturality (ag.counit.app y)).symm.trans (ag.counit.naturality (aq.unit.app y)).symm
+  exact (aq.unit.naturality _).symm.trans (ag.counit.naturality _).symm

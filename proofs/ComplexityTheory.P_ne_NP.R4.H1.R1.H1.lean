@@ -23,17 +23,9 @@ theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R4_H1_R1.H1 := by
         ((Finset.univ.filter fun x : Fin n → Bool =>
           let y := f (List.ofFn x)
           f (invert (n, y, List.ofFn r)) = y).card : ℚ) := by
-    have hnat :
-        (Finset.univ.filter fun sample : (Fin n → Bool) × (Fin m → Bool) =>
-          let y := f (List.ofFn sample.1)
-          f (invert (n, y, List.ofFn sample.2)) = y).card =
-        ∑ r : Fin m → Bool,
-          (Finset.univ.filter fun x : Fin n → Bool =>
-            let y := f (List.ofFn x)
-            f (invert (n, y, List.ofFn r)) = y).card := by
-      simp only [Finset.card_filter]
-      exact Fintype.sum_prod_type_right _
-    rw [hnat, Nat.cast_sum]
+    rw [← Nat.cast_sum, Nat.cast_inj]
+    simp only [Finset.card_filter]
+    exact Fintype.sum_prod_type_right _
   rw [hcard]
   have hlt :
       ∑ r : Fin m → Bool,
@@ -50,3 +42,4 @@ theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R4_H1_R1.H1 := by
     ring
   rw [← hconst]
   exact hlt
+

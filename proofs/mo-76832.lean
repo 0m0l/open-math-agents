@@ -46,52 +46,6 @@ lemma exists_not_mem_of_countable {s : Set ℝ} (hs : s.Countable) : ∃ x, x �
   simp only [not_exists, not_not] at hc
   exact Cardinal.not_countable_real (hs.mono fun x _ => hc x)
 
-/-- The values of a new coordinate `x` (speed `vx`) that cross an integer at the same time as a
-coordinate with base value `a` and speed `va`. -/
-def badSet (a va vx : ℝ) : Set ℝ := range (fun p : ℤ × ℤ => (p.2 : ℝ) - vx * ((p.1 - a) / va))
-
-lemma badSet_countable (a va vx : ℝ) : (badSet a va vx).Countable := countable_range _
-
-lemma ne_of_not_mem_badSet {a x va vx : ℝ} (hx : x ∉ badSet a va vx) (hvx : 0 < vx)
-    (m k : ℤ) : (m - a) / va ≠ (k - x) / vx := by
-  intro h
-  apply hx
-  refine ⟨(m, k), ?_⟩
-  simp only
-  rw [h]
-  field_simp
-  ring
-
-lemma exists_generic (v : Fin 3 → ℝ) : ∃ b : Fin 3 → ℝ, Generic b v := by
-  have hZ : (range (Int.cast : ℤ → ℝ)).Countable := countable_range _
-  obtain ⟨x0, h0⟩ := exists_not_mem_of_countable hZ
-  obtain ⟨x1, h1⟩ := exists_not_mem_of_countable (hZ.union (badSet_countable x0 (v 0) (v 1)))
-  obtain ⟨x2, h2⟩ := exists_not_mem_of_countable
-    ((hZ.union (badSet_countable x0 (v 0) (v 2))).union (badSet_countable x1 (v 1) (v 2)))
-  simp only [mem_union, not_or] at h1 h2
-  refine ⟨![x0, x1, x2], ?_, ?_⟩
-  · intro i _ m hm
-    fin_cases i
-    · exact h0 ⟨m, hm.symm⟩
-    · exact h1.1 ⟨m, hm.symm⟩
-    · exact h2.1.1 ⟨m, hm.symm⟩
-  · intro i j hij hi hj m k
-    fin_cases i <;> fin_cases j
-    · exact absurd rfl hij
-    · exact ne_of_not_mem_badSet h1.2 hj m k
-    · exact ne_of_not_mem_badSet h2.1.2 hj m k
-    · exact (ne_of_not_mem_badSet h1.2 hi k m).symm
-    · exact absurd rfl hij
-    · exact ne_of_not_mem_badSet h2.2 hj m k
-    · exact (ne_of_not_mem_badSet h2.1.2 hi k m).symm
-    · exact (ne_of_not_mem_badSet h2.2 hi k m).symm
-    · exact absurd rfl hij
-
-lemma generic_drop {b v : Fin 3 → ℝ} (h : Generic b v) (k : Fin 3) :
-    Generic (drop k b) (drop k v) :=
-  ⟨fun _ hi m => h.1 _ hi m, fun _ _ hij hi hj m l =>
-    h.2 _ _ (fun e => hij (Fin.succAbove_right_injective e)) hi hj m l⟩
-
 /-- Some time at which the point of the line has no integer coordinate. -/
 lemma trav_nonempty {n : ℕ} {b v : Fin n → ℝ} (h : Generic b v) : (trav b v).Nonempty := by
   have hS : (⋃ i, range (fun m : ℤ => ((m : ℝ) - b i) / v i)).Countable :=
@@ -113,13 +67,6 @@ lemma trav_nonempty {n : ℕ} {b v : Fin n → ℝ} (h : Generic b v) : (trav b 
   · exact Int.lt_floor_add_one _
 
 /-! ### Easy properties -/
-
-lemma digitizes_trav {n : ℕ} (b v : Fin n → ℝ) : Digitizes (trav b v) b v := by
-  intro z hz
-  obtain ⟨t, ht⟩ := hz
-  refine ⟨b + t • v, fun i => ?_, t, rfl⟩
-  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  exact ⟨(ht i).1.le, (ht i).2.le⟩
 
 lemma convex_trav {n : ℕ} (b v : Fin n → ℝ) :
     trav b v = {z | toReal z ∈ convexHull ℝ (toReal '' trav b v)} := by
@@ -351,37 +298,6 @@ lemma onePerLayer_trav {n : ℕ} {b v : Fin n → ℝ} (hv : ∀ i, 0 ≤ v i) (
   obtain ⟨z, hz, hzs⟩ := hex
   exact ⟨z, ⟨hz, hzs⟩, fun w hw => layer_unique hv hw.1 hz (by rw [hw.2, hzs])⟩
 
-lemma connected_trav {n : ℕ} {b v : Fin n → ℝ} (hv : ∀ i, 0 ≤ v i) (hpos : ∃ i, 0 < v i)
-    (hg : Generic b v) : IsCellConnected (trav b v) := by
-  have walk : ∀ k : ℕ, ∀ z ∈ trav b v, ∀ w ∈ trav b v, ∑ i, w i = ∑ i, z i + k →
-      Relation.ReflTransGen (fun a c => a ∈ trav b v ∧ c ∈ trav b v ∧ Adjacent a c) z w := by
-    intro k
-    induction k with
-    | zero =>
-      intro z hz w hw h
-      have : z = w := layer_unique hv hz hw (by simpa using h.symm)
-      subst this
-      exact Relation.ReflTransGen.refl
-    | succ k ih =>
-      intro z hz w hw h
-      obtain ⟨i, hi⟩ := succ_mem hv hpos hg hz
-      refine Relation.ReflTransGen.head ⟨hz, hi, adjacent_add_unit z i⟩ (ih _ hi w hw ?_)
-      rw [sum_add_unit, h]
-      push_cast
-      ring
-  have hsymm : ∀ a c : Fin n → ℤ,
-      Relation.ReflTransGen (fun a c => a ∈ trav b v ∧ c ∈ trav b v ∧ Adjacent a c) a c →
-      Relation.ReflTransGen (fun a c => a ∈ trav b v ∧ c ∈ trav b v ∧ Adjacent a c) c a := by
-    intro a c h
-    induction h with
-    | refl => exact Relation.ReflTransGen.refl
-    | tail _ hst ih =>
-      exact Relation.ReflTransGen.head ⟨hst.2.1, hst.1, adjacent_symm hst.2.2⟩ ih
-  intro z hz w hw
-  rcases le_total (∑ i, z i) (∑ i, w i) with hle | hle
-  · exact walk (∑ i, w i - ∑ i, z i).toNat z hz w hw (by omega)
-  · exact hsymm _ _ (walk (∑ i, z i - ∑ i, w i).toNat w hw z hz (by omega))
-
 /-! ### Projections -/
 
 /-- Projecting the traversal of a generic line gives the traversal of the projected line. -/
@@ -433,104 +349,6 @@ lemma drop_trav {b v : Fin 3 → ℝ} (hg : Generic b v) (k : Fin 3) :
         exact hsU i
     · funext i
       simp [drop, Fin.insertNth_apply_succAbove]
-
-/-- The traversal of a generic line in the plane is a standard arithmetic line. -/
-lemma trav_two {b w : Fin 2 → ℝ} (hw : ∀ i, 0 ≤ w i) (hpos : ∃ i, 0 < w i) (hg : Generic b w) :
-    trav b w = {z | (w 1 * b 0 - w 0 * b 1 - w 1) ≤ w 1 * (z 0 : ℝ) - w 0 * (z 1 : ℝ) ∧
-      w 1 * (z 0 : ℝ) - w 0 * (z 1 : ℝ) < (w 1 * b 0 - w 0 * b 1 - w 1) + w 0 + w 1} := by
-  have h0 := hw 0
-  have h1 := hw 1
-  ext z
-  simp only [trav, Set.mem_ofPred_eq, Fin.forall_fin_two]
-  constructor
-  · rintro ⟨t, ⟨a0, c0⟩, ⟨a1, c1⟩⟩
-    have p1 := mul_le_mul_of_nonneg_left c0.le h1
-    have p2 := mul_le_mul_of_nonneg_left a1.le h0
-    have p3 := mul_le_mul_of_nonneg_left a0.le h1
-    have p4 := mul_le_mul_of_nonneg_left c1.le h0
-    refine ⟨by nlinarith, ?_⟩
-    obtain ⟨i, hi⟩ := hpos
-    fin_cases i
-    · have q := mul_lt_mul_of_pos_left c1 hi
-      simp only [Fin.zero_eta, Fin.isValue] at q
-      nlinarith
-    · have q := mul_lt_mul_of_pos_left a0 hi
-      simp only [Fin.mk_one, Fin.isValue] at q
-      nlinarith
-  · rintro ⟨hlo, hhi⟩
-    have hlo' : w 1 * b 0 - w 0 * b 1 - w 1 < w 1 * (z 0 : ℝ) - w 0 * (z 1 : ℝ) := by
-      refine lt_of_le_of_ne hlo ?_
-      intro heq
-      rcases h0.lt_or_eq with hw0 | hw0 <;> rcases h1.lt_or_eq with hw1 | hw1
-      · apply hg.2 0 1 (by decide) hw0 hw1 (z 0 + 1) (z 1)
-        rw [div_eq_div_iff hw0.ne' hw1.ne']
-        push_cast
-        linarith
-      · apply hg.1 1 hw1.symm (z 1)
-        rw [← hw1] at heq
-        have e : w 0 * ((z 1 : ℝ) - b 1) = 0 := by linarith
-        have e2 := (mul_eq_zero.1 e).resolve_left hw0.ne'
-        linarith
-      · apply hg.1 0 hw0.symm (z 0 + 1)
-        rw [← hw0] at heq
-        have e : w 1 * ((z 0 : ℝ) + 1 - b 0) = 0 := by linarith
-        have e2 := (mul_eq_zero.1 e).resolve_left hw1.ne'
-        push_cast
-        linarith
-      · obtain ⟨i, hi⟩ := hpos
-        fin_cases i
-        · simp only [Fin.zero_eta, Fin.isValue] at hi
-          linarith
-        · simp only [Fin.mk_one, Fin.isValue] at hi
-          linarith
-    rcases h0.lt_or_eq with hw0 | hw0 <;> rcases h1.lt_or_eq with hw1 | hw1
-    · have k00 : ((z 0 : ℝ) - b 0) / w 0 < ((z 0 : ℝ) + 1 - b 0) / w 0 := by
-        rw [div_lt_div_iff₀ hw0 hw0]; nlinarith
-      have k11 : ((z 1 : ℝ) - b 1) / w 1 < ((z 1 : ℝ) + 1 - b 1) / w 1 := by
-        rw [div_lt_div_iff₀ hw1 hw1]; nlinarith
-      have k01 : ((z 0 : ℝ) - b 0) / w 0 < ((z 1 : ℝ) + 1 - b 1) / w 1 := by
-        rw [div_lt_div_iff₀ hw0 hw1]; nlinarith
-      have k10 : ((z 1 : ℝ) - b 1) / w 1 < ((z 0 : ℝ) + 1 - b 0) / w 0 := by
-        rw [div_lt_div_iff₀ hw1 hw0]; nlinarith
-      have hm := max_lt (lt_min k00 k01) (lt_min k10 k11)
-      obtain ⟨t, ht1, ht2⟩ := exists_between hm
-      refine ⟨t, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-      · have q := lt_of_le_of_lt (le_max_left _ _) ht1
-        rw [div_lt_iff₀ hw0] at q
-        linarith
-      · have q := lt_of_lt_of_le ht2 (min_le_left _ _)
-        rw [lt_div_iff₀ hw0] at q
-        linarith
-      · have q := lt_of_le_of_lt (le_max_right _ _) ht1
-        rw [div_lt_iff₀ hw1] at q
-        linarith
-      · have q := lt_of_lt_of_le ht2 (min_le_right _ _)
-        rw [lt_div_iff₀ hw1] at q
-        linarith
-    · rw [← hw1] at hlo' hhi
-      have u1 : (z 1 : ℝ) < b 1 := by nlinarith
-      have u2 : b 1 < (z 1 : ℝ) + 1 := by nlinarith
-      refine ⟨((z 0 : ℝ) + 1 / 2 - b 0) / w 0, ?_⟩
-      have e : ((z 0 : ℝ) + 1 / 2 - b 0) / w 0 * w 0 = (z 0 : ℝ) + 1 / 2 - b 0 :=
-        div_mul_cancel₀ _ hw0.ne'
-      rw [← hw1]
-      refine ⟨⟨by linarith, by linarith⟩, ⟨by simp only [mul_zero, add_zero]; linarith,
-        by simp only [mul_zero, add_zero]; linarith⟩⟩
-    · rw [← hw0] at hlo' hhi
-      have u1 : (z 0 : ℝ) < b 0 := by nlinarith
-      have u2 : b 0 < (z 0 : ℝ) + 1 := by nlinarith
-      refine ⟨((z 1 : ℝ) + 1 / 2 - b 1) / w 1, ?_⟩
-      have e : ((z 1 : ℝ) + 1 / 2 - b 1) / w 1 * w 1 = (z 1 : ℝ) + 1 / 2 - b 1 :=
-        div_mul_cancel₀ _ hw1.ne'
-      rw [← hw0]
-      refine ⟨⟨by simp only [mul_zero, add_zero]; linarith,
-        by simp only [mul_zero, add_zero]; linarith⟩, ⟨by linarith, by linarith⟩⟩
-    · obtain ⟨i, hi⟩ := hpos
-      fin_cases i
-      · simp only [Fin.zero_eta, Fin.isValue] at hi
-        linarith
-      · simp only [Fin.mk_one, Fin.isValue] at hi
-        linarith
 
 lemma pos_of_ne_zero {n : ℕ} {w : Fin n → ℝ} (hw : ∀ i, 0 ≤ w i) (h : w ≠ 0) : ∃ i, 0 < w i := by
   by_contra hc

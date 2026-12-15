@@ -38,35 +38,6 @@ theorem traceOfFrobenius_twist (n : ℕ) (p : Nat.Primes) [Fact p.val.Prime]
     (n : ZMod p.val)^2 * ((n : ZMod p.val)*(x^3-x)) by ring, map_mul, quadraticChar_sq_one' hn0]
   simp [map_mul]
 
-lemma weight_prime_power (p : Nat.Primes) (s : ℝ) (k : ℕ) (a : ℂ) :
-    a / ((p.val ^ k : ℕ) : ℂ) ^ (s : ℂ) = a * ((p.val : ℂ) ^ (-(s : ℂ))) ^ k := by
-  rw [Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul,
-      Complex.cpow_neg, inv_pow, div_eq_mul_inv]
-
-theorem tsum_of_euler_recurrence (c : ℕ → ℂ) (A B : ℂ) (hs : Summable c)
-    (h0 : c 0 = 1) (h1 : c 1 = A)
-    (hr : ∀ r, c (r + 2) = A * c (r + 1) - B * c r) :
-    HasSum c ((1 - A + B)⁻¹) := by
-  let S := ∑' k, c k
-  let S1 := ∑' k : ℕ, c (k + 1)
-  let S2 := ∑' k : ℕ, c (k + 2)
-  have hs1 : Summable (fun k : ℕ => c (k + 1)) := (summable_nat_add_iff 1).mpr hs
-  have hS0 : S = 1 + S1 := by simpa only [S, S1, h0] using hs.tsum_eq_zero_add
-  have hS1 : S1 = A + S2 := by simpa only [S1, S2, h1] using hs1.tsum_eq_zero_add
-  have hS2 : S2 = A * S1 - B * S := by
-    dsimp only [S2, S1, S]
-    simp_rw [hr]
-    rw [Summable.tsum_sub (hs1.mul_left A) (hs.mul_left B), tsum_mul_left, tsum_mul_left]
-  have heq : (1 - A + B) * S = 1 := by
-    linear_combination (1 - A) * hS0 + hS1 + hS2
-  have hne : 1 - A + B ≠ 0 := by
-    intro hz
-    simp [hz] at heq
-  have hS : S = (1 - A + B)⁻¹ := by
-    field_simp [hne]
-    simpa [mul_comm] using heq
-  exact hS ▸ hs.hasSum
-
 end CongruentTraceAux
 
 
@@ -831,20 +802,6 @@ namespace TunnellInert
 
 open Finset Polynomial
 
-theorem eta_zero_of_mod_four {m : ℕ} (hm : m % 4 ≠ 1) :
-    (X * ∏ k ∈ Icc 1 m, ((1 - (X : ℤ[X])^(4*k))^2 * (1-X^(8*k))^2)).coeff m = 0 := by
-  cases m with
-  | zero => simp
-  | succ d =>
-    let P : ℤ[X] := ∏ k ∈ Icc 1 (d+1), ((1-X^k)^2 * (1-X^(2*k))^2)
-    have hP : (expand ℤ 4) P =
-        ∏ k ∈ Icc 1 (d+1), ((1-(X : ℤ[X])^(4*k))^2 * (1-X^(8*k))^2) := by
-      dsimp only [P]
-      simp only [map_prod, map_mul, map_pow, map_sub, map_one, expand_X, ← pow_mul,
-        ← Nat.mul_assoc]
-    rw [← hP, Polynomial.coeff_X_mul, Polynomial.coeff_expand (by decide : 0 < 4)]
-    exact if_neg (by omega)
-
 theorem inert_trace_zero (n : ℕ) (p : Nat.Primes) (hp : p.val % 4 = 3) :
     letI : NeZero p.val := ⟨p.property.ne_zero⟩
     (p.val : ℤ) - (Finset.univ.filter (fun xy : ZMod p.val × ZMod p.val =>
@@ -865,14 +822,6 @@ theorem inert_trace_zero (n : ℕ) (p : Nat.Primes) (hp : p.val % 4 = 3) :
   have ht := CongruentTraceAux.trace_eq_neg_sum n p hp'
   change _ = - ∑ x : ZMod p.val, f x at ht
   omega
-
-theorem inert_coefficient_eq_trace (p : Nat.Primes) (hp : p.val % 4 = 3) :
-    letI : NeZero p.val := ⟨p.property.ne_zero⟩
-    (X * ∏ k ∈ Icc 1 p.val, ((1 - (X : ℤ[X])^(4*k))^2 * (1-X^(8*k))^2)).coeff p.val =
-    (p.val : ℤ) - (Finset.univ.filter (fun xy : ZMod p.val × ZMod p.val =>
-      xy.2^2 = xy.1^3 - xy.1)).card := by
-  rw [eta_zero_of_mod_four (by omega)]
-  simpa only [Nat.cast_one, one_pow, one_mul] using (inert_trace_zero 1 p hp).symm
 
 end TunnellInert
 
@@ -1902,46 +1851,6 @@ lemma gaussCoeff_rec (n : ℕ) (p : Nat.Primes) (hp : ¬ p.val ∣ 2*n) (k : ℕ
     Int.cast_sub,Int.cast_mul,Int.cast_natCast]
   linear_combination -((twistSign n p.val:ℂ)^k*p.val*((mass (p.val^k)).re:ℂ))*hs
 
-theorem lattice_euler (n : ℕ) (s : ℝ) (hs : 3/2 < s) :
-    HasProd (fun p : Nat.Primes => if p.val ∣ 2*n then (1:ℂ) else
-      let T : ℂ := (p.val : ℂ)^(-(s:ℂ))
-      (1-(curveTrace n p:ℂ)*T+(p.val:ℂ)*T^2)⁻¹) (latticeValue n s) := by
-  classical
-  let g (m : ℕ) := gaussCoeff n m / (m:ℂ)^(s:ℂ)
-  have hsum : HasSum g (latticeValue n s) := shell_expansion n s hs
-  have hfirst : gaussCoeff n 1 = 1 := by simp [gaussCoeff,mass_one,twistSign_one]
-  have hf : g 1 = 1 := by simp [g,hfirst]
-  have hz : g 0 = 0 := by simp [g, Complex.zero_cpow (by exact_mod_cast (by linarith : s≠0) : (s:ℂ)≠0)]
-  have hm {a b : ℕ} (hc : a.Coprime b) : g (a*b) = g a * g b := by
-    dsimp only [g,gaussCoeff]
-    rw [twistSign_mul,coefficient_mul hc,Nat.cast_mul,Complex.natCast_mul_natCast_cpow]
-    push_cast
-    ring
-  have h := EulerProduct.eulerProduct_hasProd hf (fun {_ _} h => hm h) hsum.summable.norm hz
-  rw [hsum.tsum_eq] at h
-  convert h using 2 with p
-  let T := (p.val:ℂ)^(-(s:ℂ))
-  let c (e : ℕ) := gaussCoeff n (p.val^e)*T^e
-  have he (e : ℕ) : g (p.val^e) = c e := weight_prime_power p s e (gaussCoeff n (p.val^e))
-  simp_rw [he]
-  have hc0 : c 0 = 1 := by simp [c,hfirst]
-  by_cases hp : p.val ∣ 2*n
-  · rw [if_pos hp]
-    symm
-    apply (hasSum_single (0 : ℕ) ?_).tsum_eq.trans hc0
-    rintro (_|e) he0
-    · exact False.elim (he0 rfl)
-    · simp [c,gaussCoeff,twistSign_pow,twistSign_bad n p hp]
-  · rw [if_neg hp]
-    symm
-    have hc : Summable c := by
-      simpa only [Function.comp_def,he] using hsum.summable.comp_injective (Nat.pow_right_injective p.property.one_lt)
-    refine (tsum_of_euler_recurrence c ((curveTrace n p:ℂ)*T) ((p.val:ℂ)*T^2) hc hc0 ?_ ?_).tsum_eq
-    · simp [c,gaussCoeff_prime n p hp]
-    · intro r
-      simp only [c,gaussCoeff_rec n p hp r,gaussCoeff_prime n p hp]
-      ring
-
 end TunnellCMLSeries
 
 end
@@ -2094,14 +2003,6 @@ noncomputable def W (z : ℂ) := -1/(2*z)
 noncomputable def disk (q : ℂ) := (∏' n : ℕ, (1-(q^4)^(n+1)))^2 *
   (∏' n : ℕ, (1-(q^8)^(n+1)))^2
 
-lemma disk_hol : DifferentiableOn ℂ disk (ball 0 1) := by
-  have hc (a : ℕ) (ha : 0<a) : MapsTo (fun q : ℂ => q^a) (ball 0 1) (ball 0 1) := by
-    intro q hq
-    simpa [mem_ball,norm_pow] using pow_lt_one₀ (norm_nonneg q) (by simpa using hq) ha.ne'
-  have hf (a : ℕ) (ha : 0<a) := differentiableOn_tprod_one_sub_pow.comp
-    (show DifferentiableOn ℂ (fun q : ℂ => q^a) (ball 0 1) by fun_prop) (hc a ha)
-  exact ((hf 4 (by decide)).pow 2).mul ((hf 8 (by decide)).pow 2)
-
 lemma disk_rot (q : ℂ) : disk (I*q) = disk q := by
   simp [disk,mul_pow,I_pow_four,show Complex.I^8=1 by rw [show 8=4*2 by decide,pow_mul,I_pow_four,one_pow]]
 
@@ -2137,66 +2038,11 @@ lemma W_mem {z : ℂ} (hz : 0<z.im) : 0<(W z).im := by
 
 noncomputable def c : ℂ := 2*(Real.pi:ℂ)*I/4
 
-lemma hasDeriv_q (z : ℂ) : HasDerivAt (Periodic.qParam 4) (c*Periodic.qParam 4 z) z := by
-  have e : Periodic.qParam 4 = fun z => exp (c*z) := by
-    ext z
-    simp only [Periodic.qParam,c]
-    push_cast
-    congr 1
-    ring
-  rw [e]
-  simpa [mul_comm] using ((hasDerivAt_id z).const_mul c).cexp
-
 lemma q_T (z : ℂ) : Periodic.qParam 4 (z+1) = I*Periodic.qParam 4 z := by
   simp only [Periodic.qParam]
   push_cast
   rw [show 2*(Real.pi:ℂ)*I*(z+1)/4 = Real.pi/2*I + 2*Real.pi*I*z/4 by ring,
     exp_add,exp_pi_div_two_mul_I]
-
-theorem primitive :
-    ∃ J : ℂ → ℂ, (∀ z, 0<z.im → HasDerivAt J (c*h z) z) ∧
-      Tendsto J (comap Complex.im atTop) (𝓝 0) ∧
-      (∀ z, 0<z.im → J (z+1) = I*J z) ∧
-      ∃ C : ℂ, ∀ z, 0<z.im → J (W z) = C-J z := by
-  obtain ⟨G,hG0,hG⟩ := disk_hol.isExactOn_ball.with_val_at 0 0
-  let J (z : ℂ) := G (Periodic.qParam 4 z)
-  have qmem {z : ℂ} (hz : 0<z.im) : Periodic.qParam 4 z ∈ ball 0 1 := by
-    simpa using Periodic.norm_qParam_lt_one (by norm_num : (0:ℝ)<4) hz
-  have hJ (z : ℂ) (hz : 0<z.im) : HasDerivAt J (c*h z) z := by
-    rw [show c*h z = disk (Periodic.qParam 4 z)*(c*Periodic.qParam 4 z) by rw [present]; ring]
-    exact (hG _ (qmem hz)).comp z (hasDeriv_q z)
-  have h0 : Tendsto J (comap Complex.im atTop) (𝓝 0) := by
-    have hh := (hG 0 (mem_ball_self (by norm_num))).continuousAt.tendsto
-    rw [hG0] at hh
-    exact hh.comp ((Periodic.qParam_tendsto (by norm_num : (0:ℝ)<4)).mono_right nhdsWithin_le_nhds)
-  have hA {q : ℂ} (hq : q ∈ ball 0 1) : I*q ∈ ball 0 1 := by simpa [mem_ball] using hq
-  have da {q : ℂ} (hq : q ∈ ball 0 1) : HasDerivAt (fun w => G (I*w)) (I*disk q) q := by
-    simpa only [Function.comp_def,id_eq, mul_one,disk_rot, mul_comm (disk q) I] using (hG _ (hA hq)).comp q ((hasDerivAt_id q).const_mul I)
-  have db {q : ℂ} (hq : q ∈ ball 0 1) : HasDerivAt (fun w => I*G w) (I*disk q) q := (hG _ hq).const_mul I
-  have rot : (ball 0 1).EqOn (fun w => G (I*w)) (fun w => I*G w) := by
-    refine isOpen_ball.eqOn_of_deriv_eq (convex_ball (0:ℂ) 1).isPreconnected
-      (fun q hq => (da hq).differentiableAt.differentiableWithinAt)
-      (fun q hq => (db hq).differentiableAt.differentiableWithinAt)
-      (fun q hq => (da hq).deriv.trans (db hq).deriv.symm) (x:=0) (by simp) ?_
-    simp [hG0]
-  refine ⟨J,hJ,h0,fun z hz => ?_,?_⟩
-  · simpa [J,q_T] using rot (qmem hz)
-  · have dW (z : ℂ) (hz : 0<z.im) : HasDerivAt W (1/(2*z^2)) z := by
-      have hz0 := ne_zero (⟨z,hz⟩:ℍ)
-      have hh := (hasDerivAt_const z (-1:ℂ)).div ((hasDerivAt_id z).const_mul 2) (mul_ne_zero two_ne_zero hz0)
-      change HasDerivAt W ((0*(2*z)-(-1)*(2*1))/(2*z)^2) z at hh
-      rwa [show (0*(2*z)-(-1)*(2*1))/(2*z)^2 = 1/(2*z^2) by field_simp; ring] at hh
-    have da (z : ℂ) (hz : 0<z.im) : HasDerivAt (fun w => J (W w)) (-(c*h z)) z := by
-      have hz0 := ne_zero (⟨z,hz⟩:ℍ)
-      rw [show -(c*h z) = c*h (W z)*(1/(2*z^2)) by rw [h_fricke z hz]; field_simp]
-      exact (hJ (W z) (W_mem hz)).comp z (dW z hz)
-    have db (z : ℂ) (hz : 0<z.im) := (hJ z hz).neg
-    obtain ⟨C,hC⟩ := isOpen_upperHalfPlaneSet.exists_eq_add_of_deriv_eq
-      (convex_halfSpace_im_gt 0).isPreconnected
-      (fun z hz => (da z hz).differentiableAt.differentiableWithinAt)
-      (fun z hz => (db z hz).differentiableAt.differentiableWithinAt)
-      (fun z hz => (da z hz).deriv.trans (db z hz).deriv.symm)
-    exact ⟨C,fun z hz => by simpa [sub_eq_add_neg,add_comm] using hC hz⟩
 
 end TunnellFricke
 
@@ -2654,18 +2500,6 @@ theorem entire_unique {f g : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f univ) (hg : 
   filter_upwards [(eventually_gt_nhds (show B<a by dsimp [a]; linarith)).filter_mono nhdsWithin_le_nhds] with x hx
   exact h x hx
 
-theorem unique_euler_product {f g : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f univ)
-    (hg : AnalyticOnNhd ℂ g univ) {I : Type*} (u : ℝ → I → ℂ) (B : ℝ)
-    (h₁ : ∀ x : ℝ, B<x → HasProd (u x) (f x))
-    (h₂ : ∀ x : ℝ, B<x → HasProd (u x) (g x)) : f = g :=
-  entire_unique hf hg B (fun x hx => (h₁ x hx).unique (h₂ x hx))
-
-theorem central_integral {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] (F : CuspForm Γ 2) :
-    ModularForm.L (by decide : (0:ℤ)<2) F 1 =
-      (2*Real.pi:ℂ) * ∫ t in Ioi (0:ℝ), F (ofComplex (Complex.I*t)) := by
-  rw [ModularForm.L,CuspForm.Λ_eq_mellin,Complex.Gammaℂ_one]
-  simp [mellin, smul_eq_mul, mul_comm, div_eq_mul_inv]
-
 end TunnellMellin
 
 end
@@ -2680,63 +2514,6 @@ open TunnellBaseTranslations TunnellMellin
 open MatrixGroups UpperHalfPlane MeasureTheory Set
 open scoped ModularForm
 
-lemma integrable_vertical {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] (F : CuspForm Γ 2) :
-    IntegrableOn (fun t : ℝ => F (ofComplex (Complex.I*t))) (Ioi 0) := by
-  have h := ((CuspForm.isStrongFEPair (by decide : (0:ℤ)<2) F).hasMellin 1).1
-  simpa [MellinConvergent, ModularForm.weakFEPair] using h
-
-lemma integrable_translate {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic]
-    (hw : Γ.strictWidthInfty = 1) (F : CuspForm Γ 2) (r : ℚ) :
-    IntegrableOn (fun t : ℝ => F ((r:ℝ)+ᵥ ofComplex (Complex.I*t))) (Ioi 0) := by
-  obtain ⟨H, hH, _, G, heq⟩ := TunnellTranslate.exists_sum_rational_translates hw F
-    (fun _ : Unit => r) (fun _ => 1)
-  letI := hH
-  simpa [heq] using integrable_vertical G
-
-theorem twist_central_integral {N : ℕ} [NeZero N] (w : ZMod N → ℂ)
-    {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.IsArithmetic] (hw : Γ.strictWidthInfty = 1)
-    (F : CuspForm Γ 2) :
-    ∃ (H : Subgroup (GL (Fin 2) ℝ)) (hH : H.IsArithmetic) (_ : H.strictWidthInfty = 1)
-      (G : CuspForm H 2),
-      (∀ m : ℕ, (qExpansion 1 G).coeff m = w m * (qExpansion 1 F).coeff m) ∧
-      ModularForm.L (by decide : (0:ℤ)<2) G 1 =
-        ∑ j : ZMod N, ZMod.dft.symm w j *
-          ((2*Real.pi:ℂ) * ∫ t in Ioi (0:ℝ), F ((-(j.val:ℝ)/N)+ᵥ ofComplex (Complex.I*t))) := by
-  obtain ⟨H,hH,hW,G,he⟩ := TunnellTranslate.exists_sum_rational_translates hw F
-    (fun j : ZMod N => -(j.val:ℚ)/N) (ZMod.dft.symm w)
-  letI := hH
-  have he' (z : ℍ) : G z = ∑ j : ZMod N, ZMod.dft.symm w j * F ((-(j.val:ℝ)/N)+ᵥ z) := by
-    simpa only [Rat.cast_div,Rat.cast_natCast,Rat.cast_neg] using he z
-  refine ⟨H,hH,hW,G,TunnellTwistFourier.twist_coefficients w hw hW F G he',?_⟩
-  have hi (j : ZMod N) := (integrable_translate hw F (-(j.val:ℚ)/N)).const_mul (ZMod.dft.symm w j)
-  rw [central_integral]
-  simp_rw [he']
-  rw [integral_finsetSum]
-  · simp_rw [integral_const_mul]
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl (fun _ _ => by ring)
-  · intro j _
-    simpa only [Rat.cast_div,Rat.cast_natCast,Rat.cast_neg] using hi j
-
-theorem gauss_sq {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    (hχ : χ.IsPrimitive) (hq : χ.IsQuadratic) (he : χ.Even) :
-    gaussSum χ ZMod.stdAddChar ^ 2 = (N:ℂ) := by
-  have h (k : ZMod N) := hχ.fourierTransform_eq_inv_mul_gaussSum k
-  simp only [hq.inv,he.eval_neg] at h
-  have h2 := congrFun (ZMod.dft_dft (χ : ZMod N → ℂ)) 1
-  rw [funext h, ZMod.dft_mul_const] at h2
-  dsimp only at h2
-  rw [h] at h2
-  simpa [pow_two,he.eval_neg] using h2
-
-theorem primitive_weights {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    (hχ : χ.IsPrimitive) (hq : χ.IsQuadratic) (he : χ.Even) (j : ZMod N) :
-    (gaussSum χ ZMod.stdAddChar) * ZMod.dft.symm (χ : ZMod N → ℂ) j = χ j := by
-  rw [ZMod.invDFT_apply',hχ.fourierTransform_eq_inv_mul_gaussSum,neg_neg,hq.inv, smul_eq_mul]
-  have h := gauss_sq hχ hq he
-  field_simp [NeZero.ne (N:ℂ)]
-  linear_combination χ j * h
-
 end TunnellModularSymbol
 
 end
@@ -2747,69 +2524,6 @@ namespace TunnellTwistCharacter
 
 def weight (n m : ℕ) : ℤ := if Odd m then jacobiSym n m else 0
 
-lemma weight_one (n : ℕ) : weight n 1 = 1 := by simp [weight]
-
-lemma weight_mul (n a b : ℕ) : weight n (a*b) = weight n a * weight n b := by
-  by_cases ha : Odd a <;> by_cases hb : Odd b <;> simp [weight, Nat.odd_mul, ha, hb]
-  exact jacobiSym.mul_right' _ (fun e => by simp [e] at ha) (fun e => by simp [e] at hb)
-
-lemma weight_mod (n m : ℕ) : weight n (m % (4*n)) = weight n m := by
-  have he : Even (4*n) := Even.mul_right (by decide) _
-  have h : Odd (m % (4*n)) ↔ Odd m := by
-    simp only [Nat.odd_iff, Nat.mod_mod_of_dvd _ he.two_dvd]
-  by_cases hm : Odd m
-  · simpa [weight, h, hm] using (jacobiSym.mod_right' n hm).symm
-  · simp [weight, h, hm]
-
-lemma weight_periodic (n : ℕ) : Function.Periodic (weight n) (4*n) := by
-  intro m
-  rw [← weight_mod n (m+4*n), Nat.add_mod_right, weight_mod]
-
-lemma weight_prime (n : ℕ) (p : Nat.Primes) [Fact p.val.Prime] (hp : p.val ≠ 2) :
-    weight n p.val = quadraticChar (ZMod p.val) (n : ZMod p.val) := by
-  have ho : Odd p.val := Nat.odd_iff.mpr (p.property.eq_two_or_odd.resolve_left hp)
-  rw [weight, if_pos ho, ← jacobiSym.legendreSym.to_jacobiSym, legendreSym]
-  simp
-
-lemma weight_bad_prime (n : ℕ) (p : Nat.Primes) (hp : p.val ∣ 2*n) :
-    weight n p.val = 0 := by
-  letI : Fact p.val.Prime := ⟨p.property⟩
-  by_cases h : p.val = 2
-  · simp [weight, h]
-  · have hd : p.val ∣ n := (p.property.dvd_mul.mp hp).resolve_left
-      (fun e => h ((Nat.prime_dvd_prime_iff_eq p.property Nat.prime_two).mp e))
-    rw [weight_prime n p h, (ZMod.natCast_eq_zero_iff n _).mpr hd, quadraticChar_zero]
-
-lemma weight_zero_of_not_coprime (n m : ℕ) (h : ¬m.Coprime (4*n)) :
-    weight n m = 0 := by
-  by_cases hm : Odd m
-  · letI : NeZero m := ⟨fun e => by simp [e] at hm⟩
-    rw [weight, if_pos hm, jacobiSym.eq_zero_iff_not_coprime]
-    intro h'
-    apply h
-    apply Nat.coprime_mul_iff_right.mpr
-    constructor
-    · exact hm.coprime_two_right.pow_right 2
-    · apply Nat.Coprime.symm
-      simpa [Nat.coprime_iff_gcd_eq_one, Int.gcd_eq_natAbs] using h'
-  · simp [weight, hm]
-
-noncomputable def character (n : ℕ) (hn : n ≠ 0) : DirichletCharacter ℂ (4*n) where
-  toFun z := (weight n z.val : ℂ)
-  map_one' := by rw [ZMod.val_one_eq_one_mod, weight_mod, weight_one]; norm_num
-  map_mul' a b := by rw [ZMod.val_mul, weight_mod, weight_mul]; push_cast; rfl
-  map_nonunit' a ha := by
-    letI : NeZero (4*n) := ⟨Nat.mul_ne_zero (by decide) hn⟩
-    have h : ¬a.val.Coprime (4*n) := fun hc => ha (by
-      simpa [ZMod.natCast_zmod_val] using (ZMod.isUnit_iff_coprime _ _).mpr hc)
-    rw [weight_zero_of_not_coprime n a.val h]
-    norm_num
-
-lemma character_apply_nat (n : ℕ) (hn : n ≠ 0) (m : ℕ) :
-    character n hn (m : ZMod (4*n)) = (weight n m : ℂ) := by
-  change (weight n (m : ZMod (4*n)).val : ℂ) = _
-  rw [ZMod.val_natCast, weight_mod]
-
 end TunnellTwistCharacter
 
 end
@@ -2819,39 +2533,6 @@ section
 /- The Jacobi character of conductor 8d, for squarefree d congruent to one modulo four. -/
 
 namespace TunnellTwistCharacter
-
-lemma character_quadratic (n : ℕ) (hn : n ≠ 0) : (character n hn).IsQuadratic := by
-  intro a
-  change (weight n a.val : ℂ) = 0 ∨ (weight n a.val : ℂ) = 1 ∨ (weight n a.val : ℂ) = -1
-  by_cases ha : Odd a.val
-  · rw [weight, if_pos ha]
-    exact_mod_cast jacobiSym.trichotomy n a.val
-  · simp [weight,ha]
-
-lemma weight_two_mul {d a : ℕ} (hd : d%4=1) (ha : Odd a) :
-    weight (2*d) a = ZMod.χ₈ a * jacobiSym a d := by
-  rw [weight,if_pos ha,Nat.cast_mul,Nat.cast_ofNat,jacobiSym.mul_left,jacobiSym.at_two ha,
-    jacobiSym.quadratic_reciprocity_one_mod_four hd ha]
-
-lemma character_even {d : ℕ} (hd : d%4=1) :
-    (character (2*d) (by omega)).Even := by
-  let a := 8*d - 1
-  have hz : (-1 : ZMod (4*(2*d))) = (a : ℕ) := by
-    dsimp [a]
-    rw [Nat.cast_sub (by omega), show 8*d = 4*(2*d) by ring]
-    simp
-  change character (2*d) _ (-1) = 1
-  rw [hz, character_apply_nat, weight_two_mul hd (Nat.odd_iff.mpr (by dsimp [a]; omega))]
-  have hj : jacobiSym (a:ℤ) d = jacobiSym (-1) d := by
-    apply jacobiSym.mod_left'
-    dsimp [a]
-    rw [Nat.cast_sub (by omega)]
-    push_cast
-    apply Int.modEq_iff_dvd.mpr
-    exact ⟨-8,by ring⟩
-  rw [hj,jacobiSym.at_neg_one (Nat.odd_iff.mpr (by omega)),ZMod.χ₄_nat_mod_four,hd,
-    ZMod.χ₈_nat_mod_eight, show a%8 = 7 by dsimp [a]; omega]
-  exact_mod_cast (by decide : ZMod.χ₈ (7:ℕ) * ZMod.χ₄ (1:ℕ) = 1)
 
 lemma primitive_of_witness {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
     (hw : ∀ p : ℕ, p.Prime → p ∣ N → ∃ a : ℕ, a ≡ 1 [MOD N/p] ∧ χ a = -1) :
@@ -2881,55 +2562,6 @@ lemma primitive_of_witness {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
 lemma jacobi_congr {a b d : ℕ} (h : a ≡ b [MOD d]) : jacobiSym a d = jacobiSym b d := by
   apply jacobiSym.mod_left'
   exact_mod_cast h
-
-lemma primitive_witness {d : ℕ} (hd : d%4=1) (hs : Squarefree d)
-    {p : ℕ} (hp : p.Prime) (hpN : p ∣ 4*(2*d)) :
-    ∃ a : ℕ, a ≡ 1 [MOD 4*(2*d)/p] ∧ weight (2*d) a = -1 := by
-  have hd0 : 0 < d := by omega
-  by_cases ht : p = 2
-  · subst p
-    refine ⟨4*d+1, ?_, ?_⟩
-    · rw [show 4*(2*d)/2 = 4*d by omega]
-      simp [Nat.ModEq]
-    · rw [weight_two_mul hd (Nat.odd_iff.mpr (by omega)),ZMod.χ₈_nat_mod_eight,
-        show (4*d+1)%8=5 by omega, jacobi_congr (b:=1) (by simp [Nat.ModEq]),
-        Nat.cast_one,jacobiSym.one_left,mul_one]
-      decide
-  have h8 : p.Coprime 8 := by
-    have hc := hp.coprime_iff_not_dvd.mpr (fun h => ht ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp h))
-    exact hc.pow_right 3
-  have hpd : p ∣ d := (hp.dvd_mul.mp (show p ∣ 8*d by rwa [show 8*d = 4*(2*d) by ring])).resolve_left
-    (hp.coprime_iff_not_dvd.mp h8)
-  obtain ⟨v,hv⟩ := hpd
-  have hpv : p.Coprime v := Nat.coprime_of_squarefree_mul (hv ▸ hs)
-  have hv0 : v ≠ 0 := by rintro rfl; simp_all
-  letI : Fact p.Prime := ⟨hp⟩
-  obtain ⟨b,hb⟩ := quadraticChar_exists_neg_one (F := ZMod p) (by simpa only [ZMod.ringChar_zmod_n] using ht)
-  obtain ⟨a,hab,ha1⟩ := Nat.chineseRemainder (Nat.coprime_mul_iff_right.mpr ⟨h8,hpv⟩) b.val 1
-  have ht8 : a ≡ 1 [MOD 8] := ha1.of_dvd (dvd_mul_right ..)
-  have hv1 : a ≡ 1 [MOD v] := ha1.of_dvd (dvd_mul_left ..)
-  have ha : Odd a := Nat.odd_iff.mpr (ht8.of_dvd (by decide : 2 ∣ 8))
-  have hj : jacobiSym a p = -1 := by
-    rw [←jacobiSym.legendreSym.to_jacobiSym,legendreSym]
-    simpa only [ZMod.natCast_eq_natCast_iff, Int.cast_natCast,
-      (ZMod.natCast_eq_natCast_iff _ _ _).mpr hab,ZMod.natCast_zmod_val] using hb
-  refine ⟨a, ?_, ?_⟩
-  · convert ha1 using 1
-    rw [hv,show 4*(2*(p*v)) = (8*v)*p by ring, Nat.mul_div_cancel _ hp.pos]
-  · rw [weight_two_mul hd ha,ZMod.χ₈_nat_mod_eight,show a%8=1 from ht8,hv,
-      jacobiSym.mul_right' _ hp.ne_zero hv0,hj,jacobi_congr hv1]
-    simp
-
-theorem character_primitive {d : ℕ} (hd : d%4=1) (hs : Squarefree d) :
-    (character (2*d) (by omega)).IsPrimitive := by
-  letI : NeZero (4*(2*d)) := ⟨by omega⟩
-  apply primitive_of_witness
-  intro p hp hpn
-  obtain ⟨a,ha,hw⟩ := primitive_witness hd hs hp hpn
-  refine ⟨a,ha,?_⟩
-  rw [character_apply_nat,hw]
-  norm_num
-
 
 end TunnellTwistCharacter
 
@@ -4633,64 +4265,6 @@ lemma h_gamma0_32 (a b c d : ℤ) (hdet : a * d - 32 * b * c = 1)
     ring
   rw [harg, h1, hexp, one_mul, hden]
 
-lemma h_gamma0_64_shift (s : ℤ) (hs : s = 1 ∨ s = -1)
-    (a b c d : ℤ) (hdet : a * d - 64 * b * c = 1) (z : ℂ) (hz : 0 < z.im) :
-    h (4 * (((a : ℂ) * z + (b : ℂ)) / (64 * (c : ℂ) * z + (d : ℂ))) + (s : ℂ) / 2) =
-      (64 * (c : ℂ) * z + (d : ℂ)) ^ 2 * h (4 * z + (s : ℂ) / 2) := by
-  have hw_im : 0 < (4 * z + (s : ℂ) / 2).im := by simp [mul_im]; linarith
-  have hs2 : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> norm_num
-  have had_mod8 : (8 : ℤ) ∣ d - a := by
-    have had_eq : a * d = 8 * (8 * b * c) + 1 := by linarith
-    have h1 : (a * d) % 8 = 1 := by rw [had_eq]; omega
-    rw [Int.mul_emod] at h1
-    have ha8 : a % 8 = 0 ∨ a % 8 = 1 ∨ a % 8 = 2 ∨ a % 8 = 3 ∨
-        a % 8 = 4 ∨ a % 8 = 5 ∨ a % 8 = 6 ∨ a % 8 = 7 := by omega
-    have hd8 : d % 8 = 0 ∨ d % 8 = 1 ∨ d % 8 = 2 ∨ d % 8 = 3 ∨
-        d % 8 = 4 ∨ d % 8 = 5 ∨ d % 8 = 6 ∨ d % 8 = 7 := by omega
-    have hdiff : (d - a) % 8 = 0 := by
-      rcases ha8 with ha8 | ha8 | ha8 | ha8 | ha8 | ha8 | ha8 | ha8 <;>
-        rcases hd8 with hd8 | hd8 | hd8 | hd8 | hd8 | hd8 | hd8 | hd8 <;>
-        simp [ha8, hd8] at h1 <;> omega
-    exact Int.dvd_of_emod_eq_zero hdiff
-  obtain ⟨q, hq⟩ := had_mod8
-  let A : ℤ := a + 8 * s * c
-  let B : ℤ := 4 * b + 4 * s * q - 4 * c
-  let C : ℤ := 8 * c
-  let D : ℤ := d - 8 * s * c
-  have hdet' : A * D - 2 * B * C = 1 := by
-    dsimp [A, B, C, D]
-    linear_combination hdet + 8 * s * c * (by omega : d - a - 8 * q = 0) -
-      64 * c ^ 2 * (by rw [hs2]; ring : s ^ 2 - 1 = 0)
-  have h1 := h_gamma0_2 A B C D hdet' (4 * z + (s : ℂ) / 2) hw_im
-  have hden : 2 * (C : ℂ) * (4 * z + (s : ℂ) / 2) + (D : ℂ) = 64 * (c : ℂ) * z + (d : ℂ) := by
-    dsimp [C, D]; push_cast; ring
-  have hnum : (A : ℂ) * (4 * z + (s : ℂ) / 2) + (B : ℂ) =
-      4 * ((a : ℂ) * z + (b : ℂ)) + ((s : ℂ) / 2) * (64 * (c : ℂ) * z + (d : ℂ)) := by
-    dsimp [A, B]
-    have hqC : (d : ℂ) - (a : ℂ) = 8 * (q : ℂ) := by exact_mod_cast hq
-    have hsC : (s : ℂ) ^ 2 = 1 := by exact_mod_cast hs2
-    push_cast
-    linear_combination -((s : ℂ) / 2) * hqC + 4 * (c : ℂ) * hsC
-  have hden_ne : 64 * (c : ℂ) * z + (d : ℂ) ≠ 0 := by
-    rw [← hden]
-    exact (mobius_im_pos A B C D hdet' hw_im).1
-  have harg : 4 * (((a : ℂ) * z + (b : ℂ)) / (64 * (c : ℂ) * z + (d : ℂ))) + (s : ℂ) / 2 =
-      ((A : ℂ) * (4 * z + (s : ℂ) / 2) + (B : ℂ)) /
-        (2 * (C : ℂ) * (4 * z + (s : ℂ) / 2) + (D : ℂ)) := by
-    rw [hnum, hden]
-    apply (eq_div_iff hden_ne).mpr
-    rw [add_mul, mul_div_assoc', div_mul_cancel₀ _ hden_ne]
-  have hexp : I ^ (B * D - A * C + 2 * B * C) = (1 : ℂ) := by
-    rw [show (1 : ℂ) = I ^ (0 : ℤ) by simp]
-    apply I_zpow_mod_four
-    have h4B : (4 : ℤ) ∣ B := ⟨b + s * q - c, by dsimp [B]; ring⟩
-    have h4C : (4 : ℤ) ∣ C := ⟨2 * c, by dsimp [C]; ring⟩
-    obtain ⟨b0, hb0⟩ := h4B
-    obtain ⟨c0, hc0⟩ := h4C
-    refine ⟨b0 * D - A * c0 + 8 * b0 * c0, ?_⟩
-    rw [hb0, hc0]; ring
-  rw [harg, h1, hexp, one_mul, hden]
-
 lemma h_fricke_32 (z : ℂ) (hz : 0 < z.im) :
     h (4 * (-1 / (32 * z))) = -32 * z ^ 2 * h (4 * z) := by
   have hz4 : 0 < (4 * z).im := by simp [mul_im]; linarith
@@ -4698,31 +4272,6 @@ lemma h_fricke_32 (z : ℂ) (hz : 0 < z.im) :
   have harg : 4 * (-1 / (32 * z)) = W (4 * z) := by
     unfold W; field_simp; ring
   rw [harg, h1]; ring
-
-lemma h_fricke_64_shift (s : ℤ) (hs : s = 1 ∨ s = -1) (z : ℂ) (hz : 0 < z.im) :
-    h (4 * (-1 / (64 * z)) + (s : ℂ) / 2) = -64 * z ^ 2 * h (4 * z + (s : ℂ) / 2) := by
-  have hz0 : z ≠ 0 := UpperHalfPlane.ne_zero (⟨z, hz⟩ : ℍ)
-  have hw_im : 0 < (4 * z + (s : ℂ) / 2).im := by simp [mul_im]; linarith
-  rcases hs with rfl | rfl
-  · simp only [Int.cast_one]
-    have harg : 4 * (-1 / (64 * z)) + (1 : ℂ) / 2 =
-        (4 * z + (1 : ℂ) / 2) / (1 - 2 * ((1 : ℤ) : ℂ) * (4 * z + (1 : ℂ) / 2)) + ((1 : ℤ) : ℂ) := by
-      push_cast; field_simp [hz0]; ring
-    rw [harg, h_T_int _ 1, h_U_int _ (by simpa using hw_im) 1]
-    have hden : 1 - 2 * ((1 : ℤ) : ℂ) * (4 * z + (1 : ℂ) / 2) = -8 * z := by push_cast; ring
-    rw [hden]
-    linear_combination (64 * z ^ 2 * h (4 * z + 1 / 2)) *
-      (by rw [zpow_one, I_mul_I]; ring : (I : ℂ) ^ (1 : ℤ) * (I : ℂ) ^ (1 : ℤ) + 1 = 0)
-  · have harg : 4 * (-1 / (64 * z)) + ((-1 : ℤ) : ℂ) / 2 =
-        (4 * z + ((-1 : ℤ) : ℂ) / 2) / (1 - 2 * ((-1 : ℤ) : ℂ) * (4 * z + ((-1 : ℤ) : ℂ) / 2)) +
-          ((-1 : ℤ) : ℂ) := by
-      push_cast; field_simp [hz0]; ring
-    rw [harg, h_T_int _ (-1), h_U_int _ hw_im (-1)]
-    have hden : 1 - 2 * ((-1 : ℤ) : ℂ) * (4 * z + ((-1 : ℤ) : ℂ) / 2) = 8 * z := by push_cast; ring
-    rw [hden]
-    have hI2 : (I : ℂ) ^ (-1 : ℤ) * (I : ℂ) ^ (-1 : ℤ) = -1 := by simp [inv_I]
-    linear_combination (64 * z ^ 2 * h (4 * z + (-1 : ℤ) / 2)) *
-      (by rw [hI2]; ring : (I : ℂ) ^ (-1 : ℤ) * (I : ℂ) ^ (-1 : ℤ) + 1 = 0)
 
 /- ### Part 2: Primitive Quadratic Character of Odd Squarefree Conductor `d` -/
 
@@ -4807,27 +4356,6 @@ lemma dft_symm_primitive_quadratic {N : ℕ} [NeZero N] {χ : DirichletCharacter
       ((N : ℂ)⁻¹ * gaussSum χ ZMod.stdAddChar) * χ j := by
   rw [ZMod.invDFT_apply', hχ.fourierTransform_eq_inv_mul_gaussSum, neg_neg, hq.inv, smul_eq_mul]
   ring
-
-lemma gauss_sq_primitive_quadratic {N : ℕ} [NeZero N] {χ : DirichletCharacter ℂ N}
-    (hχ : χ.IsPrimitive) (hq : χ.IsQuadratic) :
-    gaussSum χ ZMod.stdAddChar ^ 2 = χ (-1) * (N : ℂ) := by
-  have h (k : ZMod N) : ZMod.dft (χ : ZMod N → ℂ) k =
-      χ (-1) * gaussSum χ ZMod.stdAddChar * χ k := by
-    have h1 := hχ.fourierTransform_eq_inv_mul_gaussSum k
-    rw [hq.inv] at h1
-    have hneg : χ (-k) = χ (-1) * χ k := by rw [← map_mul]; simp
-    rw [h1, hneg]; ring
-  have h2 := congrFun (ZMod.dft_dft (χ : ZMod N → ℂ)) 1
-  rw [funext h, ZMod.dft_const_mul] at h2
-  dsimp only at h2
-  rw [h] at h2
-  have hχ1_sq : χ (-1) * χ (-1) = 1 := by rw [← map_mul]; simp
-  calc gaussSum χ ZMod.stdAddChar ^ 2
-      = (χ (-1) * χ (-1)) * gaussSum χ ZMod.stdAddChar ^ 2 := by rw [hχ1_sq, one_mul]
-    _ = χ (-1) * gaussSum χ ZMod.stdAddChar * (χ (-1) * gaussSum χ ZMod.stdAddChar * χ 1) := by
-          rw [map_one]; ring
-    _ = (N : ℂ) * χ (-1) := by simpa [smul_eq_mul] using h2
-    _ = χ (-1) * (N : ℂ) := by ring
 
 lemma mass_re_ne_zero_mod_four {m : ℕ} (hm : (mass m).re ≠ 0) : m % 4 = 1 := by
   have hne : (shell m).Nonempty := by
@@ -5137,215 +4665,6 @@ theorem twisted_cuspForm_odd (d : ℕ) (hs : Squarefree d) (hd : Odd d) :
   have hchi32 : oddChar d hd (-(32 : ℤ) : ZMod d) = (jacobiSym (-32) d : ℂ) := by
     simpa using oddChar_apply_int d hd (-32)
   rw [hchi32]
-  push_cast
-  have hIt2 : (I * (t : ℂ)) ^ 2 = -((t : ℂ) ^ 2) := by rw [mul_pow, I_sq]; ring
-  rw [hIt2]
-  ring
-
-theorem twisted_cuspForm_even (d : ℕ) (hs : Squarefree d) (hd : Odd d) :
-    ∃ (H : Subgroup (GL (Fin 2) ℝ)) (hH : H.IsArithmetic) (_ : H.strictWidthInfty = 1)
-      (G : CuspForm H 2),
-      (∀ m : ℕ, (qExpansion 1 G).coeff m = gaussCoeff (2 * d) m) ∧
-      (∀ t : ℝ, 0 < t →
-        G (ofComplex (I * ((64 * d ^ 2 * t : ℝ)⁻¹ : ℝ))) =
-          (jacobiSym (-64) d : ℂ) * ((64 * d ^ 2 : ℕ) : ℂ) * (t : ℂ) ^ 2 *
-            G (ofComplex (I * (t : ℂ)))) := by
-  have : NeZero d := ⟨hs.ne_zero⟩
-  obtain ⟨H0, hH0, hw0, F, hF, hfc⟩ := TunnellEtaValue.actual_form
-  let _ : H0.IsArithmetic := hH0
-  let r2 : Bool → ℚ := fun b => if b then 1 / 8 else -1 / 8
-  let c2 : Bool → ℂ := fun _ => ((Real.sqrt 2 : ℂ)⁻¹)
-  obtain ⟨H1, hH1, hw1, F2, hF2⟩ := TunnellTranslate.exists_sum_rational_translates hw0 F r2 c2
-  let _ : H1.IsArithmetic := hH1
-  have hF2_val : ∀ z : ℍ, F2 z = ((Real.sqrt 2 : ℂ)⁻¹) *
-      (h (4 * (z : ℂ) + 1 / 2) + h (4 * (z : ℂ) + ((-1 : ℤ) : ℂ) / 2)) := by
-    intro z
-    rw [hF2 z, Fintype.sum_bool]
-    dsimp [r2, c2]
-    rw [hF, hF]
-    simp only [UpperHalfPlane.coe_vadd, Rat.cast_div, Rat.cast_one, Rat.cast_neg, Rat.cast_ofNat,
-      Complex.ofReal_div, Complex.ofReal_one, Complex.ofReal_neg, Complex.ofReal_ofNat]
-    have h1 : 4 * ((1 : ℂ) / 8 + (z : ℂ)) = 4 * (z : ℂ) + 1 / 2 := by ring
-    have h2 : 4 * (-(1 : ℂ) / 8 + (z : ℂ)) = 4 * (z : ℂ) + ((-1 : ℤ) : ℂ) / 2 := by push_cast; ring
-    rw [h1, h2]
-    ring
-  have hF2_q : ∀ m : ℕ, (qExpansion 1 F2).coeff m =
-      (if Odd m then (jacobiSym 2 m : ℂ) else 0) * ((mass m).re : ℂ) := by
-    intro m
-    have hper0 : (1 : ℝ) ∈ H0.strictPeriods := hw0 ▸ H0.strictWidthInfty_mem_strictPeriods
-    have hper1 : (1 : ℝ) ∈ H1.strictPeriods := hw1 ▸ H1.strictWidthInfty_mem_strictPeriods
-    symm
-    apply ModularFormClass.qExpansion_coeff_unique one_pos hper1 _ m
-    intro z
-    rw [hF2 z, Fintype.sum_bool]
-    dsimp [r2, c2]
-    have hsum1 := (ModularForm.hasSum_qExpansion F one_pos hper0 (((1 / 8 : ℚ) : ℝ) +ᵥ z)).mul_left ((Real.sqrt 2 : ℂ)⁻¹)
-    have hsum2 := (ModularForm.hasSum_qExpansion F one_pos hper0 (((-1 / 8 : ℚ) : ℝ) +ᵥ z)).mul_left ((Real.sqrt 2 : ℂ)⁻¹)
-    have hsum := hsum1.add hsum2
-    apply hsum.congr_fun
-    intro k
-    have hfc_k : (qExpansion 1 F).coeff k = ((mass k).re : ℂ) := by
-      rw [hfc k, TunnellArithmetic.eta_eq_mass
-        (TunnellTruncated.cubic_congruence (fun N => TunnellCubicFinite.cubic (Polynomial.X ^ 8) N))
-        (TunnellTruncated.theta_congruence (fun d' N =>
-          TunnellBalanced.balanced (TunnellTruncated.trunc d' (Polynomial.X ^ 4)) N))]
-    have hqp : ∀ r : ℝ, Function.Periodic.qParam 1 ((r +ᵥ z : ℍ) : ℂ) ^ k =
-        Complex.exp (2 * Real.pi * I * (r : ℂ) * (k : ℂ)) * Function.Periodic.qParam 1 (z : ℂ) ^ k := by
-      intro r
-      simp only [Function.Periodic.qParam, UpperHalfPlane.coe_vadd, Complex.ofReal_one, div_one,
-        ← Complex.exp_nat_mul, ← Complex.exp_add]
-      congr 1; ring
-    simp only [Rat.cast_div, Rat.cast_one, Rat.cast_neg, Rat.cast_ofNat]
-    rw [hfc_k, hqp (1 / 8), hqp (-1 / 8)]
-    by_cases hk : (mass k).re = 0
-    · simp [hk]
-    · have hk4 : k % 4 = 1 := mass_re_ne_zero_mod_four hk
-      have hk_odd : Odd k := Nat.odd_iff.mpr (by omega)
-      rw [if_pos hk_odd]
-      have hcos : Complex.exp (2 * Real.pi * I * ((1 / 8 : ℝ) : ℂ) * (k : ℂ)) +
-          Complex.exp (2 * Real.pi * I * ((-1 / 8 : ℝ) : ℂ) * (k : ℂ)) =
-          (Real.sqrt 2 : ℂ) * (jacobiSym 2 k : ℂ) := by
-        have hangle : 2 * Real.pi * I * ((1 / 8 : ℝ) : ℂ) * (k : ℂ) = ((k * Real.pi / 4 : ℝ) : ℂ) * I := by
-          push_cast; ring
-        have hangle' : 2 * Real.pi * I * ((-1 / 8 : ℝ) : ℂ) * (k : ℂ) = -(((k * Real.pi / 4 : ℝ) : ℂ) * I) := by
-          push_cast; ring
-        have h2cos : Complex.exp (((k * Real.pi / 4 : ℝ) : ℂ) * I) +
-            Complex.exp (-(((k * Real.pi / 4 : ℝ) : ℂ) * I)) =
-            2 * Complex.cos ((k * Real.pi / 4 : ℝ) : ℂ) := by
-          rw [Complex.cos]; ring
-        rw [hangle, hangle', h2cos]
-        have hk8 : k % 8 = 1 ∨ k % 8 = 5 := by omega
-        rw [jacobiSym.at_two hk_odd, ZMod.χ₈_nat_mod_eight]
-        rcases hk8 with h1 | h5
-        · have hkr : (k : ℝ) * Real.pi / 4 = Real.pi / 4 + (k / 8 : ℕ) * (2 * Real.pi) := by
-            have : (k : ℝ) = 8 * (k / 8 : ℕ) + 1 := by exact_mod_cast (by omega : k = 8 * (k / 8) + 1)
-            rw [this]; ring
-          have hcosR : Real.cos ((k : ℝ) * Real.pi / 4) = Real.sqrt 2 / 2 := by
-            rw [hkr, Real.cos_add_nat_mul_two_pi, Real.cos_pi_div_four]
-          rw [h1, show ZMod.χ₈ (1 : ℕ) = 1 by decide]
-          rw [← Complex.ofReal_cos, hcosR]
-          push_cast; ring
-        · have hkr : (k : ℝ) * Real.pi / 4 = (Real.pi / 4 + Real.pi) + (k / 8 : ℕ) * (2 * Real.pi) := by
-            have : (k : ℝ) = 8 * (k / 8 : ℕ) + 5 := by exact_mod_cast (by omega : k = 8 * (k / 8) + 5)
-            rw [this]; ring
-          have hcosR : Real.cos ((k : ℝ) * Real.pi / 4) = -(Real.sqrt 2 / 2) := by
-            rw [hkr, Real.cos_add_nat_mul_two_pi, Real.cos_add_pi, Real.cos_pi_div_four]
-          rw [h5, show ZMod.χ₈ (5 : ℕ) = -1 by decide]
-          rw [← Complex.ofReal_cos, hcosR]
-          push_cast; ring
-      have hsq2_ne : (Real.sqrt 2 : ℂ) ≠ 0 := ofReal_ne_zero.mpr (Real.sqrt_pos.mpr (by norm_num)).ne'
-      symm
-      calc (Real.sqrt 2 : ℂ)⁻¹ * (((mass k).re : ℂ) *
-              (Complex.exp (2 * Real.pi * I * ((1 / 8 : ℝ) : ℂ) * (k : ℂ)) *
-                Function.Periodic.qParam 1 (z : ℂ) ^ k)) +
-            (Real.sqrt 2 : ℂ)⁻¹ * (((mass k).re : ℂ) *
-              (Complex.exp (2 * Real.pi * I * ((-1 / 8 : ℝ) : ℂ) * (k : ℂ)) *
-                Function.Periodic.qParam 1 (z : ℂ) ^ k))
-          = (Real.sqrt 2 : ℂ)⁻¹ *
-              (Complex.exp (2 * Real.pi * I * ((1 / 8 : ℝ) : ℂ) * (k : ℂ)) +
-               Complex.exp (2 * Real.pi * I * ((-1 / 8 : ℝ) : ℂ) * (k : ℂ))) *
-              (((mass k).re : ℂ) * Function.Periodic.qParam 1 (z : ℂ) ^ k) := by ring
-        _ = (Real.sqrt 2 : ℂ)⁻¹ * ((Real.sqrt 2 : ℂ) * (jacobiSym 2 k : ℂ)) *
-              (((mass k).re : ℂ) * Function.Periodic.qParam 1 (z : ℂ) ^ k) := by rw [hcos]
-        _ = (jacobiSym 2 k : ℂ) * ((mass k).re : ℂ) * Function.Periodic.qParam 1 (z : ℂ) ^ k := by
-              field_simp [hsq2_ne]
-  let χ := oddChar d hd
-  have hχ_prim : χ.IsPrimitive := oddChar_primitive d hs hd
-  have hχ_quad : χ.IsQuadratic := oddChar_quadratic d hd
-  obtain ⟨H, hH, hw, G, hG⟩ := TunnellTranslate.exists_sum_rational_translates hw1 F2
-    (fun j : ZMod d => -(j.val : ℚ) / d) (ZMod.dft.symm (χ : ZMod d → ℂ))
-  let _ : H.IsArithmetic := hH
-  have hG' : ∀ z : ℍ, G z = ∑ j : ZMod d, ZMod.dft.symm (χ : ZMod d → ℂ) j *
-      F2 ((-(j.val : ℝ) / (d : ℝ)) +ᵥ z) := by
-    intro z; simpa only [Rat.cast_div, Rat.cast_natCast, Rat.cast_neg] using hG z
-  have hq : ∀ m : ℕ, (qExpansion 1 G).coeff m = gaussCoeff (2 * d) m := by
-    intro m
-    rw [TunnellTwistFourier.twist_coefficients (χ : ZMod d → ℂ) hw1 hw F2 G hG' m, hF2_q m]
-    dsimp only [gaussCoeff]
-    by_cases hm : (mass m).re = 0
-    · simp [hm]
-    · have hm4 : m % 4 = 1 := mass_re_ne_zero_mod_four hm
-      have hm_odd : Odd m := Nat.odd_iff.mpr (by omega)
-      rw [if_pos hm_odd, oddChar_apply_nat, twistSign, if_pos hm_odd,
-        Nat.cast_mul, Nat.cast_ofNat, jacobiSym.mul_left,
-        jacobiSym.quadratic_reciprocity_one_mod_four hm4 hd]
-      push_cast; ring
-  refine ⟨H, hH, hw, G, hq, ?_⟩
-  let φ : ℂ → ℂ := fun z => ((Real.sqrt 2 : ℂ)⁻¹) *
-    (h (4 * z + 1 / 2) + h (4 * z + ((-1 : ℤ) : ℂ) / 2))
-  have hφ_per : ∀ z, 0 < z.im → φ (z + 1) = φ z := by
-    intro z _
-    dsimp [φ]
-    have h4 : (I : ℂ) ^ (4 : ℤ) = 1 := by
-      rw [show (4 : ℤ) = ((4 : ℕ) : ℤ) by rfl, zpow_natCast, I_pow_four]
-    rw [show 4 * (z + 1) + 1 / 2 = (4 * z + 1 / 2) + ((4 : ℤ) : ℂ) by push_cast; ring,
-        show 4 * (z + 1) + ((-1 : ℤ) : ℂ) / 2 = (4 * z + ((-1 : ℤ) : ℂ) / 2) + ((4 : ℤ) : ℂ) by push_cast; ring,
-        h_T_int, h_T_int, h4, one_mul, one_mul]
-  let c₀ : ℂ := (d : ℂ)⁻¹ * gaussSum χ ZMod.stdAddChar * χ (-1)
-  have hG_formula : ∀ z : ℍ, G z = c₀ * ∑ a : ZMod d, χ a * φ ((z : ℂ) + (a.val : ℂ) / (d : ℂ)) := by
-    intro z
-    rw [hG' z, Finset.mul_sum]
-    refine Fintype.sum_equiv (Equiv.neg (ZMod d)) _ _ fun j => ?_
-    rw [Equiv.neg_apply, dft_symm_primitive_quadratic hχ_prim hχ_quad j, hF2_val]
-    have hneg : χ (-1) * χ (-j) = χ j := by rw [← map_mul]; simp
-    have harg : ((-(j.val : ℝ) / (d : ℝ)) +ᵥ z : ℍ) =
-        ⟨((-(j.val : ℝ) / (d : ℝ) : ℝ) : ℂ) + (z : ℂ), by simpa using z.im_pos⟩ := by
-      ext; simp [UpperHalfPlane.coe_vadd]
-    change _ * φ (((-(j.val : ℝ) / (d : ℝ)) +ᵥ z : ℍ) : ℂ) =
-      c₀ * (χ (-j) * φ ((z : ℂ) + (((-j).val : ℂ) / (d : ℂ))))
-    rw [harg]
-    change _ * φ (((-(j.val : ℝ) / (d : ℝ) : ℝ) : ℂ) + (z : ℂ)) = _
-    rw [zmod_neg_shift_period φ hφ_per j z.im_pos]
-    dsimp [c₀]
-    calc ((d : ℂ)⁻¹ * gaussSum χ ZMod.stdAddChar) * χ j *
-            φ ((z : ℂ) + (((-j).val : ℂ) / (d : ℂ)))
-        = ((d : ℂ)⁻¹ * gaussSum χ ZMod.stdAddChar) * ((χ (-1) * χ (-j)) *
-            φ ((z : ℂ) + (((-j).val : ℂ) / (d : ℂ)))) := by rw [hneg]; ring
-      _ = _ := by ring
-  intro t ht
-  have hd_pos : 0 < d := Nat.pos_of_ne_zero hs.ne_zero
-  have hdR : (0 : ℝ) < d := Nat.cast_pos.mpr hd_pos
-  have ht1_im : 0 < (I * (t : ℂ)).im := by simp [ht]
-  have ht2_im : 0 < (I * (((64 * (d : ℝ) ^ 2 * t)⁻¹ : ℝ) : ℂ)).im := by
-    rw [Complex.mul_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im]
-    linarith [inv_pos.mpr (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 64) (pow_pos hdR 2)) ht)]
-  let z1 : ℍ := ofComplex (I * (t : ℂ))
-  let z2 : ℍ := ofComplex (I * (((64 * (d : ℝ) ^ 2 * t)⁻¹ : ℝ) : ℂ))
-  have hz1_coe : (z1 : ℂ) = I * (t : ℂ) := congrArg (fun u : ℍ => (u : ℂ)) (ofComplex_apply_of_im_pos ht1_im)
-  have hz2_coe : (z2 : ℂ) = -1 / ((64 : ℂ) * (d : ℂ) ^ 2 * (I * (t : ℂ))) := by
-    have h2 : (z2 : ℂ) = I * (((64 * (d : ℝ) ^ 2 * t)⁻¹ : ℝ) : ℂ) :=
-      congrArg (fun u : ℍ => (u : ℂ)) (ofComplex_apply_of_im_pos ht2_im)
-    rw [h2]
-    have htC : (t : ℂ) ≠ 0 := ofReal_ne_zero.mpr ht.ne'
-    have hdC : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hd_pos.ne'
-    push_cast
-    field_simp [htC, hdC, I_ne_zero]
-    exact I_sq
-  have hcop64 : (64 : ℕ).Coprime d := by
-    rw [show (64 : ℕ) = 2 ^ 6 by norm_num]
-    exact (Nat.coprime_two_left.mpr hd).pow_left 6
-  have hfr := twist_fricke_sum (K := 64) (by decide) hd hcop64 φ hφ_per
-    (fun a b c e hdet z hz => by
-      dsimp [φ]
-      have h1 := h_gamma0_64_shift 1 (Or.inl rfl) a b c e hdet z hz
-      simp only [Int.cast_one] at h1
-      rw [h1, h_gamma0_64_shift (-1) (Or.inr rfl) a b c e hdet z hz]
-      ring)
-    (fun z hz => by
-      dsimp [φ]
-      have h1 := h_fricke_64_shift 1 (Or.inl rfl) z hz
-      simp only [Int.cast_one] at h1
-      rw [h1, h_fricke_64_shift (-1) (Or.inr rfl) z hz]
-      ring)
-    (I * (t : ℂ)) ht1_im
-  change G z2 = _ * G z1
-  rw [hG_formula z2, hG_formula z1, hz2_coe, hz1_coe]
-  dsimp only [χ]
-  simp only [Nat.cast_ofNat] at hfr
-  rw [hfr]
-  have hchi64 : oddChar d hd (-(64 : ℤ) : ZMod d) = (jacobiSym (-64) d : ℂ) := by
-    simpa using oddChar_apply_int d hd (-64)
-  rw [hchi64]
   push_cast
   have hIt2 : (I * (t : ℂ)) ^ 2 = -((t : ℂ) ^ 2) := by rw [mul_pow, I_sq]; ring
   rw [hIt2]

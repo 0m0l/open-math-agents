@@ -1,386 +1,307 @@
 import OMAStatements.S_mo_320911
 import Mathlib
 
-open OMA.S_mo_320911
+namespace OMA.W237
 
-private noncomputable def g (u : ℝ) : ℝ := u * Real.log u
+theorem g_scale (H : ℝ) (hH : 0 < H) (u : ℝ) :
+    u * Real.log u = H * ((u / H) * Real.log (u / H)) + u * Real.log H := by
+  by_cases hu : u = 0
+  · simp [hu]
+  · rw [Real.log_div hu hH.ne']
+    field_simp
+    ring
 
-private lemma g_neg (u : ℝ) : g (-u) = -g u := by
-  unfold g
-  rw [Real.log_neg_eq_log]
-  ring
-
-private lemma g_mul_pos {d : ℝ} (hd : 0 < d) (t : ℝ) :
-    g (d * t) = (d * Real.log d) * t + d * g t := by
+theorem g_bdd (t : ℝ) (h : |t| ≤ 1) : |t * Real.log t| ≤ 1 := by
   by_cases ht : t = 0
-  · simp [g, ht]
-  · unfold g
-    rw [Real.log_mul hd.ne' ht]
-    ring
+  · simp [ht]
+  · have := Real.abs_log_mul_self_lt |t| (abs_pos.2 ht) h
+    rw [Real.log_abs, abs_mul, abs_abs, ← abs_mul, mul_comm] at this
+    exact this.le
 
-private lemma abs_g_le_six {t : ℝ} (ht : |t| ≤ 3) : |g t| ≤ 6 := by
-  by_cases h0 : t = 0
-  · simp [g, h0]
-  · have hx : 0 < |t| := abs_pos.mpr h0
-    have hgt : |g t| = |t| * |Real.log (|t|)| := by
-      unfold g
-      rw [abs_mul, Real.log_abs]
-    rw [hgt]
-    by_cases h1 : |t| ≤ 1
-    · have hlog_nonpos : Real.log (|t|) ≤ 0 := Real.log_nonpos hx.le h1
-      rw [abs_of_nonpos hlog_nonpos, ← Real.log_inv]
-      have hle : Real.log (|t|⁻¹) ≤ |t|⁻¹ - 1 := Real.log_le_sub_one_of_pos (inv_pos.mpr hx)
-      have hmul : |t| * Real.log (|t|⁻¹) ≤ |t| * (|t|⁻¹ - 1) :=
-        mul_le_mul_of_nonneg_left hle hx.le
-      have hsimp : |t| * (|t|⁻¹ - 1) = 1 - |t| := by
-        field_simp [hx.ne']
-      linarith
-    · have h1' : 1 < |t| := lt_of_not_ge h1
-      have hlog_nonneg : 0 ≤ Real.log (|t|) := Real.log_nonneg h1'.le
-      rw [abs_of_nonneg hlog_nonneg]
-      have hle : Real.log (|t|) ≤ |t| - 1 := Real.log_le_sub_one_of_pos hx
-      have hle2 : Real.log (|t|) ≤ 2 := by linarith
-      nlinarith
+theorem caseS (a b H : ℝ) (hH : 0 < H) (ha : |a| ≤ H) (hb : |b| ≤ H) :
+    |a * Real.log a + b * Real.log b - 2 * ((a + b) / 2 * Real.log ((a + b) / 2))| ≤ 4 * H := by
+  rw [g_scale H hH a, g_scale H hH b, g_scale H hH ((a + b) / 2)]
+  have hA : |a / H| ≤ 1 := by rw [abs_div, abs_of_pos hH]; exact (div_le_one hH).2 ha
+  have hB : |b / H| ≤ 1 := by rw [abs_div, abs_of_pos hH]; exact (div_le_one hH).2 hb
+  have hM : |(a + b) / 2 / H| ≤ 1 := by
+    rw [abs_div, abs_of_pos hH]
+    apply (div_le_one hH).2
+    rw [abs_le] at ha hb ⊢
+    constructor <;> linarith [ha.1, ha.2, hb.1, hb.2]
+  have h1 := abs_le.1 (g_bdd _ hA)
+  have h2 := abs_le.1 (g_bdd _ hB)
+  have h3 := abs_le.1 (g_bdd _ hM)
+  have e : H * (a / H * Real.log (a / H)) + a * Real.log H
+      + (H * (b / H * Real.log (b / H)) + b * Real.log H)
+      - 2 * (H * ((a + b) / 2 / H * Real.log ((a + b) / 2 / H)) + (a + b) / 2 * Real.log H)
+      = H * (a / H * Real.log (a / H) + b / H * Real.log (b / H)
+        - 2 * ((a + b) / 2 / H * Real.log ((a + b) / 2 / H))) := by ring
+  rw [e, abs_mul, abs_of_pos hH, mul_comm 4 H]
+  apply mul_le_mul_of_nonneg_left _ hH.le
+  rw [abs_le]
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
 
-private lemma hasDerivAt_g {t : ℝ} (ht : 0 < t) : HasDerivAt g (Real.log t + 1) t := by
-  have h1 : HasDerivAt (fun x : ℝ => x) 1 t := hasDerivAt_id t
-  have h2 : HasDerivAt Real.log t⁻¹ t := Real.hasDerivAt_log ht.ne'
-  have hmul : HasDerivAt g (1 * Real.log t + t * t⁻¹) t := h1.mul h2
-  have hsimp : 1 * Real.log t + t * t⁻¹ = Real.log t + 1 := by
-    rw [one_mul, mul_inv_cancel₀ ht.ne']
-  rw [hsimp] at hmul
-  exact hmul
-
-private lemma g_second_diff_unit {u : ℝ} (hu : 0 ≤ u) :
-    |g (u + 1) + g (u - 1) - 2 * g u| ≤ 24 := by
-  by_cases h2 : u ≤ 2
-  · have hA : |g (u + 1)| ≤ 6 := abs_g_le_six (by rw [abs_le]; constructor <;> linarith)
-    have hB : |g (u - 1)| ≤ 6 := abs_g_le_six (by rw [abs_le]; constructor <;> linarith)
-    have hC : |g u| ≤ 6 := abs_g_le_six (by rw [abs_le]; constructor <;> linarith)
-    have htri : |g (u + 1) + g (u - 1) - 2 * g u| ≤ |g (u + 1)| + |g (u - 1)| + 2 * |g u| := by
-      rw [sub_eq_add_neg]
-      have h1 := abs_add_le (g (u + 1) + g (u - 1)) (-(2 * g u))
-      have h2' := abs_add_le (g (u + 1)) (g (u - 1))
-      rw [abs_neg, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] at h1
-      linarith
+theorem casePos (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    |a * Real.log a + b * Real.log b - 2 * ((a + b) / 2 * Real.log ((a + b) / 2))| ≤ |a - b| := by
+  obtain ⟨m, hm⟩ : ∃ m : ℝ, m = (a + b) / 2 := ⟨_, rfl⟩
+  rw [← hm]
+  have hmp : 0 < m := by rw [hm]; linarith
+  have h2 : a + b = 2 * m := by rw [hm]; ring
+  have la : Real.log a - Real.log m ≤ a / m - 1 := by
+    have := Real.log_le_sub_one_of_pos (div_pos ha hmp)
+    rwa [Real.log_div ha.ne' hmp.ne'] at this
+  have la' : Real.log m - Real.log a ≤ m / a - 1 := by
+    have := Real.log_le_sub_one_of_pos (div_pos hmp ha)
+    rwa [Real.log_div hmp.ne' ha.ne'] at this
+  have lb : Real.log b - Real.log m ≤ b / m - 1 := by
+    have := Real.log_le_sub_one_of_pos (div_pos hb hmp)
+    rwa [Real.log_div hb.ne' hmp.ne'] at this
+  have lb' : Real.log m - Real.log b ≤ m / b - 1 := by
+    have := Real.log_le_sub_one_of_pos (div_pos hmp hb)
+    rwa [Real.log_div hmp.ne' hb.ne'] at this
+  have e : a * Real.log a + b * Real.log b - 2 * (m * Real.log m)
+      = a * (Real.log a - Real.log m) + b * (Real.log b - Real.log m) := by
+    have : 2 * (m * Real.log m) = (a + b) * Real.log m := by rw [h2]; ring
+    rw [this]; ring
+  rw [e]
+  have u1 : a * (Real.log a - Real.log m) ≤ a * (a / m - 1) := mul_le_mul_of_nonneg_left la ha.le
+  have u2 : b * (Real.log b - Real.log m) ≤ b * (b / m - 1) := mul_le_mul_of_nonneg_left lb hb.le
+  have l1 : a - m ≤ a * (Real.log a - Real.log m) := by
+    have := mul_le_mul_of_nonneg_left la' ha.le
+    have e1 : a * (m / a - 1) = m - a := by field_simp
+    rw [e1] at this
     linarith
-  · have h2' : 2 < u := lt_of_not_ge h2
-    have hmvt1 : ∃ ξ₁ ∈ Set.Ioo u (u + 1),
-        Real.log ξ₁ + 1 = (g (u + 1) - g u) / ((u + 1) - u) := by
-      apply exists_hasDerivAt_eq_slope g (fun t => Real.log t + 1) (by linarith)
-      · exact Real.continuous_mul_log.continuousOn
-      · intro t ht
-        exact hasDerivAt_g (by linarith [ht.1])
-    have hmvt2 : ∃ ξ₂ ∈ Set.Ioo (u - 1) u,
-        Real.log ξ₂ + 1 = (g u - g (u - 1)) / (u - (u - 1)) := by
-      apply exists_hasDerivAt_eq_slope g (fun t => Real.log t + 1) (by linarith)
-      · exact Real.continuous_mul_log.continuousOn
-      · intro t ht
-        exact hasDerivAt_g (by linarith [ht.1])
-    obtain ⟨ξ₁, hξ₁, hslope₁⟩ := hmvt1
-    obtain ⟨ξ₂, hξ₂, hslope₂⟩ := hmvt2
-    have hξ₁_pos : 0 < ξ₁ := by linarith [hξ₁.1]
-    have hξ₂_pos : 0 < ξ₂ := by linarith [hξ₂.1]
-    have hdiff : g (u + 1) + g (u - 1) - 2 * g u = Real.log (ξ₁ / ξ₂) := by
-      have hs1 : Real.log ξ₁ + 1 = g (u + 1) - g u := by
-        simpa using hslope₁
-      have hs2 : Real.log ξ₂ + 1 = g u - g (u - 1) := by
-        simpa using hslope₂
-      rw [Real.log_div hξ₁_pos.ne' hξ₂_pos.ne']
-      linarith
-    rw [hdiff]
-    have hratio_ge : 1 ≤ ξ₁ / ξ₂ := by
-      rw [one_le_div hξ₂_pos]
-      linarith [hξ₁.1, hξ₂.2]
-    have hratio_le : ξ₁ / ξ₂ ≤ 3 := by
-      rw [div_le_iff₀ hξ₂_pos]
-      linarith [hξ₁.2, hξ₂.1]
-    have hlog_nonneg : 0 ≤ Real.log (ξ₁ / ξ₂) := Real.log_nonneg hratio_ge
-    have hlog_le : Real.log (ξ₁ / ξ₂) ≤ ξ₁ / ξ₂ - 1 :=
-      Real.log_le_sub_one_of_pos (div_pos hξ₁_pos hξ₂_pos)
-    rw [abs_of_nonneg hlog_nonneg]
+  have l2 : b - m ≤ b * (Real.log b - Real.log m) := by
+    have := mul_le_mul_of_nonneg_left lb' hb.le
+    have e1 : b * (m / b - 1) = m - b := by field_simp
+    rw [e1] at this
     linarith
+  have key : a * (a / m - 1) + b * (b / m - 1) = ((a - b) ^ 2 / 2) / m := by
+    rw [hm]; field_simp; ring
+  have habs : |a - b| ≤ 2 * m := by
+    rw [abs_le]; constructor <;> linarith
+  have up : ((a - b) ^ 2 / 2) / m ≤ |a - b| := by
+    rw [div_le_iff₀ hmp]
+    nlinarith [abs_nonneg (a - b), sq_abs (a - b)]
+  rw [abs_le]
+  constructor
+  · linarith [abs_nonneg (a - b)]
+  · linarith
 
-private lemma g_second_diff_pos (a : ℝ) {d : ℝ} (hd : 0 < d) :
-    |g (a + d) + g (a - d) - 2 * g a| ≤ 24 * d := by
-  suffices ∀ x : ℝ, 0 ≤ x → |g (x + d) + g (x - d) - 2 * g x| ≤ 24 * d by
-    rcases le_total 0 a with ha | ha
-    · exact this a ha
-    · have h := this (-a) (by linarith)
-      have heq : g (-a + d) + g (-a - d) - 2 * g (-a) = -(g (a + d) + g (a - d) - 2 * g a) := by
-        have h1 : g (-a + d) = -g (a - d) := by
-          rw [← g_neg]; congr 1; ring
-        have h2 : g (-a - d) = -g (a + d) := by
-          rw [← g_neg]; congr 1; ring
-        rw [h1, h2, g_neg]
+theorem zyg (a b : ℝ) :
+    |a * Real.log a + b * Real.log b - 2 * ((a + b) / 2 * Real.log ((a + b) / 2))|
+      ≤ 4 * |a - b| := by
+  by_cases hab : 0 < a * b
+  · rcases pos_and_pos_or_neg_and_neg_of_mul_pos hab with ⟨ha, hb⟩ | ⟨ha, hb⟩
+    · linarith [casePos a b ha hb, abs_nonneg (a - b)]
+    · have h := casePos (-a) (-b) (neg_pos.2 ha) (neg_pos.2 hb)
+      have e : (-a + -b) / 2 = -((a + b) / 2) := by ring
+      rw [e, Real.log_neg_eq_log, Real.log_neg_eq_log, Real.log_neg_eq_log] at h
+      have e2 : -a * Real.log a + -b * Real.log b - 2 * (-((a + b) / 2) * Real.log ((a + b) / 2))
+          = -(a * Real.log a + b * Real.log b - 2 * ((a + b) / 2 * Real.log ((a + b) / 2))) := by
         ring
-      rw [heq, abs_neg] at h
-      exact h
-  intro x hx
-  set u := x / d
-  have hu : 0 ≤ u := div_nonneg hx hd.le
-  have hx' : x = d * u := by
-    simp only [u]
-    field_simp [hd.ne']
-  have h1 : x + d = d * (u + 1) := by linarith
-  have h2 : x - d = d * (u - 1) := by linarith
-  have hscale : g (x + d) + g (x - d) - 2 * g x = d * (g (u + 1) + g (u - 1) - 2 * g u) := by
-    rw [h1, h2, hx', g_mul_pos hd, g_mul_pos hd, g_mul_pos hd]
-    ring
-  rw [hscale, abs_mul, abs_of_pos hd]
-  have hb := g_second_diff_unit hu
-  nlinarith
+      have e3 : -a - -b = -(a - b) := by ring
+      rw [e2, e3, abs_neg, abs_neg] at h
+      linarith [abs_nonneg (a - b)]
+  · have hab' : a * b ≤ 0 := not_lt.1 hab
+    have h3 : |a| * |b| = -(a * b) := by rw [← abs_mul, abs_of_nonpos hab']
+    have hle : |a| + |b| ≤ |a - b| := by
+      have : (|a| + |b|) ^ 2 ≤ |a - b| ^ 2 := by
+        rw [sq_abs]; nlinarith [sq_abs a, sq_abs b]
+      exact (pow_le_pow_iff_left₀ (by positivity) (abs_nonneg _) two_ne_zero).1 this
+    by_cases hH : |a| + |b| = 0
+    · have ha : a = 0 := abs_eq_zero.1 (by linarith [abs_nonneg a, abs_nonneg b])
+      have hb : b = 0 := abs_eq_zero.1 (by linarith [abs_nonneg a, abs_nonneg b])
+      simp [ha, hb]
+    · have hpos : 0 < |a| + |b| :=
+        lt_of_le_of_ne (by positivity) (Ne.symm hH)
+      have := caseS a b (|a| + |b|) hpos (by linarith [abs_nonneg b]) (by linarith [abs_nonneg a])
+      linarith
 
-private lemma g_second_diff (a d : ℝ) :
-    |g (a + d) + g (a - d) - 2 * g a| ≤ 24 * |d| := by
-  rcases lt_trichotomy d 0 with hd | rfl | hd
-  · have h := g_second_diff_pos a (d := -d) (by linarith)
-    rw [abs_of_neg hd]
-    have heq : g (a + -d) + g (a - -d) - 2 * g a = g (a + d) + g (a - d) - 2 * g a := by
-      congr 1; ring_nf
-    linarith [heq ▸ h]
-  · have hzero : g (a + 0) + g (a - 0) - 2 * g a = 0 := by
-      simp only [add_zero, sub_zero]
-      ring
-    rw [hzero]
-    simp
-  · rw [abs_of_pos hd]
-    exact g_second_diff_pos a hd
+theorem zyg' (x h : ℝ) :
+    |(x + h) * Real.log (x + h) + (x - h) * Real.log (x - h) - 2 * (x * Real.log x)|
+      ≤ 8 * |h| := by
+  have := zyg (x + h) (x - h)
+  rw [show (x + h + (x - h)) / 2 = x by ring, show x + h - (x - h) = 2 * h by ring, abs_mul,
+    abs_two] at this
+  linarith
 
-private lemma mem_ball_zero_prod {ε a b : ℝ} (ha : |a| < ε) (hb : |b| < ε) :
-    (a, b) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
-  rw [Metric.mem_ball, dist_zero_right, Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs]
-  exact max_lt ha hb
+theorem uniq (χ : ℝ → ℝ) (T c : ℝ)
+    (hd : ∀ r ∈ Set.Icc 0 T, HasDerivAt χ (-(χ r * Real.log (χ r))) r)
+    (h0 : χ 0 = Real.exp c) :
+    ∀ r ∈ Set.Icc 0 T, χ r = Real.exp (c * Real.exp (-r)) := by
+  have hcont : ContinuousOn χ (Set.Icc 0 T) :=
+    fun r hr => (hd r hr).continuousAt.continuousWithinAt
+  have hsub : Set.Icc 0 T ⊆ {r | χ r = Real.exp (c * Real.exp (-r))} := by
+    apply IsClosed.Icc_subset_of_forall_exists_gt
+    · have hc2 : ContinuousOn (fun r => χ r - Real.exp (c * Real.exp (-r))) (Set.Icc 0 T) :=
+        hcont.sub (by fun_prop)
+      have := hc2.preimage_isClosed_of_isClosed isClosed_Icc (isClosed_singleton (x := (0 : ℝ)))
+      convert this using 1
+      ext r
+      simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff,
+        sub_eq_zero]
+      tauto
+    · simp [h0]
+    · rintro x ⟨hxs, hx0, hxT⟩ y hy
+      have hxs' : χ x = Real.exp (c * Real.exp (-x)) := hxs
+      have hpos : 0 < χ x := by rw [hxs']; exact Real.exp_pos _
+      have hev := (hd x ⟨hx0, hxT.le⟩).continuousAt.eventually (lt_mem_nhds hpos)
+      obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hev
+      have hy' : x < y := hy
+      obtain ⟨b, hb⟩ : ∃ b : ℝ, b = min (x + δ / 2) (min y T) := ⟨_, rfl⟩
+      have hb1 : x < b := by rw [hb]; exact lt_min (by linarith) (lt_min hy' hxT)
+      have hb2 : b ≤ x + δ / 2 := by rw [hb]; exact min_le_left _ _
+      have hb3 : b ≤ y := by rw [hb]; exact le_trans (min_le_right _ _) (min_le_left _ _)
+      have hb4 : b ≤ T := by rw [hb]; exact le_trans (min_le_right _ _) (min_le_right _ _)
+      have hposr : ∀ r ∈ Set.Icc x b, 0 < χ r := by
+        intro r hr
+        apply hball
+        rw [Real.dist_eq, abs_lt]
+        constructor <;> linarith [hr.1, hr.2]
+      have hder : ∀ r ∈ Set.Icc x b,
+          HasDerivAt (fun r => Real.log (χ r) * Real.exp r) 0 r := by
+        intro r hr
+        have hp := hposr r hr
+        have h1 := (hd r ⟨by linarith [hr.1], by linarith [hr.2]⟩).log hp.ne'
+        have h2 := h1.mul (Real.hasDerivAt_exp r)
+        have e0 : -(χ r * Real.log (χ r)) / χ r * Real.exp r + Real.log (χ r) * Real.exp r
+            = 0 := by
+          rw [neg_div, mul_div_cancel_left₀ _ hp.ne']; ring
+        rw [e0] at h2
+        exact h2
+      have hconst := constant_of_has_deriv_right_zero
+        (f := fun r => Real.log (χ r) * Real.exp r) (a := x) (b := b)
+        (fun r hr => (hder r hr).continuousAt.continuousWithinAt)
+        (fun r hr => (hder r ⟨hr.1, hr.2.le⟩).hasDerivWithinAt) b ⟨hb1.le, le_refl b⟩
+      have hconst : Real.log (χ b) * Real.exp b = Real.log (χ x) * Real.exp x := hconst
+      rw [hxs', Real.log_exp] at hconst
+      have hpb := hposr b ⟨hb1.le, le_refl b⟩
+      refine ⟨b, ?_, hb1, hb3⟩
+      show χ b = Real.exp (c * Real.exp (-b))
+      have hl : Real.log (χ b) = c * Real.exp (-b) := by
+        have e1 : c * Real.exp (-x) * Real.exp x = c := by
+          rw [mul_assoc, ← Real.exp_add]; simp
+        rw [e1] at hconst
+        rw [← hconst, mul_assoc, ← Real.exp_add]; simp
+      rw [← hl, Real.exp_log hpb]
+  exact fun r hr => hsub hr
 
-private lemma flow_formula {ε r s : ℝ} {φ : ℝ × ℝ → ℝ}
-    (hflow : IsLocalFlow (fun p : ℝ × ℝ => g p.1) ε φ)
-    (hr_pos : 0 < r) (hr_le : r ≤ ε) (hs0 : 0 < s) (hsr : s < r) :
-    ∀ t ∈ Set.Ioo (-r) r, φ (t, s) = Real.exp (Real.exp t * Real.log s) := by
-  set I : Set ℝ := Set.Ioo (-r) r
-  let ψ : ℝ → ℝ := fun t => φ (t, s)
-  let target : ℝ → ℝ := fun t => Real.exp (Real.exp t * Real.log s)
-  have hderiv : ∀ t ∈ I, HasDerivAt ψ (g (ψ t)) t := by
-    intro t ht
-    have hmem : (t, s) ∈ Metric.ball (0 : ℝ × ℝ) ε :=
-      mem_ball_zero_prod (by rw [abs_lt]; constructor <;> linarith [ht.1, ht.2])
-        (by rw [abs_of_pos hs0]; linarith)
-    exact hflow.1 (t, s) hmem
-  have hψ_contAt : ∀ t ∈ I, ContinuousAt ψ t := fun t ht => (hderiv t ht).continuousAt
-  have htarget_cont : Continuous target :=
-    Real.continuous_exp.comp (Real.continuous_exp.mul continuous_const)
-  let U : Set ℝ := {t ∈ I | ψ t = target t}
-  let V : Set ℝ := {t ∈ I | ψ t ≠ target t}
-  have hV_open : IsOpen V := by
-    rw [isOpen_iff_mem_nhds]
-    intro t ht
-    have hI : I ∈ nhds t := isOpen_Ioo.mem_nhds ht.1
-    have hne : {x : ℝ | ψ x ≠ target x} ∈ nhds t := by
-      have hsub : ContinuousAt (fun x : ℝ => ψ x - target x) t :=
-        (hψ_contAt t ht.1).sub htarget_cont.continuousAt
-      filter_upwards [hsub.eventually_ne (sub_ne_zero.mpr ht.2)] with x hx
-      exact sub_ne_zero.mp hx
-    exact Filter.inter_mem hI hne
-  have hU_open : IsOpen U := by
-    rw [isOpen_iff_mem_nhds]
-    intro t₀ ht₀
-    have hψ_pos0 : 0 < ψ t₀ := by
-      rw [ht₀.2]
-      exact Real.exp_pos _
-    have hI : I ∈ nhds t₀ := isOpen_Ioo.mem_nhds ht₀.1
-    have hpos_nhds : {x : ℝ | 0 < ψ x} ∈ nhds t₀ :=
-      (hψ_contAt t₀ ht₀.1).eventually (Ioi_mem_nhds hψ_pos0)
-    obtain ⟨δ, hδ_pos, hδ_sub⟩ := Metric.mem_nhds_iff.mp (Filter.inter_mem hI hpos_nhds)
-    have hB_sub : Metric.ball t₀ δ ⊆ U := by
-      let H : ℝ → ℝ := fun t => Real.exp (-t) * Real.log (ψ t)
-      have hH_deriv : ∀ t ∈ Metric.ball t₀ δ, HasDerivAt H 0 t := by
-        intro t ht
-        have htI : t ∈ I := (hδ_sub ht).1
-        have htpos : 0 < ψ t := (hδ_sub ht).2
-        have he1 : HasDerivAt (fun x : ℝ => Real.exp (-x)) (-Real.exp (-t)) t := by
-          have h := (hasDerivAt_id t).neg.exp
-          simpa using h
-        have he2 : HasDerivAt (fun x : ℝ => Real.log (ψ x)) (g (ψ t) / ψ t) t :=
-          (hderiv t htI).log htpos.ne'
-        have hmul : HasDerivAt H
-            ((-Real.exp (-t)) * Real.log (ψ t) + Real.exp (-t) * (g (ψ t) / ψ t)) t :=
-          he1.mul he2
-        have hzero : (-Real.exp (-t)) * Real.log (ψ t) + Real.exp (-t) * (g (ψ t) / ψ t) = 0 := by
-          unfold g
-          field_simp [htpos.ne']
-          ring
-        rw [hzero] at hmul
-        exact hmul
-      have hH_const : ∀ t ∈ Metric.ball t₀ δ, H t = H t₀ := by
-        have hconst_le : ∀ a b : ℝ, a ∈ Metric.ball t₀ δ → b ∈ Metric.ball t₀ δ → a < b → H a = H b := by
-          intro a b ha hb hab
-          have hmem_Icc : ∀ x ∈ Set.Icc a b, x ∈ Metric.ball t₀ δ := by
-            intro x hx
-            rw [Metric.mem_ball, Real.dist_eq, abs_lt] at ha hb ⊢
-            constructor <;> linarith [hx.1, hx.2, ha.1, hb.2]
-          obtain ⟨_, _, hslope⟩ := exists_hasDerivAt_eq_slope H (fun _ => 0) hab
-            (fun x hx => (hH_deriv x (hmem_Icc x hx)).continuousAt.continuousWithinAt)
-            (fun x hx => hH_deriv x (hmem_Icc x ⟨hx.1.le, hx.2.le⟩))
-          have hsub : H b - H a = 0 :=
-            (div_eq_zero_iff.mp hslope.symm).resolve_right (sub_ne_zero.mpr hab.ne')
-          linarith
-        intro t ht
-        rcases lt_trichotomy t t₀ with hlt | rfl | hgt
-        · exact hconst_le t t₀ ht (Metric.mem_ball_self hδ_pos) hlt
-        · rfl
-        · exact (hconst_le t₀ t (Metric.mem_ball_self hδ_pos) ht hgt).symm
-      have hH0 : H t₀ = Real.log s := by
-        simp only [H, ht₀.2, target, Real.log_exp]
-        rw [← mul_assoc, ← Real.exp_add]
-        simp
-      intro t ht
-      refine ⟨(hδ_sub ht).1, ?_⟩
-      have hHt : Real.exp (-t) * Real.log (ψ t) = Real.log s := (hH_const t ht).trans hH0
-      have hlog : Real.log (ψ t) = Real.exp t * Real.log s := by
-        have hmul := congrArg (fun z => Real.exp t * z) hHt
-        rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at hmul
-        exact hmul
-      calc ψ t = Real.exp (Real.log (ψ t)) := (Real.exp_log (hδ_sub ht).2).symm
-        _ = target t := by rw [hlog]
-    exact Filter.mem_of_superset (Metric.ball_mem_nhds t₀ hδ_pos) hB_sub
-  have h0I : (0 : ℝ) ∈ I := ⟨by linarith, hr_pos⟩
-  have h0U : (0 : ℝ) ∈ U := by
-    refine ⟨h0I, ?_⟩
-    have h0mem : ((0 : ℝ), s) ∈ Metric.ball (0 : ℝ × ℝ) ε :=
-      mem_ball_zero_prod (by simpa using (lt_of_lt_of_le hr_pos hr_le))
-        (by rw [abs_of_pos hs0]; linarith)
-    show φ (0, s) = Real.exp (Real.exp 0 * Real.log s)
-    rw [hflow.2 s h0mem, Real.exp_zero, one_mul, Real.exp_log hs0]
-  intro t ht
-  by_contra hne
-  have hIV : (I ∩ V).Nonempty := ⟨t, ht, ht, hne⟩
-  have hIU : (I ∩ U).Nonempty := ⟨0, h0I, h0U⟩
-  have hcover : I ⊆ U ∪ V := fun x hx => by
-    by_cases h : ψ x = target x
-    · exact Or.inl ⟨hx, h⟩
-    · exact Or.inr ⟨hx, h⟩
-  obtain ⟨x, -, hxU, hxV⟩ := isPreconnected_Ioo U V hU_open hV_open hcover hIU hIV
-  exact hxV.2 hxU.2
+theorem mem_ball' (ε a b : ℝ) (ha : |a| < ε) (hb : |b| < ε) :
+    ((a, b) : ℝ × ℝ) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
+  rw [mem_ball_zero_iff, Prod.norm_def]
+  exact max_lt (by simpa [Real.norm_eq_abs] using ha) (by simpa [Real.norm_eq_abs] using hb)
+
+end OMA.W237
 
 theorem OMA.solution : type_of% @OMA.S_mo_320911.main := by
-  refine ⟨fun p : ℝ × ℝ => g p.1, ?_, ?_⟩
-  · refine ⟨(Real.continuous_mul_log.comp continuous_fst).continuousOn, 24, ?_⟩
-    intro x h _ _ _
-    have h1 := g_second_diff x.1 h.1
-    have hnorm : |h.1| ≤ ‖h‖ := by
-      rw [← Real.norm_eq_abs]
-      exact norm_fst_le h
-    change |g (x.1 + h.1) + g (x.1 - h.1) - 2 * g x.1| ≤ 24 * ‖h‖
+  refine ⟨fun p => p.1 * Real.log p.1, ⟨?_, 8, ?_⟩, ?_⟩
+  · exact (Real.continuous_mul_log.comp continuous_fst).continuousOn
+  · intro x h _ _ _
+    have := OMA.W237.zyg' x.1 h.1
+    have hn : |h.1| ≤ ‖h‖ := by
+      have := norm_fst_le h
+      rwa [Real.norm_eq_abs] at this
+    simp only [Prod.fst_add, Prod.fst_sub]
     linarith
   · intro ε hε φ hflow hZ
-    set r : ℝ := min ε (1 / 2)
-    have hr_pos : 0 < r := lt_min hε (by norm_num)
-    have hr_le : r ≤ ε := min_le_left _ _
-    set t₀ : ℝ := -r / 2 with ht₀_def
-    have ht₀_mem : t₀ ∈ Set.Ioo (-r) r := ⟨by linarith [ht₀_def], by linarith [ht₀_def]⟩
-    have ht₀_neg : t₀ < 0 := by linarith [ht₀_def]
-    have ht₀_abs : |t₀| < ε := by
-      rw [abs_lt]
-      constructor <;> linarith [ht₀_mem.1, ht₀_mem.2]
-    set α : ℝ := Real.exp t₀
-    have hα_pos : 0 < α := Real.exp_pos t₀
-    have hα_lt : α < 1 := by
-      rw [← Real.exp_zero]
-      exact Real.exp_lt_exp.mpr ht₀_neg
-    have hφ_rpow : ∀ s : ℝ, 0 < s → s < r → φ (t₀, s) = s ^ α := by
-      intro s hs0 hsr
-      rw [flow_formula hflow hr_pos hr_le hs0 hsr t₀ ht₀_mem, Real.rpow_def_of_pos hs0, mul_comm]
-    have hφ0 : φ (t₀, 0) = 0 := by
-      let s : ℕ → ℝ := fun n => r / (n + 2 : ℝ)
-      have hs_tendsto : Filter.Tendsto s Filter.atTop (nhds 0) := by
-        have h1 : Filter.Tendsto (fun n : ℕ => (n : ℝ) + 2) Filter.atTop Filter.atTop :=
-          Filter.tendsto_atTop_add_const_right _ 2 tendsto_natCast_atTop_atTop
-        simpa [s] using tendsto_const_nhds.div_atTop h1
-      have hpair_tendsto : Filter.Tendsto (fun n : ℕ => (t₀, s n)) Filter.atTop (nhds (t₀, 0)) :=
-        tendsto_const_nhds.prodMk_nhds hs_tendsto
-      have h0mem : (t₀, (0 : ℝ)) ∈ Metric.ball (0 : ℝ × ℝ) ε :=
-        mem_ball_zero_prod ht₀_abs (by simpa using hε)
-      have hcontAt : ContinuousAt φ (t₀, (0 : ℝ)) :=
-        hZ.1.continuousAt (Metric.isOpen_ball.mem_nhds h0mem)
-      have hlim1 : Filter.Tendsto (fun n : ℕ => φ (t₀, s n)) Filter.atTop (nhds (φ (t₀, 0))) :=
-        hcontAt.tendsto.comp hpair_tendsto
-      have hlim2 : Filter.Tendsto (fun n : ℕ => (s n) ^ α) Filter.atTop (nhds 0) := by
-        have h := (Real.continuous_rpow_const hα_pos.le).continuousAt.tendsto.comp hs_tendsto
-        simpa [Function.comp_def, Real.zero_rpow hα_pos.ne'] using h
-      have heq : (fun n : ℕ => φ (t₀, s n)) = (fun n : ℕ => (s n) ^ α) := by
-        ext n
-        have hn_pos : (0 : ℝ) < (n : ℝ) + 2 := by positivity
-        have hs_pos : 0 < s n := div_pos hr_pos hn_pos
-        have hs_lt : s n < r := by
-          dsimp only [s]
-          rw [div_lt_iff₀ hn_pos]
-          have : (1 : ℝ) < (n : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) n]
-          nlinarith
-        exact hφ_rpow (s n) hs_pos hs_lt
-      rw [heq] at hlim1
-      exact tendsto_nhds_unique hlim1 hlim2
-    obtain ⟨C, hC⟩ := hZ.2
-    have hc_pos : 0 < 2 - (2 : ℝ) ^ α := by
-      have h : (2 : ℝ) ^ α < (2 : ℝ) ^ (1 : ℝ) :=
-        Real.rpow_lt_rpow_of_exponent_lt (by norm_num) hα_lt
-      simpa using sub_pos.mpr h
-    have hbound : ∀ h : ℝ, 0 < h → h < r / 2 → 2 - (2 : ℝ) ^ α ≤ C * h ^ (1 - α) := by
-      intro h hh0 hhr
-      have hx_mem : (t₀, h) ∈ Metric.ball (0 : ℝ × ℝ) ε :=
-        mem_ball_zero_prod ht₀_abs (by rw [abs_of_pos hh0]; linarith)
-      have hxp_mem : (t₀, h) + (0, h) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
-        show (t₀ + 0, h + h) ∈ Metric.ball (0 : ℝ × ℝ) ε
-        rw [add_zero]
-        exact mem_ball_zero_prod ht₀_abs (by rw [abs_of_pos (by linarith)]; linarith)
-      have hxm_mem : (t₀, h) - (0, h) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
-        show (t₀ - 0, h - h) ∈ Metric.ball (0 : ℝ × ℝ) ε
-        rw [sub_zero, sub_self]
-        exact mem_ball_zero_prod ht₀_abs (by simpa using hε)
-      have hZapp := hC (t₀, h) (0, h) hx_mem hxp_mem hxm_mem
-      have hnorm : ‖((0 : ℝ), h)‖ = h := by
-        rw [Prod.norm_def, Real.norm_eq_abs, Real.norm_eq_abs, abs_zero, abs_of_pos hh0]
-        exact max_eq_right hh0.le
-      have hp : φ ((t₀, h) + (0, h)) = (2 : ℝ) ^ α * h ^ α := by
-        have h1 : (t₀, h) + (0, h) = (t₀, 2 * h) := Prod.ext (by simp) (by dsimp; ring)
-        rw [h1, hφ_rpow (2 * h) (by linarith) (by linarith), Real.mul_rpow (by norm_num) hh0.le]
-      have hm : φ ((t₀, h) - (0, h)) = 0 := by
-        have h1 : (t₀, h) - (0, h) = (t₀, 0) := Prod.ext (by simp) (by simp)
-        rw [h1, hφ0]
-      have hmid : φ (t₀, h) = h ^ α := hφ_rpow h hh0 (by linarith)
-      rw [hp, hm, hmid, hnorm] at hZapp
-      have hpow_pos : 0 < h ^ α := Real.rpow_pos_of_pos hh0 α
-      have habs : |(2 : ℝ) ^ α * h ^ α + 0 - 2 * h ^ α| = (2 - (2 : ℝ) ^ α) * h ^ α := by
-        have heq : (2 : ℝ) ^ α * h ^ α + 0 - 2 * h ^ α = -((2 - (2 : ℝ) ^ α) * h ^ α) := by ring
-        rw [heq, abs_neg, abs_of_pos (mul_pos hc_pos hpow_pos)]
-      rw [habs] at hZapp
-      have hsplit : h = h ^ (1 - α) * h ^ α := by
-        rw [← Real.rpow_add hh0]
-        ring_nf
-        simp
-      have hZapp' : (2 - (2 : ℝ) ^ α) * h ^ α ≤ C * h ^ (1 - α) * h ^ α := by
-        calc (2 - (2 : ℝ) ^ α) * h ^ α ≤ C * h := hZapp
-          _ = C * (h ^ (1 - α) * h ^ α) := by rw [← hsplit]
-          _ = C * h ^ (1 - α) * h ^ α := by ring
-      exact le_of_mul_le_mul_right hZapp' hpow_pos
-    let hn : ℕ → ℝ := fun n => r / (4 * ((n : ℝ) + 1))
-    have hn_tendsto : Filter.Tendsto hn Filter.atTop (nhds 0) := by
-      have h1 : Filter.Tendsto (fun n : ℕ => 4 * ((n : ℝ) + 1)) Filter.atTop Filter.atTop :=
-        Filter.Tendsto.const_mul_atTop (by norm_num)
-          (Filter.tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
-      simpa [hn] using tendsto_const_nhds.div_atTop h1
-    have hβ_pos : 0 < 1 - α := sub_pos.mpr hα_lt
-    have hlim : Filter.Tendsto (fun n : ℕ => C * (hn n) ^ (1 - α)) Filter.atTop (nhds 0) := by
-      have h1 := (Real.continuous_rpow_const hβ_pos.le).continuousAt.tendsto.comp hn_tendsto
-      have h2 := h1.const_mul C
-      simpa [Function.comp_def, Real.zero_rpow hβ_pos.ne'] using h2
-    have hle0 : 2 - (2 : ℝ) ^ α ≤ 0 := by
-      apply ge_of_tendsto hlim
-      filter_upwards with n
-      have hd_pos : (0 : ℝ) < 4 * ((n : ℝ) + 1) := by positivity
-      have hh0 : 0 < hn n := div_pos hr_pos hd_pos
-      have hhr : hn n < r / 2 := by
-        dsimp only [hn]
-        rw [div_lt_div_iff₀ hd_pos (by norm_num)]
-        have : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-        nlinarith
-      exact hbound (hn n) hh0 hhr
-    linarith
+    obtain ⟨hfl, hinit⟩ := hflow
+    obtain ⟨_, C, hC⟩ := hZ
+    obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ε / 2 := ⟨_, rfl⟩
+    have hT0 : 0 < T := by rw [hT]; linarith
+    have hTε : T < ε := by rw [hT]; linarith
+    obtain ⟨α, hα⟩ : ∃ α : ℝ, α = Real.exp (-T) := ⟨_, rfl⟩
+    have hα0 : 0 < α := by rw [hα]; exact Real.exp_pos _
+    have hα1 : α < 1 := by rw [hα]; exact Real.exp_lt_one_iff.2 (by linarith)
+    -- the flow at time -T
+    have hval : ∀ σ : ℝ, 0 < σ → σ < ε → φ (-T, σ) = σ ^ α := by
+      intro σ hσ hσε
+      have hσabs : |σ| < ε := by rwa [abs_of_pos hσ]
+      have := OMA.W237.uniq (fun r => φ (-r, σ)) T (Real.log σ)
+        (by
+          intro r hr
+          have hmem : ((-r, σ) : ℝ × ℝ) ∈ Metric.ball (0 : ℝ × ℝ) ε :=
+            OMA.W237.mem_ball' ε (-r) σ
+              (by rw [abs_neg, abs_of_nonneg hr.1]; linarith [hr.2]) hσabs
+          have h1 : HasDerivAt (fun t => φ (t, σ))
+              (φ (-r, σ) * Real.log (φ (-r, σ))) (-r) := hfl (-r, σ) hmem
+          have h2 := HasDerivAt.comp r h1 (hasDerivAt_neg r)
+          have h3 : HasDerivAt (fun r => φ (-r, σ))
+              (φ (-r, σ) * Real.log (φ (-r, σ)) * -1) r := h2
+          convert h3 using 1
+          ring)
+        (by
+          show φ (-0, σ) = _
+          rw [neg_zero, hinit σ (OMA.W237.mem_ball' ε 0 σ (by simpa using hε) hσabs), Real.exp_log hσ])
+        T ⟨hT0.le, le_refl T⟩
+      have this : φ (-T, σ) = Real.exp (Real.log σ * Real.exp (-T)) := this
+      rw [this, Real.rpow_def_of_pos hσ, hα]
+    -- the constant
+    have hκ : 0 < 2 * (2 : ℝ) ^ α - (3 : ℝ) ^ α - 1 := by
+      have hsc := Real.strictConcaveOn_rpow hα0 hα1
+      have := hsc.2 (show (1 : ℝ) ∈ Set.Ici 0 by norm_num) (show (3 : ℝ) ∈ Set.Ici 0 by norm_num)
+        (by norm_num : (1 : ℝ) ≠ 3) (show (0 : ℝ) < 1 / 2 by norm_num)
+        (show (0 : ℝ) < 1 / 2 by norm_num) (by norm_num)
+      simp only [smul_eq_mul, Real.one_rpow] at this
+      rw [show (1 / 2 : ℝ) * 1 + 1 / 2 * 3 = 2 by norm_num] at this
+      linarith
+    obtain ⟨κ, hκdef⟩ : ∃ κ : ℝ, κ = 2 * (2 : ℝ) ^ α - (3 : ℝ) ^ α - 1 := ⟨_, rfl⟩
+    rw [← hκdef] at hκ
+    obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = min 1 (min (ε / 6) (κ / (2 * (|C| + 1)))) := ⟨_, rfl⟩
+    have hC1 : 0 < |C| + 1 := by positivity
+    have hδ0 : 0 < δ := by
+      rw [hδ]; exact lt_min one_pos (lt_min (by linarith) (by positivity))
+    have hδ1 : δ ≤ 1 := by rw [hδ]; exact min_le_left _ _
+    have hδ2 : δ ≤ ε / 6 := by rw [hδ]; exact le_trans (min_le_right _ _) (min_le_left _ _)
+    have hδ3 : δ ≤ κ / (2 * (|C| + 1)) := by
+      rw [hδ]; exact le_trans (min_le_right _ _) (min_le_right _ _)
+    have h1α : 0 < 1 - α := by linarith
+    obtain ⟨s, hs⟩ : ∃ s : ℝ, s = δ ^ (1 / (1 - α)) := ⟨_, rfl⟩
+    have hs0 : 0 < s := by rw [hs]; exact Real.rpow_pos_of_pos hδ0 _
+    have hsδ : s ≤ δ := by
+      rw [hs]
+      have : (1 : ℝ) ≤ 1 / (1 - α) := by rw [le_div_iff₀ h1α]; linarith
+      calc δ ^ (1 / (1 - α)) ≤ δ ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_ge hδ0 hδ1 this
+        _ = δ := Real.rpow_one δ
+    have hsp : s ^ (1 - α) = δ := by
+      rw [hs, ← Real.rpow_mul hδ0.le, one_div, inv_mul_cancel₀ h1α.ne', Real.rpow_one]
+    have hsplit : s = s ^ α * δ := by
+      rw [← hsp, ← Real.rpow_add hs0]; simp
+    have m1 : ((-T, 2 * s) : ℝ × ℝ) ∈ Metric.ball (0 : ℝ × ℝ) ε :=
+      OMA.W237.mem_ball' ε _ _ (by rw [abs_neg, abs_of_pos hT0]; exact hTε)
+        (by rw [abs_of_pos (by linarith)]; linarith)
+    have m2 : ((-T, 2 * s) : ℝ × ℝ) + (0, s) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
+      rw [Prod.mk_add_mk]
+      exact OMA.W237.mem_ball' ε _ _ (by rw [add_zero, abs_neg, abs_of_pos hT0]; exact hTε)
+        (by rw [abs_of_pos (by linarith)]; linarith)
+    have m3 : ((-T, 2 * s) : ℝ × ℝ) - (0, s) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
+      rw [Prod.mk_sub_mk]
+      exact OMA.W237.mem_ball' ε _ _ (by rw [sub_zero, abs_neg, abs_of_pos hT0]; exact hTε)
+        (by rw [abs_of_pos (by linarith)]; linarith)
+    have hb := hC (-T, 2 * s) (0, s) m1 m2 m3
+    rw [Prod.mk_add_mk, Prod.mk_sub_mk, add_zero, sub_zero,
+      show 2 * s + s = 3 * s by ring, show 2 * s - s = s by ring,
+      hval (3 * s) (by linarith) (by linarith), hval s hs0 (by linarith),
+      hval (2 * s) (by linarith) (by linarith),
+      Real.mul_rpow (by norm_num) hs0.le, Real.mul_rpow (by norm_num) hs0.le] at hb
+    have hnorm : ‖((0, s) : ℝ × ℝ)‖ = s := by
+      rw [Prod.norm_def]; simp [abs_of_pos hs0, hs0.le]
+    rw [hnorm] at hb
+    have hsα : 0 < s ^ α := Real.rpow_pos_of_pos hs0 _
+    have e : (3 : ℝ) ^ α * s ^ α + s ^ α - 2 * ((2 : ℝ) ^ α * s ^ α) = -(κ * s ^ α) := by
+      rw [hκdef]; ring
+    rw [e, abs_neg, abs_of_pos (mul_pos hκ hsα)] at hb
+    have h5 : C * s ≤ |C| * s := mul_le_mul_of_nonneg_right (le_abs_self C) hs0.le
+    have h6 : (|C| + 1) * δ ≤ κ / 2 := by
+      have := mul_le_mul_of_nonneg_left hδ3 hC1.le
+      have e2 : (|C| + 1) * (κ / (2 * (|C| + 1))) = κ / 2 := by field_simp
+      rw [e2] at this
+      exact this
+    have h7 : κ * s ^ α ≤ |C| * (s ^ α * δ) := by
+      calc κ * s ^ α ≤ C * s := hb
+        _ ≤ |C| * s := h5
+        _ = |C| * (s ^ α * δ) := by rw [← hsplit]
+    have h8 : |C| * (s ^ α * δ) ≤ (κ / 2) * s ^ α := by
+      have : |C| * δ ≤ κ / 2 := by nlinarith [abs_nonneg C]
+      nlinarith
+    nlinarith

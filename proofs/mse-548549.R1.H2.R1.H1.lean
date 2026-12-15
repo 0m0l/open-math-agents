@@ -85,35 +85,6 @@ theorem rough_then_composite (B W : ℕ) : ∃ T : ℕ, 0 < T ∧
     refine ⟨hdiv, (Nat.not_prime_iff_exists_dvd_lt (two_le_value hdpos _)).mpr ?_⟩
     exact ⟨ddd d j, hdiv, two_le_value hdpos j, strictly_increasing d hdpos (by omega)⟩
 
-/-- A common factor of two values of equal length divides the difference of the digits. -/
-theorem gcd_dvd_digit_gap (d e n : ℕ) : (ddd d n).gcd (ddd e n) ∣ e-d := by
-  have h : e * ddd d n - d * ddd e n = e-d := by
-    unfold ddd
-    simp only [Nat.mul_add, Nat.mul_one]
-    rw [Nat.mul_left_comm e d, Nat.add_sub_add_right]
-  rw [← h]
-  exact Nat.dvd_sub (dvd_mul_of_dvd_right (Nat.gcd_dvd_left _ _) e)
-    (dvd_mul_of_dvd_right (Nat.gcd_dvd_right _ _) d)
-
-/-- Once the sieve passes the digit difference, the two simultaneous survivors are coprime. -/
-theorem coprime_of_sieved_gap {d e n : ℕ} (hde : d < e)
-    (hrough : e-d < (ddd d n).minFac) : (ddd d n).Coprime (ddd e n) := by
-  apply Nat.coprime_of_dvd
-  intro p hp hpd hpe
-  have hp_le_gap := Nat.le_of_dvd (Nat.sub_pos_of_lt hde)
-    ((Nat.dvd_gcd hpd hpe).trans (gcd_dvd_digit_gap d e n))
-  exact hrough.not_ge ((Nat.minFac_le_of_dvd hp.two_le hpd).trans hp_le_gap)
-
-/-- The union of all eight sets of prime lengths has arbitrarily long gaps on a progression. -/
-theorem prime_free_blocks (W : ℕ) : ∃ T : ℕ, 0 < T ∧ ∀ k : ℕ, 0 < k →
-    ∀ j < W, ∀ d : ℕ, 1 ≤ d → d ≤ 8 → ¬ (ddd d (k*T+j)).Prime := by
-  obtain ⟨T, hT, hperiod⟩ := rough_then_composite 0 W
-  refine ⟨T, hT, ?_⟩
-  intro k hk j hj d hd h8 hp
-  have hkT := Nat.mul_pos hk hT
-  have hel := eligible_of_prime hd h8 (by omega : 1 ≤ k*T+j) hp
-  exact ((hperiod k hk d hel).2 j hj).2 hp
-
 end RepdigitBlocks
 
 theorem OMA.solution : OMA.R_mse_548549_R1_H2_R1.H1 := by

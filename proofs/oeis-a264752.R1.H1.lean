@@ -1,397 +1,293 @@
 import OMAReductions.R_oeis_a264752_R1
+import Mathlib
 
--- Step oeis-a264752.R1.H1: hypothesis H1 of reduction oeis-a264752.R1
--- Credit: @mfmiami
+private lemma nat_eq_pow_of_mul_eq_pow {a b c k : ℕ} (hcop : Nat.Coprime a b)
+    (h : a * b = c ^ k) : ∃ d : ℕ, a = d ^ k :=
+  exists_eq_pow_of_mul_eq_pow
+    (isUnit_of_dvd_one (hcop ▸ Nat.dvd_gcd (gcd_dvd_left a b) (gcd_dvd_right a b))) h
 
-/-!
-# Three Consecutive Non-Good Integers Force a Catalan Configuration (`oeis-a264752.R1.H1`)
+private lemma succ_pow_ge_pow_add_three {u c : ℕ} (hu : 1 ≤ u) (hc : 2 ≤ c) :
+    u ^ c + 3 ≤ (u + 1) ^ c := by
+  obtain ⟨d, rfl⟩ : ∃ d, c = d + 2 := ⟨c - 2, by omega⟩
+  clear hc
+  induction d with
+  | zero => simp only [Nat.zero_add]; nlinarith
+  | succ d ih =>
+    have h1 : (u + 1) * (u ^ (d + 2) + 3) ≤ (u + 1) * (u + 1) ^ (d + 2) :=
+      Nat.mul_le_mul_left _ ih
+    have h2 : 1 ≤ u ^ (d + 2) := Nat.one_le_pow _ _ hu
+    have h3 : (u + 1) ^ (d + 1 + 2) = (u + 1) * (u + 1) ^ (d + 2) := by
+      rw [show d + 1 + 2 = d + 2 + 1 by omega, pow_succ']
+    have h4 : u ^ (d + 1 + 2) = u * u ^ (d + 2) := by
+      rw [show d + 1 + 2 = d + 2 + 1 by omega, pow_succ']
+    nlinarith
 
-If `s ≥ 11` and `s, s + 1, s + 2` are all primes or perfect powers, then:
-1. `s` cannot be even (otherwise both `s` and `s + 2` are even perfect powers, both divisible by `4`).
-2. Hence `s + 1` is an even perfect power `m ^ a` (`a ≥ 2`, `m` even).
-3. `a` cannot be even (otherwise `s = t^2 - 1 = (t - 1)(t + 1)` with `t ≥ 4` even is composite,
-   so `(t - 1)(t + 1) = y^c` forces coprime `c`-th powers differing by `2`, impossible).
-4. `m` cannot be `2` (for odd `a ≥ 5`, `3 ∣ 2^a + 1`, so `2^a + 1 = z^d` is a perfect power,
-   contradicting `2^a = (z - 1)(∑ z^i)` for odd `d` and `(z^k - 1)(z^k + 1) = 2^a` for even `d`).
-5. Thus `m ≥ 4` is even, `a ≥ 3` is odd, and both `m^a - 1` (divisible by `m - 1 ≥ 3`) and
-   `m^a + 1` (divisible by `m + 1 ≥ 5`) are composite, hence perfect powers.
--/
-
-open OMA.S_oeis_a264752
-
-private lemma prime_or_pow_of_not_good {k : ℕ} (hk : 1 < k) (hng : ¬ IsGood k) :
-    k.Prime ∨ ∃ m e : ℕ, 2 ≤ e ∧ k = m ^ e := by
-  by_cases hp : k.Prime
-  · exact Or.inl hp
-  · right
-    by_contra hpow
-    exact hng ⟨hk, hp, hpow⟩
-
-private lemma coprime_mul_eq_pow_left {a b y c : ℕ} (ha : a ≠ 0) (hb : b ≠ 0)
-    (hcop : Nat.Coprime a b) (h : a * b = y ^ c) : ∃ u : ℕ, u ^ c = a := by
-  refine ⟨∏ p ∈ a.primeFactors, p ^ (y.factorization p), ?_⟩
-  rw [← Finset.prod_pow]
-  have hfact : ∀ p ∈ a.primeFactors, a.factorization p = c * y.factorization p := by
-    intro p hp
-    have hprime : p.Prime := Nat.prime_of_mem_primeFactors hp
-    have hpa : p ∣ a := Nat.dvd_of_mem_primeFactors hp
-    have hnpb : ¬ p ∣ b := fun hpb => hprime.not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hpa hpb)
-    have hbp : b.factorization p = 0 := Nat.factorization_eq_zero_of_not_dvd hnpb
-    have hmul : (a * b).factorization p = a.factorization p + b.factorization p := by
-      rw [Nat.factorization_mul ha hb, Finsupp.add_apply]
-    have hpow : (y ^ c).factorization p = c * y.factorization p := by
-      rw [Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul]
-    rw [h] at hmul
-    omega
-  have hprod : ∏ p ∈ a.primeFactors, (p ^ y.factorization p) ^ c =
-      ∏ p ∈ a.primeFactors, p ^ (a.factorization p) := by
-    apply Finset.prod_congr rfl
-    intro p hp
-    rw [← pow_mul, mul_comm, hfact p hp]
-  rw [hprod, ← Nat.support_factorization]
-  exact Nat.factorization_prod_pow_eq_self ha
-
-private lemma not_prime_of_even_gt_two {k : ℕ} (hk : 2 < k) (hev : Even k) : ¬ k.Prime := by
-  intro hp
-  obtain ⟨t, ht⟩ := hev
-  have h2 : 2 ∣ k := ⟨t, by omega⟩
-  have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).mp h2
+private lemma coprime_pred_succ_of_even {t : ℕ} (ht : 2 ≤ t) (hte : Even t) :
+    Nat.Coprime (t - 1) (t + 1) := by
+  refine Nat.coprime_of_dvd fun p hp h1 h2 => ?_
+  have hdvd : p ∣ 2 := by
+    have hsub : t + 1 - (t - 1) = 2 := by omega
+    rw [← hsub]
+    exact Nat.dvd_sub h2 h1
+  have hp2 : p = 2 := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp hdvd
+  subst hp2
+  rcases hte with ⟨k, rfl⟩
   omega
 
-private lemma four_dvd_of_even_pow {k m e : ℕ} (he : 2 ≤ e) (hkm : k = m ^ e) (hev : Even k) :
-    4 ∣ k := by
-  obtain ⟨t, ht⟩ := hev
-  have h2k : 2 ∣ m ^ e := ⟨t, by omega⟩
-  have h2m : 2 ∣ m := Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2k
-  obtain ⟨u, rfl⟩ := h2m
-  obtain ⟨f, rfl⟩ : ∃ f, e = f + 2 := ⟨e - 2, by omega⟩
-  rw [hkm]
-  exact ⟨2 ^ f * u ^ (f + 2), by ring⟩
-
-private lemma not_sq_sub_one_pow {t y c : ℕ} (ht : 4 ≤ t) (htev : Even t) (hc : 2 ≤ c)
-    (h : t ^ 2 - 1 = y ^ c) : False := by
-  have hprod : (t - 1) * (t + 1) = y ^ c := by
-    zify [show 1 ≤ t by omega, show 1 ≤ t ^ 2 by nlinarith] at h ⊢
-    linarith
-  have hcop : Nat.Coprime (t - 1) (t + 1) := by
-    rw [Nat.coprime_iff_gcd_eq_one]
-    by_contra hne
-    have hgt1 : 1 < Nat.gcd (t - 1) (t + 1) := by
-      have hpos : 0 < Nat.gcd (t - 1) (t + 1) := Nat.gcd_pos_of_pos_left _ (by omega)
-      omega
-    let p := (Nat.gcd (t - 1) (t + 1)).minFac
-    have hp : p.Prime := Nat.minFac_prime (by omega)
-    have hpg : p ∣ Nat.gcd (t - 1) (t + 1) := Nat.minFac_dvd _
-    have hp1 : p ∣ t - 1 := hpg.trans (Nat.gcd_dvd_left _ _)
-    have hp2 : p ∣ t + 1 := hpg.trans (Nat.gcd_dvd_right _ _)
-    have hp_two : p ∣ 2 := by
-      have hsub := Nat.dvd_sub hp2 hp1
-      have heq : t + 1 - (t - 1) = 2 := by omega
-      rwa [heq] at hsub
-    have hp2_eq : p = 2 := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp hp_two
-    rw [hp2_eq] at hp1
-    obtain ⟨k, hk⟩ := htev
-    omega
-  obtain ⟨u, hu⟩ := coprime_mul_eq_pow_left (by omega) (by omega) hcop hprod
-  have hcop' : Nat.Coprime (t + 1) (t - 1) := hcop.symm
-  have hprod' : (t + 1) * (t - 1) = y ^ c := by rw [mul_comm]; exact hprod
-  obtain ⟨v, hv⟩ := coprime_mul_eq_pow_left (by omega) (by omega) hcop' hprod'
-  have huv_eq : v ^ c = u ^ c + 2 := by omega
+private lemma even_sq_sub_one_not_pow {t y c : ℕ} (ht : 2 ≤ t) (hte : Even t)
+    (hc : 2 ≤ c) (h : t ^ 2 - 1 = y ^ c) : False := by
+  have h1 : (t - 1) * (t + 1) = t ^ 2 - 1 := by
+    zify [show 1 ≤ t by omega, show 1 ≤ t ^ 2 by nlinarith]
+    ring
+  have hmul : (t - 1) * (t + 1) = y ^ c := h1.trans h
+  have hcop : Nat.Coprime (t - 1) (t + 1) := coprime_pred_succ_of_even ht hte
+  obtain ⟨u, hu⟩ := nat_eq_pow_of_mul_eq_pow hcop hmul
+  obtain ⟨v, hv⟩ := nat_eq_pow_of_mul_eq_pow hcop.symm (by rwa [mul_comm] at hmul)
   have hu1 : 1 ≤ u := by
-    by_contra hu0
-    have huz : u = 0 := by omega
-    rw [huz, zero_pow (by omega : c ≠ 0)] at hu
+    by_contra hlt
+    have hu0 : u = 0 := by omega
+    have h0 : t - 1 = 0 := by rw [hu, hu0, zero_pow (by omega)]
     omega
-  have huv_lt : u < v := by
-    by_contra hle
-    push Not at hle
-    have := Nat.pow_le_pow_left hle c
+  have huv_pow : u ^ c < v ^ c := by rw [← hu, ← hv]; omega
+  have huv : u < v := by
+    by_contra hge
+    have : v ^ c ≤ u ^ c := Nat.pow_le_pow_left (by omega) c
     omega
-  have hv_ge : u + 1 ≤ v := by omega
-  have hpow_ge : (u + 1) ^ c ≤ v ^ c := Nat.pow_le_pow_left hv_ge c
-  obtain ⟨f, rfl⟩ : ∃ f, c = f + 2 := ⟨c - 2, by omega⟩
-  have hf1 : 1 ≤ u ^ f := Nat.one_le_pow f u (by omega)
-  have hle_f : u ^ f ≤ (u + 1) ^ f := Nat.pow_le_pow_left (by omega) f
-  have hcalc : u ^ (f + 2) + 3 ≤ (u + 1) ^ (f + 2) := by
-    calc
-      u ^ (f + 2) + 3 = u ^ f * u ^ 2 + 3 := by ring
-      _ ≤ u ^ f * u ^ 2 + u ^ f * (2 * u + 1) := by nlinarith
-      _ = u ^ f * (u + 1) ^ 2 := by ring
-      _ ≤ (u + 1) ^ f * (u + 1) ^ 2 := Nat.mul_le_mul_right _ hle_f
-      _ = (u + 1) ^ (f + 2) := by ring
+  have hle : u ^ c + 3 ≤ v ^ c :=
+    (succ_pow_ge_pow_add_three hu1 hc).trans (Nat.pow_le_pow_left huv c)
   omega
 
-private lemma sum_odd_pow_mod_two (z : ℕ) (hz : Odd z) :
-    ∀ d : ℕ, (∑ i ∈ Finset.range d, z ^ i) % 2 = d % 2
-  | 0 => by simp
-  | n + 1 => by
-    rw [Finset.sum_range_succ, Nat.add_mod, sum_odd_pow_mod_two z hz n]
-    have hzn : z ^ n % 2 = 1 := Nat.odd_iff.mp hz.pow
-    rw [hzn]
-    omega
-
-private lemma not_two_pow_add_one_pow {a z d : ℕ} (ha : 5 ≤ a) (hd : 2 ≤ d)
+private lemma pow_two_add_one_not_pow {a z d : ℕ} (ha : 4 ≤ a) (hd : 2 ≤ d)
     (h : 2 ^ a + 1 = z ^ d) : False := by
-  have h2a_ge : 32 ≤ 2 ^ a := by
-    calc
-      32 = 2 ^ 5 := by norm_num
-      _ ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) ha
   have hz_odd : Odd z := by
-    rw [Nat.odd_iff]
-    by_contra hev
-    have h2z : 2 ∣ z := by omega
-    have h2zd : 2 ∣ z ^ d := h2z.trans (dvd_pow_self z (by omega))
-    rw [← h] at h2zd
-    have h2pow : 2 ∣ 2 ^ a := dvd_pow_self 2 (by omega)
-    have h21 : 2 ∣ 1 := (Nat.dvd_add_right h2pow).mp h2zd
+    by_contra he
+    rw [Nat.not_odd_iff_even] at he
+    have : Even (z ^ d) := he.pow_of_ne_zero (by omega)
+    rw [← h] at this
+    have h2 : Even (2 ^ a) := even_iff_two_dvd.mpr (dvd_pow_self 2 (by omega))
+    rcases h2 with ⟨k, hk⟩
+    rcases this with ⟨m, hm⟩
     omega
   have hz3 : 3 ≤ z := by
+    rcases hz_odd with ⟨k, hk⟩
     by_contra hlt
-    have hz1 : z ≤ 1 := by
-      obtain ⟨k, hk⟩ := hz_odd
-      omega
-    have : z ^ d ≤ 1 := by
-      rcases (by omega : z = 0 ∨ z = 1) with rfl | rfl
-      · simp [zero_pow (by omega : d ≠ 0)]
-      · simp
+    have hk0 : k = 0 := by omega
+    have hz1 : z = 1 := by omega
+    have h1 : z ^ d = 1 := by rw [hz1, one_pow]
+    have : 16 ≤ 2 ^ a := by
+      calc 16 = 2 ^ 4 := by norm_num
+        _ ≤ 2 ^ a := Nat.pow_le_pow_right (by norm_num) ha
     omega
-  rcases Nat.even_or_odd d with ⟨k, hk⟩ | hd_odd
-  · -- Even d = k + k
-    have hk1 : 1 ≤ k := by omega
-    let w := z ^ k
-    have hw2 : w ^ 2 = 2 ^ a + 1 := by
-      dsimp only [w]
-      rw [← pow_mul, show k * 2 = d by omega, h]
+  rcases Nat.even_or_odd d with ⟨k, rfl⟩ | hd_odd
+  · set w := z ^ k
+    have hsq : 2 ^ a + 1 = w ^ 2 := by rw [h]; dsimp [w]; ring
     have hw3 : 3 ≤ w := by
-      calc
-        3 ≤ z := hz3
+      have hk1 : 1 ≤ k := by omega
+      calc 3 ≤ z := hz3
         _ = z ^ 1 := (pow_one z).symm
         _ ≤ z ^ k := Nat.pow_le_pow_right (by omega) hk1
-    have hprod : (w - 1) * (w + 1) = 2 ^ a := by
-      zify [show 1 ≤ w by omega] at hw2 ⊢
-      linarith
-    have hdvd1 : w - 1 ∣ 2 ^ a := ⟨w + 1, hprod.symm⟩
-    have hdvd2 : w + 1 ∣ 2 ^ a := ⟨w - 1, by rw [mul_comm]; exact hprod.symm⟩
-    obtain ⟨i, -, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd1
-    obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd2
-    have hij_diff : 2 ^ j = 2 ^ i + 2 := by omega
-    have hi1 : 1 ≤ i := by
-      by_contra hi0
-      have hiz : i = 0 := by omega
-      rw [hiz, pow_zero] at hi
-      omega
-    have hi_le1 : i ≤ 1 := by
-      by_contra hge
-      have hi2 : 2 ≤ i := by omega
-      have hj2 : 2 ≤ j := by
-        by_contra hjlt
-        have : 2 ^ j ≤ 2 := by
-          rcases (by omega : j = 0 ∨ j = 1) with rfl | rfl <;> norm_num
-        have : 4 ≤ 2 ^ i := by
-          calc
-            4 = 2 ^ 2 := by norm_num
-            _ ≤ 2 ^ i := Nat.pow_le_pow_right (by norm_num) hi2
-        omega
+    have hmul : (w - 1) * (w + 1) = 2 ^ a := by
+      zify [show 1 ≤ w by omega]
+      nlinarith
+    have hd1 : w - 1 ∣ 2 ^ a := ⟨w + 1, hmul.symm⟩
+    have hd2 : w + 1 ∣ 2 ^ a := ⟨w - 1, by linarith⟩
+    obtain ⟨i, _, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hd1
+    obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hd2
+    have hij : 2 ^ i + 2 = 2 ^ j := by omega
+    have hi1 : i ≤ 1 := by
+      by_contra hgt
       have h4i : 4 ∣ 2 ^ i := by
-        obtain ⟨f, rfl⟩ : ∃ f, i = f + 2 := ⟨i - 2, by omega⟩
-        exact ⟨2 ^ f, by ring⟩
+        obtain ⟨m, rfl⟩ : ∃ m, i = m + 2 := ⟨i - 2, by omega⟩
+        exact ⟨2 ^ m, by ring⟩
+      have hij_lt : i < j := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp (by omega)
       have h4j : 4 ∣ 2 ^ j := by
-        obtain ⟨f, rfl⟩ : ∃ f, j = f + 2 := ⟨j - 2, by omega⟩
-        exact ⟨2 ^ f, by ring⟩
+        obtain ⟨m, rfl⟩ : ∃ m, j = m + 2 := ⟨j - 2, by omega⟩
+        exact ⟨2 ^ m, by ring⟩
       omega
-    have hi_eq : i = 1 := by omega
-    rw [hi_eq, pow_one] at hij_diff
-    have hj_eq : j = 2 := by
-      have : 2 ^ j = 2 ^ 2 := by omega
-      exact Nat.pow_right_injective (by norm_num) this
-    rw [hi, hj, hi_eq, hj_eq] at hprod
-    have h2a_eq : 2 ^ a = 8 := by omega
-    omega
-  · -- Odd d ≥ 3
+    interval_cases i
+    · have hj3 : 2 ^ j = 3 := by omega
+      have hjp : j ≠ 0 := by rintro rfl; norm_num at hj3
+      have h2 : 2 ∣ 2 ^ j := dvd_pow_self 2 hjp
+      omega
+    · have hj2 : 2 ^ j = 4 := by omega
+      have hi2 : w - 1 = 2 := by rw [hi]; norm_num
+      have hj4 : w + 1 = 4 := by rw [hj, hj2]
+      have hmul2 : 2 * 4 = 2 ^ a := by conv_lhs => rw [← hi2, ← hj4]; exact hmul
+      have ha3 : 2 ^ a = 2 ^ 3 := by norm_num at hmul2 ⊢; exact hmul2.symm
+      have : a = 3 := Nat.pow_right_injective (by norm_num) ha3
+      omega
+  · set S := ∑ i ∈ Finset.range d, z ^ i
+    have hsum : (z - 1) * S = 2 ^ a := by
+      have hz1 : 1 ≤ z := by omega
+      have hpow1 : 1 ≤ z ^ d := Nat.one_le_pow _ _ (by omega)
+      have hnat : z ^ d - 1 = 2 ^ a := by omega
+      zify [hz1]
+      have hzd : (z : ℤ) ^ d - 1 = ((2 ^ a : ℕ) : ℤ) := by
+        zify [hpow1] at hnat
+        exact hnat
+      have hg := geom_sum_mul (z : ℤ) d
+      dsimp [S]
+      push_cast
+      linarith
+    have hSdvd : S ∣ 2 ^ a := ⟨z - 1, by linarith⟩
+    obtain ⟨m, _, hm⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hSdvd
+    have hSodd : S % 2 = 1 := by
+      have hmod : S % 2 = (∑ i ∈ Finset.range d, z ^ i % 2) % 2 := by
+        dsimp [S]
+        rw [Finset.sum_nat_mod]
+      have hterm : ∀ i ∈ Finset.range d, z ^ i % 2 = 1 := by
+        intro i _
+        exact Nat.odd_iff.mp hz_odd.pow
+      rw [hmod, Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_range, smul_eq_mul,
+        mul_one]
+      exact Nat.odd_iff.mp hd_odd
+    have hm0 : m = 0 := by
+      by_contra hm_ne
+      have : 2 ∣ 2 ^ m := dvd_pow_self 2 hm_ne
+      omega
+    have hS1 : S = 1 := by rw [hm, hm0, pow_zero]
     have hd3 : 3 ≤ d := by
-      obtain ⟨k, hk⟩ := hd_odd
+      rcases hd_odd with ⟨t, rfl⟩
       omega
-    let q : ℕ := ∑ i ∈ Finset.range d, z ^ i
-    have hq_mul : (z - 1) * q = 2 ^ a := by
-      have hgeom : (∑ i ∈ Finset.range d, (z : ℤ) ^ i) * ((z : ℤ) - 1) = (z : ℤ) ^ d - 1 :=
-        geom_sum_mul (z : ℤ) d
-      have hcast : (((z - 1) * q : ℕ) : ℤ) = ((2 ^ a : ℕ) : ℤ) := by
-        have h1 : ((z - 1 : ℕ) : ℤ) = (z : ℤ) - 1 := by omega
-        have hqZ : (q : ℤ) = ∑ i ∈ Finset.range d, (z : ℤ) ^ i := by
-          dsimp only [q]; push_cast; rfl
-        have hhZ : ((2 ^ a : ℕ) : ℤ) = (z : ℤ) ^ d - 1 := by
-          have hadd : ((2 ^ a : ℕ) : ℤ) + 1 = (z : ℤ) ^ d := by
-            have := congrArg (Nat.cast (R := ℤ)) h
-            rw [Nat.cast_add, Nat.cast_one] at this
-            simpa only [Nat.cast_pow] using this
-          linarith
-        rw [Nat.cast_mul, h1, hqZ, mul_comm, hgeom, hhZ]
-      exact_mod_cast hcast
-    have hq_dvd : q ∣ 2 ^ a := ⟨z - 1, by rw [mul_comm]; exact hq_mul.symm⟩
-    obtain ⟨r, -, hr⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hq_dvd
-    have hq_gt1 : 1 < q := by
+    have hSge : 3 ≤ S := by
+      dsimp [S]
       have h0 : 0 ∈ Finset.range d := Finset.mem_range.mpr (by omega)
       have h1 : 1 ∈ Finset.range d := Finset.mem_range.mpr (by omega)
-      have hsub : ({0, 1} : Finset ℕ) ⊆ Finset.range d := by
+      have hsub : {0, 1} ⊆ Finset.range d := by
         intro x hx
         simp only [Finset.mem_insert, Finset.mem_singleton] at hx
         rcases hx with rfl | rfl <;> assumption
-      have hsum_le := Finset.sum_le_sum_of_subset (f := fun i => z ^ i) hsub
-      rw [Finset.sum_pair (by decide : (0 : ℕ) ≠ 1)] at hsum_le
-      dsimp only [q]
-      simp only [pow_zero, pow_one] at hsum_le
+      have hle := Finset.sum_le_sum_of_subset (f := fun i => z ^ i) hsub
+      simp only [Finset.sum_pair (by norm_num : (0 : ℕ) ≠ 1), pow_zero, pow_one] at hle
       omega
-    have hr1 : 1 ≤ r := by
-      by_contra hr0
-      have hrz : r = 0 := by omega
-      rw [hrz, pow_zero] at hr
-      omega
-    have hq_even : 2 ∣ q := by
-      rw [hr]
-      exact dvd_pow_self 2 (by omega)
-    have hq_odd : Odd q := by
-      rw [Nat.odd_iff]
-      dsimp only [q]
-      rw [sum_odd_pow_mod_two z hz_odd d]
-      exact Nat.odd_iff.mp hd_odd
-    obtain ⟨u, hu⟩ := hq_even
-    obtain ⟨v, hv⟩ := hq_odd
     omega
 
-private lemma odd_pow_add_one_not_prime {m a : ℕ} (hm : 4 ≤ m) (ha : 3 ≤ a) (ha_odd : Odd a) :
-    ¬ (m ^ a + 1).Prime := by
-  have hdvd : m + 1 ∣ m ^ a + 1 := by
-    simpa only [one_pow] using ha_odd.nat_add_dvd_pow_add_pow m 1
-  intro hp
-  rcases hp.eq_one_or_self_of_dvd (m + 1) hdvd with h1 | hself
-  · omega
-  · have hlt : m + 1 < m ^ a + 1 := by
-      have hm2 : m ^ 2 ≤ m ^ a := Nat.pow_le_pow_right (by omega) (by omega)
-      nlinarith
-    omega
+private lemma not_good_iff {k : ℕ} (hk : 2 ≤ k) (h : ¬ OMA.S_oeis_a264752.IsGood k) :
+    k.Prime ∨ ∃ m e : ℕ, 2 ≤ e ∧ k = m ^ e := by
+  by_contra hnot
+  push Not at hnot
+  exact h ⟨by omega, hnot.1, fun ⟨m, e, he, hme⟩ => hnot.2 m e he hme⟩
 
-private lemma pow_sub_one_not_prime {m a : ℕ} (hm : 4 ≤ m) (ha : 3 ≤ a) :
-    ¬ (m ^ a - 1).Prime := by
-  have h1 : 1 ≤ m ^ a := Nat.one_le_pow a m (by omega)
-  have hdvd : m - 1 ∣ m ^ a - 1 := by
-    refine ⟨∑ i ∈ Finset.range a, m ^ i, ?_⟩
-    have hgeom : (∑ i ∈ Finset.range a, (m : ℤ) ^ i) * ((m : ℤ) - 1) = (m : ℤ) ^ a - 1 :=
-      geom_sum_mul (m : ℤ) a
-    have hcast : ((m ^ a - 1 : ℕ) : ℤ) = ((m - 1 : ℕ) : ℤ) * ((∑ i ∈ Finset.range a, m ^ i : ℕ) : ℤ) := by
-      have hma : ((m ^ a - 1 : ℕ) : ℤ) = (m : ℤ) ^ a - 1 := by
-        rw [Nat.cast_sub h1]; push_cast; rfl
-      have hm1 : ((m - 1 : ℕ) : ℤ) = (m : ℤ) - 1 := by omega
-      rw [hma, hm1, mul_comm, ← hgeom]
-      push_cast
-      rfl
-    exact_mod_cast hcast
-  intro hp
-  rcases hp.eq_one_or_self_of_dvd (m - 1) hdvd with h1' | hself
-  · omega
-  · have hm2 : m ^ 2 ≤ m ^ a := Nat.pow_le_pow_right (by omega) (by omega)
-    have hlt : m < m ^ a := by nlinarith
-    omega
+private lemma four_dvd_pow_of_even {m e : ℕ} (hm : Even m) (he : 2 ≤ e) : 4 ∣ m ^ e := by
+  rcases hm with ⟨t, rfl⟩
+  obtain ⟨f, rfl⟩ : ∃ f, e = f + 2 := ⟨e - 2, by omega⟩
+  exact ⟨(t + t) ^ f * t ^ 2, by ring⟩
 
 theorem OMA.solution : OMA.R_oeis_a264752_R1.H1 := by
   intro s hs h0 h1 h2
-  have hs_odd : ¬ Even s := by
-    intro hev
-    have hev2 : Even (s + 2) := by
-      obtain ⟨k, hk⟩ := hev
-      exact ⟨k + 1, by omega⟩
-    have hnp0 : ¬ s.Prime := not_prime_of_even_gt_two (by omega) hev
-    have hnp2 : ¬ (s + 2).Prime := not_prime_of_even_gt_two (by omega) hev2
-    rcases prime_or_pow_of_not_good (by omega) h0 with hp0 | ⟨m0, e0, he0, hm0⟩
-    · exact hnp0 hp0
-    rcases prime_or_pow_of_not_good (by omega) h2 with hp2 | ⟨m2, e2, he2, hm2⟩
-    · exact hnp2 hp2
-    have h40 : 4 ∣ s := four_dvd_of_even_pow he0 hm0 hev
-    have h42 : 4 ∣ s + 2 := four_dvd_of_even_pow he2 hm2 hev2
-    omega
-  have hs1_ev : Even (s + 1) := by
-    rw [Nat.even_iff]
-    rw [Nat.even_iff] at hs_odd
-    omega
-  have hnp1 : ¬ (s + 1).Prime := not_prime_of_even_gt_two (by omega) hs1_ev
-  rcases prime_or_pow_of_not_good (by omega) h1 with hp1 | ⟨m, a, ha2, hma⟩
-  · exact False.elim (hnp1 hp1)
-  have hm_ev : Even m := by
-    obtain ⟨k, hk⟩ := hs1_ev
-    have h2ma : 2 ∣ m ^ a := ⟨k, by omega⟩
-    have h2m : 2 ∣ m := Nat.Prime.dvd_of_dvd_pow Nat.prime_two h2ma
-    obtain ⟨u, hu⟩ := h2m
-    exact ⟨u, by omega⟩
-  have hm2 : 2 ≤ m := by
-    obtain ⟨u, hu⟩ := hm_ev
-    by_contra hlt
-    have hm0 : m = 0 := by omega
-    rw [hm0, zero_pow (by omega : a ≠ 0)] at hma
-    omega
-  have ha_odd : Odd a := by
-    rcases Nat.even_or_odd a with ⟨k, hk⟩ | hodd
-    · exfalso
-      have hk1 : 1 ≤ k := by omega
-      let t := m ^ k
-      have ht2 : t ^ 2 = s + 1 := by
-        dsimp only [t]
-        rw [← pow_mul, show k * 2 = a by omega, hma]
-      have ht_ev : Even t := hm_ev.pow_of_ne_zero (by omega)
-      have ht4 : 4 ≤ t := by
-        obtain ⟨u, hu⟩ := ht_ev
-        by_contra hlt
-        have : t ≤ 2 := by omega
-        nlinarith
-      have hnp0 : ¬ s.Prime := by
-        have hprod : (t - 1) * (t + 1) = s := by
-          zify [show 1 ≤ t by omega] at ht2 ⊢
-          linarith
-        intro hp
-        rcases hp.eq_one_or_self_of_dvd (t - 1) ⟨t + 1, hprod.symm⟩ with h1' | hself
-        · omega
-        · nlinarith
-      rcases prime_or_pow_of_not_good (by omega) h0 with hp0 | ⟨y, c, hc2, hyc⟩
-      · exact hnp0 hp0
-      exact not_sq_sub_one_pow (y := y) ht4 ht_ev hc2 (by omega)
-    · exact hodd
-  have ha3 : 3 ≤ a := by
-    obtain ⟨k, hk⟩ := ha_odd
-    omega
-  have hm4 : 4 ≤ m := by
-    obtain ⟨u, hu⟩ := hm_ev
-    by_contra hlt
-    have hm_eq2 : m = 2 := by omega
-    rw [hm_eq2] at hma
-    have ha5 : 5 ≤ a := by
-      obtain ⟨j, hj⟩ := ha_odd
-      by_contra halt
-      have ha3_eq : a = 3 := by omega
-      rw [ha3_eq] at hma
-      norm_num at hma
+  rcases Nat.even_or_odd s with hs_even | hs_odd
+  · exfalso
+    have hnp0 : ¬ s.Prime := fun hp => by
+      have : s = 2 := (Nat.Prime.even_iff hp).mp hs_even
       omega
-    have h3dvd : 3 ∣ s + 2 := by
-      have hdiv : 2 + 1 ∣ 2 ^ a + 1 := by
-        simpa only [one_pow] using ha_odd.nat_add_dvd_pow_add_pow 2 1
-      have heq : s + 2 = 2 ^ a + 1 := by omega
-      rw [heq]
-      exact hdiv
-    have hnp2 : ¬ (s + 2).Prime := by
-      intro hp
-      rcases hp.eq_one_or_self_of_dvd 3 h3dvd with h1' | hself <;> omega
-    rcases prime_or_pow_of_not_good (by omega) h2 with hp2 | ⟨z, d, hd2, hzd⟩
-    · exact hnp2 hp2
-    exact not_two_pow_add_one_pow (z := z) ha5 hd2 (by omega)
-  have hpow_s : ∃ y c : ℕ, 2 ≤ c ∧ s = y ^ c := by
-    rcases prime_or_pow_of_not_good (by omega) h0 with hp0 | hpow
-    · exfalso
-      have hs_eq : s = m ^ a - 1 := by omega
-      rw [hs_eq] at hp0
-      exact pow_sub_one_not_prime hm4 ha3 hp0
-    · exact hpow
-  have hpow_s2 : ∃ z d : ℕ, 2 ≤ d ∧ s + 2 = z ^ d := by
-    rcases prime_or_pow_of_not_good (by omega) h2 with hp2 | hpow
-    · exfalso
-      have hs2_eq : s + 2 = m ^ a + 1 := by omega
-      rw [hs2_eq] at hp2
-      exact odd_pow_add_one_not_prime hm4 ha3 ha_odd hp2
-    · exact hpow
-  exact ⟨m, a, hm4, hm_ev, ha3, ha_odd, hma, hpow_s, hpow_s2⟩
+    have hnp2 : ¬ (s + 2).Prime := fun hp => by
+      have h2e : Even (s + 2) := by rcases hs_even with ⟨t, rfl⟩; exact ⟨t + 1, by ring⟩
+      have : s + 2 = 2 := (Nat.Prime.even_iff hp).mp h2e
+      omega
+    obtain ⟨y, c, hc, hy⟩ := (not_good_iff (by omega) h0).resolve_left hnp0
+    obtain ⟨z, d, hd, hz⟩ := (not_good_iff (by omega) h2).resolve_left hnp2
+    have hye : Even y := (Nat.even_pow.mp (hy ▸ hs_even)).1
+    have hze : Even z := by
+      have h2e : Even (s + 2) := by rcases hs_even with ⟨t, rfl⟩; exact ⟨t + 1, by ring⟩
+      exact (Nat.even_pow.mp (hz ▸ h2e)).1
+    have hd0 : 4 ∣ s := hy ▸ four_dvd_pow_of_even hye hc
+    have hd2 : 4 ∣ s + 2 := hz ▸ four_dvd_pow_of_even hze hd
+    omega
+  · have hs1e : Even (s + 1) := by rcases hs_odd with ⟨t, rfl⟩; exact ⟨t + 1, by ring⟩
+    have hnp1 : ¬ (s + 1).Prime := fun hp => by
+      have : s + 1 = 2 := (Nat.Prime.even_iff hp).mp hs1e
+      omega
+    obtain ⟨m, a, ha2, hma⟩ := (not_good_iff (by omega) h1).resolve_left hnp1
+    have hme : Even m := (Nat.even_pow.mp (hma ▸ hs1e)).1
+    have hm_ne0 : m ≠ 0 := by
+      rintro rfl
+      rw [zero_pow (by omega)] at hma
+      omega
+    have hm_ne2 : m ≠ 2 := by
+      rintro rfl
+      have ha4 : 4 ≤ a := by
+        by_contra hlt
+        have ha3 : a ≤ 3 := by omega
+        have : 2 ^ a ≤ 2 ^ 3 := Nat.pow_le_pow_right (by norm_num) ha3
+        omega
+      rcases Nat.even_or_odd a with ⟨b, rfl⟩ | ha_odd
+      · have hb2 : 2 ≤ b := by omega
+        have htb : 4 ≤ 2 ^ b := by
+          calc 4 = 2 ^ 2 := by norm_num
+            _ ≤ 2 ^ b := Nat.pow_le_pow_right (by norm_num) hb2
+        have hsq : s + 1 = (2 ^ b) ^ 2 := by rw [hma]; ring
+        have hmul : (2 ^ b - 1) * (2 ^ b + 1) = s := by
+          zify [show 1 ≤ 2 ^ b by omega, show 1 ≤ s by omega]
+          have : (s : ℤ) + 1 = ((2 ^ b : ℕ) : ℤ) ^ 2 := by exact_mod_cast hsq
+          nlinarith
+        have hdvd : (2 ^ b - 1) ∣ s := ⟨2 ^ b + 1, hmul.symm⟩
+        have hnp0 : ¬ s.Prime := fun hp => by
+          rcases hp.eq_one_or_self_of_dvd (2 ^ b - 1) hdvd with h | h
+          · omega
+          · rw [← hmul] at h
+            nlinarith
+        obtain ⟨y, c, hc, hy⟩ := (not_good_iff (by omega) h0).resolve_left hnp0
+        exact even_sq_sub_one_not_pow (t := 2 ^ b) (by omega)
+          (even_iff_two_dvd.mpr (dvd_pow_self 2 (by omega))) hc (by rw [← hsq, ← hy]; omega)
+      · have hs2 : s + 2 = 2 ^ a + 1 := by omega
+        have hd3 : 3 ∣ s + 2 := by
+          have hd' := Odd.nat_add_dvd_pow_add_pow 2 1 ha_odd
+          rw [one_pow, show 2 + 1 = 3 by norm_num] at hd'
+          rwa [hs2]
+        have hnp2 : ¬ (s + 2).Prime := fun hp => by
+          rcases hp.eq_one_or_self_of_dvd 3 hd3 with h | h <;> omega
+        obtain ⟨z, d, hd, hz⟩ := (not_good_iff (by omega) h2).resolve_left hnp2
+        exact pow_two_add_one_not_pow ha4 hd (by rw [← hs2, hz])
+    have hm4 : 4 ≤ m := by
+      rcases hme with ⟨t, rfl⟩
+      omega
+    have ha_odd : Odd a := by
+      by_contra hnot
+      rw [Nat.not_odd_iff_even] at hnot
+      rcases hnot with ⟨b, rfl⟩
+      have hb1 : 1 ≤ b := by omega
+      set t := m ^ b
+      have ht4 : 4 ≤ t := by
+        calc 4 ≤ m := hm4
+          _ = m ^ 1 := (pow_one m).symm
+          _ ≤ m ^ b := Nat.pow_le_pow_right (by omega) hb1
+      have hte : Even t := hme.pow_of_ne_zero (by omega)
+      have ht2 : s + 1 = t ^ 2 := by rw [hma]; dsimp [t]; ring
+      have hmul : (t - 1) * (t + 1) = s := by
+        zify [show 1 ≤ t by omega]
+        have : (s : ℤ) + 1 = (t : ℤ) ^ 2 := by exact_mod_cast ht2
+        nlinarith
+      have hdvd : (t - 1) ∣ s := ⟨t + 1, hmul.symm⟩
+      have hnp0 : ¬ s.Prime := fun hp => by
+        rcases hp.eq_one_or_self_of_dvd (t - 1) hdvd with h | h
+        · omega
+        · rw [← hmul] at h
+          nlinarith
+      obtain ⟨y, c, hc, hy⟩ := (not_good_iff (by omega) h0).resolve_left hnp0
+      exact even_sq_sub_one_not_pow (by omega) hte hc (by rw [← ht2, ← hy]; omega)
+    have ha3 : 3 ≤ a := by
+      rcases ha_odd with ⟨t, rfl⟩
+      omega
+    have hma_gt : m + 1 < m ^ a := by
+      have hm3 : m ^ 3 ≤ m ^ a := Nat.pow_le_pow_right (by omega) ha3
+      have hcub : m ^ 3 = m * m * m := by ring
+      nlinarith
+    have hdvd_s : (m - 1) ∣ s := by
+      have hd' : ((m - 1 : ℕ) : ℤ) ∣ (s : ℤ) := by
+        have hsub : ((m - 1 : ℕ) : ℤ) = (m : ℤ) - 1 := by zify [show 1 ≤ m by omega]
+        have hs1 : (s : ℤ) + 1 = (m : ℤ) ^ a := by exact_mod_cast hma
+        have hpow : (s : ℤ) = (m : ℤ) ^ a - 1 ^ a := by rw [one_pow]; linarith
+        rw [hsub, hpow]
+        exact sub_dvd_pow_sub_pow (m : ℤ) 1 a
+      exact Int.natCast_dvd_natCast.mp hd'
+    have hnp0 : ¬ s.Prime := fun hp => by
+      rcases hp.eq_one_or_self_of_dvd (m - 1) hdvd_s with h | h <;> omega
+    obtain ⟨y, c, hc, hy⟩ := (not_good_iff (by omega) h0).resolve_left hnp0
+    have hdvd_s2 : (m + 1) ∣ s + 2 := by
+      have h := Odd.nat_add_dvd_pow_add_pow m 1 ha_odd
+      rw [one_pow] at h
+      rwa [show m ^ a + 1 = s + 2 by omega] at h
+    have hnp2 : ¬ (s + 2).Prime := fun hp => by
+      rcases hp.eq_one_or_self_of_dvd (m + 1) hdvd_s2 with h | h <;> omega
+    obtain ⟨z, d, hd, hz⟩ := (not_good_iff (by omega) h2).resolve_left hnp2
+    exact ⟨m, a, hm4, hme, ha3, ha_odd, hma, ⟨y, c, hc, hy⟩, ⟨z, d, hd, hz⟩⟩

@@ -92,87 +92,38 @@ theorem mem_of_bw_ne {c : ℕ} (hne : bw c ≠ ((c : ℚ) + 1) / ((c : ℚ) - 1)
     h19⟩ := hc
   exact hne (bw_of_not_mem h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13 h14 h15 h16 h17 h18 h19)
 
+theorem lb {p c m : ℕ} (hp : p.Prime) (hd : c ∣ p + 1) (hL : p ∉ [7,13,41,11,43,17,67,101,23,137,31,61,47,281,53,211,317,71,283])
+    (h : ∀ q < m, c ∣ q + 1 → q.Prime → q ∈ [7,13,41,11,43,17,67,101,23,137,31,61,47,281,53,211,317,71,283] := by decide +kernel) : m ≤ p :=
+  not_lt.1 fun e => hL (h p e hd hp)
+
 theorem bw_step {p c : ℕ} (hp : p.Prime) (hcd : c ∣ p + 1)
     (hne : bw c ≠ ((c : ℚ) + 1) / ((c : ℚ) - 1)) : (1 + 1 / (c : ℚ)) * bw p ≤ bw c := by
-  obtain ⟨k, hk⟩ := hcd
   rcases mem_of_bw_ne hne with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 7 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 55) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 13 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 103) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 4 with hlt | hge
-    · obtain rfl : p = 41 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 163) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 11 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 87) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 6 with hlt | hge
-    · obtain rfl : p = 43 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 257) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 17 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 135) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 6 with hlt | hge
-    · obtain rfl : p = 67 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 401) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 101 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 807) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 23 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 183) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 4 with hlt | hge
-    · obtain rfl : p = 137 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 547) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 31 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 247) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 61 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 487) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 47 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 375) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 4 with hlt | hge
-    · obtain rfl : p = 281 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 1123) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 53 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 423) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 2 with hlt | hge
-    · obtain rfl : p = 211 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 421) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 6 with hlt | hge
-    · obtain rfl : p = 317 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 1901) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 8 with hlt | hge
-    · obtain rfl : p = 71 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 567) (by norm_num) (by omega) (by norm_num [bw])
-  · rcases Nat.lt_or_ge k 6 with hlt | hge
-    · obtain rfl : p = 283 * k - 1 := by omega
-      interval_cases k <;> first | (norm_num at hp; done) | norm_num [bw]
-    · exact bw_big (m := 1697) (by norm_num) (by omega) (by norm_num [bw])
+  all_goals
+    by_cases hL : p ∈ [7,13,41,11,43,17,67,101,23,137,31,61,47,281,53,211,317,71,283]
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hL
+      rcases hL with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
+        rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | omega | norm_num [bw]
+  · exact bw_big (m := 55) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 103) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 163) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 87) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 257) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 135) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 401) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 807) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 183) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 547) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 247) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 487) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 375) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 1123) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 423) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 421) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 1901) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 567) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
+  · exact bw_big (m := 1697) (by norm_num) (lb hp hcd hL) (by norm_num [bw])
 
 theorem top_bound (L3 Top : Finset ℕ) (μ : ℚ) (hμ : 1 ≤ μ) (hcard : L3.card ≤ Top.card)
     (hTop : ∀ t ∈ Top, μ ≤ bw t) (hout : ∀ q ∈ L3, q ∉ Top → bw q ≤ μ)

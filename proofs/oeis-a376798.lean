@@ -434,7 +434,6 @@ theorem block_subset {S : Finset V} (hs : S.Nonempty) (hi : Invariant S) (x : V)
   obtain ⟨g,_,e⟩:=mem_image.mp hp
   exact (mem_orbit hs).mpr ⟨⟨g,0⟩,hi g,(lin_act g x).trans e⟩
 
-set_option maxRecDepth 8000 in
 theorem generic_size : (block (point 3 2 1)).card=48 := by decide +kernel
 
 end Conjectures.Polycube
@@ -481,7 +480,6 @@ theorem insertCells_conn (S : Finset V) (xs : List V) (h : Connected S)
     rw [mem_singleton.mp hz]
     exact near_iff.mp e.1
 
-set_option maxRecDepth 8000 in
 theorem cross_certified : cellsOK {seedRoot} crossOrder=true ∧ insertCells {seedRoot} crossOrder=cross := by decide +kernel
 
 theorem cross_connected : Connected cross := by
@@ -592,41 +590,23 @@ open Finset
 def bases : List Piece := [((1,0,0),6),((1,1,0),12)]
 def backbone : List Piece := [((2,0,0),6),((2,1,0),24),((2,1,1),24),((2,2,0),12),((2,2,1),24),((3,2,1),48)]
 def stock : List Piece := [((1,0,0),6),((1,1,0),12),((2,0,0),6),((2,1,0),24),((2,1,1),24),((2,2,0),12),((2,2,1),24),((3,2,1),48),((0,0,0),1),((1,1,1),8),((2,2,2),8),((3,0,0),6),((4,0,0),6),((5,0,0),6),((6,0,0),6),((7,0,0),6),((8,0,0),6),((9,0,0),6)]
-set_option maxRecDepth 8000 in
 private theorem size0 : (block (emit (1,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size1 : (block (emit (1,1,0))).card=12 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size2 : (block (emit (2,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size3 : (block (emit (2,1,0))).card=24 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size4 : (block (emit (2,1,1))).card=24 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size5 : (block (emit (2,2,0))).card=12 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size6 : (block (emit (2,2,1))).card=24 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size7 : (block (emit (3,2,1))).card=48 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size8 : (block (emit (0,0,0))).card=1 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size9 : (block (emit (1,1,1))).card=8 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size10 : (block (emit (2,2,2))).card=8 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size11 : (block (emit (3,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size12 : (block (emit (4,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size13 : (block (emit (5,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size14 : (block (emit (6,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size15 : (block (emit (7,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size16 : (block (emit (8,0,0))).card=6 := by decide +kernel
-set_option maxRecDepth 8000 in
 private theorem size17 : (block (emit (9,0,0))).card=6 := by decide +kernel
 
 theorem stock_sizes {p : Piece} (h : p∈stock) : (block (emit p.1)).card=p.2 := by
@@ -807,101 +787,53 @@ proved in PolycubeSeeds.
 -/
 
 namespace Conjectures.Polycube
-set_option maxRecDepth 8000 in
 private theorem residue0 : good 0 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue1 : good 1 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue2 : good 2 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue3 : good 3 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue4 : good 4 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue5 : good 5 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue6 : good 6 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue7 : good 7 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue8 : good 8 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue9 : good 9 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue10 : good 10 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue11 : good 11 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue12 : good 12 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue13 : good 13 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue14 : good 14 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue15 : good 15 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue16 : good 16 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue17 : good 17 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue18 : good 18 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue19 : good 19 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue20 : good 20 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue21 : good 21 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue22 : good 22 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue23 : good 23 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue24 : good 24 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue25 : good 25 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue26 : good 26 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue27 : good 27 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue28 : good 28 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue29 : good 29 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue30 : good 30 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue31 : good 31 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue32 : good 32 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue33 : good 33 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue34 : good 34 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue35 : good 35 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue36 : good 36 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue37 : good 37 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue38 : good 38 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue39 : good 39 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue40 : good 40 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue41 : good 41 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue42 : good 42 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue43 : good 43 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue44 : good 44 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue45 : good 45 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue46 : good 46 := by unfold good; decide +kernel
-set_option maxRecDepth 8000 in
 private theorem residue47 : good 47 := by unfold good; decide +kernel
 
 theorem certified_residue (r : ℕ) (hr : r<48) : good r := by

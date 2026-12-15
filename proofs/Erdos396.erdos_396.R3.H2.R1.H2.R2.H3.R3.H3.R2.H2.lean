@@ -1,52 +1,50 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R3_H3_R2
-import Mathlib
+
+-- Step Erdos396.erdos_396.R3.H2.R2.H2.R3.H3.R2.H3.R3.H1: hypothesis H1 of reduction Erdos396.erdos_396.R3.H2.R2.H2.R3.H3.R2.H3.R3
+-- Credit: @ProprietorIvan
+-- H1 := ∀ k n p : ℕ, p.Prime → k < n → p ≤ k + 1 → p ^ (k + 1) ∣ n + 1 →     ∑ i ∈ Finset.range (k + 1), padicValNat p (n - i) ≤ k + 1
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R3_H3_R2.H2 := by
-  intro k n p hp hkn _ hdvd
-  have hlt_pow : ∀ m : ℕ, m < 2 ^ m := by
-    intro m
-    induction m with
-    | zero => norm_num
-    | succ m ih => rw [Nat.pow_succ]; omega
-  have hterm : ∀ i ∈ Finset.range (k + 1), padicValNat p (n - i) = (i + 1).factorization p := by
+  intro k n p hp hkn hpk hdiv
+  have := Fact.mk hp
+  have key : ∀ i ∈ Finset.range (k + 1), padicValNat p (n - i) = padicValNat p (i + 1) := by
     intro i hi
     rw [Finset.mem_range] at hi
-    set a := (i + 1).factorization p
-    have ha_lt : a < k + 1 := by
-      have hpa_le : p ^ a ≤ i + 1 :=
-        Nat.le_of_dvd (by omega) ((hp.pow_dvd_iff_le_factorization (by omega)).mpr le_rfl)
-      have h2_le : 2 ^ (k + 1) ≤ p ^ (k + 1) := Nat.pow_le_pow_left hp.two_le (k + 1)
-      have hlt : p ^ a < p ^ (k + 1) := lt_of_le_of_lt hpa_le (lt_of_le_of_lt hi (lt_of_lt_of_le (hlt_pow (k + 1)) h2_le))
-      exact (Nat.pow_lt_pow_iff_right hp.one_lt).mp hlt
-    have hpa1_dvd : p ^ (a + 1) ∣ n + 1 := (pow_dvd_pow p ha_lt).trans hdvd
-    have hpa_dvd_i : p ^ a ∣ i + 1 := (hp.pow_dvd_iff_le_factorization (by omega)).mpr le_rfl
-    have hpa_dvd_n : p ^ a ∣ n + 1 := (pow_dvd_pow p (Nat.le_succ a)).trans hpa1_dvd
-    have hpa_dvd_sub : p ^ a ∣ n - i := by
-      have hsub : n - i = (n + 1) - (i + 1) := by omega
-      rw [hsub]
-      exact Nat.dvd_sub hpa_dvd_n hpa_dvd_i
-    have hge : a ≤ (n - i).factorization p :=
-      (hp.pow_dvd_iff_le_factorization (by omega)).mp hpa_dvd_sub
-    have hle : (n - i).factorization p ≤ a := by
-      by_contra hgt
-      push_neg at hgt
-      have hd1 : p ^ (a + 1) ∣ n - i :=
-        (hp.pow_dvd_iff_le_factorization (by omega)).mpr hgt
-      have hd2 : p ^ (a + 1) ∣ i + 1 := by
-        have heq : i + 1 = (n + 1) - (n - i) := by omega
-        rw [heq]
-        exact Nat.dvd_sub hpa1_dvd hd1
-      have hcontra : a + 1 ≤ a :=
-        (hp.pow_dvd_iff_le_factorization (by omega)).mp hd2
+    have hb : i + 1 ≠ 0 := by omega
+    have ha : n - i ≠ 0 := by omega
+    have hlt : padicValNat p (i + 1) < k + 1 := by
+      have h1 : p ^ padicValNat p (i + 1) ≤ i + 1 := Nat.le_of_dvd (by omega) pow_padicValNat_dvd
+      by_contra hcon
+      rw [not_lt] at hcon
+      have h2 : p ^ (k + 1) ≤ p ^ padicValNat p (i + 1) := Nat.pow_le_pow_right hp.pos hcon
+      have h3 : k + 1 < p ^ (k + 1) :=
+        lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_left hp.two_le _)
       omega
-    rw [(Nat.factorization_def (n - i) hp).symm]
+    have hdvd_e : p ^ padicValNat p (i + 1) ∣ n - i := by
+      have h1 : p ^ padicValNat p (i + 1) ∣ n + 1 := (pow_dvd_pow p hlt.le).trans hdiv
+      have h2 := Nat.dvd_sub h1 (pow_padicValNat_dvd (p := p) (n := i + 1))
+      rwa [show n + 1 - (i + 1) = n - i by omega] at h2
+    have hndvd : ¬ p ^ (padicValNat p (i + 1) + 1) ∣ n - i := by
+      intro h
+      have h1 : p ^ (padicValNat p (i + 1) + 1) ∣ n + 1 := (pow_dvd_pow p hlt).trans hdiv
+      have h2 := Nat.dvd_sub h1 h
+      rw [show n + 1 - (n - i) = i + 1 by omega, padicValNat_dvd_iff_le hb] at h2
+      omega
+    rw [padicValNat_dvd_iff_le ha] at hdvd_e hndvd
     omega
-  have hsum_eq : ∑ i ∈ Finset.range (k + 1), (i + 1).factorization p = (k + 1).factorial.factorization p := by
-    clear hkn hdvd hterm
-    induction k + 1 with
+  rw [Finset.sum_congr rfl key]
+  have hfact : ∀ m : ℕ, ∑ i ∈ Finset.range m, padicValNat p (i + 1) = padicValNat p m.factorial := by
+    intro m
+    induction m with
     | zero => simp
     | succ m ih =>
       rw [Finset.sum_range_succ, ih, Nat.factorial_succ,
-        Nat.factorization_mul (by omega) (Nat.factorial_ne_zero m), Finsupp.add_apply, add_comm]
-  rw [Finset.sum_congr rfl hterm, hsum_eq]
-  exact (Nat.factorization_factorial_le_div_pred hp (k + 1)).trans (Nat.div_le_self _ _)
+        padicValNat.mul (by omega) (Nat.factorial_ne_zero m)]
+      omega
+  rw [hfact]
+  have h := sub_one_mul_padicValNat_factorial (p := p) (k + 1)
+  calc padicValNat p (k + 1).factorial ≤ (p - 1) * padicValNat p (k + 1).factorial :=
+        Nat.le_mul_of_pos_left _ (by have := hp.two_le; omega)
+    _ = k + 1 - (p.digits (k + 1)).sum := h
+    _ ≤ k + 1 := Nat.sub_le _ _
+

@@ -26,22 +26,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a356714.main) := by
     refine iInf_eq_top.2 fun g => ?_
     rw [if_pos]
     exact addOrderOf_eq_zero_iff'.2 fun n hn => by
-      have := g.2
-      intro hng
-      simp only [nsmul_eq_mul] at hng
-      rcases mul_eq_zero.1 hng with h | h
-      · exact absurd (by exact_mod_cast h) hn.ne'
-      · exact this h
+      simpa [nsmul_eq_mul, hn.ne', g.prop]
   have key := h.2 ℤ 4 (fun _ => Finset.Icc (-3) 5) (by norm_num) (fun _ => by simp)
   have h21 : (∑ i : Fin 4, ((fun _ : Fin 4 => Finset.Icc (-3 : ℤ) 5) i).card - 4 ^ 2 + 1 : ℕ) = 21 := by
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, Int.card_Icc]
-    rfl
+    decide
   rw [hp, h21, top_inf_eq] at key
   have hsub : ((Fintype.piFinset fun _ : Fin 4 => Finset.Icc (-3 : ℤ) 5).filter
       (fun v => ∀ i j : Fin 4, i ≠ j → v i ≠ v j ∧ v i ≠ -v j)).image (fun v => ∑ i, v i) ⊆
       (Finset.Icc (-6 : ℤ) 14 \ {-5, -3}) := by
     intro s hs
-    simp only [Finset.mem_image, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc] at hs
+    simp at hs
     obtain ⟨v, ⟨hv, hd⟩, rfl⟩ := hs
     rw [Fin.sum_univ_four]
     exact OMA.a356714_sum_mem _ _ _ _ (hv 0) (hv 1) (hv 2) (hv 3)

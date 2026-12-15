@@ -705,175 +705,99 @@ private theorem checked_51 : exhaustive 51 [3,3,43691] [(2857,119),(6529,17),(30
   · exact acceptedShape1
   · exact acceptedShape2
 
-set_option maxRecDepth 16000 in
-private theorem exclude_15 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=15) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3,11]) (good:=[(331,55)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_15] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl <;> norm_num1
+private theorem exclude {n r : ℕ} {bad : List ℕ} {good : List (ℕ × ℕ)}
+    (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=r)
+    (hr15 : 15≤r) (h3 : 3∣2^r+1)
+    (hcheck : exhaustive r bad good = true)
+    (hsplit : 2^r+1=(good.map Prod.fst).prod*bad.prod)
+    (hgood : ∀ t ∈ good, t.1.Prime ∧ t.1%3=1 ∧ t.1 ≡ 1 [MOD t.2])
+    (compat : good.Pairwise (fun a b => a.1 ≡ 1 [MOD b.2]))
+    (bounds : ∀ t ∈ good, t.2≤12000 ∧ (t.2+1)/2*2 ≡ 1 [MOD t.2])
+    (hbad : ∀ q ∈ bad, q.Prime) : False := by
+  have h := fixed_excluded hs ha hr hr15 h3 hsplit hgood compat
+    bounds hbad
+  rw [hcheck] at h
+  contradiction
 
 set_option maxRecDepth 16000 in
-private theorem exclude_21 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=21) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3]) (good:=[(5419,1),(43,1)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_21] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl <;> norm_num1
+private theorem exclude_15 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=15) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_15 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_33 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=33) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3,683]) (good:=[(20857,869),(67,11)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_33] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl <;> norm_num1
+private theorem exclude_21 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=21) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_21 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_35 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=35) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,11,281,86171]) (good:=[(43,7)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_35] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl|rfl <;> norm_num1
+private theorem exclude_33 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=33) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_33 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_39 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=39) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3]) (good:=[(22366891,1),(2731,1)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_39] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl <;> norm_num1
+private theorem exclude_35 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=35) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_35 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_45 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=45) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3,3,11]) (good:=[(18837001,10465),(331,5),(19,1)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_45] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl|rfl <;> norm_num1
+private theorem exclude_39 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=39) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_39 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_51 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=51) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3,43691]) (good:=[(2857,119),(6529,17),(307,17)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_51] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl <;> norm_num1
+private theorem exclude_45 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=45) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_45 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_55 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=55) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,11,11,683,48912491]) (good:=[(2971,55)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_55] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl|rfl|rfl <;> norm_num1
+private theorem exclude_51 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=51) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_51 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_57 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=57) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3]) (good:=[(160465489,1),(174763,1),(571,1)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_57] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl <;> norm_num1
+private theorem exclude_55 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=55) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_55 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 set_option maxRecDepth 16000 in
-private theorem exclude_63 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n) (hr : n.primeFactors.card=63) : False := by
-  have h := fixed_excluded hs ha hr (by decide) (by decide) (bad:=[3,3,3]) (good:=[(77158673929,1),(5419,1),(43,1),(19,1)]) (by decide) ?_ ?_ ?_ ?_
-  · rw [checked_63] at h
-    contradiction
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl|rfl
-    all_goals exact ⟨by norm_num1,by decide,by decide⟩
-  · decide
-  · intro t ht
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at ht
-    rcases ht with rfl|rfl|rfl|rfl <;> decide
-  · intro q hq
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hq
-    rcases hq with rfl|rfl|rfl <;> norm_num1
+private theorem exclude_57 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=57) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_57 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
+
+set_option maxRecDepth 16000 in
+private theorem exclude_63 {n : ℕ} (hs : Squarefree n) (ha : OeisA245211.a n=n)
+    (hr : n.primeFactors.card=63) : False :=
+  exclude hs ha hr (by decide) (by decide) checked_63 (by decide)
+    (by intro t ht; fin_cases ht <;> exact ⟨by norm_num1, by decide, by decide⟩)
+    (by decide) (by decide)
+    (by intro q hq; fin_cases hq <;> norm_num1)
 
 end FiniteFactorCycles
 

@@ -1,8 +1,9 @@
 import OMAStatements.S_mo_450112
+import Mathlib
 
-open Polynomial
-
+open Polynomial in
 theorem OMA.solution : type_of% @OMA.S_mo_450112.main := by
-  refine ⟨(-3125 : ℚ[X])*X^32 + (3125 : ℚ[X])*X^28 + (-4375 : ℚ[X])*X^24 + (2750 : ℚ[X])*X^20 + (-2025 : ℚ[X])*X^16 + (851 : ℚ[X])*X^12 + (-405 : ℚ[X])*X^8 + (110 : ℚ[X])*X^4 + (-35 : ℚ[X])*X^0, ?_⟩
+  refine ⟨-35 + 110 * X ^ 4 - 405 * X ^ 8 + 851 * X ^ 12 - 2025 * X ^ 16 + 2750 * X ^ 20
+    - 4375 * X ^ 24 + 3125 * X ^ 28 - 3125 * X ^ 32, ?_⟩
   unfold OMA.S_mo_450112.approximation
   ring

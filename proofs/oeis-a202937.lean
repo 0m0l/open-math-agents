@@ -350,8 +350,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · interval_cases n <;> simp_all
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
     have hr := recurrence (q + 11) (by omega)
-    simp only [show q + 11 - 1 = q + 10 by omega, show q + 11 - 2 = q + 9 by omega, show q + 11 - 3 = q + 8 by omega, show q + 11 - 4 = q + 7 by omega, show q + 11 - 5 = q + 6 by omega, show q + 11 - 6 = q + 5 by omega, show q + 11 - 7 = q + 4 by omega, show q + 11 - 8 = q + 3 by omega, show q + 11 - 9 = q + 2 by omega, show q + 11 - 10 = q + 1 by omega] at hr ⊢
-    simp only [show ¬ q + 1 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 3 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 6 = 0 by omega, show ¬ q + 7 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 9 = 0 by omega, show ¬ q + 10 = 0 by omega, show ¬ q + 11 = 0 by omega, show 1 ≤ q + 11 by omega, show 2 ≤ q + 11 by omega, show 3 ≤ q + 11 by omega, show 4 ≤ q + 11 by omega, show 5 ≤ q + 11 by omega, show 6 ≤ q + 11 by omega, show 7 ≤ q + 11 by omega, show 8 ≤ q + 11 by omega, show 9 ≤ q + 11 by omega, show 10 ≤ q + 11 by omega, show ¬ q + 11 = 0 by omega, show ¬ q + 11 = 1 by omega, show ¬ q + 11 = 2 by omega, show ¬ q + 11 = 3 by omega, show ¬ q + 11 = 4 by omega, show ¬ q + 11 = 5 by omega, show ¬ q + 11 = 6 by omega, show ¬ q + 11 = 7 by omega, show ¬ q + 11 = 8 by omega, show ¬ q + 11 = 9 by omega, show ¬ q + 11 = 10 by omega, if_true, if_false]
+    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at hr ⊢
+    simp (disch := omega) only [if_pos, if_neg]
     rw [hr]
     ring
 

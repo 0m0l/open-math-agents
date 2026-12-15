@@ -1,99 +1,70 @@
 import OMAStatements.S_mo_256412
-import Mathlib
+import Mathlib.RingTheory.PrincipalIdealDomain
+
+open Polynomial OMA.S_mo_256412
+
+/-- The images of the filtration slices intersected with a fixed target slice form
+an ascending chain in that target slice. -/
+private theorem uniformLift (K M : Type) [Ring K] [AddCommGroup M] [Module K M]
+    (F : ℕ → Submodule K M) (hmono : Monotone F) (hexh : ∀ x : M, ∃ i, x ∈ F i)
+    (hnoeth : ∀ i, IsNoetherian K (F i)) (φ : M →ₗ[K] M) (i : ℕ) :
+    ∃ j, ∀ m ∈ F i, (∃ x, φ x = m) → ∃ x ∈ F j, φ x = m := by
+  let G : ℕ →o Submodule K (F i) :=
+    ⟨fun n => ((F n).map φ).comap (F i).subtype,
+      fun _ _ h => Submodule.comap_mono (Submodule.map_mono (hmono h))⟩
+  obtain ⟨j, hj⟩ := monotone_stabilizes_iff_noetherian.mpr (hnoeth i) G
+  refine ⟨j, ?_⟩
+  rintro m hm ⟨x, rfl⟩
+  obtain ⟨n, hn⟩ := hexh x
+  have hx : (⟨φ x, hm⟩ : F i) ∈ G (max j n) :=
+    ⟨x, hmono (le_max_right j n) hn, rfl⟩
+  rw [← hj _ (le_max_left j n)] at hx
+  exact hx
+
+/-- Bound the outer degree and the inner degree of the outer constant coefficient. -/
+private def planeFiltration (n : ℕ) : Submodule ℚ PlaneRing where
+  carrier := {p | p.natDegree ≤ n ∧ (p.coeff 0).natDegree ≤ n}
+  zero_mem' := by simp
+  add_mem' := by
+    rintro p q ⟨hp, hp₀⟩ ⟨hq, hq₀⟩
+    exact ⟨natDegree_add_le_of_degree_le hp hq,
+      coeff_add p q 0 ▸ natDegree_add_le_of_degree_le hp₀ hq₀⟩
+  smul_mem' := by
+    rintro a p ⟨hp, hp₀⟩
+    exact ⟨(natDegree_smul_le a p).trans hp,
+      coeff_smul a p 0 ▸ (natDegree_smul_le a (p.coeff 0)).trans hp₀⟩
+
+private theorem mem_planeFiltration {n : ℕ} {p : PlaneRing} :
+    p ∈ planeFiltration n ↔ p.natDegree ≤ n ∧ (p.coeff 0).natDegree ≤ n := Iff.rfl
 
 theorem OMA.solution : type_of% @OMA.S_mo_256412.main := by
-  refine ⟨?_, ?_⟩
-  · intro K M _ _ _ F hF hex hN φ i
-    let N : Submodule K (F i) := (LinearMap.range φ).comap (F i).subtype
-    obtain ⟨s, hs⟩ := (isNoetherian_def.mp (hN i)) N
-    have hpre : ∀ g : F i, g ∈ N → ∃ j, ∃ x ∈ F j, φ x = (g : M) := by
-      intro g hg
-      obtain ⟨x, hx⟩ := hg
-      obtain ⟨j, hj⟩ := hex x
-      exact ⟨j, x, hj, hx⟩
-    classical
-    choose! J X hJX using hpre
-    refine ⟨s.sup J, ?_⟩
-    let P : Submodule K (F i) := ((F (s.sup J)).map φ).comap (F i).subtype
-    have hNP : N ≤ P := by
-      rw [← hs, Submodule.span_le]
-      intro g hg
-      have hgN : g ∈ N := by rw [← hs]; exact Submodule.subset_span hg
-      obtain ⟨hx, hφ⟩ := hJX g hgN
-      exact ⟨X g, hF (Finset.le_sup hg) hx, hφ⟩
-    intro m hm hmr
-    have : (⟨m, hm⟩ : F i) ∈ N := hmr
-    obtain ⟨x, hx, hφ⟩ := hNP this
-    exact ⟨x, hx, hφ⟩
-  · refine ⟨inferInstance, inferInstance, ?_⟩
-    let c0 : Polynomial (Polynomial ℚ) →ₗ[ℚ] Polynomial ℚ :=
-      (Polynomial.lcoeff (Polynomial ℚ) 0).restrictScalars ℚ
-    let F : ℕ → Submodule ℚ (Polynomial (Polynomial ℚ)) := fun i =>
-      if i = 0 then Submodule.span ℚ {1} else (Polynomial.degreeLE ℚ (i : WithBot ℕ)).comap c0
-    have hF0 : ∀ x, x ∈ F 0 ↔ ∃ c : ℚ, x = Polynomial.C (Polynomial.C c) := by
-      intro x
-      show x ∈ Submodule.span ℚ {1} ↔ _
-      rw [Submodule.mem_span_singleton]
-      constructor
-      · rintro ⟨a, rfl⟩
-        exact ⟨a, by rw [Algebra.smul_def, mul_one, Polynomial.algebraMap_apply, Polynomial.algebraMap_eq]⟩
-      · rintro ⟨c, rfl⟩
-        exact ⟨c, by rw [Algebra.smul_def, mul_one, Polynomial.algebraMap_apply, Polynomial.algebraMap_eq]⟩
-    have hFi : ∀ i, i ≠ 0 → ∀ x, x ∈ F i ↔ (x.coeff 0).degree ≤ i := by
-      intro i hi x
-      simp only [F, if_neg hi, Submodule.mem_comap, Polynomial.mem_degreeLE]
-      rfl
-    have h0sub : ∀ i x, x ∈ F 0 → x ∈ F i := by
-      intro i x hx
-      rcases Nat.eq_zero_or_pos i with rfl | hi
-      · exact hx
-      obtain ⟨c, rfl⟩ := (hF0 x).1 hx
-      rw [hFi i hi.ne']
-      simp only [Polynomial.coeff_C_zero]
-      exact (Polynomial.degree_C_le).trans (by exact_mod_cast Nat.zero_le i)
-    refine ⟨F, ?_, ?_, hF0, ?_, ?_⟩
-    · intro i j hij x hx
-      rcases Nat.eq_zero_or_pos i with rfl | hi
-      · exact h0sub j x hx
-      rw [hFi i hi.ne'] at hx
-      rw [hFi j (by omega)]
-      exact hx.trans (by exact_mod_cast hij)
-    · intro x
-      refine ⟨(x.coeff 0).natDegree + 1, ?_⟩
-      rw [hFi _ (by omega)]
-      exact (Polynomial.degree_le_natDegree).trans (by exact_mod_cast Nat.le_succ _)
-    · intro i j x hx y hy
-      rcases Nat.eq_zero_or_pos i with rfl | hi
-      · obtain ⟨c, rfl⟩ := (hF0 x).1 hx
-        rw [zero_add]
-        have : Polynomial.C (Polynomial.C c) * y = c • y := by
-          rw [Algebra.smul_def, Polynomial.algebraMap_apply, Polynomial.algebraMap_eq]
-        rw [this]; exact (F j).smul_mem c hy
-      rcases Nat.eq_zero_or_pos j with rfl | hj
-      · obtain ⟨c, rfl⟩ := (hF0 y).1 hy
-        rw [add_zero]
-        have : x * Polynomial.C (Polynomial.C c) = c • x := by
-          rw [mul_comm]; rw [Algebra.smul_def, Polynomial.algebraMap_apply, Polynomial.algebraMap_eq]
-        rw [this]; exact (F i).smul_mem c hx
-      rw [hFi i hi.ne'] at hx
-      rw [hFi j hj.ne'] at hy
-      rw [hFi (i+j) (by omega), Polynomial.mul_coeff_zero]
-      refine (Polynomial.degree_mul_le _ _).trans ?_
-      have := add_le_add hx hy
-      exact this.trans (by push_cast; exact le_rfl)
-    · intro j
-      refine ⟨Polynomial.X * Polynomial.C (Polynomial.X ^ (j+1)), ?_, ⟨_, rfl⟩, ?_⟩
-      · rw [hFi 1 one_ne_zero]
-        simp
-      · intro x hx hX
-        have hx' : x = Polynomial.C (Polynomial.X ^ (j+1)) :=
-          mul_left_cancel₀ Polynomial.X_ne_zero hX
-        subst hx'
-        rcases Nat.eq_zero_or_pos j with rfl | hj
-        · obtain ⟨c, hc⟩ := (hF0 _).1 hx
-          have := congrArg (fun q : Polynomial (Polynomial ℚ) => (q.coeff 0).natDegree) hc
-          simp only [Polynomial.coeff_C_zero, Polynomial.natDegree_X_pow, Polynomial.natDegree_C] at this
-          omega
-        · rw [hFi j hj.ne'] at hx
-          simp only [Polynomial.coeff_C_zero, Polynomial.degree_X_pow] at hx
-          exact absurd hx (by exact_mod_cast (show ¬ (j+1 ≤ j) by omega))
+  refine ⟨uniformLift, inferInstance, inferInstance, planeFiltration, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i j hij p hp
+    obtain ⟨hp, hp₀⟩ := mem_planeFiltration.mp hp
+    exact mem_planeFiltration.mpr ⟨hp.trans hij, hp₀.trans hij⟩
+  · intro p
+    exact ⟨max p.natDegree (p.coeff 0).natDegree,
+      mem_planeFiltration.mpr ⟨le_max_left _ _, le_max_right _ _⟩⟩
+  · intro p
+    rw [mem_planeFiltration]
+    constructor
+    · rintro ⟨hp, hp₀⟩
+      exact ⟨(p.coeff 0).coeff 0,
+        (eq_C_of_natDegree_le_zero hp).trans (congrArg C (eq_C_of_natDegree_le_zero hp₀))⟩
+    · rintro ⟨c, rfl⟩
+      simp
+  · intro i j p hp q hq
+    obtain ⟨hp, hp₀⟩ := mem_planeFiltration.mp hp
+    obtain ⟨hq, hq₀⟩ := mem_planeFiltration.mp hq
+    exact mem_planeFiltration.mpr ⟨natDegree_mul_le_of_le hp hq,
+      mul_coeff_zero p q ▸ natDegree_mul_le_of_le hp₀ hq₀⟩
+  · intro j
+    let p : PlaneRing := C ((X : Polynomial ℚ) ^ (j + 1))
+    refine ⟨X * p, mem_planeFiltration.mpr ⟨?_, ?_⟩, ⟨p, rfl⟩, ?_⟩
+    · exact natDegree_mul_le_of_le natDegree_X_le (show p.natDegree ≤ 0 by simp [p])
+    · simp
+    · intro q hq heq
+      have hqp : q = p := mul_left_cancel₀ X_ne_zero heq
+      have hp₀ := (mem_planeFiltration.mp (hqp ▸ hq)).2
+      have : j + 1 ≤ j := by simpa only [p, coeff_C_zero, natDegree_X_pow] using hp₀
+      exact (Nat.not_succ_le_self j) this

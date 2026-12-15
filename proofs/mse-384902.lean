@@ -4,54 +4,32 @@ namespace MSE384902Aux
 
 open Polynomial
 
+private def degreeTwoTerms {G : Type*} [Add G] [Zero G] (a b : G) : List G :=
+  [0, a, b, a + a, a + b, b + b]
+
 theorem grp_contra {G : Type*} [CommRing G] (a b : G)
     (h1 : a ≠ 0) (h2 : b ≠ 0) (h3 : a + a ≠ 0) (h4 : a + b ≠ 0) (h5 : b + b ≠ 0)
     (h6 : a ≠ b) (h7 : a ≠ b + b) (h8 : b ≠ a + a)
-    (k1 : a + (a + a) = 0 ∨ a + (a + a) = a ∨ a + (a + a) = b ∨ a + (a + a) = a + a ∨
-      a + (a + a) = a + b ∨ a + (a + a) = b + b)
-    (k2 : (a + a) + b = 0 ∨ (a + a) + b = a ∨ (a + a) + b = b ∨ (a + a) + b = a + a ∨
-      (a + a) + b = a + b ∨ (a + a) + b = b + b)
-    (k3 : a + (b + b) = 0 ∨ a + (b + b) = a ∨ a + (b + b) = b ∨ a + (b + b) = a + a ∨
-      a + (b + b) = a + b ∨ a + (b + b) = b + b)
-    (k4 : b + (b + b) = 0 ∨ b + (b + b) = a ∨ b + (b + b) = b ∨ b + (b + b) = a + a ∨
-      b + (b + b) = a + b ∨ b + (b + b) = b + b) : False := by
-  rcases k1 with e|e|e|e|e|e
-  · rcases k2 with f|f|f|f|f|f
-    · exact h6 (by linear_combination e - f)
-    · exact h4 (by linear_combination f)
-    · exact h3 (by linear_combination f)
-    · exact h2 (by linear_combination f)
-    · exact h1 (by linear_combination f)
-    · exact h8 (by linear_combination -f)
-  · exact h3 (by linear_combination e)
-  · rcases k2 with f|f|f|f|f|f
-    · exact h7 (by linear_combination e - f)
-    · exact h4 (by linear_combination f)
-    · exact h3 (by linear_combination f)
-    · exact h2 (by linear_combination f)
-    · exact h1 (by linear_combination f)
-    · exact h8 (by linear_combination -f)
-  · exact h1 (by linear_combination e)
-  · exact h8 (by linear_combination -e)
-  · rcases k4 with g|g|g|g|g|g
-    · rcases k3 with f|f|f|f|f|f
-      · exact h6 (by linear_combination f - g)
-      · exact h5 (by linear_combination f)
-      · exact h4 (by linear_combination f)
-      · exact h7 (by linear_combination -f)
-      · exact h2 (by linear_combination f)
-      · exact h1 (by linear_combination f)
-    · rcases k3 with f|f|f|f|f|f
-      · exact h8 (by linear_combination g - f)
-      · exact h5 (by linear_combination f)
-      · exact h4 (by linear_combination f)
-      · exact h7 (by linear_combination -f)
-      · exact h2 (by linear_combination f)
-      · exact h1 (by linear_combination f)
-    · exact h5 (by linear_combination g)
-    · exact h4 (by linear_combination e + g)
-    · exact h7 (by linear_combination -g)
-    · exact h2 (by linear_combination g)
+    (haab : a + a + b ∈ degreeTwoTerms a b)
+    (habb : a + (b + b) ∈ degreeTwoTerms a b) : False := by
+  simp [degreeTwoTerms] at haab habb
+  have aab : a + a + b = 0 := by
+    rcases haab with h | h | h | h | h | h
+    · exact h
+    · exact (h4 (by linear_combination h)).elim
+    · exact (h3 (by linear_combination h)).elim
+    · exact (h2 (by linear_combination h)).elim
+    · exact (h1 (by linear_combination h)).elim
+    · exact (h8 (by linear_combination -h)).elim
+  have abb : a + (b + b) = 0 := by
+    rcases habb with h | h | h | h | h | h
+    · exact h
+    · exact (h5 (by linear_combination h)).elim
+    · exact (h4 (by linear_combination h)).elim
+    · exact (h7 (by linear_combination -h)).elim
+    · exact (h2 (by linear_combination h)).elim
+    · exact (h1 (by linear_combination h)).elim
+  exact h6 (by linear_combination aab - abb)
 
 theorem comb (F D : Finset ℕ) (hcard : F.card ≤ 6) (h0 : 0 ∈ F)
     (htriple : ∀ e ∈ F, ∀ f ∈ F, ∀ g ∈ F, 0 < e → 0 < f → 0 < g → e + f + g ∉ F)
@@ -153,17 +131,6 @@ theorem apery_rep (E : Set ℕ) (N : ℕ) (hN : 0 < N) :
     · obtain ⟨z, hz, j, hj⟩ := ih (e - N) (by omega) h.2
       exact ⟨z, hz, j + 1, by rw [Nat.mul_succ]; omega⟩
     · exact ⟨e, ⟨he, h⟩, 0, by simp⟩
-
-theorem six_cast {N : ℕ} (a b z : ℕ) (s : ZMod N) (hs : s = (z : ZMod N))
-    (hz : z = 0 ∨ z = a ∨ z = b ∨ z = a + a ∨ z = a + b ∨ z = b + b) :
-    s = 0 ∨ s = a ∨ s = b ∨ s = a + a ∨ s = a + b ∨ s = b + b := by
-  rcases hz with h|h|h|h|h|h <;> subst h
-  · left; simpa using hs
-  · right; left; simpa using hs
-  · right; right; left; simpa using hs
-  · right; right; right; left; simpa using hs
-  · right; right; right; right; left; simpa using hs
-  · right; right; right; right; right; simpa using hs
 
 theorem Vmul_abs {k Q : Type*} [Field k] [CommRing Q] [Algebra k Q] (E : Set ℕ) (N : ℕ)
     (Eadd : ∀ x ∈ E, ∀ y ∈ E, x + y ∈ E) (T : ℕ → Q)
@@ -390,10 +357,12 @@ theorem core {k Q : Type*} [Field k] [CommRing Q] [Algebra k Q] [FiniteDimension
   have ne : ∀ x ∈ F, ∀ y ∈ F, x ≠ y → ((x : ℕ) : ZMod N) ≠ (y : ZMod N) :=
     fun x hx y hy hxy h => hxy (res_inj x hx y hy h)
   have six : ∀ x ∈ F, ∀ y ∈ F, ∀ s : ZMod N, s = ((x + y : ℕ) : ZMod N) →
-      (s = 0 ∨ s = a ∨ s = b ∨ s = a + a ∨ s = a + b ∨ s = b + b) := by
+      s ∈ degreeTwoTerms (a : ZMod N) (b : ZMod N) := by
     intro x hx y hy s hs
     obtain ⟨z, hz, hz'⟩ := clos x hx y hy
-    exact six_cast a b z s (hs.trans hz') (hall z hz)
+    rw [hs.trans hz']
+    rcases hall z hz with rfl | rfl | rfl | rfl | rfl | rfl <;>
+      simp [degreeTwoTerms, Nat.cast_add]
   apply grp_contra (a : ZMod N) (b : ZMod N)
   · simpa using ne a ha 0 h0F (by omega)
   · simpa using ne b hb 0 h0F (by omega)
@@ -403,10 +372,8 @@ theorem core {k Q : Type*} [Field k] [CommRing Q] [Algebra k Q] [FiniteDimension
   · exact ne a ha b hb hab'
   · simpa using ne a ha (b + b) hbb habb
   · simpa using ne b hb (a + a) haa hbaa
-  · exact six a ha (a + a) haa _ (by push_cast; ring)
   · exact six (a + a) haa b hb _ (by push_cast; ring)
   · exact six a ha (b + b) hbb _ (by push_cast; ring)
-  · exact six b hb (b + b) hbb _ (by push_cast; ring)
 
 theorem support_mem {k : Type} [Field k] {S : Set ℕ} (p : k[X])
     (hp : p ∈ OMA.S_mse_384902.monomialSubalgebra k S) :
@@ -548,17 +515,18 @@ theorem Tq_ind {k : Type} [Field k] {S : Set ℕ} {N : ℕ}
       ∑ i ∈ s, algebraMap k (Qt k S N hN) (g i) * Tq k S N hN i = 0 → ∀ i ∈ s, g i = 0 := by
   classical
   intro s g hsum i hi
-  have hz : Ideal.Quotient.mk (Ideal.span {(⟨(X : k[X]) ^ N, hN⟩ : OMA.S_mse_384902.monomialSubalgebra k S)})
-      (∑ e ∈ s, algebraMap k (OMA.S_mse_384902.monomialSubalgebra k S) (g e) *
-        (⟨(X : k[X]) ^ (e : ℕ), X_pow_mem e.2.1⟩ : OMA.S_mse_384902.monomialSubalgebra k S)) = 0 := by
+  let polynomial : OMA.S_mse_384902.monomialSubalgebra k S :=
+    ∑ e ∈ s, algebraMap k _ (g e) * ⟨(X : k[X]) ^ (e : ℕ), X_pow_mem e.2.1⟩
+  have hz : Ideal.Quotient.mk (Ideal.span {(⟨(X : k[X]) ^ N, hN⟩ :
+      OMA.S_mse_384902.monomialSubalgebra k S)}) polynomial = 0 := by
     refine Eq.trans ?_ hsum
+    dsimp [polynomial]
     rw [map_sum]
     refine Finset.sum_congr rfl (fun e _ => ?_)
     rw [map_mul, Ideal.Quotient.mk_algebraMap, Tq_def hN e e.2.1]
   rw [Ideal.Quotient.eq_zero_iff_mem] at hz
-  have hc : (((∑ e ∈ s, algebraMap k (OMA.S_mse_384902.monomialSubalgebra k S) (g e) *
-      (⟨(X : k[X]) ^ (e : ℕ), X_pow_mem e.2.1⟩ : OMA.S_mse_384902.monomialSubalgebra k S)) :
-      OMA.S_mse_384902.monomialSubalgebra k S) : k[X]).coeff (i : ℕ) = g i := by
+  have hc : (polynomial : k[X]).coeff (i : ℕ) = g i := by
+    dsimp [polynomial]
     rw [AddSubmonoidClass.coe_finsetSum, Polynomial.finsetSum_coeff]
     rw [Finset.sum_eq_single i]
     · simp [Polynomial.algebraMap_eq, coeff_C_mul, coeff_X_pow]
@@ -581,13 +549,10 @@ theorem not_monomial_of {k : Type} [Field k] (A : Type) [CommRing A] [Algebra k 
   refine core (k := k) (Q := A) (AddSubmonoid.closure S : Set ℕ) N (zero_mem _)
     (fun x hx y hy => add_mem hx hy) EN (fun e => φ.symm (Tq k S N hN e)) ?_ ?_ ?_ ?_ ?_
     hdim h3 h4
-  · show φ.symm (Tq k S N hN 0) = 1
-    rw [Tq_one hN, map_one]
+  · rw [Tq_one hN, map_one]
   · intro e he f hf
-    show φ.symm (Tq k S N hN e) * φ.symm (Tq k S N hN f) = φ.symm (Tq k S N hN (e + f))
     rw [← map_mul, Tq_mul hN e he f hf]
   · intro e he h1 h2
-    show φ.symm (Tq k S N hN e) = 0
     rw [Tq_zero hN e he h1 h2, map_zero]
   · intro a
     have h := Tq_adj hN (φ a)

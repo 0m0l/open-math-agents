@@ -95,10 +95,7 @@ theorem rec_all : ∀ k t a b, InR t a b → extensions 8 (k + 8) t a b = 88 * e
     simpa using h3
   | succ k ih =>
     intro t a b hr
-    simp only [show k + 1 + 8 = (k + 8) + 1 by omega, show k + 1 + 7 = (k + 7) + 1 by omega,
-      show k + 1 + 6 = (k + 6) + 1 by omega, show k + 1 + 5 = (k + 5) + 1 by omega,
-      show k + 1 + 4 = (k + 4) + 1 by omega, show k + 1 + 3 = (k + 3) + 1 by omega,
-      show k + 1 + 2 = (k + 2) + 1 by omega, ext_succ]
+    simp (disch := omega) only [ext_succ, if_pos, if_neg]
     rw [S_congr _ _ ih t a b hr]
     have := S_lin (extensions 8 (k + 7)) (extensions 8 (k + 6)) (extensions 8 (k + 5))
       (extensions 8 (k + 4)) (extensions 8 (k + 3)) (extensions 8 (k + 2))
@@ -145,10 +142,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a198908.main := by
     have r := rec_all k 0 0 1 ⟨by norm_num, by norm_num, by norm_num⟩
     have hz : numerator (k + 9) = 0 := by
       unfold numerator
-      simp only [show k + 9 ≠ 1 by omega, show k + 9 ≠ 2 by omega, show k + 9 ≠ 3 by omega, show k + 9 ≠ 4 by omega, show k + 9 ≠ 5 by omega, show k + 9 ≠ 6 by omega, if_false]
+      simp (disch := omega) only [if_pos, if_neg]
     rw [hz]
-    simp only [delayed, show 0 ≤ k + 9 by omega, show 1 ≤ k + 9 by omega, show 2 ≤ k + 9 by omega, show 3 ≤ k + 9 by omega, show 4 ≤ k + 9 by omega, show 5 ≤ k + 9 by omega, show 6 ≤ k + 9 by omega, if_true,
-      show k + 9 - 0 = (k + 8) + 1 by omega, show k + 9 - 1 = (k + 7) + 1 by omega, show k + 9 - 2 = (k + 6) + 1 by omega, show k + 9 - 3 = (k + 5) + 1 by omega, show k + 9 - 4 = (k + 4) + 1 by omega, show k + 9 - 5 = (k + 3) + 1 by omega, show k + 9 - 6 = (k + 2) + 1 by omega]
+    simp (disch := omega) only [delayed, show k + 9 - 0 = (k + 8) + 1 by omega, show k + 9 - 1 = (k + 7) + 1 by omega, show k + 9 - 2 = (k + 6) + 1 by omega, show k + 9 - 3 = (k + 5) + 1 by omega, show k + 9 - 4 = (k + 4) + 1 by omega, show k + 9 - 5 = (k + 3) + 1 by omega, show k + 9 - 6 = (k + 2) + 1 by omega, if_pos, if_neg]
     have e : ∀ j, OMA.S_oeis_a198908.sequence (j + 1) = extensions 8 j 0 0 1 := fun j => rfl
     simp only [e]
     linarith

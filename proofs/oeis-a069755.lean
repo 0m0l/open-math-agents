@@ -1,239 +1,169 @@
 import OMAStatements.S_oeis_a069755
 
+/-!
+A069755. The Frobenius formula and the semigroup theory behind it are known
+(Robles-Pérez and Rosales, arXiv:1706.04378, Prop. 6 and Cor. 28).
+The previous formal proof (#35150) glued a scaled pair to the third coin.
+Here we index the least payable amounts modulo the *middle* coin by two
+ordinary remainders. This yields the entire membership test and gap symmetry.
+
+For example, with 10, 15, 21 the middle coin is 5 * 3. The counts of tens
+and of twenty-ones must be m % 3 and m % 5 respectively, up to multiples
+of 3 and 5. Pay these minima first. The balance is a multiple of 15.
+-/
+
+namespace MiddleCoin
+
+variable {a b x z : ℕ}
+
+/-- The cheapest payment in m's residue class modulo the middle coin ab. -/
+def baseCost (a b x z m : ℕ) := x * (m % b) + z * (m % a)
+
+-- The outer coins behave like 1 and 0 modulo b, and vice versa modulo a.
+lemma digit (hz : b ∣ z) (h : x + z ≡ 1 [MOD a * b]) : x ≡ 1 [MOD b] := by
+  have := h.of_dvd (Nat.dvd_mul_left b a)
+  simpa [Nat.ModEq, Nat.add_mod, Nat.mod_eq_zero_of_dvd hz] using this
+
+lemma sameClass (hx : a ∣ x) (hz : b ∣ z) (h : x + z ≡ 1 [MOD a * b]) (m : ℕ) :
+    baseCost a b x z m ≡ m [MOD a * b] := by
+  have u := ((Nat.mod_modEq m b).mul_left' x).of_dvd (Nat.mul_dvd_mul_right hx b)
+  have v := ((Nat.mod_modEq m a).mul_left' z).of_dvd (Nat.mul_dvd_mul_right hz a)
+  rw [mul_comm b a] at v
+  exact (u.add v).trans (by simpa [add_mul] using h.mul_right m)
+
+/-- A decision rule for every amount. The balance is payable with middle coins. -/
+theorem payable (hx : a ∣ x) (hz : b ∣ z) (h : x + z ≡ 1 [MOD a * b]) (m : ℕ) :
+    m ∈ AddSubmonoid.closure ({x, a * b, z} : Set ℕ) ↔ baseCost a b x z m ≤ m := by
+  let S := AddSubmonoid.closure ({x, a * b, z} : Set ℕ)
+  constructor
+  · intro hm
+    induction hm using AddSubmonoid.closure_induction with
+    | mem n hn =>
+      have u := digit hz h
+      have v := digit hx (by rwa [add_comm, mul_comm] : z + x ≡ 1 [MOD b * a])
+      unfold Nat.ModEq at u v
+      rcases hn with rfl | rfl | rfl <;>
+        simp [baseCost, u, v, Nat.mod_eq_zero_of_dvd hx, Nat.mod_eq_zero_of_dvd hz]
+      all_goals exact mul_le_of_le_one_right (Nat.zero_le _) (Nat.mod_le _ _)
+    | zero => simp [baseCost]
+    | add i j _ _ hi hj =>
+      have subadd (d : ℕ) : (i + j) % d ≤ i % d + j % d := by rw [Nat.add_mod]; apply Nat.mod_le
+      unfold baseCost at *
+      linarith [Nat.mul_le_mul_left x (subadd b), Nat.mul_le_mul_left z (subadd a)]
+  · intro hm
+    obtain ⟨j, hj⟩ := (sameClass hx hz h m).dvd'
+    have coin (t k : ℕ) (ht : t ∈ ({x, a * b, z} : Set ℕ)) : t * k ∈ S := by
+      simpa [mul_comm] using S.nsmul_mem (AddSubmonoid.subset_closure ht) k
+    rw [show m = baseCost a b x z m + a * b * j by omega]
+    exact S.add_mem (S.add_mem (coin x _ (by simp)) (coin z _ (by simp))) (coin _ _ (by simp))
+
+-- At the far corner both digits are maximal. Subtracting ab preserves them.
+lemma topDigit {F : ℕ} (hb : 0 < b) (hz : b ∣ z) (h : x + z ≡ 1 [MOD a * b])
+    (e : F + a * b = x * (b - 1) + z * (a - 1)) : F % b = b - 1 := by
+  have t := ((digit hz h).mul_right (b - 1)).add
+    ((Nat.modEq_zero_iff_dvd.mpr hz).mul_right (a - 1))
+  rw [← e] at t
+  simpa [Nat.ModEq, Nat.add_mod, Nat.mod_eq_of_lt (show b - 1 < b by omega)] using t
+
+/-- Reflection m ↦ F - m on [0, F] pairs each payable amount with a gap. -/
+theorem lastGap {F : ℕ} (ha : 0 < a) (hb : 0 < b) (hx : a ∣ x) (hz : b ∣ z)
+    (h : x + z ≡ 1 [MOD a * b]) (e : F + a * b = x * (b - 1) + z * (a - 1)) :
+    FrobeniusNumber F {x, a * b, z} ∧
+    ∀ i j : ℕ, i + j = F → (i ∈ AddSubmonoid.closure ({x, a * b, z} : Set ℕ) ↔
+      j ∉ AddSubmonoid.closure ({x, a * b, z} : Set ℕ)) := by
+  have u := topDigit hb hz h e
+  have v := topDigit ha hx (by rwa [add_comm, mul_comm] : z + x ≡ 1 [MOD b * a])
+    (show F + b * a = z * (a - 1) + x * (b - 1) by rw [mul_comm b, e, add_comm])
+  have pos := Nat.mul_pos ha hb
+  have gap (m : ℕ) := (sameClass hx hz h m).le_of_lt_add
+  have pay := payable hx hz h
+  constructor
+  · rw [frobeniusNumber_iff]
+    constructor
+    · rw [pay, baseCost, u, v, ← e]
+      omega
+    -- A larger amount cannot be a whole middle coin below its base cost.
+    · intro m hm
+      rw [pay]
+      apply gap m
+      have bound : baseCost a b x z m ≤ F + a * b := by
+        rw [e, baseCost]
+        have := Nat.mod_lt m ha
+        have := Nat.mod_lt m hb
+        gcongr <;> omega
+      omega
+  · intro i j hij
+    -- Complementary digits add up to the maximum without a carry.
+    have noCarry (d : ℕ) (hd : 0 < d) (ht : F % d = d - 1) : i % d + j % d = d - 1 := by
+      have t := Nat.add_mod_add_ite i j d
+      rw [hij, ht] at t
+      have := Nat.mod_lt i hd
+      have := Nat.mod_lt j hd
+      split at t <;> omega
+    have sum : baseCost a b x z i + baseCost a b x z j = F + a * b := by
+      rw [e, ← noCarry b hb u, ← noCarry a ha v]
+      unfold baseCost
+      ring
+    rw [pay, pay]
+    have := gap i
+    omega
+
 open OMA.S_oeis_a069755
 
-/-- Coprimality from an explicit Bezout identity over the integers. -/
-theorem bc69_cop (a b : ℕ) (u v : ℤ) (h : u * (a : ℤ) + v * (b : ℤ) = 1) : Nat.Coprime a b :=
-  Nat.isCoprime_iff_coprime.mp ⟨u, v, h⟩
+-- Split the middle coin into the factors it shares with its neighbors.
+def leftFactor (n : ℕ) := if n % 2 = 0 then n + 1 else (n + 1) / 2
+def rightFactor (n : ℕ) := if n % 2 = 0 then (n + 2) / 2 else n + 2
 
-/-- Every element of the additive closure of three numbers is a combination of them. -/
-theorem bc69_mem3 (x y z w : ℕ) (hw : w ∈ AddSubmonoid.closure ({x, y, z} : Set ℕ)) :
-    ∃ a b c : ℕ, a * x + b * y + c * z = w := by
-  refine AddSubmonoid.closure_induction
-    (motive := fun w _ => ∃ a b c : ℕ, a * x + b * y + c * z = w) ?_ ?_ ?_ hw
-  · intro w hw
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hw
-    rcases hw with h | h | h
-    · exact ⟨1, 0, 0, by rw [h]; ring⟩
-    · exact ⟨0, 1, 0, by rw [h]; ring⟩
-    · exact ⟨0, 0, 1, by rw [h]; ring⟩
-  · exact ⟨0, 0, 0, by ring⟩
-  · intro u v _ _ hu hv
-    obtain ⟨a, b, c, hu⟩ := hu
-    obtain ⟨a', b', c', hv⟩ := hv
-    exact ⟨a + a', b + b', c + c', by rw [← hu, ← hv]; ring⟩
+lemma triangleData (n : ℕ) (hn : 2 ≤ n) :
+    let a := leftFactor n
+    let b := rightFactor n
+    0 < a ∧ 0 < b ∧ a ∣ T n ∧ b ∣ T (n + 2) ∧ T (n + 1) = a * b ∧
+    T n + T (n + 2) = 2 * (a * b) + 1 ∧
+    (f n).toNat + a * b = T n * (b - 1) + T (n + 2) * (a - 1) := by
+  have tri (i v : ℕ) (hv : i * (i + 1) = v * 2) : T i = v := by simp [T, hv]
+  obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k + 2 ∨ n = 2 * k + 3 := ⟨n / 2 - 1, by omega⟩
+  · have ha : leftFactor (2 * k + 2) = 2 * k + 3 := by unfold leftFactor; split <;> omega
+    have hb : rightFactor (2 * k + 2) = k + 2 := by unfold rightFactor; split <;> omega
+    dsimp only
+    rw [ha, hb, tri (2 * k + 2) ((2 * k + 3) * (k + 1)) (by ring),
+      tri (2 * k + 2 + 1) ((2 * k + 3) * (k + 2)) (by ring),
+      tri (2 * k + 2 + 2) ((k + 2) * (2 * k + 5)) (by ring)]
+    refine ⟨by omega, by omega, dvd_mul_right _ _, dvd_mul_right _ _, rfl, by ring, ?_⟩
+    norm_num [f, pow_add, pow_mul]
+    ring_nf
+    simp only [← Nat.cast_pow]
+    omega
+  · have ha : leftFactor (2 * k + 3) = k + 2 := by unfold leftFactor; split <;> omega
+    have hb : rightFactor (2 * k + 3) = 2 * k + 5 := by unfold rightFactor; split <;> omega
+    dsimp only
+    rw [ha, hb, tri (2 * k + 3) ((k + 2) * (2 * k + 3)) (by ring),
+      tri (2 * k + 3 + 1) ((k + 2) * (2 * k + 5)) (by ring),
+      tri (2 * k + 3 + 2) ((2 * k + 5) * (k + 3)) (by ring)]
+    refine ⟨by omega, by omega, dvd_mul_right _ _, dvd_mul_right _ _, rfl, by ring, ?_⟩
+    norm_num [f, pow_add, pow_mul]
+    ring_nf
+    simp only [← Nat.cast_pow]
+    omega
 
-/-- Gluing a two-generator semigroup with Frobenius number `F1`, scaled by `e + 1`,
-with one more generator `D` of that semigroup, coprime to `e + 1`. -/
-theorem bc69_glue (p q e D F1 : ℕ) (hF1 : FrobeniusNumber F1 {p, q})
-    (hD : D ∈ AddSubmonoid.closure ({p, q} : Set ℕ))
-    (hcop : Nat.Coprime (e + 1) D) :
-    FrobeniusNumber ((e + 1) * F1 + e * D) {(e + 1) * p, (e + 1) * q, D} := by
-  rw [frobeniusNumber_iff] at hF1 ⊢
-  obtain ⟨hF1n, hF1k⟩ := hF1
-  have pair_mem : ∀ a b : ℕ, a * p + b * q ∈ AddSubmonoid.closure ({p, q} : Set ℕ) := by
-    intro a b
-    refine (AddSubmonoid.mem_closure_pair p q _).mpr ⟨a, b, ?_⟩
-    simp only [smul_eq_mul]
-  constructor
-  · intro hmem
-    obtain ⟨a, b, c, h⟩ := bc69_mem3 _ _ _ _ hmem
-    have h2 : (e + 1) * (a * p + b * q) + (c + 1) * D = (e + 1) * (F1 + D) := by
-      zify at h ⊢
-      linear_combination h
-    have hdvd : (e + 1) ∣ (c + 1) * D := by
-      have h3 : (e + 1) ∣ (e + 1) * (a * p + b * q) + (c + 1) * D := by
-        rw [h2]
-        exact dvd_mul_right _ _
-      exact (Nat.dvd_add_right (dvd_mul_right _ _)).mp h3
-    obtain ⟨t, ht⟩ := hcop.dvd_of_dvd_mul_right hdvd
-    have h4 : a * p + b * q + t * D = F1 + D := by
-      have h5 : (e + 1) * (a * p + b * q + t * D) = (e + 1) * (F1 + D) := by
-        rw [← h2, ht]
-        ring
-      exact Nat.eq_of_mul_eq_mul_left (by omega) h5
-    have ht0 : t ≠ 0 := by
-      rintro rfl
-      rw [mul_zero] at ht
-      omega
-    obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
-    have h6 : a * p + b * q + s * D = F1 := by
-      have h7 : (s + 1) * D = s * D + D := by ring
-      omega
-    apply hF1n
-    rw [← h6]
-    have hs : s • D ∈ AddSubmonoid.closure ({p, q} : Set ℕ) := nsmul_mem hD s
-    rw [smul_eq_mul] at hs
-    exact add_mem (pair_mem a b) hs
-  · intro k hk
-    obtain ⟨c, hc, hcm⟩ := Nat.exists_mul_mod_eq_of_coprime k hcop.symm (by omega : e + 1 ≠ 0)
-    have hcD : D * c ≤ e * D := by
-      rw [mul_comm D c]
-      exact Nat.mul_le_mul_right D (by omega)
-    have hle : D * c ≤ k := by omega
-    have hcm' : D * c ≡ k [MOD e + 1] := hcm
-    obtain ⟨y, hy⟩ := (Nat.modEq_iff_dvd' hle).mp hcm'
-    have hk2 : k = (e + 1) * y + D * c := by omega
-    have hy2 : F1 < y := by
-      by_contra hcon
-      have h8 : (e + 1) * y ≤ (e + 1) * F1 := Nat.mul_le_mul_left _ (not_lt.mp hcon)
-      omega
-    obtain ⟨a, b, hab⟩ := (AddSubmonoid.mem_closure_pair p q y).mp (hF1k y hy2)
-    have m1 : (e + 1) * p ∈ AddSubmonoid.closure ({(e + 1) * p, (e + 1) * q, D} : Set ℕ) :=
-      AddSubmonoid.subset_closure (by simp)
-    have m2 : (e + 1) * q ∈ AddSubmonoid.closure ({(e + 1) * p, (e + 1) * q, D} : Set ℕ) :=
-      AddSubmonoid.subset_closure (by simp)
-    have m3 : D ∈ AddSubmonoid.closure ({(e + 1) * p, (e + 1) * q, D} : Set ℕ) :=
-      AddSubmonoid.subset_closure (by simp)
-    have key : k = a • ((e + 1) * p) + b • ((e + 1) * q) + c • D := by
-      rw [hk2, ← hab]
-      simp only [smul_eq_mul]
-      ring
-    rw [key]
-    exact add_mem (add_mem (nsmul_mem m1 a) (nsmul_mem m2 b)) (nsmul_mem m3 c)
+/-- The formula, a payment algorithm and the symmetry of the full gap set. -/
+theorem triangular (n : ℕ) (hn : 2 ≤ n) :
+    let C : Set ℕ := {T n, T (n + 1), T (n + 2)}
+    FrobeniusNumber (f n).toNat C ∧
+    (∀ m, m ∈ AddSubmonoid.closure C ↔
+      baseCost (leftFactor n) (rightFactor n) (T n) (T (n + 2)) m ≤ m) ∧
+    (∀ i j : ℕ, i + j = (f n).toNat →
+      (i ∈ AddSubmonoid.closure C ↔ j ∉ AddSubmonoid.closure C)) := by
+  obtain ⟨ha, hb, hx, hz, mid, step, corner⟩ := triangleData n hn
+  have h : T n + T (n + 2) ≡ 1 [MOD leftFactor n * rightFactor n] := by
+    rw [step]
+    simp [Nat.ModEq, Nat.add_mod]
+  obtain ⟨hf, hs⟩ := lastGap ha hb hx hz h corner
+  dsimp only
+  rw [mid]
+  exact ⟨hf, payable hx hz h, hs⟩
 
-/-- Evaluating `f` from an exact multiple of eight. -/
-theorem bc69_fval (n : ℕ) (F : ℤ)
-    (h : -14 + 6 * (-1 : ℤ) ^ n + (3 + 9 * (-1 : ℤ) ^ n) * (n : ℤ) +
-      3 * (5 + (-1 : ℤ) ^ n) * (n : ℤ) ^ 2 + 6 * (n : ℤ) ^ 3 = 8 * F) :
-    f n = F := by
-  have h2 : f n = (8 * F) / 8 := by
-    unfold OMA.S_oeis_a069755.f
-    exact congrArg (fun x : ℤ => x / 8) h
-  rw [h2]
-  exact Int.mul_ediv_cancel_left F (by norm_num)
-
-/-- The case `n = 2`: the semigroup generated by `3, 6, 10`. -/
-theorem bc69_two :
-    FrobeniusNumber (f (2 * 1)).toNat {T (2 * 1), T (2 * 1 + 1), T (2 * 1 + 2)} := by
-  have h1 : (f (2 * 1)).toNat = 3 * 10 - 3 - 10 := by
-    rw [bc69_fval (2 * 1) 17 (by norm_num)]
-    first
-      | rfl
-      | decide
-      | norm_num
-  have h2 : T (2 * 1) = 3 := by rfl
-  have h3 : T (2 * 1 + 1) = 6 := by rfl
-  have h4 : T (2 * 1 + 2) = 10 := by rfl
-  rw [h1, h2, h3, h4]
-  have hc : AddSubmonoid.closure ({3, 6, 10} : Set ℕ) =
-      AddSubmonoid.closure ({3, 10} : Set ℕ) := by
-    apply le_antisymm
-    · rw [AddSubmonoid.closure_le]
-      intro x hx
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
-      have h3m : (3 : ℕ) ∈ AddSubmonoid.closure ({3, 10} : Set ℕ) :=
-        AddSubmonoid.subset_closure (by simp)
-      have h10m : (10 : ℕ) ∈ AddSubmonoid.closure ({3, 10} : Set ℕ) :=
-        AddSubmonoid.subset_closure (by simp)
-      have h6m : (6 : ℕ) ∈ AddSubmonoid.closure ({3, 10} : Set ℕ) := by
-        have h := nsmul_mem h3m 2
-        rw [smul_eq_mul] at h
-        exact h
-      rcases hx with h | h | h
-      · rw [h]; exact h3m
-      · rw [h]; exact h6m
-      · rw [h]; exact h10m
-    · apply AddSubmonoid.closure_mono
-      intro x hx
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx ⊢
-      omega
-  have hp := frobeniusNumber_pair (m := 3) (n := 10) (bc69_cop 3 10 (-3) 1 (by norm_num))
-    (by norm_num) (by norm_num)
-  rw [frobeniusNumber_iff] at hp ⊢
-  rw [hc]
-  exact hp
-
-/-- Even `n = 2 (j + 2)`: glue `(2j+5) * <j+2, j+3>` with `(j+3)(2j+7)`. -/
-theorem bc69_even (j : ℕ) :
-    FrobeniusNumber (f (2 * (j + 2))).toNat
-      {T (2 * (j + 2)), T (2 * (j + 2) + 1), T (2 * (j + 2) + 2)} := by
-  have hT0 : T (2 * (j + 2)) = (2 * j + 4 + 1) * (j + 2) := by
-    unfold OMA.S_oeis_a069755.T
-    exact Nat.div_eq_of_eq_mul_left (by norm_num) (by ring)
-  have hT1 : T (2 * (j + 2) + 1) = (2 * j + 4 + 1) * (j + 3) := by
-    unfold OMA.S_oeis_a069755.T
-    exact Nat.div_eq_of_eq_mul_left (by norm_num) (by ring)
-  have hT2 : T (2 * (j + 2) + 2) = (j + 3) * (2 * j + 7) := by
-    unfold OMA.S_oeis_a069755.T
-    exact Nat.div_eq_of_eq_mul_left (by norm_num) (by ring)
-  have hneg : (-1 : ℤ) ^ (2 * (j + 2)) = 1 := by
-    rw [pow_mul]
-    norm_num
-  have hf : (f (2 * (j + 2))).toNat =
-      (2 * j + 4 + 1) * (j * j + 3 * j + 1) + (2 * j + 4) * ((j + 3) * (2 * j + 7)) := by
-    rw [bc69_fval (2 * (j + 2))
-      (((2 * j + 4 + 1) * (j * j + 3 * j + 1) + (2 * j + 4) * ((j + 3) * (2 * j + 7)) : ℕ) : ℤ)
-      (by rw [hneg]; push_cast; ring), Int.toNat_natCast]
-  have hF1 : FrobeniusNumber (j * j + 3 * j + 1) {j + 2, j + 3} := by
-    have h := frobeniusNumber_pair (m := j + 2) (n := j + 3)
-      (bc69_cop _ _ (-1) 1 (by push_cast; ring)) (by omega) (by omega)
-    have e1 : (j + 2) * (j + 3) - (j + 2) - (j + 3) = j * j + 3 * j + 1 := by
-      have e2 : (j + 2) * (j + 3) = j * j + 3 * j + 1 + (j + 2) + (j + 3) := by ring
-      omega
-    rw [e1] at h
-    exact h
-  have hD : (j + 3) * (2 * j + 7) ∈ AddSubmonoid.closure ({j + 2, j + 3} : Set ℕ) := by
-    refine (AddSubmonoid.mem_closure_pair _ _ _).mpr ⟨0, 2 * j + 7, ?_⟩
-    simp only [smul_eq_mul]
-    ring
-  have hcop : Nat.Coprime (2 * j + 4 + 1) ((j + 3) * (2 * j + 7)) :=
-    Nat.Coprime.mul_right (bc69_cop _ _ (-1) 2 (by push_cast; ring))
-      (bc69_cop _ _ ((j : ℤ) + 3) (-((j : ℤ) + 2)) (by push_cast; ring))
-  rw [hT0, hT1, hT2, hf]
-  exact bc69_glue (j + 2) (j + 3) (2 * j + 4) ((j + 3) * (2 * j + 7)) (j * j + 3 * j + 1)
-    hF1 hD hcop
-
-/-- Odd `n = 2 (j + 1) + 1`: glue `(j+2) * <2j+3, 2j+5>` with `(j+3)(2j+5)`. -/
-theorem bc69_odd (j : ℕ) :
-    FrobeniusNumber (f (2 * (j + 1) + 1)).toNat
-      {T (2 * (j + 1) + 1), T (2 * (j + 1) + 1 + 1), T (2 * (j + 1) + 1 + 2)} := by
-  have hT0 : T (2 * (j + 1) + 1) = (j + 1 + 1) * (2 * j + 3) := by
-    unfold OMA.S_oeis_a069755.T
-    exact Nat.div_eq_of_eq_mul_left (by norm_num) (by ring)
-  have hT1 : T (2 * (j + 1) + 1 + 1) = (j + 1 + 1) * (2 * j + 5) := by
-    unfold OMA.S_oeis_a069755.T
-    exact Nat.div_eq_of_eq_mul_left (by norm_num) (by ring)
-  have hT2 : T (2 * (j + 1) + 1 + 2) = (j + 3) * (2 * j + 5) := by
-    unfold OMA.S_oeis_a069755.T
-    exact Nat.div_eq_of_eq_mul_left (by norm_num) (by ring)
-  have hneg : (-1 : ℤ) ^ (2 * (j + 1) + 1) = -1 := by
-    rw [pow_succ, pow_mul]
-    norm_num
-  have hf : (f (2 * (j + 1) + 1)).toNat =
-      (j + 1 + 1) * (4 * (j * j) + 12 * j + 7) + (j + 1) * ((j + 3) * (2 * j + 5)) := by
-    rw [bc69_fval (2 * (j + 1) + 1)
-      (((j + 1 + 1) * (4 * (j * j) + 12 * j + 7) + (j + 1) * ((j + 3) * (2 * j + 5)) : ℕ) : ℤ)
-      (by rw [hneg]; push_cast; ring), Int.toNat_natCast]
-  have hF1 : FrobeniusNumber (4 * (j * j) + 12 * j + 7) {2 * j + 3, 2 * j + 5} := by
-    have h := frobeniusNumber_pair (m := 2 * j + 3) (n := 2 * j + 5)
-      (bc69_cop _ _ ((j : ℤ) + 2) (-((j : ℤ) + 1)) (by push_cast; ring)) (by omega) (by omega)
-    have e1 : (2 * j + 3) * (2 * j + 5) - (2 * j + 3) - (2 * j + 5) = 4 * (j * j) + 12 * j + 7 := by
-      have e2 : (2 * j + 3) * (2 * j + 5) = 4 * (j * j) + 12 * j + 7 + (2 * j + 3) + (2 * j + 5) := by
-        ring
-      omega
-    rw [e1] at h
-    exact h
-  have hD : (j + 3) * (2 * j + 5) ∈ AddSubmonoid.closure ({2 * j + 3, 2 * j + 5} : Set ℕ) := by
-    refine (AddSubmonoid.mem_closure_pair _ _ _).mpr ⟨0, j + 3, ?_⟩
-    simp only [smul_eq_mul]
-    ring
-  have hcop : Nat.Coprime (j + 1 + 1) ((j + 3) * (2 * j + 5)) :=
-    Nat.Coprime.mul_right (bc69_cop _ _ (-1) 1 (by push_cast; ring))
-      (bc69_cop _ _ (-2) 1 (by push_cast; ring))
-  rw [hT0, hT1, hT2, hf]
-  exact bc69_glue (2 * j + 3) (2 * j + 5) (j + 1) ((j + 3) * (2 * j + 5))
-    (4 * (j * j) + 12 * j + 7) hF1 hD hcop
+end MiddleCoin
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a069755.main := by
   intro n hn
-  rcases Nat.mod_two_eq_zero_or_one n with h | h
-  · obtain ⟨k, rfl⟩ : ∃ k, n = 2 * k := ⟨n / 2, by omega⟩
-    rcases Nat.lt_or_ge k 2 with h2 | h2
-    · obtain rfl : k = 1 := by omega
-      exact bc69_two
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
-      exact bc69_even j
-  · obtain ⟨k, rfl⟩ : ∃ k, n = 2 * k + 1 := ⟨n / 2, by omega⟩
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    exact bc69_odd j
+  exact (MiddleCoin.triangular n hn).1

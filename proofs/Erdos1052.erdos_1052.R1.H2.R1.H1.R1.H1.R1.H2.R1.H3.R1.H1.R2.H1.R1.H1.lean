@@ -55,37 +55,9 @@ private lemma lucasList {p a : ℕ} (fs : List (ℕ × ℕ))
   have eq := (Nat.prime_dvd_prime_iff_eq hq (hp f hf)).mp (hq.dvd_of_dvd_pow hd)
   simpa only [eq] using hb f hf
 
-theorem prime_20441 : Nat.Prime 20441 := by
-  apply lucasList (a := 3) [(2, 3), (5, 1), (7, 1), (73, 1)] (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-  · exact power_cert (k := 15) (v := 1) (by decide) (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl
-    · exact powerNe (k := 14) (v := 20440) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 12) (v := 11848) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 12) (v := 18502) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 9) (v := 3465) (by decide) (by decide) (by decide)
+theorem prime_20441 : Nat.Prime 20441 := by norm_num
 
-theorem prime_40883 : Nat.Prime 40883 := by
-  apply lucasList (a := 2) [(2, 1), (20441, 1)] (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl
-    · exact by norm_num1
-    · exact prime_20441
-  · exact power_cert (k := 16) (v := 1) (by decide) (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl
-    · exact powerNe (k := 15) (v := 40882) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 2) (v := 4) (by decide) (by decide) (by decide)
+theorem prime_40883 : Nat.Prime 40883 := by norm_num
 
 theorem prime_18885983617 : Nat.Prime 18885983617 := by
   apply lucasList (a := 15) [(2, 7), (3, 2), (401, 1), (40883, 1)] (by decide)
@@ -105,21 +77,7 @@ theorem prime_18885983617 : Nat.Prime 18885983617 := by
     · exact powerNe (k := 26) (v := 4096) (by decide) (by decide) (by decide)
     · exact powerNe (k := 19) (v := 16030710709) (by decide) (by decide) (by decide)
 
-theorem prime_124739 : Nat.Prime 124739 := by
-  apply lucasList (a := 2) [(2, 1), (47, 1), (1327, 1)] (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-  · exact power_cert (k := 17) (v := 1) (by decide) (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl
-    · exact powerNe (k := 16) (v := 124738) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 12) (v := 113445) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 7) (v := 57568) (by decide) (by decide) (by decide)
+theorem prime_124739 : Nat.Prime 124739 := by norm_num
 
 theorem prime_304612639 : Nat.Prime 304612639 := by
   apply lucasList (a := 7) [(2, 1), (3, 1), (11, 1), (37, 1), (124739, 1)] (by decide)
@@ -141,23 +99,7 @@ theorem prime_304612639 : Nat.Prime 304612639 := by
     · exact powerNe (k := 23) (v := 217112755) (by decide) (by decide) (by decide)
     · exact powerNe (k := 12) (v := 241874646) (by decide) (by decide) (by decide)
 
-theorem prime_40507 : Nat.Prime 40507 := by
-  apply lucasList (a := 2) [(2, 1), (3, 1), (43, 1), (157, 1)] (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-    · exact by norm_num1
-  · exact power_cert (k := 16) (v := 1) (by decide) (by decide)
-  · intro f hf
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-    rcases hf with rfl | rfl | rfl | rfl
-    · exact powerNe (k := 15) (v := 40506) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 14) (v := 7797) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 10) (v := 25214) (by decide) (by decide) (by decide)
-    · exact powerNe (k := 9) (v := 19203) (by decide) (by decide) (by decide)
+theorem prime_40507 : Nat.Prime 40507 := by norm_num
 
 
 /-- An odd multiple of 401 in the binary exponent forces a repeated odd prime

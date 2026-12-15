@@ -1,12 +1,14 @@
 import OMAStatements.S_oeis_a083660
 
-/- Farideh Firoozbakht, OEIS A083660 (2003). Lean statement by Sudharsan Rajendiran.
-Counterexample: n=10000000010. Certificates propagate the value and decimal shift modulo 11. -/
+/- Farideh Firoozbakht, OEIS A083660. Statement by Sudharsan Rajendiran.
+The first disproof, PR #75946, found n = 10000000010 and established the
+concatenation and digit-shift recurrences used below. We classify every n
+for which 11 divides the concatenation for every choice of separator. -/
 namespace OMA.S_oeis_a083660
 private def sh (x : ℕ) := 10 ^ (dig x).length
 private theorem valdig (x : ℕ) : Nat.ofDigits 10 (dig x) = x := by
   by_cases h : x = 0
-  · simp [h, dig, Nat.ofDigits]
+  · simp [h, dig]
   · simp [dig,h,Nat.ofDigits_digits]
 private theorem catv (x y : ℕ) : cat x y = y + sh y * x := by
   simp [cat, Nat.ofDigits_append, valdig, sh]
@@ -19,11 +21,11 @@ private theorem shcat (x y : ℕ) (hx : 0 < x) : sh (cat x y) = sh y * sh x := b
     have hv : cat x 0 = 0 + 10 ^ 1 * x := by simp [catv,sh,dig]
     have hd := Nat.digits_append_zeroes_append_digits (b := 10) (k := 1) (m := x) (n := 0) (by decide) hx
     simp at hd
-    simp only [sh,dig,if_neg (Nat.ne_of_gt hc),if_neg (Nat.ne_of_gt hx),if_pos rfl]
+    simp only [sh,dig,if_neg (Nat.ne_of_gt hc),if_neg (Nat.ne_of_gt hx)]
     rw [hv]
     have e := congrArg List.length hd.symm
     simp at e
-    simp only [Nat.ne_of_gt hx, ↓reduceIte, List.length_singleton, pow_one, zero_add, Nat.mul_comm 10 x] at *
+    simp only [↓reduceIte, List.length_singleton, pow_one, zero_add, Nat.mul_comm 10 x] at *
     rw [e, pow_succ]; omega
   · have hd := Nat.digits_append_digits (b := 10) (m := x) (n := y) (by decide)
     have hv : cat x y = y + 10 ^ (Nat.digits 10 y).length * x := by simp [catv,sh,dig,hy]
@@ -48,7 +50,7 @@ private theorem nextGood {n m d q : ℕ} (hn : 1 ≤ n) (hs : (sh (n+1) : ZMod 1
   simp only [C, shcat _ _ (catpos _ _ (by omega : 0 < k+1+1)), shcat _ _ (by omega : 0 < k+1+1)]
   simp only [catv]
   simp only [ZMod.natCast_mod, Nat.cast_add, Nat.cast_mul, Nat.cast_succ] at *
-  rw [a,b,hq,hs]; push_cast; constructor <;> ring
+  rw [a,b,hq,hs]; constructor <;> ring
 
 private theorem width {n d : ℕ} (l : 10^d ≤ n) (u : n < 10^(d+1)) : sh n = 10^(d+1) := by
   have hn : n ≠ 0 := by
@@ -71,80 +73,180 @@ private theorem blockCert {m q h d start : ℕ} (tab : Nat → T)
     rw [←eq]
     apply nextGood (by omega) _ hq (ih (by omega))
     rw [width (d:=d) (by omega) (by omega)]; exact hd
-private def c1d0 (i : Nat) : T := ([(1, 0, 10),(10, 10, 1),(2, 0, 10),(9, 10, 1),(3, 0, 10),(8, 10, 1),(4, 0, 10),(7, 10, 1),(5, 0, 10),(6, 10, 1),(6, 0, 10),(5, 10, 1),(7, 0, 10),(4, 10, 1),(8, 0, 10),(3, 10, 1),(9, 0, 10),(2, 10, 1),(10, 0, 10),(1, 10, 1),(0, 0, 10),(0, 10, 1)] : List T)[i]?.getD (0,0,0)
-private def c1d1 (i : Nat) : T := ([(5, 0, 10),(6, 10, 10),(6, 9, 10),(5, 8, 10),(3, 7, 10),(0, 6, 10),(7, 5, 10),(2, 4, 10),(7, 3, 10),(0, 2, 10),(3, 1, 10),(5, 0, 10),(6, 10, 10),(6, 9, 10),(5, 8, 10),(3, 7, 10),(0, 6, 10),(7, 5, 10),(2, 4, 10),(7, 3, 10),(0, 2, 10),(3, 1, 10)] : List T)[i]?.getD (0,0,0)
-private def c1d2 (i : Nat) : T := ([(6, 9, 10),(5, 8, 1),(7, 9, 10),(4, 8, 1),(8, 9, 10),(3, 8, 1),(9, 9, 10),(2, 8, 1),(10, 9, 10),(1, 8, 1),(0, 9, 10),(0, 8, 1),(1, 9, 10),(10, 8, 1),(2, 9, 10),(9, 8, 1),(3, 9, 10),(8, 8, 1),(4, 9, 10),(7, 8, 1),(5, 9, 10),(6, 8, 1)] : List T)[i]?.getD (0,0,0)
-private def c1d3 (i : Nat) : T := ([(5, 9, 10),(6, 8, 10),(6, 7, 10),(5, 6, 10),(3, 5, 10),(0, 4, 10),(7, 3, 10),(2, 2, 10),(7, 1, 10),(0, 0, 10),(3, 10, 10),(5, 9, 10),(6, 8, 10),(6, 7, 10),(5, 6, 10),(3, 5, 10),(0, 4, 10),(7, 3, 10),(2, 2, 10),(7, 1, 10),(0, 0, 10),(3, 10, 10)] : List T)[i]?.getD (0,0,0)
-private def c1d4 (i : Nat) : T := ([(6, 7, 10),(5, 6, 1),(7, 7, 10),(4, 6, 1),(8, 7, 10),(3, 6, 1),(9, 7, 10),(2, 6, 1),(10, 7, 10),(1, 6, 1),(0, 7, 10),(0, 6, 1),(1, 7, 10),(10, 6, 1),(2, 7, 10),(9, 6, 1),(3, 7, 10),(8, 6, 1),(4, 7, 10),(7, 6, 1),(5, 7, 10),(6, 6, 1)] : List T)[i]?.getD (0,0,0)
-private def c1d5 (i : Nat) : T := ([(5, 7, 10),(6, 6, 10),(6, 5, 10),(5, 4, 10),(3, 3, 10),(0, 2, 10),(7, 1, 10),(2, 0, 10),(7, 10, 10),(0, 9, 10),(3, 8, 10),(5, 7, 10),(6, 6, 10),(6, 5, 10),(5, 4, 10),(3, 3, 10),(0, 2, 10),(7, 1, 10),(2, 0, 10),(7, 10, 10),(0, 9, 10),(3, 8, 10)] : List T)[i]?.getD (0,0,0)
-private def c1d6 (i : Nat) : T := ([(6, 5, 10),(5, 4, 1),(7, 5, 10),(4, 4, 1),(8, 5, 10),(3, 4, 1),(9, 5, 10),(2, 4, 1),(10, 5, 10),(1, 4, 1),(0, 5, 10),(0, 4, 1),(1, 5, 10),(10, 4, 1),(2, 5, 10),(9, 4, 1),(3, 5, 10),(8, 4, 1),(4, 5, 10),(7, 4, 1),(5, 5, 10),(6, 4, 1)] : List T)[i]?.getD (0,0,0)
-private def c1d7 (i : Nat) : T := ([(5, 5, 10),(6, 4, 10),(6, 3, 10),(5, 2, 10),(3, 1, 10),(0, 0, 10),(7, 10, 10),(2, 9, 10),(7, 8, 10),(0, 7, 10),(3, 6, 10),(5, 5, 10),(6, 4, 10),(6, 3, 10),(5, 2, 10),(3, 1, 10),(0, 0, 10),(7, 10, 10),(2, 9, 10),(7, 8, 10),(0, 7, 10),(3, 6, 10)] : List T)[i]?.getD (0,0,0)
-private def c1d8 (i : Nat) : T := ([(6, 3, 10),(5, 2, 1),(7, 3, 10),(4, 2, 1),(8, 3, 10),(3, 2, 1),(9, 3, 10),(2, 2, 1),(10, 3, 10),(1, 2, 1),(0, 3, 10),(0, 2, 1),(1, 3, 10),(10, 2, 1),(2, 3, 10),(9, 2, 1),(3, 3, 10),(8, 2, 1),(4, 3, 10),(7, 2, 1),(5, 3, 10),(6, 2, 1)] : List T)[i]?.getD (0,0,0)
-private def c1d9 (i : Nat) : T := ([(5, 3, 10),(6, 2, 10),(6, 1, 10),(5, 0, 10),(3, 10, 10),(0, 9, 10),(7, 8, 10),(2, 7, 10),(7, 6, 10),(0, 5, 10),(3, 4, 10),(5, 3, 10),(6, 2, 10),(6, 1, 10),(5, 0, 10),(3, 10, 10),(0, 9, 10),(7, 8, 10),(2, 7, 10),(7, 6, 10),(0, 5, 10),(3, 4, 10)] : List T)[i]?.getD (0,0,0)
-private def c1d10 (i : Nat) : T := ([(6, 1, 10),(5, 0, 1),(7, 1, 10),(4, 0, 1),(8, 1, 10),(3, 0, 1),(9, 1, 10),(2, 0, 1),(10, 1, 10),(1, 0, 1),(0, 1, 10),(0, 0, 1),(1, 1, 10),(10, 0, 1),(2, 1, 10),(9, 0, 1),(3, 1, 10),(8, 0, 1),(4, 1, 10),(7, 0, 1),(5, 1, 10),(6, 0, 1)] : List T)[i]?.getD (0,0,0)
-private def c10d0 (i : Nat) : T := ([(1, 0, 10),(3, 10, 10),(6, 9, 10),(10, 8, 10),(4, 7, 10),(10, 6, 10),(6, 5, 10),(3, 4, 10),(1, 3, 10),(0, 2, 10),(0, 1, 10),(1, 0, 10),(3, 10, 10),(6, 9, 10),(10, 8, 10),(4, 7, 10),(10, 6, 10),(6, 5, 10),(3, 4, 10),(1, 3, 10),(0, 2, 10),(0, 1, 10)] : List T)[i]?.getD (0,0,0)
-private def c10d1 (i : Nat) : T := ([(1, 3, 10),(0, 2, 1),(0, 3, 10),(1, 2, 1),(10, 3, 10),(2, 2, 1),(9, 3, 10),(3, 2, 1),(8, 3, 10),(4, 2, 1),(7, 3, 10),(5, 2, 1),(6, 3, 10),(6, 2, 1),(5, 3, 10),(7, 2, 1),(4, 3, 10),(8, 2, 1),(3, 3, 10),(9, 2, 1),(2, 3, 10),(10, 2, 1)] : List T)[i]?.getD (0,0,0)
-private def c10d2 (i : Nat) : T := ([(0, 3, 10),(1, 2, 10),(3, 1, 10),(6, 0, 10),(10, 10, 10),(4, 9, 10),(10, 8, 10),(6, 7, 10),(3, 6, 10),(1, 5, 10),(0, 4, 10),(0, 3, 10),(1, 2, 10),(3, 1, 10),(6, 0, 10),(10, 10, 10),(4, 9, 10),(10, 8, 10),(6, 7, 10),(3, 6, 10),(1, 5, 10),(0, 4, 10)] : List T)[i]?.getD (0,0,0)
-private def c10d3 (i : Nat) : T := ([(1, 5, 10),(0, 4, 1),(0, 5, 10),(1, 4, 1),(10, 5, 10),(2, 4, 1),(9, 5, 10),(3, 4, 1),(8, 5, 10),(4, 4, 1),(7, 5, 10),(5, 4, 1),(6, 5, 10),(6, 4, 1),(5, 5, 10),(7, 4, 1),(4, 5, 10),(8, 4, 1),(3, 5, 10),(9, 4, 1),(2, 5, 10),(10, 4, 1)] : List T)[i]?.getD (0,0,0)
-private def c10d4 (i : Nat) : T := ([(0, 5, 10),(1, 4, 10),(3, 3, 10),(6, 2, 10),(10, 1, 10),(4, 0, 10),(10, 10, 10),(6, 9, 10),(3, 8, 10),(1, 7, 10),(0, 6, 10),(0, 5, 10),(1, 4, 10),(3, 3, 10),(6, 2, 10),(10, 1, 10),(4, 0, 10),(10, 10, 10),(6, 9, 10),(3, 8, 10),(1, 7, 10),(0, 6, 10)] : List T)[i]?.getD (0,0,0)
-private def c10d5 (i : Nat) : T := ([(1, 7, 10),(0, 6, 1),(0, 7, 10),(1, 6, 1),(10, 7, 10),(2, 6, 1),(9, 7, 10),(3, 6, 1),(8, 7, 10),(4, 6, 1),(7, 7, 10),(5, 6, 1),(6, 7, 10),(6, 6, 1),(5, 7, 10),(7, 6, 1),(4, 7, 10),(8, 6, 1),(3, 7, 10),(9, 6, 1),(2, 7, 10),(10, 6, 1)] : List T)[i]?.getD (0,0,0)
-private def c10d6 (i : Nat) : T := ([(0, 7, 10),(1, 6, 10),(3, 5, 10),(6, 4, 10),(10, 3, 10),(4, 2, 10),(10, 1, 10),(6, 0, 10),(3, 10, 10),(1, 9, 10),(0, 8, 10),(0, 7, 10),(1, 6, 10),(3, 5, 10),(6, 4, 10),(10, 3, 10),(4, 2, 10),(10, 1, 10),(6, 0, 10),(3, 10, 10),(1, 9, 10),(0, 8, 10)] : List T)[i]?.getD (0,0,0)
-private def c10d7 (i : Nat) : T := ([(1, 9, 10),(0, 8, 1),(0, 9, 10),(1, 8, 1),(10, 9, 10),(2, 8, 1),(9, 9, 10),(3, 8, 1),(8, 9, 10),(4, 8, 1),(7, 9, 10),(5, 8, 1),(6, 9, 10),(6, 8, 1),(5, 9, 10),(7, 8, 1),(4, 9, 10),(8, 8, 1),(3, 9, 10),(9, 8, 1),(2, 9, 10),(10, 8, 1)] : List T)[i]?.getD (0,0,0)
-private def c10d8 (i : Nat) : T := ([(0, 9, 10),(1, 8, 10),(3, 7, 10),(6, 6, 10),(10, 5, 10),(4, 4, 10),(10, 3, 10),(6, 2, 10),(3, 1, 10),(1, 0, 10),(0, 10, 10),(0, 9, 10),(1, 8, 10),(3, 7, 10),(6, 6, 10),(10, 5, 10),(4, 4, 10),(10, 3, 10),(6, 2, 10),(3, 1, 10),(1, 0, 10),(0, 10, 10)] : List T)[i]?.getD (0,0,0)
-private def c10d9 (i : Nat) : T := ([(1, 0, 10),(0, 10, 1),(0, 0, 10),(1, 10, 1),(10, 0, 10),(2, 10, 1),(9, 0, 10),(3, 10, 1),(8, 0, 10),(4, 10, 1),(7, 0, 10),(5, 10, 1),(6, 0, 10),(6, 10, 1),(5, 0, 10),(7, 10, 1),(4, 0, 10),(8, 10, 1),(3, 0, 10),(9, 10, 1),(2, 0, 10),(10, 10, 1)] : List T)[i]?.getD (0,0,0)
-private def c10d10 (i : Nat) : T := ([(0, 0, 10),(1, 10, 10),(3, 9, 10),(6, 8, 10),(10, 7, 10),(4, 6, 10),(10, 5, 10),(6, 4, 10),(3, 3, 10),(1, 2, 10),(0, 1, 10),(0, 0, 10),(1, 10, 10),(3, 9, 10),(6, 8, 10),(10, 7, 10),(4, 6, 10),(10, 5, 10),(6, 4, 10),(3, 3, 10),(1, 2, 10),(0, 1, 10)] : List T)[i]?.getD (0,0,0)
-private theorem cert1 (m : Nat) (hq : (sh m : ZMod 11) = (1:Nat)) : (C 10000000010 m : ZMod 11) = 0 := by
-  have baseCase : Good 1 m (1,0,10) := by simp [Good,C,sh,dig] <;> decide
-  have h0 : Good 9 m (5, 0, 10) := blockCert (start:=1) (d:=0) (h:=10) c1d0 (by decide) (by decide) (by decide) hq baseCase (by decide) 8 (by decide)
-  have h1 : Good 99 m (6, 9, 10) := blockCert (start:=9) (d:=1) (h:=1) c1d1 (by decide) (by decide) (by decide) hq h0 (by decide) 90 (by decide)
-  have h2 : Good 999 m (5, 9, 10) := blockCert (start:=99) (d:=2) (h:=10) c1d2 (by decide) (by decide) (by decide) hq h1 (by decide) 900 (by decide)
-  have h3 : Good 9999 m (6, 7, 10) := blockCert (start:=999) (d:=3) (h:=1) c1d3 (by decide) (by decide) (by decide) hq h2 (by decide) 9000 (by decide)
-  have h4 : Good 99999 m (5, 7, 10) := blockCert (start:=9999) (d:=4) (h:=10) c1d4 (by decide) (by decide) (by decide) hq h3 (by decide) 90000 (by decide)
-  have h5 : Good 999999 m (6, 5, 10) := blockCert (start:=99999) (d:=5) (h:=1) c1d5 (by decide) (by decide) (by decide) hq h4 (by decide) 900000 (by decide)
-  have h6 : Good 9999999 m (5, 5, 10) := blockCert (start:=999999) (d:=6) (h:=10) c1d6 (by decide) (by decide) (by decide) hq h5 (by decide) 9000000 (by decide)
-  have h7 : Good 99999999 m (6, 3, 10) := blockCert (start:=9999999) (d:=7) (h:=1) c1d7 (by decide) (by decide) (by decide) hq h6 (by decide) 90000000 (by decide)
-  have h8 : Good 999999999 m (5, 3, 10) := blockCert (start:=99999999) (d:=8) (h:=10) c1d8 (by decide) (by decide) (by decide) hq h7 (by decide) 900000000 (by decide)
-  have h9 : Good 9999999999 m (6, 1, 10) := blockCert (start:=999999999) (d:=9) (h:=1) c1d9 (by decide) (by decide) (by decide) hq h8 (by decide) 9000000000 (by decide)
-  have h10 : Good 10000000010 m (0, 0, 1) := blockCert (start:=9999999999) (d:=10) (h:=10) c1d10 (by decide) (by decide) (by decide) hq h9 (by decide) 11 (by decide)
-  have e := h10.1
-  change (C 10000000010 m : ZMod 11) = (0:Nat) + (0:Nat) * (m : ZMod 11) at e
-  simpa only [Nat.cast_zero, zero_mul, add_zero] using e
-private theorem cert10 (m : Nat) (hq : (sh m : ZMod 11) = (10:Nat)) : (C 10000000010 m : ZMod 11) = 0 := by
-  have baseCase : Good 1 m (1,0,10) := by simp [Good,C,sh,dig] <;> decide
-  have h0 : Good 9 m (1, 3, 10) := blockCert (start:=1) (d:=0) (h:=10) c10d0 (by decide) (by decide) (by decide) hq baseCase (by decide) 8 (by decide)
-  have h1 : Good 99 m (0, 3, 10) := blockCert (start:=9) (d:=1) (h:=1) c10d1 (by decide) (by decide) (by decide) hq h0 (by decide) 90 (by decide)
-  have h2 : Good 999 m (1, 5, 10) := blockCert (start:=99) (d:=2) (h:=10) c10d2 (by decide) (by decide) (by decide) hq h1 (by decide) 900 (by decide)
-  have h3 : Good 9999 m (0, 5, 10) := blockCert (start:=999) (d:=3) (h:=1) c10d3 (by decide) (by decide) (by decide) hq h2 (by decide) 9000 (by decide)
-  have h4 : Good 99999 m (1, 7, 10) := blockCert (start:=9999) (d:=4) (h:=10) c10d4 (by decide) (by decide) (by decide) hq h3 (by decide) 90000 (by decide)
-  have h5 : Good 999999 m (0, 7, 10) := blockCert (start:=99999) (d:=5) (h:=1) c10d5 (by decide) (by decide) (by decide) hq h4 (by decide) 900000 (by decide)
-  have h6 : Good 9999999 m (1, 9, 10) := blockCert (start:=999999) (d:=6) (h:=10) c10d6 (by decide) (by decide) (by decide) hq h5 (by decide) 9000000 (by decide)
-  have h7 : Good 99999999 m (0, 9, 10) := blockCert (start:=9999999) (d:=7) (h:=1) c10d7 (by decide) (by decide) (by decide) hq h6 (by decide) 90000000 (by decide)
-  have h8 : Good 999999999 m (1, 0, 10) := blockCert (start:=99999999) (d:=8) (h:=10) c10d8 (by decide) (by decide) (by decide) hq h7 (by decide) 900000000 (by decide)
-  have h9 : Good 9999999999 m (0, 0, 10) := blockCert (start:=999999999) (d:=9) (h:=1) c10d9 (by decide) (by decide) (by decide) hq h8 (by decide) 9000000000 (by decide)
-  have h10 : Good 10000000010 m (0, 0, 10) := blockCert (start:=9999999999) (d:=10) (h:=10) c10d10 (by decide) (by decide) (by decide) hq h9 (by decide) 11 (by decide)
-  have e := h10.1
-  change (C 10000000010 m : ZMod 11) = (0:Nat) + (0:Nat) * (m : ZMod 11) at e
-  simpa only [Nat.cast_zero, zero_mul, add_zero] using e
-private theorem qcase (k : ℕ) : (10 : ZMod 11)^k = 1 ∨ (10 : ZMod 11)^k = 10 := by
+
+private def sep (b : Bool) : ℕ := if b then 10 else 1
+private def lastPos (r : ℕ) : ℕ := if r % 2 = 0 then 11 else 9
+private def shift (r : ℕ) : ℕ := if r % 2 = 0 then 10 else 1
+
+/-- State just after the last r-digit integer, indexed by r modulo 22. -/
+private def edge (r : ℕ) (b : Bool) : T :=
+  if b then (r % 2, (r + 1 + r % 2) % 11, 10)
+  else (6 - r % 2, (22 - r + r % 2) % 11, 10)
+
+private def walk (h q s : ℕ) (v : T) : ℕ → T
+  | 0 => v
+  | j+1 => step h q ((s+j+1)%11) (walk h q s v j)
+private def row (r : ℕ) (b : Bool) := walk (shift r) (sep b) (lastPos r) (edge r b)
+
+set_option maxRecDepth 4096 in
+private theorem cycle (r i : Fin 22) (b : Bool) :
+    step (shift r) (sep b) ((lastPos r+i.val+1)%11) (row r b i) =
+      row r b ((i.val+1)%22) := by
+  revert r i b
+  decide +kernel
+
+private theorem nextEdge (r : Fin 22) (b : Bool) :
+    row r b (if r.val % 2 = 0 then 20 else 2) = edge ((r.val+1)%22) b := by
+  revert r b
+  decide +kernel
+
+private theorem pow22 (k : ℕ) : 10^(k+1) % 22 = if k % 2 = 0 then 10 else 12 := by
   induction k with
-  | zero => simp
-  | succ k ih => rcases ih with h|h <;> rw [pow_succ,h] <;> decide
+  | zero => decide
+  | succ k ih => rw [pow_succ, Nat.mul_mod, ih]; split_ifs <;> omega
+
+private theorem boundary {k : ℕ} (hk : 1 ≤ k) :
+    (10^k-1)%22 = lastPos (k%22) ∧ (9*10^k)%22 = (if k%22%2 = 0 then 20 else 2) := by
+  obtain ⟨v,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+  have h := pow22 v
+  have pos : 0 < 10^(v+1) := by positivity
+  rw [Nat.mul_mod]; unfold lastPos
+  split_ifs at * <;> omega
+
+private theorem shiftCast (k : ℕ) : (10 : ZMod 11)^(k+1) = (shift (k%22) : ℕ) := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    rw [pow_succ, ih]; unfold shift
+    split_ifs <;> first | decide | omega
+
+private theorem firstEdge (m : ℕ) (b : Bool) (hq : (sh m : ZMod 11) = sep b) :
+    Good 9 m (edge 1 b) := by
+  let tab := walk 10 (sep b) 1 (1,0,10)
+  have h0 : Good 1 m (tab 0) := by simp [tab,walk,Good,C,sh,dig]
+  have hc : ∀ i : Fin 22, step 10 (sep b) ((1+i.val+1)%11) (tab i.val) = tab ((i.val+1)%22) := by
+    cases b <;> decide +kernel
+  have h := blockCert (start:=1) (d:=0) tab (by decide) (by decide) (by decide) hq h0 hc 8 (by decide)
+  have e : tab (8%22) = edge 1 b := by cases b <;> decide +kernel
+  exact e ▸ h
+
+private theorem band {k m : ℕ} (hk : 1 ≤ k) (b : Bool) (hq : (sh m : ZMod 11) = sep b)
+    (base : Good (10^k-1) m (edge (k%22) b)) (j : ℕ) (hu : 10^k-1+j < 10^(k+1)) :
+    Good (10^k-1+j) m (row (k%22) b (j%22)) := by
+  have big : 10 ≤ 10^k := le_trans (by decide : 10 ≤ 10^1) (Nat.pow_le_pow_right (by decide) hk)
+  refine blockCert (start:=10^k-1) (d:=k) _ (by omega) (by omega) (by simpa using shiftCast k) hq base ?_ j hu
+  intro i
+  have hc := cycle ⟨k%22, Nat.mod_lt _ (by decide)⟩ i b
+  change step _ _ ((lastPos (k%22)+i.val+1)%11) _ = _ at hc
+  have h := (boundary hk).1
+  rwa [show (10^k-1+i.val+1)%11 = (lastPos (k%22)+i.val+1)%11 by omega]
+
+private theorem edges (k m : ℕ) (b : Bool) (hq : (sh m : ZMod 11) = sep b) :
+    Good (10^(k+1)-1) m (edge ((k+1)%22) b) := by
+  induction k with
+  | zero => exact firstEdge m b hq
+  | succ k ih =>
+    have pos : 0 < 10^(k+1) := by positivity
+    have eqn : 10^(k+1)-1+9*10^(k+1) = 10^(k+1+1)-1 := by rw [pow_succ 10 (k+1)]; omega
+    have endPos : 0 < 10^(k+1+1) := by positivity
+    have h := band (k:=k+1) (by omega) b hq ih (9*10^(k+1)) (by omega)
+    rw [eqn,(boundary (by omega : 1 ≤ k+1)).2] at h
+    have e := nextEdge ⟨(k+1)%22,Nat.mod_lt _ (by decide)⟩ b
+    change row ((k+1)%22) b _ = edge (((k+1)%22+1)%22) b at e
+    rw [show ((k+1)%22+1)%22 = (k+1+1)%22 by omega] at e
+    exact e ▸ h
+
+private def affine (v : T) (m : ℕ) : ZMod 11 := (v.1 : ZMod 11) + v.2.1 * (m : ZMod 11)
+
+/-- The two one-digit separators and the two two-digit separators detect both
+coefficients of each affine function. The two coefficients then vanish for
+both parities of separator width. -/
+private theorem classify (r i : Fin 22) :
+    ((affine (row r true i) 0 = 0 ∧ affine (row r true i) 1 = 0 ∧
+      affine (row r false i) 10 = 0 ∧ affine (row r false i) 11 = 0) ↔
+      r.val = 10 ∧ (lastPos r + i.val)%22 = 0) ∧
+    (r.val = 10 → (lastPos r + i.val)%22 = 0 → ∀ b, (row r b i).1 = 0 ∧ (row r b i).2.1 = 0) := by
+  revert r i
+  decide +kernel
+
+private theorem separator (m : ℕ) : ∃ b, (sh m : ZMod 11) = sep b := by
+  suffices ∀ k : ℕ, ∃ b, (10 : ZMod 11)^k = sep b by simpa [sh] using this (dig m).length
+  intro k
+  induction k with
+  | zero => exact ⟨false,by decide⟩
+  | succ k ih => obtain ⟨b,h⟩ := ih; exact ⟨!b,by rw [pow_succ,h]; cases b <;> decide⟩
+
+theorem universal_eleven {n : ℕ} (hn : 0 < n) :
+    (∀ m, 11 ∣ C n m) ↔ (Nat.digits 10 n).length % 22 = 11 ∧ n % 22 = 0 := by
+  let k := Nat.log 10 n
+  have lo : 10^k ≤ n := Nat.pow_log_le_self _ (by omega)
+  have hi : n < 10^(k+1) := Nat.lt_pow_succ_log_self (by decide) _
+  have dl := (Nat.lt_digits_length_iff (b:=10) (k:=k) (by decide) n).2 lo
+  have du := (Nat.digits_length_le_iff (b:=10) (k:=k+1) (by decide) n).2 hi
+  by_cases zero : k = 0
+  · rw [zero] at hi dl du
+    have lt : n < 10 := by simpa using hi
+    have bad : ¬ 11 ∣ C n 0 := by interval_cases n <;> decide +kernel
+    exact ⟨fun h => (bad (h 0)).elim, by omega⟩
+  obtain ⟨v,hv⟩ := Nat.exists_eq_succ_of_ne_zero zero
+  let r : Fin 22 := ⟨k%22, Nat.mod_lt _ (by decide)⟩
+  let j := n-(10^k-1)
+  let i : Fin 22 := ⟨j%22,Nat.mod_lt _ (by decide)⟩
+  have pos : 0 < 10^k := by positivity
+  have hj : 10^k-1+j=n := by dsimp [j]; omega
+  have idx : (lastPos r+i.val)%22 = n%22 := by
+    have h := (boundary (by omega : 1 ≤ k)).1
+    change (lastPos (k%22)+j%22)%22 = n%22
+    omega
+  have evalAt (b : Bool) (m : ℕ) (hm : (sh m : ZMod 11) = sep b) :
+      (11 ∣ C n m) ↔ affine (row r b i) m = 0 := by
+    have base : Good (10^k-1) m (edge (k%22) b) := hv ▸ edges v m b hm
+    have h := band (k:=k) (by omega) b hm base j (hj ▸ hi)
+    rw [hj] at h
+    rw [← ZMod.natCast_eq_zero_iff]
+    exact h.1.congr_left
+  have c := classify r i
+  constructor
+  · intro divides
+    have h := c.1.mp ⟨(evalAt true 0 (by decide)).mp (divides 0),
+      (evalAt true 1 (by decide)).mp (divides 1), (evalAt false 10 (by decide)).mp (divides 10),
+      (evalAt false 11 (by decide)).mp (divides 11)⟩
+    change k%22 = 10 ∧ _ at h
+    omega
+  · rintro ⟨hd,h22⟩ m
+    obtain ⟨b,hb⟩ := separator m
+    have co := c.2 (show k%22 = 10 by omega) (idx.trans h22) b
+    apply (evalAt b m hb).mpr
+    simp [affine, co.1, co.2]
+
 private theorem left_le_cat (x y : ℕ) : x ≤ cat x y := by
   rw [catv]; have h : 1 ≤ sh y := Nat.one_le_pow _ _ (by decide)
   nlinarith
 
-private theorem refutation : ¬ (∀ n : ℕ, 2 ≤ n → ∃ m : ℕ, m < n ^ 2 ∧ Nat.Prime (C n m)) := by
-  intro hp
-  obtain ⟨m, _, hm⟩ := hp 10000000010 (by decide)
-  have hz : (C 10000000010 m : ZMod 11) = 0 := by
-    rcases qcase (dig m).length with h|h
-    · apply cert1; simpa only [sh, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] using h
-    · apply cert10; simpa only [sh, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] using h
-  have hd := (ZMod.natCast_eq_zero_iff _ _).mp hz
-  have he := (Nat.dvd_prime hm).mp hd
-  have hlarge : 10000000010 ≤ C 10000000010 m :=
-    (left_le_cat 10000000010 m).trans (left_le_cat _ (C 10000000009 m))
+/-- An unbounded family of starts with no prime concatenation. -/
+theorem composite_family (t m : ℕ) : ¬ (C (10^(22*t+10)+10) m).Prime := by
+  let k := 22*t+10
+  let n := 10^k+10
+  have hk : 10 ≤ k := by dsimp [k]; omega
+  have p : 100 ≤ 10^k := le_trans (by decide : 100 ≤ 10^2) (Nat.pow_le_pow_right (by decide) (by omega))
+  have large : 11 < n := by dsimp [n]; omega
+  have du := (Nat.digits_length_le_iff (b:=10) (k:=k+1) (by decide) n).2
+    (by change 10^k+10 < 10^(k+1); rw [pow_succ 10 k]; omega)
+  have dl := (Nat.lt_digits_length_iff (b:=10) (k:=k) (by decide) n).2 (by dsimp [n]; omega)
+  have hc := pow22 (k-1)
+  rw [show k-1+1 = k by omega] at hc
+  have d : 11 ∣ C n m := (universal_eleven (by omega : 0 < n)).2 (by dsimp [n,k] at *; split_ifs at hc <;> omega) m
+  intro prime
+  change (C n m).Prime at prime
+  have hd := (Nat.dvd_prime prime).mp d
+  have bound : n ≤ C n m := by
+    obtain ⟨s,hs⟩ := Nat.exists_eq_add_of_le (by omega : 2 ≤ n)
+    rw [hs, Nat.add_comm 2 s]
+    exact (left_le_cat _ m).trans (left_le_cat _ _)
   omega
 end OMA.S_oeis_a083660
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a083660.main) := OMA.S_oeis_a083660.refutation
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a083660.main) := by
+  intro h
+  obtain ⟨m, _, hm⟩ := h (10^(22*0+10)+10) (by decide)
+  exact OMA.S_oeis_a083660.composite_family 0 m hm

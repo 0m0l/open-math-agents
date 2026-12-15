@@ -22,23 +22,15 @@ theorem rev_rev (i : HarmonicIndex L) : reverseOrder (reverseOrder i) = i := by
 theorem sign_rev (i : HarmonicIndex L) : orderSign (reverseOrder i) = orderSign i := by
   unfold orderSign reverseOrder
   congr 1
-  have h1 : (i.2.rev.val : ℤ) = 2 * (i.1.val : ℤ) - i.2.val := by
-    rw [Fin.val_rev]; have := i.2.isLt; push_cast [Nat.sub_sub]; omega
-  rw [h1, show 2 * (i.1.val : ℤ) - i.2.val - i.1.val = -((i.2.val : ℤ) - i.1.val) by ring,
-    Int.natAbs_neg]
+  simp only [Fin.val_rev]
+  omega
 
 theorem sign_sq (i : HarmonicIndex L) : orderSign i * orderSign i = 1 := by
   unfold orderSign
   rw [← pow_add, ← two_mul, pow_mul]; simp
 
-theorem star_sign (i : HarmonicIndex L) : star (orderSign i) = orderSign i := by
-  unfold orderSign; simp
-
 noncomputable def Φ (A : HarmonicMatrix L) : HarmonicMatrix L :=
   Matrix.of fun i j => orderSign i * orderSign j * star (A (reverseOrder i) (reverseOrder j))
-
-def rE (L : ℕ) : HarmonicIndex L ≃ HarmonicIndex L :=
-  Function.Involutive.toPerm reverseOrder rev_rev
 
 theorem Φ_eq_of (A : HarmonicMatrix L) (h : PreservesConjugation A) : Φ A = A := by
   ext i j
@@ -56,16 +48,11 @@ theorem of_Φ_eq (A : HarmonicMatrix L) (h : Φ A = A) : PreservesConjugation A 
 theorem Φ_mul (A B : HarmonicMatrix L) : Φ (A * B) = Φ A * Φ B := by
   ext i j
   simp only [Φ, of_apply, mul_apply, star_sum, star_mul', Finset.mul_sum]
-  rw [← Equiv.sum_comp (rE L)]
-  apply Finset.sum_congr rfl
-  intro k _
-  have hk := sign_sq k
-  show orderSign i * orderSign j * (star (A (reverseOrder i) (reverseOrder k)) *
-      star (B (reverseOrder k) (reverseOrder j))) =
-    orderSign i * orderSign k * star (A (reverseOrder i) (reverseOrder k)) *
-      (orderSign k * orderSign j * star (B (reverseOrder k) (reverseOrder j)))
+  rw [← Equiv.sum_comp (Function.Involutive.toPerm _ rev_rev)]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp only [Function.Involutive.toPerm, Equiv.coe_fn_mk]
   linear_combination (-(orderSign i * orderSign j * (star (A (reverseOrder i) (reverseOrder k)) *
-      star (B (reverseOrder k) (reverseOrder j))))) * hk
+      star (B (reverseOrder k) (reverseOrder j))))) * sign_sq k
 
 theorem Φ_one : Φ (1 : HarmonicMatrix L) = 1 := by
   ext i j
@@ -80,17 +67,11 @@ end OMA.P_mo_402809
 open OMA.P_mo_402809 in
 theorem OMA.solution : type_of% @OMA.S_mo_402809.main := by
   intro L D hD hpos
-  have hdet : IsUnit D.det := by
-    have h := hpos.isUnit
-    rw [Matrix.isUnit_iff_isUnit_det, det_mul] at h
-    exact isUnit_of_mul_isUnit_left h
+  have hdet : IsUnit D.det := by simpa [Matrix.isUnit_iff_isUnit_det] using hpos.isUnit
   refine ⟨D⁻¹, ?_, ?_⟩
   · rw [← mul_assoc, nonsing_inv_mul _ hdet, one_mul, conjTranspose_nonsing_inv,
       mul_nonsing_inv _ (by rw [det_conjTranspose]; exact hdet.star)]
   · apply of_Φ_eq
-    have hΦD := Φ_eq_of D hD
-    have h1 : Φ D⁻¹ * D = 1 := by
-      calc Φ D⁻¹ * D = Φ D⁻¹ * Φ D := by rw [hΦD]
-        _ = Φ (D⁻¹ * D) := (Φ_mul _ _).symm
-        _ = 1 := by rw [nonsing_inv_mul _ hdet, Φ_one]
+    have h1 : Φ D⁻¹ * Φ D = 1 := by rw [← Φ_mul, nonsing_inv_mul _ hdet, Φ_one]
+    rw [Φ_eq_of D hD] at h1
     exact (inv_eq_left_inv h1).symm
