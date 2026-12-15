@@ -839,21 +839,22 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // Keep the blob existence join (covering sha256 index), then read sizes ONLY for
       // the selected receipts in this same statement. Later windows must filter by bytes
       // before ranking, so retain their full size calculation. Repeated hashes count twice.
-      // D1 expands repeated CTE references while preparing a statement, even for
-      // MATERIALIZED sets. Keep two references to c, including both guard picks.
-      // cw and fresh use the whole penalty tier before fitting the remaining space.
-      // In each handle's partition, sort eligible rows first. Counting eligible
-      // first rows then gives the same distinct-handle count for the share cap.
       const sizeExpr = got ? "SUM(b.size)" : "0";
       const windowSize = got ? "budget_size" : `(SELECT SUM(blob.size)
         FROM json_each(picked.seqs) item JOIN sub_receipts receipt ON receipt.seq = item.value
         JOIN sub_blobs blob ON blob.sha256 = receipt.sha256)`;
+      // D1 expands every CTE reference before planning, including materialized ones.
+      // Keep c to two references even with the prerequisite checks enabled. The active
+      // tier is exactly one penalty class, so compute its clean/fresh totals before
+      // filtering for size. Both starvation guards still inspect the unfiltered set.
       const rows = await holding((hd) => this.db.prepare(
         `WITH c AS MATERIALIZED (SELECT g.*, CASE WHEN g.ever = 1 AND g.last_keep < ?3 THEN 1 ELSE 0 END AS starved,
            CASE WHEN w.handle IS NULL THEN 0 ELSE 1 END AS penalized,
            MAX(w.handle IS NULL) OVER () AS others,
-           MAX(g.failed = 0) OVER (PARTITION BY w.handle IS NULL) AS cw,
-           MIN(CASE WHEN g.ever = 0 THEN g.received END) OVER (PARTITION BY w.handle IS NULL) AS fresh
+           COALESCE(MAX(g.failed = 0) FILTER (WHERE w.handle IS NULL) OVER (), MAX(g.failed = 0) OVER ()) AS cw,
+           CASE WHEN MAX(w.handle IS NULL) OVER () = 1
+             THEN MIN(g.received) FILTER (WHERE w.handle IS NULL AND g.ever = 0) OVER ()
+             ELSE MIN(g.received) FILTER (WHERE g.ever = 0) OVER () END AS fresh
          FROM (SELECT q.submission, MIN(q.seq) AS first, COUNT(*) AS files, ${sizeExpr} AS budget_size, '[' || GROUP_CONCAT(q.seq) || ']' AS seqs, MIN(r.handle) AS handle,
            MIN(r.received_at) AS received, MAX(CASE WHEN k.last_at >= ?4 THEN 1 ELSE 0 END) AS failed,
            MAX(CASE WHEN k.seq IS NOT NULL THEN 1 ELSE 0 END) AS ever, MAX(k.last_at) AS last_keep, MIN(COALESCE(k.first_at, k.since)) AS first_keep, MAX(COALESCE(l.n, 0)) AS lapses
@@ -861,11 +862,14 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          LEFT JOIN sub_keeps k ON k.seq = q.seq LEFT JOIN sub_lapses l ON l.seq = q.seq
          WHERE ${rowClaimable(!!hd, 15)} GROUP BY q.submission HAVING ${subReady("q.submission", !!hd, 15)}) g
          LEFT JOIN sub_waste w ON w.handle = lower(g.handle) AND w.until > ?1),
-         t AS (SELECT * FROM c WHERE penalized = 0 OR others = 0),
-         f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9)),
+         -- Count one fitting submission per author without expanding c again.
+         f AS (SELECT c.*,
+             MIN(first) FILTER (WHERE NOT (failed = 1 AND cw = 1 AND ?13 + files > ?11))
+               OVER (PARTITION BY lower(handle)) AS first_fit
+           FROM c WHERE (penalized = 0 OR others = 0)
+             AND (?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9))),
          p AS MATERIALIZED (SELECT key AS h, value AS taken FROM json_each(?10)),
-         voices AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY lower(handle) ORDER BY (failed = 1 AND cw = 1 AND ?13 + files > ?11), first) AS voice FROM f),
-         shares AS (SELECT voices.*, MAX(SUM(voice = 1 AND NOT (failed = 1 AND cw = 1 AND ?13 + files > ?11)) OVER (), 1) AS na FROM voices),
+         shares AS (SELECT f.*, MAX(COUNT(*) FILTER (WHERE first = first_fit) OVER (), 1) AS na FROM f),
          -- over: would put its handle over its share (or the refused over theirs), sorted after the rest; never one that
          -- may go first in an empty claim (waited CLAIM_SHARE_WAIT_HOURS, never kept; alone); the starved: the guard-only rows
          e AS (SELECT f.*, CASE
@@ -878,13 +882,15 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          SELECT * FROM (SELECT *, 0 AS guard_only, ROW_NUMBER() OVER (PARTITION BY penalized, over, failed, lower(handle) ORDER BY first) AS turn FROM e
            ORDER BY penalized, over, failed, turn, first LIMIT 200)
          UNION ALL
-         SELECT * FROM (SELECT c.*, 0 AS voice, 1 AS na, 0 AS over, 1 AS guard_only,
+         SELECT * FROM (SELECT c.*, NULL AS first_fit, 1 AS na, 0 AS over, 1 AS guard_only,
            ROW_NUMBER() OVER (PARTITION BY overdue ORDER BY penalized, first) - 1 AS turn
            FROM c CROSS JOIN (SELECT 0 AS overdue UNION ALL SELECT 1)
            WHERE ?6 = 0 AND starved = 1 AND
              ((overdue = 0 AND (penalized = 0 OR others = 0) AND (fresh IS NULL OR last_keep <= fresh))
                OR (overdue = 1 AND first_keep <= ?5))) WHERE turn = 0)
-         SELECT picked.*, ${windowSize} AS size FROM picked
+         SELECT submission, first, files, budget_size, seqs, handle, received, failed, ever, last_keep, first_keep,
+           lapses, starved, penalized, others, na, CASE WHEN guard_only THEN 0 ELSE cw END AS cw, over,
+           guard_only, turn, ${windowSize} AS size FROM picked
          ORDER BY guard_only, penalized, over, failed, turn, first`,
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
         got > 0 ? 1 : 0, n - got, maxBytes - bytes, LAPSES_ALONE, JSON.stringify(Object.fromEntries(per)), cap, n, refusedTaken, new Date(waited).toISOString(),
