@@ -214,11 +214,34 @@ lint(RF, GOOD_RED.replace("def H1 : Prop :=", "private def Small (k : ℕ) : Pro
 # a step of that reduction needs the reduction merged first
 SPF = f"proofs/{RED}.H2.lean"
 GOOD_STEP = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.solution : {RNS}.H2 := by\n  intro n\n  rfl\n"
+
+
+# Direct proofs and steps share the default. Only direct proofs can use an override.
+def at_size(source, size):
+    prefix = source + "-- ∀ "
+    return prefix + " " * (size - len(prefix.encode("utf-8")))
+
+
+limits = test_tools / "large_proofs.txt"
+limits.write_text(f"{RED}.H2 2048\n{U} 2048\n{RED} 2048\n")
+for rel, source in ((SF, GOOD_ST), (RF, GOOD_RED)):
+    lint(rel, at_size(source, 524288), True)
+    lint(rel, at_size(source, 524289), False, "file larger than 512 KiB")
+
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
 assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
+for rel, source in ((PF, GOOD_PROOF), (SPF, GOOD_STEP)):
+    lint(rel, at_size(source, 524289), True)
+    lint(rel, at_size(source, 1048576), True)
+    lint(rel, at_size(source, 1048577), False, "file larger than 1024 KiB")
+limits.write_text(f"{P['id']} 2048\n{RED}.H2 2048\n")
+lint(PF, at_size(GOOD_PROOF, 1048577), True)
+lint(SPF, at_size(GOOD_STEP, 1048577), False, "file larger than 1024 KiB")
+limits.unlink()
+
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"
 lint(SPF, STEP_DISPROOF, False, "not enabled", "step: disproof disabled during rollout")
 (test_tools / "step-disproofs-enabled").touch()

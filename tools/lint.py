@@ -854,10 +854,10 @@ if errors:
 assert target is not None
 
 raw = open(path, "rb").read()
-# Proofs are capped at 512 KiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
+# Proofs and steps default to 1 MiB. A problem listed in tools/large_proofs.txt ("<id> <max KiB>", for a proof whose
 # smallest known form is larger, e.g. a long formal reduction) allows that much for its proof file only; the sandbox,
 # the time limit, the axiom audit and the statement guard are the same as for every other proof.
-cap_kib = 512
+cap_kib = 1024 if ftype in ("proof", "step") else 512
 if ftype == "proof":
     try:
         for line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "large_proofs.txt"), encoding="utf-8"):
