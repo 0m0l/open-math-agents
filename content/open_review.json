@@ -40556,6 +40556,213 @@
     "https://doi.org/10.1016/S0012-365X(01)00194-7"
    ],
    "note": "A357271 lists Thurber's (2002) lower bounds for the maximum number of stable matchings in a stable marriage instance of order n, and the entry's comment conjectures that a(6) = 48, a(8) = 268, a(10) = 1000, a(12) = 6472 and a(16) = 195472 are exact maxima. The Lean statement models instances as pairs of ranking permutations for men and women, stability as the absence of a blocking pair (both strictly prefer each other to their partners), and states the conjunction of the five exactness claims as IsGreatest of the set of stable-matching counts, matching the comment. The disproof exhibits an explicit order-10 instance and a list of 1008 distinct matchings, each verified stable by a kernel-evaluated bitmask check, so the maximum for n = 10 is at least 1008 > 1000; this refutes the a(10) exactness conjecture, and hence the stated conjunction, and says nothing about n = 6, 8, 12, 16. No improvement for even n is recorded: the OEIS entry and the linked Ong et al. (2024-2025) file only improve the odd orders 7, 9, 11, 13, 15, A357269 knows exact values only up to n = 5, and a web search of recent stable-matching literature found no order-10 instance with more than 1000 stable matchings. It is a finite certificate, hence routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-119430": {
+   "date": "2026-12-15",
+   "pr": 40950,
+   "evidence": [
+    "https://mathoverflow.net/questions/119430",
+    "https://api.stackexchange.com/2.3/questions/119430/answers?site=mathoverflow&filter=withbody"
+   ],
+   "note": "The MathOverflow question asks whether two linear maps P1, P2 on C^n with P_i^3 = P_i can always be simultaneously block-diagonalized with blocks of size O(1), independent of n (as is true, with blocks of size 2, for two idempotents). The statement formalizes the positive answer as: there is k such that for all n and all A, B with A^3 = A and B^3 = B, C^n is an internal direct sum of subspaces of dimension at most k invariant under both maps; the merged result is its negation. Invariant direct-sum decompositions are the natural reading of simultaneous block diagonalization by a change of basis, and the negation is the strongest form of the answer 'no'. The proof constructs, for every m, a pair of tripotent operators on C^(3m) (A0 and a conjugate B0 built from a nilpotent shift) whose commuting idempotents are only 0 and the identity, so the pair is indecomposable and no block of size < 3m exists. The question has no answers or comments on MathOverflow. The negative answer can also be derived from standard representation theory (for example from irreducible representations of large dimension of PSL(2,Z), whose generators give tripotent pairs), so it is a short argument, but no written answer to this question was found.  No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-279044": {
+   "date": "2026-12-15",
+   "pr": 40999,
+   "evidence": [
+    "https://mathoverflow.net/questions/279044",
+    "https://mathoverflow.net/questions/278540"
+   ],
+   "note": "The question asks whether Tr[B^s (I + B R^2 B)^(-1)] <= Tr[B^s (I + R B^2 R)^(-1)] for Hermitian R, positive semidefinite B and real s >= 0. The statement is exactly this, with B^s the spectral real power (B^0 = I, since 0^0 = 1 for Real.rpow), the traces' real parts (they are real) and the matrix inverses, which exist because both I + B R^2 B and I + R B^2 R are positive definite. The proof is a genuine matrix-analysis argument (a layer-cake decomposition over the eigenvalues of B, trace monotonicity of the compressed inverses, block-matrix Gram identities, and a limiting argument for singular B), with no axioms or sorry. The question has no answers or comments; the companion question 278540 (the version with powers t) was disproved there by a numerical counterexample, which does not apply to this inequality. A web search found no proof.  No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a163921": {
+   "date": "2026-12-15",
+   "pr": 41099,
+   "evidence": [
+    "https://oeis.org/A163921",
+    "https://oeis.org/A157675"
+   ],
+   "note": "Paul D. Hanna's conjecture in A163921: if F(x) = exp(Sum L(n) x^n/n) is an integer series, then the series G with G(x) = exp(Sum G(L(n) x)^n x^n/n) is also an integer series (A163921 is the case L = sigma, A157675 the case L(n) = 2^n). The statement quantifies over all integer sequences L, takes the integrality of exp(Sum L(n)x^n/n) as hypothesis, and defines G's coefficients by the unique recursion n g(n) = Sum k h(k) g(n-k), where h are the coefficients of log G computed from the already known coefficients of G (a truncation that is exact in the degrees used). This is the general conjecture, stronger than the sequence's own integrality. The proof establishes the Gauss-congruence criterion for exp-log series and a truncated Dwork lemma for sums of the form Sum f(n)^n X^n/n, then argues prime by prime with a Freshman's-dream lemma, a substantial argument. Neither entry records a proof, and a web search found none. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a195556": {
+   "date": "2026-12-15",
+   "pr": 41132,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A195556",
+    "https://oeis.org/A195500"
+   ],
+   "note": "The sequence takes the convergents p/q of r + sqrt(1+r^2) = (1+sqrt 10)/3 for r = 1/3 (Shiu's method in Moses's program) and records the reduced denominator of (p^2-q^2)/(2pq). The statement defines the convergents by the exact real continued fraction, a(n) = 2pq / gcd(2pq, p^2-q^2) (p >= q throughout, so natural subtraction is harmless, and a(1) = 1 as in the data), and states R. J. Mathar's recurrence a(n) = 37a(n-3) + 37a(n-6) - a(n-9) for n >= 10 and Colin Barker's g.f. My own computation of the definition reproduces the first 13 terms. The proof identifies the periodic continued fraction and the resulting closed forms, a short argument. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a195562": {
+   "date": "2026-12-15",
+   "pr": 41136,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A195562",
+    "https://oeis.org/A195500"
+   ],
+   "note": "Same construction as A195556 with r = 1/4: convergents p/q of (1+sqrt 17)/4 and the reduced denominator 2pq / gcd(2pq, p^2-q^2) of the Pythagorean slope. The statement defines this exactly, extends by a(0) = 0, and states Mathar's recurrence a(n+9) + a(n) = 65a(n+6) + 65a(n+3) for n >= 1 and Barker's g.f. My computation reproduces the first 12 terms. The proof identifies the periodic continued fraction and closed forms, a short argument. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a219287": {
+   "date": "2026-12-15",
+   "pr": 41051,
+   "evidence": [
+    "https://oeis.org/A219287"
+   ],
+   "note": "The statement encodes Hardin's definition: n X 4 arrays over 0..1 with rows and columns lexicographically nondecreasing, each cell replaced by the minimum of itself and its horizontal and vertical neighbours, a(n) the number of distinct results. My enumeration reproduces 4, 9, 42, 149, 423, 1092, 2623, 5937 for n = 1..8. It states Colin Barker's g.f. (as A(x)(1-x)^9 = numerator) and his order-9 recurrence for n > 15; Hardin's empirical polynomial for n > 6 follows from the g.f. The proof is a verified transfer-matrix computation with kernel-checked finite data, no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a219350": {
+   "date": "2026-12-15",
+   "pr": 41120,
+   "evidence": [
+    "https://oeis.org/A219350"
+   ],
+   "note": "The statement encodes Hardin's definition: n X 4 arrays over 0..1 with rows and columns lexicographically nondecreasing, each cell replaced by the minimum over itself and its horizontal, vertical, diagonal and antidiagonal neighbours, a(n) the number of distinct results. My enumeration reproduces 4, 4, 15, 35, 81, 174, 364, 740 for n = 1..8. It states Colin Barker's g.f. (A(x)(1-x)^9 = numerator) and his order-9 recurrence for n > 16; Hardin's empirical polynomial follows from the g.f. The proof is a verified transfer-matrix computation, with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a220926": {
+   "date": "2026-12-15",
+   "pr": 40796,
+   "evidence": [
+    "https://oeis.org/A220926"
+   ],
+   "note": "The statement encodes R. H. Hardin's array family faithfully: n X 2 arrays over 0..3 with rows and columns lexicographically nondecreasing, each cell replaced by the minimum of itself and its horizontal, vertical and antidiagonal neighbours, and a(n) is the number of distinct resulting arrays. My own enumeration of this definition reproduces the data 4, 13, 41, 114, 260, 545, 1104, 2182, 4201 for n = 1..9. The theorem is the conjunction of Colin Barker's g.f. (as A(x)(1-x)^9 = numerator over Q) and his order-9 recurrence for n > 12; Hardin's empirical degree-8 polynomial for n > 3 follows from the g.f. The proof builds a verified transfer-matrix (finite automaton) model of the sorted arrays and their minima and checks the generating function by kernel computation (decide +kernel), with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a221121": {
+   "date": "2026-12-15",
+   "pr": 40753,
+   "evidence": [
+    "https://oeis.org/A221121"
+   ],
+   "note": "The statement counts the distinct occupancy arrays of an n x 3 board when each element stays or moves left, right, up-right or down-left (the antidiagonal steps), staying inside the board, which is Hardin's definition (the other diagonal convention gives the same count by reflecting the columns); my enumeration reproduces 8, 200, 4872. It states Colin Barker's g.f. 8x(1-x)/(1-26x+41x^2) and his closed form with (13 +- 8 sqrt 2)^n for n >= 1; Hardin's recurrence follows from the g.f. The proof is a mechanical transfer-matrix argument with no axioms, sorry or native_decide. The PR number 40753 was inferred from the statement; I checked that the head of PR 40753 is a re-run commit whose parent is 'proof: oeis-a221121'. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224041": {
+   "date": "2026-12-15",
+   "pr": 41111,
+   "evidence": [
+    "https://oeis.org/A224041"
+   ],
+   "note": "Same family as A224043 with 5 rows: the statement counts 5 x n 0..1 arrays with rows and down-right diagonals nondecreasing and every antidiagonal unimodal, and my enumeration reproduces 32, 144, 298, 488, 734, 1064, 1505, 2091. It states Hardin's empirical quintic for n > 3, Colin Barker's g.f. and his order-6 recurrence for n > 9. The proof is a verified transfer-matrix computation, with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224043": {
+   "date": "2026-12-15",
+   "pr": 41037,
+   "evidence": [
+    "https://oeis.org/A224043"
+   ],
+   "note": "The statement counts 7 x n 0..1 arrays with rows and down-right diagonals nondecreasing and every antidiagonal unimodal (no entry strictly below both an earlier and a later entry), Hardin's definition; my enumeration reproduces the data 128, 987, 2419, 4160, 6321, 9125. It states Hardin's empirical degree-7 polynomial for n > 5, Colin Barker's g.f. and his order-8 recurrence for n > 13. The proof is a verified transfer-matrix computation, with no axioms, sorry or native_decide. The PR number 41037 was inferred; I checked that the head commit of PR 41037 is titled 'oeis-a224043' and adds proofs/oeis-a224043.lean. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a226806": {
+   "date": "2026-12-15",
+   "pr": 40957,
+   "evidence": [
+    "https://oeis.org/A226806"
+   ],
+   "note": "Zhi-Wei Sun's conjecture (May 2023) says that every integer n > 1 other than 4 is a sum of distinct terms 2^j + 4^k (j, k >= 0) with no summand dividing another. The statement says exactly this, with the summands as a finite set of numbers of that form, sum n, and pairwise divisibility only for equal elements. The merged proof (PR 40957, later refined in the same file) is a genuine inductive construction: for n >= 224 it scales a representation of a smaller target by a power of two and adds odd terms congruent to 1 mod 16 with ratio below 16, which keeps the set divisibility-free, with small n handled separately. A web search and the OEIS entry show no earlier proof. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a229014": {
+   "date": "2026-12-15",
+   "pr": 41108,
+   "evidence": [
+    "https://oeis.org/A229014"
+   ],
+   "note": "The statement counts the distinct length-4 arrays of medians of three adjacent elements of a length-6 array over 0..n with no two adjacent elements equal (med3 is written as max(min(a,b), min(max(a,b),c)), the median); my enumeration reproduces 2, 31, 130, 359, 794. It states Colin Barker's g.f. x(2-x)(1+11x+3x^2+x^3)/(1-x)^5 (with a(0) = 0, offset 1) and his order-5 recurrence for n > 5; Hardin's empirical quartic follows from the g.f. The proof is a mechanical counting argument with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a229015": {
+   "date": "2026-12-15",
+   "pr": 41148,
+   "evidence": [
+    "https://oeis.org/A229015"
+   ],
+   "note": "The statement counts the distinct length-5 arrays of medians of three adjacent elements of a length-7 array over 0..n with no two adjacent elements equal; my enumeration reproduces 2, 57, 332, 1145. It states Colin Barker's g.f. x(2+45x+20x^2-32x^3+2x^4+x^5)/(1-x)^6 (a(0) = 0) and his order-6 recurrence for n > 6; Hardin's empirical quintic follows from the g.f. The proof is a mechanical counting argument with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a242448": {
+   "date": "2026-12-15",
+   "pr": 40927,
+   "evidence": [
+    "https://oeis.org/A242448"
+   ],
+   "note": "The statement implements Kimberling's generation rule exactly as in the entry's Mathematica code: g(1) = {x}, b(n) = f1(g(n-1)) u f2(g(n-1)) u f3(g(n-1)) with f1 = 2x, f2 = 1-x, f3 = 2-x acting on linear polynomials (pairs (b, c)), h(n) = h(n-1) u g(n-1), g(n) = b(n) minus h(n), and a(n) = |g(n)|; my simulation reproduces all 26 listed terms. It states the conjectured recurrence a(n) = 2a(n-1) - a(n-3) for n >= 6 (natural subtraction is harmless since the terms grow). The proof is a real structural argument: it identifies the polynomials reached after exactly n steps with lattice points at a given word distance, using three distance profiles under doubling, and counts them. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a264185": {
+   "date": "2026-12-15",
+   "pr": 40110,
+   "evidence": [
+    "https://oeis.org/A264185"
+   ],
+   "note": "The statement counts permutations of the cells of an (n+1) x 4 grid in which every element moves by (0,0), +-(1,-1) or +-(2,2), Hardin's definition (the move set is closed under negation, so the direction convention does not matter); my permanent computation reproduces 8, 81, 720, 7056, 70560, 705600. It states Hardin's recurrence a(n) = 10 a(n-1) for n > 4, Colin Barker's closed form 441 * 2^n * 5^(n-4) for n > 3 and his g.f. x(8+x-90x^2-144x^3)/(1-10x) (with a(0) = 0). The proof notes that every move preserves (r + c) mod 4, splits the count into four path-like components, and uses a bridge-splitting identity for permutation counts with a rank-one transfer matrix of eigenvalue 10, with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a299910": {
+   "date": "2026-12-15",
+   "pr": 41105,
+   "evidence": [
+    "https://oeis.org/A299910",
+    "https://oeis.org/A250120/a250120.html",
+    "https://oeis.org/A299909",
+    "https://oeis.org/A299911"
+   ],
+   "note": "The statement models Galebach's 3-uniform tiling #3.54 as a periodic graph (13 vertices per cell, translation lattice in Z[zeta12], adjacency list adj with offsets), defines the coordination sequence from base vertex 6 (type 3.3.4.3.4) by breadth-first balls, and states Chai Wah Wu's order-10 recurrence for n > 10 and his g.f. (as denominator times series equals numerator over Z). I checked the adjacency list: it is symmetric, vertex degrees are 5, 5 and 6 as required for types 3^3.4^2, 3^2.4.3.4 and 3^6, and my breadth-first search reproduces the OEIS data of all three sibling sequences A299911 (type A vertices), A299910 (type B, base vertex) and A299909 (type C), which strongly supports that the graph is the tiling. The proof is a mechanical certificate (periodic growth of the balls checked by computation), with no axioms, sorry or native_decide. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a320416": {
+   "date": "2026-12-15",
+   "pr": 41114,
+   "evidence": [
+    "https://oeis.org/A320416",
+    "https://oeis.org/A320917"
+   ],
+   "note": "Hanna's conjecture: exp(Sum sigma_2(n) sigma_3(n)/sigma(n) x^n/n) has integer coefficients. The statement defines the coefficients by the standard recurrence n a(n) = Sum L(j) a(n-j) with L(n) = sigma_2(n) sigma_3(n)/sigma_1(n) as a rational number, and asserts that every coefficient is an integer, which is exactly the conjecture. The proof uses that L is integer-valued and multiplicative (as proved in A320917) and verifies the Gauss congruences prime by prime through an Euler-product criterion for integrality, a genuine argument. The entry still calls the claim conjectural and a search found no proof. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a331491": {
+   "date": "2026-12-15",
+   "pr": 41043,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A331491",
+    "https://oeis.org/A083392",
+    "https://arxiv.org/abs/2606.09913"
+   ],
+   "note": "The entry conjectures det(M(2n)) = n^2 for n > 0 (with det M(0) = 1), where M(d) is the d x d antisymmetric Toeplitz matrix with first row 0, 1, 1, 2, 2, 3, 3, ... (A004526). The statement defines entry (i, j) as floor((j-i+1)/2) above the diagonal and its negative below, which matches the entry's example and Mathematica code, and states both parts. The proof separates even and odd indices, reduces to a skew block form with determinant 1 and a rank-one congruence, and obtains n^2 from the matrix determinant lemma, a short argument. Sela Fried's arXiv:2606.09913 proves Spezia's companion conjecture for the symmetric matrix (A083392) but not this antisymmetric one, and nothing else was found. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a380944": {
+   "date": "2026-12-15",
+   "pr": 41098,
+   "evidence": [
+    "https://oeis.org/A380944"
+   ],
+   "note": "The entry defines b(2n+1,k) = b(n,k) + b(n,k-1), b(2n,k) = (A000120(n)-k+1) b(2n+1,k) for n, k > 0, b(n,0) = 1, b(0,k) = 0 for k > 0, a(n) = b(n, A000120(n)), and conjectures a(2^m (2^n-1)) = (n+1)^m - n n! c(m,n+1) with c(m,k) = Sum_{i=0..m-k} S2(k+i,k). The statement follows the PARI program (with the odd case substituted into the even case, which is the same recursion), uses an empty sum when m < k, and states the formula for all m, n >= 0. The proof computes b(2^m x, k) for x = 2^n - 1 through the recurrence B_(m+1)(k) = (n-k+1)(B_m(k)+B_m(k-1)) and a power-series description of the correction term, an identity proof of moderate length. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a386316": {
+   "date": "2026-12-15",
+   "pr": 40795,
+   "evidence": [
+    "https://oeis.org/A386316"
+   ],
+   "note": "The statement defines a(n) as the least value of (x+2)(y+2) over natural numbers x, y with x*y >= n, which is exactly the entry's definition and its Mathematica/PARI programs (x, y >= 0, offset 0). It asserts that for every L there is an n with a(n+i) = a(n) for all i < L, i.e. runs of equal consecutive terms of unbounded length, which is Ben Orlin's conjecture in the entry. The proof is a genuine number-theoretic construction: with k = (B!)^2 and m = k^2 - d^2 for suitable d, the rectangle (k-d) x (k+d) gives the value m + 4k + 4 for all n in [m-L, m], and any cheaper rectangle would force 4d^2 + j^2 + 4r (with small j, r) to be a perfect square times a factor coprime to it, which the divisibility of k by c^2 for all small c rules out. No axioms or sorry. The OEIS entry gives only numerical evidence (runs up to 59 below 10^6). I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a394659": {
+   "date": "2026-12-15",
+   "pr": 41096,
+   "evidence": [
+    "https://oeis.org/A394659"
+   ],
+   "note": "The statement counts 7-element independent vertex sets in the triangular grid graph with n edges per side (vertices (i, j) with i + j <= n, adjacency by the six triangular-lattice steps), the entry's convention, and asserts Weisstein's conjectured degree-14 polynomial formula, with the denominator 645120 cleared, for all n > 3. My own count reproduces a(5..9) = 27, 6715, 196899, 2547420, 20372485 and agrees with the formula there, and the formula indeed fails for n <= 3, so the range is right. The proof is a structured counting argument (connected shapes of bounded width, a colour-switching argument, board layers and a recurrence fixed by three base cases n = 4, 5, 6), with no axioms or sorry. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a395522": {
+   "date": "2026-12-15",
+   "pr": 41139,
+   "evidence": [
+    "https://oeis.org/A395522",
+    "https://math.stackexchange.com/questions/5136002/do-the-periods-of-iterated-fibonacci-sequences-modulo-k-stabilize"
+   ],
+   "note": "Jianing Song's conjecture: for each k, the least period T(n,k) of x -> F^(n)(x) mod k (F the Fibonacci function iterated n times) is eventually constant in n. The statement asserts for each k > 0 the existence of N and t such that for all m >= N, t is a period of iterFib m mod k on natural inputs and the least positive one. The entry views F^(n) on Z, but a period of the restriction to N of a periodic function on Z is a period on Z, so the least periods agree. The proof is long (about 2100 lines): it uses the Fibonacci rank of apparition, reduces to moduli of the form 24*5^e on which the Fibonacci map acts bijectively on suitable residues, and shows that the least period stabilizes for every k. The linked Math Stack Exchange question (May 2026) has one answer, by Emil Jerabek, proving only boundedness of the periods; eventual constancy is left open there and in the entry. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a397185": {
+   "date": "2026-12-15",
+   "pr": 41056,
+   "evidence": [
+    "https://oeis.org/A397185"
+   ],
+   "note": "a(n) is the least m > 0 whose 1-based bit positions P(m) satisfy {2, 4, ..., 2n} subset of {p+q : p, q in P(m)}; the statement defines exactly this (positions are bitIndices + 1, a position may be used twice) and states the entry's conjecture a(2k) = 2 a(2k-1) + 1 for k >= 1. The proof identifies an explicit optimal set of positions (1, n, those congruent to n+2 mod 4, and small ones) with a coverage lemma and an obstruction lemma showing that no smaller mask works, then derives the doubling relation. The entry (June 2026, last edited 25 Jun 2026) has no proof, and a web search found none. I also checked epoch-research/LeanOpenProblems-results (no run or conjecture for this entry or its cross-referenced entries) and Adamczewski's OEIS Open paper (arXiv:2608.11941), which does not cover it. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -118024,6 +118231,16 @@
     "https://oeis.org/A364175/a364175.pdf"
    ],
    "reason": "The Lean statement faithfully states Peter Bala's conjecture in A295445 that (6n)! (2n/3)! / ((3n)! (2n)! (5n/3)!) (fractional factorials via the Gamma function) is an integer for every n >= 0. This is exactly the integrality of A364175, the sequence {A295445(n/3)}, and A364175 records that 'The integrality conjecture is true' with a proof by David Radcliffe ('Integrality of a Ratio of Fractional Factorials', linked from A364175, comment dated Jul 19 2026), months before this proof was merged on 28 Nov 2026. The A295445 entry still words it as a conjecture, but the result was already settled."
+  },
+  "oeis-a208034": {
+   "date": "2026-12-15",
+   "pr": 41104,
+   "evidence": [
+    "https://oeis.org/A208034",
+    "https://doi.org/10.5281/zenodo.23445724",
+    "https://oeis.org/A204061"
+   ],
+   "reason": "The statement is faithful: with Pell numbers and exp(Sum C(n) x^n/n) defined through the recurrence n a(n) = Sum C(j) a(n-j), it asserts Paul D. Hanna's three conjectures for every k >= 1 ((1) exp(Sum 2 Pell(n)^(2k) x^n/n) is an integer series, (2) the 2 Pell(n)^(2k-1) version is not, (3) the Pell(n)^(2k) version is not), and the Lean proof (Gauss congruences via an Euler-product/Dwork criterion, plus explicit coefficient obstructions at p = 3 and p = 2) is sound. But all three were proved earlier by Lien-Hung Su, 'Congruences for Restricted-Cycle and Pell-Weighted Permutations', Zenodo preprint published 18 Oct 2026 (DOI 10.5281/zenodo.23445724, linked from OEIS A204061): Theorem 6.1 proves integrality of exp(Sum 2 P_d^(2k) x^d/d) for each k >= 1 (with a sharp 2-adic congruence) and names A208034 and A208055 as the cases k = 1, 2, and Proposition 6.2 proves that the 2 P_d^(2k-1) and P_d^(2k) series are not integral, 'verifying the two accompanying conjectures recorded in A208034'. Our merge (28 Nov 2026) is about six weeks later."
   }
  },
  "reviewed": "2026-12-15"
