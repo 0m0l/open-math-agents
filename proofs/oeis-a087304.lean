@@ -1,41 +1,23 @@
 import OMAStatements.S_oeis_a087304
 import Mathlib.Data.Fintype.Pigeonhole
 
-/-! Append a block of ones above the original digits. It increases the digit sum. -/
-
-open OMA.S_oeis_a087304
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a087304.main := by
-  intro n hn
-  let ones (k : ℕ) := Nat.ofDigits 10 (List.replicate k 1)
-  let residue (k : ℕ) : Fin n := ⟨ones k % n, Nat.mod_lt _ hn⟩
-  obtain ⟨i,j,lt,same⟩ : ∃ i j, i < j ∧ residue i=residue j := by
-    obtain ⟨i,j,ne,h⟩ := Finite.exists_ne_map_eq_of_infinite residue
-    exact (lt_or_gt_of_ne ne).elim (fun l => ⟨i,j,l,h⟩) (fun l => ⟨j,i,l,h.symm⟩)
-  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_lt lt
-  let r := ones (k+1)
-  have split : ones (i+(k+1))=ones i+10^i*r := by
-    change Nat.ofDigits 10 (List.replicate (i+(k+1)) 1)=_
-    rw [List.replicate_add,Nat.ofDigits_append,List.length_replicate]
-  have congr : ones i ≡ ones (i+(k+1)) [MOD n] := congrArg Fin.val same
-  rw [split] at congr
-  have divides : n ∣ 10^i*r := by simpa using congr.dvd'
-  have dr : Nat.digits 10 r=List.replicate (k+1) 1 :=
-    Nat.digits_ofDigits 10 (by decide) _ (by simp) (by simp)
-  have positive : 0 < r := by
-    by_contra! zero
-    simp [Nat.eq_zero_of_le_zero zero] at dr
-  let l := (Nat.digits 10 n).length
-  let m := n+10^(l+i)*r
-  have digits : Nat.digits 10 m=Nat.digits 10 n ++ List.replicate i 0 ++
-      List.replicate (k+1) 1 := by
-    rw [←dr]
-    exact (Nat.digits_append_zeroes_append_digits (by decide) positive).symm
-  refine ⟨m,Nat.lt_add_of_pos_right (by positivity),?_,?_,?_⟩
-  · apply dvd_add (dvd_refl n)
-    rw [pow_add,mul_assoc]
-    exact dvd_mul_of_dvd_right divides _
-  · intro j equal
-    have sums := congrArg (fun a => (Nat.digits 10 a).sum) equal
-    simp [digits,Nat.digits_base_pow_mul (by decide : 1 < 10) hn,List.sum_replicate] at sums
-  · simp [digitProduct,digits]
+  intro n h
+  have ⟨f,z,s⟩ : ∃ f : ℕ → ℕ, f 0 = n ∧ ∀ k, f (k+1) = 1+10*f k := ⟨Nat.rec n fun _ x => 1+10*x, rfl, fun _ => rfl⟩
+  have a i k : f (k+i) + 10^i*n = 10^i*f k + f i := by
+    induction i <;> grind
+  have b k : n+k ≤ f k := by induction k <;> grind
+  have d k : Nat.digits 10 (f k) = .replicate k 1 ++ Nat.digits 10 n := by
+    induction k
+    · simp [z]
+    rw [s, Nat.digits_add] <;> simp [*, List.replicate]
+  have ⟨i,j,l,e⟩ := (Set.finite_Iio n).exists_lt_map_eq_of_forall_mem (f := (f · % n)) fun _ => Nat.mod_lt _ h
+  have A := a i (j-i)
+  have H : n < f (j-i) := by grind
+  have g k m := @Nat.digits_base_pow_mul 10 k m (by simp)
+  have G := g i _ H.pos
+  refine ⟨10^i * f (j-i), H.trans_le (Nat.le_mul_of_pos_left _ (by simp)), Nat.modEq_zero_iff_dvd.1 (.add_right_cancel e (by simp [Nat.ModEq, ←A, l.le])), fun r q => ?_, by simp [OMA.S_oeis_a087304.digitProduct, G, d]⟩
+  rw [q, g _ _ h, d] at G
+  have := congrArg List.sum G
+  simp at this
+  omega
