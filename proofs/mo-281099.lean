@@ -5,52 +5,56 @@ namespace OMA.P_mo_281099
 open OMA.S_mo_281099 MeasureTheory Matrix
 open scoped Matrix.Norms.L2Operator MatrixOrder
 
-private noncomputable def quadForm {n : ℕ} (v : EuclideanSpace ℝ (Fin n)) :
-    Matrix (Fin n) (Fin n) ℝ →L[ℝ] ℝ :=
+private abbrev Sq (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
+private noncomputable abbrev T (n : ℕ) := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ)
+private abbrev E (n : ℕ) := EuclideanSpace ℝ (Fin n)
+
+private noncomputable def quadForm {n : ℕ} (v : E n) :
+    Sq n →L[ℝ] ℝ :=
   LinearMap.toContinuousLinearMap
-    { toFun := fun M => inner ℝ v (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M v)
+    { toFun := fun M => inner ℝ v (T n M v)
       map_add' := fun M N => by simp [inner_add_right]
       map_smul' := fun r M => by simp [real_inner_smul_right] }
 
-private lemma quadForm_apply {n : ℕ} (v : EuclideanSpace ℝ (Fin n))
-    (M : Matrix (Fin n) (Fin n) ℝ) :
-    quadForm v M = inner ℝ v (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M v) :=
+private lemma quadForm_apply {n : ℕ} (v : E n)
+    (M : Sq n) :
+    quadForm v M = inner ℝ v (T n M v) :=
   rfl
 
-private lemma quadForm_nonneg_of_posSemidef {n : ℕ} (v : EuclideanSpace ℝ (Fin n))
-    {M : Matrix (Fin n) (Fin n) ℝ} (hM : M.PosSemidef) :
+private lemma quadForm_nonneg_of_posSemidef {n : ℕ} (v : E n)
+    {M : Sq n} (hM : M.PosSemidef) :
     0 ≤ quadForm v M := by
   rw [quadForm_apply, Matrix.inner_toEuclideanCLM]
   simpa using hM.dotProduct_mulVec_nonneg v.ofLp
 
-private lemma abs_quadForm_le_norm {n : ℕ} {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1)
-    (M : Matrix (Fin n) (Fin n) ℝ) :
+private lemma abs_quadForm_le_norm {n : ℕ} {v : E n} (hv : ‖v‖ = 1)
+    (M : Sq n) :
     |quadForm v M| ≤ ‖M‖ := by
   rw [quadForm_apply]
-  calc |inner ℝ v (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M v)|
-      ≤ ‖v‖ * ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M v‖ := abs_real_inner_le_norm _ _
-    _ ≤ ‖v‖ * (‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M‖ * ‖v‖) := by
+  calc |inner ℝ v (T n M v)|
+      ≤ ‖v‖ * ‖T n M v‖ := abs_real_inner_le_norm _ _
+    _ ≤ ‖v‖ * (‖T n M‖ * ‖v‖) := by
         gcongr
-        exact (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M).le_opNorm v
+        exact (T n M).le_opNorm v
     _ = ‖M‖ := by rw [hv, Matrix.l2_opNorm_toEuclideanCLM]; ring
 
-private lemma toEuclideanCLM_inner_symm {n : ℕ} {H : Matrix (Fin n) (Fin n) ℝ}
-    (hH : H.IsHermitian) (x y : EuclideanSpace ℝ (Fin n)) :
-    inner ℝ x (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) H y) =
-      inner ℝ (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) H x) y := by
+private lemma toEuclideanCLM_inner_symm {n : ℕ} {H : Sq n}
+    (hH : H.IsHermitian) (x y : E n) :
+    inner ℝ x (T n H y) =
+      inner ℝ (T n H x) y := by
   rw [Matrix.inner_toEuclideanCLM, real_inner_comm, Matrix.inner_toEuclideanCLM]
   have hT : Hᵀ = H := by
     simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hH
   rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, hT, dotProduct_comm]
 
-private lemma toEuclideanCLM_eigenvectorBasis {n : ℕ} {H : Matrix (Fin n) (Fin n) ℝ}
+private lemma toEuclideanCLM_eigenvectorBasis {n : ℕ} {H : Sq n}
     (hH : H.IsHermitian) (i : Fin n) :
-    Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) H (hH.eigenvectorBasis i) =
+    T n H (hH.eigenvectorBasis i) =
       hH.eigenvalues i • hH.eigenvectorBasis i := by
   apply WithLp.ofLp_injective
   simpa using hH.mulVec_eigenvectorBasis i
 
-private lemma norm_isHermitian_eq_eigenvalues {n : ℕ} {H : Matrix (Fin n) (Fin n) ℝ}
+private lemma norm_isHermitian_eq_eigenvalues {n : ℕ} {H : Sq n}
     (hH : H.IsHermitian) :
     ‖H‖ = ‖hH.eigenvalues‖ := by
   conv_lhs => rw [hH.spectral_theorem]
@@ -58,9 +62,9 @@ private lemma norm_isHermitian_eq_eigenvalues {n : ℕ} {H : Matrix (Fin n) (Fin
     CStarRing.norm_mul_coe_unitary, CStarRing.norm_coe_unitary_mul, Matrix.l2_opNorm_diagonal]
   rfl
 
-private lemma norm_isHermitian_le_of_quadForm {n : ℕ} {H : Matrix (Fin n) (Fin n) ℝ}
+private lemma norm_isHermitian_le_of_quadForm {n : ℕ} {H : Sq n}
     (hH : H.IsHermitian) {K : ℝ} (hK : 0 ≤ K)
-    (hbound : ∀ v : EuclideanSpace ℝ (Fin n), ‖v‖ = 1 → |quadForm v H| ≤ K) :
+    (hbound : ∀ v : E n, ‖v‖ = 1 → |quadForm v H| ≤ K) :
     ‖H‖ ≤ K := by
   rw [norm_isHermitian_eq_eigenvalues hH, pi_norm_le_iff_of_nonneg hK]
   intro i
@@ -71,7 +75,7 @@ private lemma norm_isHermitian_le_of_quadForm {n : ℕ} {H : Matrix (Fin n) (Fin
       real_inner_self_eq_norm_sq, hv, one_pow, mul_one]
   simpa [Real.norm_eq_abs, hqv] using hbound v hv
 
-private lemma norm_sqrt_sub_sqrt_le {n : ℕ} {X Y : Matrix (Fin n) (Fin n) ℝ}
+private lemma norm_sqrt_sub_sqrt_le {n : ℕ} {X Y : Sq n}
     (hX : X.PosSemidef) (hY : Y.PosSemidef) :
     ‖CFC.sqrt X - CFC.sqrt Y‖ ≤ Real.sqrt ‖X - Y‖ := by
   set P := CFC.sqrt X
@@ -90,7 +94,7 @@ private lemma norm_sqrt_sub_sqrt_le {n : ℕ} {X Y : Matrix (Fin n) (Fin n) ℝ}
   set v := hH.eigenvectorBasis i
   set t := hH.eigenvalues i
   have hv : ‖v‖ = 1 := hH.eigenvectorBasis.orthonormal.1 i
-  have htv : Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) (P - Q) v = t • v :=
+  have htv : T n (P - Q) v = t • v :=
     toEuclideanCLM_eigenvectorBasis hH i
   set p := quadForm v P
   set q := quadForm v Q
@@ -123,46 +127,46 @@ private lemma norm_sqrt_sub_sqrt_le {n : ℕ} {X Y : Matrix (Fin n) (Fin n) ℝ}
   rw [Real.norm_eq_abs, ← Real.sqrt_sq_eq_abs]
   exact Real.sqrt_le_sqrt ht_sq
 
-private lemma quadForm_sqrt_le_sqrt_quadForm {n : ℕ} {X : Matrix (Fin n) (Fin n) ℝ}
-    (hX : X.PosSemidef) {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1) :
+private lemma quadForm_sqrt_le_sqrt_quadForm {n : ℕ} {X : Sq n}
+    (hX : X.PosSemidef) {v : E n} (hv : ‖v‖ = 1) :
     quadForm v (CFC.sqrt X) ≤ Real.sqrt (quadForm v X) := by
   set P := CFC.sqrt X
   have hP : P.PosSemidef := (CFC.sqrt_nonneg X).posSemidef
-  have hsq : ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P v‖ ^ 2 = quadForm v X := by
+  have hsq : ‖T n P v‖ ^ 2 = quadForm v X := by
     rw [← real_inner_self_eq_norm_sq, ← toEuclideanCLM_inner_symm hP.isHermitian,
-      ← ContinuousLinearMap.comp_apply (f := Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P),
+      ← ContinuousLinearMap.comp_apply (f := T n P),
       ← ContinuousLinearMap.mul_def, ← map_mul, CFC.sqrt_mul_sqrt_self X hX.nonneg,
       quadForm_apply]
-  calc quadForm v P = inner ℝ v (Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P v) := rfl
-    _ ≤ ‖v‖ * ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P v‖ := real_inner_le_norm _ _
-    _ = ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P v‖ := by rw [hv, one_mul]
-    _ = Real.sqrt (‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) P v‖ ^ 2) :=
+  calc quadForm v P = inner ℝ v (T n P v) := rfl
+    _ ≤ ‖v‖ * ‖T n P v‖ := real_inner_le_norm _ _
+    _ = ‖T n P v‖ := by rw [hv, one_mul]
+    _ = Real.sqrt (‖T n P v‖ ^ 2) :=
         (Real.sqrt_sq (norm_nonneg _)).symm
     _ = Real.sqrt (quadForm v X) := by rw [hsq]
 
-private lemma norm_one_le {n : ℕ} : ‖(1 : Matrix (Fin n) (Fin n) ℝ)‖ ≤ 1 := by
+private lemma norm_one_le {n : ℕ} : ‖(1 : Sq n)‖ ≤ 1 := by
   rw [← Matrix.l2_opNorm_toEuclideanCLM, map_one]
   exact ContinuousLinearMap.norm_id_le
 
-private lemma norm_add_smul_one_le {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) {lam : ℝ}
+private lemma norm_add_smul_one_le {n : ℕ} (M : Sq n) {lam : ℝ}
     (hlam : 0 ≤ lam) :
-    ‖M + lam • (1 : Matrix (Fin n) (Fin n) ℝ)‖ ≤ ‖M‖ + lam := by
-  calc ‖M + lam • (1 : Matrix (Fin n) (Fin n) ℝ)‖
-      ≤ ‖M‖ + ‖lam • (1 : Matrix (Fin n) (Fin n) ℝ)‖ := norm_add_le _ _
-    _ = ‖M‖ + lam * ‖(1 : Matrix (Fin n) (Fin n) ℝ)‖ := by
+    ‖M + lam • (1 : Sq n)‖ ≤ ‖M‖ + lam := by
+  calc ‖M + lam • (1 : Sq n)‖
+      ≤ ‖M‖ + ‖lam • (1 : Sq n)‖ := norm_add_le _ _
+    _ = ‖M‖ + lam * ‖(1 : Sq n)‖ := by
         rw [norm_smul, Real.norm_of_nonneg hlam]
     _ ≤ ‖M‖ + lam * 1 := by gcongr; exact norm_one_le
     _ = ‖M‖ + lam := by ring
 
 private noncomputable def transposeCLM (n : ℕ) :
-    Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ :=
+    Sq n →L[ℝ] Sq n :=
   LinearMap.toContinuousLinearMap
     { toFun := Matrix.transpose
       map_add' := Matrix.transpose_add
       map_smul' := fun r M => by simp }
 
 private lemma integral_isHermitian {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {n : ℕ}
-    {F : Ω → Matrix (Fin n) (Fin n) ℝ} (hF : Integrable F μ)
+    {F : Ω → Sq n} (hF : Integrable F μ)
     (hH : ∀ ω, (F ω).IsHermitian) :
     (∫ ω, F ω ∂μ).IsHermitian := by
   have h1 : (∫ ω, F ω ∂μ)ᵀ = ∫ ω, (F ω)ᵀ ∂μ :=
@@ -173,12 +177,12 @@ private lemma integral_isHermitian {Ω : Type*} [MeasurableSpace Ω] {μ : Measu
   simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using h3
 
 private lemma integral_posSemidef {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {n : ℕ}
-    {F : Ω → Matrix (Fin n) (Fin n) ℝ} (hF : Integrable F μ)
+    {F : Ω → Sq n} (hF : Integrable F μ)
     (hP : ∀ ω, (F ω).PosSemidef) :
     (∫ ω, F ω ∂μ).PosSemidef := by
   rw [Matrix.posSemidef_iff_dotProduct_mulVec]
   refine ⟨integral_isHermitian hF fun ω => (hP ω).isHermitian, fun x => ?_⟩
-  set v : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 x
+  set v : E n := WithLp.toLp 2 x
   have hv : star x ⬝ᵥ (∫ ω, F ω ∂μ) *ᵥ x = quadForm v (∫ ω, F ω ∂μ) := by
     rw [quadForm_apply, Matrix.inner_toEuclideanCLM, star_trivial]
   rw [hv, ← (quadForm v).integral_comp_comm hF]
@@ -186,13 +190,13 @@ private lemma integral_posSemidef {Ω : Type*} [MeasurableSpace Ω] {μ : Measur
 
 private lemma integrable_sqrt_add_smul_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {n : ℕ} {lam : ℝ} (hlam : 0 ≤ lam)
-    {B : Ω → Matrix (Fin n) (Fin n) ℝ} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef) :
-    Integrable (fun ω => CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ))) μ := by
-  set X : Ω → Matrix (Fin n) (Fin n) ℝ := fun ω => B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ)
+    {B : Ω → Sq n} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef) :
+    Integrable (fun ω => CFC.sqrt (B ω + lam • (1 : Sq n))) μ := by
+  set X : Ω → Sq n := fun ω => B ω + lam • (1 : Sq n)
   have hX_int : Integrable X μ := hB.add (integrable_const _)
   have hX_psd : ∀ ω, (X ω).PosSemidef := fun ω => (hB_psd ω).add (PosSemidef.one.smul hlam)
   have hmeas : AEStronglyMeasurable (fun ω => CFC.sqrt (X ω)) μ := by
-    have hcont : Continuous (fun a : Matrix (Fin n) (Fin n) ℝ => CFC.sqrt (CFC.abs a)) :=
+    have hcont : Continuous (fun a : Sq n => CFC.sqrt (CFC.abs a)) :=
       CFC.continuousOn_sqrt.comp_continuous CFC.continuous_abs fun a => CFC.abs_nonneg a
     have heq : (fun ω => CFC.sqrt (CFC.abs (X ω))) = fun ω => CFC.sqrt (X ω) := by
       funext ω
@@ -282,16 +286,16 @@ private lemma setIntegral_le_sqrt_mul_sqrt {Ω : Type*} [MeasurableSpace Ω] {μ
 
 private lemma setIntegral_quadForm_sqrt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {n : ℕ} {lam : ℝ} (hlam : 0 ≤ lam)
-    {B : Ω → Matrix (Fin n) (Fin n) ℝ} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef)
-    {v : EuclideanSpace ℝ (Fin n)} (hv : ‖v‖ = 1) (s : Set Ω) :
-    ∫ ω in s, quadForm v (CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ))) ∂μ ≤
+    {B : Ω → Sq n} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef)
+    {v : E n} (hv : ‖v‖ = 1) (s : Set Ω) :
+    ∫ ω in s, quadForm v (CFC.sqrt (B ω + lam • (1 : Sq n))) ∂μ ≤
       Real.sqrt (μ.real s) * Real.sqrt (‖∫ ω, B ω ∂μ‖ + lam) := by
-  set X : Ω → Matrix (Fin n) (Fin n) ℝ := fun ω => B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ)
-  set P : Ω → Matrix (Fin n) (Fin n) ℝ := fun ω => CFC.sqrt (X ω)
+  set X : Ω → Sq n := fun ω => B ω + lam • (1 : Sq n)
+  set P : Ω → Sq n := fun ω => CFC.sqrt (X ω)
   have hX_int : Integrable X μ := hB.add (integrable_const _)
   have hX_psd : ∀ ω, (X ω).PosSemidef := fun ω => (hB_psd ω).add (PosSemidef.one.smul hlam)
   have hP_int : Integrable P μ := integrable_sqrt_add_smul_one hlam hB hB_psd
-  have hEX : ∫ ω, X ω ∂μ = (∫ ω, B ω ∂μ) + lam • (1 : Matrix (Fin n) (Fin n) ℝ) := by
+  have hEX : ∫ ω, X ω ∂μ = (∫ ω, B ω ∂μ) + lam • (1 : Sq n) := by
     rw [integral_add hB (integrable_const _), integral_const, probReal_univ, one_smul]
   have hf_int : Integrable (fun ω => quadForm v (X ω)) μ := (quadForm v).integrable_comp hX_int
   have hg_int : Integrable (fun ω => quadForm v (P ω)) μ := (quadForm v).integrable_comp hP_int
@@ -300,20 +304,20 @@ private lemma setIntegral_quadForm_sqrt_le {Ω : Type*} [MeasurableSpace Ω] {μ
     (fun ω => quadForm_sqrt_le_sqrt_quadForm (hX_psd ω) hv) s
   have hint_le : ∫ ω, quadForm v (X ω) ∂μ ≤ ‖∫ ω, B ω ∂μ‖ + lam := by
     rw [(quadForm v).integral_comp_comm hX_int, hEX]
-    calc quadForm v ((∫ ω, B ω ∂μ) + lam • (1 : Matrix (Fin n) (Fin n) ℝ))
-        ≤ |quadForm v ((∫ ω, B ω ∂μ) + lam • (1 : Matrix (Fin n) (Fin n) ℝ))| := le_abs_self _
-      _ ≤ ‖(∫ ω, B ω ∂μ) + lam • (1 : Matrix (Fin n) (Fin n) ℝ)‖ :=
+    calc quadForm v ((∫ ω, B ω ∂μ) + lam • (1 : Sq n))
+        ≤ |quadForm v ((∫ ω, B ω ∂μ) + lam • (1 : Sq n))| := le_abs_self _
+      _ ≤ ‖(∫ ω, B ω ∂μ) + lam • (1 : Sq n)‖ :=
           abs_quadForm_le_norm hv _
       _ ≤ ‖∫ ω, B ω ∂μ‖ + lam := norm_add_smul_one_le _ hlam
   exact h_cs.trans (by gcongr)
 
 private lemma norm_integral_sqrt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {n : ℕ} {lam : ℝ} (hlam : 0 ≤ lam)
-    {B : Ω → Matrix (Fin n) (Fin n) ℝ} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef) :
-    ‖∫ ω, CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ)) ∂μ‖ ≤
+    {B : Ω → Sq n} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef) :
+    ‖∫ ω, CFC.sqrt (B ω + lam • (1 : Sq n)) ∂μ‖ ≤
       Real.sqrt (‖∫ ω, B ω ∂μ‖ + lam) := by
-  set P : Ω → Matrix (Fin n) (Fin n) ℝ :=
-    fun ω => CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ))
+  set P : Ω → Sq n :=
+    fun ω => CFC.sqrt (B ω + lam • (1 : Sq n))
   have hP_int : Integrable P μ := integrable_sqrt_add_smul_one hlam hB hB_psd
   have hP_psd : ∀ ω, (P ω).PosSemidef := fun ω => (CFC.sqrt_nonneg _).posSemidef
   have hEP_psd : (∫ ω, P ω ∂μ).PosSemidef := integral_posSemidef hP_int hP_psd
@@ -325,18 +329,18 @@ private lemma norm_integral_sqrt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
 
 private lemma norm_integral_sqrt_sub_sqrt_integral_le {Ω : Type*} [MeasurableSpace Ω]
     {μ : Measure Ω} [IsProbabilityMeasure μ] {n : ℕ} {lam : ℝ} (hlam : 0 ≤ lam)
-    {B : Ω → Matrix (Fin n) (Fin n) ℝ} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef)
+    {B : Ω → Sq n} (hB : Integrable B μ) (hB_psd : ∀ ω, (B ω).PosSemidef)
     {ε p : ℝ} (hp : 0 ≤ p)
     (hB_conc : 1 - p ≤ μ.real {ω | ‖B ω - ∫ ω', B ω' ∂μ‖ ≤ ε}) :
-    ‖(∫ ω, CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ)) ∂μ) -
-        CFC.sqrt ((∫ ω, B ω ∂μ) + lam • (1 : Matrix (Fin n) (Fin n) ℝ))‖ ≤
+    ‖(∫ ω, CFC.sqrt (B ω + lam • (1 : Sq n)) ∂μ) -
+        CFC.sqrt ((∫ ω, B ω ∂μ) + lam • (1 : Sq n))‖ ≤
       Real.sqrt ε + (Real.sqrt p + p) * Real.sqrt (‖∫ ω, B ω ∂μ‖ + lam) := by
   set EB := ∫ ω, B ω ∂μ
-  set X : Ω → Matrix (Fin n) (Fin n) ℝ := fun ω => B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ)
-  set X₀ : Matrix (Fin n) (Fin n) ℝ := EB + lam • (1 : Matrix (Fin n) (Fin n) ℝ)
-  set P : Ω → Matrix (Fin n) (Fin n) ℝ := fun ω => CFC.sqrt (X ω)
-  set P₀ : Matrix (Fin n) (Fin n) ℝ := CFC.sqrt X₀
-  set EP : Matrix (Fin n) (Fin n) ℝ := ∫ ω, P ω ∂μ
+  set X : Ω → Sq n := fun ω => B ω + lam • (1 : Sq n)
+  set X₀ : Sq n := EB + lam • (1 : Sq n)
+  set P : Ω → Sq n := fun ω => CFC.sqrt (X ω)
+  set P₀ : Sq n := CFC.sqrt X₀
+  set EP : Sq n := ∫ ω, P ω ∂μ
   have hX_psd : ∀ ω, (X ω).PosSemidef := fun ω => (hB_psd ω).add (PosSemidef.one.smul hlam)
   have hX₀_psd : X₀.PosSemidef := (integral_posSemidef hB hB_psd).add (PosSemidef.one.smul hlam)
   have hP_int : Integrable P μ := integrable_sqrt_add_smul_one hlam hB hB_psd
@@ -422,9 +426,9 @@ private lemma norm_integral_sqrt_sub_sqrt_integral_le {Ω : Type*} [MeasurableSp
   exact (abs_add_le _ _).trans (add_le_add hpart1 hpart2)
 
 private lemma norm_triple_sub_le {n m : ℕ}
-    (P EP : Matrix (Fin n) (Fin n) ℝ)
+    (P EP : Sq n)
     (A EA : Matrix (Fin n) (Fin m) ℝ)
-    (R ER : Matrix (Fin m) (Fin m) ℝ)
+    (R ER : Sq m)
     {ηB ηC ε₁ mB rBound : ℝ}
     (hηB_nn : 0 ≤ ηB) (hε₁_nn : 0 ≤ ε₁) (hmB_nn : 0 ≤ mB)
     (hP_diff : ‖P - EP‖ ≤ ηB) (hA_diff : ‖A - EA‖ ≤ ε₁) (hR_diff : ‖R - ER‖ ≤ ηC)
@@ -488,29 +492,29 @@ private lemma exists_measurable_conc_subset {Ω : Type*} [MeasurableSpace Ω] {�
 theorem main_aux : type_of% @OMA.S_mo_281099.main := by
   intro Ω _ μ _ n m lam hlam A B C hA hB hC hB_psd hC_psd
     ε₁ ε₂ ε₃ p₁ p₂ p₃ hε₁ _hε₂ _hε₃ _hp₁ hp₂ hp₃ hA_conc hB_conc hC_conc
-  have hP_int : Integrable (fun ω => CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ))) μ :=
+  have hP_int : Integrable (fun ω => CFC.sqrt (B ω + lam • (1 : Sq n))) μ :=
     integrable_sqrt_add_smul_one hlam hB hB_psd
-  have hR_int : Integrable (fun ω => CFC.sqrt (C ω + lam • (1 : Matrix (Fin m) (Fin m) ℝ))) μ :=
+  have hR_int : Integrable (fun ω => CFC.sqrt (C ω + lam • (1 : Sq m))) μ :=
     integrable_sqrt_add_smul_one hlam hC hC_psd
   refine ⟨hP_int, hR_int, ?_⟩
   set EA := ∫ ω', A ω' ∂μ
   set EB := ∫ ω', B ω' ∂μ
   set EC := ∫ ω', C ω' ∂μ
-  set P : Ω → Matrix (Fin n) (Fin n) ℝ :=
-    fun ω => CFC.sqrt (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ))
-  set R : Ω → Matrix (Fin m) (Fin m) ℝ :=
-    fun ω => CFC.sqrt (C ω + lam • (1 : Matrix (Fin m) (Fin m) ℝ))
-  set P₀ : Matrix (Fin n) (Fin n) ℝ := CFC.sqrt (EB + lam • (1 : Matrix (Fin n) (Fin n) ℝ))
-  set R₀ : Matrix (Fin m) (Fin m) ℝ := CFC.sqrt (EC + lam • (1 : Matrix (Fin m) (Fin m) ℝ))
+  set P : Ω → Sq n :=
+    fun ω => CFC.sqrt (B ω + lam • (1 : Sq n))
+  set R : Ω → Sq m :=
+    fun ω => CFC.sqrt (C ω + lam • (1 : Sq m))
+  set P₀ : Sq n := CFC.sqrt (EB + lam • (1 : Sq n))
+  set R₀ : Sq m := CFC.sqrt (EC + lam • (1 : Sq m))
   set EP := ∫ ω', P ω' ∂μ
   set ER := ∫ ω', R ω' ∂μ
   set mB := Real.sqrt (‖EB‖ + lam)
   set mC := Real.sqrt (‖EC‖ + lam)
   set ηB := 2 * Real.sqrt ε₂ + (Real.sqrt p₂ + p₂) * mB
   set ηC := 2 * Real.sqrt ε₃ + (Real.sqrt p₃ + p₃) * mC
-  have hEB_psd : (EB + lam • (1 : Matrix (Fin n) (Fin n) ℝ)).PosSemidef :=
+  have hEB_psd : (EB + lam • (1 : Sq n)).PosSemidef :=
     (integral_posSemidef hB hB_psd).add (PosSemidef.one.smul hlam)
-  have hEC_psd : (EC + lam • (1 : Matrix (Fin m) (Fin m) ℝ)).PosSemidef :=
+  have hEC_psd : (EC + lam • (1 : Sq m)).PosSemidef :=
     (integral_posSemidef hC hC_psd).add (PosSemidef.one.smul hlam)
   have hEP_le : ‖EP‖ ≤ mB := norm_integral_sqrt_le hlam hB hB_psd
   have hR₀_le : ‖R₀‖ ≤ mC := by
@@ -525,14 +529,14 @@ theorem main_aux : type_of% @OMA.S_mo_281099.main := by
         concentrationRadius ‖EA‖ ‖EB‖ ‖EC‖ lam ε₁ ε₂ ε₃ p₂ p₃ := by
     intro ω h1 h2 h3
     have hPω_P₀ : ‖P ω - P₀‖ ≤ Real.sqrt ε₂ := by
-      have hX_psd : (B ω + lam • (1 : Matrix (Fin n) (Fin n) ℝ)).PosSemidef :=
+      have hX_psd : (B ω + lam • (1 : Sq n)).PosSemidef :=
         (hB_psd ω).add (PosSemidef.one.smul hlam)
       calc ‖P ω - P₀‖ ≤ Real.sqrt ‖(B ω + lam • 1) - (EB + lam • 1)‖ :=
             norm_sqrt_sub_sqrt_le hX_psd hEB_psd
         _ = Real.sqrt ‖B ω - EB‖ := by rw [add_sub_add_right_eq_sub]
         _ ≤ Real.sqrt ε₂ := Real.sqrt_le_sqrt h2
     have hRω_R₀ : ‖R ω - R₀‖ ≤ Real.sqrt ε₃ := by
-      have hY_psd : (C ω + lam • (1 : Matrix (Fin m) (Fin m) ℝ)).PosSemidef :=
+      have hY_psd : (C ω + lam • (1 : Sq m)).PosSemidef :=
         (hC_psd ω).add (PosSemidef.one.smul hlam)
       calc ‖R ω - R₀‖ ≤ Real.sqrt ‖(C ω + lam • 1) - (EC + lam • 1)‖ :=
             norm_sqrt_sub_sqrt_le hY_psd hEC_psd

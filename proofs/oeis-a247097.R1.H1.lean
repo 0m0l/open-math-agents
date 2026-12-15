@@ -1,562 +1,467 @@
 import OMAReductions.R_oeis_a247097_R1
-import Mathlib
 
-/-!
-# Proof of oeis-a247097.R1.H1
+namespace A247097H1
 
-Verifies that for every `2 ≤ n ≤ 3000` there exists `0 < m` with both `prime(n) + m` and
-`prime(n + 1) + m` prime via explicit witnesses certified against kernel-verified prime tables
-(zero `native_decide`).
--/
+private def oddPrimes167 : List ℕ :=
+  [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151, 157, 163, 167]
 
-namespace OEIS_A247097_H1
+private lemma oddPrimes167_sorted : oddPrimes167.Pairwise (· ≤ ·) := by decide
 
-private def noDiv6 (n d fuel : ℕ) : Bool :=
-  match fuel with
-  | 0 => false
-  | fuel + 1 =>
-    if n < d * d then true
-    else if n % d = 0 then false
-    else if n < (d + 2) * (d + 2) then true
-    else if n % (d + 2) = 0 then false
-    else noDiv6 n (d + 6) fuel
+private lemma oddPrimes167_ge2 : ∀ d ∈ oddPrimes167, 2 ≤ d := by decide
 
-private theorem noDiv6_sound (n d fuel : ℕ) (hd : 5 ≤ d) (hd6 : d % 6 = 5)
-    (h : noDiv6 n d fuel = true) :
-    ∀ k, d ≤ k → (k % 6 = 1 ∨ k % 6 = 5) → k * k ≤ n → ¬ k ∣ n := by
-  induction fuel generalizing d with
-  | zero => simp [noDiv6] at h
-  | succ f ih =>
-    unfold noDiv6 at h
-    split_ifs at h with hlt1 hdvd1 hlt2 hdvd2
-    · intro k hdk _ hk2
-      have : d * d ≤ k * k := Nat.mul_le_mul hdk hdk
+set_option maxRecDepth 2000 in
+private lemma oddPrimes167_complete :
+    ∀ p : Fin 167, p.val.Prime → p.val ≠ 2 → p.val ∈ oddPrimes167 := by decide
+
+private def noDivList (n : ℕ) : List ℕ → Bool
+  | [] => true
+  | d :: ds =>
+    match Nat.ble (Nat.add n 1) (Nat.mul d d) with
+    | true => true
+    | false =>
+      match Nat.beq (Nat.mod n d) 0 with
+      | true => false
+      | false => noDivList n ds
+
+private lemma noDivList_sound :
+    ∀ (L : List ℕ) (n : ℕ), L.Pairwise (· ≤ ·) → noDivList n L = true →
+      ∀ d ∈ L, d * d ≤ n → ¬ (d ∣ n)
+  | [], _, _, _, _, hd, _ => nomatch hd
+  | a :: ds, n, hpw, h, d, hd, hsq => by
+    dsimp only [noDivList] at h
+    cases hle : Nat.ble (Nat.add n 1) (Nat.mul a a) <;> rw [hle] at h
+    · cases hmod : Nat.beq (Nat.mod n a) 0 <;> rw [hmod] at h
+      · rcases List.mem_cons.mp hd with rfl | hmem
+        · intro hdvd
+          have hm0 : Nat.mod n d = 0 := Nat.mod_eq_zero_of_dvd hdvd
+          rw [hm0] at hmod
+          exact Bool.noConfusion hmod
+        · exact noDivList_sound ds n (List.pairwise_cons.mp hpw).2 h d hmem hsq
+      · exact Bool.noConfusion h
+    · have hgt : n + 1 ≤ a * a := by
+        have := Nat.le_of_ble_eq_true hle
+        simpa only [Nat.add_eq, Nat.mul_eq] using this
+      have hae : a ≤ d := by
+        rcases List.mem_cons.mp hd with rfl | hmem
+        · exact le_rfl
+        · exact (List.pairwise_cons.mp hpw).1 d hmem
+      have : a * a ≤ d * d := Nat.mul_le_mul hae hae
       omega
-    · intro k hdk hk6 hk2 hdkn
-      rcases eq_or_lt_of_le hdk with rfl | hkgt
-      · exact hdvd1 (Nat.mod_eq_zero_of_dvd hdkn)
-      · have hk_ge : d + 2 ≤ k := by omega
-        have : (d + 2) * (d + 2) ≤ k * k := Nat.mul_le_mul hk_ge hk_ge
-        omega
-    · intro k hdk hk6 hk2 hdkn
-      rcases eq_or_lt_of_le hdk with rfl | hkgt
-      · exact hdvd1 (Nat.mod_eq_zero_of_dvd hdkn)
-      · have hk_ge : d + 2 ≤ k := by omega
-        rcases eq_or_lt_of_le hk_ge with heq | hkgt2
-        · rw [← heq] at hdkn
-          exact hdvd2 (Nat.mod_eq_zero_of_dvd hdkn)
-        · have hk_ge6 : d + 6 ≤ k := by omega
-          exact ih (d + 6) (by omega) (by omega) h k hk_ge6 hk6 hk2 hdkn
 
-private theorem noDiv6_complete_aux (n d fuel : ℕ) (hp : n.Prime) (hn5 : 5 ≤ n)
-    (hd : 5 ≤ d) (hd6 : d % 6 = 5) (hdn : d ≤ n) (hfuel : n < d + 6 * fuel) :
-    noDiv6 n d fuel = true := by
-  induction fuel generalizing d with
-  | zero => omega
-  | succ f ih =>
-    unfold noDiv6
-    split_ifs with hlt1 hdvd1 hlt2 hdvd2
-    · rfl
-    · exfalso
-      have hdvdn : d ∣ n := Nat.dvd_of_mod_eq_zero hdvd1
-      rcases hp.eq_one_or_self_of_dvd d hdvdn with hd1 | hdn_eq
-      · omega
-      · rw [hdn_eq] at hlt1
-        nlinarith
-    · rfl
-    · exfalso
-      have hdvdn : (d + 2) ∣ n := Nat.dvd_of_mod_eq_zero hdvd2
-      rcases hp.eq_one_or_self_of_dvd (d + 2) hdvdn with hd1 | hdn_eq
-      · omega
-      · rw [hdn_eq] at hlt2
-        nlinarith
-    · have hdsq2 : (d + 2) * (d + 2) ≤ n := by omega
-      have hdn' : d + 6 ≤ n := by nlinarith
-      exact ih (d + 6) (by omega) (by omega) hdn' (by omega)
+private def isPrimeOdd (n : ℕ) : Bool :=
+  match Nat.ble 3 n with
+  | false => false
+  | true =>
+    match Nat.ble (Nat.add n 1) 27889 with
+    | false => false
+    | true =>
+      match Nat.beq (Nat.mod n 2) 1 with
+      | false => false
+      | true => noDivList n oddPrimes167
 
-private def isPrimeBool (n : ℕ) : Bool :=
-  (n == 2) || (n == 3) || (decide (5 ≤ n) && decide (n % 2 = 1) && decide (n % 3 ≠ 0) && noDiv6 n 5 n)
+private lemma isPrimeOdd_sound {n : ℕ} (h : isPrimeOdd n = true) : n.Prime := by
+  dsimp only [isPrimeOdd] at h
+  cases h1 : Nat.ble 3 n <;> rw [h1] at h
+  · exact Bool.noConfusion h
+  · cases h2 : Nat.ble (Nat.add n 1) 27889 <;> rw [h2] at h
+    · exact Bool.noConfusion h
+    · cases h3 : Nat.beq (Nat.mod n 2) 1 <;> rw [h3] at h
+      · exact Bool.noConfusion h
+      · have hn3 : 3 ≤ n := Nat.le_of_ble_eq_true h1
+        have hnlt : n < 167 * 167 := by
+          have := Nat.le_of_ble_eq_true h2; simp only [Nat.add_eq] at this; omega
+        have hodd : n % 2 = 1 := Nat.eq_of_beq_eq_true h3
+        by_contra hnp
+        have hp : n.minFac.Prime := Nat.minFac_prime (by omega)
+        have hdvd : n.minFac ∣ n := Nat.minFac_dvd n
+        have hsq : n.minFac * n.minFac ≤ n := by
+          have := Nat.minFac_sq_le_self (by omega) hnp; simpa [sq] using this
+        have hplt : n.minFac < 167 := by nlinarith
+        have hne2 : n.minFac ≠ 2 := by intro h2eq; rw [h2eq] at hdvd; omega
+        have hmem : n.minFac ∈ oddPrimes167 := oddPrimes167_complete ⟨n.minFac, hplt⟩ hp hne2
+        exact noDivList_sound oddPrimes167 n oddPrimes167_sorted h n.minFac hmem hsq hdvd
 
-private theorem isPrimeBool_iff (n : ℕ) : isPrimeBool n = true ↔ n.Prime := by
-  constructor
-  · intro h
-    simp only [isPrimeBool, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq] at h
-    rcases h with (rfl | rfl) | ⟨⟨⟨hn5, hn2⟩, hn3⟩, hnd⟩
-    · exact Nat.prime_two
-    · exact Nat.prime_three
-    · by_contra hnp
-      have hm := Nat.minFac_prime (by omega : n ≠ 1)
-      have hmsq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega : 0 < n) hnp
-      have hm_dvd : n.minFac ∣ n := Nat.minFac_dvd n
-      have hm_ne2 : n.minFac ≠ 2 := by
-        intro h2; rw [h2] at hm_dvd; have := Nat.dvd_iff_mod_eq_zero.mp hm_dvd; omega
-      have hm_ne3 : n.minFac ≠ 3 := by
-        intro h3; rw [h3] at hm_dvd; have := Nat.dvd_iff_mod_eq_zero.mp hm_dvd; omega
-      have hm_n2 : n.minFac % 2 ≠ 0 := by
-        intro h; have := Nat.dvd_of_mod_eq_zero h
-        rcases hm.eq_one_or_self_of_dvd 2 this with h1 | h2 <;> omega
-      have hm_n3 : n.minFac % 3 ≠ 0 := by
-        intro h; have := Nat.dvd_of_mod_eq_zero h
-        rcases hm.eq_one_or_self_of_dvd 3 this with h1 | h3 <;> omega
-      have hm5 : 5 ≤ n.minFac := by have := hm.two_le; omega
-      have hm6 : n.minFac % 6 = 1 ∨ n.minFac % 6 = 5 := by omega
-      exact noDiv6_sound n 5 n (by omega) (by omega) hnd n.minFac hm5 hm6 (by nlinarith) hm_dvd
-  · intro hp
-    simp only [isPrimeBool, Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq]
-    rcases eq_or_ne n 2 with rfl | hn2
-    · left; left; rfl
-    · rcases eq_or_ne n 3 with rfl | hn3
-      · left; right; rfl
-      · right
-        have hnd2 : ¬ 2 ∣ n := fun h => by rcases hp.eq_one_or_self_of_dvd 2 h with _ | _ <;> omega
-        have hnd3 : ¬ 3 ∣ n := fun h => by rcases hp.eq_one_or_self_of_dvd 3 h with _ | _ <;> omega
-        have hn_m2 : n % 2 = 1 := by
-          have h := mt Nat.dvd_of_mod_eq_zero hnd2; omega
-        have hn_m3 : n % 3 ≠ 0 := mt Nat.dvd_of_mod_eq_zero hnd3
-        have hn5 : 5 ≤ n := by have := hp.two_le; omega
-        exact ⟨⟨⟨hn5, hn_m2⟩, hn_m3⟩, noDiv6_complete_aux n 5 n hp hn5 (by omega) (by omega) hn5 (by omega)⟩
+private def hasDivList (n : ℕ) : List ℕ → Bool
+  | [] => false
+  | d :: ds =>
+    match Nat.ble (Nat.add d 1) n with
+    | false => false
+    | true =>
+      match Nat.beq (Nat.mod n d) 0 with
+      | true => true
+      | false => hasDivList n ds
 
-private def primeTbl0 : List (List ℕ) :=
-  [
-    [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131],
-    [137, 139, 149, 151, 157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311],
-    [313, 317, 331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419, 421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503],
-    [509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607, 613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701, 709, 719],
-    [727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811, 821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911, 919, 929, 937, 941],
-    [947, 953, 967, 971, 977, 983, 991, 997, 1009, 1013, 1019, 1021, 1031, 1033, 1039, 1049, 1051, 1061, 1063, 1069, 1087, 1091, 1093, 1097, 1103, 1109, 1117, 1123, 1129, 1151, 1153, 1163],
-    [1171, 1181, 1187, 1193, 1201, 1213, 1217, 1223, 1229, 1231, 1237, 1249, 1259, 1277, 1279, 1283, 1289, 1291, 1297, 1301, 1303, 1307, 1319, 1321, 1327, 1361, 1367, 1373, 1381, 1399, 1409, 1423],
-    [1427, 1429, 1433, 1439, 1447, 1451, 1453, 1459, 1471, 1481, 1483, 1487, 1489, 1493, 1499, 1511, 1523, 1531, 1543, 1549, 1553, 1559, 1567, 1571, 1579, 1583, 1597, 1601, 1607, 1609, 1613, 1619],
-    [1621, 1627, 1637, 1657, 1663, 1667, 1669, 1693, 1697, 1699, 1709, 1721, 1723, 1733, 1741, 1747, 1753, 1759, 1777, 1783, 1787, 1789, 1801, 1811, 1823, 1831, 1847, 1861, 1867, 1871, 1873, 1877],
-    [1879, 1889, 1901, 1907, 1913, 1931, 1933, 1949, 1951, 1973, 1979, 1987, 1993, 1997, 1999, 2003, 2011, 2017, 2027, 2029, 2039, 2053, 2063, 2069, 2081, 2083, 2087, 2089, 2099, 2111, 2113, 2129],
-    [2131, 2137, 2141, 2143, 2153, 2161, 2179, 2203, 2207, 2213, 2221, 2237, 2239, 2243, 2251, 2267, 2269, 2273, 2281, 2287, 2293, 2297, 2309, 2311, 2333, 2339, 2341, 2347, 2351, 2357, 2371, 2377],
-    [2381, 2383, 2389, 2393, 2399, 2411, 2417, 2423, 2437, 2441, 2447, 2459, 2467, 2473, 2477, 2503, 2521, 2531, 2539, 2543, 2549, 2551, 2557, 2579, 2591, 2593, 2609, 2617, 2621, 2633, 2647, 2657],
-    [2659, 2663, 2671, 2677, 2683, 2687, 2689, 2693, 2699, 2707, 2711, 2713, 2719, 2729, 2731, 2741, 2749, 2753, 2767, 2777, 2789, 2791, 2797, 2801, 2803, 2819, 2833, 2837, 2843, 2851, 2857, 2861],
-    [2879, 2887, 2897, 2903, 2909, 2917, 2927, 2939, 2953, 2957, 2963, 2969, 2971, 2999, 3001, 3011, 3019, 3023, 3037, 3041, 3049, 3061, 3067, 3079, 3083, 3089, 3109, 3119, 3121, 3137, 3163, 3167],
-    [3169, 3181, 3187, 3191, 3203, 3209, 3217, 3221, 3229, 3251, 3253, 3257, 3259, 3271, 3299, 3301, 3307, 3313, 3319, 3323, 3329, 3331, 3343, 3347, 3359, 3361, 3371, 3373, 3389, 3391, 3407, 3413],
-    [3433, 3449, 3457, 3461, 3463, 3467, 3469, 3491, 3499, 3511, 3517, 3527, 3529, 3533, 3539, 3541, 3547, 3557, 3559, 3571, 3581, 3583, 3593, 3607, 3613, 3617, 3623, 3631, 3637, 3643, 3659, 3671],
-    [3673, 3677, 3691, 3697, 3701, 3709, 3719, 3727, 3733, 3739, 3761, 3767, 3769, 3779, 3793, 3797, 3803, 3821, 3823, 3833, 3847, 3851, 3853, 3863, 3877, 3881, 3889, 3907, 3911, 3917, 3919, 3923],
-    [3929, 3931, 3943, 3947, 3967, 3989, 4001, 4003, 4007, 4013, 4019, 4021, 4027, 4049, 4051, 4057, 4073, 4079, 4091, 4093, 4099, 4111, 4127, 4129, 4133, 4139, 4153, 4157, 4159, 4177, 4201, 4211],
-    [4217, 4219, 4229, 4231, 4241, 4243, 4253, 4259, 4261, 4271, 4273, 4283, 4289, 4297, 4327, 4337, 4339, 4349, 4357, 4363, 4373, 4391, 4397, 4409, 4421, 4423, 4441, 4447, 4451, 4457, 4463, 4481],
-    [4483, 4493, 4507, 4513, 4517, 4519, 4523, 4547, 4549, 4561, 4567, 4583, 4591, 4597, 4603, 4621, 4637, 4639, 4643, 4649, 4651, 4657, 4663, 4673, 4679, 4691, 4703, 4721, 4723, 4729, 4733, 4751],
-    [4759, 4783, 4787, 4789, 4793, 4799, 4801, 4813, 4817, 4831, 4861, 4871, 4877, 4889, 4903, 4909, 4919, 4931, 4933, 4937, 4943, 4951, 4957, 4967, 4969, 4973, 4987, 4993, 4999, 5003, 5009, 5011],
-    [5021, 5023, 5039, 5051, 5059, 5077, 5081, 5087, 5099, 5101, 5107, 5113, 5119, 5147, 5153, 5167, 5171, 5179, 5189, 5197, 5209, 5227, 5231, 5233, 5237, 5261, 5273, 5279, 5281, 5297, 5303, 5309],
-    [5323, 5333, 5347, 5351, 5381, 5387, 5393, 5399, 5407, 5413, 5417, 5419, 5431, 5437, 5441, 5443, 5449, 5471, 5477, 5479, 5483, 5501, 5503, 5507, 5519, 5521, 5527, 5531, 5557, 5563, 5569, 5573],
-    [5581, 5591, 5623, 5639, 5641, 5647, 5651, 5653, 5657, 5659, 5669, 5683, 5689, 5693, 5701, 5711, 5717, 5737, 5741, 5743, 5749, 5779, 5783, 5791, 5801, 5807, 5813, 5821, 5827, 5839, 5843, 5849],
-    [5851, 5857, 5861, 5867, 5869, 5879, 5881, 5897, 5903, 5923, 5927, 5939, 5953, 5981, 5987, 6007, 6011, 6029, 6037, 6043, 6047, 6053, 6067, 6073, 6079, 6089, 6091, 6101, 6113, 6121, 6131, 6133],
-    [6143, 6151, 6163, 6173, 6197, 6199, 6203, 6211, 6217, 6221, 6229, 6247, 6257, 6263, 6269, 6271, 6277, 6287, 6299, 6301, 6311, 6317, 6323, 6329, 6337, 6343, 6353, 6359, 6361, 6367, 6373, 6379],
-    [6389, 6397, 6421, 6427, 6449, 6451, 6469, 6473, 6481, 6491, 6521, 6529, 6547, 6551, 6553, 6563, 6569, 6571, 6577, 6581, 6599, 6607, 6619, 6637, 6653, 6659, 6661, 6673, 6679, 6689, 6691, 6701],
-    [6703, 6709, 6719, 6733, 6737, 6761, 6763, 6779, 6781, 6791, 6793, 6803, 6823, 6827, 6829, 6833, 6841, 6857, 6863, 6869, 6871, 6883, 6899, 6907, 6911, 6917, 6947, 6949, 6959, 6961, 6967, 6971],
-    [6977, 6983, 6991, 6997, 7001, 7013, 7019, 7027, 7039, 7043, 7057, 7069, 7079, 7103, 7109, 7121, 7127, 7129, 7151, 7159, 7177, 7187, 7193, 7207, 7211, 7213, 7219, 7229, 7237, 7243, 7247, 7253],
-    [7283, 7297, 7307, 7309, 7321, 7331, 7333, 7349, 7351, 7369, 7393, 7411, 7417, 7433, 7451, 7457, 7459, 7477, 7481, 7487, 7489, 7499, 7507, 7517, 7523, 7529, 7537, 7541, 7547, 7549, 7559, 7561],
-    [7573, 7577, 7583, 7589, 7591, 7603, 7607, 7621, 7639, 7643, 7649, 7669, 7673, 7681, 7687, 7691, 7699, 7703, 7717, 7723, 7727, 7741, 7753, 7757, 7759, 7789, 7793, 7817, 7823, 7829, 7841, 7853],
-    [7867, 7873, 7877, 7879, 7883, 7901, 7907, 7919, 7927, 7933, 7937, 7949, 7951, 7963, 7993, 8009, 8011, 8017, 8039, 8053, 8059, 8069, 8081, 8087, 8089, 8093, 8101, 8111, 8117, 8123, 8147, 8161]
-  ]
+private lemma hasDivList_sound :
+    ∀ (L : List ℕ) (n : ℕ), (∀ d ∈ L, 2 ≤ d) → hasDivList n L = true → ¬ n.Prime
+  | [], _, _, h => Bool.noConfusion h
+  | d :: ds, n, hge, h => by
+    dsimp only [hasDivList] at h
+    cases hlt : Nat.ble (Nat.add d 1) n <;> rw [hlt] at h
+    · exact Bool.noConfusion h
+    · cases hmod : Nat.beq (Nat.mod n d) 0 <;> rw [hmod] at h
+      · exact hasDivList_sound ds n (fun x hx => hge x (List.mem_cons_of_mem d hx)) h
+      · have hdlt : d < n := by
+          have := Nat.le_of_ble_eq_true hlt; simp only [Nat.add_eq] at this; omega
+        have hd2 : 2 ≤ d := hge d List.mem_cons_self
+        have hdvd : d ∣ n := Nat.dvd_of_mod_eq_zero (Nat.eq_of_beq_eq_true hmod)
+        exact Nat.not_prime_of_dvd_of_lt hdvd (by omega) hdlt
 
-private def primeTbl1 : List (List ℕ) :=
-  [
-    [8167, 8171, 8179, 8191, 8209, 8219, 8221, 8231, 8233, 8237, 8243, 8263, 8269, 8273, 8287, 8291, 8293, 8297, 8311, 8317, 8329, 8353, 8363, 8369, 8377, 8387, 8389, 8419, 8423, 8429, 8431, 8443],
-    [8447, 8461, 8467, 8501, 8513, 8521, 8527, 8537, 8539, 8543, 8563, 8573, 8581, 8597, 8599, 8609, 8623, 8627, 8629, 8641, 8647, 8663, 8669, 8677, 8681, 8689, 8693, 8699, 8707, 8713, 8719, 8731],
-    [8737, 8741, 8747, 8753, 8761, 8779, 8783, 8803, 8807, 8819, 8821, 8831, 8837, 8839, 8849, 8861, 8863, 8867, 8887, 8893, 8923, 8929, 8933, 8941, 8951, 8963, 8969, 8971, 8999, 9001, 9007, 9011],
-    [9013, 9029, 9041, 9043, 9049, 9059, 9067, 9091, 9103, 9109, 9127, 9133, 9137, 9151, 9157, 9161, 9173, 9181, 9187, 9199, 9203, 9209, 9221, 9227, 9239, 9241, 9257, 9277, 9281, 9283, 9293, 9311],
-    [9319, 9323, 9337, 9341, 9343, 9349, 9371, 9377, 9391, 9397, 9403, 9413, 9419, 9421, 9431, 9433, 9437, 9439, 9461, 9463, 9467, 9473, 9479, 9491, 9497, 9511, 9521, 9533, 9539, 9547, 9551, 9587],
-    [9601, 9613, 9619, 9623, 9629, 9631, 9643, 9649, 9661, 9677, 9679, 9689, 9697, 9719, 9721, 9733, 9739, 9743, 9749, 9767, 9769, 9781, 9787, 9791, 9803, 9811, 9817, 9829, 9833, 9839, 9851, 9857],
-    [9859, 9871, 9883, 9887, 9901, 9907, 9923, 9929, 9931, 9941, 9949, 9967, 9973, 10007, 10009, 10037, 10039, 10061, 10067, 10069, 10079, 10091, 10093, 10099, 10103, 10111, 10133, 10139, 10141, 10151, 10159, 10163],
-    [10169, 10177, 10181, 10193, 10211, 10223, 10243, 10247, 10253, 10259, 10267, 10271, 10273, 10289, 10301, 10303, 10313, 10321, 10331, 10333, 10337, 10343, 10357, 10369, 10391, 10399, 10427, 10429, 10433, 10453, 10457, 10459],
-    [10463, 10477, 10487, 10499, 10501, 10513, 10529, 10531, 10559, 10567, 10589, 10597, 10601, 10607, 10613, 10627, 10631, 10639, 10651, 10657, 10663, 10667, 10687, 10691, 10709, 10711, 10723, 10729, 10733, 10739, 10753, 10771],
-    [10781, 10789, 10799, 10831, 10837, 10847, 10853, 10859, 10861, 10867, 10883, 10889, 10891, 10903, 10909, 10937, 10939, 10949, 10957, 10973, 10979, 10987, 10993, 11003, 11027, 11047, 11057, 11059, 11069, 11071, 11083, 11087],
-    [11093, 11113, 11117, 11119, 11131, 11149, 11159, 11161, 11171, 11173, 11177, 11197, 11213, 11239, 11243, 11251, 11257, 11261, 11273, 11279, 11287, 11299, 11311, 11317, 11321, 11329, 11351, 11353, 11369, 11383, 11393, 11399],
-    [11411, 11423, 11437, 11443, 11447, 11467, 11471, 11483, 11489, 11491, 11497, 11503, 11519, 11527, 11549, 11551, 11579, 11587, 11593, 11597, 11617, 11621, 11633, 11657, 11677, 11681, 11689, 11699, 11701, 11717, 11719, 11731],
-    [11743, 11777, 11779, 11783, 11789, 11801, 11807, 11813, 11821, 11827, 11831, 11833, 11839, 11863, 11867, 11887, 11897, 11903, 11909, 11923, 11927, 11933, 11939, 11941, 11953, 11959, 11969, 11971, 11981, 11987, 12007, 12011],
-    [12037, 12041, 12043, 12049, 12071, 12073, 12097, 12101, 12107, 12109, 12113, 12119, 12143, 12149, 12157, 12161, 12163, 12197, 12203, 12211, 12227, 12239, 12241, 12251, 12253, 12263, 12269, 12277, 12281, 12289, 12301, 12323],
-    [12329, 12343, 12347, 12373, 12377, 12379, 12391, 12401, 12409, 12413, 12421, 12433, 12437, 12451, 12457, 12473, 12479, 12487, 12491, 12497, 12503, 12511, 12517, 12527, 12539, 12541, 12547, 12553, 12569, 12577, 12583, 12589],
-    [12601, 12611, 12613, 12619, 12637, 12641, 12647, 12653, 12659, 12671, 12689, 12697, 12703, 12713, 12721, 12739, 12743, 12757, 12763, 12781, 12791, 12799, 12809, 12821, 12823, 12829, 12841, 12853, 12889, 12893, 12899, 12907],
-    [12911, 12917, 12919, 12923, 12941, 12953, 12959, 12967, 12973, 12979, 12983, 13001, 13003, 13007, 13009, 13033, 13037, 13043, 13049, 13063, 13093, 13099, 13103, 13109, 13121, 13127, 13147, 13151, 13159, 13163, 13171, 13177],
-    [13183, 13187, 13217, 13219, 13229, 13241, 13249, 13259, 13267, 13291, 13297, 13309, 13313, 13327, 13331, 13337, 13339, 13367, 13381, 13397, 13399, 13411, 13417, 13421, 13441, 13451, 13457, 13463, 13469, 13477, 13487, 13499],
-    [13513, 13523, 13537, 13553, 13567, 13577, 13591, 13597, 13613, 13619, 13627, 13633, 13649, 13669, 13679, 13681, 13687, 13691, 13693, 13697, 13709, 13711, 13721, 13723, 13729, 13751, 13757, 13759, 13763, 13781, 13789, 13799],
-    [13807, 13829, 13831, 13841, 13859, 13873, 13877, 13879, 13883, 13901, 13903, 13907, 13913, 13921, 13931, 13933, 13963, 13967, 13997, 13999, 14009, 14011, 14029, 14033, 14051, 14057, 14071, 14081, 14083, 14087, 14107, 14143],
-    [14149, 14153, 14159, 14173, 14177, 14197, 14207, 14221, 14243, 14249, 14251, 14281, 14293, 14303, 14321, 14323, 14327, 14341, 14347, 14369, 14387, 14389, 14401, 14407, 14411, 14419, 14423, 14431, 14437, 14447, 14449, 14461],
-    [14479, 14489, 14503, 14519, 14533, 14537, 14543, 14549, 14551, 14557, 14561, 14563, 14591, 14593, 14621, 14627, 14629, 14633, 14639, 14653, 14657, 14669, 14683, 14699, 14713, 14717, 14723, 14731, 14737, 14741, 14747, 14753],
-    [14759, 14767, 14771, 14779, 14783, 14797, 14813, 14821, 14827, 14831, 14843, 14851, 14867, 14869, 14879, 14887, 14891, 14897, 14923, 14929, 14939, 14947, 14951, 14957, 14969, 14983, 15013, 15017, 15031, 15053, 15061, 15073],
-    [15077, 15083, 15091, 15101, 15107, 15121, 15131, 15137, 15139, 15149, 15161, 15173, 15187, 15193, 15199, 15217, 15227, 15233, 15241, 15259, 15263, 15269, 15271, 15277, 15287, 15289, 15299, 15307, 15313, 15319, 15329, 15331],
-    [15349, 15359, 15361, 15373, 15377, 15383, 15391, 15401, 15413, 15427, 15439, 15443, 15451, 15461, 15467, 15473, 15493, 15497, 15511, 15527, 15541, 15551, 15559, 15569, 15581, 15583, 15601, 15607, 15619, 15629, 15641, 15643],
-    [15647, 15649, 15661, 15667, 15671, 15679, 15683, 15727, 15731, 15733, 15737, 15739, 15749, 15761, 15767, 15773, 15787, 15791, 15797, 15803, 15809, 15817, 15823, 15859, 15877, 15881, 15887, 15889, 15901, 15907, 15913, 15919],
-    [15923, 15937, 15959, 15971, 15973, 15991, 16001, 16007, 16033, 16057, 16061, 16063, 16067, 16069, 16073, 16087, 16091, 16097, 16103, 16111, 16127, 16139, 16141, 16183, 16187, 16189, 16193, 16217, 16223, 16229, 16231, 16249],
-    [16253, 16267, 16273, 16301, 16319, 16333, 16339, 16349, 16361, 16363, 16369, 16381, 16411, 16417, 16421, 16427, 16433, 16447, 16451, 16453, 16477, 16481, 16487, 16493, 16519, 16529, 16547, 16553, 16561, 16567, 16573, 16603],
-    [16607, 16619, 16631, 16633, 16649, 16651, 16657, 16661, 16673, 16691, 16693, 16699, 16703, 16729, 16741, 16747, 16759, 16763, 16787, 16811, 16823, 16829, 16831, 16843, 16871, 16879, 16883, 16889, 16901, 16903, 16921, 16927],
-    [16931, 16937, 16943, 16963, 16979, 16981, 16987, 16993, 17011, 17021, 17027, 17029, 17033, 17041, 17047, 17053, 17077, 17093, 17099, 17107, 17117, 17123, 17137, 17159, 17167, 17183, 17189, 17191, 17203, 17207, 17209, 17231],
-    [17239, 17257, 17291, 17293, 17299, 17317, 17321, 17327, 17333, 17341, 17351, 17359, 17377, 17383, 17387, 17389, 17393, 17401, 17417, 17419, 17431, 17443, 17449, 17467, 17471, 17477, 17483, 17489, 17491, 17497, 17509, 17519],
-    [17539, 17551, 17569, 17573, 17579, 17581, 17597, 17599, 17609, 17623, 17627, 17657, 17659, 17669, 17681, 17683, 17707, 17713, 17729, 17737, 17747, 17749, 17761, 17783, 17789, 17791, 17807, 17827, 17837, 17839, 17851, 17863]
-  ]
+private def allCompOdd (m : ℕ) : ℕ → Bool
+  | 0 => true
+  | t + 1 =>
+    match hasDivList m oddPrimes167 with
+    | true => allCompOdd (Nat.add m 2) t
+    | false => false
 
-private def primeTbl2 : List (List ℕ) :=
-  [
-    [17881, 17891, 17903, 17909, 17911, 17921, 17923, 17929, 17939, 17957, 17959, 17971, 17977, 17981, 17987, 17989, 18013, 18041, 18043, 18047, 18049, 18059, 18061, 18077, 18089, 18097, 18119, 18121, 18127, 18131, 18133, 18143],
-    [18149, 18169, 18181, 18191, 18199, 18211, 18217, 18223, 18229, 18233, 18251, 18253, 18257, 18269, 18287, 18289, 18301, 18307, 18311, 18313, 18329, 18341, 18353, 18367, 18371, 18379, 18397, 18401, 18413, 18427, 18433, 18439],
-    [18443, 18451, 18457, 18461, 18481, 18493, 18503, 18517, 18521, 18523, 18539, 18541, 18553, 18583, 18587, 18593, 18617, 18637, 18661, 18671, 18679, 18691, 18701, 18713, 18719, 18731, 18743, 18749, 18757, 18773, 18787, 18793],
-    [18797, 18803, 18839, 18859, 18869, 18899, 18911, 18913, 18917, 18919, 18947, 18959, 18973, 18979, 19001, 19009, 19013, 19031, 19037, 19051, 19069, 19073, 19079, 19081, 19087, 19121, 19139, 19141, 19157, 19163, 19181, 19183],
-    [19207, 19211, 19213, 19219, 19231, 19237, 19249, 19259, 19267, 19273, 19289, 19301, 19309, 19319, 19333, 19373, 19379, 19381, 19387, 19391, 19403, 19417, 19421, 19423, 19427, 19429, 19433, 19441, 19447, 19457, 19463, 19469],
-    [19471, 19477, 19483, 19489, 19501, 19507, 19531, 19541, 19543, 19553, 19559, 19571, 19577, 19583, 19597, 19603, 19609, 19661, 19681, 19687, 19697, 19699, 19709, 19717, 19727, 19739, 19751, 19753, 19759, 19763, 19777, 19793],
-    [19801, 19813, 19819, 19841, 19843, 19853, 19861, 19867, 19889, 19891, 19913, 19919, 19927, 19937, 19949, 19961, 19963, 19973, 19979, 19991, 19993, 19997, 20011, 20021, 20023, 20029, 20047, 20051, 20063, 20071, 20089, 20101],
-    [20107, 20113, 20117, 20123, 20129, 20143, 20147, 20149, 20161, 20173, 20177, 20183, 20201, 20219, 20231, 20233, 20249, 20261, 20269, 20287, 20297, 20323, 20327, 20333, 20341, 20347, 20353, 20357, 20359, 20369, 20389, 20393],
-    [20399, 20407, 20411, 20431, 20441, 20443, 20477, 20479, 20483, 20507, 20509, 20521, 20533, 20543, 20549, 20551, 20563, 20593, 20599, 20611, 20627, 20639, 20641, 20663, 20681, 20693, 20707, 20717, 20719, 20731, 20743, 20747],
-    [20749, 20753, 20759, 20771, 20773, 20789, 20807, 20809, 20849, 20857, 20873, 20879, 20887, 20897, 20899, 20903, 20921, 20929, 20939, 20947, 20959, 20963, 20981, 20983, 21001, 21011, 21013, 21017, 21019, 21023, 21031, 21059],
-    [21061, 21067, 21089, 21101, 21107, 21121, 21139, 21143, 21149, 21157, 21163, 21169, 21179, 21187, 21191, 21193, 21211, 21221, 21227, 21247, 21269, 21277, 21283, 21313, 21317, 21319, 21323, 21341, 21347, 21377, 21379, 21383],
-    [21391, 21397, 21401, 21407, 21419, 21433, 21467, 21481, 21487, 21491, 21493, 21499, 21503, 21517, 21521, 21523, 21529, 21557, 21559, 21563, 21569, 21577, 21587, 21589, 21599, 21601, 21611, 21613, 21617, 21647, 21649, 21661],
-    [21673, 21683, 21701, 21713, 21727, 21737, 21739, 21751, 21757, 21767, 21773, 21787, 21799, 21803, 21817, 21821, 21839, 21841, 21851, 21859, 21863, 21871, 21881, 21893, 21911, 21929, 21937, 21943, 21961, 21977, 21991, 21997],
-    [22003, 22013, 22027, 22031, 22037, 22039, 22051, 22063, 22067, 22073, 22079, 22091, 22093, 22109, 22111, 22123, 22129, 22133, 22147, 22153, 22157, 22159, 22171, 22189, 22193, 22229, 22247, 22259, 22271, 22273, 22277, 22279],
-    [22283, 22291, 22303, 22307, 22343, 22349, 22367, 22369, 22381, 22391, 22397, 22409, 22433, 22441, 22447, 22453, 22469, 22481, 22483, 22501, 22511, 22531, 22541, 22543, 22549, 22567, 22571, 22573, 22613, 22619, 22621, 22637],
-    [22639, 22643, 22651, 22669, 22679, 22691, 22697, 22699, 22709, 22717, 22721, 22727, 22739, 22741, 22751, 22769, 22777, 22783, 22787, 22807, 22811, 22817, 22853, 22859, 22861, 22871, 22877, 22901, 22907, 22921, 22937, 22943],
-    [22961, 22963, 22973, 22993, 23003, 23011, 23017, 23021, 23027, 23029, 23039, 23041, 23053, 23057, 23059, 23063, 23071, 23081, 23087, 23099, 23117, 23131, 23143, 23159, 23167, 23173, 23189, 23197, 23201, 23203, 23209, 23227],
-    [23251, 23269, 23279, 23291, 23293, 23297, 23311, 23321, 23327, 23333, 23339, 23357, 23369, 23371, 23399, 23417, 23431, 23447, 23459, 23473, 23497, 23509, 23531, 23537, 23539, 23549, 23557, 23561, 23563, 23567, 23581, 23593],
-    [23599, 23603, 23609, 23623, 23627, 23629, 23633, 23663, 23669, 23671, 23677, 23687, 23689, 23719, 23741, 23743, 23747, 23753, 23761, 23767, 23773, 23789, 23801, 23813, 23819, 23827, 23831, 23833, 23857, 23869, 23873, 23879],
-    [23887, 23893, 23899, 23909, 23911, 23917, 23929, 23957, 23971, 23977, 23981, 23993, 24001, 24007, 24019, 24023, 24029, 24043, 24049, 24061, 24071, 24077, 24083, 24091, 24097, 24103, 24107, 24109, 24113, 24121, 24133, 24137],
-    [24151, 24169, 24179, 24181, 24197, 24203, 24223, 24229, 24239, 24247, 24251, 24281, 24317, 24329, 24337, 24359, 24371, 24373, 24379, 24391, 24407, 24413, 24419, 24421, 24439, 24443, 24469, 24473, 24481, 24499, 24509, 24517],
-    [24527, 24533, 24547, 24551, 24571, 24593, 24611, 24623, 24631, 24659, 24671, 24677, 24683, 24691, 24697, 24709, 24733, 24749, 24763, 24767, 24781, 24793, 24799, 24809, 24821, 24841, 24847, 24851, 24859, 24877, 24889, 24907],
-    [24917, 24919, 24923, 24943, 24953, 24967, 24971, 24977, 24979, 24989, 25013, 25031, 25033, 25037, 25057, 25073, 25087, 25097, 25111, 25117, 25121, 25127, 25147, 25153, 25163, 25169, 25171, 25183, 25189, 25219, 25229, 25237],
-    [25243, 25247, 25253, 25261, 25301, 25303, 25307, 25309, 25321, 25339, 25343, 25349, 25357, 25367, 25373, 25391, 25409, 25411, 25423, 25439, 25447, 25453, 25457, 25463, 25469, 25471, 25523, 25537, 25541, 25561, 25577, 25579],
-    [25583, 25589, 25601, 25603, 25609, 25621, 25633, 25639, 25643, 25657, 25667, 25673, 25679, 25693, 25703, 25717, 25733, 25741, 25747, 25759, 25763, 25771, 25793, 25799, 25801, 25819, 25841, 25847, 25849, 25867, 25873, 25889],
-    [25903, 25913, 25919, 25931, 25933, 25939, 25943, 25951, 25969, 25981, 25997, 25999, 26003, 26017, 26021, 26029, 26041, 26053, 26083, 26099, 26107, 26111, 26113, 26119, 26141, 26153, 26161, 26171, 26177, 26183, 26189, 26203],
-    [26209, 26227, 26237, 26249, 26251, 26261, 26263, 26267, 26293, 26297, 26309, 26317, 26321, 26339, 26347, 26357, 26371, 26387, 26393, 26399, 26407, 26417, 26423, 26431, 26437, 26449, 26459, 26479, 26489, 26497, 26501, 26513],
-    [26539, 26557, 26561, 26573, 26591, 26597, 26627, 26633, 26641, 26647, 26669, 26681, 26683, 26687, 26693, 26699, 26701, 26711, 26713, 26717, 26723, 26729, 26731, 26737, 26759, 26777, 26783, 26801, 26813, 26821, 26833, 26839],
-    [26849, 26861, 26863, 26879, 26881, 26891, 26893, 26903, 26921, 26927, 26947, 26951, 26953, 26959, 26981, 26987, 26993, 27011, 27017, 27031, 27043, 27059, 27061, 27067, 27073, 27077, 27091, 27103, 27107, 27109, 27127, 27143],
-    [27179, 27191, 27197, 27211, 27239, 27241, 27253, 27259, 27271, 27277, 27281, 27283, 27299, 27329, 27337, 27361, 27367, 27397, 27407, 27409, 27427, 27431, 27437, 27449, 27457]
-  ]
+private lemma allCompOdd_sound :
+    ∀ (t m : ℕ), 3 ≤ m → m % 2 = 1 → allCompOdd m t = true →
+      ∀ x, m ≤ x → x < m + 2 * t → ¬ x.Prime
+  | 0, _, _, _, _, _, h1, h2 => by omega
+  | t + 1, m, hm3, hmodd, h, x, h1, h2 => by
+    dsimp only [allCompOdd] at h
+    cases hd : hasDivList m oddPrimes167 <;> rw [hd] at h
+    · exact Bool.noConfusion h
+    · by_cases hxm : x = m
+      · rw [hxm]; exact hasDivList_sound oddPrimes167 m oddPrimes167_ge2 hd
+      · by_cases hxm1 : x = m + 1
+        · rw [hxm1]
+          have h2d : 2 ∣ m + 1 := by omega
+          exact Nat.not_prime_of_dvd_of_lt h2d (by omega) (by omega)
+        · exact allCompOdd_sound t (m + 2) (by omega) (by omega) h x (by omega) (by omega)
 
-private def getPrime (i : ℕ) : ℕ :=
-  let r := i / 32
-  let c := i % 32
-  if r < 32 then (primeTbl0.getD r []).getD c 0
-  else if r < 64 then (primeTbl1.getD (r - 32) []).getD c 0
-  else (primeTbl2.getD (r - 64) []).getD c 0
+private lemma count_step {p q idx : ℕ} (hp : p.Prime) (hp3 : 3 ≤ p) (hpodd : p % 2 = 1)
+    (hcnt : Nat.count Nat.Prime p = idx) (hlt : p < q)
+    (hno : ∀ x, p + 2 ≤ x → x < q → ¬ x.Prime) :
+    Nat.count Nat.Prime q = idx + 1 := by
+  rw [Nat.count_eq_card_filter_range] at hcnt ⊢
+  have hset : (Finset.range q).filter Nat.Prime = insert p ((Finset.range p).filter Nat.Prime) := by
+    ext x
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_insert]
+    constructor
+    · rintro ⟨hxq, hxp⟩
+      rcases lt_trichotomy x p with hxlt | rfl | hxgt
+      · exact Or.inr ⟨hxlt, hxp⟩
+      · exact Or.inl rfl
+      · exfalso
+        by_cases hx1 : x = p + 1
+        · subst hx1
+          have h2 : 2 ∣ p + 1 := by omega
+          exact Nat.not_prime_of_dvd_of_lt h2 (by omega) (by omega) hxp
+        · exact hno x (by omega) hxq hxp
+    · rintro (rfl | ⟨hxlt, hxp⟩)
+      · exact ⟨hlt, hp⟩
+      · exact ⟨hxlt.trans hlt, hxp⟩
+  rw [hset, Finset.card_insert_of_notMem]
+  · change ((Finset.range p).filter Nat.Prime).card = idx at hcnt
+    omega
+  · simp [Finset.mem_filter, Finset.mem_range]
 
-private def allCompBetween (lo hi : ℕ) : Bool :=
-  (List.range (hi - lo)).all fun j => !(isPrimeBool (lo + j))
+private def checkSteps (n p endP : ℕ) : List (ℕ × ℕ) → Bool
+  | [] => Nat.beq p endP
+  | (h, m) :: rest =>
+    match Nat.ble 1 h && Nat.ble 1 m with
+    | false => false
+    | true =>
+      let q := Nat.add p (Nat.mul 2 h)
+      match isPrimeOdd q with
+      | false => false
+      | true =>
+        match allCompOdd (Nat.add p 2) (Nat.sub h 1) with
+        | false => false
+        | true =>
+          match isPrimeOdd (Nat.add p m) with
+          | false => false
+          | true =>
+            match isPrimeOdd (Nat.add q m) with
+            | false => false
+            | true => checkSteps (Nat.add n 1) q endP rest
 
-private theorem allCompBetween_spec (lo hi : ℕ) (h : allCompBetween lo hi = true) :
-    ∀ x, lo ≤ x → x < hi → ¬ x.Prime := by
-  intro x hlo hhi hxp
-  simp only [allCompBetween, List.all_eq_true, List.mem_range, Bool.not_eq_true'] at h
-  have hx := h (x - lo) (by omega)
-  rw [show lo + (x - lo) = x by omega] at hx
-  have ht := (isPrimeBool_iff x).mpr hxp
-  rw [ht] at hx
-  cases hx
+private lemma checkSteps_sound :
+    ∀ (L : List (ℕ × ℕ)) (n p endP : ℕ),
+      2 ≤ n → 3 ≤ p → p % 2 = 1 → p.Prime → Nat.count Nat.Prime p = n - 1 →
+      checkSteps n p endP L = true →
+      endP.Prime ∧ 3 ≤ endP ∧ endP % 2 = 1 ∧ Nat.count Nat.Prime endP = n + L.length - 1 ∧
+      ∀ j, n ≤ j → j < n + L.length →
+        ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (j - 1) + m).Prime ∧ (Nat.nth Nat.Prime j + m).Prime
+  | [], n, p, endP, hn, hp3, hpodd, hpp, hcnt, h => by
+    dsimp only [checkSteps] at h
+    have heq : p = endP := Nat.eq_of_beq_eq_true h
+    subst heq
+    exact ⟨hpp, hp3, hpodd, by simpa using hcnt, fun _ h1 h2 => by simp at h2; omega⟩
+  | (hg, m) :: rest, n, p, endP, hn, hp3, hpodd, hpp, hcnt, h => by
+    dsimp only [checkSteps] at h
+    cases hhm : (Nat.ble 1 hg && Nat.ble 1 m) <;> rw [hhm] at h
+    · exact Bool.noConfusion h
+    · set q := Nat.add p (Nat.mul 2 hg)
+      cases hq : isPrimeOdd q <;> rw [hq] at h
+      · exact Bool.noConfusion h
+      · cases hcomp : allCompOdd (Nat.add p 2) (Nat.sub hg 1) <;> rw [hcomp] at h
+        · exact Bool.noConfusion h
+        · cases hpm : isPrimeOdd (Nat.add p m) <;> rw [hpm] at h
+          · exact Bool.noConfusion h
+          · cases hqm : isPrimeOdd (Nat.add q m) <;> rw [hqm] at h
+            · exact Bool.noConfusion h
+            · simp only [Bool.and_eq_true] at hhm
+              have hhg : 1 ≤ hg := Nat.le_of_ble_eq_true hhm.1
+              have hm1 : 0 < m := Nat.le_of_ble_eq_true hhm.2
+              have hqeq : q = p + 2 * hg := by simp only [q, Nat.add_eq, Nat.mul_eq]
+              have hqp : q.Prime := isPrimeOdd_sound hq
+              have hno : ∀ x, p + 2 ≤ x → x < q → ¬ x.Prime := by
+                intro x hx1 hx2
+                exact allCompOdd_sound (hg - 1) (p + 2) (by omega) (by omega)
+                  (by simpa only [Nat.add_eq, Nat.sub_eq] using hcomp) x hx1 (by omega)
+              have hcntq : Nat.count Nat.Prime q = n := by
+                have := count_step hpp hp3 hpodd hcnt (by omega : p < q) hno
+                omega
+              have htail := checkSteps_sound rest (n + 1) q endP
+                (by omega) (by omega) (by omega) hqp (by omega)
+                (by simpa only [Nat.add_eq] using h)
+              refine ⟨htail.1, htail.2.1, htail.2.2.1, ?_, ?_⟩
+              · simp only [List.length_cons]; omega
+              · intro j hj1 hj2
+                by_cases hjn : j = n
+                · rw [hjn]
+                  have hpn : Nat.nth Nat.Prime (n - 1) = p := by
+                    have := Nat.nth_count hpp
+                    rwa [hcnt] at this
+                  have hqn : Nat.nth Nat.Prime n = q := by
+                    have := Nat.nth_count hqp
+                    rwa [hcntq] at this
+                  rw [hpn, hqn]
+                  exact ⟨m, hm1, isPrimeOdd_sound hpm, isPrimeOdd_sound hqm⟩
+                · simp only [List.length_cons] at hj2
+                  exact htail.2.2.2.2 j (by omega) (by omega)
 
-private theorem count_eq_of_no_primes (lo hi : ℕ) (hle : lo ≤ hi)
-    (hno : ∀ x, lo ≤ x → x < hi → ¬ x.Prime) :
-    Nat.count Nat.Prime hi = Nat.count Nat.Prime lo := by
-  induction hi, hle using Nat.le_induction with
-  | base => rfl
-  | succ k hk ih =>
-    rw [Nat.count_succ, if_neg (hno k hk (Nat.lt_succ_self k)), Nat.add_zero]
-    exact ih (fun x h1 h2 => hno x h1 (Nat.lt_succ_of_lt h2))
+private def checkBlocks (n p endP : ℕ) : List (ℕ × ℕ × List (ℕ × ℕ)) → Bool
+  | [] => Nat.beq p endP
+  | (cnt, midP, L) :: rest =>
+    match Nat.beq L.length cnt with
+    | false => false
+    | true =>
+      match checkSteps n p midP L with
+      | false => false
+      | true => checkBlocks (Nat.add n cnt) midP endP rest
 
-private def checkPrimesRow (r : ℕ) : Bool :=
-  (List.range 32).all fun off =>
-    if 3001 ≤ r * 32 + off then true
-    else
-      let lo := if r * 32 + off = 0 then 0 else getPrime (r * 32 + off - 1) + 1
-      let p := getPrime (r * 32 + off)
-      decide (lo ≤ p) && allCompBetween lo p && isPrimeBool p
+private lemma checkBlocks_sound :
+    ∀ (B : List (ℕ × ℕ × List (ℕ × ℕ))) (n tot p endP : ℕ),
+      2 ≤ n → 3 ≤ p → p % 2 = 1 → p.Prime → Nat.count Nat.Prime p = n - 1 →
+      (B.map (fun b => b.1)).sum = tot →
+      checkBlocks n p endP B = true →
+      endP.Prime ∧ 3 ≤ endP ∧ endP % 2 = 1 ∧ Nat.count Nat.Prime endP = n + tot - 1 ∧
+      ∀ j, n ≤ j → j < n + tot →
+        ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (j - 1) + m).Prime ∧ (Nat.nth Nat.Prime j + m).Prime
+  | [], n, tot, p, endP, hn, hp3, hpodd, hpp, hcnt, htot, h => by
+    dsimp only [checkBlocks] at h
+    simp only [List.map_nil, List.sum_nil] at htot
+    subst htot
+    have heq : p = endP := Nat.eq_of_beq_eq_true h
+    subst heq
+    exact ⟨hpp, hp3, hpodd, by simpa using hcnt, fun _ h1 h2 => by omega⟩
+  | (cnt, midP, L) :: rest, n, tot, p, endP, hn, hp3, hpodd, hpp, hcnt, htot, h => by
+    dsimp only [checkBlocks] at h
+    cases hlen : Nat.beq L.length cnt <;> rw [hlen] at h
+    · exact Bool.noConfusion h
+    · cases hstep : checkSteps n p midP L <;> rw [hstep] at h
+      · exact Bool.noConfusion h
+      · have hL : L.length = cnt := Nat.eq_of_beq_eq_true hlen
+        have hhead := checkSteps_sound L n p midP hn hp3 hpodd hpp hcnt hstep
+        simp only [List.map_cons, List.sum_cons] at htot
+        have htail := checkBlocks_sound rest (n + cnt) (tot - cnt) midP endP
+          (by omega) hhead.2.1 hhead.2.2.1 hhead.1 (by omega) (by omega)
+          (by simpa only [Nat.add_eq] using h)
+        refine ⟨htail.1, htail.2.1, htail.2.2.1, by omega, ?_⟩
+        intro j hj1 hj2
+        by_cases hlt : j < n + cnt
+        · exact hhead.2.2.2.2 j hj1 (by omega)
+        · exact htail.2.2.2.2 j (by omega) (by omega)
 
-private def checkPrimesBlock (r0 len : ℕ) : Bool :=
-  (List.range len).all fun dr => checkPrimesRow (r0 + dr)
+private def b00 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 239, [(1,2), (1,6), (2,6), (1,6), (2,6), (1,12), (2,18), (3,8), (1,12), (3,6), (2,6), (1,18), (2,24), (3,6), (3,8), (1,12), (3,6), (2,12), (1,30), (3,10), (2,18), (3,14), (4,12), (2,6), (1,6), (2,6), (1,30), (2,18), (7,24), (2,36), (3,20), (1,12), (5,18), (1,30), (3,6), (3,10), (2,30), (3,6), (3,18), (1,12), (5,42), (1,6), (2,30), (1,30), (6,12), (6,16), (2,6), (1,12), (2,48), (3,18)]),
+  (50, 557, [(1,30), (5,30), (3,6), (3,6), (3,8), (1,12), (3,6), (2,30), (1,30), (5,24), (7,24), (2,6), (1,36), (2,36), (7,36), (3,16), (5,12), (1,72), (2,30), (3,14), (4,30), (3,6), (3,10), (2,18), (3,50), (4,12), (2,42), (4,30), (5,12), (1,12), (5,12), (1,30), (3,10), (2,18), (3,14), (4,30), (2,6), (1,60), (2,24), (6,12), (4,12), (2,12), (4,72), (2,114), (3,38), (6,48), (1,48), (9,46), (3,16), (5,30)]),
+  (50, 881, [(3,6), (3,8), (1,30), (3,16), (5,30), (3,6), (3,8), (1,18), (3,6), (3,6), (2,30), (1,24), (6,12), (5,12), (1,18), (2,30), (3,6), (3,24), (1,150), (6,66), (2,66), (3,50), (4,18), (5,18), (4,18), (5,24), (4,24), (3,6), (3,18), (2,18), (4,18), (3,70), (2,12), (4,60), (2,54), (7,24), (5,24), (6,12), (1,12), (5,18), (1,6), (2,30), (1,30), (5,24), (7,24), (2,6), (1,24), (2,18), (7,90), (2,6)]),
+  (50, 1231, [(1,138), (2,24), (10,60), (2,30), (4,18), (5,18), (4,54), (2,30), (3,6), (3,24), (7,24), (2,42), (3,6), (3,14), (4,30), (3,22), (6,12), (2,78), (3,20), (1,12), (5,18), (1,18), (3,30), (5,12), (1,12), (5,36), (1,30), (3,24), (9,22), (2,6), (1,60), (2,120), (3,6), (3,14), (4,54), (3,6), (3,58), (11,42), (1,78), (5,18), (4,30), (5,42), (3,6), (3,30), (4,30), (6,16), (2,66), (3,6), (3,8), (1,48)])
+]
 
-private theorem checkPrimes_0 : checkPrimesBlock 0 8 = true := by rfl
-private theorem checkPrimes_1 : checkPrimesBlock 8 8 = true := by rfl
-private theorem checkPrimes_2 : checkPrimesBlock 16 8 = true := by rfl
-private theorem checkPrimes_3 : checkPrimesBlock 24 8 = true := by rfl
-private theorem checkPrimes_4 : checkPrimesBlock 32 8 = true := by rfl
-private theorem checkPrimes_5 : checkPrimesBlock 40 8 = true := by rfl
-private theorem checkPrimes_6 : checkPrimesBlock 48 8 = true := by rfl
-private theorem checkPrimes_7 : checkPrimesBlock 56 8 = true := by rfl
-private theorem checkPrimes_8 : checkPrimesBlock 64 8 = true := by rfl
-private theorem checkPrimes_9 : checkPrimesBlock 72 8 = true := by rfl
-private theorem checkPrimes_10 : checkPrimesBlock 80 8 = true := by rfl
-private theorem checkPrimes_11 : checkPrimesBlock 88 8 = true := by rfl
+private theorem h00 : checkBlocks 2 3 1231 b00 = true := by rfl
 
-private theorem checkPrimesRow_ok : ∀ r < 94, checkPrimesRow r = true := by
-  intro r hr
-  have hdisj : r < 8 ∨ (8 ≤ r ∧ r < 16) ∨ (16 ≤ r ∧ r < 24) ∨ (24 ≤ r ∧ r < 32) ∨ (32 ≤ r ∧ r < 40) ∨ (40 ≤ r ∧ r < 48) ∨ (48 ≤ r ∧ r < 56) ∨ (56 ≤ r ∧ r < 64) ∨ (64 ≤ r ∧ r < 72) ∨ (72 ≤ r ∧ r < 80) ∨ (80 ≤ r ∧ r < 88) ∨ (88 ≤ r ∧ r < 94) := by omega
-  rcases hdisj with h | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩
-  · have hc := checkPrimes_0
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa using hc r h
-  · have hc := checkPrimes_1
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 8 + (r - 8) = r by omega] using hc (r - 8) (by omega)
-  · have hc := checkPrimes_2
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 16 + (r - 16) = r by omega] using hc (r - 16) (by omega)
-  · have hc := checkPrimes_3
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 24 + (r - 24) = r by omega] using hc (r - 24) (by omega)
-  · have hc := checkPrimes_4
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 32 + (r - 32) = r by omega] using hc (r - 32) (by omega)
-  · have hc := checkPrimes_5
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 40 + (r - 40) = r by omega] using hc (r - 40) (by omega)
-  · have hc := checkPrimes_6
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 48 + (r - 48) = r by omega] using hc (r - 48) (by omega)
-  · have hc := checkPrimes_7
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 56 + (r - 56) = r by omega] using hc (r - 56) (by omega)
-  · have hc := checkPrimes_8
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 64 + (r - 64) = r by omega] using hc (r - 64) (by omega)
-  · have hc := checkPrimes_9
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 72 + (r - 72) = r by omega] using hc (r - 72) (by omega)
-  · have hc := checkPrimes_10
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 80 + (r - 80) = r by omega] using hc (r - 80) (by omega)
-  · have hc := checkPrimes_11
-    simp only [checkPrimesBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 88 + (r - 88) = r by omega] using hc (r - 88) (by omega)
+private def b01 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 1601, [(3,46), (6,40), (5,30), (9,20), (1,12), (2,18), (3,8), (1,12), (3,6), (2,6), (1,18), (2,120), (6,54), (1,108), (3,40), (17,72), (3,6), (3,56), (4,66), (9,28), (5,24), (7,24), (2,6), (1,24), (2,18), (3,14), (4,12), (2,36), (1,30), (3,28), (6,12), (5,12), (1,6), (2,6), (1,120), (2,60), (3,50), (6,12), (6,20), (4,36), (6,28), (3,10), (2,18), (3,48), (4,12), (2,12), (4,30), (2,18), (7,24), (2,12)]),
+  (50, 1997, [(3,6), (1,12), (2,54), (3,8), (1,48), (3,36), (5,30), (10,84), (3,6), (2,30), (1,30), (12,28), (2,90), (1,24), (5,24), (6,12), (1,66), (5,54), (4,90), (3,6), (3,6), (3,24), (9,24), (3,6), (2,84), (1,84), (6,22), (5,60), (6,50), (4,48), (8,30), (7,126), (3,6), (2,6), (1,6), (2,120), (1,54), (5,108), (6,12), (3,6), (3,66), (9,18), (1,18), (8,54), (1,48), (11,66), (3,14), (4,24), (3,6), (2,6)]),
+  (50, 2377, [(1,30), (2,84), (4,78), (3,52), (5,12), (1,54), (5,24), (7,30), (5,36), (3,18), (6,18), (1,6), (2,54), (1,24), (5,42), (6,30), (1,18), (8,24), (1,12), (3,6), (2,66), (1,96), (5,60), (4,60), (9,42), (12,34), (2,36), (3,30), (4,30), (8,30), (1,30), (2,30), (4,30), (8,30), (1,42), (2,24), (4,60), (3,6), (3,46), (2,54), (6,42), (1,30), (11,60), (3,8), (1,42), (3,10), (2,30), (3,20), (7,66), (3,6)]),
+  (50, 2753, [(2,12), (1,168), (3,10), (2,48), (3,18), (6,12), (3,6), (3,24), (7,36), (2,36), (3,26), (6,84), (4,72), (3,76), (2,66), (13,54), (9,18), (5,18), (4,12), (2,78), (3,8), (1,42), (3,106), (11,114), (6,30), (1,66), (8,24), (4,54), (2,42), (6,26), (7,24), (5,30), (1,30), (2,24), (4,36), (3,6), (3,6), (2,6), (1,24), (2,18), (3,14), (4,12), (2,42), (1,18), (3,78), (5,12), (1,60), (5,36), (4,48), (2,48)])
+]
 
-private theorem checkPrimes_spec :
-    ∀ k < 3001,
-      getPrime k = Nat.nth Nat.Prime k ∧
-      Nat.count Nat.Prime (getPrime k + 1) = k + 1 := by
-  intro k
-  induction k with
-  | zero =>
-    intro _
-    have hrow := checkPrimesRow_ok 0 (by omega)
-    simp only [checkPrimesRow, List.all_eq_true, List.mem_range] at hrow
-    have hitem := hrow 0 (by omega)
-    rw [if_neg (by omega), if_pos rfl] at hitem
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hitem
-    rcases hitem with ⟨⟨hle, hcomp⟩, hpBool⟩
-    have hp : (getPrime 0).Prime := (isPrimeBool_iff _).mp hpBool
-    have hcnt : Nat.count Nat.Prime (getPrime 0) = 0 := by
-      rw [count_eq_of_no_primes 0 (getPrime 0) hle (allCompBetween_spec 0 _ hcomp)]
-      exact @Nat.count_zero Nat.Prime _
-    have hnth : Nat.nth Nat.Prime 0 = getPrime 0 := by
-      have := Nat.nth_count hp
-      rwa [hcnt] at this
-    refine ⟨hnth.symm, ?_⟩
-    rw [Nat.count_succ, if_pos hp, hcnt]
-  | succ k ih =>
-    intro hk
-    have ihk := ih (by omega)
-    have hrow := checkPrimesRow_ok ((k + 1) / 32) (by omega)
-    simp only [checkPrimesRow, List.all_eq_true, List.mem_range] at hrow
-    have hitem := hrow ((k + 1) % 32) (by omega)
-    rw [show (k + 1) / 32 * 32 + (k + 1) % 32 = k + 1 by omega,
-      if_neg (by omega : ¬ 3001 ≤ k + 1),
-      if_neg (by omega : k + 1 ≠ 0), Nat.add_sub_cancel] at hitem
-    simp only [Bool.and_eq_true, decide_eq_true_eq] at hitem
-    rcases hitem with ⟨⟨hle, hcomp⟩, hpBool⟩
-    have hp : (getPrime (k + 1)).Prime := (isPrimeBool_iff _).mp hpBool
-    have hcnt : Nat.count Nat.Prime (getPrime (k + 1)) = k + 1 := by
-      rw [count_eq_of_no_primes (getPrime k + 1) (getPrime (k + 1)) hle
-        (allCompBetween_spec _ _ hcomp), ihk.2]
-    have hnth : Nat.nth Nat.Prime (k + 1) = getPrime (k + 1) := by
-      have := Nat.nth_count hp
-      rwa [hcnt] at this
-    refine ⟨hnth.symm, ?_⟩
-    rw [Nat.count_succ, if_pos hp, hcnt]
+private theorem h01 : checkBlocks 202 1231 2753 b01 = true := by rfl
 
-private def witTbl0 : List (List ℕ) :=
-  [
-    [2, 6, 6, 6, 6, 12, 18, 8, 12, 6, 6, 18, 24, 6, 8, 12, 6, 12, 30, 10, 18, 14, 12, 6, 6, 6, 30, 18, 24, 36, 20, 12],
-    [18, 30, 6, 10, 30, 6, 18, 12, 42, 6, 30, 30, 12, 16, 6, 12, 48, 18, 30, 30, 6, 6, 8, 12, 6, 30, 30, 24, 24, 6, 36, 36],
-    [36, 16, 12, 72, 30, 14, 30, 6, 10, 18, 50, 12, 42, 30, 12, 12, 12, 30, 10, 18, 14, 30, 6, 60, 24, 12, 12, 12, 72, 114, 38, 48],
-    [48, 46, 16, 30, 6, 8, 30, 16, 30, 6, 8, 18, 6, 6, 30, 24, 12, 12, 18, 30, 6, 24, 150, 66, 66, 50, 18, 18, 18, 24, 24, 6],
-    [18, 18, 18, 70, 12, 60, 54, 24, 24, 12, 12, 18, 6, 30, 30, 24, 24, 6, 24, 18, 90, 6, 138, 24, 60, 30, 18, 18, 54, 30, 6, 24],
-    [24, 42, 6, 14, 30, 22, 12, 78, 20, 12, 18, 18, 30, 12, 12, 36, 30, 24, 22, 6, 60, 120, 6, 14, 54, 6, 58, 42, 78, 18, 30, 42],
-    [6, 30, 30, 16, 66, 6, 8, 48, 46, 40, 30, 20, 12, 18, 8, 12, 6, 6, 18, 120, 54, 108, 40, 72, 6, 56, 66, 28, 24, 24, 6, 24],
-    [18, 14, 12, 36, 30, 28, 12, 12, 6, 6, 120, 60, 50, 12, 20, 36, 28, 10, 18, 48, 12, 12, 30, 18, 24, 12, 6, 12, 54, 8, 48, 36],
-    [30, 84, 6, 30, 30, 28, 90, 24, 24, 12, 66, 54, 90, 6, 6, 24, 24, 6, 84, 84, 22, 60, 50, 48, 30, 126, 6, 6, 6, 120, 54, 108],
-    [12, 6, 66, 18, 18, 54, 48, 66, 14, 24, 6, 6, 30, 84, 78, 52, 12, 54, 24, 30, 36, 18, 18, 6, 54, 24, 42, 30, 18, 24, 12, 6],
-    [66, 96, 60, 60, 42, 34, 36, 30, 30, 30, 30, 30, 30, 30, 42, 24, 60, 6, 46, 54, 42, 30, 60, 8, 42, 10, 30, 20, 66, 6, 12, 168],
-    [10, 48, 18, 12, 6, 24, 36, 36, 26, 84, 72, 76, 66, 54, 18, 18, 12, 78, 8, 42, 106, 114, 30, 66, 24, 54, 42, 26, 24, 30, 30, 24],
-    [36, 6, 6, 6, 24, 18, 14, 12, 42, 18, 78, 12, 60, 36, 48, 48, 24, 24, 12, 12, 6, 36, 168, 84, 18, 24, 14, 36, 46, 96, 18, 30],
-    [30, 6, 54, 54, 36, 30, 18, 66, 6, 98, 30, 90, 120, 78, 30, 18, 144, 42, 168, 18, 22, 42, 84, 80, 78, 72, 48, 66, 54, 24, 84, 22],
-    [22, 30, 18, 48, 12, 36, 30, 72, 6, 66, 42, 42, 30, 30, 6, 6, 10, 24, 84, 30, 16, 114, 12, 12, 96, 18, 18, 72, 42, 50, 36, 78],
-    [12, 6, 6, 66, 60, 42, 42, 18, 16, 12, 12, 84, 8, 18, 66, 24, 24, 12, 12, 90, 24, 24, 10, 60, 14, 78, 6, 34, 204, 38, 96, 24],
-    [42, 36, 96, 18, 60, 42, 6, 28, 150, 36, 54, 24, 54, 54, 50, 30, 30, 30, 30, 30, 66, 54, 54, 30, 30, 22, 12, 6, 12, 24, 78, 72],
-    [58, 60, 54, 60, 12, 18, 126, 6, 8, 30, 30, 24, 42, 22, 54, 20, 20, 36, 34, 28, 90, 30, 24, 20, 78, 294, 60, 42, 40, 18, 42, 12],
-    [12, 12, 12, 18, 18, 30, 12, 12, 66, 54, 74, 60, 30, 12, 84, 24, 234, 34, 78, 18, 50, 12, 42, 60, 40, 10, 66, 6, 50, 86, 36, 24],
-    [54, 6, 6, 30, 120, 44, 90, 42, 30, 54, 60, 6, 40, 18, 36, 12, 90, 8, 72, 6, 16, 60, 50, 12, 30, 30, 66, 60, 54, 50, 42, 30],
-    [6, 12, 24, 78, 132, 76, 120, 72, 58, 48, 32, 42, 30, 28, 24, 12, 36, 36, 14, 60, 16, 36, 42, 30, 36, 6, 10, 78, 78, 12, 66, 78],
-    [258, 48, 48, 22, 90, 20, 14, 132, 6, 6, 34, 90, 80, 156, 60, 18, 48, 84, 64, 52, 6, 48, 114, 36, 36, 24, 138, 222, 6, 78, 24, 84],
-    [60, 66, 36, 6, 6, 14, 42, 6, 24, 24, 12, 6, 42, 36, 28, 30, 6, 24, 24, 18, 18, 24, 12, 120, 36, 42, 126, 6, 78, 78, 66, 60],
-    [60, 18, 12, 6, 6, 6, 36, 84, 24, 138, 28, 48, 48, 90, 26, 84, 42, 108, 58, 34, 60, 30, 48, 6, 14, 30, 22, 12, 18, 8, 18, 10],
-    [66, 36, 12, 168, 210, 42, 84, 84, 84, 140, 90, 120, 56, 60, 36, 18, 84, 10, 156, 20, 144, 6, 124, 12, 42, 30, 20, 30, 12, 66, 30, 60],
-    [48, 48, 24, 72, 18, 18, 46, 252, 42, 40, 30, 6, 8, 30, 40, 24, 12, 60, 42, 6, 6, 14, 24, 16, 36, 8, 90, 6, 6, 48, 102, 84],
-    [30, 126, 24, 102, 22, 78, 48, 72, 30, 42, 22, 30, 18, 18, 8, 90, 82, 156, 38, 54, 54, 42, 36, 20, 30, 18, 30, 12, 12, 18, 60, 120],
-    [72, 60, 90, 42, 18, 78, 12, 12, 36, 30, 60, 6, 42, 78, 30, 42, 6, 48, 78, 28, 78, 60, 60, 50, 30, 12, 12, 168, 10, 30, 6, 14],
-    [36, 22, 42, 26, 90, 102, 30, 168, 150, 52, 108, 24, 18, 98, 66, 84, 78, 60, 34, 42, 20, 36, 36, 96, 24, 18, 222, 10, 234, 164, 68, 24],
-    [24, 24, 12, 156, 18, 84, 108, 42, 24, 40, 40, 90, 26, 30, 30, 22, 60, 36, 60, 18, 30, 30, 6, 18, 12, 36, 36, 12, 24, 30, 16, 30],
-    [6, 60, 168, 78, 36, 66, 48, 30, 38, 54, 18, 18, 36, 12, 228, 24, 24, 36, 30, 126, 76, 36, 120, 34, 84, 24, 6, 44, 12, 26, 66, 6],
-    [6, 72, 54, 18, 26, 30, 90, 84, 156, 14, 60, 118, 46, 60, 78, 42, 42, 48, 28, 42, 12, 6, 132, 78, 78, 60, 6, 44, 24, 72, 70, 66]
-  ]
+private def b02 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 3191, [(7,24), (5,24), (6,12), (1,12), (3,6), (2,36), (1,168), (8,84), (7,18), (2,24), (3,14), (4,36), (3,46), (2,96), (9,18), (4,30), (5,30), (3,6), (3,54), (4,54), (5,36), (6,30), (7,18), (2,66), (3,6), (3,98), (1,30), (14,90), (1,120), (5,78), (4,30), (2,18), (7,144), (2,42), (4,168), (6,18), (3,22), (6,42), (2,84), (3,80), (10,78), (5,72), (1,48), (8,66), (13,54), (2,24), (1,84), (6,22), (3,22), (2,30)]),
+  (50, 3583, [(6,18), (3,48), (4,12), (2,36), (4,30), (11,72), (1,6), (2,66), (1,42), (6,42), (14,30), (1,30), (3,6), (3,6), (3,10), (2,24), (3,84), (1,30), (6,16), (2,114), (6,12), (1,12), (5,96), (1,18), (8,18), (1,72), (8,42), (3,50), (10,36), (8,78), (4,12), (2,6), (1,6), (2,66), (1,60), (11,42), (4,42), (6,18), (3,16), (5,12), (1,12), (2,84), (3,8), (1,18), (3,66), (5,24), (1,24), (6,12), (5,12), (1,90)]),
+  (50, 4003, [(5,24), (7,24), (3,10), (2,60), (3,14), (4,78), (3,6), (3,34), (8,204), (6,38), (1,96), (2,24), (7,42), (3,36), (2,96), (4,18), (5,60), (4,42), (3,6), (3,28), (11,150), (3,36), (1,54), (5,24), (7,54), (2,54), (3,50), (9,30), (1,30), (5,30), (7,30), (2,30), (1,66), (5,54), (7,54), (2,30), (4,30), (9,22), (2,12), (3,6), (1,12), (2,24), (3,78), (1,72), (6,58), (2,60), (10,54), (11,60), (6,12), (1,18)]),
+  (50, 4423, [(2,126), (3,6), (3,8), (1,30), (3,30), (11,24), (1,42), (3,22), (8,54), (3,20), (6,20), (1,36), (3,34), (6,28), (8,90), (1,30), (2,24), (3,20), (7,78), (2,294), (1,60), (9,42), (12,40), (5,18), (3,42), (1,12), (5,12), (1,12), (5,12), (1,18), (5,18), (3,30), (1,12), (5,12), (1,66), (5,54), (3,74), (4,60), (15,30), (5,12), (1,84), (5,24), (4,234), (3,34), (5,78), (9,18), (3,50), (6,12), (6,42), (1,60)])
+]
 
-private def witTbl1 : List (List ℕ) :=
-  [
-    [198, 30, 28, 12, 12, 12, 60, 36, 26, 30, 24, 18, 24, 6, 96, 126, 66, 52, 60, 24, 24, 60, 54, 42, 42, 42, 24, 38, 108, 70, 96, 66],
-    [60, 72, 26, 60, 16, 36, 60, 84, 66, 36, 96, 66, 30, 90, 18, 54, 192, 40, 22, 30, 30, 12, 12, 18, 48, 14, 54, 6, 18, 22, 10, 42],
-    [6, 84, 78, 42, 24, 36, 60, 12, 18, 18, 30, 24, 84, 80, 108, 66, 84, 36, 40, 40, 78, 30, 60, 48, 38, 30, 30, 12, 6, 126, 30, 30],
-    [62, 198, 60, 78, 114, 36, 70, 24, 24, 24, 24, 36, 30, 42, 26, 138, 22, 22, 78, 18, 18, 56, 54, 42, 36, 66, 42, 60, 120, 26, 30, 18],
-    [54, 96, 78, 28, 42, 20, 42, 6, 16, 18, 18, 12, 42, 6, 30, 24, 72, 168, 84, 6, 18, 42, 42, 36, 102, 18, 80, 84, 72, 36, 42, 18],
-    [10, 120, 20, 48, 18, 90, 28, 72, 42, 54, 114, 24, 48, 48, 10, 48, 38, 20, 90, 22, 30, 42, 26, 48, 22, 22, 54, 18, 20, 50, 72, 12],
-    [58, 216, 192, 22, 270, 44, 78, 138, 120, 112, 94, 96, 30, 30, 30, 30, 32, 24, 24, 12, 48, 40, 60, 30, 30, 30, 132, 18, 18, 18, 84, 90],
-    [66, 30, 60, 36, 24, 24, 6, 14, 54, 66, 30, 48, 12, 30, 18, 78, 12, 96, 96, 90, 120, 130, 108, 168, 30, 30, 24, 24, 6, 42, 138, 24],
-    [120, 14, 30, 88, 84, 180, 108, 30, 120, 42, 30, 6, 44, 96, 36, 150, 12, 6, 66, 24, 24, 42, 20, 150, 136, 10, 354, 98, 108, 18, 18, 72],
-    [48, 60, 16, 102, 6, 8, 30, 22, 90, 20, 48, 46, 70, 150, 120, 54, 30, 30, 14, 264, 100, 54, 44, 66, 12, 12, 24, 48, 48, 30, 26, 84],
-    [60, 42, 30, 28, 12, 12, 90, 180, 66, 102, 60, 48, 18, 36, 22, 60, 26, 38, 42, 12, 18, 82, 126, 162, 138, 138, 30, 54, 54, 44, 12, 60],
-    [60, 46, 24, 24, 126, 20, 8, 60, 6, 90, 114, 60, 150, 150, 42, 102, 190, 24, 60, 60, 56, 24, 24, 102, 132, 90, 18, 186, 60, 12, 46, 36],
-    [54, 48, 18, 12, 6, 14, 18, 6, 36, 108, 64, 24, 60, 36, 36, 6, 24, 18, 84, 6, 20, 30, 18, 28, 12, 72, 126, 56, 156, 30, 60, 60],
-    [30, 58, 48, 36, 46, 12, 6, 54, 48, 30, 84, 14, 54, 120, 78, 126, 66, 66, 42, 12, 12, 12, 126, 138, 60, 12, 66, 120, 90, 78, 50, 48],
-    [30, 144, 36, 162, 22, 96, 12, 24, 66, 58, 54, 36, 22, 30, 18, 24, 150, 6, 14, 36, 30, 84, 14, 72, 6, 30, 84, 42, 6, 30, 12, 36],
-    [210, 28, 22, 102, 6, 6, 44, 150, 32, 24, 60, 78, 78, 18, 150, 66, 66, 18, 18, 30, 90, 20, 96, 70, 12, 58, 64, 18, 18, 12, 12, 6],
-    [84, 60, 18, 26, 14, 42, 6, 28, 24, 120, 6, 30, 210, 94, 66, 6, 50, 114, 58, 10, 48, 18, 38, 50, 24, 12, 12, 24, 78, 6, 114, 126],
-    [32, 120, 30, 68, 18, 78, 72, 46, 40, 30, 18, 54, 90, 80, 60, 102, 30, 60, 282, 52, 40, 270, 36, 36, 6, 6, 128, 150, 36, 182, 24, 54],
-    [30, 60, 24, 102, 36, 22, 36, 14, 60, 54, 48, 42, 12, 12, 6, 6, 18, 66, 12, 12, 78, 36, 28, 30, 6, 72, 114, 18, 18, 42, 114, 72],
-    [48, 42, 18, 48, 6, 24, 24, 20, 30, 60, 144, 330, 78, 66, 34, 66, 32, 12, 72, 72, 22, 54, 126, 30, 102, 72, 168, 66, 66, 100, 10, 24],
-    [90, 48, 150, 126, 96, 120, 60, 78, 72, 42, 108, 108, 20, 66, 84, 60, 60, 42, 20, 60, 18, 30, 12, 12, 114, 120, 106, 42, 102, 88, 58, 54],
-    [30, 30, 18, 24, 6, 8, 12, 6, 72, 30, 30, 36, 36, 6, 240, 24, 84, 30, 60, 84, 30, 48, 18, 24, 14, 36, 10, 30, 6, 6, 68, 12],
-    [12, 42, 48, 30, 30, 30, 70, 60, 36, 36, 72, 270, 18, 60, 60, 32, 60, 28, 18, 114, 66, 126, 104, 48, 48, 60, 60, 30, 30, 76, 186, 24],
-    [48, 30, 30, 66, 18, 56, 132, 78, 12, 26, 54, 6, 34, 42, 42, 36, 30, 18, 114, 8, 18, 36, 12, 42, 30, 84, 6, 64, 30, 30, 28, 24],
-    [222, 40, 66, 84, 60, 60, 26, 84, 12, 54, 108, 90, 6, 134, 108, 150, 30, 156, 42, 18, 90, 60, 38, 60, 18, 40, 22, 42, 20, 6, 24, 84],
-    [18, 66, 12, 60, 48, 90, 6, 6, 54, 150, 48, 12, 6, 24, 30, 90, 6, 6, 14, 72, 64, 54, 30, 42, 20, 84, 12, 6, 6, 88, 138, 36],
-    [132, 98, 90, 96, 66, 56, 54, 30, 6, 6, 6, 72, 18, 24, 96, 6, 86, 120, 222, 90, 48, 46, 6, 42, 60, 36, 6, 44, 132, 18, 168, 66],
-    [66, 60, 62, 30, 30, 72, 20, 90, 48, 52, 36, 10, 30, 6, 20, 114, 30, 180, 76, 126, 6, 60, 54, 132, 102, 14, 96, 6, 84, 30, 54, 12],
-    [30, 18, 24, 42, 42, 42, 30, 56, 138, 48, 60, 198, 18, 82, 64, 120, 24, 92, 20, 60, 72, 40, 60, 108, 48, 38, 42, 78, 60, 10, 102, 6],
-    [44, 78, 48, 48, 6, 34, 18, 96, 6, 162, 174, 66, 6, 46, 40, 30, 24, 60, 210, 66, 66, 30, 24, 24, 20, 18, 130, 114, 84, 90, 60, 60],
-    [36, 96, 28, 34, 66, 6, 50, 18, 36, 42, 24, 6, 6, 30, 78, 90, 66, 72, 12, 40, 28, 22, 102, 6, 6, 8, 90, 82, 42, 60, 60, 30],
-    [28, 54, 134, 18, 132, 60, 60, 60, 354, 56, 24, 78, 68, 66, 30, 76, 78, 54, 90, 42, 78, 120, 120, 48, 132, 84, 54, 72, 12, 40, 28, 30]
-  ]
+private theorem h02 : checkBlocks 402 2753 4423 b02 = true := by rfl
 
-private def witTbl2 : List (List ℕ) :=
-  [
-    [18, 20, 12, 18, 36, 48, 42, 20, 30, 18, 10, 66, 60, 54, 108, 36, 6, 84, 12, 72, 60, 66, 42, 30, 24, 12, 6, 102, 120, 48, 68, 42],
-    [30, 42, 180, 12, 6, 6, 28, 24, 18, 36, 54, 32, 20, 24, 12, 6, 60, 210, 84, 12, 26, 60, 30, 72, 54, 42, 26, 30, 6, 18, 18, 228],
-    [66, 60, 42, 60, 90, 36, 66, 18, 234, 372, 138, 34, 210, 126, 44, 54, 82, 30, 78, 22, 96, 18, 30, 12, 168, 44, 162, 30, 126, 10, 120, 114],
-    [108, 60, 210, 48, 48, 6, 96, 162, 54, 54, 78, 58, 30, 72, 60, 38, 42, 36, 18, 138, 8, 60, 76, 180, 18, 42, 132, 50, 50, 30, 24, 180],
-    [168, 18, 18, 36, 52, 60, 42, 106, 114, 90, 72, 72, 54, 48, 8, 42, 36, 30, 26, 24, 6, 6, 6, 42, 330, 30, 16, 84, 6, 8, 72, 6],
-    [6, 18, 42, 52, 46, 12, 156, 144, 18, 12, 6, 20, 156, 6, 78, 78, 36, 72, 12, 54, 18, 42, 36, 12, 12, 90, 60, 234, 90, 186, 60, 40],
-    [48, 48, 48, 84, 66, 52, 24, 72, 36, 60, 102, 36, 12, 12, 30, 48, 18, 32, 30, 54, 132, 96, 126, 78, 42, 66, 38, 198, 18, 12, 6, 10],
-    [30, 6, 20, 18, 30, 84, 12, 58, 150, 150, 18, 30, 30, 126, 108, 92, 72, 54, 36, 30, 30, 14, 66, 6, 6, 36, 84, 30, 42, 18, 84, 144],
-    [72, 132, 102, 36, 66, 30, 264, 26, 42, 12, 30, 174, 50, 90, 48, 48, 150, 28, 120, 54, 78, 90, 68, 26, 24, 36, 30, 12, 16, 6, 24, 150],
-    [120, 128, 36, 84, 90, 90, 48, 30, 30, 24, 42, 42, 84, 60, 18, 18, 72, 72, 54, 54, 20, 30, 18, 12, 6, 6, 42, 120, 36, 30, 132, 40],
-    [54, 68, 42, 36, 18, 48, 14, 30, 6, 24, 42, 90, 126, 126, 130, 102, 56, 150, 72, 114, 36, 34, 6, 60, 60, 56, 36, 30, 114, 18, 108, 10],
-    [90, 80, 74, 48, 54, 36, 6, 12, 30, 24, 18, 60, 42, 36, 34, 30, 30, 54, 48, 282, 12, 12, 12, 12, 72, 36, 186, 66, 90, 12, 40, 54],
-    [56, 26, 24, 30, 102, 48, 16, 84, 170, 30, 52, 18, 126, 42, 20, 198, 30, 12, 168, 66, 132, 110, 18, 32, 102, 54, 70, 36, 36, 6, 34, 24],
-    [24, 36, 36, 54, 12, 16, 66, 6, 50, 32, 18, 198, 48, 36, 24, 24, 24, 6, 36, 114, 88, 58, 84, 54, 30, 12, 12, 6, 6, 90, 24, 150],
-    [78, 264, 90, 48, 42, 114, 28, 120, 50, 44, 134, 108, 6, 96, 168, 62, 60, 48, 30, 108, 138, 30, 24, 70, 72, 48, 66, 24, 18, 240, 60, 78],
-    [48, 28, 30, 18, 30, 42, 18, 60, 66, 56, 12, 120, 36, 18, 84, 34, 24, 114, 210, 42, 54, 18, 102, 102, 30, 60, 36, 96, 90, 74, 50, 66],
-    [30, 48, 18, 18, 10, 36, 32, 12, 24, 18, 18, 6, 144, 138, 96, 198, 86, 44, 110, 42, 58, 30, 30, 30, 138, 12, 96, 90, 88, 42, 42, 28],
-    [42, 42, 78, 264, 60, 228, 6, 6, 198, 60, 90, 168, 60, 132, 42, 162, 50, 90, 64, 40, 30, 26, 24, 18, 114, 6, 66, 36, 42, 96, 10, 24],
-    [20, 54, 6, 42, 114, 56, 8, 18, 70, 66, 54, 54, 48, 90, 84, 14, 66, 6, 46, 84, 12, 18, 14, 60, 42, 78, 36, 30, 108, 14, 30, 6],
-    [18, 72, 198, 60, 64, 72, 36, 30, 42, 26, 90, 22, 42, 84, 20, 48, 28, 22, 36, 6, 14, 30, 6, 6, 6, 72, 24, 126, 48, 114, 222, 28],
-    [60, 192, 42, 26, 114, 150, 270, 90, 192, 78, 56, 42, 42, 54, 20, 48, 34, 28, 126, 6, 114, 498, 60, 30, 30, 78, 36, 18, 18, 114, 282, 144],
-    [144, 216, 60, 228, 66, 48, 60, 150, 12, 6, 14, 168, 102, 84, 210, 60, 18, 84, 186, 28, 48, 42, 38, 102, 76, 72, 120, 30, 30, 64, 36, 60],
-    [48, 90, 24, 120, 66, 60, 54, 108, 24, 140, 138, 84, 60, 54, 24, 24, 72, 10, 126, 26, 36, 16, 66, 20, 132, 138, 54, 120, 18, 24, 10, 60],
-    [54, 48, 42, 6, 36, 102, 102, 18, 114, 24, 90, 90, 80, 18, 48, 60, 46, 24, 24, 10, 84, 6, 114, 108, 66, 66, 42, 42, 96, 24, 60, 20],
-    [20, 198, 30, 12, 46, 34, 120, 36, 36, 6, 68, 24, 210, 30, 30, 30, 52, 12, 180, 30, 48, 48, 48, 48, 48, 26, 84, 64, 46, 30, 30, 30],
-    [20, 12, 66, 64, 60, 78, 30, 48, 102, 114, 18, 96, 90, 78, 12, 58, 30, 78, 12, 156, 138, 58, 42, 30, 156, 66, 6, 6, 20, 48, 58, 40],
-    [24, 12, 12, 96, 420, 30, 54, 24, 12, 30, 180, 18, 60, 60, 36, 36, 6, 24, 24, 42, 14, 66, 160, 52, 30, 168, 204, 144, 60, 60, 174, 34],
-    [126, 108, 96, 36, 72, 14, 60, 40, 54, 12, 18, 30, 6, 18, 12, 12, 18, 234, 6, 8, 132, 46, 102, 24, 56, 38, 20, 138, 28, 88, 42, 30],
-    [18, 180, 12, 12, 60, 174, 90, 26, 84, 126, 108, 28, 300, 6, 24, 50, 50, 42, 30, 18, 48, 6, 36, 30, 120, 88, 174, 132, 70, 156, 98, 62],
-    [62, 42, 42, 42, 18, 18, 12, 6, 150, 126, 348, 38, 120, 70, 70, 30, 30, 72, 22, 270, 50, 90, 30]
-  ]
+private def b03 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 4871, [(9,40), (3,10), (2,66), (3,6), (3,50), (9,86), (1,36), (5,24), (7,54), (3,6), (2,6), (1,30), (2,120), (12,44), (1,90), (6,42), (3,30), (8,54), (4,60), (3,6), (3,40), (9,18), (8,36), (1,12), (2,90), (3,8), (1,72), (3,6), (3,16), (5,60), (3,50), (6,12), (6,30), (9,30), (1,66), (3,60), (2,54), (9,50), (4,42), (12,30), (2,6), (1,12), (2,24), (3,78), (1,132), (6,76), (2,120), (7,72), (15,58), (5,48)]),
+  (50, 5297, [(3,32), (6,42), (7,30), (3,28), (5,24), (6,12), (1,36), (2,36), (3,14), (4,60), (3,16), (5,36), (1,42), (2,30), (7,36), (3,6), (3,10), (2,78), (3,78), (1,12), (5,66), (1,78), (8,258), (6,48), (4,48), (9,22), (2,90), (3,20), (6,14), (1,132), (3,6), (3,6), (3,34), (14,90), (3,80), (7,156), (2,60), (4,18), (5,48), (4,84), (6,64), (9,52), (2,6), (1,48), (2,114), (12,36), (6,36), (3,24), (1,138), (8,222)]),
+  (50, 5711, [(3,6), (3,78), (7,24), (5,84), (7,60), (2,66), (15,36), (3,6), (3,6), (3,14), (4,42), (3,6), (2,24), (1,24), (6,12), (3,6), (2,42), (1,36), (3,28), (11,30), (3,6), (1,24), (2,24), (9,18), (1,18), (2,24), (6,12), (1,120), (3,36), (2,42), (13,126), (3,6), (3,78), (2,78), (4,66), (5,60), (16,60), (8,18), (1,12), (3,6), (2,6), (1,6), (2,36), (1,84), (5,24), (7,138), (3,28), (2,48), (4,48), (5,90)]),
+  (50, 6151, [(3,26), (10,84), (2,42), (1,108), (3,58), (15,34), (2,60), (4,30), (5,48), (3,6), (3,14), (4,30), (3,22), (6,12), (2,18), (3,8), (1,18), (3,10), (2,66), (3,36), (1,12), (5,168), (1,210), (8,42), (3,84), (10,84), (2,84), (6,140), (7,90), (14,120), (3,56), (10,60), (2,36), (9,18), (4,84), (3,10), (2,156), (3,20), (7,144), (3,6), (3,124), (5,12), (1,42), (5,30), (6,20), (4,30), (5,12), (1,66), (5,30), (4,60)])
+]
 
-private def getWit (n : ℕ) : ℕ :=
-  let idx := n - 2
-  let r := idx / 32
-  let c := idx % 32
-  if r < 32 then (witTbl0.getD r []).getD c 0
-  else if r < 64 then (witTbl1.getD (r - 32) []).getD c 0
-  else (witTbl2.getD (r - 64) []).getD c 0
+private theorem h03 : checkBlocks 602 4423 6151 b03 = true := by rfl
 
-private def checkWitOne (n : ℕ) : Bool :=
-  let m := getWit n
-  decide (0 < m) && isPrimeBool (getPrime (n - 1) + m) && isPrimeBool (getPrime n + m)
+private def b04 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 6581, [(6,48), (5,48), (12,24), (1,72), (2,18), (4,18), (3,46), (2,252), (4,42), (9,40), (5,30), (3,6), (3,8), (1,30), (3,40), (5,24), (6,12), (1,60), (5,42), (3,6), (3,6), (3,14), (4,24), (3,16), (5,36), (3,8), (1,90), (3,6), (3,6), (3,48), (5,102), (4,84), (12,30), (3,126), (11,24), (1,102), (9,22), (2,78), (4,48), (5,72), (15,30), (4,42), (9,22), (2,30), (1,18), (5,18), (3,8), (1,90), (3,82), (2,156)]),
+  (50, 7013, [(9,38), (4,54), (6,54), (9,42), (8,36), (3,20), (1,30), (6,18), (3,30), (5,12), (1,12), (5,18), (1,60), (3,120), (5,72), (7,60), (2,90), (12,42), (1,18), (8,78), (1,12), (5,12), (1,36), (5,30), (10,60), (2,6), (1,42), (2,78), (4,30), (8,42), (3,6), (3,48), (1,78), (6,28), (8,78), (4,60), (2,60), (3,50), (15,30), (1,12), (5,12), (1,168), (3,10), (2,30), (3,6), (3,14), (4,36), (3,22), (2,42), (6,26)]),
+  (50, 7517, [(3,90), (4,102), (6,30), (2,168), (7,150), (6,52), (5,108), (12,24), (3,18), (6,98), (3,66), (1,84), (11,78), (4,60), (9,34), (5,42), (3,20), (7,36), (2,36), (1,96), (3,24), (5,18), (4,222), (3,10), (2,234), (3,164), (15,68), (7,24), (5,24), (1,24), (6,12), (5,156), (1,18), (8,84), (1,108), (9,42), (12,24), (9,40), (3,40), (8,90), (9,26), (3,30), (1,30), (9,22), (2,60), (3,36), (1,60), (5,18), (4,30), (5,30)]),
+  (50, 7933, [(3,6), (3,18), (4,12), (2,36), (3,36), (1,12), (5,24), (1,30), (6,16), (2,30), (3,6), (3,60), (1,168), (6,78), (2,36), (7,66), (9,48), (2,30), (3,38), (10,54), (2,18), (4,18), (3,36), (2,12), (4,228), (2,24), (7,24), (3,36), (2,30), (7,126), (6,76), (2,36), (1,120), (15,34), (2,84), (12,24), (3,6), (3,44), (6,12), (6,26), (7,66), (3,6), (2,6), (1,72), (2,54), (9,18), (3,26), (6,30), (4,90), (3,84)])
+]
 
-private def checkWitRow (r : ℕ) : Bool :=
-  (List.range 32).all fun off =>
-    let j := r * 32 + off
-    if 2999 ≤ j then true else checkWitOne (2 + j)
+private theorem h04 : checkBlocks 802 6151 7933 b04 = true := by rfl
 
-private def checkWitsBlock (r0 len : ℕ) : Bool :=
-  (List.range len).all fun dr => checkWitRow (r0 + dr)
+private def b05 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 8419, [(2,156), (6,14), (1,60), (6,118), (15,46), (8,60), (1,78), (3,42), (11,42), (7,48), (3,28), (5,42), (6,12), (3,6), (1,132), (2,78), (4,78), (5,60), (3,6), (3,44), (12,24), (7,72), (3,70), (2,66), (4,198), (6,30), (9,28), (5,12), (1,12), (5,12), (1,60), (2,36), (3,26), (10,30), (3,24), (2,18), (7,24), (2,6), (1,96), (2,126), (7,66), (3,52), (6,60), (12,24), (5,24), (3,60), (4,54), (5,42), (1,42), (15,42)]),
+  (50, 8839, [(2,24), (3,38), (1,108), (6,70), (2,96), (7,66), (3,60), (17,72), (6,26), (4,60), (3,16), (5,36), (1,60), (2,84), (10,66), (5,36), (4,96), (8,66), (1,30), (5,90), (7,18), (2,54), (1,192), (6,40), (3,22), (8,30), (3,30), (4,12), (2,12), (4,18), (2,48), (3,14), (4,54), (3,6), (3,18), (6,22), (3,10), (2,42), (3,6), (3,84), (4,78), (9,42), (2,24), (10,36), (2,60), (6,12), (1,18), (5,18), (3,30), (1,24)]),
+  (50, 9311, [(5,84), (6,80), (1,108), (2,66), (10,84), (3,36), (15,40), (3,40), (2,78), (4,30), (5,60), (6,48), (3,38), (1,30), (14,30), (1,12), (3,6), (2,126), (1,30), (8,30), (6,62), (1,198), (3,60), (5,78), (4,114), (12,36), (6,70), (3,24), (9,24), (3,24), (2,24), (7,36), (3,30), (2,42), (6,26), (4,138), (3,22), (6,22), (2,78), (3,18), (6,18), (3,56), (6,54), (1,42), (8,36), (10,66), (2,42), (1,60), (5,120), (9,26)]),
+  (50, 9743, [(4,30), (2,18), (7,54), (2,96), (1,78), (3,28), (11,42), (3,20), (7,42), (3,6), (3,16), (5,18), (3,18), (1,12), (5,42), (1,6), (2,30), (1,24), (11,72), (1,168), (2,84), (3,6), (3,18), (6,42), (3,42), (7,36), (5,102), (6,18), (3,80), (4,84), (2,72), (18,36), (7,42), (6,18), (3,10), (2,120), (3,20), (1,48), (6,18), (3,90), (6,28), (8,72), (1,42), (5,54), (4,114), (11,24), (1,48), (6,48), (3,10), (2,48)])
+]
 
-private theorem checkWits_0 : checkWitsBlock 0 8 = true := by rfl
-private theorem checkWits_1 : checkWitsBlock 8 8 = true := by rfl
-private theorem checkWits_2 : checkWitsBlock 16 8 = true := by rfl
-private theorem checkWits_3 : checkWitsBlock 24 8 = true := by rfl
-private theorem checkWits_4 : checkWitsBlock 32 8 = true := by rfl
-private theorem checkWits_5 : checkWitsBlock 40 8 = true := by rfl
-private theorem checkWits_6 : checkWitsBlock 48 8 = true := by rfl
-private theorem checkWits_7 : checkWitsBlock 56 8 = true := by rfl
-private theorem checkWits_8 : checkWitsBlock 64 8 = true := by rfl
-private theorem checkWits_9 : checkWitsBlock 72 8 = true := by rfl
-private theorem checkWits_10 : checkWitsBlock 80 8 = true := by rfl
-private theorem checkWits_11 : checkWitsBlock 88 8 = true := by rfl
+private theorem h05 : checkBlocks 1002 7933 9743 b05 = true := by rfl
 
-private theorem checkWitRow_ok : ∀ r < 94, checkWitRow r = true := by
-  intro r hr
-  have hdisj : r < 8 ∨ (8 ≤ r ∧ r < 16) ∨ (16 ≤ r ∧ r < 24) ∨ (24 ≤ r ∧ r < 32) ∨ (32 ≤ r ∧ r < 40) ∨ (40 ≤ r ∧ r < 48) ∨ (48 ≤ r ∧ r < 56) ∨ (56 ≤ r ∧ r < 64) ∨ (64 ≤ r ∧ r < 72) ∨ (72 ≤ r ∧ r < 80) ∨ (80 ≤ r ∧ r < 88) ∨ (88 ≤ r ∧ r < 94) := by omega
-  rcases hdisj with h | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩ | ⟨_, _⟩
-  · have hc := checkWits_0
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa using hc r h
-  · have hc := checkWits_1
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 8 + (r - 8) = r by omega] using hc (r - 8) (by omega)
-  · have hc := checkWits_2
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 16 + (r - 16) = r by omega] using hc (r - 16) (by omega)
-  · have hc := checkWits_3
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 24 + (r - 24) = r by omega] using hc (r - 24) (by omega)
-  · have hc := checkWits_4
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 32 + (r - 32) = r by omega] using hc (r - 32) (by omega)
-  · have hc := checkWits_5
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 40 + (r - 40) = r by omega] using hc (r - 40) (by omega)
-  · have hc := checkWits_6
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 48 + (r - 48) = r by omega] using hc (r - 48) (by omega)
-  · have hc := checkWits_7
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 56 + (r - 56) = r by omega] using hc (r - 56) (by omega)
-  · have hc := checkWits_8
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 64 + (r - 64) = r by omega] using hc (r - 64) (by omega)
-  · have hc := checkWits_9
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 72 + (r - 72) = r by omega] using hc (r - 72) (by omega)
-  · have hc := checkWits_10
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 80 + (r - 80) = r by omega] using hc (r - 80) (by omega)
-  · have hc := checkWits_11
-    simp only [checkWitsBlock, List.all_eq_true, List.mem_range] at hc
-    simpa [show 88 + (r - 88) = r by omega] using hc (r - 88) (by omega)
+private def b06 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 10193, [(3,38), (9,20), (1,90), (6,22), (3,30), (2,42), (6,26), (4,48), (3,22), (6,22), (2,54), (3,18), (6,20), (3,50), (1,72), (6,12), (6,58), (2,216), (7,192), (3,22), (8,270), (3,44), (1,78), (5,138), (4,120), (9,112), (3,94), (17,96), (1,30), (14,30), (1,30), (11,30), (3,32), (1,24), (5,24), (6,12), (1,48), (3,40), (2,60), (4,30), (11,30), (3,30), (1,132), (5,18), (4,18), (2,18), (3,84), (4,90), (2,66), (6,30)]),
+  (50, 10667, [(9,60), (6,36), (10,24), (2,24), (3,6), (3,14), (4,54), (2,66), (1,30), (8,48), (6,12), (1,30), (5,18), (4,78), (5,12), (1,96), (2,96), (3,90), (7,120), (6,130), (11,108), (4,168), (14,30), (1,30), (2,24), (10,24), (2,6), (1,42), (2,138), (7,24), (5,120), (6,14), (1,30), (6,88), (8,84), (1,180), (14,108), (4,30), (11,120), (4,42), (2,30), (3,6), (3,44), (7,96), (2,36), (4,150), (6,12), (3,6), (3,66), (2,24)]),
+  (50, 11161, [(10,24), (2,42), (9,20), (1,150), (6,136), (3,10), (2,354), (3,98), (7,108), (9,18), (5,18), (4,72), (5,48), (16,60), (3,16), (5,102), (3,6), (3,8), (1,30), (3,22), (8,90), (3,20), (1,48), (6,46), (3,70), (14,150), (1,120), (5,54), (4,30), (8,30), (3,14), (4,264), (3,100), (5,54), (12,44), (10,66), (5,12), (1,12), (5,24), (1,48), (6,48), (2,30), (3,26), (10,84), (2,60), (1,42), (6,30), (9,28), (5,12), (1,12)]),
+  (50, 11681, [(5,90), (1,180), (2,66), (10,102), (8,60), (13,48), (2,18), (4,36), (3,22), (2,60), (6,26), (3,38), (4,42), (6,12), (6,18), (3,82), (2,126), (4,162), (11,138), (1,138), (8,30), (7,54), (5,54), (3,44), (6,12), (6,60), (7,60), (3,46), (2,24), (10,24), (2,126), (6,20), (3,8), (1,60), (3,6), (3,90), (8,114), (4,60), (11,150), (1,150), (14,42), (4,102), (3,190), (2,24), (10,60), (2,60), (6,56), (12,24), (10,24), (2,102)])
+]
 
-private theorem wit_holds (n : ℕ) (hn1 : 2 ≤ n) (hn2 : n ≤ 3000) :
-    ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (n - 1) + m).Prime ∧ (Nat.nth Nat.Prime n + m).Prime := by
-  have hrow := checkWitRow_ok ((n - 2) / 32) (by omega)
-  simp only [checkWitRow, List.all_eq_true, List.mem_range] at hrow
-  have hitem := hrow ((n - 2) % 32) (by omega)
-  rw [show (n - 2) / 32 * 32 + (n - 2) % 32 = n - 2 by omega,
-    if_neg (by omega : ¬ 2999 ≤ n - 2),
-    show 2 + (n - 2) = n by omega] at hitem
-  simp only [checkWitOne, Bool.and_eq_true, decide_eq_true_eq] at hitem
-  rcases hitem with ⟨⟨hm0, hp1⟩, hp2⟩
-  refine ⟨getWit n, hm0, ?_, ?_⟩
-  · rw [← (checkPrimes_spec (n - 1) (by omega)).1]
-    exact (isPrimeBool_iff _).mp hp1
-  · rw [← (checkPrimes_spec n (by omega)).1]
-    exact (isPrimeBool_iff _).mp hp2
+private theorem h06 : checkBlocks 1202 9743 11681 b06 = true := by rfl
 
-end OEIS_A247097_H1
+private def b07 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 12119, [(4,132), (5,90), (1,18), (8,186), (1,60), (6,12), (6,46), (17,36), (1,54), (2,48), (3,18), (6,12), (3,6), (3,14), (4,18), (3,6), (2,36), (1,108), (3,64), (12,24), (2,60), (10,36), (5,36), (3,6), (3,24), (7,18), (2,84), (3,6), (3,20), (1,30), (6,18), (3,28), (5,12), (1,72), (5,126), (3,56), (10,156), (2,30), (13,60), (2,60), (1,30), (3,58), (11,48), (1,36), (12,46), (2,12), (3,6), (1,54), (2,48), (3,30)]),
+  (50, 12577, [(12,84), (3,14), (4,54), (2,120), (1,78), (17,126), (3,66), (4,66), (8,42), (6,12), (1,12), (5,12), (1,126), (5,138), (3,60), (4,12), (2,66), (4,120), (6,90), (11,78), (3,50), (7,48), (2,30), (13,144), (2,36), (1,162), (6,22), (5,96), (4,12), (2,24), (4,66), (6,58), (2,54), (7,36), (3,22), (8,30), (3,18), (4,24), (2,150), (3,6), (3,14), (4,36), (3,30), (5,84), (6,14), (1,72), (3,6), (3,30), (8,84), (4,42)]),
+  (50, 13033, [(3,6), (3,30), (6,12), (5,36), (1,210), (3,28), (9,22), (2,102), (3,6), (3,6), (3,44), (6,150), (9,32), (4,24), (3,60), (5,78), (4,78), (9,18), (2,150), (7,66), (3,66), (9,18), (5,18), (4,30), (5,90), (6,20), (1,96), (3,70), (6,12), (6,58), (18,64), (2,18), (3,18), (4,12), (2,12), (3,6), (1,84), (2,60), (9,18), (6,26), (3,14), (4,42), (3,6), (3,28), (2,24), (9,120), (1,6), (2,30), (1,210), (12,94)]),
+  (50, 13523, [(2,66), (3,6), (3,50), (7,114), (15,58), (3,10), (2,48), (3,18), (6,38), (3,50), (10,24), (2,12), (4,12), (2,24), (4,78), (3,6), (3,114), (2,126), (15,32), (1,120), (5,30), (6,68), (4,18), (5,78), (4,72), (12,46), (3,40), (6,30), (2,18), (7,54), (2,90), (3,80), (1,60), (14,102), (7,30), (8,60), (1,282), (6,52), (3,40), (2,270), (10,36), (5,36), (3,6), (3,6), (3,128), (4,150), (5,36), (6,182), (7,24), (5,54)])
+]
+
+private theorem h07 : checkBlocks 1402 11681 13523 b07 = true := by rfl
+
+private def b08 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 13999, [(7,30), (8,60), (7,24), (5,102), (7,36), (3,22), (8,36), (3,14), (4,60), (3,54), (8,48), (10,42), (5,12), (1,12), (3,6), (2,6), (1,18), (2,66), (6,12), (1,12), (5,78), (1,36), (3,28), (11,30), (3,6), (1,72), (2,114), (9,18), (4,18), (5,42), (4,114), (11,72), (1,48), (5,42), (9,18), (7,48), (2,6), (1,24), (2,24), (9,20), (1,30), (2,60), (3,144), (4,330), (5,78), (1,66), (15,34), (2,66), (15,32), (1,12)]),
+  (50, 14537, [(5,72), (1,72), (9,22), (2,54), (9,126), (3,30), (7,102), (5,72), (1,168), (2,66), (10,66), (18,100), (3,10), (2,24), (3,90), (7,48), (2,150), (10,126), (5,96), (7,120), (11,60), (3,78), (1,72), (15,42), (6,108), (5,108), (9,20), (1,66), (2,84), (7,60), (3,60), (11,42), (9,20), (1,60), (6,18), (3,30), (2,12), (4,12), (2,114), (4,120), (3,106), (5,42), (1,102), (6,88), (9,58), (5,54), (7,30), (8,30), (7,18), (2,24)]),
+  (50, 14957, [(3,6), (3,8), (1,12), (3,6), (2,72), (1,30), (14,30), (1,36), (14,36), (3,6), (1,240), (2,24), (3,84), (7,30), (2,60), (6,84), (7,30), (8,48), (7,18), (2,24), (3,14), (4,36), (3,10), (2,30), (3,6), (3,6), (3,68), (4,12), (2,12), (4,42), (2,48), (7,30), (8,30), (4,30), (3,70), (2,60), (6,36), (4,36), (8,72), (1,270), (5,18), (4,60), (2,60), (3,32), (13,60), (3,28), (5,18), (4,114), (2,66), (3,126)]),
+  (50, 15427, [(6,104), (7,48), (15,48), (2,60), (7,60), (11,30), (4,30), (6,76), (2,186), (3,24), (4,48), (5,30), (3,30), (7,66), (5,18), (3,56), (1,132), (5,78), (6,12), (6,26), (7,54), (3,6), (3,34), (9,42), (5,42), (3,36), (4,30), (9,18), (2,114), (3,8), (1,18), (3,36), (5,12), (1,42), (5,30), (4,84), (3,6), (3,64), (5,30), (1,30), (9,28), (5,24), (1,222), (6,40), (2,66), (3,84), (4,60), (5,60), (6,26), (7,84)])
+]
+
+private theorem h08 : checkBlocks 1602 13523 15427 b08 = true := by rfl
+
+private def b09 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 15889, [(6,12), (2,54), (4,108), (5,90), (3,6), (3,134), (10,108), (2,150), (7,30), (8,156), (7,42), (5,18), (4,90), (5,60), (6,38), (1,60), (9,18), (3,40), (6,22), (5,42), (6,20), (1,6), (2,24), (1,84), (6,18), (3,66), (2,12), (4,60), (2,48), (22,90), (2,6), (1,6), (2,54), (1,150), (5,48), (6,12), (3,6), (3,24), (7,30), (2,90), (3,6), (3,6), (3,14), (4,72), (3,64), (18,54), (9,30), (2,42), (3,20), (1,84)]),
+  (50, 16417, [(6,12), (3,6), (3,6), (3,88), (2,138), (7,36), (11,132), (6,98), (1,90), (9,96), (5,66), (3,56), (13,54), (12,30), (2,6), (1,6), (2,6), (1,72), (2,18), (7,24), (2,96), (3,6), (3,86), (4,120), (8,222), (6,90), (1,48), (21,46), (2,6), (1,42), (2,60), (12,36), (3,6), (3,44), (1,132), (9,18), (2,168), (7,66), (3,66), (14,60), (9,62), (7,30), (3,30), (5,72), (6,20), (1,90), (3,48), (6,52), (15,36), (3,10)]),
+  (50, 16927, [(2,30), (3,6), (3,20), (7,114), (2,30), (1,180), (12,76), (2,126), (3,6), (3,60), (13,54), (5,132), (9,102), (3,14), (4,96), (3,6), (3,84), (15,30), (2,54), (6,12), (6,30), (1,18), (8,24), (1,42), (3,42), (2,42), (6,30), (9,56), (1,138), (3,48), (2,60), (13,198), (6,18), (3,82), (6,64), (2,120), (12,24), (12,92), (6,20), (3,60), (1,72), (6,40), (14,60), (4,108), (2,48), (3,38), (6,42), (1,78), (9,60), (3,10)]),
+  (50, 17401, [(2,102), (3,6), (3,44), (10,78), (8,48), (1,48), (3,6), (3,34), (9,18), (5,96), (3,6), (1,162), (2,174), (4,66), (3,6), (3,46), (12,40), (8,30), (3,24), (4,60), (5,210), (3,66), (7,66), (11,30), (4,24), (8,24), (3,20), (1,18), (6,130), (2,114), (1,84), (11,90), (4,60), (9,60), (17,36), (1,96), (3,28), (9,34), (2,66), (3,6), (3,50), (4,18), (5,36), (4,42), (9,24), (3,6), (2,6), (1,30), (2,78), (4,90)])
+]
+
+private theorem h09 : checkBlocks 1802 15427 17401 b09 = true := by rfl
+
+private def b10 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 17909, [(8,66), (1,72), (6,12), (6,40), (3,28), (9,22), (2,102), (3,6), (3,6), (3,8), (1,90), (3,82), (6,42), (5,60), (10,60), (6,30), (9,28), (2,54), (3,134), (1,18), (8,132), (1,60), (5,60), (7,60), (2,354), (15,56), (1,24), (5,78), (6,68), (1,66), (12,30), (3,76), (8,78), (4,54), (5,90), (1,42), (6,78), (11,120), (3,120), (1,48), (8,132), (10,84), (5,54), (1,72), (6,12), (6,40), (9,28), (5,30), (6,18), (3,20)]),
+  (50, 18341, [(1,12), (5,18), (1,36), (3,48), (5,42), (9,20), (1,30), (6,18), (3,10), (2,66), (3,60), (1,54), (12,108), (14,36), (1,6), (2,84), (1,12), (5,72), (1,60), (8,66), (6,42), (4,30), (11,24), (1,12), (3,6), (2,102), (1,120), (5,48), (3,68), (10,42), (6,30), (5,42), (4,180), (6,12), (3,6), (3,6), (3,28), (2,24), (9,18), (1,36), (2,54), (6,32), (9,20), (1,24), (6,12), (3,6), (2,60), (1,210), (8,84), (6,12)]),
+  (50, 18913, [(6,26), (7,60), (2,30), (4,72), (9,54), (2,42), (6,26), (7,30), (3,6), (3,18), (2,18), (4,228), (3,66), (2,60), (10,42), (6,60), (5,90), (7,36), (2,66), (1,18), (8,234), (1,372), (6,138), (15,34), (2,210), (3,126), (12,44), (10,54), (12,82), (5,30), (4,78), (6,22), (5,96), (6,18), (3,30), (6,12), (6,168), (3,44), (4,162), (8,30), (7,126), (3,10), (2,120), (3,114), (18,108), (10,60), (5,210), (15,48), (6,48), (1,6)]),
+  (50, 19429, [(2,96), (1,162), (14,54), (6,54), (7,78), (3,58), (11,30), (4,72), (2,60), (9,38), (3,42), (7,36), (9,18), (2,138), (3,8), (1,60), (3,76), (17,180), (9,18), (1,42), (8,132), (3,50), (9,50), (1,30), (12,24), (2,180), (1,168), (3,18), (6,18), (3,36), (6,52), (5,60), (4,42), (3,106), (8,114), (6,90), (4,72), (5,72), (7,54), (20,48), (3,8), (1,42), (3,36), (2,30), (6,26), (7,24), (2,6), (1,6), (2,6), (1,42)])
+]
+
+private theorem h10 : checkBlocks 2002 17401 19429 b10 = true := by rfl
+
+private def b11 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 19919, [(2,330), (4,30), (3,16), (5,84), (3,6), (3,8), (1,72), (3,6), (3,6), (3,18), (6,42), (3,52), (12,46), (5,12), (1,156), (5,144), (3,18), (6,12), (3,6), (3,20), (7,156), (3,6), (3,78), (26,78), (10,36), (3,72), (5,12), (1,54), (5,18), (4,42), (5,36), (6,12), (6,12), (1,90), (3,60), (2,234), (7,90), (8,186), (4,60), (6,40), (3,48), (11,48), (1,48), (5,84), (4,66), (3,52), (11,24), (1,72), (11,36), (3,60)]),
+  (50, 20369, [(4,102), (5,36), (6,12), (6,12), (1,30), (5,48), (3,18), (6,32), (1,30), (2,54), (7,132), (5,96), (1,126), (3,78), (9,42), (2,66), (6,38), (4,198), (9,18), (6,12), (3,6), (3,10), (2,30), (3,6), (3,20), (7,18), (2,30), (1,84), (6,12), (6,58), (2,150), (3,150), (9,18), (9,30), (6,30), (1,126), (8,108), (6,92), (4,72), (9,54), (5,36), (13,30), (2,30), (3,14), (4,66), (3,6), (3,6), (2,36), (1,84), (5,30)]),
+  (50, 20903, [(10,42), (2,18), (3,84), (4,144), (2,72), (10,132), (5,102), (1,36), (17,66), (1,30), (2,264), (12,26), (1,42), (6,12), (6,30), (5,174), (3,50), (1,90), (6,48), (15,48), (3,150), (6,28), (8,120), (6,54), (1,78), (11,90), (9,68), (6,26), (7,24), (5,36), (1,30), (6,12), (6,16), (2,6), (1,24), (2,150), (3,120), (6,128), (1,36), (8,84), (9,90), (1,90), (20,48), (4,30), (8,30), (3,24), (4,42), (5,42), (1,84), (2,60)]),
+  (50, 21397, [(9,18), (4,18), (5,72), (4,72), (6,54), (2,54), (9,20), (1,30), (9,18), (5,12), (1,6), (2,6), (1,42), (2,120), (4,36), (14,30), (1,132), (3,40), (11,54), (6,68), (3,42), (7,36), (9,18), (2,48), (3,14), (4,30), (3,6), (3,24), (5,42), (4,90), (2,126), (1,126), (9,130), (5,102), (3,56), (10,150), (11,72), (4,114), (3,36), (15,34), (2,6), (1,60), (2,60), (9,56), (3,36), (15,30), (1,114), (2,18), (4,108), (3,10)])
+]
+
+private theorem h11 : checkBlocks 2202 19429 21397 b11 = true := by rfl
+
+private def b12 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 21859, [(2,90), (3,80), (6,74), (7,48), (17,54), (7,36), (3,6), (2,12), (1,30), (3,24), (2,18), (7,60), (2,42), (1,36), (3,34), (14,30), (1,30), (2,54), (3,48), (4,282), (5,12), (1,12), (5,12), (1,12), (5,72), (1,36), (2,186), (15,66), (1,90), (6,12), (6,40), (5,54), (9,56), (6,26), (7,24), (5,30), (1,102), (6,48), (3,16), (5,84), (3,170), (7,30), (6,52), (2,18), (7,126), (2,42), (9,20), (1,198), (5,30), (4,12)]),
+  (50, 22349, [(2,168), (4,66), (5,132), (6,110), (9,18), (9,32), (4,102), (3,54), (9,70), (8,36), (7,36), (3,6), (3,34), (5,24), (7,24), (2,36), (3,36), (1,54), (6,12), (6,16), (2,66), (3,6), (3,50), (6,32), (1,18), (8,198), (1,48), (6,36), (3,24), (2,24), (7,24), (3,6), (2,36), (1,114), (6,88), (9,58), (2,84), (18,54), (9,30), (6,12), (6,12), (1,6), (2,6), (1,90), (2,24), (4,150), (6,78), (2,264), (18,90), (3,48)]),
+  (50, 22859, [(9,42), (1,114), (6,28), (5,120), (3,50), (6,44), (12,134), (4,108), (3,6), (3,96), (8,168), (6,62), (1,60), (9,48), (5,30), (10,108), (5,138), (1,30), (3,24), (9,70), (2,72), (1,48), (20,66), (3,24), (1,18), (8,240), (1,60), (2,78), (4,48), (9,28), (5,30), (6,18), (3,30), (1,42), (5,18), (4,60), (2,66), (3,56), (6,12), (1,120), (5,36), (9,18), (4,84), (3,34), (2,24), (10,114), (2,210), (3,42), (18,54), (3,18)]),
+  (50, 23333, [(1,102), (5,102), (3,30), (12,60), (3,36), (7,96), (8,90), (3,74), (9,50), (1,66), (5,30), (10,48), (5,18), (4,18), (3,10), (2,36), (3,32), (1,12), (5,24), (1,18), (6,18), (2,6), (1,144), (2,138), (4,96), (5,198), (3,86), (6,44), (9,110), (7,42), (6,58), (8,30), (4,30), (3,30), (8,138), (4,12), (2,96), (1,90), (3,88), (9,42), (12,42), (9,28), (5,42), (6,42), (1,78), (2,264), (7,60), (5,228), (3,6), (3,6)])
+]
+
+private theorem h12 : checkBlocks 2402 21397 23333 b12 = true := by rfl
+
+private def b13 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 23833, [(3,198), (9,60), (6,90), (1,168), (14,60), (9,132), (7,42), (8,162), (6,50), (7,90), (12,64), (6,40), (11,30), (3,26), (1,24), (5,18), (4,114), (2,6), (1,66), (2,36), (7,42), (6,96), (3,10), (2,24), (3,20), (7,54), (2,6), (1,42), (2,114), (15,56), (3,8), (1,18), (3,70), (5,66), (1,54), (15,54), (11,48), (1,90), (2,84), (3,14), (4,66), (3,6), (3,46), (8,84), (6,12), (6,18), (3,14), (4,60), (2,42), (1,78)]),
+  (50, 24329, [(12,36), (6,30), (2,108), (3,14), (4,30), (3,6), (3,18), (5,72), (1,198), (3,60), (6,64), (14,72), (7,36), (3,30), (2,42), (6,26), (4,90), (3,22), (6,42), (2,84), (3,20), (7,48), (3,28), (6,22), (5,36), (3,6), (3,14), (4,30), (3,6), (3,6), (2,6), (1,72), (2,24), (4,126), (6,48), (2,114), (7,222), (9,28), (5,60), (1,192), (8,42), (3,26), (10,114), (3,150), (5,270), (4,90), (2,192), (15,78), (18,56), (6,42)]),
+  (50, 24907, [(4,42), (11,54), (6,20), (1,48), (3,34), (6,28), (8,126), (3,6), (3,114), (1,498), (9,60), (2,30), (13,30), (2,78), (4,36), (9,18), (5,18), (4,114), (5,282), (3,144), (7,144), (2,216), (10,60), (11,228), (9,66), (6,48), (4,60), (14,150), (6,12), (3,6), (3,14), (4,168), (3,102), (6,84), (12,210), (8,60), (7,18), (2,84), (7,186), (6,28), (3,48), (5,42), (6,38), (10,102), (3,76), (2,72), (4,120), (9,30), (6,30), (9,64)]),
+  (50, 25411, [(5,36), (1,60), (2,48), (10,90), (5,24), (7,120), (2,66), (3,60), (1,54), (5,108), (12,24), (9,140), (1,138), (2,84), (10,60), (8,54), (7,24), (5,24), (7,72), (3,10), (2,126), (3,26), (10,36), (3,16), (5,66), (3,20), (1,132), (6,138), (3,54), (15,120), (5,18), (4,24), (3,10), (2,60), (3,54), (4,48), (20,42), (1,6), (2,36), (1,102), (6,102), (9,18), (2,114), (3,24), (4,90), (5,90), (3,80), (9,18), (9,48), (1,60)])
+]
+
+private theorem h13 : checkBlocks 2602 23333 25411 b13 = true := by rfl
+
+private def b14 : List (ℕ × ℕ × List (ℕ × ℕ)) := [
+  (50, 25931, [(6,46), (8,24), (4,24), (3,10), (2,84), (3,6), (3,114), (1,108), (26,66), (7,66), (2,42), (10,42), (8,96), (1,24), (2,60), (3,20), (6,20), (1,198), (3,30), (6,12), (6,46), (3,34), (2,120), (7,36), (5,36), (3,6), (3,68), (7,24), (5,210), (7,30), (8,30), (4,30), (3,52), (6,12), (2,180), (4,30), (11,48), (3,48), (1,48), (9,48), (11,48), (3,26), (1,84), (9,64), (3,46), (8,30), (7,30), (5,30), (3,20), (6,12)]),
+  (50, 26417, [(1,66), (3,64), (2,60), (4,78), (9,30), (6,48), (8,102), (1,114), (2,18), (7,96), (2,90), (4,78), (6,12), (6,58), (15,30), (8,78), (4,12), (2,156), (1,138), (3,58), (11,42), (6,30), (4,156), (5,66), (3,6), (3,6), (3,20), (7,48), (3,58), (9,40), (5,24), (6,12), (1,12), (5,96), (1,420), (2,30), (13,54), (2,24), (6,12), (4,30), (2,180), (9,18), (4,60), (5,60), (7,36), (8,36), (3,6), (3,24), (4,24), (5,42)]),
+  (50, 26903, [(3,14), (4,66), (3,160), (6,52), (5,30), (10,168), (5,204), (4,144), (2,60), (6,60), (13,174), (9,34), (2,126), (6,108), (9,96), (3,36), (15,72), (3,14), (4,60), (3,40), (11,54), (6,12), (1,18), (2,30), (3,6), (3,18), (1,12), (5,12), (1,18), (2,234), (3,6), (3,8), (1,132), (3,46), (11,102), (9,24), (3,56), (9,38), (6,20), (4,138), (6,28), (3,88), (5,42), (6,30), (1,18), (8,180), (1,12), (5,12), (1,60), (5,174)]),
+  (49, 27457, [(9,90), (3,26), (10,84), (2,126), (1,108), (3,28), (11,300), (3,6), (3,24), (9,50), (3,50), (7,42), (6,30), (8,18), (1,48), (3,6), (3,36), (2,30), (7,120), (6,88), (2,174), (1,132), (9,70), (8,156), (18,98), (6,62), (3,62), (7,42), (14,42), (1,42), (6,18), (3,18), (6,12), (3,6), (2,150), (1,126), (8,348), (15,38), (4,120), (12,70), (3,70), (15,30), (5,30), (1,72), (9,22), (2,270), (3,50), (6,90), (4,30)])
+]
+
+private theorem h14 : checkBlocks 2802 25411 27457 b14 = true := by rfl
+
+private theorem all_steps :
+    ∀ j, 2 ≤ j → j ≤ 3000 →
+      ∃ m : ℕ, 0 < m ∧ (Nat.nth Nat.Prime (j - 1) + m).Prime ∧ (Nat.nth Nat.Prime j + m).Prime := by
+  have hcnt3 : Nat.count Nat.Prime 3 = 1 := by
+    rw [Nat.count_eq_card_filter_range]; decide
+  have c00 := checkBlocks_sound b00 2 200 3 1231 (by omega) (by omega) (by omega) (by decide) hcnt3 rfl h00
+  have c01 := checkBlocks_sound b01 202 200 1231 2753 (by omega) c00.2.1 c00.2.2.1 c00.1 (by omega) rfl h01
+  have c02 := checkBlocks_sound b02 402 200 2753 4423 (by omega) c01.2.1 c01.2.2.1 c01.1 (by omega) rfl h02
+  have c03 := checkBlocks_sound b03 602 200 4423 6151 (by omega) c02.2.1 c02.2.2.1 c02.1 (by omega) rfl h03
+  have c04 := checkBlocks_sound b04 802 200 6151 7933 (by omega) c03.2.1 c03.2.2.1 c03.1 (by omega) rfl h04
+  have c05 := checkBlocks_sound b05 1002 200 7933 9743 (by omega) c04.2.1 c04.2.2.1 c04.1 (by omega) rfl h05
+  have c06 := checkBlocks_sound b06 1202 200 9743 11681 (by omega) c05.2.1 c05.2.2.1 c05.1 (by omega) rfl h06
+  have c07 := checkBlocks_sound b07 1402 200 11681 13523 (by omega) c06.2.1 c06.2.2.1 c06.1 (by omega) rfl h07
+  have c08 := checkBlocks_sound b08 1602 200 13523 15427 (by omega) c07.2.1 c07.2.2.1 c07.1 (by omega) rfl h08
+  have c09 := checkBlocks_sound b09 1802 200 15427 17401 (by omega) c08.2.1 c08.2.2.1 c08.1 (by omega) rfl h09
+  have c10 := checkBlocks_sound b10 2002 200 17401 19429 (by omega) c09.2.1 c09.2.2.1 c09.1 (by omega) rfl h10
+  have c11 := checkBlocks_sound b11 2202 200 19429 21397 (by omega) c10.2.1 c10.2.2.1 c10.1 (by omega) rfl h11
+  have c12 := checkBlocks_sound b12 2402 200 21397 23333 (by omega) c11.2.1 c11.2.2.1 c11.1 (by omega) rfl h12
+  have c13 := checkBlocks_sound b13 2602 200 23333 25411 (by omega) c12.2.1 c12.2.2.1 c12.1 (by omega) rfl h13
+  have c14 := checkBlocks_sound b14 2802 199 25411 27457 (by omega) c13.2.1 c13.2.2.1 c13.1 (by omega) rfl h14
+  intro j hj1 hj2
+  by_cases h : j < 202
+  · exact c00.2.2.2.2 j (by omega) h
+  by_cases h : j < 402
+  · exact c01.2.2.2.2 j (by omega) h
+  by_cases h : j < 602
+  · exact c02.2.2.2.2 j (by omega) h
+  by_cases h : j < 802
+  · exact c03.2.2.2.2 j (by omega) h
+  by_cases h : j < 1002
+  · exact c04.2.2.2.2 j (by omega) h
+  by_cases h : j < 1202
+  · exact c05.2.2.2.2 j (by omega) h
+  by_cases h : j < 1402
+  · exact c06.2.2.2.2 j (by omega) h
+  by_cases h : j < 1602
+  · exact c07.2.2.2.2 j (by omega) h
+  by_cases h : j < 1802
+  · exact c08.2.2.2.2 j (by omega) h
+  by_cases h : j < 2002
+  · exact c09.2.2.2.2 j (by omega) h
+  by_cases h : j < 2202
+  · exact c10.2.2.2.2 j (by omega) h
+  by_cases h : j < 2402
+  · exact c11.2.2.2.2 j (by omega) h
+  by_cases h : j < 2602
+  · exact c12.2.2.2.2 j (by omega) h
+  by_cases h : j < 2802
+  · exact c13.2.2.2.2 j (by omega) h
+  exact c14.2.2.2.2 j (by omega) (by omega)
+
+end A247097H1
 
 theorem OMA.solution : OMA.R_oeis_a247097_R1.H1 :=
-  OEIS_A247097_H1.wit_holds
+  fun n hn1 hn2 => A247097H1.all_steps n hn1 hn2

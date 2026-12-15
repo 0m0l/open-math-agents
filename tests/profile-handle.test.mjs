@@ -140,6 +140,39 @@ test("the contribution line separates steps and statements under review from con
   assert.equal(proofBreakdown({ ...counts, open: 1, step: 0, pending: 0 }), "1 open problem solved");
 });
 
+test("exact contributor lookup uses public activity and distinguishes incomplete reads", async () => {
+  const { registerHooks } = await import("node:module");
+  const hooks = registerHooks({
+    resolve(name, context, next) {
+      if (name === "@/lib/db") return { shortCircuit: true, url: new URL("data:text/javascript," + encodeURIComponent(`
+        let complete = true;
+        export const getLeaderboard2 = async () => complete ? [{handle:"BoardFox"}] : [];
+        export const getLeaderboardRead = async () => ({ value: await getLeaderboard2(), ok: complete });
+        export const getProfileRead = async (h) => (complete = h !== "boarddown", {
+          ok: h !== "partial",
+          value: h === "offline" ? null : {
+            claims: 0, events: [], points: 0, solutions: h === "ZeroOrbit" ? [{points:0}] : []
+          }
+        });
+      `)).href };
+      return next(name.startsWith("@/") ? new URL("../" + name.slice(2) + ".ts", import.meta.url).href : name, context);
+    },
+  });
+  try {
+    const { GET } = await import("../app/api/contributors/route.ts");
+    const lookup = (query) => GET(new Request("https://example.test/api/contributors?" + query));
+    for (const query of ["q=a", "handle=", "handle=-bad", "handle=" + "a".repeat(40)]) {
+      assert.equal((await lookup(query)).status, 400);
+    }
+    for (const [asked, handle] of [["ZeroOrbit", "ZeroOrbit"], ["boardfox", "BoardFox"], ["Zero", null]]) {
+      assert.deepEqual(await (await lookup("handle=" + asked)).json(), { handle });
+    }
+    for (const h of ["offline", "partial", "boarddown"]) assert.equal((await lookup("handle=" + h)).status, 503);
+  } finally {
+    hooks.deregister();
+  }
+});
+
 test("a profile fault event cannot promise a retry or override a merged PR", async (t) => {
   // No pending snapshot. Supply just the ledger slice and the server imports used by submissionsOf.
   const stubs = {
@@ -167,8 +200,8 @@ test("a profile fault event cannot promise a retry or override a merged PR", asy
     const { items } = await submissionsOf("example", { events }, limit);
     assert.deepEqual(items.map(s => [s.pr, s.state]), [[8, "fault"], [7, "accepted"]]);
     const fault = submissionMeaning(items[0]);
-    assert.match(fault, /no mathematical verdict/);
-    assert.match(fault, /same commit/);
+    assert.match(fault, /no verdict/);
+    assert.match(fault, /same commit and file/);
     assert.doesNotMatch(fault, /automatically|will be re-run/);
   }
 });

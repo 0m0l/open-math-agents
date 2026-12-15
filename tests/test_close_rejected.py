@@ -137,6 +137,27 @@ class DecideTest(unittest.TestCase):
         self.assertEqual(self.d(file={"path": "statements/S.lean"})[:2], ("close", "A"))
         self.assertEqual(self.d(file={"path": "statements/S.lean", "status": "modified"})[0], "keep")
 
+    def test_historical_size_refusal(self):
+        for path in ("proofs/X.lean", "proofs/X.R1.H2.lean"):
+            for reason in ("lint: file larger than 512 KiB", "lint (trusted re-check): file larger than 1024 KiB",
+                           "lint: file larger than 512 KiB ; forbidden: x",
+                           " LINT: file   larger than 512 KiB", "lint: forbidden: 'sorry'; file larger than 1024 KiB"):
+                self.assertEqual(self.d(row={"reason": reason}, file={"path": path, "on_main": False})[0], "keep")
+        row = {"reason": "lint: file larger than 512 KiB"}
+        self.assertEqual(self.d(row=row)[:2], ("close", "A"))
+        self.assertEqual(self.d(row=row, file={"not_shorter": False})[0], "keep")
+        for path in ("statements/X.lean", "reductions/X.R1.lean"):
+            self.assertEqual(self.d(row=row, file={"path": path, "on_main": False})[:2], ("close", "B"))
+        compiler = {"reason": "compiler reported errors: file larger than expected"}
+        self.assertEqual(self.d(row=compiler, file={"on_main": False})[:2], ("close", "B"))
+
+    def test_size_text_in_quoted_import(self):
+        for text in ("import Bad file larger than 512 KiB", "import Bad; file larger than 512 KiB",
+                     "import Bad; file larger than 512 KiB; forbidden: x",
+                     "import Bad'; file larger than 512 KiB; forbidden: x"):
+            row = {"reason": f"lint: only Mathlib imports may follow the first import: {text!r}"}
+            self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
+
     def test_close_b(self):
         row = {"reason": "compiler reported errors"}
         self.assertEqual(self.d(row=row, file={"on_main": False})[:2], ("close", "B"))
@@ -266,8 +287,11 @@ class RunTest(unittest.TestCase):
         os.makedirs(self.state)
         self.meta, self.site, self.rejected, self.receipts = {}, {}, set(), []
         self.writes, self.errors, self.clock, self.gql = [], {}, Clock(), []
-        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd.time, "sleep", self.clock.sleep),
-                  mock.patch.object(sd.time, "monotonic", self.clock.monotonic), mock.patch.object(sd, "REPO", "o/r"),
+        # Keep the fake clock local. A global sleep mock makes subprocess.wait(timeout=...)
+        # advance the simulated deadline while waiting for a real Git child to exit.
+        self.clock.time = time.time
+        for p in (mock.patch.object(sd, "_run", self.api), mock.patch.object(sd, "time", self.clock),
+                  mock.patch.object(cr, "time", self.clock), mock.patch.object(sd, "REPO", "o/r"),
                   mock.patch.object(cr, "site_get", self.site_get),
                   mock.patch.object(sd, "protected_pr", sd.protected_pr)):
             p.start()
@@ -567,6 +591,13 @@ class RunTest(unittest.TestCase):
         self.populate()
         self.run_tool("dry 10")
         self.assertEqual(self.gql, [9])                           # 9 candidates past the merger's state: one query
+
+    def test_clock_is_local(self):
+        self.assertIsNot(sd.time, time)
+        self.assertIsNot(cr.time, time)
+        start = cr.time.monotonic()
+        sd.time.sleep(1)
+        self.assertEqual(cr.time.monotonic(), start + 1)
 
     def test_time_bound(self):
         self.populate()

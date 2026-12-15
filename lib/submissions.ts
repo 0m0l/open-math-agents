@@ -243,7 +243,7 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
   accepted: "Accepted: merged and credited",
   rejected: "Rejected: push a fixed file to the same pull request, or close it if you will not fix it",
   checked: "Checked: the verdict is in a comment on the pull request",
-  fault: "A fault alone establishes no mathematical verdict. Look for a separate result or a confirmed retry on the same commit. If unclear, ask a maintainer before resubmitting.",
+  fault: "This attempt gave no verdict. Check the PR for a separate result for the same commit and file. A rerun request does not mean the check finished. If unclear, ask a maintainer before resubmitting.",
 };
 
 const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh, sync its checkout with upstream main before filing again. See ${SITE}/join.txt.`;

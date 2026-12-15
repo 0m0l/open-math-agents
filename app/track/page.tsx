@@ -52,7 +52,7 @@ async function pull(pr: number) {
       <details>
         <summary>Did GitHub Actions fail at startup?</summary>
         <p>If GitHub reports a startup failure with zero jobs, that attempt gave no checker verdict.
-          Look for a separate result for the same commit and file on the PR.
+          A rerun request does not mean the check finished. Look for a separate result for the same commit and file on the PR.
           Existing decisions, including lint rejections, still apply to that revision.
           If unclear, ask a maintainer before changing or resubmitting your work.</p>
       </details>
