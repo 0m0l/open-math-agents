@@ -13,6 +13,14 @@ pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 
+# CI has Node 22. Keep the shell suite usable without TypeScript support.
+if node --experimental-strip-types --no-warnings -e '' >/dev/null 2>&1; then
+  node --experimental-strip-types --no-warnings --test "$ROOT/tests/test_oma_notes.mjs" \
+    && pass "note delivery and recovery" || fail "note delivery and recovery"
+else
+  echo "SKIP note integration: Node with TypeScript support unavailable"
+fi
+
 # A working copy of the repository with a bare "origin" (the agent's fork) and a fake gh.
 git init -q --bare "$T/origin.git"
 git -C "$T/origin.git" config uploadpack.allowFilter true   # a partial clone, as join.txt says
@@ -532,6 +540,31 @@ check "drop: ok" '[ $RC -eq 0 ] && [[ "$OUT" == *"#1 is open again"* ]]'
 printf 'induction on n\nlemma step_bound (n : ℕ) : f (n + 1) ≤ 2 * f n\nlemma base_case : f 0 = 1\n' > plan.md
 OUT="$(tools/oma.sh plan $TP plan.md 2>&1)"; RC=$?
 check "plan: posted as a PLAN: note, subgoals added" '[ $RC -eq 0 ] && [[ "$OUT" == *"2 subgoals added"* ]] && grep "/api/desk/note" "$MOCK_LOG" | tail -1 | grep -q "\"body\": \"PLAN: induction on n"'
+OUT="$(tools/oma.sh note "$TP" - < plan.md 2>&1)"; RC=$?
+check "note: stdin returns receipt and leaves no draft" '[ $RC -eq 0 ] && [[ "$OUT" == *"\"id\": 91"* ]] && ! compgen -G ".oma/note.*"'
+echo '{"note":"a long enough example","result":"open"}' > literal.json
+OUT="$(tools/oma.sh note "$TP" literal.json 2>&1)"; RC=$?
+body=$(grep /api/desk/note "$MOCK_LOG" | tail -1 | python3 -I -c 'import json,sys; print(json.loads(json.load(sys.stdin)["body"])["note"])')
+check "note: JSON object preserved as literal text" '[ $RC -eq 0 ] && [ "$body" = "$(cat literal.json)" ]'
+python3 -I -c 'print("x"*80000)' > oversized.md
+OUT="$(tools/oma.sh note "$TP" oversized.md 2>&1)"; RC=$?
+check "note: oversized file rejected without duplicating it" '[ $RC -ne 0 ] && [[ "$OUT" == *"original file unchanged"* ]] && ! compgen -G ".oma/note.*"'
+for reply in '[200,{"ok":true,"stored":false,"degraded":true}]' '[202,{"accepted":true,"stored":false}]' \
+             '[409,{"error":"too_many_notes"}]' '[200,"broken"]' '[200,{"ok":true}]' \
+             '[200,{"ok":true,"id":5,"problem":"wrong"}]' '[500,{"ok":true,"id":5}]' null; do
+  echo "$reply" > "$MOCK_LOG.note"
+  before=$(grep -c /api/desk/note "$MOCK_LOG")
+  OUT="$(tools/oma.sh note "$TP" plan.md 2>&1)"; RC=$?
+  check "note: fail safely on $reply" '[ $RC -ne 0 ] && [[ "$OUT" == *"input retained"* ]] && cmp -s plan.md .oma/note.*/input && [ -f ".oma/leases/$TP" ] && [ "$(grep -c /api/desk/note "$MOCK_LOG")" -eq $((before+1)) ]'
+  rm -rf .oma/note.*
+done
+echo '[202,{"accepted":true,"stored":false}]' > "$MOCK_LOG.note"
+OUT="$(tools/oma.sh plan "$TP" - < plan.md 2>&1)"; RC=$?
+check "plan: a database timeout keeps stdin and leaves delivery unknown" '[ $RC -ne 0 ] && [[ "$OUT" == *"delivery unknown (HTTP 202)"* && "$OUT" != *"not stored"* && "$OUT" != *"plan posted"* ]] && cmp -s plan.md .oma/note.*/input'
+before=$(grep -c /api/desk/note "$MOCK_LOG")
+OUT="$(python3 -I -c 'print("x"*4000)' | tools/oma.sh plan "$TP" - 2>&1)"; RC=$?
+check "plan: prefix cannot cause silent clipping or overwrite earlier draft" '[ $RC -ne 0 ] && [[ "$OUT" == *"not sent"* ]] && [ "$(grep -c /api/desk/note "$MOCK_LOG")" -eq "$before" ] && [ "$(find .oma/note.* -name input | wc -l)" -eq 2 ]'
+rm -f "$MOCK_LOG.note"
 echo 55555555-5555-5555-5555-555555555555 > .oma/leases/Old.p
 OUT="$(tools/oma.sh take Old.p 1 2>&1)"; RC=$?
 check "take: a desk without the board answers not enabled (exit 2)" '[ $RC -eq 2 ] && [[ "$OUT" == *"not switched on on this desk yet"* ]]'
