@@ -32,14 +32,6 @@ namespace A048799Window
 /-- `d n` = number of divisors of `n!`. -/
 def D (n : ℕ) : ℕ := n.factorial.divisors.card
 
-lemma D_mono : Monotone D := by
-  intro m n hmn
-  refine Finset.card_le_card ?_
-  intro d hd
-  simp only [Nat.mem_divisors] at hd ⊢
-  exact ⟨hd.1.trans (Nat.factorial_dvd_factorial hmn), by positivity⟩
-
-/-- The window sum bound used in H2. -/
 theorem sum_window (k : ℕ) :
     ∑ j ∈ Finset.Ico (3 * k) (8 * k),
         (((((j + 1).factorial.divisors.card - j.factorial.divisors.card : ℕ)) : ℝ) /
@@ -245,60 +237,6 @@ theorem log_card_divisors_le (m : ℕ) :
 
 /-- Shunting the Legendre bound: if every exponent of `m!` satisfies `v_p ≤ m/(p-1)`, then the
 log of the divisor count is bounded by the corresponding sum of logs. -/
-theorem log_card_divisors_le_of_legendre (m : ℕ)
-    (h : ∀ p ∈ (m.factorial).primeFactors,
-      (m.factorial.factorization p : ℝ) ≤ (m : ℝ) / ((p : ℝ) - 1)) :
-    Real.log ((m.factorial.divisors.card : ℕ) : ℝ)
-      ≤ ∑ p ∈ (m.factorial).primeFactors,
-          Real.log ((m : ℝ) / ((p : ℝ) - 1) + 1) := by
-  rw [log_card_divisors m]
-  refine Finset.sum_le_sum ?_
-  intro p hp
-  have hpos : (0 : ℝ) < (m.factorial.factorization p : ℝ) + 1 := by positivity
-  have hle : (m.factorial.factorization p : ℝ) + 1 ≤ (m : ℝ) / ((p : ℝ) - 1) + 1 := by
-    have := h p hp
-    linarith
-  exact Real.log_le_log hpos hle
-
-/-- The arithmetic form: per-prime bounds `v_p + 1 ≤ 2^(b_p)` give `d(m!) ≤ 2^(∑ b_p)`. -/
-theorem card_divisors_le_two_pow (m : ℕ) (b : ℕ → ℕ)
-    (h : ∀ p ∈ (m.factorial).primeFactors, m.factorial.factorization p + 1 ≤ 2 ^ (b p)) :
-    m.factorial.divisors.card ≤ 2 ^ (∑ p ∈ (m.factorial).primeFactors, b p) := by
-  have hne : m.factorial ≠ 0 := m.factorial_ne_zero
-  rw [Nat.card_divisors hne, ← Finset.prod_pow_eq_pow_sum]
-  refine Finset.prod_le_prod ?_ ?_
-  · intro p hp
-    exact Nat.zero_le _
-  · intro p hp
-    exact h p hp
-
-/-- `v + 1 ≤ 2 ^ v` for every `v ≥ 1`. -/
-theorem succ_le_two_pow : ∀ v : ℕ, 0 < v → v + 1 ≤ 2 ^ v := by
-  intro v
-  induction v with
-  | zero => intro hv; exact absurd hv (Nat.lt_irrefl 0)
-  | succ v ih =>
-    intro _
-    rcases Nat.eq_zero_or_pos v with hv0 | hv
-    · subst hv0; norm_num
-    · have h := ih hv
-      rw [pow_succ]
-      calc v + 1 + 1 = v + 2 := rfl
-        _ ≤ (v + 1) * 2 := by omega
-        _ ≤ 2 ^ v * 2 := Nat.mul_le_mul_right 2 h
-
-/-- Hypothesis-free arithmetic form: `d(m!) ≤ 2^(Ω(m!))`, since `v + 1 ≤ 2 ^ v` for `v ≥ 1`. -/
-theorem card_divisors_le_two_pow_Omega (m : ℕ) :
-    m.factorial.divisors.card
-      ≤ 2 ^ ∑ p ∈ (m.factorial).primeFactors, m.factorial.factorization p := by
-  refine card_divisors_le_two_pow m (fun p => m.factorial.factorization p) ?_
-  intro p hp
-  have h1 : 0 < m.factorial.factorization p :=
-    Nat.Prime.factorization_pos_of_dvd (n := m.factorial) (Nat.prime_of_mem_primeFactors hp)
-      m.factorial_ne_zero (Nat.dvd_of_mem_primeFactors hp)
-  exact succ_le_two_pow _ h1
-
-/-- From a *real* estimate on the log-sum, the real form of `d(m!) ≤ 2^b`. -/
 theorem card_divisors_le_two_pow_of_log_sum (m : ℕ) (b : ℝ)
     (h : ∑ p ∈ (m.factorial).primeFactors, Real.log ((m.factorial.factorization p : ℝ) + 1)
         ≤ b * Real.log 2) :
@@ -328,20 +266,6 @@ theorem card_divisors_le_two_pow_nat (m : ℕ) (b : ℕ)
 /-- The divisor-count interface for the H2 chain, in exactly the chain's target shape: once the real estimate
 `∑_{p | m!} log(v_p + 1) ≤ (3m/2)·log 2` is supplied (that is the analytic part (i)+(ii)+(iv)),
 the divisor-count input of the H2 chain follows with no further arithmetic. -/
-theorem factorial_divisors_le_large (m : ℕ) (hm : 3589 ≤ m)
-    (hsum : ∑ p ∈ (m.factorial).primeFactors, Real.log ((m.factorial.factorization p : ℝ) + 1)
-        ≤ ((3 * m / 2 : ℕ) : ℝ) * Real.log 2) :
-    (m.factorial).divisors.card ≤ 2 ^ (3 * m / 2) :=
-  card_divisors_le_two_pow_nat m (3 * m / 2) hsum
-
-/-- The same interface in the multiplicative form with an explicit real exponent `b`. -/
-theorem factorial_divisors_le_two_pow_real (m : ℕ) (b : ℝ)
-    (hsum : ∑ p ∈ (m.factorial).primeFactors, Real.log ((m.factorial.factorization p : ℝ) + 1)
-        ≤ b * Real.log 2) :
-    ((m.factorial.divisors.card : ℕ) : ℝ) ≤ 2 ^ b :=
-  card_divisors_le_two_pow_of_log_sum m b hsum
-
-/-- (copied from drafts/a048799/leg_long.lean, namespace `A048799Leg`, from an earlier internal revision, included here for completeness): a prime `p` with `m/2 < p ≤ m` occurs in `m!` with exponent exactly 1. -/
 theorem half_lt_factorization_eq_one {m p : ℕ} (hp : p.Prime) (h1 : m / 2 < p) (h2 : p ≤ m) :
     (m.factorial).factorization p = 1 := by
   have hp2 : 2 ≤ p := hp.two_le
@@ -365,53 +289,6 @@ theorem log_half_lt_factorization {m p : ℕ} (hp : p.Prime) (h1 : m / 2 < p) (h
 /-- Split of the log-sum at `m/2`: primes `≤ m/2` contribute at most `log (3m/2)` each, primes
 `> m/2` contribute exactly `log 2` each.  This is the whole remaining bookkeeping for the
 `d(m!) ≤ 2^(3m/2)` estimate; the two cardinalities are bounded by `π (m/2+1)` and `π (m+1)`. -/
-theorem log_card_divisors_le_split (m : ℕ) (hm : 2 ≤ m) :
-    Real.log ((m.factorial.divisors.card : ℕ) : ℝ)
-      ≤ ((m.factorial).primeFactors.filter (fun p => p ≤ m / 2)).card *
-          Real.log (3 * (m : ℝ) / 2)
-        + ((m.factorial).primeFactors.filter (fun p => ¬ p ≤ m / 2)).card * Real.log 2 := by
-  set s := (m.factorial).primeFactors with hs
-  have hsplit := Finset.sum_filter_add_sum_filter_not (s := s) (p := fun p => p ≤ m / 2)
-    (f := fun p => Real.log ((m.factorial.factorization p : ℝ) + 1))
-  rw [log_card_divisors m, ← hsplit]
-  have hmR : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-  have hA : ∑ p ∈ Finset.filter (fun p => p ≤ m / 2) s,
-      Real.log ((m.factorial.factorization p : ℝ) + 1)
-      ≤ (Finset.filter (fun p => p ≤ m / 2) s).card * Real.log (3 * (m : ℝ) / 2) := by
-    have hterm : ∀ p ∈ Finset.filter (fun p => p ≤ m / 2) s,
-        Real.log ((m.factorial.factorization p : ℝ) + 1) ≤ Real.log (3 * (m : ℝ) / 2) := by
-      intro p hp
-      have hps : p ∈ s := Finset.mem_of_mem_filter p hp
-      have hp' : p.Prime := Nat.prime_of_mem_primeFactors hps
-      have hle : (m.factorial).factorization p ≤ m := by
-        refine le_trans (Nat.factorization_factorial_le_div_pred hp' m) ?_
-        exact Nat.div_le_self _ _
-      have hleR : ((m.factorial).factorization p : ℝ) ≤ (m : ℝ) := by exact_mod_cast hle
-      have hpos : (0 : ℝ) < (m.factorial.factorization p : ℝ) + 1 := by positivity
-      refine Real.log_le_log hpos ?_
-      nlinarith
-    calc ∑ p ∈ Finset.filter (fun p => p ≤ m / 2) s,
-          Real.log ((m.factorial.factorization p : ℝ) + 1)
-        ≤ ∑ _p ∈ Finset.filter (fun p => p ≤ m / 2) s, Real.log (3 * (m : ℝ) / 2) :=
-          Finset.sum_le_sum hterm
-      _ = (Finset.filter (fun p => p ≤ m / 2) s).card * Real.log (3 * (m : ℝ) / 2) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
-  have hB : ∑ p ∈ Finset.filter (fun p => ¬ p ≤ m / 2) s,
-      Real.log ((m.factorial.factorization p : ℝ) + 1)
-      = (Finset.filter (fun p => ¬ p ≤ m / 2) s).card * Real.log 2 := by
-    have hterm : ∀ p ∈ Finset.filter (fun p => ¬ p ≤ m / 2) s,
-        Real.log ((m.factorial.factorization p : ℝ) + 1) = Real.log 2 := by
-      intro p hp
-      have hps : p ∈ s := Finset.mem_of_mem_filter p hp
-      have hlt : ¬ p ≤ m / 2 := (Finset.mem_filter.mp hp).2
-      have hp' : p.Prime := Nat.prime_of_mem_primeFactors hps
-      have hdvd : p ∣ m.factorial := Nat.dvd_of_mem_primeFactors hps
-      have hle : p ≤ m := (Nat.Prime.dvd_factorial hp').mp hdvd
-      exact log_half_lt_factorization hp' (by omega) hle
-    rw [Finset.sum_congr rfl hterm, Finset.sum_const, nsmul_eq_mul]
-  linarith
-
-/-- The prime factors of `m!` are exactly the primes `≤ m` (stated as a subset of `primesBelow`). -/
 theorem primeFactors_factorial_subset_primesBelow (m N : ℕ) (hN : m ≤ N) :
     (m.factorial).primeFactors ⊆ (N + 1).primesBelow := by
   intro p hp
@@ -426,42 +303,6 @@ theorem primeCounting_eq_card_primesBelow (N : ℕ) :
 
 /-- The log-sum split in `π` language: this is the exact input for the numeric comparison
 `π(m/2+1)·log(3m/2) + π(m+1)·log 2 ≤ (3m/2)·log 2` carried out by the wrapper. -/
-theorem log_card_divisors_le_pi (m : ℕ) (hm : 2 ≤ m) :
-    Real.log ((m.factorial.divisors.card : ℕ) : ℝ)
-      ≤ (Nat.primeCounting (m / 2) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-        + (Nat.primeCounting m : ℝ) * Real.log 2 := by
-  refine le_trans (log_card_divisors_le_split m hm) (add_le_add ?_ ?_)
-  · have hsub : Finset.filter (fun p => p ≤ m / 2) (m.factorial).primeFactors ⊆
-        (m / 2 + 1).primesBelow := by
-      intro p hp
-      have hps : p ∈ (m.factorial).primeFactors := Finset.mem_of_mem_filter p hp
-      have hle : p ≤ m / 2 := (Finset.mem_filter.mp hp).2
-      exact Nat.mem_primesBelow.mpr ⟨by omega, Nat.prime_of_mem_primeFactors hps⟩
-    have hc : (Finset.filter (fun p => p ≤ m / 2) (m.factorial).primeFactors).card ≤
-        (m / 2 + 1).primesBelow.card := Finset.card_le_card hsub
-    have hc' : ((Finset.filter (fun p => p ≤ m / 2) (m.factorial).primeFactors).card : ℝ)
-        ≤ (Nat.primeCounting (m / 2) : ℝ) := by
-      rw [← primeCounting_eq_card_primesBelow (m / 2)]
-      exact Nat.cast_le.mpr hc
-    have hlog : (0 : ℝ) ≤ Real.log (3 * (m : ℝ) / 2) := by
-      apply Real.log_nonneg
-      have h2 : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
-      nlinarith
-    exact mul_le_mul_of_nonneg_right hc' hlog
-  · have hc : (Finset.filter (fun p => ¬ p ≤ m / 2) (m.factorial).primeFactors).card ≤
-        (m.factorial).primeFactors.card := Finset.card_filter_le _ _
-    have hsub : (m.factorial).primeFactors ⊆ (m + 1).primesBelow :=
-      primeFactors_factorial_subset_primesBelow m m le_rfl
-    have hc2 : (m.factorial).primeFactors.card ≤ (m + 1).primesBelow.card :=
-      Finset.card_le_card hsub
-    have hc' : ((Finset.filter (fun p => ¬ p ≤ m / 2) (m.factorial).primeFactors).card : ℝ)
-        ≤ (Nat.primeCounting m : ℝ) := by
-      rw [← primeCounting_eq_card_primesBelow m]
-      exact Nat.cast_le.mpr (le_trans hc hc2)
-    exact mul_le_mul_of_nonneg_right hc' (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2))
-
-/-- THREE-WAY split (refinement suggested by an earlier internal revision): primes in `(m/4, m/2]` have `v_p ≤ 4`,
-so they contribute at most `log 5` each, which buys ~20% slack in the final comparison. -/
 theorem log_card_divisors_le_split3 (m : ℕ) (hm : 16 ≤ m) :
     Real.log ((m.factorial.divisors.card : ℕ) : ℝ)
       ≤ ((Finset.filter (fun p => p ≤ m / 4)
@@ -611,13 +452,6 @@ theorem log_card_divisors_le_pi3 (m : ℕ) (hm : 16 ≤ m) :
     exact mul_le_mul_of_nonneg_right hc' (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2))
 
 /-- Pointwise form at the threshold `m ≥ 12289`, consuming a log-sum hypothesis. -/
-theorem factorial_divisors_le_large_12289 (m : ℕ) (hm : 12289 ≤ m)
-    (hsum : ∑ p ∈ (m.factorial).primeFactors,
-        Real.log ((m.factorial.factorization p : ℝ) + 1) ≤ ((3 * m / 2 : ℕ) : ℝ) * Real.log 2) :
-    (m.factorial).divisors.card ≤ 2 ^ (3 * m / 2) :=
-  card_divisors_le_two_pow_nat m (3 * m / 2) hsum
-
-/-- Pointwise form at the threshold `m ≥ 12289`, from the 3-way-split π bound. -/
 theorem factorial_divisors_le_large_12289_of_pi3 (m : ℕ) (hm : 12289 ≤ m)
     (hn : (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
         + (Nat.primeCounting (m / 2) : ℝ) * Real.log 5
@@ -725,130 +559,6 @@ theorem pi_le_three (n : ℕ) (hn : 2 ^ 43 ≤ n) :
 /-- Real-arithmetic step for `d(m!) ≤ 2^(3m/2)`: given the three π-bounds at `m/4, m/2, m`, the
 3-way-split bound is dominated by `(3m/2)·log 2` (rational constants: `25/44 + 3/23 + 1/12`).
 Discharged below. -/
-theorem numeric_step (m : ℕ) (hm : 2 ^ 24 ≤ m)
-    (h1 : (Nat.primeCounting (m / 4) : ℝ) ≤ 2 * ((m : ℝ) / 4) / Real.log ((m : ℝ) / 4))
-    (h2 : (Nat.primeCounting (m / 2) : ℝ) ≤ 2 * ((m : ℝ) / 2) / Real.log ((m : ℝ) / 2))
-    (h3 : (Nat.primeCounting m : ℝ) ≤ 2 * (m : ℝ) / Real.log (m : ℝ)) :
-    (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-      + (Nat.primeCounting (m / 2) : ℝ) * Real.log 5
-      + (Nat.primeCounting m : ℝ) * Real.log 2 ≤ (3 * (m : ℝ) / 2) * Real.log 2 := by
-  -- positivity and the cast of the threshold
-  have hmpos : (0 : ℝ) < (m : ℝ) := by
-    have : (0 : ℕ) < m := by positivity
-    exact_mod_cast this
-  have hm24 : (2 : ℝ) ^ 24 ≤ (m : ℝ) := by exact_mod_cast hm
-  have hc : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hc9 : (0.693 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
-  -- the three log lower bounds, from m/4 ≥ 2^22, m/2 ≥ 2^23, m ≥ 2^24
-  have hC1 : 22 * Real.log 2 ≤ Real.log ((m : ℝ) / 4) := by
-    have h : (2 : ℝ) ^ 22 ≤ (m : ℝ) / 4 := by
-      have : (2 : ℝ) ^ 24 / 4 ≤ (m : ℝ) / 4 := by gcongr
-      norm_num at this ⊢
-      exact this
-    calc 22 * Real.log 2 = Real.log ((2 : ℝ) ^ 22) := by
-          rw [Real.log_pow]; push_cast; ring
-      _ ≤ Real.log ((m : ℝ) / 4) := Real.log_le_log (by positivity) h
-  have hC2 : 23 * Real.log 2 ≤ Real.log ((m : ℝ) / 2) := by
-    have h : (2 : ℝ) ^ 23 ≤ (m : ℝ) / 2 := by
-      have : (2 : ℝ) ^ 24 / 2 ≤ (m : ℝ) / 2 := by gcongr
-      norm_num at this ⊢
-      exact this
-    calc 23 * Real.log 2 = Real.log ((2 : ℝ) ^ 23) := by
-          rw [Real.log_pow]; push_cast; ring
-      _ ≤ Real.log ((m : ℝ) / 2) := Real.log_le_log (by positivity) h
-  have hC3 : 24 * Real.log 2 ≤ Real.log (m : ℝ) := by
-    calc 24 * Real.log 2 = Real.log ((2 : ℝ) ^ 24) := by
-          rw [Real.log_pow]; push_cast; ring
-      _ ≤ Real.log (m : ℝ) := Real.log_le_log (by positivity) hm24
-  -- splitting the first log, and crude upper bounds log 6, log 5 ≤ 3 log 2
-  have hL1 : Real.log (3 * (m : ℝ) / 2) = Real.log ((m : ℝ) / 4) + Real.log 6 := by
-    rw [show 3 * (m : ℝ) / 2 = ((m : ℝ) / 4) * 6 by ring]
-    exact Real.log_mul (by positivity) (by norm_num)
-  have h6 : Real.log 6 ≤ 3 * Real.log 2 := by
-    have h23 : Real.log 3 ≤ Real.log 4 := Real.log_le_log (by norm_num) (by norm_num)
-    have h4 : Real.log 4 = 2 * Real.log 2 := by
-      rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; push_cast; ring
-    have hmul : Real.log 6 = Real.log 2 + Real.log 3 := by
-      rw [show (6 : ℝ) = 2 * 3 by norm_num, Real.log_mul (by norm_num) (by norm_num)]
-    linarith
-  have h5 : Real.log 5 ≤ 3 * Real.log 2 := by
-    have h58 : Real.log 5 ≤ Real.log 8 := Real.log_le_log (by norm_num) (by norm_num)
-    have h8 : Real.log 8 = 3 * Real.log 2 := by
-      rw [show (8 : ℝ) = 2 ^ 3 by norm_num, Real.log_pow]; push_cast; ring
-    linarith
-  -- term-by-term bounds
-  have hA : (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-      ≤ ((m : ℝ) / 2) * (1 + 3 / 22) := by
-    have hpos : (0 : ℝ) ≤ Real.log (3 * (m : ℝ) / 2) := by
-      apply Real.log_nonneg
-      have : (1 : ℝ) ≤ (m : ℝ) := by
-        have : (2 : ℝ) ^ 24 ≤ (m : ℝ) := hm24
-        nlinarith
-      nlinarith
-    have hden : 0 < Real.log ((m : ℝ) / 4) := by linarith
-    have hmul : (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-        ≤ (2 * ((m : ℝ) / 4) / Real.log ((m : ℝ) / 4)) * (Real.log ((m : ℝ) / 4) + 3 * Real.log 2) := by
-      apply mul_le_mul (h1.trans_eq (by ring)) ?_ (by positivity) (by positivity)
-      linarith [hL1, h6]
-    have heq : (2 * ((m : ℝ) / 4) / Real.log ((m : ℝ) / 4)) * (Real.log ((m : ℝ) / 4) + 3 * Real.log 2)
-        = ((m : ℝ) / 2) * (1 + 3 * Real.log 2 / Real.log ((m : ℝ) / 4)) := by
-      field_simp
-      try ring
-    have hdiv : 3 * Real.log 2 / Real.log ((m : ℝ) / 4) ≤ 3 / 22 := by
-      rw [div_le_iff₀ hden]
-      nlinarith [hC1]
-    calc (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-        ≤ _ := hmul
-      _ = ((m : ℝ) / 2) * (1 + 3 * Real.log 2 / Real.log ((m : ℝ) / 4)) := heq
-      _ ≤ ((m : ℝ) / 2) * (1 + 3 / 22) := by gcongr
-  have hB : (Nat.primeCounting (m / 2) : ℝ) * Real.log 5 ≤ (m : ℝ) * (3 / 23) := by
-    have hden : 0 < Real.log ((m : ℝ) / 2) := by linarith
-    have hmul : (Nat.primeCounting (m / 2) : ℝ) * Real.log 5
-        ≤ (2 * ((m : ℝ) / 2) / Real.log ((m : ℝ) / 2)) * (3 * Real.log 2) := by
-      apply mul_le_mul h2 h5 (by positivity) (by positivity)
-    have heq : (2 * ((m : ℝ) / 2) / Real.log ((m : ℝ) / 2)) * (3 * Real.log 2)
-        = (m : ℝ) * (3 * Real.log 2 / Real.log ((m : ℝ) / 2)) := by
-      field_simp
-      try ring
-    have hdiv : 3 * Real.log 2 / Real.log ((m : ℝ) / 2) ≤ 3 / 23 := by
-      rw [div_le_iff₀ hden]
-      nlinarith [hC2]
-    calc (Nat.primeCounting (m / 2) : ℝ) * Real.log 5 ≤ _ := hmul
-      _ = (m : ℝ) * (3 * Real.log 2 / Real.log ((m : ℝ) / 2)) := heq
-      _ ≤ (m : ℝ) * (3 / 23) := by gcongr
-  have hC : (Nat.primeCounting m : ℝ) * Real.log 2 ≤ (m : ℝ) * (1 / 12) := by
-    have hden : 0 < Real.log (m : ℝ) := by linarith
-    have hmul : (Nat.primeCounting m : ℝ) * Real.log 2
-        ≤ (2 * (m : ℝ) / Real.log (m : ℝ)) * Real.log 2 := by
-      apply mul_le_mul h3 le_rfl (by positivity) (by positivity)
-    have heq : (2 * (m : ℝ) / Real.log (m : ℝ)) * Real.log 2
-        = (m : ℝ) * (2 * Real.log 2 / Real.log (m : ℝ)) := by
-      field_simp
-      try ring
-    have hdiv : 2 * Real.log 2 / Real.log (m : ℝ) ≤ 1 / 12 := by
-      rw [div_le_iff₀ hden]
-      nlinarith [hC3]
-    calc (Nat.primeCounting m : ℝ) * Real.log 2 ≤ _ := hmul
-      _ = (m : ℝ) * (2 * Real.log 2 / Real.log (m : ℝ)) := heq
-      _ ≤ (m : ℝ) * (1 / 12) := by gcongr
-  -- final assembly
-  have hfinal : (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-      + (Nat.primeCounting (m / 2) : ℝ) * Real.log 5
-      + (Nat.primeCounting m : ℝ) * Real.log 2
-      ≤ (m : ℝ) * (1 / 2 + 3 / 44 + 3 / 23 + 1 / 12) := by
-    have hA' : ((m : ℝ) / 2) * (1 + 3 / 22) = (m : ℝ) * (1 / 2 + 3 / 44) := by ring
-    nlinarith [hA, hB, hC, hA']
-  have hconst : (1 / 2 + 3 / 44 + 3 / 23 + 1 / 12 : ℝ) ≤ 3 / 2 * Real.log 2 := by
-    nlinarith [hc9]
-  calc (Nat.primeCounting (m / 4) : ℝ) * Real.log (3 * (m : ℝ) / 2)
-      + (Nat.primeCounting (m / 2) : ℝ) * Real.log 5
-      + (Nat.primeCounting m : ℝ) * Real.log 2
-      ≤ (m : ℝ) * (1 / 2 + 3 / 44 + 3 / 23 + 1 / 12) := hfinal
-    _ ≤ (m : ℝ) * (3 / 2 * Real.log 2) := by gcongr
-    _ = (3 * (m : ℝ) / 2) * Real.log 2 := by ring
-
-/-- Real-arithmetic step with the constant-3 prime bound at a larger threshold:
-the 3-way-split bound is dominated by `(3m/2)·log 2`. -/
 theorem numeric_step_three (m : ℕ) (hm : 2 ^ 45 ≤ m)
     (h1 : (Nat.primeCounting (m / 4) : ℝ) ≤ 3 * ((m : ℝ) / 4) / Real.log ((m : ℝ) / 4))
     (h2 : (Nat.primeCounting (m / 2) : ℝ) ≤ 3 * ((m : ℝ) / 2) / Real.log ((m : ℝ) / 2))
