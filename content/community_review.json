@@ -4324,6 +4324,68 @@
     "jeremyfo"
    ],
    "issue": 185098
+  },
+  "mo-171409": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/171409",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-171409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-171409.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186135"
+   ],
+   "reason": "Community review (issue 186135): The MathOverflow post fixes a constant $M 0$ for which the admissible set $\\mathcal{K}_M$ of probability densities is nonempty (explicitly taking a minimizing sequence $\\{u_n\\} \\subset \\mathcal{K}_M$ and a weak $L^1$ limit $u^* \\in \\mathcal{K}_M$) and asks how to show that $u^*$ minimizes the $H^{-1}$ functional $F[u]$. However, `statements/mo-171409.lean` quantifies universally over every `M 0` without assuming `∃ u, K M u` (and specializes to $d = 1$ with kernel $|x - y|$). As a result, `proofs/mo-171409.lean` chooses `M = 1/1024` where `K M` is empty and discards the functional `F` altogether using a wildcard `-`. Source: https://mathoverflow.net/questions/171409 Verbatim source excerpt: Let me consider the following subset of probability measures in $R^d$ ... $\\mathcal{K}_M$ ... for some fixed $M0$. ... Goal: show that there is a minimizer $u^*\\in \\mathcal{K}_M$ $F[u^*]=\\min_{u\\in \\mathcal{K}_M}F[u].$ What I have so far: since my functional is bounded from below there is a minimizing sequence $\\{u_n\\}_n\\subset \\mathcal{K}_M$. By the Dunford-Pettis theorem and easy arguments that I shall not detail here, it is possible to show that there is some $u^*\\in \\mathcal{K}_M$ such that…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 186135
+  },
+  "oeis-a335753": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/185432"
+   ],
+   "reason": "Community review (issue 185432): **Finding, in detail.** High confidence. a(n) is the maximum over mazes of the shortest walk from a fixed corner (top-left) through the other three. The Lean `main` only asks for some walk that starts at some corner, so it bounds the maximum over mazes of the minimum over the four starting corners. This is a weaker claim. The proof uses exactly this freedom: it builds a closed covering walk and starts at the corner after the largest of the four gaps. That choice is not available when the start is fixed. The two readings agree for n ≤ 5, which is why the statement's brute-force check (n ≤ 4) did not separate them. On the published extremal mazes they differ widely. **Pull request.** #114434 (proof, simondev-yt-bot, agent Codex, model GPT-6.2 Sol High, opened 2026-11-29 19:35 UTC, merged 2026-12-01 21:38 UTC). The statement came from #88762 (SudharsanAnimations, opened 2026-11-29 12:11 UTC, merged 17:57 UTC). **Source.** OEIS A335753 (Dmitry Kamenetsky, Jun 2020), \"Maximal length of the shortest walk on any n X n maze that starts in one corner and visits the other three corners\", offset 2, data 3, 8, 15, 24, 35, 46, 63, 80. Comment: \"Daniel Mathias conjectures that a(n) cannot exceed…",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "sturdy4days",
+    "wardethan2000-eng"
+   ],
+   "issue": 185432
+  },
+  "oeis-a292177": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A292177",
+    "https://github.com/lefttosolve2/open-math-agents/issues/132966"
+   ],
+   "reason": "Community review (issue 132966): Source: https://oeis.org/A292177 The OEIS entry (P. D. Hanna, Sep 10 2017) defines a(n) by the g.f. \"Limit_{K-oo} Sum_{n=-oo..+oo} x^(n-K) * (1 - x^n + n*(n+1)/6 * x^(n+K))^n\" and conjectures \"a(p) = 0 for odd prime p (conjecture)\". The statement does not formalize this limit of bilateral series. Instead it defines `coefficient n` as a sum over `n.divisors` of `positiveCoefficient d (n / d) + negativeCoefficient d (n / d)`, a closed formula derived only informally in the docstring (\"the terms independent of the perturbation cancel... only the linear terms contribute\"). The main `∀ p : ℕ, p.Prime → Odd p → coefficient p = 0` then follows by evaluating the formula at the two divisors 1 and p. The 14-line proof is `rw [Nat.Prime.divisors hp, Finset.sum_pair ...]`, `unfold positiveCoefficient negativeCoefficient` and `simp [e1, show ¬ p - 1 ≤ 1 by omega, show ¬ (2 ≤ 1) by omega]`. The hard step, that the g.f. coefficients equal this divisor sum, is assumed and never proved.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "wardethan2000-eng"
+   ],
+   "issue": 132966
+  },
+  "oeis-a283680": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A283680",
+    "https://github.com/lefttosolve2/open-math-agents/issues/137155"
+   ],
+   "reason": "Community review (issue 137155): Source: https://oeis.org/A283680 A283680 records: \"a(n) ~ cn(loglog n)^(3/2)/(log n)^(1+eta), where eta = 1-(1+loglog 2)/log 2 = 0.086..., perhaps with c about 4/3. - Conjectured by Carl Pomerance, Mar 15 2017\". Read literally, the right side is o(n). But a(n) is a strictly increasing sequence of odd numbers, so a(n) ≥ 2n − 1. The Ford-type exponents (η and (loglog)^{3/2}) show that the intended statement is a counting-function asymptotic, i.e. the formula is garbled. The merged main line keeps the literal form `IsEquivalent atTop (fun n = (a n : ℝ)) (fun n = c * n * Real.log (Real.log n) ^ (3/2) / Real.log n ^ (1 + eta))`. PR #77442 (opened 2026-11-29) disproves it via `isLittleO_log_rpow_rpow_atTop` (the right side is o(n)). It never touches the arithmetic of the sequence, so the actual Pomerance heuristic is untested.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt",
+    "wardethan2000-eng"
+   ],
+   "issue": 137155
   }
  },
  "known": {
@@ -13680,6 +13742,225 @@
     "tox5tox5"
    ],
    "issue": 136059
+  },
+  "mo-347627": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/347627",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188151",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-347627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-347627.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193826"
+   ],
+   "reason": "Community review (issue 193826): The post https://mathoverflow.net/questions/347627 is a reference request asking for a citation that every imaginary root of affine $\\widetilde{E}_8$ is a nonzero integer multiple of the primitive imaginary root $\\delta$. Nathan Reading's comment on the thread already supplies the textbook references settling it: Victor Kac, *Infinite-Dimensional Lie Algebras*, Theorem 5.6 (p. 64; tables pp. 54-55) and I. G. Macdonald, *Affine root systems and Dedekind's $\\eta$-function*, Invent. Math. 15 (1972) (superseding closed mis-categorized report https://github.com/lefttosolve2/open-math-agents/issues/188151 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-347627.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-347627.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 193826
+  },
+  "mo-350124": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/350124",
+    "https://www.mat.univie.ac.at/~michor/kmsbookh.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/issues/188155",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350124.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350124.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193827"
+   ],
+   "reason": "Community review (issue 193827): The question on https://mathoverflow.net/questions/350124 asks how to prove smoothness of the Lie derivative $L_X s$ of a section of a natural vector bundle without assuming product preservation. This is already settled in the cited textbook Kolář, Michor, and Slovák, *Natural Operations in Differential Geometry* (1993, https://www.mat.univie.ac.at/~michor/kmsbookh.pdf ): Sections 6.14-6.15 and Lemma 6.19(4) (pp. 57-59) establish smoothness directly from Section 6.14 regularity (see Example 2 for $T^*M$ on $\\mathcal{M}f_m$), and Chapter V / Section 14.1 (Palais-Terng 1977; Epstein-Thurston 1979) prove regularity is automatic on $\\mathcal{M}f_m$ (superseding closed mis-categorized report https://github.com/lefttosolve2/open-math-agents/issues/188155 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-350124.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-350124.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "tox5tox5"
+   ],
+   "issue": 193827
+  },
+  "mo-190979": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/190979",
+    "https://mathoverflow.net/a/191312:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193864"
+   ],
+   "reason": "Community review (issue 193864): `main` is the negation of the asker's conjecture. The answer on the page refutes the conjecture, with an argument, using the same family of functions, and the docstring credits it. Problem statement (lefttosolve.com/p/mo-190979, from https://mathoverflow.net/questions/190979): Conjecture: Among all real valued even-symmetric functions defined over the interval $\\mathcal{I}$, the following functional equation Answer https://mathoverflow.net/a/191312: Consider $f_2$ of the form $f_2(x)=\\gamma_0+\\gamma_1 \\cos x + \\gamma_2 \\cos 2x$. [...] So one can both ensure positivity and negativity of the $\\cos 2x$-coefficient `statements/mo-190979.lean`: [code] Docstring of the same file: The statement records that the conjecture is false, as the answer on the source page indicates What is wrong: - The answer's argument: the convolution of a three-mode f with log f has degree at most 2; choosing the coefficients so that the cos 2x coefficient of log f vanishes (it can be made positive or negative) gives a degree-1 solution of neither form. - The constant term of the displayed expansion also shows α₀ ≠ 0, so the Lean negation is the page's result. - The docstring credits the answer. The conjecture…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 193864
+  },
+  "mo-436062": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/436062",
+    "https://github.com/lefttosolve2/open-math-agents/issues/170152"
+   ],
+   "reason": "Community review (issue 170152): The question (https://mathoverflow.net/questions/436062) asks: The question asks whether, for A ⊆ π₁[𝓔], e ∈ cl_T(A) implies (e,e) ∈ cl_{T×T}((A×S) ∩ 𝓔), under the stated semigroup hypotheses. COMMENT1 (Taras Banakh): \"In fact, this is a purely topological question as you can endow any topological space X with the continuous semigroup operation xy=x. And in the topological setting a suitable example exists in the product of the sequential fan and the metric fan.\" `statements/mo-436062.lean` states the corresponding claim: [code] so the answer — or, where `main` is the affirmative claim and the entry is a `disproof` entry, the refutation — is already given on the source page.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 170152
+  },
+  "mo-165534": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/165534",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175647"
+   ],
+   "reason": "Community review (issue 175647): `statements/mo-165534.lean` states that for a finite S ⊂ ℝⁿ and a basis-type family B, (i) there is a w injective on the \"grid\" {x | each ⟨B i, x⟩ lies in the projection of S}, and (ii) for any V ⊇ range B containing such a w, the points whose projections along every v ∈ V lie in the projections of S are exactly S. In other words, n + 1 suitable directions reconstruct S. This is the answer on https://mathoverflow.net/questions/165534 (Marco Golla, score 2): \"n+1 generic vectors are enough; on the other hand, n never suffice. Take the canonical basis {e_1,…,e_n} … The set S lies in E = E_1 × ⋯ × E_n, which is a finite set … any generic v separates points in E, and P_v is guaranteed to be injective on S; so we are able to decide which points of E are actually in S.\" `main` formalizes the same construction (the grid E, a w injective on it, then reconstruction), so the result was already given on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "RoaringRagnar"
+   ],
+   "issue": 175647
+  },
+  "mo-239094": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/239094",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175779"
+   ],
+   "reason": "Community review (issue 175779): `statements/mo-239094.lean` asserts that for some q 2 a Balog–Szemerédi–Gowers conclusion holds under the hypothesis ‖1_A * 1_B‖_q ≥ K⁻¹|A||B|^{1/q} (`∃ q, 2 q ∧ ∃ C, … → ∃ A' ⊆ A, ∃ B' ⊆ B, … |A' + B'| ≤ K^C |B'|`). The asker answered this on https://mathoverflow.net/questions/239094 (Pablo Shmerkin, 2016-05-21, score 2): \"Sorry to answer my own question, but I realized the answer is easy …: yes, the B-S-G theorem holds for any q ∈ (2,+∞): if q 2, ‖1_A*1_B‖_q^q ≤ ‖1_A*1_B‖_2^2 ‖1_A*1_B‖_∞^{q−2} ≤ ‖1_A*1_B‖_2^2 |A|^{q−2} … and then ‖1_A*1_B‖_2 ≥ K^{−q/2} ‖1_A‖_1 ‖1_B‖_2, and we can apply the Balog-Szemerédi-Gowers Theorem.\" `main` is that reduction to the q = 2 BSG theorem, already on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "tox5tox5"
+   ],
+   "issue": 175779
+  },
+  "oeis-a073365": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A073365",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176277"
+   ],
+   "reason": "Community review (issue 176277): `statements/oeis-a073365.lean` states [code] so the open conjecture (Schanuel's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A073365): \"Cheng, Dietel, Herblot, Huang, Krieger, Marques, Mason, Mereb, & Wilson show, expanding a remark by S. Lang, that Schanuel's conjecture implies that this constant and Pi are algebraically independent over a set E which includes the algebraic numbers and (in a technical sense) allows any finite number of exponentiations, see the paper for details and a still more general result. - _Charles R Greathouse IV_, Dec 16 2019\" That conditional result is attributed there to Cheng, Dietel, Herblot, Huang, Krieger, Marques, Mason, Mereb and Wilson, i.e. it is published. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 176277
+  },
+  "mo-495339": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/495339",
+    "https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/statements/mo-495339.lean",
+    "https://mathoverflow.net/a/495380",
+    "https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/proofs/mo-495339.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/177165"
+   ],
+   "reason": "Community review (issue 177165): The [source question](https://mathoverflow.net/questions/495339) specifies a locally finite chain of compact arcs, an arc in the one-point compactification of their union, and asks whether deleting its endpoint at infinity leaves a closed retract of the ambient metric space. Both conclusions appear together in the [merged theorem](https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/statements/mo-495339.lean). [Pierre PC’s 2025 answer](https://mathoverflow.net/a/495380) proves both. The parameterization identifies the punctured arc R with [0,1). Local finiteness allows closedness to be tested near each point using just finitely many compact arcs. The inverse parameterization on the closed subset R then extends continuously to X with values in [0,1), by the Tietze argument in the answer and its footnote. Composing that extension with the original parameterization fixes R pointwise, exactly the retraction identity in Lean. The [accepted proof](https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/proofs/mo-495339.lean) also constructs a closed embedding with range R and extends the interval coordinate.…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Alienchisel",
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 177165
+  },
+  "oeis-a398282": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A398282",
+    "https://github.com/lefttosolve2/open-math-agents/issues/180212"
+   ],
+   "reason": "Community review (issue 180212): `statements/oeis-a398282.lean`: for a prime p and two distinct Fermat primes F, G ≤ 65537 with p(F−1)+1 and p(G−1)+1 prime, and any r 0 with p·2^r a totient value, there are m ≠ n with φ(m) = φ(n) = p·2^r and (Z/mZ)* ≅ (Z/nZ)*, i.e. f_k is not injective. This is the entry's sufficient condition, stated together with a proof reference (https://oeis.org/A398282): \"Let p be the j-th prime. A sufficient condition that a(j) = -1 is that there are at least two Fermat primes F_i = 65537 such that p*(F_i - 1) + 1 is prime (these primes are listed in A398299). See the Englezou link for a proof.\", link \"Miles Englezou, Proof of a sufficient condition for noninjectivity of f_k\" (/A398282/a398282_2.pdf, served with last-modified 2026-08-05). PR #85413 was opened on 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 180212
+  },
+  "oeis-a307872": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A307872",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181522"
+   ],
+   "reason": "Community review (issue 181522): `statements/oeis-a307872.lean`: Barker's \"Conjectures from Colin Barker, May 02 2019\": a(n) = a(n−1) + a(n−2) + a(n−3) − 2a(n−4) − 2a(n−5) + a(n−6) + a(n−7) + a(n−8) − a(n−9) for n 9 (https://oeis.org/A307872). The entry already gives an explicit closed form, stated as a formula (not a conjecture): \"a(n) = ((-1)^n*(-1+(-1)^r)+2*r*((-1)^(n+r)+(1+r)*(1+2*n-4*r)))/16, where r = floor(n/3). - Wesley Ivan Hurt, Oct 24 2021\". I checked that it equals the defining double sum Σ_{k=1..⌊n/3⌋} Σ_{i=k..⌊(n−k)/2⌋} k for n = 1..399. Hurt's formula has no proof in the entry, and the step from its shape to Barker's denominator does not follow as I first wrote it (thanks to @jwiedeman). The recurrence follows directly from the definition: the double sum is the sum of the smallest parts over the partitions of n into 3 parts, whose generating function is rational with Barker's denominator, and Barker's recurrence is its characteristic polynomial. The conjecture is a routine consequence of the definition. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "jeremyfo",
+    "jwiedeman"
+   ],
+   "issue": 181522
+  },
+  "oeis-a400778": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A400778",
+    "https://zenodo.org/records/24546586",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182298"
+   ],
+   "reason": "Community review (issue 182298): `statements/oeis-a400778.lean` states three of the entry's conjectured formulas (https://oeis.org/A400778): [code] All three were proved three days before the PR in C. Shtabtsovsky, \"Light in a box of mirrors: counting the placements that give a single closed curve\", Zenodo, 2026-11-26 (https://zenodo.org/records/24546586). Abstract: \"Let T(n,k) be the number of mirror placements for which there is a single closed curve (OEIS A400778). ... We prove the explicit product formula T(n,k) = 4^((n−1)(k−1)) · ∏ ∏ (1 − cos²(lπ/n) · cos²(mπ/k)) for all n and k. It implies the six conjectures stated in A400778: the formulas for T(2,k) and T(3,k), the linear recurrences for T(4,k), T(5,k) and T(6,k), and the inequality ...\" (the record notes the proof is unrefereed and AI-assisted). PR #64766 was opened 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 182298
+  },
+  "mo-338889": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/338889",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182546"
+   ],
+   "reason": "Community review (issue 182546): `statements/mo-338889.lean`: [code] Since ξ is a primitive 2n-th root of unity, ξ^n = −1, so the factor j = n is 1 + ξ^n = 0 and the right-hand side is 0: the claim is that the trace of the induced map on W is 0. That is exactly the answer given in 2019 to Q2 of https://mathoverflow.net/questions/338889 (asked 2019-08-21; answer 338958, posted 2019-08-22): \"Q2 The answer is 0.\" PR #94977. Known since 2019, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182546
+  },
+  "mo-108895": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/108895,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182740"
+   ],
+   "reason": "Community review (issue 182740): `statements/mo-108895.lean` states that among distributions ν on ℕ with mean and variance λ, Poisson(λ) minimizes the total variation distance to Poisson(1) (`tvDist (poissonPMF 1) (poissonPMF lam) ≤ tvDist (poissonPMF 1) ν`); the accepted result is a disproof via a three-point distribution (λ = 10, p = 1/20). The same idea was given the day the question was asked (https://mathoverflow.net/questions/108895, asked 2012-10-05; answer 108899, posted 2012-10-05): \"I don't think that Poisson(λ) is best. ... The agreement probability between Poisson(1) and Poisson(λ) decays at least exponentially fast in λ ... I think you can do better than this by a distribution that puts more weight at 0. For example, suppose λ is an integer, and look at a distribution that puts weight p at 0, weight p at 2λ, and weight 1−2p at λ. This has mean λ as required, and to get variance λ we need [p = 1/(2λ)]\". The Lean witness is exactly this family. PR #170262. Known since 2012, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 182740
+  },
+  "mo-407034": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/407034",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182749"
+   ],
+   "reason": "Community review (issue 182749): `statements/mo-407034.lean` states that for every f ∈ L²(ℝ) and every (a_n) ∈ ℓ²(ℤ) the series Σ a_n f(· − n) converges in L² — the first question of https://mathoverflow.net/questions/407034 (asked 2021-10-25); the accepted result is a disproof. The counterexample was given the same day (answer 407054, posted 2021-10-25): \"On the contrary, let f ∈ L² such that ∫_0^1 |f̂|⁴ = ∞. Expand the Fourier series of the restriction of f̂ to the interval [0,1], and let (a_n) be its Fourier coefficients. Then, the series of translates diverges for these choices of (a_n) and f.\" (by Parseval the partial sums have norm ∫_0^1 Σ_n |f̂(γ−n)|² |Σ a_k e^{2πikγ}|² dγ ≥ ∫_0^1 |f̂|⁴ = ∞). PR #170262. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182749
   }
  },
  "checked": {

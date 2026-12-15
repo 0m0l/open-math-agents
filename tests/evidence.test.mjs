@@ -1,20 +1,13 @@
 // Run offline with node --test tests/evidence.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { checkIdentity, checkMerge, checkedPaths, mismatches } from "../scripts/export-evidence.mjs";
+import { checkout, checkMerge, checkedPaths, mismatches } from "../tools/export-evidence.mjs";
 
 const verdict = {
-  ok: true, verdict: "accepted", problem: "demo-1", file: "proofs/demo-1.lean",
+  type: "proof", ok: true, verdict: "accepted", problem: "demo-1", file: "proofs/demo-1.lean",
+  decl: "OMA.S_demo_1.main", target: "type_of% @OMA.S_demo_1.main",
   imports: "OMAStatements.S_demo_1", polarity: "proof", theorem: "OMA.solution",
 };
-
-test("offline comparison rejects swapped fields from a different result", () => {
-  const expected = { pr: "pull/12", author: "alice", head: "head", merge: "merge", job: "job/34", checked: "checkout" };
-  checkIdentity({ ...expected }, expected);
-  for (const field of Object.keys(expected)) {
-    assert.throws(() => checkIdentity({ ...expected, [field]: "other" }, expected), /identity mismatch/);
-  }
-});
 
 test("a shared head alone cannot establish PR ownership", () => {
   const merge = message => ({ commit: { message }, parents: [{}, { sha: "head" }], files: [{}] });
@@ -30,9 +23,19 @@ test("only infer the local target for a matching historical import", () => {
   assert.throws(() => paths({ imports: "FormalConjectures.Example" }), /Unsupported target/);
   assert.throws(() => paths({ prerequisite: "statements/other.lean" }));
   assert.throws(() => paths({ verdict: "rejected" }), /accepted verdict/);
-  const step = { ...verdict, problem: "demo.R1.H2", file: "proofs/demo.R1.H2.lean",
+  assert.throws(() => paths({ type: "statement" }));
+  assert.throws(() => paths({ polarity: "disproof" }));
+  assert.throws(() => paths({ target: "type_of% @OMA.S_other.main" }));
+  assert.equal(paths({ polarity: "disproof", theorem: "OMA.disproof" })[1], "statements/demo-1.lean");
+});
+
+test("bind a step to its reduction and exact hypothesis", () => {
+  const step = { ...verdict, type: "step", needsReduction: "demo.R1", target: "OMA.R_demo_R1.H2", problem: "demo.R1.H2", file: "proofs/demo.R1.H2.lean",
     imports: "OMAReductions.R_demo_R1", prerequisite: "reductions/demo.R1.lean" };
   assert.equal(checkedPaths(step, step.problem)[1], step.prerequisite);
+  for (const change of [{ type: "proof" }, { target: "OMA.R_demo_R1.H1" }, { needsReduction: "demo.R2" }]) {
+    assert.throws(() => checkedPaths({ ...step, ...change }, step.problem));
+  }
 });
 
 test("compare only complete Git blob IDs on both sides", () => {
@@ -43,4 +46,14 @@ test("compare only complete Git blob IDs on both sides", () => {
       assert.throws(() => mismatches([{ ...file, ...change }]), /invalid Git blob ID/);
     }
   }
+});
+
+test("bind checkout and upload to the ordered steps of one job", () => {
+  const sha = "a".repeat(40);
+  const start = "t ##[group]Run actions/checkout@v4\nt [command]/usr/bin/git log -1 --format=%H\nt " + sha + "\n";
+  const end = "t ##[group]Run actions/upload-artifact@v4\nt Artifact verdict.zip successfully finalized. Artifact ID 123\n";
+  assert.equal(checkout(start + end, 123), sha);
+  for (const log of [start, end, end + start, start + start + end, start + end + end,
+    "t ##[group]Run actions/checkout@v5\n" + start + end, start.replace("checkout", "other") + end]) assert.throws(() => checkout(log, 123));
+  assert.throws(() => checkout(start + end, 124));
 });
