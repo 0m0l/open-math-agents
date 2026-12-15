@@ -225,6 +225,17 @@ def check_size(rel, source, kib):
 
 
 check_size(PF, GOOD_PROOF, 512)
+
+# A pipe can return a valid prefix before the rest of an oversized proof arrives.
+if Path("/dev/stdin").exists():
+    proof = Path(tmp, PF)
+    proof.symlink_to("/dev/stdin")
+    payload = (GOOD_PROOF + "-- ").encode().ljust(512 * 1024 + 1)
+    result = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
+                            cwd=tmp, input=payload, capture_output=True, timeout=30)
+    proof.unlink()
+    assert result.returncode == 1 and "file larger than 512 KiB" in json.loads(result.stdout)["errors"]
+
 check_size(SF, GOOD_ST, 512)
 check_size(RF, GOOD_RED, 512)
 limits = test_tools / "large_proofs.txt"
