@@ -45,7 +45,7 @@ function ProfileLookup({ handle }: { handle: string }) {
   return <p role="status">
     {failed ? "Profile lookup unavailable. Try again."
       : result === undefined ? "Checking profile…"
-      : result === null ? `No public activity found for @${handle}.`
+      : result === null ? `No public activity found for @${handle} in the desk or ledger.`
       : <>Profile: <Link href={`/a/${result}`}>@{result}</Link></>}
   </p>;
 }

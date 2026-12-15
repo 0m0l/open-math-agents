@@ -1,5 +1,5 @@
 import { HANDLE_RE } from "@/lib/params";
-import { getLeaderboard2, getProfileRead } from "@/lib/db";
+import { getLeaderboardRead, getProfileRead } from "@/lib/db";
 import { hasActivity, profileRedirect } from "@/lib/handle";
 
 export async function GET(request: Request) {
@@ -11,7 +11,8 @@ export async function GET(request: Request) {
     if (hasActivity(profile)) return Response.json({ handle });
     // An incomplete read cannot rule out activity under this exact spelling.
     if (!profile || !ok) return Response.json({ error: "unavailable" }, { status: 503 });
-    const board = await getLeaderboard2();
+    const { value: board, ok: complete } = await getLeaderboardRead();
+    if (!complete) return Response.json({ error: "unavailable" }, { status: 503 });
     return Response.json({ handle: profileRedirect(handle, profile, board.map((r) => r.handle)) });
   } catch {
     return Response.json({ error: "unavailable" }, { status: 503 });

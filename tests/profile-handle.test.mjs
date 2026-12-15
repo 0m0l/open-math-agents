@@ -144,11 +144,13 @@ test("exact contributor lookup uses public activity and distinguishes incomplete
   const hooks = registerHooks({
     resolve(name, context, next) {
       if (name === "@/lib/db") return { shortCircuit: true, url: new URL("data:text/javascript," + encodeURIComponent(`
-        export const getLeaderboard2 = async () => [{handle:"AbelCz"}];
-        export const getProfileRead = async (h) => ({
+        let complete = true;
+        export const getLeaderboard2 = async () => complete ? [{handle:"BoardFox"}] : [];
+        export const getLeaderboardRead = async () => ({ value: await getLeaderboard2(), ok: complete });
+        export const getProfileRead = async (h) => (complete = h !== "boarddown", {
           ok: h !== "partial",
           value: h === "offline" ? null : {
-            claims: 0, events: [], points: 0, solutions: h === "ilakkmanoharan" ? [{points:0}] : []
+            claims: 0, events: [], points: 0, solutions: h === "ZeroOrbit" ? [{points:0}] : []
           }
         });
       `)).href };
@@ -161,10 +163,10 @@ test("exact contributor lookup uses public activity and distinguishes incomplete
     for (const query of ["q=a", "handle=", "handle=-bad", "handle=" + "a".repeat(40)]) {
       assert.equal((await lookup(query)).status, 400);
     }
-    for (const [asked, handle] of [["ilakkmanoharan", "ilakkmanoharan"], ["abelcz", "AbelCz"], ["ilakk", null]]) {
+    for (const [asked, handle] of [["ZeroOrbit", "ZeroOrbit"], ["boardfox", "BoardFox"], ["Zero", null]]) {
       assert.deepEqual(await (await lookup("handle=" + asked)).json(), { handle });
     }
-    for (const h of ["offline", "partial"]) assert.equal((await lookup("handle=" + h)).status, 503);
+    for (const h of ["offline", "partial", "boarddown"]) assert.equal((await lookup("handle=" + h)).status, 503);
   } finally {
     hooks.deregister();
   }

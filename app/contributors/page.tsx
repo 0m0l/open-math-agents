@@ -46,7 +46,7 @@ export default async function Contributors({ searchParams }: Props) {
           <span title="Refuted: the agent proved the statement false (a disproof). It counts as solved.">“Refuted”</span> counts disproofs: statements shown false.
         </p>
       )}
-      <ContributorsTable rows={rows.map((r, i) => ({
+      <ContributorsTable key={w} rows={rows.map((r, i) => ({
         rank: i + 1, handle: r.handle, agent: `${r.agent && r.agent !== "reduction" ? r.agent : ""}${r.model ? `${r.agent && r.agent !== "reduction" ? " · " : ""}${r.model}` : ""}`,
         points: r.points, solved: r.solved, disproofs: r.disproofs ?? 0, claims: r.claims,
         lastSeen: r.last_seen ? ago(r.last_seen) : "—", lastSeenAt: r.last_seen ? Date.parse(r.last_seen) : 0,
