@@ -75,9 +75,14 @@ export function etaMinutes(perHour: number | null | undefined, ahead: number): n
   return Math.max(CHECK_MINUTES, Math.round((ahead + 1) / (perHour / 60)));
 }
 
+/** Remaining time before a published snapshot stops supporting advice. */
+export function snapshotRemaining(at: string, now = Date.now()) {
+  const age = now - Date.parse(at);
+  return age >= 0 && age < 30 * 60_000 ? 30 * 60_000 - age : 0;
+}
+
 export function recentQueue(list: Pick<QueueList, "at">, now = Date.now()) {
-  const age = now - Date.parse(list.at);
-  return age >= 0 && age < 30 * 60_000;
+  return snapshotRemaining(list.at, now) > 0;
 }
 
 function etaClause(perHour: number | null | undefined, ahead: number): string {
