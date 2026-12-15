@@ -798,9 +798,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     const availableToSite = (sub: string) => ` AND CASE WHEN EXISTS (SELECT 1 FROM sub_hf_locks)
       THEN NOT EXISTS (
         SELECT 1 FROM sub_receipts hr INDEXED BY sub_receipts_submission
-        WHERE hr.submission = ${sub} AND EXISTS (
-          SELECT 1 FROM sub_hf_locks hf WHERE (hf.sha256 = hr.sha256 OR hf.path = hr.path)
-          AND NOT EXISTS (SELECT 1 FROM sub_hf_reconciled done WHERE done.batch = hf.batch)))
+        JOIN sub_hf_locks hf ON hf.sha256 = hr.sha256 OR hf.path = hr.path
+        LEFT JOIN sub_hf_reconciled done ON done.batch = hf.batch
+        WHERE hr.submission = ${sub} AND done.batch IS NULL)
       ELSE 1 END`;
     const subReady = (sub: string, h: boolean, at: number) => `NOT EXISTS (SELECT 1 FROM sub_queue qa JOIN sub_receipts ra ON ra.seq = qa.seq WHERE qa.submission = ${sub} AND (
             (qa.state = 'queued' AND qa.retry_at > ?1) OR (qa.state = 'claimed' AND qa.claim_until >= ?1)
@@ -839,13 +839,21 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // Keep the blob existence join (covering sha256 index), then read sizes ONLY for
       // the selected receipts in this same statement. Later windows must filter by bytes
       // before ranking, so retain their full size calculation. Repeated hashes count twice.
+      // D1 expands repeated CTE references while preparing a statement, even for
+      // MATERIALIZED sets. Keep two references to c, including both guard picks.
+      // cw and fresh use the whole penalty tier before fitting the remaining space.
+      // In each handle's partition, sort eligible rows first. Counting eligible
+      // first rows then gives the same distinct-handle count for the share cap.
       const sizeExpr = got ? "SUM(b.size)" : "0";
       const windowSize = got ? "budget_size" : `(SELECT SUM(blob.size)
         FROM json_each(picked.seqs) item JOIN sub_receipts receipt ON receipt.seq = item.value
         JOIN sub_blobs blob ON blob.sha256 = receipt.sha256)`;
       const rows = await holding((hd) => this.db.prepare(
         `WITH c AS MATERIALIZED (SELECT g.*, CASE WHEN g.ever = 1 AND g.last_keep < ?3 THEN 1 ELSE 0 END AS starved,
-           CASE WHEN w.handle IS NULL THEN 0 ELSE 1 END AS penalized
+           CASE WHEN w.handle IS NULL THEN 0 ELSE 1 END AS penalized,
+           MAX(w.handle IS NULL) OVER () AS others,
+           MAX(g.failed = 0) OVER (PARTITION BY w.handle IS NULL) AS cw,
+           MIN(CASE WHEN g.ever = 0 THEN g.received END) OVER (PARTITION BY w.handle IS NULL) AS fresh
          FROM (SELECT q.submission, MIN(q.seq) AS first, COUNT(*) AS files, ${sizeExpr} AS budget_size, '[' || GROUP_CONCAT(q.seq) || ']' AS seqs, MIN(r.handle) AS handle,
            MIN(r.received_at) AS received, MAX(CASE WHEN k.last_at >= ?4 THEN 1 ELSE 0 END) AS failed,
            MAX(CASE WHEN k.seq IS NOT NULL THEN 1 ELSE 0 END) AS ever, MAX(k.last_at) AS last_keep, MIN(COALESCE(k.first_at, k.since)) AS first_keep, MAX(COALESCE(l.n, 0)) AS lapses
@@ -853,28 +861,29 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
          LEFT JOIN sub_keeps k ON k.seq = q.seq LEFT JOIN sub_lapses l ON l.seq = q.seq
          WHERE ${rowClaimable(!!hd, 15)} GROUP BY q.submission HAVING ${subReady("q.submission", !!hd, 15)}) g
          LEFT JOIN sub_waste w ON w.handle = lower(g.handle) AND w.until > ?1),
-         o AS (SELECT EXISTS (SELECT 1 FROM c WHERE penalized = 0) AS others),
-         t AS (SELECT c.*, o.others FROM c CROSS JOIN o WHERE c.penalized = 0 OR o.others = 0),
+         t AS (SELECT * FROM c WHERE penalized = 0 OR others = 0),
          f AS MATERIALIZED (SELECT * FROM t WHERE ?6 = 0 OR (files <= ?7 AND budget_size <= ?8 AND lapses < ?9)),
          p AS MATERIALIZED (SELECT key AS h, value AS taken FROM json_each(?10)),
-         cw AS (SELECT EXISTS (SELECT 1 FROM t WHERE failed = 0) AS cw),
-         na AS (SELECT MAX(COUNT(DISTINCT lower(handle)), 1) AS na FROM f CROSS JOIN cw WHERE NOT (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
+         voices AS (SELECT f.*, ROW_NUMBER() OVER (PARTITION BY lower(handle) ORDER BY (failed = 1 AND cw = 1 AND ?13 + files > ?11), first) AS voice FROM f),
+         shares AS (SELECT voices.*, MAX(SUM(voice = 1 AND NOT (failed = 1 AND cw = 1 AND ?13 + files > ?11)) OVER (), 1) AS na FROM voices),
          -- over: would put its handle over its share (or the refused over theirs), sorted after the rest; never one that
          -- may go first in an empty claim (waited CLAIM_SHARE_WAIT_HOURS, never kept; alone); the starved: the guard-only rows
-         e AS (SELECT f.*, na.na, cw.cw, CASE
+         e AS (SELECT f.*, CASE
              WHEN ?6 = 0 AND ((f.ever = 0 AND f.received <= ?14) OR f.lapses >= ?9) THEN 0
-             WHEN (f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11) OR (na.na > 1 AND COALESCE(p.taken, 0) + f.files > MAX(?11, (?12 + na.na - 1) / na.na)) THEN 1
+             WHEN (f.failed = 1 AND f.cw = 1 AND ?13 + f.files > ?11) OR (f.na > 1 AND COALESCE(p.taken, 0) + f.files > MAX(?11, (?12 + f.na - 1) / f.na)) THEN 1
              ELSE 0 END AS over
-           FROM f CROSS JOIN na CROSS JOIN cw LEFT JOIN p ON p.h = lower(f.handle)
-           WHERE NOT (?6 = 1 AND f.failed = 1 AND cw.cw = 1 AND ?13 + f.files > ?11)),
+           FROM shares f LEFT JOIN p ON p.h = lower(f.handle)
+           WHERE NOT (?6 = 1 AND f.failed = 1 AND f.cw = 1 AND ?13 + f.files > ?11)),
          picked AS MATERIALIZED (
          SELECT * FROM (SELECT *, 0 AS guard_only, ROW_NUMBER() OVER (PARTITION BY penalized, over, failed, lower(handle) ORDER BY first) AS turn FROM e
            ORDER BY penalized, over, failed, turn, first LIMIT 200)
          UNION ALL
-         SELECT * FROM (SELECT t.*, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM t WHERE ?6 = 0 AND starved = 1
-           AND (NOT EXISTS (SELECT 1 FROM t WHERE ever = 0) OR last_keep <= (SELECT MIN(received) FROM t WHERE ever = 0)) ORDER BY first LIMIT 1)
-         UNION ALL
-         SELECT * FROM (SELECT c.*, o.others, 1 AS na, 0 AS cw, 0 AS over, 1 AS guard_only, 0 AS turn FROM c CROSS JOIN o WHERE ?6 = 0 AND starved = 1 AND first_keep <= ?5 ORDER BY penalized, first LIMIT 1))
+         SELECT * FROM (SELECT c.*, 0 AS voice, 1 AS na, 0 AS over, 1 AS guard_only,
+           ROW_NUMBER() OVER (PARTITION BY overdue ORDER BY penalized, first) - 1 AS turn
+           FROM c CROSS JOIN (SELECT 0 AS overdue UNION ALL SELECT 1)
+           WHERE ?6 = 0 AND starved = 1 AND
+             ((overdue = 0 AND (penalized = 0 OR others = 0) AND (fresh IS NULL OR last_keep <= fresh))
+               OR (overdue = 1 AND first_keep <= ?5))) WHERE turn = 0)
          SELECT picked.*, ${windowSize} AS size FROM picked
          ORDER BY guard_only, penalized, over, failed, turn, first`,
       ).bind(nowIso, receivedBefore, starve, recent, new Date(overdue).toISOString(),
