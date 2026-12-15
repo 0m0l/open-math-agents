@@ -38589,6 +38589,1047 @@
     "https://arxiv.org/abs/2602.06553"
    ],
    "note": "Conjecture 1 of Berczi (arXiv 2602.06553v1, Sect. 'Focused benchmark') says that on the monic family z^3 + g + z^2 h (dimension 4, p = 3, g in a Frobenius-flat plateau/cross regime), the clean lex tuple R_lex = (c1, ..., c5) satisfies bounded-delay descent (Definition: the best-so-far rank strictly improves within every m steps) for a universal window m. The statement encodes the toy simulator of Sect. 3, and I checked it against the text: center selection (pure base power of maximal exponent, else a minimal-degree base monomial, else z), the exceptional exponent exc (minimal pure z-power, else minimal degree), the boundary update, the rewrite e_v -> max(0, e_v + e_z - exc) with zero monomials dropped, c1 = f0 + 1/4 outside the monomial phase, and c2 = f14 (residualised base degree over e_z, or over f0, excluding the pure z^{f0} term). The focused regime is read as z^3 first, other terms of z-degree 0 or 2 and degree >= 3, with at least two competing pure base powers of exponent >= 6 divisible by 3. The disproof takes z^3 + x^6 + y^6 + x z^2, which is of the paper's benchmark shape (cf. its p3_A4_z2_initial_perturb cases). After step 1 the z^2 term fixes exc = 2, so c1 = 9/4 forever, and c2 = 0 at step 1. From step 7 on the state is z^3 x^2 y^3 -> x^2 y^3 z^Z plus z^2 in the z-chart, so c2 = 5/Z > 0, and no later rank lex-beats step 1. My own Python re-simulation from the paper's text agrees, and the violation persists if the x/y tie is broken the other way. A caveat for owners: the same literal simulator also makes the paper's own benchmark case z^3 + z^2 x + x^9 + y^6 + w^6 violate R_lex, so the conjecture as written appears simply false. Searched: arXiv (only v1, 6 Feb 2026) and the paper's own discussion; its earlier counterexample (Lemma) lies outside the focused family. No earlier proof found as of this review; corrections welcome. [third-pass arbiter agreed with one earlier pass]"
+  },
+  "arxiv-2405.03472": {
+   "date": "2026-12-15",
+   "pr": 13110,
+   "evidence": [
+    "https://arxiv.org/abs/2405.03472",
+    "https://www.jmlr.org/papers/v27/24-0792.html",
+    "https://arxiv.org/abs/2611.05243"
+   ],
+   "note": "The statement transcribes Conjecture 1 of Katona, Wang and Wibisono (Section 7 of v4): there is one monotone, bounded Phi : N -> Q such that for all closed convex P, Q (with nonempty interior), all F, G that are L-smooth of orders 1..N+2 and every stepsize eta > 0, the truncated modified Hamiltonian H^(N)_eta changes by at most k Phi(N) L^(N+3) eta^(N+2) along k steps of symplectic Euler (5). I checked the paper text: it says 'with any stepsize eta > 0' and 'some monotonic increasing, bounded function Phi', so the bounded, N-independent Phi is part of the conjecture, not an over-strong reading. Restricting to orbits that stay in P x Q only weakens the statement, and the word-order convention for the iterated brackets reproduces the paper's displayed H_1, H_2, H_3. The disproof takes d = 1, P = Q = (-inf, 0], F = G = exp (1-smooth of all orders there), L = 1 and eta = 23/25 < 1/L, bounds every correction H_n by MM(N) e^(p+q), certifies with 49 rational interval steps that F + G drifts by more than 10^-8 along a specific two-sided orbit, and shows that a bounded Phi would force near-exact conservation over about N^2 steps because eta^(N+2) -> 0. So Phi(N) cannot be bounded and the conjecture as stated is false (the paper's own verified cases, fixed N <= 3 or N <= 10 in d = 1, are not contradicted). I found no earlier counterexample: the arXiv listing, the JMLR version and Nan-Kroer (arXiv 2611.05243, a different regret analysis) do not address it. No earlier proof found as of this review; corrections welcome."
+  },
+  "erdos-530": {
+   "date": "2026-12-15",
+   "pr": 2044,
+   "evidence": [
+    "https://www.erdosproblems.com/530",
+    "https://www.erdosproblems.com/forum/thread/530",
+    "https://arxiv.org/abs/2605.03181"
+   ],
+   "note": "Erdos Problem 530 (Riddell) asks for the order of l(N), the largest k such that every N-element set of reals contains a Sidon subset of size k, and in particular whether l(N) ~ N^(1/2). The statement encodes l(N)/sqrt(N) -> 1 directly: for every eps > 0 and all large N, every N-element A in R has a Sidon subset of size at least (1-eps)sqrt(N), and some N-element A has none larger than (1+eps)sqrt(N). The Sidon definition (a+b = c+d only trivially, a = b allowed) is the standard one. The disproof shows the first half fails: for every N >= 2^29400300 there is A in {1,...,2N} with |A| = N all of whose Sidon subsets have size below (1 - 2^-1050004) sqrt(N), via an elementary finite-probability (random subset) argument with a hypergraph percolation lemma; no axioms or sorry. This answers the 'in particular' question negatively (it does not determine the order of l(N), which was already known to be Theta(sqrt N)). The erdosproblems.com page (last edited April 2026) still lists the problem as open with no proof claims; the only forum comment points to the lower-bound paper of Bailleul and Riblet (arXiv 2605.03181), and a literature search found no earlier upper bound of the form (1-c)sqrt(N). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-334123": {
+   "date": "2026-12-15",
+   "pr": 13103,
+   "evidence": [
+    "https://mathoverflow.net/questions/334123"
+   ],
+   "note": "The question asks: if f is completely multiplicative and phi_f(n) = sum of f(k) over 1 <= k <= n with gcd(k,n) = 1 is eventually equal to a multiplicative function, must f be delta_1 or the constant 1? The statement takes f : N -> C with f(1) = 1 and f(mn) = f(m)f(n) for positive m, n, a multiplicative G with G(1) = 1 agreeing with phi_f for all n >= N, and concludes f = delta_1 or f = 1 on positive integers. Values at 0 play no role, and f(1) = 1 is the usual convention excluding f = 0. This is the question as asked (the stronger 'eventually' version). The proof is a real argument: it reduces to finite fields by a specialization/Jacobson-ring argument, then uses van der Waerden's theorem (homothetic copies) and CRT constructions to rule out other completely multiplicative f; no axioms or sorry. The question has no answers on MathOverflow (checked through the Stack Exchange API), and a web search found no paper treating it. The PR number was inferred by the pipeline, not read from the merge commit. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a060545": {
+   "date": "2026-12-15",
+   "pr": 12563,
+   "evidence": [
+    "https://oeis.org/A060545",
+    "https://arxiv.org/abs/1111.3057"
+   ],
+   "note": "The statement is Peter Bala's conjecture in A060545: with a(n) = binomial(n^2, n)/n, for every prime p >= 5 and r >= 1, a(2p^r) == 4p^r - 1 (mod p^(3+r)). Natural-number division is exact here, since binomial(n^2,n)/n = binomial(n^2-1,n-1) (proved in the file). The proof rewrites a(n) as binomial(n^2-1, n-1), splits the product into layers by p-adic valuation, pairs factors j and 2p^r - j and uses that the sum of inverse squares modulo p vanishes for p >= 5 (a Wolstenholme-type argument), all in about 400 lines without axioms or native_decide. Jacobsthal's congruence alone gives only modulus p^3 for a(2p^r), so the stated modulus needs this extra work. The OEIS entry still lists the claim as a conjecture; I found no proof in Mestrovic's survey or elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a072234": {
+   "date": "2026-12-15",
+   "pr": 2800,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A072234"
+   ],
+   "note": "The OEIS entry lists numbers k with reverse(k) equal to the sum of proper divisors of k and states as a conjecture that all terms are divisible by 3 (the known terms are), with a(8) > 10^13 noted. The Lean statement formalizes that claim and the merged work disproves it with an explicit counterexample n = 1204*p, where p is a specific 115-digit prime. I rechecked it independently in Python: p is prime (probabilistic test), s(n) = sigma(n) - n = 1260p + 2464, the digit reversal of n equals that value, and n mod 3 = 1, so n is a term not divisible by 3. The counterexample therefore refutes the original OEIS claim itself, not an over-strong formalization. Searches of OEIS, arXiv and the web turned up no earlier counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a077371": {
+   "date": "2026-12-15",
+   "pr": 18837,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A077371"
+   ],
+   "note": "The statement says the set of Fibonacci numbers n whose internal digits (delete the most and least significant digit, giving (n mod 10^(L-1))/10, and 0 when n has at most two digits) form a Fibonacci number is finite. That is the conjecture in A077371; the 0-for-short-numbers convention is forced by the listed terms (13, 21, ..., 89 are terms), and a leftover string with leading zeros is read as the number it denotes, which is the natural reading. The proof writes F_i = a*10^m + 10*F_j + b and rules out every m >= 6 by a covering-congruence sieve modulo 832040, 2213344 and 102464 (using the Pisano periods and the period of 10^m), checked by kernel decide; small m are a finite check. No axioms or native_decide. The OEIS entry only reports searches (no more terms below 10^10000). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a077373": {
+   "date": "2026-12-15",
+   "pr": 18858,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A077373",
+    "https://oeis.org/A077371"
+   ],
+   "note": "The statement says the set of Fibonacci numbers whose external digits (first and last digit as a two-digit number, or n itself for one digit) and internal digits both form Fibonacci numbers is finite, which is the stated conjecture of A077373 (the separate question 'is there any term > 89' is not stated, as the docstring says). The digit conventions match the listed terms. The proof is a covering-congruence sieve modulo 832040 and 224 on F_i = a*10^m + 10*F_j + b, kernel-checked. Since A077373 is a subsequence of A077371, finiteness also follows from the A077371 result; it is a routine finite-modulus argument. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a083144": {
+   "date": "2026-12-15",
+   "pr": 23323,
+   "evidence": [
+    "https://oeis.org/A083144",
+    "https://doi.org/10.4064/aa137-1-1",
+    "https://doi.org/10.4310/mrl.2004.v11.n6.a10"
+   ],
+   "note": "The OEIS entry defines a(n) as the smallest k with k*prime(n) an n-digit palindrome, or 0 if none exists, and conjectures that no entry is zero. The Lean statement defines a(n) as the infimum of such positive k (0 when the set is empty) and asserts a(n) > 0 for all n >= 1, so it states exactly that every prime(n) divides some n-digit palindrome. The proof builds palindromes from nested palindromic blocks whose weights 1 + 10^e are nonzero mod p (using 99 != 0 mod p for p >= 13) and covers all residues mod p by iterated Cauchy-Davenport. A Chebyshev-type bound handles p >= 25000, dyadic prime counts handle the middle range, and explicit witnesses handle n <= 95. Literature: Banks-Hart-Sakata (2004) and Col (2009) prove equidistribution of palindromes modulo q coprime to 990. Col's uniform range would cover q = prime(n) for all sufficiently large n, but with unspecified constants, so it does not settle every n. I found no source that states or proves this conjecture, and the entry still lists it as open. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a093328": {
+   "date": "2026-12-15",
+   "pr": 2676,
+   "evidence": [
+    "https://oeis.org/A093328",
+    "https://arxiv.org/abs/1304.6413"
+   ],
+   "note": "The statement says 2n^2 + 3 is never a perfect power k^m with k > 1, m > 1, for every natural n, which is Zak Seidov's conjecture 'no perfect powers' in A093328 (the sequence starts at n = 0, and a(n) >= 3). This is the full exponential Diophantine equation 2x^2 + 3 = y^m. The proof is elementary: squares are excluded modulo 3; for odd exponents, a prime-free lattice argument shows y = 3a^2 + 2b^2 with y dividing b - a x, a descent in Z[sqrt(-6)] (class number 2, using the non-principal form 3a^2 + 2b^2) forces a = 1, and a recurrence-sequence obstruction modulo 8 and a 3-adic lifting rule out the remaining equation. No axioms or native_decide. I searched the Lebesgue-Nagell literature (x^2 + 2^a 3^b = y^n by Luca, NX^2 + 2^L 3^M = Y^N, px^2 + 3^n = y^p, x^2 + 3^m = y^n) and found no paper treating 2x^2 + 3 = y^n itself. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a118372": {
+   "date": "2026-12-15",
+   "pr": 5094,
+   "evidence": [
+    "https://oeis.org/A118372",
+    "https://oeis.org/A083207"
+   ],
+   "note": "The OEIS entry carries Ianakiev's 2017 conjecture that sigma(k)/2 is a Zumkeller number for every S-perfect (Granville) number k. The Lean statement defines Granville's set S recursively exactly as in the entry, S-perfect as the sum of proper divisors in S equal to n, and Zumkeller as a split of the divisors into two sets with equal sums, and asserts the conjecture. The natural-number division by 2 is harmless because sigma(k) is even here. The disproof uses k = 2^888 * 127. I recomputed Granville membership for all 2^i * 127 in Python and confirmed that k is S-perfect (as are 2^a * 127 for a = 6, 13, 20, ...). Then sigma(k)/2 = 64 * 127^2 * M127 * r, with M127 = 2^127 - 1 and r a 226-digit prime (both confirmed prime). Because sigma(64 * 127^2) = 2064639 is odd, M127 exceeds it, and r exceeds sigma(64 * 127^2 * M127), a balanced divisor partition would descend to one of the divisors of 64 * 127^2, which is impossible. So sigma(k)/2 is not Zumkeller, and the original conjecture is refuted. I found no earlier counterexample (the entry still lists the conjecture). This is an explicit counterexample with a short argument. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a120121": {
+   "date": "2026-12-15",
+   "pr": 12950,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A120121",
+    "https://t5k.org/curios/page.php/139968.html"
+   ],
+   "note": "The statement says 139968 is the greatest positive m with m = phi(P(m)*S(m)), where P and S are the product and sum of the decimal digits; this is Firoozbakht's conjecture in A120121 (139968 is itself a term). Since phi(P*S) <= 9^k * 9k is below 10^(k-1) for k > 60 digits, only finitely many lengths need checking; the proof bounds the length and runs a kernel-checked search over sorted digit multisets with pruning, with a verified totient table. A finite check, so routine. The OEIS entry and the Prime Curios page record no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a120122": {
+   "date": "2026-12-15",
+   "pr": 12965,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A120122",
+    "https://t5k.org/curios/page.php/139968.html"
+   ],
+   "note": "The statement says 139968 is the greatest positive m with m = phi(P(m)) * S(m), where P and S are the product and sum of the decimal digits; this is Firoozbakht's conjecture in A120122. As for A120121, the right side is at most 9^k * 9k, so the number of digits is bounded and the proof is a kernel-checked pruned search over digit multisets. A finite check, so routine. The OEIS entry records no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a160686": {
+   "date": "2026-12-15",
+   "pr": 19113,
+   "evidence": [
+    "https://oeis.org/A160686"
+   ],
+   "note": "The statement says the set of positive n with d(F(n)) dividing n is exactly {1, 2, 4, 8, 16, 32, 64}, which is Max Alekseyev's conjecture 'the sequence is finite and complete' in A160686 (offset 1, n/d(F(n)) an integer). The proof is a 2-adic argument: using F(2k) = F(k)L(k), the coprimality of the odd parts, Cohn-type results that L(n), 2*(square) and F(n) are not squares except in known cases (proved in the file via -1 being a non-residue modulo L(2^t)), and the parity of divisor counts of non-squares, it shows v2(d(F(n))) > v2(n) in every case except the listed ones, with explicit divisor counts for F(16), F(32), F(64), F(128). No axioms or native_decide. The OEIS entry only records a search beyond 3000. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a161721": {
+   "date": "2026-12-15",
+   "pr": 12572,
+   "evidence": [
+    "https://oeis.org/A161721",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL18/Ezerman/eze3.html"
+   ],
+   "note": "The statement says: if p is prime, its decimal reversal is prime and p times its reversal is a palindrome, then (for p != 3) all digits of p are at most 2, and p has at most one digit 2. This is exactly the two conjectures of Chai Wah Wu and Robert G. Wilson v (Jan 2015) in A161721; the case p = 2 satisfies both parts. The proof shows that, because both outer digits of such a prime are odd, the multiplication p * reverse(p) can have no carries (a carry would make the reversed value strictly smaller), so the middle digit is the sum of the squares of the digits, which is at most 9; that forces the digit bounds. Ezerman, Meyer and Sole (JIS 18 (2015), Prop. 10) prove the digit bound only under the no-carry ('polynomial pair') hypothesis and leave the general case as their Conjecture 2, so the prime case was not settled there. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a202277": {
+   "date": "2026-12-15",
+   "pr": 19618,
+   "evidence": [
+    "https://oeis.org/A202277",
+    "https://oeis.org/A074753"
+   ],
+   "note": "The OEIS entry lists m where the number of k with sigma(k) <= m equals the number of integers in 1..m that are not values of sigma, and conjectures the sequence is finite with the 13 listed terms. The Lean statement asserts the solution set equals exactly {2, 537, ..., 686} (13 terms), using sigma(k) <= m (consistent with the listed data; A074753 itself uses a strict inequality, but the A202277 data match the <= reading) and counting non-sigma-values over 1..m. The proof gives explicit density bounds (sigma values are sparse while #{k : sigma(k) <= m} grows linearly) to rule out large m, then a finite check below the cutoff. Searches found no earlier proof of finiteness or completeness. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a217738": {
+   "date": "2026-12-15",
+   "pr": 2723,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A217738"
+   ],
+   "note": "The OEIS entry lists k with k(k+1) dividing Fibonacci(k) and conjectures the sequence is infinite and that all terms are divisible by 12. The Lean statement takes IsTerm k := 0 < k and k(k+1) | F(k), and asserts both that the set is infinite and that every term is divisible by 12, which matches the conjecture. The proof is short and elementary: 2 | F(k) forces 3 | k, then 3 | k(k+1) | F(k) forces 4 | k, giving 12 | k; infinitude comes from an explicit infinite family of terms. No loophole constructs appear in the proof file. Searches found no earlier written proof, though the argument is short. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a217835": {
+   "date": "2026-12-15",
+   "pr": 19123,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A217835",
+    "https://www.dml.cz/bitstream/handle/10338.dmlcz/137472/ActaOstrav_13-2005-1_7.pdf"
+   ],
+   "note": "The statement is the conjunction of the two conjectures in A217835: for every base-2 Fermat pseudoprime p (Mathlib's Nat.FermatPsp p 2: composite, > 1, p | 2^(p-1) - 1) and every k >= 1 (k = 1 being the first conjecture), infinitely many base-2 pseudoprimes m equal p^2 n - p n + p^k with n >= 1 (written without subtraction; equivalent since pn <= p^2 n). The proof shows, using primitive prime divisors of 2^d - 1 (a Zsigmondy-type lemma adapted from another proof in the repository), that a base-2 pseudoprime m can be multiplied by some q > 1 with q == 1 (mod m-1) to give another pseudoprime; iterating from p gives pseudoprimes p*t with t arbitrarily large and t == 1 (mod p-1), and since p^(k-1) == 1 (mod p-1) every such p*t has the form p^2 n - p n + p^k with n >= 1. No axioms or native_decide. Rotkiewicz's classical results cover progressions ax+b with gcd(a,b) = 1 and pseudoprimes divisible by a given prime; this progression has gcd p, and I found no earlier result covering it. A short construction, so routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a255350": {
+   "date": "2026-12-15",
+   "pr": 6171,
+   "evidence": [
+    "https://oeis.org/A255350",
+    "https://arxiv.org/abs/0905.0635",
+    "https://arxiv.org/abs/1502.03056"
+   ],
+   "note": "The statement is the conjunction of Zhi-Wei Sun's parts (i) and (ii) in A255350: every natural number n equals a(2a-1)+b(2b-1)+c(2c+1)+d(2d+1) with a,b,c,d >= 0 (two hexagonal plus two second hexagonal numbers), and every n equals the sum of two pentagonal numbers x(3x-1)/2 and two second pentagonal numbers x(3x+1)/2 with x >= 0. The order conditions a <= b, c <= d of the counting function do not affect existence, and natural-number subtraction and division are exact for these expressions, so the statement matches the conjecture exactly. The proof includes a full proof of Legendre's three-square theorem (Ankeny-style, credited to an earlier submission) and then writes N = s^2 + r with r a sum of three squares and 3r < s^2, uses the Hadamard-type identity (s+a+b+c)^2+(s+a-b-c)^2+(s-a+b-c)^2+(s-a-b+c)^2 = 4(s^2+a^2+b^2+c^2) to get four positive coordinates of the required residue classes, with residue certificates modulo 72 and a bit-mask computation for the finitely many small N. No axioms, sorry or native_decide. The OEIS entry still lists both parts as conjectures (verified to 10^7 and 10^6); I found no proof in Sun's papers linked there or by web search for the two statements. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a294200": {
+   "date": "2026-12-15",
+   "pr": 7666,
+   "evidence": [
+    "https://oeis.org/A294200",
+    "https://arxiv.org/abs/1211.1588",
+    "https://arxiv.org/abs/2007.11062",
+    "https://arxiv.org/abs/1809.01532"
+   ],
+   "note": "The statement says the set of primes p with 2^p - 2 practical is infinite, with practical defined as: n > 0 and every m < n is a sum of distinct divisors of n. That is the standard definition (A005153), and it is exactly Sun's conjecture in A294200. The proof splits into H1 (infinitely many primes p such that p-1 has a factorization into primes each at most the product of the previous ones, a practical-type condition) and H2 (for such an exponent m, 2(2^m - 1) is practical), and proves both: H1 by a formalized Bombieri-Vinogradov-type argument (Vaughan's identity, character sums, large-sieve style estimates, about 9,700 lines), in the spirit of the known results of Guo-Weingartner and Pomerance-Weingartner on shifted primes that are practical; H2 by a cyclotomic divisor argument. No axioms, sorry or native_decide seen. The infinitude of primes p with p-1 practical was known, but I found no paper or OEIS comment deducing that 2^p - 2 is practical for infinitely many primes p; the OEIS entry still lists it as a conjecture and Wang-Sun's paper on practical numbers of special forms does not treat it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a339991": {
+   "date": "2026-12-15",
+   "pr": 20172,
+   "evidence": [
+    "https://oeis.org/A339991",
+    "https://oeis.org/A376801",
+    "https://mathoverflow.net/q/205911",
+    "https://oeis.org/A340419"
+   ],
+   "note": "The OEIS entry defines a(n) as the number of steps for n to reach 1 under m -> m/2 (m even), m -> m^2 - 1 (m an odd prime), m -> m - 1 (otherwise), with a(n) = -1 if 1 is never reached, and conjectures that a(n) is never -1. The Lean statement says every positive n has an iterate equal to 1 under exactly this map, which is the same claim. The merged disproof exhibits a nontrivial cycle: an explicit 902-digit prime p and 1176-digit prime q with floor((p^2-1)/2^2086) = q and floor((q^2-1)/2^4815) = p, where no intermediate value along the halving runs is an odd prime, so p returns to itself and never reaches 1. Primality of p and q is certified inside Lean with elliptic-curve (ECPP-style) certificates, with no loophole constructs. I checked it independently in Python: p and q are probable primes, and directly iterating the map from p returns to p after 10308 steps, meeting no odd primes other than p and q. So a(p) = -1, which refutes the original conjecture itself. Related OEIS entries (A340419, A376801, which has the same prime-to-prime skeleton) and the MathOverflow thread on this map report no cycle other than the trivial one, and say only that the orbit of 397 is unresolved. This is a genuine computational discovery, not a routine check. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a345128": {
+   "date": "2026-12-15",
+   "pr": 20044,
+   "evidence": [
+    "https://oeis.org/A345128",
+    "https://oeis.org/A071068"
+   ],
+   "note": "The OEIS entry counts pairs s <= t with s + t = n and s*t squarefree, and carries the conjecture (Zhou) that a(n) > 0 for all n > 1. The Lean statement asserts that for every n > 1 there are s <= t with s + t = n and Squarefree(s*t), which matches. The proof is a sieve argument bounding the number of s excluded by each prime-square obstruction, plus explicit handling of small n. The OEIS comments (Greathouse) say his method does not prove the full conjecture, and searches found only related results (squarefree plus square, prime plus squarefree), not this statement. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a348511": {
+   "date": "2026-12-15",
+   "pr": 23689,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A348511",
+    "https://oeis.org/A348514"
+   ],
+   "note": "The OEIS entry lists k for which iterating the prime shift A003961 from k reaches 2k + 1, and conjectures that apart from 4 every term is squarefree (no counterexamples up to 2^22). The Lean statement says every k > 0, k != 4, with some iterate of the prime shift equal to 2k + 1 is squarefree, which matches. The disproof gives k = 33045325117325 = 5^2 * 541 * 599 * 877 * 4651. One prime shift gives 7^2 * 547 * 601 * 881 * 4657 = 66090650234651 = 2k + 1. I rechecked the factorization, the next primes and the identity in Python. The number is divisible by 25, so it refutes the original conjecture (and the matching remark in A348514). It does not appear in OEIS, and I found no earlier counterexample. This is a finite check. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a356078": {
+   "date": "2026-12-15",
+   "pr": 20177,
+   "evidence": [
+    "https://oeis.org/A356078",
+    "https://arxiv.org/abs/2305.14350",
+    "https://oeis.org/A189394"
+   ],
+   "note": "The OEIS entry lists highly composite numbers n with d(n) | n and conjectures that the sequence is finite. The Lean statement defines highly composite as d(m) < d(n) for all 0 < m < n (the standard definition, A002182) and asserts that the set of highly composite n with d(n) | n is finite, which matches. The proof is a short structural argument of about 300 lines: in a large highly composite number, almost all primes in (q/16, q), where q is the first missing prime, occur with exponent 1 (Chebyshev bounds plus an exchange argument), so a large power of 2 divides d(n) and hence n; this contradicts the logarithmic bound on the exponent of 2. Then n is bounded by an explicit quantity. This is the same idea as Overlier's 2023 thesis, which proves the related A189394 finiteness (n and d(n) both highly composite) but does not state this result. I found no publication settling A356078 itself, and the entry still lists it as a conjecture. The argument is short given standard facts about highly composite numbers. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a361889": {
+   "date": "2026-12-15",
+   "pr": 19200,
+   "evidence": [
+    "https://oeis.org/A361889",
+    "https://arxiv.org/abs/1806.02685"
+   ],
+   "note": "The statement is Peter Bala's conjecture in A361889: with S(r,m) = sum_{k <= m/2} (C(m,k) - C(m,k-1))^r and a(n) = S(5,2n-1)/S(1,2n-1), for all primes p >= 5 and n, r >= 1, a(n p^r) - a(n p^(r-1)) is p^(3r) times an integer. a(n) is taken as an exact rational, and the conclusion asks for an integer multiple of p^(3r), which is at least as strong as the congruence; the proof also establishes integrality (S(1,m) | S(5,m) via a q-binomial cyclotomic factorization). The proof expands the ballot sums with polynomial interpolation of nested sums and proves the supercongruence with Wolstenholme-type p-adic estimates (about 3,300 lines, building on lemmas from other proofs in the repository and the Guo-Lian q-divisibility). No axioms or native_decide. I found no proof of this fifth-power supercongruence in the literature (searches for Bala's conjecture and ballot-number supercongruences). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a395103": {
+   "date": "2026-12-15",
+   "pr": 17751,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A395103",
+    "https://oeis.org/A117360"
+   ],
+   "note": "The statement says there are infinitely many n that are the decimal concatenation of a list of k > 1 primes (repeats allowed) and have exactly k prime factors counted with multiplicity; concatPrimes is the left-to-right decimal concatenation and primeFactorsList.length is Omega(n), so this is exactly the conjecture in A395103. The proof is an explicit infinite construction: blocks of digits built from a fixed list of certified primes (Lucas certificates in the kernel), a prefix chosen among 222, 223, 225, 227, 527, 532, and a suffix built from powers of 5 modulo 16, with a divisibility witness fixing the number of prime factors. No axioms or native_decide. The OEIS entry (2026) lists only the conditional remark that the conjecture follows if A117360 is infinite. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a395721": {
+   "date": "2026-12-15",
+   "pr": 12463,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A395721",
+    "https://oeis.org/A005117"
+   ],
+   "note": "The statement says that for every n >= 1 with the n-th squarefree number m odd, the set of k in [1, m^2) with rad(k) | m and rad(k+1) | m is empty, so a(n) = -1. Definitions match the OEIS name (squarefree numbers indexed from 1, k < m^2, rad = A007947, -1 if no such k). The conjecture is trivially true: one of k, k+1 is even, so 2 divides its radical, which cannot divide the odd m; the Lean proof is exactly this parity argument in a few lines. The statement is faithful to De Vlieger's conjecture as written, so it is a routine confirmation of an easy observation rather than a substantive result. No earlier proof found as of this review; corrections welcome."
+  },
+  "opg-roller-coaster-permutations": {
+   "date": "2026-12-15",
+   "pr": 4297,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/roller_coaster_permutations",
+    "https://pesc.coppe.ufrj.br/uploadfile/publicacao/3043.pdf",
+    "https://github.com/mikesellitto/roller-coaster-odd-sum"
+   ],
+   "note": "The Open Problem Garden page states Ahmed and Snevily's conjecture that the number of roller coaster permutations of length 2k is 4 and of length 2k+1 is 2^j for some j <= k+1. The Lean statement encodes RC(n) as the permutations maximizing the alternating sum of i+d over subsequences (with i+d expressed as 1 plus the number of turning points) and asserts exactly those two counting claims, which matches the source. The proof is a long structural argument (about 12,800 lines) via sign-array optimization and alternation, with no loophole constructs. The OPG page still lists the problem as open; the Ramos thesis studies the problem without proving the count; the 2026 GitHub repository by Sellitto disproves only the separate Odd Sum conjecture and reports |RC(17)| = 128, consistent with this result, and says it does not address the counting conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a110073": {
+   "date": "2026-12-15",
+   "pr": 22392,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A110073",
+    "https://oeis.org/A110073/b110073.txt"
+   ],
+   "note": "A110073 lists n with sigma(n) = 2n - phi(phi(n)); the entry conjectures that every term greater than 76 has the form 80p + 10 with p and 8p + 1 prime. The Lean statement says exactly this (with integer subtraction in the defining equation), and the PR disproves it. The counterexample is n = 4 * 475859 * 1712150619380417 = 3258969126350983412812: the proof certifies both large factors prime with Pocklington certificates, computes sigma(n) = 7 (q+1)(P+1) and phi(phi(n)) = 128 (p-1)(q1-1)(r-1) by multiplicativity, checks the equation, and notes that n is divisible by 4, so it is not 80p + 10. I rechecked with sympy that sigma(n) = 2n - phi(phi(n)) and n = 12 (mod 80). This refutes the entry's conjecture as stated. The Greathouse b-file (terms up to 1.19 * 10^8) has no exception, and I found no earlier counterexample. This is a finite certificate, hence routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a176477": {
+   "date": "2026-12-15",
+   "pr": 25652,
+   "evidence": [
+    "https://oeis.org/A176477",
+    "https://arxiv.org/abs/0911.5665",
+    "http://maths.nju.edu.cn/~zwsun/SunConj.pdf",
+    "https://github.com/google-deepmind/formal-conjectures/blob/main/FormalConjectures/OEIS/176477.lean"
+   ],
+   "note": "The statement defines a(n) by the recurrence in the entry's name (a(1) = 2, (2n+1)^3 a(n) = 32 n^3 a(n-1) + (21n^3+22n^2+8n+1) C(2n-1,n)^4, in the rationals) and asserts Sun's three conjectures from the entry: (1) every a(n), n >= 1, is a positive integer; (2) a(n) is odd exactly when n = 2^k with k >= 1; (3) for every prime p > 5, Sum_{k=0..p-1} (21k^3+22k^2+8k+1) C(2k,k)^7 / 256^k == p^3 (mod p^8), stated in the integers after multiplying by the unit 256^(p-1). This matches the entry and Conjecture 32 of Sun's 2019 conjecture list (where the n = 1 case of part (i) is the mod p^8 congruence). Guillera's pi^4/8 series identity is not stated, as the docstring says. The proof (about 6,100 lines, no axioms, sorry or native_decide) derives the integrality and parity from an even-index sum formula and Andrews' multiseries transformation, and proves the mod p^8 supercongruence via Dougall's terminating 7F6 evaluation, a fourth-root deformation and harmonic-sum cancellations. Prior work: parts (1) and (2) were already proved in Lean before this PR (Epoch Research LeanOpenProblems run, referenced in the proof; marked solved in google-deepmind/formal-conjectures OEIS/176477.lean, 'Proved in the OEIS Open project', arXiv:2608.11941). Part (3), the mod p^8 supercongruence, was not covered there, still appears as open in Sun's 2019 list, and I found no proof of it in arXiv/web searches; the new content of this PR is part (3). No earlier proof of part (3) found as of this review; corrections welcome."
+  },
+  "oeis-a230497": {
+   "date": "2026-12-15",
+   "pr": 7283,
+   "evidence": [
+    "https://oeis.org/A230497",
+    "https://arxiv.org/abs/2312.06981",
+    "https://arxiv.org/abs/2106.12218"
+   ],
+   "note": "The entry's conjecture is that a(n) > 0 for all n >= 2, where a(n) is the least odd evil k (even binary digit sum) such that k^2, ..., k^n are all odious (odd binary digit sum), and a(n) = 0 if there is none. The Lean statement asserts exactly that, for every n >= 2, there is an odd k with an even number of 1s in binary such that k^i has an odd number of 1s for every 2 <= i <= n; evil and odious are defined by the parity of the count of 1 digits in Nat.digits 2, as in A001969/A000069. The proof (no axioms, sorry or native_decide) proves a stronger general theorem: for every n and every prescribed parity pattern there is an odd integer whose powers x^1, ..., x^n have exactly those binary digit-sum parities. It builds x inductively by adding two widely spaced 1 bits, uses a packing lemma for the binary weight of sums of non-overlapping blocks, and shows two placements of the new bit agree on lower powers but differ at degree r. I searched OEIS (A230495, A230496), arXiv and the web for results on joint Thue-Morse values along t(n), t(n^2), ..., t(n^k) (Drmota-Mauduit-Rivat on squares, Coons-Tachiya arXiv:2312.06981 on linear independence) and found no earlier proof that every pattern, or this one, occurs. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a237598": {
+   "date": "2026-12-15",
+   "pr": 25122,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A237598",
+    "https://arxiv.org/abs/1402.6641"
+   ],
+   "note": "The entry states two conjectures of Zhi-Wei Sun: (i) a(n) > 0 for all n > 0 (some 0 < k < prime(n) has pi(kn) a square) and (ii) for each n > 9 there is a positive k < prime(n)/2 with pi(kn) triangular; Remark 2.4 of Sun's arXiv:1402.6641 states (ii) in the same form. The Lean statement is the conjunction of (i) and (ii) with these exact ranges (prime(1) = 2, 2k < prime(n), triangular numbers t(t+1)/2), and the PR disproves it by refuting (ii) at n = 1471: prime(1471) = 12301, and no k with 2k < 12301 makes pi(1471 k) triangular. The proof certifies the relevant prime counts with a sieve bitmask and splits k <= 6150 into chunks. I recomputed independently (sympy and a separate sieve) that n = 1471 has no such k and that it is the least counterexample in 10 <= n <= 1471. This settles part (ii) negatively; part (i) remains open and is not settled by this proof. Finite check, hence routine. No earlier counterexample found as of this review; corrections welcome."
+  },
+  "oeis-a271051": {
+   "date": "2026-12-15",
+   "pr": 27866,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A271051",
+    "https://arxiv.org/abs/1503.01168"
+   ],
+   "note": "A271051 counts the ON cells at stage n of 2D 5-neighbour 'Rule 253' from a single ON cell. The Lean definition runs the two-dimensional outer totalistic automaton on the 5-cell von Neumann neighbourhood on Z^2 from a single ON cell (the new state is bit c + 2s of the Wolfram code, where c is the cell's state and s the number of ON neighbours) and counts ON cells in the square [-t, t]^2, the convention of Price's program. I re-simulated the rule independently and the derived sequence matches the entry's data. The statement is the conjunction of all four of Colin Barker's 2017 conjectures: the g.f. (1+8x+x^2+20x^3+4x^4+8x^5-15x^6-4x^7+9x^8)/((1-x)^3(1+x)^3) as a power-series identity, a(n) = 13 for even n > 2, a(n) = 4(n^2+n-1) for odd n > 2, and a(n) = 3a(n-2) - 3a(n-4) + a(n-6) for n > 8. My simulation confirms the formulas for n <= 60. The proof is a short structural induction on the automaton's evolution (one explicit pattern per parity, about 15-18 KB), so this is routine. I found no earlier proof of Barker's or Wu's formulas for this rule (Sloane's arXiv:1503.01168 and the odd-rule CA paper arXiv:1503.04249 treat other rules). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a271053": {
+   "date": "2026-12-15",
+   "pr": 27871,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A271053",
+    "https://arxiv.org/abs/1503.01168"
+   ],
+   "note": "A271053 is the first differences c(n+1) - c(n) of the Rule 253 ON-cell counts (A271051). The Lean definition runs the two-dimensional outer totalistic automaton on the 5-cell von Neumann neighbourhood on Z^2 from a single ON cell (the new state is bit c + 2s of the Wolfram code, where c is the cell's state and s the number of ON neighbours) and counts ON cells in the square [-t, t]^2, the convention of Price's program. I re-simulated the rule independently and the derived sequence matches the entry's data. The statement is the conjunction of all four of Barker's 2017 conjectures: the g.f. (7+3x+22x^2+3x^3+7x^4-15x^5-4x^6+9x^7)/((1-x)^2(1+x)^3), a(n) = 4n^2+12n-9 for even n > 2, a(n) = -4n^2-4n+17 for odd n > 2, and the order-5 recurrence for n > 7. My simulation confirms the closed forms for n < 60. The proof is a short structural induction on the automaton's evolution (one explicit pattern per parity, about 15-18 KB), so this is routine. I found no earlier proof of Barker's or Wu's formulas for this rule (Sloane's arXiv:1503.01168 and the odd-rule CA paper arXiv:1503.04249 treat other rules). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a271093": {
+   "date": "2026-12-15",
+   "pr": 27884,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A271093",
+    "https://arxiv.org/abs/1503.01168"
+   ],
+   "note": "A271093 is the partial sums of the ON-cell counts of 2D 5-neighbour 'Rule 275'. The Lean definition runs the two-dimensional outer totalistic automaton on the 5-cell von Neumann neighbourhood on Z^2 from a single ON cell (the new state is bit c + 2s of the Wolfram code, where c is the cell's state and s the number of ON neighbours) and counts ON cells in the square [-t, t]^2, the convention of Price's program. I re-simulated the rule independently and the derived sequence matches the entry's data. The statement is the conjunction of all five of Barker's 2016 conjectures: the combined closed form, the even and odd cubic formulas for n > 0, the order-7 recurrence for n > 7, and the g.f. (1+5x+2x^2+25x^3-7x^4+7x^5+4x^6-5x^7)/((1-x)^4(1+x)^3). My simulation confirms the parity formulas for 1 <= n <= 60. The proof is a short structural induction on the automaton's evolution (one explicit pattern per parity, about 15-18 KB), so this is routine. I found no earlier proof of Barker's or Wu's formulas for this rule (Sloane's arXiv:1503.01168 and the odd-rule CA paper arXiv:1503.04249 treat other rules). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a271094": {
+   "date": "2026-12-15",
+   "pr": 27889,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A271094",
+    "https://arxiv.org/abs/1503.01168"
+   ],
+   "note": "A271094 is the first differences of the Rule 275 ON-cell counts. The Lean definition runs the two-dimensional outer totalistic automaton on the 5-cell von Neumann neighbourhood on Z^2 from a single ON cell (the new state is bit c + 2s of the Wolfram code, where c is the cell's state and s the number of ON neighbours) and counts ON cells in the square [-t, t]^2, the convention of Price's program. I re-simulated the rule independently and the derived sequence matches the entry's data. The statement is the conjunction of all five of Barker's 2016 conjectures: the combined closed form and the even and odd quadratic formulas for n > 1, the order-5 recurrence for n > 6, and the g.f. (4+4x+27x^2-8x^3+6x^4+4x^5-5x^6)/((1-x)^2(1+x)^3). My simulation confirms the parity formulas for 2 <= n < 60. The proof is a short structural induction on the automaton's evolution (one explicit pattern per parity, about 15-18 KB), so this is routine. I found no earlier proof of Barker's or Wu's formulas for this rule (Sloane's arXiv:1503.01168 and the odd-rule CA paper arXiv:1503.04249 treat other rules). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a272009": {
+   "date": "2026-12-15",
+   "pr": 27892,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A272009",
+    "https://arxiv.org/abs/1503.01168"
+   ],
+   "note": "A272009 is the partial sums of the ON-cell counts of 2D 5-neighbour 'Rule 413'. The Lean definition runs the two-dimensional outer totalistic automaton on the 5-cell von Neumann neighbourhood on Z^2 from a single ON cell (the new state is bit c + 2s of the Wolfram code, where c is the cell's state and s the number of ON neighbours) and counts ON cells in the square [-t, t]^2, the convention of Price's program. I re-simulated the rule independently and the derived sequence matches the entry's data. The statement is the conjunction of both of Chai Wah Wu's 2025 conjectures: the order-7 recurrence for n > 6 and the g.f. (4x^6-7x^4+24x^3+2x^2+8x+1)/((x-1)^4(x+1)^3) as a power-series identity. My simulation confirms the recurrence for 7 <= n <= 60. The proof is a short structural induction on the automaton's evolution (one explicit pattern per parity, about 15-18 KB), so this is routine. I found no earlier proof of Barker's or Wu's formulas for this rule (Sloane's arXiv:1503.01168 and the odd-rule CA paper arXiv:1503.04249 treat other rules). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a343397": {
+   "date": "2026-12-15",
+   "pr": 13894,
+   "evidence": [
+    "https://oeis.org/A343397",
+    "https://arxiv.org/abs/1504.01608"
+   ],
+   "note": "Sun's conjecture in the entry is that every n > 1 can be written as 2^x + floor(y^2/3) + floor(z^2/4) with x, y, z positive integers (verified to 10^10 by Resta). The Lean statement says exactly that, with natural-number division for the floors and positivity of x, y, z as in the definition. The PR disproves it with n = 286592700022252527: for each x with 2^x <= n, splitting y mod 3 and z mod 2 shows that one of s, 3s+1, 4s+1, 12s+7 (s = n - 2^x) must be of the form a^2 + 3b^2, and each such value is excluded by a divisor F == 2 (mod 3) coprime to its cofactor (primes == 2 mod 3 divide a^2 + 3b^2 to an even power). The counterexample is far beyond the 10^10 verification range, so it refutes the conjecture as stated. I found no earlier counterexample (the related A343400 with 3^x has known zeros, but not this entry). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a352275": {
+   "date": "2026-12-15",
+   "pr": 23872,
+   "evidence": [
+    "https://oeis.org/A352275",
+    "https://oeis.org/A333093",
+    "https://arxiv.org/abs/1111.3057"
+   ],
+   "note": "The statement defines a(0) = 1 and a(n) = Sum_{k=0..2n} n/(n+2k) C(n+2k,k) in the rationals, exactly the entry's name, and asserts that a(n p^r) - a(n p^(r-1)) is p^(3r) times an integer for every prime p >= 5 and all n, r >= 1. This is Peter Bala's conjecture in the entry, word for word (the case m = 2 of his family u_m; the general-m family is a separate conjecture not claimed here). The proof (about 2,200 lines, no axioms, sorry or native_decide) rewrites a(n) as the coefficient [u^(2n)] of ((1-u^2)/(1+u+u^2)) (1+u)^(5n), expands (1+u)^(5N) = (1+u^p+p g(u))^(5N0) and shows that the m = 1, 2 terms vanish by an anti-palindromic symmetry and that the m >= 3 terms are divisible by p^(3r). I searched the entry, the companion entries A333093 and A352276 (no 'proved' comment) and arXiv/the web for proofs of this supercongruence and found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a352276": {
+   "date": "2026-12-15",
+   "pr": 23880,
+   "evidence": [
+    "https://oeis.org/A352276",
+    "https://oeis.org/A333093",
+    "https://arxiv.org/abs/1111.3057"
+   ],
+   "note": "The statement defines a(0) = 1 and a(n) = Sum_{k=0..3n} n/(n+2k) C(n+2k,k) in the rationals, exactly the entry's name, and asserts that a(n p^r) - a(n p^(r-1)) is p^(3r) times an integer for every prime p >= 5 and all n, r >= 1. This is Peter Bala's conjecture in the entry (the case m = 3 of his family u_m; the general-m conjecture is not claimed). The proof (about 1,100 lines, no axioms, sorry or native_decide) adapts the A352275 method: a coefficient extraction from a power series with a period-three factor, a binomial expansion at the prime scale, antisymmetric pairing and falling-factorial divisibility. I searched the entry, A333093 and A352275, and arXiv/the web for a proof of this supercongruence and found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a361884": {
+   "date": "2026-12-15",
+   "pr": 24007,
+   "evidence": [
+    "https://oeis.org/A361884"
+   ],
+   "note": "The statement defines a(n) = (1/n) Sum_{k=0..n} (-1)^(n+k) (n+2k) C(n+k-1,k)^3 in the rationals (a(1..6) = 2, 66, 2540, 110530, 5197752, 257490156 as in the entry) and asserts that a(n p^r) - a(n p^(r-1)) is p^(3r) times an integer for every prime p >= 5 and all n, r >= 1. This is exactly Peter Bala's conjecture in the entry; the entry's weaker 'may satisfy' remark about the families b_m, c_m for m >= 3 is not claimed. The proof (about 1,400 lines, no axioms, sorry or native_decide) builds on previously checked Kazandzidis/Jacobsthal-type binomial scaling lemmas and inverse-square sum cancellations, with credited reuse from earlier formalizations, and assembles a signed prime-power tower for this cubic weighted sum. I searched the entry and arXiv/the web for a proof of this supercongruence and found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a361886": {
+   "date": "2026-12-15",
+   "pr": 24025,
+   "evidence": [
+    "https://oeis.org/A361886"
+   ],
+   "note": "The statement defines a(n) = (1/n) Sum_{k=0..2n} (-1)^k (n+2k) C(n+k-1,k)^3 in the rationals (a(1..6) as in the entry) and asserts that a(n p^r) - a(n p^(r-1)) is p^(3r) times an integer for every prime p >= 5 and all n, r >= 1. This is exactly Peter Bala's conjecture in the entry; the 'may satisfy' remark about the families b_m, c_m for m >= 3 is not claimed. The proof (about 1,370 lines, no axioms, sorry or native_decide) uses the same machinery as the A361884 proof (binomial scaling at prime powers, inverse-square cancellations, signed block pairing) adapted to the range k <= 2n. I searched the entry and arXiv/the web for a proof of this supercongruence and found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a363983": {
+   "date": "2026-12-15",
+   "pr": 24108,
+   "evidence": [
+    "https://oeis.org/A363983",
+    "https://mathworld.wolfram.com/StrehlIdentities.html"
+   ],
+   "note": "The statement defines a(n) = Sum_{k=floor((n+1)/2)..n} (-1)^(n+k) C(n,k) C(n+k-1,k) C(2k,n) in the integers (a(0..5) = 1, 2, 14, 128, 1310, 14252 as in the entry) and asserts that p^(3r) divides a(n p^r) - a(n p^(r-1)) for every prime p >= 5 and all n, r >= 1. This is exactly Peter Bala's conjecture in the entry (the Franel-type supercongruence for this modified Strehl sum). The proof (about 2,600 lines, no axioms, sorry or native_decide) uses Kazandzidis congruences for terms with p | k, gets p^(2r) from two binomial factors for the other terms and the remaining p^r from cancellation of inverse-square sums over half blocks, with credited reuse of earlier checked lemmas. I searched the entry and arXiv/the web for a proof of this supercongruence and found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a372211": {
+   "date": "2026-12-15",
+   "pr": 25791,
+   "evidence": [
+    "https://oeis.org/A372211",
+    "https://oeis.org/A372212"
+   ],
+   "note": "The statement defines f(x) = (1-x^5)^5 / ((1-x^2)^2 (1-x^3)^3) as a rational power series and a(n) = [x^n] f(x)^n (a(0..9) as in the entry), and asserts Bala's conjecture that a(n p^r) - a(n p^(r-1)) is p^(3r) times an integer for every prime p >= 5 and all n, r >= 1. This is exactly the entry's conjecture for this sequence; the entry's further 'may satisfy' generalizations (u(r,s;n), general a, b, m) are not claimed. The proof (about 2,400 lines, no axioms, sorry or native_decide) works with the Frobenius quotient F^p / F(x^p) written as exp(pZ), expands [x^M] of the powers, and treats the prime p = a + b = 5 separately by reducing to congruences between inverse-square sums in ZMod(5^e), with a bridge to p-adic norms. I searched the entry, the companion entries (A372212, A351858) and arXiv/the web for a proof of these supercongruences for [x^n] f(x)^n with this f and found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "OeisA179524.conjecture2": {
+   "date": "2026-12-15",
+   "pr": 28340,
+   "evidence": [
+    "https://oeis.org/A179524",
+    "https://arxiv.org/abs/0911.5665",
+    "https://zenodo.org/records/25018657"
+   ],
+   "note": "OEIS A179524 records Zhi-Wei Sun's 2010 conjecture: if p is a prime with p ≡ 3, 7 (mod 20) and 2p = x^2+5y^2 with integers x, y, then sum_{k=0}^{p-1} a(k) ≡ 2x^2 - 2p (mod p^2), where a(n) = sum_k (-4)^k C(n,k)^2 C(n-k,k)^2. The upstream Formal Conjectures statement (OeisA179524.conjecture2) defines a(n) exactly so over Z and states the congruence modulo p^2 under exactly these hypotheses, so it is faithful. The 366 KB proof is a genuine CM/modular-forms argument. It reduces the sum to a truncated 3F2/2F1-type polynomial at -1/4 and works with Gamma_0(2) forms, Hecke branches and Fricke-twisted CM endomorphisms at tau_0 = (1+i sqrt 5)/2 to evaluate it modulo p^2; I found no sorry, axiom or native_decide. Novelty: the OEIS entry still lists it as a conjecture. A Zenodo preprint by Yi Yu (v2 dated 9 Dec 2026, after this merge) gives a hand-checkable proof and itself says Lean proofs had been published earlier by Left to Solve and by others ('Palomar', 'Formal Conjectures'). I could not find or date a Palomar proof, and the upstream file still marks the conjecture open. No pre-2026 literature proof was found. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-121687": {
+   "date": "2026-12-15",
+   "pr": 18473,
+   "evidence": [
+    "https://mathoverflow.net/questions/121687",
+    "https://math.stackexchange.com/questions/292922"
+   ],
+   "note": "The MathOverflow question (also asked on Math.SE, both with no answers) defines, for n >= 3, f(x) = ((1/n) sum x_k^n)^(2n-2) - prod_k (x_k^(2n-2) + (prod_{j != k} x_j)^2)/2 and g(y) = f(y_1, y_1+y_2, ..., y_1+...+y_n). It conjectures (1) g is increasing on (0,inf)^n and (2) all coefficients of g are nonnegative, noting that (2) is the stronger claim. The Lean statement states (2) for every n >= 3: g is built as an MvPolynomial over Q with x_k = sum_{i <= k} X_i, and every coefficient is >= 0. That is exactly the stronger conjecture, and it implies (1). The 513 KB proof works coefficientwise: a subset expansion of the product, a dimension-three argument, top-block gain identities and rounding inequalities for general n. Finite arithmetic certificates cover the remaining grid of cases (n up to 37 in the finite-grid part). I found no sorry, axiom or native_decide, and OMA.solution is checked against the statement's type. Neither the MO nor the Math.SE question has an answer, and a web search found no proof. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-147075": {
+   "date": "2026-12-15",
+   "pr": 29617,
+   "evidence": [
+    "https://mathoverflow.net/questions/147075"
+   ],
+   "note": "The MathOverflow question asks whether there is an absolutely continuous f with |f(x+d)+f(x-d)-2f(x)| <= const*|d|/log(1/|d|) for |d| < 1 that is not C^1; it has no answer. The Lean statement asks for f : R -> R that is absolutely continuous on the whole line (one modulus for all finite disjoint families, which is the standard and if anything stronger notion), a constant C > 0 with the second-difference bound for all x and 0 < |h| < 1, and f not C^1. That is the question with a positive answer. The proof builds a dyadic sum of rescaled bounded profiles x/(1+|x|) with weights 1/k. It proves absolute continuity and the bound 64|h|/log(1/|h|) by splitting the sum at the scale of h. The slopes at 0 form the harmonic series, so f is not even differentiable at 0, hence not C^1. I found no sorry, axiom or native_decide. This mirrors the classical lacunary-series picture in Zygmund-type smoothness classes, where the modulus t/log(1/t) fails the Dini condition that would force C^1. I found no published or MO answer to this specific question. Routine: a short standard construction. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-368139": {
+   "date": "2026-12-15",
+   "pr": 16768,
+   "evidence": [
+    "https://mathoverflow.net/questions/368139",
+    "https://oeis.org/A335976"
+   ],
+   "note": "The MathOverflow question conjectures that there are infinitely many t such that F_(6t) is a nontotient and asks for a proof or disproof. Its only answer extends OEIS A335976 numerically and says a rigorous proof may be hard. The Lean statement asserts that the set of t such that no m > 0 has phi(m) = F_(6t) is infinite. That is exactly the conjecture: the positivity of m follows the usual definition, and including t = 0 (F_0 = 0) does not affect infinitude. The proof shows that F_(6*81^k) is a nontotient for every k >= 1. It uses that 2 divides F_(6*81^k) exactly 3 times, a residue condition modulo 15, and Fibonacci rank-of-apparition arguments in F_q (Frobenius acting on sqrt 5) to restrict the residues of the prime factors. Any totient preimage would need a partition of the odd part into p-1 factors that these residues rule out. This is consistent with the data (81 and 243 are listed in A335976). I found no sorry, axiom or native_decide. The OEIS entry and the MO thread contain no proof, and searches (Luca's work on totients of Fibonacci numbers and related papers) found none. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a076043": {
+   "date": "2026-12-15",
+   "pr": 16608,
+   "evidence": [
+    "https://oeis.org/A076043"
+   ],
+   "note": "OEIS A076043 conjectures that every squarefree number greater than 1 occurs in the greedy sequence a(1)=2, a(n) = least unused squarefree m > 1 with a(n-1)+m a perfect square. The Lean statement asserts that there is a function a with a(1)=2 that, for every n >= 1, takes as a(n+1) an eligible value (squarefree, greater than 1, not among a(1..n), sum with a(n) a square) and the least such value, and that every squarefree m > 1 equals some a(n) with n >= 1. This determines the sequence uniquely, includes the existence of each greedy step, and the surjectivity conclusion is exactly the conjecture; the index shift against the %O field is harmless. The proof (about 150 KB) is a genuine analytic-combinatorial argument: sieve estimates for squarefree values in square-sum neighbourhoods give existence of the walk, then a density comparison between visited and missed vertices across scales yields a contradiction if any squarefree number were missed. I found no sorry, axiom, native_decide or redefinition. It credits an earlier partial proof posted on this site, not an outside source. The OEIS entry still lists only the conjecture with no proof reference, and a web search found no published proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a081391": {
+   "date": "2026-12-15",
+   "pr": 7630,
+   "evidence": [
+    "https://oeis.org/A081391",
+    "https://dms.umontreal.ca/~andrew/PDF/ramare.pdf",
+    "https://oeis.org/A304916"
+   ],
+   "note": "OEIS A081391 lists k such that C(2k,k) has exactly one prime whose exponent exceeds one; Jon E. Schoenfield conjectured there are no terms after 786. The Lean statement defines IsTerm k as 'the set of primes p with p^2 | C(2k,k) has exactly one element' and states that every term is at most 786, which is exactly the conjecture; the docstring reports that this reading reproduces the 25 listed terms. Prior work: Granville and Ramaré (Mathematika 1996), Theorem 1*, show that C(2n,n) is divisible by the square of a prime >= sqrt(n/5) for n >= 2082. Combined with 4 | C(2n,n) when n is not a power of 2, that already settles all such n >= 2082. It does not settle n = 2^k with k large (there 2 divides C(2n,n) exactly once, and two odd square prime divisors are needed), nor the range 787..2081 by itself. The 400 KB proof covers 786 < n < 2^1617 by interval certificates of persistent carries, and n >= 2^1617 by a two-frequency exponential-sum argument. That argument is a formalised, self-contained Granville-Ramaré-type bound, credited to the A304916 proof on this site, and yields two distinct primes with square exponent. I checked that granville_ramare_exp_sum_bound and the cutoff lemma are proved theorems, not axioms, and found no sorry, axiom or native_decide. The OEIS entry still lists the conjecture, and searches found no proof of the two-prime statement. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a117339": {
+   "date": "2026-12-15",
+   "pr": 29615,
+   "evidence": [
+    "https://oeis.org/A117339",
+    "https://www.mathstat.dal.ca/FQ/Papers1/48-4/Back_Caragiu.pdf",
+    "https://arxiv.org/abs/1207.5099"
+   ],
+   "note": "OEIS A117339 conjectures that the sequence a(n) = a(n-1)+a(n-2), with a composite sum divided once by its largest prime factor, ends in a cycle for any positive a(1), a(2). The Lean statement defines exactly this recurrence (prime sums kept, composite sums divided by the last entry of the sorted prime factor list, i.e. the largest prime factor; positive seeds keep every sum >= 2). It asserts that for all positive seeds the sequence is eventually periodic with positive period. This matches the conjecture and the worked examples (for instance 1,1,2,3,5,4,3,7,2,3). The 348 KB proof is a substantial argument: it proves inside the file a finiteness theorem for 3-term S-unit equations a*x + b*y = c*z with bounded gcd, via a cube decomposition and an explicit logarithmic gap argument. With a 192-state automaton and a Lyapunov/potential contraction, it shows a non-periodic orbit would have to escape, then rules that out. I scanned for sorry, axiom, native_decide, admit and custom elaborators and found none. The OEIS entry gives only numerical checks. The literature found treats different rules (Back-Caragiu's greatest-prime-factor Fibonacci sequences, Conway's subprime Fibonacci), and none proves this conjecture. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a248030": {
+   "date": "2026-12-15",
+   "pr": 28386,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A248030",
+    "https://oeis.org/A248030/b248030.txt"
+   ],
+   "note": "Zhi-Wei Sun's conjecture in OEIS A248030 is that a(n) < 2n for every n > 2, where a(n) is the least m > 0 with (m+n) | sigma(m) phi(n). The Lean statement says that for every n > 2 some m with 0 < m < 2n satisfies the divisibility. This is equivalent to the conjecture, and a failure of either existence or the bound refutes it. The disproof exhibits n = 488603, a prime with phi(n) = 2*244301. It shows that no m < 2n works: apart from four m sharing the factor 244301, divisibility would force (m+n) | 2 sigma(m). That is excluded by a linear-equation argument for m with a large simple prime factor and by enumeration otherwise. I checked independently in Python that no m in [1, 977205] satisfies (m+488603) | sigma(m)*488602, and in fact none up to 1177207, so the counterexample refutes the original claim, not an over-strong version. I found no sorry, axiom or native_decide. The OEIS entry only reports searches (Derek Orr found no further n with a(n) > n below 10^5), and the value 488603 does not appear in connection with A248030 in OEIS or a web search. Routine as a finite counterexample check. No earlier disproof found as of this review; corrections welcome."
+  },
+  "oeis-a248124": {
+   "date": "2026-12-15",
+   "pr": 28250,
+   "evidence": [
+    "https://oeis.org/A248124",
+    "https://oeis.org/A248124/b248124.txt"
+   ],
+   "note": "Zhi-Wei Sun's conjecture in OEIS A248124 is that for every n > 3 there is a positive integer m coprime to n with (m+n) | (C(m)+C(n)), where C(k) is the k-th Catalan number. The Lean statement says exactly this with Mathlib's catalan, for all n > 3. The proof does the cases n <= 23 and 24 <= n <= 1860 by explicit witnesses. For n >= 1861 it picks two primes p, q in intervals of ratio 15/13, obtained from Chebyshev theta-function bounds proved in the file. It then uses Legendre/Kummer-type p-adic valuation arguments on Catalan numbers to build a witness from them. I found no sorry, axiom or native_decide. The OEIS entry still lists only the conjecture, and a literature search found related Sun divisibility results proved by Guo and others but nothing about this existence statement. Not routine: it needs a prime-gap estimate and a nontrivial valuation argument. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a250065": {
+   "date": "2026-12-15",
+   "pr": 28735,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A250065"
+   ],
+   "note": "OEIS A250065 counts length-12 arrays over 0..n with no window of seven consecutive terms in which the maximum of some two terms equals the minimum of the remaining five. Colin Barker conjectured the g.f. x*(21 + 12011x + ... + 8616x^10)/(1-x)^13 and the order-13 binomial recurrence for n > 13. The Lean definition counts arrays Fin 12 -> Fin (n+1) such that for every window and every pair i != j, max(w_i, w_j) differs from the minimum of the other five. I re-implemented this reading independently (transfer-matrix count in Python) and it reproduces the listed terms 21, 12284, 915064, 22838540 for n = 1..4. The theorem states the g.f. multiplied through by (1-x)^13, with a(0) set to 0 since the offset is 1, together with the recurrence for n > 13, exactly as in the entry. The proof rewrites the window condition via threshold counts and expresses a(n) as a combination of C(n+1,k), k <= 12, via chains of threshold masks with a certified finite DP over 687 bad states. A vanishing 13th difference then gives both claims; no sorry, axiom or native_decide. The entry still lists these as conjectures (Hardin's polynomial is marked empirical), and I found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a265402": {
+   "date": "2026-12-15",
+   "pr": 14319,
+   "evidence": [
+    "https://oeis.org/A265402",
+    "https://oeis.org/A265388",
+    "https://arxiv.org/abs/1510.06696",
+    "https://arxiv.org/abs/2606.20940"
+   ],
+   "note": "Chai Wah Wu's conjecture (OEIS A265402, Oct 28 2026) is that gcd_{k=1..n-1} C(2n,2k) = n if and only if n is prime and 2n-1 is not a prime power. The Lean statement says exactly this for all n > 0, with the gcd as Finset.gcd over Icc 1 (n-1) and Mathlib's IsPrimePow (primes count as prime powers). The n = 1 edge case (empty gcd = 0) is false on both sides, matching the entry where 1 is not a term. The proof shows the gcd is divisible by the prime q when 2n-1 = q^e, and equals p for a prime p with 2p-1 not a prime power (Lucas). For composite n, it uses Kummer to show n dividing all C(2n,2k) forces 2n = p + p^s (s >= 2) for every prime p | n. A two-prime case analysis and a CRT/size argument for three or more prime factors then show 2n-1 must be a prime power (n = 15 is the instance where this happens). I found no sorry, axiom or native_decide. McTague (2015) and Wu (2026) give the prime-by-prime description of the gcd, but the fixed-point characterisation is stated there and in OEIS only as a conjecture, and I found no proof elsewhere. Not routine: the composite case needs a real exponential-Diophantine argument. Note: the PR number is inferred upstream (the proof credits donor PRs with higher numbers); please verify it. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270455": {
+   "date": "2026-12-15",
+   "pr": 29833,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270455",
+    "https://oeis.org/A270455/b270455.txt"
+   ],
+   "note": "OEIS A270455 is the partial-sum sequence for Rule 163 (offset 0), and Colin Barker conjectured a(n) = (3(3+(-1)^n)+(22-6(-1)^n)n-6(-4+(-1)^n)n^2+8n^3)/12 for all n, the even and odd forms, an order-7 recurrence for n > 6, and the g.f. (1+5x+6x^2+18x^3+x^4+x^5)/((1-x)^4(1+x)^3). The Lean theorem states all five claims with the same ranges (all n for the closed forms) for a(n) = sum_{k<=n} onCount 163 k. The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is byte-identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof determines the explicit pattern at each stage (finite core on a uniform background, with small-box checks by decide) and sums the counts; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270936": {
+   "date": "2026-12-15",
+   "pr": 29986,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270936",
+    "https://oeis.org/A270936/b270936.txt"
+   ],
+   "note": "OEIS A270936 is the partial-sum sequence for Rule 221 (offset 0), and Colin Barker conjectured the closed form with its even/odd versions for n > 1, an order-7 recurrence for n > 8, and the g.f. (1+8x+x^2+20x^3+8x^5-7x^6-4x^7+5x^8)/((1-x)^4(1+x)^3). The Lean theorem states all five claims with the same ranges and coefficients for a(n) = sum_{k<=n} onCount 221 k. The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is byte-identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof determines the explicit pattern at each stage (finite core on a uniform background, with small-box checks by decide) and sums the counts; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270937": {
+   "date": "2026-12-15",
+   "pr": 29834,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270937",
+    "https://oeis.org/A270937/b270937.txt"
+   ],
+   "note": "OEIS A270937 is the first-difference sequence for Rule 221, a(n) = c(n+1) - c(n) with offset 0, and Colin Barker conjectured a(n) = 4-9(-1)^n+(4+8(-1)^n)n+4(-1)^n n^2 with its even/odd forms for n > 2, an order-5 recurrence for n > 7, and the g.f. (7+3x+22x^2-x^3+7x^4-7x^5-4x^6+5x^7)/((1-x)^2(1+x)^3). The Lean theorem states all five claims with the same ranges for that a(n). The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is byte-identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof determines the explicit pattern at each stage (finite core on a uniform background, with small-box checks by decide) and sums the counts; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273419": {
+   "date": "2026-12-15",
+   "pr": 27915,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273419",
+    "https://oeis.org/A273419/b273419.txt"
+   ],
+   "note": "The Lean statement defines the 5-neighbour outer totalistic automaton with Wolfram code 705 on Z^2 from a single ON cell (new state = bit c + 2s of the code), counts ON cells in the square [-k,k]^2 after k steps, and takes partial sums with offset 0. I re-simulated this definition independently in Python and it reproduces all 129 terms of the OEIS b-file. The theorem is the conjunction of all five Colin Barker conjectures (closed form and the even/odd forms for n > 1, the order-5 recurrence for n > 6, and the generating function), transcribed with the same ranges and coefficients. The proof determines the eventual periodic structure of the pattern (a finite core plus straight growth, checked by decide on small boxes) and then sums the counts; no sorry, axiom or native_decide. The OEIS entry still lists these as conjectures and a search found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273420": {
+   "date": "2026-12-15",
+   "pr": 27921,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273420",
+    "https://oeis.org/A273420/b273420.txt"
+   ],
+   "note": "The Lean statement uses the same faithful definition of the Rule 705 von Neumann automaton (bit c + 2s of the code, single ON seed, ON cells counted in [-t,t]^2 after t steps) and defines a(n) = c(n+1) - c(n), matching the OEIS first differences with offset 0; my independent Python simulation reproduces all 128 b-file terms. The theorem is the conjunction of all of Colin Barker's conjectures: a(n) = 8+(-1)^n+8n and the even/odd forms for n > 2, a(n) = a(n-1)+a(n-2)-a(n-3) for n > 5, and the generating function (3+14x-3x^3+7x^4-5x^5)/((1-x)^2(1+x)), with the same ranges. The proof establishes the explicit pattern at every step by induction and counts it; no sorry, axiom or native_decide. The entry still marks these as conjectures and a search found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273677": {
+   "date": "2026-12-15",
+   "pr": 27938,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273677",
+    "https://oeis.org/A273677/b273677.txt"
+   ],
+   "note": "OEIS A273677 is the partial-sum sequence for Rule 833 (offset 0), and Colin Barker conjectured a(n) = (2n^3+5n^2+3n+2)/2 for n > 1, a(n) = 4a(n-1)-6a(n-2)+4a(n-3)-a(n-4) for n > 5, and the g.f. (1+x+8x^2-7x^3+4x^4-x^5)/(1-x)^4. The Lean theorem states these three claims with the same ranges for a(n) = sum_{k<=n} onCount 833 k. The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is byte-identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof determines the explicit pattern at each stage (finite core on a uniform background, with small-box checks by decide) and sums the counts; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273768": {
+   "date": "2026-12-15",
+   "pr": 27950,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273768",
+    "https://oeis.org/A273768/b273768.txt"
+   ],
+   "note": "OEIS A273768 is the partial-sum sequence for Rule 913 (offset 0), and Colin Barker conjectured a(n) = (4n^3+12n^2+11n-39)/3 for n > 2, a 4-term recurrence for n > 6 and the g.f. (1+x+8x^2+8x^3-16x^4+5x^5+x^6)/(1-x)^4. The Lean theorem states exactly these three claims with the same ranges and coefficients for a(n) = sum_{k<=n} onCount 913 k. The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof pins down the exact pattern at each step (a small fixed core plus regular growth, with finite checks by decide on small boxes) and counts it; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas only as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273769": {
+   "date": "2026-12-15",
+   "pr": 27959,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273769",
+    "https://oeis.org/A273769/b273769.txt"
+   ],
+   "note": "OEIS A273769 is the first-difference sequence for Rule 913, a(n) = c(n+1) - c(n) with offset 0, and Colin Barker conjectured a(n) = 8(1+n) for n > 3, a(n) = 2a(n-1) - a(n-2) for n > 5, and the g.f. (3+7x+8x^2-16x^3+5x^4+x^5)/(1-x)^2. The Lean theorem states exactly these claims with the same ranges for that a(n). The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof pins down the exact pattern at each step (a small fixed core plus regular growth, with finite checks by decide on small boxes) and counts it; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas only as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273831": {
+   "date": "2026-12-15",
+   "pr": 27984,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273831",
+    "https://oeis.org/A273831/b273831.txt"
+   ],
+   "note": "OEIS A273831 counts ON cells at stage n for Rule 961 (offset 0), and Colin Barker conjectured a(n) = (-7-(-1)^n+8n+8n^2)/2 with its even and odd forms for n > 2, the recurrence a(n) = 2a(n-1)-2a(n-3)+a(n-4) for n > 6, and the g.f. (1+2x+13x^2+5x^3-7x^4+3x^5-x^6)/((1-x)^3(1+x)). The Lean theorem states all five claims with the same ranges for a(n) = onCount 961 n. The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof pins down the exact pattern at each step (a small fixed core plus regular growth, with finite checks by decide on small boxes) and counts it; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas only as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273833": {
+   "date": "2026-12-15",
+   "pr": 27988,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273833",
+    "https://oeis.org/A273833/b273833.txt"
+   ],
+   "note": "OEIS A273833 is the partial-sum sequence for Rule 961 (offset 0), and Colin Barker conjectured the closed form with its even and odd versions for n > 1, an order-5 recurrence for n > 6, and the g.f. (1+2x+13x^2+5x^3-7x^4+3x^5-x^6)/((1-x)^4(1+x)). The Lean theorem states all five claims with the same ranges and coefficients for a(n) = sum_{k<=n} onCount 961 k. The automaton definition (5-neighbour outer totalistic rule on Z^2, new state = bit c + 2s of the Wolfram code, single ON seed, ON cells counted in [-t,t]^2 after t steps) is identical to the one used for the other Barker cellular-automaton items, and my independent Python simulation of it reproduces every term of the OEIS b-file for this sequence. The proof pins down the exact pattern at each step (a small fixed core plus regular growth, with finite checks by decide on small boxes) and counts it; I found no sorry, axiom or native_decide. The OEIS entry still lists these formulas only as conjectures, and a web search found no earlier proof for this rule. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a297293": {
+   "date": "2026-12-15",
+   "pr": 30022,
+   "evidence": [
+    "https://oeis.org/A297293",
+    "https://oeis.org/A297293/b297293.txt",
+    "https://oeis.org/A297292"
+   ],
+   "note": "Kimberling's system in OEIS A297293 is: a(n) = least positive integer not yet placed, b(n) = least new integer >= a(n)+2, c(n) = a(n)+b(n)-2. The entry conjectures 0 <= 5n+4-2a(n) <= 5, 0 <= 5n+8-2b(n) <= 4 and 0 <= c(n)-5n <= 4 for all n >= 0. The Lean statement implements the same greedy construction step by step (a placed before b is chosen, then c inserted) and states all three two-sided bounds for every n. My Python re-implementation of the definition reproduces all 1001 b-file terms of c, and the bounds hold numerically up to n = 20000. The proof groups steps into blocks of two and shows that only 16 local configurations occur. Their offsets are tabulated and checked by decide, and two finite relations are shown to be inherited, giving the bounds by induction over blocks. I found no sorry, axiom or native_decide. The proof is copied from the site's merged proof of the identical conjectures stated in sibling entry A297292 (same system), so these two items share one result and the owner may wish to count them once. No outside proof was found; the OEIS entries list only the conjectures. Routine: a finite-automaton induction. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a361892": {
+   "date": "2026-12-15",
+   "pr": 28765,
+   "evidence": [
+    "https://oeis.org/A361892",
+    "https://oeis.org/A361891"
+   ],
+   "note": "Peter Bala conjectures in OEIS A361892 that a(n) = S(7,2n-1)/S(1,2n-1), with S(r,m) = sum_{k=0..floor(m/2)} (C(m,k)-C(m,k-1))^r, satisfies a(n p^r) ≡ a(n p^(r-1)) (mod p^(3r)) for all positive n, r and all primes p >= 5. The Lean statement defines S over Z with C(m,-1) = 0, defines a(n) as the quotient in Q (offset 1), and states that the difference equals p^(3r) times an integer for all primes p >= 5 and n, r >= 1. Since the a(n) are integers (by the entry's formula), this is exactly the conjectured congruence. The 190 KB proof is a genuine p-adic argument: it represents unit parts of factorials p*a modulo high powers of p by one integral polynomial with a p^3 factor, and interpolates nested power sums in Newton's basis. It controls the ballot-number seventh-power sums modulo p^(3r); I found no sorry, axiom or native_decide. The entry still lists only the conjecture, and searches found proofs of Bala's congruences for other sequences but none for A361891/A361892. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a365028": {
+   "date": "2026-12-15",
+   "pr": 28730,
+   "evidence": [
+    "https://oeis.org/A365028",
+    "https://arxiv.org/abs/1111.3057"
+   ],
+   "note": "Peter Bala conjectures in OEIS A365028 that a(n) = sum_{k=0..n} (-1)^(n+k) C(n,k) C(n+k-1,n) C(3n+k-1,n) satisfies a(n p^r) ≡ a(n p^(r-1)) (mod p^(3r)) for all primes p >= 5 and all positive integers n, r. The Lean statement defines a(n) exactly as in the name, over Z; natural-number truncation only matters at n = 0, where it gives a(0) = 1 as in the entry. It states the congruence as p^(3r) dividing the difference for every prime p >= 5 and all n, r >= 1, which is the conjecture about this sequence. The auto scope note concerns the entry's further conjecture for the general family with parameters M, A, B, C, which is explicitly left out; this item is the specific conjecture for A365028, so that omission does not make the statement a special case of the item's question. The proof is a genuine p-adic argument: a telescoping transform of the sum into a product form, then estimates on harmonic-type sums of inverse squares and on products over residues prime to p (block and reflection arguments for p >= 5). I found no sorry, axiom or native_decide. Searches (OEIS, arXiv, web, including Bala-supercongruence proof collections) found no proof for this sequence. Not routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a371561": {
+   "date": "2026-12-15",
+   "pr": 29992,
+   "evidence": [
+    "https://oeis.org/A371561"
+   ],
+   "note": "OEIS A371561 lists numbers with multiplicative digital root 5 that contain no digit 1 and have nondecreasing digits; the entry conjectures that its 19 terms are complete (Branicky: any further term exceeds 10^500). The Lean statement defines IsTerm n as n > 0, some iterate of the digit-product map equal to 5, no digit 1, and nondecreasing digits read from the left (repeats allowed, as in 3335). It states that the set of terms equals exactly the 19 listed numbers, which is the completeness conjecture. The proof reduces completeness to a statement about digit products. Any term's digit product is an odd 3,5,7-smooth number lying in the inverse digit-product tree of 5, which is enumerated as 12 states. Large 3^a 5^b 7^c (>= 10^7) are excluded by showing their decimal expansions cannot be sparse enough (all but a bounded number of digits equal to 1). This uses a periodicity sieve modulo 10^k*(10^t-1)/9 with exhaustive kernel-checked searches (decide +kernel) valid for all exponents, and enumerates the small cases explicitly. I found no sorry, axiom or native_decide. The OEIS entry gives only computational evidence and no proof was found elsewhere. Not routine: the infinite family of smooth numbers needs a real argument. No earlier proof found as of this review; corrections welcome."
+  },
+  "opg-a-generalization-of-vizings-theorem": {
+   "date": "2026-12-15",
+   "pr": 4018,
+   "evidence": [
+    "https://www.openproblemgarden.org/op/a_generalization_of_vizings_theorem"
+   ],
+   "note": "Rosenfeld's conjecture (Open Problem Garden, listed as open) says that every simple d-uniform hypergraph in which each (d-1)-set lies in at most r edges has an (r+d-1)-edge-colouring in which edges sharing d-1 vertices get different colours. The Lean statement says exactly this for all finite vertex types, all d >= 2 and all r: edges are d-element Finsets, the codegree hypothesis is stated for every (d-1)-set, and the colouring c : Finset V -> Fin (r+d-1) must separate distinct edges with |e ∩ e'| = d-1. The proof is a genuine disproof by explicit-parameter probabilistic counting, not a loophole. It takes d = 2^128 and the (d)-partite hypergraph whose edges are the graphs of words in a subset A of [n]^d with n = 2^192. It shows by counting that some A has every line of size at most r = 6*2^189, has at least 4096*2^189*w elements, and has no 'independent' subset (no two words differing in exactly one coordinate) larger than 608w. Then any colouring with r+d-1 colours would need a colour class larger than 608w, a contradiction. The transfer lemma correctly checks that the codegree of every (d-1)-set is a line size and that the hypergraph is simple and d-uniform. I found no sorry, axiom or native_decide. The OPG page lists the problem as open with no partial results beyond d = 2 (Vizing), and searches for a published counterexample found none. Not routine: this is a substantial new counterexample for very large d; small d remain open, but the conjecture as posed (all d) is refuted. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a152829": {
+   "date": "2026-12-15",
+   "pr": 31893,
+   "evidence": [
+    "https://oeis.org/A152829",
+    "https://oeis.org/A025321"
+   ],
+   "note": "The statement defines r(n) as the number of triples 1 <= a <= b <= c with a^2+b^2+c^2 = n and states both forms of the open question: the odd k with r(k^2) = 1 are exactly 3, 7, 13 (Schoenfield's reformulation), and the full set of terms is {3,6,7} together with {12,13,14} times powers of 2. Given the listed data this is exactly Colin Barker's conjecture a(n) = 2a(n-3) for n > 5, as the docstring explains (14*2^j < 12*2^(j+1) keeps the order). The proof is a genuine self-contained argument: it counts four-square representations of an odd prime by descent in quaternions indexed by points of a conic mod p, maps them to three-square representations of p^2 by the Hopf map with fibres of size at most 4, gets r(p^2) >= 2 for large p and every odd prime other than 3, 5, 7, 13 (with a finite witness certificate below 4096), and uses r((dk)^2) >= r(k^2) and r((2k)^2) = r(k^2) to finish; no sorry, axiom or native_decide. The OEIS entry (last edited 2022) still calls it a conjecture, and searches (OEIS cross-references A025321, A274226, the web) found no proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a183247": {
+   "date": "2026-12-15",
+   "pr": 30843,
+   "evidence": [
+    "https://oeis.org/A183247",
+    "https://oeis.org/A183244"
+   ],
+   "note": "The statement counts permutations p of Fin(2n+4) with |p(i)-i| >= n for all i (the data 265, 1708, ... fix this reading: 265 is the number of derangements of 6) and states both Colin Barker conjectures: the rational generating function, written as the power-series identity A(x)(1-5x)(1-8x)(1-9x) = x(265 - ...) with the non-term a(0) replaced by 0, and the recurrence a(n)=22a(n-1)-157a(n-2)+360a(n-3) for n>6 in the integers. This matches the entry. The proof is a genuine combinatorial argument for all n: it classifies permutations by the numbers of entries in the north-east and south-west corner rectangles, shows how enlarging the board multiplies each class count, checks the class counts at the base case by a verified finite recursion, and sums the geometric series; there is no sorry, axiom or native_decide. OEIS still lists the formulas as empirical/conjectural, and searches (OEIS, arXiv, web) found no proof of this row of A183244. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a192348": {
+   "date": "2026-12-15",
+   "pr": 31429,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A192348",
+    "https://oeis.org/A192232"
+   ],
+   "note": "The statement defines p(n,x) = ((x+d)^n + (x-d)^n)/2 with d = sqrt(x+3) through the equivalent two-term recurrence p(n+2) = 2x p(n+1) - (x^2-x-3) p(n) (x+d and x-d are the roots of t^2 - 2xt + x^2 - x - 3), takes the reduction by x^2 -> x+1 as the remainder modulo the monic x^2 - x - 1, and sets a(n) = constant term of the reduction of p(n-1,x) with offset 1. My sympy computation of this definition reproduces all 26 listed terms. It states both of Colin Barker's conjectures: the order-4 recurrence for n > 4 and the generating function -x(4x^2+2x-1)/(4x^4+4x^3-8x^2-2x+1) as a power-series identity with a(0) set to 0. The proof is a short linear-recurrence argument with no sorry, axiom or native_decide. The OEIS entry still lists these as conjectures and I found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270166": {
+   "date": "2026-12-15",
+   "pr": 31826,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270166",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement defines the 2D 5-neighbour outer totalistic automaton with Wolfram code 107 as in the OEIS program (one ON cell, background also updated, count on the central (2n+1)x(2n+1) square) and a(n) as partial sums of stage counts, and states all five of Colin Barker's 2016 conjectures: the mixed-parity closed form for n > 6, the even and odd cubic forms for n > 6, the order-7 recurrence for n > 13 and the generating function as a power-series identity. My simulation of the definition reproduces all 43 listed terms. The proof describes the whole infinite configuration from step 7 on (a checkerboard square with the origin removed on even steps, two square shells in an active background on odd steps), checks the local transitions, counts the cells, and sums, with no sorry, axiom or native_decide. The entry still lists these as conjectures and I found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270454": {
+   "date": "2026-12-15",
+   "pr": 30043,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270454",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement defines the two-dimensional outer totalistic automaton with Wolfram code 163 on the 5-cell von Neumann neighbourhood exactly as the OEIS Mathematica program does (new state = bit c+2s of the code, starting from one ON cell, background updated too, count taken over the (2n+1)x(2n+1) central square), and states all five of Colin Barker's 2016 conjectures (closed form, the even/odd forms, the recurrence for n>5 written as 6<=n, and the generating function as a power-series identity). My own simulation of this definition reproduces the listed data. The proof determines the full pattern of every stage by induction (a parity diamond on an alternating background) and counts it, so it proves the formulas for all n with no sorry, axiom or native_decide. The OEIS entry still lists these as conjectures and a web search found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a272888": {
+   "date": "2026-12-15",
+   "pr": 32420,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A272888",
+    "https://arxiv.org/abs/1604.06723",
+    "https://github.com/lefttosolve2/open-math-agents/pull/32420"
+   ],
+   "note": "OEIS A272888 records Sun's conjecture that a(n) > 0 for all n > 0 and that a(n) = 1 only for n = 1, 7, 39, 63, 87, 5116 and 2^(4k+2)*m with m in {1, 7}, where a(n) counts tuples (w,x,y,z) of nonnegative integers with z > 0, w^2+x^2+y^2+z^2 = n and w(x^2+8y^2-z^2) a square. The Lean definition of a counts exactly these tuples (the square condition is taken in Z, 0 counts as a square), and main states both parts, with the only-if direction of the exceptional list, which is the part a counterexample refutes; the statement is faithful. The disproof takes n = 81856 = 16*5116 = 2^6*1279, which is not in the list (1279 is neither 1 nor 7), and shows a(81856) = 1 with the single tuple (260,36,36,108): it reduces every representation of 81856 to one of 5116, whose only tuple is (65,9,9,27), using small kernel decide steps; there is no sorry, axiom or native_decide. My own Python brute force reproduced the first 33 data terms and found exactly one tuple, (260,36,36,108), for 81856 and exactly one, (65,9,9,27), for 5116. The counterexample lies beyond Sun's b-file (n <= 10000), so this is a finite check. No earlier disproof was found in the OEIS entry or Sun's paper. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a272977": {
+   "date": "2026-12-15",
+   "pr": 32316,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A272977",
+    "https://arxiv.org/abs/1604.06723"
+   ],
+   "note": "The statement defines a(n) exactly as in the OEIS name (x,y,z >= 0, w a nonzero integer, x >= z, 3x^2y + z^2w a square of an integer, x^2+y^2+z^2+w^2 = n) and states part (i) of Zhi-Wei Sun's conjecture: a(n) > 0 for n > 0, and a(n) = 1 only for the listed n and 16^k m with m in the listed set (implication direction, as in 'only for'). The disproof shows a(13884) = 1, the unique tuple being (41, 51, 41, -89) with 3*41^2*51 - 41^2*89 = 328^2, while 13884 is in neither list (13884/16 is not an integer); uniqueness is a kernel-checked finite search with explicit non-square certificates, no native_decide. My own brute-force computation reproduces the OEIS data and confirms a(13884) = 1 with that single tuple. Sun's paper (arXiv:1604.06723, Conjecture 4.14(ii)) states only the existence part and gives no verification of the uniqueness list, and I found no earlier report of this exception. Only the 'a(n) = 1 only for' clause is refuted; the existence claim a(n) > 0 is not addressed. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273675": {
+   "date": "2026-12-15",
+   "pr": 27933,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273675",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement defines the 2D 5-neighbour outer totalistic automaton with Wolfram code 833 exactly as the OEIS program does and states Colin Barker's three 2016 conjectures: a(n)=n(2+3n) for n>2, the recurrence for n>5 (written 6<=n) and the generating function (1+x+8x^2-7x^3+4x^4-x^5)/(1-x)^3 as a power-series identity. My simulation of the Lean definition reproduces the OEIS data. The proof computes stages 0-2 explicitly and shows that every later stage is the complement of an explicit diamond pattern, then counts it, with no sorry, axiom or native_decide. The entry still calls these conjectures and I found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a275824": {
+   "date": "2026-12-15",
+   "pr": 32283,
+   "evidence": [
+    "https://oeis.org/A275824",
+    "https://arxiv.org/abs/2001.05325"
+   ],
+   "note": "The statement counts quadruples (x,y,z,w) with x <= y <= z and n = pen(x)+pen(y)+pen(z)+2pen(w), pen(k) = k(3k-1)/2, exactly as in the OEIS name, and states part (i) of Zhi-Wei Sun's conjecture: a(n) > 0 for all n, and a(n) = 1 only for n in {0,1,4,6,8,9,18,19,21,33,40,43} (the 'only' rendered literally as an implication). Part (ii) is a different statement and is left out, as the docstring says. The positivity half was already proved by Krachun and Sun (arXiv:2001.05325, the case (b,c,d) = (1,1,2)); the uniqueness/exception half is not addressed there or anywhere else I could find. The proof establishes a(n) >= 2 for all n >= 138 (a kernel-checked bitmask certificate up to 262143 and, beyond that, a Krachun-Sun style construction via even ternary forms of determinant 10, Dirichlet's theorem and reciprocity, giving two distinct reflected representations), plus a witness table below 138; no sorry, axiom or native_decide. So the full part (i) is new as a whole, with its positivity half due to Krachun-Sun. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a300219": {
+   "date": "2026-12-15",
+   "pr": 31589,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A300219",
+    "https://oeis.org/A300219/b300219.txt"
+   ],
+   "note": "The statement defines a(n) exactly as in the entry (quadruples with x^2+y^2+z^2+w^2 = n^2, z <= w, x and 4x-3y powers of 4, with 4x-3y computed in Z) and states part (i) of Zhi-Wei Sun's conjecture: a(n) > 0, a(n) = 1 only for n = 4^k m with m in {1,2,3,5,15,37,83,263} (written as an iff; the disproof uses only the 'only' direction), and the companion claim with {2^(2k+1)}. Part (ii) is left out, which is fine for a disproof. The disproof shows a(11378) = 1 with the single representation (x,y,z,w) = (4096, 5120, 4658, 8048), while 11378 = 2 * 5689 is not of the form 4^k m; uniqueness is proved by eliminating the other 34 candidate (x,y) pairs with mod-4 and prime-divisibility obstructions and a bounded search. My own computation of the definition reproduces the OEIS data and also gives a(11378) = 1 with that single tuple, so the entry's claim of verification up to 10^7 is mistaken for this part. Searches found no earlier report of this counterexample. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a300448": {
+   "date": "2026-12-15",
+   "pr": 31286,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A300448"
+   ],
+   "note": "The statement is the conjunction of Zhi-Wei Sun's three conjectures in the entry, each written faithfully as n^2 = 4^k m + x^2 + y^2 with k, x, y >= 0 and m in {1,2,5}, {1,5,17} and {1,5,65} respectively, for every n > 0. The disproof refutes Conjecture 2 with n = 239694783: for every k with 4^k m <= n^2 and m in {1,5,17}, n^2 - 4^k m is shown not to be a sum of two squares, either by a 2-adic residue mod 64 or by a prime p = 3 mod 4 dividing it exactly once, all checked with decide +kernel and Mathlib's sum-of-two-squares criterion. I re-checked the counterexample independently with sympy factorisations; at the same n Conjectures 1 and 3 do hold, so they remain open and only Conjecture 2 (and hence the stated conjunction) is refuted. The counterexample lies beyond Sun's verification range n <= 2*10^7, and a web search for it found nothing. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a306242": {
+   "date": "2026-12-15",
+   "pr": 32708,
+   "evidence": [
+    "https://oeis.org/A306242",
+    "https://arxiv.org/abs/1701.05868",
+    "https://arxiv.org/abs/1503.03743",
+    "https://arxiv.org/abs/2001.05325",
+    "https://github.com/lefttosolve2/open-math-agents/pull/32708"
+   ],
+   "note": "OEIS A306242 counts representations n = x(3x+1) + y(3y-1) + z(3z+2) + w(3w-2) with x,y,z,w nonnegative integers and records Sun's conjecture (2019) that a(n) > 0 for all n >= 0, that a(n) = 1 only for n = 0, 1, 2, 3, 4, 9, 13, and that every n has such a representation with x or y even; the entry says it was checked up to 10^6. The Lean definition counts exactly these quadruples (the truncated natural subtractions matter only at y = 0 or w = 0, where the product is 0 anyway), and main states all three claims as a conjunction, with the exceptional list as an only-if; the converse direction is a finite fact visible in the data. The statement is faithful. My own Python count reproduces the data and finds a(n) <= 1 for n <= 20000 exactly at 0, 1, 2, 3, 4, 9, 13, with the parity version holding throughout. The proof proves the Legendre three-square theorem (Ankeny's Minkowski argument, ported from an earlier repository proof), and for n >= 2^17 applies it to 12n + 10 - s^2 for two positive s, using a mod-5 rotation and an inverse Hadamard transform to obtain two distinct representations with x or y even; below 2^17 it uses bitset checks proved by kernel rfl. There is no sorry, axiom or native_decide. Sun's earlier results (arXiv:1701.05868 Theorem 1.3, arXiv:1503.03743) cover versions with integer variables or three terms, and Krachun-Sun (arXiv:2001.05325) treats other pentagonal forms; none of them covers this nonnegative four-term form or the uniqueness and parity claims. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315418": {
+   "date": "2026-12-15",
+   "pr": 30929,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315418",
+    "https://oeis.org/A250120/a250120.html",
+    "https://arxiv.org/abs/1803.08530"
+   ],
+   "note": "The statement builds the periodic graph of Galebach's 3-uniform tiling #52 (3.21, [3^6; 3^3.4^2; 4^4]) as an explicit translation-invariant adjacency table and defines a(n) as the number of vertices at distance exactly n from the type-C vertex, then states Chai Wah Wu's 2025 conjectures (the recurrence for n>6 and the generating function, written as a power-series identity over Z). I checked the table myself: it is symmetric, has the right vertex degrees (4, 5, 6), and breadth-first search from each vertex reproduces all 50 terms of the three coordination sequences Gal.3.21.1, Gal.3.21.2 and Gal.3.21.3 in Galebach's table, the last being A315418. Spezia's a(n) ~ 26n/5 is not in main but follows at once from the recurrence. The proof is a kernel-checked distance certificate (codes base + kT + jU with explicit distances, checked by a Boolean checker with decide, not native_decide), then a sum of quasi-linear counts. The OEIS entry still lists the formulas as conjectures and searches found no proof for this tiling. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a321580": {
+   "date": "2026-12-15",
+   "pr": 23628,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A321580",
+    "https://oeis.org/A014657",
+    "https://www.enseignement.polytechnique.fr/informatique/INF411/TD/TD1/Diaconis_Graham_Kantor_Perfect-Shuffles.pdf"
+   ],
+   "note": "The statement encodes the shuffle exactly as in the OEIS examples (odd positions first, then even positions; it reproduces 1234 -> 2413 -> 4321 and the 5-card example), asks for some j>=1 shuffles reaching the reversed deck, and states Jules Beauchamp's 2026 conjecture a(n) = A014657(n+1) - 1 with both sequences enumerated by Nat.nth with offset 1. My own check agrees for all k < 260. The proof shows that for even k the shuffle is multiplication by 2^{-1} modulo k+1 on 1-based positions, so reversal is possible iff k+1 divides 2^j+1 for some j, while odd k >= 3 fix the last card; the index shift then follows. This is a short argument in the spirit of the classical Diaconis-Graham-Kantor description of perfect shuffles, but I found no source stating this identification, and the OEIS entry calls it a conjecture. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a349787": {
+   "date": "2026-12-15",
+   "pr": 32382,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A349787"
+   ],
+   "note": "The statement is Conjecture 1 of the entry, written as an existence claim: every n >= 2 equals x^2 + y^k + 2^a + 2^b with x >= y, a >= b and k in {2,3}, which is exactly a(n) > 0. The disproof uses N = 60104967: after subtracting each of the possible 2^a + 2^b (a < 26), no remainder is a sum of a square and a perfect power, checked in the kernel by classifying perfect powers up to N and Mathlib's two-squares criterion. I re-checked independently with sympy: no remainder is a sum of two squares or of a square and a cube in either order, so the counterexample also refutes the entry's weaker Conjecture 2 for squares and cubes, as the proof notes. The entry gives no verification range beyond the example 535903, and web and OEIS searches for 60104967 found nothing. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a371652": {
+   "date": "2026-12-15",
+   "pr": 32102,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A371652"
+   ],
+   "note": "The statement defines a(n) in Q by the formula in the OEIS name, (Sum_{k<n} (145k^2+104k+18) C(2k,k) C(3k,k)^2/(2k+1)) / (6n(2n-1) C(3n,n)), offset 1, and asks that every a(n) be an integer, which is Zhi-Wei Sun's conjecture in the entry. The proof is an explicit algebraic argument: a finite-difference certificate telescopes the weighted partial sum into a strip of binomial squares, then Vandermonde's identity and the hockey-stick identity give the exact normalisation as an integer combination; no sorry, axiom or native_decide. The entry (2024) still lists it as a conjecture, and searches for the specific summand and for proofs of Sun's related integrality conjectures found nothing on this one. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a374606": {
+   "date": "2026-12-15",
+   "pr": 32338,
+   "evidence": [
+    "https://oeis.org/A374606",
+    "https://dlmf.nist.gov/16.4.E14"
+   ],
+   "note": "The statement defines a(n) = Sum_k C(n,k)^2 C(n+k,k) C(3n+2k+1,n) and states Peter Bala's conjecture: for every prime p, p^3 divides a(n) for all integers n with (2p + (p/3))/3 <= n <= p-1, the Legendre symbol (p/3) taken as jacobiSym p 3 and the bound cleared of division (3n >= 2p + (p/3) in Z). This matches the entry's conjecture for this sequence; the vaguer 'similar property for m >= 2' remark is not stated, which is fine since it does not specify the property. My own check finds no failure for primes below 80. The proof derives a product-type formula for a(n) from Euler's and Whipple's hypergeometric transformations (DLMF 15.8.1, 16.4.14), proved in Lean, and reads the p^3 divisibility off the factorials; no sorry, axiom or native_decide. The entry still calls it a conjecture, and searches (including recent papers proving other Bala congruence conjectures and the OEIS Open benchmark paper arXiv:2608.11941) found nothing on A374606. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a379399": {
+   "date": "2026-12-15",
+   "pr": 32505,
+   "evidence": [
+    "https://oeis.org/A379399",
+    "https://oeis.org/A002804"
+   ],
+   "note": "The statement counts partitions of n into at most nine parts that are all positive cubes (order ignored) and states Charles Greathouse's conjecture: the set of n with exactly four such representations is finite and its largest element is 455 (so a(66) = 455 is the last term, the index being implied by the data). My own dynamic-programming count reproduces the 66 listed terms, ending 338, 366, 455, with no other term below 3000. The proof shows that every n >= 456 has at least five representations: explicit kernel-checked bitmask certificates cover 456..440000, and for larger n a constructive argument (cube gaps, cube roots modulo powers of 2 and 5, and Legendre's three-square theorem, itself proved in Lean) produces five distinct partitions; ways 455 = 4 is checked directly. No sorry, axiom or native_decide. The entry still lists this as a conjecture (verified to 10^8), and I found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-252839": {
+   "date": "2026-12-15",
+   "pr": 35726,
+   "evidence": [
+    "https://mathoverflow.net/questions/252839",
+    "https://doi.org/10.4171/RMI/183",
+    "https://mural.maynoothuniversity.ie/id/eprint/1603/1/BuckleyDoubGen26.pdf",
+    "https://arxiv.org/abs/1204.5891"
+   ],
+   "note": "The MathOverflow question (2016, no answers) asks whether there is a continuous nonnegative weight w on the real line such that w dx is a doubling measure while the zero set of w has positive Lebesgue measure; the asker notes that Journé's example in Stein's Harmonic Analysis (1.8.8) gives a doubling weight vanishing on a set of positive measure, but that weight is not continuous. The Lean statement asks for a continuous w : ℝ → ℝ≥0 such that volume.withDensity w is nonzero, locally finite and doubling on centered closed intervals with a uniform constant, and such that {x | w x = 0} has positive Lebesgue measure. This matches the question: closed versus open intervals make no difference for an absolutely continuous measure, and nonzero and locally finite are the usual requirements. The proof first builds a doubling probability measure from a base-4 digit (Riesz-product-type) construction with digit masses 1/100, 49/100, 49/100, 1/100, together with a closed set E of positive Lebesgue measure that this measure does not charge. It then smooths the measure: with s a 1/8-Lipschitz function vanishing exactly on E, it sets w(x) = μ([x - s(x), x + s(x)]) / (2 s(x)) where s(x) > 0 and w(x) = 0 on E, proves that w is continuous, and proves that w dx is doubling by splitting into the cases s(a) ≤ r/2 and s(a) > r/2. The proof contains no sorry, axiom or native_decide. I rechecked the MathOverflow thread through the Stack Exchange API (still no answers), read Kaufman and Wu, Two problems on doubling measures (1995), and searched the literature on thin and fat sets for doubling measures (Buckley, Hanson and MacManus; Csörnyei and Suomala). That work is about null sets of doubling measures in general and quasisymmetric maps, and none of it states a continuous example of this kind. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-301126": {
+   "date": "2026-12-15",
+   "pr": 32777,
+   "evidence": [
+    "https://mathoverflow.net/questions/301126",
+    "https://mathoverflow.net/a/333885",
+    "https://emis.univie.ac.at/journals/JIPAM/images/059_06_JIPAM/059_06_www.pdf"
+   ],
+   "note": "Sihuang Hu asks for all restrictions on positive a1, a2, a3 such that some x_1..x_m in [0, 1/4] have Sum x_i = a1, Sum x_i^2 = a2 and Sum x_i^3 >= a3. The only answer (River Li, score 1, not accepted) calls itself partial: it reduces the question to computing the maximum F(a1, a2) of Sum x_i^3 and claims a maximizer takes at most four distinct values. The Lean statement gives a complete, explicit characterization. For every m >= 1 and positive a1, a2, a3, a feasible vector exists iff for some r < m the 'candidate' vector is admissible: r copies of l, one value v, and m-1-r copies of 1/4, with l and v given in closed form from a1, a2 and r, 0 <= l <= v <= 1/4, the first two power sums matching, and a3 at most its cube sum. This is a finite list of explicit inequalities, not a re-encoding of the question; the r = 0 case (division by zero in Lean) degenerates correctly to l = v. The proof is a short perturbation argument: three distinct values below the upper endpoint can be moved, keeping the first two power sums, to raise the cube sum (via the roots of a cubic). A maximizer therefore has this shape, and an admissible candidate realizes the triple. There is no sorry or axiom. The shape of the extremizer is in the spirit of Cîrtoaje's equal-variable method, which treats nonnegative variables without an upper bound. I found no source with this bounded-interval characterization, and the MathOverflow thread has no complete answer. Routine because the argument is short. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-473849": {
+   "date": "2026-12-15",
+   "pr": 35740,
+   "evidence": [
+    "https://mathoverflow.net/questions/473849",
+    "https://www.math.stonybrook.edu/~dennis/publications/PDF/DS-pub-0033.pdf"
+   ],
+   "note": "The MathOverflow question (2024, no answers and no comments as of this review) asks about Sullivan's recurrence set P(F), the union of the supports of all foliation cycles, and asks concretely: if every point of M is nonwandering for a flow, is the flow-line foliation totally recurrent (P(F) = M)? It also asks loosely for a simpler topological characterization and for a textbook. Those two softer requests are not formalized; the concrete yes/no question is. The Lean statement asserts the affirmative answer for every smooth flow on a compact smooth 3-manifold whose generating vector field vanishes nowhere: if every point is nonwandering (for every neighbourhood U and every T there is t > T with φ_t(U) meeting U), then the union of the supports of the flow-invariant Borel probability measures is the whole space. For a nonsingular flow, Sullivan's foliation cycles of the flow-line foliation are exactly the finite invariant measures of the flow, so this is a faithful reading, and the nonwandering notion is the standard one. The disproof gives a counterexample on the 3-torus: a skew product over the linear flow (x + t, y + αt) on the 2-torus with a Liouville-type α = Σ 1/D_k, acting on the fibre circle by a smooth one-parameter group of north-south Möbius maps driven by a smooth cocycle built as a series of trigonometric terms. Because the base flow is uniquely ergodic and the cocycle is large in absolute value on most of the base at suitable times, every invariant probability measure gives zero mass to the open strip where |Re z| < 1/2 on the fibre. So the point (0, 0, 1/4) lies outside every support, while the near-returns of the cocycle at the times tReturn(k) make every point nonwandering. Smoothness and the nonvanishing derivative are proved in Lean for this flow. The proof contains no sorry, axiom or native_decide. The gap between the nonwandering set or Birkhoff centre and the closure of the supports of invariant measures is a classical theme in topological dynamics, so a negative answer may be folklore. Searches of MathOverflow and the literature did not find an explicit smooth nonsingular example on a closed 3-manifold answering this question. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-480628": {
+   "date": "2026-12-15",
+   "pr": 33196,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/480628",
+    "https://mathoverflow.net/questions/395868"
+   ],
+   "note": "Frederik Ravn Klausen asks: on the (2N+1)x(2N+1) grid, after removing any edges with both endpoints in columns <= N, and then running Bernoulli(p) edge percolation, is the probability that the centre connects to the right column always >= the probability that it connects to the left column? The question has no answers. The Lean statement is the affirmative claim, faithfully indexed (0-indexed, removed edges with first coordinate < N, percolation probability as an exact finite sum over open-edge sets). The disproof takes N = 1 and removes the vertical edge between (0,0) and (0,1) in the left boundary column. Such an edge never helps to reach the left column, since any path using it has already reached that column, so P(left) equals the full-grid value, which by symmetry equals the full-grid P(right). It does serve paths to the right column that pass through the left column, so P(right) drops strictly below for 0 < p < 1. The argument works for every N, so it refutes the question as written (the '>=' version after the asker's edit), not an over-strong formalization. A comment by Alapan Das proposed removing left-column edges, but argued they are irrelevant to both events and would give equality, which only refutes the earlier strict version. The strict decrease of the right-exit probability is not noted on the page. The proof uses the left-right reflection and an explicit finite computation on the 3x3 grid, with no sorry. It is a short argument, hence routine. No earlier proof found as of this review; corrections welcome."
+  },
+  "mse-997604": {
+   "date": "2026-12-15",
+   "pr": 35008,
+   "evidence": [
+    "https://math.stackexchange.com/questions/997604",
+    "https://oeis.org/A007406",
+    "https://arxiv.org/abs/1802.00085"
+   ],
+   "note": "The Math.SE question asks for which n the sum H_n^(2) = 1 + 1/4 + ... + 1/n^2 is the square of a rational, and asks for a proof that only n = 1 and n = 3 work. Its three answers give a computer check to 100000, heuristics about odd prime exponents in the numerator, and an unrelated subproblem; none is accepted. The Lean statement says {n >= 1 : IsSquare (Sum_{k=1}^n 1/k^2) in ℚ} = {1, 3}, exactly the question, with n = 0 excluded as the source does. The proof is a genuine number-theoretic argument. It uses a local (p-adic) obstruction showing that some prime in a suitable range divides the numerator to an odd power, and a period-360 Chebyshev-function kernel with an explicit bound on prime-power contributions to guarantee such a prime for large n, plus kernel-checked finite coverage for small n. There is no sorry, axiom or native_decide. Searches of the Math.SE thread, OEIS A007406, arXiv and the web found no earlier proof; the thread itself still treats the question as open. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a072849": {
+   "date": "2026-12-15",
+   "pr": 17002,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A072849",
+    "https://oeis.org/A064397",
+    "https://oeis.org/A252066"
+   ],
+   "note": "Jianing Song's 2022 conjecture in A072849 says that prime(n)+prime(n+1) and prime(n)+...+prime(n+3) are never both squares. The Lean statement says exactly this, for every n >= 1, with prime(n) = Nat.nth Nat.Prime (n-1). The disproof exhibits a 181-digit prime P such that P, P+18, P+228 and P+338 are consecutive primes. 2P+18 and 4P+584 are both perfect squares. Primality is certified inside the Lean kernel with elliptic-curve (ECPP-style) certificates adapted from leanprover/hex-ecpp, and the absence of other primes in [P, P+338] gives the Nat.nth indices via Nat.count. I checked independently in Python that the only primes in [P, P+338] are at offsets 0, 18, 228 and 338 (probabilistic tests), and that both sums are squares. There is no sorry, axiom or native_decide. A252066 lists squares that are sums of 2 and of 4 consecutive primes, but with different starting primes, so it does not bear on this conjecture. The A072849 entry (last edited 2024) still lists the conjecture, and I found no earlier counterexample. Routine as a finite, certified verification, though finding the example took a large search. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a102237": {
+   "date": "2026-12-15",
+   "pr": 34012,
+   "evidence": [
+    "https://oeis.org/A102237"
+   ],
+   "note": "A102237(n) is the least number that is both a product of n primes (with multiplicity) and a sum of n distinct primes, and Ray Chandler conjectured a(n) = 2^n for n > 5. The Lean statement says that for every n > 5, 2^n is the least element of {m : Omega(m) = n and m is a sum of a set of n primes}, which matches the definition. Minimality is immediate, since Omega(m) = n forces m >= 2^n. The content is that 2^n is a sum of n distinct primes for every n >= 6, and that is what the proof establishes. It uses a short-interval prime bound (Nagura: a prime in (x, 6x/5] for x >= 25, fully proved in Lean) and a descent with a band invariant from a finite table of base cases. There is no sorry, axiom or native_decide. The OEIS entry (last edited 2019) still lists the conjecture, and I found no proof elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a146123": {
+   "date": "2026-12-15",
+   "pr": 35407,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A146123"
+   ],
+   "note": "A146123 counts n x n arrays of squares of integers with every (n-3) x (n-3) subblock summing to 4 and every element equal to at least one horizontal or vertical neighbour (offset 5). The statement gives both of Colin Barker's 2018 conjectures: the generating function x^5(1 + 535x + ... - 204x^7)/(1-x)^5 and the order-5 recurrence for n > 12, with the series shifted to the entry's offset. Together these also determine Vaclav Kotesovec's empirical quartic. The Lean definition counts maps Fin n -> Fin n -> ℕ with square entries, the block-sum condition and the neighbour condition (horizontal or vertical adjacency), matching R. H. Hardin's definition. My own Python backtracking count of this definition gives a(5) = 1 and a(6) = 540, as in the OEIS data. The proof is a structural reduction: equal-neighbour and small-sum constraints force entries in {0,1} (or a bounded set) arranged in bounded components. Empty rows and columns are deleted, leaving finitely many patterns checked in the kernel, and binomial counts of gap expansions give a polynomial for every n. There is no sorry, axiom or native_decide. It is a mechanical counting argument, hence routine. The OEIS entry records no proof, and I found none elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a146124": {
+   "date": "2026-12-15",
+   "pr": 35426,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A146124"
+   ],
+   "note": "A146124 counts n x n arrays of squares of integers summing to 5 with every element equal to at least one neighbour (offset 2). The statement gives both of Colin Barker's 2018 conjectures: the generating function x^3(32 + 356x + 47x^2 - 223x^3 + 89x^4 - 13x^5)/(1-x)^5 and the order-5 recurrence for n > 8, with the series shifted to the entry's offset. Together these also determine Vaclav Kotesovec's empirical quartic. The Lean definition counts maps Fin n -> Fin n -> ℕ with square entries, the block-sum condition and the neighbour condition (horizontal or vertical adjacency), matching R. H. Hardin's definition. My own Python backtracking count of this definition gives a(2..5) = 0, 32, 516, 2307, as in the OEIS data. The proof is a structural reduction: equal-neighbour and small-sum constraints force entries in {0,1} (or a bounded set) arranged in bounded components. Empty rows and columns are deleted, leaving finitely many patterns checked in the kernel, and binomial counts of gap expansions give a polynomial for every n. There is no sorry, axiom or native_decide. It is a mechanical counting argument, hence routine. The OEIS entry records no proof, and I found none elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a146125": {
+   "date": "2026-12-15",
+   "pr": 35452,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A146125"
+   ],
+   "note": "A146125 counts n x n arrays of squares of integers with every (n-1) x (n-1) subblock summing to 5 and every element equal to at least one neighbour (offset 3). The statement gives both of Colin Barker's 2018 conjectures: the generating function x^4(93 + 1581x - ... + 14x^7)/(1-x)^5 and the order-5 recurrence for n > 11, with the series shifted to the entry's offset. Together these also determine Vaclav Kotesovec's empirical quartic. The Lean definition counts maps Fin n -> Fin n -> ℕ with square entries, the block-sum condition and the neighbour condition (horizontal or vertical adjacency), matching R. H. Hardin's definition. My own Python backtracking count of this definition gives a(3..5) = 0, 93, 2046, as in the OEIS data. The proof is a structural reduction: equal-neighbour and small-sum constraints force entries in {0,1} (or a bounded set) arranged in bounded components. Empty rows and columns are deleted, leaving finitely many patterns checked in the kernel, and binomial counts of gap expansions give a polynomial for every n. There is no sorry, axiom or native_decide. It is a mechanical counting argument, hence routine. The OEIS entry records no proof, and I found none elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a181147": {
+   "date": "2026-12-15",
+   "pr": 32845,
+   "evidence": [
+    "https://oeis.org/A181147",
+    "https://arxiv.org/abs/1101.0600",
+    "https://arxiv.org/abs/0911.5665"
+   ],
+   "note": "The statement formalizes Zhi-Wei Sun's two conjectures about the sequence itself in OEIS A181147: a(n) = Sum_{k=0}^{n-1} (105k+44) C(2k,k)^2 T(k) (-1)^(n-1-k) / (2n C(2n,n)) is a positive integer for every n >= 1, and for every prime p > 3, a(p) is congruent to 5 + 6 (p/3)(2 - 3^(p-1)) modulo p^2. The definitions match the entry: T(k) is the central trinomial coefficient written as Sum_j C(k,2j) C(2j,j), a(n) is the formula in ℚ, and (p/3) is jacobiSym p 3. The entry's third conjecture, about Sum_{k<p} (-1)^k C(2k,k)^2 T(k) mod p^2 and representations of p by x^2+15y^2 or 5x^2+3y^2, concerns a different quantity and is openly declared as not stated, so this entry covers the conjectures about a(n) only. The proof is a substantial algebraic development (polynomial and power-series coefficient identities, a rational certificate for integrality and positivity, and a p-adic and logarithmic analysis for the supercongruence) ending in a181147_full, with no sorry, axiom or native_decide. Searches of the OEIS entry, Sun's papers (arXiv:1101.0600 v25 and the Open Conjectures list arXiv:0911.5665), arXiv and the web, including Sela Fried's OEIS-conjecture papers and the 2026 'OEIS Open' survey, found no earlier proof of either claim. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a223953": {
+   "date": "2026-12-15",
+   "pr": 34952,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A223953",
+    "https://oeis.org/A223949"
+   ],
+   "note": "The statement gives both of Colin Barker's 2018 conjectures for A223953 (6 x n 0..1 arrays with rows nondecreasing and all diagonals and antidiagonals unimodal): the generating function with denominator (1-x)^7, written for Sum a(n+1) x^n, and the order-7 recurrence for n > 11. Together they also determine R. H. Hardin's empirical degree-6 polynomial. The Lean definition lists the n columns, requires rows nondecreasing, and requires unimodality of every diagonal and antidiagonal, enumerated from the first column plus the top or bottom row. I brute-forced this definition in Python for n = 1..8, and it reproduces the OEIS terms 64, 729, 2024, 3645, 5951, 9919, 16845, 28558. The proof is a transfer-matrix automaton certificate (474 states, 62 classes) checked in the kernel, followed by a power-series argument. There is no sorry, axiom or native_decide. This is a mechanical finite-state computation, hence routine. The OEIS entry records no proof, and I found none elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224160": {
+   "date": "2026-12-15",
+   "pr": 35767,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A224160"
+   ],
+   "note": "A224160 counts 4 X n 0..1 arrays whose rows and diagonals are unimodal and whose antidiagonals are nondecreasing. The open items are Colin Barker's 2018 conjectures: the generating function x*(16 - 36x - ... + 9x^12)/(1 - x)^9, and the order-9 recurrence (1 - x)^9 for n > 13. The Lean statement defines a(n) as the number of lists of n columns (Fin 4 → Fin 2) satisfying the stated conditions: every row unimodal, x(i, j+1) <= x(i+1, j) between consecutive columns, and every diagonal starting in the first column or the top row unimodal. It states both conjectures as one conjunction, with the generating function written as the series of a(n+1) times (1 - X)^9. I implemented the same reading independently as a column-by-column transfer count in Python. It reproduces all 30 terms in the OEIS b-file range shown (16, 108, 281, ..., 23830246), and (1 - x)^9 times the series gives exactly the stated numerator followed by zeros up to n = 30. Hartley's 'Empirical' degree-8 polynomial for n > 4 is not stated separately, but it follows from the generating function, since the numerator has degree 13 and the denominator (1 - x)^9. The proof builds a 488-state automaton (three-phase automata for the four rows plus a three-column history for the diagonals and antidiagonals) and proves that accepted runs are exactly the arrays satisfying the predicate. It then uses kernel-checked count vectors (decide +kernel) to establish the ninth finite-difference identity, extends it by linear induction, and derives the generating function from the 13 initial values. The proof contains no sorry, axiom or native_decide. The Epoch AI OEIS Open results repository has no accepted entry for A224160, and Fried's OEIS papers (arXiv 2410.07237, 2607.24832) do not mention it. This is a routine transfer-matrix verification. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a269906": {
+   "date": "2026-12-15",
+   "pr": 33377,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A269906",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement gives all the five conjectures of Colin Barker (Mar 2016): the closed form for all n, a(n) = 1 for even n, a(n) = 4n^2+4n-4 for odd n, the order-6 recurrence for n > 5, and the generating function, as one conjunction, for the number of ON cells a(n) of the Rule 1 outer-totalistic cellular automaton on the 5-cell von Neumann neighbourhood. The Lean definition runs the automaton on ℤ^2 from one ON cell, with the rule (bit c + 2s of the Wolfram code) applied to every cell including the background, and counts ON cells in [-t,t]^2. This matches the OEIS Mathematica program, which uses cyclic convolution on a large grid, so background flips are modelled the same way. My own Python simulation of this definition reproduces all 59 listed terms. The proof describes the evolving pattern explicitly for all stages by induction on time and derives the count formula, the recurrence and the generating function by algebra, with no sorry, axiom or native_decide. It is a mechanical pattern argument, hence routine. The OEIS entry records no proof, and these conjectures do not appear in Sela Fried's OEIS-proof papers or Epoch AI's OEIS Open results. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270164": {
+   "date": "2026-12-15",
+   "pr": 33478,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270164",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement gives all the five conjectures of Colin Barker (Mar 2016): the closed form for n > 7, (n^2+2n)/2 for even n > 7, (7n^2+8n+3)/2 for odd n > 7, the order-6 recurrence for n > 13, and the generating function, with exactly the entry's ranges, as one conjunction, for the number of ON cells a(n) of the Rule 107 outer-totalistic cellular automaton on the 5-cell von Neumann neighbourhood. The Lean definition runs the automaton on ℤ^2 from one ON cell, with the rule (bit c + 2s of the Wolfram code) applied to every cell including the background, and counts ON cells in [-t,t]^2. This matches the OEIS Mathematica program, which uses cyclic convolution on a large grid, so background flips are modelled the same way. My own Python simulation of this definition reproduces all 50 listed terms. The proof describes the evolving pattern explicitly for all stages by induction on time and derives the count formula, the recurrence and the generating function by algebra, with no sorry, axiom or native_decide. It is a mechanical pattern argument, hence routine. The OEIS entry records no proof, and these conjectures do not appear in Sela Fried's OEIS-proof papers or Epoch AI's OEIS Open results. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270167": {
+   "date": "2026-12-15",
+   "pr": 33400,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270167",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement gives all the five conjectures of Colin Barker (Mar 2016): the closed form for n > 7, the even and odd forms for n > 7, the order-5 recurrence for n > 12, and the generating function, with exactly the entry's ranges, as one conjunction, for the first differences a(n) = c(n+1) - c(n) of the ON-cell counts of the Rule 107 outer-totalistic cellular automaton on the 5-cell von Neumann neighbourhood. The Lean definition runs the automaton on ℤ^2 from one ON cell, with the rule (bit c + 2s of the Wolfram code) applied to every cell including the background, and counts ON cells in [-t,t]^2. This matches the OEIS Mathematica program, which uses cyclic convolution on a large grid, so background flips are modelled the same way. My own Python simulation of this definition reproduces all 44 listed terms. The proof describes the evolving pattern explicitly for all stages by induction on time and derives the count formula, the recurrence and the generating function by algebra, with no sorry, axiom or native_decide. It is a mechanical pattern argument, hence routine. The OEIS entry records no proof, and these conjectures do not appear in Sela Fried's OEIS-proof papers or Epoch AI's OEIS Open results. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270456": {
+   "date": "2026-12-15",
+   "pr": 33380,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270456",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement gives all the five conjectures of Colin Barker (Mar 2016): a(n) = 2(1+n)(2+(-1)^n n) for all n, the even and odd quadratic forms, the order-5 recurrence for n > 4, and the generating function 4(1+2x+5x^2)/((1-x)^2(1+x)^3), as one conjunction, for the first differences a(n) = c(n+1) - c(n) of the ON-cell counts of the Rule 163 outer-totalistic cellular automaton on the 5-cell von Neumann neighbourhood. The Lean definition runs the automaton on ℤ^2 from one ON cell, with the rule (bit c + 2s of the Wolfram code) applied to every cell including the background, and counts ON cells in [-t,t]^2. This matches the OEIS Mathematica program, which uses cyclic convolution on a large grid, so background flips are modelled the same way. My own Python simulation of this definition reproduces all 45 listed terms. The proof describes the evolving pattern explicitly for all stages by induction on time and derives the count formula, the recurrence and the generating function by algebra, with no sorry, axiom or native_decide. It is a mechanical pattern argument, hence routine. The OEIS entry records no proof, and these conjectures do not appear in Sela Fried's OEIS-proof papers or Epoch AI's OEIS Open results. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a270934": {
+   "date": "2026-12-15",
+   "pr": 33068,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A270934",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement gives all five of Colin Barker's 2016 conjectures for A270934 (Rule 221 on the 5-cell von Neumann neighbourhood) as one conjunction: the closed form for n > 2, a(n) = 9 for even n > 2, a(n) = 4n^2+4n-4 for odd n > 2, the order-6 recurrence for n > 8, and the generating function. The cellular automaton is defined in Lean on ℤ^2 with the background updated by the rule itself; Rule 221 turns an all-OFF background ON and an all-ON background OFF. This matches the OEIS Mathematica program, which uses cyclic convolution on a large grid, and a(n) counts ON cells in [-n,n]^2. My own Python simulation of this definition reproduces all 59 listed terms. The proof works by exact pattern induction: from stage 3 on, the state alternates between a fixed 5-cell pattern on an ON background and a fixed 9-cell pattern on an OFF background. The counts follow, and the recurrence and generating function come by algebra. There is no sorry or axiom. This is a short pattern argument, hence routine. The OEIS entry records no proof, and I found none elsewhere. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a273147": {
+   "date": "2026-12-15",
+   "pr": 34611,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A273147",
+    "https://oeis.org/wiki/Index_to_2D_5-Neighbor_Cellular_Automata"
+   ],
+   "note": "The statement gives all the both conjectures of Colin Barker (May 2016): the order-7 recurrence for n > 6 and the generating function (7+19x+26x^2+18x^3+23x^4+3x^5)/((1-x)^2(1+x)^3(1+x^2)), as one conjunction, for the first differences a(n) = c(n+1) - c(n) of the ON-cell counts of the Rule 597 outer-totalistic cellular automaton on the 5-cell von Neumann neighbourhood. The Lean definition runs the automaton on ℤ^2 from one ON cell, with the rule (bit c + 2s of the Wolfram code) applied to every cell including the background, and counts ON cells in [-t,t]^2. This matches the OEIS Mathematica program, which uses cyclic convolution on a large grid, so background flips are modelled the same way. My own Python simulation of this definition reproduces all 47 listed terms. The proof describes the evolving pattern explicitly for all stages by induction on time and derives the count formula, the recurrence and the generating function by algebra, with no sorry, axiom or native_decide. It is a mechanical pattern argument, hence routine. The OEIS entry records no proof, and these conjectures do not appear in Sela Fried's OEIS-proof papers or Epoch AI's OEIS Open results. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a306260": {
+   "date": "2026-12-15",
+   "pr": 32722,
+   "evidence": [
+    "https://oeis.org/A306260",
+    "https://arxiv.org/abs/2411.14308",
+    "https://doi.org/10.1016/j.jnt.2016.07.024"
+   ],
+   "note": "The statement formalizes Conjecture 1 of OEIS A306260 (Zhi-Wei Sun, 2019): a(n) > 0 for every n >= 0, and a(n) = 1 only for n in {0, 1, 2, 4, 7, 9, 11, 14, 23, 25, 28, 37}, where a(n) counts quadruples (w, x, y, z) of natural numbers with n = w(4w+1) + x(4x-1) + y(4y-2) + z(4z-3). The Lean definition matches the OEIS name exactly; the natural-number subtractions are harmless because each truncated factor is multiplied by a zero variable. The 'only for' part is rendered as the implication a(n) = 1 -> n in the list, which is the conjectural content; the converse is a finite check visible in the data. The proof is substantive: it includes a full Lean proof of the Legendre-Gauss three-square theorem (Ankeny's argument), completes the square to reduce the problem to a constrained three-square representation, uses modular rotation tables (mod 3, 5, 7, 32/64) to force the required residues so that at least two distinct nonnegative representations exist for every n >= 2^20, and covers smaller n by verified bitmask and witness certificates. I saw no sorry, axiom or statement-changing definition. Sun proved the related three-variable result with integer variables (J. Number Theory 171, 2017), and his 2024 paper arXiv:2411.14308 treats sums w(aw+b)+... with a common b, so neither covers this mixed four-term form with nonnegative variables or the exact list of a(n) = 1 values. The OEIS entry (revision May 2026) records no proof, and searches of arXiv and the web found none. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a343268": {
+   "date": "2026-12-15",
+   "pr": 33838,
+   "evidence": [
+    "https://oeis.org/A343268",
+    "https://arxiv.org/abs/1710.04247",
+    "https://drops.dagstuhl.de/opus/volltexte/2018/9600"
+   ],
+   "note": "Madhusudan, Nowotka, Rajasekaran and Shallit (MFCS 2018, arXiv:1710.04247) proved that every n > 686 is a sum of at most four binary squares. They conjectured that every n > 1772 is a sum of exactly four positive binary squares, with 112 exceptions ending at 1772; this is the OEIS A343268 conjecture that a(112) = 1772 is the last term. The Lean statement is IsGreatest of the set of n that are not a sum of exactly four terms of A020330, with value 1772. IsBinSquare a means a = m(2^k+1) with 2^(k-1) <= m < 2^k and k >= 1, which is exactly A020330 (binary string repeated, leading 1, so 0 is excluded). The statement covers both that 1772 is not representable and that every larger n is. The proof is a constructive block-length lifting argument with two adjacent block lengths absorbing residual digits, plus kernel-checked bitset verification of the coarse coverage and small cases. There is no sorry, axiom or native_decide. The paper presents the exact-four claim only as a conjecture. The OEIS entry, arXiv and web searches, including later binary-squares papers, found no proof. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -74923,6 +75964,78 @@
    ],
    "reason": "Saunders (arXiv 2309.01594v3, Section 'Homotopy operators for the horizontal differential', and the abstract) conjectures that the global vertical tensors S_nabla can be used to construct a global homotopy operator for d_h. He offers 'a possible method': the series P_nabla = sum_r (-1)^r (m-q)!/(p(m-q+r+1) r!) (C o d_h^nabla)^r C S_nabla^{r+1}. The statement fixes exactly these displayed weights (m = 2, p = 1, input q = 1) for one connection on R^2 (only Gamma^0_11 = x_0) and asks for P d_h theta_I = theta_I on contact generators at the origin. The 109-character disproof decides the single entry I = J = (0,1), and that entry does not involve the connection at all. I re-implemented the statement's definitions in my own Python: the coefficients for (0,1) -> (0,1) are 3 and 6 both for this connection and for Gamma = 0, so the same failure occurs for the flat connection. In the flat case the construction reduces to the local operators S^i, for which the paper's Proposition (from Crampin-Saunders) gives a valid homotopy operator, and with recalibrated weights (1/2, -1/12, 1/144, -1/2880) my flat check passes for all multi-indices up to order 3. So the proof refutes the normalisation of the displayed coefficients (the paper's own Appendix A derives coefficients that do not match its displayed formula either), not the conjecture that vertical tensors define a global homotopy operator. That addresses the trivial_or_vacuous flag. (With the flat-calibrated weights, my re-implementation does show off-diagonal failures for this curved connection. A genuine refutation of the series shape may exist, but it is not what is stated or proved.)",
    "note": ""
+  },
+  "mo-350765": {
+   "date": "2026-12-15",
+   "pr": 26495,
+   "evidence": [
+    "https://mathoverflow.net/questions/350765"
+   ],
+   "reason": "The asker suspects that ||(A_S)^{-1} - (B_S)^{-1}||_max <~ ||A^{-1} - B^{-1}||_max for positive definite A, B, 'where <~ is hiding constants that do not depend on p' (the dimension); the question has no answers or comments. The statement makes the constant universal: one C for all dimensions, all subsets and all positive definite A, B regardless of conditioning. The disproof uses a 2 x 2 family A = [[2, -s], [-s, s^2]], B = [[3/2, -s/2], [-s/2, s^2/2]] with s = 6C + 1, whose largest eigenvalue grows like s^2, with S = {1}: the left side stays 1/6 while the right side is 1/s^2. In fixed dimension 2 this only shows that the constant must depend on the conditioning of A and B. The asker's explicit point, that the constant should not depend on p, only makes sense if it may depend on such quantities; with spectra in a fixed compact range the inequality holds in each fixed dimension by smoothness and compactness, and the real question is whether the constant can be chosen independent of p. The formalization is over-strong, and the disproof refutes only that reading, not the dimension-free question that was asked."
+  },
+  "oeis-a072779": {
+   "date": "2026-12-15",
+   "pr": 26010,
+   "evidence": [
+    "https://oeis.org/A072779",
+    "https://github.com/lefttosolve2/open-math-agents/issues/117019"
+   ],
+   "reason": "The statement asserts the entry's two remarks about a(n) = sigma_2(n) + phi(n) sigma(n): (1) a(n) >= 2n^2 with equality iff n = 1 or n is prime, and (2) a(n) = 2 + 2n^2 iff n is a product of two distinct primes. The entry presents these as facts ('This sequence is interesting because (1) ... and (2) ...'), not as conjectures. They are elementary divisor-sum inequalities (the proof is about 8 KB). The entry has no open question of its own: its twin-prime and Goldbach notes only restate those problems in terms of a(n) and are not addressed. So the statement is faithful to the remarks but states no open problem, and the accepted proof settles nothing open. This agrees with the community report in issue 117019."
+  },
+  "oeis-a072780": {
+   "date": "2026-12-15",
+   "pr": 15438,
+   "evidence": [
+    "https://oeis.org/A072780",
+    "https://github.com/lefttosolve2/open-math-agents/issues/117022"
+   ],
+   "reason": "Same situation as A072779. The statement asserts the entry's remarks about a(n) = sigma_2(n) + phi(n) sigma(n) - 2n^2: (1) a(n) >= 0 with equality iff n = 1 or n is prime, and (2) a(n) = 2 iff n is a product of two distinct primes. The entry states these as facts ('This sequence is interesting because ...'); they are elementary, and the entry contains no conjecture. The twin-prime and Goldbach notes are reformulations, not claims that the proof addresses. No open problem is stated or settled (community issue 117022 reached the same conclusion)."
+  },
+  "oeis-a105413": {
+   "date": "2026-12-15",
+   "pr": 25677,
+   "evidence": [
+    "https://oeis.org/A105413",
+    "https://oeis.org/A105409",
+    "https://oeis.org/A105410",
+    "https://oeis.org/A105414"
+   ],
+   "reason": "The comment's conjecture reads 'infinitely many primes p(k) such that p(k)+2 and p(k+m)-2 are both primes for all m > 1', and the statement takes it literally. The disproof only uses m = 2: p(k)+2 prime and p(k+2)-2 prime force p(k), p(k)+2, p(k)+4 to be three consecutive primes, so only p = 3 works. That is an elementary slip in the wording, not the open question. Cino Hilliard's family A105409-A105414 (all May 2005) was originally stated with p(k)-2: A105409 is 'prime(k)-2 and prime(k+2)-2 both prime', A105410 the same with k+3, and the sibling A105414 still has the comment 'p(k)-2 and p(k+m)-2 ... for all m > 1', with an example in that form. In that form, which corresponds to shifts m+1 >= 3 in the p(k)+2 form, the conjecture is a genuine twin-prime-type open problem, and the m = 2 case is not degenerate (p(k) = 7, 13, 103, 139, ... work). The '+2' in this comment is an editorial rewording that broke the m = 2 case. The proof refutes only this degenerate case and says nothing about the intended conjecture (for each fixed m >= 3 in this form, infinitely many k), which stays open."
+  },
+  "oeis-a105414": {
+   "date": "2026-12-15",
+   "pr": 25845,
+   "evidence": [
+    "https://oeis.org/A105414",
+    "https://oeis.org/A105409",
+    "https://oeis.org/A105410"
+   ],
+   "reason": "The entry's comment says 'infinitely many primes p(k) such that p(k)-2 and p(k+m)-2 are both primes for all m > 1', and its example is in the same form ('p(8)-2 = 17, p(8+6)-2 = 41, both prime, 17 is in the sequence'). The statement 'corrects' this to p(k)+2, calling the minus sign a typo. It is not a typo: the listed terms are p(k)-2 for the p(k)-2 form with shift 6, equivalently p = prime(j) with p+2 prime and prime(j+7)-2 prime (both forms give 17, 71, 149, 191, ...), and the author's sibling entries A105409/A105410 use exactly 'prime(k)-2 and prime(k+m)-2'. With the p(k)+2 reading, m = 2 is trivially impossible beyond p = 3 (it forces the prime triple p, p+2, p+4), and that is all the disproof uses. In the source's p(k)-2 form, m = 2 asks for infinitely many k with p(k)-2 and p(k+2)-2 prime (p(k) = 7, 13, 103, 139, 181, ...), an open twin-prime-type question that the proof does not touch. So the statement is an over-strong misreading, and the disproof refutes only that misreading."
+  },
+  "mo-154572": {
+   "date": "2026-12-15",
+   "pr": 28687,
+   "evidence": [
+    "https://mathoverflow.net/questions/154572",
+    "https://arxiv.org/abs/1801.02505"
+   ],
+   "reason": "The MathOverflow question asks for the maximum possible value of ||P_XZ - P_X P_Z||_TV over channels P_{Z|X} with ||P_VZ - P_V P_Z||_TV <= eps, given P_XV; the asker's comments say only loose bounds are available. The Lean statement does not state any value or bound. It only asserts that for each finite output alphabet the supremum is attained and equals the best optimum among finitely many linear programs, and that with a free output alphabet the optimum is attained and equals one linear program with outputs labelled by subsets of X (slack variables linearising the absolute values). This restates the optimisation problem as an LP, a re-encoding of the asked quantity, not an answer. It is also essentially the known reduction of Rassouli and Gündüz (arXiv:1801.02505, IEEE TIFS 2019), which the statement itself cites: with total variation as the privacy measure, the optimal utility-privacy trade-off is computed by a standard linear program. So the proof does not settle the question as asked, and the part it proves is not new."
+  },
+  "mo-418877": {
+   "date": "2026-12-15",
+   "pr": 31052,
+   "evidence": [
+    "https://mathoverflow.net/questions/418877"
+   ],
+   "reason": "The MathOverflow question asks whether max_p I(X_1+...+X_n;Y) <= max_p I(2X_1+X_3+...+X_n;Y) <= ... <= max_p I(nX_1;Y) for the specific channel P(Y=0 | input x) = 1/(x+5); only in a side note does the asker conjecture that it holds for any decreasing transition probability. The Lean statement (decreasingConjecture) states only that general side conjecture, over all antitone q with values in [0,1], and the docstring says so. The disproof is a genuine counterexample to the general version (n = 30, k = 5 versus 6, a three-level step channel q(0)=1, q(1..4)=1-eps, q(s>=5)=0; by continuity of the capacity in q it could even be perturbed to a strictly decreasing channel with values in (0,1)), but it says nothing about the boxed inequality for q(x) = 1/(x+5), which is the actual question and stays open. So the item is a disproof of an over-strong generalisation, not a solution of the listed problem."
+  },
+  "oeis-a351889": {
+   "date": "2026-12-15",
+   "pr": 31755,
+   "evidence": [
+    "https://oeis.org/A351889"
+   ],
+   "reason": "The OEIS entry lists three conjectures, and the statement covers only two of them. Its docstring says 'The OEIS comment states two conjectures', but the entry (unchanged since Nov 2025, and also present in the 27 Nov 2026 OEIS data export used before this proof) also has Conjecture 3: T(p^m, p^k) = (p^(pm) - 1) p^(k-1) / (p^m - 1) for p prime and k, m > 0. That conjecture is not formalised or proved here and stays open. The parts that are stated, Conjecture 1 (T(n,2^m) = (n+1) 2^(m-1) for n > 1, m >= 1) and Conjecture 2 (if T(n,p) != T(n,p^2) then T(n,p^k) = p^(k-1) T(n,p), k >= 1), are encoded faithfully, with the period as the least positive eventual period of the window dynamics, and the proof looks genuine. For odd p, Conjecture 2 is close to the classical lifting results for periods of linear recurrences modulo prime powers (Wall 1960 for n = 2; Engstrom/Ward in general), which should be checked before these two parts are credited as new. So the problem as listed is only partly solved: either restate it with all three conjectures, or list Conjectures 1-2 as a separate item."
   }
  },
  "known": {
@@ -115783,7 +116896,121 @@
    ],
    "reason": "The formal-conjectures declaration is tagged 'research solved' and is Zakharov's theorem: for every base g >= 2 there is c > 0 such that, for all large X, at most X / log^c X integers n < X are sums of two positive base-g palindromes. This is D. Zakharov, 'Most integers are not a sum of two palindromes', arXiv 2402.10808 (Feb 2024; Math. Proc. Cambridge Philos. Soc.), Theorem 1, which answers the Baxter-Cilleruelo-Luca question. The site proof (added by PR 3689, marcusbuffett, merged 2026-11-27, and shortened by PR 154133 on 2026-12-04; traced via PR and commit search because merged_pr was null) is a self-contained digit-splitting and collision-counting argument with c = 1/32. It formalizes a published 2024 result, so the item is known, not new.",
    "note": ""
+  },
+  "erdos-336": {
+   "date": "2026-12-15",
+   "pr": 13105,
+   "evidence": [
+    "https://www.erdosproblems.com/336",
+    "https://www.erdosproblems.com/forum/thread/336/proof-claims",
+    "https://www.starfleetmath.com/solutions/f1d1ef78-ae72-45c9-9990-17012d60f244"
+   ],
+   "reason": "The statement (h(r)/r^2 -> 1/3, with h(r) the largest exact order of a basis of order at most r, defined via sSup of a set that Erdos-Graham showed is bounded) is a faithful formalization of Erdos Problem 336 with the value 1/3, and the proof is a full Lean argument (Grekos lower construction; Kneser, Freiman 3k-4 and a lattice covering bound for the upper bound). But the same result was already claimed with a Lean 4 / Mathlib proof (standard axioms only, no sorry) by Colin Snyder on the erdosproblems.com proof-claims page on 2026-07-15, more than four months before this proof was merged (PR 13105, 2026-11-28); the statement's own docstring cites that claim, and the proof here follows the same route (transfer to finite cyclic groups, lattice area inequality giving 1/3). The value 1/3 was therefore settled before this submission, so this is not a new result."
+  },
+  "arxiv-2412.15179": {
+   "date": "2026-12-15",
+   "pr": 27246,
+   "evidence": [
+    "https://arxiv.org/abs/2412.15179",
+    "https://arxiv.org/abs/2611.29223",
+    "https://github.com/google-deepmind/alphaevolve_repository_of_problems/issues/28"
+   ],
+   "reason": "The statement faithfully encodes Bellec and Fritz's conjecture: the supremum, over probability measures on [0, infinity), of P[X1 + X2 + X3 < 2 X4] for i.i.d. X_i equals the lower bound sup_{0<p<1} p(2-p)/(1+p+p^2+p^3) = 0.4006953... However, the conjecture was proved, and formalized in Lean 4, before this PR was merged (28 Nov 2026): Anton Zaytsev and Pierre C. Bellec, 'Flag algebras and the exact largest probability of a linear inequality between iid random variables', arXiv:2611.29223, submitted 22 Nov 2026, whose abstract says 'We prove this conjecture and formalize the proof in Lean 4' (four-point flag-algebra certificate; Lean code at github.com/antalez/flag-algebras-iid). It was also announced on 25 Nov 2026 in google-deepmind/alphaevolve_repository_of_problems issue 28. The PR's proof uses the same kind of four-point flag-algebra certificate."
+  },
+  "mo-380970": {
+   "date": "2026-12-15",
+   "pr": 22268,
+   "evidence": [
+    "https://mathoverflow.net/questions/380970",
+    "https://arxiv.org/abs/2605.23291",
+    "https://www.mdpi.com/2227-7390/13/3/540"
+   ],
+   "reason": "The statement faithfully encodes the asker's conjecture (for 2 <= m <= n, m i.i.d. samples from any distribution on F_2^n are linearly independent, as an indexed family, with probability at most that under the uniform distribution on non-zero vectors); the question has no answers on MathOverflow. However, this was proved before the PR (merged 28 Nov 2026): Mladen Kovacevic, 'Maximum Probability of Independence in Transitive Matroids', arXiv:2605.23291 (v1 22 May 2026; Discrete Math. 350 (2027) 115585), proves that for a matroid with transitive automorphism group the probability that i.i.d. samples are distinct and independent is maximized by the uniform distribution, and states as a corollary that for a random K x N matrix over a finite field with i.i.d. rows, uniform sampling from the non-zero vectors maximizes the probability of full row rank, for all 2 <= K <= rank. That is exactly this statement. (The same author's earlier MDPI paper, Mathematics 13 (2025) 540, had shown local optimality.)"
+  },
+  "oeis-a178790": {
+   "date": "2026-12-15",
+   "pr": 24208,
+   "evidence": [
+    "https://oeis.org/A178790",
+    "https://arxiv.org/abs/1910.06856",
+    "http://maths.nju.edu.cn/~zwsun/236c.pdf",
+    "https://arxiv.org/abs/1006.2776"
+   ],
+   "reason": "The statement combines Sun's two conjectures from the entry: (1) n divides Sum_{k<n} (2k+1) A_k for every n >= 1 (A_k = A005259), and (2) Sum_{k=0..p-1} A_k == 0 (mod p^2) for primes p == 5, 7 (mod 8) and == 4x^2 - 2p (mod p^2) when p == 1, 3 (mod 8), p > 3, p = x^2 + 2y^2. Both were proved before the PR. Part (1) is proved in Sun's arXiv:1006.2776, as the entry itself says ('a(n) is always an integer. The detailed proof can be found in the latest version of arXiv:1006.2776', Jun 2010). Part (2) is proved by Chen Wang and Zhi-Wei Sun, 'p-adic analogues of hypergeometric identities and their applications', arXiv:1910.06856 (2019), Nanjing Univ. J. Math. Biquarterly 41 (2024), no. 1, 34-56, whose abstract states exactly this congruence for any odd prime p. (Guo and Zeng, arXiv:1101.0983, had earlier reduced it to a binomial-sum congruence.) The OEIS entry has not been updated, so the upstream 'open' tag is out of date."
+  },
+  "oeis-a178808": {
+   "date": "2026-12-15",
+   "pr": 24222,
+   "evidence": [
+    "https://oeis.org/A178808",
+    "https://arxiv.org/abs/1008.3887",
+    "https://arxiv.org/abs/2505.05728"
+   ],
+   "reason": "The statement asserts (1) n^2 divides S(n) = Sum_{k<n} (2k+1) D_k^2 for all n >= 1 and (2) S(p) == p^2 - 4p^3 q_p(2) - 2p^4 q_p(2)^2 (mod p^5) for primes p > 3; the entry's third conjecture (the alternating sum modulo n D_n/(3, D_n)) is not stated. Both stated parts were settled earlier in Sun's own paper that the entry cites: Z.-W. Sun, 'Congruences involving generalized central trinomial coefficients', Sci. China Math. 57 (2014) 1375-1400, arXiv:1008.3887. Its abstract proves n^2 | Sum_{k<n} (2k+1) T_k(b,c)^2 (b^2-4c)^(n-1-k), which for D_k = T_k(3,2) (b^2 - 4c = 1) is part (1) (also confirmed by van Hoeij's 2022 closed form in the entry and cited as Sun's result in Wang-Zhong, arXiv:2505.05728). Remark 4.3 of the same paper, the very place the OEIS comment points to, does not pose part (2) as a conjecture: it says that by refining the proof of Theorem 1.8(ii) and using two auxiliary congruences ('the author has a proof of them') 'we get' this mod p^5 congruence. The OEIS comment calling it a conjecture reflects the 2010 first version. Part (2) therefore rests on a published, if sketched, proof by Sun; if the owner does not accept a sketched remark as a proof, this item should be escalated instead, since only the mod p^5 congruence would then be new."
+  },
+  "mo-475626": {
+   "date": "2026-12-15",
+   "pr": 29411,
+   "evidence": [
+    "https://mathoverflow.net/questions/475626",
+    "https://mathoverflow.net/questions/67600",
+    "https://mathoverflow.net/a/67607"
+   ],
+   "reason": "The question asks for the values m_lambda(1, w, ..., w^(n-1)) of monomial symmetric polynomials at all n-th roots of unity. A comment on the question notes that it is essentially a repeat of MathOverflow 67600. There the accepted answer (67607, 2011) already gives explicit evaluations: via the bialternant definition for Schur functions (nonzero iff lambda_i + n - i run over all residues mod n, value the sign of that permutation), and for monomial functions via the power-sum expansion over set partitions with the Möbius function. At the roots of unity this gives sum_Pi mu(0,Pi) n^(number of blocks) over set partitions whose block sums are multiples of n, citing Lascoux-Schützenberger and E. West (1881). The Lean theorem proves a different but equally standard closed formula, sum over distinct rearrangements b of the parts of the sign of j -> j + b_j mod n (0 if not a permutation). It is derived by the classical Vandermonde/bialternant determinant trick, exactly the method sketched in that answer. The statement is faithful as a value formula, but the question was already answered in 2011 and the formula is a routine consequence of the same bialternant argument, so the result is not new."
+  },
+  "oeis-a129364": {
+   "date": "2026-12-15",
+   "pr": 17489,
+   "evidence": [
+    "https://oeis.org/A129364",
+    "https://oeis.org/A129365",
+    "https://arxiv.org/abs/2608.11941",
+    "https://oeis.org/A092287"
+   ],
+   "reason": "The statement is faithful: a(n) = prod_{k<=n} prod_{d|k} d^(k/d) divides A092287(n) = prod_{j,k<=n} gcd(j,k) for all n >= 1, which is conjecture A in A129365. This was already proved before this merge. Tom Adamczewski's 'OEIS Open' (arXiv:2608.11941, v2 13 Aug 2026, Table 1 pp. 22-23, linked from A129365 since Aug 20 2026) gives Lean-verified proofs of Bala's conjectures B and C for A129365. Both proofs write the p-adic valuations of numerator and denominator as sum_i m_i^2 and sum_i S(m_i), with m_i = floor(n/p^i) and S(m) = sum_{k<=m} k*floor(m/k). They note explicitly that the bound S(m) <= m^2 'also establishes exact divisibility', which is precisely this statement. It is also a two-line consequence of the factorisation of A092287, proved on the OEIS page (Greathouse, 2013), and Legendre's formula. So the result is a short known argument, not new."
+  },
+  "oeis-a117547": {
+   "date": "2026-12-15",
+   "pr": 31883,
+   "evidence": [
+    "https://oeis.org/A117547",
+    "https://www.m-hikari.com/ams/ams-2012/ams-133-136-2012/taoAMS133-136-2012-2.pdf",
+    "https://oeis.org/A075114"
+   ],
+   "reason": "The statement (Barker's recurrence a(n) = 6a(n-1) - a(n-2) for n > 5 and the generating function, with 'perfect power' as in A001597 so that k = 0 counts) is faithful, and the proof's reduction is right: squares 2k^2+1 = x^2 give the Pell solutions, so the conjecture is equivalent to 2k^2+1 = y^n with n >= 3 having only k = 0 and k = 11. That Diophantine equation was already solved: Liqun Tao, 'A Note on Two Diophantine Equations', Applied Mathematical Sciences 6 (2012), no. 134, 6665-6671, Theorem 4, proves that (x,y,n) = (11,3,5) is the only positive solution of 2x^2 + 1 = y^n with n >= 3, and notes that the case D = 2 of 1 + Dx^2 = y^n goes back to Nagell (Theorem 25, used by J. H. E. Cohn, Acta Arith. 106 (2003) 73-83). The proof file itself calls the odd case 'classical (T. Nagell; ...)'. The OEIS comments (2006) are simply out of date, so the conjecture follows directly from published results."
+  },
+  "oeis-a068233": {
+   "date": "2026-12-15",
+   "pr": 34375,
+   "evidence": [
+    "https://oeis.org/A068233",
+    "https://doi.org/10.1112/S0024610799007863",
+    "https://arxiv.org/abs/1311.7003"
+   ],
+   "reason": "The statement (for every n >= 1 there are n consecutive primes all congruent to 7 mod 12, i.e. a(n) exists for all n) faithfully renders the entry's comment that 'Dickson's conjecture implies that a(n) exists for all n'. But this existence statement has been a theorem since D. K. L. Shiu, 'Strings of congruent primes', J. London Math. Soc. 61 (2000) 359-373. Shiu proved that for any coprime a and q there are arbitrarily long runs of consecutive primes all congruent to a mod q; Banks, Freiberg and Turnage-Butterbaugh (2015) re-derived it via Maynard's method. The merged proof itself cites Shiu. Only the OEIS comment is out of date."
+  },
+  "oeis-a068235": {
+   "date": "2026-12-15",
+   "pr": 34383,
+   "evidence": [
+    "https://oeis.org/A068235",
+    "https://doi.org/10.1112/S0024610799007863",
+    "https://arxiv.org/abs/1311.7003"
+   ],
+   "reason": "The statement (for every n >= 1 there are n consecutive primes all congruent to 11 mod 12, i.e. a(n) exists for all n) renders the entry's remark that Dickson's conjecture implies a(n) exists for all n. This has been a theorem since D. K. L. Shiu, 'Strings of congruent primes', J. London Math. Soc. 61 (2000) 359-373: for any coprime a and q there are arbitrarily long runs of consecutive primes congruent to a mod q. It was re-derived by Banks, Freiberg and Turnage-Butterbaugh (2015) via Maynard's method. The OEIS comment is out of date."
+  },
+  "oeis-a306439": {
+   "date": "2026-12-15",
+   "pr": 32729,
+   "evidence": [
+    "https://oeis.org/A306439",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/oeis-open-lite-fable51-wm0v421z5ygi8f6b/a306439_conjecture_1",
+    "https://github.com/epoch-research/LeanOpenProblems-results/tree/main/runs/oeis-open-lite-gpt6astra-37ly1phzfwj2ech4/a306439_conjecture_1",
+    "https://tadamcz.com/oeis-open/",
+    "https://arxiv.org/abs/2608.11941"
+   ],
+   "reason": "The Lean statement faithfully formalizes Conjecture 1 of A306439 (a(n) > 0 for n > 5, and a(n) = 1 only for the ten listed n), and the proof is valid. But the conjecture was already proved before this PR merged on 2026-11-28. In Epoch AI's OEIS Open benchmark (Adamczewski, arXiv:2608.11941), the problem a306439_conjecture_1 was formalized with the stronger 'a(n) = 1 iff n is in the list' and proved by Claude Fable 5.1 and by GPT-6 Astra. Both proofs passed Epoch's comparator ('proof_scorer: C') and were published in epoch-research/LeanOpenProblems-results on 2026-09-11 (commit 8669ff22), with a written proof summary. The merged proof's own header says its strategy 'follows the accepted Claude Fable 5.1 run in Epoch AI's OEIS Open benchmark'."
   }
  },
- "reviewed": "2026-12-14"
+ "reviewed": "2026-12-15"
 }

@@ -30,7 +30,8 @@ elif [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
 else
   writer_api_merge() { gh "$@"; }
 fi
-T0=$(date +%s); TL=""; tick() { TL="$TL $1=$(( $(date +%s) - T0 ))"; }
+T0=$(date +%s); TL=""
+tick() { TL="$TL $1=$(( ${EPOCHSECONDS:-$(date +%s)} - T0 ))"; }
 trap 'if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; tick end; echo "Tphases=${TL# }"' EXIT
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
@@ -599,6 +600,21 @@ grandfathered() {
   created=$(jq -r '.created_at // empty' pr.json)
   [[ $created =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z$ && $created < $FILED_EARLY_RULE_AT ]]
 }
+# Only the trusted merger writes these observations. A late confirmation never
+# proves a filing was early. Failure to record one must not interrupt credit.
+record_publication() (
+  [[ -n ${GITHUB_WORKSPACE:-} && ${MERGE_SHA:-} =~ ^[0-9a-f]{40}$ &&
+     $FPATH =~ ^(statements|reductions)/[A-Za-z0-9_.\'-]+\.lean$ ]] || return 0
+  local now
+  now=$(date -u +%s) || return 1
+  {
+    flock -x -w 5 9 || return 1
+    # Invalidate a torn tail before appending the next complete observation.
+    if [[ -n $(tail -c 1 "$GITHUB_WORKSPACE/publications.tsv") ]]; then printf '\t\n' >&9 || return 1; fi
+    printf '%s\t%s\t%s\n' "$now" "$MERGE_SHA" "$FPATH" >&9
+  } 9>> "$GITHUB_WORKSPACE/publications.tsv"
+)
+
 prerequisite_of() {  # the file a proof of $PID waits for: its step's reduction, or its statement
   if [[ $PID =~ ^(.+\.R[0-9]{1,2})\.H[1-4]$ ]]; then echo "reductions/${BASH_REMATCH[1]}.lean"; else echo "statements/$PID.lean"; fi
 }
@@ -612,7 +628,7 @@ prerequisite_of() {  # the file a proof of $PID waits for: its step's reduction,
 # check use. The contributor's commit date is still never used: it is the contributor's clock, hours before the merge
 # (statements/mo-156106.lean: 29 Nov 21:25, merged 30 Nov 08:58). No API here reads base: the slots share it, and its
 # FETCH_HEAD can be another slot's fetch (two good PRs were closed that way on 30 Nov).
-# Prints "absent", or "at <ISO time>"; fails on any doubt (an error, an odd answer, no merged pull request).
+# Prints "absent", or "at <ISO time> [merge SHA]"; fails on any doubt (an error, an odd answer, no merged pull request).
 # Resolve the oldest commit from live main on each call. The merged time tied
 # to that exact commit can be reused across worker slots on the same runner.
 prerequisite_reached() {
@@ -635,10 +651,15 @@ prerequisite_reached() {
     if [[ $cache_key =~ ^[0-9a-f]{64}$ ]]; then
       cache_file="$cache_dir/$cache_key"
       if [[ -r "$cache_file" ]] && IFS=$'\t' read -r c_repo c_prereq c_first cached < "$cache_file" 2>/dev/null; then
-        if [[ "$c_repo" == "$REPO" && "$c_prereq" == "$PREREQ" && "$c_first" == "$first" &&
-              $cached =~ ^at2\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
-          echo "at ${cached#at2 }"   # at2: dated by the merge commit too (an "at" line is merged_at alone: ignored)
-          return 0
+        if [[ "$c_repo" == "$REPO" && "$c_prereq" == "$PREREQ" && "$c_first" == "$first" ]]; then
+          if [[ $cached =~ ^at3\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z\ [0-9a-f]{40}$ ]]; then
+            echo "at ${cached#at3 }"
+            return 0
+          fi
+          if [[ $cached =~ ^at2\ [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$ ]]; then
+            echo "at ${cached#at2 }"  # legacy cache: keep the capped decision without another lookup
+            return 0
+          fi
         fi
       fi
     fi
@@ -667,12 +688,12 @@ prerequisite_reached() {
   fi
   if [[ -n "$cache_file" ]] && mkdir -p "$cache_dir" 2>/dev/null &&
      tmp=$(mktemp "$cache_file.tmp.XXXXXX" 2>/dev/null); then
-    if ! printf '%s\t%s\t%s\tat2 %s\n' "$REPO" "$PREREQ" "$first" "$at" 2>/dev/null > "$tmp" ||
+    if ! printf '%s\t%s\t%s\tat3 %s %s\n' "$REPO" "$PREREQ" "$first" "$at" "$merge_sha" 2>/dev/null > "$tmp" ||
        ! mv -f "$tmp" "$cache_file" 2>/dev/null; then
       rm -f "$tmp" 2>/dev/null || true
     fi
   fi
-  echo "at $at"
+  echo "at $at $merge_sha"
 }
 filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) or accepted (it must have been merged)
   local created r
@@ -685,10 +706,28 @@ filed_before_prerequisite() {  # $1 = rejected (a missing prerequisite counts) o
   # absent: a proof of a catalogue problem has no statements/ file at all; only a missing-prerequisite rejection means it
   if [[ $r == absent ]]; then [[ $1 == rejected ]]; return; fi
   # filed early only when opened more than the grace before the prerequisite reached main (any unreadable time: no)
-  local opened reached
-  opened=$(date -u -d "$created" +%s 2>/dev/null) && reached=$(date -u -d "${r#at }" +%s 2>/dev/null) || return 1
+  local opened reached at sha now
+  read -r at sha <<< "${r#at }"
+  opened=$(date -u -d "$created" +%s 2>/dev/null) && reached=$(date -u -d "$at" +%s 2>/dev/null) || return 1
   [[ $opened =~ ^[0-9]+$ && $reached =~ ^[0-9]+$ ]] || return 1
-  (( opened + FILED_EARLY_GRACE < reached ))
+  (( opened + FILED_EARLY_GRACE < reached )) || return 1
+  # Only overturn a proposed rejection for this exact path and merge. Do
+  # not apply the grace period again to a post-publication observation.
+  if [[ -n ${GITHUB_WORKSPACE:-} && -r $GITHUB_WORKSPACE/publications.tsv && -n $sha ]] &&
+     now=$(date -u +%s) &&
+     python3 -IS -c '
+import sys
+now, opened = map(int, sys.argv[1:3])
+suffix = ("\t" + sys.argv[3] + "\t" + sys.argv[4] + "\n").encode()
+for line in sys.stdin.buffer:
+    stamp = line[:10]
+    if (line[10:] == suffix and stamp.isdigit() and stamp[:1] != b"0"
+            and now - 604800 < int(stamp) <= min(now, opened)):
+        sys.exit(0)
+sys.exit(1)' "$now" "$opened" "$sha" "$PREREQ" < "$GITHUB_WORKSPACE/publications.tsv"; then
+    return 1
+  fi
+  return 0
 }
 if filed_early_exempt; then
   echo "labelled $PREFILED_EXEMPT_LABEL (reopened): judged as opened at $FILED_EARLY_REOPEN_AT"
@@ -781,25 +820,29 @@ if [ "$VERDICT" = "accepted" ]; then
   # The files API can supply the diff even when we already fetched the head.
   # Read only this immutable blob, never a worktree copy. On a failed read
   # retry the review without first fetching a moving main or installing bytes.
-  if git --no-lazy-fetch -C base cat-file blob "$HEAD_SHA:$FPATH" > checked.lean 2>/dev/null; then
-    tick bloblocal
+  if git --no-lazy-fetch -C base cat-file blob "$HEAD_SHA:$FPATH" > checked.lean.part 2>/dev/null; then
+    blob_phase=bloblocal
   elif [[ ${PROJECTED_FILES:-0} == 1 && $MODE == new ]] &&
       python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
-        <<< "$REVIEW_TREE" > checked.lean; then
-    tick blobprojected
+        <<< "$REVIEW_TREE" > checked.lean.part; then
+    blob_phase=blobprojected
   # A complete addition in the REST diff can be reused only when the
   # existing metadata read independently pins this exact regular blob.
   # A miss, including a partial write, goes through the pinned Contents read.
   elif [[ $REST_FILES == 1 && $MODE == new && -n $REVIEW_TREE ]] &&
       python3 -I base/tools/review_patch.py "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
-        <<< "$REVIEW_TREE" > checked.lean; then
-    tick blobpatch
+        <<< "$REVIEW_TREE" > checked.lean.part; then
+    blob_phase=blobpatch
   else
+    rm -f checked.lean.part
     tick blobapi
-    gh api "repos/$REPO/contents/$FPATH?ref=$HEAD_SHA" --jq .content > checked.b64
-    base64 -d < checked.b64 > checked.lean
-    tick blobready
+    gh_checked_file "$FPATH" "$HEAD_SHA" checked.lean
+    blob_phase=blobready
   fi
+  if [[ $blob_phase != blobready ]]; then
+    [[ ! -d checked.lean ]] && mv -f checked.lean.part checked.lean || { rm -f checked.lean.part; exit 1; }
+  fi
+  tick "$blob_phase"
   WRITER_ADMISSION=$(writer_admission_mode) || WRITER_ADMISSION=""
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
@@ -829,8 +872,14 @@ if [ "$VERDICT" = "accepted" ]; then
   mkdir -p "base/$(dirname "$FPATH")"
   if [ "$MODE" = replace ]; then
     # Shortest-proof rule, re-checked here with trusted code: the proof on main right now against the checked one.
-    if [ "$GITREF" = 1 ] && git -C base show "$(cat mergebase.txt):$FPATH" > old.lean 2>/dev/null; then :; else
-      gh api "repos/$REPO/contents/$FPATH?ref=main" --jq .content | base64 -d > old.lean
+    incumbent=$lint_main
+    if [ "$GITREF" = 1 ]; then incumbent=$(<mergebase.txt); fi
+    [[ $incumbent =~ ^[0-9a-f]{40}$ && ! -d old.lean ]] || exit 1
+    if [ "$GITREF" = 1 ] && git -C base show "$incumbent:$FPATH" > old.lean.part 2>/dev/null; then
+      mv -f old.lean.part old.lean
+    else
+      rm -f old.lean.part
+      gh_checked_file "$FPATH" "$incumbent" old.lean
     fi
   fi
   cp checked.lean "base/$FPATH"
@@ -1006,7 +1055,7 @@ case "$VERDICT" in
       gh api -X DELETE "repos/$REPO/issues/$PR/labels/needs-human-review" >/dev/null 2>&1 || true
     fi
     {
-      MERGED=0; GMRC=1; OUT=""
+      MERGED=0; GMRC=1; OUT=""; MERGE_SHA=""; publication_ok=1  # only this attempt can confirm a publication
       (( ! ${EARLY_ON_MAIN:-0} )) || GMRC=2
       gitmerge() {
         local ready=no
@@ -1053,6 +1102,7 @@ case "$VERDICT" in
         # "Resource not accessible by integration", as it does for many of these pull requests, gh pr merge (GraphQL).
         HTTP_RC=0
         if OUT="$(writer_api_merge api -X PUT "repos/$REPO/pulls/$PR/merge" -f merge_method=squash -f sha="$HEAD_SHA" 2>&1)"; then
+          [[ $FPATH == proofs/* ]] || jq -e '.merged == true' <<< "$OUT" >/dev/null 2>&1 || publication_ok=0
           MERGED=1; MERGE_SHA="$(printf '%s' "$OUT" | jq -r '.sha // empty' 2>/dev/null || true)"; break
         else HTTP_RC=$?; fi
         if [[ $HTTP_RC == 75 ]]; then exit 1; fi
@@ -1069,6 +1119,7 @@ case "$VERDICT" in
           OUT="$(writer_api_merge pr merge "$PR" --repo "$REPO" --squash --match-head-commit "$HEAD_SHA" 2>&1)" || HTTP_RC=$?
           if [[ $HTTP_RC == 75 ]]; then exit 1; fi
           if [[ $HTTP_RC == 0 ]]; then
+            publication_ok=0  # a commit subject alone cannot authenticate the GraphQL merge SHA
             # GitHub's REST answer can lag behind a GraphQL merge.
             MERGE_SHA="$(git -C base fetch -q --no-tags --depth 100 origin main 2>/dev/null && git -C base log -100 --format='%H %s' FETCH_HEAD | grep -m1 -E " \(#$PR\)\$" | cut -d' ' -f1 || true)"
             MERGED=1; break
@@ -1120,6 +1171,9 @@ case "$VERDICT" in
       fi
       if [ "$MERGED" = 1 ]; then
         tick merged
+        if (( publication_ok )) && [[ $FPATH != proofs/* ]]; then
+          record_publication || echo "could not record publication of $FPATH" >&2
+        fi
         # A merge made with GITHUB_TOKEN triggers no other workflow, so credit it here.
         if [[ -e writer-receipt.flag && -n ${CREDIT_RETRY_FILE:-} ]]; then
           CREDIT_FILES=files.json CREDIT_PR=pr.json MERGE_SHA="$MERGE_SHA" bash base/tools/credit.sh "$PR" > credit-result.txt || true

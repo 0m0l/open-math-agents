@@ -13795,6 +13795,172 @@
     "scott-cmd11"
    ],
    "issue": 193864
+  },
+  "mo-436062": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/436062",
+    "https://github.com/lefttosolve2/open-math-agents/issues/170152"
+   ],
+   "reason": "Community review (issue 170152): The question (https://mathoverflow.net/questions/436062) asks: The question asks whether, for A ⊆ π₁[𝓔], e ∈ cl_T(A) implies (e,e) ∈ cl_{T×T}((A×S) ∩ 𝓔), under the stated semigroup hypotheses. COMMENT1 (Taras Banakh): \"In fact, this is a purely topological question as you can endow any topological space X with the continuous semigroup operation xy=x. And in the topological setting a suitable example exists in the product of the sequential fan and the metric fan.\" `statements/mo-436062.lean` states the corresponding claim: [code] so the answer — or, where `main` is the affirmative claim and the entry is a `disproof` entry, the refutation — is already given on the source page.",
+   "reporter": "geoffreybyers",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo",
+    "tox5tox5"
+   ],
+   "issue": 170152
+  },
+  "mo-165534": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/165534",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175647"
+   ],
+   "reason": "Community review (issue 175647): `statements/mo-165534.lean` states that for a finite S ⊂ ℝⁿ and a basis-type family B, (i) there is a w injective on the \"grid\" {x | each ⟨B i, x⟩ lies in the projection of S}, and (ii) for any V ⊇ range B containing such a w, the points whose projections along every v ∈ V lie in the projections of S are exactly S. In other words, n + 1 suitable directions reconstruct S. This is the answer on https://mathoverflow.net/questions/165534 (Marco Golla, score 2): \"n+1 generic vectors are enough; on the other hand, n never suffice. Take the canonical basis {e_1,…,e_n} … The set S lies in E = E_1 × ⋯ × E_n, which is a finite set … any generic v separates points in E, and P_v is guaranteed to be injective on S; so we are able to decide which points of E are actually in S.\" `main` formalizes the same construction (the grid E, a w injective on it, then reconstruction), so the result was already given on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "RoaringRagnar"
+   ],
+   "issue": 175647
+  },
+  "mo-239094": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/239094",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175779"
+   ],
+   "reason": "Community review (issue 175779): `statements/mo-239094.lean` asserts that for some q 2 a Balog–Szemerédi–Gowers conclusion holds under the hypothesis ‖1_A * 1_B‖_q ≥ K⁻¹|A||B|^{1/q} (`∃ q, 2 q ∧ ∃ C, … → ∃ A' ⊆ A, ∃ B' ⊆ B, … |A' + B'| ≤ K^C |B'|`). The asker answered this on https://mathoverflow.net/questions/239094 (Pablo Shmerkin, 2016-05-21, score 2): \"Sorry to answer my own question, but I realized the answer is easy …: yes, the B-S-G theorem holds for any q ∈ (2,+∞): if q 2, ‖1_A*1_B‖_q^q ≤ ‖1_A*1_B‖_2^2 ‖1_A*1_B‖_∞^{q−2} ≤ ‖1_A*1_B‖_2^2 |A|^{q−2} … and then ‖1_A*1_B‖_2 ≥ K^{−q/2} ‖1_A‖_1 ‖1_B‖_2, and we can apply the Balog-Szemerédi-Gowers Theorem.\" `main` is that reduction to the q = 2 BSG theorem, already on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "tox5tox5"
+   ],
+   "issue": 175779
+  },
+  "oeis-a073365": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A073365",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176277"
+   ],
+   "reason": "Community review (issue 176277): `statements/oeis-a073365.lean` states [code] so the open conjecture (Schanuel's conjecture) is only a hypothesis. The conclusion is the entry's own remark (https://oeis.org/A073365): \"Cheng, Dietel, Herblot, Huang, Krieger, Marques, Mason, Mereb, & Wilson show, expanding a remark by S. Lang, that Schanuel's conjecture implies that this constant and Pi are algebraically independent over a set E which includes the algebraic numbers and (in a technical sense) allows any finite number of exponentiations, see the paper for details and a still more general result. - _Charles R Greathouse IV_, Dec 16 2019\" That conditional result is attributed there to Cheng, Dietel, Herblot, Huang, Krieger, Marques, Mason, Mereb and Wilson, i.e. it is published. Nothing open is proved: the formal result derives the consequence the entry already records from the assumed conjecture. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 176277
+  },
+  "mo-495339": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/495339",
+    "https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/statements/mo-495339.lean",
+    "https://mathoverflow.net/a/495380",
+    "https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/proofs/mo-495339.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/177165"
+   ],
+   "reason": "Community review (issue 177165): The [source question](https://mathoverflow.net/questions/495339) specifies a locally finite chain of compact arcs, an arc in the one-point compactification of their union, and asks whether deleting its endpoint at infinity leaves a closed retract of the ambient metric space. Both conclusions appear together in the [merged theorem](https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/statements/mo-495339.lean). [Pierre PC’s 2025 answer](https://mathoverflow.net/a/495380) proves both. The parameterization identifies the punctured arc R with [0,1). Local finiteness allows closedness to be tested near each point using just finitely many compact arcs. The inverse parameterization on the closed subset R then extends continuously to X with values in [0,1), by the Tietze argument in the answer and its footnote. Composing that extension with the original parameterization fixes R pointwise, exactly the retraction identity in Lean. The [accepted proof](https://github.com/lefttosolve2/open-math-agents/blob/015a432c01c270b17e9c4d75ce88ca574d700847/proofs/mo-495339.lean) also constructs a closed embedding with range R and extends the interval coordinate.…",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "Alienchisel",
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 177165
+  },
+  "oeis-a398282": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A398282",
+    "https://github.com/lefttosolve2/open-math-agents/issues/180212"
+   ],
+   "reason": "Community review (issue 180212): `statements/oeis-a398282.lean`: for a prime p and two distinct Fermat primes F, G ≤ 65537 with p(F−1)+1 and p(G−1)+1 prime, and any r 0 with p·2^r a totient value, there are m ≠ n with φ(m) = φ(n) = p·2^r and (Z/mZ)* ≅ (Z/nZ)*, i.e. f_k is not injective. This is the entry's sufficient condition, stated together with a proof reference (https://oeis.org/A398282): \"Let p be the j-th prime. A sufficient condition that a(j) = -1 is that there are at least two Fermat primes F_i = 65537 such that p*(F_i - 1) + 1 is prime (these primes are listed in A398299). See the Englezou link for a proof.\", link \"Miles Englezou, Proof of a sufficient condition for noninjectivity of f_k\" (/A398282/a398282_2.pdf, served with last-modified 2026-08-05). PR #85413 was opened on 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 180212
+  },
+  "oeis-a307872": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A307872",
+    "https://github.com/lefttosolve2/open-math-agents/issues/181522"
+   ],
+   "reason": "Community review (issue 181522): `statements/oeis-a307872.lean`: Barker's \"Conjectures from Colin Barker, May 02 2019\": a(n) = a(n−1) + a(n−2) + a(n−3) − 2a(n−4) − 2a(n−5) + a(n−6) + a(n−7) + a(n−8) − a(n−9) for n 9 (https://oeis.org/A307872). The entry already gives an explicit closed form, stated as a formula (not a conjecture): \"a(n) = ((-1)^n*(-1+(-1)^r)+2*r*((-1)^(n+r)+(1+r)*(1+2*n-4*r)))/16, where r = floor(n/3). - Wesley Ivan Hurt, Oct 24 2021\". I checked that it equals the defining double sum Σ_{k=1..⌊n/3⌋} Σ_{i=k..⌊(n−k)/2⌋} k for n = 1..399. Hurt's formula has no proof in the entry, and the step from its shape to Barker's denominator does not follow as I first wrote it (thanks to @jwiedeman). The recurrence follows directly from the definition: the double sum is the sum of the smallest parts over the partitions of n into 3 parts, whose generating function is rational with Barker's denominator, and Barker's recurrence is its characteristic polynomial. The conjecture is a routine consequence of the definition. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "jeremyfo",
+    "jwiedeman"
+   ],
+   "issue": 181522
+  },
+  "oeis-a400778": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://oeis.org/A400778",
+    "https://zenodo.org/records/24546586",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182298"
+   ],
+   "reason": "Community review (issue 182298): `statements/oeis-a400778.lean` states three of the entry's conjectured formulas (https://oeis.org/A400778): [code] All three were proved three days before the PR in C. Shtabtsovsky, \"Light in a box of mirrors: counting the placements that give a single closed curve\", Zenodo, 2026-11-26 (https://zenodo.org/records/24546586). Abstract: \"Let T(n,k) be the number of mirror placements for which there is a single closed curve (OEIS A400778). ... We prove the explicit product formula T(n,k) = 4^((n−1)(k−1)) · ∏ ∏ (1 − cos²(lπ/n) · cos²(mπ/k)) for all n and k. It implies the six conjectures stated in A400778: the formulas for T(2,k) and T(3,k), the linear recurrences for T(4,k), T(5,k) and T(6,k), and the inequality ...\" (the record notes the proof is unrefereed and AI-assisted). PR #64766 was opened 2026-11-29. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jeremyfo"
+   ],
+   "issue": 182298
+  },
+  "mo-338889": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/338889",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182546"
+   ],
+   "reason": "Community review (issue 182546): `statements/mo-338889.lean`: [code] Since ξ is a primitive 2n-th root of unity, ξ^n = −1, so the factor j = n is 1 + ξ^n = 0 and the right-hand side is 0: the claim is that the trace of the induced map on W is 0. That is exactly the answer given in 2019 to Q2 of https://mathoverflow.net/questions/338889 (asked 2019-08-21; answer 338958, posted 2019-08-22): \"Q2 The answer is 0.\" PR #94977. Known since 2019, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182546
+  },
+  "mo-108895": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/108895,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182740"
+   ],
+   "reason": "Community review (issue 182740): `statements/mo-108895.lean` states that among distributions ν on ℕ with mean and variance λ, Poisson(λ) minimizes the total variation distance to Poisson(1) (`tvDist (poissonPMF 1) (poissonPMF lam) ≤ tvDist (poissonPMF 1) ν`); the accepted result is a disproof via a three-point distribution (λ = 10, p = 1/20). The same idea was given the day the question was asked (https://mathoverflow.net/questions/108895, asked 2012-10-05; answer 108899, posted 2012-10-05): \"I don't think that Poisson(λ) is best. ... The agreement probability between Poisson(1) and Poisson(λ) decays at least exponentially fast in λ ... I think you can do better than this by a distribution that puts more weight at 0. For example, suppose λ is an integer, and look at a distribution that puts weight p at 0, weight p at 2λ, and weight 1−2p at λ. This has mean λ as required, and to get variance λ we need [p = 1/(2λ)]\". The Lean witness is exactly this family. PR #170262. Known since 2012, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 182740
+  },
+  "mo-407034": {
+   "date": "2026-12-15",
+   "evidence": [
+    "https://mathoverflow.net/questions/407034",
+    "https://github.com/lefttosolve2/open-math-agents/issues/182749"
+   ],
+   "reason": "Community review (issue 182749): `statements/mo-407034.lean` states that for every f ∈ L²(ℝ) and every (a_n) ∈ ℓ²(ℤ) the series Σ a_n f(· − n) converges in L² — the first question of https://mathoverflow.net/questions/407034 (asked 2021-10-25); the accepted result is a disproof. The counterexample was given the same day (answer 407054, posted 2021-10-25): \"On the contrary, let f ∈ L² such that ∫_0^1 |f̂|⁴ = ∞. Expand the Fourier series of the restriction of f̂ to the interval [0,1], and let (a_n) be its Fourier coefficients. Then, the series of translates diverges for these choices of (a_n) and f.\" (by Parseval the partial sums have norm ∫_0^1 Σ_n |f̂(γ−n)|² |Σ a_k e^{2πikγ}|² dγ ≥ ∫_0^1 |f̂|⁴ = ∞). PR #170262. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "EHRobinson",
+    "PRabahy",
+    "jswiergo"
+   ],
+   "issue": 182749
   }
  },
  "checked": {

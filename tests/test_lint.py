@@ -38,7 +38,7 @@ def lint(rel, text, expect_ok, must_mention=None, name=""):
     global failures
     path = os.path.join(tmp, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    open(path, "w").write(text)
+    Path(path).write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
     r = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), rel, "data/catalog.json"], cwd=tmp, capture_output=True, text=True)
     os.remove(path)
     try:
@@ -216,30 +216,44 @@ SPF = f"proofs/{RED}.H2.lean"
 GOOD_STEP = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.solution : {RNS}.H2 := by\n  intro n\n  rfl\n"
 
 
-# Direct proofs and steps share the default. Only direct proofs can use an override.
-def at_size(source, size):
-    prefix = source + "-- ∀ "
-    return prefix + " " * (size - len(prefix.encode("utf-8")))
+# Check raw bytes before decoding. A valid prefix must never hide an extra byte.
+def check_size(rel, source, kib):
+    prefix = (source.replace("\n", "\r\n") + "-- ∀ ").encode("utf-8")
+    exact = prefix.ljust(kib * 1024)
+    lint(rel, exact, True, name=f"{rel}: exactly {kib} KiB")
+    lint(rel, exact + b"\xff", False, f"file larger than {kib} KiB", f"{rel}: one byte over {kib} KiB")
 
+
+check_size(PF, GOOD_PROOF, 1024)
+lint(PF, GOOD_PROOF.encode().ljust(524289), True)
+
+# A pipe can return a valid prefix before the rest of an oversized proof arrives.
+if Path("/dev/stdin").exists():
+    proof = Path(tmp, PF)
+    proof.symlink_to("/dev/stdin")
+    payload = (GOOD_PROOF + "-- ").encode().ljust(1024 * 1024 + 1)
+    result = subprocess.run([sys.executable, "-I", str(test_tools / "lint.py"), PF, "data/catalog.json"],
+                            cwd=tmp, input=payload, capture_output=True, timeout=30)
+    proof.unlink()
+    assert result.returncode == 1 and "file larger than 1024 KiB" in json.loads(result.stdout)["errors"]
 
 limits = test_tools / "large_proofs.txt"
-limits.write_text(f"{RED}.H2 2048\n{U} 2048\n{RED} 2048\n")
-for rel, source in ((SF, GOOD_ST), (RF, GOOD_RED)):
-    lint(rel, at_size(source, 524288), True)
-    lint(rel, at_size(source, 524289), False, "file larger than 512 KiB")
+limits.write_text(f"{U} 2048\n{RED} 2048\n")
+check_size(SF, GOOD_ST, 512)
+check_size(RF, GOOD_RED, 512)
+limits.write_text(f"{P['id']} 2048\n")
+check_size(PF, GOOD_PROOF, 2048)
+# An oversized exception still stops at the existing 4 MiB ceiling.
+limits.write_text(f"{P['id']} 8192\n{RED}.H2 2048\n")
+check_size(PF, GOOD_PROOF, 4096)
 
 missing_step = lint(SPF, GOOD_STEP, False, "reduction merged first", "step: before its reduction is merged")
 assert missing_step["missingPrerequisite"] == RF
 open(os.path.join(tmp, RF), "w").write(GOOD_RED)
 ready_step = lint(SPF, GOOD_STEP, True, name="step: valid once the reduction is merged")
 assert ready_step["prerequisite"] == RF
-for rel, source in ((PF, GOOD_PROOF), (SPF, GOOD_STEP)):
-    lint(rel, at_size(source, 524289), True)
-    lint(rel, at_size(source, 1048576), True)
-    lint(rel, at_size(source, 1048577), False, "file larger than 1024 KiB")
-limits.write_text(f"{P['id']} 2048\n{RED}.H2 2048\n")
-lint(PF, at_size(GOOD_PROOF, 1048577), True)
-lint(SPF, at_size(GOOD_STEP, 1048577), False, "file larger than 1024 KiB")
+check_size(SPF, GOOD_STEP, 1024)
+lint(SPF, GOOD_STEP.encode().ljust(524289), True)
 limits.unlink()
 
 STEP_DISPROOF = f"import OMAReductions.R_{SAN(RED)}\n\ntheorem OMA.disproof : ¬ ({RNS}.H2) := by\n  exact?\n"

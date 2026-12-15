@@ -825,12 +825,6 @@ lemma Supp_mul (E : ℕ) (F G : PowerSeries (ZMod 7)) (hF : Supp E F) (hG : Mult
   rw [Nat.add_comm p.1 p.2] at h
   exact (Nat.dvd_add_right hm).mp h
 
-lemma Supp_C_mul (E : ℕ) (r : (ZMod 7)) (F : PowerSeries (ZMod 7)) (hF : Supp E F) : Supp E ((PowerSeries.C : ZMod 7 →+* PowerSeries (ZMod 7)) r * F) := by
-  intro N hN
-  rw [PowerSeries.coeff_C_mul] at hN
-  exact hF N (right_ne_zero_of_mul hN)
-
-/-- Admissible index: valuation divisible by 3 (for `N ≥ 1`). -/
 def Adm (N : ℕ) : Prop := ∀ E, E % 3 ≠ 0 → ¬ Val E N
 
 lemma eps_Supp_zero (m E : ℕ) (hE : E % 3 ≠ 0) (hm1 : Adm (m + 1)) (hm : Adm m)
@@ -898,23 +892,6 @@ lemma Pi_diag (E : ℕ) : Oe E * Oe E * Pi E
   rw [← Oe_sq, ← ExR_Oe_sq, Pi]; simp only [map_sub, map_pow, map_ofNat, map_one]; ring
 
 /-- Diagonal term, index `n = 2^(E+1) x` (so `m + 1 = n`). -/
-lemma eps_diag_even (E x : ℕ) (hx : 1 ≤ x) :
-    eps (2 ^ (E + 1) * x - 1) (Oe E * Oe E * Pi E)
-      = (x : (ZMod 7)) * ((2 : (ZMod 7)) ^ (E + 1) * x - 1) := by
-  have hpos : 1 ≤ 2 ^ (E + 1) * x := Nat.one_le_iff_ne_zero.mpr (by positivity)
-  have hm : 2 ^ (E + 1) * x - 1 + 1 = 2 ^ (E + 1) * x := by omega
-  have hnd : ¬ 2 ^ (E + 1) ∣ 2 ^ (E + 1) * x - 1 := by
-    intro h
-    have h2 : 2 ∣ 2 ^ (E + 1) * x - 1 := (dvd_pow_self 2 (Nat.succ_ne_zero E)).trans h
-    have h3 : 2 ∣ 2 ^ (E + 1) * x := (dvd_pow_self 2 (Nat.succ_ne_zero E)).trans (dvd_mul_right _ _)
-    omega
-  have hd : 2 ^ (E + 1) ∣ 2 ^ (E + 1) * x := dvd_mul_right _ _
-  rw [Pi_diag, eps_add, eps_sub, eps_C_mul, eps_C_mul, eps_C_mul, eps_mul_Rs, eps_eq, eps_eq, hm,
-    coeff_expand_Q2, coeff_expand_Q2, coeff_expand_T2, coeff_expand_T2]
-  simp only [if_pos hd, if_neg hnd, Nat.mul_div_cancel_left x (Nat.pos_of_ne_zero (pow2_ne (E + 1)))]
-  linear_combination ((2 : (ZMod 7)) ^ (E + 1) * (x : (ZMod 7)) * ((x : (ZMod 7)) - 1)) * seven_eq_zero
-
-/-- Diagonal term, index `n = 2^(E+1) x + 1` (so `m = n - 1 = 2^(E+1) x`). -/
 lemma eps_diag_odd (E x : ℕ) (hx : 1 ≤ x) :
     eps (2 ^ (E + 1) * x) (Oe E * Oe E * Pi E)
       = -((x : (ZMod 7)) * ((2 : (ZMod 7)) ^ (E + 1) * x + 1)) := by
@@ -1175,59 +1152,6 @@ lemma eps_value (n K : ℕ) (hn : 2 ≤ n) (σ : (ZMod 7))
   rw [← Finset.sum_mul, ← Finset.mul_sum, sum_bA_sq, Nat.mul_div_cancel_left k (by norm_num)]
 
 /-- Theorem B, even index `n = 2m`. -/
-lemma satzB_even (m : ℕ) (hm : 1 ≤ m) (h3 : 3 ∣ padicValNat 2 m + 1)
-    (h7 : ¬ 7 ∣ padicValNat 2 m + 1) (h70 : (2 * m) % 7 ≠ 0) (h71 : (2 * m) % 7 ≠ 1) :
-    ¬ (7 : ℤ) ∣ (P (2 * m)).content := by
-  intro hc
-  set n := 2 * m with hn
-  set K := padicValNat 2 m + 1 with hKdef
-  have hn0 : n ≠ 0 := by omega
-  have hvn : padicValNat 2 n = K := by
-    rw [hn, padicValNat.mul (by norm_num) (by omega), padicValNat.self (by norm_num)]; omega
-  have hodd : ¬ 2 ∣ n - 1 := by omega
-  have hv1 : padicValNat 2 (n - 1) = 0 := padicValNat.eq_zero_of_not_dvd hodd
-  have hK2 : 2 ^ K ∣ n := by rw [← hvn]; exact pow_padicValNat_dvd
-  have hKn : K ≤ n := by have := Nat.le_of_dvd (by omega) hK2; have := lt_two_pow' K; omega
-  have hz := coeff2_zero n hc
-  obtain ⟨m', hm'⟩ : ∃ m', n = m' + 1 := ⟨n - 1, by omega⟩
-  rw [hm', coeff2_eq m', ← hm', show m' = n - 1 by omega] at hz
-  have hval := eps_value n K (by omega) 1 h3 hKn
-    (Adm_of n hn0 (by rw [hvn]; omega)) (Adm_of (n - 1) (by omega) (by rw [hv1]))
-    (by
-      intro E hE hEn
-      split_ifs with hlt
-      · have hd : 2 ^ (E + 1) ∣ n := by
-          rw [padicValNat_dvd_iff_le hn0, hvn]; omega
-        obtain ⟨x, hx⟩ := hd
-        have hx1 : 1 ≤ x := Nat.pos_of_ne_zero (by rintro rfl; simp at hx; omega)
-        rw [hx, eps_diag_even E x hx1, four_pow_eq]
-        push_cast
-        ring
-      · have hEK : K < E := by
-          rcases Nat.lt_or_ge K E with h | h
-          · exact h
-          · have : E ≠ K := by intro he; rw [he] at hE; omega
-            omega
-        have h1 : ¬ 2 ^ (E + 1) ∣ n - 1 + 1 := by
-          rw [show n - 1 + 1 = n by omega, padicValNat_dvd_iff_le hn0, hvn]; omega
-        have h0 : ¬ 2 ^ (E + 1) ∣ n - 1 := by
-          intro h; exact hodd ((dvd_pow_self 2 (Nat.succ_ne_zero E)).trans h)
-        rw [eps_diag_zero E (n - 1) h1 h0, mul_zero])
-  rw [hval] at hz
-  obtain ⟨k, hk⟩ := h3
-  have hk7 : ((K / 3 : ℕ) : (ZMod 7)) ≠ 0 := by
-    rw [hk, Nat.mul_div_cancel_left k (by norm_num), Ne, ZMod.natCast_eq_zero_iff]
-    intro h; exact h7 (by rw [hk]; exact Dvd.dvd.mul_left h 3)
-  have hn7 : (n : (ZMod 7)) ≠ 0 := by
-    rw [Ne, ZMod.natCast_eq_zero_iff]; omega
-  have hn71 : (n : (ZMod 7)) - 1 ≠ 0 := by
-    rw [Ne, sub_eq_zero, show (1 : (ZMod 7)) = ((1 : ℕ) : (ZMod 7)) by norm_num, ZMod.natCast_eq_natCast_iff']
-    omega
-  have : (1 : (ZMod 7)) * 2 * (3 * ((K / 3 : ℕ) : (ZMod 7))) * ((n : (ZMod 7)) * ((n : (ZMod 7)) - 1)) ≠ 0 := by
-    apply mul_ne_zero (mul_ne_zero (by decide) (mul_ne_zero (by decide) hk7)) (mul_ne_zero hn7 hn71)
-  exact this hz
-
-/-- Theorem B, odd index `n = 2m + 1`. -/
 lemma satzB_odd (m : ℕ) (hm : 1 ≤ m) (h3 : 3 ∣ padicValNat 2 m + 1)
     (h7 : ¬ 7 ∣ padicValNat 2 m + 1) (h70 : (2 * m + 1) % 7 ≠ 0) (h71 : (2 * m + 1) % 7 ≠ 1) :
     ¬ (7 : ℤ) ∣ (P (2 * m + 1)).content := by
