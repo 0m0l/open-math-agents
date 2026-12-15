@@ -212,11 +212,13 @@ export PENDING_REPLY="$T/pending.json"
 prefix=$(printf 'a%.0s' {1..79})
 for long_id in "$prefix.R1.H1" "$prefix.R2.H1" "${prefix:0:75}.lock.R1" "$prefix-x"; do
   order_case "$long_id"
+  blob=$(git hash-object "$file")
+  ref="oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+  if [[ $id == "$prefix-x" ]]; then ref="oma/$prefix-"; fi
   OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
-  ref=$(awk '$0 == "--head" { getline; sub(/^[^:]*:/, ""); print; exit }' "$GH_LOG")
-  check "submit: long id uses a valid branch with just its checked file ($id)" \
-    '[ $RC -eq 0 ] && grep -qxF "$id" "$GH_LOG" && git check-ref-format "refs/heads/$ref" && [ "$(git --git-dir="$T/origin.git" diff --name-only main "$ref")" = "$file" ]'
-  if [[ $id == "$prefix-x" ]]; then check "submit: valid truncated name unchanged" '[ "$ref" = "oma/$prefix-" ]'; fi
+  tip=$(git --git-dir="$T/origin.git" rev-parse --verify "refs/heads/$ref")
+  check "submit: long id sends just its checked file ($id)" \
+    '[[ $RC == 0 && $(git --git-dir="$T/origin.git" diff --name-only main "$tip") == "$file" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]] && grep -qxF "tester:$ref" "$GH_LOG"'
 done
 order_case ord-other; order_reply "$file" 555 Someone-Else
 OUT=$(PENDING_MODE=reply tools/oma.sh submit "$id" 2>&1); RC=$?
@@ -296,8 +298,11 @@ check "taken: OMA_TAKEN_CHECK=0 stops the warning" '[[ $RC == 0 && "$ERR" != *"W
 
 # The branch was pushed. The PR creation response was lost before the client
 # could tell whether GitHub created it. Retry both outcomes on the same head.
-for outcome in created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
+for outcome in created long-created missing closed merged merged-on-main merged-settled merged-deleted merged-truncated edited edited-statement; do
   id="retry-$outcome"; file="proofs/$id.lean"; branch="refs/heads/oma/$id"
+  if [[ $outcome == long-created ]]; then
+    id="$prefix.retry"; file="proofs/$id.lean"; branch="refs/heads/oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+  fi
   if [[ $outcome == missing || $outcome == edited-statement ]]; then mkdir -p statements; file="statements/$id.lean"; fi
   printf 'theorem retry : True := trivial\n' > "$file"
   blob=$(git hash-object "$file")
@@ -309,7 +314,7 @@ for outcome in created missing closed merged merged-on-main merged-settled merge
     '[[ $RC != 0 && "$OUT" == *"HTTP 502"* && -f ".oma/leases/$id" && $(git hash-object "$file") == "$blob" && $(git --git-dir="$T/origin.git" rev-parse "$tip:$file") == "$blob" ]]'
   index=$(git write-tree)
   : > "$GH_LOG"
-  if [[ $outcome == created ]]; then
+  if [[ $outcome == created || $outcome == long-created ]]; then
     OUT=$(EMPTY_OPEN_LIST=1 tools/oma.sh submit "$id" 2>&1); RC=$?
     check "submit: an empty listing response preserves the lease and avoids another create" \
       '[[ $RC != 0 && ! -s "$GH_LOG" && -f ".oma/leases/$id" ]]'
@@ -417,6 +422,15 @@ blob=$(git hash-object "$file")
 OUT=$(tools/oma.sh submit "$id" 2>&1); RC=$?
 check "submit: a branch for a different file is preserved locally and remotely" \
   '[[ $RC != 0 && "$OUT" == *"different change"* && ! -s "$GH_LOG" && $(git hash-object "$file") == "$blob" && $(git rev-parse "$branch") == "$tip" && $(git --git-dir="$T/origin.git" rev-parse "$branch") == "$tip" ]]'
+
+order_case "$prefix.foreign"
+branch="refs/heads/oma/id+$(printf '%s' "$id" | git hash-object --stdin)"
+git push -q origin "$tip:$branch"
+for batch in 0 1; do
+  OUT=$(OMA_BATCH=$batch tools/oma.sh submit "$id" 2>&1); RC=$?
+  check "submit: unrelated fallback stays intact (batch=$batch)" \
+    '[[ $RC != 0 && "$OUT" == *"different change"* && ! -s "$GH_LOG" && ! -s .oma/batch/queue.tsv && $(git --git-dir="$T/origin.git" rev-parse "$branch") == "$tip" ]]'
+done
 
 caller=$(git branch --show-current)
 git checkout -q -b oma/already-stated origin/main

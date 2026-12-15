@@ -8,14 +8,14 @@ import ts from "typescript";
 // keeps one copy per URL for a minute and never serves it past that (worker/entry.ts: ROUTE_TTL, SEARCH_ONLY, NO_STALE).
 const source = readFileSync(new URL("../worker/entry.ts", import.meta.url), "utf8");
 
-function worker(stored) {
+function worker(stored, renderHeaders = {}) {
   const renders = [];
   const writes = [];
   const queued = [];
   const module = { exports: {} };
   const handler = { fetch: req => {
     renders.push(req.url);
-    return new Response("lookup", { headers: { "Content-Type": "text/html", "Cache-Control": "private, no-store" } });
+    return new Response("lookup", { headers: { "Content-Type": "text/html", "Cache-Control": "private, no-store", ...renderHeaders } });
   }};
   const cache = {
     async match(req) {
@@ -77,4 +77,13 @@ test("crawlers get the same one-minute copy of /track, other pages keep their da
   assert.equal(w.writes[0].cacheControl, "public, max-age=60");
   await w.fetch("https://lefttosolve.com/a/abc");
   assert.equal(w.writes[1].cacheControl, `public, max-age=${300 + 24 * 3600}`);
+});
+
+test("live and feed have bounded stale windows, including crawler requests", async () => {
+  for (const ua of ["Mozilla/5.0", "Googlebot/2.1"]) {
+    const w = worker(new Map(), { "x-vinext-cache": "MISS" });
+    await w.fetch("https://lefttosolve.com/live", ua);
+    await w.fetch("https://lefttosolve.com/feed", ua);
+    assert.deepEqual(w.writes.map(x => x.cacheControl), ["public, max-age=120", "public, max-age=300"]);
+  }
 });

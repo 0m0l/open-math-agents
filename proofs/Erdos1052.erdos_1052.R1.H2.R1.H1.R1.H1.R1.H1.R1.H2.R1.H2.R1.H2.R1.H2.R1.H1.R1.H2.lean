@@ -11,105 +11,19 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 -- The list-based Lucas certificate is adapted from the merged
 -- Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H3.R1.H3.R1 reduction.
-private lemma prime_of_lucas_list (n g : ℕ) (f : List (ℕ × ℕ))
-    (hf : n - 1 = (f.map fun x => x.1 ^ x.2).prod)
-    (hunit : (g : ZMod n) ^ (n - 1) = 1)
-    (hcert : ∀ x ∈ f, x.1.Prime ∧ (g : ZMod n) ^ ((n - 1) / x.1) ≠ 1) :
-    n.Prime := by
-  refine lucas_primality n (g : ZMod n) hunit ?_
-  intro q hq hd
-  rw [hf] at hd
-  obtain ⟨r, hr, hqr⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-  obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hr
-  obtain ⟨hxprime, hxpow⟩ := hcert x hx
-  have he := (Nat.prime_dvd_prime_iff_eq hq hxprime).mp (hq.dvd_of_dvd_pow hqr)
-  rwa [he]
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-private theorem prime_490520489 : Nat.Prime 490520489 := by
-  refine prime_of_lucas_list 490520489 3
-    [(2, 3), (5233, 1), (11717, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 5233 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 11717 by norm_num), by reduce_mod_char; decide +kernel⟩
+@[simp] theorem c1 : Nat.Prime 490520489 := L _ 3 [2, 2, 2, 5233, 11717]
+@[simp] theorem c5 : Nat.Prime 859638761 := L _ 3 [2, 2, 2, 5, 37, 580837]
+@[simp] theorem c4 : Nat.Prime 6877110089 := L _ 3 [2, 2, 2, 859638761]
+@[simp] theorem c3 : Nat.Prime 715219449257 := L _ 3 [2, 2, 2, 13, 6877110089]
+@[simp] theorem c6 : Nat.Prime 53807065687951 := L _ 6 [2, 3, 5, 5, 47, 131, 257, 226697]
+@[simp] theorem c2 : Nat.Prime 692709477974487648734443327 := L _ 3 [2, 3, 3, 715219449257, 53807065687951]
+@[simp] theorem prime_14767689550320172808742174828062347720350769 : Nat.Prime 14767689550320172808742174828062347720350769 := L _ 7 [2, 2, 2, 2, 3, 83, 10909, 490520489, 692709477974487648734443327]
 
-private theorem prime_580837 : Nat.Prime 580837 := by norm_num
-
-private theorem prime_859638761 : Nat.Prime 859638761 := by
-  refine prime_of_lucas_list 859638761 3
-    [(2, 3), (5, 1), (37, 1), (580837, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 5 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 37 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_580837, by reduce_mod_char; decide +kernel⟩
-
-private theorem prime_6877110089 : Nat.Prime 6877110089 := by
-  refine prime_of_lucas_list 6877110089 3
-    [(2, 3), (859638761, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_859638761, by reduce_mod_char; decide +kernel⟩
-
-private theorem prime_715219449257 : Nat.Prime 715219449257 := by
-  refine prime_of_lucas_list 715219449257 3
-    [(2, 3), (13, 1), (6877110089, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 13 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_6877110089, by reduce_mod_char; decide +kernel⟩
-
-private theorem prime_226697 : Nat.Prime 226697 := by norm_num
-
-private theorem prime_53807065687951 : Nat.Prime 53807065687951 := by
-  refine prime_of_lucas_list 53807065687951 6
-    [(2, 1), (3, 1), (5, 2), (47, 1), (131, 1), (257, 1), (226697, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 3 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 5 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 47 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 131 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 257 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_226697, by reduce_mod_char; decide +kernel⟩
-
-private theorem prime_692709477974487648734443327 : Nat.Prime 692709477974487648734443327 := by
-  refine prime_of_lucas_list 692709477974487648734443327 3
-    [(2, 1), (3, 2), (715219449257, 1), (53807065687951, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 3 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_715219449257, by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_53807065687951, by reduce_mod_char; decide +kernel⟩
-
-private theorem prime_14767689550320172808742174828062347720350769 : Nat.Prime 14767689550320172808742174828062347720350769 := by
-  refine prime_of_lucas_list 14767689550320172808742174828062347720350769 7
-    [(2, 4), (3, 1), (83, 1), (10909, 1), (490520489, 1), (692709477974487648734443327, 1)] (by norm_num) (by reduce_mod_char) ?_
-  intro x hx
-  simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨(show Nat.Prime 2 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 3 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 83 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨(show Nat.Prime 10909 by norm_num), by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_490520489, by reduce_mod_char; decide +kernel⟩
-  · exact ⟨prime_692709477974487648734443327, by reduce_mod_char; decide +kernel⟩
-
--- The two prime divisors of 2^332 + 1 used below force a repeated 5.
--- See the Cunningham table 2+, row 332:
--- https://homes.cerias.purdue.edu/~ssw/cun/pmain1126.txt
 private lemma exclude_332 {m : ℕ} {P : Finset ℕ}
     (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (balance : (2 ^ m + 1) * (1 + 3 ^ 7) * ∏ p ∈ P, (p + 1) =
