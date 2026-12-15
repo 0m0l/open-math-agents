@@ -587,6 +587,11 @@ batch_read() {
   python3 -I -c '
 import os, re, stat, sys
 submission = re.compile(sys.argv[1].encode("ascii"))
+if sys.argv[2] == "add":
+    try:
+        sys.stdin.buffer.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        sys.exit("oma: invalid batch problem or lease")
 for path in sys.argv[3:]:
     error = "oma: cannot read a complete " + os.path.basename(path) + ". Preserve .oma/batch and check it before retrying."
     try:
@@ -600,8 +605,10 @@ for path in sys.argv[3:]:
     try:
         with open(path, "rb") as rows:
             for row in rows:
+                # The later split reads UTF-8 with universal newlines.
+                row.decode("utf-8")
                 fields = row.rstrip(b"\n").split(b"\t")
-                if not row.endswith(b"\n") or len(fields) != 5 or not all(fields) or b"\0" in row:
+                if not row.endswith(b"\n") or len(fields) != 5 or not all(fields) or b"\0" in row or b"\r" in row:
                     sys.exit(error)
                 # Bash read collapses adjacent tabs, shifting the remaining columns.
                 if not fields[0].isdigit() or not submission.fullmatch(fields[1]):
@@ -610,7 +617,7 @@ for path in sys.argv[3:]:
                     sys.exit(error)
                 if sys.argv[2] == "send" or path.endswith("/queue.tsv"):
                     sys.stdout.buffer.write(row)
-    except OSError:
+    except (OSError, UnicodeDecodeError):
         sys.exit(error)
 ' "$BATCH_PATH" "$@"
 }
@@ -618,9 +625,9 @@ batch_add() (  # file blob problem lease [keep: leave a different version alread
   batch_lock; trap batch_unlock EXIT
   if [[ ${5:-} == keep ]] && batch_has "$1" && ! batch_has_blob "$1" "$2"; then exit 3; fi
   [[ $1 =~ $BATCH_PATH ]] || die "invalid batch submission path"
-  [[ -n $3 && -n $4 && $3$4 != *$'\t'* && $3$4 != *$'\n'* ]] || die "invalid batch problem or lease"
+  [[ -n $3 && -n $4 && $3$4 != *$'\t'* && $3$4 != *$'\n'* && $3$4 != *$'\r'* ]] || die "invalid batch problem or lease"
   queued_at=$(batch_epoch) || die "could not timestamp your batch"
-  batch_read add "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/queue.tmp" &&
+  batch_read add "$BATCH_DIR/sending.tsv" "$BATCH_DIR/queue.tsv" <<< "$3"$'\t'"$4" | awk -F'\t' -v f="$1" '$2 != f' > "$BATCH_DIR/queue.tmp" &&
     printf '%s\t%s\t%s\t%s\t%s\n' "$queued_at" "$1" "$2" "$3" "$4" >> "$BATCH_DIR/queue.tmp" || die "could not write the batch"
   mkdir -p "$BATCH_DIR/files"
   git cat-file blob "$2" > "$BATCH_DIR/files/$2.tmp" && mv -f "$BATCH_DIR/files/$2.tmp" "$BATCH_DIR/files/$2" ||
@@ -834,7 +841,7 @@ batch_send() (
     END { for (i = 1; i <= n; i++) print last[order[i]] }' > "$sending.tmp" || die "could not read your batch"
   # The files of an unconfirmed send already pushed (its pull request may exist, before a later one of someone else's)
   : > "$sending.pushed" || die "could not write your batch"
-  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending" > "$sending.pushed" || true; fi
+  if [ -s "$BATCH_DIR/commit" ] && [ -s "$sending" ]; then cut -f2 "$sending" > "$sending.pushed" || die "could not record pushed paths from sending.tsv"; fi
   mv -f "$sending.tmp" "$sending" || die "could not write your batch"
   rm -f "$BATCH_DIR/queue.tsv" || die "could not clear your batch queue"
   if [ ! -s "$sending" ]; then rm -f "$sending" "$BATCH_DIR/branch" "$BATCH_DIR/commit"; echo "oma: no file waits in your batch"; exit 0; fi

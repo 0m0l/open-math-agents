@@ -129,6 +129,11 @@ check "submit: preserve an incomplete queue before replacing the same path" \
 rm -f .oma/batch/queue.tsv
 OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
 cp .oma/batch/queue.tsv "$T/waiting"
+printf 'private-lease\377\n' > .oma/leases/safe
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+rm -f .oma/leases/safe
+check "submit: an invalid UTF-8 lease cannot replace the checked row" \
+  '[ $RC -ne 0 ] && [[ "$OUT" != *private-lease* ]] && cmp -s "$T/waiting" .oma/batch/queue.tsv'
 tr -d '\n' < "$T/waiting" > "$T/partial"
 cp "$T/partial" .oma/batch/sending.tsv
 OUT="$(tools/oma.sh send 2>&1)"; RC=$?
@@ -145,7 +150,7 @@ OUT="$(tools/oma.sh send 2>&1)"; RC=$?
 check "send: an empty checked object ID must not consume the queue" \
   '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && cmp -s "$T/mixed" .oma/batch/queue.tsv'
 # A missing timestamp shifts the path into the first column when Bash reads the row.
-for bad in empty-time bad-time empty-path bad-path empty-problem empty-lease; do
+for bad in empty-time bad-time empty-path bad-path empty-problem empty-lease carriage-return invalid-utf8; do
   stamp=123; path=proofs/safe.lean; problem=safe; token=private-lease
   case "$bad" in
     empty-time) stamp= ;;
@@ -154,6 +159,8 @@ for bad in empty-time bad-time empty-path bad-path empty-problem empty-lease; do
     bad-path) path=proofs/subdir/safe.lean ;;
     empty-problem) problem= ;;
     empty-lease) token= ;;
+    carriage-return) token+=$'\rmore' ;;
+    invalid-utf8) token+=$'\377' ;;
   esac
   printf '%s\t%s\t%s\t%s\t%s\n' "$stamp" "$path" "$(git hash-object proofs/safe.lean)" "$problem" "$token" > "$T/bad"
   cp "$T/bad" .oma/batch/queue.tsv
