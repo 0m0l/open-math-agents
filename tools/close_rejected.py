@@ -321,6 +321,10 @@ def decide(c):
     elif rcls == "A":
         return "keep", "", "the reason says already on main, but the file is not on main now"
     if rcls == "B":
+        # A proof's limit or exception may have changed since the recorded lint verdict.
+        if path.startswith("proofs/") and reason.lstrip().lower().startswith("lint"):
+            if "file larger than" in " ".join(reason.lower().split()):
+                return "keep", "", "the proof size limit may have changed"
         return "close", "B", rwhat
     if a_fail:
         return "keep", "", a_fail
