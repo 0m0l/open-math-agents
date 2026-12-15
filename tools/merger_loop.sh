@@ -1125,7 +1125,18 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
   if declare -F github_backoff_record >/dev/null; then github_backoff_record "$RC" "$W/log.txt" || true; fi
-  SUM="#$PR run $ID.$ATT: ${VT}s ${STEP_NOTE}$(grep -m1 'group commit:' "$W/git_merge.log" 2>/dev/null | sed -E 's/ in one push \([0-9a-f]+\)//') $(grep -m1 -oE '^T[a-z_]+=[0-9 a-z_=]+' "$W/log.txt" 2>/dev/null)exit $RC $(grep -m1 -oiE 'merged by git|comment deferred|without a comment|skip: stale|rate limit|ACCEPTED|REJECTED|FAULT|already on main|not into main|secondary' "$W/log.txt" || true)"
+  local OUTCOME FLAGGED_ID=""
+  if [ -e "$W/order_hold.flag" ] && [ ! -e "$W/writer-pending.flag" ] && [ ! -e "$W/stale.flag" ]; then
+    FLAGGED_ID=$(grep -m1 -oE '^held: statement [A-Za-z0-9_.'"'"'-]+ is flagged' "$W/log.txt" 2>/dev/null | cut -d' ' -f3 || true)
+  fi
+  if [ -n "$FLAGGED_ID" ]; then
+    OUTCOME="held: statement $FLAGGED_ID is flagged, no verdict yet"
+  else
+    OUTCOME=$(grep -m1 -oiE 'merged by git|comment deferred|without a comment|skip: stale|rate limit|ACCEPTED|REJECTED|FAULT|already on main|not into main|secondary' "$W/log.txt" || true)
+  fi
+  # Argument 10 is the dispatch epoch when supplied by the dispatcher.
+  SUM="#$PR run $ID.$ATT: ${VT}s ${STEP_NOTE}head=$SHA dispatched_at=${10:-unknown} verdict_started_at=$VT0 order_mode=${OMA_ORDER_MODE:-off}"
+  SUM="$SUM $(grep -m1 'group commit:' "$W/git_merge.log" 2>/dev/null | sed -E 's/ in one push \([0-9a-f]+\)//' || true) $(grep -m1 -oE '^T[a-z_]+=[0-9 a-z_=]+' "$W/log.txt" 2>/dev/null || true)exit $RC $OUTCOME"
   # a rejection whose comment GitHub refused (secondary rate limit on comments): the verdict is not given yet, retry
   # it later (three times at most), instead of marking it given with nobody told
   if [ "$RC" != 0 ] && [ -s "$W/reason.txt" ] && [ ! -e "$W/remerge.flag" ]; then
@@ -1147,11 +1158,10 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # itself goes to a comment). The pull request leaves the pending list and its reason is published (publish_pending).
   if [ -e "$W/order_hold.flag" ]; then
     # held for a flagged statement: remember the id for this head, so the next scans hold it without the API
-    FH=$(grep -m1 -oE '^held: statement [A-Za-z0-9_.'"'"'-]+ is flagged' "$W/log.txt" 2>/dev/null | cut -d' ' -f3 || true)
-    if [ -n "$FH" ]; then
-      mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FH" > "$ROOT/flaghold/$PR.$SHA"
-      echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held: statement $FH is flagged, no verdict yet" >> "$ROOT/vlog.txt"
-      if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi
+    if [ -n "$FLAGGED_ID" ]; then
+      mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FLAGGED_ID" > "$ROOT/flaghold/$PR.$SHA"
+      echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $OUTCOME" >> "$ROOT/vlog.txt"
+      if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FLAGGED_ID" || true; fi
     fi
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
@@ -1702,7 +1712,8 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     SLOT_TICKET[$i]=$OMA_ORDER_TICKET
     if [[ "$OMA_ORDER_MODE" = use ]]; then SLOT_FAST[$i]=1; fi
     if [[ -n "$PICKED_HEAD" ]]; then SLOT_HEADS[$i]=$PICKED_HEAD; fi
-    ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
+    REVIEW_DISPATCHED_AT=${EPOCHSECONDS:-$(date +%s)}
+    ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" "$REVIEW_DISPATCHED_AT" & SPID[$i]=$!
     exec {ORDER_FD}>&-
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
