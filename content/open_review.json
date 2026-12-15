@@ -42314,6 +42314,141 @@
     "https://oeis.org/A392211"
    ],
    "note": "The open claim is R. J. Mathar's conjectured order-5 D-finite recurrence (Feb 2026). The statement takes the g.f. as the unique power series S with S(0) = 0 and the entry's quartic (4.a) 25S^4 - 35S^3 + (7+20x)S^2 + (3-14x)S - (3x - 4x^2) = 0, and it also proves that this S satisfies the name's functional equation (3.b), A(x) = (1 - sqrt(1 + 4A(-x) - 4A(-x)^2))/2, with the square root taken with constant term 1. Using (4.a) as the definition is reasonable: the name's equation alone does not fix the odd coefficients (the linear term contributes -A(-x), so odd-degree coefficients cancel), while the quartic has a unique root with S(0)=0 since its linear coefficient has constant term 3, and my own computation of that root reproduces the listed terms. The recurrence is stated with Mathar's exact coefficients for every n >= 5. The proof derives it from the algebraic equation, with no axioms or sorry; this is routine. Searched the OEIS entry, Adamczewski's OEIS Open list, LeanOpenProblems-results, GitHub Lean code search (only unrelated hits), trureturing and this site's other ids. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a026152": {
+   "date": "2026-12-15",
+   "pr": 42653,
+   "evidence": [
+    "https://oeis.org/A026152",
+    "https://oeis.org/A026148"
+   ],
+   "note": "The statement transcribes the array A026148 exactly as its name and Kimberling's Mathematica program define it (rows 0..2 given, then T(n,1) = n-1, the three-term rule for 2 <= k <= n+1 and T(n,n+2) = T(n-1,n) + T(n-1,n+1)); my own evaluation of this definition reproduces the array's rows and the entry's data, and the proof file proves the listed terms as controls. It defines a(n) = T(n,n-1) from the entry's offset and states R. J. Mathar's conjectured recurrence, as an identity of integers, for every n from the first index where all terms are defined (n >= 6); I checked numerically that the recurrence holds there for n < 300. The proof uses the kernel method: the row polynomials satisfy y E_{m+1} = (1+y+y^2) E_m - u(m,0), so at the Motzkin kernel root each diagonal generating function is P_d + Q_d M with M the Motzkin series, and Mathar's recurrence becomes a differential equation linear in M. No sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a026153": {
+   "date": "2026-12-15",
+   "pr": 42665,
+   "evidence": [
+    "https://oeis.org/A026153",
+    "https://oeis.org/A026148"
+   ],
+   "note": "The statement transcribes the array A026148 exactly as its name and Kimberling's Mathematica program define it (rows 0..2 given, then T(n,1) = n-1, the three-term rule for 2 <= k <= n+1 and T(n,n+2) = T(n-1,n) + T(n-1,n+1)); my own evaluation of this definition reproduces the array's rows and the entry's data, and the proof file proves the listed terms as controls. It defines a(n) = T(n,n-2) from the entry's offset and states R. J. Mathar's conjectured recurrence, as an identity of integers, for every n from the first index where all terms are defined (n >= 7); I checked numerically that the recurrence holds there for n < 300. The proof uses the kernel method: the row polynomials satisfy y E_{m+1} = (1+y+y^2) E_m - u(m,0), so at the Motzkin kernel root each diagonal generating function is P_d + Q_d M with M the Motzkin series, and Mathar's recurrence becomes a differential equation linear in M. No sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a026154": {
+   "date": "2026-12-15",
+   "pr": 42678,
+   "evidence": [
+    "https://oeis.org/A026154",
+    "https://oeis.org/A026148"
+   ],
+   "note": "The statement transcribes the array A026148 exactly as its name and Kimberling's Mathematica program define it (rows 0..2 given, then T(n,1) = n-1, the three-term rule for 2 <= k <= n+1 and T(n,n+2) = T(n-1,n) + T(n-1,n+1)); my own evaluation of this definition reproduces the array's rows and the entry's data, and the proof file proves the listed terms as controls. It defines a(n) = T(n,n-3) from the entry's offset and states R. J. Mathar's conjectured recurrence, as an identity of integers, for every n from the first index where all terms are defined (n >= 9); I checked numerically that the recurrence holds there for n < 300. The proof uses the kernel method: the row polynomials satisfy y E_{m+1} = (1+y+y^2) E_m - u(m,0), so at the Motzkin kernel root each diagonal generating function is P_d + Q_d M with M the Motzkin series, and Mathar's recurrence becomes a differential equation linear in M. No sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a027302": {
+   "date": "2026-12-15",
+   "pr": 42619,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A027302",
+    "https://arxiv.org/abs/1210.3349"
+   ],
+   "note": "The statement defines a(n) as the sum over k of T(n+1,k)T(n+1,k+1) with T the ballot numbers C(m,k) - C(m,k-1) of A008315, and states R. J. Mathar's conjectured order-4 recurrence for n >= 5. The row shift (row n+1 of the triangle) is the reading that reproduces the data; my own check confirms that this definition equals the entry's data and the equivalent Catalan half-convolution sum_{k=1..(n+1)/2} C(k)C(n+1-k) (Alcover, Luschny), and that the recurrence holds for 5 <= n < 200. This is an index convention, not a change of meaning. The proof uses the symmetry k -> m-k of the summand: twice the half sum equals the full Vandermonde row sum plus a middle Catalan square, both hypergeometric, so the recurrence reduces to rational identities. Routine but not previously written down: Regev (arXiv:1210.3349) only identifies the sequence with a triangulation count. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper and GitHub code search (only unrelated hex strings). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a045740": {
+   "date": "2026-12-15",
+   "pr": 42638,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A045740",
+    "https://doi.org/10.1016/S0012-365X(98)00372-0"
+   ],
+   "note": "The statement defines a(n) by the entry's formula sum_{k=1..n} k C(n,k-1) C(3n-2k-1,n-k)/(2n-k) and states R. J. Mathar's conjectured order-4 recurrence (the whole of it, including the a(n-4) term) for n >= 5. Using the formula instead of the name is justified by a published theorem: Flajolet and Noy (Analytic combinatorics of non-crossing configurations, Discrete Math. 204 (1999)) count non-crossing forests on n points of a circle with k components as C(n,k-1) C(3n-2k-1,n-k)/(2n-k), so the k-weighted sum is the number of components in all such forests; the docstring also reports a brute-force check of that count for n <= 8. The proof reindexes the sum by the number of edges and verifies the recurrence by a creative-telescoping style certificate on the hypergeometric summand, so it is routine. No sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a194959": {
+   "date": "2026-12-15",
+   "pr": 42532,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A194959",
+    "http://www.numdam.org/item?id=CM_1951__8__1_0"
+   ],
+   "note": "The statement defines A194959 by Kimberling's actual fractalization (g(n) from g(n-1) by inserting n at position 1 + floor(n/2), terms of the concatenation), reads Schulte's square array A(n,k) off it by antidiagonals, and states Schulte's only conjectured formula sum_{k=1..n} A(k,n+1-k) A209229(k) = 2n - 1 for all n >= 1, with A209229 the indicator of powers of 2; controls a(1..10) and A(1,2), A(2,1) are checked by decide. My own computation of the Lean definitions reproduces the data and the array (A(n,k) = 2k-1 for k <= n, 2n for k > n, as in the entry) and confirms the identity for n < 70. The proof shows by induction that row r is the closed form 2j+1 / 2(r-j) (the description Kevin Ryde cites from Levy 1951), then sums over the powers of 2 up to n; a short argument. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a224002": {
+   "date": "2026-12-15",
+   "pr": 42578,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A224002"
+   ],
+   "note": "The statement defines a(n) directly from the entry's name: 4 x n arrays over 0..2 with rows and (top-left to bottom-right) diagonals nondecreasing, checked on neighbouring cells, and every antidiagonal unimodal (nondecreasing up to some column, nonincreasing after it). It states Colin Barker's conjectured g.f. with denominator (1-x)^9 (denominator cleared, over the integers) together with his order-9 recurrence for n > 13; the g.f. also implies Hardin's empirical degree-8 polynomial for n > 4, so the whole open content of the entry is covered. The proof reduces the array conditions to local conditions on four consecutive columns, builds a column automaton whose accepted paths are exactly the arrays (good_iff, uni_iff_nv, a_eq), proves a(1..14) = 81, ..., 2665051 from the definition as controls, and lifts the recurrence from level 5 by a kernel-checked table. No sorry, axiom or native_decide. I searched the entry (no links beyond the b-file), the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper and GitHub code search for A224002 (only OEIS mirrors and unrelated hex strings). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a226334": {
+   "date": "2026-12-15",
+   "pr": 42737,
+   "evidence": [
+    "https://oeis.org/A226334"
+   ],
+   "note": "The statement defines a(n) directly: nondecreasing vectors v in {-2..2}^n for which some w in {-2..2}^n (not required to differ from v, as a(1) = 2 forces) has v.w = n. It states both of Colin Barker's conjectures, the order-13 recurrence for n > 13 and the g.f. with denominator (1-x)^5 (1+x)^4 (1+x^2)^2 (cleared, in Q[[x]]). My own enumeration of this definition reproduces the b-file for n <= 30. The proof characterises the reachable dot products (all t with |t| <= 2 sum|v_i| of the right parity), so a(n) is a double sum of (q+1)(p+1) over allowed counts, and evaluates it as a quasi-polynomial of period 4, which gives the recurrence and the g.f. A short argument. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a261950": {
+   "date": "2026-12-15",
+   "pr": 42612,
+   "evidence": [
+    "https://oeis.org/A261950",
+    "https://oeis.org/A261950/a261950_2.pdf",
+    "https://oeis.org/A249246"
+   ],
+   "note": "The statement models the entry's geometric growth directly: lattice equilateral triangles of side 2, side-to-vertex expansion at odd generations (a same-orientation triangle whose side midpoint sits at each vertex, the reading of A249246's comment) and vertex-to-vertex expansion (reflection through each vertex) at even generations, with candidates discarded when their open interior meets a triangle of an earlier generation and duplicates within a generation counted once, as in the illustration. It states Colin Barker's recurrence a(n) = a(n-2) + a(n-4) - a(n-6) for n > 6 and his g.f. (denominator cleared). My own simulation of exactly this Lean definition reproduces all 47 listed terms. The proof gives an explicit block description of arrival times and proves it by induction; no sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper and GitHub code search for A261950 (only unrelated strings). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a281627": {
+   "date": "2026-12-15",
+   "pr": 42753,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A281627",
+    "https://oeis.org/A023194"
+   ],
+   "note": "The statement takes Krizek's Conjecture 1 (every prime value of sigma(phi(k)) is a Mersenne prime, and a(n) > 0, i.e. every Mersenne prime is attained) and states it as the equality of the set of primes of the form sigma(phi(k)) with the set of primes of the form 2^m - 1; the infinitude of Mersenne primes is rightly not added. Conjectures 2 and 3 (on the number of divisors and of prime factors of phi(a(n))) and the bound a(n) <= A000668(n) are not stated; Conjecture 1 is itself one of the entry's open claims. The proof is a short argument: for k > 2, phi(k) = 2^e m with m odd and e >= 1, sigma is multiplicative, so a prime value forces m = 1 and the value 2^(e+1) - 1; conversely sigma(phi(2^m)) = 2^m - 1. Elementary, but not recorded in the entry or the related entries A062402, A023194, A053576. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a286343": {
+   "date": "2026-12-15",
+   "pr": 42724,
+   "evidence": [
+    "https://oeis.org/A286343",
+    "https://oeis.org/A199088",
+    "https://oeis.org/A160271"
+   ],
+   "note": "The entry's conjecture is that b(n), the greatest index of n in any Fibonacci-like sequence with non-negative initial terms, equals A199088(n) for n > 1. The statement defines b(n) as an sSup over all initial pairs and A199088(n) from its definition: the least column k >= 2 (seeds are columns 0 and 1) holding n in the smallest row of Kimberling's array A160271 containing n, with rows (a,b), a > b >= 0, ordered by eventual comparison of aF(m) + bF(m+1). My own computation of both Lean definitions (rows ordered by a + b*phi) reproduces the A199088 data for 1 <= n < 85 and confirms b(n) = A199088(n) there; reading 'contains n' with or without the seed columns gives the same values. The proof works with the values x + y*phi of consecutive pairs (each step multiplies by phi) to show that the row minimizing this value is the one where n sits furthest along. No sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313136": {
+   "date": "2026-12-15",
+   "pr": 42671,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313136",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The statement builds the periodic graph of Galebach's 6-uniform tiling 256 (12 vertex classes per cell, edges listed explicitly) and defines a(n) as the number of vertices at graph distance n from the 4.4.4.4 vertex (0,0,2); it states Chai Wah Wu's g.f. (denominator cleared in Q[[x]]) and his order-10 recurrence for n > 10, the entry's only conjectures. I checked the hand-built graph against Galebach's table: by my own BFS the 12 vertex classes reproduce, for 50 terms each, exactly the six sequences Gal.6.256.1-6 (each twice, with the degrees 4, 4, 4, 5, 5, 6 the table's vertex types require), and the base vertex gives Gal.6.256.3 = A313136. The proof is a finite-state development (about 330 KB) with the listed terms as controls; no sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315517": {
+   "date": "2026-12-15",
+   "pr": 42589,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315517",
+    "https://oeis.org/A250120/a250120.html"
+   ],
+   "note": "The statement builds the periodic graph of Galebach's 6-uniform tiling 208 (12 vertex classes per cell, edges listed explicitly) and defines a(n) as the number of vertices at graph distance n from a 3^6 vertex; it states Chai Wah Wu's g.f. (denominator cleared in Q[[x]]) and his order-8 recurrence for n > 8, which are the entry's only conjectures. I checked the hand-built graph against Galebach's table: by my own BFS, the 12 vertex classes have degrees 4,4,5,5,6,6,6,6,6,6,5,5 and their coordination sequences reproduce, for 50 terms each, exactly the six sequences Gal.6.208.1-6 of the table (each twice), and the base vertex (0,0,8) gives Gal.6.208.5 = A315517. The proof is a finite-state development (about 340 KB) with the listed terms as controls; no sorry, axiom or native_decide. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper and GitHub code search for A315517 (only OEIS mirrors and post-merge dossiers derived from this site). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a384616": {
+   "date": "2026-12-15",
+   "pr": 42630,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A384616",
+    "https://oeis.org/A384616/a384616.pdf",
+    "https://oeis.org/A067725"
+   ],
+   "note": "The entry's only conjecture is Sela Fried's A(m,2) = A067725(m-1) - 1 = 3m^2 - 4 for the ladder P_m x P_2 (m >= 2). The statement quantifies over all bijections from the 2(k+2) vertices of the ladder of width k+2 onto the labels (0-based ranks, which leave all differences unchanged), sums |label difference| over the k+2 rungs and the 2(k+1) rail edges, and states that 3(k+2)^2 - 4 is the greatest value (attained and an upper bound) for every k >= 0, i.e. every m >= 2; I checked 3m^2 - 4 = 3(m-1)^2 + 6(m-1) - 1 and the values 8, 23 at m = 2, 3. The proof is a short argument: a degree-weighted bound on the centred labels and a checkerboard labelling with the four ranks nearest the middle on the four corners that attains it. Fried's note only gives Theta((mn)^2). The OEIS history shows a pending edit (28 Nov 2026) adding a link to this site's own proof by Hoseok Lee (@arcstone09), which is the same work and not prior art. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -79018,6 +79153,51 @@
     "https://oeis.org/A072134"
    ],
    "reason": "The entry defines A072134 by a greedy rule: start from the natural numbers minus the powers of 2 and skip every number that is a sum of distinct earlier entries. The Lean statement does not formalize that rule; it defines a(n) directly by the formula-section description 'the union of {3,6}, v(k) with v(0)=5, v(k)=3v(k-1)+2, and v(k)+2', and the docstring says so explicitly. That description is unreferenced and unproved in the entry, and the link between it and the greedy definition is exactly the nontrivial content. Given the description, Barker's three conjectures (g.f., closed form, recurrence) are trivial algebra, which is all the 60-line proof does (v(k) = 6*3^k - 1). So the actual open content, that the greedy sequence has this form and hence satisfies Barker's formulas, is not stated."
+  },
+  "mo-115558": {
+   "date": "2026-12-15",
+   "pr": 42600,
+   "evidence": [
+    "https://mathoverflow.net/questions/115558"
+   ],
+   "reason": "The question asks for a principled convex (and convex piecewise-linear) upper bound of x/(c+y) on 0 <= x <= c, y >= 0, and how to find the optimal such bound for a given number of linear pieces. The Lean statement fixes 'optimal' as a pointwise least majorant among maxima of k affine functions, and proves that for k = 1 it is x/c and that for every k >= 2 no pointwise least majorant exists. Because convex majorants of a non-convex function are not closed under pointwise minimum, this notion of optimality essentially never has a solution, so the theorem sidesteps the question instead of answering it: it says nothing about the best k-piece bound under any natural error criterion (sup or integrated gap), which is what the asker wanted. The k = 1 part is a short argument (any affine majorant has b >= 0, d >= 0, ac + d >= 1). The statement is an over-strong reading of an ill-posed question rather than its solution."
+  },
+  "mo-297859": {
+   "date": "2026-12-15",
+   "pr": 42584,
+   "evidence": [
+    "https://mathoverflow.net/questions/297859"
+   ],
+   "reason": "The question asks for the expected minimum number of groups and the expected maximum number of full groups when m coupons are drawn uniformly from n types. The Lean statement proves the deterministic characterisation for one fixed multiset (minimum groups = max(ceil(m/k), largest multiplicity); at least t full groups iff sum of min(c_a, t) >= t*k), which is correct and proved, but its answer for the expectations is only the definition of expectation regrouped as a multinomial sum over all occupancy vectors of the per-outcome formula. That is a sum over all outcomes, not an explicit value, closed form or asymptotic in n, m, k, so the value asked for is re-encoded rather than found (value restatement). The deterministic part is a short classical argument."
+  },
+  "mo-453695": {
+   "date": "2026-12-15",
+   "pr": 42610,
+   "evidence": [
+    "https://mathoverflow.net/questions/453695",
+    "https://oeis.org/A059715",
+    "https://oeis.org/A033184"
+   ],
+   "reason": "The question states two conjectures, a_1(n) = sum_j L_1(n-1,j) for the Catalan numbers and a_2(n) = sum_j L_2(n-1,j) for A059715 (multi-directed animals on the triangular lattice, whose g.f. is non-D-finite), and asks for proofs and for a closed form for a_2 from the L_2 recursion. The Lean statement covers only the first, Catalan case: it shows that any L satisfying the L_1 recursion has L(n+j,j) = [x^n] C(x)^(j+1) (the transposed Catalan triangle A033184, a classical identity) and that the row sums are Catalan numbers. The L_2 / A059715 conjecture, which is the substantive open part of the question, and the request for a closed form are not stated. Only the easy special case is proved."
+  },
+  "oeis-a078999": {
+   "date": "2026-12-15",
+   "pr": 42714,
+   "evidence": [
+    "https://oeis.org/A078999",
+    "https://doi.org/10.1006/jcta.2002.3273",
+    "https://ajc.maths.uq.edu.au/pdf/81/ajc_v81_p447.pdf"
+   ],
+   "reason": "The sequence is defined in Lean by Sean Irvine's 2025 formula a(n) = (A078995(n+1) - (5n+6) A002293(n+1))/2, not by the entry's definition (the coefficients A_n of the s=4 tennis ball problem of Merlini, Sprugnoli and Verri, equivalently the total area of Fuss-Catalan polyominoes in Mansour and Ramirez, Theorem 3.3). Irvine's formula is an unpublished derived formula, and its agreement with the published generating function A(z) = s(s-1) z T'(z)^2/(2T(z)) + T'(z) is only checked numerically in the docstring (40 coefficients), not proved in Lean. So Mathar's recurrence is proved for Irvine's closed form, and the link to the tennis-ball numbers is left unproved. (The link is plausibly a routine power-series identity via sum C(4k,k) x^k = 1/(1 - 4 + 4/T), but it is not established in the formal statement.)"
+  },
+  "oeis-a334745": {
+   "date": "2026-12-15",
+   "pr": 42669,
+   "evidence": [
+    "https://oeis.org/A334745",
+    "https://oeis.org/A247976"
+   ],
+   "reason": "Neither sequence is defined in Lean by the entry's own definition. A334745 (a square spiral where each term is the sum of the diagonally adjacent earlier terms) is replaced by a derived model: only the odd positions are generated, by a 'wave' recursion on rotated checkerboard coordinates u=(x+y)/2, v=(x-y)/2, with a hand-chosen reading order of the four quarter-turns of each ring. The facts that justify this (diagonal moves keep the checkerboard colour, the second seed never reaches odd positions, only the previous ring contributes, and the reading order matches the spiral) are argued in the docstring but not proved in Lean. A247976 is likewise taken from Greubel's row recurrence rather than its m-gon expansion definition. My own brute-force simulation of the true spiral agrees with the b-file and with the Lean wave model for the first 1861 odd-position terms, but a numerical check does not prove the link, so the theorem proved is about the derived model, not the entry's spiral."
   }
  },
  "known": {
@@ -120206,6 +120386,25 @@
     "https://oeis.org/A006691"
    ],
    "reason": "The statement is faithful: for the unique F with F(0)=1 and [x^n] exp(n^5 x)/F(x) = 0 for n >= 1, it asserts [x^(n-1)] F'/F = S(n,5)/(n-1)!, where S(n,5) is the number of labeled strongly connected n-state automata with 5 inputs, which is Hanna's conjecture with 'connected' read as strongly connected, as P. Hadjicostas explains in A006691 (related entry: no separate OEIS entry); my own check reproduces the listed terms. But the conjecture is an immediate consequence of published results that predate the merge by years. (1) The proof in OEIS A342202 (P. Hadjicostas, 2021) shows that the row-5 o.g.f. A(x) = sum_k T(5,k) x^k with T(5,k) = k^(5k)/k! - sum_{s=1}^{k-1} k^(5s)/s! T(5,k-s) satisfies [x^k] exp(k^5 x)(1 - A(x)) = 0, so Hanna's F is 1/(1 - A(x)). (2) Liskovets (1971, Theorem 2, for any number of inputs; also Robinson 1985), as recorded in A342202, gives S(k) = T(k) k! + sum_{t=1}^{k-1} C(k-1,t-1) T(k-t)(k-t)! S(t). Dividing by (k-1)! this reads s_k = k T(k) + sum_t T(k-t) s_t with s_k = S(k)/(k-1)!, i.e. sum_k s_k x^k = x A'(x)/(1 - A(x)) = x F'(x)/F(x), which is exactly the conjecture. I checked numerically that this recurrence reproduces the listed terms. The OEIS entry still calls it a conjecture, but the identity is a one-line generating-function step from these sources, so the Lean proof (a general theorem main_general for all input counts, used for k = 5) is a new formalization of a known fact rather than a new result. If the owner considers an unstated corollary of published results as new, this should be confirmed instead."
+  },
+  "mo-310019": {
+   "date": "2026-12-15",
+   "pr": 42723,
+   "evidence": [
+    "https://mathoverflow.net/questions/310019",
+    "https://doi.org/10.1137/05063516X"
+   ],
+   "reason": "The question asks whether designing the two parts F_1(m_1), F_2(m_2) of x' = (F_1 + F_2) x separately, each with its own quadratic Lyapunov function, guarantees stability of the sum, and whether (V_1 + V_2)/2 is a Lyapunov function. The statement proves that a common certificate P works for A + B and gives 2x2 matrices A, B with separate certificates whose sum has eigenvalue 1 and no quadratic Lyapunov function. Both facts are standard textbook material: a common quadratic Lyapunov function guarantees stability of sums and convex combinations, and Hurwitz stability of A and B with different certificates does not imply stability of A + B (see the survey of Shorten, Wirth, Mason, Wulff and King, SIAM Review 49 (2007), on common quadratic Lyapunov functions). The formal result is correct but answers the question with a classical fact, not a new result."
+  },
+  "oeis-a181280": {
+   "date": "2026-12-15",
+   "pr": 42576,
+   "evidence": [
+    "https://oeis.org/A181280",
+    "https://github.com/TommyMaHaoKun/Quod-Erat-Demonstrandum-ex-Machina/tree/main/binary-matrices-with-reverse-ordered-gram-rows-a181280",
+    "https://arxiv.org/abs/2303.02793"
+   ],
+   "reason": "The statement faithfully states the Kauers-Koutschan six-term formula (their Conjecture 20) for n >= 4 with the entry's actual definition. However, the same formula was already proved, with a paper (commit of 29 Oct 2026) and a Lean 4 formalization for the original binary matrices (commit 7ed10a3, 30 Oct 2026), in the public repository TommyMaHaoKun/Quod-Erat-Demonstrandum-ex-Machina, folder binary-matrices-with-reverse-ordered-gram-rows-a181280. That predates our merge of 28 Nov 2026 by about a month; the statement's own docstring cites it as prior work."
   }
  },
  "reviewed": "2026-12-15"
