@@ -60,7 +60,7 @@ class CheckStagingTest(unittest.TestCase):
         self.run_checked(["lake", "build", "Mathlib"], self.fc)
         for folder in ("tools", "data", "statements", "reductions", "proofs"):
             (self.repo / folder).mkdir(parents=True)
-        for tool in ("check.sh", "lint.py", "oma_stage.lean", "proof_checkout.py"):
+        for tool in ("check.sh", "lint.py", "oma_stage.lean", "oma_guard.lean", "proof_checkout.py"):
             shutil.copy2(ROOT / "tools" / tool, self.repo / "tools" / tool)
         fixtures = {
             "data/catalog.json": json.dumps({"meta": {"upstreamCommit": pin}, "problems": []}),
@@ -88,6 +88,10 @@ class CheckStagingTest(unittest.TestCase):
         self.run_checked(["bash", "tools/check.sh", SUBMISSION, "verdict.json"], self.repo, **options)
         verdict = json.loads((self.repo / "verdict.json").read_text(encoding="utf-8"))
         self.assertEqual(verdict["verdict"], "accepted", verdict)
+
+    def test_step_at_proof_limit(self):
+        (self.repo / SUBMISSION).write_bytes((PROOF + "-- ").encode().ljust(1024 * 1024))
+        self.check_proof()
 
     def test_real_transitive_imports_and_unchanged_source(self):
         self.check_proof()
