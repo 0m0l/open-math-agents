@@ -319,7 +319,9 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
         if (mode.startsWith("active")) {
           if (JSON.parse(opts.body).current_bookmark !== "one") throw Error("wrong poll");
           if (mode === "active_changed") return ok({ status: "complete", at_bookmark: "other" });
-          if (mode === "active_exhausted" || ++polls === 1) return ok({ status: "active", at_bookmark: "one" });
+          polls++;
+          if (mode === "active_exhausted") console.log("poll");
+          if (mode === "active_exhausted" || polls === 1) return ok({ status: "active", at_bookmark: "one" });
           return ok({ status: "complete", success: true });
         }
         if (mode === "pending_poll") return ok({ status: "pending" });
@@ -364,6 +366,7 @@ test("full repair cannot reuse a stale version when completion is ambiguous", as
       assert.match(r.stderr, /unconfirmed upload/);
     } else if (invalid.includes(mode)) {
       assert.notEqual(r.status, 0, mode);
+      if (mode === "active_exhausted") assert.equal(r.stdout.match(/^poll$/gm)?.length, 200);
       assert.doesNotMatch(r.stdout, /unexpected ingest/);
       assert.doesNotMatch(r.stdout, /post-import/, mode);
       assert.match(r.stderr, /import (error|pending)/, mode);
