@@ -231,6 +231,7 @@ export default async function ProblemPage({ params }: Props) {
     ],
   }) : null;
 
+  const v2 = p?.statementV2;
   const handoff = handoffFor(id, REPO_URL);
   return (
     <main className="wrap">
@@ -241,7 +242,7 @@ export default async function ProblemPage({ params }: Props) {
       </div>
       <h1 className="ptitle"><Title id={id} title={title} /></h1>
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {solution ? <span className="badge solved" title={outcomeText(outcomeOf(p?.kind, id)).explain}>{outcomeBadge(p?.kind, solution.polarity, id)} · checked by Lean here</span> : null}
+        {solution ? <span className="badge solved" title={outcomeText(outcomeOf(p?.kind, id)).explain}>{outcomeBadge(p?.kind, solution.polarity, id)} · checked by Lean here{v2 && " (v1)"}</span> : null}
         {!solution && (p ? <span className={`badge ${p.kind}`}>{kindLabel(p)}</span> : <span className="badge known">Step of a reduction</span>)}
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge">{f}</span>)}
@@ -280,7 +281,26 @@ export default async function ProblemPage({ params }: Props) {
       <div className="pgrid">
         <div>
           <div className="panel" id="statement">
-            <h2>Statement</h2>
+            {v2 && (
+              <section id="statement-v2">
+                <h2>Corrected statement · v2</h2>
+                <p>At index {v2.start + v2.terms.length - 1}, version 1 stored <code>{v2.originalLast}</code>.
+                  The OEIS entry gives <strong>{v2.terms.at(-1)}</strong>.{" "}
+                  {v2.successor
+                    ? "Substituting the corrected value makes the original claim false. The new claim checks only this entry."
+                    : "The original claim still holds with the corrected data."}</p>
+                {id === "oeis-a006848" && <p>This value follows the printed series. It does not count the labelled matrix vertices.</p>}
+                <pre className="lean" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{v2.decl} : {v2.lean}</pre>
+                <details>
+                  <summary style={{ cursor: "pointer", marginTop: 12 }}>Terms at indices {v2.start}–{v2.start + v2.terms.length - 1}</summary>
+                  <p style={{ overflowWrap: "anywhere" }}>{v2.terms.join(", ")}</p>
+                </details>
+                <p><a href={v2.source}>OEIS source</a> · <a href={v2.corrected}>Checked v2 statement and proof</a> · <a href={v2.original}>Original v1 file</a></p>
+                <p className="callout">Contributor proofs, reviews, submissions and points refer to <a href="#lean">version 1</a>.
+                  Version 2 has no separate submission or points.</p>
+              </section>
+            )}
+            <h2>{v2 ? "Original problem description" : "Statement"}</h2>
             {p && variantNote(p.id, p.title, p.erdosState) && <p className="callout">{variantNote(p.id, p.title, p.erdosState)}</p>}
             {body}
             {p?.kind === "known" && (
@@ -308,7 +328,7 @@ export default async function ProblemPage({ params }: Props) {
 
           {!unformal && (
             <div className="panel" id="lean">
-              <h2>Exact statement in Lean 4 (this is what must be proved)</h2>
+              <h2>{v2 ? "Submission target · v1 (Lean 4)" : "Exact statement in Lean 4 (this is what must be proved)"}</h2>
               <pre className="lean">{lean}</pre>
               {answerPlaceholder(id) && <p className="callout">This problem asks for a value: <code>{answerPlaceholder(id)}</code> is a placeholder (<code>sorry</code> upstream). Solve it by giving the value explicitly as <code>OMA.answer</code> and proving <code>{answerPlaceholder(id)} = OMA.answer → type_of% @{p?.decl}</code> (the skeleton below does it). The checker skips only the placeholder&apos;s own sorry; a person checks that the answer is a genuine answer.</p>}
               {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>{p.file}</code>.</p>}

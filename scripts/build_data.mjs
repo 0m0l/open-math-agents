@@ -303,6 +303,8 @@ const DETAIL = ["statement", "lean", "module", "file", "line", "category", "ref"
 for (const p of core) {
   const d = {};
   for (const k of DETAIL) if (p[k] !== undefined && p[k] !== null && p[k] !== "") d[k] = p[k];
+  const v2 = statements[p.id]?.statementV2;
+  if (v2) d.statementV2 = v2;
   parts(JSON.stringify(d)).forEach((s, i) => out.push(`INSERT INTO problem VALUES (${q(p.id)}, ${i}, ${q(s)});`));
   const extraText = [p.source, ...(p.fields ?? []), ...(p.tags ?? []), p.erdos ? `erdos ${p.erdos} erdős ${p.erdos}` : ""].join(" ");
   out.push(`INSERT INTO fts (id, title, statement, decl, extra) VALUES (${q(p.id)}, ${q(p.title)}, ${q(prefix((p.statement ?? "").replace(/[\\${}_^]/g, " "), PART))}, ${q((p.decl ?? "").replace(/[._]/g, " "))}, ${q(extraText)});`);

@@ -75,8 +75,8 @@ test("catalogue versions track each partition independently and cuts preserve Un
   write("content/open_review.json", {});
   write("data/fc_files.json.gz", { file: source });
 
-  function build(lean, question) {
-    write("data/statements.json", { p: { lean, decl: "Test.main" } });
+  function build(lean, question, statementV2) {
+    write("data/statements.json", { p: { lean, decl: "Test.main", statementV2 } });
     write("data/extra3.json.gz", { meta: { total: 1 }, rows: [[1, "T", [], [], 1, 2, 0, "2020", "A", question]] });
     execFileSync(process.execPath, ["scripts/build_data.mjs"], { cwd });
     return ["", "-mo"].map(part => {
@@ -96,12 +96,77 @@ test("catalogue versions track each partition independently and cuts preserve Un
   assert.equal(b[0], c[0]);
   assert.notEqual(b[1], c[1]);
 
+  const edition = { submissionTarget: false, terms: ["33876594618751675611"] };
+  const cards = read("data/gen/cards.json");
+  const [core, mo] = build("x ≤ y", "new", edition);
+  assert.notEqual(core, c[0]);
+  assert.equal(mo, c[1]);
+  assert.equal(read("data/gen/cards.json"), cards);
+
   const db = new DatabaseSync(":memory:");
   t.after(() => db.close());
   db.exec(read("data/gen/catalog.sql"));
   const join = sql => db.prepare(sql).all().map(row => row.text).join("");
-  assert.equal(JSON.parse(join("SELECT data AS text FROM problem ORDER BY part")).statement, statement);
+  const detail = JSON.parse(join("SELECT data AS text FROM problem ORDER BY part"));
+  assert.equal(detail.statement, statement);
+  assert.equal(detail.lean, "x ≤ y");
+  assert.deepEqual(detail.statementV2, edition);
   assert.equal(join("SELECT content AS text FROM upstream_file ORDER BY part"), source);
   assert.equal(db.prepare("SELECT statement FROM fts").get().statement, searchable);
   assert.equal(JSON.parse(read("public/map-data.json")).rows.find(r => r[0] === "p")[1], "x".repeat(69));
+});
+
+test("OEIS editions preserve submission targets and exact decimal terms", t => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), "oma-editions-"));
+  t.after(() => fs.rmSync(cwd, { recursive: true, force: true }));
+  for (const dir of ["statements", "data"]) fs.mkdirSync(path.join(cwd, dir));
+  const root = new URL("../", import.meta.url);
+  const { records } = JSON.parse(fs.readFileSync(new URL("docs/oeis-v2/index.json", root)));
+  for (const { id } of Object.values(records)) {
+    const file = `statements/${id}.lean`;
+    fs.copyFileSync(new URL(file, root), path.join(cwd, file));
+  }
+  function build() {
+    execFileSync(process.execPath, [fileURLToPath(new URL("scripts/build_statements.mjs", root))], { cwd, stdio: "pipe" });
+    return JSON.parse(fs.readFileSync(path.join(cwd, "data/statements.json")));
+  }
+  const out = build();
+  assert.equal(Object.keys(out).length, 16);
+  const changed = ["A006848", "A088753", "A299285", "A331940"];
+  let cells = 0;
+  for (const [name, { id, index, before, after, path: module }] of Object.entries(records)) {
+    const { statementV2: v, lean, decl, file } = out[id];
+    assert.equal(file, `statements/${id}.lean`);
+    assert.equal(decl, `OMA.S_${id.replace("-", "_")}.main`);
+    // A later statement PR can legitimately supersede a reviewed binding.
+    const src = fs.readFileSync(path.join(cwd, file), "utf8").replaceAll("\r\n", "\n");
+    const blob = execFileSync("git", ["hash-object", "--stdin"], { input: src, encoding: "utf8" }).trim();
+    cells += index[1] - index[0] + 1;
+    if (blob !== records[name].blobs[file]) {
+      assert.equal(v, undefined, name);
+      continue;
+    }
+    assert.ok(lean.startsWith("theorem main :"));
+    assert.equal(v.submissionTarget, false);
+    assert.deepEqual([v.start, v.start + v.terms.length - 1], index);
+    assert.deepEqual([v.originalLast, v.terms.at(-1)], [before, after]);
+    assert.equal(v.terms.join(",").slice(0, 200), [...v.terms.slice(0, -1), before].join(","));
+    const text = fs.readFileSync(new URL("docs/oeis-v2/" + module, root), "utf8");
+    assert.ok(text.includes("= [" + v.terms.join(", ") + "] := by"));
+    assert.equal(v.successor, changed.includes(name));
+    if (v.successor) {
+      assert.equal(v.decl, name + ".successorV2");
+      assert.equal(v.lean, `lookupV2 ${index[1]} = some (${after} : ℤ)`);
+    } else {
+      assert.equal(v.decl, name + ".Repaired.checked");
+      assert.equal(v.lean, lean.slice("theorem main :".length).trim().replaceAll("\r\n", "\n"));
+    }
+  }
+  assert.equal(cells, 633);
+  // A later statement change must not inherit an edition checked against different bytes.
+  fs.appendFileSync(path.join(cwd, out["oeis-a143105"].file), "\n-- revised\n");
+  const revised = build();
+  assert.equal(revised["oeis-a143105"].statementV2, undefined);
+  assert.equal(revised["oeis-a143105"].lean, out["oeis-a143105"].lean);
+  assert.deepEqual(revised["oeis-a088753"], out["oeis-a088753"]);
 });
