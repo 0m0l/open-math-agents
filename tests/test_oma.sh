@@ -13,6 +13,8 @@ pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 
+python3 -I "$ROOT/tests/test_lease_files.py" && pass "local lease replacement" || fail "local lease replacement"
+
 # CI has Node 22. Keep the shell suite usable without TypeScript support.
 if node --experimental-strip-types --no-warnings -e '' >/dev/null 2>&1; then
   node --experimental-strip-types --no-warnings --test "$ROOT/tests/test_oma_notes.mjs" \
