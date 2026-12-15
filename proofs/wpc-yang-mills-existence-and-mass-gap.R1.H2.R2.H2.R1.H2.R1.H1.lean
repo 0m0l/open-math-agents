@@ -719,16 +719,18 @@ private theorem fieldsOne_locality : fieldsOne.LocalCommutativity := by
 private theorem theoryOne_Axioms : theoryOne.Axioms :=
   ⟨theoryOne_W0, ⟨fieldsOne_domain, fieldsOne_adjoint⟩, theoryOne_W2, ⟨fieldsOne_locality⟩⟩
 
+end YMTheory2
+
 theorem OMA.solution :
     OMA.R_wpc_yang_mills_existence_and_mass_gap_R1_H2_R2_H2_R1_H2_R1.H1 := by
   intro g hn hg hp
   obtain ⟨C, hC, _order, _hos, _T, _hconv⟩ := hp
-  let C' := C'' g C
-  have hC' := zeroRegular C hC
-  let T' := T''' C
-  have hconv' := zeroConverges C
-  exact ⟨C', hC', id, strictMono_id, T', hconv', theoryOne_Axioms,
-    fieldsOne_faithful, fun d => toLabel_injective' C d, ⟨⟨0, (1 : ℂ)⟩, bumpTest, fieldsOne_acts⟩,
-    toLabel_covers' C, project_represents' C, normalized' C, fullSupport' C⟩
-
-end YMTheory2
+  let C' := YMTheory2.C'' g C
+  have hC' := YMTheory2.zeroRegular C hC
+  let T' := YMTheory2.T''' C
+  have hconv' := YMTheory2.zeroConverges C
+  exact ⟨C', hC', id, strictMono_id, T', hconv', YMTheory2.theoryOne_Axioms,
+    YMTheory2.fieldsOne_faithful, fun d => YMTheory2.toLabel_injective' C d,
+    ⟨⟨0, (1 : ℂ)⟩, YMTheory2.bumpTest, YMTheory2.fieldsOne_acts⟩,
+    YMTheory2.toLabel_covers' C, YMTheory2.project_represents' C, YMTheory2.normalized' C,
+    YMTheory2.fullSupport' C⟩
