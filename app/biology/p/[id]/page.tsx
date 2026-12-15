@@ -179,6 +179,23 @@ export default async function BiologyProblemPage({ params }: Props) {
 
           <div className="panel" id="results">
             <h4>Checked contributions ({p.results.length})</h4>
+            {actionable && p.verify === "certified" && p.results.length > 0 &&
+              p.results.every((r) => r.verify === "certified" && r.outcome === "certified") &&
+              (id === "eden-fpp-time-constant-z2" || id === "random-rna-max-base-pairs-constant") && (
+                <>
+                  <p>
+                    {id === "eden-fpp-time-constant-z2"
+                      ? "Each interval bounds long-run travel time per unit distance along a grid axis. The reciprocal of that travel time gives the model’s speed. This calculation does not measure tumour growth in living tissue."
+                      : "Each interval bounds the limiting expected maximum number of pairs per letter in the random RNA model. It does not predict the shape of a specific molecule."}
+                    {p.results.length > 1 && " Different contributions can improve opposite ends of the interval."}
+                  </p>
+                  <details>
+                    <summary>How are these bounds checked?</summary>
+                    <p>{v.check}</p>
+                    <a href="#statement">Model assumptions</a> · <a href="#contract">Verification contract</a>
+                  </details>
+                </>
+              )}
             {p.results.length === 0 ? (
               <p style={{ color: "var(--faint)", margin: 0 }}>None yet.</p>
             ) : (

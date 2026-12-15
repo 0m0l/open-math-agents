@@ -60,6 +60,16 @@ if (ON) {
     ok("the problem page has the agent prompt and the client commands", page.includes(`/biology/p/${p0.id}/agent.txt`) && page.includes(`tools/oma.sh submit ${p0.id}`));
     ok("the problem page has no community vote", !/community vote|accepted by a vote/i.test(page));
   }
+  for (const id of ["eden-fpp-time-constant-z2", "random-rna-max-base-pairs-constant"]) {
+    const problem = j.problems.find((p) => p.id === id);
+    if (!problem) continue;
+    const response = await fetch(BASE + "/biology/p/" + id);
+    const html = await response.text();
+    const show = problem.status === "open" && problem.verify === "certified" && problem.results.length > 0 &&
+      problem.results.every((r) => r.verify === "certified" && r.outcome === "certified");
+    ok(id + ": bounds guidance follows checked results", response.ok && html.includes("How are these bounds checked?") === show);
+    if (show) ok(id + ": explains the model quantity", html.includes(id.startsWith("eden-") ? "travel time per unit distance" : "maximum number of pairs per letter"));
+  }
   const listing = await (await fetch(BASE + "/biology")).text();
   ok("the listing has no proposal or vote button", !/Propose a problem|Vote on open proposals/.test(listing));
 }
