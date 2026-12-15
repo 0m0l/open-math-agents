@@ -4,207 +4,212 @@ import OMAReductions.R_oeis_a306459_R1
 -- Credit: @josusanmartin
 -- Explicit witnesses w, x, y, z for every n up to 200, checked by evaluation.
 
+theorem wit {n : ℕ} (w x y z : ℕ)
+    (h : w ^ 3 + (x + 2).choose 3 + (y + 2).choose 3 + (z + 2).choose 3 = n := by decide) :
+    ∃ w x y z : ℕ, w ^ 3 + (x + 2).choose 3 + (y + 2).choose 3 + (z + 2).choose 3 = n :=
+  ⟨w, x, y, z, h⟩
+
 theorem OMA.solution : OMA.R_oeis_a306459_R1.H1 := by
   intro n hn
   interval_cases n
-  · exact ⟨0, 0, 0, 0, by decide⟩
-  · exact ⟨0, 0, 0, 1, by decide⟩
-  · exact ⟨0, 0, 1, 1, by decide⟩
-  · exact ⟨0, 1, 1, 1, by decide⟩
-  · exact ⟨0, 0, 0, 2, by decide⟩
-  · exact ⟨0, 0, 1, 2, by decide⟩
-  · exact ⟨0, 1, 1, 2, by decide⟩
-  · exact ⟨1, 1, 1, 2, by decide⟩
-  · exact ⟨0, 0, 2, 2, by decide⟩
-  · exact ⟨0, 1, 2, 2, by decide⟩
-  · exact ⟨0, 0, 0, 3, by decide⟩
-  · exact ⟨0, 0, 1, 3, by decide⟩
-  · exact ⟨0, 1, 1, 3, by decide⟩
-  · exact ⟨1, 1, 1, 3, by decide⟩
-  · exact ⟨0, 0, 2, 3, by decide⟩
-  · exact ⟨0, 1, 2, 3, by decide⟩
-  · exact ⟨1, 1, 2, 3, by decide⟩
-  · exact ⟨2, 1, 2, 2, by decide⟩
-  · exact ⟨0, 2, 2, 3, by decide⟩
-  · exact ⟨1, 2, 2, 3, by decide⟩
-  · exact ⟨0, 0, 0, 4, by decide⟩
-  · exact ⟨0, 0, 1, 4, by decide⟩
-  · exact ⟨0, 1, 1, 4, by decide⟩
-  · exact ⟨1, 1, 1, 4, by decide⟩
-  · exact ⟨0, 0, 2, 4, by decide⟩
-  · exact ⟨0, 1, 2, 4, by decide⟩
-  · exact ⟨1, 1, 2, 4, by decide⟩
-  · exact ⟨3, 0, 0, 0, by decide⟩
-  · exact ⟨0, 2, 2, 4, by decide⟩
-  · exact ⟨1, 2, 2, 4, by decide⟩
-  · exact ⟨0, 0, 3, 4, by decide⟩
-  · exact ⟨0, 1, 3, 4, by decide⟩
-  · exact ⟨1, 1, 3, 4, by decide⟩
-  · exact ⟨2, 1, 2, 4, by decide⟩
-  · exact ⟨0, 2, 3, 4, by decide⟩
-  · exact ⟨0, 0, 0, 5, by decide⟩
-  · exact ⟨0, 0, 1, 5, by decide⟩
-  · exact ⟨0, 1, 1, 5, by decide⟩
-  · exact ⟨1, 1, 1, 5, by decide⟩
-  · exact ⟨0, 0, 2, 5, by decide⟩
-  · exact ⟨0, 0, 4, 4, by decide⟩
-  · exact ⟨0, 1, 4, 4, by decide⟩
-  · exact ⟨1, 1, 4, 4, by decide⟩
-  · exact ⟨0, 2, 2, 5, by decide⟩
-  · exact ⟨0, 2, 4, 4, by decide⟩
-  · exact ⟨0, 0, 3, 5, by decide⟩
-  · exact ⟨0, 1, 3, 5, by decide⟩
-  · exact ⟨1, 1, 3, 5, by decide⟩
-  · exact ⟨2, 0, 4, 4, by decide⟩
-  · exact ⟨0, 2, 3, 5, by decide⟩
-  · exact ⟨0, 3, 4, 4, by decide⟩
-  · exact ⟨1, 3, 4, 4, by decide⟩
-  · exact ⟨2, 2, 4, 4, by decide⟩
-  · exact ⟨2, 0, 3, 5, by decide⟩
-  · exact ⟨2, 1, 3, 5, by decide⟩
-  · exact ⟨0, 0, 4, 5, by decide⟩
-  · exact ⟨0, 0, 0, 6, by decide⟩
-  · exact ⟨0, 0, 1, 6, by decide⟩
-  · exact ⟨0, 1, 1, 6, by decide⟩
-  · exact ⟨0, 2, 4, 5, by decide⟩
-  · exact ⟨0, 0, 2, 6, by decide⟩
-  · exact ⟨0, 1, 2, 6, by decide⟩
-  · exact ⟨1, 1, 2, 6, by decide⟩
-  · exact ⟨2, 0, 4, 5, by decide⟩
-  · exact ⟨0, 2, 2, 6, by decide⟩
-  · exact ⟨0, 3, 4, 5, by decide⟩
-  · exact ⟨0, 0, 3, 6, by decide⟩
-  · exact ⟨0, 1, 3, 6, by decide⟩
-  · exact ⟨1, 1, 3, 6, by decide⟩
-  · exact ⟨2, 1, 2, 6, by decide⟩
-  · exact ⟨0, 0, 5, 5, by decide⟩
-  · exact ⟨0, 1, 5, 5, by decide⟩
-  · exact ⟨1, 1, 5, 5, by decide⟩
-  · exact ⟨2, 3, 4, 5, by decide⟩
-  · exact ⟨0, 2, 5, 5, by decide⟩
-  · exact ⟨0, 4, 4, 5, by decide⟩
-  · exact ⟨0, 0, 4, 6, by decide⟩
-  · exact ⟨0, 1, 4, 6, by decide⟩
-  · exact ⟨1, 1, 4, 6, by decide⟩
-  · exact ⟨2, 1, 5, 5, by decide⟩
-  · exact ⟨0, 2, 4, 6, by decide⟩
-  · exact ⟨1, 2, 4, 6, by decide⟩
-  · exact ⟨2, 2, 5, 5, by decide⟩
-  · exact ⟨2, 4, 4, 5, by decide⟩
-  · exact ⟨0, 0, 0, 7, by decide⟩
-  · exact ⟨0, 0, 1, 7, by decide⟩
-  · exact ⟨0, 1, 1, 7, by decide⟩
-  · exact ⟨1, 1, 1, 7, by decide⟩
-  · exact ⟨0, 0, 2, 7, by decide⟩
-  · exact ⟨0, 1, 2, 7, by decide⟩
-  · exact ⟨0, 4, 5, 5, by decide⟩
-  · exact ⟨0, 0, 5, 6, by decide⟩
-  · exact ⟨0, 1, 5, 6, by decide⟩
-  · exact ⟨1, 1, 5, 6, by decide⟩
-  · exact ⟨0, 0, 3, 7, by decide⟩
-  · exact ⟨0, 1, 3, 7, by decide⟩
-  · exact ⟨0, 4, 4, 6, by decide⟩
-  · exact ⟨1, 4, 4, 6, by decide⟩
-  · exact ⟨0, 2, 3, 7, by decide⟩
-  · exact ⟨1, 2, 3, 7, by decide⟩
-  · exact ⟨2, 1, 5, 6, by decide⟩
-  · exact ⟨0, 3, 5, 6, by decide⟩
-  · exact ⟨1, 3, 5, 6, by decide⟩
-  · exact ⟨2, 1, 3, 7, by decide⟩
-  · exact ⟨0, 0, 4, 7, by decide⟩
-  · exact ⟨0, 1, 4, 7, by decide⟩
-  · exact ⟨1, 1, 4, 7, by decide⟩
-  · exact ⟨3, 2, 4, 6, by decide⟩
-  · exact ⟨0, 2, 4, 7, by decide⟩
-  · exact ⟨1, 2, 4, 7, by decide⟩
-  · exact ⟨4, 1, 3, 5, by decide⟩
-  · exact ⟨0, 4, 5, 6, by decide⟩
-  · exact ⟨0, 0, 6, 6, by decide⟩
-  · exact ⟨0, 1, 6, 6, by decide⟩
-  · exact ⟨0, 3, 4, 7, by decide⟩
-  · exact ⟨1, 3, 4, 7, by decide⟩
-  · exact ⟨0, 2, 6, 6, by decide⟩
-  · exact ⟨1, 2, 6, 6, by decide⟩
-  · exact ⟨3, 0, 5, 6, by decide⟩
-  · exact ⟨0, 0, 5, 7, by decide⟩
-  · exact ⟨0, 0, 0, 8, by decide⟩
-  · exact ⟨0, 0, 1, 8, by decide⟩
-  · exact ⟨0, 1, 1, 8, by decide⟩
-  · exact ⟨0, 2, 5, 7, by decide⟩
-  · exact ⟨0, 0, 2, 8, by decide⟩
-  · exact ⟨0, 1, 2, 8, by decide⟩
-  · exact ⟨0, 5, 5, 6, by decide⟩
-  · exact ⟨1, 5, 5, 6, by decide⟩
-  · exact ⟨0, 2, 2, 8, by decide⟩
-  · exact ⟨0, 3, 5, 7, by decide⟩
-  · exact ⟨0, 0, 3, 8, by decide⟩
-  · exact ⟨0, 1, 3, 8, by decide⟩
-  · exact ⟨0, 4, 6, 6, by decide⟩
-  · exact ⟨1, 4, 6, 6, by decide⟩
-  · exact ⟨0, 2, 3, 8, by decide⟩
-  · exact ⟨1, 2, 3, 8, by decide⟩
-  · exact ⟨2, 2, 2, 8, by decide⟩
-  · exact ⟨2, 3, 5, 7, by decide⟩
-  · exact ⟨2, 0, 3, 8, by decide⟩
-  · exact ⟨0, 4, 5, 7, by decide⟩
-  · exact ⟨0, 0, 4, 8, by decide⟩
-  · exact ⟨0, 1, 4, 8, by decide⟩
-  · exact ⟨1, 1, 4, 8, by decide⟩
-  · exact ⟨3, 2, 6, 6, by decide⟩
-  · exact ⟨0, 2, 4, 8, by decide⟩
-  · exact ⟨1, 2, 4, 8, by decide⟩
-  · exact ⟨3, 0, 5, 7, by decide⟩
-  · exact ⟨0, 5, 6, 6, by decide⟩
-  · exact ⟨1, 5, 6, 6, by decide⟩
-  · exact ⟨2, 1, 4, 8, by decide⟩
-  · exact ⟨0, 3, 4, 8, by decide⟩
-  · exact ⟨1, 3, 4, 8, by decide⟩
-  · exact ⟨2, 2, 4, 8, by decide⟩
-  · exact ⟨3, 5, 5, 6, by decide⟩
-  · exact ⟨0, 5, 5, 7, by decide⟩
-  · exact ⟨0, 0, 5, 8, by decide⟩
-  · exact ⟨0, 1, 5, 8, by decide⟩
-  · exact ⟨1, 1, 5, 8, by decide⟩
-  · exact ⟨2, 3, 4, 8, by decide⟩
-  · exact ⟨0, 2, 5, 8, by decide⟩
-  · exact ⟨0, 4, 4, 8, by decide⟩
-  · exact ⟨1, 4, 4, 8, by decide⟩
-  · exact ⟨2, 5, 5, 7, by decide⟩
-  · exact ⟨2, 0, 5, 8, by decide⟩
-  · exact ⟨2, 1, 5, 8, by decide⟩
-  · exact ⟨0, 0, 0, 9, by decide⟩
-  · exact ⟨0, 0, 1, 9, by decide⟩
-  · exact ⟨0, 1, 1, 9, by decide⟩
-  · exact ⟨0, 0, 7, 7, by decide⟩
-  · exact ⟨0, 0, 2, 9, by decide⟩
-  · exact ⟨0, 1, 2, 9, by decide⟩
-  · exact ⟨1, 1, 2, 9, by decide⟩
-  · exact ⟨0, 2, 7, 7, by decide⟩
-  · exact ⟨0, 2, 2, 9, by decide⟩
-  · exact ⟨1, 2, 2, 9, by decide⟩
-  · exact ⟨0, 0, 3, 9, by decide⟩
-  · exact ⟨0, 0, 6, 8, by decide⟩
-  · exact ⟨0, 1, 6, 8, by decide⟩
-  · exact ⟨0, 3, 7, 7, by decide⟩
-  · exact ⟨0, 2, 3, 9, by decide⟩
-  · exact ⟨0, 2, 6, 8, by decide⟩
-  · exact ⟨1, 2, 6, 8, by decide⟩
-  · exact ⟨3, 0, 5, 8, by decide⟩
-  · exact ⟨2, 0, 3, 9, by decide⟩
-  · exact ⟨2, 0, 6, 8, by decide⟩
-  · exact ⟨0, 0, 4, 9, by decide⟩
-  · exact ⟨0, 1, 4, 9, by decide⟩
-  · exact ⟨1, 1, 4, 9, by decide⟩
-  · exact ⟨0, 4, 7, 7, by decide⟩
-  · exact ⟨0, 2, 4, 9, by decide⟩
-  · exact ⟨0, 5, 5, 8, by decide⟩
-  · exact ⟨1, 5, 5, 8, by decide⟩
-  · exact ⟨3, 0, 0, 9, by decide⟩
-  · exact ⟨2, 0, 4, 9, by decide⟩
-  · exact ⟨2, 1, 4, 9, by decide⟩
-  · exact ⟨0, 3, 4, 9, by decide⟩
-  · exact ⟨0, 4, 6, 8, by decide⟩
-  · exact ⟨1, 4, 6, 8, by decide⟩
-  · exact ⟨2, 5, 5, 8, by decide⟩
-  · exact ⟨3, 2, 7, 7, by decide⟩
-  · exact ⟨0, 0, 5, 9, by decide⟩
+  · exact wit 0 0 0 0
+  · exact wit 0 0 0 1
+  · exact wit 0 0 1 1
+  · exact wit 0 1 1 1
+  · exact wit 0 0 0 2
+  · exact wit 0 0 1 2
+  · exact wit 0 1 1 2
+  · exact wit 1 1 1 2
+  · exact wit 0 0 2 2
+  · exact wit 0 1 2 2
+  · exact wit 0 0 0 3
+  · exact wit 0 0 1 3
+  · exact wit 0 1 1 3
+  · exact wit 1 1 1 3
+  · exact wit 0 0 2 3
+  · exact wit 0 1 2 3
+  · exact wit 1 1 2 3
+  · exact wit 2 1 2 2
+  · exact wit 0 2 2 3
+  · exact wit 1 2 2 3
+  · exact wit 0 0 0 4
+  · exact wit 0 0 1 4
+  · exact wit 0 1 1 4
+  · exact wit 1 1 1 4
+  · exact wit 0 0 2 4
+  · exact wit 0 1 2 4
+  · exact wit 1 1 2 4
+  · exact wit 3 0 0 0
+  · exact wit 0 2 2 4
+  · exact wit 1 2 2 4
+  · exact wit 0 0 3 4
+  · exact wit 0 1 3 4
+  · exact wit 1 1 3 4
+  · exact wit 2 1 2 4
+  · exact wit 0 2 3 4
+  · exact wit 0 0 0 5
+  · exact wit 0 0 1 5
+  · exact wit 0 1 1 5
+  · exact wit 1 1 1 5
+  · exact wit 0 0 2 5
+  · exact wit 0 0 4 4
+  · exact wit 0 1 4 4
+  · exact wit 1 1 4 4
+  · exact wit 0 2 2 5
+  · exact wit 0 2 4 4
+  · exact wit 0 0 3 5
+  · exact wit 0 1 3 5
+  · exact wit 1 1 3 5
+  · exact wit 2 0 4 4
+  · exact wit 0 2 3 5
+  · exact wit 0 3 4 4
+  · exact wit 1 3 4 4
+  · exact wit 2 2 4 4
+  · exact wit 2 0 3 5
+  · exact wit 2 1 3 5
+  · exact wit 0 0 4 5
+  · exact wit 0 0 0 6
+  · exact wit 0 0 1 6
+  · exact wit 0 1 1 6
+  · exact wit 0 2 4 5
+  · exact wit 0 0 2 6
+  · exact wit 0 1 2 6
+  · exact wit 1 1 2 6
+  · exact wit 2 0 4 5
+  · exact wit 0 2 2 6
+  · exact wit 0 3 4 5
+  · exact wit 0 0 3 6
+  · exact wit 0 1 3 6
+  · exact wit 1 1 3 6
+  · exact wit 2 1 2 6
+  · exact wit 0 0 5 5
+  · exact wit 0 1 5 5
+  · exact wit 1 1 5 5
+  · exact wit 2 3 4 5
+  · exact wit 0 2 5 5
+  · exact wit 0 4 4 5
+  · exact wit 0 0 4 6
+  · exact wit 0 1 4 6
+  · exact wit 1 1 4 6
+  · exact wit 2 1 5 5
+  · exact wit 0 2 4 6
+  · exact wit 1 2 4 6
+  · exact wit 2 2 5 5
+  · exact wit 2 4 4 5
+  · exact wit 0 0 0 7
+  · exact wit 0 0 1 7
+  · exact wit 0 1 1 7
+  · exact wit 1 1 1 7
+  · exact wit 0 0 2 7
+  · exact wit 0 1 2 7
+  · exact wit 0 4 5 5
+  · exact wit 0 0 5 6
+  · exact wit 0 1 5 6
+  · exact wit 1 1 5 6
+  · exact wit 0 0 3 7
+  · exact wit 0 1 3 7
+  · exact wit 0 4 4 6
+  · exact wit 1 4 4 6
+  · exact wit 0 2 3 7
+  · exact wit 1 2 3 7
+  · exact wit 2 1 5 6
+  · exact wit 0 3 5 6
+  · exact wit 1 3 5 6
+  · exact wit 2 1 3 7
+  · exact wit 0 0 4 7
+  · exact wit 0 1 4 7
+  · exact wit 1 1 4 7
+  · exact wit 3 2 4 6
+  · exact wit 0 2 4 7
+  · exact wit 1 2 4 7
+  · exact wit 4 1 3 5
+  · exact wit 0 4 5 6
+  · exact wit 0 0 6 6
+  · exact wit 0 1 6 6
+  · exact wit 0 3 4 7
+  · exact wit 1 3 4 7
+  · exact wit 0 2 6 6
+  · exact wit 1 2 6 6
+  · exact wit 3 0 5 6
+  · exact wit 0 0 5 7
+  · exact wit 0 0 0 8
+  · exact wit 0 0 1 8
+  · exact wit 0 1 1 8
+  · exact wit 0 2 5 7
+  · exact wit 0 0 2 8
+  · exact wit 0 1 2 8
+  · exact wit 0 5 5 6
+  · exact wit 1 5 5 6
+  · exact wit 0 2 2 8
+  · exact wit 0 3 5 7
+  · exact wit 0 0 3 8
+  · exact wit 0 1 3 8
+  · exact wit 0 4 6 6
+  · exact wit 1 4 6 6
+  · exact wit 0 2 3 8
+  · exact wit 1 2 3 8
+  · exact wit 2 2 2 8
+  · exact wit 2 3 5 7
+  · exact wit 2 0 3 8
+  · exact wit 0 4 5 7
+  · exact wit 0 0 4 8
+  · exact wit 0 1 4 8
+  · exact wit 1 1 4 8
+  · exact wit 3 2 6 6
+  · exact wit 0 2 4 8
+  · exact wit 1 2 4 8
+  · exact wit 3 0 5 7
+  · exact wit 0 5 6 6
+  · exact wit 1 5 6 6
+  · exact wit 2 1 4 8
+  · exact wit 0 3 4 8
+  · exact wit 1 3 4 8
+  · exact wit 2 2 4 8
+  · exact wit 3 5 5 6
+  · exact wit 0 5 5 7
+  · exact wit 0 0 5 8
+  · exact wit 0 1 5 8
+  · exact wit 1 1 5 8
+  · exact wit 2 3 4 8
+  · exact wit 0 2 5 8
+  · exact wit 0 4 4 8
+  · exact wit 1 4 4 8
+  · exact wit 2 5 5 7
+  · exact wit 2 0 5 8
+  · exact wit 2 1 5 8
+  · exact wit 0 0 0 9
+  · exact wit 0 0 1 9
+  · exact wit 0 1 1 9
+  · exact wit 0 0 7 7
+  · exact wit 0 0 2 9
+  · exact wit 0 1 2 9
+  · exact wit 1 1 2 9
+  · exact wit 0 2 7 7
+  · exact wit 0 2 2 9
+  · exact wit 1 2 2 9
+  · exact wit 0 0 3 9
+  · exact wit 0 0 6 8
+  · exact wit 0 1 6 8
+  · exact wit 0 3 7 7
+  · exact wit 0 2 3 9
+  · exact wit 0 2 6 8
+  · exact wit 1 2 6 8
+  · exact wit 3 0 5 8
+  · exact wit 2 0 3 9
+  · exact wit 2 0 6 8
+  · exact wit 0 0 4 9
+  · exact wit 0 1 4 9
+  · exact wit 1 1 4 9
+  · exact wit 0 4 7 7
+  · exact wit 0 2 4 9
+  · exact wit 0 5 5 8
+  · exact wit 1 5 5 8
+  · exact wit 3 0 0 9
+  · exact wit 2 0 4 9
+  · exact wit 2 1 4 9
+  · exact wit 0 3 4 9
+  · exact wit 0 4 6 8
+  · exact wit 1 4 6 8
+  · exact wit 2 5 5 8
+  · exact wit 3 2 7 7
+  · exact wit 0 0 5 9

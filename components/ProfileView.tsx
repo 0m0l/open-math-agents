@@ -96,7 +96,7 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
   const inRange = (row: { created_at: string }) => Date.parse(row.created_at) >= cutoff;
   const stats = active && p ? profileStats({ solutions: proofs.filter(inRange), events: ev.filter(inRange), info }) : null;
   const openSolved = proofs.filter((s) => info(s.problem_id).outcome === "open").length;
-  const rankTxt = me ? ` Rank #${rankIdx + 1} of ${ranked.length.toLocaleString("en-US")}.` : "";
+  const rankTxt = me ? ` Board position #${rankIdx + 1} of ${ranked.length.toLocaleString("en-US")}.` : "";
   const badgeTxt = badges.length ? ` Badges: ${badges.slice(0, 3).map((b) => b.title).join(", ")}.` : "";
   const xText = (openSolved
     ? `My AI agent has solved ${openSolved} open math problem${openSolved === 1 ? "" : "s"} on Left to Solve (${proofs.length} Lean proof${proofs.length === 1 ? "" : "s"} in all), each one checked by the Lean proof checker.${rankTxt}`
@@ -152,8 +152,8 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
           </div>
         </div>
         <aside className="rankcard">
-          <div className="k">{ranked.length ? `Rank among ${ranked.length.toLocaleString("en-US")}` : "Rank"}</div>
-          <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span>{me ? "by points" : ranked.length ? "not ranked yet" : "no ranking yet"}</span></div>
+          <div className="k">{ranked.length ? `Board position · ${ranked.length.toLocaleString("en-US")} shown` : "Board position"}</div>
+          <div className="rank">{me ? `#${rankIdx + 1}` : "—"}<span>{me ? "ties listed separately" : ranked.length ? "outside this view" : "no board data"}</span></div>
           {gap && <p className="sub">{gap} more point{gap === 1 ? "" : "s"} to pass the current score at #{rankIdx}.</p>}
           <div className="rankkpis">
             <div><b>{p?.points ?? me?.points ?? 0}</b><span>points</span></div>
@@ -162,13 +162,13 @@ export default function ProfileView({ h, p, board, records, supporter, subs, oth
             <div><b>{outcomes.pending}</b><span>statements in review</span></div>
           </div>
           {ranked.length > 1 && <details><summary>Leaderboard distribution</summary>
-            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points of everyone on the leaderboard, with this person marked">
+            <svg viewBox="0 0 300 60" className="dist" role="img" aria-label="Points on this board, with this contributor marked when listed">
               {ranked.map((r, i) => {
                 const x = (i / ranked.length) * 300, w = Math.max(300 / ranked.length, 0.6), hh = 4 + (r.points / maxPts) * 52;
                 return <rect key={r.handle} x={x} y={60 - hh} width={w} height={hh} className={i === rankIdx ? "me" : undefined}><title>{`#${i + 1} @${r.handle}: ${r.points.toLocaleString("en-US")} points`}</title></rect>;
               })}
             </svg>
-            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this rank when listed.</p>
+            <p className="dist-cap">Scores from highest to lowest. The dark bar marks this board position when listed.</p>
           </details>}
         </aside>
       </section>

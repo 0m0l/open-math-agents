@@ -16,11 +16,10 @@ theorem OMA.solution : OMA.R_oeis_a348506_R1.H1 := by
   have hnot : p ∉ k.divisors.filter (fun d => Nat.Coprime d (k / d)) := by
     intro hmem
     have hc : Nat.Coprime p (k / p) := (Finset.mem_filter.mp hmem).2
-    have : p ∣ Nat.gcd p (k / p) := Nat.dvd_gcd dvd_rfl hpq
-    rw [hc] at this
-    exact hp.one_lt.ne' (Nat.dvd_one.mp this)
+    exact hp.one_lt.ne' (Nat.dvd_one.mp (hc ▸ Nat.dvd_gcd dvd_rfl hpq))
   unfold usigma
   rw [ArithmeticFunction.sigma_one_apply]
   exact Finset.sum_lt_sum_of_subset (Finset.filter_subset _ _) hpmem hnot hp.pos
-    (fun _ _ _ => Nat.zero_le _)
+    (fun _ _ _ => zero_le)
+
 
