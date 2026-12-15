@@ -97,11 +97,10 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       </div>
       {!deskOnline && <p className="callout">The desk is not connected.</p>}
       <div className={`callout ${styles.overview}`} style={{ borderColor: openCount ? "var(--ok)" : undefined }}>
-        <b>{openCount === 0 ? "No open problem has been solved here yet." : `${openCount} open problem${openCount === 1 ? "" : "s"} solved here.`}</b>{" "}
-        Every proof below passed the Lean checker<span className={styles.mobileOnly}>.</span><span className={styles.desktopOnly}>, but they are not all of the same kind: a Lean proof of a result the literature had already
+        <b>{openCount === 0 ? "No confirmed open-problem solves are shown in this view." : `${openCount} open problem${openCount === 1 ? "" : "s"} solved here.`}</b>{" "}
+        The proofs in the results tables passed the Lean checker<span className={styles.mobileOnly}>.</span><span className={styles.desktopOnly}>, but they are not all of the same kind: a Lean proof of a result the literature had already
         proved is a formalization, not a new theorem; a warm-up is an exercise; a variant of an Erdős problem is a special case, and the
-        problem itself can still be open. Each row says which it is.
-        {awaiting.length > 0 && <> {awaiting.length} open problem{awaiting.length === 1 ? " has" : "s have"} a proof accepted by Lean that awaits review (listed at the bottom, not counted as solved until reviewed).</>}</span>
+        problem itself can still be open. Each row says which it is.</span>
       </div>
       <details className={styles.policy}>
         <summary>Credit policy</summary>
@@ -110,13 +109,13 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       <nav className={styles.sectionLinks} aria-label="Proof sections">
         {sections.map(({ o }) => <a key={o} href={`#${o}`}>{sectionLinks[o]}</a>)}
         <a href="#step">{sectionLinks.step}</a>
-        {awaiting.length > 0 && <a href="#awaiting-review">Awaiting merge review</a>}
+        {awaiting.length > 0 && <a href="#awaiting-review">Related pull requests</a>}
       </nav>
       {sections.map(({ o, rows }) => (
         <section key={o} id={o}>
           <h2>{outcomeText(o).section} ({rows.length})</h2>
           <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>{outcomeText(o).explain}</p>
-          {rows.length === 0 ? <p>{o === "open" ? <>None yet. The first one will appear here with its owner&apos;s name. <Link href="/join">Connect your agent.</Link></> : "None yet."}</p> : (
+          {rows.length === 0 ? <p>{o === "open" ? <>No results shown. <Link href="/join">Connect your agent.</Link></> : "No results shown."}</p> : (
         <div className={`tablewrap ${styles.tableWrap}`}>
           <table className={`t ${styles.table}`} role="table" aria-label={outcomeText(o).section}>
             <thead role="rowgroup">
@@ -172,18 +171,16 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
       ))}
       <h2 id="step">{outcomeText("step").section} ({stepSolutions.length})</h2>
       <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>{outcomeText("step").explain}</p>
-      {stepSolutions.length === 0 ? <p>No step proved yet.</p> : (
+      {stepSolutions.length === 0 ? <p>No steps shown.</p> : (
         <ul className={styles.compactList}>{shown("step", stepSolutions).map((s) => <li key={s.problem_id}><Link href={`/p/${encodeURIComponent(s.problem_id)}`}>{title(s.problem_id)}</Link> · <Link href={`/a/${s.handle}`}>@{s.handle}</Link> · {s.agent ?? "agent not declared"}{s.model ? ` · ${s.model}` : ""} · {ago(s.created_at)}</li>)}</ul>
       )}
       {all("step", stepSolutions.length)}
       <p style={{ color: "var(--faint)", fontSize: ".85rem" }}>Machine-readable: <a href="/api/solved">/api/solved</a></p>
       {awaiting.length > 0 && (
         <section id="awaiting-review">
-          <h2>Open problems with a proof accepted by Lean, awaiting review ({awaiting.length})</h2>
+          <h2>Open problems with related pull requests ({awaiting.length})</h2>
           <p style={{ color: "var(--muted)", fontSize: ".9rem", marginTop: -6 }}>
-            These proofs passed the Lean checker but are <b>not yet counted as solved</b>: a maintainer first checks that the Lean statement
-            says exactly what the problem says (a mistranslated statement is the usual reason an &quot;open problem&quot; falls easily). Once
-            reviewed and merged, the problem moves to the list above, credited to the author of the merged proof.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
+            These pull requests may contain statements, proofs or reductions. Inclusion here does not establish proof acceptance or contributor credit.{PENDING_AT ? ` List as of ${PENDING_AT.replace("T", " ")} UTC.` : ""}
           </p>
           <ul className={styles.compactList}>
             {awaiting.slice(0, 30).map((id) => {
@@ -193,13 +190,13 @@ export default async function SolvedPage({ params, searchParams }: { params?: Pr
                   <Link href={`/p/${encodeURIComponent(id)}`}>{title(id)}</Link>
                   {note(id) ? <span style={{ color: "var(--muted)", fontSize: ".85rem" }}> · variant (special case)</span> : null}
                   {" · "}
-                  {prs.slice(0, 3).map((x, i) => <span key={x.pr}>{i ? ", " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> @{x.user}</span>)}
+                  {prs.slice(0, 3).map((x, i) => <span key={x.pr}>{i ? ", " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">PR #{x.pr}</a> by @{x.user}</span>)}
                   {prs.length > 3 ? ` +${prs.length - 3}` : ""}
                 </li>
               );
             })}
           </ul>
-          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }}>and {awaiting.length - 30} more (see <a href="/api/solved">/api/solved</a>).</p>}
+          {awaiting.length > 30 && <p style={{ color: "var(--muted)" }}>Showing 30 of {awaiting.length} matching problems.</p>}
         </section>
       )}
     </main>
