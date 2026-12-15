@@ -427,6 +427,9 @@ AUTHOR=$(jq -r .user.login "$BC/pr.json"); TITLE=$(jq -r .title "$BC/pr.json")
 # This route builds synthetic commits for individual files, also used by the
 # site under unrelated sequence numbers. Check only the real PR and head here,
 # before any file is prepared. Never reuse a receipt for a synthetic commit.
+if (( ! CREDIT_ONLY )) && [[ ${BATCH_HF_HOLD:-} == *"|$PR@$HEAD_SHA|"* ]]; then
+  die "#$PR: HF review pending" 75
+fi
 if (( ! CREDIT_ONLY )) && [[ -s $ROOT/tools/hf_scope.txt ]]; then
   scope=$(<"$ROOT/tools/hf_scope.txt") || die "cannot read HF scope"
   if [[ " $scope " == *" $PR "* ]]; then

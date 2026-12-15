@@ -1202,6 +1202,7 @@ early_check() {  # seed directory, provisional output directory
     # complete local diff must agree before any check is started.
     awk -F '\t' -v m="$M" -v h="$H" -v f="$F" \
       '$1 == m && $2 == h && $4 == 1 && $5 == f && $6 == 1 {found=1} END {exit !found}' "$BC/meta.tsv" || continue
+    [[ ${BATCH_HF_HOLD:-} != *"|$P@$H|"* ]] || continue
     if prepare "$W" "$P" "$M"; then continue; fi
     key=$(early_inputs "$W") || continue
     # A speculative job never publishes or prolongs a reviewed receipt.
@@ -1241,10 +1242,16 @@ reuse_early_check() {  # work dir, PR, head, merge, whether census history is pa
 # bypass compilation. A held head or any uncertainty never creates a verdict.
 hf_route() {
   local W="$1" P="$2" H="$3" M="$4" mode="$5" degraded="$6" scope rc=0
-  local tools="$W/root/tools"
-  [[ -f $tools/hf_scope.txt && -s $tools/hf_scope.txt ]] || return 10
+  # An exact hold in the run snapshot survives an older/missing workspace scope.
+  # Only the existing verifier can return an acceptance. No remote calls or secrets.
+  local tools="$W/root/tools" miss=10
+  if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+    [[ $mode == worker && $degraded == 0 ]] || return 20
+    miss=20
+  fi
+  [[ -f $tools/hf_scope.txt && -s $tools/hf_scope.txt ]] || return "$miss"
   scope=$(<"$tools/hf_scope.txt") || return 20
-  [[ $P =~ ^[1-9][0-9]*$ && " $scope " == *" $P "* ]] || return 10
+  [[ $P =~ ^[1-9][0-9]*$ && " $scope " == *" $P "* ]] || return "$miss"
   [[ ! -L $tools/hf_scope.txt && -f $tools/hf_gate.py && ! -L $tools/hf_gate.py ]] || return 20
   local judged
   judged=$(judged_commit "$M") || return 20
@@ -1252,7 +1259,7 @@ hf_route() {
   git -C "$WS" rev-parse --verify HEAD > "$W/hf_base" 2>/dev/null || return 20
   timeout -k 1 4 python3 -IB "$tools/hf_gate.py" "$W" "$P" "$H" "$WS" "${OMA_FC:-}" "$judged" "$mode" "$degraded" \
       > "$W/hf_gate.tmp" 2>/dev/null || rc=$?
-  if (( rc == 10 )); then return 10; fi
+  if (( rc == 10 )); then return "$miss"; fi
   (( rc == 0 && degraded == 0 )) || return 20
   [[ -s $W/file && -s $W/lint.json && -s $W/hf_gate.tmp ]] || return 20
   jq -es --arg file "$(<"$W/file")" --slurpfile lint "$W/lint.json" '
@@ -1268,7 +1275,7 @@ hf_route() {
 # failed or in progress. Native picks on other files keep running.
 hf_hold() {
   local file=""
-  if [[ -s $3/file ]]; then file=$(<"$3/file"); fi
+  if [[ -n ${3:-} && -s $3/file ]]; then file=$(<"$3/file"); fi
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$(( $(date -u +%s) + 120 ))" "$file" >> "$BC/hf-wait.tsv" || return 1
   log "#$1: HF review pending; filing priority retained"
 }
@@ -1346,6 +1353,10 @@ worker() {
       local P H M; read -r P H M <<< "${SOLO[0]}"; SOLO=("${SOLO[@]:1}")
       local T0; T0=$(date -u +%s)
       LANE_ITEM[0]="$P $H $M"
+      if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+        HF_SOLO[$P]="$H"; unset "LANE_ITEM[0]"
+        hf_hold "$P" "$H" || return 1; continue
+      fi
       if ! prepare "$BC/w0" "$P" "$M"; then
         hf_rc=0; hf_route "$BC/w0" "$P" "$H" "$M" solo "$degraded" || hf_rc=$?
         case $hf_rc in
@@ -1409,6 +1420,13 @@ worker() {
     for L in $(seq 1 "$limit"); do [ -z "${LANE_PID[$L]:-}" ] && break; done
     LANE_T0[$L]=$(date -u +%s); LANE_ITEM[$L]="$P $H $M"
     if prepare "$BC/w$L" "$P" "$M"; then
+      # Never record a local short-circuit verdict for a reserved revision.
+      if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+        PICKS=$(( PICKS - 1 ))
+        hf_hold "$P" "$H" "$BC/w$L" || return 1
+        unset "LANE_ITEM[$L]" "LANE_T0[$L]"
+        continue
+      fi
       record "$BC/w$L" "$P" "$M" "$H"
       log "#$P decided before compiling"; unset "LANE_ITEM[$L]" "LANE_T0[$L]"; continue
     fi
@@ -1523,6 +1541,9 @@ once() {  # $1 PR
   local P="$1" M H
   git -C "$WS" fetch -q --no-tags --depth 2 origin "+refs/pull/$P/merge:refs/oma/m/$P" || { echo "no merge ref for #$P" >&2; return 1; }
   M=$(git -C "$WS" rev-parse "refs/oma/m/$P"); H=$(git -C "$WS" rev-parse "$M^2")
+  if [[ ${BATCH_HF_HOLD:-} == *"|$P@$H|"* ]]; then
+    echo "#$P: HF review pending" >&2; return 75
+  fi
   if ! prepare "$BC/w0" "$P" "$M"; then
     local hf_rc=0
     hf_route "$BC/w0" "$P" "$H" "$M" single 0 || hf_rc=$?

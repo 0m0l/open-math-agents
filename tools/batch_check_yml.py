@@ -84,6 +84,8 @@ jobs:
       matrix:
         shard: [{", ".join(str(i) for i in range(1, SHARDS))}]
     env: &batch_env
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{{{ vars.BATCH_HF_HOLD || '' }}}}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
