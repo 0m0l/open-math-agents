@@ -42449,6 +42449,244 @@
     "https://oeis.org/A067725"
    ],
    "note": "The entry's only conjecture is Sela Fried's A(m,2) = A067725(m-1) - 1 = 3m^2 - 4 for the ladder P_m x P_2 (m >= 2). The statement quantifies over all bijections from the 2(k+2) vertices of the ladder of width k+2 onto the labels (0-based ranks, which leave all differences unchanged), sums |label difference| over the k+2 rungs and the 2(k+1) rail edges, and states that 3(k+2)^2 - 4 is the greatest value (attained and an upper bound) for every k >= 0, i.e. every m >= 2; I checked 3m^2 - 4 = 3(m-1)^2 + 6(m-1) - 1 and the values 8, 23 at m = 2, 3. The proof is a short argument: a degree-weighted bound on the centred labels and a checkerboard labelling with the four ranks nearest the middle on the four corners that attains it. Fried's note only gives Theta((mn)^2). The OEIS history shows a pending edit (28 Nov 2026) adding a link to this site's own proof by Hoseok Lee (@arcstone09), which is the same work and not prior art. I searched the LeanOpenProblems-results runs, Adamczewski's 'OEIS Open' paper, GitHub code search for the A-number (only OEIS mirrors, unrelated hex strings and post-merge dossiers derived from this site) and the entry's links. No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-374584": {
+   "date": "2026-12-15",
+   "pr": 42820,
+   "evidence": [
+    "https://mathoverflow.net/questions/374584"
+   ],
+   "note": "The question (no answers on MathOverflow) asks, for fixed alpha in [0,1] and fixed r >= 2, the asymptotic maximum over boards A in [n]x[n] with |A| = alpha*n of P(|pi ∩ A| >= r) for a uniform random permutation pi, and whether it is at most (1+o(1)) times the Poisson(alpha) tail sum_{j>=r} e^{-alpha} alpha^j/j!, attained by a partial diagonal. The statement says exactly that: the maximum over boards with exactly floor(alpha*n) cells of the probability (counting permutations with at least r hits, divided by n!) tends to the Poisson tail 1 - e^{-alpha} sum_{j<r} alpha^j/j!, and so does the probability for the partial diagonal. Both directions (upper bound and attainment) are included, for every alpha in [0,1] and r >= 2 as in the question. The proof (about 1000 lines) is a real argument: it writes the hit distribution through the rook polynomial, proves real-rootedness via a Heilmann-Lieb type ratio recurrence, so the hit count is dominated by a Poisson-binomial law with parameters summing to at most 1, bounds that tail by the binomial/Poisson tail, and computes the diagonal limit. No sorry or axiom. I searched the web and arXiv for a published result bounding P(hits >= r) over boards by the Poisson tail and found none (related: Chen-Stein rook approximations, Nijenhuis real roots). No earlier proof found as of this review; corrections welcome."
+  },
+  "mo-99313": {
+   "date": "2026-12-15",
+   "pr": 42859,
+   "routine": true,
+   "evidence": [
+    "https://mathoverflow.net/questions/99313",
+    "https://stats.stackexchange.com/questions/30245",
+    "https://math.stackexchange.com/questions/172793"
+   ],
+   "note": "The question asks whether sum_i mu_i P(X_i = max_j X_j) >= mu_N - sqrt(sum_i sigma_i^2) (inequality (2)) for independent X_i with finite variances, or for a counterexample. The statement proves (2) for any finite family with finite second moments and a.s. unique maximiser, for every j in place of N and without independence; with an arbitrary measurable winner selection it proves the sharper factor sqrt(1-1/n); it adds a per-winner Cantelli-type bound and finite examples showing the sqrt(1-1/n) constant is sharp when dependence is allowed. So the asked inequality is stated in a stronger form. The proof is a short Cauchy-Schwarz argument (E[max] >= mu_j and the winner's centred value has mean at most sqrt(sum var)), no sorry or axiom. The MathOverflow question has no answer, and the crossposts on stats.SE (30245) and math.SE (172793) have no answer proving (2). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a088913": {
+   "date": "2026-12-15",
+   "pr": 42873,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A088913"
+   ],
+   "note": "The statement is Peter Bala's conjecture (Jul 2026) a(n) = Lucas(6n) - Lucas(2n) for n >= 1, where a(n) = (Lucas(2n) + Lucas(2n+1)*phi)/kappa(phi/F(4n)) and kappa(x) is the sum of the successive remainders of the Euclidean algorithm on (1, x). The Lean kappa iterates one Euclidean step (a, b) -> (b, a - floor(a/b) b) from (1, x) and sums the remainders as a tsum; the proof shows the series is genuinely summable (two geometric series), matching Bala's worked example for n = 1. The proof is short (about 140 lines): the quotients become periodic and kappa(x) = x/(1-t) in closed form. I searched epoch-research/LeanOpenProblems-results, Adamczewski's 'OEIS Open' (arXiv:2608.11941), the-omega-institute/trureturing and GitHub code search for the A-number, and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a093964": {
+   "date": "2026-12-15",
+   "pr": 42774,
+   "evidence": [
+    "https://oeis.org/A093964"
+   ],
+   "note": "The statement is Sergei Gladkovskii's conjectured continued fraction for the ordinary g.f. of A093964, a(n) = sum_{k=1..n} k*k!*C(n,k): 1 + x*A(x) = T(0) with T(k) = 1 - x^2(k+1)^2/(x^2(k+1)^2 - (1-2x(k+1))(1-2x(k+2))/T(k+1)). The continued fraction is encoded division-free as (c x^2 T(k+1) - (1-2(k+1)x)(1-2(k+2)x))(T(k)-1) = -c x^2 T(k+1) with c=(k+1)^2 and T(k)(0)=1 for all k, and the conclusion holds for every such family. This is faithful: the bracket has constant term -1, so T(k)-1 = O(x^2) is determined by T(k+1) and the family is unique, which is the formal meaning of the infinite continued fraction; the proof also constructs the family, so the statement is not vacuous. The proof (475 lines) uses hypergeometric series H(a,b), a contiguous relation, a three-term recurrence, the explicit relation (1-2x)G_1 = 1 + x*A(x), and uniqueness. No sorry or axiom. I searched epoch-research/LeanOpenProblems-results, Adamczewski's 'OEIS Open' (arXiv:2608.11941), the-omega-institute/trureturing and GitHub code search for the A-number, and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a165386": {
+   "date": "2026-12-15",
+   "pr": 42898,
+   "evidence": [
+    "https://oeis.org/A165386"
+   ],
+   "note": "The statement is the conjunction of the entry's empirical order-9 recurrence for n >= 13 (Hardin) and Colin Barker's conjectured g.f. x^2(3+4x+...+4x^10)/((1-x)^6(1-2x)^3) and closed form for n > 3, all transcribed exactly. a(n) is defined directly from the entry: colourings of the slanted 3 x n array with 1..4, each colour class orthogonally connected and the four corners fixed to 1,2,3,4 (no degree condition, as in this entry's name). My brute force of this definition gives 3, 40, 305, 1622 for n = 2..5, the entry's data. The proof is a structural count valid for all n (about 1250 lines), no sorry or axiom. I searched epoch-research/LeanOpenProblems-results, Adamczewski's 'OEIS Open' (arXiv:2608.11941), the-omega-institute/trureturing and GitHub code search for the A-number, and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a165392": {
+   "date": "2026-12-15",
+   "pr": 42835,
+   "evidence": [
+    "https://oeis.org/A165392"
+   ],
+   "note": "The statement is the conjunction of the entry's empirical recurrence a(n) = 3a(n-1) - 3a(n-2) + a(n-3) for n >= 9 (Hardin) and Colin Barker's conjectured g.f. x^2(1+6x+9x^2-8x^3-4x^4+5x^5-x^6)/(1-x)^3 and closed form a(n) = 4n^2 - 7n - 1 for n > 5. a(n) is defined directly from the entry's definition: colourings of the slanted 2 x n array (row i occupies columns i..n+i-1) with 1..4, each colour class orthogonally connected, the four corners 1,2,3,4, and no cell with more than 2 same-coloured orthogonal neighbours; adjacency is Manhattan distance 1 in the slanted positions. My brute force of this definition gives 1, 9, 33, 65, 101, 146 for n = 2..7, the entry's data. The g.f. masks n < 2 as the offset 2 requires. The proof is a structural classification valid for all n (about 1500 lines), no sorry or axiom. I searched epoch-research/LeanOpenProblems-results, Adamczewski's 'OEIS Open' (arXiv:2608.11941), the-omega-institute/trureturing and GitHub code search for the A-number, and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a236535": {
+   "date": "2026-12-15",
+   "pr": 42903,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A236535",
+    "https://oeis.org/A047618"
+   ],
+   "note": "The statement models the entry's construction (half circles centred in turn at points 1, 2, 3 placed in the order 2, 3, 1 at unit spacing, each beginning where the previous ends, pattern 1 starting with the first semicircle's end to the left of point 1) and states the entry's two conjectures: every form of 3 centre points, in both patterns, gives a closed (periodic) curve rather than an expanding spiral; and Barker's recurrence a(n) = a(n-1)+a(n-3)-a(n-4) (for n >= 5, offset 1) and g.f. x(3x^2+3x+2)/((x-1)^2(x^2+x+1)). The definition reproduces the listed terms (radii 1,1,2 repeating, a rotation = two half circles). Reading 'non-expanded loop' as eventual periodicity of the curve is reasonable. The proof is short: six reflections with 3-periodic centres compose to the identity, so a(n+3) = a(n) + 8. Mathar's comment notes the sequence is essentially A047618 (n == 0,2,5 mod 8), consistent with this, but no proof was given. I searched epoch-research/LeanOpenProblems-results, Adamczewski's 'OEIS Open' (arXiv:2608.11941), the-omega-institute/trureturing and GitHub code search for the A-number, and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a298792": {
+   "date": "2026-12-15",
+   "pr": 42786,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A298792",
+    "http://rcsr.net/layers/bil",
+    "http://rcsr.net/data/2dall.txt",
+    "https://oeis.org/A298792/b298792.txt"
+   ],
+   "note": "The statement is Colin Barker's two conjectures for the coordination sequence of the bil net with respect to its first trivalent vertex type: the g.f. (1+2x+5x^2+...+x^16)/((1-x)^2(1+x^2)(1-x+x^2-x^3+x^4)(1+x+x^2+x^3+x^4)^2) and the order-16 recurrence for n > 16, both transcribed exactly. The net is a hand-built periodic graph (12 vertices per primitive cell of the centred lattice). I checked it against RCSR's own data file: the 12 listed points are exactly the c2mm images of RCSR's four vertex orbits V1-V4 (cell 6.96162 x 4.91704); every listed neighbour is one of the three nearest points (third-nearest distance 1.0, next distance at least 1.55, so the 3-nearest rule is unambiguous); the adjacency is symmetric; the first ten coordination terms from each of V1, V2, V3, V4 equal RCSR's coordination sequences; the base vertex (0,0,0) is in V1, the 'first type'; and the graph's coordination sequence equals all 1001 terms of Sigrist's b-file. a(n) is defined from balls around the base vertex, faithful to the coordination sequence. The proof has no sorry, axiom or native_decide. I searched LeanOpenProblems-results, Adamczewski's 'OEIS Open', trureturing and GitHub code search for A298792 and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a298801": {
+   "date": "2026-12-15",
+   "pr": 42876,
+   "evidence": [
+    "https://oeis.org/A298801",
+    "https://oeis.org/A296339",
+    "https://oeis.org/A296339/b296339.txt"
+   ],
+   "note": "The statement is Colin Barker's conjectured g.f. (4 - x + 3x^2 - ... + 4x^11)/((1-x)^2(1+x+x^2)) and recurrence a(n) = a(n-1) + a(n-3) - a(n-4) for n > 11 for the fourth column of A296339. The triangle is defined directly by the greedy mex rule over the three hexagonal lines (antidiagonal, column, diagonal) by well-founded recursion in filling order, and a(n) = T(n+3, 3). My computation of this definition reproduces all 20301 terms of Sigrist's A296339 b-file and the A298801 data. Not stated: the entry's separate 'It appears that for n >= 8, a(n) = tersum(n,1) + 6 or - 3' remark; Barker's g.f. is itself a genuine open conjecture, so this is acceptable. The proof (about 425 lines) gives closed forms for columns 0-3, which depend only on columns <= 3, and verifies the mex property by induction, no sorry or axiom. Dekking-Shallit-Sloane's 'Queens in exile' paper mentions A296339 only in passing. I searched epoch-research/LeanOpenProblems-results, Adamczewski's 'OEIS Open' (arXiv:2608.11941), the-omega-institute/trureturing and GitHub code search for the A-number, and found no earlier proof. No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a310648": {
+   "date": "2026-12-15",
+   "pr": 42919,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A310648",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Dec 24 2019): a(n) = a(n-1) + a(n-5) - a(n-6) for n > 7 and the g.f. with denominator x^6 - x^5 - x + 1, with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (8 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 8 vertex classes, every class reproduces one of the listed sequences Gal.5.253.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,0) reproduces Gal.5.253.2 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312508": {
+   "date": "2026-12-15",
+   "pr": 42869,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A312508",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Jan 28 2020): the order-21 recurrence for n > 23 and the matching g.f., with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (8 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 8 vertex classes, every class reproduces one of the listed sequences Gal.5.250.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,3) reproduces Gal.5.250.2 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312773": {
+   "date": "2026-12-15",
+   "pr": 42929,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A312773",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Dec 20 2019): the order-16 recurrence for n > 17 and the g.f. with denominator (x-1)^2(x+1)^2(x^2-x+1)(x^2+x+1)(x^4+x^3+x^2+x+1)^2, with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (8 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 8 vertex classes, every class reproduces one of the listed sequences Gal.5.276.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,2) reproduces Gal.5.276.1 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a312982": {
+   "date": "2026-12-15",
+   "pr": 42875,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A312982",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, May 16 2026): a(n) = a(n-1) + a(n-9) - a(n-10) for n > 17 and the g.f. with denominator x^10 - x^9 - x + 1, with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (22 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 22 vertex classes, every class reproduces one of the listed sequences Gal.5.232.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,0) reproduces Gal.5.232.2 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313161": {
+   "date": "2026-12-15",
+   "pr": 42883,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313161",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Jun 12 2025): the order-16 recurrence for n > 23 and the matching g.f., with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (20 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 20 vertex classes, every class reproduces one of the listed sequences Gal.5.237.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,1) reproduces Gal.5.237.1 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313264": {
+   "date": "2026-12-15",
+   "pr": 42888,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313264",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Dec 28 2021): the order-16 recurrence for n > 19 and the matching g.f., with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (36 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 36 vertex classes, every class reproduces one of the listed sequences Gal.5.216.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,1) reproduces Gal.5.216.5 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313571": {
+   "date": "2026-12-15",
+   "pr": 42893,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313571",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, May 16 2026): a(n) = 2a(n-7) - a(n-14) for n > 17 and the g.f. with denominator x^14 - 2x^7 + 1, with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (12 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 12 vertex classes, every class reproduces one of the listed sequences Gal.5.169.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,0) reproduces Gal.5.169.3 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313697": {
+   "date": "2026-12-15",
+   "pr": 42899,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313697",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Sep 02 2025): a(n) = 2a(n-5) - a(n-10) for n > 17 and the g.f. with denominator x^10 - 2x^5 + 1, with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (18 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 18 vertex classes, every class reproduces one of the listed sequences Gal.5.202.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,4) reproduces Gal.5.202.4 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a313859": {
+   "date": "2026-12-15",
+   "pr": 42806,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A313859",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Apr 01 2023): an a(n) recurrence of order 12 for n > 12 and the g.f. with denominator (x-1)^2(x^2+1)(x^2-x+1)(x^2+x+1)(x^4-x^2+1), with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (12 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 12 vertex classes, every class reproduces one of the listed sequences Gal.6.340.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,9) reproduces Gal.6.340.6 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314098": {
+   "date": "2026-12-15",
+   "pr": 42845,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A314098",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Apr 15 2024): the order-8 recurrence for n > 8 and the g.f. with denominator (x-1)^2(x^2+x+1)(x^4-x^2+1), with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (12 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 12 vertex classes, every class reproduces one of the listed sequences Gal.6.339.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,6) reproduces Gal.6.339.5 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314466": {
+   "date": "2026-12-15",
+   "pr": 42901,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A314466",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Nov 19 2025): the order-18 recurrence for n > 20 and the matching g.f., with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (16 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 16 vertex classes, every class reproduces one of the listed sequences Gal.5.205.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,0) reproduces Gal.5.205.2 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a314697": {
+   "date": "2026-12-15",
+   "pr": 42909,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A314697",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Nov 19 2025): the order-14 recurrence for n > 17 and the matching g.f., with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (15 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 15 vertex classes, every class reproduces one of the listed sequences Gal.5.125.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,0) reproduces Gal.5.125.4 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315477": {
+   "date": "2026-12-15",
+   "pr": 42935,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315477",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Jianing Song, Jun 02 2026, and Stefano Spezia): a(n) = a(n-5) + 27 for n >= 6, the g.f. (1+5x+5x^2+5x^3+5x^4+5x^5+x^6)/((1-x)^2(1+x+x^2+x^3+x^4)), and also Stefano Spezia's separate conjecture a(n) ~ 27n/5 (stated as Asymptotics.IsEquivalent), with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (10 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 10 vertex classes, every class reproduces one of the listed sequences Gal.5.293.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,3) reproduces Gal.5.293.3 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
+  },
+  "oeis-a315869": {
+   "date": "2026-12-15",
+   "pr": 42913,
+   "routine": true,
+   "evidence": [
+    "https://oeis.org/A315869",
+    "https://oeis.org/A250120/a250120.html",
+    "https://github.com/zenorogue/tes-catalog"
+   ],
+   "note": "The statement is the conjunction of every conjecture in the entry's formula section (Chai Wah Wu, Jun 20 2026): a(n) = a(n-7) + a(n-8) - a(n-15) for n > 17 and the g.f. with denominator x^15 - x^8 - x^7 + 1, with a(n) the number of vertices at graph distance n from a base vertex of a periodic planar graph given by a list E of edges of one translation cell (13 vertex classes), taken from the Čtrnáct-Kopczyński tes-catalog. The graph is hand-built, so I checked it against Galebach's table as earlier reviewers did: computing 50 terms of the coordination sequence from every one of the 13 vertex classes, every class reproduces one of the listed sequences Gal.5.247.w of this tiling, every vertex type w of the tiling is realised, and the base vertex (0,0,12) reproduces Gal.5.247.5 exactly. The vertex degrees are those of the tiling's vertex figures. The 50 listed terms of the entry agree with my BFS, the stated g.f. and recurrence agree with 300 BFS terms, and the recurrence, its range and the g.f. are transcribed exactly from the entry (numerator and denominator as written, same threshold). The proof proves connectivity, the listed terms as controls, and the eventual periodic structure of the distance shells, with no sorry, axiom or native_decide. I searched epoch-research/LeanOpenProblems-results (no entry for this A-number), Adamczewski's 'OEIS Open' (arXiv:2608.11941, not mentioned), the-omega-institute/trureturing (no file), GitHub code search for the A-number and the Gal code (only sequence-program repositories such as joeis and LODA, and this site's own mirrors), and Galebach's table (no other A-number carries the same sequence, so the site has not proved it under another id). No earlier proof found as of this review; corrections welcome."
   }
  },
  "flagged": {
@@ -79198,6 +79436,22 @@
     "https://oeis.org/A247976"
    ],
    "reason": "Neither sequence is defined in Lean by the entry's own definition. A334745 (a square spiral where each term is the sum of the diagonally adjacent earlier terms) is replaced by a derived model: only the odd positions are generated, by a 'wave' recursion on rotated checkerboard coordinates u=(x+y)/2, v=(x-y)/2, with a hand-chosen reading order of the four quarter-turns of each ring. The facts that justify this (diagonal moves keep the checkerboard colour, the second seed never reaches odd positions, only the previous ring contributes, and the reading order matches the spiral) are argued in the docstring but not proved in Lean. A247976 is likewise taken from Greubel's row recurrence rather than its m-gon expansion definition. My own brute-force simulation of the true spiral agrees with the b-file and with the Lean wave model for the first 1861 odd-position terms, but a numerical check does not prove the link, so the theorem proved is about the derived model, not the entry's spiral."
+  },
+  "mo-164353": {
+   "date": "2026-12-15",
+   "pr": 42787,
+   "evidence": [
+    "https://mathoverflow.net/questions/164353"
+   ],
+   "reason": "The question asks for an algorithm (or an approximation scheme) that finds degree-d polynomials l < f < u on [a,b] minimising the sup-norm error, i.e. the best one-sided polynomial approximations. The Lean statement does not state that problem: it only says that the existence of an approximation with error < eps is equivalent to the existence of a strict envelope with gaps < 2*eps (shift p by plus or minus eps, or average l and u), and that a strict envelope can be shifted inward by a positive constant on a compact interval. This is exactly the trivial observation already made in the question's only comment ('choose l = p - eps, u = p + eps'), proved in about 20 lines; it says nothing about computing or characterising the optimal one-sided approximants, which is what is asked (the answer on the page gives an LP/SDP scheme)."
+  },
+  "mo-395618": {
+   "date": "2026-12-15",
+   "pr": 42797,
+   "evidence": [
+    "https://mathoverflow.net/questions/395618"
+   ],
+   "reason": "The question asks whether best uniform approximation on [0,1] by odd polynomials, and by polynomials interpolating f at 0 and 1, has an equioscillation characterisation and a unique minimiser, and for counterexamples if not. The Lean statement treats only the odd case and only the degenerate function f = 1: every odd polynomial vanishes at 0, so the error is at least |f(0)| = 1 and is attained at x = 0 by c*x^d for every 0 <= c <= 2. This trivial example (f(0) not 0, where the odd constraint forces the error at an endpoint) does not address the real question for admissible f (the natural case f(0) = 0, where span{x, x^3, ...} is a Haar system on (0,1]), and the second constraint set R (p(0)=f(0), p(1)=f(1)) is not stated at all. The proof is a few lines. Only a degenerate special case of one half of the question is stated."
   }
  },
  "known": {
@@ -120405,6 +120659,38 @@
     "https://arxiv.org/abs/2303.02793"
    ],
    "reason": "The statement faithfully states the Kauers-Koutschan six-term formula (their Conjecture 20) for n >= 4 with the entry's actual definition. However, the same formula was already proved, with a paper (commit of 29 Oct 2026) and a Lean 4 formalization for the original binary matrices (commit 7ed10a3, 30 Oct 2026), in the public repository TommyMaHaoKun/Quod-Erat-Demonstrandum-ex-Machina, folder binary-matrices-with-reverse-ordered-gram-rows-a181280. That predates our merge of 28 Nov 2026 by about a month; the statement's own docstring cites it as prior work."
+  },
+  "oeis-a164141": {
+   "date": "2026-12-15",
+   "pr": 42918,
+   "evidence": [
+    "https://oeis.org/A164141",
+    "https://arxiv.org/abs/1112.6207",
+    "https://sites.math.rutgers.edu/~zeilberg/mamarim/mamarimhtml/rps.html",
+    "https://sites.math.rutgers.edu/~zeilberg/tokhniot/oRPS23"
+   ],
+   "reason": "The statement (Mathar's order-7 recurrence, Dec 2013) is faithful: the definition counts binary strings with equally many 001 and 010 factors, and my brute force gives the data. But the sequence was already solved rigorously by Ekhad and Zeilberger (arXiv:1112.6207, Dec 2011; linked from the entry since Apr 2012 as 'rigorous derivations of g.f., recurrence, asymptotics for this sequence'). Their output file oRPS23, Proposition 6 (words over {1,2} with as many 112 as 121), proves the algebraic equation -1+2t-3t^2+5t^3-8t^4+4t^5 + (1+t+2t^2)(2t-1)^2(t-1)^2 P + t(2t-1)(1+t+2t^2)(t-1)^3 P^2 = 0 for the g.f. and an order-5 recurrence, with the same terms 1, 2, 4, 6, 10, 19, ... Mathar's recurrence is a different (order-7, degree-1) recurrence, but it follows mechanically from the proven algebraic g.f. (I checked it against all 501 b-file terms and checked the quadratic on 60 terms). So the conjecture was effectively settled before it was posed; this is a known result."
+  },
+  "oeis-a286848": {
+   "date": "2026-12-15",
+   "pr": 42817,
+   "evidence": [
+    "https://oeis.org/A286848",
+    "https://github.com/the-omega-institute/trureturing/blob/57b83a9d03ef936d9176e8db22396f68283702a6/D5/S3/Combinatorics/Graph/Domination/BarkerMinimalGridSeries.lean",
+    "https://github.com/the-omega-institute/trureturing/blob/main/Problems/oeis-a286848-barker-minimal-dominating-three-row-grids.md"
+   ],
+   "reason": "The statement (Barker's g.f. and Weisstein's order-48 recurrence for minimal dominating sets of P_3 x P_n, defined directly from the graph) is faithful, but the same g.f. identity was already proved in Lean in the-omega-institute/trureturing: theorem Series.whole_identity : actualSeries = P * Q⁻¹ in D5/S3/Combinatorics/Graph/Domination/BarkerMinimalGridSeries.lean (with BarkerMinimalGridTransfer/Quotient/Partition), counting actual labelled inclusion-minimal dominating subsets of the open 3 x n grid for every n >= 1, with literally the entry's numerator and denominator. That proof is in commit 57b83a9d03e dated 2026-11-14 (committer date, message 'Preserve the complete Barker A286848 unit'), two weeks before our merge on 2026-11-28. Weisstein's recurrence (stated here for n >= 49) is an immediate consequence of that g.f.: the numerator has degree 48, so the coefficients of A(x)Q(x) vanish beyond degree 48, which is exactly the recurrence. So the whole statement was already settled. Note: the PR number 42817 is marked as inferred in the work list and I could not verify it."
+  },
+  "oeis-a358588": {
+   "date": "2026-12-15",
+   "pr": 42829,
+   "evidence": [
+    "https://oeis.org/A358588",
+    "https://arxiv.org/abs/1208.1052",
+    "https://github.com/the-omega-institute/trureturing/blob/575613e5379eb87fe3864e153865315d22e76dbf/D5/S3/Combinatorics/OrderedTrees/A358588.lean",
+    "https://doi.org/10.5281/zenodo.24636936"
+   ],
+   "reason": "The statement is faithful (ordered trees as a mutual inductive type, height counted in nodes as the entry's program and data require, Wu's recurrence for n > 7 and his g.f.), but the conjecture is an immediate consequence of a published 2012 theorem. Hyatt and Remmel, 'The classification of 231-avoiding permutations by descents and maximum drop', arXiv:1208.1052v1 (Aug 2012), Theorem 10, proves that the number of ordered trees with n edges, j+1 internal nodes and (edge) height j is (2j-3) C(n+j-2, 2j): these are exactly the trees counted here (node height = number of internal nodes). Summing over j gives a(N) = sum_{j>=2} (2j-3) C(N+j-3, 2j), which I checked against all 200 terms of the b-file, and the g.f. x^5(1-x+x^2)/((1-x)^3(1-3x+x^2)^2) follows by summing the binomial series x^(j+2)/(1-x)^(2j+1), a routine computation. Ma and Zhang's Mathesis paper (Zenodo 10.5281/zenodo.24636936, Dec 2026, after our merge) derives Wu's ordered conjectures in exactly this way. Separately, the-omega-institute/trureturing committed a sorry-free Lean proof of Wu's g.f. and recurrence (D5/S3/Combinatorics/OrderedTrees/A358588.lean, theorem result) on 2026-11-27 06:45 UTC, about 40 hours before our merge (2026-11-28 23:04 UTC); that one is too close to call on priority, but the 2012 theorem settles it regardless."
   }
  },
  "reviewed": "2026-12-15"
