@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Synthetic main, no network, no Lean. Exercise the hook independently of signatures.
+set -euo pipefail
+repo=$(cd "$(dirname "$0")/.." && pwd)
+T=$(mktemp -d)
+trap 'rm -rf "$T"' EXIT
+export BC="$T/bc" WS="$T/ws" BATCH_CENSUS="$T/census" SHARD=0 SHARDS=1 LANES=1 OMA_FC="$T/fc"
+mkdir -p "$BC" "$WS/tools" "$BATCH_CENSUS"
+cp "$repo/tools/batch_routes.py" "$WS/tools/"
+source <(sed '/^case "$CMD" in/,$d' "$repo/tools/batch_check.sh")
+H=$(printf '%040d' 1)
+M=$(printf '%040d' 2)
+W="$T/work"
+git init -q "$WS"
+git -C "$WS" -c user.name=test -c user.email=t@example.org commit --allow-empty -qm base
+BASE=$(git -C "$WS" rev-parse HEAD)
+export HF_TEST_BASE="$BASE" HF_TEST_HEAD="$H" HF_TEST_MERGE="$M" HF_TEST_LOG="$T/calls"
+cat > "$WS/tools/hf_gate.py" <<'PY'
+import os, sys, json
+from pathlib import Path
+w,p,h,ws,fc,m,mode,partial=sys.argv[1:]
+assert p=='42' and ws==os.environ['WS'] and fc==os.environ['OMA_FC']
+assert m==os.environ['HF_TEST_MERGE']
+assert (Path(w)/'hf_base').read_text().strip()==os.environ['HF_TEST_BASE']
+with open(os.environ['HF_TEST_LOG'],'a') as log:
+    print(mode,partial,file=log)
+if h!=os.environ['HF_TEST_HEAD']:sys.exit(10)
+kind=os.environ.get('HF_TEST_KIND','hold')
+if kind=='hold':sys.exit(20)
+if kind=='error':sys.exit(1)
+lint=json.loads((Path(w)/'lint.json').read_text())
+lint.update(verdict='accepted',reason='',checker='remote')
+if kind=='wrong':lint['file']='proofs/other.lean'
+if kind=='reject':lint['verdict']='rejected'
+if kind=='twice':print(json.dumps(lint))
+print(json.dumps(lint))
+PY
+fixture() {
+  local d=$1
+  mkdir -p "$d/root/tools"
+  cp "$WS/tools/hf_gate.py" "$d/root/tools/"
+  printf '%s' 'proofs/a.lean' > "$d/file"
+  printf '%s\n' '{"file":"proofs/a.lean","ok":true,"errors":[],"type":"proof"}' > "$d/lint.json"
+  printf ' 42 1001 \n' > "$d/root/tools/hf_scope.txt"
+}
+expect() {
+  local rc=0
+  hf_route "$W" "$2" "$3" "$M" "$4" "$5" || rc=$?
+  [[ $rc == "$1" ]] || { echo "unexpected route $rc for $*" >&2; exit 1; }
+  if (( rc )); then [[ ! -e "$W/verdict.json" ]]; else jq -e '.verdict == "accepted" and .checker == "remote"' "$W/verdict.json" >/dev/null; fi
+}
+fixture "$W"
+expect 10 4 "$H" worker 0
+expect 10 142 "$H" worker 0
+: > "$W/root/tools/hf_scope.txt"
+expect 10 42 "$H" worker 0
+[[ ! -e $HF_TEST_LOG ]]
+fixture "$W"
+expect 10 42 "$M" worker 0
+for kind in hold error wrong reject twice; do HF_TEST_KIND=$kind expect 20 42 "$H" worker 0; done
+HF_TEST_KIND=ok expect 20 42 "$H" worker 1
+for mode in worker early solo single; do
+  HF_TEST_KIND=ok expect 0 42 "$H" "$mode" 0
+  rm "$W/verdict.json"
+done
+rm "$W/root/tools/hf_gate.py"
+expect 20 42 "$H" worker 0
+
+# A pending older head blocks its file only. After expiry the same oldest
+# filing is selected again. A new head is independent of the old hold.
+declare -a LANE_ITEM=()
+printf '42 %s m1\n43 %s m2\n44 %s m3\n' "$H" "$M" "$H" > "$BC/open.txt"
+printf 'm1\t%s\t1\t1\tproofs/a.lean\t1\nm2\t%s\t2\t1\tproofs/a.lean\t1\nm3\t%s\t3\t1\tproofs/b.lean\t1\n' \
+    "$H" "$M" "$H" > "$BC/meta.tsv"
+[[ $(pick 2) == "42 $H m1" ]]
+hf_hold 42 "$H" "$W"
+[[ $(pick 2) == "44 $H m3" && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
+sed 's/ m1$/ refreshed/' "$BC/open.txt" > "$T/refresh"
+mv "$T/refresh" "$BC/open.txt"
+[[ $(pick 2) == "44 $H m3" ]]
+sed 's/ refreshed$/ m1/' "$BC/open.txt" > "$T/refresh"
+mv "$T/refresh" "$BC/open.txt"
+printf '42\t%s\t1\n' "$H" > "$BC/hf-wait.tsv"
+[[ $(pick 2) == "42 $H m1" ]]
+hf_hold 42 "$M" "$W"
+[[ $(pick 2) == "42 $H m1" ]]
+
+# Drive the actual worker. A hold creates no verdict, a verified acceptance
+# reaches record exactly once, and neither path starts the original sandbox.
+export BATCH_DEADLINE=$(( $(date +%s) + 60 ))
+read_open_refs() { return 1; }
+refresh_worker_main() { return 1; }
+load_worker_routes() { DESCRIBE_MORE=0; }
+prepare() { fixture "$1"; return 1; }
+pick() { if [[ ! -e $BC/picked ]]; then touch "$BC/picked"; echo "42 $HF_TEST_HEAD $HF_TEST_MERGE"; else touch "$BC/stop"; fi; }
+sandbox() { touch "$T/compiled"; }
+record() { jq -e '.verdict=="accepted" and .checker=="remote"' "$1/verdict.json" >> "$T/record"; }
+sleep() { :; }
+HF_TEST_KIND=hold worker
+[[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
+rm "$BC/stop" "$BC/picked"
+HF_TEST_KIND=ok worker
+[[ $(cat "$T/record") == true && ! -e $T/compiled ]]
+# An actual [batch] PR gets a hold before its first synthetic commit. A
+# site sequence with the same integer does not pass through this route.
+mkdir -p "$T/multi/tools"
+cp "$repo/tools/batch_pr.sh" "$T/multi/tools/"
+: > "$T/multi/tools/batch_lib.sh"
+cat > "$T/multi/tools/gh_get.sh" <<'STUB'
+gh_get() {
+  jq -n --arg head "$HF_TEST_HEAD" \
+    '{state:"open",title:"[batch] fixture",user:{login:"fixture"},base:{ref:"main"},head:{sha:$head}}' > "$2"
+}
+STUB
+printf '42\n' > "$T/multi/tools/hf_scope.txt"
+jq -n --arg head "$H" '{cases:{"42":{head:$head}}}' > "$T/multi/tools/hf_campaign.json"
+rc=0
+REPO=test/repo BC="$T/multi-work" bash "$T/multi/tools/batch_pr.sh" 42 2> "$T/multi.log" || rc=$?
+[[ $rc == 75 ]] && grep -q 'HF review pending' "$T/multi.log" || exit 1
+echo "HF gate routes, fail-closed holds, priority and worker reuse passed."

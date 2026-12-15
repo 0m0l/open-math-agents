@@ -1017,12 +1017,22 @@ done.update(reviewed)
 running = {r[0] for r in rows("running.txt", 1)}
 deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
+hf_paths = {}
+for r in rows("hf-wait.tsv", 3):
+    if r[2].isdigit() and int(r[2]) > now:
+        deferred.add((r[0], r[1]))
+    if len(r) == 4 and r[3]:
+        hf_paths[r[0], r[1]] = r[3]
 groups = {}
 unreported = {}
 resolved = []
 for p, h, m in opened:
     d = meta.get(m)
     known = d and d[1] == h and d[5] == "1"
+    if not known and (p, h) not in done and (p, h) in hf_paths:
+        # Keep the first filing ahead while a replacement merge ref awaits a diff.
+        key = hf_paths[p, h]
+        unreported[key] = min(int(p), unreported.get(key, int(p)))
     if not known or (p, h) in done:
         if (p, h) in answered and (p, h) not in reviewed:
             stamp, mark = answered[p, h]
@@ -1194,6 +1204,11 @@ early_check() {  # seed directory, provisional output directory
       '$1 == m && $2 == h && $4 == 1 && $5 == f && $6 == 1 {found=1} END {exit !found}' "$BC/meta.tsv" || continue
     if prepare "$W" "$P" "$M"; then continue; fi
     key=$(early_inputs "$W") || continue
+    # A speculative job never publishes or prolongs a reviewed receipt.
+    # The normal worker rechecks it against its own current inputs.
+    local hf_rc=0
+    hf_route "$W" "$P" "$H" "$M" early 0 || hf_rc=$?
+    (( hf_rc == 10 )) || continue
     log "early shard 0: starting #$P ${H:0:10}"
     sandbox "$W"
     t=$(check_times "$W") && log "early shard 0: #$P ${H:0:10} $t"
@@ -1218,6 +1233,44 @@ reuse_early_check() {  # work dir, PR, head, merge, whether census history is pa
   if (( $5 )) && ! gap_head_eligible "$P" "$H"; then return 1; fi
   mv "$W/early.json" "$W/verdict.json" || return 1
   log "early shard 0: reused acceptance for #$P ${H:0:10}"
+}
+
+# Scope and gate are from the same trusted main snapshot linked by prepare().
+# The worker refreshes main synchronously between picks, never during this call.
+# 10 resumes the unchanged native path. Only 0 with a verified acceptance may
+# bypass compilation. A held head or any uncertainty never creates a verdict.
+hf_route() {
+  local W="$1" P="$2" H="$3" M="$4" mode="$5" degraded="$6" scope rc=0
+  local tools="$W/root/tools"
+  [[ -f $tools/hf_scope.txt && -s $tools/hf_scope.txt ]] || return 10
+  scope=$(<"$tools/hf_scope.txt") || return 20
+  [[ $P =~ ^[1-9][0-9]*$ && " $scope " == *" $P "* ]] || return 10
+  [[ ! -L $tools/hf_scope.txt && -f $tools/hf_gate.py && ! -L $tools/hf_gate.py ]] || return 20
+  local judged
+  judged=$(judged_commit "$M") || return 20
+  [[ $judged == "$M" || $judged == "$H" ]] || return 20
+  git -C "$WS" rev-parse --verify HEAD > "$W/hf_base" 2>/dev/null || return 20
+  timeout -k 1 4 python3 -IB "$tools/hf_gate.py" "$W" "$P" "$H" "$WS" "${OMA_FC:-}" "$judged" "$mode" "$degraded" \
+      > "$W/hf_gate.tmp" 2>/dev/null || rc=$?
+  if (( rc == 10 )); then return 10; fi
+  (( rc == 0 && degraded == 0 )) || return 20
+  [[ -s $W/file && -s $W/lint.json && -s $W/hf_gate.tmp ]] || return 20
+  jq -es --arg file "$(<"$W/file")" --slurpfile lint "$W/lint.json" '
+    length == 1 and ($lint|length) == 1 and $lint[0].ok == true and
+    $lint[0].file == $file and $lint[0].errors == [] and
+    .[0] == ($lint[0] + {verdict:"accepted",reason:"",checker:"remote"})' \
+    "$W/hf_gate.tmp" >/dev/null 2>&1 || return 20
+  mv "$W/hf_gate.tmp" "$W/verdict.json" || return 20
+  return 0
+}
+
+# Hold the oldest filing in place. Do not mark the head as done, reviewed,
+# failed or in progress. Native picks on other files keep running.
+hf_hold() {
+  local file=""
+  if [[ -s $3/file ]]; then file=$(<"$3/file"); fi
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$(( $(date -u +%s) + 120 ))" "$file" >> "$BC/hf-wait.tsv" || return 1
+  log "#$1: HF review pending; filing priority retained"
 }
 
 # Only normal worker picks, after prepare and the existing provisional cache.
@@ -1256,6 +1309,8 @@ worker() {
     receipt_refresh_at=$(( $(date -u +%s) + 900 ))
   fi
   local -a SOLO=()
+  local -A HF_SOLO=()
+  local hf_rc
   local -A LANE_OVERLAP=() SHARED_EXTRA=()
   touch "$BC/meta.tsv" "$BC/rej.tsv"
   load_worker_routes
@@ -1291,7 +1346,15 @@ worker() {
       local P H M; read -r P H M <<< "${SOLO[0]}"; SOLO=("${SOLO[@]:1}")
       local T0; T0=$(date -u +%s)
       LANE_ITEM[0]="$P $H $M"
-      prepare "$BC/w0" "$P" "$M" || BATCH_REMOTE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0"
+      if ! prepare "$BC/w0" "$P" "$M"; then
+        hf_rc=0; hf_route "$BC/w0" "$P" "$H" "$M" solo "$degraded" || hf_rc=$?
+        case $hf_rc in
+          0) : ;;
+          10) BATCH_REMOTE=0 CHECK_MEM=$(alone_mem) sandbox "$BC/w0" ;;
+          *) HF_SOLO[$P]="$H"; unset "LANE_ITEM[0]"
+             hf_hold "$P" "$H" "$BC/w0" || return 1; continue ;;
+        esac
+      fi
       local t; t=$(check_times "$BC/w0") && log "#$P ${H:0:10} $t"
       t=$(check_tail "$BC/w0") && log "#$P ${H:0:10} $t"
       record "$BC/w0" "$P" "$M" "$H"; unset "LANE_ITEM[0]"
@@ -1337,12 +1400,29 @@ worker() {
       fi
       if past_deadline || [[ -e "$BC/stop" ]]; then continue; fi
     fi
+    if [[ ${HF_SOLO[$P]:-} == "$H" ]]; then
+      unset "HF_SOLO[$P]"
+      SOLO+=("$P $H $M")
+      continue
+    fi
     # a free lane
     for L in $(seq 1 "$limit"); do [ -z "${LANE_PID[$L]:-}" ] && break; done
     LANE_T0[$L]=$(date -u +%s); LANE_ITEM[$L]="$P $H $M"
     if prepare "$BC/w$L" "$P" "$M"; then
       record "$BC/w$L" "$P" "$M" "$H"
       log "#$P decided before compiling"; unset "LANE_ITEM[$L]" "LANE_T0[$L]"; continue
+    fi
+    hf_rc=0; hf_route "$BC/w$L" "$P" "$H" "$M" worker "$degraded" || hf_rc=$?
+    if (( hf_rc != 10 )); then
+      if (( hf_rc == 0 )); then
+        record "$BC/w$L" "$P" "$M" "$H"
+        log "#$P: reviewed HF acceptance"
+      else
+        PICKS=$(( PICKS - 1 ))
+        hf_hold "$P" "$H" "$BC/w$L" || return 1
+      fi
+      unset "LANE_ITEM[$L]" "LANE_T0[$L]"
+      continue
     fi
     # Selection used the current census, complete local diffs and the normal
     # filing order. The provisional artifact cannot add new picks or receipts.
@@ -1443,7 +1523,15 @@ once() {  # $1 PR
   local P="$1" M H
   git -C "$WS" fetch -q --no-tags --depth 2 origin "+refs/pull/$P/merge:refs/oma/m/$P" || { echo "no merge ref for #$P" >&2; return 1; }
   M=$(git -C "$WS" rev-parse "refs/oma/m/$P"); H=$(git -C "$WS" rev-parse "$M^2")
-  prepare "$BC/w0" "$P" "$M" || sandbox "$BC/w0"
+  if ! prepare "$BC/w0" "$P" "$M"; then
+    local hf_rc=0
+    hf_route "$BC/w0" "$P" "$H" "$M" single 0 || hf_rc=$?
+    case $hf_rc in
+      0) : ;;
+      10) sandbox "$BC/w0" ;;
+      *) echo "#$P: HF review pending" >&2; return 75 ;;
+    esac
+  fi
   check_times "$BC/w0" >&2; check_tail "$BC/w0" >&2
   python3 -I -c 'import json,sys;d=json.load(open(sys.argv[1]));d.pop("log",None);print(json.dumps(d))' "$BC/w0/verdict.json"
 }
