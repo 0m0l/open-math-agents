@@ -71,6 +71,13 @@ class SetupLean(unittest.TestCase):
                 self.assertEqual(self.source.read_text(), "private draft")
                 self.assertEqual(self.git("write-tree"), index)
 
+    def test_worktree_matches_pin_despite_staged_edit(self):
+        self.source.write_text("staged draft")
+        self.git("add", ".")
+        self.source.write_text("original")
+        self.assertNotIn("warning:", self.setup_output())
+        self.assertEqual(self.git("show", ":FormalConjectures/Example.lean"), "staged draft")
+
     def test_unknown(self):
         self.assertIn("warning: could not inspect", self.setup_output(FAIL_DIFF="1"))
 

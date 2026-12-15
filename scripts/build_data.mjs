@@ -229,15 +229,22 @@ const KINDS = ["open", "known", "warmup", "unformalized"];
 // statement merged) must not change the bucket count, or every bucket row changes and the incremental D1 import
 // (scripts/d1sync.mjs) rewrites all of them. Buckets hold a little under 20 questions as questions move out.
 const MO_BUCKETS = Math.max(1, Math.ceil(e3.rows.length / 20));
-// id, title, source index, kind index, fields, tags, difficulty, fame, prize, forumPosts, erdos, decl, shard (0 core, 1 MathOverflow)
+// Intern field lists once at build time. An absent declaration means empty, null repeats the id.
+const fieldLists = [], fieldIndex = new Map();
+function fieldKey(fields) {
+  const key = JSON.stringify(fields);
+  if (!fieldIndex.has(key)) { fieldIndex.set(key, fieldLists.length); fieldLists.push(fields); }
+  return fieldIndex.get(key);
+}
 // Statement excerpts are not kept in memory: list pages read them from D1 for the rows they show.
 const rows = all.map((p) => [
-  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), p.fields ?? [], [], p.difficulty, p.fame, // tags: searched in D1, not kept in memory
-  p.prize ?? null, p.forumPosts ?? 0, p.erdos ?? null, p.decl ?? "", p.qid ? 1 : 0,
+  p.id, p.title, sources.indexOf(p.source), KINDS.indexOf(p.kind), fieldKey(p.fields ?? []), p.difficulty, p.fame,
+  p.forumPosts ?? 0, p.qid ? 1 : 0,
+  ...(p.prize != null || p.erdos != null || p.decl ? [p.prize ?? null, p.erdos ?? null, p.decl === p.id ? null : p.decl ?? ""] : []),
 ]);
 fs.mkdirSync(path.join(ROOT, "data", "gen"), { recursive: true });
 fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
-  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, rows,
+  meta: { ...catalog.meta, extra: extra.meta, extra2: e2.meta, extra3: e3.meta, moBuckets: MO_BUCKETS }, sources, kinds: KINDS, fieldLists, rows,
   // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
   ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));

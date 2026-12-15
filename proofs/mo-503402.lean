@@ -1,68 +1,57 @@
 import OMAStatements.S_mo_503402
+import Mathlib
 
-open OMA.S_mo_503402
 open CategoryTheory CategoryTheory.Limits
-open ZeroObject
+open scoped ZeroObject
 
-namespace OMA.P_mo_503402
+namespace OMA.S_mo_503402
 
-noncomputable def zobj (T : Grpd.{0, 0}) : Chn :=
-  ⟨Opposite.op T, (Functor.const T).obj (0 : ChAb)⟩
+/-- The object with one-point base and zero fiber. -/
+noncomputable def objI : Chn :=
+  ⟨Opposite.op (Grpd.of (Discrete PUnit.{1})),
+    (Functor.const (Discrete PUnit.{1})).obj (0 : ChAb)⟩
 
-noncomputable def zhom {T : Grpd.{0, 0}} {Y : Chn}
-    (f : Y.base.unop ⥤ T) : zobj T ⟶ Y where
-  base := Quiver.Hom.op f
-  fiber := by
-    change (f ⋙ (Functor.const T).obj (0 : ChAb)) ⟶ Y.fiber
-    exact (CategoryTheory.Functor.isZero (f ⋙ (Functor.const T).obj (0 : ChAb))
-      (fun _ => isZero_zero ChAb)).to_ (Y.fiber : Y.base.unop ⥤ ChAb)
+/-- The object with two-point base and zero fiber. -/
+noncomputable def objZ : Chn :=
+  ⟨Opposite.op (Grpd.of (Discrete Bool)),
+    (Functor.const (Discrete Bool)).obj (0 : ChAb)⟩
 
-abbrev U := Grpd.of (Discrete Unit)
-abbrev D := Grpd.of (Discrete Bool)
+theorem objI_fiber_isZero : IsZero objI.fiber :=
+  Functor.isZero _ (fun _ => isZero_zero _)
 
-lemma to_unit_eq {C : Type} [Category.{0} C] (f g : C ⥤ Discrete Unit) : f = g := by
-  exact CategoryTheory.Functor.ext (F := f) (G := g)
-    (fun _ => Subsingleton.elim _ _) (fun _ _ _ => Subsingleton.elim _ _)
-
-lemma unit_unique (Y : Chn) (f g : zobj U ⟶ Y) : f = g := by
+theorem objI_hom_ext (Y : Chn) (f g : objI ⟶ Y) : f = g := by
   have hb : f.base = g.base := by
     apply Quiver.Hom.unop_inj
-    change (f.base.unop : Y.base.unop ⥤ U) = g.base.unop
-    exact to_unit_eq (f.base.unop : Y.base.unop ⥤ Discrete Unit) g.base.unop
-  apply Grothendieck.ext f g hb
-  change _ = _
-  apply NatTrans.ext
-  funext x
-  apply (isZero_zero ChAb).eq_of_src
+    exact Functor.punit_ext' _ _
+  refine Grothendieck.ext f g hb ?_
+  apply IsZero.eq_of_src
+  exact Functor.isZero _ (fun X => isZero_zero _)
 
-noncomputable def arrow (b : Bool) : zobj D ⟶ zobj U :=
-  zhom ((Functor.const U).obj (⟨b⟩ : Discrete Bool))
+noncomputable def homZI (b : Bool) : objZ ⟶ objI :=
+  ⟨Quiver.Hom.op (show Grpd.of (Discrete PUnit.{1}) ⟶ Grpd.of (Discrete Bool) from
+      Discrete.functor (fun _ : PUnit.{1} => Discrete.mk b)),
+    objI_fiber_isZero.from_ _⟩
 
-lemma arrows_ne : arrow true ≠ arrow false := by
+theorem homZI_ne : homZI true ≠ homZI false := by
   intro h
-  have hh := congrArg (fun f : zobj D ⟶ zobj U =>
-    ((f.base.unop : U ⥤ D).obj (⟨()⟩ : Discrete Unit)).as) h
-  change true = false at hh
-  contradiction
+  have h1 : (homZI true).base = (homZI false).base := congrArg Grothendieck.Hom.base h
+  have h2 := Quiver.Hom.op_inj h1
+  have h3 := congrArg (fun F : Discrete PUnit.{1} ⥤ Discrete Bool => (F.obj ⟨PUnit.unit⟩).as) h2
+  exact Bool.noConfusion (show true = false from h3)
 
-end OMA.P_mo_503402
+end OMA.S_mo_503402
 
-open OMA.P_mo_503402
+open OMA.S_mo_503402
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_503402.main) := by
-  intro H
-  obtain ⟨hp, ha⟩ := H
-  letI : HasFiniteProducts Chn := hp
-  letI := ha (zobj D)
-  let adj := Adjunction.ofIsLeftAdjoint (prod.functor.obj (zobj D))
-  let a := arrow true
-  let b := arrow false
-  let p : zobj D ⟶ zobj D ⨯ zobj U := prod.lift (𝟙 _) a
-  let q : zobj D ⨯ zobj U ⟶ zobj D := prod.fst
-  have he : q ≫ a = q ≫ b := by
-    apply (adj.homEquiv (zobj U) (zobj U)).injective
-    apply unit_unique
-  have hd : a = b := by
-    have h := congrArg (fun f => p ≫ f) he
-    simpa only [p, q, ← Category.assoc, prod.lift_fst, Category.id_comp] using h
-  exact arrows_ne hd
+  rintro ⟨hfp, h⟩
+  have := hfp
+  have hI := h objI
+  let adj := Adjunction.ofIsLeftAdjoint (prod.functor.obj objI)
+  have e : (prod.fst : objI ⨯ objI ⟶ objI) = prod.snd := by
+    apply (adj.homEquiv objI objI).injective
+    exact objI_hom_ext _ _ _
+  apply homZI_ne
+  calc homZI true = prod.lift (homZI true) (homZI false) ≫ prod.fst := (prod.lift_fst _ _).symm
+    _ = prod.lift (homZI true) (homZI false) ≫ prod.snd := by rw [e]
+    _ = homZI false := prod.lift_snd _ _
