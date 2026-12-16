@@ -19,17 +19,22 @@ tick() { TICKS+=" $1"; }
 run() {  # $1 stamp age (s) or '' for none, $2 sha in the stamp; prints rc and the main read
   ( cd "$W"; export GITHUB_WORKSPACE=$WS; WRITER_ADMISSION=${WA:-}
     rm -f "$WS/base_refreshed_at"; [[ -z $1 ]] || printf '%s %s\n' $(( $(date -u +%s) - $1 )) "$2" > "$WS/base_refreshed_at"
-    m=$(recent_runner_main); echo "$? ${m:-none}" )
+    recent_runner_main; rc=$?; echo "$rc ${RECENT_MAIN:-none} ${RECENT_MISS:-}" )
 }
-[[ $(run 10 "$SHA") == "0 $SHA" ]] && ok "fresh stamp: runner main used" || bad "fresh: $(run 10 "$SHA")"
-[[ $(run 250 "$SHA") == "0 $SHA" ]] && ok "250 s old: still used (window 300 s)" || bad "250 s"
-[[ $(run 400 "$SHA") == "1 "* ]] && ok "stale stamp (400 s): not used" || bad "stale stamp used"
-[[ $(run 10 0123456789012345678901234567890123456789) == "1 "* ]] && ok "stamp of another HEAD: not used" || bad "sha mismatch used"
-[[ $(run '' "$SHA") == "1 "* ]] && ok "no stamp: not used" || bad "no stamp used"
+[[ $(run 10 "$SHA") == "0 $SHA "* ]] && ok "fresh stamp: runner main used" || bad "fresh: $(run 10 "$SHA")"
+[[ $(run 250 "$SHA") == "0 $SHA "* ]] && ok "250 s old: still used (window 300 s)" || bad "250 s"
+[[ $(run 400 "$SHA") == "1 none stale" ]] && ok "stale stamp (400 s): not used" || bad "stale stamp used"
+[[ $(run 10 0123456789012345678901234567890123456789) == "1 none headmoved" ]] && ok "stamp of another HEAD: not used" || bad "sha mismatch used"
+[[ $(run '' "$SHA") == "1 none nostamp" ]] && ok "no stamp: not used" || bad "no stamp used"
 [[ $(WA=use run 10 "$SHA") == "1 "* ]] && ok "durable-writer admission: not used" || bad "writer admission used"
 [[ $(MERGER_LOCAL_MAIN=0 run 10 "$SHA") == "1 "* ]] && ok "env off" || bad "env off ignored"
 mkdir -p "$WS/base/.github"; echo off > "$WS/base/.github/merger-local-main"
 [[ $(run 10 "$SHA") == "1 "* ]] && ok "switch off" || bad "switch off ignored"; rm -f "$WS/base/.github/merger-local-main"
+# local_lint_main: a refresh holding base.lock exclusively is exit 2 (lintmiss_lockbusy), not a failed transfer
+eval "$(sed -n '/^local_lint_main() (/,/^)/p' tools/verdict_one.sh)"
+( exec 8>> "$WS/base.lock"; flock -x 8; cd "$W"; GITHUB_WORKSPACE=$WS local_lint_main "$SHA"; echo "rc=$?" ) > "$T/lb" 2>&1
+grep -q 'rc=2' "$T/lb" && grep -q 'elif (( lrc == 2 )); then tick lintmiss_lockbusy' tools/verdict_one.sh &&
+  ok "busy base.lock: lintmiss_lockbusy" || bad "lock busy: $(cat "$T/lb")"
 # lint_live_retry
 out=$(cd "$W"; lint_main_live=1; lint_base_ready=1; lint_live_retry; echo "rc=$?")
 [[ $out == *rc=1 ]] && ok "lint failure on live main: rejected, no second try" || bad "retry on live: $out"
@@ -72,9 +77,9 @@ git -C "$L/w/base" fetch -q "file://$L/src" main; c=$(git -C "$L/w/base" rev-par
 grep -q 'elif ! trusted_lint && ! lint_live_retry; then' tools/verdict_one.sh &&
   grep -q 'lint_main=""; lint_main_live=0; lint_live_main=1' tools/verdict_one.sh &&
   grep -q '(( lint_base_ready && lint_props && lint_live_main )) && lint_main_live=1' tools/verdict_one.sh &&
-  grep -q 'candidate=$(recent_runner_main) &&' tools/verdict_one.sh &&
+  grep -q 'if recent_runner_main; then' tools/verdict_one.sh && grep -q 'tick "lintmiss_${RECENT_MISS:-unknown}"' tools/verdict_one.sh &&
   grep -q '&& ${lint_main_live:-0} == 1 && -z ${WRITER_ADMISSION:-} && ${MERGER_EARLY_ON_MAIN:-1} == 1 ]]' tools/verdict_one.sh &&
-  grep -q 'lint_main=$candidate; lint_live_main=0; tick lintrecent' tools/verdict_one.sh &&
+  grep -q 'lint_main=$RECENT_MAIN; lint_live_main=0; tick lintrecent' tools/verdict_one.sh &&
   grep -q 'timeout -k 5 "${LINT_MAIN_FETCH_TIMEOUT:-60}" git -C base fetch' tools/verdict_one.sh &&
   ok "reject and early on-main only on a complete live tree, recent main wired before the bounded fetch" || bad "lint call site"
 grep -A1 'elif ! trusted_lint && ! lint_live_retry; then' tools/verdict_one.sh | grep -q 'VERDICT=rejected' &&

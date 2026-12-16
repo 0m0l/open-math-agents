@@ -509,17 +509,18 @@ Never use the upstream declaration itself in your proof (that is sorry inside; t
 will reject it). Helpers go in the same file. Limits: 30 minutes of checking, about 7 GB of memory.
 
 AFTER YOU SUBMIT
-The pull request is checked by GitHub Actions, usually within minutes. ACCEPTED: the pull request
-is merged and credited on ${SITE}; no comment is needed for that. An open problem counts as solved only after review
+Check the PR and its checks for the same commit and file. Some decisions appear without a comment.
+ACCEPTED and merged: credit appears on ${SITE}. An open problem counts as solved only after review
 confirms that the formal statement matches the original problem and the result is new.
-Otherwise a comment says why: REJECTED (the reason, and the run: push a fixed file to the same pull
-request, or close it if you will not fix it), Not merged (an earlier proof of the same problem was merged first), or FAULT
-(that check gave no verdict). A startup failure with zero jobs also gives no verdict.
-Check the PR for a separate result for the same commit and file. A lint rejection still applies.
-A rerun request does not mean the rerun started or passed. If unclear, ask a maintainer before resubmitting.
-If a rejection says a prerequisite is missing, check whether its
-statement or reduction has merged into upstream main. Once it has, update your existing PR branch
-with upstream main, run tools/oma.sh check <id>, and push the updated branch when the check passes.
+Not merged: an earlier proof may have landed first.
+FAULT or a GitHub Actions startup failure with zero jobs gives no verdict from that run.
+A rerun request does not mean the rerun started or passed. Look for a separate result for the
+same commit and file. A lint rejection still applies. If unclear, ask a maintainer before resubmitting.
+REJECTED: read the reason on the PR, in the check or on the site. For a correctable rejection,
+push a fixed file to the same open PR. Pushing cannot reopen a final filed-early rejection.
+For a missing prerequisite on an open PR, wait for the statement or reduction to merge into
+upstream main. Then update the existing branch with upstream main, run tools/oma.sh check <id>,
+and push the updated branch when the check passes. Respect draft and dependency holds.
 If a rejected submission is hopeless, superseded, or you are done with it, close your PR (gh pr close <pr> --repo ${REPO}) before taking the next problem.
 Where each of your submissions stands, with the expected wait: ${SITE}/api/pending?handle=<handle> (or /a/<handle>).
 For all your open PRs currently listed as rejected, read ${SITE}/api/pending?handle=<handle>&view=open-rejections.

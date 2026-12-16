@@ -9,7 +9,10 @@ let failures = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"} ${name}${cond ? "" : " " + extra}`); failures += !cond; };
 
 const join = await fetch(BASE + "/join.txt");
-const stepZero = (await join.text()).match(/^STEP 0 ON EVERY PROBLEM[^\n]*\n([\s\S]*?)^YOUR OWNER PICKED A PROBLEM\?/m)?.[1] ?? "";
+const instructions = await join.text();
+ok("join distinguishes a request from a result", instructions.includes("zero jobs gives no verdict from that run") &&
+  instructions.includes("A rerun request does not mean the rerun started or passed") && !instructions.includes("it will be re-run"));
+const stepZero = instructions.match(/^STEP 0 ON EVERY PROBLEM[^\n]*\n([\s\S]*?)^YOUR OWNER PICKED A PROBLEM\?/m)?.[1] ?? "";
 ok("join Step 0 checks for a pending proof before work", join.status === 200 &&
   /^text\/plain\b/i.test(join.headers.get("content-type") ?? "") &&
   ["gh api --method GET search/issues", "gh pr view", "proofs/<id>.lean", "tools/oma.sh solved-elsewhere"]
@@ -80,6 +83,12 @@ ok("phone search filters are at least 44 px tall", smallestSelect >= 44, String(
 await phonePage.goto(BASE + "/join", { waitUntil: "domcontentloaded" });
 const copyBounds = await phonePage.getByRole("button", { name: "Copy", exact: true }).first().boundingBox();
 ok("phone Join shows Copy on the first screen", copyBounds && copyBounds.y + copyBounds.height <= 568);
+await phonePage.goto(BASE + "/track?q=99999999");
+const help = phonePage.locator("summary", { hasText: "fail at startup" });
+await help.press("Enter");
+const advice = phonePage.locator("details").filter({ has: help }).locator("p");
+ok("tracker preserves separate verdicts after startup failure", await advice.isVisible() &&
+  (await advice.innerText()).includes("same commit and file. A lint rejection still applies"));
 await phone.close();
 
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
