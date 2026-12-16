@@ -1123,7 +1123,9 @@ if [ "$VERDICT" = "accepted" ]; then
   if [ "$MODE" = replace ]; then
     read -r RES NEWLEN OLDLEN < <(python3 -I base/tools/prooflen.py old.lean "base/$FPATH")
     if [ "$RES" != shorter ]; then
-      VERDICT=rejected; REASON="already proved: \`$FPATH\` is on main; a new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: $NEWLEN, current: $OLDLEN)"
+      VERDICT=rejected; REASON="already proved: \`$FPATH\` is on main; a new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: $NEWLEN, current: $OLDLEN)"
+    elif ! python3 -I base/tools/prooflen.py --check-headers old.lean "base/$FPATH" >/dev/null 2>&1; then
+      VERDICT=rejected; REASON="replacement proof for \`$FPATH\` must preserve existing \`-- Credit:\` and \`-- Source:\` header lines"
     fi
   fi
 tick lintprep

@@ -124,7 +124,11 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
         { echo '{"verdict":"defer","reason":"could not read the proof on main (shortest-proof rule): tried again"}' > "$W/verdict.json"; return 0; }
       local RES NEW OLD; read -r RES NEW OLD < <(python3 -I "$WS/tools/prooflen.py" "$W/old.lean" "$W/submission.lean")
       if [ "$RES" != shorter ]; then
-        FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments and spaces not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
+        FILE="$F" NEW="$NEW" OLD="$OLD" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"already proved: "+os.environ["FILE"]+" is on main. A new proof replaces it only if it is at least 5% and 20 characters shorter, comments, spaces, unused declarations and local helper names not counted (yours: "+os.environ["NEW"]+", current: "+os.environ["OLD"]+"); otherwise take another problem"},open(os.environ["OUTF"],"w"))'
+        return 0
+      fi
+      if ! python3 -I "$WS/tools/prooflen.py" --check-headers "$W/old.lean" "$W/submission.lean" >/dev/null 2>&1; then
+        FILE="$F" OUTF="$W/verdict.json" python3 -I -c 'import json,os; json.dump({"verdict":"rejected","reason":"replacement proof for "+os.environ["FILE"]+" must preserve existing -- Credit: and -- Source: header lines"},open(os.environ["OUTF"],"w"))'
         return 0
       fi
     else

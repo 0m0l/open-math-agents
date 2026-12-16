@@ -343,6 +343,7 @@ merge_alone() {
       $G show "$MAIN:$FPATH" > gm_old.lean; $G show "$BLOB" > gm_new.lean
       read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
       [ "$RES" = shorter ] || fail "not shorter than the proof on main" 2
+      python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || fail "replacement proof removed -- Credit: or -- Source: header lines" 2
     fi
     if [[ -n ${LAND_AUDIT_REMOTE:-} ]] && land_stop_on "$MAIN"; then fail "held: the land audit stop is on main ${MAIN:0:12}" 4; fi
     export GIT_INDEX_FILE="$PWD/gm_index"; rm -f "$GIT_INDEX_FILE"
@@ -467,6 +468,7 @@ build_group() {
       $G show "$TIP:$F" > gm_old.lean; $G show "$B" > gm_new.lean
       read -r RES _ _ < <(python3 -I base/tools/prooflen.py gm_old.lean gm_new.lean)
       [ "$RES" = shorter ] || { printf '%s\tRULE\tnot shorter than the proof on main\n' "$R" >> gm_results; continue; }
+      python3 -I base/tools/prooflen.py --check-headers gm_old.lean gm_new.lean >/dev/null 2>&1 || { printf '%s\tRULE\treplacement proof removed -- Credit: or -- Source: header lines\n' "$R" >> gm_results; continue; }
     fi
     if [ "$INDEX_TIP" != "$TIP" ]; then
       rm -f "$IDX"
