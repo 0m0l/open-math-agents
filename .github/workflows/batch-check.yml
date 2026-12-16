@@ -46,7 +46,21 @@ jobs:
           MAX_SHARDS: "96"
           CENSUS_DISCOVERY_BUDGET: "420"
           CENSUS_HEAD_BUDGET: "600"   # 1 Dec: ~4,200 open pull requests had no merge ref; 300 s routed 571 a run
+          # (the census waits for the route discovery up to this long from its start, then stops it: tools/batch_census.sh)
+          CENSUS_DISCOVERY_WAIT: ${{ vars.CENSUS_DISCOVERY_WAIT || '480' }}
         run: bash tools/batch_census.sh
+      - name: Stage the authenticated HF routing index once
+        if: vars.BATCH_HF_INDEX_SHA256 != ''
+        env:
+          OUT: ${{ runner.temp }}/bcensus
+          BATCH_HF_HOLD: ${{ vars.BATCH_HF_HOLD || '' }}
+          BATCH_HF_CAMPAIGN_SHA256: ${{ vars.BATCH_HF_CAMPAIGN_SHA256 || '' }}
+          BATCH_HF_INDEX_SHA256: ${{ vars.BATCH_HF_INDEX_SHA256 || '' }}
+          BATCH_HF_MODE: ${{ vars.BATCH_HF_MODE || 'off' }}
+          BATCH_HF_RECEIPT: ${{ vars.BATCH_HF_RECEIPT || '' }}
+        run: |
+          # Missing or invalid index keeps every reservation pending. Ordinary work continues.
+          timeout -k 1 5 python3 -IB tools/hf_gate.py --stage-index || echo "HF index unavailable"
       - uses: actions/upload-artifact@v4
         with:
           name: bcensus
@@ -61,6 +75,8 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
     env: &batch_env
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{ vars.BATCH_HF_HOLD || '' }}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
@@ -76,11 +92,14 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false   # no token on disk: the worker reads public refs anonymously
+          # (.github: the land audit's switch and stop, .github/land-audit and .github/land-audit-stop, which
+          # tools/batch_check.sh land_stopped reads from this checkout with no lazy fetch)
           sparse-checkout: |
             tools
             data
             reductions
             statements
+            .github
       - name: Sandbox (bubblewrap) and work directory
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
@@ -150,10 +169,16 @@ jobs:
           wc -l < "$BC/verdicts.jsonl" > "$BC/published.count"
           echo "$(wc -l < "$BC/done.tsv") heads answered, $(wc -l < "$BC/rej.tsv") rejected by check-proof, $(wc -l < "$BC/verdicts.jsonl") verdicts to publish again"
       - name: Start the worker
+        id: start_worker
         env:
           GH_TOKEN: ${{ github.token }}
           # BATCH_REMOTE=1 (repository variable): each check goes first to the checking server, and only its clear
           # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here
+          # Exactly one digest pins a campaign or a complete routing index before dispatch.
+          BATCH_HF_INDEX_SHA256: ${{ vars.BATCH_HF_INDEX_SHA256 || '' }}
+          BATCH_HF_CAMPAIGN_SHA256: ${{ vars.BATCH_HF_CAMPAIGN_SHA256 || '' }}
+          BATCH_HF_MODE: ${{ vars.BATCH_HF_MODE || 'off' }}
+          BATCH_HF_RECEIPT: ${{ vars.BATCH_HF_RECEIPT || '' }}
           BATCH_REMOTE: ${{ vars.BATCH_REMOTE || '0' }}
           LEANFAST_URL: ${{ vars.LEANFAST_URL || '' }}
           LEANFAST_KEY_ID: ${{ secrets.LEANFAST_BATCHCHECK_KEY_ID }}
@@ -163,9 +188,36 @@ jobs:
           if [ "${BATCH_REMOTE:-0}" != 1 ]; then unset LEANFAST_KEY_ID LEANFAST_SECRET; fi
           export WS="$GITHUB_WORKSPACE"
           export BATCH_DEADLINE=$(( $(date -u +%s) + 45 * 60 ))
+          unset BATCH_HF_LOCAL_HOLD
+          if [[ -n $BATCH_HF_INDEX_SHA256 ]] &&
+             local_hold=$(timeout -k 1 5 python3 -IB tools/hf_gate.py --shard-hold); then
+            export BATCH_HF_LOCAL_HOLD="$local_hold"
+          fi
           nohup setsid bash "$BC/batch_check.sh" worker > "$BC/worker.log" 2>&1 < /dev/null &
+          worker_pid=$!
           echo "BV_STARTED=1" >> "$GITHUB_ENV"
           sleep 5; cat "$BC/worker.log"
+          # A trusted main worker acknowledges its actual run configuration.
+          # Only a one-way digest leaves this step. No permission is granted here.
+          if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 && $BATCH_HF_MODE == reuse &&
+                -n $BATCH_HF_HOLD && -z $BATCH_HF_RECEIPT && ! -e /mnt/oma/census/rejection-gaps.tsv ]] &&
+             kill -0 "$worker_pid" 2>/dev/null &&
+             blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py); then
+            if [[ -z $BATCH_HF_INDEX_SHA256 && $BATCH_HF_CAMPAIGN_SHA256 =~ ^[0-9a-f]{64}$ ]]; then
+              ready=$(printf '%s\n' 'hf-delivery/1' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \
+                "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_CAMPAIGN_SHA256" "$BATCH_HF_HOLD" "$blobs" | sha256sum)
+              echo "hf_ready=${ready%% *}" >> "$GITHUB_OUTPUT"
+            elif [[ -z $BATCH_HF_CAMPAIGN_SHA256 && $BATCH_HF_INDEX_SHA256 =~ ^[0-9a-f]{64}$ &&
+                    -n ${BATCH_HF_LOCAL_HOLD:-} ]]; then
+              ready=$(printf '%s\n' 'hf-delivery/2' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \
+                "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_INDEX_SHA256" "$BATCH_HF_HOLD" \
+                "$BATCH_HF_LOCAL_HOLD" "$blobs" | sha256sum)
+              echo "hf_ready=${ready%% *}" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+      - name: HF receipt readiness ${{ steps.start_worker.outputs.hf_ready }}
+        if: steps.start_worker.outputs.hf_ready != ''
+        run: ':'
       - name: Publish 1
         if: env.BV_STARTED == '1'
         run: WS="$GITHUB_WORKSPACE" bash "$BC/batch_check.sh" publish
@@ -1193,11 +1245,14 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false   # no token on disk: the worker reads public refs anonymously
+          # (.github: the land audit's switch and stop, .github/land-audit and .github/land-audit-stop, which
+          # tools/batch_check.sh land_stopped reads from this checkout with no lazy fetch)
           sparse-checkout: |
             tools
             data
             reductions
             statements
+            .github
       - name: Sandbox (bubblewrap) and work directory
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma

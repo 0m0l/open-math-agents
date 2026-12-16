@@ -1,210 +1,185 @@
 import OMAStatements.S_mo_427457
 import Mathlib
 
-/-! Disproof: on `M = ℝ²` with the standard Poisson bracket `{f,g} = ∂₀f ∂₁g - ∂₁f ∂₀g`, take
-`H(x,t) = (1-t) x₀ + t x₁`. Antisymmetry gives `{H_t, H₀}₀ = {H₀, H₀}_t = 0` for `t = 0, 1`,
-so `∂₁H₀ = ∂₀H₀ = 0` and `H₀` is constant. Then `{H₀, ·}_0 = 0`, while `{x₀, x₁}₀ = 1`. -/
-
 open scoped ContDiff Manifold
 
-namespace MO427457
+namespace OMA.D427457
 
-abbrev E := EuclideanSpace ℝ (Fin 2)
-abbrev SF := OMA.S_mo_427457.SmoothFun 2 E
+open OMA.S_mo_427457
 
-noncomputable def pd (i : Fin 2) (g : E → ℝ) : E → ℝ :=
-  fun x => fderiv ℝ g x (EuclideanSpace.single i 1)
+abbrev E : Type := EuclideanSpace ℝ (Fin 2)
 
-lemma sf_contDiff (f : SF) : ContDiff ℝ ∞ (f : E → ℝ) :=
-  contMDiff_iff_contDiff.mp f.contMDiff
+abbrev SF : Type := SmoothFun 2 E
 
-lemma diff_of {g : E → ℝ} (hg : ContDiff ℝ ∞ g) : Differentiable ℝ g :=
-  hg.differentiable (by simp)
-
-lemma pd_contDiff {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i : Fin 2) : ContDiff ℝ ∞ (pd i g) := by
-  unfold pd
-  exact (hg.fderiv_right (m := ∞) (by simp)).clm_apply contDiff_const
-
-lemma pd_add {g h : E → ℝ} (hg : ContDiff ℝ ∞ g) (hh : ContDiff ℝ ∞ h) (i : Fin 2) (x : E) :
-    pd i (fun y => g y + h y) x = pd i g x + pd i h x := by
-  unfold pd
-  rw [show (fun y => g y + h y) = g + h from rfl,
-    fderiv_add ((diff_of hg) x) ((diff_of hh) x)]
-  rfl
-
-lemma pd_sub {g h : E → ℝ} (hg : ContDiff ℝ ∞ g) (hh : ContDiff ℝ ∞ h) (i : Fin 2) (x : E) :
-    pd i (fun y => g y - h y) x = pd i g x - pd i h x := by
-  unfold pd
-  rw [show (fun y => g y - h y) = g - h from rfl,
-    fderiv_sub ((diff_of hg) x) ((diff_of hh) x)]
-  rfl
-
-lemma pd_mul {g h : E → ℝ} (hg : ContDiff ℝ ∞ g) (hh : ContDiff ℝ ∞ h) (i : Fin 2) (x : E) :
-    pd i (fun y => g y * h y) x = pd i g x * h x + g x * pd i h x := by
-  unfold pd
-  rw [show (fun y => g y * h y) = g * h from rfl,
-    fderiv_mul ((diff_of hg) x) ((diff_of hh) x)]
-  simp only [ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
+lemma jacobi_aux {A : Type*} [CommRing A] (X Y : A → A)
+    (hXs : ∀ a b, X (a - b) = X a - X b) (hYs : ∀ a b, Y (a - b) = Y a - Y b)
+    (hX : ∀ a b, X (a * b) = X a * b + a * X b) (hY : ∀ a b, Y (a * b) = Y a * b + a * Y b)
+    (hc : ∀ a, X (Y a) = Y (X a)) (f g h : A) :
+    X f * Y (X g * Y h - Y g * X h) - Y f * X (X g * Y h - Y g * X h) =
+    (X (X f * Y g - Y f * X g) * Y h - Y (X f * Y g - Y f * X g) * X h) +
+    (X g * Y (X f * Y h - Y f * X h) - Y g * X (X f * Y h - Y f * X h)) := by
+  simp only [hXs, hYs, hX, hY, hc]
   ring
 
-lemma pd_const_mul {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (c : ℝ) (i : Fin 2) (x : E) :
-    pd i (fun y => c * g y) x = c * pd i g x := by
-  unfold pd
-  rw [fderiv_const_mul ((diff_of hg) x)]
-  rfl
+lemma cd (f : SF) : ContDiff ℝ ∞ (⇑f) := f.2.contDiff
 
-lemma pd_pd {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i j : Fin 2) (x : E) :
-    pd j (pd i g) x = fderiv ℝ (fderiv ℝ g) x (EuclideanSpace.single j 1)
-      (EuclideanSpace.single i 1) := by
-  have h1 : ContDiff ℝ ∞ (fderiv ℝ g) := hg.fderiv_right (m := ∞) (by simp)
-  unfold pd
-  rw [fderiv_clm_apply ((h1.differentiable (by simp)) x) (differentiableAt_const _)]
+lemma diff (f : SF) : Differentiable ℝ (⇑f) := (cd f).differentiable (by simp)
+
+lemma cd' (f : SF) : ContDiff ℝ ∞ (fderiv ℝ (⇑f)) := (cd f).fderiv_right (m := ∞) (by simp)
+
+-- The directional derivative along `v`, as a linear map on smooth functions.
+noncomputable def D (v : E) : SF →ₗ[ℝ] SF where
+  toFun f := ⟨fun p => fderiv ℝ (⇑f) p v, ((cd' f).clm_apply contDiff_const).contMDiff⟩
+  map_add' f g := by
+    ext p
+    show fderiv ℝ (⇑(f + g)) p v = fderiv ℝ (⇑f) p v + fderiv ℝ (⇑g) p v
+    rw [ContMDiffMap.coe_add, fderiv_add (diff f p) (diff g p)]
+    rfl
+  map_smul' c f := by
+    ext p
+    show fderiv ℝ (⇑(c • f)) p v = c • fderiv ℝ (⇑f) p v
+    rw [ContMDiffMap.coe_smul, fderiv_const_smul (diff f p) c]
+    rfl
+
+lemma D_apply (v : E) (f : SF) (p : E) : D v f p = fderiv ℝ (⇑f) p v := rfl
+
+lemma D_mul (v : E) (f g : SF) : D v (f * g) = D v f * g + f * D v g := by
+  ext p
+  simp only [D_apply, ContMDiffMap.coe_mul, ContMDiffMap.coe_add, Pi.add_apply, Pi.mul_apply]
+  rw [fderiv_mul (diff f p) (diff g p)]
   simp
+  ring
 
-lemma pd_comm {g : E → ℝ} (hg : ContDiff ℝ ∞ g) (i j : Fin 2) (x : E) :
-    pd j (pd i g) x = pd i (pd j g) x := by
-  rw [pd_pd hg, pd_pd hg]
-  exact (hg.contDiffAt.isSymmSndFDerivAt
-    (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.mpr le_top)) _ _
+lemma D_comm (v w : E) (f : SF) : D v (D w f) = D w (D v f) := by
+  ext p
+  simp only [D_apply]
+  have h1 : ∀ u : E, (⇑(D u f) : E → ℝ) = fun q => fderiv ℝ (⇑f) q u := fun u => rfl
+  rw [h1, h1]
+  have hd : DifferentiableAt ℝ (fderiv ℝ (⇑f)) p := (cd' f).differentiable (by simp) p
+  rw [fderiv_clm_apply hd (differentiableAt_const _),
+    fderiv_clm_apply hd (differentiableAt_const _)]
+  simp
+  exact ((cd f).contDiffAt.isSymmSndFDerivAt
+    (by rw [minSmoothness_of_isRCLikeNormedField]; exact ENat.LEInfty.out)).eq v w
 
-noncomputable def br (g h : E → ℝ) : E → ℝ :=
-  fun x => pd 0 g x * pd 1 h x - pd 1 g x * pd 0 h x
+noncomputable def e0 : E := EuclideanSpace.single 0 1
 
-lemma br_contDiff {g h : E → ℝ} (hg : ContDiff ℝ ∞ g) (hh : ContDiff ℝ ∞ h) :
-    ContDiff ℝ ∞ (br g h) := by
-  unfold br
-  exact ((pd_contDiff hg 0).mul (pd_contDiff hh 1)).sub
-    ((pd_contDiff hg 1).mul (pd_contDiff hh 0))
+noncomputable def e1 : E := EuclideanSpace.single 1 1
 
-lemma pd_br {g h : E → ℝ} (hg : ContDiff ℝ ∞ g) (hh : ContDiff ℝ ∞ h) (k : Fin 2) (x : E) :
-    pd k (br g h) x = (pd k (pd 0 g) x * pd 1 h x + pd 0 g x * pd k (pd 1 h) x) -
-      (pd k (pd 1 g) x * pd 0 h x + pd 1 g x * pd k (pd 0 h) x) := by
-  unfold br
-  rw [pd_sub ((pd_contDiff hg 0).mul (pd_contDiff hh 1))
-      ((pd_contDiff hg 1).mul (pd_contDiff hh 0)),
-    pd_mul (pd_contDiff hg 0) (pd_contDiff hh 1), pd_mul (pd_contDiff hg 1) (pd_contDiff hh 0)]
-
-noncomputable def brS (f g : SF) : SF :=
-  ⟨br f g, contMDiff_iff_contDiff.mpr (br_contDiff (sf_contDiff f) (sf_contDiff g))⟩
-
-lemma brS_apply (f g : SF) (x : E) : brS f g x = br f g x := rfl
-
+-- The standard Poisson bracket on the plane.
 noncomputable def B0 : SF →ₗ[ℝ] SF →ₗ[ℝ] SF :=
-  LinearMap.mk₂ ℝ brS
-    (fun f₁ f₂ g => by
-      ext x
-      simp only [brS_apply, br, ContMDiffMap.coe_add, Pi.add_apply]
-      rw [show ((f₁ : E → ℝ) + f₂) = fun y => f₁ y + f₂ y from rfl,
-        pd_add (sf_contDiff f₁) (sf_contDiff f₂), pd_add (sf_contDiff f₁) (sf_contDiff f₂)]
-      ring)
-    (fun c f g => by
-      ext x
-      simp only [brS_apply, br, ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
-      rw [show (c • (f : E → ℝ)) = fun y => c * f y from rfl,
-        pd_const_mul (sf_contDiff f), pd_const_mul (sf_contDiff f)]
-      ring)
-    (fun f g₁ g₂ => by
-      ext x
-      simp only [brS_apply, br, ContMDiffMap.coe_add, Pi.add_apply]
-      rw [show ((g₁ : E → ℝ) + g₂) = fun y => g₁ y + g₂ y from rfl,
-        pd_add (sf_contDiff g₁) (sf_contDiff g₂), pd_add (sf_contDiff g₁) (sf_contDiff g₂)]
-      ring)
-    (fun c f g => by
-      ext x
-      simp only [brS_apply, br, ContMDiffMap.coe_smul, Pi.smul_apply, smul_eq_mul]
-      rw [show (c • (g : E → ℝ)) = fun y => c * g y from rfl,
-        pd_const_mul (sf_contDiff g), pd_const_mul (sf_contDiff g)]
-      ring)
+  (LinearMap.mul ℝ SF).compl₁₂ (D e0) (D e1) - (LinearMap.mul ℝ SF).compl₁₂ (D e1) (D e0)
 
-lemma B0_apply (f g : SF) (x : E) : B0 f g x = br f g x := rfl
+lemma B0_apply (f g : SF) : B0 f g = D e0 f * D e1 g - D e1 f * D e0 g := rfl
 
-lemma B0_poisson : OMA.S_mo_427457.IsPoissonBracket 2 E B0 where
+lemma B0_poisson : IsPoissonBracket 2 E B0 where
   antisymm f g := by
-    ext x
-    simp only [B0_apply, br, ContMDiffMap.coe_neg, Pi.neg_apply]
+    simp only [B0_apply]
     ring
   leibniz f g h := by
-    ext x
-    simp only [B0_apply, br, ContMDiffMap.coe_add, Pi.add_apply, ContMDiffMap.coe_mul,
-      Pi.mul_apply]
-    rw [show ((g : E → ℝ) * h) = fun y => g y * h y from rfl,
-      pd_mul (sf_contDiff g) (sf_contDiff h), pd_mul (sf_contDiff g) (sf_contDiff h)]
+    simp only [B0_apply, D_mul]
     ring
   jacobi f g h := by
-    ext x
-    have hf := sf_contDiff f
-    have hg := sf_contDiff g
-    have hh := sf_contDiff h
-    simp only [B0_apply, ContMDiffMap.coe_add, Pi.add_apply]
-    show br f (br g h) x = br (br f g) h x + br g (br f h) x
-    simp only [br]
-    rw [pd_br hg hh, pd_br hg hh, pd_br hf hg, pd_br hf hg, pd_br hf hh, pd_br hf hh]
-    rw [pd_comm hf 0 1, pd_comm hg 0 1, pd_comm hh 0 1]
-    ring
+    simp only [B0_apply]
+    exact jacobi_aux (fun a => D e0 a) (fun a => D e1 a) (fun a b => map_sub _ a b)
+      (fun a b => map_sub _ a b) (D_mul e0) (D_mul e1) (D_comm e0 e1) f g h
 
+noncomputable def xf : SF :=
+  ⟨fun p => p 0, (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contDiff.contMDiff⟩
 
-noncomputable def X (j : Fin 2) : SF :=
-  ⟨fun x => x j, contMDiff_iff_contDiff.mpr (EuclideanSpace.proj (𝕜 := ℝ) j).contDiff⟩
+noncomputable def yf : SF :=
+  ⟨fun p => p 1, (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff.contMDiff⟩
 
-lemma pd_XS (i j : Fin 2) (x : E) : pd i (X j) x = if j = i then 1 else 0 := by
-  have : ((X j : SF) : E → ℝ) = ⇑(EuclideanSpace.proj (𝕜 := ℝ) j) := rfl
-  rw [pd, this, ContinuousLinearMap.fderiv]
+lemma fderiv_coord (i : Fin 2) (p v : E) : fderiv ℝ (fun q : E => q i) p v = v i := by
+  have h := (EuclideanSpace.proj (𝕜 := ℝ) i : E →L[ℝ] ℝ).hasFDerivAt (x := p)
+  have h2 : fderiv ℝ (fun q : E => q i) p = EuclideanSpace.proj (𝕜 := ℝ) i := h.fderiv
+  rw [h2]
+  rfl
+
+lemma xf_apply (p : E) : xf p = p 0 := rfl
+
+lemma yf_apply (p : E) : yf p = p 1 := rfl
+
+lemma coe_xf : (⇑xf : E → ℝ) = fun p => p 0 := rfl
+
+lemma coe_yf : (⇑yf : E → ℝ) = fun p => p 1 := rfl
+
+lemma D_xf (v : E) : D v xf = (v 0) • (1 : SF) := by
+  ext p
+  rw [D_apply, coe_xf, fderiv_coord]
   simp
 
-noncomputable def Hfun : E × ℝ → ℝ := fun p => (1 - p.2) * p.1 0 + p.2 * p.1 1
+lemma D_yf (v : E) : D v yf = (v 1) • (1 : SF) := by
+  ext p
+  rw [D_apply, coe_yf, fderiv_coord]
+  simp
 
-lemma Hfun_smooth : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ Hfun := by
-  have h0 : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 0) :=
-    (show ContMDiff (𝓡 2) 𝓘(ℝ) ∞ (fun x : E => x 0) from
-      contMDiff_iff_contDiff.mpr (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contDiff).comp
-        contMDiff_fst
-  have h1 : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 1) :=
-    (show ContMDiff (𝓡 2) 𝓘(ℝ) ∞ (fun x : E => x 1) from
-      contMDiff_iff_contDiff.mpr (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff).comp
-        contMDiff_fst
-  have ht : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.2) := contMDiff_snd
-  exact ((contMDiff_const.sub ht).mul h0).add (ht.mul h1)
+lemma D0x : D e0 xf = 1 := by rw [D_xf]; simp [e0]
 
-end MO427457
+lemma D1x : D e1 xf = 0 := by rw [D_xf]; simp [e1]
 
-open MO427457 in
+lemma D0y : D e0 yf = 0 := by rw [D_yf]; simp [e0]
+
+lemma D1y : D e1 yf = 1 := by rw [D_yf]; simp [e1]
+
+lemma smoothH : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 0 + p.2 * p.1 1) := by
+  have hx : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 0) :=
+    xf.2.comp contMDiff_fst
+  have hy : ContMDiff ((𝓡 2).prod 𝓘(ℝ)) 𝓘(ℝ) ∞ (fun p : E × ℝ => p.1 1) :=
+    yf.2.comp contMDiff_fst
+  exact hx.add (contMDiff_snd.mul hy)
+
+lemma poisson_self {B : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hB : IsPoissonBracket 2 E B) (f : SF) :
+    B f f = 0 := by
+  have h := hB.antisymm f f
+  ext p
+  have h2 := congrArg (fun F : SF => F p) h
+  simp only [ContMDiffMap.coe_neg, Pi.neg_apply] at h2
+  simp only [ContMDiffMap.coe_zero, Pi.zero_apply]
+  linarith
+
+lemma poisson_one {B : SF →ₗ[ℝ] SF →ₗ[ℝ] SF} (hB : IsPoissonBracket 2 E B) (f : SF) :
+    B 1 f = 0 := by
+  have h := hB.leibniz f 1 1
+  simp at h
+  rw [hB.antisymm, h, neg_zero]
+
+lemma const_of_D {f : SF} (h0 : D e0 f = 0) (h1 : D e1 f = 0) : f = (f 0) • (1 : SF) := by
+  have hfd : ∀ p, fderiv ℝ (⇑f) p = 0 := by
+    intro p
+    apply ContinuousLinearMap.coe_injective
+    apply (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis.ext
+    intro i
+    fin_cases i
+    · have := congrArg (fun F : SF => F p) h0
+      simpa [D_apply, e0] using this
+    · have := congrArg (fun F : SF => F p) h1
+      simpa [D_apply, e1] using this
+  ext p
+  simp
+  exact is_const_of_fderiv_eq_zero (diff f) hfd p 0
+
+end OMA.D427457
+
+open OMA.D427457
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_427457.main) := by
   intro hmain
-  obtain ⟨H₀, B, hB, -, hH⟩ := hmain 2 E B0 B0_poisson Hfun Hfun_smooth
-  have h0 : ∀ f, B0 (X 0) f = B 0 H₀ f := hH 0 (X 0) (fun x => by simp [Hfun, X])
-  have h1 : ∀ f, B0 (X 1) f = B 1 H₀ f := hH 1 (X 1) (fun x => by simp [Hfun, X])
-  have self0 : ∀ t x, B t H₀ H₀ x = 0 := fun t x => by
-    have := congrArg (fun F : SF => F x) ((hB t).antisymm H₀ H₀)
-    simp only [ContMDiffMap.coe_neg, Pi.neg_apply] at this
-    linarith
-  have d1 : ∀ x, pd 1 H₀ x = 0 := fun x => by
-    have := self0 0 x
-    rw [← h0, B0_apply] at this
-    simpa [br, pd_XS] using this
-  have d0 : ∀ x, pd 0 H₀ x = 0 := fun x => by
-    have := self0 1 x
-    rw [← h1, B0_apply] at this
-    simpa [br, pd_XS] using this
-  have hfd : ∀ x, fderiv ℝ H₀ x = 0 := fun x => by
-    ext v
-    have hv : v = v 0 • EuclideanSpace.single 0 1 + v 1 • EuclideanSpace.single 1 1 := by
-      ext i; fin_cases i <;> simp
-    rw [hv, map_add, map_smul, map_smul]
-    have a0 := d0 x
-    have a1 := d1 x
-    simp only [pd] at a0 a1
-    simp [a0, a1]
-  have hconst : ∀ x, H₀ x = H₀ 0 := fun x =>
-    is_const_of_fderiv_eq_zero (diff_of (sf_contDiff H₀)) hfd x 0
-  have hc : H₀ = (H₀ 0) • (1 : SF) := by
-    ext x
-    simp [hconst x]
-  have hlz : ∀ x, B 0 (X 1) 1 x = 0 := fun x => by
-    have := congrArg (fun F : SF => F x) ((hB 0).leibniz (X 1) 1 1)
-    simp only [mul_one, one_mul, ContMDiffMap.coe_add, Pi.add_apply] at this
-    linarith
-  have key := congrArg (fun F : SF => F 0) (h0 (X 1))
-  rw [hc, map_smul, LinearMap.smul_apply, (hB 0).antisymm 1 (X 1), B0_apply] at key
-  have e : (H₀ 0 • -((B 0) (X 1)) 1 : SF) 0 = H₀ 0 * -(B 0 (X 1) 1 0) := rfl
-  rw [e, hlz] at key
-  simp [br, pd_XS] at key
+  obtain ⟨H₀, B, hB, -, hH⟩ := hmain 2 E B0 B0_poisson (fun p => p.1 0 + p.2 * p.1 1) smoothH
+  have h0 : ∀ f, B0 xf f = B 0 H₀ f := hH 0 xf (by intro x; simp [xf_apply])
+  have h1 : ∀ f, B0 (xf + yf) f = B 1 H₀ f :=
+    hH 1 (xf + yf) (by intro x; rw [ContMDiffMap.coe_add]; simp [xf_apply, yf_apply])
+  have a0 : B0 xf H₀ = 0 := by rw [h0, poisson_self (hB 0)]
+  have a1 : B0 (xf + yf) H₀ = 0 := by rw [h1, poisson_self (hB 1)]
+  have d1 : D e1 H₀ = 0 := by
+    simpa [B0_apply, D0x, D1x] using a0
+  have d0 : D e0 H₀ = 0 := by
+    simpa [B0_apply, D0x, D1x, D0y, D1y, d1] using a1
+  have hc := const_of_D d0 d1
+  have b : B0 xf yf = 0 := by
+    rw [h0, hc, map_smul, LinearMap.smul_apply, poisson_one (hB 0), smul_zero]
+  have b2 : B0 xf yf = 1 := by
+    simp [B0_apply, D0x, D1x, D0y, D1y]
+  rw [b2] at b
+  have := congrArg (fun F : SF => F 0) b
+  simp at this
