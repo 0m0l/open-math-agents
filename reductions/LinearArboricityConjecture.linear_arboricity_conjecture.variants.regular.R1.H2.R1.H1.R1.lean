@@ -28,9 +28,10 @@ private theorem neighbor_eq_of_two (G : SimpleGraph V) [DecidableRel G.Adj]
   have hsub : ({a, b} : Finset V) ⊆ G.neighborFinset v := by
     intro x hx
     simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl
-    · exact (G.mem_neighborFinset v a).mpr ha
-    · exact (G.mem_neighborFinset v b).mpr hb
+    apply (G.mem_neighborFinset v x).mpr
+    rcases hx with hxa | hxb
+    · rwa [hxa]
+    · rwa [hxb]
   have hcard : (G.neighborFinset v).card ≤ ({a, b} : Finset V).card := by
     rw [G.card_neighborFinset_eq_degree v, h]
     have hne : a ∉ ({b} : Finset V) := by simpa using hab
@@ -69,8 +70,9 @@ private theorem delete_one_from_cycle (D : SimpleGraph V) [DecidableRel D.Adj]
       obtain ⟨p⟩ := hconn.preconnected u v
       exact through p c.start_mem_support
     obtain ⟨a, b⟩ := e
+    have hab : D.Adj a b := he
     obtain ⟨x, y, hxy, hx, hy, _, _⟩ := hnear a (hall a)
-    rcases neighbor_eq_of_two D (hdeg a) hxy (hle hx) (hle hy) he with h | h
+    rcases neighbor_eq_of_two D (hdeg a) hxy (hle hx) (hle hy) hab with h | h
     · subst b
       exact (deleteEdges_adj.mp hx).2 (by simp)
     · subst b
@@ -85,18 +87,19 @@ private theorem edge_avoiding (D : SimpleGraph V) [DecidableRel D.Adj] (hdeg : �
     ∃ e ∈ D.edgeFinset, ∀ v ∈ e, v ∉ B := by
   classical
   have hE : D.edgeFinset.card = Fintype.card V := by
-    have h := D.sum_degrees_eq_twice_card_edges
-    simp only [hdeg, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h
+    have hsum := Finset.sum_const_nat (s := Finset.univ) (fun v _ => hdeg v)
+    rw [Finset.card_univ] at hsum
+    have h := hsum.symm.trans D.sum_degrees_eq_twice_card_edges
     omega
   by_contra hn
-  have hsub : D.edgeFinset ⊆ B.biUnion D.incidenceFinset := by
+  have hsub : D.edgeFinset ⊆ B.biUnion (fun v => D.incidenceFinset v) := by
     intro e he
     have hex : ∃ v, v ∈ e ∧ v ∈ B := by
       by_contra hv
       exact hn ⟨e, he, fun v hve hB' => hv ⟨v, hve, hB'⟩⟩
     obtain ⟨v, hv, hvB⟩ := hex
     exact Finset.mem_biUnion.mpr ⟨v, hvB, by rw [D.incidenceFinset_eq_filter v]; exact Finset.mem_filter.mpr ⟨he, hv⟩⟩
-  have hN := Finset.card_biUnion_le_card_mul B D.incidenceFinset 2 (fun v _ => by
+  have hN := Finset.card_biUnion_le_card_mul B (fun v => D.incidenceFinset v) 2 (fun v _ => by
     rw [D.card_incidenceFinset_eq_degree v, hdeg])
   have hle := (Finset.card_le_card hsub).trans hN
   omega
@@ -184,8 +187,8 @@ private theorem paired_edges_forest {k : ℕ} (e : Fin k → Sym2 V) (μ : V →
   let F := pairGraph μ hinv hfix ⊔ A
   have single (v : V) : (A.neighborSet v).Subsingleton := by
     intro x hx y hy
-    obtain ⟨i, hi⟩ := (fromEdgeSet_adj.mp hx).1
-    obtain ⟨j, hj⟩ := (fromEdgeSet_adj.mp hy).1
+    obtain ⟨i, hi⟩ := ((fromEdgeSet_adj (Set.range e)).mp hx).1
+    obtain ⟨j, hj⟩ := ((fromEdgeSet_adj (Set.range e)).mp hy).1
     have h : i = j := by
       by_contra hne
       exact hdis i j hne v (by rw [hi]; simp [Sym2.mem_iff]) (by rw [hj]; simp [Sym2.mem_iff])
@@ -194,7 +197,7 @@ private theorem paired_edges_forest {k : ℕ} (e : Fin k → Sym2 V) (μ : V →
     · exact hxy
     · exact hxv.trans hyv
   have used {v w : V} (h : A.Adj v w) : ∃ i, v ∈ e i := by
-    obtain ⟨i, hi⟩ := (fromEdgeSet_adj.mp h).1
+    obtain ⟨i, hi⟩ := ((fromEdgeSet_adj (Set.range e)).mp h).1
     exact ⟨i, by rw [hi]; simp [Sym2.mem_iff]⟩
   refine ⟨?_, ?_⟩
   · intro u p hp
@@ -265,7 +268,7 @@ private theorem decomp_of_paired_spanning_cycles [Nonempty V] {k : ℕ} (G : Sim
     change μ u = v ∨ A.Adj u v at huv
     rcases huv with hμ | ha
     · exact (hcover u v).mpr (Or.inl ⟨hμ, fun i h => noPair i h hμ⟩)
-    · obtain ⟨i, hi⟩ := (fromEdgeSet_adj.mp ha).1
+    · obtain ⟨i, hi⟩ := ((fromEdgeSet_adj (Set.range e)).mp ha).1
       exact (hD i).2.2 (show s(u, v) ∈ (D i).edgeSet from hi ▸ he i)
   have hF (i : Fin (k + 1)) : IsLinearForest (F i) ∧ F i ≤ G := by
     induction i using Fin.lastCases with
@@ -295,7 +298,7 @@ private theorem decomp_of_paired_spanning_cycles [Nonempty V] {k : ℕ} (G : Sim
             exact (hno j (deleteEdges_adj.mp hj').1).elim
     · by_cases h : e i = s(u, v)
       · refine ⟨Fin.last k, ?_, ?_⟩
-        · have ha : A.Adj u v := fromEdgeSet_adj.mpr ⟨⟨i, h⟩, huv.ne⟩
+        · have ha : A.Adj u v := (fromEdgeSet_adj (Set.range e)).mpr ⟨⟨i, h⟩, huv.ne⟩
           simpa only [F, Fin.snoc_last] using (show M.Adj u v from Or.inr ha)
         · intro j hj
           induction j using Fin.lastCases with
@@ -313,7 +316,7 @@ private theorem decomp_of_paired_spanning_cycles [Nonempty V] {k : ℕ} (G : Sim
           | last =>
               have hm : M.Adj u v := by simpa only [F, Fin.snoc_last] using hj
               change μ u = v ∨ A.Adj u v at hm
-              obtain ⟨l, hl⟩ := (fromEdgeSet_adj.mp (hm.resolve_left hnμ)).1
+              obtain ⟨l, hl⟩ := ((fromEdgeSet_adj (Set.range e)).mp (hm.resolve_left hnμ)).1
               have hlD : (D l).Adj u v := show s(u, v) ∈ (D l).edgeSet from hl ▸ he l
               have hEq : l = i := huniq l hlD
               exact (h (hEq ▸ hl)).elim
