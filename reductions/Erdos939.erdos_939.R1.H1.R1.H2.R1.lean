@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos939_erdos_939_R1_H1_R1
 import Mathlib
 
+-- Reduction target: https://lefttosolve.com/p/Erdos939.erdos_939.R1.H1.R1.H2
+
 -- Credit: @TheBeems
 /-!
 # Parity and prime support of a weighted fourth-power triple
