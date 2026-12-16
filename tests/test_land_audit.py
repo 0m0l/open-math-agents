@@ -1734,6 +1734,14 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
         r = sh('bash', '-c', '\n'.join(x.get('run', '') for x in pj.get('steps', []) if x.get('run')) or 'exit 9', cwd=ws5,
                env=dict(os.environ, RUNNER_TEMP=str(rt6), GITHUB_WORKSPACE=str(ws5), REPO='o/r', RUN_URL='R6A',
                         OMA_APP_ID='', OMA_APP_KEY=''), ok=False)
+        if r.returncode:
+            # The scratch remote and pending record belong to this test. Only
+            # report the failing stage and bounded diagnostics from the fixture.
+            work6a = rt6 / 'early' / 'work'
+            marks = [f for f in ('stop.txt', 'history-unread', 'stop-index.1', 'stop-commit')
+                     if (work6a / f).is_file()]
+            print(f'pending stop {word!r} rc={r.returncode} files={marks} '
+                  f'output={r.stdout[-350:]!r} stderr={r.stderr[-650:]!r}', file=sys.stderr)
         seen6a.append((word, r.returncode, stop_on_main(), origin_main() != before))
     stop_txt6 = sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit-stop', ok=False).stdout
     check6b(seen6a == [('shadow', 0, False, False), ('off', 0, False, False), (None, 0, False, False), ('on', 0, True, True)]
