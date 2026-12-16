@@ -5,8 +5,8 @@ import OMAStatements.S_mse_4522800
 
 Source: https://math.stackexchange.com/questions/4522800/another-generalization-of-open-mapping-theorem
 Retains @etaubman’s complete earlier proof linked from statement #20474.
-Main proof #26403 is by @FrancoisCharroin. Standard geometric bounds and
-norm convergence replace the corresponding local arguments.
+Main proof #26403 is by @FrancoisCharroin. Apply the ratio test directly to the residual norms. Their summability bounds the
+correction series and gives convergence of the residual to zero.
 
 The approximate-preimage argument below adapts the second half of Mathlib's
 ContinuousLinearMap.exists_preimage_norm_le proof (Apache-2.0,
@@ -23,7 +23,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 
-lemma surjective_of_approx (T : E →L[𝕜] F) (C : ℝ) (hC0 : 0 ≤ C)
+omit [CompleteSpace F] in
+lemma surjective_of_approx (T : E →L[𝕜] F) (C : ℝ)
     (hC : ∀ y : F, ∃ x : E,
       dist (T x) y ≤ (1 / 2 : ℝ) * ‖y‖ ∧ ‖x‖ ≤ C * ‖y‖) :
     Surjective T := by
@@ -34,23 +35,12 @@ lemma surjective_of_approx (T : E →L[𝕜] F) (C : ℝ) (hC0 : 0 ≤ C)
     rw [← dist_eq_norm, dist_comm]
     exact (hg y).1
   intro y
-  have hnle : ∀ n : ℕ, ‖h^[n] y‖ ≤ (1 / 2 : ℝ) ^ n * ‖y‖ := by
-    intro n
-    exact le_geom (u := fun k => ‖h^[k] y‖) (by norm_num) n
-      (fun k _ => by simpa only [iterate_succ_apply'] using hle (h^[k] y))
+  have hr : Summable (fun n : ℕ => ‖h^[n] y‖) := by
+    apply summable_of_ratio_norm_eventually_le (r := 1/2) (by norm_num)
+    exact Filter.Eventually.of_forall fun n => by
+      simpa only [Real.norm_of_nonneg (norm_nonneg _), iterate_succ_apply'] using hle (h^[n] y)
   let u n := g (h^[n] y)
-  have ule : ∀ n, ‖u n‖ ≤ (1 / 2 : ℝ) ^ n * (C * ‖y‖) := fun n ↦ by
-    apply le_trans (hg _).2
-    calc
-      C * ‖h^[n] y‖ ≤ C * ((1 / 2 : ℝ) ^ n * ‖y‖) := by
-        gcongr
-        exact hnle n
-      _ = (1 / 2 : ℝ) ^ n * (C * ‖y‖) := by ring
-  have sNu : Summable fun n => ‖u n‖ := by
-    refine .of_nonneg_of_le (fun n => norm_nonneg _) ule ?_
-    exact Summable.mul_right _
-      (summable_geometric_of_lt_one (by norm_num) (by norm_num))
-  have su : Summable u := sNu.of_norm
+  have su : Summable u := .of_norm_bounded (hr.mul_left C) fun n => (hg _).2
   have fsumeq : ∀ n : ℕ, T (∑ i ∈ Finset.range n, u i) = y - h^[n] y := by
     intro n
     induction n with
@@ -59,11 +49,8 @@ lemma surjective_of_approx (T : E →L[𝕜] F) (C : ℝ) (hC0 : 0 ≤ C)
       rw [sum_range_succ, T.map_add, IH, iterate_succ_apply', sub_add]
   have L₁ := (T.hasSum su.hasSum).tendsto_sum_nat
   simp only [← map_sum, fsumeq] at L₁
-  have L₂ : Tendsto (fun n => y - h^[n] y) atTop (𝓝 (y - 0)) := by
-    refine tendsto_const_nhds.sub (squeeze_zero_norm hnle ?_)
-    rw [← zero_mul ‖y‖]
-    refine (_root_.tendsto_pow_atTop_nhds_zero_of_lt_one ?_ ?_).mul
-      tendsto_const_nhds <;> norm_num
+  have L₂ : Tendsto (fun n => y - h^[n] y) atTop (𝓝 (y - 0)) :=
+    tendsto_const_nhds.sub (tendsto_zero_iff_norm_tendsto_zero.mpr hr.tendsto_atTop_zero)
   exact ⟨∑' n, u n, by simpa using tendsto_nhds_unique L₁ L₂⟩
 
 lemma ballImage_of_surjective (T : E →L[𝕜] F) (hT : Surjective T) :
@@ -79,18 +66,20 @@ lemma ballImage_of_surjective (T : E →L[𝕜] F) (hT : Surjective T) :
       dist (x + w) x = ‖w‖ := by simp
       _ ≤ C * ‖y - T x‖ := hnorm
       _ < C * (C⁻¹ * ε) := mul_lt_mul_of_pos_left hy' hC
-      _ = ε := by simp [← mul_assoc, ne_of_gt hC]
+      _ = ε := by simp [ne_of_gt hC]
   · rw [T.map_add, hw, add_sub_cancel]
 
+omit [CompleteSpace E] [CompleteSpace F] in
 lemma ballClosure_of_ballImage (T : E →L[𝕜] F) (hT : uniformBallImage T) :
     uniformBallClosure T := by
   rcases hT with ⟨r, hr, h⟩
   exact ⟨r, hr, fun x ε hε => (h x ε hε).trans subset_closure⟩
 
+omit [CompleteSpace F] in
 lemma surjective_of_ballClosure (T : E →L[𝕜] F) (hT : uniformBallClosure T) :
     Surjective T := by
   rcases hT with ⟨r, hr, h⟩
-  apply surjective_of_approx T (2 / r) (by positivity)
+  apply surjective_of_approx T (2 / r)
   intro y
   by_cases hy : y = 0
   · subst y
