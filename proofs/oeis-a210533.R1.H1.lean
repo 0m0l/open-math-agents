@@ -1,357 +1,216 @@
 import OMAReductions.R_oeis_a210533_R1
-import Mathlib
-
-/-!
-Proof of `OMA.R_oeis_a210533_R1.H1` (`2 < n ≤ 1000` case of OEIS A210533).
-
-For each `3 ≤ n ≤ 1000`, we exhibit `(x, y)` with `x + y = 2 * n`, `0 < x`, `0 < y`,
-`x - 1` and `x + 1` certified prime via `isPrimeFast` (trial division up to `53`, valid
-up to `3480 < 59^2`), and both `x` and `x^3 + y^3` certified practical via Stewart's
-prime-power criterion (`practical_mul_prime_pow`).
--/
-
-namespace OeisA210533H1
 
 open OMA.S_oeis_a210533
 
-private def sp0 : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19]
-private def sp1 : List ℕ := [23, 29, 31, 37, 41, 43, 47, 53]
-private def smallPrimes : List ℕ := sp0 ++ sp1
+private def smallPrimes : List ℕ := [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43]
 
-private def firstDiv (ps : List ℕ) (m : ℕ) : Option ℕ :=
-  match ps with
-  | [] => none
-  | p :: rest => if m % p = 0 then some p else firstDiv rest m
+private lemma smallPrimes_cover : ∀ q < 45, q.Prime → q ∈ smallPrimes := by decide +kernel
 
-private def isPrimeFast (m : ℕ) : Bool :=
-  if m ≤ 1 then false
-  else
-    match firstDiv smallPrimes m with
-    | none => true
-    | some p => p == m
+private def isPrimeB (p : ℕ) : Bool :=
+  decide (2 ≤ p) && smallPrimes.all (fun q => decide (p < q * q ∨ p % q ≠ 0))
 
-private lemma sp0_prime : ∀ p ∈ sp0, Nat.Prime p := by decide
-private lemma sp1_prime : ∀ p ∈ sp1, Nat.Prime p := by decide
-private lemma smallPrimes_prime : ∀ p ∈ smallPrimes, Nat.Prime p := by
-  intro p hp
-  rcases List.mem_append.mp hp with h | h
-  · exact sp0_prime p h
-  · exact sp1_prime p h
-
-private def checkSmallSpan (lo : ℕ) : ℕ → Bool
-  | 0 => true
-  | n + 1 =>
-    let d := lo + n
-    (!(firstDiv [2, 3, 5, 7, 11] d).isNone || (d ∈ smallPrimes)) && checkSmallSpan lo n
-
-private lemma smallSpan0 : checkSmallSpan 12 25 = true := by rfl
-private lemma smallSpan1 : checkSmallSpan 37 22 = true := by rfl
-
-private lemma firstDiv_none {ps : List ℕ} {m : ℕ} (h : firstDiv ps m = none) :
-    ∀ p ∈ ps, ¬ p ∣ m := by
-  induction ps with
-  | nil => intro p hp; simp at hp
-  | cons q rest ih =>
-    by_cases hq : m % q = 0
-    · simp [firstDiv, hq] at h
-    · simp only [firstDiv, hq, ↓reduceIte] at h
-      intro p hp
-      rcases List.mem_cons.mp hp with rfl | hp_rest
-      · exact fun hd => hq (Nat.dvd_iff_mod_eq_zero.mp hd)
-      · exact ih h p hp_rest
-
-private lemma firstDiv_some {ps : List ℕ} {m p : ℕ} (h : firstDiv ps m = some p) :
-    p ∈ ps ∧ p ∣ m := by
-  induction ps with
-  | nil => simp [firstDiv] at h
-  | cons q rest ih =>
-    by_cases hq : m % q = 0
-    · simp only [firstDiv, hq, ↓reduceIte, Option.some.injEq] at h
-      subst h
-      exact ⟨List.mem_cons_self, Nat.dvd_of_mod_eq_zero hq⟩
-    · simp only [firstDiv, hq, ↓reduceIte] at h
-      obtain ⟨hm, hd⟩ := ih h
-      exact ⟨List.mem_cons_of_mem _ hm, hd⟩
-
-private lemma checkSmallSpan_spec : ∀ lo n d : ℕ,
-    checkSmallSpan lo n = true → lo ≤ d → d < lo + n →
-    (firstDiv [2, 3, 5, 7, 11] d = none → d ∈ smallPrimes) := by
-  intro lo n
-  induction n with
-  | zero => intro d _ h1 h2; omega
-  | succ n ih =>
-    intro d hchk h1 h2 hnone
-    simp only [checkSmallSpan, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-      decide_eq_true_eq] at hchk
-    by_cases hd : d = lo + n
-    · subst hd
-      rcases hchk.1 with hnot | hmem
-      · simp [hnone] at hnot
-      · exact hmem
-    · exact ih d hchk.2 h1 (by omega) hnone
-
-private lemma smallPrimes_le11 : ∀ d : ℕ, 2 ≤ d → d ≤ 11 → Nat.Prime d → d ∈ smallPrimes := by decide
-
-private lemma smallPrimes_complete : ∀ d : ℕ, 2 ≤ d → d ≤ 58 → Nat.Prime d → d ∈ smallPrimes := by
-  intro d hd2 hd58 hp
-  by_cases h11 : d ≤ 11
-  · exact smallPrimes_le11 d hd2 h11 hp
-  · have hnone : firstDiv [2, 3, 5, 7, 11] d = none := by
-      cases hfd : firstDiv [2, 3, 5, 7, 11] d with
-      | none => rfl
-      | some p =>
-        obtain ⟨hmem, hdvd⟩ := firstDiv_some hfd
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-        rcases hp.eq_one_or_self_of_dvd p hdvd with h1 | heq
-        · rcases hmem with rfl | rfl | rfl | rfl | rfl <;> omega
-        · rcases hmem with rfl | rfl | rfl | rfl | rfl <;> omega
-    by_cases s0 : d < 37
-    · exact checkSmallSpan_spec 12 25 d smallSpan0 (by omega) s0 hnone
-    · exact checkSmallSpan_spec 37 22 d smallSpan1 (by omega) (by omega) hnone
-
-private lemma isPrimeFast_sound {m : ℕ} (hm : m ≤ 3480) (h : isPrimeFast m = true) :
-    m.Prime := by
-  by_cases hm1 : m ≤ 1
-  · simp [isPrimeFast, hm1] at h
-  · simp only [isPrimeFast, show ¬ m ≤ 1 by omega, ↓reduceIte] at h
-    cases hfd : firstDiv smallPrimes m with
-    | none =>
-      have hno := firstDiv_none hfd
-      by_contra hnp
-      have hp : m.minFac.Prime := Nat.minFac_prime (by omega)
-      have hsq : m.minFac ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hnp
-      have hle : m.minFac ≤ 58 := by
-        by_contra hgt
-        have h59 : 59 ≤ m.minFac := by omega
-        have : 59 ^ 2 ≤ m.minFac ^ 2 := Nat.pow_le_pow_left h59 2
-        omega
-      exact hno m.minFac (smallPrimes_complete m.minFac hp.two_le hle hp) (Nat.minFac_dvd m)
-    | some p =>
-      rw [hfd] at h
-      simp only [beq_iff_eq] at h
-      obtain ⟨hmem, _⟩ := firstDiv_some hfd
-      rw [← h]
-      exact smallPrimes_prime p hmem
+private lemma isPrimeB_sound (p : ℕ) (hp : p < 2025) (h : isPrimeB p = true) : p.Prime := by
+  simp only [isPrimeB, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+  rcases h with ⟨hp2, hall⟩
+  by_contra hnp
+  have h1 : p ≠ 1 := by omega
+  have hmf : p.minFac.Prime := Nat.minFac_prime h1
+  have hsq : p.minFac ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hnp
+  have hlt : p.minFac < 45 := by nlinarith
+  have hmem : p.minFac ∈ smallPrimes := smallPrimes_cover p.minFac hlt hmf
+  have hq := hall p.minFac hmem
+  have hdvd : p % p.minFac = 0 := Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd p)
+  rcases hq with hlt2 | hne
+  · nlinarith
+  · exact hne hdvd
 
 private def geomSum (p : ℕ) : ℕ → ℕ
   | 0 => 1
-  | e + 1 => geomSum p e + p ^ (e + 1)
+  | e + 1 => 1 + p * geomSum p e
 
-private lemma geomSum_eq (p e : ℕ) : geomSum p e = ∑ i ∈ Finset.range (e + 1), p ^ i := by
+private lemma geomSum_eq_sum_divisors (p : ℕ) (hp : p.Prime) : ∀ e : ℕ,
+    ∑ d ∈ (p ^ e).divisors, d = geomSum p e := by
+  intro e
+  rw [Nat.divisors_prime_pow hp, Finset.sum_map]
+  simp only [Function.Embedding.coeFn_mk]
   induction e with
   | zero => simp [geomSum]
-  | succ e ih => rw [geomSum, Finset.sum_range_succ, ih]
+  | succ e ih =>
+    rw [Finset.sum_range_succ', pow_zero, geomSum, add_comm]
+    congr 1
+    simp_rw [pow_succ', ← Finset.mul_sum, ih]
 
-private lemma geomSum_succ_alt (p n : ℕ) : geomSum p (n + 1) = 1 + p * geomSum p n := by
-  induction n with
-  | zero => simp [geomSum]
-  | succ n ih =>
-    calc
-      geomSum p (n + 2) = geomSum p (n + 1) + p ^ (n + 2) := rfl
-      _ = (1 + p * geomSum p n) + p * p ^ (n + 1) := by rw [ih]; ring
-      _ = 1 + p * (geomSum p n + p ^ (n + 1)) := by ring
-      _ = 1 + p * geomSum p (n + 1) := by rfl
-
-private lemma pow_le_geom_succ (p S n : ℕ) (hp : p ≤ S + 1) :
-    p ^ (n + 1) ≤ S * geomSum p n + 1 := by
-  induction n with
-  | zero => simpa [geomSum] using hp
-  | succ n ih =>
-    calc
-      p ^ (n + 2) = p * p ^ (n + 1) := by ring
-      _ ≤ p * (S * geomSum p n + 1) := Nat.mul_le_mul_left p ih
-      _ = S * (p * geomSum p n) + p := by ring
-      _ ≤ S * (p * geomSum p n) + (S + 1) := by omega
-      _ = S * (1 + p * geomSum p n) + 1 := by ring
-      _ = S * geomSum p (n + 1) + 1 := by rw [geomSum_succ_alt]
+private lemma sigma_mul_prime_pow (m p e : ℕ) (hm : 0 < m) (hp : p.Prime) (hcop : Nat.Coprime m p) :
+    ∑ d ∈ (m * p ^ e).divisors, d = (∑ d ∈ m.divisors, d) * geomSum p e := by
+  have h1 : ∀ k, ∑ d ∈ k.divisors, d = ArithmeticFunction.sigma 1 k := by
+    intro k; simp [ArithmeticFunction.sigma_apply]
+  rw [h1, h1, ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime (hcop.pow_right e),
+      ← h1, ← h1, geomSum_eq_sum_divisors p hp e]
 
 private lemma practical_one : Practical 1 := by
-  refine ⟨by decide, fun k hk => ?_⟩
-  have hsum : (∑ d ∈ (1 : ℕ).divisors, d) = 1 := by decide
-  rw [hsum] at hk
-  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk with rfl | rfl
+  refine ⟨by omega, fun k hk => ?_⟩
+  simp only [Nat.divisors_one, Finset.sum_singleton] at hk
+  have hcases : k = 0 ∨ k = 1 := by omega
+  rcases hcases with rfl | rfl
   · exact ⟨∅, Finset.empty_subset _, by simp⟩
   · exact ⟨{1}, by simp, by simp⟩
 
-private def layer (m p n : ℕ) : Finset ℕ :=
-  (Finset.range (n + 1)).biUnion fun i => m.divisors.image (· * p ^ i)
-
-private lemma layer_subset {m p e n : ℕ} (hm : 0 < m) (hp : p.Prime) (hne : n ≤ e) :
-    layer m p n ⊆ (m * p ^ e).divisors := by
-  intro x hx
-  simp only [layer, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image] at hx
-  rcases hx with ⟨i, hi, d, hd, rfl⟩
-  exact Nat.mem_divisors.mpr
-    ⟨mul_dvd_mul (Nat.dvd_of_mem_divisors hd) (Nat.pow_dvd_pow p (by omega)),
-     (Nat.mul_pos hm (pow_pos hp.pos e)).ne'⟩
-
-private lemma layer_disjoint {m p : ℕ} (hp : p.Prime) (hndvd : ¬ p ∣ m) (n : ℕ) :
-    Disjoint (layer m p n) (m.divisors.image (· * p ^ (n + 1))) := by
-  rw [Finset.disjoint_left]
-  intro x hx1 hx2
-  simp only [layer, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image] at hx1 hx2
-  rcases hx1 with ⟨i, hi, d₁, hd₁, h1⟩
-  rcases hx2 with ⟨d₂, hd₂, h2⟩
-  have h_eq : d₁ * p ^ i = (d₂ * p ^ (n + 1 - i)) * p ^ i := by
-    calc
-      d₁ * p ^ i = x := h1
-      _ = d₂ * p ^ (n + 1) := h2.symm
-      _ = d₂ * (p ^ (n + 1 - i) * p ^ i) := by rw [← pow_add, Nat.sub_add_cancel (by omega)]
-      _ = (d₂ * p ^ (n + 1 - i)) * p ^ i := by ring
-  have hd_eq : d₁ = d₂ * p ^ (n + 1 - i) :=
-    Nat.eq_of_mul_eq_mul_right (pow_pos hp.pos i) h_eq
-  have hp_dvd_pow : p ∣ p ^ (n + 1 - i) := dvd_pow_self p (by omega)
-  have hp_dvd_d1 : p ∣ d₁ := hd_eq ▸ dvd_mul_of_dvd_right hp_dvd_pow d₂
-  exact hndvd (hp_dvd_d1.trans (Nat.dvd_of_mem_divisors hd₁))
-
-private lemma layer_covers {m p S : ℕ} (hm : Practical m) (hS : ∑ d ∈ m.divisors, d = S)
-    (hp : p.Prime) (hndvd : ¬ p ∣ m) (hle : p ≤ S + 1) :
-    ∀ n k : ℕ, k ≤ S * geomSum p n → ∃ s ⊆ layer m p n, ∑ x ∈ s, x = k := by
-  intro n
-  induction n with
+private lemma practical_mul_prime_pow (m p e : ℕ) (hm : Practical m) (hp : p.Prime)
+    (hcop : Nat.Coprime m p) (hle : p ≤ (∑ d ∈ m.divisors, d) + 1) :
+    Practical (m * p ^ e) := by
+  have hppos : 0 < p := hp.pos
+  have hmpos : 0 < m := hm.1
+  refine ⟨by positivity, ?_⟩
+  intro k hk
+  rw [sigma_mul_prime_pow m p e hm.1 hp hcop] at hk
+  induction e generalizing k with
   | zero =>
-    intro k hk
-    have hkS : k ≤ S := by simpa [geomSum] using hk
-    obtain ⟨s, hs, hsum⟩ := hm.2 k (hS ▸ hkS)
-    refine ⟨s, fun x hx => ?_, hsum⟩
-    simp only [layer, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
-    exact ⟨0, by omega, x, hs hx, by simp⟩
-  | succ n ih =>
-    intro k hk
-    let T := S * geomSum p n
-    let P := p ^ (n + 1)
-    have hP_pos : 0 < P := pow_pos hp.pos (n + 1)
-    have hT_eq : S * geomSum p (n + 1) = T + S * P := by
-      change S * (geomSum p n + P) = S * geomSum p n + S * P
-      ring
-    have hk' : k ≤ T + S * P := hT_eq ▸ hk
-    let q := min S (k / P)
-    let r := k - q * P
-    have hq_le : q ≤ S := min_le_left _ _
-    have hqp_le : q * P ≤ k := by
-      by_cases hdiv : k / P ≤ S
-      · have hq : q = k / P := min_eq_right hdiv
-        rw [hq]
-        exact Nat.div_mul_le_self k P
-      · have hq : q = S := min_eq_left (by omega)
-        rw [hq]
-        exact le_trans (Nat.mul_le_mul_right P (by omega : S ≤ k / P)) (Nat.div_mul_le_self k P)
-    have hpow_le : P ≤ T + 1 := pow_le_geom_succ p S n hle
-    have hr_le : r ≤ T := by
-      by_cases hdiv : k / P ≤ S
-      · have hq : q = k / P := min_eq_right hdiv
-        have hdm := Nat.div_add_mod k P
-        have hmod : k % P < P := Nat.mod_lt k hP_pos
-        dsimp [r]
-        rw [hq]
-        rw [mul_comm P (k / P)] at hdm
-        omega
-      · have hq : q = S := min_eq_left (by omega)
-        dsimp [r]
-        rw [hq]
-        omega
-    obtain ⟨s₀, hs₀, hsum₀⟩ := hm.2 q (hS ▸ hq_le)
-    obtain ⟨s₁, hs₁, hsum₁⟩ := ih r hr_le
-    let s₀' := s₀.image (· * P)
-    have hs₀' : s₀' ⊆ m.divisors.image (· * P) := Finset.image_subset_image hs₀
-    have hdisj : Disjoint s₁ s₀' := (layer_disjoint hp hndvd n).mono hs₁ hs₀'
-    refine ⟨s₁ ∪ s₀', ?_, ?_⟩
-    · intro x hx
-      rcases Finset.mem_union.mp hx with hx1 | hx0
-      · have hmem := hs₁ hx1
-        simp only [layer, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image] at hmem ⊢
-        rcases hmem with ⟨i, hi, d, hd, hdx⟩
-        exact ⟨i, by omega, d, hd, hdx⟩
-      · have hmem := hs₀' hx0
-        simp only [layer, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image] at hmem ⊢
-        rcases hmem with ⟨d, hd, hdx⟩
-        exact ⟨n + 1, by omega, d, hd, hdx⟩
-    · rw [Finset.sum_union hdisj, hsum₁]
-      have hinj : Function.Injective (· * P) := fun a b hab => Nat.eq_of_mul_eq_mul_right hP_pos hab
-      rw [Finset.sum_image (fun a _ b _ hab => hinj hab), ← Finset.sum_mul, hsum₀]
+    simp only [pow_zero, mul_one, geomSum] at hk ⊢
+    exact hm.2 k (by simpa using hk)
+  | succ e ih =>
+    set M := ∑ d ∈ m.divisors, d
+    set S := geomSum p e
+    have hk' : k ≤ M + p * (M * S) := by
+      simp only [geomSum] at hk
+      nlinarith
+    set q := min (k / p) (M * S)
+    set r := k - p * q
+    have hq_le_MS : q ≤ M * S := min_le_right _ _
+    have hq_le_div : q ≤ k / p := min_le_left _ _
+    have hpq_le : p * q ≤ k := by
+      have h1 : p * q ≤ p * (k / p) := Nat.mul_le_mul_left p hq_le_div
+      have h2 : p * (k / p) ≤ k := Nat.mul_div_le k p
       omega
+    have hr_le : r ≤ M := by
+      dsimp only [r]
+      by_cases hcmp : k / p ≤ M * S
+      · have hqeq : q = k / p := min_eq_left hcmp
+        rw [hqeq]
+        have hrem : k = p * (k / p) + k % p := (Nat.div_add_mod k p).symm
+        have hmodlt : k % p < p := Nat.mod_lt k hp.pos
+        omega
+      · have hqeq : q = M * S := min_eq_right (by omega)
+        rw [hqeq]
+        omega
+    obtain ⟨s0, hs0sub, hs0sum⟩ := hm.2 r hr_le
+    obtain ⟨s', hs'sub, hs'sum⟩ := ih q hq_le_MS
+    let s1 := s'.image (· * p)
+    have hs0_in : s0 ⊆ (m * p ^ (e + 1)).divisors := by
+      intro x hx
+      have hx' := Nat.mem_divisors.mp (hs0sub hx)
+      exact Nat.mem_divisors.mpr ⟨dvd_mul_of_dvd_left hx'.1 _, by positivity⟩
+    have hs1_in : s1 ⊆ (m * p ^ (e + 1)).divisors := by
+      intro y hy
+      rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
+      have hx' := Nat.mem_divisors.mp (hs'sub hx)
+      refine Nat.mem_divisors.mpr ⟨?_, by positivity⟩
+      rw [pow_succ, ← mul_assoc]
+      exact mul_dvd_mul_right hx'.1 p
+    have hdisj : Disjoint s0 s1 := by
+      rw [Finset.disjoint_left]
+      intro y hy0 hy1
+      have hym : y ∣ m := (Nat.mem_divisors.mp (hs0sub hy0)).1
+      rcases Finset.mem_image.mp hy1 with ⟨x, _, rfl⟩
+      have hpm : p ∣ m := dvd_trans (dvd_mul_left p x) hym
+      exact hp.not_dvd_one (Nat.Coprime.gcd_eq_one hcop ▸ Nat.dvd_gcd hpm dvd_rfl)
+    have hsum1 : ∑ d ∈ s1, d = p * q := by
+      rw [Finset.sum_image (fun a _ b _ hab => Nat.eq_of_mul_eq_mul_right hp.pos hab),
+          ← Finset.sum_mul, hs'sum, mul_comm]
+    refine ⟨s0 ∪ s1, Finset.union_subset hs0_in hs1_in, ?_⟩
+    rw [Finset.sum_union hdisj, hs0sum, hsum1]
+    omega
 
-private lemma practical_mul_prime_pow {m p e S : ℕ} (hm : Practical m)
-    (hS : ∑ d ∈ m.divisors, d = S) (hp : p.Prime) (hndvd : ¬ p ∣ m) (hle : p ≤ S + 1) :
-    Practical (m * p ^ e) ∧ ∑ d ∈ (m * p ^ e).divisors, d = S * geomSum p e := by
-  have hcop : Nat.Coprime m (p ^ e) := (hp.coprime_iff_not_dvd.mpr hndvd).symm.pow_right e
-  have hsum : ∑ d ∈ (m * p ^ e).divisors, d = S * geomSum p e := by
-    rw [hcop.sum_divisors_mul, Nat.sum_divisors_prime_pow hp, hS, geomSum_eq]
-  refine ⟨⟨Nat.mul_pos hm.1 (pow_pos hp.pos e), fun k hk => ?_⟩, hsum⟩
-  obtain ⟨s, hs, hksum⟩ := layer_covers hm hS hp hndvd hle e k (hsum ▸ hk)
-  exact ⟨s, hs.trans (layer_subset hm.1 hp le_rfl), hksum⟩
+private lemma coprime_of_gt_all (m prev p : ℕ) (hp : p.Prime)
+    (hm : ∀ q : ℕ, q.Prime → q ∣ m → q ≤ prev) (hgt : prev < p) : Nat.Coprime m p := by
+  rw [Nat.coprime_comm, hp.coprime_iff_not_dvd]
+  intro hdvd
+  have := hm p hp hdvd
+  omega
 
-private def checkPracAux (m S : ℕ) : List (ℕ × ℕ) → ℕ → Bool
-  | [], target => m == target
-  | (p, e) :: rest, target =>
-    Nat.ble p 3480 && isPrimeFast p && Nat.ble 1 e && !(m % p == 0) && Nat.ble p (S + 1) &&
-      checkPracAux (m * p ^ e) (S * geomSum p e) rest target
+private def checkPracChain : ℕ → ℕ → ℕ → List (ℕ × ℕ) → Bool
+  | _, _, _, [] => true
+  | m, sig, prev, (p, e) :: rest =>
+    decide (prev < p ∧ p < 2025 ∧ 1 ≤ e ∧ p ≤ sig + 1) &&
+      isPrimeB p &&
+      checkPracChain (m * p ^ e) (sig * geomSum p e) p rest
 
-private def checkPrac (target : ℕ) (cs : List (ℕ × ℕ)) : Bool :=
-  checkPracAux 1 1 cs target
+private def prodPE : ℕ → List (ℕ × ℕ) → ℕ
+  | m, [] => m
+  | m, (p, e) :: rest => prodPE (m * p ^ e) rest
 
-private lemma checkPracAux_sound : ∀ (cs : List (ℕ × ℕ)) (m S target : ℕ),
-    Practical m → (∑ d ∈ m.divisors, d = S) →
-    checkPracAux m S cs target = true → Practical target := by
-  intro cs
-  induction cs with
-  | nil =>
-    intro m S target hm _ h
-    simp only [checkPracAux, beq_iff_eq] at h
-    exact h ▸ hm
-  | cons pe rest ih =>
-    rcases pe with ⟨p, e⟩
-    intro m S target hm hS h
-    simp only [checkPracAux, Bool.and_eq_true, Bool.not_eq_true', Nat.ble_eq] at h
-    rcases h with ⟨⟨⟨⟨⟨hpbd, hpf⟩, he1⟩, hmod⟩, hple⟩, hrest⟩
-    have hp : p.Prime := isPrimeFast_sound hpbd hpf
-    have hndvd : ¬ p ∣ m := fun hd => by simp [Nat.dvd_iff_mod_eq_zero.mp hd] at hmod
-    obtain ⟨hm', hS'⟩ := practical_mul_prime_pow hm hS hp hndvd hple (e := e)
-    exact ih (m * p ^ e) (S * geomSum p e) target hm' hS' hrest
+private lemma checkPracChain_sound : ∀ (L : List (ℕ × ℕ)) (m sig prev : ℕ),
+    Practical m →
+    sig = ∑ d ∈ m.divisors, d →
+    (∀ q : ℕ, q.Prime → q ∣ m → q ≤ prev) →
+    checkPracChain m sig prev L = true →
+    Practical (prodPE m L) := by
+  intro L
+  induction L with
+  | nil => intro m _ _ hm _ _ _; exact hm
+  | cons hd tl ih =>
+    rcases hd with ⟨p, e⟩
+    intro m sig prev hm hsig hprev h
+    simp only [checkPracChain, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨⟨⟨hgt, hpbd, he1, hple⟩, hpr⟩, hrest⟩
+    have hp : p.Prime := isPrimeB_sound p hpbd hpr
+    have hcop : Nat.Coprime m p := coprime_of_gt_all m prev p hp hprev hgt
+    have hm' : Practical (m * p ^ e) := practical_mul_prime_pow m p e hm hp hcop (by omega)
+    have hsig' : sig * geomSum p e = ∑ d ∈ (m * p ^ e).divisors, d := by
+      rw [sigma_mul_prime_pow m p e hm.1 hp hcop, hsig]
+    have hprev' : ∀ q : ℕ, q.Prime → q ∣ m * p ^ e → q ≤ p := by
+      intro q hq hdvd
+      rcases hq.dvd_mul.mp hdvd with hqm | hqpe
+      · exact le_of_lt (lt_of_le_of_lt (hprev q hq hqm) hgt)
+      · have hqp : q ∣ p := hq.dvd_of_dvd_pow hqpe
+        exact le_of_eq ((Nat.prime_dvd_prime_iff_eq hq hp).mp hqp)
+    exact ih (m * p ^ e) (sig * geomSum p e) p hm' hsig' hprev' hrest
 
-private lemma checkPrac_sound (target : ℕ) (cs : List (ℕ × ℕ))
-    (h : checkPrac target cs = true) : Practical target :=
-  checkPracAux_sound cs 1 1 target practical_one (by decide) h
+private def isPracCert (val : ℕ) (fs : List (ℕ × ℕ)) : Bool :=
+  decide (prodPE 1 fs = val) && checkPracChain 1 1 0 fs
 
-private def checkWitEntry (n : ℕ) : ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ) → Bool
-  | (x, y, cx, cxy) =>
-    Nat.ble 1 x && Nat.ble 1 y && (x + y == 2 * n) && Nat.ble (x + 1) 3480 &&
-    isPrimeFast (x - 1) && isPrimeFast (x + 1) &&
-    checkPrac x cx && checkPrac (x ^ 3 + y ^ 3) cxy
+private lemma isPracCert_sound (val : ℕ) (fs : List (ℕ × ℕ)) (h : isPracCert val fs = true) :
+    Practical val := by
+  simp only [isPracCert, Bool.and_eq_true, decide_eq_true_eq] at h
+  rw [← h.1]
+  apply checkPracChain_sound fs 1 1 0 practical_one (by simp)
+  · intro q hq hdvd; exact absurd hdvd hq.not_dvd_one
+  · exact h.2
 
-private lemma checkWitEntry_sound (n : ℕ) (w : ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
-    (h : checkWitEntry n w = true) : 0 < a n := by
-  rcases w with ⟨x, y, cx, cxy⟩
-  simp only [checkWitEntry, Bool.and_eq_true, Nat.ble_eq, beq_iff_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨hx1, hy1⟩, hsum⟩, hxbd⟩, hp1⟩, hp2⟩, hcx⟩, hcxy⟩
-  have hP : P n x y :=
-    ⟨hsum, hx1, hy1, isPrimeFast_sound (by omega) hp1, isPrimeFast_sound (by omega) hp2,
-     checkPrac_sound x cx hcx, checkPrac_sound (x ^ 3 + y ^ 3) cxy hcxy⟩
-  have hfin : ({t : ℕ × ℕ | P n t.1 t.2} : Set (ℕ × ℕ)).Finite := by
-    refine (Finset.finite_toSet (Finset.range (2 * n) ×ˢ Finset.range (2 * n))).subset ?_
-    rintro ⟨a, b⟩ ⟨hab, ha, hb, _⟩
-    simp only [Finset.coe_product, Finset.coe_range, Set.mem_prod, Set.mem_Iio]
-    exact ⟨by omega, by omega⟩
-  exact (Set.ncard_pos hfin).mpr ⟨(x, y), hP⟩
+private def checkFrom : ℕ → List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) → Bool
+  | _, [] => true
+  | n, (x, y, fx, fv) :: rest =>
+    decide (x + y = 2 * n ∧ 0 < x ∧ 0 < y ∧ x + 1 < 2025) &&
+      isPrimeB (x - 1) && isPrimeB (x + 1) &&
+      isPracCert x fx && isPracCert (x ^ 3 + y ^ 3) fv &&
+      checkFrom (n + 1) rest
 
-private def checkWitSpan (lo : ℕ) : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) → Bool
-  | [] => true
-  | w :: ws => checkWitEntry lo w && checkWitSpan (lo + 1) ws
+private lemma checkFrom_sound : ∀ (i : ℕ) (L : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))),
+    checkFrom i L = true →
+    ∀ n : ℕ, i ≤ n → n < i + L.length → 0 < a n := by
+  intro i L
+  induction L generalizing i with
+  | nil => intro _ n h1 h2; simp at h2; omega
+  | cons hd tl ih =>
+    rcases hd with ⟨x, y, fx, fv⟩
+    intro h n h1 h2
+    simp only [checkFrom, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨⟨⟨⟨⟨⟨hsum, hx0, hy0, hxbd⟩, hp1⟩, hp2⟩, hpx⟩, hpv⟩, hrest⟩
+    by_cases hni : n = i
+    · subst hni
+      have hPxy : P n x y := ⟨hsum, hx0, hy0, isPrimeB_sound _ (by omega) hp1,
+        isPrimeB_sound _ hxbd hp2, isPracCert_sound x fx hpx,
+        isPracCert_sound (x ^ 3 + y ^ 3) fv hpv⟩
+      have hfin : ({t : ℕ × ℕ | P n t.1 t.2}).Finite := by
+        apply (Finset.range (2 * n + 1) ×ˢ Finset.range (2 * n + 1)).finite_toSet.subset
+        intro t ht
+        simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_range]
+        have := ht.1
+        omega
+      exact (Set.ncard_pos hfin).mpr ⟨(x, y), hPxy⟩
+    · simp only [List.length_cons] at h2
+      exact ih (i + 1) hrest n (by omega) (by omega)
 
-private lemma checkWitSpan_sound (lo : ℕ) (ws : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)))
-    (h : checkWitSpan lo ws = true) :
-    ∀ n, lo ≤ n → n < lo + ws.length → 0 < a n := by
-  induction ws generalizing lo with
-  | nil => intro n h1 h2; simp at h2; omega
-  | cons w ws ih =>
-    intro n h1 h2
-    simp only [checkWitSpan, Bool.and_eq_true] at h
-    simp only [List.length_cons] at h2
-    by_cases hcur : n = lo
-    · subst hcur; exact checkWitEntry_sound n w h.1
-    · exact ih (lo + 1) h.2 n (by omega) (by omega)
-
-private def wits0 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+private def witnesses0 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
   (4, 2, [(2, 2)], [(2, 3), (3, 2)]),
   (4, 4, [(2, 2)], [(2, 7)]),
   (4, 6, [(2, 2)], [(2, 3), (5, 1), (7, 1)]),
@@ -376,14 +235,7 @@ private def wits0 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (12, 36, [(2, 2), (3, 1)], [(2, 8), (3, 3), (7, 1)]),
   (30, 20, [(2, 1), (3, 1), (5, 1)], [(2, 3), (5, 4), (7, 1)]),
   (4, 48, [(2, 2)], [(2, 6), (7, 1), (13, 1), (19, 1)]),
-  (18, 36, [(2, 1), (3, 2)], [(2, 3), (3, 8)])
-]
-
-private lemma wits0_ok : checkWitSpan 3 wits0 = true := by rfl
-
-private lemma wits0_len : wits0.length = 25 := by rfl
-
-private def wits1 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (18, 36, [(2, 1), (3, 2)], [(2, 3), (3, 8)]),
   (42, 14, [(2, 1), (3, 1), (7, 1)], [(2, 5), (7, 4)]),
   (18, 40, [(2, 1), (3, 2)], [(2, 3), (7, 1), (29, 1), (43, 1)]),
   (30, 30, [(2, 1), (3, 1), (5, 1)], [(2, 4), (3, 3), (5, 3)]),
@@ -408,14 +260,7 @@ private def wits1 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (42, 56, [(2, 1), (3, 1), (7, 1)], [(2, 3), (7, 4), (13, 1)]),
   (60, 40, [(2, 2), (3, 1), (5, 1)], [(2, 6), (5, 4), (7, 1)]),
   (42, 60, [(2, 1), (3, 1), (7, 1)], [(2, 3), (3, 3), (17, 1), (79, 1)]),
-  (72, 32, [(2, 3), (3, 2)], [(2, 9), (13, 1), (61, 1)])
-]
-
-private lemma wits1_ok : checkWitSpan 28 wits1 = true := by rfl
-
-private lemma wits1_len : wits1.length = 25 := by rfl
-
-private def wits2 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (72, 32, [(2, 3), (3, 2)], [(2, 9), (13, 1), (61, 1)]),
   (42, 64, [(2, 1), (3, 1), (7, 1)], [(2, 3), (13, 1), (53, 1), (61, 1)]),
   (72, 36, [(2, 3), (3, 2)], [(2, 6), (3, 8)]),
   (30, 80, [(2, 1), (3, 1), (5, 1)], [(2, 3), (5, 3), (7, 2), (11, 1)]),
@@ -440,14 +285,7 @@ private def wits2 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (30, 118, [(2, 1), (3, 1), (5, 1)], [(2, 4), (7, 1), (13, 1), (31, 1), (37, 1)]),
   (60, 90, [(2, 2), (3, 1), (5, 1)], [(2, 3), (3, 3), (5, 4), (7, 1)]),
   (72, 80, [(2, 3), (3, 2)], [(2, 9), (7, 1), (13, 1), (19, 1)]),
-  (42, 112, [(2, 1), (3, 1), (7, 1)], [(2, 3), (7, 5), (11, 1)])
-]
-
-private lemma wits2_ok : checkWitSpan 53 wits2 = true := by rfl
-
-private lemma wits2_len : wits2.length = 25 := by rfl
-
-private def wits3 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (42, 112, [(2, 1), (3, 1), (7, 1)], [(2, 3), (7, 5), (11, 1)]),
   (60, 96, [(2, 2), (3, 1), (5, 1)], [(2, 6), (3, 3), (7, 2), (13, 1)]),
   (150, 8, [(2, 1), (3, 1), (5, 2)], [(2, 3), (7, 2), (79, 1), (109, 1)]),
   (60, 100, [(2, 2), (3, 1), (5, 1)], [(2, 9), (5, 3), (19, 1)]),
@@ -472,14 +310,7 @@ private def wits3 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (18, 180, [(2, 1), (3, 2)], [(2, 3), (3, 6), (7, 1), (11, 1), (13, 1)]),
   (150, 50, [(2, 1), (3, 1), (5, 2)], [(2, 5), (5, 6), (7, 1)]),
   (108, 94, [(2, 2), (3, 3)], [(2, 3), (13, 1), (101, 1), (199, 1)]),
-  (72, 132, [(2, 3), (3, 2)], [(2, 6), (3, 3), (7, 1), (13, 1), (17, 1)])
-]
-
-private lemma wits3_ok : checkWitSpan 78 wits3 = true := by rfl
-
-private lemma wits3_len : wits3.length = 25 := by rfl
-
-private def wits4 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (72, 132, [(2, 3), (3, 2)], [(2, 6), (3, 3), (7, 1), (13, 1), (17, 1)]),
   (6, 200, [(2, 1), (3, 1)], [(2, 3), (7, 1), (19, 1), (73, 1), (103, 1)]),
   (192, 16, [(2, 6), (3, 1)], [(2, 12), (7, 1), (13, 1), (19, 1)]),
   (42, 168, [(2, 1), (3, 1), (7, 1)], [(2, 3), (3, 3), (5, 1), (7, 3), (13, 1)]),
@@ -504,14 +335,7 @@ private def wits4 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (60, 188, [(2, 2), (3, 1), (5, 1)], [(2, 7), (7, 1), (13, 1), (19, 1), (31, 1)]),
   (150, 100, [(2, 1), (3, 1), (5, 2)], [(2, 3), (5, 7), (7, 1)]),
   (42, 210, [(2, 1), (3, 1), (7, 1)], [(2, 4), (3, 5), (7, 4)]),
-  (4, 250, [(2, 2)], [(2, 3), (7, 1), (13, 3), (127, 1)])
-]
-
-private lemma wits4_ok : checkWitSpan 103 wits4 = true := by rfl
-
-private lemma wits4_len : wits4.length = 25 := by rfl
-
-private def wits5 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (4, 250, [(2, 2)], [(2, 3), (7, 1), (13, 3), (127, 1)]),
   (192, 64, [(2, 6), (3, 1)], [(2, 20), (7, 1)]),
   (192, 66, [(2, 6), (3, 1)], [(2, 3), (3, 3), (13, 1), (43, 1), (61, 1)]),
   (240, 20, [(2, 4), (3, 1), (5, 1)], [(2, 6), (5, 3), (7, 1), (13, 1), (19, 1)]),
@@ -536,14 +360,7 @@ private def wits5 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (18, 280, [(2, 1), (3, 2)], [(2, 3), (13, 2), (109, 1), (149, 1)]),
   (150, 150, [(2, 1), (3, 1), (5, 2)], [(2, 4), (3, 3), (5, 6)]),
   (180, 122, [(2, 2), (3, 2), (5, 1)], [(2, 3), (13, 1), (151, 1), (487, 1)]),
-  (228, 76, [(2, 2), (3, 1), (19, 1)], [(2, 8), (7, 1), (19, 3)])
-]
-
-private lemma wits5_ok : checkWitSpan 128 wits5 = true := by rfl
-
-private lemma wits5_len : wits5.length = 25 := by rfl
-
-private def wits6 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (228, 76, [(2, 2), (3, 1), (19, 1)], [(2, 8), (7, 1), (19, 3)]),
   (30, 276, [(2, 1), (3, 1), (5, 1)], [(2, 3), (3, 5), (7, 2), (13, 1), (17, 1)]),
   (198, 110, [(2, 1), (3, 2), (11, 1)], [(2, 4), (7, 1), (11, 3), (61, 1)]),
   (270, 40, [(2, 1), (3, 3), (5, 1)], [(2, 3), (5, 3), (7, 2), (13, 1), (31, 1)]),
@@ -568,14 +385,7 @@ private def wits6 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (192, 156, [(2, 6), (3, 1)], [(2, 6), (3, 3), (7, 1), (29, 1), (31, 1)]),
   (150, 200, [(2, 1), (3, 1), (5, 2)], [(2, 3), (5, 6), (7, 1), (13, 1)]),
   (60, 292, [(2, 2), (3, 1), (5, 1)], [(2, 9), (7, 3), (11, 1), (13, 1)]),
-  (150, 204, [(2, 1), (3, 1), (5, 2)], [(2, 3), (3, 3), (7, 2), (19, 1), (59, 1)])
-]
-
-private lemma wits6_ok : checkWitSpan 153 wits6 = true := by rfl
-
-private lemma wits6_len : wits6.length = 25 := by rfl
-
-private def wits7 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (150, 204, [(2, 1), (3, 1), (5, 2)], [(2, 3), (3, 3), (7, 2), (19, 1), (59, 1)]),
   (4, 352, [(2, 2)], [(2, 6), (13, 1), (19, 1), (31, 1), (89, 1)]),
   (198, 160, [(2, 1), (3, 2), (11, 1)], [(2, 3), (7, 2), (13, 2), (179, 1)]),
   (180, 180, [(2, 2), (3, 2), (5, 1)], [(2, 7), (3, 6), (5, 3)]),
@@ -600,14 +410,7 @@ private def wits7 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (12, 386, [(2, 2), (3, 1)], [(2, 3), (7, 1), (13, 1), (199, 1), (397, 1)]),
   (240, 160, [(2, 4), (3, 1), (5, 1)], [(2, 12), (5, 4), (7, 1)]),
   (18, 384, [(2, 1), (3, 2)], [(2, 3), (3, 3), (7, 1), (13, 1), (43, 1), (67, 1)]),
-  (72, 332, [(2, 3), (3, 2)], [(2, 6), (7, 1), (19, 1), (43, 1), (101, 1)])
-]
-
-private lemma wits7_ok : checkWitSpan 178 wits7 = true := by rfl
-
-private lemma wits7_len : wits7.length = 25 := by rfl
-
-private def wits8 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (72, 332, [(2, 3), (3, 2)], [(2, 6), (7, 1), (19, 1), (43, 1), (101, 1)]),
   (348, 58, [(2, 2), (3, 1), (29, 1)], [(2, 3), (7, 1), (29, 3), (31, 1)]),
   (312, 96, [(2, 3), (3, 1), (13, 1)], [(2, 9), (3, 3), (7, 1), (17, 1), (19, 1)]),
   (192, 218, [(2, 6), (3, 1)], [(2, 3), (5, 1), (7, 3), (31, 1), (41, 1)]),
@@ -632,14 +435,7 @@ private def wits8 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (192, 256, [(2, 6), (3, 1)], [(2, 18), (7, 1), (13, 1)]),
   (150, 300, [(2, 1), (3, 1), (5, 2)], [(2, 3), (3, 5), (5, 6)]),
   (180, 272, [(2, 2), (3, 2), (5, 1)], [(2, 6), (37, 1), (97, 1), (113, 1)]),
-  (150, 304, [(2, 1), (3, 1), (5, 2)], [(2, 3), (13, 1), (31, 1), (43, 1), (227, 1)])
-]
-
-private lemma wits8_ok : checkWitSpan 203 wits8 = true := by rfl
-
-private lemma wits8_len : wits8.length = 25 := by rfl
-
-private def wits9 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (150, 304, [(2, 1), (3, 1), (5, 2)], [(2, 3), (13, 1), (31, 1), (43, 1), (227, 1)]),
   (228, 228, [(2, 2), (3, 1), (19, 1)], [(2, 7), (3, 3), (19, 3)]),
   (18, 440, [(2, 1), (3, 2)], [(2, 3), (7, 2), (13, 1), (73, 1), (229, 1)]),
   (30, 430, [(2, 1), (3, 1), (5, 1)], [(2, 4), (5, 3), (7, 1), (13, 1), (19, 1), (23, 1)]),
@@ -664,14 +460,7 @@ private def wits9 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) 
   (6, 492, [(2, 1), (3, 1)], [(2, 3), (3, 3), (7, 1), (13, 1), (73, 1), (83, 1)]),
   (270, 230, [(2, 1), (3, 3), (5, 1)], [(2, 4), (5, 5), (7, 2), (13, 1)]),
   (192, 310, [(2, 6), (3, 1)], [(2, 3), (7, 1), (43, 1), (61, 1), (251, 1)]),
-  (420, 84, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 7), (3, 5), (7, 4)])
-]
-
-private lemma wits9_ok : checkWitSpan 228 wits9 = true := by rfl
-
-private lemma wits9_len : wits9.length = 25 := by rfl
-
-private def wits10 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (420, 84, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 7), (3, 5), (7, 4)]),
   (462, 44, [(2, 1), (3, 1), (7, 1), (11, 1)], [(2, 3), (11, 3), (13, 1), (23, 1), (31, 1)]),
   (42, 466, [(2, 1), (3, 1), (7, 1)], [(2, 4), (19, 1), (43, 1), (61, 1), (127, 1)]),
   (180, 330, [(2, 2), (3, 2), (5, 1)], [(2, 3), (3, 3), (5, 3), (7, 1), (13, 1), (17, 1)]),
@@ -696,14 +485,7 @@ private def wits10 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (4, 544, [(2, 2)], [(2, 6), (7, 1), (43, 1), (61, 1), (137, 1)]),
   (150, 400, [(2, 1), (3, 1), (5, 2)], [(2, 3), (5, 6), (7, 2), (11, 1)]),
   (192, 360, [(2, 6), (3, 1)], [(2, 9), (3, 3), (13, 2), (23, 1)]),
-  (6, 548, [(2, 1), (3, 1)], [(2, 3), (7, 1), (103, 2), (277, 1)])
-]
-
-private lemma wits10_ok : checkWitSpan 253 wits10 = true := by rfl
-
-private lemma wits10_len : wits10.length = 25 := by rfl
-
-private def wits11 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (6, 548, [(2, 1), (3, 1)], [(2, 3), (7, 1), (103, 2), (277, 1)]),
   (4, 552, [(2, 2)], [(2, 6), (7, 1), (37, 1), (73, 1), (139, 1)]),
   (72, 486, [(2, 3), (3, 2)], [(2, 3), (3, 6), (7, 2), (13, 1), (31, 1)]),
   (420, 140, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 8), (5, 3), (7, 4)]),
@@ -728,14 +510,7 @@ private def wits11 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (312, 286, [(2, 3), (3, 1), (13, 1)], [(2, 3), (7, 1), (13, 3), (19, 1), (23, 1)]),
   (30, 570, [(2, 1), (3, 1), (5, 1)], [(2, 5), (3, 3), (5, 4), (7, 3)]),
   (12, 590, [(2, 2), (3, 1)], [(2, 3), (7, 1), (19, 1), (43, 1), (67, 2)]),
-  (4, 600, [(2, 2)], [(2, 6), (7, 1), (31, 1), (103, 1), (151, 1)])
-]
-
-private lemma wits11_ok : checkWitSpan 278 wits11 = true := by rfl
-
-private lemma wits11_len : wits11.length = 25 := by rfl
-
-private def wits12 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (4, 600, [(2, 2)], [(2, 6), (7, 1), (31, 1), (103, 1), (151, 1)]),
   (108, 498, [(2, 2), (3, 3)], [(2, 3), (3, 3), (7, 1), (19, 1), (43, 1), (101, 1)]),
   (228, 380, [(2, 2), (3, 1), (19, 1)], [(2, 9), (19, 4)]),
   (72, 538, [(2, 3), (3, 2)], [(2, 3), (5, 1), (7, 1), (13, 1), (19, 1), (37, 1), (61, 1)]),
@@ -760,14 +535,7 @@ private def wits12 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (432, 216, [(2, 4), (3, 3)], [(2, 9), (3, 11)]),
   (600, 50, [(2, 3), (3, 1), (5, 2)], [(2, 3), (5, 6), (7, 1), (13, 1), (19, 1)]),
   (18, 634, [(2, 1), (3, 2)], [(2, 4), (19, 1), (37, 1), (139, 1), (163, 1)]),
-  (60, 594, [(2, 2), (3, 1), (5, 1)], [(2, 3), (3, 3), (7, 1), (19, 1), (67, 1), (109, 1)])
-]
-
-private lemma wits12_ok : checkWitSpan 303 wits12 = true := by rfl
-
-private lemma wits12_len : wits12.length = 25 := by rfl
-
-private def wits13 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (60, 594, [(2, 2), (3, 1), (5, 1)], [(2, 3), (3, 3), (7, 1), (19, 1), (67, 1), (109, 1)]),
   (30, 626, [(2, 1), (3, 1), (5, 1)], [(2, 6), (7, 1), (19, 2), (37, 1), (41, 1)]),
   (42, 616, [(2, 1), (3, 1), (7, 1)], [(2, 3), (7, 5), (37, 1), (47, 1)]),
   (180, 480, [(2, 2), (3, 2), (5, 1)], [(2, 6), (3, 3), (5, 3), (7, 2), (11, 1)]),
@@ -792,14 +560,7 @@ private def wits13 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (108, 590, [(2, 2), (3, 3)], [(2, 3), (7, 1), (97, 1), (109, 1), (349, 1)]),
   (420, 280, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (5, 4), (7, 4)]),
   (270, 432, [(2, 1), (3, 3), (5, 1)], [(2, 3), (3, 9), (7, 2), (13, 1)]),
-  (192, 512, [(2, 6), (3, 1)], [(2, 18), (7, 2), (11, 1)])
-]
-
-private lemma wits13_ok : checkWitSpan 328 wits13 = true := by rfl
-
-private lemma wits13_len : wits13.length = 25 := by rfl
-
-private def wits14 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (192, 512, [(2, 6), (3, 1)], [(2, 18), (7, 2), (11, 1)]),
   (180, 526, [(2, 2), (3, 2), (5, 1)], [(2, 3), (7, 1), (13, 1), (19, 1), (31, 1), (353, 1)]),
   (72, 636, [(2, 3), (3, 2)], [(2, 6), (3, 3), (7, 1), (19, 2), (59, 1)]),
   (420, 290, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 3), (5, 3), (19, 1), (71, 1), (73, 1)]),
@@ -824,14 +585,7 @@ private def wits14 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (198, 550, [(2, 1), (3, 2), (11, 1)], [(2, 4), (11, 3), (13, 1), (17, 1), (37, 1)]),
   (150, 600, [(2, 1), (3, 1), (5, 2)], [(2, 3), (3, 3), (5, 7), (13, 1)]),
   (228, 524, [(2, 2), (3, 1), (19, 1)], [(2, 8), (7, 1), (43, 2), (47, 1)]),
-  (348, 406, [(2, 2), (3, 1), (29, 1)], [(2, 3), (13, 1), (29, 3), (43, 1)])
-]
-
-private lemma wits14_ok : checkWitSpan 353 wits14 = true := by rfl
-
-private lemma wits14_len : wits14.length = 25 := by rfl
-
-private def wits15 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (348, 406, [(2, 2), (3, 1), (29, 1)], [(2, 3), (13, 1), (29, 3), (43, 1)]),
   (420, 336, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (3, 6), (7, 4)]),
   (18, 740, [(2, 1), (3, 2)], [(2, 3), (7, 1), (61, 1), (313, 1), (379, 1)]),
   (570, 190, [(2, 1), (3, 1), (5, 1), (19, 1)], [(2, 5), (5, 3), (7, 1), (19, 3)]),
@@ -856,14 +610,7 @@ private def wits15 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (228, 570, [(2, 2), (3, 1), (19, 1)], [(2, 3), (3, 3), (7, 1), (19, 4)]),
   (600, 200, [(2, 3), (3, 1), (5, 2)], [(2, 11), (5, 6), (7, 1)]),
   (108, 694, [(2, 2), (3, 3)], [(2, 3), (7, 1), (67, 1), (223, 1), (401, 1)]),
-  (348, 456, [(2, 2), (3, 1), (29, 1)], [(2, 6), (3, 3), (7, 1), (13, 2), (67, 1)])
-]
-
-private lemma wits15_ok : checkWitSpan 378 wits15 = true := by rfl
-
-private lemma wits15_len : wits15.length = 25 := by rfl
-
-private def wits16 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (348, 456, [(2, 2), (3, 1), (29, 1)], [(2, 6), (3, 3), (7, 1), (13, 2), (67, 1)]),
   (4, 802, [(2, 2)], [(2, 3), (13, 1), (31, 1), (43, 1), (61, 2)]),
   (18, 790, [(2, 1), (3, 2)], [(2, 5), (7, 1), (19, 1), (31, 1), (37, 1), (101, 1)]),
   (270, 540, [(2, 1), (3, 3), (5, 1)], [(2, 3), (3, 11), (5, 3)]),
@@ -888,14 +635,7 @@ private def wits16 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (192, 656, [(2, 6), (3, 1)], [(2, 12), (31, 1), (43, 1), (53, 1)]),
   (270, 580, [(2, 1), (3, 3), (5, 1)], [(2, 3), (5, 4), (7, 1), (17, 1), (19, 2)]),
   (4, 848, [(2, 2)], [(2, 6), (3, 2), (13, 1), (31, 1), (37, 1), (71, 1)]),
-  (420, 434, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 3), (7, 5), (19, 1), (61, 1)])
-]
-
-private lemma wits16_ok : checkWitSpan 403 wits16 = true := by rfl
-
-private lemma wits16_len : wits16.length = 25 := by rfl
-
-private def wits17 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (420, 434, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 3), (7, 5), (19, 1), (61, 1)]),
   (180, 676, [(2, 2), (3, 2), (5, 1)], [(2, 7), (7, 3), (67, 1), (107, 1)]),
   (312, 546, [(2, 3), (3, 1), (13, 1)], [(2, 3), (3, 3), (11, 1), (13, 3), (37, 1)]),
   (180, 680, [(2, 2), (3, 2), (5, 1)], [(2, 6), (5, 3), (7, 2), (19, 1), (43, 1)]),
@@ -920,14 +660,7 @@ private def wits17 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (270, 628, [(2, 1), (3, 3), (5, 1)], [(2, 3), (7, 4), (31, 1), (449, 1)]),
   (600, 300, [(2, 3), (3, 1), (5, 2)], [(2, 6), (3, 5), (5, 6)]),
   (198, 704, [(2, 1), (3, 2), (11, 1)], [(2, 3), (11, 3), (19, 1), (41, 1), (43, 1)]),
-  (6, 898, [(2, 1), (3, 1)], [(2, 5), (7, 2), (61, 1), (67, 1), (113, 1)])
-]
-
-private lemma wits17_ok : checkWitSpan 428 wits17 = true := by rfl
-
-private lemma wits17_len : wits17.length = 25 := by rfl
-
-private def wits18 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (6, 898, [(2, 1), (3, 1)], [(2, 5), (7, 2), (61, 1), (67, 1), (113, 1)]),
   (6, 900, [(2, 1), (3, 1)], [(2, 3), (3, 3), (7, 1), (31, 1), (103, 1), (151, 1)]),
   (108, 800, [(2, 2), (3, 3)], [(2, 6), (7, 3), (103, 1), (227, 1)]),
   (420, 490, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 3), (5, 3), (7, 3), (13, 1), (43, 1)]),
@@ -952,14 +685,7 @@ private def wits18 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (18, 930, [(2, 1), (3, 2)], [(2, 4), (3, 3), (7, 2), (13, 1), (37, 1), (79, 1)]),
   (570, 380, [(2, 1), (3, 1), (5, 1), (19, 1)], [(2, 3), (5, 4), (7, 1), (19, 3)]),
   (72, 880, [(2, 3), (3, 2)], [(2, 9), (7, 1), (17, 1), (19, 2), (31, 1)]),
-  (30, 924, [(2, 1), (3, 1), (5, 1)], [(2, 3), (3, 5), (13, 1), (19, 1), (31, 1), (53, 1)])
-]
-
-private lemma wits18_ok : checkWitSpan 453 wits18 = true := by rfl
-
-private lemma wits18_len : wits18.length = 25 := by rfl
-
-private def wits19 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (30, 924, [(2, 1), (3, 1), (5, 1)], [(2, 3), (3, 5), (13, 1), (19, 1), (31, 1), (53, 1)]),
   (420, 536, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (13, 1), (31, 1), (37, 1), (239, 1)]),
   (72, 886, [(2, 3), (3, 2)], [(2, 3), (13, 1), (61, 1), (229, 1), (479, 1)]),
   (240, 720, [(2, 4), (3, 1), (5, 1)], [(2, 14), (3, 3), (5, 3), (7, 1)]),
@@ -983,15 +709,11 @@ private def wits19 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (12, 984, [(2, 2), (3, 1)], [(2, 6), (3, 3), (7, 1), (13, 1), (73, 1), (83, 1)]),
   (522, 476, [(2, 1), (3, 2), (29, 1)], [(2, 3), (13, 1), (61, 1), (79, 1), (499, 1)]),
   (600, 400, [(2, 3), (3, 1), (5, 2)], [(2, 9), (5, 7), (7, 1)]),
-  (6, 996, [(2, 1), (3, 1)], [(2, 3), (3, 3), (7, 2), (13, 1), (43, 1), (167, 1)]),
-  (18, 986, [(2, 1), (3, 2)], [(2, 4), (7, 1), (13, 1), (43, 1), (61, 1), (251, 1)])
+  (6, 996, [(2, 1), (3, 1)], [(2, 3), (3, 3), (7, 2), (13, 1), (43, 1), (167, 1)])
 ]
 
-private lemma wits19_ok : checkWitSpan 478 wits19 = true := by rfl
-
-private lemma wits19_len : wits19.length = 25 := by rfl
-
-private def wits20 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+private def witnesses1 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (18, 986, [(2, 1), (3, 2)], [(2, 4), (7, 1), (13, 1), (43, 1), (61, 1), (251, 1)]),
   (108, 898, [(2, 2), (3, 3)], [(2, 3), (7, 2), (13, 1), (283, 1), (503, 1)]),
   (462, 546, [(2, 1), (3, 1), (7, 1), (11, 1)], [(2, 6), (3, 5), (7, 5)]),
   (180, 830, [(2, 2), (3, 2), (5, 1)], [(2, 3), (5, 3), (7, 1), (19, 1), (43, 1), (101, 1)]),
@@ -1016,14 +738,7 @@ private def wits20 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (180, 868, [(2, 2), (3, 2), (5, 1)], [(2, 7), (19, 2), (109, 1), (131, 1)]),
   (420, 630, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 3), (3, 3), (5, 4), (7, 4)]),
   (858, 194, [(2, 1), (3, 1), (11, 1), (13, 1)], [(2, 4), (7, 1), (109, 1), (199, 1), (263, 1)]),
-  (1020, 34, [(2, 2), (3, 1), (5, 1), (17, 1)], [(2, 3), (13, 1), (17, 3), (31, 1), (67, 1)])
-]
-
-private lemma wits20_ok : checkWitSpan 503 wits20 = true := by rfl
-
-private lemma wits20_len : wits20.length = 25 := by rfl
-
-private def wits21 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (1020, 34, [(2, 2), (3, 1), (5, 1), (17, 1)], [(2, 3), (13, 1), (17, 3), (31, 1), (67, 1)]),
   (180, 876, [(2, 2), (3, 2), (5, 1)], [(2, 9), (3, 3), (7, 3), (11, 1), (13, 1)]),
   (30, 1028, [(2, 1), (3, 1), (5, 1)], [(2, 3), (7, 2), (13, 2), (23, 2), (31, 1)]),
   (240, 820, [(2, 4), (3, 1), (5, 1)], [(2, 6), (5, 3), (31, 1), (43, 1), (53, 1)]),
@@ -1048,14 +763,7 @@ private def wits21 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (348, 750, [(2, 2), (3, 1), (29, 1)], [(2, 3), (3, 5), (7, 1), (13, 1), (43, 1), (61, 1)]),
   (660, 440, [(2, 2), (3, 1), (5, 1), (11, 1)], [(2, 6), (5, 4), (7, 1), (11, 3)]),
   (522, 580, [(2, 1), (3, 2), (29, 1)], [(2, 3), (7, 1), (13, 1), (19, 1), (29, 3)]),
-  (72, 1032, [(2, 3), (3, 2)], [(2, 10), (3, 3), (7, 1), (13, 1), (19, 1), (23, 1)])
-]
-
-private lemma wits21_ok : checkWitSpan 528 wits21 = true := by rfl
-
-private lemma wits21_len : wits21.length = 25 := by rfl
-
-private def wits22 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (72, 1032, [(2, 3), (3, 2)], [(2, 10), (3, 3), (7, 1), (13, 1), (19, 1), (23, 1)]),
   (1050, 56, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 3), (7, 5), (79, 1), (109, 1)]),
   (12, 1096, [(2, 2), (3, 1)], [(2, 6), (7, 1), (103, 2), (277, 1)]),
   (420, 690, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 3), (3, 3), (5, 3), (13, 1), (31, 1), (37, 1)]),
@@ -1080,14 +788,7 @@ private def wits22 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (420, 728, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (7, 4), (41, 1), (73, 1)]),
   (600, 550, [(2, 3), (3, 1), (5, 2)], [(2, 3), (5, 6), (7, 1), (19, 1), (23, 1)]),
   (192, 960, [(2, 6), (3, 1)], [(2, 19), (3, 5), (7, 1)]),
-  (60, 1094, [(2, 2), (3, 1), (5, 1)], [(2, 3), (13, 1), (139, 1), (157, 1), (577, 1)])
-]
-
-private lemma wits22_ok : checkWitSpan 553 wits22 = true := by rfl
-
-private lemma wits22_len : wits22.length = 25 := by rfl
-
-private def wits23 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (60, 1094, [(2, 2), (3, 1), (5, 1)], [(2, 3), (13, 1), (139, 1), (157, 1), (577, 1)]),
   (1020, 136, [(2, 2), (3, 1), (5, 1), (17, 1)], [(2, 6), (17, 4), (199, 1)]),
   (4, 1154, [(2, 2)], [(2, 3), (3, 2), (7, 2), (37, 1), (61, 1), (193, 1)]),
   (348, 812, [(2, 2), (3, 1), (29, 1)], [(2, 7), (5, 1), (29, 3), (37, 1)]),
@@ -1112,14 +813,7 @@ private def wits23 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (12, 1186, [(2, 2), (3, 1)], [(2, 3), (13, 1), (61, 1), (439, 1), (599, 1)]),
   (600, 600, [(2, 3), (3, 1), (5, 2)], [(2, 10), (3, 3), (5, 6)]),
   (72, 1130, [(2, 3), (3, 2)], [(2, 3), (7, 1), (19, 1), (37, 1), (61, 1), (601, 1)]),
-  (420, 784, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (7, 3), (19, 1), (31, 1), (43, 1)])
-]
-
-private lemma wits23_ok : checkWitSpan 578 wits23 = true := by rfl
-
-private lemma wits23_len : wits23.length = 25 := by rfl
-
-private def wits24 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (420, 784, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (7, 3), (19, 1), (31, 1), (43, 1)]),
   (312, 894, [(2, 3), (3, 1), (13, 1)], [(2, 3), (3, 5), (7, 1), (19, 1), (43, 1), (67, 1)]),
   (150, 1058, [(2, 1), (3, 1), (5, 2)], [(2, 5), (7, 1), (13, 1), (37, 1), (73, 1), (151, 1)]),
   (240, 970, [(2, 4), (3, 1), (5, 1)], [(2, 3), (5, 3), (11, 2), (13, 1), (19, 1), (31, 1)]),
@@ -1144,14 +838,7 @@ private def wits24 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (312, 936, [(2, 3), (3, 1), (13, 1)], [(2, 11), (3, 3), (7, 1), (13, 3)]),
   (150, 1100, [(2, 1), (3, 1), (5, 2)], [(2, 3), (5, 8), (7, 1), (61, 1)]),
   (108, 1144, [(2, 2), (3, 3)], [(2, 6), (19, 1), (31, 1), (127, 1), (313, 1)]),
-  (660, 594, [(2, 2), (3, 1), (5, 1), (11, 1)], [(2, 3), (3, 3), (7, 1), (11, 3), (13, 1), (19, 1)])
-]
-
-private lemma wits24_ok : checkWitSpan 603 wits24 = true := by rfl
-
-private lemma wits24_len : wits24.length = 25 := by rfl
-
-private def wits25 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (660, 594, [(2, 2), (3, 1), (5, 1), (11, 1)], [(2, 3), (3, 3), (7, 1), (11, 3), (13, 1), (19, 1)]),
   (6, 1250, [(2, 1), (3, 1)], [(2, 5), (7, 1), (19, 1), (37, 1), (79, 1), (157, 1)]),
   (600, 658, [(2, 3), (3, 1), (5, 2)], [(2, 3), (13, 2), (17, 1), (19, 1), (31, 1), (37, 1)]),
   (420, 840, [(2, 2), (3, 1), (5, 1), (7, 1)], [(2, 6), (3, 5), (5, 3), (7, 3)]),
@@ -1176,14 +863,7 @@ private def wits25 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (660, 638, [(2, 2), (3, 1), (5, 1), (11, 1)], [(2, 3), (11, 3), (13, 1), (59, 1), (67, 1)]),
   (1050, 250, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 4), (5, 6), (13, 1), (19, 2)]),
   (462, 840, [(2, 1), (3, 1), (7, 1), (11, 1)], [(2, 3), (3, 3), (7, 4), (31, 1), (43, 1)]),
-  (30, 1274, [(2, 1), (3, 1), (5, 1)], [(2, 5), (61, 1), (67, 1), (97, 1), (163, 1)])
-]
-
-private lemma wits25_ok : checkWitSpan 628 wits25 = true := by rfl
-
-private lemma wits25_len : wits25.length = 25 := by rfl
-
-private def wits26 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (30, 1274, [(2, 1), (3, 1), (5, 1)], [(2, 5), (61, 1), (67, 1), (97, 1), (163, 1)]),
   (192, 1114, [(2, 6), (3, 1)], [(2, 3), (7, 1), (13, 1), (37, 1), (79, 1), (653, 1)]),
   (348, 960, [(2, 2), (3, 1), (29, 1)], [(2, 6), (3, 3), (7, 1), (19, 1), (37, 1), (109, 1)]),
   (60, 1250, [(2, 2), (3, 1), (5, 1)], [(2, 3), (5, 3), (13, 1), (31, 1), (37, 1), (131, 1)]),
@@ -1208,14 +888,7 @@ private def wits26 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (228, 1120, [(2, 2), (3, 1), (19, 1)], [(2, 6), (13, 1), (31, 1), (163, 1), (337, 1)]),
   (180, 1170, [(2, 2), (3, 2), (5, 1)], [(2, 3), (3, 8), (5, 4), (7, 2)]),
   (1092, 260, [(2, 2), (3, 1), (7, 1), (13, 1)], [(2, 7), (13, 4), (19, 2)]),
-  (4, 1350, [(2, 2)], [(2, 3), (7, 2), (73, 1), (127, 1), (677, 1)])
-]
-
-private lemma wits26_ok : checkWitSpan 653 wits26 = true := by rfl
-
-private lemma wits26_len : wits26.length = 25 := by rfl
-
-private def wits27 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (4, 1350, [(2, 2)], [(2, 3), (7, 2), (73, 1), (127, 1), (677, 1)]),
   (192, 1164, [(2, 6), (3, 1)], [(2, 6), (3, 3), (7, 1), (19, 1), (61, 1), (113, 1)]),
   (1050, 308, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 3), (7, 6), (13, 1), (97, 1)]),
   (1020, 340, [(2, 2), (3, 1), (5, 1), (17, 1)], [(2, 8), (5, 3), (7, 1), (17, 3)]),
@@ -1240,14 +913,7 @@ private def wits27 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (30, 1368, [(2, 1), (3, 1), (5, 1)], [(2, 3), (3, 3), (7, 1), (13, 2), (43, 1), (233, 1)]),
   (1050, 350, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 5), (5, 6), (7, 4)]),
   (4, 1398, [(2, 2)], [(2, 3), (7, 2), (61, 1), (163, 1), (701, 1)]),
-  (312, 1092, [(2, 3), (3, 1), (13, 1)], [(2, 6), (3, 6), (13, 4)])
-]
-
-private lemma wits27_ok : checkWitSpan 678 wits27 = true := by rfl
-
-private lemma wits27_len : wits27.length = 25 := by rfl
-
-private def wits28 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (312, 1092, [(2, 3), (3, 1), (13, 1)], [(2, 6), (3, 6), (13, 4)]),
   (12, 1394, [(2, 2), (3, 1)], [(2, 3), (7, 1), (13, 1), (19, 1), (37, 1), (67, 1), (79, 1)]),
   (240, 1168, [(2, 4), (3, 1), (5, 1)], [(2, 15), (7, 3), (11, 1), (13, 1)]),
   (270, 1140, [(2, 1), (3, 3), (5, 1)], [(2, 3), (3, 3), (5, 3), (7, 1), (13, 2), (47, 1)]),
@@ -1272,14 +938,7 @@ private def wits28 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (12, 1436, [(2, 2), (3, 1)], [(2, 7), (7, 1), (19, 1), (31, 2), (181, 1)]),
   (30, 1420, [(2, 1), (3, 1), (5, 1)], [(2, 3), (5, 4), (7, 2), (13, 1), (29, 1), (31, 1)]),
   (462, 990, [(2, 1), (3, 1), (7, 1), (11, 1)], [(2, 4), (3, 3), (11, 4), (13, 2)]),
-  (192, 1262, [(2, 6), (3, 1)], [(2, 3), (7, 1), (13, 1), (37, 1), (103, 1), (727, 1)])
-]
-
-private lemma wits28_ok : checkWitSpan 703 wits28 = true := by rfl
-
-private lemma wits28_len : wits28.length = 25 := by rfl
-
-private def wits29 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (192, 1262, [(2, 6), (3, 1)], [(2, 3), (7, 1), (13, 1), (37, 1), (103, 1), (727, 1)]),
   (1092, 364, [(2, 2), (3, 1), (7, 1), (13, 1)], [(2, 8), (7, 4), (13, 3)]),
   (810, 648, [(2, 1), (3, 4), (5, 1)], [(2, 3), (3, 15), (7, 1)]),
   (570, 890, [(2, 1), (3, 1), (5, 1), (19, 1)], [(2, 4), (5, 3), (7, 1), (13, 1), (67, 1), (73, 1)]),
@@ -1304,14 +963,7 @@ private def wits29 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (462, 1036, [(2, 1), (3, 1), (7, 1), (11, 1)], [(2, 3), (7, 4), (19, 1), (31, 1), (107, 1)]),
   (600, 900, [(2, 3), (3, 1), (5, 2)], [(2, 6), (3, 3), (5, 7), (7, 1)]),
   (4, 1498, [(2, 2)], [(2, 3), (13, 1), (193, 1), (223, 1), (751, 1)]),
-  (1320, 184, [(2, 3), (3, 1), (5, 1), (11, 1)], [(2, 11), (13, 1), (19, 1), (47, 1), (97, 1)])
-]
-
-private lemma wits29_ok : checkWitSpan 728 wits29 = true := by rfl
-
-private lemma wits29_len : wits29.length = 25 := by rfl
-
-private def wits30 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (1320, 184, [(2, 3), (3, 1), (5, 1), (11, 1)], [(2, 11), (13, 1), (19, 1), (47, 1), (97, 1)]),
   (30, 1476, [(2, 1), (3, 1), (5, 1)], [(2, 3), (3, 3), (7, 1), (37, 1), (229, 1), (251, 1)]),
   (522, 986, [(2, 1), (3, 2), (29, 1)], [(2, 4), (7, 1), (13, 1), (29, 3), (31, 1)]),
   (198, 1312, [(2, 1), (3, 2), (11, 1)], [(2, 3), (5, 1), (7, 2), (13, 1), (19, 1), (31, 1), (151, 1)]),
@@ -1336,14 +988,7 @@ private def wits30 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (198, 1350, [(2, 1), (3, 2), (11, 1)], [(2, 4), (3, 6), (7, 1), (19, 1), (37, 1), (43, 1)]),
   (570, 980, [(2, 1), (3, 1), (5, 1), (19, 1)], [(2, 3), (5, 4), (13, 2), (31, 1), (43, 1)]),
   (30, 1522, [(2, 1), (3, 1), (5, 1)], [(2, 6), (7, 1), (13, 1), (79, 2), (97, 1)]),
-  (882, 672, [(2, 1), (3, 2), (7, 2)], [(2, 3), (3, 3), (7, 3), (19, 2), (37, 1)])
-]
-
-private lemma wits30_ok : checkWitSpan 753 wits30 = true := by rfl
-
-private lemma wits30_len : wits30.length = 25 := by rfl
-
-private def wits31 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (882, 672, [(2, 1), (3, 2), (7, 2)], [(2, 3), (3, 3), (7, 3), (19, 2), (37, 1)]),
   (18, 1538, [(2, 1), (3, 2)], [(2, 4), (7, 2), (79, 1), (151, 1), (389, 1)]),
   (570, 988, [(2, 1), (3, 1), (5, 1), (19, 1)], [(2, 3), (7, 1), (19, 3), (41, 1), (73, 1)]),
   (312, 1248, [(2, 3), (3, 1), (13, 1)], [(2, 9), (3, 3), (5, 1), (13, 4)]),
@@ -1368,14 +1013,7 @@ private def wits31 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (60, 1538, [(2, 2), (3, 1), (5, 1)], [(2, 3), (7, 1), (17, 1), (31, 1), (43, 1), (47, 1), (61, 1)]),
   (240, 1360, [(2, 4), (3, 1), (5, 1)], [(2, 14), (5, 4), (13, 1), (19, 1)]),
   (18, 1584, [(2, 1), (3, 2)], [(2, 3), (3, 6), (13, 1), (19, 1), (31, 1), (89, 1)]),
-  (198, 1406, [(2, 1), (3, 2), (11, 1)], [(2, 4), (7, 1), (229, 1), (271, 1), (401, 1)])
-]
-
-private lemma wits31_ok : checkWitSpan 778 wits31 = true := by rfl
-
-private lemma wits31_len : wits31.length = 25 := by rfl
-
-private def wits32 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (198, 1406, [(2, 1), (3, 2), (11, 1)], [(2, 4), (7, 1), (229, 1), (271, 1), (401, 1)]),
   (1320, 286, [(2, 3), (3, 1), (5, 1), (11, 1)], [(2, 3), (7, 2), (11, 3), (61, 1), (73, 1)]),
   (72, 1536, [(2, 3), (3, 2)], [(2, 9), (3, 3), (7, 1), (13, 1), (43, 1), (67, 1)]),
   (1050, 560, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 3), (5, 3), (7, 3), (13, 2), (23, 1)]),
@@ -1400,14 +1038,7 @@ private def wits32 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (270, 1378, [(2, 1), (3, 3), (5, 1)], [(2, 6), (7, 1), (19, 1), (31, 1), (97, 1), (103, 1)]),
   (660, 990, [(2, 2), (3, 1), (5, 1), (11, 1)], [(2, 3), (3, 3), (5, 4), (7, 1), (11, 3)]),
   (1428, 224, [(2, 2), (3, 1), (7, 1), (17, 1)], [(2, 6), (7, 3), (37, 1), (59, 1), (61, 1)]),
-  (180, 1474, [(2, 2), (3, 2), (5, 1)], [(2, 3), (7, 1), (13, 1), (73, 2), (827, 1)])
-]
-
-private lemma wits32_ok : checkWitSpan 803 wits32 = true := by rfl
-
-private lemma wits32_len : wits32.length = 25 := by rfl
-
-private def wits33 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (180, 1474, [(2, 2), (3, 2), (5, 1)], [(2, 3), (7, 1), (13, 1), (73, 2), (827, 1)]),
   (108, 1548, [(2, 2), (3, 3)], [(2, 7), (3, 6), (7, 1), (13, 1), (19, 1), (23, 1)]),
   (180, 1478, [(2, 2), (3, 2), (5, 1)], [(2, 3), (7, 1), (19, 2), (193, 1), (829, 1)]),
   (180, 1480, [(2, 2), (3, 2), (5, 1)], [(2, 6), (5, 3), (67, 1), (73, 1), (83, 1)]),
@@ -1432,14 +1063,7 @@ private def wits33 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (12, 1686, [(2, 2), (3, 1)], [(2, 3), (3, 3), (13, 1), (37, 1), (163, 1), (283, 1)]),
   (600, 1100, [(2, 3), (3, 1), (5, 2)], [(2, 6), (5, 6), (7, 1), (13, 1), (17, 1)]),
   (828, 874, [(2, 2), (3, 2), (23, 1)], [(2, 3), (7, 3), (23, 3), (37, 1)]),
-  (240, 1464, [(2, 4), (3, 1), (5, 1)], [(2, 9), (3, 3), (13, 2), (19, 1), (71, 1)])
-]
-
-private lemma wits33_ok : checkWitSpan 828 wits33 = true := by rfl
-
-private lemma wits33_len : wits33.length = 25 := by rfl
-
-private def wits34 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (240, 1464, [(2, 4), (3, 1), (5, 1)], [(2, 9), (3, 3), (13, 2), (19, 1), (71, 1)]),
   (198, 1508, [(2, 1), (3, 2), (11, 1)], [(2, 3), (7, 2), (19, 1), (541, 1), (853, 1)]),
   (1092, 616, [(2, 2), (3, 1), (7, 1), (13, 1)], [(2, 6), (7, 3), (31, 1), (37, 1), (61, 1)]),
   (228, 1482, [(2, 2), (3, 1), (19, 1)], [(2, 3), (3, 5), (5, 1), (7, 2), (19, 3)]),
@@ -1464,14 +1088,7 @@ private def wits34 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (828, 920, [(2, 2), (3, 2), (23, 1)], [(2, 6), (7, 1), (13, 1), (19, 1), (23, 3)]),
   (1050, 700, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 3), (5, 7), (7, 4)]),
   (312, 1440, [(2, 3), (3, 1), (13, 1)], [(2, 9), (3, 3), (7, 2), (61, 1), (73, 1)]),
-  (228, 1526, [(2, 2), (3, 1), (19, 1)], [(2, 3), (13, 2), (31, 1), (97, 1), (877, 1)])
-]
-
-private lemma wits34_ok : checkWitSpan 853 wits34 = true := by rfl
-
-private lemma wits34_len : wits34.length = 25 := by rfl
-
-private def wits35 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (228, 1526, [(2, 2), (3, 1), (19, 1)], [(2, 3), (13, 2), (31, 1), (97, 1), (877, 1)]),
   (60, 1696, [(2, 2), (3, 1), (5, 1)], [(2, 6), (13, 1), (19, 2), (37, 1), (439, 1)]),
   (6, 1752, [(2, 1), (3, 1)], [(2, 3), (3, 3), (7, 1), (61, 1), (199, 1), (293, 1)]),
   (1320, 440, [(2, 3), (3, 1), (5, 1), (11, 1)], [(2, 11), (5, 3), (7, 1), (11, 3)]),
@@ -1496,14 +1113,7 @@ private def wits35 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (1488, 310, [(2, 4), (3, 1), (31, 1)], [(2, 3), (13, 1), (29, 1), (31, 3), (37, 1)]),
   (600, 1200, [(2, 3), (3, 1), (5, 2)], [(2, 9), (3, 5), (5, 6)]),
   (1452, 350, [(2, 2), (3, 1), (11, 2)], [(2, 3), (13, 1), (17, 1), (53, 1), (157, 1), (211, 1)]),
-  (1230, 574, [(2, 1), (3, 1), (5, 1), (41, 1)], [(2, 4), (11, 1), (13, 2), (41, 3)])
-]
-
-private lemma wits35_ok : checkWitSpan 878 wits35 = true := by rfl
-
-private lemma wits35_len : wits35.length = 25 := by rfl
-
-private def wits36 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (1230, 574, [(2, 1), (3, 1), (5, 1), (41, 1)], [(2, 4), (11, 1), (13, 2), (41, 3)]),
   (1032, 774, [(2, 3), (3, 1), (43, 1)], [(2, 3), (3, 3), (7, 1), (13, 1), (43, 3)]),
   (12, 1796, [(2, 2), (3, 1)], [(2, 8), (7, 2), (61, 1), (67, 1), (113, 1)]),
   (108, 1702, [(2, 2), (3, 3)], [(2, 3), (5, 1), (7, 1), (31, 1), (43, 1), (73, 1), (181, 1)]),
@@ -1528,14 +1138,7 @@ private def wits36 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (462, 1386, [(2, 1), (3, 1), (7, 1), (11, 1)], [(2, 5), (3, 3), (7, 4), (11, 3)]),
   (1050, 800, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 3), (5, 6), (19, 2), (37, 1)]),
   (312, 1540, [(2, 3), (3, 1), (13, 1)], [(2, 6), (19, 1), (31, 1), (211, 1), (463, 1)]),
-  (12, 1842, [(2, 2), (3, 1)], [(2, 3), (3, 5), (7, 4), (13, 1), (103, 1)])
-]
-
-private lemma wits36_ok : checkWitSpan 903 wits36 = true := by rfl
-
-private lemma wits36_len : wits36.length = 25 := by rfl
-
-private def wits37 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (12, 1842, [(2, 2), (3, 1)], [(2, 3), (3, 5), (7, 4), (13, 1), (103, 1)]),
   (1152, 704, [(2, 7), (3, 2)], [(2, 18), (13, 1), (19, 1), (29, 1)]),
   (18, 1840, [(2, 1), (3, 2)], [(2, 3), (7, 1), (13, 1), (61, 1), (151, 1), (929, 1)]),
   (240, 1620, [(2, 4), (3, 1), (5, 1)], [(2, 6), (3, 3), (5, 3), (7, 2), (13, 1), (31, 1)]),
@@ -1558,16 +1161,9 @@ private def wits37 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (228, 1666, [(2, 2), (3, 1), (19, 1)], [(2, 3), (13, 1), (103, 1), (457, 1), (947, 1)]),
   (882, 1014, [(2, 1), (3, 2), (7, 2)], [(2, 5), (3, 3), (19, 1), (31, 1), (43, 1), (79, 1)]),
   (4, 1894, [(2, 2)], [(2, 3), (13, 1), (19, 2), (37, 1), (67, 1), (73, 1)]),
-  (570, 1330, [(2, 1), (3, 1), (5, 1), (19, 1)], [(2, 4), (5, 4), (19, 3), (37, 1)]),
+  (1290, 610, [(2, 1), (3, 1), (5, 1), (43, 1)], [(2, 4), (5, 4), (13, 1), (19, 1), (31, 2)]),
   (6, 1896, [(2, 1), (3, 1)], [(2, 3), (3, 3), (13, 2), (19, 1), (31, 1), (317, 1)]),
-  (1428, 476, [(2, 2), (3, 1), (7, 1), (17, 1)], [(2, 8), (7, 4), (17, 3)])
-]
-
-private lemma wits37_ok : checkWitSpan 928 wits37 = true := by rfl
-
-private lemma wits37_len : wits37.length = 25 := by rfl
-
-private def wits38 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (1428, 476, [(2, 2), (3, 1), (7, 1), (17, 1)], [(2, 8), (7, 4), (17, 3)]),
   (228, 1678, [(2, 2), (3, 1), (19, 1)], [(2, 3), (7, 2), (31, 1), (409, 1), (953, 1)]),
   (60, 1848, [(2, 2), (3, 1), (5, 1)], [(2, 6), (3, 5), (13, 1), (19, 1), (31, 1), (53, 1)]),
   (18, 1892, [(2, 1), (3, 2)], [(2, 3), (5, 1), (13, 1), (19, 1), (37, 1), (97, 1), (191, 1)]),
@@ -1592,14 +1188,7 @@ private def wits38 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (4, 1944, [(2, 2)], [(2, 6), (7, 1), (151, 1), (223, 1), (487, 1)]),
   (150, 1800, [(2, 1), (3, 1), (5, 2)], [(2, 3), (3, 3), (5, 6), (7, 1), (13, 1), (19, 1)]),
   (432, 1520, [(2, 4), (3, 3)], [(2, 13), (7, 1), (13, 1), (61, 1), (79, 1)]),
-  (6, 1948, [(2, 1), (3, 1)], [(2, 3), (7, 1), (13, 1), (19, 1), (547, 1), (977, 1)])
-]
-
-private lemma wits38_ok : checkWitSpan 953 wits38 = true := by rfl
-
-private lemma wits38_len : wits38.length = 25 := by rfl
-
-private def wits39 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ)) := [
+  (6, 1948, [(2, 1), (3, 1)], [(2, 3), (7, 1), (13, 1), (19, 1), (547, 1), (977, 1)]),
   (192, 1764, [(2, 6), (3, 1)], [(2, 6), (3, 3), (13, 1), (19, 1), (79, 1), (163, 1)]),
   (828, 1130, [(2, 2), (3, 2), (23, 1)], [(2, 3), (7, 2), (11, 1), (13, 2), (31, 1), (89, 1)]),
   (1932, 28, [(2, 2), (3, 1), (7, 1), (23, 1)], [(2, 7), (5, 1), (7, 4), (13, 1), (19, 2)]),
@@ -1625,108 +1214,15 @@ private def wits39 : List (ℕ × ℕ × List (ℕ × ℕ) × List (ℕ × ℕ))
   (1050, 950, [(2, 1), (3, 1), (5, 2), (7, 1)], [(2, 6), (5, 7), (13, 1), (31, 1)])
 ]
 
-private lemma wits39_ok : checkWitSpan 978 wits39 = true := by rfl
+private lemma w0_ok : checkFrom 3 witnesses0 = true := by decide +kernel
+private lemma w0_len : witnesses0.length = 499 := by decide +kernel
+private lemma w1_ok : checkFrom 502 witnesses1 = true := by decide +kernel
+private lemma w1_len : witnesses1.length = 499 := by decide +kernel
 
-private lemma wits39_len : wits39.length = 23 := by rfl
-
-private lemma group0_ok : ∀ n : ℕ, 3 ≤ n → n < 253 → 0 < a n := by
-  intro n hlo hhi
-  by_cases h0 : n < 28
-  · exact checkWitSpan_sound 3 wits0 wits0_ok n (by omega) (by rw [wits0_len]; omega)
-  by_cases h1 : n < 53
-  · exact checkWitSpan_sound 28 wits1 wits1_ok n (by omega) (by rw [wits1_len]; omega)
-  by_cases h2 : n < 78
-  · exact checkWitSpan_sound 53 wits2 wits2_ok n (by omega) (by rw [wits2_len]; omega)
-  by_cases h3 : n < 103
-  · exact checkWitSpan_sound 78 wits3 wits3_ok n (by omega) (by rw [wits3_len]; omega)
-  by_cases h4 : n < 128
-  · exact checkWitSpan_sound 103 wits4 wits4_ok n (by omega) (by rw [wits4_len]; omega)
-  by_cases h5 : n < 153
-  · exact checkWitSpan_sound 128 wits5 wits5_ok n (by omega) (by rw [wits5_len]; omega)
-  by_cases h6 : n < 178
-  · exact checkWitSpan_sound 153 wits6 wits6_ok n (by omega) (by rw [wits6_len]; omega)
-  by_cases h7 : n < 203
-  · exact checkWitSpan_sound 178 wits7 wits7_ok n (by omega) (by rw [wits7_len]; omega)
-  by_cases h8 : n < 228
-  · exact checkWitSpan_sound 203 wits8 wits8_ok n (by omega) (by rw [wits8_len]; omega)
-  exact checkWitSpan_sound 228 wits9 wits9_ok n (by omega) (by rw [wits9_len]; omega)
-
-private lemma group1_ok : ∀ n : ℕ, 253 ≤ n → n < 503 → 0 < a n := by
-  intro n hlo hhi
-  by_cases h0 : n < 278
-  · exact checkWitSpan_sound 253 wits10 wits10_ok n (by omega) (by rw [wits10_len]; omega)
-  by_cases h1 : n < 303
-  · exact checkWitSpan_sound 278 wits11 wits11_ok n (by omega) (by rw [wits11_len]; omega)
-  by_cases h2 : n < 328
-  · exact checkWitSpan_sound 303 wits12 wits12_ok n (by omega) (by rw [wits12_len]; omega)
-  by_cases h3 : n < 353
-  · exact checkWitSpan_sound 328 wits13 wits13_ok n (by omega) (by rw [wits13_len]; omega)
-  by_cases h4 : n < 378
-  · exact checkWitSpan_sound 353 wits14 wits14_ok n (by omega) (by rw [wits14_len]; omega)
-  by_cases h5 : n < 403
-  · exact checkWitSpan_sound 378 wits15 wits15_ok n (by omega) (by rw [wits15_len]; omega)
-  by_cases h6 : n < 428
-  · exact checkWitSpan_sound 403 wits16 wits16_ok n (by omega) (by rw [wits16_len]; omega)
-  by_cases h7 : n < 453
-  · exact checkWitSpan_sound 428 wits17 wits17_ok n (by omega) (by rw [wits17_len]; omega)
-  by_cases h8 : n < 478
-  · exact checkWitSpan_sound 453 wits18 wits18_ok n (by omega) (by rw [wits18_len]; omega)
-  exact checkWitSpan_sound 478 wits19 wits19_ok n (by omega) (by rw [wits19_len]; omega)
-
-private lemma group2_ok : ∀ n : ℕ, 503 ≤ n → n < 753 → 0 < a n := by
-  intro n hlo hhi
-  by_cases h0 : n < 528
-  · exact checkWitSpan_sound 503 wits20 wits20_ok n (by omega) (by rw [wits20_len]; omega)
-  by_cases h1 : n < 553
-  · exact checkWitSpan_sound 528 wits21 wits21_ok n (by omega) (by rw [wits21_len]; omega)
-  by_cases h2 : n < 578
-  · exact checkWitSpan_sound 553 wits22 wits22_ok n (by omega) (by rw [wits22_len]; omega)
-  by_cases h3 : n < 603
-  · exact checkWitSpan_sound 578 wits23 wits23_ok n (by omega) (by rw [wits23_len]; omega)
-  by_cases h4 : n < 628
-  · exact checkWitSpan_sound 603 wits24 wits24_ok n (by omega) (by rw [wits24_len]; omega)
-  by_cases h5 : n < 653
-  · exact checkWitSpan_sound 628 wits25 wits25_ok n (by omega) (by rw [wits25_len]; omega)
-  by_cases h6 : n < 678
-  · exact checkWitSpan_sound 653 wits26 wits26_ok n (by omega) (by rw [wits26_len]; omega)
-  by_cases h7 : n < 703
-  · exact checkWitSpan_sound 678 wits27 wits27_ok n (by omega) (by rw [wits27_len]; omega)
-  by_cases h8 : n < 728
-  · exact checkWitSpan_sound 703 wits28 wits28_ok n (by omega) (by rw [wits28_len]; omega)
-  exact checkWitSpan_sound 728 wits29 wits29_ok n (by omega) (by rw [wits29_len]; omega)
-
-private lemma group3_ok : ∀ n : ℕ, 753 ≤ n → n < 1001 → 0 < a n := by
-  intro n hlo hhi
-  by_cases h0 : n < 778
-  · exact checkWitSpan_sound 753 wits30 wits30_ok n (by omega) (by rw [wits30_len]; omega)
-  by_cases h1 : n < 803
-  · exact checkWitSpan_sound 778 wits31 wits31_ok n (by omega) (by rw [wits31_len]; omega)
-  by_cases h2 : n < 828
-  · exact checkWitSpan_sound 803 wits32 wits32_ok n (by omega) (by rw [wits32_len]; omega)
-  by_cases h3 : n < 853
-  · exact checkWitSpan_sound 828 wits33 wits33_ok n (by omega) (by rw [wits33_len]; omega)
-  by_cases h4 : n < 878
-  · exact checkWitSpan_sound 853 wits34 wits34_ok n (by omega) (by rw [wits34_len]; omega)
-  by_cases h5 : n < 903
-  · exact checkWitSpan_sound 878 wits35 wits35_ok n (by omega) (by rw [wits35_len]; omega)
-  by_cases h6 : n < 928
-  · exact checkWitSpan_sound 903 wits36 wits36_ok n (by omega) (by rw [wits36_len]; omega)
-  by_cases h7 : n < 953
-  · exact checkWitSpan_sound 928 wits37 wits37_ok n (by omega) (by rw [wits37_len]; omega)
-  by_cases h8 : n < 978
-  · exact checkWitSpan_sound 953 wits38 wits38_ok n (by omega) (by rw [wits38_len]; omega)
-  exact checkWitSpan_sound 978 wits39 wits39_ok n (by omega) (by rw [wits39_len]; omega)
-
-end OeisA210533H1
-
-open OeisA210533H1 OMA.S_oeis_a210533 in
-/-- Certified proof of `OMA.R_oeis_a210533_R1.H1` (`2 < n ≤ 1000`). -/
 theorem OMA.solution : OMA.R_oeis_a210533_R1.H1 := by
-  intro n hn2 hn1000
-  by_cases hg0 : n < 253
-  · exact group0_ok n (by omega) hg0
-  by_cases hg1 : n < 503
-  · exact group1_ok n (by omega) hg1
-  by_cases hg2 : n < 753
-  · exact group2_ok n (by omega) hg2
-  exact group3_ok n (by omega) (by omega)
+  intro n hgt hle
+  by_cases hc : n ≤ 501
+  · have h := checkFrom_sound 3 witnesses0 w0_ok n (by omega)
+    rw [w0_len] at h; exact h (by omega)
+  · have h := checkFrom_sound 502 witnesses1 w1_ok n (by omega)
+    rw [w1_len] at h; exact h (by omega)
