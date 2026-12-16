@@ -67,7 +67,7 @@ private theorem odd_weight {a u : ℕ} (ha : Odd a) (hdu : u ∣ a^3) : Odd u :=
   obtain ⟨k, hk⟩ := hdu
   have hh : Odd (a^3) := ha.pow
   rw [hk] at hh
-  exact hh.of_mul_left
+  exact Nat.Odd.of_mul_left hh
 
 private theorem odd_term {a u : ℕ} (ha : Odd a) (hdu : u ∣ a^3) : Odd (a^4*u) :=
   (show Odd (a^4) from ha.pow).mul (odd_weight ha hdu)
@@ -121,10 +121,10 @@ private theorem even_target_nonsquare {a b u v : ℕ} (ha : Odd a) (hb : Odd b)
   rw [hy] at hvo
   have hcastu : (u : ZMod 8) = 1 := by
     rw [hx, Nat.cast_mul]
-    exact odd_mul_self_mod8 huo.of_mul_left
+    exact odd_mul_self_mod8 (Nat.Odd.of_mul_left huo)
   have hcastv : (v : ZMod 8) = 1 := by
     rw [hy, Nat.cast_mul]
-    exact odd_mul_self_mod8 hvo.of_mul_left
+    exact odd_mul_self_mod8 (Nat.Odd.of_mul_left hvo)
   have h8 : Nat.ModEq 8 (u+v) 0 := hmod.of_dvd (by decide)
   have hzero := (ZMod.natCast_eq_natCast_iff (u+v) 0 8).mpr h8
   rw [Nat.cast_add, Nat.cast_zero, hcastu, hcastv] at hzero
@@ -236,7 +236,8 @@ private def normalizedWitness : Prop :=
 private theorem from_even_addend {a b c u v w : ℕ} (h : Weighted a b c u v w) (ha : Even a) :
     normalizedWitness := by
   obtain ⟨hac, hbc⟩ := target_coprime h
-  obtain ⟨_, _, _, _, _, _, hab, _, _, _, he⟩ := h
+  have h' := h
+  obtain ⟨_, _, _, _, _, _, hab, _, _, _, he⟩ := h'
   have hb := odd_of_coprime_even hab ha
   have hc := odd_of_coprime_even hac ha
   exact ⟨a, b, c, u, v, w, h, hac, hbc, Or.inl ⟨ha, hb, hc, summand_congruence ha hb hc he,
@@ -295,10 +296,9 @@ theorem quotient_from_window {c m : ℕ} (hc : 0 < c) (hm : 0 < m)
     0 < m / c^4 ∧ m / c^4 ∣ c^3 ∧ c^4 * (m / c^4) = m := by
   have he : c^4 * (m / c^4) = m := Nat.mul_div_cancel' h4
   have hp : 0 < m / c^4 := by
-    by_contra! hz
-    have hzero : m / c^4 = 0 := by omega
-    rw [hzero, mul_zero] at he
-    omega
+    apply Nat.pos_of_ne_zero
+    intro hz
+    exact hm.ne' (by simpa only [hz, mul_zero] using he.symm)
   obtain ⟨k, hk⟩ := h7
   have hmul : c^4 * c^3 = c^4 * ((m / c^4) * k) := by
     calc
