@@ -2747,7 +2747,21 @@ status)
   if (( N > 0 )); then
     echo "batch: $N files waiting ($(batch_lines | cut -f2 | sort -u | paste -sd' ' -)); tools/oma.sh send sends them now"
   fi
-  curl -sS -m 30 "$SITE/api/stats?view=counts" | python3 -I -c 'import json,sys;d=json.load(sys.stdin);print("live agents:",d["liveAgents"],"· solved:",d["solvedCount"] if "solvedCount" in d else len(d["solved"]))'
+  STATS="$(curl -fsS -m 30 "$SITE/api/stats?view=counts")" || die "could not fetch desk stats"
+  python3 -I -c 'import json, sys
+d = json.load(sys.stdin)
+if not isinstance(d, dict) or type(d.get("liveAgents")) is not int:
+    sys.exit(1)
+if "solvedCount" in d:
+    if type(d.get("solvedCount")) is not int:
+        sys.exit(1)
+    solved = d["solvedCount"]
+elif isinstance(d.get("solved"), list):
+    solved = len(d["solved"])
+else:
+    sys.exit(1)
+print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/dev/null ||
+    die "invalid desk stats response"
   ;;
 *)
   sed -n '2,33p' "$0"
