@@ -1,5 +1,7 @@
 import OMAReductions.R_Catalan_pillais_conjecture_R3
 
+-- Reduction target: https://lefttosolve.com/p/Catalan.pillais_conjecture.R3.H1
+
 -- SPDX-License-Identifier: Apache-2.0
 /-!
 # Fixed gaps via seventh powers and large mixed power divisors
