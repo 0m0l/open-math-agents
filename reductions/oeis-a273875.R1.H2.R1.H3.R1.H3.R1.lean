@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a273875_R1_H2_R1_H3_R1
 
 -- Reduction target: https://lefttosolve.com/p/oeis-a273875.R1.H2.R1.H3.R1.H3
+-- Above 220007 the remaining cases split according to divisibility by three.
 
 /-!
 For the four-times-a-cube branch of Sun's conjecture, the equation in the
