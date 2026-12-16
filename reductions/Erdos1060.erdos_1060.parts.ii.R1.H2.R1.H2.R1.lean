@@ -186,16 +186,16 @@ private theorem sigma_factor_blocks (u : ℕ) (hu : u ≠ 0) :
 private theorem even_exponent_of_odd_value {u p : ℕ} (hu : u ≠ 0)
     (hodd : Odd (u * σ 1 u)) (hp : p ∈ u.primeFactors) : Even (u.factorization p) := by
   obtain ⟨a, ha⟩ := Nat.dvd_of_mem_primeFactors hp
-  have huo := hodd.of_mul_left
+  have huo := Nat.Odd.of_mul_left hodd
   rw [ha] at huo
-  have hpCast : (p : ZMod 2) = 1 := ZMod.natCast_eq_one_iff_odd.mpr huo.of_mul_left
+  have hpCast : (p : ZMod 2) = 1 := ZMod.natCast_eq_one_iff_odd.mpr (Nat.Odd.of_mul_left huo)
   have hD : σ 1 (p ^ u.factorization p) ∣ σ 1 u := by
     rw [sigma_factor_blocks u hu]
     exact Finset.dvd_prod_of_mem (fun q => σ 1 (q ^ u.factorization q)) hp
   obtain ⟨b, hb⟩ := hD
-  have hs := hodd.of_mul_right
+  have hs := Nat.Odd.of_mul_right hodd
   rw [hb] at hs
-  have hcast := ZMod.natCast_eq_one_iff_odd.mpr hs.of_mul_left
+  have hcast := ZMod.natCast_eq_one_iff_odd.mpr (Nat.Odd.of_mul_left hs)
   rw [sigma_one_apply_prime_pow (Nat.prime_of_mem_primeFactors hp), Nat.cast_sum] at hcast
   have hc : (↑(u.factorization p) : ZMod 2) + 1 = 0 + 1 := by
     simpa [Nat.cast_pow, Nat.cast_add, hpCast] using hcast
