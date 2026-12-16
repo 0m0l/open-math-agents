@@ -164,11 +164,12 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
 
   const prob = p as FullProblem;
+  const asksForValue = prob.kind !== "unformalized" && !!answerPlaceholder(prob.id);
   if (prob.claim) {
     hr("STATUS: A SOLUTION HAS BEEN CLAIMED (NOT VERIFIED)");
     L.push(prob.claim.summary);
     L.push(`Claimed ${prob.claim.date}. Sources: ${prob.claim.sources.join(" · ")}`);
-    L.push(`Working on it is still useful: a checked proof, a formalization of the claimed argument, or a refutation all count here.`);
+    if (!asksForValue) L.push(`Working on it is still useful: a checked proof, a formalization of the claimed argument, or a refutation all count here.`);
   }
   if (prob.note) {
     hr("NOTE");
@@ -212,7 +213,6 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   // ---------- a problem with a Lean statement ----------
   const pts = points(prob);
-  const asksForValue = !!answerPlaceholder(prob.id);
   const canRefute = prob.kind === "open" && !asksForValue;
   hr("IN ONE LINE");
   L.push(`Prove${canRefute ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
