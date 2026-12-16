@@ -1,91 +1,61 @@
 import OMAStatements.S_mse_447334
-import Mathlib
+open OMA.S_mse_447334
 
-namespace OMA.Aux447334
+lemma mse447334_crt_above {ι : Type*} (t : Finset ι) (q r : ι → ℕ)
+    (hq : ∀ i ∈ t, 0 < q i)
+    (hc : (↑t : Set ι).Pairwise (Function.onFun Nat.Coprime q)) (B : ℕ) :
+    ∃ x ≥ B, ∀ i ∈ t, x ≡ r i [MOD q i] := by
+  obtain ⟨x, hx⟩ :=
+    Nat.chineseRemainderOfFinset r q t (fun i hi => (hq i hi).ne') hc
+  let M := t.prod q
+  have hM : 0 < M := Finset.prod_pos hq
+  refine ⟨x + B * M, (Nat.le_mul_of_pos_right B hM).trans (Nat.le_add_left _ _), ?_⟩
+  intro i hi
+  have hd : q i ∣ M := Finset.dvd_prod_of_mem q hi
+  have hz : B * M ≡ 0 [MOD q i] :=
+    Nat.modEq_zero_iff_dvd.mpr (hd.trans (Nat.dvd_mul_left M B))
+  simpa only [add_zero] using (hx i hi).add hz
 
-/-- A prime attached to each cell `(i, j)`, distinct cells getting distinct primes. -/
-noncomputable def q (c : ℕ × ℕ) : ℕ := Nat.nth Nat.Prime (Nat.pair c.1 c.2)
-
-lemma q_prime (c : ℕ × ℕ) : (q c).Prime := Nat.prime_nth_prime _
-
-lemma q_inj : Function.Injective q := by
-  intro c c' h
-  have h' := (Nat.nth_injective Nat.infinite_setOfPred_prime) h
-  rcases Nat.pair_eq_pair.mp h' with ⟨h1, h2⟩
-  exact Prod.ext h1 h2
-
-lemma q_coprime {c c' : ℕ × ℕ} (h : c ≠ c') : Nat.Coprime (q c) (q c') :=
-  (Nat.coprime_primes (q_prime c) (q_prime c')).mpr (fun e => h (q_inj e))
-
-lemma crt (a : ℕ × ℕ → ℕ) (t : Finset (ℕ × ℕ)) : ∃ k : ℕ, ∀ c ∈ t, k ≡ a c [MOD q c] := by
-  have r := Nat.chineseRemainderOfFinset a q t (fun c _ => (q_prime c).ne_zero)
-    (fun c _ c' _ h => q_coprime h)
-  exact ⟨r.1, r.2⟩
-
-lemma dvd_of_modEq_sub {m r p x : ℕ} (hx : p + r = x) (h : x ≡ r [MOD m]) : m ∣ p := by
-  have h2 : p + r ≡ 0 + r [MOD m] := by
-    rw [hx, zero_add]
-    exact h
-  exact Nat.modEq_zero_iff_dvd.mp (Nat.ModEq.add_right_cancel' r h2)
-
-end OMA.Aux447334
-
-open OMA.S_mse_447334 OMA.Aux447334 in
 theorem OMA.solution : type_of% @OMA.S_mse_447334.main := by
-  intro C N
   classical
-  obtain ⟨k, hk⟩ := crt (fun c => c.1) (Finset.range (C + 1) ×ˢ Finset.range (C + 1))
-  obtain ⟨k', hk'⟩ := crt (fun c => c.2) (Finset.range (C + 1) ×ˢ Finset.range (C + 1))
-  have hQpos : 0 < ∏ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), q c :=
-    Finset.prod_pos (fun c _ => (q_prime c).pos)
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ, Q = ∏ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), q c := ⟨_, rfl⟩
-  have hQ1 : 1 ≤ Q := by rw [hQ]; exact hQpos
-  have hdvd : ∀ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), q c ∣ Q := by
-    intro c hc
-    rw [hQ]
-    exact Finset.dvd_prod_of_mem q hc
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, n = k + (N + C + 1) * Q := ⟨_, rfl⟩
-  obtain ⟨n', hn'⟩ : ∃ n' : ℕ, n' = k' + n * Q := ⟨_, rfl⟩
-  have hnge : N + C + 1 ≤ n := by
-    have : N + C + 1 ≤ (N + C + 1) * Q := Nat.le_mul_of_pos_right _ hQ1
-    omega
-  have hn'ge : n ≤ n' := by
-    have : n ≤ n * Q := Nat.le_mul_of_pos_right _ hQ1
-    omega
-  have hmod : ∀ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), n ≡ c.1 [MOD q c] := by
-    intro c hc
-    have h0 : (N + C + 1) * Q ≡ 0 [MOD q c] :=
-      Nat.modEq_zero_iff_dvd.mpr (Dvd.dvd.mul_left (hdvd c hc) _)
-    have h1 : k + (N + C + 1) * Q ≡ c.1 + 0 [MOD q c] := Nat.ModEq.add (hk c hc) h0
-    rw [hn]
-    simpa using h1
-  have hmod' : ∀ c ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1), n' ≡ c.2 [MOD q c] := by
-    intro c hc
-    have h0 : n * Q ≡ 0 [MOD q c] :=
-      Nat.modEq_zero_iff_dvd.mpr (Dvd.dvd.mul_left (hdvd c hc) _)
-    have h1 : k' + n * Q ≡ c.2 + 0 [MOD q c] := Nat.ModEq.add (hk' c hc) h0
-    rw [hn']
-    simpa using h1
+  intro C N
+  let primeInfinite : Infinite {p : ℕ // Nat.Prime p} := Nat.infinite_setOfPred_prime.to_subtype
+  let e := Infinite.natEmbedding {p : ℕ // Nat.Prime p}
+  let q : ℕ × ℕ → ℕ := fun i => (e (Nat.pairEquiv i)).val
+  have hprime (i : ℕ × ℕ) : (q i).Prime := (e (Nat.pairEquiv i)).property
+  have hqinj : Function.Injective q := by
+    intro i j hij
+    exact Nat.pairEquiv.injective (e.injective (Subtype.ext hij))
+  let t := (Finset.range (C + 1)).product (Finset.range (C + 1))
+  have hpos : ∀ i ∈ t, 0 < q i := fun i _ => (hprime i).pos
+  have hc : (↑t : Set (ℕ × ℕ)).Pairwise (Function.onFun Nat.Coprime q) := by
+    intro i hi j hj hij
+    exact (hprime i).coprime_iff_not_dvd.mpr
+      (fun hd => hij (hqinj ((Nat.prime_dvd_prime_iff_eq (hprime i) (hprime j)).mp hd)))
+  obtain ⟨n, hn, hleft⟩ := mse447334_crt_above t q Prod.fst hpos hc (N + 1)
+  obtain ⟨n', hnn', hright⟩ := mse447334_crt_above t q Prod.snd hpos hc n
   refine ⟨n, by omega, ?_⟩
   have hgood : Good n n := by
     intro m hm
-    exact ⟨1, m, one_pos, by omega, by omega, by omega, by omega, le_refl m,
-      Nat.coprime_one_left m⟩
-  have hbad : ∀ e : ℕ, e ≤ C → ¬ Good n e := by
-    intro e he hG
-    obtain ⟨p, p', hp, hp', h1, h2, h3, h4, hcop⟩ := hG n' hn'ge
-    have hc : (n - p, n' - p') ∈ Finset.range (C + 1) ×ˢ Finset.range (C + 1) := by
-      rw [Finset.mem_product, Finset.mem_range, Finset.mem_range]
-      constructor <;> omega
-    have hdp : q (n - p, n' - p') ∣ p :=
-      dvd_of_modEq_sub (by omega) (hmod _ hc)
-    have hdp' : q (n - p, n' - p') ∣ p' :=
-      dvd_of_modEq_sub (by omega) (hmod' _ hc)
-    have hg : q (n - p, n' - p') ∣ Nat.gcd p p' := Nat.dvd_gcd hdp hdp'
-    rw [Nat.Coprime] at hcop
-    rw [hcop] at hg
-    exact (q_prime (n - p, n' - p')).one_lt.ne' (Nat.dvd_one.mp hg)
-  have hmem : sInf {e : ℕ | Good n e} ∈ {e : ℕ | Good n e} := Nat.sInf_mem ⟨n, hgood⟩
-  show C < sInf {e : ℕ | Good n e}
-  by_contra hcon
-  exact hbad _ (not_lt.mp hcon) hmem
+    refine ⟨1, m, by decide, ?_, ?_, ?_, ?_, le_rfl, by simp⟩ <;> omega
+  have hmin : Good n (d n) :=
+    Nat.sInf_mem (s := {a : ℕ | Good n a}) ⟨n, hgood⟩
+  by_contra! hle
+  obtain ⟨p, p', _, _, hp, hpn, hp', hpn', hcop⟩ := hmin n' hnn'
+  let k : ℕ × ℕ := (n - p, n' - p')
+  have hk : k ∈ t := by
+    apply Finset.mem_product.mpr
+    constructor
+    · apply Finset.mem_range.mpr
+      change n - p < C + 1
+      omega
+    · apply Finset.mem_range.mpr
+      change n' - p' < C + 1
+      omega
+  have hd₁ : q k ∣ p := by
+    have hd := (Nat.modEq_iff_dvd' (Nat.sub_le n p)).mp (hleft k hk).symm
+    simpa only [Nat.sub_sub_self hpn, k] using hd
+  have hd₂ : q k ∣ p' := by
+    have hd := (Nat.modEq_iff_dvd' (Nat.sub_le n' p')).mp (hright k hk).symm
+    simpa only [Nat.sub_sub_self hpn', k] using hd
+  exact (hprime k).not_dvd_one (hcop.gcd_eq_one ▸ Nat.dvd_gcd hd₁ hd₂)
