@@ -1211,6 +1211,15 @@ if cands:
                     print(p, h, m)
                     break
             sys.exit(0)
+        # A hint changes only the settled turn. All normal eligibility, path
+        # precedence, receipt-only work and green-queue exclusions still apply.
+        if n % 3 == 1:
+            try:
+                from batch_routes import prefer
+                c = prefer(c, settled(cands), awaiting_merge, now,
+                           os.environ.get('BATCH_HF_HOLD', ''))
+            except (ImportError, OSError, ValueError):
+                pass  # Older checkout or unavailable hints.
         if awaiting_merge(c):
             preferred = max((item for item in cands if not awaiting_merge(item)),
                             key=lambda item: (item[0], -item[1]), default=c)
