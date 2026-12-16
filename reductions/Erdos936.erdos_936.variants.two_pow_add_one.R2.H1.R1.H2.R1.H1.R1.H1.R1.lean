@@ -79,7 +79,6 @@ theorem no_double_wieferich (q : ℕ) (hq : 3 < q) (hmax : q ≤ 65536)
   have hmem : j % 512 ∈ List.range 512 :=
     List.mem_range.mpr (Nat.mod_lt _ (by decide))
   have hcheck := of_decide_eq_true (List.all_eq_true.mp (checked_block c) _ hmem)
-  dsimp only at hcheck
   rw [hidx] at hcheck
   rw [modPow_correct 2 (q ^ 3) 17 (q - 1) (by norm_num; omega)] at hcheck
   exact hcheck
