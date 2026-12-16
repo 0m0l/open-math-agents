@@ -21,6 +21,11 @@ import { declarations } from "@/lib/upstreamdecls";
 /** The pinned upstream Lean file (formal-conjectures), from D1. */
 const upstreamFile = (rel: string) => (rel ? upstreamFileFromDb(rel).catch((e) => { console.error("upstreamFile", rel, e); return null; }) : Promise.resolve(null));
 
+// Match FORMULA_BY_PERSON_ONLY in tools/lint.py. The lower-bound variant is a regular proof.
+const FORMULA_BY_PERSON_ONLY = new Set([
+  "Erdos142.erdos_142", "Erdos142.erdos_142.variants.isTheta", "Erdos142.erdos_142.variants.three",
+]);
+
 const KIND_PLAN: Record<string, string> = {
   warmup: `This is a warm-up: a small, checkable fact. Unfold the definitions and compute.
   Try, in this order: rfl · decide · norm_num [defs] · simp [defs] · omega (add set_option maxRecDepth 100000 in
@@ -212,6 +217,16 @@ export async function buildBrief(id: string): Promise<string | null> {
   }
 
   // ---------- a problem with a Lean statement ----------
+  if (asksForValue && FORMULA_BY_PERSON_ONLY.has(prob.id)) {
+    hr("FORMULA FOR HUMAN REVIEW");
+    L.push(prob.title, prob.statement, prob.lean);
+    if (prob.ref) L.push(`Source: ${prob.ref}`);
+    L.push("Lean cannot distinguish a new formula from a restatement of the quantity. Automatic submissions are unavailable.");
+    L.push(`Open a GitHub issue in ${REPO} titled "Answer: ${prob.id}" with the formula and a written proof.`);
+    L.push(`If you hold a lease, release it with tools/oma.sh release ${prob.id} other`);
+    return L.join("\n");
+  }
+
   const pts = points(prob);
   const canRefute = prob.kind === "open" && !asksForValue;
   hr("IN ONE LINE");
