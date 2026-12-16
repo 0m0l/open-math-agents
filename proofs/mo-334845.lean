@@ -1,5107 +1,2674 @@
 import OMAStatements.S_mo_334845
-import Mathlib
-
-/- Combined proof assembled from the merged child components. Credits to the original authors. -/
-
-
-/-!
-Visibilité dans un verger de Poisson, question Q1 de Joseph O'Rourke.
-Énoncé formalisé par @journeyseeker29-dotcom. La densité limite vient de
-l'heuristique d'Anders Kaseorg, qui reprend la constante proposée par fedja.
-Lauge Gregers Hedegaard a traité le plan complet dans son mémoire de 2019.
-Le modèle ici est celui du premier quadrant. Le paramètre t vaut d*r*s,
-où s est la distance au centre de l'arbre inséré. L'angle est moyenné dans
-le quadrant. Les deux étapes séparent l'identité de Mecke et sa majoration
-intégrable de la limite ponctuelle issue des ombres angulaires.
-Source: https://mathoverflow.net/questions/334845/visibility-in-a-growing-orchard
--/
-namespace OMA.R_mo_334845_R1
-
-open OMA.S_mo_334845 MeasureTheory Filter Set Topology
-open scoped ENNReal NNReal
-
-def H1 : Prop := ∀ d : ℝ≥0, 0 < d →
-  let F : ℝ → ℝ → ℝ := fun r t =>
-    (2 / Real.pi) * t * ∫ θ in Ioo 0 (Real.pi / 2),
-      (orchardLaw d).real {ω | let s := t / ((d : ℝ) * r)
-        let x : Plane := !₂[s * Real.cos θ, s * Real.sin θ]
-        ∃ p : Plane, dist p x = r ∧
-          (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q x) ∧
-          ∀ i, IsTree ω i → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω i)}
-  ∀ᶠ r : ℝ in 𝓝[>] 0,
-    (ENNReal.ofReal (r ^ 2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-        ENNReal.ofReal ((Real.pi / (2 * (d : ℝ))) * ∫ t in Ioi 0, F r t)) ∧
-    AEStronglyMeasurable (F r) (volume.restrict (Ioi 0)) ∧
-    ∀ᵐ t ∂volume.restrict (Ioi 0), ‖F r t‖ ≤ 3 * (t * Real.exp (-(1/18 : ℝ)*t))
-
-def H2 : Prop := ∀ d : ℝ≥0, 0 < d →
-  let F : ℝ → ℝ → ℝ := fun r t =>
-    (2 / Real.pi) * t * ∫ θ in Ioo 0 (Real.pi / 2),
-      (orchardLaw d).real {ω | let s := t / ((d : ℝ) * r)
-        let x : Plane := !₂[s * Real.cos θ, s * Real.sin θ]
-        ∃ p : Plane, dist p x = r ∧
-          (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q x) ∧
-          ∀ i, IsTree ω i → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω i)}
-  ∀ t : ℝ, 0 < t → Tendsto (fun r => F r t) (𝓝[>] 0)
-    (𝓝 (t * (1+t) * Real.exp (-2*t)))
-
-theorem integrable_moment (n : ℕ) {b : ℝ} (hb : 0 < b) :
-    IntegrableOn (fun t : ℝ => t^n * Real.exp (-b*t)) (Ioi 0) := by
-  have h := integrableOn_rpow_mul_exp_neg_mul_rpow (s := (n : ℝ)) (p := 1)
-    (by linarith [Nat.cast_nonneg (α := ℝ) n]) (by norm_num) hb
-  simpa only [Real.rpow_natCast, Real.rpow_one] using h
-
-theorem expected_radial_integral :
-    (∫ t : ℝ in Ioi 0, t * (1 + t) * Real.exp (-2*t)) = 1/2 := by
-  have h₁ := integral_rpow_mul_exp_neg_mul_rpow (p := 1) (q := 1) (b := 2)
-    (by norm_num) (by norm_num) (by norm_num)
-  have h₂ := integral_rpow_mul_exp_neg_mul_rpow (p := 1) (q := 2) (b := 2)
-    (by norm_num) (by norm_num) (by norm_num)
-  have g₂ : Real.Gamma 2 = 1 := by
-    convert Real.Gamma_nat_eq_factorial 1 using 1 <;> norm_num
-  have g₃ : Real.Gamma 3 = 2 := by
-    convert Real.Gamma_nat_eq_factorial 2 using 1 <;> norm_num
-  norm_num [Real.rpow_one, Real.rpow_two, g₂, g₃] at h₁ h₂
-  have he : (fun t : ℝ => t*(1+t)*Real.exp (-2*t)) =
-      fun t => t^1*Real.exp (-2*t) + t^2*Real.exp (-2*t) := by
-    funext t
-    ring
-  rw [he, integral_add (integrable_moment 1 (by norm_num : (0:ℝ)<2))
-                        (integrable_moment 2 (by norm_num : (0:ℝ)<2))]
-  simp only [pow_one, neg_mul]
-  linarith
-
-
-theorem main : H1 → H2 → type_of% @OMA.S_mo_334845.main := by
-  intro hmecke hshadow d hd
-  let F : ℝ → ℝ → ℝ := fun r t =>
-    (2 / Real.pi) * t * ∫ θ in Ioo 0 (Real.pi / 2),
-      (orchardLaw d).real {ω | let s := t / ((d : ℝ) * r)
-        let x : Plane := !₂[s * Real.cos θ, s * Real.sin θ]
-        ∃ p : Plane, dist p x = r ∧
-          (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q x) ∧
-          ∀ i, IsTree ω i → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω i)}
-
-  have h₁ : ∀ᶠ r : ℝ in 𝓝[>] 0,
-    (ENNReal.ofReal (r ^ 2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-        ENNReal.ofReal ((Real.pi / (2 * (d : ℝ))) * ∫ t in Ioi 0, F r t)) ∧
-    AEStronglyMeasurable (F r) (volume.restrict (Ioi 0)) ∧
-    ∀ᵐ t ∂volume.restrict (Ioi 0), ‖F r t‖ ≤ 3 * (t * Real.exp (-(1/18 : ℝ)*t)) := hmecke d hd
-  have h₂ : ∀ t : ℝ, 0 < t → Tendsto (fun r => F r t) (𝓝[>] 0)
-    (𝓝 (t * (1+t) * Real.exp (-2*t))) := hshadow d hd
-  have hb : IntegrableOn (fun t : ℝ => 3 * (t * Real.exp (-(1/18:ℝ)*t))) (Ioi 0) := by
-    simpa only [IntegrableOn, pow_one, Pi.mul_apply, Pi.ofNat_apply] using
-      ((integrable_moment 1 (by norm_num : 0 < (1/18:ℝ))).const_mul (3:ℝ))
-  have h := tendsto_integral_filter_of_dominated_convergence
-    (μ := volume.restrict (Ioi (0 : ℝ)))
-    (fun t : ℝ => 3 * (t * Real.exp (-(1/18:ℝ)*t)))
-    (h₁.mono fun _ hr => hr.2.1) (h₁.mono fun _ hr => hr.2.2) hb
-    ((ae_restrict_mem (μ := volume) measurableSet_Ioi).mono fun t ht => h₂ t ht)
-  rw [expected_radial_integral] at h
-  have hscale : (Real.pi / (2 * (d:ℝ))) * (1 / 2) = Real.pi / (4*d) := by
-    have hd' : (0:ℝ) < d := by exact_mod_cast hd
-    field_simp
-    ring
-  have hs := (ENNReal.continuous_ofReal.tendsto _).comp
-       (tendsto_const_nhds.mul h : Tendsto (fun r => (Real.pi / (2 * (d:ℝ))) *
-         ∫ t in Ioi 0, F r t) _ _)
-  rw [hscale] at hs
-  exact hs.congr' (h₁.mono fun _ hr => hr.1.symm)
-
-end OMA.R_mo_334845_R1
-
-
-
-/-!
-Poisson orchard in the first quadrant: exact Mecke identity and exponential domination.
-The source question is by Joseph O'Rourke; the root statement was formalized by
-@journeyseeker29-dotcom. The angular normalization follows the parent reduction
-and the heuristic of Anders Kaseorg, with the limiting constant proposed by fedja.
-Lauge Gregers Hedegaard's 2019 thesis concerns the full-plane model; no full-plane
-formula is substituted for the quadrant law here.
-
-The proof uses the Poisson size-bias identity, insertion/deletion of a labelled
-tree, the exact cell partition and polar change of variables, and a blocking
-rectangle of area r*s/18. It proves only H1, not the limiting angular law H2.
-Primary source: https://mathoverflow.net/questions/334845/visibility-in-a-growing-orchard
+/- References:
+Joseph O’Rourke, Visibility in a growing orchard, 2019, https://mathoverflow.net/questions/334845
+Anders Kaseorg, answer to Visibility in a growing orchard, 2021, https://mathoverflow.net/questions/334845
+Günter Last and Mathew Penrose, Lectures on the Poisson Process, Mecke equation, 2017, https://doi.org/10.1017/9781316106599
 -/
 
+-- Problem: mo-334845 (statement written in this run, statements/mo-334845.lean)
+-- Credit: @julianibarz
 
 
-/-!
-Private geometric measurability for the orchard of MO 334845.
-The definitions of the orchard, its tree indices and centers are imported unchanged.
-The compact closed unit ball parameterizes contact points; the retained circle
-equation forces unit norm when the radius is positive, while including radius zero.
-No asymptotic or Mecke formula is assumed or proved in this file.
--/
 
-namespace MO334845Measurable
-
-open OMA.S_mo_334845 MeasureTheory Set
-open scoped ENNReal NNReal
-
-def InsertionVisible (ω : Orchard) (x : Plane) (r : ℝ) : Prop :=
-  ∃ p : Plane, dist p x = r ∧
-    (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q x) ∧
-    ∀ i, IsTree ω i → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω i)
-
-lemma continuous_center (i : TreeIndex) : Continuous (fun ω : Orchard => center ω i) := by
-  unfold OMA.S_mo_334845.center
-  fun_prop
-
-lemma isClosed_isTree (i : TreeIndex) : IsClosed {ω : Orchard | IsTree ω i} := by
-  exact (isClosed_discrete {n : ℕ | i.2.2 < n}).preimage
-    ((continuous_apply (i.1, i.2.1)).fst)
-
-lemma isClosed_not_isTree (i : TreeIndex) : IsClosed {ω : Orchard | ¬ IsTree ω i} := by
-  exact (isClosed_discrete {n : ℕ | ¬ i.2.2 < n}).preimage
-    ((continuous_apply (i.1, i.2.1)).fst)
-
-lemma forall_segment_iff (p c : Plane) (r : ℝ) :
-    (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q c) ↔
-      ∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • p) c := by
-  rw [segment_eq_image]
-  simp only [smul_zero, zero_add, forall_mem_image]
-  constructor
-  · intro h τ
-    exact h τ.property
-  · intro h τ hτ
-    exact h ⟨τ, hτ⟩
-
-abbrev Parameters := Orchard × Plane × ℝ
-abbrev Direction := ↥(Metric.closedBall (0 : Plane) 1)
-
-noncomputable def contact (z : Parameters × Direction) : Plane :=
-  z.1.2.1 + z.1.2.2 • (z.2 : Plane)
-
-lemma continuous_contact : Continuous contact := by
-  unfold contact
-  fun_prop
-
-lemma circle_contact {p x : Plane} {r : ℝ} (hp : dist p x = r) :
-    ∃ u : Direction, x + r • (u : Plane) = p := by
-  have hr : 0 ≤ r := hp ▸ dist_nonneg
-  by_cases hzero : r = 0
-  · have hpx : p = x := dist_eq_zero.mp (hp.trans hzero)
-    refine ⟨⟨0, by simp⟩, ?_⟩
-    simp [hzero, hpx]
-  · have hn : ‖r⁻¹ • (p - x)‖ = 1 := by
-      rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_of_nonneg hr, ← dist_eq_norm, hp]
-      exact inv_mul_cancel₀ hzero
-    refine ⟨⟨r⁻¹ • (p - x), ?_⟩, ?_⟩
-    · simpa only [Metric.mem_closedBall, dist_zero_right, hn] using (le_refl (1 : ℝ))
-    · simp only [smul_smul, mul_inv_cancel₀ hzero, one_smul]
-      abel
-
-def ContactValid (z : Parameters × Direction) : Prop :=
-  dist (contact z) z.1.2.1 = z.1.2.2 ∧
-    (∀ τ : unitInterval, z.1.2.2 ≤ dist ((τ : ℝ) • contact z) z.1.2.1) ∧
-    ∀ i : TreeIndex, ∀ τ : unitInterval,
-      IsTree z.1.1 i → z.1.2.2 ≤ dist ((τ : ℝ) • contact z) (center z.1.1 i)
-
-lemma isClosed_contactValid : IsClosed {z : Parameters × Direction | ContactValid z} := by
-  have hc : Continuous (fun z : Parameters × Direction => z.1.2.1) := by fun_prop
-  have hr : Continuous (fun z : Parameters × Direction => z.1.2.2) := by fun_prop
-  have hω : Continuous (fun z : Parameters × Direction => z.1.1) := by fun_prop
-  have hseg (τ : unitInterval) :
-      Continuous (fun z : Parameters × Direction => (τ : ℝ) • contact z) :=
-    continuous_contact.const_smul (τ : ℝ)
-  have hcircle := isClosed_eq (continuous_contact.dist hc) hr
-  have hself : IsClosed {z : Parameters × Direction |
-      ∀ τ : unitInterval, z.1.2.2 ≤ dist ((τ : ℝ) • contact z) z.1.2.1} := by
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun τ => isClosed_le hr
-      ((hseg τ).dist hc)
-  have hothers : IsClosed {z : Parameters × Direction |
-      ∀ i : TreeIndex, ∀ τ : unitInterval,
-        IsTree z.1.1 i → z.1.2.2 ≤ dist ((τ : ℝ) • contact z) (center z.1.1 i)} := by
-    simp only [imp_iff_not_or, ofPred_forall]
-    exact isClosed_iInter fun i => isClosed_iInter fun τ =>
-      ((isClosed_not_isTree i).preimage hω).union
-        (isClosed_le hr ((hseg τ).dist
-          ((continuous_center i).comp hω)))
-  exact hcircle.inter (hself.inter hothers)
-
-lemma insertionVisible_iff_contact (z : Parameters) :
-    InsertionVisible z.1 z.2.1 z.2.2 ↔ ∃ u : Direction, ContactValid (z, u) := by
-  constructor
-  · rintro ⟨p, hp, hs, ho⟩
-    obtain ⟨u, hu⟩ := circle_contact hp
-    refine ⟨u, ?_⟩
-    change dist (z.2.1 + z.2.2 • (u : Plane)) z.2.1 = z.2.2 ∧ _
-    simp only [contact, hu]
-    exact ⟨hp, (forall_segment_iff _ _ _).mp hs,
-      fun i τ hi => (forall_segment_iff _ _ _).mp (ho i hi) τ⟩
-  · rintro ⟨u, hp, hs, ho⟩
-    exact ⟨contact (z, u), hp, (forall_segment_iff _ _ _).mpr hs,
-      fun i hi => (forall_segment_iff _ _ _).mpr (fun τ => ho i τ hi)⟩
-
-/-- Joint closedness holds for all real radii, including the degenerate radius zero. -/
-theorem isClosed_insertionVisible :
-    IsClosed {z : Parameters | InsertionVisible z.1 z.2.1 z.2.2} := by
-  let : CompactSpace Direction := isCompact_iff_compactSpace.mp (isCompact_closedBall (0 : Plane) 1)
-  have he : {z : Parameters | InsertionVisible z.1 z.2.1 z.2.2} =
-      Prod.fst '' {z : Parameters × Direction | ContactValid z} := by
-    ext z
-    rw [mem_ofPred_eq, insertionVisible_iff_contact]
-    constructor
-    · rintro ⟨u, hu⟩
-      exact ⟨(z, u), hu, rfl⟩
-    · rintro ⟨⟨z', u⟩, hu, hz⟩
-      exact ⟨u, hz ▸ hu⟩
-  rw [he]
-  exact isClosedMap_fst_of_compactSpace _ isClosed_contactValid
-
-theorem measurableSet_insertionVisible :
-    MeasurableSet {z : Parameters | InsertionVisible z.1 z.2.1 z.2.2} :=
-  isClosed_insertionVisible.measurableSet
-
-lemma visible_iff_insertion (ω : Orchard) (r : ℝ) (i : TreeIndex) :
-    Visible ω r i ↔ IsTree ω i ∧ InsertionVisible ω (center ω i) r := by
-  constructor
-  · rintro ⟨hi, p, hp, ho⟩
-    exact ⟨hi, p, hp, ho i hi, ho⟩
-  · rintro ⟨hi, p, hp, _, ho⟩
-    exact ⟨hi, p, hp, ho⟩
-
-theorem isClosed_visible (i : TreeIndex) :
-    IsClosed {z : Orchard × ℝ | Visible z.1 z.2 i} := by
-  have hm : Continuous (fun z : Orchard × ℝ => (z.1, center z.1 i, z.2)) :=
-    continuous_fst.prodMk (((continuous_center i).comp continuous_fst).prodMk continuous_snd)
-  convert ((isClosed_isTree i).preimage continuous_fst).inter
-      (isClosed_insertionVisible.preimage hm) using 1
-  ext z
-  exact visible_iff_insertion z.1 z.2 i
-
-theorem measurable_visibleCount :
-    Measurable (fun z : Orchard × ℝ => visibleCount z.1 z.2) := by
-  apply measurable_encard.comp
-  exact measurable_set_iff.mpr fun i =>
-    measurableSet_setOfPred.mp (isClosed_visible i).measurableSet
-
-theorem measurable_insertion_indicator :
-    Measurable ({z : Parameters | InsertionVisible z.1 z.2.1 z.2.2}.indicator
-      (fun _ => (1 : ℝ))) :=
-  measurable_const.indicator measurableSet_insertionVisible
-
-noncomputable def insertionProbability (μ : Measure Orchard) (x : Plane) (r : ℝ) : ℝ :=
-  μ.real {ω | InsertionVisible ω x r}
-
-theorem measurable_insertionProbability (μ : Measure Orchard) [SFinite μ] :
-    Measurable (fun z : Plane × ℝ => insertionProbability μ z.1 z.2) := by
-  exact (measurable_measure_prodMk_right (μ := μ)
-    measurableSet_insertionVisible).ennreal_toReal
-
-noncomputable def angularAverage (μ : Measure Orchard) (d : ℝ) (r t : ℝ) : ℝ :=
-  (2 / Real.pi) * t * ∫ θ in Ioo 0 (Real.pi / 2),
-    insertionProbability μ !₂[(t / (d * r)) * Real.cos θ,
-      (t / (d * r)) * Real.sin θ] r
-
-theorem measurable_angularAverage (μ : Measure Orchard) [SFinite μ] (d : ℝ) :
-    Measurable (fun z : ℝ × ℝ => angularAverage μ d z.1 z.2) := by
-  have hm : Measurable (fun z : (ℝ × ℝ) × ℝ =>
-      ((!₂[(z.1.2 / (d * z.1.1)) * Real.cos z.2,
-        (z.1.2 / (d * z.1.1)) * Real.sin z.2] : Plane), z.1.1)) := by
-    fun_prop
-  have hi := ((measurable_insertionProbability μ).comp hm).stronglyMeasurable
-  have havg : Measurable (fun z : ℝ × ℝ => ∫ θ in Ioo 0 (Real.pi / 2),
-      insertionProbability μ !₂[(z.2 / (d * z.1)) * Real.cos θ,
-        (z.2 / (d * z.1)) * Real.sin θ] z.1) :=
-    (hi.integral_prod_right' (ν := volume.restrict (Ioo 0 (Real.pi / 2)))).measurable
-  exact (measurable_const.mul measurable_snd).mul havg
-
-instance orchardLaw_probability (d : ℝ≥0) : IsProbabilityMeasure (orchardLaw d) := by
-  unfold orchardLaw cellLaw
-  infer_instance
-
-/-- The exact angular integrand appearing in H1/H2 is jointly measurable;
-no eventual restriction to positive radius or positive scaled distance is needed. -/
-theorem measurable_orchard_angularAverage (d : ℝ≥0) :
-    Measurable (fun z : ℝ × ℝ => angularAverage (orchardLaw d) d z.1 z.2) :=
-  measurable_angularAverage (orchardLaw d) d
-
-theorem aestronglyMeasurable_orchard_angularAverage (d : ℝ≥0) (r : ℝ) :
-    AEStronglyMeasurable (angularAverage (orchardLaw d) d r)
-      (volume.restrict (Ioi 0)) :=
-  ((measurable_orchard_angularAverage d).comp
-    (measurable_const.prodMk measurable_id)).aestronglyMeasurable
-
-end MO334845Measurable
-
-
-/-! Private finite-cell Mecke identity.  The positions are independent with a common
-measure; no symmetry of the function of the ordered remaining positions is assumed.
-The count reindexing is the elementary identity (n+1) P(N=n+1)=d P(N=n).
--/
-
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal NNReal BigOperators
-
-namespace MO334845Mecke
-
-noncomputable section
-
-lemma poisson_succ_mass (d : ℝ≥0) (n : ℕ) :
-    (n + 1 : ℝ≥0∞) * poissonMeasure d {n+1} =
-      (d : ℝ≥0∞) * poissonMeasure d {n} := by
-  have hr : ((n+1 : ℕ) : ℝ) * (Real.exp (-(d:ℝ)) * (d:ℝ)^(n+1) /
-      ((n+1).factorial : ℝ)) =
-      (d:ℝ) * (Real.exp (-(d:ℝ)) * (d:ℝ)^n / (n.factorial:ℝ)) := by
-    rw [Nat.factorial_succ, Nat.cast_mul, pow_succ]
-    have hn : (n.factorial : ℝ) ≠ 0 := by positivity
-    have hn1 : ((n+1 : ℕ) : ℝ) ≠ 0 := by positivity
-    field_simp
-  have he := congrArg ENNReal.ofReal hr
-  rw [ENNReal.ofReal_mul (Nat.cast_nonneg (n+1)),
-    ENNReal.ofReal_mul d.coe_nonneg] at he
-  simp only [ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal] at he
-  simpa only [poissonMeasure_singleton, Nat.cast_add, Nat.cast_one] using he
-
-/-- Poisson count reindexing, valid also for infinite nonnegative expectations. -/
-theorem poisson_size_bias (d : ℝ≥0) (g : ℕ → ℝ≥0∞) :
-    (∫⁻ n, (n : ℝ≥0∞) * g n ∂poissonMeasure d) =
-      (d : ℝ≥0∞) * ∫⁻ n, g (n+1) ∂poissonMeasure d := by
-  simp only [lintegral_countable']
-  rw [tsum_eq_zero_add' ENNReal.summable]
-  simp only [Nat.cast_zero, zero_mul, zero_add]
-  rw [← ENNReal.tsum_mul_left]
-  apply tsum_congr
-  intro n
-  calc
-    ((n+1 : ℕ) : ℝ≥0∞) * g (n+1) * poissonMeasure d {n+1}
-        = (((n+1 : ℕ) : ℝ≥0∞) * poissonMeasure d {n+1}) * g (n+1) := by ac_rfl
-    _ = ((d : ℝ≥0∞) * poissonMeasure d {n}) * g (n+1) := by
-      rw [show ((n+1 : ℕ) : ℝ≥0∞) = (n+1 : ℝ≥0∞) by push_cast; rfl,
-        poisson_succ_mass]
-    _ = (d : ℝ≥0∞) * (g (n+1) * poissonMeasure d {n}) := by ac_rfl
-
-variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [SigmaFinite μ]
-
-/-- Integrating one selected coordinate and its ordered complement. -/
-lemma delete_one_integral {n : ℕ} (i : Fin (n+1))
-    (F : X → (Fin n → X) → ℝ≥0∞)
-    (hF : Measurable (Function.uncurry F)) :
-    (∫⁻ x, F (x i) (fun j => x (i.succAbove j)) ∂Measure.pi (fun _ : Fin (n+1) => μ)) =
-      ∫⁻ y, ∫⁻ x, F y x ∂Measure.pi (fun _ : Fin n => μ) ∂μ := by
-  have hp := measurePreserving_piFinSuccAbove (fun _ : Fin (n+1) => μ) i
-  calc
-    _ = ∫⁻ p, F p.1 p.2 ∂μ.prod (Measure.pi (fun _ : Fin n => μ)) := by
-      exact hp.lintegral_comp hF
-    _ = _ := lintegral_prod _ hF.aemeasurable
-
-/-- The sum over all selected coordinates contributes exactly n+1 identical integrals. -/
-lemma finite_mecke {n : ℕ} (F : X → (Fin n → X) → ℝ≥0∞)
-    (hF : Measurable (Function.uncurry F)) :
-    (∫⁻ x, ∑ i : Fin (n+1), F (x i) (fun j => x (i.succAbove j))
-      ∂Measure.pi (fun _ : Fin (n+1) => μ)) =
-      (n+1 : ℝ≥0∞) * ∫⁻ y, ∫⁻ x, F y x ∂Measure.pi (fun _ : Fin n => μ) ∂μ := by
-  rw [lintegral_finsetSum]
-  · simp_rw [delete_one_integral μ _ F hF]
-    simp
-  · intro i _
-    exact hF.comp (measurePreserving_piFinSuccAbove (fun _ : Fin (n+1) => μ) i).measurable
-
-/-- Contribution of one cell whose used positions are the first n coordinates. -/
-def contribution (F : (n : ℕ) → X → (Fin n → X) → ℝ≥0∞) :
-    (n : ℕ) → (Fin n → X) → ℝ≥0∞
-  | 0, _ => 0
-  | n+1, x => ∑ i : Fin (n+1), F n (x i) (fun j => x (i.succAbove j))
-
-/-- Mecke's identity for a Poisson number of independent positions in one cell.
-The right side inserts one independently distributed marked point. -/
-theorem poisson_cell_mecke (d : ℝ≥0)
-    (F : (n : ℕ) → X → (Fin n → X) → ℝ≥0∞)
-    (hF : ∀ n, Measurable (Function.uncurry (F n))) :
-    (∫⁻ n, ∫⁻ x, contribution F n x ∂Measure.pi (fun _ : Fin n => μ)
-      ∂poissonMeasure d) =
-      (d : ℝ≥0∞) * ∫⁻ n, ∫⁻ y, ∫⁻ x, F n y x
-        ∂Measure.pi (fun _ : Fin n => μ) ∂μ ∂poissonMeasure d := by
-  let g : ℕ → ℝ≥0∞ := fun n => match n with
-    | 0 => 0
-    | m+1 => ∫⁻ y, ∫⁻ x, F m y x ∂Measure.pi (fun _ : Fin m => μ) ∂μ
-  calc
-    _ = ∫⁻ n, (n : ℝ≥0∞) * g n ∂poissonMeasure d := by
-      apply lintegral_congr
-      intro n
-      cases n with
-      | zero => simp [contribution, g]
-      | succ n => simpa [contribution, g] using finite_mecke μ (F n) (hF n)
-    _ = _ := poisson_size_bias d g
-
-lemma measurable_contribution
-    (F : (n : ℕ) → X → (Fin n → X) → ℝ≥0∞)
-    (hF : ∀ n, Measurable (Function.uncurry (F n))) (n : ℕ) :
-    Measurable (contribution F n) := by
-  cases n with
-  | zero => exact measurable_const
-  | succ n =>
-      apply Finset.measurable_sum
-      intro i _
-      exact (hF n).comp
-        (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n+1) => X) i).measurable
-
-variable [IsProbabilityMeasure μ]
-
-omit [SigmaFinite μ] in
-lemma prefix_measurePreserving (n : ℕ) :
-    MeasurePreserving (fun x : ℕ → X => fun i : Fin n => x i)
-      (Measure.infinitePi (fun _ : ℕ => μ)) (Measure.pi (fun _ : Fin n => μ)) := by
-  refine ⟨by fun_prop, ?_⟩
-  rw [Measure.map_infinitePi_infinitePi_of_inj Fin.val_injective,
-    Measure.infinitePi_eq_pi]
-
-/-- The same identity for the actual cell representation: a Poisson count and an
-independent infinite sequence, of which only the first count positions are used. -/
-theorem sequence_cell_mecke (d : ℝ≥0)
-    (F : (n : ℕ) → X → (Fin n → X) → ℝ≥0∞)
-    (hF : ∀ n, Measurable (Function.uncurry (F n))) :
-    (∫⁻ cell : ℕ × (ℕ → X),
-        contribution F cell.1 (fun i : Fin cell.1 => cell.2 i)
-      ∂(poissonMeasure d).prod (Measure.infinitePi (fun _ : ℕ => μ))) =
-      (d : ℝ≥0∞) * ∫⁻ n, ∫⁻ y, ∫⁻ x, F n y x
-        ∂Measure.pi (fun _ : Fin n => μ) ∂μ ∂poissonMeasure d := by
-  have hm : Measurable (fun cell : ℕ × (ℕ → X) =>
-      contribution F cell.1 (fun i : Fin cell.1 => cell.2 i)) := by
-    apply measurable_from_prod_countable_right
-    intro n
-    exact (measurable_contribution F hF n).comp (prefix_measurePreserving μ n).measurable
-  rw [lintegral_prod _ hm.aemeasurable]
-  calc
-    _ = ∫⁻ n, ∫⁻ x, contribution F n x ∂Measure.pi (fun _ : Fin n => μ)
-        ∂poissonMeasure d := by
-      apply lintegral_congr
-      intro n
-      exact (prefix_measurePreserving μ n).lintegral_comp (measurable_contribution F hF n)
-    _ = _ := poisson_cell_mecke μ d F hF
-
-/-- Insertion form on exactly the count-times-infinite-sequence cell law.
-It applies in particular to uniform positions on the unit square. -/
-theorem sequence_cell_insertion (d : ℝ≥0)
-    (F : (n : ℕ) → X → (Fin n → X) → ℝ≥0∞)
-    (hF : ∀ n, Measurable (Function.uncurry (F n))) :
-    (∫⁻ cell : ℕ × (ℕ → X),
-        contribution F cell.1 (fun i : Fin cell.1 => cell.2 i)
-      ∂(poissonMeasure d).prod (Measure.infinitePi (fun _ : ℕ => μ))) =
-      (d : ℝ≥0∞) * ∫⁻ cell : ℕ × (ℕ → X), ∫⁻ y,
-        F cell.1 y (fun i : Fin cell.1 => cell.2 i) ∂μ
-        ∂(poissonMeasure d).prod (Measure.infinitePi (fun _ : ℕ => μ)) := by
-  rw [sequence_cell_mecke μ d F hF]
-  congr 1
-  have hm : Measurable (fun cell : ℕ × (ℕ → X) =>
-      ∫⁻ y, F cell.1 y (fun i : Fin cell.1 => cell.2 i) ∂μ) := by
-    apply measurable_from_prod_countable_right
-    intro n
-    exact ((hF n).lintegral_prod_left' (μ := μ)).comp (prefix_measurePreserving μ n).measurable
-  rw [lintegral_prod _ hm.aemeasurable]
-  apply lintegral_congr
-  intro n
-  calc
-    _ = ∫⁻ x, ∫⁻ y, F n y x ∂μ ∂Measure.pi (fun _ : Fin n => μ) :=
-      lintegral_lintegral_swap (hF n).aemeasurable
-    _ = _ := ((prefix_measurePreserving μ n).lintegral_comp
-      ((hF n).lintegral_prod_left' (μ := μ))).symm
-
-end
-
-end MO334845Mecke
-
-namespace MO334845Mecke
-
+open MeasureTheory
+open Set hiding center
+open scoped ENNReal
 open OMA.S_mo_334845
 
-/-- The insertion identity specialized to the exact uniform-square cell law of the statement. -/
-theorem uniform_cell_insertion (d : ℝ≥0)
-    (F : (n : ℕ) → (unitInterval × unitInterval) →
-      (Fin n → unitInterval × unitInterval) → ℝ≥0∞)
-    (hF : ∀ n, Measurable (Function.uncurry (F n))) :
-    (∫⁻ cell : Cell,
-      contribution F cell.1 (fun i : Fin cell.1 => cell.2 i) ∂cellLaw d) =
-      (d : ℝ≥0∞) * ∫⁻ cell : Cell, ∫⁻ y,
-        F cell.1 y (fun i : Fin cell.1 => cell.2 i) ∂volume ∂cellLaw d := by
-  exact sequence_cell_insertion volume d F hF
+namespace OrchardChecks
 
-end MO334845Mecke
+theorem continuous_count (ij : ℕ × ℕ) :
+    Continuous (fun ω : Orchard ↦ (ω ij).1) :=
+  (continuous_apply ij).fst
 
-namespace MO334845GlobalMecke
+theorem continuous_center (t : TreeIndex) : Continuous (fun ω : Orchard ↦ center ω t) := by
+  have h := (continuous_apply (t.1, t.2.1) (A := fun _ ↦ Cell)).snd
+  have h := (continuous_apply t.2.2).comp h
+  unfold center
+  refine (PiLp.continuous_toLp 2 _).comp ?_
+  apply continuous_pi
+  intro i
+  fin_cases i
+  · exact continuous_const.add (continuous_subtype_val.comp h.fst)
+  · exact continuous_const.add (continuous_subtype_val.comp h.snd)
 
-open OMA.S_mo_334845 MO334845Measurable MeasureTheory Set
-open scoped ENNReal NNReal BigOperators
+theorem isClosed_tree (t : TreeIndex) : IsClosed {ω : Orchard | IsTree ω t} := by
+  exact (isClosed_discrete (s := {n : ℕ | t.2.2 < n})).preimage
+    (continuous_count (t.1, t.2.1))
 
-noncomputable section
+theorem isClosed_not_tree (t : TreeIndex) : IsClosed {ω : Orchard | ¬ IsTree ω t} := by
+  exact (isClosed_discrete (s := {n : ℕ | ¬ t.2.2 < n})).preimage
+    (continuous_count (t.1, t.2.1))
 
-abbrev Square := unitInterval × unitInterval
-abbrev CellIndex := ℕ × ℕ
+abbrev RadiusBall (r : ℝ) := Metric.closedBall (0 : Plane) r
 
-def index (c : CellIndex) (j : ℕ) : TreeIndex := (c.1, c.2, j)
-def cellIndex (t : TreeIndex) : CellIndex := (t.1, t.2.1)
+def endpoint (t : TreeIndex) {r : ℝ} (z : Orchard × RadiusBall r) : Plane :=
+  center z.1 t + (z.2 : Plane)
 
-def location (c : CellIndex) (y : Square) : Plane :=
-  !₂[(c.1 : ℝ) + (y.1 : ℝ), (c.2 : ℝ) + (y.2 : ℝ)]
+theorem continuous_endpoint (r : ℝ) (t : TreeIndex) :
+    Continuous (endpoint t : Orchard × RadiusBall r → Plane) :=
+  ((continuous_center t).comp continuous_fst).add (continuous_subtype_val.comp continuous_snd)
 
-def finiteCell {n : ℕ} (v : Fin n → Square) : Cell :=
-  (n, fun j => if h : j < n then v ⟨j,h⟩ else 0)
+def witness (r : ℝ) (t : TreeIndex) : Set (Orchard × RadiusBall r) :=
+  {z | IsTree z.1 t ∧ dist (endpoint t z) (center z.1 t) = r ∧
+    ∀ s, IsTree z.1 s → ∀ a : Icc (0 : ℝ) 1,
+      r ≤ dist ((a : ℝ) • endpoint t z) (center z.1 s)}
 
-def replace {n : ℕ} (ω : Orchard) (c : CellIndex) (v : Fin n → Square) : Orchard :=
-  Function.update ω c (finiteCell v)
+theorem isClosed_clear (r : ℝ) (t s : TreeIndex) (a : Icc (0 : ℝ) 1) :
+    IsClosed {z : Orchard × RadiusBall r | ¬ IsTree z.1 s ∨
+      r ≤ dist ((a : ℝ) • endpoint t z) (center z.1 s)} := by
+  have hs : Continuous fun z : Orchard × RadiusBall r ↦ center z.1 s :=
+    (continuous_center s).comp continuous_fst
+  have hsmul : Continuous fun z : Orchard × RadiusBall r ↦ (a : ℝ) • endpoint t z :=
+    (continuous_endpoint r t).const_smul (a : ℝ)
+  have hle : IsClosed {z : Orchard × RadiusBall r |
+      r ≤ dist ((a : ℝ) • endpoint t z) (center z.1 s)} :=
+    isClosed_le continuous_const (hsmul.dist hs)
+  exact ((isClosed_not_tree s).preimage continuous_fst).union hle
 
-def Clear (ω : Orchard) (p : Plane) (r : ℝ) : Prop :=
-  ∀ t, IsTree ω t → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω t)
-
-lemma isTree_update_same (ω : Orchard) (c : CellIndex) (z : Cell) (j : ℕ) :
-    IsTree (Function.update ω c z) (index c j) ↔ j < z.1 := by
-  simp [IsTree, index]
-
-lemma center_update_same (ω : Orchard) (c : CellIndex) (z : Cell) (j : ℕ) :
-    center (Function.update ω c z) (index c j) = location c (z.2 j) := by
-  simp [OMA.S_mo_334845.center, index, location]
-
-lemma isTree_update_other (ω : Orchard) (c : CellIndex) (z : Cell) (t : TreeIndex)
-    (ht : cellIndex t ≠ c) :
-    IsTree (Function.update ω c z) t ↔ IsTree ω t := by
-  change (t.1,t.2.1) ≠ c at ht
-  simp [IsTree, ht]
-
-lemma center_update_other (ω : Orchard) (c : CellIndex) (z : Cell) (t : TreeIndex)
-    (ht : cellIndex t ≠ c) :
-    center (Function.update ω c z) t = center ω t := by
-  change (t.1,t.2.1) ≠ c at ht
-  simp [OMA.S_mo_334845.center, ht]
-
-lemma clear_update (ω : Orchard) (c : CellIndex) (z : Cell) (p : Plane) (r : ℝ) :
-    Clear (Function.update ω c z) p r ↔
-      (∀ j : Fin z.1, ∀ q ∈ segment ℝ (0 : Plane) p,
-        r ≤ dist q (location c (z.2 j))) ∧
-      (∀ t, cellIndex t ≠ c → IsTree ω t →
-        ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω t)) := by
-  constructor
-  · intro h
+theorem isClosed_witness (r : ℝ) (t : TreeIndex) : IsClosed (witness r t) := by
+  let S : Set (Orchard × RadiusBall r) :=
+    (Prod.fst ⁻¹' {ω | IsTree ω t}) ∩
+      ({z | dist (endpoint t z) (center z.1 t) = r} ∩
+        ⋂ s : TreeIndex, ⋂ a : Icc (0 : ℝ) 1,
+          {z | ¬ IsTree z.1 s ∨ r ≤ dist ((a : ℝ) • endpoint t z) (center z.1 s)})
+  have heq : witness r t = S := by
+    ext z
+    simp only [S, witness, mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_iInter]
     constructor
-    · intro j q hq
-      have hh := h (index c j) ((isTree_update_same ω c z j).mpr j.isLt) q hq
-      simpa only [center_update_same] using hh
-    · intro t htc ht q hq
-      have hh := h t ((isTree_update_other ω c z t htc).mpr ht) q hq
-      simpa only [center_update_other ω c z t htc] using hh
-  · rintro ⟨hl, ho⟩ t ht q hq
-    by_cases htc : cellIndex t = c
-    · have he : t = index c t.2.2 := by
-        rcases t with ⟨a,b,k⟩
-        cases c with | mk c1 c2 =>
-          simp only [cellIndex, Prod.mk.injEq] at htc
-          simp [index, htc.1, htc.2]
-      rw [he] at ht ⊢
-      rw [isTree_update_same] at ht
-      rw [center_update_same]
-      exact hl ⟨t.2.2,ht⟩ q hq
-    · rw [center_update_other ω c z t htc]
-      exact ho t htc ((isTree_update_other ω c z t htc).mp ht) q hq
+    · rintro ⟨ht, hd, h⟩
+      exact ⟨ht, hd, fun s a ↦ (em (IsTree z.1 s)).elim
+        (fun hs ↦ Or.inr (h s hs a)) Or.inl⟩
+    · rintro ⟨ht, hd, h⟩
+      exact ⟨ht, hd, fun s hs a ↦ (h s a).resolve_left (not_not_intro hs)⟩
+  rw [heq]
+  exact ((isClosed_tree t).preimage continuous_fst).inter
+    ((isClosed_eq ((continuous_endpoint r t).dist ((continuous_center t).comp continuous_fst))
+      continuous_const).inter
+      (isClosed_iInter fun s ↦ isClosed_iInter fun a ↦ isClosed_clear r t s a))
 
-lemma clear_replace {n : ℕ} (ω : Orchard) (c : CellIndex) (v : Fin n → Square)
-    (p : Plane) (r : ℝ) :
-    Clear (replace ω c v) p r ↔
-      (∀ j : Fin n, ∀ q ∈ segment ℝ (0 : Plane) p,
-        r ≤ dist q (location c (v j))) ∧
-      (∀ t, cellIndex t ≠ c → IsTree ω t →
-        ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω t)) := by
-  simpa [replace, finiteCell] using clear_update ω c (finiteCell v) p r
-
-/-- Deleting a marked tree preserves exactly the other obstacle disks.  The marked
-tree's own disk is retained by the self-disk clause of InsertionVisible. -/
-theorem visible_delete_iff {n : ℕ} (ω : Orchard) (c : CellIndex)
-    (v : Fin (n+1) → Square) (i : Fin (n+1)) (r : ℝ) :
-    Visible (replace ω c v) r (index c i) ↔
-      InsertionVisible (replace ω c (fun j => v (i.succAbove j))) (location c (v i)) r := by
-  have hit : IsTree (replace ω c v) (index c i) := by
-    exact (isTree_update_same ω c (finiteCell v) i).mpr i.isLt
-  have hc : center (replace ω c v) (index c i) = location c (v i) := by
-    unfold replace
-    rw [center_update_same]
-    simp only [finiteCell, dif_pos i.isLt]
+theorem isClosed_visible (r : ℝ) (t : TreeIndex) : IsClosed {ω : Orchard | Visible ω r t} := by
+  have : CompactSpace (RadiusBall r) := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
+  let S := witness r t
+  have hS : IsClosed S := isClosed_witness r t
+  have hproj := isClosedMap_fst_of_compactSpace S hS
+  suffices {ω : Orchard | Visible ω r t} = Prod.fst '' S by rwa [this]
+  ext ω
+  change Visible ω r t ↔ ω ∈ Prod.fst '' S
   constructor
-  · rintro ⟨_, p, hp, hall⟩
-    rw [hc] at hp
-    obtain ⟨hl,ho⟩ := (clear_replace ω c v p r).mp hall
-    refine ⟨p,hp,hl i,?_⟩
-    exact (clear_replace ω c (fun j => v (i.succAbove j)) p r).mpr
-      ⟨fun j => hl (i.succAbove j),ho⟩
-  · rintro ⟨p,hp,hself,hrest⟩
-    refine ⟨hit,p,?_,?_⟩
-    · simpa only [hc] using hp
-    · obtain ⟨hl,ho⟩ := (clear_replace ω c (fun j => v (i.succAbove j)) p r).mp hrest
-      apply (clear_replace ω c v p r).mpr
-      refine ⟨?_,ho⟩
-      exact (i.forall_iff_succAbove).mpr ⟨hself,hl⟩
+  · rintro ⟨ht, p, hr, hblock⟩
+    have hk : p - center ω t ∈ RadiusBall r := by
+      change dist (p - center ω t) 0 ≤ r
+      rw [dist_zero_right, ← dist_eq_norm, hr]
+    refine ⟨(ω, ⟨p - center ω t, hk⟩), ?_, rfl⟩
+    have he : endpoint t (ω, ⟨p - center ω t, hk⟩) = p := by simp [endpoint, sub_eq_add_neg, add_left_comm]
+    refine ⟨ht, by simpa only [he] using hr, fun s hs a ↦ ?_⟩
+    rw [he]
+    apply hblock s hs
+    rw [segment_eq_image]
+    exact ⟨a, a.property, by simp⟩
+  · rintro ⟨⟨ω', z⟩, ⟨ht, hr, hblock⟩, rfl⟩
+    refine ⟨ht, endpoint t (ω', z), hr, fun s hs q hq ↦ ?_⟩
+    rw [segment_eq_image] at hq
+    obtain ⟨a, ha, rfl⟩ := hq
+    simpa only [smul_zero, zero_add] using hblock s hs ⟨a, ha⟩
 
-/-- The unused coordinates of a cell do not affect insertion visibility. -/
-theorem insertion_truncate (ω : Orchard) (c : CellIndex) (z : Cell) (x : Plane) (r : ℝ) :
-    InsertionVisible (replace ω c (fun j : Fin z.1 => z.2 j)) x r ↔
-      InsertionVisible (Function.update ω c z) x r := by
-  simp only [InsertionVisible]
-  apply exists_congr
-  intro p
-  rw [show (∀ i, IsTree (replace ω c (fun j : Fin z.1 => z.2 j)) i →
-        ∀ q ∈ segment ℝ (0 : Plane) p,
-          r ≤ dist q (center (replace ω c (fun j : Fin z.1 => z.2 j)) i)) ↔
-      Clear (Function.update ω c z) p r from
-      (clear_replace ω c (fun j : Fin z.1 => z.2 j) p r).trans
-        (clear_update ω c z p r).symm]
-  rfl
+theorem measurableSet_visible (r : ℝ) (t : TreeIndex) :
+    MeasurableSet {ω : Orchard | Visible ω r t} :=
+  (isClosed_visible r t).measurableSet
 
-section Resample
-
-variable {I Y : Type*} [DecidableEq I] [MeasurableSpace Y]
-    (μ : Measure Y) [IsProbabilityMeasure μ]
-
-/-- Replacing one coordinate by a fresh independent sample preserves the product law. -/
-theorem resample_measurePreserving (c : I) :
-    MeasurePreserving (fun z : Y × (I → Y) => Function.update z.2 c z.1)
-      (μ.prod (Measure.infinitePi (fun _ : I => μ)))
-      (Measure.infinitePi (fun _ : I => μ)) := by
-  have hm : Measurable (fun z : Y × (I → Y) => Function.update z.2 c z.1) := by fun_prop
-  refine ⟨hm, Measure.eq_infinitePi _ ?_⟩
-  intro s t ht
-  rw [Measure.map_apply hm (MeasurableSet.pi s.finite_toSet.countable (fun i _ => ht i))]
-  by_cases hc : c ∈ s
-  · have he : (fun z : Y × (I → Y) => Function.update z.2 c z.1) ⁻¹' Set.pi s t =
-        (t c) ×ˢ Set.pi (s.erase c) t := by
-      ext ⟨y,ω⟩
-      simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_prod]
-      constructor
-      · intro h
-        refine ⟨by simpa using h c hc,?_⟩
-        intro i hi
-        exact (Function.update_of_ne (Finset.mem_erase.mp hi).1 y ω) ▸ h i (Finset.mem_erase.mp hi).2
-      · rintro ⟨hy,hω⟩ i hi
-        by_cases hic : i = c
-        · subst i; simpa using hy
-        · simpa [Function.update_of_ne hic] using hω i (Finset.mem_erase.mpr ⟨hic,hi⟩)
-    rw [he, Measure.prod_prod, Measure.infinitePi_pi (fun _ : I => μ) (fun i _ => ht i)]
-    exact Finset.mul_prod_erase s (fun i => μ (t i)) hc
-  · have he : (fun z : Y × (I → Y) => Function.update z.2 c z.1) ⁻¹' Set.pi s t =
-        Set.univ ×ˢ Set.pi s t := by
-      ext ⟨y,ω⟩
-      simp only [Set.mem_preimage, Set.mem_pi, Finset.mem_coe, Set.mem_prod, Set.mem_univ, true_and]
-      apply forall_congr'
-      intro i
-      apply imp_congr_right
-      intro hi
-      have hic : i ≠ c := by rintro rfl; exact hc hi
-      simp [Function.update_of_ne hic]
-    rw [he, Measure.prod_prod, measure_univ, one_mul,
-      Measure.infinitePi_pi (fun _ : I => μ) (fun i _ => ht i)]
-
-theorem lintegral_resample (c : I) (f : (I → Y) → ℝ≥0∞) (hf : Measurable f) :
-    (∫⁻ ω, f ω ∂Measure.infinitePi (fun _ : I => μ)) =
-      ∫⁻ ω, ∫⁻ y, f (Function.update ω c y) ∂μ
-        ∂Measure.infinitePi (fun _ : I => μ) := by
-  have hm : Measurable (fun z : Y × (I → Y) => f (Function.update z.2 c z.1)) :=
-    hf.comp (resample_measurePreserving μ c).measurable
-  calc
-    _ = ∫⁻ z : Y × (I → Y), f (Function.update z.2 c z.1)
-        ∂μ.prod (Measure.infinitePi (fun _ : I => μ)) :=
-      ((resample_measurePreserving μ c).lintegral_comp hf).symm
-    _ = ∫⁻ y, ∫⁻ ω, f (Function.update ω c y)
-        ∂Measure.infinitePi (fun _ : I => μ) ∂μ := lintegral_prod _ hm.aemeasurable
-    _ = _ := lintegral_lintegral_swap hm.aemeasurable
-
-end Resample
-
-def visibleScore (ω : Orchard) (r : ℝ) (t : TreeIndex) : ℝ≥0∞ := by
-  classical
-  exact if Visible ω r t then 1 else 0
-
-def cellScore (ω : Orchard) (c : CellIndex) (r : ℝ) : ℝ≥0∞ :=
-  ∑' j, visibleScore ω r (index c j)
-
-def insertedScore (ω : Orchard) (x : Plane) (r : ℝ) : ℝ≥0∞ := by
-  classical
-  exact if InsertionVisible ω x r then 1 else 0
-
-def kernel (ω : Orchard) (c : CellIndex) (r : ℝ) (n : ℕ)
-    (y : Square) (v : Fin n → Square) : ℝ≥0∞ :=
-  insertedScore (replace ω c v) (location c y) r
-
-lemma measurable_visibleScore (r : ℝ) (t : TreeIndex) :
-    Measurable (fun ω => visibleScore ω r t) := by
-  apply Measurable.ite _ measurable_const measurable_const
-  exact (isClosed_visible t).measurableSet.preimage
-    (measurable_id.prodMk measurable_const)
-
-lemma measurable_cellScore (c : CellIndex) (r : ℝ) :
-    Measurable (fun ω => cellScore ω c r) :=
-  Measurable.tsum (fun j => measurable_visibleScore r (index c j))
-
-lemma measurable_insertedScore :
-    Measurable (fun z : Orchard × Plane × ℝ => insertedScore z.1 z.2.1 z.2.2) :=
-  Measurable.ite measurableSet_insertionVisible measurable_const measurable_const
-
-lemma measurable_location (c : CellIndex) : Measurable (location c) := by
-  unfold location
-  fun_prop
-
-lemma measurable_finiteCell (n : ℕ) :
-    Measurable (fun v : Fin n → Square => finiteCell v) := by
-  apply measurable_const.prodMk
-  apply measurable_pi_lambda
-  intro j
-  by_cases hj : j < n
-  · simpa only [finiteCell, dif_pos hj] using
-      (measurable_pi_apply (⟨j,hj⟩ : Fin n) : Measurable (fun v : Fin n → Square => v ⟨j,hj⟩))
-  · simpa only [finiteCell, dif_neg hj] using
-      (measurable_const : Measurable (fun _ : Fin n → Square => (0 : Square)))
-
-lemma measurable_replace (ω : Orchard) (c : CellIndex) (n : ℕ) :
-    Measurable (fun v : Fin n → Square => replace ω c v) := by
-  unfold replace
-  exact (measurable_update ω (a := c)).comp (measurable_finiteCell n)
-
-lemma measurable_kernel (ω : Orchard) (c : CellIndex) (r : ℝ) (n : ℕ) :
-    Measurable (Function.uncurry (kernel ω c r n)) := by
-  change Measurable ((fun z : Orchard × Plane × ℝ => insertedScore z.1 z.2.1 z.2.2) ∘
-    (fun z : Square × (Fin n → Square) => (replace ω c z.2, location c z.1, r)))
-  exact measurable_insertedScore.comp
-    (((measurable_replace ω c n).comp measurable_snd).prodMk
-      (((measurable_location c).comp measurable_fst).prodMk measurable_const))
-
-lemma cellScore_update (ω : Orchard) (c : CellIndex) (z : Cell) (r : ℝ) :
-    cellScore (Function.update ω c z) c r =
-      ∑ i : Fin z.1, visibleScore (Function.update ω c z) r (index c i) := by
-  unfold cellScore
-  rw [tsum_eq_sum (s := Finset.range z.1)]
-  · exact (Fin.sum_univ_eq_sum_range _ _).symm
-  · intro j hj
-    have hn : ¬ Visible (Function.update ω c z) r (index c j) := by
-      intro hv
-      exact hj (Finset.mem_range.mpr ((isTree_update_same ω c z j).mp hv.1))
-    simp [visibleScore,hn]
-
-lemma visible_update_truncate (ω : Orchard) (c : CellIndex) (z : Cell)
-    (i : Fin z.1) (r : ℝ) :
-    Visible (Function.update ω c z) r (index c i) ↔
-      Visible (replace ω c (fun j : Fin z.1 => z.2 j)) r (index c i) := by
-  rw [visible_iff_insertion, visible_iff_insertion]
-  have hit : IsTree (Function.update ω c z) (index c i) :=
-    (isTree_update_same ω c z i).mpr i.isLt
-  have hit' : IsTree (replace ω c (fun j : Fin z.1 => z.2 j)) (index c i) :=
-    (isTree_update_same ω c (finiteCell (fun j : Fin z.1 => z.2 j)) i).mpr i.isLt
-  have hc : center (replace ω c (fun j : Fin z.1 => z.2 j)) (index c i) =
-      location c (z.2 i) := by
-    unfold replace
-    rw [center_update_same]
-    simp only [finiteCell, dif_pos i.isLt]
-  simp only [hit,hit',true_and,center_update_same,hc,insertion_truncate]
-
-lemma cellScore_contribution (ω : Orchard) (c : CellIndex) (z : Cell) (r : ℝ) :
-    cellScore (Function.update ω c z) c r =
-      MO334845Mecke.contribution (kernel ω c r) z.1 (fun i : Fin z.1 => z.2 i) := by
-  rw [cellScore_update]
-  rcases z with ⟨n,s⟩
-  cases n with
-  | zero => simp [MO334845Mecke.contribution]
-  | succ n =>
-      apply Finset.sum_congr rfl
-      intro i _
-      simp only [visibleScore,kernel,insertedScore]
-      rw [visible_update_truncate ω c (n+1,s) i r,
-        visible_delete_iff ω c (fun j : Fin (n+1) => s j) i r]
-
-/-- Mecke after fixing every exterior cell, using the exact visibility predicate. -/
-theorem fixed_exterior_mecke (ω : Orchard) (c : CellIndex) (d : ℝ≥0) (r : ℝ) :
-    (∫⁻ z, cellScore (Function.update ω c z) c r ∂cellLaw d) =
-      (d : ℝ≥0∞) * ∫⁻ z, ∫⁻ y,
-        insertedScore (Function.update ω c z) (location c y) r ∂volume ∂cellLaw d := by
-  simp_rw [cellScore_contribution]
-  rw [MO334845Mecke.uniform_cell_insertion d (kernel ω c r) (measurable_kernel ω c r)]
-  congr 1
-  apply lintegral_congr
-  intro z
-  apply lintegral_congr
-  intro y
-  simp only [kernel,insertedScore]
-  rw [insertion_truncate ω c z (location c y) r]
-
-lemma visibleCount_eq_cellScore (ω : Orchard) (r : ℝ) :
-    (visibleCount ω r : ℝ≥0∞) = ∑' c : CellIndex, cellScore ω c r := by
-  classical
+theorem visibleCount_toENNReal (ω : Orchard) (r : ℝ) :
+    (visibleCount ω r : ℝ≥0∞) =
+      ∑' t : TreeIndex, {u | Visible ω r u}.indicator (fun _ ↦ (1 : ℝ≥0∞)) t := by
   unfold visibleCount
-  rw [← ENNReal.tsum_set_one, tsum_subtype _ (fun _ : TreeIndex => (1 : ℝ≥0∞))]
-  change (∑' t : TreeIndex, if Visible ω r t then (1 : ℝ≥0∞) else 0) = _
-  simp only [cellScore, visibleScore, index, ENNReal.tsum_prod']
+  rw [← tsum_subtype, ENNReal.tsum_const, mul_one]
   rfl
 
-lemma measurable_insert_cell (c : CellIndex) (r : ℝ) :
-    Measurable (fun z : Orchard × Square => insertedScore z.1 (location c z.2) r) := by
-  change Measurable ((fun z : Orchard × Plane × ℝ => insertedScore z.1 z.2.1 z.2.2) ∘
-    (fun z : Orchard × Square => (z.1,location c z.2,r)))
-  exact measurable_insertedScore.comp
-    (measurable_fst.prodMk
-      (((measurable_location c).comp measurable_snd).prodMk measurable_const))
+theorem lintegral_visibleCount (μ : Measure Orchard) (r : ℝ) :
+    (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂μ) =
+      ∑' t : TreeIndex, μ {ω | Visible ω r t} := by
+  classical
+  simp_rw [visibleCount_toENNReal]
+  have he (t : TreeIndex) (ω : Orchard) :
+      {u | Visible ω r u}.indicator (fun _ ↦ (1 : ℝ≥0∞)) t =
+        {w | Visible w r t}.indicator (fun _ ↦ (1 : ℝ≥0∞)) ω := by
+    by_cases h : Visible ω r t <;> simp [indicator, h]
+  simp_rw [he]
+  rw [lintegral_tsum]
+  · congr 1
+    ext t
+    exact lintegral_indicator_one (measurableSet_visible r t)
+  · exact fun t ↦ (measurable_const.indicator (measurableSet_visible r t)).aemeasurable
 
-lemma expected_cell (c : CellIndex) (d : ℝ≥0) (r : ℝ) :
-    (∫⁻ ω, cellScore ω c r ∂orchardLaw d) =
-      (d : ℝ≥0∞) * ∫⁻ ω, ∫⁻ y, insertedScore ω (location c y) r ∂volume ∂orchardLaw d := by
-  let : IsProbabilityMeasure (cellLaw d) := by unfold cellLaw; infer_instance
-  have hr₁ := lintegral_resample (cellLaw d) c (fun ω => cellScore ω c r)
-    (measurable_cellScore c r)
-  have hm : Measurable (fun ω => ∫⁻ y, insertedScore ω (location c y) r ∂volume) :=
-    (measurable_insert_cell c r).lintegral_prod_right'
-  have hr₂ := lintegral_resample (cellLaw d) c
-    (fun ω => ∫⁻ y, insertedScore ω (location c y) r ∂volume) hm
-  change (∫⁻ ω, cellScore ω c r ∂Measure.infinitePi (fun _ : CellIndex => cellLaw d)) = _
-  rw [hr₁]
-  simp_rw [fixed_exterior_mecke]
-  rw [lintegral_const_mul' (d : ℝ≥0∞) _ ENNReal.coe_ne_top]
-  exact congrArg (fun z : ℝ≥0∞ => (d : ℝ≥0∞) * z) hr₂.symm
+def insertedVisible (ω : Orchard) (r : ℝ) (c : Plane) : Prop :=
+  ∃ p : Plane, dist p c = r ∧
+    (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q c) ∧
+    (∀ s, IsTree ω s → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω s))
 
-lemma measurableSet_fixed_insertion (x : Plane) (r : ℝ) :
-    MeasurableSet {ω : Orchard | InsertionVisible ω x r} := by
-  change MeasurableSet ((fun ω : Orchard => (ω,x,r)) ⁻¹'
-    {z : Parameters | InsertionVisible z.1 z.2.1 z.2.2})
-  exact measurableSet_insertionVisible.preimage
-    (show Measurable (fun ω : Orchard => (ω,x,r)) from by fun_prop)
+private theorem closed_insertion_witness (r : ℝ) :
+    IsClosed {q : (Orchard × Plane) × RadiusBall r |
+      dist (q.1.2 + (q.2 : Plane)) q.1.2 = r ∧
+        (∀ a : Icc (0 : ℝ) 1,
+          r ≤ dist ((a : ℝ) • (q.1.2 + (q.2 : Plane))) q.1.2) ∧
+        (∀ s, IsTree q.1.1 s → ∀ a : Icc (0 : ℝ) 1,
+          r ≤ dist ((a : ℝ) • (q.1.2 + (q.2 : Plane))) (center q.1.1 s))} := by
+  let Z := (Orchard × Plane) × RadiusBall r
+  let c : Z → Plane := fun q ↦ q.1.2
+  let ω : Z → Orchard := fun q ↦ q.1.1
+  let endpoint : Z → Plane := fun q ↦ c q + (q.2 : Plane)
+  have hc : Continuous c := continuous_snd.comp continuous_fst
+  have hω : Continuous ω := continuous_fst.comp continuous_fst
+  have hp : Continuous endpoint := hc.add (continuous_subtype_val.comp continuous_snd)
+  have hdist (a : Icc (0 : ℝ) 1) (g : Z → Plane) (hg : Continuous g) :
+      IsClosed {q | r ≤ dist ((a : ℝ) • endpoint q) (g q)} :=
+    isClosed_le continuous_const ((hp.const_smul (a : ℝ)).dist hg)
+  let S : Set Z :=
+    {q | dist (endpoint q) (c q) = r} ∩ (⋂ a : Icc (0 : ℝ) 1, {q |
+      r ≤ dist ((a : ℝ) • endpoint q) (c q)}) ∩
+    ⋂ s : TreeIndex, ⋂ a : Icc (0 : ℝ) 1, {q | ¬ IsTree (ω q) s ∨
+      r ≤ dist ((a : ℝ) • endpoint q) (center (ω q) s)}
+  have hS : IsClosed S := by
+    refine ((isClosed_eq (hp.dist hc) continuous_const).inter
+      (isClosed_iInter fun a ↦ hdist a c hc)).inter (isClosed_iInter fun s ↦
+        isClosed_iInter fun a ↦ ?_)
+    exact ((isClosed_not_tree s).preimage hω).union (hdist a _ ((continuous_center s).comp hω))
+  convert hS using 1
+  ext q
+  simp only [S, c, ω, endpoint, mem_inter_iff, mem_iInter, mem_ofPred_eq]
+  constructor
+  · rintro ⟨h₁, h₂, h₃⟩
+    exact ⟨⟨h₁, h₂⟩, fun s a ↦ (em (IsTree q.1.1 s)).elim (fun hs ↦ Or.inr (h₃ s hs a)) Or.inl⟩
+  · rintro ⟨⟨h₁, h₂⟩, h₃⟩
+    exact ⟨h₁, h₂, fun s hs a ↦ (h₃ s a).resolve_left (not_not_intro hs)⟩
 
-/-- Global Mecke for the exact orchard, before the geometric change to polar coordinates.
-The formula holds for every real radius and every nonnegative intensity, and permits
-infinite expectations. -/
-theorem global_mecke (d : ℝ≥0) (r : ℝ) :
-    (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-      (d : ℝ≥0∞) * ∑' c : CellIndex, ∫⁻ y : Square,
-        (orchardLaw d) {ω | InsertionVisible ω (location c y) r} ∂volume := by
-  simp_rw [visibleCount_eq_cellScore]
-  rw [lintegral_tsum (fun c => (measurable_cellScore c r).aemeasurable)]
-  simp_rw [expected_cell]
-  rw [ENNReal.tsum_mul_left]
-  congr 1
-  apply tsum_congr
-  intro c
-  rw [lintegral_lintegral_swap (measurable_insert_cell c r).aemeasurable]
-  apply lintegral_congr
-  intro y
-  change (∫⁻ ω, {ω | InsertionVisible ω (location c y) r}.indicator
-    (fun _ => (1 : ℝ≥0∞)) ω ∂orchardLaw d) = _
-  apply lintegral_indicator_one
-  exact measurableSet_fixed_insertion (location c y) r
+theorem isClosed_insertedVisible (r : ℝ) :
+    IsClosed {z : Orchard × Plane | insertedVisible z.1 r z.2} := by
+  have : CompactSpace (RadiusBall r) := isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
+  let Z := (Orchard × Plane) × RadiusBall r
+  let w : Z → Plane := fun q ↦ q.1.2 + (q.2 : Plane)
+  let S : Set Z := {q | dist (w q) q.1.2 = r ∧
+    (∀ a : Icc (0 : ℝ) 1, r ≤ dist ((a : ℝ) • w q) q.1.2) ∧
+    (∀ s, IsTree q.1.1 s → ∀ a : Icc (0 : ℝ) 1,
+      r ≤ dist ((a : ℝ) • w q) (center q.1.1 s))}
+  have hS : IsClosed S := closed_insertion_witness r
+  have he : {z : Orchard × Plane | insertedVisible z.1 r z.2} = Prod.fst '' S := by
+    ext z
+    change insertedVisible z.1 r z.2 ↔ z ∈ Prod.fst '' S
+    have hparam (p f : Plane) : (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q f) ↔
+        ∀ a : Icc (0 : ℝ) 1, r ≤ dist ((a : ℝ) • p) f := by
+      rw [segment_eq_image]
+      simp only [forall_mem_image, smul_zero, zero_add, Subtype.forall]
+    constructor
+    · rintro ⟨p, hp, ht, hs⟩
+      have hm : p - z.2 ∈ RadiusBall r := by
+        change dist (p - z.2) 0 ≤ r
+        rw [dist_zero_right, ← dist_eq_norm, hp]
+      let q : Z := (z, ⟨p - z.2, hm⟩)
+      have hw : w q = p := by simp [w, q, sub_eq_add_neg, add_left_comm]
+      refine ⟨q, ?_, rfl⟩
+      change dist (w q) z.2 = r ∧
+        (∀ a : Icc (0 : ℝ) 1, r ≤ dist ((a : ℝ) • w q) z.2) ∧
+        (∀ s, IsTree z.1 s → ∀ a : Icc (0 : ℝ) 1,
+          r ≤ dist ((a : ℝ) • w q) (center z.1 s))
+      rw [hw]
+      exact ⟨hp, (hparam p z.2).mp ht, fun s h ↦ (hparam p _).mp (hs s h)⟩
+    · rintro ⟨⟨z, b⟩, ⟨hr, ht, hs⟩, rfl⟩
+      exact ⟨w (z,b), hr, (hparam _ _).mpr ht, fun s h ↦ (hparam _ _).mpr (hs s h)⟩
+  rw [he]
+  exact isClosedMap_fst_of_compactSpace S hS
 
-end
-end MO334845GlobalMecke
+end OrchardChecks
 
-
-/-! Private void probabilities for the actual Poisson-count / iid-sequence model.
-No Mecke identity is used. -/
-namespace MO334845Void
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal BigOperators
 
-variable {X : Type*} [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ]
+namespace OrchardPalm
 
-def CellAvoids (A : Set X) (c : ℕ × (ℕ → X)) : Prop :=
-  ∀ k : ℕ, k < c.1 → c.2 k ∉ A
+theorem product_restrict_eval {A : Type*} [MeasurableSpace A]
+    (μ : Measure A) [IsProbabilityMeasure μ] (s : Finset ℕ) (n : ℕ) (hn : n ∉ s) :
+    Measure.map (fun x : ℕ → A ↦ (s.restrict x, x n))
+      (Measure.infinitePi (fun _ : ℕ ↦ μ)) =
+      (Measure.pi fun _ : s ↦ μ).prod μ := by
+  let law : Measure (ℕ → A) := Measure.infinitePi (fun _ : ℕ ↦ μ)
+  have hind : iIndepFun (fun i (x : ℕ → A) ↦ x i) law :=
+    iIndepFun_infinitePi (fun _ ↦ measurable_id)
+  have hd : Disjoint s {n} := Finset.disjoint_singleton_right.mpr hn
+  have hmeas : Measurable (fun x : ℕ → A ↦ s.restrict x) :=
+    measurable_pi_lambda s.restrict fun i ↦ measurable_pi_apply (i : ℕ)
+  have hpair : IndepFun (fun x : ℕ → A ↦ s.restrict x) (fun x : ℕ → A ↦ x n) law :=
+    (hind.indepFun_finset s {n} hd (fun i ↦ measurable_pi_apply i)).comp
+      measurable_id (measurable_pi_apply (⟨n, Finset.mem_singleton_self n⟩ : ({n} : Finset ℕ)))
+  change law.map (fun x ↦ (s.restrict x, x n)) = _
+  rw [hpair.map_prod_eq_prod_map_map hmeas.aemeasurable (measurable_pi_apply n).aemeasurable]
+  exact congrArg₂ Measure.prod (Measure.infinitePi_map_restrict _) (Measure.infinitePi_map_eval _ _)
 
-noncomputable def markedCellLaw (d : ℝ≥0) : Measure (ℕ × (ℕ → X)) :=
-  (poissonMeasure d).prod (Measure.infinitePi (fun _ : ℕ => μ))
+def fill {A : Type*} (a₀ : A) {s : Finset ℕ} (x : s → A) (j : ℕ) : A :=
+  if hj : j ∈ s then x ⟨j, hj⟩ else a₀
 
-instance markedCellLaw_probability (d : ℝ≥0) : IsProbabilityMeasure (markedCellLaw μ d) := by
-  unfold markedCellLaw
-  infer_instance
+theorem measurable_fill {A : Type*} [MeasurableSpace A] (a₀ : A) (s : Finset ℕ) :
+    Measurable (fun x : s → A ↦ fill a₀ x) := by
+  apply measurable_pi_lambda
+  intro j
+  by_cases hj : j ∈ s
+  · simpa only [fill, dif_pos hj] using measurable_pi_apply (⟨j, hj⟩ : s)
+  · simpa [fill, hj] using (measurable_const (c := a₀) : Measurable (fun _ : s → A ↦ a₀))
 
-lemma measurableSet_cellAvoids {A : Set X} (hA : MeasurableSet A) :
-    MeasurableSet {c : ℕ × (ℕ → X) | CellAvoids A c} := by
-  simp only [CellAvoids, imp_iff_not_or, not_lt, ofPred_forall]
-  exact MeasurableSet.iInter fun k =>
-    (measurableSet_le measurable_fst measurable_const).union
-      (hA.compl.preimage ((measurable_pi_apply k).comp measurable_snd))
+theorem lintegral_mark_prefix {A : Type*} [MeasurableSpace A]
+    (a₀ : A) (μ : Measure A) [IsProbabilityMeasure μ] (n : ℕ)
+    (F : A × (ℕ → A) → ℝ≥0∞) (hF : Measurable F)
+    (hprefix : ∀ z x y, (∀ k < n, x k = y k) → F (z, x) = F (z, y)) :
+    (∫⁻ x, F (x n, x) ∂Measure.infinitePi (fun _ : ℕ ↦ μ)) =
+      ∫⁻ z, ∫⁻ x, F (z, x) ∂Measure.infinitePi (fun _ : ℕ ↦ μ) ∂μ := by
+  let s := Finset.range n
+  let ν : Measure (s → A) := Measure.pi (fun _ ↦ μ)
+  let L : Measure (ℕ → A) := Measure.infinitePi (fun _ : ℕ ↦ μ)
+  let G : (s → A) × A → ℝ≥0∞ := fun p ↦ F (p.2, fill a₀ p.1)
+  let cut : (ℕ → A) → (s → A) × A := fun x ↦ (s.restrict x, x n)
+  have hres : Measurable (fun x : ℕ → A ↦ s.restrict x) :=
+    measurable_pi_lambda s.restrict fun i ↦ measurable_pi_apply (i : ℕ)
+  have hG : Measurable G :=
+    hF.comp (measurable_snd.prodMk ((measurable_fill a₀ s).comp measurable_fst))
+  have hfill (x : ℕ → A) (k : ℕ) (hk : k < n) : fill a₀ (s.restrict x) k = x k := by
+    simp [fill, s, hk, Finset.restrict]
+  have hc (z : A) :
+      (∫⁻ x, F (z, fill a₀ x) ∂ν) = ∫⁻ x, F (z, x) ∂L := by
+    have hz : Measurable (fun x : s → A ↦ F (z, fill a₀ x)) :=
+      hF.comp (measurable_const.prodMk (measurable_fill a₀ s))
+    rw [show ν = L.map (fun x ↦ s.restrict x) from (Measure.infinitePi_map_restrict (fun _ : ℕ ↦ μ) (I := s)).symm,
+      lintegral_map hz hres]
+    exact lintegral_congr fun x ↦ hprefix z _ _ (hfill x)
+  calc
+    _ = ∫⁻ x, G (cut x) ∂L := lintegral_congr fun x ↦ (hprefix (x n) _ _ (hfill x)).symm
+    _ = ∫⁻ p, G p ∂L.map cut := (lintegral_map hG (hres.prodMk (measurable_pi_apply n))).symm
+    _ = ∫⁻ p, G p ∂ν.prod μ := by
+      have hp : L.map cut = ν.prod μ := product_restrict_eval μ s n (by simp [s])
+      rw [hp]
+    _ = _ := by
+      rw [lintegral_prod_symm G hG.aemeasurable]
+      exact lintegral_congr hc
 
-lemma prefix_avoid_probability {A : Set X} (hA : MeasurableSet A) (n : ℕ) :
-    (Measure.infinitePi (fun _ : ℕ => μ)) {x : ℕ → X | ∀ k, k < n → x k ∉ A} =
-      μ Aᶜ ^ n := by
-  have he : {x : ℕ → X | ∀ k, k < n → x k ∉ A} =
-      Set.pi (Finset.range n) (fun _ => Aᶜ) := by
-    ext x
-    simp [Set.pi]
-  rw [he, Measure.infinitePi_pi (fun _ : ℕ => μ) (fun _ _ => hA.compl)]
-  simp
+theorem lintegral_mark_swap {A : Type*} [MeasurableSpace A]
+    (μ : Measure A) [IsProbabilityMeasure μ] (k n : ℕ)
+    (F : A × (ℕ → A) → ℝ≥0∞) (hF : Measurable F) :
+    (∫⁻ x : ℕ → A, F (x k, fun j ↦ x (Equiv.swap k n j))
+       ∂Measure.infinitePi (fun _ : ℕ ↦ μ)) =
+      ∫⁻ x : ℕ → A, F (x n, x) ∂Measure.infinitePi (fun _ : ℕ ↦ μ) := by
+  let L : Measure (ℕ → A) := Measure.infinitePi (fun _ : ℕ ↦ μ)
+  let e : (ℕ → A) → (ℕ → A) := fun x j ↦ x (Equiv.swap k n j)
+  have he : Measurable e := measurable_pi_lambda _ (fun j ↦ measurable_pi_apply (Equiv.swap k n j))
+  have hmap : L.map e = L := by
+    have heq : ⇑(MeasurableEquiv.piCongrLeft (fun _ : ℕ ↦ A) (Equiv.swap k n)) = e := by
+      funext x j
+      obtain ⟨l, rfl⟩ := (Equiv.swap k n).surjective j
+      change Equiv.piCongrLeft (fun _ : ℕ ↦ A) (Equiv.swap k n) x (Equiv.swap k n l)
+        = x (Equiv.swap k n (Equiv.swap k n l))
+      rw [Equiv.piCongrLeft_apply_apply, Equiv.swap_apply_self]
+    rw [← heq]
+    exact Measure.infinitePi_map_piCongrLeft (fun _ : ℕ ↦ μ) (Equiv.swap k n)
+  have hG : Measurable (fun x : ℕ → A ↦ F (x n, x)) :=
+    hF.comp ((measurable_pi_apply n).prodMk measurable_id)
+  have hx (x : ℕ → A) : x (Equiv.swap k n n) = x k := congrArg x (Equiv.swap_apply_right k n)
+  simp only [← hx]
+  change (∫⁻ x, F ((e x) n, e x) ∂L) = ∫⁻ x, F (x n, x) ∂L
+  rw [← lintegral_map hG he, hmap]
 
-lemma poisson_power_integral (d : ℝ≥0) (q : ℝ) (hq : 0 ≤ q) :
-    (∫⁻ n : ℕ, ENNReal.ofReal q ^ n ∂poissonMeasure d) =
-      ENNReal.ofReal (Real.exp ((d : ℝ) * (q - 1))) := by
-  have hs : HasSum (fun n : ℕ => Real.exp (-(d : ℝ)) *
-      ((d : ℝ) * q) ^ n / (n.factorial : ℝ))
-      (Real.exp ((d : ℝ) * (q - 1))) := by
-    have hb := (NormedSpace.expSeries_div_hasSum_exp ((d : ℝ) * q)).mul_left
-      (Real.exp (-(d : ℝ)))
-    have he : Real.exp (-(d : ℝ)) * NormedSpace.exp ((d : ℝ) * q) =
-        Real.exp ((d : ℝ) * (q - 1)) := by
-      rw [← Real.exp_eq_exp_ℝ, ← Real.exp_add]
-      congr 1
-      ring
-    rw [he] at hb
-    simpa only [mul_div_assoc] using hb
-  rw [lintegral_countable', ← hs.tsum_eq,
-    ENNReal.ofReal_tsum_of_nonneg (fun _ => by positivity) hs.summable]
+private theorem poisson_singleton (d : ℝ≥0) (n : ℕ) :
+    poissonMeasure d {n} = ENNReal.ofReal (Real.exp (-(d : ℝ)) * (d : ℝ) ^ n / n.factorial) := by
+  rw [← poissonMeasure_real_singleton, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+
+private theorem poisson_succ (d : ℝ≥0) (n : ℕ) :
+    (n + 1 : ℝ≥0∞) * poissonMeasure d {n + 1} =
+      (d : ℝ≥0∞) * poissonMeasure d {n} := by
+  have h :
+      ((n : ℝ) + 1) * (Real.exp (-(d : ℝ)) * (d : ℝ) ^ (n + 1) / (n + 1).factorial) =
+      (d : ℝ) * (Real.exp (-(d : ℝ)) * (d : ℝ) ^ n / n.factorial) := by
+    simp only [Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one, pow_succ]
+    field_simp
+  rw [poisson_singleton, poisson_singleton]
+  have he := congrArg ENNReal.ofReal h
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul d.coe_nonneg] at he
+  have hn : ENNReal.ofReal ((n : ℝ) + 1) = (n : ℝ≥0∞) + 1 := by
+    rw [ENNReal.ofReal_add (by positivity) (by positivity)]
+    simp
+  simpa [hn] using he
+
+
+theorem poisson_lintegral (d : ℝ≥0) (f : ℕ → ℝ≥0∞) :
+    (∫⁻ n, f n ∂poissonMeasure d) = ∑' n, poissonMeasure d {n} * f n := by
+  conv_lhs => rw [poissonMeasure, lintegral_sum_measure]
+  simp only [lintegral_smul_measure, smul_eq_mul, lintegral_dirac' _ (measurable_of_countable f),
+    ← poisson_singleton]
+
+def deleteMark {A : Type*} (c : ℕ × (ℕ → A)) (k : ℕ) : A × (ℕ × (ℕ → A)) :=
+  (c.2 k, c.1 - 1, fun j ↦ c.2 (Equiv.swap k (c.1 - 1) j))
+
+theorem measurable_deleteMark {A : Type*} [MeasurableSpace A] (k : ℕ) :
+    Measurable (fun c : ℕ × (ℕ → A) ↦ deleteMark c k) := by
+  have hmk (j : ℕ) : Measurable (fun c : ℕ × (ℕ → A) ↦ c.2 (Equiv.swap k (c.1 - 1) j)) := by
+    intro U hU
+    have hpre : (fun c : ℕ × (ℕ → A) ↦ c.2 (Equiv.swap k (c.1 - 1) j)) ⁻¹' U =
+        ⋃ n : ℕ, {c : ℕ × (ℕ → A) | c.1 = n ∧ c.2 (Equiv.swap k (n - 1) j) ∈ U} := by
+      ext c
+      simp only [mem_iUnion, mem_preimage, mem_ofPred_eq]
+      constructor
+      · exact fun h ↦ ⟨c.1, rfl, h⟩
+      · rintro ⟨n, rfl, h⟩
+        exact h
+    rw [hpre]
+    exact MeasurableSet.iUnion (fun n ↦ by
+      exact (measurable_fst (measurableSet_singleton n)).inter
+        (((measurable_pi_apply (Equiv.swap k (n - 1) j)).comp measurable_snd) hU))
+  exact ((measurable_pi_apply k).comp measurable_snd).prodMk
+    (((measurable_of_countable (fun n : ℕ ↦ n - 1)).comp measurable_fst).prodMk
+      (measurable_pi_lambda _ hmk))
+
+theorem cell_palm {A : Type*} [MeasurableSpace A] (a₀ : A)
+    (μ : Measure A) [IsProbabilityMeasure μ] (d : ℝ≥0)
+    (F : A × (ℕ × (ℕ → A)) → ℝ≥0∞) (hF : Measurable F)
+    (hprefix : ∀ z n x y, (∀ k < n, x k = y k) → F (z, n, x) = F (z, n, y)) :
+    (∫⁻ c, ∑ k ∈ Finset.range c.1, F (deleteMark c k)
+      ∂(poissonMeasure d).prod (Measure.infinitePi (fun _ : ℕ ↦ μ))) =
+      (d : ℝ≥0∞) * ∫⁻ z, ∫⁻ c, F (z, c)
+      ∂(poissonMeasure d).prod (Measure.infinitePi (fun _ : ℕ ↦ μ)) ∂μ := by
+  let L : Measure (ℕ → A) := Measure.infinitePi (fun _ : ℕ ↦ μ)
+  let P : Measure (ℕ × (ℕ → A)) := (poissonMeasure d).prod L
+  let fs : (ℕ × (ℕ → A)) → ℝ≥0∞ :=
+    fun c ↦ ∑ k ∈ Finset.range c.1, F (deleteMark c k)
+  have he (c : ℕ × (ℕ → A)) : fs c =
+      ∑' k, if k < c.1 then F (deleteMark c k) else 0 := by
+    rw [tsum_eq_sum (s := Finset.range c.1)]
+    · apply Finset.sum_congr rfl
+      intro k hk
+      rw [if_pos (Finset.mem_range.mp hk)]
+    · intro k hk
+      rw [if_neg (fun h ↦ hk (Finset.mem_range.mpr h))]
+  have hfs : Measurable fs := by
+    rw [funext he]
+    exact Measurable.tsum fun k ↦
+      (hF.comp (measurable_deleteMark k)).ite (measurableSet_lt measurable_const measurable_fst) measurable_const
+  have hm (n : ℕ) : Measurable (fun z : A × (ℕ → A) ↦ F (z.1, n, z.2)) :=
+    hF.comp (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))
+  have hcase (n : ℕ) :
+      (∫⁻ x, fs (n + 1, x) ∂L) =
+        (n + 1 : ℝ≥0∞) * ∫⁻ z, ∫⁻ x, F (z, n, x) ∂L ∂μ := by
+    change (∫⁻ x, ∑ k ∈ Finset.range (n + 1), F (deleteMark (n + 1, x) k) ∂L) = _
+    have hs (k : ℕ) : Measurable (fun x : ℕ → A ↦ F (deleteMark (n + 1, x) k)) :=
+      (hF.comp (measurable_deleteMark k)).comp (measurable_const.prodMk measurable_id)
+    rw [lintegral_finsetSum (Finset.range (n + 1)) (fun k _ ↦ hs k)]
+    have hterm (k : ℕ) : (∫⁻ x, F (deleteMark (n + 1, x) k) ∂L) =
+        ∫⁻ z, ∫⁻ x, F (z, n, x) ∂L ∂μ := by
+      simp only [deleteMark, Nat.add_sub_cancel]
+      rw [lintegral_mark_swap μ k n (fun z : A × (ℕ → A) ↦ F (z.1, n, z.2)) (hm n)]
+      exact lintegral_mark_prefix a₀ μ n (fun z ↦ F (z.1, n, z.2)) (hm n)
+        (fun z x y ↦ hprefix z n x y)
+    simp_rw [hterm]
+    simp [nsmul_eq_mul]
+  change (∫⁻ c, fs c ∂P) = _
+  rw [show P = (poissonMeasure d).prod L from rfl, lintegral_prod fs hfs.aemeasurable,
+    poisson_lintegral d, tsum_eq_zero_add' ENNReal.summable]
+  have hz : (∫⁻ x, fs (0, x) ∂L) = 0 :=
+    (lintegral_congr fun x ↦ show fs (0, x) = 0 by simp [fs]).trans lintegral_zero
+  simp only [hz, mul_zero, zero_add, hcase]
+  simp_rw [← mul_assoc, mul_comm (poissonMeasure d {_}) (_ + 1), poisson_succ, mul_assoc]
+  rw [ENNReal.tsum_mul_left]
+  congr 1
+  rw [← lintegral_prod F hF.aemeasurable, lintegral_prod_symm F hF.aemeasurable]
+  have hM : Measurable (fun c : ℕ × (ℕ → A) ↦ ∫⁻ z, F (z, c) ∂μ) :=
+    Measurable.lintegral_prod_left (f := fun z c ↦ F (z, c)) hF
+  rw [lintegral_prod _ hM.aemeasurable, poisson_lintegral d]
   apply tsum_congr
   intro n
-  rw [poissonMeasure_singleton, ← ENNReal.ofReal_pow hq,
-    ← ENNReal.ofReal_mul (pow_nonneg hq n)]
   congr 1
-  rw [mul_pow]
-  ring
+  exact (lintegral_prod (fun p : A × (ℕ → A) ↦ F (p.1, n, p.2)) (hm n).aemeasurable).symm.trans
+    (lintegral_prod_symm _ (hm n).aemeasurable)
 
-/-- Exact void probability in a cell, including empty/full forbidden mark sets. -/
-theorem cell_void_probability (d : ℝ≥0) {A : Set X} (hA : MeasurableSet A) :
-    markedCellLaw μ d {c | CellAvoids A c} =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) * μ.real A)) := by
-  unfold markedCellLaw
-  rw [Measure.prod_apply (measurableSet_cellAvoids hA)]
-  change (∫⁻ n : ℕ, (Measure.infinitePi (fun _ : ℕ => μ))
-    {x : ℕ → X | ∀ k, k < n → x k ∉ A} ∂poissonMeasure d) = _
-  simp_rw [prefix_avoid_probability μ hA]
-  have hq : ENNReal.ofReal (μ.real Aᶜ) = μ Aᶜ :=
-    ENNReal.ofReal_toReal (measure_ne_top μ Aᶜ)
-  rw [← hq, poisson_power_integral d _ measureReal_nonneg]
-  have hc : μ.real A + μ.real Aᶜ = 1 := by
-    simpa using measureReal_add_measureReal_compl (μ := μ) hA
-  congr 2
-  nlinarith
-
-variable {ι : Type*}
-
-/-- Independence gives the exact void probability for any finite collection of cells. -/
-theorem finite_cells_void_probability (d : ℝ≥0) (s : Finset ι) (A : ι → Set X)
-    (hA : ∀ i ∈ s, MeasurableSet (A i)) :
-    (Measure.infinitePi (fun _ : ι => markedCellLaw μ d))
-      {ω | ∀ i ∈ s, CellAvoids (A i) (ω i)} =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) * ∑ i ∈ s, μ.real (A i))) := by
-  classical
-  have he : {ω : ι → ℕ × (ℕ → X) | ∀ i ∈ s, CellAvoids (A i) (ω i)} =
-      Set.pi s (fun i => {c | CellAvoids (A i) c}) := rfl
-  rw [he, Measure.infinitePi_pi (fun _ : ι => markedCellLaw μ d)
-    (fun i hi => measurableSet_cellAvoids (hA i hi))]
-  have hp : (∏ i ∈ s, markedCellLaw μ d {c | CellAvoids (A i) c}) =
-      ∏ i ∈ s, ENNReal.ofReal (Real.exp (-(d : ℝ) * μ.real (A i))) :=
-    Finset.prod_congr rfl (fun i hi => cell_void_probability μ d (hA i hi))
-  rw [hp, ← ENNReal.ofReal_prod_of_nonneg (fun i _ => (Real.exp_pos _).le),
-    ← Real.exp_sum]
-  congr 2
-  rw [Finset.mul_sum]
-
-end MO334845Void
+end OrchardPalm
 
 
-namespace MO334845Void
+open MeasureTheory Set
+open scoped ENNReal
 
-open OMA.S_mo_334845 MeasureTheory Set
-open scoped ENNReal NNReal BigOperators
+namespace OrchardSplit
 
-def cellPoint (c : ℕ × ℕ) (u : unitInterval × unitInterval) : Plane :=
-  !₂[(c.1 : ℝ) + (u.1 : ℝ), (c.2 : ℝ) + (u.2 : ℝ)]
+theorem infinitePi_sum_split {ι κ : Type*} {X : ι ⊕ κ → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (μ i)] :
+    MeasurePreserving (MeasurableEquiv.sumPiEquivProdPi X).symm
+      ((Measure.infinitePi fun i => μ (.inl i)).prod
+        (Measure.infinitePi fun i => μ (.inr i))) (Measure.infinitePi μ) where
+  measurable := (MeasurableEquiv.sumPiEquivProdPi X).symm.measurable
+  map_eq := by
+    classical
+    apply Measure.eq_infinitePi
+    intro s t ht
+    have hpre :
+        (MeasurableEquiv.sumPiEquivProdPi X).symm ⁻¹' Set.pi (↑s) t =
+          (Set.pi (↑s.toLeft) (fun i => t (.inl i))) ×ˢ
+            (Set.pi (↑s.toRight) (fun i => t (.inr i))) := by
+      ext x
+      simp only [mem_preimage, Set.mem_pi, Finset.mem_coe, mem_prod,
+        MeasurableEquiv.coe_sumPiEquivProdPi_symm]
+      constructor
+      · intro h
+        constructor
+        · intro i hi
+          exact h (.inl i) (Finset.mem_toLeft.1 hi)
+        · intro i hi
+          exact h (.inr i) (Finset.mem_toRight.1 hi)
+      · rintro ⟨hl, hr⟩ (i | i) hi
+        · exact hl i (Finset.mem_toLeft.2 hi)
+        · exact hr i (Finset.mem_toRight.2 hi)
+    rw [Measure.map_apply (MeasurableEquiv.sumPiEquivProdPi X).symm.measurable
+      (MeasurableSet.pi s.countable_toSet (fun i _ => ht i)), hpre,
+      Measure.prod_prod,
+      Measure.infinitePi_pi _ (fun i _ => ht (.inl i)),
+      Measure.infinitePi_pi _ (fun i _ => ht (.inr i)),
+      Finset.prod_sum_eq_prod_toLeft_mul_prod_toRight]
+def join {ι A : Type*} [DecidableEq ι] (i : ι)
+    (x : A × ({j : ι // j ≠ i} → A)) : ι → A :=
+  fun j ↦ if h : j = i then x.1 else x.2 ⟨j, h⟩
 
-def OrchardAvoids (B : Set Plane) (ω : Orchard) : Prop :=
-  ∀ i, IsTree ω i → OMA.S_mo_334845.center ω i ∉ B
-
-lemma continuous_cellPoint (c : ℕ × ℕ) : Continuous (cellPoint c) := by
-  unfold cellPoint
-  fun_prop
-
-lemma orchardAvoids_iff_cells (B : Set Plane) (ω : Orchard) :
-    OrchardAvoids B ω ↔ ∀ c : ℕ × ℕ, CellAvoids (cellPoint c ⁻¹' B) (ω c) := by
-  constructor
-  · intro h c k hk
-    exact h (c.1, c.2, k) hk
-  · intro h i hi
-    exact h (i.1, i.2.1) i.2.2 hi
-
-/-- Exact void probability in the imported orchard, when the region meets
-only cells from the explicitly given finite set. -/
-theorem orchard_void_probability_finite_cover (d : ℝ≥0) (B : Set Plane)
-    (hB : MeasurableSet B) (s : Finset (ℕ × ℕ))
-    (hcover : ∀ c u, cellPoint c u ∈ B → c ∈ s) :
-    orchardLaw d {ω | OrchardAvoids B ω} =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) * ∑ c ∈ s,
-        (volume : Measure (unitInterval × unitInterval)).real (cellPoint c ⁻¹' B))) := by
-  have he : {ω : Orchard | OrchardAvoids B ω} =
-      {ω | ∀ c ∈ s, CellAvoids (cellPoint c ⁻¹' B) (ω c)} := by
-    ext ω
-    rw [mem_ofPred_eq, orchardAvoids_iff_cells]
-    constructor
-    · exact fun h c _ => h c
-    · intro h c k hk hc
-      exact h c (hcover c ((ω c).2 k) hc) k hk hc
+theorem measurePreserving_join {ι A : Type*} [DecidableEq ι] [MeasurableSpace A]
+    (i : ι) (μ : Measure A) [IsProbabilityMeasure μ] :
+    MeasurePreserving (join i)
+      (μ.prod (Measure.infinitePi (fun _ : {j : ι // j ≠ i} ↦ μ)))
+      (Measure.infinitePi (fun _ : ι ↦ μ)) := by
+  let P : ι → Prop := fun j ↦ j = i
+  let I := Subtype P
+  let J := {j : ι // j ≠ i}
+  let e : I ⊕ J ≃ ι := Equiv.sumCompl P
+  let L : Measure (I → A) := Measure.infinitePi (fun _ : I ↦ μ)
+  let R : Measure (J → A) := Measure.infinitePi (fun _ : J ↦ μ)
+  let a : I := ⟨i, rfl⟩
+  have hconst : MeasurePreserving (fun x : A ↦ (fun _ : I ↦ x)) μ L := by
+    have hm : Measurable (fun x : A ↦ (fun _ : I ↦ x)) :=
+      measurable_pi_lambda _ (fun _ ↦ measurable_id)
+    refine ⟨hm, ?_⟩
+    classical
+    apply Measure.eq_infinitePi
+    intro s t ht
+    have hmem (b : I) : b = a := Subtype.ext b.property
+    have hsub : s ⊆ {a} := fun b _ ↦ Finset.mem_singleton.mpr (hmem b)
+    by_cases h : a ∈ s
+    · have hs : s = {a} := Finset.Subset.antisymm hsub (Finset.singleton_subset_iff.mpr h)
+      simp only [hs]
+      rw [Measure.map_apply hm
+        (MeasurableSet.pi ({a} : Finset I).countable_toSet (fun b _ ↦ ht b))]
+      have he : (fun x : A ↦ fun _ : I ↦ x) ⁻¹' (↑({a} : Finset I) : Set I).pi t = t a := by
+        ext x
+        simp
+      rw [he, Finset.prod_singleton]
+    · have hs : s = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun b hb ↦ h (hmem b ▸ hb)
+      simp [hs, Measure.map_apply hm MeasurableSet.univ]
+  have h1 : MeasurePreserving (fun x : A × (J → A) ↦ ((fun _ : I ↦ x.1), x.2))
+      (μ.prod R) (L.prod R) :=
+    hconst.prod (MeasurePreserving.id (μ := R))
+  have h2 := infinitePi_sum_split (X := fun _ : I ⊕ J ↦ A) (fun _ ↦ μ)
+  have h3 : MeasurePreserving (MeasurableEquiv.piCongrLeft (fun _ : ι ↦ A) e)
+      (Measure.infinitePi (fun _ : I ⊕ J ↦ μ)) (Measure.infinitePi (fun _ : ι ↦ μ)) :=
+    ⟨(MeasurableEquiv.piCongrLeft (fun _ : ι ↦ A) e).measurable,
+      Measure.infinitePi_map_piCongrLeft (fun _ : ι ↦ μ) e⟩
+  have he : join i =
+      MeasurableEquiv.piCongrLeft (fun _ : ι ↦ A) e ∘
+        (MeasurableEquiv.sumPiEquivProdPi (fun _ : I ⊕ J ↦ A)).symm ∘
+        (fun x : A × (J → A) ↦ ((fun _ : I ↦ x.1), x.2)) := by
+    funext x j
+    by_cases hj : j = i <;> simp [join, MeasurableEquiv.coe_piCongrLeft,
+      Equiv.piCongrLeft_apply, MeasurableEquiv.coe_sumPiEquivProdPi_symm, e, Equiv.sumCompl, P, hj]
   rw [he]
-  exact finite_cells_void_probability (volume : Measure (unitInterval × unitInterval))
-    d s (fun c => cellPoint c ⁻¹' B)
-    (fun c _ => hB.preimage (continuous_cellPoint c).measurable)
+  exact (h3.comp h2).comp h1
 
-/-- A coordinate bound gives a concrete finite cover by lattice cells. -/
-lemma finite_cover_of_coordinate_bound (B : Set Plane) (M : ℕ)
-    (hB : ∀ z ∈ B, z 0 ≤ M ∧ z 1 ≤ M) :
-    ∀ c u, cellPoint c u ∈ B →
-      c ∈ (Finset.range (M+1)).product (Finset.range (M+1)) := by
-  intro c u hu
-  have hb := hB (cellPoint c u) hu
-  have h0 : (c.1 : ℝ) + (u.1 : ℝ) ≤ M := hb.1
-  have h1 : (c.2 : ℝ) + (u.2 : ℝ) ≤ M := hb.2
-  have hc0 : c.1 ≤ M := by
-    exact_mod_cast (show (c.1 : ℝ) ≤ M by linarith [u.1.property.1])
-  have hc1 : c.2 ≤ M := by
-    exact_mod_cast (show (c.2 : ℝ) ≤ M by linarith [u.2.property.1])
-  exact Finset.mem_product.mpr
-    ⟨Finset.mem_range.mpr (Nat.lt_succ_of_le hc0),
-      Finset.mem_range.mpr (Nat.lt_succ_of_le hc1)⟩
+end OrchardSplit
 
-theorem orchard_void_probability_bounded (d : ℝ≥0) (B : Set Plane)
-    (hB : MeasurableSet B) (M : ℕ) (hbound : ∀ z ∈ B, z 0 ≤ M ∧ z 1 ≤ M) :
-    orchardLaw d {ω | OrchardAvoids B ω} =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) *
-        ∑ c ∈ (Finset.range (M+1)).product (Finset.range (M+1)),
-          (volume : Measure (unitInterval × unitInterval)).real (cellPoint c ⁻¹' B))) :=
-  orchard_void_probability_finite_cover d B hB _ (finite_cover_of_coordinate_bound B M hbound)
+namespace OrchardInsertion
 
-end MO334845Void
-
-
-namespace MO334845Void
-
-open OMA.S_mo_334845 MeasureTheory Set
+open MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal NNReal BigOperators
+open OMA.S_mo_334845
+open OrchardChecks OrchardPalm OrchardSplit
 
-def pairToPlane (z : ℝ × ℝ) : Plane := !₂[z.1, z.2]
+abbrev Square := ℕ × ℕ
+abbrev Mark := unitInterval × unitInterval
+abbrev Rest (i : Square) := {j : Square // j ≠ i} → Cell
 
-lemma pairToPlane_measurePreserving : MeasurePreserving pairToPlane := by
-  exact (PiLp.volume_preserving_toLp (Fin 2)).comp
-    ((volume_preserving_finTwoArrow ℝ).symm MeasurableEquiv.finTwoArrow)
+def position (i : Square) (a : Mark) : Plane :=
+  !₂[(i.1 : ℝ) + (a.1 : ℝ), (i.2 : ℝ) + (a.2 : ℝ)]
 
-lemma shifted_unit_interval (i : ℕ) :
-    MeasurePreserving (fun u : unitInterval => (i : ℝ) + (u : ℝ)) volume
-      (volume.restrict (Ico (i : ℝ) ((i : ℝ) + 1))) := by
-  have ht := (measurePreserving_add_left (volume : Measure ℝ) (i : ℝ)).restrict_preimage
-    (measurableSet_Icc (a := (i : ℝ)) (b := (i : ℝ) + 1))
-  have he : (fun x : ℝ => (i : ℝ) + x) ⁻¹' Icc (i : ℝ) ((i : ℝ) + 1) = Icc 0 1 := by
-    ext x
-    simp only [mem_preimage, mem_Icc]
-    constructor <;> rintro ⟨h0,h1⟩ <;> constructor <;> linarith
-  rw [he] at ht
-  rw [restrict_Ico_eq_restrict_Icc]
-  exact ht.comp unitInterval.measurePreserving_coe
+theorem continuous_position (i : Square) : Continuous (position i) := by
+  unfold position
+  refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ ?_)
+  fin_cases j
+  · exact continuous_const.add (continuous_subtype_val.comp continuous_fst)
+  · exact continuous_const.add (continuous_subtype_val.comp continuous_snd)
 
-def coordinateCell (c : ℕ × ℕ) (u : unitInterval × unitInterval) : ℝ × ℝ :=
-  ((c.1 : ℝ) + (u.1 : ℝ), (c.2 : ℝ) + (u.2 : ℝ))
+def sites (ω : Orchard) : Set Plane :=
+  {c | ∃ (i : Square) (k : ℕ), k < (ω i).1 ∧ position i ((ω i).2 k) = c}
 
-def cellRectangle (c : ℕ × ℕ) : Set (ℝ × ℝ) :=
-  Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1)
+theorem visible_iff_sites (ω : Orchard) (r : ℝ) (i : Square) (k : ℕ) :
+    Visible ω r (i.1, i.2, k) ↔
+      k < (ω i).1 ∧ ∃ p : Plane, dist p (position i ((ω i).2 k)) = r ∧
+        ∀ c ∈ sites ω, ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q c := by
+  have he (p : Plane) :
+      (∀ s, IsTree ω s → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω s)) ↔
+      ∀ c ∈ sites ω, ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q c := by
+    constructor
+    · rintro h _ ⟨j, l, hl, rfl⟩
+      exact h (j.1, j.2, l) hl
+    · intro h s hs
+      exact h _ ⟨(s.1, s.2.1), s.2.2, hs, rfl⟩
+  change (_ ∧ ∃ p, _ ∧ _) ↔ _
+  simp only [he]
+  rfl
 
-lemma coordinateCell_measurePreserving (c : ℕ × ℕ) :
-    MeasurePreserving (coordinateCell c) volume (volume.restrict (cellRectangle c)) := by
-  have h := (shifted_unit_interval c.1).prod (shifted_unit_interval c.2)
-  rw [Measure.prod_restrict] at h
-  exact h
+theorem inserted_iff_sites (ω : Orchard) (r : ℝ) (x : Plane) :
+    insertedVisible ω r x ↔ ∃ p : Plane, dist p x = r ∧
+      ∀ c ∈ insert x (sites ω), ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q c := by
+  have he (p : Plane) :
+      (∀ s, IsTree ω s → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (center ω s)) ↔
+      ∀ c ∈ sites ω, ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q c := by
+    constructor
+    · rintro h _ ⟨j, l, hl, rfl⟩
+      exact h (j.1, j.2, l) hl
+    · intro h s hs
+      exact h _ ⟨(s.1, s.2.1), s.2.2, hs, rfl⟩
+  simp only [insertedVisible, he, forall_mem_insert]
 
-lemma cell_mass_eq {B : Set Plane} (hB : MeasurableSet B) (c : ℕ × ℕ) :
-    (volume : Measure (unitInterval × unitInterval)) (cellPoint c ⁻¹' B) =
-      volume ((pairToPlane ⁻¹' B) ∩ cellRectangle c) := by
-  have hpre : MeasurableSet (pairToPlane ⁻¹' B) :=
-    hB.preimage pairToPlane_measurePreserving.measurable
-  have hm := (coordinateCell_measurePreserving c).measure_preimage hpre.nullMeasurableSet
-  rw [Measure.restrict_apply hpre] at hm
-  exact hm
-
-lemma rectangle_index_unique {c d : ℕ × ℕ} {z : ℝ × ℝ}
-    (hc : z ∈ cellRectangle c) (hd : z ∈ cellRectangle d) : c = d := by
-  have hc0 := (Nat.floor_eq_iff ((Nat.cast_nonneg c.1).trans hc.1.1)).mpr hc.1
-  have hd0 := (Nat.floor_eq_iff ((Nat.cast_nonneg d.1).trans hd.1.1)).mpr hd.1
-  have hc1 := (Nat.floor_eq_iff ((Nat.cast_nonneg c.2).trans hc.2.1)).mpr hc.2
-  have hd1 := (Nat.floor_eq_iff ((Nat.cast_nonneg d.2).trans hd.2.1)).mpr hd.2
-  exact Prod.ext (hc0.symm.trans hd0) (hc1.symm.trans hd1)
-
-lemma grid_union (M : ℕ) :
-    (⋃ c ∈ (Finset.range M).product (Finset.range M), cellRectangle c) =
-      Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M := by
-  ext z
+theorem sites_delete (i : Square) (w : Rest i) (c : Cell) (k : ℕ) (hk : k < c.1) :
+    sites (join i (c, w)) =
+      insert (position i ((deleteMark c k).1)) (sites (join i ((deleteMark c k).2, w))) := by
+  let n := c.1 - 1
+  have hn : n + 1 = c.1 := by dsimp [n]; omega
+  have hkn : k ≤ n := by omega
+  have hswap {l : ℕ} (hl : l < n) : Equiv.swap k n l < c.1 := by
+    rw [Equiv.swap_apply_def]
+    split_ifs <;> omega
+  have hswap' {l : ℕ} (hl : l < c.1) (hlk : l ≠ k) : Equiv.swap k n l < n := by
+    rw [Equiv.swap_apply_def, if_neg hlk]
+    split_ifs with hln <;> omega
+  ext x
   constructor
-  · intro hz
-    obtain ⟨c, hc, hzc⟩ := mem_iUnion₂.mp hz
-    obtain ⟨hc0, hc1⟩ := Finset.mem_product.mp hc
-    have h0 : (c.1 : ℝ) + 1 ≤ M := by
-      exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.mp hc0)
-    have h1 : (c.2 : ℝ) + 1 ≤ M := by
-      exact_mod_cast Nat.succ_le_of_lt (Finset.mem_range.mp hc1)
-    exact ⟨⟨(Nat.cast_nonneg c.1).trans hzc.1.1, hzc.1.2.trans_le h0⟩,
-      ⟨(Nat.cast_nonneg c.2).trans hzc.2.1, hzc.2.2.trans_le h1⟩⟩
-  · rintro ⟨hz0,hz1⟩
-    refine mem_iUnion₂.mpr ⟨(⌊z.1⌋₊,⌊z.2⌋₊), ?_, ?_⟩
-    · exact Finset.mem_product.mpr
-        ⟨Finset.mem_range.mpr ((Nat.floor_lt hz0.1).mpr hz0.2),
-          Finset.mem_range.mpr ((Nat.floor_lt hz1.1).mpr hz1.2)⟩
-    · exact ⟨⟨Nat.floor_le hz0.1, Nat.lt_floor_add_one z.1⟩,
-        ⟨Nat.floor_le hz1.1, Nat.lt_floor_add_one z.2⟩⟩
-
-theorem sum_cell_masses {B : Set Plane} (hB : MeasurableSet B) (M : ℕ) :
-    (∑ c ∈ (Finset.range M).product (Finset.range M),
-      (volume : Measure (unitInterval × unitInterval)) (cellPoint c ⁻¹' B)) =
-        volume ((pairToPlane ⁻¹' B) ∩ (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M)) := by
-  classical
-  simp_rw [cell_mass_eq hB]
-  have hd : PairwiseDisjoint (↑((Finset.range M).product (Finset.range M)))
-      (fun c => (pairToPlane ⁻¹' B) ∩ cellRectangle c) := by
-    intro c _ d _ hcd
-    apply Set.disjoint_left.mpr
-    intro z hzc hzd
-    exact hcd (rectangle_index_unique hzc.2 hzd.2)
-  rw [← measure_biUnion_finset hd (fun c _ =>
-    (hB.preimage pairToPlane_measurePreserving.measurable).inter
-      (measurableSet_Ico.prod measurableSet_Ico))]
-  congr 1
-  rw [← grid_union M]
-  ext z
-  simp only [mem_iUnion, mem_inter_iff]
-  constructor
-  · rintro ⟨c,hc,hBz,hcz⟩
-    exact ⟨hBz,c,hc,hcz⟩
-  · rintro ⟨hBz,c,hc,hcz⟩
-    exact ⟨c,hc,hBz,hcz⟩
-
-/-- Exact area identity: overlaps of the original closed cells have disappeared
-through the atomless replacement of each Icc by Ico. -/
-theorem sum_cell_masses_eq_area {B : Set Plane} (hB : MeasurableSet B) (M : ℕ)
-    (hbox : ∀ z ∈ B, (0 ≤ z 0 ∧ z 0 < M) ∧ (0 ≤ z 1 ∧ z 1 < M)) :
-    (∑ c ∈ (Finset.range M).product (Finset.range M),
-      (volume : Measure (unitInterval × unitInterval)) (cellPoint c ⁻¹' B)) = volume B := by
-  rw [sum_cell_masses hB M]
-  have hs : pairToPlane ⁻¹' B ⊆ Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M := by
-    intro z hz
-    exact hbox (pairToPlane z) hz
-  rw [inter_eq_left.mpr hs]
-  exact pairToPlane_measurePreserving.measure_preimage hB.nullMeasurableSet
-
-theorem sum_cell_real_masses_eq_area {B : Set Plane} (hB : MeasurableSet B) (M : ℕ)
-    (hbox : ∀ z ∈ B, (0 ≤ z 0 ∧ z 0 < M) ∧ (0 ≤ z 1 ∧ z 1 < M)) :
-    (∑ c ∈ (Finset.range M).product (Finset.range M),
-      (volume : Measure (unitInterval × unitInterval)).real (cellPoint c ⁻¹' B)) =
-      (volume : Measure Plane).real B := by
-  have he := congrArg ENNReal.toReal (sum_cell_masses_eq_area hB M hbox)
-  simpa only [ENNReal.toReal_sum (fun _ _ => measure_ne_top _ _), measureReal_def] using he
-
-/-- The imported cell process has the usual Poisson void law for every measurable
-region in a bounded quadrant box. -/
-theorem orchard_void_probability_area (d : ℝ≥0) (B : Set Plane) (hB : MeasurableSet B)
-    (M : ℕ) (hbox : ∀ z ∈ B, (0 ≤ z 0 ∧ z 0 ≤ M) ∧ (0 ≤ z 1 ∧ z 1 ≤ M)) :
-    orchardLaw d {ω | OrchardAvoids B ω} =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) * (volume : Measure Plane).real B)) := by
-  rw [orchard_void_probability_bounded d B hB M (fun z hz =>
-    ⟨(hbox z hz).1.2, (hbox z hz).2.2⟩)]
-  rw [sum_cell_real_masses_eq_area hB (M+1) (fun z hz => ?_)]
-  have h := hbox z hz
-  push_cast
-  exact ⟨⟨h.1.1, by linarith [h.1.2]⟩, ⟨h.2.1, by linarith [h.2.2]⟩⟩
-
-end MO334845Void
-
-
-
-
-namespace MO334845Polar
-
-open OMA.S_mo_334845 MO334845Measurable MO334845GlobalMecke MO334845Void
-  MeasureTheory Set Real
-open scoped ENNReal NNReal BigOperators
-
-noncomputable section
-
-def quadrant : Set (ℝ × ℝ) := Ici 0 ×ˢ Ici 0
-def openQuadrant : Set (ℝ × ℝ) := Ioi 0 ×ˢ Ioi 0
-def polarQuadrant : Set (ℝ × ℝ) := Ioi 0 ×ˢ Ioo 0 (Real.pi/2)
-
-lemma cells_union : (⋃ c : ℕ × ℕ, cellRectangle c) = quadrant := by
-  ext z
-  constructor
-  · intro hz
-    obtain ⟨c,hc⟩ := mem_iUnion.mp hz
-    exact ⟨(Nat.cast_nonneg c.1).trans hc.1.1,
-      (Nat.cast_nonneg c.2).trans hc.2.1⟩
-  · rintro ⟨hx,hy⟩
-    exact mem_iUnion.mpr ⟨(⌊z.1⌋₊,⌊z.2⌋₊),
-      ⟨⟨Nat.floor_le hx,Nat.lt_floor_add_one z.1⟩,
-        ⟨Nat.floor_le hy,Nat.lt_floor_add_one z.2⟩⟩⟩
-
-lemma cells_disjoint : Pairwise (fun c d => Disjoint (cellRectangle c) (cellRectangle d)) := by
-  intro c d hcd
-  apply Set.disjoint_left.mpr
-  intro z hc hd
-  exact hcd (rectangle_index_unique hc hd)
-
-theorem sum_cell_lintegrals (g : ℝ × ℝ → ℝ≥0∞) (hg : Measurable g) :
-    (∑' c : ℕ × ℕ, ∫⁻ y : unitInterval × unitInterval, g (coordinateCell c y)) =
-      ∫⁻ z in quadrant, g z := by
-  simp_rw [(coordinateCell_measurePreserving _).lintegral_comp hg]
-  have he := lintegral_iUnion (μ := volume) (s := cellRectangle)
-    (fun c => measurableSet_Ico.prod measurableSet_Ico) cells_disjoint g
-  rw [cells_union] at he
-  exact he.symm
-
-def insertionProb (d : ℝ≥0) (r : ℝ) (z : ℝ × ℝ) : ℝ≥0∞ :=
-  (orchardLaw d) {ω | InsertionVisible ω (pairToPlane z) r}
-
-lemma measurable_insertionProb (d : ℝ≥0) (r : ℝ) : Measurable (insertionProb d r) := by
-  change Measurable ((fun z : Plane × ℝ => (orchardLaw d)
-    {ω | InsertionVisible ω z.1 z.2}) ∘ (fun z : ℝ × ℝ => (pairToPlane z,r)))
-  exact (measurable_measure_prodMk_right (μ := orchardLaw d)
-    measurableSet_insertionVisible).comp
-      (pairToPlane_measurePreserving.measurable.prodMk measurable_const)
-
-theorem mecke_quadrant (d : ℝ≥0) (r : ℝ) :
-    (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-      (d : ℝ≥0∞) * ∫⁻ z in quadrant, insertionProb d r z := by
-  rw [global_mecke]
-  congr 1
-  exact sum_cell_lintegrals (insertionProb d r) (measurable_insertionProb d r)
-
-lemma quadrant_restrict : (volume : Measure (ℝ × ℝ)).restrict quadrant =
-    volume.restrict openQuadrant := by
-  change (volume.prod volume).restrict (Ici 0 ×ˢ Ici 0) =
-    (volume.prod volume).restrict (Ioi 0 ×ˢ Ioi 0)
-  rw [← Measure.prod_restrict, ← Measure.prod_restrict,
-    restrict_Ioi_eq_restrict_Ici]
-
-lemma polar_mem_openQuadrant {s θ : ℝ} (hs : 0 < s)
-    (hθ : θ ∈ Ioo (-Real.pi) Real.pi) :
-    (s * Real.cos θ,s * Real.sin θ) ∈ openQuadrant ↔ θ ∈ Ioo 0 (Real.pi/2) := by
-  change (0 < s * Real.cos θ ∧ 0 < s * Real.sin θ) ↔ _
-  simp only [mul_pos_iff_of_pos_left hs]
-  constructor
-  · rintro ⟨hc,hn⟩
-    have hpos : 0 < θ := by
-      by_contra ht
-      have ht' : θ ≤ 0 := le_of_not_gt ht
-      rcases lt_or_eq_of_le ht' with hlt | rfl
-      · exact (Real.sin_neg_of_neg_of_neg_pi_lt hlt hθ.1).not_gt hn
-      · simp at hn
-    have hhalf : θ < Real.pi/2 := by
-      by_contra ht
-      have ht' : Real.pi/2 ≤ θ := le_of_not_gt ht
-      rcases lt_or_eq_of_le ht' with hlt | he
-      · exact (Real.cos_neg_of_pi_div_two_lt_of_lt hlt
-          (by linarith [Real.pi_pos,hθ.2])).not_gt hc
-      · rw [← he,Real.cos_pi_div_two] at hc
-        exact lt_irrefl _ hc
-    exact ⟨hpos,hhalf⟩
-  · rintro ⟨h0,h1⟩
-    exact ⟨Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos],h1⟩,
-      Real.sin_pos_of_pos_of_lt_pi h0 (by linarith [Real.pi_pos])⟩
-
-lemma polarQuadrant_subset : polarQuadrant ⊆ polarCoord.target := by
-  rintro ⟨s,θ⟩ ⟨hs,hθ⟩
-  exact ⟨hs,by constructor <;> linarith [hθ.1,hθ.2,Real.pi_pos]⟩
-
-/-- Polar coordinates on the first quadrant; boundaries are null, without any
-finiteness requirement on the nonnegative integral. -/
-theorem quadrant_polar_lintegral (g : ℝ × ℝ → ℝ≥0∞) (hg : Measurable g) :
-    (∫⁻ z in quadrant, g z) =
-      ∫⁻ s in Ioi (0 : ℝ), ∫⁻ θ in Ioo (0 : ℝ) (Real.pi/2),
-        ENNReal.ofReal s * g (s * Real.cos θ,s * Real.sin θ) := by
-  rw [quadrant_restrict]
-  have hQ : MeasurableSet openQuadrant := measurableSet_Ioi.prod measurableSet_Ioi
-  have hP : MeasurableSet polarQuadrant := measurableSet_Ioi.prod measurableSet_Ioo
-  have hp := lintegral_comp_polarCoord_symm (openQuadrant.indicator g)
-  rw [lintegral_indicator hQ] at hp
-  rw [← hp]
-  have he : (∫⁻ p in polarCoord.target,
-      ENNReal.ofReal p.1 • openQuadrant.indicator g (polarCoord.symm p)) =
-      ∫⁻ p in polarCoord.target,
-        polarQuadrant.indicator (fun p => ENNReal.ofReal p.1 * g (polarCoord.symm p)) p := by
-    apply setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioo)
-    intro p hp
-    change ENNReal.ofReal p.1 • openQuadrant.indicator g
-      (p.1 * Real.cos p.2,p.1 * Real.sin p.2) = _
-    have hm := polar_mem_openQuadrant hp.1 hp.2
-    change (p.1 * Real.cos p.2,p.1 * Real.sin p.2) ∈ openQuadrant ↔ _ at hm
-    by_cases hθ : p.2 ∈ Ioo 0 (Real.pi/2)
-    · have hpol : p ∈ polarQuadrant := ⟨hp.1,hθ⟩
-      rw [Set.indicator_of_mem (hm.mpr hθ), Set.indicator_of_mem hpol]
-      rfl
-    · have hpol : p ∉ polarQuadrant := fun h => hθ h.2
-      rw [Set.indicator_of_notMem (fun h => hθ (hm.mp h)), Set.indicator_of_notMem hpol]
-      simp
-  rw [he,setLIntegral_indicator hP,inter_eq_left.mpr polarQuadrant_subset]
-  change (∫⁻ p in Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) (Real.pi/2),
-    ENNReal.ofReal p.1 * g (p.1 * Real.cos p.2,p.1 * Real.sin p.2)) = _
-  change (∫⁻ p, ENNReal.ofReal p.1 * g (p.1 * Real.cos p.2,p.1 * Real.sin p.2)
-    ∂(volume.prod volume).restrict (Ioi (0 : ℝ) ×ˢ Ioo (0 : ℝ) (Real.pi/2))) = _
-  rw [← Measure.prod_restrict]
-  exact lintegral_prod _ ((measurable_fst.ennreal_ofReal.mul
-    (hg.comp (show Measurable (fun p : ℝ × ℝ =>
-      (p.1 * Real.cos p.2,p.1 * Real.sin p.2)) from by fun_prop))).aemeasurable)
-
-theorem mecke_polar (d : ℝ≥0) (r : ℝ) :
-    (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-      (d : ℝ≥0∞) * ∫⁻ s in Ioi (0 : ℝ), ∫⁻ θ in Ioo (0 : ℝ) (Real.pi/2),
-        ENNReal.ofReal s * insertionProb d r (s * Real.cos θ,s * Real.sin θ) := by
-  rw [mecke_quadrant,quadrant_polar_lintegral _ (measurable_insertionProb d r)]
-
-/-- Positive radial rescaling, with the Jacobian and the radial weight both explicit. -/
-lemma radial_rescale (a : ℝ) (ha : 0 < a) (h : ℝ → ℝ≥0∞) (hh : Measurable h) :
-    (ENNReal.ofReal a)^2 * (∫⁻ s in Ioi (0 : ℝ), ENNReal.ofReal s * h s) =
-      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal t * h (t/a) := by
-  have hm : MeasurePreserving (fun s : ℝ => a*s)
-      (ENNReal.ofReal a • volume) volume := by
-    refine ⟨by fun_prop,?_⟩
-    rw [Measure.map_smul]
-    simpa only [abs_of_pos ha] using Real.smul_map_volume_mul_left ha.ne'
-  have hp := hm.restrict_preimage (measurableSet_Ioi (a := (0 : ℝ)))
-  have hs : (fun s : ℝ => a*s) ⁻¹' Ioi 0 = Ioi 0 := by
-    ext s
-    simp only [mem_preimage,mem_Ioi,mul_pos_iff_of_pos_left ha]
-  rw [hs,Measure.restrict_smul] at hp
-  have hf : Measurable (fun t : ℝ => ENNReal.ofReal t * h (t/a)) := by
-    exact measurable_id.ennreal_ofReal.mul (hh.comp (by fun_prop))
-  have he := hp.lintegral_comp hf
-  have harg (s : ℝ) : a*s/a = s := by field_simp [ha.ne']
-  rw [lintegral_smul_measure] at he
-  simp only [smul_eq_mul] at he
-  simp_rw [harg, ENNReal.ofReal_mul ha.le] at he
-  simp_rw [mul_assoc] at he
-  rw [lintegral_const_mul' (ENNReal.ofReal a) _ ENNReal.ofReal_ne_top] at he
-  simpa only [pow_two,mul_assoc] using he
-
-def angularProb (d : ℝ≥0) (r s : ℝ) : ℝ≥0∞ :=
-  ∫⁻ θ in Ioo (0 : ℝ) (Real.pi/2),
-    insertionProb d r (s * Real.cos θ,s * Real.sin θ)
-
-lemma measurable_angularProb (d : ℝ≥0) (r : ℝ) : Measurable (angularProb d r) := by
-  have hm : Measurable (fun z : ℝ × ℝ =>
-      insertionProb d r (z.1 * Real.cos z.2,z.1 * Real.sin z.2)) :=
-    (measurable_insertionProb d r).comp (by fun_prop)
-  exact hm.lintegral_prod_right' (ν := volume.restrict (Ioo 0 (Real.pi/2)))
-
-/-- Scaled Mecke identity in ENNReal.  This is the identity part of H1 before
-conversion to Bochner integrals and the normalization 2/pi. -/
-theorem mecke_scaled (d : ℝ≥0) (hd : 0 < d) (r : ℝ) (hr : 0 < r) :
-    ENNReal.ofReal (r^2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-      (d : ℝ≥0∞)⁻¹ * ∫⁻ t in Ioi (0 : ℝ),
-        ENNReal.ofReal t * angularProb d r (t/((d:ℝ)*r)) := by
-  have hdR : (0 : ℝ) < d := hd
-  have hscale := radial_rescale ((d:ℝ)*r) (mul_pos hdR hr)
-    (angularProb d r) (measurable_angularProb d r)
-  rw [mecke_polar]
-  simp_rw [lintegral_const_mul' (ENNReal.ofReal _) _ ENNReal.ofReal_ne_top]
-  change ENNReal.ofReal (r^2) * ((d : ℝ≥0∞) *
-    (∫⁻ s in Ioi (0 : ℝ), ENNReal.ofReal s * angularProb d r s)) = _
-  rw [← hscale]
-  have hdE : (d : ℝ≥0∞) ≠ 0 := by exact_mod_cast hd.ne'
-  have hc : ENNReal.ofReal (r^2) * (d : ℝ≥0∞) =
-      (d : ℝ≥0∞)⁻¹ * (ENNReal.ofReal ((d:ℝ)*r))^2 := by
-    rw [ENNReal.ofReal_mul d.coe_nonneg, ENNReal.ofReal_coe_nnreal,
-      ENNReal.ofReal_pow hr.le]
-    calc
-      _ = (d : ℝ≥0∞) * (ENNReal.ofReal r)^2 := by ac_rfl
-      _ = ((d : ℝ≥0∞)⁻¹ * d) * ((d : ℝ≥0∞) * (ENNReal.ofReal r)^2) := by
-        rw [ENNReal.inv_mul_cancel hdE ENNReal.coe_ne_top,one_mul]
-      _ = _ := by simp only [pow_two]; ac_rfl
-  rw [← mul_assoc, hc, mul_assoc]
-
-end
-end MO334845Polar
-
-namespace MO334845Polar
-
-open OMA.S_mo_334845 MO334845Measurable MO334845Void MeasureTheory Set Real
-open scoped ENNReal NNReal BigOperators
-
-noncomputable section
-
-lemma angularProb_ne_top (d : ℝ≥0) (r s : ℝ) : angularProb d r s ≠ ∞ := by
-  have hb : angularProb d r s ≤ volume (Ioo (0 : ℝ) (Real.pi/2)) := by
-    calc
-      _ ≤ ∫⁻ θ in Ioo (0 : ℝ) (Real.pi/2), (1 : ℝ≥0∞) :=
-        lintegral_mono fun _ => prob_le_one
-      _ = _ := by simp
-  exact ne_top_of_le_ne_top (by simp [Real.volume_Ioo]) hb
-
-lemma angularProb_ofReal_integral (d : ℝ≥0) (r s : ℝ) :
-    ENNReal.ofReal (∫ θ in Ioo (0 : ℝ) (Real.pi/2),
-      insertionProbability (orchardLaw d) !₂[s*Real.cos θ,s*Real.sin θ] r) =
-        angularProb d r s := by
-  have hm : Measurable (fun θ : ℝ => insertionProb d r (s*Real.cos θ,s*Real.sin θ)) :=
-    (measurable_insertionProb d r).comp (by fun_prop)
-  change ENNReal.ofReal (∫ θ in Ioo (0 : ℝ) (Real.pi/2),
-    (insertionProb d r (s*Real.cos θ,s*Real.sin θ)).toReal) = _
-  rw [integral_toReal hm.aemeasurable
-    (Filter.Eventually.of_forall fun _ => (prob_le_one.trans_lt ENNReal.one_lt_top))]
-  exact ENNReal.ofReal_toReal (angularProb_ne_top d r s)
-
-lemma angularAverage_nonneg (d : ℝ≥0) (r t : ℝ) (ht : 0 ≤ t) :
-    0 ≤ angularAverage (orchardLaw d) (d : ℝ) r t := by
-  unfold angularAverage
-  exact mul_nonneg (mul_nonneg (by positivity) ht)
-    (integral_nonneg fun _ => measureReal_nonneg)
-
-lemma ofReal_angularAverage (d : ℝ≥0) (r t : ℝ) (ht : 0 ≤ t) :
-    ENNReal.ofReal (angularAverage (orchardLaw d) (d : ℝ) r t) =
-      ENNReal.ofReal (2/Real.pi) * ENNReal.ofReal t *
-        angularProb d r (t/((d : ℝ)*r)) := by
-  unfold angularAverage
-  rw [ENNReal.ofReal_mul (mul_nonneg (by positivity) ht),
-    ENNReal.ofReal_mul (by positivity : 0 ≤ (2/Real.pi : ℝ)),
-    angularProb_ofReal_integral]
-
-/-- Exact real-integral form of the Mecke identity.  Integrability is the only
-extra premise; it is supplied by the separately proved exponential majorant. -/
-theorem mecke_real (d : ℝ≥0) (hd : 0 < d) (r : ℝ) (hr : 0 < r)
-    (hF : IntegrableOn (angularAverage (orchardLaw d) (d : ℝ) r) (Ioi 0)) :
-    ENNReal.ofReal (r^2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-      ENNReal.ofReal ((Real.pi / (2*(d : ℝ))) *
-        ∫ t in Ioi 0, angularAverage (orchardLaw d) (d : ℝ) r t) := by
-  have hdR : (0 : ℝ) < d := hd
-  have hnonneg : 0 ≤ᵐ[volume.restrict (Ioi (0 : ℝ))]
-      angularAverage (orchardLaw d) (d : ℝ) r :=
-    (ae_restrict_mem measurableSet_Ioi).mono fun t ht => angularAverage_nonneg d r t ht.le
-  have hc : ENNReal.ofReal (Real.pi/(2*(d : ℝ))) * ENNReal.ofReal (2/Real.pi) =
-      (d : ℝ≥0∞)⁻¹ := by
-    rw [← ENNReal.ofReal_mul (by positivity : 0 ≤ Real.pi/(2*(d : ℝ)))]
-    have he : Real.pi/(2*(d : ℝ))*(2/Real.pi) = (d : ℝ)⁻¹ := by
-      field_simp [Real.pi_ne_zero, hdR.ne']
-    rw [he, ENNReal.ofReal_inv_of_pos hdR, ENNReal.ofReal_coe_nnreal]
-  rw [mecke_scaled d hd r hr, ENNReal.ofReal_mul (by positivity : 0 ≤ Real.pi/(2*(d : ℝ))),
-    ofReal_integral_eq_lintegral_ofReal hF hnonneg]
-  have he : (∫⁻ t in Ioi (0 : ℝ),
-      ENNReal.ofReal (angularAverage (orchardLaw d) (d : ℝ) r t)) =
-      ENNReal.ofReal (2/Real.pi) * ∫⁻ t in Ioi (0 : ℝ),
-        ENNReal.ofReal t * angularProb d r (t/((d : ℝ)*r)) := by
-    calc
-      _ = ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (2/Real.pi) *
-          (ENNReal.ofReal t * angularProb d r (t/((d : ℝ)*r))) := by
-        apply setLIntegral_congr_fun measurableSet_Ioi
-        intro t ht
-        change ENNReal.ofReal (angularAverage (orchardLaw d) (d : ℝ) r t) = _
-        rw [ofReal_angularAverage d r t ht.le, mul_assoc]
-      _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
-  rw [he, ← mul_assoc, hc]
-
-end
-end MO334845Polar
-
-
-/-! Private blocking geometry for MO334845, with exact Euclidean distances.
-The elementary witness uses the same horizontal coordinate as the blocking center.
-No trigonometric approximation or visibility probability is assumed. -/
-namespace MO334845BlockingRectangle
-
-open OMA.S_mo_334845 Set MeasureTheory
-open scoped ENNReal NNReal
-
-lemma norm_vertical (b : ℝ) : ‖(!₂[0,b] : Plane)‖ = |b| := by
-  have hs := EuclideanSpace.real_norm_sq_eq (!₂[0,b] : Plane)
-  simp [Fin.sum_univ_two] at hs
-  nlinarith [norm_nonneg (!₂[0,b] : Plane), abs_nonneg b, sq_abs b]
-
-/-- A blocker in the central rectangle intersects every segment to the unit disk. -/
-theorem horizontal_blocking_parameter (s v w : ℝ) (hs : 12 ≤ s)
-    (hv : s/6 ≤ v ∧ v ≤ s/3) (hw : |w| ≤ 1/3)
-    (p : Plane) (hp : dist p (!₂[s,0] : Plane) ≤ 1) :
-    ∃ τ : ℝ, 0 ≤ τ ∧ τ ≤ 1 ∧ dist (τ • p) (!₂[v,w] : Plane) < 1 := by
-  have hpx : |p 0 - s| ≤ 1 := by
-    have h := (PiLp.norm_apply_le (p - (!₂[s,0] : Plane)) 0).trans
-      (show ‖p - (!₂[s,0] : Plane)‖ ≤ 1 by simpa only [dist_eq_norm] using hp)
-    simpa using h
-  have hpy : |p 1| ≤ 1 := by
-    have h := (PiLp.norm_apply_le (p - (!₂[s,0] : Plane)) 1).trans
-      (show ‖p - (!₂[s,0] : Plane)‖ ≤ 1 by simpa only [dist_eq_norm] using hp)
-    simpa using h
-  have hp0 : 0 < p 0 := by linarith [(abs_le.mp hpx).1]
-  have hv0 : 0 ≤ v := by linarith [hv.1]
-  let τ : ℝ := v / p 0
-  have hτ0 : 0 ≤ τ := div_nonneg hv0 hp0.le
-  have hτhalf : τ ≤ 1/2 := by
-    apply (div_le_iff₀ hp0).mpr
-    linarith [hv.2, (abs_le.mp hpx).1]
-  have hprod : |τ * p 1| ≤ τ := by
-    rw [abs_mul, abs_of_nonneg hτ0]
-    simpa using mul_le_mul_of_nonneg_left hpy hτ0
-  have hb : |τ * p 1 - w| ≤ 5/6 := by
-    have ht := abs_sub_le (τ * p 1) 0 w
-    simp only [sub_zero, zero_sub, abs_neg] at ht
-    linarith
-  have he : τ • p - (!₂[v,w] : Plane) = (!₂[0,τ * p 1 - w] : Plane) := by
-    ext i
-    fin_cases i
-    · simp [τ, div_mul_cancel₀ v hp0.ne']
-    · simp
-  refine ⟨τ,hτ0,by linarith,?_⟩
-  rw [dist_eq_norm,he,norm_vertical]
-  linarith
-
-theorem horizontal_blocking_segment (s v w : ℝ) (hs : 12 ≤ s)
-    (hv : s/6 ≤ v ∧ v ≤ s/3) (hw : |w| ≤ 1/3)
-    (p : Plane) (hp : dist p (!₂[s,0] : Plane) ≤ 1) :
-    ∃ q ∈ segment ℝ (0 : Plane) p, dist q (!₂[v,w] : Plane) < 1 := by
-  obtain ⟨τ,hτ0,hτ1,hτ⟩ := horizontal_blocking_parameter s v w hs hv hw p hp
-  refine ⟨τ • p,?_,hτ⟩
-  rw [segment_eq_image]
-  exact ⟨τ,⟨hτ0,hτ1⟩,by simp⟩
-
-def rotate (c d : ℝ) (p : Plane) : Plane :=
-  !₂[c*p 0-d*p 1, d*p 0+c*p 1]
-
-noncomputable def rotation (c d : ℝ) (hunit : c^2+d^2=1) : Plane ≃ₗᵢ[ℝ] Plane where
-  toLinearEquiv :=
-    { toFun := rotate c d
-      invFun := rotate c (-d)
-      left_inv := by
-        intro p
-        ext i
-        fin_cases i <;> simp [rotate]
-        · linear_combination p 0 * hunit
-        · linear_combination p 1 * hunit
-      right_inv := by
-        intro p
-        ext i
-        fin_cases i <;> simp [rotate]
-        · linear_combination p 0 * hunit
-        · linear_combination p 1 * hunit
-      map_add' := by
-        intro p q
-        ext i
-        fin_cases i <;> simp [rotate] <;> ring
-      map_smul' := by
-        intro a p
-        ext i
-        fin_cases i <;> simp [rotate] <;> ring }
-  norm_map' := by
-    intro p
-    apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-    rw [EuclideanSpace.real_norm_sq_eq,EuclideanSpace.real_norm_sq_eq]
-    simp only [Fin.sum_univ_two]
-    calc
-      (c*p 0-d*p 1)^2+(d*p 0+c*p 1)^2 = (c^2+d^2)*((p 0)^2+(p 1)^2) := by ring
-      _ = _ := by rw [hunit,one_mul]
-
-theorem rotated_blocking_segment (R : Plane ≃ₗᵢ[ℝ] Plane) (s v w : ℝ)
-    (hs : 12 ≤ s) (hv : s/6 ≤ v ∧ v ≤ s/3) (hw : |w| ≤ 1/3)
-    (p : Plane) (hp : dist p (R (!₂[s,0] : Plane)) ≤ 1) :
-    ∃ q ∈ segment ℝ (0 : Plane) p, dist q (R (!₂[v,w] : Plane)) < 1 := by
-  have hp' : dist (R.symm p) (!₂[s,0] : Plane) ≤ 1 := by
-    calc
-      dist (R.symm p) (!₂[s,0] : Plane) = dist p (R (!₂[s,0] : Plane)) := by
-        simpa using R.symm.isometry.dist_eq p (R (!₂[s,0] : Plane))
-      _ ≤ 1 := hp
-  obtain ⟨τ,hτ0,hτ1,hτ⟩ := horizontal_blocking_parameter s v w hs hv hw (R.symm p) hp'
-  refine ⟨τ • p,?_,?_⟩
-  · rw [segment_eq_image]
-    exact ⟨τ,⟨hτ0,hτ1⟩,by simp⟩
-  · have h := R.isometry.dist_eq (τ • R.symm p) (!₂[v,w] : Plane)
-    simpa only [map_smul,R.apply_symm_apply] using h.trans_lt hτ
-
-end MO334845BlockingRectangle
-
-
-namespace MO334845BlockingRectangle
-
-open OMA.S_mo_334845 Set MeasureTheory
-open scoped ENNReal NNReal
-
-def baseRectangle (s : ℝ) (upper : Bool) : Set Plane :=
-  (fun p : Plane => (p 0,p 1)) ⁻¹'
-    (Icc (s/6) (s/3) ×ˢ if upper then Icc 0 (1/3) else Icc (-1/3) 0)
-
-def rotatedRectangle (R : Plane ≃ₗᵢ[ℝ] Plane) (s : ℝ) (upper : Bool) : Set Plane :=
-  R.symm ⁻¹' baseRectangle s upper
-
-lemma measurableSet_baseRectangle (s : ℝ) (upper : Bool) : MeasurableSet (baseRectangle s upper) := by
-  unfold baseRectangle
-  split_ifs <;> exact (measurableSet_Icc.prod measurableSet_Icc).preimage (by fun_prop)
-
-lemma measurableSet_rotatedRectangle (R : Plane ≃ₗᵢ[ℝ] Plane) (s : ℝ) (upper : Bool) :
-    MeasurableSet (rotatedRectangle R s upper) :=
-  (measurableSet_baseRectangle s upper).preimage R.symm.continuous.measurable
-
-lemma planeToPair_measurePreserving : MeasurePreserving (fun p : Plane => (p 0,p 1)) :=
-  (volume_preserving_finTwoArrow ℝ).comp (PiLp.volume_preserving_ofLp (Fin 2))
-
-lemma volume_baseRectangle (s : ℝ) (hs : 0 ≤ s) (upper : Bool) :
-    volume (baseRectangle s upper) = ENNReal.ofReal (s/18) := by
-  have hw : 0 ≤ s/3-s/6 := by linarith
-  unfold baseRectangle
-  split_ifs
-  all_goals
-    rw [planeToPair_measurePreserving.measure_preimage
-      (measurableSet_Icc.prod measurableSet_Icc).nullMeasurableSet]
-    change (volume : Measure ℝ).prod volume (_ ×ˢ _) = _
-    rw [Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,
-      ← ENNReal.ofReal_mul hw]
-    congr 1
-    ring
-
-theorem volume_rotatedRectangle (R : Plane ≃ₗᵢ[ℝ] Plane) (s : ℝ) (hs : 0 ≤ s) (upper : Bool) :
-    volume (rotatedRectangle R s upper) = ENNReal.ofReal (s/18) := by
-  rw [rotatedRectangle, R.symm.measurePreserving.measure_preimage
-    (measurableSet_baseRectangle s upper).nullMeasurableSet, volume_baseRectangle s hs]
-
-lemma upper_rectangle_nonnegative (c d s : ℝ) (hc : 0 ≤ c) (hd : 0 ≤ d)
-    (hdc : d ≤ c) (hs : 12 ≤ s) {p : Plane} (hp : p ∈ baseRectangle s true) :
-    0 ≤ rotate c d p 0 ∧ 0 ≤ rotate c d p 1 := by
-  change (s/6 ≤ p 0 ∧ p 0 ≤ s/3) ∧ (0 ≤ p 1 ∧ p 1 ≤ 1/3) at hp
-  have hv : 0 ≤ p 0 := by linarith [hp.1.1]
-  have hm : 0 ≤ p 0-p 1 := by linarith [hp.1.1,hp.2.2]
-  change 0 ≤ c*p 0-d*p 1 ∧ 0 ≤ d*p 0+c*p 1
-  constructor
-  · nlinarith [mul_nonneg hc hm, mul_nonneg (sub_nonneg.mpr hdc) hp.2.1]
-  · exact add_nonneg (mul_nonneg hd hv) (mul_nonneg hc hp.2.1)
-
-lemma lower_rectangle_nonnegative (c d s : ℝ) (hc : 0 ≤ c) (hd : 0 ≤ d)
-    (hcd : c ≤ d) (hs : 12 ≤ s) {p : Plane} (hp : p ∈ baseRectangle s false) :
-    0 ≤ rotate c d p 0 ∧ 0 ≤ rotate c d p 1 := by
-  change (s/6 ≤ p 0 ∧ p 0 ≤ s/3) ∧ (-1/3 ≤ p 1 ∧ p 1 ≤ 0) at hp
-  have hv : 0 ≤ p 0 := by linarith [hp.1.1]
-  have hm : 0 ≤ p 0+p 1 := by linarith [hp.1.1,hp.2.1]
-  change 0 ≤ c*p 0-d*p 1 ∧ 0 ≤ d*p 0+c*p 1
-  constructor
-  · exact sub_nonneg.mpr ((mul_nonpos_of_nonneg_of_nonpos hd hp.2.2).trans (mul_nonneg hc hv))
-  · nlinarith [mul_nonneg hd hm, mul_nonneg (sub_nonneg.mpr hcd) (neg_nonneg.mpr hp.2.2)]
-
-theorem rotatedRectangle_subset_quadrant (c d s : ℝ) (hunit : c^2+d^2=1)
-    (hc : 0 ≤ c) (hd : 0 ≤ d) (hs : 12 ≤ s) :
-    rotatedRectangle (rotation c d hunit) s (decide (d ≤ c)) ⊆
-      {p : Plane | 0 ≤ p 0 ∧ 0 ≤ p 1} := by
-  intro z hz
-  let R := rotation c d hunit
-  by_cases hdc : d ≤ c
-  · have hp : R.symm z ∈ baseRectangle s true := by simpa [rotatedRectangle,hdc,R] using hz
-    have h := upper_rectangle_nonnegative c d s hc hd hdc hs hp
-    change 0 ≤ (R (R.symm z)) 0 ∧ 0 ≤ (R (R.symm z)) 1 at h
-    simpa using h
-  · have hp : R.symm z ∈ baseRectangle s false := by simpa [rotatedRectangle,hdc,R] using hz
-    have h := lower_rectangle_nonnegative c d s hc hd (le_of_not_ge hdc) hs hp
-    change 0 ≤ (R (R.symm z)) 0 ∧ 0 ≤ (R (R.symm z)) 1 at h
-    simpa using h
-
-theorem every_point_blocks (R : Plane ≃ₗᵢ[ℝ] Plane) (s : ℝ) (hs : 12 ≤ s)
-    (upper : Bool) {z : Plane} (hz : z ∈ rotatedRectangle R s upper)
-    (p : Plane) (hp : dist p (R (!₂[s,0] : Plane)) ≤ 1) :
-    ∃ q ∈ segment ℝ (0 : Plane) p, dist q z < 1 := by
-  have hbase : R.symm z ∈ baseRectangle s upper := hz
-  have hv : s/6 ≤ R.symm z 0 ∧ R.symm z 0 ≤ s/3 := hbase.1
-  have hw : |R.symm z 1| ≤ 1/3 := by
-    cases upper
-    · have h : -1/3 ≤ R.symm z 1 ∧ R.symm z 1 ≤ 0 := hbase.2
-      exact abs_le.mpr ⟨by linarith [h.1],by linarith [h.2]⟩
-    · have h : 0 ≤ R.symm z 1 ∧ R.symm z 1 ≤ 1/3 := hbase.2
-      exact abs_le.mpr ⟨by linarith [h.1],h.2⟩
-  have he : (!₂[R.symm z 0,R.symm z 1] : Plane) = R.symm z := by
-    ext i
-    fin_cases i <;> simp
-  simpa only [he,R.apply_symm_apply] using
-    rotated_blocking_segment R s (R.symm z 0) (R.symm z 1) hs hv hw p hp
-
-/-- A measurable rectangle of area s/18 inside the quadrant blocks every
-segment from the origin to any point of the closed unit target disk. -/
-theorem exists_blocking_rectangle (c d s : ℝ) (hunit : c^2+d^2=1)
-    (hc : 0 ≤ c) (hd : 0 ≤ d) (hs : 12 ≤ s) :
-    ∃ B : Set Plane, MeasurableSet B ∧
-      B ⊆ {p : Plane | 0 ≤ p 0 ∧ 0 ≤ p 1} ∧
-      volume B = ENNReal.ofReal (s/18) ∧
-      ∀ z ∈ B, ∀ p : Plane, dist p (!₂[s*c,s*d] : Plane) ≤ 1 →
-        ∃ q ∈ segment ℝ (0 : Plane) p, dist q z < 1 := by
-  let R := rotation c d hunit
-  refine ⟨rotatedRectangle R s (decide (d ≤ c)),
-    measurableSet_rotatedRectangle R s _,
-    rotatedRectangle_subset_quadrant c d s hunit hc hd hs,
-    volume_rotatedRectangle R s (by linarith) _, ?_⟩
-  intro z hz p hp
-  have he : R (!₂[s,0] : Plane) = (!₂[s*c,s*d] : Plane) := by
-    ext i
-    fin_cases i <;> simp [R,rotation,rotate,mul_comm]
-  exact every_point_blocks R s hs _ hz p (he ▸ hp)
-
-lemma rotatedRectangle_coordinate_bound (R : Plane ≃ₗᵢ[ℝ] Plane) (s : ℝ)
-    (hs : 12 ≤ s) (upper : Bool) {z : Plane} (hz : z ∈ rotatedRectangle R s upper)
-    (i : Fin 2) : |z i| ≤ s/3+1/3 := by
-  have hb : R.symm z ∈ baseRectangle s upper := hz
-  have hv : s/6 ≤ R.symm z 0 ∧ R.symm z 0 ≤ s/3 := hb.1
-  have hv0 : 0 ≤ R.symm z 0 := by linarith [hv.1]
-  have hw : |R.symm z 1| ≤ 1/3 := by
-    cases upper
-    · have h : -1/3 ≤ R.symm z 1 ∧ R.symm z 1 ≤ 0 := hb.2
-      exact abs_le.mpr ⟨by linarith [h.1],by linarith [h.2]⟩
-    · have h : 0 ≤ R.symm z 1 ∧ R.symm z 1 ≤ 1/3 := hb.2
-      exact abs_le.mpr ⟨by linarith [h.1],h.2⟩
-  have hsq := EuclideanSpace.real_norm_sq_eq (R.symm z)
-  simp only [Fin.sum_univ_two] at hsq
-  have hn : ‖R.symm z‖ ≤ R.symm z 0 + |R.symm z 1| := by
-    nlinarith [norm_nonneg (R.symm z), abs_nonneg (R.symm z 1),
-      sq_abs (R.symm z 1), mul_nonneg hv0 (abs_nonneg (R.symm z 1))]
-  have hzNorm : ‖z‖ ≤ s/3+1/3 := by
-    rw [← R.symm.norm_map z]
-    linarith [hv.2]
-  have hcoord : |z i| ≤ ‖z‖ := by
-    simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le z i
-  exact hcoord.trans hzNorm
-
-/-- The same witness with an explicit finite quadrant box, ready for the void law. -/
-theorem exists_blocking_rectangle_bounded (c d s : ℝ) (hunit : c^2+d^2=1)
-    (hc : 0 ≤ c) (hd : 0 ≤ d) (hs : 12 ≤ s) :
-    ∃ (M : ℕ) (B : Set Plane), MeasurableSet B ∧
-      (∀ z ∈ B, (0 ≤ z 0 ∧ z 0 ≤ M) ∧ (0 ≤ z 1 ∧ z 1 ≤ M)) ∧
-      volume B = ENNReal.ofReal (s/18) ∧
-      ∀ z ∈ B, ∀ p : Plane, dist p (!₂[s*c,s*d] : Plane) ≤ 1 →
-        ∃ q ∈ segment ℝ (0 : Plane) p, dist q z < 1 := by
-  let R := rotation c d hunit
-  let B := rotatedRectangle R s (decide (d ≤ c))
-  let M : ℕ := ⌈s/3+1/3⌉₊
-  refine ⟨M,B,measurableSet_rotatedRectangle R s _,?_,
-    volume_rotatedRectangle R s (by linarith) _,?_⟩
-  · intro z hz
-    have hq := rotatedRectangle_subset_quadrant c d s hunit hc hd hs hz
-    have h0 := rotatedRectangle_coordinate_bound R s hs _ hz 0
-    have h1 := rotatedRectangle_coordinate_bound R s hs _ hz 1
-    have hM : s/3+1/3 ≤ (M : ℝ) := Nat.le_ceil _
-    exact ⟨⟨hq.1,(le_abs_self _).trans (h0.trans hM)⟩,
-      ⟨hq.2,(le_abs_self _).trans (h1.trans hM)⟩⟩
-  · intro z hz p hp
-    have he : R (!₂[s,0] : Plane) = (!₂[s*c,s*d] : Plane) := by
-      ext i
-      fin_cases i <;> simp [R,rotation,rotate,mul_comm]
-    exact every_point_blocks R s hs _ hz p (he ▸ hp)
-
-end MO334845BlockingRectangle
-
-namespace MO334845BlockingRectangle
-
-open OMA.S_mo_334845 MO334845Measurable MO334845Void MeasureTheory Set
-open scoped ENNReal NNReal Pointwise
-
-/-- Positive dilations preserve the blocking geometry and multiply its area by r². -/
-theorem exists_blocking_rectangle_radius (c d s r : ℝ) (hunit : c^2+d^2=1)
-    (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 < r) (hs : 12*r ≤ s) :
-    ∃ (M : ℕ) (B : Set Plane), MeasurableSet B ∧
-      (∀ z ∈ B, (0 ≤ z 0 ∧ z 0 ≤ M) ∧ (0 ≤ z 1 ∧ z 1 ≤ M)) ∧
-      volume B = ENNReal.ofReal (r*s/18) ∧
-      ∀ z ∈ B, ∀ p : Plane, dist p (!₂[s*c,s*d] : Plane) ≤ r →
-        ∃ q ∈ segment ℝ (0 : Plane) p, dist q z < r := by
-  have hs' : 12 ≤ s/r := (le_div_iff₀ hr).mpr hs
-  obtain ⟨M,B,hB,hbox,harea,hblocks⟩ :=
-    exists_blocking_rectangle_bounded c d (s/r) hunit hc hd hs'
-  let M' : ℕ := ⌈r*(M:ℝ)⌉₊
-  refine ⟨M',r • B,hB.const_smul_of_ne_zero hr.ne',?_,?_,?_⟩
-  · rintro z ⟨w,hw,rfl⟩
-    have hh := hbox w hw
-    have hM : r*(M:ℝ) ≤ (M':ℝ) := Nat.le_ceil _
-    exact ⟨⟨mul_nonneg hr.le hh.1.1,(mul_le_mul_of_nonneg_left hh.1.2 hr.le).trans hM⟩,
-      ⟨mul_nonneg hr.le hh.2.1,(mul_le_mul_of_nonneg_left hh.2.2 hr.le).trans hM⟩⟩
-  · rw [Measure.addHaar_smul_of_nonneg volume hr.le, harea]
-    simp only [finrank_euclideanSpace, Fintype.card_fin]
-    rw [← ENNReal.ofReal_mul (sq_nonneg r)]
-    congr 1
-    field_simp [hr.ne']
-  · rintro z ⟨w,hw,rfl⟩ p hp
-    have htarget : r⁻¹ • (!₂[s*c,s*d] : Plane) = (!₂[(s/r)*c,(s/r)*d] : Plane) := by
-      ext i
-      fin_cases i <;> simp [div_eq_mul_inv] <;> ring
-    have hp' : dist (r⁻¹ • p) (!₂[(s/r)*c,(s/r)*d] : Plane) ≤ 1 := by
-      rw [← htarget,dist_smul₀,Real.norm_eq_abs,abs_of_pos (inv_pos.mpr hr)]
-      calc
-        r⁻¹ * dist p (!₂[s*c,s*d] : Plane) ≤ r⁻¹*r :=
-          mul_le_mul_of_nonneg_left hp (inv_pos.mpr hr).le
-        _ = 1 := inv_mul_cancel₀ hr.ne'
-    obtain ⟨q,hq,hclose⟩ := hblocks w hw (r⁻¹ • p) hp'
-    refine ⟨r • q,?_,?_⟩
-    · rw [segment_eq_image] at hq ⊢
-      obtain ⟨τ,hτ,rfl⟩ := hq
-      refine ⟨τ,hτ,?_⟩
-      simp only [smul_zero,zero_add,smul_smul]
-      congr 1
-      field_simp [hr.ne']
-    · rw [dist_smul₀,Real.norm_eq_abs,abs_of_pos hr]
-      simpa using mul_lt_mul_of_pos_left hclose hr
-
-theorem insertion_probability_radius_le_exp (intensity : ℝ≥0) (c d s r : ℝ)
-    (hunit : c^2+d^2=1) (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 < r)
-    (hs : 12*r ≤ s) :
-    orchardLaw intensity {ω | InsertionVisible ω (!₂[s*c,s*d] : Plane) r} ≤
-      ENNReal.ofReal (Real.exp (-(intensity : ℝ)*r*s/18)) := by
-  obtain ⟨M,B,hB,hbox,harea,hblocks⟩ :=
-    exists_blocking_rectangle_radius c d s r hunit hc hd hr hs
-  have hsub : {ω | InsertionVisible ω (!₂[s*c,s*d] : Plane) r} ⊆
-      {ω | OrchardAvoids B ω} := by
-    intro ω hω i hi hz
-    obtain ⟨p,hp,_,hclear⟩ := hω
-    obtain ⟨q,hq,hclose⟩ := hblocks (OMA.S_mo_334845.center ω i) hz p hp.le
-    exact hclose.not_ge (hclear i hi q hq)
-  have hareaReal : (volume : Measure Plane).real B = r*s/18 := by
-    have hh := congrArg ENNReal.toReal harea
-    have hs0 : 0 ≤ s := by linarith
-    simpa only [measureReal_def, ENNReal.toReal_ofReal (by positivity : 0 ≤ r*s/18)] using hh
-  calc
-    _ ≤ orchardLaw intensity {ω | OrchardAvoids B ω} := measure_mono hsub
-    _ = _ := by
-      rw [orchard_void_probability_area intensity B hB M hbox,hareaReal]
-      congr 2
-      ring
-
-theorem insertion_probability_radius_real_le_exp (intensity : ℝ≥0) (c d s r : ℝ)
-    (hunit : c^2+d^2=1) (hc : 0 ≤ c) (hd : 0 ≤ d) (hr : 0 < r)
-    (hs : 12*r ≤ s) :
-    (orchardLaw intensity).real {ω | InsertionVisible ω (!₂[s*c,s*d] : Plane) r} ≤
-      Real.exp (-(intensity : ℝ)*r*s/18) := by
-  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top
-    (insertion_probability_radius_le_exp intensity c d s r hunit hc hd hr hs)
-  simpa only [measureReal_def, ENNReal.toReal_ofReal (Real.exp_pos _).le] using h
-
-end MO334845BlockingRectangle
-
-namespace MO334845Domination
-
-open OMA.S_mo_334845 MO334845Measurable MO334845BlockingRectangle
-open MeasureTheory Set Filter Topology
-open scoped ENNReal NNReal
-
-lemma insertion_probability_scaled_bound (intensity : ℝ≥0) (hd : 0 < intensity)
-    (r t θ : ℝ) (hr : 0 < r) (ht : 0 < t)
-    (hsmall : (intensity:ℝ)*r^2 ≤ 1) (hθ : θ ∈ Ioo 0 (Real.pi/2)) :
-    insertionProbability (orchardLaw intensity)
-      (!₂[(t/((intensity:ℝ)*r))*Real.cos θ,
-        (t/((intensity:ℝ)*r))*Real.sin θ] : Plane) r ≤
-      3*Real.exp (-(1/18:ℝ)*t) := by
-  have hd' : (0:ℝ) < intensity := by exact_mod_cast hd
-  have hunit : Real.cos θ^2+Real.sin θ^2=1 := by
-    nlinarith [Real.sin_sq_add_cos_sq θ]
-  have hc : 0 ≤ Real.cos θ := Real.cos_nonneg_of_mem_Icc
-    ⟨by linarith [Real.pi_pos,hθ.1],hθ.2.le⟩
-  have hs : 0 ≤ Real.sin θ := Real.sin_nonneg_of_mem_Icc
-    ⟨hθ.1.le,by linarith [Real.pi_pos,hθ.2]⟩
-  by_cases hfar : 12*r ≤ t/((intensity:ℝ)*r)
-  · have hb := insertion_probability_radius_real_le_exp intensity
-      (Real.cos θ) (Real.sin θ) (t/((intensity:ℝ)*r)) r hunit hc hs hr hfar
-    have he : -(intensity:ℝ)*r*(t/((intensity:ℝ)*r))/18 = -(1/18:ℝ)*t := by
-      field_simp [hd'.ne',hr.ne']
-    rw [he] at hb
-    exact hb.trans (by nlinarith [Real.exp_pos (-(1/18:ℝ)*t)])
-  · have ht12 : t < 12 := by
-      have hh := (div_lt_iff₀ (mul_pos hd' hr)).mp (lt_of_not_ge hfar)
-      nlinarith
-    have he := Real.add_one_le_exp (-(1/18:ℝ)*t)
-    have hp : insertionProbability (orchardLaw intensity)
-        (!₂[(t/((intensity:ℝ)*r))*Real.cos θ,
-          (t/((intensity:ℝ)*r))*Real.sin θ] : Plane) r ≤ 1 :=
-      measureReal_le_one
-    linarith
-
-lemma angularAverage_nonneg (intensity : ℝ≥0) (r t : ℝ) (ht : 0 ≤ t) :
-    0 ≤ angularAverage (orchardLaw intensity) intensity r t := by
-  unfold angularAverage
-  apply mul_nonneg (mul_nonneg (by positivity) ht)
-  exact integral_nonneg fun _ => measureReal_nonneg
-
-lemma angular_probability_integrable (intensity : ℝ≥0) (r t : ℝ) :
-    IntegrableOn (fun θ : ℝ => insertionProbability (orchardLaw intensity)
-      (!₂[(t/((intensity:ℝ)*r))*Real.cos θ,
-        (t/((intensity:ℝ)*r))*Real.sin θ] : Plane) r) (Ioo 0 (Real.pi/2)) := by
-  have hm : Measurable (fun θ : ℝ =>
-      ((!₂[(t/((intensity:ℝ)*r))*Real.cos θ,
-        (t/((intensity:ℝ)*r))*Real.sin θ] : Plane), r)) := by fun_prop
-  apply (integrableOn_const (C := (1:ℝ)) (by simp [Real.volume_Ioo])).mono'
-    ((measurable_insertionProbability (orchardLaw intensity)).comp hm).aestronglyMeasurable
-  exact ae_of_all _ fun θ => by
-    simp only [Function.comp_apply]
-    rw [Real.norm_eq_abs,abs_of_nonneg (show 0 ≤ insertionProbability _ _ _ from measureReal_nonneg)]
-    exact measureReal_le_one
-
-theorem angularAverage_domination (intensity : ℝ≥0) (hd : 0 < intensity)
-    (r : ℝ) (hr : 0 < r) (hsmall : (intensity:ℝ)*r^2 ≤ 1)
-    (t : ℝ) (ht : 0 < t) :
-    ‖angularAverage (orchardLaw intensity) intensity r t‖ ≤
-      3*(t*Real.exp (-(1/18:ℝ)*t)) := by
-  rw [Real.norm_eq_abs,abs_of_nonneg (angularAverage_nonneg intensity r t ht.le)]
-  have hb := setIntegral_mono_on (angular_probability_integrable intensity r t)
-    (integrableOn_const (C := 3*Real.exp (-(1/18:ℝ)*t))
-      (by simp [Real.volume_Ioo])) measurableSet_Ioo
-    (fun θ hθ => insertion_probability_scaled_bound intensity hd r t θ hr ht hsmall hθ)
-  have hi : (∫ θ : ℝ in Ioo 0 (Real.pi/2),
-      (3*Real.exp (-(1/18:ℝ)*t))) =
-      (Real.pi/2)*(3*Real.exp (-(1/18:ℝ)*t)) := by
-    rw [setIntegral_const,Real.volume_real_Ioo_of_le (by positivity)]
-    simp
-  rw [hi] at hb
-  unfold angularAverage
-  calc
-    _ ≤ ((2/Real.pi)*t)*((Real.pi/2)*(3*Real.exp (-(1/18:ℝ)*t))) :=
-      mul_le_mul_of_nonneg_left hb (by positivity)
-    _ = _ := by
-      field_simp
-
-theorem eventually_angularAverage_domination (intensity : ℝ≥0) (hd : 0 < intensity) :
-    ∀ᶠ r : ℝ in 𝓝[>] 0,
-      AEStronglyMeasurable (angularAverage (orchardLaw intensity) intensity r)
-        (volume.restrict (Ioi 0)) ∧
-      ∀ t : ℝ, 0 < t → ‖angularAverage (orchardLaw intensity) intensity r t‖ ≤
-        3*(t*Real.exp (-(1/18:ℝ)*t)) := by
-  have hlim : Tendsto (fun r : ℝ => (intensity:ℝ)*r^2) (𝓝[>] 0) (𝓝 0) := by
-    have hcont : Continuous (fun r : ℝ => (intensity:ℝ)*r^2) := by fun_prop
-    simpa using (hcont.tendsto (0:ℝ)).mono_left nhdsWithin_le_nhds
-  have hsmall : ∀ᶠ r : ℝ in 𝓝[>] 0, (intensity:ℝ)*r^2 < 1 :=
-    hlim.eventually (gt_mem_nhds (by norm_num : (0:ℝ)<1))
-  filter_upwards [self_mem_nhdsWithin,hsmall] with r hr hs
-  exact ⟨aestronglyMeasurable_orchard_angularAverage intensity r,
-    angularAverage_domination intensity hd r hr hs.le⟩
-
-theorem integrable_majorant :
-    IntegrableOn (fun t : ℝ => 3*(t*Real.exp (-(1/18:ℝ)*t))) (Ioi 0) := by
-  have hh := integrableOn_rpow_mul_exp_neg_mul_rpow (s := (1:ℝ)) (p := 1)
-    (by norm_num) (by norm_num) (by norm_num : 0 < (1/18:ℝ))
-  simpa only [IntegrableOn,Real.rpow_one,Pi.mul_apply,Pi.ofNat_apply] using hh.const_mul (3:ℝ)
-
-theorem eventually_angularAverage_integrable_domination (intensity : ℝ≥0)
-    (hd : 0 < intensity) :
-    ∀ᶠ r : ℝ in 𝓝[>] 0,
-      IntegrableOn (angularAverage (orchardLaw intensity) intensity r) (Ioi 0) ∧
-      AEStronglyMeasurable (angularAverage (orchardLaw intensity) intensity r)
-        (volume.restrict (Ioi 0)) ∧
-      ∀ᵐ t ∂volume.restrict (Ioi 0),
-        ‖angularAverage (orchardLaw intensity) intensity r t‖ ≤
-          3*(t*Real.exp (-(1/18:ℝ)*t)) := by
-  filter_upwards [eventually_angularAverage_domination intensity hd] with r hr
-  have hb := (ae_restrict_mem (μ := volume) measurableSet_Ioi).mono fun t ht => hr.2 t ht
-  exact ⟨integrable_majorant.mono' hr.1 hb,hr.1,hb⟩
-
-end MO334845Domination
-
-open OMA.S_mo_334845 MO334845Measurable MeasureTheory Filter Set Topology
-open scoped ENNReal NNReal
-
-theorem mo_334845_case1Proof : OMA.R_mo_334845_R1.H1 := by
-  intro d hd
-  change ∀ᶠ r : ℝ in 𝓝[>] 0,
-    (ENNReal.ofReal (r^2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
-      ENNReal.ofReal ((Real.pi / (2*(d : ℝ))) *
-        ∫ t in Ioi 0, angularAverage (orchardLaw d) (d : ℝ) r t)) ∧
-    AEStronglyMeasurable (angularAverage (orchardLaw d) (d : ℝ) r)
-      (volume.restrict (Ioi 0)) ∧
-    ∀ᵐ t ∂volume.restrict (Ioi 0),
-      ‖angularAverage (orchardLaw d) (d : ℝ) r t‖ ≤
-        3*(t*Real.exp (-(1/18:ℝ)*t))
-  filter_upwards [self_mem_nhdsWithin,
-    MO334845Domination.eventually_angularAverage_integrable_domination d hd] with r hr hdom
-  exact ⟨MO334845Polar.mecke_real d hd r hr hdom.1,hdom.2⟩
-
-
--- Credit: @longvvy
-
-/-!
-# Proof of `mo-334845.R1.H2`
-
-We prove the pointwise limit of the angular visibility average `F r t` as `r → 0⁺`:
-for each fixed angle `θ ∈ (0, π / 2)` and fixed `t > 0`, `d > 0`, the probability that a tree
-of radius `r` at distance `s = t / (d * r)` and angle `θ` is visible from the origin converges
-to `(1 + t) * exp (-2 * t)`.
-
-The proof uses three elementary ingredients:
-1. **Poisson void probability**: for any bounded measurable `B` in the first quadrant,
-   `(orchardLaw d).real {ω | ∀ i, IsTree ω i → center ω i ∉ B} = exp (-d * volume.real B)`.
-2. **Exact polar shadow partition on the annulus `ρ ∈ [ε s, (1 - ε) s]`**: every tree in the
-   annulus has strictly larger angular radius `arcsin (r / ρ) > arcsin (r / s) = α` than the
-   target tree, so its shadow on `[θ - α, θ + α]` is either empty, the whole interval (`A_full`),
-   a left prefix (`L_k`), or a right suffix (`R_k`). Partitioning `[θ - α, θ + α]` into `N` equal
-   subintervals gives disjoint lower and upper boolean events whose exact probabilities follow
-   from the void probability formula alone, and whose polar areas converge to `(1 - 2 ε) t` and
-   `(1 - 2 ε) t / N`. Trees outside the annulus that can block the target lie in two rotated
-   end-cap rectangles of total intensity `≤ 8 ε t + O(r^2)`.
-3. **Dominated convergence in `θ ∈ (0, π / 2)`**: since visibility probabilities lie in `[0, 1]`,
-   letting `r → 0⁺`, `N → ∞`, `ε → 0⁺` yields `F r t → t * (1 + t) * exp (-2 * t)`.
--/
-
-namespace OMA.P_mo_334845_R1_H2
-
-open OMA.S_mo_334845 MeasureTheory ProbabilityTheory Filter Set Topology
-open scoped ENNReal NNReal BigOperators
-
-/-! ### Section 1: Probability measures and measurability of visibility -/
-
-private lemma volume_unitInterval_univ :
-    (volume : Measure unitInterval) Set.univ = 1 := by
-  change (Measure.comap (Subtype.val : unitInterval → ℝ) volume) Set.univ = 1
-  rw [Measure.comap_apply Subtype.val Subtype.val_injective
-    (fun s hs => (MeasurableEmbedding.subtype_coe measurableSet_Icc).measurableSet_image.mpr hs)
-    _ MeasurableSet.univ, Set.image_univ, Subtype.range_coe]
-  show volume (Icc (0 : ℝ) 1) = 1
-  simp [Real.volume_Icc]
-
-private instance instIsProbUnitInterval : IsProbabilityMeasure (volume : Measure unitInterval) :=
-  ⟨volume_unitInterval_univ⟩
-
-private instance instIsProbUnitSquare :
-    IsProbabilityMeasure (volume : Measure (unitInterval × unitInterval)) := by
-  change IsProbabilityMeasure ((volume : Measure unitInterval).prod (volume : Measure unitInterval))
-  infer_instance
-
-private instance instIsProbCellLaw (d : ℝ≥0) : IsProbabilityMeasure (cellLaw d) := by
+  · rintro ⟨j, l, hl, rfl⟩
+    by_cases hji : j = i
+    · subst j
+      have hl' : l < c.1 := by simpa [join] using hl
+      by_cases hlk : l = k
+      · subst l
+        exact mem_insert_iff.mpr (Or.inl (by simp [join, deleteMark]))
+      · apply mem_insert_iff.mpr
+        refine Or.inr ⟨i, Equiv.swap k n l, ?_, ?_⟩
+        · simpa [join, deleteMark, n] using hswap' hl' hlk
+        · simp [join, deleteMark, n, Equiv.swap_apply_self]
+    · apply mem_insert_iff.mpr
+      refine Or.inr ⟨j, l, ?_, ?_⟩
+      · simpa [join, hji] using hl
+      · simp [join, hji]
+  · intro hx
+    rcases mem_insert_iff.mp hx with rfl | ⟨j, l, hl, rfl⟩
+    · exact ⟨i, k, by simpa [join] using hk, by simp [join, deleteMark]⟩
+    · by_cases hji : j = i
+      · subst j
+        have hl' : l < n := by simpa [join, deleteMark, n] using hl
+        exact ⟨i, Equiv.swap k n l, by simpa [join] using hswap hl',
+          by simp [join, deleteMark, n]⟩
+      · exact ⟨j, l, by simpa [join, hji] using hl, by simp [join, hji]⟩
+
+theorem visible_delete (i : Square) (w : Rest i) (c : Cell) (k : ℕ)
+    (hk : k < c.1) (r : ℝ) :
+    Visible (join i (c, w)) r (i.1, i.2, k) ↔ insertedVisible
+      (join i ((deleteMark c k).2, w)) r (position i ((deleteMark c k).1)) := by
+  rw [visible_iff_sites, inserted_iff_sites, sites_delete i w c k hk]
+  simp [join, deleteMark, hk]
+
+theorem inserted_prefix (i : Square) (w : Rest i) (r : ℝ) (a : Mark) (n : ℕ)
+    (x y : ℕ → Mark) (hxy : ∀ k < n, x k = y k) :
+    insertedVisible (join i ((n, x), w)) r (position i a) ↔
+      insertedVisible (join i ((n, y), w)) r (position i a) := by
+  have he : sites (join i ((n, x), w)) = sites (join i ((n, y), w)) := by
+    ext z
+    change (∃ j k, _ ∧ _) ↔ (∃ j k, _ ∧ _)
+    refine exists_congr fun j ↦ exists_congr fun k ↦ ?_
+    by_cases hj : j = i
+    · subst j
+      have heq : (k < n ∧ position i (x k) = z) ↔ (k < n ∧ position i (y k) = z) :=
+        and_congr_right fun hk ↦ by rw [hxy k hk]
+      simpa [join] using heq
+    · simp [join, hj]
+  rw [inserted_iff_sites, inserted_iff_sites, he]
+
+
+private theorem cell_isProbability (d : ℝ≥0) : IsProbabilityMeasure (cellLaw d) := by
   unfold cellLaw
   infer_instance
 
-private instance instIsProbOrchardLaw (d : ℝ≥0) : IsProbabilityMeasure (orchardLaw d) := by
+noncomputable def insertedIndicator (r : ℝ) (z : Orchard × Plane) : ℝ≥0∞ :=
+  {q : Orchard × Plane | insertedVisible q.1 r q.2}.indicator (fun _ ↦ 1) z
+
+theorem measurable_insertedIndicator (r : ℝ) : Measurable (insertedIndicator r) :=
+  measurable_const.indicator (isClosed_insertedVisible r).measurableSet
+
+noncomputable def insertedProbability (d : ℝ≥0) (r : ℝ) (p : Plane) : ℝ≥0∞ :=
+  ∫⁻ ω, insertedIndicator r (ω, p) ∂orchardLaw d
+
+theorem insertedProbability_measurable (d : ℝ≥0) (r : ℝ) :
+    Measurable (insertedProbability d r) := by
+  have : IsProbabilityMeasure (orchardLaw d) := by
+    have : ∀ i : Square, IsProbabilityMeasure (cellLaw d) := fun _ ↦ cell_isProbability d
+    unfold orchardLaw
+    infer_instance
+  exact Measurable.lintegral_prod_left (f := fun ω p ↦ insertedIndicator r (ω, p))
+    (measurable_insertedIndicator r)
+
+noncomputable def indexIndicator (r : ℝ) (t : TreeIndex) (ω : Orchard) : ℝ≥0∞ :=
+  {w : Orchard | Visible w r t}.indicator (fun _ ↦ 1) ω
+
+theorem measurable_indexIndicator (r : ℝ) (t : TreeIndex) :
+    Measurable (indexIndicator r t) :=
+  measurable_const.indicator (measurableSet_visible r t)
+
+private theorem lintegral_rotate {A B C : Type*}
+    [MeasurableSpace A] [MeasurableSpace B] [MeasurableSpace C]
+    (μa : Measure A) (μb : Measure B) (μc : Measure C)
+    [SFinite μa] [SFinite μb] [SFinite μc]
+    (F : A × B × C → ℝ≥0∞) (hF : Measurable F) (d : ℝ≥0∞) :
+    (∫⁻ c, d * ∫⁻ a, ∫⁻ b, F (a,b,c) ∂μb ∂μa ∂μc) =
+      d * ∫⁻ a, ∫⁻ p, F (a,p) ∂μb.prod μc ∂μa := by
+  let H : A × C → ℝ≥0∞ := fun p ↦ ∫⁻ b, F (p.1,b,p.2) ∂μb
+  have hH : Measurable H :=
+    Measurable.lintegral_prod_right (f := fun (p : A × C) b ↦ F (p.1,b,p.2))
+      (hF.comp ((measurable_fst.comp measurable_fst).prodMk
+        (measurable_snd.prodMk (measurable_snd.comp measurable_fst))))
+  have hW : Measurable (fun c : C ↦ ∫⁻ a, H (a,c) ∂μa) :=
+    Measurable.lintegral_prod_left (f := fun a c ↦ H (a,c)) hH
+  change (∫⁻ c, d * ∫⁻ a, H (a,c) ∂μa ∂μc) = _
+  rw [lintegral_const_mul _ hW, ← lintegral_prod_symm H hH.aemeasurable,
+    lintegral_prod H hH.aemeasurable]
+  congr 1
+  apply lintegral_congr
+  intro a
+  have hA : Measurable (fun p : B × C ↦ F (a, p)) :=
+    hF.comp (measurable_const.prodMk measurable_id)
+  exact (lintegral_prod_symm (fun p : B × C ↦ F (a,p)) hA.aemeasurable).symm
+
+theorem integrate_over_other_cells (d : ℝ≥0) (r : ℝ) (i : Square)
+    (μ : Measure Cell) (ν : Measure (Rest i)) [SFinite μ] [SFinite ν]
+    (hj : MeasurePreserving (join i) (μ.prod ν) (orchardLaw d)) :
+    (∫⁻ w, (d : ℝ≥0∞) * ∫⁻ a : Mark, ∫⁻ c, insertedIndicator r
+      (join i (c,w), position i a) ∂μ ∂volume ∂ν) =
+      (d : ℝ≥0∞) * ∫⁻ a : Mark, insertedProbability d r (position i a) := by
+  let F : Mark × Cell × Rest i → ℝ≥0∞ :=
+    fun p ↦ insertedIndicator r (join i p.2, position i p.1)
+  have hF : Measurable F :=
+    (measurable_insertedIndicator r).comp ((hj.measurable.comp measurable_snd).prodMk
+      ((continuous_position i).measurable.comp measurable_fst))
+  have hlast (a : Mark) :
+      (∫⁻ p : Cell × Rest i, F (a,p) ∂μ.prod ν) = insertedProbability d r (position i a) := by
+    have hm : Measurable (fun ω : Orchard ↦ insertedIndicator r (ω, position i a)) :=
+      (measurable_insertedIndicator r).comp (measurable_id.prodMk measurable_const)
+    exact hj.lintegral_comp hm
+  calc
+    _ = (d : ℝ≥0∞) * ∫⁻ a : Mark, ∫⁻ p, F (a,p) ∂μ.prod ν :=
+      lintegral_rotate volume μ ν F hF _
+    _ = _ := congrArg ((d : ℝ≥0∞) * ·) (lintegral_congr hlast)
+
+theorem cell_expectation (d : ℝ≥0) (r : ℝ) (i : Square) :
+    (∫⁻ ω, ∑' k, indexIndicator r (i.1, i.2, k) ω ∂orchardLaw d) =
+      (d : ℝ≥0∞) * ∫⁻ a : Mark, insertedProbability d r (position i a) := by
+  classical
+  let μ : Measure Cell := cellLaw d
+  let ν : Measure (Rest i) := Measure.infinitePi (fun _ ↦ μ)
+  let markLaw : Measure Mark := volume
+  have : IsProbabilityMeasure μ := cell_isProbability d
+  have hj : MeasurePreserving (join i) (μ.prod ν) (orchardLaw d) :=
+    measurePreserving_join i μ
+  let G : Orchard → ℝ≥0∞ := fun ω ↦ ∑' k, indexIndicator r (i.1, i.2, k) ω
+  have hG : Measurable G := Measurable.tsum fun k ↦ measurable_indexIndicator r (i.1, i.2, k)
+  let F : Mark × Cell × Rest i → ℝ≥0∞ :=
+    fun p ↦ insertedIndicator r (join i p.2, position i p.1)
+  have hF : Measurable F :=
+    (measurable_insertedIndicator r).comp ((hj.measurable.comp measurable_snd).prodMk
+      ((continuous_position i).measurable.comp measurable_fst))
+  have hF₁ (w : Rest i) : Measurable (fun z : Mark × Cell ↦ F (z.1, z.2, w)) :=
+    hF.comp (measurable_fst.prodMk (measurable_snd.prodMk measurable_const))
+  have he (c : Cell) (w : Rest i) :
+      G (join i (c, w)) =
+        ∑ k ∈ Finset.range c.1, F ((deleteMark c k).1, (deleteMark c k).2, w) := by
+    unfold G
+    rw [tsum_eq_sum (s := Finset.range c.1)]
+    · apply Finset.sum_congr rfl
+      intro k hk
+      have hh := visible_delete i w c k (Finset.mem_range.mp hk) r
+      unfold indexIndicator F insertedIndicator
+      simp only [indicator, mem_ofPred_eq]
+      exact if_congr hh rfl rfl
+    · intro k hk
+      have hn : ¬ Visible (join i (c,w)) r (i.1, i.2, k) := by
+        intro h
+        exact hk (Finset.mem_range.mpr (by simpa [join, IsTree] using h.1))
+      simp [indexIndicator, hn]
+  have hcp (w : Rest i) :
+      (∫⁻ c, G (join i (c, w)) ∂μ) =
+        (d : ℝ≥0∞) * ∫⁻ a, ∫⁻ c, F (a,c,w) ∂μ ∂markLaw := by
+    simp_rw [he]
+    exact cell_palm (Classical.choice inferInstance : Mark) markLaw d
+      (fun z ↦ F (z.1, z.2, w)) (hF₁ w) (fun a n x y hxy ↦ by
+        have hh := inserted_prefix i w r a n x y hxy
+        simp only [F, insertedIndicator, indicator, mem_ofPred_eq]
+        exact if_congr hh rfl rfl)
+  change (∫⁻ ω, G ω ∂orchardLaw d) = _
+  rw [← hj.lintegral_comp hG,
+    lintegral_prod_symm (fun p : Cell × Rest i ↦ G (join i p))
+      (hG.comp hj.measurable).aemeasurable]
+  simp_rw [hcp]
+  exact integrate_over_other_cells d r i μ ν hj
+
+theorem count_expectation (d : ℝ≥0) (r : ℝ) :
+    (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
+    (d : ℝ≥0∞) * ∑' i : Square, ∫⁻ a : Mark, insertedProbability d r (position i a) := by
+  rw [lintegral_visibleCount]
+  let e : Square × ℕ ≃ TreeIndex := Equiv.prodAssoc ℕ ℕ ℕ
+  rw [← e.tsum_eq (fun t : TreeIndex ↦ orchardLaw d {ω | Visible ω r t})]
+  change (∑' c : Square × ℕ, orchardLaw d {ω | Visible ω r (c.1.1, c.1.2, c.2)}) = _
+  let J : Square → ℕ → ℝ≥0∞ := fun i k ↦ orchardLaw d {ω | Visible ω r (i.1, i.2, k)}
+  change (∑' c : Square × ℕ, J c.1 c.2) = _
+  rw [ENNReal.tsum_prod (f := J)]
+  change (∑' (i : Square) (k : ℕ), orchardLaw d {ω | Visible ω r (i.1, i.2, k)}) = _
+  rw [← ENNReal.tsum_mul_left]
+  apply tsum_congr
+  intro i
+  rw [← cell_expectation]
+  rw [lintegral_tsum (fun k ↦ (measurable_indexIndicator r (i.1, i.2, k)).aemeasurable)]
+  apply tsum_congr
+  intro k
+  exact (lintegral_indicator_one (measurableSet_visible r (i.1, i.2, k))).symm
+
+end OrchardInsertion
+
+
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal NNReal BigOperators
+open OMA.S_mo_334845
+
+namespace OrchardChecks
+
+theorem poisson_singleton (d : ℝ≥0) (n : ℕ) :
+    poissonMeasure d {n} = ENNReal.ofReal (Real.exp (-(d : ℝ)) * (d : ℝ) ^ n / n.factorial) := by
+  rw [← poissonMeasure_real_singleton, measureReal_def, ENNReal.ofReal_toReal (measure_ne_top _ _)]
+
+theorem poisson_generating (d x : ℝ≥0) :
+    (∑' n : ℕ, poissonMeasure d {n} * (x : ℝ≥0∞) ^ n) =
+      ENNReal.ofReal (Real.exp ((d : ℝ) * ((x : ℝ) - 1))) := by
+  let f := fun n : ℕ ↦ Real.exp (-(d : ℝ)) * (d : ℝ) ^ n / n.factorial * (x : ℝ) ^ n
+  have hf (n : ℕ) : 0 ≤ f n := by dsimp [f]; positivity
+  have he (n : ℕ) : f n = Real.exp ((d : ℝ) * ((x : ℝ) - 1)) *
+      (Real.exp (-((d * x : ℝ≥0) : ℝ)) * ((d * x : ℝ≥0) : ℝ) ^ n / n.factorial) := by
+    dsimp [f]
+    rw [mul_pow]
+    have hx : Real.exp ((d : ℝ) * ((x : ℝ) - 1)) * Real.exp (-((d : ℝ) * (x : ℝ))) =
+        Real.exp (-(d : ℝ)) := by rw [← Real.exp_add]; congr 1; ring
+    calc
+      _ = (Real.exp ((d : ℝ) * ((x : ℝ) - 1)) * Real.exp (-((d : ℝ) * (x : ℝ)))) *
+          (d : ℝ) ^ n * (x : ℝ) ^ n / n.factorial := by rw [hx]; ring
+      _ = _ := by ring
+  have hsum : HasSum f (Real.exp ((d : ℝ) * ((x : ℝ) - 1))) := by
+    simpa only [mul_one, ← he] using ((hasSum_one_poissonMeasure (d * x)).mul_left
+      (Real.exp ((d : ℝ) * ((x : ℝ) - 1))))
+  rw [← hsum.tsum_eq, ENNReal.ofReal_tsum_of_nonneg hf hsum.summable]
+  apply tsum_congr
+  intro n
+  rw [poisson_singleton]
+  change _ = ENNReal.ofReal (_ * (x : ℝ) ^ n)
+  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow x.coe_nonneg]
+  simp
+
+theorem cell_avoid (d : ℝ≥0) {U : Set (unitInterval × unitInterval)}
+    (hU : MeasurableSet U) :
+    cellLaw d {c | ∀ k < c.1, c.2 k ∉ U} =
+      ENNReal.ofReal (Real.exp (-(d : ℝ) * (volume U).toReal)) := by
+  let V : ℕ → Set (ℕ → unitInterval × unitInterval) :=
+    fun n ↦ (↑(Finset.range n) : Set ℕ).pi (fun _ ↦ Uᶜ)
+  let C : ℕ → Set Cell := fun n ↦ {n} ×ˢ V n
+  have hV (n : ℕ) : MeasurableSet (V n) :=
+    MeasurableSet.pi (Finset.range n).countable_toSet fun _ _ ↦ hU.compl
+  have hC (n : ℕ) : MeasurableSet (C n) := (measurableSet_singleton n).prod (hV n)
+  have hd : Pairwise (Function.onFun Disjoint C) := by
+    intro m n hmn
+    refine Set.disjoint_left.mpr fun c hm hn ↦ hmn ?_
+    exact ((Set.mem_singleton_iff.mp hm.1).symm.trans (Set.mem_singleton_iff.mp hn.1))
+  have he : {c : Cell | ∀ k < c.1, c.2 k ∉ U} = ⋃ n, C n := by
+    ext c
+    simp only [mem_ofPred_eq, mem_iUnion, C, mem_prod, mem_singleton_iff, V, mem_pi,
+      Finset.mem_coe, Finset.mem_range, mem_compl_iff]
+    constructor
+    · exact fun h ↦ ⟨c.1, rfl, h⟩
+    · rintro ⟨n, rfl, hn⟩
+      exact hn
+  rw [he, measure_iUnion hd hC]
+  let x := (volume Uᶜ).toNNReal
+  have hx : (x : ℝ≥0∞) = volume Uᶜ := ENNReal.coe_toNNReal (measure_ne_top _ _)
+  have hm (n : ℕ) : cellLaw d (C n) = poissonMeasure d {n} * (x : ℝ≥0∞) ^ n := by
+    change cellLaw d ({n} ×ˢ (↑(Finset.range n) : Set ℕ).pi (fun _ ↦ Uᶜ)) = _
+    rw [cellLaw, Measure.prod_prod, Measure.infinitePi_pi _ (fun _ _ ↦ hU.compl), hx]
+    simp
+  simp_rw [hm]
+  rw [poisson_generating d x]
+  have hx' : (x : ℝ) = 1 - (volume U).toReal := by
+    change (volume Uᶜ).toReal = _
+    rw [measure_compl hU (measure_ne_top _ _), measure_univ]
+    exact ENNReal.toReal_sub_of_le prob_le_one ENNReal.one_ne_top
+  rw [hx']
+  congr 2
+  ring
+
+theorem orchard_avoid (d : ℝ≥0) (I : Finset (ℕ × ℕ))
+    (U : ℕ × ℕ → Set (unitInterval × unitInterval))
+    (hU : ∀ i ∈ I, MeasurableSet (U i)) :
+    orchardLaw d {ω | ∀ i ∈ I, ∀ k < (ω i).1, (ω i).2 k ∉ U i} =
+      ENNReal.ofReal (Real.exp (-(d : ℝ) * ∑ i ∈ I, (volume (U i)).toReal)) := by
+  let C : ℕ × ℕ → Set Cell := fun i ↦ {c | ∀ k < c.1, c.2 k ∉ U i}
+  have hC (i) (hi : i ∈ I) : MeasurableSet (C i) := by
+    have he : C i = ⋂ k : ℕ, {c : Cell | k < c.1 → c.2 k ∉ U i} := by
+      ext c
+      simp only [C, mem_ofPred_eq, mem_iInter]
+    rw [he]
+    apply MeasurableSet.iInter
+    intro k
+    have he : {c : Cell | k < c.1 → c.2 k ∉ U i} =
+        Prod.fst ⁻¹' Iic k ∪ (fun c : Cell ↦ c.2 k) ⁻¹' (U i)ᶜ := by
+      ext c
+      simp [not_lt, imp_iff_not_or]
+    rw [he]
+    exact (measurable_fst measurableSet_Iic).union
+      (((measurable_pi_apply k).comp measurable_snd) (hU i hi).compl)
+  have hprob : ∀ _ : ℕ × ℕ, IsProbabilityMeasure (cellLaw d) := by
+    intro i
+    unfold cellLaw
+    infer_instance
+  have he : {ω : Orchard | ∀ i ∈ I, ∀ k < (ω i).1, (ω i).2 k ∉ U i} =
+      (↑I : Set (ℕ × ℕ)).pi C := by
+    ext ω
+    rfl
+  rw [he, orchardLaw, Measure.infinitePi_pi (fun _ : ℕ × ℕ ↦ cellLaw d) (hμ := hprob) hC]
+  have hprod := fun i (hi : i ∈ I) ↦ cell_avoid d (hU i hi)
+  rw [Finset.prod_congr rfl hprod, Finset.mul_sum]
+  clear he hC hprob C hprod
+  induction I using Finset.cons_induction with
+  | empty => simp
+  | cons a s ha ih =>
+    rw [Finset.prod_cons, Finset.sum_cons, ih (fun i hi ↦ hU i (Finset.mem_cons.mpr (Or.inr hi))),
+      Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
+
+end OrchardChecks
+
+
+open MeasureTheory Set Filter
+open scoped ENNReal NNReal
+
+namespace OrchardTiling
+
+abbrev Grid := ℕ × ℕ
+abbrev Mark := unitInterval × unitInterval
+abbrev Coordinates := ℝ × ℝ
+
+def cellOffset (i : Grid) (a : Mark) : Coordinates :=
+  ((i.1 : ℝ) + a.1, (i.2 : ℝ) + a.2)
+
+def tile (i : Grid) : Set Coordinates :=
+  Ico (i.1 : ℝ) ((i.1 : ℝ) + 1) ×ˢ Ico (i.2 : ℝ) ((i.2 : ℝ) + 1)
+
+def quadrant : Set Coordinates := Ici (0 : ℝ) ×ˢ Ici (0 : ℝ)
+
+theorem measurableSet_tile (i : Grid) : MeasurableSet (tile i) :=
+  measurableSet_Ico.prod measurableSet_Ico
+
+theorem measurableSet_quadrant : MeasurableSet quadrant := by
+  exact measurableSet_Ici.prod measurableSet_Ici
+
+theorem offset_axis (i : ℕ) : MeasurePreserving (fun a : unitInterval ↦ (i : ℝ) + (a : ℝ))
+    volume ((volume : Measure ℝ).restrict (Ico i ((i : ℝ) + 1))) := by
+  let f : ℝ → ℝ := fun a ↦ (i : ℝ) + a
+  have hf : MeasurePreserving f volume volume := measurePreserving_add_left volume (i : ℝ)
+  have he : f ⁻¹' Icc (i : ℝ) ((i : ℝ) + 1) = unitInterval := by
+    ext x
+    change ((i : ℝ) ≤ (i : ℝ) + x ∧ (i : ℝ) + x ≤ (i : ℝ) + 1) ↔ (0 ≤ x ∧ x ≤ 1)
+    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
+  have hv : (Icc (i : ℝ) ((i : ℝ) + 1)) =ᵐ[(volume : Measure ℝ)]
+      Ico (i : ℝ) ((i : ℝ) + 1) := by
+    have hneq : ∀ᵐ x ∂(volume : Measure ℝ), x ≠ (i : ℝ) + 1 := by
+      rw [ae_iff]
+      simp
+    filter_upwards [hneq] with x hx
+    apply propext
+    change ((i : ℝ) ≤ x ∧ x ≤ (i : ℝ) + 1) ↔ (i : ℝ) ≤ x ∧ x < (i : ℝ) + 1
+    exact and_congr_right fun _ ↦ ⟨fun h ↦ lt_of_le_of_ne h hx, le_of_lt⟩
+  have hmain := hf.restrict_preimage (s := Icc (i : ℝ) ((i : ℝ) + 1)) measurableSet_Icc
+  rw [he, Measure.restrict_congr_set hv] at hmain
+  exact hmain.comp unitInterval.measurePreserving_coe
+
+theorem measurePreserving_cellOffset (i : Grid) :
+    MeasurePreserving (cellOffset i) volume ((volume : Measure Coordinates).restrict (tile i)) := by
+  have h := (offset_axis i.1).prod (offset_axis i.2)
+  rw [Measure.prod_restrict, ← Measure.volume_eq_prod, ← Measure.volume_eq_prod] at h
+  exact h
+
+theorem mem_tile_iff_floor {i : Grid} {x : Coordinates} :
+    x ∈ tile i ↔ (0 ≤ x.1 ∧ 0 ≤ x.2) ∧ (⌊x.1⌋₊, ⌊x.2⌋₊) = i := by
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    have hx₁ : 0 ≤ x.1 := (Nat.cast_nonneg _).trans h₁.1
+    have hx₂ : 0 ≤ x.2 := (Nat.cast_nonneg _).trans h₂.1
+    exact ⟨⟨hx₁,hx₂⟩, Prod.ext ((Nat.floor_eq_iff hx₁).mpr h₁) ((Nat.floor_eq_iff hx₂).mpr h₂)⟩
+  · rintro ⟨⟨hx₁,hx₂⟩, h⟩
+    exact ⟨(Nat.floor_eq_iff hx₁).mp (congrArg Prod.fst h),
+      (Nat.floor_eq_iff hx₂).mp (congrArg Prod.snd h)⟩
+
+theorem iUnion_tile : (⋃ i : Grid, tile i) = quadrant := by
+  ext x
+  simp only [mem_iUnion, mem_tile_iff_floor]
+  exact ⟨fun ⟨_, hx, _⟩ ↦ hx, fun hx ↦ ⟨_, hx, rfl⟩⟩
+
+theorem tiles_disjoint : Pairwise (Function.onFun Disjoint tile) := by
+  intro i j hij
+  refine disjoint_left.mpr fun x hi hj ↦ hij ?_
+  exact (mem_tile_iff_floor.mp hi).2.symm.trans (mem_tile_iff_floor.mp hj).2
+
+theorem tiled_volume :
+    Measure.sum (fun i : Grid ↦ (volume : Measure Coordinates).restrict (tile i)) =
+      (volume : Measure Coordinates).restrict quadrant := by
+  apply Measure.ext
+  intro S hS
+  rw [Measure.sum_apply _ hS, Measure.restrict_apply hS, ← iUnion_tile, inter_iUnion]
+  have hdis : Pairwise (Function.onFun Disjoint fun i : Grid ↦ S ∩ tile i) := by
+    intro i j hij
+    exact (tiles_disjoint hij).mono inter_subset_right inter_subset_right
+  rw [measure_iUnion hdis (fun i ↦ hS.inter (measurableSet_tile i))]
+  simp_rw [Measure.restrict_apply hS]
+
+end OrchardTiling
+
+namespace OrchardTiling
+
+open MeasureTheory Set
+open scoped ENNReal NNReal BigOperators
+open OMA.S_mo_334845
+
+def avoids (B : Set Coordinates) : Set Orchard :=
+  {ω | ∀ i : Grid, ∀ k < (ω i).1, cellOffset i ((ω i).2 k) ∉ B}
+
+def Box (M : ℕ) : Set Coordinates :=
+  Iic (M : ℝ) ×ˢ Iic (M : ℝ)
+
+theorem global_void (d : ℝ≥0) {B : Set Coordinates} (hB : MeasurableSet B)
+    (M : ℕ) (hbounded : B ⊆ Box M) :
+    orchardLaw d (avoids B) =
+      ENNReal.ofReal (Real.exp (-(d : ℝ) *
+        ((volume : Measure Coordinates).restrict quadrant).real B)) := by
+  let W : Grid → Set Mark := fun i ↦ cellOffset i ⁻¹' B
+  let F : Finset Grid := (Finset.range (M + 1)) ×ˢ (Finset.range (M + 1))
+  have hW (i : Grid) : MeasurableSet (W i) := (measurePreserving_cellOffset i).measurable hB
+  have hs (i : Grid) (hi : i ∉ F) : W i = ∅ := by
+    apply eq_empty_iff_forall_notMem.mpr
+    intro a ha
+    have hb := hbounded ha
+    have h₁ : (i.1 : ℝ) ≤ (M : ℝ) := by
+      have hb₁ : (i.1 : ℝ) + (a.1 : ℝ) ≤ M := hb.1
+      linarith [a.1.property.1]
+    have h₂ : (i.2 : ℝ) ≤ (M : ℝ) := by
+      have hb₂ : (i.2 : ℝ) + (a.2 : ℝ) ≤ M := hb.2
+      linarith [a.2.property.1]
+    have hn₁ : i.1 ≤ M := by exact_mod_cast h₁
+    have hn₂ : i.2 ≤ M := by exact_mod_cast h₂
+    exact hi (Finset.mem_product.mpr ⟨Finset.mem_range.mpr (by omega),
+      Finset.mem_range.mpr (by omega)⟩)
+  have he : avoids B = {ω : Orchard | ∀ i ∈ F, ∀ k < (ω i).1, (ω i).2 k ∉ W i} := by
+    ext ω
+    change (∀ i : Grid, ∀ k < (ω i).1, (ω i).2 k ∉ W i) ↔
+      (∀ i ∈ F, ∀ k < (ω i).1, (ω i).2 k ∉ W i)
+    constructor
+    · exact fun h i _ ↦ h i
+    · intro h i k hk
+      by_cases hi : i ∈ F
+      · exact h i hi k hk
+      · rw [hs i hi]
+        exact notMem_empty _
+  have hvol (i : Grid) : (volume : Measure Mark) (W i) =
+      ((volume : Measure Coordinates).restrict (tile i)) B :=
+    (measurePreserving_cellOffset i).measure_preimage hB.nullMeasurableSet
+  have hsum : (∑ i ∈ F, (volume : Measure Mark) (W i)) =
+      ((volume : Measure Coordinates).restrict quadrant) B := by
+    rw [← tiled_volume, Measure.sum_apply _ hB]
+    simp_rw [← hvol]
+    exact (tsum_eq_sum (s := F) fun i hi ↦ by rw [hs i hi, measure_empty]).symm
+  rw [he, OrchardChecks.orchard_avoid d F W (fun i _ ↦ hW i), measureReal_def, ← hsum,
+    ENNReal.toReal_sum]
+  exact fun i _ ↦ measure_ne_top _ _
+
+end OrchardTiling
+
+
+open MeasureTheory Set Matrix
+open scoped ENNReal
+open OMA.S_mo_334845
+
+namespace OrchardFrame
+
+abbrev Coord := ℝ × ℝ
+
+def vec (u : Coord) : Plane := !₂[u.1, u.2]
+
+def pair (p : Plane) : Coord := (p 0, p 1)
+
+theorem vec_pair (p : Plane) : vec (pair p) = p := by
+  apply PiLp.ext
+  intro i
+  fin_cases i <;> rfl
+
+theorem pair_vec (u : Coord) : pair (vec u) = u := Prod.ext rfl rfl
+
+theorem dist_vec_sq (p q : Coord) :
+    dist (vec p) (vec q) ^ 2 = (p.1 - q.1)^2 + (p.2 - q.2)^2 := by
+  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (by positivity), Fin.sum_univ_two]
+  simp only [Real.dist_eq, sq_abs]
+  rfl
+
+noncomputable def world (r s θ : ℝ) (p : Coord) : Coord :=
+  (((s / r) * p.1) * Real.cos θ - (r * p.2) * Real.sin θ,
+   ((s / r) * p.1) * Real.sin θ + (r * p.2) * Real.cos θ)
+
+noncomputable def normal (r s θ : ℝ) (p : Coord) : Coord :=
+  ((r / s) * (p.1 * Real.cos θ + p.2 * Real.sin θ),
+   (1 / r) * (p.2 * Real.cos θ - p.1 * Real.sin θ))
+
+theorem world_at_center (r s θ : ℝ) :
+    world r s θ (1, 0) = ((s / r) * Real.cos θ, (s / r) * Real.sin θ) := by
+  simp [world]
+
+theorem world_normal {r s θ : ℝ} (hr : r ≠ 0) (hs : s ≠ 0) (p : Coord) :
+    world r s θ (normal r s θ p) = p := by
+  have he : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
+  apply Prod.ext
+  · change (s / r * (r / s * (p.1 * Real.cos θ + p.2 * Real.sin θ))) * Real.cos θ -
+      (r * (1 / r * (p.2 * Real.cos θ - p.1 * Real.sin θ))) * Real.sin θ = p.1
+    field_simp
+    linear_combination p.1 * he
+  · change (s / r * (r / s * (p.1 * Real.cos θ + p.2 * Real.sin θ))) * Real.sin θ +
+      (r * (1 / r * (p.2 * Real.cos θ - p.1 * Real.sin θ))) * Real.cos θ = p.2
+    field_simp
+    linear_combination p.2 * he
+
+theorem normal_world {r s θ : ℝ} (hr : r ≠ 0) (hs : s ≠ 0) (p : Coord) :
+    normal r s θ (world r s θ p) = p := by
+  have he : Real.cos θ ^ 2 + Real.sin θ ^ 2 = 1 := Real.cos_sq_add_sin_sq θ
+  apply Prod.ext
+  · dsimp [normal, world]
+    field_simp
+    linear_combination s * p.1 * he
+  · dsimp [normal, world]
+    field_simp
+    linear_combination r ^ 2 * p.2 * he
+
+theorem dist_world_sq {r s θ : ℝ} (hr : r ≠ 0) (_hs : s ≠ 0) (p q : Coord) :
+    dist (vec (world r s θ p)) (vec (world r s θ q)) ^ 2 =
+      r ^ 2 * (((p.1 - q.1) / (r ^ 2 / s)) ^ 2 + (p.2 - q.2) ^ 2) := by
+  have hrot (a b : ℝ) :
+      (a * Real.cos θ - b * Real.sin θ)^2 + (a * Real.sin θ + b * Real.cos θ)^2 =
+        a ^ 2 + b ^ 2 := by
+    linear_combination (a ^ 2 + b ^ 2) * Real.cos_sq_add_sin_sq θ
+  rw [dist_vec_sq]
+  have h₁ : (world r s θ p).1 - (world r s θ q).1 =
+      ((s / r) * (p.1 - q.1)) * Real.cos θ - (r * (p.2 - q.2)) * Real.sin θ := by
+    simp only [world]
+    ring
+  have h₂ : (world r s θ p).2 - (world r s θ q).2 =
+      ((s / r) * (p.1 - q.1)) * Real.sin θ + (r * (p.2 - q.2)) * Real.cos θ := by
+    simp only [world]
+    ring
+  rw [h₁, h₂, hrot]
+  field_simp
+
+theorem smul_vec_world (r s θ t : ℝ) (p : Coord) :
+    t • vec (world r s θ p) = vec (world r s θ (t * p.1, t * p.2)) := by
+  apply PiLp.ext
+  intro i
+  fin_cases i
+  · change t * (((s / r) * p.1) * Real.cos θ - (r * p.2) * Real.sin θ) =
+      ((s / r) * (t * p.1)) * Real.cos θ - (r * (t * p.2)) * Real.sin θ
+    ring
+  · change t * (((s / r) * p.1) * Real.sin θ + (r * p.2) * Real.cos θ) =
+      ((s / r) * (t * p.1)) * Real.sin θ + (r * (t * p.2)) * Real.cos θ
+    ring
+
+
+noncomputable def worldMatrix (r s θ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  !![(s / r) * Real.cos θ, -r * Real.sin θ;
+     (s / r) * Real.sin θ, r * Real.cos θ]
+
+theorem worldMatrix_det {r s θ : ℝ} (hr : r ≠ 0) :
+    (worldMatrix r s θ).det = s := by
+  rw [Matrix.det_fin_two]
+  simp [worldMatrix]
+  field_simp
+  linear_combination s * Real.cos_sq_add_sin_sq θ
+
+theorem world_map_volume {r s θ : ℝ} (hr : r ≠ 0) (hs : 0 < s) :
+    Measure.map (world r s θ) (volume : Measure Coord) =
+      ENNReal.ofReal s⁻¹ • (volume : Measure Coord) := by
+  let M := worldMatrix r s θ
+  let T := Matrix.toLin' M
+  let e : (Fin 2 → ℝ) ≃ᵐ Coord := MeasurableEquiv.finTwoArrow
+  have he : MeasurePreserving e (volume : Measure (Fin 2 → ℝ)) (volume : Measure Coord) :=
+    volume_preserving_finTwoArrow ℝ
+  have ht : LinearMap.det T = s := (LinearMap.det_toLin' M).trans (worldMatrix_det hr)
+  have hmap := Measure.map_linearMap_addHaar_eq_smul_addHaar
+    (μ := (volume : Measure (Fin 2 → ℝ))) (f := T) (ht ▸ hs.ne')
+  rw [ht, abs_of_pos (inv_pos.mpr hs)] at hmap
+  have hw : world r s θ = e ∘ T ∘ e.symm := by
+    funext p
+    apply Prod.ext
+    · simp [e, T, M, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two, worldMatrix, world]
+      ring
+    · simp [e, T, M, Matrix.toLin'_apply, Matrix.mulVec, dotProduct, Fin.sum_univ_two, worldMatrix, world]
+      ring
+  rw [hw, ← Measure.map_map e.measurable (T.continuous_of_finiteDimensional.measurable.comp e.symm.measurable),
+    ← Measure.map_map T.continuous_of_finiteDimensional.measurable e.symm.measurable, he.symm.map_eq,
+    hmap, Measure.map_smul, he.map_eq]
+
+noncomputable def worldEquiv {r s θ : ℝ} (hr : r ≠ 0) (hs : s ≠ 0) : Coord ≃ᵐ Coord where
+  toFun := world r s θ
+  invFun := normal r s θ
+  left_inv := normal_world hr hs
+  right_inv := world_normal hr hs
+  measurable_toFun := by change Measurable (world r s θ); unfold world; fun_prop
+  measurable_invFun := by change Measurable (normal r s θ); unfold normal; fun_prop
+
+theorem world_real_area {r s θ : ℝ} (hr : r ≠ 0) (hs : 0 < s)
+    {B : Set Coord} (hB : MeasurableSet B) :
+    (volume : Measure Coord).real (world r s θ '' B) = s * (volume : Measure Coord).real B := by
+  let e := worldEquiv (θ := θ) hr hs.ne'
+  have hm : MeasurableSet (e '' B) := e.measurableEmbedding.measurableSet_image.mpr hB
+  have he : e ⁻¹' (e '' B) = B := e.injective.preimage_image B
+  have h := congrArg (fun m : Measure Coord ↦ m (e '' B)) (world_map_volume (θ := θ) hr hs)
+  change Measure.map e volume (e '' B) = (ENNReal.ofReal s⁻¹ • (volume : Measure Coord)) (e '' B) at h
+  rw [Measure.map_apply e.measurable hm, he, Measure.smul_apply, smul_eq_mul] at h
+  have h' := congrArg ENNReal.toReal h
+  rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity)] at h'
+  change volume.real B = s⁻¹ * volume.real (e '' B) at h'
+  change volume.real (e '' B) = s * volume.real B
+  rw [h', ← mul_assoc, mul_inv_cancel₀ hs.ne', one_mul]
+
+end OrchardFrame
+
+namespace OrchardFrame
+
+open MeasureTheory ProbabilityTheory Set
+open scoped ENNReal NNReal
+open OMA.S_mo_334845 OrchardTiling
+
+def observed (ω : Orchard) : Set Coord :=
+  {x | ∃ i : Grid, ∃ k < (ω i).1, cellOffset i ((ω i).2 k) = x}
+
+noncomputable def normalizedObs (r s θ : ℝ) (ω : Orchard) : Set Coord :=
+  normal r s θ '' observed ω
+
+theorem observed_eq (ω : Orchard) :
+    observed ω = pair '' {p : Plane | ∃ t, IsTree ω t ∧ center ω t = p} := by
+  ext x
+  constructor
+  · rintro ⟨i, k, hk, rfl⟩
+    exact ⟨center ω (i.1,i.2,k), ⟨(i.1,i.2,k), hk, rfl⟩, rfl⟩
+  · rintro ⟨p, ⟨t, ht, rfl⟩, rfl⟩
+    exact ⟨(t.1,t.2.1), t.2.2, ht, rfl⟩
+
+theorem measurable_avoids {B : Set Coord} (hB : MeasurableSet B) :
+    MeasurableSet (avoids B) := by
+  have he : avoids B =
+      ⋂ i : Grid, ⋂ k : ℕ, {ω : Orchard | ¬ k < (ω i).1 ∨ cellOffset i ((ω i).2 k) ∉ B} := by
+    ext ω
+    simp only [avoids, mem_iInter, mem_ofPred_eq, or_iff_not_imp_left, not_not]
+  rw [he]
+  apply MeasurableSet.iInter
+  intro i
+  apply MeasurableSet.iInter
+  intro k
+  have hA : MeasurableSet {ω : Orchard | k < (ω i).1} :=
+    ((measurable_pi_apply i).fst) measurableSet_Ioi
+  have hT : Measurable (fun ω : Orchard ↦ cellOffset i ((ω i).2 k)) :=
+    (measurePreserving_cellOffset i).measurable.comp
+      ((measurable_pi_apply k).comp (measurable_pi_apply i).snd)
+  exact hA.compl.union (hT hB).compl
+
+theorem avoid_normalized_eq {r s θ : ℝ} (hr : r ≠ 0) (hs : s ≠ 0) (B : Set Coord) :
+    {ω | Disjoint (normalizedObs r s θ ω) B} = avoids (world r s θ '' B) := by
+  ext ω
+  constructor
+  · intro h
+    rintro i k hk ⟨z, hz, he⟩
+    have hobs : normal r s θ (cellOffset i ((ω i).2 k)) ∈ normalizedObs r s θ ω :=
+      mem_image_of_mem _ ⟨i, k, hk, rfl⟩
+    rw [← he, normal_world hr hs] at hobs
+    exact Set.disjoint_left.mp h hobs hz
+  · intro h
+    apply Set.disjoint_left.mpr
+    rintro _ ⟨z, ⟨i,k,hk,rfl⟩, rfl⟩ hB
+    exact h i k hk ⟨_, hB, world_normal hr hs _⟩
+
+theorem normalized_void_area {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (d : ℝ≥0) (H : ℝ) {B : Set Coord} (hB : MeasurableSet B)
+    (hbounded : ∀ p ∈ B, |p.1| ≤ H ∧ |p.2| ≤ H)
+    (hquad : world r s θ '' B ⊆ quadrant) :
+    (orchardLaw d).real {ω | Disjoint (normalizedObs r s θ ω) B} =
+      Real.exp (-((d : ℝ) * s) * (volume : Measure Coord).real B) := by
+  let e := worldEquiv (θ := θ) hr.ne' hs.ne'
+  have hm : MeasurableSet (world r s θ '' B) := e.measurableEmbedding.measurableSet_image.mpr hB
+  obtain ⟨M, hM⟩ := exists_nat_gt ((s/r) * H + r * H)
+  have hb : world r s θ '' B ⊆ Box M := by
+    rintro _ ⟨p, hp, rfl⟩
+    have hh := hbounded p hp
+    have hcp : |(s / r * p.1) * Real.cos θ| ≤ (s / r) * H := by
+      rw [abs_mul, abs_mul, abs_of_nonneg (div_nonneg hs.le hr.le)]
+      exact (mul_le_of_le_one_right (by positivity) (Real.abs_cos_le_one θ)).trans
+        (mul_le_mul_of_nonneg_left hh.1 (by positivity))
+    have hsp : |(s / r * p.1) * Real.sin θ| ≤ (s / r) * H := by
+      rw [abs_mul, abs_mul, abs_of_nonneg (div_nonneg hs.le hr.le)]
+      exact (mul_le_of_le_one_right (by positivity) (Real.abs_sin_le_one θ)).trans
+        (mul_le_mul_of_nonneg_left hh.1 (by positivity))
+    have hcy : |(r * p.2) * Real.cos θ| ≤ r * H := by
+      rw [abs_mul, abs_mul, abs_of_pos hr]
+      exact (mul_le_of_le_one_right (by positivity) (Real.abs_cos_le_one θ)).trans
+        (mul_le_mul_of_nonneg_left hh.2 hr.le)
+    have hsy : |(r * p.2) * Real.sin θ| ≤ r * H := by
+      rw [abs_mul, abs_mul, abs_of_pos hr]
+      exact (mul_le_of_le_one_right (by positivity) (Real.abs_sin_le_one θ)).trans
+        (mul_le_mul_of_nonneg_left hh.2 hr.le)
+    change (s/r * p.1) * Real.cos θ - (r*p.2) * Real.sin θ ≤ (M : ℝ) ∧
+      (s/r * p.1) * Real.sin θ + (r*p.2) * Real.cos θ ≤ (M : ℝ)
+    exact ⟨by linarith [le_abs_self ((s / r * p.1) * Real.cos θ),
+      neg_le_abs ((r * p.2) * Real.sin θ)],
+      by linarith [le_abs_self ((s / r * p.1) * Real.sin θ),
+      le_abs_self ((r * p.2) * Real.cos θ)]⟩
+  rw [avoid_normalized_eq hr.ne' hs.ne', measureReal_def, global_void d hm M hb,
+    ENNReal.toReal_ofReal (Real.exp_pos _).le, measureReal_def, Measure.restrict_apply hm,
+    inter_eq_left.mpr hquad, ← measureReal_def, world_real_area hr.ne' hs hB]
+  congr 1
+  ring
+
+theorem normalized_void_measurable {r s θ : ℝ} (hr : r ≠ 0) (hs : s ≠ 0)
+    {B : Set Coord} (hB : MeasurableSet B) :
+    MeasurableSet {ω | Disjoint (normalizedObs r s θ ω) B} := by
+  rw [avoid_normalized_eq hr hs]
+  exact measurable_avoids ((worldEquiv (θ := θ) hr hs).measurableEmbedding.measurableSet_image.mpr hB)
+
+end OrchardFrame
+
+
+open MeasureTheory Set
+open scoped ENNReal
+
+namespace OrchardChecks
+
+def strip (l u h a : ℝ) : Set (ℝ × ℝ) :=
+  {p | p.1 ∈ Ioo l u ∧ p.2 ∈ Ioo (a * p.1 - h) (a * p.1 + h)}
+
+theorem measurableSet_strip (l u h a : ℝ) : MeasurableSet (strip l u h a) := by
+  have hl : Measurable fun p : ℝ × ℝ ↦ a * p.1 - h := by fun_prop
+  have hu : Measurable fun p : ℝ × ℝ ↦ a * p.1 + h := by fun_prop
+  exact (measurable_fst measurableSet_Ioo).inter
+    ((measurableSet_lt hl measurable_snd).inter (measurableSet_lt measurable_snd hu))
+
+theorem strip_slice (l u h a b : ℝ) (hl : 0 ≤ l) (hab : a ≤ b)
+    (hw : (b - a) * u < 2 * h) {x : ℝ} (hx : x ∈ Ioo l u) :
+    Prod.mk x ⁻¹' (strip l u h a ∪ strip l u h b) =
+      Ioo (a * x - h) (b * x + h) := by
+  have hax : a * x ≤ b * x := mul_le_mul_of_nonneg_right hab (hl.trans hx.1.le)
+  have hov : b * x - h < a * x + h := by
+    have hh := mul_le_mul_of_nonneg_left hx.2.le (sub_nonneg.mpr hab)
+    nlinarith only [hh, hw]
+  ext y
+  change ((x ∈ Ioo l u ∧ y ∈ Ioo (a * x - h) (a * x + h)) ∨
+      (x ∈ Ioo l u ∧ y ∈ Ioo (b * x - h) (b * x + h))) ↔
+    y ∈ Ioo (a * x - h) (b * x + h)
+  simp only [hx, true_and, mem_Ioo]
+  constructor
+  · rintro (⟨ha, ha'⟩ | ⟨hb, hb'⟩) <;> constructor <;> linarith
+  · rintro ⟨ha, hb⟩
+    by_cases hy : y < a * x + h
+    · exact Or.inl ⟨ha, hy⟩
+    · exact Or.inr ⟨lt_of_lt_of_le hov (le_of_not_gt hy), hb⟩
+
+theorem strip_union_real_area (l u h a b : ℝ) (hl : 0 ≤ l) (hlu : l ≤ u)
+    (hh : 0 < h) (hab : a ≤ b) (hw : (b - a) * u < 2 * h) :
+    (volume : Measure (ℝ × ℝ)).real (strip l u h a ∪ strip l u h b) =
+      2 * h * (u - l) + (b - a) * (u ^ 2 - l ^ 2) / 2 := by
+  let f : ℝ → ℝ := fun x ↦ 2 * h + (b - a) * x
+  have hmeas : Measurable f := by fun_prop
+  have hfn {x : ℝ} (hx : x ∈ Ioo l u) : 0 ≤ f x := by
+    exact add_nonneg (by positivity) (mul_nonneg (sub_nonneg.mpr hab) (hl.trans hx.1.le))
+  have hs (x : ℝ) : (volume : Measure ℝ) (Prod.mk x ⁻¹' (strip l u h a ∪ strip l u h b)) =
+      (Ioo l u).indicator (fun y ↦ ENNReal.ofReal (f y)) x := by
+    by_cases hx : x ∈ Ioo l u
+    · rw [strip_slice l u h a b hl hab hw hx, Real.volume_Ioo, indicator_of_mem hx]
+      congr 1
+      dsimp [f]
+      ring
+    · have he : Prod.mk x ⁻¹' (strip l u h a ∪ strip l u h b) = ∅ := by
+        ext y
+        change ((x ∈ Ioo l u ∧ _) ∨ (x ∈ Ioo l u ∧ _)) ↔ y ∈ (∅ : Set ℝ)
+        simp only [hx, false_and, or_self, mem_empty_iff_false]
+      rw [he, measure_empty, indicator_of_notMem hx]
+  rw [measureReal_def, Measure.volume_eq_prod,
+    Measure.prod_apply ((measurableSet_strip l u h a).union (measurableSet_strip l u h b))]
+  simp_rw [hs]
+  rw [lintegral_indicator measurableSet_Ioo, ← integral_toReal hmeas.ennreal_ofReal.aemeasurable
+    (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top)]
+  have he : ∀ᵐ x ∂(volume : Measure ℝ).restrict (Ioo l u),
+      (ENNReal.ofReal (f x)).toReal = f x :=
+    (ae_restrict_mem measurableSet_Ioo).mono fun _ hx ↦ ENNReal.toReal_ofReal (hfn hx)
+  rw [integral_congr_ae he, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le hlu]
+  have h₁ : IntervalIntegrable (fun _ : ℝ ↦ 2 * h) volume l u := continuous_const.intervalIntegrable _ _
+  have h₂ : IntervalIntegrable (fun x : ℝ ↦ (b - a) * x) volume l u :=
+    (continuous_const.mul continuous_id).intervalIntegrable _ _
+  rw [show f = fun x ↦ 2 * h + (b - a) * x by rfl, intervalIntegral.integral_add h₁ h₂,
+    intervalIntegral.integral_const, intervalIntegral.integral_const_mul, integral_id]
+  simp only [smul_eq_mul]
+  ring
+
+theorem strip_real_area (l u h a : ℝ) (hl : 0 ≤ l) (hlu : l ≤ u) (hh : 0 < h) :
+    (volume : Measure (ℝ × ℝ)).real (strip l u h a) = 2 * h * (u - l) := by
+  simpa using strip_union_real_area l u h a a hl hlu hh le_rfl (by simpa using mul_pos (by norm_num : (0 : ℝ) < 2) hh)
+
+end OrchardChecks
+
+
+open MeasureTheory Set
+open scoped NNReal ENNReal BigOperators
+
+namespace OrchardChecks
+
+def seen {Ω : Type*} (E : ℕ → Set Ω) (n : ℕ) : Set Ω :=
+  {ω | ∃ i ≤ n, ω ∈ E i}
+
+theorem seen_zero {Ω : Type*} (E : ℕ → Set Ω) : seen E 0 = E 0 := by
+  ext ω
+  simp [seen]
+
+theorem seen_succ {Ω : Type*} (E : ℕ → Set Ω) (n : ℕ) :
+    seen E (n + 1) = seen E n ∪ E (n + 1) := by
+  ext ω
+  change (∃ i ≤ n + 1, ω ∈ E i) ↔ (∃ i ≤ n, ω ∈ E i) ∨ ω ∈ E (n + 1)
+  constructor
+  · rintro ⟨i, hi, hw⟩
+    by_cases hij : i ≤ n
+    · exact Or.inl ⟨i, hij, hw⟩
+    · have : i = n + 1 := by omega
+      exact Or.inr (this ▸ hw)
+  · rintro (⟨i, hi, hw⟩ | hw)
+    · exact ⟨i, by omega, hw⟩
+    · exact ⟨n + 1, le_rfl, hw⟩
+
+theorem seen_inter_succ {Ω : Type*} (E : ℕ → Set Ω)
+    (hinterval : ∀ i j k, i ≤ j → j ≤ k → E i ∩ E k ⊆ E j) (n : ℕ) :
+    seen E n ∩ E (n + 1) = E n ∩ E (n + 1) := by
+  ext ω
+  change (∃ i ≤ n, ω ∈ E i) ∧ ω ∈ E (n + 1) ↔ ω ∈ E n ∧ ω ∈ E (n + 1)
+  exact ⟨fun ⟨⟨i, hi, hwi⟩, hwk⟩ ↦ ⟨hinterval i n (n + 1) hi (by omega) ⟨hwi, hwk⟩, hwk⟩,
+    fun ⟨hwn, hwk⟩ ↦ ⟨⟨n, le_rfl, hwn⟩, hwk⟩⟩
+
+theorem measureReal_seen {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    [IsFiniteMeasure μ] (E : ℕ → Set Ω) (hE : ∀ i, MeasurableSet (E i))
+    (hinterval : ∀ i j k, i ≤ j → j ≤ k → E i ∩ E k ⊆ E j) (n : ℕ) :
+    μ.real (seen E n) = μ.real (E 0) +
+      ∑ i ∈ Finset.range n, (μ.real (E (i + 1)) - μ.real (E i ∩ E (i + 1))) := by
+  induction n with
+  | zero => simp [seen_zero]
+  | succ n ih =>
+      have hu := measureReal_union_add_inter (μ := μ) (s := seen E n) (hE (n + 1))
+      rw [← seen_succ, seen_inter_succ E hinterval, ih] at hu
+      rw [Finset.sum_range_succ]
+      linarith
+
+/-- When the extreme strips miss every obstacle, all intermediate strips do too.
+The assumption on longitudinal range makes each blocked parameter interval
+wider as the full range of candidate parameters. -/
+theorem clear_strip_between {ℓ h x a b c y : ℝ} (hx : 0 ≤ x) (hab : a ≤ b) (hbc : b ≤ c)
+    (hw : (c - a) * x < 2 * h) :
+    (¬ (ℓ < x ∧ |y - a * x| < h)) →
+    (¬ (ℓ < x ∧ |y - c * x| < h)) →
+    (¬ (ℓ < x ∧ |y - b * x| < h)) := by
+  rintro ha hc ⟨hl, hb⟩
+  have ha' : h ≤ |y - a * x| := le_of_not_gt fun h ↦ ha ⟨hl, h⟩
+  have hc' : h ≤ |y - c * x| := le_of_not_gt fun h ↦ hc ⟨hl, h⟩
+  rw [le_abs] at ha' hc'
+  rw [abs_lt] at hb
+  have hab' := mul_le_mul_of_nonneg_right hab hx
+  have hbc' := mul_le_mul_of_nonneg_right hbc hx
+  rcases ha' with ha' | ha' <;> rcases hc' with hc' | hc' <;> nlinarith only [ha', hc', hb.1, hb.2, hab', hbc', hw]
+
+end OrchardChecks
+
+namespace OrchardChecks
+
+open MeasureTheory Set Filter Topology
+open scoped BigOperators NNReal ENNReal
+
+def stripAvoid {Ω : Type*} (obstacles : Ω → Set (ℝ × ℝ)) (S : Set (ℝ × ℝ)) : Set Ω :=
+  {w | Disjoint (obstacles w) S}
+
+theorem stripAvoid_inter {Ω : Type*} (obstacles : Ω → Set (ℝ × ℝ)) (A B : Set (ℝ × ℝ)) :
+    stripAvoid obstacles A ∩ stripAvoid obstacles B = stripAvoid obstacles (A ∪ B) := by
+  ext w
+  exact disjoint_union_right.symm
+
+theorem stripAvoid_between {Ω : Type*} (obstacles : Ω → Set (ℝ × ℝ))
+    {l u h a b c : ℝ} (hl : 0 ≤ l) (hab : a ≤ b) (hbc : b ≤ c)
+    (hw : (c - a) * u < 2 * h) :
+    stripAvoid obstacles (strip l u h a) ∩ stripAvoid obstacles (strip l u h c) ⊆
+      stripAvoid obstacles (strip l u h b) := by
+  rintro w ⟨h₁, h₂⟩
+  apply Set.disjoint_left.mpr
+  intro x hx hx'
+  have hxmem : x.1 ∈ Ioo l u := hx'.1
+  have hwidth : (c - a) * x.1 < 2 * h :=
+    (mul_le_mul_of_nonneg_left hxmem.2.le (sub_nonneg.mpr (hab.trans hbc))).trans_lt hw
+  have not_block (t : ℝ) (ht : Disjoint (obstacles w) (strip l u h t)) :
+      ¬ (l < x.1 ∧ |x.2 - t * x.1| < h) := by
+    rintro ⟨_, hu⟩
+    rw [abs_lt] at hu
+    exact Set.disjoint_left.mp ht hx ⟨hxmem, by constructor <;> linarith [hu.1, hu.2]⟩
+  have hcontra := clear_strip_between (hl.trans hxmem.1.le) hab hbc hwidth
+    (not_block a h₁) (not_block c h₂)
+  refine hcontra ⟨hxmem.1, ?_⟩
+  rw [abs_lt]
+  have hends : b * x.1 - h < x.2 ∧ x.2 < b * x.1 + h := hx'.2
+  constructor <;> linarith [hends.1, hends.2]
+
+theorem mesh_probability {Ω : Type*} [MeasurableSpace Ω]
+    (μ : Measure Ω) [IsFiniteMeasure μ] (O : Ω → Set (ℝ × ℝ))
+    (hM : ∀ B, MeasurableSet B → MeasurableSet (stripAvoid O B))
+    (Q : Set (ℝ × ℝ))
+    (hV : ∀ B, MeasurableSet B → B ⊆ Q → μ.real (stripAvoid O B) =
+      Real.exp (-d * (volume : Measure (ℝ × ℝ)).real B))
+    (l u h A : ℝ) (hl : 0 ≤ l) (hlu : l ≤ u) (hh : 0 < h) (hA : 0 ≤ A)
+    (hQ : ∀ a ∈ Icc (-A) A, strip l u h a ⊆ Q)
+    (hw : (2 * A) * u < 2 * h) (n : ℕ) (hn : n ≠ 0) :
+    μ.real (seen (fun k ↦ stripAvoid O (strip l u h (-A + 2 * A * min (k : ℝ) n / n))) n) =
+      Real.exp (-d * (2 * h * (u - l))) *
+        (1 + (n : ℝ) * (1 - Real.exp (-d * (A * (u ^ 2 - l ^ 2)) / n))) := by
+  let a : ℕ → ℝ := fun k ↦ -A + 2 * A * min (k : ℝ) n / n
+  let E : ℕ → Set Ω := fun k ↦ stripAvoid O (strip l u h (a k))
+  have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+  have ha₁ (k : ℕ) : -A ≤ a k := by
+    exact le_add_of_nonneg_right (by
+      exact div_nonneg (mul_nonneg (mul_nonneg (by norm_num) hA)
+        (le_min (Nat.cast_nonneg _) (Nat.cast_nonneg _))) hn'.le)
+  have ha₂ (k : ℕ) : a k ≤ A := by
+    have hm : min (k : ℝ) n ≤ n := min_le_right _ _
+    dsimp [a]
+    have hmul := mul_le_mul_of_nonneg_left hm (mul_nonneg (by norm_num : 0 ≤ (2 : ℝ)) hA)
+    have hd : 2 * A * min (k : ℝ) n / n ≤ 2 * A := (div_le_iff₀ hn').mpr hmul
+    linarith
+  have ham : Monotone a := by
+    intro k j hkj
+    dsimp [a]
+    apply add_le_add_right
+    apply div_le_div_of_nonneg_right _ hn'.le
+    exact mul_le_mul_of_nonneg_left (min_le_min_right _ (Nat.cast_le.mpr hkj)) (by positivity)
+  have hw' {i k : ℕ} : (a k - a i) * u < 2 * h := by
+    have hdiff : a k - a i ≤ 2 * A := by linarith [ha₂ k, ha₁ i]
+    exact (mul_le_mul_of_nonneg_right hdiff (hl.trans hlu)).trans_lt hw
+  have hint : ∀ i j k, i ≤ j → j ≤ k → E i ∩ E k ⊆ E j :=
+    fun i j k hij hjk ↦ stripAvoid_between O hl (ham hij) (ham hjk) hw'
+  have hv (k : ℕ) : μ.real (E k) = Real.exp (-d * (2 * h * (u - l))) := by
+    change μ.real (stripAvoid O (strip l u h (a k))) = _
+    rw [hV _ (measurableSet_strip _ _ _ _) (hQ _ ⟨ha₁ k, ha₂ k⟩), strip_real_area _ _ _ _ hl hlu hh]
+  change μ.real (seen E n) = _
+  rw [measureReal_seen _ E (fun i ↦ hM _ (measurableSet_strip _ _ _ _)) hint, hv]
+  have hv₂ (k : ℕ) (hk : k ∈ Finset.range n) :
+      μ.real (E (k + 1)) - μ.real (E k ∩ E (k + 1)) =
+        Real.exp (-d * (2 * h * (u - l))) *
+          (1 - Real.exp (-d * (A * (u ^ 2 - l ^ 2)) / n)) := by
+    have hkn := Finset.mem_range.mp hk
+    have hlk : (k : ℝ) ≤ n := Nat.cast_le.mpr hkn.le
+    have hln : ((k + 1 : ℕ) : ℝ) ≤ n := Nat.cast_le.mpr hkn
+    have had : a (k + 1) - a k = 2 * A / n := by
+      dsimp [a]
+      rw [min_eq_left hlk, min_eq_left hln, Nat.cast_succ]
+      ring
+    rw [show E k ∩ E (k + 1) = stripAvoid O (strip l u h (a k) ∪ strip l u h (a (k + 1)))
+        from stripAvoid_inter _ _ _, hv,
+      hV _ ((measurableSet_strip _ _ _ _).union (measurableSet_strip _ _ _ _))
+        (union_subset (hQ _ ⟨ha₁ k, ha₂ k⟩) (hQ _ ⟨ha₁ (k + 1), ha₂ (k + 1)⟩)),
+      strip_union_real_area _ _ _ _ _ hl hlu hh (ham (Nat.le_succ k)) hw', had]
+    rw [show -d * (2 * h * (u - l) + (2 * A / n) * (u ^ 2 - l ^ 2) / 2) =
+        -d * (2 * h * (u - l)) + -d * (A * (u ^ 2 - l ^ 2)) / n by ring, Real.exp_add]
+    ring
+  rw [Finset.sum_congr rfl hv₂]
+  simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  ring
+
+end OrchardChecks
+
+
+open Set
+
+namespace OrchardChecks
+
+/-- Squared distance from a center to a candidate ray point in coordinates in which
+the target radius and the target's axial coordinate are both rescaled to one. -/
+noncomputable def gapSq (k a x y t : ℝ) : ℝ :=
+  ((x - t) / k) ^ 2 + (y - a * t) ^ 2
+
+theorem obstacle_bounds {k a x y t : ℝ} (hk : 0 < k) (h : gapSq k a x y t < 1) :
+    |x - t| < k ∧ |y - a * x| < 1 + |a| * k := by
+  have hx : |(x - t) / k| < 1 := by
+    dsimp [gapSq] at h
+    rw [abs_lt]
+    constructor <;> nlinarith [sq_nonneg (y - a * t)]
+  have hu : |x - t| < k := by
+    rw [abs_div, abs_of_pos hk, div_lt_iff₀ hk, one_mul] at hx
+    exact hx
+  have hy : |y - a * t| < 1 := by
+    dsimp [gapSq] at h
+    rw [abs_lt]
+    constructor <;> nlinarith [sq_nonneg ((x - t) / k)]
+  refine ⟨hu, ?_⟩
+  calc
+    _ = |(y - a * t) + a * (t - x)| := by congr 1; ring
+    _ ≤ |y - a * t| + |a * (t - x)| := abs_add_le _ _
+    _ < 1 + |a| * k := by
+      rw [abs_mul, abs_sub_comm t x]
+      exact add_lt_add_of_lt_of_le hy (mul_le_mul_of_nonneg_left hu.le (abs_nonneg a))
+
+theorem obstacle_of_slice {k a x y : ℝ} (h : |y - a * x| < 1) :
+    gapSq k a x y x < 1 := by
+  rw [abs_lt] at h
+  simp only [gapSq, sub_self, zero_div, zero_pow (by decide : 2 ≠ 0), zero_add]
+  nlinarith [mul_pos (show 0 < 1 - (y - a * x) by linarith) (show 0 < 1 + (y - a * x) by linarith)]
+
+theorem target_endpoint_bounds {k a t : ℝ} (hk : 0 < k) (h : gapSq k a 1 0 t = 1) :
+    |1 - t| ≤ k ∧ |a * t| ≤ 1 := by
+  have hx : |(1 - t) / k| ≤ 1 := by
+    dsimp [gapSq] at h
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg (0 - a * t)]
+  have hy : |a * t| ≤ 1 := by
+    dsimp [gapSq] at h
+    rw [abs_le]
+    constructor <;> nlinarith [sq_nonneg ((1 - t) / k)]
+  rw [abs_div, abs_of_pos hk, div_le_iff₀ hk, one_mul] at hx
+  exact ⟨hx, hy⟩
+
+theorem first_target_endpoint {k a : ℝ} (hk : 0 < k) (hk' : k < 1) (ha : |a| < 1) :
+    ∃ t ∈ Icc (1 - k) 1, gapSq k a 1 0 t = 1 ∧
+      ∀ u ∈ Icc 0 t, 1 ≤ gapSq k a 1 0 u := by
+  let f : ℝ → ℝ := gapSq k a 1 0
+  have hc : Continuous f := by
+    unfold f gapSq
+    fun_prop
+  have h0 : 1 < f 0 := by
+    have hk'' : 1 < 1 / k := (lt_div_iff₀ hk).2 (by linarith)
+    dsimp [f, gapSq]
+    nlinarith only [hk'', sq_nonneg (0 - a * 0)]
+  have h1 : f 1 < 1 := by
+    simp only [f, gapSq, sub_self, zero_div, zero_pow (by decide : 2 ≠ 0), zero_add, mul_one, zero_sub, neg_sq]
+    rw [abs_lt] at ha
+    nlinarith [mul_pos (show 0 < 1 - a by linarith) (show 0 < 1 + a by linarith)]
+  let S := Icc (0 : ℝ) 1 ∩ f ⁻¹' Iic 1
+  have hs : IsCompact S := isCompact_Icc.inter_right (isClosed_Iic.preimage hc)
+  obtain ⟨t, ht, hmin⟩ := hs.exists_isMinOn ⟨1, ⟨by simp, h1.le⟩⟩ continuous_id.continuousOn
+  have hft : f t = 1 := by
+    apply le_antisymm ht.2
+    by_contra! he
+    have ht' : 0 < t := lt_of_le_of_ne ht.1.1 (Ne.symm fun h ↦ (not_lt_of_ge ht.2) (h ▸ h0))
+    obtain ⟨v, hv, hvf⟩ :=
+      (isPreconnected_Icc (a := (0 : ℝ)) (b := t)).intermediate_value
+        (right_mem_Icc.mpr ht'.le) (left_mem_Icc.mpr ht'.le) hc.continuousOn (show 1 ∈ Icc (f t) (f 0) from ⟨he.le, h0.le⟩)
+    have hv' : v ∈ S := ⟨⟨hv.1, hv.2.trans ht.1.2⟩, hvf.le⟩
+    have heq := le_antisymm hv.2 (hmin hv')
+    exact he.ne (heq ▸ hvf)
+  have hb := (target_endpoint_bounds hk hft).1
+  refine ⟨t, ⟨?_, ht.1.2⟩, hft, fun u hu ↦ ?_⟩
+  · rw [abs_le] at hb
+    linarith [hb.2]
+  · by_contra! hfu
+    have hu' : u ∈ S := ⟨⟨hu.1, hu.2.trans ht.1.2⟩, hfu.le⟩
+    have heq := le_antisymm hu.2 (hmin hu')
+    exact hfu.ne (heq ▸ hft)
+
+end OrchardChecks
+
+namespace OrchardChecks
+
+open MeasureTheory Set
+open OMA.S_mo_334845
+open OrchardFrame
+
+def normalizedVisible (k : ℝ) (S : Set Coord) : Prop :=
+  ∃ a t : ℝ, 0 < t ∧ gapSq k a 1 0 t = 1 ∧
+    (∀ u ∈ Icc 0 t, 1 ≤ gapSq k a 1 0 u) ∧
+    (∀ z ∈ S, ∀ u ∈ Icc 0 t, 1 ≤ gapSq k a z.1 z.2 u)
+
+private theorem ray_distance {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s) (a u : ℝ) (z : Coord) :
+    dist (vec (world r s θ (u, a * u))) (vec (world r s θ z)) ^ 2 =
+      r ^ 2 * gapSq (r ^ 2 / s) a z.1 z.2 u := by
+  rw [dist_comm, dist_world_sq hr.ne' hs.ne']
+  rfl
+
+theorem insertion_world {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s) (hk : r ^ 2 / s < 1)
+    (ω : Orchard) :
+    insertedVisible ω r (vec (world r s θ (1, 0))) ↔
+      normalizedVisible (r ^ 2 / s) (normal r s θ '' (pair '' {z : Plane |
+        ∃ t, IsTree ω t ∧ center ω t = z})) := by
+  let k := r ^ 2 / s
+  have hk' : 0 < k := by dsimp [k]; positivity
+  have hseg (a t u : ℝ) (ht : 0 < t) :
+      vec (world r s θ (u, a * u)) ∈ segment ℝ (0 : Plane) (vec (world r s θ (t, a * t))) ↔
+      u ∈ Icc 0 t := by
+    rw [segment_eq_image]
+    simp only [smul_zero, zero_add]
+    constructor
+    · rintro ⟨v, hv, he⟩
+      change v • _ = _ at he
+      rw [smul_vec_world] at he
+      have he' := congrArg (fun p ↦ (normal r s θ (pair p)).1) he
+      simp only [pair_vec, normal_world hr.ne' hs.ne'] at he'
+      change v * t = u at he'
+      rw [← he']
+      exact ⟨mul_nonneg hv.1 ht.le, mul_le_of_le_one_left ht.le hv.2⟩
+    · intro h
+      have hv : u / t ∈ Icc (0 : ℝ) 1 :=
+        ⟨div_nonneg h.1 ht.le, (div_le_iff₀ ht).2 (by simpa using h.2)⟩
+      refine ⟨u / t, hv, ?_⟩
+      change (u / t) • _ = _
+      rw [smul_vec_world]
+      congr 2
+      apply Prod.ext
+      · exact div_mul_cancel₀ _ ht.ne'
+      · rw [mul_left_comm, div_mul_cancel₀ _ ht.ne']
+  have hparam (a t : ℝ) (ht : 0 < t) (p : Plane)
+      (hp : p ∈ segment ℝ (0 : Plane) (vec (world r s θ (t, a * t)))) :
+      ∃ u ∈ Icc 0 t, p = vec (world r s θ (u, a * u)) := by
+    rw [segment_eq_image] at hp
+    obtain ⟨v, hv, rfl⟩ := hp
+    simp only [smul_zero, zero_add]
+    refine ⟨v * t, ⟨mul_nonneg hv.1 ht.le, mul_le_of_le_one_left ht.le hv.2⟩, ?_⟩
+    rw [smul_vec_world, mul_left_comm v a]
+  have hdist (a u : ℝ) (z : Coord) :
+      r ≤ dist (vec (world r s θ (u, a * u))) (vec (world r s θ z)) ↔
+        1 ≤ gapSq k a z.1 z.2 u := by
+    rw [← sq_le_sq₀ hr.le dist_nonneg, ray_distance hr hs]
+    exact (le_mul_iff_one_le_right (by positivity : 0 < r ^ 2))
+  have hcenter (z : Plane) : vec (world r s θ (normal r s θ (pair z))) = z := by
+    rw [world_normal hr.ne' hs.ne', vec_pair]
+  unfold insertedVisible normalizedVisible
+  constructor
+  · rintro ⟨p, hp, hself, hclear⟩
+    let τ := (normal r s θ (pair p)).1
+    let v := (normal r s θ (pair p)).2
+    have hp' : vec (world r s θ (τ, v)) = p := hcenter p
+    have hsq : r ^ 2 * (((1 - τ) / k) ^ 2 + v ^ 2) = r ^ 2 := by
+      have he := dist_world_sq (θ := θ) hr.ne' hs.ne' (1, 0) (τ, v)
+      rw [hp', dist_comm _ p, hp] at he
+      simpa only [Prod.fst, Prod.snd, zero_sub, neg_sq] using he.symm
+    have hτ : 0 < τ := by
+      have hEq : ((1 - τ) / k) ^ 2 + v ^ 2 = 1 := by
+        exact mul_left_cancel₀ (by positivity : r ^ 2 ≠ 0) (by simpa using hsq)
+      have hlt : (1 - τ) / k ≤ 1 := by nlinarith [sq_nonneg v]
+      rw [div_le_iff₀ hk', one_mul] at hlt
+      linarith
+    let a := v / τ
+    have hp'' : vec (world r s θ (τ, a * τ)) = p := by
+      rw [show a * τ = v from div_mul_cancel₀ _ hτ.ne']
+      exact hp'
+    have hEq : gapSq k a 1 0 τ = 1 := by
+      apply mul_left_cancel₀ (by positivity : r ^ 2 ≠ 0)
+      rw [← ray_distance (θ := θ) hr hs a τ (1, 0), hp'', hp, mul_one]
+    refine ⟨a, τ, hτ, hEq, ?_, ?_⟩
+    · intro u hu
+      apply (hdist a u (1,0)).mp
+      apply hself
+      rw [← hp'']
+      exact (hseg a τ u hτ).mpr hu
+    · rintro _ ⟨_, ⟨_, ⟨t, ht, rfl⟩, rfl⟩, rfl⟩ u hu
+      apply (hdist a u _).mp
+      rw [hcenter]
+      apply hclear t ht
+      rw [← hp'']
+      exact (hseg a τ u hτ).mpr hu
+  · rintro ⟨a, t, ht, he, hself, hall⟩
+    let p := vec (world r s θ (t, a * t))
+    have he' : dist p (vec (world r s θ (1, 0))) ^ 2 = r ^ 2 := by
+      rw [ray_distance hr hs, show gapSq (r ^ 2 / s) a 1 0 t = 1 from he, mul_one]
+    refine ⟨p, by nlinarith [dist_nonneg (x := p) (y := vec (world r s θ (1, 0)))], ?_, ?_⟩
+    · intro q hq
+      obtain ⟨u, hu, rfl⟩ := hparam a t ht q hq
+      exact (hdist a u (1,0)).mpr (hself u hu)
+    · intro j hj q hq
+      obtain ⟨u, hu, rfl⟩ := hparam a t ht q hq
+      have hz : normal r s θ (pair (center ω j)) ∈
+          normal r s θ '' (pair '' {z : Plane | ∃ t, IsTree ω t ∧ center ω t = z}) :=
+        ⟨_, ⟨_, ⟨j, hj, rfl⟩, rfl⟩, rfl⟩
+      have hdist' := (hdist a u _).mpr (hall _ hz u hu)
+      simpa only [hcenter] using hdist'
+
+
+theorem normalized_lower {S : Set Coord} {k ε a : ℝ}
+    (hk : 0 < k) (hkε : k < ε) (hε : ε < 1 / 2) (ha : |a| < 1)
+    (hcore : ∀ z ∈ S, z.1 ∈ Ioo ε (1 - ε) → 1 + ε ≤ |z.2 - a * z.1|)
+    (hends : ∀ z ∈ S, z.1 ∈ Ioo (-ε) (1 + ε) → z.1 ∉ Ioo ε (1 - ε) → 3 ≤ |z.2|) :
+    normalizedVisible k S := by
+  have hk' : k < 1 := by linarith
+  obtain ⟨t, ht, htarget, hself⟩ := first_target_endpoint hk hk' ha
+  refine ⟨a, t, by linarith [ht.1], htarget, hself, fun z hz u hu ↦ ?_⟩
+  by_contra! hblock
+  obtain ⟨hx, hy⟩ := obstacle_bounds hk hblock
+  have hx' : z.1 ∈ Ioo (-ε) (1 + ε) := by
+    rw [abs_lt] at hx
+    exact ⟨by linarith [hx.1, hu.1], by linarith [hx.2, hu.2, ht.2]⟩
+  have hax : |a| * k ≤ k := by nlinarith [mul_nonneg (show 0 ≤ 1 - |a| by linarith) hk.le]
+  by_cases hc : z.1 ∈ Ioo ε (1 - ε)
+  · linarith [hcore z hz hc]
+  · have hu' : |z.1| < 1 + ε := by
+      rw [abs_lt]
+      exact ⟨by linarith [hx'.1], hx'.2⟩
+    have hprod : |a| * |z.1| ≤ |z.1| := mul_le_of_le_one_left (abs_nonneg _) ha.le
+    have hta : |z.2| ≤ |z.2 - a * z.1| + |a| * |z.1| := by
+      rw [← abs_mul, ← show z.2 - a * z.1 + a * z.1 = z.2 by ring] at ⊢
+      simpa using abs_add_le (z.2 - a * z.1) (a * z.1)
+    linarith [hends z hz hx' hc]
+
+theorem normalized_upper {S : Set Coord} {k ε : ℝ} (hk : 0 < k)
+    (hkε : k < ε / 8) (hε : ε < 1 / 2) (h : normalizedVisible k S) :
+    ∃ a : ℝ, |a| ≤ 1 + ε / 4 ∧
+      ∀ b, |a - b| ≤ ε / 2 → ∀ z ∈ S, z.1 ∈ Ioo ε (1 - ε) →
+        1 - ε / 2 ≤ |z.2 - b * z.1| := by
+  have hε' : 0 < ε := by linarith
+  obtain ⟨a, t, ht, htarget, _, hclear⟩ := h
+  obtain ⟨hax, hay⟩ := target_endpoint_bounds hk htarget
+  have htk : 1 - k ≤ t := by
+    rw [abs_le] at hax
+    linarith
+  have ha : |a| * t ≤ 1 := by simpa [abs_mul, abs_of_pos ht] using hay
+  have hat : 1 ≤ (1 + ε / 4) * t := by
+    have h₁ : (1 + ε / 4) * (1 - k) ≤ (1 + ε / 4) * t :=
+      mul_le_mul_of_nonneg_left htk (by positivity)
+    have h₂ : k * (ε / 4) ≤ k / 8 :=
+      mul_le_mul_of_nonneg_left (by linarith) hk.le
+    nlinarith
+  refine ⟨a, (le_of_mul_le_mul_right (ha.trans hat) ht), fun b hab z hz hzu ↦ ?_⟩
+  by_contra! hb
+  have hzt : z.1 ∈ Icc 0 t := ⟨by linarith [hzu.1], by linarith [hzu.2]⟩
+  have htri : |z.2 - a * z.1| ≤ |z.2 - b * z.1| + |a - b| * z.1 := by
+    have hx : 0 ≤ z.1 := hzt.1
+    calc
+      _ = |(z.2 - b * z.1) - (a - b) * z.1| := by congr 1; ring
+      _ ≤ |z.2 - b * z.1| + |(a - b) * z.1| := abs_sub _ _
+      _ = _ := by rw [abs_mul, abs_of_nonneg hx]
+  have hgap : |a - b| * z.1 ≤ ε / 2 := by
+    exact (mul_le_mul_of_nonneg_right hab hzt.1).trans
+      (mul_le_of_le_one_right (by positivity) (by linarith [hzu.2]))
+  exact (not_lt_of_ge (hclear z hz z.1 hzt)) (obstacle_of_slice (by linarith))
+
+end OrchardChecks
+
+namespace OrchardLimit
+
+open MeasureTheory Set Filter Topology
+open scoped NNReal ENNReal BigOperators
+open OMA.S_mo_334845 OrchardChecks OrchardFrame OrchardTiling OrchardInsertion
+
+def core (ε : ℝ) : Set Coord := Icc ε (1 - ε) ×ˢ Icc (-3) 3
+
+def ends (ε : ℝ) : Set Coord :=
+  ((Icc (-ε) ε) ∪ (Icc (1 - ε) (1 + ε))) ×ˢ Icc (-3) 3
+
+theorem ends_measurable (ε : ℝ) : MeasurableSet (ends ε) :=
+  (measurableSet_Icc.union measurableSet_Icc).prod measurableSet_Icc
+
+theorem core_bounded {ε : ℝ} (hε : 0 < ε) (p : Coord) (hp : p ∈ core ε) :
+    |p.1| ≤ 3 ∧ |p.2| ≤ 3 := by
+  change (ε ≤ p.1 ∧ p.1 ≤ 1 - ε) ∧ (-3 ≤ p.2 ∧ p.2 ≤ 3) at hp
+  rw [abs_le, abs_le]
+  exact ⟨⟨by linarith [hp.1.1], by linarith [hp.1.2]⟩, hp.2⟩
+
+theorem strip_subset_core {ε h a : ℝ} (hε : 0 < ε) (hh : h ≤ 3 / 2) (ha : |a| ≤ 3 / 2) :
+    strip ε (1 - ε) h a ⊆ core ε := by
+  rintro p ⟨hp, hq⟩
+  have hx : p.1 ∈ Icc ε (1 - ε) := ⟨hp.1.le,hp.2.le⟩
+  have hp₀ : 0 ≤ p.1 := hε.le.trans hx.1
+  have ha' : |a * p.1| ≤ 3 / 2 := by
+    rw [abs_mul, abs_of_nonneg hp₀]
+    exact (mul_le_mul_of_nonneg_right ha hp₀).trans
+      (mul_le_of_le_one_right (by norm_num) (by linarith [hx.2]))
+  rw [abs_le] at ha'
+  exact ⟨hx, ⟨by linarith [ha'.1,hq.1], by linarith [ha'.2,hq.2]⟩⟩
+
+theorem core_into_quadrant {r s θ ε : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (hθ : θ ∈ Ioo 0 (Real.pi / 2)) (hε : 0 < ε)
+    (hsmall : 3 * r ^ 2 / s ≤ min (ε * Real.cos θ) (ε * Real.sin θ)) :
+    world r s θ '' core ε ⊆ quadrant := by
+  rintro _ ⟨p, hp, rfl⟩
+  have hc : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
+  have hsi : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, Real.pi_pos])
+  have hc₁ := Real.cos_le_one θ
+  have hs₁ := Real.sin_le_one θ
+  have hx : ε ≤ p.1 := hp.1.1
+  have hy₁ : -3 ≤ p.2 := hp.2.1
+  have hy₂ : p.2 ≤ 3 := hp.2.2
+  have hpos (t : ℝ) (ht : 0 ≤ t) (h : 3 * r ^ 2 / s ≤ ε * t) :
+      3 * r ≤ s / r * p.1 * t := by
+    have h1 := (div_le_iff₀ hs).mp h
+    have h2 := mul_le_mul_of_nonneg_right hx ht
+    have h3 := mul_le_mul_of_nonneg_left h2 hs.le
+    have h4 : (3 * r) * r ≤ s * (p.1 * t) := by linarith
+    have h5 := (le_div_iff₀ hr).mpr h4
+    rw [show s / r * p.1 * t = s * (p.1 * t) / r by ring]
+    exact h5
+  have hcos := hpos (Real.cos θ) hc.le (hsmall.trans (min_le_left _ _))
+  have hsin := hpos (Real.sin θ) hsi.le (hsmall.trans (min_le_right _ _))
+  have hsy : p.2 * Real.sin θ ≤ 3 := by
+    have h := mul_le_mul_of_nonneg_right hy₂ hsi.le
+    linarith
+  have hcy : -3 ≤ p.2 * Real.cos θ := by
+    have h := mul_le_mul_of_nonneg_right hy₁ hc.le
+    linarith
+  change 0 ≤ (s/r * p.1) * Real.cos θ - (r*p.2) * Real.sin θ ∧
+    0 ≤ (s/r * p.1) * Real.sin θ + (r*p.2) * Real.cos θ
+  exact ⟨by nlinarith [mul_le_mul_of_nonneg_left hsy hr.le],
+    by nlinarith [mul_le_mul_of_nonneg_left hcy hr.le]⟩
+
+theorem mesh_near {a A : ℝ} (hA : 0 < A) (ha : |a| ≤ A) {n : ℕ} (hn : n ≠ 0) :
+    ∃ i ≤ n, |a - (-A + 2 * A * min (i : ℝ) n / n)| < 2 * A / n := by
+  rw [abs_le] at ha
+  have hn' : 0 < (n : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hn
+  let x := (a + A) * n / (2 * A)
+  have hx : 0 ≤ x := div_nonneg (mul_nonneg (by linarith [ha.1]) hn'.le) (by positivity)
+  have hx' : x ≤ n := by
+    apply (div_le_iff₀ (by positivity : 0 < 2 * A)).2
+    nlinarith [mul_le_mul_of_nonneg_right (show a + A ≤ 2 * A by linarith [ha.2]) hn'.le]
+  let i := ⌊x⌋₊
+  have hi : (i : ℝ) ≤ x := Nat.floor_le hx
+  have hi' : x < (i : ℝ) + 1 := Nat.lt_floor_add_one x
+  have hin : i ≤ n := by exact_mod_cast hi.trans hx'
+  refine ⟨i, hin, ?_⟩
+  rw [min_eq_left (Nat.cast_le.mpr hin), abs_lt]
+  have he : (2 * A / (n : ℝ)) * x = a + A := by dsimp [x]; field_simp
+  have h₁ := mul_le_mul_of_nonneg_left hi (by positivity : 0 ≤ 2 * A / n)
+  have h₂ := mul_lt_mul_of_pos_left hi' (by positivity : 0 < 2 * A / n)
+  rw [he] at h₁ h₂
+  rw [mul_add, mul_one] at h₂
+  rw [show 2*A*(i:ℝ)/n = (2*A/n)*(i:ℝ) by ring]
+  constructor <;> linarith
+
+noncomputable def gridEvent (r s θ ε h A : ℝ) (n : ℕ) : Set Orchard :=
+  seen (fun i ↦ stripAvoid (normalizedObs r s θ)
+    (strip ε (1 - ε) h (-A + 2 * A * min (i : ℝ) n / n))) n
+
+noncomputable def gridProb (d s ε h A : ℝ) (n : ℕ) : ℝ :=
+  Real.exp (-(d*s) * (2*h*((1-ε)-ε))) *
+    (1 + (n : ℝ) * (1 - Real.exp (-(d*s) * (A*((1-ε)^2-ε^2)) / n)))
+
+private theorem orchard_isProbability (d : ℝ≥0) : IsProbabilityMeasure (orchardLaw d) := by
+  letI : ∀ _ : Grid, IsProbabilityMeasure (cellLaw d) := fun _ ↦ by
+    unfold cellLaw
+    infer_instance
   unfold orchardLaw
   infer_instance
 
-private noncomputable def targetPt (s θ : ℝ) : Plane :=
-  !₂[s * Real.cos θ, s * Real.sin θ]
+theorem grid_probability (d : ℝ≥0) {r s θ ε h A : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (hθ : θ ∈ Ioo 0 (Real.pi / 2)) (hε : 0 < ε) (hε' : ε < 1 / 2)
+    (hsmall : 3*r^2/s ≤ min (ε*Real.cos θ) (ε*Real.sin θ)) (hh : 0 < h) (hh' : h ≤ 3/2)
+    (hA : 0 ≤ A) (hA' : A ≤ 3/2) (hw : (2*A)*(1-ε) < 2*h) (n : ℕ) (hn : n ≠ 0) :
+    (orchardLaw d).real (gridEvent r s θ ε h A n) = gridProb d s ε h A n := by
+  have : IsProbabilityMeasure (orchardLaw d) := orchard_isProbability d
+  refine mesh_probability (orchardLaw d) (normalizedObs r s θ)
+    (fun _ hB ↦ normalized_void_measurable hr.ne' hs.ne' hB) (core ε) ?_
+    ε (1-ε) h A hε.le (by linarith) hh hA ?_ hw n hn
+  · intro B hB hsub
+    exact normalized_void_area hr hs d 3 hB
+      (fun p hp ↦ core_bounded hε p (hsub hp))
+      ((Set.image_mono hsub).trans (core_into_quadrant hr hs hθ hε hsmall))
+  · intro a ha
+    exact strip_subset_core hε hh' ((abs_le.mpr ha).trans hA')
 
-private def VisEvent (r s θ : ℝ) : Set Orchard :=
-  {ω | let x := targetPt s θ
-    ∃ p : Plane, dist p x = r ∧
-      (∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q x) ∧
-      ∀ i, IsTree ω i → ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (S_mo_334845.center ω i)}
+theorem lintegral_section_indicator {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    (μ : Measure A) (C : Set (A × B)) (hC : MeasurableSet C) (p : B) :
+    (∫⁻ x, C.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x,p) ∂μ) = μ ((fun x ↦ (x,p)) ⁻¹' C) := by
+  classical
+  let f : A → A × B := fun x ↦ (x,p)
+  have hf : Measurable f := measurable_id.prodMk measurable_const
+  let S := f ⁻¹' C
+  have hS : MeasurableSet S := hf hC
+  have he (x : A) : C.indicator (fun _ ↦ (1 : ℝ≥0∞)) (x,p) =
+      S.indicator (fun _ ↦ 1) x := by
+    by_cases h : (x,p) ∈ C <;> simp [S, f, h]
+  exact (lintegral_congr he).trans (lintegral_indicator_one hS)
 
-private lemma continuous_center (i : TreeIndex) :
-    Continuous (fun ω : Orchard => S_mo_334845.center ω i) := by
-  have h0 : Continuous (fun ω : Orchard =>
-      (i.1 : ℝ) + (((ω (i.1, i.2.1)).2 i.2.2).1 : ℝ)) := by fun_prop
-  have h1 : Continuous (fun ω : Orchard =>
-      (i.2.1 : ℝ) + (((ω (i.1, i.2.1)).2 i.2.2).2 : ℝ)) := by fun_prop
-  have heq : (fun ω : Orchard => S_mo_334845.center ω i) =
-      (EuclideanSpace.equiv (Fin 2) ℝ).symm ∘
-        (fun ω : Orchard => ![(i.1 : ℝ) + (((ω (i.1, i.2.1)).2 i.2.2).1 : ℝ),
-          (i.2.1 : ℝ) + (((ω (i.1, i.2.1)).2 i.2.2).2 : ℝ)]) := by
-    ext ω j
-    fin_cases j <;> rfl
-  rw [heq]
-  refine (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp (continuous_pi fun j => ?_)
-  fin_cases j
-  · simpa using h0
-  · simpa using h1
+theorem inserted_prob_eq (d : ℝ≥0) (r : ℝ) (p : Plane) :
+    insertedProbability d r p = orchardLaw d {ω | insertedVisible ω r p} := by
+  let C : Set (Orchard × Plane) := {q | insertedVisible q.1 r q.2}
+  have hC : MeasurableSet C := (isClosed_insertedVisible r).measurableSet
+  exact lintegral_section_indicator (orchardLaw d) C hC p
 
-private lemma continuous_targetPt (s : ℝ) : Continuous (fun θ : ℝ => targetPt s θ) := by
-  have heq : (fun θ : ℝ => targetPt s θ) =
-      (EuclideanSpace.equiv (Fin 2) ℝ).symm ∘
-        (fun θ : ℝ => ![s * Real.cos θ, s * Real.sin θ]) := by
-    ext θ j
-    fin_cases j <;> rfl
-  rw [heq]
-  refine (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp (continuous_pi fun j => ?_)
-  fin_cases j
-  · simpa using (by fun_prop : Continuous (fun θ : ℝ => s * Real.cos θ))
-  · simpa using (by fun_prop : Continuous (fun θ : ℝ => s * Real.sin θ))
+theorem inserted_prob_real (d : ℝ≥0) (r : ℝ) (p : Plane) :
+    (insertedProbability d r p).toReal = (orchardLaw d).real {ω | insertedVisible ω r p} :=
+  congrArg ENNReal.toReal (inserted_prob_eq d r p)
 
-private lemma mem_segment_zero_iff {p q : Plane} :
-    q ∈ segment ℝ (0 : Plane) p ↔ ∃ τ : unitInterval, q = (τ : ℝ) • p := by
-  constructor
-  · rintro ⟨a, b, ha, hb, hab, rfl⟩
-    refine ⟨⟨b, hb, by linarith⟩, ?_⟩
-    simp
-  · rintro ⟨τ, rfl⟩
-    exact ⟨1 - (τ : ℝ), (τ : ℝ), sub_nonneg.mpr τ.2.2, τ.2.1, by ring, by simp⟩
+def normalizedEvent (r s θ : ℝ) : Set Orchard :=
+  {ω | normalizedVisible (r^2/s) (normalizedObs r s θ ω)}
 
-private lemma isClosed_visGraph (r s : ℝ) (hr : 0 < r) :
-    IsClosed {z : Orchard × ℝ | z.1 ∈ VisEvent r s z.2} := by
-  let S := Metric.sphere (0 : Plane) 1
-  let K : Set ((Orchard × ℝ) × S) :=
-    {z | let p := targetPt s z.1.2 + r • z.2.1
-      (∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • p) (targetPt s z.1.2)) ∧
-      ∀ i : TreeIndex, IsTree z.1.1 i →
-        ∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • p) (S_mo_334845.center z.1.1 i)}
-  have hp_cont : Continuous (fun z : (Orchard × ℝ) × S => targetPt s z.1.2 + r • z.2.1) := by
-    have h1 : Continuous (fun z : (Orchard × ℝ) × S => targetPt s z.1.2) :=
-      (continuous_targetPt s).comp (continuous_snd.comp continuous_fst)
-    have h2 : Continuous (fun z : (Orchard × ℝ) × S => r • z.2.1) := by fun_prop
-    exact h1.add h2
-  have hK_closed : IsClosed K := by
-    have h1 : IsClosed {z : (Orchard × ℝ) × S |
-        ∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • (targetPt s z.1.2 + r • z.2.1))
-          (targetPt s z.1.2)} := by
-      have : {z : (Orchard × ℝ) × S |
-          ∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • (targetPt s z.1.2 + r • z.2.1))
-            (targetPt s z.1.2)} =
-          ⋂ τ : unitInterval, {z | r ≤ dist ((τ : ℝ) • (targetPt s z.1.2 + r • z.2.1))
-            (targetPt s z.1.2)} := by
-        ext z; simp
-      rw [this]
-      refine isClosed_iInter fun τ => isClosed_le continuous_const ?_
-      have hτp : Continuous (fun z : (Orchard × ℝ) × S => (τ : ℝ) • (targetPt s z.1.2 + r • z.2.1)) :=
-        (continuous_const_smul (τ : ℝ)).comp hp_cont
-      exact hτp.dist ((continuous_targetPt s).comp (continuous_snd.comp continuous_fst))
-    have h2 : IsClosed {z : (Orchard × ℝ) × S |
-        ∀ i : TreeIndex, IsTree z.1.1 i →
-          ∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • (targetPt s z.1.2 + r • z.2.1))
-            (S_mo_334845.center z.1.1 i)} := by
-      have : {z : (Orchard × ℝ) × S |
-          ∀ i : TreeIndex, IsTree z.1.1 i →
-            ∀ τ : unitInterval, r ≤ dist ((τ : ℝ) • (targetPt s z.1.2 + r • z.2.1))
-              (S_mo_334845.center z.1.1 i)} =
-          ⋂ i : TreeIndex,
-            ({z : (Orchard × ℝ) × S | ¬ IsTree z.1.1 i} ∪
-              ⋂ τ : unitInterval, {z | r ≤ dist ((τ : ℝ) • (targetPt s z.1.2 + r • z.2.1))
-                (S_mo_334845.center z.1.1 i)}) := by
-        ext z; simp [imp_iff_not_or]
-      rw [this]
-      refine isClosed_iInter fun i => IsClosed.union ?_ ?_
-      · have hdisc : Continuous (fun z : (Orchard × ℝ) × S => (z.1.1 (i.1, i.2.1)).1) :=
-          continuous_fst.comp ((continuous_apply (i.1, i.2.1)).comp (continuous_fst.comp continuous_fst))
-        exact (isClosed_discrete {n : ℕ | ¬ i.2.2 < n}).preimage hdisc
-      · refine isClosed_iInter fun τ => isClosed_le continuous_const ?_
-        have hτp : Continuous (fun z : (Orchard × ℝ) × S => (τ : ℝ) • (targetPt s z.1.2 + r • z.2.1)) :=
-          (continuous_const_smul (τ : ℝ)).comp hp_cont
-        exact hτp.dist ((continuous_center i).comp (continuous_fst.comp continuous_fst))
-    exact h1.inter h2
-  have himg : {z : Orchard × ℝ | z.1 ∈ VisEvent r s z.2} = Prod.fst '' K := by
-    ext ⟨ω, θ⟩
-    constructor
-    · rintro ⟨p, hpdist, hself, hall⟩
-      let u : Plane := r⁻¹ • (p - targetPt s θ)
-      have hu : u ∈ S := by
-        simp only [S, Metric.mem_sphere, dist_zero_right, u, norm_smul, Real.norm_eq_abs,
-          abs_inv, abs_of_pos hr]
-        rw [← dist_eq_norm, hpdist, inv_mul_cancel₀ hr.ne']
-      refine ⟨((ω, θ), ⟨u, hu⟩), ?_, rfl⟩
-      have hpu : targetPt s θ + r • u = p := by
-        simp only [u, smul_smul, mul_inv_cancel₀ hr.ne', one_smul, add_sub_cancel]
-      refine ⟨?_, ?_⟩
-      · intro τ
-        rw [hpu]
-        exact hself _ (mem_segment_zero_iff.mpr ⟨τ, rfl⟩)
-      · intro i hi τ
-        rw [hpu]
-        exact hall i hi _ (mem_segment_zero_iff.mpr ⟨τ, rfl⟩)
-    · rintro ⟨⟨⟨ω', θ'⟩, ⟨u, hu⟩⟩, ⟨hself, hall⟩, hEq⟩
-      cases hEq
-      refine ⟨targetPt s θ + r • u, ?_, ?_, ?_⟩
-      · rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_pos hr]
-        have hu1 : ‖u‖ = 1 := by simpa [S, Metric.mem_sphere, dist_zero_right] using hu
-        rw [hu1, mul_one]
-      · intro q hq
-        obtain ⟨τ, rfl⟩ := mem_segment_zero_iff.mp hq
-        exact hself τ
-      · intro i hi q hq
-        obtain ⟨τ, rfl⟩ := mem_segment_zero_iff.mp hq
-        exact hall i hi τ
-  rw [himg]
-  have : CompactSpace S := isCompact_iff_compactSpace.mp (isCompact_sphere (0 : Plane) 1)
-  exact isClosedMap_fst_of_compactSpace K hK_closed
-
-private lemma measurable_visProb (d : ℝ≥0) (r s : ℝ) (hr : 0 < r) :
-    Measurable (fun θ : ℝ => (orchardLaw d).real (VisEvent r s θ)) := by
-  let S : Set (Orchard × ℝ) := {z | z.1 ∈ VisEvent r s z.2}
-  have hS : MeasurableSet S := (isClosed_visGraph r s hr).measurableSet
-  have hmeas_enn : Measurable (fun θ : ℝ => orchardLaw d (VisEvent r s θ)) := by
-    have hEq : (fun θ : ℝ => orchardLaw d (VisEvent r s θ)) =
-        (fun θ : ℝ => orchardLaw d ((fun ω => (ω, θ)) ⁻¹' S)) := rfl
-    rw [hEq]
-    exact _root_.measurable_measure_prodMk_right hS
-  exact ENNReal.measurable_toReal.comp hmeas_enn
-
-/-! ### Section 2: Exact Poisson void probability on bounded measurable sets -/
-
-private def NoTree (B : Set Plane) : Set Orchard :=
-  {ω : Orchard | ∀ i : TreeIndex, IsTree ω i → S_mo_334845.center ω i ∉ B}
-
-private def cellLoc (c : ℕ × ℕ) (u : unitInterval × unitInterval) : Plane :=
-  !₂[(c.1 : ℝ) + (u.1 : ℝ), (c.2 : ℝ) + (u.2 : ℝ)]
-
-private def cellRect (c : ℕ × ℕ) : Set Plane :=
-  {p : Plane | (c.1 : ℝ) ≤ p 0 ∧ p 0 < (c.1 : ℝ) + 1 ∧ (c.2 : ℝ) ≤ p 1 ∧ p 1 < (c.2 : ℝ) + 1}
-
-private lemma measurable_cellLoc (c : ℕ × ℕ) : Measurable (cellLoc c) := by
-  have hcont : Continuous (cellLoc c) := by
-    have heq : cellLoc c = (EuclideanSpace.equiv (Fin 2) ℝ).symm ∘
-        (fun u : unitInterval × unitInterval =>
-          ![(c.1 : ℝ) + (u.1 : ℝ), (c.2 : ℝ) + (u.2 : ℝ)]) := by
-      ext u j
-      fin_cases j <;> rfl
-    rw [heq]
-    refine (EuclideanSpace.equiv (Fin 2) ℝ).symm.continuous.comp (continuous_pi fun j => ?_)
-    fin_cases j
-    · simpa using (by fun_prop : Continuous (fun u : unitInterval × unitInterval => (c.1 : ℝ) + (u.1 : ℝ)))
-    · simpa using (by fun_prop : Continuous (fun u : unitInterval × unitInterval => (c.2 : ℝ) + (u.2 : ℝ)))
-  exact hcont.measurable
-
-private lemma planeToProd_measurePreserving :
-    MeasurePreserving (fun p : Plane => (p 0, p 1)) volume volume := by
-  have h1 : MeasurePreserving (WithLp.ofLp : Plane → (Fin 2 → ℝ)) volume volume :=
-    PiLp.volume_preserving_ofLp (Fin 2)
-  have h2 : MeasurePreserving (MeasurableEquiv.finTwoArrow (α := ℝ)) volume volume :=
-    volume_preserving_finTwoArrow ℝ
-  exact h2.comp h1
-
-private lemma prodToPlane_measurePreserving :
-    MeasurePreserving (fun q : ℝ × ℝ => (!₂[q.1, q.2] : Plane)) volume volume := by
-  have h1 : MeasurePreserving (WithLp.toLp 2 : (Fin 2 → ℝ) → Plane) volume volume :=
-    PiLp.volume_preserving_toLp (Fin 2)
-  have h2 : MeasurePreserving (MeasurableEquiv.finTwoArrow (α := ℝ)).symm volume volume :=
-    (volume_preserving_finTwoArrow ℝ).symm
-  have heq : (fun q : ℝ × ℝ => (!₂[q.1, q.2] : Plane)) =
-      (WithLp.toLp 2) ∘ (MeasurableEquiv.finTwoArrow (α := ℝ)).symm := by
-    ext ⟨x, y⟩ j
-    fin_cases j <;> rfl
-  rw [heq]
-  exact h1.comp h2
-
-private lemma cellLoc_preimage_volume (c : ℕ × ℕ) {B : Set Plane} (hB : MeasurableSet B) :
-    (volume : Measure (unitInterval × unitInterval)) ((cellLoc c) ⁻¹' B) =
-      volume (B ∩ cellRect c) := by
-  let f : ℝ × ℝ → Plane := fun q => !₂[q.1, q.2]
-  let B' : Set (ℝ × ℝ) := f ⁻¹' B
-  have hB'_meas : MeasurableSet B' := hB.preimage prodToPlane_measurePreserving.measurable
-  let tr : ℝ × ℝ → ℝ × ℝ := fun q => ((c.1 : ℝ) + q.1, (c.2 : ℝ) + q.2)
-  have htr_mp : MeasurePreserving tr volume volume :=
-    (measurePreserving_add_left volume (c.1 : ℝ)).prod (measurePreserving_add_left volume (c.2 : ℝ))
-  let T : Set (ℝ × ℝ) := tr ⁻¹' B'
-  have hT_meas : MeasurableSet T := hB'_meas.preimage htr_mp.measurable
-  let ι : unitInterval × unitInterval → ℝ × ℝ := fun u => ((u.1 : ℝ), (u.2 : ℝ))
-  have hpre : (cellLoc c) ⁻¹' B = ι ⁻¹' T := by
-    ext u
-    simp [T, B', tr, f, ι, cellLoc]
-  rw [hpre]
-  have hS_meas : MeasurableSet (ι ⁻¹' T) := hT_meas.preimage (by fun_prop)
-  -- Compute product measure on unitInterval × unitInterval via Fubini
-  change ((volume : Measure unitInterval).prod (volume : Measure unitInterval)) (ι ⁻¹' T) = _
-  rw [Measure.prod_apply hS_meas]
-  have hinner : ∀ x : unitInterval,
-      (volume : Measure unitInterval) (Prod.mk x ⁻¹' (ι ⁻¹' T)) =
-        volume (Prod.mk (x : ℝ) ⁻¹' (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))) := by
-    intro x
-    have hmx : MeasurableSet (Prod.mk x ⁻¹' (ι ⁻¹' T)) :=
-      hS_meas.preimage (measurable_const.prodMk measurable_id)
-    change (Measure.comap (Subtype.val : unitInterval → ℝ) volume) (Prod.mk x ⁻¹' (ι ⁻¹' T)) = _
-    rw [Measure.comap_apply Subtype.val Subtype.val_injective
-      (fun s hs => (MeasurableEmbedding.subtype_coe measurableSet_Icc).measurableSet_image.mpr hs)
-      _ hmx]
-    congr 1
-    ext y
-    constructor
-    · rintro ⟨⟨y', hy'⟩, hmem, rfl⟩
-      exact ⟨hmem, x.2, hy'⟩
-    · rintro ⟨hmem, _, hy'⟩
-      exact ⟨⟨y, hy'⟩, hmem, rfl⟩
-  simp_rw [hinner]
-  have hlint :
-      ∫⁻ (x : unitInterval), volume (Prod.mk (x : ℝ) ⁻¹' (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))) ∂volume =
-        ∫⁻ x in Icc (0 : ℝ) 1, volume (Prod.mk x ⁻¹' (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))) :=
-    MeasureTheory.lintegral_subtype_comap (μ := (volume : Measure ℝ)) measurableSet_Icc
-      (fun a : ℝ => volume (Prod.mk a ⁻¹' (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))))
-  rw [hlint]
-  have hprod_eq :
-      ∫⁻ x in Icc (0 : ℝ) 1, volume (Prod.mk x ⁻¹' (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))) =
-        volume (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) := by
-    rw [Measure.volume_eq_prod, Measure.prod_apply (hT_meas.inter (measurableSet_Icc.prod measurableSet_Icc))]
-    rw [← lintegral_indicator measurableSet_Icc]
-    refine lintegral_congr fun x => ?_
-    by_cases hx : x ∈ Icc (0 : ℝ) 1
-    · simp [hx]
-    · simp only [Set.indicator_of_notMem hx]
-      have hemp : Prod.mk x ⁻¹' (T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)) = ∅ := by
-        rw [Set.eq_empty_iff_forall_notMem]
-        intro y hy
-        exact hx hy.2.1
-      rw [hemp, measure_empty]
-  rw [hprod_eq]
-  have htr_img : tr ⁻¹' (B' ∩ (Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1))) =
-      T ∩ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
-    ext ⟨x, y⟩
-    simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_prod, mem_Icc, tr, T]
-    constructor <;> rintro ⟨h1, ⟨h2, h3⟩, ⟨h4, h5⟩⟩ <;>
-      exact ⟨h1, ⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
-  rw [← htr_img, htr_mp.measure_preimage
-    (hB'_meas.inter (measurableSet_Icc.prod measurableSet_Icc)).nullMeasurableSet]
-  -- Replace closed box with half-open box (difference has measure zero)
-  have hdiff_zero :
-      volume ((Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)) \
-        (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1))) = 0 := by
-    have hsub : (Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)) \
-        (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1)) ⊆
-        ({(c.1 : ℝ) + 1} ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)) ∪
-        (Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ {(c.2 : ℝ) + 1}) := by
-      rintro ⟨x, y⟩ ⟨⟨⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩, hnot⟩
-      by_cases hx : x = (c.1 : ℝ) + 1
-      · exact Or.inl ⟨hx, hy1, hy2⟩
-      · right
-        have hlt : x < (c.1 : ℝ) + 1 := lt_of_le_of_ne hx2 hx
-        have hy : y = (c.2 : ℝ) + 1 := by
-          by_contra hne
-          exact hnot ⟨⟨hx1, hlt⟩, ⟨hy1, lt_of_le_of_ne hy2 hne⟩⟩
-        exact ⟨⟨hx1, hx2⟩, hy⟩
-    refine measure_mono_null hsub ?_
-    refine measure_union_null ?_ ?_
-    · rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_singleton, zero_mul]
-    · rw [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_singleton, mul_zero]
-  have hbox_eq :
-      volume (B' ∩ (Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1))) =
-      volume (B' ∩ (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1))) := by
-    apply le_antisymm
-    · have hsub : B' ∩ (Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)) ⊆
-          (B' ∩ (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1))) ∪
-          ((Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)) \
-            (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1))) := by
-        rintro q ⟨hqB, hqI⟩
-        by_cases h : q ∈ Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1)
-        · exact Or.inl ⟨hqB, h⟩
-        · exact Or.inr ⟨hqI, h⟩
-      calc volume (B' ∩ (Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)))
-          ≤ volume ((B' ∩ (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1))) ∪
-              ((Icc (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Icc (c.2 : ℝ) ((c.2 : ℝ) + 1)) \
-                (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1)))) := measure_mono hsub
-        _ ≤ volume (B' ∩ (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1))) + 0 := by
-            rw [← hdiff_zero]; exact measure_union_le _ _
-        _ = _ := add_zero _
-    · exact measure_mono (Set.inter_subset_inter_right _ (Set.prod_mono Ico_subset_Icc_self Ico_subset_Icc_self))
-  rw [hbox_eq]
-  have hrect_pre : f ⁻¹' (B ∩ cellRect c) =
-      B' ∩ (Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ×ˢ Ico (c.2 : ℝ) ((c.2 : ℝ) + 1)) := by
-    ext ⟨x, y⟩
-    simp [B', f, cellRect, mem_Ico, and_assoc]
-  rw [← hrect_pre]
-  have hrect_meas : MeasurableSet (cellRect c) := by
-    have : cellRect c = (fun p : Plane => p 0) ⁻¹' Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ∩
-        (fun p : Plane => p 1) ⁻¹' Ico (c.2 : ℝ) ((c.2 : ℝ) + 1) := by
-      ext p; simp [cellRect, mem_Ico, and_assoc]
-    rw [this]
-    exact (measurableSet_Ico.preimage (EuclideanSpace.proj (0 : Fin 2)).continuous.measurable).inter
-      (measurableSet_Ico.preimage (EuclideanSpace.proj (1 : Fin 2)).continuous.measurable)
-  exact prodToPlane_measurePreserving.measure_preimage (hB.inter hrect_meas).nullMeasurableSet
-
-private lemma cellLaw_void_prob (d : ℝ≥0) (c : ℕ × ℕ) {B : Set Plane} (hB : MeasurableSet B) :
-    cellLaw d {z : Cell | ∀ k < z.1, cellLoc c (z.2 k) ∉ B} =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) * volume.real (B ∩ cellRect c))) := by
-  let S : Set (unitInterval × unitInterval) := (cellLoc c) ⁻¹' B
-  have hS : MeasurableSet S := hB.preimage (measurable_cellLoc c)
-  let E : Set Cell := {z : Cell | ∀ k < z.1, z.2 k ∈ Sᶜ}
-  change cellLaw d E = _
-  have hE_meas : MeasurableSet E := by
-    have : E = ⋂ k : ℕ, ({z : Cell | z.1 ≤ k} ∪ {z : Cell | z.2 k ∈ Sᶜ}) := by
-      ext z; simp [E, imp_iff_not_or, not_lt]
-    rw [this]
-    refine MeasurableSet.iInter fun k => MeasurableSet.union ?_ ?_
-    · exact (MeasurableSet.of_discrete (s := {n : ℕ | n ≤ k})).preimage measurable_fst
-    · exact hS.compl.preimage ((measurable_pi_apply k).comp measurable_snd)
-  unfold cellLaw
-  rw [Measure.prod_apply hE_meas]
-  have hsec : ∀ n : ℕ,
-      (Measure.infinitePi fun _ : ℕ => (volume : Measure (unitInterval × unitInterval)))
-        (Prod.mk n ⁻¹' E) = (volume Sᶜ) ^ n := by
-    intro n
-    have hpre : Prod.mk n ⁻¹' E = Set.pi (Finset.range n : Set ℕ) (fun _ => Sᶜ) := by
-      ext f
-      simp [E, Set.mem_pi]
-    rw [hpre, Measure.infinitePi_pi _ (fun _ _ => hS.compl)]
-    simp
-  simp_rw [hsec]
-  rw [lintegral_countable']
-  have hp_le : volume S ≤ 1 := by
-    calc volume S ≤ volume (Set.univ : Set (unitInterval × unitInterval)) := measure_mono (subset_univ _)
-      _ = 1 := measure_univ
-  have hp_compl : volume Sᶜ = ENNReal.ofReal (1 - volume.real S) := by
-    rw [measure_compl hS (ne_top_of_le_ne_top ENNReal.one_ne_top hp_le), measure_univ]
-    have hreal : volume.real S ≤ 1 := by
-      rw [Measure.real, ← ENNReal.toReal_one]
-      exact ENNReal.toReal_mono ENNReal.one_ne_top hp_le
-    rw [ENNReal.ofReal_sub _ measureReal_nonneg, ENNReal.ofReal_one,
-      Measure.real, ENNReal.ofReal_toReal (ne_top_of_le_ne_top ENNReal.one_ne_top hp_le)]
-  have hvol_eq : volume.real S = volume.real (B ∩ cellRect c) := by
-    simp only [Measure.real, S, cellLoc_preimage_volume c hB]
-  rw [hp_compl, hvol_eq]
-  set p : ℝ := volume.real (B ∩ cellRect c)
-  have hp0 : 0 ≤ p := measureReal_nonneg
-  have hp1 : p ≤ 1 := by
-    rw [← hvol_eq, Measure.real, ← ENNReal.toReal_one]
-    exact ENNReal.toReal_mono ENNReal.one_ne_top hp_le
-  let q : ℝ≥0 := ⟨(d : ℝ) * (1 - p), mul_nonneg d.coe_nonneg (sub_nonneg.mpr hp1)⟩
-  have hq_val : (q : ℝ) = (d : ℝ) * (1 - p) := rfl
-  have hterm : ∀ n : ℕ,
-      (ENNReal.ofReal (1 - p)) ^ n * poissonMeasure d {n} =
-        ENNReal.ofReal (Real.exp (-(d : ℝ) * p) * (Real.exp (-(q : ℝ)) * (q : ℝ) ^ n / (n.factorial : ℝ))) := by
-    intro n
-    rw [poissonMeasure_singleton,
-      ← ENNReal.ofReal_pow (sub_nonneg.mpr hp1), ← ENNReal.ofReal_mul (by positivity)]
-    congr 1
-    simp only [hq_val]
-    have hexp : Real.exp (-(d : ℝ) * p) * Real.exp (-((d : ℝ) * (1 - p))) = Real.exp (-(d : ℝ)) := by
-      rw [← Real.exp_add]; congr 1; ring
-    calc (1 - p) ^ n * (Real.exp (-(d : ℝ)) * (d : ℝ) ^ n / (n.factorial : ℝ))
-        = Real.exp (-(d : ℝ)) * ((d : ℝ) * (1 - p)) ^ n / (n.factorial : ℝ) := by
-            rw [mul_pow]; ring
-      _ = Real.exp (-(d : ℝ) * p) * (Real.exp (-((d : ℝ) * (1 - p))) *
-            ((d : ℝ) * (1 - p)) ^ n / (n.factorial : ℝ)) := by
-            rw [← hexp]; ring
-  simp_rw [hterm]
-  have hsum_q : HasSum (fun n : ℕ => Real.exp (-(q : ℝ)) * (q : ℝ) ^ n / (n.factorial : ℝ)) 1 :=
-    hasSum_one_poissonMeasure q
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity) (hsum_q.summable.mul_left _),
-    tsum_mul_left, hsum_q.tsum_eq, mul_one]
-
-private lemma orchard_void_prob (d : ℝ≥0) {B : Set Plane} (hB : MeasurableSet B)
-    (M : ℕ) (hsub : ∀ p ∈ B, 0 ≤ p 0 ∧ p 0 < (M : ℝ) ∧ 0 ≤ p 1 ∧ p 1 < (M : ℝ)) :
-    (orchardLaw d).real (NoTree B) = Real.exp (-(d : ℝ) * volume.real B) := by
-  let S : Finset (ℕ × ℕ) := Finset.range M ×ˢ Finset.range M
-  let E_c (c : ℕ × ℕ) : Set Cell := {z : Cell | ∀ k < z.1, cellLoc c (z.2 k) ∉ B}
-  have hEc_meas : ∀ c ∈ S, MeasurableSet (E_c c) := by
-    intro c _
-    have : E_c c = ⋂ k : ℕ, ({z : Cell | z.1 ≤ k} ∪ {z : Cell | cellLoc c (z.2 k) ∉ B}) := by
-      ext z; simp [E_c, imp_iff_not_or, not_lt]
-    rw [this]
-    refine MeasurableSet.iInter fun k => MeasurableSet.union ?_ ?_
-    · exact (MeasurableSet.of_discrete (s := {n : ℕ | n ≤ k})).preimage measurable_fst
-    · exact hB.compl.preimage ((measurable_cellLoc c).comp ((measurable_pi_apply k).comp measurable_snd))
-  have hNoTree_eq : NoTree B = Set.pi (S : Set (ℕ × ℕ)) E_c := by
-    ext ω
-    constructor
-    · intro hω c _ k hk
-      exact hω (c.1, c.2, k) hk
-    · intro hω ⟨i, j, k⟩ hk hmem
-      have hiM : i < M := by
-        have hlt := (hsub _ hmem).2.1
-        have hu : (0 : ℝ) ≤ ((ω (i, j)).2 k).1 := (((ω (i, j)).2 k).1).2.1
-        have hcoord : S_mo_334845.center ω (i, j, k) 0 = (i : ℝ) + (((ω (i, j)).2 k).1 : ℝ) := rfl
-        have : (i : ℝ) < (M : ℝ) := by linarith
-        exact_mod_cast this
-      have hjM : j < M := by
-        have hlt := (hsub _ hmem).2.2.2
-        have hu : (0 : ℝ) ≤ ((ω (i, j)).2 k).2 := (((ω (i, j)).2 k).2).2.1
-        have hcoord : S_mo_334845.center ω (i, j, k) 1 = (j : ℝ) + (((ω (i, j)).2 k).2 : ℝ) := rfl
-        have : (j : ℝ) < (M : ℝ) := by linarith
-        exact_mod_cast this
-      have hc : (i, j) ∈ S := Finset.mem_product.mpr ⟨Finset.mem_range.mpr hiM, Finset.mem_range.mpr hjM⟩
-      exact hω (i, j) hc k hk hmem
-  have hmeas : orchardLaw d (NoTree B) =
-      ENNReal.ofReal (Real.exp (-(d : ℝ) * ∑ c ∈ S, volume.real (B ∩ cellRect c))) := by
-    rw [hNoTree_eq, orchardLaw, Measure.infinitePi_pi _ hEc_meas]
-    have hprod : ∏ c ∈ S, cellLaw d (E_c c) =
-        ∏ c ∈ S, ENNReal.ofReal (Real.exp (-(d : ℝ) * volume.real (B ∩ cellRect c))) :=
-      Finset.prod_congr rfl fun c _ => cellLaw_void_prob d c hB
-    rw [hprod, ← ENNReal.ofReal_prod_of_nonneg (fun c _ => (Real.exp_pos _).le),
-      ← Real.exp_sum, Finset.mul_sum]
-  have hrect_meas : ∀ c : ℕ × ℕ, MeasurableSet (cellRect c) := by
-    intro c
-    have : cellRect c = (fun p : Plane => p 0) ⁻¹' Ico (c.1 : ℝ) ((c.1 : ℝ) + 1) ∩
-        (fun p : Plane => p 1) ⁻¹' Ico (c.2 : ℝ) ((c.2 : ℝ) + 1) := by
-      ext p; simp [cellRect, mem_Ico, and_assoc]
-    rw [this]
-    exact (measurableSet_Ico.preimage (EuclideanSpace.proj (0 : Fin 2)).continuous.measurable).inter
-      (measurableSet_Ico.preimage (EuclideanSpace.proj (1 : Fin 2)).continuous.measurable)
-  have hdisj : Set.PairwiseDisjoint (S : Set (ℕ × ℕ)) (fun c => B ∩ cellRect c) := by
-    intro c₁ _ c₂ _ hne
-    rw [Function.onFun, Set.disjoint_left]
-    intro p hp1 hp2
-    apply hne
-    have h1 : c₁.1 = c₂.1 := by
-      have a1 := hp1.2.1; have a2 := hp1.2.2.1; have b1 := hp2.2.1; have b2 := hp2.2.2.1
-      have hlt1 : c₁.1 < c₂.1 + 1 := by exact_mod_cast (show (c₁.1 : ℝ) < (c₂.1 : ℝ) + 1 by linarith)
-      have hlt2 : c₂.1 < c₁.1 + 1 := by exact_mod_cast (show (c₂.1 : ℝ) < (c₁.1 : ℝ) + 1 by linarith)
-      omega
-    have h2 : c₁.2 = c₂.2 := by
-      have a1 := hp1.2.2.2.1; have a2 := hp1.2.2.2.2; have b1 := hp2.2.2.2.1; have b2 := hp2.2.2.2.2
-      have hlt1 : c₁.2 < c₂.2 + 1 := by exact_mod_cast (show (c₁.2 : ℝ) < (c₂.2 : ℝ) + 1 by linarith)
-      have hlt2 : c₂.2 < c₁.2 + 1 := by exact_mod_cast (show (c₂.2 : ℝ) < (c₁.2 : ℝ) + 1 by linarith)
-      omega
-    exact Prod.ext h1 h2
-  have hunion : (⋃ c ∈ S, B ∩ cellRect c) = B := by
-    ext p
-    constructor
-    · rintro ⟨_, ⟨c, rfl⟩, ⟨_, ⟨_, rfl⟩, hpB, _⟩⟩
-      exact hpB
-    · intro hp
-      obtain ⟨h0, h0M, h1, h1M⟩ := hsub p hp
-      let i := Nat.floor (p 0)
-      let j := Nat.floor (p 1)
-      have hiM : i < M := (Nat.floor_lt h0).mpr h0M
-      have hjM : j < M := (Nat.floor_lt h1).mpr h1M
-      have hc : (i, j) ∈ S := Finset.mem_product.mpr ⟨Finset.mem_range.mpr hiM, Finset.mem_range.mpr hjM⟩
-      refine Set.mem_biUnion hc ⟨hp, ?_⟩
-      exact ⟨Nat.floor_le h0, Nat.lt_floor_add_one (p 0), Nat.floor_le h1, Nat.lt_floor_add_one (p 1)⟩
-  have hfin : ∀ c ∈ S, volume (B ∩ cellRect c) ≠ ⊤ := by
-    intro c _
-    have hle : volume (B ∩ cellRect c) ≤ 1 := by
-      rw [← cellLoc_preimage_volume c hB]
-      calc volume ((cellLoc c) ⁻¹' B) ≤ volume (Set.univ : Set (unitInterval × unitInterval)) :=
-            measure_mono (subset_univ _)
-        _ = 1 := measure_univ
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top hle
-  have hsum : ∑ c ∈ S, volume.real (B ∩ cellRect c) = volume.real B := by
-    rw [← measureReal_biUnion_finset hdisj (fun c _ => hB.inter (hrect_meas c)) hfin, hunion]
-  rw [Measure.real, hmeas, hsum, ENNReal.toReal_ofReal (Real.exp_pos _).le]
-
-private lemma measurableSet_noTree {B : Set Plane} (hB : MeasurableSet B) :
-    MeasurableSet (NoTree B) := by
-  have : NoTree B = ⋂ i : TreeIndex, ({ω : Orchard | ¬ IsTree ω i} ∪
-      {ω : Orchard | S_mo_334845.center ω i ∉ B}) := by
-    ext ω; simp [NoTree, imp_iff_not_or]
-  rw [this]
-  refine MeasurableSet.iInter fun i => MeasurableSet.union ?_ ?_
-  · have hdisc : Measurable (fun ω : Orchard => (ω (i.1, i.2.1)).1) :=
-      measurable_fst.comp (measurable_pi_apply (i.1, i.2.1))
-    exact (MeasurableSet.of_discrete (s := {n : ℕ | ¬ i.2.2 < n})).preimage hdisc
-  · exact hB.compl.preimage (continuous_center i).measurable
-
-private lemma noTree_union (A B : Set Plane) :
-    NoTree (A ∪ B) = NoTree A ∩ NoTree B := by
+theorem normalized_prob (d : ℝ≥0) {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s) (hk : r^2/s < 1) :
+    (insertedProbability d r (vec (world r s θ (1,0)))).toReal =
+      (orchardLaw d).real (normalizedEvent r s θ) := by
+  rw [inserted_prob_real]
+  congr 1
   ext ω
-  simp [NoTree, Set.mem_union, not_or, forall_and]
+  change insertedVisible ω r _ ↔ normalizedVisible (r^2/s) (normal r s θ '' observed ω)
+  rw [observed_eq]
+  exact insertion_world hr hs hk ω
 
-private lemma orchard_diff_void_prob (d : ℝ≥0) {A B : Set Plane}
-    (hA : MeasurableSet A) (hB : MeasurableSet B) (hdisj : Disjoint A B)
-    (M : ℕ)
-    (hsubA : ∀ p ∈ A, 0 ≤ p 0 ∧ p 0 < (M : ℝ) ∧ 0 ≤ p 1 ∧ p 1 < (M : ℝ))
-    (hsubB : ∀ p ∈ B, 0 ≤ p 0 ∧ p 0 < (M : ℝ) ∧ 0 ≤ p 1 ∧ p 1 < (M : ℝ)) :
-    (orchardLaw d).real (NoTree B \ NoTree A) =
-      (1 - Real.exp (-(d : ℝ) * volume.real A)) * Real.exp (-(d : ℝ) * volume.real B) := by
-  have hAB : MeasurableSet (A ∪ B) := hA.union hB
-  have hsubAB : ∀ p ∈ A ∪ B, 0 ≤ p 0 ∧ p 0 < (M : ℝ) ∧ 0 ≤ p 1 ∧ p 1 < (M : ℝ) := by
-    rintro p (hp | hp)
-    · exact hsubA p hp
-    · exact hsubB p hp
-  have hdiff : NoTree B \ NoTree A = NoTree B \ NoTree (A ∪ B) := by
-    rw [noTree_union]; ext ω; simp
-  have hsub_nt : NoTree (A ∪ B) ⊆ NoTree B := by rw [noTree_union]; exact inter_subset_right
-  have hunion_nt : (NoTree B \ NoTree (A ∪ B)) ∪ NoTree (A ∪ B) = NoTree B :=
-    Set.sdiff_union_of_subset hsub_nt
-  have hdisj_nt : Disjoint (NoTree B \ NoTree (A ∪ B)) (NoTree (A ∪ B)) := disjoint_sdiff_self_left
-  have hreal_diff : (orchardLaw d).real (NoTree B \ NoTree (A ∪ B)) =
-      (orchardLaw d).real (NoTree B) - (orchardLaw d).real (NoTree (A ∪ B)) := by
-    have hadd := measureReal_union (μ := orchardLaw d) hdisj_nt (measurableSet_noTree hAB)
-    rw [hunion_nt] at hadd
-    linarith
-  rw [hdiff, hreal_diff, orchard_void_prob d hB M hsubB, orchard_void_prob d hAB M hsubAB]
-  have hfinA : volume A ≠ ⊤ := by
-    have hle : A ⊆ (fun q : ℝ × ℝ => (!₂[q.1, q.2] : Plane)) '' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) := by
-      intro p hp
-      refine ⟨(p 0, p 1), ⟨⟨(hsubA p hp).1, (hsubA p hp).2.1⟩, ⟨(hsubA p hp).2.2.1, (hsubA p hp).2.2.2⟩⟩, ?_⟩
-      ext j; fin_cases j <;> rfl
-    have hbox : volume ((fun q : ℝ × ℝ => (!₂[q.1, q.2] : Plane)) '' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M)) ≠ ⊤ := by
-      have hpre : (fun q : ℝ × ℝ => (!₂[q.1, q.2] : Plane)) '' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) =
-          (fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) := by
-        ext p
-        constructor
-        · rintro ⟨⟨x, y⟩, hxy, rfl⟩; simpa using hxy
-        · intro hp; exact ⟨(p 0, p 1), hp, by ext j; fin_cases j <;> rfl⟩
-      rw [hpre, planeToProd_measurePreserving.measure_preimage
-        (measurableSet_Ico.prod measurableSet_Ico).nullMeasurableSet,
-        Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ico]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    exact ne_top_of_le_ne_top hbox (measure_mono hle)
-  have hfinB : volume B ≠ ⊤ := by
-    have hle : B ⊆ (fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) := by
-      intro p hp
-      exact ⟨⟨(hsubB p hp).1, (hsubB p hp).2.1⟩, ⟨(hsubB p hp).2.2.1, (hsubB p hp).2.2.2⟩⟩
-    have hbox : volume ((fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M)) ≠ ⊤ := by
-      rw [planeToProd_measurePreserving.measure_preimage
-        (measurableSet_Ico.prod measurableSet_Ico).nullMeasurableSet,
-        Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ico]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    exact ne_top_of_le_ne_top hbox (measure_mono hle)
-  rw [measureReal_union hdisj hB hfinA hfinB, mul_add, Real.exp_add]
-  ring
-
-/-! ### Section 3: Exact polar geometry, shadow partition, areas, and end-cap bounds -/
-
-private structure SmallParams (r s θ ε : ℝ) : Prop where
-  hr : 0 < r
-  hs : 0 < s
-  hθ0 : 0 < θ
-  hθ1 : θ < Real.pi / 2
-  hε0 : 0 < ε
-  hε4 : ε < 1 / 4
-  h_ratio : r ≤ ε * s / 8
-  h_ang : 2 * Real.arcsin (r / (ε * s)) < min θ (Real.pi / 2 - θ)
-
-private lemma SmallParams.r_lt_s {r s θ ε : ℝ} (h : SmallParams r s θ ε) : r < s := by
-  have := h.h_ratio; have := h.hε4; have := h.hs; nlinarith
-
-private lemma SmallParams.r_div_εs_lt_half {r s θ ε : ℝ} (h : SmallParams r s θ ε) :
-    r / (ε * s) < 1 / 2 := by
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  rw [div_lt_iff₀ hεs]
-  linarith [h.h_ratio]
-
-private lemma SmallParams.r_div_s_lt_r_div_εs {r s θ ε : ℝ} (h : SmallParams r s θ ε) :
-    r / s < r / (ε * s) := by
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  have hlt : ε * s < s := by nlinarith [h.hε4, h.hs]
-  exact div_lt_div_of_pos_left h.hr hεs hlt
-
-private lemma SmallParams.arcsin_pos {r s θ ε : ℝ} (h : SmallParams r s θ ε) :
-    0 < Real.arcsin (r / s) := by
-  rw [Real.arcsin_pos]
-  exact div_pos h.hr h.hs
-
-private lemma SmallParams.arcsin_lt {r s θ ε : ℝ} (h : SmallParams r s θ ε) :
-    Real.arcsin (r / s) < Real.arcsin (r / (ε * s)) := by
-  have h1 : -1 ≤ r / s := by linarith [div_pos h.hr h.hs]
-  have h2 : r / (ε * s) ≤ 1 := by linarith [h.r_div_εs_lt_half]
-  exact Real.arcsin_lt_arcsin h1 h.r_div_s_lt_r_div_εs h2
-
-private lemma eventually_smallParams (d : ℝ≥0) (hd : 0 < d) (t θ ε : ℝ)
-    (ht : 0 < t) (hθ0 : 0 < θ) (hθ1 : θ < Real.pi / 2) (hε0 : 0 < ε) (hε4 : ε < 1 / 4) :
-    ∀ᶠ r : ℝ in 𝓝[>] 0, SmallParams r (t / ((d : ℝ) * r)) θ ε := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hm : 0 < min θ (Real.pi / 2 - θ) := lt_min hθ0 (sub_pos.mpr hθ1)
-  have h_tend0 : Tendsto (fun r : ℝ => r / (ε * (t / ((d : ℝ) * r)))) (𝓝[>] 0) (𝓝 0) := by
-    have hEq : (fun r : ℝ => r / (ε * (t / ((d : ℝ) * r)))) =ᶠ[𝓝[>] 0]
-        (fun r : ℝ => (d : ℝ) / (ε * t) * r ^ 2) := by
-      filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-      field_simp [hr.ne', hε0.ne', ht.ne', hd'.ne']
-    rw [tendsto_congr' hEq]
-    have hcont : Continuous (fun r : ℝ => (d : ℝ) / (ε * t) * r ^ 2) := by fun_prop
-    have h0 : Tendsto (fun r : ℝ => (d : ℝ) / (ε * t) * r ^ 2) (𝓝[>] 0) (𝓝 ((d : ℝ) / (ε * t) * 0 ^ 2)) :=
-      tendsto_nhdsWithin_of_tendsto_nhds (hcont.tendsto 0)
-    simpa using h0
-  have h_ang_tend : Tendsto (fun r : ℝ => 2 * Real.arcsin (r / (ε * (t / ((d : ℝ) * r)))))
-      (𝓝[>] 0) (𝓝 0) := by
-    have hcomp := (Real.continuous_arcsin.tendsto 0).comp h_tend0
-    simpa [Real.arcsin_zero] using hcomp.const_mul 2
-  have h1 : ∀ᶠ r : ℝ in 𝓝[>] 0, r / (ε * (t / ((d : ℝ) * r))) < 1 / 8 :=
-    h_tend0.eventually (Iio_mem_nhds (by norm_num))
-  have h2 : ∀ᶠ r : ℝ in 𝓝[>] 0,
-      2 * Real.arcsin (r / (ε * (t / ((d : ℝ) * r)))) < min θ (Real.pi / 2 - θ) :=
-    h_ang_tend.eventually (Iio_mem_nhds hm)
-  filter_upwards [self_mem_nhdsWithin, h1, h2] with r (hr : 0 < r) hr1 hr2
-  have hs : 0 < t / ((d : ℝ) * r) := div_pos ht (mul_pos hd' hr)
-  have hεs : 0 < ε * (t / ((d : ℝ) * r)) := mul_pos hε0 hs
-  refine ⟨hr, hs, hθ0, hθ1, hε0, hε4, ?_, hr2⟩
-  have := (div_lt_iff₀ hεs).mp hr1
+theorem ends_bound {ε : ℝ} (hε : 0 ≤ ε) :
+    (volume : Measure Coord).real (ends ε) ≤ 24 * ε := by
+  let A := Icc (-ε) ε ×ˢ Icc (-3 : ℝ) 3
+  let B := Icc (1 - ε) (1 + ε) ×ˢ Icc (-3 : ℝ) 3
+  have he : ends ε = A ∪ B := by
+    ext z
+    simp only [ends, A, B, mem_prod, mem_union]
+    tauto
+  have ha : (volume : Measure Coord).real A = 12 * ε := by
+    change (volume : Measure Coord).real (Icc (-ε) ε ×ˢ Icc (-3 : ℝ) 3) = _
+    rw [measureReal_def, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,
+      ENNReal.toReal_mul, ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by norm_num)]
+    ring
+  have hb : (volume : Measure Coord).real B = 12 * ε := by
+    change (volume : Measure Coord).real (Icc (1-ε) (1+ε) ×ˢ Icc (-3 : ℝ) 3) = _
+    rw [measureReal_def, Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,
+      ENNReal.toReal_mul, ENNReal.toReal_ofReal (by linarith), ENNReal.toReal_ofReal (by norm_num)]
+    ring
+  have hh := measureReal_union_le (μ := (volume : Measure Coord)) A B
+  rw [← he, ha, hb] at hh
   linarith
 
-/-! #### Elementary arcsin bounds -/
+theorem observed_quadrant (ω : Orchard) : observed ω ⊆ quadrant := by
+  rintro _ ⟨i,k,_,rfl⟩
+  exact ⟨add_nonneg (Nat.cast_nonneg _) ((ω i).2 k).1.property.1,
+    add_nonneg (Nat.cast_nonneg _) ((ω i).2 k).2.property.1⟩
 
-private lemma le_arcsin_of_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) : x ≤ Real.arcsin x := by
-  have hsin : Real.sin x ≤ x := Real.sin_le hx0
-  have hx' : x ≤ Real.pi / 2 := by linarith [Real.pi_gt_three]
-  calc x = Real.arcsin (Real.sin x) := (Real.arcsin_sin (by linarith) hx').symm
-    _ ≤ Real.arcsin x := Real.arcsin_le_arcsin hsin
-
-private lemma arcsin_le_div_sqrt {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) :
-    Real.arcsin x ≤ x / Real.sqrt (1 - x ^ 2) := by
-  set y := Real.arcsin x
-  have hy0 : 0 ≤ y := Real.arcsin_nonneg.mpr hx0
-  have hy1 : y < Real.pi / 2 := Real.arcsin_lt_pi_div_two.mpr hx1
-  have hsin : Real.sin y = x := Real.sin_arcsin (by linarith) hx1.le
-  have hcos : Real.cos y = Real.sqrt (1 - x ^ 2) := Real.cos_arcsin x
-  have hcos_pos : 0 < Real.cos y := Real.cos_pos_of_mem_Ioo ⟨by linarith, hy1⟩
-  rw [← hcos, le_div_iff₀ hcos_pos, ← hsin]
-  -- Show y * cos y ≤ sin y on [0, π/2] via MVT on g(t) = sin t - t * cos t
-  let g : ℝ → ℝ := fun t => Real.sin t - t * Real.cos t
-  have hg_mono : MonotoneOn g (Icc 0 (Real.pi / 2)) := by
-    refine monotoneOn_of_deriv_nonneg (convex_Icc 0 (Real.pi / 2)) ?_ ?_ ?_
-    · exact (Real.continuous_sin.sub (continuous_id.mul Real.continuous_cos)).continuousOn
-    · exact ((Real.differentiable_sin.sub (differentiable_id.mul Real.differentiable_cos)).differentiableOn)
-    · intro t ht
-      have hderiv : HasDerivAt g (Real.cos t - (1 * Real.cos t + t * (-Real.sin t))) t :=
-        (Real.hasDerivAt_sin t).sub ((hasDerivAt_id t).mul (Real.hasDerivAt_cos t))
-      rw [hderiv.deriv]
-      have hsimp : Real.cos t - (1 * Real.cos t + t * (-Real.sin t)) = t * Real.sin t := by ring
-      rw [hsimp]
-      have ht0 : 0 ≤ t := (interior_subset ht).1
-      have ht1 : t ≤ Real.pi := by linarith [(interior_subset ht).2, Real.pi_pos]
-      exact mul_nonneg ht0 (Real.sin_nonneg_of_mem_Icc ⟨ht0, ht1⟩)
-  have h0 : g 0 ≤ g y := hg_mono ⟨le_rfl, by linarith [Real.pi_pos]⟩ ⟨hy0, hy1.le⟩ hy0
-  simp only [g, Real.sin_zero, zero_mul, sub_zero] at h0
+theorem prob_hit_ends (d : ℝ≥0) {r s θ ε : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (hε : 0 < ε) (hε' : ε < 1/2) :
+    (orchardLaw d).real (stripAvoid (normalizedObs r s θ) (ends ε))ᶜ ≤ 24 * d * s * ε := by
+  have : IsProbabilityMeasure (orchardLaw d) := orchard_isProbability d
+  let B := ends ε ∩ world r s θ ⁻¹' quadrant
+  have hB : MeasurableSet B := (ends_measurable ε).inter
+    ((worldEquiv (θ := θ) hr.ne' hs.ne').measurable measurableSet_quadrant)
+  have he : stripAvoid (normalizedObs r s θ) (ends ε) = stripAvoid (normalizedObs r s θ) B := by
+    ext ω
+    change Disjoint _ _ ↔ Disjoint _ _
+    constructor
+    · exact fun h ↦ h.mono_right inter_subset_left
+    · intro h
+      refine Set.disjoint_left.mpr fun b hb hb' ↦ Set.disjoint_left.mp h hb ⟨hb', ?_⟩
+      obtain ⟨x,hx,rfl⟩ := hb
+      change world r s θ (normal r s θ x) ∈ quadrant
+      rw [world_normal hr.ne' hs.ne']
+      exact observed_quadrant ω hx
+  have hbound (p : Coord) (hp : p ∈ B) : |p.1| ≤ 3 ∧ |p.2| ≤ 3 := by
+    rcases hp.1 with ⟨hp | hp, hq⟩ <;>
+      exact ⟨abs_le.mpr ⟨by linarith [hp.1], by linarith [hp.2]⟩, abs_le.mpr hq⟩
+  have hq : world r s θ '' B ⊆ quadrant := by
+    rintro _ ⟨p,hp,rfl⟩
+    exact hp.2
+  have hv := normalized_void_area hr hs d 3 hB hbound hq
+  have hfin : (volume : Measure Coord) (ends ε) ≠ ∞ := by
+    have heq : ends ε ⊆ Icc (-3 : ℝ) 3 ×ˢ Icc (-3 : ℝ) 3 := fun p hp ↦ by
+      rcases hp with ⟨hp | hp, hq⟩ <;>
+        exact ⟨⟨by linarith [hp.1], by linarith [hp.2]⟩, hq⟩
+    refine ne_of_lt ((measure_mono heq).trans_lt ?_)
+    simp only [Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc]
+    finiteness
+  have harea := (measureReal_mono (μ := (volume : Measure Coord)) (s₁ := B)
+    (s₂ := ends ε) inter_subset_left hfin).trans (ends_bound hε.le)
+  have hm : MeasurableSet (stripAvoid (normalizedObs r s θ) B) :=
+    normalized_void_measurable hr.ne' hs.ne' hB
+  rw [he, measureReal_compl hm, probReal_univ]
+  change 1 - (orchardLaw d).real {ω | Disjoint (normalizedObs r s θ ω) B} ≤ _
+  rw [hv]
+  have h := Real.add_one_le_exp (-((d : ℝ) * s) * (volume : Measure Coord).real B)
+  have hm := mul_le_mul_of_nonneg_left harea (show 0 ≤ (d:ℝ)*s by positivity)
   linarith
 
-/-! #### Front arc parameterization of the target circle -/
+private theorem grid_slope_bounds {A : ℝ} (hA : 0 ≤ A) {n : ℕ} (hn : 0 < n) (i : ℕ) :
+    |-A + 2*A*min (i:ℝ) n / n| ≤ A := by
+  have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
+  have hd₁ : 0 ≤ 2*A*min (i:ℝ) n / n := by positivity
+  have hd₂ : 2*A*min (i:ℝ) n / n ≤ 2*A :=
+    (div_le_iff₀ hn').mpr (mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity))
+  rw [abs_le]
+  exact ⟨by linarith, by linarith⟩
 
-private noncomputable def frontRad (r s u : ℝ) : ℝ :=
-  let α := Real.arcsin (r / s)
-  s * Real.cos (u * α) - Real.sqrt (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2)
-
-private noncomputable def frontPt (r s θ u : ℝ) : Plane :=
-  let α := Real.arcsin (r / s)
-  let ρ := frontRad r s u
-  !₂[ρ * Real.cos (θ + u * α), ρ * Real.sin (θ + u * α)]
-
-private lemma plane_dist_sq (p q : Plane) :
-    dist p q ^ 2 = (p 0 - q 0) ^ 2 + (p 1 - q 1) ^ 2 := by
-  rw [EuclideanSpace.dist_eq, Real.sq_sqrt (Finset.sum_nonneg fun _ _ => sq_nonneg _),
-    Fin.sum_univ_two]
-  simp [Real.dist_eq, sq_abs]
-
-private lemma plane_norm_sq (p : Plane) :
-    ‖p‖ ^ 2 = (p 0) ^ 2 + (p 1) ^ 2 := by
-  have := plane_dist_sq p 0
-  simpa [dist_zero_right] using this
-
-private lemma abs_sin_eq_sin_abs {x : ℝ} (hx : |x| ≤ Real.pi) :
-    |Real.sin x| = Real.sin |x| := by
-  rcases le_total 0 x with hnn | hnp
-  · rw [abs_of_nonneg hnn]
-    exact abs_of_nonneg (Real.sin_nonneg_of_mem_Icc ⟨hnn, by linarith [(abs_le.mp hx).2]⟩)
-  · rw [abs_of_nonpos hnp, Real.sin_neg]
-    have hnn : 0 ≤ Real.sin (-x) :=
-      Real.sin_nonneg_of_mem_Icc ⟨by linarith, by linarith [(abs_le.mp hx).1]⟩
-    rw [Real.sin_neg] at hnn
-    exact abs_of_nonpos (by linarith)
-
-private lemma dist_polar_sq (ρ₁ θ₁ ρ₂ θ₂ : ℝ) :
-    (ρ₁ * Real.cos θ₁ - ρ₂ * Real.cos θ₂) ^ 2 + (ρ₁ * Real.sin θ₁ - ρ₂ * Real.sin θ₂) ^ 2 =
-      (ρ₁ - ρ₂ * Real.cos (θ₁ - θ₂)) ^ 2 + (ρ₂ * Real.sin (θ₁ - θ₂)) ^ 2 := by
-  rw [Real.cos_sub, Real.sin_sub]
-  linear_combination (ρ₁ ^ 2 - ρ₂ ^ 2 * (Real.sin θ₂ ^ 2 + Real.cos θ₂ ^ 2)) *
-    Real.sin_sq_add_cos_sq θ₁
-
-private lemma frontRad_bounds {r s θ ε u : ℝ} (h : SmallParams r s θ ε)
-    (hu : u ∈ Icc (-1 : ℝ) 1) :
-    s - 2 * r ≤ frontRad r s u ∧ frontRad r s u ≤ s * Real.cos (u * Real.arcsin (r / s)) ∧
-    s ^ 2 * Real.sin (u * Real.arcsin (r / s)) ^ 2 ≤ r ^ 2 := by
-  set α := Real.arcsin (r / s)
-  have hα0 : 0 < α := h.arcsin_pos
-  have hα_lt : α < Real.pi / 2 := Real.arcsin_lt_pi_div_two.mpr (by linarith [h.r_div_s_lt_r_div_εs, h.r_div_εs_lt_half])
-  have habs_uα : |u * α| ≤ α := by
-    rw [abs_mul, abs_of_pos hα0]
-    have : |u| ≤ 1 := abs_le.mpr hu
-    nlinarith
-  have hsin_le : |Real.sin (u * α)| ≤ r / s := by
-    rw [abs_sin_eq_sin_abs (by linarith [Real.pi_pos])]
-    calc Real.sin |u * α| ≤ Real.sin α :=
-          Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [abs_nonneg (u * α)]) hα_lt.le habs_uα
-      _ = r / s := Real.sin_arcsin (by linarith [div_pos h.hr h.hs]) (by linarith [h.r_div_s_lt_r_div_εs, h.r_div_εs_lt_half])
-  have hsq : s ^ 2 * Real.sin (u * α) ^ 2 ≤ r ^ 2 := by
-    have h1 : Real.sin (u * α) ^ 2 ≤ (r / s) ^ 2 := by
-      rw [← sq_abs (Real.sin (u * α))]
-      exact pow_le_pow_left₀ (abs_nonneg _) hsin_le 2
-    have := mul_le_mul_of_nonneg_left h1 (sq_nonneg s)
-    rw [div_pow, mul_div_cancel₀ _ (pow_ne_zero 2 h.hs.ne')] at this
-    exact this
-  have hsqrt_le : Real.sqrt (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2) ≤ r := by
-    calc Real.sqrt (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2)
-        ≤ Real.sqrt (r ^ 2) := Real.sqrt_le_sqrt (by linarith [mul_nonneg (sq_nonneg s) (sq_nonneg (Real.sin (u * α)))])
-      _ = r := Real.sqrt_sq h.hr.le
-  have hcos_ge : 1 - r / s ≤ Real.cos (u * α) := by
-    have hcos_pos : 0 ≤ Real.cos (u * α) := Real.cos_nonneg_of_mem_Icc
-      ⟨by linarith [(abs_le.mp habs_uα).1], by linarith [(abs_le.mp habs_uα).2]⟩
-    have hcos_sq : (1 - r / s) ^ 2 ≤ Real.cos (u * α) ^ 2 := by
-      have hsin_sq : Real.sin (u * α) ^ 2 ≤ (r / s) ^ 2 := by
-        rw [← sq_abs (Real.sin (u * α))]
-        exact pow_le_pow_left₀ (abs_nonneg _) hsin_le 2
-      have hrs : 0 ≤ r / s := div_nonneg h.hr.le h.hs.le
-      have hrs1 : r / s ≤ 1 := by linarith [h.r_div_s_lt_r_div_εs, h.r_div_εs_lt_half]
-      nlinarith [Real.sin_sq_add_cos_sq (u * α)]
-    nlinarith
-  refine ⟨?_, ?_, hsq⟩
-  · unfold frontRad
-    have : s * (1 - r / s) = s - r := by field_simp [h.hs.ne']
-    have hscos : s - r ≤ s * Real.cos (u * α) := by
-      rw [← this]
-      exact mul_le_mul_of_nonneg_left hcos_ge h.hs.le
-    linarith
-  · unfold frontRad
-    linarith [Real.sqrt_nonneg (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2)]
-
-private lemma frontPt_dist_target {r s θ ε u : ℝ} (h : SmallParams r s θ ε)
-    (hu : u ∈ Icc (-1 : ℝ) 1) :
-    dist (frontPt r s θ u) (targetPt s θ) = r := by
-  have hrad := frontRad_bounds h hu
-  set α := Real.arcsin (r / s)
-  set ρ := frontRad r s u
-  have hsq : dist (frontPt r s θ u) (targetPt s θ) ^ 2 = r ^ 2 := by
-    rw [plane_dist_sq]
-    simp only [frontPt, targetPt, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    have htrig :
-        (ρ * Real.cos (θ + u * α) - s * Real.cos θ) ^ 2 +
-          (ρ * Real.sin (θ + u * α) - s * Real.sin θ) ^ 2 =
-        (ρ - s * Real.cos (u * α)) ^ 2 + s ^ 2 * Real.sin (u * α) ^ 2 := by
-      have h1 := dist_polar_sq ρ (θ + u * α) s θ
-      simp only [add_sub_cancel_left] at h1
-      linarith [mul_pow s (Real.sin (u * α)) 2]
-    rw [htrig]
-    have hdiff : ρ - s * Real.cos (u * α) = -Real.sqrt (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2) := by
-      simp only [ρ, frontRad]; ring
-    rw [hdiff, neg_sq, Real.sq_sqrt (sub_nonneg.mpr hrad.2.2)]
-    ring
-  nlinarith [dist_nonneg (x := frontPt r s θ u) (y := targetPt s θ), h.hr]
-
-private lemma frontPt_segment_clear {r s θ ε u : ℝ} (h : SmallParams r s θ ε)
-    (hu : u ∈ Icc (-1 : ℝ) 1) :
-    ∀ q ∈ segment ℝ (0 : Plane) (frontPt r s θ u), r ≤ dist q (targetPt s θ) := by
-  intro q hq
-  obtain ⟨τ, rfl⟩ := mem_segment_zero_iff.mp hq
-  have hrad := frontRad_bounds h hu
-  set α := Real.arcsin (r / s)
-  set ρ := frontRad r s u
-  have hρ_pos : 0 ≤ ρ := by
-    have := h.h_ratio; have := h.hε4; have := h.hs; have := hrad.1
-    nlinarith
-  have hsq : r ^ 2 ≤ dist ((τ : ℝ) • frontPt r s θ u) (targetPt s θ) ^ 2 := by
-    rw [plane_dist_sq]
-    simp only [frontPt, targetPt, PiLp.smul_apply, smul_eq_mul,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    have htrig :
-        ((τ : ℝ) * (ρ * Real.cos (θ + u * α)) - s * Real.cos θ) ^ 2 +
-          ((τ : ℝ) * (ρ * Real.sin (θ + u * α)) - s * Real.sin θ) ^ 2 =
-        ((τ : ℝ) * ρ - s * Real.cos (u * α)) ^ 2 + s ^ 2 * Real.sin (u * α) ^ 2 := by
-      have h1 := dist_polar_sq ((τ : ℝ) * ρ) (θ + u * α) s θ
-      simp only [add_sub_cancel_left] at h1
-      have hmul1 : (τ : ℝ) * (ρ * Real.cos (θ + u * α)) = (τ : ℝ) * ρ * Real.cos (θ + u * α) := by ring
-      have hmul2 : (τ : ℝ) * (ρ * Real.sin (θ + u * α)) = (τ : ℝ) * ρ * Real.sin (θ + u * α) := by ring
-      rw [hmul1, hmul2, h1, mul_pow]
-    rw [htrig]
-    have hbase : (ρ - s * Real.cos (u * α)) ^ 2 + s ^ 2 * Real.sin (u * α) ^ 2 = r ^ 2 := by
-      have hdiff : ρ - s * Real.cos (u * α) = -Real.sqrt (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2) := by
-        simp only [ρ, frontRad]; ring
-      rw [hdiff, neg_sq, Real.sq_sqrt (sub_nonneg.mpr hrad.2.2)]
-      ring
-    have hτ0 : (0 : ℝ) ≤ τ := τ.2.1
-    have hτ1 : (τ : ℝ) ≤ 1 := τ.2.2
-    have hdiff_nn : 0 ≤ (1 - (τ : ℝ)) * ρ := mul_nonneg (sub_nonneg.mpr hτ1) hρ_pos
-    have hsum_nn : 0 ≤ 2 * s * Real.cos (u * α) - (1 + (τ : ℝ)) * ρ := by
-      have hle : ρ ≤ s * Real.cos (u * α) := hrad.2.1
-      nlinarith
-    have hfact : ((τ : ℝ) * ρ - s * Real.cos (u * α)) ^ 2 - (ρ - s * Real.cos (u * α)) ^ 2 =
-        (1 - (τ : ℝ)) * ρ * (2 * s * Real.cos (u * α) - (1 + (τ : ℝ)) * ρ) := by ring
-    nlinarith [mul_nonneg hdiff_nn hsum_nn]
-  nlinarith [dist_nonneg (x := (τ : ℝ) • frontPt r s θ u) (y := targetPt s θ), h.hr]
-
-private lemma exists_frontPt_of_vis {r s θ ε : ℝ} (h : SmallParams r s θ ε)
-    {p : Plane} (hp : dist p (targetPt s θ) = r)
-    (hseg : ∀ q ∈ segment ℝ (0 : Plane) p, r ≤ dist q (targetPt s θ)) :
-    ∃ u ∈ Icc (-1 : ℝ) 1, p = frontPt r s θ u := by
-  let a : ℝ := p 0 * Real.cos θ + p 1 * Real.sin θ
-  let b : ℝ := -p 0 * Real.sin θ + p 1 * Real.cos θ
-  have hcs := Real.sin_sq_add_cos_sq θ
-  have hnorm_sq : ‖p‖ ^ 2 = a ^ 2 + b ^ 2 := by
-    rw [plane_norm_sq]; dsimp [a, b]; nlinarith
-  have hdist_sq : (a - s) ^ 2 + b ^ 2 = r ^ 2 := by
-    have h1 := plane_dist_sq p (targetPt s θ)
-    rw [hp] at h1
-    simp only [targetPt, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h1
-    dsimp [a, b]
-    linear_combination -h1 + (p 0 ^ 2 + p 1 ^ 2 - s ^ 2) * hcs
-  have ha_pos : 0 < a := by
-    have hrs : r < s := h.r_lt_s
-    nlinarith [sq_nonneg b, hdist_sq, hrs, h.hr]
-  have hp_pos : 0 < ‖p‖ := by
-    have : 0 < ‖p‖ ^ 2 := by nlinarith [sq_nonneg b]
-    nlinarith [norm_nonneg p]
-  -- Segment clearance implies ‖p‖^2 ≤ s * a
-  have hproj : ‖p‖ ^ 2 ≤ s * a := by
-    by_contra hgt
-    push Not at hgt
-    -- Choose τ = 1 - δ with small δ > 0 so τ^2 ‖p‖^2 - 2 τ s a + s^2 < r^2
-    let δ : ℝ := min (1 / 2) ((‖p‖ ^ 2 - s * a) / (‖p‖ ^ 2))
-    have hδ0 : 0 < δ := lt_min (by norm_num) (div_pos (by linarith) (sq_pos_of_pos hp_pos))
-    have hδ1 : δ ≤ 1 / 2 := min_le_left _ _
-    have hδ2 : δ ≤ (‖p‖ ^ 2 - s * a) / (‖p‖ ^ 2) := min_le_right _ _
-    let τ : unitInterval := ⟨1 - δ, by linarith, by linarith⟩
-    have hge := hseg ((τ : ℝ) • p) (mem_segment_zero_iff.mpr ⟨τ, rfl⟩)
-    have hsq : r ^ 2 ≤ dist ((τ : ℝ) • p) (targetPt s θ) ^ 2 :=
-      pow_le_pow_left₀ h.hr.le hge 2
-    have hexp : dist ((τ : ℝ) • p) (targetPt s θ) ^ 2 =
-        (τ : ℝ) ^ 2 * ‖p‖ ^ 2 - 2 * (τ : ℝ) * s * a + s ^ 2 := by
-      rw [plane_dist_sq]
-      simp only [targetPt, PiLp.smul_apply, smul_eq_mul,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      rw [plane_norm_sq]
-      dsimp [a]
-      linear_combination s ^ 2 * hcs
-    have hdiff : ((1 - δ) ^ 2 * ‖p‖ ^ 2 - 2 * (1 - δ) * s * a + s ^ 2) - r ^ 2 =
-        δ * (δ * ‖p‖ ^ 2 - 2 * (‖p‖ ^ 2 - s * a)) := by
-      nlinarith [hdist_sq, hnorm_sq]
-    have hneg : δ * ‖p‖ ^ 2 - 2 * (‖p‖ ^ 2 - s * a) < 0 := by
-      have hmul : δ * ‖p‖ ^ 2 ≤ ‖p‖ ^ 2 - s * a := (le_div_iff₀ (sq_pos_of_pos hp_pos)).mp hδ2
-      linarith
-    have : (1 - δ) ^ 2 * ‖p‖ ^ 2 - 2 * (1 - δ) * s * a + s ^ 2 < r ^ 2 := by
-      nlinarith [mul_neg_of_pos_of_neg hδ0 hneg]
-    have hτval : (τ : ℝ) = 1 - δ := rfl
-    rw [hexp, hτval] at hsq
-    linarith
-  -- Key algebraic identity: s^2 * b^2 - r^2 * ‖p‖^2 = -(s * a - ‖p‖^2)^2 ≤ 0
-  have hb_bound : |b / ‖p‖| ≤ r / s := by
-    have hident : s ^ 2 * b ^ 2 - r ^ 2 * ‖p‖ ^ 2 = -(s * a - ‖p‖ ^ 2) ^ 2 := by
-      nlinarith [hdist_sq, hnorm_sq]
-    have hle : (b / ‖p‖) ^ 2 ≤ (r / s) ^ 2 := by
-      rw [div_pow, div_pow, div_le_div_iff₀ (sq_pos_of_pos hp_pos) (sq_pos_of_pos h.hs)]
-      nlinarith [sq_nonneg (s * a - ‖p‖ ^ 2)]
-    rw [← sq_abs (b / ‖p‖)] at hle
-    nlinarith [abs_nonneg (b / ‖p‖), div_pos h.hr h.hs]
-  set α := Real.arcsin (r / s)
-  set φ := Real.arcsin (b / ‖p‖)
-  have hα0 : 0 < α := h.arcsin_pos
-  have hφ_le : |φ| ≤ α := by
-    rw [abs_le]
-    have h1 := abs_le.mp hb_bound
-    have hrs1 : r / s ≤ 1 := by linarith [h.r_div_s_lt_r_div_εs, h.r_div_εs_lt_half]
-    constructor
-    · rw [← Real.arcsin_neg]
-      exact Real.arcsin_le_arcsin h1.1
-    · exact Real.arcsin_le_arcsin h1.2
-  let u : ℝ := φ / α
-  have hu : u ∈ Icc (-1 : ℝ) 1 := by
-    have : |u| ≤ 1 := by
-      rw [abs_div, abs_of_pos hα0, div_le_one hα0]
-      exact hφ_le
-    exact abs_le.mp this
-  have huα : u * α = φ := div_mul_cancel₀ φ hα0.ne'
-  have hsin_φ : Real.sin φ = b / ‖p‖ := by
-    have hrs1 : r / s ≤ 1 := by linarith [h.r_div_s_lt_r_div_εs, h.r_div_εs_lt_half]
-    have h1 := abs_le.mp hb_bound
-    exact Real.sin_arcsin (by linarith) (by linarith)
-  have hcos_φ : Real.cos φ = a / ‖p‖ := by
-    have hcos_nn : 0 ≤ Real.cos φ := Real.cos_arcsin_nonneg _
-    have hsq : Real.cos φ ^ 2 = (a / ‖p‖) ^ 2 := by
-      have hsc := Real.sin_sq_add_cos_sq φ
-      rw [hsin_φ] at hsc
-      rw [div_pow] at hsc ⊢
-      field_simp [hp_pos.ne'] at hsc ⊢
-      linarith [hnorm_sq]
-    nlinarith [div_pos ha_pos hp_pos]
-  have hnorm_eq : ‖p‖ = frontRad r s u := by
-    unfold frontRad
-    dsimp only
-    change ‖p‖ = s * Real.cos (u * α) - Real.sqrt (r ^ 2 - s ^ 2 * Real.sin (u * α) ^ 2)
-    rw [huα, hcos_φ, hsin_φ]
-    have hrad_sq : (s * (a / ‖p‖) - ‖p‖) ^ 2 = r ^ 2 - s ^ 2 * (b / ‖p‖) ^ 2 := by
-      field_simp [hp_pos.ne']
-      nlinarith only [hdist_sq, hnorm_sq]
-    have hdiff_nn : 0 ≤ s * (a / ‖p‖) - ‖p‖ := by
-      rw [sub_nonneg, mul_div_assoc', le_div_iff₀ hp_pos]
-      nlinarith only [hproj]
-    have hsqrt : Real.sqrt (r ^ 2 - s ^ 2 * (b / ‖p‖) ^ 2) = s * (a / ‖p‖) - ‖p‖ := by
-      rw [← hrad_sq, Real.sqrt_sq hdiff_nn]
-    linarith only [hsqrt]
-  have hpa : p 0 = a * Real.cos θ - b * Real.sin θ := by
-    dsimp [a, b]; linear_combination -p 0 * hcs
-  have hpb : p 1 = a * Real.sin θ + b * Real.cos θ := by
-    dsimp [a, b]; linear_combination -p 1 * hcs
-  have hfront : frontPt r s θ u = !₂[‖p‖ * Real.cos (θ + φ), ‖p‖ * Real.sin (θ + φ)] := by
-    unfold frontPt
-    dsimp only
-    rw [← hnorm_eq, huα]
-  refine ⟨u, hu, ?_⟩
-  rw [hfront]
-  ext j
-  fin_cases j
-  · change p 0 = ‖p‖ * Real.cos (θ + φ)
-    rw [Real.cos_add, hcos_φ, hsin_φ, hpa]
-    field_simp [hp_pos.ne']
-  · change p 1 = ‖p‖ * Real.sin (θ + φ)
-    rw [Real.sin_add, hcos_φ, hsin_φ, hpb]
-    field_simp [hp_pos.ne']
-
-/-! #### Exact blocking equivalence on the main annulus -/
-
-private lemma annulus_blocks_iff {r s θ ε u ρ φ : ℝ} (h : SmallParams r s θ ε)
-    (hu : u ∈ Icc (-1 : ℝ) 1)
-    (hρ1 : ε * s ≤ ρ) (hρ2 : ρ ≤ (1 - ε) * s)
-    (hφ0 : 0 ≤ φ) (hφ1 : φ ≤ Real.pi / 2) :
-    (∃ q ∈ segment ℝ (0 : Plane) (frontPt r s θ u),
-        dist q (!₂[ρ * Real.cos φ, ρ * Real.sin φ] : Plane) < r) ↔
-      |φ - (θ + u * Real.arcsin (r / s))| < Real.arcsin (r / ρ) := by
-  set α := Real.arcsin (r / s)
-  set ψ := θ + u * α
-  set ρ₀ := frontRad r s u
-  have hrad := frontRad_bounds h hu
-  have hρ_pos : 0 < ρ := lt_of_lt_of_le (mul_pos h.hε0 h.hs) hρ1
-  have hρ₀_ge : ρ < ρ₀ := by
-    have h1 : s - 2 * r ≤ ρ₀ := hrad.1
-    have := h.h_ratio; have := h.hε0; have := h.hε4; have := h.hs
-    nlinarith
-  have hρ₀_pos : 0 < ρ₀ := lt_trans hρ_pos hρ₀_ge
-  have hα_pos : 0 < α := h.arcsin_pos
-  have hα_lt : α < min θ (Real.pi / 2 - θ) / 2 := by
-    have h1 : α < Real.arcsin (r / (ε * s)) := h.arcsin_lt
-    linarith [h.h_ang]
-  have habs_uα : |u * α| ≤ α := by
-    rw [abs_mul, abs_of_pos hα_pos]
-    have : |u| ≤ 1 := abs_le.mpr hu
-    nlinarith
-  have hψ0 : 0 < ψ := by
-    have h1 : -α ≤ u * α := (abs_le.mp habs_uα).1
-    have h2 : min θ (Real.pi / 2 - θ) ≤ θ := min_le_left _ _
-    change 0 < θ + u * α
-    linarith
-  have hψ1 : ψ < Real.pi / 2 := by
-    have h1 : u * α ≤ α := (abs_le.mp habs_uα).2
-    have h2 : min θ (Real.pi / 2 - θ) ≤ Real.pi / 2 - θ := min_le_right _ _
-    change θ + u * α < Real.pi / 2
-    linarith
-  have hdiff_lt : |φ - ψ| < Real.pi / 2 := by
-    rw [abs_lt]; constructor <;> linarith
-  have hcos_pos : 0 < Real.cos (φ - ψ) := Real.cos_pos_of_mem_Ioo (abs_lt.mp hdiff_lt)
-  have hdist_formula : ∀ τ : ℝ,
-      dist (τ • frontPt r s θ u) (!₂[ρ * Real.cos φ, ρ * Real.sin φ] : Plane) ^ 2 =
-        (τ * ρ₀ - ρ * Real.cos (φ - ψ)) ^ 2 + (ρ * Real.sin (φ - ψ)) ^ 2 := by
-    intro τ
-    rw [plane_dist_sq]
-    simp only [frontPt, PiLp.smul_apply, smul_eq_mul,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    change (τ * (ρ₀ * Real.cos ψ) - ρ * Real.cos φ) ^ 2 +
-      (τ * (ρ₀ * Real.sin ψ) - ρ * Real.sin φ) ^ 2 = _
-    have h1 := dist_polar_sq (τ * ρ₀) ψ ρ φ
-    have hcos_sym : Real.cos (ψ - φ) = Real.cos (φ - ψ) := by
-      rw [← Real.cos_neg (ψ - φ), neg_sub]
-    have hsin_sq : (ρ * Real.sin (ψ - φ)) ^ 2 = (ρ * Real.sin (φ - ψ)) ^ 2 := by
-      rw [← neg_sub φ ψ, Real.sin_neg]; ring
-    have hm1 : τ * (ρ₀ * Real.cos ψ) = τ * ρ₀ * Real.cos ψ := by ring
-    have hm2 : τ * (ρ₀ * Real.sin ψ) = τ * ρ₀ * Real.sin ψ := by ring
-    rw [hm1, hm2, h1, hcos_sym, hsin_sq]
-  have hrρ_lt : r / ρ < 1 := by
-    have : r / ρ ≤ r / (ε * s) := div_le_div_of_nonneg_left h.hr.le (mul_pos h.hε0 h.hs) hρ1
-    linarith [h.r_div_εs_lt_half]
-  constructor
-  · rintro ⟨q, hq, hlt⟩
-    obtain ⟨τ, rfl⟩ := mem_segment_zero_iff.mp hq
-    have hsq : dist ((τ : ℝ) • frontPt r s θ u) (!₂[ρ * Real.cos φ, ρ * Real.sin φ] : Plane) ^ 2 < r ^ 2 :=
-      pow_lt_pow_left₀ hlt dist_nonneg (by norm_num)
-    rw [hdist_formula] at hsq
-    have hsin_lt : |Real.sin (φ - ψ)| < r / ρ := by
-      have h1 : (ρ * Real.sin (φ - ψ)) ^ 2 < r ^ 2 := by nlinarith [sq_nonneg ((τ : ℝ) * ρ₀ - ρ * Real.cos (φ - ψ))]
-      have h2 : |ρ * Real.sin (φ - ψ)| < r := by
-        rw [← sq_abs] at h1
-        nlinarith [abs_nonneg (ρ * Real.sin (φ - ψ)), h.hr]
-      rw [abs_mul, abs_of_pos hρ_pos] at h2
-      exact (lt_div_iff₀' hρ_pos).mpr h2
-    rw [abs_sin_eq_sin_abs (by linarith [Real.pi_pos])] at hsin_lt
-    calc |φ - ψ| = Real.arcsin (Real.sin |φ - ψ|) :=
-          (Real.arcsin_sin (by linarith [abs_nonneg (φ - ψ)]) (le_of_lt hdiff_lt)).symm
-      _ < Real.arcsin (r / ρ) :=
-          Real.arcsin_lt_arcsin (by linarith [Real.sin_nonneg_of_mem_Icc ⟨abs_nonneg (φ - ψ), by linarith [hdiff_lt, Real.pi_pos]⟩])
-            hsin_lt hrρ_lt.le
-  · intro hlt
-    let τval : ℝ := ρ * Real.cos (φ - ψ) / ρ₀
-    have hτ0 : 0 ≤ τval := div_nonneg (mul_nonneg hρ_pos.le hcos_pos.le) hρ₀_pos.le
-    have hτ1 : τval ≤ 1 := by
-      rw [div_le_one hρ₀_pos]
-      have : ρ * Real.cos (φ - ψ) ≤ ρ * 1 := mul_le_mul_of_nonneg_left (Real.cos_le_one _) hρ_pos.le
-      linarith
-    refine ⟨τval • frontPt r s θ u,
-      mem_segment_zero_iff.mpr ⟨⟨τval, hτ0, hτ1⟩, rfl⟩, ?_⟩
-    have hsin_lt : |Real.sin (φ - ψ)| < r / ρ := by
-      rw [abs_sin_eq_sin_abs (by linarith [Real.pi_pos])]
-      calc Real.sin |φ - ψ| < Real.sin (Real.arcsin (r / ρ)) :=
-            Real.sin_lt_sin_of_lt_of_le_pi_div_two (by linarith [abs_nonneg (φ - ψ)])
-              (Real.arcsin_le_pi_div_two _) hlt
-        _ = r / ρ := Real.sin_arcsin (by linarith [div_pos h.hr hρ_pos]) hrρ_lt.le
-    have hsq : dist (τval • frontPt r s θ u)
-        (!₂[ρ * Real.cos φ, ρ * Real.sin φ] : Plane) ^ 2 < r ^ 2 := by
-      rw [hdist_formula]
-      have hzero : τval * ρ₀ - ρ * Real.cos (φ - ψ) = 0 := by
-        dsimp [τval]; rw [div_mul_cancel₀ _ hρ₀_pos.ne', sub_self]
-      rw [hzero, zero_pow (by norm_num), zero_add]
-      have hmul : |ρ * Real.sin (φ - ψ)| < r := by
-        rw [abs_mul, abs_of_pos hρ_pos]
-        exact (lt_div_iff₀' hρ_pos).mp hsin_lt
-      rw [← sq_abs (ρ * Real.sin (φ - ψ))]
-      exact pow_lt_pow_left₀ hmul (abs_nonneg _) (by norm_num)
-    nlinarith [dist_nonneg (x := τval • frontPt r s θ u)
-      (y := (!₂[ρ * Real.cos φ, ρ * Real.sin φ] : Plane)), h.hr]
-
-/-! #### Polar regions and exact polar area formula -/
-
-private noncomputable def polarRegion (S : Set (ℝ × ℝ)) : Set Plane :=
-  (fun q : ℝ × ℝ => (!₂[q.1, q.2] : Plane)) '' (polarCoord.symm '' S)
-
-private lemma polarCoord_symm_image_measurableSet {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
-    (hsub : S ⊆ polarCoord.target) :
-    MeasurableSet (polarCoord.symm '' S) := by
-  have himg : polarCoord.symm '' S =
-      Subtype.val '' ((fun x : polarCoord.source => polarCoord x.1) ⁻¹' S) := by
-    ext q
-    constructor
-    · rintro ⟨p, hp, rfl⟩
-      refine ⟨⟨polarCoord.symm p, polarCoord.map_target (hsub hp)⟩, ?_, rfl⟩
-      show polarCoord (polarCoord.symm p) ∈ S
-      rwa [polarCoord.right_inv (hsub hp)]
-    · rintro ⟨⟨q', hq'⟩, hmem, rfl⟩
-      exact ⟨polarCoord q', hmem, polarCoord.left_inv hq'⟩
-  rw [himg]
-  have hmeas_sub : Measurable (fun x : polarCoord.source => polarCoord x.1) :=
-    polarCoord.continuousOn.domRestrict.measurable
-  exact (MeasurableEmbedding.subtype_coe polarCoord.open_source.measurableSet).measurableSet_image.mpr
-    (hS.preimage hmeas_sub)
-
-private lemma polarRegion_measurableSet {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
-    (hsub : S ⊆ polarCoord.target) :
-    MeasurableSet (polarRegion S) := by
-  have h1 := polarCoord_symm_image_measurableSet hS hsub
-  have h2 : polarRegion S = (fun p : Plane => (p 0, p 1)) ⁻¹' (polarCoord.symm '' S) := by
-    ext p
-    constructor
-    · rintro ⟨q, hq, rfl⟩; simpa using hq
-    · intro hp; exact ⟨(p 0, p 1), hp, by ext j; fin_cases j <;> rfl⟩
-  rw [h2]
-  exact h1.preimage planeToProd_measurePreserving.measurable
-
-private lemma volume_polarRegion {S : Set (ℝ × ℝ)} (hS : MeasurableSet S)
-    (hsub : S ⊆ polarCoord.target) :
-    volume (polarRegion S) = ∫⁻ p in S, ENNReal.ofReal p.1 := by
-  have h2 : polarRegion S = (fun p : Plane => (p 0, p 1)) ⁻¹' (polarCoord.symm '' S) := by
-    ext p
-    constructor
-    · rintro ⟨q, hq, rfl⟩; simpa using hq
-    · intro hp; exact ⟨(p 0, p 1), hp, by ext j; fin_cases j <;> rfl⟩
-  have himg_meas : MeasurableSet (polarCoord.symm '' S) :=
-    polarCoord_symm_image_measurableSet hS hsub
-  rw [h2, planeToProd_measurePreserving.measure_preimage himg_meas.nullMeasurableSet,
-    ← lintegral_indicator_one himg_meas, ← lintegral_comp_polarCoord_symm]
-  have hcongr :
-      ∫⁻ (p : ℝ × ℝ) in polarCoord.target,
-        ENNReal.ofReal p.1 • (polarCoord.symm '' S).indicator 1 (polarCoord.symm p) =
-      ∫⁻ (p : ℝ × ℝ) in polarCoord.target, S.indicator (fun p => ENNReal.ofReal p.1) p := by
-    refine setLIntegral_congr_fun polarCoord.open_target.measurableSet ?_
-    intro p hp
-    by_cases hpS : p ∈ S
-    · have hmem : polarCoord.symm p ∈ polarCoord.symm '' S := ⟨p, hpS, rfl⟩
-      dsimp only
-      rw [Set.indicator_of_mem hmem, Set.indicator_of_mem hpS, Pi.one_apply, smul_eq_mul, mul_one]
-    · have hnot : polarCoord.symm p ∉ polarCoord.symm '' S := by
-        rintro ⟨p', hp', hEq⟩
-        have : p' = p := polarCoord.symm.injOn (hsub hp') hp hEq
-        exact hpS (this ▸ hp')
-      dsimp only
-      rw [Set.indicator_of_notMem hnot, Set.indicator_of_notMem hpS, smul_zero]
-  rw [hcongr, setLIntegral_indicator hS, Set.inter_eq_left.mpr hsub]
-
-private lemma volume_polarBand {a b : ℝ} (ha : 0 < a) (_hab : a ≤ b)
-    {f g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g)
-    (_hfg : ∀ ρ ∈ Icc a b, f ρ ≤ g ρ)
-    (hsub : ∀ ρ ∈ Icc a b, -Real.pi < f ρ ∧ g ρ < Real.pi)
-    (hclosed : Bool) :
-    let S : Set (ℝ × ℝ) := {p | p.1 ∈ Icc a b ∧
-      (if hclosed then f p.1 < p.2 ∧ p.2 ≤ g p.1
-       else f p.1 ≤ p.2 ∧ p.2 < g p.1)}
-    MeasurableSet (polarRegion S) ∧
-    volume (polarRegion S) = ∫⁻ ρ in Icc a b, ENNReal.ofReal (ρ * (g ρ - f ρ)) := by
-  intro S
-  have hS_meas : MeasurableSet S := by
-    cases hclosed
-    · have : S = (Prod.fst ⁻¹' Icc a b) ∩ {p : ℝ × ℝ | f p.1 ≤ p.2} ∩ {p : ℝ × ℝ | p.2 < g p.1} := by
-        ext p; simp [S, and_assoc]
-      rw [this]
-      exact ((measurableSet_Icc.preimage measurable_fst).inter
-        (measurableSet_le (hf.comp measurable_fst) measurable_snd)).inter
-        (measurableSet_lt measurable_snd (hg.comp measurable_fst))
-    · have : S = (Prod.fst ⁻¹' Icc a b) ∩ {p : ℝ × ℝ | f p.1 < p.2} ∩ {p : ℝ × ℝ | p.2 ≤ g p.1} := by
-        ext p; simp [S, and_assoc]
-      rw [this]
-      exact ((measurableSet_Icc.preimage measurable_fst).inter
-        (measurableSet_lt (hf.comp measurable_fst) measurable_snd)).inter
-        (measurableSet_le measurable_snd (hg.comp measurable_fst))
-  have hS_sub : S ⊆ polarCoord.target := by
-    rintro ⟨ρ, φ⟩ ⟨hρ, hφ⟩
-    rw [polarCoord_target]
-    refine ⟨lt_of_lt_of_le ha hρ.1, ?_⟩
-    have hb := hsub ρ hρ
-    cases hclosed <;> simp only [Bool.false_eq_true, ↓reduceIte] at hφ <;> constructor <;> linarith
-  refine ⟨polarRegion_measurableSet hS_meas hS_sub, ?_⟩
-  rw [volume_polarRegion hS_meas hS_sub, ← lintegral_indicator hS_meas, Measure.volume_eq_prod]
-  rw [lintegral_prod (f := S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1))
-    ((ENNReal.measurable_ofReal.comp measurable_fst).indicator hS_meas).aemeasurable]
-  rw [← lintegral_indicator measurableSet_Icc]
-  refine lintegral_congr fun ρ => ?_
-  by_cases hρ : ρ ∈ Icc a b
-  · rw [Set.indicator_of_mem hρ]
-    have hρ_nn : 0 ≤ ρ := le_trans ha.le hρ.1
-    cases hclosed
-    · have hsec : (fun φ : ℝ => S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1) (ρ, φ)) =
-          (Ico (f ρ) (g ρ)).indicator (fun _ => ENNReal.ofReal ρ) := by
-        ext φ
-        by_cases hφ : φ ∈ Ico (f ρ) (g ρ)
-        · have hm : (ρ, φ) ∈ S := ⟨hρ, hφ.1, hφ.2⟩
-          simp [hφ, hm]
-        · have hm : (ρ, φ) ∉ S := fun ⟨_, h1, h2⟩ => hφ ⟨h1, h2⟩
-          simp [hφ, hm]
-      rw [hsec, lintegral_indicator_const measurableSet_Ico, Real.volume_Ico,
-        ENNReal.ofReal_mul hρ_nn]
-    · have hsec : (fun φ : ℝ => S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1) (ρ, φ)) =
-          (Ioc (f ρ) (g ρ)).indicator (fun _ => ENNReal.ofReal ρ) := by
-        ext φ
-        by_cases hφ : φ ∈ Ioc (f ρ) (g ρ)
-        · have hm : (ρ, φ) ∈ S := ⟨hρ, hφ.1, hφ.2⟩
-          simp [hφ, hm]
-        · have hm : (ρ, φ) ∉ S := fun ⟨_, h1, h2⟩ => hφ ⟨h1, h2⟩
-          simp [hφ, hm]
-      rw [hsec, lintegral_indicator_const measurableSet_Ioc, Real.volume_Ioc,
-        ENNReal.ofReal_mul hρ_nn]
-  · rw [Set.indicator_of_notMem hρ]
-    have hzero : (fun φ : ℝ => S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1) (ρ, φ)) = fun _ => 0 := by
-      ext φ
-      have hm : (ρ, φ) ∉ S := fun ⟨h1, _⟩ => hρ h1
-      simp [hm]
-    rw [hzero, lintegral_zero]
-
-private lemma volume_polarOpenBand {a b : ℝ} (ha : 0 < a) (_hab : a ≤ b)
-    {f g : ℝ → ℝ} (hf : Measurable f) (hg : Measurable g)
-    (_hfg : ∀ ρ ∈ Icc a b, f ρ ≤ g ρ)
-    (hsub : ∀ ρ ∈ Icc a b, -Real.pi < f ρ ∧ g ρ < Real.pi) :
-    let S : Set (ℝ × ℝ) := {p | p.1 ∈ Icc a b ∧ f p.1 < p.2 ∧ p.2 < g p.1}
-    MeasurableSet (polarRegion S) ∧
-    volume (polarRegion S) = ∫⁻ ρ in Icc a b, ENNReal.ofReal (ρ * (g ρ - f ρ)) := by
-  intro S
-  have hS_meas : MeasurableSet S := by
-    have : S = (Prod.fst ⁻¹' Icc a b) ∩ {p : ℝ × ℝ | f p.1 < p.2} ∩ {p : ℝ × ℝ | p.2 < g p.1} := by
-      ext p; simp [S, and_assoc]
-    rw [this]
-    exact ((measurableSet_Icc.preimage measurable_fst).inter
-      (measurableSet_lt (hf.comp measurable_fst) measurable_snd)).inter
-      (measurableSet_lt measurable_snd (hg.comp measurable_fst))
-  have hS_sub : S ⊆ polarCoord.target := by
-    rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    rw [polarCoord_target]
-    refine ⟨lt_of_lt_of_le ha hρ.1, ?_⟩
-    have hb := hsub ρ hρ
-    constructor <;> linarith
-  refine ⟨polarRegion_measurableSet hS_meas hS_sub, ?_⟩
-  rw [volume_polarRegion hS_meas hS_sub, ← lintegral_indicator hS_meas, Measure.volume_eq_prod]
-  rw [lintegral_prod (f := S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1))
-    ((ENNReal.measurable_ofReal.comp measurable_fst).indicator hS_meas).aemeasurable]
-  rw [← lintegral_indicator measurableSet_Icc]
-  refine lintegral_congr fun ρ => ?_
-  by_cases hρ : ρ ∈ Icc a b
-  · rw [Set.indicator_of_mem hρ]
-    have hρ_nn : 0 ≤ ρ := le_trans ha.le hρ.1
-    have hsec : (fun φ : ℝ => S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1) (ρ, φ)) =
-        (Ioo (f ρ) (g ρ)).indicator (fun _ => ENNReal.ofReal ρ) := by
-      ext φ
-      by_cases hφ : φ ∈ Ioo (f ρ) (g ρ)
-      · have hm : (ρ, φ) ∈ S := ⟨hρ, hφ.1, hφ.2⟩
-        simp [hφ, hm]
-      · have hm : (ρ, φ) ∉ S := fun ⟨_, h1, h2⟩ => hφ ⟨h1, h2⟩
-        simp [hφ, hm]
-    rw [hsec, lintegral_indicator_const measurableSet_Ioo, Real.volume_Ioo,
-      ENNReal.ofReal_mul hρ_nn]
-  · rw [Set.indicator_of_notMem hρ]
-    have hzero : (fun φ : ℝ => S.indicator (fun p : ℝ × ℝ => ENNReal.ofReal p.1) (ρ, φ)) = fun _ => 0 := by
-      ext φ
-      have hm : (ρ, φ) ∉ S := fun ⟨h1, _⟩ => hρ h1
-      simp [hm]
-    rw [hzero, lintegral_zero]
-
-/-! #### The `2N + 1` disjoint polar shadow regions -/
-
-private noncomputable def gridPt (N : ℕ) (k : ℕ) : ℝ :=
-  -1 + 2 * (k : ℝ) / (N : ℝ)
-
-private noncomputable def fullRegion (r s θ ε : ℝ) : Set Plane :=
-  let α := Real.arcsin (r / s)
-  polarRegion {p : ℝ × ℝ | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + α - Real.arcsin (r / p.1) < p.2 ∧ p.2 < θ - α + Real.arcsin (r / p.1)}
-
-private noncomputable def leftRegion (r s θ ε : ℝ) (N : ℕ) (k : ℕ) : Set Plane :=
-  let α := Real.arcsin (r / s)
-  polarRegion {p : ℝ × ℝ | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + gridPt N k * α - Real.arcsin (r / p.1) < p.2 ∧
-    p.2 ≤ θ + gridPt N (k + 1) * α - Real.arcsin (r / p.1)}
-
-private noncomputable def rightRegion (r s θ ε : ℝ) (N : ℕ) (k : ℕ) : Set Plane :=
-  let α := Real.arcsin (r / s)
-  polarRegion {p : ℝ × ℝ | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + gridPt N k * α + Real.arcsin (r / p.1) ≤ p.2 ∧
-    p.2 < θ + gridPt N (k + 1) * α + Real.arcsin (r / p.1)}
-
-private lemma gridPt_bounds {N : ℕ} (hN : 0 < N) {k : ℕ} (hk : k ≤ N) :
-    gridPt N k ∈ Icc (-1 : ℝ) 1 := by
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hk' : (k : ℝ) ≤ N := by exact_mod_cast hk
-  unfold gridPt
-  constructor
-  · have : 0 ≤ 2 * (k : ℝ) / (N : ℝ) := by positivity
-    linarith
-  · have : 2 * (k : ℝ) / (N : ℝ) ≤ 2 := by
-      rw [div_le_iff₀ hN']; linarith
-    linarith
-
-private lemma gridPt_diff {N : ℕ} (hN : 0 < N) (k : ℕ) :
-    gridPt N (k + 1) - gridPt N k = 2 / (N : ℝ) := by
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  unfold gridPt
-  push_cast
-  field_simp [hN'.ne']
-  ring
-
-private lemma polarRegion_quadrant_bound {r s θ ε : ℝ} (h : SmallParams r s θ ε)
-    {S : Set (ℝ × ℝ)}
-    (hS : ∀ p ∈ S, p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧ p.2 ∈ Ioo 0 (Real.pi / 2)) :
-    ∀ c ∈ polarRegion S,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-  rintro c ⟨q, ⟨p, hpS, rfl⟩, rfl⟩
-  obtain ⟨⟨hρ1, hρ2⟩, ⟨hφ0, hφ1⟩⟩ := hS p hpS
-  have hρ_pos : 0 < p.1 := lt_of_lt_of_le (mul_pos h.hε0 h.hs) hρ1
-  have hcos : 0 ≤ Real.cos p.2 := (Real.cos_pos_of_mem_Ioo ⟨by linarith, hφ1⟩).le
-  have hsin : 0 ≤ Real.sin p.2 := (Real.sin_pos_of_pos_of_lt_pi hφ0 (by linarith [Real.pi_pos])).le
-  have hρ_lt : p.1 < (Nat.ceil s + 1 : ℕ) := by
-    push_cast
-    have : s ≤ Nat.ceil s := Nat.le_ceil s
-    nlinarith [h.hε0, h.hs]
-  simp only [polarCoord_symm_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  refine ⟨mul_nonneg hρ_pos.le hcos, ?_, mul_nonneg hρ_pos.le hsin, ?_⟩
-  · calc p.1 * Real.cos p.2 ≤ p.1 * 1 := mul_le_mul_of_nonneg_left (Real.cos_le_one _) hρ_pos.le
-      _ < _ := by linarith
-  · calc p.1 * Real.sin p.2 ≤ p.1 * 1 := mul_le_mul_of_nonneg_left (Real.sin_le_one _) hρ_pos.le
-      _ < _ := by linarith
-
-private lemma leftRegion_meas_and_vol {r s θ ε : ℝ} (h : SmallParams r s θ ε)
-    {N : ℕ} (hN : 0 < N) {k : ℕ} (hk : k < N) :
-    MeasurableSet (leftRegion r s θ ε N k) ∧
-    volume.real (leftRegion r s θ ε N k) =
-      (1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2 ∧
-    ∀ c ∈ leftRegion r s θ ε N k,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-  set α := Real.arcsin (r / s)
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  have hab : ε * s ≤ (1 - ε) * s := by nlinarith [h.hε4, h.hs]
-  have hf : Measurable (fun ρ : ℝ => θ + gridPt N k * α - Real.arcsin (r / ρ)) := by fun_prop
-  have hg : Measurable (fun ρ : ℝ => θ + gridPt N (k + 1) * α - Real.arcsin (r / ρ)) := by fun_prop
-  have hfg : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s),
-      θ + gridPt N k * α - Real.arcsin (r / ρ) ≤ θ + gridPt N (k + 1) * α - Real.arcsin (r / ρ) := by
-    intro ρ _
-    have hdiff := gridPt_diff hN k
-    have : 0 ≤ (gridPt N (k + 1) - gridPt N k) * α := by
-      rw [hdiff]; positivity [h.arcsin_pos]
-    linarith
-  have hsub_ang : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s),
-      0 < θ + gridPt N k * α - Real.arcsin (r / ρ) ∧
-      θ + gridPt N (k + 1) * α - Real.arcsin (r / ρ) < Real.pi / 2 := by
-    intro ρ hρ
-    have hρ_le : r / ρ ≤ r / (ε * s) := div_le_div_of_nonneg_left h.hr.le hεs hρ.1
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) := Real.arcsin_le_arcsin hρ_le
-    have harc_pos : 0 < Real.arcsin (r / ρ) := Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-    have hg1 := gridPt_bounds hN (le_of_lt hk)
-    have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt hk)
-    have hα_le : α ≤ Real.arcsin (r / (ε * s)) := h.arcsin_lt.le
-    constructor
-    · have : -α ≤ gridPt N k * α := by nlinarith [hg1.1, h.arcsin_pos]
-      linarith [h.h_ang, min_le_left θ (Real.pi / 2 - θ)]
-    · have : gridPt N (k + 1) * α ≤ α := by nlinarith [hg2.2, h.arcsin_pos]
-      linarith [h.h_ang, min_le_right θ (Real.pi / 2 - θ)]
-  have hband := volume_polarBand hεs hab hf hg hfg
-    (fun ρ hρ => ⟨by linarith [(hsub_ang ρ hρ).1, Real.pi_pos],
-      by linarith [(hsub_ang ρ hρ).2, Real.pi_pos]⟩) true
-  simp only [↓reduceIte] at hband
-  have hquad : ∀ c ∈ leftRegion r s θ ε N k,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-    apply polarRegion_quadrant_bound h
-    rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    exact ⟨hρ, lt_trans (hsub_ang ρ hρ).1 h1, lt_of_le_of_lt h2 (hsub_ang ρ hρ).2⟩
-  refine ⟨hband.1, ?_, hquad⟩
-  unfold leftRegion
-  rw [Measure.real, hband.2]
-  have hsub_const : ∀ ρ : ℝ,
-      ρ * ((θ + gridPt N (k + 1) * α - Real.arcsin (r / ρ)) -
-        (θ + gridPt N k * α - Real.arcsin (r / ρ))) = (2 / (N : ℝ) * α) * ρ := by
-    intro ρ
-    have hdiff := gridPt_diff hN k
-    calc ρ * ((θ + gridPt N (k + 1) * α - Real.arcsin (r / ρ)) -
-            (θ + gridPt N k * α - Real.arcsin (r / ρ)))
-        = ρ * ((gridPt N (k + 1) - gridPt N k) * α) := by ring
-      _ = (2 / (N : ℝ) * α) * ρ := by rw [hdiff]; ring
-  simp_rw [hsub_const]
-  have hcoeff_nn : 0 ≤ 2 / (N : ℝ) * α := by positivity [h.arcsin_pos]
-  have hlin :
-      ∫⁻ ρ in Icc (ε * s) ((1 - ε) * s), ENNReal.ofReal ((2 / (N : ℝ) * α) * ρ) =
-        ENNReal.ofReal (∫ ρ in (ε * s)..((1 - ε) * s), (2 / (N : ℝ) * α) * ρ) := by
-    rw [intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc]
-    rw [ofReal_integral_eq_lintegral_ofReal]
-    · exact (continuous_const.mul continuous_id).integrableOn_Icc
-    · exact (ae_restrict_mem measurableSet_Icc).mono fun ρ hρ =>
-        mul_nonneg hcoeff_nn (le_trans hεs.le hρ.1)
-  rw [hlin, ENNReal.toReal_ofReal (intervalIntegral.integral_nonneg hab fun ρ hρ =>
-    mul_nonneg hcoeff_nn (le_trans hεs.le hρ.1))]
-  rw [intervalIntegral.integral_const_mul, integral_id]
-  field_simp [hN'.ne']
-  ring
-
-private lemma rightRegion_meas_and_vol {r s θ ε : ℝ} (h : SmallParams r s θ ε)
-    {N : ℕ} (hN : 0 < N) {k : ℕ} (hk : k < N) :
-    MeasurableSet (rightRegion r s θ ε N k) ∧
-    volume.real (rightRegion r s θ ε N k) =
-      (1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2 ∧
-    ∀ c ∈ rightRegion r s θ ε N k,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-  set α := Real.arcsin (r / s)
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  have hab : ε * s ≤ (1 - ε) * s := by nlinarith [h.hε4, h.hs]
-  have hf : Measurable (fun ρ : ℝ => θ + gridPt N k * α + Real.arcsin (r / ρ)) := by fun_prop
-  have hg : Measurable (fun ρ : ℝ => θ + gridPt N (k + 1) * α + Real.arcsin (r / ρ)) := by fun_prop
-  have hfg : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s),
-      θ + gridPt N k * α + Real.arcsin (r / ρ) ≤ θ + gridPt N (k + 1) * α + Real.arcsin (r / ρ) := by
-    intro ρ _
-    have hdiff := gridPt_diff hN k
-    have : 0 ≤ (gridPt N (k + 1) - gridPt N k) * α := by
-      rw [hdiff]; positivity [h.arcsin_pos]
-    linarith
-  have hsub_ang : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s),
-      0 < θ + gridPt N k * α + Real.arcsin (r / ρ) ∧
-      θ + gridPt N (k + 1) * α + Real.arcsin (r / ρ) < Real.pi / 2 := by
-    intro ρ hρ
-    have hρ_le : r / ρ ≤ r / (ε * s) := div_le_div_of_nonneg_left h.hr.le hεs hρ.1
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) := Real.arcsin_le_arcsin hρ_le
-    have harc_pos : 0 < Real.arcsin (r / ρ) := Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-    have hg1 := gridPt_bounds hN (le_of_lt hk)
-    have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt hk)
-    have hα_le : α ≤ Real.arcsin (r / (ε * s)) := h.arcsin_lt.le
-    constructor
-    · have : -α ≤ gridPt N k * α := by nlinarith [hg1.1, h.arcsin_pos]
-      linarith [h.h_ang, min_le_left θ (Real.pi / 2 - θ)]
-    · have : gridPt N (k + 1) * α ≤ α := by nlinarith [hg2.2, h.arcsin_pos]
-      linarith [h.h_ang, min_le_right θ (Real.pi / 2 - θ)]
-  have hband := volume_polarBand hεs hab hf hg hfg
-    (fun ρ hρ => ⟨by linarith [(hsub_ang ρ hρ).1, Real.pi_pos],
-      by linarith [(hsub_ang ρ hρ).2, Real.pi_pos]⟩) false
-  simp only [Bool.false_eq_true, ↓reduceIte] at hband
-  have hquad : ∀ c ∈ rightRegion r s θ ε N k,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-    apply polarRegion_quadrant_bound h
-    rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    exact ⟨hρ, lt_of_lt_of_le (hsub_ang ρ hρ).1 h1, lt_trans h2 (hsub_ang ρ hρ).2⟩
-  refine ⟨hband.1, ?_, hquad⟩
-  unfold rightRegion
-  rw [Measure.real, hband.2]
-  have hsub_const : ∀ ρ : ℝ,
-      ρ * ((θ + gridPt N (k + 1) * α + Real.arcsin (r / ρ)) -
-        (θ + gridPt N k * α + Real.arcsin (r / ρ))) = (2 / (N : ℝ) * α) * ρ := by
-    intro ρ
-    have hdiff := gridPt_diff hN k
-    calc ρ * ((θ + gridPt N (k + 1) * α + Real.arcsin (r / ρ)) -
-            (θ + gridPt N k * α + Real.arcsin (r / ρ)))
-        = ρ * ((gridPt N (k + 1) - gridPt N k) * α) := by ring
-      _ = (2 / (N : ℝ) * α) * ρ := by rw [hdiff]; ring
-  simp_rw [hsub_const]
-  have hcoeff_nn : 0 ≤ 2 / (N : ℝ) * α := by positivity [h.arcsin_pos]
-  have hlin :
-      ∫⁻ ρ in Icc (ε * s) ((1 - ε) * s), ENNReal.ofReal ((2 / (N : ℝ) * α) * ρ) =
-        ENNReal.ofReal (∫ ρ in (ε * s)..((1 - ε) * s), (2 / (N : ℝ) * α) * ρ) := by
-    rw [intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc]
-    rw [ofReal_integral_eq_lintegral_ofReal]
-    · exact (continuous_const.mul continuous_id).integrableOn_Icc
-    · exact (ae_restrict_mem measurableSet_Icc).mono fun ρ hρ =>
-        mul_nonneg hcoeff_nn (le_trans hεs.le hρ.1)
-  rw [hlin, ENNReal.toReal_ofReal (intervalIntegral.integral_nonneg hab fun ρ hρ =>
-    mul_nonneg hcoeff_nn (le_trans hεs.le hρ.1))]
-  rw [intervalIntegral.integral_const_mul, integral_id]
-  field_simp [hN'.ne']
-  ring
-
-private lemma fullRegion_meas_and_vol {r s θ ε : ℝ} (h : SmallParams r s θ ε) :
-    MeasurableSet (fullRegion r s θ ε) ∧
-    (2 * (1 - 2 * ε) * r * s - (1 - 2 * ε) * Real.arcsin (r / s) * s ^ 2 ≤
-      volume.real (fullRegion r s θ ε)) ∧
-    (volume.real (fullRegion r s θ ε) ≤
-      2 * (1 - 2 * ε) * r * s / Real.sqrt (1 - (r / (ε * s)) ^ 2) -
-        (1 - 2 * ε) * Real.arcsin (r / s) * s ^ 2) ∧
-    ∀ c ∈ fullRegion r s θ ε,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-  set α := Real.arcsin (r / s)
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  have hab : ε * s ≤ (1 - ε) * s := by nlinarith [h.hε4, h.hs]
-  have hf : Measurable (fun ρ : ℝ => θ + α - Real.arcsin (r / ρ)) := by fun_prop
-  have hg : Measurable (fun ρ : ℝ => θ - α + Real.arcsin (r / ρ)) := by fun_prop
-  have hfg : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s),
-      θ + α - Real.arcsin (r / ρ) ≤ θ - α + Real.arcsin (r / ρ) := by
-    intro ρ hρ
-    have hρ_lt : ρ < s := by nlinarith [hρ.2, h.hε0, h.hs]
-    have hdiv : r / s < r / ρ := div_lt_div_of_pos_left h.hr (lt_of_lt_of_le hεs hρ.1) hρ_lt
-    have hrρ_le : r / ρ ≤ 1 := by
-      have := div_le_div_of_nonneg_left h.hr.le hεs hρ.1
-      linarith [h.r_div_εs_lt_half]
-    have harc : α < Real.arcsin (r / ρ) :=
-      Real.arcsin_lt_arcsin (by linarith [div_pos h.hr h.hs]) hdiv hrρ_le
-    linarith
-  have hsub_ang : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s),
-      0 < θ + α - Real.arcsin (r / ρ) ∧ θ - α + Real.arcsin (r / ρ) < Real.pi / 2 := by
-    intro ρ hρ
-    have hρ_le : r / ρ ≤ r / (ε * s) := div_le_div_of_nonneg_left h.hr.le hεs hρ.1
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) := Real.arcsin_le_arcsin hρ_le
-    have hα0 : 0 < α := h.arcsin_pos
-    have hα_lt : α < Real.arcsin (r / (ε * s)) := h.arcsin_lt
-    constructor
-    · linarith [h.h_ang, min_le_left θ (Real.pi / 2 - θ)]
-    · linarith [h.h_ang, min_le_right θ (Real.pi / 2 - θ)]
-  have hband := volume_polarOpenBand hεs hab hf hg hfg
-    (fun ρ hρ => ⟨by linarith [(hsub_ang ρ hρ).1, Real.pi_pos],
-      by linarith [(hsub_ang ρ hρ).2, Real.pi_pos]⟩)
-  have hquad : ∀ c ∈ fullRegion r s θ ε,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil s + 1 : ℕ) ∧ 0 ≤ c 1 ∧ c 1 < (Nat.ceil s + 1 : ℕ) := by
-    apply polarRegion_quadrant_bound h
-    rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    exact ⟨hρ, lt_trans (hsub_ang ρ hρ).1 h1, lt_trans h2 (hsub_ang ρ hρ).2⟩
-  -- Convert lintegral of fullRegion to an intervalIntegral in ℝ
-  let g_full : ℝ → ℝ := fun ρ => ρ * ((θ - α + Real.arcsin (r / ρ)) - (θ + α - Real.arcsin (r / ρ)))
-  have hg_cont : ContinuousOn g_full (Icc (ε * s) ((1 - ε) * s)) := by
-    have hdiv : ContinuousOn (fun ρ : ℝ => r / ρ) (Icc (ε * s) ((1 - ε) * s)) :=
-      continuousOn_const.div continuousOn_id (fun ρ hρ => (lt_of_lt_of_le hεs hρ.1).ne')
-    have harc : ContinuousOn (fun ρ : ℝ => Real.arcsin (r / ρ)) (Icc (ε * s) ((1 - ε) * s)) :=
-      Real.continuous_arcsin.comp_continuousOn hdiv
-    exact continuousOn_id.mul (((continuousOn_const.add harc).sub (continuousOn_const.sub harc)))
-  have hg_nn : ∀ ρ ∈ Icc (ε * s) ((1 - ε) * s), 0 ≤ g_full ρ := by
-    intro ρ hρ
-    exact mul_nonneg (le_trans hεs.le hρ.1) (sub_nonneg.mpr (hfg ρ hρ))
-  have hvol_eq : volume.real (fullRegion r s θ ε) = ∫ ρ in (ε * s)..((1 - ε) * s), g_full ρ := by
-    unfold fullRegion
-    rw [Measure.real, hband.2]
-    have hlin :
-        ∫⁻ ρ in Icc (ε * s) ((1 - ε) * s), ENNReal.ofReal (g_full ρ) =
-          ENNReal.ofReal (∫ ρ in (ε * s)..((1 - ε) * s), g_full ρ) := by
-      rw [intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc,
-        ofReal_integral_eq_lintegral_ofReal hg_cont.integrableOn_Icc
-          ((ae_restrict_mem measurableSet_Icc).mono hg_nn)]
-    rw [hlin, ENNReal.toReal_ofReal (intervalIntegral.integral_nonneg hab hg_nn)]
-  have hint_lin : ∀ c0 : ℝ,
-      ∫ ρ in (ε * s)..((1 - ε) * s), (c0 - 2 * α * ρ) =
-        c0 * (1 - 2 * ε) * s - (1 - 2 * ε) * α * s ^ 2 := by
-    intro c0
-    have hint1 : IntervalIntegrable (fun _ : ℝ => c0) volume (ε * s) ((1 - ε) * s) :=
-      intervalIntegrable_const
-    have hint2 : IntervalIntegrable (fun ρ : ℝ => 2 * α * ρ) volume (ε * s) ((1 - ε) * s) :=
-      (by fun_prop : Continuous (fun ρ : ℝ => 2 * α * ρ)).intervalIntegrable _ _
-    rw [intervalIntegral.integral_sub hint1 hint2, intervalIntegral.integral_const,
-      intervalIntegral.integral_const_mul, integral_id]
-    ring
-  refine ⟨hband.1, ?_, ?_, hquad⟩
-  · rw [hvol_eq]
-    have hlow_eq : ∫ ρ in (ε * s)..((1 - ε) * s), (2 * r - 2 * α * ρ) =
-        2 * (1 - 2 * ε) * r * s - (1 - 2 * ε) * α * s ^ 2 := by
-      rw [hint_lin (2 * r)]; ring
-    rw [← hlow_eq]
-    refine intervalIntegral.integral_mono_on hab
-      ((by fun_prop : Continuous (fun ρ : ℝ => 2 * r - 2 * α * ρ)).intervalIntegrable _ _)
-      (hg_cont.intervalIntegrable_of_Icc hab) ?_
-    intro ρ hρ
-    have hρ_pos : 0 < ρ := lt_of_lt_of_le hεs hρ.1
-    have hrρ_le : r / ρ ≤ 1 := by
-      have := div_le_div_of_nonneg_left h.hr.le hεs hρ.1
-      linarith [h.r_div_εs_lt_half]
-    have harc : r / ρ ≤ Real.arcsin (r / ρ) :=
-      le_arcsin_of_nonneg (div_nonneg h.hr.le hρ_pos.le) hrρ_le
-    have hmul : r ≤ ρ * Real.arcsin (r / ρ) := by
-      have := mul_le_mul_of_nonneg_left harc hρ_pos.le
-      rwa [mul_div_cancel₀ _ hρ_pos.ne'] at this
-    have hg_eq : g_full ρ = 2 * (ρ * Real.arcsin (r / ρ)) - 2 * α * ρ := by
-      dsimp [g_full]; ring
-    linarith
-  · rw [hvol_eq]
-    set C := Real.sqrt (1 - (r / (ε * s)) ^ 2)
-    have hC_pos : 0 < C := by
-      apply Real.sqrt_pos.mpr
-      have h1 := h.r_div_εs_lt_half
-      have h0 : 0 ≤ r / (ε * s) := div_nonneg h.hr.le hεs.le
-      nlinarith
-    have hhi_eq : ∫ ρ in (ε * s)..((1 - ε) * s), (2 * r / C - 2 * α * ρ) =
-        2 * (1 - 2 * ε) * r * s / C - (1 - 2 * ε) * α * s ^ 2 := by
-      rw [hint_lin (2 * r / C)]; field_simp [hC_pos.ne']
-    rw [← hhi_eq]
-    refine intervalIntegral.integral_mono_on hab
-      (hg_cont.intervalIntegrable_of_Icc hab)
-      ((by fun_prop : Continuous (fun ρ : ℝ => 2 * r / C - 2 * α * ρ)).intervalIntegrable _ _) ?_
-    intro ρ hρ
-    have hρ_pos : 0 < ρ := lt_of_lt_of_le hεs hρ.1
-    have hrρ_le : r / ρ ≤ r / (ε * s) := div_le_div_of_nonneg_left h.hr.le hεs hρ.1
-    have hrρ_lt : r / ρ < 1 := by linarith [h.r_div_εs_lt_half]
-    have harc : Real.arcsin (r / ρ) ≤ (r / ρ) / Real.sqrt (1 - (r / ρ) ^ 2) :=
-      arcsin_le_div_sqrt (div_nonneg h.hr.le hρ_pos.le) hrρ_lt
-    have hsq_le : C ≤ Real.sqrt (1 - (r / ρ) ^ 2) := by
-      apply Real.sqrt_le_sqrt
-      have hpow : (r / ρ) ^ 2 ≤ (r / (ε * s)) ^ 2 :=
-        pow_le_pow_left₀ (div_nonneg h.hr.le hρ_pos.le) hrρ_le 2
-      linarith
-    have harc_C : Real.arcsin (r / ρ) ≤ (r / ρ) / C :=
-      harc.trans (div_le_div_of_nonneg_left (div_nonneg h.hr.le hρ_pos.le) hC_pos hsq_le)
-    have hmul : ρ * Real.arcsin (r / ρ) ≤ r / C := by
-      have := mul_le_mul_of_nonneg_left harc_C hρ_pos.le
-      calc ρ * Real.arcsin (r / ρ) ≤ ρ * ((r / ρ) / C) := this
-        _ = (ρ * (r / ρ)) / C := by ring
-        _ = r / C := by rw [mul_div_cancel₀ _ hρ_pos.ne']
-    have hg_eq : g_full ρ = 2 * (ρ * Real.arcsin (r / ρ)) - 2 * α * ρ := by
-      dsimp [g_full]; ring
-    have h2div : 2 * (r / C) = 2 * r / C := by ring
-    linarith
-
-/-! #### Polar disjointness and quadrant polar decomposition -/
-
-private lemma polarRegion_disjoint {S₁ S₂ : Set (ℝ × ℝ)}
-    (h1 : S₁ ⊆ polarCoord.target) (h2 : S₂ ⊆ polarCoord.target)
-    (hdisj : Disjoint S₁ S₂) :
-    Disjoint (polarRegion S₁) (polarRegion S₂) := by
+private theorem disjoint_strip_iff {S : Set Coord} {l u h a : ℝ} :
+    Disjoint S (strip l u h a) ↔ ∀ z ∈ S, z.1 ∈ Ioo l u → h ≤ |z.2 - a*z.1| := by
   rw [Set.disjoint_left]
-  rintro c ⟨q₁, ⟨p₁, hp₁, rfl⟩, rfl⟩ ⟨q₂, ⟨p₂, hp₂, rfl⟩, hEq⟩
-  have hq : polarCoord.symm p₁ = polarCoord.symm p₂ := by
-    have h0 := congrArg (fun v : Plane => v 0) hEq
-    have h1' := congrArg (fun v : Plane => v 1) hEq
-    exact Prod.ext h0.symm h1'.symm
-  have hp : p₁ = p₂ := polarCoord.symm.injOn (h1 hp₁) (h2 hp₂) hq
-  exact Set.disjoint_left.mp hdisj hp₁ (hp ▸ hp₂)
+  constructor
+  · intro hh z hz hx
+    apply le_of_not_gt
+    intro hy
+    rw [abs_lt] at hy
+    exact hh hz ⟨hx, ⟨by linarith [hy.1], by linarith [hy.2]⟩⟩
+  · rintro hh z hz ⟨hx,hy⟩
+    have hy' : |z.2 - a*z.1| < h := by
+      rw [abs_lt]
+      exact ⟨by linarith [hy.1], by linarith [hy.2]⟩
+    exact (not_lt_of_ge (hh z hz hx)) hy'
 
-private lemma exists_polar_of_quadrant {c : Plane} (h0 : 0 ≤ c 0) (h1 : 0 ≤ c 1) (hne : 0 < ‖c‖) :
-    ∃ φ ∈ Icc (0 : ℝ) (Real.pi / 2), c = !₂[‖c‖ * Real.cos φ, ‖c‖ * Real.sin φ] := by
-  let φ := Real.arcsin (c 1 / ‖c‖)
-  have hle1 : c 1 / ‖c‖ ≤ 1 := by
-    rw [div_le_one hne]
-    have hsq := plane_norm_sq c
-    nlinarith [sq_nonneg (c 0)]
-  have hnn : 0 ≤ c 1 / ‖c‖ := div_nonneg h1 hne.le
-  have hφ0 : 0 ≤ φ := Real.arcsin_nonneg.mpr hnn
-  have hφ1 : φ ≤ Real.pi / 2 := Real.arcsin_le_pi_div_two _
-  have hsin : Real.sin φ = c 1 / ‖c‖ := Real.sin_arcsin (by linarith) hle1
-  have hcos : Real.cos φ = c 0 / ‖c‖ := by
-    have hcos_nn : 0 ≤ Real.cos φ := Real.cos_arcsin_nonneg _
-    have hsq : Real.cos φ ^ 2 = (c 0 / ‖c‖) ^ 2 := by
-      have hsc := Real.sin_sq_add_cos_sq φ
-      rw [hsin, div_pow] at hsc
-      rw [div_pow]
-      field_simp [hne.ne'] at hsc ⊢
-      linarith [plane_norm_sq c]
-    nlinarith [div_nonneg h0 hne.le]
-  refine ⟨φ, ⟨hφ0, hφ1⟩, ?_⟩
-  ext j
-  fin_cases j
-  · simp only [hcos]
-    exact (mul_div_cancel₀ _ hne.ne').symm
-  · simp only [hsin]
-    exact (mul_div_cancel₀ _ hne.ne').symm
-
-private lemma polar_mem_polarRegion {S : Set (ℝ × ℝ)} {ρ φ : ℝ} (h : (ρ, φ) ∈ S) :
-    (!₂[ρ * Real.cos φ, ρ * Real.sin φ] : Plane) ∈ polarRegion S :=
-  ⟨polarCoord.symm (ρ, φ), ⟨(ρ, φ), h, rfl⟩, rfl⟩
-
-/-! #### End-cap error region via rotated rectangles -/
-
-private noncomputable def rotPlane (θ : ℝ) : Plane ≃ₗᵢ[ℝ] Plane where
-  toFun c := !₂[c 0 * Real.cos θ + c 1 * Real.sin θ, -c 0 * Real.sin θ + c 1 * Real.cos θ]
-  invFun c := !₂[c 0 * Real.cos θ - c 1 * Real.sin θ, c 0 * Real.sin θ + c 1 * Real.cos θ]
-  map_add' x y := by ext j; fin_cases j <;> simp <;> ring
-  map_smul' a x := by ext j; fin_cases j <;> simp <;> ring
-  left_inv c := by
-    ext j; fin_cases j <;>
-      simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    · linear_combination c 0 * Real.sin_sq_add_cos_sq θ
-    · linear_combination c 1 * Real.sin_sq_add_cos_sq θ
-  right_inv c := by
-    ext j; fin_cases j <;>
-      simp only [Fin.zero_eta, Fin.mk_one, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    · linear_combination c 0 * Real.sin_sq_add_cos_sq θ
-    · linear_combination c 1 * Real.sin_sq_add_cos_sq θ
-  norm_map' c := by
-    have hsq : ‖(!₂[c 0 * Real.cos θ + c 1 * Real.sin θ,
-        -c 0 * Real.sin θ + c 1 * Real.cos θ] : Plane)‖ ^ 2 = ‖c‖ ^ 2 := by
-      rw [plane_norm_sq, plane_norm_sq]
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-      linear_combination (c 0 ^ 2 + c 1 ^ 2) * Real.sin_sq_add_cos_sq θ
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-
-private noncomputable def rotRect (θ a b w : ℝ) : Set Plane :=
-  (rotPlane θ) ⁻¹' {q : Plane | a ≤ q 0 ∧ q 0 ≤ b ∧ -w ≤ q 1 ∧ q 1 ≤ w}
-
-private lemma rotRect_meas_and_vol (θ a b w : ℝ) (hab : a ≤ b) (hw : 0 ≤ w) :
-    MeasurableSet (rotRect θ a b w) ∧
-    volume.real (rotRect θ a b w) = (b - a) * (2 * w) := by
-  let B0 : Set Plane := (fun q : Plane => (q 0, q 1)) ⁻¹' (Icc a b ×ˢ Icc (-w) w)
-  have hB0_eq : {q : Plane | a ≤ q 0 ∧ q 0 ≤ b ∧ -w ≤ q 1 ∧ q 1 ≤ w} = B0 := by
-    ext q; simp only [B0, mem_preimage, mem_prod, mem_Icc, mem_ofPred_eq]; tauto
-  have hB0_meas : MeasurableSet B0 :=
-    (measurableSet_Icc.prod measurableSet_Icc).preimage planeToProd_measurePreserving.measurable
-  have hmp : MeasurePreserving (rotPlane θ) volume volume :=
-    (rotPlane θ).measurePreserving
-  refine ⟨?_, ?_⟩
-  · unfold rotRect; rw [hB0_eq]
-    exact hB0_meas.preimage hmp.measurable
-  · unfold rotRect; rw [hB0_eq, Measure.real, hmp.measure_preimage hB0_meas.nullMeasurableSet,
-      planeToProd_measurePreserving.measure_preimage (measurableSet_Icc.prod measurableSet_Icc).nullMeasurableSet,
-      Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc,
-      ← ENNReal.ofReal_mul (sub_nonneg.mpr hab), ENNReal.toReal_ofReal (by nlinarith)]
-    ring
-
-private def quadBox (M : ℕ) : Set Plane :=
-  {c : Plane | 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ)}
-
-private lemma quadBox_measurableSet (M : ℕ) : MeasurableSet (quadBox M) := by
-  have : quadBox M = (fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) := by
-    ext p; simp [quadBox, mem_Ico, and_assoc]
-  rw [this]
-  exact (measurableSet_Ico.prod measurableSet_Ico).preimage planeToProd_measurePreserving.measurable
-
-private noncomputable def errRegion (r s θ ε : ℝ) : Set Plane :=
-  (rotRect θ (-2 * r) (ε * s + 2 * r) (2 * r) ∪
-    rotRect θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r)) ∩
-    quadBox (Nat.ceil (s + 4 * r) + 1)
-
-private lemma errRegion_props {r s θ ε : ℝ} (h : SmallParams r s θ ε) :
-    MeasurableSet (errRegion r s θ ε) ∧
-    volume.real (errRegion r s θ ε) ≤ 8 * ε * r * s + 32 * r ^ 2 ∧
-    (∀ c ∈ errRegion r s θ ε,
-      0 ≤ c 0 ∧ c 0 < (Nat.ceil (s + 4 * r) + 1 : ℕ) ∧
-      0 ≤ c 1 ∧ c 1 < (Nat.ceil (s + 4 * r) + 1 : ℕ)) ∧
-    (∀ c : Plane, 0 ≤ c 0 → 0 ≤ c 1 → (‖c‖ < ε * s ∨ (1 - ε) * s < ‖c‖) →
-      (∃ u ∈ Icc (-1 : ℝ) 1, ∃ q ∈ segment ℝ (0 : Plane) (frontPt r s θ u), dist q c < r) →
-      c ∈ errRegion r s θ ε) := by
-  have hR1 := rotRect_meas_and_vol θ (-2 * r) (ε * s + 2 * r) (2 * r)
-    (by nlinarith [h.hr, h.hε0, h.hs]) (by linarith [h.hr])
-  have hR2 := rotRect_meas_and_vol θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r)
-    (by nlinarith [h.hr, h.hε0, h.hs]) (by linarith [h.hr])
-  refine ⟨(hR1.1.union hR2.1).inter (quadBox_measurableSet _), ?_, fun c hc => hc.2, ?_⟩
-  · have hfin1 : volume (rotRect θ (-2 * r) (ε * s + 2 * r) (2 * r)) ≠ ⊤ := by
-      have hmp := (rotPlane θ).measurePreserving
-      let B0 : Set Plane := (fun q : Plane => (q 0, q 1)) ⁻¹' (Icc (-2 * r) (ε * s + 2 * r) ×ˢ Icc (-(2 * r)) (2 * r))
-      have hEq : rotRect θ (-2 * r) (ε * s + 2 * r) (2 * r) = (rotPlane θ) ⁻¹' B0 := by
-        ext c; simp only [rotRect, B0, mem_preimage, mem_prod, mem_Icc, mem_ofPred_eq]; tauto
-      rw [hEq, hmp.measure_preimage ((measurableSet_Icc.prod measurableSet_Icc).preimage
-        planeToProd_measurePreserving.measurable).nullMeasurableSet,
-        planeToProd_measurePreserving.measure_preimage (measurableSet_Icc.prod measurableSet_Icc).nullMeasurableSet,
-        Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    have hfin2 : volume (rotRect θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r)) ≠ ⊤ := by
-      have hmp := (rotPlane θ).measurePreserving
-      let B0 : Set Plane := (fun q : Plane => (q 0, q 1)) ⁻¹' (Icc ((1 - ε) * s - 2 * r) (s + 2 * r) ×ˢ Icc (-(2 * r)) (2 * r))
-      have hEq : rotRect θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r) = (rotPlane θ) ⁻¹' B0 := by
-        ext c; simp only [rotRect, B0, mem_preimage, mem_prod, mem_Icc, mem_ofPred_eq]; tauto
-      rw [hEq, hmp.measure_preimage ((measurableSet_Icc.prod measurableSet_Icc).preimage
-        planeToProd_measurePreserving.measurable).nullMeasurableSet,
-        planeToProd_measurePreserving.measure_preimage (measurableSet_Icc.prod measurableSet_Icc).nullMeasurableSet,
-        Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Icc, Real.volume_Icc]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    have hfinU : volume (rotRect θ (-2 * r) (ε * s + 2 * r) (2 * r) ∪
-        rotRect θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r)) ≠ ⊤ :=
-      ne_top_of_le_ne_top (ENNReal.add_ne_top.mpr ⟨hfin1, hfin2⟩) (measure_union_le _ _)
-    calc volume.real (errRegion r s θ ε)
-        ≤ volume.real (rotRect θ (-2 * r) (ε * s + 2 * r) (2 * r) ∪
-            rotRect θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r)) :=
-          measureReal_mono Set.inter_subset_left hfinU
-      _ ≤ volume.real (rotRect θ (-2 * r) (ε * s + 2 * r) (2 * r)) +
-            volume.real (rotRect θ ((1 - ε) * s - 2 * r) (s + 2 * r) (2 * r)) :=
-          measureReal_union_le _ _
-      _ = 8 * ε * r * s + 32 * r ^ 2 := by rw [hR1.2, hR2.2]; ring
-  · rintro c hc0 hc1 hrad_out ⟨u, hu, q, hq, hdist⟩
-    obtain ⟨τ, rfl⟩ := mem_segment_zero_iff.mp hq
-    have hfb := frontRad_bounds h hu
-    set α := Real.arcsin (r / s)
-    set ρ₀ := frontRad r s u
-    have hρ₀_nn : 0 ≤ ρ₀ := by
-      have := h.h_ratio; have := h.hε4; have := h.hs; have := hfb.1; nlinarith
-    have hrot_front : rotPlane θ (frontPt r s θ u) = !₂[ρ₀ * Real.cos (u * α), ρ₀ * Real.sin (u * α)] := by
-      ext j
-      fin_cases j
-      · change ρ₀ * Real.cos (θ + u * α) * Real.cos θ + ρ₀ * Real.sin (θ + u * α) * Real.sin θ =
-          ρ₀ * Real.cos (u * α)
-        rw [Real.cos_add, Real.sin_add]
-        linear_combination ρ₀ * Real.cos (u * α) * Real.sin_sq_add_cos_sq θ
-      · change -(ρ₀ * Real.cos (θ + u * α)) * Real.sin θ + ρ₀ * Real.sin (θ + u * α) * Real.cos θ =
-          ρ₀ * Real.sin (u * α)
-        rw [Real.cos_add, Real.sin_add]
-        linear_combination ρ₀ * Real.sin (u * α) * Real.sin_sq_add_cos_sq θ
-    have hrot_q : rotPlane θ ((τ : ℝ) • frontPt r s θ u) =
-        !₂[(τ : ℝ) * (ρ₀ * Real.cos (u * α)), (τ : ℝ) * (ρ₀ * Real.sin (u * α))] := by
-      rw [map_smul, hrot_front]
-      ext j; fin_cases j <;> simp
-    have hdist_rot : dist (rotPlane θ ((τ : ℝ) • frontPt r s θ u)) (rotPlane θ c) < r := by
-      rwa [(rotPlane θ).dist_map]
-    have hcoord_diff :
-        |(rotPlane θ c) 0 - (τ : ℝ) * (ρ₀ * Real.cos (u * α))| < r ∧
-        |(rotPlane θ c) 1 - (τ : ℝ) * (ρ₀ * Real.sin (u * α))| < r := by
-      have hsq := plane_dist_sq (rotPlane θ ((τ : ℝ) • frontPt r s θ u)) (rotPlane θ c)
-      have hlt2 : dist (rotPlane θ ((τ : ℝ) • frontPt r s θ u)) (rotPlane θ c) ^ 2 < r ^ 2 :=
-        pow_lt_pow_left₀ hdist_rot dist_nonneg (by norm_num)
-      rw [hsq, hrot_q] at hlt2
-      simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] at hlt2
-      constructor
-      · have h1 : ((rotPlane θ c) 0 - (τ : ℝ) * (ρ₀ * Real.cos (u * α))) ^ 2 < r ^ 2 := by
-          nlinarith [sq_nonneg ((τ : ℝ) * (ρ₀ * Real.sin (u * α)) - (rotPlane θ c) 1)]
-        rw [← sq_abs] at h1
-        nlinarith [abs_nonneg ((rotPlane θ c) 0 - (τ : ℝ) * (ρ₀ * Real.cos (u * α))), h.hr]
-      · have h1 : ((rotPlane θ c) 1 - (τ : ℝ) * (ρ₀ * Real.sin (u * α))) ^ 2 < r ^ 2 := by
-          nlinarith [sq_nonneg ((τ : ℝ) * (ρ₀ * Real.cos (u * α)) - (rotPlane θ c) 0)]
-        rw [← sq_abs] at h1
-        nlinarith [abs_nonneg ((rotPlane θ c) 1 - (τ : ℝ) * (ρ₀ * Real.sin (u * α))), h.hr]
-    have hq0_bounds : 0 ≤ (τ : ℝ) * (ρ₀ * Real.cos (u * α)) ∧ (τ : ℝ) * (ρ₀ * Real.cos (u * α)) ≤ s := by
-      have hα_pos : 0 < α := h.arcsin_pos
-      have hα_lt : α < Real.pi / 2 := Real.arcsin_lt_pi_div_two.mpr (by linarith [h.r_div_s_lt_r_div_εs, h.r_div_εs_lt_half])
-      have hcos_nn : 0 ≤ Real.cos (u * α) := by
-        have habs_u : |u| ≤ 1 := abs_le.mpr hu
-        have : |u * α| ≤ α := by
-          rw [abs_mul, abs_of_pos hα_pos]
-          nlinarith only [habs_u, hα_pos]
-        exact Real.cos_nonneg_of_mem_Icc ⟨by linarith only [(abs_le.mp this).1, hα_lt], by linarith only [(abs_le.mp this).2, hα_lt]⟩
-      have hρle : ρ₀ ≤ s * Real.cos (u * α) := hfb.2.1
-      have hρs : ρ₀ ≤ s := by
-        have : s * Real.cos (u * α) ≤ s * 1 := mul_le_mul_of_nonneg_left (Real.cos_le_one _) h.hs.le
-        linarith only [hρle, this]
-      constructor
-      · exact mul_nonneg τ.2.1 (mul_nonneg hρ₀_nn hcos_nn)
-      · have h1 : ρ₀ * Real.cos (u * α) ≤ s := by
-          calc ρ₀ * Real.cos (u * α) ≤ ρ₀ * 1 := mul_le_mul_of_nonneg_left (Real.cos_le_one _) hρ₀_nn
-            _ ≤ s := by linarith only [hρs]
-        nlinarith only [τ.2.1, τ.2.2, h1, mul_nonneg hρ₀_nn hcos_nn]
-    have hq1_bound : |(τ : ℝ) * (ρ₀ * Real.sin (u * α))| ≤ r := by
-      have hρle : ρ₀ ≤ s * Real.cos (u * α) := hfb.2.1
-      have hρs : ρ₀ ≤ s := by
-        have : s * Real.cos (u * α) ≤ s * 1 := mul_le_mul_of_nonneg_left (Real.cos_le_one _) h.hs.le
-        linarith only [hρle, this]
-      have hsin_sq : (ρ₀ * Real.sin (u * α)) ^ 2 ≤ r ^ 2 := by
-        have h1 : ρ₀ ^ 2 ≤ s ^ 2 := pow_le_pow_left₀ hρ₀_nn hρs 2
-        calc (ρ₀ * Real.sin (u * α)) ^ 2 = ρ₀ ^ 2 * Real.sin (u * α) ^ 2 := mul_pow _ _ 2
-          _ ≤ s ^ 2 * Real.sin (u * α) ^ 2 := mul_le_mul_of_nonneg_right h1 (sq_nonneg _)
-          _ ≤ r ^ 2 := hfb.2.2
-      have h1 : |ρ₀ * Real.sin (u * α)| ≤ r := by
-        rw [← sq_abs] at hsin_sq
-        nlinarith only [hsin_sq, abs_nonneg (ρ₀ * Real.sin (u * α)), h.hr]
-      rw [abs_mul, abs_of_nonneg τ.2.1]
-      nlinarith only [τ.2.1, τ.2.2, h1, abs_nonneg (ρ₀ * Real.sin (u * α))]
-    have hc_rot0 : -r ≤ (rotPlane θ c) 0 ∧ (rotPlane θ c) 0 ≤ s + r := by
-      have h1 := abs_lt.mp hcoord_diff.1
-      constructor <;> linarith only [h1.1, h1.2, hq0_bounds.1, hq0_bounds.2]
-    have hc_rot1 : |(rotPlane θ c) 1| ≤ 2 * r := by
-      have h1 := abs_lt.mp hcoord_diff.2
-      have h2 := abs_le.mp hq1_bound
-      rw [abs_le]; constructor <;> linarith only [h1.1, h1.2, h2.1, h2.2]
-    have hnorm_c : ‖c‖ = ‖rotPlane θ c‖ := ((rotPlane θ).norm_map c).symm
-    have hc_norm_le : ‖c‖ ≤ s + 3 * r := by
-      rw [hnorm_c]
-      have hsq := plane_norm_sq (rotPlane θ c)
-      have h0abs : |(rotPlane θ c) 0| ≤ s + r := by
-        rw [abs_le]; constructor <;> linarith only [hc_rot0.1, hc_rot0.2, h.hs, h.hr]
-      have hsq0 : ((rotPlane θ c) 0) ^ 2 ≤ (s + r) ^ 2 := by
-        rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) h0abs 2
-      have hsq1 : ((rotPlane θ c) 1) ^ 2 ≤ (2 * r) ^ 2 := by
-        rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hc_rot1 2
-      nlinarith only [hsq, hsq0, hsq1, norm_nonneg (rotPlane θ c), h.hs, h.hr]
-    have hbox : c ∈ quadBox (Nat.ceil (s + 4 * r) + 1) := by
-      refine ⟨hc0, ?_, hc1, ?_⟩
-      · have hc0_le : c 0 ≤ ‖c‖ := by
-          have := plane_norm_sq c; nlinarith only [this, sq_nonneg (c 1), norm_nonneg c]
-        have hceil : s + 4 * r ≤ (Nat.ceil (s + 4 * r) : ℝ) := Nat.le_ceil _
-        push_cast; linarith only [hc0_le, hc_norm_le, hceil, h.hr]
-      · have hc1_le : c 1 ≤ ‖c‖ := by
-          have := plane_norm_sq c; nlinarith only [this, sq_nonneg (c 0), norm_nonneg c]
-        have hceil : s + 4 * r ≤ (Nat.ceil (s + 4 * r) : ℝ) := Nat.le_ceil _
-        push_cast; linarith only [hc1_le, hc_norm_le, hceil, h.hr]
-    refine ⟨?_, hbox⟩
-    rcases hrad_out with hlt | hgt
-    · left
-      have h0le : (rotPlane θ c) 0 ≤ ‖c‖ := by
-        rw [hnorm_c]
-        have := plane_norm_sq (rotPlane θ c)
-        nlinarith only [this, sq_nonneg ((rotPlane θ c) 1), norm_nonneg (rotPlane θ c)]
-      exact ⟨by linarith only [hc_rot0.1, h.hr], by linarith only [h0le, hlt, h.hr],
-        (abs_le.mp hc_rot1).1, (abs_le.mp hc_rot1).2⟩
-    · right
-      have h0ge : ‖c‖ - 2 * r ≤ (rotPlane θ c) 0 := by
-        rw [hnorm_c]
-        have hsq := plane_norm_sq (rotPlane θ c)
-        have h1sq : ((rotPlane θ c) 1) ^ 2 ≤ (2 * r) ^ 2 := by
-          rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hc_rot1 2
-        have hnn : 0 ≤ ‖rotPlane θ c‖ - 2 * r := by
-          rw [← hnorm_c]; nlinarith only [hgt, h.h_ratio, h.hε4, h.hs]
-        have h0abs : ‖rotPlane θ c‖ - 2 * r ≤ |(rotPlane θ c) 0| := by
-          by_contra hbad
-          push Not at hbad
-          have hlt2 : ((rotPlane θ c) 0) ^ 2 < (‖rotPlane θ c‖ - 2 * r) ^ 2 := by
-            rw [← sq_abs]
-            exact pow_lt_pow_left₀ hbad (abs_nonneg _) (by norm_num)
-          nlinarith only [hsq, h1sq, hlt2, hnn, h.hr]
-        rcases le_total 0 ((rotPlane θ c) 0) with hnn0 | hnp
-        · rwa [abs_of_nonneg hnn0] at h0abs
-        · have habs_le : |(rotPlane θ c) 0| ≤ r := by
-            rw [abs_of_nonpos hnp]; linarith only [hc_rot0.1]
-          have hle3 : ‖c‖ ≤ 3 * r := by rw [hnorm_c]; linarith only [h0abs, habs_le]
-          nlinarith only [hle3, hgt, h.h_ratio, h.hε4, h.hs]
-      exact ⟨by linarith only [h0ge, hgt], by linarith only [hc_rot0.2, h.hr],
-        (abs_le.mp hc_rot1).1, (abs_le.mp hc_rot1).2⟩
-
-/-! ### Section 4: Disjoint event bounds and pointwise limit at each angle `θ` -/
-
-private lemma lower_bound_visProb {d : ℝ≥0} {r s θ ε : ℝ} (h : SmallParams r s θ ε)
-    {N : ℕ} (hN : 0 < N) :
-    (1 + (N : ℝ) * (1 - Real.exp (-(d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2)))) *
-        Real.exp (-(d : ℝ) * (volume.real (fullRegion r s θ ε) +
-          (1 - 2 * ε) * Real.arcsin (r / s) * s ^ 2)) -
-      ((d : ℝ) * (8 * ε * r * s + 32 * r ^ 2)) ≤
-      (orchardLaw d).real (VisEvent r s θ) := by
-  classical
-  let A := fullRegion r s θ ε
-  let L : Fin N → Set Plane := fun k => leftRegion r s θ ε N k.1
-  let R : Fin N → Set Plane := fun k => rightRegion r s θ ε N k.1
-  let Err := errRegion r s θ ε
-  let M : ℕ := Nat.ceil s + 1
-  have hA := fullRegion_meas_and_vol h
-  have hL : ∀ k : Fin N, MeasurableSet (L k) ∧
-      volume.real (L k) = (1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2 ∧
-      ∀ c ∈ L k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) :=
-    fun k => leftRegion_meas_and_vol h hN k.2
-  have hR : ∀ k : Fin N, MeasurableSet (R k) ∧
-      volume.real (R k) = (1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2 ∧
-      ∀ c ∈ R k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) :=
-    fun k => rightRegion_meas_and_vol h hN k.2
-  have hErr := errRegion_props h
-  set α := Real.arcsin (r / s)
-  set vbin : ℝ := (1 - 2 * ε) / (N : ℝ) * α * s ^ 2
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  -- Underlying polar parameter sets are in polarCoord.target and pairwise disjoint
-  let SA : Set (ℝ × ℝ) := {p | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + α - Real.arcsin (r / p.1) < p.2 ∧ p.2 < θ - α + Real.arcsin (r / p.1)}
-  let SL : Fin N → Set (ℝ × ℝ) := fun k => {p | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + gridPt N k.1 * α - Real.arcsin (r / p.1) < p.2 ∧
-    p.2 ≤ θ + gridPt N (k.1 + 1) * α - Real.arcsin (r / p.1)}
-  let SR : Fin N → Set (ℝ × ℝ) := fun k => {p | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + gridPt N k.1 * α + Real.arcsin (r / p.1) ≤ p.2 ∧
-    p.2 < θ + gridPt N (k.1 + 1) * α + Real.arcsin (r / p.1)}
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  have hsubA : SA ⊆ polarCoord.target := by
-    rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    rw [polarCoord_target]
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-      Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-    have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-    refine ⟨lt_of_lt_of_le hεs hρ.1, ?_, ?_⟩
-    · linarith [min_le_left θ (Real.pi / 2 - θ), Real.pi_pos]
-    · linarith [min_le_right θ (Real.pi / 2 - θ), Real.pi_pos]
-  have hsubL : ∀ k : Fin N, SL k ⊆ polarCoord.target := by
-    intro k; rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    rw [polarCoord_target]
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-      Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-    have harc0 : 0 < Real.arcsin (r / ρ) :=
-      Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-    have hg1 := gridPt_bounds hN (le_of_lt k.2)
-    have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-    have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-    refine ⟨lt_of_lt_of_le hεs hρ.1, ?_, ?_⟩
-    · have : -α ≤ gridPt N k.1 * α := by nlinarith [hg1.1]
-      linarith [min_le_left θ (Real.pi / 2 - θ), Real.pi_pos]
-    · have : gridPt N (k.1 + 1) * α ≤ α := by nlinarith [hg2.2]
-      linarith [min_le_right θ (Real.pi / 2 - θ), Real.pi_pos, harc0]
-  have hsubR : ∀ k : Fin N, SR k ⊆ polarCoord.target := by
-    intro k; rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩
-    rw [polarCoord_target]
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-      Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-    have hg1 := gridPt_bounds hN (le_of_lt k.2)
-    have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-    have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-    refine ⟨lt_of_lt_of_le hεs hρ.1, ?_, ?_⟩
-    · have : -α ≤ gridPt N k.1 * α := by nlinarith [hg1.1]
-      have harc0 : 0 < Real.arcsin (r / ρ) := Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-      linarith [min_le_left θ (Real.pi / 2 - θ), Real.pi_pos]
-    · have : gridPt N (k.1 + 1) * α ≤ α := by nlinarith [hg2.2]
-      linarith [min_le_right θ (Real.pi / 2 - θ), Real.pi_pos]
-  have hdisj_AL : ∀ k : Fin N, Disjoint A (L k) := fun k =>
-    polarRegion_disjoint hsubA (hsubL k) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, hA1, _⟩ ⟨_, _, hL2⟩
-      have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-      have : gridPt N (k.1 + 1) * α ≤ α := by nlinarith [hg2.2, h.arcsin_pos]
-      linarith)
-  have hdisj_AR : ∀ k : Fin N, Disjoint A (R k) := fun k =>
-    polarRegion_disjoint hsubA (hsubR k) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, _, hA2⟩ ⟨_, hR1, _⟩
-      have hg1 := gridPt_bounds hN (le_of_lt k.2)
-      have : -α ≤ gridPt N k.1 * α := by nlinarith [hg1.1, h.arcsin_pos]
-      linarith)
-  have hdisj_LR : ∀ k₁ k₂ : Fin N, Disjoint (L k₁) (R k₂) := fun k₁ k₂ =>
-    polarRegion_disjoint (hsubL k₁) (hsubR k₂) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨hρ, _, hL2⟩ ⟨_, hR1, _⟩
-      have hρ_lt : ρ < s := by nlinarith [hρ.2, h.hε0, h.hs]
-      have harc : α < Real.arcsin (r / ρ) :=
-        Real.arcsin_lt_arcsin (by linarith [div_pos h.hr h.hs])
-          (div_lt_div_of_pos_left h.hr (lt_of_lt_of_le hεs hρ.1) hρ_lt)
-          (by linarith [div_le_div_of_nonneg_left h.hr.le hεs hρ.1, h.r_div_εs_lt_half])
-      have hg1 := gridPt_bounds hN (Nat.succ_le_of_lt k₁.2)
-      have hg2 := gridPt_bounds hN (le_of_lt k₂.2)
-      have h1 : gridPt N (k₁.1 + 1) * α ≤ α := by nlinarith [hg1.2, h.arcsin_pos]
-      have h2 : -α ≤ gridPt N k₂.1 * α := by nlinarith [hg2.1, h.arcsin_pos]
-      linarith)
-  have hdisj_LL : ∀ k₁ k₂ : Fin N, k₁ ≠ k₂ → Disjoint (L k₁) (L k₂) := fun k₁ k₂ hne =>
-    polarRegion_disjoint (hsubL k₁) (hsubL k₂) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, h1a, h1b⟩ ⟨_, h2a, h2b⟩
-      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle : gridPt N (k₁.1 + 1) ≤ gridPt N k₂.1 := by
-          unfold gridPt
-          have : ((k₁.1 + 1 : ℕ) : ℝ) ≤ (k₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-          have hdiv : 2 * ((k₁.1 + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 2 * (k₂.1 : ℝ) / (N : ℝ) :=
-            div_le_div_of_nonneg_right (by linarith) hN'.le
-          linarith
-        have : gridPt N (k₁.1 + 1) * α ≤ gridPt N k₂.1 * α :=
-          mul_le_mul_of_nonneg_right hle h.arcsin_pos.le
+theorem mesh_sandwich (d : ℝ≥0) {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (hθ : θ ∈ Ioo 0 (Real.pi / 2)) (n : ℕ) (hn : 17 ≤ n) {ε : ℝ}
+    (he : ε = (8 : ℝ) / (n : ℝ)) (hε : 0 < ε) (hε' : ε < 1 / 2)
+    (hk : r^2/s < ε/8)
+    (hsmall : 3*r^2/s ≤ min (ε*Real.cos θ) (ε*Real.sin θ)) :
+    gridProb d s ε (1+ε) (1-ε) n - 24*d*s*ε ≤
+        (insertedProbability d r (vec (world r s θ (1,0)))).toReal ∧
+    (insertedProbability d r (vec (world r s θ (1,0)))).toReal ≤
+        gridProb d s ε (1-ε/2) (1+ε/4) n := by
+  have : IsProbabilityMeasure (orchardLaw d) := orchard_isProbability d
+  have hn' : 0 < n := by omega
+  have hk' : 0 < r^2/s := by positivity
+  have hl := grid_probability d hr hs hθ hε hε' hsmall
+    (h := 1+ε) (A := 1-ε) (by linarith) (by linarith) (by linarith) (by linarith)
+    (by nlinarith [sq_nonneg ε]) n (by omega)
+  have hu := grid_probability d hr hs hθ hε hε' hsmall
+    (h := 1-ε/2) (A := 1+ε/4) (by linarith) (by linarith) (by linarith) (by linarith)
+    (by nlinarith [sq_nonneg ε]) n (by omega)
+  rw [normalized_prob d hr hs (by linarith)]
+  constructor
+  · have hsub : gridEvent r s θ ε (1+ε) (1-ε) n ⊆ normalizedEvent r s θ ∪
+        (stripAvoid (normalizedObs r s θ) (ends ε))ᶜ := by
+      rintro ω ⟨i, hi, havoid⟩
+      by_cases hend : Disjoint (normalizedObs r s θ ω) (ends ε)
+      · apply Or.inl
+        let a := -(1-ε) + 2*(1-ε)*min (i:ℝ) n / n
+        have ha : |a| < 1 :=
+          (grid_slope_bounds (by linarith : 0 ≤ 1-ε) hn' i).trans_lt (by linarith)
+        apply normalized_lower hk' (by linarith) hε' ha (disjoint_strip_iff.mp havoid)
+        intro z hz hleft hnot
+        apply le_of_not_gt
+        intro habs
+        rw [abs_lt] at habs
+        apply Set.disjoint_left.mp hend hz
+        refine ⟨?_, ⟨habs.1.le, habs.2.le⟩⟩
+        by_cases hz' : z.1 ≤ ε
+        · exact Or.inl ⟨hleft.1.le, hz'⟩
+        · exact Or.inr ⟨le_of_not_gt (fun h ↦ hnot ⟨lt_of_not_ge hz',h⟩), hleft.2.le⟩
+      · exact Or.inr hend
+    have hmono := measureReal_mono (μ := orchardLaw d) hsub
+      (measure_ne_top _ _)
+    have hsum := measureReal_union_le (μ := orchardLaw d) (normalizedEvent r s θ)
+      (stripAvoid (normalizedObs r s θ) (ends ε))ᶜ
+    rw [hl] at hmono
+    linarith [prob_hit_ends d (θ := θ) hr hs hε hε']
+  · have hsub : normalizedEvent r s θ ⊆ gridEvent r s θ ε (1-ε/2) (1+ε/4) n := by
+      intro ω hω
+      obtain ⟨a, ha, hprops⟩ := normalized_upper (S := normalizedObs r s θ ω) hk' hk hε' hω
+      have ha' : 0 < 1+ε/4 := by positivity
+      obtain ⟨i,hi,hd⟩ := mesh_near ha' ha (Nat.ne_of_gt hn')
+      refine ⟨i, hi, disjoint_strip_iff.mpr (hprops _ ?_)⟩
+      have hn'' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn'
+      have hg : 2*(1+ε/4)/(n:ℝ) ≤ ε/2 := by
+        apply (div_le_iff₀ hn'').mpr
+        rw [show ε / 2 * (n : ℝ) = 4 by rw [he]; field_simp; norm_num]
         linarith
-      · have hle : gridPt N (k₂.1 + 1) ≤ gridPt N k₁.1 := by
-          unfold gridPt
-          have : ((k₂.1 + 1 : ℕ) : ℝ) ≤ (k₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
-          have hdiv : 2 * ((k₂.1 + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 2 * (k₁.1 : ℝ) / (N : ℝ) :=
-            div_le_div_of_nonneg_right (by linarith) hN'.le
-          linarith
-        have : gridPt N (k₂.1 + 1) * α ≤ gridPt N k₁.1 * α :=
-          mul_le_mul_of_nonneg_right hle h.arcsin_pos.le
-        linarith)
-  have hdisj_RR : ∀ k₁ k₂ : Fin N, k₁ ≠ k₂ → Disjoint (R k₁) (R k₂) := fun k₁ k₂ hne =>
-    polarRegion_disjoint (hsubR k₁) (hsubR k₂) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, h1a, h1b⟩ ⟨_, h2a, h2b⟩
-      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle : gridPt N (k₁.1 + 1) ≤ gridPt N k₂.1 := by
-          unfold gridPt
-          have : ((k₁.1 + 1 : ℕ) : ℝ) ≤ (k₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-          have hdiv : 2 * ((k₁.1 + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 2 * (k₂.1 : ℝ) / (N : ℝ) :=
-            div_le_div_of_nonneg_right (by linarith) hN'.le
-          linarith
-        have : gridPt N (k₁.1 + 1) * α ≤ gridPt N k₂.1 * α :=
-          mul_le_mul_of_nonneg_right hle h.arcsin_pos.le
-        linarith
-      · have hle : gridPt N (k₂.1 + 1) ≤ gridPt N k₁.1 := by
-          unfold gridPt
-          have : ((k₂.1 + 1 : ℕ) : ℝ) ≤ (k₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
-          have hdiv : 2 * ((k₂.1 + 1 : ℕ) : ℝ) / (N : ℝ) ≤ 2 * (k₁.1 : ℝ) / (N : ℝ) :=
-            div_le_div_of_nonneg_right (by linarith) hN'.le
-          linarith
-        have : gridPt N (k₂.1 + 1) * α ≤ gridPt N k₁.1 * α :=
-          mul_le_mul_of_nonneg_right hle h.arcsin_pos.le
-        linarith)
-  -- Helper: finite union of disjoint pieces in [0, M)^2 has additive volume.real
-  have hfin_box : ∀ B : Set Plane,
-      (∀ c ∈ B, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ)) → volume B ≠ ⊤ := by
-    intro B hBsub
-    have hle : B ⊆ (fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) :=
-      fun p hp => ⟨⟨(hBsub p hp).1, (hBsub p hp).2.1⟩, ⟨(hBsub p hp).2.2.1, (hBsub p hp).2.2.2⟩⟩
-    have hbox : volume ((fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M)) ≠ ⊤ := by
-      rw [planeToProd_measurePreserving.measure_preimage
-        (measurableSet_Ico.prod measurableSet_Ico).nullMeasurableSet,
-        Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ico]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    exact ne_top_of_le_ne_top hbox (measure_mono hle)
-  -- Define the N + 1 disjoint events G j
-  let FL (j : Fin (N + 1)) : Finset (Fin N) := Finset.univ.filter (fun k : Fin N => j.1 ≤ k.1)
-  let FR (j : Fin (N + 1)) : Finset (Fin N) := Finset.univ.filter (fun k : Fin N => k.1 < j.1)
-  let Blow (j : Fin (N + 1)) : Set Plane :=
-    A ∪ (⋃ k ∈ FL j, L k) ∪ (⋃ k ∈ FR j, R k)
-  let G (j : Fin (N + 1)) : Set Orchard :=
-    if h0 : j.1 = 0 then NoTree (Blow j)
-    else NoTree (Blow j) \ NoTree (L ⟨j.1 - 1, by have := j.2; omega⟩)
-  have hBlow_meas : ∀ j, MeasurableSet (Blow j) := fun j =>
-    (hA.1.union (Finset.measurableSet_biUnion _ fun k _ => (hL k).1)).union
-      (Finset.measurableSet_biUnion _ fun k _ => (hR k).1)
-  have hBlow_sub : ∀ j c, c ∈ Blow j → 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) := by
-    intro j c hc
-    rcases hc with (hcA | hcL) | hcR
-    · exact hA.2.2.2 c hcA
-    · simp only [Set.mem_iUnion] at hcL
-      obtain ⟨k, _, hck⟩ := hcL
-      exact (hL k).2.2 c hck
-    · simp only [Set.mem_iUnion] at hcR
-      obtain ⟨k, _, hck⟩ := hcR
-      exact (hR k).2.2 c hck
-  have hBlow_vol : ∀ j : Fin (N + 1), volume.real (Blow j) = volume.real A + (1 - 2 * ε) * α * s ^ 2 := by
-    intro j
-    have hUL_meas : MeasurableSet (⋃ k ∈ FL j, L k) :=
-      Finset.measurableSet_biUnion _ fun k _ => (hL k).1
-    have hUR_meas : MeasurableSet (⋃ k ∈ FR j, R k) :=
-      Finset.measurableSet_biUnion _ fun k _ => (hR k).1
-    have hUL_sub : ∀ c ∈ ⋃ k ∈ FL j, L k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) := by
-      intro c hc; simp only [Set.mem_iUnion] at hc; obtain ⟨k, _, hk⟩ := hc; exact (hL k).2.2 c hk
-    have hUR_sub : ∀ c ∈ ⋃ k ∈ FR j, R k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) := by
-      intro c hc; simp only [Set.mem_iUnion] at hc; obtain ⟨k, _, hk⟩ := hc; exact (hR k).2.2 c hk
-    have hdisj1 : Disjoint A (⋃ k ∈ FL j, L k) :=
-      Set.disjoint_iUnion₂_right.mpr fun k _ => hdisj_AL k
-    have hdisj2 : Disjoint (A ∪ ⋃ k ∈ FL j, L k) (⋃ k ∈ FR j, R k) := by
-      rw [Set.disjoint_union_left]
-      exact ⟨Set.disjoint_iUnion₂_right.mpr fun k _ => hdisj_AR k,
-        Set.disjoint_iUnion₂_left.mpr fun k₁ _ => Set.disjoint_iUnion₂_right.mpr fun k₂ _ => hdisj_LR k₁ k₂⟩
-    have hA_fin := hfin_box A hA.2.2.2
-    have hUL_fin := hfin_box _ hUL_sub
-    have hUR_fin := hfin_box _ hUR_sub
-    have hAUL_fin := hfin_box (A ∪ ⋃ k ∈ FL j, L k) (by rintro c (hc | hc); exact hA.2.2.2 c hc; exact hUL_sub c hc)
-    have hvolL : volume.real (⋃ k ∈ FL j, L k) = ((FL j).card : ℝ) * vbin := by
-      rw [measureReal_biUnion_finset (fun k₁ _ k₂ _ hne => hdisj_LL k₁ k₂ hne)
-        (fun k _ => (hL k).1) (fun k _ => hfin_box (L k) (hL k).2.2)]
-      simp_rw [(hL _).2.1]
-      rw [Finset.sum_const, nsmul_eq_mul]
-    have hvolR : volume.real (⋃ k ∈ FR j, R k) = ((FR j).card : ℝ) * vbin := by
-      rw [measureReal_biUnion_finset (fun k₁ _ k₂ _ hne => hdisj_RR k₁ k₂ hne)
-        (fun k _ => (hR k).1) (fun k _ => hfin_box (R k) (hR k).2.2)]
-      simp_rw [(hR _).2.1]
-      rw [Finset.sum_const, nsmul_eq_mul]
-    have hcard_sum : (FL j).card + (FR j).card = N := by
-      have hpart : FL j ∪ FR j = Finset.univ := by
-        ext k
-        simp only [FL, FR, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-        exact le_or_gt j.1 k.1
-      have hdisj_f : Disjoint (FL j) (FR j) := by
-        rw [Finset.disjoint_left]; intro k hk1 hk2
-        simp only [FL, FR, Finset.mem_filter, Finset.mem_univ, true_and] at hk1 hk2; omega
-      rw [← Finset.card_union_of_disjoint hdisj_f, hpart, Finset.card_univ, Fintype.card_fin]
-    have hcard_real : ((FL j).card : ℝ) + ((FR j).card : ℝ) = (N : ℝ) := by exact_mod_cast hcard_sum
-    unfold Blow
-    rw [measureReal_union hdisj2 hUR_meas hAUL_fin hUR_fin,
-      measureReal_union hdisj1 hUL_meas hA_fin hUL_fin, hvolL, hvolR]
-    have hNbin : (N : ℝ) * vbin = (1 - 2 * ε) * α * s ^ 2 := by
-      dsimp [vbin]; field_simp [hN'.ne']
-    linarith [show ((FL j).card : ℝ) * vbin + ((FR j).card : ℝ) * vbin = (N : ℝ) * vbin by
-      rw [← add_mul, hcard_real]]
-  -- Pairwise disjointness of G j
-  have hG_disj : Set.PairwiseDisjoint (Finset.univ : Finset (Fin (N + 1))) G := by
-    intro j₁ _ j₂ _ hne
-    rw [Function.onFun, Set.disjoint_left]
-    intro ω hω1 hω2
-    rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-    · have hj2 : j₂.1 ≠ 0 := by omega
-      simp only [G, hj2, ↓reduceDIte] at hω2
-      let m : Fin N := ⟨j₂.1 - 1, by omega⟩
-      have hm_in : m ∈ FL j₁ := by
-        simp only [FL, Finset.mem_filter, Finset.mem_univ, true_and, m]; omega
-      have hnt1 : ω ∈ NoTree (Blow j₁) := by
-        by_cases hj1 : j₁.1 = 0
-        · simp only [G, hj1, ↓reduceDIte] at hω1; exact hω1
-        · simp only [G, hj1, ↓reduceDIte] at hω1; exact hω1.1
-      have hnt_m : ω ∈ NoTree (L m) := fun i hi hc =>
-        hnt1 i hi (Or.inl (Or.inr (Set.mem_biUnion hm_in hc)))
-      exact hω2.2 hnt_m
-    · have hj1 : j₁.1 ≠ 0 := by omega
-      simp only [G, hj1, ↓reduceDIte] at hω1
-      let m : Fin N := ⟨j₁.1 - 1, by omega⟩
-      have hm_in : m ∈ FL j₂ := by
-        simp only [FL, Finset.mem_filter, Finset.mem_univ, true_and, m]; omega
-      have hnt2 : ω ∈ NoTree (Blow j₂) := by
-        by_cases hj2 : j₂.1 = 0
-        · simp only [G, hj2, ↓reduceDIte] at hω2; exact hω2
-        · simp only [G, hj2, ↓reduceDIte] at hω2; exact hω2.1
-      have hnt_m : ω ∈ NoTree (L m) := fun i hi hc =>
-        hnt2 i hi (Or.inl (Or.inr (Set.mem_biUnion hm_in hc)))
-      exact hω1.2 hnt_m
-  -- Inclusion: (⋃ j, G j) ∩ NoTree Err ⊆ VisEvent r s θ
-  have hG_sub_vis : (⋃ j : Fin (N + 1), G j) ∩ NoTree Err ⊆ VisEvent r s θ := by
-    rintro ω ⟨hωG, hωErr⟩
-    simp only [Set.mem_iUnion] at hωG
-    obtain ⟨j, hωj⟩ := hωG
-    have hntB : ω ∈ NoTree (Blow j) := by
-      by_cases h0 : j.1 = 0
-      · simp only [G, h0, ↓reduceDIte] at hωj; exact hωj
-      · simp only [G, h0, ↓reduceDIte] at hωj; exact hωj.1
-    have huj : gridPt N j.1 ∈ Icc (-1 : ℝ) 1 := gridPt_bounds hN (Nat.le_of_lt_succ j.2)
-    refine ⟨frontPt r s θ (gridPt N j.1), frontPt_dist_target h huj,
-      frontPt_segment_clear h huj, ?_⟩
-    intro i hi q hq
-    by_contra hlt
-    push Not at hlt
-    set c := S_mo_334845.center ω i
-    have hc0 : 0 ≤ c 0 := by
-      have : c 0 = (i.1 : ℝ) + (((ω (i.1, i.2.1)).2 i.2.2).1 : ℝ) := rfl
-      linarith [Nat.cast_nonneg (α := ℝ) i.1, (((ω (i.1, i.2.1)).2 i.2.2).1).2.1]
-    have hc1 : 0 ≤ c 1 := by
-      have : c 1 = (i.2.1 : ℝ) + (((ω (i.1, i.2.1)).2 i.2.2).2 : ℝ) := rfl
-      linarith [Nat.cast_nonneg (α := ℝ) i.2.1, (((ω (i.1, i.2.1)).2 i.2.2).2).2.1]
-    by_cases hann : ε * s ≤ ‖c‖ ∧ ‖c‖ ≤ (1 - ε) * s
-    · have hcnz : 0 < ‖c‖ := lt_of_lt_of_le hεs hann.1
-      obtain ⟨φ, ⟨hφ0, hφ1⟩, hc_pol⟩ := exists_polar_of_quadrant hc0 hc1 hcnz
-      have hblk : |φ - (θ + gridPt N j.1 * α)| < Real.arcsin (r / ‖c‖) := by
-        rw [← annulus_blocks_iff h huj hann.1 hann.2 hφ0 hφ1]
-        exact ⟨q, hq, hc_pol ▸ hlt⟩
-      have habs := abs_lt.mp hblk
-      have hρ_lt : ‖c‖ < s := by nlinarith [hann.2, h.hε0, h.hs]
-      have harc_gt : α < Real.arcsin (r / ‖c‖) :=
-        Real.arcsin_lt_arcsin (by linarith [div_pos h.hr h.hs])
-          (div_lt_div_of_pos_left h.hr hcnz hρ_lt)
-          (by linarith [div_le_div_of_nonneg_left h.hr.le hεs hann.1, h.r_div_εs_lt_half])
-      -- Classify c into A, L k (k ≥ j), or R k (k < j)
-      by_cases hLcase : φ + Real.arcsin (r / ‖c‖) ≤ θ + α
-      · -- φ + arcsin(r/‖c‖) ∈ (θ + u_j * α, θ + α], so it lies in L k for some k ≥ j
-        have hgt_j : gridPt N j.1 < (φ + Real.arcsin (r / ‖c‖) - θ) / α := by
-          rw [lt_div_iff₀ h.arcsin_pos]; linarith only [habs.1]
-        have hle_1 : (φ + Real.arcsin (r / ‖c‖) - θ) / α ≤ 1 := by
-          rw [div_le_one h.arcsin_pos]; linarith only [hLcase]
-        -- Pick the unique k < N with gridPt N k < x ≤ gridPt N (k + 1)
-        set x := (φ + Real.arcsin (r / ‖c‖) - θ) / α
-        have hexk : ∃ k : Fin N, j.1 ≤ k.1 ∧ gridPt N k.1 < x ∧ x ≤ gridPt N (k.1 + 1) := by
-          have hjlt : j.1 < N := by
-            by_contra hge
-            have hjeq : j.1 = N := by omega
-            have hgN : gridPt N j.1 = 1 := by unfold gridPt; rw [hjeq]; field_simp [hN'.ne']; ring
-            linarith only [hgt_j, hle_1, hgN]
-          have hx_ge : (j.1 : ℝ) < (x + 1) * (N : ℝ) / 2 := by
-            unfold gridPt at hgt_j
-            have hmul := mul_lt_mul_of_pos_right hgt_j hN'
-            field_simp [hN'.ne'] at hmul ⊢; linarith only [hmul]
-          have hx_le : (x + 1) * (N : ℝ) / 2 ≤ (N : ℝ) := by nlinarith only [hle_1, hN']
-          let m := Nat.ceil ((x + 1) * (N : ℝ) / 2) - 1
-          have hceil_pos : 1 ≤ Nat.ceil ((x + 1) * (N : ℝ) / 2) := by
-            rw [Nat.one_le_iff_ne_zero]
-            intro h0
-            have hle0 : (x + 1) * (N : ℝ) / 2 ≤ 0 := Nat.ceil_eq_zero.mp h0
-            linarith only [hx_ge, hle0, Nat.cast_nonneg (α := ℝ) j.1]
-          have hceil_le : Nat.ceil ((x + 1) * (N : ℝ) / 2) ≤ N :=
-            Nat.ceil_le.mpr hx_le
-          have hm_lt : m < N := by omega
-          have hm_ge : j.1 ≤ m := by
-            have : (j.1 : ℝ) < (Nat.ceil ((x + 1) * (N : ℝ) / 2) : ℝ) :=
-              lt_of_lt_of_le hx_ge (Nat.le_ceil _)
-            have : j.1 < Nat.ceil ((x + 1) * (N : ℝ) / 2) := by exact_mod_cast this
-            omega
-          refine ⟨⟨m, hm_lt⟩, hm_ge, ?_, ?_⟩
-          · unfold gridPt
-            have hlt_ceil : (m : ℝ) < (x + 1) * (N : ℝ) / 2 := by
-              have h1 : m < Nat.ceil ((x + 1) * (N : ℝ) / 2) := by omega
-              exact (Nat.lt_ceil).mp h1
-            have hdiv : 2 * (m : ℝ) / (N : ℝ) < x + 1 := by
-              rw [div_lt_iff₀ hN']; linarith only [hlt_ceil]
-            linarith only [hdiv]
-          · unfold gridPt
-            have hle_ceil : (x + 1) * (N : ℝ) / 2 ≤ ((m + 1 : ℕ) : ℝ) := by
-              have : m + 1 = Nat.ceil ((x + 1) * (N : ℝ) / 2) := by omega
-              rw [this]; exact Nat.le_ceil _
-            have hdiv : x + 1 ≤ 2 * ((m + 1 : ℕ) : ℝ) / (N : ℝ) := by
-              rw [le_div_iff₀ hN']; linarith only [hle_ceil]
-            linarith only [hdiv]
-        obtain ⟨k, hjk, hk1, hk2⟩ := hexk
-        have hcL : c ∈ L k := by
-          rw [hc_pol]
-          refine polar_mem_polarRegion ⟨hann, ?_, ?_⟩
-          · have hmul := (lt_div_iff₀ h.arcsin_pos).mp hk1; linarith only [hmul]
-          · have hmul := (div_le_iff₀ h.arcsin_pos).mp hk2; linarith only [hmul]
-        have hk_mem : k ∈ FL j := by simp only [FL, Finset.mem_filter, Finset.mem_univ, true_and]; exact hjk
-        exact hntB i hi (Or.inl (Or.inr (Set.mem_biUnion hk_mem hcL)))
-      · push Not at hLcase
-        by_cases hRcase : θ - α ≤ φ - Real.arcsin (r / ‖c‖)
-        · -- φ - arcsin(r/‖c‖) ∈ [θ - α, θ + u_j * α), so it lies in R k for some k < j
-          set x := (φ - Real.arcsin (r / ‖c‖) - θ) / α
-          have hge_m1 : -1 ≤ x := by rw [le_div_iff₀ h.arcsin_pos]; linarith only [hRcase]
-          have hlt_j : x < gridPt N j.1 := by rw [div_lt_iff₀ h.arcsin_pos]; linarith only [habs.2]
-          have hjpos : 0 < j.1 := by
-            by_contra h0
-            have hj0 : j.1 = 0 := by omega
-            have hg0 : gridPt N j.1 = -1 := by unfold gridPt; rw [hj0]; simp
-            linarith only [hge_m1, hlt_j, hg0]
-          have hx_nn : 0 ≤ (x + 1) * (N : ℝ) / 2 := by nlinarith only [hge_m1, hN']
-          have hx_lt_j : (x + 1) * (N : ℝ) / 2 < (j.1 : ℝ) := by
-            unfold gridPt at hlt_j
-            have hmul := mul_lt_mul_of_pos_right hlt_j hN'
-            field_simp [hN'.ne'] at hmul ⊢; linarith only [hmul]
-          let m := Nat.floor ((x + 1) * (N : ℝ) / 2)
-          have hm_lt_j : m < j.1 := (Nat.floor_lt hx_nn).mpr hx_lt_j
-          have hm_lt : m < N := by omega
-          have hcR : c ∈ R ⟨m, hm_lt⟩ := by
-            rw [hc_pol]
-            refine polar_mem_polarRegion ⟨hann, ?_, ?_⟩
-            · have hfl : (m : ℝ) ≤ (x + 1) * (N : ℝ) / 2 := Nat.floor_le hx_nn
-              have hgx : gridPt N m ≤ x := by
-                unfold gridPt
-                have hdiv : 2 * (m : ℝ) / (N : ℝ) ≤ x + 1 := by
-                  rw [div_le_iff₀ hN']; linarith only [hfl]
-                linarith only [hdiv]
-              have hmul := (le_div_iff₀ h.arcsin_pos).mp hgx
-              linarith only [hmul]
-            · have hfl : (x + 1) * (N : ℝ) / 2 < (m : ℝ) + 1 := Nat.lt_floor_add_one _
-              have hgx : x < gridPt N (m + 1) := by
-                unfold gridPt
-                have hdiv : x + 1 < 2 * ((m + 1 : ℕ) : ℝ) / (N : ℝ) := by
-                  rw [lt_div_iff₀ hN']; push_cast; linarith only [hfl]
-                linarith only [hdiv]
-              have hmul := (div_lt_iff₀ h.arcsin_pos).mp hgx
-              linarith only [hmul]
-          have hk_mem : (⟨m, hm_lt⟩ : Fin N) ∈ FR j := by
-            simp only [FR, Finset.mem_filter, Finset.mem_univ, true_and]; exact hm_lt_j
-          exact hntB i hi (Or.inr (Set.mem_biUnion hk_mem hcR))
-        · push Not at hRcase
-          have hcA : c ∈ A := by
-            rw [hc_pol]
-            exact polar_mem_polarRegion ⟨hann, by linarith only [hLcase], by linarith only [hRcase]⟩
-          exact hntB i hi (Or.inl (Or.inl hcA))
-    · have hout : ‖c‖ < ε * s ∨ (1 - ε) * s < ‖c‖ := by
-        by_contra hnot; push Not at hnot; exact hann hnot
-      exact hωErr i hi (hErr.2.2.2 c hc0 hc1 hout ⟨gridPt N j.1, huj, q, hq, hlt⟩)
-  -- Compute sum of probabilities of G j
-  have hG_meas : ∀ j : Fin (N + 1), MeasurableSet (G j) := by
-    intro j
-    by_cases h0 : j.1 = 0
-    · simp only [G, h0, ↓reduceDIte]; exact measurableSet_noTree (hBlow_meas j)
-    · simp only [G, h0, ↓reduceDIte]
-      exact (measurableSet_noTree (hBlow_meas j)).diff (measurableSet_noTree (hL ⟨j.1 - 1, by omega⟩).1)
-  have hG_prob_zero : (orchardLaw d).real (G ⟨0, Nat.succ_pos N⟩) =
-      Real.exp (-(d : ℝ) * (volume.real A + (1 - 2 * ε) * α * s ^ 2)) := by
-    simp only [G, ↓reduceDIte]
-    rw [orchard_void_prob d (hBlow_meas _) M (hBlow_sub _), hBlow_vol]
-  have hG_prob_succ : ∀ j : Fin (N + 1), j.1 ≠ 0 →
-      (orchardLaw d).real (G j) =
-        (1 - Real.exp (-(d : ℝ) * vbin)) *
-          Real.exp (-(d : ℝ) * (volume.real A + (1 - 2 * ε) * α * s ^ 2)) := by
-    intro j h0
-    simp only [G, h0, ↓reduceDIte]
-    let m : Fin N := ⟨j.1 - 1, by omega⟩
-    have hdisj_m : Disjoint (L m) (Blow j) := by
-      unfold Blow
-      rw [Set.disjoint_union_right, Set.disjoint_union_right]
-      refine ⟨⟨(hdisj_AL m).symm, Set.disjoint_iUnion₂_right.mpr fun k hk => ?_⟩,
-        Set.disjoint_iUnion₂_right.mpr fun k _ => hdisj_LR m k⟩
-      simp only [FL, Finset.mem_filter, Finset.mem_univ, true_and] at hk
-      exact hdisj_LL m k (by intro hEq; have := congrArg Fin.val hEq; dsimp [m] at this; omega)
-    rw [orchard_diff_void_prob d (hL m).1 (hBlow_meas j) hdisj_m M (hL m).2.2 (hBlow_sub j),
-      (hL m).2.1, hBlow_vol j]
-  have hsum_G :
-      (orchardLaw d).real (⋃ j ∈ (Finset.univ : Finset (Fin (N + 1))), G j) =
-        (1 + (N : ℝ) * (1 - Real.exp (-(d : ℝ) * vbin))) *
-          Real.exp (-(d : ℝ) * (volume.real A + (1 - 2 * ε) * α * s ^ 2)) := by
-    rw [measureReal_biUnion_finset hG_disj (fun j _ => hG_meas j) (fun _ _ => measure_ne_top _ _)]
-    have hsplit : ∑ j : Fin (N + 1), (orchardLaw d).real (G j) =
-        (orchardLaw d).real (G ⟨0, Nat.succ_pos N⟩) +
-          ∑ j ∈ Finset.univ.erase (⟨0, Nat.succ_pos N⟩ : Fin (N + 1)), (orchardLaw d).real (G j) := by
-      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ _)]
-    rw [hsplit, hG_prob_zero]
-    have hcongr : ∑ j ∈ Finset.univ.erase (⟨0, Nat.succ_pos N⟩ : Fin (N + 1)), (orchardLaw d).real (G j) =
-        ∑ _j ∈ Finset.univ.erase (⟨0, Nat.succ_pos N⟩ : Fin (N + 1)),
-          (1 - Real.exp (-(d : ℝ) * vbin)) *
-            Real.exp (-(d : ℝ) * (volume.real A + (1 - 2 * ε) * α * s ^ 2)) := by
-      refine Finset.sum_congr rfl fun j hj => hG_prob_succ j ?_
-      intro h0
-      exact (Finset.mem_erase.mp hj).1 (Fin.ext h0)
-    rw [hcongr, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel, nsmul_eq_mul]
-    ring
-  -- Bound the error event probability: 1 - P(NoTree Err) ≤ d * (8 ε r s + 32 r^2)
-  have hErr_prob : (orchardLaw d).real (NoTree Err)ᶜ ≤ (d : ℝ) * (8 * ε * r * s + 32 * r ^ 2) := by
-    have hvoid := orchard_void_prob d hErr.1 (Nat.ceil (s + 4 * r) + 1) hErr.2.2.1
-    have hcompl : (orchardLaw d).real (NoTree Err)ᶜ = 1 - (orchardLaw d).real (NoTree Err) := by
-      have hunion : (NoTree Err)ᶜ ∪ NoTree Err = Set.univ := Set.compl_union_self _
-      have hadd := measureReal_union (μ := orchardLaw d) disjoint_compl_left (measurableSet_noTree hErr.1)
-        (measure_ne_top _ _) (measure_ne_top _ _)
-      rw [hunion, Measure.real, measure_univ, ENNReal.toReal_one] at hadd
-      linarith only [hadd]
-    rw [hcompl, hvoid]
-    have hexp : 1 - (d : ℝ) * volume.real Err ≤ Real.exp (-(d : ℝ) * volume.real Err) := by
-      have h1 := Real.add_one_le_exp (-(d : ℝ) * volume.real Err)
-      linarith only [h1]
-    have hmul : (d : ℝ) * volume.real Err ≤ (d : ℝ) * (8 * ε * r * s + 32 * r ^ 2) :=
-      mul_le_mul_of_nonneg_left hErr.2.1 d.coe_nonneg
-    linarith only [hexp, hmul]
-  -- Combine via P(U) ≤ P(VisEvent) + P(Err^c)
-  have hunion_eq : (⋃ j ∈ (Finset.univ : Finset (Fin (N + 1))), G j) = (⋃ j : Fin (N + 1), G j) := by
-    ext ω; simp
-  have hsub_union : (⋃ j : Fin (N + 1), G j) ⊆ VisEvent r s θ ∪ (NoTree Err)ᶜ := by
-    intro ω hω
-    by_cases he : ω ∈ NoTree Err
-    · exact Or.inl (hG_sub_vis ⟨hω, he⟩)
-    · exact Or.inr he
-  have hle_sum : (orchardLaw d).real (⋃ j : Fin (N + 1), G j) ≤
-      (orchardLaw d).real (VisEvent r s θ) + (orchardLaw d).real (NoTree Err)ᶜ :=
-    (measureReal_mono hsub_union (measure_ne_top _ _)).trans (measureReal_union_le _ _)
-  rw [← hunion_eq, hsum_G] at hle_sum
-  linarith only [hle_sum, hErr_prob]
+      exact hd.le.trans hg
+    exact (measureReal_mono (μ := orchardLaw d) hsub (measure_ne_top _ _)).trans_eq hu
 
-private lemma upper_bound_visProb {d : ℝ≥0} {r s θ ε : ℝ} (h : SmallParams r s θ ε)
-    {N : ℕ} (hN : 0 < N) :
-    (orchardLaw d).real (VisEvent r s θ) ≤
-      (1 + ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-(d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2)))) *
-        Real.exp (-(d : ℝ) * (volume.real (fullRegion r s θ ε) +
-          ((N - 1 : ℕ) : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2))) := by
-  classical
-  let A := fullRegion r s θ ε
-  let L : Fin N → Set Plane := fun k => leftRegion r s θ ε N k.1
-  let R : Fin N → Set Plane := fun k => rightRegion r s θ ε N k.1
-  let M : ℕ := Nat.ceil s + 1
-  have hA := fullRegion_meas_and_vol h
-  have hL : ∀ k : Fin N, MeasurableSet (L k) ∧
-      volume.real (L k) = (1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2 ∧
-      ∀ c ∈ L k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) :=
-    fun k => leftRegion_meas_and_vol h hN k.2
-  have hR : ∀ k : Fin N, MeasurableSet (R k) ∧
-      volume.real (R k) = (1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / s) * s ^ 2 ∧
-      ∀ c ∈ R k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) :=
-    fun k => rightRegion_meas_and_vol h hN k.2
-  set α := Real.arcsin (r / s)
-  set vbin : ℝ := (1 - 2 * ε) / (N : ℝ) * α * s ^ 2
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  have hεs : 0 < ε * s := mul_pos h.hε0 h.hs
-  let SA : Set (ℝ × ℝ) := {p | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + α - Real.arcsin (r / p.1) < p.2 ∧ p.2 < θ - α + Real.arcsin (r / p.1)}
-  let SL : Fin N → Set (ℝ × ℝ) := fun k => {p | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + gridPt N k.1 * α - Real.arcsin (r / p.1) < p.2 ∧
-    p.2 ≤ θ + gridPt N (k.1 + 1) * α - Real.arcsin (r / p.1)}
-  let SR : Fin N → Set (ℝ × ℝ) := fun k => {p | p.1 ∈ Icc (ε * s) ((1 - ε) * s) ∧
-    θ + gridPt N k.1 * α + Real.arcsin (r / p.1) ≤ p.2 ∧
-    p.2 < θ + gridPt N (k.1 + 1) * α + Real.arcsin (r / p.1)}
-  have hsubA : SA ⊆ polarCoord.target := by
-    rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩; rw [polarCoord_target]
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-      Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-    have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-    exact ⟨lt_of_lt_of_le hεs hρ.1, by linarith [min_le_left θ (Real.pi / 2 - θ), Real.pi_pos],
-      by linarith [min_le_right θ (Real.pi / 2 - θ), Real.pi_pos]⟩
-  have hsubL : ∀ k : Fin N, SL k ⊆ polarCoord.target := by
-    intro k; rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩; rw [polarCoord_target]
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-      Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-    have harc0 : 0 < Real.arcsin (r / ρ) :=
-      Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-    have hg1 := gridPt_bounds hN (le_of_lt k.2); have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-    have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-    exact ⟨lt_of_lt_of_le hεs hρ.1,
-      by have : -α ≤ gridPt N k.1 * α := by nlinarith only [hg1.1, hα0]
-         linarith only [h1, harc_le, this, hα0, hαlt, hang, min_le_left θ (Real.pi / 2 - θ), Real.pi_pos],
-      by have : gridPt N (k.1 + 1) * α ≤ α := by nlinarith only [hg2.2, hα0]
-         linarith only [h2, harc0, this, hα0, hαlt, hang, min_le_right θ (Real.pi / 2 - θ), Real.pi_pos]⟩
-  have hsubR : ∀ k : Fin N, SR k ⊆ polarCoord.target := by
-    intro k; rintro ⟨ρ, φ⟩ ⟨hρ, h1, h2⟩; rw [polarCoord_target]
-    have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-      Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-    have hg1 := gridPt_bounds hN (le_of_lt k.2); have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-    have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-    have harc0 : 0 < Real.arcsin (r / ρ) := Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-    exact ⟨lt_of_lt_of_le hεs hρ.1,
-      by have : -α ≤ gridPt N k.1 * α := by nlinarith [hg1.1]
-         linarith [min_le_left θ (Real.pi / 2 - θ), Real.pi_pos],
-      by have : gridPt N (k.1 + 1) * α ≤ α := by nlinarith [hg2.2]
-         linarith [min_le_right θ (Real.pi / 2 - θ), Real.pi_pos]⟩
-  have hdisj_AL : ∀ k : Fin N, Disjoint A (L k) := fun k =>
-    polarRegion_disjoint hsubA (hsubL k) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, hA1, _⟩ ⟨_, _, hL2⟩
-      have : gridPt N (k.1 + 1) * α ≤ α := by nlinarith [(gridPt_bounds hN (Nat.succ_le_of_lt k.2)).2, h.arcsin_pos]
-      linarith)
-  have hdisj_AR : ∀ k : Fin N, Disjoint A (R k) := fun k =>
-    polarRegion_disjoint hsubA (hsubR k) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, _, hA2⟩ ⟨_, hR1, _⟩
-      have : -α ≤ gridPt N k.1 * α := by nlinarith [(gridPt_bounds hN (le_of_lt k.2)).1, h.arcsin_pos]
-      linarith)
-  have hdisj_LR : ∀ k₁ k₂ : Fin N, Disjoint (L k₁) (R k₂) := fun k₁ k₂ =>
-    polarRegion_disjoint (hsubL k₁) (hsubR k₂) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨hρ, _, hL2⟩ ⟨_, hR1, _⟩
-      have hρ_lt : ρ < s := by nlinarith [hρ.2, h.hε0, h.hs]
-      have harc : α < Real.arcsin (r / ρ) :=
-        Real.arcsin_lt_arcsin (by linarith [div_pos h.hr h.hs])
-          (div_lt_div_of_pos_left h.hr (lt_of_lt_of_le hεs hρ.1) hρ_lt)
-          (by linarith [div_le_div_of_nonneg_left h.hr.le hεs hρ.1, h.r_div_εs_lt_half])
-      have h1 : gridPt N (k₁.1 + 1) * α ≤ α := by nlinarith [(gridPt_bounds hN (Nat.succ_le_of_lt k₁.2)).2, h.arcsin_pos]
-      have h2 : -α ≤ gridPt N k₂.1 * α := by nlinarith [(gridPt_bounds hN (le_of_lt k₂.2)).1, h.arcsin_pos]
-      linarith)
-  have hdisj_LL : ∀ k₁ k₂ : Fin N, k₁ ≠ k₂ → Disjoint (L k₁) (L k₂) := fun k₁ k₂ hne =>
-    polarRegion_disjoint (hsubL k₁) (hsubL k₂) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, h1a, h1b⟩ ⟨_, h2a, h2b⟩
-      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle : gridPt N (k₁.1 + 1) ≤ gridPt N k₂.1 := by
-          unfold gridPt
-          have : ((k₁.1 + 1 : ℕ) : ℝ) ≤ (k₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-          linarith [div_le_div_of_nonneg_right (show 2 * ((k₁.1 + 1 : ℕ) : ℝ) ≤ 2 * (k₂.1 : ℝ) by linarith) hN'.le]
-        linarith [mul_le_mul_of_nonneg_right hle h.arcsin_pos.le]
-      · have hle : gridPt N (k₂.1 + 1) ≤ gridPt N k₁.1 := by
-          unfold gridPt
-          have : ((k₂.1 + 1 : ℕ) : ℝ) ≤ (k₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
-          linarith [div_le_div_of_nonneg_right (show 2 * ((k₂.1 + 1 : ℕ) : ℝ) ≤ 2 * (k₁.1 : ℝ) by linarith) hN'.le]
-        linarith [mul_le_mul_of_nonneg_right hle h.arcsin_pos.le])
-  have hdisj_RR : ∀ k₁ k₂ : Fin N, k₁ ≠ k₂ → Disjoint (R k₁) (R k₂) := fun k₁ k₂ hne =>
-    polarRegion_disjoint (hsubR k₁) (hsubR k₂) (by
-      rw [Set.disjoint_left]; rintro ⟨ρ, φ⟩ ⟨_, h1a, h1b⟩ ⟨_, h2a, h2b⟩
-      rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
-      · have hle : gridPt N (k₁.1 + 1) ≤ gridPt N k₂.1 := by
-          unfold gridPt
-          have : ((k₁.1 + 1 : ℕ) : ℝ) ≤ (k₂.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hlt
-          linarith [div_le_div_of_nonneg_right (show 2 * ((k₁.1 + 1 : ℕ) : ℝ) ≤ 2 * (k₂.1 : ℝ) by linarith) hN'.le]
-        linarith [mul_le_mul_of_nonneg_right hle h.arcsin_pos.le]
-      · have hle : gridPt N (k₂.1 + 1) ≤ gridPt N k₁.1 := by
-          unfold gridPt
-          have : ((k₂.1 + 1 : ℕ) : ℝ) ≤ (k₁.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hgt
-          linarith [div_le_div_of_nonneg_right (show 2 * ((k₂.1 + 1 : ℕ) : ℝ) ≤ 2 * (k₁.1 : ℝ) by linarith) hN'.le]
-        linarith [mul_le_mul_of_nonneg_right hle h.arcsin_pos.le])
-  have hfin_box : ∀ B : Set Plane,
-      (∀ c ∈ B, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ)) → volume B ≠ ⊤ := by
-    intro B hBsub
-    have hle : B ⊆ (fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M) :=
-      fun p hp => ⟨⟨(hBsub p hp).1, (hBsub p hp).2.1⟩, ⟨(hBsub p hp).2.2.1, (hBsub p hp).2.2.2⟩⟩
-    have hbox : volume ((fun p : Plane => (p 0, p 1)) ⁻¹' (Ico (0 : ℝ) M ×ˢ Ico (0 : ℝ) M)) ≠ ⊤ := by
-      rw [planeToProd_measurePreserving.measure_preimage
-        (measurableSet_Ico.prod measurableSet_Ico).nullMeasurableSet,
-        Measure.volume_eq_prod, Measure.prod_prod, Real.volume_Ico]
-      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    exact ne_top_of_le_ne_top hbox (measure_mono hle)
-  -- Define the N disjoint events U j covering VisEvent
-  let FL (j : Fin N) : Finset (Fin N) := Finset.univ.filter (fun k : Fin N => j.1 < k.1)
-  let FR (j : Fin N) : Finset (Fin N) := Finset.univ.filter (fun k : Fin N => k.1 < j.1)
-  let Bhi (j : Fin N) : Set Plane :=
-    A ∪ (⋃ k ∈ FL j, L k) ∪ (⋃ k ∈ FR j, R k)
-  let U (j : Fin N) : Set Orchard :=
-    if j.1 = 0 then NoTree (Bhi j) else NoTree (Bhi j) \ NoTree (L j)
-  have hBhi_meas : ∀ j, MeasurableSet (Bhi j) := fun j =>
-    (hA.1.union (Finset.measurableSet_biUnion _ fun k _ => (hL k).1)).union
-      (Finset.measurableSet_biUnion _ fun k _ => (hR k).1)
-  have hBhi_sub : ∀ j c, c ∈ Bhi j → 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) := by
-    intro j c hc
-    rcases hc with (hcA | hcL) | hcR
-    · exact hA.2.2.2 c hcA
-    · simp only [Set.mem_iUnion] at hcL; obtain ⟨k, _, hck⟩ := hcL; exact (hL k).2.2 c hck
-    · simp only [Set.mem_iUnion] at hcR; obtain ⟨k, _, hck⟩ := hcR; exact (hR k).2.2 c hck
-  have hBhi_vol : ∀ j : Fin N, volume.real (Bhi j) = volume.real A + ((N - 1 : ℕ) : ℝ) * vbin := by
-    intro j
-    have hUL_meas : MeasurableSet (⋃ k ∈ FL j, L k) := Finset.measurableSet_biUnion _ fun k _ => (hL k).1
-    have hUR_meas : MeasurableSet (⋃ k ∈ FR j, R k) := Finset.measurableSet_biUnion _ fun k _ => (hR k).1
-    have hUL_sub : ∀ c ∈ ⋃ k ∈ FL j, L k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) := by
-      intro c hc; simp only [Set.mem_iUnion] at hc; obtain ⟨k, _, hk⟩ := hc; exact (hL k).2.2 c hk
-    have hUR_sub : ∀ c ∈ ⋃ k ∈ FR j, R k, 0 ≤ c 0 ∧ c 0 < (M : ℝ) ∧ 0 ≤ c 1 ∧ c 1 < (M : ℝ) := by
-      intro c hc; simp only [Set.mem_iUnion] at hc; obtain ⟨k, _, hk⟩ := hc; exact (hR k).2.2 c hk
-    have hdisj1 : Disjoint A (⋃ k ∈ FL j, L k) := Set.disjoint_iUnion₂_right.mpr fun k _ => hdisj_AL k
-    have hdisj2 : Disjoint (A ∪ ⋃ k ∈ FL j, L k) (⋃ k ∈ FR j, R k) := by
-      rw [Set.disjoint_union_left]
-      exact ⟨Set.disjoint_iUnion₂_right.mpr fun k _ => hdisj_AR k,
-        Set.disjoint_iUnion₂_left.mpr fun k₁ _ => Set.disjoint_iUnion₂_right.mpr fun k₂ _ => hdisj_LR k₁ k₂⟩
-    have hA_fin := hfin_box A hA.2.2.2
-    have hUL_fin := hfin_box _ hUL_sub
-    have hUR_fin := hfin_box _ hUR_sub
-    have hAUL_fin := hfin_box (A ∪ ⋃ k ∈ FL j, L k) (by rintro c (hc | hc); exact hA.2.2.2 c hc; exact hUL_sub c hc)
-    have hvolL : volume.real (⋃ k ∈ FL j, L k) = ((FL j).card : ℝ) * vbin := by
-      rw [measureReal_biUnion_finset (fun k₁ _ k₂ _ hne => hdisj_LL k₁ k₂ hne)
-        (fun k _ => (hL k).1) (fun k _ => hfin_box (L k) (hL k).2.2)]
-      simp_rw [(hL _).2.1]; rw [Finset.sum_const, nsmul_eq_mul]
-    have hvolR : volume.real (⋃ k ∈ FR j, R k) = ((FR j).card : ℝ) * vbin := by
-      rw [measureReal_biUnion_finset (fun k₁ _ k₂ _ hne => hdisj_RR k₁ k₂ hne)
-        (fun k _ => (hR k).1) (fun k _ => hfin_box (R k) (hR k).2.2)]
-      simp_rw [(hR _).2.1]; rw [Finset.sum_const, nsmul_eq_mul]
-    have hcard_sum : (FL j).card + (FR j).card = N - 1 := by
-      have hpart : FL j ∪ FR j = Finset.univ.erase j := by
-        ext k
-        simp only [FL, FR, Finset.mem_union, Finset.mem_filter, Finset.mem_erase, Finset.mem_univ,
-          true_and, and_true]
-        constructor
-        · rintro (h1 | h1) hEq; subst hEq; omega; subst hEq; omega
-        · intro hne; have := Fin.val_ne_of_ne hne; omega
-      have hdisj_f : Disjoint (FL j) (FR j) := by
-        rw [Finset.disjoint_left]; intro k hk1 hk2
-        simp only [FL, FR, Finset.mem_filter, Finset.mem_univ, true_and] at hk1 hk2; omega
-      rw [← Finset.card_union_of_disjoint hdisj_f, hpart, Finset.card_erase_of_mem (Finset.mem_univ _),
-        Finset.card_univ, Fintype.card_fin]
-    have hcard_real : ((FL j).card : ℝ) + ((FR j).card : ℝ) = ((N - 1 : ℕ) : ℝ) := by exact_mod_cast hcard_sum
-    unfold Bhi
-    rw [measureReal_union hdisj2 hUR_meas hAUL_fin hUR_fin,
-      measureReal_union hdisj1 hUL_meas hA_fin hUL_fin, hvolL, hvolR]
-    linarith [show ((FL j).card : ℝ) * vbin + ((FR j).card : ℝ) * vbin = ((N - 1 : ℕ) : ℝ) * vbin by
-      rw [← add_mul, hcard_real]]
-  -- Inclusion: VisEvent r s θ ⊆ ⋃ j, U j
-  have hvis_sub : VisEvent r s θ ⊆ ⋃ j ∈ (Finset.univ : Finset (Fin N)), U j := by
-    intro ω hω
-    obtain ⟨p, hpdist, hself, hall⟩ := hω
-    obtain ⟨u, hu, rfl⟩ := exists_frontPt_of_vis h hpdist hself
-    -- First, ω ∈ NoTree A (since any tree in A blocks ALL u ∈ [-1, 1])
-    have hntA : ω ∈ NoTree A := by
-      intro i hi hcA
-      obtain ⟨q, ⟨⟨ρ, φ⟩, ⟨hρ, h1, h2⟩, rfl⟩, hEq⟩ := hcA
-      have hc_pol : S_mo_334845.center ω i = !₂[ρ * Real.cos φ, ρ * Real.sin φ] := hEq.symm
-      have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-        Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-      have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-      have hφ0 : 0 ≤ φ := by linarith only [h1, hα0, harc_le, hαlt, hang, min_le_left θ (Real.pi / 2 - θ)]
-      have hφ1 : φ ≤ Real.pi / 2 := by linarith only [h2, hα0, harc_le, hαlt, hang, min_le_right θ (Real.pi / 2 - θ)]
-      have hblk : |φ - (θ + u * α)| < Real.arcsin (r / ρ) := by
-        rw [abs_lt]
-        have hu1 : -α ≤ u * α := by nlinarith only [hu.1, hα0]
-        have hu2 : u * α ≤ α := by nlinarith only [hu.2, hα0]
-        constructor <;> linarith only [h1, h2, hu1, hu2]
-      obtain ⟨q', hq', hlt⟩ := (annulus_blocks_iff h hu hρ.1 hρ.2 hφ0 hφ1).mpr hblk
-      have hge := hall i hi q' hq'
-      rw [hc_pol] at hge
-      linarith only [hge, hlt]
-    -- Helper: if ω ∉ NoTree (L k), then u > gridPt N k
-    have hL_forces : ∀ k : Fin N, ω ∉ NoTree (L k) → gridPt N k.1 < u := by
-      intro k hnot
-      by_contra hle
-      push Not at hle
-      apply hnot
-      intro i hi hcL
-      obtain ⟨q, ⟨⟨ρ, φ⟩, ⟨hρ, h1, h2⟩, rfl⟩, hEq⟩ := hcL
-      have hc_pol : S_mo_334845.center ω i = !₂[ρ * Real.cos φ, ρ * Real.sin φ] := hEq.symm
-      have hρ_lt : ρ < s := by nlinarith only [hρ.2, h.hε0, h.hs]
-      have harc_gt : α < Real.arcsin (r / ρ) :=
-        Real.arcsin_lt_arcsin (by linarith [div_pos h.hr h.hs])
-          (div_lt_div_of_pos_left h.hr (lt_of_lt_of_le hεs hρ.1) hρ_lt)
-          (by linarith [div_le_div_of_nonneg_left h.hr.le hεs hρ.1, h.r_div_εs_lt_half])
-      have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-        Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-      have harc0 : 0 < Real.arcsin (r / ρ) :=
-        Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-      have hg1 := gridPt_bounds hN (le_of_lt k.2)
-      have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-      have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-      have hφ0 : 0 ≤ φ := by
-        have hgk : -α ≤ gridPt N k.1 * α := by nlinarith only [hg1.1, hα0]
-        linarith only [h1, hgk, harc_le, hα0, hαlt, hang, min_le_left θ (Real.pi / 2 - θ)]
-      have hφ1 : φ ≤ Real.pi / 2 := by
-        have hgk : gridPt N (k.1 + 1) * α ≤ α := by nlinarith only [hg2.2, hα0]
-        linarith only [h2, hgk, harc0, hα0, hαlt, hang, min_le_right θ (Real.pi / 2 - θ)]
-      have hblk : |φ - (θ + u * α)| < Real.arcsin (r / ρ) := by
-        rw [abs_lt]
-        have hu1 : -α ≤ u * α := by nlinarith only [hu.1, hα0]
-        have hu_le : u * α ≤ gridPt N k.1 * α := mul_le_mul_of_nonneg_right hle hα0.le
-        have hgk2 : gridPt N (k.1 + 1) * α ≤ α := by nlinarith only [hg2.2, hα0]
-        constructor <;> linarith only [h1, h2, hu1, hu_le, hgk2, harc_gt]
-      obtain ⟨q', hq', hlt⟩ := (annulus_blocks_iff h hu hρ.1 hρ.2 hφ0 hφ1).mpr hblk
-      have hge := hall i hi q' hq'
-      rw [hc_pol] at hge
-      linarith only [hge, hlt]
-    -- Helper: if u ≥ gridPt N (k + 1), then ω ∈ NoTree (R k)
-    have hR_void : ∀ k : Fin N, gridPt N (k.1 + 1) ≤ u → ω ∈ NoTree (R k) := by
-      intro k hle i hi hcR
-      obtain ⟨q, ⟨⟨ρ, φ⟩, ⟨hρ, h1, h2⟩, rfl⟩, hEq⟩ := hcR
-      have hc_pol : S_mo_334845.center ω i = !₂[ρ * Real.cos φ, ρ * Real.sin φ] := hEq.symm
-      have hρ_lt : ρ < s := by nlinarith only [hρ.2, h.hε0, h.hs]
-      have harc_gt : α < Real.arcsin (r / ρ) :=
-        Real.arcsin_lt_arcsin (by linarith [div_pos h.hr h.hs])
-          (div_lt_div_of_pos_left h.hr (lt_of_lt_of_le hεs hρ.1) hρ_lt)
-          (by linarith [div_le_div_of_nonneg_left h.hr.le hεs hρ.1, h.r_div_εs_lt_half])
-      have harc_le : Real.arcsin (r / ρ) ≤ Real.arcsin (r / (ε * s)) :=
-        Real.arcsin_le_arcsin (div_le_div_of_nonneg_left h.hr.le hεs hρ.1)
-      have hg1 := gridPt_bounds hN (le_of_lt k.2)
-      have hg2 := gridPt_bounds hN (Nat.succ_le_of_lt k.2)
-      have harc0 : 0 < Real.arcsin (r / ρ) := Real.arcsin_pos.mpr (div_pos h.hr (lt_of_lt_of_le hεs hρ.1))
-      have hα0 := h.arcsin_pos; have hαlt := h.arcsin_lt; have hang := h.h_ang
-      have hφ0 : 0 ≤ φ := by
-        have hgk : -α ≤ gridPt N k.1 * α := by nlinarith only [hg1.1, hα0]
-        linarith only [h1, hgk, harc0, hα0, hαlt, hang, min_le_left θ (Real.pi / 2 - θ)]
-      have hφ1 : φ ≤ Real.pi / 2 := by
-        have hgk : gridPt N (k.1 + 1) * α ≤ α := by nlinarith only [hg2.2, hα0]
-        linarith only [h2, hgk, harc_le, hα0, hαlt, hang, min_le_right θ (Real.pi / 2 - θ)]
-      have hblk : |φ - (θ + u * α)| < Real.arcsin (r / ρ) := by
-        rw [abs_lt]
-        have hu2 : u * α ≤ α := by nlinarith only [hu.2, hα0]
-        have hu_ge : gridPt N (k.1 + 1) * α ≤ u * α := mul_le_mul_of_nonneg_right hle hα0.le
-        have hgk1 : -α ≤ gridPt N k.1 * α := by nlinarith only [hg1.1, hα0]
-        constructor <;> linarith only [h1, h2, hu2, hu_ge, hgk1, harc_gt]
-      obtain ⟨q', hq', hlt⟩ := (annulus_blocks_iff h hu hρ.1 hρ.2 hφ0 hφ1).mpr hblk
-      have hge := hall i hi q' hq'
-      rw [hc_pol] at hge
-      linarith only [hge, hlt]
-    -- Pick largest j ∈ {1, ..., N - 1} with ω ∉ NoTree (L j), or j = 0 if none
-    let S_occ : Finset (Fin N) := Finset.univ.filter (fun k : Fin N => 0 < k.1 ∧ ω ∉ NoTree (L k))
-    by_cases hne : S_occ.Nonempty
-    · let j := S_occ.max' hne
-      have hj_mem : j ∈ S_occ := Finset.max'_mem S_occ hne
-      have hj_pos : 0 < j.1 := (Finset.mem_filter.mp hj_mem).2.1
-      have hj_occ : ω ∉ NoTree (L j) := (Finset.mem_filter.mp hj_mem).2.2
-      have huj : gridPt N j.1 < u := hL_forces j hj_occ
-      refine Set.mem_biUnion (Finset.mem_univ j) ?_
-      have hj0 : j.1 ≠ 0 := by omega
-      simp only [U, hj0, ↓reduceIte]
-      refine ⟨?_, hj_occ⟩
-      intro i hi hcB
-      rcases hcB with (hcA | hcL) | hcR
-      · exact hntA i hi hcA
-      · simp only [Set.mem_iUnion] at hcL
-        obtain ⟨k, hkFL, hck⟩ := hcL
-        have hjk : j.1 < k.1 := (Finset.mem_filter.mp hkFL).2
-        have hnt_k : ω ∈ NoTree (L k) := by
-          by_contra hnot
-          have hk_mem : k ∈ S_occ := Finset.mem_filter.mpr ⟨Finset.mem_univ k, by omega, hnot⟩
-          have hle := Finset.le_max' S_occ k hk_mem
-          have : k.1 ≤ j.1 := hle
-          omega
-        exact hnt_k i hi hck
-      · simp only [Set.mem_iUnion] at hcR
-        obtain ⟨k, hkFR, hck⟩ := hcR
-        have hkj : k.1 < j.1 := (Finset.mem_filter.mp hkFR).2
-        have hle_u : gridPt N (k.1 + 1) ≤ u := by
-          have hle_g : gridPt N (k.1 + 1) ≤ gridPt N j.1 := by
-            unfold gridPt
-            have : ((k.1 + 1 : ℕ) : ℝ) ≤ (j.1 : ℝ) := by exact_mod_cast Nat.succ_le_of_lt hkj
-            linarith [div_le_div_of_nonneg_right (show 2 * ((k.1 + 1 : ℕ) : ℝ) ≤ 2 * (j.1 : ℝ) by linarith) hN'.le]
-          linarith
-        exact hR_void k hle_u i hi hck
-    · rw [Finset.not_nonempty_iff_eq_empty] at hne
-      refine Set.mem_biUnion (Finset.mem_univ ⟨0, hN⟩) ?_
-      simp only [U, ↓reduceIte]
-      intro i hi hcB
-      rcases hcB with (hcA | hcL) | hcR
-      · exact hntA i hi hcA
-      · simp only [Set.mem_iUnion] at hcL
-        obtain ⟨k, hkFL, hck⟩ := hcL
-        have hkpos : 0 < k.1 := (Finset.mem_filter.mp hkFL).2
-        have hnt_k : ω ∈ NoTree (L k) := by
-          by_contra hnot
-          have hk_mem : k ∈ S_occ := Finset.mem_filter.mpr ⟨Finset.mem_univ k, hkpos, hnot⟩
-          rw [hne] at hk_mem
-          exact Finset.notMem_empty k hk_mem
-        exact hnt_k i hi hck
-      · simp only [Set.mem_iUnion] at hcR
-        obtain ⟨k, hkFR, _⟩ := hcR
-        have : k.1 < 0 := (Finset.mem_filter.mp hkFR).2
-        omega
-  -- Sum probabilities of U j via union bound (even simpler than disjointness!)
-  have hU_prob_zero : (orchardLaw d).real (U ⟨0, hN⟩) =
-      Real.exp (-(d : ℝ) * (volume.real A + ((N - 1 : ℕ) : ℝ) * vbin)) := by
-    simp only [U, ↓reduceIte]
-    rw [orchard_void_prob d (hBhi_meas _) M (hBhi_sub _), hBhi_vol]
-  have hU_prob_succ : ∀ j : Fin N, j.1 ≠ 0 →
-      (orchardLaw d).real (U j) =
-        (1 - Real.exp (-(d : ℝ) * vbin)) *
-          Real.exp (-(d : ℝ) * (volume.real A + ((N - 1 : ℕ) : ℝ) * vbin)) := by
-    intro j h0
-    simp only [U, h0, ↓reduceIte]
-    have hdisj_j : Disjoint (L j) (Bhi j) := by
-      unfold Bhi
-      rw [Set.disjoint_union_right, Set.disjoint_union_right]
-      refine ⟨⟨(hdisj_AL j).symm, Set.disjoint_iUnion₂_right.mpr fun k hk => ?_⟩,
-        Set.disjoint_iUnion₂_right.mpr fun k _ => hdisj_LR j k⟩
-      have hjk : j.1 < k.1 := (Finset.mem_filter.mp hk).2
-      exact hdisj_LL j k (by intro hEq; subst hEq; omega)
-    rw [orchard_diff_void_prob d (hL j).1 (hBhi_meas j) hdisj_j M (hL j).2.2 (hBhi_sub j),
-      (hL j).2.1, hBhi_vol j]
-  calc (orchardLaw d).real (VisEvent r s θ)
-      ≤ (orchardLaw d).real (⋃ j ∈ (Finset.univ : Finset (Fin N)), U j) :=
-          measureReal_mono hvis_sub (measure_ne_top _ _)
-    _ ≤ ∑ j : Fin N, (orchardLaw d).real (U j) := measureReal_biUnion_finset_le _ _
-    _ = (orchardLaw d).real (U ⟨0, hN⟩) +
-          ∑ j ∈ Finset.univ.erase (⟨0, hN⟩ : Fin N), (orchardLaw d).real (U j) := by
-        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ _)]
-    _ = (1 + ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-(d : ℝ) * vbin))) *
-          Real.exp (-(d : ℝ) * (volume.real A + ((N - 1 : ℕ) : ℝ) * vbin)) := by
-        rw [hU_prob_zero]
-        have hcongr : ∑ j ∈ Finset.univ.erase (⟨0, hN⟩ : Fin N), (orchardLaw d).real (U j) =
-            ∑ _j ∈ Finset.univ.erase (⟨0, hN⟩ : Fin N),
-              (1 - Real.exp (-(d : ℝ) * vbin)) *
-                Real.exp (-(d : ℝ) * (volume.real A + ((N - 1 : ℕ) : ℝ) * vbin)) := by
-          refine Finset.sum_congr rfl fun j hj => hU_prob_succ j ?_
-          intro h0
-          exact (Finset.mem_erase.mp hj).1 (Fin.ext h0)
-        rw [hcongr, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
-          Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+noncomputable def front (θ : ℝ) : Set Coord :=
+  Ioo (1/8) (1/4) ×ˢ (if Real.sin θ ≤ Real.cos θ then Ioo 0 (1/8) else Ioo (-(1/8)) 0)
 
-/-! #### Pointwise limit at fixed `θ ∈ (0, π / 2)` -/
+theorem front_bounds {θ : ℝ} {p : Coord} (hp : p ∈ front θ) :
+    p.1 ∈ Ioo (1/8) (1/4) ∧ |p.2| ≤ 1/8 := by
+  refine ⟨hp.1, ?_⟩
+  have hy := hp.2
+  unfold front at hp
+  change p.2 ∈ (if Real.sin θ ≤ Real.cos θ then Ioo 0 (1/8) else Ioo (-(1/8)) 0) at hy
+  rw [abs_le]
+  split_ifs at hy <;> exact ⟨by linarith [hy.1], by linarith [hy.2]⟩
 
-private lemma tendsto_scaled_arcsin (d : ℝ≥0) (hd : 0 < d) (t : ℝ) (ht : 0 < t) :
-    Tendsto (fun r : ℝ => (d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)
-      (𝓝[>] 0) (𝓝 t) := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hq : Tendsto (fun r : ℝ => r / (t / ((d : ℝ) * r))) (𝓝[>] 0) (𝓝 0) := by
-    have hEq : (fun r : ℝ => r / (t / ((d : ℝ) * r))) =ᶠ[𝓝[>] 0] (fun r : ℝ => (d : ℝ) / t * r ^ 2) := by
-      filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-      field_simp [hr.ne', ht.ne', hd'.ne']
-    rw [tendsto_congr' hEq]
-    have hcont : Continuous (fun r : ℝ => (d : ℝ) / t * r ^ 2) := by fun_prop
-    simpa using tendsto_nhdsWithin_of_tendsto_nhds (hcont.tendsto 0)
-  have h1 : ∀ᶠ r : ℝ in 𝓝[>] 0, r / (t / ((d : ℝ) * r)) < 1 / 2 :=
-    hq.eventually (Iio_mem_nhds (by norm_num))
-  have hlow : ∀ᶠ r : ℝ in 𝓝[>] 0,
-      t ≤ (d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2 := by
-    filter_upwards [self_mem_nhdsWithin, h1] with r (hr : 0 < r) hr1
-    set s := t / ((d : ℝ) * r)
-    have hs : 0 < s := div_pos ht (mul_pos hd' hr)
-    have harc := le_arcsin_of_nonneg (div_nonneg hr.le hs.le) (by linarith)
-    have hmul := mul_le_mul_of_nonneg_left harc hd'.le
-    have hmul2 := mul_le_mul_of_nonneg_right hmul (sq_nonneg s)
-    have hEq : (d : ℝ) * (r / s) * s ^ 2 = t := by
-      dsimp [s]; field_simp [hr.ne', hd'.ne', ht.ne']
+theorem front_measurable (θ : ℝ) : MeasurableSet (front θ) := by
+  unfold front
+  split_ifs <;> exact measurableSet_Ioo.prod measurableSet_Ioo
+
+theorem front_area (θ : ℝ) : (volume : Measure Coord).real (front θ) = 1/64 := by
+  unfold front
+  split_ifs <;> rw [measureReal_def, Measure.volume_eq_prod, Measure.prod_prod,
+    Real.volume_Ioo, Real.volume_Ioo, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by norm_num),
+    ENNReal.toReal_ofReal (by norm_num)] <;> norm_num
+
+theorem front_quad {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (hθ : θ ∈ Ioo 0 (Real.pi / 2)) (hk : r^2/s ≤ 1/4) :
+    world r s θ '' front θ ⊆ quadrant := by
+  rintro _ ⟨p,hp,rfl⟩
+  have hc : 0 ≤ Real.cos θ :=
+    (Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩).le
+  have hsi : 0 ≤ Real.sin θ :=
+    (Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, Real.pi_pos])).le
+  have hp' := front_bounds hp
+  have hk' : r ≤ s/r := by
+    have h := (div_le_iff₀ hs).mp hk
+    apply (le_div_iff₀ hr).2
+    nlinarith
+  have hx : r/8 ≤ s/r*p.1 := by
+    have h₁ := mul_le_mul_of_nonneg_right hk' (by norm_num : 0 ≤ (1/8:ℝ))
+    have h₂ := mul_le_mul_of_nonneg_left hp'.1.1.le (div_nonneg hs.le hr.le)
     linarith
-  have hhi : ∀ᶠ r : ℝ in 𝓝[>] 0,
-      (d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2 ≤
-        t / Real.sqrt (1 - (r / (t / ((d : ℝ) * r))) ^ 2) := by
-    filter_upwards [self_mem_nhdsWithin, h1] with r (hr : 0 < r) hr1
-    set s := t / ((d : ℝ) * r)
-    have hs : 0 < s := div_pos ht (mul_pos hd' hr)
-    have harc := arcsin_le_div_sqrt (div_nonneg hr.le hs.le) (by linarith)
-    have hmul := mul_le_mul_of_nonneg_left harc hd'.le
-    have hmul2 := mul_le_mul_of_nonneg_right hmul (sq_nonneg s)
-    have hEq : (d : ℝ) * ((r / s) / Real.sqrt (1 - (r / s) ^ 2)) * s ^ 2 =
-        t / Real.sqrt (1 - (r / s) ^ 2) := by
-      dsimp [s]; field_simp [hr.ne', hd'.ne', ht.ne']
+  have hy := hp.2
+  change p.2 ∈ (if Real.sin θ ≤ Real.cos θ then Ioo 0 (1/8) else Ioo (-(1/8)) 0) at hy
+  change 0 ≤ (s/r*p.1) * Real.cos θ - r*p.2*Real.sin θ ∧
+    0 ≤ (s/r*p.1) * Real.sin θ + r*p.2*Real.cos θ
+  rw [abs_le] at hp'
+  have ht : 0 ≤ s/r*p.1 := by linarith
+  split_ifs at hy with ht'
+  · have h₁ := mul_le_mul_of_nonneg_left hp'.2.2 hr.le
+    have h₂ := mul_le_mul_of_nonneg_right (show r*p.2 ≤ s/r*p.1 by linarith) hsi
+    have h₃ := mul_le_mul_of_nonneg_left ht' ht
+    exact ⟨by linarith, add_nonneg (mul_nonneg ht hsi)
+      (mul_nonneg (mul_nonneg hr.le hy.1.le) hc)⟩
+  · have h₁ : -(s/r*p.1) ≤ r*p.2 := by
+      have hh := mul_le_mul_of_nonneg_left hp'.2.1 hr.le
+      linarith
+    have h₂ := mul_le_mul_of_nonneg_right h₁ hc
+    have h₃ := mul_le_mul_of_nonneg_left (le_of_not_ge ht') ht
+    exact ⟨sub_nonneg.mpr ((mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos hr.le hy.2.le) hsi).trans (mul_nonneg ht hc)), by linarith⟩
+
+theorem normalized_front_clear {k : ℝ} (hk : 0 < k) (hk' : k ≤ 1/4)
+    {S : Set Coord} (h : normalizedVisible k S) (θ : ℝ) : Disjoint S (front θ) := by
+  obtain ⟨a,t,ht,hEq,_,hclear⟩ := h
+  have ⟨htb, hat⟩ := target_endpoint_bounds hk hEq
+  have ht' : 3/4 ≤ t := by rw [abs_le] at htb; linarith [htb.2]
+  have ha : |a| ≤ 4/3 := by
+    have h₁ := mul_le_mul_of_nonneg_left ht' (abs_nonneg a)
+    rw [abs_mul, abs_of_pos ht] at hat
     linarith
-  have hhi_tend : Tendsto (fun r : ℝ => t / Real.sqrt (1 - (r / (t / ((d : ℝ) * r))) ^ 2))
-      (𝓝[>] 0) (𝓝 t) := by
-    have hden : Tendsto (fun r : ℝ => Real.sqrt (1 - (r / (t / ((d : ℝ) * r))) ^ 2)) (𝓝[>] 0) (𝓝 1) := by
-      have hsub : Tendsto (fun r : ℝ => 1 - (r / (t / ((d : ℝ) * r))) ^ 2) (𝓝[>] 0) (𝓝 1) := by
-        have h0 : Tendsto (fun r : ℝ => 1 - (r / (t / ((d : ℝ) * r))) ^ 2) (𝓝[>] 0) (𝓝 (1 - 0 ^ 2)) :=
-          tendsto_const_nhds.sub (hq.pow 2)
-        have h1 : (1 - (0 : ℝ) ^ 2) = 1 := by norm_num
-        rwa [h1] at h0
-      have hsqrt := (Real.continuous_sqrt.tendsto 1).comp hsub
-      rwa [Real.sqrt_one] at hsqrt
-    have hdiv := (tendsto_const_nhds (x := t)).div hden one_ne_zero
-    rwa [div_one] at hdiv
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hhi_tend hlow hhi
+  refine Set.disjoint_left.mpr fun p hp hf ↦ ?_
+  obtain ⟨hx, hy⟩ := front_bounds hf
+  have hpx : 0 ≤ p.1 := by linarith [hx.1]
+  have hseg : p.1 ∈ Icc 0 t := ⟨hpx, by linarith [hx.2]⟩
+  have h₁ : |a*p.1| ≤ (4/3)*(1/4) := by
+    rw [abs_mul, abs_of_nonneg hpx]
+    exact mul_le_mul ha hx.2.le hpx (by norm_num)
+  have h₂ : |p.2-a*p.1| < 1 := by
+    linarith [abs_sub p.2 (a*p.1)]
+  exact (not_lt_of_ge (hclear p hp p.1 hseg)) (obstacle_of_slice h₂)
 
-private lemma tendsto_fullRegion_intensity (d : ℝ≥0) (hd : 0 < d) (t θ ε : ℝ)
-    (ht : 0 < t) (hθ0 : 0 < θ) (hθ1 : θ < Real.pi / 2) (hε0 : 0 < ε) (hε4 : ε < 1 / 4) :
-    Tendsto (fun r : ℝ => (d : ℝ) * volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε))
-      (𝓝[>] 0) (𝓝 ((1 - 2 * ε) * t)) := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hsmall := eventually_smallParams d hd t θ ε ht hθ0 hθ1 hε0 hε4
-  have harc_tend := tendsto_scaled_arcsin d hd t ht
-  have hq : Tendsto (fun r : ℝ => r / (ε * (t / ((d : ℝ) * r)))) (𝓝[>] 0) (𝓝 0) := by
-    have hEq : (fun r : ℝ => r / (ε * (t / ((d : ℝ) * r)))) =ᶠ[𝓝[>] 0]
-        (fun r : ℝ => (d : ℝ) / (ε * t) * r ^ 2) := by
-      filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-      field_simp [hr.ne', hε0.ne', ht.ne', hd'.ne']
-    rw [tendsto_congr' hEq]
-    have hcont : Continuous (fun r : ℝ => (d : ℝ) / (ε * t) * r ^ 2) := by fun_prop
-    simpa using tendsto_nhdsWithin_of_tendsto_nhds (hcont.tendsto 0)
-  have hlow_ev : ∀ᶠ r : ℝ in 𝓝[>] 0,
-      2 * (1 - 2 * ε) * t - (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) ≤
-        (d : ℝ) * volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) := by
-    filter_upwards [hsmall] with r hr
-    have hF := fullRegion_meas_and_vol hr
-    have hmul := mul_le_mul_of_nonneg_left hF.2.1 d.coe_nonneg
-    have hdrs : (d : ℝ) * r * (t / ((d : ℝ) * r)) = t :=
-      mul_div_cancel₀ t (mul_pos hd' hr.hr).ne'
-    calc 2 * (1 - 2 * ε) * t - (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)
-        = 2 * (1 - 2 * ε) * ((d : ℝ) * r * (t / ((d : ℝ) * r))) -
-            (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) := by
-          rw [hdrs]
-      _ = (d : ℝ) * (2 * (1 - 2 * ε) * r * (t / ((d : ℝ) * r)) -
-            (1 - 2 * ε) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) := by ring
-      _ ≤ _ := hmul
-  have hhi_ev : ∀ᶠ r : ℝ in 𝓝[>] 0,
-      (d : ℝ) * volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) ≤
-        2 * (1 - 2 * ε) * t / Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) -
-          (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) := by
-    filter_upwards [hsmall] with r hr
-    have hF := fullRegion_meas_and_vol hr
-    have hmul := mul_le_mul_of_nonneg_left hF.2.2.1 d.coe_nonneg
-    have hdrs : (d : ℝ) * r * (t / ((d : ℝ) * r)) = t :=
-      mul_div_cancel₀ t (mul_pos hd' hr.hr).ne'
-    calc (d : ℝ) * volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε)
-        ≤ (d : ℝ) * (2 * (1 - 2 * ε) * r * (t / ((d : ℝ) * r)) /
-              Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) -
-            (1 - 2 * ε) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) := hmul
-      _ = 2 * (1 - 2 * ε) * ((d : ℝ) * r * (t / ((d : ℝ) * r))) /
-              Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) -
-            (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) := by ring
-      _ = 2 * (1 - 2 * ε) * t / Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) -
-            (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2) := by
-          rw [hdrs]
-  have hlow_t : Tendsto (fun r : ℝ =>
-      2 * (1 - 2 * ε) * t - (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))
-      (𝓝[>] 0) (𝓝 ((1 - 2 * ε) * t)) := by
-    have h1 := (tendsto_const_nhds (x := 2 * (1 - 2 * ε) * t)).sub (harc_tend.const_mul (1 - 2 * ε))
-    convert h1 using 1
-    ring
-  have hhi_t : Tendsto (fun r : ℝ =>
-      2 * (1 - 2 * ε) * t / Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) -
-        (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))
-      (𝓝[>] 0) (𝓝 ((1 - 2 * ε) * t)) := by
-    have hden : Tendsto (fun r : ℝ => Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2)) (𝓝[>] 0) (𝓝 1) := by
-      have hsub : Tendsto (fun r : ℝ => 1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) (𝓝[>] 0) (𝓝 1) := by
-        have h0 : Tendsto (fun r : ℝ => 1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) (𝓝[>] 0) (𝓝 (1 - 0 ^ 2)) :=
-          (tendsto_const_nhds (x := (1 : ℝ))).sub (hq.pow 2)
-        have h1 : (1 - (0 : ℝ) ^ 2) = 1 := by norm_num
-        rwa [h1] at h0
-      have hsqrt := (Real.continuous_sqrt.tendsto 1).comp hsub
-      rwa [Real.sqrt_one] at hsqrt
-    have h1 := ((tendsto_const_nhds (x := 2 * (1 - 2 * ε) * t)).div hden one_ne_zero).sub
-      (harc_tend.const_mul (1 - 2 * ε))
-    have h1' : Tendsto (fun r : ℝ =>
-        2 * (1 - 2 * ε) * t / Real.sqrt (1 - (r / (ε * (t / ((d : ℝ) * r)))) ^ 2) -
-          (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))
-        (𝓝[>] 0) (𝓝 (2 * (1 - 2 * ε) * t / 1 - (1 - 2 * ε) * t)) :=
-      h1.congr fun _ => rfl
-    rwa [show 2 * (1 - 2 * ε) * t / 1 - (1 - 2 * ε) * t = (1 - 2 * ε) * t by ring] at h1'
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow_t hhi_t hlow_ev hhi_ev
+theorem probability_decay (d : ℝ≥0) {r s θ : ℝ} (hr : 0 < r) (hs : 0 < s)
+    (hθ : θ ∈ Ioo 0 (Real.pi / 2)) (hk : r^2/s ≤ 1/4) :
+    (insertedProbability d r (vec (world r s θ (1,0)))).toReal ≤ Real.exp (-(d*s)/64) := by
+  have : IsProbabilityMeasure (orchardLaw d) := orchard_isProbability d
+  have hk' : 0 < r^2/s := by positivity
+  rw [normalized_prob d hr hs (by linarith)]
+  have hsub : normalizedEvent r s θ ⊆ {ω | Disjoint (normalizedObs r s θ ω) (front θ)} :=
+    fun _ h ↦ normalized_front_clear hk' hk h θ
+  refine (measureReal_mono (μ := orchardLaw d) hsub (measure_ne_top _ _)).trans_eq ?_
+  rw [normalized_void_area hr hs d 1 (front_measurable θ) ?_ (front_quad hr hs hθ hk), front_area]
+  congr 1
+  ring
+  intro p hp
+  obtain ⟨hx, hy⟩ := front_bounds hp
+  rw [abs_le]
+  exact ⟨⟨by linarith [hx.1], by linarith [hx.2]⟩, by linarith⟩
 
-private lemma tendsto_N_one_sub_exp (τ : ℝ) :
-    Tendsto (fun N : ℕ => (N : ℝ) * (1 - Real.exp (-τ / (N : ℝ)))) atTop (𝓝 τ) := by
-  have hderiv : HasDerivAt (fun x : ℝ => Real.exp (-τ * x)) (-τ) 0 := by
-    have h1 : HasDerivAt (fun x : ℝ => -τ * x) (-τ) 0 := by
-      simpa using (hasDerivAt_id (0 : ℝ)).const_mul (-τ)
-    have h2 := h1.exp
-    simpa using h2
-  have hslope : Tendsto (fun x : ℝ => (Real.exp (-τ * x) - 1) / x) (𝓝[≠] 0) (𝓝 (-τ)) := by
-    have hs := hasDerivAt_iff_tendsto_slope.mp hderiv
-    refine hs.congr fun x => ?_
-    simp [slope_def_field]
-  have hinv : Tendsto (fun N : ℕ => (N : ℝ)⁻¹) atTop (𝓝[≠] 0) := by
-    rw [tendsto_nhdsWithin_iff]
-    refine ⟨tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop, ?_⟩
-    filter_upwards [Filter.eventually_gt_atTop 0] with N hN
-    exact inv_ne_zero (Nat.cast_ne_zero.mpr hN.ne')
-  have hcomp := (hslope.comp hinv).neg
-  have hEq : (fun N : ℕ => -((Real.exp (-τ * (N : ℝ)⁻¹) - 1) / (N : ℝ)⁻¹)) =
-      (fun N : ℕ => (N : ℝ) * (1 - Real.exp (-τ / (N : ℝ)))) := by
-    ext N
-    rw [div_inv_eq_mul, show -τ / (N : ℝ) = -τ * (N : ℝ)⁻¹ from div_eq_mul_inv _ _]
-    ring
-  have hcomp' : Tendsto (fun N : ℕ => -((Real.exp (-τ * (N : ℝ)⁻¹) - 1) / (N : ℝ)⁻¹)) atTop (𝓝 (-(-τ))) :=
-    hcomp
-  rw [hEq, neg_neg] at hcomp'
-  exact hcomp'
+end OrchardLimit
 
-private lemma tendsto_visProb_pointwise (d : ℝ≥0) (hd : 0 < d) (t θ : ℝ)
-    (ht : 0 < t) (hθ0 : 0 < θ) (hθ1 : θ < Real.pi / 2) :
-    Tendsto (fun r : ℝ => (orchardLaw d).real (VisEvent r (t / ((d : ℝ) * r)) θ))
-      (𝓝[>] 0) (𝓝 ((1 + t) * Real.exp (-2 * t))) := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  let L_eps (ε : ℝ) : ℝ := (1 + (1 - 2 * ε) * t) * Real.exp (-2 * (1 - 2 * ε) * t) - 8 * ε * t
-  let U_eps (ε : ℝ) : ℝ := (1 + (1 - 2 * ε) * t) * Real.exp (-2 * (1 - 2 * ε) * t)
-  have hL_cont : Continuous L_eps := by unfold L_eps; fun_prop
-  have hU_cont : Continuous U_eps := by unfold U_eps; fun_prop
-  have hL0 : L_eps 0 = (1 + t) * Real.exp (-2 * t) := by simp [L_eps]
-  have hU0 : U_eps 0 = (1 + t) * Real.exp (-2 * t) := by simp [U_eps]
-  have hε_low : ∀ᶠ ε : ℝ in 𝓝[>] 0, (1 + t) * Real.exp (-2 * t) - δ / 2 < L_eps ε :=
-    (tendsto_nhdsWithin_of_tendsto_nhds (hL_cont.tendsto 0)).eventually
-      (Ioi_mem_nhds (show (1 + t) * Real.exp (-2 * t) - δ / 2 < L_eps 0 by rw [hL0]; linarith))
-  have hε_hi : ∀ᶠ ε : ℝ in 𝓝[>] 0, U_eps ε < (1 + t) * Real.exp (-2 * t) + δ / 2 :=
-    (tendsto_nhdsWithin_of_tendsto_nhds (hU_cont.tendsto 0)).eventually
-      (Iio_mem_nhds (show U_eps 0 < (1 + t) * Real.exp (-2 * t) + δ / 2 by rw [hU0]; linarith))
-  have hε_small : ∀ᶠ ε : ℝ in 𝓝[>] 0, ε < 1 / 4 :=
-    (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id).eventually (Iio_mem_nhds (by norm_num))
-  have hε_pos : ∀ᶠ ε : ℝ in 𝓝[>] 0, 0 < ε := self_mem_nhdsWithin
-  obtain ⟨ε, hε0, hε4, hεL, hεU⟩ : ∃ ε : ℝ, 0 < ε ∧ ε < 1 / 4 ∧
-      (1 + t) * Real.exp (-2 * t) - δ / 2 < L_eps ε ∧
-      U_eps ε < (1 + t) * Real.exp (-2 * t) + δ / 2 := by
-    have hcomb := hε_pos.and (hε_small.and (hε_low.and hε_hi))
-    obtain ⟨ε, h1, h2, h3, h4⟩ := hcomb.exists
-    exact ⟨ε, h1, h2, h3, h4⟩
-  set τ : ℝ := (1 - 2 * ε) * t
-  let lowN (N : ℕ) : ℝ := (1 + (N : ℝ) * (1 - Real.exp (-τ / (N : ℝ)))) * Real.exp (-2 * τ) - 8 * ε * t
-  let hiN (N : ℕ) : ℝ :=
-    (1 + ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-τ / (N : ℝ)))) *
-      Real.exp (-2 * τ + τ / (N : ℝ))
-  have hlowN_tend : Tendsto lowN atTop (𝓝 (L_eps ε)) := by
-    have h1 := (((tendsto_const_nhds (x := (1 : ℝ))).add (tendsto_N_one_sub_exp τ)).mul_const
-      (Real.exp (-2 * τ))).sub_const (8 * ε * t)
-    convert h1 using 1
-    simp only [L_eps, τ]; ring
-  have hhiN_tend : Tendsto hiN atTop (𝓝 (U_eps ε)) := by
-    have hsub1 : Tendsto (fun N : ℕ => ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-τ / (N : ℝ)))) atTop (𝓝 τ) := by
-      have hEq : (fun N : ℕ => ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-τ / (N : ℝ)))) =ᶠ[atTop]
-          (fun N : ℕ => (N : ℝ) * (1 - Real.exp (-τ / (N : ℝ))) - (1 - Real.exp (-τ / (N : ℝ)))) := by
-        filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-        rw [Nat.cast_sub hN, Nat.cast_one]; ring
-      rw [tendsto_congr' hEq]
-      have hterm0 : Tendsto (fun N : ℕ => 1 - Real.exp (-τ / (N : ℝ))) atTop (𝓝 0) := by
-        have hdiv0 : Tendsto (fun N : ℕ => -τ / (N : ℝ)) atTop (𝓝 0) := by
-          simpa [div_eq_mul_inv] using (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).const_mul (-τ)
-        have hexp1 : Tendsto (fun N : ℕ => Real.exp (-τ / (N : ℝ))) atTop (𝓝 1) := by
-          have := (Real.continuous_exp.tendsto 0).comp hdiv0
-          rwa [Real.exp_zero] at this
-        have hsub := (tendsto_const_nhds (x := (1 : ℝ))).sub hexp1
-        rwa [sub_self] at hsub
-      have hsub := (tendsto_N_one_sub_exp τ).sub hterm0
-      rwa [sub_zero] at hsub
-    have hexp_t : Tendsto (fun N : ℕ => Real.exp (-2 * τ + τ / (N : ℝ))) atTop (𝓝 (Real.exp (-2 * τ))) := by
-      have hdiv0 : Tendsto (fun N : ℕ => τ / (N : ℝ)) atTop (𝓝 0) := by
-        simpa [div_eq_mul_inv] using (tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop).const_mul τ
-      have hadd : Tendsto (fun N : ℕ => -2 * τ + τ / (N : ℝ)) atTop (𝓝 (-2 * τ)) := by
-        have := (tendsto_const_nhds (x := -2 * τ)).add hdiv0
-        rwa [add_zero] at this
-      exact (Real.continuous_exp.tendsto (-2 * τ)).comp hadd
-    have hprod := ((tendsto_const_nhds (x := (1 : ℝ))).add hsub1).mul hexp_t
-    convert hprod using 1
-    simp only [U_eps, τ]; ring
-  have hN_low_ev : ∀ᶠ N : ℕ in atTop, (1 + t) * Real.exp (-2 * t) - δ < lowN N :=
-    hlowN_tend.eventually (Ioi_mem_nhds (by linarith))
-  have hN_hi_ev : ∀ᶠ N : ℕ in atTop, hiN N < (1 + t) * Real.exp (-2 * t) + δ :=
-    hhiN_tend.eventually (Iio_mem_nhds (by linarith))
-  obtain ⟨N, hN_pos, hN_low, hN_hi⟩ : ∃ N : ℕ, 0 < N ∧
-      (1 + t) * Real.exp (-2 * t) - δ < lowN N ∧ hiN N < (1 + t) * Real.exp (-2 * t) + δ := by
-    obtain ⟨N, h1, h2, h3⟩ := ((Filter.eventually_gt_atTop 0).and (hN_low_ev.and hN_hi_ev)).exists
-    exact ⟨N, h1, h2, h3⟩
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN_pos
-  have harc_t := tendsto_scaled_arcsin d hd t ht
-  have hfull_t := tendsto_fullRegion_intensity d hd t θ ε ht hθ0 hθ1 hε0 hε4
-  let lowR (r : ℝ) : ℝ :=
-    (1 + (N : ℝ) * (1 - Real.exp (-(d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))) *
-      Real.exp (-(d : ℝ) * (volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) +
-        (1 - 2 * ε) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)) -
-    ((d : ℝ) * (8 * ε * r * (t / ((d : ℝ) * r)) + 32 * r ^ 2))
-  let hiR (r : ℝ) : ℝ :=
-    (1 + ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-(d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))) *
-      Real.exp (-(d : ℝ) * (volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) +
-        ((N - 1 : ℕ) : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))
-  have hbin_t : Tendsto (fun r : ℝ =>
-      (d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))
-      (𝓝[>] 0) (𝓝 (τ / (N : ℝ))) := by
-    have hEq : (fun r : ℝ =>
-        (d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)) =
-        (fun r : ℝ => ((1 - 2 * ε) / (N : ℝ)) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)) := by
-      ext r; ring
-    rw [hEq]
-    convert harc_t.const_mul ((1 - 2 * ε) / (N : ℝ)) using 1
-    dsimp [τ]; ring
-  have hlowR_t : Tendsto lowR (𝓝[>] 0) (𝓝 (lowN N)) := by
-    have hterm1 : Tendsto (fun r : ℝ =>
-        1 + (N : ℝ) * (1 - Real.exp (-(d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))))
-        (𝓝[>] 0) (𝓝 (1 + (N : ℝ) * (1 - Real.exp (-τ / (N : ℝ))))) := by
-      have hneg : Tendsto (fun r : ℝ => -((d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))
-          (𝓝[>] 0) (𝓝 (-τ / (N : ℝ))) := by
-        simpa [neg_div] using hbin_t.neg
-      have hexp := (Real.continuous_exp.tendsto _).comp hneg
-      have h1 := (tendsto_const_nhds (x := (1 : ℝ))).add
-        (((tendsto_const_nhds (x := (1 : ℝ))).sub hexp).const_mul (N : ℝ))
-      refine h1.congr fun r => ?_
-      simp only [Function.comp_apply, neg_mul]
-    have hterm2 : Tendsto (fun r : ℝ =>
-        Real.exp (-(d : ℝ) * (volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) +
-          (1 - 2 * ε) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))
-        (𝓝[>] 0) (𝓝 (Real.exp (-2 * τ))) := by
-      have hsum : Tendsto (fun r : ℝ =>
-          -((d : ℝ) * volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) +
-            (1 - 2 * ε) * ((d : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))
-          (𝓝[>] 0) (𝓝 (-2 * τ)) := by
-        have h1 := (hfull_t.add (harc_t.const_mul (1 - 2 * ε))).neg
-        convert h1 using 1
-        dsimp [τ]; ring
-      refine ((Real.continuous_exp.tendsto _).comp hsum).congr fun r => ?_
-      dsimp only [Function.comp_apply]
-      congr 1; ring
-    have herr_t : Tendsto (fun r : ℝ => (d : ℝ) * (8 * ε * r * (t / ((d : ℝ) * r)) + 32 * r ^ 2))
-        (𝓝[>] 0) (𝓝 (8 * ε * t)) := by
-      have hEq : (fun r : ℝ => (d : ℝ) * (8 * ε * r * (t / ((d : ℝ) * r)) + 32 * r ^ 2)) =ᶠ[𝓝[>] 0]
-          (fun r : ℝ => 8 * ε * t + 32 * (d : ℝ) * r ^ 2) := by
-        filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-        have hdrs : (d : ℝ) * r * (t / ((d : ℝ) * r)) = t := mul_div_cancel₀ t (mul_pos hd' hr).ne'
-        calc (d : ℝ) * (8 * ε * r * (t / ((d : ℝ) * r)) + 32 * r ^ 2)
-            = 8 * ε * ((d : ℝ) * r * (t / ((d : ℝ) * r))) + 32 * (d : ℝ) * r ^ 2 := by ring
-          _ = 8 * ε * t + 32 * (d : ℝ) * r ^ 2 := by rw [hdrs]
-      rw [tendsto_congr' hEq]
-      have hcont : Continuous (fun r : ℝ => 8 * ε * t + 32 * (d : ℝ) * r ^ 2) := by fun_prop
-      simpa using tendsto_nhdsWithin_of_tendsto_nhds (hcont.tendsto 0)
-    exact (hterm1.mul hterm2).sub herr_t
-  have hhiR_t : Tendsto hiR (𝓝[>] 0) (𝓝 (hiN N)) := by
-    have hterm1 : Tendsto (fun r : ℝ =>
-        1 + ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-(d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))))
-        (𝓝[>] 0) (𝓝 (1 + ((N - 1 : ℕ) : ℝ) * (1 - Real.exp (-τ / (N : ℝ))))) := by
-      have hneg : Tendsto (fun r : ℝ => -((d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2)))
-          (𝓝[>] 0) (𝓝 (-τ / (N : ℝ))) := by
-        simpa [neg_div] using hbin_t.neg
-      have hexp := (Real.continuous_exp.tendsto _).comp hneg
-      have h1 := (tendsto_const_nhds (x := (1 : ℝ))).add
-        (((tendsto_const_nhds (x := (1 : ℝ))).sub hexp).const_mul ((N - 1 : ℕ) : ℝ))
-      refine h1.congr fun r => ?_
-      simp only [Function.comp_apply, neg_mul]
-    have hterm2 : Tendsto (fun r : ℝ =>
-        Real.exp (-(d : ℝ) * (volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) +
-          ((N - 1 : ℕ) : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))))
-        (𝓝[>] 0) (𝓝 (Real.exp (-2 * τ + τ / (N : ℝ)))) := by
-      have hsum : Tendsto (fun r : ℝ =>
-          -((d : ℝ) * volume.real (fullRegion r (t / ((d : ℝ) * r)) θ ε) +
-            ((N - 1 : ℕ) : ℝ) * ((d : ℝ) * ((1 - 2 * ε) / (N : ℝ) * Real.arcsin (r / (t / ((d : ℝ) * r))) * (t / ((d : ℝ) * r)) ^ 2))))
-          (𝓝[>] 0) (𝓝 (-2 * τ + τ / (N : ℝ))) := by
-        have h1 := (hfull_t.add (hbin_t.const_mul ((N - 1 : ℕ) : ℝ))).neg
-        convert h1 using 1
-        rw [Nat.cast_sub hN_pos, Nat.cast_one]
-        field_simp [hN'.ne']
-        dsimp [τ]; ring
-      refine ((Real.continuous_exp.tendsto _).comp hsum).congr fun r => ?_
-      dsimp only [Function.comp_apply]
-      congr 1; ring
-    exact hterm1.mul hterm2
-  have hsmall := eventually_smallParams d hd t θ ε ht hθ0 hθ1 hε0 hε4
-  have hlow_ev := hlowR_t.eventually (Ioi_mem_nhds hN_low)
-  have hhi_ev := hhiR_t.eventually (Iio_mem_nhds hN_hi)
-  filter_upwards [hsmall, hlow_ev, hhi_ev] with r hr hlo hhi
-  have hlb := lower_bound_visProb (d := d) hr hN_pos
-  have hub := upper_bound_visProb (d := d) hr hN_pos
-  dsimp only [lowR, hiR] at hlo hhi
-  rw [Real.dist_eq, abs_lt]
-  constructor <;> linarith only [hlo, hhi, hlb, hub]
 
-end OMA.P_mo_334845_R1_H2
+open MeasureTheory Set Filter
+open scoped ENNReal
 
-/-! ### Section 5: Dominated convergence over `θ ∈ (0, π / 2)` -/
+namespace OrchardPolar
 
-open OMA.S_mo_334845 OMA.P_mo_334845_R1_H2 MeasureTheory Filter Set Topology in
-open scoped ENNReal NNReal in
-theorem mo_334845_case2Proof : OMA.R_mo_334845_R1.H2 := by
-  intro d hd
-  dsimp only
-  intro t ht
-  have hlim_int :
-      Tendsto (fun r : ℝ => ∫ θ in Ioo 0 (Real.pi / 2),
-          (orchardLaw d).real (VisEvent r (t / ((d : ℝ) * r)) θ))
-        (𝓝[>] 0) (𝓝 (∫ _θ in Ioo 0 (Real.pi / 2), (1 + t) * Real.exp (-2 * t))) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun _ => (1 : ℝ)) ?_ ?_ ?_ ?_
-    · filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
-      exact (measurable_visProb d r (t / ((d : ℝ) * r)) hr).aestronglyMeasurable
-    · filter_upwards [self_mem_nhdsWithin] with r _
-      exact Eventually.of_forall fun θ => by
-        rw [Real.norm_eq_abs, abs_of_nonneg measureReal_nonneg]
-        exact (measureReal_mono (subset_univ _) (measure_ne_top _ _)).trans_eq
-          (by rw [Measure.real, measure_univ, ENNReal.toReal_one])
-    · exact integrableOn_const (by rw [Real.volume_Ioo]; exact ENNReal.ofReal_ne_top)
-    · refine (ae_restrict_mem measurableSet_Ioo).mono fun θ hθ => ?_
-      exact tendsto_visProb_pointwise d hd t θ ht hθ.1 hθ.2
-  have hconst_int :
-      (∫ _θ in Ioo 0 (Real.pi / 2), (1 + t) * Real.exp (-2 * t)) =
-        (Real.pi / 2) * ((1 + t) * Real.exp (-2 * t)) := by
-    rw [setIntegral_const, smul_eq_mul, Measure.real, Real.volume_Ioo, sub_zero,
-      ENNReal.toReal_ofReal (by linarith [Real.pi_pos])]
-  rw [hconst_int] at hlim_int
-  have hmul := hlim_int.const_mul ((2 / Real.pi) * t)
-  have hlim_eq :
-      (2 / Real.pi) * t * ((Real.pi / 2) * ((1 + t) * Real.exp (-2 * t))) =
-        t * (1 + t) * Real.exp (-2 * t) := by
-    field_simp [Real.pi_ne_zero]
-  rw [hlim_eq] at hmul
+abbrev Coord := ℝ × ℝ
+
+def positiveQuadrant : Set Coord := Ioi 0 ×ˢ Ioi 0
+
+def closedQuadrant : Set Coord := Ici 0 ×ˢ Ici 0
+
+def polarWedge : Set Coord := Ioi 0 ×ˢ Ioo 0 (Real.pi / 2)
+
+theorem quadrant_ae_eq : closedQuadrant =ᵐ[(volume : Measure Coord)] positiveQuadrant := by
+  have h (S : Set Coord) (hs : (volume : Measure Coord) S = 0) :
+      ∀ᵐ z ∂(volume : Measure Coord), z ∉ S := by
+    rw [ae_iff]
+    simpa using hs
+  have h₁ : ∀ᵐ z : Coord ∂volume, z.1 ≠ 0 := by
+    have hh : (volume : Measure Coord) ({0} ×ˢ univ) = 0 := by
+      rw [Measure.volume_eq_prod, Measure.prod_prod]
+      simp
+    simpa using h _ hh
+  have h₂ : ∀ᵐ z : Coord ∂volume, z.2 ≠ 0 := by
+    have hh : (volume : Measure Coord) (univ ×ˢ {0}) = 0 := by
+      rw [Measure.volume_eq_prod, Measure.prod_prod]
+      simp
+    simpa using h _ hh
+  filter_upwards [h₁, h₂] with z hz₁ hz₂
+  apply propext
+  change (0 ≤ z.1 ∧ 0 ≤ z.2) ↔ (0 < z.1 ∧ 0 < z.2)
+  exact and_congr ⟨fun h ↦ lt_of_le_of_ne h hz₁.symm, le_of_lt⟩
+    ⟨fun h ↦ lt_of_le_of_ne h hz₂.symm, le_of_lt⟩
+
+theorem polarWedge_subset : polarWedge ⊆ polarCoord.target := by
+  rw [polarCoord_target]
+  rintro z ⟨hz₁, hz₂⟩
+  exact ⟨hz₁, ⟨by linarith [hz₂.1, Real.pi_pos], by linarith [hz₂.2, Real.pi_pos]⟩⟩
+
+theorem polarWedge_iff {z : Coord} (hz : z ∈ polarCoord.target) :
+    polarCoord.symm z ∈ positiveQuadrant ↔ z ∈ polarWedge := by
+  rw [polarCoord_target] at hz
+  change (0 < z.1 * Real.cos z.2 ∧ 0 < z.1 * Real.sin z.2) ↔
+    0 < z.1 ∧ (0 < z.2 ∧ z.2 < Real.pi / 2)
+  have hrad : 0 < z.1 := hz.1
+  constructor
+  · rintro ⟨hcos, hsin⟩
+    have hc : 0 < Real.cos z.2 := pos_of_mul_pos_right hcos hrad.le
+    have hs : 0 < Real.sin z.2 := pos_of_mul_pos_right hsin hrad.le
+    refine ⟨hrad, ?_, ?_⟩
+    · by_contra! hn
+      rcases hn.lt_or_eq with hn' | hn'
+      · exact (not_lt_of_gt hs) (Real.sin_neg_of_neg_of_neg_pi_lt hn' hz.2.1)
+      · simp [hn'] at hs
+    · by_contra! hn
+      exact (not_lt_of_ge (Real.cos_nonpos_of_pi_div_two_le_of_le hn (by linarith [hz.2.2, Real.pi_pos]))) hc
+  · rintro ⟨h, h₁, h₂⟩
+    exact ⟨mul_pos h (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], h₂⟩),
+      mul_pos h (Real.sin_pos_of_pos_of_lt_pi h₁ (by linarith [Real.pi_pos]))⟩
+
+theorem quadrant_lintegral (g : Coord → ℝ≥0∞) (hg : Measurable g) :
+    (∫⁻ x in closedQuadrant, g x) =
+      ∫⁻ θ in Ioo 0 (Real.pi / 2), ∫⁻ s in Ioi 0,
+        ENNReal.ofReal s * g (s * Real.cos θ, s * Real.sin θ) := by
+  rw [Measure.restrict_congr_set quadrant_ae_eq]
+  have hp := lintegral_comp_polarCoord_symm (positiveQuadrant.indicator g)
+  have hP : MeasurableSet positiveQuadrant := measurableSet_Ioi.prod measurableSet_Ioi
+  have hW : MeasurableSet polarWedge := measurableSet_Ioi.prod measurableSet_Ioo
+  rw [lintegral_indicator hP] at hp
+  have he (z : Coord) (hz : z ∈ polarCoord.target) :
+      ENNReal.ofReal z.1 • positiveQuadrant.indicator g (polarCoord.symm z) =
+      polarWedge.indicator (fun x ↦ ENNReal.ofReal x.1 *
+        g (x.1 * Real.cos x.2, x.1 * Real.sin x.2)) z := by
+    by_cases hw : z ∈ polarWedge
+    · rw [indicator_of_mem hw, indicator_of_mem ((polarWedge_iff hz).mpr hw), smul_eq_mul]
+      rfl
+    · rw [indicator_of_notMem hw, indicator_of_notMem (fun h ↦ hw ((polarWedge_iff hz).mp h)), smul_zero]
+  rw [setLIntegral_congr_fun polarCoord.open_target.measurableSet he,
+    setLIntegral_indicator hW, inter_eq_self_of_subset_left polarWedge_subset] at hp
+  rw [← hp, polarWedge, Measure.volume_eq_prod, ← Measure.prod_restrict]
+  apply lintegral_prod_symm
+  exact (Measurable.ennreal_ofReal measurable_fst |>.mul (hg.comp (by fun_prop))).aemeasurable
+
+theorem scaled_radial_lintegral (g : ℝ → ℝ≥0∞) {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r ^ 2) * ∫⁻ s in Ioi 0, ENNReal.ofReal s * g s =
+      ∫⁻ s in Ioi 0, ENNReal.ofReal s * g (s / r) := by
+  let h : ℝ → ℝ≥0∞ := (Ioi 0).indicator (fun s ↦ ENNReal.ofReal s * g (s / r))
+  have hmap : (∫⁻ s, h (r * s)) = ENNReal.ofReal r⁻¹ * ∫⁻ y, h y := by
+    have h1 : ∫⁻ y, h y ∂Measure.map (r * ·) volume = ∫⁻ s, h (r * s) :=
+      lintegral_map_equiv h (Homeomorph.mulLeft₀ r hr.ne').toMeasurableEquiv
+    rw [← h1, Real.map_volume_mul_left hr.ne', lintegral_smul_measure, abs_of_pos (inv_pos.mpr hr)]
+    rfl
+  have he (s : ℝ) :
+      h (r * s) = ENNReal.ofReal r * (Ioi 0).indicator (fun y ↦ ENNReal.ofReal y * g y) s := by
+    by_cases hs : 0 < s
+    · dsimp [h]
+      rw [indicator_of_mem (show r * s ∈ Ioi (0 : ℝ) from mul_pos hr hs),
+        indicator_of_mem (show s ∈ Ioi (0 : ℝ) from hs), ENNReal.ofReal_mul hr.le,
+        mul_div_cancel_left₀ _ hr.ne', mul_assoc]
+    · dsimp [h]
+      rw [indicator_of_notMem (show r * s ∉ Ioi (0 : ℝ) from
+        not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos hr.le (le_of_not_gt hs))),
+        indicator_of_notMem (show s ∉ Ioi (0 : ℝ) from hs), mul_zero]
+  simp_rw [he] at hmap
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_indicator measurableSet_Ioi] at hmap
+  have hmul := congrArg (ENNReal.ofReal r * ·) hmap
+  rw [← mul_assoc, ← ENNReal.ofReal_mul hr.le, ← pow_two, ← mul_assoc,
+    ← ENNReal.ofReal_mul hr.le, mul_inv_cancel₀ hr.ne', ENNReal.ofReal_one, one_mul,
+    show h = _ from rfl, lintegral_indicator measurableSet_Ioi] at hmul
   exact hmul
 
+end OrchardPolar
 
 
+open MeasureTheory Set Filter Topology
+open scoped ENNReal NNReal
+open OMA.S_mo_334845
 
-theorem OMA.solution : type_of% @OMA.S_mo_334845.main :=
-  OMA.R_mo_334845_R1.main mo_334845_case1Proof mo_334845_case2Proof
+namespace OrchardChecks
+
+private theorem moment_integrable (n : ℕ) {b : ℝ} (hb : 0 < b) :
+    IntegrableOn (fun x : ℝ ↦ x ^ n * Real.exp (-b * x)) (Ioi 0) := by
+  have hn : -1 < (n : ℝ) := (by norm_num : (-1 : ℝ) < 0).trans_le (Nat.cast_nonneg _)
+  simpa only [Real.rpow_natCast, Real.rpow_one] using
+    (integrableOn_rpow_mul_exp_neg_mul_rpow (s := (n : ℝ)) (p := 1) (b := b) hn one_pos hb)
+
+private theorem moment (n : ℕ) {b : ℝ} (hb : 0 < b) :
+    (∫ x : ℝ in Ioi 0, x ^ n * Real.exp (-b * x)) =
+      (n.factorial : ℝ) / b ^ (n + 1) := by
+  have hn : -1 < (n : ℝ) := (by norm_num : (-1 : ℝ) < 0).trans_le (Nat.cast_nonneg _)
+  have h := integral_rpow_mul_exp_neg_mul_rpow (p := 1) (q := (n : ℝ)) (b := b) one_pos hn hb
+  rw [div_one, one_div_one, mul_one, div_one, Real.Gamma_nat_eq_factorial,
+    Real.rpow_neg hb.le, ← Nat.cast_add_one, Real.rpow_natCast] at h
+  simpa only [Real.rpow_natCast, Real.rpow_one, div_eq_mul_inv, mul_comm] using h
+
+theorem radial_constant {d : ℝ} (hd : 0 < d) :
+    d * (Real.pi / 2) * (∫ s : ℝ in Ioi 0, s * (1 + d * s) * Real.exp (-2 * d * s)) =
+      Real.pi / (4 * d) := by
+  have hb : 0 < 2 * d := by positivity
+  have he (s : ℝ) : s * (1 + d * s) * Real.exp (-2 * d * s) =
+      (s ^ 1 * Real.exp (-(2 * d) * s)) + d * (s ^ 2 * Real.exp (-(2 * d) * s)) := by
+    rw [show (-2 : ℝ) * d = -(2 * d) by ring]
+    ring
+  simp_rw [he]
+  rw [integral_add (moment_integrable 1 hb) ((moment_integrable 2 hb).const_mul d),
+    integral_const_mul, moment 1 hb, moment 2 hb]
+  norm_num [Nat.factorial]
+  field_simp
+  ring
+
+noncomputable def angleRadiusMeasure : Measure (ℝ × ℝ) :=
+  ((volume : Measure ℝ).restrict (Ioo 0 (Real.pi / 2))).prod
+    ((volume : Measure ℝ).restrict (Ioi 0))
+
+theorem orchard_limit_of_radial {d : ℝ≥0} (hd : 0 < d)
+    (p : ℝ → ℝ × ℝ → ℝ) {K c : ℝ} (hc : 0 < c)
+    (hrep : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      ENNReal.ofReal (r ^ 2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
+        ENNReal.ofReal ((d : ℝ) * ∫ z, z.2 * p r z ∂angleRadiusMeasure))
+    (hmeas : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      AEStronglyMeasurable (fun z ↦ z.2 * p r z) angleRadiusMeasure)
+    (hbound : ∀ᶠ r in 𝓝[>] (0 : ℝ), ∀ᵐ z ∂angleRadiusMeasure,
+      ‖z.2 * p r z‖ ≤ K * (z.2 * Real.exp (-c * z.2)))
+    (hlim : ∀ᵐ z ∂angleRadiusMeasure, Tendsto (fun r ↦ p r z) (𝓝[>] 0)
+      (𝓝 ((1 + (d : ℝ) * z.2) * Real.exp (-2 * (d : ℝ) * z.2)))) :
+    Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ 2) *
+        ∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d)
+      (𝓝[>] 0) (𝓝 (ENNReal.ofReal (Real.pi / (4 * d)))) := by
+  let g : ℝ → ℝ := fun s ↦ s * (1 + (d : ℝ) * s) * Real.exp (-2 * (d : ℝ) * s)
+  have hl : ∀ᵐ z ∂angleRadiusMeasure, Tendsto (fun r ↦ z.2 * p r z) (𝓝[>] 0) (𝓝 (g z.2)) :=
+    hlim.mono fun z hz ↦ by simpa only [g, mul_assoc] using tendsto_const_nhds.mul hz
+  have hfi : IsFiniteMeasure ((volume : Measure ℝ).restrict (Ioo 0 (Real.pi / 2))) :=
+    ⟨by rw [Measure.restrict_apply_univ, Real.volume_Ioo]; exact ENNReal.ofReal_lt_top⟩
+  have hi : Integrable (fun z : ℝ × ℝ ↦ K * (z.2 * Real.exp (-c * z.2))) angleRadiusMeasure := by
+    have hmoment := moment_integrable 1 hc
+    simp only [pow_one] at hmoment
+    exact (integrable_const K).mul_prod hmoment
+  have h := tendsto_integral_filter_of_dominated_convergence _ hmeas hbound hi hl
+  have hn : 0 < (d : ℝ) := by exact_mod_cast hd
+  have htarget : (d : ℝ) * ∫ z, g z.2 ∂angleRadiusMeasure = Real.pi / (4 * (d : ℝ)) := by
+    unfold angleRadiusMeasure
+    rw [show (fun z : ℝ × ℝ ↦ g z.2) = (fun z : ℝ × ℝ ↦ (1 : ℝ) * g z.2) by ext; simp,
+      integral_prod_mul (fun _ : ℝ ↦ (1 : ℝ)) g, integral_const, measureReal_def,
+      Measure.restrict_apply_univ, Real.volume_Ioo,
+      sub_zero, ENNReal.toReal_ofReal (by positivity : 0 ≤ Real.pi / 2), smul_eq_mul, mul_one,
+      ← mul_assoc]
+    exact radial_constant hn
+  have ht : Tendsto (fun r ↦ (d : ℝ) * ∫ z, z.2 * p r z ∂angleRadiusMeasure) (𝓝[>] 0)
+      (𝓝 ((d : ℝ) * ∫ z, g z.2 ∂angleRadiusMeasure)) := tendsto_const_nhds.mul h
+  have h' : Tendsto (fun r ↦ ENNReal.ofReal ((d : ℝ) * ∫ z, z.2 * p r z ∂angleRadiusMeasure))
+      (𝓝[>] 0) (𝓝 (ENNReal.ofReal ((d : ℝ) * ∫ z, g z.2 ∂angleRadiusMeasure))) :=
+    ENNReal.continuous_ofReal.continuousAt.tendsto.comp ht
+  rw [htarget] at h'
+  exact h'.congr' (hrep.mono fun r hr ↦ hr.symm)
+
+end OrchardChecks
+
+namespace OrchardLimit
+
+open MeasureTheory Set Filter Topology
+open scoped NNReal ENNReal
+open OMA.S_mo_334845 OrchardChecks OrchardFrame OrchardTiling OrchardInsertion
+open OrchardPolar hiding Coord
+
+noncomputable def epsilon (n : ℕ) : ℝ := (8 : ℝ) / (n : ℝ)
+
+theorem epsilon_limit : Tendsto epsilon atTop (𝓝 0) := by
+  have h : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  rw [show epsilon = (fun n : ℕ ↦ (8 : ℝ) * (n : ℝ)⁻¹) by
+    funext n; exact div_eq_mul_inv _ _]
+  simpa only [mul_zero] using (tendsto_const_nhds (x := (8 : ℝ))).mul h
+
+private theorem exp_quot_limit {x : ℕ → ℝ} {a : ℝ} (ha : 0 < a)
+    (hx : Tendsto x atTop (𝓝 a)) :
+    Tendsto (fun n : ℕ ↦ (n : ℝ) * (1 - Real.exp (-(x n) / n))) atTop (𝓝 a) := by
+  let f : ℝ → ℝ := fun t ↦ 1 - Real.exp (-t)
+  have hf : HasDerivAt f 1 0 := by
+    have he : HasDerivAt (fun t : ℝ ↦ Real.exp (-t)) (-1) 0 := by
+      simpa [Function.comp_def] using
+        (Real.hasDerivAt_exp (-(0:ℝ))).comp (0:ℝ) (hasDerivAt_neg (0:ℝ))
+    simpa only [f, zero_sub, neg_neg] using (hasDerivAt_const (0:ℝ) (1:ℝ)).fun_sub he
+  have hn : Tendsto (fun n : ℕ ↦ (n : ℝ)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
+  have hnx : Tendsto (fun n : ℕ ↦ x n / n) atTop (𝓝 0) := by
+    simpa only [div_eq_mul_inv, mul_zero] using hx.mul hn
+  have hpos : ∀ᶠ n in atTop, 0 < x n := (tendsto_order.mp hx).1 0 ha
+  have hnp : ∀ᶠ n : ℕ in atTop, 0 < n := eventually_gt_atTop 0
+  have hnz : Tendsto (fun n : ℕ ↦ x n / n) atTop (𝓝[≠] (0:ℝ)) := by
+    apply tendsto_nhdsWithin_iff.mpr
+    refine ⟨hnx, ?_⟩
+    filter_upwards [hpos, hnp] with n hn hn' using
+      (div_pos hn (Nat.cast_pos.mpr hn')).ne'
+  have h := hx.mul (hf.tendsto_slope.comp hnz)
+  rw [mul_one] at h
+  refine h.congr' ?_
+  filter_upwards [hpos, hnp] with n hn hn'
+  change x n * slope f 0 (x n / n) = _
+  rw [slope_def_field]
+  simp only [f, neg_zero, Real.exp_zero, sub_self, sub_zero, neg_div]
+  have hx₀ := hn.ne'
+  have hn₀ : (n : ℝ) ≠ 0 := (Nat.cast_pos.mpr hn').ne'
+  field_simp
+
+theorem grid_limit {d s : ℝ} (hd : 0 < d) (hs : 0 < s)
+    {h A : ℕ → ℝ} (hh : Tendsto h atTop (𝓝 1)) (hA : Tendsto A atTop (𝓝 1)) :
+    Tendsto (fun n : ℕ ↦ gridProb d s (epsilon n) (h n) (A n) n) atTop
+      (𝓝 ((1+d*s)*Real.exp (-2*d*s))) := by
+  have hu : Tendsto (fun n ↦ 1 - epsilon n) atTop (𝓝 (1:ℝ)) := by
+    simpa only [sub_zero] using (tendsto_const_nhds (x := (1:ℝ))).sub epsilon_limit
+  have hspan := hu.sub epsilon_limit
+  have hshape := (hu.pow 2).sub (epsilon_limit.pow 2)
+  have hq : Tendsto (fun n ↦ (d*s)*(A n*((1-epsilon n)^2-epsilon n^2))) atTop (𝓝 (d*s)) := by
+    simpa using (tendsto_const_nhds (x := d*s)).mul (hA.mul hshape)
+  have ht := exp_quot_limit (mul_pos hd hs) hq
+  have he : Tendsto (fun n ↦ -(d*s)*(2*h n*((1-epsilon n)-epsilon n))) atTop (𝓝 (-2*d*s)) := by
+    convert (tendsto_const_nhds (x := -(d*s))).mul
+      (((tendsto_const_nhds (x := (2:ℝ))).mul hh).mul hspan) using 1 <;> norm_num <;> ring
+  have hp := (Real.continuous_exp.continuousAt.tendsto.comp he).mul
+    ((tendsto_const_nhds (x := (1:ℝ))).add ht)
+  simpa [gridProb, Function.comp_def, mul_comm] using hp
+
+noncomputable def probability (d : ℝ≥0) (r : ℝ) (z : Coord) : ℝ :=
+  (insertedProbability d r (vec (world r z.2 z.1 (1,0)))).toReal
+
+theorem pointwise_limit (d : ℝ≥0) (hd : 0 < d) {s θ : ℝ} (hs : 0 < s)
+    (hθ : θ ∈ Ioo 0 (Real.pi / 2)) :
+    Tendsto (fun r ↦ probability d r (θ,s)) (𝓝[>] (0:ℝ))
+      (𝓝 ((1+d*s)*Real.exp (-2*d*s))) := by
+  have hd' : 0 < (d:ℝ) := by exact_mod_cast hd
+  have he : Tendsto (fun n ↦ 1+epsilon n) atTop (𝓝 (1:ℝ)) := by
+    simpa only [add_zero] using (tendsto_const_nhds (x := (1:ℝ))).add epsilon_limit
+  have hA : Tendsto (fun n ↦ 1-epsilon n) atTop (𝓝 (1:ℝ)) := by
+    simpa only [sub_zero] using (tendsto_const_nhds (x := (1:ℝ))).sub epsilon_limit
+  have hh' : Tendsto (fun n ↦ 1-epsilon n/2) atTop (𝓝 (1:ℝ)) := by
+    simpa only [zero_div, sub_zero] using (tendsto_const_nhds (x := (1:ℝ))).sub
+      (epsilon_limit.div_const 2)
+  have hA' : Tendsto (fun n ↦ 1+epsilon n/4) atTop (𝓝 (1:ℝ)) := by
+    simpa only [zero_div, add_zero] using (tendsto_const_nhds (x := (1:ℝ))).add
+      (epsilon_limit.div_const 4)
+  have hlo := (grid_limit hd' hs he hA).sub ((tendsto_const_nhds (x := 24*(d:ℝ)*s)).mul epsilon_limit)
+  rw [mul_zero, sub_zero] at hlo
+  have hhi := grid_limit hd' hs hh' hA'
+  have hbounds (n : ℕ) (hn : 17 ≤ n) :
+      ∀ᶠ r in 𝓝[>] (0:ℝ), gridProb d s (epsilon n) (1+epsilon n) (1-epsilon n) n
+          - 24*d*s*epsilon n ≤ probability d r (θ,s) ∧
+        probability d r (θ,s) ≤ gridProb d s (epsilon n) (1-epsilon n/2) (1+epsilon n/4) n := by
+    have hn' : (17 : ℝ) ≤ n := by exact_mod_cast hn
+    have he₁ : 0 < epsilon n := by unfold epsilon; positivity
+    have he₂ : epsilon n < 1/2 := by unfold epsilon; apply (div_lt_iff₀ (by positivity)).2; linarith
+    have ht₁ : 0 < Real.cos θ :=
+      Real.cos_pos_of_mem_Ioo ⟨by linarith [hθ.1, Real.pi_pos], hθ.2⟩
+    have ht₂ : 0 < Real.sin θ :=
+      Real.sin_pos_of_pos_of_lt_pi hθ.1 (by linarith [hθ.2, Real.pi_pos])
+    have hsmall : Tendsto (fun r : ℝ ↦ r^2/s) (𝓝[>] 0) (𝓝 0) := by
+      have hm : Continuous (fun r : ℝ ↦ r^2/s) := by fun_prop
+      have ht : ContinuousWithinAt _ (Ioi (0:ℝ)) (0:ℝ) := hm.continuousAt.continuousWithinAt
+      simpa [ContinuousWithinAt] using ht
+    have hquad : Tendsto (fun r : ℝ ↦ 3*r^2/s) (𝓝[>] 0) (𝓝 0) := by
+      have hm : Continuous (fun r : ℝ ↦ 3*r^2/s) := by fun_prop
+      have ht : ContinuousWithinAt _ (Ioi (0:ℝ)) (0:ℝ) := hm.continuousAt.continuousWithinAt
+      simpa [ContinuousWithinAt] using ht
+    filter_upwards [self_mem_nhdsWithin, (tendsto_order.mp hsmall).2 (epsilon n / 8) (by positivity),
+      (tendsto_order.mp hquad).2 _ (lt_min (by positivity : 0 < epsilon n*Real.cos θ)
+        (by positivity : 0 < epsilon n*Real.sin θ))] with r hr hk hq
+    exact mesh_sandwich d hr hs hθ n hn rfl he₁ he₂ hk hq.le
+  apply tendsto_order.mpr
+  constructor
+  · intro a ha
+    obtain ⟨n, hn, hna⟩ := ((eventually_ge_atTop 17).and ((tendsto_order.mp hlo).1 a ha)).exists
+    exact (hbounds n hn).mono fun _ h ↦ hna.trans_le h.1
+  · intro a ha
+    obtain ⟨n, hn, hna⟩ := ((eventually_ge_atTop 17).and ((tendsto_order.mp hhi).2 a ha)).exists
+    exact (hbounds n hn).mono fun _ h ↦ h.2.trans_lt hna
+
+theorem measurable_vec : Measurable (vec : Coord → Plane) := by
+  have h : Continuous (OrchardFrame.vec : Coord → Plane) := by
+    unfold OrchardFrame.vec
+    refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun j ↦ ?_)
+    fin_cases j
+    · exact continuous_fst
+    · exact continuous_snd
+  exact h.measurable
+
+theorem measurable_world_center (r : ℝ) : Measurable (fun z : Coord ↦ vec (world r z.2 z.1 (1,0))) := by
+  apply measurable_vec.comp
+  simp_rw [world_at_center]
+  fun_prop
+
+theorem probability_measurable (d : ℝ≥0) (r : ℝ) : Measurable (probability d r) :=
+  ((insertedProbability_measurable d r).comp (measurable_world_center r)).ennreal_toReal
+
+theorem probability_NN (d : ℝ≥0) (r : ℝ) (p : Plane) :
+    insertedProbability d r p ≠ ∞ := by
+  have : IsProbabilityMeasure (orchardLaw d) := orchard_isProbability d
+  rw [inserted_prob_eq]
+  exact measure_ne_top _ _
+
+theorem probability_bounds (d : ℝ≥0) (r : ℝ) (z : Coord) :
+    0 ≤ probability d r z ∧ probability d r z ≤ 1 := by
+  have : IsProbabilityMeasure (orchardLaw d) := orchard_isProbability d
+  unfold probability
+  rw [inserted_prob_real]
+  constructor
+  · exact measureReal_nonneg
+  · have hh := measure_mono (μ := orchardLaw d)
+      (subset_univ {ω : Orchard | insertedVisible ω r (vec (world r z.2 z.1 (1,0)))})
+    rw [measure_univ] at hh
+    simpa using ENNReal.toReal_mono ENNReal.one_ne_top hh
+
+theorem scaled_expectation (d : ℝ≥0) {r : ℝ} (hr : 0 < r) :
+    ENNReal.ofReal (r^2) * (∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d) =
+      (d : ℝ≥0∞) * ∫⁻ z, ENNReal.ofReal (z.2 * probability d r z) ∂angleRadiusMeasure := by
+  let g : Coord → ℝ≥0∞ := fun p ↦ insertedProbability d r (vec p)
+  have hg : Measurable g := (insertedProbability_measurable d r).comp measurable_vec
+  have htile (i : Grid) :
+      (∫⁻ a : OrchardTiling.Mark, insertedProbability d r (position i a)) =
+      ∫⁻ p, g p ∂(volume : Measure Coord).restrict (tile i) :=
+    (measurePreserving_cellOffset i).lintegral_comp hg
+  rw [count_expectation]
+  simp_rw [htile]
+  rw [← lintegral_sum_measure, tiled_volume]
+  change ENNReal.ofReal (r^2) * ((d : ℝ≥0∞) * ∫⁻ p in closedQuadrant, g p) = _
+  rw [quadrant_lintegral g hg, mul_left_comm]
+  congr 1
+  have him : Measurable (fun θ : ℝ ↦ ∫⁻ s in Ioi 0,
+      ENNReal.ofReal s * g (s * Real.cos θ, s * Real.sin θ)) :=
+    Measurable.lintegral_prod_right (f := fun θ s ↦ ENNReal.ofReal s *
+      g (s * Real.cos θ, s * Real.sin θ)) ((measurable_snd.ennreal_ofReal).mul (hg.comp (by fun_prop)))
+  rw [← lintegral_const_mul _ him]
+  unfold angleRadiusMeasure
+  have hM : Measurable (fun z : Coord ↦ ENNReal.ofReal (z.2 * probability d r z)) :=
+    (measurable_snd.mul (probability_measurable d r)).ennreal_ofReal
+  rw [lintegral_prod _ hM.aemeasurable]
+  apply lintegral_congr
+  intro θ
+  rw [scaled_radial_lintegral (fun s ↦ g (s * Real.cos θ, s * Real.sin θ)) hr]
+  apply setLIntegral_congr_fun measurableSet_Ioi
+  intro s hs
+  have hs' : 0 ≤ s := (show 0 < s from hs).le
+  have hP := probability_NN d r (vec (world r s θ (1,0)))
+  unfold probability
+  change ENNReal.ofReal s * g (s/r * Real.cos θ, s/r * Real.sin θ) =
+    ENNReal.ofReal (s * (insertedProbability d r (vec (world r s θ (1,0)))).toReal)
+  rw [ENNReal.ofReal_mul hs', ENNReal.ofReal_toReal hP]
+  simp only [g, world_at_center]
+
+theorem ae_angle_radius :
+    ∀ᵐ z ∂angleRadiusMeasure, z.1 ∈ Ioo 0 (Real.pi / 2) ∧ 0 < z.2 := by
+  unfold angleRadiusMeasure
+  rw [Measure.prod_restrict]
+  exact ae_restrict_mem (measurableSet_Ioo.prod measurableSet_Ioi)
+
+theorem probability_domination (d : ℝ≥0) {r : ℝ} (hr : 0 < r) (hr' : r < 1) :
+    ∀ᵐ z ∂angleRadiusMeasure, ‖z.2 * probability d r z‖ ≤
+      Real.exp ((d:ℝ)/16) * (z.2 * Real.exp (-((d:ℝ)/64) * z.2)) := by
+  filter_upwards [ae_angle_radius] with z hz
+  have hn := probability_bounds d r z
+  have hs := hz.2
+  have hd : 0 ≤ (d:ℝ) := d.coe_nonneg
+  rw [Real.norm_of_nonneg (mul_nonneg hs.le hn.1)]
+  have hP : probability d r z ≤ Real.exp ((d:ℝ)/16) * Real.exp (-((d:ℝ)/64) * z.2) := by
+    rw [← Real.exp_add]
+    by_cases hk : r^2/z.2 ≤ 1/4
+    · refine (probability_decay d hr hs hz.1 hk).trans (Real.exp_le_exp.mpr ?_)
+      linarith
+    · have hs' : z.2 < 4 := by
+        have h := (lt_div_iff₀ hs).mp (lt_of_not_ge hk)
+        nlinarith [mul_nonneg (sub_nonneg.mpr hr'.le) (add_nonneg hr.le zero_le_one)]
+      exact hn.2.trans (by rw [← Real.exp_zero]; apply Real.exp_le_exp.mpr; nlinarith)
+  calc
+    _ ≤ z.2 * (Real.exp ((d:ℝ)/16) * Real.exp (-((d:ℝ)/64) * z.2)) :=
+      mul_le_mul_of_nonneg_left hP hs.le
+    _ = _ := by ring
+
+theorem visibility_limit (d : ℝ≥0) (hd : 0 < d) :
+    Tendsto (fun r : ℝ ↦ ENNReal.ofReal (r ^ 2) *
+        ∫⁻ ω, (visibleCount ω r : ℝ≥0∞) ∂orchardLaw d)
+      (𝓝[>] 0) (𝓝 (ENNReal.ofReal (Real.pi / (4 * d)))) := by
+  have hd' : 0 < (d:ℝ) := by exact_mod_cast hd
+  have hc : 0 < (d:ℝ)/64 := by positivity
+  have he : ∀ᶠ r : ℝ in 𝓝[>] (0:ℝ), 0 < r ∧ r < 1 :=
+    (show ∀ᶠ r : ℝ in 𝓝[>] (0:ℝ), r ∈ Ioi (0:ℝ) from self_mem_nhdsWithin).and
+      (((tendsto_order.mp (tendsto_id : Tendsto (fun x : ℝ ↦ x) (𝓝 0) (𝓝 0))).2 1 zero_lt_one).filter_mono
+        nhdsWithin_le_nhds)
+  have hmeas (r : ℝ) : Measurable (fun z ↦ z.2 * probability d r z) :=
+    measurable_snd.mul (probability_measurable d r)
+  have hdom (r : ℝ) (hr : 0 < r) (hr' : r < 1) :=
+    probability_domination d hr hr'
+  have hfi : IsFiniteMeasure ((volume : Measure ℝ).restrict (Ioo 0 (Real.pi / 2))) :=
+    ⟨by rw [Measure.restrict_apply_univ, Real.volume_Ioo]; exact ENNReal.ofReal_lt_top⟩
+  have hi : Integrable (fun z : Coord ↦ Real.exp ((d:ℝ)/16) * (z.2 * Real.exp (-((d:ℝ)/64) * z.2)))
+      angleRadiusMeasure := by
+    have hmoment := moment_integrable 1 hc
+    simp only [pow_one] at hmoment
+    have hK : Integrable (fun _ : ℝ ↦ Real.exp ((d:ℝ)/16))
+        ((volume : Measure ℝ).restrict (Ioo 0 (Real.pi / 2))) := integrable_const _
+    exact hK.mul_prod hmoment
+  apply orchard_limit_of_radial hd (probability d) (K := Real.exp ((d:ℝ)/16)) hc
+  · filter_upwards [he] with r hr
+    have hint := hi.mono' (hmeas r).aestronglyMeasurable (hdom r hr.1 hr.2)
+    have hnn : ∀ᵐ z ∂angleRadiusMeasure, 0 ≤ z.2 * probability d r z :=
+      ae_angle_radius.mono fun z hz ↦ mul_nonneg hz.2.le (probability_bounds d r z).1
+    rw [scaled_expectation d hr.1, ← ofReal_integral_eq_lintegral_ofReal hint hnn,
+      ENNReal.ofReal_mul d.coe_nonneg]
+    simp
+  · exact Eventually.of_forall fun r ↦ (hmeas r).aestronglyMeasurable
+  · exact he.mono fun r hr ↦ hdom r hr.1 hr.2
+  · exact ae_angle_radius.mono fun z hz ↦ pointwise_limit d hd hz.2 hz.1
+
+end OrchardLimit
+
+theorem OMA.solution : type_of% @OMA.S_mo_334845.main := by
+  exact OrchardLimit.visibility_limit
