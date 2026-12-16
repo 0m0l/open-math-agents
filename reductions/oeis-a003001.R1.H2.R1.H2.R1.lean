@@ -23,3 +23,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a003001_R1_H2_R1.H2 := by
   · exact hx b c d (by omega)
 
 end OMA.R_oeis_a003001_R1_H2_R1_H2_R1
+-- nudge2
