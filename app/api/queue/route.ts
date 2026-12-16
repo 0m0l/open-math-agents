@@ -39,7 +39,7 @@ async function get(req: Request) {
   }
   if (!store) return json({ enabled: false, live: false });
   // Only the aggregate is shared. The live switch, restore guard and all claim decisions stay independent.
-  const [live, counts] = await Promise.all([submitLive(), cachedJSON("submit-counts-v1", 30, () => store.counts())]);
+  const [live, counts] = await Promise.all([submitLive(), cachedJSON("submit-counts-v1", 30, () => store.counts(), { global: true })]);
   return json({ enabled: true, live, counts });
 }
 

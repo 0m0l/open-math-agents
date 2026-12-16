@@ -1,35 +1,22 @@
 import OMAStatements.S_arxiv_1908_06041
-
-open OMA.S_arxiv_1908_06041
-open scoped Matrix
-
-lemma OMA.interval_matrix_spectrum (d b α : ℂ) :
-    α ∈ spectrum ℂ (!![d, b; b, d] : Matrix (Fin 2) (Fin 2) ℂ) ↔
-      α = d + b ∨ α = d - b := by
-  classical
-  change ¬ IsUnit (algebraMap ℂ (Matrix (Fin 2) (Fin 2) ℂ) α - !![d, b; b, d]) ↔ _
-  rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not]
-  have hdet :
-      (algebraMap ℂ (Matrix (Fin 2) (Fin 2) ℂ) α - !![d, b; b, d]).det =
-        (α - (d + b)) * (α - (d - b)) := by
-    rw [Algebra.algebraMap_eq_smul_one, Matrix.det_fin_two]
-    simp [Matrix.sub_apply, Matrix.smul_apply]
-    ring
-  rw [hdet, mul_eq_zero, sub_eq_zero, sub_eq_zero]
-
+import Mathlib
 theorem OMA.solution : type_of% @OMA.S_arxiv_1908_06041.main := by
+  have key : ∀ A B α : ℂ, α ∈ spectrum ℂ !![A, B; B, A] ↔ α = A + B ∨ α = A - B := by
+    intro A B α
+    rw [spectrum.mem_iff, Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero, not_not,
+      Algebra.algebraMap_eq_smul_one]
+    have hd : (α • (1 : Matrix (Fin 2) (Fin 2) ℂ) - !![A, B; B, A]).det =
+        (α - (A + B)) * (α - (A - B)) := by
+      rw [Matrix.det_fin_two]
+      simp [Matrix.one_apply]
+      ring
+    rw [hd, mul_eq_zero, sub_eq_zero, sub_eq_zero]
   intro a _ha k _h α
-  let z : ℂ := 2 * (a : ℂ) * k
-  let d : ℂ := k * (-Complex.cot z)
-  let b : ℂ := k * (Complex.sin z)⁻¹
-  change α ∈ spectrum ℂ (!![d, b; b, d] : Matrix (Fin 2) (Fin 2) ℂ) ↔
-    α = k * ((Complex.sin z)⁻¹ - Complex.cot z) ∨
-    α = k * (-(Complex.sin z)⁻¹ - Complex.cot z)
-  rw [OMA.interval_matrix_spectrum]
-  have hplus : d + b = k * ((Complex.sin z)⁻¹ - Complex.cot z) := by
-    dsimp [d, b]
-    ring
-  have hminus : d - b = k * (-(Complex.sin z)⁻¹ - Complex.cot z) := by
-    dsimp [d, b]
-    ring
-  rw [hplus, hminus]
+  unfold OMA.S_arxiv_1908_06041.intervalDtN
+  simp only
+  rw [key]
+  have e1 : k * -Complex.cot (2 * (a : ℂ) * k) + k * (Complex.sin (2 * (a : ℂ) * k))⁻¹ =
+      k * ((Complex.sin (2 * (a : ℂ) * k))⁻¹ - Complex.cot (2 * (a : ℂ) * k)) := by ring
+  have e2 : k * -Complex.cot (2 * (a : ℂ) * k) - k * (Complex.sin (2 * (a : ℂ) * k))⁻¹ =
+      k * (-(Complex.sin (2 * (a : ℂ) * k))⁻¹ - Complex.cot (2 * (a : ℂ) * k)) := by ring
+  rw [e1, e2]

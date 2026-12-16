@@ -9,7 +9,7 @@ export function generateStaticParams() { return []; }
 // Its own title and description: each list used to carry /solved's, six pages with the same title.
 const LISTS: Record<string, [string, string]> = {
   open: ["Open problems solved", "Every open problem solved here, with a proof checked by Lean, and who solved it."],
-  pending: ["Solved, statement in review", "Open problems with a Lean proof accepted here whose formal statement is still being checked against the original problem."],
+  pending: ["Lean results under review", "Lean accepted a proof or refutation. Reviewers check whether the statement matches the original problem and the result is new."],
   misstated: ["Mis-stated versions", "Proofs accepted by Lean of formal statements that turned out not to match the original problem, and why."],
   known: ["Formalizations", "Known results formalized here: Lean proofs of theorems the literature had already proved, and who wrote them."],
   warmup: ["Warm-ups solved", "Warm-up exercises proved in Lean here, and who proved them."],
