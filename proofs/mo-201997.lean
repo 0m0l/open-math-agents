@@ -300,14 +300,14 @@ section
 open MeasureTheory Polynomial Real
 open scoped ContDiff
 noncomputable section
-def hermiteFunctionNormConst (n : ℕ) : ℝ :=
+def qE (n : ℕ) : ℝ :=
   Real.sqrt ((n.factorial * Real.sqrt Real.pi)⁻¹)
-def hermiteFunction (n : ℕ) (x : ℝ) : ℝ :=
-  hermiteFunctionNormConst n *
+def qA (n : ℕ) (x : ℝ) : ℝ :=
+  qE n *
   ((hermite n).map (Int.castRingHom ℝ)).eval (x * Real.sqrt 2) *
   Real.exp (-(x ^ 2) / 2)
-private lemma continuous_hermiteFunction (n : ℕ) : Continuous (hermiteFunction n) := by
-  unfold hermiteFunction hermiteFunctionNormConst
+private lemma continuous_hermiteFunction (n : ℕ) : Continuous (qA              n) := by
+  unfold qA qE
   fun_prop
 private lemma pow_mul_exp_neg_le (k : ℕ) {b : ℝ} (hb : 0 < b) (x : ℝ) :
     |x| ^ k * Real.exp (-b * x ^ 2) ≤ ↑k.factorial * Real.exp (1 / (2 * b)) := by
@@ -372,7 +372,7 @@ private lemma integrable_pow_mul_exp_neg_mul_sq (k : ℕ) {b : ℝ} (hb : 0 < b)
     _ ≤ ↑k.factorial * Real.exp (1 / (2 * b)) := by
         apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg' _)
         exact Real.exp_le_exp.mpr (by linarith)
-private lemma integrable_eval_mul_exp_neg_mul_sq (p : ℝ[X]) {b : ℝ} (hb : 0 < b) :
+private lemma zL (p : ℝ[X]) {b : ℝ} (hb : 0 < b) :
     Integrable (fun x : ℝ => p.eval x * Real.exp (-b * x ^ 2)) volume := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
@@ -406,26 +406,26 @@ private lemma polynomial_eval_mul_exp_neg_bound (P : ℝ[X]) {b : ℝ} (hb : 0 <
         |x| ^ k * Real.exp (-b * x ^ 2) from by
           rw [abs_mul, abs_pow, abs_of_pos (Real.exp_pos _)]]
     exact mul_le_mul_of_nonneg_left (pow_mul_exp_neg_le k hb x) (abs_nonneg a)
-theorem hermiteFunction_memLp (n : ℕ) :
-    MemLp (hermiteFunction n) 2 MeasureTheory.volume := by
+theorem qI (n : ℕ) :
+    MemLp (qA              n) 2 MeasureTheory.volume := by
   have hcont := continuous_hermiteFunction n
   rw [← integrable_norm_rpow_iff hcont.aestronglyMeasurable two_ne_zero ENNReal.ofNat_ne_top]
   simp only [ENNReal.toReal_ofNat]
-  suffices h : Integrable (fun x : ℝ => (hermiteFunction n x) ^ 2) volume by
+  suffices h : Integrable (fun x : ℝ => (qA              n x) ^ 2) volume by
     exact h.congr (by
       filter_upwards with x
       rw [Real.norm_eq_abs]
       simp [sq_abs])
   set P := (hermite n).map (Int.castRingHom ℝ) with hP_def
-  set c := hermiteFunctionNormConst n with hc_def
+  set c := qE n with hc_def
   set Q := P.comp (C (Real.sqrt 2) * X) with hQ_def
   have hQeval : ∀ x : ℝ, Q.eval x = P.eval (x * Real.sqrt 2) := by
     intro x; simp only [hQ_def, Polynomial.eval_comp, Polynomial.eval_mul,
       Polynomial.eval_C, Polynomial.eval_X]; congr 1; ring
-  have h_eq : (fun x : ℝ => (hermiteFunction n x) ^ 2) =
+  have h_eq : (fun x : ℝ => (qA n x) ^ 2) =
               fun x => c ^ 2 * ((Q * Q).eval x * Real.exp (-1 * x ^ 2)) := by
     ext x
-    unfold hermiteFunction
+    unfold qA
     simp only [← hc_def, ← hP_def, Polynomial.eval_mul, ← hQeval]
     have hexp : Real.exp (-(x ^ 2) / 2) * Real.exp (-(x ^ 2) / 2) = Real.exp (-1 * x ^ 2) := by
       rw [← Real.exp_add]; congr 1; ring
@@ -435,8 +435,8 @@ theorem hermiteFunction_memLp (n : ℕ) :
       _ = c ^ 2 * Q.eval x ^ 2 * Real.exp (-1 * x ^ 2) := by rw [hexp]
       _ = c ^ 2 * (Q.eval x * Q.eval x * Real.exp (-1 * x ^ 2)) := by ring
   rw [h_eq]
-  exact (integrable_eval_mul_exp_neg_mul_sq (Q * Q) one_pos).const_mul (c ^ 2)
-abbrev hermiteR (n : ℕ) : ℝ[X] := (hermite n).map (Int.castRingHom ℝ)
+  exact (zL (Q * Q) one_pos).const_mul (c ^ 2)
+abbrev qG (n : ℕ) : ℝ[X] := (hermite n).map (Int.castRingHom ℝ)
 theorem hermite_derivative (n : ℕ) :
     derivative (hermite (n + 1)) = (↑(n + 1) : ℤ[X]) * hermite n := by
   induction n with
@@ -455,136 +455,136 @@ theorem hermite_derivative (n : ℕ) :
         show (↑(n + 2) : ℤ[X]) = 1 + ↑(n + 1) from by push_cast; ring]
     ring
 private theorem hermiteR_derivative (n : ℕ) :
-    derivative (hermiteR (n + 1)) = (↑(n + 1) : ℝ[X]) * hermiteR n := by
-  simp only [hermiteR]
+    derivative (qG       (n + 1)) = (↑(n + 1) : ℝ[X]) * qG       n := by
+  simp only [qG]
   rw [Polynomial.derivative_map, hermite_derivative, Polynomial.map_mul, Polynomial.map_natCast]
-abbrev gaussian (x : ℝ) : ℝ := Real.exp (-(x ^ 2 / 2))
-private theorem deriv_hermiteEval_mul_gaussian (m : ℕ) (x : ℝ) :
-    deriv (fun u => (hermiteR m).eval u * gaussian u) x =
-    -((hermiteR (m + 1)).eval x) * gaussian x := by
+abbrev qW (x : ℝ) : ℝ := Real.exp (-(x ^ 2 / 2))
+private theorem ze (m : ℕ) (x : ℝ) :
+    deriv (fun u => (qG m).eval u * qW u) x =
+    -((qG       (m + 1)).eval x) * qW       x := by
   have hdiff_exp : DifferentiableAt ℝ (fun u : ℝ => Real.exp (-(u ^ 2 / 2))) x :=
     DifferentiableAt.exp (by fun_prop)
-  have hd := deriv_fun_mul (hermiteR m).differentiable.differentiableAt hdiff_exp
+  have hd := deriv_fun_mul (qG m).differentiable.differentiableAt hdiff_exp
   rw [hd]
-  have hpoly : deriv (fun u => (hermiteR m).eval u) x = (derivative (hermiteR m)).eval x := by
-    have h1 : (fun u => (hermiteR m).eval u) = fun u => Polynomial.aeval u (hermiteR m) := by
+  have hpoly : deriv (fun u => (qG       m).eval u) x = (derivative (qG       m)).eval x := by
+    have h1 : (fun u => (qG       m).eval u) = fun u => Polynomial.aeval u (qG       m) := by
       ext u; simp [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_id]
     rw [h1, Polynomial.deriv_aeval]
     simp [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_id]
   rw [hpoly]
-  have hexp : deriv (fun u : ℝ => Real.exp (-(u ^ 2 / 2))) x = -x * gaussian x := by
+  have hexp : deriv (fun u : ℝ => Real.exp (-(u ^ 2 / 2))) x = -x * qW       x := by
     have h1 : HasDerivAt (fun u : ℝ => -(u ^ 2 / 2)) (-x) x := by
       have := ((hasDerivAt_pow 2 x).div_const 2).neg
       convert this using 1 <;> first | rfl | ring
     exact h1.exp.deriv.trans (mul_comm _ _)
   rw [hexp]
-  have hrec : (hermiteR (m + 1)).eval x = x * (hermiteR m).eval x - (derivative (hermiteR m)).eval x := by
-    have h1 : hermiteR (m + 1) = X * hermiteR m - derivative (hermiteR m) := by
-      unfold hermiteR
+  have hrec : (qG       (m + 1)).eval x = x * (qG       m).eval x - (derivative (qG       m)).eval x := by
+    have h1 : qG       (m + 1) = X * qG       m - derivative (qG       m) := by
+      unfold qG
       rw [hermite_succ, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_X,
         Polynomial.derivative_map]
     rw [h1]; simp [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X]
   rw [hrec]; ring
-private theorem integrable_hermiteR_mul_gaussian (p : ℝ[X]) :
-    Integrable (fun x : ℝ => p.eval x * gaussian x) volume := by
-  have h : (fun x : ℝ => p.eval x * gaussian x) =
+private theorem zP (p : ℝ[X]) :
+    Integrable (fun x : ℝ => p.eval x * qW       x) volume := by
+  have h : (fun x : ℝ => p.eval x * qW x) =
       fun x => p.eval x * Real.exp (-(1/2) * x ^ 2) := by
     ext x; show p.eval x * Real.exp (-(x ^ 2 / 2)) = _; congr 1; congr 1; ring
   rw [h]
-  exact integrable_eval_mul_exp_neg_mul_sq p (by positivity : (0:ℝ) < 1/2)
-private theorem integrable_hermiteProd_mul_gaussian (n m : ℕ) :
-    Integrable (fun x : ℝ => (hermiteR n).eval x * (hermiteR m).eval x * gaussian x) volume := by
-  have h : (fun x : ℝ => (hermiteR n).eval x * (hermiteR m).eval x * gaussian x) =
-      fun x => (hermiteR n * hermiteR m).eval x * gaussian x := by
+  exact zL                                 p (by positivity : (0:ℝ) < 1/2)
+private theorem zH (n m : ℕ) :
+    Integrable (fun x : ℝ => (qG       n).eval x * (qG       m).eval x * qW       x) volume := by
+  have h : (fun x : ℝ => (qG n).eval x * (qG m).eval x * qW x) =
+      fun x => (qG       n * qG       m).eval x * qW       x := by
     ext x; simp [Polynomial.eval_mul, mul_assoc]
   rw [h]
-  exact integrable_hermiteR_mul_gaussian (hermiteR n * hermiteR m)
+  exact zP (qG n * qG m)
 private theorem integrable_hermite_mul_neg_hermite_gaussian (n m : ℕ) :
-    Integrable (fun x : ℝ => (hermiteR n).eval x *
-      (-(hermiteR (m + 1)).eval x * gaussian x)) volume := by
-  have h : (fun x : ℝ => (hermiteR n).eval x * (-(hermiteR (m + 1)).eval x * gaussian x)) =
-      fun x => -((hermiteR n * hermiteR (m + 1)).eval x * gaussian x) := by
+    Integrable (fun x : ℝ => (qG n).eval x *
+      (-(qG       (m + 1)).eval x * qW       x)) volume := by
+  have h : (fun x : ℝ => (qG n).eval x * (-(qG (m + 1)).eval x * qW x)) =
+      fun x => -((qG       n * qG       (m + 1)).eval x * qW       x) := by
     ext x; simp [Polynomial.eval_mul]; ring
   rw [h]
-  exact (integrable_hermiteR_mul_gaussian (hermiteR n * hermiteR (m + 1))).neg
+  exact (zP (qG n * qG (m + 1))).neg
 private theorem differentiable_hermiteEval_mul_gaussian (m : ℕ) :
-    Differentiable ℝ (fun u => (hermiteR m).eval u * gaussian u) :=
-  (hermiteR m).differentiable.mul
+    Differentiable ℝ (fun u => (qG m).eval u * qW u) :=
+  (qG m).differentiable.mul
     (Differentiable.exp (by fun_prop : Differentiable ℝ (fun u : ℝ => -(u ^ 2 / 2))))
 noncomputable def J (n m : ℕ) : ℝ :=
-  ∫ x, (hermiteR n).eval x * ((hermiteR m).eval x * gaussian x)
+  ∫ x, (qG n).eval x * ((qG m).eval x * qW x)
 private theorem J_succ_succ (n m : ℕ) : J (n + 1) (m + 1) = (↑(n + 1) : ℝ) * J n m := by
   unfold J
-  have hJ : ∫ x, (hermiteR (n + 1)).eval x * ((hermiteR (m + 1)).eval x * gaussian x) =
-      -∫ x, (hermiteR (n + 1)).eval x *
-        (deriv (fun u => (hermiteR m).eval u * gaussian u) x) := by
-    have h_eq : ∀ x : ℝ, (hermiteR (n + 1)).eval x * ((hermiteR (m + 1)).eval x * gaussian x) =
-        -((hermiteR (n + 1)).eval x *
-          deriv (fun u => (hermiteR m).eval u * gaussian u) x) := by
-      intro x; rw [deriv_hermiteEval_mul_gaussian]; ring
+  have hJ : ∫ x, (qG (n + 1)).eval x * ((qG (m + 1)).eval x * qW x) =
+      -∫ x, (qG (n + 1)).eval x *
+        (deriv (fun u => (qG       m).eval u * qW       u) x) := by
+    have h_eq : ∀ x : ℝ, (qG (n + 1)).eval x * ((qG (m + 1)).eval x * qW x) =
+        -((qG (n + 1)).eval x *
+          deriv (fun u => (qG       m).eval u * qW       u) x) := by
+      intro x; rw [ze]; ring
     simp_rw [h_eq, integral_neg]
   rw [hJ]
   have hibp := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (𝕜 := ℝ) (E := ℝ)
     (μ := volume)
-    (f := fun x => (hermiteR (n + 1)).eval x)
-    (g := fun u => (hermiteR m).eval u * gaussian u)
+    (f := fun x => (qG (n + 1)).eval x)
+    (g := fun u => (qG m).eval u * qW u)
     (v := (1 : ℝ))
-    ?_ ?_ ?_ (fun x _ => (hermiteR (n + 1)).differentiable.differentiableAt)
+    ?_ ?_ ?_ (fun x _ => (qG (n + 1)).differentiable.differentiableAt)
     (fun x _ => (differentiable_hermiteEval_mul_gaussian m).differentiableAt)
   simp only [fderiv_apply_one_eq_deriv] at hibp
   rw [neg_eq_iff_eq_neg.mpr hibp]
-  have h_rw : ∀ x : ℝ, deriv (fun x => (hermiteR (n + 1)).eval x) x *
-      ((hermiteR m).eval x * gaussian x) =
-      (↑(n + 1) : ℝ) * ((hermiteR n).eval x * ((hermiteR m).eval x * gaussian x)) := by
+  have h_rw : ∀ x : ℝ, deriv (fun x => (qG (n + 1)).eval x) x *
+      ((qG m).eval x * qW x) =
+      (↑(n + 1) : ℝ) * ((qG       n).eval x * ((qG       m).eval x * qW       x)) := by
     intro x
     rw [Polynomial.deriv, hermiteR_derivative]
     simp [Polynomial.eval_mul, Polynomial.eval_natCast]; ring
   simp_rw [h_rw, integral_const_mul]
   ·
-    show Integrable (fun x => fderiv ℝ (fun x => (hermiteR (n + 1)).eval x) x 1 *
-      ((hermiteR m).eval x * gaussian x)) volume
-    have : (fun x => fderiv ℝ (fun x => (hermiteR (n + 1)).eval x) x 1 *
-        ((hermiteR m).eval x * gaussian x)) =
-        fun x => ((↑(n + 1) : ℝ) * (hermiteR n).eval x) *
-          ((hermiteR m).eval x * gaussian x) := by
+    show Integrable (fun x => fderiv ℝ (fun x => (qG (n + 1)).eval x) x 1 *
+      ((qG m).eval x * qW x)) volume
+    have : (fun x => fderiv ℝ (fun x => (qG (n + 1)).eval x) x 1 *
+        ((qG m).eval x * qW x)) =
+        fun x => ((↑(n + 1) : ℝ) * (qG n).eval x) *
+          ((qG       m).eval x * qW       x) := by
       ext x
       rw [fderiv_apply_one_eq_deriv, Polynomial.deriv, hermiteR_derivative]
       simp [Polynomial.eval_mul, Polynomial.eval_natCast]
     rw [this]
-    have : (fun x => ((↑(n + 1) : ℝ) * (hermiteR n).eval x) *
-        ((hermiteR m).eval x * gaussian x)) =
-        fun x => (↑(n + 1) : ℝ) * ((hermiteR n).eval x * (hermiteR m).eval x * gaussian x) := by
+    have : (fun x => ((↑(n + 1) : ℝ) * (qG n).eval x) *
+        ((qG m).eval x * qW x)) =
+        fun x => (↑(n + 1) : ℝ) * ((qG       n).eval x * (qG       m).eval x * qW       x) := by
       ext x; ring
     rw [this]
-    exact (integrable_hermiteProd_mul_gaussian n m).const_mul _
+    exact (zH n m).const_mul _
   ·
-    show Integrable (fun x => (hermiteR (n + 1)).eval x *
-      (fderiv ℝ (fun u => (hermiteR m).eval u * gaussian u) x 1)) volume
-    have : (fun x => (hermiteR (n + 1)).eval x *
-        (fderiv ℝ (fun u => (hermiteR m).eval u * gaussian u) x 1)) =
-        fun x => (hermiteR (n + 1)).eval x *
-          deriv (fun u => (hermiteR m).eval u * gaussian u) x := by
+    show Integrable (fun x => (qG (n + 1)).eval x *
+      (fderiv ℝ (fun u => (qG m).eval u * qW u) x 1)) volume
+    have : (fun x => (qG (n + 1)).eval x *
+        (fderiv ℝ (fun u => (qG m).eval u * qW u) x 1)) =
+        fun x => (qG (n + 1)).eval x *
+          deriv (fun u => (qG       m).eval u * qW       u) x := by
       ext x; rw [fderiv_apply_one_eq_deriv]
     rw [this]
-    have : (fun x => (hermiteR (n + 1)).eval x *
-        deriv (fun u => (hermiteR m).eval u * gaussian u) x) =
-        fun x => (hermiteR (n + 1)).eval x *
-          (-(hermiteR (m + 1)).eval x * gaussian x) := by
-      ext x; rw [deriv_hermiteEval_mul_gaussian]
+    have : (fun x => (qG (n + 1)).eval x *
+        deriv (fun u => (qG m).eval u * qW u) x) =
+        fun x => (qG (n + 1)).eval x *
+          (-(qG       (m + 1)).eval x * qW       x) := by
+      ext x; rw [ze]
     rw [this]
     exact integrable_hermite_mul_neg_hermite_gaussian (n + 1) m
   ·
-    exact (integrable_hermiteProd_mul_gaussian (n + 1) m).congr
+    exact (zH (n + 1) m).congr
       (by filter_upwards; intro x; ring)
 private theorem J_comm (n m : ℕ) : J n m = J m n := by
   unfold J; congr 1; ext x; ring
 private theorem J_zero_zero : J 0 0 = Real.sqrt (2 * Real.pi) := by
-  unfold J hermiteR
+  unfold J qG
   simp only [hermite_zero]
   have h : (fun x : ℝ => (Polynomial.map (Int.castRingHom ℝ) (C 1)).eval x *
-      ((Polynomial.map (Int.castRingHom ℝ) (C 1)).eval x * gaussian x)) =
+      ((Polynomial.map (Int.castRingHom ℝ) (C 1)).eval x * qW x)) =
       fun x => Real.exp (-(1/2) * x ^ 2) := by
-    ext x; simp [gaussian]; ring
+    ext x; simp [qW]; ring
   rw [h, integral_gaussian (1/2)]
   congr 1; ring
 private theorem J_succ_zero (k : ℕ) : J (k + 1) 0 = 0 := by
@@ -623,15 +623,15 @@ theorem J_eq : ∀ m n : ℕ,
       · subst h; simp [Nat.factorial_succ, Nat.cast_mul]; ring
       · simp [h]
 private theorem integral_hermiteProd_gaussian_sq (n m : ℕ) :
-    ∫ x, (hermiteR n).eval (x * Real.sqrt 2) *
-      ((hermiteR m).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2))) =
+    ∫ x, (qG n).eval (x * Real.sqrt 2) *
+      ((qG m).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2))) =
     (Real.sqrt 2)⁻¹ * J n m := by
-  set g : ℝ → ℝ := fun u => (hermiteR n).eval u * ((hermiteR m).eval u * gaussian u)
-  have hg_eq : ∀ x, (hermiteR n).eval (x * Real.sqrt 2) *
-      ((hermiteR m).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2))) =
+  set g : ℝ → ℝ := fun u => (qG n).eval u * ((qG m).eval u * qW u)
+  have hg_eq : ∀ x, (qG n).eval (x * Real.sqrt 2) *
+      ((qG m).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2))) =
       g (Real.sqrt 2 * x) := by
     intro x
-    simp only [g, gaussian, mul_comm (Real.sqrt 2) x]
+    simp only [g, qW, mul_comm (Real.sqrt 2) x]
     congr 1; congr 1; congr 1
     rw [mul_pow, Real.sq_sqrt two_pos.le]; ring
   simp_rw [hg_eq]
@@ -641,16 +641,16 @@ private theorem integral_hermiteProd_gaussian_sq (n m : ℕ) :
     smul_eq_mul]
   congr 1
 private theorem hermiteFunction_integral_eq (n m : ℕ) :
-    ∫ x, hermiteFunction n x * hermiteFunction m x =
-    hermiteFunctionNormConst n * hermiteFunctionNormConst m *
+    ∫ x, qA n x * qA m x =
+    qE n * qE m *
       ((Real.sqrt 2)⁻¹ * J n m) := by
-  have h_integrand : (fun x => hermiteFunction n x * hermiteFunction m x) =
-      fun x => hermiteFunctionNormConst n * hermiteFunctionNormConst m *
-        ((hermiteR n).eval (x * Real.sqrt 2) *
-         ((hermiteR m).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2)))) := by
-    ext x; unfold hermiteFunction hermiteR
-    set cn := hermiteFunctionNormConst n
-    set cm := hermiteFunctionNormConst m
+  have h_integrand : (fun x => qA n x * qA m x) =
+      fun x => qE n * qE m *
+        ((qG n).eval (x * Real.sqrt 2) *
+         ((qG       m).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2)))) := by
+    ext x; unfold qA qG
+    set cn := qE n
+    set cm := qE m
     set Hn := ((hermite n).map (Int.castRingHom ℝ)).eval (x * Real.sqrt 2)
     set Hm := ((hermite m).map (Int.castRingHom ℝ)).eval (x * Real.sqrt 2)
     set G := Real.exp (-(x ^ 2) / 2)
@@ -665,14 +665,14 @@ private theorem hermiteFunction_integral_eq (n m : ℕ) :
   rw [h_integrand, integral_const_mul]
   congr 1
   exact integral_hermiteProd_gaussian_sq n m
-theorem hermiteFunction_orthonormal :
-    ∀ n m : ℕ, ∫ x, hermiteFunction n x * hermiteFunction m x = if n = m then 1 else 0 := by
+theorem qR :
+    ∀ n m : ℕ, ∫ x, qA              n x * qA              m x = if n = m then 1 else 0 := by
   intro n m
   rw [hermiteFunction_integral_eq, J_eq]
   split_ifs with h
   ·
     subst h
-    simp only [hermiteFunctionNormConst]
+    simp only [qE]
     have hfact : (0 : ℝ) < ↑n.factorial := Nat.cast_pos.mpr n.factorial_pos
     have hpi : (0 : ℝ) < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
     have hsqrt2 : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr two_pos
@@ -731,7 +731,7 @@ private lemma pow_mul_gaussian_schwartz (k : ℕ) :
     rw [SchwartzMap.smulLeftCLM_apply_apply Function.HasTemperateGrowth.id']
     simp only [smul_eq_mul, hψ x]
     ring
-private lemma poly_mul_gaussian_schwartz (P : ℝ[X]) :
+private lemma qi (P : ℝ[X]) :
     ∃ (φ : SchwartzMap ℝ ℝ), ∀ x, φ x = P.eval x * Real.exp (-(x ^ 2 / 2)) := by
   induction P using Polynomial.induction_on' with
   | add p q hp hq =>
@@ -744,34 +744,34 @@ private lemma poly_mul_gaussian_schwartz (P : ℝ[X]) :
     exact ⟨a • ψ, fun x => by
       simp only [smul_apply, smul_eq_mul, Polynomial.eval_monomial, hψ x]
       ring⟩
-theorem hermiteFunction_schwartz (n : ℕ) :
-    ∃ (φ : SchwartzMap ℝ ℝ), ∀ x, φ x = hermiteFunction n x := by
-  set Q := (hermiteR n).comp (C (Real.sqrt 2) * X) with hQ_def
-  obtain ⟨ψ, hψ⟩ := poly_mul_gaussian_schwartz Q
-  refine ⟨hermiteFunctionNormConst n • ψ, fun x => ?_⟩
+theorem qP (n : ℕ) :
+    ∃ (φ : SchwartzMap ℝ ℝ), ∀ x, φ x = qA              n x := by
+  set Q := (qG n).comp (C (Real.sqrt 2) * X) with hQ_def
+  obtain ⟨ψ, hψ⟩ := qi Q
+  refine ⟨qE n • ψ, fun x => ?_⟩
   simp only [smul_apply, smul_eq_mul, hψ x]
-  unfold hermiteFunction
+  unfold qA
   have hQeval : Q.eval x = ((hermite n).map (Int.castRingHom ℝ)).eval (x * Real.sqrt 2) := by
-    simp [hQ_def, hermiteR, Polynomial.eval_comp, Polynomial.eval_mul,
+    simp [hQ_def, qG, Polynomial.eval_comp, Polynomial.eval_mul,
       Polynomial.eval_C, Polynomial.eval_X, mul_comm x (Real.sqrt 2)]
   rw [← hQeval]
   have hexp : Real.exp (-(x ^ 2 / 2)) = Real.exp (-(x ^ 2) / 2) := by
     congr 1; ring
   rw [hexp, mul_assoc]
-private lemma normConst_pos (n : ℕ) : 0 < hermiteFunctionNormConst n := by
-  unfold hermiteFunctionNormConst
+private lemma normConst_pos (n : ℕ) : 0 < qE                       n := by
+  unfold qE
   exact Real.sqrt_pos.mpr (inv_pos.mpr (mul_pos
     (Nat.cast_pos.mpr n.factorial_pos) (Real.sqrt_pos.mpr Real.pi_pos)))
-private lemma normConst_nonneg (n : ℕ) : 0 ≤ hermiteFunctionNormConst n :=
+private lemma normConst_nonneg (n : ℕ) : 0 ≤ qE n :=
   le_of_lt (normConst_pos n)
 private lemma normConst_sq (n : ℕ) :
-    hermiteFunctionNormConst n * hermiteFunctionNormConst n =
+    qE n * qE n =
     (↑n.factorial * Real.sqrt Real.pi)⁻¹ := by
-  unfold hermiteFunctionNormConst
+  unfold qE
   exact Real.mul_self_sqrt (inv_nonneg.mpr (mul_nonneg (Nat.cast_nonneg' _) (Real.sqrt_nonneg _)))
 private lemma normConst_succ (n : ℕ) :
-    hermiteFunctionNormConst n = Real.sqrt (↑(n + 1)) * hermiteFunctionNormConst (n + 1) := by
-  simp only [hermiteFunctionNormConst]
+    qE                       n = Real.sqrt (↑(n + 1)) * qE                       (n + 1) := by
+  simp only [qE]
   rw [← Real.sqrt_mul (Nat.cast_nonneg' (n + 1))]
   congr 1
   rw [Nat.factorial_succ, Nat.cast_mul]
@@ -783,8 +783,8 @@ lemma hermite_X_mul (n : ℕ) :
     X * hermite (n + 1) = hermite (n + 2) + (↑(n + 1) : ℤ[X]) * hermite n := by
   linear_combination -(hermite_succ (n + 1)) + hermite_derivative n
 lemma hermiteR_recurrence_succ (n : ℕ) (t : ℝ) :
-    t * (hermiteR (n + 1)).eval t =
-    (hermiteR (n + 2)).eval t + ↑(n + 1) * (hermiteR n).eval t := by
+    t * (qG (n + 1)).eval t =
+    (qG       (n + 2)).eval t + ↑(n + 1) * (qG       n).eval t := by
   have h := congr_arg (fun p => (Polynomial.map (Int.castRingHom ℝ) p).eval t)
     (hermite_X_mul n)
   simp only [Polynomial.map_mul, Polynomial.map_add, Polynomial.map_X,
@@ -792,34 +792,34 @@ lemma hermiteR_recurrence_succ (n : ℕ) (t : ℝ) :
     Polynomial.eval_X, Polynomial.eval_natCast] at h
   linarith
 lemma hermiteR_recurrence_zero (t : ℝ) :
-    t * (hermiteR 0).eval t = (hermiteR 1).eval t := by
-  simp [hermiteR, hermite_zero, hermite_succ, Polynomial.eval_X,
+    t * (qG       0).eval t = (qG       1).eval t := by
+  simp [qG, hermite_zero, hermite_succ, Polynomial.eval_X,
     Polynomial.map_X]
 private lemma mul_x_hermiteFunction_aux (n : ℕ) (x : ℝ) :
-    x * hermiteFunction n x =
-    hermiteFunctionNormConst n *
-    (x * (hermiteR n).eval (x * Real.sqrt 2)) *
+    x * qA n x =
+    qE n *
+    (x * (qG n).eval (x * Real.sqrt 2)) *
     Real.exp (-(x ^ 2) / 2) := by
-  unfold hermiteFunction
+  unfold qA
   ring
-private lemma normConst_div_sqrt2 (n : ℕ) :
-    hermiteFunctionNormConst n / Real.sqrt 2 =
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunctionNormConst (n + 1) := by
+private lemma zY (n : ℕ) :
+    qE n / Real.sqrt 2 =
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * qE                       (n + 1) := by
   rw [normConst_succ n, mul_div_assoc, Real.sqrt_div (Nat.cast_nonneg' (n + 1))]
   ring
 private lemma normConst_mul_div_sqrt2 (n : ℕ) :
-    ↑(n + 1) * hermiteFunctionNormConst (n + 1) / Real.sqrt 2 =
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunctionNormConst n := by
+    ↑(n + 1) * qE (n + 1) / Real.sqrt 2 =
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * qE                       n := by
   have hn1 : (0 : ℝ) ≤ ↑(n + 1) := Nat.cast_nonneg' (n + 1)
   have hc := normConst_succ n
   conv_lhs => rw [show (↑(n + 1) : ℝ) = Real.sqrt (↑(n + 1)) * Real.sqrt (↑(n + 1)) from
     (Real.mul_self_sqrt hn1).symm]
   rw [mul_assoc, hc.symm, mul_div_assoc, Real.sqrt_div hn1]
   ring
-theorem mul_x_hermiteFunction (n : ℕ) (x : ℝ) :
-    x * hermiteFunction n x =
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x +
-    Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x := by
+theorem zM (n : ℕ) (x : ℝ) :
+    x * qA n x =
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA (n + 1) x +
+    Real.sqrt ((↑n : ℝ) / 2) * qA              (n - 1) x := by
   have h2pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2)
   have h2ne : Real.sqrt 2 ≠ 0 := ne_of_gt h2pos
   set t := x * Real.sqrt 2 with ht_def
@@ -829,64 +829,64 @@ theorem mul_x_hermiteFunction (n : ℕ) (x : ℝ) :
   cases n with
   | zero =>
     simp only [Nat.cast_zero, zero_div, Real.sqrt_zero, zero_mul, add_zero, Nat.zero_sub]
-    unfold hermiteFunction
+    unfold qA
     have ht_simp : t / Real.sqrt 2 * Real.sqrt 2 = t := div_mul_cancel₀ t h2ne
     rw [hx_eq]
     simp only [ht_simp]
     have hrec := hermiteR_recurrence_zero t
     set e' := Real.exp (-(t / Real.sqrt 2) ^ 2 / 2) with he'_def
-    have lhs_eq : t / Real.sqrt 2 * (hermiteFunctionNormConst 0 * (hermiteR 0).eval t * e') =
-      hermiteFunctionNormConst 0 / Real.sqrt 2 * (t * (hermiteR 0).eval t) * e' := by ring
-    rw [lhs_eq, hrec, normConst_div_sqrt2 0]
+    have lhs_eq : t / Real.sqrt 2 * (qE 0 * (qG 0).eval t * e') =
+      qE                       0 / Real.sqrt 2 * (t * (qG       0).eval t) * e' := by ring
+    rw [lhs_eq, hrec, zY 0]
     ring
   | succ n =>
     rw [show (n + 1 : ℕ) - 1 = n from by omega]
-    unfold hermiteFunction
+    unfold qA
     have ht_simp : t / Real.sqrt 2 * Real.sqrt 2 = t := div_mul_cancel₀ t h2ne
     rw [hx_eq]
     simp only [ht_simp]
     have hrec := hermiteR_recurrence_succ n t
     set e' := Real.exp (-(t / Real.sqrt 2) ^ 2 / 2) with he'_def
     have lhs_eq : t / Real.sqrt 2 *
-      (hermiteFunctionNormConst (n + 1) * (hermiteR (n + 1)).eval t * e') =
-      hermiteFunctionNormConst (n + 1) / Real.sqrt 2 * (t * (hermiteR (n + 1)).eval t) * e' := by
+      (qE (n + 1) * (qG (n + 1)).eval t * e') =
+      qE                       (n + 1) / Real.sqrt 2 * (t * (qG       (n + 1)).eval t) * e' := by
       ring
     rw [lhs_eq, hrec]
-    have key1 := normConst_div_sqrt2 (n + 1)
+    have key1 := zY (n + 1)
     have key2 := normConst_mul_div_sqrt2 n
-    have expand : hermiteFunctionNormConst (n + 1) / Real.sqrt 2 *
-      ((hermiteR (n + 2)).eval t + ↑(n + 1) * (hermiteR n).eval t) * e' =
-      hermiteFunctionNormConst (n + 1) / Real.sqrt 2 * (hermiteR (n + 2)).eval t * e' +
-      (↑(n + 1) * hermiteFunctionNormConst (n + 1) / Real.sqrt 2) * (hermiteR n).eval t * e' := by
+    have expand : qE (n + 1) / Real.sqrt 2 *
+      ((qG (n + 2)).eval t + ↑(n + 1) * (qG n).eval t) * e' =
+      qE (n + 1) / Real.sqrt 2 * (qG (n + 2)).eval t * e' +
+      (↑(n + 1) * qE                       (n + 1) / Real.sqrt 2) * (qG       n).eval t * e' := by
       ring
     rw [expand, key1, key2]
     ring
-lemma hermiteFunction_contDiff (j : ℕ) (m : ℕ) :
-    ContDiff ℝ m (hermiteFunction j) := by
-  obtain ⟨φ, hφ⟩ := hermiteFunction_schwartz j
-  have : hermiteFunction j = ⇑φ := funext fun x => (hφ x).symm
+lemma qH (j : ℕ) (m : ℕ) :
+    ContDiff ℝ m (qA              j) := by
+  obtain ⟨φ, hφ⟩ := qP j
+  have : qA j = ⇑φ := funext fun x => (hφ x).symm
   rw [this]; exact φ.smooth _
-theorem deriv_hermiteFunction (n : ℕ) (x : ℝ) :
-    deriv (hermiteFunction n) x =
-    Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x -
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x := by
+theorem qo (n : ℕ) (x : ℝ) :
+    deriv (qA n) x =
+    Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) x -
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA              (n + 1) x := by
   have h2pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2)
   have h2ne : Real.sqrt 2 ≠ 0 := ne_of_gt h2pos
   set t := x * Real.sqrt 2 with ht_def
   set e := Real.exp (-(x ^ 2) / 2) with he_def
   have hx_eq : x = t / Real.sqrt 2 := by
     rw [ht_def, mul_div_cancel_right₀ x h2ne]
-  have hpoly_hasderiv : HasDerivAt (fun u => (hermiteR n).eval (u * Real.sqrt 2))
-      (Real.sqrt 2 * (Polynomial.derivative (hermiteR n)).eval (x * Real.sqrt 2)) x := by
+  have hpoly_hasderiv : HasDerivAt (fun u => (qG n).eval (u * Real.sqrt 2))
+      (Real.sqrt 2 * (Polynomial.derivative (qG       n)).eval (x * Real.sqrt 2)) x := by
     have h_inner : HasDerivAt (fun u : ℝ => u * Real.sqrt 2) (Real.sqrt 2) x := by
       have := (hasDerivAt_id x).mul_const (Real.sqrt 2)
       simpa using this
-    have h_outer : HasDerivAt (fun u => (hermiteR n).eval u)
-        ((Polynomial.derivative (hermiteR n)).eval (x * Real.sqrt 2)) (x * Real.sqrt 2) := by
-      have : (fun u => (hermiteR n).eval u) = fun u => Polynomial.aeval u (hermiteR n) := by
+    have h_outer : HasDerivAt (fun u => (qG n).eval u)
+        ((Polynomial.derivative (qG       n)).eval (x * Real.sqrt 2)) (x * Real.sqrt 2) := by
+      have : (fun u => (qG       n).eval u) = fun u => Polynomial.aeval u (qG       n) := by
         ext u; simp [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_id]
       rw [this]
-      exact Polynomial.hasDerivAt_aeval (hermiteR n) (x * Real.sqrt 2)
+      exact Polynomial.hasDerivAt_aeval (qG n) (x * Real.sqrt 2)
     have hcomp := h_outer.comp x h_inner
     rwa [mul_comm] at hcomp
   have hexp_hasderiv : HasDerivAt (fun u : ℝ => Real.exp (-(u ^ 2) / 2)) (-x * e) x := by
@@ -896,24 +896,24 @@ theorem deriv_hermiteFunction (n : ℕ) (x : ℝ) :
     have h2 := h1.exp
     rw [he_def]
     convert h2 using 1; ring
-  have hprod : HasDerivAt (fun u => (hermiteR n).eval (u * Real.sqrt 2) * Real.exp (-(u ^ 2) / 2))
-      (Real.sqrt 2 * (Polynomial.derivative (hermiteR n)).eval (x * Real.sqrt 2) * e +
-       (hermiteR n).eval (x * Real.sqrt 2) * (-x * e)) x := by
+  have hprod : HasDerivAt (fun u => (qG n).eval (u * Real.sqrt 2) * Real.exp (-(u ^ 2) / 2))
+      (Real.sqrt 2 * (Polynomial.derivative (qG n)).eval (x * Real.sqrt 2) * e +
+       (qG       n).eval (x * Real.sqrt 2) * (-x * e)) x := by
     have := hpoly_hasderiv.mul hexp_hasderiv
     rw [he_def] at this
     convert this using 2 <;> rfl
-  have hfn_eq : hermiteFunction n = fun u =>
-      hermiteFunctionNormConst n * ((hermiteR n).eval (u * Real.sqrt 2) * Real.exp (-(u ^ 2) / 2)) := by
-    ext u; unfold hermiteFunction; ring
-  have hfull := hprod.const_mul (hermiteFunctionNormConst n)
+  have hfn_eq : qA n = fun u =>
+      qE                       n * ((qG       n).eval (u * Real.sqrt 2) * Real.exp (-(u ^ 2) / 2)) := by
+    ext u; unfold qA; ring
+  have hfull := hprod.const_mul (qE n)
   rw [hfn_eq, hfull.deriv]
   cases n with
   | zero =>
     simp only [Nat.cast_zero, zero_div, Real.sqrt_zero, zero_mul, zero_sub, Nat.zero_sub]
-    have hd0 : Polynomial.derivative (hermiteR 0) = 0 := by
-      simp [hermiteR, hermite_zero]
+    have hd0 : Polynomial.derivative (qG       0) = 0 := by
+      simp [qG, hermite_zero]
     rw [hd0, Polynomial.eval_zero, mul_zero, zero_mul, zero_add]
-    unfold hermiteFunction
+    unfold qA
     have ht_simp : t / Real.sqrt 2 * Real.sqrt 2 = t := div_mul_cancel₀ t h2ne
     rw [hx_eq]
     simp only [ht_simp]
@@ -922,17 +922,17 @@ theorem deriv_hermiteFunction (n : ℕ) (x : ℝ) :
     have he_eq : e = e' := by
       rw [he_def, he'_def]; congr 1; rw [hx_eq]
     rw [he_eq]
-    have lhs_eq : hermiteFunctionNormConst 0 *
-      ((hermiteR 0).eval t * (-(t / Real.sqrt 2) * e')) =
-      -(hermiteFunctionNormConst 0 / Real.sqrt 2) * (t * (hermiteR 0).eval t) * e' := by ring
-    rw [lhs_eq, hrec, normConst_div_sqrt2 0]
+    have lhs_eq : qE 0 *
+      ((qG 0).eval t * (-(t / Real.sqrt 2) * e')) =
+      -(qE                       0 / Real.sqrt 2) * (t * (qG       0).eval t) * e' := by ring
+    rw [lhs_eq, hrec, zY 0]
     ring
   | succ n =>
     rw [show (n + 1 : ℕ) - 1 = n from by omega]
     have hd := hermiteR_derivative n
     rw [hd, Polynomial.eval_mul, Polynomial.eval_natCast]
     have hrec := hermiteR_recurrence_succ n t
-    unfold hermiteFunction
+    unfold qA
     have ht_simp : t / Real.sqrt 2 * Real.sqrt 2 = t := div_mul_cancel₀ t h2ne
     rw [hx_eq]
     simp only [ht_simp]
@@ -941,53 +941,53 @@ theorem deriv_hermiteFunction (n : ℕ) (x : ℝ) :
       rw [he_def, he'_def]; congr 1; rw [hx_eq]
     rw [he_eq]
     have key1 := normConst_mul_div_sqrt2 n
-    have key2 := normConst_div_sqrt2 (n + 1)
+    have key2 := zY (n + 1)
     have h_sqrt2_eq : Real.sqrt 2 = Real.sqrt 2 * Real.sqrt 2 / Real.sqrt 2 := by
       rw [mul_div_cancel_right₀ _ h2ne]
     have hsq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num : (0:ℝ) ≤ 2)
-    have expand : hermiteFunctionNormConst (n + 1) *
-      (Real.sqrt 2 * (↑(n + 1) * (hermiteR n).eval t) * e' +
-       (hermiteR (n + 1)).eval t * (-(t / Real.sqrt 2) * e')) =
-      (↑(n + 1) * hermiteFunctionNormConst (n + 1) / Real.sqrt 2) * (hermiteR n).eval t * e' -
-      (hermiteFunctionNormConst (n + 1) / Real.sqrt 2) * (hermiteR (n + 2)).eval t * e' := by
-      have lhs_factor : hermiteFunctionNormConst (n + 1) *
-        (Real.sqrt 2 * (↑(n + 1) * (hermiteR n).eval t) * e' +
-         (hermiteR (n + 1)).eval t * (-(t / Real.sqrt 2) * e')) =
-        hermiteFunctionNormConst (n + 1) / Real.sqrt 2 *
-        (Real.sqrt 2 * Real.sqrt 2 * (↑(n + 1) * (hermiteR n).eval t) -
-         t * (hermiteR (n + 1)).eval t) * e' := by
+    have expand : qE (n + 1) *
+      (Real.sqrt 2 * (↑(n + 1) * (qG n).eval t) * e' +
+       (qG (n + 1)).eval t * (-(t / Real.sqrt 2) * e')) =
+      (↑(n + 1) * qE (n + 1) / Real.sqrt 2) * (qG n).eval t * e' -
+      (qE                       (n + 1) / Real.sqrt 2) * (qG       (n + 2)).eval t * e' := by
+      have lhs_factor : qE (n + 1) *
+        (Real.sqrt 2 * (↑(n + 1) * (qG n).eval t) * e' +
+         (qG (n + 1)).eval t * (-(t / Real.sqrt 2) * e')) =
+        qE (n + 1) / Real.sqrt 2 *
+        (Real.sqrt 2 * Real.sqrt 2 * (↑(n + 1) * (qG n).eval t) -
+         t * (qG       (n + 1)).eval t) * e' := by
         field_simp; ring
       rw [lhs_factor, hsq2, hrec]
       ring
     rw [expand, key1, key2]
     ring
-private lemma hermiteFunction_sq_integrable (j : ℕ) :
-    Integrable (fun x => hermiteFunction j x * hermiteFunction j x) volume := by
-  exact (hermiteFunction_memLp j).integrable_mul (hermiteFunction_memLp j)
+private lemma ql (j : ℕ) :
+    Integrable (fun x => qA              j x * qA              j x) volume := by
+  exact (qI j).integrable_mul (qI j)
 private lemma hermiteFunction_l2_sq (j : ℕ) :
-    ∫ x, hermiteFunction j x * hermiteFunction j x = 1 := by
-  have := hermiteFunction_orthonormal j j
+    ∫ x, qA              j x * qA              j x = 1 := by
+  have := qR j j
   simp only [ite_true] at this; exact this
 private lemma hermiteFunction_deriv_l2_sq (n : ℕ) :
-    ∫ x, deriv (hermiteFunction n) x * deriv (hermiteFunction n) x = (2 * ↑n + 1) / 2 := by
-  let f_A : ℝ → ℝ := fun x => ↑n / 2 * (hermiteFunction (n - 1) x * hermiteFunction (n - 1) x)
-  let f_B : ℝ → ℝ := fun x => ↑(n + 1) / 2 * (hermiteFunction (n + 1) x * hermiteFunction (n + 1) x)
+    ∫ x, deriv (qA              n) x * deriv (qA              n) x = (2 * ↑n + 1) / 2 := by
+  let f_A : ℝ → ℝ := fun x => ↑n / 2 * (qA (n - 1) x * qA (n - 1) x)
+  let f_B : ℝ → ℝ := fun x => ↑(n + 1) / 2 * (qA (n + 1) x * qA (n + 1) x)
   let f_C : ℝ → ℝ := fun x => 2 * Real.sqrt (↑n / 2) * Real.sqrt (↑(n + 1) / 2) *
-      (hermiteFunction (n - 1) x * hermiteFunction (n + 1) x)
-  have h_eq : (fun x => deriv (hermiteFunction n) x * deriv (hermiteFunction n) x) =
+      (qA (n - 1) x * qA (n + 1) x)
+  have h_eq : (fun x => deriv (qA n) x * deriv (qA n) x) =
       fun x => f_A x + f_B x - f_C x := by
     ext x; simp only [f_A, f_B, f_C]
-    rw [deriv_hermiteFunction]
+    rw [qo]
     have h1 : Real.sqrt (↑n / 2) * Real.sqrt (↑n / 2) = ↑n / 2 :=
       Real.mul_self_sqrt (div_nonneg (Nat.cast_nonneg' n) (by norm_num))
     have h2 : Real.sqrt (↑(n + 1) / 2) * Real.sqrt (↑(n + 1) / 2) = ↑(n + 1) / 2 :=
       Real.mul_self_sqrt (div_nonneg (Nat.cast_nonneg' (n+1)) (by norm_num))
     nlinarith [h1, h2]
   rw [h_eq]
-  have hA : Integrable f_A := (hermiteFunction_sq_integrable (n - 1)).const_mul _
-  have hB : Integrable f_B := (hermiteFunction_sq_integrable (n + 1)).const_mul _
+  have hA : Integrable f_A := (ql (n - 1)).const_mul _
+  have hB : Integrable f_B := (ql (n + 1)).const_mul _
   have hC : Integrable f_C :=
-    ((hermiteFunction_memLp (n - 1)).integrable_mul (hermiteFunction_memLp (n + 1))).const_mul _
+    ((qI (n - 1)).integrable_mul (qI (n + 1))).const_mul _
   have split_add : ∀ (f g : ℝ → ℝ), Integrable f → Integrable g →
       ∫ x, f x + g x = (∫ x, f x) + ∫ x, g x :=
     fun f g hf hg => integral_add hf hg
@@ -1003,27 +1003,27 @@ private lemma hermiteFunction_deriv_l2_sq (n : ℕ) :
   rw [split_sub _ _ hB hC]
   simp only [f_A, f_B, f_C, integral_const_mul, hermiteFunction_l2_sq, mul_one]
   have hne : n - 1 ≠ n + 1 := by omega
-  rw [hermiteFunction_orthonormal (n - 1) (n + 1), if_neg hne, mul_zero]
+  rw [qR (n - 1) (n + 1), if_neg hne, mul_zero]
   push_cast; ring
 private lemma hasDerivAt_hermiteFunction_sq (n : ℕ) (x : ℝ) :
-    HasDerivAt (fun t => hermiteFunction n t * hermiteFunction n t)
-      (2 * hermiteFunction n x * deriv (hermiteFunction n) x) x := by
-  have hd : HasDerivAt (hermiteFunction n) (deriv (hermiteFunction n) x) x :=
-    ((hermiteFunction_contDiff n 1).differentiable one_ne_zero x).hasDerivAt
+    HasDerivAt (fun t => qA n t * qA n t)
+      (2 * qA              n x * deriv (qA              n) x) x := by
+  have hd : HasDerivAt (qA n) (deriv (qA n) x) x :=
+    ((qH n 1).differentiable one_ne_zero x).hasDerivAt
   have := hd.mul hd
   convert this using 1 <;> first | rfl | ring
-private lemma deriv_hermiteFunction_memLp (n : ℕ) :
-    MemLp (deriv (hermiteFunction n)) 2 volume := by
-  have h_eq : deriv (hermiteFunction n) =
-      fun x => Real.sqrt (↑n / 2) * hermiteFunction (n - 1) x -
-               Real.sqrt (↑(n + 1) / 2) * hermiteFunction (n + 1) x := by
-    ext x; exact deriv_hermiteFunction n x
+private lemma zF (n : ℕ) :
+    MemLp (deriv (qA              n)) 2 volume := by
+  have h_eq : deriv (qA n) =
+      fun x => Real.sqrt (↑n / 2) * qA (n - 1) x -
+               Real.sqrt (↑(n + 1) / 2) * qA              (n + 1) x := by
+    ext x; exact qo n x
   rw [h_eq]
-  exact (hermiteFunction_memLp (n - 1)).const_mul (Real.sqrt (↑n / 2))
-    |>.sub ((hermiteFunction_memLp (n + 1)).const_mul (Real.sqrt (↑(n + 1) / 2)))
-private lemma integrable_hermiteFunction_mul_deriv (n : ℕ) :
-    Integrable (fun x => hermiteFunction n x * deriv (hermiteFunction n) x) volume :=
-  (hermiteFunction_memLp n).integrable_mul (deriv_hermiteFunction_memLp n)
+  exact (qI (n - 1)).const_mul (Real.sqrt (↑n / 2))
+    |>.sub ((qI (n + 1)).const_mul (Real.sqrt (↑(n + 1) / 2)))
+private lemma zE (n : ℕ) :
+    Integrable (fun x => qA n x * deriv (qA n) x) volume :=
+  (qI n).integrable_mul (zF n)
 private lemma schwartz_tendsto_atBot (φ : SchwartzMap ℝ ℝ) :
     Filter.Tendsto (fun x => φ x) Filter.atBot (nhds 0) := by
   have hza := ZeroAtInftyContinuousMapClass.zero_at_infty φ
@@ -1035,44 +1035,44 @@ private lemma schwartz_tendsto_atTop (φ : SchwartzMap ℝ ℝ) :
   rw [cocompact_eq_atBot_atTop] at hza
   exact hza.mono_left le_sup_right
 private lemma hermiteFunction_sq_tendsto_atBot (n : ℕ) :
-    Filter.Tendsto (fun x => hermiteFunction n x * hermiteFunction n x)
+    Filter.Tendsto (fun x => qA n x * qA n x)
       Filter.atBot (nhds 0) := by
-  obtain ⟨φ, hφ⟩ := hermiteFunction_schwartz n
-  have heq : (fun x => hermiteFunction n x * hermiteFunction n x) =
+  obtain ⟨φ, hφ⟩ := qP n
+  have heq : (fun x => qA n x * qA n x) =
       fun x => φ x * φ x := by ext x; rw [← hφ x]
   rw [heq, show (0 : ℝ) = 0 * 0 from (mul_zero 0).symm]
   exact (schwartz_tendsto_atBot φ).mul (schwartz_tendsto_atBot φ)
 private lemma hermiteFunction_sq_tendsto_atTop (n : ℕ) :
-    Filter.Tendsto (fun x => hermiteFunction n x * hermiteFunction n x)
+    Filter.Tendsto (fun x => qA n x * qA n x)
       Filter.atTop (nhds 0) := by
-  obtain ⟨φ, hφ⟩ := hermiteFunction_schwartz n
-  have heq : (fun x => hermiteFunction n x * hermiteFunction n x) =
+  obtain ⟨φ, hφ⟩ := qP n
+  have heq : (fun x => qA n x * qA n x) =
       fun x => φ x * φ x := by ext x; rw [← hφ x]
   rw [heq, show (0 : ℝ) = 0 * 0 from (mul_zero 0).symm]
   exact (schwartz_tendsto_atTop φ).mul (schwartz_tendsto_atTop φ)
 theorem hermiteFunction_sup_bound :
     ∃ (C : ℝ) (s : ℝ), 0 < C ∧ 0 ≤ s ∧
-    ∀ (n : ℕ) (x : ℝ), |hermiteFunction n x| ≤ C * (1 + ↑n) ^ s := by
+    ∀ (n : ℕ) (x : ℝ), |qA              n x| ≤ C * (1 + ↑n) ^ s := by
   refine ⟨Real.sqrt 2, 1 / 2, Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2),
     by norm_num, fun n a => ?_⟩
-  set f := fun t => hermiteFunction n t * hermiteFunction n t with hf_def
-  set f' := fun t => 2 * (hermiteFunction n t * deriv (hermiteFunction n) t) with hf'_def
+  set f := fun t => qA n t * qA n t with hf_def
+  set f' := fun t => 2 * (qA n t * deriv (qA n) t) with hf'_def
   have hderiv : ∀ t ∈ Set.Iic a, HasDerivAt f (f' t) t := by
     intro t _
     have := hasDerivAt_hermiteFunction_sq n t
     simp only [hf'_def, mul_assoc] at this ⊢
     exact this
   have hf'_int : IntegrableOn f' (Set.Iic a) volume :=
-    ((integrable_hermiteFunction_mul_deriv n).const_mul 2).integrableOn
+    ((zE n).const_mul 2).integrableOn
   have htend : Filter.Tendsto f Filter.atBot (nhds 0) :=
     hermiteFunction_sq_tendsto_atBot n
   have hFTC := MeasureTheory.integral_Iic_of_hasDerivAt_of_tendsto' hderiv hf'_int htend
-  have hfa : f a = hermiteFunction n a * hermiteFunction n a := rfl
+  have hfa : f a = qA n a * qA n a := rfl
   rw [sub_zero] at hFTC
   have hf'_abs_int : Integrable (fun t => |f' t|) volume :=
-    ((integrable_hermiteFunction_mul_deriv n).const_mul 2).abs
-  have h_sq_bound : hermiteFunction n a * hermiteFunction n a ≤ ∫ t, |f' t| := by
-    calc hermiteFunction n a * hermiteFunction n a
+    ((zE n).const_mul 2).abs
+  have h_sq_bound : qA              n a * qA              n a ≤ ∫ t, |f' t| := by
+    calc qA n a * qA n a
         = f a := rfl
       _ ≤ |f a| := le_abs_self _
       _ = |∫ t in Set.Iic a, f' t| := by rw [hFTC]
@@ -1086,47 +1086,47 @@ theorem hermiteFunction_sup_bound :
           MeasureTheory.setIntegral_le_integral hf'_abs_int
             (Filter.Eventually.of_forall (fun t => abs_nonneg _))
   have h_amgm : ∀ t : ℝ,
-      |f' t| ≤ hermiteFunction n t * hermiteFunction n t +
-      deriv (hermiteFunction n) t * deriv (hermiteFunction n) t := by
+      |f' t| ≤ qA n t * qA n t +
+      deriv (qA              n) t * deriv (qA              n) t := by
     intro t
-    show |2 * (hermiteFunction n t * deriv (hermiteFunction n) t)| ≤ _
+    show |2 * (qA n t * deriv (qA n) t)| ≤ _
     rw [abs_mul, abs_of_nonneg (by positivity : (0:ℝ) ≤ 2), abs_mul]
-    have hab := two_mul_le_add_sq (|hermiteFunction n t|) (|deriv (hermiteFunction n) t|)
+    have hab := two_mul_le_add_sq (|qA n t|) (|deriv (qA n) t|)
     rw [mul_assoc] at hab
-    calc 2 * (|hermiteFunction n t| * |deriv (hermiteFunction n) t|)
-        ≤ |hermiteFunction n t| ^ 2 + |deriv (hermiteFunction n) t| ^ 2 := hab
-      _ = hermiteFunction n t * hermiteFunction n t +
-          deriv (hermiteFunction n) t * deriv (hermiteFunction n) t := by
+    calc 2 * (|qA n t| * |deriv (qA n) t|)
+        ≤ |qA n t| ^ 2 + |deriv (qA n) t| ^ 2 := hab
+      _ = qA n t * qA n t +
+          deriv (qA              n) t * deriv (qA              n) t := by
           rw [sq_abs, sq_abs]; simp [sq]
   have hderiv_sq_int :
-      Integrable (fun x => deriv (hermiteFunction n) x * deriv (hermiteFunction n) x) volume :=
-    (deriv_hermiteFunction_memLp n).integrable_mul (deriv_hermiteFunction_memLp n)
+      Integrable (fun x => deriv (qA n) x * deriv (qA n) x) volume :=
+    (zF n).integrable_mul (zF n)
   have h_int_bound : ∫ t, |f' t| ≤
-      (∫ t, hermiteFunction n t * hermiteFunction n t) +
-      (∫ t, deriv (hermiteFunction n) t * deriv (hermiteFunction n) t) := by
+      (∫ t, qA n t * qA n t) +
+      (∫ t, deriv (qA              n) t * deriv (qA              n) t) := by
     calc ∫ t, |f' t|
-        ≤ ∫ t, (hermiteFunction n t * hermiteFunction n t +
-                deriv (hermiteFunction n) t * deriv (hermiteFunction n) t) :=
+        ≤ ∫ t, (qA n t * qA n t +
+                deriv (qA n) t * deriv (qA n) t) :=
           MeasureTheory.integral_mono_of_nonneg
             (Filter.Eventually.of_forall (fun t => abs_nonneg _))
-            ((hermiteFunction_sq_integrable n).add hderiv_sq_int)
+            ((ql n).add hderiv_sq_int)
             (Filter.Eventually.of_forall h_amgm)
-      _ = (∫ t, hermiteFunction n t * hermiteFunction n t) +
-          (∫ t, deriv (hermiteFunction n) t * deriv (hermiteFunction n) t) :=
-          integral_add (hermiteFunction_sq_integrable n) hderiv_sq_int
+      _ = (∫ t, qA n t * qA n t) +
+          (∫ t, deriv (qA n) t * deriv (qA n) t) :=
+          integral_add (ql n) hderiv_sq_int
   rw [hermiteFunction_l2_sq, hermiteFunction_deriv_l2_sq] at h_int_bound
-  have h_sq_final : hermiteFunction n a * hermiteFunction n a ≤ 1 + (2 * ↑n + 1) / 2 :=
+  have h_sq_final : qA n a * qA n a ≤ 1 + (2 * ↑n + 1) / 2 :=
     le_trans h_sq_bound h_int_bound
   have h_arith : 1 + (2 * (↑n : ℝ) + 1) / 2 ≤ 2 * (1 + ↑n) := by
     have : (0 : ℝ) ≤ ↑n := Nat.cast_nonneg n
     linarith
-  have h_sq_le : hermiteFunction n a * hermiteFunction n a ≤ 2 * (1 + ↑n) :=
+  have h_sq_le : qA n a * qA n a ≤ 2 * (1 + ↑n) :=
     le_trans h_sq_final h_arith
   have h1n_pos : (0 : ℝ) < 1 + ↑n := by positivity
   have h1n_nonneg : (0 : ℝ) ≤ 1 + ↑n := le_of_lt h1n_pos
-  have habs_sq : |hermiteFunction n a| ^ 2 ≤ 2 * (1 + ↑n) := by
+  have habs_sq : |qA              n a| ^ 2 ≤ 2 * (1 + ↑n) := by
     rw [sq_abs, sq]; exact h_sq_le
-  have h_abs_le : |hermiteFunction n a| ≤ Real.sqrt (2 * (1 + ↑n)) := by
+  have h_abs_le : |qA              n a| ≤ Real.sqrt (2 * (1 + ↑n)) := by
     rw [← Real.sqrt_sq (abs_nonneg _)]
     exact Real.sqrt_le_sqrt habs_sq
   have h_sqrt_split : Real.sqrt (2 * (1 + ↑n)) = Real.sqrt 2 * Real.sqrt (1 + ↑n) :=
@@ -1138,7 +1138,7 @@ theorem hermiteFunction_sup_bound :
 private theorem hermiteFunction_pointwise_bound (k m : ℕ) :
     ∃ (C : ℝ) (s : ℝ), 0 < C ∧ 0 ≤ s ∧
     ∀ (n : ℕ) (x : ℝ),
-    |x| ^ k * ‖iteratedDeriv m (hermiteFunction n) x‖ ≤
+    |x| ^ k * ‖iteratedDeriv m (qA n) x‖ ≤
     C * (1 + ↑n) ^ s := by
   induction m with
   | zero =>
@@ -1153,22 +1153,22 @@ private theorem hermiteFunction_pointwise_bound (k m : ℕ) :
       refine ⟨C * ((2 : ℝ) ^ s + 1), s + 1, by positivity, by linarith, fun n x => ?_⟩
       simp only [iteratedDeriv_zero, Real.norm_eq_abs] at hbound ⊢
       rw [pow_succ, mul_assoc, ← abs_mul]
-      rw [mul_x_hermiteFunction]
-      have h_tri : |Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x +
-          Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x| ≤
-          Real.sqrt ((↑(n + 1) : ℝ) / 2) * |hermiteFunction (n + 1) x| +
-          Real.sqrt ((↑n : ℝ) / 2) * |hermiteFunction (n - 1) x| :=
+      rw [zM]
+      have h_tri : |Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA (n + 1) x +
+          Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) x| ≤
+          Real.sqrt ((↑(n + 1) : ℝ) / 2) * |qA (n + 1) x| +
+          Real.sqrt ((↑n : ℝ) / 2) * |qA (n - 1) x| :=
         (abs_add_le _ _).trans (by rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
           abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)])
       have h_main : |x| ^ k *
-          (Real.sqrt ((↑(n + 1) : ℝ) / 2) * |hermiteFunction (n + 1) x| +
-           Real.sqrt ((↑n : ℝ) / 2) * |hermiteFunction (n - 1) x|) ≤
+          (Real.sqrt ((↑(n + 1) : ℝ) / 2) * |qA (n + 1) x| +
+           Real.sqrt ((↑n : ℝ) / 2) * |qA (n - 1) x|) ≤
           C * ((2 : ℝ) ^ s + 1) * (1 + ↑n) ^ (s + 1) := by
         have hrearr : |x| ^ k *
-            (Real.sqrt ((↑(n + 1) : ℝ) / 2) * |hermiteFunction (n + 1) x| +
-             Real.sqrt ((↑n : ℝ) / 2) * |hermiteFunction (n - 1) x|) =
-            Real.sqrt ((↑(n + 1) : ℝ) / 2) * (|x| ^ k * |hermiteFunction (n + 1) x|) +
-            Real.sqrt ((↑n : ℝ) / 2) * (|x| ^ k * |hermiteFunction (n - 1) x|) := by ring
+            (Real.sqrt ((↑(n + 1) : ℝ) / 2) * |qA (n + 1) x| +
+             Real.sqrt ((↑n : ℝ) / 2) * |qA (n - 1) x|) =
+            Real.sqrt ((↑(n + 1) : ℝ) / 2) * (|x| ^ k * |qA (n + 1) x|) +
+            Real.sqrt ((↑n : ℝ) / 2) * (|x| ^ k * |qA              (n - 1) x|) := by ring
         rw [hrearr]
         have hb1 := hbound (n + 1) x
         have hb2 := hbound (n - 1) x
@@ -1191,52 +1191,52 @@ private theorem hermiteFunction_pointwise_bound (k m : ℕ) :
           linarith
         have hrpow_split : (1 + (↑n : ℝ)) ^ (s + 1) = (1 + ↑n) ^ s * (1 + ↑n) := by
           rw [Real.rpow_add (by positivity : (0:ℝ) < 1 + ↑n), Real.rpow_one]
-        calc Real.sqrt ((↑(n + 1) : ℝ) / 2) * (|x| ^ k * |hermiteFunction (n + 1) x|) +
-             Real.sqrt ((↑n : ℝ) / 2) * (|x| ^ k * |hermiteFunction (n - 1) x|)
+        calc Real.sqrt ((↑(n + 1) : ℝ) / 2) * (|x| ^ k * |qA (n + 1) x|) +
+             Real.sqrt ((↑n : ℝ) / 2) * (|x| ^ k * |qA (n - 1) x|)
             ≤ Real.sqrt ((↑(n + 1) : ℝ) / 2) * (C * (1 + ↑(n + 1)) ^ s) +
               Real.sqrt ((↑n : ℝ) / 2) * (C * (1 + ↑(n - 1)) ^ s) := by gcongr
           _ ≤ (1 + ↑n) * (C * ((2:ℝ) ^ s * (1 + ↑n) ^ s)) +
               (1 + ↑n) * (C * (1 + ↑n) ^ s) := by gcongr
           _ = C * ((2:ℝ) ^ s + 1) * ((1 + ↑n) ^ s * (1 + ↑n)) := by ring
           _ = C * ((2:ℝ) ^ s + 1) * (1 + ↑n) ^ (s + 1) := by rw [hrpow_split]
-      calc |x| ^ k * |Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x +
-              Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x|
-          ≤ |x| ^ k * (Real.sqrt ((↑(n + 1) : ℝ) / 2) * |hermiteFunction (n + 1) x| +
-              Real.sqrt ((↑n : ℝ) / 2) * |hermiteFunction (n - 1) x|) := by
+      calc |x| ^ k * |Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA (n + 1) x +
+              Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) x|
+          ≤ |x| ^ k * (Real.sqrt ((↑(n + 1) : ℝ) / 2) * |qA (n + 1) x| +
+              Real.sqrt ((↑n : ℝ) / 2) * |qA              (n - 1) x|) := by
             gcongr
         _ ≤ C * ((2 : ℝ) ^ s + 1) * (1 + ↑n) ^ (s + 1) := h_main
   | succ m ih =>
     obtain ⟨C, s, hC, hs, hbound⟩ := ih
     refine ⟨C * ((2 : ℝ) ^ s + 1), s + 1, by positivity, by linarith, fun n x => ?_⟩
     rw [iteratedDeriv_succ']
-    have hderiv_eq : deriv (hermiteFunction n) =
-        fun x => Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x -
-                 Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x := by
-      ext x; exact deriv_hermiteFunction n x
+    have hderiv_eq : deriv (qA n) =
+        fun x => Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) x -
+                 Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA              (n + 1) x := by
+      ext x; exact qo n x
     rw [hderiv_eq]
-    have hcd1 : ContDiffAt ℝ m (fun x => Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x) x :=
-      ((hermiteFunction_contDiff (n - 1) m).const_smul (Real.sqrt ((↑n : ℝ) / 2))).contDiffAt
-    have hcd2 : ContDiffAt ℝ m (fun x => Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x) x :=
-      ((hermiteFunction_contDiff (n + 1) m).const_smul (Real.sqrt ((↑(n + 1) : ℝ) / 2))).contDiffAt
+    have hcd1 : ContDiffAt ℝ m (fun x => Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) x) x :=
+      ((qH (n - 1) m).const_smul (Real.sqrt ((↑n : ℝ) / 2))).contDiffAt
+    have hcd2 : ContDiffAt ℝ m (fun x => Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA (n + 1) x) x :=
+      ((qH (n + 1) m).const_smul (Real.sqrt ((↑(n + 1) : ℝ) / 2))).contDiffAt
     rw [iteratedDeriv_fun_sub hcd1 hcd2]
     simp only [iteratedDeriv_const_mul_field]
-    have h_tri : ‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n - 1)) x -
-        Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n + 1)) x‖ ≤
-        ‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n - 1)) x‖ +
-        ‖Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n + 1)) x‖ :=
+    have h_tri : ‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (qA (n - 1)) x -
+        Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (qA (n + 1)) x‖ ≤
+        ‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (qA (n - 1)) x‖ +
+        ‖Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (qA (n + 1)) x‖ :=
       norm_sub_le _ _
-    calc |x| ^ k * ‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n - 1)) x -
-            Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n + 1)) x‖
-        ≤ |x| ^ k * (‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n - 1)) x‖ +
-            ‖Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (hermiteFunction (n + 1)) x‖) := by
+    calc |x| ^ k * ‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (qA (n - 1)) x -
+            Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (qA (n + 1)) x‖
+        ≤ |x| ^ k * (‖Real.sqrt ((↑n : ℝ) / 2) * iteratedDeriv m (qA (n - 1)) x‖ +
+            ‖Real.sqrt ((↑(n + 1) : ℝ) / 2) * iteratedDeriv m (qA              (n + 1)) x‖) := by
           gcongr
-      _ = |x| ^ k * (Real.sqrt ((↑n : ℝ) / 2) * ‖iteratedDeriv m (hermiteFunction (n - 1)) x‖ +
-            Real.sqrt ((↑(n + 1) : ℝ) / 2) * ‖iteratedDeriv m (hermiteFunction (n + 1)) x‖) := by
+      _ = |x| ^ k * (Real.sqrt ((↑n : ℝ) / 2) * ‖iteratedDeriv m (qA (n - 1)) x‖ +
+            Real.sqrt ((↑(n + 1) : ℝ) / 2) * ‖iteratedDeriv m (qA              (n + 1)) x‖) := by
           congr 1
           rw [norm_mul, norm_mul, Real.norm_of_nonneg (Real.sqrt_nonneg _),
               Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-      _ = Real.sqrt ((↑n : ℝ) / 2) * (|x| ^ k * ‖iteratedDeriv m (hermiteFunction (n - 1)) x‖) +
-          Real.sqrt ((↑(n + 1) : ℝ) / 2) * (|x| ^ k * ‖iteratedDeriv m (hermiteFunction (n + 1)) x‖) := by
+      _ = Real.sqrt ((↑n : ℝ) / 2) * (|x| ^ k * ‖iteratedDeriv m (qA (n - 1)) x‖) +
+          Real.sqrt ((↑(n + 1) : ℝ) / 2) * (|x| ^ k * ‖iteratedDeriv m (qA              (n + 1)) x‖) := by
           ring
       _ ≤ Real.sqrt ((↑n : ℝ) / 2) * (C * (1 + ↑(n - 1)) ^ s) +
           Real.sqrt ((↑(n + 1) : ℝ) / 2) * (C * (1 + ↑(n + 1)) ^ s) := by
@@ -1266,17 +1266,17 @@ private theorem hermiteFunction_pointwise_bound (k m : ℕ) :
       _ = C * ((2:ℝ) ^ s + 1) * ((1 + ↑n) ^ s * (1 + ↑n)) := by ring
       _ = C * ((2:ℝ) ^ s + 1) * (1 + ↑n) ^ (s + 1) := by
           rw [Real.rpow_add (by positivity : (0:ℝ) < 1 + ↑n), Real.rpow_one]
-theorem hermiteFunction_seminorm_bound (k m : ℕ) :
+theorem zb (k m : ℕ) :
     ∃ (C : ℝ) (s : ℝ), 0 < C ∧ 0 ≤ s ∧
     ∀ n : ℕ, SchwartzMap.seminorm ℝ k m
-      (Classical.choose (hermiteFunction_schwartz n)) ≤ C * (1 + n) ^ s := by
+      (Classical.choose (qP                       n)) ≤ C * (1 + n) ^ s := by
   obtain ⟨C, s, hC, hs, hbound⟩ := hermiteFunction_pointwise_bound k m
   refine ⟨C, s, hC, hs, fun n => ?_⟩
   apply SchwartzMap.seminorm_le_bound' ℝ k m
   · positivity
   · intro x
-    have hext : ⇑(Classical.choose (hermiteFunction_schwartz n)) = hermiteFunction n :=
-      funext (Classical.choose_spec (hermiteFunction_schwartz n))
+    have hext : ⇑(Classical.choose (qP n)) = qA n :=
+      funext (Classical.choose_spec (qP n))
     simp only [hext]
     exact hbound n x
 theorem sobolevHermite_hs_sum_bound (s : ℝ) (hs : 1/2 < s) :
@@ -1291,26 +1291,26 @@ theorem sobolevHermite_hs_sum_bound (s : ℝ) (hs : 1/2 < s) :
     hsumm.sum_le_tsum (Finset.range N) (fun i _ =>
       Real.rpow_nonneg (by positivity : (0 : ℝ) ≤ 1 + ↑i) _)⟩
 private lemma hermiteR_eval_mul_gaussian_eq (n : ℕ) (x : ℝ) :
-    (hermiteR n).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2 / 2)) =
-    (hermiteFunctionNormConst n)⁻¹ * hermiteFunction n x := by
-  unfold hermiteFunction
+    (qG n).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2 / 2)) =
+    (qE                       n)⁻¹ * qA              n x := by
+  unfold qA
   rw [show -(x ^ 2 / 2) = -(x ^ 2) / 2 from by ring]
-  rw [show hermiteFunctionNormConst n * (hermiteR n).eval (x * Real.sqrt 2) *
-    Real.exp (-(x ^ 2) / 2) = hermiteFunctionNormConst n *
-    ((hermiteR n).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2) / 2)) from by ring]
+  rw [show qE n * (qG n).eval (x * Real.sqrt 2) *
+    Real.exp (-(x ^ 2) / 2) = qE n *
+    ((qG       n).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2) / 2)) from by ring]
   rw [inv_mul_cancel_left₀ (ne_of_gt (normConst_pos n))]
 private lemma integral_f_hermiteR_gaussian_zero
     (f : ℝ → ℝ) (_hf : MemLp f 2 volume)
-    (horth : ∀ n, ∫ x, f x * hermiteFunction n x = 0)
+    (horth : ∀ n, ∫ x, f x * qA n x = 0)
     (n : ℕ) :
-    ∫ x, f x * ((hermiteR n).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2 / 2))) = 0 := by
+    ∫ x, f x * ((qG       n).eval (x * Real.sqrt 2) * Real.exp (-(x ^ 2 / 2))) = 0 := by
   simp_rw [hermiteR_eval_mul_gaussian_eq]
-  rw [show (fun x => f x * ((hermiteFunctionNormConst n)⁻¹ * hermiteFunction n x)) =
-      fun x => (hermiteFunctionNormConst n)⁻¹ * (f x * hermiteFunction n x) from by ext x; ring]
+  rw [show (fun x => f x * ((qE n)⁻¹ * qA n x)) =
+      fun x => (qE                       n)⁻¹ * (f x * qA              n x) from by ext x; ring]
   rw [integral_const_mul, horth n, mul_zero]
-private lemma integral_f_xpow_gaussian_zero
+private lemma zi
     (f : ℝ → ℝ) (hf : MemLp f 2 volume)
-    (horth : ∀ n, ∫ x, f x * hermiteFunction n x = 0) :
+    (horth : ∀ n, ∫ x, f x * qA n x = 0) :
     ∀ k : ℕ, ∫ x, f x * (x ^ k * Real.exp (-(x ^ 2 / 2))) = 0 := by
   have h_sqrt2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num : (0:ℝ) < 2)
   have h_sqrt2_ne : Real.sqrt 2 ≠ 0 := ne_of_gt h_sqrt2_pos
@@ -1318,7 +1318,7 @@ private lemma integral_f_xpow_gaussian_zero
   have h_pG_memLp : ∀ (p : ℝ[X]),
       MemLp (fun x => p.eval x * Real.exp (-(x ^ 2 / 2))) 2 volume := by
     intro p
-    obtain ⟨φ, hφ⟩ := poly_mul_gaussian_schwartz p
+    obtain ⟨φ, hφ⟩ := qi p
     exact MemLp.ae_eq (Filter.Eventually.of_forall hφ) (φ.memLp 2 volume)
   have h_integrable : ∀ (p : ℝ[X]),
       Integrable (fun x => f x * (p.eval x * Real.exp (-(x ^ 2 / 2)))) volume := by
@@ -1335,19 +1335,19 @@ private lemma integral_f_xpow_gaussian_zero
       ext x; simp [Polynomial.eval_pow, Polynomial.eval_X]
     rw [this]
     exact (h_integrable (Polynomial.X ^ i)).const_mul c
-  have h_hermiteR_zero : ∀ n, ∫ x, f x * ((hermiteR n).eval (x * Real.sqrt 2) *
+  have h_hermiteR_zero : ∀ n, ∫ x, f x * ((qG n).eval (x * Real.sqrt 2) *
       Real.exp (-(x ^ 2 / 2))) = 0 := integral_f_hermiteR_gaussian_zero f hf horth
   intro k
   induction k using Nat.strongRecOn with
   | ind k ih =>
-  set Q := (hermiteR k).comp (Polynomial.C (Real.sqrt 2) * Polynomial.X) with hQ_def
-  have hQeval : ∀ x : ℝ, Q.eval x = (hermiteR k).eval (x * Real.sqrt 2) := by
+  set Q := (qG k).comp (Polynomial.C (Real.sqrt 2) * Polynomial.X) with hQ_def
+  have hQeval : ∀ x : ℝ, Q.eval x = (qG       k).eval (x * Real.sqrt 2) := by
     intro x
     simp [hQ_def, Polynomial.eval_comp, Polynomial.eval_mul, Polynomial.eval_C,
       Polynomial.eval_X, mul_comm x (Real.sqrt 2)]
-  have hR_natDeg : (hermiteR k).natDegree = k :=
+  have hR_natDeg : (qG k).natDegree = k :=
     ((hermite_monic k).natDegree_map (Int.castRingHom ℝ)).trans natDegree_hermite
-  have hR_monic : (hermiteR k).Monic := (hermite_monic k).map (Int.castRingHom ℝ)
+  have hR_monic : (qG k).Monic := (hermite_monic k).map (Int.castRingHom ℝ)
   have hCX_natDeg : (Polynomial.C (Real.sqrt 2) * Polynomial.X).natDegree = 1 :=
     Polynomial.natDegree_C_mul_X _ h_sqrt2_ne
   have hCX_lead : (Polynomial.C (Real.sqrt 2) * Polynomial.X).leadingCoeff = Real.sqrt 2 :=
@@ -1430,12 +1430,12 @@ private lemma integral_f_xpow_gaussian_zero
     rw [ih i (by have := Finset.mem_range.mp hi; omega), mul_zero]
   · subst hk0
     have hQ_const : Q = Polynomial.C 1 := by
-      simp [hQ_def, hermiteR, hermite_zero, Polynomial.map_one, Polynomial.one_comp]
+      simp [hQ_def, qG, hermite_zero, Polynomial.map_one, Polynomial.one_comp]
     have hR_zero_poly : R = 0 := by simp [hR_def, hQ_const, pow_zero, mul_one]
     simp [hR_zero_poly]
 private lemma integral_f_poly_gaussian_zero
     (f : ℝ → ℝ) (hf : MemLp f 2 volume)
-    (horth : ∀ n, ∫ x, f x * hermiteFunction n x = 0)
+    (horth : ∀ n, ∫ x, f x * qA n x = 0)
     (P : ℝ[X]) :
     ∫ x, f x * (P.eval x * Real.exp (-(x ^ 2 / 2))) = 0 := by
   induction P using Polynomial.induction_on' with
@@ -1448,7 +1448,7 @@ private lemma integral_f_poly_gaussian_zero
     have h_int_poly : ∀ (r : ℝ[X]),
         Integrable (fun x => f x * (r.eval x * Real.exp (-(x ^ 2 / 2)))) volume := by
       intro r
-      obtain ⟨φ, hφ⟩ := poly_mul_gaussian_schwartz r
+      obtain ⟨φ, hφ⟩ := qi r
       have hrG : MemLp (fun x => r.eval x * Real.exp (-(x ^ 2 / 2))) 2 volume :=
         MemLp.ae_eq (Filter.Eventually.of_forall hφ) (φ.memLp 2 volume)
       refine (L2.integrable_inner (𝕜 := ℝ) (MemLp.toLp f hf) (MemLp.toLp _ hrG)).congr ?_
@@ -1459,11 +1459,11 @@ private lemma integral_f_poly_gaussian_zero
     simp only [Polynomial.eval_monomial]
     have h_rw : (fun x => f x * (a * x ^ k * Real.exp (-(x ^ 2 / 2)))) =
         fun x => a * (f x * (x ^ k * Real.exp (-(x ^ 2 / 2)))) := by ext x; ring
-    rw [h_rw, integral_const_mul, integral_f_xpow_gaussian_zero f hf horth k, mul_zero]
+    rw [h_rw, integral_const_mul, zi f hf horth k, mul_zero]
 private lemma integrable_f_mul_gaussian
     (f : ℝ → ℝ) (hf : MemLp f 2 volume) :
     Integrable (fun x => f x * Real.exp (-(x ^ 2 / 2))) volume := by
-  obtain ⟨φ, hφ⟩ := poly_mul_gaussian_schwartz (1 : ℝ[X])
+  obtain ⟨φ, hφ⟩ := qi (1 : ℝ[X])
   have hG : MemLp (fun x => Real.exp (-(x ^ 2 / 2))) 2 volume := by
     have h1 : MemLp (fun x => (1 : ℝ[X]).eval x * Real.exp (-(x ^ 2 / 2))) 2 volume :=
       MemLp.ae_eq (Filter.Eventually.of_forall hφ) (φ.memLp 2 volume)
@@ -1602,7 +1602,7 @@ private lemma fourierIntegral_f_mul_gaussian_eq_zero
   have h_mono_int : ∀ k : ℕ,
       Integrable (fun y => f y * (y ^ k * Real.exp (-(y ^ 2 / 2)))) volume := by
     intro k
-    obtain ⟨φ, hφ⟩ := poly_mul_gaussian_schwartz (Polynomial.X ^ k)
+    obtain ⟨φ, hφ⟩ := qi (Polynomial.X ^ k)
     have hpG : MemLp (fun y => y ^ k * Real.exp (-(y ^ 2 / 2))) 2 volume :=
       MemLp.ae_eq (Filter.Eventually.of_forall (fun y => by simp [hφ y, Polynomial.eval_pow,
         Polynomial.eval_X])) (φ.memLp 2 volume)
@@ -1668,10 +1668,10 @@ private lemma integral_smul_f_mul_gaussian_eq_zero
     _ = 0 := hParseval
 private theorem hermiteFunction_complete_proof :
     ∀ f : ℝ → ℝ, MemLp f 2 volume →
-    (∀ n, ∫ x, f x * hermiteFunction n x = 0) →
+    (∀ n, ∫ x, f x * qA n x = 0) →
     f =ᵐ[volume] 0 := by
   intro f hf horth
-  have h_moments := integral_f_xpow_gaussian_zero f hf horth
+  have h_moments := zi f hf horth
   suffices hg : (fun x => f x * Real.exp (-(x ^ 2 / 2))) =ᵐ[volume] 0 by
     filter_upwards [hg] with x hx
     have hexp_pos : Real.exp (-(x ^ 2 / 2)) > 0 := Real.exp_pos _
@@ -1682,7 +1682,7 @@ private theorem hermiteFunction_complete_proof :
     (integral_smul_f_mul_gaussian_eq_zero f hf h_moments)
 theorem hermiteFunction_complete :
     ∀ f : ℝ → ℝ, MemLp f 2 volume →
-    (∀ n, ∫ x, f x * hermiteFunction n x = 0) →
+    (∀ n, ∫ x, f x * qA n x = 0) →
     f =ᵐ[volume] 0 :=
   hermiteFunction_complete_proof
 end
@@ -1693,59 +1693,59 @@ section
 open MeasureTheory Real SchwartzMap
 open scoped BigOperators
 noncomputable section
-def schwartzHermiteBasis1D (n : ℕ) : SchwartzMap ℝ ℝ :=
-  Classical.choose (hermiteFunction_schwartz n)
-theorem schwartzHermiteBasis1D_apply (n : ℕ) (x : ℝ) :
-    schwartzHermiteBasis1D n x = hermiteFunction n x :=
-  Classical.choose_spec (hermiteFunction_schwartz n) x
-theorem schwartzHermiteBasis1D_coe (n : ℕ) :
-    ⇑(schwartzHermiteBasis1D n) = hermiteFunction n :=
-  funext (schwartzHermiteBasis1D_apply n)
-def hermiteCoeff1D (n : ℕ) (f : SchwartzMap ℝ ℝ) : ℝ :=
-  ∫ x, f x * hermiteFunction n x
+def qB (n : ℕ) : SchwartzMap ℝ ℝ :=
+  Classical.choose (qP n)
+theorem qK (n : ℕ) (x : ℝ) :
+    qB n x = qA n x :=
+  Classical.choose_spec (qP n) x
+theorem qh (n : ℕ) :
+    ⇑(qB n) = qA n :=
+  funext (qK n)
+def qD (n : ℕ) (f : SchwartzMap ℝ ℝ) : ℝ :=
+  ∫ x, f x * qA n x
 theorem hermiteCoeff1D_eq_integral (n : ℕ) (f : SchwartzMap ℝ ℝ) :
-    hermiteCoeff1D n f = ∫ x, f x * hermiteFunction n x := rfl
-theorem hermiteCoeff1D_linear (n : ℕ) :
-    IsLinearMap ℝ (hermiteCoeff1D n) where
+    qD n f = ∫ x, f x * qA n x := rfl
+theorem qm (n : ℕ) :
+    IsLinearMap ℝ (qD n) where
   map_add := by
     intro f g
-    simp only [hermiteCoeff1D]
-    rw [show (fun x => (f + g) x * hermiteFunction n x) =
-        fun x => f x * hermiteFunction n x + g x * hermiteFunction n x from by
+    simp only [qD]
+    rw [show (fun x => (f + g) x * qA n x) =
+        fun x => f x * qA              n x + g x * qA              n x from by
       ext x; simp [add_mul]]
     exact integral_add
-      ((f.memLp 2 volume).integrable_mul (hermiteFunction_memLp n))
-      ((g.memLp 2 volume).integrable_mul (hermiteFunction_memLp n))
+      ((f.memLp 2 volume).integrable_mul (qI n))
+      ((g.memLp 2 volume).integrable_mul (qI n))
   map_smul := by
     intro c f
-    simp only [hermiteCoeff1D]
-    rw [show (fun x => (c • f) x * hermiteFunction n x) =
-        fun x => c * (f x * hermiteFunction n x) from by
+    simp only [qD]
+    rw [show (fun x => (c • f) x * qA n x) =
+        fun x => c * (f x * qA              n x) from by
       ext x; simp [smul_eq_mul, mul_assoc]]
     exact integral_const_mul c _
-private theorem hermiteFunction_differentiable (k : ℕ) : Differentiable ℝ (hermiteFunction k) :=
-  (hermiteFunction_contDiff k 1).differentiable_one
+private theorem zc (k : ℕ) : Differentiable ℝ (qA k) :=
+  (qH k 1).differentiable_one
 private theorem deriv2_hermiteFunction (n : ℕ) (x : ℝ) :
-    deriv (deriv (hermiteFunction n)) x =
-    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑(n - 1) : ℝ) / 2) * hermiteFunction (n - 1 - 1) x -
-    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction n x -
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction n x +
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 2) : ℝ) / 2) * hermiteFunction (n + 2) x := by
-  have hderiv_eq : deriv (hermiteFunction n) =
-      fun y => Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) y -
-               Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) y := by
-    ext y; exact deriv_hermiteFunction n y
+    deriv (deriv (qA n)) x =
+    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑(n - 1) : ℝ) / 2) * qA (n - 1 - 1) x -
+    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑n : ℝ) / 2) * qA n x -
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA n x +
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 2) : ℝ) / 2) * qA              (n + 2) x := by
+  have hderiv_eq : deriv (qA n) =
+      fun y => Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) y -
+               Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA              (n + 1) y := by
+    ext y; exact qo n y
   set a := Real.sqrt ((↑n : ℝ) / 2)
   set b := Real.sqrt ((↑(n + 1) : ℝ) / 2)
-  have hfn_eq : (fun y => a * hermiteFunction (n - 1) y - b * hermiteFunction (n + 1) y) =
-      (fun y => a * hermiteFunction (n - 1) y) - (fun y => b * hermiteFunction (n + 1) y) := by
+  have hfn_eq : (fun y => a * qA (n - 1) y - b * qA (n + 1) y) =
+      (fun y => a * qA              (n - 1) y) - (fun y => b * qA              (n + 1) y) := by
     ext y; simp [Pi.sub_apply]
   rw [hderiv_eq, hfn_eq]
   rw [deriv_sub
-        ((hermiteFunction_differentiable _).differentiableAt.const_mul _)
-        ((hermiteFunction_differentiable _).differentiableAt.const_mul _)]
+        ((zc _).differentiableAt.const_mul _)
+        ((zc _).differentiableAt.const_mul _)]
   simp only [deriv_const_mul_field]
-  rw [deriv_hermiteFunction (n - 1) x, deriv_hermiteFunction (n + 1) x]
+  rw [qo (n - 1) x, qo (n + 1) x]
   rw [show n + 1 - 1 = n from Nat.succ_sub_one n]
   rw [show n + 1 + 1 = n + 2 from rfl]
   cases n with
@@ -1757,18 +1757,18 @@ private theorem deriv2_hermiteFunction (n : ℕ) (x : ℝ) :
     rw [show m + 1 - 1 = m from Nat.succ_sub_one m]
     ring
 private theorem x_sq_mul_hermiteFunction (n : ℕ) (x : ℝ) :
-    x ^ 2 * hermiteFunction n x =
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 2) : ℝ) / 2) * hermiteFunction (n + 2) x +
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction n x +
-    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction n x +
-    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑(n - 1) : ℝ) / 2) * hermiteFunction (n - 1 - 1) x := by
-  have hx2 : x ^ 2 * hermiteFunction n x = x * (x * hermiteFunction n x) := by ring
-  rw [hx2, mul_x_hermiteFunction n x]
-  have hdist : x * (Real.sqrt ((↑(n + 1) : ℝ) / 2) * hermiteFunction (n + 1) x +
-      Real.sqrt ((↑n : ℝ) / 2) * hermiteFunction (n - 1) x) =
-    Real.sqrt ((↑(n + 1) : ℝ) / 2) * (x * hermiteFunction (n + 1) x) +
-    Real.sqrt ((↑n : ℝ) / 2) * (x * hermiteFunction (n - 1) x) := by ring
-  rw [hdist, mul_x_hermiteFunction (n + 1) x, mul_x_hermiteFunction (n - 1) x]
+    x ^ 2 * qA n x =
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 2) : ℝ) / 2) * qA (n + 2) x +
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA n x +
+    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑n : ℝ) / 2) * qA n x +
+    Real.sqrt ((↑n : ℝ) / 2) * Real.sqrt ((↑(n - 1) : ℝ) / 2) * qA              (n - 1 - 1) x := by
+  have hx2 : x ^ 2 * qA              n x = x * (x * qA              n x) := by ring
+  rw [hx2, zM n x]
+  have hdist : x * (Real.sqrt ((↑(n + 1) : ℝ) / 2) * qA (n + 1) x +
+      Real.sqrt ((↑n : ℝ) / 2) * qA (n - 1) x) =
+    Real.sqrt ((↑(n + 1) : ℝ) / 2) * (x * qA (n + 1) x) +
+    Real.sqrt ((↑n : ℝ) / 2) * (x * qA              (n - 1) x) := by ring
+  rw [hdist, zM (n + 1) x, zM (n - 1) x]
   rw [show n + 1 - 1 = n from Nat.succ_sub_one n]
   rw [show n + 1 + 1 = n + 2 from rfl]
   cases n with
@@ -1779,10 +1779,10 @@ private theorem x_sq_mul_hermiteFunction (n : ℕ) (x : ℝ) :
     rw [show m + 1 - 1 = m from Nat.succ_sub_one m]
     rw [show m + 1 = m + 1 from rfl]
     ring
-theorem hermiteFunction_harmonic_oscillator_eigenvalue (n : ℕ) (x : ℝ) :
-    -(iteratedDeriv 2 (hermiteFunction n) x) + x ^ 2 * hermiteFunction n x =
-    (2 * ↑n + 1) * hermiteFunction n x := by
-  have hiter : iteratedDeriv 2 (hermiteFunction n) x = deriv (deriv (hermiteFunction n)) x := by
+theorem qp (n : ℕ) (x : ℝ) :
+    -(iteratedDeriv 2 (qA n) x) + x ^ 2 * qA n x =
+    (2 * ↑n + 1) * qA              n x := by
+  have hiter : iteratedDeriv 2 (qA              n) x = deriv (deriv (qA              n)) x := by
     rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_zero]
   rw [hiter, deriv2_hermiteFunction, x_sq_mul_hermiteFunction]
   have hsq_np1 : Real.sqrt ((↑(n + 1) : ℝ) / 2) * Real.sqrt ((↑(n + 1) : ℝ) / 2) = (↑(n + 1) : ℝ) / 2 :=
@@ -1812,11 +1812,11 @@ theorem schwartz_integration_by_parts_twice
   simp only [derivCLM_apply] at ibp1 ibp2 lhs_eq ⊢
   linarith
 theorem hermiteCoeff_harmonic_oscillator (n : ℕ) (f : SchwartzMap ℝ ℝ) :
-    ∫ x, (-(iteratedDeriv 2 f x) + x ^ 2 * f x) * hermiteFunction n x =
-    (2 * ↑n + 1) * hermiteCoeff1D n f := by
-  set ψ := schwartzHermiteBasis1D n
-  have hψ_coe : ⇑ψ = hermiteFunction n := schwartzHermiteBasis1D_coe n
-  have hψ_apply : ∀ x, ψ x = hermiteFunction n x := schwartzHermiteBasis1D_apply n
+    ∫ x, (-(iteratedDeriv 2 f x) + x ^ 2 * f x) * qA n x =
+    (2 * ↑n + 1) * qD             n f := by
+  set ψ := qB n
+  have hψ_coe : ⇑ψ = qA n := qh n
+  have hψ_apply : ∀ x, ψ x = qA n x := qK n
   set f'' : SchwartzMap ℝ ℝ := derivCLM ℝ ℝ (derivCLM ℝ ℝ f)
   set ψ'' : SchwartzMap ℝ ℝ := derivCLM ℝ ℝ (derivCLM ℝ ℝ ψ)
   have hf''_coe : ⇑f'' = deriv (deriv ⇑f) := by
@@ -1831,61 +1831,61 @@ theorem hermiteCoeff_harmonic_oscillator (n : ℕ) (f : SchwartzMap ℝ ℝ) :
     rw [derivCLM_apply (𝕜 := ℝ), h1]
   have hf''_eq : ∀ x, iteratedDeriv 2 (⇑f) x = f'' x := by
     intro x; rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_zero]; exact (congrFun hf''_coe x).symm
-  have hψ''_iter : ∀ x, iteratedDeriv 2 (hermiteFunction n) x = ψ'' x := by
-    intro x; rw [show hermiteFunction n = ⇑ψ from hψ_coe.symm]
+  have hψ''_iter : ∀ x, iteratedDeriv 2 (qA              n) x = ψ'' x := by
+    intro x; rw [show qA n = ⇑ψ from hψ_coe.symm]
     rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_zero]; exact (congrFun hψ''_coe x).symm
-  have hint_f''ψ : Integrable (fun x => iteratedDeriv 2 (⇑f) x * hermiteFunction n x) :=
-    ((f''.memLp 2 volume).integrable_mul (hermiteFunction_memLp n)).congr
-      (by filter_upwards with x; show f'' x * hermiteFunction n x = _; rw [← hf''_eq])
-  have hint_fψ'' : Integrable (fun x => f x * iteratedDeriv 2 (hermiteFunction n) x) :=
+  have hint_f''ψ : Integrable (fun x => iteratedDeriv 2 (⇑f) x * qA n x) :=
+    ((f''.memLp 2 volume).integrable_mul (qI n)).congr
+      (by filter_upwards with x; show f'' x * qA n x = _; rw [← hf''_eq])
+  have hint_fψ'' : Integrable (fun x => f x * iteratedDeriv 2 (qA n) x) :=
     ((f.memLp 2 volume).integrable_mul (ψ''.memLp 2 volume)).congr
       (by filter_upwards with x; show f x * ψ'' x = _; rw [← hψ''_iter])
-  have hint_fψ : Integrable (fun x => f x * hermiteFunction n x) := by
-    rw [show (fun x => f x * hermiteFunction n x) = (⇑f * hermiteFunction n) from rfl]
-    exact (f.memLp 2 volume).integrable_mul (hermiteFunction_memLp n)
-  have hint_x2fψ : Integrable (fun x => x ^ 2 * f x * hermiteFunction n x) := by
-    have heigen : ∀ x, x ^ 2 * f x * hermiteFunction n x =
-        (2 * ↑n + 1) * (f x * hermiteFunction n x) + f x * iteratedDeriv 2 (hermiteFunction n) x := by
+  have hint_fψ : Integrable (fun x => f x * qA              n x) := by
+    rw [show (fun x => f x * qA n x) = (⇑f * qA n) from rfl]
+    exact (f.memLp 2 volume).integrable_mul (qI n)
+  have hint_x2fψ : Integrable (fun x => x ^ 2 * f x * qA              n x) := by
+    have heigen : ∀ x, x ^ 2 * f x * qA n x =
+        (2 * ↑n + 1) * (f x * qA              n x) + f x * iteratedDeriv 2 (qA              n) x := by
       intro x
-      have h := hermiteFunction_harmonic_oscillator_eigenvalue n x
-      have : x ^ 2 * hermiteFunction n x =
-          (2 * ↑n + 1) * hermiteFunction n x + iteratedDeriv 2 (hermiteFunction n) x := by linarith
-      calc x ^ 2 * f x * hermiteFunction n x
-          = f x * (x ^ 2 * hermiteFunction n x) := by ring
-        _ = f x * ((2 * ↑n + 1) * hermiteFunction n x + iteratedDeriv 2 (hermiteFunction n) x) := by
+      have h := qp n x
+      have : x ^ 2 * qA n x =
+          (2 * ↑n + 1) * qA              n x + iteratedDeriv 2 (qA              n) x := by linarith
+      calc x ^ 2 * f x * qA n x
+          = f x * (x ^ 2 * qA              n x) := by ring
+        _ = f x * ((2 * ↑n + 1) * qA              n x + iteratedDeriv 2 (qA              n) x) := by
             rw [this]
-        _ = (2 * ↑n + 1) * (f x * hermiteFunction n x) +
-            f x * iteratedDeriv 2 (hermiteFunction n) x := by ring
+        _ = (2 * ↑n + 1) * (f x * qA n x) +
+            f x * iteratedDeriv 2 (qA              n) x := by ring
     simp_rw [heigen]; exact (hint_fψ.const_mul _).add hint_fψ''
-  have hibp : ∫ x, iteratedDeriv 2 (⇑f) x * hermiteFunction n x =
-      ∫ x, f x * iteratedDeriv 2 (hermiteFunction n) x := by
+  have hibp : ∫ x, iteratedDeriv 2 (⇑f) x * qA n x =
+      ∫ x, f x * iteratedDeriv 2 (qA              n) x := by
     have h := schwartz_integration_by_parts_twice f ψ
     simp only [hψ_coe] at h; exact h
-  have heigen : ∀ x, x ^ 2 * f x * hermiteFunction n x =
-      (2 * ↑n + 1) * (f x * hermiteFunction n x) +
-      f x * iteratedDeriv 2 (hermiteFunction n) x := by
+  have heigen : ∀ x, x ^ 2 * f x * qA n x =
+      (2 * ↑n + 1) * (f x * qA n x) +
+      f x * iteratedDeriv 2 (qA              n) x := by
     intro x
-    have h := hermiteFunction_harmonic_oscillator_eigenvalue n x
-    have hx2 : x ^ 2 * hermiteFunction n x =
-        (2 * ↑n + 1) * hermiteFunction n x + iteratedDeriv 2 (hermiteFunction n) x := by linarith
-    calc x ^ 2 * f x * hermiteFunction n x
-        = f x * (x ^ 2 * hermiteFunction n x) := by ring
-      _ = f x * ((2 * ↑n + 1) * hermiteFunction n x + iteratedDeriv 2 (hermiteFunction n) x) := by rw [hx2]
+    have h := qp n x
+    have hx2 : x ^ 2 * qA n x =
+        (2 * ↑n + 1) * qA              n x + iteratedDeriv 2 (qA              n) x := by linarith
+    calc x ^ 2 * f x * qA n x
+        = f x * (x ^ 2 * qA              n x) := by ring
+      _ = f x * ((2 * ↑n + 1) * qA              n x + iteratedDeriv 2 (qA              n) x) := by rw [hx2]
       _ = _ := by ring
-  have h_integrand : ∀ x, (-(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x) * hermiteFunction n x =
-      (2 * ↑n + 1) * (f x * hermiteFunction n x) +
-      (f x * iteratedDeriv 2 (hermiteFunction n) x - iteratedDeriv 2 (⇑f) x * hermiteFunction n x) := by
+  have h_integrand : ∀ x, (-(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x) * qA n x =
+      (2 * ↑n + 1) * (f x * qA n x) +
+      (f x * iteratedDeriv 2 (qA              n) x - iteratedDeriv 2 (⇑f) x * qA              n x) := by
     intro x
     have h1 := heigen x
-    have hlhs : (-(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x) * hermiteFunction n x =
-        -(iteratedDeriv 2 (⇑f) x * hermiteFunction n x) + x ^ 2 * f x * hermiteFunction n x := by ring
+    have hlhs : (-(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x) * qA n x =
+        -(iteratedDeriv 2 (⇑f) x * qA              n x) + x ^ 2 * f x * qA              n x := by ring
     rw [hlhs, h1]; ring
   simp_rw [h_integrand]
   have hint_main := hint_fψ.const_mul (2 * ↑n + 1)
-  have hint_diff : Integrable (fun x => f x * iteratedDeriv 2 (hermiteFunction n) x -
-      iteratedDeriv 2 (⇑f) x * hermiteFunction n x) := hint_fψ''.sub hint_f''ψ
+  have hint_diff : Integrable (fun x => f x * iteratedDeriv 2 (qA n) x -
+      iteratedDeriv 2 (⇑f) x * qA n x) := hint_fψ''.sub hint_f''ψ
   rw [integral_add hint_main hint_diff, integral_const_mul, integral_sub hint_fψ'' hint_f''ψ]
-  rw [hibp]; unfold hermiteCoeff1D; linarith
+  rw [hibp]; unfold qD; linarith
 private lemma cauchy_schwarz_integral (f g : ℝ → ℝ) (hf : Integrable (fun x => f x ^ 2))
     (hg : Integrable (fun x => g x ^ 2)) (hfg : Integrable (fun x => f x * g x)) :
     |∫ x, f x * g x| ≤ Real.sqrt (∫ x, f x ^ 2) * Real.sqrt (∫ x, g x ^ 2) := by
@@ -1944,32 +1944,32 @@ private lemma cauchy_schwarz_integral (f g : ℝ → ℝ) (hf : Integrable (fun 
       _ ≤ Real.sqrt (A * B) := Real.sqrt_le_sqrt hCsq
       _ = Real.sqrt A * Real.sqrt B := by rw [Real.sqrt_mul hA_nn]
 private lemma abs_hermiteCoeff1D_le_sqrt_integral_sq (n : ℕ) (f : SchwartzMap ℝ ℝ) :
-    |hermiteCoeff1D n f| ≤ Real.sqrt (∫ x, f x ^ 2) := by
-  unfold hermiteCoeff1D
-  have hint : Integrable (fun x => f x * hermiteFunction n x) :=
-    (f.memLp 2 volume).integrable_mul (hermiteFunction_memLp n)
+    |qD             n f| ≤ Real.sqrt (∫ x, f x ^ 2) := by
+  unfold qD
+  have hint : Integrable (fun x => f x * qA n x) :=
+    (f.memLp 2 volume).integrable_mul (qI n)
   have hf2 : Integrable (fun x => f x ^ 2) := by
     have h := (f.memLp 2 volume).integrable_mul (f.memLp 2 volume)
     exact h.congr (by filter_upwards with x; show f x * f x = f x ^ 2; ring)
-  have hψ2 : Integrable (fun x => hermiteFunction n x ^ 2) := by
-    have h := (hermiteFunction_memLp n).integrable_mul (hermiteFunction_memLp n)
-    exact h.congr (by filter_upwards with x; show hermiteFunction n x * hermiteFunction n x = hermiteFunction n x ^ 2; ring)
-  have horth : ∫ x, hermiteFunction n x ^ 2 = 1 := by
-    have := hermiteFunction_orthonormal n n
+  have hψ2 : Integrable (fun x => qA              n x ^ 2) := by
+    have h := (qI n).integrable_mul (qI n)
+    exact h.congr (by filter_upwards with x; show qA n x * qA n x = qA n x ^ 2; ring)
+  have horth : ∫ x, qA              n x ^ 2 = 1 := by
+    have := qR n n
     simp at this; convert this using 1; congr 1; ext x; ring
-  calc |∫ x, f x * hermiteFunction n x|
-      ≤ Real.sqrt (∫ x, f x ^ 2) * Real.sqrt (∫ x, hermiteFunction n x ^ 2) :=
-        cauchy_schwarz_integral f (hermiteFunction n) hf2 hψ2 hint
+  calc |∫ x, f x * qA n x|
+      ≤ Real.sqrt (∫ x, f x ^ 2) * Real.sqrt (∫ x, qA n x ^ 2) :=
+        cauchy_schwarz_integral f (qA n) hf2 hψ2 hint
     _ = Real.sqrt (∫ x, f x ^ 2) := by rw [horth, Real.sqrt_one, mul_one]
 private lemma hasTemperateGrowth_x_sq :
     Function.HasTemperateGrowth (fun x : ℝ => x ^ 2) := by
   have : (fun x : ℝ => x ^ 2) = fun x => x * x := by ext; ring
   rw [this]; exact Function.HasTemperateGrowth.id'.mul .id'
-private def harmonicOscillator : (SchwartzMap ℝ ℝ) →L[ℝ] (SchwartzMap ℝ ℝ) :=
+private def qS : (SchwartzMap ℝ ℝ) →L[ℝ] (SchwartzMap ℝ ℝ) :=
   -(derivCLM ℝ ℝ ∘L derivCLM ℝ ℝ) + smulLeftCLM ℝ (fun x : ℝ => x ^ 2)
 private lemma harmonicOscillator_apply (f : SchwartzMap ℝ ℝ) (x : ℝ) :
-    harmonicOscillator f x = -(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x := by
-  simp only [harmonicOscillator, add_apply, neg_apply,
+    qS                 f x = -(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x := by
+  simp only [qS, add_apply, neg_apply,
     ContinuousLinearMap.comp_apply]
   change -(deriv (deriv (⇑f)) x) + (smulLeftCLM ℝ (fun x : ℝ => x ^ 2) f) x =
     -(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x
@@ -1977,21 +1977,21 @@ private lemma harmonicOscillator_apply (f : SchwartzMap ℝ ℝ) (x : ℝ) :
   congr 1
   rw [iteratedDeriv_succ, iteratedDeriv_succ, iteratedDeriv_zero]
 private lemma hermiteCoeff1D_harmonicOscillator (n : ℕ) (f : SchwartzMap ℝ ℝ) :
-    hermiteCoeff1D n (harmonicOscillator f) = (2 * ↑n + 1) * hermiteCoeff1D n f := by
-  unfold hermiteCoeff1D
-  have : (fun x => harmonicOscillator f x * hermiteFunction n x) =
-      fun x => (-(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x) * hermiteFunction n x := by
+    qD             n (qS                 f) = (2 * ↑n + 1) * qD             n f := by
+  unfold qD
+  have : (fun x => qS f x * qA n x) =
+      fun x => (-(iteratedDeriv 2 (⇑f) x) + x ^ 2 * f x) * qA              n x := by
     ext x; rw [harmonicOscillator_apply]
   rw [this]; exact hermiteCoeff_harmonic_oscillator n f
 private lemma hermiteCoeff1D_harmonicOscillator_pow :
     ∀ (m n : ℕ) (f : SchwartzMap ℝ ℝ),
-    hermiteCoeff1D n ((harmonicOscillator ^ m) f) =
-      (2 * ↑n + 1) ^ m * hermiteCoeff1D n f := by
+    qD n ((qS ^ m) f) =
+      (2 * ↑n + 1) ^ m * qD             n f := by
   intro m; induction m with
   | zero => intro n f; simp
   | succ k ih =>
     intro n f
-    rw [pow_succ, mul_apply_eq_comp, ih n (harmonicOscillator f),
+    rw [pow_succ, mul_apply_eq_comp, ih n (qS f),
       hermiteCoeff1D_harmonicOscillator, pow_succ]; ring
 private lemma schwartz_l2_le_sup_seminorm :
     ∃ (q : ℕ × ℕ) (C : ℝ), 0 < C ∧ ∀ (f : SchwartzMap ℝ ℝ),
@@ -2130,21 +2130,21 @@ private lemma pow_clm_sup_seminorm_bound (T : (SchwartzMap ℝ ℝ) →L[ℝ] (S
           by gcongr; exact h_T f
       _ = C_k * C_T * (Finset.Iic q_T).sup (fun p => SchwartzMap.seminorm ℝ p.1 p.2) f :=
           by ring
-theorem hermiteCoeff1D_decay :
+theorem qb :
     ∀ k : ℝ, ∃ (C : ℝ) (q : ℕ × ℕ), 0 < C ∧
       ∀ (f : SchwartzMap ℝ ℝ) (n : ℕ),
-        |hermiteCoeff1D n f| * (1 + (n : ℝ)) ^ k ≤
+        |qD n f| * (1 + (n : ℝ)) ^ k ≤
           C * (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f := by
   intro k
   obtain ⟨q₀, C₀, hC₀_pos, h_l2⟩ := schwartz_l2_le_sup_seminorm
   set m := ⌈max k 0⌉₊ with hm_def
-  obtain ⟨q_H, C_H, hC_H_pos, h_H⟩ := pow_clm_sup_seminorm_bound harmonicOscillator m q₀
+  obtain ⟨q_H, C_H, hC_H_pos, h_H⟩ := pow_clm_sup_seminorm_bound qS m q₀
   refine ⟨C₀ * C_H, q_H, by positivity, fun f n => ?_⟩
-  have h_cs := abs_hermiteCoeff1D_le_sqrt_integral_sq n ((harmonicOscillator ^ m) f)
-  have h_l2' := h_l2 ((harmonicOscillator ^ m) f)
+  have h_cs := abs_hermiteCoeff1D_le_sqrt_integral_sq n ((qS ^ m) f)
+  have h_l2' := h_l2 ((qS ^ m) f)
   have h_H' := h_H f
-  have h_iter : |hermiteCoeff1D n f| * (2 * ↑n + 1) ^ m =
-      |hermiteCoeff1D n ((harmonicOscillator ^ m) f)| := by
+  have h_iter : |qD n f| * (2 * ↑n + 1) ^ m =
+      |qD             n ((qS                 ^ m) f)| := by
     rw [hermiteCoeff1D_harmonicOscillator_pow, abs_mul,
       abs_of_nonneg (pow_nonneg (by positivity : (0 : ℝ) ≤ 2 * ↑n + 1) m), mul_comm]
   have h_rpow_le : (1 + (n : ℝ)) ^ k ≤ (2 * ↑n + 1) ^ m := by
@@ -2156,37 +2156,37 @@ theorem hermiteCoeff1D_decay :
       _ = (1 + ↑n) ^ m := by rw [rpow_natCast]
       _ ≤ (2 * ↑n + 1) ^ m :=
           pow_le_pow_left₀ (by positivity) (by linarith) m
-  calc |hermiteCoeff1D n f| * (1 + ↑n) ^ k
-      ≤ |hermiteCoeff1D n f| * (2 * ↑n + 1) ^ m :=
+  calc |qD n f| * (1 + ↑n) ^ k
+      ≤ |qD n f| * (2 * ↑n + 1) ^ m :=
         mul_le_mul_of_nonneg_left h_rpow_le (abs_nonneg _)
-    _ = |hermiteCoeff1D n ((harmonicOscillator ^ m) f)| := h_iter
-    _ ≤ Real.sqrt (∫ x, ((harmonicOscillator ^ m) f x) ^ 2) := h_cs
+    _ = |qD n ((qS ^ m) f)| := h_iter
+    _ ≤ Real.sqrt (∫ x, ((qS ^ m) f x) ^ 2) := h_cs
     _ ≤ C₀ * (Finset.Iic q₀).sup (fun p => SchwartzMap.seminorm ℝ p.1 p.2)
-          ((harmonicOscillator ^ m) f) := h_l2'
+          ((qS ^ m) f) := h_l2'
     _ ≤ C₀ * (C_H * (Finset.Iic q_H).sup (fun p => SchwartzMap.seminorm ℝ p.1 p.2) f) :=
         by exact mul_le_mul_of_nonneg_left h_H' hC₀_pos.le
     _ = C₀ * C_H * (Finset.Iic q_H).sup (fun p => SchwartzMap.seminorm ℝ p.1 p.2) f :=
         by ring
 set_option maxHeartbeats 4000000 in
-theorem hermite_expansion_seminorm_summable (f : SchwartzMap ℝ ℝ) (k l : ℕ) :
-    Summable (fun n => |hermiteCoeff1D n f| *
-      SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n)) := by
-  obtain ⟨C_h, s, hC_h_pos, _, h_sem⟩ := hermiteFunction_seminorm_bound k l
-  obtain ⟨C_d, q, hC_d_pos, h_dec⟩ := hermiteCoeff1D_decay (s + 2)
+theorem qX (f : SchwartzMap ℝ ℝ) (k l : ℕ) :
+    Summable (fun n => |qD n f| *
+      SchwartzMap.seminorm ℝ k l (qB                     n)) := by
+  obtain ⟨C_h, s, hC_h_pos, _, h_sem⟩ := zb k l
+  obtain ⟨C_d, q, hC_d_pos, h_dec⟩ := qb (s + 2)
   have h_rpow : ∀ n : ℕ, (1 + (n : ℝ)) ^ s =
       (1 + (n : ℝ)) ^ (s + 2) * (1 + (n : ℝ)) ^ ((-2) : ℝ) := by
     intro n; rw [← rpow_add (by positivity : (0 : ℝ) < 1 + (n : ℝ))]; congr 1; ring
   set S := (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f
   set K := C_h * C_d * S with hK_def
-  have h_bound : ∀ n : ℕ, |hermiteCoeff1D n f| *
-      SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) ≤
+  have h_bound : ∀ n : ℕ, |qD n f| *
+      SchwartzMap.seminorm ℝ k l (qB n) ≤
       K * (1 + (n : ℝ)) ^ ((-2) : ℝ) := by
     intro n
     have h_z_nn : (0 : ℝ) ≤ (1 + (n : ℝ)) ^ ((-2) : ℝ) := rpow_nonneg (by positivity) _
-    calc |hermiteCoeff1D n f| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n)
-        ≤ |hermiteCoeff1D n f| * (C_h * (1 + ↑n) ^ s) :=
+    calc |qD n f| * SchwartzMap.seminorm ℝ k l (qB n)
+        ≤ |qD n f| * (C_h * (1 + ↑n) ^ s) :=
           mul_le_mul_of_nonneg_left (h_sem n) (abs_nonneg _)
-      _ = C_h * (|hermiteCoeff1D n f| * (1 + ↑n) ^ (s + 2)) * (1 + ↑n) ^ ((-2) : ℝ) := by
+      _ = C_h * (|qD             n f| * (1 + ↑n) ^ (s + 2)) * (1 + ↑n) ^ ((-2) : ℝ) := by
           rw [h_rpow n]; ring
       _ ≤ C_h * (C_d * S) * (1 + ↑n) ^ ((-2) : ℝ) :=
           mul_le_mul_of_nonneg_right
@@ -2205,45 +2205,45 @@ theorem hermite_expansion_seminorm_summable (f : SchwartzMap ℝ ℝ) (k l : ℕ
     h_bound h_sum
 theorem hermite_expansion_schwartz_seminorm_summable (f : SchwartzMap ℝ ℝ) (k l : ℕ) :
     Summable (fun n => SchwartzMap.seminorm ℝ k l
-      (hermiteCoeff1D n f • schwartzHermiteBasis1D n)) := by
+      (qD             n f • qB                     n)) := by
   simp_rw [map_smul_eq_mul, Real.norm_eq_abs]
-  exact hermite_expansion_seminorm_summable f k l
-private lemma schwartz_mul_hermite_integrable (f : SchwartzMap ℝ ℝ) (n : ℕ) :
-    Integrable (fun x => f x * hermiteFunction n x) volume :=
-  (f.memLp 2 volume).integrable_mul (hermiteFunction_memLp n)
-private lemma hermite_mul_hermite_integrable (n m : ℕ) :
-    Integrable (fun x => hermiteFunction n x * hermiteFunction m x) volume :=
-  (hermiteFunction_memLp n).integrable_mul (hermiteFunction_memLp m)
+  exact qX f k l
+private lemma zU (f : SchwartzMap ℝ ℝ) (n : ℕ) :
+    Integrable (fun x => f x * qA n x) volume :=
+  (f.memLp 2 volume).integrable_mul (qI n)
+private lemma qa (n m : ℕ) :
+    Integrable (fun x => qA n x * qA m x) volume :=
+  (qI n).integrable_mul (qI m)
 private lemma partial_sum_mul_hermite_integrable (f : SchwartzMap ℝ ℝ) (N m : ℕ) :
     Integrable (fun x => (∑ n ∈ Finset.range N,
-      hermiteCoeff1D n f * hermiteFunction n x) * hermiteFunction m x) volume := by
+      qD             n f * qA              n x) * qA              m x) volume := by
   simp_rw [Finset.sum_mul]
   apply integrable_finsetSum
   intro n _
-  exact ((hermite_mul_hermite_integrable n m).const_mul _).congr
+  exact ((qa n m).const_mul _).congr
     (by filter_upwards with x; ring)
 private lemma partial_sum_inner_hermite (f : SchwartzMap ℝ ℝ) (N m : ℕ) (hm : m < N) :
     ∫ x, (∑ n ∈ Finset.range N,
-      hermiteCoeff1D n f * hermiteFunction n x) * hermiteFunction m x =
-    hermiteCoeff1D m f := by
+      qD n f * qA n x) * qA m x =
+    qD             m f := by
   simp_rw [Finset.sum_mul]
   rw [integral_finsetSum _ (fun n _ => by
-    exact ((hermite_mul_hermite_integrable n m).const_mul _).congr
+    exact ((qa n m).const_mul _).congr
       (by filter_upwards with x; ring))]
-  simp_rw [show ∀ n, (fun x => hermiteCoeff1D n f * hermiteFunction n x * hermiteFunction m x) =
-    (fun x => hermiteCoeff1D n f * (hermiteFunction n x * hermiteFunction m x)) from
+  simp_rw [show ∀ n, (fun x => qD n f * qA n x * qA m x) =
+    (fun x => qD n f * (qA n x * qA m x)) from
     by intro n; ext x; ring]
-  simp_rw [integral_const_mul, hermiteFunction_orthonormal]
+  simp_rw [integral_const_mul, qR]
   simp only [Finset.sum_ite_eq', Finset.mem_range.mpr hm, ite_true, mul_one,
     mul_ite, mul_zero]
-private lemma partial_sum_l2_norm_sq (f : SchwartzMap ℝ ℝ) (N : ℕ) :
+private lemma zk (f : SchwartzMap ℝ ℝ) (N : ℕ) :
     ∫ x, (∑ n ∈ Finset.range N,
-      hermiteCoeff1D n f * hermiteFunction n x) ^ 2 =
-    ∑ n ∈ Finset.range N, hermiteCoeff1D n f ^ 2 := by
-  have h1 : ∫ x, (∑ n ∈ Finset.range N, hermiteCoeff1D n f * hermiteFunction n x) ^ 2 =
-      ∫ x, ∑ m ∈ Finset.range N, hermiteCoeff1D m f *
-        ((∑ n ∈ Finset.range N, hermiteCoeff1D n f * hermiteFunction n x) *
-          hermiteFunction m x) := by
+      qD n f * qA n x) ^ 2 =
+    ∑ n ∈ Finset.range N, qD             n f ^ 2 := by
+  have h1 : ∫ x, (∑ n ∈ Finset.range N, qD n f * qA n x) ^ 2 =
+      ∫ x, ∑ m ∈ Finset.range N, qD m f *
+        ((∑ n ∈ Finset.range N, qD n f * qA n x) *
+          qA              m x) := by
     congr 1; ext x; simp only [sq, Finset.mul_sum]; congr 1; ext m; ring
   rw [h1, integral_finsetSum _ (fun m _ =>
     (partial_sum_mul_hermite_integrable f N m).const_mul _)]
@@ -2253,26 +2253,26 @@ private lemma partial_sum_l2_norm_sq (f : SchwartzMap ℝ ℝ) (N : ℕ) :
   rw [partial_sum_inner_hermite f N m (Finset.mem_range.mp hm), sq]
 private lemma cross_term_integral (f : SchwartzMap ℝ ℝ) (N : ℕ) :
     ∫ x, f x * (∑ n ∈ Finset.range N,
-      hermiteCoeff1D n f * hermiteFunction n x) =
-    ∑ n ∈ Finset.range N, hermiteCoeff1D n f ^ 2 := by
+      qD n f * qA n x) =
+    ∑ n ∈ Finset.range N, qD             n f ^ 2 := by
   simp_rw [Finset.mul_sum]
   rw [integral_finsetSum _ (fun n _ =>
-    ((schwartz_mul_hermite_integrable f n).const_mul (hermiteCoeff1D n f)).congr
+    ((zU f n).const_mul (qD n f)).congr
       (by filter_upwards with x; ring))]
   congr 1; ext n
-  rw [show (fun x => f x * (hermiteCoeff1D n f * hermiteFunction n x)) =
-    fun x => hermiteCoeff1D n f * (f x * hermiteFunction n x) from by ext x; ring,
-    integral_const_mul]; unfold hermiteCoeff1D; ring
+  rw [show (fun x => f x * (qD n f * qA n x)) =
+    fun x => qD             n f * (f x * qA              n x) from by ext x; ring,
+    integral_const_mul]; unfold qD; ring
 private lemma bessel_identity (f : SchwartzMap ℝ ℝ) (N : ℕ) :
     ∫ x, (f x - ∑ n ∈ Finset.range N,
-      hermiteCoeff1D n f * hermiteFunction n x) ^ 2 =
-    (∫ x, (f x) ^ 2) - ∑ n ∈ Finset.range N, hermiteCoeff1D n f ^ 2 := by
-  set S := fun x => ∑ n ∈ Finset.range N, hermiteCoeff1D n f * hermiteFunction n x
+      qD n f * qA n x) ^ 2 =
+    (∫ x, (f x) ^ 2) - ∑ n ∈ Finset.range N, qD             n f ^ 2 := by
+  set S := fun x => ∑ n ∈ Finset.range N, qD n f * qA n x
   have hint_f2 : Integrable (fun x => (f x) ^ 2) volume :=
     ((f.memLp 2 volume).integrable_mul (f.memLp 2 volume)).congr
       (by filter_upwards with x; show f x * f x = f x ^ 2; ring)
   have hint_S_memLp : MemLp S 2 volume := by
-    apply memLp_finsetSum; intro n _; exact (hermiteFunction_memLp n).const_mul _
+    apply memLp_finsetSum; intro n _; exact (qI n).const_mul _
   have hint_fS : Integrable (fun x => f x * S x) volume :=
     (f.memLp 2 volume).integrable_mul hint_S_memLp
   have hint_S2 : Integrable (fun x => (S x) ^ 2) volume :=
@@ -2289,52 +2289,52 @@ private lemma bessel_identity (f : SchwartzMap ℝ ℝ) (N : ℕ) :
         by rw [integral_add hint_neg2fS hint_S2]
     _ = (∫ x, f x ^ 2) + (-2 * (∫ x, f x * S x) + ∫ x, S x ^ 2) :=
         by rw [integral_const_mul]
-    _ = (∫ x, f x ^ 2) + (-2 * ∑ n ∈ Finset.range N, hermiteCoeff1D n f ^ 2 +
-        ∑ n ∈ Finset.range N, hermiteCoeff1D n f ^ 2) := by
-        rw [cross_term_integral, partial_sum_l2_norm_sq]
+    _ = (∫ x, f x ^ 2) + (-2 * ∑ n ∈ Finset.range N, qD n f ^ 2 +
+        ∑ n ∈ Finset.range N, qD             n f ^ 2) := by
+        rw [cross_term_integral, zk]
     _ = _ := by ring
 private lemma integral_f_sq_nonneg (f : SchwartzMap ℝ ℝ) :
     0 ≤ ∫ x, (f x) ^ 2 :=
   integral_nonneg (fun x => sq_nonneg (f x))
 private lemma bessel_inequality (f : SchwartzMap ℝ ℝ) (N : ℕ) :
-    ∑ n ∈ Finset.range N, hermiteCoeff1D n f ^ 2 ≤ ∫ x, (f x) ^ 2 := by
+    ∑ n ∈ Finset.range N, qD             n f ^ 2 ≤ ∫ x, (f x) ^ 2 := by
   have h := bessel_identity f N
   have hnn : 0 ≤ ∫ x, (f x - ∑ n ∈ Finset.range N,
-      hermiteCoeff1D n f * hermiteFunction n x) ^ 2 :=
+      qD n f * qA n x) ^ 2 :=
     integral_nonneg (fun x => sq_nonneg _)
   linarith
-private lemma hermiteCoeff_sq_summable (f : SchwartzMap ℝ ℝ) :
-    Summable (fun n => hermiteCoeff1D n f ^ 2) :=
+private lemma zT (f : SchwartzMap ℝ ℝ) :
+    Summable (fun n => qD n f ^ 2) :=
   summable_of_sum_le (fun _ => sq_nonneg _) (fun u => by
-    calc ∑ x ∈ u, hermiteCoeff1D x f ^ 2
-        ≤ ∑ n ∈ Finset.range (u.sup id + 1), hermiteCoeff1D n f ^ 2 := by
+    calc ∑ x ∈ u, qD x f ^ 2
+        ≤ ∑ n ∈ Finset.range (u.sup id + 1), qD             n f ^ 2 := by
           apply Finset.sum_le_sum_of_subset_of_nonneg
           · intro n hn
             simp only [Finset.mem_range]
             exact Nat.lt_succ_of_le (Finset.le_sup (f := id) hn)
           · intros; exact sq_nonneg _
       _ ≤ ∫ x, (f x) ^ 2 := bessel_inequality f _)
-private lemma hermite_series_summable_pointwise (f : SchwartzMap ℝ ℝ) (x : ℝ) :
-    Summable (fun n => hermiteCoeff1D n f * hermiteFunction n x) := by
-  apply Summable.of_norm_bounded (g := fun n => |hermiteCoeff1D n f| *
-    SchwartzMap.seminorm ℝ 0 0 (schwartzHermiteBasis1D n))
-  · exact hermite_expansion_seminorm_summable f 0 0
+private lemma zN (f : SchwartzMap ℝ ℝ) (x : ℝ) :
+    Summable (fun n => qD             n f * qA              n x) := by
+  apply Summable.of_norm_bounded (g := fun n => |qD n f| *
+    SchwartzMap.seminorm ℝ 0 0 (qB n))
+  · exact qX f 0 0
   · intro n
     rw [Real.norm_eq_abs, abs_mul]
     apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
-    have h := SchwartzMap.le_seminorm ℝ 0 0 (schwartzHermiteBasis1D n) x
+    have h := SchwartzMap.le_seminorm ℝ 0 0 (qB n) x
     simp only [pow_zero, one_mul, norm_iteratedFDeriv_zero] at h
-    rwa [schwartzHermiteBasis1D_apply, Real.norm_eq_abs] at h
+    rwa [qK, Real.norm_eq_abs] at h
 private lemma hermiteCoeff_abs_summable (f : SchwartzMap ℝ ℝ) :
-    Summable (fun n => |hermiteCoeff1D n f|) := by
-  obtain ⟨C, q, hC, h_dec⟩ := hermiteCoeff1D_decay 2
+    Summable (fun n => |qD             n f|) := by
+  obtain ⟨C, q, hC, h_dec⟩ := qb 2
   set S := (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f
-  have h_bound : ∀ n : ℕ, |hermiteCoeff1D n f| ≤ C * S * (1 + (n : ℝ)) ^ ((-2) : ℝ) := by
+  have h_bound : ∀ n : ℕ, |qD             n f| ≤ C * S * (1 + (n : ℝ)) ^ ((-2) : ℝ) := by
     intro n
     have h1n_pos : (0 : ℝ) < 1 + ↑n := by positivity
     have h := h_dec f n
     have h2_pos : (0 : ℝ) < (1 + (↑n : ℝ)) ^ (2 : ℝ) := rpow_pos_of_pos h1n_pos 2
-    have hle : |hermiteCoeff1D n f| ≤ C * S / (1 + (↑n : ℝ)) ^ (2 : ℝ) :=
+    have hle : |qD n f| ≤ C * S / (1 + (↑n : ℝ)) ^ (2 : ℝ) :=
       (le_div_iff₀ h2_pos).mpr h
     rw [div_eq_mul_inv, ← rpow_neg h1n_pos.le] at hle; exact hle
   have h_sum : Summable (fun n : ℕ => C * S * (1 + (n : ℝ)) ^ ((-2) : ℝ)) := by
@@ -2346,17 +2346,17 @@ private lemma hermiteCoeff_abs_summable (f : SchwartzMap ℝ ℝ) :
       h_shifted.congr (fun n => by show ((↑(n + 1) : ℝ)) ^ ((-2) : ℝ) = _; simp [add_comm])
     exact h1.const_smul (C * S)
   exact .of_nonneg_of_le (fun n => abs_nonneg _) h_bound h_sum
-private lemma hermite_series_memLp (f : SchwartzMap ℝ ℝ) :
-    MemLp (fun x => ∑' n, hermiteCoeff1D n f * hermiteFunction n x) 2 volume := by
+private lemma zQ (f : SchwartzMap ℝ ℝ) :
+    MemLp (fun x => ∑' n, qD             n f * qA              n x) 2 volume := by
   set S : ℕ → ℝ → ℝ := fun N x =>
-    ∑ n ∈ Finset.range N, hermiteCoeff1D n f * hermiteFunction n x with hS_def
+    ∑ n ∈ Finset.range N, qD n f * qA n x with hS_def
   have hS_memLp : ∀ N, MemLp (S N) 2 volume := fun N => by
-    apply memLp_finsetSum; intro n _; exact (hermiteFunction_memLp n).const_mul _
+    apply memLp_finsetSum; intro n _; exact (qI n).const_mul _
   have hS_tendsto : ∀ x, Filter.Tendsto (fun N => S N x) Filter.atTop
-      (nhds (∑' n, hermiteCoeff1D n f * hermiteFunction n x)) := fun x =>
-    (hermite_series_summable_pointwise f x).hasSum.tendsto_sum_nat
+      (nhds (∑' n, qD n f * qA n x)) := fun x =>
+    (zN f x).hasSum.tendsto_sum_nat
   have h_aesm : AEStronglyMeasurable
-      (fun x => ∑' n, hermiteCoeff1D n f * hermiteFunction n x) volume :=
+      (fun x => ∑' n, qD n f * qA n x) volume :=
     aestronglyMeasurable_of_tendsto_ae Filter.atTop
       (fun N => (hS_memLp N).aestronglyMeasurable)
       (ae_of_all _ hS_tendsto)
@@ -2381,70 +2381,70 @@ private lemma hermite_series_memLp (f : SchwartzMap ℝ ℝ) :
     apply ENNReal.rpow_le_rpow _ (by positivity)
     rw [h_lintegral_sq (S N) (hS_memLp N).integrable_sq,
         h_lintegral_sq f (f.memLp 2 volume).integrable_sq]
-    exact ENNReal.ofReal_le_ofReal (by rw [partial_sum_l2_norm_sq]; exact bessel_inequality f N)
+    exact ENNReal.ofReal_le_ofReal (by rw [zk]; exact bessel_inequality f N)
   apply lt_of_le_of_lt
   · apply Filter.liminf_le_of_frequently_le'
     exact Filter.Frequently.of_forall (fun N => h_eLpNorm_le N)
   · exact (f.memLp 2 volume).2
 private lemma integral_tsum_mul_hermite (f : SchwartzMap ℝ ℝ) (m : ℕ) :
-    ∫ x, (∑' n, hermiteCoeff1D n f * hermiteFunction n x) * hermiteFunction m x =
-    ∑' n, ∫ x, hermiteCoeff1D n f * hermiteFunction n x * hermiteFunction m x := by
-  conv_lhs => rw [show (fun x => (∑' n, hermiteCoeff1D n f * hermiteFunction n x) *
-      hermiteFunction m x) = fun x => ∑' n, (hermiteCoeff1D n f *
-      hermiteFunction n x * hermiteFunction m x) from by
+    ∫ x, (∑' n, qD n f * qA n x) * qA m x =
+    ∑' n, ∫ x, qD             n f * qA              n x * qA              m x := by
+  conv_lhs => rw [show (fun x => (∑' n, qD n f * qA n x) *
+      qA m x) = fun x => ∑' n, (qD n f *
+      qA              n x * qA              m x) from by
     ext x; rw [← tsum_mul_right]]
   rw [integral_tsum
-    (fun n => ((hermite_mul_hermite_integrable n m).const_mul _).congr
+    (fun n => ((qa n m).const_mul _).congr
       (by filter_upwards with x; ring) |>.aestronglyMeasurable)
     (by
-      have h_int : ∀ n, Integrable (fun a => hermiteCoeff1D n f *
-          hermiteFunction n a * hermiteFunction m a) volume :=
-        fun n => ((hermite_mul_hermite_integrable n m).const_mul _).congr
+      have h_int : ∀ n, Integrable (fun a => qD n f *
+          qA n a * qA m a) volume :=
+        fun n => ((qa n m).const_mul _).congr
           (by filter_upwards with x; ring)
-      have h_summable_nn : Summable (fun n => ‖hermiteCoeff1D n f‖₊) := by
+      have h_summable_nn : Summable (fun n => ‖qD             n f‖₊) := by
         rw [← NNReal.summable_coe]
         exact (hermiteCoeff_abs_summable f).congr
           (fun n => by simp [coe_nnnorm, Real.norm_eq_abs])
-      have hψ_sq : ∀ k, ∫ x, hermiteFunction k x ^ 2 = 1 := fun k => by
-        have := hermiteFunction_orthonormal k k
+      have hψ_sq : ∀ k, ∫ x, qA              k x ^ 2 = 1 := fun k => by
+        have := qR k k
         simp at this; convert this using 1; congr 1; ext x; ring
-      have hψ_sq_int : ∀ k, Integrable (fun x => hermiteFunction k x ^ 2) := fun k =>
-        ((hermiteFunction_memLp k).integrable_mul (hermiteFunction_memLp k)).congr
-          (by filter_upwards with x; show hermiteFunction k x * hermiteFunction k x = _; ring)
-      have h_ψψ_norm_le : ∀ n, ∫ a, |hermiteFunction n a * hermiteFunction m a| ≤ 1 := by
+      have hψ_sq_int : ∀ k, Integrable (fun x => qA k x ^ 2) := fun k =>
+        ((qI k).integrable_mul (qI k)).congr
+          (by filter_upwards with x; show qA k x * qA k x = _; ring)
+      have h_ψψ_norm_le : ∀ n, ∫ a, |qA              n a * qA              m a| ≤ 1 := by
         intro n
-        calc ∫ a, |hermiteFunction n a * hermiteFunction m a|
-            = ∫ a, |hermiteFunction n a| * |hermiteFunction m a| := by
+        calc ∫ a, |qA n a * qA m a|
+            = ∫ a, |qA              n a| * |qA              m a| := by
               congr 1; ext a; exact abs_mul _ _
-          _ ≤ ∫ a, ((hermiteFunction n a ^ 2 + hermiteFunction m a ^ 2) / 2) := by
+          _ ≤ ∫ a, ((qA              n a ^ 2 + qA              m a ^ 2) / 2) := by
               apply integral_mono_of_nonneg
                 (Filter.Eventually.of_forall fun a => mul_nonneg (abs_nonneg _) (abs_nonneg _))
                 ((hψ_sq_int n).add (hψ_sq_int m) |>.div_const 2)
               exact Filter.Eventually.of_forall fun a => by
                 simp only [Pi.add_apply]
-                have h := two_mul_le_add_sq |hermiteFunction n a| |hermiteFunction m a|
+                have h := two_mul_le_add_sq |qA n a| |qA m a|
                 rw [sq_abs, sq_abs] at h
                 linarith
           _ = 1 := by
               rw [integral_div, integral_add (hψ_sq_int n) (hψ_sq_int m), hψ_sq n, hψ_sq m]
               norm_num
-      have h_bound : ∀ n, ∫⁻ a, ‖hermiteCoeff1D n f * hermiteFunction n a *
-          hermiteFunction m a‖ₑ ≤ ↑‖hermiteCoeff1D n f‖₊ := by
+      have h_bound : ∀ n, ∫⁻ a, ‖qD n f * qA n a *
+          qA              m a‖ₑ ≤ ↑‖qD             n f‖₊ := by
         intro n
-        change ∫⁻ a, ↑‖hermiteCoeff1D n f * hermiteFunction n a *
-            hermiteFunction m a‖₊ ≤ ↑‖hermiteCoeff1D n f‖₊
+        change ∫⁻ a, ↑‖qD n f * qA n a *
+            qA m a‖₊ ≤ ↑‖qD n f‖₊
         conv_lhs => arg 2; ext a; rw [mul_assoc, nnnorm_mul, ENNReal.coe_mul]
         rw [lintegral_const_mul' _ _ ENNReal.coe_ne_top]
-        suffices h : ∫⁻ a, ↑‖hermiteFunction n a * hermiteFunction m a‖₊ ≤ 1 by
-          calc ↑‖hermiteCoeff1D n f‖₊ * ∫⁻ a, ↑‖hermiteFunction n a *
-                  hermiteFunction m a‖₊
-              ≤ ↑‖hermiteCoeff1D n f‖₊ * 1 := by gcongr
-            _ = ↑‖hermiteCoeff1D n f‖₊ := mul_one _
-        have hint := hermite_mul_hermite_integrable n m
-        calc ∫⁻ a, ↑‖hermiteFunction n a * hermiteFunction m a‖₊
-            = ∫⁻ a, ENNReal.ofReal ‖hermiteFunction n a * hermiteFunction m a‖ := by
+        suffices h : ∫⁻ a, ↑‖qA              n a * qA              m a‖₊ ≤ 1 by
+          calc ↑‖qD n f‖₊ * ∫⁻ a, ↑‖qA n a *
+                  qA m a‖₊
+              ≤ ↑‖qD             n f‖₊ * 1 := by gcongr
+            _ = ↑‖qD n f‖₊ := mul_one _
+        have hint := qa n m
+        calc ∫⁻ a, ↑‖qA n a * qA m a‖₊
+            = ∫⁻ a, ENNReal.ofReal ‖qA              n a * qA              m a‖ := by
               congr 1; ext a; exact (ofReal_norm _).symm
-          _ = ENNReal.ofReal (∫ a, ‖hermiteFunction n a * hermiteFunction m a‖) := by
+          _ = ENNReal.ofReal (∫ a, ‖qA              n a * qA              m a‖) := by
               exact (ofReal_integral_eq_lintegral_ofReal hint.norm
                 (Filter.Eventually.of_forall (fun _ => norm_nonneg _))).symm
           _ ≤ ENNReal.ofReal 1 :=
@@ -2454,48 +2454,48 @@ private lemma integral_tsum_mul_hermite (f : SchwartzMap ℝ ℝ) (m : ℕ) :
         (ENNReal.tsum_coe_ne_top_iff_summable.mpr h_summable_nn)
       exact ENNReal.tsum_le_tsum h_bound)]
 private lemma hermite_series_eq_f_ae (f : SchwartzMap ℝ ℝ) :
-    (fun x => f x - ∑' n, hermiteCoeff1D n f * hermiteFunction n x) =ᵐ[volume] 0 := by
+    (fun x => f x - ∑' n, qD             n f * qA              n x) =ᵐ[volume] 0 := by
   apply hermiteFunction_complete
   ·
-    exact (f.memLp 2 volume).sub (hermite_series_memLp f)
+    exact (f.memLp 2 volume).sub (zQ f)
   ·
     intro m
-    have hint_fψ := schwartz_mul_hermite_integrable f m
-    have hint_Sψ : Integrable (fun x => (∑' n, hermiteCoeff1D n f *
-        hermiteFunction n x) * hermiteFunction m x) volume :=
-      (hermite_series_memLp f).integrable_mul (hermiteFunction_memLp m)
-    rw [show (fun x => (f x - ∑' n, hermiteCoeff1D n f * hermiteFunction n x) *
-        hermiteFunction m x) = fun x => f x * hermiteFunction m x -
-        (∑' n, hermiteCoeff1D n f * hermiteFunction n x) * hermiteFunction m x from by
+    have hint_fψ := zU f m
+    have hint_Sψ : Integrable (fun x => (∑' n, qD n f *
+        qA n x) * qA m x) volume :=
+      (zQ f).integrable_mul (qI m)
+    rw [show (fun x => (f x - ∑' n, qD n f * qA n x) *
+        qA m x) = fun x => f x * qA m x -
+        (∑' n, qD             n f * qA              n x) * qA              m x from by
       ext x; ring]
     rw [integral_sub hint_fψ hint_Sψ, integral_tsum_mul_hermite]
-    simp_rw [show ∀ n, (fun x => hermiteCoeff1D n f * hermiteFunction n x *
-        hermiteFunction m x) = fun x => hermiteCoeff1D n f *
-        (hermiteFunction n x * hermiteFunction m x) from by intro n; ext x; ring]
-    simp_rw [integral_const_mul, hermiteFunction_orthonormal]
+    simp_rw [show ∀ n, (fun x => qD n f * qA n x *
+        qA m x) = fun x => qD n f *
+        (qA              n x * qA              m x) from by intro n; ext x; ring]
+    simp_rw [integral_const_mul, qR]
     simp only [mul_ite, mul_one, mul_zero, tsum_ite_eq]
-    unfold hermiteCoeff1D; ring
+    unfold qD; ring
 set_option maxHeartbeats 800000 in
 private lemma parseval_identity (f : SchwartzMap ℝ ℝ) :
-    ∫ x, (f x) ^ 2 = ∑' n, hermiteCoeff1D n f ^ 2 := by
+    ∫ x, (f x) ^ 2 = ∑' n, qD             n f ^ 2 := by
   apply le_antisymm
   ·
     have hae := hermite_series_eq_f_ae f
     have h_sq_ae : (fun x => (f x) ^ 2) =ᵐ[volume]
-        (fun x => (∑' n, hermiteCoeff1D n f * hermiteFunction n x) ^ 2) := by
+        (fun x => (∑' n, qD             n f * qA              n x) ^ 2) := by
       filter_upwards [hae] with x hx
       simp only [Pi.zero_apply, sub_eq_zero] at hx; rw [hx]
     rw [integral_congr_ae h_sq_ae]
-    set c := fun n => hermiteCoeff1D n f
-    set ψ := hermiteFunction
+    set c := fun n => qD n f
+    set ψ := qA
     set T := fun x => ∑' n, c n * ψ n x with hT_def
     set S : ℕ → ℝ → ℝ := fun N x =>
       ∑ n ∈ Finset.range N, c n * ψ n x with hS_def
     have hS_sq_eq : ∀ N, ∫ x, (S N x) ^ 2 =
-        ∑ n ∈ Finset.range N, c n ^ 2 := partial_sum_l2_norm_sq f
+        ∑ n ∈ Finset.range N, c n ^ 2 := zk f
     have hS_tendsto : ∀ x, Filter.Tendsto (fun N => S N x) Filter.atTop (nhds (T x)) :=
-      fun x => (hermite_series_summable_pointwise f x).hasSum.tendsto_sum_nat
-    have hc_summable := hermiteCoeff_sq_summable f
+      fun x => (zN f x).hasSum.tendsto_sum_nat
+    have hc_summable := zT f
     have h_le_tsum : ∀ N, ∫ x, (S N x) ^ 2 ≤ ∑' n, c n ^ 2 := by
       intro N
       rw [hS_sq_eq]
@@ -2503,12 +2503,12 @@ private lemma parseval_identity (f : SchwartzMap ℝ ℝ) :
     have hT_sq_nn : 0 ≤ᵐ[volume] (fun x => (T x) ^ 2) :=
       ae_of_all _ (fun x => sq_nonneg _)
     have hT_sq_int : Integrable (fun x => (T x) ^ 2) volume :=
-      ((hermite_series_memLp f).integrable_mul (hermite_series_memLp f)).congr
+      ((zQ f).integrable_mul (zQ f)).congr
         (by filter_upwards with x; show T x * T x = T x ^ 2; ring)
     have hS_sq_int : ∀ N, Integrable (fun x => (S N x) ^ 2) volume := by
       intro N
       have hSmemLp : MemLp (S N) 2 volume := by
-        apply memLp_finsetSum; intro n _; exact (hermiteFunction_memLp n).const_mul _
+        apply memLp_finsetSum; intro n _; exact (qI n).const_mul _
       exact (hSmemLp.integrable_mul hSmemLp).congr
         (by filter_upwards with x; show S N x * S N x = S N x ^ 2; ring)
     have hT_sq_aesm : AEStronglyMeasurable (fun x => (T x) ^ 2) volume :=
@@ -2536,108 +2536,108 @@ private lemma parseval_identity (f : SchwartzMap ℝ ℝ) :
             hc_summable.hasSum.tendsto_sum_nat)
   ·
     exact le_of_tendsto'
-      (hermiteCoeff_sq_summable f).hasSum.tendsto_sum_nat
+      (zT f).hasSum.tendsto_sum_nat
       (fun N => bessel_inequality f N)
 theorem hermite_expansion_l2_convergence (f : SchwartzMap ℝ ℝ) :
     Filter.Tendsto
       (fun N => ∫ x, (f x - ∑ n ∈ Finset.range N,
-        hermiteCoeff1D n f * hermiteFunction n x) ^ 2)
+        qD n f * qA n x) ^ 2)
       Filter.atTop (nhds 0) := by
   simp_rw [bessel_identity f]
   have hparseval := parseval_identity f
-  have htend := (hermiteCoeff_sq_summable f).hasSum.tendsto_sum_nat
-  rw [show (0 : ℝ) = (∫ x, (f x) ^ 2) - ∑' n, hermiteCoeff1D n f ^ 2 from by
+  have htend := (zT f).hasSum.tendsto_sum_nat
+  rw [show (0 : ℝ) = (∫ x, (f x) ^ 2) - ∑' n, qD             n f ^ 2 from by
     rw [hparseval]; ring]
   exact Filter.Tendsto.sub tendsto_const_nhds htend
 private lemma hermiteFunction_norm_le_seminorm (n : ℕ) (x : ℝ) :
-    |hermiteFunction n x| ≤ SchwartzMap.seminorm ℝ 0 0 (schwartzHermiteBasis1D n) := by
-  have h := SchwartzMap.le_seminorm ℝ 0 0 (schwartzHermiteBasis1D n) x
+    |qA              n x| ≤ SchwartzMap.seminorm ℝ 0 0 (qB                     n) := by
+  have h := SchwartzMap.le_seminorm ℝ 0 0 (qB n) x
   simp only [pow_zero, one_mul, norm_iteratedFDeriv_zero] at h
-  rwa [schwartzHermiteBasis1D_apply, Real.norm_eq_abs] at h
+  rwa [qK, Real.norm_eq_abs] at h
 private lemma iteratedFDeriv_schwartzHermiteBasis1D_eq (n k : ℕ) (x : ℝ) :
-    iteratedFDeriv ℝ k (⇑(schwartzHermiteBasis1D n)) x =
-    iteratedFDeriv ℝ k (hermiteFunction n) x := by
-  exact congr_arg (iteratedFDeriv ℝ k · x) (schwartzHermiteBasis1D_coe n)
-private lemma hermite_term_iteratedFDeriv_bound (f : SchwartzMap ℝ ℝ) (k n : ℕ) (x : ℝ) :
-    ‖iteratedFDeriv ℝ k (fun y => hermiteCoeff1D n f * hermiteFunction n y) x‖ ≤
-    |hermiteCoeff1D n f| * SchwartzMap.seminorm ℝ 0 k (schwartzHermiteBasis1D n) := by
-  have hsm : iteratedFDeriv ℝ k (fun y => hermiteCoeff1D n f * hermiteFunction n y) x =
-      hermiteCoeff1D n f • iteratedFDeriv ℝ k (hermiteFunction n) x := by
-    rw [show (fun y => hermiteCoeff1D n f * hermiteFunction n y) =
-      (fun y => hermiteCoeff1D n f • hermiteFunction n y) from by ext; simp [smul_eq_mul]]
+    iteratedFDeriv ℝ k (⇑(qB n)) x =
+    iteratedFDeriv ℝ k (qA              n) x := by
+  exact congr_arg (iteratedFDeriv ℝ k · x) (qh n)
+private lemma qt (f : SchwartzMap ℝ ℝ) (k n : ℕ) (x : ℝ) :
+    ‖iteratedFDeriv ℝ k (fun y => qD n f * qA n y) x‖ ≤
+    |qD             n f| * SchwartzMap.seminorm ℝ 0 k (qB                     n) := by
+  have hsm : iteratedFDeriv ℝ k (fun y => qD n f * qA n y) x =
+      qD             n f • iteratedFDeriv ℝ k (qA              n) x := by
+    rw [show (fun y => qD n f * qA n y) =
+      (fun y => qD             n f • qA              n y) from by ext; simp [smul_eq_mul]]
     exact iteratedFDeriv_const_smul_apply'
-      ((hermiteFunction_contDiff n k).contDiffAt)
+      ((qH n k).contDiffAt)
   rw [hsm, norm_smul, Real.norm_eq_abs]
   exact mul_le_mul_of_nonneg_left (by
-    have h := SchwartzMap.le_seminorm ℝ 0 k (schwartzHermiteBasis1D n) x
+    have h := SchwartzMap.le_seminorm ℝ 0 k (qB n) x
     simp only [pow_zero, one_mul] at h
     rwa [iteratedFDeriv_schwartzHermiteBasis1D_eq] at h) (abs_nonneg _)
-private lemma hermite_term_bound_summable (f : SchwartzMap ℝ ℝ) (k : ℕ) :
-    Summable (fun n => |hermiteCoeff1D n f| *
-      SchwartzMap.seminorm ℝ 0 k (schwartzHermiteBasis1D n)) :=
-  hermite_expansion_seminorm_summable f 0 k
+private lemma qs (f : SchwartzMap ℝ ℝ) (k : ℕ) :
+    Summable (fun n => |qD n f| *
+      SchwartzMap.seminorm ℝ 0 k (qB n)) :=
+  qX f 0 k
 private lemma hermite_series_eq_f_everywhere (f : SchwartzMap ℝ ℝ) :
-    ∀ x, f x = ∑' n, hermiteCoeff1D n f * hermiteFunction n x := by
+    ∀ x, f x = ∑' n, qD             n f * qA              n x := by
   have hae := hermite_series_eq_f_ae f
-  have h_cont : Continuous (fun x => ∑' n, hermiteCoeff1D n f * hermiteFunction n x) :=
+  have h_cont : Continuous (fun x => ∑' n, qD n f * qA n x) :=
     continuous_tsum
-      (fun n => continuous_const.mul (hermiteFunction_contDiff n 0).continuous)
-      (hermite_term_bound_summable f 0)
+      (fun n => continuous_const.mul (qH n 0).continuous)
+      (qs f 0)
       (fun n x => by
         rw [Real.norm_eq_abs, abs_mul]
         exact mul_le_mul_of_nonneg_left (hermiteFunction_norm_le_seminorm n x) (abs_nonneg _))
   have hae' : (⇑f) =ᵐ[volume]
-      (fun x => ∑' n, hermiteCoeff1D n f * hermiteFunction n x) := by
+      (fun x => ∑' n, qD             n f * qA              n x) := by
     filter_upwards [hae] with y hy
     simp only [Pi.zero_apply, sub_eq_zero] at hy; exact hy
   exact congr_fun ((f.continuous.ae_eq_iff_eq volume h_cont).mp hae')
 private lemma hermite_series_iteratedFDeriv (f : SchwartzMap ℝ ℝ) (l : ℕ) (x : ℝ) :
-    iteratedFDeriv ℝ l (fun y => ∑' n, hermiteCoeff1D n f * hermiteFunction n y) x =
-    ∑' n, iteratedFDeriv ℝ l (fun y => hermiteCoeff1D n f * hermiteFunction n y) x := by
+    iteratedFDeriv ℝ l (fun y => ∑' n, qD n f * qA n y) x =
+    ∑' n, iteratedFDeriv ℝ l (fun y => qD             n f * qA              n y) x := by
   apply iteratedFDeriv_tsum_apply (N := ⊤)
-      (v := fun k n => |hermiteCoeff1D n f| * SchwartzMap.seminorm ℝ 0 k (schwartzHermiteBasis1D n))
-  · intro n; exact contDiff_infty.mpr (fun m => contDiff_const.mul (hermiteFunction_contDiff n m))
-  · intro k _; exact hermite_term_bound_summable f k
-  · intro k n y _; exact hermite_term_iteratedFDeriv_bound f k n y
+      (v := fun k n => |qD n f| * SchwartzMap.seminorm ℝ 0 k (qB n))
+  · intro n; exact contDiff_infty.mpr (fun m => contDiff_const.mul (qH n m))
+  · intro k _; exact qs f k
+  · intro k n y _; exact qt f k n y
   · exact le_top
 private lemma schwartz_seminorm_remainder_le (f : SchwartzMap ℝ ℝ) (k l : ℕ)
     (s : Finset ℕ) {ε : ℝ} (hε : 0 ≤ ε)
     (h_vanish : ∀ t : Finset ℕ, Disjoint t s →
-      ∑ i ∈ t, |hermiteCoeff1D i f| *
-        SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D i) ≤ ε) :
+      ∑ i ∈ t, |qD i f| *
+        SchwartzMap.seminorm ℝ k l (qB i) ≤ ε) :
     SchwartzMap.seminorm ℝ k l
-      (f - ∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i) ≤ ε := by
+      (f - ∑ i ∈ s, qD             i f • qB                     i) ≤ ε := by
   apply SchwartzMap.seminorm_le_bound' ℝ k l _ hε
   intro x
-  set r := f - ∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i with hr_def
-  let g : ℕ → ℝ → ℝ := fun n y => hermiteCoeff1D n f * hermiteFunction n y
+  set r := f - ∑ i ∈ s, qD i f • qB i with hr_def
+  let g : ℕ → ℝ → ℝ := fun n y => qD n f * qA n y
   have h_summ_iFD : Summable (fun n => iteratedFDeriv ℝ l (g n) x) := by
     apply Summable.of_norm_bounded
-      (g := fun n => |hermiteCoeff1D n f| *
-        SchwartzMap.seminorm ℝ 0 l (schwartzHermiteBasis1D n))
-    · exact hermite_term_bound_summable f l
-    · intro n; exact hermite_term_iteratedFDeriv_bound f l n x
+      (g := fun n => |qD n f| *
+        SchwartzMap.seminorm ℝ 0 l (qB n))
+    · exact qs f l
+    · intro n; exact qt f l n x
   have h_iFD_f : iteratedFDeriv ℝ l (⇑f) x = ∑' n, iteratedFDeriv ℝ l (g n) x := by
     have hf_eq : ⇑f = fun y => ∑' n, g n y := funext (hermite_series_eq_f_everywhere f)
     rw [hf_eq]; exact hermite_series_iteratedFDeriv f l x
-  have hsum_coe : ∀ y, (∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ) y =
+  have hsum_coe : ∀ y, (∑ i ∈ s, qD i f • qB i : SchwartzMap ℝ ℝ) y =
       ∑ i ∈ s, g i y := by
     intro y
-    have : ∀ (t : Finset ℕ), (∑ i ∈ t, hermiteCoeff1D i f • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ) y =
+    have : ∀ (t : Finset ℕ), (∑ i ∈ t, qD i f • qB i : SchwartzMap ℝ ℝ) y =
         ∑ i ∈ t, g i y := by
       intro t; induction t using Finset.cons_induction with
       | empty => simp
       | cons a t' ha ih => simp [smul_eq_mul,
-          schwartzHermiteBasis1D_apply, g]
+          qK, g]
     exact this s
   have h_iFD_sum : iteratedFDeriv ℝ l
-      (⇑(∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ)) x =
+      (⇑(∑ i ∈ s, qD i f • qB i : SchwartzMap ℝ ℝ)) x =
       ∑ i ∈ s, iteratedFDeriv ℝ l (g i) x := by
-    have hcoe : ⇑(∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ) =
+    have hcoe : ⇑(∑ i ∈ s, qD i f • qB i : SchwartzMap ℝ ℝ) =
         fun y => ∑ i ∈ s, g i y := funext hsum_coe
     rw [hcoe]
     have h_eq := iteratedFDeriv_sum (𝕜 := ℝ) (f := g) (u := s) (i := l)
-      (fun i _ => (contDiff_const.mul (hermiteFunction_contDiff i l)).of_le le_rfl)
+      (fun i _ => (contDiff_const.mul (qH i l)).of_le le_rfl)
     have := congr_fun h_eq x
     simp only [Finset.sum_apply] at this
     exact this
@@ -2646,7 +2646,7 @@ private lemma schwartz_seminorm_remainder_le (f : SchwartzMap ℝ ℝ) (k l : �
     have hf_cd : ContDiff ℝ l (⇑f) := (f.smooth l).of_le le_rfl
     have hg_cd : ContDiff ℝ l (fun y => ∑ i ∈ s, g i y) :=
       ContDiff.sum (fun i _ =>
-        (contDiff_const.mul (hermiteFunction_contDiff i l)).of_le le_rfl)
+        (contDiff_const.mul (qH i l)).of_le le_rfl)
     have hcoe_r : (⇑r : ℝ → ℝ) = fun y => f y - ∑ i ∈ s, g i y := by
       ext y; simp only [hr_def, sub_apply]
       exact congrArg (f y - ·) (hsum_coe y)
@@ -2660,7 +2660,7 @@ private lemma schwartz_seminorm_remainder_le (f : SchwartzMap ℝ ℝ) (k l : �
     have h_iFD_h : iteratedFDeriv ℝ l h_sum x = ∑ i ∈ s, iteratedFDeriv ℝ l (g i) x := by
       rw [h_sum_def]
       have h_eq := iteratedFDeriv_sum (𝕜 := ℝ) (f := g) (u := s) (i := l)
-        (fun i _ => (contDiff_const.mul (hermiteFunction_contDiff i l)).of_le le_rfl)
+        (fun i _ => (contDiff_const.mul (qH i l)).of_le le_rfl)
       calc iteratedFDeriv ℝ l (fun y => ∑ i ∈ s, g i y) x
           = (∑ j ∈ s, iteratedFDeriv ℝ l (g j)) x := congr_fun h_eq x
         _ = ∑ i ∈ s, iteratedFDeriv ℝ l (g i) x := Finset.sum_apply x s _
@@ -2671,26 +2671,26 @@ private lemma schwartz_seminorm_remainder_le (f : SchwartzMap ℝ ℝ) (k l : �
   have h_norm_summ : Summable (fun (i : ↥(↑s : Set ℕ)ᶜ) =>
       ‖iteratedFDeriv ℝ l (g ↑i) x‖) :=
     .of_nonneg_of_le (fun _ => norm_nonneg _)
-      (fun ⟨n, _⟩ => hermite_term_iteratedFDeriv_bound f l n x)
-      ((hermite_term_bound_summable f l).subtype _)
+      (fun ⟨n, _⟩ => qt f l n x)
+      ((qs f l).subtype _)
   have h_sem_summ : Summable (fun (i : ↥(↑s : Set ℕ)ᶜ) =>
-      |hermiteCoeff1D (↑i) f| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D (↑i))) :=
-    (hermite_expansion_seminorm_summable f k l).subtype _
+      |qD (↑i) f| * SchwartzMap.seminorm ℝ k l (qB (↑i))) :=
+    (qX f k l).subtype _
   have h_ptwise : ∀ (i : ↥(↑s : Set ℕ)ᶜ),
       |x| ^ k * ‖iteratedFDeriv ℝ l (g ↑i) x‖ ≤
-      |hermiteCoeff1D (↑i) f| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D (↑i)) := by
+      |qD             (↑i) f| * SchwartzMap.seminorm ℝ k l (qB                     (↑i)) := by
     intro ⟨n, _⟩
-    have hg_eq : g n = ⇑(hermiteCoeff1D n f • schwartzHermiteBasis1D n) := by
-      ext y; simp [g, smul_eq_mul, schwartzHermiteBasis1D_apply]
+    have hg_eq : g n = ⇑(qD             n f • qB                     n) := by
+      ext y; simp [g, smul_eq_mul, qK]
     rw [hg_eq]
     have h_bound := SchwartzMap.le_seminorm ℝ k l
-      (hermiteCoeff1D n f • schwartzHermiteBasis1D n) x
+      (qD n f • qB n) x
     rw [Real.norm_eq_abs] at h_bound
     calc |x| ^ k * ‖iteratedFDeriv ℝ l
-            (⇑(hermiteCoeff1D n f • schwartzHermiteBasis1D n)) x‖
+            (⇑(qD n f • qB n)) x‖
         ≤ SchwartzMap.seminorm ℝ k l
-            (hermiteCoeff1D n f • schwartzHermiteBasis1D n) := h_bound
-      _ = |hermiteCoeff1D n f| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) := by
+            (qD n f • qB n) := h_bound
+      _ = |qD             n f| * SchwartzMap.seminorm ℝ k l (qB                     n) := by
           rw [map_smul_eq_mul, Real.norm_eq_abs]
   calc |x| ^ k * ‖∑' (i : ↥(↑s : Set ℕ)ᶜ), iteratedFDeriv ℝ l (g ↑i) x‖
       ≤ |x| ^ k * ∑' (i : ↥(↑s : Set ℕ)ᶜ), ‖iteratedFDeriv ℝ l (g ↑i) x‖ :=
@@ -2699,8 +2699,8 @@ private lemma schwartz_seminorm_remainder_le (f : SchwartzMap ℝ ℝ) (k l : �
     _ = ∑' (i : ↥(↑s : Set ℕ)ᶜ), (|x| ^ k * ‖iteratedFDeriv ℝ l (g ↑i) x‖) := by
         rw [tsum_mul_left]
     _ ≤ ∑' (i : ↥(↑s : Set ℕ)ᶜ),
-          (|hermiteCoeff1D (↑i) f| *
-            SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D (↑i))) :=
+          (|qD (↑i) f| *
+            SchwartzMap.seminorm ℝ k l (qB (↑i))) :=
         (h_norm_summ.mul_left _).tsum_le_tsum h_ptwise h_sem_summ
     _ ≤ ε := by
         apply h_sem_summ.tsum_le_of_sum_le
@@ -2716,21 +2716,21 @@ private lemma schwartz_seminorm_remainder_le (f : SchwartzMap ℝ ℝ) (k l : �
         rw [ht'_def, Finset.sum_map] at h_le
         exact h_le
 set_option maxHeartbeats 1600000 in
-lemma schwartz_hermite_hasSum (f : SchwartzMap ℝ ℝ) :
-    HasSum (fun n => hermiteCoeff1D n f • schwartzHermiteBasis1D n) f := by
+lemma qq (f : SchwartzMap ℝ ℝ) :
+    HasSum (fun n => qD             n f • qB                     n) f := by
   rw [HasSum]
   show Filter.Tendsto _ Filter.atTop _
   rw [(schwartz_withSeminorms ℝ ℝ ℝ).tendsto_nhds _ f]
   intro ⟨k, l⟩ ε hε
-  have h_sem := hermite_expansion_seminorm_summable f k l
+  have h_sem := qX f k l
   obtain ⟨s₀, hs₀⟩ := summable_iff_vanishing_norm.mp h_sem (ε / 2) (half_pos hε)
   rw [Filter.eventually_atTop]
   refine ⟨s₀, fun s hs => ?_⟩
-  rw [show (∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i) - f =
-    -(f - ∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i) from by abel,
+  rw [show (∑ i ∈ s, qD i f • qB i) - f =
+    -(f - ∑ i ∈ s, qD             i f • qB                     i) from by abel,
     map_neg_eq_map]
   calc SchwartzMap.seminorm ℝ k l
-        (f - ∑ i ∈ s, hermiteCoeff1D i f • schwartzHermiteBasis1D i)
+        (f - ∑ i ∈ s, qD i f • qB i)
       ≤ ε / 2 := by
         apply schwartz_seminorm_remainder_le f k l s (half_pos hε).le
         intro t ht
@@ -2744,9 +2744,9 @@ theorem schwartz_hermite_expansion_1D :
     ∀ {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
        (T : (SchwartzMap ℝ ℝ) →L[ℝ] H) (f : SchwartzMap ℝ ℝ) (w : H),
        @inner ℝ H _ w (T f) =
-         ∑' n, hermiteCoeff1D n f * @inner ℝ H _ w (T (schwartzHermiteBasis1D n)) := by
+         ∑' n, qD             n f * @inner ℝ H _ w (T (qB                     n)) := by
   intro H _ _ _ T f w
-  have h_T := (schwartz_hermite_hasSum f).map T T.continuous
+  have h_T := (qq f).map T T.continuous
   simp only [Function.comp_def, map_smul] at h_T
   have h_inner := h_T.map (innerSL ℝ w) (innerSL ℝ w).continuous
   simp only [Function.comp_def, innerSL_apply_apply, real_inner_smul_right] at h_inner
@@ -2760,28 +2760,28 @@ open MeasureTheory Real SchwartzMap
 noncomputable section
 def hermiteCoeff1DCLM (n : ℕ) : SchwartzMap ℝ ℝ →L[ℝ] ℝ where
   toLinearMap := {
-    toFun := hermiteCoeff1D n
-    map_add' := (hermiteCoeff1D_linear n).map_add
-    map_smul' := (hermiteCoeff1D_linear n).map_smul
+    toFun := qD n
+    map_add' := (qm n).map_add
+    map_smul' := (qm n).map_smul
   }
   cont := by
-    obtain ⟨C, q, hC, hbound⟩ := hermiteCoeff1D_decay (0 : ℝ)
-    have h0 : ∀ f, |hermiteCoeff1D n f| ≤
+    obtain ⟨C, q, hC, hbound⟩ := qb (0 : ℝ)
+    have h0 : ∀ f, |qD n f| ≤
         C * (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f := by
       intro f
       have := hbound f n
       simp only [rpow_zero, mul_one] at this
       exact this
-    have key : ∀ f, ‖hermiteCoeff1D n f‖ ≤
+    have key : ∀ f, ‖qD n f‖ ≤
         C * (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f := by
       intro f
-      calc ‖hermiteCoeff1D n f‖
-          = |hermiteCoeff1D n f| := Real.norm_eq_abs _
+      calc ‖qD n f‖
+          = |qD n f| := Real.norm_eq_abs _
         _ ≤ C * (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f := h0 f
     let lm : SchwartzMap ℝ ℝ →ₗ[ℝ] ℝ := {
-      toFun := hermiteCoeff1D n
-      map_add' := (hermiteCoeff1D_linear n).map_add
-      map_smul' := (hermiteCoeff1D_linear n).map_smul
+      toFun := qD n
+      map_add' := (qm n).map_add
+      map_smul' := (qm n).map_smul
     }
     apply WithSeminorms.continuous_of_isBounded
       (schwartz_withSeminorms ℝ ℝ ℝ) (norm_withSeminorms ℝ ℝ) lm
@@ -2789,10 +2789,10 @@ def hermiteCoeff1DCLM (n : ℕ) : SchwartzMap ℝ ℝ →L[ℝ] ℝ where
     use Finset.Iic q, ⟨C, le_of_lt hC⟩
     exact fun f => key f
 @[simp] theorem hermiteCoeff1DCLM_apply (n : ℕ) (f : SchwartzMap ℝ ℝ) :
-    hermiteCoeff1DCLM n f = hermiteCoeff1D n f := rfl
+    hermiteCoeff1DCLM n f = qD n f := rfl
 theorem schwartz_hermite_expansion_CLF
     (φ : SchwartzMap ℝ ℝ →L[ℝ] ℝ) (f : SchwartzMap ℝ ℝ) :
-    φ f = ∑' n, hermiteCoeff1D n f * φ (schwartzHermiteBasis1D n) := by
+    φ f = ∑' n, qD             n f * φ (qB                     n) := by
   have h := @schwartz_hermite_expansion_1D ℝ _ _ _ φ f 1
   have key : ∀ x : ℝ, @inner ℝ ℝ _ 1 x = x := fun x => by
     rw [real_inner_eq_re_inner ℝ, RCLike.inner_apply, conj_trivial, RCLike.re_to_real]
@@ -2818,18 +2818,18 @@ private theorem seminorm_le_sup_of_mem {q : ℕ × ℕ} {k' l' : ℕ}
 theorem hermiteCoeff1D_decay_single :
     ∀ (k : ℕ), ∃ (C : ℝ) (q : ℕ × ℕ), 0 < C ∧
       ∀ (f : SchwartzMap ℝ ℝ) (n : ℕ),
-        |hermiteCoeff1D n f| * (1 + (n : ℝ)) ^ (k : ℝ) ≤
+        |qD n f| * (1 + (n : ℝ)) ^ (k : ℝ) ≤
           C * (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f := by
   intro k
-  exact hermiteCoeff1D_decay (k : ℝ)
-theorem schwartzHermiteBasis1D_growth (k l : ℕ) :
+  exact qb (k : ℝ)
+theorem qk (k l : ℕ) :
     ∃ (C : ℝ), 0 < C ∧ ∃ (s : ℕ),
-      ∀ m, SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D m) ≤
+      ∀ m, SchwartzMap.seminorm ℝ k l (qB m) ≤
         C * (1 + (m : ℝ)) ^ s := by
-  obtain ⟨C, s, hC, _hs, hbound⟩ := hermiteFunction_seminorm_bound k l
+  obtain ⟨C, s, hC, _hs, hbound⟩ := zb k l
   refine ⟨C, hC, ⌈max s 0⌉₊, fun m => ?_⟩
-  calc SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D m)
-      = SchwartzMap.seminorm ℝ k l (Classical.choose (hermiteFunction_schwartz m)) := by
+  calc SchwartzMap.seminorm ℝ k l (qB m)
+      = SchwartzMap.seminorm ℝ k l (Classical.choose (qP                       m)) := by
         congr 1
     _ ≤ C * (1 + ↑m) ^ s := hbound m
     _ ≤ C * (1 + ↑m) ^ (↑⌈max s 0⌉₊ : ℝ) := by
@@ -3112,7 +3112,7 @@ def basisVec (m : ℕ) : RapidDecaySeq where
   simp [basisVec]
 @[simp] theorem basisVec_val_ne {m n : ℕ} (h : n ≠ m) : (basisVec m).val n = 0 := by
   simp [basisVec, h]
-theorem rapidDecaySeminorm_basisVec (k m : ℕ) :
+theorem zr (k m : ℕ) :
     rapidDecaySeminorm k (basisVec m) = (1 + (m : ℝ)) ^ k := by
   show ∑' n, |(basisVec m).val n| * (1 + (n : ℝ)) ^ k = (1 + (m : ℝ)) ^ k
   rw [tsum_eq_single m]
@@ -3221,7 +3221,7 @@ instance rapidDecay_dyninMityaginSpace : DyninMityaginSpace RapidDecaySeq where
   coeff := coeffCLM
   expansion := rapidDecay_expansion
   basis_growth k := ⟨1, one_pos, k, fun m => by
-    rw [rapidDecaySeminorm_basisVec]; linarith⟩
+    rw [zr]; linarith⟩
   coeff_decay k := ⟨1, one_pos, {k}, fun a m => by
     simp only [Finset.sup_singleton, coeffCLM, ContinuousLinearMap.coe_mk', coeffLM,
       LinearMap.coe_mk, AddHom.coe_mk, one_mul]
@@ -3252,7 +3252,7 @@ theorem finset_sup_rapidDecaySeminorm_basisVec_le (s : Finset ℕ) (m : ℕ) :
       ≤ rapidDecaySeminorm (s.sup id) (basisVec m) :=
         finset_sup_rapidDecaySeminorm_le s (basisVec m)
     _ = (1 + (m : ℝ)) ^ (s.sup id) :=
-        rapidDecaySeminorm_basisVec _ m
+        zr _ m
 end RapidDecaySeq
 noncomputable abbrev DyninMityaginSpace.ofRapidDecayEquiv
     {E : Type*} [AddCommGroup E] [Module ℝ E]
@@ -3368,7 +3368,7 @@ private lemma curryLeftLIE_coe_eq {E F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] (k : ℕ) :
     ⇑(curryLeftLIE (E := E) (F := F) k) =
     ⇑(continuousMultilinearCurryLeftEquiv ℝ (fun _ : Fin (k + 1) => E) F).symm := rfl
-lemma norm_iteratedFDeriv_iteratedFDeriv {E F : Type*}
+lemma zJ {E F : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F]
     (f : E → F) (n l' : ℕ) (z : E) :
@@ -3577,29 +3577,29 @@ private lemma nat_le_infty (n : ℕ) : (↑n : WithTop ℕ∞) ≤ ∞ :=
   (show (↑(↑n : ℕ∞) : WithTop ℕ∞) ≤ ↑(⊤ : ℕ∞) from WithTop.coe_le_coe.mpr le_top)
 noncomputable section
 namespace GaussianField
-def euclideanSnoc (d : ℕ) (y : EuclideanSpace ℝ (Fin d)) (t : ℝ) :
+def qC (d : ℕ) (y : EuclideanSpace ℝ (Fin d)) (t : ℝ) :
     EuclideanSpace ℝ (Fin (d + 1)) :=
   (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y i) t)
 def euclideanInit (d : ℕ) (x : EuclideanSpace ℝ (Fin (d + 1))) :
     EuclideanSpace ℝ (Fin d) :=
   (WithLp.equiv 2 _).symm (fun i => x (Fin.castSucc i))
 lemma euclideanSnoc_init_last (d : ℕ) (x : EuclideanSpace ℝ (Fin (d + 1))) :
-    euclideanSnoc d (euclideanInit d x) (x (Fin.last d)) = x := by
-  simp only [euclideanSnoc, euclideanInit]
+    qC            d (euclideanInit d x) (x (Fin.last d)) = x := by
+  simp only [qC, euclideanInit]
   apply (WithLp.equiv 2 _).injective
   simp only [Equiv.apply_symm_apply]
   funext i
   refine Fin.lastCases ?_ ?_ i
   · simp [Fin.snoc_last]
   · intro j; simp [Fin.snoc_castSucc]
-private lemma euclideanSnoc_hasTemperateGrowth (d : ℕ)
+private lemma zS (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) :
-    Function.HasTemperateGrowth (euclideanSnoc (d + 1) y) := by
+    Function.HasTemperateGrowth (qC            (d + 1) y) := by
   set L : ℝ →L[ℝ] EuclideanSpace ℝ (Fin (d + 2)) :=
     (EuclideanSpace.equiv (Fin (d+2)) ℝ).symm.toContinuousLinearMap.comp
       (ContinuousLinearMap.single (R := ℝ) (φ := fun (_ : Fin (d + 2)) => ℝ)
         (Fin.last (d + 1)))
-  set c := euclideanSnoc (d + 1) y 0
+  set c := qC (d + 1) y 0
   have h_snoc_decomp : ∀ t,
       Fin.snoc (α := fun _ => ℝ) (fun i => y.ofLp i) t =
       Fin.snoc (α := fun _ => ℝ) (fun i => y.ofLp i) 0 +
@@ -3610,9 +3610,9 @@ private lemma euclideanSnoc_hasTemperateGrowth (d : ℕ)
     refine Fin.lastCases ?_ ?_ i
     · simp [Fin.snoc_last]
     · intro j; simp [Fin.snoc_castSucc]
-  have h_eq : euclideanSnoc (d+1) y = (fun t => c + L t) := by
+  have h_eq : qC            (d+1) y = (fun t => c + L t) := by
     funext t
-    simp only [c, L, euclideanSnoc, ContinuousLinearMap.comp_apply,
+    simp only [c, L, qC, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.single_apply, ContinuousLinearEquiv.coe_coe]
     show (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) t) =
       (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) 0) +
@@ -3622,40 +3622,40 @@ private lemma euclideanSnoc_hasTemperateGrowth (d : ℕ)
   rw [h_eq]
   exact Function.HasTemperateGrowth.add (Function.HasTemperateGrowth.const _)
     L.hasTemperateGrowth
-private lemma euclideanSnoc_antilipschitz (d : ℕ)
+private lemma zv (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) :
-    AntilipschitzWith 1 (euclideanSnoc (d + 1) y) := by
+    AntilipschitzWith 1 (qC            (d + 1) y) := by
   refine AntilipschitzWith.of_le_mul_dist (fun s t => ?_)
   simp only [NNReal.coe_one, one_mul]
   have hcoord : ∀ i : Fin (d+2),
-    ‖(euclideanSnoc (d+1) y s - euclideanSnoc (d+1) y t) i‖ =
+    ‖(qC (d+1) y s - qC (d+1) y t) i‖ =
     if i = Fin.last (d+1) then ‖s - t‖ else 0 := by
     intro i
-    simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_sub, Pi.sub_apply]
+    simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_sub, Pi.sub_apply]
     refine Fin.lastCases ?_ ?_ i
     · simp [Fin.snoc_last]
     · intro j; simp [Fin.snoc_castSucc]
-  have hsum : ∑ i, ‖(euclideanSnoc (d+1) y s - euclideanSnoc (d+1) y t) i‖ ^ 2
+  have hsum : ∑ i, ‖(qC (d+1) y s - qC (d+1) y t) i‖ ^ 2
     = ‖s - t‖ ^ 2 := by
     conv_lhs => arg 2; ext i; rw [hcoord]
     simp [Finset.sum_ite_eq', Finset.mem_univ]
-  show dist s t ≤ dist (euclideanSnoc (d + 1) y s) (euclideanSnoc (d + 1) y t)
+  show dist s t ≤ dist (qC (d + 1) y s) (qC (d + 1) y t)
   rw [dist_eq_norm, dist_eq_norm (E := EuclideanSpace ℝ _), EuclideanSpace.norm_eq,
     hsum, Real.sqrt_sq (norm_nonneg _)]
-private lemma euclideanSnoc_norm_sq (d : ℕ)
+private lemma qn (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    ‖euclideanSnoc (d + 1) y t‖ ^ 2 = ‖y‖ ^ 2 + t ^ 2 := by
-  have hlast : (euclideanSnoc (d + 1) y t) (Fin.last (d + 1)) = t := by
-    simp [euclideanSnoc, Fin.snoc_last]
+    ‖qC            (d + 1) y t‖ ^ 2 = ‖y‖ ^ 2 + t ^ 2 := by
+  have hlast : (qC            (d + 1) y t) (Fin.last (d + 1)) = t := by
+    simp [qC, Fin.snoc_last]
   have hcast : ∀ j : Fin (d + 1),
-      (euclideanSnoc (d + 1) y t) (Fin.castSucc j) = y j := by
-    intro j; simp [euclideanSnoc, Fin.snoc_castSucc]
+      (qC            (d + 1) y t) (Fin.castSucc j) = y j := by
+    intro j; simp [qC, Fin.snoc_castSucc]
   simp only [EuclideanSpace.norm_eq]
   rw [Real.sq_sqrt (Finset.sum_nonneg (fun _ _ => sq_nonneg _)),
     Real.sq_sqrt (Finset.sum_nonneg (fun _ _ => sq_nonneg _))]
-  rw [show ∑ i : Fin (d + 2), ‖(euclideanSnoc (d + 1) y t) i‖ ^ 2 =
-    (∑ j : Fin (d + 1), ‖(euclideanSnoc (d + 1) y t) (Fin.castSucc j)‖ ^ 2) +
-    ‖(euclideanSnoc (d + 1) y t) (Fin.last (d + 1))‖ ^ 2 from
+  rw [show ∑ i : Fin (d + 2), ‖(qC (d + 1) y t) i‖ ^ 2 =
+    (∑ j : Fin (d + 1), ‖(qC (d + 1) y t) (Fin.castSucc j)‖ ^ 2) +
+    ‖(qC (d + 1) y t) (Fin.last (d + 1))‖ ^ 2 from
     Fin.sum_univ_castSucc _]
   rw [hlast, norm_eq_abs, sq_abs]
   congr 1
@@ -3664,96 +3664,96 @@ private lemma euclideanSnoc_norm_sq (d : ℕ)
   rw [hcast]
 private lemma euclideanSnoc_norm_ge_left (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    ‖y‖ ≤ ‖euclideanSnoc (d + 1) y t‖ := by
+    ‖y‖ ≤ ‖qC            (d + 1) y t‖ := by
   rw [← Real.sqrt_sq (norm_nonneg y),
-    ← Real.sqrt_sq (norm_nonneg (euclideanSnoc (d + 1) y t))]
+    ← Real.sqrt_sq (norm_nonneg (qC (d + 1) y t))]
   apply Real.sqrt_le_sqrt
-  rw [euclideanSnoc_norm_sq]
+  rw [qn]
   linarith [sq_nonneg t]
-private lemma euclideanSnoc_norm_ge_right (d : ℕ)
+private lemma zu (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    ‖t‖ ≤ ‖euclideanSnoc (d + 1) y t‖ := by
+    ‖t‖ ≤ ‖qC            (d + 1) y t‖ := by
   rw [← Real.sqrt_sq (norm_nonneg t),
-    ← Real.sqrt_sq (norm_nonneg (euclideanSnoc (d + 1) y t))]
+    ← Real.sqrt_sq (norm_nonneg (qC (d + 1) y t))]
   apply Real.sqrt_le_sqrt
-  rw [euclideanSnoc_norm_sq, Real.norm_eq_abs, sq_abs]
+  rw [qn, Real.norm_eq_abs, sq_abs]
   linarith [sq_nonneg ‖y‖]
 noncomputable def schwartz_slice (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) :
     SchwartzMap ℝ ℝ where
-  toFun t := f (euclideanSnoc (d + 1) y t)
+  toFun t := f (qC (d + 1) y t)
   smooth' :=
-    (compCLMOfAntilipschitz ℝ (euclideanSnoc_hasTemperateGrowth d y)
-      (euclideanSnoc_antilipschitz d y) f).smooth'
+    (compCLMOfAntilipschitz ℝ (zS d y)
+      (zv d y) f).smooth'
   decay' :=
-    (compCLMOfAntilipschitz ℝ (euclideanSnoc_hasTemperateGrowth d y)
-      (euclideanSnoc_antilipschitz d y) f).decay'
+    (compCLMOfAntilipschitz ℝ (zS d y)
+      (zv d y) f).decay'
 private lemma hermiteCoeff_integrand_bound (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ) (n : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    ‖f (euclideanSnoc (d + 1) y t) * hermiteFunction n t‖ ≤
-      SchwartzMap.seminorm ℝ 0 0 f * ‖hermiteFunction n t‖ := by
+    ‖f (qC (d + 1) y t) * qA n t‖ ≤
+      SchwartzMap.seminorm ℝ 0 0 f * ‖qA              n t‖ := by
   rw [norm_mul]
   exact mul_le_mul_of_nonneg_right (norm_le_seminorm ℝ f _) (norm_nonneg _)
-private lemma hermiteCoeff_bound_integrable (n : ℕ) (C : ℝ) :
-    Integrable (fun t : ℝ => C * ‖hermiteFunction n t‖) := by
+private lemma zj (n : ℕ) (C : ℝ) :
+    Integrable (fun t : ℝ => C * ‖qA              n t‖) := by
   apply Integrable.const_mul
-  rw [show (fun t => ‖hermiteFunction n t‖) =
-    (fun t => ‖(schwartzHermiteBasis1D n) t‖) from
-    by ext t; rw [schwartzHermiteBasis1D_apply]]
-  exact (schwartzHermiteBasis1D n).integrable.norm
+  rw [show (fun t => ‖qA n t‖) =
+    (fun t => ‖(qB n) t‖) from
+    by ext t; rw [qK]]
+  exact (qB n).integrable.norm
 private lemma continuous_euclideanSnoc_y (d : ℕ) (t : ℝ) :
     Continuous (fun y : EuclideanSpace ℝ (Fin (d + 1)) =>
-      euclideanSnoc (d + 1) y t) := by
+      qC            (d + 1) y t) := by
   apply LipschitzWith.continuous (K := 1)
   intro y₁ y₂
   simp only [ENNReal.coe_one, one_mul, edist_dist, dist_eq_norm]
   apply ENNReal.ofReal_le_ofReal
-  rw [show euclideanSnoc (d + 1) y₁ t - euclideanSnoc (d + 1) y₂ t =
-    euclideanSnoc (d + 1) (y₁ - y₂) 0 from by
+  rw [show qC (d + 1) y₁ t - qC (d + 1) y₂ t =
+    qC            (d + 1) (y₁ - y₂) 0 from by
     ext i
-    simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_sub, Pi.sub_apply]
+    simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_sub, Pi.sub_apply]
     refine Fin.lastCases ?_ ?_ i
     · simp [Fin.snoc_last]
     · intro j; simp [Fin.snoc_castSucc]]
-  have h : ‖euclideanSnoc (d + 1) (y₁ - y₂) 0‖ ^ 2 = ‖y₁ - y₂‖ ^ 2 := by
-    rw [euclideanSnoc_norm_sq]; ring
-  nlinarith [norm_nonneg (euclideanSnoc (d + 1) (y₁ - y₂) 0), norm_nonneg (y₁ - y₂),
-    sq_nonneg (‖euclideanSnoc (d + 1) (y₁ - y₂) 0‖ - ‖y₁ - y₂‖)]
+  have h : ‖qC            (d + 1) (y₁ - y₂) 0‖ ^ 2 = ‖y₁ - y₂‖ ^ 2 := by
+    rw [qn]; ring
+  nlinarith [norm_nonneg (qC (d + 1) (y₁ - y₂) 0), norm_nonneg (y₁ - y₂),
+    sq_nonneg (‖qC (d + 1) (y₁ - y₂) 0‖ - ‖y₁ - y₂‖)]
 private lemma euclideanSnoc_y_hasTemperateGrowth (d : ℕ) (t : ℝ) :
     Function.HasTemperateGrowth (fun y : EuclideanSpace ℝ (Fin (d + 1)) =>
-      euclideanSnoc (d + 1) y t) := by
-  set c := euclideanSnoc (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
+      qC            (d + 1) y t) := by
+  set c := qC (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
   set L_fun : EuclideanSpace ℝ (Fin (d + 1)) →ₗ[ℝ] EuclideanSpace ℝ (Fin (d + 2)) :=
-    { toFun := fun y => euclideanSnoc (d + 1) y 0
+    { toFun := fun y => qC (d + 1) y 0
       map_add' := fun y₁ y₂ => by
         ext i
-        simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
+        simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
         refine Fin.lastCases ?_ ?_ i
         · simp [Fin.snoc_last]
         · intro j; simp [Fin.snoc_castSucc]
       map_smul' := fun a y => by
         ext i
-        simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_smul,
+        simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_smul,
           Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         refine Fin.lastCases ?_ ?_ i
         · simp [Fin.snoc_last]
         · intro j; simp [Fin.snoc_castSucc] }
   have hL_bound : ∀ y, ‖L_fun y‖ ≤ 1 * ‖y‖ := fun y => by
     rw [one_mul]
-    have hdef : ‖L_fun y‖ = ‖euclideanSnoc (d + 1) y 0‖ := rfl
-    have h : ‖euclideanSnoc (d + 1) y 0‖ ^ 2 = ‖y‖ ^ 2 := by
-      rw [euclideanSnoc_norm_sq]; ring
-    nlinarith [norm_nonneg (euclideanSnoc (d + 1) y 0), norm_nonneg y,
-      sq_nonneg (‖euclideanSnoc (d + 1) y 0‖ - ‖y‖)]
+    have hdef : ‖L_fun y‖ = ‖qC (d + 1) y 0‖ := rfl
+    have h : ‖qC            (d + 1) y 0‖ ^ 2 = ‖y‖ ^ 2 := by
+      rw [qn]; ring
+    nlinarith [norm_nonneg (qC (d + 1) y 0), norm_nonneg y,
+      sq_nonneg (‖qC (d + 1) y 0‖ - ‖y‖)]
   set L := L_fun.mkContinuous 1 hL_bound
-  have h_eq : (fun y => euclideanSnoc (d + 1) y t) = fun y => c + L y := by
+  have h_eq : (fun y => qC            (d + 1) y t) = fun y => c + L y := by
     funext y
-    show euclideanSnoc (d + 1) y t =
-      euclideanSnoc (d + 1) 0 t + euclideanSnoc (d + 1) y 0
+    show qC (d + 1) y t =
+      qC (d + 1) 0 t + qC (d + 1) y 0
     ext i
-    simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
+    simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
     refine Fin.lastCases ?_ ?_ i
     · simp [Fin.snoc_last]
     · intro j; simp [Fin.snoc_castSucc]
@@ -3762,23 +3762,23 @@ private lemma euclideanSnoc_y_hasTemperateGrowth (d : ℕ) (t : ℝ) :
     L.hasTemperateGrowth
 private lemma euclideanSnoc_y_antilipschitz (d : ℕ) (t : ℝ) :
     AntilipschitzWith 1 (fun y : EuclideanSpace ℝ (Fin (d + 1)) =>
-      euclideanSnoc (d + 1) y t) := by
+      qC            (d + 1) y t) := by
   refine AntilipschitzWith.of_le_mul_dist (fun y₁ y₂ => ?_)
   simp only [NNReal.coe_one, one_mul]
   rw [dist_eq_norm, dist_eq_norm]
-  have h : ‖euclideanSnoc (d + 1) y₁ t - euclideanSnoc (d + 1) y₂ t‖ ^ 2 =
+  have h : ‖qC (d + 1) y₁ t - qC (d + 1) y₂ t‖ ^ 2 =
       ‖y₁ - y₂‖ ^ 2 := by
-    rw [show euclideanSnoc (d + 1) y₁ t - euclideanSnoc (d + 1) y₂ t =
-      euclideanSnoc (d + 1) (y₁ - y₂) 0 from by
+    rw [show qC (d + 1) y₁ t - qC (d + 1) y₂ t =
+      qC            (d + 1) (y₁ - y₂) 0 from by
       ext i
-      simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_sub, Pi.sub_apply]
+      simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_sub, Pi.sub_apply]
       refine Fin.lastCases ?_ ?_ i
       · simp [Fin.snoc_last]
       · intro j; simp [Fin.snoc_castSucc]]
-    rw [euclideanSnoc_norm_sq]; ring
-  nlinarith [norm_nonneg (euclideanSnoc (d + 1) y₁ t - euclideanSnoc (d + 1) y₂ t),
+    rw [qn]; ring
+  nlinarith [norm_nonneg (qC (d + 1) y₁ t - qC (d + 1) y₂ t),
     norm_nonneg (y₁ - y₂),
-    sq_nonneg (‖euclideanSnoc (d + 1) y₁ t - euclideanSnoc (d + 1) y₂ t‖ - ‖y₁ - y₂‖)]
+    sq_nonneg (‖qC (d + 1) y₁ t - qC (d + 1) y₂ t‖ - ‖y₁ - y₂‖)]
 private noncomputable def schwartz_slice_y (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (t : ℝ) : SchwartzMap (EuclideanSpace ℝ (Fin (d + 1))) ℝ :=
@@ -3787,48 +3787,48 @@ private noncomputable def schwartz_slice_y (d : ℕ)
 private noncomputable def euclideanSnoc_linearCLM (d : ℕ) :
     EuclideanSpace ℝ (Fin (d + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (d + 2)) :=
   LinearMap.mkContinuous
-    { toFun := fun y => euclideanSnoc (d + 1) y 0
+    { toFun := fun y => qC (d + 1) y 0
       map_add' := fun y₁ y₂ => by
         ext i
-        simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
+        simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
         refine Fin.lastCases ?_ ?_ i
         · simp [Fin.snoc_last]
         · intro j; simp [Fin.snoc_castSucc]
       map_smul' := fun a y => by
         ext i
-        simp only [euclideanSnoc, WithLp.equiv_symm_apply, WithLp.ofLp_smul,
+        simp only [qC, WithLp.equiv_symm_apply, WithLp.ofLp_smul,
           Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
         refine Fin.lastCases ?_ ?_ i
         · simp [Fin.snoc_last]
         · intro j; simp [Fin.snoc_castSucc] }
     1 (fun y => by
       rw [one_mul]
-      show ‖euclideanSnoc (d + 1) y 0‖ ≤ _
-      have h : ‖euclideanSnoc (d + 1) y 0‖ ^ 2 = ‖y‖ ^ 2 := by
-        rw [euclideanSnoc_norm_sq]; ring
-      nlinarith [norm_nonneg (euclideanSnoc (d + 1) y 0), norm_nonneg y,
-        sq_nonneg (‖euclideanSnoc (d + 1) y 0‖ - ‖y‖)])
+      show ‖qC (d + 1) y 0‖ ≤ _
+      have h : ‖qC            (d + 1) y 0‖ ^ 2 = ‖y‖ ^ 2 := by
+        rw [qn]; ring
+      nlinarith [norm_nonneg (qC (d + 1) y 0), norm_nonneg y,
+        sq_nonneg (‖qC (d + 1) y 0‖ - ‖y‖)])
 private lemma euclideanSnoc_linearCLM_apply (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) :
-    euclideanSnoc_linearCLM d y = euclideanSnoc (d + 1) y 0 := rfl
-private lemma euclideanSnoc_decomp (d : ℕ) (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    euclideanSnoc (d + 1) y t =
-      euclideanSnoc (d + 1) 0 t + euclideanSnoc_linearCLM d y := by
+    euclideanSnoc_linearCLM d y = qC (d + 1) y 0 := rfl
+private lemma qY (d : ℕ) (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
+    qC (d + 1) y t =
+      qC            (d + 1) 0 t + euclideanSnoc_linearCLM d y := by
   ext i
-  simp only [euclideanSnoc, euclideanSnoc_linearCLM_apply,
+  simp only [qC, euclideanSnoc_linearCLM_apply,
     WithLp.equiv_symm_apply, WithLp.ofLp_add, Pi.add_apply]
   refine Fin.lastCases ?_ ?_ i
   · simp [Fin.snoc_last]
   · intro j; simp [Fin.snoc_castSucc]
-private lemma euclideanSnoc_linearCLM_norm_le (d : ℕ) :
+private lemma zV (d : ℕ) :
     ‖euclideanSnoc_linearCLM d‖ ≤ 1 :=
   LinearMap.mkContinuous_norm_le _ zero_le_one _
-private lemma schwartz_slice_y_le_seminorm (d : ℕ)
+private lemma zD (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (t : ℝ) (k m : ℕ) (y : EuclideanSpace ℝ (Fin (d + 1))) :
     ‖y‖ ^ k * ‖iteratedFDeriv ℝ m (schwartz_slice_y d f t) y‖ ≤
       f.seminorm ℝ k m := by
-  set c := euclideanSnoc (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
+  set c := qC (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
   set L := euclideanSnoc_linearCLM d
   set f' : EuclideanSpace ℝ (Fin (d + 2)) → ℝ := fun z => f (c + z)
   have hf'_smooth : ContDiff ℝ (↑(⊤ : ℕ∞)) f' := by
@@ -3845,9 +3845,9 @@ private lemma schwartz_slice_y_le_seminorm (d : ℕ)
     ext y'
     simp only [schwartz_slice_y, compCLMOfAntilipschitz_apply, Function.comp_apply, f']
     congr 1
-    exact euclideanSnoc_decomp d y' t
+    exact qY d y' t
   have h_norm : ‖iteratedFDeriv ℝ m (schwartz_slice_y d f t) y‖ ≤
-      ‖iteratedFDeriv ℝ m f (euclideanSnoc (d + 1) y t)‖ := by
+      ‖iteratedFDeriv ℝ m f (qC            (d + 1) y t)‖ := by
     rw [show (schwartz_slice_y d f t : EuclideanSpace ℝ (Fin (d + 1)) → ℝ) = f' ∘ ⇑L
         from h_fun_eq]
     rw [h_chain]
@@ -3858,65 +3858,65 @@ private lemma schwartz_slice_y_le_seminorm (d : ℕ)
           gcongr
           calc ∏ _ : Fin m, ‖L‖ ≤ ∏ _ : Fin m, (1 : ℝ) :=
                 Finset.prod_le_prod (fun _ _ => norm_nonneg _)
-                  (fun _ _ => euclideanSnoc_linearCLM_norm_le d)
+                  (fun _ _ => zV d)
             _ = 1 := by simp
       _ = ‖iteratedFDeriv ℝ m f (c + L y)‖ := by rw [mul_one, h_trans]
-      _ = ‖iteratedFDeriv ℝ m f (euclideanSnoc (d + 1) y t)‖ := by
-          rw [euclideanSnoc_decomp d y t]
+      _ = ‖iteratedFDeriv ℝ m f (qC            (d + 1) y t)‖ := by
+          rw [qY d y t]
   calc ‖y‖ ^ k * ‖iteratedFDeriv ℝ m (schwartz_slice_y d f t) y‖
-      ≤ ‖y‖ ^ k * ‖iteratedFDeriv ℝ m f (euclideanSnoc (d + 1) y t)‖ :=
+      ≤ ‖y‖ ^ k * ‖iteratedFDeriv ℝ m f (qC (d + 1) y t)‖ :=
         mul_le_mul_of_nonneg_left h_norm (pow_nonneg (norm_nonneg _) _)
-    _ ≤ ‖euclideanSnoc (d + 1) y t‖ ^ k *
-        ‖iteratedFDeriv ℝ m f (euclideanSnoc (d + 1) y t)‖ := by
+    _ ≤ ‖qC (d + 1) y t‖ ^ k *
+        ‖iteratedFDeriv ℝ m f (qC            (d + 1) y t)‖ := by
         gcongr; exact euclideanSnoc_norm_ge_left d y t
     _ ≤ f.seminorm ℝ k m := SchwartzMap.le_seminorm ℝ k m f _
-private lemma contDiff_parametric_hermiteCoeff (d : ℕ)
+private lemma qw (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ) (n : ℕ) :
     ContDiff ℝ ∞
-      (fun y => ∫ t, f (euclideanSnoc (d + 1) y t) * hermiteFunction n t) ∧
+      (fun y => ∫ t, f (qC (d + 1) y t) * qA n t) ∧
     ∀ (m : ℕ) (y : EuclideanSpace ℝ (Fin (d + 1))),
       iteratedFDeriv ℝ m
-        (fun y' => ∫ t, f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y =
+        (fun y' => ∫ t, f (qC (d + 1) y' t) * qA n t) y =
       ∫ t, iteratedFDeriv ℝ m
-        (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y := by
-  simp_rw [show ∀ t, hermiteFunction n t = (schwartzHermiteBasis1D n) t from
-    fun t => (schwartzHermiteBasis1D_apply n t).symm]
-  exact contDiff_schwartz_parametric_integral f (schwartzHermiteBasis1D n)
-    (euclideanSnoc (d + 1))
+        (fun y' => f (qC            (d + 1) y' t) * qA              n t) y := by
+  simp_rw [show ∀ t, qA n t = (qB n) t from
+    fun t => (qK n t).symm]
+  exact contDiff_schwartz_parametric_integral f (qB n)
+    (qC (d + 1))
     (fun t => by
-      rw [show (fun y => euclideanSnoc (d + 1) y t) =
-        (fun y => euclideanSnoc (d + 1) 0 t + euclideanSnoc_linearCLM d y) from
-        funext (fun y => euclideanSnoc_decomp d y t)]
+      rw [show (fun y => qC (d + 1) y t) =
+        (fun y => qC (d + 1) 0 t + euclideanSnoc_linearCLM d y) from
+        funext (fun y => qY d y t)]
       exact contDiff_const.add (euclideanSnoc_linearCLM d).contDiff)
     (fun m y => by
       set L := euclideanSnoc_linearCLM d
-      have h_chain : ∀ t, iteratedFDeriv ℝ m (fun y' => f (euclideanSnoc (d + 1) y' t)) y =
-          (iteratedFDeriv ℝ m (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)).compContinuousLinearMap
+      have h_chain : ∀ t, iteratedFDeriv ℝ m (fun y' => f (qC (d + 1) y' t)) y =
+          (iteratedFDeriv ℝ m (↑f : _ → ℝ) (qC (d + 1) y t)).compContinuousLinearMap
             (fun _ => L) := by
         intro t
-        set c := euclideanSnoc (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
+        set c := qC (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
         have hf' : ContDiff ℝ (↑(⊤ : ℕ∞)) ((↑f : _ → ℝ) ∘ (c + ·)) :=
           f.smooth'.comp (contDiff_const.add contDiff_id)
-        have h_eq : (fun y' => (↑f : _ → ℝ) (euclideanSnoc (d + 1) y' t)) =
+        have h_eq : (fun y' => (↑f : _ → ℝ) (qC (d + 1) y' t)) =
             ((↑f : _ → ℝ) ∘ (c + ·)) ∘ ⇑L := by
           ext y'; simp only [Function.comp_apply]; congr 1
-          exact euclideanSnoc_decomp d y' t
+          exact qY d y' t
         rw [h_eq, L.iteratedFDeriv_comp_right hf' y (WithTop.coe_le_coe.mpr le_top)]
         congr 1
         change iteratedFDeriv ℝ m (fun z => (↑f : _ → ℝ) (c + z)) (L y) =
-          iteratedFDeriv ℝ m (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)
+          iteratedFDeriv ℝ m (↑f : _ → ℝ) (qC (d + 1) y t)
         rw [iteratedFDeriv_comp_add_left]; congr 1
-        exact (euclideanSnoc_decomp d y t).symm
+        exact (qY d y t).symm
       simp_rw [h_chain]
-      have h_snoc_cont : Continuous (fun t : ℝ => euclideanSnoc (d + 1) y t) := by
+      have h_snoc_cont : Continuous (fun t : ℝ => qC            (d + 1) y t) := by
         set L_t : ℝ →L[ℝ] EuclideanSpace ℝ (Fin (d + 2)) :=
           (EuclideanSpace.equiv (Fin (d + 2)) ℝ).symm.toContinuousLinearMap.comp
             (ContinuousLinearMap.single (R := ℝ) (φ := fun (_ : Fin (d + 2)) => ℝ)
               (Fin.last (d + 1)))
-        have h_decomp : (fun t => euclideanSnoc (d + 1) y t) =
-            (fun t => euclideanSnoc (d + 1) y 0 + L_t t) := by
+        have h_decomp : (fun t => qC (d + 1) y t) =
+            (fun t => qC            (d + 1) y 0 + L_t t) := by
           funext t
-          simp only [L_t, euclideanSnoc, ContinuousLinearMap.comp_apply,
+          simp only [L_t, qC, ContinuousLinearMap.comp_apply,
             ContinuousLinearMap.single_apply, ContinuousLinearEquiv.coe_coe]
           show (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) t) =
             (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) 0) +
@@ -3935,10 +3935,10 @@ private lemma contDiff_parametric_hermiteCoeff (d : ℕ)
           h_snoc_cont)).aestronglyMeasurable)
     (fun m => by
       exact ⟨f.seminorm ℝ 0 m, fun y t => by
-        have := schwartz_slice_y_le_seminorm d f t 0 m y
+        have := zD d f t 0 m y
         have h_slice :
             (fun y' : EuclideanSpace ℝ (Fin (d + 1)) =>
-              f (euclideanSnoc (d + 1) y' t)) = ⇑(schwartz_slice_y d f t) := by
+              f (qC            (d + 1) y' t)) = ⇑(schwartz_slice_y d f t) := by
           ext y'
           simp [schwartz_slice_y]
         rw [h_slice]
@@ -3946,72 +3946,72 @@ private lemma contDiff_parametric_hermiteCoeff (d : ℕ)
 private lemma schwartz_partial_hermiteCoeff_smooth (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (n : ℕ) :
-    ContDiff ℝ ∞ (fun y => hermiteCoeff1D n (schwartz_slice d f y)) :=
-  (contDiff_parametric_hermiteCoeff d f n).1
+    ContDiff ℝ ∞ (fun y => qD n (schwartz_slice d f y)) :=
+  (qw d f n).1
 private lemma schwartz_partial_hermiteCoeff_decay (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (n : ℕ) (k m : ℕ) :
     ∃ C : ℝ, ∀ y : EuclideanSpace ℝ (Fin (d + 1)),
       ‖y‖ ^ k * ‖iteratedFDeriv ℝ m
-        (fun y' => hermiteCoeff1D n (schwartz_slice d f y')) y‖ ≤ C := by
-  exact ⟨f.seminorm ℝ k m * ∫ t, ‖hermiteFunction n t‖, fun y => by
-    obtain ⟨_, h_comm⟩ := contDiff_parametric_hermiteCoeff d f n
+        (fun y' => qD             n (schwartz_slice d f y')) y‖ ≤ C := by
+  exact ⟨f.seminorm ℝ k m * ∫ t, ‖qA              n t‖, fun y => by
+    obtain ⟨_, h_comm⟩ := qw d f n
     change ‖y‖ ^ k * ‖iteratedFDeriv ℝ m
-      (fun y' => ∫ t, f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y‖ ≤ _
+      (fun y' => ∫ t, f (qC (d + 1) y' t) * qA n t) y‖ ≤ _
     rw [h_comm]
     have h_factor : ∀ t, iteratedFDeriv ℝ m
-        (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y =
-        hermiteFunction n t • iteratedFDeriv ℝ m (schwartz_slice_y d f t) y := by
+        (fun y' => f (qC (d + 1) y' t) * qA n t) y =
+        qA              n t • iteratedFDeriv ℝ m (schwartz_slice_y d f t) y := by
       intro t
-      have h_eq : (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) =
-          (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') := by
+      have h_eq : (fun y' => f (qC (d + 1) y' t) * qA n t) =
+          (fun y' => qA              n t • (schwartz_slice_y d f t) y') := by
         ext y'; simp [schwartz_slice_y, compCLMOfAntilipschitz_apply, smul_eq_mul, mul_comm]
       rw [h_eq]
       exact iteratedFDeriv_const_smul_apply'
         (((schwartz_slice_y d f t).smooth'.of_le
           (WithTop.coe_le_coe.mpr le_top)).contDiffAt)
     simp_rw [h_factor]
-    calc ‖y‖ ^ k * ‖∫ t, hermiteFunction n t •
+    calc ‖y‖ ^ k * ‖∫ t, qA n t •
           iteratedFDeriv ℝ m (↑(schwartz_slice_y d f t)) y‖
-        ≤ ‖y‖ ^ k * ∫ t, ‖hermiteFunction n t •
+        ≤ ‖y‖ ^ k * ∫ t, ‖qA n t •
           iteratedFDeriv ℝ m (↑(schwartz_slice_y d f t)) y‖ := by
           gcongr; exact norm_integral_le_integral_norm _
-      _ = ‖y‖ ^ k * ∫ t, ‖hermiteFunction n t‖ *
+      _ = ‖y‖ ^ k * ∫ t, ‖qA n t‖ *
           ‖iteratedFDeriv ℝ m (↑(schwartz_slice_y d f t)) y‖ := by
           simp_rw [norm_smul]
-      _ = ∫ t, ‖hermiteFunction n t‖ *
+      _ = ∫ t, ‖qA n t‖ *
           (‖y‖ ^ k * ‖iteratedFDeriv ℝ m (↑(schwartz_slice_y d f t)) y‖) := by
           rw [← integral_const_mul]; congr 1; ext t; ring
-      _ ≤ ∫ t, ‖hermiteFunction n t‖ * (f.seminorm ℝ k m) := by
+      _ ≤ ∫ t, ‖qA              n t‖ * (f.seminorm ℝ k m) := by
           apply integral_mono_of_nonneg
           · exact Filter.Eventually.of_forall (fun t => mul_nonneg (norm_nonneg _)
               (mul_nonneg (pow_nonneg (norm_nonneg _) _) (norm_nonneg _)))
-          · exact (hermiteCoeff_bound_integrable n (f.seminorm ℝ k m)).congr
+          · exact (zj n (f.seminorm ℝ k m)).congr
               (Filter.Eventually.of_forall (fun t => by ring))
           · exact Filter.Eventually.of_forall (fun t =>
               mul_le_mul_of_nonneg_left
-                (schwartz_slice_y_le_seminorm d f t k m y) (norm_nonneg _))
-      _ = f.seminorm ℝ k m * ∫ t, ‖hermiteFunction n t‖ := by
+                (zD d f t k m y) (norm_nonneg _))
+      _ = f.seminorm ℝ k m * ∫ t, ‖qA              n t‖ := by
           rw [← integral_const_mul]; congr 1; ext t; ring⟩
 noncomputable def schwartz_partial_hermiteCoeff (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (n : ℕ) :
     SchwartzMap (EuclideanSpace ℝ (Fin (d + 1))) ℝ where
-  toFun y := hermiteCoeff1D n (schwartz_slice d f y)
+  toFun y := qD n (schwartz_slice d f y)
   smooth' := schwartz_partial_hermiteCoeff_smooth d f n
   decay' := schwartz_partial_hermiteCoeff_decay d f n
-lemma schwartz_partial_hermiteCoeff_eq_1D (d : ℕ)
+lemma zG (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (n : ℕ) (y : EuclideanSpace ℝ (Fin (d + 1))) :
     schwartz_partial_hermiteCoeff d f n y =
-      hermiteCoeff1D n (schwartz_slice d f y) := rfl
+      qD n (schwartz_slice d f y) := rfl
 lemma schwartz_slice_eq (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    schwartz_slice d f y t = f (euclideanSnoc (d + 1) y t) := rfl
+    schwartz_slice d f y t = f (qC (d + 1) y t) := rfl
 lemma integral_euclidean_snoc (d : ℕ) (g : EuclideanSpace ℝ (Fin (d + 2)) → ℝ)
     (hg : Integrable g) :
-    ∫ x, g x = ∫ y : EuclideanSpace ℝ (Fin (d + 1)), ∫ t : ℝ, g (euclideanSnoc (d + 1) y t) := by
+    ∫ x, g x = ∫ y : EuclideanSpace ℝ (Fin (d + 1)), ∫ t : ℝ, g (qC            (d + 1) y t) := by
   have hv := PiLp.volume_preserving_toLp (ι := Fin (d + 2))
   rw [← hv.integral_comp' (f := MeasurableEquiv.toLp 2 _)]
   set e := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (d + 2) => ℝ) (Fin.last (d + 1))).symm
@@ -4029,40 +4029,40 @@ lemma integral_euclidean_snoc (d : ℕ) (g : EuclideanSpace ℝ (Fin (d + 2)) �
   rw [← hv'.integral_comp' (f := MeasurableEquiv.toLp 2 _)]
   congr 1; funext y'
   congr 1; funext t
-  show F (t, y') = g (euclideanSnoc (d + 1) ((MeasurableEquiv.toLp 2 _) y') t)
+  show F (t, y') = g (qC (d + 1) ((MeasurableEquiv.toLp 2 _) y') t)
   simp only [F, e, MeasurableEquiv.piFinSuccAbove_symm_apply,
     MeasurableEquiv.toLp_apply]
   congr 1
   ext i
-  simp only [euclideanSnoc, WithLp.equiv_symm_apply]
+  simp only [qC, WithLp.equiv_symm_apply]
   refine Fin.lastCases ?_ ?_ i
   · simp [Fin.snoc_last]
   · intro j; simp [Fin.snoc_castSucc]
-private lemma schwartz_slice_partial_chain_rule (d : ℕ)
+private lemma qc (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ) (l' : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1)))
     (v : Fin l' → EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    iteratedFDeriv ℝ l' (fun y' => f (euclideanSnoc (d + 1) y' t)) y v =
-      (iteratedFDeriv ℝ l' (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t))
+    iteratedFDeriv ℝ l' (fun y' => f (qC (d + 1) y' t)) y v =
+      (iteratedFDeriv ℝ l' (↑f : _ → ℝ) (qC (d + 1) y t))
         (fun i => euclideanSnoc_linearCLM d (v i)) := by
-  set c := euclideanSnoc (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
+  set c := qC (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
   set L := euclideanSnoc_linearCLM d
   set f' : EuclideanSpace ℝ (Fin (d + 2)) → ℝ := fun z => f (c + z)
   have hf'_smooth : ContDiff ℝ (↑(⊤ : ℕ∞)) f' :=
     f.smooth'.comp (contDiff_const.add contDiff_id)
-  have h_fun_eq : (fun y' => f (euclideanSnoc (d + 1) y' t)) = f' ∘ ⇑L := by
+  have h_fun_eq : (fun y' => f (qC            (d + 1) y' t)) = f' ∘ ⇑L := by
     ext y'
     simp only [Function.comp_apply, f']
     congr 1
-    exact euclideanSnoc_decomp d y' t
+    exact qY d y' t
   rw [h_fun_eq]
   rw [L.iteratedFDeriv_comp_right hf'_smooth y (WithTop.coe_le_coe.mpr le_top)]
   simp only [ContinuousMultilinearMap.compContinuousLinearMap_apply]
   congr 1
   ext u
   rw [iteratedFDeriv_comp_add_left,
-    show c + L y = euclideanSnoc (d + 1) y t from (euclideanSnoc_decomp d y t).symm]
-private lemma euclideanSnoc_Pi_single_norm_le (d : ℕ) (t : ℝ) :
+    show c + L y = qC (d + 1) y t from (qY d y t).symm]
+private lemma zW (d : ℕ) (t : ℝ) :
     ‖(EuclideanSpace.equiv (Fin (d + 2)) ℝ).symm
       (Pi.single (Fin.last (d + 1)) t)‖ ≤ ‖t‖ := by
   rw [EuclideanSpace.norm_eq]
@@ -4081,8 +4081,8 @@ private lemma euclideanSnoc_Pi_single_norm_le (d : ℕ) (t : ℝ) :
   exact le_of_eq (Real.sqrt_sq (norm_nonneg t))
 private lemma euclideanSnoc_t_contDiff (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1))) :
-    ContDiff ℝ ∞ (fun t : ℝ => euclideanSnoc (d + 1) y t) := by
-  unfold euclideanSnoc
+    ContDiff ℝ ∞ (fun t : ℝ => qC            (d + 1) y t) := by
+  unfold qC
   show ContDiff ℝ ∞ (⇑(PiLp.continuousLinearEquiv 2 ℝ
     (fun _ : Fin (d + 2) => ℝ)).symm ∘ (fun t => Fin.snoc (fun i => y.ofLp i) t))
   exact (PiLp.continuousLinearEquiv 2 ℝ (fun _ : Fin (d + 2) => ℝ)).symm.contDiff.comp
@@ -4095,15 +4095,15 @@ noncomputable def schwartz_slice_partial (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1)))
     (v : Fin l' → EuclideanSpace ℝ (Fin (d + 1))) :
     SchwartzMap ℝ ℝ where
-  toFun t := iteratedFDeriv ℝ l' (fun y' => f (euclideanSnoc (d + 1) y' t)) y v
+  toFun t := iteratedFDeriv ℝ l' (fun y' => f (qC (d + 1) y' t)) y v
   smooth' := by
     set w := fun i => euclideanSnoc_linearCLM d (v i)
     set G : EuclideanSpace ℝ (Fin (d + 2)) → ℝ := fun z =>
       (iteratedFDeriv ℝ l' (↑f : _ → ℝ) z) w
     have h_eq : (fun t => iteratedFDeriv ℝ l' (fun y' =>
-        f (euclideanSnoc (d + 1) y' t)) y v) =
-        fun t => G (euclideanSnoc (d + 1) y t) := by
-      ext t; exact schwartz_slice_partial_chain_rule d f l' y v t
+        f (qC (d + 1) y' t)) y v) =
+        fun t => G (qC            (d + 1) y t) := by
+      ext t; exact qc d f l' y v t
     rw [h_eq]
     exact ((ContinuousMultilinearMap.apply ℝ _ ℝ w).contDiff.comp
       (f.smooth'.iteratedFDeriv_right (le_infty_add l'))).comp
@@ -4118,21 +4118,21 @@ noncomputable def schwartz_slice_partial (d : ℕ)
       (fun _ : Fin l' => EuclideanSpace ℝ (Fin (d + 2))) ℝ w‖
     refine ⟨C_w * f.seminorm ℝ k (b + l'), fun t => ?_⟩
     have h_val : iteratedFDeriv ℝ l' (fun y' =>
-        f (euclideanSnoc (d + 1) y' t)) y v = G (euclideanSnoc (d + 1) y t) :=
-      schwartz_slice_partial_chain_rule d f l' y v t
+        f (qC (d + 1) y' t)) y v = G (qC (d + 1) y t) :=
+      qc d f l' y v t
     have h_fun_eq : (fun t => iteratedFDeriv ℝ l' (fun y' =>
-        f (euclideanSnoc (d + 1) y' t)) y v) =
-        fun t => G (euclideanSnoc (d + 1) y t) := by
-      ext s; exact schwartz_slice_partial_chain_rule d f l' y v s
+        f (qC (d + 1) y' t)) y v) =
+        fun t => G (qC            (d + 1) y t) := by
+      ext s; exact qc d f l' y v s
     rw [h_fun_eq]
     set L_t : ℝ →L[ℝ] EuclideanSpace ℝ (Fin (d + 2)) :=
       (EuclideanSpace.equiv (Fin (d + 2)) ℝ).symm.toContinuousLinearMap.comp
         (ContinuousLinearMap.single (R := ℝ) (φ := fun (_ : Fin (d + 2)) => ℝ)
           (Fin.last (d + 1)))
-    set c₀ := euclideanSnoc (d + 1) y 0
-    have h_snoc_eq : (fun t => euclideanSnoc (d + 1) y t) = (fun t => c₀ + L_t t) := by
+    set c₀ := qC (d + 1) y 0
+    have h_snoc_eq : (fun t => qC            (d + 1) y t) = (fun t => c₀ + L_t t) := by
       funext s
-      simp only [c₀, L_t, euclideanSnoc, ContinuousLinearMap.comp_apply,
+      simp only [c₀, L_t, qC, ContinuousLinearMap.comp_apply,
         ContinuousLinearMap.single_apply, ContinuousLinearEquiv.coe_coe]
       show (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) s) =
         (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) 0) +
@@ -4148,16 +4148,16 @@ noncomputable def schwartz_slice_partial (d : ℕ)
     have h_Lt_norm : ‖L_t‖ ≤ 1 := by
       apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
       intro s; rw [one_mul]
-      exact euclideanSnoc_Pi_single_norm_le d s
+      exact zW d s
     have h_G_smooth : ContDiff ℝ ∞ G :=
       (ContinuousMultilinearMap.apply ℝ _ ℝ w).contDiff.comp
         (f.smooth'.iteratedFDeriv_right (le_infty_add l'))
     set G' := fun z => G (c₀ + z)
     have hG'_smooth : ContDiff ℝ ∞ G' := h_G_smooth.comp (contDiff_const.add contDiff_id)
-    have h_fun_eq2 : (fun t => G (euclideanSnoc (d + 1) y t)) = G' ∘ ⇑L_t := by
+    have h_fun_eq2 : (fun t => G (qC            (d + 1) y t)) = G' ∘ ⇑L_t := by
       funext s; exact congr_arg G (congr_fun h_snoc_eq s)
-    have h_deriv_bound : ‖iteratedFDeriv ℝ b (fun t => G (euclideanSnoc (d + 1) y t)) t‖ ≤
-        ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ := by
+    have h_deriv_bound : ‖iteratedFDeriv ℝ b (fun t => G (qC (d + 1) y t)) t‖ ≤
+        ‖iteratedFDeriv ℝ b G (qC            (d + 1) y t)‖ := by
       rw [h_fun_eq2,
           L_t.iteratedFDeriv_comp_right hG'_smooth t (WithTop.coe_le_coe.mpr le_top)]
       calc ‖(iteratedFDeriv ℝ b G' (L_t t)).compContinuousLinearMap fun _ => L_t‖
@@ -4169,39 +4169,39 @@ noncomputable def schwartz_slice_partial (d : ℕ)
               _ = 1 := by simp
         _ = ‖iteratedFDeriv ℝ b G (c₀ + L_t t)‖ := by
             rw [mul_one]; congr 1; exact iteratedFDeriv_comp_add_left b c₀ (L_t t)
-        _ = ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ := by
-            rw [show c₀ + L_t t = euclideanSnoc (d + 1) y t from
+        _ = ‖iteratedFDeriv ℝ b G (qC            (d + 1) y t)‖ := by
+            rw [show c₀ + L_t t = qC (d + 1) y t from
               (congr_fun h_snoc_eq t).symm]
     set L_apply := ContinuousMultilinearMap.apply ℝ
       (fun _ : Fin l' => EuclideanSpace ℝ (Fin (d + 2))) ℝ w
     have hf_smooth_l' : ContDiff ℝ ∞ (iteratedFDeriv ℝ l' (↑f : _ → ℝ)) :=
       f.smooth'.iteratedFDeriv_right (le_infty_add l')
-    have h_G_bound : ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ ≤
-        C_w * ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖ := by
-      calc ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖
+    have h_G_bound : ‖iteratedFDeriv ℝ b G (qC (d + 1) y t)‖ ≤
+        C_w * ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖ := by
+      calc ‖iteratedFDeriv ℝ b G (qC (d + 1) y t)‖
           = ‖L_apply.compContinuousMultilinearMap
               (iteratedFDeriv ℝ b (iteratedFDeriv ℝ l' (↑f : _ → ℝ))
-                (euclideanSnoc (d + 1) y t))‖ := by
+                (qC            (d + 1) y t))‖ := by
             rw [show G = ⇑L_apply ∘ (iteratedFDeriv ℝ l' (↑f : _ → ℝ)) from rfl,
                 L_apply.iteratedFDeriv_comp_left
                   hf_smooth_l'.contDiffAt (nat_le_infty b)]
         _ ≤ ‖L_apply‖ *
             ‖iteratedFDeriv ℝ b (iteratedFDeriv ℝ l' (↑f : _ → ℝ))
-              (euclideanSnoc (d + 1) y t)‖ :=
+              (qC (d + 1) y t)‖ :=
             L_apply.norm_compContinuousMultilinearMap_le _
-        _ = _ := by rw [norm_iteratedFDeriv_iteratedFDeriv]
-    calc ‖t‖ ^ k * ‖iteratedFDeriv ℝ b (fun t => G (euclideanSnoc (d + 1) y t)) t‖
-        ≤ ‖t‖ ^ k * ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ :=
+        _ = _ := by rw [zJ]
+    calc ‖t‖ ^ k * ‖iteratedFDeriv ℝ b (fun t => G (qC (d + 1) y t)) t‖
+        ≤ ‖t‖ ^ k * ‖iteratedFDeriv ℝ b G (qC (d + 1) y t)‖ :=
           mul_le_mul_of_nonneg_left h_deriv_bound (pow_nonneg (norm_nonneg _) _)
       _ ≤ ‖t‖ ^ k * (C_w * ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ)
-            (euclideanSnoc (d + 1) y t)‖) :=
+            (qC (d + 1) y t)‖) :=
           mul_le_mul_of_nonneg_left h_G_bound (pow_nonneg (norm_nonneg _) _)
       _ = C_w * (‖t‖ ^ k *
-            ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖) := by
+            ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖) := by
           ring
-      _ ≤ C_w * (‖euclideanSnoc (d + 1) y t‖ ^ k *
-            ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖) := by
-          gcongr; exact euclideanSnoc_norm_ge_right d y t
+      _ ≤ C_w * (‖qC (d + 1) y t‖ ^ k *
+            ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖) := by
+          gcongr; exact zu d y t
       _ ≤ C_w * f.seminorm ℝ k (b + l') := by
           gcongr; exact SchwartzMap.le_seminorm ℝ k (b + l') f _
 lemma schwartz_partial_hermiteCoeff_iteratedFDeriv (d : ℕ)
@@ -4209,87 +4209,87 @@ lemma schwartz_partial_hermiteCoeff_iteratedFDeriv (d : ℕ)
     (y : EuclideanSpace ℝ (Fin (d + 1)))
     (v : Fin l' → EuclideanSpace ℝ (Fin (d + 1))) :
     iteratedFDeriv ℝ l' (schwartz_partial_hermiteCoeff d f n) y v =
-      hermiteCoeff1D n (schwartz_slice_partial d f l' y v) := by
-  obtain ⟨_, h_comm⟩ := contDiff_parametric_hermiteCoeff d f n
+      qD             n (schwartz_slice_partial d f l' y v) := by
+  obtain ⟨_, h_comm⟩ := qw d f n
   change (iteratedFDeriv ℝ l' (fun y' =>
-    ∫ t, f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y) v = _
+    ∫ t, f (qC (d + 1) y' t) * qA n t) y) v = _
   rw [h_comm]
   have h_factor_v : ∀ t, (iteratedFDeriv ℝ l'
-      (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y) v =
-      schwartz_slice_partial d f l' y v t * hermiteFunction n t := by
+      (fun y' => f (qC (d + 1) y' t) * qA n t) y) v =
+      schwartz_slice_partial d f l' y v t * qA              n t := by
     intro t
-    have h_eq : (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) =
-        (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') := by
+    have h_eq : (fun y' => f (qC (d + 1) y' t) * qA n t) =
+        (fun y' => qA              n t • (schwartz_slice_y d f t) y') := by
       ext y'; simp [schwartz_slice_y, compCLMOfAntilipschitz_apply, smul_eq_mul, mul_comm]
     rw [h_eq]
     have h_smul : iteratedFDeriv ℝ l'
-        (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') y =
-        hermiteFunction n t • iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y :=
+        (fun y' => qA n t • (schwartz_slice_y d f t) y') y =
+        qA n t • iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y :=
       iteratedFDeriv_const_smul_apply'
         (((schwartz_slice_y d f t).smooth'.of_le
           (WithTop.coe_le_coe.mpr le_top)).contDiffAt)
     rw [h_smul, _root_.smul_apply, smul_eq_mul, mul_comm]
     rfl
   have h_int : Integrable (fun t => iteratedFDeriv ℝ l'
-      (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y) := by
-    apply (hermiteCoeff_bound_integrable n (f.seminorm ℝ 0 l')).mono'
+      (fun y' => f (qC            (d + 1) y' t) * qA              n t) y) := by
+    apply (zj n (f.seminorm ℝ 0 l')).mono'
     ·
       apply Continuous.aestronglyMeasurable
       set L := euclideanSnoc_linearCLM d
       have h_chain : ∀ t, iteratedFDeriv ℝ l'
-            (fun y' => (↑f : _ → ℝ) (euclideanSnoc (d + 1) y' t)) y =
-          (iteratedFDeriv ℝ l' (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)).compContinuousLinearMap
+            (fun y' => (↑f : _ → ℝ) (qC (d + 1) y' t)) y =
+          (iteratedFDeriv ℝ l' (↑f : _ → ℝ) (qC (d + 1) y t)).compContinuousLinearMap
             (fun _ => L) := by
         intro t
-        set c := euclideanSnoc (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
+        set c := qC (d + 1) (0 : EuclideanSpace ℝ (Fin (d + 1))) t
         have hf' : ContDiff ℝ (↑(⊤ : ℕ∞)) ((↑f : _ → ℝ) ∘ (c + ·)) :=
           f.smooth'.comp (contDiff_const.add contDiff_id)
-        have h_eq : (fun y' => (↑f : _ → ℝ) (euclideanSnoc (d + 1) y' t)) =
+        have h_eq : (fun y' => (↑f : _ → ℝ) (qC (d + 1) y' t)) =
             ((↑f : _ → ℝ) ∘ (c + ·)) ∘ ⇑L := by
           ext y'; simp only [Function.comp_apply]; congr 1
-          exact euclideanSnoc_decomp d y' t
+          exact qY d y' t
         rw [h_eq, L.iteratedFDeriv_comp_right hf' y (WithTop.coe_le_coe.mpr le_top)]
         congr 1
         change iteratedFDeriv ℝ l' (fun z => (↑f : _ → ℝ) (c + z)) (L y) =
-          iteratedFDeriv ℝ l' (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)
+          iteratedFDeriv ℝ l' (↑f : _ → ℝ) (qC (d + 1) y t)
         rw [iteratedFDeriv_comp_add_left]; congr 1
-        exact (euclideanSnoc_decomp d y t).symm
+        exact (qY d y t).symm
       have h_fn_eq : (fun t => iteratedFDeriv ℝ l'
-            (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) y) =
-          (fun t => hermiteFunction n t •
+            (fun y' => f (qC (d + 1) y' t) * qA n t) y) =
+          (fun t => qA n t •
             (iteratedFDeriv ℝ l' (↑f : _ → ℝ)
-              (euclideanSnoc (d + 1) y t)).compContinuousLinearMap
+              (qC (d + 1) y t)).compContinuousLinearMap
               (fun _ => L)) := by
         ext t
-        have h_mul : (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) =
-            (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') := by
+        have h_mul : (fun y' => f (qC (d + 1) y' t) * qA n t) =
+            (fun y' => qA              n t • (schwartz_slice_y d f t) y') := by
           ext y'; simp [schwartz_slice_y, compCLMOfAntilipschitz_apply, smul_eq_mul, mul_comm]
         rw [h_mul]
         have h_smul : iteratedFDeriv ℝ l'
-            (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') y =
-            hermiteFunction n t • iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y :=
+            (fun y' => qA n t • (schwartz_slice_y d f t) y') y =
+            qA n t • iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y :=
           iteratedFDeriv_const_smul_apply'
             (((schwartz_slice_y d f t).smooth'.of_le
               (WithTop.coe_le_coe.mpr le_top)).contDiffAt)
         rw [h_smul]
         have h_inner : iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y =
             (iteratedFDeriv ℝ l' (↑f : _ → ℝ)
-              (euclideanSnoc (d + 1) y t)).compContinuousLinearMap (fun _ => L) := by
+              (qC            (d + 1) y t)).compContinuousLinearMap (fun _ => L) := by
           have h_sw : (↑(schwartz_slice_y d f t) : _ → ℝ) =
-              fun y' => (↑f : _ → ℝ) (euclideanSnoc (d + 1) y' t) := by
+              fun y' => (↑f : _ → ℝ) (qC            (d + 1) y' t) := by
             ext y'; simp [schwartz_slice_y, compCLMOfAntilipschitz_apply]
           rw [h_sw]; exact h_chain t
         rw [h_inner]
       rw [h_fn_eq]
-      have h_snoc_cont : Continuous (fun t : ℝ => euclideanSnoc (d + 1) y t) := by
+      have h_snoc_cont : Continuous (fun t : ℝ => qC            (d + 1) y t) := by
         set L_t : ℝ →L[ℝ] EuclideanSpace ℝ (Fin (d + 2)) :=
           (EuclideanSpace.equiv (Fin (d + 2)) ℝ).symm.toContinuousLinearMap.comp
             (ContinuousLinearMap.single (R := ℝ) (φ := fun (_ : Fin (d + 2)) => ℝ)
               (Fin.last (d + 1)))
-        have h_decomp : (fun t => euclideanSnoc (d + 1) y t) =
-            (fun t => euclideanSnoc (d + 1) y 0 + L_t t) := by
+        have h_decomp : (fun t => qC (d + 1) y t) =
+            (fun t => qC            (d + 1) y 0 + L_t t) := by
           funext t
-          simp only [L_t, euclideanSnoc, ContinuousLinearMap.comp_apply,
+          simp only [L_t, qC, ContinuousLinearMap.comp_apply,
             ContinuousLinearMap.single_apply, ContinuousLinearEquiv.coe_coe]
           show (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) t) =
             (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) 0) +
@@ -4302,26 +4302,26 @@ lemma schwartz_partial_hermiteCoeff_iteratedFDeriv (d : ℕ)
             · intro j; simp [Fin.snoc_castSucc]
           rw [this t]; simp [EuclideanSpace.equiv]
         rw [h_decomp]; exact continuous_const.add L_t.continuous
-      exact Continuous.smul (hermiteFunction_contDiff n 0).continuous
+      exact Continuous.smul (qH n 0).continuous
         ((ContinuousMultilinearMap.compContinuousLinearMapL (fun _ => L)).continuous.comp
           ((f.smooth'.of_le (WithTop.coe_le_coe.mpr le_top)).continuous_iteratedFDeriv'.comp
             h_snoc_cont))
     · exact Filter.Eventually.of_forall (fun t => by
-        have h_eq' : (fun y' => f (euclideanSnoc (d + 1) y' t) * hermiteFunction n t) =
-            (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') := by
+        have h_eq' : (fun y' => f (qC (d + 1) y' t) * qA n t) =
+            (fun y' => qA              n t • (schwartz_slice_y d f t) y') := by
           ext y'; simp [schwartz_slice_y, compCLMOfAntilipschitz_apply, smul_eq_mul, mul_comm]
         rw [h_eq']
         have h_smul' : iteratedFDeriv ℝ l'
-            (fun y' => hermiteFunction n t • (schwartz_slice_y d f t) y') y =
-            hermiteFunction n t • iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y :=
+            (fun y' => qA n t • (schwartz_slice_y d f t) y') y =
+            qA n t • iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y :=
           iteratedFDeriv_const_smul_apply'
             (((schwartz_slice_y d f t).smooth'.of_le
               (WithTop.coe_le_coe.mpr le_top)).contDiffAt)
         rw [h_smul', norm_smul]
-        calc ‖hermiteFunction n t‖ * ‖iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y‖
-            ≤ ‖hermiteFunction n t‖ * f.seminorm ℝ 0 l' := by
-              gcongr; simpa using schwartz_slice_y_le_seminorm d f t 0 l' y
-          _ = f.seminorm ℝ 0 l' * ‖hermiteFunction n t‖ := mul_comm _ _)
+        calc ‖qA n t‖ * ‖iteratedFDeriv ℝ l' (↑(schwartz_slice_y d f t)) y‖
+            ≤ ‖qA              n t‖ * f.seminorm ℝ 0 l' := by
+              gcongr; simpa using zD d f t 0 l' y
+          _ = f.seminorm ℝ 0 l' * ‖qA n t‖ := mul_comm _ _)
   rw [ContinuousMultilinearMap.integral_apply h_int v]
   congr 1; ext t
   exact h_factor_v t
@@ -4344,10 +4344,10 @@ private lemma schwartz_slice_partial_pointwise_bound (d : ℕ)
     (EuclideanSpace.equiv (Fin (d + 2)) ℝ).symm.toContinuousLinearMap.comp
       (ContinuousLinearMap.single (R := ℝ) (φ := fun (_ : Fin (d + 2)) => ℝ)
         (Fin.last (d + 1)))
-  set c₀ := euclideanSnoc (d + 1) y 0
-  have h_snoc_eq : (fun t => euclideanSnoc (d + 1) y t) = (fun t => c₀ + L_t t) := by
+  set c₀ := qC (d + 1) y 0
+  have h_snoc_eq : (fun t => qC            (d + 1) y t) = (fun t => c₀ + L_t t) := by
     funext t
-    simp only [c₀, L_t, euclideanSnoc, ContinuousLinearMap.comp_apply,
+    simp only [c₀, L_t, qC, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.single_apply, ContinuousLinearEquiv.coe_coe]
     show (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) t) =
       (WithLp.equiv 2 _).symm (Fin.snoc (fun i => y.ofLp i) 0) +
@@ -4363,7 +4363,7 @@ private lemma schwartz_slice_partial_pointwise_bound (d : ℕ)
   have h_Lt_norm : ‖L_t‖ ≤ 1 := by
     apply ContinuousLinearMap.opNorm_le_bound _ zero_le_one
     intro t; rw [one_mul]
-    exact euclideanSnoc_Pi_single_norm_le d t
+    exact zW d t
   have h_G_smooth : ContDiff ℝ ∞ G :=
     (ContinuousMultilinearMap.apply ℝ _ ℝ w).contDiff.comp
       (f.smooth'.iteratedFDeriv_right (le_infty_add l'))
@@ -4372,10 +4372,10 @@ private lemma schwartz_slice_partial_pointwise_bound (d : ℕ)
   have h_fun_eq : (↑g : ℝ → ℝ) = G' ∘ ⇑L_t := by
     ext s
     show g s = G (c₀ + L_t s)
-    rw [show c₀ + L_t s = euclideanSnoc (d + 1) y s from (congr_fun h_snoc_eq s).symm]
-    exact schwartz_slice_partial_chain_rule d f l' y v s
+    rw [show c₀ + L_t s = qC (d + 1) y s from (congr_fun h_snoc_eq s).symm]
+    exact qc d f l' y v s
   have h_deriv : ‖iteratedFDeriv ℝ b (↑g) t‖ ≤
-      ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ := by
+      ‖iteratedFDeriv ℝ b G (qC            (d + 1) y t)‖ := by
     rw [h_fun_eq,
         L_t.iteratedFDeriv_comp_right hG'_smooth t (WithTop.coe_le_coe.mpr le_top)]
     calc ‖(iteratedFDeriv ℝ b G' (L_t t)).compContinuousLinearMap fun _ => L_t‖
@@ -4387,46 +4387,46 @@ private lemma schwartz_slice_partial_pointwise_bound (d : ℕ)
             _ = 1 := by simp
       _ = ‖iteratedFDeriv ℝ b G (c₀ + L_t t)‖ := by
           rw [mul_one]; congr 1; exact iteratedFDeriv_comp_add_left b c₀ (L_t t)
-      _ = ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ := by
-          rw [show c₀ + L_t t = euclideanSnoc (d + 1) y t from (congr_fun h_snoc_eq t).symm]
-  have h_G_bound : ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖ ≤
+      _ = ‖iteratedFDeriv ℝ b G (qC            (d + 1) y t)‖ := by
+          rw [show c₀ + L_t t = qC (d + 1) y t from (congr_fun h_snoc_eq t).symm]
+  have h_G_bound : ‖iteratedFDeriv ℝ b G (qC (d + 1) y t)‖ ≤
       ‖ContinuousMultilinearMap.apply ℝ _ ℝ w‖ *
-        ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖ := by
+        ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖ := by
     set L_apply := ContinuousMultilinearMap.apply ℝ
       (fun _ : Fin l' => EuclideanSpace ℝ (Fin (d + 2))) ℝ w
     have hf_smooth_l' : ContDiff ℝ ∞ (iteratedFDeriv ℝ l' (↑f : _ → ℝ)) :=
       f.smooth'.iteratedFDeriv_right (le_infty_add l')
     have h_G_eq : G = ⇑L_apply ∘ (iteratedFDeriv ℝ l' (↑f : _ → ℝ)) := rfl
-    calc ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖
+    calc ‖iteratedFDeriv ℝ b G (qC (d + 1) y t)‖
         = ‖L_apply.compContinuousMultilinearMap
             (iteratedFDeriv ℝ b (iteratedFDeriv ℝ l' (↑f : _ → ℝ))
-              (euclideanSnoc (d + 1) y t))‖ := by
+              (qC            (d + 1) y t))‖ := by
           rw [h_G_eq, L_apply.iteratedFDeriv_comp_left
             hf_smooth_l'.contDiffAt (nat_le_infty b)]
       _ ≤ ‖L_apply‖ *
           ‖iteratedFDeriv ℝ b (iteratedFDeriv ℝ l' (↑f : _ → ℝ))
-            (euclideanSnoc (d + 1) y t)‖ :=
+            (qC (d + 1) y t)‖ :=
           L_apply.norm_compContinuousMultilinearMap_le _
-      _ = _ := by rw [norm_iteratedFDeriv_iteratedFDeriv]
+      _ = _ := by rw [zJ]
   set C_w := ‖ContinuousMultilinearMap.apply ℝ
     (fun _ : Fin l' => EuclideanSpace ℝ (Fin (d + 2))) ℝ w‖
   calc ‖y‖ ^ k * (‖t‖ ^ a * ‖iteratedFDeriv ℝ b (↑g) t‖)
-      ≤ ‖y‖ ^ k * (‖t‖ ^ a * ‖iteratedFDeriv ℝ b G (euclideanSnoc (d + 1) y t)‖) := by
+      ≤ ‖y‖ ^ k * (‖t‖ ^ a * ‖iteratedFDeriv ℝ b G (qC            (d + 1) y t)‖) := by
         gcongr
     _ ≤ ‖y‖ ^ k * (‖t‖ ^ a * (C_w *
-          ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖)) := by
+          ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖)) := by
         gcongr
     _ = C_w * (‖y‖ ^ k * ‖t‖ ^ a *
-          ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖) := by ring
-    _ ≤ C_w * (‖euclideanSnoc (d + 1) y t‖ ^ (k + a) *
-          ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (euclideanSnoc (d + 1) y t)‖) := by
+          ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖) := by ring
+    _ ≤ C_w * (‖qC (d + 1) y t‖ ^ (k + a) *
+          ‖iteratedFDeriv ℝ (b + l') (↑f : _ → ℝ) (qC            (d + 1) y t)‖) := by
         gcongr
         calc ‖y‖ ^ k * ‖t‖ ^ a
-            ≤ ‖euclideanSnoc (d + 1) y t‖ ^ k * ‖euclideanSnoc (d + 1) y t‖ ^ a := by
+            ≤ ‖qC            (d + 1) y t‖ ^ k * ‖qC            (d + 1) y t‖ ^ a := by
               gcongr
               · exact euclideanSnoc_norm_ge_left d y t
-              · exact euclideanSnoc_norm_ge_right d y t
-          _ = ‖euclideanSnoc (d + 1) y t‖ ^ (k + a) := (pow_add _ k a).symm
+              · exact zu d y t
+          _ = ‖qC (d + 1) y t‖ ^ (k + a) := (pow_add _ k a).symm
     _ ≤ C_w * f.seminorm ℝ (k + a) (b + l') := by
         gcongr; exact SchwartzMap.le_seminorm ℝ (k + a) (b + l') f _
 lemma schwartz_slice_partial_seminorm_bound (d : ℕ) (k' l' a b : ℕ) :
@@ -4458,7 +4458,7 @@ lemma schwartz_slice_partial_seminorm_bound (d : ℕ) (k' l' a b : ℕ) :
           intro i _
           calc ‖w i‖ = ‖L (v i)‖ := rfl
             _ ≤ ‖L‖ * ‖v i‖ := ContinuousLinearMap.le_opNorm L (v i)
-            _ ≤ 1 * ‖v i‖ := by gcongr; exact euclideanSnoc_linearCLM_norm_le d
+            _ ≤ 1 * ‖v i‖ := by gcongr; exact zV d
             _ = ‖v i‖ := one_mul _
   by_cases hy : ‖y‖ ^ k' = 0
   · simp only [hy, zero_mul]
@@ -4517,16 +4517,16 @@ lemma euclideanFin1MeasEquiv_apply (x : EuclideanSpace ℝ (Fin 1)) :
     euclideanFin1MeasEquiv x = x 0 := by
   simp [euclideanFin1MeasEquiv, MeasurableEquiv.funUnique, MeasurableEquiv.toLp, WithLp.equiv]
 theorem hermiteCoeff1D_basis_kronecker (n m : ℕ) :
-    hermiteCoeff1D n (schwartzHermiteBasis1D m) = if n = m then 1 else 0 := by
-  show ∫ x, schwartzHermiteBasis1D m x * hermiteFunction n x = _
-  simp_rw [schwartzHermiteBasis1D_apply]
-  convert hermiteFunction_orthonormal m n using 1
+    qD             n (qB                     m) = if n = m then 1 else 0 := by
+  show ∫ x, qB m x * qA n x = _
+  simp_rw [qK]
+  convert qR m n using 1
   exact ite_congr (propext eq_comm) (fun _ => rfl) (fun _ => rfl)
 private theorem hermiteCoeff_rapid_decay (f : SchwartzMap ℝ ℝ) (k : ℕ) :
-    Summable (fun m => |hermiteCoeff1D m f| * (1 + (m : ℝ)) ^ k) := by
-  obtain ⟨C, q, hC, hbound⟩ := hermiteCoeff1D_decay ((k : ℝ) + 2)
+    Summable (fun m => |qD             m f| * (1 + (m : ℝ)) ^ k) := by
+  obtain ⟨C, q, hC, hbound⟩ := qb ((k : ℝ) + 2)
   set S := (Finset.Iic q).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) f
-  have h_le : ∀ m : ℕ, |hermiteCoeff1D m f| * (1 + (m : ℝ)) ^ k ≤
+  have h_le : ∀ m : ℕ, |qD m f| * (1 + (m : ℝ)) ^ k ≤
       C * S * (1 + (m : ℝ)) ^ ((-2) : ℝ) := by
     intro m
     have h1m : (0 : ℝ) < 1 + ↑m := by positivity
@@ -4536,10 +4536,10 @@ private theorem hermiteCoeff_rapid_decay (f : SchwartzMap ℝ ℝ) (k : ℕ) :
       rw [← rpow_natCast (1 + ↑m) k, ← rpow_add h1m]
     rw [h_split] at h_bd
     have h2_pos : (0 : ℝ) < (1 + ↑m) ^ (2 : ℝ) := rpow_pos_of_pos h1m 2
-    have hle : |hermiteCoeff1D m f| * (1 + ↑m) ^ k ≤ C * S / (1 + ↑m) ^ (2 : ℝ) := by
+    have hle : |qD             m f| * (1 + ↑m) ^ k ≤ C * S / (1 + ↑m) ^ (2 : ℝ) := by
       rw [le_div_iff₀ h2_pos]
-      calc |hermiteCoeff1D m f| * (1 + ↑m) ^ k * (1 + ↑m) ^ (2 : ℝ)
-          = |hermiteCoeff1D m f| * ((1 + ↑m) ^ (k : ℕ) * (1 + ↑m) ^ (2 : ℝ)) := by ring
+      calc |qD m f| * (1 + ↑m) ^ k * (1 + ↑m) ^ (2 : ℝ)
+          = |qD             m f| * ((1 + ↑m) ^ (k : ℕ) * (1 + ↑m) ^ (2 : ℝ)) := by ring
         _ ≤ C * S := h_bd
     rwa [div_eq_mul_inv, ← rpow_neg h1m.le] at hle
   have h_sum : Summable (fun m : ℕ => C * S * (1 + (m : ℝ)) ^ ((-2) : ℝ)) := by
@@ -4553,18 +4553,18 @@ private theorem hermiteCoeff_rapid_decay (f : SchwartzMap ℝ ℝ) (k : ℕ) :
   exact .of_nonneg_of_le (fun m => mul_nonneg (abs_nonneg _)
     (pow_nonneg (by positivity) k)) h_le h_sum
 private def toRapidDecay1DLM : SchwartzMap ℝ ℝ →ₗ[ℝ] RapidDecaySeq where
-  toFun f := ⟨fun n => hermiteCoeff1D n f, hermiteCoeff_rapid_decay f⟩
-  map_add' f g := RapidDecaySeq.ext fun n => (hermiteCoeff1D_linear n).map_add f g
+  toFun f := ⟨fun n => qD n f, hermiteCoeff_rapid_decay f⟩
+  map_add' f g := RapidDecaySeq.ext fun n => (qm n).map_add f g
   map_smul' r f := RapidDecaySeq.ext fun n => by
     simp only [RapidDecaySeq.smul_val, RingHom.id_apply]
-    exact (hermiteCoeff1D_linear n).map_smul r f
+    exact (qm n).map_smul r f
 private noncomputable def toRapidDecay1DCLM : SchwartzMap ℝ ℝ →L[ℝ] RapidDecaySeq where
   toLinearMap := toRapidDecay1DLM
   cont := by
     apply WithSeminorms.continuous_of_isBounded
       (schwartz_withSeminorms ℝ ℝ ℝ) RapidDecaySeq.rapidDecay_withSeminorms
     intro k
-    obtain ⟨C, q, hC, hbound⟩ := hermiteCoeff1D_decay ((k : ℝ) + 2)
+    obtain ⟨C, q, hC, hbound⟩ := qb ((k : ℝ) + 2)
     have h_base : Summable (fun n : ℕ => ((n : ℝ)) ^ ((-2) : ℝ)) :=
       summable_nat_rpow.mpr (by norm_num)
     have h_shifted := h_base.comp_injective
@@ -4575,7 +4575,7 @@ private noncomputable def toRapidDecay1DCLM : SchwartzMap ℝ ℝ →L[ℝ] Rapi
     refine ⟨Finset.Iic q, ⟨C * L, by positivity⟩, fun f => ?_⟩
     simp only [Seminorm.comp_apply]
     set S := (Finset.Iic q).sup (schwartzSeminormFamily ℝ ℝ ℝ) f
-    have h_le : ∀ n : ℕ, |hermiteCoeff1D n f| * (1 + (n : ℝ)) ^ k ≤
+    have h_le : ∀ n : ℕ, |qD n f| * (1 + (n : ℝ)) ^ k ≤
         C * S * (1 + (n : ℝ)) ^ ((-2) : ℝ) := by
       intro n
       have h1n : (0 : ℝ) < 1 + ↑n := by positivity
@@ -4585,14 +4585,14 @@ private noncomputable def toRapidDecay1DCLM : SchwartzMap ℝ ℝ →L[ℝ] Rapi
         rw [← rpow_natCast (1 + ↑n) k, ← rpow_add h1n]
       rw [h_split] at h_bd
       have h2_pos : (0 : ℝ) < (1 + ↑n) ^ (2 : ℝ) := rpow_pos_of_pos h1n 2
-      have hle : |hermiteCoeff1D n f| * (1 + ↑n) ^ k ≤ C * S / (1 + ↑n) ^ (2 : ℝ) := by
+      have hle : |qD             n f| * (1 + ↑n) ^ k ≤ C * S / (1 + ↑n) ^ (2 : ℝ) := by
         rw [le_div_iff₀ h2_pos]
-        calc |hermiteCoeff1D n f| * (1 + ↑n) ^ k * (1 + ↑n) ^ (2 : ℝ)
-            = |hermiteCoeff1D n f| * ((1 + ↑n) ^ (k : ℕ) * (1 + ↑n) ^ (2 : ℝ)) := by ring
+        calc |qD n f| * (1 + ↑n) ^ k * (1 + ↑n) ^ (2 : ℝ)
+            = |qD             n f| * ((1 + ↑n) ^ (k : ℕ) * (1 + ↑n) ^ (2 : ℝ)) := by ring
           _ ≤ C * S := h_bd
       rwa [div_eq_mul_inv, ← rpow_neg h1n.le] at hle
     have h_tsum := (hermiteCoeff_rapid_decay f k).tsum_le_tsum h_le (h_rpow_sum.const_smul (C * S))
-    calc ∑' n, |hermiteCoeff1D n f| * (1 + ↑n) ^ k
+    calc ∑' n, |qD n f| * (1 + ↑n) ^ k
         ≤ ∑' (n : ℕ), C * S * (1 + (n : ℝ)) ^ ((-2) : ℝ) := h_tsum
       _ = C * S * L := by rw [tsum_mul_left]
       _ = C * L * S := by ring
@@ -4603,168 +4603,168 @@ noncomputable instance schwartzMap_T2Space : T2Space (SchwartzMap ℝ ℝ) := by
         exact ⟨⟨0, 0⟩, fun h => hf (SchwartzMap.ext fun x =>
           norm_le_zero_iff.mp ((SchwartzMap.norm_le_seminorm ℝ f x).trans (le_of_eq h)))⟩
   exact inferInstance
-private lemma scalar_hermite_iteratedFDeriv_bound (c : ℝ) (n k : ℕ) (x : ℝ) :
-    ‖iteratedFDeriv ℝ k (fun y => c * hermiteFunction n y) x‖ ≤
-    |c| * SchwartzMap.seminorm ℝ 0 k (schwartzHermiteBasis1D n) := by
-  rw [show (fun y => c * hermiteFunction n y) =
-    (fun y => c • hermiteFunction n y) from by ext; simp [smul_eq_mul]]
-  rw [iteratedFDeriv_const_smul_apply' ((hermiteFunction_contDiff n k).contDiffAt),
+private lemma qQ (c : ℝ) (n k : ℕ) (x : ℝ) :
+    ‖iteratedFDeriv ℝ k (fun y => c * qA n y) x‖ ≤
+    |c| * SchwartzMap.seminorm ℝ 0 k (qB                     n) := by
+  rw [show (fun y => c * qA n y) =
+    (fun y => c • qA              n y) from by ext; simp [smul_eq_mul]]
+  rw [iteratedFDeriv_const_smul_apply' ((qH n k).contDiffAt),
     norm_smul, Real.norm_eq_abs]
   exact mul_le_mul_of_nonneg_left (by
-    have h := SchwartzMap.le_seminorm ℝ 0 k (schwartzHermiteBasis1D n) x
+    have h := SchwartzMap.le_seminorm ℝ 0 k (qB n) x
     simp only [pow_zero, one_mul] at h
-    rwa [show iteratedFDeriv ℝ k (⇑(schwartzHermiteBasis1D n)) x =
-      iteratedFDeriv ℝ k (hermiteFunction n) x from
-      congr_arg (iteratedFDeriv ℝ k · x) (schwartzHermiteBasis1D_coe n)] at h)
+    rwa [show iteratedFDeriv ℝ k (⇑(qB n)) x =
+      iteratedFDeriv ℝ k (qA n) x from
+      congr_arg (iteratedFDeriv ℝ k · x) (qh n)] at h)
     (abs_nonneg _)
-private lemma rapidDecay_seminorm_summable (a : RapidDecaySeq) (k l : ℕ) :
-    Summable (fun n => |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n)) := by
-  obtain ⟨C, hC, s, hbasis⟩ := schwartzHermiteBasis1D_growth k l
+private lemma qM (a : RapidDecaySeq) (k l : ℕ) :
+    Summable (fun n => |a.val n| * SchwartzMap.seminorm ℝ k l (qB                     n)) := by
+  obtain ⟨C, hC, s, hbasis⟩ := qk k l
   exact .of_nonneg_of_le
     (fun n => mul_nonneg (abs_nonneg _) (apply_nonneg _ _))
     (fun n => by
-      calc |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n)
+      calc |a.val n| * SchwartzMap.seminorm ℝ k l (qB n)
           ≤ |a.val n| * (C * (1 + ↑n) ^ s) :=
             mul_le_mul_of_nonneg_left (hbasis n) (abs_nonneg _)
         _ = C * (|a.val n| * (1 + ↑n) ^ s) := by ring)
     (Summable.mul_left C (a.rapid_decay s))
-private lemma rapidDecay_hermite_contDiff (a : RapidDecaySeq) :
-    ContDiff ℝ ∞ (fun x => ∑' n, a.val n * hermiteFunction n x) := by
+private lemma zq (a : RapidDecaySeq) :
+    ContDiff ℝ ∞ (fun x => ∑' n, a.val n * qA              n x) := by
   apply contDiff_tsum
-    (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (schwartzHermiteBasis1D n))
+    (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (qB n))
   · intro n
-    exact contDiff_infty.mpr (fun m => contDiff_const.mul (hermiteFunction_contDiff n m))
-  · intro j _; exact rapidDecay_seminorm_summable a 0 j
-  · intro j n x _; exact scalar_hermite_iteratedFDeriv_bound (a.val n) n j x
-private lemma rapidDecay_pointwise_seminorm_le (a : RapidDecaySeq) (k l : ℕ) (x : ℝ) :
-    ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (fun y => ∑' n, a.val n * hermiteFunction n y) x‖ ≤
-    ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) := by
-  have h_iFD : iteratedFDeriv ℝ l (fun y => ∑' n, a.val n * hermiteFunction n y) x =
-      ∑' n, iteratedFDeriv ℝ l (fun y => a.val n * hermiteFunction n y) x := by
+    exact contDiff_infty.mpr (fun m => contDiff_const.mul (qH n m))
+  · intro j _; exact qM a 0 j
+  · intro j n x _; exact qQ (a.val n) n j x
+private lemma zO (a : RapidDecaySeq) (k l : ℕ) (x : ℝ) :
+    ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (fun y => ∑' n, a.val n * qA n y) x‖ ≤
+    ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (qB                     n) := by
+  have h_iFD : iteratedFDeriv ℝ l (fun y => ∑' n, a.val n * qA n y) x =
+      ∑' n, iteratedFDeriv ℝ l (fun y => a.val n * qA              n y) x := by
     apply iteratedFDeriv_tsum_apply (N := ⊤)
-      (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (schwartzHermiteBasis1D n))
+      (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (qB n))
     · intro n
-      exact contDiff_infty.mpr (fun m => contDiff_const.mul (hermiteFunction_contDiff n m))
-    · intro j _; exact rapidDecay_seminorm_summable a 0 j
-    · intro j n y _; exact scalar_hermite_iteratedFDeriv_bound (a.val n) n j y
+      exact contDiff_infty.mpr (fun m => contDiff_const.mul (qH n m))
+    · intro j _; exact qM a 0 j
+    · intro j n y _; exact qQ (a.val n) n j y
     · exact le_top
   rw [h_iFD]
   have h_norm_summ : Summable (fun n =>
-      ‖iteratedFDeriv ℝ l (fun y => a.val n * hermiteFunction n y) x‖) :=
+      ‖iteratedFDeriv ℝ l (fun y => a.val n * qA n y) x‖) :=
     .of_nonneg_of_le (fun _ => norm_nonneg _)
-      (fun n => scalar_hermite_iteratedFDeriv_bound (a.val n) n l x)
-      (rapidDecay_seminorm_summable a 0 l)
+      (fun n => qQ (a.val n) n l x)
+      (qM a 0 l)
   have h_ptwise : ∀ n, ‖x‖ ^ k *
-      ‖iteratedFDeriv ℝ l (fun y => a.val n * hermiteFunction n y) x‖ ≤
-      |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) := by
+      ‖iteratedFDeriv ℝ l (fun y => a.val n * qA n y) x‖ ≤
+      |a.val n| * SchwartzMap.seminorm ℝ k l (qB                     n) := by
     intro n
-    have hfun_eq : (fun y => a.val n * hermiteFunction n y) =
-        ⇑(a.val n • schwartzHermiteBasis1D n) := by
-      ext y; simp [smul_eq_mul, schwartzHermiteBasis1D_apply]
+    have hfun_eq : (fun y => a.val n * qA n y) =
+        ⇑(a.val n • qB                     n) := by
+      ext y; simp [smul_eq_mul, qK]
     rw [hfun_eq]
-    calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (⇑(a.val n • schwartzHermiteBasis1D n)) x‖
-        ≤ SchwartzMap.seminorm ℝ k l (a.val n • schwartzHermiteBasis1D n) :=
+    calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (⇑(a.val n • qB n)) x‖
+        ≤ SchwartzMap.seminorm ℝ k l (a.val n • qB n) :=
           SchwartzMap.le_seminorm ℝ k l _ x
-      _ = |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) := by
+      _ = |a.val n| * SchwartzMap.seminorm ℝ k l (qB                     n) := by
           rw [map_smul_eq_mul, Real.norm_eq_abs]
-  calc ‖x‖ ^ k * ‖∑' n, iteratedFDeriv ℝ l (fun y => a.val n * hermiteFunction n y) x‖
-      ≤ ‖x‖ ^ k * ∑' n, ‖iteratedFDeriv ℝ l (fun y => a.val n * hermiteFunction n y) x‖ :=
+  calc ‖x‖ ^ k * ‖∑' n, iteratedFDeriv ℝ l (fun y => a.val n * qA n y) x‖
+      ≤ ‖x‖ ^ k * ∑' n, ‖iteratedFDeriv ℝ l (fun y => a.val n * qA n y) x‖ :=
         mul_le_mul_of_nonneg_left (norm_tsum_le_tsum_norm h_norm_summ)
           (pow_nonneg (norm_nonneg _) k)
-    _ = ∑' n, ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (fun y => a.val n * hermiteFunction n y) x‖ :=
+    _ = ∑' n, ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (fun y => a.val n * qA n y) x‖ :=
         tsum_mul_left.symm
-    _ ≤ ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) :=
+    _ ≤ ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (qB n) :=
         (Summable.of_nonneg_of_le
           (fun _ => mul_nonneg (pow_nonneg (norm_nonneg _) k) (norm_nonneg _))
-          h_ptwise (rapidDecay_seminorm_summable a k l)).tsum_le_tsum
-          h_ptwise (rapidDecay_seminorm_summable a k l)
+          h_ptwise (qM a k l)).tsum_le_tsum
+          h_ptwise (qM a k l)
 private lemma rapidDecay_hermite_decay (a : RapidDecaySeq) (k l : ℕ) :
     ∃ C : ℝ, ∀ x : ℝ, ‖x‖ ^ k *
-      ‖iteratedFDeriv ℝ l (fun y => ∑' n, a.val n * hermiteFunction n y) x‖ ≤ C :=
-  ⟨_, rapidDecay_pointwise_seminorm_le a k l⟩
+      ‖iteratedFDeriv ℝ l (fun y => ∑' n, a.val n * qA n y) x‖ ≤ C :=
+  ⟨_, zO a k l⟩
 private noncomputable def rapidDecay_schwartzMap (a : RapidDecaySeq) : SchwartzMap ℝ ℝ where
-  toFun := fun x => ∑' n, a.val n * hermiteFunction n x
-  smooth' := rapidDecay_hermite_contDiff a
+  toFun := fun x => ∑' n, a.val n * qA n x
+  smooth' := zq a
   decay' := rapidDecay_hermite_decay a
 private lemma rapidDecay_schwartzMap_apply (a : RapidDecaySeq) (x : ℝ) :
-    rapidDecay_schwartzMap a x = ∑' n, a.val n * hermiteFunction n x := rfl
+    rapidDecay_schwartzMap a x = ∑' n, a.val n * qA n x := rfl
 set_option maxHeartbeats 1600000 in
 private theorem rapidDecay_hermite_hasSum (a : RapidDecaySeq) :
-    HasSum (fun n => a.val n • schwartzHermiteBasis1D n) (rapidDecay_schwartzMap a) := by
+    HasSum (fun n => a.val n • qB                     n) (rapidDecay_schwartzMap a) := by
   rw [HasSum]
   show Filter.Tendsto _ Filter.atTop _
   rw [(schwartz_withSeminorms ℝ ℝ ℝ).tendsto_nhds _ (rapidDecay_schwartzMap a)]
   intro ⟨k, l⟩ ε hε
-  have h_sem := rapidDecay_seminorm_summable a k l
+  have h_sem := qM a k l
   obtain ⟨s₀, hs₀⟩ := summable_iff_vanishing_norm.mp h_sem (ε / 2) (half_pos hε)
   rw [Filter.eventually_atTop]
   refine ⟨s₀, fun s hs => ?_⟩
-  rw [show (∑ i ∈ s, a.val i • schwartzHermiteBasis1D i) - rapidDecay_schwartzMap a =
-    -(rapidDecay_schwartzMap a - ∑ i ∈ s, a.val i • schwartzHermiteBasis1D i) from by abel,
+  rw [show (∑ i ∈ s, a.val i • qB i) - rapidDecay_schwartzMap a =
+    -(rapidDecay_schwartzMap a - ∑ i ∈ s, a.val i • qB                     i) from by abel,
     map_neg_eq_map]
   calc SchwartzMap.seminorm ℝ k l
-        (rapidDecay_schwartzMap a - ∑ i ∈ s, a.val i • schwartzHermiteBasis1D i)
+        (rapidDecay_schwartzMap a - ∑ i ∈ s, a.val i • qB i)
       ≤ ε / 2 := by
         apply SchwartzMap.seminorm_le_bound ℝ k l _ (half_pos hε).le
         intro x
         set r := rapidDecay_schwartzMap a -
-          ∑ i ∈ s, a.val i • schwartzHermiteBasis1D i with hr_def
-        let g : ℕ → ℝ → ℝ := fun n y => a.val n * hermiteFunction n y
+          ∑ i ∈ s, a.val i • qB i with hr_def
+        let g : ℕ → ℝ → ℝ := fun n y => a.val n * qA n y
         have h_summ_iFD : Summable (fun n => iteratedFDeriv ℝ l (g n) x) := by
           apply Summable.of_norm_bounded
             (g := fun n => |a.val n| *
-              SchwartzMap.seminorm ℝ 0 l (schwartzHermiteBasis1D n))
-          · exact rapidDecay_seminorm_summable a 0 l
-          · intro n; exact scalar_hermite_iteratedFDeriv_bound (a.val n) n l x
+              SchwartzMap.seminorm ℝ 0 l (qB n))
+          · exact qM a 0 l
+          · intro n; exact qQ (a.val n) n l x
         have h_iFD_limit : iteratedFDeriv ℝ l
-            (fun y => ∑' n, a.val n * hermiteFunction n y) x =
+            (fun y => ∑' n, a.val n * qA n y) x =
             ∑' n, iteratedFDeriv ℝ l (g n) x := by
           apply iteratedFDeriv_tsum_apply (N := ⊤)
             (v := fun j n => |a.val n| *
-              SchwartzMap.seminorm ℝ 0 j (schwartzHermiteBasis1D n))
+              SchwartzMap.seminorm ℝ 0 j (qB n))
           · intro n
             exact contDiff_infty.mpr (fun m =>
-              contDiff_const.mul (hermiteFunction_contDiff n m))
-          · intro j _; exact rapidDecay_seminorm_summable a 0 j
-          · intro j n y _; exact scalar_hermite_iteratedFDeriv_bound (a.val n) n j y
+              contDiff_const.mul (qH n m))
+          · intro j _; exact qM a 0 j
+          · intro j n y _; exact qQ (a.val n) n j y
           · exact le_top
         have hsum_coe : ∀ y,
-            (∑ i ∈ s, a.val i • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ) y =
+            (∑ i ∈ s, a.val i • qB i : SchwartzMap ℝ ℝ) y =
             ∑ i ∈ s, g i y := by
           intro y
           have : ∀ (t : Finset ℕ),
-              (∑ i ∈ t, a.val i • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ) y =
+              (∑ i ∈ t, a.val i • qB i : SchwartzMap ℝ ℝ) y =
               ∑ i ∈ t, g i y := by
             intro t; induction t using Finset.cons_induction with
             | empty => simp
             | cons a' t' ha' ih =>
-              simp [smul_eq_mul, schwartzHermiteBasis1D_apply, g]
+              simp [smul_eq_mul, qK, g]
           exact this s
         have h_iFD_sum : iteratedFDeriv ℝ l
-            (⇑(∑ i ∈ s, a.val i • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ)) x =
+            (⇑(∑ i ∈ s, a.val i • qB i : SchwartzMap ℝ ℝ)) x =
             ∑ i ∈ s, iteratedFDeriv ℝ l (g i) x := by
-          have hcoe : ⇑(∑ i ∈ s, a.val i • schwartzHermiteBasis1D i : SchwartzMap ℝ ℝ) =
+          have hcoe : ⇑(∑ i ∈ s, a.val i • qB i : SchwartzMap ℝ ℝ) =
               fun y => ∑ i ∈ s, g i y := funext hsum_coe
           rw [hcoe]
           have h_eq := iteratedFDeriv_sum (𝕜 := ℝ) (f := g) (u := s) (i := l)
-            (fun i _ => (contDiff_const.mul (hermiteFunction_contDiff i l)).of_le le_rfl)
+            (fun i _ => (contDiff_const.mul (qH i l)).of_le le_rfl)
           exact congr_fun h_eq x |>.trans (Finset.sum_apply x s _)
         have h_iFD_r : iteratedFDeriv ℝ l (⇑r) x =
             ∑' (i : ↥(↑s : Set ℕ)ᶜ), iteratedFDeriv ℝ l (g ↑i) x := by
-          have hf_cd : ContDiff ℝ l (fun y => ∑' n, a.val n * hermiteFunction n y) :=
-            (rapidDecay_hermite_contDiff a).of_le (mod_cast le_top)
+          have hf_cd : ContDiff ℝ l (fun y => ∑' n, a.val n * qA n y) :=
+            (zq a).of_le (mod_cast le_top)
           have hg_cd : ContDiff ℝ l (fun y => ∑ i ∈ s, g i y) :=
             ContDiff.sum (fun i _ =>
-              (contDiff_const.mul (hermiteFunction_contDiff i l)).of_le le_rfl)
+              (contDiff_const.mul (qH i l)).of_le le_rfl)
           have hcoe_r : (⇑r : ℝ → ℝ) = fun y =>
-              (∑' n, a.val n * hermiteFunction n y) - ∑ i ∈ s, g i y := by
+              (∑' n, a.val n * qA              n y) - ∑ i ∈ s, g i y := by
             ext y; simp only [hr_def, sub_apply, rapidDecay_schwartzMap_apply]
-            exact congrArg ((∑' n, a.val n * hermiteFunction n y) - ·) (hsum_coe y)
+            exact congrArg ((∑' n, a.val n * qA n y) - ·) (hsum_coe y)
           rw [hcoe_r]
           set h_sum := fun y => ∑ i ∈ s, g i y with h_sum_def
           have h_neg_cd : ContDiff ℝ l (-h_sum) := hg_cd.neg
-          have h_rw : (fun y => (∑' n, a.val n * hermiteFunction n y) - h_sum y) =
-              (fun y => ∑' n, a.val n * hermiteFunction n y) + (-h_sum) := by
+          have h_rw : (fun y => (∑' n, a.val n * qA n y) - h_sum y) =
+              (fun y => ∑' n, a.val n * qA              n y) + (-h_sum) := by
             ext; simp [sub_eq_add_neg]
           rw [h_rw, iteratedFDeriv_add hf_cd h_neg_cd, Pi.add_apply,
             iteratedFDeriv_neg, Pi.neg_apply, h_iFD_limit]
@@ -4773,7 +4773,7 @@ private theorem rapidDecay_hermite_hasSum (a : RapidDecaySeq) :
             rw [h_sum_def]
             have h_eq := iteratedFDeriv_sum (𝕜 := ℝ) (f := g) (u := s) (i := l)
               (fun i _ =>
-                (contDiff_const.mul (hermiteFunction_contDiff i l)).of_le le_rfl)
+                (contDiff_const.mul (qH i l)).of_le le_rfl)
             calc iteratedFDeriv ℝ l (fun y => ∑ i ∈ s, g i y) x
                 = (∑ j ∈ s, iteratedFDeriv ℝ l (g j)) x := congr_fun h_eq x
               _ = ∑ i ∈ s, iteratedFDeriv ℝ l (g i) x := Finset.sum_apply x s _
@@ -4783,23 +4783,23 @@ private theorem rapidDecay_hermite_hasSum (a : RapidDecaySeq) :
         have h_norm_summ : Summable (fun (i : ↥(↑s : Set ℕ)ᶜ) =>
             ‖iteratedFDeriv ℝ l (g ↑i) x‖) :=
           (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
-            (fun n => scalar_hermite_iteratedFDeriv_bound (a.val n) n l x)
-            (rapidDecay_seminorm_summable a 0 l)).subtype _
+            (fun n => qQ (a.val n) n l x)
+            (qM a 0 l)).subtype _
         have h_sem_summ : Summable (fun (i : ↥(↑s : Set ℕ)ᶜ) =>
             |a.val ↑i| *
-            SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D ↑i)) :=
-          (rapidDecay_seminorm_summable a k l).subtype _
+            SchwartzMap.seminorm ℝ k l (qB ↑i)) :=
+          (qM a k l).subtype _
         have h_ptwise : ∀ (i : ↥(↑s : Set ℕ)ᶜ),
             ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (g ↑i) x‖ ≤
-            |a.val ↑i| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D ↑i) := by
+            |a.val ↑i| * SchwartzMap.seminorm ℝ k l (qB                     ↑i) := by
           intro ⟨n, _⟩
-          have hg_eq : g n = ⇑(a.val n • schwartzHermiteBasis1D n) := by
-            ext y; simp [g, smul_eq_mul, schwartzHermiteBasis1D_apply]
+          have hg_eq : g n = ⇑(a.val n • qB                     n) := by
+            ext y; simp [g, smul_eq_mul, qK]
           rw [hg_eq]
-          calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (⇑(a.val n • schwartzHermiteBasis1D n)) x‖
-              ≤ SchwartzMap.seminorm ℝ k l (a.val n • schwartzHermiteBasis1D n) :=
+          calc ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (⇑(a.val n • qB n)) x‖
+              ≤ SchwartzMap.seminorm ℝ k l (a.val n • qB n) :=
                 SchwartzMap.le_seminorm ℝ k l _ x
-            _ = |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) := by
+            _ = |a.val n| * SchwartzMap.seminorm ℝ k l (qB                     n) := by
                 rw [map_smul_eq_mul, Real.norm_eq_abs]
         rw [h_iFD_r]
         calc ‖x‖ ^ k * ‖∑' (i : ↥(↑s : Set ℕ)ᶜ), iteratedFDeriv ℝ l (g ↑i) x‖
@@ -4812,7 +4812,7 @@ private theorem rapidDecay_hermite_hasSum (a : RapidDecaySeq) :
               rw [tsum_mul_left]
           _ ≤ ∑' (i : ↥(↑s : Set ℕ)ᶜ),
                 (|a.val ↑i| *
-                  SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D ↑i)) :=
+                  SchwartzMap.seminorm ℝ k l (qB ↑i)) :=
               (h_norm_summ.mul_left _).tsum_le_tsum h_ptwise h_sem_summ
           _ ≤ ε / 2 := by
               apply h_sem_summ.tsum_le_of_sum_le
@@ -4831,43 +4831,43 @@ private theorem rapidDecay_hermite_hasSum (a : RapidDecaySeq) :
               rw [ht'_def, Finset.sum_map] at h_lt
               exact le_of_lt h_lt
     _ < ε := half_lt_self hε
-private theorem rapidDecay_hermite_summable (a : RapidDecaySeq) :
-    Summable (fun n => a.val n • schwartzHermiteBasis1D n) :=
+private theorem qr (a : RapidDecaySeq) :
+    Summable (fun n => a.val n • qB n) :=
   ⟨_, rapidDecay_hermite_hasSum a⟩
 private noncomputable def fromRapidDecay1DLM : RapidDecaySeq →ₗ[ℝ] SchwartzMap ℝ ℝ where
-  toFun := fun a => ∑' n, a.val n • schwartzHermiteBasis1D n
+  toFun := fun a => ∑' n, a.val n • qB n
   map_add' := fun a b => by
     simp only [RapidDecaySeq.add_val]
-    rw [show (fun n => (a.val n + b.val n) • schwartzHermiteBasis1D n) =
-      (fun n => a.val n • schwartzHermiteBasis1D n + b.val n • schwartzHermiteBasis1D n) from by
+    rw [show (fun n => (a.val n + b.val n) • qB n) =
+      (fun n => a.val n • qB                     n + b.val n • qB                     n) from by
       ext n; rw [add_smul]]
-    exact (rapidDecay_hermite_summable a).tsum_add (rapidDecay_hermite_summable b)
+    exact (qr a).tsum_add (qr b)
   map_smul' := fun r a => by
     simp only [RapidDecaySeq.smul_val, RingHom.id_apply]
-    rw [show (fun n => (r * a.val n) • schwartzHermiteBasis1D n) =
-      (fun n => r • (a.val n • schwartzHermiteBasis1D n)) from by
+    rw [show (fun n => (r * a.val n) • qB n) =
+      (fun n => r • (a.val n • qB                     n)) from by
       ext n; rw [mul_smul]]
-    exact (rapidDecay_hermite_summable a).tsum_const_smul r
+    exact (qr a).tsum_const_smul r
 private lemma fromRapidDecay1DLM_eq (a : RapidDecaySeq) :
     fromRapidDecay1DLM a = rapidDecay_schwartzMap a :=
   (rapidDecay_hermite_hasSum a).tsum_eq
 private lemma fromRapidDecay1DLM_seminorm_le (a : RapidDecaySeq) (k l : ℕ) :
     SchwartzMap.seminorm ℝ k l (fromRapidDecay1DLM a) ≤
-      ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) := by
+      ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (qB                     n) := by
   rw [fromRapidDecay1DLM_eq]
   exact SchwartzMap.seminorm_le_bound ℝ k l _ (tsum_nonneg fun n =>
-    mul_nonneg (abs_nonneg _) (apply_nonneg _ _)) (rapidDecay_pointwise_seminorm_le a k l)
+    mul_nonneg (abs_nonneg _) (apply_nonneg _ _)) (zO a k l)
 private lemma fromRapidDecay1DLM_bound (k l : ℕ) :
     ∃ (C : ℝ), 0 < C ∧ ∃ (s : ℕ), ∀ (a : RapidDecaySeq),
       SchwartzMap.seminorm ℝ k l (fromRapidDecay1DLM a) ≤
         C * RapidDecaySeq.rapidDecaySeminorm s a := by
-  obtain ⟨C, hC, s, hbasis⟩ := schwartzHermiteBasis1D_growth k l
+  obtain ⟨C, hC, s, hbasis⟩ := qk k l
   exact ⟨C, hC, s, fun a => by
     calc (SchwartzMap.seminorm ℝ k l) (fromRapidDecay1DLM a)
-        ≤ ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (schwartzHermiteBasis1D n) :=
+        ≤ ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (qB n) :=
           fromRapidDecay1DLM_seminorm_le a k l
       _ ≤ ∑' n, |a.val n| * (C * (1 + (n : ℝ)) ^ s) :=
-          (rapidDecay_seminorm_summable a k l).tsum_le_tsum
+          (qM a k l).tsum_le_tsum
             (fun n => mul_le_mul_of_nonneg_left (hbasis n) (abs_nonneg _))
             ((a.rapid_decay s).mul_left C |>.congr fun n => by ring)
       _ = C * ∑' n, |a.val n| * (1 + (n : ℝ)) ^ s := by
@@ -4891,15 +4891,15 @@ noncomputable def schwartzRapidDecayEquiv1D :
     toRapidDecay1DCLM
     fromRapidDecay1DCLM
     (fun f => by
-      show ∑' n, hermiteCoeff1D n f • schwartzHermiteBasis1D n = f
-      exact ((schwartz_hermite_hasSum f).unique
-        (schwartz_hermite_hasSum f).summable.hasSum).symm)
+      show ∑' n, qD n f • qB n = f
+      exact ((qq f).unique
+        (qq f).summable.hasSum).symm)
     (fun a => by
       apply RapidDecaySeq.ext; intro n
-      show hermiteCoeff1D n (∑' m, a.val m • schwartzHermiteBasis1D m) = a.val n
-      rw [show hermiteCoeff1D n (∑' m, a.val m • schwartzHermiteBasis1D m) =
-        hermiteCoeff1DCLM n (∑' m, a.val m • schwartzHermiteBasis1D m) from rfl,
-        (hermiteCoeff1DCLM n).map_tsum (rapidDecay_hermite_summable a)]
+      show qD n (∑' m, a.val m • qB m) = a.val n
+      rw [show qD n (∑' m, a.val m • qB m) =
+        hermiteCoeff1DCLM n (∑' m, a.val m • qB m) from rfl,
+        (hermiteCoeff1DCLM n).map_tsum (qr a)]
       simp only [hermiteCoeff1DCLM_apply, map_smul, smul_eq_mul,
         hermiteCoeff1D_basis_kronecker]
       simp_rw [show ∀ m, (if n = m then (1 : ℝ) else 0) = if m = n then 1 else 0 from
@@ -4907,7 +4907,7 @@ noncomputable def schwartzRapidDecayEquiv1D :
       simp [mul_ite, mul_one, mul_zero, tsum_ite_eq])
 theorem schwartzRapidDecayEquiv1D_symm_apply (a : RapidDecaySeq) (t : ℝ) :
     (schwartzRapidDecayEquiv1D.symm a) t =
-      ∑' n, a.val n * hermiteFunction n t := by
+      ∑' n, a.val n * qA              n t := by
   simp only [schwartzRapidDecayEquiv1D, ContinuousLinearEquiv.symm_equivOfInverse,
     ContinuousLinearEquiv.equivOfInverse_apply]
   show fromRapidDecay1DCLM a t = _
@@ -4915,14 +4915,14 @@ theorem schwartzRapidDecayEquiv1D_symm_apply (a : RapidDecaySeq) (t : ℝ) :
   rw [fromRapidDecay1DLM_eq]
   show rapidDecay_schwartzMap a t = _
   rfl
-abbrev MultiIndex (d : ℕ) := Fin d → ℕ
-def MultiIndex.abs {d : ℕ} (α : MultiIndex d) : ℕ :=
+abbrev qF (d : ℕ) := Fin d → ℕ
+def qF.abs {d : ℕ} (α : qF d) : ℕ :=
   ∑ i, α i
-noncomputable def multiIndexEquiv : (d : ℕ) → MultiIndex (d + 1) ≃ ℕ
+noncomputable def multiIndexEquiv : (d : ℕ) → qF (d + 1) ≃ ℕ
   | 0 => Equiv.funUnique (Fin 1) ℕ
   | (d + 1) => (Fin.succFunEquiv ℕ (d + 1)).trans
       ((Equiv.prodCongr (multiIndexEquiv d) (Equiv.refl ℕ)).trans Nat.pairEquiv)
-private lemma multiIndexEquiv_succ_apply (d : ℕ) (α : MultiIndex (d + 2)) :
+private lemma multiIndexEquiv_succ_apply (d : ℕ) (α : qF (d + 2)) :
     multiIndexEquiv (d + 1) α =
       Nat.pair (multiIndexEquiv d ((Fin.succFunEquiv ℕ (d + 1) α).1))
         ((Fin.succFunEquiv ℕ (d + 1) α).2) := by
@@ -4936,17 +4936,17 @@ private lemma multiIndexEquiv_succ_symm (d : ℕ) (n : ℕ) :
   simp only [Equiv.apply_symm_apply]
   rw [multiIndexEquiv_succ_apply]
   simp only [Equiv.apply_symm_apply, Nat.pair_unpair]
-private lemma multiIndex_abs_succ (d : ℕ) (α : MultiIndex (d + 2)) :
-    (MultiIndex.abs α : ℝ) =
-      (MultiIndex.abs ((Fin.succFunEquiv ℕ (d + 1) α).1) : ℝ) +
+private lemma multiIndex_abs_succ (d : ℕ) (α : qF (d + 2)) :
+    (qF.abs α : ℝ) =
+      (qF.abs ((Fin.succFunEquiv ℕ (d + 1) α).1) : ℝ) +
         ((Fin.succFunEquiv ℕ (d + 1) α).2 : ℝ) := by
-  simp only [MultiIndex.abs]
+  simp only [qF.abs]
   push_cast
   rw [Fin.sum_univ_castSucc (n := d + 1)]
   congr 1
 private lemma multiIndex_abs_succ_symm (d : ℕ) (n : ℕ) :
-    (MultiIndex.abs ((multiIndexEquiv (d + 1)).symm n) : ℝ) =
-      (MultiIndex.abs ((multiIndexEquiv d).symm (Nat.unpair n).1) : ℝ) +
+    (qF.abs ((multiIndexEquiv (d + 1)).symm n) : ℝ) =
+      (qF.abs ((multiIndexEquiv d).symm (Nat.unpair n).1) : ℝ) +
         ((Nat.unpair n).2 : ℝ) := by
   rw [multiIndexEquiv_succ_symm]
   have h := multiIndex_abs_succ d
@@ -4955,13 +4955,13 @@ private lemma multiIndex_abs_succ_symm (d : ℕ) (n : ℕ) :
   simp only [Equiv.apply_symm_apply] at h
   exact h
 lemma multiIndexEquiv_growth (d : ℕ) :
-    ∃ C > 0, ∃ k : ℕ, ∀ α : MultiIndex (d + 1),
-      (1 + (multiIndexEquiv d α : ℝ)) ≤ C * (1 + (MultiIndex.abs α : ℝ)) ^ k := by
+    ∃ C > 0, ∃ k : ℕ, ∀ α : qF (d + 1),
+      (1 + (multiIndexEquiv d α : ℝ)) ≤ C * (1 + (qF.abs         α : ℝ)) ^ k := by
   induction d with
   | zero =>
     refine ⟨1, one_pos, 1, fun α => ?_⟩
     simp only [multiIndexEquiv, Equiv.funUnique_apply, one_mul, pow_one]
-    suffices h : (α default : ℝ) ≤ (MultiIndex.abs α : ℝ) by linarith
+    suffices h : (α default : ℝ) ≤ (qF.abs         α : ℝ) by linarith
     gcongr
     show α default ≤ ∑ i, α i
     rw [Fin.default_eq_zero]
@@ -4984,40 +4984,40 @@ lemma multiIndexEquiv_growth (d : ℕ) :
       simp only [Nat.cast_add, Nat.cast_one, Nat.cast_pow] at h5
       linarith
     have h_ih := hbound₁ β
-    have h_one_abs : (1 : ℝ) ≤ 1 + (MultiIndex.abs α : ℝ) :=
+    have h_one_abs : (1 : ℝ) ≤ 1 + (qF.abs α : ℝ) :=
       le_add_of_nonneg_right (Nat.cast_nonneg _)
-    have h_β_le : (1 + (MultiIndex.abs β : ℝ)) ≤ (1 + (MultiIndex.abs α : ℝ)) := by
+    have h_β_le : (1 + (qF.abs         β : ℝ)) ≤ (1 + (qF.abs         α : ℝ)) := by
       linarith [h_abs, (show (0 : ℝ) ≤ ↑a from Nat.cast_nonneg a)]
-    have h_a_le : (a : ℝ) ≤ (1 + (MultiIndex.abs α : ℝ)) := by
-      linarith [h_abs, (show (0 : ℝ) ≤ (MultiIndex.abs β : ℝ) from Nat.cast_nonneg _)]
-    have h_sum : (1 + (m : ℝ)) + ↑a ≤ (C₁ + 1) * (1 + (MultiIndex.abs α : ℝ)) ^ (k₁ + 1) := by
-      have hm : (1 : ℝ) + ↑m ≤ C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ (k₁ + 1) := by
-        calc (1 : ℝ) + ↑m ≤ C₁ * (1 + (MultiIndex.abs β : ℝ)) ^ k₁ := h_ih
-          _ ≤ C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ k₁ := by
+    have h_a_le : (a : ℝ) ≤ (1 + (qF.abs         α : ℝ)) := by
+      linarith [h_abs, (show (0 : ℝ) ≤ (qF.abs β : ℝ) from Nat.cast_nonneg _)]
+    have h_sum : (1 + (m : ℝ)) + ↑a ≤ (C₁ + 1) * (1 + (qF.abs         α : ℝ)) ^ (k₁ + 1) := by
+      have hm : (1 : ℝ) + ↑m ≤ C₁ * (1 + (qF.abs         α : ℝ)) ^ (k₁ + 1) := by
+        calc (1 : ℝ) + ↑m ≤ C₁ * (1 + (qF.abs β : ℝ)) ^ k₁ := h_ih
+          _ ≤ C₁ * (1 + (qF.abs         α : ℝ)) ^ k₁ := by
               apply mul_le_mul_of_nonneg_left _ hC₁.le
               exact pow_le_pow_left₀ (by positivity) h_β_le k₁
-          _ ≤ C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ (k₁ + 1) := by
+          _ ≤ C₁ * (1 + (qF.abs         α : ℝ)) ^ (k₁ + 1) := by
               apply mul_le_mul_of_nonneg_left _ hC₁.le
               exact pow_le_pow_right₀ h_one_abs (Nat.le_succ k₁)
-      have ha : (a : ℝ) ≤ 1 * (1 + (MultiIndex.abs α : ℝ)) ^ (k₁ + 1) := by
+      have ha : (a : ℝ) ≤ 1 * (1 + (qF.abs         α : ℝ)) ^ (k₁ + 1) := by
         rw [one_mul]
-        calc (a : ℝ) ≤ (1 + (MultiIndex.abs α : ℝ)) ^ 1 := by rw [pow_one]; exact h_a_le
-          _ ≤ (1 + (MultiIndex.abs α : ℝ)) ^ (k₁ + 1) :=
+        calc (a : ℝ) ≤ (1 + (qF.abs         α : ℝ)) ^ 1 := by rw [pow_one]; exact h_a_le
+          _ ≤ (1 + (qF.abs α : ℝ)) ^ (k₁ + 1) :=
               pow_le_pow_right₀ h_one_abs (by omega)
       linarith
     calc (1 : ℝ) + ↑(Nat.pair m a)
         ≤ ((1 + ↑m) + ↑a) ^ 2 := h_pair_bound
-      _ ≤ ((C₁ + 1) * (1 + (MultiIndex.abs α : ℝ)) ^ (k₁ + 1)) ^ 2 := by
+      _ ≤ ((C₁ + 1) * (1 + (qF.abs         α : ℝ)) ^ (k₁ + 1)) ^ 2 := by
           apply pow_le_pow_left₀ (by positivity) h_sum
-      _ = (C₁ + 1) ^ 2 * (1 + (MultiIndex.abs α : ℝ)) ^ (2 * (k₁ + 1)) := by
+      _ = (C₁ + 1) ^ 2 * (1 + (qF.abs         α : ℝ)) ^ (2 * (k₁ + 1)) := by
           rw [mul_pow]; ring_nf
-lemma multiIndexEquiv_symm_growth (d : ℕ) :
+lemma zt (d : ℕ) :
     ∃ C > 0, ∃ k : ℕ, ∀ n : ℕ,
-      (1 + (MultiIndex.abs ((multiIndexEquiv d).symm n) : ℝ)) ≤ C * (1 + (n : ℝ)) ^ k := by
+      (1 + (qF.abs         ((multiIndexEquiv d).symm n) : ℝ)) ≤ C * (1 + (n : ℝ)) ^ k := by
   induction d with
   | zero =>
     refine ⟨1, one_pos, 1, fun n => ?_⟩
-    simp only [multiIndexEquiv, one_mul, pow_one, MultiIndex.abs]
+    simp only [multiIndexEquiv, one_mul, pow_one, qF.abs]
     show (1 : ℝ) + ↑((Equiv.funUnique (Fin 1) ℕ).symm n 0) ≤ 1 + ↑n
     simp [Equiv.funUnique]
   | succ d ih =>
@@ -5033,13 +5033,13 @@ lemma multiIndexEquiv_symm_growth (d : ℕ) :
     have h_one_n : (1 : ℝ) ≤ 1 + (n : ℝ) := le_add_of_nonneg_right (Nat.cast_nonneg n)
     have h_ih := hbound₁ p
     have h_1p : (1 : ℝ) + ↑p ≤ 1 + ↑n := by linarith
-    have h_beta : (1 : ℝ) + ↑(MultiIndex.abs ((multiIndexEquiv d).symm p)) ≤
+    have h_beta : (1 : ℝ) + ↑(qF.abs ((multiIndexEquiv d).symm p)) ≤
         C₁ * (1 + ↑n) ^ k₁ := by
       calc _ ≤ C₁ * (1 + ↑p) ^ k₁ := h_ih
         _ ≤ C₁ * (1 + ↑n) ^ k₁ := by
             apply mul_le_mul_of_nonneg_left _ hC₁.le
             exact pow_le_pow_left₀ (by positivity) h_1p k₁
-    calc (1 : ℝ) + (↑(MultiIndex.abs ((multiIndexEquiv d).symm p)) + ↑q)
+    calc (1 : ℝ) + (↑(qF.abs ((multiIndexEquiv d).symm p)) + ↑q)
         ≤ C₁ * (1 + ↑n) ^ k₁ + ↑n := by linarith [h_beta, h_q_le]
       _ ≤ C₁ * (1 + ↑n) ^ (k₁ + 1) + (1 + ↑n) ^ (k₁ + 1) := by
           have hk : C₁ * (1 + ↑n) ^ k₁ ≤ C₁ * (1 + ↑n) ^ (k₁ + 1) := by
@@ -5050,70 +5050,70 @@ lemma multiIndexEquiv_symm_growth (d : ℕ) :
               _ ≤ (1 + ↑n) ^ (k₁ + 1) := pow_le_pow_right₀ h_one_n (by omega)
           linarith
       _ = (C₁ + 1) * (1 + ↑n) ^ (k₁ + 1) := by ring
-noncomputable def hermiteFunctionNd (d : ℕ) (α : MultiIndex d) :
+noncomputable def hermiteFunctionNd (d : ℕ) (α : qF d) :
     EuclideanSpace ℝ (Fin d) → ℝ :=
-  fun x => ∏ i : Fin d, hermiteFunction (α i) (x i)
-private lemma hermiteFunctionNd_factor_contDiff (d : ℕ) (α : MultiIndex d) (i : Fin d) (m : ℕ) :
-    ContDiff ℝ m (fun x : EuclideanSpace ℝ (Fin d) => hermiteFunction (α i) (x i)) :=
-  (hermiteFunction_contDiff (α i) m).comp (contDiff_piLp_apply (p := 2))
-private lemma hermiteFunctionNd_contDiff (d : ℕ) (α : MultiIndex d) :
+  fun x => ∏ i : Fin d, qA (α i) (x i)
+private lemma qu (d : ℕ) (α : qF d) (i : Fin d) (m : ℕ) :
+    ContDiff ℝ m (fun x : EuclideanSpace ℝ (Fin d) => qA (α i) (x i)) :=
+  (qH (α i) m).comp (contDiff_piLp_apply (p := 2))
+private lemma hermiteFunctionNd_contDiff (d : ℕ) (α : qF d) :
     ContDiff ℝ ∞ (hermiteFunctionNd d α) := by
   apply contDiff_infty.mpr
   intro m
-  exact contDiff_prod (fun i _ => hermiteFunctionNd_factor_contDiff d α i m)
+  exact contDiff_prod (fun i _ => qu d α i m)
 private lemma hermiteFunction_schwartz_seminorm_bound (n k m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ t : ℝ,
-      |t| ^ k * ‖iteratedFDeriv ℝ m (hermiteFunction n) t‖ ≤ C := by
-  obtain ⟨φ, hφ⟩ := hermiteFunction_schwartz n
-  have hcoe : (fun t => hermiteFunction n t) = ⇑φ := (funext hφ).symm
+      |t| ^ k * ‖iteratedFDeriv ℝ m (qA              n) t‖ ≤ C := by
+  obtain ⟨φ, hφ⟩ := qP n
+  have hcoe : (fun t => qA n t) = ⇑φ := (funext hφ).symm
   refine ⟨SchwartzMap.seminorm ℝ k m φ, apply_nonneg _ _, fun t => ?_⟩
   have hle := SchwartzMap.le_seminorm ℝ k m φ t
   rw [Real.norm_eq_abs] at hle
-  rwa [show iteratedFDeriv ℝ m (⇑φ) t = iteratedFDeriv ℝ m (hermiteFunction n) t from
+  rwa [show iteratedFDeriv ℝ m (⇑φ) t = iteratedFDeriv ℝ m (qA n) t from
     congr_arg (iteratedFDeriv ℝ m · t) hcoe.symm] at hle
 private lemma euclidean_proj_norm_le_one (d : ℕ) (i : Fin d) :
     ‖(EuclideanSpace.proj (𝕜 := ℝ) i : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ)‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one
     (fun x => by simp only [one_mul]; exact PiLp.norm_apply_le (p := 2) x i)
-private lemma norm_iteratedFDeriv_hermite_comp_proj_le (d : ℕ) (n : ℕ) (i : Fin d) (m : ℕ)
+private lemma qd (d : ℕ) (n : ℕ) (i : Fin d) (m : ℕ)
     (x : EuclideanSpace ℝ (Fin d)) :
     ‖iteratedFDeriv ℝ m
-      (fun x : EuclideanSpace ℝ (Fin d) => hermiteFunction n (x i)) x‖ ≤
-    ‖iteratedFDeriv ℝ m (hermiteFunction n) (x i)‖ := by
-  have hf_smooth : ContDiff ℝ ∞ (hermiteFunction n) :=
-    contDiff_infty.mpr (hermiteFunction_contDiff n)
+      (fun x : EuclideanSpace ℝ (Fin d) => qA n (x i)) x‖ ≤
+    ‖iteratedFDeriv ℝ m (qA              n) (x i)‖ := by
+  have hf_smooth : ContDiff ℝ ∞ (qA n) :=
+    contDiff_infty.mpr (qH n)
   set L : EuclideanSpace ℝ (Fin d) →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) i
   have hL_le : ‖L‖ ≤ 1 := euclidean_proj_norm_le_one d i
-  have hcomp : (fun x : EuclideanSpace ℝ (Fin d) => hermiteFunction n (x i)) =
-      (hermiteFunction n) ∘ L := rfl
-  have hiFD : iteratedFDeriv ℝ m ((hermiteFunction n) ∘ L) x =
-      (iteratedFDeriv ℝ m (hermiteFunction n) (L x)).compContinuousLinearMap (fun _ => L) :=
+  have hcomp : (fun x : EuclideanSpace ℝ (Fin d) => qA n (x i)) =
+      (qA n) ∘ L := rfl
+  have hiFD : iteratedFDeriv ℝ m ((qA n) ∘ L) x =
+      (iteratedFDeriv ℝ m (qA n) (L x)).compContinuousLinearMap (fun _ => L) :=
     L.iteratedFDeriv_comp_right hf_smooth x (i := m) (mod_cast le_top)
   have h_prod_le : ∏ _j : Fin m, ‖L‖ ≤ 1 := by
     calc ∏ _j : Fin m, ‖L‖ ≤ ∏ _j : Fin m, (1 : ℝ) :=
         Finset.prod_le_prod (fun _ _ => norm_nonneg _) (fun _ _ => hL_le)
       _ = 1 := by simp
   rw [hcomp, hiFD]
-  calc ‖(iteratedFDeriv ℝ m (hermiteFunction n) (L x)).compContinuousLinearMap
+  calc ‖(iteratedFDeriv ℝ m (qA n) (L x)).compContinuousLinearMap
         (fun _ => L)‖
-      ≤ ‖iteratedFDeriv ℝ m (hermiteFunction n) (L x)‖ * ∏ _j : Fin m, ‖L‖ :=
+      ≤ ‖iteratedFDeriv ℝ m (qA n) (L x)‖ * ∏ _j : Fin m, ‖L‖ :=
         ContinuousMultilinearMap.norm_compContinuousLinearMap_le _ _
-    _ ≤ ‖iteratedFDeriv ℝ m (hermiteFunction n) (x i)‖ * 1 :=
+    _ ≤ ‖iteratedFDeriv ℝ m (qA n) (x i)‖ * 1 :=
         mul_le_mul_of_nonneg_left h_prod_le (norm_nonneg _)
-    _ = ‖iteratedFDeriv ℝ m (hermiteFunction n) (x i)‖ := mul_one _
-private lemma iteratedFDeriv_hermite_comp_proj_bound (d : ℕ) (n : ℕ) (i : Fin d) (k m : ℕ) :
+    _ = ‖iteratedFDeriv ℝ m (qA n) (x i)‖ := mul_one _
+private lemma zB (d : ℕ) (n : ℕ) (i : Fin d) (k m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : EuclideanSpace ℝ (Fin d),
       |x i| ^ k * ‖iteratedFDeriv ℝ m
-        (fun x : EuclideanSpace ℝ (Fin d) => hermiteFunction n (x i)) x‖ ≤ C := by
+        (fun x : EuclideanSpace ℝ (Fin d) => qA              n (x i)) x‖ ≤ C := by
   obtain ⟨C, hC, hbound⟩ := hermiteFunction_schwartz_seminorm_bound n k m
   refine ⟨C, hC, fun x => ?_⟩
   calc |x i| ^ k * ‖iteratedFDeriv ℝ m
-        (fun x : EuclideanSpace ℝ (Fin d) => hermiteFunction n (x i)) x‖
-      ≤ |x i| ^ k * ‖iteratedFDeriv ℝ m (hermiteFunction n) (x i)‖ :=
-        mul_le_mul_of_nonneg_left (norm_iteratedFDeriv_hermite_comp_proj_le d n i m x)
+        (fun x : EuclideanSpace ℝ (Fin d) => qA n (x i)) x‖
+      ≤ |x i| ^ k * ‖iteratedFDeriv ℝ m (qA n) (x i)‖ :=
+        mul_le_mul_of_nonneg_left (qd d n i m x)
           (pow_nonneg (abs_nonneg _) _)
     _ ≤ C := hbound (x i)
-private lemma hermiteFunctionNd_decay (d : ℕ) (α : MultiIndex d) (k n : ℕ) :
+private lemma hermiteFunctionNd_decay (d : ℕ) (α : qF d) (k n : ℕ) :
     ∃ C : ℝ, ∀ x : EuclideanSpace ℝ (Fin d),
       ‖x‖ ^ k * ‖iteratedFDeriv ℝ n (hermiteFunctionNd d α) x‖ ≤ C := by
   rcases d with _ | d
@@ -5132,22 +5132,22 @@ private lemma hermiteFunctionNd_decay (d : ℕ) (α : MultiIndex d) (k n : ℕ) 
       · simp [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero n)]
     · simp [zero_pow (Nat.succ_ne_zero k), zero_mul]
   set fac : Fin (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) → ℝ :=
-    fun j x => hermiteFunction (α j) (x j)
+    fun j x => qA (α j) (x j)
   have hfac_smooth : ∀ j, ContDiff ℝ ∞ (fac j) := fun j =>
-    contDiff_infty.mpr (hermiteFunctionNd_factor_contDiff (d + 1) α j)
+    contDiff_infty.mpr (qu (d + 1) α j)
   have hprod_eq : (fun x => ∏ j : Fin (d + 1), fac j x) = hermiteFunctionNd (d + 1) α := by
     ext x; simp [hermiteFunctionNd, fac]
   have hfac_bound : ∀ j : Fin (d + 1), ∀ m : ℕ,
       ∃ M : ℝ, 0 ≤ M ∧ ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
         ‖iteratedFDeriv ℝ m (fac j) x‖ ≤ M := by
     intro j m
-    obtain ⟨C, hC, hbound⟩ := iteratedFDeriv_hermite_comp_proj_bound (d + 1) (α j) j 0 m
+    obtain ⟨C, hC, hbound⟩ := zB (d + 1) (α j) j 0 m
     exact ⟨C, hC, fun x => by simpa using hbound x⟩
   have hfac_decay : ∀ j : Fin (d + 1), ∀ m : ℕ,
       ∃ C : ℝ, 0 ≤ C ∧ ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
         |x j| ^ k * ‖iteratedFDeriv ℝ m (fac j) x‖ ≤ C := by
     intro j m
-    exact iteratedFDeriv_hermite_comp_proj_bound (d + 1) (α j) j k m
+    exact zB (d + 1) (α j) j k m
   have h_l2_le_l1 : ∀ x : EuclideanSpace ℝ (Fin (d + 1)),
       ‖x‖ ≤ ∑ j : Fin (d + 1), |x j| := by
     intro x
@@ -5275,19 +5275,19 @@ private lemma hermiteFunctionNd_decay (d : ℕ) (α : MultiIndex d) (k n : ℕ) 
         intro p _
         rw [mul_left_comm (‖x‖ ^ k)]
         exact mul_le_mul_of_nonneg_left (h_full x p) (by positivity)
-noncomputable def schwartzHermiteBasisNd (d : ℕ) (α : MultiIndex d) :
+noncomputable def schwartzHermiteBasisNd (d : ℕ) (α : qF d) :
     SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ where
   toFun := hermiteFunctionNd d α
   smooth' := hermiteFunctionNd_contDiff d α
   decay' := hermiteFunctionNd_decay d α
-noncomputable def hermiteCoeffNd (d : ℕ) (α : MultiIndex d)
+noncomputable def hermiteCoeffNd (d : ℕ) (α : qF d)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ) : ℝ :=
   ∫ x, f x * hermiteFunctionNd d α x
-lemma hermiteCoeffNd_eq_hermiteCoeff1D
+lemma zR
     (f : SchwartzMap (EuclideanSpace ℝ (Fin 1)) ℝ) (n : ℕ) :
     hermiteCoeffNd 1 (fun _ : Fin 1 => n) f =
-    hermiteCoeff1D n ((schwartzDomCongr euclideanFin1Equiv).symm f) := by
-  unfold hermiteCoeffNd hermiteCoeff1D hermiteFunctionNd
+    qD             n ((schwartzDomCongr euclideanFin1Equiv).symm f) := by
+  unfold hermiteCoeffNd qD hermiteFunctionNd
   simp only [Fin.prod_univ_one]
   symm
   rw [← euclideanFin1MeasEquiv_mp.integral_comp']
@@ -5296,23 +5296,23 @@ lemma hermiteCoeffNd_eq_hermiteCoeff1D
   congr 1
   show f (euclideanFin1Equiv.symm (x 0)) = f x
   congr 1; simp [euclideanFin1Equiv]; ext i; fin_cases i; rfl
-private lemma schwartz_mul_hermiteBasisNd_integrable (d : ℕ)
-    (f : SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ) (α : MultiIndex d) :
+private lemma qg (d : ℕ)
+    (f : SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ) (α : qF d) :
     Integrable (fun x => f x * hermiteFunctionNd d α x) :=
   (f.memLp 2 volume).integrable_mul ((schwartzHermiteBasisNd d α).memLp 2 volume)
 private lemma euclideanSnoc_castSucc (d : ℕ) (y : EuclideanSpace ℝ (Fin d)) (t : ℝ) (i : Fin d) :
-    euclideanSnoc d y t (Fin.castSucc i) = y i := by
-  unfold euclideanSnoc
+    qC            d y t (Fin.castSucc i) = y i := by
+  unfold qC
   simp [Fin.snoc_castSucc]
 private lemma euclideanSnoc_last (d : ℕ) (y : EuclideanSpace ℝ (Fin d)) (t : ℝ) :
-    euclideanSnoc d y t (Fin.last d) = t := by
-  unfold euclideanSnoc
+    qC            d y t (Fin.last d) = t := by
+  unfold qC
   simp [Fin.snoc_last]
-private lemma hermiteFunctionNd_snoc (d : ℕ) (α : MultiIndex (d + 2))
+private lemma hermiteFunctionNd_snoc (d : ℕ) (α : qF (d + 2))
     (y : EuclideanSpace ℝ (Fin (d + 1))) (t : ℝ) :
-    hermiteFunctionNd (d + 2) α (euclideanSnoc (d + 1) y t) =
+    hermiteFunctionNd (d + 2) α (qC (d + 1) y t) =
     hermiteFunctionNd (d + 1) (fun i => α (Fin.castSucc i)) y *
-    hermiteFunction (α (Fin.last (d + 1))) t := by
+    qA              (α (Fin.last (d + 1))) t := by
   unfold hermiteFunctionNd
   rw [Fin.prod_univ_castSucc]
   congr 1
@@ -5320,38 +5320,38 @@ private lemma hermiteFunctionNd_snoc (d : ℕ) (α : MultiIndex (d + 2))
     intro i _
     rw [euclideanSnoc_castSucc]
   · rw [euclideanSnoc_last]
-private lemma hermiteCoeffNd_fubini (d : ℕ)
+private lemma zo (d : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ)
-    (α : MultiIndex (d + 2)) :
+    (α : qF (d + 2)) :
     hermiteCoeffNd (d + 2) α f =
       hermiteCoeffNd (d + 1) (fun i => α (Fin.castSucc i))
         (schwartz_partial_hermiteCoeff d f (α (Fin.last (d + 1)))) := by
   unfold hermiteCoeffNd
-  rw [integral_euclidean_snoc d _ (schwartz_mul_hermiteBasisNd_integrable (d + 2) f α)]
+  rw [integral_euclidean_snoc d _ (qg (d + 2) f α)]
   congr 1
   ext y
-  rw [schwartz_partial_hermiteCoeff_eq_1D]
-  unfold hermiteCoeff1D
-  have h_factor : ∀ t, f (euclideanSnoc (d + 1) y t) * hermiteFunctionNd (d + 2) α (euclideanSnoc (d + 1) y t) =
-      (f (euclideanSnoc (d + 1) y t) * hermiteFunction (α (Fin.last (d + 1))) t) *
+  rw [zG]
+  unfold qD
+  have h_factor : ∀ t, f (qC (d + 1) y t) * hermiteFunctionNd (d + 2) α (qC (d + 1) y t) =
+      (f (qC (d + 1) y t) * qA (α (Fin.last (d + 1))) t) *
       hermiteFunctionNd (d + 1) (fun i => α (Fin.castSucc i)) y := by
     intro t
     rw [hermiteFunctionNd_snoc]
     ring
   simp_rw [h_factor]
   have h_pull := @integral_smul_const ℝ ℝ _ volume _ _ ℝ _ _ _
-    (fun t => f (euclideanSnoc (d + 1) y t) * hermiteFunction (α (Fin.last (d + 1))) t)
+    (fun t => f (qC (d + 1) y t) * qA (α (Fin.last (d + 1))) t)
     (hermiteFunctionNd (d + 1) (fun i => α (Fin.castSucc i)) y)
   simp only [smul_eq_mul] at h_pull
   rw [h_pull]
   congr 1
-private lemma schwartz_partial_hermiteCoeff_seminorm_bound (d : ℕ) (k' l' : ℕ) (k : ℝ) :
+private lemma qU (d : ℕ) (k' l' : ℕ) (k : ℝ) :
     ∃ (C : ℝ) (q' : Finset (ℕ × ℕ)), 0 < C ∧
       ∀ (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ) (n : ℕ),
         SchwartzMap.seminorm ℝ k' l'
           (schwartz_partial_hermiteCoeff d f n) * (1 + (n : ℝ)) ^ k ≤
           C * q'.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin (d + 2))) ℝ) f := by
-  obtain ⟨C₁, q₁_raw, hC₁, h1decay⟩ := hermiteCoeff1D_decay k
+  obtain ⟨C₁, q₁_raw, hC₁, h1decay⟩ := qb k
   set q₁ := Finset.Iic q₁_raw with hq₁_def
   have hne : q₁.Nonempty := ⟨⊥, Finset.mem_Iic.mpr bot_le⟩
   have h_single : ∀ idx : ℕ × ℕ, ∃ (C_i : ℝ) (q_i : Finset (ℕ × ℕ)), 0 < C_i ∧
@@ -5401,8 +5401,8 @@ private lemma schwartz_partial_hermiteCoeff_seminorm_bound (d : ℕ) (k' l' : �
     rw [h_comm]
     set slice := schwartz_slice_partial d f l' y v
     have h_decay := h1decay slice n
-    calc c * ‖hermiteCoeff1D n slice‖ * (1 + (n : ℝ)) ^ k
-        = c * (|hermiteCoeff1D n slice| * (1 + (n : ℝ)) ^ k) := by
+    calc c * ‖qD n slice‖ * (1 + (n : ℝ)) ^ k
+        = c * (|qD             n slice| * (1 + (n : ℝ)) ^ k) := by
           rw [Real.norm_eq_abs]; ring
       _ ≤ c * (C₁ * q₁.sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) slice) :=
           mul_le_mul_of_nonneg_left h_decay hc_nonneg
@@ -5444,7 +5444,7 @@ private lemma schwartz_partial_hermiteCoeff_seminorm_bound (d : ℕ) (k' l' : �
       ≤ (C₂ * S_f / (1 + (n : ℝ)) ^ k) * (1 + (n : ℝ)) ^ k :=
         mul_le_mul_of_nonneg_right h_op hc.le
     _ = C₂ * S_f := div_mul_cancel₀ _ hc.ne.symm
-private lemma schwartz_partial_hermiteCoeff_seminorm_bound'
+private lemma qU'
     (d : ℕ) (q : Finset (ℕ × ℕ)) (k : ℝ) :
     ∃ (C : ℝ) (q' : Finset (ℕ × ℕ)), 0 < C ∧
       ∀ (f : SchwartzMap (EuclideanSpace ℝ (Fin (d + 2))) ℝ) (n : ℕ),
@@ -5460,7 +5460,7 @@ private lemma schwartz_partial_hermiteCoeff_seminorm_bound'
             (schwartz_partial_hermiteCoeff d f n) * (1 + (n : ℝ)) ^ k ≤
             C * q'.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin (d + 2))) ℝ) f := by
       intro ⟨k', l'⟩
-      exact schwartz_partial_hermiteCoeff_seminorm_bound d k' l' k
+      exact qU d k' l' k
     choose C_fn q'_fn hC_pos h_bnd using h_single
     have hne := Finset.nonempty_of_ne_empty hq
     have hCM : 0 < q.sup' hne C_fn :=
@@ -5496,27 +5496,27 @@ private lemma schwartz_partial_hermiteCoeff_seminorm_bound'
       _ = B := div_mul_cancel₀ B (ne_of_gt hc)
 private lemma hermiteCoeffNd_injective_succ (d' : ℕ)
     (ih : ∀ f : SchwartzMap (EuclideanSpace ℝ (Fin (d' + 1))) ℝ,
-      (∀ α : MultiIndex (d' + 1), hermiteCoeffNd (d' + 1) α f = 0) → f = 0)
+      (∀ α : qF (d' + 1), hermiteCoeffNd (d' + 1) α f = 0) → f = 0)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d' + 2))) ℝ)
-    (h : ∀ α : MultiIndex (d' + 2), hermiteCoeffNd (d' + 2) α f = 0) : f = 0 := by
+    (h : ∀ α : qF         (d' + 2), hermiteCoeffNd (d' + 2) α f = 0) : f = 0 := by
   have h_partial : ∀ n, schwartz_partial_hermiteCoeff d' f n = 0 := by
     intro n
     apply ih
     intro β
-    have := hermiteCoeffNd_fubini d' f (Fin.snoc β n)
+    have := zo d' f (Fin.snoc β n)
     simp only [Fin.snoc_last] at this
     rw [h] at this
     convert this.symm using 1
     congr 1; funext i; simp [Fin.snoc_castSucc]
   have h_slice : ∀ y, schwartz_slice d' f y = 0 := by
     intro y
-    have h_coeff : ∀ n, hermiteCoeff1D n (schwartz_slice d' f y) = 0 := by
+    have h_coeff : ∀ n, qD             n (schwartz_slice d' f y) = 0 := by
       intro n
-      rw [← schwartz_partial_hermiteCoeff_eq_1D]
+      rw [← zG]
       exact congr_fun (congrArg SchwartzMap.toFun (h_partial n)) y
-    have hs' := schwartz_hermite_hasSum (schwartz_slice d' f y)
-    have heq : (fun n => hermiteCoeff1D n (schwartz_slice d' f y) •
-        schwartzHermiteBasis1D n) = fun _ => 0 := by
+    have hs' := qq (schwartz_slice d' f y)
+    have heq : (fun n => qD n (schwartz_slice d' f y) •
+        qB                     n) = fun _ => 0 := by
       ext n; simp [h_coeff n]
     rw [heq] at hs'
     exact hs'.unique hasSum_zero
@@ -5531,17 +5531,17 @@ private lemma hermiteCoeffNd_injective_succ (d' : ℕ)
   exact h_val
 private lemma hermiteCoeffNd_injective (d' : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d' + 1))) ℝ)
-    (h : ∀ α : MultiIndex (d' + 1), hermiteCoeffNd (d' + 1) α f = 0) : f = 0 := by
+    (h : ∀ α : qF         (d' + 1), hermiteCoeffNd (d' + 1) α f = 0) : f = 0 := by
   induction d' with
   | zero =>
     let g := (schwartzDomCongr euclideanFin1Equiv).symm f
-    have h_coeff : ∀ n : ℕ, hermiteCoeff1D n g = 0 := by
+    have h_coeff : ∀ n : ℕ, qD             n g = 0 := by
       intro n
-      rw [← hermiteCoeffNd_eq_hermiteCoeff1D]
+      rw [← zR]
       exact h (fun _ => n)
     have hg : g = 0 := by
-      have hs := schwartz_hermite_hasSum g
-      have heq : (fun n => hermiteCoeff1D n g • schwartzHermiteBasis1D n) = fun _ => 0 := by
+      have hs := qq g
+      have heq : (fun n => qD             n g • qB                     n) = fun _ => 0 := by
         ext n; simp [h_coeff n]
       rw [heq] at hs
       exact hs.unique hasSum_zero
@@ -5553,12 +5553,12 @@ private lemma hermiteCoeffNd_injective (d' : ℕ)
 private lemma hermiteCoeffNd_decay (d' : ℕ) (k : ℝ) :
     ∃ (C : ℝ) (q : Finset (ℕ × ℕ)), 0 < C ∧
       ∀ (f : SchwartzMap (EuclideanSpace ℝ (Fin (d' + 1))) ℝ)
-        (α : MultiIndex (d' + 1)),
-        |hermiteCoeffNd (d' + 1) α f| * (1 + (MultiIndex.abs α : ℝ)) ^ k ≤
+        (α : qF (d' + 1)),
+        |hermiteCoeffNd (d' + 1) α f| * (1 + (qF.abs α : ℝ)) ^ k ≤
           C * q.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin (d' + 1))) ℝ) f := by
   induction d' with
   | zero =>
-    obtain ⟨C₁, q₁, hC₁, h1d⟩ := hermiteCoeff1D_decay k
+    obtain ⟨C₁, q₁, hC₁, h1d⟩ := qb k
     set T : SchwartzMap (EuclideanSpace ℝ (Fin 1)) ℝ →L[ℝ] SchwartzMap ℝ ℝ :=
       (schwartzDomCongr euclideanFin1Equiv).symm.toContinuousLinearMap with hT_def
     have hw_src := schwartz_withSeminorms ℝ (EuclideanSpace ℝ (Fin 1)) ℝ
@@ -5601,16 +5601,16 @@ private lemma hermiteCoeffNd_decay (d' : ℕ) (k : ℝ) :
               · exact hCM.le
     obtain ⟨C₂, q₂, hC₂, h_clm_bound⟩ := h_clm
     refine ⟨C₁ * C₂, q₂, mul_pos hC₁ hC₂, fun f α => ?_⟩
-    have h_abs : MultiIndex.abs α = α 0 := by
-      simp [MultiIndex.abs]
+    have h_abs : qF.abs         α = α 0 := by
+      simp [qF.abs]
     rw [h_abs]
     set g := T f
-    have h_coeff : hermiteCoeffNd 1 α f = hermiteCoeff1D (α 0) g := by
+    have h_coeff : hermiteCoeffNd 1 α f = qD             (α 0) g := by
       have : α = fun _ => α 0 := by ext i; exact congr_arg α (Fin.eq_zero i)
       rw [this]
-      exact hermiteCoeffNd_eq_hermiteCoeff1D f (α 0)
+      exact zR f (α 0)
     rw [h_coeff]
-    calc |hermiteCoeff1D (α 0) g| * (1 + (α 0 : ℝ)) ^ k
+    calc |qD (α 0) g| * (1 + (α 0 : ℝ)) ^ k
         ≤ C₁ * (Finset.Iic q₁).sup (fun m => SchwartzMap.seminorm ℝ m.1 m.2) g := h1d g (α 0)
       _ ≤ C₁ * (C₂ * q₂.sup (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin 1)) ℝ) f) :=
           mul_le_mul_of_nonneg_left (h_clm_bound f) hC₁.le
@@ -5621,28 +5621,28 @@ private lemma hermiteCoeffNd_decay (d' : ℕ) (k : ℝ) :
     by_cases hk : k < 0
     ·
       obtain ⟨C_ax, q_ax, hC_ax, h_ax⟩ :=
-        schwartz_partial_hermiteCoeff_seminorm_bound' d'' q_ih 0
+        qU' d'' q_ih 0
       refine ⟨C_ih * C_ax, q_ax, mul_pos hC_ih hC_ax, fun f α => ?_⟩
-      rw [hermiteCoeffNd_fubini d'' f α]
-      set α_rest : MultiIndex (d'' + 1) := fun i => α (Fin.castSucc i)
+      rw [zo d'' f α]
+      set α_rest : qF (d'' + 1) := fun i => α (Fin.castSucc i)
       set n := α (Fin.last (d'' + 1))
       set g := schwartz_partial_hermiteCoeff d'' f n
-      have h_abs_rest_le : (MultiIndex.abs α_rest : ℝ) ≤ MultiIndex.abs α := by
-        exact_mod_cast show MultiIndex.abs α_rest ≤ MultiIndex.abs α from by
-          have : MultiIndex.abs α = MultiIndex.abs α_rest + n := by
-            simp only [MultiIndex.abs, α_rest, n]; exact Fin.sum_univ_castSucc α
+      have h_abs_rest_le : (qF.abs         α_rest : ℝ) ≤ qF.abs         α := by
+        exact_mod_cast show qF.abs         α_rest ≤ qF.abs         α from by
+          have : qF.abs         α = qF.abs         α_rest + n := by
+            simp only [qF.abs, α_rest, n]; exact Fin.sum_univ_castSucc α
           omega
-      have h1α : (1 : ℝ) ≤ 1 + (MultiIndex.abs α_rest : ℝ) :=
+      have h1α : (1 : ℝ) ≤ 1 + (qF.abs α_rest : ℝ) :=
         le_add_of_nonneg_right (Nat.cast_nonneg _)
-      have h_weight : (1 + (MultiIndex.abs α : ℝ)) ^ k ≤
-          (1 + (MultiIndex.abs α_rest : ℝ)) ^ k := by
+      have h_weight : (1 + (qF.abs α : ℝ)) ^ k ≤
+          (1 + (qF.abs         α_rest : ℝ)) ^ k := by
         apply rpow_le_rpow_of_nonpos (by linarith) (by linarith) hk.le
       have h_ax0 := h_ax f n
       simp only [rpow_zero, mul_one] at h_ax0
       calc |hermiteCoeffNd (d'' + 1) α_rest g| *
-              (1 + (MultiIndex.abs α : ℝ)) ^ k
+              (1 + (qF.abs α : ℝ)) ^ k
           ≤ |hermiteCoeffNd (d'' + 1) α_rest g| *
-              (1 + (MultiIndex.abs α_rest : ℝ)) ^ k :=
+              (1 + (qF.abs α_rest : ℝ)) ^ k :=
             mul_le_mul_of_nonneg_left h_weight (abs_nonneg _)
         _ ≤ C_ih * q_ih.sup (schwartzSeminormFamily ℝ
               (EuclideanSpace ℝ (Fin (d'' + 1))) ℝ) g := h_ih g α_rest
@@ -5654,34 +5654,34 @@ private lemma hermiteCoeffNd_decay (d' : ℕ) (k : ℝ) :
     ·
       push Not at hk
       obtain ⟨C_ax, q_ax, hC_ax, h_ax⟩ :=
-        schwartz_partial_hermiteCoeff_seminorm_bound' d'' q_ih k
+        qU' d'' q_ih k
       refine ⟨C_ih * C_ax, q_ax, mul_pos hC_ih hC_ax, fun f α => ?_⟩
-      rw [hermiteCoeffNd_fubini d'' f α]
-      set α_rest : MultiIndex (d'' + 1) := fun i => α (Fin.castSucc i)
+      rw [zo d'' f α]
+      set α_rest : qF (d'' + 1) := fun i => α (Fin.castSucc i)
       set n := α (Fin.last (d'' + 1))
       set g := schwartz_partial_hermiteCoeff d'' f n
-      have h_abs_eq : (MultiIndex.abs α : ℕ) =
-          MultiIndex.abs α_rest + n := by
-        simp only [MultiIndex.abs, α_rest, n]
+      have h_abs_eq : (qF.abs α : ℕ) =
+          qF.abs         α_rest + n := by
+        simp only [qF.abs, α_rest, n]
         exact Fin.sum_univ_castSucc α
-      have h_product_bound : (1 + (MultiIndex.abs α : ℝ)) ^ k ≤
-          (1 + (MultiIndex.abs α_rest : ℝ)) ^ k * (1 + (n : ℝ)) ^ k := by
+      have h_product_bound : (1 + (qF.abs α : ℝ)) ^ k ≤
+          (1 + (qF.abs         α_rest : ℝ)) ^ k * (1 + (n : ℝ)) ^ k := by
         rw [← mul_rpow (by positivity) (by positivity)]
         apply rpow_le_rpow (by positivity) _ hk
-        calc (1 + (MultiIndex.abs α : ℝ))
-            = 1 + (↑(MultiIndex.abs α_rest) + ↑n) := by push_cast [h_abs_eq]; ring
-          _ ≤ (1 + ↑(MultiIndex.abs α_rest)) * (1 + ↑n) := by
-              have : (1 + ↑(MultiIndex.abs α_rest)) * (1 + (↑n : ℝ)) =
-                  1 + ↑(MultiIndex.abs α_rest) + ↑n + ↑(MultiIndex.abs α_rest) * ↑n := by ring
-              linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (MultiIndex.abs α_rest))
+        calc (1 + (qF.abs α : ℝ))
+            = 1 + (↑(qF.abs         α_rest) + ↑n) := by push_cast [h_abs_eq]; ring
+          _ ≤ (1 + ↑(qF.abs         α_rest)) * (1 + ↑n) := by
+              have : (1 + ↑(qF.abs α_rest)) * (1 + (↑n : ℝ)) =
+                  1 + ↑(qF.abs         α_rest) + ↑n + ↑(qF.abs         α_rest) * ↑n := by ring
+              linarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (qF.abs α_rest))
                 (Nat.cast_nonneg (α := ℝ) n)]
       calc |hermiteCoeffNd (d'' + 1) α_rest g| *
-              (1 + (MultiIndex.abs α : ℝ)) ^ k
+              (1 + (qF.abs α : ℝ)) ^ k
           ≤ |hermiteCoeffNd (d'' + 1) α_rest g| *
-              ((1 + (MultiIndex.abs α_rest : ℝ)) ^ k * (1 + (n : ℝ)) ^ k) :=
+              ((1 + (qF.abs α_rest : ℝ)) ^ k * (1 + (n : ℝ)) ^ k) :=
             mul_le_mul_of_nonneg_left h_product_bound (abs_nonneg _)
         _ = (|hermiteCoeffNd (d'' + 1) α_rest g| *
-              (1 + (MultiIndex.abs α_rest : ℝ)) ^ k) * (1 + (n : ℝ)) ^ k := by ring
+              (1 + (qF.abs         α_rest : ℝ)) ^ k) * (1 + (n : ℝ)) ^ k := by ring
         _ ≤ (C_ih * q_ih.sup (schwartzSeminormFamily ℝ
               (EuclideanSpace ℝ (Fin (d'' + 1))) ℝ) g) * (1 + (n : ℝ)) ^ k :=
             mul_le_mul_of_nonneg_right (h_ih g α_rest) (by positivity)
@@ -5692,10 +5692,10 @@ private lemma hermiteCoeffNd_decay (d' : ℕ) (k : ℝ) :
             mul_le_mul_of_nonneg_left (h_ax f n) hC_ih.le
         _ = (C_ih * C_ax) * q_ax.sup (schwartzSeminormFamily ℝ
               (EuclideanSpace ℝ (Fin (d'' + 2))) ℝ) f := by ring
-private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
-    ∃ (C : ℝ) (_ : 0 < C) (s : ℕ), ∀ (α : MultiIndex d),
+private lemma zg (d : ℕ) (k l : ℕ) :
+    ∃ (C : ℝ) (_ : 0 < C) (s : ℕ), ∀ (α : qF d),
       SchwartzMap.seminorm ℝ k l (schwartzHermiteBasisNd d α) ≤
-        C * (1 + (MultiIndex.abs α : ℝ)) ^ s := by
+        C * (1 + (qF.abs         α : ℝ)) ^ s := by
   rcases d with _ | d
   · refine ⟨1, one_pos, 0, fun α => ?_⟩
     simp only [pow_zero, mul_one]
@@ -5713,9 +5713,9 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
       · simp
       · simp [iteratedFDeriv_const_of_ne (Nat.succ_ne_zero l')]
     · simp [zero_pow (Nat.succ_ne_zero k'), zero_mul]
-  choose C_0 hC_0_rest using fun m' => schwartzHermiteBasis1D_growth 0 m'
+  choose C_0 hC_0_rest using fun m' => qk 0 m'
   choose s_0 hbound_0 using fun m' => (hC_0_rest m').2
-  choose C_k hC_k_rest using fun m' => schwartzHermiteBasis1D_growth k m'
+  choose C_k hC_k_rest using fun m' => qk k m'
   choose s_k hbound_k using fun m' => (hC_k_rest m').2
   set C₁ := (Finset.range (l + 1)).sup' ⟨0, Finset.mem_range.mpr (Nat.zero_lt_succ l)⟩
     (fun m' => max (C_0 m') (C_k m') + 1) with hC₁_def
@@ -5727,7 +5727,7 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
       (Finset.le_sup' (fun m' => max (C_0 m') (C_k m') + 1)
         (Finset.mem_range.mpr (Nat.zero_lt_succ l)))
   have h_unif_0 : ∀ m' ≤ l, ∀ n : ℕ,
-      SchwartzMap.seminorm ℝ 0 m' (schwartzHermiteBasis1D n) ≤
+      SchwartzMap.seminorm ℝ 0 m' (qB n) ≤
         C₁ * (1 + (n : ℝ)) ^ s₁ := by
     intro m' hm' n
     have hmem : m' ∈ Finset.range (l + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hm')
@@ -5738,13 +5738,13 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
     have hs : s_0 m' ≤ s₁ :=
       le_trans (le_max_left (s_0 m') (s_k m'))
         (Finset.le_sup' (fun m' => max (s_0 m') (s_k m')) hmem)
-    calc SchwartzMap.seminorm ℝ 0 m' (schwartzHermiteBasis1D n)
+    calc SchwartzMap.seminorm ℝ 0 m' (qB n)
         ≤ C_0 m' * (1 + (n : ℝ)) ^ s_0 m' := hbound_0 m' n
       _ ≤ C₁ * (1 + (n : ℝ)) ^ s₁ :=
           mul_le_mul hC (pow_le_pow_right₀ (le_add_of_nonneg_right (Nat.cast_nonneg n)) hs)
             (by positivity) hC₁_pos.le
   have h_unif_k : ∀ m' ≤ l, ∀ n : ℕ,
-      SchwartzMap.seminorm ℝ k m' (schwartzHermiteBasis1D n) ≤
+      SchwartzMap.seminorm ℝ k m' (qB n) ≤
         C₁ * (1 + (n : ℝ)) ^ s₁ := by
     intro m' hm' n
     have hmem : m' ∈ Finset.range (l + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hm')
@@ -5755,66 +5755,66 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
     have hs : s_k m' ≤ s₁ :=
       le_trans (le_max_right (s_0 m') (s_k m'))
         (Finset.le_sup' (fun m' => max (s_0 m') (s_k m')) hmem)
-    calc SchwartzMap.seminorm ℝ k m' (schwartzHermiteBasis1D n)
+    calc SchwartzMap.seminorm ℝ k m' (qB n)
         ≤ C_k m' * (1 + (n : ℝ)) ^ s_k m' := hbound_k m' n
       _ ≤ C₁ * (1 + (n : ℝ)) ^ s₁ :=
           mul_le_mul hC (pow_le_pow_right₀ (le_add_of_nonneg_right (Nat.cast_nonneg n)) hs)
             (by positivity) hC₁_pos.le
-  have h_alpha_le : ∀ (α : MultiIndex (d + 1)) (j : Fin (d + 1)),
-      (1 + (α j : ℝ)) ≤ (1 + (MultiIndex.abs α : ℝ)) := by
+  have h_alpha_le : ∀ (α : qF (d + 1)) (j : Fin (d + 1)),
+      (1 + (α j : ℝ)) ≤ (1 + (qF.abs         α : ℝ)) := by
     intro α j; gcongr; show α j ≤ ∑ i, α i
     exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ j)
   suffices h_poly : ∃ (C : ℝ) (s : ℕ), 0 < C ∧
-      ∀ (α : MultiIndex (d + 1)) (x : EuclideanSpace ℝ (Fin (d + 1))),
+      ∀ (α : qF (d + 1)) (x : EuclideanSpace ℝ (Fin (d + 1))),
         ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (hermiteFunctionNd (d + 1) α) x‖ ≤
-          C * (1 + (MultiIndex.abs α : ℝ)) ^ s by
+          C * (1 + (qF.abs         α : ℝ)) ^ s by
     obtain ⟨C, s, hC, hbound⟩ := h_poly
     exact ⟨C, hC, s, fun α =>
       SchwartzMap.seminorm_le_bound ℝ k l (schwartzHermiteBasisNd (d + 1) α) (by positivity)
         (hbound α)⟩
-  set fac : MultiIndex (d + 1) → Fin (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) → ℝ :=
-    fun α j x => hermiteFunction (α j) (x j)
+  set fac : qF (d + 1) → Fin (d + 1) → EuclideanSpace ℝ (Fin (d + 1)) → ℝ :=
+    fun α j x => qA (α j) (x j)
   have hfac_smooth : ∀ α j, ContDiff ℝ ∞ (fac α j) := fun α j =>
-    contDiff_infty.mpr (hermiteFunctionNd_factor_contDiff (d + 1) α j)
-  have hM_poly : ∀ (α : MultiIndex (d + 1)) (j : Fin (d + 1)) (m : ℕ) (_ : m ≤ l)
+    contDiff_infty.mpr (qu (d + 1) α j)
+  have hM_poly : ∀ (α : qF (d + 1)) (j : Fin (d + 1)) (m : ℕ) (_ : m ≤ l)
       (x : EuclideanSpace ℝ (Fin (d + 1))),
-      ‖iteratedFDeriv ℝ m (fac α j) x‖ ≤ C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁ := by
+      ‖iteratedFDeriv ℝ m (fac α j) x‖ ≤ C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁ := by
     intro α j m hm x
-    have h_le_sem : ‖iteratedFDeriv ℝ m (hermiteFunction (α j)) (x j)‖ ≤
-        SchwartzMap.seminorm ℝ 0 m (schwartzHermiteBasis1D (α j)) := by
-      have h := SchwartzMap.le_seminorm ℝ 0 m (schwartzHermiteBasis1D (α j)) (x j)
+    have h_le_sem : ‖iteratedFDeriv ℝ m (qA (α j)) (x j)‖ ≤
+        SchwartzMap.seminorm ℝ 0 m (qB                     (α j)) := by
+      have h := SchwartzMap.le_seminorm ℝ 0 m (qB (α j)) (x j)
       simp only [pow_zero, one_mul] at h
-      rwa [show iteratedFDeriv ℝ m (⇑(schwartzHermiteBasis1D (α j))) (x j) =
-        iteratedFDeriv ℝ m (hermiteFunction (α j)) (x j) from
-        congr_arg (iteratedFDeriv ℝ m · (x j)) (schwartzHermiteBasis1D_coe (α j))] at h
+      rwa [show iteratedFDeriv ℝ m (⇑(qB (α j))) (x j) =
+        iteratedFDeriv ℝ m (qA (α j)) (x j) from
+        congr_arg (iteratedFDeriv ℝ m · (x j)) (qh (α j))] at h
     calc ‖iteratedFDeriv ℝ m (fac α j) x‖
-        ≤ ‖iteratedFDeriv ℝ m (hermiteFunction (α j)) (x j)‖ :=
-          norm_iteratedFDeriv_hermite_comp_proj_le (d + 1) (α j) j m x
-      _ ≤ SchwartzMap.seminorm ℝ 0 m (schwartzHermiteBasis1D (α j)) := h_le_sem
+        ≤ ‖iteratedFDeriv ℝ m (qA (α j)) (x j)‖ :=
+          qd (d + 1) (α j) j m x
+      _ ≤ SchwartzMap.seminorm ℝ 0 m (qB (α j)) := h_le_sem
       _ ≤ C₁ * (1 + (α j : ℝ)) ^ s₁ := h_unif_0 m hm (α j)
-      _ ≤ C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁ :=
+      _ ≤ C₁ * (1 + (qF.abs α : ℝ)) ^ s₁ :=
           mul_le_mul_of_nonneg_left
             (pow_le_pow_left₀ (by positivity) (h_alpha_le α j) s₁) hC₁_pos.le
-  have hC_poly : ∀ (α : MultiIndex (d + 1)) (j : Fin (d + 1)) (m : ℕ) (_ : m ≤ l)
+  have hC_poly : ∀ (α : qF (d + 1)) (j : Fin (d + 1)) (m : ℕ) (_ : m ≤ l)
       (x : EuclideanSpace ℝ (Fin (d + 1))),
       |x j| ^ k * ‖iteratedFDeriv ℝ m (fac α j) x‖ ≤
-        C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁ := by
+        C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁ := by
     intro α j m hm x
-    have h_le_sem : |x j| ^ k * ‖iteratedFDeriv ℝ m (hermiteFunction (α j)) (x j)‖ ≤
-        SchwartzMap.seminorm ℝ k m (schwartzHermiteBasis1D (α j)) := by
-      have h := SchwartzMap.le_seminorm ℝ k m (schwartzHermiteBasis1D (α j)) (x j)
+    have h_le_sem : |x j| ^ k * ‖iteratedFDeriv ℝ m (qA (α j)) (x j)‖ ≤
+        SchwartzMap.seminorm ℝ k m (qB                     (α j)) := by
+      have h := SchwartzMap.le_seminorm ℝ k m (qB (α j)) (x j)
       rw [Real.norm_eq_abs] at h
-      rwa [show iteratedFDeriv ℝ m (⇑(schwartzHermiteBasis1D (α j))) (x j) =
-        iteratedFDeriv ℝ m (hermiteFunction (α j)) (x j) from
-        congr_arg (iteratedFDeriv ℝ m · (x j)) (schwartzHermiteBasis1D_coe (α j))] at h
+      rwa [show iteratedFDeriv ℝ m (⇑(qB (α j))) (x j) =
+        iteratedFDeriv ℝ m (qA (α j)) (x j) from
+        congr_arg (iteratedFDeriv ℝ m · (x j)) (qh (α j))] at h
     calc |x j| ^ k * ‖iteratedFDeriv ℝ m (fac α j) x‖
-        ≤ |x j| ^ k * ‖iteratedFDeriv ℝ m (hermiteFunction (α j)) (x j)‖ :=
+        ≤ |x j| ^ k * ‖iteratedFDeriv ℝ m (qA (α j)) (x j)‖ :=
           mul_le_mul_of_nonneg_left
-            (norm_iteratedFDeriv_hermite_comp_proj_le (d + 1) (α j) j m x)
+            (qd (d + 1) (α j) j m x)
             (pow_nonneg (abs_nonneg _) _)
-      _ ≤ SchwartzMap.seminorm ℝ k m (schwartzHermiteBasis1D (α j)) := h_le_sem
+      _ ≤ SchwartzMap.seminorm ℝ k m (qB (α j)) := h_le_sem
       _ ≤ C₁ * (1 + (α j : ℝ)) ^ s₁ := h_unif_k m hm (α j)
-      _ ≤ C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁ :=
+      _ ≤ C₁ * (1 + (qF.abs α : ℝ)) ^ s₁ :=
           mul_le_mul_of_nonneg_left
             (pow_le_pow_left₀ (by positivity) (h_alpha_le α j) s₁) hC₁_pos.le
   have h_count_le : ∀ (p : Sym (Fin (d + 1)) l) (j : Fin (d + 1)),
@@ -5853,10 +5853,10 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
           apply mul_le_mul_of_nonneg_right
           · exact pow_le_pow_right₀ h1 (Nat.le_succ k_)
           · exact Finset.sum_nonneg (fun j _ => pow_nonneg (abs_nonneg _) _)
-  have hprod_eq : ∀ (α : MultiIndex (d + 1)),
+  have hprod_eq : ∀ (α : qF (d + 1)),
       (fun x => ∏ j : Fin (d + 1), fac α j x) = hermiteFunctionNd (d + 1) α := by
     intro α; ext x; simp [hermiteFunctionNd, fac]
-  have hprod_bound : ∀ (α : MultiIndex (d + 1)) (y : EuclideanSpace ℝ (Fin (d + 1))),
+  have hprod_bound : ∀ (α : qF (d + 1)) (y : EuclideanSpace ℝ (Fin (d + 1))),
       ‖iteratedFDeriv ℝ l (fun z => ∏ j : Fin (d + 1), fac α j z) y‖ ≤
       ∑ p ∈ (Finset.univ : Finset (Fin (d + 1))).sym l,
         (p : Multiset (Fin (d + 1))).countPerms *
@@ -5865,12 +5865,12 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
     intro α y
     exact norm_iteratedFDeriv_prod_le
       (fun j _ => hfac_smooth α j) (mod_cast le_top)
-  have h_term : ∀ (α : MultiIndex (d + 1)) (x : EuclideanSpace ℝ (Fin (d + 1)))
+  have h_term : ∀ (α : qF (d + 1)) (x : EuclideanSpace ℝ (Fin (d + 1)))
       (j₀ : Fin (d + 1)) (p : Sym (Fin (d + 1)) l),
       |x j₀| ^ k *
         ∏ j ∈ (Finset.univ : Finset (Fin (d + 1))),
           ‖iteratedFDeriv ℝ ((p : Multiset (Fin (d + 1))).count j) (fac α j) x‖ ≤
-        (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^ (d + 1) := by
+        (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) ^ (d + 1) := by
     intro α x j₀ p
     rw [(Finset.mul_prod_erase (Finset.univ : Finset (Fin (d + 1)))
       (fun j => ‖iteratedFDeriv ℝ ((p : Multiset (Fin (d + 1))).count j) (fac α j) x‖)
@@ -5878,31 +5878,31 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
     calc |x j₀| ^ k * ‖iteratedFDeriv ℝ ((p : Multiset (Fin (d + 1))).count j₀) (fac α j₀) x‖ *
           ∏ j ∈ (Finset.univ : Finset (Fin (d + 1))).erase j₀,
             ‖iteratedFDeriv ℝ ((p : Multiset (Fin (d + 1))).count j) (fac α j) x‖
-        ≤ (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) *
+        ≤ (C₁ * (1 + (qF.abs α : ℝ)) ^ s₁) *
             ∏ _j ∈ (Finset.univ : Finset (Fin (d + 1))).erase j₀,
-              (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) := by
+              (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) := by
           apply mul_le_mul
           · exact hC_poly α j₀ _ (h_count_le p j₀) x
           · exact Finset.prod_le_prod (fun j _ => norm_nonneg _)
               (fun j _ => hM_poly α j _ (h_count_le p j) x)
           · exact Finset.prod_nonneg fun j _ => norm_nonneg _
           · positivity
-      _ = (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) *
-            (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^
+      _ = (C₁ * (1 + (qF.abs α : ℝ)) ^ s₁) *
+            (C₁ * (1 + (qF.abs α : ℝ)) ^ s₁) ^
               ((Finset.univ : Finset (Fin (d + 1))).erase j₀).card := by
           rw [Finset.prod_const]
-      _ ≤ (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^ (d + 1) := by
+      _ ≤ (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) ^ (d + 1) := by
           have hcard : ((Finset.univ : Finset (Fin (d + 1))).erase j₀).card = d := by
             rw [Finset.card_erase_of_mem (Finset.mem_univ j₀),
               Finset.card_univ, Fintype.card_fin]; omega
           rw [hcard, pow_succ']
-  have h_full : ∀ (α : MultiIndex (d + 1)) (x : EuclideanSpace ℝ (Fin (d + 1)))
+  have h_full : ∀ (α : qF (d + 1)) (x : EuclideanSpace ℝ (Fin (d + 1)))
       (p : Sym (Fin (d + 1)) l),
       ‖x‖ ^ k *
         ∏ j ∈ (Finset.univ : Finset (Fin (d + 1))),
           ‖iteratedFDeriv ℝ ((p : Multiset (Fin (d + 1))).count j) (fac α j) x‖ ≤
         (d + 1 : ℝ) ^ (k + 1) *
-          (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^ (d + 1) := by
+          (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) ^ (d + 1) := by
     intro α x p
     calc ‖x‖ ^ k *
           ∏ j ∈ (Finset.univ : Finset (Fin (d + 1))),
@@ -5919,12 +5919,12 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
           rw [mul_assoc, Finset.sum_mul]
       _ ≤ (d + 1 : ℝ) ^ k *
             ∑ _j₀ : Fin (d + 1),
-              (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^ (d + 1) := by
+              (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) ^ (d + 1) := by
           apply mul_le_mul_of_nonneg_left
           · exact Finset.sum_le_sum fun j₀ _ => h_term α x j₀ p
           · positivity
       _ = (d + 1 : ℝ) ^ (k + 1) *
-            (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^ (d + 1) := by
+            (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) ^ (d + 1) := by
           rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
           push_cast; ring
   set K := (d + 1 : ℝ) ^ (k + 1) * C₁ ^ (d + 1) *
@@ -5951,12 +5951,12 @@ private lemma schwartzHermiteBasisNd_growth (d : ℕ) (k l : ℕ) :
     _ ≤ ∑ p ∈ (Finset.univ : Finset (Fin (d + 1))).sym l,
           (p : Multiset (Fin (d + 1))).countPerms *
             ((d + 1 : ℝ) ^ (k + 1) *
-              (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) ^ (d + 1)) := by
+              (C₁ * (1 + (qF.abs         α : ℝ)) ^ s₁) ^ (d + 1)) := by
         apply Finset.sum_le_sum; intro p _
         apply mul_le_mul_of_nonneg_left (h_full α x p) (by positivity)
-    _ = K * (1 + (MultiIndex.abs α : ℝ)) ^ ((d + 1) * s₁) := by
+    _ = K * (1 + (qF.abs         α : ℝ)) ^ ((d + 1) * s₁) := by
         simp only [hK_def, mul_pow, ← Finset.sum_mul]; ring
-    _ ≤ (K + 1) * (1 + (MultiIndex.abs α : ℝ)) ^ ((d + 1) * s₁) := by
+    _ ≤ (K + 1) * (1 + (qF.abs         α : ℝ)) ^ ((d + 1) * s₁) := by
         apply mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one)
         positivity
 private lemma integral_euclidean_prod_eq_prod (d : ℕ)
@@ -5967,26 +5967,26 @@ private lemma integral_euclidean_prod_eq_prod (d : ℕ)
   convert h_pi using 1
   exact (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin d)).integral_comp'
     (fun y : Fin d → ℝ => ∏ i, f i (y i))
-private lemma hermiteFunctionNd_orthonormal (d : ℕ) (α β : MultiIndex d) :
+private lemma hermiteFunctionNd_orthonormal (d : ℕ) (α β : qF d) :
     ∫ x : EuclideanSpace ℝ (Fin d),
       hermiteFunctionNd d α x * hermiteFunctionNd d β x =
       if α = β then 1 else 0 := by
   simp only [hermiteFunctionNd, ← Finset.prod_mul_distrib]
   rw [integral_euclidean_prod_eq_prod d
-    (fun i t => hermiteFunction (α i) t * hermiteFunction (β i) t)]
-  simp_rw [hermiteFunction_orthonormal]
+    (fun i t => qA (α i) t * qA (β i) t)]
+  simp_rw [qR]
   by_cases h : α = β
   · subst h; simp
   · simp only [h, ite_false]
     obtain ⟨i, hi⟩ := Function.ne_iff.mp h
     exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
-private lemma hermiteCoeffNd_basisNd_kronecker (d : ℕ) (α β : MultiIndex d) :
+private lemma hermiteCoeffNd_basisNd_kronecker (d : ℕ) (α β : qF d) :
     hermiteCoeffNd d α (schwartzHermiteBasisNd d β) = if α = β then 1 else 0 := by
   show ∫ x, schwartzHermiteBasisNd d β x * hermiteFunctionNd d α x = _
   simp_rw [show ∀ x, schwartzHermiteBasisNd d β x = hermiteFunctionNd d β x from fun _ => rfl]
   convert hermiteFunctionNd_orthonormal d β α using 1
   exact ite_congr (propext eq_comm) (fun _ => rfl) (fun _ => rfl)
-private lemma hermiteCoeffNd_linear (d : ℕ) (α : MultiIndex d) :
+private lemma qe (d : ℕ) (α : qF d) :
     IsLinearMap ℝ (hermiteCoeffNd d α) where
   map_add f g := by
     simp only [hermiteCoeffNd]
@@ -5994,20 +5994,20 @@ private lemma hermiteCoeffNd_linear (d : ℕ) (α : MultiIndex d) :
       fun x => f x * hermiteFunctionNd d α x + g x * hermiteFunctionNd d α x from by
         ext x; simp [add_mul]]
     exact integral_add
-      (schwartz_mul_hermiteBasisNd_integrable d f α)
-      (schwartz_mul_hermiteBasisNd_integrable d g α)
+      (qg d f α)
+      (qg d g α)
   map_smul c f := by
     simp only [hermiteCoeffNd]
     rw [show (fun x => (c • f) x * hermiteFunctionNd d α x) =
       fun x => c * (f x * hermiteFunctionNd d α x) from by
         ext x; simp [smul_eq_mul, mul_assoc]]
     exact MeasureTheory.integral_const_mul c _
-private noncomputable def hermiteCoeffNdCLM (d : ℕ) (α : MultiIndex d) :
+private noncomputable def hermiteCoeffNdCLM (d : ℕ) (α : qF d) :
     SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ →L[ℝ] ℝ where
   toLinearMap := {
     toFun := hermiteCoeffNd d α
-    map_add' := (hermiteCoeffNd_linear d α).map_add
-    map_smul' := (hermiteCoeffNd_linear d α).map_smul
+    map_add' := (qe d α).map_add
+    map_smul' := (qe d α).map_smul
   }
   cont := by
     set Ψ := schwartzHermiteBasisNd d α
@@ -6015,8 +6015,8 @@ private noncomputable def hermiteCoeffNdCLM (d : ℕ) (α : MultiIndex d) :
     have hΨ_int : Integrable (⇑Ψ) volume := Ψ.integrable
     let lm : SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ →ₗ[ℝ] ℝ := {
       toFun := hermiteCoeffNd d α
-      map_add' := (hermiteCoeffNd_linear d α).map_add
-      map_smul' := (hermiteCoeffNd_linear d α).map_smul
+      map_add' := (qe d α).map_add
+      map_smul' := (qe d α).map_smul
     }
     apply WithSeminorms.continuous_of_isBounded
       (schwartz_withSeminorms ℝ _ ℝ) (norm_withSeminorms ℝ ℝ) lm
@@ -6041,10 +6041,10 @@ private noncomputable def hermiteCoeffNdCLM (d : ℕ) (α : MultiIndex d) :
                 (SchwartzMap.norm_le_seminorm ℝ f x) (norm_nonneg _)
       _ = SchwartzMap.seminorm ℝ 0 0 f * M := integral_const_mul _ _
       _ = M * SchwartzMap.seminorm ℝ 0 0 f := mul_comm _ _
-@[simp] private theorem hermiteCoeffNdCLM_apply (d : ℕ) (α : MultiIndex d)
+@[simp] private theorem hermiteCoeffNdCLM_apply (d : ℕ) (α : qF d)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin d)) ℝ) :
     hermiteCoeffNdCLM d α f = hermiteCoeffNd d α f := rfl
-private theorem hermiteCoeffNd_rapid_decayFlat (d' : ℕ)
+private theorem zd (d' : ℕ)
     (f : SchwartzMap (EuclideanSpace ℝ (Fin (d' + 1))) ℝ) (k : ℕ) :
     Summable (fun n => |hermiteCoeffNd (d' + 1) ((multiIndexEquiv d').symm n) f| *
       (1 + (n : ℝ)) ^ k) := by
@@ -6057,24 +6057,24 @@ private theorem hermiteCoeffNd_rapid_decayFlat (d' : ℕ)
     intro n
     set α := (multiIndexEquiv d').symm n
     have h1n : (0 : ℝ) < 1 + ↑n := by positivity
-    have hn_le : (1 + (n : ℝ)) ≤ C₁ * (1 + ↑(MultiIndex.abs α)) ^ k₁ := by
+    have hn_le : (1 + (n : ℝ)) ≤ C₁ * (1 + ↑(qF.abs         α)) ^ k₁ := by
       have := hgrowth α; simp only [α, Equiv.apply_symm_apply] at this; exact this
     have h_bd : |hermiteCoeffNd (d' + 1) α f| *
-        (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2)) ≤ D * S := by
+        (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2)) ≤ D * S := by
       have := hdecay f α; rwa [rpow_natCast] at this
     have h_combined : |hermiteCoeffNd (d' + 1) α f| * (1 + ↑n) ^ (k + 2) ≤
         C₁ ^ (k + 2) * (D * S) := by
       calc |hermiteCoeffNd (d' + 1) α f| * (1 + ↑n) ^ (k + 2)
           ≤ |hermiteCoeffNd (d' + 1) α f| *
-            (C₁ ^ (k + 2) * (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2))) := by
+            (C₁ ^ (k + 2) * (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2))) := by
             apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
             calc (1 + ↑n) ^ (k + 2)
-                ≤ (C₁ * (1 + ↑(MultiIndex.abs α)) ^ k₁) ^ (k + 2) :=
+                ≤ (C₁ * (1 + ↑(qF.abs α)) ^ k₁) ^ (k + 2) :=
                   pow_le_pow_left₀ (by positivity) hn_le _
-              _ = C₁ ^ (k + 2) * (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2)) := by
+              _ = C₁ ^ (k + 2) * (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2)) := by
                   rw [mul_pow, ← pow_mul]
         _ = C₁ ^ (k + 2) * (|hermiteCoeffNd (d' + 1) α f| *
-              (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2))) := by ring
+              (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2))) := by ring
         _ ≤ C₁ ^ (k + 2) * (D * S) :=
             mul_le_mul_of_nonneg_left h_bd (pow_nonneg hC₁.le _)
     rw [pow_add, ← mul_assoc] at h_combined
@@ -6097,12 +6097,12 @@ private theorem hermiteCoeffNd_rapid_decayFlat (d' : ℕ)
 private noncomputable def toRapidDecayNdLM (d' : ℕ) :
     SchwartzMap (EuclideanSpace ℝ (Fin (d' + 1))) ℝ →ₗ[ℝ] RapidDecaySeq where
   toFun f := ⟨fun n => hermiteCoeffNd (d' + 1) ((multiIndexEquiv d').symm n) f,
-    hermiteCoeffNd_rapid_decayFlat d' f⟩
+    zd d' f⟩
   map_add' f g := RapidDecaySeq.ext fun n =>
-    (hermiteCoeffNd_linear (d' + 1) _).map_add f g
+    (qe (d' + 1) _).map_add f g
   map_smul' r f := RapidDecaySeq.ext fun n => by
     simp only [RapidDecaySeq.smul_val, RingHom.id_apply]
-    exact (hermiteCoeffNd_linear (d' + 1) _).map_smul r f
+    exact (qe (d' + 1) _).map_smul r f
 private lemma toRapidDecayNdLM_isBounded (d' : ℕ) :
     Seminorm.IsBounded
       (schwartzSeminormFamily ℝ (EuclideanSpace ℝ (Fin (d' + 1))) ℝ)
@@ -6127,24 +6127,24 @@ private lemma toRapidDecayNdLM_isBounded (d' : ℕ) :
     intro n
     set α := (multiIndexEquiv d').symm n
     have h1n : (0 : ℝ) < 1 + ↑n := by positivity
-    have hn_le : (1 + (n : ℝ)) ≤ C₁ * (1 + ↑(MultiIndex.abs α)) ^ k₁ := by
+    have hn_le : (1 + (n : ℝ)) ≤ C₁ * (1 + ↑(qF.abs         α)) ^ k₁ := by
       have := hgrowth α; simp only [α, Equiv.apply_symm_apply] at this; exact this
     have h_bd : |hermiteCoeffNd (d' + 1) α f| *
-        (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2)) ≤ D * S := by
+        (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2)) ≤ D * S := by
       have := hdecay f α; rwa [rpow_natCast] at this
     have h_combined : |hermiteCoeffNd (d' + 1) α f| * (1 + ↑n) ^ (k + 2) ≤
         C₁ ^ (k + 2) * (D * S) := by
       calc |hermiteCoeffNd (d' + 1) α f| * (1 + ↑n) ^ (k + 2)
           ≤ |hermiteCoeffNd (d' + 1) α f| *
-            (C₁ ^ (k + 2) * (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2))) := by
+            (C₁ ^ (k + 2) * (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2))) := by
             apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
             calc (1 + ↑n) ^ (k + 2)
-                ≤ (C₁ * (1 + ↑(MultiIndex.abs α)) ^ k₁) ^ (k + 2) :=
+                ≤ (C₁ * (1 + ↑(qF.abs α)) ^ k₁) ^ (k + 2) :=
                   pow_le_pow_left₀ (by positivity) hn_le _
-              _ = C₁ ^ (k + 2) * (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2)) := by
+              _ = C₁ ^ (k + 2) * (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2)) := by
                   rw [mul_pow, ← pow_mul]
         _ = C₁ ^ (k + 2) * (|hermiteCoeffNd (d' + 1) α f| *
-              (1 + ↑(MultiIndex.abs α)) ^ (k₁ * (k + 2))) := by ring
+              (1 + ↑(qF.abs         α)) ^ (k₁ * (k + 2))) := by ring
         _ ≤ C₁ ^ (k + 2) * (D * S) :=
             mul_le_mul_of_nonneg_left h_bd (pow_nonneg hC₁.le _)
     rw [pow_add, ← mul_assoc] at h_combined
@@ -6161,7 +6161,7 @@ private lemma toRapidDecayNdLM_isBounded (d' : ℕ) :
     exact hle
   calc ∑' n, |hermiteCoeffNd (d' + 1) ((multiIndexEquiv d').symm n) f| * (1 + ↑n) ^ k
       ≤ ∑' (n : ℕ), D * S * C₁ ^ (k + 2) * (1 + (n : ℝ)) ^ ((-2) : ℝ) :=
-        (hermiteCoeffNd_rapid_decayFlat d' f k).tsum_le_tsum h_le
+        (zd d' f k).tsum_le_tsum h_le
           (h_rpow_sum.const_smul (D * S * C₁ ^ (k + 2)))
     _ = D * S * C₁ ^ (k + 2) * L := tsum_mul_left
     _ = D * C₁ ^ (k + 2) * L * S := by ring
@@ -6179,7 +6179,7 @@ noncomputable def toRapidDecayNdCLM (d : ℕ) :
 private noncomputable def flatBasisNd (d : ℕ) (n : ℕ) :
     SchwartzMap (EuclideanSpace ℝ (Fin (d + 1))) ℝ :=
   schwartzHermiteBasisNd (d + 1) ((multiIndexEquiv d).symm n)
-private lemma scalar_flatBasisNd_iFDeriv_bound (d : ℕ) (c : ℝ) (n l : ℕ)
+private lemma qV (d : ℕ) (c : ℝ) (n l : ℕ)
     (x : EuclideanSpace ℝ (Fin (d + 1))) :
     ‖iteratedFDeriv ℝ l (fun y => c * flatBasisNd d n y) x‖ ≤
       |c| * SchwartzMap.seminorm ℝ 0 l (flatBasisNd d n) := by
@@ -6192,43 +6192,43 @@ private lemma scalar_flatBasisNd_iFDeriv_bound (d : ℕ) (c : ℝ) (n l : ℕ)
           simp only [pow_zero, one_mul] at h; exact h
     _ = |c| * (SchwartzMap.seminorm ℝ 0 l) (flatBasisNd d n) := by
           rw [map_smul_eq_mul, Real.norm_eq_abs]
-private lemma rapidDecay_seminorm_summableNd (d : ℕ) (a : RapidDecaySeq) (k l : ℕ) :
+private lemma qL (d : ℕ) (a : RapidDecaySeq) (k l : ℕ) :
     Summable (fun n => |a.val n| * SchwartzMap.seminorm ℝ k l (flatBasisNd d n)) := by
-  obtain ⟨C₁, hC₁, s₁, hbasis⟩ := schwartzHermiteBasisNd_growth (d + 1) k l
-  obtain ⟨C₂, hC₂, k₂, hsymm⟩ := multiIndexEquiv_symm_growth d
+  obtain ⟨C₁, hC₁, s₁, hbasis⟩ := zg (d + 1) k l
+  obtain ⟨C₂, hC₂, k₂, hsymm⟩ := zt d
   exact .of_nonneg_of_le
     (fun n => mul_nonneg (abs_nonneg _) (apply_nonneg _ _))
     (fun n => by
       set α := (multiIndexEquiv d).symm n
       calc |a.val n| * SchwartzMap.seminorm ℝ k l (flatBasisNd d n)
-          ≤ |a.val n| * (C₁ * (1 + (MultiIndex.abs α : ℝ)) ^ s₁) :=
+          ≤ |a.val n| * (C₁ * (1 + (qF.abs α : ℝ)) ^ s₁) :=
             mul_le_mul_of_nonneg_left (hbasis α) (abs_nonneg _)
         _ ≤ |a.val n| * (C₁ * (C₂ * (1 + (n : ℝ)) ^ k₂) ^ s₁) := by
             gcongr; exact hsymm n
         _ = (C₁ * C₂ ^ s₁) * (|a.val n| * (1 + (n : ℝ)) ^ (k₂ * s₁)) := by
             rw [mul_pow]; ring)
     ((a.rapid_decay (k₂ * s₁)).mul_left (C₁ * C₂ ^ s₁))
-private lemma rapidDecay_pointwise_summableNd (d : ℕ) (a : RapidDecaySeq)
+private lemma qx (d : ℕ) (a : RapidDecaySeq)
     (x : EuclideanSpace ℝ (Fin (d + 1))) :
     Summable (fun n => a.val n * flatBasisNd d n x) := by
   apply Summable.of_norm_bounded
     (g := fun n => |a.val n| * SchwartzMap.seminorm ℝ 0 0 (flatBasisNd d n))
-  · exact rapidDecay_seminorm_summableNd d a 0 0
+  · exact qL d a 0 0
   · intro n
     simp only [Real.norm_eq_abs, abs_mul]
     exact mul_le_mul_of_nonneg_left
       (by rw [← Real.norm_eq_abs]; exact SchwartzMap.norm_le_seminorm ℝ _ x)
       (abs_nonneg _)
-private lemma rapidDecay_hermite_contDiffNd (d : ℕ) (a : RapidDecaySeq) :
+private lemma zh (d : ℕ) (a : RapidDecaySeq) :
     ContDiff ℝ ∞ (fun x : EuclideanSpace ℝ (Fin (d + 1)) =>
       ∑' n, a.val n * flatBasisNd d n x) := by
   apply contDiff_tsum
     (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (flatBasisNd d n))
   · intro n
     exact contDiff_const.mul (flatBasisNd d n).smooth'
-  · intro j _; exact rapidDecay_seminorm_summableNd d a 0 j
-  · intro j n x _; exact scalar_flatBasisNd_iFDeriv_bound d (a.val n) n j x
-private lemma rapidDecay_pointwise_seminorm_leNd (d : ℕ) (a : RapidDecaySeq) (k l : ℕ)
+  · intro j _; exact qL d a 0 j
+  · intro j n x _; exact qV d (a.val n) n j x
+private lemma zI (d : ℕ) (a : RapidDecaySeq) (k l : ℕ)
     (x : EuclideanSpace ℝ (Fin (d + 1))) :
     ‖x‖ ^ k * ‖iteratedFDeriv ℝ l
       (fun y => ∑' n, a.val n * flatBasisNd d n y) x‖ ≤
@@ -6238,15 +6238,15 @@ private lemma rapidDecay_pointwise_seminorm_leNd (d : ℕ) (a : RapidDecaySeq) (
     apply iteratedFDeriv_tsum_apply (N := ⊤)
       (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (flatBasisNd d n))
     · intro n; exact contDiff_const.mul (flatBasisNd d n).smooth'
-    · intro j _; exact rapidDecay_seminorm_summableNd d a 0 j
-    · intro j n y _; exact scalar_flatBasisNd_iFDeriv_bound d (a.val n) n j y
+    · intro j _; exact qL d a 0 j
+    · intro j n y _; exact qV d (a.val n) n j y
     · exact le_top
   rw [h_iFD]
   have h_norm_summ : Summable (fun n =>
       ‖iteratedFDeriv ℝ l (fun y => a.val n * flatBasisNd d n y) x‖) :=
     .of_nonneg_of_le (fun _ => norm_nonneg _)
-      (fun n => scalar_flatBasisNd_iFDeriv_bound d (a.val n) n l x)
-      (rapidDecay_seminorm_summableNd d a 0 l)
+      (fun n => qV d (a.val n) n l x)
+      (qL d a 0 l)
   have h_ptwise : ∀ n, ‖x‖ ^ k *
       ‖iteratedFDeriv ℝ l (fun y => a.val n * flatBasisNd d n y) x‖ ≤
       |a.val n| * SchwartzMap.seminorm ℝ k l (flatBasisNd d n) := by
@@ -6269,13 +6269,13 @@ private lemma rapidDecay_pointwise_seminorm_leNd (d : ℕ) (a : RapidDecaySeq) (
     _ ≤ ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (flatBasisNd d n) :=
         (Summable.of_nonneg_of_le
           (fun _ => mul_nonneg (pow_nonneg (norm_nonneg _) k) (norm_nonneg _))
-          h_ptwise (rapidDecay_seminorm_summableNd d a k l)).tsum_le_tsum
-          h_ptwise (rapidDecay_seminorm_summableNd d a k l)
+          h_ptwise (qL d a k l)).tsum_le_tsum
+          h_ptwise (qL d a k l)
 private noncomputable def rapidDecay_schwartzMapNd (d : ℕ) (a : RapidDecaySeq) :
     SchwartzMap (EuclideanSpace ℝ (Fin (d + 1))) ℝ where
   toFun x := ∑' n, a.val n * flatBasisNd d n x
-  smooth' := rapidDecay_hermite_contDiffNd d a
-  decay' k l := ⟨_, rapidDecay_pointwise_seminorm_leNd d a k l⟩
+  smooth' := zh d a
+  decay' k l := ⟨_, zI d a k l⟩
 private lemma rapidDecay_schwartzMapNd_apply (d : ℕ) (a : RapidDecaySeq)
     (x : EuclideanSpace ℝ (Fin (d + 1))) :
     rapidDecay_schwartzMapNd d a x = ∑' n, a.val n * flatBasisNd d n x := rfl
@@ -6287,14 +6287,14 @@ private noncomputable instance schwartzMapNd_T2Space (d : ℕ) :
         norm_le_zero_iff.mp ((SchwartzMap.norm_le_seminorm ℝ f x).trans (le_of_eq h)))⟩
   exact inferInstance
 set_option maxHeartbeats 1600000 in
-private theorem rapidDecay_hermite_hasSumNd (d : ℕ) (a : RapidDecaySeq) :
+private theorem qf (d : ℕ) (a : RapidDecaySeq) :
     HasSum (fun n => a.val n • flatBasisNd d n) (rapidDecay_schwartzMapNd d a) := by
   rw [HasSum]
   show Filter.Tendsto _ Filter.atTop _
   rw [(schwartz_withSeminorms ℝ (EuclideanSpace ℝ (Fin (d + 1))) ℝ).tendsto_nhds _
     (rapidDecay_schwartzMapNd d a)]
   intro ⟨k, l⟩ ε hε
-  have h_sem := rapidDecay_seminorm_summableNd d a k l
+  have h_sem := qL d a k l
   obtain ⟨s₀, hs₀⟩ := summable_iff_vanishing_norm.mp h_sem (ε / 2) (half_pos hε)
   rw [Filter.eventually_atTop]
   refine ⟨s₀, fun s hs => ?_⟩
@@ -6313,16 +6313,16 @@ private theorem rapidDecay_hermite_hasSumNd (d : ℕ) (a : RapidDecaySeq) :
         have h_summ_iFD : Summable (fun n => iteratedFDeriv ℝ l (g n) x) := by
           apply Summable.of_norm_bounded
             (g := fun n => |a.val n| * SchwartzMap.seminorm ℝ 0 l (flatBasisNd d n))
-          · exact rapidDecay_seminorm_summableNd d a 0 l
-          · intro n; exact scalar_flatBasisNd_iFDeriv_bound d (a.val n) n l x
+          · exact qL d a 0 l
+          · intro n; exact qV d (a.val n) n l x
         have h_iFD_limit : iteratedFDeriv ℝ l
             (fun y => ∑' n, a.val n * flatBasisNd d n y) x =
             ∑' n, iteratedFDeriv ℝ l (g n) x := by
           apply iteratedFDeriv_tsum_apply (N := ⊤)
             (v := fun j n => |a.val n| * SchwartzMap.seminorm ℝ 0 j (flatBasisNd d n))
           · intro n; exact contDiff_const.mul (flatBasisNd d n).smooth'
-          · intro j _; exact rapidDecay_seminorm_summableNd d a 0 j
-          · intro j n y _; exact scalar_flatBasisNd_iFDeriv_bound d (a.val n) n j y
+          · intro j _; exact qL d a 0 j
+          · intro j n y _; exact qV d (a.val n) n j y
           · exact le_top
         have hsum_coe : ∀ y,
             (∑ i ∈ s, a.val i • flatBasisNd d i :
@@ -6353,7 +6353,7 @@ private theorem rapidDecay_hermite_hasSumNd (d : ℕ) (a : RapidDecaySeq) :
             ∑' (i : ↥(↑s : Set ℕ)ᶜ), iteratedFDeriv ℝ l (g ↑i) x := by
           have hf_cd : ContDiff ℝ l
               (fun y => ∑' n, a.val n * flatBasisNd d n y) :=
-            (rapidDecay_hermite_contDiffNd d a).of_le (mod_cast le_top)
+            (zh d a).of_le (mod_cast le_top)
           have hg_cd : ContDiff ℝ l (fun y => ∑ i ∈ s, g i y) :=
             ContDiff.sum (fun i _ =>
               (contDiff_const.mul (flatBasisNd d i).smooth').of_le (mod_cast le_top))
@@ -6387,11 +6387,11 @@ private theorem rapidDecay_hermite_hasSumNd (d : ℕ) (a : RapidDecaySeq) :
         have h_norm_summ : Summable (fun (i : ↥(↑s : Set ℕ)ᶜ) =>
             ‖iteratedFDeriv ℝ l (g ↑i) x‖) :=
           (Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
-            (fun n => scalar_flatBasisNd_iFDeriv_bound d (a.val n) n l x)
-            (rapidDecay_seminorm_summableNd d a 0 l)).subtype _
+            (fun n => qV d (a.val n) n l x)
+            (qL d a 0 l)).subtype _
         have h_sem_summ : Summable (fun (i : ↥(↑s : Set ℕ)ᶜ) =>
             |a.val ↑i| * SchwartzMap.seminorm ℝ k l (flatBasisNd d ↑i)) :=
-          (rapidDecay_seminorm_summableNd d a k l).subtype _
+          (qL d a k l).subtype _
         have h_ptwise : ∀ (i : ↥(↑s : Set ℕ)ᶜ),
             ‖x‖ ^ k * ‖iteratedFDeriv ℝ l (g ↑i) x‖ ≤
             |a.val ↑i| * SchwartzMap.seminorm ℝ k l (flatBasisNd d ↑i) := by
@@ -6437,7 +6437,7 @@ private theorem rapidDecay_hermite_hasSumNd (d : ℕ) (a : RapidDecaySeq) :
     _ < ε := half_lt_self hε
 private theorem rapidDecay_hermite_summableNd (d : ℕ) (a : RapidDecaySeq) :
     Summable (fun n => a.val n • flatBasisNd d n) :=
-  ⟨_, rapidDecay_hermite_hasSumNd d a⟩
+  ⟨_, qf d a⟩
 private noncomputable def fromRapidDecayNdLM (d : ℕ) :
     RapidDecaySeq →ₗ[ℝ] SchwartzMap (EuclideanSpace ℝ (Fin (d + 1))) ℝ where
   toFun := rapidDecay_schwartzMapNd d
@@ -6445,8 +6445,8 @@ private noncomputable def fromRapidDecayNdLM (d : ℕ) :
     show ∑' n, (a + b).val n * flatBasisNd d n x =
       (∑' n, a.val n * flatBasisNd d n x) + (∑' n, b.val n * flatBasisNd d n x)
     simp only [RapidDecaySeq.add_val, add_mul]
-    exact (rapidDecay_pointwise_summableNd d a x).tsum_add
-      (rapidDecay_pointwise_summableNd d b x)
+    exact (qx d a x).tsum_add
+      (qx d b x)
   map_smul' r a := SchwartzMap.ext fun x => by
     show ∑' n, (r • a).val n * flatBasisNd d n x =
       r • (∑' n, a.val n * flatBasisNd d n x)
@@ -6454,30 +6454,30 @@ private noncomputable def fromRapidDecayNdLM (d : ℕ) :
     exact tsum_mul_left
 private lemma fromRapidDecayNdLM_eq (d : ℕ) (a : RapidDecaySeq) :
     fromRapidDecayNdLM d a = ∑' n, a.val n • flatBasisNd d n :=
-  (rapidDecay_hermite_hasSumNd d a).tsum_eq.symm
+  (qf d a).tsum_eq.symm
 private lemma fromRapidDecayNdLM_seminorm_le (d : ℕ) (a : RapidDecaySeq) (k l : ℕ) :
     SchwartzMap.seminorm ℝ k l (fromRapidDecayNdLM d a) ≤
       ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (flatBasisNd d n) :=
   SchwartzMap.seminorm_le_bound ℝ k l _ (tsum_nonneg fun _ =>
-    mul_nonneg (abs_nonneg _) (apply_nonneg _ _)) (rapidDecay_pointwise_seminorm_leNd d a k l)
+    mul_nonneg (abs_nonneg _) (apply_nonneg _ _)) (zI d a k l)
 private lemma fromRapidDecayNdLM_bound (d : ℕ) (k l : ℕ) :
     ∃ (C : ℝ), 0 < C ∧ ∃ (s : ℕ), ∀ (a : RapidDecaySeq),
       SchwartzMap.seminorm ℝ k l (fromRapidDecayNdLM d a) ≤
         C * RapidDecaySeq.rapidDecaySeminorm s a := by
-  obtain ⟨C₁, hC₁, s₁, hbasis⟩ := schwartzHermiteBasisNd_growth (d + 1) k l
-  obtain ⟨C₂, hC₂, k₂, hsymm⟩ := multiIndexEquiv_symm_growth d
+  obtain ⟨C₁, hC₁, s₁, hbasis⟩ := zg (d + 1) k l
+  obtain ⟨C₂, hC₂, k₂, hsymm⟩ := zt d
   refine ⟨C₁ * C₂ ^ s₁, by positivity, k₂ * s₁, fun a => ?_⟩
   calc SchwartzMap.seminorm ℝ k l (fromRapidDecayNdLM d a)
       ≤ ∑' n, |a.val n| * SchwartzMap.seminorm ℝ k l (flatBasisNd d n) :=
         fromRapidDecayNdLM_seminorm_le d a k l
     _ ≤ ∑' n, |a.val n| * (C₁ * (C₂ * (1 + (n : ℝ)) ^ k₂) ^ s₁) := by
-        apply (rapidDecay_seminorm_summableNd d a k l).tsum_le_tsum _
+        apply (qL d a k l).tsum_le_tsum _
           ((a.rapid_decay (k₂ * s₁)).mul_left (C₁ * C₂ ^ s₁) |>.congr fun n => by
             rw [mul_pow]; ring)
         intro n
         apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
         calc SchwartzMap.seminorm ℝ k l (flatBasisNd d n)
-            ≤ C₁ * (1 + (MultiIndex.abs ((multiIndexEquiv d).symm n) : ℝ)) ^ s₁ := hbasis _
+            ≤ C₁ * (1 + (qF.abs ((multiIndexEquiv d).symm n) : ℝ)) ^ s₁ := hbasis _
           _ ≤ C₁ * (C₂ * (1 + (n : ℝ)) ^ k₂) ^ s₁ := by
               gcongr; exact hsymm n
     _ = C₁ * C₂ ^ s₁ * ∑' n, |a.val n| * (1 + (n : ℝ)) ^ (k₂ * s₁) := by
@@ -6502,12 +6502,12 @@ noncomputable def fromRapidDecayNdCLM (d : ℕ) :
         (schwartz_withSeminorms ℝ (EuclideanSpace ℝ (Fin (d' + 1))) ℝ)
         _ (fromRapidDecayNdLM_isBounded d')
     }
-private lemma hermiteCoeffNd_rapidDecay_schwartzMapNd (d' : ℕ) (a : RapidDecaySeq) (n : ℕ) :
+private lemma qy (d' : ℕ) (a : RapidDecaySeq) (n : ℕ) :
     hermiteCoeffNd (d' + 1) ((multiIndexEquiv d').symm n)
       (rapidDecay_schwartzMapNd d' a) = a.val n := by
   rw [show (rapidDecay_schwartzMapNd d' a : SchwartzMap _ _) =
       ∑' m, a.val m • flatBasisNd d' m from
-    (rapidDecay_hermite_hasSumNd d' a).tsum_eq.symm]
+    (qf d' a).tsum_eq.symm]
   rw [show hermiteCoeffNd (d' + 1) ((multiIndexEquiv d').symm n)
         (∑' m, a.val m • flatBasisNd d' m) =
       hermiteCoeffNdCLM (d' + 1) ((multiIndexEquiv d').symm n)
@@ -6527,17 +6527,17 @@ private lemma schwartz_hermite_completeness_nd (d' : ℕ)
   set a := toRapidDecayNdLM d' f
   set S_f := fromRapidDecayNdLM d' a
   have h_sum : HasSum (fun n => a.val n • flatBasisNd d' n) S_f :=
-    rapidDecay_hermite_hasSumNd d' a
+    qf d' a
   have h_eq : S_f = f := by
     have h_sub : S_f - f = 0 := by
       apply hermiteCoeffNd_injective d'
       intro α
-      rw [(hermiteCoeffNd_linear (d' + 1) α).map_sub, sub_eq_zero]
+      rw [(qe (d' + 1) α).map_sub, sub_eq_zero]
       set n := multiIndexEquiv d' α
       have h_alpha : α = (multiIndexEquiv d').symm n :=
         ((multiIndexEquiv d').symm_apply_apply α).symm
       rw [h_alpha]
-      have h_Sf := hermiteCoeffNd_rapidDecay_schwartzMapNd d' a n
+      have h_Sf := qy d' a n
       have h_a : a.val n = hermiteCoeffNd (d' + 1) ((multiIndexEquiv d').symm n) f := rfl
       rw [h_a] at h_Sf
       exact h_Sf
@@ -6550,11 +6550,11 @@ noncomputable def schwartzRapidDecayEquivNd (d' : ℕ) :
     (fromRapidDecayNdCLM (d' + 1))
     (fun f => by
       have h_f := schwartz_hermite_completeness_nd d' f
-      have h_recon := rapidDecay_hermite_hasSumNd d' (toRapidDecayNdLM d' f)
+      have h_recon := qf d' (toRapidDecayNdLM d' f)
       exact h_recon.unique h_f)
     (fun a => by
       apply RapidDecaySeq.ext; intro n
-      exact hermiteCoeffNd_rapidDecay_schwartzMapNd d' a n)
+      exact qy d' a n)
 theorem schwartzRapidDecayEquivNd_symm_apply (d' : ℕ) (a : RapidDecaySeq)
     (x : EuclideanSpace ℝ (Fin (d' + 1))) :
     ((schwartzRapidDecayEquivNd d').symm a) x =
@@ -6567,31 +6567,31 @@ theorem schwartzRapidDecayEquivNd_symm_apply (d' : ℕ) (a : RapidDecaySeq)
 theorem schwartzRapidDecayEquivNd_summable (d' : ℕ) (a : RapidDecaySeq)
     (x : EuclideanSpace ℝ (Fin (d' + 1))) :
     Summable (fun n => a.val n * hermiteFunctionNd (d' + 1) ((multiIndexEquiv d').symm n) x) :=
-  rapidDecay_pointwise_summableNd d' a x
+  qx d' a x
 theorem schwartzRapidDecayEquivNd_norm_summable (d' : ℕ) (a : RapidDecaySeq)
     (x : EuclideanSpace ℝ (Fin (d' + 1))) :
     Summable (fun n => ‖a.val n * hermiteFunctionNd (d' + 1) ((multiIndexEquiv d').symm n) x‖) :=
   (schwartzRapidDecayEquivNd_summable d' a x).norm
 theorem schwartzRapidDecayEquiv1D_summable (a : RapidDecaySeq) (t : ℝ) :
-    Summable (fun n => a.val n * hermiteFunction n t) := by
+    Summable (fun n => a.val n * qA              n t) := by
   apply Summable.of_norm_bounded
-    (g := fun n => |a.val n| * SchwartzMap.seminorm ℝ 0 0 (schwartzHermiteBasis1D n))
-  · exact rapidDecay_seminorm_summable a 0 0
+    (g := fun n => |a.val n| * SchwartzMap.seminorm ℝ 0 0 (qB n))
+  · exact qM a 0 0
   · intro n
     rw [Real.norm_eq_abs, abs_mul]
     exact mul_le_mul_of_nonneg_left
-      (by rw [← Real.norm_eq_abs, ← schwartzHermiteBasis1D_apply]
+      (by rw [← Real.norm_eq_abs, ← qK]
           exact SchwartzMap.norm_le_seminorm ℝ _ t)
       (abs_nonneg _)
 theorem schwartzRapidDecayEquiv1D_norm_summable (a : RapidDecaySeq) (t : ℝ) :
-    Summable (fun n => ‖a.val n * hermiteFunction n t‖) :=
+    Summable (fun n => ‖a.val n * qA n t‖) :=
   (schwartzRapidDecayEquiv1D_summable a t).norm
 theorem hermiteFunctionNd_unpair (d : ℕ) (n : ℕ)
     (x : EuclideanSpace ℝ (Fin (d + 2))) :
     hermiteFunctionNd (d + 2) ((multiIndexEquiv (d + 1)).symm n) x =
       hermiteFunctionNd (d + 1) ((multiIndexEquiv d).symm (Nat.unpair n).1)
         (euclideanInit (d + 1) x) *
-      hermiteFunction (Nat.unpair n).2 (x (Fin.last (d + 1))) := by
+      qA              (Nat.unpair n).2 (x (Fin.last (d + 1))) := by
   set α := (multiIndexEquiv (d + 1)).symm n
   conv_lhs => rw [← euclideanSnoc_init_last (d + 1) x]
   rw [hermiteFunctionNd_snoc d α (euclideanInit (d + 1) x) (x (Fin.last (d + 1)))]
@@ -6739,7 +6739,7 @@ namespace GaussianField
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
   [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
   [DyninMityaginSpace E]
-lemma summable_one_add_rpow_neg_two :
+lemma zf :
     Summable (fun m : ℕ => (1 + (m : ℝ)) ^ ((-2) : ℝ)) := by
   have h := (summable_nat_add_iff (f := fun n => (↑n : ℝ) ^ ((-2) : ℝ)) 1).mpr
     (Real.summable_nat_rpow.mpr (by norm_num : ((-2) : ℝ) < -1))
@@ -6830,7 +6830,7 @@ theorem nuclear_clm_representation
   refine ⟨φ, y, ?_, ?_, ?_⟩
   ·
     simp only [hy_def]
-    refine Summable.of_norm_bounded (summable_one_add_rpow_neg_two.mul_left C_g) (fun m => ?_)
+    refine Summable.of_norm_bounded (zf.mul_left C_g) (fun m => ?_)
     rw [Real.norm_of_nonneg (norm_nonneg _), norm_smul,
         Real.norm_of_nonneg (Real.rpow_nonneg (by positivity : (0:ℝ) ≤ 1 + ↑m) _)]
     have hpos : (0 : ℝ) < 1 + ↑m := by positivity
@@ -7260,30 +7260,30 @@ open Filter TopologicalSpace
 noncomputable section
 namespace GaussianField
 abbrev ell2' := lp (fun _ : ℕ => ℝ) 2
-def ell2_basis (m : ℕ) : ell2' := lp.single 2 m (1 : ℝ)
-theorem ell2_basis_orthonormal : Orthonormal ℝ ell2_basis := by
+def qO (m : ℕ) : ell2' := lp.single 2 m (1 : ℝ)
+theorem zl                     : Orthonormal ℝ qO         := by
   refine ⟨fun m => ?_, fun m n hmn => ?_⟩
-  · show ‖ell2_basis m‖ = 1
-    simp only [ell2_basis]
+  · show ‖qO m‖ = 1
+    simp only [qO]
     have hp : (0 : ENNReal) < 2 := by norm_num
     rw [lp.norm_single hp]
     exact norm_one
-  · show @inner ℝ ell2' _ (ell2_basis m) (ell2_basis n) = 0
-    simp only [ell2_basis]
+  · show @inner ℝ ell2' _ (qO m) (qO n) = 0
+    simp only [qO]
     rw [lp.inner_eq_tsum]
     simp only [lp.coeFn_single, Pi.single_apply]
     convert tsum_zero (α := ℝ) (β := ℕ) with i
     rfl
     simp only [RCLike.inner_apply, conj_trivial]
     split_ifs <;> simp_all
-theorem ell2_not_finiteDimensional : ¬ FiniteDimensional ℝ ell2' := by
+theorem qj                         : ¬ FiniteDimensional ℝ ell2' := by
   intro hfin
-  have hli := ell2_basis_orthonormal.linearIndependent
+  have hli := zl.linearIndependent
   haveI : Module.Finite ℝ ell2' := hfin
   exact hli.finite.false
 instance ell2_separableSpace : SeparableSpace ell2' := by
   rw [← isSeparable_univ_iff]
-  have h_dense : (Submodule.span ℝ (Set.range ell2_basis)).topologicalClosure = ⊤ := by
+  have h_dense : (Submodule.span ℝ (Set.range qO        )).topologicalClosure = ⊤ := by
     rw [eq_top_iff]
     intro x _
     have h_sum : HasSum (fun m => lp.single 2 m ((x : ℕ → ℝ) m)) x :=
@@ -7291,13 +7291,13 @@ instance ell2_separableSpace : SeparableSpace ell2' := by
     exact mem_closure_of_tendsto h_sum.tendsto_sum_nat
       (Filter.Eventually.of_forall fun s =>
         Submodule.sum_mem _ fun m _ => by
-          have : lp.single 2 m ((x : ℕ → ℝ) m) = (x : ℕ → ℝ) m • ell2_basis m := by
-            simp [ell2_basis]; rw [← lp.single_smul]; simp
+          have : lp.single 2 m ((x : ℕ → ℝ) m) = (x : ℕ → ℝ) m • qO         m := by
+            simp [qO]; rw [← lp.single_smul]; simp
           rw [this]
           exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨m, rfl⟩))
-  have h1 := (Set.countable_range ell2_basis).isSeparable.span (R := ℝ)
+  have h1 := (Set.countable_range qO).isSeparable.span (R := ℝ)
   have h2 := h1.closure
-  have h3 : closure (↑(Submodule.span ℝ (Set.range ell2_basis)) : Set ell2') = Set.univ := by
+  have h3 : closure (↑(Submodule.span ℝ (Set.range qO        )) : Set ell2') = Set.univ := by
     rw [← Submodule.topologicalClosure_coe, h_dense]; rfl
   rwa [h3] at h2
 theorem orthonormal_countable' {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -7377,7 +7377,7 @@ theorem summable_norm_sq_of_summable_norm {y : ℕ → K}
     calc ‖y m‖ ^ 2 = ‖y m‖ * ‖y m‖ := sq _
       _ ≤ 1 * ‖y m‖ := mul_le_mul_of_nonneg_right (le_of_lt hm) (norm_nonneg _)
       _ = ‖y m‖ := one_mul _
-theorem summable_smul_of_ell2 (x : ell2') {y : ℕ → K}
+theorem zn (x : ell2') {y : ℕ → K}
     (hy : Summable (fun m => ‖y m‖)) :
     Summable (fun m => (x : ℕ → ℝ) m • y m) := by
   apply Summable.of_norm
@@ -7394,20 +7394,20 @@ theorem summable_smul_of_ell2 (x : ell2') {y : ℕ → K}
       nlinarith [sq_abs (‖(x : ℕ → ℝ) m‖), sq_abs (‖y m‖)]
     exact h_amgm
   · exact (hx_sq.add hy_sq).div_const 2
-def nuclear_linearMap (y : ℕ → K) (hy : Summable (fun m => ‖y m‖)) :
+def zs (y : ℕ → K) (hy : Summable (fun m => ‖y m‖)) :
     ell2' →ₗ[ℝ] K where
   toFun x := ∑' m, (x : ℕ → ℝ) m • y m
   map_add' x₁ x₂ := by
     simp only [lp.coeFn_add, Pi.add_apply, add_smul]
-    have h1 : Summable (fun m => (↑x₁ : ℕ → ℝ) m • y m) := summable_smul_of_ell2 x₁ hy
-    have h2 : Summable (fun m => (↑x₂ : ℕ → ℝ) m • y m) := summable_smul_of_ell2 x₂ hy
+    have h1 : Summable (fun m => (↑x₁ : ℕ → ℝ) m • y m) := zn x₁ hy
+    have h2 : Summable (fun m => (↑x₂ : ℕ → ℝ) m • y m) := zn x₂ hy
     exact (h1.hasSum.add h2.hasSum).tsum_eq
   map_smul' c x := by
     simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
     simp_rw [mul_smul]
-    exact (summable_smul_of_ell2 x hy).tsum_const_smul c
+    exact (zn x hy).tsum_const_smul c
 theorem nuclear_operator_bound (y : ℕ → K) (hy : Summable (fun m => ‖y m‖)) :
-    ∃ C : ℝ, ∀ x : ell2', ‖nuclear_linearMap y hy x‖ ≤ C * ‖x‖ := by
+    ∃ C : ℝ, ∀ x : ell2', ‖zs                y hy x‖ ≤ C * ‖x‖ := by
   use ∑' m, ‖y m‖
   intro x
   have hp : (2 : ENNReal) ≠ 0 := by norm_num
@@ -7416,20 +7416,20 @@ theorem nuclear_operator_bound (y : ℕ → K) (hy : Summable (fun m => ‖y m�
     exact mul_le_mul_of_nonneg_right (lp.norm_apply_le_norm hp x m) (norm_nonneg _)
   have h_norm_sum : Summable (fun m => ‖(x : ℕ → ℝ) m • y m‖) :=
     Summable.of_nonneg_of_le (fun m => norm_nonneg _) h_bound (hy.mul_left ‖x‖)
-  calc ‖nuclear_linearMap y hy x‖
+  calc ‖zs y hy x‖
       ≤ ∑' m, ‖(x : ℕ → ℝ) m • y m‖ := norm_tsum_le_tsum_norm h_norm_sum
     _ ≤ ∑' m, ‖x‖ * ‖y m‖ :=
         Summable.tsum_le_tsum h_bound h_norm_sum (hy.mul_left ‖x‖)
     _ = (∑' m, ‖y m‖) * ‖x‖ := by rw [tsum_mul_left]; ring
 def nuclear_clm (y : ℕ → K) (hy : Summable (fun m => ‖y m‖)) :
     ell2' →L[ℝ] K :=
-  (nuclear_linearMap y hy).mkContinuous
+  (zs y hy).mkContinuous
     (nuclear_operator_bound y hy).choose
     (nuclear_operator_bound y hy).choose_spec
 theorem nuclear_clm_basis (y : ℕ → K) (hy : Summable (fun m => ‖y m‖))
-    (m : ℕ) : nuclear_clm y hy (ell2_basis m) = y m := by
-  simp only [nuclear_clm, LinearMap.mkContinuous_apply, nuclear_linearMap,
-             LinearMap.coe_mk, AddHom.coe_mk, ell2_basis]
+    (m : ℕ) : nuclear_clm y hy (qO         m) = y m := by
+  simp only [nuclear_clm, LinearMap.mkContinuous_apply, zs,
+             LinearMap.coe_mk, AddHom.coe_mk, qO]
   simp_rw [lp.coeFn_single, Pi.single_apply]
   simp_rw [ite_smul, one_smul, zero_smul]
   rw [tsum_eq_single m (fun k hk => if_neg hk)]
@@ -7438,8 +7438,8 @@ end NuclearOperator
 section Compactness
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
 theorem inner_ell2_basis_eq_coord (x : ell2') (m : ℕ) :
-    @inner ℝ ell2' _ (ell2_basis m) x = (x : ℕ → ℝ) m := by
-  simp only [ell2_basis]
+    @inner ℝ ell2' _ (qO         m) x = (x : ℕ → ℝ) m := by
+  simp only [qO]
   rw [lp.inner_eq_tsum]
   simp_rw [lp.coeFn_single, Pi.single_apply]
   conv_lhs =>
@@ -7479,16 +7479,16 @@ theorem finset_sum_isCompactOperator
       (ih (fun m hm' => hF m (Finset.mem_insert_of_mem hm')))
 omit [CompleteSpace K] in
 theorem rank1_norm_le (y : ℕ → K) (m : ℕ) :
-    ‖(innerSL ℝ (ell2_basis m)).smulRight (y m)‖ ≤ ‖y m‖ := by
+    ‖(innerSL ℝ (qO         m)).smulRight (y m)‖ ≤ ‖y m‖ := by
   rw [ContinuousLinearMap.norm_smulRight_apply]
-  calc ‖innerSL ℝ (ell2_basis m)‖ * ‖y m‖ ≤ 1 * ‖y m‖ := by
+  calc ‖innerSL ℝ (qO         m)‖ * ‖y m‖ ≤ 1 * ‖y m‖ := by
         apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
         rw [innerSL_apply_norm]
-        simp [ell2_basis, lp.norm_single (by norm_num : (0 : ENNReal) < 2)]
+        simp [qO        , lp.norm_single (by norm_num : (0 : ENNReal) < 2)]
     _ = ‖y m‖ := one_mul _
 theorem nuclear_clm_isCompact (y : ℕ → K) (hy : Summable (fun m => ‖y m‖)) :
     IsCompactOperator (nuclear_clm y hy) := by
-  let T : ℕ → (ell2' →L[ℝ] K) := fun m => (innerSL ℝ (ell2_basis m)).smulRight (y m)
+  let T : ℕ → (ell2' →L[ℝ] K) := fun m => (innerSL ℝ (qO m)).smulRight (y m)
   have hT_summable : Summable T :=
     Summable.of_norm_bounded hy (rank1_norm_le y)
   let A_N : ℕ → (ell2' →L[ℝ] K) := fun N => ∑ m ∈ Finset.range N, T m
@@ -7496,7 +7496,7 @@ theorem nuclear_clm_isCompact (y : ℕ → K) (hy : Summable (fun m => ‖y m‖
     show IsCompactOperator ⇑(∑ m ∈ Finset.range N, T m)
     rw [FunLike.coe_sum]
     exact finset_sum_isCompactOperator
-      (fun m _ => smulRight_isCompactOperator (innerSL ℝ (ell2_basis m)) (y m))
+      (fun m _ => smulRight_isCompactOperator (innerSL ℝ (qO m)) (y m))
   have hA_tend_tsum : Tendsto A_N atTop (nhds (∑' m, T m)) :=
     hT_summable.tendsto_sum_tsum_nat
   have hA_eq : ∑' m, T m = nuclear_clm y hy := by
@@ -7530,7 +7530,7 @@ set_option maxHeartbeats 800000 in
 theorem summable_sqrt_eigenvalues
     {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
     (y : ℕ → K) (hy : Summable (fun m => ‖y m‖))
-    (A : ell2' →L[ℝ] K) (hA_basis : ∀ m, A (ell2_basis m) = y m)
+    (A : ell2' →L[ℝ] K) (hA_basis : ∀ m, A (qO m) = y m)
     (e : ℕ → K) (he_on : Orthonormal ℝ e)
     (μ_ : ℕ → ℝ)
     (h_Bev : ∀ n, (A.comp A.adjoint) (e n) = μ_ n • e n)
@@ -7600,8 +7600,8 @@ theorem summable_sqrt_eigenvalues
   have h_coord : ∀ m n, (↑(A.adjoint (e n)) : ℕ → ℝ) m = @inner ℝ K _ (e n) (y m) := by
     intro m n
     have : (↑(A.adjoint (e n)) : ℕ → ℝ) m =
-        @inner ℝ ell2' _ (ell2_basis m) (A.adjoint (e n)) := by
-      unfold ell2_basis; rw [lp.inner_single_left]
+        @inner ℝ ell2' _ (qO         m) (A.adjoint (e n)) := by
+      unfold qO; rw [lp.inner_single_left]
       simp [RCLike.inner_apply, conj_trivial]
     rw [this, ContinuousLinearMap.adjoint_inner_right, hA_basis, real_inner_comm]
   have hc_sum : ∀ n,
@@ -7648,12 +7648,12 @@ theorem summable_sqrt_eigenvalues
               linarith [sq_nonneg (∑ n ∈ S, |(↑(w n) : ℕ → ℝ) m| * |@inner ℝ K _ (e n) (y m)|)]
           _ ≤ 1 * ‖y m‖ := by
               apply mul_le_mul
-              · have hw_b := hw_bessel (ell2_basis m) S
-                rw [show ‖ell2_basis m‖ = 1 from by
-                  simp [ell2_basis, lp.norm_single two_pos], one_pow] at hw_b
-                have h_conv : ∀ n, @inner ℝ ell2' _ (w n) (ell2_basis m) =
+              · have hw_b := hw_bessel (qO m) S
+                rw [show ‖qO         m‖ = 1 from by
+                  simp [qO, lp.norm_single two_pos], one_pow] at hw_b
+                have h_conv : ∀ n, @inner ℝ ell2' _ (w n) (qO m) =
                     (↑(w n) : ℕ → ℝ) m := by
-                  intro n; rw [real_inner_comm]; unfold ell2_basis
+                  intro n; rw [real_inner_comm]; unfold qO
                   rw [lp.inner_single_left]
                   simp [RCLike.inner_apply, conj_trivial]
                 simp only [h_conv] at hw_b
@@ -7679,7 +7679,7 @@ theorem nuclear_sequence_svd
         HasSum (fun m => W n m * W k m) 0) ∧
       (∀ n, σ_ n = 0 → ∀ m, W n m = 0) := by
   let A := nuclear_clm y hy
-  have hA_basis : ∀ m, A (ell2_basis m) = y m := nuclear_clm_basis y hy
+  have hA_basis : ∀ m, A (qO m) = y m := nuclear_clm_basis y hy
   have hA_compact : IsCompactOperator A := nuclear_clm_isCompact y hy
   set B := A.comp A.adjoint with hB_def
   have hB_sa : IsSelfAdjoint B := by
@@ -7716,7 +7716,7 @@ theorem nuclear_sequence_svd
     have hμ : μ_ n = 0 := (hσ_zero_iff n).mp hσ
     have : ‖A.adjoint (e n)‖ ^ 2 = 0 := by rw [h_adjnorm]; exact hμ
     exact norm_eq_zero.mp (by nlinarith [sq_nonneg ‖A.adjoint (e n)‖])
-  have h_coord : ∀ n m, @inner ℝ ell2' _ (A.adjoint (e n)) (ell2_basis m) =
+  have h_coord : ∀ n m, @inner ℝ ell2' _ (A.adjoint (e n)) (qO m) =
       (A.adjoint (e n) : ℕ → ℝ) m :=
     fun n m => by rw [real_inner_comm]; exact inner_ell2_basis_eq_coord _ _
   let W : ℕ → ℕ → ℝ := fun n m =>
@@ -7947,7 +7947,7 @@ theorem nuclear_clm_target_factorization
     fun m => ((1 + (m : ℝ)) ^ s_real) • c m with hφ_def
   have hy_sum : Summable (fun m => ‖y m‖) := by
     simp only [hy_def]
-    refine Summable.of_norm_bounded (summable_one_add_rpow_neg_two.mul_left C_g) (fun m => ?_)
+    refine Summable.of_norm_bounded (zf.mul_left C_g) (fun m => ?_)
     rw [Real.norm_of_nonneg (norm_nonneg _), norm_smul,
         Real.norm_of_nonneg (Real.rpow_nonneg (by positivity : (0:ℝ) ≤ 1 + ↑m) _)]
     have hpos : (0 : ℝ) < 1 + ↑m := by positivity
@@ -8055,25 +8055,25 @@ open Classical
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
   [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
   [DyninMityaginSpace E]
-abbrev Configuration (E : Type*)
+abbrev qJ (E : Type*)
     [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] :=
   WeakDual ℝ E
 instance instMeasurableSpaceConfiguration :
-    MeasurableSpace (Configuration E) :=
+    MeasurableSpace (qJ E) :=
   MeasurableSpace.comap (fun ω f => ω f) MeasurableSpace.pi
 omit [DyninMityaginSpace E] in
-theorem configuration_measurable_of_eval_measurable
-    {X : Type*} [MeasurableSpace X] (g : X → Configuration E)
+theorem qv
+    {X : Type*} [MeasurableSpace X] (g : X → qJ E)
     (h : ∀ φ : E, Measurable (fun x => g x φ)) :
-    @Measurable X (Configuration E) _ instMeasurableSpaceConfiguration g := by
+    @Measurable X (qJ            E) _ instMeasurableSpaceConfiguration g := by
   rw [measurable_iff_comap_le]
   show (MeasurableSpace.comap (fun ω f => ω f) MeasurableSpace.pi).comap g ≤ _
   rw [MeasurableSpace.comap_comp]
   exact (measurable_pi_lambda _ h).comap_le
 omit [DyninMityaginSpace E] in
-theorem configuration_eval_measurable (φ : E) :
-    @Measurable (Configuration E) ℝ instMeasurableSpaceConfiguration _ (fun ω => ω φ) := by
+theorem qN (φ : E) :
+    @Measurable (qJ            E) ℝ instMeasurableSpaceConfiguration _ (fun ω => ω φ) := by
   intro s hs
   exact ⟨(fun f => f φ) ⁻¹' s, measurable_pi_apply φ hs, rfl⟩
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -8170,16 +8170,16 @@ private lemma coeff_parseval (T : E →L[ℝ] H)
         simp [sq_abs, ← hc_def]
     _ = ‖c‖^2 := hlp'.symm
     _ = ‖x‖^2 := by rw [hiso]
-abbrev NoiseSpace := ℕ → ℝ
-private noncomputable def noiseMeasure : Measure NoiseSpace :=
+abbrev qZ := ℕ → ℝ
+private noncomputable def noiseMeasure : Measure qZ :=
   Measure.infinitePi (fun _ => gaussianReal 0 1)
 private instance noiseMeasure_isProbability : IsProbabilityMeasure noiseMeasure :=
   Measure.instIsProbabilityMeasureForallInfinitePi _
 private def IsGoodNoise (T : E →L[ℝ] H) (h_inf : ¬ FiniteDimensional ℝ H)
-    (ξ : NoiseSpace) : Prop :=
+    (ξ : qZ) : Prop :=
   Summable (fun n => ξ n • factV T h_inf n)
 private lemma IsGoodNoise.scalar_summable
-    {T : E →L[ℝ] H} {h_inf : ¬ FiniteDimensional ℝ H} {ξ : NoiseSpace}
+    {T : E →L[ℝ] H} {h_inf : ¬ FiniteDimensional ℝ H} {ξ : qZ}
     (h : IsGoodNoise T h_inf ξ) (f : E) :
     Summable (fun n => ξ n * coeff T h_inf n f) := by
   have hK := (innerSL ℝ (factJ T h_inf f)).summable h
@@ -8188,13 +8188,13 @@ private lemma IsGoodNoise.scalar_summable
         ← factV_inner_eq T h_inf f n]; rfl
 private noncomputable def seriesLimitFun
     (T : E →L[ℝ] H) (h_inf : ¬ FiniteDimensional ℝ H)
-    (ξ : NoiseSpace) (f : E) : ℝ :=
+    (ξ : qZ) (f : E) : ℝ :=
   if IsGoodNoise T h_inf ξ
   then ∑' n, ξ n * coeff T h_inf n f
   else 0
 private noncomputable def seriesLimitLinear
     (T : E →L[ℝ] H) (h_inf : ¬ FiniteDimensional ℝ H)
-    (ξ : NoiseSpace) : E →ₗ[ℝ] ℝ where
+    (ξ : qZ) : E →ₗ[ℝ] ℝ where
   toFun := seriesLimitFun T h_inf ξ
   map_add' := fun f g => by
     simp only [seriesLimitFun]
@@ -8219,7 +8219,7 @@ private noncomputable def seriesLimitLinear
     · rw [mul_zero]
 private noncomputable def seriesLimit
     (T : E →L[ℝ] H) (h_inf : ¬ FiniteDimensional ℝ H)
-    (ξ : NoiseSpace) : Configuration E :=
+    (ξ : qZ) : qJ E :=
   ⟨seriesLimitLinear T h_inf ξ, by
     by_cases h : IsGoodNoise T h_inf ξ
     ·
@@ -8297,20 +8297,20 @@ private theorem isGoodNoise_ae (T : E →L[ℝ] H)
 private theorem limUnder_partialSum_measurable
     (T : E →L[ℝ] H) (h_inf : ¬ FiniteDimensional ℝ H)
     (φ : E) :
-    Measurable (fun ξ : NoiseSpace =>
+    Measurable (fun ξ : qZ =>
       Filter.limUnder Filter.atTop (fun N => ∑ k ∈ Finset.range N,
         ξ k * coeff T h_inf k φ)) := by
   apply MeasureTheory.StronglyMeasurable.measurable
   apply MeasureTheory.StronglyMeasurable.limUnder
   intro N
-  have : (fun ξ : NoiseSpace => ∑ k ∈ Finset.range N, ξ k * coeff T h_inf k φ) =
+  have : (fun ξ : qZ => ∑ k ∈ Finset.range N, ξ k * coeff T h_inf k φ) =
     ∑ k ∈ Finset.range N, (fun ξ => ξ k * coeff T h_inf k φ) := by
     ext ξ; simp [Finset.sum_apply]
   rw [this]
   apply Finset.stronglyMeasurable_sum
   intro k _
   exact ((measurable_pi_apply k).stronglyMeasurable).mul stronglyMeasurable_const
-private theorem aemeasurable_seriesLimit (T : E →L[ℝ] H)
+private theorem qz (T : E →L[ℝ] H)
     (h_inf : ¬ FiniteDimensional ℝ H) :
     AEMeasurable (seriesLimit T h_inf) noiseMeasure := by
   have h_null : noiseMeasure {ξ | ¬IsGoodNoise T h_inf ξ} = 0 :=
@@ -8321,9 +8321,9 @@ private theorem aemeasurable_seriesLimit (T : E →L[ℝ] H)
   have hS_sub : ∀ ξ ∈ S, IsGoodNoise T h_inf ξ := fun ξ hξ => by
     by_contra h; exact hξ (hN_sub h)
   have hS_null : noiseMeasure Sᶜ = 0 := by rwa [hS_def, compl_compl]
-  let g : NoiseSpace → Configuration E := S.indicator (seriesLimit T h_inf)
-  have hg_meas : @Measurable NoiseSpace (Configuration E) _ instMeasurableSpaceConfiguration g := by
-    apply configuration_measurable_of_eval_measurable
+  let g : qZ → qJ E := S.indicator (seriesLimit T h_inf)
+  have hg_meas : @Measurable qZ         (qJ            E) _ instMeasurableSpaceConfiguration g := by
+    apply qv
     intro φ
     have h_eval : (fun ξ => g ξ φ) = S.indicator (fun ξ => seriesLimit T h_inf ξ φ) := by
       ext ξ; simp only [g, Set.indicator]; split_ifs <;> rfl
@@ -8346,11 +8346,11 @@ private theorem aemeasurable_seriesLimit (T : E →L[ℝ] H)
 private noncomputable def hilbertEmbedding (hfin : FiniteDimensional ℝ H) : H →L[ℝ] ell2' := by
   haveI := hfin
   exact ∑ i : Fin (Module.finrank ℝ H),
-    (innerSL ℝ ((stdOrthonormalBasis ℝ H) i)).smulRight (ell2_basis i.val)
+    (innerSL ℝ ((stdOrthonormalBasis ℝ H) i)).smulRight (qO i.val)
 omit [CompleteSpace H] [SeparableSpace H] in
 private lemma hilbertEmbedding_apply (hfin : FiniteDimensional ℝ H) (x : H) :
     hilbertEmbedding hfin x = ∑ i : Fin (Module.finrank ℝ H),
-      @inner ℝ H _ ((stdOrthonormalBasis ℝ H) i) x • ell2_basis i.val := by
+      @inner ℝ H _ ((stdOrthonormalBasis ℝ H) i) x • qO         i.val := by
   simp only [hilbertEmbedding, sum_apply,
              ContinuousLinearMap.smulRight_apply, innerSL_apply_apply]
 omit [CompleteSpace H] [SeparableSpace H] in
@@ -8362,32 +8362,32 @@ private lemma hilbertEmbedding_inner (hfin : FiniteDimensional ℝ H) (x y : H) 
   simp only [sum_inner, inner_sum, inner_smul_left, inner_smul_right,
              starRingEnd_apply, star_trivial]
   simp_rw [show ∀ (i j : Fin (Module.finrank ℝ H)),
-      @inner ℝ ell2' _ (ell2_basis i.val) (ell2_basis j.val) =
+      @inner ℝ ell2' _ (qO i.val) (qO j.val) =
       if i = j then 1 else 0 from fun i j => by
     rcases eq_or_ne i j with h | h
     · rw [if_pos h, h, real_inner_self_eq_norm_sq,
-          ell2_basis_orthonormal.1 j.val, one_pow]
-    · rw [if_neg h]; exact ell2_basis_orthonormal.2 (show i.val ≠ j.val from
+          zl.1 j.val, one_pow]
+    · rw [if_neg h]; exact zl.2 (show i.val ≠ j.val from
         fun h' => h (Fin.ext h'))]
   simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true]
   rw [← (stdOrthonormalBasis ℝ H).repr.inner_map_map x y, PiLp.inner_apply]
   simp only [RCLike.inner_apply, conj_trivial,
              OrthonormalBasis.repr_apply_apply, mul_comm]
 def measure (T : E →L[ℝ] H) :
-    @Measure (Configuration E) instMeasurableSpaceConfiguration :=
+    @Measure (qJ E) instMeasurableSpaceConfiguration :=
   if hfin : FiniteDimensional ℝ H then
-    @Measure.map NoiseSpace (Configuration E) _ instMeasurableSpaceConfiguration
-      (seriesLimit ((hilbertEmbedding hfin).comp T) ell2_not_finiteDimensional) noiseMeasure
+    @Measure.map qZ (qJ E) _ instMeasurableSpaceConfiguration
+      (seriesLimit ((hilbertEmbedding hfin).comp T) qj) noiseMeasure
   else
-    @Measure.map NoiseSpace (Configuration E) _ instMeasurableSpaceConfiguration
+    @Measure.map qZ (qJ E) _ instMeasurableSpaceConfiguration
       (seriesLimit T hfin) noiseMeasure
 instance measure_isProbability (T : E →L[ℝ] H) :
-    @IsProbabilityMeasure (Configuration E) instMeasurableSpaceConfiguration
+    @IsProbabilityMeasure (qJ E) instMeasurableSpaceConfiguration
       (measure T) := by
   unfold measure; split_ifs with hfin
   · exact Measure.isProbabilityMeasure_map
-      (aemeasurable_seriesLimit ((hilbertEmbedding hfin).comp T) ell2_not_finiteDimensional)
-  · exact Measure.isProbabilityMeasure_map (aemeasurable_seriesLimit T hfin)
+      (qz ((hilbertEmbedding hfin).comp T) qj)
+  · exact Measure.isProbabilityMeasure_map (qz T hfin)
 private theorem partialSum_tendsto (T : E →L[ℝ] H)
     (h_inf : ¬ FiniteDimensional ℝ H) (f : E) :
     ∀ᵐ ξ ∂noiseMeasure, Filter.Tendsto
@@ -8404,14 +8404,14 @@ private theorem partialSum_tendsto (T : E →L[ℝ] H)
   exact hsummable.hasSum.tendsto_sum_nat
 private theorem coord_projections_indep :
     iIndepFun (m := fun _ => inferInstance)
-    (fun i (ξ : NoiseSpace) ↦ ξ i) noiseMeasure := by
+    (fun i (ξ : qZ        ) ↦ ξ i) noiseMeasure := by
   have h := @iIndepFun_infinitePi ℕ (fun _ => ℝ) (fun _ => inferInstance)
     (fun _ => ℝ) (fun _ => inferInstance) (fun _ => gaussianReal 0 1) _
     (fun _ => id) (fun _ => measurable_id)
   simp only [id_eq] at h
   exact h
 private theorem noise_integral_factor (n : ℕ)
-    (g : NoiseSpace → ℂ) (h : ℝ → ℂ)
+    (g : qZ → ℂ) (h : ℝ → ℂ)
     (hg : ∀ ξ ξ', (∀ k < n, ξ k = ξ' k) → g ξ = g ξ')
     (hg_meas : Measurable g)
     (hh_meas : Measurable h) :
@@ -8421,11 +8421,11 @@ private theorem noise_integral_factor (n : ℕ)
     rw [Finset.disjoint_left]; intro a ha hn
     simp only [Finset.mem_singleton] at hn
     simp only [Finset.mem_range] at ha; omega
-  let X : NoiseSpace → (Finset.range n → ℝ) := fun ξ i => ξ i
-  let Y : NoiseSpace → ℝ := fun ξ => ξ n
+  let X : qZ → (Finset.range n → ℝ) := fun ξ i => ξ i
+  let Y : qZ → ℝ := fun ξ => ξ n
   have hX_meas : Measurable X := measurable_pi_lambda _ (fun i => measurable_pi_apply _)
   have hY_meas : Measurable Y := measurable_pi_apply n
-  let Y' : NoiseSpace → ({n} : Finset ℕ) → ℝ := fun ξ i => ξ i
+  let Y' : qZ → ({n} : Finset ℕ) → ℝ := fun ξ i => ξ i
   have hindep' : IndepFun X Y' noiseMeasure :=
     coord_projections_indep.indepFun_finset (Finset.range n) {n} hdisj
       (fun _ => measurable_pi_apply _)
@@ -8433,7 +8433,7 @@ private theorem noise_integral_factor (n : ℕ)
     have hY_eq : Y = (fun f => f ⟨n, Finset.mem_singleton_self n⟩) ∘ Y' := rfl
     rw [hY_eq]
     exact hindep'.comp measurable_id (measurable_pi_apply _)
-  let extend_to_full : (Finset.range n → ℝ) → NoiseSpace :=
+  let extend_to_full : (Finset.range n → ℝ) → qZ :=
     fun f k => if hk : k < n then f ⟨k, Finset.mem_range.mpr hk⟩ else 0
   have hext_meas : Measurable extend_to_full := by
     apply measurable_pi_lambda; intro k; by_cases hk : k < n
@@ -8475,7 +8475,7 @@ private theorem partial_sum_charFun (T : E →L[ℝ] H)
     simp only [Finset.range_add_one, Finset.prod_insert Finset.notMem_range_self,
                Finset.sum_insert Finset.notMem_range_self]
     conv_lhs => arg 2; ext xi; rw [mul_comm]
-    let g := fun xi : NoiseSpace =>
+    let g := fun xi : qZ =>
       ∏ x ∈ Finset.range n, Complex.exp (Complex.I * (↑(xi x) * ↑(coeff T h_inf x f)))
     let h := fun x : ℝ => Complex.exp (Complex.I * (↑x * ↑(coeff T h_inf n f)))
     have hfactor : ∫ xi, g xi * h (xi n) ∂noiseMeasure =
@@ -8499,7 +8499,7 @@ private theorem partial_sum_charFun (T : E →L[ℝ] H)
     rw [hcf, ← Complex.exp_add]; congr 1; ring
 private theorem charFun_noise_integral (T : E →L[ℝ] H)
     (h_inf : ¬ FiniteDimensional ℝ H) (f : E) :
-    ∫ ξ : NoiseSpace, Complex.exp (Complex.I * ↑(seriesLimit T h_inf ξ f)) ∂noiseMeasure =
+    ∫ ξ : qZ, Complex.exp (Complex.I * ↑(seriesLimit T h_inf ξ f)) ∂noiseMeasure =
     Complex.exp (-(1/2 : ℂ) * ↑(@inner ℝ H _ (T f) (T f))) := by
   have hparseval : (@inner ℝ H _ (T f) (T f) : ℂ) =
       ∑' n, (coeff T h_inf n f : ℂ) ^ 2 := by
@@ -8542,45 +8542,45 @@ private theorem charFun_noise_integral (T : E →L[ℝ] H)
   exact tendsto_nhds_unique hdct
     (Filter.Tendsto.congr (fun N => (hpartial N).symm) hcf_limit)
 theorem charFun (T : E →L[ℝ] H) (f : E) :
-    ∫ ω : Configuration E,
+    ∫ ω : qJ E,
       Complex.exp (Complex.I * ↑(ω f)) ∂(measure T) =
     Complex.exp (-(1/2 : ℂ) * ↑(@inner ℝ H _ (T f) (T f))) := by
-  have hmeas_integrand : ∀ (μ : @Measure (Configuration E) instMeasurableSpaceConfiguration),
-      AEStronglyMeasurable (fun ω : Configuration E =>
+  have hmeas_integrand : ∀ (μ : @Measure (qJ E) instMeasurableSpaceConfiguration),
+      AEStronglyMeasurable (fun ω : qJ E =>
         Complex.exp (Complex.I * ↑(ω f))) μ :=
     fun _ => (Complex.continuous_exp.measurable.comp
       (measurable_const.mul (Complex.continuous_ofReal.measurable.comp
-        (configuration_eval_measurable f)))).aestronglyMeasurable
+        (qN f)))).aestronglyMeasurable
   unfold measure
   by_cases hfin : FiniteDimensional ℝ H
   ·
     rw [dif_pos hfin]
     rw [integral_map
-      (aemeasurable_seriesLimit ((hilbertEmbedding hfin).comp T) ell2_not_finiteDimensional)
+      (qz ((hilbertEmbedding hfin).comp T) qj)
       (hmeas_integrand _)]
     have h := charFun_noise_integral ((hilbertEmbedding hfin).comp T)
-      ell2_not_finiteDimensional f
+      qj f
     simp only [ContinuousLinearMap.comp_apply] at h
     rwa [hilbertEmbedding_inner] at h
   ·
     rw [dif_neg hfin]
-    rw [integral_map (aemeasurable_seriesLimit T hfin) (hmeas_integrand _)]
+    rw [integral_map (qz T hfin) (hmeas_integrand _)]
     exact charFun_noise_integral T hfin f
 theorem measurable_forgetStrong :
-    @Measurable (StrongDual ℝ E) (Configuration E) (borel _)
+    @Measurable (StrongDual ℝ E) (qJ E) (borel _)
       instMeasurableSpaceConfiguration StrongDual.toWeakDual := by
   letI : MeasurableSpace (StrongDual ℝ E) := borel _
   letI : BorelSpace (StrongDual ℝ E) := ⟨rfl⟩
-  exact configuration_measurable_of_eval_measurable _ fun f =>
+  exact qv _ fun f =>
     (continuous_eval_const f : Continuous (fun ω : StrongDual ℝ E => ω f)).measurable
 private theorem exists_strong_lift_series (T : E →L[ℝ] H) (hi : ¬ FiniteDimensional ℝ H) :
     ∃ μ : @Measure (StrongDual ℝ E) (borel _),
       @IsProbabilityMeasure _ (borel _) μ ∧
-      @Measure.map _ (Configuration E) (borel _) instMeasurableSpaceConfiguration
+      @Measure.map _ (qJ E) (borel _) instMeasurableSpaceConfiguration
         StrongDual.toWeakDual μ = noiseMeasure.map (seriesLimit T hi) := by
   letI : MeasurableSpace (StrongDual ℝ E) := borel _
   letI : BorelSpace (StrongDual ℝ E) := ⟨rfl⟩
-  let realisation (ξ : NoiseSpace) : StrongDual ℝ E :=
+  let realisation (ξ : qZ) : StrongDual ℝ E :=
     (innerSL ℝ (∑' n, ξ n • factV T hi n)).comp (factJ T hi)
   have hm : Measurable realisation := StrongGaussianLaw.measurable_series (factJ T hi) (factV T hi)
   refine ⟨noiseMeasure.map realisation, Measure.isProbabilityMeasure_map hm.aemeasurable, ?_⟩
@@ -8595,11 +8595,11 @@ private theorem exists_strong_lift_series (T : E →L[ℝ] H) (hi : ¬ FiniteDim
 theorem exists_strong_lift (T : E →L[ℝ] H) :
     ∃ μ : @Measure (StrongDual ℝ E) (borel _),
       @IsProbabilityMeasure _ (borel _) μ ∧
-      @Measure.map _ (Configuration E) (borel _) instMeasurableSpaceConfiguration
+      @Measure.map _ (qJ E) (borel _) instMeasurableSpaceConfiguration
         StrongDual.toWeakDual μ = measure T := by
   unfold measure
   split_ifs with hfin
-  · exact exists_strong_lift_series ((hilbertEmbedding hfin).comp T) ell2_not_finiteDimensional
+  · exact exists_strong_lift_series ((hilbertEmbedding hfin).comp T) qj
   · exact exists_strong_lift_series T hfin
 end GaussianField
 end
@@ -8618,23 +8618,23 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E]
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [CompleteSpace H] [SeparableSpace H]
 variable (T : E →L[ℝ] H)
-theorem pairing_is_gaussian (f : E) :
-    (measure T).map (fun ω : Configuration E => ω f) =
+theorem zX (f : E) :
+    (measure T).map (fun ω : qJ E => ω f) =
       gaussianReal 0 (@inner ℝ H _ (T f) (T f) : ℝ).toNNReal := by
   haveI : IsProbabilityMeasure ((measure T).map
-      (fun ω : Configuration E => ω f)) :=
-    Measure.isProbabilityMeasure_map (configuration_eval_measurable f).aemeasurable
+      (fun ω : qJ E => ω f)) :=
+    Measure.isProbabilityMeasure_map (qN f).aemeasurable
   apply Measure.ext_of_charFun
   funext t
   rw [charFun_apply_real]
   have hmeas_integrand : AEStronglyMeasurable (fun x : ℝ => Complex.exp (↑t * ↑x * I))
-      ((measure T).map (fun ω : Configuration E => ω f)) :=
+      ((measure T).map (fun ω : qJ E => ω f)) :=
     (Complex.continuous_exp.comp
       ((continuous_const.mul Complex.continuous_ofReal).mul continuous_const)).aestronglyMeasurable
-  rw [integral_map (configuration_eval_measurable f).aemeasurable hmeas_integrand]
+  rw [integral_map (qN f).aemeasurable hmeas_integrand]
   have h_char := charFun T (t • f)
   simp only [map_smul, smul_eq_mul] at h_char
-  simp_rw [show ∀ (ω : Configuration E),
+  simp_rw [show ∀ (ω : qJ E),
       cexp (↑t * ↑(ω f) * I) = cexp (I * ↑(t * ω f))
     from fun ω => by congr 1; push_cast; ring]
   rw [h_char]
@@ -8645,54 +8645,54 @@ theorem pairing_is_gaussian (f : E) :
   rw [Real.coe_toNNReal _ real_inner_self_nonneg]
   push_cast; ring
 theorem pairing_memLp (f : E) (p : ℝ≥0) :
-    MemLp (fun ω : Configuration E => ω f) p (measure T) := by
-  have h_gauss := pairing_is_gaussian T f
+    MemLp (fun ω : qJ            E => ω f) p (measure T) := by
+  have h_gauss := zX T f
   have h_memLp : MemLp id p
       (gaussianReal 0 (@inner ℝ H _ (T f) (T f) : ℝ).toNNReal) :=
     memLp_id_gaussianReal p
   rw [← h_gauss] at h_memLp
   rwa [memLp_map_measure_iff h_memLp.aestronglyMeasurable
-    (configuration_eval_measurable f).aemeasurable] at h_memLp
+    (qN f).aemeasurable] at h_memLp
 theorem pairing_integrable (f : E) :
-    Integrable (fun ω : Configuration E => ω f)
+    Integrable (fun ω : qJ E => ω f)
       (measure T) :=
   memLp_one_iff_integrable.mp (pairing_memLp T f 1)
 theorem measure_centered (f : E) :
-    ∫ ω : Configuration E, ω f ∂(measure T) = 0 := by
-  have h_gauss := pairing_is_gaussian T f
-  have h_map := integral_map (configuration_eval_measurable f).aemeasurable
+    ∫ ω : qJ            E, ω f ∂(measure T) = 0 := by
+  have h_gauss := zX T f
+  have h_map := integral_map (qN f).aemeasurable
     (measurable_id.aestronglyMeasurable
-      (μ := (measure T).map (fun ω : Configuration E => ω f)))
+      (μ := (measure T).map (fun ω : qJ E => ω f)))
   simp only [id] at h_map
   rw [h_map.symm, h_gauss, integral_id_gaussianReal]
-theorem second_moment_eq_covariance (f : E) :
-    ∫ ω : Configuration E, (ω f) ^ 2 ∂(measure T) =
+theorem zp (f : E) :
+    ∫ ω : qJ E, (ω f) ^ 2 ∂(measure T) =
       @inner ℝ H _ (T f) (T f) := by
-  have h_gauss := pairing_is_gaussian T f
+  have h_gauss := zX T f
   set σ := (@inner ℝ H _ (T f) (T f) : ℝ).toNNReal with hσ_def
-  have h_var : Var[fun ω : Configuration E => ω f; measure T] =
+  have h_var : Var[fun ω : qJ E => ω f; measure T] =
       ∫ ω, (ω f) ^ 2 ∂(measure T) :=
     variance_of_integral_eq_zero
-      (configuration_eval_measurable f).aemeasurable
+      (qN f).aemeasurable
       (measure_centered T f)
-  have h_var2 : Var[fun ω : Configuration E => ω f; measure T] = σ := by
+  have h_var2 : Var[fun ω : qJ            E => ω f; measure T] = σ := by
     have h : Var[fun x : ℝ => x;
-        (measure T).map (fun ω : Configuration E => ω f)] =
-        Var[fun ω : Configuration E => ω f; measure T] :=
-      variance_map aemeasurable_id (configuration_eval_measurable f).aemeasurable
+        (measure T).map (fun ω : qJ E => ω f)] =
+        Var[fun ω : qJ E => ω f; measure T] :=
+      variance_map aemeasurable_id (qN f).aemeasurable
     rw [← h, h_gauss, variance_fun_id_gaussianReal]
   rw [← h_var, h_var2, hσ_def]
   exact Real.coe_toNNReal _ real_inner_self_nonneg
 theorem pairing_product_integrable (f g : E) :
-    Integrable (fun ω : Configuration E => ω f * ω g)
+    Integrable (fun ω : qJ E => ω f * ω g)
       (measure T) := by
-  have hf : MemLp (fun ω : Configuration E => ω f) 2 (measure T) := by
+  have hf : MemLp (fun ω : qJ            E => ω f) 2 (measure T) := by
     exact_mod_cast pairing_memLp T f 2
-  have hg : MemLp (fun ω : Configuration E => ω g) 2 (measure T) := by
+  have hg : MemLp (fun ω : qJ            E => ω g) 2 (measure T) := by
     exact_mod_cast pairing_memLp T g 2
   exact hf.integrable_mul hg
 theorem cross_moment_eq_covariance (f g : E) :
-    ∫ ω : Configuration E, (ω f) * (ω g) ∂(measure T) =
+    ∫ ω : qJ E, (ω f) * (ω g) ∂(measure T) =
       @inner ℝ H _ (T f) (T g) := by
   have h_polar : @inner ℝ H _ (T f) (T g) =
       (1/4) * (@inner ℝ H _ (T (f + g)) (T (f + g)) -
@@ -8709,11 +8709,11 @@ theorem cross_moment_eq_covariance (f g : E) :
       rw [inner_sub_left, inner_sub_right, inner_sub_right,
           real_inner_comm (T g) (T f)]; ring]
     ring
-  have h_int_polar : ∫ ω : Configuration E, ω f * ω g ∂measure T =
+  have h_int_polar : ∫ ω : qJ E, ω f * ω g ∂measure T =
       (1/4) * (∫ ω, (ω (f + g)) ^ 2 ∂measure T -
                ∫ ω, (ω (f - g)) ^ 2 ∂measure T) := by
     have hfg_int := pairing_product_integrable T f g
-    have hp : ∀ ω : Configuration E,
+    have hp : ∀ ω : qJ E,
         (ω (f + g)) ^ 2 - (ω (f - g)) ^ 2 = 4 * (ω f * ω g) := fun ω => by
       rw [show ω (f + g) = ω f + ω g from ω.map_add f g,
           show ω (f - g) = ω f - ω g from ω.map_sub f g]; ring
@@ -8725,8 +8725,8 @@ theorem cross_moment_eq_covariance (f g : E) :
     ring
   rw [h_int_polar, h_polar]
   congr 1
-  rw [second_moment_eq_covariance T (f + g),
-      second_moment_eq_covariance T (f - g)]
+  rw [zp T (f + g),
+      zp T (f - g)]
 end GaussianField
 end
 end
@@ -8757,24 +8757,24 @@ theorem strongGaussian_exists (T : E →L[ℝ] H) :
   letI : MeasurableSpace (StrongDual ℝ E) := borel _
   letI : BorelSpace (StrongDual ℝ E) := ⟨rfl⟩
   obtain ⟨μ, hprob, hmap⟩ := exists_strong_lift T
-  have hm : @Measurable (StrongDual ℝ E) (Configuration E) (borel _)
+  have hm : @Measurable (StrongDual ℝ E) (qJ E) (borel _)
       instMeasurableSpaceConfiguration StrongDual.toWeakDual := measurable_forgetStrong
   refine ⟨μ, hprob, ?_, ?_⟩
   · intro f
-    have hw := configuration_eval_measurable (E := E) f
+    have hw := qN (E := E) f
     refine ⟨(hw.comp hm).aemeasurable, ?_⟩
     calc
       μ.map (fun φ : StrongDual ℝ E => φ f) =
-          (μ.map StrongDual.toWeakDual).map (fun ω : Configuration E => ω f) :=
+          (μ.map StrongDual.toWeakDual).map (fun ω : qJ E => ω f) :=
         (Measure.map_map hw hm).symm
-      _ = _ := by rw [hmap, pairing_is_gaussian]
+      _ = _ := by rw [hmap, zX]
   · intro f g
-    have hprod := (configuration_eval_measurable (E := E) f).mul
-      (configuration_eval_measurable g)
+    have hprod := (qN (E := E) f).mul
+      (qN g)
     have hi := integral_map (μ := μ) hm.aemeasurable hprod.aestronglyMeasurable
     calc
       (∫ φ : StrongDual ℝ E, φ f * φ g ∂μ) =
-        ∫ ω : Configuration E, ω f * ω g ∂(μ.map StrongDual.toWeakDual) := hi.symm
+        ∫ ω : qJ E, ω f * ω g ∂(μ.map StrongDual.toWeakDual) := hi.symm
       _ = _ := by rw [hmap, cross_moment_eq_covariance]
 
 end MO201997
@@ -8900,20 +8900,20 @@ noncomputable section
 abbrev E := Space 5
 abbrev T := Test 5
 
-private def nearKernel (a : ℝ) (z : E) : ℝ :=
+private def zK (a : ℝ) (z : E) : ℝ :=
   (Metric.ball (0:E) 1).indicator (fun v : E => ‖v‖ ^ (-a)) z
 
-private theorem integrable_near {a : ℝ} (ha : a < 5) : Integrable (nearKernel a) := by
+private theorem integrable_near {a : ℝ} (ha : a < 5) : Integrable (zK         a) := by
   apply (integrable_indicator_iff Metric.isOpen_ball.measurableSet).mpr
   refine integrableOn_ball_of_norm_le_rpow (C := 1) (α := a) (by simp) (by simpa using ha) ?_ ?_
   · filter_upwards with x
     simp [Real.norm_eq_abs, abs_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
   · exact (measurable_id.norm.pow_const _).aestronglyMeasurable
 
-abbrev integrand (a : ℝ) (f g : T) (p : E × E) := f p.1 * g p.2 * ‖p.1 - p.2‖ ^ (-a)
+abbrev zZ (a : ℝ) (f g : T) (p : E × E) := f p.1 * g p.2 * ‖p.1 - p.2‖ ^ (-a)
 
 private def majorant (a : ℝ) (f g : T) (p : E × E) : ℝ :=
-  ((SchwartzMap.seminorm ℝ 0 0) f) * (nearKernel a (p.1-p.2) * ‖g p.2‖) + ‖f p.1‖ * ‖g p.2‖
+  ((SchwartzMap.seminorm ℝ 0 0) f) * (zK a (p.1-p.2) * ‖g p.2‖) + ‖f p.1‖ * ‖g p.2‖
 
 private theorem integrable_majorant {a : ℝ} (ha : a < 5) (f g : T) :
     Integrable (majorant a f g) (volume.prod volume) := by
@@ -8924,35 +8924,35 @@ private theorem integrable_majorant {a : ℝ} (ha : a < 5) (f g : T) :
   exact (hnear'.const_mul _).add hfar
 
 private theorem norm_integrand_le_majorant {a : ℝ} (h0 : 0 ≤ a) (f g : T) (p : E × E) :
-    ‖integrand a f g p‖ ≤ majorant a f g p := by
+    ‖zZ        a f g p‖ ≤ majorant a f g p := by
     let M := (SchwartzMap.seminorm ℝ 0 0) f
     change ‖f p.1 * g p.2 * ‖p.1 - p.2‖ ^ (-a)‖ ≤
-      M * (nearKernel a (p.1 - p.2) * ‖g p.2‖) + ‖f p.1‖ * ‖g p.2‖
+      M * (zK a (p.1 - p.2) * ‖g p.2‖) + ‖f p.1‖ * ‖g p.2‖
     simp only [norm_mul, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
     by_cases hz : p.1 - p.2 ∈ Metric.ball (0:E) 1
-    · rw [nearKernel, indicator_of_mem hz]
+    · rw [zK, indicator_of_mem hz]
       have hf := f.norm_le_seminorm ℝ p.1
       calc
         _ ≤ M * ‖g p.2‖ * ‖p.1 - p.2‖ ^ (-a) := by gcongr
         _ ≤ _ := by rw [mul_right_comm M, mul_assoc]; exact le_add_of_nonneg_right (by positivity)
-    · rw [nearKernel, indicator_of_notMem hz, zero_mul, mul_zero, zero_add]
+    · rw [zK, indicator_of_notMem hz, zero_mul, mul_zero, zero_add]
       apply mul_le_of_le_one_right (by positivity)
       apply Real.rpow_le_one_of_one_le_of_nonpos _ (neg_nonpos.mpr h0)
       simpa [Metric.mem_ball, dist_zero_right] using hz
 
-theorem integrable_integrand {a : ℝ} (h0 : 0 ≤ a) (ha : a < 5) (f g : T) :
-    Integrable (integrand a f g) (volume.prod volume) := by
+theorem zC {a : ℝ} (h0 : 0 ≤ a) (ha : a < 5) (f g : T) :
+    Integrable (zZ        a f g) (volume.prod volume) := by
   apply (integrable_majorant ha f g).mono' _ (.of_forall (norm_integrand_le_majorant h0 f g))
-  unfold integrand
+  unfold zZ
   exact ((f.continuous.measurable.comp measurable_fst).mul
     (g.continuous.measurable.comp measurable_snd) |>.mul
     ((measurable_fst.sub measurable_snd).norm.pow_const _)).aestronglyMeasurable
 
-theorem integral_product {a : ℝ} (h0 : 0 ≤ a) (ha : a < 5) (f g : T) :
-    rieszPair a f g = ∫ p : E × E, integrand a f g p ∂volume.prod volume := by
-  exact (integral_prod _ (integrable_integrand h0 ha f g)).symm
+theorem za {a : ℝ} (h0 : 0 ≤ a) (ha : a < 5) (f g : T) :
+    rieszPair a f g = ∫ p : E × E, zZ        a f g p ∂volume.prod volume := by
+  exact (integral_prod _ (zC h0 ha f g)).symm
 
-def nearMass : ℝ := ∫ z : E, nearKernel 4 z
+def nearMass : ℝ := ∫ z : E, zK 4 z
 
 theorem nearMass_nonneg : 0 ≤ nearMass := by
   apply integral_nonneg
@@ -8961,42 +8961,42 @@ theorem nearMass_nonneg : 0 ≤ nearMass := by
 
 theorem norm_rieszPair_le (f g : T) : ‖rieszPair 4 f g‖ ≤
     ((SchwartzMap.seminorm ℝ 0 0) f * nearMass + ‖f.toLp 1 volume‖) * ‖g.toLp 1 volume‖ := by
-  rw [integral_product (by norm_num) (by norm_num)]
+  rw [za               (by norm_num) (by norm_num)]
   apply (norm_integral_le_integral_norm _).trans
-  apply (integral_mono (integrable_integrand (by norm_num) (by norm_num) f g).norm
+  apply (integral_mono (zC                   (by norm_num) (by norm_num) f g).norm
     (integrable_majorant (by norm_num) f g) (norm_integrand_le_majorant (by norm_num) f g)).trans
   apply le_of_eq
   have hnear := ((integrable_near (a := 4) (by norm_num)).mul_prod (g.integrable (μ := volume)).norm)
   have hpres := measurePreserving_sub_prod (volume : Measure E) volume
   have hnear' := hpres.integrable_comp hnear.aestronglyMeasurable |>.mpr hnear
   have hfar := (f.integrable (μ := volume)).norm.mul_prod (g.integrable (μ := volume)).norm
-  change (∫ p : E × E, (SchwartzMap.seminorm ℝ 0 0) f * (nearKernel 4 (p.1-p.2) * ‖g p.2‖) +
+  change (∫ p : E × E, (SchwartzMap.seminorm ℝ 0 0) f * (zK 4 (p.1-p.2) * ‖g p.2‖) +
     ‖f p.1‖ * ‖g p.2‖ ∂volume.prod volume) = _
-  change Integrable (fun p : E × E => nearKernel 4 (p.1 - p.2) * ‖g p.2‖) (volume.prod volume) at hnear'
+  change Integrable (fun p : E × E => zK 4 (p.1 - p.2) * ‖g p.2‖) (volume.prod volume) at hnear'
   rw [integral_add (hnear'.const_mul ((SchwartzMap.seminorm ℝ 0 0) f)) hfar, integral_const_mul, integral_prod_mul (fun x => ‖f x‖) (fun y => ‖g y‖)]
-  have hshift : (∫ p : E × E, nearKernel 4 (p.1-p.2) * ‖g p.2‖ ∂volume.prod volume) =
-      ∫ p : E × E, nearKernel 4 p.1 * ‖g p.2‖ ∂volume.prod volume := by
+  have hshift : (∫ p : E × E, zK 4 (p.1-p.2) * ‖g p.2‖ ∂volume.prod volume) =
+      ∫ p : E × E, zK         4 p.1 * ‖g p.2‖ ∂volume.prod volume := by
     rw [integral_prod_symm _ hnear', integral_prod_symm _ hnear]
     simp_rw [integral_mul_const, integral_sub_right_eq_self]
-  rw [hshift, integral_prod_mul (nearKernel 4) (fun y => ‖g y‖), SchwartzMap.norm_toLp_one, SchwartzMap.norm_toLp_one]
+  rw [hshift, integral_prod_mul (zK 4) (fun y => ‖g y‖), SchwartzMap.norm_toLp_one, SchwartzMap.norm_toLp_one]
   unfold nearMass
   ring
 
 theorem rieszPair_comm (f g : T) : rieszPair 4 f g = rieszPair 4 g f := by
-  rw [integral_product (by norm_num) (by norm_num),
-    integral_product (by norm_num) (by norm_num)]
-  rw [← integral_prod_swap (integrand 4 g f)]
+  rw [za               (by norm_num) (by norm_num),
+    za               (by norm_num) (by norm_num)]
+  rw [← integral_prod_swap (zZ 4 g f)]
   congr 1
   funext p
-  simp [integrand, mul_comm (f p.1), norm_sub_rev]
+  simp [zZ, mul_comm (f p.1), norm_sub_rev]
 
 theorem rieszPair_add_left (f g k : T) : rieszPair 4 (f+g) k = rieszPair 4 f k + rieszPair 4 g k := by
-  simp only [integral_product (a := (4:ℝ)) (by norm_num) (by norm_num)]
-  rw [← integral_add (integrable_integrand (a := 4) (by norm_num) (by norm_num) f k)
-    (integrable_integrand (a := 4) (by norm_num) (by norm_num) g k)]
+  simp only [za               (a := (4:ℝ)) (by norm_num) (by norm_num)]
+  rw [← integral_add (zC                   (a := 4) (by norm_num) (by norm_num) f k)
+    (zC                   (a := 4) (by norm_num) (by norm_num) g k)]
   congr 1
   funext p
-  simp [integrand, add_mul]
+  simp [zZ, add_mul]
 
 theorem rieszPair_add_right (f g k : T) : rieszPair 4 f (g+k) = rieszPair 4 f g + rieszPair 4 f k := by
   rw [rieszPair_comm f, rieszPair_add_left, rieszPair_comm g, rieszPair_comm k]
@@ -9012,20 +9012,20 @@ open scoped RealInnerProductSpace
 
 namespace RieszInput
 noncomputable section
-abbrev HeatSpace := EuclideanSpace ℝ (Fin 5)
+abbrev qT := EuclideanSpace ℝ (Fin 5)
 
-def heat (t : ℝ) (x : HeatSpace) := Real.exp (-t * ‖x‖ ^ 2)
+def heat (t : ℝ) (x : qT) := Real.exp (-t * ‖x‖ ^ 2)
 
-lemma heat_pos (t : ℝ) (x : HeatSpace) : 0 < heat t x := Real.exp_pos _
+lemma heat_pos (t : ℝ) (x : qT) : 0 < heat t x := Real.exp_pos _
 
-lemma heat_le_one {t : ℝ} (ht : 0 ≤ t) (x : HeatSpace) : heat t x ≤ 1 :=
+lemma heat_le_one {t : ℝ} (ht : 0 ≤ t) (x : qT) : heat t x ≤ 1 :=
   Real.exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr ht) (sq_nonneg _))
 
-lemma heat_continuous : Continuous (fun z : ℝ × HeatSpace => heat z.1 z.2) := by
+lemma heat_continuous : Continuous (fun z : ℝ × qT        => heat z.1 z.2) := by
   unfold heat
   fun_prop
 
-def heatNorm (t : ℝ) := ∫ z : HeatSpace, heat (4*t) z
+def heatNorm (t : ℝ) := ∫ z : qT, heat (4*t) z
 
 lemma heatNorm_pos {t : ℝ} (ht : 0 < t) : 0 < heatNorm t := by
   unfold heatNorm heat
@@ -9040,9 +9040,9 @@ lemma heat_integrable {t : ℝ} (ht : 0 < t) : Integrable (heat t) := by
   rw [GaussianFourier.integral_rexp_neg_mul_sq_norm ht]
   positivity
 
-def halfCenter (x y : HeatSpace) := (1/2:ℝ) • (x+y)
+def halfCenter (x y : qT) := (1/2:ℝ) • (x+y)
 
-lemma heat_square (t : ℝ) (x y u : HeatSpace) :
+lemma heat_square (t : ℝ) (x y u : qT) :
     heat (2*t) (x-u) * heat (2*t) (y-u) =
       heat t (x-y) * heat (4*t) (halfCenter x y - u) := by
   unfold heat halfCenter
@@ -9053,27 +9053,27 @@ lemma heat_square (t : ℝ) (x y u : HeatSpace) :
   norm_num
   ring
 
-lemma integral_heat_square (t : ℝ) (x y : HeatSpace) :
-    (∫ u : HeatSpace, heat (2*t) (x-u) * heat (2*t) (y-u)) = heatNorm t * heat t (x-y) := by
+lemma integral_heat_square (t : ℝ) (x y : qT) :
+    (∫ u : qT       , heat (2*t) (x-u) * heat (2*t) (y-u)) = heatNorm t * heat t (x-y) := by
   simp_rw [heat_square]
   rw [integral_const_mul, integral_sub_left_eq_self]
   exact mul_comm _ _
 
-lemma heat_quadratic_nonneg {t : ℝ} (ht : 0 < t) {f : HeatSpace → ℝ}
+lemma heat_quadratic_nonneg {t : ℝ} (ht : 0 < t) {f : qT → ℝ}
     (hf : Integrable f) (hm : Measurable f) :
-    0 ≤ ∫ p : HeatSpace × HeatSpace, f p.1 * f p.2 * heat t (p.1 - p.2) := by
-  let H := fun (p : HeatSpace × HeatSpace) (u : HeatSpace) =>
+    0 ≤ ∫ p : qT        × qT       , f p.1 * f p.2 * heat t (p.1 - p.2) := by
+  let H := fun (p : qT × qT) (u : qT) =>
     (f p.1 * f p.2) * (heat (2*t) (p.1-u) * heat (2*t) (p.2-u))
   have hmeas : Measurable (Function.uncurry H) := by
     unfold H Function.uncurry heat
     fun_prop
   have hfprod := hf.norm.mul_prod hf.norm
-  have hinner (p : HeatSpace × HeatSpace) :
+  have hinner (p : qT × qT) :
       Integrable (fun u => heat (2*t) (p.1-u) * heat (2*t) (p.2-u)) := by
     simp_rw [heat_square]
     exact ((heat_integrable (t := 4*t) (by positivity)).comp_sub_left _).const_mul _
-  have hnorm (p : HeatSpace × HeatSpace) :
-      (∫ u : HeatSpace, ‖H p u‖) = heatNorm t * (‖f p.1‖ * ‖f p.2‖ * heat t (p.1-p.2)) := by
+  have hnorm (p : qT × qT) :
+      (∫ u : qT       , ‖H p u‖) = heatNorm t * (‖f p.1‖ * ‖f p.2‖ * heat t (p.1-p.2)) := by
     simp only [H, norm_mul, Real.norm_of_nonneg (heat_pos _ _).le]
     rw [integral_const_mul, integral_heat_square]
     ring
@@ -9090,10 +9090,10 @@ lemma heat_quadratic_nonneg {t : ℝ} (ht : 0 < t) {f : HeatSpace → ℝ}
       · filter_upwards with p
         rw [Real.norm_of_nonneg (mul_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (heat_pos _ _).le)]
         exact mul_le_of_le_one_right (by positivity) (heat_le_one ht.le _)
-  suffices h : 0 ≤ heatNorm t * ∫ p : HeatSpace × HeatSpace, f p.1 * f p.2 * heat t (p.1 - p.2) by
+  suffices h : 0 ≤ heatNorm t * ∫ p : qT        × qT       , f p.1 * f p.2 * heat t (p.1 - p.2) by
     exact nonneg_of_mul_nonneg_right h (heatNorm_pos ht)
   rw [← integral_const_mul]
-  have eqn (p : HeatSpace × HeatSpace) :
+  have eqn (p : qT × qT) :
       heatNorm t * (f p.1 * f p.2 * heat t (p.1-p.2)) = ∫ u, H p u := by
     simp only [H, integral_const_mul, integral_heat_square]
     ring
@@ -9101,14 +9101,14 @@ lemma heat_quadratic_nonneg {t : ℝ} (ht : 0 < t) {f : HeatSpace → ℝ}
   rw [integral_integral_swap hint]
   apply integral_nonneg
   intro u
-  have hprod : (fun p : HeatSpace × HeatSpace => H p u) =
+  have hprod : (fun p : qT × qT => H p u) =
       (fun p => (f p.1 * heat (2*t) (p.1-u)) * (f p.2 * heat (2*t) (p.2-u))) := by
     ext p
     simp only [H]
     ring
-  change 0 ≤ ∫ p : HeatSpace × HeatSpace, H p u
+  change 0 ≤ ∫ p : qT × qT, H p u
   rw [hprod]
-  change 0 ≤ ∫ p : HeatSpace × HeatSpace, _ ∂volume.prod volume
+  change 0 ≤ ∫ p : qT × qT, _ ∂volume.prod volume
   rw [integral_prod_mul (fun x => f x * heat (2*t) (x-u)) (fun x => f x * heat (2*t) (x-u))]
   exact mul_self_nonneg _
 
@@ -9149,25 +9149,25 @@ theorem rieszPair_nonneg (f : T) : 0 ≤ rieszPair 4 f f := by
     unfold F Function.uncurry heat
     fun_prop (disch := exact f.continuous.measurable)
   have hnorm {p : E × E} (hp : p.1 ≠ p.2) :
-      (∫ t, ‖F p t‖ ∂ν) = ‖integrand 4 f f p‖ := by
+      (∫ t, ‖F p t‖ ∂ν) = ‖zZ        4 f f p‖ := by
     have hn : ∀ᵐ t ∂ν, 0 < t := self_mem_ae_restrict measurableSet_Ioi
     have he : ∀ᵐ t ∂ν, ‖F p t‖ = ‖f p.1 * f p.2‖ * (t * heat t (p.1-p.2)) := by
       filter_upwards [hn] with t ht
       rw [show F p t = _ from rfl, norm_mul, Real.norm_of_nonneg (mul_nonneg ht.le (heat_pos _ _).le)]
     rw [integral_congr_ae he, integral_const_mul, laplace_repr (sub_ne_zero.mpr hp)]
-    simp [integrand, norm_mul]
+    simp [zZ, norm_mul]
   have hint : Integrable (Function.uncurry F) (μ.prod ν) := by
     apply (integrable_prod_iff hmeas.aestronglyMeasurable).mpr
     constructor
     · filter_upwards [offDiag] with p hp
       exact (laplace_int (sub_ne_zero.mpr hp)).const_mul (f p.1 * f p.2)
-    · apply (integrable_integrand (a := 4) (by norm_num) (by norm_num) f f).norm.congr
+    · apply (zC                   (a := 4) (by norm_num) (by norm_num) f f).norm.congr
       filter_upwards [offDiag] with p hp
       exact (hnorm hp).symm
-  rw [integral_product (by norm_num) (by norm_num)]
-  have he : (fun p : E × E => integrand 4 f f p) =ᵐ[μ] (fun p => ∫ t, F p t ∂ν) := by
+  rw [za               (by norm_num) (by norm_num)]
+  have he : (fun p : E × E => zZ        4 f f p) =ᵐ[μ] (fun p => ∫ t, F p t ∂ν) := by
     filter_upwards [offDiag] with p hp
-    simp only [F, integral_const_mul, ν, laplace_repr (sub_ne_zero.mpr hp), integrand]
+    simp only [F, integral_const_mul, ν, laplace_repr (sub_ne_zero.mpr hp), zZ]
   rw [integral_congr_ae he, integral_integral_swap hint]
   apply integral_nonneg_of_ae
   filter_upwards [self_mem_ae_restrict (μ := (volume : Measure ℝ)) measurableSet_Ioi] with t ht
@@ -9416,17 +9416,17 @@ open OMA.S_mo_201997
 
 namespace MO201997
 
-private def shiftedKernel (p : ℝ) (a x : Space 5) := ‖x-a‖ ^ (-p)
+private def zm (p : ℝ) (a x : Space 5) := ‖x-a‖ ^ (-p)
 
 private theorem pair_eq (p : ℝ) (f g : Test 5) :
-    rieszPair p f g = ∫ x, f x * ∫ y, g y * shiftedKernel p x y := by
+    rieszPair p f g = ∫ x, f x * ∫ y, g y * zm            p x y := by
   unfold rieszPair
   apply integral_congr_ae
   filter_upwards with x
   rw [← integral_const_mul]
   apply integral_congr_ae
   filter_upwards with y
-  rw [shiftedKernel, norm_sub_rev x y]
+  rw [zm, norm_sub_rev x y]
   ring
 
 private theorem pair_symm (p : ℝ) (f g : Test 5) (hf : HasCompactSupport f)
@@ -9469,7 +9469,7 @@ private theorem pair_symm (p : ℝ) (f g : Test 5) (hf : HasCompactSupport f)
 
 private theorem pair_laplacian_right (p q c : ℝ)
     (hΔ : ∀ a x : Space 5, x ≠ a →
-      (Δ (shiftedKernel p a)) x = c * shiftedKernel q a x)
+      (Δ (zm p a)) x = c * zm q a x)
     (f g : Test 5) (hg : HasCompactSupport g) (hfg : Disjoint (tsupport f) (tsupport g)) :
     rieszPair p f (Δ g) = c * rieszPair q f g := by
   simp only [pair_eq]
@@ -9478,10 +9478,10 @@ private theorem pair_laplacian_right (p q c : ℝ)
   filter_upwards with x
   by_cases hx : x ∈ tsupport f
   · have hn : x ∉ tsupport g := Set.disjoint_left.mp hfg hx
-    have hdiff (z : Space 5) (hz : z ≠ x) : ContDiffAt ℝ ∞ (shiftedKernel p x) z :=
+    have hdiff (z : Space 5) (hz : z ≠ x) : ContDiffAt ℝ ∞ (zm p x) z :=
       ((contDiffAt_id.sub contDiffAt_const).norm ℝ (sub_ne_zero.mpr hz)).rpow_const_of_ne
         (norm_ne_zero_iff.mpr (sub_ne_zero.mpr hz))
-    rw [offDiagonalIBP g hg hn (shiftedKernel p x) hdiff]
+    rw [offDiagonalIBP g hg hn (zm p x) hdiff]
     rw [mul_left_comm c]
     apply congrArg (fun r : ℝ => f x * r)
     rw [← integral_const_mul]
@@ -9523,7 +9523,7 @@ noncomputable def rieszCore : PreInnerProductSpace.Core ℝ (Test 5) where
   add_left := RieszInput.rieszPair_add_left
   smul_left f g c := riesz_smul_left 4 c f g
 
-theorem rieszCore_continuous : ContinuousAt (fun f => rieszCore.inner f f) 0 :=
+theorem zA : ContinuousAt (fun f => rieszCore.inner f f) 0 :=
   diagonal_continuousAt_zero RieszInput.nearMass (fun f => RieszInput.norm_rieszPair_le f f)
 
 end MO201997
@@ -9534,13 +9534,13 @@ open MO201997
 has the required local evaluations and off-diagonal covariance. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_201997.main) := by
   letI : MeasurableSpace (Field 5) := borel _
-  letI := CovarianceSpace.separableHilbert rieszCore rieszCore_continuous
+  letI := CovarianceSpace.separableHilbert rieszCore zA
   obtain ⟨μ, hμ, law, cov⟩ :=
-    strongGaussian_exists (CovarianceSpace.toHilbert rieszCore rieszCore_continuous)
+    strongGaussian_exists (CovarianceSpace.toHilbert rieszCore zA)
   letI : IsProbabilityMeasure μ := hμ
-  have hip (f g : Test 5) : inner ℝ (CovarianceSpace.toHilbert rieszCore rieszCore_continuous f)
-      (CovarianceSpace.toHilbert rieszCore rieszCore_continuous g) = rieszPair 4 f g :=
-    CovarianceSpace.toHilbert_inner rieszCore rieszCore_continuous f g
+  have hip (f g : Test 5) : inner ℝ (CovarianceSpace.toHilbert rieszCore zA f)
+      (CovarianceSpace.toHilbert rieszCore zA g) = rieszPair 4 f g :=
+    CovarianceSpace.toHilbert_inner rieszCore zA f g
   apply localField_disproof μ _ _ rieszPair_laplacian
   · intro f
     rw [← hip f f]
