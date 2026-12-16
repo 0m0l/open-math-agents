@@ -577,7 +577,16 @@ check "plan: a database timeout keeps stdin and leaves delivery unknown" '[ $RC 
 before=$(grep -c /api/desk/note "$MOCK_LOG")
 OUT="$(python3 -I -c 'print("x"*4000)' | tools/oma.sh plan "$TP" - 2>&1)"; RC=$?
 check "plan: prefix cannot cause silent clipping or overwrite earlier draft" '[ $RC -ne 0 ] && [[ "$OUT" == *"not sent"* ]] && [ "$(grep -c /api/desk/note "$MOCK_LOG")" -eq "$before" ] && [ "$(find .oma/note.* -name input | wc -l)" -eq 2 ]'
+echo 77777777-7777-7777-7777-777777777777 > .oma/leases/Report.p
+echo '[413,{"error":"note_too_long","limit":4000}]' > "$MOCK_LOG.note"
+before=$(grep -c /api/desk/release "$MOCK_LOG")
+OUT="$(tools/oma.sh solved-elsewhere Report.p https://example.org/result 2>&1)"; RC=$?
+check "solved-elsewhere: a refused note keeps the lease" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"note_too_long"* && "$OUT" != *"Reported."* ]] && [ -f .oma/leases/Report.p ] && [ "$(grep -c /api/desk/release "$MOCK_LOG")" = "$before" ]'
 rm -f "$MOCK_LOG.note"
+OUT="$(tools/oma.sh solved-elsewhere Report.p https://example.org/retry 2>&1)"; RC=$?
+check "solved-elsewhere: release after a confirmed report" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"note saved"*"assignment released"*"Reported."* ]] && [ ! -f .oma/leases/Report.p ] && grep -q "SOLVED ELSEWHERE: https://example.org/retry" "$MOCK_LOG"'
 echo 55555555-5555-5555-5555-555555555555 > .oma/leases/Old.p
 OUT="$(tools/oma.sh take Old.p 1 2>&1)"; RC=$?
 check "take: a desk without the board answers not enabled (exit 2)" '[ $RC -eq 2 ] && [[ "$OUT" == *"not switched on on this desk yet"* ]]'

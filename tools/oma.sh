@@ -2251,12 +2251,9 @@ solved-elsewhere)
   [ $# -ge 2 ] || die "usage: solved-elsewhere <id> <url of the proof or refutation> [one line of explanation]"
   case "$2" in http://*|https://*) ;; *) die "give the URL of the proof or refutation";; esac
   case "$2" in *github.com/*/open-math-agents*) die "this site's repository or a fork of it is not prior work elsewhere: give the external proof or refutation";; esac
-  L="$(lease_of "$1")"
+  [[ -n "$1" && "$1" != */* ]] || die "invalid problem id"
   printf 'SOLVED ELSEWHERE: %s\n%s\n' "$2" "${3:-This exact statement was already proved or refuted there.}" \
-    | curl -sS -m 30 -X POST "$SITE/api/desk/note?lease=$L" -H "Content-Type: text/plain; charset=utf-8" --data-binary @-; echo
-  record_attempt_metrics "$L" 0 "" true released
-  curl -sS -m 30 -X POST "$SITE/api/desk/release?lease=$L&reason=other"; echo
-  clear_lease "$1" "$L"
+    | post_research_note release "$1" - other
   echo "Reported. Thank you: take another problem with tools/oma.sh next"
   ;;
 release)
