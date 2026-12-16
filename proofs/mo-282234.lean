@@ -27,12 +27,6 @@ private lemma dot2_add_left (p q r : ℝ × ℝ) : dot2 (p + q) r = dot2 p r + d
 private lemma dot2_add_right (p q r : ℝ × ℝ) : dot2 p (q + r) = dot2 p q + dot2 p r := by
   unfold dot2; simp; ring
 
-private lemma dot2_sub_left (p q r : ℝ × ℝ) : dot2 (p - q) r = dot2 p r - dot2 q r := by
-  unfold dot2; simp; ring
-
-private lemma dot2_sub_right (p q r : ℝ × ℝ) : dot2 p (q - r) = dot2 p q - dot2 p r := by
-  unfold dot2; simp; ring
-
 private lemma dot2_smul_left (t : ℝ) (p q : ℝ × ℝ) : dot2 (t • p) q = t * dot2 p q := by
   unfold dot2; simp; ring
 
@@ -42,28 +36,10 @@ private lemma dot2_smul_right (t : ℝ) (p q : ℝ × ℝ) : dot2 p (t • q) = 
 private lemma dot2_neg_left (p q : ℝ × ℝ) : dot2 (-p) q = -dot2 p q := by
   unfold dot2; simp; ring
 
-private lemma dot2_neg_right (p q : ℝ × ℝ) : dot2 p (-q) = -dot2 p q := by
-  unfold dot2; simp; ring
-
 private lemma cross2_self (p : ℝ × ℝ) : cross2 p p = 0 := by
   unfold cross2; ring
 
-private lemma cross2_antisymm (p q : ℝ × ℝ) : cross2 p q = -cross2 q p := by
-  unfold cross2; ring
-
-private lemma cross2_add_left (p q r : ℝ × ℝ) : cross2 (p + q) r = cross2 p r + cross2 q r := by
-  unfold cross2; simp; ring
-
 private lemma cross2_add_right (p q r : ℝ × ℝ) : cross2 p (q + r) = cross2 p q + cross2 p r := by
-  unfold cross2; simp; ring
-
-private lemma cross2_sub_left (p q r : ℝ × ℝ) : cross2 (p - q) r = cross2 p r - cross2 q r := by
-  unfold cross2; simp; ring
-
-private lemma cross2_sub_right (p q r : ℝ × ℝ) : cross2 p (q - r) = cross2 p q - cross2 p r := by
-  unfold cross2; simp; ring
-
-private lemma cross2_smul_left (t : ℝ) (p q : ℝ × ℝ) : cross2 (t • p) q = t * cross2 p q := by
   unfold cross2; simp; ring
 
 private lemma cross2_smul_right (t : ℝ) (p q : ℝ × ℝ) : cross2 p (t • q) = t * cross2 p q := by
@@ -216,7 +192,7 @@ private lemma prevIdx_val {n : ℕ} (i : Fin n) : (prevIdx i).val = (i.val + n -
 
 private lemma shiftIdx_val {n : ℕ} (i : Fin n) (m : ℕ) : (shiftIdx i m).val = (i.val + m) % n := rfl
 
-private lemma nextIdx_prevIdx {n : ℕ} (i : Fin n) : nextIdx (prevIdx i) = i := by
+private lemma ze {n : ℕ} (i : Fin n) : nextIdx (prevIdx i) = i := by
   ext
   simp only [nextIdx_val, prevIdx_val]
   have hi := i.isLt
@@ -244,11 +220,6 @@ private lemma nextIdx_injective {n : ℕ} : Function.Injective (@nextIdx n) := b
   have := congrArg prevIdx h
   simpa [prevIdx_nextIdx] using this
 
-private lemma prevIdx_injective {n : ℕ} : Function.Injective (@prevIdx n) := by
-  intro a b h
-  have := congrArg nextIdx h
-  simpa [nextIdx_prevIdx] using this
-
 private lemma nextIdx_ne_self {n : ℕ} (hn : 2 ≤ n) (i : Fin n) : nextIdx i ≠ i := by
   intro h
   have hv := congrArg Fin.val h
@@ -261,7 +232,7 @@ private lemma nextIdx_ne_self {n : ℕ} (hn : 2 ≤ n) (i : Fin n) : nextIdx i �
 
 private lemma prevIdx_ne_self {n : ℕ} (hn : 2 ≤ n) (i : Fin n) : prevIdx i ≠ i := by
   intro h
-  exact nextIdx_ne_self hn (prevIdx i) (by rw [nextIdx_prevIdx, h])
+  exact nextIdx_ne_self hn (prevIdx i) (by rw [ze, h])
 
 private lemma nextIdx_ne_prevIdx {n : ℕ} (hn : 3 ≤ n) (i : Fin n) : nextIdx i ≠ prevIdx i := by
   intro h
@@ -289,7 +260,7 @@ private lemma shiftIdx_zero {n : ℕ} (i : Fin n) : shiftIdx i 0 = i := by
 
 private lemma shiftIdx_one {n : ℕ} (i : Fin n) : shiftIdx i 1 = nextIdx i := rfl
 
-private lemma shiftIdx_succ {n : ℕ} (i : Fin n) (m : ℕ) :
+private lemma zc {n : ℕ} (i : Fin n) (m : ℕ) :
     shiftIdx i (m + 1) = nextIdx (shiftIdx i m) := by
   ext; simp only [shiftIdx_val, nextIdx_val]
   rw [Nat.mod_add_mod, add_assoc]
@@ -301,12 +272,12 @@ private lemma shiftIdx_add {n : ℕ} (i : Fin n) (m₁ m₂ : ℕ) :
 
 private lemma prevIdx_shiftIdx_succ {n : ℕ} (i : Fin n) (m : ℕ) :
     prevIdx (shiftIdx i (m + 1)) = shiftIdx i m := by
-  rw [shiftIdx_succ, prevIdx_nextIdx]
+  rw [zc, prevIdx_nextIdx]
 
 private lemma ccwDist_lt {n : ℕ} (a b : Fin n) : ccwDist a b < n :=
   Nat.mod_lt _ (Nat.zero_lt_of_lt a.isLt)
 
-private lemma shiftIdx_ccwDist {n : ℕ} (a b : Fin n) : shiftIdx a (ccwDist a b) = b := by
+private lemma za {n : ℕ} (a b : Fin n) : shiftIdx a (ccwDist a b) = b := by
   ext
   simp only [shiftIdx_val, ccwDist]
   rw [Nat.add_mod_mod]
@@ -315,7 +286,7 @@ private lemma shiftIdx_ccwDist {n : ℕ} (a b : Fin n) : shiftIdx a (ccwDist a b
   have h1 : a.val + (b.val + n - a.val) = b.val + n := by omega
   rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hb]
 
-private lemma ccwDist_shiftIdx {n : ℕ} (a : Fin n) {m : ℕ} (hm : m < n) :
+private lemma zb {n : ℕ} (a : Fin n) {m : ℕ} (hm : m < n) :
     ccwDist a (shiftIdx a m) = m := by
   simp only [ccwDist, shiftIdx_val]
   have ha := a.isLt
@@ -332,12 +303,12 @@ private lemma ccwDist_shiftIdx {n : ℕ} (a : Fin n) {m : ℕ} (hm : m < n) :
     rw [h2, Nat.mod_eq_of_lt hm]
 
 private lemma ccwDist_self {n : ℕ} (a : Fin n) : ccwDist a a = 0 := by
-  simpa [shiftIdx_zero] using ccwDist_shiftIdx a (Nat.zero_lt_of_lt a.isLt)
+  simpa [shiftIdx_zero] using zb a (Nat.zero_lt_of_lt a.isLt)
 
 private lemma ccwDist_eq_zero_iff {n : ℕ} (a b : Fin n) : ccwDist a b = 0 ↔ a = b := by
   constructor
   · intro h
-    have := shiftIdx_ccwDist a b
+    have := za a b
     rw [h, shiftIdx_zero] at this
     exact this
   · intro h; subst h; exact ccwDist_self a
@@ -368,8 +339,8 @@ private lemma ccwDist_symm {n : ℕ} {a b : Fin n} (h : a ≠ b) :
 
 private lemma shiftIdx_inj_of_lt {n : ℕ} (a : Fin n) {m₁ m₂ : ℕ}
     (hm₁ : m₁ < n) (hm₂ : m₂ < n) (h : shiftIdx a m₁ = shiftIdx a m₂) : m₁ = m₂ := by
-  have h1 := ccwDist_shiftIdx a hm₁
-  have h2 := ccwDist_shiftIdx a hm₂
+  have h1 := zb a hm₁
+  have h2 := zb a hm₂
   rw [h] at h1
   omega
 
@@ -381,26 +352,14 @@ private lemma shiftIdx_eq_self_iff {n : ℕ} (a : Fin n) {m : ℕ} (hm : m < n) 
   · intro h; subst h; exact shiftIdx_zero a
 
 private lemma ccwDist_nextIdx {n : ℕ} (hn : 2 ≤ n) (a : Fin n) : ccwDist a (nextIdx a) = 1 :=
-  ccwDist_shiftIdx a (by omega)
-
-private lemma ccwDist_prevIdx {n : ℕ} (hn : 2 ≤ n) (a : Fin n) :
-    ccwDist a (prevIdx a) = n - 1 := by
-  have hne : a ≠ prevIdx a := (prevIdx_ne_self hn a).symm
-  have hsym := ccwDist_symm hne
-  have h1 : ccwDist (prevIdx a) a = 1 := by
-    simpa [nextIdx_prevIdx] using ccwDist_nextIdx hn (prevIdx a)
-  omega
-
-private lemma prevIdx_eq_shiftIdx {n : ℕ} (hn : 2 ≤ n) (a : Fin n) :
-    prevIdx a = shiftIdx a (n - 1) := by
-  rw [← ccwDist_prevIdx hn a, shiftIdx_ccwDist]
+  zb a (by omega)
 
 private lemma ccwDist_add_shiftIdx {n : ℕ} (a : Fin n) {m₁ m₂ : ℕ}
     (hm₁ : m₁ ≤ m₂) (hm₂ : m₂ < n) :
     ccwDist (shiftIdx a m₁) (shiftIdx a m₂) = m₂ - m₁ := by
   have h : shiftIdx (shiftIdx a m₁) (m₂ - m₁) = shiftIdx a m₂ := by
     rw [shiftIdx_add, Nat.add_sub_cancel' hm₁]
-  rw [← h, ccwDist_shiftIdx _ (by omega)]
+  rw [← h, zb _ (by omega)]
 
 private lemma shiftIdx_n {n : ℕ} (a : Fin n) : shiftIdx a n = a := by
   ext; simp [shiftIdx_val, Nat.add_mod_right, Nat.mod_eq_of_lt a.isLt]
@@ -415,7 +374,7 @@ private lemma ccwDist_shiftIdx_wrap {n : ℕ} (a : Fin n) {m₁ m₂ : ℕ}
     ext; simp only [shiftIdx_val]
     have : a.val + (n + m₂) = (a.val + m₂) + n := by omega
     rw [this, Nat.add_mod_right]
-  rw [← h, ccwDist_shiftIdx _ (by omega)]
+  rw [← h, zb _ (by omega)]
 
 /-! ### Section 3: Convex Polygon Geometry -/
 
@@ -428,8 +387,8 @@ private lemma convex_vertex_injective {n : ℕ} {v : Fin n → ℝ × ℝ}
     let c : Fin n := nextIdx (nextIdx a)
     have hca : c ≠ a := by
       intro h
-      have h1 := ccwDist_shiftIdx a (m := 2) (by omega)
-      have hc : shiftIdx a 2 = c := by simp [c, shiftIdx_succ, shiftIdx_zero]
+      have h1 := zb a (m := 2) (by omega)
+      have hc : shiftIdx a 2 = c := by simp [c, zc, shiftIdx_zero]
       rw [hc, h, ccwDist_self] at h1; omega
     have hcb : c ≠ nextIdx a := nextIdx_ne_self (by omega) (nextIdx a)
     have hpos := hv.2 a c hca hcb
@@ -443,7 +402,7 @@ private lemma convex_vertex_ne {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hv : IsConvexPolygon v) {i j : Fin n} (hij : i ≠ j) : v i ≠ v j :=
   fun h => hij (convex_vertex_injective hv h)
 
-private lemma vertex_mem_polygonSet {n : ℕ} {v : Fin n → ℝ × ℝ}
+private lemma zd {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hv : IsConvexPolygon v) (k : Fin n) : v k ∈ polygonSet v := by
   intro i
   by_cases h1 : k = i
@@ -455,9 +414,9 @@ private lemma vertex_mem_polygonSet {n : ℕ} {v : Fin n → ℝ × ℝ}
 private lemma edgeSeg_subset_polygonSet {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hv : IsConvexPolygon v) (i : Fin n) : edgeSeg v i ⊆ polygonSet v := by
   rintro p ⟨t, ht0, ht1, rfl⟩ j
-  have h1 : 0 ≤ cross2 (v (nextIdx j) - v j) (v i - v j) := vertex_mem_polygonSet hv i j
+  have h1 : 0 ≤ cross2 (v (nextIdx j) - v j) (v i - v j) := zd hv i j
   have h2 : 0 ≤ cross2 (v (nextIdx j) - v j) (v (nextIdx i) - v j) :=
-    vertex_mem_polygonSet hv (nextIdx i) j
+    zd hv (nextIdx i) j
   have heq : ((1 - t) • v i + t • v (nextIdx i)) - v j =
       (1 - t) • (v i - v j) + t • (v (nextIdx i) - v j) := by
     ext <;> simp <;> ring
@@ -467,10 +426,6 @@ private lemma edgeSeg_subset_polygonSet {n : ℕ} {v : Fin n → ℝ × ℝ}
 private lemma edgeSeg_subset_polygonBoundary {n : ℕ} {v : Fin n → ℝ × ℝ} (i : Fin n) :
     edgeSeg v i ⊆ polygonBoundary v :=
   Set.subset_iUnion (edgeSeg v) i
-
-private lemma polygonBoundary_subset_polygonSet {n : ℕ} {v : Fin n → ℝ × ℝ}
-    (hv : IsConvexPolygon v) : polygonBoundary v ⊆ polygonSet v :=
-  Set.iUnion_subset (edgeSeg_subset_polygonSet hv)
 
 private lemma vertex_mem_edgeSeg_left {n : ℕ} (v : Fin n → ℝ × ℝ) (i : Fin n) :
     v i ∈ edgeSeg v i :=
@@ -499,9 +454,9 @@ private lemma cross2_strict_left_of_edge_interior {n : ℕ} {v : Fin n → ℝ �
       (1 - t) • (v i - v j) + t • (v (nextIdx i) - v j) := by
     ext <;> simp <;> ring
   rw [heq, cross2_add_right, cross2_smul_right, cross2_smul_right]
-  have h1 : 0 ≤ cross2 (v (nextIdx j) - v j) (v i - v j) := vertex_mem_polygonSet hv i j
+  have h1 : 0 ≤ cross2 (v (nextIdx j) - v j) (v i - v j) := zd hv i j
   have h2 : 0 ≤ cross2 (v (nextIdx j) - v j) (v (nextIdx i) - v j) :=
-    vertex_mem_polygonSet hv (nextIdx i) j
+    zd hv (nextIdx i) j
   by_cases hi1 : i = nextIdx j
   · have hi2 : nextIdx i ≠ j := by
       intro h
@@ -524,23 +479,6 @@ private lemma edge_interior_not_mem_other_edge {n : ℕ} {v : Fin n → ℝ × �
   have h0 := cross2_edge_eq_zero_of_mem_edgeSeg hmem
   have hp := cross2_strict_left_of_edge_interior hv hij ht0 ht1
   linarith
-
-private lemma edge_interior_ne_vertex {n : ℕ} {v : Fin n → ℝ × ℝ}
-    (hv : IsConvexPolygon v) {i k : Fin n} {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
-    ((1 - t) • v i + t • v (nextIdx i)) ≠ v k := by
-  intro heq
-  by_cases hk : k = i
-  · subst hk
-    have hsub : t • (v (nextIdx k) - v k) = 0 := by
-      have h1 : ((1 - t) • v k + t • v (nextIdx k)) - v k = 0 := sub_eq_zero.mpr heq
-      have h2 : ((1 - t) • v k + t • v (nextIdx k)) - v k = t • (v (nextIdx k) - v k) := by
-        ext <;> simp <;> ring
-      rw [← h2]; exact h1
-    have hvne : v (nextIdx k) - v k ≠ 0 :=
-      sub_ne_zero.mpr (convex_vertex_ne hv (nextIdx_ne_self (by have := hv.1; omega) k))
-    have ht0' : t = 0 := (smul_eq_zero.mp hsub).resolve_right hvne
-    linarith
-  · exact edge_interior_not_mem_other_edge hv hk ht0 ht1 (heq ▸ vertex_mem_edgeSeg_left v k)
 
 private lemma vertex_not_mem_other_edge {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hv : IsConvexPolygon v) {j k : Fin n} (h1 : k ≠ j) (h2 : k ≠ nextIdx j) :
@@ -602,10 +540,10 @@ private lemma cross2_strict_of_ccw_order {n : ℕ} {v : Fin n → ℝ × ℝ}
         intro h; have := (shiftIdx_eq_self_iff a (by omega)).mp h.symm; omega
       have ham1 : a ≠ nextIdx (shiftIdx a m) := by
         intro h
-        rw [← shiftIdx_succ] at h
+        rw [← zc] at h
         have := (shiftIdx_eq_self_iff a hm1n).mp h.symm; omega
       have hpos := hv.2 (shiftIdx a m) a ham ham1
-      rw [← shiftIdx_succ] at hpos
+      rw [← zc] at hpos
       have heq : cross2 (v (shiftIdx a (m + 1)) - v (shiftIdx a m)) (v a - v (shiftIdx a m)) =
           cross2 (v (shiftIdx a m) - v a) (v (shiftIdx a (m + 1)) - v a) := by
         unfold cross2; simp; ring
@@ -653,7 +591,7 @@ private lemma cross2_strict_of_ccwDist {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hb : b ≠ a) (hbc : ccwDist a b < ccwDist a c) :
     0 < cross2 (v b - v a) (v c - v a) := by
   have h1 := cross2_strict_of_ccw_order hv a (ccwDist_pos_of_ne hb.symm) hbc (ccwDist_lt a c)
-  simpa [shiftIdx_ccwDist] using h1
+  simpa [za] using h1
 
 private lemma cross2_prev_next_pos {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hv : IsConvexPolygon v) (c : Fin n) :
@@ -695,9 +633,9 @@ private lemma isRadialHit_vertex_self {n : ℕ} {v : Fin n → ℝ × ℝ}
   have hn := hv.1
   by_cases h : d = nextIdx c
   · have h1 : d ≠ prevIdx c := by rw [h]; exact nextIdx_ne_prevIdx hn c
-    have h2 : d ≠ nextIdx (prevIdx c) := by rw [nextIdx_prevIdx]; exact hdc
+    have h2 : d ≠ nextIdx (prevIdx c) := by rw [ze]; exact hdc
     have hmem : v c ∈ edgeSeg v (prevIdx c) := by
-      simpa [nextIdx_prevIdx] using vertex_mem_edgeSeg_right v (prevIdx c)
+      simpa [ze] using vertex_mem_edgeSeg_right v (prevIdx c)
     exact (isRadialHit_self_of_nonincident_edge hv h1 h2 hmem).mpr rfl
   · exact (isRadialHit_self_of_nonincident_edge hv hdc h (vertex_mem_edgeSeg_left v c)).mpr rfl
 
@@ -844,7 +782,7 @@ private lemma isStuck_vertex_of_both_edges_le {n : ℕ} {v : Fin n → ℝ × �
   · by_cases hjp : j = prevIdx c
     · subst hjp
       rcases hj with ⟨t, -, ht1, hpt⟩
-      rw [nextIdx_prevIdx] at hpt
+      rw [ze] at hpt
       have hu : ε • u = (1 - t) • (v (prevIdx c) - v c) := by
         have h1 : (v c + ε • u) - v c = ((1 - t) • v (prevIdx c) + t • v c) - v c :=
           congrArg (fun z => z - v c) hpt
@@ -967,15 +905,15 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
     have hdi : 0 < ccwDist x₀ i := ccwDist_pos_of_ne hix.symm
     have hdig : ccwDist x₀ i ≠ ccwDist x₀ g := by
       intro h
-      have := shiftIdx_ccwDist x₀ i
-      rw [h, shiftIdx_ccwDist] at this
+      have := za x₀ i
+      rw [h, za] at this
       exact hig this.symm
     by_cases hccw : ccwDist x₀ i < ccwDist x₀ g
     · -- Take minimum m ∈ (0, ccwDist x₀ g) with dot2 (v w_m - v x₀) (v w_{m+1} - v w_m) ≤ 0
       have hex : ∃ m : ℕ, 0 < m ∧ m < ccwDist x₀ g ∧
           dot2 (v (shiftIdx x₀ m) - v x₀) (v (nextIdx (shiftIdx x₀ m)) - v (shiftIdx x₀ m)) ≤ 0 := by
         refine ⟨ccwDist x₀ i, hdi, hccw, ?_⟩
-        rw [shiftIdx_ccwDist]
+        rw [za]
         rwa [towardGate_of_ccw hccw] at hle
       classical
       let m := Nat.find hex
@@ -988,7 +926,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
         intro h; have := (shiftIdx_eq_self_iff x₀ hmn).mp h; omega
       have hcg : c ≠ g := by
         intro h
-        have h1 := ccwDist_shiftIdx x₀ hmn
+        have h1 := zb x₀ hmn
         rw [show shiftIdx x₀ m = c from rfl, h] at h1; omega
       have hprev_le : dot2 (v c - v x₀) (v (prevIdx c) - v c) ≤ 0 := by
         have hpc : prevIdx c = shiftIdx x₀ (m - 1) := by
@@ -1007,7 +945,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
           push Not at hnot
           have hpos := hnot (by omega) (by omega)
           have hnc : nextIdx (shiftIdx x₀ (m - 1)) = c := by
-            rw [← shiftIdx_succ, show m - 1 + 1 = m by omega]
+            rw [← zc, show m - 1 + 1 = m by omega]
           rw [hnc] at hpos
           have heq : dot2 (v c - v x₀) (v (shiftIdx x₀ (m - 1)) - v c) =
               -dot2 (v (shiftIdx x₀ (m - 1)) - v x₀) (v c - v (shiftIdx x₀ (m - 1))) -
@@ -1017,7 +955,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
           linarith [dot2_self_nonneg (v c - v (shiftIdx x₀ (m - 1)))]
       have hst : IsStuck v g (v x₀) (v c) := isStuck_vertex_of_both_edges_le hv hcg hm.2.2 hprev_le
       have hmem : v c ∈ afterBark v g (v x₀) (polygonSet v \ {v x₀}) :=
-        ⟨convex_vertex_ne hv hcg, v c, ⟨vertex_mem_polygonSet hv c, convex_vertex_ne hv hcx⟩,
+        ⟨convex_vertex_ne hv hcg, v c, ⟨zd hv c, convex_vertex_ne hv hcx⟩,
           v c, isRadialHit_vertex_self hv hcx.symm, Relation.ReflTransGen.refl, Or.inr hst⟩
       rw [hempty] at hmem
       exact hmem
@@ -1032,7 +970,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
         refine ⟨ccwDist i x₀, ccwDist_pos_of_ne hix, by omega, ?_⟩
         have hidx : shiftIdx x₀ (n - ccwDist i x₀) = i := by
           have : n - ccwDist i x₀ = ccwDist x₀ i := by omega
-          rw [this, shiftIdx_ccwDist]
+          rw [this, za]
         rw [hidx]
         rwa [towardGate_of_cw (le_of_lt hgt)] at hle
       classical
@@ -1047,13 +985,13 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
         intro h; have := (shiftIdx_eq_self_iff x₀ hmn).mp h; omega
       have hcg : c ≠ g := by
         intro h
-        have h1 := ccwDist_shiftIdx x₀ hmn
+        have h1 := zb x₀ hmn
         rw [show shiftIdx x₀ (n - m) = c from rfl, h] at h1; omega
       have hnext_le : dot2 (v c - v x₀) (v (nextIdx c) - v c) ≤ 0 := by
         by_cases hm1 : m = 1
         · have hnc : nextIdx c = x₀ := by
             simp only [c, hm1]
-            rw [← shiftIdx_succ, show n - 1 + 1 = n by omega, shiftIdx_n]
+            rw [← zc, show n - 1 + 1 = n by omega, shiftIdx_n]
           rw [hnc]
           have : dot2 (v c - v x₀) (v x₀ - v c) = -dot2 (v c - v x₀) (v c - v x₀) := by
             unfold dot2; simp; ring
@@ -1065,7 +1003,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
           have hpos := hnot (by omega) (by omega)
           have hnc : nextIdx c = shiftIdx x₀ (n - (m - 1)) := by
             simp only [c]
-            rw [← shiftIdx_succ]
+            rw [← zc]
             congr 1; omega
           have hpc : prevIdx (shiftIdx x₀ (n - (m - 1))) = c := by
             rw [← hnc, prevIdx_nextIdx]
@@ -1079,7 +1017,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
           linarith [dot2_self_nonneg (v c - v (shiftIdx x₀ (n - (m - 1))))]
       have hst : IsStuck v g (v x₀) (v c) := isStuck_vertex_of_both_edges_le hv hcg hnext_le hm.2.2
       have hmem : v c ∈ afterBark v g (v x₀) (polygonSet v \ {v x₀}) :=
-        ⟨convex_vertex_ne hv hcg, v c, ⟨vertex_mem_polygonSet hv c, convex_vertex_ne hv hcx⟩,
+        ⟨convex_vertex_ne hv hcg, v c, ⟨zd hv c, convex_vertex_ne hv hcx⟩,
           v c, isRadialHit_vertex_self hv hcx.symm, Relation.ReflTransGen.refl, Or.inr hst⟩
       rw [hempty] at hmem
       exact hmem
@@ -1119,7 +1057,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
               (le_refl 0) zero_lt_one (by simpa using hpos) (by simpa using hst)
           · rw [hw] at hpos
             exact not_isStuck_of_edge_dir_pos (prevIdx j) (v j) (v (prevIdx j))
-              (Or.inr ⟨by rw [nextIdx_prevIdx], rfl⟩) (le_refl 0) zero_lt_one
+              (Or.inr ⟨by rw [ze], rfl⟩) (le_refl 0) zero_lt_one
               (by simpa using hpos) (by simpa using hst)
         · exact not_isStuck_on_ccw_edge hv hdir hi hqx hqend hst
       · -- Edge i = [v i, v (nextIdx i)] is on the CW chain: ccwDist x₀ g ≤ ccwDist x₀ i
@@ -1132,13 +1070,13 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
               intro h
               have h1 := ccwDist_lt x₀ i
               have h2 : shiftIdx x₀ (ccwDist x₀ i + 1) = g := by
-                rw [shiftIdx_succ, shiftIdx_ccwDist, h]
+                rw [zc, za, h]
               have hlt_n : ccwDist x₀ i + 1 < n := by
                 by_contra hge
                 have heq : ccwDist x₀ i + 1 = n := by omega
                 rw [heq, shiftIdx_n] at h2
                 exact hxg h2
-              have h3 := ccwDist_shiftIdx x₀ hlt_n
+              have h3 := zb x₀ hlt_n
               rw [h2] at h3; omega
             have hle2 : ccwDist x₀ g ≤ ccwDist x₀ (nextIdx i) := by
               have hlt_i := ccwDist_lt x₀ i
@@ -1146,13 +1084,13 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
                 by_contra hge
                 have heq : ccwDist x₀ i + 1 = n := by omega
                 have h2 : nextIdx i = x₀ := by
-                  rw [← shiftIdx_ccwDist x₀ i, ← shiftIdx_succ, heq, shiftIdx_n]
+                  rw [← za x₀ i, ← zc, heq, shiftIdx_n]
                 exact hnix h2
               have h3 : ccwDist x₀ (nextIdx i) = ccwDist x₀ i + 1 := by
                 calc ccwDist x₀ (nextIdx i)
                     = ccwDist x₀ (shiftIdx x₀ (ccwDist x₀ i + 1)) := by
-                        rw [shiftIdx_succ, shiftIdx_ccwDist]
-                  _ = ccwDist x₀ i + 1 := ccwDist_shiftIdx x₀ hlt_n
+                        rw [zc, za]
+                  _ = ccwDist x₀ i + 1 := zb x₀ hlt_n
               omega
             have h := hall (nextIdx i) hnix hnig
             rw [towardGate_of_cw hle2, prevIdx_nextIdx] at h
@@ -1164,7 +1102,7 @@ private lemma one_herdable_iff {n : ℕ} {v : Fin n → ℝ × ℝ}
           have hpos := hall i hix hig
           rw [towardGate_of_cw hle] at hpos
           exact not_isStuck_of_edge_dir_pos (prevIdx i) (v i) (v (prevIdx i))
-            (Or.inr ⟨by rw [nextIdx_prevIdx], rfl⟩) (le_refl 0) zero_lt_one
+            (Or.inr ⟨by rw [ze], rfl⟩) (le_refl 0) zero_lt_one
             (by simpa using hpos) (by simpa using hst)
         · exact not_isStuck_on_cw_edge hv hdir hi hqx hqstart hst
 
@@ -1179,11 +1117,11 @@ private lemma isStuck_of_isNonObtuseVertex {n : ℕ} {v : Fin n → ℝ × ℝ}
   set w := v d - v c
   have hdet_pos : 0 < cross2 e₁ e₂ := cross2_prev_next_pos hv c
   have hdecomp := cross2_decomp e₁ e₂ w (ne_of_gt hdet_pos)
-  have h1 : 0 ≤ cross2 e₁ w := vertex_mem_polygonSet hv d c
+  have h1 : 0 ≤ cross2 e₁ w := zd hv d c
   have h2 : 0 ≤ cross2 w e₂ := by
     have hmem : 0 ≤ cross2 (v (nextIdx (prevIdx c)) - v (prevIdx c)) (v d - v (prevIdx c)) :=
-      vertex_mem_polygonSet hv d (prevIdx c)
-    rw [nextIdx_prevIdx] at hmem
+      zd hv d (prevIdx c)
+    rw [ze] at hmem
     have heq : cross2 w e₂ = cross2 (v c - v (prevIdx c)) (v d - v (prevIdx c)) := by
       simp only [w, e₂]; unfold cross2; simp; ring
     linarith
@@ -1207,7 +1145,7 @@ private lemma clearedBoundaryReachable_target_not_mem {n : ℕ} {v : Fin n → �
     (h : ClearedBoundaryReachable v g S a b) : v b ∉ S := by
   rcases h with ⟨hvert, -⟩ | ⟨hvert, -⟩
   · have := (hvert (ccwDist a b) (le_refl _)).2
-    rwa [shiftIdx_ccwDist] at this
+    rwa [za] at this
   · have := (hvert 0 (Nat.zero_le _)).2
     rwa [shiftIdx_zero] at this
 
@@ -1236,7 +1174,7 @@ private lemma not_herdable_of_three_nonObtuse {n : ℕ} {v : Fin n → ℝ × �
     | zero =>
       intro _
       rw [hS0]
-      exact ⟨vertex_mem_polygonSet hv c, convex_vertex_ne hv hcx0⟩
+      exact ⟨zd hv c, convex_vertex_ne hv hcx0⟩
     | succ m ih =>
       intro hm
       have hmlt : m < k := Nat.lt_of_succ_le hm
@@ -1330,9 +1268,9 @@ private lemma revIdx_nextIdx {n : ℕ} (i : Fin n) : revIdx (nextIdx i) = prevId
 
 private lemma revIdx_prevIdx {n : ℕ} (i : Fin n) : revIdx (prevIdx i) = nextIdx (revIdx i) := by
   have h := revIdx_nextIdx (prevIdx i)
-  rw [nextIdx_prevIdx] at h
+  rw [ze] at h
   have h2 := congrArg nextIdx h
-  rw [nextIdx_prevIdx] at h2
+  rw [ze] at h2
   exact h2.symm
 
 private lemma ccwDist_revIdx {n : ℕ} (a b : Fin n) :
@@ -1359,48 +1297,12 @@ private lemma ccwDist_revIdx {n : ℕ} (a b : Fin n) :
         rw [hma, hmb]
         congr 1; omega
 
-private lemma shiftIdx_revIdx_add {n : ℕ} (a : Fin n) (m : ℕ) :
-    shiftIdx (revIdx a) m = revIdx (shiftIdx a (n - m % n)) := by
-  induction m with
-  | zero =>
-    rw [shiftIdx_zero, Nat.zero_mod, Nat.sub_zero, shiftIdx_n]
-  | succ m ih =>
-    rw [shiftIdx_succ, ih, ← revIdx_prevIdx]
-    congr 1
-    ext
-    simp only [prevIdx_val, shiftIdx_val]
-    have ha := a.isLt
-    have hmod1 : (a.val + (n - m % n)) % n + n - 1 ≡ (a.val + (n - m % n)) + (n - 1) [MOD n] := by
-      have h1 := Nat.ModEq.add_right (n - 1) (Nat.mod_modEq (a.val + (n - m % n)) n)
-      have h2 : (a.val + (n - m % n)) % n + n - 1 = (a.val + (n - m % n)) % n + (n - 1) := by omega
-      rwa [h2]
-    rw [Nat.ModEq] at hmod1
-    rw [hmod1]
-    have hlt := Nat.mod_lt m (Nat.zero_lt_of_lt ha)
-    by_cases hm : m % n + 1 < n
-    · have hms : (m + 1) % n = m % n + 1 := by
-        rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < n by omega), Nat.mod_eq_of_lt hm]
-      rw [hms]
-      have h3 : a.val + (n - m % n) + (n - 1) = (a.val + (n - (m % n + 1))) + n := by omega
-      rw [h3, Nat.add_mod_right]
-    · have hms : (m + 1) % n = 0 := by
-        have : m % n + 1 = n := by omega
-        rw [Nat.add_mod]
-        by_cases hn1 : n = 1
-        · subst hn1; omega
-        · rw [Nat.mod_eq_of_lt (show 1 < n by omega), this, Nat.mod_self]
-      rw [hms, Nat.sub_zero]
-      have h3 : m % n = n - 1 := by omega
-      rw [h3]
-      have h4 : a.val + (n - (n - 1)) + (n - 1) = a.val + n := by omega
-      rw [h4]
-
 private lemma reflPoly_isConvex {n : ℕ} {v : Fin n → ℝ × ℝ}
     (hv : IsConvexPolygon v) : IsConvexPolygon (reflPoly v) := by
   refine ⟨hv.1, fun i j hji hjn => ?_⟩
   simp only [reflPoly, ← reflPt_sub, cross2_reflPt, revIdx_nextIdx]
   set k := prevIdx (revIdx i)
-  have hki : revIdx i = nextIdx k := (nextIdx_prevIdx (revIdx i)).symm
+  have hki : revIdx i = nextIdx k := (ze (revIdx i)).symm
   have h1 : revIdx j ≠ k := by
     intro h
     apply hjn
@@ -1423,11 +1325,11 @@ private lemma mem_edgeSeg_reflPoly_iff {n : ℕ} {v : Fin n → ℝ × ℝ} (i :
     refine ⟨1 - t, by linarith, by linarith, ?_⟩
     have := congrArg reflPt hp
     simp only [reflPt_invol, reflPt_add, reflPt_smul, reflPoly, revIdx_nextIdx] at this
-    rw [nextIdx_prevIdx]
+    rw [ze]
     rw [this]; ext <;> simp <;> ring
   · rintro ⟨t, ht0, ht1, rfl⟩
     refine ⟨1 - t, by linarith, by linarith, ?_⟩
-    simp only [reflPoly, revIdx_nextIdx, nextIdx_prevIdx, reflPt_add, reflPt_smul]
+    simp only [reflPoly, revIdx_nextIdx, ze, reflPt_add, reflPt_smul]
     ext <;> simp <;> ring
 
 private lemma mem_polygonSet_reflPoly_iff {n : ℕ} {v : Fin n → ℝ × ℝ} (p : ℝ × ℝ) :
@@ -1444,7 +1346,7 @@ private lemma mem_polygonSet_reflPoly_iff {n : ℕ} {v : Fin n → ℝ × ℝ} (
   · intro hp i
     simp only [reflPoly, ← reflPt_sub, cross2_reflPt, revIdx_nextIdx]
     have h := hp (prevIdx (revIdx i))
-    rw [nextIdx_prevIdx] at h
+    rw [ze] at h
     have heq : -cross2 (v (prevIdx (revIdx i)) - v (revIdx i)) (p - v (revIdx i)) =
         cross2 (v (revIdx i) - v (prevIdx (revIdx i))) (p - v (prevIdx (revIdx i))) := by
       unfold cross2; simp; ring
@@ -1507,8 +1409,8 @@ private lemma edgeSlide_reflPoly_iff {n : ℕ} {v : Fin n → ℝ × ℝ} (g : F
   · rintro ⟨i, a, b, t₁, t₂, hab, ht0, ht12, ht2, hp1, hp2, hdir⟩
     refine ⟨prevIdx (revIdx i), reflPt a, reflPt b, t₁, t₂, ?_, ht0, ht12, ht2, ?_, ?_, ?_⟩
     · rcases hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · right; simp [reflPoly, revIdx_nextIdx, nextIdx_prevIdx, reflPt_invol]
-      · left; simp [reflPoly, revIdx_nextIdx, nextIdx_prevIdx, reflPt_invol]
+      · right; simp [reflPoly, revIdx_nextIdx, ze, reflPt_invol]
+      · left; simp [reflPoly, revIdx_nextIdx, ze, reflPt_invol]
     · apply reflPt_injective; rw [hp1, reflPt_add, reflPt_smul, reflPt_smul, reflPt_invol, reflPt_invol]
     · apply reflPt_injective; rw [hp2, reflPt_add, reflPt_smul, reflPt_smul, reflPt_invol, reflPt_invol]
     · intro t h1 h2
@@ -1606,15 +1508,15 @@ private lemma clearedCCWChain_reflPoly {n : ℕ} {v : Fin n → ℝ × ℝ} (g :
       shiftIdx b m = revIdx (shiftIdx (revIdx a) (ccwDist b a - m)) := by
     intro m hm
     have h1 : shiftIdx (revIdx a) (ccwDist b a) = revIdx b := by
-      rw [← hdist, shiftIdx_ccwDist]
+      rw [← hdist, za]
     have h2 : shiftIdx (shiftIdx (revIdx a) (ccwDist b a - m)) m = revIdx b := by
       rw [shiftIdx_add, Nat.sub_add_cancel hm, h1]
     have h3 : ccwDist (shiftIdx (revIdx a) (ccwDist b a - m)) (revIdx b) = m := by
       have hmlt : m < n := lt_of_le_of_lt hm (ccwDist_lt b a)
-      rw [← h2, ccwDist_shiftIdx _ hmlt]
+      rw [← h2, zb _ hmlt]
     have h4 : ccwDist b (revIdx (shiftIdx (revIdx a) (ccwDist b a - m))) = m := by
       rw [← ccwDist_revIdx, revIdx_invol, h3]
-    have h5 := shiftIdx_ccwDist b (revIdx (shiftIdx (revIdx a) (ccwDist b a - m)))
+    have h5 := za b (revIdx (shiftIdx (revIdx a) (ccwDist b a - m)))
     rw [h4] at h5
     exact h5
   constructor
@@ -1708,7 +1610,7 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
     afterBark v g (v (shiftIdx x₀ t)) (remChainCCW v x₀ g r (t + 1)) ⊆
       remChainCCW v x₀ g r (t + 2) := by
   have hrlt : r < n := hr ▸ ccwDist_lt x₀ g
-  have hwg : shiftIdx x₀ r = g := hr ▸ shiftIdx_ccwDist x₀ g
+  have hwg : shiftIdx x₀ r = g := hr ▸ za x₀ g
   set d := shiftIdx x₀ t
   -- Step 1: Any EdgeSlide from a point in remChainCCW (t + 1) stays in remChainCCW (t + 1) ∪ {v g}
   have hedge_inv : ∀ y₁ y₂ : ℝ × ℝ,
@@ -1751,7 +1653,7 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
               have hpos0 := (hdir t₁ (le_refl t₁) ht₁₂).2
               rw [← hy1eq, hy1s, hjt] at hpos0
               have hne_end : v (shiftIdx x₀ (t + 1)) = v (nextIdx e) := by
-                rw [hed, shiftIdx_succ]
+                rw [hed, zc]
               rcases hab with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
               · -- a = v e = v d, b = v (nextIdx e) = y₁, so t₁ = 1, contradicting t₁ < t₂ ≤ 1
                 have ht1_eq : t₁ = 1 := by
@@ -1767,7 +1669,7 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
                   linarith
                 linarith
               · -- a = v (nextIdx e), b = v e = v d, so dot2 (y₁ - v d) (v d - y₁) ≤ 0, contradicting hpos0!
-                rw [hed, ← shiftIdx_succ] at hpos0
+                rw [hed, ← zc] at hpos0
                 have hneg : dot2 (v (shiftIdx x₀ (t + 1)) - v d) (v d - v (shiftIdx x₀ (t + 1))) =
                     -dot2 (v (shiftIdx x₀ (t + 1)) - v d) (v (shiftIdx x₀ (t + 1)) - v d) := by
                   unfold dot2; simp; ring
@@ -1785,7 +1687,7 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
           · -- y₁ = v (nextIdx (shiftIdx x₀ j)) = v (shiftIdx x₀ (j + 1))
             subst hs1'
             simp only [sub_self, zero_smul, one_smul, zero_add] at hy1s
-            rw [← shiftIdx_succ] at hy1s
+            rw [← zc] at hy1s
             -- Note j + 1 < r because otherwise y₁ = v (shiftIdx x₀ r) = v g, contradicting hy1g
             have hj1r : j + 1 < r := by
               by_contra hge
@@ -1841,7 +1743,7 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
     have hd1 : d ≠ shiftIdx x₀ j := by
       intro h; have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h; omega
     have hd2 : d ≠ nextIdx (shiftIdx x₀ j) := by
-      rw [← shiftIdx_succ]
+      rw [← zc]
       intro h; have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h; omega
     exact (isRadialHit_self_of_nonincident_edge hv hd1 hd2 hsj).mp hrad
   rw [hp_eq] at hsl
@@ -1859,7 +1761,7 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
     -- If q = v (nextIdx (shiftIdx x₀ (t + 1))) = v (shiftIdx x₀ (t + 2)):
     -- either t + 2 = r (so q = v g, contradiction) or q ∈ edgeSeg (t + 2) ⊆ remChainCCW (t + 2)!
     by_cases hqend : q = v (nextIdx (shiftIdx x₀ (t + 1)))
-    · rw [← shiftIdx_succ] at hqend
+    · rw [← zc] at hqend
       by_cases ht2r : t + 2 = r
       · rw [ht2r, hwg] at hqend; exact absurd hqend hqg
       · refine ⟨?_, hqg⟩
@@ -1869,13 +1771,13 @@ private lemma remChainCCW_step_invariant {n : ℕ} {v : Fin n → ℝ × ℝ}
       have hdir : shiftIdx x₀ (t + 1) = d ∨
           0 < dot2 (v (shiftIdx x₀ (t + 1)) - v d)
             (v (nextIdx (shiftIdx x₀ (t + 1))) - v (shiftIdx x₀ (t + 1))) := by
-        right; rw [← shiftIdx_succ]; exact hobt
+        right; rw [← zc]; exact hobt
       have hqd : q ≠ v d := by
         intro h
         have hd1 : d ≠ shiftIdx x₀ (t + 1) := by
           intro h'; have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h'; omega
         have hd2 : d ≠ nextIdx (shiftIdx x₀ (t + 1)) := by
-          rw [← shiftIdx_succ]
+          rw [← zc]
           intro h'; have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h'; omega
         exact vertex_not_mem_other_edge hv hd1 hd2 (h ▸ hqj)
       exact not_isStuck_on_ccw_edge hv hdir hqj hqd hqend hst
@@ -1894,7 +1796,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
   set r := ccwDist x₀ g
   have hr_pos : 1 ≤ r := ccwDist_pos_of_ne hxg
   have hr_lt : r < n := ccwDist_lt x₀ g
-  have hwg : shiftIdx x₀ r = g := shiftIdx_ccwDist x₀ g
+  have hwg : shiftIdx x₀ r = g := za x₀ g
   by_cases hr1 : r = 1
   · -- 1-herdable directly!
     refine ⟨1, by omega, (one_herdable_iff hv g x₀ hxg).mpr ?_⟩
@@ -1924,7 +1826,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
         have : m = (m - 1) + 1 := by omega
         conv_lhs => rw [this]
         exact prevIdx_shiftIdx_succ x₀ (m - 1)
-      rw [hp, ← shiftIdx_succ] at hnot
+      rw [hp, ← zc] at hnot
       have heq : dot2 (v (shiftIdx x₀ m) - v (shiftIdx x₀ (m - 1)))
           (v (shiftIdx x₀ (m + 1)) - v (shiftIdx x₀ m)) =
           -dot2 (v (shiftIdx x₀ (m - 1)) - v (shiftIdx x₀ m))
@@ -1944,7 +1846,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
         -- Express e as shiftIdx x₀ j with j = ccwDist x₀ e < n
         set j := ccwDist x₀ e
         have hjlt : j < n := ccwDist_lt x₀ e
-        have hej : e = shiftIdx x₀ j := (shiftIdx_ccwDist x₀ e).symm
+        have hej : e = shiftIdx x₀ j := (za x₀ e).symm
         rw [hej] at he
         by_cases hjr : j < r
         · by_cases hj2 : 2 ≤ j
@@ -1958,7 +1860,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
               · exfalso
                 have hpos := hobt_dot 1 (le_refl 1) (by omega)
                 rw [Nat.sub_self, shiftIdx_zero, shiftIdx_one] at hpos
-                rw [show shiftIdx x₀ 2 = nextIdx (nextIdx x₀) by simp [shiftIdx_succ, shiftIdx_zero]] at hpos
+                rw [show shiftIdx x₀ 2 = nextIdx (nextIdx x₀) by simp [zc, shiftIdx_zero]] at hpos
                 exact not_isStuck_of_edge_dir_pos (nextIdx x₀) (v (nextIdx x₀)) (v (nextIdx (nextIdx x₀)))
                   (Or.inl ⟨rfl, rfl⟩) (le_refl 0) zero_lt_one (by simpa using hpos) (by simpa [hq1] using hst)
               · exfalso
@@ -1966,7 +1868,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
             · have hj1 : j = 1 := by omega
               rw [hj1] at he
               by_cases hq2 : q = v (nextIdx (shiftIdx x₀ 1))
-              · rw [← shiftIdx_succ] at hq2
+              · rw [← zc] at hq2
                 by_cases hr2' : r = 2
                 · change q = v (shiftIdx x₀ 2) at hq2
                   rw [← hr2', hwg] at hq2; exact absurd hq2 hqg
@@ -1976,7 +1878,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
               · exfalso
                 have hpos := hobt_dot 1 (le_refl 1) (by omega)
                 rw [Nat.sub_self, shiftIdx_zero] at hpos
-                rw [show shiftIdx x₀ (1 + 1) = nextIdx (shiftIdx x₀ 1) from shiftIdx_succ x₀ 1] at hpos
+                rw [show shiftIdx x₀ (1 + 1) = nextIdx (shiftIdx x₀ 1) from zc x₀ 1] at hpos
                 exact not_isStuck_on_ccw_edge hv (Or.inr hpos) he hqx hq2 hst
         · -- e is on the CW chain: r ≤ j < n
           exfalso
@@ -1985,25 +1887,25 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
               0 < dot2 (v (nextIdx (shiftIdx x₀ j)) - v x₀)
                 (v (shiftIdx x₀ j) - v (nextIdx (shiftIdx x₀ j))) := by
             by_cases hnj : j + 1 = n
-            · left; rw [← shiftIdx_succ, hnj, shiftIdx_n]
+            · left; rw [← zc, hnj, shiftIdx_n]
             · right
               have hj1n : j + 1 < n := by omega
               have hne1 : shiftIdx x₀ (j + 1) ≠ x₀ := by
                 intro h; have := (shiftIdx_eq_self_iff x₀ hj1n).mp h; omega
               have hne2 : shiftIdx x₀ (j + 1) ≠ g := by
-                intro h; have := ccwDist_shiftIdx x₀ hj1n; rw [h] at this; omega
+                intro h; have := zb x₀ hj1n; rw [h] at this; omega
               have hle2 : r ≤ ccwDist x₀ (shiftIdx x₀ (j + 1)) := by
-                rw [ccwDist_shiftIdx x₀ hj1n]; omega
+                rw [zb x₀ hj1n]; omega
               have h := hcw_clear (shiftIdx x₀ (j + 1)) hne1 hne2 hle2
-              rw [prevIdx_shiftIdx_succ, shiftIdx_succ] at h
+              rw [prevIdx_shiftIdx_succ, zc] at h
               exact h
           by_cases hqstart : q = v (shiftIdx x₀ j)
           · subst hqstart
             have hne1 : shiftIdx x₀ j ≠ x₀ := fun h => hqx (congrArg v h)
             have hne2 : shiftIdx x₀ j ≠ g := fun h => hqg (congrArg v h)
-            have hpos := hcw_clear (shiftIdx x₀ j) hne1 hne2 (by rw [ccwDist_shiftIdx x₀ hjlt]; exact hle)
+            have hpos := hcw_clear (shiftIdx x₀ j) hne1 hne2 (by rw [zb x₀ hjlt]; exact hle)
             exact not_isStuck_of_edge_dir_pos (prevIdx (shiftIdx x₀ j)) (v (shiftIdx x₀ j))
-              (v (prevIdx (shiftIdx x₀ j))) (Or.inr ⟨by rw [nextIdx_prevIdx], rfl⟩)
+              (v (prevIdx (shiftIdx x₀ j))) (Or.inr ⟨by rw [ze], rfl⟩)
               (le_refl 0) zero_lt_one (by simpa using hpos) (by simpa using hst)
           · exact not_isStuck_on_cw_edge hv hdir he hqx hqstart hst
     -- Inductive invariant: for 1 ≤ m ≤ k, Sfn m ⊆ remChainCCW v x₀ g r (m + 1)
@@ -2028,7 +1930,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
     refine ⟨k, hkn, hk1, d, S, ?_, ?_, rfl, ?_, ?_, ?_⟩
     · intro i h
       dsimp only [d] at h
-      have h1 := ccwDist_shiftIdx x₀ (lt_trans i.isLt (by omega))
+      have h1 := zb x₀ (lt_trans i.isLt (by omega))
       rw [h] at h1; omega
     · intro h0; exact shiftIdx_zero x₀
     · intro i; rfl
@@ -2037,7 +1939,7 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
       left
       have hsub := hSinv (i + 1) (by omega) (by omega)
       have hdist1 : ccwDist (shiftIdx x₀ i) (shiftIdx x₀ (i + 1)) = 1 := by
-        rw [shiftIdx_succ, ccwDist_nextIdx (by omega)]
+        rw [zc, ccwDist_nextIdx (by omega)]
       -- Show edgeSeg v (shiftIdx x₀ i) is disjoint from remChainCCW v x₀ g r (i + 2)
       have hdisj_rem : Disjoint (edgeSeg v (shiftIdx x₀ i)) (remChainCCW v x₀ g r (i + 2)) := by
         rw [Set.disjoint_left]
@@ -2047,11 +1949,11 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
         have h1 : shiftIdx x₀ j ≠ shiftIdx x₀ i := by
           intro h; have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h; omega
         have h2 : shiftIdx x₀ j ≠ nextIdx (shiftIdx x₀ i) := by
-          rw [← shiftIdx_succ]
+          rw [← zc]
           intro h; have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h; omega
         by_cases h3 : shiftIdx x₀ i = nextIdx (shiftIdx x₀ j)
         · -- Only possible if i = 0 and j + 1 = n, impossible since j < r < n!
-          rw [← shiftIdx_succ] at h3
+          rw [← zc] at h3
           have := shiftIdx_inj_of_lt x₀ (by omega) (by omega) h3
           omega
         · exact Set.disjoint_left.mp (edgeSeg_disjoint_of_nonadj hv h1 h2 h3) hpi hpj
@@ -2064,11 +1966,11 @@ private lemma ccw_sweep_herdable {n : ℕ} {v : Fin n → ℝ × ℝ}
         rcases hm01 with rfl | rfl
         · rw [shiftIdx_zero]
           refine ⟨?_, Set.disjoint_left.mp hdisj_S (vertex_mem_edgeSeg_left v _)⟩
-          intro h; dsimp only [d] at h; have := ccwDist_shiftIdx x₀ (show i < n by omega); rw [h] at this; omega
-        · rw [shiftIdx_one, ← shiftIdx_succ]
+          intro h; dsimp only [d] at h; have := zb x₀ (show i < n by omega); rw [h] at this; omega
+        · rw [shiftIdx_one, ← zc]
           refine ⟨?_, Set.disjoint_left.mp hdisj_S (by
-            simpa [shiftIdx_succ] using vertex_mem_edgeSeg_right v (shiftIdx x₀ i))⟩
-          intro h; dsimp only [d] at h; have := ccwDist_shiftIdx x₀ (show i + 1 < n by omega); rw [h] at this; omega
+            simpa [zc] using vertex_mem_edgeSeg_right v (shiftIdx x₀ i))⟩
+          intro h; dsimp only [d] at h; have := zb x₀ (show i + 1 < n by omega); rw [h] at this; omega
       · intro m hm
         rw [hdist1] at hm
         have hm0 : m = 0 := by omega
@@ -2098,7 +2000,7 @@ private lemma at_least_one_chain_clears {n : ℕ} {v : Fin n → ℝ × ℝ}
   have hn := hv.1
   have hgu : ccwDist x₀ g < ccwDist x₀ u := by
     have hne : ccwDist x₀ u ≠ ccwDist x₀ g := by
-      intro h; apply hug; rw [← shiftIdx_ccwDist x₀ u, h, shiftIdx_ccwDist]
+      intro h; apply hug; rw [← za x₀ u, h, za]
     omega
   -- The four vertices x₀, w, g, u are in strict cyclic CCW order!
   have hdw_pos : 0 < ccwDist x₀ w := ccwDist_pos_of_ne hwx.symm
@@ -2109,21 +2011,21 @@ private lemma at_least_one_chain_clears {n : ℕ} {v : Fin n → ℝ × ℝ}
   have hcB : 0 < cross2 (v g - v w) (v x₀ - v w) := by
     have hwg_ne : g ≠ w := hwg.symm
     have h1 : ccwDist w g = ccwDist x₀ g - ccwDist x₀ w := by
-      simpa [shiftIdx_ccwDist] using ccwDist_add_shiftIdx x₀ (le_of_lt hwlt) (ccwDist_lt x₀ g)
+      simpa [za] using ccwDist_add_shiftIdx x₀ (le_of_lt hwlt) (ccwDist_lt x₀ g)
     have h2 : ccwDist w x₀ = n - ccwDist x₀ w := by
       have := ccwDist_symm hwx.symm; omega
     exact cross2_strict_of_ccwDist hv w g x₀ hwg_ne (by omega)
   have hcC : 0 < cross2 (v u - v g) (v w - v g) := by
     have h1 : ccwDist g u = ccwDist x₀ u - ccwDist x₀ g := by
-      simpa [shiftIdx_ccwDist] using ccwDist_add_shiftIdx x₀ (le_of_lt hgu) hdu_lt
+      simpa [za] using ccwDist_add_shiftIdx x₀ (le_of_lt hgu) hdu_lt
     have h2 : ccwDist g w = n + ccwDist x₀ w - ccwDist x₀ g := by
-      simpa [shiftIdx_ccwDist] using ccwDist_shiftIdx_wrap x₀ hwlt (ccwDist_lt x₀ g)
+      simpa [za] using ccwDist_shiftIdx_wrap x₀ hwlt (ccwDist_lt x₀ g)
     exact cross2_strict_of_ccwDist hv g u w hug (by omega)
   have hcD : 0 < cross2 (v x₀ - v u) (v g - v u) := by
     have h1 : ccwDist u x₀ = n - ccwDist x₀ u := by
       have := ccwDist_symm hux.symm; omega
     have h2 : ccwDist u g = n + ccwDist x₀ g - ccwDist x₀ u := by
-      simpa [shiftIdx_ccwDist] using ccwDist_shiftIdx_wrap x₀ hgu hdu_lt
+      simpa [za] using ccwDist_shiftIdx_wrap x₀ hgu hdu_lt
     exact cross2_strict_of_ccwDist hv u x₀ g hux.symm (by omega)
   -- 2. At x₀: 0 ≤ dot2 (v w - v x₀) (v u - v x₀) (and > 0 if w ≠ nextIdx x₀)
   have hcone_dot : ∀ (p a b : Fin n), IsNonObtuseVertex v p →
@@ -2152,18 +2054,18 @@ private lemma at_least_one_chain_clears {n : ℕ} {v : Fin n → ℝ × ℝ}
     positivity
   have hprev_nonneg : ∀ (p q : Fin n), 0 ≤ cross2 (v q - v p) (v (prevIdx p) - v p) := by
     intro p q
-    have hmem := vertex_mem_polygonSet hv q (prevIdx p)
-    rw [nextIdx_prevIdx] at hmem
+    have hmem := zd hv q (prevIdx p)
+    rw [ze] at hmem
     have heq : cross2 (v q - v p) (v (prevIdx p) - v p) =
         cross2 (v p - v (prevIdx p)) (v q - v (prevIdx p)) := by
       unfold cross2; simp; ring
     linarith
   have hdA : 0 ≤ dot2 (v w - v x₀) (v u - v x₀) :=
-    hcone_dot x₀ w u hx₀ (vertex_mem_polygonSet hv w x₀) (hprev_nonneg x₀ w)
-      (vertex_mem_polygonSet hv u x₀) (hprev_nonneg x₀ u)
+    hcone_dot x₀ w u hx₀ (zd hv w x₀) (hprev_nonneg x₀ w)
+      (zd hv u x₀) (hprev_nonneg x₀ u)
   have hdC : 0 ≤ dot2 (v u - v g) (v w - v g) :=
-    hcone_dot g u w hg (vertex_mem_polygonSet hv u g) (hprev_nonneg g u)
-      (vertex_mem_polygonSet hv w g) (hprev_nonneg g w)
+    hcone_dot g u w hg (zd hv u g) (hprev_nonneg g u)
+      (zd hv w g) (hprev_nonneg g w)
   -- 3. At w: 0 ≤ dot2 (v g - v w) (v x₀ - v w) (and > 0 if nextIdx w ≠ g)
   have hdB : 0 ≤ dot2 (v g - v w) (v x₀ - v w) := by
     by_cases hng : nextIdx w = g
@@ -2179,8 +2081,8 @@ private lemma at_least_one_chain_clears {n : ℕ} {v : Fin n → ℝ × ℝ}
         have : ccwDist x₀ (nextIdx w) = ccwDist x₀ w + 1 := by
           calc ccwDist x₀ (nextIdx w)
               = ccwDist x₀ (shiftIdx x₀ (ccwDist x₀ w + 1)) := by
-                  rw [shiftIdx_succ, shiftIdx_ccwDist]
-            _ = ccwDist x₀ w + 1 := ccwDist_shiftIdx x₀ hlt_w
+                  rw [zc, za]
+            _ = ccwDist x₀ w + 1 := zb x₀ hlt_w
         rw [← h, ccwDist_self] at this; omega)
       have hdecomp := cross2_decomp e₁ e₂ (v g - v w) (ne_of_gt hdet)
       have h1 : 0 < cross2 e₁ (v g - v w) := hv.2 w g hwg.symm (Ne.symm hng)
@@ -2207,21 +2109,21 @@ private lemma at_least_one_chain_clears {n : ℕ} {v : Fin n → ℝ × ℝ}
         intro h
         have h1 : ccwDist x₀ (prevIdx u) = ccwDist x₀ u - 1 := by
           have : u = shiftIdx x₀ ((ccwDist x₀ u - 1) + 1) := by
-            rw [Nat.sub_add_cancel (by omega), shiftIdx_ccwDist]
+            rw [Nat.sub_add_cancel (by omega), za]
           conv_lhs => rw [this]
-          rw [prevIdx_shiftIdx_succ, ccwDist_shiftIdx x₀ (by omega)]
+          rw [prevIdx_shiftIdx_succ, zb x₀ (by omega)]
         rw [h, ccwDist_self] at h1; omega
       have hdet : 0 < cross2 e₁ e₂ := by
-        have hmem := hv.2 (prevIdx u) x₀ hux_prev.symm (by rw [nextIdx_prevIdx]; exact hux.symm)
-        rw [nextIdx_prevIdx] at hmem
+        have hmem := hv.2 (prevIdx u) x₀ hux_prev.symm (by rw [ze]; exact hux.symm)
+        rw [ze] at hmem
         have heq : cross2 e₁ e₂ = cross2 (v u - v (prevIdx u)) (v x₀ - v (prevIdx u)) := by
           simp only [e₁, e₂]; unfold cross2; simp; ring
         linarith
       have hdecomp := cross2_decomp e₁ e₂ (v g - v u) (ne_of_gt hdet)
       have h1 : 0 < cross2 e₁ (v g - v u) := hcD
       have h2 : 0 < cross2 (v g - v u) e₂ := by
-        have hmem := hv.2 (prevIdx u) g (Ne.symm hpg) (by rw [nextIdx_prevIdx]; exact hug.symm)
-        rw [nextIdx_prevIdx] at hmem
+        have hmem := hv.2 (prevIdx u) g (Ne.symm hpg) (by rw [ze]; exact hug.symm)
+        rw [ze] at hmem
         have heq : cross2 (v g - v u) e₂ = cross2 (v u - v (prevIdx u)) (v g - v (prevIdx u)) := by
           simp only [e₂]; unfold cross2; simp; ring
         linarith
@@ -2285,8 +2187,8 @@ private lemma at_least_one_chain_clears {n : ℕ} {v : Fin n → ℝ × ℝ}
       have : ccwDist x₀ (nextIdx w) = ccwDist x₀ w + 1 := by
         calc ccwDist x₀ (nextIdx w)
             = ccwDist x₀ (shiftIdx x₀ (ccwDist x₀ w + 1)) := by
-                rw [shiftIdx_succ, shiftIdx_ccwDist]
-          _ = ccwDist x₀ w + 1 := ccwDist_shiftIdx x₀ hlt_w
+                rw [zc, za]
+          _ = ccwDist x₀ w + 1 := zb x₀ hlt_w
       rw [← h, ccwDist_self] at this; omega)
     have hdecomp := cross2_decomp e₁ e₂ (v g - v w) (ne_of_gt hdet)
     have h1 : 0 < cross2 e₁ (v g - v w) := hv.2 w g hwg.symm (Ne.symm hng)
@@ -2336,7 +2238,7 @@ private lemma herdable_of_le_two_nonObtuse {n : ℕ} {v : Fin n → ℝ × ℝ}
         have hmn : m < n := lt_trans hmr (ccwDist_lt x₀ g)
         refine hother (shiftIdx x₀ m) ?_ ?_
         · intro h; have := (shiftIdx_eq_self_iff x₀ hmn).mp h; omega
-        · intro h; have := ccwDist_shiftIdx x₀ hmn; rw [h] at this; omega)
+        · intro h; have := zb x₀ hmn; rw [h] at this; omega)
       exact ⟨g, x₀, k, hkn, hk⟩
     · -- Use reflection to reduce CW sweep to CCW sweep!
       have hv' := reflPoly_isConvex hv
@@ -2356,7 +2258,7 @@ private lemma herdable_of_le_two_nonObtuse {n : ℕ} {v : Fin n → ℝ × ℝ}
         have hdist_g : ccwDist (revIdx x₀) (revIdx g) = ccwDist g x₀ := ccwDist_revIdx x₀ g
         rw [hdist_i, hdist_g] at hle'
         have hjne : ccwDist x₀ j ≠ ccwDist x₀ g := by
-          intro h; apply hjg; rw [← shiftIdx_ccwDist x₀ j, h, shiftIdx_ccwDist]
+          intro h; apply hjg; rw [← za x₀ j, h, za]
         have hjlt : ccwDist x₀ j < ccwDist x₀ g := by omega
         have hpos := hccw j hjx hjg hjlt
         simp only [reflPoly, ← reflPt_sub, dot2_reflPt, revIdx_prevIdx, revIdx_invol]
@@ -2375,7 +2277,7 @@ private lemma herdable_of_le_two_nonObtuse {n : ℕ} {v : Fin n → ℝ × ℝ}
           intro h
           have h1 : shiftIdx (revIdx x₀) m = revIdx g := by
             have := congrArg revIdx h; simpa [j, revIdx_invol] using this
-          have h2 := ccwDist_shiftIdx (revIdx x₀) hmn
+          have h2 := zb (revIdx x₀) hmn
           rw [h1] at h2; omega
         apply hother j hjx hjg
         unfold IsNonObtuseVertex at hnon ⊢
@@ -2409,11 +2311,11 @@ private lemma herdable_of_le_two_nonObtuse {n : ℕ} {v : Fin n → ℝ × ℝ}
         have hlt := ccwDist_lt x₀ i
         have hdi : ccwDist x₀ i = n - 1 := by omega
         exfalso; apply hig
-        rw [← shiftIdx_ccwDist x₀ i, hdi, ← hdist_g, shiftIdx_ccwDist])
+        rw [← za x₀ i, hdi, ← hdist_g, za])
       (fun m hm1 hmr => by
         refine hgcov (shiftIdx x₀ m) ?_
         intro h
-        have := ccwDist_shiftIdx x₀ (show m < n by omega)
+        have := zb x₀ (show m < n by omega)
         rw [h] at this; omega)
     exact ⟨g, x₀, k, hkn, hk⟩
 
@@ -2431,7 +2333,7 @@ private lemma regularPolygon_isConvex {n : ℕ} (hn : 5 ≤ n) :
     have hk_pos : 0 < k := ccwDist_pos_of_ne hji.symm
     have hk_ne1 : k ≠ 1 := by
       intro h1; apply hjn
-      have h2 : shiftIdx i k = j := shiftIdx_ccwDist i j
+      have h2 : shiftIdx i k = j := za i j
       rw [h1, shiftIdx_one] at h2
       exact h2.symm
     omega
@@ -2458,7 +2360,7 @@ private lemma regularPolygon_isConvex {n : ℕ} (hn : 5 ≤ n) :
     · rw [h, Real.cos_sub_two_pi, Real.sin_sub_two_pi]
   have hvj : regularPolygon n j = (Real.cos (α + (k : ℝ) * θ), Real.sin (α + (k : ℝ) * θ)) := by
     unfold regularPolygon
-    have hj_shift : j = shiftIdx i k := (shiftIdx_ccwDist i j).symm
+    have hj_shift : j = shiftIdx i k := (za i j).symm
     have hval : (j.val : ℝ) * θ = α + (k : ℝ) * θ ∨
         (j.val : ℝ) * θ = α + (k : ℝ) * θ - 2 * Real.pi := by
       rw [hj_shift, shiftIdx_val]
@@ -2716,11 +2618,11 @@ private lemma regularPolygon_not_one_herdable {n : ℕ} (hn : 5 ≤ n) (g x₀ :
       have hdg := ccwDist_pos_of_ne hxg
       have h1 : ccwDist x₀ (prevIdx g) = ccwDist x₀ g - 1 := by
         have : g = shiftIdx x₀ ((ccwDist x₀ g - 1) + 1) := by
-          rw [Nat.sub_add_cancel hdg, shiftIdx_ccwDist]
+          rw [Nat.sub_add_cancel hdg, za]
         conv_lhs => rw [this]
-        rw [prevIdx_shiftIdx_succ, ccwDist_shiftIdx x₀ (by have := ccwDist_lt x₀ g; omega)]
+        rw [prevIdx_shiftIdx_succ, zb x₀ (by have := ccwDist_lt x₀ g; omega)]
       omega
-    rw [towardGate_of_ccw hlt, nextIdx_prevIdx]
+    rw [towardGate_of_ccw hlt, ze]
   have htg_next : nextIdx g ≠ x₀ → towardGate g x₀ (nextIdx g) = g := by
     intro hne
     have hle : ccwDist x₀ g ≤ ccwDist x₀ (nextIdx g) := by
@@ -2728,12 +2630,12 @@ private lemma regularPolygon_not_one_herdable {n : ℕ} (hn : 5 ≤ n) (g x₀ :
         by_contra hge
         have h1 : ccwDist x₀ g + 1 = n := by have := ccwDist_lt x₀ g; omega
         apply hne
-        rw [← shiftIdx_ccwDist x₀ g, ← shiftIdx_succ, h1, shiftIdx_n]
+        rw [← za x₀ g, ← zc, h1, shiftIdx_n]
       have h2 : ccwDist x₀ (nextIdx g) = ccwDist x₀ g + 1 := by
         calc ccwDist x₀ (nextIdx g)
             = ccwDist x₀ (shiftIdx x₀ (ccwDist x₀ g + 1)) := by
-                rw [shiftIdx_succ, shiftIdx_ccwDist]
-          _ = ccwDist x₀ g + 1 := ccwDist_shiftIdx x₀ hlt_n
+                rw [zc, za]
+          _ = ccwDist x₀ g + 1 := zb x₀ hlt_n
       omega
     rw [towardGate_of_cw hle, prevIdx_nextIdx]
   have hng_ne : nextIdx g ≠ g := nextIdx_ne_self (by omega) g
