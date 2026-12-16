@@ -25,7 +25,7 @@ theorem gi {m : ℕ} (hm : m < 2 ^ 17) : Good m ↔ B m := by
     interval_cases k <;> obtain rfl : i = _ := Nat.succ_injective hk <;>
       simp only [Nat.testBit_land, hi, Nat.zero_testBit, Bool.true_and] at h1 <;> exact absurd h1 (by decide)
 
-theorem key (n v : ℕ) (hv : v < 2 ^ 17) (hb : B v) (hc : Nat.count B v = n - 1) : a n = v := by
+theorem key (n v : ℕ) (hv : v < 2 ^ 17 := by norm_num) (hb : B v := by decide) (hc : Nat.count B v = n - 1 := by decide +kernel) : a n = v := by
   rw [a, ← hc]
   convert Nat.nth_count ((gi hv).2 hb) using 2
   rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range, Finset.filter_congr fun x hx => gi (by simp at hx; omega)]
@@ -35,7 +35,7 @@ end OMA.S_oeis_a326781
 open OMA.S_oeis_a326781 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a326781.main) := fun h => by
   have := h.2 2049 (by norm_num)
-  norm_num [key 2049 65536 (by norm_num) (by decide) (by decide +kernel),
-    key 2048 32628 (by norm_num) (by decide) (by decide +kernel),
-    key 2033 32512 (by norm_num) (by decide) (by decide +kernel),
-    key 2032 32372 (by norm_num) (by decide) (by decide +kernel)] at this
+  norm_num [key 2049 65536,
+    key 2048 32628,
+    key 2033 32512,
+    key 2032 32372] at this
