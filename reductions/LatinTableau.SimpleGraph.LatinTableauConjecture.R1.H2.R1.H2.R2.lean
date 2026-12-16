@@ -1,5 +1,7 @@
 import OMAReductions.R_LatinTableau_SimpleGraph_LatinTableauConjecture_R1_H2_R1
 
+-- Reduction target: https://lefttosolve.com/p/LatinTableau.SimpleGraph.LatinTableauConjecture.R1.H2.R1.H2
+
 /-
 If each nonempty row is at least as long as the height, the color of a cell
 is its column index plus its row index, reduced modulo its row length. Each
