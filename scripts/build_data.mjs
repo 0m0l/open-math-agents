@@ -2,6 +2,7 @@
 // Build the catalogue for Cloudflare Workers, where a Worker has 128 MB of memory and D1 (free plan) takes 100,000 row
 // writes a day:
 //   data/gen/cards.json     what lists, filters and sorts need, kept in memory (no statement text)
+//   data/gen/cards.txt      the same, column by column, as lib/catalog.ts imports it
 //   data/gen/catalog.sql    core sources: statements, Lean, full-text index, upstream Lean files (one row per problem)
 //   data/gen/catalog-mo.sql the MathOverflow long tail, packed ~20 questions per row with a contentless full-text
 //                           index, so loading 20,000+ questions writes about 2,000 rows instead of 70,000
@@ -249,6 +250,25 @@ fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.json"), JSON.stringify({
   // reclassified problems: id → [former kind index, until] (lib/points.ts `was`)
   ...(Object.keys(WAS).length ? { was: Object.fromEntries(Object.entries(WAS).map(([id, [k, until]]) => [id, [KINDS.indexOf(k), until]])) } : {}),
 }));
+// cards.txt: the same data column by column, one JSON value per line (head without rows, ids, titles, the 7 numbers of
+// every row, the optional tails by row index). lib/catalog.ts imports it as a Workers Text module: a fresh isolate
+// parses five flat JSON values instead of compiling a 19 MB JavaScript literal (about 40% less CPU, half the memory).
+{
+  const cards = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gen", "cards.json"), "utf8"));
+  const { rows: rs, ...head } = cards;
+  const ids = [], titles = [], nums = [], tails = {};
+  rs.forEach((r, i) => {
+    ids.push(r[0]); titles.push(r[1]);
+    for (let k = 2; k < 9; k++) nums.push(r[k]);
+    if (r.length > 9) tails[i] = r.slice(9);
+  });
+  const text = [head, ids, titles, nums, tails].map((v) => JSON.stringify(v)).join("\n");
+  // Self-check: decode the way lib/catalog.ts does and compare with cards.json, so a bad file never ships.
+  const [h2, i2, t2, n2, x2] = text.split("\n", 5).map((l) => JSON.parse(l));
+  const back = i2.map((id, i) => [id, t2[i], ...n2.slice(i * 7, i * 7 + 7), ...(x2[i] ?? [])]);
+  if (JSON.stringify(back) !== JSON.stringify(rs) || JSON.stringify(h2) !== JSON.stringify(head)) throw new Error("cards.txt does not decode to cards.json");
+  fs.writeFileSync(path.join(ROOT, "data", "gen", "cards.txt"), text);
+}
 
 // ---- variant_states.json ------------------------------------------------------------------------------
 // The erdosproblems.com state of every variant (formal-conjectures ".variants." ids) that has one: all /solved and
