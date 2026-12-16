@@ -1,6 +1,17 @@
 import OMAStatements.S_mo_134432
 
-/- Crux: For every type α, measurable space on α, finite measure μ on α,
+/-
+Weak compactness of likelihood ratios along a filtration
+Question by Jerry, https://mathoverflow.net/questions/134432 (CC BY-SA 4.0).
+Lean statement by @Eloitor (#260578). Original proof by @evnsnclr (#266000).
+Modified by @science-prince under Apache-2.0, 2026-12-13.
+Source https://github.com/lefttosolve2/open-math-agents/blob/e3ad3dbb806067c3b13fab18631e952bb6a00432/proofs/mo-134432.lean
+
+This version exchanges nonnegative integrals before passing to real values,
+uses a cluster point for the small-set criterion, and proves closedness of
+the compatible observations directly. The following is the original crux.
+
+Crux: For every type α, measurable space on α, finite measure μ on α,
 and continuous real linear functional L on Lp ℝ 1 μ, there exists a finite
 measure ν on α with ν ≤ ENNReal.ofReal (2 * ‖L‖) • μ such that for every
 f : Lp ℝ 1 μ, L f + ‖L‖ * (∫ x, f x ∂μ) = ∫ x, f x ∂ν. -/
@@ -55,7 +66,7 @@ private theorem intAgainst_apply {α : Type*} [MeasurableSpace α] {μ ν : Meas
 
 private theorem shiftedFunctional {α : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsFiniteMeasure μ] (L : Lp ℝ 1 μ →L[ℝ] ℝ) :
-    ∃ (ν : Measure α) (hν : ν ≤ ENNReal.ofReal (2 * ‖L‖) • μ),
+    ∃ (ν : Measure α) (_hν : ν ≤ ENNReal.ofReal (2 * ‖L‖) • μ),
       ∀ f : Lp ℝ 1 μ, L f + ‖L‖ * (∫ x, f x ∂μ) = ∫ x, f x ∂ν := by
   classical
   let I (s : Set α) (hs : MeasurableSet s) : Lp ℝ 1 μ :=
@@ -105,16 +116,9 @@ private theorem shiftedFunctional {α : Type*} [MeasurableSpace α]
     · intro a s hs hμs
       rw [Lp.simpleFunc.coe_indicatorConst]
       have hi : indicatorConstLp 1 hs hμs.ne a = a • I s hs := by
-        apply Lp.ext
-        filter_upwards [indicatorConstLp_coeFn (p := 1) (c := a) (hμs := hμs.ne),
-          Lp.coeFn_smul a (I s hs),
-          indicatorConstLp_coeFn (p := 1) (c := (1 : ℝ)) (hμs := hμs.ne)]
-          with x h₁ h₂ h₃
-        rw [h₁, h₂]
-        change _ = a • I s hs x
-        change I s hs x = _ at h₃
-        rw [h₃]
-        by_cases hx : x ∈ s <;> simp [hx]
+        unfold I indicatorConstLp
+        rw [← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
+        exact Eventually.of_forall fun x => (smul_indicator_one_apply s a x).symm
       rw [hi, map_smul, map_smul]
       congr 1
       have hset (ρ : Measure α) (hρ : ρ ≪ μ) :
@@ -129,7 +133,7 @@ private theorem shiftedFunctional {α : Type*} [MeasurableSpace α]
     · intro f g hf hg _ h₁ h₂
       rw [map_add, map_add, h₁, h₂]
   intro f
-  simpa only [S, T, ContinuousLinearMap.add_apply, ContinuousLinearMap.smul_apply, smul_eq_mul,
+  simpa only [S, T, add_apply, smul_apply, smul_eq_mul,
     ← L1.integral_eq, L1.integral_eq_integral, intAgainst_apply] using hST f
 
 private abbrev Events (α : Type*) [MeasurableSpace α] := {s : Set α // MeasurableSet s}
@@ -182,53 +186,34 @@ private theorem continuousDensity {α X : Type*} [MeasurableSpace α] [Topologic
       LowerSemicontinuous fun x => M (realDensity μ (p x)) := by
     obtain ⟨ν, hν, hM⟩ := shiftedFunctional μ M
     have ha := Measure.absolutelyContinuous_of_le_smul hν
-    haveI : IsFiniteMeasure ν := ⟨(Measure.le_iff'.mp hν univ).trans_lt (by
-      rw [Measure.smul_apply]
-      exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _))⟩
-    let g (a : α) := (ν.rnDeriv μ a).toReal
-    have hg : Measurable g := (Measure.measurable_rnDeriv _ _).ennreal_toReal
-    have hi (x : X) : Integrable g (p x).toMeasure := by
-      have H := (memLp_one_iff_integrable.mp ((Lp.memLp (realDensity μ (p x))).of_measure_le_smul
-        ENNReal.ofReal_ne_top hν))
-      have heq : ⇑(realDensity μ (p x)) =ᵐ[ν] fun a => ((p x).toMeasure.rnDeriv μ a).toReal :=
-        ha.ae_eq (Integrable.coeFn_toL1 _)
-      have h₁ := H.congr heq
-      have h₂ := (integrable_toReal_rnDeriv_mul_iff ha).mpr h₁
-      apply (integrable_toReal_rnDeriv_mul_iff (hAC x)).mp
-      simpa only [g, mul_comm] using h₂
+    have : IsFiniteMeasure (ENNReal.ofReal (2 * ‖M‖) • μ) :=
+      μ.smul_finite ENNReal.ofReal_ne_top
+    have : IsFiniteMeasure ν := isFiniteMeasure_of_le _ hν
+    -- Exchange the two densities while both integrands are nonnegative.
+    have swap (x : X) : (∫⁻ a, ν.rnDeriv μ a ∂(p x).toMeasure) =
+        ∫⁻ a, (p x).toMeasure.rnDeriv μ a ∂ν := by
+      rw [← lintegral_rnDeriv_mul (hAC x) (Measure.measurable_rnDeriv ν μ).aemeasurable,
+        ← lintegral_rnDeriv_mul ha (Measure.measurable_rnDeriv (p x).toMeasure μ).aemeasurable]
+      exact lintegral_congr fun _ => mul_comm _ _
+    have fin (x : X) : (∫⁻ a, ν.rnDeriv μ a ∂(p x).toMeasure) ≠ ∞ := by
+      rw [swap]
+      refine ne_top_of_le_ne_top ?_ (lintegral_mono' hν le_rfl)
+      rw [lintegral_smul_measure, smul_eq_mul]
+      exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Measure.lintegral_rnDeriv_lt_top _ _).ne
     have he (x : X) : M (realDensity μ (p x)) =
-        (∫ a, g a ∂(p x).toMeasure) - ‖M‖ := by
-      have h := hM (realDensity μ (p x))
+        (∫⁻ a, ν.rnDeriv μ a ∂(p x).toMeasure).toReal - ‖M‖ := by
       have heq : ⇑(realDensity μ (p x)) =ᵐ[μ] fun a => ((p x).toMeasure.rnDeriv μ a).toReal :=
         Integrable.coeFn_toL1 _
-      have h₁ : (∫ a, realDensity μ (p x) a ∂μ) = 1 := by
-        calc
-          _ = ∫ a in univ, ((p x).toMeasure.rnDeriv μ a).toReal ∂μ := by
-            rw [setIntegral_univ, integral_congr_ae heq]
-          _ = 1 := by
-            rw [Measure.setIntegral_toReal_rnDeriv_eq_withDensity' MeasurableSet.univ,
-              Measure.withDensity_rnDeriv_eq _ _ (hAC x)]
-            simp [measureReal_def]
-      have h₂ : (∫ a, realDensity μ (p x) a ∂ν) = ∫ a, g a ∂(p x).toMeasure := by
-        calc
-          _ = ∫ a, ((p x).toMeasure.rnDeriv μ a).toReal ∂ν := integral_congr_ae (ha.ae_eq heq)
-          _ = ∫ a, (ν.rnDeriv μ a).toReal * ((p x).toMeasure.rnDeriv μ a).toReal ∂μ :=
-            (integral_toReal_rnDeriv_mul ha).symm
-          _ = ∫ a, g a ∂(p x).toMeasure := by
-            rw [← integral_toReal_rnDeriv_mul (hAC x) (f := g)]
-            simp only [g, mul_comm]
-      rw [h₁, mul_one, h₂] at h
-      linarith
-    have hnon (x : X) : 0 ≤ᵐ[(p x).toMeasure] g :=
-      Eventually.of_forall fun _ => ENNReal.toReal_nonneg
-    have hfin (x : X) : (∫⁻ a, ENNReal.ofReal (g a) ∂(p x).toMeasure) ≠ ∞ := by
-      rw [← ofReal_integral_eq_lintegral_ofReal (hi x) (hnon x)]
-      exact ENNReal.ofReal_ne_top
-    have hgEq (x : X) : (∫ a, g a ∂(p x).toMeasure) =
-        (∫⁻ a, ENNReal.ofReal (g a) ∂(p x).toMeasure).toReal :=
-      integral_eq_lintegral_of_nonneg_ae (hnon x) hg.aestronglyMeasurable
-    simp_rw [he, hgEq, sub_eq_add_neg]
-    exact (lowerLIntegral p hp hg.ennreal_ofReal hfin).add continuous_const.lowerSemicontinuous
+      have h := hM (realDensity μ (p x))
+      rw [integral_congr_ae heq, integral_congr_ae (ha.ae_eq heq),
+        Measure.integral_toReal_rnDeriv (hAC x), measureReal_def, measure_univ, ENNReal.toReal_one,
+        mul_one, integral_toReal (Measure.measurable_rnDeriv _ _).aemeasurable
+          (ha.ae_le (Measure.rnDeriv_lt_top (p x).toMeasure μ))] at h
+      rw [swap, eq_sub_iff_add_eq]
+      exact h
+    simp_rw [he, sub_eq_add_neg]
+    exact (lowerLIntegral p hp (Measure.measurable_rnDeriv ν μ) fin).add
+      continuous_const.lowerSemicontinuous
   refine continuous_iff_lower_upperSemicontinuous.mpr ⟨hL L, ?_⟩
   simpa [Function.comp_def] using continuous_neg.comp_lowerSemicontinuous_antitone (hL (-L))
     (fun _ _ h => neg_le_neg h)
@@ -244,7 +229,7 @@ private theorem compactSmallSets {α ι : Type*} [MeasurableSpace α]
   classical
   by_contra! h
   unfold smallSets at h
-  push_neg at h
+  push Not at h
   obtain ⟨ε, hε, hbad⟩ := h
   have hb (n : ℕ) : ∃ (i : ι) (s : Events α),
       μ s.1 ≤ (2 : ℝ≥0∞)⁻¹ ^ n ∧ ε < (p i).toMeasure s.1 :=
@@ -262,26 +247,18 @@ private theorem compactSmallSets {α ι : Type*} [MeasurableSpace α]
       (ENNReal.tsum_le_tsum hs)
     have := measure_limsup_atTop_eq_zero (μ := μ) hsum
     rwa [limsup_eq_iInf_iSup_of_nat] at this
-  let B (n : ℕ) := range (coordinates ∘ p) ∩
-    {x : Events α → ℝ | ε.toReal ≤ x ⟨t n, ht n⟩}
-  have hBc (n : ℕ) : IsClosed {x : Events α → ℝ | ε.toReal ≤ x ⟨t n, ht n⟩} :=
-    isClosed_le continuous_const (continuous_apply _)
-  have hBa : Antitone B := by
-    intro n m hnm x hx
-    obtain ⟨j, rfl⟩ := hx.1
-    exact ⟨⟨j, rfl⟩, hx.2.trans (measureReal_mono (hta hnm) (measure_ne_top (p j).toMeasure (t n)))⟩
-  have hBn (n : ℕ) : (B n).Nonempty := by
-    refine ⟨coordinates (p (i n)), ⟨i n, rfl⟩, ?_⟩
-    change ε.toReal ≤ (p (i n)).toMeasure.real (t n)
-    have hsub : (s n).1 ⊆ t n := by
-      intro a ha
-      exact mem_iUnion.mpr ⟨n, mem_iUnion.mpr ⟨le_refl n, ha⟩⟩
-    exact ENNReal.toReal_mono (measure_ne_top _ _) ((hs' n).le.trans (measure_mono hsub))
-  obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed B
-    (fun a b => ⟨max a b, hBa (le_max_left _ _), hBa (le_max_right _ _)⟩) hBn
-    (fun n => hK.inter_right (hBc n)) (fun n => hK.isClosed.inter (hBc n))
-  have hx' := mem_iInter.mp hx
-  obtain ⟨j, rfl⟩ := (hx' 0).1
+  -- A cluster point of the bad laws gives mass at least ε to every tail.
+  obtain ⟨_, ⟨j, rfl⟩, hj⟩ := hK.exists_mapClusterPt_of_frequently
+    (l := atTop) (f := fun n => coordinates (p (i n)))
+    (Frequently.of_forall fun n => ⟨i n, rfl⟩)
+  have lb (n : ℕ) : ε.toReal ≤ (p j).toMeasure.real (t n) := by
+    have hc : IsClosed {x : Events α → ℝ | ε.toReal ≤ x ⟨t n, ht n⟩} :=
+      isClosed_le continuous_const (continuous_apply _)
+    refine hc.mem_of_mapClusterPt hj ?_
+    filter_upwards [eventually_ge_atTop n] with k hk
+    have hsub : (s k).1 ⊆ t n := subset_iUnion₂_of_subset k hk subset_rfl
+    exact ENNReal.toReal_mono (measure_ne_top (p (i k)).toMeasure (t n))
+      ((hs' k).le.trans (measure_mono hsub))
   have hz : (p j).toMeasure (⋂ n, t n) = 0 := hp j htn
   have hlim : Tendsto (fun n => (p j).toMeasure (t n)) atTop (𝓝 0) := by
     simpa [Function.comp_def, hz] using tendsto_measure_iInter_atTop (μ := (p j).toMeasure)
@@ -289,9 +266,7 @@ private theorem compactSmallSets {α ι : Type*} [MeasurableSpace α]
   have hpos := ENNReal.toReal_pos hε.ne' hεfin
   have hlim' : Tendsto (fun n => (p j).toMeasure.real (t n)) atTop (𝓝 0) := by
     simpa [Function.comp_def, measureReal_def] using (ENNReal.tendsto_toReal (by simp)).comp hlim
-  have hlt := (tendsto_order.mp hlim').2 _ hpos
-  obtain ⟨n, hn⟩ := hlt.exists
-  exact (not_lt_of_ge (hx' n).2) hn
+  exact hpos.not_ge (ge_of_tendsto' hlim' lb)
 
 private def acCoordinates {α : Type*} [MeasurableSpace α] (μ : Measure α) :
     Set (Events α → ℝ) := {x | ∃ p : ProbabilityMeasure α, p.toMeasure ≪ μ ∧ coordinates p = x}
@@ -305,7 +280,7 @@ private theorem coordinates_injective {α : Type*} [MeasurableSpace α] :
     (congr_fun h ⟨s, hs⟩)
 
 private theorem closureCoordinates {α ι : Type*} [MeasurableSpace α]
-    (μ : Measure α) [IsFiniteMeasure μ] (p : ι → ProbabilityMeasure α) (h : smallSets μ p) :
+    (μ : Measure α) [IsFiniteMeasure μ] (p : ι → ProbabilityMeasure α) (hAC : ∀ i, (p i).toMeasure ≪ μ) (h : smallSets μ p) :
     closure (range (coordinates ∘ p)) ⊆ acCoordinates μ := by
   classical
   intro x hx
@@ -344,63 +319,42 @@ private theorem closureCoordinates {α ι : Type*} [MeasurableSpace α]
     (fun s hs => hv s hs ▸ ENNReal.ofReal_ne_top) hsmall
   have hprob : IsProbabilityMeasure ν :=
     ⟨by rw [hν _ MeasurableSet.univ, hv _ MeasurableSet.univ, h1, ENNReal.ofReal_one]⟩
-  letI : IsProbabilityMeasure ν := hprob
   refine ⟨⟨ν, hprob⟩, Measure.AbsolutelyContinuous.mk ?_, ?_⟩
   · intro s hs hz
-    by_contra! hne
-    obtain ⟨δ, hδ, hbound⟩ := hsmall (ν s / 2) (ENNReal.div_pos hne (by simp))
-    have hle : ν s ≤ ν s / 2 := hν s hs ▸ hbound s hs (hz ▸ (zero_le : 0 ≤ δ))
-    exact (not_le_of_gt (ENNReal.half_lt_self hne (measure_ne_top ν s))) hle
+    have hn : x ⟨s, hs⟩ = 0 :=
+      lift (isClosed_eq (continuous_apply _) continuous_const) fun i => by
+        change (p i).toMeasure.real s = 0
+        rw [measureReal_def, hAC i hz, ENNReal.toReal_zero]
+    change ν s = 0
+    rw [hν s hs, hv s hs, hn, ENNReal.ofReal_zero]
   · funext s
     change (ν s.1).toReal = x s
     rw [hν _ s.2, hv _ s.2, ENNReal.toReal_ofReal (hnon s)]
 
 private theorem compactClosureCoordinates {α ι : Type*} [MeasurableSpace α]
     (p : ι → ProbabilityMeasure α) : IsCompact (closure (range (coordinates ∘ p))) := by
-  let B : Set (Events α → ℝ) := Set.pi univ (fun _ => Icc 0 1)
-  have hc' : IsCompact {x : Events α → ℝ | ∀ s, x s ∈ Icc (0 : ℝ) 1} :=
-    isCompact_pi_infinite fun _ => isCompact_Icc
-  have hc : IsCompact B := by
-    convert hc' using 1
-    ext x
-    simp only [B, Set.mem_pi, Set.mem_univ, forall_const, Set.mem_setOf_eq]
-  refine hc.of_isClosed_subset isClosed_closure
-    (closure_minimal ?_ (isClosed_set_pi fun _ _ => isClosed_Icc))
-  rintro _ ⟨i, rfl⟩ s _
-  exact ⟨measureReal_nonneg, measureReal_le_one⟩
+  refine (isCompact_Icc (a := (0 : Events α → ℝ)) (b := 1)).of_isClosed_subset
+    isClosed_closure (closure_minimal ?_ isClosed_Icc)
+  rintro _ ⟨i, rfl⟩
+  exact ⟨fun _ => measureReal_nonneg, fun _ => measureReal_le_one⟩
 
-private def densityOfCoordinates {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) (x : Events α → ℝ) : WeakSpace ℝ (Lp ℝ 1 μ) := by
-  classical
-  exact if hx : x ∈ acCoordinates μ then
-    toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ (Classical.choose hx)) else 0
-
-private theorem densityOfCoordinates_eq {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) (p : ProbabilityMeasure α) (hp : p.toMeasure ≪ μ) :
-    densityOfCoordinates μ (coordinates p) = toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ p) := by
-  have hx : coordinates p ∈ acCoordinates μ := ⟨p, hp, rfl⟩
-  have he : Classical.choose hx = p := coordinates_injective (Classical.choose_spec hx).2
-  rw [densityOfCoordinates, dif_pos hx, he]
-
-private theorem continuousOn_densityOfCoordinates {α : Type*} [MeasurableSpace α]
-    (μ : Measure α) [IsFiniteMeasure μ] : ContinuousOn (densityOfCoordinates μ) (acCoordinates μ) := by
-  classical
-  rw [continuousOn_iff_continuous_restrict]
-  let p (x : acCoordinates μ) : ProbabilityMeasure α := Classical.choose x.2
-  have hp x : (p x).toMeasure ≪ μ ∧ coordinates (p x) = x.1 :=
-    Classical.choose_spec x.2
-  have he : (acCoordinates μ).domRestrict (densityOfCoordinates μ) =
-      fun x => toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ (p x)) := by
-    funext x
-    change densityOfCoordinates μ x.1 = _
-    rw [← (hp x).2, densityOfCoordinates_eq μ _ (hp x).1]
-  rw [he]
-  apply continuousDensity μ p (fun x => (hp x).1)
-  intro s
-  have hcoord (x : acCoordinates μ) : coordinates (p x) s = x.1 s :=
-    congr_fun (hp x).2 s
-  simp_rw [hcoord]
-  exact (continuous_apply s).comp continuous_subtype_val
+-- Only the values of this extension at absolutely continuous laws need be continuous.
+private theorem liftDensity {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ] :
+    ∃ d : (Events α → ℝ) → WeakSpace ℝ (Lp ℝ 1 μ), ContinuousOn d (acCoordinates μ) ∧
+      ∀ p, d (coordinates p) = toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ p) := by
+  let d := Function.extend coordinates (fun p => toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ p)) 0
+  have hd (p) : d (coordinates p) = toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ p) :=
+    coordinates_injective.extend_apply _ _ p
+  refine ⟨d, ?_, hd⟩
+  rw [continuousOn_iff_continuous_domRestrict]
+  choose p hp he using fun x : acCoordinates μ =>
+    (show ∃ p : ProbabilityMeasure α, p.toMeasure ≪ μ ∧ coordinates p = x.1 from x.2)
+  have H : Continuous fun x => toWeakSpace ℝ (Lp ℝ 1 μ) (realDensity μ (p x)) := by
+    apply continuousDensity μ p hp
+    intro s
+    simp_rw [he]
+    exact (continuous_apply s).comp continuous_subtype_val
+  exact H.congr fun x => (hd (p x)).symm.trans (congrArg d (he x))
 
 open S_mo_134432
 
@@ -428,7 +382,7 @@ private theorem includeTrim_density {Ω : Type*} [m : MeasurableSpace Ω] (μ : 
     includeTrim μ (F.le n)
       (@realDensity Ω (F n) (μ.trim (F.le n)) (trimProbability (F.le n) p)) =
         globalDensity μ F n p := by
-  letI : MeasurableSpace Ω := F n
+  let : MeasurableSpace Ω := F n
   exact lpMeasToLpTrimLie_symm_toLp (F.le n) _ (memLp_one_iff_integrable.mpr
     Measure.integrable_toReal_rnDeriv)
 
@@ -442,7 +396,7 @@ private theorem likelihood_norm_indicator {Ω : Type*} [m : MeasurableSpace Ω]
   have hms := likelihoodMeasurable μ F n p
   rw [← eLpNorm_trim (F.le n) (hms.stronglyMeasurable.indicator hs),
     ← trim_measurableSet_eq (F.le n) hs]
-  letI : MeasurableSpace Ω := F n
+  let : MeasurableSpace Ω := F n
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, eLpNorm_one_eq_lintegral_enorm]
   change (∫⁻ x in s, ‖(ρ.rnDeriv ν x).toReal‖ₑ ∂ν) = ρ s
   calc
@@ -486,7 +440,7 @@ private theorem uniformIntegrable_iff_smallSets {Ω : Type*} [m : MeasurableSpac
     refine ⟨(C : ℝ≥0), fun p => ?_⟩
     let s : Set Ω := {x | (C : ℝ≥0) ≤ ‖likelihood μ F n p.1 x‖₊}
     have hs : MeasurableSet[F n] s := by
-      letI : MeasurableSpace Ω := F n
+      let : MeasurableSpace Ω := F n
       exact measurableSet_le measurable_const (@likelihoodMeasurable Ω m μ F n p.1).nnnorm
     have hmark := meas_ge_le_mul_pow_eLpNorm_enorm (p := (1 : ℝ≥0∞)) μ one_ne_zero
       ENNReal.one_ne_top (hm p).aestronglyMeasurable (ε := (C : ℝ≥0∞))
@@ -516,36 +470,28 @@ private theorem levelCompact {Ω : Type*} [m : MeasurableSpace Ω]
   have hAC (q : Q) :
       @Measure.AbsolutelyContinuous Ω (F n) (@ProbabilityMeasure.toMeasure Ω (F n) (p q)) ν :=
     hp q
-  letI : @IsFiniteMeasure Ω (F n) ν := isFiniteMeasure_trim (F.le n)
+  have : @IsFiniteMeasure Ω (F n) ν := isFiniteMeasure_trim (F.le n)
   have hK : K = marginal F n '' Q := by
     have he (q : Q) : coord (p q) = marginal F n q.1 := by
       funext s
       exact congrArg ENNReal.toReal (trim_measurableSet_eq (μ := q.1.toMeasure) (F.le n) s.2)
-    ext x
-    constructor
-    · rintro ⟨q, rfl⟩
-      exact ⟨q.1, q.2, (he q).symm⟩
-    · rintro ⟨q, hq, rfl⟩
-      exact ⟨⟨q, hq⟩, he ⟨q, hq⟩⟩
+    rw [Set.image_eq_range]
+    exact congrArg Set.range (funext he)
   have hKa : K ⊆ @acCoordinates Ω (F n) ν := by
     rintro _ ⟨q, rfl⟩
     exact ⟨p q, hAC q, rfl⟩
-  let d := WeakSpace.map (includeTrim μ (F.le n)) ∘ @densityOfCoordinates Ω (F n) ν
-  have hd : ContinuousOn d (@acCoordinates Ω (F n) ν) :=
-    (WeakSpace.map (includeTrim μ (F.le n))).continuous.comp_continuousOn
-      (@continuousOn_densityOfCoordinates Ω (F n) ν _)
+  obtain ⟨g, hg, hgq⟩ := @liftDensity Ω (F n) ν _
+  let d := WeakSpace.map (includeTrim μ (F.le n)) ∘ g
+  have hd := (WeakSpace.map (includeTrim μ (F.le n))).continuous.comp_continuousOn hg
   have hed (q : Q) : d (coord (p q)) =
       toWeakSpace ℝ (Lp ℝ 1 μ) (globalDensity μ F n q.1) := by
-    change WeakSpace.map (includeTrim μ (F.le n)) (@densityOfCoordinates Ω (F n) ν (coord (p q))) = _
-    rw [@densityOfCoordinates_eq Ω (F n) ν _ (hAC q)]
+    change WeakSpace.map (includeTrim μ (F.le n)) (g (coord (p q))) = _
+    rw [hgq]
     exact congrArg (toWeakSpace ℝ (Lp ℝ 1 μ)) (includeTrim_density μ F n q.1)
   have hD : d '' K = D := by
-    ext z
-    constructor
-    · rintro ⟨_, ⟨q, rfl⟩, rfl⟩
-      exact ⟨q.1, q.2, (hed q).symm⟩
-    · rintro ⟨q, hq, rfl⟩
-      exact ⟨_, ⟨⟨q, hq⟩, rfl⟩, hed ⟨q, hq⟩⟩
+    unfold D densities K
+    rw [← Set.range_comp, Set.image_eq_range]
+    exact congrArg Set.range (funext hed)
   let e (s : @Events Ω (F n)) : Lp ℝ 1 μ →L[ℝ] ℝ :=
     intAgainst ENNReal.one_ne_top (show μ.restrict s.1 ≤ (1 : ℝ≥0∞) • μ by simpa using Measure.restrict_le_self)
   let E (z : WeakSpace ℝ (Lp ℝ 1 μ)) (s : @Events Ω (F n)) := e s z
@@ -559,12 +505,10 @@ private theorem levelCompact {Ω : Type*} [m : MeasurableSpace Ω]
       from intAgainst_apply _ _ _]
     have hh : ⇑(globalDensity μ F n q.1) =ᵐ[μ] likelihood μ F n q.1 :=
       Integrable.coeFn_toL1 _
-    rw [integral_congr_ae (ae_restrict_of_ae hh), ← integral_indicator (F.le n s.1 s.2),
-      integral_trim (F.le n) ((likelihoodMeasurable μ F n q.1).stronglyMeasurable.indicator s.2)]
-    letI : MeasurableSpace Ω := F n
-    rw [integral_indicator s.2]
-    exact (Measure.setIntegral_toReal_rnDeriv_eq_withDensity' s.2).trans
-      (congrArg (fun r : @Measure Ω (F n) => r.real s.1) (Measure.withDensity_rnDeriv_eq _ _ (hAC q)))
+    rw [integral_congr_ae (ae_restrict_of_ae hh),
+      setIntegral_trim (F.le n) (likelihoodMeasurable μ F n q.1).stronglyMeasurable s.2]
+    let : MeasurableSpace Ω := F n
+    exact Measure.setIntegral_toReal_rnDeriv' (hAC q) s.2
   have hEK : E '' D = K := by
     rw [← hD, image_image]
     exact image_congr (by rintro _ ⟨q, rfl⟩; exact (congrArg E (hed q)).trans (he q)) |>.trans
@@ -576,7 +520,7 @@ private theorem levelCompact {Ω : Type*} [m : MeasurableSpace Ω]
   change IsCompact D ↔ IsClosed D ∧ @smallSets Ω Q (F n) ν p
   refine ⟨fun h => ⟨h.isClosed, @compactSmallSets Ω Q (F n) ν p hAC (hc.mp h)⟩, ?_⟩
   rintro ⟨hclosed, hsmall⟩
-  have hcl : ContinuousOn d (closure K) := hd.mono (@closureCoordinates Ω Q (F n) ν _ p hsmall)
+  have hcl : ContinuousOn d (closure K) := hd.mono (@closureCoordinates Ω Q (F n) ν _ p hAC hsmall)
   have hecl : d '' closure K = D := by
     apply subset_antisymm
     · have H := hcl.image_closure
@@ -597,58 +541,45 @@ private theorem observationCompact {Ω : Type*} [m : MeasurableSpace Ω]
   have hr (n : ℕ) : Continuous (restrict n) :=
     continuous_pi fun _ => continuous_apply _
   have hobs (p : ProbabilityMeasure Ω) (n : ℕ) : restrict n (obs p (n + 1)) = obs p n := rfl
-  letI : TopologicalSpace (ProbabilityMeasure Ω) := observationTopology F
-  have hcompact : IsCompact Q ↔ IsCompact (obs '' Q) :=
-    (show IsInducing obs from ⟨rfl⟩).isCompact_iff
+  let : TopologicalSpace (ProbabilityMeasure Ω) := observationTopology F
   change IsCompact Q ↔ _
-  rw [hcompact]
+  rw [(show IsInducing obs from ⟨rfl⟩).isCompact_iff, Pi.isCompact_iff]
+  simp only [image_image]
   constructor
-  · intro hK
-    refine ⟨fun n => ?_, ?_⟩
-    · simpa only [Set.image_image] using hK.image (continuous_apply n)
-    · intro p hp
-      let C (n : ℕ) := (obs '' Q) ∩ {x : ∀ n, A n | x n = obs (p n).1 n}
-      have hC (n : ℕ) : IsClosed {x : ∀ n, A n | x n = obs (p n).1 n} :=
-        isClosed_eq (continuous_apply n) continuous_const
-      have hanti : Antitone C := antitone_nat_of_succ_le (fun n x hx => by
-        rcases hx.1 with ⟨r, hR, rfl⟩
-        refine ⟨⟨r, hR, rfl⟩, ?_⟩
-        change obs r n = obs (p n).1 n
-        rw [← hobs r n, show obs r (n + 1) = obs (p (n + 1)).1 (n + 1) from hx.2,
-          hobs]
-        exact hp n)
-      obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed C
-        (fun a b => ⟨max a b, hanti (le_max_left _ _), hanti (le_max_right _ _)⟩)
-        (fun n => ⟨obs (p n).1, ⟨(p n).1, (p n).2, rfl⟩, rfl⟩)
-        (fun n => hK.inter_right (hC n)) (fun n => hK.isClosed.inter (hC n))
-      have hx' := Set.mem_iInter.mp hx
-      obtain ⟨r, hR, rfl⟩ := (hx' 0).1
-      exact ⟨r, hR, fun n => (hx' n).2⟩
-  · rintro ⟨hK, hlim⟩
-    let K : Set (∀ n, A n) := Set.pi univ (fun n => marginal F n '' Q)
-    let C : Set (∀ n, A n) := {x | ∀ n, restrict n (x (n + 1)) = x n}
-    have hC : IsClosed C := by
-      have : C = ⋂ n : ℕ, {x | restrict n (x (n + 1)) = x n} := by ext x; simp [C]
-      rw [this]
-      exact isClosed_iInter fun n => isClosed_eq ((hr n).comp (continuous_apply _)) (continuous_apply _)
-    have he : obs '' Q = K ∩ C := by
-      ext x
-      constructor
-      · rintro ⟨r, hrQ, rfl⟩
-        exact ⟨fun n _ => ⟨r, hrQ, rfl⟩, hobs r⟩
-      · rintro ⟨hxK, hxC⟩
-        have hx (n : ℕ) : ∃ p : Q, obs p.1 n = x n := by
-          obtain ⟨p, hp, hpx⟩ := hxK n (mem_univ n)
-          exact ⟨⟨p, hp⟩, hpx⟩
-        choose p hp using hx
-        obtain ⟨r, hrQ, hrp⟩ := hlim p (fun n => by
-          change obs (p (n + 1)).1 n = obs (p n).1 n
-          rw [← hobs (p (n + 1)).1 n, hp, hp]
-          exact hxC n)
-        exact ⟨r, hrQ, funext fun n => (hrp n).trans (hp n)⟩
-    rw [he]
-    have hK' : IsCompact K := by simpa [K, Set.pi] using (isCompact_pi_infinite hK)
-    exact hK'.inter_right hC
+  · rintro ⟨hc, hk⟩
+    refine ⟨hk, fun p hp => ?_⟩
+    -- Past coordinates stabilize, so the diagonal belongs to the closed image.
+    have ht : Tendsto (fun k => obs (p k).1) atTop (𝓝 fun n => obs (p n).1 n) := by
+      refine tendsto_pi_nhds.mpr fun n => tendsto_nhds_of_eventually_eq ?_
+      filter_upwards [eventually_ge_atTop n] with k hk'
+      induction k, hk' using Nat.le_induction with
+      | base => rfl
+      | succ k h ih =>
+        refine Eq.trans ?_ ih
+        funext s
+        exact congrFun (hp k) ⟨s.1, F.mono h s.1 s.2⟩
+    obtain ⟨r, hr, he⟩ := hc.mem_of_tendsto ht (Eventually.of_forall fun k =>
+      ⟨(p k).1, (p k).2, rfl⟩)
+    exact ⟨r, hr, congrFun he⟩
+  · rintro ⟨hk, hlim⟩
+    refine ⟨isClosed_of_closure_subset ?_, hk⟩
+    intro x hx
+    have hx' (n : ℕ) : ∃ p : Q, obs p.1 n = x n := by
+      have h : x n ∈ marginal F n '' Q := by
+        apply closure_minimal (t := (fun y : ∀ i, A i => y n) ⁻¹' (marginal F n '' Q))
+          _ ((hk n).isClosed.preimage (continuous_apply n)) hx
+        rintro _ ⟨r, hr, rfl⟩
+        exact ⟨r, hr, rfl⟩
+      obtain ⟨p, hp, he⟩ := h
+      exact ⟨⟨p, hp⟩, he⟩
+    choose p hp using hx'
+    obtain ⟨r, hr, he⟩ := hlim p (fun n => by
+      change obs (p (n + 1)).1 n = obs (p n).1 n
+      rw [← hobs (p (n + 1)).1 n, hp, hp]
+      exact closure_minimal (t := {y : ∀ i, A i | restrict n (y (n+1)) = y n})
+        (by rintro _ ⟨q, _, rfl⟩; rfl)
+        (isClosed_eq ((hr n).comp (continuous_apply _)) (continuous_apply _)) hx)
+    exact ⟨r, hr, funext fun n => (he n).trans (hp n)⟩
 
 end OMA
 

@@ -125,121 +125,6 @@ theorem minus_shape {P M q b : ℕ} (hP : 0 < P) (hq : 1 < q) (hd : P ∣ q - 1)
     _ = P * (M + α) := by ring
 
 /-- In a factorisation `q * b = P * M - 1` with `q ≡ 1 [MOD P]`, the cofactor `M` is at least `P`. -/
-theorem minus_le {P M q b : ℕ} (hP : 0 < P) (hq : 1 < q) (hd : P ∣ q - 1)
-    (h : q * b + 1 = P * M) : P ≤ M := by
-  obtain ⟨α, β, hα, hβ, -, -, e⟩ := minus_shape hP hq hd h
-  have h1 : P * α ≤ P * α * β := Nat.le_mul_of_pos_right _ hβ
-  have h2 : P ≤ P * α := Nat.le_mul_of_pos_right _ hα
-  nlinarith [e, h1, h2]
-
-/-- Cube bound for `x - 1`: if `q * b = P * M - 1`, `q ≡ 1 [MOD P]` and `P ∣ M`, then
-`P ^ 3 ≤ P * M`, unless `P * M = (q - 1) ^ 2` (and then `b = q - 2`). -/
-theorem minus_cube {P M q b : ℕ} (hP : 0 < P) (hPM : P ∣ M) (hq : 1 < q) (hd : P ∣ q - 1)
-    (h : q * b + 1 = P * M) :
-    P ^ 3 ≤ P * M ∨ (q = b + 2 ∧ (q - 1) ^ 2 = P * M) := by
-  obtain ⟨α, β, hα, hβ, hqα, hbβ, e⟩ := minus_shape hP hq hd h
-  obtain ⟨M', rfl⟩ := hPM
-  have hmod : β ≡ α [MOD P] := by
-    have h1 : (P * α + 1) * β ≡ β [MOD P] := by
-      have : (P * α + 1) * β = β + P * (α * β) := by ring
-      unfold Nat.ModEq
-      rw [this, Nat.add_mul_mod_self_left]
-    have h2 : P * M' + α ≡ α [MOD P] := by
-      unfold Nat.ModEq
-      exact Nat.mul_add_mod P M' α
-    exact h1.symm.trans (e ▸ h2)
-  rcases lt_trichotomy α β with hlt | heq | hgt
-  · left
-    have hdiff : P ∣ β - α := (Nat.modEq_iff_dvd' hlt.le).mp hmod.symm
-    have hge : P ≤ β - α := Nat.le_of_dvd (by omega) hdiff
-    have hβP : α + P ≤ β := by omega
-    have h1 : P * P ≤ P * α * β := by
-      calc P * P ≤ P * β := Nat.mul_le_mul_left _ (by omega)
-        _ ≤ P * β * α := Nat.le_mul_of_pos_right _ hα
-        _ = P * α * β := by ring
-    have hM : P * P ≤ P * M' := by nlinarith [e, h1, hβP]
-    calc P ^ 3 = P * (P * P) := by ring
-      _ ≤ P * (P * M') := Nat.mul_le_mul_left _ hM
-  · right
-    subst heq
-    have hM : P * M' = P * α * α := by nlinarith [e]
-    refine ⟨by omega, ?_⟩
-    rw [hqα, Nat.add_sub_cancel, hM]; ring
-  · left
-    have hdiff : P ∣ α - β := (Nat.modEq_iff_dvd' hgt.le).mp hmod
-    have hge : P ≤ α - β := Nat.le_of_dvd (by omega) hdiff
-    obtain ⟨c, rfl⟩ : ∃ c, α = β + P + c := ⟨α - β - P, by omega⟩
-    obtain ⟨β', rfl⟩ : ∃ β', β = β' + 1 := ⟨β - 1, by omega⟩
-    obtain ⟨P', rfl⟩ : ∃ P', P = P' + 1 := ⟨P - 1, by omega⟩
-    have hM : (P' + 1) * (P' + 1) ≤ (P' + 1) * M' := by nlinarith [e]
-    calc (P' + 1) ^ 3 = (P' + 1) * ((P' + 1) * (P' + 1)) := by ring
-      _ ≤ (P' + 1) * ((P' + 1) * M') := Nat.mul_le_mul_left _ hM
-
-/-- Shape of a factorisation `q * b = P * M + 1` with `q ≡ 1 [MOD P]` and both factors proper. -/
-theorem plus_shape {P M q b : ℕ} (hP : 0 < P) (hq : 1 < q) (hb : 1 < b) (hd : P ∣ q - 1)
-    (h : q * b = P * M + 1) :
-    ∃ α β : ℕ, 0 < α ∧ 0 < β ∧ P * α * β + α + β = M := by
-  obtain ⟨α, hα⟩ := hd
-  have hqα : q = P * α + 1 := by omega
-  have hα0 : 0 < α := by
-    rcases Nat.eq_zero_or_pos α with rfl | h0
-    · simp at hα; omega
-    · exact h0
-  subst hqα
-  have hsum : P * M = P * (α * b) + (b - 1) := by
-    have : (P * α + 1) * b = P * (α * b) + (b - 1) + 1 := by
-      have : b = b - 1 + 1 := by omega
-      nlinarith [this]
-    omega
-  have hdb : P ∣ b - 1 :=
-    (Nat.dvd_add_right (dvd_mul_right P (α * b))).mp (hsum ▸ dvd_mul_right P M)
-  obtain ⟨β, hβ⟩ := hdb
-  have hβ0 : 0 < β := by
-    rcases Nat.eq_zero_or_pos β with rfl | h0
-    · simp at hβ; omega
-    · exact h0
-  have hbβ : b = P * β + 1 := by omega
-  subst hbβ
-  refine ⟨α, β, hα0, hβ0, ?_⟩
-  apply Nat.eq_of_mul_eq_mul_left hP
-  nlinarith [h]
-
-/-- In a factorisation `q * b = P * M + 1` with `q ≡ 1 [MOD P]`, the cofactor `M` is at least `P`. -/
-theorem plus_le {P M q b : ℕ} (hP : 0 < P) (hq : 1 < q) (hb : 1 < b) (hd : P ∣ q - 1)
-    (h : q * b = P * M + 1) : P ≤ M := by
-  obtain ⟨α, β, hα, hβ, e⟩ := plus_shape hP hq hb hd h
-  have h1 : P ≤ P * α := Nat.le_mul_of_pos_right _ hα
-  have h2 : P * α ≤ P * α * β := Nat.le_mul_of_pos_right _ hβ
-  omega
-
-/-- Cube bound for `x + 1` and `x ^ 2 + 1`: if `q * b = P * M + 1` with both factors proper,
-`q ≡ 1 [MOD P]` and `P ∣ M`, then `P ^ 3 ≤ P * M`. -/
-theorem plus_cube {P M q b : ℕ} (hP : 0 < P) (hPM : P ∣ M) (hq : 1 < q) (hb : 1 < b)
-    (hd : P ∣ q - 1) (h : q * b = P * M + 1) : P ^ 3 ≤ P * M := by
-  obtain ⟨α, β, hα, hβ, e⟩ := plus_shape hP hq hb hd h
-  have hdvd : P ∣ α + β := by
-    have h1 : P ∣ P * α * β + (α + β) := by rw [← add_assoc, e]; exact hPM
-    exact (Nat.dvd_add_right (Dvd.intro _ (by ring : P * (α * β) = P * α * β))).mp h1
-  have hge : P ≤ α + β := Nat.le_of_dvd (by omega) hdvd
-  have hprod : α + β ≤ α * β + 1 := by
-    obtain ⟨a, rfl⟩ : ∃ a, α = a + 1 := ⟨α - 1, by omega⟩
-    obtain ⟨c, rfl⟩ : ∃ c, β = c + 1 := ⟨β - 1, by omega⟩
-    nlinarith [Nat.zero_le (a * c)]
-  have hM : P * P ≤ M := by
-    have h3 : P * (α + β) ≤ P * (α * β + 1) := Nat.mul_le_mul_left _ hprod
-    have h4 : P * P ≤ P * (α + β) := Nat.mul_le_mul_left _ hge
-    nlinarith [e, h3, h4, hge]
-  calc P ^ 3 = P * (P * P) := by ring
-    _ ≤ P * M := Nat.mul_le_mul_left _ hM
-
-/-! Removing a large prime from the exponent
-
-Let `x = c * r` with `r` prime and `c < r` (so `r` is the largest prime factor of `x`, it occurs
-once, and it exceeds the cofactor). The merged reduction `oeis-a000215.R1` proves the case
-`c = 4 * s` for the predecessor test (`strip_large_prime`). Here: every `c`, and all three
-factors of `x ^ 4 - 1`. -/
-
-/-- No factorisation `w * d = c * r - 1` with `w ≡ 1 [MOD r]`, `1 < w` and `c < r`. -/
 theorem no_minus {r c w d : ℕ} (hr : 0 < r) (hw : 1 < w) (hd : r ∣ w - 1) (hcr : c < r)
     (h : w * d + 1 = r * c) : False := by
   obtain ⟨α, β, hα, hβ, -, -, e⟩ := minus_shape hr hw hd h
@@ -253,12 +138,6 @@ theorem no_minus {r c w d : ℕ} (hr : 0 < r) (hw : 1 < w) (hd : r ∣ w - 1) (h
     nlinarith [e', h1, Nat.zero_le (s * a), hβ]
 
 /-- No factorisation `w * d = c * r + 1` with `w ≡ 1 [MOD r]`, both factors proper, `c < r`. -/
-theorem no_plus {r c w d : ℕ} (hr : 0 < r) (hw : 1 < w) (hd1 : 1 < d) (hd : r ∣ w - 1)
-    (hcr : c < r) (h : w * d = r * c + 1) : False := by
-  have := plus_le hr hw hd1 hd h
-  omega
-
-/-- Split `v` into its part inside `2 ^ c - 1` and a part congruent to `1` modulo `r`. -/
 theorem split_one (c r v : ℕ) (hc : 0 < c) (hr : r.Prime) (hn : ¬ r ∣ v)
     (h : v ∣ 2 ^ (c * r) - 1) :
     ∃ w d : ℕ, v = w * d ∧ d ∣ 2 ^ c - 1 ∧ w ≡ 1 [MOD r] ∧ d = v.gcd (2 ^ c - 1) := by
