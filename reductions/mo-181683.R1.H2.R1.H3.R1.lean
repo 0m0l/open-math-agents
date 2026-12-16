@@ -1,5 +1,7 @@
 import OMAReductions.R_mo_181683_R1_H2_R1
 
+-- Reduction target: https://lefttosolve.com/p/mo-181683.R1.H2.R1.H3
+
 /-!
 # MathOverflow 181683, simultaneous least Pell solutions
 
