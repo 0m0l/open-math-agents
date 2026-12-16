@@ -1,31 +1,33 @@
 import OMAStatements.S_arxiv_2511_14757
 import Mathlib
+
+open InnerProductSpace
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2511_14757.main := by
-  intro d η s hη hs x y p
-  have h1s : 0 < 1 - s := by linarith
-  set K : ℝ := 2 * η * (1 - s) with hK
-  have hK0 : 0 < K := by positivity
-  set c : ℝ := (2 * Real.pi * η * (1 - s)) ^ (-(d : ℝ) / 2) with hc
-  have hc0 : 0 < c := Real.rpow_pos_of_pos (by positivity) _
-  have hfun : (fun z => Real.log (p z)) =
-      fun z => Real.log c + (-(‖z - y‖ ^ 2)) * K⁻¹ := by
+  intro d η s hη hs x y
+  dsimp only
+  let c := (2 * Real.pi * η * (1 - s)) ^ (-(d : ℝ) / 2)
+  have hc : 0 < c := by dsimp [c]; positivity
+  let w := (-1 : ℝ) / (2 * η * (1-s))
+  have heq : (fun z : EuclideanSpace ℝ (Fin d) =>
+      Real.log (c * Real.exp (-‖z-y‖^2 / (2*η*(1-s))))) =
+      fun z => Real.log c + w * ‖z-y‖^2 := by
     funext z
-    simp only [p]
-    rw [Real.log_mul hc0.ne' (Real.exp_pos _).ne', Real.log_exp, div_eq_mul_inv]
-  have hF : HasFDerivAt (fun z : EuclideanSpace ℝ (Fin d) => Real.log c + (-(‖z - y‖ ^ 2)) * K⁻¹)
-      (((-1 / K) * 2) • innerSL ℝ (x - y)) x := by
-    have h := ((hasFDerivAt_id x).sub_const y).norm_sq
-    have h2 := HasFDerivAt.const_add (Real.log c) (HasFDerivAt.mul_const (HasFDerivAt.neg h) K⁻¹)
-    refine (show HasFDerivAt (fun z : EuclideanSpace ℝ (Fin d) =>
-      Real.log c + (-(‖z - y‖ ^ 2)) * K⁻¹) _ x from h2).congr_fderiv ?_
-    ext v
-    simp
+    rw [Real.log_mul hc.ne' (Real.exp_pos _).ne', Real.log_exp]
+    dsimp [w]
     ring
-  have hG : HasGradientAt (fun z => Real.log (p z)) (((-1 / K) * 2) • (x - y)) x := by
-    rw [hfun, hasGradientAt_iff_hasFDerivAt]
-    refine hF.congr_fderiv ?_
-    ext v
-    simp [InnerProductSpace.toDual_apply_apply, real_inner_smul_left]
-  rw [hG.gradient, smul_smul, hK]
-  have : η * (-1 / (2 * η * (1 - s)) * 2) = -(1 - s)⁻¹ := by field_simp
-  rw [this, neg_smul, ← smul_neg, neg_sub]
+  change η • gradient _ x = _
+  rw [heq]
+  have hd := ((hasFDerivAt_id (𝕜 := ℝ) x).sub_const y).norm_sq
+  have hf := (hd.const_mul w).const_add (Real.log c)
+  have hg : HasGradientAt (fun z => Real.log c + w * ‖z-y‖^2)
+      ((2*w) • (x-y)) x := by
+    apply hasGradientAt_iff_hasFDerivAt.mpr
+    convert hf using 1
+    all_goals first
+      | rfl
+      | ext v; simp [toDual_apply_apply, real_inner_smul_left, innerSL_apply_apply] <;> ring
+  rw [hg.gradient, smul_smul, ← neg_sub x y, smul_neg, ← neg_smul]
+  congr 1
+  dsimp [w]
+  field_simp

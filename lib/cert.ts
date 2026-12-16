@@ -72,11 +72,14 @@ export function currentCertificateReview(certificate: Partial<Certificate>): Cer
   if (typeof id !== "string" || !ID_RE.test(id)) return null;
   const { problem, outcome } = certificateTarget(id);
   const encodedId = encodeURIComponent(id);
-  if (problem) return { outcome, resultPath: `/p/${encodedId}` };
+  const review = reviewOf(id);
+  const pr = review?.pr;
+  const reference = typeof pr === "number" && Number.isSafeInteger(pr) && pr > 0 ? { reviewPr: pr } : {};
+  if (problem) return { outcome, resultPath: `/p/${encodedId}`, ...reference };
   if (settledEntry(id)) {
-    return { outcome: reviewOf(id) ? outcomeOf("open", id) : null, resultPath: `/status#${encodedId}` };
+    return { outcome: review ? outcomeOf("open", id) : null, resultPath: `/status#${encodedId}`, ...reference };
   }
-  return outcome === "step" && rootProblem(id) ? { outcome, resultPath: `/p/${encodedId}` } : null;
+  return outcome === "step" && rootProblem(id) ? { outcome, resultPath: `/p/${encodedId}`, ...reference } : null;
 }
 
 /** Everyone credited on a solved problem, with shares; null when the problem is not solved here. */

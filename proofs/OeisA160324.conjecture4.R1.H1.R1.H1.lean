@@ -275,25 +275,6 @@ theorem three_squares : ∀ m : ℕ, (¬∃ s t : ℕ, m = 4 ^ s * (8 * t + 7)) 
       push_cast [Int.natCast_natAbs, sq_abs]
       exact h
 
-theorem sorted_three (n : ℕ) (h4 : n % 4 ≠ 0) (h7 : n % 8 ≠ 7) :
-    ∃ a b c : ℕ, a ≤ b ∧ b ≤ c ∧ n = a ^ 2 + b ^ 2 + c ^ 2 := by
-  have hn : ¬∃ s t : ℕ, n = 4 ^ s * (8 * t + 7) := by
-    rintro ⟨s, t, rfl⟩
-    cases s with
-    | zero => omega
-    | succ s => rw [pow_succ] at h4; apply h4; rw [mul_assoc, mul_comm (4 ^ s), mul_assoc]; omega
-  obtain ⟨u, v, w, h⟩ := three_squares n hn
-  rcases le_total u v with h1 | h1 <;> rcases le_total v w with h2 | h2 <;>
-    rcases le_total u w with h3 | h3
-  · exact ⟨u, v, w, h1, h2, by rw [← h]⟩
-  · exact ⟨u, v, w, h1, h2, by rw [← h]⟩
-  · exact ⟨u, w, v, h3, h2, by rw [← h]; ring⟩
-  · exact ⟨w, u, v, h3, h1, by rw [← h]; ring⟩
-  · exact ⟨v, u, w, h1, h3, by rw [← h]; ring⟩
-  · exact ⟨v, w, u, h2, h3, by rw [← h]; ring⟩
-  · exact ⟨w, v, u, h2, h1, by rw [← h]; ring⟩
-  · exact ⟨w, v, u, h2, h1, by rw [← h]; ring⟩
-
 theorem sq3 (p : ℤ) :
     (p % 3 = 0 ∧ p ^ 2 % 3 = 0) ∨ ((p % 3 = 1 ∨ p % 3 = 2) ∧ p ^ 2 % 3 = 1) := by
   have h : p % 3 = 0 ∨ p % 3 = 1 ∨ p % 3 = 2 := by omega
@@ -348,87 +329,12 @@ theorem cor236 : ∀ n : ℕ, n % 3 ≠ 1 → (∀ a b : ℕ, n ≠ 4 ^ a * (8 *
   · obtain ⟨a, b, c, hk⟩ := key236 q r p hpar (by omega)
     exact ⟨a, b, c, by linarith⟩
 
-theorem sq8 (p : ℤ) :
-    (p % 2 = 1 ∧ p ^ 2 % 8 = 1) ∨ (p % 2 = 0 ∧ (p ^ 2 % 8 = 0 ∨ p ^ 2 % 8 = 4)) := by
-  have h : p % 8 = 0 ∨ p % 8 = 1 ∨ p % 8 = 2 ∨ p % 8 = 3 ∨ p % 8 = 4 ∨ p % 8 = 5 ∨ p % 8 = 6 ∨
-      p % 8 = 7 := by omega
-  have e : p ^ 2 % 8 = (p % 8) * (p % 8) % 8 := by rw [pow_two, Int.mul_emod]
-  rcases h with h | h | h | h | h | h | h | h <;> rw [h] at e <;> norm_num at e <;> omega
-
-theorem signs_n (a b c : ℤ) (h : ¬(3 ∣ a ∧ 3 ∣ b ∧ 3 ∣ c)) :
-    ∃ a' b' c' : ℤ, (a' = a ∨ a' = -a) ∧ (b' = b ∨ b' = -b) ∧ (c' = c ∨ c' = -c) ∧
-      ¬ 3 ∣ a' + b' + c' := by
-  have ha : a % 3 = 0 ∨ a % 3 = 1 ∨ a % 3 = 2 := by omega
-  have hb : b % 3 = 0 ∨ b % 3 = 1 ∨ b % 3 = 2 := by omega
-  have hc : c % 3 = 0 ∨ c % 3 = 1 ∨ c % 3 = 2 := by omega
-  rcases ha with ha | ha | ha <;> rcases hb with hb | hb | hb <;> rcases hc with hc | hc | hc <;>
-    first
-    | exact ⟨a, b, c, .inl rfl, .inl rfl, .inl rfl, by omega⟩
-    | exact ⟨a, b, -c, .inl rfl, .inl rfl, .inr rfl, by omega⟩
-    | exact ⟨a, -b, c, .inl rfl, .inr rfl, .inl rfl, by omega⟩
-
-/-- Every `n = 3 mod 8` is a sum of three squares that are not all divisible by 3:
-if all three are, divide by 9 and come back with
-`(2a+2b-c)^2 + (2a-b+2c)^2 + (-a+2b+2c)^2 = 9(a^2+b^2+c^2)`. -/
-theorem not_all3 : ∀ n : ℕ, n % 8 = 3 →
-    ∃ a b c : ℤ, a ^ 2 + b ^ 2 + c ^ 2 = n ∧ ¬(3 ∣ a ∧ 3 ∣ b ∧ 3 ∣ c) := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    obtain ⟨u, v, w, -, -, h⟩ := sorted_three n (by omega) (by omega)
-    by_cases hall : 3 ∣ u ∧ 3 ∣ v ∧ 3 ∣ w
-    · obtain ⟨⟨u', rfl⟩, ⟨v', rfl⟩, ⟨w', rfl⟩⟩ := hall
-      have hn' : n = 9 * (u' ^ 2 + v' ^ 2 + w' ^ 2) := by rw [h]; ring
-      obtain ⟨a, b, c, hs, hna⟩ := ih (u' ^ 2 + v' ^ 2 + w' ^ 2) (by omega) (by omega)
-      obtain ⟨p, q, r, hp, hq, hr, hd⟩ := signs_n a b c hna
-      have e : p ^ 2 + q ^ 2 + r ^ 2 = ((u' ^ 2 + v' ^ 2 + w' ^ 2 : ℕ) : ℤ) := by
-        rcases hp with rfl | rfl <;> rcases hq with rfl | rfl <;> rcases hr with rfl | rfl <;>
-          linear_combination hs
-      refine ⟨2 * p + 2 * q - r, 2 * p - q + 2 * r, -p + 2 * q + 2 * r, ?_, ?_⟩
-      · rw [hn']; push_cast; push_cast at e; linear_combination 9 * e
-      · rintro ⟨h1, -, -⟩
-        omega
-    · refine ⟨u, v, w, by rw [h]; push_cast; ring, ?_⟩
-      rintro ⟨h1, h2, h3⟩
-      exact hall ⟨by omega, by omega, by omega⟩
-
 theorem unit6 (a : ℤ) (h2 : a % 2 = 1) (h3 : a % 3 ≠ 0) : ∃ x : ℤ, (6 * x - 1) ^ 2 = a ^ 2 := by
   have h6 : a % 6 = 1 ∨ a % 6 = 5 := by omega
   rcases h6 with h | h
   · exact ⟨(1 - a) / 6, by rw [show 6 * ((1 - a) / 6) - 1 = -a by omega]; ring⟩
   · exact ⟨(a + 1) / 6, by rw [show 6 * ((a + 1) / 6) - 1 = a by omega]⟩
 
-theorem odd_aux (a b c A B C M : ℤ)
-    (ha : (a % 2 = 1 ∧ A % 8 = 1) ∨ (a % 2 = 0 ∧ (A % 8 = 0 ∨ A % 8 = 4)))
-    (hb : (b % 2 = 1 ∧ B % 8 = 1) ∨ (b % 2 = 0 ∧ (B % 8 = 0 ∨ B % 8 = 4)))
-    (hc : (c % 2 = 1 ∧ C % 8 = 1) ∨ (c % 2 = 0 ∧ (C % 8 = 0 ∨ C % 8 = 4)))
-    (h : A + B + C = 24 * M + 3) : a % 2 = 1 ∧ b % 2 = 1 ∧ c % 2 = 1 := by
-  rcases ha with ⟨ha, hA⟩ | ⟨ha, hA | hA⟩ <;> rcases hb with ⟨hb, hB⟩ | ⟨hb, hB | hB⟩ <;>
-    rcases hc with ⟨hc, hC⟩ | ⟨hc, hC | hC⟩ <;> omega
-
-theorem three_aux (a b c A B C M : ℤ)
-    (ha : (a % 3 = 0 ∧ A % 3 = 0) ∨ ((a % 3 = 1 ∨ a % 3 = 2) ∧ A % 3 = 1))
-    (hb : (b % 3 = 0 ∧ B % 3 = 0) ∨ ((b % 3 = 1 ∨ b % 3 = 2) ∧ B % 3 = 1))
-    (hc : (c % 3 = 0 ∧ C % 3 = 0) ∨ ((c % 3 = 1 ∨ c % 3 = 2) ∧ C % 3 = 1))
-    (h : A + B + C = 24 * M + 3) (hn : ¬(3 ∣ a ∧ 3 ∣ b ∧ 3 ∣ c)) :
-    a % 3 ≠ 0 ∧ b % 3 ≠ 0 ∧ c % 3 ≠ 0 := by
-  rcases ha with ⟨ha, hA⟩ | ⟨ha, hA⟩ <;> rcases hb with ⟨hb, hB⟩ | ⟨hb, hB⟩ <;>
-    rcases hc with ⟨hc, hC⟩ | ⟨hc, hC⟩ <;> omega
-
-theorem cor6 : ∀ m : ℕ, ∃ x y z : ℤ,
-    (6 * x - 1) ^ 2 + (6 * y - 1) ^ 2 + (6 * z - 1) ^ 2 = 24 * (m : ℤ) + 3 := by
-  intro m
-  obtain ⟨a, b, c, h, hn⟩ := not_all3 (24 * m + 3) (by omega)
-  push_cast at h
-  obtain ⟨oa, ob, oc⟩ := odd_aux a b c _ _ _ _ (sq8 a) (sq8 b) (sq8 c) h
-  obtain ⟨ta, tb, tc⟩ := three_aux a b c _ _ _ _ (sq3 a) (sq3 b) (sq3 c) h hn
-  obtain ⟨x, hx⟩ := unit6 a oa ta
-  obtain ⟨y, hy⟩ := unit6 b ob tb
-  obtain ⟨z, hz⟩ := unit6 c oc tc
-  exact ⟨x, y, z, by rw [hx, hy, hz, h]⟩
-
-/-- `6 n + 1 = a^2 + 3 c^2 + 6 w^2`: apply `cor236` to `12 n + 2`; the middle variable is even. -/
 theorem rep6 (n : ℕ) : ∃ a c w : ℤ, a ^ 2 + 3 * c ^ 2 + 6 * w ^ 2 = 6 * (n : ℤ) + 1 := by
   obtain ⟨a, b, c, h⟩ := cor236 (12 * n + 2) (by omega) (by
     intro s t h
@@ -450,29 +356,6 @@ theorem sq2 (a : ℤ) : a ^ 2 % 2 = a % 2 := by
   rcases Int.emod_two_eq_zero_or_one a with h | h <;> simp [pow_two, Int.mul_emod, h]
 
 /-- `(a + 3c)^2 + 3 (a - c)^2 = 4 (a^2 + 3 c^2)`, and both numbers are odd when `a + c` is. -/
-theorem cor24 : ∀ n : ℕ, ∃ u v w : ℕ,
-    u % 2 = 1 ∧ u ^ 2 + 3 * v ^ 2 + 24 * w ^ 2 = 24 * n + 4 := by
-  intro n
-  obtain ⟨a, c, w, h⟩ := rep6 n
-  refine ⟨(a + 3 * c).natAbs, (a - c).natAbs, w.natAbs, ?_, ?_⟩
-  · have ha := sq2 a
-    have hc := sq2 c
-    omega
-  · apply Int.natCast_inj.mp
-    push_cast [Int.natCast_natAbs, sq_abs]
-    linear_combination 4 * h
-
-theorem cor24z : ∀ input : ℕ, ∃ first second third : ℤ,
-    first ^ 2 + 3 * second ^ 2 + 24 * third ^ 2 = 24 * (input : ℤ) + 4 ∧
-    0 ≤ first ∧ (first % 6 = 1 ∨ first % 6 = 5) := by
-  intro n
-  obtain ⟨u, v, w, hu, h⟩ := cor24 n
-  have h3 : ¬ 3 ∣ u := by
-    intro hd
-    have := dvd_pow hd (two_ne_zero)
-    omega
-  exact ⟨u, v, w, by exact_mod_cast h, by positivity, by omega⟩
-
 theorem unit4 (a : ℤ) (h2 : a % 2 = 1) : ∃ z : ℤ, (4 * z - 1) ^ 2 = a ^ 2 := by
   have h4 : a % 4 = 1 ∨ a % 4 = 3 := by omega
   rcases h4 with h | h
