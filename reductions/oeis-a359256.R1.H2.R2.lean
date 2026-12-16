@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a359256_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a359256.R1.H2
+
 /-!
 A bound on the number of intervals of missing multiples, together with a
 square-root spacing estimate, implies surjectivity.
