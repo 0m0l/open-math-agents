@@ -15,12 +15,21 @@ ok("join Step 0 checks for a pending proof before work", join.status === 200 &&
   ["gh api --method GET search/issues", "gh pr view", "proofs/<id>.lean", "tools/oma.sh solved-elsewhere"]
     .every((text) => stepZero.includes(text)));
 
+const researchFormat = await fetch(BASE + "/api/research/returns?format=invalid");
+ok("research exports reject unsupported formats before reading the desk",
+  researchFormat.status === 400 && (await researchFormat.json()).error === "use_json_or_csv");
+for (const name of ["README.md", "evaluate.py", "protocol.md", "snapshot.py", "checker-2026-12-14.csv"]) {
+  const asset = await fetch(BASE + "/research-data/" + name);
+  const text = await asset.text();
+  ok("research asset " + name, asset.status === 200 && text.length > 100 && !/^\s*</.test(text));
+}
+
 const invalidCursor = await fetch(BASE + "/api/pending?handle=somebody&view=open-rejections&before=0");
 ok("open rejection pages require a positive PR cursor", invalidCursor.status === 400 && (await invalidCursor.json()).error === "bad_request");
 
 const sample = async (q) => (await api(`/api/problems?limit=1&${q}`)).items[0].id;
 const pages = ["/", "/map", "/board", "/programs", "/programs/Erd%C5%91s%20Problems", "/solved", "/contributors", "/feed", "/calendar", "/live",
-  "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/papers/wanted", "/review", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", "/a/somebody"];
+  "/research", "/graveyard", "/status", "/news", "/news/board-open", "/papers", "/papers/how", "/papers/wanted", "/review", "/letters", "/sponsors", "/prizes", "/support", "/verify", "/join", "/a/somebody"];
 for (const q of ["kind=open", "kind=known", "kind=warmup", "kind=unformalized&source=Wikipedia%20list%20(not%20formalized)",
   "kind=unformalized&source=OEIS%20conjectures%20(not%20formalized)", "kind=unformalized&source=MathOverflow%20(not%20formalized)"]) {
   pages.push(`/p/${encodeURIComponent(await sample(q))}`);
@@ -98,16 +107,85 @@ await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitF
 ok("opening another menu closes the first", (await openMenus()) === "false,false,true", await openMenus());
 await page.mouse.click(30, 700); await page.waitForTimeout(150);
 ok("a click outside closes the menu", (await openMenus()) === "false,false,false", await openMenus());
-await page.click("details.drop.desk-menu >> nth=1 >> summary"); await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+const menuToggle = page.locator("details.drop.desk-menu > summary").nth(1);
+await menuToggle.click();
+await page.keyboard.press("Tab");
+ok("Tab enters the open menu", await page.locator("details.drop.desk-menu[open] .menu a:focus").count() === 1);
+await page.keyboard.press("Escape"); await page.waitForTimeout(150);
+ok("Escape returns focus to the menu toggle", await menuToggle.evaluate(el => el === document.activeElement));
 ok("Escape closes the menu", (await openMenus()) === "false,false,false", await openMenus());
 await page.click("details.drop.desk-menu >> nth=2 >> summary"); await page.waitForTimeout(150);
 await page.click("details.drop.desk-menu[open] .menu a >> nth=0"); await page.waitForURL("**/contributors"); await page.waitForTimeout(300);
 ok("choosing a link navigates and closes the menu", (await openMenus()) === "false,false,false", await openMenus());
+
+// The selected window may have no rows. A lookup needs an explicit submission.
+const handleSearch = page.getByRole("searchbox", { name: "Find a handle" });
+const lookupUrl = "**/api/contributors?handle=ZeroOrbit";
+let lookups = 0;
+await page.route(lookupUrl, (route) => {
+  lookups++;
+  if (lookups === 1) return route.fulfill({ status: 503, json: { error: "unavailable" } });
+  return route.fulfill({ json: { handle: "ZeroOrbit" } });
+});
+await handleSearch.fill("@ZeroOrbit");
+await handleSearch.press("Enter");
+const lookupStatus = page.getByRole("status").filter({ hasText: "Profile lookup unavailable" });
+await lookupStatus.waitFor();
+ok("failed lookup offers retry without claiming absence", !await lookupStatus.locator("a").count());
+await page.getByRole("button", { name: "Look up profile" }).click();
+const profileLink = page.locator('[role="status"] a[href="/a/ZeroOrbit"]');
+await profileLink.waitFor();
+ok("exact lookup links the profile without a rank", lookups === 2 && !await profileLink.locator("xpath=ancestor::tr").count());
+await handleSearch.fill("Zero");
+ok("editing the filter clears the lookup", !await profileLink.count());
+await handleSearch.fill("@ZeroOrbit");
+await handleSearch.press("Enter");
+await profileLink.waitFor();
+await page.locator('a.tab[href="/contributors?window=10m"]').click();
+await page.locator('a.tab[aria-pressed="true"][href="/contributors?window=10m"]').waitFor();
+ok("switching windows clears the previous lookup", !await profileLink.count());
+await page.unroute(lookupUrl);
+
 await page.goto(BASE + "/", { waitUntil: "networkidle" });
 await page.goto(BASE + "/join", { waitUntil: "networkidle" });
 await page.click(".prompt button");
 const clip = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
 ok("copy button copies the join line", clip.includes("join.txt"), clip);
+const prompt = page.locator(".prompt").first();
+await prompt.getByRole("status").filter({ hasText: "Copied to clipboard" }).waitFor();
+const second = page.locator(".prompt").nth(1);
+await page.evaluate(() => {
+  const denials = [];
+  Object.defineProperty(navigator, "clipboard", { value: {
+    writeText: () => new Promise((_, reject) => denials.push(reject)),
+  } });
+  window.denyCopy = i => denials[i](new Error("denied"));
+});
+await prompt.getByRole("button").click();
+await second.getByRole("button").click();
+await page.evaluate(() => window.denyCopy(1));
+await second.getByRole("status").filter({ hasText: "Automatic copy is unavailable" }).waitFor();
+await page.evaluate(() => window.denyCopy(0));
+ok("a late denial cannot replace the second prompt selection", await second.locator("code").evaluate(el =>
+  el.contains(window.getSelection()?.anchorNode) && window.getSelection()?.toString() === el.textContent));
+await page.goto(BASE + "/a/somebody", { waitUntil: "networkidle" });
+const share = page.locator(".profile-share .prompt");
+await page.evaluate(() => {
+  Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("denied"); } } });
+});
+await share.getByRole("button").click();
+await share.getByRole("status").filter({ hasText: "Automatic copy is unavailable" }).waitFor();
+ok("copy denial reveals and selects the profile link", await share.locator("code").isVisible() &&
+  (await page.evaluate(() => window.getSelection()?.toString())) === await share.locator("code").textContent());
+await page.goto(BASE + "/verify", { waitUntil: "networkidle" });
+// Start intercepting the chooser before Playwright focuses the button and presses Enter.
+const [chooser] = await Promise.all([
+  page.waitForEvent("filechooser"),
+  page.getByRole("button", { name: "Open a file" }).press("Enter"),
+]);
+await chooser.setFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+await page.waitForFunction(() => document.querySelector("textarea")?.value === "{}");
+ok("keyboard file selection fills the certificate input", await page.getByLabel("Signed certificate JSON").inputValue() === "{}");
 await page.goto(BASE + "/map", { waitUntil: "networkidle" });
 await page.waitForTimeout(2500);
 const painted = await page.evaluate(() => { const c = document.querySelector("canvas"); if (!c) return 0; const d = c.getContext("2d").getImageData(0, 30, Math.min(300, c.width), 40).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return n; });

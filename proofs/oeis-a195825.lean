@@ -1,2170 +1,1402 @@
 import OMAStatements.S_oeis_a195825
-import Mathlib.Algebra.Polynomial.AlgebraMap
-import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Zify
-import Mathlib.Tactic.Tauto
+import Mathlib
 
-/-!
-# Proof of OEIS A195825 (Omar E. Pol's Generalized Pentagonal Plateaus)
+-- Problem: oeis-a195825 (statement written in this run, statements/oeis-a195825.lean)
+-- Credit: @julianibarz
 
-We prove `OMA.S_oeis_a195825.main` completely algebraically in `PowerSeries ℤ`:
-1. Establish Cauchy's denominator-free finite Jacobi triple product via `qBinom` induction.
-2. Specialize at `x = X ^ (k + 2)`, `z = X` modulo `X ^ (d + 1)` to factor the recurrence
-   denominator `D_k(X)` as `(1 - X) * ∏_{m=1}^d (1 - X^(m(k+2)-1))(1 - X^(m(k+2)))(1 - X^(m(k+2)+1))`.
-3. Deduce that `Δ_k(n) = T(n, k) - T(n - 1, k)` counts 3-colored partitions `(a, b, c, p₁, p₂, p₃)`
-   with weighted sum `(a + b + c)(k + 2) + |p₃| - |p₁| = n`.
-4. Read off immediately that `Δ_k(n) > 0 ↔ ∃ M, M(k+1) ≤ n ≤ M(k+3)`, characterizing all plateaus
-   as `[i(k+3), (i+1)k + i]` for `0 ≤ i < m` with exact plateau values `a210843 i`.
--/
+namespace OMA.PolygonalRecurrence
 
-namespace OEISA195825Proof
+open OMA.S_oeis_a195825 Filter PowerSeries
+open scoped BigOperators Topology PowerSeries.WithPiTopology
 
-open Finset PowerSeries OMA.S_oeis_a195825
-
-/-! ### Part 1: Denominator-Free Finite Jacobi Triple Product (`q`-Binomial Engine) -/
-
-/-- `q`-binomial polynomial defined by the `q`-Pascal recurrence. -/
-private noncomputable def qBinom : ℕ → ℕ → Polynomial ℤ
-  | _, 0 => 1
-  | 0, _ + 1 => 0
-  | M + 1, r + 1 => qBinom M (r + 1) + Polynomial.X ^ (M - r) * qBinom M r
-
-private lemma qBinom_zero (M : ℕ) : qBinom M 0 = 1 := by cases M <;> rfl
-
-private lemma qBinom_gt : ∀ {M r : ℕ}, M < r → qBinom M r = 0
-  | 0, r + 1, _ => rfl
-  | M + 1, r + 1, h => by
-    simp only [qBinom, qBinom_gt (show M < r + 1 by omega), qBinom_gt (show M < r by omega),
-      mul_zero, add_zero]
-
-private lemma qBinom_self : ∀ M : ℕ, qBinom M M = 1
-  | 0 => rfl
-  | M + 1 => by
-    simp only [qBinom, qBinom_gt (show M < M + 1 by omega), Nat.sub_self, pow_zero, one_mul,
-      zero_add, qBinom_self M]
-
-private lemma qBinom_succ_right (M r : ℕ) :
-    qBinom (M + 1) (r + 1) = qBinom M (r + 1) + Polynomial.X ^ (M - r) * qBinom M r := rfl
-
-/-- Symmetric `q`-Pascal recurrence: `qBinom (M+1) (r+1) = X^(r+1) * qBinom M (r+1) + qBinom M r`. -/
-private lemma qBinom_succ_left : ∀ (M r : ℕ),
-    qBinom (M + 1) (r + 1) = Polynomial.X ^ (r + 1) * qBinom M (r + 1) + qBinom M r
-  | 0, 0 => by simp [qBinom]
-  | 0, r + 1 => by simp [qBinom]
-  | M + 1, 0 => by
-    have ih := qBinom_succ_left M 0
-    simp only [qBinom_succ_right, qBinom_zero, Nat.sub_zero, mul_one] at ih ⊢
-    conv_lhs => rw [ih]
-    ring
-  | M + 1, r + 1 => by
-    by_cases hle : r + 1 ≤ M
-    · have ih1 := qBinom_succ_left M (r + 1)
-      have ih2 := qBinom_succ_left M r
-      conv_lhs => rw [qBinom_succ_right (M + 1) (r + 1), ih1, ih2]
-      have hpow : (Polynomial.X : Polynomial ℤ) ^ (M + 1 - (r + 1)) * Polynomial.X ^ (r + 1) =
-          Polynomial.X ^ (M + 1 - (r + 1) + (r + 1)) := (pow_add _ _ _).symm
-      have hexp1 : M + 1 - (r + 1) + (r + 1) = M + 1 := by omega
-      have hexp2 : (r + 2) + (M - (r + 1)) = M + 1 := by omega
-      have hpow2 : (Polynomial.X : Polynomial ℤ) ^ (r + 2) * Polynomial.X ^ (M - (r + 1)) =
-          Polynomial.X ^ (M + 1) := by rw [← pow_add, hexp2]
-      calc Polynomial.X ^ (r + 2) * qBinom M (r + 2) + qBinom M (r + 1) +
-            Polynomial.X ^ (M + 1 - (r + 1)) * (Polynomial.X ^ (r + 1) * qBinom M (r + 1) + qBinom M r)
-          = Polynomial.X ^ (r + 2) * qBinom M (r + 2) +
-            (Polynomial.X ^ (M + 1 - (r + 1)) * Polynomial.X ^ (r + 1)) * qBinom M (r + 1) +
-            (qBinom M (r + 1) + Polynomial.X ^ (M + 1 - (r + 1)) * qBinom M r) := by ring
-        _ = Polynomial.X ^ (r + 2) * qBinom M (r + 2) +
-            Polynomial.X ^ (M + 1) * qBinom M (r + 1) +
-            qBinom (M + 1) (r + 1) := by
-              rw [hpow, hexp1, show M + 1 - (r + 1) = M - r by omega, ← qBinom_succ_right]
-        _ = Polynomial.X ^ (r + 2) * (qBinom M (r + 2) + Polynomial.X ^ (M - (r + 1)) * qBinom M (r + 1)) +
-            qBinom (M + 1) (r + 1) := by
-              rw [mul_add, ← mul_assoc, hpow2]
-        _ = Polynomial.X ^ (r + 2) * qBinom (M + 1) (r + 2) + qBinom (M + 1) (r + 1) := by
-              rw [← qBinom_succ_right]
-    · by_cases heq : r = M
-      · subst heq
-        rw [qBinom_self (r + 2), qBinom_gt (show r + 1 < r + 2 by omega), qBinom_self (r + 1)]
-        simp
-      · have hlt : M + 1 < r + 1 := by omega
-        rw [qBinom_gt (by omega), qBinom_gt (by omega), qBinom_gt hlt]
-        simp
-
-/-- Finite `q`-Pochhammer symbol `∏_{j=1}^m (1 - x^j)`. -/
-private def qPoch {R : Type*} [CommRing R] (m : ℕ) (x : R) : R :=
-  ∏ j ∈ Finset.range m, (1 - x ^ (j + 1))
-
-private lemma qPoch_zero {R : Type*} [CommRing R] (x : R) : qPoch 0 x = 1 := rfl
-
-private lemma qPoch_succ {R : Type*} [CommRing R] (m : ℕ) (x : R) :
-    qPoch (m + 1) x = qPoch m x * (1 - x ^ (m + 1)) :=
-  Finset.prod_range_succ _ m
-
-/-- Diamond-free evaluation of an integer polynomial at `x` in any `CommRing R`. -/
-private noncomputable def evalZ {R : Type*} [CommRing R] (x : R) (p : Polynomial ℤ) : R :=
-  Polynomial.eval₂ (Int.castRingHom R) x p
-
-private lemma evalZ_zero {R : Type*} [CommRing R] (x : R) : evalZ x 0 = 0 := by
-  simp [evalZ]
-
-private lemma evalZ_one {R : Type*} [CommRing R] (x : R) : evalZ x 1 = 1 := by
-  simp [evalZ]
-
-private lemma evalZ_X {R : Type*} [CommRing R] (x : R) : evalZ x Polynomial.X = x := by
-  simp [evalZ]
-
-private lemma evalZ_add {R : Type*} [CommRing R] (x : R) (p q : Polynomial ℤ) :
-    evalZ x (p + q) = evalZ x p + evalZ x q := by
-  simp [evalZ, Polynomial.eval₂_add]
-
-private lemma evalZ_mul {R : Type*} [CommRing R] (x : R) (p q : Polynomial ℤ) :
-    evalZ x (p * q) = evalZ x p * evalZ x q := by
-  simp [evalZ, Polynomial.eval₂_mul]
-
-private lemma evalZ_pow {R : Type*} [CommRing R] (x : R) (p : Polynomial ℤ) (n : ℕ) :
-    evalZ x (p ^ n) = (evalZ x p) ^ n := by
-  simp [evalZ, Polynomial.eval₂_pow]
-
-/-- `qPoch r x * qPoch (M - r) x * evalZ x (qBinom M r) = qPoch M x` for `r ≤ M`. -/
-private lemma qPoch_mul_qBinom {R : Type*} [CommRing R] : ∀ (M r : ℕ) (_ : r ≤ M) (x : R),
-    qPoch r x * qPoch (M - r) x * evalZ x (qBinom M r) = qPoch M x
-  | M, 0, _, x => by simp [qPoch_zero, qBinom_zero, evalZ_one]
-  | 0, r + 1, h, _ => by omega
-  | M + 1, r + 1, h, x => by
-    by_cases hlt : r + 1 ≤ M
-    · have ih1 := qPoch_mul_qBinom M (r + 1) hlt x
-      have ih2 := qPoch_mul_qBinom M r (by omega) x
-      have hsub : M + 1 - (r + 1) = M - r := by omega
-      have hsub' : M - r = (M - (r + 1)) + 1 := by omega
-      have h1 : qPoch (M - r) x = qPoch (M - (r + 1)) x * (1 - x ^ (M - r)) := by
-        conv_lhs => rw [hsub', qPoch_succ]
-        rw [← hsub']
-      have h2 : qPoch (r + 1) x = qPoch r x * (1 - x ^ (r + 1)) := qPoch_succ r x
-      rw [hsub, qBinom_succ_right, evalZ_add, evalZ_mul, evalZ_pow, evalZ_X]
-      calc qPoch (r + 1) x * qPoch (M - r) x *
-            (evalZ x (qBinom M (r + 1)) + x ^ (M - r) * evalZ x (qBinom M r))
-          = qPoch (r + 1) x * qPoch (M - r) x * evalZ x (qBinom M (r + 1)) +
-            qPoch (r + 1) x * qPoch (M - r) x * (x ^ (M - r) * evalZ x (qBinom M r)) := by ring
-        _ = (qPoch (r + 1) x * qPoch (M - (r + 1)) x * evalZ x (qBinom M (r + 1))) *
-              (1 - x ^ (M - r)) +
-            (qPoch r x * qPoch (M - r) x * evalZ x (qBinom M r)) *
-              (x ^ (M - r) * (1 - x ^ (r + 1))) := by
-                conv_lhs =>
-                  arg 1
-                  rw [h1]
-                conv_lhs =>
-                  arg 2
-                  rw [h2]
-                ring
-        _ = qPoch M x * (1 - x ^ (M - r)) + qPoch M x * (x ^ (M - r) * (1 - x ^ (r + 1))) := by
-              rw [ih1, ih2]
-        _ = qPoch M x * (1 - x ^ (M - r) * x ^ (r + 1)) := by ring
-        _ = qPoch M x * (1 - x ^ (M + 1)) := by
-              rw [← pow_add, show M - r + (r + 1) = M + 1 by omega]
-        _ = qPoch (M + 1) x := (qPoch_succ M x).symm
-    · have heq : r + 1 = M + 1 := by omega
-      rw [heq, Nat.sub_self, qPoch_zero, qBinom_self, evalZ_one]; ring
-
-/-- Nonnegative triangular exponent `k(k-1)/2` for any integer `k : ℤ`. -/
-private def triZ (k : ℤ) : ℕ :=
-  (k * (k - 1) / 2).toNat
-
-private lemma triZ_cast (k : ℤ) : (triZ k : ℤ) = k * (k - 1) / 2 := by
-  unfold triZ
-  have hnn : 0 ≤ k * (k - 1) := by
-    by_cases hk : 0 ≤ k
-    · by_cases hk0 : k = 0
-      · simp [hk0]
-      · exact mul_nonneg hk (by omega)
-    · exact mul_nonneg_of_nonpos_of_nonpos (by omega) (by omega)
-  exact Int.toNat_of_nonneg (Int.ediv_nonneg hnn (by norm_num))
-
-private lemma triZ_succ_int (k : ℤ) : (triZ (k + 1) : ℤ) = (triZ k : ℤ) + k := by
-  rw [triZ_cast, triZ_cast]
-  have heq : (k + 1) * (k + 1 - 1) = k * (k - 1) + 2 * k := by ring
-  rw [heq, Int.add_mul_ediv_left _ _ (by norm_num)]
-
-/-- Sign `(-1 : R) ^ k` for `k : ℤ` via parity. -/
-private def sgnZ {R : Type*} [CommRing R] (k : ℤ) : R :=
-  if k % 2 = 0 then 1 else -1
-
-private lemma sgnZ_zero {R : Type*} [CommRing R] : sgnZ (0 : ℤ) = (1 : R) := by simp [sgnZ]
-
-private lemma sgnZ_add_one {R : Type*} [CommRing R] (k : ℤ) :
-    sgnZ (k + 1) = -(sgnZ k : R) := by
-  unfold sgnZ
-  have h : (k + 1) % 2 = 0 ↔ k % 2 ≠ 0 := by omega
-  split_ifs with h1 h2 <;> simp_all
-
-private lemma sgnZ_sub_one {R : Type*} [CommRing R] (k : ℤ) :
-    sgnZ (k - 1) = -(sgnZ k : R) := by
-  have h := sgnZ_add_one (R := R) (k - 1)
-  rw [sub_add_cancel] at h
-  rw [h, neg_neg]
-
-/-- **Cauchy's Denominator-Free Finite Jacobi Triple Product** in any commutative ring `R`:
-`∏_{m=0}^{a-1} (1 - x^m z) * ∏_{m=0}^{b-1} (z - x^{m+1}) =
- ∑_{j=0}^{a+b} (-1)^(j-b) * qBinom(a+b, j)(x) * x^tri(j-b) * z^j`. -/
-private theorem finite_jtp {R : Type*} [CommRing R] (x z : R) : ∀ (a b : ℕ),
-    (∏ m ∈ Finset.range a, (1 - x ^ m * z)) * (∏ m ∈ Finset.range b, (z - x ^ (m + 1))) =
-      ∑ j ∈ Finset.range (a + b + 1),
-        sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-          x ^ triZ ((j : ℤ) - (b : ℤ)) * z ^ j
-  | 0, 0 => by simp [sgnZ_zero, qBinom_zero, evalZ_one, triZ]
-  | a + 1, b => by
-    have ih := finite_jtp x z a b
-    rw [Finset.prod_range_succ, mul_assoc, mul_comm (1 - x ^ a * z), ← mul_assoc, ih]
-    -- Expand `(∑_{j=0}^{a+b} T j) * (1 - x^a * z)`
-    let T : ℕ → R := fun j =>
-      sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-        x ^ triZ ((j : ℤ) - (b : ℤ)) * z ^ j
-    have hsplit : (∑ j ∈ Finset.range (a + b + 1), T j) * (1 - x ^ a * z) =
-        (∑ j ∈ Finset.range (a + b + 1), T j) -
-        ∑ j ∈ Finset.range (a + b + 1), T j * (x ^ a * z) := by
-      rw [mul_sub, mul_one, Finset.sum_mul]
-    change (∑ j ∈ Finset.range (a + b + 1), T j) * (1 - x ^ a * z) = _
-    rw [hsplit]
-    have hS1 : ∑ j ∈ Finset.range (a + b + 1), T j =
-        ∑ j ∈ Finset.range (a + 1 + b + 1), T j := by
-      conv_rhs => rw [show a + 1 + b + 1 = (a + b + 1) + 1 by omega, Finset.sum_range_succ]
-      have h0 : T (a + b + 1) = 0 := by
-        simp [T, qBinom_gt (show a + b < a + b + 1 by omega), evalZ_zero]
-      rw [h0, add_zero]
-    have hS2 : ∑ j ∈ Finset.range (a + b + 1), T j * (x ^ a * z) =
-        ∑ j ∈ Finset.range (a + 1 + b + 1), if j = 0 then 0 else T (j - 1) * (x ^ a * z) := by
-      conv_rhs => rw [show a + 1 + b + 1 = (a + b + 1) + 1 by omega, Finset.sum_range_succ']
-      simp
-    rw [hS1, hS2, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Finset.mem_range] at hj
-    cases j with
-    | zero =>
-      simp only [↓reduceIte, sub_zero, T, qBinom_zero]
-    | succ j =>
-      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, T]
-      rw [show a + 1 + b = (a + b) + 1 by omega, qBinom_succ_right, evalZ_add, evalZ_mul, evalZ_pow,
-        evalZ_X]
-      have hsgn : sgnZ (((j : ℤ) : ℤ) - (b : ℤ)) = -(sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) : R) := by
-        have := sgnZ_sub_one (R := R) (((j + 1 : ℕ) : ℤ) - (b : ℤ))
-        have heq : ((j + 1 : ℕ) : ℤ) - (b : ℤ) - 1 = (j : ℤ) - (b : ℤ) := by push_cast; ring
-        rwa [heq] at this
-      have hjb : j ≤ a + b := by omega
-      have hexp : triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) + (a + b - j) =
-          triZ ((j : ℤ) - (b : ℤ)) + a := by
-        have h1 := triZ_succ_int ((j : ℤ) - (b : ℤ))
-        have heq : ((j + 1 : ℕ) : ℤ) - (b : ℤ) = (j : ℤ) - (b : ℤ) + 1 := by push_cast; ring
-        rw [heq]
-        zify [hjb]
-        linarith
-      have hpow : x ^ (a + b - j) * x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) =
-          x ^ triZ ((j : ℤ) - (b : ℤ)) * x ^ a := by
-        rw [← pow_add, ← pow_add, add_comm (a + b - j), hexp]
-      rw [hsgn, pow_succ z j]
-      calc sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) (j + 1)) *
-              x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * (z ^ j * z) -
-            -sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-              x ^ triZ ((j : ℤ) - (b : ℤ)) * z ^ j * (x ^ a * z)
-          = sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) (j + 1)) *
-              x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * (z ^ j * z) +
-            sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-              (x ^ triZ ((j : ℤ) - (b : ℤ)) * x ^ a) * (z ^ j * z) := by ring
-        _ = sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) *
-              (evalZ x (qBinom (a + b) (j + 1)) +
-                x ^ (a + b - j) * evalZ x (qBinom (a + b) j)) *
-              x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * (z ^ j * z) := by
-                rw [← hpow]; ring
-  | a, b + 1 => by
-    have ih := finite_jtp x z a b
-    rw [Finset.prod_range_succ, ← mul_assoc, ih]
-    let T : ℕ → R := fun j =>
-      sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-        x ^ triZ ((j : ℤ) - (b : ℤ)) * z ^ j
-    change (∑ j ∈ Finset.range (a + b + 1), T j) * (z - x ^ (b + 1)) = _
-    have hsplit : (∑ j ∈ Finset.range (a + b + 1), T j) * (z - x ^ (b + 1)) =
-        (∑ j ∈ Finset.range (a + b + 1), T j * z) -
-        ∑ j ∈ Finset.range (a + b + 1), T j * x ^ (b + 1) := by
-      rw [mul_sub, Finset.sum_mul, Finset.sum_mul]
-    rw [hsplit]
-    have hS1 : ∑ j ∈ Finset.range (a + b + 1), T j * z =
-        ∑ j ∈ Finset.range (a + (b + 1) + 1), if j = 0 then 0 else T (j - 1) * z := by
-      conv_rhs => rw [show a + (b + 1) + 1 = (a + b + 1) + 1 by omega, Finset.sum_range_succ']
-      simp
-    have hS2 : ∑ j ∈ Finset.range (a + b + 1), T j * x ^ (b + 1) =
-        ∑ j ∈ Finset.range (a + (b + 1) + 1), T j * x ^ (b + 1) := by
-      conv_rhs => rw [show a + (b + 1) + 1 = (a + b + 1) + 1 by omega, Finset.sum_range_succ]
-      have h0 : T (a + b + 1) = 0 := by
-        simp [T, qBinom_gt (show a + b < a + b + 1 by omega), evalZ_zero]
-      rw [h0, zero_mul, add_zero]
-    rw [hS1, hS2, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Finset.mem_range] at hj
-    cases j with
-    | zero =>
-      simp only [↓reduceIte, zero_sub, T, qBinom_zero, evalZ_one, pow_zero, mul_one, Nat.cast_zero]
-      have hsgn : sgnZ (-((b + 1 : ℕ) : ℤ)) = -(sgnZ (-(b : ℤ)) : R) := by
-        have := sgnZ_sub_one (R := R) (-(b : ℤ))
-        have heq : -(b : ℤ) - 1 = -((b + 1 : ℕ) : ℤ) := by push_cast; ring
-        rwa [heq] at this
-      have hexp : triZ (-((b + 1 : ℕ) : ℤ)) = triZ (-(b : ℤ)) + (b + 1) := by
-        have h1 := triZ_succ_int (-((b + 1 : ℕ) : ℤ))
-        have heq : -((b + 1 : ℕ) : ℤ) + 1 = -(b : ℤ) := by push_cast; ring
-        rw [heq] at h1
-        have hcast : ((triZ (-((b + 1 : ℕ) : ℤ)) : ℤ)) = (triZ (-(b : ℤ)) : ℤ) + ((b + 1 : ℕ) : ℤ) := by
-          linarith
-        exact_mod_cast hcast
-      rw [hsgn, hexp, pow_add]; ring
-    | succ j =>
-      simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, T]
-      rw [show a + (b + 1) = (a + b) + 1 by omega, qBinom_succ_left, evalZ_add, evalZ_mul, evalZ_pow,
-        evalZ_X]
-      have heq1 : ((j + 1 : ℕ) : ℤ) - ((b + 1 : ℕ) : ℤ) = (j : ℤ) - (b : ℤ) := by push_cast; ring
-      have hsgn2 : sgnZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) = -(sgnZ ((j : ℤ) - (b : ℤ)) : R) := by
-        have := sgnZ_add_one (R := R) ((j : ℤ) - (b : ℤ))
-        have heq : (j : ℤ) - (b : ℤ) + 1 = ((j + 1 : ℕ) : ℤ) - (b : ℤ) := by push_cast; ring
-        rwa [heq] at this
-      have hexp2 : triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) + (b + 1) =
-          triZ ((j : ℤ) - (b : ℤ)) + (j + 1) := by
-        have h1 := triZ_succ_int ((j : ℤ) - (b : ℤ))
-        have heq : (j : ℤ) - (b : ℤ) + 1 = ((j + 1 : ℕ) : ℤ) - (b : ℤ) := by push_cast; ring
-        rw [heq] at h1
-        omega
-      have hpow2 : x ^ (j + 1) * x ^ triZ ((j : ℤ) - (b : ℤ)) =
-          x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * x ^ (b + 1) := by
-        rw [← pow_add, ← pow_add, add_comm (j + 1), hexp2]
-      rw [heq1, hsgn2, pow_succ z j]
-      calc sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-              x ^ triZ ((j : ℤ) - (b : ℤ)) * z ^ j * z -
-            -sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) (j + 1)) *
-              x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * (z ^ j * z) * x ^ (b + 1)
-          = sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) j) *
-              x ^ triZ ((j : ℤ) - (b : ℤ)) * (z ^ j * z) +
-            sgnZ ((j : ℤ) - (b : ℤ)) * evalZ x (qBinom (a + b) (j + 1)) *
-              (x ^ triZ (((j + 1 : ℕ) : ℤ) - (b : ℤ)) * x ^ (b + 1)) * (z ^ j * z) := by ring
-        _ = sgnZ ((j : ℤ) - (b : ℤ)) *
-              (x ^ (j + 1) * evalZ x (qBinom (a + b) (j + 1)) +
-                evalZ x (qBinom (a + b) j)) *
-              x ^ triZ ((j : ℤ) - (b : ℤ)) * (z ^ j * z) := by
-                rw [← hpow2]; ring
-
-/-! ### Part 2: Power Series Factorization of the A195825 Recurrence Denominator -/
-
-/-- Exact exponent `e(r, k) = (k + 2) * r(r - 1) / 2 + r` for `r : ℤ`. -/
-private def gpExp (k : ℕ) (r : ℤ) : ℕ :=
-  (k + 2) * triZ r + r.toNat - (-r).toNat
-
-private lemma gpExp_pos (k : ℕ) (s : ℕ) (hs : 1 ≤ s) :
-    gpExp k (s : ℤ) = genPolygonal (2 * s - 1) k := by
-  unfold gpExp genPolygonal triZ
-  have hodd : (2 * s - 1) % 2 = 1 := by omega
-  have hr : (2 * s - 1 + 1) / 2 = s := by omega
-  simp only [hodd, ↓reduceIte, hr]
-  have h1 : (-(s : ℤ)).toNat = 0 := by omega
-  have h2 : ((s : ℤ)).toNat = s := by omega
-  have h3 : ((s : ℤ) * ((s : ℤ) - 1) / 2).toNat = s * (s - 1) / 2 := by
-    have hnn : 0 ≤ (s : ℤ) * ((s : ℤ) - 1) := mul_nonneg (by omega) (by omega)
-    zify [hs]
-    rw [Int.toNat_of_nonneg (Int.ediv_nonneg hnn (by norm_num))]
-  rw [h1, h2, h3, Nat.sub_zero]
-  have heven : 2 ∣ s * (s - 1) := (Nat.even_mul_pred_self s).two_dvd
-  have hmul : (k + 2) * (s * (s - 1) / 2) = ((k + 2) * (s * (s - 1))) / 2 :=
-    (Nat.mul_div_assoc (k + 2) heven).symm
-  rw [hmul]
-  have heq : (k + 2) * (s * (s - 1)) + 2 * s = s * ((k + 2) * s - k) := by
-    have hle : k ≤ (k + 2) * s := by nlinarith
-    zify [hs, hle]; ring
-  omega
-
-private lemma gpExp_neg (k : ℕ) (s : ℕ) (hs : 1 ≤ s) :
-    gpExp k (-(s : ℤ)) = genPolygonal (2 * s) k := by
-  unfold gpExp genPolygonal triZ
-  have hev : (2 * s) % 2 = 0 := by omega
-  have hr : (2 * s + 1) / 2 = s := by omega
-  simp only [hev, show ¬ (0 = 1) by omega, ↓reduceIte, hr]
-  have h1 : (-(s : ℤ)).toNat = 0 := by omega
-  have h2 : (-(-(s : ℤ))).toNat = s := by omega
-  have h3 : ((-(s : ℤ)) * (-(s : ℤ) - 1) / 2).toNat = s * (s + 1) / 2 := by
-    have heq : (-(s : ℤ)) * (-(s : ℤ) - 1) = (s : ℤ) * ((s : ℤ) + 1) := by ring
-    rw [heq]
-    have hnn : 0 ≤ (s : ℤ) * ((s : ℤ) + 1) := by positivity
-    zify
-    rw [Int.toNat_of_nonneg (Int.ediv_nonneg hnn (by norm_num))]
-  rw [h1, h2, h3, add_zero]
-  have heven : 2 ∣ s * (s + 1) := (Nat.even_mul_succ_self s).two_dvd
-  have hmul : (k + 2) * (s * (s + 1) / 2) = ((k + 2) * (s * (s + 1))) / 2 :=
-    (Nat.mul_div_assoc (k + 2) heven).symm
-  rw [hmul]
-  have hle2 : 2 * s ≤ (k + 2) * (s * (s + 1)) := by
-    have hss : s ≤ s * (s + 1) := Nat.le_mul_of_pos_right s (by omega)
-    nlinarith
-  have heq : (k + 2) * (s * (s + 1)) - 2 * s = s * ((k + 2) * s + k) := by
-    zify [hle2]; ring
-  omega
-
-private lemma gpExp_zero (k : ℕ) : gpExp k 0 = 0 := by simp [gpExp, triZ]
-
-private lemma gpExp_ge_abs (k : ℕ) (hk : 1 ≤ k) (r : ℤ) : r.natAbs ≤ gpExp k r := by
-  rcases Int.eq_nat_or_neg r with ⟨s, rfl | rfl⟩
-  · cases s with
-    | zero => simp [gpExp_zero]
-    | succ s =>
-      rw [gpExp_pos k (s + 1) (by omega), genPolygonal]
-      have hodd : (2 * (s + 1) - 1) % 2 = 1 := by omega
-      have hr : (2 * (s + 1) - 1 + 1) / 2 = s + 1 := by omega
-      simp only [hodd, ↓reduceIte, hr, Int.natAbs_natCast]
-      have h1 : 2 ≤ (k + 2) * (s + 1) - k := by
-        have : k + 2 ≤ (k + 2) * (s + 1) := Nat.le_mul_of_pos_right _ (by omega)
-        omega
-      have h2 : 2 * (s + 1) ≤ (s + 1) * ((k + 2) * (s + 1) - k) := by
-        simpa [mul_comm] using Nat.mul_le_mul_left (s + 1) h1
-      omega
-  · cases s with
-    | zero => simp [gpExp_zero]
-    | succ s =>
-      rw [gpExp_neg k (s + 1) (by omega), genPolygonal]
-      have hev : (2 * (s + 1)) % 2 = 0 := by omega
-      have hr : (2 * (s + 1) + 1) / 2 = s + 1 := by omega
-      simp only [hev, show ¬ (0 = 1) by omega, ↓reduceIte, hr, Int.natAbs_neg, Int.natAbs_natCast]
-      have h1 : 2 ≤ (k + 2) * (s + 1) + k := by nlinarith
-      have h2 : 2 * (s + 1) ≤ (s + 1) * ((k + 2) * (s + 1) + k) := by
-        simpa [mul_comm] using Nat.mul_le_mul_left (s + 1) h1
-      omega
-
-private lemma genPolygonal_strictMono (k : ℕ) (hk : 1 ≤ k) :
-    ∀ {j₁ j₂ : ℕ}, 1 ≤ j₁ → j₁ < j₂ → genPolygonal j₁ k < genPolygonal j₂ k := by
-  have hstep : ∀ j : ℕ, 1 ≤ j → genPolygonal j k < genPolygonal (j + 1) k := by
-    intro j hj
-    unfold genPolygonal
-    rcases Nat.even_or_odd j with ⟨s, hs⟩ | ⟨s, hs⟩
-    · have hs1 : 1 ≤ s := by omega
-      have h1 : j % 2 = 0 := by omega
-      have h2 : (j + 1) % 2 = 1 := by omega
-      have hr1 : (j + 1) / 2 = s := by omega
-      have hr2 : (j + 1 + 1) / 2 = s + 1 := by omega
-      simp only [h1, h2, hr1, hr2, show ¬ (0 = 1) by omega, ↓reduceIte]
-      have hcmp : s * ((k + 2) * s + k) + 2 ≤ (s + 1) * ((k + 2) * (s + 1) - k) := by
-        have hle : k ≤ (k + 2) * (s + 1) := by nlinarith
-        zify [hle]; nlinarith
-      omega
-    · have h1 : j % 2 = 1 := by omega
-      have h2 : (j + 1) % 2 = 0 := by omega
-      have hr1 : (j + 1) / 2 = s + 1 := by omega
-      have hr2 : (j + 1 + 1) / 2 = s + 1 := by omega
-      simp only [h1, h2, hr1, hr2, show ¬ (0 = 1) by omega, ↓reduceIte]
-      have hcmp : (s + 1) * ((k + 2) * (s + 1) - k) + 2 ≤ (s + 1) * ((k + 2) * (s + 1) + k) := by
-        have hle : k ≤ (k + 2) * (s + 1) := by nlinarith
-        zify [hle]; nlinarith
-      omega
-  intro j₁ j₂ hj₁ hlt
-  induction hlt with
-  | refl => exact hstep j₁ hj₁
-  | @step m h ih => exact ih.trans (hstep m (hj₁.trans (Nat.le_of_lt h)))
-
-private lemma genPolygonal_ge_self (k : ℕ) (hk : 1 ≤ k) : ∀ j : ℕ, 1 ≤ j → j ≤ genPolygonal j k := by
-  intro j hj
-  induction j with
-  | zero => omega
-  | succ j ih =>
-    cases j with
-    | zero =>
-      unfold genPolygonal; simp
-    | succ j =>
-      have h1 := ih (by omega)
-      have h2 := genPolygonal_strictMono k hk (by omega) (show j + 1 < j + 1 + 1 by omega)
-      omega
-
-private lemma gpExp_injective (k : ℕ) (hk : 1 ≤ k) : Function.Injective (gpExp k) := by
-  intro r₁ r₂ heq
-  have hpos_ne : ∀ s : ℕ, 1 ≤ s → gpExp k (s : ℤ) ≠ 0 := fun s hs => by
-    have := gpExp_ge_abs k hk s; simp at this; omega
-  have hneg_ne : ∀ s : ℕ, 1 ≤ s → gpExp k (-(s : ℤ)) ≠ 0 := fun s hs => by
-    have := gpExp_ge_abs k hk (-s); simp at this; omega
-  rcases Int.eq_nat_or_neg r₁ with ⟨s₁, rfl | rfl⟩ <;>
-  rcases Int.eq_nat_or_neg r₂ with ⟨s₂, rfl | rfl⟩
-  · cases s₁ with
-    | zero =>
-      cases s₂ with
-      | zero => rfl
-      | succ s₂ => exact absurd heq.symm (by simpa [gpExp_zero] using hpos_ne (s₂ + 1) (by omega))
-    | succ s₁ =>
-      cases s₂ with
-      | zero => exact absurd heq (by simpa [gpExp_zero] using hpos_ne (s₁ + 1) (by omega))
-      | succ s₂ =>
-        rw [gpExp_pos k _ (by omega), gpExp_pos k _ (by omega)] at heq
-        by_contra hne
-        rcases lt_or_gt_of_ne (show 2 * (s₁ + 1) - 1 ≠ 2 * (s₂ + 1) - 1 by omega) with h | h
-        · exact (genPolygonal_strictMono k hk (by omega) h).ne heq
-        · exact (genPolygonal_strictMono k hk (by omega) h).ne heq.symm
-  · cases s₁ with
-    | zero =>
-      cases s₂ with
-      | zero => simp
-      | succ s₂ => exact absurd heq.symm (by simpa [gpExp_zero] using hneg_ne (s₂ + 1) (by omega))
-    | succ s₁ =>
-      cases s₂ with
-      | zero => exact absurd heq (by simpa [gpExp_zero] using hpos_ne (s₁ + 1) (by omega))
-      | succ s₂ =>
-        rw [gpExp_pos k _ (by omega), gpExp_neg k _ (by omega)] at heq
-        rcases lt_or_gt_of_ne (show 2 * (s₁ + 1) - 1 ≠ 2 * (s₂ + 1) by omega) with h | h
-        · exact absurd heq (genPolygonal_strictMono k hk (by omega) h).ne
-        · exact absurd heq.symm (genPolygonal_strictMono k hk (by omega) h).ne
-  · cases s₁ with
-    | zero =>
-      cases s₂ with
-      | zero => simp
-      | succ s₂ => exact absurd heq.symm (by simpa [gpExp_zero] using hpos_ne (s₂ + 1) (by omega))
-    | succ s₁ =>
-      cases s₂ with
-      | zero => exact absurd heq (by simpa [gpExp_zero] using hneg_ne (s₁ + 1) (by omega))
-      | succ s₂ =>
-        rw [gpExp_neg k _ (by omega), gpExp_pos k _ (by omega)] at heq
-        rcases lt_or_gt_of_ne (show 2 * (s₁ + 1) ≠ 2 * (s₂ + 1) - 1 by omega) with h | h
-        · exact absurd heq (genPolygonal_strictMono k hk (by omega) h).ne
-        · exact absurd heq.symm (genPolygonal_strictMono k hk (by omega) h).ne
-  · cases s₁ with
-    | zero =>
-      cases s₂ with
-      | zero => rfl
-      | succ s₂ => exact absurd heq.symm (by simpa [gpExp_zero] using hneg_ne (s₂ + 1) (by omega))
-    | succ s₁ =>
-      cases s₂ with
-      | zero => exact absurd heq (by simpa [gpExp_zero] using hneg_ne (s₁ + 1) (by omega))
-      | succ s₂ =>
-        rw [gpExp_neg k _ (by omega), gpExp_neg k _ (by omega)] at heq
-        by_contra hne
-        rcases lt_or_gt_of_ne (show 2 * (s₁ + 1) ≠ 2 * (s₂ + 1) by omega) with h | h
-        · exact (genPolygonal_strictMono k hk (by omega) h).ne heq
-        · exact (genPolygonal_strictMono k hk (by omega) h).ne heq.symm
-
-/-- Recurrence denominator power series `D_k(X) = 1 - ∑_{j ≥ 1} signSeq(j-1) X^{genPolygonal j k}`. -/
-private noncomputable def denomSeries (k : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n =>
-    if n = 0 then 1
-    else - ∑ j ∈ Finset.Icc 1 n, if genPolygonal j k = n then signSeq (j - 1) else 0
-
-/-- Generating series `F_k(X) = ∑_{n ≥ 0} T(n, k) X^n`. -/
-private noncomputable def TSeries (k : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => T n k
-
-private lemma TSeries_mul_denomSeries (k : ℕ) (hk : 1 ≤ k) :
-    TSeries k * denomSeries k = 1 := by
-  ext n
-  rw [PowerSeries.coeff_mul, PowerSeries.coeff_one]
-  cases n with
-  | zero =>
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => (TSeries k).coeff a * (denomSeries k).coeff b) 0]
-    simp only [Finset.range_one, Finset.sum_singleton, Nat.sub_zero, ↓reduceIte, TSeries, denomSeries,
-      PowerSeries.coeff_mk, mul_one]
-    unfold T
-    simp
-  | succ n =>
-    simp only [Nat.succ_ne_zero, ↓reduceIte]
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => (TSeries k).coeff a * (denomSeries k).coeff b) (n + 1)]
-    rw [Finset.sum_range_succ]
-    simp only [Nat.sub_self, TSeries, denomSeries, PowerSeries.coeff_mk, ↓reduceIte, mul_one]
-    have hT : T (n + 1) k =
-        ∑ j ∈ Finset.Icc 1 (n + 1),
-          if genPolygonal j k ≤ n + 1 ∧ 1 ≤ genPolygonal j k then
-            signSeq (j - 1) * T (n + 1 - genPolygonal j k) k
-          else 0 := by
-      conv_lhs => unfold T
-      simp only [Nat.succ_ne_zero, ↓reduceIte, dite_eq_ite]
-      exact Finset.sum_attach (Finset.Icc 1 (n + 1)) (fun j =>
-        if genPolygonal j k ≤ n + 1 ∧ 1 ≤ genPolygonal j k then
-          signSeq (j - 1) * T (n + 1 - genPolygonal j k) k
-        else 0)
-    have hsum_neg : ∑ a ∈ Finset.range (n + 1),
-        T a k * (if n + 1 - a = 0 then 1
-          else - ∑ j ∈ Finset.Icc 1 (n + 1 - a), if genPolygonal j k = n + 1 - a then signSeq (j - 1) else 0) =
-        - ∑ j ∈ Finset.Icc 1 (n + 1),
-          if genPolygonal j k ≤ n + 1 ∧ 1 ≤ genPolygonal j k then
-            signSeq (j - 1) * T (n + 1 - genPolygonal j k) k
-          else 0 := by
-      have h1 : ∑ a ∈ Finset.range (n + 1),
-          T a k * (if n + 1 - a = 0 then 1
-            else - ∑ j ∈ Finset.Icc 1 (n + 1 - a), if genPolygonal j k = n + 1 - a then signSeq (j - 1) else 0) =
-          - ∑ a ∈ Finset.range (n + 1), ∑ j ∈ Finset.Icc 1 (n + 1),
-            if genPolygonal j k = n + 1 - a then signSeq (j - 1) * T a k else 0 := by
-        rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun a ha => ?_
-        rw [Finset.mem_range] at ha
-        rw [if_neg (by omega), mul_neg, Finset.mul_sum]
-        congr 1
-        refine (Finset.sum_subset (Finset.Icc_subset_Icc_right (Nat.sub_le (n + 1) a)) ?_).trans ?_
-        · intro j hj hnot
-          rw [Finset.mem_Icc] at hj hnot
-          have hge := genPolygonal_ge_self k hk j hj.1
-          rw [if_neg (by omega), mul_zero]
-        · refine Finset.sum_congr rfl fun j _ => ?_
-          split_ifs <;> ring
-      rw [h1, Finset.sum_comm]
-      congr 1
-      refine Finset.sum_congr rfl fun j hj => ?_
-      rw [Finset.mem_Icc] at hj
-      have hg_pos : 1 ≤ genPolygonal j k := (genPolygonal_ge_self k hk j hj.1).trans' hj.1
-      by_cases hle : genPolygonal j k ≤ n + 1
-      · rw [if_pos ⟨hle, hg_pos⟩]
-        rw [Finset.sum_eq_single (n + 1 - genPolygonal j k)]
-        · rw [if_pos (by omega)]
-        · intro a _ hne
-          rw [if_neg (by omega)]
-        · intro hnot
-          exfalso; apply hnot
-          rw [Finset.mem_range]; omega
-      · rw [if_neg (fun h => hle h.1)]
-        refine Finset.sum_eq_zero fun a ha => ?_
-        rw [Finset.mem_range] at ha
-        rw [if_neg (by omega)]
-    rw [hsum_neg, hT]
-    ring
-
-/-- Truncated finite product `(1 - X) * ∏_{m=1}^d (1 - X^(m(k+2)-1))(1 - X^(m(k+2)))(1 - X^(m(k+2)+1))`. -/
-private noncomputable def truncProd (k d : ℕ) : PowerSeries ℤ :=
-  (1 - X) * ∏ m ∈ Finset.range d,
-    ((1 - X ^ ((m + 1) * (k + 2) - 1)) * (1 - X ^ ((m + 1) * (k + 2))) * (1 - X ^ ((m + 1) * (k + 2) + 1)))
-
-/-- Key congruence: `coeff n (denomSeries k) = coeff n (truncProd k d)` for all `n ≤ d`. -/
-private lemma coeff_denomSeries_eq_truncProd (k d : ℕ) (hk : 1 ≤ k) :
-    ∀ n ≤ d, (denomSeries k).coeff n = (truncProd k d).coeff n := by
-  -- Use `finite_jtp` in `PowerSeries ℤ` with `x = X ^ (k + 2)`, `z = X`, `a = b = N` where `N = 2 * d + 2`.
-  let N : ℕ := 2 * d + 2
-  let x : PowerSeries ℤ := X ^ (k + 2)
-  -- Helper: multiplying by `1 - X^e` with `e > d` preserves all coefficients `≤ d`
-  have hmul_high : ∀ (f : PowerSeries ℤ) (e : ℕ), d < e →
-      ∀ n ≤ d, (f * (1 - X ^ e)).coeff n = f.coeff n := by
-    intro f e he n hn
-    rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_mul_X_pow']
-    rw [if_neg (by omega), sub_zero]
-  have hprod_high : ∀ (f : PowerSeries ℤ) (M : ℕ) (e : ℕ → ℕ),
-      (∀ m ∈ Finset.range M, d < e m) →
-      ∀ n ≤ d, (f * ∏ m ∈ Finset.range M, (1 - X ^ (e m))).coeff n = f.coeff n := by
-    intro f M e he
-    induction M with
-    | zero => intro n _; simp
-    | succ M ih =>
-      intro n hn
-      rw [Finset.prod_range_succ, ← mul_assoc]
-      rw [hmul_high _ _ (he M (Finset.mem_range.mpr (Nat.lt_succ_self M))) n hn]
-      exact ih (fun m hm => he m (Finset.mem_range.mpr (Nat.lt_succ_of_lt (Finset.mem_range.mp hm)))) n hn
-  -- Congruence of `qPoch M x` with `qPoch d x` modulo `X^(d+1)` for `M ≥ d`
-  have hqPoch_eq : ∀ (M : ℕ), d ≤ M → ∀ (f : PowerSeries ℤ) (n : ℕ), n ≤ d →
-      (f * qPoch M x).coeff n = (f * qPoch d x).coeff n := by
-    intro M hM f n hn
-    obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le hM
-    have hsplit : qPoch (d + t) x = qPoch d x * ∏ m ∈ Finset.range t, (1 - X ^ ((d + m + 1) * (k + 2))) := by
-      unfold qPoch
-      rw [Finset.prod_range_add]
-      congr 1
-      refine Finset.prod_congr rfl fun m _ => ?_
-      simp only [x, ← pow_mul, mul_comm (k + 2)]
-    rw [hsplit, ← mul_assoc]
-    exact hprod_high (f * qPoch d x) t (fun m => (d + m + 1) * (k + 2))
-      (fun m _ => by nlinarith) n hn
-  -- `qPoch d x` is a unit in `PowerSeries ℤ` since its constant coeff is 1!
-  have hqPoch_const : PowerSeries.constantCoeff (qPoch d x) = 1 := by
-    unfold qPoch
-    rw [map_prod]
-    refine Finset.prod_eq_one fun j _ => ?_
-    rw [map_sub, map_one, show x ^ (j + 1) = (X : PowerSeries ℤ) ^ ((k + 2) * (j + 1)) by
-      simp only [x, ← pow_mul], map_pow, PowerSeries.constantCoeff_X, zero_pow (by positivity), sub_zero]
-  -- Modulo `X^(d+1)`, `qPoch d x * evalZ x (qBinom (2*N) j) ≡ 1` whenever `|j - N| ≤ d`
-  have hqBinom_inv : ∀ j : ℕ, j ≤ 2 * N → ((j : ℤ) - (N : ℤ)).natAbs ≤ d →
-      ∀ n ≤ d, (qPoch d x * evalZ x (qBinom (2 * N) j)).coeff n = (1 : PowerSeries ℤ).coeff n := by
-    intro j hj hdist
-    have hle1 : d ≤ j := by omega
-    have hle2 : d ≤ 2 * N - j := by omega
-    have hle3 : d ≤ 2 * N := by omega
-    have hraw := qPoch_mul_qBinom (2 * N) j hj x
-    -- Prove by strong induction on `n ≤ d` using `hqPoch_const = 1`!
-    intro n hn
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      have hL : (qPoch d x * (qPoch d x * evalZ x (qBinom (2 * N) j))).coeff n =
-          (qPoch d x).coeff n := by
-        have h1 : (qPoch d x * (qPoch d x * evalZ x (qBinom (2 * N) j))).coeff n =
-            (qPoch j x * qPoch (2 * N - j) x * evalZ x (qBinom (2 * N) j)).coeff n := by
-          have ha : (evalZ x (qBinom (2 * N) j) * qPoch j x * qPoch (2 * N - j) x).coeff n =
-              (evalZ x (qBinom (2 * N) j) * qPoch j x * qPoch d x).coeff n :=
-            hqPoch_eq (2 * N - j) hle2 _ n hn
-          have hb : (evalZ x (qBinom (2 * N) j) * qPoch d x * qPoch j x).coeff n =
-              (evalZ x (qBinom (2 * N) j) * qPoch d x * qPoch d x).coeff n :=
-            hqPoch_eq j hle1 _ n hn
-          have hc : qPoch d x * (qPoch d x * evalZ x (qBinom (2 * N) j)) =
-              evalZ x (qBinom (2 * N) j) * qPoch d x * qPoch d x := by ring
-          have hd : qPoch j x * qPoch (2 * N - j) x * evalZ x (qBinom (2 * N) j) =
-              evalZ x (qBinom (2 * N) j) * qPoch j x * qPoch (2 * N - j) x := by ring
-          have he : evalZ x (qBinom (2 * N) j) * qPoch j x * qPoch d x =
-              evalZ x (qBinom (2 * N) j) * qPoch d x * qPoch j x := by ring
-          rw [hc, ← hb, ← he, ← ha, ← hd]
-        exact h1.trans ((congrArg (PowerSeries.coeff n) hraw).trans (by
-          simpa using hqPoch_eq (2 * N) hle3 1 n hn))
-      -- Subtract `(qPoch d x * 1).coeff n` and isolate `n`-th term!
-      set g : PowerSeries ℤ := qPoch d x * evalZ x (qBinom (2 * N) j) - 1
-      have hzero : (qPoch d x * g).coeff n = 0 := by
-        simp only [g, mul_sub, mul_one, map_sub, hL, sub_self]
-      rw [PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => (qPoch d x).coeff a * g.coeff b)] at hzero
-      rw [Finset.sum_range_succ'] at hzero
-      have htail : ∑ m ∈ Finset.range n, (qPoch d x).coeff (m + 1) * g.coeff (n - (m + 1)) = 0 := by
-        refine Finset.sum_eq_zero fun m hm => ?_
-        rw [Finset.mem_range] at hm
-        have hlt : n - (m + 1) < n := by omega
-        have hg0 : g.coeff (n - (m + 1)) = 0 := by
-          simp only [g, map_sub, ih _ hlt (by omega), sub_self]
-        rw [hg0, mul_zero]
-      rw [htail, zero_add, Nat.sub_zero] at hzero
-      have hc0 : (qPoch d x).coeff 0 = 1 := by
-        simpa [PowerSeries.coeff_zero_eq_constantCoeff] using hqPoch_const
-      rw [hc0, one_mul] at hzero
-      simp only [g, map_sub, sub_eq_zero] at hzero
-      exact hzero
-  -- Now apply `finite_jtp x X N N`, multiply by `qPoch d x`, and read off `coeff (N + n)`!
-  have hjtp := finite_jtp x (X : PowerSeries ℤ) N N
-  have hmul_jtp : qPoch d x * ((∏ m ∈ Finset.range N, (1 - x ^ m * (X : PowerSeries ℤ))) *
-      (∏ m ∈ Finset.range N, ((X : PowerSeries ℤ) - x ^ (m + 1)))) =
-      qPoch d x * ∑ j ∈ Finset.range (N + N + 1),
-        sgnZ ((j : ℤ) - (N : ℤ)) * evalZ x (qBinom (N + N) j) *
-          x ^ triZ ((j : ℤ) - (N : ℤ)) * (X : PowerSeries ℤ) ^ j :=
-    congrArg (fun f => qPoch d x * f) hjtp
-  intro n hn
-  have hcoeff := congrArg (PowerSeries.coeff (N + n)) hmul_jtp
-  -- Factor `X^N` out of the LHS product `∏_{m < N} (X - x^(m+1))`
-  have hLHS_factor :
-      qPoch d x * ((∏ m ∈ Finset.range N, (1 - x ^ m * X)) * (∏ m ∈ Finset.range N, (X - x ^ (m + 1)))) =
-      X ^ N * (qPoch d x * ((∏ m ∈ Finset.range N, (1 - X ^ (m * (k + 2) + 1))) *
-        (∏ m ∈ Finset.range N, (1 - X ^ ((m + 1) * (k + 2) - 1))))) := by
-    have h1 : ∏ m ∈ Finset.range N, (1 - x ^ m * X) =
-        ∏ m ∈ Finset.range N, (1 - X ^ (m * (k + 2) + 1)) := by
-      refine Finset.prod_congr rfl fun m _ => ?_
-      rw [pow_succ]
-      simp only [x, ← pow_mul, mul_comm (k + 2)]
-    have h2 : ∏ m ∈ Finset.range N, (X - x ^ (m + 1)) =
-        X ^ N * ∏ m ∈ Finset.range N, (1 - X ^ ((m + 1) * (k + 2) - 1)) := by
-      rw [show (X : PowerSeries ℤ) ^ N = ∏ _m ∈ Finset.range N, (X : PowerSeries ℤ) by simp]
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun m _ => ?_
-      have heq : X * X ^ ((m + 1) * (k + 2) - 1) = x ^ (m + 1) := by
-        simp only [x, ← pow_mul, ← pow_succ']
-        congr 1; rw [mul_comm (k + 2) (m + 1)]
-        have : 1 ≤ (m + 1) * (k + 2) := by nlinarith
-        omega
-      rw [mul_sub, mul_one, heq]
-    rw [h1, h2]; ring
-  rw [hLHS_factor, PowerSeries.coeff_X_pow_mul'] at hcoeff
-  rw [if_pos (Nat.le_add_right N n), Nat.add_sub_cancel_left] at hcoeff
-  -- Simplify LHS coeff n to `(truncProd k d).coeff n`!
-  have hLHS_eq :
-      (qPoch d x * ((∏ m ∈ Finset.range N, (1 - (X : PowerSeries ℤ) ^ (m * (k + 2) + 1))) *
-        (∏ m ∈ Finset.range N, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) - 1))))).coeff n =
-      (truncProd k d).coeff n := by
-    have hsplit1 : ∏ m ∈ Finset.range N, (1 - (X : PowerSeries ℤ) ^ (m * (k + 2) + 1)) =
-        (1 - (X : PowerSeries ℤ)) * (∏ m ∈ Finset.range d, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) + 1))) *
-        (∏ m ∈ Finset.range (N - 1 - d), (1 - (X : PowerSeries ℤ) ^ ((d + m + 1) * (k + 2) + 1))) := by
-      have hN1 : N = (1 + d) + (N - 1 - d) := by omega
-      conv_lhs => rw [hN1, Finset.prod_range_add]
-      rw [show 1 + d = d + 1 by omega, Finset.prod_range_succ']
-      simp only [zero_mul, zero_add, pow_one]
-      have htail : ∏ m ∈ Finset.range (N - 1 - d), (1 - (X : PowerSeries ℤ) ^ ((d + 1 + m) * (k + 2) + 1)) =
-          ∏ m ∈ Finset.range (N - 1 - d), (1 - (X : PowerSeries ℤ) ^ ((d + m + 1) * (k + 2) + 1)) := by
-        refine Finset.prod_congr rfl fun m _ => ?_
-        rw [show d + 1 + m = d + m + 1 by omega]
-      rw [htail]; ring
-    have hsplit2 : ∏ m ∈ Finset.range N, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) - 1)) =
-        (∏ m ∈ Finset.range d, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) - 1))) *
-        (∏ m ∈ Finset.range (N - d), (1 - (X : PowerSeries ℤ) ^ ((d + m + 1) * (k + 2) - 1))) := by
-      have hNd : N = d + (N - d) := by omega
-      conv_lhs => rw [hNd, Finset.prod_range_add]
-    have htp : truncProd k d =
-        (1 - (X : PowerSeries ℤ)) * (qPoch d x * ((∏ m ∈ Finset.range d, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) + 1))) *
-          (∏ m ∈ Finset.range d, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) - 1))))) := by
-      unfold truncProd qPoch
-      rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib]
-      have hq : ∏ j ∈ Finset.range d, (1 - x ^ (j + 1)) =
-          ∏ m ∈ Finset.range d, (1 - X ^ ((m + 1) * (k + 2))) := by
-        refine Finset.prod_congr rfl fun m _ => by simp only [x, ← pow_mul, mul_comm (k + 2)]
-      rw [hq]; ring
-    rw [hsplit1, hsplit2]
-    have hrew : qPoch d x *
-        ((1 - X) * (∏ m ∈ Finset.range d, (1 - X ^ ((m + 1) * (k + 2) + 1))) *
-          (∏ m ∈ Finset.range (N - 1 - d), (1 - X ^ ((d + m + 1) * (k + 2) + 1))) *
-        ((∏ m ∈ Finset.range d, (1 - X ^ ((m + 1) * (k + 2) - 1))) *
-          (∏ m ∈ Finset.range (N - d), (1 - X ^ ((d + m + 1) * (k + 2) - 1))))) =
-        truncProd k d *
-          (∏ m ∈ Finset.range (N - 1 - d), (1 - X ^ ((d + m + 1) * (k + 2) + 1))) *
-          (∏ m ∈ Finset.range (N - d), (1 - X ^ ((d + m + 1) * (k + 2) - 1))) := by
-      rw [htp]; ring
-    rw [hrew]
-    rw [hprod_high _ (N - d) (fun m => (d + m + 1) * (k + 2) - 1)
-      (fun m _ => by
-        have h1 : d + 2 ≤ (d + m + 1) * (k + 2) := by nlinarith
-        omega) n hn]
-    exact hprod_high _ (N - 1 - d) (fun m => (d + m + 1) * (k + 2) + 1) (fun m _ => by nlinarith) n hn
-  rw [hLHS_eq] at hcoeff
-  -- Simplify RHS coeff (N + n) to `(denomSeries k).coeff n`!
-  rw [Finset.mul_sum, map_sum] at hcoeff
-  have hRHS_term : ∀ j ∈ Finset.range (N + N + 1),
-      (qPoch d x * (sgnZ ((j : ℤ) - (N : ℤ)) * evalZ x (qBinom (N + N) j) *
-        x ^ triZ ((j : ℤ) - (N : ℤ)) * X ^ j)).coeff (N + n) =
-      if gpExp k ((j : ℤ) - (N : ℤ)) = n then sgnZ ((j : ℤ) - (N : ℤ)) else 0 := by
-    intro j hj
-    rw [Finset.mem_range] at hj
-    set r : ℤ := (j : ℤ) - (N : ℤ)
-    have hexp_eq : (k + 2) * triZ r + j = N + gpExp k r := by
-      unfold gpExp
-      have hge := gpExp_ge_abs k hk r
-      unfold gpExp at hge
-      rcases Int.eq_nat_or_neg r with ⟨s, hs | hs⟩
-      · have h1 : r.toNat = s := by omega
-        have h2 : (-r).toNat = 0 := by omega
-        rw [h1, h2]; omega
-      · have h1 : r.toNat = 0 := by omega
-        have h2 : (-r).toNat = s := by omega
-        rw [h1, h2]
-        have htri : s ≤ (k + 2) * triZ r := by omega
-        omega
-    have hterm_rew :
-        qPoch d x * (sgnZ r * evalZ x (qBinom (N + N) j) * x ^ triZ r * X ^ j) =
-        PowerSeries.C (sgnZ r : ℤ) * (qPoch d x * evalZ x (qBinom (N + N) j)) *
-          X ^ (N + gpExp k r) := by
-      have hsgn_c : (sgnZ r : PowerSeries ℤ) = PowerSeries.C (sgnZ r : ℤ) := by
-        unfold sgnZ; split_ifs <;> simp
-      simp only [x, ← pow_mul, mul_comm (k + 2)]
-      rw [hsgn_c, ← hexp_eq, pow_add]; ring
-    rw [hterm_rew, PowerSeries.coeff_mul_X_pow']
-    by_cases hle : N + gpExp k r ≤ N + n
-    · rw [if_pos hle, PowerSeries.coeff_C_mul]
-      have hdist : r.natAbs ≤ d := (gpExp_ge_abs k hk r).trans (by omega)
-      have hsub : N + n - (N + gpExp k r) = n - gpExp k r := by omega
-      rw [hsub, show N + N = 2 * N by omega]
-      rw [hqBinom_inv j (by omega) hdist (n - gpExp k r) (by omega), PowerSeries.coeff_one]
-      by_cases heq : gpExp k r = n
-      · rw [if_pos heq, if_pos (by omega), mul_one]
-      · rw [if_neg heq, if_neg (by omega), mul_zero]
-    · rw [if_neg hle, if_neg (by omega)]
-  have hRHS_sum : (∑ j ∈ Finset.range (N + N + 1),
-      (qPoch d x * (sgnZ ((j : ℤ) - (N : ℤ)) * evalZ x (qBinom (N + N) j) *
-        x ^ triZ ((j : ℤ) - (N : ℤ)) * (X : PowerSeries ℤ) ^ j)).coeff (N + n)) =
-      ∑ j ∈ Finset.range (N + N + 1),
-        if gpExp k ((j : ℤ) - (N : ℤ)) = n then (sgnZ ((j : ℤ) - (N : ℤ)) : ℤ) else 0 :=
-    Finset.sum_congr rfl hRHS_term
-  have htrunc_eq_sum : (truncProd k d).coeff n =
-      ∑ j ∈ Finset.range (N + N + 1),
-        if gpExp k ((j : ℤ) - (N : ℤ)) = n then (sgnZ ((j : ℤ) - (N : ℤ)) : ℤ) else 0 :=
-    hcoeff.trans hRHS_sum
-  rw [htrunc_eq_sum]
-  -- Match `denomSeries k` with the sum over `j ∈ range (N + N + 1)`!
-  unfold denomSeries
-  rw [PowerSeries.coeff_mk]
-  cases n with
-  | zero =>
-    simp only [↓reduceIte]
-    rw [Finset.sum_eq_single N]
-    · simp [gpExp_zero, sgnZ_zero]
-    · intro j _ hne
-      have hne0 : (j : ℤ) - (N : ℤ) ≠ 0 := by omega
-      have hgp : gpExp k ((j : ℤ) - (N : ℤ)) ≠ 0 := fun h =>
-        hne0 (gpExp_injective k hk (h.trans (gpExp_zero k).symm))
-      rw [if_neg hgp]
-    · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-  | succ n =>
-    simp only [Nat.succ_ne_zero, ↓reduceIte]
-    -- Show both sides agree by `gpExp_injective`!
-    by_cases hex : ∃ j ∈ Finset.Icc 1 (n + 1), genPolygonal j k = n + 1
-    · obtain ⟨j₀, hj₀, hgj₀⟩ := hex
-      have hL : - ∑ j ∈ Finset.Icc 1 (n + 1), (if genPolygonal j k = n + 1 then signSeq (j - 1) else 0) =
-          - signSeq (j₀ - 1) := by
-        congr 1
-        rw [Finset.sum_eq_single j₀]
-        · rw [if_pos hgj₀]
-        · intro j hj hne
-          rw [Finset.mem_Icc] at hj hj₀
-          rcases lt_or_gt_of_ne hne with h | h
-          · rw [if_neg ((genPolygonal_strictMono k hk hj.1 h).trans_eq hgj₀).ne]
-          · rw [if_neg (fun h' => (genPolygonal_strictMono k hk hj₀.1 h).ne (hgj₀.trans h'.symm))]
-        · intro hnot; exact absurd hj₀ hnot
-      rw [hL]
-      rw [Finset.mem_Icc] at hj₀
-      rcases Nat.even_or_odd j₀ with ⟨s, hs⟩ | ⟨s, hs⟩
-      · have hs1 : 1 ≤ s := by omega
-        have hj0_eq : j₀ = 2 * s := by omega
-        have hgp_s : gpExp k (-(s : ℤ)) = n + 1 := by rw [gpExp_neg k s hs1, ← hj0_eq, hgj₀]
-        have hs_le : s ≤ n + 1 := by
-          have := gpExp_ge_abs k hk (-(s : ℤ)); rw [hgp_s] at this; simpa using this
-        rw [Finset.sum_eq_single (N - s)]
-        · have hr_eq : ((N - s : ℕ) : ℤ) - (N : ℤ) = -(s : ℤ) := by omega
-          rw [hr_eq, if_pos hgp_s]
-          unfold signSeq sgnZ
-          have h1 : (j₀ - 1) / 2 = s - 1 := by omega
-          rw [h1]
-          rcases Nat.even_or_odd s with ⟨t, ht⟩ | ⟨t, ht⟩
-          · have hmod : (-(s : ℤ)) % 2 = 0 := by omega
-            have hpow : (-1 : ℤ) ^ (s - 1) = -1 := by
-              rw [show s - 1 = 2 * (t - 1) + 1 by omega, pow_succ, pow_mul]; norm_num
-            rw [if_pos hmod, hpow]; ring
-          · have hmod : (-(s : ℤ)) % 2 ≠ 0 := by omega
-            have hpow : (-1 : ℤ) ^ (s - 1) = 1 := by
-              rw [show s - 1 = 2 * t by omega, pow_mul]; norm_num
-            rw [if_neg hmod, hpow]
-        · intro j _ hne
-          refine if_neg fun h => hne ?_
-          have hinj := gpExp_injective k hk (h.trans hgp_s.symm)
-          omega
-        · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-      · have hj0_eq : j₀ = 2 * (s + 1) - 1 := by omega
-        have hgp_s : gpExp k ((s + 1 : ℕ) : ℤ) = n + 1 := by rw [gpExp_pos k (s + 1) (by omega), ← hj0_eq, hgj₀]
-        have hs_le : s + 1 ≤ n + 1 := by
-          have := gpExp_ge_abs k hk ((s + 1 : ℕ) : ℤ)
-          rw [hgp_s, Int.natAbs_natCast] at this
-          exact this
-        rw [Finset.sum_eq_single (N + (s + 1))]
-        · have hr_eq : ((N + (s + 1) : ℕ) : ℤ) - (N : ℤ) = ((s + 1 : ℕ) : ℤ) := by omega
-          rw [hr_eq, if_pos hgp_s]
-          unfold signSeq sgnZ
-          have h1 : (j₀ - 1) / 2 = s := by omega
-          rw [h1]
-          rcases Nat.even_or_odd s with ⟨t, ht⟩ | ⟨t, ht⟩
-          · have hmod : (((s + 1 : ℕ) : ℤ)) % 2 ≠ 0 := by omega
-            have hpow : (-1 : ℤ) ^ s = 1 := by rw [show s = 2 * t by omega, pow_mul]; norm_num
-            rw [if_neg hmod, hpow]
-          · have hmod : (((s + 1 : ℕ) : ℤ)) % 2 = 0 := by omega
-            have hpow : (-1 : ℤ) ^ s = -1 := by rw [show s = 2 * t + 1 by omega, pow_succ, pow_mul]; norm_num
-            rw [if_pos hmod, hpow]; ring
-        · intro j _ hne
-          refine if_neg fun h => hne ?_
-          have hinj := gpExp_injective k hk (h.trans hgp_s.symm)
-          omega
-        · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-    · push Not at hex
-      have hL : - ∑ j ∈ Finset.Icc 1 (n + 1), (if genPolygonal j k = n + 1 then signSeq (j - 1) else 0) = 0 := by
-        rw [Finset.sum_eq_zero (fun j hj => if_neg (hex j hj)), neg_zero]
-      rw [hL]
-      symm
-      refine Finset.sum_eq_zero fun j _ => if_neg fun h => ?_
-      set r : ℤ := (j : ℤ) - (N : ℤ)
-      rcases Int.eq_nat_or_neg r with ⟨s, hs | hs⟩
-      · cases s with
-        | zero => simp [hs, gpExp_zero] at h
-        | succ s =>
-          rw [hs, gpExp_pos k (s + 1) (by omega)] at h
-          have hge := genPolygonal_ge_self k hk (2 * (s + 1) - 1) (by omega)
-          exact hex (2 * (s + 1) - 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) h
-      · cases s with
-        | zero => simp [hs, gpExp_zero] at h
-        | succ s =>
-          rw [hs, gpExp_neg k (s + 1) (by omega)] at h
-          have hge := genPolygonal_ge_self k hk (2 * (s + 1)) (by omega)
-          exact hex (2 * (s + 1)) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩) h
-
-/-! ### Part 3: 3-Color Partition Interpretation of `Δ_k(n) = T(n, k) - T(n - 1, k)` -/
-
-/-- The geometric inverse `(1 - X^e)⁻¹ = ∑_{j ≥ 0} X^(j * e)` in `PowerSeries ℤ` for `e ≥ 1`. -/
-private noncomputable def geomSeries (e : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => if e ∣ n then 1 else 0
-
-private lemma one_sub_X_pow_mul_geomSeries (e : ℕ) (he : 1 ≤ e) :
-    (1 - (X : PowerSeries ℤ) ^ e) * geomSeries e = 1 := by
-  ext n
-  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_one]
-  simp only [geomSeries, PowerSeries.coeff_mk]
-  by_cases hn0 : n = 0
-  · subst hn0
-    rw [if_pos (dvd_zero e), if_neg (by omega), if_pos rfl, sub_zero]
-  · rw [if_neg hn0]
-    by_cases hle : e ≤ n
-    · rw [if_pos hle]
-      have hdvd : e ∣ n - e ↔ e ∣ n := by
-        constructor
-        · intro ⟨t, ht⟩; exact ⟨t + 1, by rw [mul_add, mul_one, ← ht]; omega⟩
-        · intro ⟨t, ht⟩; exact ⟨t - 1, by
-            have ht1 : 1 ≤ t := by
-              by_contra h0; push Not at h0
-              have : t = 0 := by omega
-              subst this; omega
-            zify [hle, ht1]; nlinarith⟩
-      by_cases h : e ∣ n
-      · rw [if_pos h, if_pos (hdvd.mpr h), sub_self]
-      · rw [if_neg h, if_neg (fun h' => h (hdvd.mp h')), sub_self]
-    · rw [if_neg hle, sub_zero, if_neg]
-      intro hdvd
-      exact absurd (Nat.le_of_dvd (by omega) hdvd) hle
-
-/-- Generating series for 1-color shifted partitions into parts `m(k+2) + ε` (`m ∈ 1..d`):
-`∏_{m=1}^d geomSeries (m(k+2) + ε)`. -/
-private noncomputable def colorProd (k d : ℕ) (shift : ℤ) : PowerSeries ℤ :=
-  ∏ m ∈ Finset.range d, geomSeries (((m + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat
-
-/-- Single-color shifted partition count: partitions `p : Nat.Partition w` with weighted sum `n`. -/
-private noncomputable def shiftPartCount (k : ℕ) (shift : ℤ) (n : ℕ) : ℕ :=
-  ∑ w ∈ Finset.range (n + 1),
-    ((Finset.univ : Finset (Nat.Partition w)).filter (fun p =>
-      (w * (k + 2) : ℤ) + shift * (p.parts.card : ℤ) = (n : ℤ))).card
-
-private lemma partition_card_le (w : ℕ) (p : Nat.Partition w) : p.parts.card ≤ w := by
-  have hsum : ∀ s : Multiset ℕ, (∀ x ∈ s, 1 ≤ x) → s.card ≤ s.sum := fun s =>
-    Multiset.induction_on s (fun _ => by simp) fun x s ih hle => by
-      simp only [Multiset.card_cons, Multiset.sum_cons]
-      have hx := hle x (Multiset.mem_cons_self x s)
-      have hs := ih (fun y hy => hle y (Multiset.mem_cons_of_mem hy))
-      omega
-  exact (hsum p.parts fun x hx => p.parts_pos hx).trans_eq p.parts_sum
-
-private lemma shiftPartWeight_ge (m k : ℕ) (hk : 1 ≤ k) (shift : ℤ)
-    (hshift : shift = -1 ∨ shift = 0 ∨ shift = 1) :
-    m + 1 ≤ (((m + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat ∧
-    0 ≤ ((m + 1 : ℕ) * (k + 2) : ℤ) + shift := by
-  have h3 : ((m + 1 : ℕ) : ℤ) * 3 ≤ ((m + 1 : ℕ) : ℤ) * ((k : ℤ) + 2) :=
-    mul_le_mul_of_nonneg_left (by omega) (by omega)
-  rcases hshift with rfl | rfl | rfl <;> constructor <;> omega
-
-private lemma multiset_card_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Multiset ℕ) :
-    (∑ i ∈ s, f i).card = ∑ i ∈ s, (f i).card := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s ha ih =>
-    rw [Finset.sum_insert ha, Finset.sum_insert ha, Multiset.card_add, ih]
-
-private lemma coeff_colorProd_eq_shiftPartCount (k d : ℕ) (hk : 1 ≤ k) (shift : ℤ)
-    (hshift : shift = -1 ∨ shift = 0 ∨ shift = 1) :
-    ∀ n ≤ d, (colorProd k d shift).coeff n = (shiftPartCount k shift n : ℤ) := by
-  have hpart : ∀ (M : ℕ) (n : ℕ),
-      (∏ m ∈ Finset.range M, geomSeries (((m + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat).coeff n =
-      (((Finset.univ : Finset (Fin M → Fin (n + 1))).filter (fun mult =>
-        ∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 = n)).card : ℤ) := by
-    intro M
-    induction M with
-    | zero =>
-      intro n
-      simp only [Finset.range_zero, Finset.prod_empty, PowerSeries.coeff_one,
-        Finset.univ_eq_empty, Finset.sum_empty]
-      by_cases hn0 : n = 0
-      · subst hn0; simp
-      · rw [if_neg hn0]
-        have : ((Finset.univ : Finset (Fin 0 → Fin (n + 1))).filter (fun _ => 0 = n)) = ∅ := by
-          ext f; simp [Ne.symm hn0]
-        rw [this, Finset.card_empty, Nat.cast_zero]
-    | succ M ih =>
-      intro n
-      set e : ℕ := (((M + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat
-      rw [Finset.prod_range_succ, PowerSeries.coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun r s =>
-          (∏ m ∈ Finset.range M, geomSeries (((m + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat).coeff r *
-            (geomSeries e).coeff s)]
-      have he_pos : 1 ≤ e := by
-        have := (shiftPartWeight_ge M k hk shift hshift).1
-        simp only [e]; omega
-      have hterm : ∀ r ∈ Finset.range (n + 1),
-          (∏ m ∈ Finset.range M, geomSeries (((m + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat).coeff r *
-            (geomSeries e).coeff (n - r) =
-          (((Finset.univ : Finset (Fin (M + 1) → Fin (n + 1))).filter (fun mult =>
-            (∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1 = r) ∧
-            e * (mult (Fin.last M)).1 = n - r)).card : ℤ) := by
-        intro r hr
-        rw [Finset.mem_range] at hr
-        rw [ih r]
-        simp only [geomSeries, PowerSeries.coeff_mk]
-        by_cases hdvd : e ∣ n - r
-        · rw [if_pos hdvd, mul_one]
-          obtain ⟨q, hq⟩ := hdvd
-          have hq_le : q ≤ n := by
-            have : q ≤ e * q := Nat.le_mul_of_pos_left q he_pos
-            omega
-          have hbij : ((Finset.univ : Finset (Fin M → Fin (r + 1))).filter (fun mult =>
-              ∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 = r)).card =
-            ((Finset.univ : Finset (Fin (M + 1) → Fin (n + 1))).filter (fun mult =>
-              (∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1 = r) ∧
-              e * (mult (Fin.last M)).1 = n - r)).card := by
-            refine Finset.card_bij
-              (fun f _ => Fin.snoc (fun m => ⟨(f m).1, by have := (f m).2; omega⟩) ⟨q, by omega⟩)
-              ?_ ?_ ?_
-            · intro f hf
-              rw [Finset.mem_filter] at hf ⊢
-              refine ⟨Finset.mem_univ _, ?_, ?_⟩
-              · simpa [Fin.snoc_castSucc] using hf.2
-              · simp [Fin.snoc_last, hq]
-            · intro f₁ _ f₂ _ heq
-              funext m
-              have hm := congrFun heq m.castSucc
-              simp only [Fin.snoc_castSucc, Fin.mk.injEq] at hm
-              exact Fin.ext hm
-            · intro g hg
-              rw [Finset.mem_filter] at hg
-              have hlast : (g (Fin.last M)).1 = q := by
-                have h1 := hg.2.2
-                rw [hq] at h1
-                exact Nat.eq_of_mul_eq_mul_left he_pos h1
-              have hbound : ∀ m : Fin M, (g m.castSucc).1 < r + 1 := by
-                intro m
-                have hpos_m : 1 ≤ (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat := by
-                  have := (shiftPartWeight_ge m.1 k hk shift hshift).1; omega
-                have hle_sum : (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (g m.castSucc).1 ≤ r :=
-                  (Finset.single_le_sum
-                    (f := fun m' : Fin M => (((m'.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (g m'.castSucc).1)
-                    (fun _ _ => Nat.zero_le _) (Finset.mem_univ m)).trans_eq hg.2.1
-                nlinarith
-              refine ⟨fun m => ⟨(g m.castSucc).1, hbound m⟩, ?_, ?_⟩
-              · rw [Finset.mem_filter]
-                exact ⟨Finset.mem_univ _, hg.2.1⟩
-              · funext i
-                refine Fin.lastCases ?_ (fun m => by simp [Fin.snoc_castSucc]) i
-                simp [Fin.snoc_last, Fin.ext_iff, hlast]
-          exact_mod_cast hbij
-        · rw [if_neg hdvd, mul_zero]
-          have hempty : ((Finset.univ : Finset (Fin (M + 1) → Fin (n + 1))).filter (fun mult =>
-              (∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1 = r) ∧
-              e * (mult (Fin.last M)).1 = n - r)) = ∅ := by
-            ext g; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-            rintro ⟨_, heq⟩
-            exact hdvd ⟨(g (Fin.last M)).1, heq.symm⟩
-          rw [hempty, Finset.card_empty, Nat.cast_zero]
-      rw [Finset.sum_congr rfl hterm]
-      -- Combine fibers over `r ∈ range (n + 1)`
-      have hfib : (∑ r ∈ Finset.range (n + 1),
-          ((Finset.univ : Finset (Fin (M + 1) → Fin (n + 1))).filter (fun mult =>
-            (∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1 = r) ∧
-            e * (mult (Fin.last M)).1 = n - r)).card) =
-          ((Finset.univ : Finset (Fin (M + 1) → Fin (n + 1))).filter (fun mult =>
-            ∑ m : Fin (M + 1), (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 = n)).card := by
-        rw [← Finset.card_biUnion]
-        · congr 1
-          ext mult
-          simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, Finset.mem_univ, true_and]
-          constructor
-          · rintro ⟨r, hr, h1, h2⟩
-            rw [Fin.sum_univ_castSucc]
-            change (∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1) +
-              e * (mult (Fin.last M)).1 = n
-            rw [h1, h2]; omega
-          · intro hsum
-            rw [Fin.sum_univ_castSucc] at hsum
-            change (∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1) +
-              e * (mult (Fin.last M)).1 = n at hsum
-            refine ⟨∑ m : Fin M, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m.castSucc).1,
-              by omega, rfl, by omega⟩
-        · intro r₁ _ r₂ _ hne
-          dsimp only [Function.onFun]
-          rw [Finset.disjoint_left]
-          intro g h1 h2
-          rw [Finset.mem_filter] at h1 h2
-          exact hne (h1.2.1.symm.trans h2.2.1)
-      exact_mod_cast hfib
-  -- Now establish bijection between `mult : Fin d → Fin (n + 1)` and `(w, p : Nat.Partition w)` for `n ≤ d`!
-  intro n hn
-  unfold colorProd
-  rw [hpart d n]
-  unfold shiftPartCount
-  have hcard :
-      ((Finset.univ : Finset (Fin d → Fin (n + 1))).filter (fun mult =>
-        ∑ m : Fin d, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 = n)).card =
-      ∑ w ∈ Finset.range (n + 1),
-        ((Finset.univ : Finset (Nat.Partition w)).filter (fun p =>
-          (w * (k + 2) : ℤ) + shift * (p.parts.card : ℤ) = (n : ℤ))).card := by
-    rw [← Finset.card_sigma]
-    refine Finset.card_bij
-      (fun mult hmult =>
-        let w := ∑ m : Fin d, (m.1 + 1) * (mult m).1
-        let parts : Multiset ℕ := ∑ m : Fin d, Multiset.replicate (mult m).1 (m.1 + 1)
-        ⟨w, ⟨parts,
-          fun {x} hx => by
-            by_contra hx0
-            have hx_eq : x = 0 := by omega
-            subst hx_eq
-            have hcpos : 0 < Multiset.count 0 parts := Multiset.count_pos.mpr hx
-            have hc0 : Multiset.count 0 parts = 0 := by
-              simp only [parts, Multiset.count_sum', Multiset.count_replicate]
-              exact Finset.sum_eq_zero fun m _ => if_neg (by omega)
-            omega,
-          by
-            simp only [parts, w, Multiset.sum_sum, Multiset.sum_replicate, smul_eq_mul]
-            refine Finset.sum_congr rfl fun m _ => mul_comm _ _⟩⟩)
-      ?_ ?_ ?_
-    · intro mult hmult
-      rw [Finset.mem_filter] at hmult
-      have hsum_eq : ∑ m : Fin d, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 = n := hmult.2
-      have hpos : ∀ m : Fin d, m.1 + 1 ≤ (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat := fun m =>
-        (shiftPartWeight_ge m.1 k hk shift hshift).1
-      have hw_le : ∑ m : Fin d, (m.1 + 1) * (mult m).1 ≤ n :=
-        (Finset.sum_le_sum fun m _ => Nat.mul_le_mul_right _ (hpos m)).trans_eq hsum_eq
-      rw [Finset.mem_sigma, Finset.mem_range, Finset.mem_filter]
-      refine ⟨Nat.lt_succ_of_le hw_le, Finset.mem_univ _, ?_⟩
-      have hcard_parts : (∑ m : Fin d, Multiset.replicate (mult m).1 (m.1 + 1)).card =
-          ∑ m : Fin d, (mult m).1 := by
-        rw [multiset_card_finset_sum]
-        refine Finset.sum_congr rfl fun m _ => Multiset.card_replicate _ _
-      rw [hcard_parts]
-      have hcast : ((∑ m : Fin d, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 : ℕ) : ℤ) = (n : ℤ) := by
-        exact_mod_cast hsum_eq
-      calc ((∑ m : Fin d, (m.1 + 1) * (mult m).1 : ℕ) : ℤ) * ((k : ℤ) + 2) +
-            shift * ((∑ m : Fin d, (mult m).1 : ℕ) : ℤ)
-          = ∑ m : Fin d, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift) * ((mult m).1 : ℤ) := by
-              push_cast
-              rw [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-              refine Finset.sum_congr rfl fun m _ => by ring
-        _ = ∑ m : Fin d, (((((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat : ℤ) * ((mult m).1 : ℤ)) := by
-              refine Finset.sum_congr rfl fun m _ => ?_
-              rw [Int.toNat_of_nonneg (shiftPartWeight_ge m.1 k hk shift hshift).2]
-        _ = ((∑ m : Fin d, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat * (mult m).1 : ℕ) : ℤ) := by
-              push_cast; rfl
-        _ = (n : ℤ) := hcast
-    · intro f₁ _ f₂ _ heq
-      have hparts_eq : ∀ {w₁ w₂ : ℕ} {p₁ : Nat.Partition w₁} {p₂ : Nat.Partition w₂},
-          (⟨w₁, p₁⟩ : Σ w, Nat.Partition w) = ⟨w₂, p₂⟩ → p₁.parts = p₂.parts := by
-        intro w₁ w₂ p₁ p₂ h; cases h; rfl
-      have hp : (∑ m : Fin d, Multiset.replicate (f₁ m).1 (m.1 + 1)) =
-          (∑ m : Fin d, Multiset.replicate (f₂ m).1 (m.1 + 1)) := hparts_eq heq
-      funext m
-      have hc := congrArg (Multiset.count (m.1 + 1)) hp
-      simp only [Multiset.count_sum', Multiset.count_replicate] at hc
-      rw [Finset.sum_eq_single m (fun j _ hj => by rw [if_neg (by intro h; exact hj (Fin.ext (by omega)))])
-            (fun h => absurd (Finset.mem_univ m) h)] at hc
-      rw [Finset.sum_eq_single m (fun j _ hj => by rw [if_neg (by intro h; exact hj (Fin.ext (by omega)))])
-            (fun h => absurd (Finset.mem_univ m) h)] at hc
-      simp only [↓reduceIte] at hc
-      exact Fin.ext hc
-    · rintro ⟨w, p⟩ hwp
-      rw [Finset.mem_sigma, Finset.mem_range, Finset.mem_filter] at hwp
-      obtain ⟨hw_lt, _, hweight⟩ := hwp
-      have hcard_le_w : p.parts.card ≤ w := partition_card_le w p
-      have hw_le_d : w ≤ d := by
-        have h3 : (w : ℤ) * 3 ≤ (w : ℤ) * ((k : ℤ) + 2) :=
-          mul_le_mul_of_nonneg_left (by omega) (by omega)
-        have hw_cast : (w : ℤ) * ((k : ℤ) + 2) + shift * (p.parts.card : ℤ) = (n : ℤ) := by
-          simpa using hweight
-        rcases hshift with rfl | rfl | rfl <;> omega
-      have hcnt_lt : ∀ m : Fin d, p.parts.count (m.1 + 1) < n + 1 := fun m =>
-        lt_of_le_of_lt ((Multiset.count_le_card (m.1 + 1) p.parts).trans hcard_le_w) hw_lt
-      let mult : Fin d → Fin (n + 1) := fun m => ⟨p.parts.count (m.1 + 1), hcnt_lt m⟩
-      have hparts_eq : ∑ m : Fin d, Multiset.replicate (mult m).1 (m.1 + 1) = p.parts := by
-        ext x
-        rw [Multiset.count_sum']
-        by_cases hx : 1 ≤ x ∧ x ≤ d
-        · let m₀ : Fin d := ⟨x - 1, by omega⟩
-          rw [Finset.sum_eq_single m₀]
-          · simp [mult, m₀, Nat.sub_add_cancel hx.1]
-          · intro j _ hj
-            rw [Multiset.count_replicate, if_neg]
-            intro h; exact hj (Fin.ext (by simp [m₀]; omega))
-          · intro h; exact absurd (Finset.mem_univ m₀) h
-        · have hx0 : p.parts.count x = 0 := by
-            rw [Multiset.count_eq_zero]
-            intro hmem
-            have hpos := p.parts_pos hmem
-            have hle_w : x ≤ w := by
-              rw [← p.parts_sum]
-              exact Multiset.le_sum_of_mem hmem
-            omega
-          rw [hx0]
-          refine Finset.sum_eq_zero fun j _ => ?_
-          rw [Multiset.count_replicate, if_neg]
-          omega
-      have hw_eq : ∑ m : Fin d, (m.1 + 1) * (mult m).1 = w := by
-        have h1 := congrArg Multiset.sum hparts_eq
-        rw [p.parts_sum, Multiset.sum_sum] at h1
-        rw [← h1]
-        refine Finset.sum_congr rfl fun m _ => by
-          rw [Multiset.sum_replicate, smul_eq_mul, mul_comm]
-      have hcard_eq : ∑ m : Fin d, (mult m).1 = p.parts.card := by
-        have h1 := congrArg Multiset.card hparts_eq
-        rw [multiset_card_finset_sum] at h1
-        rw [← h1]
-        refine Finset.sum_congr rfl fun m _ => (Multiset.card_replicate _ _).symm
-      refine ⟨mult, ?_, ?_⟩
-      · rw [Finset.mem_filter]
-        refine ⟨Finset.mem_univ _, ?_⟩
-        zify
-        calc ∑ m : Fin d, (((((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift).toNat : ℤ) * ((mult m).1 : ℤ))
-            = ∑ m : Fin d, (((m.1 + 1 : ℕ) * (k + 2) : ℤ) + shift) * ((mult m).1 : ℤ) := by
-                refine Finset.sum_congr rfl fun m _ => ?_
-                rw [Int.toNat_of_nonneg (shiftPartWeight_ge m.1 k hk shift hshift).2]
-          _ = ((∑ m : Fin d, (m.1 + 1) * (mult m).1 : ℕ) : ℤ) * (k + 2) +
-              shift * ((∑ m : Fin d, (mult m).1 : ℕ) : ℤ) := by
-                push_cast
-                rw [Finset.sum_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
-                refine Finset.sum_congr rfl fun m _ => by ring
-          _ = (w * (k + 2) : ℤ) + shift * (p.parts.card : ℤ) := by rw [hw_eq, hcard_eq]
-          _ = (n : ℤ) := hweight
-      · have hsig : ∀ {w₁ w₂ : ℕ} {p₁ : Nat.Partition w₁} {p₂ : Nat.Partition w₂},
-            w₁ = w₂ → p₁.parts = p₂.parts → (⟨w₁, p₁⟩ : Σ w, Nat.Partition w) = ⟨w₂, p₂⟩ := by
-          intro w₁ w₂ p₁ p₂ hw hp; subst hw; congr 1; exact Nat.Partition.ext hp
-        exact hsig hw_eq hparts_eq
-  exact_mod_cast hcard
-
-/-- Exact 3-color partition formula for the first difference `Δ_k(n) = ((1 - X) * TSeries k).coeff n`. -/
-private lemma coeff_diff_eq_three_color (k n : ℕ) (hk : 1 ≤ k) :
-    ((1 - X) * TSeries k).coeff n =
-      ∑ a ∈ Finset.range (n + 1),
-        ∑ b ∈ Finset.range (n + 1),
-          ∑ c ∈ Finset.range (n + 1),
-            ((Fintype.card (Nat.Partition b) : ℤ) *
-              (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-                (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ)) := by
-  -- From `TSeries k * denomSeries k = 1` and `denomSeries k ≡ truncProd k n (mod X^(n+1))`,
-  -- we get `((1 - X) * TSeries k) * (∏_{m=1}^n (1 - X^(m(k+2)-1))(1 - X^(m(k+2)))(1 - X^(m(k+2)+1))) ≡ 1`.
-  -- Multiplying by `colorProd k n (-1) * colorProd k n 0 * colorProd k n 1` gives exact equality at coeff `n`!
-  set P : PowerSeries ℤ := colorProd k n (-1) * colorProd k n 0 * colorProd k n 1
-  set Q : PowerSeries ℤ := ∏ m ∈ Finset.range n,
-    ((1 - X ^ ((m + 1) * (k + 2) - 1)) * (1 - X ^ ((m + 1) * (k + 2))) * (1 - X ^ ((m + 1) * (k + 2) + 1)))
-  have hQP : Q * P = 1 := by
-    have h1 : (∏ m ∈ Finset.range n, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) - 1))) *
-        colorProd k n (-1) = 1 := by
-      unfold colorProd
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_eq_one fun m _ => ?_
-      have he : (((m + 1 : ℕ) * (k + 2) : ℤ) + (-1)).toNat = (m + 1) * (k + 2) - 1 := by
-        have hge : 1 ≤ (m + 1) * (k + 2) := by nlinarith
-        have hnn := (shiftPartWeight_ge m k hk (-1) (Or.inl rfl)).2
-        apply Nat.cast_injective (R := ℤ)
-        rw [Int.toNat_of_nonneg hnn]
-        zify [hge]; ring
-      rw [he]
-      exact one_sub_X_pow_mul_geomSeries _ (by
-        have h2 : 2 ≤ (m + 1) * (k + 2) := by nlinarith
-        omega)
-    have h2 : (∏ m ∈ Finset.range n, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2)))) *
-        colorProd k n 0 = 1 := by
-      unfold colorProd
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_eq_one fun m _ => ?_
-      have he : (((m + 1 : ℕ) * (k + 2) : ℤ) + 0).toNat = (m + 1) * (k + 2) := by
-        have hnn := (shiftPartWeight_ge m k hk 0 (Or.inr (Or.inl rfl))).2
-        apply Nat.cast_injective (R := ℤ)
-        rw [Int.toNat_of_nonneg hnn]
-        push_cast; ring
-      rw [he]
-      exact one_sub_X_pow_mul_geomSeries _ (by nlinarith)
-    have h3 : (∏ m ∈ Finset.range n, (1 - (X : PowerSeries ℤ) ^ ((m + 1) * (k + 2) + 1))) *
-        colorProd k n 1 = 1 := by
-      unfold colorProd
-      rw [← Finset.prod_mul_distrib]
-      refine Finset.prod_eq_one fun m _ => ?_
-      have he : (((m + 1 : ℕ) * (k + 2) : ℤ) + 1).toNat = (m + 1) * (k + 2) + 1 := by
-        have hnn := (shiftPartWeight_ge m k hk 1 (Or.inr (Or.inr rfl))).2
-        apply Nat.cast_injective (R := ℤ)
-        rw [Int.toNat_of_nonneg hnn]
-        push_cast; ring
-      rw [he]
-      exact one_sub_X_pow_mul_geomSeries _ (by nlinarith)
-    simp only [Q, P]
-    rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib]
-    calc (∏ x ∈ range n, (1 - X ^ ((x + 1) * (k + 2) - 1))) *
-          (∏ x ∈ range n, (1 - X ^ ((x + 1) * (k + 2)))) *
-          (∏ x ∈ range n, (1 - X ^ ((x + 1) * (k + 2) + 1))) *
-          (colorProd k n (-1) * colorProd k n 0 * colorProd k n 1)
-        = ((∏ x ∈ range n, (1 - X ^ ((x + 1) * (k + 2) - 1))) * colorProd k n (-1)) *
-          ((∏ x ∈ range n, (1 - X ^ ((x + 1) * (k + 2)))) * colorProd k n 0) *
-          ((∏ x ∈ range n, (1 - X ^ ((x + 1) * (k + 2) + 1))) * colorProd k n 1) := by ring
-      _ = 1 := by rw [h1, h2, h3]; ring
-  have htrunc_eq : ∀ r ≤ n, ((1 - X) * TSeries k * Q).coeff r = (1 : PowerSeries ℤ).coeff r := by
-    intro r hr
-    have hrew : (1 - X) * TSeries k * Q = TSeries k * truncProd k n := by
-      unfold truncProd; ring
-    rw [hrew, PowerSeries.coeff_mul]
-    have hcongr : ∑ p ∈ Finset.antidiagonal r, (TSeries k).coeff p.1 * (truncProd k n).coeff p.2 =
-        ∑ p ∈ Finset.antidiagonal r, (TSeries k).coeff p.1 * (denomSeries k).coeff p.2 := by
-      refine Finset.sum_congr rfl fun p hp => ?_
-      rw [Finset.mem_antidiagonal] at hp
-      rw [coeff_denomSeries_eq_truncProd k n hk p.2 (by omega)]
-    rw [hcongr, ← PowerSeries.coeff_mul, TSeries_mul_denomSeries k hk]
-  have hDelta_eq_P : ((1 - X) * TSeries k).coeff n = P.coeff n := by
-    calc ((1 - X) * TSeries k).coeff n
-        = ((1 - X) * TSeries k * (Q * P)).coeff n := by rw [hQP, mul_one]
-      _ = (((1 - X) * TSeries k * Q) * P).coeff n := by ring_nf
-      _ = ∑ p ∈ Finset.antidiagonal n, ((1 - X) * TSeries k * Q).coeff p.1 * P.coeff p.2 :=
-            PowerSeries.coeff_mul _ _ _
-      _ = ∑ p ∈ Finset.antidiagonal n, (1 : PowerSeries ℤ).coeff p.1 * P.coeff p.2 := by
-            refine Finset.sum_congr rfl fun p hp => ?_
-            rw [Finset.mem_antidiagonal] at hp
-            rw [htrunc_eq p.1 (by omega)]
-      _ = ((1 : PowerSeries ℤ) * P).coeff n := (PowerSeries.coeff_mul _ _ _).symm
-      _ = P.coeff n := by rw [one_mul]
-  rw [hDelta_eq_P]
-  -- Expand `P.coeff n = (colorProd k n (-1) * colorProd k n 0 * colorProd k n 1).coeff n`
-  simp only [P]
-  rw [PowerSeries.coeff_mul,
-    Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun r u =>
-      (colorProd k n (-1) * colorProd k n 0).coeff r * (colorProd k n 1).coeff u)]
-  have h1 : ∑ r ∈ Finset.range (n + 1),
-      (colorProd k n (-1) * colorProd k n 0).coeff r * (colorProd k n 1).coeff (n - r) =
-      ∑ r ∈ Finset.range (n + 1),
-        (∑ s ∈ Finset.range (r + 1),
-          (shiftPartCount k (-1) s : ℤ) * (shiftPartCount k 0 (r - s) : ℤ)) *
-        (shiftPartCount k 1 (n - r) : ℤ) := by
-    refine Finset.sum_congr rfl fun r hr => ?_
-    rw [Finset.mem_range] at hr
-    rw [PowerSeries.coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun s t =>
-        (colorProd k n (-1)).coeff s * (colorProd k n 0).coeff t)]
-    rw [coeff_colorProd_eq_shiftPartCount k n hk 1 (Or.inr (Or.inr rfl)) (n - r) (by omega)]
+lemma twice_gen_even (k r : ℕ) : 2 * genPolygonal (2*r) k = (k+2)*r^2+k*r := by
+  have h₁ : (2*r+1)/2 = r := by omega
+  have h₂ : (2*r)%2 ≠ 1 := by omega
+  unfold genPolygonal
+  simp only [h₁, h₂, if_false]
+  have he : r * ((k+2)*r+k) = (k+2)*(r*(r+1))-2*r := by
+    rw [← Nat.add_sub_cancel (r*((k+2)*r+k)) (2*r)]
     congr 1
-    refine Finset.sum_congr rfl fun s hs => ?_
-    rw [Finset.mem_range] at hs
-    rw [coeff_colorProd_eq_shiftPartCount k n hk (-1) (Or.inl rfl) s (by omega)]
-    rw [coeff_colorProd_eq_shiftPartCount k n hk 0 (Or.inr (Or.inl rfl)) (r - s) (by omega)]
-  rw [h1]
-  -- Unfold `shiftPartCount` and swap sums!
-  have h0_eq : ∀ t ≤ n, shiftPartCount k 0 t =
-      ∑ b ∈ Finset.range (n + 1), if b * (k + 2) = t then Fintype.card (Nat.Partition b) else 0 := by
-    intro t ht
-    unfold shiftPartCount
-    have hcongr : ∑ w ∈ Finset.range (t + 1),
-        ((Finset.univ : Finset (Nat.Partition w)).filter (fun p =>
-          (w * (k + 2) : ℤ) + 0 * (p.parts.card : ℤ) = (t : ℤ))).card =
-      ∑ w ∈ Finset.range (t + 1),
-        if w * (k + 2) = t then Fintype.card (Nat.Partition w) else 0 := by
-      refine Finset.sum_congr rfl fun w _ => ?_
-      have hpred : ∀ p : Nat.Partition w,
-          ((w * (k + 2) : ℤ) + 0 * (p.parts.card : ℤ) = (t : ℤ)) ↔ w * (k + 2) = t := fun p => by
-        rw [zero_mul, add_zero]; exact_mod_cast Iff.rfl
-      by_cases hw : w * (k + 2) = t
-      · rw [if_pos hw, Finset.filter_true_of_mem (fun p _ => (hpred p).mpr hw), Finset.card_univ]
-      · rw [if_neg hw, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        intro p _; exact fun h => hw ((hpred p).mp h)
-    rw [hcongr]
-    exact Finset.sum_subset (Finset.range_mono (by omega : t + 1 ≤ n + 1)) fun w _ hnot => by
-      rw [Finset.mem_range] at hnot
-      exact if_neg (by have : w * 3 ≤ w * (k + 2) := Nat.mul_le_mul_left _ (by omega); omega)
-  have hm1_eq : ∀ s ≤ n, shiftPartCount k (-1) s =
-      ∑ a ∈ Finset.range (n + 1),
-        ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card := by
-    intro s hs
-    unfold shiftPartCount
-    have hcongr : ∑ a ∈ Finset.range (s + 1),
-        ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ =>
-          (a * (k + 2) : ℤ) + (-1) * (p₁.parts.card : ℤ) = (s : ℤ))).card =
-      ∑ a ∈ Finset.range (s + 1),
-        ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card := by
-      refine Finset.sum_congr rfl fun a _ => ?_
-      congr 1; ext p₁; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor <;> intro h <;> (zify at h ⊢; linarith)
-    rw [hcongr]
-    exact Finset.sum_subset (Finset.range_mono (by omega : s + 1 ≤ n + 1)) fun a _ hnot => by
-      rw [Finset.mem_range] at hnot
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro p₁ _
-      have hc : p₁.parts.card ≤ a := partition_card_le a p₁
-      have h3 : a * 3 ≤ a * (k + 2) := Nat.mul_le_mul_left _ (by omega)
+    ring
+  have hd : 2 ∣ r*((k+2)*r+k) := by
+    rw [he]
+    exact Nat.dvd_sub (dvd_mul_of_dvd_right (r.two_dvd_mul_add_one) _) (dvd_mul_right _ _)
+  rw [Nat.mul_div_cancel' hd]
+  ring
+
+lemma twice_gen_odd (k r : ℕ) (hr : 0 < r) : 2 * genPolygonal (2*r-1) k + k*r = (k+2)*r^2 := by
+  have h₁ : (2*r-1+1)/2 = r := by omega
+  have h₂ : (2*r-1)%2 = 1 := by omega
+  unfold genPolygonal
+  simp only [h₁, h₂, if_true]
+  have hr₁ : r - 1 + 1 = r := by omega
+  have hh : (k+2)*r-k = (k+2)*(r-1)+2 := by
+    have hm := congrArg ((k+2)*·) hr₁
+    rw [mul_add, mul_one] at hm
+    omega
+  have hd : 2 ∣ r * ((k+2)*r-k) := by
+    rw [hh, mul_add, mul_left_comm]
+    exact Nat.dvd_add (dvd_mul_of_dvd_right (r.two_dvd_mul_sub_one) _) (dvd_mul_left _ _)
+  rw [Nat.mul_div_cancel' hd, Nat.mul_sub]
+  have ht : (k+2)*r^2 = r*((k+2)*r) := by ring
+  rw [ht, mul_comm k r, Nat.sub_add_cancel]
+  exact Nat.mul_le_mul_left _ (by nlinarith)
+
+lemma gen_ge_index (k j : ℕ) (hk : 1 ≤ k) : j ≤ genPolygonal j k := by
+  set r := (j+1)/2
+  by_cases hj : j % 2 = 0
+  · have h : j = 2*r := by omega
+    rw [h]
+    have he := twice_gen_even k r
+    by_cases hr : r = 0
+    · omega
+    · have hh : 4*r ≤ (k+2)*r^2+k*r := by
+        nlinarith [Nat.mul_le_mul_left ((k+2)*r) (show 1 ≤ r by omega),
+          Nat.mul_le_mul_right r (show 1 ≤ k by omega)]
       omega
-  have hp1_eq : ∀ u ≤ n, shiftPartCount k 1 u =
-      ∑ c ∈ Finset.range (n + 1),
-        ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = u)).card := by
-    intro u hu
-    unfold shiftPartCount
-    have hcongr : ∑ c ∈ Finset.range (u + 1),
-        ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ =>
-          (c * (k + 2) : ℤ) + 1 * (p₃.parts.card : ℤ) = (u : ℤ))).card =
-      ∑ c ∈ Finset.range (u + 1),
-        ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = u)).card := by
-      refine Finset.sum_congr rfl fun c _ => ?_
-      congr 1; ext p₃; simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor <;> intro h <;> (zify at h ⊢; linarith)
-    rw [hcongr]
-    exact Finset.sum_subset (Finset.range_mono (by omega : u + 1 ≤ n + 1)) fun c _ hnot => by
-      rw [Finset.mem_range] at hnot
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro p₃ _
-      have h3 : c * 3 ≤ c * (k + 2) := Nat.mul_le_mul_left _ (by omega)
+  · have h : j = 2*r-1 := by omega
+    have hr : 0 < r := by omega
+    rw [h]
+    have he := twice_gen_odd k r hr
+    by_cases hr₁ : r = 1
+    · have hone : genPolygonal 1 k = 1 := by simp [genPolygonal, show k + 2 - k = 2 by omega]
+      rw [hr₁, show 2 * 1 - 1 = 1 by omega, hone]
+    · have hh : 4*r ≤ (k+2)*r^2-k*r := by
+        have hm := Nat.mul_le_mul_left ((k+2)*r) (show 2 ≤ r by omega)
+        have h₀ : 4*r+k*r ≤ (k+2)*r^2 := by nlinarith
+        omega
       omega
-  -- Now match both sides as natural number sums!
-  suffices hnat :
-      ∑ r ∈ Finset.range (n + 1),
-        (∑ s ∈ Finset.range (r + 1),
-          shiftPartCount k (-1) s * shiftPartCount k 0 (r - s)) *
-        shiftPartCount k 1 (n - r) =
-      ∑ a ∈ Finset.range (n + 1),
-        ∑ b ∈ Finset.range (n + 1),
-          ∑ c ∈ Finset.range (n + 1),
-            Fintype.card (Nat.Partition b) *
-              ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-                (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card by
-    exact_mod_cast hnat
-  -- Expand LHS completely into a sum over `(a, b, c)` and re-group!
-  have hLHS_exp :
-      ∑ r ∈ Finset.range (n + 1),
-        (∑ s ∈ Finset.range (r + 1),
-          shiftPartCount k (-1) s * shiftPartCount k 0 (r - s)) *
-        shiftPartCount k 1 (n - r) =
-      ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-        Fintype.card (Nat.Partition b) *
-          (∑ s ∈ Finset.range (n + 1),
-            if s + b * (k + 2) ≤ n then
-              ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-              ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ =>
-                c * (k + 2) + p₃.parts.card = n - (s + b * (k + 2)))).card
-            else 0) := by
-    have hstep1 : ∀ r ∈ Finset.range (n + 1),
-        (∑ s ∈ Finset.range (r + 1), shiftPartCount k (-1) s * shiftPartCount k 0 (r - s)) *
-          shiftPartCount k 1 (n - r) =
-        ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-          Fintype.card (Nat.Partition b) *
-            (∑ s ∈ Finset.range (r + 1),
-              if b * (k + 2) = r - s then
-                ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-                ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card
-              else 0) := by
-      intro r hr
-      rw [Finset.mem_range] at hr
-      rw [hp1_eq (n - r) (by omega), Finset.mul_sum]
-      simp_rw [Finset.sum_mul]
-      -- Push `∑ a`, `∑ b`, `∑ c` outside!
-      have hinner : ∀ s ∈ Finset.range (r + 1),
-          shiftPartCount k (-1) s * shiftPartCount k 0 (r - s) =
-          ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1),
-            if b * (k + 2) = r - s then
-              Fintype.card (Nat.Partition b) *
-                ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card
-            else 0 := by
-        intro s hs
-        rw [Finset.mem_range] at hs
-        rw [hm1_eq s (by omega), h0_eq (r - s) (by omega), Finset.sum_mul]
-        refine Finset.sum_congr rfl fun a _ => ?_
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun b _ => ?_
-        split_ifs <;> ring
-      -- Reorder sums cleanly via `Finset.sum_congr` and `Finset.sum_comm`
-      calc ∑ c ∈ Finset.range (n + 1), ∑ s ∈ Finset.range (r + 1),
-              shiftPartCount k (-1) s * shiftPartCount k 0 (r - s) *
-                ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card
-          = ∑ c ∈ Finset.range (n + 1), ∑ s ∈ Finset.range (r + 1),
-              ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1),
-                if b * (k + 2) = r - s then
-                  Fintype.card (Nat.Partition b) *
-                    (((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-                    ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card)
-                else 0 := by
-              refine Finset.sum_congr rfl fun c _ => Finset.sum_congr rfl fun s hs => ?_
-              rw [hinner s hs, Finset.sum_mul]
-              refine Finset.sum_congr rfl fun a _ => ?_
-              rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun b _ => ?_
-              split_ifs <;> ring
-        _ = ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-              Fintype.card (Nat.Partition b) *
-                ∑ s ∈ Finset.range (r + 1),
-                  if b * (k + 2) = r - s then
-                    ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-                    ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card
-                  else 0 := by
-              -- Swap `s` inside `(a, b, c)`
-              trans ∑ c ∈ Finset.range (n + 1), ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1),
-                  ∑ s ∈ Finset.range (r + 1),
-                    if b * (k + 2) = r - s then
-                      Fintype.card (Nat.Partition b) *
-                        (((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-                        ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card)
-                    else 0
-              · refine Finset.sum_congr rfl fun c _ => ?_
-                rw [Finset.sum_comm]
-                refine Finset.sum_congr rfl fun a _ => Finset.sum_comm
-              · rw [Finset.sum_comm]
-                refine Finset.sum_congr rfl fun a _ => ?_
-                rw [Finset.sum_comm]
-                refine Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => ?_
-                rw [Finset.mul_sum]
-                refine Finset.sum_congr rfl fun s _ => by split_ifs <;> ring
-    rw [Finset.sum_congr rfl hstep1]
-    -- Push `∑ r` all the way inside `(a, b, c)`
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun c _ => ?_
-    rw [← Finset.mul_sum]
-    congr 1
-    -- Collapse `∑ r ∈ range (n+1), ∑ s ∈ range (r+1), if b*(k+2) = r - s then f(s, r) else 0`
-    -- into `∑ s ∈ range (n+1), if s + b*(k+2) ≤ n then f(s, s + b*(k+2)) else 0`!
-    trans ∑ r ∈ Finset.range (n + 1), ∑ s ∈ Finset.range (n + 1),
-        if s ≤ r ∧ b * (k + 2) = r - s then
-          ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-          ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card
-        else 0
-    · refine Finset.sum_congr rfl fun r hr => ?_
-      rw [Finset.mem_range] at hr
-      have hcongr : ∑ s ∈ Finset.range (r + 1),
-          (if b * (k + 2) = r - s then
-            ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-            ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card
-          else 0) =
-        ∑ s ∈ Finset.range (r + 1),
-          (if s ≤ r ∧ b * (k + 2) = r - s then
-            ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-            ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ => c * (k + 2) + p₃.parts.card = n - r)).card
-          else 0) := by
-        refine Finset.sum_congr rfl fun s hs => ?_
-        rw [Finset.mem_range] at hs
-        by_cases h : b * (k + 2) = r - s
-        · rw [if_pos h, if_pos ⟨by omega, h⟩]
-        · rw [if_neg h, if_neg (fun h' => h h'.2)]
-      rw [hcongr]
-      exact Finset.sum_subset (Finset.range_mono (by omega : r + 1 ≤ n + 1)) fun s _ hnot => by
-        rw [Finset.mem_range] at hnot
-        exact if_neg (by omega)
-    · rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun s _ => ?_
-      by_cases hle : s + b * (k + 2) ≤ n
-      · rw [if_pos hle, Finset.sum_eq_single (s + b * (k + 2))]
-        · rw [if_pos ⟨by omega, by omega⟩]
-        · intro r _ hne; rw [if_neg (by omega)]
-        · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
-      · rw [if_neg hle]
-        refine Finset.sum_eq_zero fun r hr => ?_
-        rw [Finset.mem_range] at hr
-        rw [if_neg (by omega)]
-  rw [hLHS_exp]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => ?_
+
+noncomputable def columnSeries (k : ℕ) : ℤ⟦X⟧ := PowerSeries.mk fun n => T n k
+
+noncomputable def recurrenceTerm (k j : ℕ) : ℤ⟦X⟧ := C (signSeq j) * X ^ genPolygonal (j+1) k
+
+noncomputable def denominator (k : ℕ) : ℤ⟦X⟧ := 1 - ∑' j, recurrenceTerm k j
+
+lemma summable_recurrenceTerm (k : ℕ) (hk : 1 ≤ k) : Summable (recurrenceTerm k) := by
+  apply PowerSeries.WithPiTopology.summable_of_tendsto_order_atTop_nhds_top
+  apply ENat.tendsto_nhds_top_iff_natCast_lt.mpr
+  intro n
+  apply eventually_atTop.mpr
+  refine ⟨n, fun j hj => ?_⟩
+  have ho : (genPolygonal (j+1) k : ENat) ≤ (recurrenceTerm k j).order := by
+    unfold recurrenceTerm
+    rw [← order_X_pow (R := ℤ) (genPolygonal (j+1) k)]
+    exact le_trans (by simp) (le_order_mul _ _)
+  exact lt_of_lt_of_le (by exact_mod_cast (show n < genPolygonal (j+1) k by
+    have := gen_ge_index k (j+1) hk
+    omega)) ho
+
+lemma recurrenceTerm_mul_coeff (k n j : ℕ) :
+    (recurrenceTerm k j * columnSeries k).coeff n =
+      if genPolygonal (j+1) k ≤ n then signSeq j * T (n-genPolygonal (j+1) k) k else 0 := by
+  rw [recurrenceTerm, mul_assoc, coeff_C_mul, coeff_X_pow_mul']
+  split_ifs <;> simp [columnSeries]
+
+lemma coeff_recurrence (k n : ℕ) (hk : 1 ≤ k) (hn : n ≠ 0) :
+    T n k = ∑ j ∈ Finset.range n, (recurrenceTerm k j * columnSeries k).coeff n := by
+  conv_lhs => rw [T.eq_def]
+  rw [if_neg hn]
+  simp only [recurrenceTerm_mul_coeff]
+  refine Finset.sum_bij (fun j _ => j.1-1) ?_ ?_ ?_ ?_
+  · intro j _
+    have h := Finset.mem_Icc.mp j.2
+    exact Finset.mem_range.mpr (by omega)
+  · intro a _ b _ hab
+    have ha := (Finset.mem_Icc.mp a.2).1
+    have hb := (Finset.mem_Icc.mp b.2).1
+    exact Subtype.ext (by omega)
+  · intro j hj
+    refine ⟨⟨j+1, Finset.mem_Icc.mpr ⟨by omega, by simpa using Finset.mem_range.mp hj⟩⟩,
+      Finset.mem_attach _ _, by simp⟩
+  · intro j _
+    have hj := (Finset.mem_Icc.mp j.2).1
+    have hg := gen_ge_index k j.1 hk
+    rw [Nat.sub_add_cancel hj]
+    simp [show 1 ≤ genPolygonal j.1 k by omega]
+
+lemma denominator_mul_column (k : ℕ) (hk : 1 ≤ k) : denominator k * columnSeries k = 1 := by
+  have hs := summable_recurrenceTerm k hk
+  have hs' := hs.mul_right (columnSeries k)
+  ext n
+  rw [denominator, sub_mul, one_mul, ← hs.tsum_mul_right, map_sub,
+    hs'.map_tsum _ (PowerSeries.WithPiTopology.continuous_coeff ℤ n), coeff_one]
+  have hfin : (∑' j, (recurrenceTerm k j * columnSeries k).coeff n) =
+      ∑ j ∈ Finset.range n, (recurrenceTerm k j * columnSeries k).coeff n := by
+    apply tsum_eq_sum
+    intro j hj
+    have hgen := gen_ge_index k (j+1) hk
+    have hj' : n ≤ j := by simpa using hj
+    rw [recurrenceTerm_mul_coeff, if_neg (by omega)]
+  rw [hfin, show (columnSeries k).coeff n = T n k from coeff_mk _ _]
+  by_cases hn : n = 0
+  · subst n
+    have hz : T 0 k = 1 := (T.eq_def 0 k).trans (if_pos rfl)
+    rw [hz, Finset.range_zero, Finset.sum_empty, sub_zero, if_pos rfl]
+  · rw [← coeff_recurrence k n hk hn, sub_self, if_neg hn]
+
+lemma denominator_coeff (k n M : ℕ) (hk : 1 ≤ k) (hm : n ≤ M) :
+    (denominator k).coeff n = ∑ j ∈ Finset.range (M+1),
+      if genPolygonal j k = n then (-1 : ℤ)^((j+1)/2) else 0 := by
+  rw [denominator, map_sub, coeff_one, (summable_recurrenceTerm k hk).map_tsum _
+    (PowerSeries.WithPiTopology.continuous_coeff ℤ n), Finset.sum_range_succ']
+  have h : (∑' j, (recurrenceTerm k j).coeff n) =
+      ∑ j ∈ Finset.range M, (recurrenceTerm k j).coeff n := by
+    apply tsum_eq_sum
+    intro j hj
+    have hg := gen_ge_index k (j+1) hk
+    have hh : M ≤ j := by simpa using hj
+    rw [recurrenceTerm, coeff_C_mul, coeff_X_pow, if_neg (by omega), mul_zero]
+  rw [h, sub_eq_add_neg, add_comm, ← Finset.sum_neg_distrib]
+  have hz : genPolygonal 0 k = 0 := by simp [genPolygonal]
+  simp only [hz, Nat.reduceAdd, Nat.reduceDiv, pow_zero, eq_comm (a := 0)]
   congr 1
-  -- Finally: fiber sum over `s = a*(k+2) - p₁.parts.card` equals product filter card!
-  have hfib :
-      (∑ s ∈ Finset.range (n + 1),
-        if s + b * (k + 2) ≤ n then
-          ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-          ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ =>
-            c * (k + 2) + p₃.parts.card = n - (s + b * (k + 2)))).card
-        else 0) =
-      ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-        (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card := by
-    have hprod_eq : ∀ s ∈ Finset.range (n + 1),
-        (if s + b * (k + 2) ≤ n then
-          ((Finset.univ : Finset (Nat.Partition a)).filter (fun p₁ => a * (k + 2) = s + p₁.parts.card)).card *
-          ((Finset.univ : Finset (Nat.Partition c)).filter (fun p₃ =>
-            c * (k + 2) + p₃.parts.card = n - (s + b * (k + 2)))).card
-        else 0) =
-        ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-          (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card ∧
-          a * (k + 2) = s + pq.1.parts.card)).card := by
-      intro s hs
-      rw [Finset.mem_range] at hs
-      by_cases hle : s + b * (k + 2) ≤ n
-      · rw [if_pos hle, ← Finset.card_product]
-        congr 1
-        ext ⟨p₁, p₃⟩
-        simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_univ, true_and]
-        have hdist : (a + b + c) * (k + 2) = a * (k + 2) + b * (k + 2) + c * (k + 2) := by ring
-        have hsub : n - (s + b * (k + 2)) + (s + b * (k + 2)) = n := Nat.sub_add_cancel hle
-        constructor
-        · rintro ⟨h1, h2⟩; exact ⟨by omega, h1⟩
-        · rintro ⟨h1, h2⟩; exact ⟨h2, by omega⟩
-      · rw [if_neg hle]
-        symm
-        rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        rintro ⟨p₁, p₃⟩ _ ⟨h1, h2⟩
-        have hdist : (a + b + c) * (k + 2) = a * (k + 2) + b * (k + 2) + c * (k + 2) := by ring
-        omega
-    rw [Finset.sum_congr rfl hprod_eq, ← Finset.card_biUnion]
-    · congr 1
-      ext ⟨p₁, p₃⟩
-      simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨_, _, h, _⟩; exact h
-      · intro h
-        have hc1 : p₁.parts.card ≤ a := partition_card_le a p₁
-        have ha_ge : a ≤ a * (k + 2) := Nat.le_mul_of_pos_right a (by omega)
-        have hsub_le : p₁.parts.card ≤ a * (k + 2) := hc1.trans ha_ge
-        have hdist : (a + b + c) * (k + 2) = a * (k + 2) + b * (k + 2) + c * (k + 2) := by ring
-        refine ⟨a * (k + 2) - p₁.parts.card, by omega, h, by omega⟩
-    · intro s₁ _ s₂ _ hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      rintro ⟨p₁, p₃⟩ h1 h2
-      rw [Finset.mem_filter] at h1 h2
-      omega
-  exact hfib
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [recurrenceTerm, coeff_C_mul, coeff_X_pow]
+  by_cases hj : genPolygonal (j+1) k = n
+  · simp only [hj, if_true, mul_one, signSeq]
+    rw [show (j+1+1)/2 = j/2+1 by omega, pow_succ, mul_neg_one]
+  · simp [hj, Ne.symm hj]
 
-/-! ### Part 4: Positivity, Exact Plateaus, and Proof of `OMA.S_oeis_a195825.main` -/
+end OMA.PolygonalRecurrence
+-- The finite coefficient identity uses the symmetric polynomial product
+-- from oeis-a386703.R1.H3.R1.H2.R1.H1.lean.
+namespace OMA.PolygonalTriple
 
-/-- All-ones partition of `w` has exactly `w` parts. -/
-private def onesPartition (w : ℕ) : Nat.Partition w where
-  parts := Multiset.replicate w 1
-  parts_pos := fun h => by rw [Multiset.mem_replicate] at h; omega
-  parts_sum := by simp
+open scoped BigOperators
 
-private lemma onesPartition_card (w : ℕ) : (onesPartition w).parts.card = w := by
-  simp [onesPartition]
+private abbrev QPoly := Polynomial ℤ
+private abbrev ZPoly := Polynomial QPoly
 
-private lemma diff_T_eq (k n : ℕ) (hn : 1 ≤ n) :
-    T n k - T (n - 1) k = ((1 - X) * TSeries k).coeff n := by
-  rw [sub_mul, one_mul, map_sub, show (X : PowerSeries ℤ) * TSeries k = X ^ 1 * TSeries k by simp,
-    PowerSeries.coeff_X_pow_mul']
-  simp only [TSeries, PowerSeries.coeff_mk, hn, ↓reduceIte]
+private noncomputable abbrev qVar : QPoly := Polynomial.X
+private noncomputable abbrev zVar : ZPoly := Polynomial.X
 
-private lemma threeColorTerm_nonneg (a b c k n : ℕ) :
-    (0 : ℤ) ≤ (Fintype.card (Nat.Partition b) : ℤ) *
-      (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-        (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) :=
-  mul_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+private noncomputable def P (N : ℕ) : ZPoly :=
+  ∏ k ∈ Finset.range N,
+    (1 + Polynomial.C (qVar ^ (2 * k + 1)) * zVar) *
+      (zVar + Polynomial.C (qVar ^ (2 * k + 1)))
 
-private lemma single_le_triple_sum (f : ℕ → ℕ → ℕ → ℤ) (hf : ∀ a b c, 0 ≤ f a b c)
-    (N a b c : ℕ) (ha : a < N) (hb : b < N) (hc : c < N) :
-    f a b c ≤ ∑ a' ∈ Finset.range N, ∑ b' ∈ Finset.range N, ∑ c' ∈ Finset.range N, f a' b' c' := by
-  refine (Finset.single_le_sum (f := fun c' => f a b c') (fun c' _ => hf a b c')
-    (Finset.mem_range.mpr hc)).trans ?_
-  refine (Finset.single_le_sum (f := fun b' => ∑ c' ∈ Finset.range N, f a b' c')
-    (fun b' _ => Finset.sum_nonneg fun c' _ => hf a b' c')
-    (Finset.mem_range.mpr hb)).trans ?_
-  exact Finset.single_le_sum (f := fun a' => ∑ b' ∈ Finset.range N, ∑ c' ∈ Finset.range N, f a' b' c')
-    (fun a' _ => Finset.sum_nonneg fun b' _ => Finset.sum_nonneg fun c' _ => hf a' b' c')
-    (Finset.mem_range.mpr ha)
+private noncomputable def sigma : ZPoly →+* ZPoly :=
+  Polynomial.eval₂RingHom Polynomial.C (Polynomial.C (qVar ^ 2) * zVar)
 
-private lemma diff_nonneg (k n : ℕ) (hk : 1 ≤ k) :
-    0 ≤ ((1 - X) * TSeries k).coeff n := by
-  rw [coeff_diff_eq_three_color k n hk]
-  exact Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => Finset.sum_nonneg fun c _ =>
-    threeColorTerm_nonneg a b c k n
+private lemma sigma_C (a : QPoly) : sigma (Polynomial.C a) = Polynomial.C a := by
+  simp [sigma]
 
-/-- Exact support characterization: `Δ_k(n) > 0 ↔ ∃ M, M(k+1) ≤ n ≤ M(k+3)`. -/
-private lemma diff_pos_iff (k n : ℕ) (hk : 1 ≤ k) :
-    0 < ((1 - X) * TSeries k).coeff n ↔ ∃ M : ℕ, M * (k + 1) ≤ n ∧ n ≤ M * (k + 3) := by
-  rw [coeff_diff_eq_three_color k n hk]
-  constructor
-  · intro hpos
-    by_contra hnone
-    push Not at hnone
-    have hzero : ∀ a ∈ Finset.range (n + 1), ∀ b ∈ Finset.range (n + 1), ∀ c ∈ Finset.range (n + 1),
-        (Fintype.card (Nat.Partition b) : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) = 0 := by
-      intro a _ b _ c _
-      have hempty : ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-          (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)) = ∅ := by
-        rw [Finset.filter_eq_empty_iff]
-        rintro ⟨p₁, p₃⟩ _ heq
-        have hc1 := partition_card_le a p₁
-        have hc3 := partition_card_le c p₃
-        have hM := hnone (a + b + c)
-        have hlo : (a + b + c) * (k + 1) ≤ n := by nlinarith
-        have hhi : n ≤ (a + b + c) * (k + 3) := by nlinarith
-        exact absurd hhi (not_le_of_gt (hM hlo))
-      simp [hempty]
-    have hsum0 : ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-        (Fintype.card (Nat.Partition b) : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) = 0 :=
-      Finset.sum_eq_zero fun a ha => Finset.sum_eq_zero fun b hb => Finset.sum_eq_zero fun c hc => hzero a ha b hb c hc
-    linarith
-  · rintro ⟨M, hlo, hhi⟩
-    have hM_le : M ≤ n := by nlinarith
-    -- Construct explicit `(a, b, c)` witness!
-    by_cases hmid : n ≤ M * (k + 2)
-    · let a := M * (k + 2) - n
-      let b := M - a
-      let c := 0
-      have ha_le : a ≤ M := by
-        have h1 : M * (k + 2) = M * (k + 1) + M := by ring
-        dsimp only [a]; omega
-      have hterm_pos : (0 : ℤ) < (Fintype.card (Nat.Partition b) : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) := by
-        have hb_pos : 0 < Fintype.card (Nat.Partition b) :=
-          Fintype.card_pos_iff.mpr ⟨onesPartition b⟩
-        have hmem : (onesPartition a, onesPartition c) ∈
-            (Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-              (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card) := by
-          rw [Finset.mem_filter]
-          refine ⟨Finset.mem_univ _, ?_⟩
-          rw [onesPartition_card, onesPartition_card]
-          have : a + b + c = M := by omega
-          rw [this]; omega
-        have hfc_pos : 0 < ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card :=
-          Finset.card_pos.mpr ⟨_, hmem⟩
-        exact mul_pos (Nat.cast_pos.mpr hb_pos) (Nat.cast_pos.mpr hfc_pos)
-      have hle_sum := single_le_triple_sum
-        (fun a' b' c' => (Fintype.card (Nat.Partition b') : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a' × Nat.Partition c')).filter (fun pq =>
-            (a' + b' + c') * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ))
-        (fun a' b' c' => threeColorTerm_nonneg a' b' c' k n) (n + 1) a b c
-        (by omega) (by omega) (by omega)
-      linarith
-    · let c := n - M * (k + 2)
-      let b := M - c
-      let a := 0
-      have hc_le : c ≤ M := by
-        have h1 : M * (k + 3) = M * (k + 2) + M := by ring
-        dsimp only [c]; omega
-      have hterm_pos : (0 : ℤ) < (Fintype.card (Nat.Partition b) : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) := by
-        have hb_pos : 0 < Fintype.card (Nat.Partition b) :=
-          Fintype.card_pos_iff.mpr ⟨onesPartition b⟩
-        have hmem : (onesPartition a, onesPartition c) ∈
-            (Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-              (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card) := by
-          rw [Finset.mem_filter]
-          refine ⟨Finset.mem_univ _, ?_⟩
-          rw [onesPartition_card, onesPartition_card]
-          have : a + b + c = M := by omega
-          rw [this]; omega
-        have hfc_pos : 0 < ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card :=
-          Finset.card_pos.mpr ⟨_, hmem⟩
-        exact mul_pos (Nat.cast_pos.mpr hb_pos) (Nat.cast_pos.mpr hfc_pos)
-      have hle_sum := single_le_triple_sum
-        (fun a' b' c' => (Fintype.card (Nat.Partition b') : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a' × Nat.Partition c')).filter (fun pq =>
-            (a' + b' + c') * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ))
-        (fun a' b' c' => threeColorTerm_nonneg a' b' c' k n) (n + 1) a b c
-        (by omega) (by omega) (by omega)
-      linarith
+private lemma sigma_zVar : sigma zVar = Polynomial.C (qVar ^ 2) * zVar := by
+  simp [sigma, zVar]
 
-private lemma T_eq_sum_diff (k N : ℕ) :
-    T N k = ∑ n ∈ Finset.range (N + 1), ((1 - X) * TSeries k).coeff n := by
+private lemma sigma_coeff (f : ZPoly) (r : ℕ) :
+    (sigma f).coeff r = qVar ^ (2 * r) * f.coeff r := by
+  induction f using Polynomial.induction_on' with
+  | add f₁ f₂ ih₁ ih₂ =>
+    rw [map_add, Polynomial.coeff_add, Polynomial.coeff_add, ih₁, ih₂, mul_add]
+  | monomial n a =>
+    have hmon : Polynomial.monomial n a = Polynomial.C a * zVar ^ n := by
+      simp [zVar, Polynomial.C_mul_X_pow_eq_monomial]
+    rw [hmon, map_mul, map_pow, sigma_C, sigma_zVar, mul_pow, ← Polynomial.C_pow,
+      ← mul_assoc, ← Polynomial.C_mul, Polynomial.coeff_C_mul_X_pow,
+      Polynomial.coeff_C_mul_X_pow]
+    split_ifs with h
+    · subst h; rw [← pow_mul]; ring
+    · simp
+
+private lemma P_func_eq (N : ℕ) :
+    (Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * N))) * sigma (P N) =
+      Polynomial.C (qVar ^ (2 * N)) *
+        (1 + Polynomial.C (qVar ^ (2 * N + 1)) * zVar) * P N := by
   induction N with
   | zero =>
-    rw [Finset.range_one, Finset.sum_singleton, sub_mul, one_mul, map_sub,
-      show (X : PowerSeries ℤ) * TSeries k = X ^ 1 * TSeries k by simp,
-      PowerSeries.coeff_X_pow_mul', if_neg (by omega), sub_zero]
-    simp only [TSeries, PowerSeries.coeff_mk]
+    simp [P]
+    ring
   | succ N ih =>
-    rw [Finset.sum_range_succ, ← ih, ← diff_T_eq k (N + 1) (by omega)]
-    simp only [Nat.add_sub_cancel]; ring
+    have hP : P (N + 1) = P N * ((1 + Polynomial.C (qVar ^ (2 * N + 1)) * zVar) *
+        (zVar + Polynomial.C (qVar ^ (2 * N + 1)))) := by
+      unfold P
+      rw [Finset.prod_range_succ]
+    rw [hP, map_mul, map_mul, map_add, map_add, map_one, map_mul, sigma_C, sigma_zVar]
+    have hq2 : Polynomial.C (qVar ^ 2) * zVar + Polynomial.C (qVar ^ (2 * N + 1)) =
+        Polynomial.C qVar * (Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * N))) := by
+      have h1 : qVar ^ 2 = qVar * qVar := by ring
+      have h2 : qVar ^ (2 * N + 1) = qVar * qVar ^ (2 * N) := by ring
+      rw [h1, h2, Polynomial.C_mul, Polynomial.C_mul]
+      ring
+    have hq1 : 1 + Polynomial.C (qVar ^ (2 * N + 1)) * (Polynomial.C (qVar ^ 2) * zVar) =
+        1 + Polynomial.C (qVar ^ (2 * (N + 1) + 1)) * zVar := by
+      have h1 : qVar ^ (2 * (N + 1) + 1) = qVar ^ (2 * N + 1) * qVar ^ 2 := by ring
+      rw [h1, Polynomial.C_mul]
+      ring
+    have hq3 : (Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * (N + 1)))) * Polynomial.C qVar =
+        Polynomial.C (qVar ^ 2) * (zVar + Polynomial.C (qVar ^ (2 * N + 1))) := by
+      have h1 : qVar ^ 2 = qVar * qVar := by ring
+      have h2 : qVar ^ (2 * (N + 1)) = qVar * qVar ^ (2 * N + 1) := by ring
+      rw [h1, h2, Polynomial.C_mul, Polynomial.C_mul]
+      ring
+    have hq4 : Polynomial.C (qVar ^ (2 * (N + 1))) =
+        Polynomial.C (qVar ^ 2) * Polynomial.C (qVar ^ (2 * N)) := by
+      have h1 : qVar ^ (2 * (N + 1)) = qVar ^ 2 * qVar ^ (2 * N) := by ring
+      rw [h1, Polynomial.C_mul]
+    rw [hq1, hq2]
+    calc (Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * (N + 1)))) *
+            (sigma (P N) * ((1 + Polynomial.C (qVar ^ (2 * (N + 1) + 1)) * zVar) *
+              (Polynomial.C qVar * (Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * N))))))
+        = ((Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * (N + 1)))) * Polynomial.C qVar) *
+            (1 + Polynomial.C (qVar ^ (2 * (N + 1) + 1)) * zVar) *
+            ((Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * N))) * sigma (P N)) := by ring
+      _ = (Polynomial.C (qVar ^ 2) * (zVar + Polynomial.C (qVar ^ (2 * N + 1)))) *
+            (1 + Polynomial.C (qVar ^ (2 * (N + 1) + 1)) * zVar) *
+            (Polynomial.C (qVar ^ (2 * N)) * (1 + Polynomial.C (qVar ^ (2 * N + 1)) * zVar) * P N) := by
+          rw [hq3, ih]
+      _ = Polynomial.C (qVar ^ (2 * (N + 1))) *
+            (1 + Polynomial.C (qVar ^ (2 * (N + 1) + 1)) * zVar) *
+            (P N * ((1 + Polynomial.C (qVar ^ (2 * N + 1)) * zVar) *
+              (zVar + Polynomial.C (qVar ^ (2 * N + 1))))) := by
+          rw [hq4]; ring
 
-private lemma triple_sum_diag (f : ℕ → ℕ → ℕ → ℕ) : ∀ i : ℕ,
-    ∑ a ∈ Finset.range (i + 1), ∑ b ∈ Finset.range (i + 1 - a), ∑ c ∈ Finset.range (i + 1 - a - b), f a b c =
-    ∑ w ∈ Finset.range (i + 1), ∑ a ∈ Finset.range (w + 1), ∑ b ∈ Finset.range (w + 1 - a), f a b (w - a - b)
-  | 0 => by simp
-  | i + 1 => by
-    have ih := triple_sum_diag f i
-    rw [Finset.sum_range_succ (fun w => ∑ a ∈ range (w + 1), ∑ b ∈ range (w + 1 - a), f a b (w - a - b)), ← ih]
-    rw [Finset.sum_range_succ (fun a => ∑ b ∈ range (i + 1 + 1 - a), ∑ c ∈ range (i + 1 + 1 - a - b), f a b c)]
-    rw [Finset.sum_range_succ (fun a => ∑ b ∈ range (i + 1 + 1 - a), f a b (i + 1 - a - b))]
-    have htop1 : i + 1 + 1 - (i + 1) = 1 := by omega
-    rw [htop1, Finset.range_one, Finset.sum_singleton, Finset.sum_singleton]
-    have htop2 : (1 : ℕ) - 0 = 1 := rfl
-    have htop3 : i + 1 - (i + 1) - 0 = 0 := by omega
-    rw [htop2, htop3, Finset.range_one, Finset.sum_singleton]
-    rw [← add_assoc, ← Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun a ha => ?_
-    rw [Finset.mem_range] at ha
-    rw [show i + 1 + 1 - a = (i + 1 - a) + 1 by omega]
-    rw [Finset.sum_range_succ (fun b => ∑ c ∈ range (i + 1 - a + 1 - b), f a b c)]
-    rw [Finset.sum_range_succ (fun b => f a b (i + 1 - a - b))]
-    have hsub0 : i + 1 - a + 1 - (i + 1 - a) = 1 := by omega
-    have hsub1 : i + 1 - a - (i + 1 - a) = 0 := by omega
-    rw [hsub0, hsub1, Finset.range_one, Finset.sum_singleton]
-    rw [← add_assoc, ← Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun b hb => ?_
-    rw [Finset.mem_range] at hb
-    rw [show i + 1 - a + 1 - b = (i + 1 - a - b) + 1 by omega, Finset.sum_range_succ]
+private lemma P_coeff_of_gt (N : ℕ) : ∀ r : ℕ, 2 * N < r → (P N).coeff r = 0 := by
+  induction N with
+  | zero =>
+    intro r hr
+    simp [P, Polynomial.coeff_one, Nat.ne_of_gt hr]
+  | succ N ih =>
+    intro r hr
+    have hP : P (N + 1) = P N * (Polynomial.C (qVar ^ (2 * N + 1)) +
+        Polynomial.C (1 + qVar ^ (2 * (2 * N + 1))) * zVar +
+        Polynomial.C (qVar ^ (2 * N + 1)) * zVar ^ 2) := by
+      unfold P
+      rw [Finset.prod_range_succ]
+      have hsq : qVar ^ (2 * (2 * N + 1)) = qVar ^ (2 * N + 1) * qVar ^ (2 * N + 1) := by ring
+      rw [hsq, map_add, map_one, map_mul]
+      ring
+    rw [hP, mul_add, mul_add, Polynomial.coeff_add, Polynomial.coeff_add]
+    have h0 : (P N * Polynomial.C (qVar ^ (2 * N + 1))).coeff r = 0 := by
+      rw [Polynomial.coeff_mul_C, ih r (by omega), zero_mul]
+    have h1 : (P N * (Polynomial.C (1 + qVar ^ (2 * (2 * N + 1))) * zVar)).coeff r = 0 := by
+      rw [mul_left_comm, Polynomial.coeff_C_mul]
+      rcases r with _ | r
+      · omega
+      · rw [Polynomial.coeff_mul_X, ih r (by omega), mul_zero]
+    have h2 : (P N * (Polynomial.C (qVar ^ (2 * N + 1)) * zVar ^ 2)).coeff r = 0 := by
+      rw [mul_left_comm, Polynomial.coeff_C_mul, Polynomial.coeff_mul_X_pow']
+      split_ifs with hle
+      · rw [ih (r - 2) (by omega), mul_zero]
+      · simp
+    rw [h0, h1, h2, add_zero, add_zero]
 
-/-- Exact plateau value: for `2 * i < k`, `T (i * (k + 3)) k = a210843 i`. -/
-private lemma T_plateau_level (k i : ℕ) (hk : 1 ≤ k) (hi : 2 * i < k) :
-    T (i * (k + 3)) k = (a210843 i : ℤ) := by
-  set N := i * (k + 3)
-  rw [T_eq_sum_diff k N]
-  have h1 : ∑ n ∈ Finset.range (N + 1), ((1 - X) * TSeries k).coeff n =
-      ∑ n ∈ Finset.range (N + 1),
-        ∑ a ∈ Finset.range (N + 1), ∑ b ∈ Finset.range (N + 1), ∑ c ∈ Finset.range (N + 1),
-          (Fintype.card (Nat.Partition b) : ℤ) *
-            (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-              (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) := by
-    refine Finset.sum_congr rfl fun n hn => ?_
-    rw [Finset.mem_range] at hn
-    rw [coeff_diff_eq_three_color k n hk]
-    have hpad : ∀ (A B C : ℕ), n + 1 ≤ A → n + 1 ≤ B → n + 1 ≤ C →
-        ∑ a ∈ Finset.range (n + 1), ∑ b ∈ Finset.range (n + 1), ∑ c ∈ Finset.range (n + 1),
-          (Fintype.card (Nat.Partition b) : ℤ) *
-            (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-              (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) =
-        ∑ a ∈ Finset.range A, ∑ b ∈ Finset.range B, ∑ c ∈ Finset.range C,
-          (Fintype.card (Nat.Partition b) : ℤ) *
-            (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-              (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) := by
-      intro A B C hA hB hC
-      have hzero_big : ∀ a b c : ℕ, n < a ∨ n < b ∨ n < c →
-          (Fintype.card (Nat.Partition b) : ℤ) *
-            (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-              (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) = 0 := by
-        intro a b c hbig
-        have hempty : ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
-          rintro ⟨p₁, p₃⟩ _ heq
-          have := partition_card_le a p₁
-          rcases hbig with h | h | h <;> nlinarith
-        simp [hempty]
-      refine (Finset.sum_subset (Finset.range_mono hA) (fun a _ ha =>
-        Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ =>
-          hzero_big a b c (Or.inl (by rw [Finset.mem_range] at ha; omega)))).trans ?_
-      refine Finset.sum_congr rfl fun a _ => ?_
-      refine (Finset.sum_subset (Finset.range_mono hB) (fun b _ hb =>
-        Finset.sum_eq_zero fun c _ =>
-          hzero_big a b c (Or.inr (Or.inl (by rw [Finset.mem_range] at hb; omega))))).trans ?_
-      refine Finset.sum_congr rfl fun b _ => ?_
-      exact Finset.sum_subset (Finset.range_mono hC) (fun c _ hc =>
-        hzero_big a b c (Or.inr (Or.inr (by rw [Finset.mem_range] at hc; omega))))
-    exact hpad (N + 1) (N + 1) (N + 1) (by omega) (by omega) (by omega)
-  rw [h1]
-  -- Swap `∑ n` inside `(a, b, c)`!
-  rw [Finset.sum_comm]
-  have hswap : ∀ a ∈ Finset.range (N + 1),
-      ∑ n ∈ Finset.range (N + 1), ∑ b ∈ Finset.range (N + 1), ∑ c ∈ Finset.range (N + 1),
-        (Fintype.card (Nat.Partition b) : ℤ) *
-          (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-            (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ) =
-      ∑ b ∈ Finset.range (N + 1), ∑ c ∈ Finset.range (N + 1),
-        if a + b + c ≤ i then
-          (Fintype.card (Nat.Partition a) : ℤ) * (Fintype.card (Nat.Partition b) : ℤ) *
-            (Fintype.card (Nat.Partition c) : ℤ)
-        else 0 := by
-    intro a _
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun c _ => ?_
-    rw [← Finset.mul_sum]
-    have hfib : (∑ n ∈ Finset.range (N + 1),
-        ((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-          (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card) =
-        if a + b + c ≤ i then Fintype.card (Nat.Partition a) * Fintype.card (Nat.Partition c) else 0 := by
-      rw [← Finset.card_biUnion]
-      · by_cases habc : a + b + c ≤ i
-        · rw [if_pos habc]
-          have huniv : (Finset.range (N + 1)).biUnion (fun n =>
-              (Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-                (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)) = Finset.univ := by
-            ext ⟨p₁, p₃⟩
-            simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, Finset.mem_univ,
-              true_and, iff_true]
-            have hc1 := partition_card_le a p₁
-            have hc3 := partition_card_le c p₃
-            have hsub_le : p₁.parts.card ≤ (a + b + c) * (k + 2) + p₃.parts.card := by nlinarith
-            refine ⟨(a + b + c) * (k + 2) + p₃.parts.card - p₁.parts.card, ?_, ?_⟩
-            · have : (a + b + c) * (k + 2) + p₃.parts.card ≤ i * (k + 3) + p₁.parts.card := by nlinarith
-              simp only [N]; omega
-            · omega
-          rw [huniv, Finset.card_univ, Fintype.card_prod]
-        · rw [if_neg habc]
-          have hempty : (Finset.range (N + 1)).biUnion (fun n =>
-              (Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-                (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)) = ∅ := by
-            ext ⟨p₁, p₃⟩
-            simp only [Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, Finset.mem_univ,
-              true_and, Finset.notMem_empty, iff_false]
-            rintro ⟨n, hn, heq⟩
-            have hc1 := partition_card_le a p₁
-            have hge : (i + 1) * (k + 1) ≤ (a + b + c) * (k + 1) :=
-              Nat.mul_le_mul_right (k + 1) (by omega)
-            have hgap : N < (i + 1) * (k + 1) := by simp only [N]; nlinarith
-            nlinarith
-          rw [hempty, Finset.card_empty]
-      · intro n₁ _ n₂ _ hne
-        dsimp only [Function.onFun]
-        rw [Finset.disjoint_left]
-        rintro ⟨p₁, p₃⟩ h1 h2
-        rw [Finset.mem_filter] at h1 h2
-        omega
-    have hfib_z : (∑ n ∈ Finset.range (N + 1),
-        (((Finset.univ : Finset (Nat.Partition a × Nat.Partition c)).filter (fun pq =>
-          (a + b + c) * (k + 2) + pq.2.parts.card = n + pq.1.parts.card)).card : ℤ)) =
-        if a + b + c ≤ i then
-          (Fintype.card (Nat.Partition a) : ℤ) * (Fintype.card (Nat.Partition c) : ℤ)
-        else 0 := by
-      have hcast := congrArg (Nat.cast (R := ℤ)) hfib
-      rw [Nat.cast_sum] at hcast
-      rw [hcast]
-      split_ifs <;> simp
-    rw [hfib_z]
-    split_ifs <;> ring
-  rw [Finset.sum_congr rfl hswap]
-  -- Match with `a210843 i = ∑ w ≤ i, ∑ a ≤ w, ∑ b ≤ w - a, p(a) p(b) p(w - a - b)`!
-  unfold a210843 a000716
-  have hiN : i ≤ N := by simp only [N]; nlinarith
-  suffices hnat :
-      ∑ a ∈ Finset.range (N + 1), ∑ b ∈ Finset.range (N + 1), ∑ c ∈ Finset.range (N + 1),
-        (if a + b + c ≤ i then
-          Fintype.card (Nat.Partition a) * Fintype.card (Nat.Partition b) * Fintype.card (Nat.Partition c)
-        else 0) =
-      ∑ w ∈ Finset.range (i + 1), ∑ a ∈ Finset.range (w + 1), ∑ b ∈ Finset.range (w + 1 - a),
-        Fintype.card (Nat.Partition a) * Fintype.card (Nat.Partition b) * Fintype.card (Nat.Partition (w - a - b)) by
-    have hcast := congrArg (Nat.cast (R := ℤ)) hnat
-    rw [← hcast]
-    simp only [Nat.cast_sum]
-    refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => Finset.sum_congr rfl fun c _ => ?_
-    split_ifs <;> simp only [Nat.cast_mul, Nat.cast_zero]
-  -- Rewrite RHS by pushing `w = a + b + c`
-  let f (a b c : ℕ) : ℕ :=
-    Fintype.card (Nat.Partition a) * Fintype.card (Nat.Partition b) * Fintype.card (Nat.Partition c)
-  change ∑ a ∈ Finset.range (N + 1), ∑ b ∈ Finset.range (N + 1), ∑ c ∈ Finset.range (N + 1),
-      (if a + b + c ≤ i then f a b c else 0) =
-    ∑ w ∈ Finset.range (i + 1), ∑ a ∈ Finset.range (w + 1), ∑ b ∈ Finset.range (w + 1 - a), f a b (w - a - b)
-  trans ∑ a ∈ Finset.range (i + 1), ∑ b ∈ Finset.range (i + 1 - a), ∑ c ∈ Finset.range (i + 1 - a - b), f a b c
-  · symm
-    have hcongr : ∑ a ∈ Finset.range (i + 1), ∑ b ∈ Finset.range (i + 1 - a), ∑ c ∈ Finset.range (i + 1 - a - b), f a b c =
-        ∑ a ∈ Finset.range (i + 1), ∑ b ∈ Finset.range (i + 1 - a), ∑ c ∈ Finset.range (i + 1 - a - b),
-          (if a + b + c ≤ i then f a b c else 0) := by
-      refine Finset.sum_congr rfl fun a ha => Finset.sum_congr rfl fun b hb => Finset.sum_congr rfl fun c hc => ?_
-      rw [Finset.mem_range] at ha hb hc
-      rw [if_pos (by omega)]
-    rw [hcongr]
-    refine (Finset.sum_congr rfl fun a ha => ?_).trans
-      (Finset.sum_subset (Finset.range_mono (by omega : i + 1 ≤ N + 1)) fun a _ ha => by
-        rw [Finset.mem_range] at ha
-        exact Finset.sum_eq_zero fun b _ => Finset.sum_eq_zero fun c _ => if_neg (by omega))
-    rw [Finset.mem_range] at ha
-    refine (Finset.sum_congr rfl fun b hb => ?_).trans
-      (Finset.sum_subset (Finset.range_mono (by omega : i + 1 - a ≤ N + 1)) fun b _ hb => by
-        rw [Finset.mem_range] at hb
-        exact Finset.sum_eq_zero fun c _ => if_neg (by omega))
-    rw [Finset.mem_range] at hb
-    exact Finset.sum_subset (Finset.range_mono (by omega : i + 1 - a - b ≤ N + 1)) fun c _ hc => by
-      rw [Finset.mem_range] at hc
-      exact if_neg (by omega)
-  · exact triple_sum_diag f i
+private lemma P_coeff_top (N : ℕ) : (P N).coeff (2 * N) = qVar ^ (N ^ 2) := by
+  induction N with
+  | zero => simp [P]
+  | succ N ih =>
+    have hP : P (N + 1) = P N * (Polynomial.C (qVar ^ (2 * N + 1)) +
+        Polynomial.C (1 + qVar ^ (2 * (2 * N + 1))) * zVar +
+        Polynomial.C (qVar ^ (2 * N + 1)) * zVar ^ 2) := by
+      unfold P
+      rw [Finset.prod_range_succ]
+      have hsq : qVar ^ (2 * (2 * N + 1)) = qVar ^ (2 * N + 1) * qVar ^ (2 * N + 1) := by ring
+      rw [hsq, map_add, map_one, map_mul]
+      ring
+    rw [hP, mul_add, mul_add, Polynomial.coeff_add, Polynomial.coeff_add]
+    have h0 : (P N * Polynomial.C (qVar ^ (2 * N + 1))).coeff (2 * (N + 1)) = 0 := by
+      rw [Polynomial.coeff_mul_C, P_coeff_of_gt N _ (by omega), zero_mul]
+    have h1 : (P N * (Polynomial.C (1 + qVar ^ (2 * (2 * N + 1))) * zVar)).coeff (2 * (N + 1)) = 0 := by
+      rw [mul_left_comm, Polynomial.coeff_C_mul, show 2 * (N + 1) = (2 * N + 1) + 1 by omega,
+        Polynomial.coeff_mul_X, P_coeff_of_gt N _ (by omega), mul_zero]
+    have h2 : (P N * (Polynomial.C (qVar ^ (2 * N + 1)) * zVar ^ 2)).coeff (2 * (N + 1)) =
+        qVar ^ ((N + 1) ^ 2) := by
+      rw [mul_left_comm, Polynomial.coeff_C_mul, show 2 * (N + 1) = 2 * N + 2 by omega,
+        Polynomial.coeff_mul_X_pow, ih, ← pow_add]
+      congr 1; ring
+    rw [h0, h1, h2, zero_add, zero_add]
 
-/-- **Main Proof of `OMA.S_oeis_a195825.main`:** -/
-private theorem oeis_a195825_proof :
-    ∀ k : ℕ, 1 ≤ k →
-      let m := if k % 2 = 1 then (k + 1) / 2 else k / 2
-      ∃ ps : Fin m → ℕ × ℕ,
-        (∀ i j : Fin m, i < j → (ps i).2 < (ps j).1) ∧
-        (∀ a b : ℕ, isPlateau (fun n => T n k) a b ↔ ∃ i : Fin m, ps i = (a, b)) ∧
-        (∀ i : Fin m, (ps i).2 - (ps i).1 + 1 = k + 1 - 2 * i.val) ∧
-        (∀ i : Fin m, T (ps i).1 k = (a210843 i.val : ℤ)) := by
+private lemma P_coeff_symm (N : ℕ) : ∀ r : ℕ, r ≤ 2 * N → (P N).coeff (2 * N - r) = (P N).coeff r := by
+  induction N with
+  | zero =>
+    intro r hr
+    have : r = 0 := by omega
+    subst this; rfl
+  | succ N ih =>
+    intro r hr
+    set a : QPoly := qVar ^ (2 * N + 1)
+    set b : QPoly := 1 + qVar ^ (2 * (2 * N + 1))
+    have hP : P (N + 1) = P N * (Polynomial.C a + Polynomial.C b * zVar + Polynomial.C a * zVar ^ 2) := by
+      unfold P
+      rw [Finset.prod_range_succ]
+      have hsq : qVar ^ (2 * (2 * N + 1)) = qVar ^ (2 * N + 1) * qVar ^ (2 * N + 1) := by ring
+      dsimp only [a, b]
+      rw [hsq, map_add, map_one, map_mul]
+      ring
+    have hexpand : ∀ m : ℕ, (P (N + 1)).coeff m =
+        a * (P N).coeff m + b * (if 1 ≤ m then (P N).coeff (m - 1) else 0) +
+          a * (if 2 ≤ m then (P N).coeff (m - 2) else 0) := by
+      intro m
+      rw [hP, mul_add, mul_add, Polynomial.coeff_add, Polynomial.coeff_add]
+      congr 1
+      · congr 1
+        · rw [Polynomial.coeff_mul_C, mul_comm]
+        · rw [mul_left_comm, Polynomial.coeff_C_mul]
+          congr 1
+          change (P N * Polynomial.X).coeff m = _
+          rcases m with _ | m
+          · simp
+          · simp
+      · rw [mul_left_comm, Polynomial.coeff_C_mul]
+        congr 1
+        change (P N * Polynomial.X ^ 2).coeff m = _
+        rw [Polynomial.coeff_mul_X_pow']
+    rw [hexpand (2 * (N + 1) - r), hexpand r]
+    have hterm1 : (P N).coeff (2 * (N + 1) - r) = if 2 ≤ r then (P N).coeff (r - 2) else 0 := by
+      split_ifs with h2
+      · have hle : r - 2 ≤ 2 * N := by omega
+        have heq : 2 * (N + 1) - r = 2 * N - (r - 2) := by omega
+        rw [heq, ih (r - 2) hle]
+      · exact P_coeff_of_gt N _ (by omega)
+    have hterm2 : (if 1 ≤ 2 * (N + 1) - r then (P N).coeff (2 * (N + 1) - r - 1) else 0) =
+        if 1 ≤ r then (P N).coeff (r - 1) else 0 := by
+      split_ifs with h1 h2
+      · by_cases hle : r - 1 ≤ 2 * N
+        · have heq : 2 * (N + 1) - r - 1 = 2 * N - (r - 1) := by omega
+          rw [heq, ih (r - 1) hle]
+        · rw [P_coeff_of_gt N (r - 1) (by omega), P_coeff_of_gt N _ (by omega)]
+      · exact P_coeff_of_gt N _ (by omega)
+      · exact (P_coeff_of_gt N _ (by omega)).symm
+      · rfl
+    have hterm3 : (if 2 ≤ 2 * (N + 1) - r then (P N).coeff (2 * (N + 1) - r - 2) else 0) =
+        (P N).coeff r := by
+      split_ifs with h2
+      · have hle : r ≤ 2 * N := by omega
+        have heq : 2 * (N + 1) - r - 2 = 2 * N - r := by omega
+        rw [heq, ih r hle]
+      · exact (P_coeff_of_gt N _ (by omega)).symm
+    rw [hterm1, hterm2, hterm3]
+    ring
+
+private lemma P_coeff_recurrence (N m : ℕ) (hm1 : 1 ≤ m) (hmN : m ≤ N) :
+    (P N).coeff (N + m) * (1 - qVar ^ (2 * N + 2 * m)) =
+      qVar ^ (2 * m - 1) * (1 - qVar ^ (2 * N - 2 * m + 2)) * (P N).coeff (N + m - 1) := by
+  have hfe := congrArg (fun f : ZPoly => f.coeff (N + m)) (P_func_eq N)
+  have hsucc : N + m = (N + m - 1) + 1 := by omega
+  have hlhs : ((Polynomial.C qVar * zVar + Polynomial.C (qVar ^ (2 * N))) * sigma (P N)).coeff (N + m) =
+      qVar * (qVar ^ (2 * (N + m - 1)) * (P N).coeff (N + m - 1)) +
+        qVar ^ (2 * N) * (qVar ^ (2 * (N + m)) * (P N).coeff (N + m)) := by
+    rw [add_mul, Polynomial.coeff_add, mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_C_mul,
+      sigma_coeff (P N) (N + m),
+      show (zVar * sigma (P N)).coeff (N + m) = (sigma (P N)).coeff (N + m - 1) by
+        nth_rw 1 [hsucc]; rw [Polynomial.coeff_X_mul],
+      sigma_coeff (P N) (N + m - 1)]
+  have hrhs : (Polynomial.C (qVar ^ (2 * N)) *
+      (1 + Polynomial.C (qVar ^ (2 * N + 1)) * zVar) * P N).coeff (N + m) =
+      qVar ^ (2 * N) * ((P N).coeff (N + m) + qVar ^ (2 * N + 1) * (P N).coeff (N + m - 1)) := by
+    rw [mul_assoc, Polynomial.coeff_C_mul, add_mul, one_mul, Polynomial.coeff_add,
+      mul_assoc, Polynomial.coeff_C_mul,
+      show (zVar * P N).coeff (N + m) = (P N).coeff (N + m - 1) by
+        nth_rw 1 [hsucc]; rw [Polynomial.coeff_X_mul]]
+  rw [hlhs, hrhs] at hfe
+  have hq_ne : qVar ^ (2 * N) ≠ 0 := pow_ne_zero _ Polynomial.X_ne_zero
+  apply mul_left_cancel₀ hq_ne
+  have he1 : qVar * qVar ^ (2 * (N + m - 1)) = qVar ^ (2 * N) * qVar ^ (2 * m - 1) := by
+    rw [← pow_succ', ← pow_add]; congr 1; omega
+  have he2 : qVar ^ (2 * N) * qVar ^ (2 * (N + m)) = qVar ^ (2 * N) * qVar ^ (2 * N + 2 * m) := by
+    congr 2; omega
+  have he3 : qVar ^ (2 * N) * (qVar ^ (2 * m - 1) * qVar ^ (2 * N - 2 * m + 2)) =
+      qVar ^ (2 * N) * qVar ^ (2 * N + 1) := by
+    rw [← pow_add]; congr 2; omega
+  calc qVar ^ (2 * N) * ((P N).coeff (N + m) * (1 - qVar ^ (2 * N + 2 * m)))
+      = qVar ^ (2 * N) * (P N).coeff (N + m) -
+          (qVar ^ (2 * N) * qVar ^ (2 * N + 2 * m)) * (P N).coeff (N + m) := by ring
+    _ = qVar ^ (2 * N) * (P N).coeff (N + m) -
+          qVar ^ (2 * N) * (qVar ^ (2 * (N + m)) * (P N).coeff (N + m)) := by rw [← he2]; ring
+    _ = qVar * (qVar ^ (2 * (N + m - 1)) * (P N).coeff (N + m - 1)) -
+          qVar ^ (2 * N) * (qVar ^ (2 * N + 1) * (P N).coeff (N + m - 1)) := by
+        linear_combination -hfe
+    _ = (qVar ^ (2 * N) * qVar ^ (2 * m - 1)) * (P N).coeff (N + m - 1) -
+          (qVar ^ (2 * N) * (qVar ^ (2 * m - 1) * qVar ^ (2 * N - 2 * m + 2))) *
+            (P N).coeff (N + m - 1) := by
+        rw [← mul_assoc qVar, he1, he3]; ring
+    _ = qVar ^ (2 * N) * (qVar ^ (2 * m - 1) * (1 - qVar ^ (2 * N - 2 * m + 2)) *
+          (P N).coeff (N + m - 1)) := by ring
+
+private lemma P_coeff_product (N t : ℕ) (ht : t ≤ N) :
+    (P N).coeff (2 * N - t) * (∏ j ∈ Finset.range t, (1 - qVar ^ (2 * (j + 1)))) =
+      qVar ^ ((N - t) ^ 2) * (∏ j ∈ Finset.range t, (1 - qVar ^ (4 * N - 2 * j))) := by
+  induction t with
+  | zero =>
+    simpa using P_coeff_top N
+  | succ t ih =>
+    have ht' : t ≤ N := by omega
+    have hrec := P_coeff_recurrence N (N - t) (by omega) (by omega)
+    have hidx1 : N + (N - t) = 2 * N - t := by omega
+    have hidx2 : 2 * N - t - 1 = 2 * N - (t + 1) := by omega
+    have hexp1 : 2 * N + 2 * (N - t) = 4 * N - 2 * t := by omega
+    have hexp2 : 2 * N - 2 * (N - t) + 2 = 2 * (t + 1) := by omega
+    rw [hidx1, hidx2, hexp1, hexp2] at hrec
+    have hsq : (N - t) ^ 2 = (2 * (N - t) - 1) + (N - (t + 1)) ^ 2 := by
+      have h1 : N - t = (N - (t + 1)) + 1 := by omega
+      have h2 : 2 * (N - t) - 1 = 2 * (N - (t + 1)) + 1 := by omega
+      rw [h2, h1]; ring
+    have hq_ne : qVar ^ (2 * (N - t) - 1) ≠ 0 := pow_ne_zero _ Polynomial.X_ne_zero
+    apply mul_left_cancel₀ hq_ne
+    rw [Finset.prod_range_succ, Finset.prod_range_succ]
+    calc qVar ^ (2 * (N - t) - 1) *
+            ((P N).coeff (2 * N - (t + 1)) *
+              ((∏ j ∈ Finset.range t, (1 - qVar ^ (2 * (j + 1)))) * (1 - qVar ^ (2 * (t + 1)))))
+        = (qVar ^ (2 * (N - t) - 1) * (1 - qVar ^ (2 * (t + 1))) * (P N).coeff (2 * N - (t + 1))) *
+            (∏ j ∈ Finset.range t, (1 - qVar ^ (2 * (j + 1)))) := by ring
+      _ = ((P N).coeff (2 * N - t) * (1 - qVar ^ (4 * N - 2 * t))) *
+            (∏ j ∈ Finset.range t, (1 - qVar ^ (2 * (j + 1)))) := by rw [← hrec]
+      _ = ((P N).coeff (2 * N - t) * (∏ j ∈ Finset.range t, (1 - qVar ^ (2 * (j + 1))))) *
+            (1 - qVar ^ (4 * N - 2 * t)) := by ring
+      _ = (qVar ^ ((N - t) ^ 2) * (∏ j ∈ Finset.range t, (1 - qVar ^ (4 * N - 2 * j)))) *
+            (1 - qVar ^ (4 * N - 2 * t)) := by rw [ih ht']
+      _ = qVar ^ (2 * (N - t) - 1) *
+            (qVar ^ ((N - (t + 1)) ^ 2) *
+              ((∏ j ∈ Finset.range t, (1 - qVar ^ (4 * N - 2 * j))) *
+                (1 - qVar ^ (4 * N - 2 * t)))) := by
+          rw [hsq, pow_add]; ring
+
+/- ### Step 2: Coefficient matching and Gauss's identity in `ℤ⟦X⟧` -/
+
+private lemma coeff_mul_prod_one_sub_q_pow {ι : Type*} (s : Finset ι) (e : ι → ℕ) (n : ℕ)
+    (he : ∀ i ∈ s, n < e i) (g : QPoly) :
+    (g * ∏ i ∈ s, (1 - qVar ^ (e i))).coeff n = g.coeff n := by
+  classical
+  induction s using Finset.induction_on generalizing g with
+  | empty => simp
+  | @insert i s hi ih =>
+    rw [Finset.prod_insert hi, ← mul_assoc]
+    have hrest : ∀ j ∈ s, n < e j := fun j hj => he j (Finset.mem_insert_of_mem hj)
+    rw [ih hrest (g * (1 - qVar ^ e i)), mul_sub, mul_one, Polynomial.coeff_sub]
+    have hgt : (g * qVar ^ e i).coeff n = 0 := by
+      change (g * Polynomial.X ^ e i).coeff n = 0
+      rw [Polynomial.coeff_mul_X_pow']
+      rw [if_neg (not_le.mpr (he i (Finset.mem_insert_self i s)))]
+    rw [hgt, sub_zero]
+
+private noncomputable def evenFactors (N : ℕ) : QPoly :=
+  ∏ j ∈ Finset.range N, (1 - qVar ^ (2 * (j + 1)))
+
+private lemma centered_coeff (N m k : ℕ) (hm : m < N) (hk : k ≤ N) :
+    ((P N).coeff (N + k) * evenFactors N).coeff m = (qVar ^ (k ^ 2)).coeff m := by
+  have hsplit : Finset.range N = Finset.range (N - k) ∪ Finset.Ico (N - k) N := by
+    ext j; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
+  have hdisj : Disjoint (Finset.range (N - k)) (Finset.Ico (N - k) N) :=
+    Finset.disjoint_left.mpr fun j hj1 hj2 => by
+      simp only [Finset.mem_range, Finset.mem_Ico] at hj1 hj2; omega
+  unfold evenFactors
+  rw [hsplit, Finset.prod_union hdisj, ← mul_assoc]
+  have hidx : N + k = 2 * N - (N - k) := by omega
+  rw [hidx, P_coeff_product N (N - k) (by omega), show N - (N - k) = k by omega]
+  by_cases hkn : k ^ 2 ≤ m
+  · have hbound : 2 * k ≤ N + 1 := by
+      by_cases hsmall : k ≤ 1
+      · omega
+      · have hh : 0 ≤ k * (k - 2) := Nat.zero_le _
+        have he : k - 2 + 2 = k := by omega
+        nlinarith [congrArg (k * ·) he]
+    rw [coeff_mul_prod_one_sub_q_pow (Finset.Ico (N - k) N) (fun j => 2 * (j + 1)) m
+      (fun j hj => by simp only [Finset.mem_Ico] at hj; omega)]
+    rw [coeff_mul_prod_one_sub_q_pow (Finset.range (N - k)) (fun j => 4 * N - 2 * j) m
+      (fun j hj => by simp only [Finset.mem_range] at hj; omega)]
+  · have hz : ∀ h : QPoly, (qVar ^ (k ^ 2) * h).coeff m = 0 := by
+      intro h
+      rw [Polynomial.coeff_X_pow_mul', if_neg hkn]
+    rw [mul_assoc, hz]
+    change 0 = (Polynomial.X ^ (k ^ 2) : QPoly).coeff m
+    rw [Polynomial.coeff_X_pow, if_neg (by omega)]
+
+private lemma all_coeff (N m r : ℕ) (hm : m < N) (hr : r ≤ 2 * N) :
+    ((P N).coeff r * evenFactors N).coeff m = (qVar ^ (max (r-N) (N-r) ^ 2)).coeff m := by
+  by_cases h : N ≤ r
+  · have he : N + (r - N) = r := by omega
+    rw [← he] at hr ⊢
+    simp only [Nat.add_sub_cancel_left, Nat.sub_eq_zero_of_le (Nat.le_add_right _ _), max_zero]
+    exact centered_coeff N m (r-N) hm (by omega)
+  · rw [← P_coeff_symm N r hr]
+    have he : 2 * N - r = N + (N - r) := by omega
+    rw [he, Nat.sub_eq_zero_of_le (by omega : r ≤ N), zero_max]
+    exact centered_coeff N m (N-r) hm (by omega)
+
+def fMinus (q j : ℕ) : ℕ := q * (j + 1) - 1
+
+def fPlus (q j : ℕ) : ℕ := q * j + 1
+
+def fZero (q j : ℕ) : ℕ := q * (j + 1)
+
+noncomputable def Q (q N : ℕ) : Polynomial ℤ :=
+  ∏ j ∈ Finset.range N, (1 - qVar ^ (2 * fZero q j)) *
+    ((1 - qVar ^ (2 * fPlus q j)) * (1 - qVar ^ (2 * fMinus q j)))
+
+private noncomputable def evalShift (q : ℕ) : ZPoly →+* QPoly :=
+  Polynomial.eval₂RingHom (Polynomial.expand ℤ q).toRingHom (-qVar ^ (q - 2))
+
+private lemma evalShift_P (q N : ℕ) (hq : 2 ≤ q) :
+    evalShift q (P N) * Polynomial.expand ℤ q (evenFactors N) =
+      (-qVar ^ (q-2)) ^ N * Q q N := by
+  unfold P evenFactors Q
+  have hpow : (-qVar ^ (q-2)) ^ N = ∏ _j ∈ Finset.range N, (-qVar ^ (q-2)) := by simp
+  rw [map_prod, map_prod, ← Finset.prod_mul_distrib, hpow, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  have hc (a : QPoly) : evalShift q (Polynomial.C a) = Polynomial.expand ℤ q a := by
+    exact Polynomial.eval₂_C _ _
+  have hx : evalShift q zVar = -qVar ^ (q-2) := by
+    exact Polynomial.eval₂_X _ _
+  simp only [map_mul, map_add, map_one, hc, hx, map_sub, map_pow, qVar,
+    Polynomial.expand_X, ← pow_mul]
+  have h₁ : q * (2 * j + 1) + (q - 2) = 2 * fMinus q j := by
+    have hp : 0 < q * (j+1) := Nat.mul_pos (by omega) (by omega)
+    have hh : q * (j+1) - 1 + 1 = q * (j+1) := Nat.sub_add_cancel hp
+    unfold fMinus
+    rw [Nat.mul_add q j 1, mul_one] at hh ⊢
+    nlinarith only [hh, Nat.sub_add_cancel hq]
+  have h₂ : q * (2 * j + 1) = (q - 2) + 2 * fPlus q j := by
+    unfold fPlus
+    nlinarith [Nat.sub_add_cancel hq]
+  have h₃ : q * (2 * (j + 1)) = 2 * fZero q j := by unfold fZero; ring
+  rw [h₃]
+  have hh : (Polynomial.X : QPoly) ^ (q * (2 * j + 1)) * Polynomial.X ^ (q-2) =
+      Polynomial.X ^ (2 * fMinus q j) := by rw [← pow_add, h₁]
+  nth_rw 2 [h₂]
+  rw [pow_add, mul_neg, hh]
+  ring
+
+private lemma evalShift_sum (q N : ℕ) :
+    evalShift q (P N) * Polynomial.expand ℤ q (evenFactors N) =
+      ∑ r ∈ Finset.range (2*N+1),
+        Polynomial.expand ℤ q ((P N).coeff r * evenFactors N) * (-qVar ^ (q-2))^r := by
+  have hd : (P N).natDegree < 2*N+1 := by
+    apply Nat.lt_succ_of_le
+    rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+    exact P_coeff_of_gt N
+  unfold evalShift
+  change (P N).eval₂ (Polynomial.expand ℤ q).toRingHom (-qVar ^ (q-2)) * _ = _
+  rw [Polynomial.eval₂_eq_sum_range' _ hd, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun r _ => ?_
+  change Polynomial.expand ℤ q ((P N).coeff r) * _ * _ = _
+  rw [map_mul]
+  ring
+
+private lemma coeff_specialized (q N n r : ℕ) (hq : 2 ≤ q) (hn : n < N) (hr : r ≤ 2*N) :
+    (Polynomial.expand ℤ q ((P N).coeff r * evenFactors N) * (-qVar ^ (q-2))^r).coeff
+      ((q-2)*N + 2*n) =
+    ((-1 : ℤ)^r) * (if q * (max (r-N) (N-r))^2 + (q-2)*r = (q-2)*N + 2*n then 1 else 0) := by
+  set d := (q-2)*N + 2*n
+  set s := (q-2)*r
+  set m := max (r-N) (N-r) ^ 2
+  have he : (-qVar ^ (q-2))^r = Polynomial.C ((-1 : ℤ)^r) * qVar^s := by
+    dsimp only [s]
+    rw [map_pow, map_neg, map_one, pow_mul, ← mul_pow, neg_one_mul]
+  rw [he, ← mul_assoc, Polynomial.coeff_mul_X_pow']
+  by_cases hs : s ≤ d
+  · rw [if_pos hs, Polynomial.coeff_mul_C, Polynomial.coeff_expand (by omega)]
+    have hv : d - s < q * N := by
+      have hh : (q-2)*N + 2*N = q*N := by nlinarith [congrArg (· * N) (Nat.sub_add_cancel hq)]
+      omega
+    by_cases hd : q ∣ d-s
+    · have hm : (d-s)/q < N := (Nat.div_lt_iff_lt_mul (by omega)).mpr (by simpa [Nat.mul_comm] using hv)
+      rw [if_pos hd, all_coeff N _ r hm hr, Polynomial.coeff_X_pow]
+      have hiff : (d-s)/q = m ↔ q*m+s=d := by
+        have heq := Nat.mul_div_cancel' hd
+        constructor
+        · intro h; rw [h] at heq; omega
+        · intro h
+          apply Nat.eq_of_mul_eq_mul_left (by omega : 0 < q)
+          omega
+      change (if (d-s)/q = m then 1 else 0) * _ = _
+      simp only [hiff, mul_comm]
+    · have hne : q * m + s ≠ d := fun h => hd ⟨m, by omega⟩
+      rw [if_neg hd, if_neg hne, zero_mul, mul_zero]
+  · have hne : q * m + s ≠ d := by omega
+    simp [hs, hne]
+
+def radius (N r : ℕ) : ℕ := max (r-N) (N-r)
+
+private lemma sign_shift (N r : ℕ) : (-1 : ℤ)^r = (-1)^N * (-1)^radius N r := by
+  unfold radius
+  by_cases h : N ≤ r
+  · rw [Nat.sub_eq_zero_of_le h, max_zero, ← pow_add, Nat.add_sub_cancel' h]
+  · have h' : r ≤ N := by omega
+    have ha : r + (N-r) = N := by omega
+    rw [Nat.sub_eq_zero_of_le h', zero_max]
+    conv_rhs => lhs; rw [← ha, pow_add]
+    rw [mul_assoc, ← mul_pow]
+    norm_num
+
+lemma coeff_finite_triple (q N n : ℕ) (hq : 2 ≤ q) (hn : n < N) :
+    (Q q N).coeff (2*n) = ∑ r ∈ Finset.range (2*N+1),
+      if q * (radius N r)^2 + (q-2)*r = (q-2)*N + 2*n then (-1 : ℤ)^radius N r else 0 := by
+  have h := congrArg (fun f : QPoly => f.coeff ((q-2)*N+2*n)) (evalShift_sum q N)
+  rw [evalShift_P q N hq, Polynomial.finsetSum_coeff] at h
+  have he : (-qVar ^ (q-2))^N = Polynomial.C ((-1 : ℤ)^N) * qVar^((q-2)*N) := by
+    rw [map_pow, map_neg, map_one, pow_mul, ← mul_pow, neg_one_mul]
+  have hsub : (q-2)*N + 2*n - (q-2)*N = 2*n := by omega
+  rw [he, mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_mul',
+    if_pos (by omega), hsub] at h
+  apply mul_left_cancel₀ (pow_ne_zero N (by decide : (-1 : ℤ) ≠ 0))
+  rw [h, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun r hr => ?_
+  rw [coeff_specialized q N n r hq hn (by have := Finset.mem_range.mp hr; omega), sign_shift]
+  change (-1 : ℤ)^N * (-1)^radius N r * (if q * (radius N r)^2 + (q-2)*r = _ then 1 else 0) = _
+  split_ifs <;> simp
+
+end OMA.PolygonalTriple
+
+namespace OMA.PolygonalBridge
+
+open OMA.S_oeis_a195825 OMA.PolygonalTriple OMA.PolygonalRecurrence PowerSeries
+open scoped BigOperators Topology PowerSeries.WithPiTopology
+
+def index (N r : ℕ) : ℕ := if r < N then 2*(N-r)-1 else 2*(r-N)
+
+lemma index_radius (N r : ℕ) : (index N r+1)/2 = radius N r := by
+  unfold index radius
+  split_ifs with h
+  · rw [Nat.sub_eq_zero_of_le (by omega : r ≤ N), zero_max]
+    omega
+  · rw [Nat.sub_eq_zero_of_le (by omega : N ≤ r), max_zero]
+    omega
+
+lemma index_exponent (k N n r : ℕ) :
+    (k+2) * (radius N r)^2 + (k+2-2)*r = (k+2-2)*N + 2*n ↔
+      genPolygonal (index N r) k = n := by
+  rw [show k+2-2 = k by omega]
+  unfold index radius
+  split_ifs with h
+  · rw [Nat.sub_eq_zero_of_le (by omega : r ≤ N), zero_max]
+    have he := twice_gen_odd k (N-r) (by omega)
+    have ha : k*(N-r) + k*r = k*N := by
+      rw [← mul_add, Nat.sub_add_cancel (by omega)]
+    omega
+  · rw [Nat.sub_eq_zero_of_le (by omega : N ≤ r), max_zero]
+    have he := twice_gen_even k (r-N)
+    have ha : k*(r-N) + k*N = k*r := by
+      rw [← mul_add, Nat.sub_add_cancel (by omega)]
+    omega
+
+lemma coeff_Q_denominator (k N n : ℕ) (hk : 1 ≤ k) (hn : n < N) :
+    (Q (k+2) N).coeff (2*n) = (denominator k).coeff n := by
+  rw [coeff_finite_triple _ _ _ (by omega) hn, denominator_coeff k n (2*N) hk (by omega)]
+  refine Finset.sum_bij (fun r _ => index N r) ?_ ?_ ?_ ?_
+  · intro r hr
+    have hh := Finset.mem_range.mp hr
+    apply Finset.mem_range.mpr
+    unfold index
+    split_ifs <;> omega
+  · intro a _ b _ hab
+    unfold index at hab
+    split_ifs at hab <;> omega
+  · intro j hj
+    have hh := Finset.mem_range.mp hj
+    by_cases hp : j % 2 = 0
+    · refine ⟨N+j/2, Finset.mem_range.mpr (by omega), ?_⟩
+      rw [index, if_neg (by omega)]
+      omega
+    · refine ⟨N-((j+1)/2), Finset.mem_range.mpr (by omega), ?_⟩
+      rw [index, if_pos (by omega)]
+      omega
+  · intro r _
+    simp only [index_exponent, index_radius]
+
+def allowed (q a : ℕ) : Prop := a%q = 0 ∨ a%q = 1 ∨ a%q = q-1
+
+instance (q a : ℕ) : Decidable (allowed q a) := inferInstanceAs (Decidable (_ ∨ _ ∨ _))
+
+noncomputable def factor (q i : ℕ) : ℤ⟦X⟧ :=
+  if allowed q (i+1) then 1-X^(i+1) else 1
+
+noncomputable def tripleFactor (q j : ℕ) : ℤ⟦X⟧ :=
+  (1 - X ^ fZero q j) * ((1 - X ^ fPlus q j) * (1 - X ^ fMinus q j))
+
+lemma coeff_triple_prod (k N n : ℕ) (hk : 1 ≤ k) (hn : n < N) :
+    (∏ j ∈ Finset.range N, tripleFactor (k+2) j).coeff n = (denominator k).coeff n := by
+  let p : Polynomial ℤ := ∏ j ∈ Finset.range N, (1 - Polynomial.X ^ fZero (k+2) j) *
+    ((1 - Polynomial.X ^ fPlus (k+2) j) * (1 - Polynomial.X ^ fMinus (k+2) j))
+  have hp : Polynomial.expand ℤ 2 p = Q (k+2) N := by
+    simp only [p, Q, map_prod, map_mul, map_sub, map_one, map_pow, Polynomial.expand_X, ← pow_mul]
+  have he : (p : ℤ⟦X⟧) = ∏ j ∈ Finset.range N, tripleFactor (k+2) j := by
+    rw [← Polynomial.coeToPowerSeries.ringHom_apply]
+    simp only [p, tripleFactor, map_prod, map_mul, map_sub, map_one, map_pow,
+      Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_X]
+  rw [← he, Polynomial.coeff_coe, ← Polynomial.coeff_expand_mul' (show 0 < 2 by decide), hp,
+    coeff_Q_denominator k N n hk hn]
+
+lemma factors_block (q N : ℕ) (hq : 3 ≤ q) :
+    (∏ j ∈ Finset.range q, factor q (q*N+j)) = tripleFactor q N := by
+  have hmod (j : ℕ) (hj : j < q) : (q*N+j+1)%q = (j+1)%q := by
+    rw [show q*N+j+1 = (j+1)+q*N by ring, Nat.add_mul_mod_self_left]
+  classical
+  let s : Finset ℕ := {q-1, 0, q-2}
+  have hs : s ⊆ Finset.range q := by
+    intro j hj
+    simp [s] at hj
+    rcases hj with rfl | rfl | rfl <;> exact Finset.mem_range.mpr (by omega)
+  rw [← Finset.prod_subset hs (fun j hj hjs => ?_)]
+  · have hq₁ : q-1 ∉ ({0,q-2} : Finset ℕ) := by simp; omega
+    have hq₂ : 0 ∉ ({q-2} : Finset ℕ) := by simp; omega
+    unfold s tripleFactor
+    rw [Finset.prod_insert hq₁, Finset.prod_insert hq₂, Finset.prod_singleton]
+    have h₀ : (q*N+0+1)%q = 1 := by rw [hmod 0 (by omega), Nat.mod_eq_of_lt (by omega)]
+    have h₁ : (q*N+(q-1)+1)%q = 0 := by rw [hmod _ (by omega), show q-1+1=q by omega, Nat.mod_self]
+    have h₂ : (q*N+(q-2)+1)%q = q-1 := by rw [hmod _ (by omega), show q-2+1=q-1 by omega,
+      Nat.mod_eq_of_lt (by omega)]
+    simp only [factor, allowed, h₀, h₁, h₂, true_or, or_true, if_true]
+    have e₁ : q*N+(q-1)+1 = fZero q N := by unfold fZero; rw [mul_add, mul_one]; omega
+    have e₂ : q*N+0+1 = fPlus q N := by simp [fPlus]
+    have e₃ : q*N+(q-2)+1 = fMinus q N := by unfold fMinus; rw [mul_add, mul_one]; omega
+    rw [e₁, e₂, e₃]
+  · have hj' := Finset.mem_range.mp hj
+    unfold factor
+    rw [if_neg]
+    intro h
+    unfold allowed at h
+    rw [hmod j hj'] at h
+    apply hjs
+    by_cases hz : j+1 = q
+    · have : j = q-1 := by omega
+      simp [s, this]
+    · rw [Nat.mod_eq_of_lt (by omega)] at h
+      simp [s]
+      omega
+
+lemma factors_prod (q N : ℕ) (hq : 3 ≤ q) :
+    (∏ j ∈ Finset.range (q*N), factor q j) = ∏ j ∈ Finset.range N, tripleFactor q j := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Nat.mul_succ, Finset.prod_range_add, ih, factors_block q N hq, Finset.prod_range_succ]
+
+end OMA.PolygonalBridge
+
+
+namespace OMA.PolygonalBridge
+
+open OMA.S_oeis_a195825 OMA.PolygonalRecurrence Filter PowerSeries
+open scoped BigOperators Topology PowerSeries.WithPiTopology
+
+def admissible (q a : ℕ) : Prop := 2 ≤ a ∧ allowed q a
+
+instance (q a : ℕ) : Decidable (admissible q a) := inferInstanceAs (Decidable (_ ∧ _))
+
+noncomputable def restrictedSeries (q : ℕ) : ℤ⟦X⟧ :=
+  Nat.Partition.genFun fun a _ => if admissible q a then 1 else 0
+
+noncomputable def geom (q i : ℕ) : ℤ⟦X⟧ :=
+  if admissible q (i+1) then ∑' j : ℕ, ((X : ℤ⟦X⟧) ^ (i+1)) ^ j else 1
+
+lemma geom_prod (q : ℕ) : HasProd (geom q) (restrictedSeries q) := by
+  have he : geom q = fun i : ℕ => (1 : ℤ⟦X⟧) + ∑' j : ℕ,
+      (if admissible q (i+1) then (1 : ℤ) else 0) • X ^ ((i+1)*(j+1)) := by
+    funext i
+    unfold geom
+    by_cases h : admissible q (i+1)
+    · have hz : constantCoeff ((X : ℤ⟦X⟧) ^ (i+1)) = 0 := by simp [pow_succ]
+      simp only [if_pos h, one_smul]
+      rw [(PowerSeries.WithPiTopology.summable_pow_of_constantCoeff_eq_zero hz).tsum_eq_zero_add, pow_zero]
+      simp [pow_mul]
+    · simp [h]
+  unfold restrictedSeries
+  rw [he]
+  exact Nat.Partition.hasProd_genFun (R := ℤ) (fun a _ => if admissible q a then 1 else 0)
+
+lemma factor_geom (q i : ℕ) (hq : 3 ≤ q) :
+    factor q i * geom q i = if i = 0 then 1-X else 1 := by
+  by_cases h₀ : i = 0
+  · subst i
+    have h : allowed q 1 := Or.inr (Or.inl (Nat.mod_eq_of_lt (by omega)))
+    have h' : ¬ admissible q 1 := fun hh => by have := hh.1; omega
+    simp [factor, geom, h, h']
+  · by_cases h : allowed q (i+1)
+    · have ha : admissible q (i+1) := ⟨by omega, h⟩
+      have hz : constantCoeff ((X : ℤ⟦X⟧) ^ (i+1)) = 0 := by simp [pow_succ]
+      simp only [factor, geom, if_pos h, if_pos ha, if_neg h₀]
+      exact PowerSeries.WithPiTopology.one_sub_mul_tsum_pow_of_constantCoeff_eq_zero hz
+    · have ha : ¬ admissible q (i+1) := fun this => h this.2
+      simp [factor, geom, h, ha, h₀]
+
+lemma denominator_mul_restricted (k : ℕ) (hk : 1 ≤ k) :
+    denominator k * restrictedSeries (k+2) = 1-X := by
+  let q := k+2
+  have hq : 3 ≤ q := by dsimp [q]; omega
+  have hlim : Tendsto (fun N : ℕ => ∏ j ∈ Finset.range (q*N), factor q j) atTop (𝓝 (denominator k)) := by
+    rw [PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto]
+    intro n
+    refine tendsto_atTop_of_eventually_const (fun N hN => ?_) (i₀ := n+1)
+    rw [factors_prod q N hq, coeff_triple_prod k N n hk (by omega)]
+  have hsize : Tendsto (q * · : ℕ → ℕ) atTop atTop := by
+    apply tendsto_atTop_mono (f := fun N => N) _ tendsto_id
+    intro N
+    simpa using Nat.mul_le_mul_right N (show 1 ≤ q by omega)
+  have hlim' := (geom_prod q).tendsto_prod_nat.comp hsize
+  have hprod := hlim.mul hlim'
+  have hc : (fun N : ℕ => (∏ j ∈ Finset.range (q*N), factor q j) *
+      (∏ j ∈ Finset.range (q*N), geom q j)) =ᶠ[atTop] fun _ => (1-X : ℤ⟦X⟧) := by
+    apply eventually_atTop.mpr
+    refine ⟨1, fun N hN => ?_⟩
+    dsimp only
+    rw [← Finset.prod_mul_distrib]
+    simp only [factor_geom q _ hq]
+    rw [Finset.prod_eq_single 0]
+    · simp
+    · intro b _ hb; simp [hb]
+    · intro h; exfalso; exact h (Finset.mem_range.mpr (Nat.mul_pos (by omega) (by omega)))
+  exact tendsto_nhds_unique hprod (tendsto_const_nhds.congr' hc.symm)
+
+lemma restricted_eq_diff (k : ℕ) (hk : 1 ≤ k) :
+    restrictedSeries (k+2) = (1-X) * columnSeries k := by
+  rw [← denominator_mul_restricted k hk]
+  calc restrictedSeries (k+2) = (denominator k * columnSeries k) * restrictedSeries (k+2) := by
+         rw [denominator_mul_column k hk, one_mul]
+    _ = (denominator k * restrictedSeries (k+2)) * columnSeries k := by ring
+
+lemma diff_coeff (k n : ℕ) (hk : 1 ≤ k) :
+    (restrictedSeries (k+2)).coeff (n+1) = T (n+1) k-T n k := by
+  rw [restricted_eq_diff k hk, sub_mul, one_mul, map_sub, ← pow_one (X : ℤ⟦X⟧), coeff_X_pow_mul]
+  exact congrArg₂ (· - ·) (coeff_mk _ _) (coeff_mk _ _)
+
+def good (q n : ℕ) (p : Nat.Partition n) : Prop := ∀ a ∈ p.parts, admissible q a
+
+noncomputable def goodParts (q n : ℕ) : Finset (Nat.Partition n) := by
+  classical
+  exact Finset.univ.filter (good q n)
+
+lemma coeff_restricted (q n : ℕ) : (restrictedSeries q).coeff n = (goodParts q n).card := by
+  classical
+  rw [restrictedSeries, Nat.Partition.coeff_genFun, goodParts, Finset.card_filter]
+  push_cast
+  refine Finset.sum_congr rfl fun p _ => ?_
+  simp only [Finsupp.prod, Multiset.toFinsupp_support]
+  by_cases h : good q n p
+  · rw [if_pos h]
+    exact Finset.prod_eq_one (fun a ha => if_pos (h a (Multiset.mem_toFinset.mp ha)))
+  · rw [if_neg h]
+    simp only [good, not_forall] at h
+    obtain ⟨a, ha, h⟩ := h
+    exact Finset.prod_eq_zero (Multiset.mem_toFinset.mpr ha) (if_neg h)
+
+end OMA.PolygonalBridge
+
+
+namespace OMA.PolygonalPlateaus
+
+open OMA.S_oeis_a195825
+
+def plateauStart (k w : ℕ) : ℕ := (k + 3) * w
+
+def plateauNext (k w : ℕ) : ℕ := (k + 1) * (w + 1)
+
+def jump (k n : ℕ) : Prop := ∃ w : ℕ, (k + 1) * w ≤ n ∧ n ≤ (k + 3) * w
+
+lemma jump_start (k w : ℕ) : jump k (plateauStart k w) := by
+  refine ⟨w, ?_, le_rfl⟩
+  unfold plateauStart
+  gcongr
+  omega
+
+lemma jump_next (k w : ℕ) : jump k (plateauNext k w) := by
+  refine ⟨w + 1, le_rfl, ?_⟩
+  unfold plateauNext
+  gcongr
+  omega
+
+lemma not_jump_iff (k n : ℕ) : ¬ jump k n ↔
+    ∃ w, plateauStart k w < n ∧ n < plateauNext k w := by
+  constructor
+  · intro h
+    let w := n / (k + 1)
+    have h₁ : (k + 1) * w ≤ n := by
+      simpa [w, Nat.mul_comm] using Nat.div_mul_le_self n (k + 1)
+    have h₂ : n < (k + 1) * (w + 1) := by
+      rw [Nat.mul_comm]
+      exact (Nat.div_lt_iff_lt_mul (by omega)).mp (Nat.lt_succ_self w)
+    exact ⟨w, Nat.lt_of_not_ge fun hn => h ⟨w, h₁, hn⟩, h₂⟩
+  · rintro ⟨w, hlo, hhi⟩ ⟨v, hvlo, hvhi⟩
+    by_cases hv : v ≤ w
+    · exact (not_le_of_gt hlo) (hvhi.trans (Nat.mul_le_mul_left _ hv))
+    · exact (not_le_of_gt hhi) ((Nat.mul_le_mul_left _ (show w + 1 ≤ v by omega)).trans hvlo)
+
+lemma gap_width (k w : ℕ) : plateauNext k w + 2 * w = plateauStart k w + k + 1 := by
+  unfold plateauNext plateauStart
+  ring
+
+lemma const_of_no_jumps {f : ℕ → ℤ} {a b : ℕ}
+    (h : ∀ n, a ≤ n → n < b → f (n + 1) = f n) :
+    ∀ n, a ≤ n → n ≤ b → f n = f a := by
+  intro n
+  induction n with
+  | zero =>
+    intro ha _
+    have he : a = 0 := by omega
+    rw [he]
+  | succ n ih =>
+    intro ha hb
+    by_cases he : n + 1 = a
+    · exact congrArg f he
+    · exact (h n (by omega) (by omega)).trans (ih (by omega) (by omega))
+
+lemma plateau_gap {k : ℕ} {f : ℕ → ℤ}
+    (hj : ∀ n : ℕ, f (n + 1) ≠ f n ↔ jump k (n + 1))
+    {w : ℕ} (hw : 2 * w < k) :
+    isPlateau f (plateauStart k w) (plateauNext k w - 1) := by
+  have hwidth := gap_width k w
+  refine ⟨by omega, const_of_no_jumps ?_, ?_, ?_⟩
+  · intro n hn hb
+    exact not_ne_iff.mp fun h => (not_jump_iff k (n + 1)).mpr ⟨w, by omega, by omega⟩ ((hj n).mp h)
+  · by_cases h : plateauStart k w = 0
+    · exact Or.inl h
+    · right
+      have he : plateauStart k w - 1 + 1 = plateauStart k w := by omega
+      have hj' := jump_start k w
+      rw [← he] at hj'
+      have hn := (hj _).mpr hj'
+      rw [he] at hn
+      exact hn.symm
+  · apply (hj _).mpr
+    have he : plateauNext k w - 1 + 1 = plateauNext k w := by omega
+    rw [he]
+    exact jump_next k w
+
+lemma plateau_unique {f : ℕ → ℤ} {a b c d : ℕ}
+    (h : isPlateau f a b) (h' : isPlateau f c d) (hab : a ≤ d) (hcd : c ≤ b) :
+    (a, b) = (c, d) := by
+  obtain ⟨hab', hcon, hleft, hright⟩ := h
+  obtain ⟨hcd', hcon', hleft', hright'⟩ := h'
+  have hac : a = c := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · have he := (hcon (c - 1) (by omega) (by omega)).trans (hcon c (by omega) hcd).symm
+      exact (hleft'.resolve_left (by omega)) he
+    · have he := (hcon' (a - 1) (by omega) (by omega)).trans (hcon' a (by omega) hab).symm
+      exact (hleft.resolve_left (by omega)) he
+  subst c
+  have hbd : b = d := by
+    by_contra hne
+    rcases lt_or_gt_of_ne hne with hlt | hlt
+    · exact hright ((hcon' (b + 1) (by omega) (by omega)).trans (hcon b (by omega) le_rfl).symm)
+    · exact hright' ((hcon (d + 1) (by omega) (by omega)).trans (hcon' d (by omega) le_rfl).symm)
+  subst d
+  rfl
+
+lemma plateau_all {k : ℕ} {f : ℕ → ℤ}
+    (hj : ∀ n : ℕ, f (n + 1) ≠ f n ↔ jump k (n + 1))
+    {a b : ℕ} (hp : isPlateau f a b) :
+    ∃ w, 2 * w < k ∧ (a, b) = (plateauStart k w, plateauNext k w - 1) := by
+  have hab : a < b := hp.1
+  have hn : ¬ jump k (a + 1) := fun h => (hj _).mpr h (hp.2.1 _ (by omega) hab)
+  obtain ⟨w, hlo, hhi⟩ := (not_jump_iff k (a + 1)).mp hn
+  have hwidth := gap_width k w
+  have hw : 2 * w < k := by omega
+  exact ⟨w, hw, plateau_unique hp (plateau_gap hj hw) (by omega) (by omega)⟩
+
+lemma target_of_jumps_and_levels
+    (hj : ∀ k : ℕ, 1 ≤ k → ∀ n : ℕ, T (n + 1) k ≠ T n k ↔ jump k (n + 1))
+    (hl : ∀ k w : ℕ, 2 * w < k → T (plateauStart k w) k = (a210843 w : ℤ)) :
+    type_of% @OMA.S_oeis_a195825.main := by
   intro k hk
   dsimp only
-  let m : ℕ := if k % 2 = 1 then (k + 1) / 2 else k / 2
-  have hm_iff : ∀ i : ℕ, i < m ↔ 2 * i < k := fun i => by
-    simp only [m]; split_ifs <;> omega
-  let ps : Fin m → ℕ × ℕ := fun i => (i.1 * (k + 3), (i.1 + 1) * k + i.1)
-  have hstep_ne : ∀ n : ℕ, 1 ≤ n → (T n k ≠ T (n - 1) k ↔ ∃ M : ℕ, M * (k + 1) ≤ n ∧ n ≤ M * (k + 3)) := by
-    intro n hn
-    have hnn := diff_nonneg k n hk
-    have hdt := diff_T_eq k n hn
-    constructor
-    · intro hne
-      have hpos : 0 < ((1 - X) * TSeries k).coeff n := by omega
-      exact (diff_pos_iff k n hk).mp hpos
-    · intro hex
-      have hpos : 0 < ((1 - X) * TSeries k).coeff n := (diff_pos_iff k n hk).mpr hex
-      omega
-  have hstep_eq : ∀ n : ℕ, 1 ≤ n → (T n k = T (n - 1) k ↔ ¬ ∃ M : ℕ, M * (k + 1) ≤ n ∧ n ≤ M * (k + 3)) := by
-    intro n hn
-    rw [← not_ne_iff, not_iff_not]
-    exact hstep_ne n hn
-  -- Exact gap characterization: `n` is in a gap iff `∃ i < m, i*(k+3) < n ∧ n ≤ (i+1)*k + i`!
-  have hgap_iff : ∀ n : ℕ, 1 ≤ n →
-      ((¬ ∃ M : ℕ, M * (k + 1) ≤ n ∧ n ≤ M * (k + 3)) ↔
-        ∃ i : Fin m, (ps i).1 < n ∧ n ≤ (ps i).2) := by
-    intro n hn
-    constructor
-    · intro hno
-      push Not at hno
-      -- Pick largest `M` with `M * (k + 3) < n`!
-      let M := (n - 1) / (k + 3)
-      have hM_lt : M * (k + 3) < n := by
-        dsimp only [M]
-        have := Nat.div_mul_le_self (n - 1) (k + 3)
-        omega
-      have hM1_ge : n ≤ (M + 1) * (k + 3) := by
-        dsimp only [M]
-        have h1 := Nat.div_add_mod (n - 1) (k + 3)
-        have h2 := Nat.mod_lt (n - 1) (by omega : 0 < k + 3)
-        have hn1 : n - 1 + 1 = n := Nat.sub_add_cancel hn
-        nlinarith
-      have hM1_lt : n < (M + 1) * (k + 1) := by
-        by_contra hge; push Not at hge
-        exact absurd hM1_ge (not_le_of_gt (hno (M + 1) hge))
-      have h2M : 2 * M < k := by nlinarith
-      refine ⟨⟨M, (hm_iff M).mpr h2M⟩, hM_lt, by simp only [ps]; nlinarith⟩
-    · rintro ⟨i, hlt, hle⟩ ⟨M, hlo, hhi⟩
-      have hi : 2 * i.1 < k := (hm_iff i.1).mp i.2
-      simp only [ps] at hlt hle
-      by_cases hMi : M ≤ i.1
-      · have : M * (k + 3) ≤ i.1 * (k + 3) := Nat.mul_le_mul_right _ hMi
-        omega
-      · have : (i.1 + 1) * (k + 1) ≤ M * (k + 1) := Nat.mul_le_mul_right _ (by omega)
-        nlinarith
+  have hm : (if k % 2 = 1 then (k + 1) / 2 else k / 2) = (k + 1) / 2 := by
+    split <;> omega
+  rw [hm]
+  let ps : Fin ((k + 1) / 2) → ℕ × ℕ := fun i => (plateauStart k i, plateauNext k i - 1)
   refine ⟨ps, ?_, ?_, ?_, ?_⟩
-  · -- Strictly ordered intervals
-    intro i j hij
-    simp only [ps]
-    have hj : i.1 + 1 ≤ j.1 := hij
-    nlinarith
-  · -- Exact characterization of plateaus
-    intro a b
+  · intro i j hij
+    have h₁ : i.val + 1 ≤ j.val := by exact hij
+    have h₂ : plateauNext k i ≤ plateauStart k j :=
+      (Nat.mul_le_mul_left _ h₁).trans (by unfold plateauStart; gcongr; omega)
+    have h₃ : 0 < plateauNext k i := by unfold plateauNext; positivity
+    dsimp [ps]
+    omega
+  · intro a b
     constructor
-    · rintro ⟨hab, hconst, hleft, hright⟩
-      -- Since `a < b`, `T (a + 1) k = T a k`, so `a + 1` lies in some gap `i : Fin m`!
-      have ha1_eq : T (a + 1) k = T a k := hconst (a + 1) (by omega) (by omega)
-      have ha1_gap : ¬ ∃ M : ℕ, M * (k + 1) ≤ a + 1 ∧ a + 1 ≤ M * (k + 3) :=
-        (hstep_eq (a + 1) (by omega)).mp (by simpa using ha1_eq)
-      obtain ⟨i, hi_lt, hi_le⟩ := (hgap_iff (a + 1) (by omega)).mp ha1_gap
-      refine ⟨i, Prod.ext ?_ ?_⟩
-      · -- Show `(ps i).1 = a`
-        by_contra hne
-        have hlt : (ps i).1 < a := by omega
-        have ha_pos : 1 ≤ a := by omega
-        have ha_gap : ¬ ∃ M : ℕ, M * (k + 1) ≤ a ∧ a ≤ M * (k + 3) :=
-          (hgap_iff a ha_pos).mpr ⟨i, hlt, by omega⟩
-        have ha_eq : T a k = T (a - 1) k := (hstep_eq a ha_pos).mpr ha_gap
-        rcases hleft with rfl | hne_prev
-        · omega
-        · exact hne_prev ha_eq.symm
-      · -- Show `(ps i).2 = b`
-        by_contra hne
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · -- `(ps i).2 < b`: then `(ps i).2 + 1 ≤ b`, so `T ((ps i).2 + 1) k = T ((ps i).2) k`
-          -- contradicting that `(ps i).2 + 1 = (i+1)*(k+1)` IS covered by `M = i + 1`!
-          have heq1 : T ((ps i).2 + 1) k = T a k := hconst _ (by omega) (by omega)
-          have heq2 : T (ps i).2 k = T a k := hconst _ (by omega) (by omega)
-          have hcov : ∃ M : ℕ, M * (k + 1) ≤ (ps i).2 + 1 ∧ (ps i).2 + 1 ≤ M * (k + 3) :=
-            ⟨i.1 + 1, by simp only [ps]; nlinarith, by simp only [ps]; nlinarith⟩
-          have hne_step := (hstep_ne ((ps i).2 + 1) (by omega)).mpr hcov
-          simp only [Nat.add_sub_cancel] at hne_step
-          exact hne_step (heq1.trans heq2.symm)
-        · -- `b < (ps i).2`: then `b + 1` is still in gap `i`, contradicting `hright`!
-          have hb1_gap : ¬ ∃ M : ℕ, M * (k + 1) ≤ b + 1 ∧ b + 1 ≤ M * (k + 3) :=
-            (hgap_iff (b + 1) (by omega)).mpr ⟨i, by omega, by omega⟩
-          have hb1_eq : T (b + 1) k = T b k := by
-            simpa using (hstep_eq (b + 1) (by omega)).mpr hb1_gap
-          exact hright hb1_eq
-    · rintro ⟨i, hpi⟩
-      have ha_eq : a = (ps i).1 := (Prod.mk.inj hpi).1.symm
-      have hb_eq : b = (ps i).2 := (Prod.mk.inj hpi).2.symm
-      subst ha_eq; subst hb_eq
-      have hi : 2 * i.1 < k := (hm_iff i.1).mp i.2
-      refine ⟨by simp only [ps]; nlinarith, ?_, ?_, ?_⟩
-      · intro n hlo hhi
-        induction n with
-        | zero =>
-          have : (ps i).1 = 0 := by omega
-          rw [this]
-        | succ n ih =>
-          by_cases hbase : n + 1 = (ps i).1
-          · rw [hbase]
-          · have hprev := ih (by omega) (by omega)
-            have hgap : ¬ ∃ M : ℕ, M * (k + 1) ≤ n + 1 ∧ n + 1 ≤ M * (k + 3) :=
-              (hgap_iff (n + 1) (by omega)).mpr ⟨i, by omega, hhi⟩
-            have heq := (hstep_eq (n + 1) (by omega)).mpr hgap
-            simp only [Nat.add_sub_cancel] at heq
-            exact heq.trans hprev
-      · by_cases hi0 : i.1 = 0
-        · left; simp [ps, hi0]
-        · right
-          have hi1 : 1 ≤ i.1 := Nat.pos_of_ne_zero hi0
-          have hpos : 1 ≤ (ps i).1 := by simp only [ps]; nlinarith
-          have hcov : ∃ M : ℕ, M * (k + 1) ≤ (ps i).1 ∧ (ps i).1 ≤ M * (k + 3) :=
-            ⟨i.1, by simp only [ps]; nlinarith, by simp only [ps]; nlinarith⟩
-          exact ((hstep_ne (ps i).1 hpos).mpr hcov).symm
-      · have hcov : ∃ M : ℕ, M * (k + 1) ≤ (ps i).2 + 1 ∧ (ps i).2 + 1 ≤ M * (k + 3) :=
-          ⟨i.1 + 1, by simp only [ps]; nlinarith, by simp only [ps]; nlinarith⟩
-        have hne := (hstep_ne ((ps i).2 + 1) (by omega)).mpr hcov
-        simpa using hne
-  · -- Exact lengths `k + 1 - 2 * i`
-    intro i
-    have hi : 2 * i.1 < k := (hm_iff i.1).mp i.2
-    simp only [ps]
-    have hle1 : i.1 * (k + 3) ≤ (i.1 + 1) * k + i.1 := by nlinarith
-    have hle2 : 2 * i.1 ≤ k + 1 := by omega
-    zify [hle1, hle2]; ring
-  · -- Exact plateau levels `a210843 i`
-    intro i
-    have hi : 2 * i.1 < k := (hm_iff i.1).mp i.2
-    exact T_plateau_level k i.1 hk hi
+    · intro hp
+      obtain ⟨w, hw, h⟩ := plateau_all (hj k hk) hp
+      exact ⟨⟨w, by omega⟩, h.symm⟩
+    · rintro ⟨i, hi⟩
+      have h := i.isLt
+      have hp := plateau_gap (k := k) (f := fun n => T n k) (hj k hk) (w := i.val) (by omega)
+      change (plateauStart k i, plateauNext k i - 1) = (a, b) at hi
+      rw [Prod.mk.injEq] at hi
+      simpa only [hi.1, hi.2] using hp
+  · intro i
+    have hi := i.isLt
+    have hwidth := gap_width k i
+    dsimp [ps]
+    omega
+  · intro i
+    have hi := i.isLt
+    exact hl k i (by omega)
 
-end OEISA195825Proof
+end OMA.PolygonalPlateaus
+namespace OMA.PolygonalBridge
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a195825.main :=
-  OEISA195825Proof.oeis_a195825_proof
+open OMA.S_oeis_a195825 OMA.PolygonalPlateaus OMA.PolygonalRecurrence PowerSeries
+
+def partWeight (q a : ℕ) : ℕ := (a+1)/q
+
+lemma decode_part {q a : ℕ} (hq : 3 ≤ q) (ha : admissible q a) :
+    ∃ w : ℕ, 1 ≤ w ∧ (a = q*w-1 ∨ a = q*w ∨ a = q*w+1) := by
+  have hh := Nat.mod_add_div a q
+  have ha₀ := ha.1
+  rcases ha.2 with h | h | h
+  · rw [h, zero_add] at hh
+    refine ⟨a/q, ?_, Or.inr (Or.inl hh.symm)⟩
+    by_cases hz : a/q = 0
+    · rw [hz, mul_zero] at hh
+      omega
+    · exact Nat.pos_of_ne_zero hz
+  · rw [h, add_comm] at hh
+    refine ⟨a/q, ?_, Or.inr (Or.inr hh.symm)⟩
+    by_cases hz : a/q = 0
+    · rw [hz, mul_zero, zero_add] at hh
+      omega
+    · exact Nat.pos_of_ne_zero hz
+  · rw [h] at hh
+    refine ⟨a/q+1, Nat.succ_pos _, Or.inl ?_⟩
+    rw [Nat.mul_succ]
+    omega
+
+lemma encode_part {q w c : ℕ} (hq : 3 ≤ q) (hw : 1 ≤ w) (hc : c ≤ 2) :
+    admissible q (q*w+c-1) ∧ partWeight q (q*w+c-1) = w := by
+  have hqw : q ≤ q*w := by simpa using Nat.mul_le_mul_left q hw
+  have he : q*w+c-1+1 = q*w+c := by omega
+  constructor
+  · refine ⟨by omega, ?_⟩
+    interval_cases c
+    · right; right
+      have h : q*w-1 = (q-1)+q*(w-1) := by
+        have hh : q*(w-1)+q = q*w := by
+          conv_lhs => rhs; rw [← mul_one q]
+          rw [← mul_add, Nat.sub_add_cancel hw]
+        omega
+      rw [add_zero, h, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+    · left
+      rw [Nat.add_sub_cancel, Nat.mul_mod_right]
+    · right; left
+      rw [show q*w+2-1 = 1+q*w by omega, Nat.add_mul_mod_self_left,
+        Nat.mod_eq_of_lt (by omega)]
+  · unfold partWeight
+    rw [he, add_comm, Nat.add_mul_div_left _ _ (by omega : 0 < q), Nat.div_eq_of_lt (by omega), zero_add]
+
+lemma part_weight_bounds {q a : ℕ} (hq : 3 ≤ q) (ha : admissible q a) :
+    (q-1)*partWeight q a ≤ a ∧ a ≤ (q+1)*partWeight q a := by
+  obtain ⟨w, hw, h | h | h⟩ := decode_part hq ha
+  all_goals
+    have hqw : q ≤ q*w := by simpa using Nat.mul_le_mul_left q hw
+    have h₀ : (q-1)*w + w = q*w := by
+      conv_lhs => rhs; rw [← one_mul w]
+      rw [← Nat.add_mul, Nat.sub_add_cancel (show 1 ≤ q by omega)]
+    have h₁ : (q+1)*w = q*w + w := by rw [add_mul, one_mul]
+    have he : ∃ c : ℕ, c ≤ 2 ∧ a = q*w+c-1 := by
+      first | exact ⟨0, by omega, by simpa using h⟩ | exact ⟨1, by omega, by omega⟩ |
+        exact ⟨2, by omega, by omega⟩
+    obtain ⟨c, hc, he⟩ := he
+    have hp : partWeight q a = w := by rw [he]; exact (encode_part hq hw hc).2
+    rw [hp]
+    omega
+
+lemma multiset_weight_bounds {q : ℕ} (hq : 3 ≤ q) (s : Multiset ℕ)
+    (h : ∀ a ∈ s, admissible q a) :
+    (q-1)*(s.map (partWeight q)).sum ≤ s.sum ∧ s.sum ≤ (q+1)*(s.map (partWeight q)).sum := by
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons a s ih =>
+    have hs := ih (fun b hb => h b (Multiset.mem_cons_of_mem hb))
+    have ha := part_weight_bounds hq (h a (Multiset.mem_cons_self _ _))
+    simp only [Multiset.map_cons, Multiset.sum_cons, mul_add]
+    omega
+
+lemma support_of_partition {k n : ℕ} (hk : 1 ≤ k) (p : Nat.Partition n)
+    (hp : good (k+2) n p) : jump k n := by
+  have hb := multiset_weight_bounds (show 3 ≤ k+2 by omega) p.parts hp
+  rw [p.parts_sum] at hb
+  refine ⟨(p.parts.map (partWeight (k+2))).sum, ?_⟩
+  simpa only [show k+2-1=k+1 by omega, show k+2+1=k+3 by omega] using hb
+
+lemma partition_of_support {k n : ℕ} (hk : 1 ≤ k) (h : jump k n) : (goodParts (k+2) n).Nonempty := by
+  classical
+  obtain ⟨w, hlo, hhi⟩ := h
+  let q := k+2
+  let d := n - (k+1)*w
+  have hd : d ≤ 2*w := by
+    have he : (k+3)*w = (k+1)*w+2*w := by ring
+    omega
+  let v := d/2
+  let u := d%2
+  have hvu : v+u ≤ w := by omega
+  let s : Multiset ℕ := Multiset.replicate (w-v-u) (k+1) + Multiset.replicate u q +
+    Multiset.replicate v (k+3)
+  have hsum : s.sum = n := by
+    simp only [s, Multiset.sum_add, Multiset.sum_replicate, nsmul_eq_mul]
+    have hev : w-v-u+u+v = w := by omega
+    have hed : u+2*v = d := by omega
+    have hm := congrArg (fun z : ℕ => z*(k+1)) hev
+    simp only [add_mul] at hm
+    dsimp only [q]
+    nlinarith only [hed, hm, Nat.sub_add_cancel hlo, show d = n-(k+1)*w from rfl]
+  have hadm : ∀ a ∈ s, admissible q a := by
+    intro a ha
+    have hh₀ := (encode_part (q := q) (w := 1) (c := 0) (by dsimp [q]; omega) (by omega) (by omega)).1
+    have hh₁ := (encode_part (q := q) (w := 1) (c := 1) (by dsimp [q]; omega) (by omega) (by omega)).1
+    have hh₂ := (encode_part (q := q) (w := 1) (c := 2) (by dsimp [q]; omega) (by omega) (by omega)).1
+    simp only [s, Multiset.mem_add, Multiset.mem_replicate] at ha
+    rcases ha with ((⟨_, rfl⟩ | ⟨_, rfl⟩) | ⟨_, rfl⟩)
+    · simpa [q, show k+2-1=k+1 by omega] using hh₀
+    · simpa using hh₁
+    · simpa [q, show k+2+2-1=k+3 by omega] using hh₂
+  let p : Nat.Partition n := ⟨s, fun {a} ha => by have := (hadm a ha).1; omega, hsum⟩
+  refine ⟨p, ?_⟩
+  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadm⟩
+
+lemma column_jumps (k : ℕ) (hk : 1 ≤ k) (n : ℕ) : T (n+1) k ≠ T n k ↔ jump k (n+1) := by
+  classical
+  have he := (diff_coeff k n hk).symm.trans (coeff_restricted (k+2) (n+1))
+  rw [← sub_ne_zero, he, Nat.cast_ne_zero, Finset.card_ne_zero]
+  constructor
+  · rintro ⟨p, hp⟩
+    exact support_of_partition hk p (Finset.mem_filter.mp hp).2
+  · exact partition_of_support hk
+
+end OMA.PolygonalBridge
+
+namespace OMA.PolygonalBridge
+
+open OMA.S_oeis_a195825 OMA.PolygonalPlateaus PowerSeries
+
+def encode (q c w : ℕ) : ℕ := q*w+c-1
+
+def residue (q a : ℕ) : ℕ := (a+1)%q
+
+def splitParts (q c : ℕ) (s : Multiset ℕ) : Multiset ℕ :=
+  (s.filter fun a => residue q a = c).map (partWeight q)
+
+def combine (q : ℕ) (a b c : Multiset ℕ) : Multiset ℕ :=
+  a.map (encode q 0) + b.map (encode q 1) + c.map (encode q 2)
+
+lemma encode_residue {q c w : ℕ} (hq : 3 ≤ q) (hc : c ≤ 2) (hw : 0 < w) :
+    residue q (encode q c w) = c := by
+  have hqw := Nat.mul_pos (by omega : 0 < q) hw
+  unfold encode residue
+  rw [show q*w+c-1+1 = c+q*w by omega, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
+
+lemma decode_encode {q : ℕ} (c d : ℕ) (hq : 3 ≤ q) (hc : c ≤ 2)
+    (s : Multiset ℕ) (hs : ∀ a ∈ s, 0 < a) :
+    splitParts q d (s.map (encode q c)) = if c = d then s else 0 := by
+  unfold splitParts
+  rw [Multiset.filter_map]
+  by_cases h : c = d
+  · rw [if_pos h, Multiset.filter_eq_self.mpr, Multiset.map_map]
+    · trans s.map id
+      · exact Multiset.map_congr rfl fun a ha => (encode_part hq (hs a ha) hc).2
+      · simp
+    · intro a ha
+      exact (encode_residue hq hc (hs a ha)).trans h
+  · rw [if_neg h, Multiset.filter_eq_nil.mpr, Multiset.map_zero, Multiset.map_zero]
+    intro a ha
+    exact fun he => h ((encode_residue hq hc (hs a ha)).symm.trans he)
+
+lemma split_combine (q : ℕ) (hq : 3 ≤ q) (a b c : Multiset ℕ)
+    (ha : ∀ i ∈ a, 0 < i) (hb : ∀ i ∈ b, 0 < i) (hc : ∀ i ∈ c, 0 < i) :
+    splitParts q 0 (combine q a b c) = a ∧ splitParts q 1 (combine q a b c) = b ∧
+      splitParts q 2 (combine q a b c) = c := by
+  have h (d : ℕ) : splitParts q d (combine q a b c) =
+      splitParts q d (a.map (encode q 0)) + splitParts q d (b.map (encode q 1)) +
+        splitParts q d (c.map (encode q 2)) := by
+    simp only [combine, splitParts, Multiset.filter_add, Multiset.map_add]
+  simp only [h, decode_encode 0 _ hq (by omega) a ha, decode_encode 1 _ hq (by omega) b hb,
+    decode_encode 2 _ hq (by omega) c hc]
+  simp
+
+lemma combine_splits (q : ℕ) (hq : 3 ≤ q) (s : Multiset ℕ)
+    (hs : ∀ a ∈ s, admissible q a) :
+    combine q (splitParts q 0 s) (splitParts q 1 s) (splitParts q 2 s) = s := by
+  induction s using Multiset.induction_on with
+  | empty => simp [combine, splitParts]
+  | cons a s ih =>
+    have ha := hs a (Multiset.mem_cons_self _ _)
+    have hi := ih (fun a ha => hs a (Multiset.mem_cons_of_mem ha))
+    have henc : encode q (residue q a) (partWeight q a) = a := by
+      unfold encode residue partWeight
+      have h := Nat.mod_add_div (a+1) q
+      omega
+    have hr : residue q a ≤ 2 := by
+      obtain ⟨w, hw, h | h | h⟩ := decode_part hq ha
+      · rw [show a = encode q 0 w by simpa [encode] using h, encode_residue hq (by omega) hw]
+        omega
+      · rw [show a = encode q 1 w by simpa [encode] using h, encode_residue hq (by omega) hw]
+        omega
+      · rw [show a = encode q 2 w by unfold encode; omega, encode_residue hq (by omega) hw]
+    interval_cases he : residue q a <;>
+      simp [combine, splitParts, he,
+        Multiset.cons_add, Multiset.add_cons, henc] at hi ⊢ <;> simp [hi]
+
+lemma split_pos (q c : ℕ) (hq : 3 ≤ q) (s : Multiset ℕ) (hs : ∀ a ∈ s, admissible q a) :
+    ∀ a ∈ splitParts q c s, 0 < a := by
+  intro a ha
+  obtain ⟨b, hb, rfl⟩ := Multiset.mem_map.mp ha
+  have hb' := hs b (Multiset.mem_filter.mp hb).1
+  obtain ⟨w, hw, h₀ | h₁ | h₂⟩ := decode_part hq hb'
+  · rw [show b = encode q 0 w by simpa [encode] using h₀]
+    exact (encode_part hq hw (show 0 ≤ 2 by omega)).2.symm ▸ hw
+  · rw [show b = encode q 1 w by simpa [encode] using h₁]
+    exact (encode_part hq hw (show 1 ≤ 2 by omega)).2.symm ▸ hw
+  · rw [show b = encode q 2 w by unfold encode; omega]
+    exact (encode_part hq hw (show 2 ≤ 2 by omega)).2.symm ▸ hw
+
+lemma combine_good (q : ℕ) (hq : 3 ≤ q) (a b c : Multiset ℕ)
+    (ha : ∀ i ∈ a, 0 < i) (hb : ∀ i ∈ b, 0 < i) (hc : ∀ i ∈ c, 0 < i) :
+    ∀ i ∈ combine q a b c, admissible q i := by
+  intro i hi
+  simp only [combine, Multiset.mem_add, Multiset.mem_map] at hi
+  rcases hi with ((⟨j,hj,rfl⟩ | ⟨j,hj,rfl⟩) | ⟨j,hj,rfl⟩)
+  · exact (encode_part hq (ha j hj) (show 0 ≤ 2 by omega)).1
+  · exact (encode_part hq (hb j hj) (show 1 ≤ 2 by omega)).1
+  · exact (encode_part hq (hc j hj) (show 2 ≤ 2 by omega)).1
+
+lemma combine_weight (q : ℕ) (hq : 3 ≤ q) (a b c : Multiset ℕ)
+    (ha : ∀ i ∈ a, 0 < i) (hb : ∀ i ∈ b, 0 < i) (hc : ∀ i ∈ c, 0 < i) :
+    ((combine q a b c).map (partWeight q)).sum = a.sum+b.sum+c.sum := by
+  have h (d : ℕ) (hd : d ≤ 2) (s : Multiset ℕ) (hs : ∀ i ∈ s, 0 < i) :
+      (s.map (partWeight q ∘ encode q d)) = s := by
+    trans s.map id
+    · exact Multiset.map_congr rfl fun i hi => (encode_part hq (hs i hi) hd).2
+    · simp
+  simp only [combine, Multiset.map_add, Multiset.map_map, Multiset.sum_add,
+    h 0 (by omega) a ha, h 1 (by omega) b hb, h 2 (by omega) c hc]
+
+abbrev ColorChoices (r : ℕ) :=
+  Σ w : Fin (r+1), Σ a : Fin (w.val+1), Σ b : Fin (w.val+1-a.val),
+    Nat.Partition a.val × Nat.Partition b.val × Nat.Partition (w.val-a.val-b.val)
+
+abbrev GoodBelow (q L : ℕ) := Σ n : Fin (L+1), {p : Nat.Partition n.val // p ∈ goodParts q n.val}
+
+lemma goodBelow_ext {q L : ℕ} {x y : GoodBelow q L} (h : x.2.val.parts = y.2.val.parts) : x = y := by
+  rcases x with ⟨n,p,hp⟩
+  rcases y with ⟨m,p',hp'⟩
+  have hn : n = m := Fin.ext (p.parts_sum.symm.trans ((congrArg Multiset.sum h).trans p'.parts_sum))
+  subst m
+  have he : p = p' := Nat.Partition.ext h
+  subst p'
+  rfl
+
+noncomputable def encodeChoice (k r : ℕ) (hk : 1 ≤ k) (x : ColorChoices r) :
+    GoodBelow (k+2) ((k+3)*r) := by
+  classical
+  rcases x with ⟨w,a,b,p,p',p''⟩
+  let s := combine (k+2) p.parts p'.parts p''.parts
+  have hh := combine_good (k+2) (by omega) _ _ _ (fun _ => p.parts_pos) (fun _ => p'.parts_pos)
+    (fun _ => p''.parts_pos)
+  have hw := combine_weight (k+2) (by omega) _ _ _ (fun _ => p.parts_pos) (fun _ => p'.parts_pos)
+    (fun _ => p''.parts_pos)
+  have hs : (s.map (partWeight (k+2))).sum = w.val := by
+    rw [show (s.map (partWeight (k+2))).sum = _ from hw, p.parts_sum, p'.parts_sum, p''.parts_sum]
+    have ha := a.isLt
+    have hb := b.isLt
+    omega
+  have hb := (multiset_weight_bounds (show 3 ≤ k+2 by omega) s hh).2
+  rw [hs] at hb
+  have hL := hb.trans (Nat.mul_le_mul_left (k+3) (show w.val ≤ r by have := w.isLt; omega))
+  refine ⟨⟨s.sum, by omega⟩, ⟨⟨s, fun hi => by have := (hh _ hi).1; omega, rfl⟩, ?_⟩⟩
+  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, hh⟩
+
+lemma encodeChoice_bij (k r : ℕ) (hr : 2*r < k) : Function.Bijective (encodeChoice k r (by omega)) := by
+  classical
+  have hk : 3 ≤ k+2 := by omega
+  constructor
+  · rintro ⟨w,a,b,p,p',p''⟩ ⟨w₁,a₁,b₁,q,q',q''⟩ he
+    have hparts := congrArg (fun x : GoodBelow (k+2) ((k+3)*r) => x.2.val.parts) he
+    change combine (k+2) p.parts p'.parts p''.parts = combine (k+2) q.parts q'.parts q''.parts at hparts
+    have h₀ := split_combine (k+2) hk _ _ _ (fun _ => p.parts_pos) (fun _ => p'.parts_pos) (fun _ => p''.parts_pos)
+    have h₁ := split_combine (k+2) hk _ _ _ (fun _ => q.parts_pos) (fun _ => q'.parts_pos) (fun _ => q''.parts_pos)
+    rw [hparts] at h₀
+    have e₀ := h₀.1.symm.trans h₁.1
+    have e₁ := h₀.2.1.symm.trans h₁.2.1
+    have e₂ := h₀.2.2.symm.trans h₁.2.2
+    have hwa := congrArg Multiset.sum e₀
+    have hwb := congrArg Multiset.sum e₁
+    have hwc := congrArg Multiset.sum e₂
+    rw [p.parts_sum, q.parts_sum] at hwa
+    rw [p'.parts_sum, q'.parts_sum] at hwb
+    rw [p''.parts_sum, q''.parts_sum] at hwc
+    have hww : w = w₁ := by
+      apply Fin.ext
+      have := a.isLt; have := a₁.isLt; have := b.isLt; have := b₁.isLt
+      omega
+    subst w₁
+    have haa : a = a₁ := Fin.ext hwa
+    subst a₁
+    have hbb : b = b₁ := Fin.ext hwb
+    subst b₁
+    rw [Nat.Partition.ext e₀, Nat.Partition.ext e₁, Nat.Partition.ext e₂]
+  · rintro ⟨n,p,hp⟩
+    have hg : good (k+2) n.val p := (Finset.mem_filter.mp hp).2
+    let a := splitParts (k+2) 0 p.parts
+    let b := splitParts (k+2) 1 p.parts
+    let c := splitParts (k+2) 2 p.parts
+    let w := a.sum+b.sum+c.sum
+    have ha := split_pos (k+2) 0 hk p.parts hg
+    have hb := split_pos (k+2) 1 hk p.parts hg
+    have hc := split_pos (k+2) 2 hk p.parts hg
+    have hcombine : combine (k+2) a b c = p.parts := combine_splits (k+2) hk p.parts hg
+    have hw : (p.parts.map (partWeight (k+2))).sum = w := by
+      rw [← hcombine, combine_weight _ hk _ _ _ ha hb hc]
+    have hlo := (multiset_weight_bounds hk p.parts hg).1
+    rw [p.parts_sum, hw, show k+2-1 = k+1 by omega] at hlo
+    have hwr : w ≤ r := by
+      by_contra! hh
+      have hle := (Nat.mul_le_mul_left (k+1) (show r+1 ≤ w by omega)).trans hlo
+      have hn := n.isLt
+      have hgap := gap_width k r
+      unfold plateauStart plateauNext at hgap
+      omega
+    let W : Fin (r+1) := ⟨w, by omega⟩
+    let A : Fin (W.val+1) := ⟨a.sum, by change a.sum < w+1; dsimp only [w]; omega⟩
+    let B : Fin (W.val+1-A.val) := ⟨b.sum, by change b.sum < w+1-a.sum; dsimp only [w]; omega⟩
+    have hcs : c.sum = W.val-A.val-B.val := by change c.sum = w-a.sum-b.sum; dsimp only [w]; omega
+    refine ⟨⟨W,A,B,⟨a,fun h => ha _ h,rfl⟩,⟨b,fun h => hb _ h,rfl⟩,⟨c,fun h => hc _ h,hcs⟩⟩, ?_⟩
+    apply goodBelow_ext
+    exact hcombine
+
+lemma column_sum (k N : ℕ) (hk : 1 ≤ k) :
+    T N k = ∑ n ∈ Finset.range (N+1), (restrictedSeries (k+2)).coeff n := by
+  have hz : T 0 k = 1 := (T.eq_def 0 k).trans (if_pos rfl)
+  induction N with
+  | zero =>
+    rw [Finset.sum_range_one, restricted_eq_diff k hk, sub_mul, one_mul, map_sub,
+      ← pow_one (X : ℤ⟦X⟧), coeff_X_pow_mul', if_neg (by omega), sub_zero]
+    exact (coeff_mk 0 (fun n => T n k)).symm
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ← ih, diff_coeff k N hk]
+    ring
+
+lemma level_formula (k r : ℕ) (hr : 2*r < k) : T (plateauStart k r) k = (a210843 r : ℤ) := by
+  classical
+  have hc := Fintype.card_congr (Equiv.ofBijective _ (encodeChoice_bij k r hr))
+  have hgood : Fintype.card (GoodBelow (k+2) ((k+3)*r)) =
+      ∑ n ∈ Finset.range ((k+3)*r+1), (goodParts (k+2) n).card := by
+    simp only [GoodBelow, Fintype.card_sigma, Fintype.card_coe]
+    exact Fin.sum_univ_eq_sum_range (fun n => (goodParts (k+2) n).card) ((k+3)*r+1)
+  have hcolors : Fintype.card (ColorChoices r) = a210843 r := by
+    have hinner (w a : ℕ) :
+        (∑ b : Fin (w+1-a), Fintype.card (Nat.Partition a) *
+          (Fintype.card (Nat.Partition b.val) * Fintype.card (Nat.Partition (w-a-b.val)))) =
+        ∑ b ∈ Finset.range (w+1-a), Fintype.card (Nat.Partition a) *
+          Fintype.card (Nat.Partition b) * Fintype.card (Nat.Partition (w-a-b)) := by
+      simp only [mul_assoc]
+      exact Fin.sum_univ_eq_sum_range (fun b => Fintype.card (Nat.Partition a) *
+        (Fintype.card (Nat.Partition b) * Fintype.card (Nat.Partition (w-a-b)))) (w+1-a)
+    have hmiddle (w : ℕ) :
+        (∑ a : Fin (w+1), ∑ b : Fin (w+1-a.val), Fintype.card (Nat.Partition a.val) *
+          (Fintype.card (Nat.Partition b.val) * Fintype.card (Nat.Partition (w-a.val-b.val)))) = a000716 w := by
+      simp_rw [hinner]
+      exact Fin.sum_univ_eq_sum_range (fun a => ∑ b ∈ Finset.range (w+1-a),
+        Fintype.card (Nat.Partition a) * Fintype.card (Nat.Partition b) *
+          Fintype.card (Nat.Partition (w-a-b))) (w+1)
+    simp only [ColorChoices, Fintype.card_sigma, Fintype.card_prod, a210843]
+    simp_rw [hmiddle]
+    exact Fin.sum_univ_eq_sum_range a000716 (r+1)
+  rw [column_sum k _ (by omega), plateauStart]
+  simp_rw [coeff_restricted]
+  push_cast [← Nat.cast_sum]
+  exact_mod_cast hgood.symm.trans (hc.symm.trans hcolors)
+
+end OMA.PolygonalBridge
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a195825.main := by
+  exact OMA.PolygonalPlateaus.target_of_jumps_and_levels OMA.PolygonalBridge.column_jumps
+    OMA.PolygonalBridge.level_formula

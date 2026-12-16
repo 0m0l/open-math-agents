@@ -61,6 +61,8 @@ jobs:
         shard: ${{ fromJSON(inputs.lane && format('[{0}]', toJSON(inputs.lane)) || (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
     timeout-minutes: 300
     env:
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{ vars.BATCH_HF_HOLD || '' }}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
@@ -227,7 +229,7 @@ jobs:
         run: cp -a /mnt/oma/fc-pinned-build/. "$OMA_FC/.lake/build/"
       - name: Main with history, for the checks and the batch commit
         run: |
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
           git -C "$WS" sparse-checkout set tools data reductions statements
           git -C "$WS" checkout -q main
       # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
@@ -336,6 +338,9 @@ jobs:
         # barely fires: so every shard keeps trying until shortly before the job's time limit (300 minutes), and a
         # failure to list the runs is retried, not taken for "another run is going". The site lanes' runs (named
         # "batch-pr site lane site-<n>", their own concurrency groups) are not counted: the loop does not wait for them.
+        # Nor is a run still "queued" 30 minutes after it was created: GitHub sometimes leaves a dispatch queued for good
+        # without starting a job, and cannot cancel it (run 48894209334, queued since 11 Dec 23:01 UTC, stopped the loop
+        # from 12 Dec 19:50 to 13 Dec 06:31 UTC). A run waiting on the concurrency group is "pending" and still counts.
         # (the batch shards only: a site lane restarts itself, Start this lane again)
         if: ${{ !cancelled() && steps.work.outcome != 'skipped' && !inputs.dry_run && !inputs.credit_only && !inputs.site_release && !inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-') }}
         env:
@@ -351,8 +356,9 @@ jobs:
           deadline=$(( js + 293 * 60 )); t=0
           while :; do
             t=$(( t + 1 ))
-            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle --jq \
-              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
+            if others=$(timeout 60 gh run list -R "${{ github.repository }}" -w batch-pr.yml -L 50 --json databaseId,status,displayTitle,createdAt --jq \
+              '[.[] | select(.databaseId != ${{ github.run_id }} and .status != "completed" and ((.displayTitle // "") | startswith("batch-pr site lane ") | not)
+                and ((.status == "queued" and ((.createdAt | fromdateiso8601) < (now - 1800))) | not))] | length') && [[ $others =~ ^[0-9]+$ ]]; then
               if (( others > 0 )); then echo "another batch-pr run is queued or running: not starting one"; exit 0; fi
               if timeout 60 gh workflow run batch-pr.yml -R "${{ github.repository }}" --ref main; then echo "started the next loop (try $t)"; exit 0; fi
             else
@@ -499,7 +505,7 @@ jobs:
   site_claim:
     if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # (the claim's tries for an empty answer, 300 s apart: below)
+    timeout-minutes: 100   # (the claim's tries for an empty answer, 300 s apart: below)
     permissions:
       contents: read        # main, for the rules
       pull-requests: read   # the open batches, for the filing order (GitHub's search)
@@ -520,7 +526,7 @@ jobs:
       SITE_ORDER_RETRY_SECONDS: "21600"
       BATCH_MAP_KEEP: /mnt/oma/open-map
     steps:
-      # (the job's start: the claim's tries stop while enough of its 75 minutes is left for a claim's work and give-back)
+      # (the job's start: the claim's tries stop while enough of its 100 minutes is left for a claim's work and give-back)
       - name: The job's start
         run: echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"
       - name: The site lane asked for
@@ -544,7 +550,7 @@ jobs:
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           mkdir -p "$RUNNER_TEMP/split"
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
           git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # the shared open-batch map (the batch job's), for the filing order; restored only: the loop's shard 0 saves it
@@ -580,7 +586,7 @@ jobs:
           # (anything a first request still running took lapses with its lease, as when a run ends there) and the next try
           # is a fresh claim with a new id, 300 s later, as after a plain empty one. 10 Dec: all 17 lane runs that ended
           # empty were a 503 then an empty repeat, each stopping the lane until the loop's next run. A try starts only with
-          # 55 minutes of the job's 75 left, about what the first try has (a claim's map build, its open batches' listing
+          # 55 minutes of the job's 100 left, allowing 25 min for setup (a claim's map build, its open batches' listing
           # and the give-back's 780 s))
           [[ $CLAIM_T0 =~ ^[0-9]{10}$ ]] || CLAIM_T0=$(date +%s)
           for try in 1 2 3 4; do
@@ -588,12 +594,12 @@ jobs:
             rc=0; : > "$SITE_SPLIT_OUT"; bash tools/site_batch.sh || rc=$?
             if (( rc != 0 )) || grep -qE '^work=' "$SITE_SPLIT_OUT"; then break; fi
             # (one time gate for both cases, read once: another try only if there is time for one)
-            more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) && more=1
+            more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1
             if grep -qE '^emptynote=' "$SITE_SPLIT_OUT"; then
               ec=$(sed -n 's/^claim=//p' "$SITE_SPLIT_ACQUIRED" 2> /dev/null | head -1) || ec=""
               # (no time for another try: the emptynote stands, as before: no work=0 output, the loop's next run starts
               # the lane, past any lease a lost answer left)
-              if (( ! more )); then echo "an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): no time for another try; the lane is left to the loop's next run"; break; fi
+              if (( ! more )); then echo "::warning title=Unconfirmed site claim::an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): no time for another try; the lane is left to the loop's next run"; break; fi
               echo "an empty answer with a reason or after a retried request (try $try of 4, claim ${ec:-unknown}): that claim is left as it is (anything it holds lapses with its lease); the next try is a fresh claim"
               rm -f "$SITE_SPLIT_ACQUIRED"; : > "$SITE_SPLIT_OUT"
             fi
@@ -716,7 +722,7 @@ jobs:
         if: ${{ needs.site_claim.outputs.work == '1' }}
         run: |
           mkdir -p "$RUNNER_TEMP/split"
-          git clone -q --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
+          git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
           git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
