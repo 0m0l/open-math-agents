@@ -2764,6 +2764,6 @@ print("live agents:", d["liveAgents"], "· solved:", solved)' <<< "$STATS" 2>/de
     die "invalid desk stats response"
   ;;
 *)
-  sed -n '2,33p' "$0"
+  sed -n '2,33p' "$ROOT/tools/oma.sh"
   ;;
 esac
