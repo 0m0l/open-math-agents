@@ -708,15 +708,15 @@ head_still_checked() {
   done
   return 2   # unreadable: not landed without seeing the head
 }
-# Close at the head that was checked, after its report is posted: 0 closed at that head, 1 it changed while it
-# was being checked, 2 whether it is still open at that head could not be read, 3 closed but a newer revision
-# arrived (opened again), 4 the close could not be confirmed (refused, or closed by someone else meanwhile).
+# Close at the head that was checked, as GitHub confirms it: 0 closed at that head; 1 its head moved first; 2 its head
+# could not be read; 3 closed, but at a newer head (a push came between the read and the close): opened again; 4 not
+# confirmed (refused, or the answer lost and the pull request not closed or not readable).
 oom_close() {
   local hs
   head_still_checked; hs=$?; (( hs == 0 )) || return "$hs"
   if ! timeout 60 gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed > "$BC/pr.closed.json" 2>/dev/null ||
-      ! jq -e 'type == "object" and (.head.sha | type == "string")' "$BC/pr.closed.json" >/dev/null 2>&1; then
-    gh_get "repos/$REPO/pulls/$PR" "$BC/pr.closed.json" '.head.sha | type == "string"' || return 4
+     ! jq -e 'type == "object" and (.head.sha | type == "string")' "$BC/pr.closed.json" >/dev/null 2>&1; then
+    gh_get "repos/$REPO/pulls/$PR" "$BC/pr.closed.json" 'type == "object" and (.head.sha | type == "string")' || return 4
   fi
   jq -e '.state == "closed"' "$BC/pr.closed.json" >/dev/null || return 4
   jq -e --arg h "$HEAD_SHA" '.head.sha == $h' "$BC/pr.closed.json" >/dev/null && return 0
@@ -961,12 +961,12 @@ if [[ -n $MERGED ]]; then
   fi
 fi
 
-# Out of memory alone in every file and nothing rejected, and the batch is not landed: it cannot be checked
-# as it is, and checking it again at this head would only spend the runner (a batch can run out of memory
-# whatever its contents, so this says nothing about the statements). The third such report at one head closes
-# it (oom_close above, after the report): the reports are counted by their marker, and the table below says
-# how much memory each file reached. A file only `fault` because its run was killed for memory elsewhere is
-# not this: that batch is checked again.
+# Out of memory at every turn: a batch whose faults are all the memory cap, its files checked again alone
+# (CHECK_NEW_ALONE), fails the same way in every run (Dec 1-13: #174441, one proof, 90 reports of "out of memory
+# (over 13g)"). The job keeps its reports in the pull request, so the third such report at one head closes it,
+# after that report is posted (oom_close above). A fault that is not the cap, a file accepted, or one checked
+# again alone clears it. A file only `fault` because its run was killed for memory elsewhere is not this: that
+# batch is checked again.
 OOM_ONLY=0; OOM_STOP=0; OOM_MARK=""
 if (( N > 0 && ! accepted_any && ! CHECK_NEW_ALONE && ! HEAD_MOVED && ! PUSH_FAILED && ! NOTHING_LEFT && ! TOO_SLOW )); then
   OOM_ONLY=1
@@ -979,7 +979,6 @@ if (( N > 0 && ! accepted_any && ! CHECK_NEW_ALONE && ! HEAD_MOVED && ! PUSH_FAI
   done
 fi
 if (( OOM_ONLY )); then
-  oom_max=$(printf '%s\n' "${REASON[@]}" | grep -oE '[0-9]+ MiB' | sort -n | tail -1)
   # Two earlier reports of this head, each out of memory alone in every file, and this one make three. The
   # marker is in the report itself, so it is counted from the batch's own comments (the bot's, one per head:
   # a report edited or posted again for the same head is still one).
@@ -989,14 +988,10 @@ if (( OOM_ONLY )); then
       | ((.body | capture("<!-- batch-report (?<r>[0-9a-f]+) -->").r) // "comment \(.id\)")] | unique | length' "$BC/comments.json" 2>/dev/null) || seen=0
   [[ $seen =~ ^[0-9]+$ ]] || seen=0
   if (( seen >= 2 )); then
-    # The report below is posted first and carries the marker; oom_close then closes the batch that was checked.
-    # 1: it changed while it was being checked, so it is left open and checked again as it now is. 2: whether it
-    # is still that batch could not be read, so it is left open. 3: it was closed but a newer revision had
-    # arrived, so it was opened again. 4: the close could not be confirmed, so it may still be open.
     OOM_STOP=1
-    OOM_MARK="This is the third report at this head in which every file ran out of memory when checked alone and nothing was rejected, so this batch is closed: it cannot be checked as it is, and checking it again at this head would only spend the runner. That says nothing about the statements: a batch can run out of memory whatever its contents. Reopen it, or push a change, to have it checked again. The most memory a file reached is ${oom_max:-unknown}. <!-- batch-oom: $HEAD_SHA -->"
+    OOM_MARK="**Closed: this batch ran out of memory on every run.** Every file, checked alone, ran out of memory, and nothing was rejected: three reports at this head now say so. The batch cannot be checked as it is and another run at this head would only fail the same way, so it is closed. That says nothing about the statements -- a batch can run out of memory whatever it holds. Send the files again in a new batch, or reopen this one after a change. <!-- batch-oom: $HEAD_SHA -->"
   else
-    OOM_MARK="Every file in this batch ran out of memory when checked alone and nothing was rejected, so it cannot be checked as it is. That says nothing about the statements: a batch can run out of memory whatever its contents. It is checked again when it changes; if this happens three times at one head, the batch is closed. The most memory a file reached is ${oom_max:-unknown}. <!-- batch-oom: $HEAD_SHA -->"
+    OOM_MARK="Every file in this batch ran out of memory when checked alone and nothing was rejected, so it cannot be checked as it is. That says nothing about the statements: a batch can run out of memory whatever its contents. It is checked again when it changes; if this happens three times at one head, the batch is closed. <!-- batch-oom: $HEAD_SHA -->"
   fi
 fi
 
@@ -1021,7 +1016,7 @@ pending=0; held_any=0
     elif (( TOO_SLOW )); then
       printf '**Batch #%s**: %d files, none merged: its checks need more time than a run allows, so it is closed. Send the files again in smaller batches, and the slow ones on their own.\n\n' "$PR" "$N"
     elif (( OOM_STOP )); then
-      printf '**Batch #%s**: %d files, none merged: every file ran out of memory when checked alone, three times at this head, so it is closed (below).\n\n' "$PR" "$N"\n\n' "$PR" "$N"
+      printf '**Batch #%s**: %d files, none merged: every file ran out of memory on every run, three times at this head, so it is closed (below).\n\n' "$PR" "$N"\n\n' "$PR" "$N"
     else
       printf '**Batch #%s**: %d files, none merged.\n\n' "$PR" "$N"
     fi
