@@ -42,20 +42,20 @@ def P (k x y z t : ℕ) : ℕ :=
   else 0
 
 /-- The full natural-number domain for a table entry, including attainment. -/
-def IsSliceMaximum (k z t a : ℕ) : Prop :=
+def zi (k z t a : ℕ) : Prop :=
   (∀ x y : ℕ, x + y + z + t = 2 * k → P k x y z t ≤ a) ∧
   ∃ x y : ℕ, x + y + z + t = 2 * k ∧ P k x y z t = a
 
 /-- A reduced finite test: the partition equation uniquely determines `y`.
 The guard proves that subtraction has not truncated a negative number. -/
-def FiniteSliceMaximum (k z t a : ℕ) : Prop :=
+def qi (k z t a : ℕ) : Prop :=
   (∀ x : Fin (2 * k + 1), x.val + z + t ≤ 2 * k →
     P k x.val (2 * k - (x.val + z + t)) z t ≤ a) ∧
   ∃ x : Fin (2 * k + 1), x.val + z + t ≤ 2 * k ∧
     P k x.val (2 * k - (x.val + z + t)) z t = a
 
-instance (k z t a : ℕ) : Decidable (FiniteSliceMaximum k z t a) :=
-  by unfold FiniteSliceMaximum; infer_instance
+instance (k z t a : ℕ) : Decidable (qi k z t a) :=
+  by unfold qi; infer_instance
 
 def table60 : Fin 7 → ℕ := ![5040, 5040, 7200, 8640, 8064, 5040, 1440]
 def table61 : Fin 7 → ℕ := ![1440, 2400, 2880, 3456, 2880, 1440, 0]
@@ -108,8 +108,8 @@ theorem P_eq_zero_of_large_z {k x y z t : ℕ} (h : k < z) : P k x y z t = 0 := 
   have h₁ : (k : ℤ) - 1 < z := by omega
   simp [P, M_eq_zero_of_large_z h₀, M_eq_zero_of_large_z h₁]
 
-theorem finiteSliceMaximum_iff (k z t a : ℕ) :
-    FiniteSliceMaximum k z t a ↔ IsSliceMaximum k z t a := by
+theorem zE (k z t a : ℕ) :
+    qi                 k z t a ↔ zi             k z t a := by
   constructor
   · rintro ⟨hbound, x, hx, heq⟩
     constructor
@@ -130,37 +130,37 @@ theorem finiteSliceMaximum_iff (k z t a : ℕ) :
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-private theorem finite_table60 : ∀ z : Fin 7, FiniteSliceMaximum 6 z.val 0 (table60 z) := by
+private theorem finite_table60 : ∀ z : Fin 7, qi                 6 z.val 0 (table60 z) := by
   decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-private theorem finite_table61 : ∀ z : Fin 7, FiniteSliceMaximum 6 z.val 1 (table61 z) := by
+private theorem finite_table61 : ∀ z : Fin 7, qi                 6 z.val 1 (table61 z) := by
   decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-private theorem finite_table70 : ∀ z : Fin 8, FiniteSliceMaximum 7 z.val 0 (table70 z) := by
+private theorem finite_table70 : ∀ z : Fin 8, qi                 7 z.val 0 (table70 z) := by
   decide
 
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 2000000 in
-private theorem finite_table71 : ∀ z : Fin 8, FiniteSliceMaximum 7 z.val 1 (table71 z) := by
+private theorem finite_table71 : ∀ z : Fin 8, qi                 7 z.val 1 (table71 z) := by
   decide
 
 /-- P09, all seven entries in the first row, with full-domain upper bounds
 and witnesses of equality. -/
-theorem table60_exact (z : Fin 7) : IsSliceMaximum 6 z.val 0 (table60 z) :=
-  (finiteSliceMaximum_iff ..).mp (finite_table60 z)
+theorem table60_exact (z : Fin 7) : zi 6 z.val 0 (table60 z) :=
+  (zE ..).mp (finite_table60 z)
 
-theorem table61_exact (z : Fin 7) : IsSliceMaximum 6 z.val 1 (table61 z) :=
-  (finiteSliceMaximum_iff ..).mp (finite_table61 z)
+theorem table61_exact (z : Fin 7) : zi 6 z.val 1 (table61 z) :=
+  (zE ..).mp (finite_table61 z)
 
-theorem table70_exact (z : Fin 8) : IsSliceMaximum 7 z.val 0 (table70 z) :=
-  (finiteSliceMaximum_iff ..).mp (finite_table70 z)
+theorem table70_exact (z : Fin 8) : zi 7 z.val 0 (table70 z) :=
+  (zE ..).mp (finite_table70 z)
 
-theorem table71_exact (z : Fin 8) : IsSliceMaximum 7 z.val 1 (table71 z) :=
-  (finiteSliceMaximum_iff ..).mp (finite_table71 z)
+theorem table71_exact (z : Fin 8) : zi 7 z.val 1 (table71 z) :=
+  (zE ..).mp (finite_table71 z)
 
 theorem P6_le (x y z t : ℕ) (h : x + y + z + t = 12) : P 6 x y z t ≤ 8640 := by
   by_cases hz : z ≤ 6
@@ -499,7 +499,7 @@ def StrictBelow (r s : CompletedRow I) : Prop := ∀ i, r i < s i
 def PotentialEntry (a b : Option (Fin 3)) : Prop :=
   ∀ u v : Fin 3, a = some u → b = some v → u < v
 
-def PotentialBelow (ρ σ : InitialRow I) : Prop :=
+def qG (ρ σ : InitialRow I) : Prop :=
   ∀ i, PotentialEntry (ρ i) (σ i)
 
 def Fixed (ρ : InitialRow I) : Prop := ∀ i, ρ i ≠ none
@@ -520,7 +520,7 @@ theorem complete_completes (ρ : InitialRow I) (t : Bool) :
   | some u => simp [complete, completeEntry, h]
 
 /-- The coordinate truth table, including the case of two coincident stars. -/
-theorem completeEntry_lt_iff :
+theorem zR :
     ∀ (a b : Option (Fin 3)) (t u : Bool),
       completeEntry a t < completeEntry b u ↔
         PotentialEntry a b ∧ (a = none → t = false) ∧
@@ -530,31 +530,31 @@ theorem completeEntry_lt_iff :
     simp [completeEntry, PotentialEntry, prescribed, -Fin.val_fin_lt, Fin.lt_def] <;> omega
 
 /-- Strict comparison between uniformly completed rows. -/
-theorem strictBelow_complete_iff (ρ σ : InitialRow I) (t u : Bool) :
+theorem qV (ρ σ : InitialRow I) (t u : Bool) :
     StrictBelow (complete ρ t) (complete σ u) ↔
-      PotentialBelow ρ σ ∧ (HasStar ρ → t = false) ∧
+      qG ρ σ ∧ (HasStar ρ → t = false) ∧
         (HasStar σ → u = true) := by
   constructor
   · intro h
-    refine ⟨fun i => ((completeEntry_lt_iff _ _ _ _).mp (h i)).1, ?_, ?_⟩
+    refine ⟨fun i => ((zR _ _ _ _).mp (h i)).1, ?_, ?_⟩
     · rintro ⟨i, hi⟩
-      exact ((completeEntry_lt_iff _ _ _ _).mp (h i)).2.1 hi
+      exact ((zR _ _ _ _).mp (h i)).2.1 hi
     · rintro ⟨i, hi⟩
-      exact ((completeEntry_lt_iff _ _ _ _).mp (h i)).2.2 hi
+      exact ((zR _ _ _ _).mp (h i)).2.2 hi
   · rintro ⟨h, ht, hu⟩ i
-    exact (completeEntry_lt_iff _ _ _ _).mpr
+    exact (zR _ _ _ _).mpr
       ⟨h i, fun hi => ht ⟨i, hi⟩, fun hi => hu ⟨i, hi⟩⟩
 
-theorem fixed_not_hasStar (h : Fixed ρ) : ¬ HasStar ρ := by
+theorem zB                (h : Fixed ρ) : ¬ HasStar ρ := by
   rintro ⟨i, hi⟩
   exact h i hi
 
-theorem oneStar_hasStar (h : OneStar ρ) : HasStar ρ := by
+theorem qp              (h : OneStar ρ) : HasStar ρ := by
   obtain ⟨i, hi, _⟩ := h
   exact ⟨i, hi⟩
 
 /-- A fixed row has a unique completion. -/
-theorem fixed_completion_unique (hρ : Fixed ρ) (hr : Completes ρ r) (t : Bool) :
+theorem zC (hρ : Fixed ρ) (hr : Completes ρ r) (t : Bool) :
     r = complete ρ t := by
   funext i
   cases hi : ρ i with
@@ -562,7 +562,7 @@ theorem fixed_completion_unique (hρ : Fixed ρ) (hr : Completes ρ r) (t : Bool
   | some u => simpa [complete, completeEntry, hi] using hr i
 
 /-- Every completion of a one-star row is represented by its Boolean variable. -/
-theorem oneStar_completion_coverage (hρ : OneStar ρ) (hr : Completes ρ r) :
+theorem ze (hρ : OneStar ρ) (hr : Completes ρ r) :
     ∃ t : Bool, r = complete ρ t := by
   obtain ⟨j, hj, hu⟩ := hρ
   have hstar : r j = 0 ∨ r j = 4 := by simpa [hj] using hr j
@@ -585,35 +585,35 @@ theorem oneStar_completion_coverage (hρ : OneStar ρ) (hr : Completes ρ r) :
     | some u => simpa [complete, completeEntry, hi] using hr i
 
 /-- The first line of the manuscript's Boolean constraint table. -/
-theorem fixed_fixed_comparison (hρ : Fixed ρ) (hσ : Fixed σ) (t u : Bool) :
-    StrictBelow (complete ρ t) (complete σ u) ↔ PotentialBelow ρ σ := by
-  simp [strictBelow_complete_iff, fixed_not_hasStar hρ, fixed_not_hasStar hσ]
+theorem za (hρ : Fixed ρ) (hσ : Fixed σ) (t u : Bool) :
+    StrictBelow (complete ρ t) (complete σ u) ↔ qG             ρ σ := by
+  simp [qV, zB hρ, zB hσ]
 
 /-- The second line of the table: the lower row's star must receive 4. -/
 theorem oneStar_fixed_constraint (hρ : OneStar ρ) (hσ : Fixed σ)
-    (hp : PotentialBelow ρ σ) (t u : Bool) :
+    (hp : qG ρ σ) (t u : Bool) :
     ¬ StrictBelow (complete ρ t) (complete σ u) ↔ t = true := by
-  have hs := oneStar_hasStar hρ
-  simp only [strictBelow_complete_iff, hp, hs, true_implies,
-    fixed_not_hasStar hσ, false_implies, and_true, true_and]
+  have hs := qp hρ
+  simp only [qV, hp, hs, true_implies,
+    zB hσ, false_implies, and_true, true_and]
   cases t <;> decide
 
 /-- The third line of the table: the upper row's star must receive 0. -/
 theorem fixed_oneStar_constraint (hρ : Fixed ρ) (hσ : OneStar σ)
-    (hp : PotentialBelow ρ σ) (t u : Bool) :
+    (hp : qG ρ σ) (t u : Bool) :
     ¬ StrictBelow (complete ρ t) (complete σ u) ↔ u = false := by
-  have hs := oneStar_hasStar hσ
-  simp only [strictBelow_complete_iff, hp, hs, true_implies,
-    fixed_not_hasStar hρ, false_implies, true_and]
+  have hs := qp hσ
+  simp only [qV, hp, hs, true_implies,
+    zB hρ, false_implies, true_and]
   cases u <;> decide
 
 /-- The fourth line of the table, without a distinct-star-coordinate assumption. -/
 theorem oneStar_oneStar_constraint (hρ : OneStar ρ) (hσ : OneStar σ)
-    (hp : PotentialBelow ρ σ) (t u : Bool) :
+    (hp : qG ρ σ) (t u : Bool) :
     ¬ StrictBelow (complete ρ t) (complete σ u) ↔ (u = true → t = true) := by
-  have hsρ := oneStar_hasStar hρ
-  have hsσ := oneStar_hasStar hσ
-  simp only [strictBelow_complete_iff, hp, hsρ, hsσ, true_implies, true_and]
+  have hsρ := qp hρ
+  have hsσ := qp hσ
+  simp only [qV, hp, hsρ, hsσ, true_implies, true_and]
   cases t <;> cases u <;> decide
 
 /-- A completed row containing both extremes cannot compare with any row. -/
@@ -636,7 +636,7 @@ theorem extremes_incomparable (r : CompletedRow I)
     omega
 
 /-- L09: a row with at least two stars admits a universally incomparable completion. -/
-theorem multiStar_completion (ρ : InitialRow I) (h : MultiStar ρ) :
+theorem zQ (ρ : InitialRow I) (h : MultiStar ρ) :
     ∃ r : CompletedRow I, Completes ρ r ∧
       ∀ s : CompletedRow I, ¬ StrictBelow r s ∧ ¬ StrictBelow s r := by
   classical
@@ -677,8 +677,8 @@ theorem three_prescribed_values (a b c : Fin 3) (hab : a < b) (hbc : b < c) :
 
 theorem no_four_nonstar (a b c d : InitialRow I) (i : I)
     (ha : a i ≠ none) (hb : b i ≠ none) (hc : c i ≠ none) (hd : d i ≠ none)
-    (hab : PotentialBelow a b) (hbc : PotentialBelow b c)
-    (hcd : PotentialBelow c d) : False := by
+    (hab : qG a b) (hbc : qG b c)
+    (hcd : qG             c d) : False := by
   cases ea : a i with
   | none => exact ha ea
   | some av =>
@@ -695,7 +695,7 @@ theorem no_four_nonstar (a b c d : InitialRow I) (i : I)
             ⟨hab i av bv ea eb, hbc i bv cv eb ec, hcd i cv dv ec ed⟩
 
 /-- At least four coordinates leave one outside any three specified coordinates. -/
-theorem coordinate_avoiding_three (hk : 4 ≤ k) (a b c : Fin k) :
+theorem qr (hk : 4 ≤ k) (a b c : Fin k) :
     ∃ i : Fin k, i ≠ a ∧ i ≠ b ∧ i ≠ c := by
   classical
   apply Classical.byContradiction
@@ -719,12 +719,12 @@ by three one-star rows in an increasing potential chain when k ≥ 4. -/
 theorem no_fixed_three_star_chain (hk : 4 ≤ k)
     (a b c d : InitialRow (Fin k)) (ha : Fixed a)
     (hb : OneStar b) (hc : OneStar c) (hd : OneStar d)
-    (hab : PotentialBelow a b) (hbc : PotentialBelow b c)
-    (hcd : PotentialBelow c d) : False := by
+    (hab : qG a b) (hbc : qG b c)
+    (hcd : qG             c d) : False := by
   obtain ⟨ib, _, hub⟩ := hb
   obtain ⟨ic, _, huc⟩ := hc
   obtain ⟨id, _, hud⟩ := hd
-  obtain ⟨i, hib, hic, hid⟩ := coordinate_avoiding_three hk ib ic id
+  obtain ⟨i, hib, hic, hid⟩ := qr hk ib ic id
   exact no_four_nonstar a b c d i (ha i)
     (fun h => hib (hub i h)) (fun h => hic (huc i h))
     (fun h => hid (hud i h)) hab hbc hcd
@@ -733,23 +733,23 @@ theorem no_fixed_three_star_chain (hk : 4 ≤ k)
 theorem no_fixed_two_star_fixed_chain (hk : 4 ≤ k)
     (a b c d : InitialRow (Fin k)) (ha : Fixed a)
     (hb : OneStar b) (hc : OneStar c) (hd : Fixed d)
-    (hab : PotentialBelow a b) (hbc : PotentialBelow b c)
-    (hcd : PotentialBelow c d) : False := by
+    (hab : qG a b) (hbc : qG b c)
+    (hcd : qG             c d) : False := by
   obtain ⟨ib, _, hub⟩ := hb
   obtain ⟨ic, _, huc⟩ := hc
-  obtain ⟨i, hib, hic, _⟩ := coordinate_avoiding_three hk ib ic ic
+  obtain ⟨i, hib, hic, _⟩ := qr hk ib ic ic
   exact no_four_nonstar a b c d i (ha i)
     (fun h => hib (hub i h)) (fun h => hic (huc i h)) (hd i) hab hbc hcd
 
 theorem no_three_star_fixed_chain (hk : 4 ≤ k)
     (a b c d : InitialRow (Fin k)) (ha : OneStar a)
     (hb : OneStar b) (hc : OneStar c) (hd : Fixed d)
-    (hab : PotentialBelow a b) (hbc : PotentialBelow b c)
-    (hcd : PotentialBelow c d) : False := by
+    (hab : qG a b) (hbc : qG b c)
+    (hcd : qG             c d) : False := by
   obtain ⟨ia, _, hua⟩ := ha
   obtain ⟨ib, _, hub⟩ := hb
   obtain ⟨ic, _, huc⟩ := hc
-  obtain ⟨i, hia, hib, hic⟩ := coordinate_avoiding_three hk ia ib ic
+  obtain ⟨i, hia, hib, hic⟩ := qr hk ia ib ic
   exact no_four_nonstar a b c d i
     (fun h => hia (hua i h)) (fun h => hib (hub i h))
     (fun h => hic (huc i h)) (hd i) hab hbc hcd
@@ -795,21 +795,21 @@ theorem choice_exists_iff (one zero : X → Prop) (edge : X → X → Prop) :
       have hf : Forced one edge x := of_decide_eq_true hx
       exact decide_eq_true (Forced.step hf he)
 
-def DirectOne (rows : V → InitialRow I) (b : V) : Prop :=
-  OneStar (rows b) ∧ ∃ u, Fixed (rows u) ∧ PotentialBelow (rows b) (rows u)
+def zm (rows : V → InitialRow I) (b : V) : Prop :=
+  OneStar (rows b) ∧ ∃ u, Fixed (rows u) ∧ qG (rows b) (rows u)
 
 def DirectZero (rows : V → InitialRow I) (b : V) : Prop :=
-  OneStar (rows b) ∧ ∃ l, Fixed (rows l) ∧ PotentialBelow (rows l) (rows b)
+  OneStar (rows b) ∧ ∃ l, Fixed (rows l) ∧ qG (rows l) (rows b)
 
 def Implies (rows : V → InitialRow I) (b c : V) : Prop :=
-  OneStar (rows b) ∧ OneStar (rows c) ∧ PotentialBelow (rows c) (rows b)
+  OneStar (rows b) ∧ OneStar (rows c) ∧ qG (rows c) (rows b)
 
 /-- With k ≥ 4, every forced variable is direct or one implication from direct. -/
 theorem forced_short (hk : 4 ≤ k) (rows : V → InitialRow (Fin k))
-    (hf : Forced (DirectOne rows) (Implies rows) b) :
-    DirectOne rows b ∨
+    (hf : Forced (zm rows) (Implies rows) b) :
+    zm rows b ∨
       (OneStar (rows b) ∧ ∃ c u, OneStar (rows c) ∧ Fixed (rows u) ∧
-        PotentialBelow (rows b) (rows c) ∧ PotentialBelow (rows c) (rows u)) := by
+        qG             (rows b) (rows c) ∧ qG             (rows c) (rows u)) := by
   induction hf with
   | seed h => exact Or.inl h
   | @step x y _ he ih =>
@@ -821,8 +821,8 @@ theorem forced_short (hk : 4 ≤ k) (rows : V → InitialRow (Fin k))
 
 /-- L12's implication part: a contradictory closure contains a direct conflict. -/
 theorem forced_zero_iff_direct (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) :
-    (∃ b, Forced (DirectOne rows) (Implies rows) b ∧ DirectZero rows b) ↔
-      ∃ b, DirectOne rows b ∧ DirectZero rows b := by
+    (∃ b, Forced (zm rows) (Implies rows) b ∧ DirectZero rows b) ↔
+      ∃ b, zm        rows b ∧ DirectZero rows b := by
   constructor
   · rintro ⟨b, hf, hz⟩
     rcases forced_short hk rows hf with hd | ⟨hb, c, u, hc, hu, hbc, hcu⟩
@@ -834,8 +834,8 @@ theorem forced_zero_iff_direct (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) 
     exact ⟨b, Forced.seed ho, hz⟩
 
 theorem rank_choice_exists_iff (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) :
-    (∃ t, ValidChoice (DirectOne rows) (DirectZero rows) (Implies rows) t) ↔
-      ¬ ∃ b, DirectOne rows b ∧ DirectZero rows b := by
+    (∃ t, ValidChoice (zm rows) (DirectZero rows) (Implies rows) t) ↔
+      ¬ ∃ b, zm        rows b ∧ DirectZero rows b := by
   rw [choice_exists_iff, forced_zero_iff_direct hk rows]
 
 def Feasible (rows : V → InitialRow I) : Prop :=
@@ -861,9 +861,9 @@ theorem feasible_iff_distinct [Nonempty I] (rows : V → InitialRow I) :
     · exact hn b c hbc hlt
 
 def NoFixedPair (rows : V → InitialRow I) : Prop :=
-  ∀ b c, Fixed (rows b) → Fixed (rows c) → ¬ PotentialBelow (rows b) (rows c)
+  ∀ b c, Fixed (rows b) → Fixed (rows c) → ¬ qG (rows b) (rows c)
 
-theorem fixed_or_oneStar_of_not_multiStar (ρ : InitialRow I) (h : ¬ MultiStar ρ) :
+theorem qj (ρ : InitialRow I) (h : ¬ MultiStar ρ) :
     Fixed ρ ∨ OneStar ρ := by
   classical
   by_cases hs : HasStar ρ
@@ -875,33 +875,33 @@ theorem fixed_or_oneStar_of_not_multiStar (ρ : InitialRow I) (h : ¬ MultiStar 
 
 /-- L09--L11 combined: the rank completion problem is exactly its Boolean system
 together with the absence of fixed-pair obstructions. -/
-theorem feasible_iff_constraints (rows : V → InitialRow I) :
+theorem zv (rows : V → InitialRow I) :
     Feasible rows ↔ NoFixedPair rows ∧
-      ∃ t, ValidChoice (DirectOne rows) (DirectZero rows) (Implies rows) t := by
+      ∃ t, ValidChoice (zm        rows) (DirectZero rows) (Implies rows) t := by
   classical
   constructor
   · rintro ⟨r, hr, hn⟩
     have hp : NoFixedPair rows := by
       intro b c hb hc hbc
       apply hn b c
-      rw [fixed_completion_unique hb (hr b) false,
-        fixed_completion_unique hc (hr c) false]
-      exact (fixed_fixed_comparison hb hc false false).mpr hbc
+      rw [zC hb (hr b) false,
+        zC hc (hr c) false]
+      exact (za hb hc false false).mpr hbc
     let t : V → Bool := fun b =>
       if h : OneStar (rows b) then
-        Classical.choose (oneStar_completion_coverage h (hr b)) else false
+        Classical.choose (ze h (hr b)) else false
     have ht : ∀ b, OneStar (rows b) → r b = complete (rows b) (t b) := by
       intro b hb
       simp only [t, dif_pos hb]
-      exact Classical.choose_spec (oneStar_completion_coverage hb (hr b))
+      exact Classical.choose_spec (ze hb (hr b))
     refine ⟨hp, t, ?_, ?_, ?_⟩
     · rintro b ⟨hb, u, hu, hbu⟩
       apply (oneStar_fixed_constraint hb hu hbu (t b) false).mp
-      rw [← ht b hb, ← fixed_completion_unique hu (hr u) false]
+      rw [← ht b hb, ← zC hu (hr u) false]
       exact hn b u
     · rintro b ⟨hb, l, hl, hlb⟩
       apply (fixed_oneStar_constraint hl hb hlb false (t b)).mp
-      rw [← fixed_completion_unique hl (hr l) false, ← ht b hb]
+      rw [← zC hl (hr l) false, ← ht b hb]
       exact hn l b
     · rintro b c ⟨hb, hc, hcb⟩ hbt
       apply (oneStar_oneStar_constraint hc hb hcb (t c) (t b)).mp _ hbt
@@ -909,49 +909,49 @@ theorem feasible_iff_constraints (rows : V → InitialRow I) :
       exact hn c b
   · rintro ⟨hp, t, ht⟩
     let r : V → CompletedRow I := fun b =>
-      if h : MultiStar (rows b) then Classical.choose (multiStar_completion (rows b) h)
+      if h : MultiStar (rows b) then Classical.choose (zQ (rows b) h)
       else complete (rows b) (t b)
     have hr : ∀ b, Completes (rows b) (r b) := by
       intro b
       by_cases hb : MultiStar (rows b)
       · simpa only [r, dif_pos hb] using
-          (Classical.choose_spec (multiStar_completion (rows b) hb)).1
+          (Classical.choose_spec (zQ (rows b) hb)).1
       · simpa only [r, dif_neg hb] using complete_completes (rows b) (t b)
     refine ⟨r, hr, ?_⟩
     intro b c hlt
     by_cases hb : MultiStar (rows b)
-    · have hi := (Classical.choose_spec (multiStar_completion (rows b) hb)).2 (r c)
+    · have hi := (Classical.choose_spec (zQ (rows b) hb)).2 (r c)
       exact hi.1 (by simpa only [r, dif_pos hb] using hlt)
     by_cases hc : MultiStar (rows c)
-    · have hi := (Classical.choose_spec (multiStar_completion (rows c) hc)).2 (r b)
+    · have hi := (Classical.choose_spec (zQ (rows c) hc)).2 (r b)
       exact hi.2 (by simpa only [r, dif_pos hc] using hlt)
     have hcomp : StrictBelow (complete (rows b) (t b)) (complete (rows c) (t c)) := by
       simpa only [r, dif_neg hb, dif_neg hc] using hlt
-    obtain ⟨hpot, htb, htc⟩ := (strictBelow_complete_iff _ _ _ _).mp hcomp
-    rcases fixed_or_oneStar_of_not_multiStar (rows b) hb with hbf | hbs
-    · rcases fixed_or_oneStar_of_not_multiStar (rows c) hc with hcf | hcs
+    obtain ⟨hpot, htb, htc⟩ := (qV _ _ _ _).mp hcomp
+    rcases qj (rows b) hb with hbf | hbs
+    · rcases qj (rows c) hc with hcf | hcs
       · exact hp b c hbf hcf hpot
       · have hzero := ht.2.1 c ⟨hcs, b, hbf, hpot⟩
-        have hone := htc (oneStar_hasStar hcs)
+        have hone := htc (qp hcs)
         simp [hzero] at hone
-    · have hzero := htb (oneStar_hasStar hbs)
-      rcases fixed_or_oneStar_of_not_multiStar (rows c) hc with hcf | hcs
+    · have hzero := htb (qp hbs)
+      rcases qj (rows c) hc with hcf | hcs
       · have hone := ht.1 b ⟨hbs, c, hcf, hpot⟩
         simp [hzero] at hone
-      · have hone := ht.2.2 c b ⟨hcs, hbs, hpot⟩ (htc (oneStar_hasStar hcs))
+      · have hone := ht.2.2 c b ⟨hcs, hbs, hpot⟩ (htc (qp hcs))
         simp [hzero] at hone
 
 /-- L12: complete obstruction classification for arbitrary rank families, k ≥ 4. -/
 theorem feasible_iff_no_obstructions (hk : 4 ≤ k) (rows : V → InitialRow (Fin k)) :
     Feasible rows ↔ NoFixedPair rows ∧
-      ¬ ∃ b, DirectOne rows b ∧ DirectZero rows b := by
-  rw [feasible_iff_constraints, rank_choice_exists_iff hk rows]
+      ¬ ∃ b, zm        rows b ∧ DirectZero rows b := by
+  rw [zv, rank_choice_exists_iff hk rows]
 
 /-- The rank pattern in the central row obstruction is forced: off its star,
 the lower, central and upper prescribed ranks are exactly 1,2,3. -/
 theorem central_triple_values (l c u : InitialRow I) (j : I)
     (hl : Fixed l) (hc : OneStar c) (hu : Fixed u) (hj : c j = none)
-    (hlc : PotentialBelow l c) (hcu : PotentialBelow c u) :
+    (hlc : qG l c) (hcu : qG c u) :
     ∀ i, i ≠ j → l i = some 0 ∧ c i = some 1 ∧ u i = some 2 := by
   obtain ⟨j', _, huniq⟩ := hc
   intro i hij
@@ -1001,13 +1001,13 @@ def row {I : Type*} (N : NeighbourRow I) (o : I → Bool) : InitialRow I :=
 def zeroRow {I : Type*} (N : NeighbourRow I) (o : I → Bool) : CompletedRow I :=
   complete (row N o) false
 
-def DoubleStar {I : Type*} (N : NeighbourRow I) : Prop :=
+def ql {I : Type*} (N : NeighbourRow I) : Prop :=
   ∃ i j, i ≠ j ∧ N i = (false, false) ∧ N j = (false, false)
 
 /-- Multi-star rows are completed with both extremes, so only the other
 rows contribute bad events. The remaining stars receive zero. -/
 def PairBad {I : Type*} (N M : NeighbourRow I) (o : I → Bool) : Prop :=
-  ¬ DoubleStar N ∧ ¬ DoubleStar M ∧
+  ¬ ql N ∧ ¬ ql M ∧
     (StrictBelow (zeroRow N o) (zeroRow M o) ∨ StrictBelow (zeroRow M o) (zeroRow N o))
 
 noncomputable def badOrientations {k : ℕ} (N M : NeighbourRow (Fin k)) :
@@ -1020,39 +1020,39 @@ noncomputable def directedBad {k : ℕ} (N M : NeighbourRow (Fin k)) :
   classical
   exact Finset.univ.filter (fun o => StrictBelow (zeroRow N o) (zeroRow M o))
 
-theorem entry_none_iff : ∀ p : Bool × Bool, ∀ o : Bool,
+theorem zV : ∀ p : Bool × Bool, ∀ o : Bool,
     entry p o = none ↔ p = (false, false) := by decide
 
 /-- A strict comparison of two prescribed ranks can hold for at most one
 of the two orientations of the same pair. -/
-theorem prescribed_comparison_orientation_unique :
+theorem qs :
     ∀ p q : Bool × Bool, ∀ a b : Bool,
       p ≠ (false, false) → q ≠ (false, false) →
       completeEntry (entry p a) false < completeEntry (entry q a) false →
       completeEntry (entry p b) false < completeEntry (entry q b) false → a = b := by decide
 
 theorem doubleStar_iff {I : Type*} (N : NeighbourRow I) (o : I → Bool) :
-    DoubleStar N ↔ MultiStar (row N o) := by
-  simp only [DoubleStar, MultiStar, row, entry_none_iff]
+    ql         N ↔ MultiStar (row N o) := by
+  simp only [ql, MultiStar, row, zV]
 
 theorem fixed_iff {I : Type*} (N : NeighbourRow I) (o : I → Bool) :
     Fixed (row N o) ↔ ∀ i, N i ≠ (false, false) := by
   constructor
   · intro h i hi
-    exact h i ((entry_none_iff (N i) (o i)).mpr hi)
+    exact h i ((zV (N i) (o i)).mpr hi)
   · intro h i hi
-    exact h i ((entry_none_iff (N i) (o i)).mp hi)
+    exact h i ((zV (N i) (o i)).mp hi)
 
 theorem pairBad_swap {I : Type*} (N M : NeighbourRow I) (o : I → Bool) :
     PairBad N M o ↔ PairBad M N o := by
   constructor <;> rintro ⟨hN, hM, h⟩ <;> exact ⟨hM, hN, h.symm⟩
 
-theorem mem_badOrientations {k : ℕ} (N M : NeighbourRow (Fin k)) (o : Counting.Orientations k) :
+theorem qn {k : ℕ} (N M : NeighbourRow (Fin k)) (o : Counting.Orientations k) :
     o ∈ badOrientations N M ↔ PairBad N M o := by
   classical
   simp [badOrientations]
 
-theorem strict_zero_upper_fixed {I : Type*} (N M : NeighbourRow I) (o : I → Bool)
+theorem zT {I : Type*} (N M : NeighbourRow I) (o : I → Bool)
     (h : StrictBelow (zeroRow N o) (zeroRow M o)) : ∀ i, M i ≠ (false, false) := by
   intro i hi
   have hz : zeroRow M o i = 0 := by
@@ -1066,18 +1066,18 @@ theorem bad_card_le_two_of_star {k : ℕ} (N M : NeighbourRow (Fin k))
   classical
   have hinj : Set.InjOn (fun o : Counting.Orientations k => o j) (badOrientations N M) := by
     intro a ha b hb hab
-    have ha' := (mem_badOrientations N M a).mp ha
-    have hb' := (mem_badOrientations N M b).mp hb
+    have ha' := (qn N M a).mp ha
+    have hb' := (qn N M b).mp hb
     have hforwardA : StrictBelow (zeroRow N a) (zeroRow M a) :=
-      ha'.2.2.resolve_right (fun h => strict_zero_upper_fixed M N a h j hj)
+      ha'.2.2.resolve_right (fun h => zT M N a h j hj)
     have hforwardB : StrictBelow (zeroRow N b) (zeroRow M b) :=
-      hb'.2.2.resolve_right (fun h => strict_zero_upper_fixed M N b h j hj)
+      hb'.2.2.resolve_right (fun h => zT M N b h j hj)
     funext i
     by_cases hij : i = j
     · simpa [hij] using hab
     · have hNi : N i ≠ (false, false) := fun hi => ha'.1 ⟨i, j, hij, hi, hj⟩
-      exact prescribed_comparison_orientation_unique (N i) (M i) (a i) (b i)
-        hNi (strict_zero_upper_fixed N M a hforwardA i) (hforwardA i) (hforwardB i)
+      exact qs (N i) (M i) (a i) (b i)
+        hNi (zT N M a hforwardA i) (hforwardA i) (hforwardB i)
   have hcard := Finset.card_le_card_of_injOn (fun o : Counting.Orientations k => o j)
     (t := (Finset.univ : Finset Bool)) (fun _ _ => Finset.mem_univ _) hinj
   simpa using hcard
@@ -1092,7 +1092,7 @@ theorem directed_bad_card_le_one {k : ℕ} (N M : NeighbourRow (Fin k))
   have ha' := (Finset.mem_filter.mp ha).2
   have hb' := (Finset.mem_filter.mp hb).2
   funext i
-  exact prescribed_comparison_orientation_unique (N i) (M i) (a i) (b i)
+  exact qs (N i) (M i) (a i) (b i)
     (hN i) (hM i) (ha' i) (hb' i)
 
 /-- P01/P02: every unordered pair of rows excludes at most two orientations,
@@ -1107,7 +1107,7 @@ theorem bad_card_le_two {k : ℕ} (N M : NeighbourRow (Fin k)) :
   · obtain ⟨j, hj⟩ := hM
     have heq : badOrientations N M = badOrientations M N := by
       ext o
-      simp only [mem_badOrientations, pairBad_swap N M o]
+      simp only [qn, pairBad_swap N M o]
     rw [heq]
     exact bad_card_le_two_of_star M N j hj
   have hN' : ∀ i, N i ≠ (false, false) := by simpa using hN
@@ -1116,7 +1116,7 @@ theorem bad_card_le_two {k : ℕ} (N M : NeighbourRow (Fin k)) :
   let right := directedBad M N
   have hsub : badOrientations N M ⊆ left ∪ right := by
     intro o ho
-    have h := ((mem_badOrientations N M o).mp ho).2.2
+    have h := ((qn N M o).mp ho).2.2
     simpa [left, right, directedBad] using h
   have hleft : left.card ≤ 1 := directed_bad_card_le_one N M hN' hM'
   have hright : right.card ≤ 1 := directed_bad_card_le_one M N hM' hN'
@@ -1125,14 +1125,14 @@ theorem bad_card_le_two {k : ℕ} (N M : NeighbourRow (Fin k)) :
     _ ≤ left.card + right.card := Finset.card_union_le ..
     _ ≤ 2 := by omega
 
-theorem not_doubleStar_of_fixed {I : Type*} (N : NeighbourRow I) (o : I → Bool)
-    (h : Fixed (row N o)) : ¬ DoubleStar N := by
+theorem zU {I : Type*} (N : NeighbourRow I) (o : I → Bool)
+    (h : Fixed (row N o)) : ¬ ql         N := by
   intro hd
   obtain ⟨i, j, hij, hi, hj⟩ := (doubleStar_iff N o).mp hd
   exact h i hi
 
 theorem not_doubleStar_of_oneStar {I : Type*} (N : NeighbourRow I) (o : I → Bool)
-    (h : OneStar (row N o)) : ¬ DoubleStar N := by
+    (h : OneStar (row N o)) : ¬ ql         N := by
   obtain ⟨j, hj, huniq⟩ := h
   intro hd
   obtain ⟨a, b, hab, ha, hb⟩ := (doubleStar_iff N o).mp hd
@@ -1145,26 +1145,26 @@ theorem feasible_of_no_pairBad {I V : Type*} [Nonempty I]
     (hgood : ∀ b c, b ≠ c → ¬ PairBad (N b) (N c) o) :
     Feasible (fun b => row (N b) o) := by
   classical
-  have hnone : ∀ b, ¬ DirectOne (fun b => row (N b) o) b := by
+  have hnone : ∀ b, ¬ zm        (fun b => row (N b) o) b := by
     rintro b ⟨hb, c, hc, hpot⟩
     have hbc : b ≠ c := by
       intro heq
       subst c
-      exact fixed_not_hasStar hc (oneStar_hasStar hb)
+      exact zB hc (qp hb)
     apply hgood b c hbc
     refine ⟨not_doubleStar_of_oneStar (N b) o hb,
-      not_doubleStar_of_fixed (N c) o hc, Or.inl ?_⟩
-    exact (strictBelow_complete_iff (row (N b) o) (row (N c) o) false false).mpr
-      ⟨hpot, fun _ => rfl, fun hs => False.elim (fixed_not_hasStar hc hs)⟩
-  apply (feasible_iff_constraints _).mpr
+      zU (N c) o hc, Or.inl ?_⟩
+    exact (qV (row (N b) o) (row (N c) o) false false).mpr
+      ⟨hpot, fun _ => rfl, fun hs => False.elim (zB hc hs)⟩
+  apply (zv _).mpr
   constructor
   · intro b c hb hc hpot
-    have hs := (fixed_fixed_comparison hb hc false false).mpr hpot
+    have hs := (za hb hc false false).mpr hpot
     by_cases hbc : b = c
     · subst c
       exact Nat.lt_irrefl _ (hs (Classical.arbitrary I))
-    · exact hgood b c hbc ⟨not_doubleStar_of_fixed (N b) o hb,
-        not_doubleStar_of_fixed (N c) o hc, Or.inl hs⟩
+    · exact hgood b c hbc ⟨zU (N b) o hb,
+        zU (N c) o hc, Or.inl hs⟩
   · refine ⟨fun _ => false, ?_, ?_, ?_⟩
     · intro b hb
       exact False.elim (hnone b hb)
@@ -1179,12 +1179,12 @@ noncomputable def badPairFamily {k : ℕ} (N : Fin (2 * k) → NeighbourRow (Fin
   exact Finset.univ.filter (fun o =>
     ∃ b ∈ pair, ∃ c ∈ pair, b ≠ c ∧ PairBad (N b) (N c) o)
 
-theorem badPairFamily_pair {k : ℕ} (N : Fin (2 * k) → NeighbourRow (Fin k))
+theorem zH {k : ℕ} (N : Fin (2 * k) → NeighbourRow (Fin k))
     (b c : Fin (2 * k)) (hbc : b ≠ c) :
     badPairFamily N {b, c} = badOrientations (N b) (N c) := by
   classical
   ext o
-  simp only [badPairFamily, Finset.mem_filter, Finset.mem_univ, true_and, mem_badOrientations]
+  simp only [badPairFamily, Finset.mem_filter, Finset.mem_univ, true_and, qn]
   constructor
   · rintro ⟨u, hu, v, hv, huv, hbad⟩
     simp only [Finset.mem_insert, Finset.mem_singleton] at hu hv
@@ -1208,7 +1208,7 @@ theorem exists_feasible_orientation (k : ℕ) (hk : 8 ≤ k)
       (badPairFamily N pair).card ≤ 2 := by
     intro pair hp
     obtain ⟨b, c, hbc, rfl⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp hp).2
-    rw [badPairFamily_pair N b c hbc]
+    rw [zH N b c hbc]
     exact bad_card_le_two (N b) (N c)
   obtain ⟨o, ho⟩ := Counting.exists_good_orientation k hk (badPairFamily N) hbound
   refine ⟨o, feasible_of_no_pairBad N o ?_⟩
@@ -1218,8 +1218,8 @@ theorem exists_feasible_orientation (k : ℕ) (hk : 8 ≤ k)
     apply Finset.mem_powersetCard.mpr
     exact ⟨Finset.subset_univ _, by simp [hbc]⟩
   apply ho {b, c} hp
-  rw [badPairFamily_pair N b c hbc]
-  exact (mem_badOrientations (N b) (N c) o).mpr hbad
+  rw [zH N b c hbc]
+  exact (qn (N b) (N c) o).mpr hbad
 
 
 end Crown.Orientations
@@ -1436,7 +1436,7 @@ def KRepresentable {V : Type*} [DecidableEq V] (G : SimpleGraph V) (k : ℕ) : P
   ∃ w, Represents G k w
 
 /-- Existence of a positive uniform word representation. -/
-def Representable {V : Type*} [DecidableEq V] (G : SimpleGraph V) : Prop :=
+def zS {V : Type*} [DecidableEq V] (G : SimpleGraph V) : Prop :=
   ∃ k, KRepresentable G k
 
 /-- Least positive uniform multiplicity, or zero for a nonrepresentable graph.
@@ -1444,7 +1444,7 @@ Results using this invariant must establish representability independently. -/
 noncomputable def representationNumber {V : Type*} [DecidableEq V]
     (G : SimpleGraph V) : ℕ := by
   classical
-  exact if h : Representable G then Nat.find h else 0
+  exact if h : zS G then Nat.find h else 0
 
 /-- The crown has two sides of size `n`, with only equal-index cross edges deleted. -/
 def crownGraph (n : ℕ) : SimpleGraph (Bool × Fin n) where
@@ -1489,27 +1489,27 @@ theorem kRepresentable_pos {G : SimpleGraph V} {k : ℕ}
   obtain ⟨w, hw⟩ := h
   exact hw.1
 
-theorem representationNumber_spec {G : SimpleGraph V} (h : Representable G) :
+theorem zN {G : SimpleGraph V} (h : zS G) :
     KRepresentable G (representationNumber G) := by
   classical
   simpa [representationNumber, h] using Nat.find_spec h
 
-theorem representationNumber_pos {G : SimpleGraph V} (h : Representable G) :
+theorem zt {G : SimpleGraph V} (h : zS G) :
     0 < representationNumber G :=
-  kRepresentable_pos (representationNumber_spec h)
+  kRepresentable_pos (zN h)
 
 theorem representationNumber_le {G : SimpleGraph V} {k : ℕ}
     (h : KRepresentable G k) : representationNumber G ≤ k := by
   classical
-  have hex : Representable G := ⟨k, h⟩
+  have hex : zS G := ⟨k, h⟩
   simpa [representationNumber, hex] using Nat.find_min' hex h
 
 theorem representationNumber_eq_zero_iff {G : SimpleGraph V} :
-    representationNumber G = 0 ↔ ¬Representable G := by
+    representationNumber G = 0 ↔ ¬zS            G := by
   classical
   constructor
   · intro hz hr
-    have := representationNumber_pos hr
+    have := zt hr
     omega
   · intro hr
     simp [representationNumber, hr]
@@ -1578,13 +1578,13 @@ theorem represents_equiv {W : Type*} [DecidableEq W]
 
 /-- Deletion of all letters outside a vertex predicate, with the retained
 letters regarded as vertices of the induced graph. -/
-def restrictVertices (p : V → Prop) [DecidablePred p] (w : List V) : List {v // p v} :=
+def qb (p : V → Prop) [DecidablePred p] (w : List V) : List {v // p v} :=
   w.filterMap fun v => if h : p v then some ⟨v, h⟩ else none
 
 omit [DecidableEq V] in
 theorem map_restrictVertices (p : V → Prop) [DecidablePred p] (w : List V) :
-    (restrictVertices p w).map Subtype.val = w.filter (fun v => decide (p v)) := by
-  unfold restrictVertices
+    (qb               p w).map Subtype.val = w.filter (fun v => decide (p v)) := by
+  unfold qb
   induction w with
   | nil => rfl
   | cons x w ih =>
@@ -1604,24 +1604,24 @@ theorem restrictPair_filter (p : V → Prop) [DecidablePred p]
 
 theorem alternates_restrictVertices (p : V → Prop) [DecidablePred p]
     (w : List V) (a b : {v // p v}) :
-    Alternates (restrictVertices p w) a b ↔ Alternates w a.val b.val := by
+    Alternates (qb               p w) a b ↔ Alternates w a.val b.val := by
   rw [← alternates_map Subtype.val Subtype.val_injective, map_restrictVertices]
   simp only [Alternates, restrictPair_filter p w a.val b.val a.property b.property]
 
 theorem count_restrictVertices (p : V → Prop) [DecidablePred p]
-    (w : List V) (a : {v // p v}) : (restrictVertices p w).count a = w.count a.val := by
-  rw [← List.count_map_of_injective (restrictVertices p w) Subtype.val
+    (w : List V) (a : {v // p v}) : (qb               p w).count a = w.count a.val := by
+  rw [← List.count_map_of_injective (qb p w) Subtype.val
     Subtype.val_injective, map_restrictVertices]
   exact List.count_filter (by simp [a.property])
 
 /-- Induced-subgraph deletion preserves the same positive multiplicity. -/
 theorem represents_induce {G : SimpleGraph V} {k : ℕ} {w : List V}
     (h : Represents G k w) (p : V → Prop) [DecidablePred p] :
-    Represents (G.induce {v | p v}) k (restrictVertices p w) := by
+    Represents (G.induce {v | p v}) k (qb               p w) := by
   refine ⟨h.1, fun a => ?_, fun a b hab => ?_⟩
   · have ha := (count_restrictVertices p w a).trans (h.2.1 a.val)
-    have hcount : @List.count _ instBEqOfDecidableEq a (restrictVertices p w) =
-        @List.count _ Subtype.instBEq a (restrictVertices p w) := by
+    have hcount : @List.count _ instBEqOfDecidableEq a (qb p w) =
+        @List.count _ Subtype.instBEq a (qb               p w) := by
       apply List.countP_congr
       intro x _
       simp only [beq_iff_eq]
@@ -1633,7 +1633,7 @@ theorem kRepresentable_induce {G : SimpleGraph V} {k : ℕ}
     (h : KRepresentable G k) (p : V → Prop) [DecidablePred p] :
     KRepresentable (G.induce {v | p v}) k := by
   obtain ⟨w, hw⟩ := h
-  exact ⟨restrictVertices p w, represents_induce hw p⟩
+  exact ⟨qb p w, represents_induce hw p⟩
 
 
 /-- Multiplicity one forces every distinct pair to be adjacent. -/
@@ -1646,10 +1646,10 @@ theorem one_uniform_complete {G : SimpleGraph V} (h : KRepresentable G 1) :
   exact (hnd.filter _).isChain
 
 theorem two_le_representationNumber_of_nonedge {G : SimpleGraph V}
-    (hr : Representable G) {a b : V} (hab : a ≠ b) (hn : ¬G.Adj a b) :
+    (hr : zS G) {a b : V} (hab : a ≠ b) (hn : ¬G.Adj a b) :
     2 ≤ representationNumber G := by
-  have hp := representationNumber_pos hr
-  have hs := representationNumber_spec hr
+  have hp := zt hr
+  have hs := zN hr
   by_contra h
   have he : representationNumber G = 1 := by omega
   rw [he] at hs
@@ -1674,11 +1674,11 @@ theorem kRepresentable_of_inducedEmbedding {W : Type*} [DecidableEq W]
 /-- The least multiplicity gives the least length among all positive uniform
 representations, with an attaining word. -/
 theorem minimum_uniform_length [Fintype V] {G : SimpleGraph V}
-    (hr : Representable G) :
+    (hr : zS G) :
     ∃ w, Represents G (representationNumber G) w ∧
       w.length = Fintype.card V * representationNumber G ∧
       ∀ k u, Represents G k u → w.length ≤ u.length := by
-  obtain ⟨w, hw⟩ := representationNumber_spec hr
+  obtain ⟨w, hw⟩ := zN hr
   refine ⟨w, hw, uniform_length hw.2.1, ?_⟩
   intro k u hu
   rw [uniform_length hw.2.1, uniform_length hu.2.1]
@@ -1730,12 +1730,12 @@ def block (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B) (i : Fi
 def retained (i : Fin k) : List (Fin k) :=
   (List.finRange k).filter fun j => j ≠ i ∧ j ≠ finRotate k i
 
-def separator (i : Fin k) : List (Alphabet k B) :=
+def qW (i : Fin k) : List (Alphabet k B) :=
   (retained i).map y ++ (retained i).map x
 
 def word (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B) :
     List (Alphabet k B) :=
-  (List.finRange k).flatMap fun i => block r π i ++ separator i
+  (List.finRange k).flatMap fun i => block r π i ++ qW i
 
 theorem count_gap_left (rank : B → Fin 5) (π : List B) (j : Fin 5)
     (a : Fin k × Bool) : (gap rank π j).count (Sum.inl a) = 0 := by
@@ -1784,9 +1784,9 @@ theorem count_retained (i j : Fin k) :
     simpa only [List.mem_filter, List.mem_finRange, true_and, decide_eq_true_eq] using h
 
 theorem count_separator_left (i j : Fin k) (side : Bool) :
-    (separator i : List (Alphabet k B)).count (Sum.inl (j, side)) =
+    (qW i : List (Alphabet k B)).count (Sum.inl (j, side)) =
       if j ≠ i ∧ j ≠ finRotate k i then 1 else 0 := by
-  rw [separator, List.count_append]
+  rw [qW, List.count_append]
   change ((retained i).map (fun j => Sum.inl (j, true) : Fin k → Alphabet k B)).count
       (Sum.inl (j, side)) +
     ((retained i).map (fun j => Sum.inl (j, false) : Fin k → Alphabet k B)).count
@@ -1796,8 +1796,8 @@ theorem count_separator_left (i j : Fin k) (side : Bool) :
     zero_add, add_zero, count_retained]
 
 theorem count_separator_right (i : Fin k) (b : B) :
-    (separator i : List (Alphabet k B)).count (Sum.inr b) = 0 := by
-  simp [separator, x, y, List.count_eq_zero]
+    (qW        i : List (Alphabet k B)).count (Sum.inr b) = 0 := by
+  simp [qW, x, y, List.count_eq_zero]
 
 theorem rotate_ne (hk : 2 ≤ k) (i : Fin k) : finRotate k i ≠ i := by
   cases k with
@@ -1814,7 +1814,7 @@ theorem rotate_ne (hk : 2 ≤ k) (i : Fin k) : finRotate k i ≠ i := by
 theorem count_block_separator_balance (hk : 2 ≤ k)
     (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i j : Fin k) (side : Bool) :
-    (block r π i ++ separator i).count (Sum.inl (j, side)) +
+    (block r π i ++ qW i).count (Sum.inl (j, side)) +
       (if j = finRotate k i then 1 else 0) = 1 + (if j = i then 1 else 0) := by
   have hi := rotate_ne hk i
   simp only [List.count_append, count_block_left, count_separator_left]
@@ -1823,7 +1823,7 @@ theorem count_block_separator_balance (hk : 2 ≤ k)
 
 theorem count_word_eq_sum (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (a : Alphabet k B) :
-    (word r π).count a = ∑ i : Fin k, (block r π i ++ separator i).count a := by
+    (word r π).count a = ∑ i : Fin k, (block r π i ++ qW        i).count a := by
   rw [word, List.count_flatMap, ← List.sum_toFinset _ (List.nodup_finRange k)]
   simp
 
@@ -1836,7 +1836,7 @@ theorem word_uniform (hk : 2 ≤ k) (r : B → Ranks.CompletedRow (Fin k))
   rw [count_word_eq_sum]
   cases a with
   | inr b =>
-    have hc : ∀ i, (block r π i ++ separator i).count (Sum.inr b) = 1 := by
+    have hc : ∀ i, (block r π i ++ qW        i).count (Sum.inr b) = 1 := by
       intro i
       simp only [List.count_append, count_block_right, count_separator_right, Nat.add_zero]
       exact List.count_eq_one_of_mem (hπ i).1 ((hπ i).2 b)
@@ -1859,7 +1859,7 @@ theorem restrictPair_cons (d : B) (l : List B) (b c : B) :
       if d = b ∨ d = c then d :: Crown.restrictPair l b c else Crown.restrictPair l b c := by
   simp [Crown.restrictPair, List.filter_cons]
 
-theorem restrictPair_of_not_mem_left (l : List B) (b c : B) (hb : b ∉ l) :
+theorem qg (l : List B) (b c : B) (hb : b ∉ l) :
     Crown.restrictPair l b c = l.filter (fun x => x = c) := by
   apply List.filter_congr
   intro d hd
@@ -1878,7 +1878,7 @@ theorem restrictPair_permutation (l : List B) (hn : l.Nodup) (b c : B)
     · subst d
       have hcl : c ∈ l := (List.mem_cons.mp hc).resolve_left (Ne.symm hbc)
       have ht : Crown.restrictPair l b c = [c] := by
-        rw [restrictPair_of_not_mem_left l b c hn'.1, List.filter_eq,
+        rw [qg l b c hn'.1, List.filter_eq,
           List.count_eq_one_of_mem hn'.2 hcl]
         rfl
       simp [restrictPair_cons, ht, hbc]
@@ -1886,7 +1886,7 @@ theorem restrictPair_permutation (l : List B) (hn : l.Nodup) (b c : B)
     · subst d
       have hbl : b ∈ l := (List.mem_cons.mp hb).resolve_left hbc
       have ht : Crown.restrictPair l b c = [b] := by
-        rw [Crown.restrictPair_comm, restrictPair_of_not_mem_left l c b hn'.1,
+        rw [Crown.restrictPair_comm, qg l c b hn'.1,
           List.filter_eq, List.count_eq_one_of_mem hn'.2 hbl]
         rfl
       simp [restrictPair_cons, ht, hbc.symm]
@@ -1934,51 +1934,51 @@ theorem pairwise_of_before (l : List B) (hn : l.Nodup) (rank : B → Fin 5)
   apply hm
   simpa only [Orders.Before, hn.idxOf_getElem i hi, hn.idxOf_getElem j hj] using hij
 
-def rightProjection (w : List (Alphabet k B)) : List B := w.filterMap Sum.getRight?
+def qR (w : List (Alphabet k B)) : List B := w.filterMap Sum.getRight?
 
 omit [DecidableEq B] in
 theorem rightProjection_block (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i : Fin k) (hs : (π i).Pairwise (fun b c => r b i ≤ r c i)) :
-    rightProjection (block r π i) = π i := by
-  simpa [rightProjection, block, gap, x, y, List.filterMap_map, List.filterMap_cons,
+    qR              (block r π i) = π i := by
+  simpa [qR, block, gap, x, y, List.filterMap_map, List.filterMap_cons,
     Sum.getRight?, Function.comp_def,
     buckets] using buckets_eq (fun b => r b i) (π i) hs
 
 omit [DecidableEq B] in
 theorem rightProjection_separator (i : Fin k) :
-    rightProjection (separator i : List (Alphabet k B)) = [] := by
-  simp [rightProjection, separator, x, y, List.filterMap_map, Function.comp_def]
+    qR              (qW        i : List (Alphabet k B)) = [] := by
+  simp [qR, qW, x, y, List.filterMap_map, Function.comp_def]
 
 omit [DecidableEq B] in
 theorem rightProjection_word (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (hs : ∀ i, (π i).Pairwise (fun b c => r b i ≤ r c i)) :
-    rightProjection (word r π) = (List.finRange k).flatMap π := by
-  simp only [rightProjection, word, List.filterMap_flatMap]
+    qR              (word r π) = (List.finRange k).flatMap π := by
+  simp only [qR, word, List.filterMap_flatMap]
   apply List.flatMap_congr
   intro i _
-  change rightProjection (block r π i ++ separator i) = π i
-  simp only [rightProjection, List.filterMap_append]
-  change rightProjection (block r π i) ++ rightProjection (separator i) = π i
+  change qR (block r π i ++ qW i) = π i
+  simp only [qR, List.filterMap_append]
+  change qR (block r π i) ++ qR (qW i) = π i
   rw [rightProjection_block r π i (hs i), rightProjection_separator, List.append_nil]
 
 theorem restrictPair_rightProjection (w : List (Alphabet k B)) (b c : B) :
     Crown.restrictPair w (Sum.inr b) (Sum.inr c) =
-      (Crown.restrictPair (rightProjection w) b c).map Sum.inr := by
+      (Crown.restrictPair (qR              w) b c).map Sum.inr := by
   induction w with
   | nil => rfl
   | cons a w ih =>
     cases a with
-    | inl a => simpa [Crown.restrictPair, rightProjection, List.filterMap_cons] using ih
+    | inl a => simpa [Crown.restrictPair, qR, List.filterMap_cons] using ih
     | inr a =>
       by_cases h : a = b ∨ a = c <;>
-        simp [Crown.restrictPair, rightProjection, h] at ih ⊢ <;> exact ih
+        simp [Crown.restrictPair, qR, h] at ih ⊢ <;> exact ih
 
 omit [DecidableEq B] in
 theorem block_infix_word (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i : Fin k) : block r π i <:+: word r π := by
   obtain ⟨as, bs, he⟩ := List.mem_iff_append.mp (List.mem_finRange i)
-  refine ⟨as.flatMap (fun j => block r π j ++ separator j),
-    separator i ++ bs.flatMap (fun j => block r π j ++ separator j), ?_⟩
+  refine ⟨as.flatMap (fun j => block r π j ++ qW j),
+    qW i ++ bs.flatMap (fun j => block r π j ++ qW j), ?_⟩
   simp [word, he, List.flatMap_append, List.append_assoc]
 
 theorem restrict_gap_left_pair (rank : B → Fin 5) (π : List B) (q : Fin 5)
@@ -1998,23 +1998,23 @@ theorem different_pair_nonedge (r : B → Ranks.CompletedRow (Fin k)) (π : Fin 
   rw [← hr]
   exact List.IsInfix.filter _ (block_infix_word r π i)
 
-def pairChunk (b c : B) (t : Bool) : List B := if t then [b, c] else [c, b]
+def zF (b c : B) (t : Bool) : List B := if t then [b, c] else [c, b]
 
 omit [DecidableEq B] in
 theorem pairChunk_front_eq (b c : B) (s t : Bool) (w : List B)
-    (hc : (pairChunk b c s ++ pairChunk b c t ++ w).IsChain (· ≠ ·)) : s = t := by
-  cases s <;> cases t <;> first | rfl | simp [pairChunk, List.isChain_cons_cons] at hc
+    (hc : (zF        b c s ++ zF        b c t ++ w).IsChain (· ≠ ·)) : s = t := by
+  cases s <;> cases t <;> first | rfl | simp [zF, List.isChain_cons_cons] at hc
 
 omit [DecidableEq B] in
 theorem pairChunks_same_head (b c : B) (t : Bool) (ts : List Bool)
-    (hc : (pairChunk b c t ++ ts.flatMap (pairChunk b c)).IsChain (· ≠ ·)) :
+    (hc : (zF b c t ++ ts.flatMap (zF b c)).IsChain (· ≠ ·)) :
     ∀ u ∈ ts, u = t := by
   induction ts generalizing t with
   | nil => simp
   | cons s ts ih =>
-    have he : t = s := pairChunk_front_eq b c t s (ts.flatMap (pairChunk b c))
+    have he : t = s := pairChunk_front_eq b c t s (ts.flatMap (zF b c))
       (by simpa only [List.flatMap_cons, List.append_assoc] using hc)
-    have ht : (pairChunk b c s ++ ts.flatMap (pairChunk b c)).IsChain (· ≠ ·) := by
+    have ht : (zF        b c s ++ ts.flatMap (zF        b c)).IsChain (· ≠ ·) := by
       cases t <;> exact hc.tail.tail
     intro u hu
     rcases List.mem_cons.mp hu with hus | hu
@@ -2024,7 +2024,7 @@ theorem pairChunks_same_head (b c : B) (t : Bool) (ts : List Bool)
 omit [DecidableEq B] in
 theorem pairChunks_nonchain (b c : B) (ts : List Bool)
     (hf : false ∈ ts) (ht : true ∈ ts) :
-    ¬ (ts.flatMap (pairChunk b c)).IsChain (· ≠ ·) := by
+    ¬ (ts.flatMap (zF        b c)).IsChain (· ≠ ·) := by
   intro hc
   cases ts with
   | nil => simp at hf
@@ -2040,11 +2040,11 @@ theorem permutations_nonedge (π : Fin k → List B)
     ¬ Crown.Alternates ((List.finRange k).flatMap π) b c := by
   let ts : List Bool := (List.finRange k).map fun i => decide ((π i).idxOf b < (π i).idxOf c)
   have hrestrict : Crown.restrictPair ((List.finRange k).flatMap π) b c =
-      ts.flatMap (pairChunk b c) := by
+      ts.flatMap (zF        b c) := by
     simp only [Crown.restrictPair, List.filter_flatMap, ts, List.flatMap_map]
     apply List.flatMap_congr
     intro i _
-    simpa only [Crown.restrictPair, pairChunk, decide_eq_true_eq] using
+    simpa only [Crown.restrictPair, zF, decide_eq_true_eq] using
       restrictPair_permutation (π i) (hπ i).1 b c ((hπ i).2 b) ((hπ i).2 c) hbc
   have htrue : true ∈ ts := by
     obtain ⟨i, hi⟩ := hf
@@ -2085,9 +2085,9 @@ theorem restrict_side_list (js : List (Fin k)) (side : Bool) (i : Fin k) :
       List.filter_eq, List.map_replicate]
 
 theorem restrict_separator_same_pair (i j : Fin k) :
-    Crown.restrictPair (separator j : List (Alphabet k B)) (x i) (y i) =
+    Crown.restrictPair (qW j : List (Alphabet k B)) (x i) (y i) =
       if i ≠ j ∧ i ≠ finRotate k j then [y i, x i] else [] := by
-  rw [separator, Crown.restrictPair_append]
+  rw [qW, Crown.restrictPair_append]
   change Crown.restrictPair ((retained j).map (fun j => Sum.inl (j, true))) (x i) (y i) ++
     Crown.restrictPair ((retained j).map (fun j => Sum.inl (j, false))) (x i) (y i) = _
   rw [restrict_side_list, restrict_side_list, count_retained]
@@ -2099,14 +2099,14 @@ def pairTokens (i j : Fin k) : List Bool :=
 
 theorem restrict_word_same_pair (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i : Fin k) : Crown.restrictPair (word r π) (x i) (y i) =
-      ((List.finRange k).flatMap (pairTokens i)).flatMap (pairChunk (x i : Alphabet k B) (y i)) := by
+      ((List.finRange k).flatMap (pairTokens i)).flatMap (zF        (x i : Alphabet k B) (y i)) := by
   simp only [word, Crown.restrictPair, List.filter_flatMap, List.flatMap_assoc]
   apply List.flatMap_congr
   intro j _
-  change Crown.restrictPair (block r π j ++ separator j) (x i) (y i) = _
+  change Crown.restrictPair (block r π j ++ qW j) (x i) (y i) = _
   rw [Crown.restrictPair_append, restrict_block_same_pair, restrict_separator_same_pair]
   by_cases hj : j = i <;> by_cases hi : i ≠ j ∧ i ≠ finRotate k j <;>
-    simp [pairTokens, pairChunk, hj, hi, -finRotate_apply]
+    simp [pairTokens, zF, hj, hi, -finRotate_apply]
 
 theorem coordinate_avoiding_two (hk : 3 ≤ k) (a b : Fin k) :
     ∃ i : Fin k, i ≠ a ∧ i ≠ b := by
@@ -2172,7 +2172,7 @@ theorem restrict_gap_cross (rank : B → Fin 5) (π : List B) (q : Fin 5)
     (a : Fin k × Bool) (b : B) (hb : π.count b = 1) :
     Crown.restrictPair (gap rank π q) (Sum.inl a) (Sum.inr b) =
       if rank b = q then [Sum.inr b] else [] := by
-  rw [restrictPair_of_not_mem_left _ _ _ (by simp [gap]), List.filter_eq, count_gap_right]
+  rw [qg                           _ _ _ (by simp [gap]), List.filter_eq, count_gap_right]
   by_cases h : rank b = q <;> simp [h, hb]
 
 theorem restrict_block_cross (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
@@ -2189,10 +2189,10 @@ theorem restrict_block_cross (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k 
       simp [Crown.restrictPair, x, y, hq, hji]
 
 theorem restrict_separator_cross (i j : Fin k) (side : Bool) (b : B) :
-    Crown.restrictPair (separator j : List (Alphabet k B)) (Sum.inl (i, side)) (Sum.inr b) =
+    Crown.restrictPair (qW j : List (Alphabet k B)) (Sum.inl (i, side)) (Sum.inr b) =
       if i ≠ j ∧ i ≠ finRotate k j then [Sum.inl (i, side)] else [] := by
-  rw [Crown.restrictPair_comm, restrictPair_of_not_mem_left _ _ _
-    (by simp [separator, x, y]), List.filter_eq, count_separator_left]
+  rw [Crown.restrictPair_comm, qg _ _ _
+    (by simp [qW, x, y]), List.filter_eq, count_separator_left]
   by_cases h : i ≠ j ∧ i ≠ finRotate k j <;> simp [h, -finRotate_apply]
 
 theorem cross_nonedge (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
@@ -2207,32 +2207,32 @@ theorem cross_nonedge (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → Lis
   rw [restrict_block_cross r π i i side b hb, if_pos rfl] at hlocal
   exact crossLocal_nonedge (r b i) side (Sum.inl (i, side)) (Sum.inr b) hn hlocal
 
-def edgeCell (a b : Alphabet k B) (i j : Fin k) : List (Alphabet k B) :=
+def zG (a b : Alphabet k B) (i j : Fin k) : List (Alphabet k B) :=
   if j = i then [a, b, a] else if i = finRotate k j then [b] else [b, a]
 
 omit [DecidableEq B] in
-theorem edgeCell_nonempty (a b : Alphabet k B) (i j : Fin k) : edgeCell a b i j ≠ [] := by
-  unfold edgeCell
+theorem edgeCell_nonempty (a b : Alphabet k B) (i j : Fin k) : zG       a b i j ≠ [] := by
+  unfold zG
   split_ifs <;> simp
 
 omit [DecidableEq B] in
 theorem edgeCell_chain (a b : Alphabet k B) (hab : a ≠ b) (i j : Fin k) :
-    (edgeCell a b i j).IsChain (· ≠ ·) := by
-  unfold edgeCell
+    (zG       a b i j).IsChain (· ≠ ·) := by
+  unfold zG
   split_ifs <;> simp [List.isChain_cons_cons, hab, Ne.symm hab]
 
 omit [DecidableEq B] in
 theorem edgeCell_boundary (hk : 2 ≤ k) (a b : Alphabet k B) (hab : a ≠ b) (i j : Fin k) :
-    ∀ u ∈ (edgeCell a b i j).getLast?, ∀ v ∈ (edgeCell a b i (finRotate k j)).head?, u ≠ v := by
+    ∀ u ∈ (zG       a b i j).getLast?, ∀ v ∈ (zG       a b i (finRotate k j)).head?, u ≠ v := by
   by_cases hji : j = i
   · subst j
     have hi := rotate_ne hk i
-    simp only [edgeCell, if_neg hi]
+    simp only [zG, if_neg hi]
     split_ifs <;> simp [hab]
   · by_cases hir : i = finRotate k j
     · have hjr : j ≠ finRotate k j := Ne.symm (rotate_ne hk j)
-      simp [edgeCell, hir, hjr, Ne.symm hab, -finRotate_apply]
-    · simp only [edgeCell, if_neg hji, if_neg hir, if_neg (Ne.symm hir)]
+      simp [zG, hir, hjr, Ne.symm hab, -finRotate_apply]
+    · simp only [zG, if_neg hji, if_neg hir, if_neg (Ne.symm hir)]
       split_ifs <;> simp [hab]
 
 theorem finRange_successor_chain (k : ℕ) :
@@ -2247,7 +2247,7 @@ theorem finRange_successor_chain (k : ℕ) :
 
 omit [DecidableEq B] in
 theorem edgeCells_chain (hk : 2 ≤ k) (a b : Alphabet k B) (hab : a ≠ b) (i : Fin k) :
-    ((List.finRange k).flatMap (edgeCell a b i)).IsChain (· ≠ ·) := by
+    ((List.finRange k).flatMap (zG       a b i)).IsChain (· ≠ ·) := by
   rw [List.flatMap_def]
   apply (List.isChain_flatten ?_).mpr
   · refine ⟨?_, ?_⟩
@@ -2266,24 +2266,24 @@ theorem edgeCells_chain (hk : 2 ≤ k) (a b : Alphabet k B) (hab : a ≠ b) (i :
 theorem restrict_cell_edge (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i j : Fin k) (side : Bool) (b : B) (hb : (π j).count b = 1)
     (he : RankAdjacent (r b i) side) :
-    Crown.restrictPair (block r π j ++ separator j) (Sum.inl (i, side)) (Sum.inr b) =
-      edgeCell (Sum.inl (i, side)) (Sum.inr b) i j := by
+    Crown.restrictPair (block r π j ++ qW j) (Sum.inl (i, side)) (Sum.inr b) =
+      zG       (Sum.inl (i, side)) (Sum.inr b) i j := by
   rw [Crown.restrictPair_append, restrict_block_cross r π i j side b hb,
     restrict_separator_cross]
   by_cases hji : j = i
   · subst j
-    simp [edgeCell, crossLocal_edge _ _ _ _ he]
+    simp [zG, crossLocal_edge _ _ _ _ he]
   · by_cases hir : i = finRotate k j
     · have hjr : j ≠ finRotate k j := fun hh => hji (hh.trans hir.symm)
-      simp [edgeCell, hir, hjr, -finRotate_apply]
-    · simp [edgeCell, hji, Ne.symm hji, hir, -finRotate_apply]
+      simp [zG, hir, hjr, -finRotate_apply]
+    · simp [zG, hji, Ne.symm hji, hir, -finRotate_apply]
 
 theorem cross_edge (hk : 2 ≤ k) (r : B → Ranks.CompletedRow (Fin k)) (π : Fin k → List B)
     (i : Fin k) (side : Bool) (b : B) (hb : ∀ j, (π j).count b = 1)
     (he : RankAdjacent (r b i) side) :
     Crown.Alternates (word r π) (Sum.inl (i, side)) (Sum.inr b) := by
   have hw : Crown.restrictPair (word r π) (Sum.inl (i, side)) (Sum.inr b) =
-      (List.finRange k).flatMap (edgeCell (Sum.inl (i, side)) (Sum.inr b) i) := by
+      (List.finRange k).flatMap (zG       (Sum.inl (i, side)) (Sum.inr b) i) := by
     simp only [word, Crown.restrictPair, List.filter_flatMap]
     apply List.flatMap_congr
     intro j _
@@ -2360,7 +2360,7 @@ its adjacency only; it makes no assertion that this completion is feasible. -/
 def initialRankGraph (rows : B → Ranks.InitialRow (Fin k)) : SimpleGraph (Alphabet k B) :=
   rankGraph (fun b => Ranks.complete (rows b) false)
 
-theorem completion_preserves_adjacency (ρ : Ranks.InitialRow (Fin k))
+theorem zX (ρ : Ranks.InitialRow (Fin k))
     (r : Ranks.CompletedRow (Fin k)) (hr : Ranks.Completes ρ r) (i : Fin k) (side : Bool) :
     RankAdjacent (r i) side ↔ RankAdjacent (Ranks.complete ρ false i) side := by
   cases hi : ρ i with
@@ -2382,10 +2382,10 @@ theorem completion_graph_eq (rows : B → Ranks.InitialRow (Fin k))
   | inl a =>
     cases b with
     | inl b => rfl
-    | inr b => exact completion_preserves_adjacency (rows b) (r b) (hr b) a.1 a.2
+    | inr b => exact zX (rows b) (r b) (hr b) a.1 a.2
   | inr a =>
     cases b with
-    | inl b => exact completion_preserves_adjacency (rows a) (r a) (hr a) b.1 b.2
+    | inl b => exact zX (rows a) (r a) (hr a) b.1 b.2
     | inr b => rfl
 
 /-- A feasible oriented rank table gives a genuine k-uniform graph representation.
@@ -2431,7 +2431,7 @@ def endpointSwap (o : Fin k → Bool) : (Fin k × Bool) ≃ (Fin k × Bool) wher
   left_inv := by rintro ⟨i, s⟩; cases s <;> cases h : o i <;> simp [h]
   right_inv := by rintro ⟨i, s⟩; cases s <;> cases h : o i <;> simp [h]
 
-def alphabetSwap (o : Fin k → Bool) : Blocks.Alphabet k B ≃ Blocks.Alphabet k B :=
+def zl (o : Fin k → Bool) : Blocks.Alphabet k B ≃ Blocks.Alphabet k B :=
   Equiv.sumCongr (endpointSwap o) (Equiv.refl B)
 
 theorem entry_adjacent : ∀ p : Bool × Bool, ∀ o s : Bool,
@@ -2443,7 +2443,7 @@ theorem entry_adjacent : ∀ p : Bool × Bool, ∀ o s : Bool,
 
 theorem swap_adj (N : B → Orientations.NeighbourRow (Fin k)) (o : Fin k → Bool)
     (a b : Blocks.Alphabet k B) :
-    (rawGraph N).Adj (alphabetSwap o a) (alphabetSwap o b) ↔
+    (rawGraph N).Adj (zl o a) (zl o b) ↔
       (Blocks.initialRankGraph (fun b => Orientations.row (N b) o)).Adj a b := by
   cases a with
   | inl a =>
@@ -2463,7 +2463,7 @@ theorem raw_representable (k : ℕ) (hk : 8 ≤ k)
   obtain ⟨o, ho⟩ := Orientations.exists_feasible_orientation k hk N
   obtain ⟨w, hw⟩ := Blocks.feasible_representable (by omega : 3 ≤ k)
     (fun b => Orientations.row (N b) o) ho
-  exact ⟨w.map (alphabetSwap o), Crown.represents_equiv (alphabetSwap o) (swap_adj N o) hw⟩
+  exact ⟨w.map (zl o), Crown.represents_equiv (zl o) (swap_adj N o) hw⟩
 
 /-- A bipartite graph with arbitrary Boolean adjacency matrix. -/
 def matrixGraph {A B : Type*} (M : A → B → Bool) : SimpleGraph (A ⊕ B) where
@@ -2522,8 +2522,8 @@ theorem of_feasible (hk : 3 ≤ k) (p : (Fin k × Bool) ≃ A)
   classical
   obtain ⟨w, hw⟩ := Blocks.feasible_representable hk _ h
   have hr : KRepresentable (rawGraph (neighbours p M)) k :=
-    ⟨w.map (alphabetSwap (fun _ => false)),
-      represents_equiv (alphabetSwap (fun _ => false))
+    ⟨w.map (zl (fun _ => false)),
+      represents_equiv (zl (fun _ => false))
         (swap_adj (neighbours p M) (fun _ => false)) hw⟩
   obtain ⟨v, hv⟩ := hr
   let e := Equiv.sumCongr p (Equiv.refl B)
@@ -2550,10 +2550,10 @@ open scoped BigOperators
 
 namespace Crown.Matchings
 
-abbrev FirstSets (k : ℕ) := {s : Finset (Fin (2 * k)) // s.card = k}
-abbrev First {k : ℕ} (s : FirstSets k) := {v : Fin (2 * k) // v ∈ s.val}
-abbrev Second {k : ℕ} (s : FirstSets k) := {v : Fin (2 * k) // v ∉ s.val}
-abbrev OrientedPairing (k : ℕ) := Σ s : FirstSets k, First s ≃ Second s
+abbrev qZ (k : ℕ) := {s : Finset (Fin (2 * k)) // s.card = k}
+abbrev First {k : ℕ} (s : qZ k) := {v : Fin (2 * k) // v ∈ s.val}
+abbrev Second {k : ℕ} (s : qZ k) := {v : Fin (2 * k) // v ∉ s.val}
+abbrev qA (k : ℕ) := Σ s : qZ k, First s ≃ Second s
 
 /-- The same oriented pairing model on any finite vertex type. The
 bijection itself forces the two endpoint sets to have equal cardinality. -/
@@ -2571,45 +2571,45 @@ theorem pairingOn_half_card (k : ℕ) (p : PairingOn (Fin (2 * k))) : p.1.card =
   simp only [Fintype.card_subtype_compl, Fintype.card_fin, Fintype.card_coe] at h
   omega
 
-def constrainedEquiv (k : ℕ) : OrientedPairing k ≃ PairingOn (Fin (2 * k)) where
+def qF (k : ℕ) : qA k ≃ PairingOn (Fin (2 * k)) where
   toFun p := ⟨p.1.val, p.2⟩
   invFun p := ⟨⟨p.1, pairingOn_half_card k p⟩, p.2⟩
   left_inv := by intro p; rfl
   right_inv := by intro p; rfl
 
-theorem card_firstSets (k : ℕ) : Fintype.card (FirstSets k) = Nat.choose (2 * k) k := by
-  simp [FirstSets]
+theorem card_firstSets (k : ℕ) : Fintype.card (qZ        k) = Nat.choose (2 * k) k := by
+  simp [qZ]
 
-theorem card_first {k : ℕ} (s : FirstSets k) : Fintype.card (First s) = k := by
+theorem card_first {k : ℕ} (s : qZ        k) : Fintype.card (First s) = k := by
   simpa using s.property
 
-theorem card_second {k : ℕ} (s : FirstSets k) : Fintype.card (Second s) = k := by
+theorem card_second {k : ℕ} (s : qZ        k) : Fintype.card (Second s) = k := by
   rw [Fintype.card_subtype_compl]
   simp only [Fintype.card_fin, card_first]
   omega
 
-noncomputable def firstCoordinates {k : ℕ} (s : FirstSets k) : Fin k ≃ First s :=
+noncomputable def firstCoordinates {k : ℕ} (s : qZ k) : Fin k ≃ First s :=
   Fintype.equivOfCardEq (by rw [Fintype.card_fin, card_first])
 
 /-- An explicit coordinate presentation of the unordered pairs. -/
-noncomputable def coordinates {k : ℕ} (p : OrientedPairing k) : Fin k × Bool ≃ Fin (2 * k) :=
+noncomputable def coordinates {k : ℕ} (p : qA k) : Fin k × Bool ≃ Fin (2 * k) :=
   ((Equiv.prodComm (Fin k) Bool).trans (Equiv.boolProdEquivSum (Fin k))).trans
     ((Equiv.sumCongr (firstCoordinates p.1) ((firstCoordinates p.1).trans p.2)).trans
       (Equiv.sumCompl (fun v : Fin (2 * k) => v ∈ p.1.val)))
 
-theorem coordinates_first {k : ℕ} (p : OrientedPairing k) (i : Fin k) :
+theorem coordinates_first {k : ℕ} (p : qA k) (i : Fin k) :
     coordinates p (i, false) = (firstCoordinates p.1 i).val := rfl
 
-theorem coordinates_second {k : ℕ} (p : OrientedPairing k) (i : Fin k) :
+theorem coordinates_second {k : ℕ} (p : qA k) (i : Fin k) :
     coordinates p (i, true) = (p.2 (firstCoordinates p.1 i)).val := rfl
 
-theorem coordinates_first_mem {k : ℕ} (p : OrientedPairing k) (i : Fin k) :
+theorem zK {k : ℕ} (p : qA k) (i : Fin k) :
     coordinates p (i, false) ∈ p.1.val := (firstCoordinates p.1 i).property
 
-theorem coordinates_second_not_mem {k : ℕ} (p : OrientedPairing k) (i : Fin k) :
+theorem qk {k : ℕ} (p : qA k) (i : Fin k) :
     coordinates p (i, true) ∉ p.1.val := (p.2 (firstCoordinates p.1 i)).property
 
-theorem coordinates_pair_distinct {k : ℕ} (p : OrientedPairing k) (i : Fin k) :
+theorem zO {k : ℕ} (p : qA k) (i : Fin k) :
     coordinates p (i, false) ≠ coordinates p (i, true) := by
   intro heq
   have h := (coordinates p).injective heq
@@ -2617,16 +2617,16 @@ theorem coordinates_pair_distinct {k : ℕ} (p : OrientedPairing k) (i : Fin k) 
 
 /-- The pairs cover the entire vertex set, with unique pair and endpoint
 coordinates. This includes k=0, when both sides of the equivalence are empty. -/
-theorem coordinates_coverage {k : ℕ} (p : OrientedPairing k) (v : Fin (2 * k)) :
+theorem coordinates_coverage {k : ℕ} (p : qA k) (v : Fin (2 * k)) :
     ∃! q : Fin k × Bool, coordinates p q = v :=
   (coordinates p).bijective.existsUnique v
 
-theorem card_pairing_fiber {k : ℕ} (s : FirstSets k) :
+theorem card_pairing_fiber {k : ℕ} (s : qZ k) :
     Fintype.card (First s ≃ Second s) = k.factorial := by
   let e : First s ≃ Second s := Fintype.equivOfCardEq (by rw [card_first, card_second])
   rw [Fintype.card_equiv e, card_first]
 
-theorem choose_mul_factorial_eq_Q (k : ℕ) :
+theorem zp (k : ℕ) :
     Nat.choose (2 * k) k * k.factorial = Arithmetic.Q k := by
   have h := Nat.choose_mul_factorial_mul_factorial (by omega : k ≤ 2 * k)
   have he : 2 * k - k = k := by omega
@@ -2635,13 +2635,13 @@ theorem choose_mul_factorial_eq_Q (k : ℕ) :
   exact h.trans (Arithmetic.Q_mul_factorial k).symm
 
 /-- P04: exact cardinality of the oriented, unordered pairing sample space. -/
-theorem card_orientedPairing (k : ℕ) : Fintype.card (OrientedPairing k) = Arithmetic.Q k := by
+theorem zh                   (k : ℕ) : Fintype.card (qA              k) = Arithmetic.Q k := by
   calc
-    Fintype.card (OrientedPairing k) = ∑ s : FirstSets k, k.factorial := by
+    Fintype.card (qA              k) = ∑ s : qZ        k, k.factorial := by
       rw [Fintype.card_sigma]
       exact Finset.sum_congr rfl (fun s _ => card_pairing_fiber s)
     _ = Nat.choose (2 * k) k * k.factorial := by simp
-    _ = Arithmetic.Q k := choose_mul_factorial_eq_Q k
+    _ = Arithmetic.Q k := zp k
 
 theorem card_pairingOn {V : Type*} [Fintype V] [DecidableEq V] (k : ℕ)
     (hV : Fintype.card V = 2 * k) : Fintype.card (PairingOn V) = Arithmetic.Q k := by
@@ -2649,12 +2649,12 @@ theorem card_pairingOn {V : Type*} [Fintype V] [DecidableEq V] (k : ℕ)
   calc
     Fintype.card (PairingOn V) = Fintype.card (PairingOn (Fin (2 * k))) :=
       Fintype.card_congr (relabel e)
-    _ = Fintype.card (OrientedPairing k) := Fintype.card_congr (constrainedEquiv k).symm
-    _ = Arithmetic.Q k := card_orientedPairing k
+    _ = Fintype.card (qA k) := Fintype.card_congr (qF k).symm
+    _ = Arithmetic.Q k := zh k
 
 /-- Fixing the first-endpoint set leaves exactly the bijection as free data. -/
-def firstSetFiberEquiv {k : ℕ} (s : FirstSets k) :
-    {p : OrientedPairing k // p.1 = s} ≃ (First s ≃ Second s) where
+def firstSetFiberEquiv {k : ℕ} (s : qZ k) :
+    {p : qA k // p.1 = s} ≃ (First s ≃ Second s) where
   toFun p := by
     rcases p with ⟨⟨t, e⟩, h⟩
     cases h
@@ -2666,14 +2666,14 @@ def firstSetFiberEquiv {k : ℕ} (s : FirstSets k) :
     rfl
   right_inv := by intro e; rfl
 
-theorem card_firstSetFiber {k : ℕ} (s : FirstSets k) :
-    Fintype.card {p : OrientedPairing k // p.1 = s} = k.factorial := by
+theorem card_firstSetFiber {k : ℕ} (s : qZ k) :
+    Fintype.card {p : qA              k // p.1 = s} = k.factorial := by
   rw [Fintype.card_congr (firstSetFiberEquiv s), card_pairing_fiber]
 
 /-- Rearranging the data of an event determined only by its first endpoints. -/
-def selectedFirstSetsEquiv {k : ℕ} (T : Finset (FirstSets k)) :
-    {p : OrientedPairing k // p.1 ∈ T} ≃
-      (Σ s : {s : FirstSets k // s ∈ T}, First s.val ≃ Second s.val) where
+def selectedFirstSetsEquiv {k : ℕ} (T : Finset (qZ k)) :
+    {p : qA k // p.1 ∈ T} ≃
+      (Σ s : {s : qZ k // s ∈ T}, First s.val ≃ Second s.val) where
   toFun p := ⟨⟨p.val.1, p.property⟩, p.val.2⟩
   invFun q := ⟨⟨q.1.val, q.2⟩, q.1.property⟩
   left_inv := by intro p; rfl
@@ -2682,14 +2682,14 @@ def selectedFirstSetsEquiv {k : ℕ} (T : Finset (FirstSets k)) :
 /-- Exact uniformity of the first-endpoint sets in the pairing sample space.
 This supplies the conditional uniformity calculation needed in P15 after
 the specified central pair has been deleted. -/
-theorem card_selectedFirstSets {k : ℕ} (T : Finset (FirstSets k)) :
-    Fintype.card {p : OrientedPairing k // p.1 ∈ T} = T.card * k.factorial := by
+theorem card_selectedFirstSets {k : ℕ} (T : Finset (qZ k)) :
+    Fintype.card {p : qA              k // p.1 ∈ T} = T.card * k.factorial := by
   rw [Fintype.card_congr (selectedFirstSetsEquiv T), Fintype.card_sigma]
   simp_rw [card_pairing_fiber]
   simp
 
-theorem card_selectedFirstSets_le_two {k : ℕ} (T : Finset (FirstSets k)) (hT : T.card ≤ 2) :
-    Fintype.card {p : OrientedPairing k // p.1 ∈ T} ≤ 2 * k.factorial := by
+theorem card_selectedFirstSets_le_two {k : ℕ} (T : Finset (qZ k)) (hT : T.card ≤ 2) :
+    Fintype.card {p : qA              k // p.1 ∈ T} ≤ 2 * k.factorial := by
   rw [card_selectedFirstSets]
   exact Nat.mul_le_mul_right _ hT
 
@@ -2739,40 +2739,40 @@ theorem card_prescribedImage {A B : Type*} [Fintype A] [Fintype B]
 
 /-- For a fixed first-endpoint set, prescribing a pair leaves (k-1)!
 bijections. This counts actual pairs in the full unordered matching model. -/
-theorem card_fixedFirstSet_prescribedPair {k : ℕ} (s : FirstSets k)
+theorem card_fixedFirstSet_prescribedPair {k : ℕ} (s : qZ k)
     (a : First s) (b : Second s) :
     Fintype.card {e : First s ≃ Second s // e a = b} = (k - 1).factorial := by
   rw [card_prescribedImage a b (by rw [card_first, card_second]), card_first]
 
-section PrescribedPair
+section qf
 
 variable (V : Type*) [Fintype V] [DecidableEq V]
 
-abbrev PrescribedFirstSets := {s : Finset (Bool ⊕ V) //
+abbrev qc := {s : Finset (Bool ⊕ V) //
   Sum.inl false ∈ s ∧ Sum.inl true ∉ s}
 
-def residualFirstSet (s : PrescribedFirstSets V) : Finset V :=
+def qQ (s : qc V) : Finset V :=
   Finset.univ.filter (fun v => Sum.inr v ∈ s.val)
 
-def prescribedFirstSetsEquiv : PrescribedFirstSets V ≃ Finset V where
-  toFun := residualFirstSet V
+def prescribedFirstSetsEquiv : qc V ≃ Finset V where
+  toFun := qQ V
   invFun t := ⟨insert (Sum.inl false) (t.map ⟨Sum.inr, Sum.inr_injective⟩), by simp⟩
   left_inv s := by
     apply Subtype.ext
     ext v
     cases v with
-    | inl b => cases b <;> simp [residualFirstSet, s.property.1, s.property.2]
-    | inr v => simp [residualFirstSet]
+    | inl b => cases b <;> simp [qQ, s.property.1, s.property.2]
+    | inr v => simp [qQ]
   right_inv t := by
     ext v
-    simp [residualFirstSet]
+    simp [qQ]
 
-abbrev PairFirst (s : PrescribedFirstSets V) := {v : Bool ⊕ V // v ∈ s.val}
-abbrev PairSecond (s : PrescribedFirstSets V) := {v : Bool ⊕ V // v ∉ s.val}
+abbrev PairFirst (s : qc V) := {v : Bool ⊕ V // v ∈ s.val}
+abbrev PairSecond (s : qc V) := {v : Bool ⊕ V // v ∉ s.val}
 
-def removedFirstEquiv (s : PrescribedFirstSets V) :
+def removedFirstEquiv (s : qc V) :
     {x : PairFirst V s // x ≠ ⟨Sum.inl false, s.property.1⟩} ≃
-      {v : V // v ∈ residualFirstSet V s} where
+      {v : V // v ∈ qQ V s} where
   toFun x := by
     rcases x with ⟨⟨x, hx⟩, hne⟩
     cases x with
@@ -2780,8 +2780,8 @@ def removedFirstEquiv (s : PrescribedFirstSets V) :
       cases b with
       | false => exact False.elim (hne (Subtype.ext rfl))
       | true => exact False.elim (s.property.2 hx)
-    | inr v => exact ⟨v, by simpa [residualFirstSet] using hx⟩
-  invFun v := ⟨⟨Sum.inr v.val, by simpa [residualFirstSet] using v.property⟩,
+    | inr v => exact ⟨v, by simpa [qQ] using hx⟩
+  invFun v := ⟨⟨Sum.inr v.val, by simpa [qQ] using v.property⟩,
     by intro h; cases congrArg Subtype.val h⟩
   left_inv x := by
     rcases x with ⟨⟨x, hx⟩, hne⟩
@@ -2793,9 +2793,9 @@ def removedFirstEquiv (s : PrescribedFirstSets V) :
     | inr v => rfl
   right_inv v := rfl
 
-def removedSecondEquiv (s : PrescribedFirstSets V) :
+def removedSecondEquiv (s : qc V) :
     {x : PairSecond V s // x ≠ ⟨Sum.inl true, s.property.2⟩} ≃
-      {v : V // v ∉ residualFirstSet V s} where
+      {v : V // v ∉ qQ V s} where
   toFun x := by
     rcases x with ⟨⟨x, hx⟩, hne⟩
     cases x with
@@ -2803,8 +2803,8 @@ def removedSecondEquiv (s : PrescribedFirstSets V) :
       cases b with
       | false => exact False.elim (hx s.property.1)
       | true => exact False.elim (hne (Subtype.ext rfl))
-    | inr v => exact ⟨v, by simpa [residualFirstSet] using hx⟩
-  invFun v := ⟨⟨Sum.inr v.val, by simpa [residualFirstSet] using v.property⟩,
+    | inr v => exact ⟨v, by simpa [qQ] using hx⟩
+  invFun v := ⟨⟨Sum.inr v.val, by simpa [qQ] using v.property⟩,
     by intro h; cases congrArg Subtype.val h⟩
   left_inv x := by
     rcases x with ⟨⟨x, hx⟩, hne⟩
@@ -2818,19 +2818,19 @@ def removedSecondEquiv (s : PrescribedFirstSets V) :
 
 /-- Actual oriented pairings containing the prescribed pair false → true.
 The remaining vertices are arbitrary; there is no ordering of the other pairs. -/
-abbrev PrescribedPair := Σ s : PrescribedFirstSets V,
+abbrev qf := Σ s : qc V,
   {e : PairFirst V s ≃ PairSecond V s //
     e ⟨Sum.inl false, s.property.1⟩ = ⟨Sum.inl true, s.property.2⟩}
 
-def DirectedPair {W : Type*} [DecidableEq W] (p : PairingOn W) (a b : W) : Prop :=
+def qD {W : Type*} [DecidableEq W] (p : PairingOn W) (a b : W) : Prop :=
   a ∈ p.1 ∧ b ∉ p.1 ∧ ∀ ha hb, p.2 ⟨a, ha⟩ = ⟨b, hb⟩
 
-theorem directedPair_relabel {A B : Type*} [DecidableEq A] [DecidableEq B]
+theorem qN {A B : Type*} [DecidableEq A] [DecidableEq B]
     (e : A ≃ B) (p : PairingOn A) (a b : A) :
-    DirectedPair (relabel e p) (e a) (e b) ↔ DirectedPair p a b := by
+    qD           (relabel e p) (e a) (e b) ↔ qD           p a b := by
   let e₁ : {v : A // v ∈ p.1} ≃ {v : B // v ∈ e.finsetCongr p.1} := Equiv.subtypeEquiv e (by intro v; simp : ∀ v, v ∈ p.1 ↔ e v ∈ e.finsetCongr p.1)
   let e₂ : {v : A // v ∉ p.1} ≃ {v : B // v ∉ e.finsetCongr p.1} := Equiv.subtypeEquiv e (by intro v; simp : ∀ v, v ∉ p.1 ↔ e v ∉ e.finsetCongr p.1)
-  change DirectedPair ⟨e.finsetCongr p.1, e₁.symm.trans (p.2.trans e₂)⟩ (e a) (e b) ↔ _
+  change qD ⟨e.finsetCongr p.1, e₁.symm.trans (p.2.trans e₂)⟩ (e a) (e b) ↔ _
   constructor
   · rintro ⟨ha, hb, he⟩
     refine ⟨by simpa using ha, by simpa using hb, ?_⟩
@@ -2851,8 +2851,8 @@ theorem directedPair_relabel {A B : Type*} [DecidableEq A] [DecidableEq B]
       apply Subtype.ext
       exact e.symm_apply_apply a
     rw [hx, he ha hb]
-def prescribedPairEventEquiv : PrescribedPair V ≃
-    {p : PairingOn (Bool ⊕ V) // DirectedPair p (Sum.inl false) (Sum.inl true)} where
+def qu : qf V ≃
+    {p : PairingOn (Bool ⊕ V) // qD p (Sum.inl false) (Sum.inl true)} where
   toFun p := ⟨⟨p.1.val, p.2.val⟩, p.1.property.1, p.1.property.2,
     fun _ _ => p.2.property⟩
   invFun p := ⟨⟨p.val.1, p.property.1, p.property.2.1⟩,
@@ -2860,47 +2860,47 @@ def prescribedPairEventEquiv : PrescribedPair V ≃
   left_inv _ := rfl
   right_inv _ := rfl
 
-def deletePrescribedPair : PrescribedPair V ≃ PairingOn V :=
+def qz : qf V ≃ PairingOn V :=
   Equiv.sigmaCongr (prescribedFirstSetsEquiv V) (fun s =>
     (prescribedImageEquiv (⟨Sum.inl false, s.property.1⟩ : PairFirst V s) (⟨Sum.inl true, s.property.2⟩ : PairSecond V s)).trans
       (Equiv.equivCongr (removedFirstEquiv V s) (removedSecondEquiv V s)))
 
 theorem card_prescribedPair (k : ℕ) (hV : Fintype.card V = 2 * k) :
-    Fintype.card (PrescribedPair V) = Arithmetic.Q k := by
-  rw [Fintype.card_congr (deletePrescribedPair V), card_pairingOn k hV]
+    Fintype.card (qf             V) = Arithmetic.Q k := by
+  rw [Fintype.card_congr (qz V), card_pairingOn k hV]
 
 theorem card_directedPair_event (k : ℕ) (hV : Fintype.card V = 2 * k) :
     Fintype.card {p : PairingOn (Bool ⊕ V) //
-      DirectedPair p (Sum.inl false) (Sum.inl true)} = Arithmetic.Q k := by
+      qD           p (Sum.inl false) (Sum.inl true)} = Arithmetic.Q k := by
   classical
-  rw [← Fintype.card_congr (prescribedPairEventEquiv V), card_prescribedPair V k hV]
+  rw [← Fintype.card_congr (qu V), card_prescribedPair V k hV]
 
 theorem card_reversePair_event (k : ℕ) (hV : Fintype.card V = 2 * k) :
     Fintype.card {p : PairingOn (Bool ⊕ V) //
-      DirectedPair p (Sum.inl true) (Sum.inl false)} = Arithmetic.Q k := by
+      qD           p (Sum.inl true) (Sum.inl false)} = Arithmetic.Q k := by
   let swap := Equiv.sumCongr Equiv.boolNot (Equiv.refl V)
-  let e : {p : PairingOn (Bool ⊕ V) // DirectedPair p (Sum.inl true) (Sum.inl false)} ≃
-      {p : PairingOn (Bool ⊕ V) // DirectedPair p (Sum.inl false) (Sum.inl true)} :=
+  let e : {p : PairingOn (Bool ⊕ V) // qD p (Sum.inl true) (Sum.inl false)} ≃
+      {p : PairingOn (Bool ⊕ V) // qD p (Sum.inl false) (Sum.inl true)} :=
     Equiv.subtypeEquiv (relabel swap) (fun p =>
-      (directedPair_relabel swap p (Sum.inl true) (Sum.inl false)).symm)
+      (qN swap p (Sum.inl true) (Sum.inl false)).symm)
   rw [Fintype.card_congr e]
   exact card_directedPair_event V k hV
 
 theorem card_unorientedPair_event (k : ℕ) (hV : Fintype.card V = 2 * k) :
     Fintype.card {p : PairingOn (Bool ⊕ V) //
-      DirectedPair p (Sum.inl false) (Sum.inl true) ∨
-      DirectedPair p (Sum.inl true) (Sum.inl false)} = 2 * Arithmetic.Q k := by
+      qD p (Sum.inl false) (Sum.inl true) ∨
+      qD           p (Sum.inl true) (Sum.inl false)} = 2 * Arithmetic.Q k := by
   rw [Fintype.card_subtype_or_disjoint]
   · rw [card_directedPair_event V k hV, card_reversePair_event V k hV]
     omega
   · exact fun _ hf hg p hp => (hg p hp).2.1 (hf p hp).1
 
-end PrescribedPair
+end qf
 
-abbrev ResidualVertices {V : Type*} (a b : V) := {v : V // v ≠ a ∧ v ≠ b}
+abbrev qE {V : Type*} (a b : V) := {v : V // v ≠ a ∧ v ≠ b}
 
 def twoVertexEquiv {V : Type*} [DecidableEq V] (a b : V) (hab : a ≠ b) :
-    Bool ⊕ ResidualVertices a b ≃ V where
+    Bool ⊕ qE a b ≃ V where
   toFun x := match x with
     | Sum.inl false => a
     | Sum.inl true => b
@@ -2918,32 +2918,32 @@ def twoVertexEquiv {V : Type*} [DecidableEq V] (a b : V) (hab : a ≠ b) :
 
 def deletePairEvent {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) :
-    {p : PairingOn V // DirectedPair p a b} ≃ PairingOn (ResidualVertices a b) := by
+    {p : PairingOn V // qD           p a b} ≃ PairingOn (qE               a b) := by
   let e := twoVertexEquiv a b hab
-  let er : {p : PairingOn (Bool ⊕ ResidualVertices a b) //
-      DirectedPair p (Sum.inl false) (Sum.inl true)} ≃
-      {p : PairingOn V // DirectedPair p a b} :=
+  let er : {p : PairingOn (Bool ⊕ qE a b) //
+      qD p (Sum.inl false) (Sum.inl true)} ≃
+      {p : PairingOn V // qD p a b} :=
     Equiv.subtypeEquiv (relabel e) (fun p =>
-      (directedPair_relabel e p (Sum.inl false) (Sum.inl true)).symm)
-  exact er.symm.trans ((prescribedPairEventEquiv (ResidualVertices a b)).symm.trans
-    (deletePrescribedPair (ResidualVertices a b)))
+      (qN e p (Sum.inl false) (Sum.inl true)).symm)
+  exact er.symm.trans ((qu (qE a b)).symm.trans
+    (qz (qE a b)))
 
 theorem card_residualVertices {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) :
-    Fintype.card (ResidualVertices a b) + 2 = Fintype.card V := by
+    Fintype.card (qE               a b) + 2 = Fintype.card V := by
   have h := Fintype.card_congr (twoVertexEquiv a b hab)
   simpa [Nat.add_comm] using h
 
 theorem card_directedPair_any {V : Type*} [Fintype V] [DecidableEq V]
     (k : ℕ) (hV : Fintype.card V = 2 * (k + 1)) (a b : V) (hab : a ≠ b) :
-    Fintype.card {p : PairingOn V // DirectedPair p a b} = Arithmetic.Q k := by
+    Fintype.card {p : PairingOn V // qD           p a b} = Arithmetic.Q k := by
   have hc := card_residualVertices a b hab
   rw [hV] at hc
   rw [Fintype.card_congr (deletePairEvent a b hab), card_pairingOn k (by omega)]
 
 theorem card_unorientedPair_any {V : Type*} [Fintype V] [DecidableEq V]
     (k : ℕ) (hV : Fintype.card V = 2 * (k + 1)) (a b : V) (hab : a ≠ b) :
-    Fintype.card {p : PairingOn V // DirectedPair p a b ∨ DirectedPair p b a} =
+    Fintype.card {p : PairingOn V // qD p a b ∨ qD p b a} =
       2 * Arithmetic.Q k := by
   rw [Fintype.card_subtype_or_disjoint]
   · rw [card_directedPair_any k hV a b hab, card_directedPair_any k hV b a (Ne.symm hab)]
@@ -2951,17 +2951,17 @@ theorem card_unorientedPair_any {V : Type*} [Fintype V] [DecidableEq V]
   · exact fun _ hf hg p hp => (hg p hp).2.1 (hf p hp).1
 
 noncomputable def residualPairing (k : ℕ) :
-    PrescribedPair (Fin (2 * k)) ≃ OrientedPairing k :=
-  (deletePrescribedPair (Fin (2 * k))).trans (constrainedEquiv k).symm
+    qf (Fin (2 * k)) ≃ qA k :=
+  (qz (Fin (2 * k))).trans (qF k).symm
 
 /-- After deleting a specified oriented pair, the first endpoint sets of
 the residual unordered pairs are exactly uniform. -/
-theorem card_prescribedPair_residualSets (k : ℕ) (T : Finset (FirstSets k)) :
-    Fintype.card {p : PrescribedPair (Fin (2 * k)) // (residualPairing k p).1 ∈ T} =
+theorem card_prescribedPair_residualSets (k : ℕ) (T : Finset (qZ k)) :
+    Fintype.card {p : qf (Fin (2 * k)) // (residualPairing k p).1 ∈ T} =
       T.card * k.factorial := by
   classical
-  let e : {p : PrescribedPair (Fin (2 * k)) // (residualPairing k p).1 ∈ T} ≃
-      {p : OrientedPairing k // p.1 ∈ T} :=
+  let e : {p : qf (Fin (2 * k)) // (residualPairing k p).1 ∈ T} ≃
+      {p : qA k // p.1 ∈ T} :=
     Equiv.subtypeEquiv (residualPairing k) (fun _ => Iff.rfl)
   rw [Fintype.card_congr e, card_selectedFirstSets]
 
@@ -2981,23 +2981,23 @@ theorem prescribedPair_probability (k : ℕ) :
   push_cast
   field_simp
 
-theorem residual_at_most_two (k : ℕ) (T : Finset (FirstSets k)) (hT : T.card ≤ 2) :
-    Fintype.card {p : PrescribedPair (Fin (2 * k)) // (residualPairing k p).1 ∈ T} ≤
+theorem residual_at_most_two (k : ℕ) (T : Finset (qZ k)) (hT : T.card ≤ 2) :
+    Fintype.card {p : qf (Fin (2 * k)) // (residualPairing k p).1 ∈ T} ≤
       2 * k.factorial := by
   rw [card_prescribedPair_residualSets]
   exact Nat.mul_le_mul_right _ hT
 
 theorem directedPair_delete_prescribed {V : Type*} [Fintype V] [DecidableEq V]
-    (p : PrescribedPair V) (x y : V) :
-    DirectedPair (deletePrescribedPair V p) x y ↔
-      DirectedPair (prescribedPairEventEquiv V p).val (Sum.inr x) (Sum.inr y) := by
+    (p : qf V) (x y : V) :
+    qD (qz V p) x y ↔
+      qD           (qu                       V p).val (Sum.inr x) (Sum.inr y) := by
   let s := p.1
   let ea := removedFirstEquiv V s
   let eb := removedSecondEquiv V s
   let ed := deleteImage (⟨Sum.inl false,s.property.1⟩ : PairFirst V s)
     (⟨Sum.inl true,s.property.2⟩ : PairSecond V s) p.2.val p.2.property
-  change DirectedPair ⟨residualFirstSet V s,ea.symm.trans (ed.trans eb)⟩ x y ↔
-    DirectedPair ⟨s.val,p.2.val⟩ (Sum.inr x) (Sum.inr y)
+  change qD ⟨qQ V s,ea.symm.trans (ed.trans eb)⟩ x y ↔
+    qD ⟨s.val,p.2.val⟩ (Sum.inr x) (Sum.inr y)
   constructor
   · rintro ⟨hx,hy,he⟩
     have hx' : Sum.inr x ∈ s.val := (Finset.mem_filter.mp hx).2
@@ -3010,8 +3010,8 @@ theorem directedPair_delete_prescribed {V : Type*} [Fintype V] [DecidableEq V]
     have hv := congrArg (fun z => z.val.val) hd
     exact Subtype.ext hv
   · rintro ⟨hx,hy,he⟩
-    have hx' : x ∈ residualFirstSet V s := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hx⟩
-    have hy' : y ∉ residualFirstSet V s := fun h => hy (Finset.mem_filter.mp h).2
+    have hx' : x ∈ qQ V s := Finset.mem_filter.mpr ⟨Finset.mem_univ _,hx⟩
+    have hy' : y ∉ qQ V s := fun h => hy (Finset.mem_filter.mp h).2
     refine ⟨hx',hy',?_⟩
     intro h1 h2
     change eb (ed (ea.symm ⟨x,h1⟩)) = ⟨y,h2⟩
@@ -3021,41 +3021,41 @@ theorem directedPair_delete_prescribed {V : Type*} [Fintype V] [DecidableEq V]
     exact he hx hy
 
 theorem directedPair_delete_any {V : Type*} [Fintype V] [DecidableEq V]
-    (a b : V) (hab : a ≠ b) (p : {p : PairingOn V // DirectedPair p a b})
-    (x y : ResidualVertices a b) :
-    DirectedPair (deletePairEvent a b hab p) x y ↔ DirectedPair p.val x.val y.val := by
+    (a b : V) (hab : a ≠ b) (p : {p : PairingOn V // qD p a b})
+    (x y : qE a b) :
+    qD           (deletePairEvent a b hab p) x y ↔ qD           p.val x.val y.val := by
   let e := twoVertexEquiv a b hab
-  let er : {p : PairingOn (Bool ⊕ ResidualVertices a b) //
-      DirectedPair p (Sum.inl false) (Sum.inl true)} ≃
-      {p : PairingOn V // DirectedPair p a b} :=
+  let er : {p : PairingOn (Bool ⊕ qE a b) //
+      qD p (Sum.inl false) (Sum.inl true)} ≃
+      {p : PairingOn V // qD p a b} :=
     Equiv.subtypeEquiv (relabel e) (fun p =>
-      (directedPair_relabel e p (Sum.inl false) (Sum.inl true)).symm)
+      (qN e p (Sum.inl false) (Sum.inl true)).symm)
   let q := er.symm p
   have hp : relabel e q.val = p.val := congrArg Subtype.val (er.apply_symm_apply p)
-  change DirectedPair (deletePrescribedPair (ResidualVertices a b)
-    ((prescribedPairEventEquiv (ResidualVertices a b)).symm q)) x y ↔ _
+  change qD (qz (qE a b)
+    ((qu (qE a b)).symm q)) x y ↔ _
   rw [directedPair_delete_prescribed]
-  change DirectedPair q.val (Sum.inr x) (Sum.inr y) ↔ _
-  have hh := directedPair_relabel e q.val (Sum.inr x) (Sum.inr y)
+  change qD q.val (Sum.inr x) (Sum.inr y) ↔ _
+  have hh := qN e q.val (Sum.inr x) (Sum.inr y)
   rw [hp] at hh
   exact hh.symm
 
 def Respects {V : Type*} [DecidableEq V] (p : PairingOn V) (R : V → V → Prop) : Prop :=
-  ∀ a b, DirectedPair p a b → R a b
+  ∀ a b, qD p a b → R a b
 
 theorem respects_relabel {V W : Type*} [DecidableEq V] [DecidableEq W]
     (e : V ≃ W) (p : PairingOn V) (R : W → W → Prop) :
     Respects (relabel e p) R ↔ Respects p (fun a b => R (e a) (e b)) := by
   constructor
   · intro h a b hab
-    exact h (e a) (e b) ((directedPair_relabel e p a b).mpr hab)
+    exact h (e a) (e b) ((qN e p a b).mpr hab)
   · intro h a b hab
     obtain ⟨a,rfl⟩ := e.surjective a
     obtain ⟨b,rfl⟩ := e.surjective b
-    exact h a b ((directedPair_relabel e p a b).mp hab)
+    exact h a b ((qN e p a b).mp hab)
 
 theorem directedPair_same_second {V : Type*} [DecidableEq V] (p : PairingOn V)
-    (a b c : V) (ha : DirectedPair p a c) (hb : DirectedPair p b c) : a = b := by
+    (a b c : V) (ha : qD           p a c) (hb : qD           p b c) : a = b := by
   have h := p.2.injective ((ha.2.2 ha.1 ha.2.1).trans (hb.2.2 hb.1 hb.2.1).symm)
   exact congrArg Subtype.val h
 
@@ -3063,10 +3063,10 @@ theorem directedPair_same_second {V : Type*} [DecidableEq V] (p : PairingOn V)
 Consequently any restriction on the other edges is exactly a restriction
 on the residual pairing, not merely an upper bound. -/
 theorem respects_deletePair {V : Type*} [Fintype V] [DecidableEq V]
-    (a b : V) (hab : a ≠ b) (p : {p : PairingOn V // DirectedPair p a b})
+    (a b : V) (hab : a ≠ b) (p : {p : PairingOn V // qD p a b})
     (R : V → V → Prop) :
     Respects (deletePairEvent a b hab p) (fun x y => R x.val y.val) ↔
-      ∀ x y, DirectedPair p.val x y → x = a ∨ R x y := by
+      ∀ x y, qD           p.val x y → x = a ∨ R x y := by
   constructor
   · intro h x y hxy
     by_cases hxa : x = a
@@ -3084,58 +3084,58 @@ theorem respects_deletePair {V : Type*} [Fintype V] [DecidableEq V]
     have hh := h x.val y.val ((directedPair_delete_any a b hab p x y).mp hxy)
     exact hh.resolve_left x.property.1
 
-def ExceptPairEvent {V : Type*} [DecidableEq V] (p : PairingOn V)
+def qK {V : Type*} [DecidableEq V] (p : PairingOn V)
     (a b : V) (R : V → V → Prop) : Prop :=
-  DirectedPair p a b ∧ ∀ x y, DirectedPair p x y → x = a ∨ R x y
+  qD p a b ∧ ∀ x y, qD p x y → x = a ∨ R x y
 
 noncomputable def exceptPairEventEquiv {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) (R : V → V → Prop) :
-    {p : PairingOn V // ExceptPairEvent p a b R} ≃
-      {q : PairingOn (ResidualVertices a b) // Respects q (fun x y => R x.val y.val)} := by
-  let e₁ : {p : PairingOn V // ExceptPairEvent p a b R} ≃
-      {p : {p : PairingOn V // DirectedPair p a b} //
-        ∀ x y, DirectedPair p.val x y → x = a ∨ R x y} :=
+    {p : PairingOn V // qK p a b R} ≃
+      {q : PairingOn (qE               a b) // Respects q (fun x y => R x.val y.val)} := by
+  let e₁ : {p : PairingOn V // qK p a b R} ≃
+      {p : {p : PairingOn V // qD p a b} //
+        ∀ x y, qD p.val x y → x = a ∨ R x y} :=
     { toFun := fun p => ⟨⟨p.val,p.property.1⟩,p.property.2⟩
       invFun := fun p => ⟨p.val.val,p.val.property,p.property⟩
       left_inv := fun _ => rfl
       right_inv := fun _ => rfl }
-  let e₂ : {p : {p : PairingOn V // DirectedPair p a b} //
-        ∀ x y, DirectedPair p.val x y → x = a ∨ R x y} ≃
-      {q : PairingOn (ResidualVertices a b) // Respects q (fun x y => R x.val y.val)} :=
+  let e₂ : {p : {p : PairingOn V // qD p a b} //
+        ∀ x y, qD p.val x y → x = a ∨ R x y} ≃
+      {q : PairingOn (qE a b) // Respects q (fun x y => R x.val y.val)} :=
     Equiv.subtypeEquiv (deletePairEvent a b hab)
       (fun p => (respects_deletePair a b hab p R).symm)
   exact e₁.trans e₂
 
 theorem card_exceptPairEvent {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) (R : V → V → Prop) :
-    Fintype.card {p : PairingOn V // ExceptPairEvent p a b R} =
-      Fintype.card {q : PairingOn (ResidualVertices a b) // Respects q (fun x y => R x.val y.val)} :=
+    Fintype.card {p : PairingOn V // qK p a b R} =
+      Fintype.card {q : PairingOn (qE a b) // Respects q (fun x y => R x.val y.val)} :=
   Fintype.card_congr (exceptPairEventEquiv a b hab R)
 
-theorem directedPair_same_first {V : Type*} [DecidableEq V] (p : PairingOn V)
-    (a b c : V) (ha : DirectedPair p a b) (hb : DirectedPair p a c) : b = c := by
+theorem zW {V : Type*} [DecidableEq V] (p : PairingOn V)
+    (a b c : V) (ha : qD           p a b) (hb : qD           p a c) : b = c := by
   have h := (ha.2.2 ha.1 ha.2.1).symm.trans (hb.2.2 hb.1 hb.2.1)
   exact congrArg Subtype.val h
 
-def OneExceptional {V : Type*} [DecidableEq V] (p : PairingOn V)
+def qT {V : Type*} [DecidableEq V] (p : PairingOn V)
     (R : V → V → Prop) (E : Finset (V × V)) : Prop :=
-  ∃ e : {e : V × V // e ∈ E}, ExceptPairEvent p e.val.1 e.val.2 R
+  ∃ e : {e : V × V // e ∈ E}, qK p e.val.1 e.val.2 R
 
 noncomputable def oneExceptionEquiv {V : Type*} [Fintype V] [DecidableEq V]
     (R : V → V → Prop) (E : Finset (V × V)) (hbad : ∀ e ∈ E, ¬ R e.1 e.2) :
-    (Σ e : {e : V × V // e ∈ E}, {p : PairingOn V // ExceptPairEvent p e.val.1 e.val.2 R}) ≃
-      {p : PairingOn V // OneExceptional p R E} :=
+    (Σ e : {e : V × V // e ∈ E}, {p : PairingOn V // qK p e.val.1 e.val.2 R}) ≃
+      {p : PairingOn V // qT p R E} :=
   Equiv.ofBijective (fun r => ⟨r.2.val,⟨r.1,r.2.property⟩⟩) ⟨by
     rintro ⟨e,p⟩ ⟨f,q⟩ h
     have hpq : p.val = q.val := congrArg Subtype.val h
-    have hq : DirectedPair p.val f.val.1 f.val.2 := hpq.symm ▸ q.property.1
+    have hq : qD p.val f.val.1 f.val.2 := hpq.symm ▸ q.property.1
     have hfirst : e.val.1 = f.val.1 := by
       rcases p.property.2 f.val.1 f.val.2 hq with he | hr
       · exact he.symm
       · exact False.elim (hbad f.val f.property hr)
-    have hq' : DirectedPair p.val e.val.1 f.val.2 :=
-      Eq.mp (congrArg (fun v => DirectedPair p.val v f.val.2) hfirst.symm) hq
-    have hsecond := directedPair_same_first p.val e.val.1 e.val.2 f.val.2 p.property.1 hq'
+    have hq' : qD p.val e.val.1 f.val.2 :=
+      Eq.mp (congrArg (fun v => qD p.val v f.val.2) hfirst.symm) hq
+    have hsecond := zW p.val e.val.1 e.val.2 f.val.2 p.property.1 hq'
     have hef : e = f := Subtype.ext (Prod.ext hfirst hsecond)
     cases hef
     exact congrArg (Sigma.mk e) (Subtype.ext hpq), by
@@ -3144,32 +3144,32 @@ noncomputable def oneExceptionEquiv {V : Type*} [Fintype V] [DecidableEq V]
 
 theorem card_oneExceptional {V : Type*} [Fintype V] [DecidableEq V]
     (R : V → V → Prop) (E : Finset (V × V)) (hbad : ∀ e ∈ E, ¬ R e.1 e.2) :
-    Fintype.card {p : PairingOn V // OneExceptional p R E} =
+    Fintype.card {p : PairingOn V // qT p R E} =
       ∑ e : {e : V × V // e ∈ E},
-        Fintype.card {p : PairingOn V // ExceptPairEvent p e.val.1 e.val.2 R} := by
+        Fintype.card {p : PairingOn V // qK              p e.val.1 e.val.2 R} := by
   rw [← Fintype.card_congr (oneExceptionEquiv R E hbad), Fintype.card_sigma]
 
 theorem card_ordinary_or_oneExceptional {V : Type*} [Fintype V] [DecidableEq V]
     (R : V → V → Prop) (E : Finset (V × V)) (hbad : ∀ e ∈ E, ¬ R e.1 e.2) :
-    Fintype.card {p : PairingOn V // Respects p R ∨ OneExceptional p R E} =
+    Fintype.card {p : PairingOn V // Respects p R ∨ qT p R E} =
       Fintype.card {p : PairingOn V // Respects p R} +
         ∑ e : {e : V × V // e ∈ E},
-          Fintype.card {p : PairingOn V // ExceptPairEvent p e.val.1 e.val.2 R} := by
+          Fintype.card {p : PairingOn V // qK              p e.val.1 e.val.2 R} := by
   rw [Fintype.card_subtype_or_disjoint]
   · rw [card_oneExceptional R E hbad]
   · intro q hR hE p hp
     obtain ⟨e,he⟩ := hE p hp
     exact hbad e.val e.property (hR p hp e.val.1 e.val.2 he.1)
 
-def residualSwap {V : Type*} (a b : V) : ResidualVertices a b ≃ ResidualVertices b a :=
+def residualSwap {V : Type*} (a b : V) : qE a b ≃ qE b a :=
   Equiv.subtypeEquivProp (by funext v; exact propext and_comm)
 
 noncomputable def reverseExceptPairEquiv {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) (R : V → V → Prop) :
-    {p : PairingOn V // ExceptPairEvent p a b R} ≃
-      {p : PairingOn V // ExceptPairEvent p b a R} := by
-  let e : {q : PairingOn (ResidualVertices a b) // Respects q (fun x y => R x.val y.val)} ≃
-      {q : PairingOn (ResidualVertices b a) // Respects q (fun x y => R x.val y.val)} :=
+    {p : PairingOn V // qK p a b R} ≃
+      {p : PairingOn V // qK              p b a R} := by
+  let e : {q : PairingOn (qE a b) // Respects q (fun x y => R x.val y.val)} ≃
+      {q : PairingOn (qE b a) // Respects q (fun x y => R x.val y.val)} :=
     Equiv.subtypeEquiv (relabel (residualSwap a b)) (fun q =>
       (respects_relabel (residualSwap a b) q (fun x y => R x.val y.val)).symm)
   exact (exceptPairEventEquiv a b hab R).trans
@@ -3177,26 +3177,26 @@ noncomputable def reverseExceptPairEquiv {V : Type*} [Fintype V] [DecidableEq V]
 
 theorem card_exceptPair_reverse {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) (R : V → V → Prop) :
-    Fintype.card {p : PairingOn V // ExceptPairEvent p a b R} =
-      Fintype.card {p : PairingOn V // ExceptPairEvent p b a R} :=
+    Fintype.card {p : PairingOn V // qK p a b R} =
+      Fintype.card {p : PairingOn V // qK p b a R} :=
   Fintype.card_congr (reverseExceptPairEquiv a b hab R)
 
 theorem natCard_exceptPairEvent {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) (R : V → V → Prop) :
-    Nat.card {p : PairingOn V // ExceptPairEvent p a b R} =
-      Nat.card {q : PairingOn (ResidualVertices a b) // Respects q (fun x y => R x.val y.val)} :=
+    Nat.card {p : PairingOn V // qK p a b R} =
+      Nat.card {q : PairingOn (qE a b) // Respects q (fun x y => R x.val y.val)} :=
   Nat.card_congr (exceptPairEventEquiv a b hab R)
 
 theorem natCard_oneExceptional {V : Type*} [Fintype V] [DecidableEq V]
     (R : V → V → Prop) (E : Finset (V × V)) (hbad : ∀ e ∈ E, ¬ R e.1 e.2) :
-    Nat.card {p : PairingOn V // OneExceptional p R E} =
-      ∑ e : {e : V × V // e ∈ E}, Nat.card {p : PairingOn V // ExceptPairEvent p e.val.1 e.val.2 R} := by
+    Nat.card {p : PairingOn V // qT p R E} =
+      ∑ e : {e : V × V // e ∈ E}, Nat.card {p : PairingOn V // qK              p e.val.1 e.val.2 R} := by
   rw [← Nat.card_congr (oneExceptionEquiv R E hbad), Nat.card_sigma]
 
 theorem natCard_exceptPair_reverse {V : Type*} [Fintype V] [DecidableEq V]
     (a b : V) (hab : a ≠ b) (R : V → V → Prop) :
-    Nat.card {p : PairingOn V // ExceptPairEvent p a b R} =
-      Nat.card {p : PairingOn V // ExceptPairEvent p b a R} :=
+    Nat.card {p : PairingOn V // qK p a b R} =
+      Nat.card {p : PairingOn V // qK p b a R} :=
   Nat.card_congr (reverseExceptPairEquiv a b hab R)
 
 
@@ -3207,30 +3207,30 @@ open scoped BigOperators
 namespace Crown.MatchingCounts
 
 
-abbrev Selection (n r : ℕ) := {s : Finset (Fin n) // s.card = r}
-abbrev Selected {n r : ℕ} (s : Selection n r) := {v : Fin n // v ∈ s.val}
-abbrev Rejected {n r : ℕ} (s : Selection n r) := {v : Fin n // v ∉ s.val}
+abbrev qe (n r : ℕ) := {s : Finset (Fin n) // s.card = r}
+abbrev zI {n r : ℕ} (s : qe n r) := {v : Fin n // v ∈ s.val}
+abbrev zJ {n r : ℕ} (s : qe n r) := {v : Fin n // v ∉ s.val}
 
 /-- XZ chooses which X vertices pair with Z; ZY and YZ choose the two
 sets paired from Z to Y. All remaining X and Y vertices pair together. -/
 abbrev Configuration (α β γ : ℕ) :=
-  Σ XZ : Selection (α + β) β,
-  Σ ZY : Selection (β + γ) γ,
-  Σ YZ : Selection (α + γ) γ,
-    (Selected XZ ≃ Rejected ZY) ×
-      (Selected ZY ≃ Selected YZ) × (Rejected XZ ≃ Rejected YZ)
+  Σ XZ : qe (α + β) β,
+  Σ ZY : qe (β + γ) γ,
+  Σ YZ : qe (α + γ) γ,
+    (zI XZ ≃ zJ ZY) ×
+      (zI ZY ≃ zI YZ) × (zJ XZ ≃ zJ YZ)
 
-theorem card_selection (n r : ℕ) : Fintype.card (Selection n r) = Nat.choose n r := by
-  simp [Selection]
+theorem card_selection (n r : ℕ) : Fintype.card (qe        n r) = Nat.choose n r := by
+  simp [qe]
 
-theorem card_selected {n r : ℕ} (s : Selection n r) : Fintype.card (Selected s) = r := by
+theorem zd            {n r : ℕ} (s : qe        n r) : Fintype.card (zI       s) = r := by
   simpa using s.property
 
-theorem card_rejected {n r : ℕ} (s : Selection n r) : Fintype.card (Rejected s) = n - r := by
+theorem card_rejected {n r : ℕ} (s : qe        n r) : Fintype.card (zJ       s) = n - r := by
   rw [Fintype.card_subtype_compl]
-  simp only [Fintype.card_fin, card_selected]
+  simp only [Fintype.card_fin, zd]
 
-theorem card_equiv_of_cards {A B : Type*} [Fintype A] [Fintype B]
+theorem zs {A B : Type*} [Fintype A] [Fintype B]
     [DecidableEq A] [DecidableEq B] (n : ℕ)
     (hA : Fintype.card A = n) (hB : Fintype.card B = n) :
     Fintype.card (A ≃ B) = n.factorial := by
@@ -3239,23 +3239,23 @@ theorem card_equiv_of_cards {A B : Type*} [Fintype A] [Fintype B]
 
 set_option synthInstance.maxSize 1024 in
 theorem card_configuration_fiber (α β γ : ℕ)
-    (XZ : Selection (α + β) β) (ZY : Selection (β + γ) γ) (YZ : Selection (α + γ) γ) :
-    Fintype.card ((Selected XZ ≃ Rejected ZY) ×
-      (Selected ZY ≃ Selected YZ) × (Rejected XZ ≃ Rejected YZ)) =
+    (XZ : qe (α + β) β) (ZY : qe (β + γ) γ) (YZ : qe (α + γ) γ) :
+    Fintype.card ((zI XZ ≃ zJ ZY) ×
+      (zI ZY ≃ zI YZ) × (zJ XZ ≃ zJ YZ)) =
         β.factorial * (γ.factorial * α.factorial) := by
   rw [Fintype.card_prod, Fintype.card_prod]
-  rw [card_equiv_of_cards β (card_selected XZ) (by rw [card_rejected]; omega)]
-  rw [card_equiv_of_cards γ (card_selected ZY) (card_selected YZ)]
-  rw [card_equiv_of_cards α (by rw [card_rejected]; omega) (by rw [card_rejected]; omega)]
+  rw [zs                  β (zd            XZ) (by rw [card_rejected]; omega)]
+  rw [zs γ (zd ZY) (zd YZ)]
+  rw [zs                  α (by rw [card_rejected]; omega) (by rw [card_rejected]; omega)]
 
 set_option synthInstance.maxSize 1024 in
 theorem card_configuration (α β γ : ℕ) : Fintype.card (Configuration α β γ) =
     Nat.choose (α + β) β * Nat.choose (α + γ) γ * Nat.choose (β + γ) γ *
       β.factorial * γ.factorial * α.factorial := by
-  change Fintype.card (Σ XZ : Selection (α + β) β,
-    Σ ZY : Selection (β + γ) γ, Σ YZ : Selection (α + γ) γ,
-      (Selected XZ ≃ Rejected ZY) ×
-        (Selected ZY ≃ Selected YZ) × (Rejected XZ ≃ Rejected YZ)) = _
+  change Fintype.card (Σ XZ : qe (α + β) β,
+    Σ ZY : qe (β + γ) γ, Σ YZ : qe (α + γ) γ,
+      (zI XZ ≃ zJ ZY) ×
+        (zI ZY ≃ zI YZ) × (zJ XZ ≃ zJ YZ)) = _
   simp_rw [Fintype.card_sigma, card_configuration_fiber]
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, card_selection]
   ac_rfl
@@ -3298,7 +3298,7 @@ section RestrictedEmbeddings
 
 variable (A B C D : Type*)
 
-abbrev RestrictedEmbedding :=
+abbrev qo :=
   {e : B ⊕ A ↪ C ⊕ D // ∀ b, ∃ c, e (Sum.inl b) = Sum.inl c}
 
 abbrev AvoidRange (f : B ↪ C) :=
@@ -3306,7 +3306,7 @@ abbrev AvoidRange (f : B ↪ C) :=
 
 abbrev RestrictedData := Σ f : B ↪ C, A ↪ AvoidRange B C D f
 
-def extractEmbedding (e : RestrictedEmbedding A B C D) : B ↪ C where
+def extractEmbedding (e : qo A B C D) : B ↪ C where
   toFun b := (e.val (Sum.inl b)).getLeft (by
     obtain ⟨c,hc⟩ := e.property b
     simp [hc])
@@ -3317,10 +3317,10 @@ def extractEmbedding (e : RestrictedEmbedding A B C D) : B ↪ C where
     have he : e.val (Sum.inl b₁) = e.val (Sum.inl b₂) := h₁.symm.trans ((congrArg Sum.inl h).trans h₂)
     exact Sum.inl_injective (e.val.injective he)
 
-theorem extractEmbedding_spec (e : RestrictedEmbedding A B C D) (b : B) :
+theorem extractEmbedding_spec (e : qo A B C D) (b : B) :
     e.val (Sum.inl b) = Sum.inl (extractEmbedding A B C D e b) :=
   (Sum.inl_getLeft _ _).symm
-noncomputable def restrictedEmbeddingEquiv : RestrictedEmbedding A B C D ≃ RestrictedData A B C D where
+noncomputable def restrictedEmbeddingEquiv : qo A B C D ≃ RestrictedData A B C D where
   toFun e := ⟨extractEmbedding A B C D e,
     ⟨fun a => ⟨e.val (Sum.inr a), by
       intro b h
@@ -3365,7 +3365,7 @@ theorem card_avoidRange [Fintype B] [Fintype C] [Fintype D] (f : B ↪ C) :
 
 theorem card_restrictedEmbedding [Fintype A] [Fintype B] [Fintype C] [Fintype D]
     (hcard : Fintype.card A + Fintype.card B = Fintype.card C + Fintype.card D) :
-    Fintype.card (RestrictedEmbedding A B C D) =
+    Fintype.card (qo A B C D) =
       (Fintype.card C).descFactorial (Fintype.card B) * (Fintype.card A).factorial := by
   rw [Fintype.card_congr (restrictedEmbeddingEquiv A B C D), Fintype.card_sigma]
   have hterm (f : B ↪ C) : Fintype.card (A ↪ AvoidRange B C D f) = (Fintype.card A).factorial := by
@@ -3382,30 +3382,30 @@ noncomputable def equivEmbeddingOfCardEq {E F : Type*} [Fintype E] [Fintype F]
   left_inv e := by ext x; rfl
   right_inv e := by ext x; rfl
 
-abbrev RestrictedEquiv :=
+abbrev qh :=
   {e : B ⊕ A ≃ C ⊕ D // ∀ b, ∃ c, e (Sum.inl b) = Sum.inl c}
 
 theorem card_restrictedEquiv [Fintype A] [Fintype B] [Fintype C] [Fintype D]
     (hcard : Fintype.card A + Fintype.card B = Fintype.card C + Fintype.card D) :
-    Fintype.card (RestrictedEquiv A B C D) =
+    Fintype.card (qh A B C D) =
       (Fintype.card C).descFactorial (Fintype.card B) * (Fintype.card A).factorial := by
   have hc : Fintype.card (B ⊕ A) = Fintype.card (C ⊕ D) := by
     simp only [Fintype.card_sum]
     omega
-  let e : RestrictedEquiv A B C D ≃ RestrictedEmbedding A B C D :=
+  let e : qh A B C D ≃ qo A B C D :=
     Equiv.subtypeEquiv (equivEmbeddingOfCardEq hc) (fun _ => Iff.rfl)
   rw [Fintype.card_congr e, card_restrictedEmbedding A B C D hcard]
 theorem natCard_restrictedEquiv [Fintype A] [Fintype B] [Fintype C] [Fintype D]
     (hcard : Fintype.card A + Fintype.card B = Fintype.card C + Fintype.card D) :
-    Nat.card (RestrictedEquiv A B C D) =
+    Nat.card (qh A B C D) =
       (Fintype.card C).descFactorial (Fintype.card B) * (Fintype.card A).factorial := by
   rw [Nat.card_eq_fintype_card]
   exact card_restrictedEquiv A B C D hcard
 end RestrictedEmbeddings
 
 abbrev CrossPairing (α β γ : ℕ) :=
-  Σ t : Selection (β + γ) γ,
-    RestrictedEquiv (Fin (α + β)) (Selected t) (Fin (α + γ)) (Rejected t)
+  Σ t : qe (β + γ) γ,
+    qh (Fin (α + β)) (zI t) (Fin (α + γ)) (zJ t)
 
 set_option maxHeartbeats 400000 in
 set_option synthInstance.maxSize 1024 in
@@ -3413,18 +3413,18 @@ theorem card_crossPairing (α β γ : ℕ) : Fintype.card (CrossPairing α β γ
     Arithmetic.M ((α+β+γ : ℕ) : ℤ) ((α+β : ℕ) : ℤ) ((α+γ : ℕ) : ℤ) ((β+γ : ℕ) : ℤ) := by
   rw [← card_configuration_eq_M, card_configuration]
   rw [← Nat.card_eq_fintype_card]
-  change Nat.card (Σ t : Selection (β+γ) γ,
-    RestrictedEquiv (Fin (α+β)) (Selected t) (Fin (α+γ)) (Rejected t)) = _
+  change Nat.card (Σ t : qe (β+γ) γ,
+    qh (Fin (α+β)) (zI t) (Fin (α+γ)) (zJ t)) = _
   rw [Nat.card_sigma]
-  have hterm (t : Selection (β+γ) γ) :
-      Nat.card (RestrictedEquiv (Fin (α+β)) (Selected t) (Fin (α+γ)) (Rejected t)) =
+  have hterm (t : qe (β+γ) γ) :
+      Nat.card (qh (Fin (α+β)) (zI t) (Fin (α+γ)) (zJ t)) =
       (α+γ).descFactorial γ * (α+β).factorial := by
-    have hc : Fintype.card (Fin (α+β)) + Fintype.card (Selected t) =
-        Fintype.card (Fin (α+γ)) + Fintype.card (Rejected t) := by
-      rw [Fintype.card_fin, Fintype.card_fin, card_selected, card_rejected]
+    have hc : Fintype.card (Fin (α+β)) + Fintype.card (zI t) =
+        Fintype.card (Fin (α+γ)) + Fintype.card (zJ       t) := by
+      rw [Fintype.card_fin, Fintype.card_fin, zd, card_rejected]
       omega
-    have hh := natCard_restrictedEquiv (Fin (α+β)) (Selected t) (Fin (α+γ)) (Rejected t) hc
-    exact hh.trans (by rw [Fintype.card_fin, Fintype.card_fin, card_selected])
+    have hh := natCard_restrictedEquiv (Fin (α+β)) (zI t) (Fin (α+γ)) (zJ t) hc
+    exact hh.trans (by rw [Fintype.card_fin, Fintype.card_fin, zd])
   simp_rw [hterm]
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, card_selection,
     Nat.descFactorial_eq_factorial_mul_choose]
@@ -3437,14 +3437,14 @@ section ClassSets
 
 variable (X Y Z : Type*) [Fintype X] [Fintype Y] [Fintype Z]
 
-abbrev ClassVertices := X ⊕ (Y ⊕ Z)
-abbrev ClassFirstSets := {s : Finset (ClassVertices X Y Z) //
+abbrev qC := X ⊕ (Y ⊕ Z)
+abbrev qm := {s : Finset (qC X Y Z) //
   (∀ x, Sum.inl x ∈ s) ∧ (∀ y, Sum.inr (Sum.inl y) ∉ s)}
 
-noncomputable def classZSet (s : ClassFirstSets X Y Z) : Finset Z :=
+noncomputable def classZSet (s : qm X Y Z) : Finset Z :=
   Finset.univ.filter (fun z => Sum.inr (Sum.inr z) ∈ s.val)
 
-noncomputable def classSetEquiv : ClassFirstSets X Y Z ≃ Finset Z where
+noncomputable def classSetEquiv : qm X Y Z ≃ Finset Z where
   toFun := classZSet X Y Z
   invFun t := ⟨Finset.univ.filter (fun v => match v with
     | Sum.inl _ => True
@@ -3460,8 +3460,8 @@ noncomputable def classSetEquiv : ClassFirstSets X Y Z ≃ Finset Z where
       | inr z => simp [classZSet]
   right_inv t := by ext z; simp [classZSet]
 
-noncomputable def classFirstEquiv (s : ClassFirstSets X Y Z) :
-    {v : ClassVertices X Y Z // v ∈ s.val} ≃ ({z : Z // z ∈ classZSet X Y Z s} ⊕ X) where
+noncomputable def classFirstEquiv (s : qm X Y Z) :
+    {v : qC X Y Z // v ∈ s.val} ≃ ({z : Z // z ∈ classZSet X Y Z s} ⊕ X) where
   toFun v := by
     rcases v with ⟨v,hv⟩
     cases v with
@@ -3481,8 +3481,8 @@ noncomputable def classFirstEquiv (s : ClassFirstSets X Y Z) :
       | inr z => rfl
   right_inv v := by cases v <;> rfl
 
-noncomputable def classSecondEquiv (s : ClassFirstSets X Y Z) :
-    {v : ClassVertices X Y Z // v ∉ s.val} ≃ (Y ⊕ {z : Z // z ∉ classZSet X Y Z s}) where
+noncomputable def classSecondEquiv (s : qm X Y Z) :
+    {v : qC X Y Z // v ∉ s.val} ≃ (Y ⊕ {z : Z // z ∉ classZSet X Y Z s}) where
   toFun v := by
     rcases v with ⟨v,hv⟩
     cases v with
@@ -3503,30 +3503,30 @@ noncomputable def classSecondEquiv (s : ClassFirstSets X Y Z) :
   right_inv v := by cases v <;> rfl
 
 omit [Fintype X] [Fintype Y] in
-theorem classSecondEquiv_symm_inl (s : ClassFirstSets X Y Z) (y : Y) :
+theorem zo (s : qm X Y Z) (y : Y) :
     ((classSecondEquiv X Y Z s).symm (Sum.inl y)).val = Sum.inr (Sum.inl y) := rfl
 omit [Fintype X] [Fintype Y] in
-theorem classSecondEquiv_inl (s : ClassFirstSets X Y Z)
-    (v : {v : ClassVertices X Y Z // v ∉ s.val}) (y : Y) :
+theorem classSecondEquiv_inl (s : qm X Y Z)
+    (v : {v : qC X Y Z // v ∉ s.val}) (y : Y) :
     classSecondEquiv X Y Z s v = Sum.inl y ↔ v.val = Sum.inr (Sum.inl y) := by
   constructor
   · intro h
     have hh := congrArg (fun z => ((classSecondEquiv X Y Z s).symm z).val) h
-    simpa only [Equiv.symm_apply_apply, classSecondEquiv_symm_inl] using hh
+    simpa only [Equiv.symm_apply_apply, zo] using hh
   · intro h
-    have hh : v = (classSecondEquiv X Y Z s).symm (Sum.inl y) := Subtype.ext (h.trans (classSecondEquiv_symm_inl X Y Z s y).symm)
+    have hh : v = (classSecondEquiv X Y Z s).symm (Sum.inl y) := Subtype.ext (h.trans (zo X Y Z s y).symm)
     rw [hh, Equiv.apply_symm_apply]
 
-def ZtoY (s : ClassFirstSets X Y Z)
-    (e : {v : ClassVertices X Y Z // v ∈ s.val} ≃ {v : ClassVertices X Y Z // v ∉ s.val}) : Prop :=
+def ZtoY (s : qm X Y Z)
+    (e : {v : qC X Y Z // v ∈ s.val} ≃ {v : qC X Y Z // v ∉ s.val}) : Prop :=
   ∀ z hz, ∃ y, (e ⟨Sum.inr (Sum.inr z), hz⟩).val = Sum.inr (Sum.inl y)
 
-abbrev ClassPairing := Σ s : ClassFirstSets X Y Z,
-  {e : {v : ClassVertices X Y Z // v ∈ s.val} ≃ {v : ClassVertices X Y Z // v ∉ s.val} // ZtoY X Y Z s e}
+abbrev ClassPairing := Σ s : qm X Y Z,
+  {e : {v : qC X Y Z // v ∈ s.val} ≃ {v : qC X Y Z // v ∉ s.val} // ZtoY X Y Z s e}
 
-noncomputable def classFiberEquiv (s : ClassFirstSets X Y Z) :
-    {e : {v : ClassVertices X Y Z // v ∈ s.val} ≃ {v : ClassVertices X Y Z // v ∉ s.val} // ZtoY X Y Z s e} ≃
-      RestrictedEquiv X {z : Z // z ∈ classZSet X Y Z s} Y {z : Z // z ∉ classZSet X Y Z s} :=
+noncomputable def classFiberEquiv (s : qm X Y Z) :
+    {e : {v : qC X Y Z // v ∈ s.val} ≃ {v : qC X Y Z // v ∉ s.val} // ZtoY X Y Z s e} ≃
+      qh X {z : Z // z ∈ classZSet X Y Z s} Y {z : Z // z ∉ classZSet X Y Z s} :=
   Equiv.subtypeEquiv (Equiv.equivCongr (classFirstEquiv X Y Z s) (classSecondEquiv X Y Z s)) (by
     intro e
     constructor
@@ -3544,25 +3544,25 @@ noncomputable def classFiberEquiv (s : ClassFirstSets X Y Z) :
       exact hy)
 
 noncomputable def classPairingEquiv : ClassPairing X Y Z ≃
-    (Σ t : Finset Z, RestrictedEquiv X {z : Z // z ∈ t} Y {z : Z // z ∉ t}) :=
+    (Σ t : Finset Z, qh X {z : Z // z ∈ t} Y {z : Z // z ∉ t}) :=
   Equiv.sigmaCongr (classSetEquiv X Y Z) (classFiberEquiv X Y Z)
 
 /-- The full pairing event with directions XY, XZ and ZY. First endpoints
 include every X vertex and no Y vertex; each first Z vertex pairs to Y. -/
-def DirectedCrossEvent (p : Matchings.PairingOn (ClassVertices X Y Z)) : Prop :=
+def qI (p : Matchings.PairingOn (qC X Y Z)) : Prop :=
   (∀ x, Sum.inl x ∈ p.1) ∧ (∀ y, Sum.inr (Sum.inl y) ∉ p.1) ∧
     ∀ z hz, ∃ y, (p.2 ⟨Sum.inr (Sum.inr z), hz⟩).val = Sum.inr (Sum.inl y)
 
-def CrossDirection : ClassVertices X Y Z → ClassVertices X Y Z → Prop
+def qH : qC X Y Z → qC X Y Z → Prop
   | Sum.inl _, Sum.inr (Sum.inl _) => True
   | Sum.inl _, Sum.inr (Sum.inr _) => True
   | Sum.inr (Sum.inr _), Sum.inr (Sum.inl _) => True
   | _, _ => False
 
 omit [Fintype X] [Fintype Y] [Fintype Z] in
-theorem directedCrossEvent_iff (p : Matchings.PairingOn (ClassVertices X Y Z)) :
-    DirectedCrossEvent X Y Z p ↔
-      ∀ a, CrossDirection X Y Z a.val (p.2 a).val := by
+theorem directedCrossEvent_iff (p : Matchings.PairingOn (qC X Y Z)) :
+    qI X Y Z p ↔
+      ∀ a, qH             X Y Z a.val (p.2 a).val := by
   constructor
   · rintro ⟨hx,hy,hz⟩ a
     rcases a with ⟨a,ha⟩
@@ -3579,10 +3579,10 @@ theorem directedCrossEvent_iff (p : Matchings.PairingOn (ClassVertices X Y Z)) :
     refine ⟨?_,?_,?_⟩
     · intro x
       by_contra hx
-      let b : {v : ClassVertices X Y Z // v ∉ p.1} := ⟨Sum.inl x,hx⟩
+      let b : {v : qC X Y Z // v ∉ p.1} := ⟨Sum.inl x,hx⟩
       have hh := h (p.2.symm b)
       rw [Equiv.apply_symm_apply] at hh
-      change CrossDirection X Y Z (p.2.symm b).val (Sum.inl x) at hh
+      change qH X Y Z (p.2.symm b).val (Sum.inl x) at hh
       cases he : (p.2.symm b).val with
       | inl _ => rw [he] at hh; exact hh
       | inr v => rw [he] at hh; cases v <;> exact hh
@@ -3597,20 +3597,20 @@ theorem directedCrossEvent_iff (p : Matchings.PairingOn (ClassVertices X Y Z)) :
         | inl y => exact ⟨y,rfl⟩
         | inr z' => rw [he] at hh; exact False.elim hh
 noncomputable def classPairingEventEquiv : ClassPairing X Y Z ≃
-    {p : Matchings.PairingOn (ClassVertices X Y Z) // DirectedCrossEvent X Y Z p} where
+    {p : Matchings.PairingOn (qC X Y Z) // qI X Y Z p} where
   toFun p := ⟨⟨p.1.val,p.2.val⟩,p.1.property.1,p.1.property.2,p.2.property⟩
   invFun p := ⟨⟨p.val.1,p.property.1,p.property.2.1⟩,p.val.2,p.property.2.2⟩
   left_inv _ := rfl
   right_inv _ := rfl
 end ClassSets
 theorem card_directedCrossEvent (α β γ : ℕ) :
-    Fintype.card {p : Matchings.PairingOn (ClassVertices (Fin (α+β)) (Fin (α+γ)) (Fin (β+γ))) //
-      DirectedCrossEvent (Fin (α+β)) (Fin (α+γ)) (Fin (β+γ)) p} =
+    Fintype.card {p : Matchings.PairingOn (qC (Fin (α+β)) (Fin (α+γ)) (Fin (β+γ))) //
+      qI (Fin (α+β)) (Fin (α+γ)) (Fin (β+γ)) p} =
       Arithmetic.M ((α+β+γ : ℕ) : ℤ) ((α+β : ℕ) : ℤ) ((α+γ : ℕ) : ℤ) ((β+γ : ℕ) : ℤ) := by
   rw [← Fintype.card_congr (classPairingEventEquiv (Fin (α+β)) (Fin (α+γ)) (Fin (β+γ))),
     Fintype.card_congr (classPairingEquiv (Fin (α+β)) (Fin (α+γ)) (Fin (β+γ)))]
   let F := fun t : Finset (Fin (β+γ)) =>
-    RestrictedEquiv (Fin (α+β)) {z : Fin (β+γ) // z ∈ t} (Fin (α+γ)) {z : Fin (β+γ) // z ∉ t}
+    qh (Fin (α+β)) {z : Fin (β+γ) // z ∈ t} (Fin (α+γ)) {z : Fin (β+γ) // z ∉ t}
   have hforced (t : Finset (Fin (β+γ))) (e : F t) : t.card = γ := by
     have h := Fintype.card_congr e.val
     simp only [Fintype.card_sum, Fintype.card_coe, Fintype.card_fin, Fintype.card_subtype_compl] at h
@@ -3621,15 +3621,15 @@ theorem card_directedCrossEvent (α β γ : ℕ) :
   exact card_crossPairing α β γ
 
 noncomputable def crossCount (x y z : ℕ) : ℕ :=
-  Fintype.card {p : Matchings.PairingOn (ClassVertices (Fin x) (Fin y) (Fin z)) //
-    DirectedCrossEvent (Fin x) (Fin y) (Fin z) p}
+  Fintype.card {p : Matchings.PairingOn (qC (Fin x) (Fin y) (Fin z)) //
+    qI (Fin x) (Fin y) (Fin z) p}
 
 theorem directedCross_size_constraints (k x y z : ℕ) (hsum : x+y+z = 2*k)
-    (p : {p : Matchings.PairingOn (ClassVertices (Fin x) (Fin y) (Fin z)) //
-      DirectedCrossEvent (Fin x) (Fin y) (Fin z) p}) : x ≤ k ∧ y ≤ k ∧ z ≤ k := by
+    (p : {p : Matchings.PairingOn (qC (Fin x) (Fin y) (Fin z)) //
+      qI                 (Fin x) (Fin y) (Fin z) p}) : x ≤ k ∧ y ≤ k ∧ z ≤ k := by
   let q := classPairingEquiv (Fin x) (Fin y) (Fin z)
     ((classPairingEventEquiv (Fin x) (Fin y) (Fin z)).symm p)
-  let f : RestrictedEmbedding (Fin x) {v : Fin z // v ∈ q.1} (Fin y) {v : Fin z // v ∉ q.1} :=
+  let f : qo (Fin x) {v : Fin z // v ∈ q.1} (Fin y) {v : Fin z // v ∉ q.1} :=
     ⟨q.2.val.toEmbedding,q.2.property⟩
   have hle := Fintype.card_le_of_embedding
     (extractEmbedding (Fin x) {v : Fin z // v ∈ q.1} (Fin y) {v : Fin z // v ∉ q.1} f)
@@ -3652,8 +3652,8 @@ theorem crossCount_eq_M (k x y z : ℕ) (hsum : x+y+z = 2*k) :
     have hk : (k-z)+(k-y)+(k-x) = k := by omega
     rw [hk] at hh
     simpa only [← hx, ← hy, ← hz] using hh
-  · have hempty : IsEmpty {p : Matchings.PairingOn (ClassVertices (Fin x) (Fin y) (Fin z)) //
-        DirectedCrossEvent (Fin x) (Fin y) (Fin z) p} :=
+  · have hempty : IsEmpty {p : Matchings.PairingOn (qC (Fin x) (Fin y) (Fin z)) //
+        qI (Fin x) (Fin y) (Fin z) p} :=
       ⟨fun p => hvalid (directedCross_size_constraints k x y z hsum p)⟩
     have hc : crossCount x y z = 0 := by
       let := hempty
@@ -3670,13 +3670,13 @@ section ClassTransport
 variable {X Y Z X' Y' Z' : Type*}
 
 def classRelabel (ex : X ≃ X') (ey : Y ≃ Y') (ez : Z ≃ Z') :
-    ClassVertices X Y Z ≃ ClassVertices X' Y' Z' :=
+    qC X Y Z ≃ qC X' Y' Z' :=
   Equiv.sumCongr ex (Equiv.sumCongr ey ez)
 
 theorem crossDirection_classRelabel (ex : X ≃ X') (ey : Y ≃ Y') (ez : Z ≃ Z')
-    (a b : ClassVertices X Y Z) :
-    CrossDirection X' Y' Z' (classRelabel ex ey ez a) (classRelabel ex ey ez b) ↔
-      CrossDirection X Y Z a b := by
+    (a b : qC X Y Z) :
+    qH X' Y' Z' (classRelabel ex ey ez a) (classRelabel ex ey ez b) ↔
+      qH             X Y Z a b := by
   cases a with
   | inl x => cases b with
     | inl x' => rfl
@@ -3685,8 +3685,8 @@ theorem crossDirection_classRelabel (ex : X ≃ X') (ey : Y ≃ Y') (ez : Z ≃ 
     | inl x' => rfl
     | inr b => cases b <;> rfl
 
-theorem directedCrossEvent_respects (p : Matchings.PairingOn (ClassVertices X Y Z)) :
-    DirectedCrossEvent X Y Z p ↔ Matchings.Respects p (CrossDirection X Y Z) := by
+theorem qS (p : Matchings.PairingOn (qC X Y Z)) :
+    qI                 X Y Z p ↔ Matchings.Respects p (qH             X Y Z) := by
   rw [directedCrossEvent_iff]
   constructor
   · intro h a b hp
@@ -3697,30 +3697,30 @@ theorem directedCrossEvent_respects (p : Matchings.PairingOn (ClassVertices X Y 
     exact h a.val (p.2 a).val ⟨a.property,(p.2 a).property,fun _ _ => rfl⟩
 
 theorem directedCrossEvent_relabel (ex : X ≃ X') (ey : Y ≃ Y') (ez : Z ≃ Z')
-    (p : Matchings.PairingOn (ClassVertices X Y Z)) :
-    DirectedCrossEvent X' Y' Z' (Matchings.relabel (classRelabel ex ey ez) p) ↔
-      DirectedCrossEvent X Y Z p := by
-  rw [directedCrossEvent_respects,Matchings.respects_relabel,directedCrossEvent_respects]
+    (p : Matchings.PairingOn (qC X Y Z)) :
+    qI X' Y' Z' (Matchings.relabel (classRelabel ex ey ez) p) ↔
+      qI                 X Y Z p := by
+  rw [qS,Matchings.respects_relabel,qS]
   simp only [Matchings.Respects,crossDirection_classRelabel]
 
 theorem card_directedCrossEvent_finite [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z = 2*k) :
-    Fintype.card {p : Matchings.PairingOn (ClassVertices X Y Z) // DirectedCrossEvent X Y Z p} =
+    Fintype.card {p : Matchings.PairingOn (qC X Y Z) // qI X Y Z p} =
       Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) (Fintype.card Y : ℤ) (Fintype.card Z : ℤ) := by
   let ex := Fintype.equivFin X
   let ey := Fintype.equivFin Y
   let ez := Fintype.equivFin Z
-  let e : {p : Matchings.PairingOn (ClassVertices X Y Z) // DirectedCrossEvent X Y Z p} ≃
-      {p : Matchings.PairingOn (ClassVertices (Fin (Fintype.card X)) (Fin (Fintype.card Y)) (Fin (Fintype.card Z))) //
-        DirectedCrossEvent (Fin (Fintype.card X)) (Fin (Fintype.card Y)) (Fin (Fintype.card Z)) p} :=
+  let e : {p : Matchings.PairingOn (qC X Y Z) // qI X Y Z p} ≃
+      {p : Matchings.PairingOn (qC (Fin (Fintype.card X)) (Fin (Fintype.card Y)) (Fin (Fintype.card Z))) //
+        qI (Fin (Fintype.card X)) (Fin (Fintype.card Y)) (Fin (Fintype.card Z)) p} :=
     Equiv.subtypeEquiv (Matchings.relabel (classRelabel ex ey ez))
       (fun p => (directedCrossEvent_relabel ex ey ez p).symm)
   rw [Fintype.card_congr e]
   exact crossCount_eq_M k (Fintype.card X) (Fintype.card Y) (Fintype.card Z) hsum
 
-theorem natCard_directedCrossEvent_finite [Fintype X] [Fintype Y] [Fintype Z]
+theorem qU [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z = 2*k) :
-    Nat.card {p : Matchings.PairingOn (ClassVertices X Y Z) // DirectedCrossEvent X Y Z p} =
+    Nat.card {p : Matchings.PairingOn (qC X Y Z) // qI X Y Z p} =
       Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) (Fintype.card Y : ℤ) (Fintype.card Z : ℤ) := by
   rw [Nat.card_eq_fintype_card]
   exact card_directedCrossEvent_finite k hsum
@@ -3746,11 +3746,11 @@ open scoped BigOperators
 
 variable (X Y Z : Type*)
 
-abbrev yVertex (y : Y) : ClassVertices X Y Z := Sum.inr (Sum.inl y)
+abbrev yVertex (y : Y) : qC X Y Z := Sum.inr (Sum.inl y)
 
 def deleteYEquiv (a b : Y) :
-    ClassVertices X (ResidualVertices a b) Z ≃
-      ResidualVertices (yVertex X Y Z a) (yVertex X Y Z b) where
+    qC X (qE a b) Z ≃
+      qE (yVertex X Y Z a) (yVertex X Y Z b) where
   toFun v := match v with
     | Sum.inl x => ⟨Sum.inl x, by simp [yVertex]⟩
     | Sum.inr (Sum.inl y) => ⟨yVertex X Y Z y.val, by
@@ -3779,9 +3779,9 @@ def deleteYEquiv (a b : Y) :
     | inr v => cases v <;> rfl
 
 theorem crossDirection_deleteY (a b : Y)
-    (v w : ClassVertices X (ResidualVertices a b) Z) :
-    CrossDirection X Y Z (deleteYEquiv X Y Z a b v).val (deleteYEquiv X Y Z a b w).val ↔
-      CrossDirection X (ResidualVertices a b) Z v w := by
+    (v w : qC X (qE a b) Z) :
+    qH X Y Z (deleteYEquiv X Y Z a b v).val (deleteYEquiv X Y Z a b w).val ↔
+      qH             X (qE               a b) Z v w := by
   cases v with
   | inl x => cases w with
     | inl x' => rfl
@@ -3791,15 +3791,15 @@ theorem crossDirection_deleteY (a b : Y)
     | inr w => cases w <;> rfl
 
 noncomputable def residualYEventEquiv [Fintype X] [Fintype Y] [Fintype Z] (a b : Y) :
-    {p : PairingOn (ClassVertices X (ResidualVertices a b) Z) //
-      DirectedCrossEvent X (ResidualVertices a b) Z p} ≃
-    {q : PairingOn (ResidualVertices (yVertex X Y Z a) (yVertex X Y Z b)) //
-      Respects q (fun v w => CrossDirection X Y Z v.val w.val)} :=
+    {p : PairingOn (qC X (qE a b) Z) //
+      qI X (qE a b) Z p} ≃
+    {q : PairingOn (qE (yVertex X Y Z a) (yVertex X Y Z b)) //
+      Respects q (fun v w => qH X Y Z v.val w.val)} :=
   Equiv.subtypeEquiv (relabel (deleteYEquiv X Y Z a b)) (by
     intro p
     have h := respects_relabel (deleteYEquiv X Y Z a b) p
-      (fun v w => CrossDirection X Y Z v.val w.val)
-    rw [directedCrossEvent_respects]
+      (fun v w => qH X Y Z v.val w.val)
+    rw [qS]
     simp only [Respects,crossDirection_deleteY] at h
     exact h.symm)
 
@@ -3808,19 +3808,19 @@ The subtraction in the final M argument is integer subtraction. -/
 theorem card_YY_exception [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z = 2*(k+1))
     (a b : Y) (hab : a ≠ b) :
-    Nat.card {p : PairingOn (ClassVertices X Y Z) //
-      ExceptPairEvent p (yVertex X Y Z a) (yVertex X Y Z b) (CrossDirection X Y Z)} =
+    Nat.card {p : PairingOn (qC X Y Z) //
+      qK p (yVertex X Y Z a) (yVertex X Y Z b) (qH X Y Z)} =
       Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-2) (Fintype.card Z : ℤ) := by
   have hab' : yVertex X Y Z a ≠ yVertex X Y Z b := by
     intro h; exact hab (Sum.inl_injective (Sum.inr_injective h))
   have hres := card_residualVertices a b hab
-  have hsum' : Fintype.card X + Fintype.card (ResidualVertices a b) + Fintype.card Z = 2*k := by omega
+  have hsum' : Fintype.card X + Fintype.card (qE               a b) + Fintype.card Z = 2*k := by omega
   rw [natCard_exceptPairEvent _ _ hab', ← Nat.card_congr (residualYEventEquiv X Y Z a b)]
-  rw [natCard_directedCrossEvent_finite k hsum']
+  rw [qU k hsum']
   congr 1
   omega
 
-abbrev yyPairEmbedding : Y × Y ↪ ClassVertices X Y Z × ClassVertices X Y Z where
+abbrev yyPairEmbedding : Y × Y ↪ qC X Y Z × qC X Y Z where
   toFun q := (yVertex X Y Z q.1,yVertex X Y Z q.2)
   inj' := by
     intro q r h
@@ -3828,11 +3828,11 @@ abbrev yyPairEmbedding : Y × Y ↪ ClassVertices X Y Z × ClassVertices X Y Z w
     · exact Sum.inl_injective (Sum.inr_injective (congrArg Prod.fst h))
     · exact Sum.inl_injective (Sum.inr_injective (congrArg Prod.snd h))
 
-noncomputable def yyPairs [Fintype Y] : Finset (ClassVertices X Y Z × ClassVertices X Y Z) :=
+noncomputable def yyPairs [Fintype Y] : Finset (qC X Y Z × qC X Y Z) :=
   (Finset.univ.filter (fun q : Y × Y => q.1 ≠ q.2)).map (yyPairEmbedding X Y Z)
 
 theorem yyPairs_not_ordinary [Fintype Y] :
-    ∀ e ∈ yyPairs X Y Z, ¬ CrossDirection X Y Z e.1 e.2 := by
+    ∀ e ∈ yyPairs X Y Z, ¬ qH             X Y Z e.1 e.2 := by
   intro e he
   obtain ⟨⟨a,b⟩,_,rfl⟩ := Finset.mem_map.mp he
   exact id
@@ -3850,14 +3850,14 @@ theorem card_yyPairs [Fintype Y] : (yyPairs X Y Z).card =
 
 theorem card_one_YY [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z = 2*(k+1)) :
-    Nat.card {p : PairingOn (ClassVertices X Y Z) //
-      OneExceptional p (CrossDirection X Y Z) (yyPairs X Y Z)} =
+    Nat.card {p : PairingOn (qC X Y Z) //
+      qT p (qH X Y Z) (yyPairs X Y Z)} =
       Fintype.card Y * (Fintype.card Y-1) *
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-2) (Fintype.card Z : ℤ) := by
   rw [natCard_oneExceptional _ _ (yyPairs_not_ordinary X Y Z)]
   have hterm (e : {e // e ∈ yyPairs X Y Z}) :
-      Nat.card {p : PairingOn (ClassVertices X Y Z) //
-        ExceptPairEvent p e.val.1 e.val.2 (CrossDirection X Y Z)} =
+      Nat.card {p : PairingOn (qC X Y Z) //
+        qK p e.val.1 e.val.2 (qH X Y Z)} =
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-2) (Fintype.card Z : ℤ) := by
     rcases e with ⟨e,he⟩
     obtain ⟨⟨a,b⟩,hab,rfl⟩ := Finset.mem_map.mp he
@@ -3867,34 +3867,34 @@ theorem card_one_YY [Fintype X] [Fintype Y] [Fintype Z]
 
 theorem card_ordinary_or_YY [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z = 2*(k+1)) :
-    Nat.card {p : PairingOn (ClassVertices X Y Z) //
-      Respects p (CrossDirection X Y Z) ∨ OneExceptional p (CrossDirection X Y Z) (yyPairs X Y Z)} =
+    Nat.card {p : PairingOn (qC X Y Z) //
+      Respects p (qH X Y Z) ∨ qT p (qH X Y Z) (yyPairs X Y Z)} =
       Arithmetic.M ((k+1 : ℕ) : ℤ) (Fintype.card X : ℤ) (Fintype.card Y : ℤ) (Fintype.card Z : ℤ) +
       Fintype.card Y * (Fintype.card Y-1) *
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-2) (Fintype.card Z : ℤ) := by
-  rw [Nat.card_congr (subtypeOrEquiv _ _ (show Disjoint (fun p : PairingOn (ClassVertices X Y Z) => Respects p (CrossDirection X Y Z))
-      (fun p => OneExceptional p (CrossDirection X Y Z) (yyPairs X Y Z)) from by
+  rw [Nat.card_congr (subtypeOrEquiv _ _ (show Disjoint (fun p : PairingOn (qC X Y Z) => Respects p (qH X Y Z))
+      (fun p => qT             p (qH             X Y Z) (yyPairs X Y Z)) from by
     intro q hR hE p hp
     obtain ⟨e,he⟩ := hE p hp
     exact yyPairs_not_ordinary X Y Z e.val e.property (hR p hp e.val.1 e.val.2 he.1))), Nat.card_sum]
   · rw [card_one_YY X Y Z k hsum]
     congr 1
-    let e : {p : PairingOn (ClassVertices X Y Z) // Respects p (CrossDirection X Y Z)} ≃
-        {p : PairingOn (ClassVertices X Y Z) // DirectedCrossEvent X Y Z p} :=
-      Equiv.subtypeEquivProp (by funext p; exact propext (directedCrossEvent_respects p).symm)
-    rw [Nat.card_congr e, natCard_directedCrossEvent_finite (k+1) hsum]
+    let e : {p : PairingOn (qC X Y Z) // Respects p (qH X Y Z)} ≃
+        {p : PairingOn (qC X Y Z) // qI X Y Z p} :=
+      Equiv.subtypeEquivProp (by funext p; exact propext (qS p).symm)
+    rw [Nat.card_congr e, qU (k+1) hsum]
 
 def deleteOneYEquiv (a : Y) :
-    ClassVertices X {y : Y // y ≠ a} Z ≃ {v : ClassVertices X Y Z // v ≠ yVertex X Y Z a} :=
-  let ey : {y : Y // y ≠ a} ≃ ResidualVertices a a :=
+    qC X {y : Y // y ≠ a} Z ≃ {v : qC X Y Z // v ≠ yVertex X Y Z a} :=
+  let ey : {y : Y // y ≠ a} ≃ qE a a :=
     Equiv.subtypeEquivProp (by funext y; exact (and_self _).symm)
-  let ev : ResidualVertices (yVertex X Y Z a) (yVertex X Y Z a) ≃
-      {v : ClassVertices X Y Z // v ≠ yVertex X Y Z a} :=
+  let ev : qE (yVertex X Y Z a) (yVertex X Y Z a) ≃
+      {v : qC X Y Z // v ≠ yVertex X Y Z a} :=
     Equiv.subtypeEquivProp (by funext v; exact (and_self _))
   (classRelabel (Equiv.refl X) ey (Equiv.refl Z)).trans ((deleteYEquiv X Y Z a a).trans ev)
 
 def deleteNoneEquiv {V : Type*} (a : V) :
-    {v : V // v ≠ a} ≃ ResidualVertices (none : Option V) (some a) where
+    {v : V // v ≠ a} ≃ qE (none : Option V) (some a) where
   toFun v := ⟨some v.val, by simp [v.property]⟩
   invFun v := by
     rcases v with ⟨v,hv⟩
@@ -3909,18 +3909,18 @@ def deleteNoneEquiv {V : Type*} (a : V) :
     | some v => rfl
 
 def deleteTYEquiv (a : Y) :
-    ClassVertices X {y : Y // y ≠ a} Z ≃
-      ResidualVertices (none : Option (ClassVertices X Y Z)) (some (yVertex X Y Z a)) :=
+    qC X {y : Y // y ≠ a} Z ≃
+      qE (none : Option (qC X Y Z)) (some (yVertex X Y Z a)) :=
   (deleteOneYEquiv X Y Z a).trans (deleteNoneEquiv (yVertex X Y Z a))
 
-def TDirection : Option (ClassVertices X Y Z) → Option (ClassVertices X Y Z) → Prop
-  | some a, some b => CrossDirection X Y Z a b
+def qt : Option (qC X Y Z) → Option (qC X Y Z) → Prop
+  | some a, some b => qH X Y Z a b
   | _, _ => False
 
 theorem crossDirection_deleteTY (a : Y)
-    (v w : ClassVertices X {y : Y // y ≠ a} Z) :
-    TDirection X Y Z (deleteTYEquiv X Y Z a v).val (deleteTYEquiv X Y Z a w).val ↔
-      CrossDirection X {y : Y // y ≠ a} Z v w := by
+    (v w : qC X {y : Y // y ≠ a} Z) :
+    qt X Y Z (deleteTYEquiv X Y Z a v).val (deleteTYEquiv X Y Z a w).val ↔
+      qH             X {y : Y // y ≠ a} Z v w := by
   cases v with
   | inl x => cases w with
     | inl x' => rfl
@@ -3930,22 +3930,22 @@ theorem crossDirection_deleteTY (a : Y)
     | inr w => cases w <;> rfl
 
 noncomputable def residualTYEventEquiv [Fintype X] [Fintype Y] [Fintype Z] (a : Y) :
-    {p : PairingOn (ClassVertices X {y : Y // y ≠ a} Z) //
-      DirectedCrossEvent X {y : Y // y ≠ a} Z p} ≃
-    {q : PairingOn (ResidualVertices (none : Option (ClassVertices X Y Z)) (some (yVertex X Y Z a))) //
-      Respects q (fun v w => TDirection X Y Z v.val w.val)} :=
+    {p : PairingOn (qC X {y : Y // y ≠ a} Z) //
+      qI X {y : Y // y ≠ a} Z p} ≃
+    {q : PairingOn (qE (none : Option (qC X Y Z)) (some (yVertex X Y Z a))) //
+      Respects q (fun v w => qt X Y Z v.val w.val)} :=
   Equiv.subtypeEquiv (relabel (deleteTYEquiv X Y Z a)) (by
     intro p
     have h := respects_relabel (deleteTYEquiv X Y Z a) p
-      (fun v w => TDirection X Y Z v.val w.val)
-    rw [directedCrossEvent_respects]
+      (fun v w => qt X Y Z v.val w.val)
+    rw [qS]
     simp only [Respects,crossDirection_deleteTY] at h
     exact h.symm)
 
 theorem card_TY_exception [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z + 1 = 2*(k+1)) (a : Y) :
-    Nat.card {p : PairingOn (Option (ClassVertices X Y Z)) //
-      ExceptPairEvent p none (some (yVertex X Y Z a)) (TDirection X Y Z)} =
+    Nat.card {p : PairingOn (Option (qC X Y Z)) //
+      qK p none (some (yVertex X Y Z a)) (qt X Y Z)} =
       Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-1) (Fintype.card Z : ℤ) := by
   have hres : Fintype.card {y : Y // y ≠ a} + 1 = Fintype.card Y := by
     rw [Fintype.card_subtype_compl, Fintype.card_subtype_eq]
@@ -3953,29 +3953,29 @@ theorem card_TY_exception [Fintype X] [Fintype Y] [Fintype Z]
     omega
   have hsum' : Fintype.card X + Fintype.card {y : Y // y ≠ a} + Fintype.card Z = 2*k := by omega
   rw [natCard_exceptPairEvent _ _ (by simp), ← Nat.card_congr (residualTYEventEquiv X Y Z a)]
-  rw [natCard_directedCrossEvent_finite k hsum']
+  rw [qU k hsum']
   congr 1
   omega
 
 theorem card_YT_exception [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z + 1 = 2*(k+1)) (a : Y) :
-    Nat.card {p : PairingOn (Option (ClassVertices X Y Z)) //
-      ExceptPairEvent p (some (yVertex X Y Z a)) none (TDirection X Y Z)} =
+    Nat.card {p : PairingOn (Option (qC X Y Z)) //
+      qK p (some (yVertex X Y Z a)) none (qt X Y Z)} =
       Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-1) (Fintype.card Z : ℤ) := by
   rw [← natCard_exceptPair_reverse none (some (yVertex X Y Z a)) (by simp)]
   exact card_TY_exception X Y Z k hsum a
 
-def tyPairEmbedding : Bool × Y ↪ Option (ClassVertices X Y Z) × Option (ClassVertices X Y Z) where
+def tyPairEmbedding : Bool × Y ↪ Option (qC X Y Z) × Option (qC X Y Z) where
   toFun q := if q.1 then (some (yVertex X Y Z q.2),none) else (none,some (yVertex X Y Z q.2))
   inj' := by
     rintro ⟨s,a⟩ ⟨t,b⟩ h
     cases s <;> cases t <;> simp_all [yVertex]
 
-noncomputable def tyPairs [Fintype Y] : Finset (Option (ClassVertices X Y Z) × Option (ClassVertices X Y Z)) :=
+noncomputable def tyPairs [Fintype Y] : Finset (Option (qC X Y Z) × Option (qC X Y Z)) :=
   Finset.univ.map (tyPairEmbedding X Y Z)
 
 theorem tyPairs_not_ordinary [Fintype Y] :
-    ∀ e ∈ tyPairs X Y Z, ¬ TDirection X Y Z e.1 e.2 := by
+    ∀ e ∈ tyPairs X Y Z, ¬ qt         X Y Z e.1 e.2 := by
   intro e he
   obtain ⟨⟨s,a⟩,_,rfl⟩ := Finset.mem_map.mp he
   cases s <;> exact id
@@ -3985,14 +3985,14 @@ theorem card_tyPairs [Fintype Y] : (tyPairs X Y Z).card = 2 * Fintype.card Y := 
 
 theorem card_one_TY_or_YT [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z + 1 = 2*(k+1)) :
-    Nat.card {p : PairingOn (Option (ClassVertices X Y Z)) //
-      OneExceptional p (TDirection X Y Z) (tyPairs X Y Z)} =
+    Nat.card {p : PairingOn (Option (qC X Y Z)) //
+      qT p (qt X Y Z) (tyPairs X Y Z)} =
       2 * Fintype.card Y *
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-1) (Fintype.card Z : ℤ) := by
   rw [natCard_oneExceptional _ _ (tyPairs_not_ordinary X Y Z)]
   have hterm (e : {e // e ∈ tyPairs X Y Z}) :
-      Nat.card {p : PairingOn (Option (ClassVertices X Y Z)) //
-        ExceptPairEvent p e.val.1 e.val.2 (TDirection X Y Z)} =
+      Nat.card {p : PairingOn (Option (qC X Y Z)) //
+        qK p e.val.1 e.val.2 (qt X Y Z)} =
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-1) (Fintype.card Z : ℤ) := by
     rcases e with ⟨e,he⟩
     obtain ⟨⟨s,a⟩,_,rfl⟩ := Finset.mem_map.mp he
@@ -4031,21 +4031,21 @@ def bits : Colour → Bool × Bool
   | Z => (true, true)
   | T => (false, false)
 
-def colourOfBits : Bool × Bool → Colour
+def zk : Bool × Bool → Colour
   | (true, false) => X
   | (false, true) => Y
   | (true, true) => Z
   | (false, false) => T
 
-theorem bits_colourOfBits : ∀ b : Bool × Bool, bits (colourOfBits b) = b := by
+theorem bits_colourOfBits : ∀ b : Bool × Bool, bits (zk           b) = b := by
   decide +kernel
 
-theorem colourOfBits_bits : ∀ a : Colour, colourOfBits (bits a) = a := by
+theorem colourOfBits_bits : ∀ a : Colour, zk           (bits a) = a := by
   decide +kernel
 
 def colourEquiv : Colour ≃ Bool × Bool where
   toFun := bits
-  invFun := colourOfBits
+  invFun := zk
   left_inv := colourOfBits_bits
   right_inv := bits_colourOfBits
 
@@ -4055,16 +4055,16 @@ def smallerEntry (a b : Colour) : Option (Fin 3) :=
 def largerEntry (a b : Colour) : Option (Fin 3) :=
   entry ((bits a).2, (bits b).2) false
 
-def Ordinary (a b : Colour) : Prop :=
+def zD (a b : Colour) : Prop :=
   (a = X ∧ b = Y) ∨ (a = X ∧ b = Z) ∨ (a = Z ∧ b = Y)
 
-def Exceptional (a b : Colour) : Prop :=
+def qO (a b : Colour) : Prop :=
   (a = Y ∧ b = Y) ∨ (a = T ∧ b = Y) ∨ (a = Y ∧ b = T)
 
-def Allowed (a b : Colour) : Prop := Ordinary a b ∨ Exceptional a b
+def Allowed (a b : Colour) : Prop := zD a b ∨ qO a b
 
-instance (a b : Colour) : Decidable (Ordinary a b) := by unfold Ordinary; infer_instance
-instance (a b : Colour) : Decidable (Exceptional a b) := by unfold Exceptional; infer_instance
+instance (a b : Colour) : Decidable (zD       a b) := by unfold zD; infer_instance
+instance (a b : Colour) : Decidable (qO          a b) := by unfold qO; infer_instance
 instance (a b : Colour) : Decidable (Allowed a b) := by unfold Allowed; infer_instance
 
 /-- Precisely XY, XZ, ZY, YY, TY and YT give a strict directed comparison. -/
@@ -4073,7 +4073,7 @@ theorem local_strict_iff : ∀ a b : Colour,
       Allowed a b := by decide +kernel
 
 theorem local_exceptional_iff : ∀ a b : Colour, Allowed a b →
-    (smallerEntry a b = none ↔ Exceptional a b) := by decide +kernel
+    (smallerEntry a b = none ↔ qO          a b) := by decide +kernel
 
 theorem local_larger_fixed : ∀ a b : Colour, Allowed a b → largerEntry a b ≠ none := by
   decide +kernel
@@ -4081,13 +4081,13 @@ theorem local_larger_fixed : ∀ a b : Colour, Allowed a b → largerEntry a b �
 theorem local_fixed_iff : ∀ a b : Colour,
     (smallerEntry a b ≠ none ∧ largerEntry a b ≠ none ∧
       completeEntry (smallerEntry a b) false < completeEntry (largerEntry a b) false) ↔
-      Ordinary a b := by decide +kernel
+      zD       a b := by decide +kernel
 
-theorem ordinary_no_T : ∀ a b : Colour, Ordinary a b → a ≠ T ∧ b ≠ T := by
+theorem ordinary_no_T : ∀ a b : Colour, zD       a b → a ≠ T ∧ b ≠ T := by
   decide +kernel
 
-theorem allowed_T_exceptional : ∀ a b : Colour,
-    Allowed a b → (a = T ∨ b = T) → Exceptional a b := by decide +kernel
+theorem zL : ∀ a b : Colour,
+    Allowed a b → (a = T ∨ b = T) → qO          a b := by decide +kernel
 
 theorem allowed_not_TT : ∀ a b : Colour, Allowed a b → ¬ (a = T ∧ b = T) := by
   decide +kernel
@@ -4098,24 +4098,24 @@ def smaller {I : Type*} (p : I → Colour × Colour) : NeighbourRow I :=
 def larger {I : Type*} (p : I → Colour × Colour) : NeighbourRow I :=
   fun i => ((bits (p i).1).2, (bits (p i).2).2)
 
-def AtMostOneExceptional {I : Type*} (p : I → Colour × Colour) : Prop :=
-  ∀ i j, Exceptional (p i).1 (p i).2 → Exceptional (p j).1 (p j).2 → i = j
+def zj {I : Type*} (p : I → Colour × Colour) : Prop :=
+  ∀ i j, qO (p i).1 (p i).2 → qO (p j).1 (p j).2 → i = j
 
 theorem strict_iff_allowed {I : Type*} (p : I → Colour × Colour) :
     StrictBelow (zeroRow (smaller p) (fun _ => false))
       (zeroRow (larger p) (fun _ => false)) ↔ ∀ i, Allowed (p i).1 (p i).2 := by
   exact forall_congr' (fun i => local_strict_iff (p i).1 (p i).2)
 
-theorem exceptional_iff_zero_bits : ∀ a b : Colour, Allowed a b →
-    (Exceptional a b ↔ ((bits a).1, (bits b).1) = (false, false)) := by
+theorem qq : ∀ a b : Colour, Allowed a b →
+    (qO          a b ↔ ((bits a).1, (bits b).1) = (false, false)) := by
   decide +kernel
 
 /-- Multiple unprescribed entries are excluded explicitly, as in the counting rule. -/
 theorem global_directed_iff {I : Type*} (p : I → Colour × Colour) :
-    (¬ DoubleStar (smaller p) ∧ ¬ DoubleStar (larger p) ∧
+    (¬ ql (smaller p) ∧ ¬ ql (larger p) ∧
       StrictBelow (zeroRow (smaller p) (fun _ => false))
         (zeroRow (larger p) (fun _ => false))) ↔
-      ((∀ i, Allowed (p i).1 (p i).2) ∧ AtMostOneExceptional p) := by
+      ((∀ i, Allowed (p i).1 (p i).2) ∧ zj                   p) := by
   constructor
   · rintro ⟨hN, _, hs⟩
     have ha := (strict_iff_allowed p).mp hs
@@ -4123,16 +4123,16 @@ theorem global_directed_iff {I : Type*} (p : I → Colour × Colour) :
     intro i j hi hj
     by_contra hij
     exact hN ⟨i, j, hij,
-      (exceptional_iff_zero_bits _ _ (ha i)).mp hi,
-      (exceptional_iff_zero_bits _ _ (ha j)).mp hj⟩
+      (qq _ _ (ha i)).mp hi,
+      (qq _ _ (ha j)).mp hj⟩
   · rintro ⟨ha, huniq⟩
     refine ⟨?_, ?_, (strict_iff_allowed p).mpr ha⟩
     · rintro ⟨i, j, hij, hi, hj⟩
-      exact hij (huniq i j ((exceptional_iff_zero_bits _ _ (ha i)).mpr hi)
-        ((exceptional_iff_zero_bits _ _ (ha j)).mpr hj))
+      exact hij (huniq i j ((qq _ _ (ha i)).mpr hi)
+        ((qq _ _ (ha j)).mpr hj))
     · rintro ⟨i, _, _, hi, _⟩
       apply local_larger_fixed (p i).1 (p i).2 (ha i)
-      exact (entry_none_iff _ false).mpr hi
+      exact (zV _ false).mpr hi
 
 /-- The fixed/fixed case consists exactly of the three ordinary types. -/
 theorem global_fixed_iff {I : Type*} (p : I → Colour × Colour) :
@@ -4140,7 +4140,7 @@ theorem global_fixed_iff {I : Type*} (p : I → Colour × Colour) :
       Fixed (row (larger p) (fun _ => false)) ∧
       StrictBelow (zeroRow (smaller p) (fun _ => false))
         (zeroRow (larger p) (fun _ => false))) ↔
-      ∀ i, Ordinary (p i).1 (p i).2 := by
+      ∀ i, zD       (p i).1 (p i).2 := by
   constructor
   · rintro ⟨hN, hM, hs⟩ i
     exact (local_fixed_iff _ _).mp ⟨hN i, hM i, hs i⟩
@@ -4155,14 +4155,14 @@ def endpoint {I : Type*} (p : I → Colour × Colour) (v : I × Bool) : Colour :
 
 theorem T_endpoint_exceptional {I : Type*} (p : I → Colour × Colour)
     (ha : ∀ i, Allowed (p i).1 (p i).2) (v : I × Bool)
-    (hv : endpoint p v = T) : Exceptional (p v.1).1 (p v.1).2 := by
-  apply allowed_T_exceptional _ _ (ha v.1)
+    (hv : endpoint p v = T) : qO          (p v.1).1 (p v.1).2 := by
+  apply zL _ _ (ha v.1)
   cases hb : v.2
   · exact Or.inl (by simpa [endpoint, hb] using hv)
   · exact Or.inr (by simpa [endpoint, hb] using hv)
 
 theorem T_endpoint_unique {I : Type*} (p : I → Colour × Colour)
-    (ha : ∀ i, Allowed (p i).1 (p i).2) (hu : AtMostOneExceptional p)
+    (ha : ∀ i, Allowed (p i).1 (p i).2) (hu : zj p)
     (v w : I × Bool) (hv : endpoint p v = T) (hw : endpoint p w = T) : v = w := by
   have hi : v.1 = w.1 := hu v.1 w.1 (T_endpoint_exceptional p ha v hv)
     (T_endpoint_exceptional p ha w hw)
@@ -4176,7 +4176,7 @@ theorem T_endpoint_unique {I : Type*} (p : I → Colour × Colour)
 
 /-- P06: two T vertices are impossible in a comparable pair of retained rows. -/
 theorem T_endpoint_card_le_one {k : Nat} (p : Fin k → Colour × Colour)
-    (h : ¬ DoubleStar (smaller p) ∧ ¬ DoubleStar (larger p) ∧
+    (h : ¬ ql (smaller p) ∧ ¬ ql (larger p) ∧
       StrictBelow (zeroRow (smaller p) (fun _ => false))
         (zeroRow (larger p) (fun _ => false))) :
     (Finset.univ.filter (fun v : Fin k × Bool => endpoint p v = T)).card ≤ 1 := by
@@ -4199,37 +4199,37 @@ open Crown.Matchings Crown.MatchingCounts Crown.ExceptionalCounts Crown.PairType
 
 variable {V : Type*} [DecidableEq V]
 
-theorem directedPair_ne (p : PairingOn V) (a b : V) (h : DirectedPair p a b) : a ≠ b :=
+theorem directedPair_ne (p : PairingOn V) (a b : V) (h : qD p a b) : a ≠ b :=
   fun he => h.2.1 (he ▸ h.1)
 
-theorem vertex_incident (p : PairingOn V) (v : V) :
-    ∃ a b, DirectedPair p a b ∧ (v = a ∨ v = b) := by
+theorem zP (p : PairingOn V) (v : V) :
+    ∃ a b, qD           p a b ∧ (v = a ∨ v = b) := by
   by_cases hv : v ∈ p.1
   · let b := p.2 ⟨v,hv⟩
     exact ⟨v,b.val,⟨hv,b.property,fun _ _ => rfl⟩,Or.inl rfl⟩
   · let a := p.2.symm ⟨v,hv⟩
     exact ⟨a.val,v,⟨a.property,hv,fun _ _ => p.2.apply_symm_apply ⟨v,hv⟩⟩,Or.inr rfl⟩
 
-theorem ordinary_exceptional_disjoint :
-    ∀ a b : Colour, Ordinary a b → ¬ Exceptional a b := by decide +kernel
+theorem qy :
+    ∀ a b : Colour, zD       a b → ¬ qO          a b := by decide +kernel
 
-def Comparison (col : V → Colour) (p : PairingOn V) : Prop :=
-  (∀ a b, DirectedPair p a b → Allowed (col a) (col b)) ∧
-    ∀ a b c d, DirectedPair p a b → DirectedPair p c d →
-      Exceptional (col a) (col b) → Exceptional (col c) (col d) → a = c
+def qJ (col : V → Colour) (p : PairingOn V) : Prop :=
+  (∀ a b, qD p a b → Allowed (col a) (col b)) ∧
+    ∀ a b c d, qD p a b → qD p c d →
+      qO (col a) (col b) → qO (col c) (col d) → a = c
 
-def ordinaryRelation (col : V → Colour) : V → V → Prop :=
-  fun a b => Ordinary (col a) (col b)
+def qM (col : V → Colour) : V → V → Prop :=
+  fun a b => zD (col a) (col b)
 
 noncomputable def exceptionPairs [Fintype V] (col : V → Colour) : Finset (V × V) :=
-  Finset.univ.filter (fun q => q.1 ≠ q.2 ∧ Exceptional (col q.1) (col q.2))
+  Finset.univ.filter (fun q => q.1 ≠ q.2 ∧ qO (col q.1) (col q.2))
 
 theorem comparison_iff_event [Fintype V] (col : V → Colour) (p : PairingOn V) :
-    Comparison col p ↔
-      Respects p (ordinaryRelation col) ∨ OneExceptional p (ordinaryRelation col) (exceptionPairs col) := by
+    qJ col p ↔
+      Respects p (qM               col) ∨ qT             p (qM               col) (exceptionPairs col) := by
   constructor
   · rintro ⟨hall,huniq⟩
-    by_cases hex : ∃ a b, DirectedPair p a b ∧ Exceptional (col a) (col b)
+    by_cases hex : ∃ a b, qD p a b ∧ qO (col a) (col b)
     · obtain ⟨a,b,hab,hex⟩ := hex
       right
       refine ⟨⟨(a,b),Finset.mem_filter.mpr ⟨Finset.mem_univ _,directedPair_ne p a b hab,hex⟩⟩,hab,?_⟩
@@ -4243,35 +4243,35 @@ theorem comparison_iff_event [Fintype V] (col : V → Colour) (p : PairingOn V) 
   · rintro (hR | ⟨e,he⟩)
     · refine ⟨fun a b hab => Or.inl (hR a b hab),?_⟩
       intro a b c d hab _ hex _
-      exact False.elim (ordinary_exceptional_disjoint _ _ (hR a b hab) hex)
+      exact False.elim (qy _ _ (hR a b hab) hex)
     · have hex := (Finset.mem_filter.mp e.property).2.2
       refine ⟨?_,?_⟩
       · intro a b hab
         rcases he.2 a b hab with ha | ho
-        · have hab' : DirectedPair p e.val.1 b := ha ▸ hab
-          have hb := directedPair_same_first p e.val.1 b e.val.2 hab' he.1
+        · have hab' : qD p e.val.1 b := ha ▸ hab
+          have hb := zW p e.val.1 b e.val.2 hab' he.1
           exact Or.inr (by simpa [ha,hb] using hex)
         · exact Or.inl ho
       · intro a b c d hab hcd heab hecd
-        have ha := (he.2 a b hab).resolve_right (fun ho => ordinary_exceptional_disjoint _ _ ho heab)
-        have hc := (he.2 c d hcd).resolve_right (fun ho => ordinary_exceptional_disjoint _ _ ho hecd)
+        have ha := (he.2 a b hab).resolve_right (fun ho => qy _ _ ho heab)
+        have hc := (he.2 c d hcd).resolve_right (fun ho => qy _ _ ho hecd)
         exact ha.trans hc.symm
 
-theorem comparison_T_unique (col : V → Colour) (p : PairingOn V) (h : Comparison col p)
+theorem comparison_T_unique (col : V → Colour) (p : PairingOn V) (h : qJ col p)
     (v w : V) (hv : col v = Colour.T) (hw : col w = Colour.T) : v = w := by
-  obtain ⟨a,b,hab,hvab⟩ := vertex_incident p v
-  obtain ⟨c,d,hcd,hwcd⟩ := vertex_incident p w
-  have hea : Exceptional (col a) (col b) := allowed_T_exceptional _ _ (h.1 a b hab) (by
+  obtain ⟨a,b,hab,hvab⟩ := zP p v
+  obtain ⟨c,d,hcd,hwcd⟩ := zP p w
+  have hea : qO          (col a) (col b) := zL                    _ _ (h.1 a b hab) (by
     rcases hvab with rfl | rfl
     · exact Or.inl hv
     · exact Or.inr hv)
-  have hec : Exceptional (col c) (col d) := allowed_T_exceptional _ _ (h.1 c d hcd) (by
+  have hec : qO          (col c) (col d) := zL                    _ _ (h.1 c d hcd) (by
     rcases hwcd with rfl | rfl
     · exact Or.inl hw
     · exact Or.inr hw)
   have hac := h.2 a b c d hab hcd hea hec
   subst c
-  have hbd := directedPair_same_first p a b d hab hcd
+  have hbd := zW p a b d hab hcd
   subst d
   have hn := allowed_not_TT _ _ (h.1 a b hab)
   rcases hvab with rfl | rfl <;> rcases hwcd with rfl | rfl
@@ -4281,118 +4281,118 @@ theorem comparison_T_unique (col : V → Colour) (p : PairingOn V) (h : Comparis
   · rfl
 
 theorem comparison_T_card_le_one [Fintype V] (col : V → Colour) (p : PairingOn V)
-    (h : Comparison col p) : (Finset.univ.filter (fun v => col v = Colour.T)).card ≤ 1 := by
+    (h : qJ         col p) : (Finset.univ.filter (fun v => col v = Colour.T)).card ≤ 1 := by
   apply Finset.card_le_one.mpr
   intro v hv w hw
   exact comparison_T_unique col p h v w (Finset.mem_filter.mp hv).2 (Finset.mem_filter.mp hw).2
 
 theorem comparison_relabel {W : Type*} [DecidableEq W] (e : V ≃ W)
     (col : W → Colour) (p : PairingOn V) :
-    Comparison col (relabel e p) ↔ Comparison (fun v => col (e v)) p := by
+    qJ         col (relabel e p) ↔ qJ         (fun v => col (e v)) p := by
   constructor
   · rintro ⟨hall,huniq⟩
-    refine ⟨fun a b hab => hall (e a) (e b) ((directedPair_relabel e p a b).mpr hab),?_⟩
+    refine ⟨fun a b hab => hall (e a) (e b) ((qN e p a b).mpr hab),?_⟩
     intro a b c d hab hcd heab hecd
     apply e.injective
-    exact huniq (e a) (e b) (e c) (e d) ((directedPair_relabel e p a b).mpr hab)
-      ((directedPair_relabel e p c d).mpr hcd) heab hecd
+    exact huniq (e a) (e b) (e c) (e d) ((qN e p a b).mpr hab)
+      ((qN e p c d).mpr hcd) heab hecd
   · rintro ⟨hall,huniq⟩
     constructor
     · intro a b hab
       obtain ⟨a,rfl⟩ := e.surjective a
       obtain ⟨b,rfl⟩ := e.surjective b
-      exact hall a b ((directedPair_relabel e p a b).mp hab)
+      exact hall a b ((qN e p a b).mp hab)
     · intro a b c d hab hcd heab hecd
       obtain ⟨a,rfl⟩ := e.surjective a
       obtain ⟨b,rfl⟩ := e.surjective b
       obtain ⟨c,rfl⟩ := e.surjective c
       obtain ⟨d,rfl⟩ := e.surjective d
-      exact congrArg e (huniq a b c d ((directedPair_relabel e p a b).mp hab)
-        ((directedPair_relabel e p c d).mp hcd) heab hecd)
+      exact congrArg e (huniq a b c d ((qN e p a b).mp hab)
+        ((qN e p c d).mp hcd) heab hecd)
 
 section TaggedClasses
 
 variable (X Y Z : Type*)
 
-def classColour : ClassVertices X Y Z → Colour
+def qa : qC X Y Z → Colour
   | Sum.inl _ => Colour.X
   | Sum.inr (Sum.inl _) => Colour.Y
   | Sum.inr (Sum.inr _) => Colour.Z
 
-def optionColour : Option (ClassVertices X Y Z) → Colour
+def qP : Option (qC X Y Z) → Colour
   | none => Colour.T
-  | some v => classColour X Y Z v
+  | some v => qa X Y Z v
 
-theorem ordinary_classColour (v w : ClassVertices X Y Z) :
-    Ordinary (classColour X Y Z v) (classColour X Y Z w) ↔ CrossDirection X Y Z v w := by
+theorem zf (v w : qC X Y Z) :
+    zD       (qa          X Y Z v) (qa          X Y Z w) ↔ qH             X Y Z v w := by
   rcases v with x | y | z <;> rcases w with x' | y' | z' <;>
-    simp [classColour,Ordinary,CrossDirection]
+    simp [qa,zD,qH]
 
-theorem ordinaryRelation_classColour : ordinaryRelation (classColour X Y Z) = CrossDirection X Y Z := by
+theorem ordinaryRelation_classColour : qM               (qa          X Y Z) = qH             X Y Z := by
   funext v w
-  exact propext (ordinary_classColour X Y Z v w)
+  exact propext (zf X Y Z v w)
 
 theorem exceptionPairs_classColour [Fintype X] [Fintype Y] [Fintype Z] :
-    exceptionPairs (classColour X Y Z) = yyPairs X Y Z := by
+    exceptionPairs (qa          X Y Z) = yyPairs X Y Z := by
   ext ⟨v, w⟩
   simp only [exceptionPairs, Finset.mem_filter, Finset.mem_univ, true_and,
     yyPairs, Finset.mem_map, Prod.exists]
   constructor
   · rintro ⟨hne, hex⟩
     rcases v with x | (y | z) <;> rcases w with x' | (y' | z') <;>
-      simp [classColour, Exceptional] at hex
+      simp [qa, qO] at hex
     exact ⟨y, y', fun he => hne (by rw [he]), rfl⟩
   · rintro ⟨y, y', hne, heq⟩
     have hv : v = Sum.inr (Sum.inl y) := (congrArg Prod.fst heq).symm
     have hw : w = Sum.inr (Sum.inl y') := (congrArg Prod.snd heq).symm
     subst hv; subst hw
     refine ⟨fun h => hne (Sum.inl_injective (Sum.inr_injective h)), ?_⟩
-    simp [classColour, Exceptional]
+    simp [qa, qO]
 
 theorem comparison_classColour [Fintype X] [Fintype Y] [Fintype Z]
-    (p : PairingOn (ClassVertices X Y Z)) :
-    Comparison (classColour X Y Z) p ↔
-      Respects p (CrossDirection X Y Z) ∨ OneExceptional p (CrossDirection X Y Z) (yyPairs X Y Z) := by
+    (p : PairingOn (qC X Y Z)) :
+    qJ (qa X Y Z) p ↔
+      Respects p (qH             X Y Z) ∨ qT             p (qH             X Y Z) (yyPairs X Y Z) := by
   rw [comparison_iff_event,ordinaryRelation_classColour,exceptionPairs_classColour]
 
 theorem card_comparison_classColour [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z = 2*(k+1)) :
-    Nat.card {p : PairingOn (ClassVertices X Y Z) // Comparison (classColour X Y Z) p} =
+    Nat.card {p : PairingOn (qC X Y Z) // qJ (qa X Y Z) p} =
       Arithmetic.M ((k+1 : ℕ) : ℤ) (Fintype.card X : ℤ) (Fintype.card Y : ℤ) (Fintype.card Z : ℤ) +
       Fintype.card Y * (Fintype.card Y-1) *
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-2) (Fintype.card Z : ℤ) := by
   let e := Equiv.subtypeEquivProp (show
-      (fun p : PairingOn (ClassVertices X Y Z) => Comparison (classColour X Y Z) p) =
-      (fun p => Respects p (CrossDirection X Y Z) ∨ OneExceptional p (CrossDirection X Y Z) (yyPairs X Y Z)) from by
+      (fun p : PairingOn (qC X Y Z) => qJ (qa X Y Z) p) =
+      (fun p => Respects p (qH             X Y Z) ∨ qT             p (qH             X Y Z) (yyPairs X Y Z)) from by
     funext p
     exact propext (comparison_classColour X Y Z p))
   rw [Nat.card_congr e,card_ordinary_or_YY X Y Z k hsum]
 
-theorem ordinaryRelation_optionColour :
-    ordinaryRelation (optionColour X Y Z) = TDirection X Y Z := by
+theorem zY :
+    qM               (qP           X Y Z) = qt         X Y Z := by
   funext v w
   apply propext
   cases v with
-  | none => cases w <;> simp [ordinaryRelation,optionColour,Ordinary,TDirection]
+  | none => cases w <;> simp [qM,qP,zD,qt]
   | some v => cases w with
-    | none => simp [ordinaryRelation,optionColour,Ordinary,TDirection]
-    | some w => exact ordinary_classColour X Y Z v w
+    | none => simp [qM,qP,zD,qt]
+    | some w => exact zf X Y Z v w
 
-theorem allowed_none_left (v : Option (ClassVertices X Y Z)) :
-    Allowed Colour.T (optionColour X Y Z v) ↔ ∃ y, v = some (yVertex X Y Z y) := by
+theorem allowed_none_left (v : Option (qC X Y Z)) :
+    Allowed Colour.T (qP           X Y Z v) ↔ ∃ y, v = some (yVertex X Y Z y) := by
   cases v with
-  | none => simp [optionColour,Allowed,Ordinary,Exceptional]
+  | none => simp [qP,Allowed,zD,qO]
   | some v => rcases v with x | y | z <;>
-      simp [optionColour,classColour,Allowed,Ordinary,Exceptional,yVertex]
+      simp [qP,qa,Allowed,zD,qO,yVertex]
 
-theorem allowed_none_right (v : Option (ClassVertices X Y Z)) :
-    Allowed (optionColour X Y Z v) Colour.T ↔ ∃ y, v = some (yVertex X Y Z y) := by
+theorem allowed_none_right (v : Option (qC X Y Z)) :
+    Allowed (qP           X Y Z v) Colour.T ↔ ∃ y, v = some (yVertex X Y Z y) := by
   cases v with
-  | none => simp [optionColour,Allowed,Ordinary,Exceptional]
+  | none => simp [qP,Allowed,zD,qO]
   | some v => rcases v with x | y | z <;>
-      simp [optionColour,classColour,Allowed,Ordinary,Exceptional,yVertex]
+      simp [qP,qa,Allowed,zD,qO,yVertex]
 
-theorem mem_tyPairs_iff [Fintype Y] (a b : Option (ClassVertices X Y Z)) :
+theorem mem_tyPairs_iff [Fintype Y] (a b : Option (qC X Y Z)) :
     (a,b) ∈ tyPairs X Y Z ↔
       (∃ y, a = none ∧ b = some (yVertex X Y Z y)) ∨
       (∃ y, a = some (yVertex X Y Z y) ∧ b = none) := by
@@ -4407,12 +4407,12 @@ theorem mem_tyPairs_iff [Fintype Y] (a b : Option (ClassVertices X Y Z)) :
     · exact Finset.mem_map.mpr ⟨(true,y),Finset.mem_univ _,rfl⟩
 
 theorem comparison_optionColour [Fintype X] [Fintype Y] [Fintype Z]
-    (p : PairingOn (Option (ClassVertices X Y Z))) :
-    Comparison (optionColour X Y Z) p ↔
-      OneExceptional p (TDirection X Y Z) (tyPairs X Y Z) := by
+    (p : PairingOn (Option (qC X Y Z))) :
+    qJ (qP X Y Z) p ↔
+      qT             p (qt         X Y Z) (tyPairs X Y Z) := by
   constructor
   · intro h
-    obtain ⟨a,b,hab,ht⟩ := vertex_incident p none
+    obtain ⟨a,b,hab,ht⟩ := zP p none
     have he : (a,b) ∈ tyPairs X Y Z := by
       apply (mem_tyPairs_iff X Y Z a b).mpr
       rcases ht with ht | ht
@@ -4422,8 +4422,8 @@ theorem comparison_optionColour [Fintype X] [Fintype Y] [Fintype Z]
       · subst b
         obtain ⟨y,rfl⟩ := (allowed_none_right X Y Z a).mp (h.1 a none hab)
         exact Or.inr ⟨y,rfl,rfl⟩
-    have hex : Exceptional (optionColour X Y Z a) (optionColour X Y Z b) :=
-      allowed_T_exceptional _ _ (h.1 a b hab) (by
+    have hex : qO (qP X Y Z a) (qP X Y Z b) :=
+      zL                    _ _ (h.1 a b hab) (by
         rcases ht with ht | ht
         · exact Or.inl (by rw [← ht]; rfl)
         · exact Or.inr (by rw [← ht]; rfl))
@@ -4431,41 +4431,41 @@ theorem comparison_optionColour [Fintype X] [Fintype Y] [Fintype Z]
     intro c d hcd
     rcases h.1 c d hcd with ho | he'
     · right
-      exact Eq.mp (congrFun (congrFun (ordinaryRelation_optionColour X Y Z) c) d) ho
+      exact Eq.mp (congrFun (congrFun (zY X Y Z) c) d) ho
     · exact Or.inl (h.2 c d a b hcd hab he' hex)
   · rintro ⟨e,he⟩
-    apply (comparison_iff_event (optionColour X Y Z) p).mpr
+    apply (comparison_iff_event (qP X Y Z) p).mpr
     right
-    have hem : e.val ∈ exceptionPairs (optionColour X Y Z) := by
+    have hem : e.val ∈ exceptionPairs (qP           X Y Z) := by
       refine Finset.mem_filter.mpr ⟨Finset.mem_univ _,directedPair_ne p _ _ he.1,?_⟩
       rcases (mem_tyPairs_iff X Y Z e.val.1 e.val.2).mp e.property with
         ⟨y,ha,hb⟩ | ⟨y,ha,hb⟩ <;>
-        simp [ha,hb,optionColour,classColour,yVertex,Exceptional]
+        simp [ha,hb,qP,qa,yVertex,qO]
     refine ⟨⟨e.val,hem⟩,he.1,?_⟩
     intro a b hab
     rcases he.2 a b hab with ha | ho
     · exact Or.inl ha
     · right
-      exact Eq.mp (congrFun (congrFun (ordinaryRelation_optionColour X Y Z).symm a) b) ho
+      exact Eq.mp (congrFun (congrFun (zY X Y Z).symm a) b) ho
 
 theorem card_comparison_optionColour [Fintype X] [Fintype Y] [Fintype Z]
     (k : ℕ) (hsum : Fintype.card X + Fintype.card Y + Fintype.card Z + 1 = 2*(k+1)) :
-    Nat.card {p : PairingOn (Option (ClassVertices X Y Z)) // Comparison (optionColour X Y Z) p} =
+    Nat.card {p : PairingOn (Option (qC X Y Z)) // qJ (qP X Y Z) p} =
       2 * Fintype.card Y *
         Arithmetic.M (k : ℤ) (Fintype.card X : ℤ) ((Fintype.card Y : ℤ)-1) (Fintype.card Z : ℤ) := by
   let e := Equiv.subtypeEquivProp (show
-      (fun p : PairingOn (Option (ClassVertices X Y Z)) => Comparison (optionColour X Y Z) p) =
-      (fun p => OneExceptional p (TDirection X Y Z) (tyPairs X Y Z)) from by
+      (fun p : PairingOn (Option (qC X Y Z)) => qJ (qP X Y Z) p) =
+      (fun p => qT             p (qt         X Y Z) (tyPairs X Y Z)) from by
     funext p
     exact propext (comparison_optionColour X Y Z p))
   rw [Nat.card_congr e,card_one_TY_or_YT X Y Z k hsum]
 
 end TaggedClasses
 
-abbrev ColourClass (col : V → Colour) (c : Colour) := {v : V // col v = c}
+abbrev qB (col : V → Colour) (c : Colour) := {v : V // col v = c}
 
 noncomputable def noTEquiv (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T) :
-    ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z) ≃ V where
+    qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z) ≃ V where
   toFun
     | Sum.inl v => v.val
     | Sum.inr (Sum.inl v) => v.val
@@ -4481,9 +4481,9 @@ noncomputable def noTEquiv (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T)
   right_inv v := by dsimp; split_ifs <;> rfl
 
 theorem noTEquiv_colour (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T)
-    (v : ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z)) :
+    (v : qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z)) :
     col (noTEquiv col ht v) =
-      classColour (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z) v := by
+      qa          (qB          col Colour.X) (qB          col Colour.Y) (qB          col Colour.Z) v := by
   rcases v with x | y | z
   · exact x.property
   · exact y.property
@@ -4491,7 +4491,7 @@ theorem noTEquiv_colour (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T)
 
 noncomputable def oneTEquiv (col : V → Colour) (t : V) (ht : col t = Colour.T)
     (hunique : ∀ v, col v = Colour.T → v = t) :
-    Option (ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z)) ≃ V where
+    Option (qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z)) ≃ V where
   toFun
     | none => t
     | some (Sum.inl v) => v.val
@@ -4520,9 +4520,9 @@ noncomputable def oneTEquiv (col : V → Colour) (t : V) (ht : col t = Colour.T)
 
 theorem oneTEquiv_colour (col : V → Colour) (t : V) (ht : col t = Colour.T)
     (hunique : ∀ v, col v = Colour.T → v = t)
-    (v : Option (ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z))) :
+    (v : Option (qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z))) :
     col (oneTEquiv col t ht hunique v) =
-      optionColour (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z) v := by
+      qP           (qB          col Colour.X) (qB          col Colour.Y) (qB          col Colour.Z) v := by
   cases v with
   | none => exact ht
   | some v =>
@@ -4532,9 +4532,9 @@ theorem oneTEquiv_colour (col : V → Colour) (t : V) (ht : col t = Colour.T)
       · exact z.property
 
 noncomputable def comparisonNoTEquiv [Fintype V] (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T) :
-    {p : PairingOn (ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z)) //
-      Comparison (classColour (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z)) p} ≃
-    {p : PairingOn V // Comparison col p} :=
+    {p : PairingOn (qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z)) //
+      qJ (qa (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z)) p} ≃
+    {p : PairingOn V // qJ col p} :=
   Equiv.subtypeEquiv (relabel (noTEquiv col ht)) (by
     intro p
     have h := comparison_relabel (noTEquiv col ht) col p
@@ -4543,9 +4543,9 @@ noncomputable def comparisonNoTEquiv [Fintype V] (col : V → Colour) (ht : ∀ 
 
 noncomputable def comparisonOneTEquiv [Fintype V] (col : V → Colour) (t : V) (ht : col t = Colour.T)
     (hunique : ∀ v, col v = Colour.T → v = t) :
-    {p : PairingOn (Option (ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z))) //
-      Comparison (optionColour (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z)) p} ≃
-    {p : PairingOn V // Comparison col p} :=
+    {p : PairingOn (Option (qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z))) //
+      qJ (qP (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z)) p} ≃
+    {p : PairingOn V // qJ col p} :=
   Equiv.subtypeEquiv (relabel (oneTEquiv col t ht hunique)) (by
     intro p
     have h := comparison_relabel (oneTEquiv col t ht hunique) col p
@@ -4554,33 +4554,33 @@ noncomputable def comparisonOneTEquiv [Fintype V] (col : V → Colour) (t : V) (
 
 theorem card_comparison_noT [Fintype V] (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T)
     (k : ℕ) (hcard : Fintype.card V = 2*(k+1)) :
-    Nat.card {p : PairingOn V // Comparison col p} =
-      Arithmetic.M ((k+1 : ℕ) : ℤ) (Fintype.card (ColourClass col Colour.X) : ℤ)
-        (Fintype.card (ColourClass col Colour.Y) : ℤ) (Fintype.card (ColourClass col Colour.Z) : ℤ) +
-      Fintype.card (ColourClass col Colour.Y) * (Fintype.card (ColourClass col Colour.Y)-1) *
-        Arithmetic.M (k : ℤ) (Fintype.card (ColourClass col Colour.X) : ℤ)
-          ((Fintype.card (ColourClass col Colour.Y) : ℤ)-2) (Fintype.card (ColourClass col Colour.Z) : ℤ) := by
+    Nat.card {p : PairingOn V // qJ col p} =
+      Arithmetic.M ((k+1 : ℕ) : ℤ) (Fintype.card (qB col Colour.X) : ℤ)
+        (Fintype.card (qB col Colour.Y) : ℤ) (Fintype.card (qB col Colour.Z) : ℤ) +
+      Fintype.card (qB col Colour.Y) * (Fintype.card (qB col Colour.Y)-1) *
+        Arithmetic.M (k : ℤ) (Fintype.card (qB col Colour.X) : ℤ)
+          ((Fintype.card (qB          col Colour.Y) : ℤ)-2) (Fintype.card (qB          col Colour.Z) : ℤ) := by
   have hsum := (Fintype.card_congr (noTEquiv col ht)).trans hcard
-  simp only [ClassVertices,Fintype.card_sum] at hsum
+  simp only [qC,Fintype.card_sum] at hsum
   rw [← Nat.card_congr (comparisonNoTEquiv col ht)]
   exact card_comparison_classColour _ _ _ k (by omega)
 
 theorem card_comparison_oneT [Fintype V] (col : V → Colour) (t : V) (ht : col t = Colour.T)
     (hunique : ∀ v, col v = Colour.T → v = t)
     (k : ℕ) (hcard : Fintype.card V = 2*(k+1)) :
-    Nat.card {p : PairingOn V // Comparison col p} =
-      2 * Fintype.card (ColourClass col Colour.Y) *
-        Arithmetic.M (k : ℤ) (Fintype.card (ColourClass col Colour.X) : ℤ)
-          ((Fintype.card (ColourClass col Colour.Y) : ℤ)-1) (Fintype.card (ColourClass col Colour.Z) : ℤ) := by
+    Nat.card {p : PairingOn V // qJ col p} =
+      2 * Fintype.card (qB col Colour.Y) *
+        Arithmetic.M (k : ℤ) (Fintype.card (qB col Colour.X) : ℤ)
+          ((Fintype.card (qB          col Colour.Y) : ℤ)-1) (Fintype.card (qB          col Colour.Z) : ℤ) := by
   have hsum := (Fintype.card_congr (oneTEquiv col t ht hunique)).trans hcard
-  simp only [ClassVertices,Fintype.card_sum,Fintype.card_option] at hsum
+  simp only [qC,Fintype.card_sum,Fintype.card_option] at hsum
   rw [← Nat.card_congr (comparisonOneTEquiv col t ht hunique)]
   exact card_comparison_optionColour _ _ _ k (by omega)
 
-theorem card_comparison_multipleT [Fintype V] (col : V → Colour)
+theorem zq [Fintype V] (col : V → Colour)
     (v w : V) (hv : col v = Colour.T) (hw : col w = Colour.T) (hne : v ≠ w) :
-    Nat.card {p : PairingOn V // Comparison col p} = 0 := by
-  have : IsEmpty {p : PairingOn V // Comparison col p} :=
+    Nat.card {p : PairingOn V // qJ         col p} = 0 := by
+  have : IsEmpty {p : PairingOn V // qJ col p} :=
     ⟨fun p => hne (comparison_T_unique col p.val p.property v w hv hw)⟩
   exact Nat.card_of_isEmpty
 
@@ -4591,15 +4591,15 @@ namespace Crown.MatchingRanks
 
 open Crown.Matchings Crown.MatchingProbabilities Crown.PairTypes Crown.Orientations Crown.Ranks
 
-theorem coordinates_directedPair {k : ℕ} (p : OrientedPairing k) (i : Fin k) :
-    DirectedPair (constrainedEquiv k p) (coordinates p (i,false)) (coordinates p (i,true)) := by
-  refine ⟨coordinates_first_mem p i,coordinates_second_not_mem p i,?_⟩
+theorem qX {k : ℕ} (p : qA k) (i : Fin k) :
+    qD           (qF               k p) (coordinates p (i,false)) (coordinates p (i,true)) := by
+  refine ⟨zK p i,qk p i,?_⟩
   intro ha hb
   apply Subtype.ext
   rfl
 
-theorem directedPair_coordinates {k : ℕ} (p : OrientedPairing k) (a b : Fin (2*k))
-    (h : DirectedPair (constrainedEquiv k p) a b) :
+theorem qv {k : ℕ} (p : qA k) (a b : Fin (2*k))
+    (h : qD (qF k p) a b) :
     ∃ i : Fin k, coordinates p (i,false) = a ∧ coordinates p (i,true) = b := by
   obtain ⟨i,hi⟩ := (firstCoordinates p.1).surjective ⟨a,h.1⟩
   refine ⟨i,congrArg Subtype.val hi,?_⟩
@@ -4608,77 +4608,77 @@ theorem directedPair_coordinates {k : ℕ} (p : OrientedPairing k) (a b : Fin (2
   exact congrArg Subtype.val (h.2.2 h.1 h.2.1)
 
 noncomputable def pairColours {k : ℕ} (col : Fin (2*k) → Colour)
-    (p : OrientedPairing k) : Fin k → Colour × Colour :=
+    (p : qA k) : Fin k → Colour × Colour :=
   fun i => (col (coordinates p (i,false)),col (coordinates p (i,true)))
 
-theorem comparison_coordinates {k : ℕ} (col : Fin (2*k) → Colour) (p : OrientedPairing k) :
-    Comparison col (constrainedEquiv k p) ↔
+theorem comparison_coordinates {k : ℕ} (col : Fin (2*k) → Colour) (p : qA k) :
+    qJ col (qF k p) ↔
       (∀ i, Allowed (pairColours col p i).1 (pairColours col p i).2) ∧
-      AtMostOneExceptional (pairColours col p) := by
+      zj                   (pairColours col p) := by
   constructor
   · intro h
-    refine ⟨fun i => h.1 _ _ (coordinates_directedPair p i),?_⟩
+    refine ⟨fun i => h.1 _ _ (qX p i),?_⟩
     intro i j hi hj
-    have he := h.2 _ _ _ _ (coordinates_directedPair p i) (coordinates_directedPair p j) hi hj
+    have he := h.2 _ _ _ _ (qX p i) (qX p j) hi hj
     exact congrArg Prod.fst ((coordinates p).injective he)
   · rintro ⟨hall,huniq⟩
     constructor
     · intro a b hab
-      obtain ⟨i,rfl,rfl⟩ := directedPair_coordinates p a b hab
+      obtain ⟨i,rfl,rfl⟩ := qv p a b hab
       exact hall i
     · intro a b c d hab hcd heab hecd
-      obtain ⟨i,rfl,rfl⟩ := directedPair_coordinates p a b hab
-      obtain ⟨j,rfl,rfl⟩ := directedPair_coordinates p c d hcd
+      obtain ⟨i,rfl,rfl⟩ := qv p a b hab
+      obtain ⟨j,rfl,rfl⟩ := qv p c d hcd
       exact congrArg (fun i => coordinates p (i,false)) (huniq i j heab hecd)
 
-theorem comparison_iff_rank {k : ℕ} (col : Fin (2*k) → Colour) (p : OrientedPairing k) :
-    Comparison col (constrainedEquiv k p) ↔
-      ¬ DoubleStar (smaller (pairColours col p)) ∧
-      ¬ DoubleStar (larger (pairColours col p)) ∧
+theorem comparison_iff_rank {k : ℕ} (col : Fin (2*k) → Colour) (p : qA k) :
+    qJ col (qF k p) ↔
+      ¬ ql (smaller (pairColours col p)) ∧
+      ¬ ql (larger (pairColours col p)) ∧
       StrictBelow (zeroRow (smaller (pairColours col p)) (fun _ => false))
         (zeroRow (larger (pairColours col p)) (fun _ => false)) := by
   rw [comparison_coordinates]
   exact (global_directed_iff (pairColours col p)).symm
 
-noncomputable def neighbourRow {k : ℕ} (N : Fin (2*k) → Bool) (p : OrientedPairing k) :
+noncomputable def neighbourRow {k : ℕ} (N : Fin (2*k) → Bool) (p : qA k) :
     NeighbourRow (Fin k) :=
   fun i => (N (coordinates p (i,false)),N (coordinates p (i,true)))
 
 def incidenceColour {k : ℕ} (N M : Fin (2*k) → Bool) : Fin (2*k) → Colour :=
-  fun v => colourOfBits (N v,M v)
+  fun v => zk (N v,M v)
 
-theorem smaller_incidence {k : ℕ} (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
+theorem smaller_incidence {k : ℕ} (N M : Fin (2*k) → Bool) (p : qA k) :
     smaller (pairColours (incidenceColour N M) p) = neighbourRow N p := by
   funext i
   simp [smaller,pairColours,incidenceColour,neighbourRow,bits_colourOfBits]
 
-theorem larger_incidence {k : ℕ} (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
+theorem larger_incidence {k : ℕ} (N M : Fin (2*k) → Bool) (p : qA k) :
     larger (pairColours (incidenceColour N M) p) = neighbourRow M p := by
   funext i
   simp [larger,pairColours,incidenceColour,neighbourRow,bits_colourOfBits]
 
-theorem incidence_comparison_iff_rank {k : ℕ} (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
-    Comparison (incidenceColour N M) (constrainedEquiv k p) ↔
-      ¬ DoubleStar (neighbourRow N p) ∧ ¬ DoubleStar (neighbourRow M p) ∧
+theorem qd {k : ℕ} (N M : Fin (2*k) → Bool) (p : qA k) :
+    qJ (incidenceColour N M) (qF k p) ↔
+      ¬ ql (neighbourRow N p) ∧ ¬ ql (neighbourRow M p) ∧
       StrictBelow (zeroRow (neighbourRow N p) (fun _ => false))
         (zeroRow (neighbourRow M p) (fun _ => false)) := by
   rw [comparison_iff_rank,smaller_incidence,larger_incidence]
 
-theorem pairBad_iff_comparison {k : ℕ} (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
+theorem pairBad_iff_comparison {k : ℕ} (N M : Fin (2*k) → Bool) (p : qA k) :
     PairBad (neighbourRow N p) (neighbourRow M p) (fun _ => false) ↔
-      Comparison (incidenceColour N M) (constrainedEquiv k p) ∨
-      Comparison (incidenceColour M N) (constrainedEquiv k p) := by
-  rw [incidence_comparison_iff_rank,incidence_comparison_iff_rank]
+      qJ (incidenceColour N M) (qF k p) ∨
+      qJ         (incidenceColour M N) (qF               k p) := by
+  rw [qd,qd]
   unfold PairBad
   tauto
 
 theorem opposite_comparisons_disjoint {k : ℕ} (hk : 0 < k)
-    (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
-    ¬ (Comparison (incidenceColour N M) (constrainedEquiv k p) ∧
-      Comparison (incidenceColour M N) (constrainedEquiv k p)) := by
+    (N M : Fin (2*k) → Bool) (p : qA k) :
+    ¬ (qJ (incidenceColour N M) (qF k p) ∧
+      qJ         (incidenceColour M N) (qF               k p)) := by
   rintro ⟨h,h'⟩
-  have hab := ((incidence_comparison_iff_rank N M p).mp h).2.2 ⟨0,hk⟩
-  have hba := ((incidence_comparison_iff_rank M N p).mp h').2.2 ⟨0,hk⟩
+  have hab := ((qd N M p).mp h).2.2 ⟨0,hk⟩
+  have hba := ((qd M N p).mp h').2.2 ⟨0,hk⟩
   exact (lt_asymm hab hba)
 
 
@@ -4694,160 +4694,160 @@ open scoped BigOperators
 
 variable {V : Type*} [DecidableEq V]
 
-theorem colour_classes_card [Fintype V] (col : V → Colour) :
-    Fintype.card (ColourClass col Colour.X) + Fintype.card (ColourClass col Colour.Y) +
-      Fintype.card (ColourClass col Colour.Z) + Fintype.card (ColourClass col Colour.T) =
+theorem zr [Fintype V] (col : V → Colour) :
+    Fintype.card (qB col Colour.X) + Fintype.card (qB col Colour.Y) +
+      Fintype.card (qB col Colour.Z) + Fintype.card (qB col Colour.T) =
       Fintype.card V := by
   have h := Fintype.card_congr (Equiv.sigmaFiberEquiv col)
   rw [Fintype.card_sigma] at h
   change (∑ c ∈ ({Colour.X,Colour.Y,Colour.Z,Colour.T} : Finset Colour),
-    Fintype.card (ColourClass col c)) = Fintype.card V at h
+    Fintype.card (qB col c)) = Fintype.card V at h
   simpa [Nat.add_assoc] using h
 
-abbrev swapColour : Colour → Colour
+abbrev qL : Colour → Colour
   | .X => .Y
   | .Y => .X
   | .Z => .Z
   | .T => .T
 
-theorem swapColour_involutive : ∀ c, swapColour (swapColour c) = c := by decide +kernel
+theorem swapColour_involutive : ∀ c, qL         (qL         c) = c := by decide +kernel
 
-theorem swapColour_eq_iff : ∀ a b, swapColour a = b ↔ a = swapColour b := by decide +kernel
+theorem swapColour_eq_iff : ∀ a b, qL         a = b ↔ a = qL         b := by decide +kernel
 
-theorem allowed_swap_disjoint : ∀ a b, Allowed a b → ¬ Allowed (swapColour a) (swapColour b) := by
+theorem allowed_swap_disjoint : ∀ a b, Allowed a b → ¬ Allowed (qL         a) (qL         b) := by
   decide +kernel
 
 noncomputable def colourClassSwapEquiv (col : V → Colour) (c : Colour) :
-    ColourClass (fun v => swapColour (col v)) c ≃ ColourClass col (swapColour c) :=
+    qB (fun v => qL (col v)) c ≃ qB col (qL c) :=
   Equiv.subtypeEquivProp (by funext v; exact propext (swapColour_eq_iff (col v) c))
 
 @[simp] theorem card_colourClass_swap [Fintype V] (col : V → Colour) (c : Colour) :
-    Fintype.card (ColourClass (fun v => swapColour (col v)) c) =
-      Fintype.card (ColourClass col (swapColour c)) :=
+    Fintype.card (qB (fun v => qL (col v)) c) =
+      Fintype.card (qB col (qL c)) :=
   Fintype.card_congr (colourClassSwapEquiv col c)
 
-def BadComparison (col : V → Colour) (p : PairingOn V) : Prop :=
-  Comparison col p ∨ Comparison (fun v => swapColour (col v)) p
+def qx (col : V → Colour) (p : PairingOn V) : Prop :=
+  qJ col p ∨ qJ (fun v => qL (col v)) p
 
 theorem comparison_swap_disjoint [Nonempty V] (col : V → Colour) (p : PairingOn V) :
-    ¬ (Comparison col p ∧ Comparison (fun v => swapColour (col v)) p) := by
+    ¬ (qJ         col p ∧ qJ         (fun v => qL         (col v)) p) := by
   rintro ⟨h,h'⟩
-  obtain ⟨a,b,hab,_⟩ := vertex_incident p (Classical.choice (inferInstance : Nonempty V))
+  obtain ⟨a,b,hab,_⟩ := zP p (Classical.choice (inferInstance : Nonempty V))
   exact allowed_swap_disjoint _ _ (h.1 a b hab) (h'.1 a b hab)
 
 theorem card_badComparison [Fintype V] [Nonempty V] (col : V → Colour) :
-    Nat.card {p : PairingOn V // BadComparison col p} =
-      Nat.card {p : PairingOn V // Comparison col p} +
-      Nat.card {p : PairingOn V // Comparison (fun v => swapColour (col v)) p} := by
-  unfold BadComparison
-  rw [Nat.card_congr (subtypeOrEquiv _ _ (show Disjoint (fun p : PairingOn V => Comparison col p)
-      (fun p => Comparison (fun v => swapColour (col v)) p) from by
+    Nat.card {p : PairingOn V // qx col p} =
+      Nat.card {p : PairingOn V // qJ col p} +
+      Nat.card {p : PairingOn V // qJ         (fun v => qL         (col v)) p} := by
+  unfold qx
+  rw [Nat.card_congr (subtypeOrEquiv _ _ (show Disjoint (fun p : PairingOn V => qJ col p)
+      (fun p => qJ         (fun v => qL         (col v)) p) from by
     intro q h h' p hp
     exact comparison_swap_disjoint col p ⟨h p hp,h' p hp⟩)), Nat.card_sum]
 
 theorem card_badComparison_noT [Fintype V] (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T)
     (k : ℕ) (hcard : Fintype.card V = 2*(k+1)) :
-    Nat.card {p : PairingOn V // BadComparison col p} =
-      Arithmetic.P (k+1) (Fintype.card (ColourClass col Colour.X))
-        (Fintype.card (ColourClass col Colour.Y)) (Fintype.card (ColourClass col Colour.Z)) 0 := by
+    Nat.card {p : PairingOn V // qx col p} =
+      Arithmetic.P (k+1) (Fintype.card (qB col Colour.X))
+        (Fintype.card (qB          col Colour.Y)) (Fintype.card (qB          col Colour.Z)) 0 := by
   haveI : Nonempty V := Fintype.card_pos_iff.mp (by omega)
-  have ht' : ∀ v, swapColour (col v) ≠ Colour.T := by
+  have ht' : ∀ v, qL         (col v) ≠ Colour.T := by
     intro v hv
     exact ht v ((swapColour_eq_iff _ _).mp hv)
   rw [card_badComparison,card_comparison_noT col ht k hcard,
-    card_comparison_noT (fun v => swapColour (col v)) ht' k hcard]
+    card_comparison_noT (fun v => qL (col v)) ht' k hcard]
   simp only [card_colourClass_swap]
-  simp only [swapColour]
+  simp only [qL]
   rw [Arithmetic.M_swap_xy ((k+1 : ℕ) : ℤ)
-    (Fintype.card (ColourClass col Colour.Y) : ℤ) (Fintype.card (ColourClass col Colour.X) : ℤ)
-    (Fintype.card (ColourClass col Colour.Z) : ℤ)]
-  rw [Arithmetic.M_swap_xy (k : ℤ) (Fintype.card (ColourClass col Colour.Y) : ℤ)
-    ((Fintype.card (ColourClass col Colour.X) : ℤ)-2) (Fintype.card (ColourClass col Colour.Z) : ℤ)]
+    (Fintype.card (qB col Colour.Y) : ℤ) (Fintype.card (qB col Colour.X) : ℤ)
+    (Fintype.card (qB col Colour.Z) : ℤ)]
+  rw [Arithmetic.M_swap_xy (k : ℤ) (Fintype.card (qB col Colour.Y) : ℤ)
+    ((Fintype.card (qB col Colour.X) : ℤ)-2) (Fintype.card (qB col Colour.Z) : ℤ)]
   simp only [Arithmetic.P,if_true,Nat.cast_add,Nat.cast_one,add_sub_cancel_right]
   omega
 
 theorem card_badComparison_oneT [Fintype V] (col : V → Colour) (t : V) (ht : col t = Colour.T)
     (hunique : ∀ v, col v = Colour.T → v = t)
     (k : ℕ) (hcard : Fintype.card V = 2*(k+1)) :
-    Nat.card {p : PairingOn V // BadComparison col p} =
-      Arithmetic.P (k+1) (Fintype.card (ColourClass col Colour.X))
-        (Fintype.card (ColourClass col Colour.Y)) (Fintype.card (ColourClass col Colour.Z)) 1 := by
+    Nat.card {p : PairingOn V // qx col p} =
+      Arithmetic.P (k+1) (Fintype.card (qB col Colour.X))
+        (Fintype.card (qB          col Colour.Y)) (Fintype.card (qB          col Colour.Z)) 1 := by
   haveI : Nonempty V := ⟨t⟩
-  have ht' : swapColour (col t) = Colour.T := by simp [ht,swapColour]
-  have hu' : ∀ v, swapColour (col v) = Colour.T → v = t := by
+  have ht' : qL         (col t) = Colour.T := by simp [ht,qL]
+  have hu' : ∀ v, qL         (col v) = Colour.T → v = t := by
     intro v hv
     exact hunique v ((swapColour_eq_iff _ _).mp hv)
   rw [card_badComparison,card_comparison_oneT col t ht hunique k hcard,
-    card_comparison_oneT (fun v => swapColour (col v)) t ht' hu' k hcard]
+    card_comparison_oneT (fun v => qL (col v)) t ht' hu' k hcard]
   simp only [card_colourClass_swap]
-  simp only [swapColour]
-  rw [Arithmetic.M_swap_xy (k : ℤ) (Fintype.card (ColourClass col Colour.Y) : ℤ)
-    ((Fintype.card (ColourClass col Colour.X) : ℤ)-1) (Fintype.card (ColourClass col Colour.Z) : ℤ)]
+  simp only [qL]
+  rw [Arithmetic.M_swap_xy (k : ℤ) (Fintype.card (qB col Colour.Y) : ℤ)
+    ((Fintype.card (qB col Colour.X) : ℤ)-1) (Fintype.card (qB col Colour.Z) : ℤ)]
   simp [Arithmetic.P,Nat.cast_add]
 
 theorem card_badComparison_multipleT [Fintype V] (col : V → Colour)
     (v w : V) (hv : col v = Colour.T) (hw : col w = Colour.T) (hne : v ≠ w) :
-    Nat.card {p : PairingOn V // BadComparison col p} = 0 := by
+    Nat.card {p : PairingOn V // qx            col p} = 0 := by
   haveI : Nonempty V := ⟨v⟩
-  rw [card_badComparison,card_comparison_multipleT col v w hv hw hne,
-    card_comparison_multipleT (fun v => swapColour (col v)) v w (by simp [hv,swapColour])
-      (by simp [hw,swapColour]) hne]
+  rw [card_badComparison,zq col v w hv hw hne,
+    zq                        (fun v => qL         (col v)) v w (by simp [hv,qL])
+      (by simp [hw,qL]) hne]
 
 theorem card_badComparison_eq_P [Fintype V] (col : V → Colour)
     (k : ℕ) (hcard : Fintype.card V = 2*(k+1)) :
-    Nat.card {p : PairingOn V // BadComparison col p} =
-      Arithmetic.P (k+1) (Fintype.card (ColourClass col Colour.X))
-        (Fintype.card (ColourClass col Colour.Y)) (Fintype.card (ColourClass col Colour.Z))
-        (Fintype.card (ColourClass col Colour.T)) := by
-  by_cases h0 : Fintype.card (ColourClass col Colour.T) = 0
+    Nat.card {p : PairingOn V // qx col p} =
+      Arithmetic.P (k+1) (Fintype.card (qB col Colour.X))
+        (Fintype.card (qB col Colour.Y)) (Fintype.card (qB col Colour.Z))
+        (Fintype.card (qB          col Colour.T)) := by
+  by_cases h0 : Fintype.card (qB col Colour.T) = 0
   · have ht : ∀ v, col v ≠ Colour.T := by
       intro v hv
-      have hp := Fintype.card_pos_iff.mpr (Nonempty.intro (⟨v,hv⟩ : ColourClass col Colour.T))
-      change 0 < Fintype.card (ColourClass col Colour.T) at hp
+      have hp := Fintype.card_pos_iff.mpr (Nonempty.intro (⟨v,hv⟩ : qB col Colour.T))
+      change 0 < Fintype.card (qB col Colour.T) at hp
       omega
     rw [h0]
     exact card_badComparison_noT col ht k hcard
-  · by_cases h1 : Fintype.card (ColourClass col Colour.T) = 1
+  · by_cases h1 : Fintype.card (qB col Colour.T) = 1
     · obtain ⟨t,ht⟩ := Fintype.card_eq_one_iff.mp h1
       rw [h1]
       exact card_badComparison_oneT col t.val t.property
         (fun v hv => congrArg Subtype.val (ht ⟨v,hv⟩)) k hcard
-    · obtain ⟨v,hv⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card (ColourClass col Colour.T))
-      have hw : ∃ w : ColourClass col Colour.T, w ≠ ⟨v,hv⟩ := by
+    · obtain ⟨v,hv⟩ := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card (qB col Colour.T))
+      have hw : ∃ w : qB          col Colour.T, w ≠ ⟨v,hv⟩ := by
         by_contra h
-        have he : ∀ w : ColourClass col Colour.T, w = ⟨v,hv⟩ := by simpa using h
+        have he : ∀ w : qB          col Colour.T, w = ⟨v,hv⟩ := by simpa using h
         exact h1 (Fintype.card_eq_one_iff.mpr ⟨⟨v,hv⟩,he⟩)
       obtain ⟨w,hw⟩ := hw
       rw [card_badComparison_multipleT col w.val v w.property hv
         (fun he => hw (Subtype.ext he)),Arithmetic.P_eq_zero_of_two_le_t (by omega)]
 
-theorem swap_colourOfBits : ∀ a b : Bool, swapColour (colourOfBits (a,b)) = colourOfBits (b,a) := by
+theorem swap_colourOfBits : ∀ a b : Bool, qL         (zk           (a,b)) = zk           (b,a) := by
   decide +kernel
 
 theorem swap_incidenceColour {k : ℕ} (N M : Fin (2*k) → Bool) :
-    (fun v => swapColour (MatchingRanks.incidenceColour N M v)) =
+    (fun v => qL (MatchingRanks.incidenceColour N M v)) =
       MatchingRanks.incidenceColour M N := by
   funext v
   exact swap_colourOfBits (N v) (M v)
 
-theorem pairBad_iff_badComparison {k : ℕ} (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
+theorem pairBad_iff_badComparison {k : ℕ} (N M : Fin (2*k) → Bool) (p : qA k) :
     Crown.Orientations.PairBad (MatchingRanks.neighbourRow N p) (MatchingRanks.neighbourRow M p)
-      (fun _ => false) ↔ BadComparison (MatchingRanks.incidenceColour N M) (constrainedEquiv k p) := by
-  rw [MatchingRanks.pairBad_iff_comparison,BadComparison,swap_incidenceColour]
+      (fun _ => false) ↔ qx            (MatchingRanks.incidenceColour N M) (qF               k p) := by
+  rw [MatchingRanks.pairBad_iff_comparison,qx,swap_incidenceColour]
 
 noncomputable def badMatchingEventEquiv {k : ℕ} (N M : Fin (2*k) → Bool) :
-    {p : OrientedPairing k // Crown.Orientations.PairBad (MatchingRanks.neighbourRow N p)
+    {p : qA k // Crown.Orientations.PairBad (MatchingRanks.neighbourRow N p)
       (MatchingRanks.neighbourRow M p) (fun _ => false)} ≃
-    {p : PairingOn (Fin (2*k)) // BadComparison (MatchingRanks.incidenceColour N M) p} :=
-  Equiv.subtypeEquiv (constrainedEquiv k) (by intro p; exact pairBad_iff_badComparison N M p)
+    {p : PairingOn (Fin (2*k)) // qx (MatchingRanks.incidenceColour N M) p} :=
+  Equiv.subtypeEquiv (qF               k) (by intro p; exact pairBad_iff_badComparison N M p)
 
 theorem card_badMatchingEvent (k : ℕ) (N M : Fin (2*(k+1)) → Bool) :
-    Nat.card {p : OrientedPairing (k+1) // Crown.Orientations.PairBad (MatchingRanks.neighbourRow N p)
+    Nat.card {p : qA (k+1) // Crown.Orientations.PairBad (MatchingRanks.neighbourRow N p)
       (MatchingRanks.neighbourRow M p) (fun _ => false)} =
-      Arithmetic.P (k+1) (Fintype.card (ColourClass (MatchingRanks.incidenceColour N M) Colour.X))
-        (Fintype.card (ColourClass (MatchingRanks.incidenceColour N M) Colour.Y))
-        (Fintype.card (ColourClass (MatchingRanks.incidenceColour N M) Colour.Z))
-        (Fintype.card (ColourClass (MatchingRanks.incidenceColour N M) Colour.T)) := by
+      Arithmetic.P (k+1) (Fintype.card (qB (MatchingRanks.incidenceColour N M) Colour.X))
+        (Fintype.card (qB (MatchingRanks.incidenceColour N M) Colour.Y))
+        (Fintype.card (qB (MatchingRanks.incidenceColour N M) Colour.Z))
+        (Fintype.card (qB          (MatchingRanks.incidenceColour N M) Colour.T)) := by
   rw [Nat.card_congr (badMatchingEventEquiv N M)]
   exact card_badComparison_eq_P _ k (Fintype.card_fin _)
 
@@ -4865,75 +4865,75 @@ open Crown.MatchingRanks Crown.PairTypes Crown.Orientations Crown.Ranks
 variable {V : Type*} [DecidableEq V]
 
 theorem respects_no_T (col : V → Colour) (p : PairingOn V)
-    (h : Respects p (ordinaryRelation col)) : ∀ v, col v ≠ Colour.T := by
+    (h : Respects p (qM               col)) : ∀ v, col v ≠ Colour.T := by
   intro v hv
-  obtain ⟨a,b,hab,ha | hb⟩ := vertex_incident p v
+  obtain ⟨a,b,hab,ha | hb⟩ := zP p v
   · exact (ordinary_no_T _ _ (h a b hab)).1 (ha ▸ hv)
   · exact (ordinary_no_T _ _ (h a b hab)).2 (hb ▸ hv)
 
 noncomputable def ordinaryNoTEquiv [Fintype V] (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T) :
-    {p : PairingOn (ClassVertices (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z)) //
-      DirectedCrossEvent (ColourClass col Colour.X) (ColourClass col Colour.Y) (ColourClass col Colour.Z) p} ≃
-    {p : PairingOn V // Respects p (ordinaryRelation col)} :=
+    {p : PairingOn (qC (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z)) //
+      qI (qB col Colour.X) (qB col Colour.Y) (qB col Colour.Z) p} ≃
+    {p : PairingOn V // Respects p (qM col)} :=
   Equiv.subtypeEquiv (relabel (noTEquiv col ht)) (by
     intro p
-    rw [respects_relabel,directedCrossEvent_respects]
-    simp only [Respects,ordinaryRelation,noTEquiv_colour,ordinary_classColour]
+    rw [respects_relabel,qS]
+    simp only [Respects,qM,noTEquiv_colour,zf]
     rfl)
 
 theorem card_ordinary_noT [Fintype V] (col : V → Colour) (ht : ∀ v, col v ≠ Colour.T)
     (k : ℕ) (hcard : Fintype.card V = 2*k) :
-    Nat.card {p : PairingOn V // Respects p (ordinaryRelation col)} =
-      Arithmetic.M k (Fintype.card (ColourClass col Colour.X)) (Fintype.card (ColourClass col Colour.Y))
-        (Fintype.card (ColourClass col Colour.Z)) := by
+    Nat.card {p : PairingOn V // Respects p (qM col)} =
+      Arithmetic.M k (Fintype.card (qB col Colour.X)) (Fintype.card (qB col Colour.Y))
+        (Fintype.card (qB          col Colour.Z)) := by
   rw [← Nat.card_congr (ordinaryNoTEquiv col ht)]
-  apply natCard_directedCrossEvent_finite
+  apply qU
   have h := (Fintype.card_congr (noTEquiv col ht)).trans hcard
-  simpa only [ClassVertices,Fintype.card_sum,Nat.add_assoc] using h
+  simpa only [qC,Fintype.card_sum,Nat.add_assoc] using h
 
 theorem card_ordinary [Fintype V] (col : V → Colour)
     (k : ℕ) (hcard : Fintype.card V = 2*k) :
-    Nat.card {p : PairingOn V // Respects p (ordinaryRelation col)} =
-      Arithmetic.M k (Fintype.card (ColourClass col Colour.X)) (Fintype.card (ColourClass col Colour.Y))
-        (Fintype.card (ColourClass col Colour.Z)) := by
+    Nat.card {p : PairingOn V // Respects p (qM col)} =
+      Arithmetic.M k (Fintype.card (qB col Colour.X)) (Fintype.card (qB col Colour.Y))
+        (Fintype.card (qB          col Colour.Z)) := by
   by_cases ht : ∀ v, col v ≠ Colour.T
   · exact card_ordinary_noT col ht k hcard
   · push Not at ht
     obtain ⟨v,hv⟩ := ht
-    haveI : IsEmpty {p : PairingOn V // Respects p (ordinaryRelation col)} :=
+    haveI : IsEmpty {p : PairingOn V // Respects p (qM col)} :=
       ⟨fun p => respects_no_T col p.val p.property v hv⟩
     rw [Nat.card_of_isEmpty]
-    have hp := Fintype.card_pos_iff.mpr (Nonempty.intro (⟨v,hv⟩ : ColourClass col Colour.T))
-    change 0 < Fintype.card (ColourClass col Colour.T) at hp
-    have hs := colour_classes_card col
+    have hp := Fintype.card_pos_iff.mpr (Nonempty.intro (⟨v,hv⟩ : qB col Colour.T))
+    change 0 < Fintype.card (qB col Colour.T) at hp
+    have hs := zr col
     unfold Arithmetic.M
     split_ifs with h
     · omega
     · rfl
 
-def FixedComparison (col : V → Colour) (p : PairingOn V) : Prop :=
-  Respects p (ordinaryRelation col) ∨ Respects p (ordinaryRelation (fun v => swapColour (col v)))
+def zc (col : V → Colour) (p : PairingOn V) : Prop :=
+  Respects p (qM col) ∨ Respects p (qM (fun v => qL (col v)))
 
 theorem card_fixedComparison [Fintype V] [Nonempty V] (col : V → Colour)
     (k : ℕ) (hcard : Fintype.card V = 2*k) :
-    Nat.card {p : PairingOn V // FixedComparison col p} =
-      2 * Arithmetic.M k (Fintype.card (ColourClass col Colour.X)) (Fintype.card (ColourClass col Colour.Y))
-        (Fintype.card (ColourClass col Colour.Z)) := by
-  unfold FixedComparison
-  rw [Nat.card_congr (subtypeOrEquiv _ _ (show Disjoint (fun p : PairingOn V => Respects p (ordinaryRelation col))
-      (fun p => Respects p (ordinaryRelation (fun v => swapColour (col v)))) from by
+    Nat.card {p : PairingOn V // zc col p} =
+      2 * Arithmetic.M k (Fintype.card (qB col Colour.X)) (Fintype.card (qB col Colour.Y))
+        (Fintype.card (qB          col Colour.Z)) := by
+  unfold zc
+  rw [Nat.card_congr (subtypeOrEquiv _ _ (show Disjoint (fun p : PairingOn V => Respects p (qM col))
+      (fun p => Respects p (qM               (fun v => qL         (col v)))) from by
     intro q h h' p hp
-    obtain ⟨a,b,hab,_⟩ := vertex_incident p (Classical.choice (inferInstance : Nonempty V))
+    obtain ⟨a,b,hab,_⟩ := zP p (Classical.choice (inferInstance : Nonempty V))
     exact allowed_swap_disjoint _ _ (Or.inl (h p hp a b hab)) (Or.inl (h' p hp a b hab)))),Nat.card_sum]
-  rw [card_ordinary col k hcard,card_ordinary (fun v => swapColour (col v)) k hcard]
+  rw [card_ordinary col k hcard,card_ordinary (fun v => qL (col v)) k hcard]
   simp only [card_colourClass_swap]
-  simp only [swapColour]
-  rw [Arithmetic.M_swap_xy (k : ℤ) (Fintype.card (ColourClass col Colour.Y) : ℤ)
-    (Fintype.card (ColourClass col Colour.X) : ℤ) (Fintype.card (ColourClass col Colour.Z) : ℤ)]
+  simp only [qL]
+  rw [Arithmetic.M_swap_xy (k : ℤ) (Fintype.card (qB col Colour.Y) : ℤ)
+    (Fintype.card (qB col Colour.X) : ℤ) (Fintype.card (qB col Colour.Z) : ℤ)]
   omega
 
-theorem ordinary_iff_fixed_rank {k : ℕ} (col : Fin (2*k) → Colour) (p : OrientedPairing k) :
-    Respects (constrainedEquiv k p) (ordinaryRelation col) ↔
+theorem ordinary_iff_fixed_rank {k : ℕ} (col : Fin (2*k) → Colour) (p : qA k) :
+    Respects (qF k p) (qM col) ↔
       Fixed (row (smaller (pairColours col p)) (fun _ => false)) ∧
       Fixed (row (larger (pairColours col p)) (fun _ => false)) ∧
       StrictBelow (zeroRow (smaller (pairColours col p)) (fun _ => false))
@@ -4941,45 +4941,45 @@ theorem ordinary_iff_fixed_rank {k : ℕ} (col : Fin (2*k) → Colour) (p : Orie
   rw [global_fixed_iff]
   constructor
   · intro h i
-    exact h _ _ (coordinates_directedPair p i)
+    exact h _ _ (qX p i)
   · intro h a b hab
-    obtain ⟨i,rfl,rfl⟩ := directedPair_coordinates p a b hab
+    obtain ⟨i,rfl,rfl⟩ := qv p a b hab
     exact h i
 
-def FixedPairBad {I : Type*} (N M : NeighbourRow I) : Prop :=
+def qw {I : Type*} (N M : NeighbourRow I) : Prop :=
   Fixed (row N (fun _ => false)) ∧ Fixed (row M (fun _ => false)) ∧
     (StrictBelow (zeroRow N (fun _ => false)) (zeroRow M (fun _ => false)) ∨
       StrictBelow (zeroRow M (fun _ => false)) (zeroRow N (fun _ => false)))
 
-theorem fixedPairBad_iff_fixedComparison {k : ℕ} (N M : Fin (2*k) → Bool) (p : OrientedPairing k) :
-    FixedPairBad (neighbourRow N p) (neighbourRow M p) ↔
-      FixedComparison (incidenceColour N M) (constrainedEquiv k p) := by
-  unfold FixedComparison
+theorem fixedPairBad_iff_fixedComparison {k : ℕ} (N M : Fin (2*k) → Bool) (p : qA k) :
+    qw (neighbourRow N p) (neighbourRow M p) ↔
+      zc              (incidenceColour N M) (qF               k p) := by
+  unfold zc
   rw [swap_incidenceColour,ordinary_iff_fixed_rank,ordinary_iff_fixed_rank,
     smaller_incidence,larger_incidence,smaller_incidence,larger_incidence]
-  unfold FixedPairBad
+  unfold qw
   tauto
 
 noncomputable def fixedMatchingEventEquiv {k : ℕ} (N M : Fin (2*k) → Bool) :
-    {p : OrientedPairing k // FixedPairBad (neighbourRow N p) (neighbourRow M p)} ≃
-    {p : PairingOn (Fin (2*k)) // FixedComparison (incidenceColour N M) p} :=
-  Equiv.subtypeEquiv (constrainedEquiv k) (by intro p; exact fixedPairBad_iff_fixedComparison N M p)
+    {p : qA k // qw (neighbourRow N p) (neighbourRow M p)} ≃
+    {p : PairingOn (Fin (2*k)) // zc (incidenceColour N M) p} :=
+  Equiv.subtypeEquiv (qF               k) (by intro p; exact fixedPairBad_iff_fixedComparison N M p)
 
 theorem card_fixedMatchingEvent (k : ℕ) (hk : 0 < k) (N M : Fin (2*k) → Bool) :
-    Nat.card {p : OrientedPairing k // FixedPairBad (neighbourRow N p) (neighbourRow M p)} =
-      2 * Arithmetic.M k (Fintype.card (ColourClass (incidenceColour N M) Colour.X))
-        (Fintype.card (ColourClass (incidenceColour N M) Colour.Y))
-        (Fintype.card (ColourClass (incidenceColour N M) Colour.Z)) := by
+    Nat.card {p : qA k // qw (neighbourRow N p) (neighbourRow M p)} =
+      2 * Arithmetic.M k (Fintype.card (qB (incidenceColour N M) Colour.X))
+        (Fintype.card (qB (incidenceColour N M) Colour.Y))
+        (Fintype.card (qB          (incidenceColour N M) Colour.Z)) := by
   haveI : Nonempty (Fin (2*k)) := ⟨⟨0,by omega⟩⟩
   rw [Nat.card_congr (fixedMatchingEventEquiv N M)]
   exact card_fixedComparison _ k (Fintype.card_fin _)
 
 theorem fixedMatchingEvent5_le (N M : Fin 10 → Bool) :
-    Nat.card {p : OrientedPairing 5 // FixedPairBad (neighbourRow N p) (neighbourRow M p)} ≤ 432 := by
+    Nat.card {p : qA              5 // qw           (neighbourRow N p) (neighbourRow M p)} ≤ 432 := by
   rw [card_fixedMatchingEvent 5 (by decide)]
-  have h := Arithmetic.M5_le (Fintype.card (ColourClass (incidenceColour (k := 5) N M) Colour.X))
-    (Fintype.card (ColourClass (incidenceColour (k := 5) N M) Colour.Y))
-    (Fintype.card (ColourClass (incidenceColour (k := 5) N M) Colour.Z))
+  have h := Arithmetic.M5_le (Fintype.card (qB (incidenceColour (k := 5) N M) Colour.X))
+    (Fintype.card (qB (incidenceColour (k := 5) N M) Colour.Y))
+    (Fintype.card (qB (incidenceColour (k := 5) N M) Colour.Z))
   norm_num only at ⊢
   omega
 
@@ -4990,8 +4990,8 @@ namespace Crown.MatchingFirstSetCounts
 open Crown.Matchings
 
 
-noncomputable def firstSetPairEquiv {k : ℕ} (s : FirstSets k) (a : First s) (b : Second s) :
-    {p : OrientedPairing k // p.1 = s ∧ DirectedPair (constrainedEquiv k p) a.val b.val} ≃
+noncomputable def firstSetPairEquiv {k : ℕ} (s : qZ k) (a : First s) (b : Second s) :
+    {p : qA k // p.1 = s ∧ qD (qF k p) a.val b.val} ≃
     {e : First s ≃ Second s // e a = b} where
   toFun p := by
     rcases p with ⟨⟨t,e⟩,ht,hpair⟩
@@ -5004,23 +5004,23 @@ noncomputable def firstSetPairEquiv {k : ℕ} (s : FirstSets k) (a : First s) (b
     rfl
   right_inv _ := rfl
 
-theorem card_firstSetPair {k : ℕ} (s : FirstSets k) (a : First s) (b : Second s) :
-    Nat.card {p : OrientedPairing k // p.1 = s ∧ DirectedPair (constrainedEquiv k p) a.val b.val} =
+theorem card_firstSetPair {k : ℕ} (s : qZ k) (a : First s) (b : Second s) :
+    Nat.card {p : qA k // p.1 = s ∧ qD (qF k p) a.val b.val} =
       (k-1).factorial := by
   rw [Nat.card_congr (firstSetPairEquiv s a b),Nat.card_eq_fintype_card,
     card_fixedFirstSet_prescribedPair]
 
 theorem card_firstSetPair_le {k : ℕ} (S : Finset (Fin (2*k))) (a b : Fin (2*k)) :
-    Nat.card {p : OrientedPairing k // p.1.val = S ∧ DirectedPair (constrainedEquiv k p) a b} ≤
+    Nat.card {p : qA k // p.1.val = S ∧ qD (qF k p) a b} ≤
       (k-1).factorial := by
-  by_cases he : Nonempty {p : OrientedPairing k // p.1.val = S ∧ DirectedPair (constrainedEquiv k p) a b}
+  by_cases he : Nonempty {p : qA k // p.1.val = S ∧ qD (qF k p) a b}
   · obtain ⟨p⟩ := he
     let s := p.val.1
     have hS : s.val = S := p.property.1
     have ha : a ∈ s.val := p.property.2.1
     have hb : b ∉ s.val := p.property.2.2.1
-    let e : {p : OrientedPairing k // p.1.val = S ∧ DirectedPair (constrainedEquiv k p) a b} ≃
-        {p : OrientedPairing k // p.1 = s ∧ DirectedPair (constrainedEquiv k p) a b} :=
+    let e : {p : qA k // p.1.val = S ∧ qD (qF k p) a b} ≃
+        {p : qA k // p.1 = s ∧ qD (qF k p) a b} :=
       Equiv.subtypeEquivProp (by
         funext q
         apply propext
@@ -5031,7 +5031,7 @@ theorem card_firstSetPair_le {k : ℕ} (S : Finset (Fin (2*k))) (a b : Fin (2*k)
           exact ⟨(congrArg Subtype.val h.1).trans hS,h.2⟩)
     rw [Nat.card_congr e]
     exact (card_firstSetPair s ⟨a,ha⟩ ⟨b,hb⟩).le
-  · haveI : IsEmpty {p : OrientedPairing k // p.1.val = S ∧ DirectedPair (constrainedEquiv k p) a b} :=
+  · haveI : IsEmpty {p : qA k // p.1.val = S ∧ qD (qF k p) a b} :=
       not_nonempty_iff.mp he
     simp
 
@@ -5045,13 +5045,13 @@ vertex set. The matching coordinate choice only enumerates its pairs. -/
 namespace Crown.TripleFirstSets
 open Crown.Matchings Crown.MatchingRanks Crown.Orientations Crown.Ranks
 
-noncomputable def rankRow {k : Nat} (N : Fin (2*k) → Bool) (p : OrientedPairing k) :
+noncomputable def rankRow {k : Nat} (N : Fin (2*k) → Bool) (p : qA k) :
     InitialRow (Fin k) := row (neighbourRow N p) (fun _ => false)
 
-def TriplePattern {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k) : Prop :=
+def qY {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k) : Prop :=
   Fixed (rankRow l p) ∧ OneStar (rankRow c p) ∧ Fixed (rankRow u p) ∧
-    PotentialBelow (rankRow l p) (rankRow c p) ∧
-    PotentialBelow (rankRow c p) (rankRow u p)
+    qG (rankRow l p) (rankRow c p) ∧
+    qG (rankRow c p) (rankRow u p)
 
 theorem entry_zero_iff (b : Bool × Bool) :
     entry b false = some 0 ↔ b = (true,false) := by
@@ -5068,8 +5068,8 @@ theorem entry_two_iff (b : Bool × Bool) :
   rcases b with ⟨a,b⟩
   cases a <;> cases b <;> decide
 
-theorem outside_bits {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none)
+theorem outside_bits {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none)
     (i : Fin k) (hij : i ≠ j) :
     neighbourRow l p i = (true,false) ∧ neighbourRow c p i = (true,true) ∧
       neighbourRow u p i = (false,true) := by
@@ -5078,8 +5078,8 @@ theorem outside_bits {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing
   exact ⟨(entry_zero_iff _).mp hv.1, (entry_one_iff _).mp hv.2.1,
     (entry_two_iff _).mp hv.2.2⟩
 
-theorem outside_neighbours {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none)
+theorem outside_neighbours {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none)
     (i : Fin k) (hij : i ≠ j) (b : Bool) :
     l (coordinates p (i,b)) = !b ∧ c (coordinates p (i,b)) = true ∧
       u (coordinates p (i,b)) = b := by
@@ -5090,16 +5090,16 @@ theorem outside_neighbours {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedP
   | true => exact ⟨congrArg Prod.snd hv.1, congrArg Prod.snd hv.2.1,
       congrArg Prod.snd hv.2.2⟩
 
-theorem star_neighbours {k : Nat} (c : Fin (2*k) → Bool) (p : OrientedPairing k)
+theorem star_neighbours {k : Nat} (c : Fin (2*k) → Bool) (p : qA k)
     (j : Fin k) (hj : rankRow c p j = none) (b : Bool) :
     c (coordinates p (j,b)) = false := by
-  have hv := (entry_none_iff (neighbourRow c p j) false).mp hj
+  have hv := (zV (neighbourRow c p j) false).mp hj
   cases b with
   | false => exact congrArg Prod.fst hv
   | true => exact congrArg Prod.snd hv
 
-theorem centre_nonneighbours {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none)
+theorem zA {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none)
     (v : Fin (2*k)) :
     c v = false ↔ v = coordinates p (j,false) ∨ v = coordinates p (j,true) := by
   obtain ⟨⟨i,b⟩,rfl⟩ := (coordinates p).surjective v
@@ -5121,7 +5121,7 @@ theorem centre_nonneighbours {k : Nat} (l c u : Fin (2*k) → Bool) (p : Oriente
       · exact False.elim (hij (congrArg Prod.fst ((coordinates p).injective he)))
       · exact False.elim (hij (congrArg Prod.fst ((coordinates p).injective he)))
 
-theorem coordinate_ne_star {k : Nat} (p : OrientedPairing k) (j i : Fin k) (b : Bool)
+theorem coordinate_ne_star {k : Nat} (p : qA k) (j i : Fin k) (b : Bool)
     (ha : coordinates p (i,b) ≠ coordinates p (j,false))
     (hb : coordinates p (i,b) ≠ coordinates p (j,true)) : i ≠ j := by
   intro he
@@ -5130,21 +5130,21 @@ theorem coordinate_ne_star {k : Nat} (p : OrientedPairing k) (j i : Fin k) (b : 
   | false => exact ha rfl
   | true => exact hb rfl
 
-theorem residual_first_set {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none)
+theorem zZ {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none)
     (v : Fin (2*k)) (ha : v ≠ coordinates p (j,false))
     (hb : v ≠ coordinates p (j,true)) : v ∈ p.1.val ↔ l v = true := by
   obtain ⟨⟨i,b⟩,rfl⟩ := (coordinates p).surjective v
   have hij := coordinate_ne_star p j i b ha hb
   have hv := (outside_neighbours l c u p h j hj i hij b).1
   cases b with
-  | false => exact iff_of_true (coordinates_first_mem p i) hv
-  | true => exact iff_of_false (coordinates_second_not_mem p i) (by
+  | false => exact iff_of_true (zK p i) hv
+  | true => exact iff_of_false (qk                         p i) (by
       rw [hv]
       decide)
 
 theorem residual_neighbour_complements {k : Nat} (l c u : Fin (2*k) → Bool)
-    (p : OrientedPairing k) (h : TriplePattern l c u p)
+    (p : qA k) (h : qY l c u p)
     (j : Fin k) (hj : rankRow c p j = none)
     (v : Fin (2*k)) (ha : v ≠ coordinates p (j,false))
     (hb : v ≠ coordinates p (j,true)) : u v = true ↔ l v = false := by
@@ -5154,16 +5154,16 @@ theorem residual_neighbour_complements {k : Nat} (l c u : Fin (2*k) → Bool)
   rw [hv.1, hv.2.2]
   cases b <;> decide
 
-theorem centre_degree {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none) :
+theorem centre_degree {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none) :
     (Finset.univ.filter (fun v => c v = true)).card = 2*k-2 := by
   have hz : Finset.univ.filter (fun v => c v = false) =
       {coordinates p (j,false), coordinates p (j,true)} := by
     ext v
-    simp [centre_nonneighbours l c u p h j hj v]
+    simp [zA l c u p h j hj v]
   have hzcard : (Finset.univ.filter (fun v => c v = false)).card = 2 := by
     rw [hz]
-    simp [coordinates_pair_distinct p j]
+    simp [zO p j]
   have hp : ∀ v, (¬ c v = true) ↔ c v = false := by
     intro v
     cases c v <;> decide
@@ -5179,7 +5179,7 @@ open Crown.Matchings Crown.MatchingRanks Crown.Orientations Crown.Ranks
 
 /-- Replacing one distinguished first endpoint by one or both endpoints
 changes the neighbourhood size by at most one. -/
-theorem degree_of_residual_first_set {V : Type*} [Fintype V] [DecidableEq V]
+theorem zb {V : Type*} [Fintype V] [DecidableEq V]
     (N : V → Bool) (S : Finset V) (k : Nat) (hcard : S.card = k)
     (a b : V) (haS : a ∈ S) (hbS : b ∉ S)
     (hres : ∀ v, v ≠ a → v ≠ b → (v ∈ S ↔ N v = true))
@@ -5228,8 +5228,8 @@ theorem degree_of_residual_first_set {V : Type*} [Fintype V] [DecidableEq V]
     right
     rw [he, Finset.card_insert_of_notMem hbS, hcard]
 
-theorem fixed_star_has_neighbour {k : Nat} (N : Fin (2*k) → Bool)
-    (p : OrientedPairing k) (h : Fixed (rankRow N p)) (j : Fin k) :
+theorem zu {k : Nat} (N : Fin (2*k) → Bool)
+    (p : qA k) (h : Fixed (rankRow N p)) (j : Fin k) :
     N (coordinates p (j,false)) = true ∨ N (coordinates p (j,true)) = true := by
   have hn := h j
   by_cases ha : N (coordinates p (j,false)) = true
@@ -5237,39 +5237,39 @@ theorem fixed_star_has_neighbour {k : Nat} (N : Fin (2*k) → Bool)
   right
   by_contra hb
   apply hn
-  apply (entry_none_iff (neighbourRow N p j) false).mpr
+  apply (zV (neighbourRow N p j) false).mpr
   change (N (coordinates p (j,false)),N (coordinates p (j,true))) = (false,false)
   have hfa : N (coordinates p (j,false)) = false := Bool.eq_false_iff.mpr ha
   have hfb : N (coordinates p (j,true)) = false := Bool.eq_false_iff.mpr hb
   rw [hfa,hfb]
 
-theorem lower_degree {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none) :
+theorem lower_degree {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none) :
     (Finset.univ.filter (fun v => l v = true)).card = k ∨
       (Finset.univ.filter (fun v => l v = true)).card = k+1 :=
-  degree_of_residual_first_set l p.1.val k p.1.property
+  zb l p.1.val k p.1.property
     (coordinates p (j,false)) (coordinates p (j,true))
-    (coordinates_first_mem p j) (coordinates_second_not_mem p j)
-    (residual_first_set l c u p h j hj) (fixed_star_has_neighbour l p h.1 j)
+    (zK p j) (qk p j)
+    (zZ l c u p h j hj) (zu l p h.1 j)
 
-theorem upper_degree {k : Nat} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (j : Fin k) (hj : rankRow c p j = none) :
+theorem upper_degree {k : Nat} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (j : Fin k) (hj : rankRow c p j = none) :
     (Finset.univ.filter (fun v => u v = true)).card = k ∨
       (Finset.univ.filter (fun v => u v = true)).card = k+1 := by
   have hs : (p.1.valᶜ).card = k := by
     rw [Finset.card_compl]
     simp only [Fintype.card_fin, p.1.property]
     omega
-  apply degree_of_residual_first_set u p.1.valᶜ k hs
+  apply zb u p.1.valᶜ k hs
     (coordinates p (j,true)) (coordinates p (j,false))
-  · simpa using coordinates_second_not_mem p j
-  · simpa using coordinates_first_mem p j
+  · simpa using qk p j
+  · simpa using zK p j
   · intro v hvb hva
-    have hfirst := residual_first_set l c u p h j hj v hva hvb
+    have hfirst := zZ l c u p h j hj v hva hvb
     have hcomp := residual_neighbour_complements l c u p h j hj v hva hvb
     rw [Finset.mem_compl, hfirst, hcomp]
     cases l v <;> decide
-  · exact (fixed_star_has_neighbour u p h.2.2.1 j).symm
+  · exact (zu u p h.2.2.1 j).symm
 
 end Crown.TripleFirstSets
 
@@ -5283,7 +5283,7 @@ open Crown.Matchings Crown.MatchingFirstSetCounts Crown.MatchingRanks Crown.Trip
 noncomputable def candidateSet {k : ℕ} (N : Fin (2*k) → Bool) (a b : Fin (2*k)) : Finset (Fin (2*k)) :=
   insert a (Finset.univ.filter (fun v => v ≠ a ∧ v ≠ b ∧ N v = true))
 
-theorem firstSet_eq_candidate {k : ℕ} (N : Fin (2*k) → Bool) (p : OrientedPairing k)
+theorem firstSet_eq_candidate {k : ℕ} (N : Fin (2*k) → Bool) (p : qA k)
     (a b : Fin (2*k)) (ha : a ∈ p.1.val) (hb : b ∉ p.1.val)
     (hres : ∀ v, v ≠ a → v ≠ b → (v ∈ p.1.val ↔ N v = true)) :
     p.1.val = candidateSet N a b := by
@@ -5297,45 +5297,45 @@ theorem firstSet_eq_candidate {k : ℕ} (N : Fin (2*k) → Bool) (p : OrientedPa
     simp [candidateSet,hb,hab.symm]
   simp [candidateSet,hva,hvb,hres v hva hvb]
 
-theorem triple_firstSet_pair {k : ℕ} (l c u : Fin (2*k) → Bool) (p : OrientedPairing k)
-    (h : TriplePattern l c u p) (a b : Fin (2*k)) (hab : a ≠ b)
+theorem triple_firstSet_pair {k : ℕ} (l c u : Fin (2*k) → Bool) (p : qA k)
+    (h : qY l c u p) (a b : Fin (2*k)) (hab : a ≠ b)
     (hshape : ∀ v, c v = false ↔ v = a ∨ v = b) :
-    (p.1.val = candidateSet l a b ∧ DirectedPair (constrainedEquiv k p) a b) ∨
-      (p.1.val = candidateSet l b a ∧ DirectedPair (constrainedEquiv k p) b a) := by
+    (p.1.val = candidateSet l a b ∧ qD (qF k p) a b) ∨
+      (p.1.val = candidateSet l b a ∧ qD           (qF               k p) b a) := by
   obtain ⟨j,hj,_⟩ := h.2.1
-  have ha := (centre_nonneighbours l c u p h j hj a).mp ((hshape a).mpr (Or.inl rfl))
-  have hb := (centre_nonneighbours l c u p h j hj b).mp ((hshape b).mpr (Or.inr rfl))
+  have ha := (zA l c u p h j hj a).mp ((hshape a).mpr (Or.inl rfl))
+  have hb := (zA l c u p h j hj b).mp ((hshape b).mpr (Or.inr rfl))
   rcases ha with ha | ha <;> rcases hb with hb | hb
   · exact False.elim (hab (ha.trans hb.symm))
   · left
-    have hpair : DirectedPair (constrainedEquiv k p) a b := by
+    have hpair : qD           (qF               k p) a b := by
       rw [ha,hb]
-      exact coordinates_directedPair p j
+      exact qX p j
     refine ⟨firstSet_eq_candidate l p a b hpair.1 hpair.2.1 ?_,hpair⟩
     intro v hva hvb
-    exact residual_first_set l c u p h j hj v (ha ▸ hva) (hb ▸ hvb)
+    exact zZ l c u p h j hj v (ha ▸ hva) (hb ▸ hvb)
   · right
-    have hpair : DirectedPair (constrainedEquiv k p) b a := by
+    have hpair : qD           (qF               k p) b a := by
       rw [ha,hb]
-      exact coordinates_directedPair p j
+      exact qX p j
     refine ⟨firstSet_eq_candidate l p b a hpair.1 hpair.2.1 ?_,hpair⟩
     intro v hvb hva
-    exact residual_first_set l c u p h j hj v (hb ▸ hvb) (ha ▸ hva)
+    exact zZ l c u p h j hj v (hb ▸ hvb) (ha ▸ hva)
   · exact False.elim (hab (ha.trans hb.symm))
 
 noncomputable def firstSetPairEvent {k : ℕ} (S : Finset (Fin (2*k))) (a b : Fin (2*k)) :
-    Finset (OrientedPairing k) :=
-  Finset.univ.filter (fun p => p.1.val = S ∧ DirectedPair (constrainedEquiv k p) a b)
+    Finset (qA k) :=
+  Finset.univ.filter (fun p => p.1.val = S ∧ qD (qF k p) a b)
 
-theorem firstSetPairEvent_card_le {k : ℕ} (S : Finset (Fin (2*k))) (a b : Fin (2*k)) :
+theorem zn {k : ℕ} (S : Finset (Fin (2*k))) (a b : Fin (2*k)) :
     (firstSetPairEvent S a b).card ≤ (k-1).factorial := by
   simpa only [firstSetPairEvent,Nat.card_eq_fintype_card,Fintype.card_subtype] using
     card_firstSetPair_le S a b
 
-noncomputable def orderedTripleEvent {k : ℕ} (l c u : Fin (2*k) → Bool) : Finset (OrientedPairing k) :=
-  Finset.univ.filter (TriplePattern l c u)
+noncomputable def orderedTripleEvent {k : ℕ} (l c u : Fin (2*k) → Bool) : Finset (qA k) :=
+  Finset.univ.filter (qY l c u)
 
-theorem orderedTripleEvent_card_le {k : ℕ} (l c u : Fin (2*k) → Bool)
+theorem zg {k : ℕ} (l c u : Fin (2*k) → Bool)
     (a b : Fin (2*k)) (hab : a ≠ b) (hshape : ∀ v, c v = false ↔ v = a ∨ v = b) :
     (orderedTripleEvent l c u).card ≤ 2 * (k-1).factorial := by
   have hsub : orderedTripleEvent l c u ⊆
@@ -5349,11 +5349,11 @@ theorem orderedTripleEvent_card_le {k : ℕ} (l c u : Fin (2*k) → Bool)
     _ ≤ (firstSetPairEvent (candidateSet l a b) a b).card +
         (firstSetPairEvent (candidateSet l b a) b a).card := Finset.card_union_le ..
     _ ≤ 2 * (k-1).factorial := by
-      have h1 := firstSetPairEvent_card_le (candidateSet l a b) a b
-      have h2 := firstSetPairEvent_card_le (candidateSet l b a) b a
+      have h1 := zn (candidateSet l a b) a b
+      have h2 := zn (candidateSet l b a) b a
       omega
 
-noncomputable def tripleEvent {k : ℕ} (l c u : Fin (2*k) → Bool) : Finset (OrientedPairing k) :=
+noncomputable def tripleEvent {k : ℕ} (l c u : Fin (2*k) → Bool) : Finset (qA k) :=
   orderedTripleEvent l c u ∪ orderedTripleEvent u c l
 
 theorem tripleEvent_card_le {k : ℕ} (l c u : Fin (2*k) → Bool) :
@@ -5364,15 +5364,15 @@ theorem tripleEvent_card_le {k : ℕ} (l c u : Fin (2*k) → Bool) :
       rcases Finset.mem_union.mp hp with hp | hp
       · have h := (Finset.mem_filter.mp hp).2
         obtain ⟨j,hj,_⟩ := h.2.1
-        exact ⟨coordinates p (j,false),coordinates p (j,true),coordinates_pair_distinct p j,
-          centre_nonneighbours l c u p h j hj⟩
+        exact ⟨coordinates p (j,false),coordinates p (j,true),zO p j,
+          zA l c u p h j hj⟩
       · have h := (Finset.mem_filter.mp hp).2
         obtain ⟨j,hj,_⟩ := h.2.1
-        exact ⟨coordinates p (j,false),coordinates p (j,true),coordinates_pair_distinct p j,
-          centre_nonneighbours u c l p h j hj⟩
+        exact ⟨coordinates p (j,false),coordinates p (j,true),zO p j,
+          zA u c l p h j hj⟩
     obtain ⟨a,b,hab,hshape⟩ := hshape
-    have h1 := orderedTripleEvent_card_le l c u a b hab hshape
-    have h2 := orderedTripleEvent_card_le u c l a b hab hshape
+    have h1 := zg l c u a b hab hshape
+    have h2 := zg u c l a b hab hshape
     have hcard := Finset.card_union_le (orderedTripleEvent l c u) (orderedTripleEvent u c l)
     change (orderedTripleEvent l c u ∪ orderedTripleEvent u c l).card ≤ 4 * (k-1).factorial
     omega
@@ -5388,7 +5388,7 @@ theorem triple_bound_ratio (k : ℕ) :
   have h1 : 2*(k+1)-1 = 2*k+1 := by omega
   have h2 : 2*(k+1)-2 = 2*k := by omega
   have h3 : k+1-1 = k := by omega
-  rw [Arithmetic.theta,h1,h2,h3,Q_succ,← choose_mul_factorial_eq_Q]
+  rw [Arithmetic.theta,h1,h2,h3,Q_succ,← zp]
   have hf : (k.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
   have hc : (Nat.choose (2*k) k : ℚ) ≠ 0 := by
     exact_mod_cast (Nat.choose_pos (by omega : k ≤ 2*k)).ne'
@@ -5418,20 +5418,20 @@ open Crown.TripleFirstSets Crown.Orientations Crown.Ranks
 open scoped BigOperators
 
 
-noncomputable def fixedEvent (N M : Fin 10 → Bool) : Finset (OrientedPairing 5) :=
-  Finset.univ.filter (fun p => FixedPairBad (neighbourRow N p) (neighbourRow M p))
+noncomputable def fixedEvent (N M : Fin 10 → Bool) : Finset (qA 5) :=
+  Finset.univ.filter (fun p => qw (neighbourRow N p) (neighbourRow M p))
 
 theorem fixedEvent_card_le (N M : Fin 10 → Bool) : (fixedEvent N M).card ≤ 432 := by
   simpa only [fixedEvent,Nat.card_eq_fintype_card,Fintype.card_subtype] using fixedMatchingEvent5_le N M
 
-theorem fixedPairBad_swap {I : Type*} (N M : NeighbourRow I) : FixedPairBad N M ↔ FixedPairBad M N := by
-  unfold FixedPairBad
+theorem fixedPairBad_swap {I : Type*} (N M : NeighbourRow I) : qw           N M ↔ qw           M N := by
+  unfold qw
   tauto
 
 noncomputable def pairFamily (N : Fin 10 → Fin 10 → Bool) (pair : Finset (Fin 10)) :
-    Finset (OrientedPairing 5) :=
+    Finset (qA 5) :=
   Finset.univ.filter (fun p => ∃ l ∈ pair, ∃ u ∈ pair, l ≠ u ∧
-    FixedPairBad (neighbourRow (N l) p) (neighbourRow (N u) p))
+    qw (neighbourRow (N l) p) (neighbourRow (N u) p))
 
 theorem pairFamily_pair (N : Fin 10 → Fin 10 → Bool) (l u : Fin 10) (hne : l ≠ u) :
     pairFamily N {l,u} = fixedEvent (N l) (N u) := by
@@ -5460,8 +5460,8 @@ theorem candidateTriples_card_le (N : Fin 10 → Fin 10 → Bool) : (candidateTr
     using Arithmetic.triple_candidates_five (centres N).card hd
 
 noncomputable def tripleFamily (N : Fin 10 → Fin 10 → Bool) (tr : Fin 10 × Finset (Fin 10)) :
-    Finset (OrientedPairing 5) :=
-  Finset.univ.filter (fun p => ∃ l ∈ tr.2, ∃ u ∈ tr.2, l ≠ u ∧ TriplePattern (N l) (N tr.1) (N u) p)
+    Finset (qA 5) :=
+  Finset.univ.filter (fun p => ∃ l ∈ tr.2, ∃ u ∈ tr.2, l ≠ u ∧ qY (N l) (N tr.1) (N u) p)
 
 theorem tripleFamily_pair (N : Fin 10 → Fin 10 → Bool) (c l u : Fin 10) (hne : l ≠ u) :
     tripleFamily N (c,{l,u}) = tripleEvent (k := 5) (N l) (N c) (N u) := by
@@ -5491,8 +5491,8 @@ theorem tripleFamily_card_le (N : Fin 10 → Fin 10 → Bool)
   rw [tripleFamily_pair N c l u hne]
   exact tripleEvent5_card_le (N l) (N c) (N u)
 
-theorem candidate_of_triple (N : Fin 10 → Fin 10 → Bool) (p : OrientedPairing 5)
-    (l c u : Fin 10) (h : TriplePattern (N l) (N c) (N u) p) :
+theorem candidate_of_triple (N : Fin 10 → Fin 10 → Bool) (p : qA 5)
+    (l c u : Fin 10) (h : qY (N l) (N c) (N u) p) :
     l ≠ u ∧ (c,{l,u}) ∈ candidateTriples N := by
   obtain ⟨j,hj,_⟩ := h.2.1
   have hc := centre_degree (N l) (N c) (N u) p h j hj
@@ -5501,7 +5501,7 @@ theorem candidate_of_triple (N : Fin 10 → Fin 10 → Bool) (p : OrientedPairin
   have hne : l ≠ u := by
     intro he
     subst u
-    obtain ⟨i,hij,_,_⟩ := coordinate_avoiding_three (by decide : 4 ≤ 5) j j j
+    obtain ⟨i,hij,_,_⟩ := qr                        (by decide : 4 ≤ 5) j j j
     have hh := outside_bits (N l) (N c) (N l) p h j hj i hij
     have heq := hh.1.symm.trans hh.2.2
     cases heq
@@ -5525,14 +5525,14 @@ theorem candidate_of_triple (N : Fin 10 → Fin 10 → Bool) (p : OrientedPairin
       · exact (by decide : (8 : ℕ) ≠ 5) (hdeg.symm.trans hu)
       · exact (by decide : (8 : ℕ) ≠ 6) (hdeg.symm.trans hu)
 
-theorem feasible_of_avoiding (N : Fin 10 → Fin 10 → Bool) (p : OrientedPairing 5)
+theorem feasible_of_avoiding (N : Fin 10 → Fin 10 → Bool) (p : qA 5)
     (hp : ∀ pair ∈ (Finset.univ : Finset (Fin 10)).powersetCard 2, p ∉ pairFamily N pair)
     (ht : ∀ tr ∈ candidateTriples N, p ∉ tripleFamily N tr) :
     Feasible (fun b => rankRow (N b) p) := by
   apply (feasible_iff_no_obstructions (by decide : 4 ≤ 5) _).mpr
   constructor
   · intro l u hl hu hpot
-    have hs := (fixed_fixed_comparison hl hu false false).mpr hpot
+    have hs := (za hl hu false false).mpr hpot
     by_cases hne : l = u
     · subst u
       exact Nat.lt_irrefl _ (hs 0)
@@ -5543,14 +5543,14 @@ theorem feasible_of_avoiding (N : Fin 10 → Fin 10 → Bool) (p : OrientedPairi
       simp only [fixedEvent,Finset.mem_filter,Finset.mem_univ,true_and]
       exact ⟨hl,hu,Or.inl hs⟩
   · rintro ⟨c,⟨hc,u,hu,hcu⟩,⟨_,l,hl,hlc⟩⟩
-    have htr : TriplePattern (N l) (N c) (N u) p := ⟨hl,hc,hu,hlc,hcu⟩
+    have htr : qY (N l) (N c) (N u) p := ⟨hl,hc,hu,hlc,hcu⟩
     obtain ⟨hne,hmem⟩ := candidate_of_triple N p l c u htr
     apply ht (c,{l,u}) hmem
     simp only [tripleFamily,Finset.mem_filter,Finset.mem_univ,true_and]
     exact ⟨l,by simp,u,by simp,hne,htr⟩
 
 theorem exists_feasible_matching (N : Fin 10 → Fin 10 → Bool) :
-    ∃ p : OrientedPairing 5, Feasible (fun b => rankRow (N b) p) := by
+    ∃ p : qA              5, Feasible (fun b => rankRow (N b) p) := by
   have hpbound : ∀ pair ∈ (Finset.univ : Finset (Fin 10)).powersetCard 2,
       (pairFamily N pair).card ≤ 432 := by
     intro pair hmem
@@ -5568,12 +5568,12 @@ theorem exists_feasible_matching (N : Fin 10 → Fin 10 → Bool) :
       _ ≤ 63*96 := Nat.mul_le_mul_right 96 (candidateTriples_card_le N)
   have hsmall : (∑ pair ∈ (Finset.univ : Finset (Fin 10)).powersetCard 2, (pairFamily N pair).card) +
       (∑ tr ∈ candidateTriples N, (tripleFamily N tr).card) <
-      (Finset.univ : Finset (OrientedPairing 5)).card := by
-    rw [Finset.card_univ,card_orientedPairing,Arithmetic.Q5]
+      (Finset.univ : Finset (qA              5)).card := by
+    rw [Finset.card_univ,zh,Arithmetic.Q5]
     omega
   obtain ⟨p,_,hpair,htr⟩ := Counting.exists_avoiding_two_families
     ((Finset.univ : Finset (Fin 10)).powersetCard 2) (candidateTriples N)
-    (Finset.univ : Finset (OrientedPairing 5)) (pairFamily N) (tripleFamily N) hsmall
+    (Finset.univ : Finset (qA 5)) (pairFamily N) (tripleFamily N) hsmall
   exact ⟨p,feasible_of_avoiding N p hpair htr⟩
 
 theorem matrix_representable (M : Fin 10 → Fin 10 → Bool) :
@@ -5592,34 +5592,34 @@ open Crown.Matchings Crown.MatchingProbabilities Crown.MatchingRanks Crown.Match
 open Crown.Orientations Crown.Ranks
 open scoped BigOperators
 
-noncomputable def badMatchings {k : ℕ} (N M : Fin (2*k) → Bool) : Finset (OrientedPairing k) :=
+noncomputable def badMatchings {k : ℕ} (N M : Fin (2*k) → Bool) : Finset (qA k) :=
   Finset.univ.filter (fun p => PairBad (neighbourRow N p) (neighbourRow M p) (fun _ => false))
 
 theorem card_badMatchings (k : ℕ) (N M : Fin (2*(k+1)) → Bool) :
     (badMatchings N M).card =
-      Arithmetic.P (k+1) (Fintype.card (ColourClass (incidenceColour N M) Crown.PairTypes.Colour.X))
-        (Fintype.card (ColourClass (incidenceColour N M) Crown.PairTypes.Colour.Y))
-        (Fintype.card (ColourClass (incidenceColour N M) Crown.PairTypes.Colour.Z))
-        (Fintype.card (ColourClass (incidenceColour N M) Crown.PairTypes.Colour.T)) := by
+      Arithmetic.P (k+1) (Fintype.card (qB (incidenceColour N M) Crown.PairTypes.Colour.X))
+        (Fintype.card (qB (incidenceColour N M) Crown.PairTypes.Colour.Y))
+        (Fintype.card (qB (incidenceColour N M) Crown.PairTypes.Colour.Z))
+        (Fintype.card (qB          (incidenceColour N M) Crown.PairTypes.Colour.T)) := by
   simpa only [badMatchings,Nat.card_eq_fintype_card,Fintype.card_subtype] using
     card_badMatchingEvent k N M
 
 theorem badMatchings6_card_le (N M : Fin 12 → Bool) : (badMatchings (k := 6) N M).card ≤ 8640 := by
   rw [card_badMatchings 5]
   apply Arithmetic.P6_le
-  simpa only [Fintype.card_fin] using colour_classes_card (incidenceColour (k := 6) N M)
+  simpa only [Fintype.card_fin] using zr (incidenceColour (k := 6) N M)
 
 theorem badMatchings7_card_le (N M : Fin 14 → Bool) : (badMatchings (k := 7) N M).card ≤ 86400 := by
   rw [card_badMatchings 6]
   apply Arithmetic.P7_le
-  simpa only [Fintype.card_fin] using colour_classes_card (incidenceColour (k := 7) N M)
+  simpa only [Fintype.card_fin] using zr (incidenceColour (k := 7) N M)
 
 noncomputable def badPairFamily {k : ℕ} (N : Fin (2*k) → Fin (2*k) → Bool)
-    (pair : Finset (Fin (2*k))) : Finset (OrientedPairing k) :=
+    (pair : Finset (Fin (2*k))) : Finset (qA k) :=
   Finset.univ.filter (fun p =>
     ∃ b ∈ pair, ∃ c ∈ pair, b ≠ c ∧ PairBad (neighbourRow (N b) p) (neighbourRow (N c) p) (fun _ => false))
 
-theorem badPairFamily_pair {k : ℕ} (N : Fin (2*k) → Fin (2*k) → Bool)
+theorem zH {k : ℕ} (N : Fin (2*k) → Fin (2*k) → Bool)
     (b c : Fin (2*k)) (hbc : b ≠ c) : badPairFamily N {b,c} = badMatchings (N b) (N c) := by
   ext p
   simp only [badPairFamily,badMatchings,Finset.mem_filter,Finset.mem_univ,true_and]
@@ -5634,24 +5634,24 @@ theorem badPairFamily_pair {k : ℕ} (N : Fin (2*k) → Fin (2*k) → Bool)
   · intro hbad
     exact ⟨b,by simp,c,by simp,hbc,hbad⟩
 
-theorem exists_feasible_matching_of_bound (k : ℕ) (hk : 0 < k) (bound : ℕ)
+theorem zM (k : ℕ) (hk : 0 < k) (bound : ℕ)
     (N : Fin (2*k) → Fin (2*k) → Bool)
     (hbound : ∀ b c, (badMatchings (N b) (N c)).card ≤ bound)
     (hsmall : Nat.choose (2*k) 2 * bound < Arithmetic.Q k) :
-    ∃ p : OrientedPairing k, Feasible (fun b => row (neighbourRow (N b) p) (fun _ => false)) := by
+    ∃ p : qA              k, Feasible (fun b => row (neighbourRow (N b) p) (fun _ => false)) := by
   haveI : Nonempty (Fin k) := ⟨⟨0,hk⟩⟩
   have hpair : ∀ pair ∈ (Finset.univ : Finset (Fin (2*k))).powersetCard 2,
       (badPairFamily N pair).card ≤ bound := by
     intro pair hp
     obtain ⟨b,c,hbc,rfl⟩ := Finset.card_eq_two.mp (Finset.mem_powersetCard.mp hp).2
-    rw [badPairFamily_pair N b c hbc]
+    rw [zH N b c hbc]
     exact hbound b c
   have htotal : ((Finset.univ : Finset (Fin (2*k))).powersetCard 2).card * bound <
-      (Finset.univ : Finset (OrientedPairing k)).card := by
-    simpa only [Counting.card_vertex_pairs,Finset.card_univ,card_orientedPairing] using hsmall
+      (Finset.univ : Finset (qA              k)).card := by
+    simpa only [Counting.card_vertex_pairs,Finset.card_univ,zh] using hsmall
   obtain ⟨p,_,hp⟩ := Counting.exists_avoiding_of_uniform_bound
     ((Finset.univ : Finset (Fin (2*k))).powersetCard 2)
-    (Finset.univ : Finset (OrientedPairing k)) (badPairFamily N) bound hpair htotal
+    (Finset.univ : Finset (qA k)) (badPairFamily N) bound hpair htotal
   refine ⟨p,feasible_of_no_pairBad (fun b => neighbourRow (N b) p) (fun _ => false) ?_⟩
   intro b c hbc hbad
   have hmem : ({b,c} : Finset (Fin (2*k))) ∈
@@ -5659,19 +5659,19 @@ theorem exists_feasible_matching_of_bound (k : ℕ) (hk : 0 < k) (bound : ℕ)
     apply Finset.mem_powersetCard.mpr
     exact ⟨Finset.subset_univ _,by simp [hbc]⟩
   apply hp {b,c} hmem
-  rw [badPairFamily_pair N b c hbc]
+  rw [zH N b c hbc]
   exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,hbad⟩
 
 theorem exists_feasible_matching6 (N : Fin 12 → Fin 12 → Bool) :
-    ∃ p : OrientedPairing 6, Feasible (fun b => row (neighbourRow (N b) p) (fun _ => false)) := by
-  apply exists_feasible_matching_of_bound 6 (by decide) 8640 N
+    ∃ p : qA              6, Feasible (fun b => row (neighbourRow (N b) p) (fun _ => false)) := by
+  apply zM                                6 (by decide) 8640 N
   · intro b c
     exact badMatchings6_card_le (N b) (N c)
   · norm_num [Arithmetic.Q6,Nat.choose]
 
 theorem exists_feasible_matching7 (N : Fin 14 → Fin 14 → Bool) :
-    ∃ p : OrientedPairing 7, Feasible (fun b => row (neighbourRow (N b) p) (fun _ => false)) := by
-  apply exists_feasible_matching_of_bound 7 (by decide) 86400 N
+    ∃ p : qA              7, Feasible (fun b => row (neighbourRow (N b) p) (fun _ => false)) := by
+  apply zM                                7 (by decide) 86400 N
   · intro b c
     exact badMatchings7_card_le (N b) (N c)
   · norm_num [Arithmetic.Q7,Nat.choose]
