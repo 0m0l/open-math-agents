@@ -6,6 +6,10 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R3_H1_R1_H1_R1
 
 namespace OpusB_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R3_H1_R1_H1_R1_H1
 
+theorem mem_udiv {n d : ℕ} :
+    d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by
+  simp [and_assoc]
+
 theorem two_dvd_one_add_pow {p e : ℕ} (hp : p.Prime) (hp2 : p ≠ 2) : 2 ∣ 1 + p ^ e := by
   have hodd : Odd (p ^ e) := (hp.odd_of_ne_two hp2).pow
   rcases hodd with ⟨k, hk⟩
@@ -54,19 +58,6 @@ theorem sum_v2_S_le {c a : ℕ} {S : Finset ℕ} (hc : Odd c) (ha : 1 ≤ a)
   simp only [Finsupp.add_apply, hS2, hB, Nat.Prime.factorization_self Nat.prime_two,
     Nat.factorization_eq_zero_of_not_dvd hnd] at key
   omega
-
-theorem S_eq_R {n : ℕ} (hn : n ≠ 0) (S : Finset ℕ) (hS : ∀ p, p ∈ S ↔ p.Prime ∧ p ≠ 2 ∧ p ^ 2 ∣ n) :
-    S = n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1) := by
-  ext p
-  rw [hS, Finset.mem_filter, Nat.mem_primeFactors]
-  constructor
-  · rintro ⟨hp, hp2, hd⟩
-    have h2 := (hp.pow_dvd_iff_le_factorization hn).mp hd
-    exact ⟨⟨hp, (dvd_pow_self p two_ne_zero).trans hd, hn⟩, hp2, by omega⟩
-  · rintro ⟨⟨hp, hpn, -⟩, hp2, h1⟩
-    have h0 := (hp.dvd_iff_one_le_factorization hn).mp hpn
-    exact ⟨hp, hp2, (hp.pow_dvd_iff_le_factorization hn).mpr (by omega)⟩
-
 
 end OpusB_Erdos1052_erdos_1052_R2_H2_R3_H1_R1_H1_R3_H1_R1_H1_R1_H1
 

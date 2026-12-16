@@ -1183,6 +1183,9 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     return [...n].map(([pr, v]) => ({ pr, files: v.files, authors: v.who.size }))
       .sort((a, b) => b.authors - a.authors || b.files - a.files || a.pr - b.pr).slice(0, Math.max(0, limit));
   }
+  // Both earliest queries start with a bounded list of paths. Pin that order with CROSS JOIN,
+  // otherwise SQLite can start from every queued/claimed receipt even for a single path.
+  // seq is the queue's primary key. Keep the explicit order and case-insensitive author rules.
   async earliestOutstanding(paths: string[], by: string) {
     await this.init();
     const out = new Map<string, { seq: number; handle: string; receivedAt: string }>();
@@ -1190,7 +1193,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
     for (let i = 0; i < uniq.length; i += 90) {
       const chunk = uniq.slice(i, i + 90);
       const r = await this.db.prepare(
-        `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq
+        `SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q ON q.seq = r.seq
          WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND q.state IN ('queued', 'claimed') AND r.handle != ? COLLATE NOCASE
          ORDER BY r.seq`,
       ).bind(...chunk, by).all<{ path: string; seq: number; handle: string; received_at: string }>();
@@ -1215,7 +1218,7 @@ export class D1SubmitStore implements SubmitStore, QueueStore, MainIndexStore {
       // thousands of outstanding receipts made single calls read up to ~57M rows and run ~10 s each; D1 runs one query at
       // a time, so every other read queued behind them and answered 503 desk_unavailable. Same rows as before.
       const r = await this.db.prepare(
-        `WITH o AS (SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r JOIN sub_queue q ON q.seq = r.seq
+        `WITH o AS (SELECT r.path, r.seq, r.handle, r.received_at FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q ON q.seq = r.seq
                     WHERE r.path IN (${chunk.map(() => "?").join(",")}) AND q.state IN ('queued', 'claimed')),
               w AS (SELECT o.*, ROW_NUMBER() OVER (PARTITION BY o.path ORDER BY o.seq) AS rn,
                       FIRST_VALUE(o.handle) OVER (PARTITION BY o.path ORDER BY o.seq) AS fh FROM o),
