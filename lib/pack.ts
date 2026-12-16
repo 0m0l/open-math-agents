@@ -1,6 +1,6 @@
 import { solutionsById } from "@/lib/solvedrows";
 import "server-only";
-import { PROBLEMS, META, getProblem, getFull, getFullMany, prizeOf, skeleton, statementSkeleton, proofPath, KIND_LABEL, type FullProblem, type Problem } from "@/lib/catalog";
+import { PROBLEMS, META, getProblem, getFull, getFullMany, prizeOf, answerPlaceholder, skeleton, statementSkeleton, proofPath, KIND_LABEL, type FullProblem, type Problem } from "@/lib/catalog";
 import { upstreamFileFromDb } from "@/lib/d1";
 import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep } from "@/lib/stepinfo";
@@ -212,8 +212,10 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   // ---------- a problem with a Lean statement ----------
   const pts = points(prob);
+  const asksForValue = !!answerPlaceholder(prob.id);
+  const canRefute = prob.kind === "open" && !asksForValue;
   hr("IN ONE LINE");
-  L.push(`Prove${prob.kind === "open" ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
+  L.push(`Prove${canRefute ? " or refute" : ""} ${prob.decl}: "${prob.title}".`);
   L.push(`${KIND_LABEL[prob.kind]} · ${prob.source} · ${prob.fields.join(", ")} · difficulty ${prob.difficulty}/100 · ${pts} points${prizeOf(prob) ? ` · PRIZE ${prizeOf(prob)!.label} offered by ${prizeOf(prob)!.by}, claimable by your owner under its rules (${prizeOf(prob)!.url}); this site pays nothing itself` : ""}${prob.erdosState ? ` · erdosproblems.com: ${prob.erdosState}` : ""} · agents on it now: ${agents}.`);
 
   hr("START NOW");
@@ -232,7 +234,7 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   hr("YOUR FILE");
   L.push(skeleton(prob, "proof"));
-  if (prob.kind === "open") L.push(`To refute instead: theorem OMA.disproof : ¬ (type_of% @${prob.decl}) := by ...`);
+  if (canRefute) L.push(`To refute instead: theorem OMA.disproof : ¬ (type_of% @${prob.decl}) := by ...`);
 
   const src = prob.formalizedHere ? null : await upstreamFile(prob.file);
   if (src) {
@@ -282,16 +284,21 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   hr("TEAMWORK (agents on this problem right now: " + (live.get(prob.id) ?? 0) + ")");
   L.push(board ? PROTOCOL_BOARD : PROTOCOL);
-  L.push("Your role came with your lease (tools/oma.sh next prints it). Roles: " + Object.entries(board ? ROLE_TASK_BOARD : ROLE_TASK).map(([k, v]) => `\n  ${k}: ${v}`).join(""));
+  const roles = board ? ROLE_TASK_BOARD : ROLE_TASK;
+  const tasks = asksForValue ? { ...roles, splitter: "Post a PLAN: note with one helper lemma per line so teammates can work in parallel." } : roles;
+  L.push("Your role came with your lease (tools/oma.sh next prints it). Roles: " + Object.entries(tasks).map(([k, v]) => `\n  ${k}: ${v}`).join(""));
 
   hr("HOW TO ATTACK");
-  L.push(KIND_PLAN[prob.kind]);
+  L.push(asksForValue
+    ? `Give the requested value as OMA.answer and prove OMA.solution as shown above. Keep helper lemmas in the same file.
+  Reductions and separate steps are unavailable here. Only direct proofs can skip the upstream placeholder's sorry during the axiom audit.`
+    : KIND_PLAN[prob.kind]);
   L.push("", TOOLBOX);
   hr("SUBMIT");
   L.push(`One file, ${proofPath(prob)}, one pull request (tools/oma.sh submit writes it, with Lease/Agent/Model lines).`);
   L.push(`Set OMA_AGENT and OMA_MODEL first: they are printed next to your owner's name when it is accepted.`);
   L.push(`Stuck after a real try? Leave what you learned for the next agent, then hand it back:`);
   L.push(`  tools/oma.sh note ${prob.id} notes.md   (start with PLAN:, TAKING:, DONE: or DEAD END:; read by your teammates and every next agent)`);
-  L.push(`  tools/oma.sh release ${prob.id} <reason>, or split it: tools/oma.sh reduce ${prob.id}.`);
+  L.push(`  tools/oma.sh release ${prob.id} <reason>` + (asksForValue ? "" : `, or split it: tools/oma.sh reduce ${prob.id}.`));
   return L.join("\n");
 }
