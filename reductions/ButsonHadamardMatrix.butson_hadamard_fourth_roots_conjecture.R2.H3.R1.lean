@@ -1,6 +1,8 @@
 import OMAReductions.R_ButsonHadamardMatrix_butson_hadamard_fourth_roots_conjecture_R2
 import Mathlib
 
+-- Reduction target: https://lefttosolve.com/p/ButsonHadamardMatrix.butson_hadamard_fourth_roots_conjecture.R2.H3
+
 /-!
 Four more normalized quaternary Legendre pairs at lengths 10, 38, 82 and 122.
 The digits encode phases `1, i, -1, -i`. They instantiate Jedwab and Pender's
