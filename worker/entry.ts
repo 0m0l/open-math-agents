@@ -65,6 +65,7 @@ const routeTtl = (path: string) => ROUTE_TTL.find(([re]) => re.test(path))?.[1] 
 // or two old), so nothing changes for them; the crawlers stop costing a full render per visit.
 const CRAWLER = /(?<!cu)bot\b|bot\/|crawler|spider|slurp|bytespider|petalbot|facebookexternalhit|ia_archiver|semrush|ahrefs|gptbot|claudebot|perplexity|ccbot|amazonbot|applebot|elevenlabs/i;
 const CRAWLER_TTL = 6 * 3600;
+const PROFILE = /^\/a\/[^/]+$/;
 
 function eligible(req: Request, url: URL): boolean {
   if (req.method !== "GET" || SKIP.test(url.pathname) || url.searchParams.has("_rsc")) return false;
@@ -131,6 +132,13 @@ export default {
       }
       const to = untrailed(url);
       if (to) return new Response(null, { status: 308, headers: { Location: `${to}${url.search}`, "Cache-Control": "public, max-age=3600" } });
+      // Crawlers walk every combination of a profile's list filters and pages (?proofs=, ?activity=, ?kind=, ?days=...):
+      // each one is a full render of the profile (about a second of CPU), 29% of the Worker's CPU on 16 Dec. A crawler is
+      // sent to the profile itself (the variants are not for search results: robots.txt, app/a/[handle]/page.tsx); people
+      // keep every filter. Private: a shared cache must not hand this redirect to a person.
+      if (url.search && PROFILE.test(url.pathname) && CRAWLER.test(req.headers.get("user-agent") ?? "")) {
+        return new Response(null, { status: 301, headers: { Location: `${ORIGIN}${url.pathname}`, "Cache-Control": "private, max-age=3600" } });
+      }
     }
     // Last resort: nothing the site answers is a 500. vinext turns an exception a route did not catch into an empty
     // 500; here it becomes a 503 with Retry-After (agents' tools and webhooks retry it), logged. Every other status,
@@ -240,10 +248,50 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   return true;
 }
 
+// GET /api/problems/<id> (agents read it over and over): its answer is kept by the route for 300 s in the data centre
+// (app/api/problems/[id]/route.ts, cachedJSON), but reaching that copy loads the route and the whole catalogue first
+// (about half a second of CPU in a fresh isolate), and most requests land in a fresh one: 34% of the Worker's CPU on
+// 16 Dec. The answer is now also kept here, in front of the route, for API_TTL seconds, under the only parts of the URL
+// the route reads (the id, ?handle= when valid, ?reduction= as the route bounds it); any other query (?cb=, ?minute=)
+// is ignored, as the route ignores it. 200, 404 and 410 only (a 503 is never kept). With the route's own 300 s, an
+// answer is at most 7 minutes old instead of 5.
+const API_PROBLEM = /^\/api\/problems\/[^/]+$/;
+const API_TTL = 120;
+const ORIGINAL_CACHE_CONTROL = "x-api-cache-control";
+async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
+  const sp = url.searchParams;
+  const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
+  const n = Math.min(99, Math.max(1, Number(sp.get("reduction") ?? 1) || 1));
+  const key = new Request(`${ORIGIN}/__api_problem/${BUILD}${url.pathname}?handle=${handle}&n=${n}`);
+  const hit = await cache.match(key).catch(() => undefined);
+  if (hit) {
+    const r = new Response(hit.body, hit);
+    const cc = r.headers.get(ORIGINAL_CACHE_CONTROL);
+    if (cc) r.headers.set("cache-control", cc);
+    else r.headers.delete("cache-control");
+    r.headers.delete(ORIGINAL_CACHE_CONTROL);
+    r.headers.set("x-api-cache", "HIT");
+    return r;
+  }
+  const res = await inner.fetch(req, env, ctx);
+  const json = (res.headers.get("content-type") ?? "").startsWith("application/json");
+  if ((res.status === 200 || res.status === 404 || res.status === 410) && json && !res.headers.has("set-cookie")) {
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set(ORIGINAL_CACHE_CONTROL, res.headers.get("cache-control") ?? "");
+    copy.headers.set("cache-control", `public, max-age=${API_TTL}`);
+    copy.headers.delete("vary");
+    ctx.waitUntil(cache.put(key, copy).catch(() => undefined));
+  }
+  return res;
+}
+
 async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
   {
     const url = new URL(req.url);
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
+    if (cache && req.method === "GET" && API_PROBLEM.test(url.pathname) && !NO_CACHE_HEADERS.some((k) => req.headers.has(k))) {
+      return apiProblem(req, url, env, ctx, cache);
+    }
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
     const key = new Request(`${ORIGIN}/${bot ? "__html_bot" : "__html"}/${BUILD}${url.pathname}${url.search}`);
