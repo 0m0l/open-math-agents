@@ -29,7 +29,7 @@ packaging:
 * `H2` (packaging) — an almost-everywhere uniform bound on the unit ball
   produces an integrable majorant: take `B = M` on `{x | ‖x‖ < 1}` and `0`
   elsewhere.  This step uses only that the unit ball of `Points 2` has finite
-  volume.
+  volume.  It is proved here as `packaging`.
 
 `main` reassembles the leaf from the two hypotheses with no `sorry`: the
 majorant of `H2` is applied to the uniform bound supplied by `H1`.
@@ -62,6 +62,33 @@ def H2 : Prop :=
     ∀ z : ℂ, 0 < z.im → ∃ R : ℝ, 0 < R ∧ ∃ B : Points 2 → ℝ,
       Integrable B ∧
         ∀ᵐ x, ‖x‖ < 1 → ∀ w ∈ Metric.ball z R, ‖K w x‖ ≤ B x
+
+/-- Packaging is proved: an almost-everywhere uniform bound on the unit ball
+yields an integrable majorant, by taking the constant majorant `M` on the unit
+ball and `0` elsewhere.  Only the finite volume of the unit ball of `Points 2` is
+used (`measure_ball_lt_top`). -/
+lemma packaging (K : ℂ → Points 2 → ℂ)
+    (hK : ∀ z : ℂ, 0 < z.im → ∃ R : ℝ, 0 < R ∧ ∃ M : ℝ, 0 ≤ M ∧
+      ∀ᵐ x, ‖x‖ < 1 → ∀ w ∈ Metric.ball z R, ‖K w x‖ ≤ M) :
+    ∀ z : ℂ, 0 < z.im → ∃ R : ℝ, 0 < R ∧ ∃ B : Points 2 → ℝ,
+      Integrable B ∧
+        ∀ᵐ x, ‖x‖ < 1 → ∀ w ∈ Metric.ball z R, ‖K w x‖ ≤ B x := by
+  intro z hz
+  obtain ⟨R, hR, M, -, hbound⟩ := hK z hz
+  have hmeas : MeasurableSet {x : Points 2 | ‖x‖ < 1} :=
+    (isOpen_lt continuous_norm continuous_const).measurableSet
+  have hfin : volume {x : Points 2 | ‖x‖ < 1} < ⊤ := by
+    have h := measure_ball_lt_top (μ := (volume : Measure (Points 2))) (x := (0 : Points 2)) (r := 1)
+    simpa [Metric.ball, dist_zero_right] using h
+  refine ⟨R, hR, {x : Points 2 | ‖x‖ < 1}.indicator (fun _ => M), ?_, ?_⟩
+  · rw [integrable_indicator_iff hmeas]
+    refine integrableOn_const (C := M) ?_ ?_
+    · exact hfin.ne
+    · simp
+  · filter_upwards [hbound] with x hx
+    intro hx1 w hw
+    have := hx hx1 w hw
+    simpa [hx1] using this
 
 /-- The two hypotheses reassemble the local domination leaf
 `R1.H2.R1.H3.R1.H2.R2.H2`.  No `sorry`. -/
