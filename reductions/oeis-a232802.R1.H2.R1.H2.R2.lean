@@ -735,7 +735,7 @@ private theorem factorial_lower {n : ℕ} (hn : 2781 ≤ n) :
       omega
     calc
       _ = (2 : ℕ)^(10*(2781+d)+2) * 2^10 := by rw [hExp,pow_add]
-      _ ≤ (2781+d).factorial*(2781+d+1) := Nat.mul_le_mul ih hMul
+      _ ≤ (2781+d).factorial*(2781+d+1) := Nat.mul_le_mul (ih (by omega)) hMul
       _ = (2781+d.succ).factorial := by
         rw [show 2781+d.succ=(2781+d)+1 by omega,Nat.factorial_succ]
         exact mul_comm _ _
