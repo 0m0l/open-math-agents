@@ -1,5 +1,7 @@
 import OMAReductions.R_opg_a_generalization_of_vizings_theorem_R1_H2_R1
 
+-- Reduction target: https://lefttosolve.com/p/opg-a-generalization-of-vizings-theorem.R1.H2.R1.H2
+
 /-
 A conflicting hyperedge meets the given edge in a facet of size d - 1.
 Only facets contained in at least two hyperedges can contribute. Each
