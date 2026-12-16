@@ -944,7 +944,7 @@ exit 1
     ws6, elan6, work6 = fx / 'ws6', fx / 'elan6', fx / 'work6'
     for d in (ws6 / 'tools', ws6 / 'proofs', elan6 / 'bin', work6):
         d.mkdir(parents=True, exist_ok=True)
-    (ws6 / 'tools/check.sh').write_text('#!/usr/bin/env bash\nn=$(lake env lean --json "$1" | wc -c)\n'
+    (ws6 / 'tools/check.sh').write_text('#!/usr/bin/env bash\nn=$(lake env lean --json "$1" | wc -c | tr -d " ")\n'
                                         'printf \'{"verdict":"rejected","reason":"does not compile","log":"bytes %s"}\\n\' "$n" > "$2"; exit 1\n')
     (elan6 / 'bin/lake').write_text('#!/usr/bin/env bash\nexec python3 -I -c \'import sys\nline = b\'"\'"\'{"severity":"information","data":"\'"\'"\' + b"x" * 1000 + b\'"\'"\'"}\\n\'"\'"\'\n'
                                     'for _ in range(18000): sys.stdout.buffer.write(line)\n\'\n')
@@ -1717,13 +1717,16 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
     (st6a / 'stop-pending.json').write_text(json.dumps(mm6a) + '\n')
     (st6a / 'cursor').write_text(c1 + '\n')
     run5('save-state', '--repo', str(rec), '--dir', str(st6a), '--message', 'a stop pending (round 6, 6a)')
-    sh('git', '-C', str(ws5), 'fetch', '-q', 'origin', 'main')
-    sh('git', '-C', str(ws5), 'reset', '-q', '--hard', 'FETCH_HEAD')
+    # The pending job starts on its own clean, depth-one checkout. The round 5
+    # fixture has already suffered two rejected pushes and several filtered fetches.
+    ws6a = fx / 'r6a-workspace'
+    sh('git', 'clone', '-q', '--depth', '1', '--branch', 'main', f'file://{origin}', str(ws6a))
+    (ws6a / 'tools').mkdir(exist_ok=True)
     for f_ in ('land_audit.py', 'land_audit_stop.sh'):
-        shutil.copy(ROOT / 'tools' / f_, ws5 / 'tools' / f_)
-    seen6a = []
+        shutil.copy(ROOT / 'tools' / f_, ws6a / 'tools' / f_)
+    seen6a, errors6a = [], []
     for k_, word in enumerate(('shadow', 'off', None, 'on')):
-        sw6 = ws5 / '.github/land-audit'
+        sw6 = ws6a / '.github/land-audit'
         if word is None:
             sw6.unlink(missing_ok=True)
         else:
@@ -1731,14 +1734,18 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
         rt6 = fx / f'r6b-rt{k_}'
         rt6.mkdir()
         before = origin_main()
-        r = sh('bash', '-c', '\n'.join(x.get('run', '') for x in pj.get('steps', []) if x.get('run')) or 'exit 9', cwd=ws5,
-               env=dict(os.environ, RUNNER_TEMP=str(rt6), GITHUB_WORKSPACE=str(ws5), REPO='o/r', RUN_URL='R6A',
+        r = sh('bash', '-c', '\n'.join(x.get('run', '') for x in pj.get('steps', []) if x.get('run')) or 'exit 9', cwd=ws6a,
+               env=dict(os.environ, RUNNER_TEMP=str(rt6), GITHUB_WORKSPACE=str(ws6a), REPO='o/r', RUN_URL='R6A',
                         OMA_APP_ID='', OMA_APP_KEY=''), ok=False)
+        if r.returncode:
+            # Only diagnostics from this local fixture. No environment or credentials.
+            errors6a.append((word, [line[:180] for line in (r.stdout + r.stderr).splitlines()
+                                    if line.startswith(('stop:', '::error title=Land audit::', 'fatal:'))][-5:]))
         seen6a.append((word, r.returncode, stop_on_main(), origin_main() != before))
     stop_txt6 = sh('git', '--git-dir', str(origin), 'show', 'main:.github/land-audit-stop', ok=False).stdout
     check6b(seen6a == [('shadow', 0, False, False), ('off', 0, False, False), (None, 0, False, False), ('on', 0, True, True)]
             and 'proofs/e6.lean' in stop_txt6,
-            f'(6a) the early job: no stop unless the switch is on, then the pending stop written: {seen6a}')
+            f'(6a) the early job: no stop unless the switch is on, then the pending stop written: {seen6a} {errors6a}')
     if stop_on_main():
         op_commit('operator: removed', rm=['.github/land-audit-stop'])
 
