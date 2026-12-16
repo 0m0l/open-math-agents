@@ -177,11 +177,11 @@ theorem coeff_shifted_inverse (n s : ℕ) :
   · rw [if_pos h, coeff_mk, Nat.add_sub_of_le h]
   · rw [if_neg h, Nat.choose_eq_zero_of_lt (Nat.lt_of_not_ge h), Nat.cast_zero]
 
-def positiveGeometric : PowerSeries ℚ :=
+def qH : PowerSeries ℚ :=
   PowerSeries.mk fun k => if k = 0 then 0 else 1
 
 theorem coeff_geometric_mul (F : PowerSeries ℚ) (hF : coeff 0 F = 0) (s : ℕ) :
-    coeff s (positiveGeometric * F) = ∑ k ∈ Ico 1 s, coeff k F := by
+    coeff s (qH * F) = ∑ k ∈ Ico 1 s, coeff k F := by
   rw [mul_comm, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   symm
   calc
@@ -201,12 +201,12 @@ theorem coeff_geometric_mul (F : PowerSeries ℚ) (hF : coeff 0 F = 0) (s : ℕ)
         rcases h with rfl | rfl
         · simp [hF]
         · simp
-    _ = _ := by simp only [positiveGeometric, coeff_mk]
+    _ = _ := by simp only [qH, coeff_mk]
 
-def pinWeight (n k : ℕ) : ℚ := (n : ℚ) / (k : ℚ)
+def qI (n k : ℕ) : ℚ := (n : ℚ) / (k : ℚ)
 
 noncomputable def pin (n : ℕ) (F : PowerSeries ℚ) : PowerSeries ℚ :=
-  PowerSeries.mk fun k => pinWeight n k * coeff k F
+  PowerSeries.mk fun k => qI n k * coeff k F
 
 theorem pin_mul (n : ℕ) (F K : PowerSeries ℚ)
     (hF : coeff 0 F = 0) (hK : coeff 0 K = 0) :
@@ -227,9 +227,9 @@ theorem pin_mul (n : ℕ) (F K : PowerSeries ℚ)
   have hijq : (i : ℚ) + (j : ℚ) ≠ 0 := by
     rw [← Nat.cast_add]
     exact_mod_cast (show i + j ≠ 0 by omega)
-  have hw : pinWeight n i * pinWeight n j =
-      pinWeight n (i + j) * (pinWeight n i + pinWeight n j) := by
-    unfold pinWeight
+  have hw : qI n i * qI n j =
+      qI n (i + j) * (qI n i + qI n j) := by
+    unfold qI
     rw [Nat.cast_add]
     field_simp [hiq, hjq, hijq]; ring
   linear_combination (coeff i F * coeff j K) * hw
@@ -246,7 +246,7 @@ def Z : List ℚ → List ℕ+ → ℚ
 def segment (s : List ℕ+) (i j : ℕ) : List ℕ+ :=
   (s.drop i).take (j - i)
 
-theorem segment_self (s : List ℕ+) (i : ℕ) : segment s i i = [] := by
+theorem zu (s : List ℕ+) (i : ℕ) : segment s i i = [] := by
   simp [segment]
 
 theorem segment_full (s : List ℕ+) : segment s 0 s.length = s := by
@@ -269,7 +269,7 @@ theorem segment_cons (s : List ℕ+) {i j : ℕ} (hij : i < j) (hi : i < s.lengt
 theorem segment_snoc (s : List ℕ+) {i j : ℕ} (hij : i ≤ j) (hj : j < s.length) :
     segment s i (j + 1) = segment s i j ++ [s[j]] := by
   rw [← segment_append s hij (Nat.le_succ j), segment_cons s (Nat.lt_succ_self j) hj,
-    segment_self]
+    zu]
 
 def weight (w : List ℕ+) : ℕ := (List.map (fun a : ℕ+ => a.val) w).sum
 
@@ -286,7 +286,7 @@ theorem weight_pos {w : List ℕ+} (hw : w ≠ []) : 0 < weight w := by
     simp only [weight, List.map_cons, List.sum_cons]
     omega
 
-theorem Z_eq_zero_of_length_lt (l : List ℚ) (w : List ℕ+)
+theorem zF (l : List ℚ) (w : List ℕ+)
     (hlen : l.length < w.length) : Z l w = 0 := by
   induction l generalizing w with
   | nil => cases w <;> simp_all [Z]
@@ -367,15 +367,15 @@ theorem Z_congr {p e : ℕ} [Fact p.Prime] {l l' : List ℚ} (w : List ℕ+)
       exact (ih (a :: w)).add hprod
 
 /-- The first `k - 1` ratios with numerator `n`, in increasing denominator order. -/
-def harmonicList (n k : ℕ) : List ℚ :=
+def qE (n k : ℕ) : List ℚ :=
   (List.range (k - 1)).map fun j => (n : ℚ) / ((j + 1 : ℕ) : ℚ)
 
-def H (n k : ℕ) (w : List ℕ+) : ℚ := Z (harmonicList n k) w
+def H (n k : ℕ) (w : List ℕ+) : ℚ := Z (qE n k) w
 
 def h (n : ℕ) (w : List ℕ+) : ℚ := H n n w
 
-theorem harmonicList_length (n k : ℕ) : (harmonicList n k).length = k - 1 := by
-  simp [harmonicList]
+theorem qW (n k : ℕ) : (qE n k).length = k - 1 := by
+  simp [qE]
 
 theorem H_nil (n k : ℕ) : H n k [] = 1 := by simp [H, Z]
 
@@ -383,7 +383,7 @@ theorem h_nil (n : ℕ) : h n [] = 1 := H_nil n n
 
 theorem H_eq_zero_of_length_lt (n k : ℕ) (w : List ℕ+)
     (hw : k - 1 < w.length) : H n k w = 0 :=
-  Z_eq_zero_of_length_lt _ _ (by rwa [harmonicList_length])
+  zF _ _ (by rwa [qW])
 
 theorem h_eq_zero_of_length_lt (n : ℕ) (w : List ℕ+)
     (hw : n - 1 < w.length) : h n w = 0 :=
@@ -394,13 +394,13 @@ theorem h_one (w : List ℕ+) (hw : w ≠ []) : h 1 w = 0 :=
 
 theorem H_prime_pow_div {p : ℕ} [Fact p.Prime] (r k : ℕ) (hk : k ≤ p ^ r)
     (w : List ℕ+) : Div p (weight w) (H (p ^ r) k w) := by
-  have hentries : ∀ x ∈ harmonicList (p ^ r) k, Div p 1 x := by
+  have hentries : ∀ x ∈ qE (p ^ r) k, Div p 1 x := by
     intro x hx
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hx
     have hj' := List.mem_range.mp hj
     simpa only [Nat.cast_pow] using
       (Div.prime_pow_div_nat (p := p) (r := r) (k := j + 1) (by omega) (by omega))
-  simpa only [H, one_mul] using Z_div (harmonicList (p ^ r) k) w hentries
+  simpa only [H, one_mul] using Z_div (qE (p ^ r) k) w hentries
 
 theorem h_prime_pow_div {p : ℕ} [Fact p.Prime] (r : ℕ) (w : List ℕ+) :
     Div p (weight w) (h (p ^ r) w) :=
@@ -418,7 +418,7 @@ theorem Z_snoc (l : List ℚ) (x : ℚ) (w : List ℕ+) (a : ℕ+) :
     | nil => simp [Z]
     | cons b w =>
       have hzero : Z [] (w ++ [a]) = 0 :=
-        Z_eq_zero_of_length_lt _ _ (by simp)
+        zF _ _ (by simp)
       simp [Z, hzero]
   | cons y l ih =>
     cases w with
@@ -433,16 +433,16 @@ theorem Z_snoc (l : List ℚ) (x : ℚ) (w : List ℕ+) (a : ℕ+) :
       simp only [List.cons_append, Z, hw, ih w]
       ring
 
-theorem harmonicList_succ (n k : ℕ) (hk : 1 ≤ k) :
-    harmonicList n (k + 1) = harmonicList n k ++ [(n : ℚ) / (k : ℚ)] := by
-  unfold harmonicList
+theorem zH (n k : ℕ) (hk : 1 ≤ k) :
+    qE n (k + 1) = qE n k ++ [(n : ℚ) / (k : ℚ)] := by
+  unfold qE
   rw [Nat.add_sub_cancel, show k = (k - 1) + 1 by omega, List.range_succ]
   simp only [List.map_append, List.map_cons, List.map_nil, Nat.add_sub_cancel]
 
 theorem H_succ_snoc (n k : ℕ) (hk : 1 ≤ k) (w : List ℕ+) (a : ℕ+) :
     H n (k + 1) (w ++ [a]) =
       H n k (w ++ [a]) + ((n : ℚ) / (k : ℚ)) ^ (a : ℕ) * H n k w := by
-  simp only [H, harmonicList_succ n k hk, Z_snoc]
+  simp only [H, zH n k hk, Z_snoc]
 
 theorem H_snoc_sum (n k : ℕ) (w : List ℕ+) (a : ℕ+) :
     H n k (w ++ [a]) = ∑ t ∈ Ico 1 k, ((n : ℚ) / (t : ℚ)) ^ (a : ℕ) * H n t w := by
@@ -455,7 +455,7 @@ theorem H_snoc_sum (n k : ℕ) (w : List ℕ+) (a : ℕ+) :
     · rw [H_succ_snoc n k hk, ih, sum_Ico_succ_top hk]
     · have h0 : k = 0 := by omega
       subst k
-      cases w <;> simp [H, harmonicList, Z]
+      cases w <;> simp [H, qE, Z]
 
 theorem Z_distinguished (l : List ℚ) (u v : List ℕ+) (a : ℕ+) :
     Z l (u ++ [a] ++ v) =
@@ -487,23 +487,23 @@ theorem Z_distinguished (l : List ℚ) (u v : List ℕ+) (a : ℕ+) :
 theorem H_distinguished (n k : ℕ) (u v : List ℕ+) (a : ℕ+) :
     H n k (u ++ [a] ++ v) =
       ∑ m ∈ Ico 1 k, H n m u * ((n : ℚ) / (m : ℚ)) ^ (a : ℕ) *
-        Z ((harmonicList n k).drop m) v := by
+        Z ((qE n k).drop m) v := by
   calc
-    _ = ∑ i : Fin (harmonicList n k).length,
+    _ = ∑ i : Fin (qE n k).length,
           H n (i.val + 1) u * ((n : ℚ) / ((i.val + 1 : ℕ) : ℚ)) ^ (a : ℕ) *
-            Z ((harmonicList n k).drop (i.val + 1)) v := by
+            Z ((qE n k).drop (i.val + 1)) v := by
       unfold H
       rw [Z_distinguished]
       apply sum_congr rfl
       intro i _
-      have hi : i.val ≤ k - 1 := i.isLt.le.trans_eq (harmonicList_length n k)
-      simp only [harmonicList, ← List.map_take, List.take_range, min_eq_left hi,
+      have hi : i.val ≤ k - 1 := i.isLt.le.trans_eq (qW n k)
+      simp only [qE, ← List.map_take, List.take_range, min_eq_left hi,
         Nat.add_sub_cancel, List.getElem_map, List.getElem_range]
     _ = _ := by
       rw [Fin.sum_univ_eq_sum_range (fun i =>
         H n (i + 1) u * ((n : ℚ) / ((i + 1 : ℕ) : ℚ)) ^ (a : ℕ) *
-          Z ((harmonicList n k).drop (i + 1)) v),
-        harmonicList_length, sum_Ico_eq_sum_range]
+          Z ((qE n k).drop (i + 1)) v),
+        qW, sum_Ico_eq_sum_range]
       simp only [Nat.add_comm 1]
 
 end OrderedDecomposition
@@ -511,37 +511,37 @@ end OrderedDecomposition
 /-! ### Existential stuffle multiplication -/
 
 /-- Evaluate a list of words with multiplicity on one rational input list. -/
-def evalWords (l : List ℚ) (T : List (List ℕ+)) : ℚ :=
+def zk (l : List ℚ) (T : List (List ℕ+)) : ℚ :=
   (T.map (Z l)).sum
 
-theorem evalWords_singleton (l : List ℚ) (w : List ℕ+) : evalWords l [w] = Z l w := by
-  simp [evalWords]
+theorem evalWords_singleton (l : List ℚ) (w : List ℕ+) : zk l [w] = Z l w := by
+  simp [zk]
 
 theorem evalWords_append (l : List ℚ) (T₁ T₂ : List (List ℕ+)) :
-    evalWords l (T₁ ++ T₂) = evalWords l T₁ + evalWords l T₂ := by
-  simp only [evalWords, List.map_append, List.sum_append]
+    zk l (T₁ ++ T₂) = zk l T₁ + zk l T₂ := by
+  simp only [zk, List.map_append, List.sum_append]
 
 theorem evalWords_prepend_cons (x : ℚ) (l : List ℚ) (a : ℕ+) (T : List (List ℕ+)) :
-    evalWords (x :: l) (T.map (List.cons a)) =
-      evalWords l (T.map (List.cons a)) + x ^ (a : ℕ) * evalWords l T := by
+    zk (x :: l) (T.map (List.cons a)) =
+      zk l (T.map (List.cons a)) + x ^ (a : ℕ) * zk l T := by
   induction T with
-  | nil => simp [evalWords]
+  | nil => simp [zk]
   | cons w T ih =>
-    simp only [evalWords, List.map_cons, List.sum_cons] at ih ⊢
+    simp only [zk, List.map_cons, List.sum_cons] at ih ⊢
     rw [Z, ih]
     ring
 
 private theorem evalWords_prepend_empty_input (a : ℕ+) (T : List (List ℕ+)) :
-    evalWords [] (T.map (List.cons a)) = 0 := by
+    zk [] (T.map (List.cons a)) = 0 := by
   induction T with
   | nil => rfl
   | cons w T ih =>
-    simp only [evalWords, List.map_cons, List.sum_cons, Z, zero_add] at ih ⊢
+    simp only [zk, List.map_cons, List.sum_cons, Z, zero_add] at ih ⊢
     exact ih
 
 theorem Z_stuffle (u v : List ℕ+) :
     ∃ T : List (List ℕ+),
-      (∀ l : List ℚ, Z l u * Z l v = evalWords l T) ∧
+      (∀ l : List ℚ, Z l u * Z l v = zk l T) ∧
       (∀ w ∈ T, weight w = weight u + weight v) ∧
       (u ≠ [] ∨ v ≠ [] → ∀ w ∈ T, w ≠ []) := by
   induction hlen : u.length + v.length using Nat.strong_induction_on generalizing u v with
@@ -592,9 +592,9 @@ theorem H_stuffle (u v : List ℕ+) :
       (∀ w ∈ T, weight w = weight u + weight v) ∧
       (u ≠ [] ∨ v ≠ [] → ∀ w ∈ T, w ≠ []) := by
   obtain ⟨T, hT, hw, hne⟩ := Z_stuffle u v
-  exact ⟨T, fun n k => hT (harmonicList n k), hw, hne⟩
+  exact ⟨T, fun n k => hT (qE n k), hw, hne⟩
 
-theorem Z_singleton_mul_singleton (l : List ℚ) (a b : ℕ+) :
+theorem zY (l : List ℚ) (a b : ℕ+) :
     Z l [a] * Z l [b] = Z l [a, b] + Z l [b, a] + Z l [a + b] := by
   induction l with
   | nil => simp [Z]
@@ -603,22 +603,22 @@ theorem Z_singleton_mul_singleton (l : List ℚ) (a b : ℕ+) :
     linear_combination ih
 
 theorem Z_one_sq (l : List ℚ) : Z l [1] ^ 2 = 2 * Z l [1, 1] + Z l [2] := by
-  have h := Z_singleton_mul_singleton l 1 1
+  have h := zY l 1 1
   rw [show (1 : ℕ+) + 1 = 2 by decide] at h
   linear_combination h
 
 theorem Z_one_mul_two (l : List ℚ) :
     Z l [1] * Z l [2] = Z l [1, 2] + Z l [2, 1] + Z l [3] := by
-  simpa only [show (1 : ℕ+) + 2 = 3 by decide] using Z_singleton_mul_singleton l 1 2
+  simpa only [show (1 : ℕ+) + 2 = 3 by decide] using zY l 1 2
 
 theorem Z_two_sq (l : List ℚ) : Z l [2] ^ 2 = 2 * Z l [2, 2] + Z l [4] := by
-  have h := Z_singleton_mul_singleton l 2 2
+  have h := zY l 2 2
   rw [show (2 : ℕ+) + 2 = 4 by decide] at h
   linear_combination h
 
 theorem Z_one_mul_three (l : List ℚ) :
     Z l [1] * Z l [3] = Z l [1, 3] + Z l [3, 1] + Z l [4] := by
-  simpa only [show (1 : ℕ+) + 3 = 4 by decide] using Z_singleton_mul_singleton l 1 3
+  simpa only [show (1 : ℕ+) + 3 = 4 by decide] using zY l 1 3
 
 theorem Z_one_mul_one_one (l : List ℚ) :
     Z l [1] * Z l [1, 1] = 3 * Z l [1, 1, 1] + Z l [1, 2] + Z l [2, 1] := by
@@ -661,24 +661,24 @@ section PinnedHarmonicSeries
 open PowerSeries
 
 /-- At each positive index, multiply the harmonic prefix sum by a power of its ratio. -/
-def pinnedHarmonic (n : ℕ) (w : List ℕ+) (e : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun k => if k = 0 then 0 else pinWeight n k ^ e * H n k w
+def qA (n : ℕ) (w : List ℕ+) (e : ℕ) : PowerSeries ℚ :=
+  PowerSeries.mk fun k => if k = 0 then 0 else qI n k ^ e * H n k w
 
 theorem coeff_pinnedHarmonic (n : ℕ) (w : List ℕ+) (e k : ℕ) :
-    coeff k (pinnedHarmonic n w e) =
-      if k = 0 then 0 else pinWeight n k ^ e * H n k w :=
+    coeff k (qA n w e) =
+      if k = 0 then 0 else qI n k ^ e * H n k w :=
   coeff_mk _ _
 
-theorem coeff_zero_pinnedHarmonic (n : ℕ) (w : List ℕ+) (e : ℕ) :
-    coeff 0 (pinnedHarmonic n w e) = 0 := by
+theorem qf (n : ℕ) (w : List ℕ+) (e : ℕ) :
+    coeff 0 (qA n w e) = 0 := by
   rw [coeff_pinnedHarmonic, if_pos rfl]
 
 theorem zz00 (n : ℕ) (w : List ℕ+) (e : ℕ) {k : ℕ}
-    (hk : 0 < k) : coeff k (pinnedHarmonic n w e) = pinWeight n k ^ e * H n k w := by
+    (hk : 0 < k) : coeff k (qA n w e) = qI n k ^ e * H n k w := by
   rw [coeff_pinnedHarmonic, if_neg hk.ne']
 
 theorem coeff_pin (n k : ℕ) (F : PowerSeries ℚ) :
-    coeff k (pin n F) = pinWeight n k * coeff k F :=
+    coeff k (pin n F) = qI n k * coeff k F :=
   coeff_mk _ _
 
 theorem pin_add (n : ℕ) (F K : PowerSeries ℚ) :
@@ -698,74 +698,74 @@ theorem pin_smul (n : ℕ) (q : ℚ) (F : PowerSeries ℚ) :
   intro k
   simp only [coeff_pin, coeff_smul, smul_eq_mul, mul_left_comm]
 
-theorem pin_pinnedHarmonic (n : ℕ) (w : List ℕ+) (e : ℕ) :
-    pin n (pinnedHarmonic n w e) = pinnedHarmonic n w (e + 1) := by
+theorem qi (n : ℕ) (w : List ℕ+) (e : ℕ) :
+    pin n (qA n w e) = qA n w (e + 1) := by
   apply PowerSeries.ext
   intro k
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp only [coeff_pin, coeff_zero_pinnedHarmonic, mul_zero]
+  · simp only [coeff_pin, qf, mul_zero]
   · simp only [coeff_pin, zz00 _ _ _ hk, pow_succ', mul_assoc]
 
-theorem pinnedHarmonic_nil_zero (n : ℕ) :
-    pinnedHarmonic n [] 0 = positiveGeometric := by
+theorem qr (n : ℕ) :
+    qA n [] 0 = qH := by
   apply PowerSeries.ext
   intro k
-  simp only [coeff_pinnedHarmonic, positiveGeometric, coeff_mk, H_nil, pow_zero, mul_one]
+  simp only [coeff_pinnedHarmonic, qH, coeff_mk, H_nil, pow_zero, mul_one]
 
 theorem zz04 (n : ℕ) (w : List ℕ+) (a : ℕ+) :
-    pinnedHarmonic n (w ++ [a]) 0 = positiveGeometric * pinnedHarmonic n w (a : ℕ) := by
+    qA n (w ++ [a]) 0 = qH * qA n w (a : ℕ) := by
   apply PowerSeries.ext
   intro k
-  rw [coeff_geometric_mul _ (coeff_zero_pinnedHarmonic n w (a : ℕ))]
+  rw [coeff_geometric_mul _ (qf n w (a : ℕ))]
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp [coeff_zero_pinnedHarmonic]
+  · simp [qf]
   · rw [zz00 _ _ _ hk, pow_zero, one_mul, H_snoc_sum]
     apply Finset.sum_congr rfl
     intro t ht
     have htpos : 0 < t := (Finset.mem_Ico.mp ht).1
-    rw [zz00 _ _ _ htpos, pinWeight]
+    rw [zz00 _ _ _ htpos, qI]
 
 theorem zz06 (n : ℕ) (u v : List ℕ+) (c d : ℕ) :
-    pinnedHarmonic n u (c + 1) * pinnedHarmonic n v (d + 1) =
-      pin n (pinnedHarmonic n u c * pinnedHarmonic n v (d + 1) +
-        pinnedHarmonic n u (c + 1) * pinnedHarmonic n v d) := by
-  rw [add_comm (pinnedHarmonic n u c * pinnedHarmonic n v (d + 1))]
-  simpa only [pin_pinnedHarmonic] using
-    pin_mul n (pinnedHarmonic n u c) (pinnedHarmonic n v d)
-      (coeff_zero_pinnedHarmonic n u c) (coeff_zero_pinnedHarmonic n v d)
+    qA n u (c + 1) * qA n v (d + 1) =
+      pin n (qA n u c * qA n v (d + 1) +
+        qA n u (c + 1) * qA n v d) := by
+  rw [add_comm (qA n u c * qA n v (d + 1))]
+  simpa only [qi] using
+    pin_mul n (qA n u c) (qA n v d)
+      (qf n u c) (qf n v d)
 
-private theorem pinnedHarmonic_replicate_succ_zero (n k : ℕ) :
-    pinnedHarmonic n (List.replicate (k + 1) 1) 0 =
-      positiveGeometric * pinnedHarmonic n (List.replicate k 1) 1 := by
+private theorem qv (n k : ℕ) :
+    qA n (List.replicate (k + 1) 1) 0 =
+      qH * qA n (List.replicate k 1) 1 := by
   rw [List.replicate_add, List.replicate_one]
   exact zz04 n (List.replicate k 1) 1
 
 theorem pinnedHarmonic_log_step (n k : ℕ) :
-    pinnedHarmonic n [] 1 * pinnedHarmonic n (List.replicate k 1) 1 =
-      ((k + 2 : ℕ) : ℚ) • pinnedHarmonic n (List.replicate (k + 1) 1) 1 := by
+    qA n [] 1 * qA n (List.replicate k 1) 1 =
+      ((k + 2 : ℕ) : ℚ) • qA n (List.replicate (k + 1) 1) 1 := by
   induction k with
   | zero =>
-    have hbranch : positiveGeometric * pinnedHarmonic n [] 1 =
-        pinnedHarmonic n (List.replicate 1 1) 0 :=
-      (pinnedHarmonic_replicate_succ_zero n 0).symm
-    change pinnedHarmonic n [] 1 * pinnedHarmonic n [] 1 =
-      (2 : ℚ) • pinnedHarmonic n (List.replicate 1 1) 1
-    rw [zz06 n [] [] 0 0, pinnedHarmonic_nil_zero,
-      mul_comm (pinnedHarmonic n [] 1) positiveGeometric, hbranch,
-      pin_add, pin_pinnedHarmonic, two_smul]
+    have hbranch : qH * qA n [] 1 =
+        qA n (List.replicate 1 1) 0 :=
+      (qv n 0).symm
+    change qA n [] 1 * qA n [] 1 =
+      (2 : ℚ) • qA n (List.replicate 1 1) 1
+    rw [zz06 n [] [] 0 0, qr,
+      mul_comm (qA n [] 1) qH, hbranch,
+      pin_add, qi, two_smul]
   | succ k ih =>
     rw [zz06 n [] (List.replicate (k + 1) 1) 0 0,
-      pinnedHarmonic_nil_zero, ← pinnedHarmonic_replicate_succ_zero n (k + 1),
-      pinnedHarmonic_replicate_succ_zero n k]
-    rw [← mul_assoc, mul_comm (pinnedHarmonic n [] 1) positiveGeometric, mul_assoc, ih,
-      mul_smul_comm, ← pinnedHarmonic_replicate_succ_zero n (k + 1),
-      pin_add, pin_smul, pin_pinnedHarmonic]
+      qr, ← qv n (k + 1),
+      qv n k]
+    rw [← mul_assoc, mul_comm (qA n [] 1) qH, mul_assoc, ih,
+      mul_smul_comm, ← qv n (k + 1),
+      pin_add, pin_smul, qi]
     rw [show ((k + 1 + 2 : ℕ) : ℚ) = 1 + ((k + 2 : ℕ) : ℚ) by push_cast; ring,
       add_smul, one_smul]
 
 theorem pinnedHarmonic_pow_factorial (n k : ℕ) :
-    pinnedHarmonic n [] 1 ^ (k + 1) =
-      ((k + 1).factorial : ℚ) • pinnedHarmonic n (List.replicate k 1) 1 := by
+    qA n [] 1 ^ (k + 1) =
+      ((k + 1).factorial : ℚ) • qA n (List.replicate k 1) 1 := by
   induction k with
   | zero => simp
   | succ k ih =>
@@ -774,43 +774,43 @@ theorem pinnedHarmonic_pow_factorial (n k : ℕ) :
     rw [mul_comm (((k + 1).factorial : ℕ) : ℚ)]
 
 /-- The formal series with coefficient `1 / s` at every positive index `s`. -/
-def reciprocalLog : PowerSeries ℚ := pinnedHarmonic 1 [] 1
+def qU : PowerSeries ℚ := qA 1 [] 1
 
-theorem coeff_zero_reciprocalLog : coeff 0 reciprocalLog = 0 :=
-  coeff_zero_pinnedHarmonic 1 [] 1
+theorem coeff_zero_reciprocalLog : coeff 0 qU = 0 :=
+  qf 1 [] 1
 
 theorem coeff_reciprocalLog {s : ℕ} (hs : 0 < s) :
-    coeff s reciprocalLog = 1 / (s : ℚ) := by
-  rw [reciprocalLog, zz00 _ _ _ hs, pow_one, H_nil, mul_one, pinWeight]
+    coeff s qU = 1 / (s : ℚ) := by
+  rw [qU, zz00 _ _ _ hs, pow_one, H_nil, mul_one, qI]
   rfl
 
 theorem coeff_reciprocalLog_cube {s : ℕ} (hs : 0 < s) :
-    coeff s (reciprocalLog ^ 3) = (6 / (s : ℚ)) * H 1 s [1, 1] := by
-  rw [reciprocalLog, pinnedHarmonic_pow_factorial 1 2, coeff_smul,
+    coeff s (qU ^ 3) = (6 / (s : ℚ)) * H 1 s [1, 1] := by
+  rw [qU, pinnedHarmonic_pow_factorial 1 2, coeff_smul,
     zz00 _ _ _ hs]
-  norm_num [pinWeight, List.replicate_succ, smul_eq_mul]
+  norm_num [qI, List.replicate_succ, smul_eq_mul]
   ring
 
 theorem coeff_reciprocalLog_fourth {s : ℕ} (hs : 0 < s) :
-    coeff s (reciprocalLog ^ 4) = (24 / (s : ℚ)) * H 1 s [1, 1, 1] := by
-  rw [reciprocalLog, pinnedHarmonic_pow_factorial 1 3, coeff_smul,
+    coeff s (qU ^ 4) = (24 / (s : ℚ)) * H 1 s [1, 1, 1] := by
+  rw [qU, pinnedHarmonic_pow_factorial 1 3, coeff_smul,
     zz00 _ _ _ hs]
-  norm_num [pinWeight, List.replicate_succ, smul_eq_mul]
+  norm_num [qI, List.replicate_succ, smul_eq_mul]
   ring
 
 end PinnedHarmonicSeries
 
 abbrev Vertex (s : List ℕ+) := Fin (s.length + 1)
-abbrev WordMatrix (s : List ℕ+) := Matrix (Vertex s) (Vertex s) ℚ
+abbrev qV (s : List ℕ+) := Matrix (Vertex s) (Vertex s) ℚ
 
 def next {s : List ℕ+} (i : Vertex s) (hi : i.val < s.length) : Vertex s :=
   ⟨i.val + 1, by omega⟩
 
-def step (s : List ℕ+) (x : ℚ) : WordMatrix s :=
+def step (s : List ℕ+) (x : ℚ) : qV s :=
   fun i j => if h : i.val + 1 = j.val then
     x ^ (s[i.val]'(by have := j.isLt; omega) : ℕ) else 0
 
-theorem step_mul_apply (s : List ℕ+) (x : ℚ) (B : WordMatrix s)
+theorem step_mul_apply (s : List ℕ+) (x : ℚ) (B : qV s)
     (i j : Vertex s) (hi : i.val < s.length) :
     (step s x * B) i j = x ^ (s[i.val] : ℕ) * B (next i hi) j := by
   rw [Matrix.mul_apply, Finset.sum_eq_single (next i hi)]
@@ -820,7 +820,7 @@ theorem step_mul_apply (s : List ℕ+) (x : ℚ) (B : WordMatrix s)
     simp [step, h]
   · simp
 
-theorem step_mul_last (s : List ℕ+) (x : ℚ) (B : WordMatrix s)
+theorem step_mul_last (s : List ℕ+) (x : ℚ) (B : qV s)
     (i j : Vertex s) (hi : i.val = s.length) : (step s x * B) i j = 0 := by
   rw [Matrix.mul_apply]
   apply Finset.sum_eq_zero
@@ -828,16 +828,16 @@ theorem step_mul_last (s : List ℕ+) (x : ℚ) (B : WordMatrix s)
   have h : i.val + 1 ≠ k.val := by have := k.isLt; omega
   simp [step, h]
 
-def phi (s : List ℕ+) (l : List ℚ) : WordMatrix s :=
+def phi (s : List ℕ+) (l : List ℚ) : qV s :=
   (l.map fun x => 1 + step s x).prod
 
-theorem phi_apply (s : List ℕ+) (l : List ℚ) (i j : Vertex s) :
+theorem zj (s : List ℕ+) (l : List ℚ) (i j : Vertex s) :
     phi s l i j = if i.val ≤ j.val then Z l (segment s i.val j.val) else 0 := by
   induction l generalizing i j with
   | nil =>
     by_cases h : i = j
     · subst j
-      simp [phi, segment_self, Z]
+      simp [phi, zu, Z]
     · have hv : i.val ≠ j.val := fun h' => h (Fin.ext h')
       by_cases hij : i.val ≤ j.val
       · have hi : i.val < s.length := by have := j.isLt; omega
@@ -862,13 +862,13 @@ theorem phi_apply (s : List ℕ+) (l : List ℚ) (i j : Vertex s) :
       rw [hz, add_zero, ih i j]
       by_cases he : i.val ≤ j.val
       · have heq : i.val = j.val := by omega
-        simp [heq, segment_self, Z]
+        simp [heq, zu, Z]
       · simp [he]
 
 def prev {s : List ℕ+} (j : Vertex s) : Vertex s :=
   ⟨j.val - 1, (Nat.sub_le _ _).trans_lt j.isLt⟩
 
-theorem mul_step_apply (s : List ℕ+) (y : ℚ) (G : WordMatrix s)
+theorem mul_step_apply (s : List ℕ+) (y : ℚ) (G : qV s)
     (i j : Vertex s) (hj : 0 < j.val) :
     (G * step s y) i j =
       G i (prev j) * y ^ (s[j.val - 1]'(by have := j.isLt; omega) : ℕ) := by
@@ -888,7 +888,7 @@ theorem mul_step_apply (s : List ℕ+) (y : ℚ) (G : WordMatrix s)
     simp [step, h]
   · simp
 
-theorem commutator_apply (s : List ℕ+) (y : ℚ) (G : WordMatrix s)
+theorem commutator_apply (s : List ℕ+) (y : ℚ) (G : qV s)
     (g : List ℕ+ → ℚ)
     (hG : ∀ i j : Vertex s, i.val ≤ j.val → G i j = g (segment s i.val j.val))
     (i j : Vertex s) (hij : i.val < j.val) :
@@ -947,7 +947,7 @@ def Gamma (w : List ℕ+) : ℤ :=
   | _ => 0
 
 /-- A finite list of integer coefficients and their words. -/
-abbrev SignedWitness := List (ℤ × List ℕ+)
+abbrev qk := List (ℤ × List ℕ+)
 
 /-! ### Bridge to the registered sequence -/
 
@@ -965,19 +965,19 @@ theorem coeff_legendre_monomial (n s : ℕ) :
   exact coeff_shifted_inverse n s
 
 /-- The natural coefficient of degree `k` in the finite Apéry polynomial. -/
-def aperyCoeff (n k : ℕ) : ℕ := n.choose k * (n + k).choose k
+def qN (n k : ℕ) : ℕ := n.choose k * (n + k).choose k
 
 theorem registered_u_eq_triple_sum (n : ℕ) :
     OMA.S_oeis_a364118.u n =
       ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1), ∑ k ∈ range (n + 1),
-        ((aperyCoeff n i * aperyCoeff n j * aperyCoeff n k * n.choose (i + j + k) : ℕ) : ℚ) := by
+        ((qN n i * qN n j * qN n k * n.choose (i + j + k) : ℕ) : ℚ) := by
   let Y : PowerSeries ℚ := X * (1 - X)⁻¹
-  let term (i : ℕ) : PowerSeries ℚ := (aperyCoeff n i : PowerSeries ℚ) * Y ^ i
+  let term (i : ℕ) : PowerSeries ℚ := (qN n i : PowerSeries ℚ) * Y ^ i
   change coeff n ((1 - X : PowerSeries ℚ)⁻¹ * (∑ i ∈ range (n + 1), term i) ^ 3) = _
   simp only [pow_succ, pow_zero, one_mul, sum_mul, mul_sum, map_sum]
   refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => sum_congr rfl fun k _ => ?_
   calc
-    _ = coeff n ((↑(aperyCoeff n i * aperyCoeff n j * aperyCoeff n k) : PowerSeries ℚ) *
+    _ = coeff n ((↑(qN n i * qN n j * qN n k) : PowerSeries ℚ) *
         ((1 - X : PowerSeries ℚ)⁻¹ * Y ^ (i + j + k))) := by
       congr 1
       simp only [term, Nat.cast_mul, pow_add]
@@ -989,28 +989,28 @@ theorem registered_u_eq_triple_sum (n : ℕ) :
 /-- The finite binomial sum for the registered sequence, computed in natural numbers. -/
 def uNat (n : ℕ) : ℕ :=
   ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1), ∑ k ∈ range (n + 1),
-    aperyCoeff n i * aperyCoeff n j * aperyCoeff n k * n.choose (i + j + k)
+    qN n i * qN n j * qN n k * n.choose (i + j + k)
 
-theorem registered_u_eq_natCast (n : ℕ) :
+theorem qq (n : ℕ) :
     OMA.S_oeis_a364118.u n = (uNat n : ℚ) := by
   simpa only [uNat, Nat.cast_sum] using registered_u_eq_triple_sum n
 
-theorem registered_a_eq_intCast (n : ℕ) :
+theorem zi (n : ℕ) :
     OMA.S_oeis_a364118.a n = ((3 * (uNat n : ℤ) - 11 * (uNat (n - 1) : ℤ) : ℤ) : ℚ) := by
-  simp only [OMA.S_oeis_a364118.a, registered_u_eq_natCast, Int.cast_sub, Int.cast_mul,
+  simp only [OMA.S_oeis_a364118.a, qq, Int.cast_sub, Int.cast_mul,
     Int.cast_ofNat, Int.cast_natCast]
 
 theorem registered_u_div_zero {p : ℕ} [Fact p.Prime] (n : ℕ) :
     Div p 0 (OMA.S_oeis_a364118.u n) := by
-  rw [registered_u_eq_natCast]
+  rw [qq]
   exact Div.of_nat (uNat n)
 
 /-- The finite Apéry series in the original monomial variable. -/
 noncomputable def aperySeries (n : ℕ) : PowerSeries ℚ :=
-  ∑ k ∈ range (n + 1), C (aperyCoeff n k : ℚ) * X ^ k
+  ∑ k ∈ range (n + 1), C (qN n k : ℚ) * X ^ k
 
 theorem coeff_aperySeries (n k : ℕ) :
-    coeff k (aperySeries n) = (aperyCoeff n k : ℚ) := by
+    coeff k (aperySeries n) = (qN n k : ℚ) := by
   simp only [aperySeries, map_sum, coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero]
   rw [sum_eq_single k]
   · simp
@@ -1020,10 +1020,10 @@ theorem coeff_aperySeries (n k : ℕ) :
     have hnk : n < k := by
       simp only [mem_range] at hk
       omega
-    simp [aperyCoeff, Nat.choose_eq_zero_of_lt hnk]
+    simp [qN, Nat.choose_eq_zero_of_lt hnk]
 
 theorem coeff_zero_aperySeries (n : ℕ) : coeff 0 (aperySeries n) = 1 := by
-  simp [coeff_aperySeries, aperyCoeff]
+  simp [coeff_aperySeries, qN]
 
 private theorem choose_sum_coeff_monomial (n d : ℕ) (a : ℚ) :
     (∑ s ∈ range (n + 1), (n.choose s : ℚ) * coeff s (C a * X ^ d)) =
@@ -1052,9 +1052,9 @@ theorem registered_u_eq_coeff_sum (n : ℕ) :
   conv_lhs => rw [sum_comm]
   refine sum_congr rfl fun k _ => ?_
   have hmonomial :
-      (C (aperyCoeff n k : ℚ) * X ^ k) * (C (aperyCoeff n j : ℚ) * X ^ j) *
-        (C (aperyCoeff n i : ℚ) * X ^ i) =
-      C ((aperyCoeff n i * aperyCoeff n j * aperyCoeff n k : ℕ) : ℚ) *
+      (C (qN n k : ℚ) * X ^ k) * (C (qN n j : ℚ) * X ^ j) *
+        (C (qN n i : ℚ) * X ^ i) =
+      C ((qN n i * qN n j * qN n k : ℕ) : ℚ) *
         X ^ (i + j + k) := by
     simp only [Nat.cast_mul, map_mul, pow_add]
     ac_rfl
@@ -1070,7 +1070,7 @@ section ReciprocalSums
 open Finset
 
 /-- Reciprocal powers over the indices below `k` prime to `p`. -/
-def reciprocalSum (p j k : ℕ) : ℚ :=
+def qB (p j k : ℕ) : ℚ :=
   ∑ i ∈ (range k).filter (fun i => ¬ p ∣ i), ((i : ℚ)⁻¹) ^ j
 
 variable {p e : ℕ} [Fact p.Prime]
@@ -1096,7 +1096,7 @@ private theorem reciprocalSum_of_multiplier (j : ℕ) (c : ℤ) (f : ℕ → ℕ
       (↑((range (p ^ e)).filter (fun i => ¬ p ∣ i)) : Set ℕ)
       (↑((range (p ^ e)).filter (fun i => ¬ p ∣ i)) : Set ℕ))
     (hcongr : ∀ i < p ^ e, (p : ℤ) ^ e ∣ c * (i : ℤ) - (f i : ℤ)) :
-    Div p e (reciprocalSum p j (p ^ e)) := by
+    Div p e (qB p j (p ^ e)) := by
   let s := (range (p ^ e)).filter (fun i => ¬ p ∣ i)
   let F : ℕ → ℚ := fun i => ((i : ℚ)⁻¹) ^ j
   have hsum : ∑ i ∈ s, F (f i) = ∑ i ∈ s, F i :=
@@ -1132,7 +1132,7 @@ private theorem reciprocalSum_of_multiplier (j : ℕ) (c : ℤ) (f : ℕ → ℕ
   have h := (Div.div_int_iff (c ^ j - 1) hcj).2 hd'
   rwa [mul_div_cancel_right₀ _ hcj0] at h
 
-private theorem range_units_reflection_bijOn {p k : ℕ} (hpk : p ∣ k) :
+private theorem zo {p k : ℕ} (hpk : p ∣ k) :
     Set.BijOn (fun i => k - i)
       (↑((range k).filter (fun i => ¬ p ∣ i)) : Set ℕ)
       (↑((range k).filter (fun i => ¬ p ∣ i)) : Set ℕ) := by
@@ -1161,14 +1161,14 @@ theorem sum_filter_range_reflection {M : Type*} [AddCommMonoid M] {p k : ℕ}
     (hpk : p ∣ k) (f : ℕ → M) :
     (∑ i ∈ (range k).filter (fun i => ¬ p ∣ i), f (k - i)) =
       ∑ i ∈ (range k).filter (fun i => ¬ p ∣ i), f i := by
-  have h := range_units_reflection_bijOn hpk
+  have h := zo hpk
   exact sum_nbij (fun i => k - i) h.mapsTo h.injOn h.surjOn (fun _ _ => rfl)
 
 private theorem reciprocalSum_reflection (hp : 7 ≤ p) (he : 0 < e) (j : ℕ)
-    (hj : (-1 : ℤ) ^ j = -1) : Div p e (reciprocalSum p j (p ^ e)) := by
+    (hj : (-1 : ℤ) ^ j = -1) : Div p e (qB p j (p ^ e)) := by
   let q := p ^ e
   refine reciprocalSum_of_multiplier j (-1) (fun i => q - i) ?_ ?_
-    (range_units_reflection_bijOn (dvd_pow_self p he.ne')) ?_
+    (zo (dvd_pow_self p he.ne')) ?_
   · rw [dvd_neg]
     exact_mod_cast (show ¬ p ∣ (1 : ℕ) from fun h => (Fact.out : p.Prime).ne_one (Nat.dvd_one.mp h))
   · rw [hj, show (-1 : ℤ) - 1 = -2 by decide, dvd_neg]
@@ -1178,7 +1178,7 @@ private theorem reciprocalSum_reflection (hp : 7 ≤ p) (he : 0 < e) (j : ℕ)
     simp [q]
 
 private theorem reciprocalSum_doubling (hp : 7 ≤ p) (he : 0 < e) (j : ℕ)
-    (hj : ¬ (p : ℤ) ∣ (2 : ℤ) ^ j - 1) : Div p e (reciprocalSum p j (p ^ e)) := by
+    (hj : ¬ (p : ℤ) ∣ (2 : ℤ) ^ j - 1) : Div p e (qB p j (p ^ e)) := by
   let q := p ^ e
   let s := (range q).filter (fun i => ¬ p ∣ i)
   let f := fun i => (2 * i) % q
@@ -1217,7 +1217,7 @@ private theorem reciprocalSum_doubling (hp : 7 ≤ p) (he : 0 < e) (j : ℕ)
   simpa [q, Int.natCast_mul] using (hmod i).dvd
 
 theorem zz02 (hp : 7 ≤ p) (he : 0 < e) {j : ℕ}
-    (hj₁ : 1 ≤ j) (hj₅ : j ≤ 5) : Div p e (reciprocalSum p j (p ^ e)) := by
+    (hj₁ : 1 ≤ j) (hj₅ : j ≤ 5) : Div p e (qB p j (p ^ e)) := by
   have hp3 : ¬ p ∣ 3 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
   have hp5 : ¬ p ∣ 5 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
   have hp15 : ¬ p ∣ 15 := (Fact.out : p.Prime).not_dvd_mul hp3 hp5
@@ -1256,8 +1256,8 @@ theorem sum_filter_range_mul {M : Type*} [AddCommMonoid M] {p q : ℕ}
 theorem reciprocalSum_shifted_block_sub_div (he : 0 < e) (i j : ℕ) :
     Div p e
       ((∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a),
-        (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ j) - reciprocalSum p j (p ^ e)) := by
-  rw [reciprocalSum, ← sum_sub_distrib]
+        (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ j) - qB p j (p ^ e)) := by
+  rw [qB, ← sum_sub_distrib]
   apply Div.sum
   intro a ha
   have hau := (mem_filter.mp ha).2
@@ -1275,8 +1275,8 @@ theorem reciprocalSum_shifted_block_sub_div (he : 0 < e) (i j : ℕ) :
       (Div.inv_int_sub_inv_int hsInt haInt hdiffInt) j
 
 theorem reciprocalSum_prime_pow_mul_div (hp : 7 ≤ p) (he : 0 < e) {j : ℕ}
-    (hj₁ : 1 ≤ j) (hj₅ : j ≤ 5) (m : ℕ) : Div p e (reciprocalSum p j (p ^ e * m)) := by
-  unfold reciprocalSum
+    (hj₁ : 1 ≤ j) (hj₅ : j ≤ 5) (m : ℕ) : Div p e (qB p j (p ^ e * m)) := by
+  unfold qB
   rw [sum_filter_range_mul (dvd_pow_self p he.ne')]
   apply Div.sum
   intro i _
@@ -1284,18 +1284,18 @@ theorem reciprocalSum_prime_pow_mul_div (hp : 7 ≤ p) (he : 0 < e) {j : ℕ}
   have hq := zz02 (p := p) hp he hj₁ hj₅
   simpa only [sub_add_cancel] using hd.add hq
 
-theorem reciprocalSum_div_of_eq_prime_pow_mul (hp : 7 ≤ p) (he : 0 < e) {j k m : ℕ}
-    (hj₁ : 1 ≤ j) (hj₅ : j ≤ 5) (hk : k = p ^ e * m) : Div p e (reciprocalSum p j k) := by
+theorem ql (hp : 7 ≤ p) (he : 0 < e) {j k m : ℕ}
+    (hj₁ : 1 ≤ j) (hj₅ : j ≤ 5) (hk : k = p ^ e * m) : Div p e (qB p j k) := by
   rw [hk]
   exact reciprocalSum_prime_pow_mul_div hp he hj₁ hj₅ m
 
 /-! ### Enhanced reciprocal reflection -/
 
-private theorem endpoint_div {k m : ℕ} (hk : k = p ^ e * m) : Div p e (k : ℚ) := by
+private theorem zv {k m : ℕ} (hk : k = p ^ e * m) : Div p e (k : ℚ) := by
   rw [hk, Nat.cast_mul, Nat.cast_pow]
   simpa only [add_zero] using (Div.prime_pow (p := p) e).mul (Div.of_nat (p := p) m)
 
-private theorem div_of_two_mul (hp : 7 ≤ p) {x : ℚ} (hx : Div p e (2 * x)) :
+private theorem qt (hp : 7 ≤ p) {x : ℚ} (hx : Div p e (2 * x)) :
     Div p e x := by
   have hp2 : ¬ p ∣ 2 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
   have hp2Int : ¬ (p : ℤ) ∣ (2 : ℤ) := by exact_mod_cast hp2
@@ -1308,7 +1308,7 @@ private theorem reflection_units {k i : ℕ} (hpk : p ∣ k)
     Div p 0 (i : ℚ)⁻¹ ∧ Div p 0 ((k - i : ℕ) : ℚ)⁻¹ ∧
       (i : ℚ) ≠ 0 ∧ ((k - i : ℕ) : ℚ) ≠ 0 := by
   have hiu := (mem_filter.mp hi).2
-  have hru := (mem_filter.mp ((range_units_reflection_bijOn hpk).mapsTo hi)).2
+  have hru := (mem_filter.mp ((zo hpk).mapsTo hi)).2
   refine ⟨?_, ?_, ?_, ?_⟩
   · simpa only [pow_one] using zz08 1 hiu
   · simpa only [pow_one] using zz08 1 hru
@@ -1328,10 +1328,10 @@ private theorem reflection_reciprocal_remainder {x y : ℚ} (hx : x ≠ 0) (hxy 
   ring
 
 theorem zz05 (hp : 7 ≤ p) (he : 0 < e) {k m : ℕ}
-    (hk : k = p ^ e * m) : Div p (2 * e) (reciprocalSum p 3 k) := by
+    (hk : k = p ^ e * m) : Div p (2 * e) (qB p 3 k) := by
   have hpk : p ∣ k := hk ▸ dvd_mul_of_dvd_left (dvd_pow_self p he.ne') m
-  have hkDiv : Div p e (k : ℚ) := endpoint_div hk
-  have hsum : Div p (2 * e) (2 * reciprocalSum p 3 k + 3 * (k : ℚ) * reciprocalSum p 4 k) := by
+  have hkDiv : Div p e (k : ℚ) := zv hk
+  have hsum : Div p (2 * e) (2 * qB p 3 k + 3 * (k : ℚ) * qB p 4 k) := by
     have h : Div p (2 * e) (∑ i ∈ (range k).filter (fun i => ¬ p ∣ i),
         (((k - i : ℕ) : ℚ)⁻¹ ^ 3 + (i : ℚ)⁻¹ ^ 3 + 3 * (k : ℚ) * (i : ℚ)⁻¹ ^ 4)) := by
       apply Div.sum
@@ -1352,18 +1352,18 @@ theorem zz05 (hp : 7 ≤ p) (he : 0 < e) {k m : ℕ}
       simpa only [zero_mul, add_zero, Nat.mul_comm e 2] using (hkDiv.pow 2).mul hunit
     simp only [sum_add_distrib, ← mul_sum] at h
     rw [sum_filter_range_reflection hpk (fun i => (i : ℚ)⁻¹ ^ 3)] at h
-    simpa only [reciprocalSum, two_mul] using h
-  have hfour := reciprocalSum_div_of_eq_prime_pow_mul hp he (j := 4) (by decide) (by decide) hk
-  have hterm : Div p (2 * e) (3 * (k : ℚ) * reciprocalSum p 4 k) := by
+    simpa only [qB, two_mul] using h
+  have hfour := ql hp he (j := 4) (by decide) (by decide) hk
+  have hterm : Div p (2 * e) (3 * (k : ℚ) * qB p 4 k) := by
     simpa only [Nat.cast_ofNat, zero_add, two_mul] using
       ((Div.of_nat (p := p) 3).mul hkDiv).mul hfour
-  exact div_of_two_mul hp (by simpa only [add_sub_assoc, sub_self, add_zero] using hsum.sub hterm)
+  exact qt hp (by simpa only [add_sub_assoc, sub_self, add_zero] using hsum.sub hterm)
 
-theorem reciprocalSum_principal_reflection_div (hp : 7 ≤ p) (he : 0 < e) {k m : ℕ}
+theorem zB (hp : 7 ≤ p) (he : 0 < e) {k m : ℕ}
     (hk : k = p ^ e * m) :
-    Div p (4 * e) (2 * reciprocalSum p 1 k + (k : ℚ) * reciprocalSum p 2 k) := by
+    Div p (4 * e) (2 * qB p 1 k + (k : ℚ) * qB p 2 k) := by
   have hpk : p ∣ k := hk ▸ dvd_mul_of_dvd_left (dvd_pow_self p he.ne') m
-  have hkDiv : Div p e (k : ℚ) := endpoint_div hk
+  have hkDiv : Div p e (k : ℚ) := zv hk
   have h : Div p (4 * e) (∑ i ∈ (range k).filter (fun i => ¬ p ∣ i),
       (((k - i : ℕ) : ℚ)⁻¹ + (i : ℚ)⁻¹ + (k : ℚ) * (i : ℚ)⁻¹ ^ 2 +
         (k : ℚ) ^ 2 * (i : ℚ)⁻¹ ^ 3 + (k : ℚ) ^ 3 * (i : ℚ)⁻¹ ^ 4)) := by
@@ -1377,24 +1377,24 @@ theorem reciprocalSum_principal_reflection_div (hp : 7 ≤ p) (he : 0 < e) {k m 
       (hkDiv.pow 4).mul ((hui.pow 4).mul hur)
   simp only [sum_add_distrib, ← mul_sum] at h
   rw [sum_filter_range_reflection hpk (fun i => (i : ℚ)⁻¹)] at h
-  have hsum : Div p (4 * e) (2 * reciprocalSum p 1 k + (k : ℚ) * reciprocalSum p 2 k +
-      (k : ℚ) ^ 2 * reciprocalSum p 3 k + (k : ℚ) ^ 3 * reciprocalSum p 4 k) := by
-    simpa only [reciprocalSum, pow_one, two_mul] using h
+  have hsum : Div p (4 * e) (2 * qB p 1 k + (k : ℚ) * qB p 2 k +
+      (k : ℚ) ^ 2 * qB p 3 k + (k : ℚ) ^ 3 * qB p 4 k) := by
+    simpa only [qB, pow_one, two_mul] using h
   have hthree := (hkDiv.pow 2).mul (zz05 hp he hk)
   have hfour := (hkDiv.pow 3).mul
-    (reciprocalSum_div_of_eq_prime_pow_mul hp he (j := 4) (by decide) (by decide) hk)
+    (ql hp he (j := 4) (by decide) (by decide) hk)
   rw [show e * 2 + 2 * e = 4 * e by omega] at hthree
   rw [show e * 3 + e = 4 * e by omega] at hfour
   simpa only [add_sub_assoc, sub_self, add_zero] using (hsum.sub hfour).sub hthree
 
-theorem reciprocalSum_one_reflection_div (hp : 7 ≤ p) (he : 0 < e) {k m : ℕ}
-    (hk : k = p ^ e * m) : Div p (2 * e) (reciprocalSum p 1 k) := by
-  have htwo : Div p (2 * e) ((k : ℚ) * reciprocalSum p 2 k) := by
-    simpa only [two_mul] using (endpoint_div (p := p) hk).mul
-      (reciprocalSum_div_of_eq_prime_pow_mul hp he (j := 2) (by decide) (by decide) hk)
-  have h := (reciprocalSum_principal_reflection_div hp he hk).mono
+theorem qy (hp : 7 ≤ p) (he : 0 < e) {k m : ℕ}
+    (hk : k = p ^ e * m) : Div p (2 * e) (qB p 1 k) := by
+  have htwo : Div p (2 * e) ((k : ℚ) * qB p 2 k) := by
+    simpa only [two_mul] using (zv (p := p) hk).mul
+      (ql hp he (j := 2) (by decide) (by decide) hk)
+  have h := (zB hp he hk).mono
     (show 2 * e ≤ 4 * e by omega)
-  apply div_of_two_mul hp
+  apply qt hp
   simpa only [add_sub_assoc, sub_self, add_zero] using h.sub htwo
 
 /-! ### Reciprocal-square expansion on a shifted block -/
@@ -1419,25 +1419,25 @@ private theorem reciprocal_square_remainder_div {a t : ℕ} (ha : ¬ p ∣ a)
   have hunit := (hcoeff.mul (zz08 5 ha)).mul (zz08 2 hat)
   simpa only [zero_add, add_zero, Nat.mul_comm e 4] using (ht.pow 4).mul hunit
 
-theorem reciprocalSum_square_shifted_block_expansion (he : 0 < e) (i : ℕ) :
+theorem zL (he : 0 < e) (i : ℕ) :
     Div p (4 * e)
       ((∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a),
         (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ 2) -
-        (reciprocalSum p 2 (p ^ e)
-          - 2 * ((i * p ^ e : ℕ) : ℚ) * reciprocalSum p 3 (p ^ e)
-          + 3 * ((i * p ^ e : ℕ) : ℚ) ^ 2 * reciprocalSum p 4 (p ^ e)
-          - 4 * ((i * p ^ e : ℕ) : ℚ) ^ 3 * reciprocalSum p 5 (p ^ e))) := by
+        (qB p 2 (p ^ e)
+          - 2 * ((i * p ^ e : ℕ) : ℚ) * qB p 3 (p ^ e)
+          + 3 * ((i * p ^ e : ℕ) : ℚ) ^ 2 * qB p 4 (p ^ e)
+          - 4 * ((i * p ^ e : ℕ) : ℚ) ^ 3 * qB p 5 (p ^ e))) := by
   let t := i * p ^ e
-  have ht : Div p e (t : ℚ) := endpoint_div (Nat.mul_comm i (p ^ e))
+  have ht : Div p e (t : ℚ) := zv (Nat.mul_comm i (p ^ e))
   have hpt : p ∣ t := dvd_mul_of_dvd_right (dvd_pow_self p he.ne') i
   have hpoly :
       (∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a),
         ((a : ℚ)⁻¹ ^ 2 - 2 * (t : ℚ) * (a : ℚ)⁻¹ ^ 3 +
           3 * (t : ℚ) ^ 2 * (a : ℚ)⁻¹ ^ 4 - 4 * (t : ℚ) ^ 3 * (a : ℚ)⁻¹ ^ 5)) =
-        reciprocalSum p 2 (p ^ e) - 2 * (t : ℚ) * reciprocalSum p 3 (p ^ e) +
-          3 * (t : ℚ) ^ 2 * reciprocalSum p 4 (p ^ e) -
-          4 * (t : ℚ) ^ 3 * reciprocalSum p 5 (p ^ e) := by
-    simp only [reciprocalSum, sum_sub_distrib, sum_add_distrib, ← mul_sum]
+        qB p 2 (p ^ e) - 2 * (t : ℚ) * qB p 3 (p ^ e) +
+          3 * (t : ℚ) ^ 2 * qB p 4 (p ^ e) -
+          4 * (t : ℚ) ^ 3 * qB p 5 (p ^ e) := by
+    simp only [qB, sum_sub_distrib, sum_add_distrib, ← mul_sum]
   change Div p (4 * e)
     ((∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a), (((t + a : ℕ) : ℚ)⁻¹) ^ 2) - _)
   rw [← hpoly, ← sum_sub_distrib]
@@ -1456,23 +1456,23 @@ theorem reciprocalSum_square_shifted_block_expansion (he : 0 < e) (i : ℕ) :
 theorem reciprocalSum_square_shifted_block_sub_div (hp : 7 ≤ p) (he : 0 < e) (i : ℕ) :
     Div p (3 * e)
       ((∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a),
-        (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ 2) - reciprocalSum p 2 (p ^ e)) := by
+        (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ 2) - qB p 2 (p ^ e)) := by
   let t := i * p ^ e
-  have ht : Div p e (t : ℚ) := endpoint_div (Nat.mul_comm i (p ^ e))
+  have ht : Div p e (t : ℚ) := zv (Nat.mul_comm i (p ^ e))
   have h3 := zz05 hp he (k := p ^ e) (m := 1) (by simp)
   have h4 := zz02 hp he (j := 4) (by decide) (by decide)
   have h5 := zz02 hp he (j := 5) (by decide) (by decide)
-  have hlinear : Div p (3 * e) (2 * (t : ℚ) * reciprocalSum p 3 (p ^ e)) := by
+  have hlinear : Div p (3 * e) (2 * (t : ℚ) * qB p 3 (p ^ e)) := by
     have h := ((Div.of_nat (p := p) 2).mul ht).mul h3
     simpa only [Nat.cast_ofNat, zero_add, show e + 2 * e = 3 * e by omega] using h
-  have hquad : Div p (3 * e) (3 * (t : ℚ) ^ 2 * reciprocalSum p 4 (p ^ e)) := by
+  have hquad : Div p (3 * e) (3 * (t : ℚ) ^ 2 * qB p 4 (p ^ e)) := by
     have h := ((Div.of_nat (p := p) 3).mul (ht.pow 2)).mul h4
     simpa only [Nat.cast_ofNat, zero_add, show e * 2 + e = 3 * e by omega] using h
-  have hcubic : Div p (4 * e) (4 * (t : ℚ) ^ 3 * reciprocalSum p 5 (p ^ e)) := by
+  have hcubic : Div p (4 * e) (4 * (t : ℚ) ^ 3 * qB p 5 (p ^ e)) := by
     have h := ((Div.of_nat (p := p) 4).mul (ht.pow 3)).mul h5
     simpa only [Nat.cast_ofNat, zero_add, show e * 3 + e = 4 * e by omega] using h
   have hle : 3 * e ≤ 4 * e := by omega
-  have h := ((reciprocalSum_square_shifted_block_expansion (p := p) he i).mono hle).sub hlinear
+  have h := ((zL (p := p) he i).mono hle).sub hlinear
   have hd := (h.add hquad).sub (hcubic.mono hle)
   convert hd using 1
   ring
@@ -1507,9 +1507,9 @@ private theorem div_one_natCast_of_dvd {n : ℕ} (hn : p ∣ n) : Div p 1 (n : �
   simpa only [Int.cast_natCast] using (Div.int_iff (e := 1) (n : ℤ)).2 (by simpa only [pow_one] using h)
 
 theorem reciprocalSum_square_prime_pow_lift (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f) :
-    Div p (f + 3) (reciprocalSum p 2 (p ^ (f + 1)) - (p : ℚ) * reciprocalSum p 2 (p ^ f)) := by
+    Div p (f + 3) (qB p 2 (p ^ (f + 1)) - (p : ℚ) * qB p 2 (p ^ f)) := by
   let q := p ^ f
-  let S := fun j => reciprocalSum p j q
+  let S := fun j => qB p j q
   let c₁ := 2 * (q : ℚ) * S 3
   let c₂ := 3 * (q : ℚ) ^ 2 * S 4
   let c₃ := 4 * (q : ℚ) ^ 3 * S 5
@@ -1537,17 +1537,17 @@ theorem reciprocalSum_square_prime_pow_lift (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f
     intro i _
     simpa only [zero_mul] using (Div.of_nat (p := p) i).pow 3
   have hblocks :
-      reciprocalSum p 2 (p ^ (f + 1)) =
+      qB p 2 (p ^ (f + 1)) =
         ∑ i ∈ range p, ∑ a ∈ (range q).filter (fun a => ¬ p ∣ a),
           (((i * q + a : ℕ) : ℚ)⁻¹) ^ 2 := by
-    rw [reciprocalSum, pow_succ, sum_filter_range_mul (dvd_pow_self p hf.ne')]
+    rw [qB, pow_succ, sum_filter_range_mul (dvd_pow_self p hf.ne')]
   have hr : Div p (4 * f)
       (∑ i ∈ range p,
         ((∑ a ∈ (range q).filter (fun a => ¬ p ∣ a), (((i * q + a : ℕ) : ℚ)⁻¹) ^ 2) -
           (S 2 - (i : ℚ) * c₁ + (i : ℚ) ^ 2 * c₂ - (i : ℚ) ^ 3 * c₃))) := by
     apply Div.sum
     intro i _
-    have h := reciprocalSum_square_shifted_block_expansion (p := p) hf i
+    have h := zL (p := p) hf i
     have hpoly :
         S 2 - 2 * ((i * q : ℕ) : ℚ) * S 3 + 3 * ((i * q : ℕ) : ℚ) ^ 2 * S 4 -
           4 * ((i * q : ℕ) : ℚ) ^ 3 * S 5 =
@@ -1564,19 +1564,19 @@ theorem reciprocalSum_square_prime_pow_lift (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f
   have hquad := (hc₂.mul hs₂).mono hle₁
   have hcubic := (hs₃.mul hc₃).mono (show f + 3 ≤ 0 + 4 * f by omega)
   have h := (((hr.mono hle₂).sub hlinear).add hquad).sub hcubic
-  change Div p (f + 3) (reciprocalSum p 2 (p ^ (f + 1)) - (p : ℚ) * S 2)
+  change Div p (f + 3) (qB p 2 (p ^ (f + 1)) - (p : ℚ) * S 2)
   convert h using 1
   ring
 
 theorem reciprocalSum_square_prime_pow_normalized_step (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f) :
-    Div p 2 (reciprocalSum p 2 (p ^ (f + 1)) / (p : ℚ) ^ (f + 1) -
-      reciprocalSum p 2 (p ^ f) / (p : ℚ) ^ f) := by
+    Div p 2 (qB p 2 (p ^ (f + 1)) / (p : ℚ) ^ (f + 1) -
+      qB p 2 (p ^ f) / (p : ℚ) ^ f) := by
   apply (Div.mul_prime_pow_iff (f + 1)).1
   have hp0 : (p : ℚ) ≠ 0 := (primePos (p := p)).ne'
   have hnum :
-      (p : ℚ) ^ (f + 1) * (reciprocalSum p 2 (p ^ (f + 1)) / (p : ℚ) ^ (f + 1) -
-        reciprocalSum p 2 (p ^ f) / (p : ℚ) ^ f) =
-      reciprocalSum p 2 (p ^ (f + 1)) - (p : ℚ) * reciprocalSum p 2 (p ^ f) := by
+      (p : ℚ) ^ (f + 1) * (qB p 2 (p ^ (f + 1)) / (p : ℚ) ^ (f + 1) -
+        qB p 2 (p ^ f) / (p : ℚ) ^ f) =
+      qB p 2 (p ^ (f + 1)) - (p : ℚ) * qB p 2 (p ^ f) := by
     rw [mul_sub, mul_div_cancel₀ _ (pow_ne_zero _ hp0)]
     rw [show (p : ℚ) ^ (f + 1) = (p : ℚ) * (p : ℚ) ^ f by rw [pow_succ, mul_comm]]
     rw [mul_assoc, mul_div_cancel₀ _ (pow_ne_zero _ hp0)]
@@ -1586,7 +1586,7 @@ theorem reciprocalSum_square_prime_pow_normalized_step (hp : 7 ≤ p) {f : ℕ} 
 /-! ### Normalised reciprocal estimates -/
 
 /-- The normalised reciprocal-square sum at the prime endpoint. -/
-def eta (p : ℕ) : ℚ := reciprocalSum p 2 p / (p : ℚ)
+def eta (p : ℕ) : ℚ := qB p 2 p / (p : ℚ)
 
 theorem eta_div_zero (hp : 7 ≤ p) : Div p 0 (eta p) := by
   apply (Div.mul_prime_pow_iff 1).1
@@ -1594,7 +1594,7 @@ theorem eta_div_zero (hp : 7 ≤ p) : Div p 0 (eta p) := by
     zz02 (p := p) hp (e := 1) (j := 2) (by decide) (by decide) (by decide)
 
 theorem reciprocalSum_square_prime_pow_normalized (hp : 7 ≤ p) (he : 0 < e) :
-    Div p 2 (reciprocalSum p 2 (p ^ e) / (p : ℚ) ^ e - eta p) := by
+    Div p 2 (qB p 2 (p ^ e) / (p : ℚ) ^ e - eta p) := by
   obtain ⟨f, rfl⟩ := Nat.exists_eq_succ_of_ne_zero he.ne'
   clear he
   induction f with
@@ -1605,19 +1605,19 @@ theorem reciprocalSum_square_prime_pow_normalized (hp : 7 ≤ p) (he : 0 < e) :
 
 theorem reciprocalSum_square_block_sum_sub_div (hp : 7 ≤ p) (he : 0 < e) (m : ℕ) :
     Div p (3 * e)
-      (reciprocalSum p 2 (p ^ e * m) - (m : ℚ) * reciprocalSum p 2 (p ^ e)) := by
+      (qB p 2 (p ^ e * m) - (m : ℚ) * qB p 2 (p ^ e)) := by
   have h : Div p (3 * e) (∑ i ∈ range m,
       ((∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a),
-        (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ 2) - reciprocalSum p 2 (p ^ e))) :=
+        (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ 2) - qB p 2 (p ^ e))) :=
     Div.sum (fun i _ => reciprocalSum_square_shifted_block_sub_div hp he i)
   rw [sum_sub_distrib, sum_const, card_range, nsmul_eq_mul] at h
-  rw [show reciprocalSum p 2 (p ^ e * m) =
+  rw [show qB p 2 (p ^ e * m) =
       ∑ i ∈ range m, ∑ a ∈ (range (p ^ e)).filter (fun a => ¬ p ∣ a),
         (((i * p ^ e + a : ℕ) : ℚ)⁻¹) ^ 2 by
-    rw [reciprocalSum, sum_filter_range_mul (dvd_pow_self p he.ne')]]
+    rw [qB, sum_filter_range_mul (dvd_pow_self p he.ne')]]
   exact h
 
-private theorem div_div_nat_unit {m : ℕ} {x : ℚ} (hm : ¬ p ∣ m) (hx : Div p e x) :
+private theorem zN {m : ℕ} {x : ℚ} (hm : ¬ p ∣ m) (hx : Div p e x) :
     Div p e (x / (m : ℚ)) := by
   have hmInt : ¬ (p : ℤ) ∣ (m : ℤ) := by exact_mod_cast hm
   simpa only [Int.cast_natCast] using (Div.div_int_iff (m : ℤ) hmInt).2 hx
@@ -1625,7 +1625,7 @@ private theorem div_div_nat_unit {m : ℕ} {x : ℚ} (hm : ¬ p ∣ m) (hx : Div
 theorem reciprocalSum_square_normalized_sub_prime_pow (hp : 7 ≤ p) (he : 0 < e)
     {k m : ℕ} (hk : k = p ^ e * m) (hm : 0 < m) (hmp : ¬ p ∣ m) :
     Div p (2 * e)
-      (reciprocalSum p 2 k / (k : ℚ) - reciprocalSum p 2 (p ^ e) / (p : ℚ) ^ e) := by
+      (qB p 2 k / (k : ℚ) - qB p 2 (p ^ e) / (p : ℚ) ^ e) := by
   have hq0 : (p : ℚ) ^ e ≠ 0 := pow_ne_zero _ (primePos (p := p)).ne'
   have hm0 : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne'
   have hkCast : (k : ℚ) = (p : ℚ) ^ e * (m : ℚ) := by exact_mod_cast hk
@@ -1635,51 +1635,51 @@ theorem reciprocalSum_square_normalized_sub_prime_pow (hp : 7 ≤ p) (he : 0 < e
   rw [← hk] at h
   have halg :
       (p : ℚ) ^ e *
-          (reciprocalSum p 2 k / (k : ℚ) - reciprocalSum p 2 (p ^ e) / (p : ℚ) ^ e) =
-        (reciprocalSum p 2 k - (m : ℚ) * reciprocalSum p 2 (p ^ e)) / (m : ℚ) := by
+          (qB p 2 k / (k : ℚ) - qB p 2 (p ^ e) / (p : ℚ) ^ e) =
+        (qB p 2 k - (m : ℚ) * qB p 2 (p ^ e)) / (m : ℚ) := by
     rw [hkCast]
     field_simp
   rw [halg]
-  exact div_div_nat_unit hmp h
+  exact zN hmp h
 
-theorem reciprocalSum_square_normalized_of_factorisation (hp : 7 ≤ p) (he : 0 < e)
+theorem zG (hp : 7 ≤ p) (he : 0 < e)
     {k m : ℕ} (hk : k = p ^ e * m) (hm : 0 < m) (hmp : ¬ p ∣ m) :
-    Div p 2 (reciprocalSum p 2 k / (k : ℚ) - eta p) := by
+    Div p 2 (qB p 2 k / (k : ℚ) - eta p) := by
   have h := (reciprocalSum_square_normalized_sub_prime_pow hp he hk hm hmp).mono
     (show 2 ≤ 2 * e by omega)
   simpa only [sub_add_sub_cancel] using h.add (reciprocalSum_square_prime_pow_normalized hp he)
 
 theorem reciprocalSum_one_normalized_of_factorisation (hp : 7 ≤ p) (he : 0 < e)
     {k m : ℕ} (hk : k = p ^ e * m) (hm : 0 < m) (hmp : ¬ p ∣ m) :
-    Div p 2 (reciprocalSum p 1 k / (k : ℚ) ^ 2 + eta p / 2) := by
+    Div p 2 (qB p 1 k / (k : ℚ) ^ 2 + eta p / 2) := by
   have hq0 : (p : ℚ) ^ e ≠ 0 := pow_ne_zero _ (primePos (p := p)).ne'
   have hm0 : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne'
   have hkCast : (k : ℚ) = (p : ℚ) ^ e * (m : ℚ) := by exact_mod_cast hk
   have hdiv : Div p (2 * e)
-      (2 * (reciprocalSum p 1 k / (k : ℚ) ^ 2) + reciprocalSum p 2 k / (k : ℚ)) := by
+      (2 * (qB p 1 k / (k : ℚ) ^ 2) + qB p 2 k / (k : ℚ)) := by
     apply (Div.mul_prime_pow_iff (2 * e)).1
     rw [show 2 * e + 2 * e = 4 * e by omega]
     have halg : (p : ℚ) ^ (2 * e) *
-          (2 * (reciprocalSum p 1 k / (k : ℚ) ^ 2) + reciprocalSum p 2 k / (k : ℚ)) =
-        (2 * reciprocalSum p 1 k + (k : ℚ) * reciprocalSum p 2 k) / (m : ℚ) / (m : ℚ) := by
+          (2 * (qB p 1 k / (k : ℚ) ^ 2) + qB p 2 k / (k : ℚ)) =
+        (2 * qB p 1 k + (k : ℚ) * qB p 2 k) / (m : ℚ) / (m : ℚ) := by
       rw [Nat.mul_comm 2 e, pow_mul, hkCast]
       field_simp
     rw [halg]
-    exact div_div_nat_unit hmp (div_div_nat_unit hmp
-      (reciprocalSum_principal_reflection_div hp he hk))
+    exact zN hmp (zN hmp
+      (zB hp he hk))
   have h := (hdiv.mono (show 2 ≤ 2 * e by omega)).sub
-    (reciprocalSum_square_normalized_of_factorisation hp he hk hm hmp)
-  apply div_of_two_mul hp
+    (zG hp he hk hm hmp)
+  apply qt hp
   convert h using 1
   ring
 
 theorem reciprocalSum_square_normalized (hp : 7 ≤ p) {k : ℕ} (hk : 0 < k) (hpk : p ∣ k) :
-    Div p 2 (reciprocalSum p 2 k / (k : ℚ) - eta p) := by
+    Div p 2 (qB p 2 k / (k : ℚ) - eta p) := by
   obtain ⟨e, m, hkm, hm, hmp, he⟩ := prime_pow_factorisation (p := p) hk
-  exact reciprocalSum_square_normalized_of_factorisation hp (he hpk) hkm hm hmp
+  exact zG hp (he hpk) hkm hm hmp
 
 theorem reciprocalSum_one_normalized (hp : 7 ≤ p) {k : ℕ} (hk : 0 < k) (hpk : p ∣ k) :
-    Div p 2 (reciprocalSum p 1 k / (k : ℚ) ^ 2 + eta p / 2) := by
+    Div p 2 (qB p 1 k / (k : ℚ) ^ 2 + eta p / 2) := by
   obtain ⟨e, m, hkm, hm, hmp, he⟩ := prime_pow_factorisation (p := p) hk
   exact reciprocalSum_one_normalized_of_factorisation hp (he hpk) hkm hm hmp
 
@@ -1730,9 +1730,9 @@ theorem sum_filter_range_dvd_mul {A : Type*} [AddCommMonoid A] {p : ℕ}
     have ht : t < M := lt_of_not_ge fun h => (not_lt_of_ge (Nat.mul_le_mul_left p h)) (mem_range.mp hit)
     exact ⟨t, mem_range.mpr ht, rfl⟩
 
-theorem h_singleton_prime_pow_increment {p : ℕ} (hp : 0 < p) (r : ℕ) (a : ℕ+) :
+theorem qm {p : ℕ} (hp : 0 < p) (r : ℕ) (a : ℕ+) :
     h (p ^ (r + 1)) [a] - h (p ^ r) [a] =
-      ((p ^ (r + 1) : ℕ) : ℚ) ^ (a : ℕ) * reciprocalSum p (a : ℕ) (p ^ (r + 1)) := by
+      ((p ^ (r + 1) : ℕ) : ℚ) ^ (a : ℕ) * qB p (a : ℕ) (p ^ (r + 1)) := by
   let M := p ^ r
   let N := p ^ (r + 1)
   have hNM : N = p * M := by
@@ -1747,35 +1747,35 @@ theorem h_singleton_prime_pow_increment {p : ℕ} (hp : 0 < p) (r : ℕ) (a : �
     dsimp only [F]
     rw [hNM, Nat.cast_mul, Nat.cast_mul, mul_div_mul_left _ _ hp0]
   have hsplit := sum_filter_add_sum_filter_not (range N) (fun i => p ∣ i) F
-  change h N [a] - h M [a] = (N : ℚ) ^ (a : ℕ) * reciprocalSum p (a : ℕ) N
+  change h N [a] - h M [a] = (N : ℚ) ^ (a : ℕ) * qB p (a : ℕ) N
   rw [h_singleton_sum_range, ← hsplit, hdiv, add_comm (h M [a]), add_sub_assoc, sub_self, add_zero]
-  simp only [F, reciprocalSum, div_eq_mul_inv, mul_pow, mul_sum]
+  simp only [F, qB, div_eq_mul_inv, mul_pow, mul_sum]
 
 variable {p : ℕ} [Fact p.Prime]
 
 theorem h_one_prime_pow_increment_div (hp : 7 ≤ p) (r : ℕ) :
     Div p (3 * (r + 1)) (h (p ^ (r + 1)) [1] - h (p ^ r) [1]) := by
-  rw [h_singleton_prime_pow_increment (Fact.out : p.Prime).pos]
-  have hS := reciprocalSum_one_reflection_div hp (Nat.succ_pos r)
+  rw [qm (Fact.out : p.Prime).pos]
+  have hS := qy hp (Nat.succ_pos r)
     (k := p ^ (r + 1)) (m := 1) (by simp)
-  change Div p (3 * (r + 1)) (((p ^ (r + 1) : ℕ) : ℚ) ^ 1 * reciprocalSum p 1 (p ^ (r + 1)))
+  change Div p (3 * (r + 1)) (((p ^ (r + 1) : ℕ) : ℚ) ^ 1 * qB p 1 (p ^ (r + 1)))
   simpa only [Nat.cast_pow, pow_one, show r + 1 + 2 * (r + 1) = 3 * (r + 1) by omega] using
     (Div.prime_pow (p := p) (r + 1)).mul hS
 
-theorem h_two_prime_pow_increment_div (hp : 7 ≤ p) (r : ℕ) :
+theorem zg (hp : 7 ≤ p) (r : ℕ) :
     Div p (3 * (r + 1)) (h (p ^ (r + 1)) [2] - h (p ^ r) [2]) := by
-  rw [h_singleton_prime_pow_increment (Fact.out : p.Prime).pos]
+  rw [qm (Fact.out : p.Prime).pos]
   have hS := zz02 hp (Nat.succ_pos r) (j := 2) (by decide) (by decide)
-  change Div p (3 * (r + 1)) (((p ^ (r + 1) : ℕ) : ℚ) ^ 2 * reciprocalSum p 2 (p ^ (r + 1)))
+  change Div p (3 * (r + 1)) (((p ^ (r + 1) : ℕ) : ℚ) ^ 2 * qB p 2 (p ^ (r + 1)))
   simpa only [Nat.cast_pow, show (r + 1) * 2 + (r + 1) = 3 * (r + 1) by omega] using
     ((Div.prime_pow (p := p) (r + 1)).pow 2).mul hS
 
 theorem h_three_prime_pow_increment_div (hp : 7 ≤ p) (r : ℕ) :
     Div p (5 * (r + 1)) (h (p ^ (r + 1)) [3] - h (p ^ r) [3]) := by
-  rw [h_singleton_prime_pow_increment (Fact.out : p.Prime).pos]
+  rw [qm (Fact.out : p.Prime).pos]
   have hS := zz05 hp (Nat.succ_pos r)
     (k := p ^ (r + 1)) (m := 1) (by simp)
-  change Div p (5 * (r + 1)) (((p ^ (r + 1) : ℕ) : ℚ) ^ 3 * reciprocalSum p 3 (p ^ (r + 1)))
+  change Div p (5 * (r + 1)) (((p ^ (r + 1) : ℕ) : ℚ) ^ 3 * qB p 3 (p ^ (r + 1)))
   simpa only [Nat.cast_pow, show (r + 1) * 3 + 2 * (r + 1) = 5 * (r + 1) by omega] using
     ((Div.prime_pow (p := p) (r + 1)).pow 3).mul hS
 
@@ -1790,26 +1790,26 @@ private theorem h_prime_pow_div_three_of_increments (w : List ℕ+) (hw : w ≠ 
     have hd := ((hinc r).mono (show 3 ≤ 3 * (r + 1) by omega)).add ih
     simpa only [sub_add_cancel] using hd
 
-theorem h_one_prime_pow_div_three (hp : 7 ≤ p) (r : ℕ) :
+theorem zX (hp : 7 ≤ p) (r : ℕ) :
     Div p 3 (h (p ^ r) [1]) :=
   h_prime_pow_div_three_of_increments [1] (by simp) (h_one_prime_pow_increment_div hp) r
 
 theorem h_two_prime_pow_div_three (hp : 7 ≤ p) (r : ℕ) :
     Div p 3 (h (p ^ r) [2]) :=
-  h_prime_pow_div_three_of_increments [2] (by simp) (h_two_prime_pow_increment_div hp) r
+  h_prime_pow_div_three_of_increments [2] (by simp) (zg hp) r
 
 private theorem h_one_one_quadratic (n : ℕ) :
     2 * h n [1, 1] = h n [1] ^ 2 - h n [2] :=
-  Z_one_one_quadratic (harmonicList n n)
+  Z_one_one_quadratic (qE n n)
 
 theorem h_one_one_prime_pow_div_three (hp : 7 ≤ p) (r : ℕ) :
     Div p 3 (h (p ^ r) [1, 1]) := by
-  apply div_of_two_mul hp
+  apply qt hp
   rw [h_one_one_quadratic]
-  exact (((h_one_prime_pow_div_three hp r).pow 2).mono (by decide)).sub
+  exact (((zX hp r).pow 2).mono (by decide)).sub
     (h_two_prime_pow_div_three hp r)
 
-theorem word_eq_of_weight_lt_three {w : List ℕ+} (hne : w ≠ []) (hw : weight w < 3) :
+theorem qa {w : List ℕ+} (hne : w ≠ []) (hw : weight w < 3) :
     w = [1] ∨ w = [2] ∨ w = [1, 1] := by
   cases w with
   | nil => exact (hne rfl).elim
@@ -1835,12 +1835,12 @@ theorem word_eq_of_weight_lt_three {w : List ℕ+} (hne : w ≠ []) (hw : weight
         simp only [weight, List.map_cons, List.sum_cons] at hw
         omega
 
-theorem h_prime_pow_div_three_of_nonempty (hp : 7 ≤ p) (r : ℕ) {w : List ℕ+}
+theorem zO (hp : 7 ≤ p) (r : ℕ) {w : List ℕ+}
     (hw : w ≠ []) : Div p 3 (h (p ^ r) w) := by
   by_cases hweight : 3 ≤ weight w
   · exact (h_prime_pow_div r w).mono hweight
-  · rcases word_eq_of_weight_lt_three hw (Nat.lt_of_not_ge hweight) with rfl | rfl | rfl
-    · exact h_one_prime_pow_div_three hp r
+  · rcases qa hw (Nat.lt_of_not_ge hweight) with rfl | rfl | rfl
+    · exact zX hp r
     · exact h_two_prime_pow_div_three hp r
     · exact h_one_one_prime_pow_div_three hp r
 
@@ -1849,13 +1849,13 @@ theorem h_one_two_prime_pow_increment_div (hp : 7 ≤ p) (r : ℕ) :
       (2 * (h (p ^ (r + 1)) [1] - h (p ^ r) [1]) +
         (h (p ^ (r + 1)) [2] - h (p ^ r) [2])) := by
   have hpPos := (Fact.out : p.Prime).pos
-  rw [h_singleton_prime_pow_increment hpPos r 1, h_singleton_prime_pow_increment hpPos r 2]
+  rw [qm hpPos r 1, qm hpPos r 2]
   let N := p ^ (r + 1)
   change Div p (5 * (r + 1))
-    (2 * ((N : ℚ) ^ 1 * reciprocalSum p 1 N) + (N : ℚ) ^ 2 * reciprocalSum p 2 N)
+    (2 * ((N : ℚ) ^ 1 * qB p 1 N) + (N : ℚ) ^ 2 * qB p 2 N)
   have hN : Div p (r + 1) (N : ℚ) := by
     simpa only [N, Nat.cast_pow] using Div.prime_pow (p := p) (r + 1)
-  have href := reciprocalSum_principal_reflection_div hp (Nat.succ_pos r)
+  have href := zB hp (Nat.succ_pos r)
     (k := N) (m := 1) (by simp [N])
   have hd := hN.mul href
   rw [show r + 1 + 4 * (r + 1) = 5 * (r + 1) by omega] at hd
@@ -1874,8 +1874,8 @@ def J (p : ℕ) (w : List ℕ+) : ℚ := H 1 p w
 
 theorem h_eq_pow_mul_J (p : ℕ) (w : List ℕ+) :
     h p w = (p : ℚ) ^ weight w * J p w := by
-  have hl : harmonicList p p = (harmonicList 1 p).map (fun x => (p : ℚ) * x) := by
-    simp only [harmonicList, List.map_map, Function.comp_def, Nat.cast_one, div_eq_mul_inv, one_mul]
+  have hl : qE p p = (qE 1 p).map (fun x => (p : ℚ) * x) := by
+    simp only [qE, List.map_map, Function.comp_def, Nat.cast_one, div_eq_mul_inv, one_mul]
   unfold h J H
   rw [hl, Z_scale]
 
@@ -1885,7 +1885,7 @@ theorem Z_reverse (l : List ℚ) (w : List ℕ+) :
   | nil =>
     cases w with
     | nil => rfl
-    | cons a w => exact Z_eq_zero_of_length_lt _ _ (by simp)
+    | cons a w => exact zF _ _ (by simp)
   | cons x l ih =>
     cases w with
     | nil => cases l <;> simp [Z]
@@ -1896,7 +1896,7 @@ theorem weight_reverse (w : List ℕ+) : weight w.reverse = weight w := by
   rw [weight, List.map_reverse, List.sum_reverse]
   rfl
 
-private theorem prime_index_unit {p i : ℕ} (hi : 0 < i) (hip : i < p) : ¬ p ∣ i :=
+private theorem zM {p i : ℕ} (hi : 0 < i) (hip : i < p) : ¬ p ∣ i :=
   fun h => (not_le_of_gt hip) (Nat.le_of_dvd hi h)
 
 variable {p : ℕ} [Fact p.Prime]
@@ -1904,11 +1904,11 @@ variable {p : ℕ} [Fact p.Prime]
 theorem H_one_div_zero_of_le {c : ℕ} (hc : c ≤ p) (w : List ℕ+) :
     Div p 0 (H 1 c w) := by
   unfold H
-  have h : ∀ x ∈ harmonicList 1 c, Div p 0 x := by
+  have h : ∀ x ∈ qE 1 c, Div p 0 x := by
     intro x hx
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hx
     have hil := List.mem_range.mp hi
-    have hu := prime_index_unit (p := p) (i := i + 1) (by omega) (by omega)
+    have hu := zM (p := p) (i := i + 1) (by omega) (by omega)
     simpa only [Nat.cast_one, one_div, pow_one] using zz08 1 hu
   simpa only [zero_mul] using Z_div _ w h
 
@@ -1916,7 +1916,7 @@ theorem J_div_zero (w : List ℕ+) : Div p 0 (J p w) :=
   H_one_div_zero_of_le le_rfl w
 
 omit [Fact p.Prime] in
-theorem J_singleton (a : ℕ+) : J p [a] = reciprocalSum p (a : ℕ) p := by
+theorem J_singleton (a : ℕ+) : J p [a] = qB p (a : ℕ) p := by
   have hfilter : (range p).filter (fun i => ¬ p ∣ i) = Ico 1 p := by
     ext i
     simp only [mem_filter, mem_range, mem_Ico]
@@ -1924,15 +1924,15 @@ theorem J_singleton (a : ℕ+) : J p [a] = reciprocalSum p (a : ℕ) p := by
     · rintro ⟨hi, hu⟩
       exact ⟨Nat.pos_of_ne_zero (fun h => hu (h ▸ dvd_zero _)), hi⟩
     · rintro ⟨hi, hip⟩
-      exact ⟨hip, prime_index_unit hi hip⟩
-  rw [J, H_singleton_sum, reciprocalSum, hfilter]
+      exact ⟨hip, zM hi hip⟩
+  rw [J, H_singleton_sum, qB, hfilter]
   simp only [Nat.cast_one, one_div]
 
 private theorem prime_reciprocal_reflection {i : ℕ} (hi : 0 < i) (hip : i < p) :
     Div p 0 ((p - i : ℕ) : ℚ)⁻¹ ∧ Div p 0 (-(i : ℚ)⁻¹) ∧
       Div p 1 ((((p - i : ℕ) : ℚ)⁻¹) - (-(i : ℚ)⁻¹)) := by
-  have hu := prime_index_unit hi hip
-  have hr := prime_index_unit (p := p) (i := p - i) (by omega) (by omega)
+  have hu := zM hi hip
+  have hr := zM (p := p) (i := p - i) (by omega) (by omega)
   have huInt : ¬ (p : ℤ) ∣ -(i : ℤ) := by
     rw [dvd_neg]
     exact_mod_cast hu
@@ -1948,11 +1948,11 @@ private theorem prime_reciprocal_reflection {i : ℕ} (hi : 0 < i) (hip : i < p)
 
 private theorem prime_harmonicList_reflection :
     List.Forall₂ (fun x y => Div p 0 x ∧ Div p 0 y ∧ Div p 1 (x - y))
-      (harmonicList 1 p).reverse ((harmonicList 1 p).map (fun x => (-1 : ℚ) * x)) := by
+      (qE 1 p).reverse ((qE 1 p).map (fun x => (-1 : ℚ) * x)) := by
   apply List.forall₂_of_length_eq_of_get (by simp)
   intro j hj _
-  have hj' : j < p - 1 := by simpa only [List.length_reverse, harmonicList_length] using hj
-  simp only [List.get_eq_getElem, List.getElem_reverse, harmonicList, List.getElem_map,
+  have hj' : j < p - 1 := by simpa only [List.length_reverse, qW] using hj
+  simp only [List.get_eq_getElem, List.getElem_reverse, qE, List.getElem_map,
     List.getElem_range, List.length_map, List.length_range, Nat.cast_one,
     one_div, neg_one_mul]
   rw [show p - 1 - 1 - j + 1 = p - (j + 1) by omega]
@@ -1966,11 +1966,11 @@ theorem J_reflection (w : List ℕ+) :
 
 theorem J_one_div_two (hp : 7 ≤ p) : Div p 2 (J p [1]) := by
   rw [J_singleton]
-  exact reciprocalSum_one_reflection_div hp (e := 1) (m := 1) (by decide) (by simp)
+  exact qy hp (e := 1) (m := 1) (by decide) (by simp)
 
 theorem J_two_div_one (hp : 7 ≤ p) : Div p 1 (J p [2]) := by
   rw [J_singleton]
-  change Div p 1 (reciprocalSum p 2 p)
+  change Div p 1 (qB p 2 p)
   simpa only [pow_one] using
     zz02 hp (e := 1) (j := 2) (by decide) (by decide) (by decide)
 
@@ -1980,35 +1980,35 @@ theorem J_three_div_two (hp : 7 ≤ p) : Div p 2 (J p [3]) := by
 
 theorem J_four_div_one (hp : 7 ≤ p) : Div p 1 (J p [4]) := by
   rw [J_singleton]
-  change Div p 1 (reciprocalSum p 4 p)
+  change Div p 1 (qB p 4 p)
   simpa only [pow_one] using
     zz02 hp (e := 1) (j := 4) (by decide) (by decide) (by decide)
 
 theorem J_two_two_div_one (hp : 7 ≤ p) : Div p 1 (J p [2, 2]) := by
   have h : J p [2] ^ 2 = 2 * J p [2, 2] + J p [4] :=
-    Z_two_sq (harmonicList 1 p)
-  apply div_of_two_mul hp
+    Z_two_sq (qE 1 p)
+  apply qt hp
   have hd := ((J_two_div_one hp).pow 2 |>.mono (by decide)).sub (J_four_div_one hp)
   simpa only [h, add_sub_assoc, sub_self, add_zero] using hd
 
 private theorem J_one_three_sum_div_one (hp : 7 ≤ p) : Div p 1 (J p [1, 3] + J p [3, 1]) := by
   have h : J p [1] * J p [3] = J p [1, 3] + J p [3, 1] + J p [4] :=
-    Z_one_mul_three (harmonicList 1 p)
+    Z_one_mul_three (qE 1 p)
   have hd := (((J_one_div_two hp).mul (J_three_div_two hp)).mono (by decide)).sub
     (J_four_div_one hp)
   simpa only [h, add_sub_assoc, sub_self, add_zero] using hd
 
-theorem J_one_three_div_one (hp : 7 ≤ p) : Div p 1 (J p [1, 3]) := by
+theorem zr (hp : 7 ≤ p) : Div p 1 (J p [1, 3]) := by
   have hdiff : Div p 1 (J p [1, 3] - J p [3, 1]) := by
     simpa only [show ([1, 3] : List ℕ+).reverse = [3, 1] by decide,
       show (-1 : ℚ) ^ weight [1, 3] = 1 by decide, one_mul] using J_reflection (p := p) [1, 3]
-  apply div_of_two_mul hp
+  apply qt hp
   have hd := (J_one_three_sum_div_one hp).add hdiff
   convert hd using 1
   ring
 
 theorem J_three_one_div_one (hp : 7 ≤ p) : Div p 1 (J p [3, 1]) := by
-  have hd := (J_one_three_sum_div_one hp).sub (J_one_three_div_one hp)
+  have hd := (J_one_three_sum_div_one hp).sub (zr hp)
   rw [add_comm, add_sub_assoc, sub_self, add_zero] at hd
   exact hd
 
@@ -2019,7 +2019,7 @@ theorem J_one_one_one_div_two (hp : 7 ≤ p) : Div p 2 (J p [1, 1, 1]) := by
   have hm := ((h3.mul (J_one_div_two hp)).mul (J_two_div_one hp)).mono (show 2 ≤ 0 + 2 + 1 by decide)
   have hl : Div p 2 (2 * J p [3]) := by simpa only [zero_add] using h2.mul (J_three_div_two hp)
   have h : 6 * J p [1, 1, 1] = J p [1] ^ 3 - 3 * J p [1] * J p [2] + 2 * J p [3] :=
-    Z_one_one_one_cubic (harmonicList 1 p)
+    Z_one_one_one_cubic (qE 1 p)
   have hd := (hc.sub hm).add hl
   rw [← h] at hd
   have hp6 : ¬ p ∣ 6 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
@@ -2033,7 +2033,7 @@ open PowerSeries
 
 theorem six_mul_J_one_one_two (k : ℕ) :
     6 * J k [1, 1, 2] =
-      ∑ c ∈ Ico 1 k, coeff c (reciprocalLog ^ 3) / (c : ℚ) := by
+      ∑ c ∈ Ico 1 k, coeff c (qU ^ 3) / (c : ℚ) := by
   unfold J
   rw [show H 1 k [1, 1, 2] = H 1 k ([1, 1] ++ [2]) by rfl, H_snoc_sum, mul_sum]
   apply sum_congr rfl
@@ -2043,17 +2043,17 @@ theorem six_mul_J_one_one_two (k : ℕ) :
   ring
 
 theorem coeff_reciprocalLog_cube_div_zero {c : ℕ} (hc : 0 < c) (hcp : c < p) :
-    Div p 0 (coeff c (reciprocalLog ^ 3)) := by
+    Div p 0 (coeff c (qU ^ 3)) := by
   rw [coeff_reciprocalLog_cube hc, div_eq_mul_inv]
   have h6 : Div p 0 (6 : ℚ) := by simpa only [Nat.cast_ofNat] using Div.of_nat (p := p) 6
   have hInv : Div p 0 (c : ℚ)⁻¹ := by
-    simpa only [pow_one] using zz08 1 (prime_index_unit hc hcp)
+    simpa only [pow_one] using zz08 1 (zM hc hcp)
   exact (h6.mul hInv).mul (H_one_div_zero_of_le hcp.le [1, 1])
 
 theorem coeff_reciprocalLog_fourth_convolution (k : ℕ) :
-    coeff k (reciprocalLog ^ 4) =
-      ∑ c ∈ Ico 1 k, coeff c (reciprocalLog ^ 3) * coeff (k - c) reciprocalLog := by
-  rw [show reciprocalLog ^ 4 = reciprocalLog ^ 3 * reciprocalLog by rw [pow_succ],
+    coeff k (qU ^ 4) =
+      ∑ c ∈ Ico 1 k, coeff c (qU ^ 3) * coeff (k - c) qU := by
+  rw [show qU ^ 4 = qU ^ 3 * qU by rw [pow_succ],
     coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   symm
   apply sum_subset
@@ -2064,14 +2064,14 @@ theorem coeff_reciprocalLog_fourth_convolution (k : ℕ) :
     simp only [mem_Ico, mem_range] at *
     have hend : c = 0 ∨ c = k := by omega
     rcases hend with rfl | rfl
-    · have hzero : coeff 0 (reciprocalLog ^ 3) = 0 := by
+    · have hzero : coeff 0 (qU ^ 3) = 0 := by
         rw [pow_succ, coeff_mul]
         simp [coeff_zero_reciprocalLog]
       rw [hzero, zero_mul]
     · rw [Nat.sub_self, coeff_zero_reciprocalLog, mul_zero]
 
 private theorem six_mul_J_one_one_two_add_coeff_div :
-    Div p 1 (6 * J p [1, 1, 2] + coeff p (reciprocalLog ^ 4)) := by
+    Div p 1 (6 * J p [1, 1, 2] + coeff p (qU ^ 4)) := by
   rw [six_mul_J_one_one_two, coeff_reciprocalLog_fourth_convolution, ← sum_add_distrib]
   apply Div.sum
   intro c hc
@@ -2085,7 +2085,7 @@ private theorem six_mul_J_one_one_two_add_coeff_div :
   exact hd
 
 theorem coeff_reciprocalLog_fourth_prime_div_one (hp : 7 ≤ p) :
-    Div p 1 (coeff p (reciprocalLog ^ 4)) := by
+    Div p 1 (coeff p (qU ^ 4)) := by
   have hquot : Div p 1 (J p [1, 1, 1] / (p : ℚ)) := by
     apply (Div.mul_prime_pow_iff 1).1
     simpa only [pow_one, mul_div_cancel₀ _ (primePos (p := p)).ne'] using J_one_one_one_div_two hp
@@ -2095,7 +2095,7 @@ theorem coeff_reciprocalLog_fourth_prime_div_one (hp : 7 ≤ p) :
   convert h24.mul hquot using 1
   ring
 
-theorem J_one_one_two_div_one (hp : 7 ≤ p) : Div p 1 (J p [1, 1, 2]) := by
+theorem zZ (hp : 7 ≤ p) : Div p 1 (J p [1, 1, 2]) := by
   have h := (six_mul_J_one_one_two_add_coeff_div (p := p)).sub
     (coeff_reciprocalLog_fourth_prime_div_one hp)
   rw [add_sub_assoc, sub_self, add_zero] at h
@@ -2111,15 +2111,15 @@ theorem J_two_one_one_div_one (hp : 7 ≤ p) : Div p 1 (J p [2, 1, 1]) := by
     simpa only [show ([2, 1, 1] : List ℕ+).reverse = [1, 1, 2] by decide,
       show (-1 : ℚ) ^ weight [2, 1, 1] = 1 by decide, one_mul] using
       J_reflection (p := p) [2, 1, 1]
-  simpa only [sub_add_cancel] using hr.add (J_one_one_two_div_one hp)
+  simpa only [sub_add_cancel] using hr.add (zZ hp)
 
 theorem J_one_two_one_div_one (hp : 7 ≤ p) : Div p 1 (J p [1, 2, 1]) := by
   have h : J p [1] * J p [1, 2] =
       2 * J p [1, 1, 2] + J p [1, 2, 1] + J p [2, 2] + J p [1, 3] :=
-    Z_one_mul_one_two (harmonicList 1 p)
+    Z_one_mul_one_two (qE 1 p)
   have hprod := ((J_one_div_two hp).mul (J_div_zero [1, 2])).mono (show 1 ≤ 2 + 0 by decide)
-  have h112 := (J_one_one_two_div_one hp).add (J_one_one_two_div_one hp)
-  have hd := ((hprod.sub h112).sub (J_two_two_div_one hp)).sub (J_one_three_div_one hp)
+  have h112 := (zZ hp).add (zZ hp)
+  have hd := ((hprod.sub h112).sub (J_two_two_div_one hp)).sub (zr hp)
   rw [h] at hd
   convert hd using 1
   ring
@@ -2127,20 +2127,20 @@ theorem J_one_two_one_div_one (hp : 7 ≤ p) : Div p 1 (J p [1, 2, 1]) := by
 theorem J_one_one_one_one_div_one (hp : 7 ≤ p) : Div p 1 (J p [1, 1, 1, 1]) := by
   have h : J p [1] * J p [1, 1, 1] =
       4 * J p [1, 1, 1, 1] + J p [2, 1, 1] + J p [1, 2, 1] + J p [1, 1, 2] :=
-    Z_one_mul_one_one_one (harmonicList 1 p)
+    Z_one_mul_one_one_one (qE 1 p)
   have hprod := ((J_one_div_two hp).mul (J_one_one_one_div_two hp)).mono (show 1 ≤ 2 + 2 by decide)
   have hd : Div p 1 (4 * J p [1, 1, 1, 1]) := by
     have hd := ((hprod.sub (J_two_one_one_div_one hp)).sub (J_one_two_one_div_one hp)).sub
-      (J_one_one_two_div_one hp)
+      (zZ hp)
     rw [h] at hd
     convert hd using 1
     ring
-  apply div_of_two_mul hp
-  apply div_of_two_mul hp
+  apply qt hp
+  apply qt hp
   convert hd using 1
   ring
 
-private theorem weight_cons (a : ℕ+) (w : List ℕ+) : weight (a :: w) = (a : ℕ) + weight w :=
+private theorem zT (a : ℕ+) (w : List ℕ+) : weight (a :: w) = (a : ℕ) + weight w :=
   rfl
 
 theorem word_eq_of_weight_four {w : List ℕ+} (hw : weight w = 4) :
@@ -2158,7 +2158,7 @@ theorem word_eq_of_weight_four {w : List ℕ+} (hw : weight w = 4) :
       have hb := b.pos
       cases w with
       | nil =>
-        simp only [weight_cons, show weight [] = 0 by rfl, Nat.add_zero] at hw
+        simp only [zT, show weight [] = 0 by rfl, Nat.add_zero] at hw
         have hs : ((a : ℕ) = 1 ∧ (b : ℕ) = 3) ∨ ((a : ℕ) = 2 ∧ (b : ℕ) = 2) ∨
             ((a : ℕ) = 3 ∧ (b : ℕ) = 1) := by omega
         rcases hs with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
@@ -2169,7 +2169,7 @@ theorem word_eq_of_weight_four {w : List ℕ+} (hw : weight w = 4) :
         have hc := c.pos
         cases w with
         | nil =>
-          simp only [weight_cons, show weight [] = 0 by rfl, Nat.add_zero] at hw
+          simp only [zT, show weight [] = 0 by rfl, Nat.add_zero] at hw
           have hs : ((a : ℕ) = 1 ∧ (b : ℕ) = 1 ∧ (c : ℕ) = 2) ∨
               ((a : ℕ) = 1 ∧ (b : ℕ) = 2 ∧ (c : ℕ) = 1) ∨
               ((a : ℕ) = 2 ∧ (b : ℕ) = 1 ∧ (c : ℕ) = 1) := by omega
@@ -2185,10 +2185,10 @@ theorem word_eq_of_weight_four {w : List ℕ+} (hw : weight w = 4) :
           have hw0 : w = [] := by
             by_contra hne
             have hpos := weight_pos hne
-            simp only [weight_cons] at hw
+            simp only [zT] at hw
             omega
           subst w
-          simp only [weight_cons, show weight [] = 0 by rfl, Nat.add_zero] at hw
+          simp only [zT, show weight [] = 0 by rfl, Nat.add_zero] at hw
           have ha₁ : a = 1 := Subtype.ext (show (a : ℕ) = 1 by omega)
           have hb₁ : b = 1 := Subtype.ext (show (b : ℕ) = 1 by omega)
           have hc₁ : c = 1 := Subtype.ext (show (c : ℕ) = 1 by omega)
@@ -2199,10 +2199,10 @@ theorem J_weight_four_div_one (hp : 7 ≤ p) {w : List ℕ+} (hw : weight w = 4)
     Div p 1 (J p w) := by
   rcases word_eq_of_weight_four hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · exact J_four_div_one hp
-  · exact J_one_three_div_one hp
+  · exact zr hp
   · exact J_two_two_div_one hp
   · exact J_three_one_div_one hp
-  · exact J_one_one_two_div_one hp
+  · exact zZ hp
   · exact J_one_two_one_div_one hp
   · exact J_two_one_one_div_one hp
   · exact J_one_one_one_one_div_one hp
@@ -2279,13 +2279,13 @@ private theorem alternating_binomial_reciprocal_interior {n : ℕ} (hn : Odd n) 
 
 private theorem signed_choose_eq_harmonic_prod (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
     (-1 : ℚ) ^ (k - 1) * (n.choose k : ℚ) =
-      ((n : ℚ) / (k : ℚ)) * ((harmonicList n k).map (fun x => 1 - x)).prod := by
+      ((n : ℚ) / (k : ℚ)) * ((qE n k).map (fun x => 1 - x)).prod := by
   induction k with
   | zero => omega
   | succ k ih =>
     by_cases hk0 : k = 0
     · subst k
-      simp [harmonicList]
+      simp [qE]
     have hkpos := Nat.pos_of_ne_zero hk0
     have hkle : k ≤ n := by omega
     have hkq : (k : ℚ) ≠ 0 := by exact_mod_cast hk0
@@ -2298,7 +2298,7 @@ private theorem signed_choose_eq_harmonic_prod (n k : ℕ) (hk : 0 < k) (hkn : k
     have hsign : (-1 : ℚ) ^ k = (-1 : ℚ) ^ (k - 1) * (-1) := by
       rw [← pow_succ, Nat.sub_add_cancel hkpos]
     simp only [Nat.add_sub_cancel]
-    rw [harmonicList_succ n k hkpos, List.map_append, List.prod_append,
+    rw [zH n k hkpos, List.map_append, List.prod_append,
       List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, hchoose, hsign]
     calc
       _ = ((-1 : ℚ) ^ (k - 1) * (n.choose k : ℚ)) *
@@ -2314,7 +2314,7 @@ private theorem prod_one_sub_eq_sum_Z (l : List ℚ) (L : ℕ) (hL : l.length < 
     rw [sum_eq_single 0]
     · simp [Z]
     · intro j _ hj
-      rw [Z_eq_zero_of_length_lt _ _ (by simpa using Nat.pos_of_ne_zero hj), mul_zero]
+      rw [zF _ _ (by simpa using Nat.pos_of_ne_zero hj), mul_zero]
     · intro h
       exact (h (mem_range.mpr hL)).elim
   | cons x l ih =>
@@ -2323,7 +2323,7 @@ private theorem prod_one_sub_eq_sum_Z (l : List ℚ) (L : ℕ) (hL : l.length < 
     | succ L =>
       have hl : l.length < L := by simpa only [List.length_cons, Nat.succ_lt_succ_iff] using hL
       have hz : Z l (List.replicate L 1) = 0 :=
-        Z_eq_zero_of_length_lt _ _ (by simpa only [List.length_replicate] using hl)
+        zF _ _ (by simpa only [List.length_replicate] using hl)
       have hshift :
           (∑ j ∈ range L, (-1 : ℚ) ^ (j + 1) * Z l (List.replicate (j + 1) 1)) =
             (∑ j ∈ range L, (-1 : ℚ) ^ j * Z l (List.replicate j 1)) - 1 := by
@@ -2358,7 +2358,7 @@ theorem h_one_eq_alternating_harmonic_sum {n L : ℕ} (hn : Odd n) (hL : n - 1 �
       intro k hk
       have ⟨hk0, hkn⟩ := mem_Ico.mp hk
       rw [signed_choose_eq_harmonic_prod n k hk0 hkn.le,
-        prod_one_sub_eq_sum_Z _ L (by rw [harmonicList_length]; omega)]
+        prod_one_sub_eq_sum_Z _ L (by rw [qW]; omega)]
       unfold H
       ring
     _ = _ := by
@@ -2372,7 +2372,7 @@ theorem h_one_eq_alternating_harmonic_sum {n L : ℕ} (hn : Odd n) (hL : n - 1 �
       rw [show ((2 : ℕ+) : ℕ) = 2 by decide]
       ring
 
-theorem h_one_relation_eq_high_weight_sum {n L : ℕ} (hn : Odd n) (hL : n ≤ L) :
+theorem zP {n L : ℕ} (hn : Odd n) (hL : n ≤ L) :
     h n [1] + h n [1, 2] - h n [2] =
       ∑ j ∈ range L, (-1 : ℚ) ^ (j + 2) * h n (List.replicate (j + 2) 1 ++ [2]) := by
   have hexp := h_one_eq_alternating_harmonic_sum (L := (L + 1) + 1) hn (by omega)
@@ -2389,11 +2389,11 @@ theorem weight_replicate_one_append_two (j : ℕ) :
   induction j with
   | zero => rfl
   | succ j ih =>
-    rw [List.replicate_succ, List.cons_append, weight_cons, PNat.one_coe, ih]
+    rw [List.replicate_succ, List.cons_append, zT, PNat.one_coe, ih]
     omega
 
 /-- Evaluate a finite signed list of words at the normalised harmonic sums. -/
-def evalHarmonicWitness (n : ℕ) (T : SignedWitness) : ℚ :=
+def qG (n : ℕ) (T : qk) : ℚ :=
   (T.map fun (c, w) => (c : ℚ) * h n w).sum
 
 end AlternatingBinomial
@@ -2409,7 +2409,7 @@ variable {p : ℕ} [Fact p.Prime]
 theorem h_prime_one_relation_div_five (hp : 7 ≤ p) :
     Div p 5 (h p [1] + h p [1, 2] - h p [2]) := by
   have ho := (Fact.out : p.Prime).odd_of_ne_two (by omega)
-  rw [h_one_relation_eq_high_weight_sum ho (L := p) le_rfl]
+  rw [zP ho (L := p) le_rfl]
   apply Div.sum
   intro j _
   have hsign := ((Div.one (p := p)).neg).pow (j + 2)
@@ -2434,7 +2434,7 @@ theorem J_one_two_normalized (hp : 7 ≤ p) :
   have hd := h_prime_mixed_div_five hp
   rw [h_eq_pow_mul_J p [1, 2], h_eq_pow_mul_J p [2]] at hd
   have hp0 : (p : ℚ) ≠ 0 := (primePos (p := p)).ne'
-  apply div_of_two_mul hp
+  apply qt hp
   apply (Div.mul_prime_pow_iff 3).1
   rw [heta]
   change Div p 5 ((p : ℚ) ^ 3 * (2 * (J p [1, 2] - 3 * (J p [2] / (p : ℚ)) / 2)))
@@ -2455,7 +2455,7 @@ theorem segment_length_of_le (s : List ℕ+) {i j : ℕ} (hij : i ≤ j) (hj : j
   simp only [segment, List.length_take, List.length_drop]
   exact min_eq_left (by omega)
 
-theorem segment_weight_pos (s : List ℕ+) {i j : ℕ} (hij : i < j) (hj : j ≤ s.length) :
+theorem za (s : List ℕ+) {i j : ℕ} (hij : i < j) (hj : j ≤ s.length) :
     0 < weight (segment s i j) := by
   apply weight_pos
   intro h
@@ -2463,7 +2463,7 @@ theorem segment_weight_pos (s : List ℕ+) {i j : ℕ} (hij : i < j) (hj : j ≤
   rw [h, List.length_nil] at hl
   omega
 
-def wordEntries (s : List ℕ+) (g : List ℕ+ → ℚ) : WordMatrix s :=
+def qw (s : List ℕ+) (g : List ℕ+ → ℚ) : qV s :=
   fun i j => if i.val ≤ j.val then g (segment s i.val j.val) else 0
 
 theorem phi_append (s : List ℕ+) (l l' : List ℚ) :
@@ -2492,7 +2492,7 @@ theorem Fil.sum {ι α : Type*} {p e : ℕ} [Fact p.Prime]
 theorem phi_fil_zero {p : ℕ} [Fact p.Prime] (s : List ℕ+) (l : List ℚ)
     (hl : ∀ x ∈ l, Div p 0 x) : Fil p 0 (phi s l) := by
   intro i j
-  rw [phi_apply]
+  rw [zj]
   split
   · simpa only [zero_mul] using Z_div l (segment s i.val j.val) hl
   · exact Div.zero
@@ -2500,16 +2500,16 @@ theorem phi_fil_zero {p : ℕ} [Fact p.Prime] (s : List ℕ+) (l : List ℚ)
 theorem phi_sub_one_fil_one {p : ℕ} [Fact p.Prime] (s : List ℕ+) (l : List ℚ)
     (hl : ∀ x ∈ l, Div p 1 x) : Fil p 1 (phi s l - 1) := by
   intro i j
-  rw [Matrix.sub_apply, phi_apply]
+  rw [Matrix.sub_apply, zj]
   by_cases h : i = j
   · subst j
-    simp only [le_refl, if_true, segment_self, Z, Matrix.one_apply_eq, sub_self]
+    simp only [le_refl, if_true, zu, Z, Matrix.one_apply_eq, sub_self]
     exact Div.zero
   · rw [Matrix.one_apply_ne h, sub_zero]
     split
     next hij =>
       have hlt : i.val < j.val := lt_of_le_of_ne hij (fun he => h (Fin.ext he))
-      have hw := segment_weight_pos s hlt (Nat.le_of_lt_succ j.isLt)
+      have hw := za s hlt (Nat.le_of_lt_succ j.isLt)
       exact (Z_div l (segment s i.val j.val) hl).mono (by omega)
     next => exact Div.zero
 
@@ -2517,19 +2517,19 @@ section Forward
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- Ordered separator product after processing k separators. -/
-def separatorPrefix (F : ℕ → Matrix ι ι ℚ) : ℕ → Matrix ι ι ℚ
+def qP (F : ℕ → Matrix ι ι ℚ) : ℕ → Matrix ι ι ℚ
   | 0 => 1
-  | k + 1 => separatorPrefix F k * F k
+  | k + 1 => qP F k * F k
 
 /-- Interleaved product starting with the initial unit block. -/
-def interleavedPrefix (F B : ℕ → Matrix ι ι ℚ) : ℕ → Matrix ι ι ℚ
+def qR (F B : ℕ → Matrix ι ι ℚ) : ℕ → Matrix ι ι ℚ
   | 0 => B 0
-  | k + 1 => interleavedPrefix F B k * F k * B (k + 1)
+  | k + 1 => qR F B k * F k * B (k + 1)
 
 /-- Propagate the initial defect and add the new defect at each separator. -/
-def forwardCorrection (F D : ℕ → Matrix ι ι ℚ) (E : Matrix ι ι ℚ) : ℕ → Matrix ι ι ℚ
+def qS (F D : ℕ → Matrix ι ι ℚ) (E : Matrix ι ι ℚ) : ℕ → Matrix ι ι ℚ
   | 0 => E
-  | k + 1 => forwardCorrection F D E k * F k + separatorPrefix F k * D k
+  | k + 1 => qS F D E k * F k + qP F k * D k
 
 theorem forward_defect_recursion {p a b K : ℕ} [Fact p.Prime]
     (F B G : ℕ → Matrix ι ι ℚ)
@@ -2538,42 +2538,42 @@ theorem forward_defect_recursion {p a b K : ℕ} [Fact p.Prime]
     (hE : Fil p a (B 0 - G 1))
     (hD : ∀ k < K, Fil p a (G (k + 1) * F k * B (k + 1) - F k * G (k + 2))) :
     Fil p (a + b)
-      (interleavedPrefix F B K - separatorPrefix F K * G (K + 1) -
-        forwardCorrection F (fun k => G (k + 1) * F k * B (k + 1) - F k * G (k + 2))
+      (qR F B K - qP F K * G (K + 1) -
+        qS F (fun k => G (k + 1) * F k * B (k + 1) - F k * G (k + 2))
           (B 0 - G 1) K) := by
   let D := fun k => G (k + 1) * F k * B (k + 1) - F k * G (k + 2)
   let E := B 0 - G 1
-  have hL : ∀ k ≤ K, Fil p 0 (separatorPrefix F k) := by
+  have hL : ∀ k ≤ K, Fil p 0 (qP F k) := by
     intro k
     induction k with
     | zero => intro _; exact Fil.one
     | succ k ih =>
       intro hk
-      simpa only [separatorPrefix, zero_add] using (ih (by omega)).mul (hF k (by omega))
-  have hC : ∀ k ≤ K, Fil p a (forwardCorrection F D E k) := by
+      simpa only [qP, zero_add] using (ih (by omega)).mul (hF k (by omega))
+  have hC : ∀ k ≤ K, Fil p a (qS F D E k) := by
     intro k
     induction k with
     | zero => intro _; exact hE
     | succ k ih =>
       intro hk
-      have hl : Fil p a (separatorPrefix F k * D k) := by
+      have hl : Fil p a (qP F k * D k) := by
         simpa only [zero_add] using (hL k (by omega)).mul (hD k (by omega))
-      have hr : Fil p a (forwardCorrection F D E k * F k) := by
+      have hr : Fil p a (qS F D E k * F k) := by
         simpa only [add_zero] using (ih (by omega)).mul (hF k (by omega))
       exact hr.add hl
   have hrec : ∀ k ≤ K, Fil p (a + b)
-      (interleavedPrefix F B k - separatorPrefix F k * G (k + 1) -
-        forwardCorrection F D E k) := by
+      (qR F B k - qP F k * G (k + 1) -
+        qS F D E k) := by
     intro k
     induction k with
     | zero =>
       intro _
-      simpa only [interleavedPrefix, separatorPrefix, forwardCorrection, E, one_mul, sub_self]
+      simpa only [qR, qP, qS, E, one_mul, sub_self]
         using (Fil.zero (ι := ι) (p := p) (e := a + b))
     | succ k ih =>
       intro hk
-      let Δ := interleavedPrefix F B k - separatorPrefix F k * G (k + 1)
-      let T := forwardCorrection F D E k
+      let Δ := qR F B k - qP F k * G (k + 1)
+      let T := qS F D E k
       have he : Fil p (a + b) (Δ - T) := ih (by omega)
       have hd : Fil p a Δ := by
         have hh := (he.mono (Nat.le_add_right a b)).add (hC k (by omega))
@@ -2582,10 +2582,10 @@ theorem forward_defect_recursion {p a b K : ℕ} [Fact p.Prime]
         simpa only [add_zero] using he.mul (hF k (by omega))
       have h₂ : Fil p (a + b) (Δ * F k * (B (k + 1) - 1)) := by
         simpa only [add_zero] using (hd.mul (hF k (by omega))).mul (hB k (by omega))
-      have heq : interleavedPrefix F B (k + 1) -
-          separatorPrefix F (k + 1) * G ((k + 1) + 1) - forwardCorrection F D E (k + 1) =
+      have heq : qR F B (k + 1) -
+          qP F (k + 1) * G ((k + 1) + 1) - qS F D E (k + 1) =
           (Δ - T) * F k + Δ * F k * (B (k + 1) - 1) := by
-        simp only [interleavedPrefix, separatorPrefix, forwardCorrection, Δ, T, D]
+        simp only [qR, qP, qS, Δ, T, D]
         noncomm_ring
       rw [heq]
       exact h₁.add h₂
@@ -2601,80 +2601,80 @@ section UnitBlocks
 
 open Finset
 
-def shiftedBlockList (n p m : ℕ) : List ℚ :=
+def qY (n p m : ℕ) : List ℚ :=
   (List.range (p - 1)).map fun a => (n : ℚ) / ((p * m + a + 1 : ℕ) : ℚ)
 
-def unitBlock (p m : ℕ) : List ℚ := shiftedBlockList 1 p m
+def unitBlock (p m : ℕ) : List ℚ := qY 1 p m
 
-def cumulativeUnitList (p : ℕ) : ℕ → List ℚ
+def qj (p : ℕ) : ℕ → List ℚ
   | 0 => []
-  | m + 1 => cumulativeUnitList p m ++ unitBlock p m
+  | m + 1 => qj p m ++ unitBlock p m
 
-def unitBlockSum (p m : ℕ) (w : List ℕ+) : ℚ := Z (unitBlock p m) w
+def qb (p m : ℕ) (w : List ℕ+) : ℚ := Z (unitBlock p m) w
 
-def cumulativeUnitSum (p m : ℕ) (w : List ℕ+) : ℚ := Z (cumulativeUnitList p m) w
+def qD (p m : ℕ) (w : List ℕ+) : ℚ := Z (qj p m) w
 
-theorem shiftedBlockList_eq_scale (n p m : ℕ) :
-    shiftedBlockList n p m = (unitBlock p m).map (fun x => (n : ℚ) * x) := by
-  simp only [unitBlock, shiftedBlockList, List.map_map, Function.comp_def, Nat.cast_one,
+theorem zW (n p m : ℕ) :
+    qY n p m = (unitBlock p m).map (fun x => (n : ℚ) * x) := by
+  simp only [unitBlock, qY, List.map_map, Function.comp_def, Nat.cast_one,
     div_eq_mul_inv, one_mul]
 
 private theorem harmonicList_add_tail (n k b : ℕ) (hk : 0 < k) :
-    harmonicList n (k + b) = harmonicList n k ++
+    qE n (k + b) = qE n k ++
       (List.range b).map (fun j => (n : ℚ) / ((k + j : ℕ) : ℚ)) := by
   induction b with
   | zero => simp
   | succ b ih =>
-    rw [show k + (b + 1) = (k + b) + 1 by omega, harmonicList_succ n (k + b) (by omega),
+    rw [show k + (b + 1) = (k + b) + 1 by omega, zH n (k + b) (by omega),
       ih, List.range_succ, List.map_append, List.append_assoc]
     rfl
 
 theorem harmonicList_block_succ (n p k : ℕ) (hp : 0 < p) (hk : 0 < k) :
-    harmonicList n (p * (k + 1)) =
-      harmonicList n (p * k) ++ [(n : ℚ) / ((p * k : ℕ) : ℚ)] ++ shiftedBlockList n p k := by
+    qE n (p * (k + 1)) =
+      qE n (p * k) ++ [(n : ℚ) / ((p * k : ℕ) : ℚ)] ++ qY n p k := by
   rw [show p * (k + 1) = (p * k + 1) + (p - 1) by rw [Nat.mul_succ]; omega,
     harmonicList_add_tail n (p * k + 1) (p - 1) (by omega),
-    harmonicList_succ n (p * k) (Nat.mul_pos hp hk)]
+    zH n (p * k) (Nat.mul_pos hp hk)]
   congr 1
-  unfold shiftedBlockList
+  unfold qY
   apply List.map_congr_left
   intro a _
   rw [show p * k + 1 + a = p * k + a + 1 by omega]
 
 theorem interleavedPrefix_eq_phi (s : List ℕ+) (n p K : ℕ) (hp : 0 < p) :
-    interleavedPrefix
+    qR
         (fun k => 1 + step s ((n : ℚ) / ((p * (k + 1) : ℕ) : ℚ)))
-        (fun k => phi s (shiftedBlockList n p k)) K =
-      phi s (harmonicList n (p * (K + 1))) := by
+        (fun k => phi s (qY n p k)) K =
+      phi s (qE n (p * (K + 1))) := by
   induction K with
-  | zero => simp [interleavedPrefix, shiftedBlockList, harmonicList]
+  | zero => simp [qR, qY, qE]
   | succ K ih =>
-    rw [interleavedPrefix, ih, harmonicList_block_succ n p (K + 1) hp (by omega),
+    rw [qR, ih, harmonicList_block_succ n p (K + 1) hp (by omega),
       phi_append, phi_append]
     simp [phi]
 
 theorem separatorPrefix_eq_phi (s : List ℕ+) (M K : ℕ) :
-    separatorPrefix (fun k => 1 + step s ((M : ℚ) / ((k + 1 : ℕ) : ℚ))) K =
-      phi s (harmonicList M (K + 1)) := by
+    qP (fun k => 1 + step s ((M : ℚ) / ((k + 1 : ℕ) : ℚ))) K =
+      phi s (qE M (K + 1)) := by
   induction K with
-  | zero => simp [separatorPrefix, harmonicList, phi]
+  | zero => simp [qP, qE, phi]
   | succ K ih =>
-    rw [separatorPrefix, ih, harmonicList_succ M (K + 1) (by omega), phi_append]
+    rw [qP, ih, zH M (K + 1) (by omega), phi_append]
     simp [phi]
 
 theorem cumulative_block_matrix_succ (s : List ℕ+) (n p m : ℕ) :
-    phi s ((cumulativeUnitList p (m + 1)).map (fun x => (n : ℚ) * x)) =
-      phi s ((cumulativeUnitList p m).map (fun x => (n : ℚ) * x)) *
-        phi s (shiftedBlockList n p m) := by
-  rw [cumulativeUnitList, List.map_append, phi_append, shiftedBlockList_eq_scale]
+    phi s ((qj p (m + 1)).map (fun x => (n : ℚ) * x)) =
+      phi s ((qj p m).map (fun x => (n : ℚ) * x)) *
+        phi s (qY n p m) := by
+  rw [qj, List.map_append, phi_append, zW]
 
 theorem scaled_phi_entry (s : List ℕ+) (n : ℕ) (l : List ℚ) (i j : Vertex s)
     (hij : i.val ≤ j.val) :
     phi s (l.map (fun x => (n : ℚ) * x)) i j =
       (n : ℚ) ^ weight (segment s i.val j.val) * Z l (segment s i.val j.val) := by
-  rw [phi_apply, if_pos hij, Z_scale]
+  rw [zj, if_pos hij, Z_scale]
 
-private theorem Z_singleton_eq_list_sum (l : List ℚ) (a : ℕ+) :
+private theorem zm (l : List ℚ) (a : ℕ+) :
     Z l [a] = (l.map fun x => x ^ (a : ℕ)).sum := by
   induction l with
   | nil => rfl
@@ -2688,16 +2688,16 @@ private theorem sum_list_range_rat (f : ℕ → ℚ) (n : ℕ) :
   | succ n ih => rw [List.range_succ, List.map_append, List.sum_append, ih, sum_range_succ]; simp
 
 theorem unitBlockSum_singleton (p m : ℕ) (a : ℕ+) :
-    unitBlockSum p m [a] =
+    qb p m [a] =
       ∑ i ∈ Ico 1 p, (((p * m + i : ℕ) : ℚ)⁻¹) ^ (a : ℕ) := by
-  rw [unitBlockSum, Z_singleton_eq_list_sum, unitBlock, shiftedBlockList,
+  rw [qb, zm, unitBlock, qY,
     List.map_map, sum_list_range_rat, sum_Ico_eq_sum_range]
   simp only [Function.comp_def, Nat.cast_one, one_div, Nat.add_assoc, Nat.add_comm 1]
 
 variable {p : ℕ}
 
 theorem unitBlockSum_singleton_filtered (m : ℕ) (a : ℕ+) :
-    unitBlockSum p m [a] =
+    qb p m [a] =
       ∑ i ∈ (range p).filter (fun i => ¬ p ∣ i), (((m * p + i : ℕ) : ℚ)⁻¹) ^ (a : ℕ) := by
   rw [unitBlockSum_singleton, Nat.mul_comm p m]
   congr 1
@@ -2705,18 +2705,18 @@ theorem unitBlockSum_singleton_filtered (m : ℕ) (a : ℕ+) :
   simp only [mem_Ico, mem_filter, mem_range]
   constructor
   · intro ⟨hi, hip⟩
-    exact ⟨hip, prime_index_unit hi hip⟩
+    exact ⟨hip, zM hi hip⟩
   · intro ⟨hip, hi⟩
     exact ⟨Nat.pos_of_ne_zero (fun h => hi (h ▸ dvd_zero _)), hip⟩
 
 theorem zz07 (m : ℕ) (a : ℕ+) :
-    cumulativeUnitSum p m [a] = reciprocalSum p (a : ℕ) (p * m) := by
-  rw [reciprocalSum, sum_filter_range_mul (dvd_refl p)]
+    qD p m [a] = qB p (a : ℕ) (p * m) := by
+  rw [qB, sum_filter_range_mul (dvd_refl p)]
   induction m with
-  | zero => simp [cumulativeUnitSum, cumulativeUnitList, Z]
+  | zero => simp [qD, qj, Z]
   | succ m ih =>
     rw [sum_range_succ, ← ih, ← unitBlockSum_singleton_filtered m a]
-    simp only [cumulativeUnitSum, cumulativeUnitList, unitBlockSum, Z_singleton_eq_list_sum,
+    simp only [qD, qj, qb, zm,
       List.map_append, List.sum_append]
 
 end UnitBlocks
@@ -2732,52 +2732,52 @@ private theorem unitBlock_entries_integral (m : ℕ) :
   intro x hx
   obtain ⟨a, ha, rfl⟩ := List.mem_map.mp hx
   have hal := List.mem_range.mp ha
-  have hu := prime_index_unit (p := p) (i := a + 1) (by omega) (by omega)
+  have hu := zM (p := p) (i := a + 1) (by omega) (by omega)
   have hs : ¬ p ∣ p * m + (a + 1) :=
     fun h => hu ((Nat.dvd_add_iff_right (dvd_mul_right p m)).2 h)
   simpa only [Nat.cast_one, one_div, pow_one, Nat.add_assoc] using zz08 1 hs
 
-theorem unitBlockSum_div_zero (m : ℕ) (w : List ℕ+) : Div p 0 (unitBlockSum p m w) := by
-  simpa only [unitBlockSum, zero_mul] using Z_div _ w (unitBlock_entries_integral (p := p) m)
+theorem unitBlockSum_div_zero (m : ℕ) (w : List ℕ+) : Div p 0 (qb p m w) := by
+  simpa only [qb, zero_mul] using Z_div _ w (unitBlock_entries_integral (p := p) m)
 
 theorem zz09 (hp : 7 ≤ p) (m : ℕ) :
-    Div p 2 (cumulativeUnitSum p m [1]) := by
+    Div p 2 (qD p m [1]) := by
   rw [zz07]
-  exact reciprocalSum_one_reflection_div hp (e := 1) (m := m) (by decide) (by simp)
+  exact qy hp (e := 1) (m := m) (by decide) (by simp)
 
-theorem cumulativeUnitSum_two_div_one (hp : 7 ≤ p) (m : ℕ) :
-    Div p 1 (cumulativeUnitSum p m [2]) := by
+theorem zI (hp : 7 ≤ p) (m : ℕ) :
+    Div p 1 (qD p m [2]) := by
   rw [zz07]
-  exact reciprocalSum_div_of_eq_prime_pow_mul hp (e := 1) (j := 2) (m := m)
+  exact ql hp (e := 1) (j := 2) (m := m)
     (by decide) (by decide) (by decide) (by simp)
 
-theorem cumulativeUnitSum_three_div_two (hp : 7 ≤ p) (m : ℕ) :
-    Div p 2 (cumulativeUnitSum p m [3]) := by
+theorem qz (hp : 7 ≤ p) (m : ℕ) :
+    Div p 2 (qD p m [3]) := by
   rw [zz07]
   exact zz05 hp (e := 1) (m := m) (by decide) (by simp)
 
 private theorem cumulativeUnitSum_singleton_succ (p m : ℕ) (a : ℕ+) :
-    cumulativeUnitSum p (m + 1) [a] = cumulativeUnitSum p m [a] + unitBlockSum p m [a] := by
-  simp only [cumulativeUnitSum, cumulativeUnitList, unitBlockSum, Z_singleton_eq_list_sum,
+    qD p (m + 1) [a] = qD p m [a] + qb p m [a] := by
+  simp only [qD, qj, qb, zm,
     List.map_append, List.sum_append]
 
-theorem unitBlockSum_one_div_two (hp : 7 ≤ p) (m : ℕ) : Div p 2 (unitBlockSum p m [1]) := by
+theorem unitBlockSum_one_div_two (hp : 7 ≤ p) (m : ℕ) : Div p 2 (qb p m [1]) := by
   have hd := (zz09 hp (m + 1)).sub (zz09 hp m)
   rw [cumulativeUnitSum_singleton_succ, add_comm, add_sub_assoc, sub_self, add_zero] at hd
   exact hd
 
 private theorem unitBlock_linear_relation (m : ℕ) :
     List.Forall₂ (fun a b => Div p 0 a ∧ Div p 0 b ∧
-      Div p 2 (b - (a - ((p * m : ℕ) : ℚ) * a ^ 2))) (harmonicList 1 p) (unitBlock p m) := by
-  apply List.forall₂_of_length_eq_of_get (by simp [unitBlock, shiftedBlockList, harmonicList_length])
+      Div p 2 (b - (a - ((p * m : ℕ) : ℚ) * a ^ 2))) (qE 1 p) (unitBlock p m) := by
+  apply List.forall₂_of_length_eq_of_get (by simp [unitBlock, qY, qW])
   intro j hj _
-  have hj' : j < p - 1 := by simpa only [harmonicList_length] using hj
+  have hj' : j < p - 1 := by simpa only [qW] using hj
   let t := p * m
   let i := j + 1
-  have hiu := prime_index_unit (p := p) (i := i) (by dsimp [i]; omega) (by dsimp [i]; omega)
+  have hiu := zM (p := p) (i := i) (by dsimp [i]; omega) (by dsimp [i]; omega)
   have htu : p ∣ t := dvd_mul_right p m
   have hsu : ¬ p ∣ t + i := fun h => hiu ((Nat.dvd_add_iff_right htu).2 h)
-  simp only [List.get_eq_getElem, unitBlock, shiftedBlockList, harmonicList, List.getElem_map,
+  simp only [List.get_eq_getElem, unitBlock, qY, qE, List.getElem_map,
     List.getElem_range, Nat.cast_one, one_div]
   change Div p 0 (i : ℚ)⁻¹ ∧ Div p 0 (((t + j + 1 : ℕ) : ℚ)⁻¹) ∧
     Div p 2 ((((t + j + 1 : ℕ) : ℚ)⁻¹) - ((i : ℚ)⁻¹ - (t : ℚ) * (i : ℚ)⁻¹ ^ 2))
@@ -2785,7 +2785,7 @@ private theorem unitBlock_linear_relation (m : ℕ) :
   have hi : Div p 0 (i : ℚ)⁻¹ := by simpa only [pow_one] using zz08 1 hiu
   have hs : Div p 0 ((t + i : ℕ) : ℚ)⁻¹ := by simpa only [pow_one] using zz08 1 hsu
   refine ⟨hi, hs, ?_⟩
-  have ht : Div p 1 (t : ℚ) := endpoint_div (p := p) (e := 1) (m := m) (by simp [t])
+  have ht : Div p 1 (t : ℚ) := zv (p := p) (e := 1) (m := m) (by simp [t])
   have hi0 : (i : ℚ) ≠ 0 := by dsimp [i]; positivity
   have hs0 : (t : ℚ) + (i : ℚ) ≠ 0 := by dsimp [i]; positivity
   have heq : (((t + i : ℕ) : ℚ)⁻¹) - ((i : ℚ)⁻¹ - (t : ℚ) * (i : ℚ)⁻¹ ^ 2) =
@@ -2846,10 +2846,10 @@ private theorem Z_linear_shift {x : ℚ} (hx : Div p 1 x) {l l' : List ℚ}
       ring
 
 theorem unitBlockSum_weight_four_div_one (hp : 7 ≤ p) (m : ℕ) {w : List ℕ+}
-    (hw : weight w = 4) : Div p 1 (unitBlockSum p m w) := by
-  have ht : Div p 1 ((p * m : ℕ) : ℚ) := endpoint_div (p := p) (e := 1) (m := m) (by simp)
+    (hw : weight w = 4) : Div p 1 (qb p m w) := by
+  have ht : Div p 1 ((p * m : ℕ) : ℚ) := zv (p := p) (e := 1) (m := m) (by simp)
   have hrel : List.Forall₂ (fun x y => Div p 0 x ∧ Div p 0 y ∧ Div p 1 (x - y))
-      (unitBlock p m) (harmonicList 1 p) := by
+      (unitBlock p m) (qE 1 p) := by
     apply (unitBlock_linear_relation (p := p) m).flip.imp
     intro b a h
     obtain ⟨ha, hb, hd⟩ := h
@@ -2860,18 +2860,18 @@ theorem unitBlockSum_weight_four_div_one (hp : 7 ≤ p) (m : ℕ) {w : List ℕ+
     convert hh using 1
     ring
   have hd := (Z_congr w hrel).add (J_weight_four_div_one hp hw)
-  change Div p 1 (unitBlockSum p m w - J p w + J p w) at hd
+  change Div p 1 (qb p m w - J p w + J p w) at hd
   simpa only [sub_add_cancel] using hd
 
 theorem unitBlockSum_one_two_normalized (hp : 7 ≤ p) (m : ℕ) :
-    Div p 2 (unitBlockSum p m [1, 2] - 3 * eta p / 2) := by
-  have ht : Div p 1 ((p * m : ℕ) : ℚ) := endpoint_div (p := p) (e := 1) (m := m) (by simp)
+    Div p 2 (qb p m [1, 2] - 3 * eta p / 2) := by
+  have ht : Div p 1 ((p * m : ℕ) : ℚ) := zv (p := p) (e := 1) (m := m) (by simp)
   have h := (Z_linear_shift ht (unitBlock_linear_relation m)).2
-  change Div p 2 (unitBlockSum p m [1, 2] - (J p [1, 2] -
+  change Div p 2 (qb p m [1, 2] - (J p [1, 2] -
     ((p * m : ℕ) : ℚ) * (J p [2, 2] + 2 * J p [1, 3]))) at h
   have hbr : Div p 1 (J p [2, 2] + 2 * J p [1, 3]) := by
     rw [two_mul]
-    exact (J_two_two_div_one hp).add ((J_one_three_div_one hp).add (J_one_three_div_one hp))
+    exact (J_two_two_div_one hp).add ((zr hp).add (zr hp))
   have hd := (h.sub (ht.mul hbr)).add (J_one_two_normalized hp)
   convert hd using 1
   ring
@@ -2890,7 +2890,7 @@ theorem word_eq_of_weight_three {w : List ℕ+} (hw : weight w = 3) :
       have hb := b.pos
       cases w with
       | nil =>
-        simp only [weight_cons, show weight [] = 0 by rfl, Nat.add_zero] at hw
+        simp only [zT, show weight [] = 0 by rfl, Nat.add_zero] at hw
         have h : ((a : ℕ) = 1 ∧ (b : ℕ) = 2) ∨ ((a : ℕ) = 2 ∧ (b : ℕ) = 1) := by omega
         rcases h with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩
         · simp [show a = 1 from Subtype.ext h₁, show b = 2 from Subtype.ext h₂]
@@ -2900,17 +2900,17 @@ theorem word_eq_of_weight_three {w : List ℕ+} (hw : weight w = 3) :
         have hw0 : w = [] := by
           by_contra hne
           have hpos := weight_pos hne
-          simp only [weight_cons] at hw
+          simp only [zT] at hw
           omega
         subst w
-        simp only [weight_cons, show weight [] = 0 by rfl, Nat.add_zero] at hw
+        simp only [zT, show weight [] = 0 by rfl, Nat.add_zero] at hw
         have ha₁ : a = 1 := Subtype.ext (show (a : ℕ) = 1 by omega)
         have hb₁ : b = 1 := Subtype.ext (show (b : ℕ) = 1 by omega)
         have hc₁ : c = 1 := Subtype.ext (show (c : ℕ) = 1 by omega)
         simp [ha₁, hb₁, hc₁]
 
 /-- The index-independent precision-two increment for weight-three words. -/
-def weightThreeIncrement (p : ℕ) : List ℕ+ → ℚ
+def qQ (p : ℕ) : List ℕ+ → ℚ
   | [1, 2] => 3 * eta p / 2
   | [2, 1] => -(3 * eta p / 2)
   | _ => 0
@@ -2918,11 +2918,11 @@ def weightThreeIncrement (p : ℕ) : List ℕ+ → ℚ
 theorem mixed_eta_div_zero (hp : 7 ≤ p) : Div p 0 (3 * eta p / 2) := by
   have h3 : Div p 0 (3 : ℚ) := by simpa only [Nat.cast_ofNat] using Div.of_nat (p := p) 3
   have h2 : ¬ p ∣ 2 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
-  simpa only [Nat.cast_ofNat] using div_div_nat_unit h2 (h3.mul (eta_div_zero hp))
+  simpa only [Nat.cast_ofNat] using zN h2 (h3.mul (eta_div_zero hp))
 
 theorem weightThreeIncrement_div_zero (hp : 7 ≤ p) (w : List ℕ+) :
-    Div p 0 (weightThreeIncrement p w) := by
-  unfold weightThreeIncrement
+    Div p 0 (qQ p w) := by
+  unfold qQ
   split
   · exact mixed_eta_div_zero hp
   · exact (mixed_eta_div_zero hp).neg
@@ -2934,34 +2934,34 @@ private theorem Z_pair_append (l l' : List ℚ) (a b : ℕ+) :
   | nil => simp [Z]
   | cons x l ih =>
     have hb : Z (l ++ l') [b] = Z l [b] + Z l' [b] := by
-      simp only [Z_singleton_eq_list_sum, List.map_append, List.sum_append]
+      simp only [zm, List.map_append, List.sum_append]
     simp only [List.cons_append, Z, mul_one, ih, hb]
     ring
 
-theorem cumulativeUnitSum_one_one_one_div_two (hp : 7 ≤ p) (m : ℕ) :
-    Div p 2 (cumulativeUnitSum p m [1, 1, 1]) := by
+theorem zl (hp : 7 ≤ p) (m : ℕ) :
+    Div p 2 (qD p m [1, 1, 1]) := by
   have hd (n : ℕ) : Div p 0 (n : ℚ) := Div.of_nat n
   have h1 := zz09 hp m
-  have h2 := cumulativeUnitSum_two_div_one hp m
-  have h3 := cumulativeUnitSum_three_div_two hp m
-  have hmiddle : Div p 2 (3 * cumulativeUnitSum p m [1] * cumulativeUnitSum p m [2]) := by
+  have h2 := zI hp m
+  have h3 := qz hp m
+  have hmiddle : Div p 2 (3 * qD p m [1] * qD p m [2]) := by
     simpa only [Nat.cast_ofNat] using (((hd 3).mul h1).mul h2).mono (by decide : 2 ≤ 0 + 2 + 1)
-  have hlast : Div p 2 (2 * cumulativeUnitSum p m [3]) := by
+  have hlast : Div p 2 (2 * qD p m [3]) := by
     simpa only [Nat.cast_ofNat, zero_add] using (hd 2).mul h3
   have h := (((h1.pow 3).mono (by decide)).sub hmiddle).add hlast
-  have hc : 6 * cumulativeUnitSum p m [1, 1, 1] =
-      cumulativeUnitSum p m [1] ^ 3 - 3 * cumulativeUnitSum p m [1] * cumulativeUnitSum p m [2] +
-        2 * cumulativeUnitSum p m [3] := Z_one_one_one_cubic _
+  have hc : 6 * qD p m [1, 1, 1] =
+      qD p m [1] ^ 3 - 3 * qD p m [1] * qD p m [2] +
+        2 * qD p m [3] := Z_one_one_one_cubic _
   rw [← hc] at h
   have h6 : ¬ p ∣ 6 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
-  have h' := div_div_nat_unit h6 h
+  have h' := zN h6 h
   rwa [Nat.cast_ofNat, mul_comm, mul_div_cancel_right₀ _ (by norm_num)] at h'
 
 private theorem cumulativeUnitSum_one_two_increment (hp : 7 ≤ p) (m : ℕ) :
-    Div p 2 (cumulativeUnitSum p (m + 1) [1, 2] - cumulativeUnitSum p m [1, 2] - 3 * eta p / 2) := by
-  have heq : cumulativeUnitSum p (m + 1) [1, 2] =
-      cumulativeUnitSum p m [1, 2] + cumulativeUnitSum p m [1] * unitBlockSum p m [2] +
-        unitBlockSum p m [1, 2] := Z_pair_append _ _ 1 2
+    Div p 2 (qD p (m + 1) [1, 2] - qD p m [1, 2] - 3 * eta p / 2) := by
+  have heq : qD p (m + 1) [1, 2] =
+      qD p m [1, 2] + qD p m [1] * qb p m [2] +
+        qb p m [1, 2] := Z_pair_append _ _ 1 2
   rw [heq]
   have hprod := (zz09 hp m).mul (unitBlockSum_div_zero m [2])
   rw [Nat.add_zero] at hprod
@@ -2970,29 +2970,29 @@ private theorem cumulativeUnitSum_one_two_increment (hp : 7 ≤ p) (m : ℕ) :
   ring
 
 private theorem cumulativeUnitSum_mixed_sum_div_two (hp : 7 ≤ p) (m : ℕ) :
-    Div p 2 (cumulativeUnitSum p m [1, 2] + cumulativeUnitSum p m [2, 1]) := by
-  have heq : cumulativeUnitSum p m [1] * cumulativeUnitSum p m [2] =
-      cumulativeUnitSum p m [1, 2] + cumulativeUnitSum p m [2, 1] + cumulativeUnitSum p m [3] :=
+    Div p 2 (qD p m [1, 2] + qD p m [2, 1]) := by
+  have heq : qD p m [1] * qD p m [2] =
+      qD p m [1, 2] + qD p m [2, 1] + qD p m [3] :=
     Z_one_mul_two _
-  have h := (((zz09 hp m).mul (cumulativeUnitSum_two_div_one hp m)).mono
-    (by decide : 2 ≤ 2 + 1)).sub (cumulativeUnitSum_three_div_two hp m)
+  have h := (((zz09 hp m).mul (zI hp m)).mono
+    (by decide : 2 ≤ 2 + 1)).sub (qz hp m)
   simpa only [heq, add_sub_assoc, sub_self, add_zero] using h
 
 theorem cumulativeUnitSum_weight_three_increment (hp : 7 ≤ p) (m : ℕ) {w : List ℕ+}
     (hw : weight w = 3) :
-    Div p 2 (cumulativeUnitSum p (m + 1) w - cumulativeUnitSum p m w - weightThreeIncrement p w) := by
+    Div p 2 (qD p (m + 1) w - qD p m w - qQ p w) := by
   rcases word_eq_of_weight_three hw with rfl | rfl | rfl | rfl
-  · simpa only [weightThreeIncrement, sub_zero] using
-      (cumulativeUnitSum_three_div_two hp (m + 1)).sub (cumulativeUnitSum_three_div_two hp m)
+  · simpa only [qQ, sub_zero] using
+      (qz hp (m + 1)).sub (qz hp m)
   · exact cumulativeUnitSum_one_two_increment hp m
   · have h := ((cumulativeUnitSum_mixed_sum_div_two hp (m + 1)).sub
       (cumulativeUnitSum_mixed_sum_div_two hp m)).sub (cumulativeUnitSum_one_two_increment hp m)
-    change Div p 2 (cumulativeUnitSum p (m + 1) [2, 1] - cumulativeUnitSum p m [2, 1] -
+    change Div p 2 (qD p (m + 1) [2, 1] - qD p m [2, 1] -
       -(3 * eta p / 2))
     convert h using 1
     ring
-  · simpa only [weightThreeIncrement, sub_zero] using
-      (cumulativeUnitSum_one_one_one_div_two hp (m + 1)).sub (cumulativeUnitSum_one_one_one_div_two hp m)
+  · simpa only [qQ, sub_zero] using
+      (zl hp (m + 1)).sub (zl hp m)
 
 end UnitBlockEstimates
 
@@ -3000,100 +3000,100 @@ end UnitBlockEstimates
 
 section HarmonicGauge
 
-def unitBlockMatrix (s : List ℕ+) (n p m : ℕ) : WordMatrix s :=
-  phi s (shiftedBlockList n p m)
+def qK (s : List ℕ+) (n p m : ℕ) : qV s :=
+  phi s (qY n p m)
 
-def cumulativeUnitMatrix (s : List ℕ+) (n p m : ℕ) : WordMatrix s :=
-  phi s ((cumulativeUnitList p m).map (fun x => (n : ℚ) * x))
+def qX (s : List ℕ+) (n p m : ℕ) : qV s :=
+  phi s ((qj p m).map (fun x => (n : ℚ) * x))
 
-def gaugeWord (p n m : ℕ) (w : List ℕ+) : ℚ :=
-  if w ≠ [] ∧ weight w ≤ 2 then (n : ℚ) ^ weight w * cumulativeUnitSum p m w else 0
+def qM (p n m : ℕ) (w : List ℕ+) : ℚ :=
+  if w ≠ [] ∧ weight w ≤ 2 then (n : ℚ) ^ weight w * qD p m w else 0
 
-def harmonicGauge (s : List ℕ+) (p n m : ℕ) : WordMatrix s :=
-  1 + wordEntries s (gaugeWord p n m)
+def qO (s : List ℕ+) (p n m : ℕ) : qV s :=
+  1 + qw s (qM p n m)
 
-theorem gaugeWord_nil (p n m : ℕ) : gaugeWord p n m [] = 0 := by simp [gaugeWord]
+theorem gaugeWord_nil (p n m : ℕ) : qM p n m [] = 0 := by simp [qM]
 
-theorem gaugeWord_eq_zero_of_weight_ge_three (p n m : ℕ) {w : List ℕ+}
-    (hw : 3 ≤ weight w) : gaugeWord p n m w = 0 := by
-  unfold gaugeWord
+theorem zq (p n m : ℕ) {w : List ℕ+}
+    (hw : 3 ≤ weight w) : qM p n m w = 0 := by
+  unfold qM
   rw [if_neg (by omega)]
 
-theorem harmonicGauge_zero (s : List ℕ+) (p n : ℕ) : harmonicGauge s p n 0 = 1 := by
+theorem harmonicGauge_zero (s : List ℕ+) (p n : ℕ) : qO s p n 0 = 1 := by
   ext i j
-  simp only [harmonicGauge, Matrix.add_apply, wordEntries]
+  simp only [qO, Matrix.add_apply, qw]
   split
-  · unfold gaugeWord
+  · unfold qM
     split
     · rename_i h
       have hz : Z [] (segment s i.val j.val) = 0 :=
-        Z_eq_zero_of_length_lt _ _ (List.length_pos_iff.mpr h.1)
-      simp only [cumulativeUnitSum, cumulativeUnitList, hz, mul_zero, add_zero]
+        zF _ _ (List.length_pos_iff.mpr h.1)
+      simp only [qD, qj, hz, mul_zero, add_zero]
     · simp
   · simp
 
 theorem harmonicGauge_agrees (s : List ℕ+) (p n m : ℕ) (i j : Vertex s)
     (hw : weight (segment s i.val j.val) ≤ 2) :
-    harmonicGauge s p n m i j = cumulativeUnitMatrix s n p m i j := by
+    qO s p n m i j = qX s n p m i j := by
   by_cases hij : i.val ≤ j.val
-  · rw [cumulativeUnitMatrix, scaled_phi_entry _ _ _ _ _ hij]
+  · rw [qX, scaled_phi_entry _ _ _ _ _ hij]
     by_cases he : i = j
     · subst j
-      simp [harmonicGauge, wordEntries, segment_self, gaugeWord_nil, Z, weight]
+      simp [qO, qw, zu, gaugeWord_nil, Z, weight]
     · have hs : segment s i.val j.val ≠ [] := by
         intro hz
-        have hpos := segment_weight_pos s (lt_of_le_of_ne hij (fun h => he (Fin.ext h)))
+        have hpos := za s (lt_of_le_of_ne hij (fun h => he (Fin.ext h)))
           (Nat.le_of_lt_succ j.isLt)
         simp [hz, weight] at hpos
       have hsmall : segment s i.val j.val ≠ [] ∧ weight (segment s i.val j.val) ≤ 2 := ⟨hs, hw⟩
-      simp only [harmonicGauge, Matrix.add_apply, Matrix.one_apply_ne he, wordEntries,
-        if_pos hij, gaugeWord, if_pos hsmall, zero_add, cumulativeUnitSum]
+      simp only [qO, Matrix.add_apply, Matrix.one_apply_ne he, qw,
+        if_pos hij, qM, if_pos hsmall, zero_add, qD]
   · have he : i ≠ j := fun h => hij (h ▸ le_rfl)
-    simp only [harmonicGauge, Matrix.add_apply, Matrix.one_apply_ne he, wordEntries, if_neg hij,
-      cumulativeUnitMatrix, phi_apply, zero_add]
+    simp only [qO, Matrix.add_apply, Matrix.one_apply_ne he, qw, if_neg hij,
+      qX, zj, zero_add]
 
 theorem cumulativeUnitMatrix_succ (s : List ℕ+) (n p m : ℕ) :
-    cumulativeUnitMatrix s n p (m + 1) = cumulativeUnitMatrix s n p m * unitBlockMatrix s n p m :=
+    qX s n p (m + 1) = qX s n p m * qK s n p m :=
   cumulative_block_matrix_succ s n p m
 
 variable {p : ℕ} [Fact p.Prime]
 
-private theorem cumulativeUnitSum_one_one_div_of_bounds {e m : ℕ} (hp : 7 ≤ p)
-    (h1 : Div p e (cumulativeUnitSum p m [1])) (h2 : Div p e (cumulativeUnitSum p m [2])) :
-    Div p e (cumulativeUnitSum p m [1, 1]) := by
-  apply div_of_two_mul hp
-  have h : 2 * cumulativeUnitSum p m [1, 1] =
-      cumulativeUnitSum p m [1] ^ 2 - cumulativeUnitSum p m [2] := Z_one_one_quadratic _
+private theorem zd {e m : ℕ} (hp : 7 ≤ p)
+    (h1 : Div p e (qD p m [1])) (h2 : Div p e (qD p m [2])) :
+    Div p e (qD p m [1, 1]) := by
+  apply qt hp
+  have h : 2 * qD p m [1, 1] =
+      qD p m [1] ^ 2 - qD p m [2] := Z_one_one_quadratic _
   rw [h]
   exact ((h1.pow 2).mono (by omega)).sub h2
 
 theorem gaugeWord_div (hp : 7 ≤ p) (r m : ℕ) (w : List ℕ+) :
-    Div p (r * weight w + 1) (gaugeWord p (p ^ r) m w) := by
-  unfold gaugeWord
+    Div p (r * weight w + 1) (qM p (p ^ r) m w) := by
+  unfold qM
   split
   next hw =>
-    have h : Div p 1 (cumulativeUnitSum p m w) := by
-      rcases word_eq_of_weight_lt_three hw.1 (by omega) with rfl | rfl | rfl
+    have h : Div p 1 (qD p m w) := by
+      rcases qa hw.1 (by omega) with rfl | rfl | rfl
       · exact (zz09 hp m).mono (by decide)
-      · exact cumulativeUnitSum_two_div_one hp m
-      · exact cumulativeUnitSum_one_one_div_of_bounds hp
-          ((zz09 hp m).mono (by decide)) (cumulativeUnitSum_two_div_one hp m)
+      · exact zI hp m
+      · exact zd hp
+          ((zz09 hp m).mono (by decide)) (zI hp m)
     simpa only [Nat.cast_pow] using ((Div.prime_pow (p := p) r).pow (weight w)).mul h
   next => exact Div.zero
 
 theorem gaugeWord_terminal_div (hp : 7 ≤ p) {r m : ℕ} (hr : 0 < r) (hm : p * m = p ^ r)
-    (w : List ℕ+) : Div p (3 * r) (gaugeWord p (p ^ r) m w) := by
-  have h1 : Div p (2 * r) (cumulativeUnitSum p m [1]) := by
+    (w : List ℕ+) : Div p (3 * r) (qM p (p ^ r) m w) := by
+  have h1 : Div p (2 * r) (qD p m [1]) := by
     rw [zz07, hm]
-    exact reciprocalSum_one_reflection_div hp hr (m := 1) (by simp)
-  have h2 : Div p r (cumulativeUnitSum p m [2]) := by
+    exact qy hp hr (m := 1) (by simp)
+  have h2 : Div p r (qD p m [2]) := by
     rw [zz07, hm]
     exact zz02 hp hr (j := 2) (by decide) (by decide)
-  have h11 := cumulativeUnitSum_one_one_div_of_bounds hp (h1.mono (by omega)) h2
-  unfold gaugeWord
+  have h11 := zd hp (h1.mono (by omega)) h2
+  unfold qM
   split
   next hw =>
-    rcases word_eq_of_weight_lt_three hw.1 (by omega) with rfl | rfl | rfl
+    rcases qa hw.1 (by omega) with rfl | rfl | rfl
     · simpa only [Nat.cast_pow, show weight [1] = 1 by decide, pow_one,
         show r + 2 * r = 3 * r by omega] using (Div.prime_pow (p := p) r).mul h1
     · simpa only [Nat.cast_pow, show weight [2] = 2 by decide,
@@ -3104,107 +3104,107 @@ theorem gaugeWord_terminal_div (hp : 7 ≤ p) {r m : ℕ} (hr : 0 < r) (hm : p *
 
 theorem harmonicGauge_terminal_sub_one_fil (s : List ℕ+) (hp : 7 ≤ p) {r m : ℕ}
     (hr : 0 < r) (hm : p * m = p ^ r) :
-    Fil p (3 * r) (harmonicGauge s p (p ^ r) m - 1) := by
-  rw [harmonicGauge, add_comm, add_sub_assoc, sub_self, add_zero]
+    Fil p (3 * r) (qO s p (p ^ r) m - 1) := by
+  rw [qO, add_comm, add_sub_assoc, sub_self, add_zero]
   intro i j
-  unfold wordEntries
+  unfold qw
   split
   · exact gaugeWord_terminal_div hp hr hm _
   · exact Div.zero
 
 theorem unitBlockMatrix_entry_div (s : List ℕ+) (r m : ℕ) (i j : Vertex s) :
-    Div p (r * weight (segment s i.val j.val)) (unitBlockMatrix s (p ^ r) p m i j) := by
-  unfold unitBlockMatrix
-  rw [shiftedBlockList_eq_scale]
+    Div p (r * weight (segment s i.val j.val)) (qK s (p ^ r) p m i j) := by
+  unfold qK
+  rw [zW]
   by_cases hij : i.val ≤ j.val
   · rw [scaled_phi_entry _ _ _ _ _ hij]
-    simpa only [unitBlockSum, Nat.cast_pow, add_zero] using
+    simpa only [qb, Nat.cast_pow, add_zero] using
       (((Div.prime_pow (p := p) r).pow (weight (segment s i.val j.val))).mul
         (unitBlockSum_div_zero (p := p) m (segment s i.val j.val)))
-  · rw [phi_apply, if_neg hij]
+  · rw [zj, if_neg hij]
     exact Div.zero
 
 theorem unitBlockMatrix_entry_weight_four_div (s : List ℕ+) (hp : 7 ≤ p) (r m : ℕ)
     (i j : Vertex s) (hw : weight (segment s i.val j.val) = 4) :
-    Div p (4 * r + 1) (unitBlockMatrix s (p ^ r) p m i j) := by
-  unfold unitBlockMatrix
-  rw [shiftedBlockList_eq_scale]
+    Div p (4 * r + 1) (qK s (p ^ r) p m i j) := by
+  unfold qK
+  rw [zW]
   by_cases hij : i.val ≤ j.val
   · rw [scaled_phi_entry _ _ _ _ _ hij, hw]
-    simpa only [unitBlockSum, Nat.cast_pow, Nat.mul_comm r 4] using
+    simpa only [qb, Nat.cast_pow, Nat.mul_comm r 4] using
       (((Div.prime_pow (p := p) r).pow 4).mul (unitBlockSum_weight_four_div_one hp m hw))
-  · rw [phi_apply, if_neg hij]
+  · rw [zj, if_neg hij]
     exact Div.zero
 
 theorem unitBlockMatrix_sub_one_fil (s : List ℕ+) (hp : 7 ≤ p) {r : ℕ}
-    (hr : 2 ≤ r) (m : ℕ) : Fil p (r + 2) (unitBlockMatrix s (p ^ r) p m - 1) := by
+    (hr : 2 ≤ r) (m : ℕ) : Fil p (r + 2) (qK s (p ^ r) p m - 1) := by
   intro i j
   rw [Matrix.sub_apply]
   by_cases he : i = j
   · subst j
-    simp only [unitBlockMatrix, phi_apply, le_refl, if_true, segment_self, Z, Matrix.one_apply_eq, sub_self]
+    simp only [qK, zj, le_refl, if_true, zu, Z, Matrix.one_apply_eq, sub_self]
     exact Div.zero
   · rw [Matrix.one_apply_ne he, sub_zero]
     by_cases hij : i.val ≤ j.val
     · have hlt : i.val < j.val := lt_of_le_of_ne hij (fun h => he (Fin.ext h))
-      have hpos := segment_weight_pos s hlt (Nat.le_of_lt_succ j.isLt)
+      have hpos := za s hlt (Nat.le_of_lt_succ j.isLt)
       by_cases hw : weight (segment s i.val j.val) = 1
       · have hword : segment s i.val j.val = [1] := by
-          rcases word_eq_of_weight_lt_three (w := segment s i.val j.val)
+          rcases qa (w := segment s i.val j.val)
             (by intro h; simp [h, weight] at hw) (by omega) with h | h | h
           · exact h
           · rw [h] at hw; contradiction
           · rw [h] at hw; contradiction
-        unfold unitBlockMatrix
-        rw [shiftedBlockList_eq_scale, scaled_phi_entry _ _ _ _ _ hij, hw, pow_one, hword]
-        simpa only [unitBlockSum, Nat.cast_pow] using
+        unfold qK
+        rw [zW, scaled_phi_entry _ _ _ _ _ hij, hw, pow_one, hword]
+        simpa only [qb, Nat.cast_pow] using
           (Div.prime_pow (p := p) r).mul (unitBlockSum_one_div_two hp m)
       · have hle : r + 2 ≤ r * weight (segment s i.val j.val) := by
           have hmul := Nat.mul_le_mul_left r (show 2 ≤ weight (segment s i.val j.val) by omega)
           omega
         exact (unitBlockMatrix_entry_div (p := p) s r m i j).mono hle
-    · rw [unitBlockMatrix, phi_apply, if_neg hij]
+    · rw [qK, zj, if_neg hij]
       exact Div.zero
 
 /-! ### Gauge normalisation -/
 
-def gaugeLimit (p : ℕ) : List ℕ+ → ℚ
+def zb (p : ℕ) : List ℕ+ → ℚ
   | [1] => -(eta p / 2)
   | [2] => eta p
   | [1, 1] => -(eta p / 2)
   | _ => 0
 
 theorem gaugeWord_one (p n m : ℕ) :
-    gaugeWord p n m [1] = (n : ℚ) * cumulativeUnitSum p m [1] := by
-  rw [gaugeWord, if_pos (by decide : ([1] : List ℕ+) ≠ [] ∧ weight [1] ≤ 2)]
+    qM p n m [1] = (n : ℚ) * qD p m [1] := by
+  rw [qM, if_pos (by decide : ([1] : List ℕ+) ≠ [] ∧ weight [1] ≤ 2)]
   simp only [show weight [1] = 1 by decide, pow_one]
 
 theorem gaugeWord_two (p n m : ℕ) :
-    gaugeWord p n m [2] = (n : ℚ) ^ 2 * cumulativeUnitSum p m [2] := by
-  rw [gaugeWord, if_pos (by decide : ([2] : List ℕ+) ≠ [] ∧ weight [2] ≤ 2)]
+    qM p n m [2] = (n : ℚ) ^ 2 * qD p m [2] := by
+  rw [qM, if_pos (by decide : ([2] : List ℕ+) ≠ [] ∧ weight [2] ≤ 2)]
   rfl
 
 theorem gaugeWord_one_one_quadratic (p n m : ℕ) :
-    2 * gaugeWord p n m [1, 1] = gaugeWord p n m [1] ^ 2 - gaugeWord p n m [2] := by
-  have h : 2 * cumulativeUnitSum p m [1, 1] =
-      cumulativeUnitSum p m [1] ^ 2 - cumulativeUnitSum p m [2] := Z_one_one_quadratic _
-  rw [gaugeWord_one, gaugeWord_two, gaugeWord,
+    2 * qM p n m [1, 1] = qM p n m [1] ^ 2 - qM p n m [2] := by
+  have h : 2 * qD p m [1, 1] =
+      qD p m [1] ^ 2 - qD p m [2] := Z_one_one_quadratic _
+  rw [gaugeWord_one, gaugeWord_two, qM,
     if_pos (by decide : ([1, 1] : List ℕ+) ≠ [] ∧ weight [1, 1] ≤ 2)]
   simp only [show weight [1, 1] = 2 by decide]
   linear_combination (n : ℚ) ^ 2 * h
 
-theorem gaugeLimit_div_zero (hp : 7 ≤ p) (w : List ℕ+) : Div p 0 (gaugeLimit p w) := by
+theorem gaugeLimit_div_zero (hp : 7 ≤ p) (w : List ℕ+) : Div p 0 (zb p w) := by
   have h2 : ¬ p ∣ 2 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
   have hhalf : Div p 0 (eta p / 2) := by
-    simpa only [Nat.cast_ofNat] using div_div_nat_unit h2 (eta_div_zero hp)
-  unfold gaugeLimit
+    simpa only [Nat.cast_ofNat] using zN h2 (eta_div_zero hp)
+  unfold zb
   split
   · exact hhalf.neg
   · exact eta_div_zero hp
   · exact hhalf.neg
   · exact Div.zero
 
-private theorem mul_height_cube_div (r : ℕ) {e : ℕ} {x : ℚ} (hx : Div p e x) :
+private theorem qx (r : ℕ) {e : ℕ} {x : ℚ} (hx : Div p e x) :
     Div p (3 * r + e) ((((p ^ r : ℕ) : ℚ) ^ 3) * x) := by
   simpa only [Nat.cast_pow, Nat.mul_comm r 3] using ((Div.prime_pow (p := p) r).pow 3).mul hx
 
@@ -3212,7 +3212,7 @@ theorem gaugeWord_normalized (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (hm : 0 < m)
     {w : List ℕ+} (hw : w ≠ []) (hw₂ : weight w ≤ 2) :
     Div p (3 * r + 2)
       (((((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) ^ (3 - weight w)) *
-        gaugeWord p (p ^ r) m w - ((p ^ r : ℕ) : ℚ) ^ 3 * gaugeLimit p w) := by
+        qM p (p ^ r) m w - ((p ^ r : ℕ) : ℚ) ^ 3 * zb p w) := by
   let N := p ^ r
   let k := p * m
   let y : ℚ := (N : ℚ) / (k : ℚ)
@@ -3221,52 +3221,52 @@ theorem gaugeWord_normalized (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (hm : 0 < m)
   have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast hk.ne'
   have hS₁ := reciprocalSum_one_normalized hp hk hpk
   have hS₂ := reciprocalSum_square_normalized hp hk hpk
-  have heq₁ : y ^ 2 * gaugeWord p N m [1] = (N : ℚ) ^ 3 *
-      (reciprocalSum p 1 k / (k : ℚ) ^ 2) := by
+  have heq₁ : y ^ 2 * qM p N m [1] = (N : ℚ) ^ 3 *
+      (qB p 1 k / (k : ℚ) ^ 2) := by
     rw [gaugeWord_one, zz07]
-    change ((N : ℚ) / (k : ℚ)) ^ 2 * ((N : ℚ) * reciprocalSum p 1 k) = _
+    change ((N : ℚ) / (k : ℚ)) ^ 2 * ((N : ℚ) * qB p 1 k) = _
     ring
-  have heq₂ : y * gaugeWord p N m [2] = (N : ℚ) ^ 3 *
-      (reciprocalSum p 2 k / (k : ℚ)) := by
+  have heq₂ : y * qM p N m [2] = (N : ℚ) ^ 3 *
+      (qB p 2 k / (k : ℚ)) := by
     rw [gaugeWord_two, zz07]
-    change ((N : ℚ) / (k : ℚ)) * ((N : ℚ) ^ 2 * reciprocalSum p 2 k) = _
+    change ((N : ℚ) / (k : ℚ)) * ((N : ℚ) ^ 2 * qB p 2 k) = _
     ring
-  have h₁ : Div p (3 * r + 2) (y ^ 2 * gaugeWord p N m [1] - (N : ℚ) ^ 3 * gaugeLimit p [1]) := by
+  have h₁ : Div p (3 * r + 2) (y ^ 2 * qM p N m [1] - (N : ℚ) ^ 3 * zb p [1]) := by
     rw [heq₁]
-    change Div p (3 * r + 2) ((N : ℚ) ^ 3 * (reciprocalSum p 1 k / (k : ℚ) ^ 2) -
+    change Div p (3 * r + 2) ((N : ℚ) ^ 3 * (qB p 1 k / (k : ℚ) ^ 2) -
       (N : ℚ) ^ 3 * (-(eta p / 2)))
-    convert mul_height_cube_div r hS₁ using 1
+    convert qx r hS₁ using 1
     ring
-  have h₂ : Div p (3 * r + 2) (y * gaugeWord p N m [2] - (N : ℚ) ^ 3 * eta p) := by
+  have h₂ : Div p (3 * r + 2) (y * qM p N m [2] - (N : ℚ) ^ 3 * eta p) := by
     rw [heq₂, ← mul_sub]
-    exact mul_height_cube_div r hS₂
-  have hSq : Div p (3 * r + 3) (y * gaugeWord p N m [1] ^ 2) := by
+    exact qx r hS₂
+  have hSq : Div p (3 * r + 3) (y * qM p N m [1] ^ 2) := by
     have hhalf : Div p 0 (eta p / 2) := by
       have hh := (gaugeLimit_div_zero (p := p) hp [1]).neg
       change Div p 0 (-(-(eta p / 2))) at hh
       simpa only [neg_neg] using hh
-    have hS : Div p 0 (reciprocalSum p 1 k / (k : ℚ) ^ 2) := by
+    have hS : Div p 0 (qB p 1 k / (k : ℚ) ^ 2) := by
       have h := (hS₁.mono (by decide : 0 ≤ 2)).sub hhalf
       simpa only [add_sub_assoc, sub_self, add_zero] using h
     have hkDiv : Div p 1 (k : ℚ) :=
-      endpoint_div (p := p) (e := 1) (m := m) (by simp [k])
-    have hinner : Div p 3 ((k : ℚ) ^ 3 * (reciprocalSum p 1 k / (k : ℚ) ^ 2) ^ 2) := by
+      zv (p := p) (e := 1) (m := m) (by simp [k])
+    have hinner : Div p 3 ((k : ℚ) ^ 3 * (qB p 1 k / (k : ℚ) ^ 2) ^ 2) := by
       simpa only [zero_mul, add_zero] using (hkDiv.pow 3).mul (hS.pow 2)
-    have h := mul_height_cube_div r hinner
+    have h := qx r hinner
     rw [gaugeWord_one, zz07]
     change Div p (3 * r + 3) (((N : ℚ) / (k : ℚ)) *
-      ((N : ℚ) * reciprocalSum p 1 k) ^ 2)
+      ((N : ℚ) * qB p 1 k) ^ 2)
     convert h using 1
     field_simp
     ring
-  have h₁₁ : Div p (3 * r + 2) (y * gaugeWord p N m [1, 1] - (N : ℚ) ^ 3 * gaugeLimit p [1, 1]) := by
-    apply div_of_two_mul hp
+  have h₁₁ : Div p (3 * r + 2) (y * qM p N m [1, 1] - (N : ℚ) ^ 3 * zb p [1, 1]) := by
+    apply qt hp
     have heq := gaugeWord_one_one_quadratic p N m
     have hh := (hSq.mono (by omega : 3 * r + 2 ≤ 3 * r + 3)).sub h₂
-    change Div p (3 * r + 2) (2 * (y * gaugeWord p N m [1, 1] - (N : ℚ) ^ 3 * -(eta p / 2)))
+    change Div p (3 * r + 2) (2 * (y * qM p N m [1, 1] - (N : ℚ) ^ 3 * -(eta p / 2)))
     convert hh using 1
     linear_combination y * heq
-  rcases word_eq_of_weight_lt_three hw (by omega) with rfl | rfl | rfl
+  rcases qa hw (by omega) with rfl | rfl | rfl
   · exact h₁
   · rw [show 3 - weight [2] = 1 by decide, pow_one]
     exact h₂
@@ -3274,7 +3274,7 @@ theorem gaugeWord_normalized (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (hm : 0 < m)
 
 /-! ### Concrete prime-power separators -/
 
-def primePowSeparator (s : List ℕ+) (p r k : ℕ) : WordMatrix s :=
+def qg (s : List ℕ+) (p r k : ℕ) : qV s :=
   1 + step s (((p ^ r : ℕ) : ℚ) / ((k + 1 : ℕ) : ℚ))
 
 theorem primePow_separator_ratio {p : ℕ} (hp : 0 < p) (r m : ℕ) :
@@ -3284,36 +3284,36 @@ theorem primePow_separator_ratio {p : ℕ} (hp : 0 < p) (r m : ℕ) :
   rw [pow_succ, Nat.mul_comm (p ^ r) p, Nat.cast_mul, Nat.cast_mul, mul_div_mul_left _ _ hp0]
 
 theorem primePow_interleavedPrefix_eq_phi (s : List ℕ+) (r K : ℕ) :
-    interleavedPrefix (primePowSeparator s p r) (unitBlockMatrix s (p ^ (r + 1)) p) K =
-      phi s (harmonicList (p ^ (r + 1)) (p * (K + 1))) := by
+    qR (qg s p r) (qK s (p ^ (r + 1)) p) K =
+      phi s (qE (p ^ (r + 1)) (p * (K + 1))) := by
   have hf :
       (fun k => 1 + step s (((p ^ (r + 1) : ℕ) : ℚ) / ((p * (k + 1) : ℕ) : ℚ))) =
-        primePowSeparator s p r := by
+        qg s p r := by
     funext k
-    rw [primePow_separator_ratio (Fact.out : p.Prime).pos, primePowSeparator]
-  change interleavedPrefix (primePowSeparator s p r)
-    (fun k => phi s (shiftedBlockList (p ^ (r + 1)) p k)) K = _
+    rw [primePow_separator_ratio (Fact.out : p.Prime).pos, qg]
+  change qR (qg s p r)
+    (fun k => phi s (qY (p ^ (r + 1)) p k)) K = _
   simpa only [hf] using
     interleavedPrefix_eq_phi s (p ^ (r + 1)) p K (Fact.out : p.Prime).pos
 
 theorem primePow_separatorPrefix_eq_phi (s : List ℕ+) (p r K : ℕ) :
-    separatorPrefix (primePowSeparator s p r) K = phi s (harmonicList (p ^ r) (K + 1)) :=
+    qP (qg s p r) K = phi s (qE (p ^ r) (K + 1)) :=
   separatorPrefix_eq_phi s (p ^ r) K
 
 theorem primePowSeparator_sub_one_fil (s : List ℕ+) (r k : ℕ) (hk : k + 1 < p ^ r) :
-    Fil p 1 (primePowSeparator s p r k - 1) := by
+    Fil p 1 (qg s p r k - 1) := by
   let y : ℚ := ((p ^ r : ℕ) : ℚ) / ((k + 1 : ℕ) : ℚ)
   have hy : Div p 1 y := by
     simpa only [y, Nat.cast_pow] using
       (Div.prime_pow_div_nat (p := p) (r := r) (k := k + 1) (by omega) hk)
-  have hphi : phi s [y] = primePowSeparator s p r k := by
+  have hphi : phi s [y] = qg s p r k := by
     simp only [phi, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
     rfl
   rw [← hphi]
   exact phi_sub_one_fil_one s [y] (by simpa only [List.mem_singleton, forall_eq] using hy)
 
 theorem primePowSeparator_fil_zero (s : List ℕ+) (r k : ℕ) (hk : k + 1 < p ^ r) :
-    Fil p 0 (primePowSeparator s p r k) := by
+    Fil p 0 (qg s p r k) := by
   have h := ((primePowSeparator_sub_one_fil s r k hk).mono (by decide : 0 ≤ 1)).add (Fil.one (p := p))
   simpa only [sub_add_cancel] using h
 
@@ -3325,20 +3325,20 @@ section MatrixDefects
 
 open Finset
 
-private def Upper {s : List ℕ+} (A : WordMatrix s) : Prop :=
+private def Upper {s : List ℕ+} (A : qV s) : Prop :=
   ∀ i j, j.val < i.val → A i j = 0
 
-private theorem Upper.add {s : List ℕ+} {A B : WordMatrix s} (ha : Upper A) (hb : Upper B) :
+private theorem Upper.add {s : List ℕ+} {A B : qV s} (ha : Upper A) (hb : Upper B) :
     Upper (A + B) := by
   intro i j h
   simp only [Matrix.add_apply, ha i j h, hb i j h, add_zero]
 
-private theorem Upper.sub {s : List ℕ+} {A B : WordMatrix s} (ha : Upper A) (hb : Upper B) :
+private theorem Upper.sub {s : List ℕ+} {A B : qV s} (ha : Upper A) (hb : Upper B) :
     Upper (A - B) := by
   intro i j h
   simp only [Matrix.sub_apply, ha i j h, hb i j h, sub_self]
 
-private theorem Upper.mul {s : List ℕ+} {A B : WordMatrix s} (ha : Upper A) (hb : Upper B) :
+private theorem Upper.mul {s : List ℕ+} {A B : qV s} (ha : Upper A) (hb : Upper B) :
     Upper (A * B) := by
   intro i j h
   rw [Matrix.mul_apply]
@@ -3350,13 +3350,13 @@ private theorem Upper.mul {s : List ℕ+} {A B : WordMatrix s} (ha : Upper A) (h
 
 private theorem phi_upper (s : List ℕ+) (l : List ℚ) : Upper (phi s l) := by
   intro i j h
-  rw [phi_apply, if_neg (by omega)]
+  rw [zj, if_neg (by omega)]
 
-private theorem wordEntries_upper (s : List ℕ+) (g : List ℕ+ → ℚ) : Upper (wordEntries s g) := by
+private theorem wordEntries_upper (s : List ℕ+) (g : List ℕ+ → ℚ) : Upper (qw s g) := by
   intro i j h
-  rw [wordEntries, if_neg (by omega)]
+  rw [qw, if_neg (by omega)]
 
-private theorem one_upper (s : List ℕ+) : Upper (1 : WordMatrix s) := by
+private theorem one_upper (s : List ℕ+) : Upper (1 : qV s) := by
   intro i j h
   exact Matrix.one_apply_ne (fun he => by subst j; exact (lt_irrefl _ h))
 
@@ -3367,26 +3367,26 @@ private theorem segment_weight_split (s : List ℕ+) {i t j : Vertex s}
   (weight_segment_append s hit htj).symm
 
 private theorem block_diagonal (s : List ℕ+) (n p m : ℕ) (j : Vertex s) :
-    unitBlockMatrix s n p m j j = 1 := by
-  simp only [unitBlockMatrix, phi_apply, le_refl, if_true, segment_self, Z]
+    qK s n p m j j = 1 := by
+  simp only [qK, zj, le_refl, if_true, zu, Z]
 
-def gaugeDefect (s : List ℕ+) (p n m : ℕ) : WordMatrix s :=
-  harmonicGauge s p n m * unitBlockMatrix s n p m - harmonicGauge s p n (m + 1)
+def qd (s : List ℕ+) (p n m : ℕ) : qV s :=
+  qO s p n m * qK s n p m - qO s p n (m + 1)
 
-private theorem gauge_upper (s : List ℕ+) (p n m : ℕ) : Upper (harmonicGauge s p n m) :=
+private theorem gauge_upper (s : List ℕ+) (p n m : ℕ) : Upper (qO s p n m) :=
   (one_upper s).add (wordEntries_upper s _)
 
-private theorem gaugeDefect_upper (s : List ℕ+) (p n m : ℕ) : Upper (gaugeDefect s p n m) :=
+private theorem gaugeDefect_upper (s : List ℕ+) (p n m : ℕ) : Upper (qd s p n m) :=
   ((gauge_upper s p n m).mul (phi_upper s _)).sub (gauge_upper s p n _)
 
 private theorem gaugeDefect_small_eq (s : List ℕ+) (p n m : ℕ) (i j : Vertex s)
     (hw : weight (segment s i.val j.val) ≤ 3) :
-    gaugeDefect s p n m i j =
-      cumulativeUnitMatrix s n p (m + 1) i j - cumulativeUnitMatrix s n p m i j +
-        harmonicGauge s p n m i j - harmonicGauge s p n (m + 1) i j := by
-  let B := unitBlockMatrix s n p m
-  let C := cumulativeUnitMatrix s n p m
-  let G := harmonicGauge s p n m
+    qd s p n m i j =
+      qX s n p (m + 1) i j - qX s n p m i j +
+        qO s p n m i j - qO s p n (m + 1) i j := by
+  let B := qK s n p m
+  let C := qX s n p m
+  let G := qO s p n m
   have h : ((C - G) * B) i j = (C - G) i j := by
     rw [Matrix.mul_apply, sum_eq_single j]
     · rw [show B j j = 1 from block_diagonal s n p m j, mul_one]
@@ -3394,7 +3394,7 @@ private theorem gaugeDefect_small_eq (s : List ℕ+) (p n m : ℕ) (i j : Vertex
       by_cases hit : i.val ≤ t.val
       · by_cases htj : t.val ≤ j.val
         · have hlt : t.val < j.val := lt_of_le_of_ne htj (fun he => ht (Fin.ext he))
-          have hpos := segment_weight_pos s hlt (Nat.le_of_lt_succ j.isLt)
+          have hpos := za s hlt (Nat.le_of_lt_succ j.isLt)
           have hsplit := segment_weight_split s hit htj
           have hsmall : weight (segment s i.val t.val) ≤ 2 := by omega
           have heq : G i t = C i t := harmonicGauge_agrees s p n m i t hsmall
@@ -3407,49 +3407,49 @@ private theorem gaugeDefect_small_eq (s : List ℕ+) (p n m : ℕ) (i j : Vertex
   change ((C - G) * B) i j = (C - G) i j at h
   rw [sub_mul, Matrix.sub_apply, Matrix.sub_apply] at h
   change (C * B) i j - (G * B) i j = C i j - G i j at h
-  rw [show C * B = cumulativeUnitMatrix s n p (m + 1) from
+  rw [show C * B = qX s n p (m + 1) from
     (cumulativeUnitMatrix_succ s n p m).symm] at h
-  rw [gaugeDefect, Matrix.sub_apply]
+  rw [qd, Matrix.sub_apply]
   change (G * B) i j - _ = _ - C i j + G i j - _
   linear_combination -h
 
-theorem gaugeDefect_small_zero (s : List ℕ+) (p n m : ℕ) (i j : Vertex s)
+theorem zR (s : List ℕ+) (p n m : ℕ) (i j : Vertex s)
     (hw : weight (segment s i.val j.val) ≤ 2) :
-    gaugeDefect s p n m i j = 0 := by
+    qd s p n m i j = 0 := by
   rw [gaugeDefect_small_eq s p n m i j (by omega),
     harmonicGauge_agrees s p n m i j hw, harmonicGauge_agrees s p n (m + 1) i j hw]
   ring
 
-private theorem harmonicGauge_large_zero (s : List ℕ+) (p n m : ℕ) (i j : Vertex s)
-    (hw : 3 ≤ weight (segment s i.val j.val)) : harmonicGauge s p n m i j = 0 := by
+private theorem ze (s : List ℕ+) (p n m : ℕ) (i j : Vertex s)
+    (hw : 3 ≤ weight (segment s i.val j.val)) : qO s p n m i j = 0 := by
   have hne : i ≠ j := by
     intro h
     subst j
-    simp [segment_self, weight] at hw
-  simp only [harmonicGauge, Matrix.add_apply, Matrix.one_apply_ne hne, zero_add, wordEntries,
-    gaugeWord_eq_zero_of_weight_ge_three p n m hw, ite_self]
+    simp [zu, weight] at hw
+  simp only [qO, Matrix.add_apply, Matrix.one_apply_ne hne, zero_add, qw,
+    zq p n m hw, ite_self]
 
 variable {p : ℕ} [Fact p.Prime]
 
 theorem gaugeDefect_weight_three (s : List ℕ+) (hp : 7 ≤ p) (r m : ℕ)
     (i j : Vertex s) (hij : i.val ≤ j.val) (hw : weight (segment s i.val j.val) = 3) :
-    Div p (3 * r + 2) (gaugeDefect s p (p ^ r) m i j -
-      ((p ^ r : ℕ) : ℚ) ^ 3 * weightThreeIncrement p (segment s i.val j.val)) := by
+    Div p (3 * r + 2) (qd s p (p ^ r) m i j -
+      ((p ^ r : ℕ) : ℚ) ^ 3 * qQ p (segment s i.val j.val)) := by
   rw [gaugeDefect_small_eq s p (p ^ r) m i j (by omega),
-    harmonicGauge_large_zero s p (p ^ r) m i j (by omega),
-    harmonicGauge_large_zero s p (p ^ r) (m + 1) i j (by omega), add_zero, sub_zero]
-  simp only [cumulativeUnitMatrix, scaled_phi_entry _ _ _ _ _ hij, hw]
-  have h := mul_height_cube_div r (cumulativeUnitSum_weight_three_increment hp m hw)
-  unfold cumulativeUnitSum at h
+    ze s p (p ^ r) m i j (by omega),
+    ze s p (p ^ r) (m + 1) i j (by omega), add_zero, sub_zero]
+  simp only [qX, scaled_phi_entry _ _ _ _ _ hij, hw]
+  have h := qx r (cumulativeUnitSum_weight_three_increment hp m hw)
+  unfold qD at h
   convert h using 1
   ring
 
-theorem gaugeDefect_weight_ge_four (s : List ℕ+) (hp : 7 ≤ p) {r : ℕ} (hr : 2 ≤ r)
+theorem zQ (s : List ℕ+) (hp : 7 ≤ p) {r : ℕ} (hr : 2 ≤ r)
     (m : ℕ) (i j : Vertex s) (hw : 4 ≤ weight (segment s i.val j.val)) :
-    Div p (3 * r + 3) (gaugeDefect s p (p ^ r) m i j) := by
-  let B := unitBlockMatrix s (p ^ r) p m
-  rw [gaugeDefect, Matrix.sub_apply, harmonicGauge_large_zero s p (p ^ r) (m + 1) i j (by omega),
-    sub_zero, harmonicGauge, add_mul, one_mul, Matrix.add_apply]
+    Div p (3 * r + 3) (qd s p (p ^ r) m i j) := by
+  let B := qK s (p ^ r) p m
+  rw [qd, Matrix.sub_apply, ze s p (p ^ r) (m + 1) i j (by omega),
+    sub_zero, qO, add_mul, one_mul, Matrix.add_apply]
   have hb : Div p (3 * r + 3) (B i j) := by
     by_cases he : weight (segment s i.val j.val) = 4
     · exact (unitBlockMatrix_entry_weight_four_div s hp r m i j he).mono (by omega)
@@ -3465,30 +3465,30 @@ theorem gaugeDefect_weight_ge_four (s : List ℕ+) (hp : 7 ≤ p) {r : ℕ} (hr 
       have hm := Nat.mul_le_mul_left r hw
       have hd := (gaugeWord_div hp r m (segment s i.val t.val)).mul
         (unitBlockMatrix_entry_div (p := p) s r m t j)
-      rw [wordEntries, if_pos hit]
+      rw [qw, if_pos hit]
       apply hd.mono
       rw [show r * weight (segment s i.val t.val) + 1 + r * weight (segment s t.val j.val) =
         r * weight (segment s i.val j.val) + 1 by rw [← hsplit, Nat.mul_add]; omega]
       omega
-    · have hz : unitBlockMatrix s (p ^ r) p m t j = 0 := phi_upper s _ t j (by omega)
+    · have hz : qK s (p ^ r) p m t j = 0 := phi_upper s _ t j (by omega)
       rw [hz, mul_zero]
       exact Div.zero
   · rw [wordEntries_upper s _ i t (by omega), zero_mul]
     exact Div.zero
 
 theorem gaugeDefect_fil (s : List ℕ+) (hp : 7 ≤ p) {r : ℕ} (hr : 2 ≤ r) (m : ℕ) :
-    Fil p (3 * r) (gaugeDefect s p (p ^ r) m) := by
+    Fil p (3 * r) (qd s p (p ^ r) m) := by
   intro i j
   by_cases hij : i.val ≤ j.val
   · by_cases hsmall : weight (segment s i.val j.val) ≤ 2
-    · rw [gaugeDefect_small_zero _ _ _ _ _ _ hsmall]
+    · rw [zR _ _ _ _ _ _ hsmall]
       exact Div.zero
     · by_cases hw : weight (segment s i.val j.val) = 3
       · have h := (gaugeDefect_weight_three s hp r m i j hij hw).mono (by omega : 3 * r ≤ 3 * r + 2)
-        have hW := mul_height_cube_div r (weightThreeIncrement_div_zero hp (segment s i.val j.val))
+        have hW := qx r (weightThreeIncrement_div_zero hp (segment s i.val j.val))
         rw [Nat.add_zero] at hW
         simpa only [sub_add_cancel] using h.add hW
-      · exact (gaugeDefect_weight_ge_four s hp hr m i j (by omega)).mono (by omega)
+      · exact (zQ s hp hr m i j (by omega)).mono (by omega)
   · rw [gaugeDefect_upper s p (p ^ r) m i j (by omega)]
     exact Div.zero
 
@@ -3500,27 +3500,27 @@ section GaugeCommutator
 
 open Finset
 
-def gaugeCommutator (s : List ℕ+) (p n m : ℕ) (y : ℚ) : WordMatrix s :=
-  wordEntries s (gaugeWord p n m) * step s y -
-    step s y * wordEntries s (gaugeWord p n m)
+def qo (s : List ℕ+) (p n m : ℕ) (y : ℚ) : qV s :=
+  qw s (qM p n m) * step s y -
+    step s y * qw s (qM p n m)
 
 def commutatorLimit (p : ℕ) (w : List ℕ+) : ℚ :=
-  gaugeLimit p w.dropLast - gaugeLimit p w.tail
+  zb p w.dropLast - zb p w.tail
 
 private theorem step_lt_support {s : List ℕ+} (y : ℚ) (i j : Vertex s)
     (h : j.val ≤ i.val) : step s y i j = 0 := by
   simp only [step, dif_neg (show i.val + 1 ≠ j.val by omega)]
 
 private theorem gaugeCommutator_zero_of_le (s : List ℕ+) (p n m : ℕ) (y : ℚ)
-    (i j : Vertex s) (h : j.val ≤ i.val) : gaugeCommutator s p n m y i j = 0 := by
-  rw [gaugeCommutator, Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply]
-  have hl : (∑ t : Vertex s, wordEntries s (gaugeWord p n m) i t * step s y t j) = 0 := by
+    (i j : Vertex s) (h : j.val ≤ i.val) : qo s p n m y i j = 0 := by
+  rw [qo, Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply]
+  have hl : (∑ t : Vertex s, qw s (qM p n m) i t * step s y t j) = 0 := by
     apply sum_eq_zero
     intro t _
     by_cases ht : t.val < i.val
     · rw [wordEntries_upper s _ i t ht, zero_mul]
     · rw [step_lt_support y t j (by omega), mul_zero]
-  have hr : (∑ t : Vertex s, step s y i t * wordEntries s (gaugeWord p n m) t j) = 0 := by
+  have hr : (∑ t : Vertex s, step s y i t * qw s (qM p n m) t j) = 0 := by
     apply sum_eq_zero
     intro t _
     by_cases ht : t.val ≤ i.val
@@ -3545,12 +3545,12 @@ private theorem segment_tail (s : List ℕ+) {i j : Vertex s} (hij : i.val < j.v
 
 private theorem gaugeCommutator_entry_word (s : List ℕ+) (p n m : ℕ) (y : ℚ)
     (i j : Vertex s) (hij : i.val < j.val) :
-    gaugeCommutator s p n m y i j =
+    qo s p n m y i j =
       y ^ ((segment s i.val j.val).getLastD 1 : ℕ) *
-        gaugeWord p n m (segment s i.val j.val).dropLast -
+        qM p n m (segment s i.val j.val).dropLast -
       y ^ ((segment s i.val j.val).headD 1 : ℕ) *
-        gaugeWord p n m (segment s i.val j.val).tail := by
-  rw [gaugeCommutator, commutator_apply s y (wordEntries s (gaugeWord p n m)) (gaugeWord p n m)
+        qM p n m (segment s i.val j.val).tail := by
+  rw [qo, commutator_apply s y (qw s (qM p n m)) (qM p n m)
     (fun _ _ h => if_pos h) i j hij, segment_dropLast s hij, segment_tail s hij]
   have hl : (segment s i.val j.val).getLastD 1 = s[j.val - 1]'(by have := j.isLt; omega) := by
     rw [segment_snoc_prev s hij]
@@ -3562,12 +3562,12 @@ private theorem gaugeCommutator_entry_word (s : List ℕ+) (p n m : ℕ) (y : �
 
 theorem gaugeCommutator_small_zero (s : List ℕ+) (p n m : ℕ) (y : ℚ)
     (i j : Vertex s) (hw : weight (segment s i.val j.val) ≤ 2) :
-    gaugeCommutator s p n m y i j = 0 := by
+    qo s p n m y i j = 0 := by
   by_cases hij : i.val < j.val
-  · have hpos := segment_weight_pos s hij (Nat.le_of_lt_succ j.isLt)
+  · have hpos := za s hij (Nat.le_of_lt_succ j.isLt)
     have hne : segment s i.val j.val ≠ [] := by intro h; simp [h, weight] at hpos
     rw [gaugeCommutator_entry_word s p n m y i j hij]
-    rcases word_eq_of_weight_lt_three hne (by omega) with h | h | h
+    rcases qa hne (by omega) with h | h | h
     · rw [h]; simp [gaugeWord_nil]
     · rw [h]; simp [gaugeWord_nil]
     · rw [h]; exact sub_self _
@@ -3577,8 +3577,8 @@ variable {p : ℕ} [Fact p.Prime]
 
 omit [Fact p.Prime] in
 private theorem gaugeLimit_zero_of_weight_ge_three {w : List ℕ+} (hw : 3 ≤ weight w) :
-    gaugeLimit p w = 0 := by
-  unfold gaugeLimit
+    zb p w = 0 := by
+  unfold zb
   split
   · contradiction
   · contradiction
@@ -3589,10 +3589,10 @@ private theorem gaugeTerm_normalized (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (hm : 0 
     (y : ℚ) (hyEq : y = ((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) (hy : Div p 1 y)
     (v : List ℕ+) (a d : ℕ) (hweight : weight v + a = 3 + d) :
     Div p (3 * r + 2 + d)
-      (y ^ a * gaugeWord p (p ^ r) m v - ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * gaugeLimit p v) := by
+      (y ^ a * qM p (p ^ r) m v - ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * zb p v) := by
   by_cases hnil : v = []
   · subst v
-    simpa only [gaugeWord_nil, show gaugeLimit p [] = 0 by rfl, mul_zero, sub_self] using
+    simpa only [gaugeWord_nil, show zb p [] = 0 by rfl, mul_zero, sub_self] using
       (Div.zero (p := p) (e := 3 * r + 2 + d))
   by_cases hv : weight v ≤ 2
   · have h := gaugeWord_normalized hp r hm hnil hv
@@ -3603,7 +3603,7 @@ private theorem gaugeTerm_normalized (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (hm : 0 
     rw [ha, pow_add]
     convert hd using 1
     ring
-  · simpa only [gaugeWord_eq_zero_of_weight_ge_three p (p ^ r) m (by omega : 3 ≤ weight v),
+  · simpa only [zq p (p ^ r) m (by omega : 3 ≤ weight v),
       gaugeLimit_zero_of_weight_ge_three (by omega : 3 ≤ weight v), mul_zero, sub_self] using
       (Div.zero (p := p) (e := 3 * r + 2 + d))
 
@@ -3614,7 +3614,7 @@ theorem gaugeCommutator_normalized (s : List ℕ+) (hp : 7 ≤ p) (r : ℕ) {m :
     (y : ℚ) (hyEq : y = ((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) (hy : Div p 1 y)
     (i j : Vertex s) (hij : i.val < j.val) (d : ℕ) (hw : weight (segment s i.val j.val) = 3 + d) :
     Div p (3 * r + 2 + d)
-      (gaugeCommutator s p (p ^ r) m y i j -
+      (qo s p (p ^ r) m y i j -
         ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * commutatorLimit p (segment s i.val j.val)) := by
   have hi : i.val < s.length := by have := j.isLt; omega
   have hj : j.val - 1 < s.length := by have := j.isLt; omega
@@ -3629,22 +3629,22 @@ theorem gaugeCommutator_normalized (s : List ℕ+) (hp : 7 ≤ p) (r : ℕ) {m :
       List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero] using h.symm
   have hv : weight v + (a : ℕ) = 3 + d := by
     have h := congrArg weight (segment_cons s hij hi)
-    rw [hw, weight_cons] at h
+    rw [hw, zT] at h
     change 3 + d = (a : ℕ) + weight v at h
     omega
   have h₁ := gaugeTerm_normalized hp r hm y hyEq hy u (b : ℕ) d hu
   have h₂ := gaugeTerm_normalized hp r hm y hyEq hy v (a : ℕ) d hv
-  rw [gaugeCommutator, commutator_apply s y (wordEntries s (gaugeWord p (p ^ r) m)) (gaugeWord p (p ^ r) m)
+  rw [qo, commutator_apply s y (qw s (qM p (p ^ r) m)) (qM p (p ^ r) m)
     (fun _ _ h => if_pos h) i j hij, commutatorLimit, segment_dropLast s hij, segment_tail s hij]
   change Div p (3 * r + 2 + d)
-    (y ^ (b : ℕ) * gaugeWord p (p ^ r) m u - y ^ (a : ℕ) * gaugeWord p (p ^ r) m v -
-      ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * (gaugeLimit p u - gaugeLimit p v))
+    (y ^ (b : ℕ) * qM p (p ^ r) m u - y ^ (a : ℕ) * qM p (p ^ r) m v -
+      ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * (zb p u - zb p v))
   convert h₁.sub h₂ using 1
   ring
 
 theorem gaugeCommutator_fil (s : List ℕ+) (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (hm : 0 < m)
     (y : ℚ) (hyEq : y = ((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) (hy : Div p 1 y) :
-    Fil p (3 * r) (gaugeCommutator s p (p ^ r) m y) := by
+    Fil p (3 * r) (qo s p (p ^ r) m y) := by
   intro i j
   by_cases hij : i.val < j.val
   · by_cases hw : weight (segment s i.val j.val) ≤ 2
@@ -3655,7 +3655,7 @@ theorem gaugeCommutator_fil (s : List ℕ+) (hp : 7 ≤ p) (r : ℕ) {m : ℕ} (
         (by dsimp [d]; omega)).mono (by omega : 3 * r ≤ 3 * r + 2 + d)
       have hy0 : Div p 0 (y ^ d) := by
         simpa only [zero_mul] using (hy.mono (by decide : 0 ≤ 1)).pow d
-      have hc := mul_height_cube_div r (hy0.mul (commutatorLimit_div_zero hp (segment s i.val j.val)))
+      have hc := qx r (hy0.mul (commutatorLimit_div_zero hp (segment s i.val j.val)))
       rw [Nat.add_zero, ← mul_assoc] at hc
       simpa only [sub_add_cancel] using h.add hc
   · rw [gaugeCommutator_zero_of_le s p _ m y i j (by omega)]
@@ -3669,33 +3669,33 @@ section SeparatorDefect
 
 open Finset
 
-def separatorDefect (s : List ℕ+) (p n m : ℕ) (y : ℚ) : WordMatrix s :=
-  harmonicGauge s p n m * (1 + step s y) * unitBlockMatrix s n p m -
-    (1 + step s y) * harmonicGauge s p n (m + 1)
+def zn (s : List ℕ+) (p n m : ℕ) (y : ℚ) : qV s :=
+  qO s p n m * (1 + step s y) * qK s n p m -
+    (1 + step s y) * qO s p n (m + 1)
 
-def separatorDefectLimit (p : ℕ) (w : List ℕ+) : ℚ :=
-  commutatorLimit p w + weightThreeIncrement p w.tail
+def zA (p : ℕ) (w : List ℕ+) : ℚ :=
+  commutatorLimit p w + qQ p w.tail
 
 theorem separatorDefect_expand (s : List ℕ+) (p n m : ℕ) (y : ℚ) :
-    separatorDefect s p n m y = gaugeDefect s p n m + step s y * gaugeDefect s p n m +
-      gaugeCommutator s p n m y +
-      gaugeCommutator s p n m y * (unitBlockMatrix s n p m - 1) := by
-  unfold separatorDefect gaugeDefect gaugeCommutator harmonicGauge
+    zn s p n m y = qd s p n m + step s y * qd s p n m +
+      qo s p n m y +
+      qo s p n m y * (qK s n p m - 1) := by
+  unfold zn qd qo qO
   noncomm_ring
 
 private theorem step_gaugeDefect_zero (s : List ℕ+) (p n m : ℕ) (y : ℚ)
     (i j : Vertex s) (hw : weight (segment s i.val j.val) ≤ 3) :
-    (step s y * gaugeDefect s p n m) i j = 0 := by
+    (step s y * qd s p n m) i j = 0 := by
   by_cases hij : i.val < j.val
   · have hi : i.val < s.length := by have := j.isLt; omega
     rw [step_mul_apply s y _ i j hi]
     have h := congrArg weight (segment_cons s hij hi)
-    rw [weight_cons] at h
+    rw [zT] at h
     have ha := (s[i.val]'hi).pos
     have hsmall : weight (segment s (next i hi).val j.val) ≤ 2 := by
       change weight (segment s (i.val + 1) j.val) ≤ 2
       omega
-    rw [gaugeDefect_small_zero s p n m (next i hi) j hsmall, mul_zero]
+    rw [zR s p n m (next i hi) j hsmall, mul_zero]
   · rw [Matrix.mul_apply]
     apply sum_eq_zero
     intro t _
@@ -3705,9 +3705,9 @@ private theorem step_gaugeDefect_zero (s : List ℕ+) (p n m : ℕ) (y : ℚ)
 
 theorem separatorDefect_small_zero (s : List ℕ+) (p n m : ℕ) (y : ℚ)
     (i j : Vertex s) (hw : weight (segment s i.val j.val) ≤ 2) :
-    separatorDefect s p n m y i j = 0 := by
+    zn s p n m y i j = 0 := by
   rw [separatorDefect_expand, Matrix.add_apply, Matrix.add_apply, Matrix.add_apply,
-    gaugeDefect_small_zero s p n m i j hw, step_gaugeDefect_zero s p n m y i j (by omega),
+    zR s p n m i j hw, step_gaugeDefect_zero s p n m y i j (by omega),
     gaugeCommutator_small_zero s p n m y i j hw, zero_add, zero_add, zero_add, Matrix.mul_apply]
   apply sum_eq_zero
   intro t _
@@ -3715,21 +3715,21 @@ theorem separatorDefect_small_zero (s : List ℕ+) (p n m : ℕ) (y : ℚ)
   · by_cases htj : t.val ≤ j.val
     · have hsplit := segment_weight_split s hit.le htj
       rw [gaugeCommutator_small_zero s p n m y i t (by omega), zero_mul]
-    · have hz : (unitBlockMatrix s n p m - 1) t j = 0 :=
+    · have hz : (qK s n p m - 1) t j = 0 :=
         (Upper.sub (phi_upper s _) (one_upper s)) t j (by omega)
       rw [hz, mul_zero]
   · rw [gaugeCommutator_zero_of_le s p n m y i t (by omega), zero_mul]
 
 private theorem weightThreeIncrement_zero_of_weight_ne_three (p : ℕ) {w : List ℕ+}
-    (hw : weight w ≠ 3) : weightThreeIncrement p w = 0 := by
-  unfold weightThreeIncrement
+    (hw : weight w ≠ 3) : qQ p w = 0 := by
+  unfold qQ
   split
   · contradiction
   · contradiction
   · rfl
 
 private theorem commutatorLimit_cancel_weight_three (p : ℕ) {w : List ℕ+} (hw : weight w = 3) :
-    weightThreeIncrement p w + commutatorLimit p w = 0 := by
+    qQ p w + commutatorLimit p w = 0 := by
   rcases word_eq_of_weight_three hw with rfl | rfl | rfl | rfl
   · change (0 : ℚ) + (0 - 0) = 0
     ring
@@ -3743,20 +3743,20 @@ private theorem commutatorLimit_cancel_weight_three (p : ℕ) {w : List ℕ+} (h
 variable {p : ℕ} [Fact p.Prime]
 
 theorem separatorDefectLimit_div_zero (hp : 7 ≤ p) (w : List ℕ+) :
-    Div p 0 (separatorDefectLimit p w) :=
+    Div p 0 (zA p w) :=
   (commutatorLimit_div_zero hp w).add (weightThreeIncrement_div_zero hp w.tail)
 
 private theorem separatorDefect_product_error (s : List ℕ+) (hp : 7 ≤ p) {r m : ℕ} (hr : 2 ≤ r)
     (hm : 0 < m) (y : ℚ) (hyEq : y = ((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) (hy : Div p 1 y) :
     Fil p (3 * r + 3)
-      (gaugeCommutator s p (p ^ r) m y * (unitBlockMatrix s (p ^ r) p m - 1)) :=
+      (qo s p (p ^ r) m y * (qK s (p ^ r) p m - 1)) :=
   ((gaugeCommutator_fil s hp r hm y hyEq hy).mul (unitBlockMatrix_sub_one_fil s hp hr m)).mono
     (by omega)
 
 theorem separatorDefect_weight_three (s : List ℕ+) (hp : 7 ≤ p) {r m : ℕ} (hr : 2 ≤ r)
     (hm : 0 < m) (y : ℚ) (hyEq : y = ((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) (hy : Div p 1 y)
     (i j : Vertex s) (hij : i.val < j.val) (hw : weight (segment s i.val j.val) = 3) :
-    Div p (3 * r + 2) (separatorDefect s p (p ^ r) m y i j) := by
+    Div p (3 * r + 2) (zn s p (p ^ r) m y i j) := by
   have hE := gaugeDefect_weight_three s hp r m i j hij.le hw
   have hK := gaugeCommutator_normalized s hp r hm y hyEq hy i j hij 0 (by omega)
   rw [Nat.add_zero, pow_zero, mul_one] at hK
@@ -3772,18 +3772,18 @@ private theorem separatorDefect_step_term (s : List ℕ+) (hp : 7 ≤ p) {r : �
     (m : ℕ) (y : ℚ) (hy : Div p 1 y) (i j : Vertex s) (hij : i.val < j.val)
     (d : ℕ) (hw : weight (segment s i.val j.val) = 3 + d) :
     Div p (3 * r + 3)
-      ((step s y * gaugeDefect s p (p ^ r) m) i j -
-        ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * weightThreeIncrement p (segment s i.val j.val).tail) := by
+      ((step s y * qd s p (p ^ r) m) i j -
+        ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * qQ p (segment s i.val j.val).tail) := by
   have hi : i.val < s.length := by have := j.isLt; omega
   let a := s[i.val]'hi
   let v := segment s (i.val + 1) j.val
   have hwt := congrArg weight (segment_cons s hij hi)
-  rw [hw, weight_cons] at hwt
+  rw [hw, zT] at hwt
   change 3 + d = (a : ℕ) + weight v at hwt
   rw [step_mul_apply s y _ i j hi, segment_tail s hij]
   change Div p (3 * r + 3)
-    (y ^ (a : ℕ) * gaugeDefect s p (p ^ r) m (next i hi) j -
-      ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * weightThreeIncrement p v)
+    (y ^ (a : ℕ) * qd s p (p ^ r) m (next i hi) j -
+      ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * qQ p v)
   by_cases hv : weight v = 3
   · have ha : (a : ℕ) = d := by omega
     rw [ha]
@@ -3793,15 +3793,15 @@ private theorem separatorDefect_step_term (s : List ℕ+) (hp : 7 ≤ p) {r : �
       have := a.pos
       omega)
     change Div p (3 * r + 3)
-      ((gaugeDefect s p (p ^ r) m (next i hi) j -
-        ((p ^ r : ℕ) : ℚ) ^ 3 * weightThreeIncrement p v) * y ^ d) at h
+      ((qd s p (p ^ r) m (next i hi) j -
+        ((p ^ r : ℕ) : ℚ) ^ 3 * qQ p v) * y ^ d) at h
     convert h using 1
     ring
   · rw [weightThreeIncrement_zero_of_weight_ne_three p hv, mul_zero, sub_zero]
     by_cases hsmall : weight v ≤ 2
-    · rw [gaugeDefect_small_zero s p _ m (next i hi) j hsmall, mul_zero]
+    · rw [zR s p _ m (next i hi) j hsmall, mul_zero]
       exact Div.zero
-    · have hE := gaugeDefect_weight_ge_four s hp hr m (next i hi) j
+    · have hE := zQ s hp hr m (next i hi) j
         (show 4 ≤ weight v by omega)
       have hy0 : Div p 0 (y ^ (a : ℕ)) := by
         simpa only [zero_mul] using (hy.mono (by decide : 0 ≤ 1)).pow (a : ℕ)
@@ -3812,20 +3812,20 @@ theorem separatorDefect_weight_ge_four (s : List ℕ+) (hp : 7 ≤ p) {r m : ℕ
     (i j : Vertex s) (hij : i.val < j.val) (d : ℕ) (hd : 0 < d)
     (hw : weight (segment s i.val j.val) = 3 + d) :
     Div p (3 * r + 3)
-      (separatorDefect s p (p ^ r) m y i j -
-        ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * separatorDefectLimit p (segment s i.val j.val)) := by
-  have hE := gaugeDefect_weight_ge_four s hp hr m i j (by omega)
+      (zn s p (p ^ r) m y i j -
+        ((p ^ r : ℕ) : ℚ) ^ 3 * y ^ d * zA p (segment s i.val j.val)) := by
+  have hE := zQ s hp hr m i j (by omega)
   have hstep := separatorDefect_step_term s hp hr m y hy i j hij d hw
   have hK := (gaugeCommutator_normalized s hp r hm y hyEq hy i j hij d hw).mono
     (show 3 * r + 3 ≤ 3 * r + 2 + d by omega)
   have herr := separatorDefect_product_error s hp hr hm y hyEq hy i j
-  rw [separatorDefect_expand, Matrix.add_apply, Matrix.add_apply, Matrix.add_apply, separatorDefectLimit]
+  rw [separatorDefect_expand, Matrix.add_apply, Matrix.add_apply, Matrix.add_apply, zA]
   convert ((hE.add hstep).add hK).add herr using 1
   ring
 
 theorem separatorDefect_fil (s : List ℕ+) (hp : 7 ≤ p) {r m : ℕ} (hr : 2 ≤ r)
     (hm : 0 < m) (y : ℚ) (hyEq : y = ((p ^ r : ℕ) : ℚ) / ((p * m : ℕ) : ℚ)) (hy : Div p 1 y) :
-    Fil p (3 * r + 1) (separatorDefect s p (p ^ r) m y) := by
+    Fil p (3 * r + 1) (zn s p (p ^ r) m y) := by
   intro i j
   by_cases hij : i.val < j.val
   · by_cases hw : weight (segment s i.val j.val) ≤ 2
@@ -3838,7 +3838,7 @@ theorem separatorDefect_fil (s : List ℕ+) (hp : 7 ≤ p) {r m : ℕ} (hr : 2 �
         have h := (separatorDefect_weight_ge_four s hp hr hm y hyEq hy i j hij d hd
           (by dsimp [d]; omega)).mono (by omega : 3 * r + 1 ≤ 3 * r + 3)
         have hyD : Div p d (y ^ d) := by simpa only [one_mul] using hy.pow d
-        have hc := mul_height_cube_div r (hyD.mul (separatorDefectLimit_div_zero hp (segment s i.val j.val)))
+        have hc := qx r (hyD.mul (separatorDefectLimit_div_zero hp (segment s i.val j.val)))
         rw [Nat.add_zero, ← mul_assoc] at hc
         simpa only [sub_add_cancel] using h.add (hc.mono (by omega : 3 * r + 1 ≤ 3 * r + d))
   · have hsmall : weight (segment s i.val j.val) ≤ 2 := by
@@ -3854,72 +3854,72 @@ section MatrixAssembly
 
 open Finset
 
-private def separatorValue (M k : ℕ) : ℚ := (M : ℚ) / ((k + 1 : ℕ) : ℚ)
+private def qp (M k : ℕ) : ℚ := (M : ℚ) / ((k + 1 : ℕ) : ℚ)
 
-def separatorSuffix (s : List ℕ+) (M K k : ℕ) : WordMatrix s :=
-  phi s ((harmonicList M (K + 1)).drop (k + 1))
+def qZ (s : List ℕ+) (M K k : ℕ) : qV s :=
+  phi s ((qE M (K + 1)).drop (k + 1))
 
 private theorem separatorSuffix_succ (s : List ℕ+) (M K k : ℕ) (hk : k < K) :
-    separatorSuffix s M (K + 1) k =
-      separatorSuffix s M K k * (1 + step s (separatorValue M K)) := by
-  unfold separatorSuffix
-  rw [harmonicList_succ M (K + 1) (by omega),
-    List.drop_append_of_le_length (by rw [harmonicList_length]; omega), phi_append]
-  simp [phi, separatorValue]
+    qZ s M (K + 1) k =
+      qZ s M K k * (1 + step s (qp M K)) := by
+  unfold qZ
+  rw [zH M (K + 1) (by omega),
+    List.drop_append_of_le_length (by rw [qW]; omega), phi_append]
+  simp [phi, qp]
 
 private theorem separatorSuffix_last (s : List ℕ+) (M K : ℕ) :
-    separatorSuffix s M (K + 1) K = 1 := by
-  unfold separatorSuffix
-  rw [List.drop_eq_nil_of_le (by rw [harmonicList_length]; omega)]
+    qZ s M (K + 1) K = 1 := by
+  unfold qZ
+  rw [List.drop_eq_nil_of_le (by rw [qW]; omega)]
   rfl
 
 theorem forwardCorrection_eq_separator_sum (s : List ℕ+) (M K : ℕ)
-    (D : ℕ → WordMatrix s) (E : WordMatrix s) :
-    forwardCorrection (fun k => 1 + step s (separatorValue M k)) D E K =
-      E * phi s (harmonicList M (K + 1)) +
-        ∑ k ∈ range K, phi s (harmonicList M (k + 1)) * D k * separatorSuffix s M K k := by
-  let F : ℕ → WordMatrix s := fun k => 1 + step s (separatorValue M k)
-  change forwardCorrection F D E K = _
+    (D : ℕ → qV s) (E : qV s) :
+    qS (fun k => 1 + step s (qp M k)) D E K =
+      E * phi s (qE M (K + 1)) +
+        ∑ k ∈ range K, phi s (qE M (k + 1)) * D k * qZ s M K k := by
+  let F : ℕ → qV s := fun k => 1 + step s (qp M k)
+  change qS F D E K = _
   induction K with
-  | zero => simp [forwardCorrection, harmonicList, phi]
+  | zero => simp [qS, qE, phi]
   | succ K ih =>
-    have hP : separatorPrefix F K = phi s (harmonicList M (K + 1)) :=
+    have hP : qP F K = phi s (qE M (K + 1)) :=
       separatorPrefix_eq_phi s M K
-    have hPhi : phi s (harmonicList M (K + 1 + 1)) = phi s (harmonicList M (K + 1)) * F K := by
-      rw [harmonicList_succ M (K + 1) (by omega), phi_append]
-      simp [phi, F, separatorValue]
+    have hPhi : phi s (qE M (K + 1 + 1)) = phi s (qE M (K + 1)) * F K := by
+      rw [zH M (K + 1) (by omega), phi_append]
+      simp [phi, F, qp]
     have hsum :
-        (∑ k ∈ range K, phi s (harmonicList M (k + 1)) * D k * separatorSuffix s M K k) * F K =
-          ∑ k ∈ range K, phi s (harmonicList M (k + 1)) * D k * separatorSuffix s M (K + 1) k := by
+        (∑ k ∈ range K, phi s (qE M (k + 1)) * D k * qZ s M K k) * F K =
+          ∑ k ∈ range K, phi s (qE M (k + 1)) * D k * qZ s M (K + 1) k := by
       rw [sum_mul]
       apply sum_congr rfl
       intro k hk
       rw [mul_assoc, separatorSuffix_succ s M K k (mem_range.mp hk)]
-    rw [forwardCorrection, ih, hP, add_mul, mul_assoc, ← hPhi, hsum, sum_range_succ,
+    rw [qS, ih, hP, add_mul, mul_assoc, ← hPhi, hsum, sum_range_succ,
       separatorSuffix_last, mul_one, add_assoc]
 
-private def firstVertex (s : List ℕ+) : Vertex s := ⟨0, by omega⟩
-private def lastVertex (s : List ℕ+) : Vertex s := ⟨s.length, by omega⟩
+private def zC (s : List ℕ+) : Vertex s := ⟨0, by omega⟩
+private def zJ (s : List ℕ+) : Vertex s := ⟨s.length, by omega⟩
 
 private theorem phi_full_entry (s : List ℕ+) (l : List ℚ) :
-    phi s l (firstVertex s) (lastVertex s) = Z l s := by
-  rw [phi_apply]
-  simp only [firstVertex, lastVertex, Nat.zero_le, if_true, segment_full]
+    phi s l (zC s) (zJ s) = Z l s := by
+  rw [zj]
+  simp only [zC, zJ, Nat.zero_le, if_true, segment_full]
 
 theorem separator_distinguished_sum (s : List ℕ+) {M : ℕ} (hM : 0 < M)
     (i j : Vertex s) (a : ℕ+) :
     (∑ k ∈ range (M - 1),
-      phi s (harmonicList M (k + 1)) (firstVertex s) i * separatorValue M k ^ (a : ℕ) *
-        separatorSuffix s M (M - 1) k j (lastVertex s)) =
+      phi s (qE M (k + 1)) (zC s) i * qp M k ^ (a : ℕ) *
+        qZ s M (M - 1) k j (zJ s)) =
       h M (segment s 0 i.val ++ [a] ++ segment s j.val s.length) := by
   unfold h
   rw [H_distinguished M M, sum_Ico_eq_sum_range]
   apply sum_congr rfl
   intro k _
-  have h₁ : (firstVertex s).val ≤ i.val := Nat.zero_le _
-  have h₂ : j.val ≤ (lastVertex s).val := Nat.le_of_lt_succ j.isLt
-  rw [separatorSuffix, phi_apply, phi_apply, if_pos h₁, if_pos h₂, Nat.sub_add_cancel (by omega : 1 ≤ M)]
-  simp only [H, firstVertex, lastVertex, separatorValue, Nat.add_comm 1]
+  have h₁ : (zC s).val ≤ i.val := Nat.zero_le _
+  have h₂ : j.val ≤ (zJ s).val := Nat.le_of_lt_succ j.isLt
+  rw [qZ, zj, zj, if_pos h₁, if_pos h₂, Nat.sub_add_cancel (by omega : 1 ≤ M)]
+  simp only [H, zC, zJ, qp, Nat.add_comm 1]
 
 end MatrixAssembly
 
@@ -3932,7 +3932,7 @@ open Finset
 variable {p : ℕ} [Fact p.Prime]
 
 private theorem harmonic_entries_div_one (f k : ℕ) (hk : k ≤ p ^ f) :
-    ∀ x ∈ harmonicList (p ^ f) k, Div p 1 x := by
+    ∀ x ∈ qE (p ^ f) k, Div p 1 x := by
   intro x hx
   obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hx
   have hj' := List.mem_range.mp hj
@@ -3944,49 +3944,49 @@ private theorem phi_entry_offdiag_div_one (s : List ℕ+) (l : List ℚ)
   have h := phi_sub_one_fil_one s l hl i j
   simpa only [Matrix.sub_apply, Matrix.one_apply_ne hne, sub_zero] using h
 
-private theorem phi_harmonic_entry_offdiag_div_three (s : List ℕ+) (hp : 7 ≤ p) (f : ℕ)
-    (i j : Vertex s) (hlt : i.val < j.val) : Div p 3 (phi s (harmonicList (p ^ f) (p ^ f)) i j) := by
-  have hpos := segment_weight_pos s hlt (Nat.le_of_lt_succ j.isLt)
+private theorem zp (s : List ℕ+) (hp : 7 ≤ p) (f : ℕ)
+    (i j : Vertex s) (hlt : i.val < j.val) : Div p 3 (phi s (qE (p ^ f) (p ^ f)) i j) := by
+  have hpos := za s hlt (Nat.le_of_lt_succ j.isLt)
   have hne : segment s i.val j.val ≠ [] := by intro h; simp [h, weight] at hpos
-  rw [phi_apply, if_pos hlt.le]
-  exact h_prime_pow_div_three_of_nonempty hp f hne
+  rw [zj, if_pos hlt.le]
+  exact zO hp f hne
 
-private theorem matrix_triple_entry {s : List ℕ+} (A B C : WordMatrix s) (u v : Vertex s) :
+private theorem matrix_triple_entry {s : List ℕ+} (A B C : qV s) (u v : Vertex s) :
     (A * B * C) u v = ∑ i : Vertex s, ∑ j : Vertex s, A u i * B i j * C j v := by
   rw [Matrix.mul_apply]
   simp only [Matrix.mul_apply, sum_mul]
   exact sum_comm
 
-private def primePowDefect (s : List ℕ+) (p f k : ℕ) : WordMatrix s :=
-  separatorDefect s p (p ^ (f + 1)) (k + 1) (separatorValue (p ^ f) k)
+private def primePowDefect (s : List ℕ+) (p f k : ℕ) : qV s :=
+  zn s p (p ^ (f + 1)) (k + 1) (qp (p ^ f) k)
 
 private theorem separatorValue_div_one (f k : ℕ) (hk : k + 1 < p ^ f) :
-    Div p 1 (separatorValue (p ^ f) k) := by
-  simpa only [separatorValue, Nat.cast_pow] using
+    Div p 1 (qp (p ^ f) k) := by
+  simpa only [qp, Nat.cast_pow] using
     (Div.prime_pow_div_nat (p := p) (r := f) (k := k + 1) (by omega) hk)
 
 private theorem separatorValue_eq (f k : ℕ) :
-    separatorValue (p ^ f) k = ((p ^ (f + 1) : ℕ) : ℚ) / ((p * (k + 1) : ℕ) : ℚ) :=
+    qp (p ^ f) k = ((p ^ (f + 1) : ℕ) : ℚ) / ((p * (k + 1) : ℕ) : ℚ) :=
   (primePow_separator_ratio (Fact.out : p.Prime).pos f (k + 1)).symm
 
 private theorem initial_defect_entry (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f)
     (hs : 4 ≤ weight s) :
     Div p (3 * (f + 1) + 3)
-      ((gaugeDefect s p (p ^ (f + 1)) 0 * phi s (harmonicList (p ^ f) (p ^ f)))
-        (firstVertex s) (lastVertex s)) := by
+      ((qd s p (p ^ (f + 1)) 0 * phi s (qE (p ^ f) (p ^ f)))
+        (zC s) (zJ s)) := by
   rw [Matrix.mul_apply]
   apply Div.sum
   intro i _
-  let u := firstVertex s
-  let v := lastVertex s
-  let a := gaugeDefect s p (p ^ (f + 1)) 0 u i
-  let b := phi s (harmonicList (p ^ f) (p ^ f)) i v
+  let u := zC s
+  let v := zJ s
+  let a := qd s p (p ^ (f + 1)) 0 u i
+  let b := phi s (qE (p ^ f) (p ^ f)) i v
   change Div p (3 * (f + 1) + 3) (a * b)
   have hb : Div p 0 b := phi_fil_zero s _ (fun x hx =>
     (harmonic_entries_div_one (p := p) f (p ^ f) le_rfl x hx).mono (by decide)) i v
   have hfull : segment s u.val v.val = s := segment_full s
   by_cases hw : weight (segment s u.val i.val) ≤ 2
-  · rw [show a = 0 from gaugeDefect_small_zero s p _ 0 u i hw, zero_mul]
+  · rw [show a = 0 from zR s p _ 0 u i hw, zero_mul]
     exact Div.zero
   · by_cases h3 : weight (segment s u.val i.val) = 3
     · have hlt : i.val < v.val := by
@@ -3996,37 +3996,37 @@ private theorem initial_defect_entry (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (h
         rw [hi, hfull] at h3
         omega
       have ha : Div p (3 * (f + 1)) a := gaugeDefect_fil s hp (by omega) 0 u i
-      exact ha.mul (phi_harmonic_entry_offdiag_div_three s hp f i v hlt)
-    · have ha : Div p (3 * (f + 1) + 3) a := gaugeDefect_weight_ge_four s hp
+      exact ha.mul (zp s hp f i v hlt)
+    · have ha : Div p (3 * (f + 1) + 3) a := zQ s hp
         (by omega) 0 u i (by omega)
       simpa only [Nat.add_zero] using ha.mul hb
 
 private theorem terminal_gauge_entry (s : List ℕ+) (hp : 7 ≤ p) (f : ℕ) (hs : 4 ≤ weight s) :
     Div p (3 * (f + 1) + 3)
-      ((phi s (harmonicList (p ^ f) (p ^ f)) * (harmonicGauge s p (p ^ (f + 1)) (p ^ f) - 1))
-        (firstVertex s) (lastVertex s)) := by
+      ((phi s (qE (p ^ f) (p ^ f)) * (qO s p (p ^ (f + 1)) (p ^ f) - 1))
+        (zC s) (zJ s)) := by
   rw [Matrix.mul_apply]
   apply Div.sum
   intro i _
-  let u := firstVertex s
-  let v := lastVertex s
-  let A := phi s (harmonicList (p ^ f) (p ^ f))
-  let G := harmonicGauge s p (p ^ (f + 1)) (p ^ f)
+  let u := zC s
+  let v := zJ s
+  let A := phi s (qE (p ^ f) (p ^ f))
+  let G := qO s p (p ^ (f + 1)) (p ^ f)
   change Div p (3 * (f + 1) + 3) (A u i * (G - 1) i v)
   by_cases hi : i = u
   · subst i
     have hfull : segment s u.val v.val = s := segment_full s
     have hne : u ≠ v := by
       intro he
-      rw [he, segment_self] at hfull
+      rw [he, zu] at hfull
       simp [← hfull, weight] at hs
     have hz : (G - 1) u v = 0 := by
       rw [Matrix.sub_apply, Matrix.one_apply_ne hne, sub_zero]
-      exact harmonicGauge_large_zero s p _ _ u v (by rw [hfull]; omega)
+      exact ze s p _ _ u v (by rw [hfull]; omega)
     rw [hz, mul_zero]
     exact Div.zero
   · have hlt : u.val < i.val := lt_of_le_of_ne (Nat.zero_le _) (fun he => hi (Fin.ext he.symm))
-    have ha := phi_harmonic_entry_offdiag_div_three s hp f u i hlt
+    have ha := zp s hp f u i hlt
     have hG : Fil p (3 * (f + 1)) (G - 1) :=
       harmonicGauge_terminal_sub_one_fil s hp (by omega) (by rw [pow_succ, mul_comm])
     simpa only [Nat.add_comm 3] using ha.mul (hG i v)
@@ -4034,20 +4034,20 @@ private theorem terminal_gauge_entry (s : List ℕ+) (hp : 7 ≤ p) (f : ℕ) (h
 private theorem central_defect_pair (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f)
     (hs : 4 ≤ weight s) (i j : Vertex s) :
     Div p (3 * (f + 1) + 3) (∑ k ∈ range (p ^ f - 1),
-      phi s (harmonicList (p ^ f) (k + 1)) (firstVertex s) i *
+      phi s (qE (p ^ f) (k + 1)) (zC s) i *
         primePowDefect s p f k i j *
-        separatorSuffix s (p ^ f) (p ^ f - 1) k j (lastVertex s)) := by
+        qZ s (p ^ f) (p ^ f - 1) k j (zJ s)) := by
   let M := p ^ f
   let r := f + 1
   let N := p ^ r
-  let u := firstVertex s
-  let v := lastVertex s
+  let u := zC s
+  let v := zJ s
   let K := M - 1
   let w := segment s i.val j.val
-  let L := fun k => phi s (harmonicList M (k + 1)) u i
-  let R := fun k => separatorSuffix s M K k j v
+  let L := fun k => phi s (qE M (k + 1)) u i
+  let R := fun k => qZ s M K k j v
   let D := fun k => primePowDefect s p f k i j
-  let y := separatorValue M
+  let y := qp M
   let e := 3 * r + 3
   change Div p e (∑ k ∈ range K, L k * D k * R k)
   have hM : 0 < M := pow_pos (Fact.out : p.Prime).pos _
@@ -4055,9 +4055,9 @@ private theorem central_defect_pair (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf
   have hrange {k : ℕ} (hk : k ∈ range K) : k + 1 < M := by
     have hh := mem_range.mp hk
     omega
-  have hl (k : ℕ) (hk : k ∈ range K) : ∀ x ∈ harmonicList M (k + 1), Div p 1 x :=
+  have hl (k : ℕ) (hk : k ∈ range K) : ∀ x ∈ qE M (k + 1), Div p 1 x :=
     harmonic_entries_div_one f (k + 1) (hrange hk).le
-  have hr (k : ℕ) : ∀ x ∈ (harmonicList M (K + 1)).drop (k + 1), Div p 1 x :=
+  have hr (k : ℕ) : ∀ x ∈ (qE M (K + 1)).drop (k + 1), Div p 1 x :=
     fun x hx => harmonic_entries_div_one f (K + 1) hMK.le x (List.mem_of_mem_drop hx)
   have hL (k : ℕ) (hk : k ∈ range K) : Div p 0 (L k) :=
     phi_fil_zero s _ (fun x hx => (hl k hk x hx).mono (by decide)) u i
@@ -4098,12 +4098,12 @@ private theorem central_defect_pair (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf
         have hd : 0 < d := by dsimp [d]; omega
         have hw : weight w = 3 + d := by dsimp [d]; omega
         let a : ℕ+ := ⟨d, hd⟩
-        let c : ℚ := (N : ℚ) ^ 3 * separatorDefectLimit p w
+        let c : ℚ := (N : ℚ) ^ 3 * zA p w
         have hc : Div p (3 * r) c := by
-          have hh := mul_height_cube_div r (separatorDefectLimit_div_zero hp w)
+          have hh := qx r (separatorDefectLimit_div_zero hp w)
           simpa only [Nat.add_zero] using hh
         have herr : Div p e (∑ k ∈ range K,
-            L k * (D k - (N : ℚ) ^ 3 * y k ^ d * separatorDefectLimit p w) * R k) := by
+            L k * (D k - (N : ℚ) ^ 3 * y k ^ d * zA p w) * R k) := by
           apply Div.sum
           intro k hk
           have hD := separatorDefect_weight_ge_four s hp (r := r) (m := k + 1)
@@ -4112,17 +4112,17 @@ private theorem central_defect_pair (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf
           simpa only [e, zero_add, add_zero, D, N, w, primePowDefect] using ((hL k hk).mul hD).mul (hR k)
         simp only [mul_sub, sub_mul, sum_sub_distrib] at herr
         have hmain :
-            (∑ k ∈ range K, L k * ((N : ℚ) ^ 3 * y k ^ d * separatorDefectLimit p w) * R k) =
+            (∑ k ∈ range K, L k * ((N : ℚ) ^ 3 * y k ^ d * zA p w) * R k) =
               c * h M (segment s 0 i.val ++ [a] ++ segment s j.val s.length) := by
           rw [← separator_distinguished_sum s hM i j a, mul_sum]
           apply sum_congr rfl
           intro k _
-          change L k * ((N : ℚ) ^ 3 * y k ^ d * separatorDefectLimit p w) * R k =
+          change L k * ((N : ℚ) ^ 3 * y k ^ d * zA p w) * R k =
             c * (L k * y k ^ d * R k)
           unfold c
           ring
         have hH : Div p 3 (h M (segment s 0 i.val ++ [a] ++ segment s j.val s.length)) :=
-          h_prime_pow_div_three_of_nonempty hp f (by simp)
+          zO hp f (by simp)
         rw [hmain] at herr
         simpa only [sub_add_cancel] using herr.add (hc.mul hH)
   · apply hzero
@@ -4131,8 +4131,8 @@ private theorem central_defect_pair (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf
 private theorem central_defect_entry (s : List ℕ+) (hp : 7 ≤ p) {f : ℕ} (hf : 0 < f)
     (hs : 4 ≤ weight s) :
     Div p (3 * (f + 1) + 3) ((∑ k ∈ range (p ^ f - 1),
-      phi s (harmonicList (p ^ f) (k + 1)) * primePowDefect s p f k *
-        separatorSuffix s (p ^ f) (p ^ f - 1) k) (firstVertex s) (lastVertex s)) := by
+      phi s (qE (p ^ f) (k + 1)) * primePowDefect s p f k *
+        qZ s (p ^ f) (p ^ f - 1) k) (zC s) (zJ s)) := by
   simp only [Matrix.sum_apply, matrix_triple_entry]
   rw [sum_comm]
   apply Div.sum
@@ -4147,22 +4147,22 @@ theorem h_prime_pow_high_weight_transfer_succ (hp : 7 ≤ p) {f : ℕ} (hf : 0 <
   let r := f + 1
   let N := p ^ r
   let K := M - 1
-  let E := gaugeDefect s p N 0
-  let F := primePowSeparator s p f
-  let B := unitBlockMatrix s N p
-  let G := harmonicGauge s p N
+  let E := qd s p N 0
+  let F := qg s p f
+  let B := qK s N p
+  let G := qO s p N
   let D := primePowDefect s p f
-  let Λ := phi s (harmonicList M M)
-  let C := ∑ k ∈ range K, phi s (harmonicList M (k + 1)) * D k * separatorSuffix s M K k
-  let u := firstVertex s
-  let v := lastVertex s
+  let Λ := phi s (qE M M)
+  let C := ∑ k ∈ range K, phi s (qE M (k + 1)) * D k * qZ s M K k
+  let u := zC s
+  let v := zJ s
   let e := 3 * r + 3
   have hM : 0 < M := pow_pos (Fact.out : p.Prime).pos _
   have hKM : K + 1 = M := Nat.sub_add_cancel (by omega)
   have hMN : p * M = N := by dsimp [M, N, r]; rw [pow_succ, mul_comm]
   have hB0 : B 0 - G 1 = E := by
-    change unitBlockMatrix s N p 0 - harmonicGauge s p N 1 = gaugeDefect s p N 0
-    rw [gaugeDefect, harmonicGauge_zero, one_mul]
+    change qK s N p 0 - qO s p N 1 = qd s p N 0
+    rw [qd, harmonicGauge_zero, one_mul]
   have hF (k : ℕ) (hk : k < K) : Fil p 0 (F k) :=
     primePowSeparator_fil_zero s f k (show k + 1 < M by omega)
   have hB (k : ℕ) (_ : k < K) : Fil p (r + 2) (B (k + 1) - 1) :=
@@ -4172,21 +4172,21 @@ theorem h_prime_pow_high_weight_transfer_succ (hp : 7 ≤ p) {f : ℕ} (hf : 0 <
     exact gaugeDefect_fil s hp (by dsimp [r]; omega) 0
   have hD (k : ℕ) (hk : k < K) : Fil p (3 * r) (G (k + 1) * F k * B (k + 1) - F k * G (k + 2)) := by
     change Fil p (3 * r) (D k)
-    exact (separatorDefect_fil s hp (r := f + 1) (by omega) (by omega) (separatorValue M k)
+    exact (separatorDefect_fil s hp (r := f + 1) (by omega) (by omega) (qp M k)
       (separatorValue_eq f k) (separatorValue_div_one f k (show k + 1 < M by omega))).mono (by omega)
   have hrec := (forward_defect_recursion F B G hF hB hE hD).mono
     (show e ≤ 3 * r + (r + 2) by dsimp [e, r]; omega)
-  change Fil p e (interleavedPrefix F B K - separatorPrefix F K * G (K + 1) -
-    forwardCorrection F D (B 0 - G 1) K) at hrec
-  have hcorr : forwardCorrection F D E K = E * Λ + C := by
+  change Fil p e (qR F B K - qP F K * G (K + 1) -
+    qS F D (B 0 - G 1) K) at hrec
+  have hcorr : qS F D E K = E * Λ + C := by
     have h := forwardCorrection_eq_separator_sum s M K D E
     rw [hKM] at h
     exact h
-  have hL : separatorPrefix F K = Λ := by
-    change separatorPrefix (primePowSeparator s p f) K = _
+  have hL : qP F K = Λ := by
+    change qP (qg s p f) K = _
     rw [primePow_separatorPrefix_eq_phi, hKM]
-  have hP : interleavedPrefix F B K = phi s (harmonicList N N) := by
-    change interleavedPrefix (primePowSeparator s p f) (unitBlockMatrix s (p ^ (f + 1)) p) K = _
+  have hP : qR F B K = phi s (qE N N) := by
+    change qR (qg s p f) (qK s (p ^ (f + 1)) p) K = _
     rw [primePow_interleavedPrefix_eq_phi, hKM, hMN]
   rw [hB0, hcorr, hL, hP, hKM] at hrec
   have hR := hrec u v
@@ -4194,12 +4194,12 @@ theorem h_prime_pow_high_weight_transfer_succ (hp : 7 ≤ p) {f : ℕ} (hf : 0 <
   have hC : Div p e (C u v) := central_defect_entry s hp hf hs
   have hT : Div p e ((Λ * (G M - 1)) u v) := terminal_gauge_entry s hp f hs
   have hsum := ((hR.add hI).add hC).add hT
-  have hb : Div p e (phi s (harmonicList N N) u v - Λ u v) := by
+  have hb : Div p e (phi s (qE N N) u v - Λ u v) := by
     simp only [Matrix.sub_apply, Matrix.add_apply, mul_sub, mul_one] at hsum
     convert hsum using 1
     ring
-  change Div p e (phi s (harmonicList N N) (firstVertex s) (lastVertex s) -
-    phi s (harmonicList M M) (firstVertex s) (lastVertex s)) at hb
+  change Div p e (phi s (qE N N) (zC s) (zJ s) -
+    phi s (qE M M) (zC s) (zJ s)) at hb
   rw [phi_full_entry, phi_full_entry] at hb
   exact hb
 
@@ -4219,10 +4219,10 @@ open Finset
 
 def transferPrecision (r : ℕ) : ℕ := if r = 1 then 5 else 3 * r + 3
 
-def harmonicIncrement (p r : ℕ) (w : List ℕ+) : ℚ :=
+def qJ (p r : ℕ) (w : List ℕ+) : ℚ :=
   h (p ^ r) w - h (p ^ (r - 1)) w
 
-def witnessGamma (T : SignedWitness) : ℤ := (T.map fun (c, w) => c * Gamma w).sum
+def qn (T : qk) : ℤ := (T.map fun (c, w) => c * Gamma w).sum
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -4232,17 +4232,17 @@ private theorem transferPrecision_bounds {r : ℕ} (hr : 0 < r) :
   unfold transferPrecision
   split <;> omega
 
-private theorem harmonicIncrement_succ (p f : ℕ) (w : List ℕ+) :
-    harmonicIncrement p (f + 1) w = h (p ^ (f + 1)) w - h (p ^ f) w := by
-  simp only [harmonicIncrement, Nat.add_sub_cancel]
+private theorem qh (p f : ℕ) (w : List ℕ+) :
+    qJ p (f + 1) w = h (p ^ (f + 1)) w - h (p ^ f) w := by
+  simp only [qJ, Nat.add_sub_cancel]
 
 theorem harmonicIncrement_high_weight (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r)
     {w : List ℕ+} (hw : 4 ≤ weight w) :
-    Div p (transferPrecision r) (harmonicIncrement p r w) := by
+    Div p (transferPrecision r) (qJ p r w) := by
   by_cases he : r = 1
   · subst r
     have hne : w ≠ [] := by intro h; simp [h, weight] at hw
-    simpa only [transferPrecision, if_true, harmonicIncrement, pow_one, Nat.sub_self,
+    simpa only [transferPrecision, if_true, qJ, pow_one, Nat.sub_self,
       pow_zero, h_one w hne, sub_zero] using h_prime_div_five_of_weight_ge_four hp hw
   · rw [transferPrecision, if_neg he]
     exact h_prime_pow_high_weight_transfer hp (by omega) hw
@@ -4257,8 +4257,8 @@ private theorem Gamma_zero_of_weight_ge_four {w : List ℕ+} (hw : 4 ≤ weight 
 
 private theorem harmonicIncrement_mixed_relation (hp : 7 ≤ p) (f : ℕ) :
     Div p (transferPrecision (f + 1))
-      (harmonicIncrement p (f + 1) [1] + harmonicIncrement p (f + 1) [1, 2] -
-        harmonicIncrement p (f + 1) [2]) := by
+      (qJ p (f + 1) [1] + qJ p (f + 1) [1, 2] -
+        qJ p (f + 1) [2]) := by
   let N := p ^ (f + 1)
   let M := p ^ f
   have ho := (Fact.out : p.Prime).odd_of_ne_two (by omega)
@@ -4266,23 +4266,23 @@ private theorem harmonicIncrement_mixed_relation (hp : 7 ≤ p) (f : ℕ) :
     dsimp [N, M]
     rw [pow_succ]
     exact Nat.le_mul_of_pos_right _ (Fact.out : p.Prime).pos
-  have hN := h_one_relation_eq_high_weight_sum (L := N) (ho.pow : Odd N) le_rfl
-  have hL := h_one_relation_eq_high_weight_sum (L := N) (ho.pow : Odd M) hM
+  have hN := zP (L := N) (ho.pow : Odd N) le_rfl
+  have hL := zP (L := N) (ho.pow : Odd M) hM
   change h N [1] + h N [1, 2] - h N [2] = _ at hN
   change h M [1] + h M [1, 2] - h M [2] = _ at hL
   have h : Div p (transferPrecision (f + 1)) (∑ j ∈ range N, (-1 : ℚ) ^ (j + 2) *
-      harmonicIncrement p (f + 1) (List.replicate (j + 2) 1 ++ [2])) := by
+      qJ p (f + 1) (List.replicate (j + 2) 1 ++ [2])) := by
     apply Div.sum
     intro j _
     have hj := harmonicIncrement_high_weight hp (Nat.succ_pos f)
       (w := List.replicate (j + 2) 1 ++ [2]) (by rw [weight_replicate_one_append_two]; omega)
     simpa only [zero_mul, zero_add] using (((Div.one (p := p)).neg).pow (j + 2)).mul hj
-  simp only [harmonicIncrement_succ, mul_sub, sum_sub_distrib] at h
+  simp only [qh, mul_sub, sum_sub_distrib] at h
   change Div p (transferPrecision (f + 1))
     ((∑ j ∈ range N, (-1 : ℚ) ^ (j + 2) * A364118.h N (List.replicate (j + 2) 1 ++ [2])) -
       (∑ j ∈ range N, (-1 : ℚ) ^ (j + 2) * A364118.h M (List.replicate (j + 2) 1 ++ [2]))) at h
   rw [← hN, ← hL] at h
-  simp only [harmonicIncrement_succ]
+  simp only [qh]
   change Div p _ ((A364118.h N [1] - A364118.h M [1]) +
     (A364118.h N [1, 2] - A364118.h M [1, 2]) - (A364118.h N [2] - A364118.h M [2]))
   convert h using 1
@@ -4297,27 +4297,27 @@ private theorem increment_product_div {a b c d : ℚ} {e : ℕ}
 
 private theorem gamma_transfer_succ (hp : 7 ≤ p) (f : ℕ) (w : List ℕ+) :
     Div p (transferPrecision (f + 1))
-      (2 * harmonicIncrement p (f + 1) w -
-        (Gamma w : ℚ) * harmonicIncrement p (f + 1) [2]) := by
+      (2 * qJ p (f + 1) w -
+        (Gamma w : ℚ) * qJ p (f + 1) [2]) := by
   let q := transferPrecision (f + 1)
-  let δ := harmonicIncrement p (f + 1)
+  let δ := qJ p (f + 1)
   let A := h (p ^ (f + 1))
   let B := h (p ^ f)
   have hq := transferPrecision_bounds (Nat.succ_pos f)
   have h1 : Div p (3 * (f + 1)) (δ [1]) := by
-    simpa only [δ, harmonicIncrement_succ] using h_one_prime_pow_increment_div hp f
+    simpa only [δ, qh] using h_one_prime_pow_increment_div hp f
   have h2 : Div p (3 * (f + 1)) (δ [2]) := by
-    simpa only [δ, harmonicIncrement_succ] using h_two_prime_pow_increment_div hp f
+    simpa only [δ, qh] using zg hp f
   have h3 : Div p q (δ [3]) := by
-    simpa only [δ, harmonicIncrement_succ] using (h_three_prime_pow_increment_div hp f).mono hq.2.2
+    simpa only [δ, qh] using (h_three_prime_pow_increment_div hp f).mono hq.2.2
   have hpair : Div p q (2 * δ [1] + δ [2]) := by
-    simpa only [δ, harmonicIncrement_succ] using (h_one_two_prime_pow_increment_div hp f).mono hq.2.2
+    simpa only [δ, qh] using (h_one_two_prime_pow_increment_div hp f).mono hq.2.2
   have halternating : Div p q (δ [1] + δ [1, 2] - δ [2]) := harmonicIncrement_mixed_relation hp f
   have hmixed : Div p q (2 * δ [1, 2] - 3 * δ [2]) := by
     convert (halternating.add halternating).sub hpair using 1
     ring
-  have ha1 : Div p 3 (A [1]) := h_one_prime_pow_div_three hp (f + 1)
-  have hb1 : Div p 3 (B [1]) := h_one_prime_pow_div_three hp f
+  have ha1 : Div p 3 (A [1]) := zX hp (f + 1)
+  have hb1 : Div p 3 (B [1]) := zX hp f
   have ha2 : Div p 3 (A [2]) := h_two_prime_pow_div_three hp (f + 1)
   have hsquare : Div p (3 * (f + 1) + 3) (A [1] ^ 2 - B [1] ^ 2) := by
     simp only [pow_two]
@@ -4337,7 +4337,7 @@ private theorem gamma_transfer_succ (hp : 7 ≤ p) (f : ℕ) (w : List ℕ+) :
     change 2 * A [1, 1] = A [1] ^ 2 - A [2] at ha
     change 2 * B [1, 1] = B [1] ^ 2 - B [2] at hb
     convert hsquare.mono hq.2.1 using 1
-    simp only [δ, harmonicIncrement_succ]
+    simp only [δ, qh]
     change 2 * (A [1, 1] - B [1, 1]) + (A [2] - B [2]) = _
     linear_combination ha - hb
   have hsum : Div p q (δ [1, 2] + δ [2, 1]) := by
@@ -4365,12 +4365,12 @@ private theorem gamma_transfer_succ (hp : 7 ≤ p) (f : ℕ) (w : List ℕ+) :
           (A [1] * A [2] - B [1] * B [2])) + ((A [3] - B [3]) + (A [3] - B [3]))
       linear_combination ha - hb
     have h3u : ¬ p ∣ 3 := fun h => by have := Nat.le_of_dvd (by decide) h; omega
-    have h := div_div_nat_unit h3u hd
+    have h := zN h3u hd
     rwa [Nat.cast_ofNat, mul_comm, mul_div_cancel_right₀ _ (by norm_num)] at h
   change Div p q (2 * δ w - (Gamma w : ℚ) * δ [2])
   by_cases he : w = []
   · subst w
-    have hz : δ [] = 0 := by simp only [δ, harmonicIncrement, h_nil, sub_self]
+    have hz : δ [] = 0 := by simp only [δ, qJ, h_nil, sub_self]
     simp only [hz, mul_zero, show Gamma [] = 0 by rfl, Int.cast_zero, zero_mul, sub_self]
     exact Div.zero
   by_cases hhigh : 4 ≤ weight w
@@ -4382,7 +4382,7 @@ private theorem gamma_transfer_succ (hp : 7 ≤ p) (f : ℕ) (w : List ℕ+) :
     · simpa only [show Gamma [1, 2] = 3 by rfl, Int.cast_ofNat] using hmixed
     · simpa only [show Gamma [2, 1] = -3 by rfl, Int.cast_neg, Int.cast_ofNat, neg_mul, sub_neg_eq_add] using h21
     · simpa only [show Gamma [1, 1, 1] = 0 by rfl, Int.cast_zero, zero_mul, sub_zero] using h111
-  · rcases word_eq_of_weight_lt_three he (by omega) with rfl | rfl | rfl
+  · rcases qa he (by omega) with rfl | rfl | rfl
     · simpa only [show Gamma [1] = -1 by rfl, Int.cast_neg, Int.cast_one, neg_one_mul, sub_neg_eq_add] using hpair
     · simp only [show Gamma [2] = 2 by rfl, Int.cast_ofNat, sub_self]
       exact Div.zero
@@ -4390,64 +4390,64 @@ private theorem gamma_transfer_succ (hp : 7 ≤ p) (f : ℕ) (w : List ℕ+) :
 
 theorem harmonic_gamma_transfer (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) (w : List ℕ+) :
     Div p (transferPrecision r)
-      (2 * harmonicIncrement p r w - (Gamma w : ℚ) * harmonicIncrement p r [2]) := by
+      (2 * qJ p r w - (Gamma w : ℚ) * qJ p r [2]) := by
   obtain ⟨f, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
   exact gamma_transfer_succ hp f w
 
 theorem harmonicIncrement_div (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) (w : List ℕ+) :
-    Div p (3 * r) (harmonicIncrement p r w) := by
-  have h2 : Div p (3 * r) (harmonicIncrement p r [2]) := by
+    Div p (3 * r) (qJ p r w) := by
+  have h2 : Div p (3 * r) (qJ p r [2]) := by
     obtain ⟨f, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hr.ne'
-    rw [harmonicIncrement_succ]
-    exact h_two_prime_pow_increment_div hp f
-  have hΓ : Div p (3 * r) ((Gamma w : ℚ) * harmonicIncrement p r [2]) := by
+    rw [qh]
+    exact zg hp f
+  have hΓ : Div p (3 * r) ((Gamma w : ℚ) * qJ p r [2]) := by
     simpa only [zero_add] using (Div.of_int (p := p) (Gamma w)).mul h2
-  apply div_of_two_mul hp
+  apply qt hp
   have h := ((harmonic_gamma_transfer hp hr w).mono (transferPrecision_bounds hr).1).add hΓ
   simpa only [sub_add_cancel] using h
 
-theorem harmonic_witness_gamma_transfer (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) (T : SignedWitness) :
+theorem harmonic_witness_gamma_transfer (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) (T : qk) :
     Div p (transferPrecision r)
-      (2 * (evalHarmonicWitness (p ^ r) T - evalHarmonicWitness (p ^ (r - 1)) T) -
-        (witnessGamma T : ℚ) * harmonicIncrement p r [2]) := by
+      (2 * (qG (p ^ r) T - qG (p ^ (r - 1)) T) -
+        (qn T : ℚ) * qJ p r [2]) := by
   induction T with
-  | nil => simp only [evalHarmonicWitness, witnessGamma, List.map_nil, List.sum_nil,
+  | nil => simp only [qG, qn, List.map_nil, List.sum_nil,
       Int.cast_zero, sub_self, mul_zero, zero_mul]; exact Div.zero
   | cons t T ih =>
     obtain ⟨c, w⟩ := t
     have hd := (Div.of_int (p := p) c).mul (harmonic_gamma_transfer hp hr w)
     rw [zero_add] at hd
-    simp only [evalHarmonicWitness, witnessGamma, List.map_cons, List.sum_cons, Int.cast_add, Int.cast_mul] at *
-    unfold harmonicIncrement at *
+    simp only [qG, qn, List.map_cons, List.sum_cons, Int.cast_add, Int.cast_mul] at *
+    unfold qJ at *
     convert hd.add ih using 1
     ring
 
 theorem harmonic_witness_increment_of_Gamma_zero (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r)
-    {T : SignedWitness} (hT : witnessGamma T = 0) :
-    Div p (transferPrecision r) (evalHarmonicWitness (p ^ r) T - evalHarmonicWitness (p ^ (r - 1)) T) := by
-  apply div_of_two_mul hp
+    {T : qk} (hT : qn T = 0) :
+    Div p (transferPrecision r) (qG (p ^ r) T - qG (p ^ (r - 1)) T) := by
+  apply qt hp
   simpa only [hT, Int.cast_zero, zero_mul, sub_zero] using harmonic_witness_gamma_transfer hp hr T
 
-theorem harmonic_witness_increment_div (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) (T : SignedWitness) :
-    Div p (3 * r) (evalHarmonicWitness (p ^ r) T - evalHarmonicWitness (p ^ (r - 1)) T) := by
+theorem harmonic_witness_increment_div (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) (T : qk) :
+    Div p (3 * r) (qG (p ^ r) T - qG (p ^ (r - 1)) T) := by
   induction T with
-  | nil => simp only [evalHarmonicWitness, List.map_nil, List.sum_nil, sub_self]; exact Div.zero
+  | nil => simp only [qG, List.map_nil, List.sum_nil, sub_self]; exact Div.zero
   | cons t T ih =>
     obtain ⟨c, w⟩ := t
     have hd := (Div.of_int (p := p) c).mul (harmonicIncrement_div hp hr w)
     rw [zero_add] at hd
-    simp only [evalHarmonicWitness, List.map_cons, List.sum_cons] at *
-    unfold harmonicIncrement at hd
+    simp only [qG, List.map_cons, List.sum_cons] at *
+    unfold qJ at hd
     convert hd.add ih using 1
     ring
 
-theorem harmonic_witness_div_three (hp : 7 ≤ p) (r : ℕ) (T : SignedWitness)
-    (hT : ∀ t ∈ T, t.2 ≠ []) : Div p 3 (evalHarmonicWitness (p ^ r) T) := by
+theorem harmonic_witness_div_three (hp : 7 ≤ p) (r : ℕ) (T : qk)
+    (hT : ∀ t ∈ T, t.2 ≠ []) : Div p 3 (qG (p ^ r) T) := by
   induction T with
   | nil => exact Div.zero
   | cons t T ih =>
     obtain ⟨c, w⟩ := t
-    have hw := h_prime_pow_div_three_of_nonempty hp r (hT (c, w) (by simp))
+    have hw := zO hp r (hT (c, w) (by simp))
     have hd := (Div.of_int (p := p) c).mul hw
     rw [zero_add] at hd
     exact hd.add (ih (fun t ht => hT t (List.mem_cons_of_mem _ ht)))
@@ -4460,12 +4460,12 @@ section ExistentialConvolution
 
 open PowerSeries Finset
 
-abbrev PinnedWitness := List (List ℕ+ × ℕ+)
+abbrev zf := List (List ℕ+ × ℕ+)
 
-noncomputable def evalPinnedWitness (n : ℕ) (T : PinnedWitness) : PowerSeries ℚ :=
-  (T.map fun (w, e) => pinnedHarmonic n w (e : ℕ)).sum
+noncomputable def evalPinnedWitness (n : ℕ) (T : zf) : PowerSeries ℚ :=
+  (T.map fun (w, e) => qA n w (e : ℕ)).sum
 
-def PinnedBounds (total cap : ℕ) (T : PinnedWitness) : Prop :=
+def PinnedBounds (total cap : ℕ) (T : zf) : Prop :=
   ∀ t ∈ T, weight t.1 + (t.2 : ℕ) = total ∧ (t.2 : ℕ) ≤ cap ∧ t.1 ≠ []
 
 private theorem weight_append (a b : List ℕ+) : weight (a ++ b) = weight a + weight b := by
@@ -4476,45 +4476,45 @@ private theorem weight_snoc (a : List ℕ+) (c : ℕ+) :
   rw [weight_append]
   rfl
 
-theorem evalPinnedWitness_append (n : ℕ) (T U : PinnedWitness) :
+theorem evalPinnedWitness_append (n : ℕ) (T U : zf) :
     evalPinnedWitness n (T ++ U) = evalPinnedWitness n T + evalPinnedWitness n U := by
   simp only [evalPinnedWitness, List.map_append, List.sum_append]
 
-theorem pin_evalPinnedWitness (n : ℕ) (T : PinnedWitness) :
+theorem pin_evalPinnedWitness (n : ℕ) (T : zf) :
     pin n (evalPinnedWitness n T) = evalPinnedWitness n (T.map fun (w, e) => (w, e + 1)) := by
   induction T with
   | nil => exact pin_zero n
   | cons t T ih =>
     obtain ⟨w, e⟩ := t
-    change pin n (pinnedHarmonic n w (e : ℕ) + evalPinnedWitness n T) =
-      pinnedHarmonic n w ((e + 1 : ℕ+) : ℕ) + _
-    rw [pin_add, pin_pinnedHarmonic, ih, PNat.add_coe, PNat.one_coe]
+    change pin n (qA n w (e : ℕ) + evalPinnedWitness n T) =
+      qA n w ((e + 1 : ℕ+) : ℕ) + _
+    rw [pin_add, qi, ih, PNat.add_coe, PNat.one_coe]
     rfl
 
-theorem pin_geometric_evalPinnedWitness (n : ℕ) (T : PinnedWitness) :
-    pin n (positiveGeometric * evalPinnedWitness n T) =
+theorem pin_geometric_evalPinnedWitness (n : ℕ) (T : zf) :
+    pin n (qH * evalPinnedWitness n T) =
       evalPinnedWitness n (T.map fun (w, e) => (w ++ [e], 1)) := by
   induction T with
   | nil =>
-    change pin n (positiveGeometric * 0) = 0
+    change pin n (qH * 0) = 0
     rw [mul_zero, pin_zero]
   | cons t T ih =>
     obtain ⟨w, e⟩ := t
-    change pin n (positiveGeometric * (pinnedHarmonic n w (e : ℕ) + evalPinnedWitness n T)) =
-      pinnedHarmonic n (w ++ [e]) 1 + _
-    rw [mul_add, pin_add, ← zz04, pin_pinnedHarmonic, ih]
+    change pin n (qH * (qA n w (e : ℕ) + evalPinnedWitness n T)) =
+      qA n (w ++ [e]) 1 + _
+    rw [mul_add, pin_add, ← zz04, qi, ih]
     rfl
 
 private def HasPinnedExpansion (a b : List ℕ+) (c d : ℕ) : Prop :=
-  ∃ T : PinnedWitness, PinnedBounds (weight a + c + weight b + d) (c + d - 1) T ∧
-    ∀ n : ℕ, pinnedHarmonic n a c * pinnedHarmonic n b d = evalPinnedWitness n T
+  ∃ T : zf, PinnedBounds (weight a + c + weight b + d) (c + d - 1) T ∧
+    ∀ n : ℕ, qA n a c * qA n b d = evalPinnedWitness n T
 
 private theorem pinned_first_branch (a b : List ℕ+) (c d : ℕ) (hd : 0 < d)
     (ih : ∀ a' b' : List ℕ+, ∀ c' d' : ℕ, 0 < c' → 0 < d' →
       weight a' + c' + weight b' + d' < weight a + (c + 1) + weight b + d →
       HasPinnedExpansion a' b' c' d') :
-    ∃ T : PinnedWitness, PinnedBounds (weight a + (c + 1) + weight b + d) (c + d) T ∧
-      ∀ n : ℕ, pin n (pinnedHarmonic n a c * pinnedHarmonic n b d) =
+    ∃ T : zf, PinnedBounds (weight a + (c + 1) + weight b + d) (c + d) T ∧
+      ∀ n : ℕ, pin n (qA n a c * qA n b d) =
         evalPinnedWitness n T := by
   cases c with
   | zero =>
@@ -4528,10 +4528,10 @@ private theorem pinned_first_branch (a b : List ℕ+) (c d : ℕ) (hd : 0 < d)
         rw [show weight [] = 0 by rfl]
         exact ⟨by omega, hd, by simp⟩
       · intro n
-        rw [pinnedHarmonic_nil_zero]
-        change pin n (positiveGeometric * pinnedHarmonic n b (e : ℕ)) =
-          pinnedHarmonic n (b ++ [e]) 1 + 0
-        rw [← zz04, pin_pinnedHarmonic, add_zero]
+        rw [qr]
+        change pin n (qH * qA n b (e : ℕ)) =
+          qA n (b ++ [e]) 1 + 0
+        rw [← zz04, qi, add_zero]
     · obtain ⟨T, hT, hEval⟩ := ih a' b (q : ℕ) d q.pos hd (by rw [weight_snoc]; omega)
       refine ⟨T.map (fun (w, e) => (w ++ [e], 1)), ?_, ?_⟩
       · intro t ht
@@ -4559,8 +4559,8 @@ private theorem pinned_first_branch (a b : List ℕ+) (c d : ℕ) (hd : 0 < d)
 
 /-- The witness depends on the two words and exponents, and works for every numerator. -/
 theorem pinnedHarmonic_mul_exists (a b : List ℕ+) {c d : ℕ} (hc : 0 < c) (hd : 0 < d) :
-    ∃ T : PinnedWitness, PinnedBounds (weight a + c + weight b + d) (c + d - 1) T ∧
-      ∀ n : ℕ, pinnedHarmonic n a c * pinnedHarmonic n b d = evalPinnedWitness n T := by
+    ∃ T : zf, PinnedBounds (weight a + c + weight b + d) (c + d - 1) T ∧
+      ∀ n : ℕ, qA n a c * qA n b d = evalPinnedWitness n T := by
   change HasPinnedExpansion a b c d
   induction hW : weight a + c + weight b + d using Nat.strong_induction_on generalizing a b c d with
   | h W ih =>
@@ -4582,7 +4582,7 @@ theorem pinnedHarmonic_mul_exists (a b : List ℕ+) {c d : ℕ} (hc : 0 < c) (hd
         exact ⟨by omega, by omega, hn⟩
     · intro n
       rw [zz06, pin_add, he₁ n,
-        mul_comm (pinnedHarmonic n a (c + 1)) (pinnedHarmonic n b d), he₂ n, evalPinnedWitness_append]
+        mul_comm (qA n a (c + 1)) (qA n b d), he₂ n, evalPinnedWitness_append]
 
 /-! ### Threefold convolution and endpoint witnesses -/
 
@@ -4594,12 +4594,12 @@ section AperyProducts
 
 open PowerSeries Finset
 
-def aperyP (n k : ℕ) : ℚ := ((harmonicList n k).map fun x => 1 - x ^ 2).prod
+def aperyP (n k : ℕ) : ℚ := ((qE n k).map fun x => 1 - x ^ 2).prod
 
-def aperyQ (n k : ℕ) : ℚ := ((harmonicList n k).map fun x => 1 - x).prod
+def aperyQ (n k : ℕ) : ℚ := ((qE n k).map fun x => 1 - x).prod
 
-def aperySignedFactor (n k : ℕ) (s : ℚ) : ℚ :=
-  pinWeight n k * (1 + s * pinWeight n k) * aperyP n k
+def qT (n k : ℕ) (s : ℚ) : ℚ :=
+  qI n k * (1 + s * qI n k) * aperyP n k
 
 private theorem Z_replicate_map_pow (l : List ℚ) (a : ℕ+) (j : ℕ) :
     Z (l.map fun x => x ^ (a : ℕ)) (List.replicate j 1) = Z l (List.replicate j a) := by
@@ -4615,34 +4615,34 @@ private theorem Z_replicate_map_pow (l : List ℚ) (a : ℕ+) (j : ℕ) :
 
 theorem aperyP_eq_sum (n k L : ℕ) (hk : k - 1 < L) :
     aperyP n k = ∑ j ∈ range L, (-1 : ℚ) ^ j * H n k (List.replicate j 2) := by
-  have h := prod_one_sub_eq_sum_Z ((harmonicList n k).map fun x => x ^ (2 : ℕ)) L
-    (by simpa only [List.length_map, harmonicList_length] using hk)
+  have h := prod_one_sub_eq_sum_Z ((qE n k).map fun x => x ^ (2 : ℕ)) L
+    (by simpa only [List.length_map, qW] using hk)
   simp only [List.map_map, Function.comp_def] at h
   rw [aperyP, h]
   apply sum_congr rfl
   intro j _
-  exact congrArg ((-1 : ℚ) ^ j * ·) (Z_replicate_map_pow (harmonicList n k) 2 j)
+  exact congrArg ((-1 : ℚ) ^ j * ·) (Z_replicate_map_pow (qE n k) 2 j)
 
 theorem aperyQ_eq_sum (n k L : ℕ) (hk : k - 1 < L) :
     aperyQ n k = ∑ j ∈ range L, (-1 : ℚ) ^ j * H n k (List.replicate j 1) :=
-  prod_one_sub_eq_sum_Z (harmonicList n k) L (by rwa [harmonicList_length])
+  prod_one_sub_eq_sum_Z (qE n k) L (by rwa [qW])
 
 theorem aperyP_zero_of_lt {n k : ℕ} (hn : 0 < n) (hk : n < k) : aperyP n k = 0 := by
   have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-  have hmem : (1 : ℚ) ∈ harmonicList n k := by
+  have hmem : (1 : ℚ) ∈ qE n k := by
     refine List.mem_map.mpr ⟨n - 1, List.mem_range.mpr (by omega), ?_⟩
     rw [Nat.sub_add_cancel hn, div_self hn0]
   unfold aperyP
   exact List.prod_eq_zero_iff.mpr (List.mem_map.mpr ⟨1, hmem, by norm_num⟩)
 
 private theorem aperyP_succ (n k : ℕ) (hk : 0 < k) :
-    aperyP n (k + 1) = aperyP n k * (1 - pinWeight n k ^ 2) := by
-  rw [aperyP, harmonicList_succ n k hk, List.map_append, List.prod_append]
-  simp only [aperyP, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, pinWeight]
+    aperyP n (k + 1) = aperyP n k * (1 - qI n k ^ 2) := by
+  rw [aperyP, zH n k hk, List.map_append, List.prod_append]
+  simp only [aperyP, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, qI]
 
 private theorem aperyCoeff_cast_succ (n k : ℕ) (hk : k ≤ n) :
-    (aperyCoeff n (k + 1) : ℚ) =
-      (aperyCoeff n k : ℚ) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1) /
+    (qN n (k + 1) : ℚ) =
+      (qN n k : ℚ) * ((n : ℚ) - (k : ℚ)) * ((n : ℚ) + (k : ℚ) + 1) /
         ((k + 1 : ℕ) : ℚ) ^ 2 := by
   have hk0 : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
   have ha := congrArg (fun x : ℕ => (x : ℚ)) (Nat.choose_succ_right_eq n k)
@@ -4656,7 +4656,7 @@ private theorem aperyCoeff_cast_succ (n k : ℕ) (hk : k ≤ n) :
     apply (eq_div_iff hk0).2
     rw [← Nat.add_assoc]
     simpa only [Nat.cast_add, Nat.cast_one, mul_comm] using hb.symm
-  simp only [aperyCoeff, Nat.cast_mul, ha', hb']
+  simp only [qN, Nat.cast_mul, ha', hb']
   ring
 
 private theorem apery_sign_succ {k : ℕ} (hk : 0 < k) :
@@ -4666,23 +4666,23 @@ private theorem apery_sign_succ {k : ℕ} (hk : 0 < k) :
     _ = _ := by rw [pow_succ, mul_neg_one]
 
 theorem signed_aperyCoeff (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
-    (-1 : ℚ) ^ (k - 1) * (aperyCoeff n k : ℚ) = aperySignedFactor n k 1 := by
+    (-1 : ℚ) ^ (k - 1) * (qN n k : ℚ) = qT n k 1 := by
   induction k with
   | zero => omega
   | succ k ih =>
     by_cases he : k = 0
     · subst k
-      simp [aperyCoeff, aperySignedFactor, aperyP, harmonicList, pinWeight, add_comm]
+      simp [qN, qT, aperyP, qE, qI, add_comm]
     have hp := Nat.pos_of_ne_zero he
     have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast he
     have hk1 : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
     have hsign := apery_sign_succ hp
     simp only [Nat.add_sub_cancel]
-    rw [aperySignedFactor, aperyP_succ n k hp, aperyCoeff_cast_succ n k (by omega), hsign]
+    rw [qT, aperyP_succ n k hp, aperyCoeff_cast_succ n k (by omega), hsign]
     calc
-      _ = ((-1 : ℚ) ^ (k - 1) * (aperyCoeff n k : ℚ)) *
+      _ = ((-1 : ℚ) ^ (k - 1) * (qN n k : ℚ)) *
           (-(((n : ℚ) - k) * ((n : ℚ) + k + 1) / ((k + 1 : ℕ) : ℚ) ^ 2)) := by ring
-      _ = _ := by rw [ih hp (by omega)]; unfold aperySignedFactor pinWeight; field_simp; push_cast; ring
+      _ = _ := by rw [ih hp (by omega)]; unfold qT qI; field_simp; push_cast; ring
 
 private theorem choose_pred_cast {n k : ℕ} (hn : 0 < n) (hk : k ≤ n) :
     ((n - 1).choose k : ℚ) * (n : ℚ) = (n.choose k : ℚ) * ((n : ℚ) - (k : ℚ)) := by
@@ -4691,11 +4691,11 @@ private theorem choose_pred_cast {n k : ℕ} (hn : 0 < n) (hk : k ≤ n) :
   simpa only [Nat.cast_mul, Nat.cast_sub hk] using h
 
 theorem signed_choose_aperyQ (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
-    (-1 : ℚ) ^ (k - 1) * (n.choose k : ℚ) = pinWeight n k * aperyQ n k :=
+    (-1 : ℚ) ^ (k - 1) * (n.choose k : ℚ) = qI n k * aperyQ n k :=
   signed_choose_eq_harmonic_prod n k hk hkn
 
 theorem signed_choose_pred_aperyQ (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
-    (-1 : ℚ) ^ k * ((n - 1).choose k : ℚ) = (1 - pinWeight n k) * aperyQ n k := by
+    (-1 : ℚ) ^ k * ((n - 1).choose k : ℚ) = (1 - qI n k) * aperyQ n k := by
   have hn : 0 < n := hk.trans_le hkn
   have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast hk.ne'
@@ -4704,10 +4704,10 @@ theorem signed_choose_pred_aperyQ (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
   rw [hpred, hsign]
   calc
     _ = (((-1 : ℚ) ^ (k - 1)) * (n.choose k : ℚ)) * (-((n : ℚ) - k) / (n : ℚ)) := by ring
-    _ = _ := by rw [signed_choose_aperyQ n k hk hkn]; unfold pinWeight; field_simp; ring
+    _ = _ := by rw [signed_choose_aperyQ n k hk hkn]; unfold qI; field_simp; ring
 
 theorem signed_aperyCoeff_pred (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
-    (-1 : ℚ) ^ k * (aperyCoeff (n - 1) k : ℚ) = aperySignedFactor n k (-1) := by
+    (-1 : ℚ) ^ k * (qN (n - 1) k : ℚ) = qT n k (-1) := by
   have hn : 0 < n := hk.trans_le hkn
   have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have hk0 : (k : ℚ) ≠ 0 := by exact_mod_cast hk.ne'
@@ -4718,13 +4718,13 @@ theorem signed_aperyCoeff_pred (n k : ℕ) (hk : 0 < k) (hkn : k ≤ n) :
     rw [show n + k - 1 = n - 1 + k by omega, Nat.cast_add, add_sub_cancel_right] at h
     exact (eq_div_iff hsum0).2 h
   have hsign := apery_sign_succ hk
-  simp only [aperyCoeff, Nat.cast_mul, h₁, h₂, hsign]
+  simp only [qN, Nat.cast_mul, h₁, h₂, hsign]
   calc
-    _ = ((-1 : ℚ) ^ (k - 1) * (aperyCoeff n k : ℚ)) * (((k : ℚ) - n) / ((n : ℚ) + k)) := by
-      rw [aperyCoeff, Nat.cast_mul]
+    _ = ((-1 : ℚ) ^ (k - 1) * (qN n k : ℚ)) * (((k : ℚ) - n) / ((n : ℚ) + k)) := by
+      rw [qN, Nat.cast_mul]
       field_simp
       ring
-    _ = _ := by rw [signed_aperyCoeff n k hk hkn]; unfold aperySignedFactor pinWeight; field_simp; ring
+    _ = _ := by rw [signed_aperyCoeff n k hk hkn]; unfold qT qI; field_simp; ring
 
 end AperyProducts
 
@@ -4735,14 +4735,14 @@ section AperySupport
 open PowerSeries Finset
 
 def aperyPhi (n : ℕ) (s : ℚ) : PowerSeries ℚ :=
-  PowerSeries.mk (fun k => if k = 0 then 0 else aperySignedFactor n k s)
+  PowerSeries.mk (fun k => if k = 0 then 0 else qT n k s)
 
 theorem coeff_aperyPhi (n : ℕ) (s : ℚ) (k : ℕ) :
-    coeff k (aperyPhi n s) = if k = 0 then 0 else aperySignedFactor n k s :=
+    coeff k (aperyPhi n s) = if k = 0 then 0 else qT n k s :=
   coeff_mk _ _
 
 private theorem aperyPhi_coeff_pos (n : ℕ) (s : ℚ) {k : ℕ} (hk : 0 < k) :
-    coeff k (aperyPhi n s) = aperySignedFactor n k s := by
+    coeff k (aperyPhi n s) = qT n k s := by
   rw [coeff_aperyPhi, if_neg hk.ne']
 
 private theorem apery_sign_sq (k : ℕ) : ((-1 : ℚ) ^ k) ^ 2 = 1 := by
@@ -4760,9 +4760,9 @@ theorem aperySeries_eq_signed (n : ℕ) (hn : 0 < n) :
   by_cases hkn : k ≤ n
   · rw [← signed_aperyCoeff n k hk hkn, apery_sign_succ hk]
     have h := apery_sign_sq (k - 1)
-    linear_combination -(aperyCoeff n k : ℚ) * h
-  · simp [aperySignedFactor, aperyP_zero_of_lt hn (by omega : n < k),
-      aperyCoeff, Nat.choose_eq_zero_of_lt (by omega : n < k)]
+    linear_combination -(qN n k : ℚ) * h
+  · simp [qT, aperyP_zero_of_lt hn (by omega : n < k),
+      qN, Nat.choose_eq_zero_of_lt (by omega : n < k)]
 
 theorem aperySeries_pred_eq_signed (n : ℕ) (hn : 0 < n) :
     aperySeries (n - 1) = 1 + PowerSeries.rescale (-1 : ℚ) (aperyPhi n (-1)) := by
@@ -4774,9 +4774,9 @@ theorem aperySeries_pred_eq_signed (n : ℕ) (hn : 0 < n) :
   rw [coeff_aperySeries, map_add, coeff_one, if_neg hk.ne', coeff_rescale, aperyPhi_coeff_pos _ _ hk]
   by_cases hkn : k ≤ n
   · rw [← signed_aperyCoeff_pred n k hk hkn]
-    linear_combination -(aperyCoeff (n - 1) k : ℚ) * apery_sign_sq k
-  · simp [aperySignedFactor, aperyP_zero_of_lt hn (by omega : n < k),
-      aperyCoeff, Nat.choose_eq_zero_of_lt (by omega : n - 1 < k)]
+    linear_combination -(qN (n - 1) k : ℚ) * apery_sign_sq k
+  · simp [qT, aperyP_zero_of_lt hn (by omega : n < k),
+      qN, Nat.choose_eq_zero_of_lt (by omega : n - 1 < k)]
 
 private theorem coeff_cube_signed {F : PowerSeries ℚ} (k : ℕ) (hk : 0 < k) :
     coeff k ((1 + PowerSeries.rescale (-1 : ℚ) F) ^ 3) =
@@ -4792,19 +4792,19 @@ private theorem coeff_cube_signed {F : PowerSeries ℚ} (k : ℕ) (hk : 0 < k) :
   ring
 
 private theorem apery_outer_u {n k : ℕ} (hk : 0 < k) (hkn : k ≤ n) :
-    (n.choose k : ℚ) * (-1 : ℚ) ^ k = -(pinWeight n k * aperyQ n k) := by
+    (n.choose k : ℚ) * (-1 : ℚ) ^ k = -(qI n k * aperyQ n k) := by
   rw [apery_sign_succ hk, mul_neg, mul_comm (n.choose k : ℚ), signed_choose_aperyQ n k hk hkn]
 
 private theorem apery_outer_v {n k : ℕ} (hk : 0 < k) (hkn : k ≤ n) :
-    ((n - 1).choose k : ℚ) * (-1 : ℚ) ^ k = (1 - pinWeight n k) * aperyQ n k := by
+    ((n - 1).choose k : ℚ) * (-1 : ℚ) ^ k = (1 - qI n k) * aperyQ n k := by
   rw [mul_comm]
   exact signed_choose_pred_aperyQ n k hk hkn
 
 noncomputable def aperyUInterior (n j : ℕ) : ℚ :=
-  ∑ k ∈ Ico 1 n, pinWeight n k * aperyQ n k * coeff k (aperyPhi n 1 ^ j)
+  ∑ k ∈ Ico 1 n, qI n k * aperyQ n k * coeff k (aperyPhi n 1 ^ j)
 
 noncomputable def aperyVInterior (n j : ℕ) : ℚ :=
-  ∑ k ∈ Ico 1 n, (1 - pinWeight n k) * aperyQ n k * coeff k (aperyPhi n (-1) ^ j)
+  ∑ k ∈ Ico 1 n, (1 - qI n k) * aperyQ n k * coeff k (aperyPhi n (-1) ^ j)
 
 private theorem sum_range_zero_add_Ico (F : ℕ → ℚ) {n : ℕ} (hn : 0 < n) :
     (∑ k ∈ range n, F k) = F 0 + ∑ k ∈ Ico 1 n, F k := by
@@ -4835,8 +4835,8 @@ theorem registered_u_apery_support (n : ℕ) (hn : Odd n) :
     rw [coeff_zero_eq_constantCoeff_apply, map_pow, ← coeff_zero_eq_constantCoeff_apply,
       coeff_zero_aperySeries, one_pow]
   have hEnd : coeff n F = 2 * aperyP n n := by
-    rw [show F = aperyPhi n 1 from rfl, aperyPhi_coeff_pos _ _ hn0, aperySignedFactor,
-      show pinWeight n n = 1 from div_self hnr]
+    rw [show F = aperyPhi n 1 from rfl, aperyPhi_coeff_pos _ _ hn0, qT,
+      show qI n n = 1 from div_self hnr]
     ring
   have hinter :
       (∑ k ∈ Ico 1 n, (n.choose k : ℚ) * coeff k (aperySeries n ^ 3)) =
@@ -4845,7 +4845,7 @@ theorem registered_u_apery_support (n : ℕ) (hn : Odd n) :
     apply sum_congr rfl
     intro k hk
     rw [hs k (mem_Ico.mp hk).1, ← mul_assoc, apery_outer_u (mem_Ico.mp hk).1 (mem_Ico.mp hk).2.le]
-    change -(pinWeight n k * aperyQ n k) * _ = _
+    change -(qI n k * aperyQ n k) * _ = _
     dsimp only [F]
     ring
   rw [registered_u_eq_coeff_sum, sum_range_succ, sum_range_zero_add_Ico _ hn0,
@@ -4883,42 +4883,42 @@ section AperyWitnesses
 open PowerSeries Finset
 
 /-- A finite signed harmonic witness valid throughout the bounded odd domain. -/
-def UniformHarmonic (L b : ℕ) (F : ℕ → ℚ) : Prop :=
-  ∃ T : SignedWitness, (∀ t ∈ T, b ≤ weight t.2) ∧
-    ∀ n ≤ L, Odd n → F n = evalHarmonicWitness n T
+def qF (L b : ℕ) (F : ℕ → ℚ) : Prop :=
+  ∃ T : qk, (∀ t ∈ T, b ≤ weight t.2) ∧
+    ∀ n ≤ L, Odd n → F n = qG n T
 
-private theorem evalHarmonicWitness_append (n : ℕ) (T U : SignedWitness) :
-    evalHarmonicWitness n (T ++ U) = evalHarmonicWitness n T + evalHarmonicWitness n U := by
-  simp only [evalHarmonicWitness, List.map_append, List.sum_append]
+private theorem evalHarmonicWitness_append (n : ℕ) (T U : qk) :
+    qG n (T ++ U) = qG n T + qG n U := by
+  simp only [qG, List.map_append, List.sum_append]
 
-private theorem evalHarmonicWitness_scale (n : ℕ) (c : ℤ) (T : SignedWitness) :
-    evalHarmonicWitness n (T.map fun (d, w) => (c * d, w)) =
-      (c : ℚ) * evalHarmonicWitness n T := by
+private theorem evalHarmonicWitness_scale (n : ℕ) (c : ℤ) (T : qk) :
+    qG n (T.map fun (d, w) => (c * d, w)) =
+      (c : ℚ) * qG n T := by
   induction T with
-  | nil => simp [evalHarmonicWitness]
+  | nil => simp [qG]
   | cons t T ih =>
     obtain ⟨d, w⟩ := t
-    change ((c * d : ℤ) : ℚ) * h n w + evalHarmonicWitness n (T.map _) =
-      (c : ℚ) * ((d : ℚ) * h n w + evalHarmonicWitness n T)
+    change ((c * d : ℤ) : ℚ) * h n w + qG n (T.map _) =
+      (c : ℚ) * ((d : ℚ) * h n w + qG n T)
     rw [ih, Int.cast_mul]
     ring
 
-private theorem UniformHarmonic.congr {L b : ℕ} {F G : ℕ → ℚ} (hF : UniformHarmonic L b F)
-    (h : ∀ n ≤ L, Odd n → G n = F n) : UniformHarmonic L b G := by
+private theorem qF.congr {L b : ℕ} {F G : ℕ → ℚ} (hF : qF L b F)
+    (h : ∀ n ≤ L, Odd n → G n = F n) : qF L b G := by
   obtain ⟨T, hT, he⟩ := hF
   exact ⟨T, hT, fun n hn ho => (h n hn ho).trans (he n hn ho)⟩
 
-private theorem UniformHarmonic.mono {L a b : ℕ} {F : ℕ → ℚ} (hF : UniformHarmonic L b F)
-    (h : a ≤ b) : UniformHarmonic L a F := by
+private theorem qF.mono {L a b : ℕ} {F : ℕ → ℚ} (hF : qF L b F)
+    (h : a ≤ b) : qF L a F := by
   obtain ⟨T, hT, he⟩ := hF
   exact ⟨T, fun t ht => h.trans (hT t ht), he⟩
 
-private theorem UniformHarmonic.zero (L b : ℕ) : UniformHarmonic L b (fun _ => 0) :=
+private theorem qF.zero (L b : ℕ) : qF L b (fun _ => 0) :=
   ⟨[], by simp, by intros; rfl⟩
 
-private theorem UniformHarmonic.add {L b : ℕ} {F G : ℕ → ℚ}
-    (hF : UniformHarmonic L b F) (hG : UniformHarmonic L b G) :
-    UniformHarmonic L b (fun n => F n + G n) := by
+private theorem qF.add {L b : ℕ} {F G : ℕ → ℚ}
+    (hF : qF L b F) (hG : qF L b G) :
+    qF L b (fun n => F n + G n) := by
   obtain ⟨T, hT, he⟩ := hF
   obtain ⟨U, hU, hf⟩ := hG
   refine ⟨T ++ U, ?_, fun n hn ho => ?_⟩
@@ -4927,8 +4927,8 @@ private theorem UniformHarmonic.add {L b : ℕ} {F G : ℕ → ℚ}
   · change F n + G n = _
     rw [evalHarmonicWitness_append, he n hn ho, hf n hn ho]
 
-private theorem UniformHarmonic.scale {L b : ℕ} {F : ℕ → ℚ} (hF : UniformHarmonic L b F)
-    (c : ℤ) : UniformHarmonic L b (fun n => (c : ℚ) * F n) := by
+private theorem qF.scale {L b : ℕ} {F : ℕ → ℚ} (hF : qF L b F)
+    (c : ℤ) : qF L b (fun n => (c : ℚ) * F n) := by
   obtain ⟨T, hT, he⟩ := hF
   refine ⟨T.map (fun (d, w) => (c * d, w)), ?_, fun n hn ho => ?_⟩
   · intro t ht
@@ -4937,52 +4937,52 @@ private theorem UniformHarmonic.scale {L b : ℕ} {F : ℕ → ℚ} (hF : Unifor
   · change (c : ℚ) * F n = _
     rw [evalHarmonicWitness_scale, he n hn ho]
 
-private theorem UniformHarmonic.sum {ι : Type*} {L b : ℕ} {s : Finset ι} {F : ι → ℕ → ℚ}
-    (hF : ∀ i ∈ s, UniformHarmonic L b (F i)) :
-    UniformHarmonic L b (fun n => ∑ i ∈ s, F i n) := by
+private theorem qF.sum {ι : Type*} {L b : ℕ} {s : Finset ι} {F : ι → ℕ → ℚ}
+    (hF : ∀ i ∈ s, qF L b (F i)) :
+    qF L b (fun n => ∑ i ∈ s, F i n) := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact (UniformHarmonic.zero L b).congr (by intros; simp)
+  | empty => exact (qF.zero L b).congr (by intros; simp)
   | @insert a s ha ih =>
     exact ((hF a (mem_insert_self _ _)).add (ih (fun i hi => hF i (mem_insert_of_mem hi)))).congr
       (fun n _ _ => sum_insert ha)
 
-private theorem UniformHarmonic.word (L : ℕ) (w : List ℕ+) :
-    UniformHarmonic L (weight w) (fun n => h n w) :=
-  ⟨[(1, w)], by simp, by intros; simp [evalHarmonicWitness]⟩
+private theorem qF.word (L : ℕ) (w : List ℕ+) :
+    qF L (weight w) (fun n => h n w) :=
+  ⟨[(1, w)], by simp, by intros; simp [qG]⟩
 
-private theorem UniformHarmonic.list {ι : Type*} (l : List ι) (L b : ℕ) (F : ι → ℕ → ℚ)
-    (hF : ∀ i ∈ l, UniformHarmonic L b (F i)) :
-    UniformHarmonic L b (fun n => (l.map (fun i => F i n)).sum) := by
+private theorem qF.list {ι : Type*} (l : List ι) (L b : ℕ) (F : ι → ℕ → ℚ)
+    (hF : ∀ i ∈ l, qF L b (F i)) :
+    qF L b (fun n => (l.map (fun i => F i n)).sum) := by
   induction l with
-  | nil => exact UniformHarmonic.zero L b
+  | nil => exact qF.zero L b
   | cons i l ih =>
     exact (hF i (by simp)).add (ih (fun j hj => hF j (List.mem_cons_of_mem _ hj)))
 
 private theorem uniform_pinned_interior_word (L : ℕ) (u v : List ℕ+) (e : ℕ+)
     (j : ℕ) :
-    UniformHarmonic L (weight u + weight v + (e : ℕ) + j)
+    qF L (weight u + weight v + (e : ℕ) + j)
       (fun n => ∑ k ∈ Ico 1 n,
-        pinWeight n k ^ j * H n k v * (pinWeight n k ^ (e : ℕ) * H n k u)) := by
+        qI n k ^ j * H n k v * (qI n k ^ (e : ℕ) * H n k u)) := by
   obtain ⟨T, hT, hw, hne⟩ := H_stuffle v u
   let a : ℕ+ := ⟨(e : ℕ) + j, by have := e.pos; omega⟩
-  have hExpand : UniformHarmonic L (weight u + weight v + (e : ℕ) + j)
+  have hExpand : qF L (weight u + weight v + (e : ℕ) + j)
       (fun n => (T.map fun w => h n (w ++ [a])).sum) := by
-    apply UniformHarmonic.list
+    apply qF.list
     intro w hmem
-    apply (UniformHarmonic.word L (w ++ [a])).mono
+    apply (qF.word L (w ++ [a])).mono
     rw [weight_snoc, hw w hmem]
     change weight u + weight v + (e : ℕ) + j ≤ weight v + weight u + ((e : ℕ) + j)
     omega
   apply hExpand.congr
   intro n _ _
-  have hstep (k : ℕ) : pinWeight n k ^ j * H n k v *
-      (pinWeight n k ^ (e : ℕ) * H n k u) =
-        ((T.map fun w => pinWeight n k ^ (a : ℕ) * H n k w)).sum := by
-    rw [show pinWeight n k ^ j * H n k v *
-        (pinWeight n k ^ (e : ℕ) * H n k u) =
-          pinWeight n k ^ (a : ℕ) * (H n k v * H n k u) by
-        change _ = pinWeight n k ^ ((e : ℕ) + j) * _
+  have hstep (k : ℕ) : qI n k ^ j * H n k v *
+      (qI n k ^ (e : ℕ) * H n k u) =
+        ((T.map fun w => qI n k ^ (a : ℕ) * H n k w)).sum := by
+    rw [show qI n k ^ j * H n k v *
+        (qI n k ^ (e : ℕ) * H n k u) =
+          qI n k ^ (a : ℕ) * (H n k v * H n k u) by
+        change _ = qI n k ^ ((e : ℕ) + j) * _
         rw [pow_add]
         ring, hT n k]
     clear hT hw hne hExpand
@@ -5011,9 +5011,9 @@ private abbrev SignedPinned := List (ℤ × List ℕ+ × ℕ+)
 
 private noncomputable def evalSignedPinned (n : ℕ) : SignedPinned → PowerSeries ℚ
   | [] => 0
-  | (c, w, e) :: T => C (c : ℚ) * pinnedHarmonic n w (e : ℕ) + evalSignedPinned n T
+  | (c, w, e) :: T => C (c : ℚ) * qA n w (e : ℕ) + evalSignedPinned n T
 
-private def UniformPinned (b t : ℕ) (F : ℕ → PowerSeries ℚ) : Prop :=
+private def qC (b t : ℕ) (F : ℕ → PowerSeries ℚ) : Prop :=
   ∃ T : SignedPinned, (∀ a ∈ T, b ≤ weight a.2.1 ∧ t ≤ weight a.2.1 + (a.2.2 : ℕ)) ∧
     ∀ n, F n = evalSignedPinned n T
 
@@ -5032,19 +5032,19 @@ private theorem evalSignedPinned_scale (n : ℕ) (d : ℤ) (T : SignedPinned) :
     obtain ⟨c,w,e⟩ := a
     simp only [List.map_cons, evalSignedPinned, Int.cast_mul, map_mul, ih, mul_add, mul_assoc]
 
-private theorem UniformPinned.congr {b t : ℕ} {F G : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (h : ∀ n, G n = F n) : UniformPinned b t G := by
+private theorem qC.congr {b t : ℕ} {F G : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (h : ∀ n, G n = F n) : qC b t G := by
   obtain ⟨T, hT, he⟩ := hF
   exact ⟨T, hT, fun n => (h n).trans (he n)⟩
 
-private theorem UniformPinned.mono {b t b' t' : ℕ} {F : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (hb : b' ≤ b) (ht : t' ≤ t) : UniformPinned b' t' F := by
+private theorem qC.mono {b t b' t' : ℕ} {F : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (hb : b' ≤ b) (ht : t' ≤ t) : qC b' t' F := by
   obtain ⟨T,hT,hE⟩ := hF
   exact ⟨T, fun a ha => ⟨hb.trans (hT a ha).1, ht.trans (hT a ha).2⟩, hE⟩
 
-private theorem UniformPinned.add {b t : ℕ} {F G : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (hG : UniformPinned b t G) :
-    UniformPinned b t (fun n => F n + G n) := by
+private theorem qC.add {b t : ℕ} {F G : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (hG : qC b t G) :
+    qC b t (fun n => F n + G n) := by
   obtain ⟨T,hT,hE⟩ := hF
   obtain ⟨U,hU,hD⟩ := hG
   refine ⟨T ++ U, fun a ha => (List.mem_append.mp ha).elim (hT a) (hU a), ?_⟩
@@ -5052,8 +5052,8 @@ private theorem UniformPinned.add {b t : ℕ} {F G : ℕ → PowerSeries ℚ}
   change F n + G n = _
   rw [evalSignedPinned_append, hE, hD]
 
-private theorem UniformPinned.scale {b t : ℕ} {F : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (c : ℤ) : UniformPinned b t (fun n => C (c : ℚ) * F n) := by
+private theorem qC.scale {b t : ℕ} {F : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (c : ℤ) : qC b t (fun n => C (c : ℚ) * F n) := by
   obtain ⟨T,hT,hE⟩ := hF
   refine ⟨T.map fun (d,w,e) => (c*d,w,e), ?_, ?_⟩
   · intro a ha
@@ -5063,26 +5063,26 @@ private theorem UniformPinned.scale {b t : ℕ} {F : ℕ → PowerSeries ℚ}
     change C (c : ℚ) * F n = _
     rw [evalSignedPinned_scale, hE]
 
-private theorem UniformPinned.zero (b t : ℕ) : UniformPinned b t (fun _ => 0) :=
+private theorem qC.zero (b t : ℕ) : qC b t (fun _ => 0) :=
   ⟨[], by simp, fun _ => rfl⟩
 
-private theorem UniformPinned.sum {ι : Type*} {b t : ℕ} {s : Finset ι}
-    {F : ι → ℕ → PowerSeries ℚ} (hF : ∀ a ∈ s, UniformPinned b t (F a)) :
-    UniformPinned b t (fun n => ∑ a ∈ s, F a n) := by
+private theorem qC.sum {ι : Type*} {b t : ℕ} {s : Finset ι}
+    {F : ι → ℕ → PowerSeries ℚ} (hF : ∀ a ∈ s, qC b t (F a)) :
+    qC b t (fun n => ∑ a ∈ s, F a n) := by
   classical
   induction s using Finset.induction_on with
-  | empty => exact (UniformPinned.zero b t).congr (by simp)
+  | empty => exact (qC.zero b t).congr (by simp)
   | @insert a s ha ih =>
     exact ((hF a (mem_insert_self _ _)).add (ih (fun i hi => hF i (mem_insert_of_mem hi)))).congr
       (fun n => sum_insert ha)
 
-private theorem UniformPinned.term (w : List ℕ+) (e : ℕ+) :
-    UniformPinned (weight w) (weight w + (e : ℕ)) (fun n => pinnedHarmonic n w (e : ℕ)) :=
+private theorem qC.term (w : List ℕ+) (e : ℕ+) :
+    qC (weight w) (weight w + (e : ℕ)) (fun n => qA n w (e : ℕ)) :=
   ⟨[(1,w,e)], by simp, fun n => by simp [evalSignedPinned]⟩
 
-private theorem UniformPinned.from_unsigned (b t : ℕ) (T : PinnedWitness)
+private theorem qC.from_unsigned (b t : ℕ) (T : zf)
     (hT : ∀ a ∈ T, b ≤ weight a.1 ∧ t ≤ weight a.1 + (a.2 : ℕ)) :
-    UniformPinned b t (fun n => evalPinnedWitness n T) := by
+    qC b t (fun n => evalPinnedWitness n T) := by
   refine ⟨T.map fun (w,e) => (1,w,e), ?_, ?_⟩
   · intro a ha
     obtain ⟨⟨w,e⟩, he, rfl⟩ := List.mem_map.mp ha
@@ -5093,33 +5093,33 @@ private theorem UniformPinned.from_unsigned (b t : ℕ) (T : PinnedWitness)
     | nil => rfl
     | cons a T ih =>
       obtain ⟨w,e⟩ := a
-      change pinnedHarmonic n w (e : ℕ) + evalPinnedWitness n T =
-        C (1 : ℚ) * pinnedHarmonic n w (e : ℕ) + _
+      change qA n w (e : ℕ) + evalPinnedWitness n T =
+        C (1 : ℚ) * qA n w (e : ℕ) + _
       change evalPinnedWitness n T = _ at ih
       rw [map_one, one_mul, ih]
 
-private theorem UniformPinned.mul_terms (a b : List ℕ+) (c d : ℕ+) :
-    UniformPinned (weight a + weight b + 1) (weight a + (c : ℕ) + weight b + (d : ℕ))
-      (fun n => pinnedHarmonic n a (c : ℕ) * pinnedHarmonic n b (d : ℕ)) := by
+private theorem qC.mul_terms (a b : List ℕ+) (c d : ℕ+) :
+    qC (weight a + weight b + 1) (weight a + (c : ℕ) + weight b + (d : ℕ))
+      (fun n => qA n a (c : ℕ) * qA n b (d : ℕ)) := by
   obtain ⟨T,hT,hE⟩ := pinnedHarmonic_mul_exists a b c.pos d.pos
-  apply (UniformPinned.from_unsigned _ _ T ?_).congr hE
+  apply (qC.from_unsigned _ _ T ?_).congr hE
   intro u hu
   obtain ⟨he,hcap,_⟩ := hT u hu
   have hc := c.pos
   have hd := d.pos
   exact ⟨by omega, by omega⟩
 
-private theorem UniformPinned.eval_mul_term (T : SignedPinned) (b t : ℕ)
+private theorem qC.eval_mul_term (T : SignedPinned) (b t : ℕ)
     (hT : ∀ a ∈ T, b ≤ weight a.2.1 ∧ t ≤ weight a.2.1 + (a.2.2 : ℕ))
     (v : List ℕ+) (d : ℕ+) :
-    UniformPinned (b + weight v + 1) (t + weight v + (d : ℕ))
-      (fun n => evalSignedPinned n T * pinnedHarmonic n v (d : ℕ)) := by
+    qC (b + weight v + 1) (t + weight v + (d : ℕ))
+      (fun n => evalSignedPinned n T * qA n v (d : ℕ)) := by
   induction T with
-  | nil => exact (UniformPinned.zero _ _).congr (by simp [evalSignedPinned])
+  | nil => exact (qC.zero _ _).congr (by simp [evalSignedPinned])
   | cons a T ih =>
     obtain ⟨c,w,e⟩ := a
     have hh : b ≤ weight w ∧ t ≤ weight w + (e : ℕ) := hT (c,w,e) (by simp)
-    have h₁ := ((UniformPinned.mul_terms w v e d).mono
+    have h₁ := ((qC.mul_terms w v e d).mono
       (show b + weight v + 1 ≤ weight w + weight v + 1 by omega)
       (show t + weight v + (d : ℕ) ≤ weight w + (e : ℕ) + weight v + (d : ℕ) by omega)).scale c
     have h₂ := ih (fun a ha => hT a (List.mem_cons_of_mem _ ha))
@@ -5127,20 +5127,20 @@ private theorem UniformPinned.eval_mul_term (T : SignedPinned) (b t : ℕ)
     intro n
     simp only [evalSignedPinned, add_mul, mul_assoc]
 
-private theorem UniformPinned.mul {b t b' t' : ℕ} {F G : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (hG : UniformPinned b' t' G) :
-    UniformPinned (b + b' + 1) (t + t') (fun n => F n * G n) := by
+private theorem qC.mul {b t b' t' : ℕ} {F G : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (hG : qC b' t' G) :
+    qC (b + b' + 1) (t + t') (fun n => F n * G n) := by
   obtain ⟨T,hT,hE⟩ := hF
   obtain ⟨U,hU,hD⟩ := hG
-  have h : UniformPinned (b + b' + 1) (t + t')
+  have h : qC (b + b' + 1) (t + t')
       (fun n => evalSignedPinned n T * evalSignedPinned n U) := by
     clear hE hD
     induction U with
-    | nil => exact (UniformPinned.zero _ _).congr (by simp [evalSignedPinned])
+    | nil => exact (qC.zero _ _).congr (by simp [evalSignedPinned])
     | cons a U ih =>
       obtain ⟨c,w,e⟩ := a
       have hh : b' ≤ weight w ∧ t' ≤ weight w + (e : ℕ) := hU (c,w,e) (by simp)
-      have h₁ := ((UniformPinned.eval_mul_term T b t hT w e).mono
+      have h₁ := ((qC.eval_mul_term T b t hT w e).mono
         (show b + b' + 1 ≤ b + weight w + 1 by omega)
         (show t + t' ≤ t + weight w + (e : ℕ) by omega)).scale c
       have h₂ := ih (fun a ha => hU a (List.mem_cons_of_mem _ ha))
@@ -5150,8 +5150,8 @@ private theorem UniformPinned.mul {b t b' t' : ℕ} {F G : ℕ → PowerSeries �
       ring
   exact h.congr (fun n => by rw [hE, hD])
 
-private theorem UniformPinned.endpoint {b t : ℕ} {F : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (L : ℕ) : UniformHarmonic L b (fun n => coeff n (F n)) := by
+private theorem qC.endpoint {b t : ℕ} {F : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (L : ℕ) : qF L b (fun n => coeff n (F n)) := by
   obtain ⟨T,hT,hE⟩ := hF
   refine ⟨T.map fun (c,w,_) => (c,w), ?_, ?_⟩
   · intro a ha
@@ -5166,22 +5166,22 @@ private theorem UniformPinned.endpoint {b t : ℕ} {F : ℕ → PowerSeries ℚ}
     | nil => exact map_zero _
     | cons a T ih =>
       obtain ⟨c,w,e⟩ := a
-      change coeff n (C (c : ℚ) * pinnedHarmonic n w (e : ℕ) + evalSignedPinned n T) =
+      change coeff n (C (c : ℚ) * qA n w (e : ℕ) + evalSignedPinned n T) =
         (c : ℚ) * h n w + _
       rw [map_add, coeff_C_mul, zz00 _ _ _ ho.pos,
-        show pinWeight n n = 1 from div_self hn, one_pow, one_mul, ih]
+        show qI n n = 1 from div_self hn, one_pow, one_mul, ih]
       rfl
 
-private theorem UniformPinned.interior {b t : ℕ} {F : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned b t F) (L : ℕ) (v : List ℕ+) (j : ℕ) :
-    UniformHarmonic L (t + weight v + j)
-      (fun n => ∑ k ∈ Ico 1 n, pinWeight n k ^ j * H n k v * coeff k (F n)) := by
+private theorem qC.interior {b t : ℕ} {F : ℕ → PowerSeries ℚ}
+    (hF : qC b t F) (L : ℕ) (v : List ℕ+) (j : ℕ) :
+    qF L (t + weight v + j)
+      (fun n => ∑ k ∈ Ico 1 n, qI n k ^ j * H n k v * coeff k (F n)) := by
   obtain ⟨T,hT,hE⟩ := hF
-  have hh : UniformHarmonic L (t + weight v + j)
-      (fun n => ∑ k ∈ Ico 1 n, pinWeight n k ^ j * H n k v * coeff k (evalSignedPinned n T)) := by
+  have hh : qF L (t + weight v + j)
+      (fun n => ∑ k ∈ Ico 1 n, qI n k ^ j * H n k v * coeff k (evalSignedPinned n T)) := by
     clear hE
     induction T with
-    | nil => exact (UniformHarmonic.zero _ _).congr (by simp [evalSignedPinned])
+    | nil => exact (qF.zero _ _).congr (by simp [evalSignedPinned])
     | cons a T ih =>
       obtain ⟨c,w,e⟩ := a
       have ht : t ≤ weight w + (e : ℕ) := (hT (c,w,e) (by simp)).2
@@ -5206,11 +5206,11 @@ section UniformApery
 
 open PowerSeries Finset
 
-private def SeriesEqThrough (L : ℕ) (F G : PowerSeries ℚ) : Prop :=
+private def zU (L : ℕ) (F G : PowerSeries ℚ) : Prop :=
   ∀ k ≤ L, coeff k F = coeff k G
 
-private theorem SeriesEqThrough.mul {L : ℕ} {F G U V : PowerSeries ℚ}
-    (h₁ : SeriesEqThrough L F G) (h₂ : SeriesEqThrough L U V) : SeriesEqThrough L (F * U) (G * V) := by
+private theorem zU.mul {L : ℕ} {F G U V : PowerSeries ℚ}
+    (h₁ : zU L F G) (h₂ : zU L U V) : zU L (F * U) (G * V) := by
   intro k hk
   rw [coeff_mul, coeff_mul]
   apply sum_congr rfl
@@ -5218,49 +5218,49 @@ private theorem SeriesEqThrough.mul {L : ℕ} {F G U V : PowerSeries ℚ}
   have he := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
   rw [h₁ ij.1 (by omega), h₂ ij.2 (by omega)]
 
-private theorem SeriesEqThrough.pow {L : ℕ} {F G : PowerSeries ℚ}
-    (h : SeriesEqThrough L F G) (j : ℕ) : SeriesEqThrough L (F ^ j) (G ^ j) := by
+private theorem zU.pow {L : ℕ} {F G : PowerSeries ℚ}
+    (h : zU L F G) (j : ℕ) : zU L (F ^ j) (G ^ j) := by
   induction j with
   | zero => intro k hk; rw [pow_zero, pow_zero]
   | succ j ih => rw [pow_succ, pow_succ]; exact ih.mul h
 
-private theorem weight_replicate_letter (a : ℕ+) (j : ℕ) :
+private theorem zh (a : ℕ+) (j : ℕ) :
     weight (List.replicate j a) = j * (a : ℕ) := by
   induction j with
   | zero => simp [weight]
-  | succ j ih => rw [List.replicate_succ, weight_cons, ih, Nat.succ_mul, Nat.add_comm]
+  | succ j ih => rw [List.replicate_succ, zT, ih, Nat.succ_mul, Nat.add_comm]
 
 private noncomputable def aperyPinnedTerm (n : ℕ) (s : ℤ) (j : ℕ) : PowerSeries ℚ :=
   C (((-1 : ℤ) ^ j : ℤ) : ℚ) *
-    (pinnedHarmonic n (List.replicate j 2) 1 + C (s : ℚ) * pinnedHarmonic n (List.replicate j 2) 2)
+    (qA n (List.replicate j 2) 1 + C (s : ℚ) * qA n (List.replicate j 2) 2)
 
 private noncomputable def aperyPinnedTail (L b : ℕ) (s : ℤ) (n : ℕ) : PowerSeries ℚ :=
   ∑ j ∈ Ico b L, aperyPinnedTerm n s j
 
 private theorem zz03 (L b : ℕ) (s : ℤ) :
-    UniformPinned (2 * b) (2 * b + 1) (aperyPinnedTail L b s) := by
-  apply UniformPinned.sum
+    qC (2 * b) (2 * b + 1) (aperyPinnedTail L b s) := by
+  apply qC.sum
   intro j hj
   have hb := (mem_Ico.mp hj).1
   let w := List.replicate j (2 : ℕ+)
   have hw : weight w = 2 * j := by
     change weight (List.replicate j (2 : ℕ+)) = 2 * j
-    rw [weight_replicate_letter]
+    rw [zh]
     change j * 2 = 2 * j
     omega
-  have h1 := (UniformPinned.term w 1).mono (show 2 * b ≤ weight w by omega)
+  have h1 := (qC.term w 1).mono (show 2 * b ≤ weight w by omega)
     (show 2 * b + 1 ≤ weight w + ((1 : ℕ+) : ℕ) by change _ ≤ weight w + 1; omega)
-  have h2 := (UniformPinned.term w 2).mono (show 2 * b ≤ weight w by omega)
+  have h2 := (qC.term w 2).mono (show 2 * b ≤ weight w by omega)
     (show 2 * b + 1 ≤ weight w + ((2 : ℕ+) : ℕ) by change _ ≤ weight w + 2; omega)
   exact (h1.add (h2.scale s)).scale ((-1 : ℤ) ^ j)
 
-private theorem aperyPhi_eqThrough (n L : ℕ) (s : ℤ) :
-    SeriesEqThrough L (aperyPhi n (s : ℚ)) (aperyPinnedTail L 0 s n) := by
+private theorem zK (n L : ℕ) (s : ℤ) :
+    zU L (aperyPhi n (s : ℚ)) (aperyPinnedTail L 0 s n) := by
   intro k hk
   rcases Nat.eq_zero_or_pos k with rfl | hk0
   · simp only [coeff_aperyPhi, if_true, aperyPinnedTail, map_sum, aperyPinnedTerm,
-      coeff_C_mul, map_add, coeff_zero_pinnedHarmonic, mul_zero, add_zero, sum_const_zero]
-  · rw [aperyPhi_coeff_pos _ _ hk0, aperySignedFactor, aperyP_eq_sum n k L (by omega)]
+      coeff_C_mul, map_add, qf, mul_zero, add_zero, sum_const_zero]
+  · rw [aperyPhi_coeff_pos _ _ hk0, qT, aperyP_eq_sum n k L (by omega)]
     simp only [aperyPinnedTail, Nat.Ico_zero_eq_range, map_sum, aperyPinnedTerm, coeff_C_mul,
       Int.cast_pow, Int.cast_neg, Int.cast_one, map_add, zz00 _ _ _ hk0,
       pow_one, mul_sum]
@@ -5268,27 +5268,27 @@ private theorem aperyPhi_eqThrough (n L : ℕ) (s : ℤ) :
     intro j _
     ring
 
-private def aperyQTail (L b n k : ℕ) : ℚ :=
+private def zS (L b n k : ℕ) : ℚ :=
   ∑ j ∈ Ico b L, (-1 : ℚ) ^ j * H n k (List.replicate j 1)
 
 private theorem aperyQ_eq_tail (n k L : ℕ) (hk : k - 1 < L) :
-    aperyQ n k = aperyQTail L 0 n k := by
-  rw [aperyQ_eq_sum n k L hk, aperyQTail, Nat.Ico_zero_eq_range]
+    aperyQ n k = zS L 0 n k := by
+  rw [aperyQ_eq_sum n k L hk, zS, Nat.Ico_zero_eq_range]
 
 private noncomputable def aperyInteriorTerm (Q : ℕ → ℕ → ℚ) (j : ℕ)
     (F : ℕ → PowerSeries ℚ) (n : ℕ) : ℚ :=
-  ∑ k ∈ Ico 1 n, pinWeight n k ^ j * Q n k * coeff k (F n)
+  ∑ k ∈ Ico 1 n, qI n k ^ j * Q n k * coeff k (F n)
 
-private theorem uniform_aperyInteriorTerm {a t : ℕ} {F : ℕ → PowerSeries ℚ}
-    (hF : UniformPinned a t F) (L b j : ℕ) :
-    UniformHarmonic L (t + b + j) (aperyInteriorTerm (aperyQTail L b) j F) := by
-  have hh : UniformHarmonic L (t + b + j) (fun n =>
+private theorem qu {a t : ℕ} {F : ℕ → PowerSeries ℚ}
+    (hF : qC a t F) (L b j : ℕ) :
+    qF L (t + b + j) (aperyInteriorTerm (zS L b) j F) := by
+  have hh : qF L (t + b + j) (fun n =>
       ∑ i ∈ Ico b L, (-1 : ℚ) ^ i *
-        ∑ k ∈ Ico 1 n, pinWeight n k ^ j * H n k (List.replicate i 1) * coeff k (F n)) := by
-    apply UniformHarmonic.sum
+        ∑ k ∈ Ico 1 n, qI n k ^ j * H n k (List.replicate i 1) * coeff k (F n)) := by
+    apply qF.sum
     intro i hi
     have hw : weight (List.replicate i (1 : ℕ+)) = i := by
-      rw [weight_replicate_letter, PNat.one_coe, Nat.mul_one]
+      rw [zh, PNat.one_coe, Nat.mul_one]
     have h := ((hF.interior L (List.replicate i 1) j).mono (show t + b + j ≤ t + weight (List.replicate i (1 : ℕ+)) + j by rw [hw]; have := (mem_Ico.mp hi).1; omega)).scale
       ((-1 : ℤ) ^ i)
     apply h.congr
@@ -5296,7 +5296,7 @@ private theorem uniform_aperyInteriorTerm {a t : ℕ} {F : ℕ → PowerSeries �
     simp only [Int.cast_pow, Int.cast_neg, Int.cast_one]
   apply hh.congr
   intro n _ _
-  unfold aperyInteriorTerm aperyQTail
+  unfold aperyInteriorTerm zS
   simp_rw [mul_sum, sum_mul]
   rw [sum_comm]
   apply sum_congr rfl
@@ -5305,24 +5305,24 @@ private theorem uniform_aperyInteriorTerm {a t : ℕ} {F : ℕ → PowerSeries �
   intro k _
   ring
 
-private theorem uniform_aperyUInterior (L j a t : ℕ)
-    (hF : UniformPinned a t (fun n => aperyPinnedTail L 0 1 n ^ j)) :
-    UniformHarmonic L (t + 1) (fun n => aperyUInterior n j) := by
-  apply (uniform_aperyInteriorTerm hF L 0 1).congr
+private theorem zs (L j a t : ℕ)
+    (hF : qC a t (fun n => aperyPinnedTail L 0 1 n ^ j)) :
+    qF L (t + 1) (fun n => aperyUInterior n j) := by
+  apply (qu hF L 0 1).congr
   intro n hn _
   unfold aperyUInterior aperyInteriorTerm
   apply sum_congr rfl
   intro k hk
   have hkl := (mem_Ico.mp hk).2
-  have hc := (aperyPhi_eqThrough n L 1).pow j k (by omega)
+  have hc := (zK n L 1).pow j k (by omega)
   rw [Int.cast_one] at hc
   rw [aperyQ_eq_tail n k L (by omega), hc, pow_one]
 
 private theorem uniform_aperyVInterior (L j a t : ℕ)
-    (hF : UniformPinned a t (fun n => aperyPinnedTail L 0 (-1) n ^ j)) :
-    UniformHarmonic L t (fun n => aperyVInterior n j) := by
-  have h₁ := uniform_aperyInteriorTerm hF L 0 0
-  have h₂ := ((uniform_aperyInteriorTerm hF L 0 1).mono (show t ≤ t + 0 + 1 by omega)).scale (-1)
+    (hF : qC a t (fun n => aperyPinnedTail L 0 (-1) n ^ j)) :
+    qF L t (fun n => aperyVInterior n j) := by
+  have h₁ := qu hF L 0 0
+  have h₂ := ((qu hF L 0 1).mono (show t ≤ t + 0 + 1 by omega)).scale (-1)
   apply (h₁.add h₂).congr
   intro n hn _
   unfold aperyVInterior aperyInteriorTerm
@@ -5331,20 +5331,20 @@ private theorem uniform_aperyVInterior (L j a t : ℕ)
   apply sum_congr rfl
   intro k hk
   have hkl := (mem_Ico.mp hk).2
-  have hc := (aperyPhi_eqThrough n L (-1)).pow j k (by omega)
+  have hc := (zK n L (-1)).pow j k (by omega)
   rw [Int.cast_neg, Int.cast_one] at hc
   rw [aperyQ_eq_tail n k L (by omega), hc]
   ring
 
 private theorem uniform_aperyP_sub_one (L : ℕ) (hL : 0 < L) :
-    UniformHarmonic L 2 (fun n => aperyP n n - 1) := by
+    qF L 2 (fun n => aperyP n n - 1) := by
   let F := fun (i n : ℕ) => (-1 : ℚ) ^ (i + 1) * h n (List.replicate (i + 1) 2)
-  have hh : UniformHarmonic L 2 (fun n => ∑ i ∈ range (L - 1), F i n) := by
-    apply UniformHarmonic.sum
+  have hh : qF L 2 (fun n => ∑ i ∈ range (L - 1), F i n) := by
+    apply qF.sum
     intro i _
     have hw : 2 ≤ weight (List.replicate (i + 1) (2 : ℕ+)) := by
-      rw [weight_replicate_letter]; change 2 ≤ (i + 1) * 2; omega
-    apply (((UniformHarmonic.word L _).mono hw).scale ((-1 : ℤ) ^ (i + 1))).congr
+      rw [zh]; change 2 ≤ (i + 1) * 2; omega
+    apply (((qF.word L _).mono hw).scale ((-1 : ℤ) ^ (i + 1))).congr
     intro n _ _
     simp only [F, Int.cast_pow, Int.cast_neg, Int.cast_one]
   apply hh.congr
@@ -5355,21 +5355,21 @@ private theorem uniform_aperyP_sub_one (L : ℕ) (hL : 0 < L) :
   rfl
 
 private theorem uniform_aperyEndpoint_pow (L j b t : ℕ) (s : ℤ)
-    (hF : UniformPinned b t (fun n => aperyPinnedTail L 0 s n ^ j)) :
-    UniformHarmonic L b (fun n => coeff n (aperyPhi n (s : ℚ) ^ j)) := by
+    (hF : qC b t (fun n => aperyPinnedTail L 0 s n ^ j)) :
+    qF L b (fun n => coeff n (aperyPhi n (s : ℚ) ^ j)) := by
   apply (hF.endpoint L).congr
-  exact fun n hn _ => (aperyPhi_eqThrough n L s).pow j n hn
+  exact fun n hn _ => (zK n L s).pow j n hn
 
 private theorem uniform_registered_u_sub_seven (L : ℕ) (hL : 0 < L) :
-    UniformHarmonic L 1 (fun n => OMA.S_oeis_a364118.u n - 7) := by
+    qF L 1 (fun n => OMA.S_oeis_a364118.u n - 7) := by
   have h1 := zz03 L 0 1
   have h2 := h1.mul h1
   have h3 := h2.mul h1
   have hP := ((uniform_aperyP_sub_one L hL).mono (by decide : 1 ≤ 2)).scale 6
-  have hu1 := ((uniform_aperyUInterior L 1 0 1 (by simpa only [pow_one] using h1)).mono (by decide : 1 ≤ 2)).scale 3
-  have hu2 := ((uniform_aperyUInterior L 2 1 2 (by simpa only [pow_two] using h2)).mono (by decide : 1 ≤ 3)).scale (-3)
+  have hu1 := ((zs L 1 0 1 (by simpa only [pow_one] using h1)).mono (by decide : 1 ≤ 2)).scale 3
+  have hu2 := ((zs L 2 1 2 (by simpa only [pow_two] using h2)).mono (by decide : 1 ≤ 3)).scale (-3)
   have he2 := (uniform_aperyEndpoint_pow L 2 1 2 1 (by simpa only [pow_two] using h2)).scale (-3)
-  have hu3 := (uniform_aperyUInterior L 3 2 3 (by simpa only [pow_succ, pow_zero, one_mul] using h3)).mono (by decide : 1 ≤ 4)
+  have hu3 := (zs L 3 2 3 (by simpa only [pow_succ, pow_zero, one_mul] using h3)).mono (by decide : 1 ≤ 4)
   have he3 := (uniform_aperyEndpoint_pow L 3 2 3 1 (by simpa only [pow_succ, pow_zero, one_mul] using h3)).mono (by decide : 1 ≤ 2)
   apply (((((hP.add hu1).add hu2).add he2).add hu3).add he3).congr
   intro n hn ho
@@ -5378,7 +5378,7 @@ private theorem uniform_registered_u_sub_seven (L : ℕ) (hL : 0 < L) :
   ring
 
 private theorem uniform_registered_u_pred_sub_one (L : ℕ) :
-    UniformHarmonic L 1 (fun n => OMA.S_oeis_a364118.u (n - 1) - 1) := by
+    qF L 1 (fun n => OMA.S_oeis_a364118.u (n - 1) - 1) := by
   have h1 := zz03 L 0 (-1)
   have h2 := h1.mul h1
   have h3 := h2.mul h1
@@ -5392,8 +5392,8 @@ private theorem uniform_registered_u_pred_sub_one (L : ℕ) :
   ring
 
 theorem registered_u_sub_seven_witness (L : ℕ) (hL : 0 < L) :
-    ∃ T : SignedWitness, (∀ t ∈ T, t.2 ≠ []) ∧
-      ∀ n ≤ L, Odd n → OMA.S_oeis_a364118.u n - 7 = evalHarmonicWitness n T := by
+    ∃ T : qk, (∀ t ∈ T, t.2 ≠ []) ∧
+      ∀ n ≤ L, Odd n → OMA.S_oeis_a364118.u n - 7 = qG n T := by
   obtain ⟨T,hT,he⟩ := uniform_registered_u_sub_seven L hL
   refine ⟨T, ?_, he⟩
   intro t ht h
@@ -5402,8 +5402,8 @@ theorem registered_u_sub_seven_witness (L : ℕ) (hL : 0 < L) :
   contradiction
 
 theorem registered_u_pred_sub_one_witness (L : ℕ) :
-    ∃ T : SignedWitness, (∀ t ∈ T, t.2 ≠ []) ∧
-      ∀ n ≤ L, Odd n → OMA.S_oeis_a364118.u (n - 1) - 1 = evalHarmonicWitness n T := by
+    ∃ T : qk, (∀ t ∈ T, t.2 ≠ []) ∧
+      ∀ n ≤ L, Odd n → OMA.S_oeis_a364118.u (n - 1) - 1 = qG n T := by
   obtain ⟨T,hT,he⟩ := uniform_registered_u_pred_sub_one L
   refine ⟨T, ?_, he⟩
   intro t ht h
@@ -5427,100 +5427,100 @@ private theorem pin_C_mul (n : ℕ) (c : ℚ) (F : PowerSeries ℚ) :
   ring
 
 private theorem pin_geo_pinned (n : ℕ) (w : List ℕ+) (a : ℕ+) :
-    pin n (positiveGeometric * pinnedHarmonic n w (a : ℕ)) =
-      pinnedHarmonic n (w ++ [a]) 1 := by
-  rw [← zz04, pin_pinnedHarmonic]
+    pin n (qH * qA n w (a : ℕ)) =
+      qA n (w ++ [a]) 1 := by
+  rw [← zz04, qi]
 
 theorem apery_pinned_C11 (n : ℕ) :
-    pinnedHarmonic n [] 1 * pinnedHarmonic n [] 1 =
-      C (2 : ℚ) * pinnedHarmonic n [1] 1 := by
-  rw [zz06 n [] [] 0 0, pin_add, pinnedHarmonic_nil_zero,
-    mul_comm (pinnedHarmonic n [] 1) positiveGeometric]
-  have h : pin n (positiveGeometric * pinnedHarmonic n [] 1) = pinnedHarmonic n [1] 1 :=
+    qA n [] 1 * qA n [] 1 =
+      C (2 : ℚ) * qA n [1] 1 := by
+  rw [zz06 n [] [] 0 0, pin_add, qr,
+    mul_comm (qA n [] 1) qH]
+  have h : pin n (qH * qA n [] 1) = qA n [1] 1 :=
     pin_geo_pinned n [] 1
   rw [h, map_ofNat]
   ring
 
 theorem apery_pinned_C21 (n : ℕ) :
-    pinnedHarmonic n [] 2 * pinnedHarmonic n [] 1 =
-      pinnedHarmonic n [2] 1 + C (2 : ℚ) * pinnedHarmonic n [1] 2 := by
+    qA n [] 2 * qA n [] 1 =
+      qA n [2] 1 + C (2 : ℚ) * qA n [1] 2 := by
   rw [zz06 n [] [] 1 0, pin_add, apery_pinned_C11, pin_C_mul,
-    pin_pinnedHarmonic, pinnedHarmonic_nil_zero, mul_comm (pinnedHarmonic n [] 2) positiveGeometric]
-  have h : pin n (positiveGeometric * pinnedHarmonic n [] 2) = pinnedHarmonic n [2] 1 :=
+    qi, qr, mul_comm (qA n [] 2) qH]
+  have h : pin n (qH * qA n [] 2) = qA n [2] 1 :=
     pin_geo_pinned n [] 2
   rw [h, add_comm]
 
 theorem apery_pinned_C22 (n : ℕ) :
-    pinnedHarmonic n [] 2 * pinnedHarmonic n [] 2 =
-      C (2 : ℚ) * pinnedHarmonic n [2] 2 + C (4 : ℚ) * pinnedHarmonic n [1] 3 := by
+    qA n [] 2 * qA n [] 2 =
+      C (2 : ℚ) * qA n [2] 2 + C (4 : ℚ) * qA n [1] 3 := by
   rw [zz06 n [] [] 1 1, pin_add,
-    mul_comm (pinnedHarmonic n [] 1) (pinnedHarmonic n [] 2), apery_pinned_C21, pin_add, pin_C_mul,
-    pin_pinnedHarmonic, pin_pinnedHarmonic]
+    mul_comm (qA n [] 1) (qA n [] 2), apery_pinned_C21, pin_add, pin_C_mul,
+    qi, qi]
   simp only [map_ofNat]
   ring
 
 private theorem apery_singleton_C11 (n : ℕ) (a : ℕ+) :
-    pinnedHarmonic n [a] 1 * pinnedHarmonic n [] 1 =
-      pin n (positiveGeometric * (pinnedHarmonic n [] (a : ℕ) * pinnedHarmonic n [] 1)) +
-        pinnedHarmonic n [a, 1] 1 := by
-  have hz : pinnedHarmonic n [a] 0 = positiveGeometric * pinnedHarmonic n [] (a : ℕ) :=
+    qA n [a] 1 * qA n [] 1 =
+      pin n (qH * (qA n [] (a : ℕ) * qA n [] 1)) +
+        qA n [a, 1] 1 := by
+  have hz : qA n [a] 0 = qH * qA n [] (a : ℕ) :=
     zz04 n [] a
-  rw [zz06 n [a] [] 0 0, pin_add, hz, mul_assoc, pinnedHarmonic_nil_zero,
-    mul_comm (pinnedHarmonic n [a] 1) positiveGeometric]
-  have h : pin n (positiveGeometric * pinnedHarmonic n [a] 1) = pinnedHarmonic n [a, 1] 1 :=
+  rw [zz06 n [a] [] 0 0, pin_add, hz, mul_assoc, qr,
+    mul_comm (qA n [a] 1) qH]
+  have h : pin n (qH * qA n [a] 1) = qA n [a, 1] 1 :=
     pin_geo_pinned n [a] 1
   rw [h]
 
 theorem apery_pinned_B11 (n : ℕ) :
-    pinnedHarmonic n [1] 1 * pinnedHarmonic n [] 1 = C (3 : ℚ) * pinnedHarmonic n [1, 1] 1 := by
+    qA n [1] 1 * qA n [] 1 = C (3 : ℚ) * qA n [1, 1] 1 := by
   rw [apery_singleton_C11]
-  change pin n (positiveGeometric * (pinnedHarmonic n [] 1 * pinnedHarmonic n [] 1)) + _ = _
+  change pin n (qH * (qA n [] 1 * qA n [] 1)) + _ = _
   rw [apery_pinned_C11, mul_left_comm, pin_C_mul]
-  have h : pin n (positiveGeometric * pinnedHarmonic n [1] 1) = pinnedHarmonic n [1, 1] 1 :=
+  have h : pin n (qH * qA n [1] 1) = qA n [1, 1] 1 :=
     pin_geo_pinned n [1] 1
   rw [h]
   simp only [map_ofNat]
   ring
 
 theorem apery_pinned_A11 (n : ℕ) :
-    pinnedHarmonic n [2] 1 * pinnedHarmonic n [] 1 =
-      C (2 : ℚ) * pinnedHarmonic n [2, 1] 1 + C (2 : ℚ) * pinnedHarmonic n [1, 2] 1 := by
+    qA n [2] 1 * qA n [] 1 =
+      C (2 : ℚ) * qA n [2, 1] 1 + C (2 : ℚ) * qA n [1, 2] 1 := by
   rw [apery_singleton_C11]
-  change pin n (positiveGeometric * (pinnedHarmonic n [] 2 * pinnedHarmonic n [] 1)) + _ = _
+  change pin n (qH * (qA n [] 2 * qA n [] 1)) + _ = _
   rw [apery_pinned_C21, mul_add, pin_add, mul_left_comm, pin_C_mul]
-  have h₁ : pin n (positiveGeometric * pinnedHarmonic n [2] 1) = pinnedHarmonic n [2, 1] 1 :=
+  have h₁ : pin n (qH * qA n [2] 1) = qA n [2, 1] 1 :=
     pin_geo_pinned n [2] 1
-  have h₂ : pin n (positiveGeometric * pinnedHarmonic n [1] 2) = pinnedHarmonic n [1, 2] 1 :=
+  have h₂ : pin n (qH * qA n [1] 2) = qA n [1, 2] 1 :=
     pin_geo_pinned n [1] 2
   rw [h₁, h₂]
   simp only [map_ofNat]
   ring
 
 private noncomputable def singletonEndpoint (n : ℕ) (a : ℕ+) (c d : ℕ) : ℚ :=
-  coeff n (pinnedHarmonic n [a] c * pinnedHarmonic n [] d)
+  coeff n (qA n [a] c * qA n [] d)
 
 private theorem coeff_endpoint_pin (n : ℕ) (hn : 0 < n) (F : PowerSeries ℚ) :
     coeff n (pin n F) = coeff n F := by
   have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-  rw [coeff_pin, show pinWeight n n = 1 from div_self hn0, one_mul]
+  rw [coeff_pin, show qI n n = 1 from div_self hn0, one_mul]
 
-private theorem coeff_endpoint_pinned (n : ℕ) (hn : 0 < n) (w : List ℕ+) (e : ℕ) :
-    coeff n (pinnedHarmonic n w e) = h n w := by
+private theorem qc (n : ℕ) (hn : 0 < n) (w : List ℕ+) (e : ℕ) :
+    coeff n (qA n w e) = h n w := by
   have hn0 : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-  rw [zz00 _ _ _ hn, show pinWeight n n = 1 from div_self hn0, one_pow, one_mul]
+  rw [zz00 _ _ _ hn, show qI n n = 1 from div_self hn0, one_pow, one_mul]
   rfl
 
-private theorem singletonEndpoint_left_succ (n : ℕ) (hn : 0 < n) (a b : ℕ+) :
+private theorem zt (n : ℕ) (hn : 0 < n) (a b : ℕ+) :
     singletonEndpoint n a ((b : ℕ) + 1) 1 =
       singletonEndpoint n a (b : ℕ) 1 + h n [a, b + 1] := by
   unfold singletonEndpoint
   rw [zz06 n [a] [] (b : ℕ) 0, pin_add, map_add, coeff_endpoint_pin n hn,
-    pinnedHarmonic_nil_zero, mul_comm (pinnedHarmonic n [a] ((b : ℕ) + 1)) positiveGeometric]
-  have he : pin n (positiveGeometric * pinnedHarmonic n [a] ((b : ℕ) + 1)) =
-      pinnedHarmonic n [a, b + 1] 1 := by
+    qr, mul_comm (qA n [a] ((b : ℕ) + 1)) qH]
+  have he : pin n (qH * qA n [a] ((b : ℕ) + 1)) =
+      qA n [a, b + 1] 1 := by
     have hp := pin_geo_pinned n [a] (b + 1)
     simpa only [PNat.add_coe, PNat.one_coe, List.cons_append, List.nil_append] using hp
-  rw [he, coeff_endpoint_pinned n hn]
+  rw [he, qc n hn]
 
 private theorem singletonEndpoint_succ_two (n : ℕ) (hn : 0 < n) (a : ℕ+) (c : ℕ) :
     singletonEndpoint n a (c + 1) 2 =
@@ -5530,8 +5530,8 @@ private theorem singletonEndpoint_succ_two (n : ℕ) (hn : 0 < n) (a : ℕ+) (c 
 
 private theorem singletonEndpoint_one_two (n : ℕ) (hn : 0 < n) (a : ℕ+) :
     singletonEndpoint n a 1 2 = singletonEndpoint n a 1 1 +
-      coeff n (positiveGeometric * (pinnedHarmonic n [] (a : ℕ) * pinnedHarmonic n [] 2)) := by
-  have hz : pinnedHarmonic n [a] 0 = positiveGeometric * pinnedHarmonic n [] (a : ℕ) :=
+      coeff n (qH * (qA n [] (a : ℕ) * qA n [] 2)) := by
+  have hz : qA n [a] 0 = qH * qA n [] (a : ℕ) :=
     zz04 n [] a
   unfold singletonEndpoint
   rw [zz06 n [a] [] 0 1, coeff_endpoint_pin n hn, map_add, hz, mul_assoc, add_comm]
@@ -5543,20 +5543,20 @@ theorem apery_endpoint_A_rows (n : ℕ) (hn : 0 < n) :
     A 1 2 = A 1 1 + (2*h n [2,2] + 4*h n [1,3]) ∧
     A 2 2 = A 1 2 + A 2 1 := by
   dsimp only
-  refine ⟨?_, singletonEndpoint_left_succ n hn 2 1, ?_, singletonEndpoint_succ_two n hn 2 1⟩
+  refine ⟨?_, zt n hn 2 1, ?_, singletonEndpoint_succ_two n hn 2 1⟩
   · unfold singletonEndpoint
     rw [apery_pinned_A11, map_add, coeff_C_mul, coeff_C_mul,
-      coeff_endpoint_pinned n hn, coeff_endpoint_pinned n hn]
+      qc n hn, qc n hn]
     ring
   · rw [singletonEndpoint_one_two n hn 2]
-    change _ + coeff n (positiveGeometric * (pinnedHarmonic n [] 2 * pinnedHarmonic n [] 2)) = _
-    rw [apery_pinned_C22, mul_add, mul_left_comm positiveGeometric, mul_left_comm positiveGeometric,
+    change _ + coeff n (qH * (qA n [] 2 * qA n [] 2)) = _
+    rw [apery_pinned_C22, mul_add, mul_left_comm qH, mul_left_comm qH,
       map_add, coeff_C_mul, coeff_C_mul]
-    have h₁ : positiveGeometric * pinnedHarmonic n [2] 2 = pinnedHarmonic n [2,2] 0 :=
+    have h₁ : qH * qA n [2] 2 = qA n [2,2] 0 :=
       (zz04 n [2] 2).symm
-    have h₂ : positiveGeometric * pinnedHarmonic n [1] 3 = pinnedHarmonic n [1,3] 0 :=
+    have h₂ : qH * qA n [1] 3 = qA n [1,3] 0 :=
       (zz04 n [1] 3).symm
-    rw [h₁, h₂, coeff_endpoint_pinned n hn, coeff_endpoint_pinned n hn]
+    rw [h₁, h₂, qc n hn, qc n hn]
 
 theorem apery_endpoint_B_rows (n : ℕ) (hn : 0 < n) :
     let B := singletonEndpoint n 1
@@ -5564,19 +5564,19 @@ theorem apery_endpoint_B_rows (n : ℕ) (hn : 0 < n) :
     B 1 2 = B 1 1 + (h n [2,1] + 2*h n [1,2]) ∧
     B 2 2 = B 1 2 + B 2 1 ∧ B 3 2 = B 2 2 + B 3 1 := by
   dsimp only
-  refine ⟨?_, singletonEndpoint_left_succ n hn 1 1, singletonEndpoint_left_succ n hn 1 2,
+  refine ⟨?_, zt n hn 1 1, zt n hn 1 2,
     ?_, singletonEndpoint_succ_two n hn 1 1, singletonEndpoint_succ_two n hn 1 2⟩
   · unfold singletonEndpoint
-    rw [apery_pinned_B11, coeff_C_mul, coeff_endpoint_pinned n hn]
+    rw [apery_pinned_B11, coeff_C_mul, qc n hn]
   · rw [singletonEndpoint_one_two n hn 1]
-    change _ + coeff n (positiveGeometric * (pinnedHarmonic n [] 1 * pinnedHarmonic n [] 2)) = _
-    rw [mul_comm (pinnedHarmonic n [] 1) (pinnedHarmonic n [] 2), apery_pinned_C21,
-      mul_add, mul_left_comm positiveGeometric (C (2 : ℚ)), map_add, coeff_C_mul]
-    have h₁ : positiveGeometric * pinnedHarmonic n [2] 1 = pinnedHarmonic n [2,1] 0 :=
+    change _ + coeff n (qH * (qA n [] 1 * qA n [] 2)) = _
+    rw [mul_comm (qA n [] 1) (qA n [] 2), apery_pinned_C21,
+      mul_add, mul_left_comm qH (C (2 : ℚ)), map_add, coeff_C_mul]
+    have h₁ : qH * qA n [2] 1 = qA n [2,1] 0 :=
       (zz04 n [2] 1).symm
-    have h₂ : positiveGeometric * pinnedHarmonic n [1] 2 = pinnedHarmonic n [1,2] 0 :=
+    have h₂ : qH * qA n [1] 2 = qA n [1,2] 0 :=
       (zz04 n [1] 2).symm
-    rw [h₁, h₂, coeff_endpoint_pinned n hn, coeff_endpoint_pinned n hn]
+    rw [h₁, h₂, qc n hn, qc n hn]
 
 end AperyConvolutionRows
 
@@ -5586,32 +5586,32 @@ section AperyGamma
 
 open PowerSeries Finset
 
-private def UniformGamma (L : ℕ) (g : ℤ) (F : ℕ → ℚ) : Prop :=
-  ∃ T : SignedWitness, (∀ t ∈ T, t.2 ≠ []) ∧ witnessGamma T = g ∧
-    ∀ n ≤ L, Odd n → F n = evalHarmonicWitness n T
+private def qL (L : ℕ) (g : ℤ) (F : ℕ → ℚ) : Prop :=
+  ∃ T : qk, (∀ t ∈ T, t.2 ≠ []) ∧ qn T = g ∧
+    ∀ n ≤ L, Odd n → F n = qG n T
 
-private theorem witnessGamma_append (T U : SignedWitness) :
-    witnessGamma (T ++ U) = witnessGamma T + witnessGamma U := by
-  simp only [witnessGamma, List.map_append, List.sum_append]
+private theorem witnessGamma_append (T U : qk) :
+    qn (T ++ U) = qn T + qn U := by
+  simp only [qn, List.map_append, List.sum_append]
 
-private theorem witnessGamma_scale (c : ℤ) (T : SignedWitness) :
-    witnessGamma (T.map fun (d,w) => (c*d,w)) = c * witnessGamma T := by
+private theorem witnessGamma_scale (c : ℤ) (T : qk) :
+    qn (T.map fun (d,w) => (c*d,w)) = c * qn T := by
   induction T with
-  | nil => simp [witnessGamma]
+  | nil => simp [qn]
   | cons a T ih =>
     obtain ⟨d,w⟩ := a
-    change (c*d)*Gamma w + witnessGamma (T.map _) = c*(d*Gamma w + witnessGamma T)
+    change (c*d)*Gamma w + qn (T.map _) = c*(d*Gamma w + qn T)
     rw [ih]
     ring
 
-private theorem UniformGamma.congr {L : ℕ} {g : ℤ} {F G : ℕ → ℚ}
-    (hF : UniformGamma L g F) (he : ∀ n ≤ L, Odd n → G n = F n) : UniformGamma L g G := by
+private theorem qL.congr {L : ℕ} {g : ℤ} {F G : ℕ → ℚ}
+    (hF : qL L g F) (he : ∀ n ≤ L, Odd n → G n = F n) : qL L g G := by
   obtain ⟨T,hT,hγ,hE⟩ := hF
   exact ⟨T,hT,hγ,fun n hn ho => (he n hn ho).trans (hE n hn ho)⟩
 
-private theorem UniformGamma.add {L : ℕ} {g j : ℤ} {F G : ℕ → ℚ}
-    (hF : UniformGamma L g F) (hG : UniformGamma L j G) :
-    UniformGamma L (g+j) (fun n => F n + G n) := by
+private theorem qL.add {L : ℕ} {g j : ℤ} {F G : ℕ → ℚ}
+    (hF : qL L g F) (hG : qL L j G) :
+    qL L (g+j) (fun n => F n + G n) := by
   obtain ⟨T,hT,hγ,hE⟩ := hF
   obtain ⟨U,hU,hδ,hD⟩ := hG
   refine ⟨T ++ U, fun t ht => (List.mem_append.mp ht).elim (hT t) (hU t),
@@ -5620,8 +5620,8 @@ private theorem UniformGamma.add {L : ℕ} {g j : ℤ} {F G : ℕ → ℚ}
   change F n + G n = _
   rw [evalHarmonicWitness_append, hE n hn ho, hD n hn ho]
 
-private theorem UniformGamma.scale {L : ℕ} {g : ℤ} {F : ℕ → ℚ}
-    (hF : UniformGamma L g F) (c : ℤ) : UniformGamma L (c*g) (fun n => (c : ℚ)*F n) := by
+private theorem qL.scale {L : ℕ} {g : ℤ} {F : ℕ → ℚ}
+    (hF : qL L g F) (c : ℤ) : qL L (c*g) (fun n => (c : ℚ)*F n) := by
   obtain ⟨T,hT,hγ,hE⟩ := hF
   refine ⟨T.map fun (d,w) => (c*d,w), ?_, by rw [witnessGamma_scale, hγ], ?_⟩
   · intro t ht
@@ -5631,8 +5631,8 @@ private theorem UniformGamma.scale {L : ℕ} {g : ℤ} {F : ℕ → ℚ}
     change (c : ℚ) * F n = _
     rw [evalHarmonicWitness_scale, hE n hn ho]
 
-private theorem UniformHarmonic.gamma_zero {L : ℕ} {F : ℕ → ℚ}
-    (hF : UniformHarmonic L 4 F) : UniformGamma L 0 F := by
+private theorem qF.gamma_zero {L : ℕ} {F : ℕ → ℚ}
+    (hF : qF L 4 F) : qL L 0 F := by
   obtain ⟨T,hT,hE⟩ := hF
   refine ⟨T, ?_, ?_, hE⟩
   · intro t ht he
@@ -5643,20 +5643,20 @@ private theorem UniformHarmonic.gamma_zero {L : ℕ} {F : ℕ → ℚ}
     induction T with
     | nil => rfl
     | cons a T ih =>
-      change a.1 * Gamma a.2 + witnessGamma T = 0
+      change a.1 * Gamma a.2 + qn T = 0
       rw [Gamma_zero_of_weight_ge_four (hT a (by simp)), mul_zero, zero_add]
       exact ih (fun t ht => hT t (List.mem_cons_of_mem _ ht))
 
 private noncomputable def aperyBase (s : ℤ) (n : ℕ) : PowerSeries ℚ :=
-  pinnedHarmonic n [] 1 + C (s : ℚ) * pinnedHarmonic n [] 2
+  qA n [] 1 + C (s : ℚ) * qA n [] 2
 
 private noncomputable def aperyCorrection (s : ℤ) (n : ℕ) : PowerSeries ℚ :=
-  -(pinnedHarmonic n [2] 1 + C (s : ℚ) * pinnedHarmonic n [2] 2)
+  -(qA n [2] 1 + C (s : ℚ) * qA n [2] 2)
 
-private theorem aperyBase_bounds (s : ℤ) : UniformPinned 0 1 (aperyBase s) := by
-  exact (UniformPinned.term [] 1).add (((UniformPinned.term [] 2).mono (by decide) (by decide)).scale s)
+private theorem aperyBase_bounds (s : ℤ) : qC 0 1 (aperyBase s) := by
+  exact (qC.term [] 1).add (((qC.term [] 2).mono (by decide) (by decide)).scale s)
 
-private theorem aperyPinnedTail_zero_split {L : ℕ} (hL : 1 ≤ L) (s : ℤ) (n : ℕ) :
+private theorem zD {L : ℕ} (hL : 1 ≤ L) (s : ℤ) (n : ℕ) :
     aperyPinnedTail L 0 s n = aperyBase s n + aperyPinnedTail L 1 s n := by
   unfold aperyPinnedTail
   rw [← sum_Ico_consecutive _ (by decide : 0 ≤ 1) hL]
@@ -5669,9 +5669,9 @@ private theorem aperyPinnedTail_one_split {L : ℕ} (hL : 2 ≤ L) (s : ℤ) (n 
   simp [aperyPinnedTerm, aperyCorrection]
 
 private theorem aperyBase_plus_sq (n : ℕ) :
-    aperyBase 1 n ^ 2 = C (2 : ℚ) * pinnedHarmonic n [1] 1 +
-      C (4 : ℚ) * pinnedHarmonic n [1] 2 + C (4 : ℚ) * pinnedHarmonic n [1] 3 +
-      C (2 : ℚ) * pinnedHarmonic n [2] 1 + C (2 : ℚ) * pinnedHarmonic n [2] 2 := by
+    aperyBase 1 n ^ 2 = C (2 : ℚ) * qA n [1] 1 +
+      C (4 : ℚ) * qA n [1] 2 + C (4 : ℚ) * qA n [1] 3 +
+      C (2 : ℚ) * qA n [2] 1 + C (2 : ℚ) * qA n [2] 2 := by
   simp only [aperyBase, Int.cast_one, map_one, one_mul, map_ofNat]
   have h11 := apery_pinned_C11 n
   have h21 := apery_pinned_C21 n
@@ -5687,15 +5687,15 @@ private theorem apery_U2_endpoint_low (n : ℕ) (hn : 0 < n) :
       -(singletonEndpoint n 2 1 1 + singletonEndpoint n 2 1 2 +
         singletonEndpoint n 2 2 1 + singletonEndpoint n 2 2 2) := by
     have he : aperyBase 1 n * aperyCorrection 1 n =
-      -(pinnedHarmonic n [2] 1 * pinnedHarmonic n [] 1 + pinnedHarmonic n [2] 1 * pinnedHarmonic n [] 2 +
-        pinnedHarmonic n [2] 2 * pinnedHarmonic n [] 1 + pinnedHarmonic n [2] 2 * pinnedHarmonic n [] 2) := by
+      -(qA n [2] 1 * qA n [] 1 + qA n [2] 1 * qA n [] 2 +
+        qA n [2] 2 * qA n [] 1 + qA n [2] 2 * qA n [] 2) := by
       simp only [aperyBase, aperyCorrection, Int.cast_one, map_one, one_mul]
       ring
     rw [he]
     simp only [map_neg,map_add,singletonEndpoint]
   rw [show (2 : PowerSeries ℚ) = C (2 : ℚ) by rw [map_ofNat], map_add, coeff_C_mul, hmain,
     aperyBase_plus_sq n]
-  simp only [map_add, coeff_C_mul, coeff_endpoint_pinned n hn, h22, h21, h12, h11]
+  simp only [map_add, coeff_C_mul, qc n hn, h22, h21, h12, h11]
   ring
 
 private theorem apery_U3_endpoint_low (n : ℕ) (hn : 0 < n) :
@@ -5704,9 +5704,9 @@ private theorem apery_U3_endpoint_low (n : ℕ) (hn : 0 < n) :
   rcases apery_endpoint_A_rows n hn with ⟨ha11,ha21,ha12,ha22⟩
   rcases apery_endpoint_B_rows n hn with ⟨hb11,hb21,hb31,hb12,hb22,hb32⟩
   have step (w : List ℕ+) (e : ℕ) :
-      coeff n (pinnedHarmonic n w e * aperyBase 1 n) =
-        coeff n (pinnedHarmonic n w e * pinnedHarmonic n [] 1) +
-        coeff n (pinnedHarmonic n w e * pinnedHarmonic n [] 2) := by
+      coeff n (qA n w e * aperyBase 1 n) =
+        coeff n (qA n w e * qA n [] 1) +
+        coeff n (qA n w e * qA n [] 2) := by
     simp only [aperyBase, Int.cast_one, map_one, one_mul, mul_add, map_add]
   rw [pow_succ, aperyBase_plus_sq]
   simp only [add_mul, mul_assoc, map_add, coeff_C_mul, step]
@@ -5719,7 +5719,7 @@ private theorem apery_U3_endpoint_low (n : ℕ) (hn : 0 < n) :
   ring
 
 private theorem U2_endpoint_remainder (L : ℕ) (hL : 2 ≤ L) :
-    UniformPinned 4 0 (fun n => aperyPinnedTail L 0 1 n ^ 2 -
+    qC 4 0 (fun n => aperyPinnedTail L 0 1 n ^ 2 -
       (aperyBase 1 n ^ 2 + 2 * (aperyBase 1 n * aperyCorrection 1 n))) := by
   have hB := aperyBase_bounds 1
   have hR := zz03 L 1 1
@@ -5728,13 +5728,13 @@ private theorem U2_endpoint_remainder (L : ℕ) (hL : 2 ≤ L) :
   have h₂ := (hR.mul hR).mono (by decide : 4 ≤ 2 * 1 + 2 * 1 + 1) (Nat.zero_le _)
   apply (h₁.add h₂).congr
   intro n
-  rw [aperyPinnedTail_zero_split (by omega : 1 ≤ L)]
+  rw [zD (by omega : 1 ≤ L)]
   have h := aperyPinnedTail_one_split hL 1 n
   simp only [Int.cast_ofNat, map_ofNat]
   linear_combination 2 * aperyBase 1 n * h
 
 private theorem U3_endpoint_remainder (L : ℕ) (hL : 1 ≤ L) :
-    UniformPinned 4 0 (fun n => aperyPinnedTail L 0 1 n ^ 3 - aperyBase 1 n ^ 3) := by
+    qC 4 0 (fun n => aperyPinnedTail L 0 1 n ^ 3 - aperyBase 1 n ^ 3) := by
   have hB := aperyBase_bounds 1
   have hR := zz03 L 1 1
   have h₁ := (((hB.mul hB).mul hR).mono (by decide : 4 ≤ (0+0+1)+2*1+1) (Nat.zero_le _)).scale 3
@@ -5742,41 +5742,41 @@ private theorem U3_endpoint_remainder (L : ℕ) (hL : 1 ≤ L) :
   have h₃ := ((hR.mul hR).mul hR).mono (by decide : 4 ≤ (2*1+2*1+1)+2*1+1) (Nat.zero_le _)
   apply ((h₁.add h₂).add h₃).congr
   intro n
-  rw [aperyPinnedTail_zero_split hL]
+  rw [zD hL]
   simp only [Int.cast_ofNat, map_ofNat]
   ring
 
 private theorem gamma_U2_endpoint (L : ℕ) (hL : 2 ≤ L) :
-    UniformGamma L 6 (fun n => -3 * coeff n (aperyPhi n 1 ^ 2)) := by
-  have hm : UniformGamma L 6 (fun n =>
+    qL L 6 (fun n => -3 * coeff n (aperyPhi n 1 ^ 2)) := by
+  have hm : qL L 6 (fun n =>
       -30*h n [1]-12*h n [2]+60*h n [1,2]+60*h n [2,1]+36*h n [2,2]+48*h n [1,3]) := by
     refine ⟨[(-30,[1]),(-12,[2]),(60,[1,2]),(60,[2,1]),(36,[2,2]),(48,[1,3])], by simp,
       by decide, ?_⟩
     intro n _ _
-    norm_num [evalHarmonicWitness]
+    norm_num [qG]
     ring
   have hr := ((U2_endpoint_remainder L hL).endpoint L).gamma_zero.scale (-3)
   apply (hm.add hr).congr
   intro n hn ho
-  have he := (aperyPhi_eqThrough n L 1).pow 2 n hn
+  have he := (zK n L 1).pow 2 n hn
   rw [Int.cast_one] at he
   rw [he, ← apery_U2_endpoint_low n ho.pos]
   simp only [map_sub, Int.cast_neg, Int.cast_ofNat]
   ring
 
 private theorem gamma_U3_endpoint (L : ℕ) (hL : 1 ≤ L) :
-    UniformGamma L (-6) (fun n => coeff n (aperyPhi n 1 ^ 3)) := by
-  have hm : UniformGamma L (-6) (fun n =>
+    qL L (-6) (fun n => coeff n (aperyPhi n 1 ^ 3)) := by
+  have hm : qL L (-6) (fun n =>
       96*h n [1,1]+60*h n [1,2]+30*h n [2,1]+24*h n [1,3]+12*h n [2,2]) := by
     refine ⟨[(96,[1,1]),(60,[1,2]),(30,[2,1]),(24,[1,3]),(12,[2,2])], by simp,
       by decide, ?_⟩
     intro n _ _
-    norm_num [evalHarmonicWitness]
+    norm_num [qG]
     ring
   have hr := ((U3_endpoint_remainder L hL).endpoint L).gamma_zero
   apply (hm.add hr).congr
   intro n hn ho
-  have he := (aperyPhi_eqThrough n L 1).pow 3 n hn
+  have he := (zK n L 1).pow 3 n hn
   rw [Int.cast_one] at he
   rw [he, ← apery_U3_endpoint_low n ho.pos]
   simp only [map_sub]
@@ -5784,23 +5784,23 @@ private theorem gamma_U3_endpoint (L : ℕ) (hL : 1 ≤ L) :
 
 /-! ### Interior precision and the low-degree terms -/
 
-private def aperyQLow (b n k : ℕ) : ℚ := ∑ i ∈ range b, (-1 : ℚ)^i * H n k (List.replicate i 1)
+private def zc (b n k : ℕ) : ℚ := ∑ i ∈ range b, (-1 : ℚ)^i * H n k (List.replicate i 1)
 
-private theorem aperyQLow_one : aperyQLow 1 = fun n k => H n k [] := by
+private theorem aperyQLow_one : zc 1 = fun n k => H n k [] := by
   funext n k
-  simp [aperyQLow]
+  simp [zc]
 
-private theorem aperyQLow_two : aperyQLow 2 = fun n k => H n k [] - H n k [1] := by
+private theorem aperyQLow_two : zc 2 = fun n k => H n k [] - H n k [1] := by
   funext n k
-  norm_num [aperyQLow, sum_range_succ, sub_eq_add_neg]
+  norm_num [zc, sum_range_succ, sub_eq_add_neg]
 
-private theorem aperyQLow_three : aperyQLow 3 = fun n k => H n k [] - H n k [1] + H n k [1,1] := by
+private theorem aperyQLow_three : zc 3 = fun n k => H n k [] - H n k [1] + H n k [1,1] := by
   funext n k
-  norm_num [aperyQLow, sum_range_succ, sub_eq_add_neg, List.replicate_succ]
+  norm_num [zc, sum_range_succ, sub_eq_add_neg, List.replicate_succ]
 
 private theorem aperyQTail_split {L b : ℕ} (hb : b ≤ L) (n k : ℕ) :
-    aperyQTail L 0 n k = aperyQLow b n k + aperyQTail L b n k := by
-  unfold aperyQTail aperyQLow
+    zS L 0 n k = zc b n k + zS L b n k := by
+  unfold zS zc
   rw [← sum_Ico_consecutive _ (Nat.zero_le b) hb, Nat.Ico_zero_eq_range]
 
 private theorem interiorTerm_add_F (Q : ℕ → ℕ → ℚ) (j : ℕ)
@@ -5839,40 +5839,40 @@ private theorem interiorTerm_sub_Q (Q R : ℕ → ℕ → ℚ) (j : ℕ)
 
 private theorem interiorTerm_eq_word (n j : ℕ) (u v w : List ℕ+) (e : ℕ+)
     (he : ∀ k, H n k v * H n k u = H n k w) :
-    aperyInteriorTerm (fun n k => H n k v) j (fun n => pinnedHarmonic n u (e : ℕ)) n =
+    aperyInteriorTerm (fun n k => H n k v) j (fun n => qA n u (e : ℕ)) n =
       h n (w ++ [⟨(e : ℕ) + j, by have := e.pos; omega⟩]) := by
   let a : ℕ+ := ⟨(e : ℕ) + j, by have := e.pos; omega⟩
   rw [aperyInteriorTerm, h, H_snoc_sum n n w a]
   apply sum_congr rfl
   intro k hk
   rw [zz00 _ _ _ (mem_Ico.mp hk).1]
-  change _ = pinWeight n k ^ ((e : ℕ) + j) * _
+  change _ = qI n k ^ ((e : ℕ) + j) * _
   rw [pow_add, ← he k]
   ring
 
-private theorem interiorTerm_empty_left (n j : ℕ) (u : List ℕ+) (e : ℕ+) :
-    aperyInteriorTerm (fun n k => H n k []) j (fun n => pinnedHarmonic n u (e : ℕ)) n =
+private theorem qs (n j : ℕ) (u : List ℕ+) (e : ℕ+) :
+    aperyInteriorTerm (fun n k => H n k []) j (fun n => qA n u (e : ℕ)) n =
       h n (u ++ [⟨(e : ℕ) + j, by have := e.pos; omega⟩]) :=
   interiorTerm_eq_word n j u [] u e (by simp [H_nil])
 
 private theorem zz01 (n j : ℕ) (v : List ℕ+) (e : ℕ+) :
-    aperyInteriorTerm (fun n k => H n k v) j (fun n => pinnedHarmonic n [] (e : ℕ)) n =
+    aperyInteriorTerm (fun n k => H n k v) j (fun n => qA n [] (e : ℕ)) n =
       h n (v ++ [⟨(e : ℕ) + j, by have := e.pos; omega⟩]) :=
   interiorTerm_eq_word n j [] v v e (by simp [H_nil])
 
-private theorem aperyInterior_reduce {L b j a t a' t' : ℕ} (hb : b ≤ L)
+private theorem zE {L b j a t a' t' : ℕ} (hb : b ≤ L)
     {F G : ℕ → PowerSeries ℚ}
-    (hG : UniformPinned a t G) (hDiff : UniformPinned a' t' (fun n => F n - G n))
+    (hG : qC a t G) (hDiff : qC a' t' (fun n => F n - G n))
     (h₁ : 4 ≤ t + b + j) (h₂ : 4 ≤ t' + j) :
-    UniformHarmonic L 4 (fun n => aperyInteriorTerm (aperyQTail L 0) j F n -
-      aperyInteriorTerm (aperyQLow b) j G n) := by
-  have hA := (uniform_aperyInteriorTerm hG L b j).mono h₁
-  have hB := (uniform_aperyInteriorTerm hDiff L 0 j).mono (show 4 ≤ t' + 0 + j by omega)
+    qF L 4 (fun n => aperyInteriorTerm (zS L 0) j F n -
+      aperyInteriorTerm (zc b) j G n) := by
+  have hA := (qu hG L b j).mono h₁
+  have hB := (qu hDiff L 0 j).mono (show 4 ≤ t' + 0 + j by omega)
   apply (hA.add hB).congr
   intro n _ _
   rw [interiorTerm_sub_F]
-  have he : aperyInteriorTerm (aperyQTail L 0) j G n =
-      aperyInteriorTerm (aperyQLow b) j G n + aperyInteriorTerm (aperyQTail L b) j G n := by
+  have he : aperyInteriorTerm (zS L 0) j G n =
+      aperyInteriorTerm (zc b) j G n + aperyInteriorTerm (zS L b) j G n := by
     unfold aperyInteriorTerm
     simp_rw [aperyQTail_split hb n, mul_add, add_mul, sum_add_distrib]
   rw [he]
@@ -5880,42 +5880,42 @@ private theorem aperyInterior_reduce {L b j a t a' t' : ℕ} (hb : b ≤ L)
 
 private theorem UInterior_truncated (L n j : ℕ) (hn : n ≤ L) :
     aperyUInterior n j =
-      aperyInteriorTerm (aperyQTail L 0) 1 (fun n => aperyPinnedTail L 0 1 n ^ j) n := by
+      aperyInteriorTerm (zS L 0) 1 (fun n => aperyPinnedTail L 0 1 n ^ j) n := by
   unfold aperyUInterior aperyInteriorTerm
   apply sum_congr rfl
   intro k hk
   have hkl := (mem_Ico.mp hk).2
-  have h := (aperyPhi_eqThrough n L 1).pow j k (by omega)
+  have h := (zK n L 1).pow j k (by omega)
   rw [Int.cast_one] at h
   rw [aperyQ_eq_tail n k L (by omega), h, pow_one]
 
 private theorem VInterior_truncated (L n j : ℕ) (hn : n ≤ L) :
     aperyVInterior n j =
-      aperyInteriorTerm (aperyQTail L 0) 0 (fun n => aperyPinnedTail L 0 (-1) n ^ j) n -
-      aperyInteriorTerm (aperyQTail L 0) 1 (fun n => aperyPinnedTail L 0 (-1) n ^ j) n := by
+      aperyInteriorTerm (zS L 0) 0 (fun n => aperyPinnedTail L 0 (-1) n ^ j) n -
+      aperyInteriorTerm (zS L 0) 1 (fun n => aperyPinnedTail L 0 (-1) n ^ j) n := by
   unfold aperyVInterior aperyInteriorTerm
   rw [← sum_sub_distrib]
   apply sum_congr rfl
   intro k hk
   have hkl := (mem_Ico.mp hk).2
-  have h := (aperyPhi_eqThrough n L (-1)).pow j k (by omega)
+  have h := (zK n L (-1)).pow j k (by omega)
   rw [Int.cast_neg, Int.cast_one] at h
   rw [aperyQ_eq_tail n k L (by omega), h]
   ring
 
-private noncomputable def aperyLeading (n : ℕ) : PowerSeries ℚ := pinnedHarmonic n [] 1
+private noncomputable def aperyLeading (n : ℕ) : PowerSeries ℚ := qA n [] 1
 
-private theorem aperyLeading_bounds : UniformPinned 0 1 aperyLeading := UniformPinned.term [] 1
+private theorem qe : qC 0 1 aperyLeading := qC.term [] 1
 
 private theorem aperyTail_sub_base (L : ℕ) (hL : 1 ≤ L) (s : ℤ) :
-    UniformPinned 2 3 (fun n => aperyPinnedTail L 0 s n - aperyBase s n) := by
+    qC 2 3 (fun n => aperyPinnedTail L 0 s n - aperyBase s n) := by
   apply (zz03 L 1 s).congr
   intro n
-  rw [aperyPinnedTail_zero_split hL]
+  rw [zD hL]
   ring
 
 private theorem aperyTail_sq_sub_base (L : ℕ) (hL : 1 ≤ L) (s : ℤ) :
-    UniformPinned 0 4 (fun n => aperyPinnedTail L 0 s n ^ 2 - aperyBase s n ^ 2) := by
+    qC 0 4 (fun n => aperyPinnedTail L 0 s n ^ 2 - aperyBase s n ^ 2) := by
   have hT := zz03 L 0 s
   have hB := aperyBase_bounds s
   have hR := aperyTail_sub_base L hL s
@@ -5925,48 +5925,48 @@ private theorem aperyTail_sq_sub_base (L : ℕ) (hL : 1 ≤ L) (s : ℤ) :
   ring
 
 private theorem aperyTail_sub_leading (L : ℕ) (hL : 1 ≤ L) (s : ℤ) :
-    UniformPinned 0 2 (fun n => aperyPinnedTail L 0 s n - aperyLeading n) := by
-  have h₂ := (UniformPinned.term [] 2).scale s
+    qC 0 2 (fun n => aperyPinnedTail L 0 s n - aperyLeading n) := by
+  have h₂ := (qC.term [] 2).scale s
   have hR := (zz03 L 1 s).mono (by decide : 0 ≤ 2*1) (by decide : 2 ≤ 2*1+1)
   apply (h₂.add hR).congr
   intro n
-  rw [aperyPinnedTail_zero_split hL]
+  rw [zD hL]
   unfold aperyBase aperyLeading
-  change _ = C (s : ℚ) * pinnedHarmonic n [] 2 + aperyPinnedTail L 1 s n
+  change _ = C (s : ℚ) * qA n [] 2 + aperyPinnedTail L 1 s n
   ring
 
 private theorem aperyTail_sq_sub_leading (L : ℕ) (hL : 1 ≤ L) (s : ℤ) :
-    UniformPinned 0 3 (fun n => aperyPinnedTail L 0 s n ^ 2 - aperyLeading n ^ 2) := by
+    qC 0 3 (fun n => aperyPinnedTail L 0 s n ^ 2 - aperyLeading n ^ 2) := by
   have hR := aperyTail_sub_leading L hL s
   have hT := zz03 L 0 s
   apply (((hR.mul hT).mono (by decide : 0 ≤ 0+0+1) (by decide : 3 ≤ 2+(2*0+1))).add
-    ((hR.mul aperyLeading_bounds).mono (by decide : 0 ≤ 0+0+1) (by decide : 3 ≤ 2+1))).congr
+    ((hR.mul qe).mono (by decide : 0 ≤ 0+0+1) (by decide : 3 ≤ 2+1))).congr
   intro n
   ring
 
 private theorem aperyTail_cube_sub_leading (L : ℕ) (hL : 1 ≤ L) (s : ℤ) :
-    UniformPinned 0 4 (fun n => aperyPinnedTail L 0 s n ^ 3 - aperyLeading n ^ 3) := by
+    qC 0 4 (fun n => aperyPinnedTail L 0 s n ^ 3 - aperyLeading n ^ 3) := by
   have hR := aperyTail_sq_sub_leading L hL s
   have hT := zz03 L 0 s
   have hR₁ := aperyTail_sub_leading L hL s
-  have hB := aperyLeading_bounds
+  have hB := qe
   apply (((hR.mul hT).mono (by decide : 0 ≤ 0+0+1) (by decide : 4 ≤ 3+(2*0+1))).add
     (((hB.mul hB).mul hR₁).mono (by decide : 0 ≤ (0+0+1)+0+1) (by decide : 4 ≤ (1+1)+2))).congr
   intro n
   ring
 
 private theorem aperyP_low_remainder (L : ℕ) (hL : 2 ≤ L) :
-    UniformHarmonic L 4 (fun n => aperyP n n - 1 + h n [2]) := by
-  have hh : UniformHarmonic L 4 (fun n =>
+    qF L 4 (fun n => aperyP n n - 1 + h n [2]) := by
+  have hh : qF L 4 (fun n =>
       ∑ i ∈ Ico 2 L, (-1 : ℚ) ^ i * h n (List.replicate i 2)) := by
-    apply UniformHarmonic.sum
+    apply qF.sum
     intro i hi
     have hw : 4 ≤ weight (List.replicate i (2 : ℕ+)) := by
-      rw [weight_replicate_letter]
+      rw [zh]
       change 4 ≤ i * 2
       have := (mem_Ico.mp hi).1
       omega
-    apply (((UniformHarmonic.word L _).mono hw).scale ((-1 : ℤ) ^ i)).congr
+    apply (((qF.word L _).mono hw).scale ((-1 : ℤ) ^ i)).congr
     intro n _ _
     simp only [Int.cast_pow, Int.cast_neg, Int.cast_one]
   apply hh.congr
@@ -5979,57 +5979,57 @@ private theorem aperyP_low_remainder (L : ℕ) (hL : 2 ≤ L) :
   ring
 
 private theorem U1_interior_low (n : ℕ) :
-    aperyInteriorTerm (aperyQLow 2) 1 (aperyBase 1) n =
+    aperyInteriorTerm (zc 2) 1 (aperyBase 1) n =
       h n [2] + h n [3] - h n [1,2] - h n [1,3] := by
-  have hB : aperyBase 1 = fun n => pinnedHarmonic n [] 1 + pinnedHarmonic n [] 2 := by
+  have hB : aperyBase 1 = fun n => qA n [] 1 + qA n [] 2 := by
     funext n
     simp [aperyBase]
   rw [hB, aperyQLow_two, interiorTerm_sub_Q, interiorTerm_add_F, interiorTerm_add_F]
-  have h₁ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => pinnedHarmonic n [] 1) n =
+  have h₁ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => qA n [] 1) n =
       h n [2] := zz01 n 1 [] 1
-  have h₂ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => pinnedHarmonic n [] 2) n =
+  have h₂ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => qA n [] 2) n =
       h n [3] := zz01 n 1 [] 2
-  have h₃ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => pinnedHarmonic n [] 1) n =
+  have h₃ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => qA n [] 1) n =
       h n [1,2] := zz01 n 1 [1] 1
-  have h₄ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => pinnedHarmonic n [] 2) n =
+  have h₄ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => qA n [] 2) n =
       h n [1,3] := zz01 n 1 [1] 2
   rw [h₁,h₂,h₃,h₄]
   ring
 
 private theorem gamma_U1 (L : ℕ) (hL : 2 ≤ L) :
-    UniformGamma L (-15) (fun n => 3 * (2*aperyP n n + aperyUInterior n 1) - 6) := by
-  have hm : UniformGamma L (-15) (fun n => -3*h n [2]+3*h n [3]-3*h n [1,2]-3*h n [1,3]) := by
+    qL L (-15) (fun n => 3 * (2*aperyP n n + aperyUInterior n 1) - 6) := by
+  have hm : qL L (-15) (fun n => -3*h n [2]+3*h n [3]-3*h n [1,2]-3*h n [1,3]) := by
     refine ⟨[(-3,[2]),(3,[3]),(-3,[1,2]),(-3,[1,3])], by simp, by decide, ?_⟩
     intro n _ _
-    norm_num [evalHarmonicWitness]
+    norm_num [qG]
     ring
   have hp := (aperyP_low_remainder L hL).gamma_zero.scale 6
-  have hi := (aperyInterior_reduce (L := L) (j := 1) hL (aperyBase_bounds 1)
+  have hi := (zE (L := L) (j := 1) hL (aperyBase_bounds 1)
     (aperyTail_sub_base L (by omega) 1) (by decide) (by decide)).gamma_zero.scale 3
   apply ((hm.add hp).add hi).congr
   intro n hn _
-  have ht : aperyUInterior n 1 = aperyInteriorTerm (aperyQTail L 0) 1 (aperyPinnedTail L 0 1) n := by
+  have ht : aperyUInterior n 1 = aperyInteriorTerm (zS L 0) 1 (aperyPinnedTail L 0 1) n := by
     simpa only [pow_one] using UInterior_truncated L n 1 hn
   rw [← ht, U1_interior_low]
   norm_num
   ring
 
 private theorem leading_sq (n : ℕ) :
-    aperyLeading n ^ 2 = C (2 : ℚ) * pinnedHarmonic n [1] 1 := by
+    aperyLeading n ^ 2 = C (2 : ℚ) * qA n [1] 1 := by
   rw [aperyLeading, pow_two, apery_pinned_C11]
 
 private theorem leading_cube (n : ℕ) :
-    aperyLeading n ^ 3 = C (6 : ℚ) * pinnedHarmonic n [1,1] 1 := by
+    aperyLeading n ^ 3 = C (6 : ℚ) * qA n [1,1] 1 := by
   rw [pow_succ, leading_sq, mul_assoc, aperyLeading, apery_pinned_B11, ← mul_assoc, ← map_mul]
   norm_num
 
 private theorem gamma_U2_interior (L : ℕ) (hL : 1 ≤ L) :
-    UniformGamma L (-18) (fun n => -3 * aperyUInterior n 2) := by
-  have hm : UniformGamma L (-18) (fun n => -6*h n [1,2]) :=
-    ⟨[(-6,[1,2])], by simp, by decide, fun n _ _ => by norm_num [evalHarmonicWitness]⟩
-  have hb : UniformPinned 1 2 (fun n => aperyLeading n ^ 2) := by
-    simpa only [pow_two] using aperyLeading_bounds.mul aperyLeading_bounds
-  have hi := (aperyInterior_reduce (L := L) (j := 1) hL hb
+    qL L (-18) (fun n => -3 * aperyUInterior n 2) := by
+  have hm : qL L (-18) (fun n => -6*h n [1,2]) :=
+    ⟨[(-6,[1,2])], by simp, by decide, fun n _ _ => by norm_num [qG]⟩
+  have hb : qC 1 2 (fun n => aperyLeading n ^ 2) := by
+    simpa only [pow_two] using qe.mul qe
+  have hi := (zE (L := L) (j := 1) hL hb
     (aperyTail_sq_sub_leading L hL 1) (by decide) (by decide)).gamma_zero.scale (-3)
   apply (hm.add hi).congr
   intro n hn _
@@ -6038,30 +6038,30 @@ private theorem gamma_U2_interior (L : ℕ) (hL : 1 ≤ L) :
       2*h n [1,2] := by
     simp_rw [leading_sq]
     rw [interiorTerm_scale_F]
-    exact congrArg (2 * ·) (interiorTerm_empty_left n 1 [1] 1)
+    exact congrArg (2 * ·) (qs n 1 [1] 1)
   rw [h₁]
   norm_num
   ring
 
 private theorem gamma_U3_interior (L : ℕ) :
-    UniformGamma L 0 (fun n => aperyUInterior n 3) := by
+    qL L 0 (fun n => aperyUInterior n 3) := by
   have h := zz03 L 0 1
-  exact (uniform_aperyUInterior L 3 2 3
+  exact (zs L 3 2 3
     (by simpa only [pow_succ, pow_zero, one_mul] using (h.mul h).mul h)).gamma_zero
 
 private theorem gamma_V3 (L : ℕ) (hL : 1 ≤ L) :
-    UniformGamma L 0 (fun n => aperyVInterior n 3) := by
-  have hm : UniformGamma L 0 (fun n => 6*h n [1,1,1]) :=
-    ⟨[(6,[1,1,1])], by simp, by decide, fun n _ _ => by norm_num [evalHarmonicWitness]⟩
-  have ha : UniformPinned 2 3 (fun n => aperyLeading n ^ 3) := by
+    qL L 0 (fun n => aperyVInterior n 3) := by
+  have hm : qL L 0 (fun n => 6*h n [1,1,1]) :=
+    ⟨[(6,[1,1,1])], by simp, by decide, fun n _ _ => by norm_num [qG]⟩
+  have ha : qC 2 3 (fun n => aperyLeading n ^ 3) := by
     simpa only [pow_succ, pow_zero, one_mul] using
-      (aperyLeading_bounds.mul aperyLeading_bounds).mul aperyLeading_bounds
-  have hi := (aperyInterior_reduce (L := L) (j := 0) hL ha
+      (qe.mul qe).mul qe
+  have hi := (zE (L := L) (j := 0) hL ha
     (aperyTail_cube_sub_leading L hL (-1)) (by decide) (by decide)).gamma_zero
   have htail := zz03 L 0 (-1)
-  have hb : UniformPinned 2 3 (fun n => aperyPinnedTail L 0 (-1) n ^ 3) := by
+  have hb : qC 2 3 (fun n => aperyPinnedTail L 0 (-1) n ^ 3) := by
     simpa only [pow_succ, pow_zero, one_mul] using (htail.mul htail).mul htail
-  have hj := (uniform_aperyInteriorTerm hb L 0 1).gamma_zero.scale (-1)
+  have hj := (qu hb L 0 1).gamma_zero.scale (-1)
   apply ((hm.add hi).add hj).congr
   intro n hn _
   rw [VInterior_truncated L n 3 hn, aperyQLow_one]
@@ -6069,14 +6069,14 @@ private theorem gamma_V3 (L : ℕ) (hL : 1 ≤ L) :
       6*h n [1,1,1] := by
     simp_rw [leading_cube]
     rw [interiorTerm_scale_F]
-    exact congrArg (6 * ·) (interiorTerm_empty_left n 0 [1,1] 1)
+    exact congrArg (6 * ·) (qs n 0 [1,1] 1)
   rw [h₁]
   norm_num
   ring
 
 private theorem uniformInteriorAtom (L : ℕ) (u v : List ℕ+) (e : ℕ+) (j : ℕ) :
-    UniformHarmonic L (weight u + weight v + (e : ℕ) + j)
-      (aperyInteriorTerm (fun n k => H n k v) j (fun n => pinnedHarmonic n u (e : ℕ))) := by
+    qF L (weight u + weight v + (e : ℕ) + j)
+      (aperyInteriorTerm (fun n k => H n k v) j (fun n => qA n u (e : ℕ))) := by
   apply (uniform_pinned_interior_word L u v e j).congr
   intro n _ _
   unfold aperyInteriorTerm
@@ -6085,54 +6085,54 @@ private theorem uniformInteriorAtom (L : ℕ) (u v : List ℕ+) (e : ℕ+) (j : 
   rw [zz00 _ _ _ (mem_Ico.mp hk).1]
 
 private noncomputable def V1Low (n : ℕ) : PowerSeries ℚ :=
-  aperyBase (-1) n - pinnedHarmonic n [2] 1
+  aperyBase (-1) n - qA n [2] 1
 
-private theorem V1Low_bounds : UniformPinned 0 1 V1Low := by
-  have h := ((UniformPinned.term [2] 1).mono (by decide : 0 ≤ weight [2])
+private theorem V1Low_bounds : qC 0 1 V1Low := by
+  have h := ((qC.term [2] 1).mono (by decide : 0 ≤ weight [2])
     (by decide : 1 ≤ weight [2] + ((1 : ℕ+) : ℕ))).scale (-1)
   apply ((aperyBase_bounds (-1)).add h).congr
   intro n
   simp [V1Low, sub_eq_add_neg]
 
 private theorem V1Low_remainder (L : ℕ) (hL : 2 ≤ L) :
-    UniformPinned 0 4 (fun n => aperyPinnedTail L 0 (-1) n - V1Low n) := by
-  have h₁ := (UniformPinned.term [2] 2).mono (by decide : 0 ≤ weight [2])
+    qC 0 4 (fun n => aperyPinnedTail L 0 (-1) n - V1Low n) := by
+  have h₁ := (qC.term [2] 2).mono (by decide : 0 ≤ weight [2])
     (by decide : 4 ≤ weight [2] + ((2 : ℕ+) : ℕ))
   have h₂ := (zz03 L 2 (-1)).mono (by decide : 0 ≤ 2*2) (by decide : 4 ≤ 2*2+1)
   apply (h₁.add h₂).congr
   intro n
-  rw [aperyPinnedTail_zero_split (by omega : 1 ≤ L), aperyPinnedTail_one_split hL]
-  change _ = pinnedHarmonic n [2] 2 + _
+  rw [zD (by omega : 1 ≤ L), aperyPinnedTail_one_split hL]
+  change _ = qA n [2] 2 + _
   simp [V1Low, aperyCorrection]
   ring
 
 private theorem aperyBase_minus_eq :
-    aperyBase (-1) = fun n => pinnedHarmonic n [] 1 - pinnedHarmonic n [] 2 := by
+    aperyBase (-1) = fun n => qA n [] 1 - qA n [] 2 := by
   funext n
   simp [aperyBase, sub_eq_add_neg]
 
 private theorem V1_base_one (n : ℕ) :
-    aperyInteriorTerm (aperyQLow 2) 1 (aperyBase (-1)) n =
+    aperyInteriorTerm (zc 2) 1 (aperyBase (-1)) n =
       h n [2] - h n [3] - h n [1,2] + h n [1,3] := by
   rw [aperyBase_minus_eq, aperyQLow_two, interiorTerm_sub_Q, interiorTerm_sub_F, interiorTerm_sub_F]
-  have h₁ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => pinnedHarmonic n [] 1) n = h n [2] :=
+  have h₁ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => qA n [] 1) n = h n [2] :=
     zz01 n 1 [] 1
-  have h₂ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => pinnedHarmonic n [] 2) n = h n [3] :=
+  have h₂ : aperyInteriorTerm (fun n k => H n k []) 1 (fun n => qA n [] 2) n = h n [3] :=
     zz01 n 1 [] 2
-  have h₃ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => pinnedHarmonic n [] 1) n = h n [1,2] :=
+  have h₃ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => qA n [] 1) n = h n [1,2] :=
     zz01 n 1 [1] 1
-  have h₄ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => pinnedHarmonic n [] 2) n = h n [1,3] :=
+  have h₄ : aperyInteriorTerm (fun n k => H n k [1]) 1 (fun n => qA n [] 2) n = h n [1,3] :=
     zz01 n 1 [1] 2
   rw [h₁,h₂,h₃,h₄]
   ring
 
 private noncomputable def V1Cross (n : ℕ) : ℚ :=
-  aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => pinnedHarmonic n [2] 1) n -
-    aperyInteriorTerm (fun n k => H n k [1,1]) 0 (fun n => pinnedHarmonic n [2] 1) n
+  aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => qA n [2] 1) n -
+    aperyInteriorTerm (fun n k => H n k [1,1]) 0 (fun n => qA n [2] 1) n
 
-private theorem V1Cross_bound (L : ℕ) : UniformHarmonic L 4 V1Cross := by
-  have h₁ : UniformHarmonic L 4 (aperyInteriorTerm (fun n k => H n k [1]) 0
-      (fun n => pinnedHarmonic n [2] 1)) := uniformInteriorAtom L [2] [1] 1 0
+private theorem V1Cross_bound (L : ℕ) : qF L 4 V1Cross := by
+  have h₁ : qF L 4 (aperyInteriorTerm (fun n k => H n k [1]) 0
+      (fun n => qA n [2] 1)) := uniformInteriorAtom L [2] [1] 1 0
   have h₂ := ((uniformInteriorAtom L [2] [1,1] 1 0).mono (by decide :
     4 ≤ weight [2] + weight [1,1] + ((1 : ℕ+) : ℕ) + 0)).scale (-1)
   apply (h₁.add h₂).congr
@@ -6140,42 +6140,42 @@ private theorem V1Cross_bound (L : ℕ) : UniformHarmonic L 4 V1Cross := by
   simp [V1Cross, sub_eq_add_neg]
 
 private theorem V1_base_zero (n : ℕ) :
-    aperyInteriorTerm (aperyQLow 3) 0 V1Low n =
+    aperyInteriorTerm (zc 3) 0 V1Low n =
       h n [1]-h n [2]-h n [1,1]+h n [1,2]+h n [1,1,1]-h n [1,1,2]-h n [2,1]+V1Cross n := by
-  have hV : V1Low = fun n => (pinnedHarmonic n [] 1 - pinnedHarmonic n [] 2) - pinnedHarmonic n [2] 1 := by
+  have hV : V1Low = fun n => (qA n [] 1 - qA n [] 2) - qA n [2] 1 := by
     funext n
     rw [V1Low, aperyBase_minus_eq]
   rw [hV, aperyQLow_three]
   simp only [interiorTerm_sub_F, interiorTerm_add_Q, interiorTerm_sub_Q]
-  have h₁ : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => pinnedHarmonic n [] 1) n = h n [1] :=
+  have h₁ : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => qA n [] 1) n = h n [1] :=
     zz01 n 0 [] 1
-  have h₂ : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => pinnedHarmonic n [] 2) n = h n [2] :=
+  have h₂ : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => qA n [] 2) n = h n [2] :=
     zz01 n 0 [] 2
-  have h₃ : aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => pinnedHarmonic n [] 1) n = h n [1,1] :=
+  have h₃ : aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => qA n [] 1) n = h n [1,1] :=
     zz01 n 0 [1] 1
-  have h₄ : aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => pinnedHarmonic n [] 2) n = h n [1,2] :=
+  have h₄ : aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => qA n [] 2) n = h n [1,2] :=
     zz01 n 0 [1] 2
-  have h₅ : aperyInteriorTerm (fun n k => H n k [1,1]) 0 (fun n => pinnedHarmonic n [] 1) n =
+  have h₅ : aperyInteriorTerm (fun n k => H n k [1,1]) 0 (fun n => qA n [] 1) n =
       h n [1,1,1] := zz01 n 0 [1,1] 1
-  have h₆ : aperyInteriorTerm (fun n k => H n k [1,1]) 0 (fun n => pinnedHarmonic n [] 2) n =
+  have h₆ : aperyInteriorTerm (fun n k => H n k [1,1]) 0 (fun n => qA n [] 2) n =
       h n [1,1,2] := zz01 n 0 [1,1] 2
-  have h₇ : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => pinnedHarmonic n [2] 1) n =
-      h n [2,1] := interiorTerm_empty_left n 0 [2] 1
+  have h₇ : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => qA n [2] 1) n =
+      h n [2,1] := qs n 0 [2] 1
   rw [h₁,h₂,h₃,h₄,h₅,h₆,h₇,V1Cross]
   ring
 
 private theorem gamma_V1 (L : ℕ) (hL : 3 ≤ L) :
-    UniformGamma L 15 (fun n => 3 * aperyVInterior n 1) := by
-  have hm : UniformGamma L 15 (fun n => 3*(h n [1]-2*h n [2]+h n [3]-h n [1,1]+
+    qL L 15 (fun n => 3 * aperyVInterior n 1) := by
+  have hm : qL L 15 (fun n => 3*(h n [1]-2*h n [2]+h n [3]-h n [1,1]+
       2*h n [1,2]+h n [1,1,1]-h n [1,1,2]-h n [2,1]-h n [1,3])) := by
     refine ⟨[(3,[1]),(-6,[2]),(3,[3]),(-3,[1,1]),(6,[1,2]),(3,[1,1,1]),(-3,[1,1,2]),
       (-3,[2,1]),(-3,[1,3])], by simp, by decide, ?_⟩
     intro n _ _
-    norm_num [evalHarmonicWitness]
+    norm_num [qG]
     ring
-  have h₀ := (aperyInterior_reduce (L:=L) (j:=0) hL V1Low_bounds
+  have h₀ := (zE (L:=L) (j:=0) hL V1Low_bounds
     (V1Low_remainder L (by omega)) (by decide) (by decide)).gamma_zero.scale 3
-  have h₁ := (aperyInterior_reduce (L:=L) (b:=2) (j:=1) (by omega) (aperyBase_bounds (-1))
+  have h₁ := (zE (L:=L) (b:=2) (j:=1) (by omega) (aperyBase_bounds (-1))
     (aperyTail_sub_base L (by omega) (-1)) (by decide) (by decide)).gamma_zero.scale (-3)
   have hc := (V1Cross_bound L).gamma_zero.scale 3
   apply (((hm.add h₀).add h₁).add hc).congr
@@ -6187,101 +6187,101 @@ private theorem gamma_V1 (L : ℕ) (hL : 3 ≤ L) :
   ring
 
 private noncomputable def V2Low (n : ℕ) : PowerSeries ℚ :=
-  aperyLeading n ^ 2 - C (2 : ℚ) * (pinnedHarmonic n [] 2 * aperyLeading n)
+  aperyLeading n ^ 2 - C (2 : ℚ) * (qA n [] 2 * aperyLeading n)
 
-private theorem V2Low_bounds : UniformPinned 0 2 V2Low := by
-  have hB := aperyLeading_bounds
-  have h₂ := UniformPinned.term [] 2
-  have hA : UniformPinned 0 2 (fun n => aperyLeading n ^ 2) := by
+private theorem V2Low_bounds : qC 0 2 V2Low := by
+  have hB := qe
+  have h₂ := qC.term [] 2
+  have hA : qC 0 2 (fun n => aperyLeading n ^ 2) := by
     exact ((hB.mul hB).mono (by decide : 0 ≤ 0+0+1) le_rfl).congr (fun n => pow_two _)
   have hC := ((h₂.mul hB).mono (by decide : 0 ≤ weight []+0+1)
       (by decide : 2 ≤ weight [] + ((2 : ℕ+) : ℕ) + 1)).scale (-2)
   apply (hA.add hC).congr
   intro n
-  change V2Low n = aperyLeading n ^ 2 + C ((-2 : ℤ) : ℚ) * (pinnedHarmonic n [] 2 * aperyLeading n)
+  change V2Low n = aperyLeading n ^ 2 + C ((-2 : ℤ) : ℚ) * (qA n [] 2 * aperyLeading n)
   simp [V2Low, sub_eq_add_neg, neg_mul]
 
 private theorem V2Low_remainder (L : ℕ) (hL : 1 ≤ L) :
-    UniformPinned 0 4 (fun n => aperyPinnedTail L 0 (-1) n ^ 2 - V2Low n) := by
+    qC 0 4 (fun n => aperyPinnedTail L 0 (-1) n ^ 2 - V2Low n) := by
   have h0 := aperyTail_sq_sub_base L hL (-1)
-  have h₂ := UniformPinned.term [] 2
+  have h₂ := qC.term [] 2
   have hR := (h₂.mul h₂).mono (by decide : 0 ≤ weight []+weight []+1)
     (by decide : 4 ≤ weight [] + ((2 : ℕ+) : ℕ) + (weight [] + ((2 : ℕ+) : ℕ)))
   apply (h0.add hR).congr
   intro n
   change _ = aperyPinnedTail L 0 (-1) n ^ 2 - aperyBase (-1) n ^ 2 +
-    pinnedHarmonic n [] 2 * pinnedHarmonic n [] 2
+    qA n [] 2 * qA n [] 2
   rw [V2Low, aperyBase_minus_eq]
   unfold aperyLeading
   simp only [map_ofNat]
   ring
 
 private theorem V2Low_explicit :
-    V2Low = fun n => C (2 : ℚ) * pinnedHarmonic n [1] 1 -
-      C (2 : ℚ) * pinnedHarmonic n [2] 1 - C (4 : ℚ) * pinnedHarmonic n [1] 2 := by
+    V2Low = fun n => C (2 : ℚ) * qA n [1] 1 -
+      C (2 : ℚ) * qA n [2] 1 - C (4 : ℚ) * qA n [1] 2 := by
   funext n
   rw [V2Low, leading_sq, aperyLeading, apery_pinned_C21]
   simp only [map_ofNat]
   ring
 
 private noncomputable def V2Cross (n : ℕ) : ℚ :=
-  2 * aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => pinnedHarmonic n [2] 1) n +
-    4 * aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => pinnedHarmonic n [1] 2) n
+  2 * aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => qA n [2] 1) n +
+    4 * aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => qA n [1] 2) n
 
-private theorem V2Cross_bound (L : ℕ) : UniformHarmonic L 4 V2Cross := by
-  have h₁ : UniformHarmonic L 4 (aperyInteriorTerm (fun n k => H n k [1]) 0
-      (fun n => pinnedHarmonic n [2] 1)) := uniformInteriorAtom L [2] [1] 1 0
-  have h₂ : UniformHarmonic L 4 (aperyInteriorTerm (fun n k => H n k [1]) 0
-      (fun n => pinnedHarmonic n [1] 2)) := uniformInteriorAtom L [1] [1] 2 0
+private theorem V2Cross_bound (L : ℕ) : qF L 4 V2Cross := by
+  have h₁ : qF L 4 (aperyInteriorTerm (fun n k => H n k [1]) 0
+      (fun n => qA n [2] 1)) := uniformInteriorAtom L [2] [1] 1 0
+  have h₂ : qF L 4 (aperyInteriorTerm (fun n k => H n k [1]) 0
+      (fun n => qA n [1] 2)) := uniformInteriorAtom L [1] [1] 2 0
   exact ((h₁.scale 2).add (h₂.scale 4)).congr (by intros; simp [V2Cross])
 
 private theorem interior_H_one_square (n : ℕ) :
-    aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => pinnedHarmonic n [1] 1) n =
+    aperyInteriorTerm (fun n k => H n k [1]) 0 (fun n => qA n [1] 1) n =
       2*h n [1,1,1] + h n [2,1] := by
-  have h1 : h n [1,1,1] = ∑ k ∈ Ico 1 n, pinWeight n k * H n k [1,1] := by
-    simpa only [h, pinWeight, PNat.one_coe, pow_one, List.cons_append, List.nil_append] using H_snoc_sum n n [1,1] 1
-  have h2 : h n [2,1] = ∑ k ∈ Ico 1 n, pinWeight n k * H n k [2] := by
-    simpa only [h, pinWeight, PNat.one_coe, pow_one, List.cons_append, List.nil_append] using H_snoc_sum n n [2] 1
+  have h1 : h n [1,1,1] = ∑ k ∈ Ico 1 n, qI n k * H n k [1,1] := by
+    simpa only [h, qI, PNat.one_coe, pow_one, List.cons_append, List.nil_append] using H_snoc_sum n n [1,1] 1
+  have h2 : h n [2,1] = ∑ k ∈ Ico 1 n, qI n k * H n k [2] := by
+    simpa only [h, qI, PNat.one_coe, pow_one, List.cons_append, List.nil_append] using H_snoc_sum n n [2] 1
   rw [aperyInteriorTerm, h1, h2, mul_sum, ← sum_add_distrib]
   apply sum_congr rfl
   intro k hk
   rw [zz00 _ _ _ (mem_Ico.mp hk).1, pow_zero, one_mul, pow_one]
   have he : H n k [1] ^ 2 = 2 * H n k [1,1] + H n k [2] := Z_one_sq _
-  linear_combination pinWeight n k * he
+  linear_combination qI n k * he
 
 private theorem V2_base_zero (n : ℕ) :
-    aperyInteriorTerm (aperyQLow 2) 0 V2Low n =
+    aperyInteriorTerm (zc 2) 0 V2Low n =
       2*h n [1,1]-4*h n [1,1,1]-4*h n [2,1]-4*h n [1,2]+V2Cross n := by
   rw [V2Low_explicit, aperyQLow_two, interiorTerm_sub_Q]
   simp only [interiorTerm_sub_F, interiorTerm_scale_F]
-  have h1 : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => pinnedHarmonic n [1] 1) n =
-      h n [1,1] := interiorTerm_empty_left n 0 [1] 1
-  have h2 : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => pinnedHarmonic n [2] 1) n =
-      h n [2,1] := interiorTerm_empty_left n 0 [2] 1
-  have h3 : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => pinnedHarmonic n [1] 2) n =
-      h n [1,2] := interiorTerm_empty_left n 0 [1] 2
+  have h1 : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => qA n [1] 1) n =
+      h n [1,1] := qs n 0 [1] 1
+  have h2 : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => qA n [2] 1) n =
+      h n [2,1] := qs n 0 [2] 1
+  have h3 : aperyInteriorTerm (fun n k => H n k []) 0 (fun n => qA n [1] 2) n =
+      h n [1,2] := qs n 0 [1] 2
   rw [h1,h2,h3,interior_H_one_square,V2Cross]
   ring
 
 private theorem V2_base_one (n : ℕ) :
-    aperyInteriorTerm (aperyQLow 1) 1 (fun n => aperyLeading n ^ 2) n = 2*h n [1,2] := by
+    aperyInteriorTerm (zc 1) 1 (fun n => aperyLeading n ^ 2) n = 2*h n [1,2] := by
   rw [aperyQLow_one]
   simp_rw [leading_sq]
   rw [interiorTerm_scale_F]
-  exact congrArg (2 * ·) (interiorTerm_empty_left n 1 [1] 1)
+  exact congrArg (2 * ·) (qs n 1 [1] 1)
 
 private theorem gamma_V2 (L : ℕ) (hL : 2 ≤ L) :
-    UniformGamma L (-24) (fun n => 3 * aperyVInterior n 2) := by
-  have hm : UniformGamma L (-24) (fun n => 6*h n [1,1]-12*h n [1,1,1]-12*h n [2,1]-18*h n [1,2]) := by
+    qL L (-24) (fun n => 3 * aperyVInterior n 2) := by
+  have hm : qL L (-24) (fun n => 6*h n [1,1]-12*h n [1,1,1]-12*h n [2,1]-18*h n [1,2]) := by
     refine ⟨[(6,[1,1]),(-12,[1,1,1]),(-12,[2,1]),(-18,[1,2])], by simp, by decide, ?_⟩
     intro n _ _
-    norm_num [evalHarmonicWitness]
+    norm_num [qG]
     ring
-  have hlead : UniformPinned 1 2 (fun n => aperyLeading n ^ 2) := by
-    simpa only [pow_two] using aperyLeading_bounds.mul aperyLeading_bounds
-  have h₀ := (aperyInterior_reduce (L:=L) (j:=0) hL V2Low_bounds
+  have hlead : qC 1 2 (fun n => aperyLeading n ^ 2) := by
+    simpa only [pow_two] using qe.mul qe
+  have h₀ := (zE (L:=L) (j:=0) hL V2Low_bounds
     (V2Low_remainder L (by omega)) (by decide) (by decide)).gamma_zero.scale 3
-  have h₁ := (aperyInterior_reduce (L:=L) (j:=1) (b:=1) (by omega) hlead
+  have h₁ := (zE (L:=L) (j:=1) (b:=1) (by omega) hlead
     (aperyTail_sq_sub_leading L (by omega) (-1)) (by decide) (by decide)).gamma_zero.scale (-3)
   have hc := (V2Cross_bound L).gamma_zero.scale 3
   apply (((hm.add h₀).add h₁).add hc).congr
@@ -6291,7 +6291,7 @@ private theorem gamma_V2 (L : ℕ) (hL : 2 ≤ L) :
   ring
 
 private theorem gamma_u_sub_seven (L : ℕ) (hL : 2 ≤ L) :
-    UniformGamma L (-33) (fun n => OMA.S_oeis_a364118.u n - 7) := by
+    qL L (-33) (fun n => OMA.S_oeis_a364118.u n - 7) := by
   have h1 := gamma_U1 L hL
   have h2 := gamma_U2_interior L (by omega)
   have h3 := gamma_U2_endpoint L hL
@@ -6303,7 +6303,7 @@ private theorem gamma_u_sub_seven (L : ℕ) (hL : 2 ≤ L) :
   ring
 
 private theorem gamma_u_pred_sub_one (L : ℕ) (hL : 3 ≤ L) :
-    UniformGamma L (-9) (fun n => OMA.S_oeis_a364118.u (n - 1) - 1) := by
+    qL L (-9) (fun n => OMA.S_oeis_a364118.u (n - 1) - 1) := by
   have h1 := gamma_V1 L hL
   have h2 := gamma_V2 L (by omega)
   have h3 := gamma_V3 L (by omega)
@@ -6313,11 +6313,11 @@ private theorem gamma_u_pred_sub_one (L : ℕ) (hL : 3 ≤ L) :
   ring
 
 theorem registered_a_sub_ten_zero_gamma_witness (L : ℕ) :
-    ∃ T : SignedWitness, (∀ t ∈ T, t.2 ≠ []) ∧ witnessGamma T = 0 ∧
-      ∀ n ≤ L, Odd n → OMA.S_oeis_a364118.a n - 10 = evalHarmonicWitness n T := by
+    ∃ T : qk, (∀ t ∈ T, t.2 ≠ []) ∧ qn T = 0 ∧
+      ∀ n ≤ L, Odd n → OMA.S_oeis_a364118.a n - 10 = qG n T := by
   have hU := (gamma_u_sub_seven (L + 3) (by omega)).scale 3
   have hV := (gamma_u_pred_sub_one (L + 3) (by omega)).scale (-11)
-  have hA : UniformGamma (L + 3) 0 (fun n => OMA.S_oeis_a364118.a n - 10) := by
+  have hA : qL (L + 3) 0 (fun n => OMA.S_oeis_a364118.a n - 10) := by
     apply (hU.add hV).congr
     intro n _ _
     unfold OMA.S_oeis_a364118.a
@@ -6337,7 +6337,7 @@ variable {p : ℕ} [Fact p.Prime]
 private theorem prime_pow_odd (hp : 7 ≤ p) (r : ℕ) : Odd (p ^ r) :=
   ((Fact.out : p.Prime).odd_of_ne_two (by omega)).pow
 
-theorem registered_u_prime_pow_residues (hp : 7 ≤ p) (r : ℕ) :
+theorem zV (hp : 7 ≤ p) (r : ℕ) :
     Div p 3 (OMA.S_oeis_a364118.u (p ^ r) - 7) ∧
       Div p 3 (OMA.S_oeis_a364118.u (p ^ r - 1) - 1) := by
   let N := p ^ r
@@ -6364,8 +6364,8 @@ theorem registered_u_prime_pow_increments (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) 
   obtain ⟨S, _, hF⟩ := registered_u_pred_sub_one_witness N
   have h₁ := harmonic_witness_increment_div hp hr T
   have h₂ := harmonic_witness_increment_div hp hr S
-  change Div p _ (evalHarmonicWitness N T - evalHarmonicWitness M T) at h₁
-  change Div p _ (evalHarmonicWitness N S - evalHarmonicWitness M S) at h₂
+  change Div p _ (qG N T - qG M T) at h₁
+  change Div p _ (qG N S - qG M S) at h₂
   rw [← hE N le_rfl (prime_pow_odd hp r), ← hE M hM (prime_pow_odd hp (r - 1)),
     sub_sub_sub_cancel_right] at h₁
   rw [← hF N le_rfl (prime_pow_odd hp r), ← hF M hM (prime_pow_odd hp (r - 1)),
@@ -6379,7 +6379,7 @@ theorem registered_a_prime_pow_div (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) :
   let M := p ^ (r - 1)
   obtain ⟨T, _, hΓ, hE⟩ := registered_a_sub_ten_zero_gamma_witness N
   have h := harmonic_witness_increment_of_Gamma_zero hp hr hΓ
-  change Div p _ (evalHarmonicWitness N T - evalHarmonicWitness M T) at h
+  change Div p _ (qG N T - qG M T) at h
   rw [← hE N le_rfl (prime_pow_odd hp r), ← hE M (prime_pow_prev_le (p := p) r)
     (prime_pow_odd hp (r - 1)), sub_sub_sub_cancel_right] at h
   exact h
@@ -6388,16 +6388,16 @@ theorem registered_a_prime_pow_witness (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) :
     ∃ z : ℤ, OMA.S_oeis_a364118.a (p ^ r) - OMA.S_oeis_a364118.a (p ^ (r - 1)) =
       (p : ℚ) ^ transferPrecision r * z := by
   let A (n : ℕ) : ℤ := 3 * (uNat n : ℤ) - 11 * (uNat (n - 1) : ℤ)
-  rw [registered_a_eq_intCast, registered_a_eq_intCast, ← Int.cast_sub]
+  rw [zi, zi, ← Int.cast_sub]
   apply Div.int_witness (A (p ^ r) - A (p ^ (r - 1)))
-  rw [Int.cast_sub, ← registered_a_eq_intCast, ← registered_a_eq_intCast]
+  rw [Int.cast_sub, ← zi, ← zi]
   exact registered_a_prime_pow_div hp hr
 
 theorem shifted_uNat_prime_pow_unit (hp : 7 ≤ p) (r : ℕ) :
     ¬ p ∣ uNat (p ^ r - 1) := by
   intro hd
-  have hr := ((registered_u_prime_pow_residues hp r).2).mono (by decide : 1 ≤ 3)
-  rw [registered_u_eq_natCast] at hr
+  have hr := ((zV hp r).2).mono (by decide : 1 ≤ 3)
+  rw [qq] at hr
   have hnat := div_one_natCast_of_dvd hd
   have h : Div p 1 (1 : ℚ) := by
     simpa only [sub_sub_cancel] using hnat.sub hr
@@ -6454,8 +6454,8 @@ private theorem registered_b_cleared_div (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) :
   have ht : Div p (3 * r) t := (registered_u_prime_pow_increments hp hr).2
   have hu : Div p 0 U := registered_u_div_zero M
   have hv : Div p 0 V := registered_u_div_zero (M - 1)
-  have hUr : Div p 3 (U - 7) := (registered_u_prime_pow_residues hp (r - 1)).1
-  have hVr : Div p 3 (V - 1) := (registered_u_prime_pow_residues hp (r - 1)).2
+  have hUr : Div p 3 (U - 7) := (zV hp (r - 1)).1
+  have hVr : Div p 3 (V - 1) := (zV hp (r - 1)).2
   have ha : Div p q (3 * d - 11 * t) := by
     have h := registered_a_prime_pow_div hp hr
     unfold OMA.S_oeis_a364118.a at h
@@ -6516,21 +6516,21 @@ theorem registered_b_prime_pow_div (hp : 7 ≤ p) {r : ℕ} (hr : 0 < r) :
   have hb : ¬ p ∣ b := shifted_uNat_prime_pow_unit hp r
   have hv0 : V ≠ 0 := by
     change OMA.S_oeis_a364118.u (M - 1) ≠ 0
-    rw [registered_u_eq_natCast]
+    rw [qq]
     exact_mod_cast (show v ≠ 0 from fun h => hv (h ▸ dvd_zero _))
   have hb0 : B ≠ 0 := by
     change OMA.S_oeis_a364118.u (N - 1) ≠ 0
-    rw [registered_u_eq_natCast]
+    rw [qq]
     exact_mod_cast (show b ≠ 0 from fun h => hb (h ▸ dvd_zero _))
   have hden : ¬ p ∣ b ^ 11 * v ^ 11 :=
     (Fact.out : p.Prime).not_dvd_mul (fun h => hb ((Fact.out : p.Prime).dvd_of_dvd_pow h))
       (fun h => hv ((Fact.out : p.Prime).dvd_of_dvd_pow h))
   have hnum : Div p (transferPrecision r) (A ^ 21 * V ^ 11 - U ^ 21 * B ^ 11) :=
     registered_b_cleared_div hp hr
-  have hquot := div_div_nat_unit hden hnum
+  have hquot := zN hden hnum
   have hcast : ((b ^ 11 * v ^ 11 : ℕ) : ℚ) = B ^ 11 * V ^ 11 := by
     simp only [Nat.cast_mul, Nat.cast_pow]
-    rw [show B = (b : ℚ) from registered_u_eq_natCast _, show V = (v : ℚ) from registered_u_eq_natCast _]
+    rw [show B = (b : ℚ) from qq _, show V = (v : ℚ) from qq _]
   rw [hcast] at hquot
   change Div p (transferPrecision r) (A ^ 21 / B ^ 11 - U ^ 21 / V ^ 11)
   convert hquot using 1
