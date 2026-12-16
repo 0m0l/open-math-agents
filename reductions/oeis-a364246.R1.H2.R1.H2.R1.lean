@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a364246_R1_H2_R1
 
 -- Reduction target: https://lefttosolve.com/p/oeis-a364246.R1.H2.R1.H2
+-- The two bounds on the multiplier depend on whether the kernel has a prime factor above p.
 
 /-! A backward gap argument for A364246.
 Before the first term covering all primes below p, control only the size
