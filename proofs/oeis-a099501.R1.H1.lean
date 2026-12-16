@@ -6,33 +6,33 @@ import Mathlib
 theorem OMA.solution : OMA.R_oeis_a099501_R1.H1 := by
   intro n hn h1
   interval_cases n
-  · exact ⟨{2}, by decide, by decide, by decide, 1, by decide⟩
-  · exact ⟨{8}, by decide, by decide, by decide, 2, by decide⟩
-  · exact ⟨{10, 12, 15}, by decide, by decide, by decide, 30, by decide⟩
-  · exact ⟨{18}, by decide, by decide, by decide, 3, by decide⟩
-  · exact ⟨{32}, by decide, by decide, by decide, 4, by decide⟩
-  · exact ⟨{40, 45}, by decide, by decide, by decide, 30, by decide⟩
-  · exact ⟨{50}, by decide, by decide, by decide, 5, by decide⟩
-  · exact ⟨{72}, by decide, by decide, by decide, 6, by decide⟩
-  · exact ⟨{98}, by decide, by decide, by decide, 7, by decide⟩
-  · exact ⟨{104, 117}, by decide, by decide, by decide, 78, by decide⟩
-  · exact ⟨{128}, by decide, by decide, by decide, 8, by decide⟩
-  · exact ⟨{162}, by decide, by decide, by decide, 9, by decide⟩
-  · exact ⟨{171, 180, 190}, by decide, by decide, by decide, 1710, by decide⟩
-  · exact ⟨{200}, by decide, by decide, by decide, 10, by decide⟩
-  · exact ⟨{242}, by decide, by decide, by decide, 11, by decide⟩
-  · exact ⟨{288}, by decide, by decide, by decide, 12, by decide⟩
-  · exact ⟨{294, 300}, by decide, by decide, by decide, 210, by decide⟩
-  · exact ⟨{338}, by decide, by decide, by decide, 13, by decide⟩
-  · exact ⟨{392}, by decide, by decide, by decide, 14, by decide⟩
-  · exact ⟨{406, 420, 435}, by decide, by decide, by decide, 6090, by decide⟩
-  · exact ⟨{450}, by decide, by decide, by decide, 15, by decide⟩
-  · exact ⟨{512}, by decide, by decide, by decide, 16, by decide⟩
-  · exact ⟨{539, 550}, by decide, by decide, by decide, 385, by decide⟩
-  · exact ⟨{578}, by decide, by decide, by decide, 17, by decide⟩
-  · exact ⟨{648}, by decide, by decide, by decide, 18, by decide⟩
-  · exact ⟨{722}, by decide, by decide, by decide, 19, by decide⟩
-  · exact ⟨{735, 750}, by decide, by decide, by decide, 525, by decide⟩
-  · exact ⟨{800}, by decide, by decide, by decide, 20, by decide⟩
-  · exact ⟨{882}, by decide, by decide, by decide, 21, by decide⟩
-  · exact ⟨{931, 950}, by decide, by decide, by decide, 665, by decide⟩
+  · exact ⟨{2}, by simp, by simp, by simp, 1, by simp⟩
+  · exact ⟨{8}, by simp, by simp, by simp, 2, by simp⟩
+  · exact ⟨{10, 12, 15}, by simp, by decide, by simp, 30, by simp⟩
+  · exact ⟨{18}, by simp, by simp, by simp, 3, by simp⟩
+  · exact ⟨{32}, by simp, by simp, by simp, 4, by simp⟩
+  · exact ⟨{40, 45}, by simp, by decide, by simp, 30, by simp⟩
+  · exact ⟨{50}, by simp, by simp, by simp, 5, by simp⟩
+  · exact ⟨{72}, by simp, by simp, by simp, 6, by simp⟩
+  · exact ⟨{98}, by simp, by simp, by simp, 7, by simp⟩
+  · exact ⟨{104, 117}, by simp, by decide, by simp, 78, by simp⟩
+  · exact ⟨{128}, by simp, by simp, by simp, 8, by simp⟩
+  · exact ⟨{162}, by simp, by simp, by simp, 9, by simp⟩
+  · exact ⟨{171, 180, 190}, by simp, by decide, by simp, 1710, by simp⟩
+  · exact ⟨{200}, by simp, by simp, by simp, 10, by simp⟩
+  · exact ⟨{242}, by simp, by simp, by simp, 11, by simp⟩
+  · exact ⟨{288}, by simp, by simp, by simp, 12, by simp⟩
+  · exact ⟨{294, 300}, by simp, by decide, by simp, 210, by simp⟩
+  · exact ⟨{338}, by simp, by simp, by simp, 13, by simp⟩
+  · exact ⟨{392}, by simp, by simp, by simp, 14, by simp⟩
+  · exact ⟨{406, 420, 435}, by simp, by decide, by simp, 6090, by simp⟩
+  · exact ⟨{450}, by simp, by simp, by simp, 15, by simp⟩
+  · exact ⟨{512}, by simp, by simp, by simp, 16, by simp⟩
+  · exact ⟨{539, 550}, by simp, by decide, by simp, 385, by simp⟩
+  · exact ⟨{578}, by simp, by simp, by simp, 17, by simp⟩
+  · exact ⟨{648}, by simp, by simp, by simp, 18, by simp⟩
+  · exact ⟨{722}, by simp, by simp, by simp, 19, by simp⟩
+  · exact ⟨{735, 750}, by simp, by decide, by simp, 525, by simp⟩
+  · exact ⟨{800}, by simp, by simp, by simp, 20, by simp⟩
+  · exact ⟨{882}, by simp, by simp, by simp, 21, by simp⟩
+  · exact ⟨{931, 950}, by simp, by decide, by simp, 665, by simp⟩
