@@ -264,7 +264,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a359256_R1.H2 := by
   have admissible (u : ℕ) (hu : u ∈ S) : (∀ p : ℕ, p.Prime → p ∣ (x u) + m → p ∣ m) := by
     have hsum : x u + m = m * (A * u) := by
       change m * (A * u - 1) + m = m * (A * u)
-      rw [← Nat.mul_succ, Nat.sub_add_cancel (hAu u hu)]
+      rw [← Nat.mul_succ, Nat.succ_eq_add_one, Nat.sub_add_cancel (hAu u hu)]
     intro p hp hpd
     rw [hsum] at hpd
     rcases hp.dvd_mul.mp hpd with hpm | hprod
