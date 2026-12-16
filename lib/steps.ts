@@ -92,6 +92,35 @@ export function touchesStep(rows: readonly (StepRow | Step)[], id: string): bool
   return false;
 }
 
+// A single request for a cold list should pay only for one scan. When many
+// different problems use that same snapshot, amortize the scan with an index.
+// Expansion of a row in place (allSteps) keeps its effective id and parent.
+type StepSnapshot = readonly (StepRow | Step)[];
+const parents = new WeakMap<StepSnapshot, { scans: number; ids?: Set<string> }>();
+export function snapshotTouchesStep(rows: StepSnapshot, id: string): boolean {
+  if (rows.length < 1024) return touchesStep(rows, id);
+  let entry = parents.get(rows);
+  if (!entry) {
+    entry = { scans: 0 };
+    parents.set(rows, entry);
+  }
+  if (entry.ids) return entry.ids.has(id);
+  if (++entry.scans <= 12) return touchesStep(rows, id);
+  const ids = new Set<string>();
+  for (const row of rows) {
+    if (Array.isArray(row) && !row[6]) {
+      ids.add(row[0]);
+      ids.add(STEP_RE.exec(row[0])?.[1] ?? "");
+    } else {
+      const step = Array.isArray(row) ? expandStepRow(row) : row;
+      ids.add(step.id);
+      ids.add(step.parent);
+    }
+  }
+  entry.ids = ids;
+  return ids.has(id);
+}
+
 // Only for immutable stats / solved snapshots, never a caller's mutable work list.
 type Verdict = { problem_id: string; polarity: string };
 const refutations = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
@@ -130,4 +159,22 @@ export function stepTitles(rows: readonly (StepRow | StepFacts)[]) {
     index.set(id, { parent, k });
   }
   return index;
+}
+
+
+// Only used when a problem has steps. The latest polarity for a duplicate id
+// wins here, while refutations above include every disproof.
+const disproved = new WeakMap<readonly Verdict[], ReadonlySet<string>>();
+export function snapshotDisproved(rows: readonly Verdict[], id: string) {
+  let ids = disproved.get(rows);
+  if (!ids) {
+    const set = new Set<string>();
+    for (const s of rows) {
+      if (s.polarity === "disproof") set.add(s.problem_id);
+      else set.delete(s.problem_id);
+    }
+    disproved.set(rows, set);
+    ids = set;
+  }
+  return ids.has(id);
 }
