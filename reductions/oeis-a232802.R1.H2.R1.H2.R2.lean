@@ -341,10 +341,229 @@ private instance (i p : ℕ) : Decidable (checkedEntry i p) := by
   unfold checkedEntry
   infer_instance
 
+private def residueBlock (b : Fin 40) : Prop :=
+  ∀ i : Fin 64, 64 * b.val + i.val < 2524 →
+    checkedEntry (64 * b.val + i.val) modulusTable[64 * b.val + i.val]!
+
+private instance (b : Fin 40) : Decidable (residueBlock b) := by
+  unfold residueBlock
+  infer_instance
+
+-- Separate declarations keep each kernel computation local to one block.
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 9000000 in
+private theorem certificate_0 : residueBlock 0 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_1 : residueBlock 1 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_2 : residueBlock 2 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_3 : residueBlock 3 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_4 : residueBlock 4 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_5 : residueBlock 5 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_6 : residueBlock 6 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_7 : residueBlock 7 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_8 : residueBlock 8 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_9 : residueBlock 9 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_10 : residueBlock 10 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_11 : residueBlock 11 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_12 : residueBlock 12 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_13 : residueBlock 13 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_14 : residueBlock 14 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_15 : residueBlock 15 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_16 : residueBlock 16 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_17 : residueBlock 17 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_18 : residueBlock 18 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_19 : residueBlock 19 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_20 : residueBlock 20 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_21 : residueBlock 21 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_22 : residueBlock 22 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_23 : residueBlock 23 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_24 : residueBlock 24 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_25 : residueBlock 25 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_26 : residueBlock 26 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_27 : residueBlock 27 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_28 : residueBlock 28 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_29 : residueBlock 29 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_30 : residueBlock 30 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_31 : residueBlock 31 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_32 : residueBlock 32 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_33 : residueBlock 33 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_34 : residueBlock 34 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_35 : residueBlock 35 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_36 : residueBlock 36 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_37 : residueBlock 37 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_38 : residueBlock 38 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem certificate_39 : residueBlock 39 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 9000000 in
+private theorem checked_residues (c : Fin 40) : residueBlock c := by
+  fin_cases c
+  · exact certificate_0
+  · exact certificate_1
+  · exact certificate_2
+  · exact certificate_3
+  · exact certificate_4
+  · exact certificate_5
+  · exact certificate_6
+  · exact certificate_7
+  · exact certificate_8
+  · exact certificate_9
+  · exact certificate_10
+  · exact certificate_11
+  · exact certificate_12
+  · exact certificate_13
+  · exact certificate_14
+  · exact certificate_15
+  · exact certificate_16
+  · exact certificate_17
+  · exact certificate_18
+  · exact certificate_19
+  · exact certificate_20
+  · exact certificate_21
+  · exact certificate_22
+  · exact certificate_23
+  · exact certificate_24
+  · exact certificate_25
+  · exact certificate_26
+  · exact certificate_27
+  · exact certificate_28
+  · exact certificate_29
+  · exact certificate_30
+  · exact certificate_31
+  · exact certificate_32
+  · exact certificate_33
+  · exact certificate_34
+  · exact certificate_35
+  · exact certificate_36
+  · exact certificate_37
+  · exact certificate_38
+  · exact certificate_39
+
 private theorem modular_certificates :
-    ∀ i : Fin 2524, checkedEntry i.val modulusTable[i.val]! := by decide +kernel
+    ∀ i : Fin 2524, checkedEntry i.val modulusTable[i.val]! := by
+  intro i
+  let b : Fin 40 := ⟨i.val / 64, by omega⟩
+  let j : Fin 64 := ⟨i.val % 64, Nat.mod_lt _ (by decide)⟩
+  have he : 64 * b.val + j.val = i.val := by dsimp [b, j]; omega
+  have h := checked_residues b j
+  rw [he] at h
+  exact h i.isLt
 
 private theorem no_square_between {n y : ℕ} (hlo : 257 ≤ n) (hhi : n < 2781) :
     n.factorial+1 ≠ y^2 := by
