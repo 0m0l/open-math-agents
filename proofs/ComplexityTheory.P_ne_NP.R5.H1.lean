@@ -5463,3 +5463,4 @@ export R5H1 (zF r5_h1_nat_sqrt r5_h1_ceil_real_of_threshold_poly)
 
 theorem OMA.solution : OMA.R_ComplexityTheory_P_ne_NP_R5.H1 :=
   R5H1.r5_h1_nat_sqrt
+
