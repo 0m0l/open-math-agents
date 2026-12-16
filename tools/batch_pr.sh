@@ -961,14 +961,14 @@ if [[ -n $MERGED ]]; then
   fi
 fi
 
-# Out of memory at every turn: every fault is the memory cap and no file was accepted, so the batch cannot be
-# checked as it is and another run at this head only spends the runner (#174441: one proof, reported out of
-# memory 90 times in twelve days). The reports are the record: the third such report at one head closes the
-# batch, after that report is posted (oom_close above). A file checked again alone (CHECK_MEM_ALONE), one
-# accepted, or a fault that is not the cap clears it; so does a file killed for memory elsewhere, which is
-# checked again.
+# Out of memory at every turn: a batch whose faults are all the memory cap, its files checked again alone
+# (CHECK_NEW_ALONE), fails the same way in every run (Dec 1-13: #174441, one proof, 90 reports of "out of memory
+# (over 13g)"). The job keeps its reports in the pull request, so the third such report at one head closes it,
+# after that report is posted (oom_close above). A fault that is not the cap, a file accepted, or one checked
+# again alone clears it. A file only `fault` because its run was killed for memory elsewhere is not this: that
+# batch is checked again.
 OOM_ONLY=0; OOM_STOP=0; OOM_MARK=""
-if (( N > 0 && ! accepted_any && ! CHECK_MEM_ALONE && ! HEAD_MOVED && ! PUSH_FAILED && ! NOTHING_LEFT && ! TOO_SLOW )); then
+if (( N > 0 && ! accepted_any && ! CHECK_NEW_ALONE && ! HEAD_MOVED && ! PUSH_FAILED && ! NOTHING_LEFT && ! TOO_SLOW )); then
   OOM_ONLY=1
   for (( i = 0; i < N; i++ )); do
     case ${VERDICT[$i]} in
