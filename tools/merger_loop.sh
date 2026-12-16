@@ -701,10 +701,23 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
       target=$current
       echo "$(date -u +%H:%M:%S) refresh: unchanged main confirmed by GitHub" >> "$ROOT/merger_out.txt"
     else
-      timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 origin refs/heads/main || frc=$?
+      timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 --negotiation-tip=HEAD origin refs/heads/main || frc=$?
     fi
     if (( frc == 0 )); then
       git -C "$ROOT/base" reset -q --hard "$target" || { frc=2; rm -f "$ROOT/base_refreshed_at"; }   # half-reset tree: no lint use
+      # 16 Dec: slots keep the main they were copied with. The gc below dropped it from base, so a review's local lint
+      # copy (verdict_one.sh local_lint_main, file://base) had no common commit and sent all of main (16 s, ~1 GB)
+      # past its 6 s bound (lintmiss_localfail, 61 of 138 reviews 08:44-09:08Z). Keep each main read in the last
+      # MERGER_RECENT_MAIN_KEEP (2700) seconds as a ref <epoch>-<sha12> (also when main did not move) so the copy stays a 0.3 s delta.
+      # One ref per distinct main, written in one transaction: the new stamp, and older refs to the same commit dropped.
+      if (( frc == 0 )) && kept=$(git -C "$ROOT/base" rev-parse --verify HEAD 2>/dev/null); then
+        kept_at=$(date -u +%s)
+        { printf 'update refs/oma/recent-main/%s-%s %s\n' "$kept_at" "${kept:0:12}" "$kept"
+          git -C "$ROOT/base" for-each-ref --points-at "$kept" --format='delete %(refname)' refs/oma/recent-main/ 2>/dev/null |
+            { grep -vx "delete refs/oma/recent-main/$kept_at-${kept:0:12}" || :; }   # none to drop: not a failure (pipefail)
+        } | git -C "$ROOT/base" update-ref --stdin 2>/dev/null ||
+          echo "$(date -u +%H:%M:%S) refresh: could not keep main ${kept:0:12} as a recent-main ref (retried next refresh)" >> "$ROOT/merger_out.txt"
+      fi
     else
       echo "$(date -u +%H:%M:%S) refresh: fetch of main failed (exit $frc), base kept at $(git -C "$ROOT/base" rev-parse --short HEAD 2>/dev/null)" >> "$ROOT/merger_out.txt"
     fi
@@ -721,6 +734,12 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
     # and every slot rsyncs this .git, so prune it every 20 minutes (under base.lock: no slot copy runs meanwhile;
     # packs hard-linked into slots by seed_review_packs keep their own link).
     if [ $(( $(date -u +%s) - $(cat "$ROOT/base_gc_at" 2>/dev/null || echo 0) )) -ge 1200 ]; then
+      cutoff=$(( $(date -u +%s) - ${MERGER_RECENT_MAIN_KEEP:-2700} ))
+      # the 3 newest always stay: after a refresh outage longer than the window, slots still hold the last mains
+      git -C "$ROOT/base" for-each-ref --sort=-refname --format='%(refname)' refs/oma/recent-main/ 2>/dev/null |
+        tail -n +4 | while read -r ref; do
+          stamp=${ref##*/}; (( ${stamp%%-*} >= cutoff )) 2>/dev/null || git -C "$ROOT/base" update-ref -d "$ref" 2>/dev/null || :
+        done
       git -C "$ROOT/base" reflog expire --expire=now --all 2>/dev/null
       timeout 120 git -C "$ROOT/base" gc -q --prune=now 2>/dev/null || true
       date -u +%s > "$ROOT/base_gc_at"
@@ -1069,6 +1088,17 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   PR=$(head -c 12 "$W/artifact/pr.txt" 2>/dev/null | tr -cd '0-9'); [ -n "$PR" ] || return 0
   [ -e "$ROOT/done/pr.$PR.$SHA" ] && return 0   # this head already has its verdict (from check-proof or the batch checker)
+  # Held by the land audit's stop (tools/verdict_one.sh land_audit_hold: done/landhold.<pr>.<head>, below): while the stop
+  # is still on main as this merger reads it, kept again (row and file turn) without a worker or a read; the batch
+  # checker's new verdict for this head (the census lists it at once) is a new row, whose receipt retires this one above.
+  # Only the checking server's accept is held so: that new row, the stock check's accept or rejection of the same head,
+  # goes to its worker as any verdict does, stop or no stop (it is what settles the hold).
+  if [[ -e "$ROOT/done/landhold.$PR.$SHA" && -e "$ROOT/base/.github/land-audit-stop" && $MODE == batch ]] &&
+     jq -e '.verdict == "accepted" and .checker == "remote"' "$W/artifact/verdict.json" > /dev/null 2>&1; then
+    ORDER_RETRY=1
+    echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held: land audit stop still on main, no verdict yet" >> "$ROOT/vlog.txt"
+    return 0
+  fi
   # On hold (tools/merger_hold.txt on main, one pull request number per line, # comments): no verdict and no merge yet,
   # nothing posted. The run is not marked done, so the scans find it again and it gets its verdict, in its place in the
   # filing order, once its number leaves the file. For a person's review of an unexpected claim (28 Nov: three PRs that
@@ -1158,6 +1188,14 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
     return 0
   fi
+  if [[ -e "$W/land-hold.flag" ]]; then
+    # (tools/verdict_one.sh land_audit_hold: the checking server's accept while the land audit's stop is on main; its row
+    # and its file turn stay; the mark lets the census list the head for the batch checker's stock check at once)
+    ORDER_RETRY=1
+    touch "$ROOT/done/landhold.$PR.$SHA" 2>/dev/null || :
+    git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
+    return 0
+  fi
   [ -e "$W/stale.flag" ] && return 0
   [[ -e "$W/merged-earlier.flag" ]] || { grep -qE 'REJECTED|already on main' "$W/log.txt" && echo "$PR" >> "$ROOT/rejected.txt"; }
   # A rejection: verdict_one.sh writes its reason to reason.txt (the grep above only sees what it prints; the verdict
@@ -1194,6 +1232,7 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   elif [[ ! -e "$W/remerge.flag" && ! -e "$W/rerun.flag" ]]; then
     touch "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
     if [[ -e "$ROOT/done/fault.$PR.$SHA" ]]; then rm -f "$ROOT/done/fault.$PR.$SHA"; fi
+    rm -f "$ROOT/done/landhold.$PR.$SHA"
     echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
   fi
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
