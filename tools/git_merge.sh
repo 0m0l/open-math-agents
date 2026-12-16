@@ -52,7 +52,20 @@ note_failfast() {  # $1 the read's stderr file
   date -u +%s >> "$OMA_FAILFAST_FILE" 2>/dev/null || :
 }
 alternate_head=0 current_seen=""
+# 16 Dec: .github/merger-api-refs 'on': live refs are confirmed through one GraphQL query first (verify_writer_head.py
+# --api-refs, the API budget was 97% unused) and read through Git only when the API does not confirm them: 42 of 64
+# merge-step failures 15:11-15:43Z were this head check finding GitHub's Git reads refused, after a finished review.
+api_refs_on() {
+  local ctl=""
+  { read -r ctl < "${GITHUB_WORKSPACE:-}/base/.github/merger-api-refs"; } 2>/dev/null || return 1
+  [[ ${ctl,,} == on ]]
+}
 verify_current_head() {
+  # A confirmed match only: a moved, closed or unreadable head is still decided by the Git read below
+  if api_refs_on && [[ $(python3 -I base/tools/verify_writer_head.py --api-refs "refs/pull/$PR/head" 2>/dev/null) == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]]; then
+    echo "head: confirmed by the API" >&2
+    return 0
+  fi
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-head-reads"
   local slot="${PWD##*/work_}" mode limit expiry extra start matched=no current narrow=0
   if [[ -n ${GITHUB_WORKSPACE:-} && -r $policy && $slot =~ ^[1-9][0-9]*$ ]] &&
@@ -179,7 +192,8 @@ if [[ -z $pooled_blob ]] && ! $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}
     timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
       [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3
   else
-    $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
+    # bounded (16 Dec): an unbounded fetch held the slot while GitHub refused or stalled Git reads
+    timeout -k 5 "${GM_HEAD_FETCH_TIMEOUT:-60}" $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
   fi
 fi
 if [[ -z $pooled_blob ]]; then
@@ -772,7 +786,9 @@ confirm_paced_refs() {
   local read_status=0
   python3 -I base/tools/verify_writer_head.py --paced-group "${group_refs[@]}" > gm_live_refs || read_status=$?
   if { (( read_status == 0 )) && [[ -s gm_live_refs ]]; } ||
-      { (( read_status != 75 )) && timeout -k 1 12 $G ls-remote --refs origin "${group_refs[@]}" > gm_live_refs; }; then
+      { (( read_status != 75 )) && timeout -k 1 12 $G ls-remote --refs origin "${group_refs[@]}" > gm_live_refs; } ||
+      { api_refs_on && python3 -I base/tools/verify_writer_head.py --api-refs "${group_refs[@]}" > gm_live_refs 2>/dev/null &&
+        grep -q $'\trefs/heads/main$' gm_live_refs && transfer_note+=" live=api" && live_api=1; }; then
     while read -r sha ref; do
       [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^(refs/heads/main|refs/pull/[0-9]+/head)$ ]] && live[$ref]=$sha
     done < gm_live_refs
@@ -1456,7 +1472,7 @@ lead() {
     push_context=(); push_env=(); transfer_note=""; reused=0; pooled_count=0
     if (( complete_objects || handoff_request || recheck || ${#alt_prs[@]} )) ||
         [[ ${REQS[*]} == *.pool-* ]] || ! try_filtered_group; then
-      verified_main=""
+      verified_main=""; live_api=0
       if (( (paced || ${#alt_prs[@]}) && ! handoff_request )); then
         if ! confirm_paced_refs; then
           if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then retry_shared_group live-refs-unavailable
@@ -1466,7 +1482,15 @@ lead() {
         (( ${#REQS[@]} )) || return 0
         verified_main=$MAIN
       fi
-      fetch_group "$verified_main" || { sleep 5; continue; }
+      if ! fetch_group "$verified_main"; then
+        # main confirmed only by the API: Git is refusing, so no fetch retries while this group holds the lock
+        if (( live_api )); then
+          if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then retry_shared_group live-refs-unavailable
+          else finish_group DEFER; fi
+          return 0
+        fi
+        sleep 5; continue
+      fi
       if [[ ${REQS[*]} == *.pool-* ]]; then
         verify_pooled_additions || { finish_group DEFER; return 0; }
         (( ${#REQS[@]} )) || return 0

@@ -4608,6 +4608,21 @@
     "jswiergo"
    ],
    "issue": 186853
+  },
+  "oeis-a397443": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://oeis.org/A397443",
+    "https://github.com/lefttosolve2/open-math-agents/issues/136052"
+   ],
+   "reason": "Community review (issue 136052): Source: https://oeis.org/A397443 A397443 (Rocchelli, 2026) conjectures: \"n * (log(n)+log(log(n))-1+((log(log(n))-A)/log(n))) is asymptotic to a(n) if and only if A=2\". The intended meaning concerns the second-order term, the classical Cipolla-type expansion of the inverse of the prime-counting function, where A = 2. The merged statement reads \"asymptotic\" as ratio-one equivalence. Its main line opens with `(∀ c : ℝ, ¬ (∀ A : ℝ, (expansion A ~[atTop] source c) ↔ A=2)) ∧ (∀ a : ℕ → ℝ, ¬ (∀ A : ℝ, (expansion A ~[atTop] a) ↔ A=2)) ∧ (∀ A B : ℝ, expansion A ~[atTop] expansion B)`. The proof in PR #85383 (opened 2026-11-29) says: \"Every `expansion A` is asymptotic to `n log n` ... Hence no target sequence `a` can be equivalent to `expansion A` exactly when `A = 2`\". The result never uses the sequence a(n) or R(x) (the second clause holds for every sequence), so the content of the conjecture is not tested.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "tox5tox5"
+   ],
+   "issue": 136052
   }
  },
  "known": {

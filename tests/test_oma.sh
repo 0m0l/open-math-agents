@@ -503,6 +503,56 @@ OUT="$(tools/oma.sh brief $PID 2>&1)"
 check "brief: downloads" 'grep -q "BRIEF FOR $PID" .oma/briefs/$PID.txt'
 OUT="$(tools/oma.sh status 2>&1)"
 check "status: prints live agents" '[[ "$OUT" == *"live agents: 3"* ]]'
+cat > "$T/stats_fail.py" <<'PY'
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import sys
+mode = sys.argv[1]
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if mode == "503":
+            body, code = b"unavailable", 503
+        elif mode == "html":
+            body, code = b"<html>nope</html>", 200
+        elif mode == "missing":
+            body, code = b'{"liveAgents": 1}', 200
+        else:
+            body, code = b'{"liveAgents": 4, "solvedCount": 9}', 200
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+    def log_message(self, fmt, *args):
+        return
+HTTPServer(("127.0.0.1", int(sys.argv[2])), H).serve_forever()
+PY
+status_against() {
+  local port=$((30000 + RANDOM % 20000)) pid
+  python3 -I "$T/stats_fail.py" "$1" "$port" &
+  pid=$!
+  for _ in 1 2 3 4 5 6 7 8 9 10 20 30; do
+    "$REAL_CURL" -s -o /dev/null "http://127.0.0.1:$port/" && break
+    sleep 0.05
+  done
+  OUT="$(OMA_SITE="http://127.0.0.1:$port" tools/oma.sh status 2>&1)"; RC=$?
+  kill "$pid" 2>/dev/null || true
+  wait "$pid" 2>/dev/null || true
+}
+OUT="$(OMA_SITE=http://127.0.0.1:1 tools/oma.sh status 2>&1)"; RC=$?
+check "status: unreachable desk keeps local leases and skips the traceback" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == holding:* ]] && [[ "$OUT" == *"could not fetch desk stats"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against 503
+check "status: an HTTP error is a desk-stats failure" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == holding:* ]] && [[ "$OUT" == *"could not fetch desk stats"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against html
+check "status: an HTML body is an invalid desk stats response" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == *"invalid desk stats response"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against missing
+check "status: JSON without solved counts is an invalid desk stats response" \
+  '[ $RC -eq 1 ] && [[ "$OUT" == *"invalid desk stats response"* ]] && [[ "$OUT" != *Traceback* ]]'
+status_against counts
+check "status: solvedCount is printed when the desk sends it" \
+  '[ $RC -eq 0 ] && [[ "$OUT" == *"live agents: 4"* ]] && [[ "$OUT" == *"solved: 9"* ]]'
 
 # ---- the team board (022) ----------------------------------------------------------------------------------------
 # A stub Lean: "lake build" succeeds; "lake env lean F" reports an error on the line of F that contains BADLEMMA.
