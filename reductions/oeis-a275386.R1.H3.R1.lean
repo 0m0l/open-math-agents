@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a275386_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a275386.R1.H3
+
 -- Credit: @TheBeems
 
 /-!
