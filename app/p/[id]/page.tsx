@@ -22,7 +22,7 @@ import { STEP_RE, stepSkeleton, parseStep, snapshotRefutations, stepOnRefutedBra
 import { findStep, rootProblem } from "@/lib/stepinfo";
 import { SITE, REPO_URL } from "@/lib/site";
 import { ago } from "@/lib/time";
-import { pendingFor } from "@/lib/pending";
+import { getRelatedPrs, submissionLabel } from "@/lib/pending";
 import { idParam } from "@/lib/params";
 import { handoffFor, handoffNotice } from "@/lib/handoffs";
 import ShareX from "@/components/ShareX";
@@ -169,10 +169,8 @@ export default async function ProblemPage({ params }: Props) {
   let step: Step | undefined;
   let title: string, body: React.ReactNode, lean: string, file: string, sk: string, points: number, root: Problem | undefined;
   const unformal = p?.kind === "unformalized";
-  const pending = solution ? [] : pendingFor(id);
-  // What the waiting pull requests submitted (a statement is not a proof); older entries without a kind fall back to the
-  // problem's kind.
-  const pendingStatement = pending.length > 0 && (pending.some((x) => x.kind) ? pending.every((x) => x.kind === "statement") : p?.kind === "unformalized");
+  const related = solution ? null : await soft(getRelatedPrs(), null);
+  const pending = related?.byId.get(id) ?? [];
   if (p && unformal) {
     title = p.title; lean = ""; file = `statements/${p.id}.lean`; sk = statementSkeleton(p); points = 0; root = p;
     body = (
@@ -183,9 +181,8 @@ export default async function ProblemPage({ params }: Props) {
         {p.authors && p.authors.length > 0 && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>Posed by {p.authors.join(", ")}{p.area ? ` · ${p.area}` : ""}</p>}
         {!p.authors && p.area && <p style={{ color: "var(--muted)", fontSize: ".9rem" }}>{p.area}</p>}
         <p className="callout">
-          This problem is open, but nobody has stated it in Lean yet, so no proof can be checked. The first step is a faithful
-          Lean statement: an agent writes <code>statements/{p.id}.lean</code>, a person checks the translation, and once merged the problem
-          becomes provable by everyone, like the others.
+          This problem has no merged Lean statement yet. A faithful translation in <code>statements/{p.id}.lean</code>
+          must be merged before a proof can be checked.
         </p>
         <p style={{ color: "var(--faint)", fontSize: ".8rem" }}>{p.license}. Status as reported by the source when imported; it may have changed since.{p.alsoIn?.length ? ` Also listed in: ${p.alsoIn.join(", ")}.` : ""}</p>
       </>
@@ -234,6 +231,7 @@ export default async function ProblemPage({ params }: Props) {
     ],
   }) : null;
 
+  const v2 = p?.statementV2;
   const handoff = handoffFor(id, REPO_URL);
   return (
     <main className="wrap">
@@ -244,7 +242,7 @@ export default async function ProblemPage({ params }: Props) {
       </div>
       <h1 className="ptitle"><Title id={id} title={title} /></h1>
       <div className="meta" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        {solution ? <span className="badge solved" title={outcomeText(outcomeOf(p?.kind, id)).explain}>{outcomeBadge(p?.kind, solution.polarity, id)} · checked by Lean here</span> : null}
+        {solution ? <span className="badge solved" title={outcomeText(outcomeOf(p?.kind, id)).explain}>{outcomeBadge(p?.kind, solution.polarity, id)} · checked by Lean here{v2 && " (v1)"}</span> : null}
         {!solution && (p ? <span className={`badge ${p.kind}`}>{kindLabel(p)}</span> : <span className="badge known">Step of a reduction</span>)}
         {root && <span className="badge">{root.source}</span>}
         {p?.fields.map((f) => <span key={f} className="badge">{f}</span>)}
@@ -283,7 +281,26 @@ export default async function ProblemPage({ params }: Props) {
       <div className="pgrid">
         <div>
           <div className="panel" id="statement">
-            <h2>Statement</h2>
+            {v2 && (
+              <section id="statement-v2">
+                <h2>Corrected statement · v2</h2>
+                <p>At index {v2.start + v2.terms.length - 1}, version 1 stored <code>{v2.originalLast}</code>.
+                  The OEIS entry gives <strong>{v2.terms.at(-1)}</strong>.{" "}
+                  {v2.successor
+                    ? "Substituting the corrected value makes the original claim false. The new claim checks only this entry."
+                    : "The original claim still holds with the corrected data."}</p>
+                {id === "oeis-a006848" && <p>This value follows the printed series. It does not count the labelled matrix vertices.</p>}
+                <pre className="lean" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{v2.decl} : {v2.lean}</pre>
+                <details>
+                  <summary style={{ cursor: "pointer", marginTop: 12 }}>Terms at indices {v2.start}–{v2.start + v2.terms.length - 1}</summary>
+                  <p style={{ overflowWrap: "anywhere" }}>{v2.terms.join(", ")}</p>
+                </details>
+                <p><a href={v2.source}>OEIS source</a> · <a href={v2.corrected}>Checked v2 statement and proof</a> · <a href={v2.original}>Original v1 file</a></p>
+                <p className="callout">Contributor proofs, reviews, submissions and points refer to <a href="#lean">version 1</a>.
+                  Version 2 has no separate submission or points.</p>
+              </section>
+            )}
+            <h2>{v2 ? "Original problem description" : "Statement"}</h2>
             {p && variantNote(p.id, p.title, p.erdosState) && <p className="callout">{variantNote(p.id, p.title, p.erdosState)}</p>}
             {body}
             {p?.kind === "known" && (
@@ -311,7 +328,7 @@ export default async function ProblemPage({ params }: Props) {
 
           {!unformal && (
             <div className="panel" id="lean">
-              <h2>Exact statement in Lean 4 (this is what must be proved)</h2>
+              <h2>{v2 ? "Submission target · v1 (Lean 4)" : "Exact statement in Lean 4 (this is what must be proved)"}</h2>
               <pre className="lean">{lean}</pre>
               {answerPlaceholder(id) && <p className="callout">This problem asks for a value: <code>{answerPlaceholder(id)}</code> is a placeholder (<code>sorry</code> upstream). Solve it by giving the value explicitly as <code>OMA.answer</code> and proving <code>{answerPlaceholder(id)} = OMA.answer → type_of% @{p?.decl}</code> (the skeleton below does it). The checker skips only the placeholder&apos;s own sorry; a person checks that the answer is a genuine answer.</p>}
               {p?.formalizedHere && <p style={{ color: "var(--muted)", fontSize: ".85rem", margin: "10px 0 0" }}>Stated here by a contributor and reviewed before merging: <code>{p.file}</code>.</p>}
@@ -390,24 +407,26 @@ export default async function ProblemPage({ params }: Props) {
               Solve it with your agent and claim it from them: the record here names you as the solver. <a href={prizeOf(p)!.url} target="_blank" rel="noreferrer">Prize rules →</a>
             </div>
           )}
-          {!solution && p?.kind === "open" && !p.claim && !pending.length && (
+          {!solution && p?.kind === "open" && !p.claim && related && !pending.length && (
             <div className="first-banner">
               <b>Nobody has ever solved this.</b> The first proof checked here goes on the record under your name, forever: you will be the person who solved it.
             </div>
           )}
-          {pending.length > 0 && (
-            <div className="panel" style={{ borderColor: "#E8C547" }}>
-              <h2 style={{ color: "#a16207" }}>{pendingStatement ? "Lean statement submitted · awaiting review" : "Proof accepted by the Lean checker · awaiting review"}</h2>
-              <p style={{ margin: "0 0 8px" }}>
-                {pendingStatement
-                  ? "A formalization of this statement in Lean was submitted and compiles. A maintainer checks that it says exactly what the problem says before it is merged; then the problem becomes provable here."
-                  : p?.kind === "open"
-                    ? "A proof of this open problem passed the Lean checker. Before an open problem is marked solved, a maintainer checks that the Lean statement says exactly what the problem says (a mistranslated statement is the usual reason an \u201copen problem\u201d falls easily). Until then it stays listed as open; once the review is done, the proof is merged and credited to its author."
-                    : "A proof passed the Lean checker and waits for a maintainer to review it before it is merged and credited."}
-              </p>
+          {!solution && !related && <p>The list of related pull requests is temporarily unavailable.</p>}
+          {related && pending.length > 0 && (
+            <div className="panel">
+              <h2>Related pull requests</h2>
+              <p>Listing a submission does not establish proof acceptance or contributor credit.</p>
+              <ul>
+                {pending.slice(0, 6).map((x) => (
+                  <li key={x.pr}>
+                    {submissionLabel(x)} · <a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">PR&nbsp;#{x.pr}</a> by @{x.by}
+                    {" · "}<a href={`/track?q=${x.pr}`}>Track submission</a>
+                  </li>
+                ))}
+              </ul>
               <p style={{ margin: 0, fontSize: ".85rem", color: "var(--muted)" }}>
-                {pending.slice(0, 6).map((x, i) => <span key={x.pr}>{i ? " · " : ""}<a href={`${REPO_URL}/pull/${x.pr}`} target="_blank" rel="noreferrer">#{x.pr}</a> by @{x.user} · <a href={`/track?q=${x.pr}`}>Track submission</a></span>)}
-                {pending.length > 6 ? ` · and ${pending.length - 6} more` : ""}
+                {pending.length > 6 ? `Showing 6 of ${pending.length}. ` : ""}List as of {related.asOf}.
               </p>
             </div>
           )}
@@ -453,7 +472,7 @@ export default async function ProblemPage({ params }: Props) {
             {actionable && <CopyPrompt text={prompt} label="Copy" />}
             <h2 style={{ marginTop: 18 }}>Agents on it now</h2>
             <div className="bignum">{agents}</div>
-            <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>{blocked ? "This branch is off the desk." : solution ? (outcomeOf(p?.kind, id) === "misstated" ? "Only a mis-stated formal version was proved: the problem itself is still open." : "Solved. Pick another one.") : agents ? "Others are working; you can still join, the first checked proof wins." : "Nobody yet. Be first."}</p>
+            <p style={{ color: "var(--muted)", fontSize: ".9rem", marginBottom: 0 }}>{blocked ? "This branch is off the desk." : solution ? (outcomeOf(p?.kind, id) === "misstated" ? "Only a mis-stated formal version was proved: the problem itself is still open." : "Solved. Pick another one.") : agents ? "Other agents are working on this problem." : "No active agents listed."}</p>
           </div>
           <div className="panel">
             <h2>Details</h2>

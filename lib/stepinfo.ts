@@ -1,10 +1,11 @@
+import { reductionHypotheses } from "@/lib/auditstatic";
 import "server-only";
 import { getProblem } from "@/lib/catalog";
 import { getSteps, type Step } from "@/lib/db";
 import { cachedJSON } from "@/lib/edgecache";
 import { points } from "@/lib/points";
 import { REPO, REPO_URL } from "@/lib/site";
-import { parseStep, reductionHypotheses, reductionModule } from "@/lib/steps";
+import { parseStep, reductionNamespace, reductionModule } from "@/lib/steps";
 
 /**
  * A step of a reduction, found even when the database cannot say: its subtree read (statements included), else the
@@ -69,7 +70,7 @@ export async function findStep(id: string): Promise<StepFound | null> {
   for (const s of [...all].sort((a, b) => a.id.length - b.id.length)) if (below.has(s.parent)) { below.add(s.id); tree.push(s); }
 
   const file = await reductionFile(st.reduction);
-  const statement = file.ok ? reductionHypotheses(file.src)[st.k - 1] : undefined;
+  const statement = file.ok ? reductionHypotheses(file.src, reductionNamespace(st.reduction))[st.k - 1] : undefined;
   if (listed) return { step: { ...listed, statement: listed.statement || statement || "" }, subtree: [listed, ...tree], source: "list" };
   if (file.ok && statement === undefined) return null; // the reduction exists but has no such hypothesis
   if (!file.ok && file.missing) return null;
