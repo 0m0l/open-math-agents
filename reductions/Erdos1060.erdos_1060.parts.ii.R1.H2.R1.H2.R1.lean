@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos1060_erdos_1060_parts_ii_R1_H2_R1
 import Mathlib
 
+-- Reduction target: https://lefttosolve.com/p/Erdos1060.erdos_1060.parts.ii.R1.H2.R1.H2
+
 -- Credit: @TheBeems
 /-!
 # Prime-square rigidity in unitary fibers
