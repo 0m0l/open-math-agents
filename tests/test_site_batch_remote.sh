@@ -370,6 +370,27 @@ run || fail "check mode: $(tail -5 "$fx/err")"
 (( $(site_commits) == 1 )) || fail "check mode: $(site_commits) commits"
 
 fi
+# The server might still use a previous proof limit. Check those files under the runner's rules.
+if want size; then
+for mode in check land; do
+  setup
+  printf '%s\n' "71 proofs/s2.lean alice oldsize" "72 proofs/s3.lean bob oldtrusted sorry" "73 proofs/s4.lean carol rejectme" \
+    "74 statements/n8.lean dave oldsize" | claim
+  SITE_REMOTE_ACCEPT=$mode run || fail "size $mode: $(tail -5 "$fx/err")"
+  [[ $(reported 71) == landed* && $(reported 72) == "rejected uses sorry"* && $(reported 73) == "rejected Lean error"* &&
+     $(reported 74) == "rejected lint: file larger than 512 KiB" && $(local_checks) == 2 && $(posts) == 1 ]] ||
+    fail "size $mode: $(cat "$MOCK_SITE/reports.log") local $(local_checks)"
+done
+setup
+echo "76 proofs/s2.lean alice mixedsize" | claim
+run || fail "mixed refusal: $(tail -5 "$fx/err")"
+[[ $(reported 76) == rejected* && $(local_checks) == 0 ]] || fail "mixed refusal: $(reported 76)"
+setup
+echo "75 proofs/s2.lean alice oldsize" | claim
+SITE_NO_LOCAL_LEAN=1 SITE_REMOTE_ACCEPT=land run || fail "size without local Lean: $(tail -5 "$fx/err")"
+[[ $(reported 75) == "defer needs hosted runner: "* && $(nl 75) == 1 && -z $(flags 75) && $(local_checks) == 0 && $(posts) == 1 ]] ||
+  fail "size without local Lean: $(reported 75)"
+fi
 # 8. The server checked against a main older than the one the file was sent on: checked again, keeping its place.
 if want 8; then
 setup; echo "81 proofs/s2.lean alice p-s2" | claim
@@ -471,6 +492,25 @@ setup; echo nonsense > "$MOCK_LF/env"; printf '%s\n' "144 proofs/s2.lean alice p
 SITE_REMOTE_ACCEPT=land run || fail "bad env: exit $RC"
 [[ $(reported 144) == "defer the checking server did not say which main"* && $(reported 145) == rejected*"(waited a week)" ]] || fail "bad env: $(reported 144) / $(reported 145)"
 
+fi
+# A remote acceptance is tied to the server's lint rules, a local recheck to START.
+if want sizechange; then
+for mode in rollback check land; do
+  setup; echo "151 proofs/s2.lean alice p-s2" | claim
+  mkdir -p "$fx/seed/tools"; echo expanded > "$fx/seed/tools/lint.py"
+  git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm expanded
+  git -C "$fx/seed" rev-parse HEAD > "$MOCK_LF/env"
+  # In the rollback case main ends as it began, but the server checked the intervening revision.
+  if [[ $mode == rollback ]]; then git -C "$fx/seed" revert --no-edit HEAD > /dev/null; fi
+  echo "git -C '$fx/seed' push -q 'file://$fx/origin.git' main" > "$MOCK_LF/onpost"
+  accept=land; [[ $mode == check ]] && accept=check
+  SITE_REMOTE_ACCEPT=$accept run || fail "rules $mode: $(tail -5 "$fx/err")"
+  if [[ $mode == land ]]; then
+    [[ $(reported 151) == landed* && $(local_checks) == 0 ]] || fail "rules $mode: $(reported 151)"
+  else
+    [[ $(reported 151) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "rules $mode: $(reported 151)"
+  fi
+done
 fi
 # 15. (env_commit blob rule) The server checked the proof against a statement other than the one on main (main:
 # A, env_commit: B, a commit of main since replaced by A again): it does not land; it is checked again.
@@ -1761,7 +1801,7 @@ fi
 if want 90; then
 mkdir -p "$fx/bin-git"; real_git=$(command -v git)
 printf '%s\n' '#!/usr/bin/env bash' \
-  'if [[ " $* " == *" commit-tree "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
+  'if [[ " $* " == *" ${MOVE_AT:-commit-tree} "* && -n ${MOVE_ONCE:-} && -e $MOVE_ONCE ]]; then rm -f "$MOVE_ONCE"; bash "$MOVE_CMD" > /dev/null 2>&1; fi' \
   "exec '$real_git' \"\$@\"" > "$fx/bin-git/git"; chmod +x "$fx/bin-git/git"
 move() {   # move <path> <content> [subject]: a script that commits it on main, as another lander would
   printf 'cd %q && printf %%s %q > %q && %q add -A && %q commit -qm %q && %q push -q %q main\n' "$fx/seed" "$2" "$1" \
@@ -1778,6 +1818,16 @@ setup; echo "902/s902 proofs/s2.lean alice p-s2" | claim; move statements/s2.lea
 PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90b: $(tail -5 "$fx/err")"
 [[ ! -e $fx/move.once ]] && grep -q "main moved since the plan, on a path of this landing: planned again" "$fx/err" || fail "90b: $(grep -E 'push|moved' "$fx/err" | tail -4)"
 [[ $(reported 902) != landed* ]] || fail "90b: landed on a statement it was not checked against: $(reported 902)"
+# The exception list changes after planning. Replan before landing the proof.
+setup; echo "905 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt changed
+PATH="$fx/bin-git:$PATH" MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rules: $(tail -5 "$fx/err")"
+[[ $(reported 905) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rules: $(reported 905)"
+# Even after retip, a rewind must not let the push restore a discarded allowance.
+setup; echo "906 proofs/s2.lean alice p-s2" | claim; mkdir -p "$fx/seed/tools"; move tools/large_proofs.txt expanded
+bash "$fx/move.sh" || fail "90 rewind setup"
+printf '%q --git-dir=%q update-ref refs/heads/main main~1\n' "$real_git" "$fx/origin.git" > "$fx/move.sh"
+PATH="$fx/bin-git:$PATH" MOVE_AT=push MOVE_ONCE="$fx/move.once" MOVE_CMD="$fx/move.sh" SITE_REMOTE_ACCEPT=land run || fail "90 rewind: $(tail -5 "$fx/err")"
+[[ $(reported 906) == "defer proof admission rules changed"* && $(site_commits) == 0 ]] || fail "90 rewind: $(reported 906)"
 # (c) Another landing ([site]) in between, with BATCH_PUSH_GAP: not re-tipped straight behind it: planned again after
 # the gap, then lands (no push refused)
 setup; echo "903 statements/n9.lean alice fine-n9" | claim; move statements/zz.lean zz "[site] 1 files from another claim"
@@ -1889,6 +1939,24 @@ now=$(date +%s); echo "$msha $(( now - 100 )) 0 $(( now - 100 ))" > "$fx/st91g.m
 YSG=12 BATCH_PUSH_STAMP="$fx/st91g" BATCH_MERGER_YIELD=60 yrun || fail "91g: $(tail -5 "$fx/err")"; el=$(( $(date +%s) - t0 ))
 grep -q "push gap: landing in" "$fx/err" && [[ $(reported 915) == landed* ]] && (( el >= 6 && el < 40 )) ||
   fail "91g: ${el}s, $(grep -E "gap|landed" "$fx/err" | tail -2) / $(reported 915)"
+# (h) a landing's own cap (SITE_LAND_YIELD_CAP, 12 Dec 00-07Z: 7 of 11 landings missed every opening and waited 34-39 min,
+# the yield counted from each newest group so it never ran out): first sight late, BATCH_MERGER_YIELD 120, the cap 6 s:
+# it waits ~6 s, not 120, then lands
+setup; echo "916 statements/n9.lean alice fine-n9" | claim; merger_commit 50; t0=$(date +%s)
+BATCH_PUSH_STAMP="$fx/st91h" BATCH_MERGER_YIELD=120 SITE_LAND_YIELD_CAP=6 yrun || fail "91h: $(tail -5 "$fx/err")"; el=$(( $(date +%s) - t0 ))
+grep -q "the merger's turn" "$fx/err" && [[ $(reported 916) == landed* ]] && (( el >= 5 && el < 60 )) ||
+  fail "91h: ${el}s, $(grep -E "merger" "$fx/err" | tail -2) / $(reported 916)"
+! grep -q "opening passed while the push was prepared" "$fx/err" || fail "91h: a capped landing still waited for an opening before its push"
+# (i) the cap counts from the landing's first real wait only: no wait yet (an opening, a push gap, a starved merger) uses
+# none of it, however long ago the landing began; after a wait, SITE_LAND_YIELD_CAP from that wait; 0: no cap of its own
+eval "$(sed -n '/^yield_capped() {/,/^}/p; /^yield_stamp() {/p' "$here/tools/site_batch.sh")"
+declare -F yield_capped > /dev/null && declare -F yield_stamp > /dev/null || fail "91i: yield_capped/yield_stamp not found"
+yield_t0=0; SITE_LAND_YIELD_CAP=2 yield_capped || fail "91i: no wait yet, yet capped"
+yield_stamp; t=$yield_t0; SITE_LAND_YIELD_CAP=2 yield_capped || fail "91i: capped right after its first wait"
+yield_stamp; [[ $yield_t0 == "$t" ]] || fail "91i: a later wait moved the start"
+yield_t0=$(( $(date +%s) - 5 )); SITE_LAND_YIELD_CAP=2 yield_capped && fail "91i: not capped 5 s after its first wait (cap 2)"
+SITE_LAND_YIELD_CAP=0 yield_capped || fail "91i: SITE_LAND_YIELD_CAP=0 capped"
+yield_t0=0
 
 fi
 case_done

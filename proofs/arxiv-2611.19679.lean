@@ -1,63 +1,44 @@
 import OMAStatements.S_arxiv_2611_19679
-import Mathlib
 
-namespace OMA.P_arxiv_2611_19679
-open OMA.S_arxiv_2611_19679
-
-lemma sInf_insert_eq_of_least {A : Set ℝ} {T c : ℝ} (hc : c ∈ A) (hcT : c < T)
-    (hlb : ∀ a ∈ A, c ≤ a) : sInf (insert T A) = c := by
-  apply IsLeast.csInf_eq
-  refine ⟨Set.mem_insert_of_mem _ hc, ?_⟩
-  rintro a (rfl | ha)
-  · exact hcT.le
-  · exact hlb a ha
-
-lemma ttc_eq_of_firstContact (Z : Prediction) (T s : ℝ) (x : State) (c : ℝ)
-    (h : firstContact Z T s x c) : ttc Z T s x = c - s := by
-  obtain ⟨⟨hcmem, hclb⟩, hcT, hc2⟩ := h
-  have h : sInf (insert T {r | r ∈ Set.Icc s T ∧ (Z s x r).1 = 0 ∧ (Z s x r).2 < 0}) = c := by
-    refine sInf_insert_eq_of_least ?_ hcT ?_
-    · exact ⟨hcmem.1, hcmem.2, hc2⟩
-    rintro a ⟨ha1, ha2, _⟩
-    exact hclb ⟨ha1, ha2⟩
-  unfold ttc
-  rw [h]
-
-theorem solution_main : type_of% @OMA.S_arxiv_2611_19679.main := by
-  intro Z T hinit hcoc hcont s x hdom k hk0 hk
+open OMA.S_arxiv_2611_19679 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19679.main := by
+  intro Z T hid hflow hcont s x hdom k hk0 hkt
   obtain ⟨hs0, hsT, hx1, c, hc⟩ := hdom
-  have httc := ttc_eq_of_firstContact Z T s x c hc
-  rw [httc] at hk
-  obtain ⟨⟨hcmem, hclb⟩, hcT, hc2⟩ := hc
-  have hsc' : s ≤ c := hcmem.1.1
-  have hsc : s + k < c := by linarith
-  have hsIcc : s ∈ Set.Icc (0:ℝ) (T + 1) := ⟨hs0, by linarith⟩
-  have hs'Icc : s + k ∈ Set.Icc (0:ℝ) (T + 1) := ⟨by linarith, by linarith⟩
-  have heq : ∀ r ∈ Set.Icc (0:ℝ) (T + 1), Z (s + k) (Z s x (s + k)) r = Z s x r :=
-    fun r hr => hcoc s hsIcc x (s + k) hs'Icc r hr
-  have hpos : 0 < (Z s x (s + k)).1 := by
-    by_contra hne
-    rw [not_lt] at hne
-    have hcont' : ContinuousOn (fun r => (Z s x r).1) (Set.Icc s (s + k)) :=
-      (hcont s hsIcc x).mono (Set.Icc_subset_Icc hs0 hs'Icc.2)
-    have hmem : (0:ℝ) ∈ Set.Icc ((Z s x (s + k)).1) ((Z s x s).1) :=
-      ⟨hne, by rw [hinit s hsIcc x]; exact hx1.le⟩
-    obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' (by linarith) hcont' hmem
-    have hrr : r ≤ s + k := hr.2
-    have := hclb ⟨⟨hr.1, by linarith⟩, hr0⟩
-    linarith
+  have httc : ∀ s' x' c', firstContact Z T s' x' c' → ttc Z T s' x' = c' - s' := by
+    rintro s' x' c' ⟨hl, hcT, hc2⟩
+    unfold ttc
+    congr 1
+    apply IsLeast.csInf_eq
+    refine ⟨Set.mem_insert_of_mem _ ⟨hl.1.1, hl.1.2, hc2⟩, ?_⟩
+    rintro r (rfl | ⟨hr1, hr2, _⟩)
+    · exact hcT.le
+    · exact hl.2 ⟨hr1, hr2⟩
+  have hc' := hc
+  rw [httc s x c hc] at hkt
+  obtain ⟨hl, hcT, hc2⟩ := hc
+  have hcs : s ≤ c := hl.1.1.1
+  have hcT' : c ≤ T := hl.1.1.2
+  have hsI : s ∈ Set.Icc 0 (T + 1) := ⟨hs0, by linarith⟩
+  have hskI : s + k ∈ Set.Icc 0 (T + 1) := ⟨by linarith, by linarith⟩
+  have hZ : ∀ u ∈ Set.Icc 0 (T + 1), Z (s + k) (Z s x (s + k)) u = Z s x u :=
+    fun u hu => hflow s hsI x (s + k) hskI u hu
   have hfc : firstContact Z T (s + k) (Z s x (s + k)) c := by
-    refine ⟨⟨⟨⟨hsc.le, hcT.le⟩, ?_⟩, ?_⟩, hcT, ?_⟩
-    · rw [heq c ⟨by linarith, by linarith⟩]; exact hcmem.2
-    · rintro r ⟨⟨hr1, hr2⟩, hr0⟩
-      rw [heq r ⟨by linarith, by linarith⟩] at hr0
-      exact hclb ⟨⟨by linarith, hr2⟩, hr0⟩
-    · rw [heq c ⟨by linarith, by linarith⟩]; exact hc2
+    refine ⟨⟨⟨⟨by linarith, hcT'⟩, ?_⟩, ?_⟩, hcT, ?_⟩
+    · rw [hZ c ⟨by linarith, by linarith⟩]; exact hl.1.2
+    · rintro r ⟨⟨hr1, hr2⟩, hr3⟩
+      rw [hZ r ⟨by linarith, by linarith⟩] at hr3
+      exact hl.2 ⟨⟨by linarith, hr2⟩, hr3⟩
+    · rw [hZ c ⟨by linarith, by linarith⟩]; exact hc2
+  have hpos : 0 < (Z s x (s + k)).1 := by
+    by_contra hneg
+    push Not at hneg
+    have hsub : Set.Icc s (s + k) ⊆ Set.Icc 0 (T + 1) := fun r hr => ⟨by linarith [hr.1], by linarith [hr.2]⟩
+    have hf := (hcont s hsI x).mono hsub
+    have h0 : (0 : ℝ) ∈ Set.Icc ((Z s x (s + k)).1) ((Z s x s).1) := by
+      rw [hid s hsI x]; exact ⟨hneg, hx1.le⟩
+    obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' (by linarith : s ≤ s + k) hf h0
+    have := hl.2 ⟨⟨hr.1, by linarith [hr.2]⟩, hr0⟩
+    linarith [hr.2]
   refine ⟨⟨by linarith, by linarith, hpos, c, hfc⟩, ?_⟩
-  rw [ttc_eq_of_firstContact Z T (s + k) _ c hfc, httc]
+  rw [httc _ _ c hfc, httc s x c hc']
   ring
-
-end OMA.P_arxiv_2611_19679
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19679.main :=
-  OMA.P_arxiv_2611_19679.solution_main

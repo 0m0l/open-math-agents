@@ -1,51 +1,45 @@
 import OMAStatements.S_arxiv_2003_01415
 import Mathlib
-
-namespace OMA.P_arxiv_2003_01415
-
-open MeasureTheory Set OMA.S_arxiv_2003_01415
-
-theorem stage_bound {X : Type} [MeasurableSpace X] (c : X × X → ℝ) (μ : Measure X)
-    [IsProbabilityMeasure μ] (g : X → ℝ) (a b C : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
-    (hC : 0 ≤ C) (hc0 : ∀ p, 0 ≤ c p) (hcC : ∀ p, c p ≤ C)
-    (hg1 : ∀ y, -a ≤ g y) (hg2 : ∀ y, g y ≤ b) (x : X) :
-    -b ≤ softTransform c μ g x ∧ softTransform c μ g x ≤ a + C := by
-  unfold softTransform
-  by_cases hI : Integrable (fun y => Real.exp (g y - c (x, y))) μ
-  · have hlo : Real.exp (-a - C) ≤ ∫ y, Real.exp (g y - c (x, y)) ∂μ := by
-      have h := integral_mono (integrable_const (Real.exp (-a - C))) hI
-        (fun y => Real.exp_le_exp.mpr (by linarith [hg1 y, hcC (x, y)]))
-      simpa using h
-    have hhi : ∫ y, Real.exp (g y - c (x, y)) ∂μ ≤ Real.exp b := by
-      have h := integral_mono hI (integrable_const (Real.exp b))
-        (fun y => Real.exp_le_exp.mpr (by linarith [hg2 y, hc0 (x, y)]))
-      simpa using h
-    have hpos : 0 < ∫ y, Real.exp (g y - c (x, y)) ∂μ := lt_of_lt_of_le (Real.exp_pos _) hlo
-    have h1 := Real.log_le_log (Real.exp_pos _) hlo
-    have h2 := Real.log_le_log hpos hhi
-    rw [Real.log_exp] at h1 h2
-    constructor <;> linarith
-  · rw [integral_undef hI, Real.log_zero]
-    constructor <;> linarith
-
-theorem solution_main : type_of% @OMA.S_arxiv_2003_01415.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2003_01415.main := by
   intro X _ _ _ _ c hc μ ν _ _ f x
-  have hbdd : BddAbove (range c) := (isCompact_range c.continuous).bddAbove
-  have hcC : ∀ p, c p ≤ sSup (range c) := fun p => le_csSup hbdd ⟨p, rfl⟩
-  have hC : 0 ≤ sSup (range c) := le_trans (hc (x, x)) (hcC (x, x))
-  have hn : 0 ≤ ‖f‖ := norm_nonneg _
+  have key : ∀ (ρ : MeasureTheory.Measure X) [MeasureTheory.IsProbabilityMeasure ρ]
+      (h : X → ℝ) (B : ℝ), 0 ≤ B → (∀ y, |h y| ≤ B) →
+      |-Real.log (∫ y, Real.exp (h y) ∂ρ)| ≤ B := by
+    intro ρ _ h B hB hh
+    by_cases hi : MeasureTheory.Integrable (fun y => Real.exp (h y)) ρ
+    · have hlo : Real.exp (-B) ≤ ∫ y, Real.exp (h y) ∂ρ := by
+        have := MeasureTheory.integral_mono (MeasureTheory.integrable_const (Real.exp (-B))) hi
+          (fun y => Real.exp_le_exp.2 (by linarith [(abs_le.1 (hh y)).1]))
+        simpa using this
+      have hhi : ∫ y, Real.exp (h y) ∂ρ ≤ Real.exp B := by
+        have := MeasureTheory.integral_mono hi (MeasureTheory.integrable_const (Real.exp B))
+          (fun y => Real.exp_le_exp.2 (abs_le.1 (hh y)).2)
+        simpa using this
+      have hpos : 0 < ∫ y, Real.exp (h y) ∂ρ := lt_of_lt_of_le (Real.exp_pos _) hlo
+      have h1 : -B ≤ Real.log (∫ y, Real.exp (h y) ∂ρ) := by
+        rw [← Real.log_exp (-B)]; exact Real.log_le_log (Real.exp_pos _) hlo
+      have h2 : Real.log (∫ y, Real.exp (h y) ∂ρ) ≤ B := by
+        rw [← Real.log_exp B]; exact Real.log_le_log hpos hhi
+      rw [abs_le]; constructor <;> linarith
+    · rw [MeasureTheory.integral_undef hi]; simp [hB]
+  set C := sSup (Set.range c) with hC
+  have hcle : ∀ z, c z ≤ C := fun z =>
+    le_csSup (isCompact_range c.continuous).bddAbove ⟨z, rfl⟩
+  have hC0 : 0 ≤ C := le_trans (hc (x, x)) (hcle (x, x))
   have hf : ∀ y, |f y| ≤ ‖f‖ := fun y => by
-    have := ContinuousMap.norm_coe_le_norm f y
-    rwa [Real.norm_eq_abs] at this
-  have s1 : ∀ y, -‖f‖ ≤ softTransform c μ f y ∧ softTransform c μ f y ≤ ‖f‖ + sSup (range c) :=
-    fun y => stage_bound c μ f ‖f‖ ‖f‖ _ hn hn hC hc hcC
-      (fun z => (abs_le.mp (hf z)).1) (fun z => (abs_le.mp (hf z)).2) y
-  have s2 := stage_bound c ν (softTransform c μ f) ‖f‖ (‖f‖ + sSup (range c)) (sSup (range c))
-    hn (by linarith) hC hc hcC (fun z => (s1 z).1) (fun z => (s1 z).2) x
-  rw [abs_le]
-  constructor <;> linarith [s2.1, s2.2]
-
-end OMA.P_arxiv_2003_01415
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2003_01415.main :=
-  OMA.P_arxiv_2003_01415.solution_main
+    have := f.norm_coe_le_norm y; rwa [Real.norm_eq_abs] at this
+  have hf0 : 0 ≤ ‖f‖ := norm_nonneg _
+  have hg : ∀ x', |OMA.S_arxiv_2003_01415.softTransform c μ f x'| ≤ ‖f‖ + C := by
+    intro x'
+    apply key μ _ _ (by linarith)
+    intro y
+    have h1 := hf y
+    have h2 := hc (x', y)
+    have h3 := hcle (x', y)
+    rw [abs_le] at h1 ⊢; constructor <;> linarith [h1.1, h1.2]
+  apply key ν _ _ (by linarith)
+  intro y
+  have h1 := hg y
+  have h2 := hc (x, y)
+  have h3 := hcle (x, y)
+  rw [abs_le] at h1 ⊢; constructor <;> linarith [h1.1, h1.2]

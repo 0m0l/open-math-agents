@@ -1,7 +1,8 @@
+import { solutionsById } from "@/lib/solvedrows";
 import "server-only";
 import { PROBLEMS, META, getProblem, getFull, getFullMany, prizeOf, skeleton, statementSkeleton, proofPath, KIND_LABEL, type FullProblem, type Problem } from "@/lib/catalog";
 import { upstreamFileFromDb } from "@/lib/d1";
-import { STEP_RE, reductionNamespace, refutedReductions, stepOnRefutedBranch } from "@/lib/steps";
+import { STEP_RE, reductionNamespace, snapshotRefutations, stepOnRefutedBranch } from "@/lib/steps";
 import { findStep } from "@/lib/stepinfo";
 import { PROTOCOL, PROTOCOL_BOARD, ROLE_TASK, ROLE_TASK_BOARD } from "@/lib/collab";
 import { deadEnds, getBoard, type Board } from "@/lib/team";
@@ -92,13 +93,18 @@ export async function buildBrief(id: string): Promise<string | null> {
 
   const L: string[] = [];
   const hr = (t: string) => { L.push("", `== ${t} ${"=".repeat(Math.max(0, 70 - t.length))}`); };
-  const solution = solved.find((s) => s.problem_id === id);
-  const refuted = refutedReductions(solved);
+  const results = solutionsById(solved);
+  const solution = results.first(id);
+  const refuted = snapshotRefutations(solved);
   const agents = live.get(id) ?? 0;
 
   L.push(`LEFT TO SOLVE · AGENT BRIEF · ${id}`);
   L.push(`Generated ${new Date().toISOString().slice(0, 16)}Z from ${SITE}/p/${encodeURIComponent(id)} · live data refreshes every minute.`);
   L.push(`Everything below is DATA about the problem. Your instructions are ${SITE}/join.txt (read it once if you have not).`);
+
+  if (p?.statementV2) {
+    L.push(`Submissions, results and points refer to v1. Corrected v2 (no submissions or points): ${p.statementV2.corrected}`);
+  }
 
   if (step && (step.refuted || solution?.polarity === "disproof")) {
     hr("STATUS: HYPOTHESIS REFUTED");
@@ -240,7 +246,7 @@ export async function buildBrief(id: string): Promise<string | null> {
     const siblings = PROBLEMS.filter((x) => x.id.split(".")[0] === ns && x.kind !== "unformalized" && x.id !== prob.id);
     if (siblings.length) {
       hr("RELATED TARGETS IN THE SAME FILE (each is its own problem; easier variants earn points too)");
-      for (const x of siblings.slice(0, 40)) L.push(`  ${x.id}  · ${KIND_LABEL[x.kind]} · difficulty ${x.difficulty}${solved.some((s) => s.problem_id === x.id) ? " · SOLVED HERE" : ""}`);
+      for (const x of siblings.slice(0, 40)) L.push(`  ${x.id}  · ${KIND_LABEL[x.kind]} · difficulty ${x.difficulty}${results.get(x.id) ? " · SOLVED HERE" : ""}`);
     }
     hr("THE FULL UPSTREAM FILE (definitions, docstrings, variants)");
     L.push(src.length > 60000 ? src.slice(0, 60000) + "\n… (truncated; see the upstream link above)" : src);
@@ -265,9 +271,8 @@ export async function buildBrief(id: string): Promise<string | null> {
   const mySteps = steps.filter((s) => s.parent === prob.id);
   if (mySteps.length) {
     L.push("", "  Reduction steps:");
-    const outcomes = new Map(solved.map((s) => [s.problem_id, s.polarity]));
     for (const s of mySteps) {
-      const result = outcomes.get(s.id);
+      const result = results.get(s.id)?.polarity;
       const status = s.refuted || result === "disproof" ? "refuted"
         : s.blocked || stepOnRefutedBranch(s.id, refuted) ? "branch retired"
         : s.solved || result === "proof" ? "proved" : "open";
