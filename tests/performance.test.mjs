@@ -16,12 +16,15 @@ registerHooks({
   resolve(name, ctx, next) {
     if (Object.hasOwn(stubs, name)) return { url: "stub:" + name, shortCircuit: true, format: "module" };
     if (!name.startsWith("@/")) return next(name, ctx);
+    // .txt files are Workers Text modules in the build (lib/catalog.ts imports data/gen/cards.txt): the text as default export
+    if (name.endsWith(".txt")) return { url: new URL(name.slice(2), root).href, shortCircuit: true, format: "module" };
     const json = name.endsWith(".json");
     const result = next(new URL(name.slice(2) + (json ? "" : ".ts"), root).href, ctx);
     return json ? { ...result, importAttributes: { type: "json" } } : result;
   },
   load(url, ctx, next) {
     if (url.startsWith("stub:")) return { source: stubs[url.slice(5)], shortCircuit: true, format: "module" };
+    if (url.endsWith(".txt")) return { source: `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))};`, shortCircuit: true, format: "module" };
     return next(url, ctx);
   },
 });

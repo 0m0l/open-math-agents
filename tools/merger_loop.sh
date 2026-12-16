@@ -701,10 +701,23 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
       target=$current
       echo "$(date -u +%H:%M:%S) refresh: unchanged main confirmed by GitHub" >> "$ROOT/merger_out.txt"
     else
-      timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 origin refs/heads/main || frc=$?
+      timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 --negotiation-tip=HEAD origin refs/heads/main || frc=$?
     fi
     if (( frc == 0 )); then
       git -C "$ROOT/base" reset -q --hard "$target" || { frc=2; rm -f "$ROOT/base_refreshed_at"; }   # half-reset tree: no lint use
+      # 16 Dec: slots keep the main they were copied with. The gc below dropped it from base, so a review's local lint
+      # copy (verdict_one.sh local_lint_main, file://base) had no common commit and sent all of main (16 s, ~1 GB)
+      # past its 6 s bound (lintmiss_localfail, 61 of 138 reviews 08:44-09:08Z). Keep each main read in the last
+      # MERGER_RECENT_MAIN_KEEP (2700) seconds as a ref <epoch>-<sha12> (also when main did not move) so the copy stays a 0.3 s delta.
+      # One ref per distinct main, written in one transaction: the new stamp, and older refs to the same commit dropped.
+      if (( frc == 0 )) && kept=$(git -C "$ROOT/base" rev-parse --verify HEAD 2>/dev/null); then
+        kept_at=$(date -u +%s)
+        { printf 'update refs/oma/recent-main/%s-%s %s\n' "$kept_at" "${kept:0:12}" "$kept"
+          git -C "$ROOT/base" for-each-ref --points-at "$kept" --format='delete %(refname)' refs/oma/recent-main/ 2>/dev/null |
+            { grep -vx "delete refs/oma/recent-main/$kept_at-${kept:0:12}" || :; }   # none to drop: not a failure (pipefail)
+        } | git -C "$ROOT/base" update-ref --stdin 2>/dev/null ||
+          echo "$(date -u +%H:%M:%S) refresh: could not keep main ${kept:0:12} as a recent-main ref (retried next refresh)" >> "$ROOT/merger_out.txt"
+      fi
     else
       echo "$(date -u +%H:%M:%S) refresh: fetch of main failed (exit $frc), base kept at $(git -C "$ROOT/base" rev-parse --short HEAD 2>/dev/null)" >> "$ROOT/merger_out.txt"
     fi
@@ -721,6 +734,12 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
     # and every slot rsyncs this .git, so prune it every 20 minutes (under base.lock: no slot copy runs meanwhile;
     # packs hard-linked into slots by seed_review_packs keep their own link).
     if [ $(( $(date -u +%s) - $(cat "$ROOT/base_gc_at" 2>/dev/null || echo 0) )) -ge 1200 ]; then
+      cutoff=$(( $(date -u +%s) - ${MERGER_RECENT_MAIN_KEEP:-2700} ))
+      # the 3 newest always stay: after a refresh outage longer than the window, slots still hold the last mains
+      git -C "$ROOT/base" for-each-ref --sort=-refname --format='%(refname)' refs/oma/recent-main/ 2>/dev/null |
+        tail -n +4 | while read -r ref; do
+          stamp=${ref##*/}; (( ${stamp%%-*} >= cutoff )) 2>/dev/null || git -C "$ROOT/base" update-ref -d "$ref" 2>/dev/null || :
+        done
       git -C "$ROOT/base" reflog expire --expire=now --all 2>/dev/null
       timeout 120 git -C "$ROOT/base" gc -q --prune=now 2>/dev/null || true
       date -u +%s > "$ROOT/base_gc_at"
