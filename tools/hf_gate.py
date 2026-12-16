@@ -304,6 +304,7 @@ def delivery(packet, pin, hold):
 
 INDEX_SCHEMA = 'lts/multi-hf-delivery/1'
 CARRY_SCHEMA = 'lts/multi-hf-delivery/2'
+SMALL_SCHEMA = 'lts/multi-hf-delivery/3'
 
 
 def trusted_context():
@@ -325,7 +326,17 @@ def index_routes(data, anchor, hold):
     require(type(data) is bytes and 0 < len(data) <= PACKET_LIMIT and sha(data) == hx(anchor))
     doc = decode(data)
     require(type(doc) is dict and encode(doc) == data)
-    if doc.get('schema') == CARRY_SCHEMA:
+    # Fixed-width groups preserve the old 500-revision ceiling. Older
+    # readers reject this schema instead of applying partial reservations.
+    small = doc.get('schema') == SMALL_SCHEMA
+    width = 10
+    if small:
+        exact(doc, 'schema groups carry width')
+        width = doc['width']
+        require(type(width) is int and width in (5, 6))
+        carry = doc['carry']
+        require(type(carry) is list and len(carry) <= 1000)
+    elif doc.get('schema') == CARRY_SCHEMA:
         exact(doc, 'schema groups carry')
         carry = doc['carry']
         require(type(carry) is list and 0 < len(carry) <= 1000)
@@ -334,7 +345,7 @@ def index_routes(data, anchor, hold):
         require(doc['schema'] == INDEX_SCHEMA)
         carry = []
     groups = doc['groups']
-    require(type(groups) is list and 1 <= len(groups) <= 50)
+    require(type(groups) is list and 1 <= len(groups) <= 500 // width)
     require(type(hold) is str and hold.isascii() and len(hold) <= 48000)
     routes, used, loads, previous = {}, set(), [0] * 64, 0
     def validate_rows(rows, group):
@@ -356,7 +367,7 @@ def index_routes(data, anchor, hold):
     for group in groups:
         exact(group, 'pin rows')
         pin, rows = hx(group['pin']), group['rows']
-        require(pin not in used and pin != anchor and type(rows) is list and len(rows) == 10)
+        require(pin not in used and pin != anchor and type(rows) is list and len(rows) == width)
         used.add(pin)
         validate_rows(rows, group)
         require(int(rows[0][0]) > previous)

@@ -335,6 +335,40 @@ class Gate(unittest.TestCase):
             with self.subTest(column=column), self.assertRaises(ValueError):
                 g['index_routes'](bad, sha(bad), g['group_hold'](rows[:500]+prior))
 
+    def test_small_groups_keep_global_and_per_worker_limits(self):
+        def row(n):
+            key = str(n).encode()
+            return [str(n), sha(b'head'+key)[:40], 'proofs/wave-'+str(n)+'.lean',
+                    blob(key), sha(b'source'+key)]
+
+        def make(count, width):
+            rows = [row(n) for n in range(110000, 110000+count*width)]
+            groups = [dict(pin=sha(str(i).encode()), rows=rows[i:i+width])
+                      for i in range(0, len(rows), width)]
+            return dict(schema=g['SMALL_SCHEMA'], groups=groups, width=width, carry=[row(100000)])
+
+        def inspect(doc):
+            data = enc(doc)
+            rows = [r for group in doc['groups'] for r in group['rows']]
+            hold = g['group_hold'](rows + doc['carry'])
+            return g['index_routes'](data, sha(data), hold)
+
+        for count, width in ((100, 5), (83, 6), (1, 6)):
+            routes = inspect(make(count, width))
+            self.assertEqual(len(routes), count*width)
+            self.assertEqual(len({record[2]['pin'] for record in routes.values()}), count)
+            self.assertNotIn('100000', routes)
+        for count, width in ((101, 5), (84, 6), (1, 4), (1, 7)):
+            with self.assertRaises(ValueError):
+                inspect(make(count, width))
+        doc = make(100, 5)
+        for width in (6, True, 5.0, '5'):
+            with self.assertRaises(ValueError):
+                inspect(dict(doc, width=width))
+        doc['groups'][-1]['rows'][-1][4] = doc['groups'][0]['rows'][0][4]
+        with self.assertRaises(ValueError):
+            inspect(doc)
+
     def test_indexed_capacity_per_shard(self):
         rows = []
         trial = 0
