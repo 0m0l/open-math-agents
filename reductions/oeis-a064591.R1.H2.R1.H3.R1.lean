@@ -2,6 +2,7 @@ import OMAReductions.R_oeis_a064591_R1_H2_R1
 import Mathlib
 
 -- Reduction target: https://lefttosolve.com/p/oeis-a064591.R1.H2.R1.H3
+-- The split is by divisibility by four. Both cases retain the restriction on primes of exponent one.
 
 -- Credit: @TheBeems
 /-!
