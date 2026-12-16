@@ -42,7 +42,7 @@ def git(repo, *args, data=None, timeout=25):
 
 def remote_tips(repo, *, require_owner=True):
     tips = dict.fromkeys(REFS)
-    for line in git(repo, 'ls-remote', '--refs', 'origin', *REFS).splitlines():
+    for line in git(repo, 'ls-remote', '--refs', '--heads', 'origin', *REFS).splitlines():
         oid, ref = line.split('\t')
         if ref not in tips or tips[ref] is not None or not OID.fullmatch(oid):
             raise ValueError('invalid remote publication refs')
@@ -168,14 +168,73 @@ def inputs_match(repo, main, row):
             path.write_bytes(original)
 
 
+# The land audit (tools/land_audit.py). The durable row (merger_handoff.review) has no column for the checker, and its
+# queue_row is the merger's canonical queue line (checked field by field by the merger and the store), so the mark is
+# not carried in it: it is read from this runner's trusted batch verdict file that the queue row names
+# (batch/<run id>/verdict.json, written by tools/batch_verdicts.sh from a trusted batch-check run only; its "checker"
+# only tools/batch_check.sh remote_check writes). A batch row whose file is not on this runner (a cold runner) is not
+# known, and BATCH_REMOTE (a variable of the batch checker's) may have been on: it is taken as a checking server's
+# accept. Never landed while the stop holds; landed otherwise with a "Land-audit:" line that names no main, so the audit
+# checks it all the same (a stock accept audited for nothing costs one check; a remote one missed costs the audit). The
+# trusted verdict is not fetched here: an artifact read in the publisher's path could stall every landing behind it.
+STOP_FILE = '.github/land-audit-stop'
+
+
+def land_audit_marks(root, rows):
+    """pr -> env commit ('' when the server's accept names none) for a checking server's accept, None when not known
+    (taken as one: held under the stop, named on a line otherwise)."""
+    marks = {}
+    for row in rows:
+        fields = str(row.get('queue_row') or '').split('\t')
+        if len(fields) != 8 or fields[7] != 'batch' or not re.fullmatch(r'b[1-9][0-9]*-[0-9a-f]{12}(?:-r[1-9][0-9]*)?', fields[0]):
+            continue
+        try:
+            verdict = json.loads((root / 'batch' / fields[0] / 'verdict.json').read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            marks[row['pr']] = None
+            continue
+        if isinstance(verdict, dict) and verdict.get('verdict') == 'accepted' and verdict.get('checker') == 'remote':
+            env = verdict.get('env_commit')
+            marks[row['pr']] = env if isinstance(env, str) and OID.fullmatch(env) else ''
+    return marks
+
+
+def land_stopped(root, repo, main):
+    """The stop on main (its tree read here); a tree that cannot be read counts while the switch is on or shadow."""
+    try:
+        return bool(git(repo, 'ls-tree', main, '--', STOP_FILE))
+    except (OSError, subprocess.SubprocessError):
+        try:
+            word = ((root / 'base/.github/land-audit').read_text().split() or [''])[0]
+        except OSError:
+            word = ''
+        return word in ('on', 'shadow')
+
+
 def review_inputs(row):
     return (row['id'], row['pr'], row['head'], row['checked_base'], row['policy_tree'],
             row['blob'], row['path'], row['mode'])
 
 
-def prepare(repo, github_repo, tips, rows, read, turn_clear, titles, scratch, returned=None, validated_inputs=None):
-    """Plan an independently checked chain. Keep excluded rows available."""
+def land_hold_mark(root, row):
+    """done/landhold.<pr>.<head>, as tools/merger_loop.sh marks a review tools/verdict_one.sh land_audit_hold held: the
+    row keeps its place at a handover whatever its age (tools/merger_order.sh), and the census lists its head for the
+    batch checker's stock check at once (tools/batch_census.sh). A mark that cannot be written: the row is returned all
+    the same (an ordinary return, as before)."""
+    try:
+        (root / 'done').mkdir(exist_ok=True)
+        (root / 'done' / f"landhold.{int(row['pr'])}.{row['head']}").touch()
+    except (OSError, KeyError, TypeError, ValueError):
+        pass
+
+
+def prepare(repo, github_repo, tips, rows, read, turn_clear, titles, scratch, returned=None, validated_inputs=None,
+            audit=None, hold_root=None):
+    """Plan an independently checked chain. Keep excluded rows available. audit: (land_audit_marks, whether main has
+    the land audit's stop): a checking server's accept (or a row not known) is returned to review under the stop (and
+    marked held, land_hold_mark, in hold_root), and named on a "Land-audit:" line of its commit otherwise."""
     main = tips[MAIN]
+    marks, stopped = audit or ({}, False)
     if (not 1 <= len(rows) <= 64 or git(repo, 'rev-parse', 'HEAD') != main
             or git(repo, '--no-optional-locks', 'status', '--porcelain', '--', 'tools', 'data',
                    'content/proposals', 'proofs', 'statements', 'reductions', timeout=90)):
@@ -211,6 +270,12 @@ def prepare(repo, github_repo, tips, rows, read, turn_clear, titles, scratch, re
         validated_inputs.clear()
     for member in selected:
         row = by_pr[member.pr]
+        if stopped and member.pr in marks:
+            if hold_root is not None and OID.fullmatch(row['head']):
+                land_hold_mark(hold_root, row)
+            if returned is not None:
+                returned.append(row)
+            continue
         key = (main, review_inputs(row))
         try:
             if key not in previous and not inputs_match(repo, main, row):
@@ -222,7 +287,10 @@ def prepare(repo, github_repo, tips, rows, read, turn_clear, titles, scratch, re
         if validated_inputs is not None:
             validated_inputs.add(key)
         name = f"1.{member.pr}.1"
-        message = f"{titles.get(member.pr) or row['path']} (#{member.pr})".encode()
+        message = f"{titles.get(member.pr) or row['path']} (#{member.pr})"
+        if member.pr in marks:   # (None, not known: the line all the same, with no main)
+            message += f"\n\nLand-audit: leanfast {row['path']}" + (f" {marks[member.pr]}" if marks[member.pr] else '')
+        message = message.encode()
         (spool / name).write_text(f"{member.pr}\t{member.head}\t{row['path']}\t{row['mode']}\t1\t"
                                   f"{base64.b64encode(message).decode('ascii')}\t-\n")
         names[name] = row
@@ -409,11 +477,63 @@ def fetch_inputs(repo, tip_refs, refs):
                 raise
 
 
-def checkout_inputs(repo, tips, candidates):
+def import_review_objects(repo, root, missing):
+    """Copy exact commits from local checkouts in one shallow pack before going to GitHub.
+
+    Only the temporary bare repository borrows object stores. No worker refs,
+    configuration, hooks or paths from review rows enter the publisher.
+    """
+    if not missing or len(missing) > 129 or not all(OID.fullmatch(oid) for oid in missing):
+        return set()
+    root = root.resolve()
+    stores = []
+    for name in ['base', *(f'base_{i}' for i in range(1, 57))]:
+        objects = root / name / '.git' / 'objects'
+        if (objects.is_dir() and objects.resolve() == objects
+                and not (objects / 'info/alternates').is_symlink()
+                and not (objects / 'info/alternates').exists()):
+            stores.append(objects)
+    if not stores or any(c in str(root) for c in '\r\n'):
+        return set()
+    with TemporaryDirectory(dir=repo.parent, prefix='review-pack-') as tmp:
+        stage = Path(tmp)
+        git(stage, 'init', '--bare', '--quiet', '--template=', timeout=3)
+        (stage / 'objects/info/alternates').write_text(''.join(f'{path}\n' for path in stores))
+        found = local_commits(stage, missing)
+        if not found:
+            return set()
+        refs = []
+        for oid in sorted(found):
+            ref = f'refs/heads/{oid}'
+            (stage / ref).write_text(oid + '\n')
+            refs.append(ref)
+        (stage / 'shallow').write_text(''.join(f'{oid}\n' for oid in sorted(found)))
+        result = subprocess.run([
+            'timeout', '-k', '2', '12', 'git', '--no-lazy-fetch', '-C', repo,
+            '-c', 'protocol.allow=never', '-c', 'protocol.file.allow=always',
+            'fetch', '--quiet', '--depth=1', '--no-tags', '--no-write-fetch-head',
+            '--no-recurse-submodules', stage.as_uri(), *refs], capture_output=True)
+        if result.returncode:
+            return set()
+    return local_commits(repo, found)
+
+
+def checkout_inputs(repo, tips, candidates, root=None):
     required = {oid for oid in tips.values() if oid}
     for row in candidates:
         required.update((row['head'], row['checked_base']))
     present = local_commits(repo, required)
+    # The checked revisions and main are immutable inputs to preparation only.
+    # Both planning and the final locked push still require live GitHub evidence.
+    reusable = {tips[MAIN]} | {row[k] for row in candidates for k in ('head', 'checked_base')}
+    if root is not None and reusable - present:
+        try:
+            copied = import_review_objects(repo, root, reusable - present)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            copied = set()
+        if copied:
+            print(f'durable writer: local objects {len(copied)}/{len(reusable - present)}', flush=True)
+            present.update(copied)
     tip_refs = [ref for ref in REFS if tips[ref] and tips[ref] not in present]
     refs = set()
     for row in candidates:
@@ -605,11 +725,13 @@ class Publisher:
         if self.prepared and self.prepared[0] == key:
             prepared = self.prepared[1]
         elif eligible:
-            fetched = checkout_inputs(repo, tips, eligible)
+            fetched = checkout_inputs(repo, tips, eligible, root)
             returned = [row for row in eligible if row not in fetched]
+            marks = land_audit_marks(root, fetched)
+            audit = (marks, bool(marks) and land_stopped(root, repo, tips[MAIN]))
             with TemporaryDirectory(dir=repo.parent) as directory:
                 prepared = prepare(repo, self.github_repo, tips, fetched, self.read, lambda _: True, {},
-                                   Path(directory), returned, self.validated_inputs) if fetched else None
+                                   Path(directory), returned, self.validated_inputs, audit, root) if fetched else None
             return_to_review(root, returned)
             self.prepared = (key, prepared) if prepared else None
             if prepared:
@@ -626,6 +748,12 @@ class Publisher:
         with exclusive(self.main_lock) as writer, exclusive(root / 'writer-dispatch.lock') as dispatch:
             if (not writer or not dispatch or not self.pacing() or config != control(root, self.deadline)
                     or (root / 'writer-stop').exists()):
+                return
+            # (the land audit's stop, right before the push, on the main the chain is built on: prepare() already
+            # returned its checking server's accepts to review on that main; a stop that cannot be read now means a
+            # plan built again)
+            if land_audit_marks(root, members) and land_stopped(root, repo, plan['main_before']):
+                self.prepared = None
                 return
             # A new ordinary admission cannot reserve a path between this
             # snapshot and the transport. Older DB claims are checked by stage().

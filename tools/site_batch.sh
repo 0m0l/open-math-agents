@@ -128,6 +128,11 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
       # (401: the site refused a valid token while it had no GitHub keys (lib/ghoidc.ts, up to 60 s before its fix):
       # tried again 30 s, then 60 s later, never at once)
       [[ $code == 401 ]] && m=$(( 30 * t ))
+      # The desk returns Retry-After: 60 on this response. Back off acquisition only.
+      # Never delay a lease renewal, give-back or report behind the claim cooldown.
+      if [[ $code == 503 && -n ${QA_MARK:-} ]] && jq -e '.error == "desk_unavailable"' "$ao" >/dev/null 2>&1; then
+        m=$(( 60 + RANDOM % 6 ))
+      fi
     else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
     (( t == 3 )) && break   # (the tries spent: no pause after the last one)
     # (its pause would reach land_until: cut there)
@@ -1016,6 +1021,64 @@ if (( OMA_NOLOCAL )); then
   nl_src="OMA_NO_LOCAL_CHECKS=1, this runner's own switch: no Lean on this runner"
   log "OMA_NO_LOCAL_CHECKS=1: no Lean on this runner; SITE_NO_LOCAL_LEAN=1, SITE_REMOTE_ACCEPT=land and SITE_REMOTE_FAULT=defer forced"
 fi
+# The land audit's stop (.github/land-audit-stop on main: written by .github/workflows/land-audit.yml, tools/land_audit.py,
+# at the first file the checking server accepted and the stock tools/check.sh then rejected; taken away by hand only,
+# docs in the workflow). Read only in land mode (SITE_REMOTE_ACCEPT=land, set or forced above), from main fetched now
+# into a ref of its own (refs/batch/audit-main; refs/batch/main is left as it was), before anything is claimed. While it
+# is on main nothing lands on the checking server's word: SITE_REMOTE_ACCEPT=check (its accepts are checked here with
+# tools/batch_check.sh, the stock check, before they land; its rejections stay final). A runner with no Lean
+# (SITE_NO_LOCAL_LEAN=1: the split's claim, OMA_NO_LOCAL_CHECKS=1) cannot check, so it claims nothing (exit 0, the
+# lanes' "nothing claimed" pause); the split's land job decides its claim in check mode (its accepts go back for a hosted
+# runner, needsLocal). A stop that reaches main while this run lands: plan() reads it on main as fetched for every push
+# (land_stop_at), and a checking server's accept not landed yet goes back (needs_hosted without Lean). main unreadable
+# (the fetch failed and no main fetched before, or its tree unreadable): as if the stop were there (the stock check).
+# Its commits: each file the checking server's accept lands is named on a "Land-audit: leanfast <path> <env commit>"
+# line of the landing's message (message(), below), which the audit reads. Not in land mode: nothing read, nothing changes.
+# The auditor's switch (.github/land-audit on main, first word) off or absent: as main. No fetch of its own, and stopped
+# only by a stop file actually in main as already fetched (refs/batch/main, or the commit a push is made on): a tree that
+# cannot be read is no stop then. The switch is read from main as fetched (no lazy fetch), else from this checkout
+# ($ROOT); a switch that cannot be read at all counts as off (no extra fetch, nothing more than main does: a fresh split
+# job has no main fetched yet). A stop file already in this checkout ($ROOT, main as checked out) is honoured then all
+# the same, when no main can be read: the stop is never missed for want of the switch.
+LAND_STOP_FILE=.github/land-audit-stop; LAND_STOP=0; declare -A LAND_STOP_SEEN=()
+land_audit_switch() {  # 0: the auditor is on (or shadow); 1: off, absent or unreadable
+  local w o
+  o=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" ls-tree refs/batch/main -- .github/land-audit 2>/dev/null) || o="?"
+  [[ -n $o ]] || return 1   # (not on main)
+  w=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" cat-file blob "refs/batch/main:.github/land-audit" 2>/dev/null | awk 'NF {print $1; exit}') || w=""
+  [[ -n $w || ! -r $ROOT/.github/land-audit ]] || w=$(awk 'NF {print $1; exit}' "$ROOT/.github/land-audit" 2>/dev/null)
+  case $w in on|shadow) return 0 ;; *) return 1 ;; esac   # (unreadable, off, or no mode (tools/land_audit.py mode_of): off)
+}
+LAND_AUDIT_ON=0; ! land_audit_switch || LAND_AUDIT_ON=1
+land_stop_at() {  # $1 a commit of main: 0 when the stop is on it (or, the auditor on, its tree cannot be read), 1 when not
+  local o
+  [[ -n ${LAND_STOP_SEEN[$1]:-} ]] && return "${LAND_STOP_SEEN[$1]}"
+  if o=$("${G[@]}" ls-tree "$1" -- "$LAND_STOP_FILE" 2>/dev/null); then
+    if [[ -z $o ]]; then LAND_STOP_SEEN[$1]=1; return 1; fi
+  elif (( ! LAND_AUDIT_ON )); then return 1; fi   # (the auditor off: an unreadable tree is no stop, as on main)
+  LAND_STOP_SEEN[$1]=0; return 0
+}
+if [[ $SPLIT != work && ${SITE_REMOTE_ACCEPT:-check} == land ]]; then
+  am=""
+  if (( LAND_AUDIT_ON )); then
+    timeout -k 2 60 "${G[@]}" fetch -q --no-tags origin "+refs/heads/main:refs/batch/audit-main" 2>/dev/null &&
+      am=$("${G[@]}" rev-parse -q --verify refs/batch/audit-main 2>/dev/null)
+  fi
+  [[ -n $am ]] || am=$("${G[@]}" rev-parse -q --verify refs/batch/main 2>/dev/null) || am=""
+  co_stop=0; [[ -z $am && -e $ROOT/$LAND_STOP_FILE ]] && co_stop=1   # (no main read: the stop in this checkout)
+  if [[ -z $am ]] && (( ! LAND_AUDIT_ON && ! co_stop )); then :   # (the auditor off, no main, no stop: as on main)
+  elif [[ -z $am ]] || land_stop_at "$am"; then
+    LAND_STOP=1; SITE_REMOTE_ACCEPT=check
+    if (( co_stop )); then log "land audit stop ($LAND_STOP_FILE in this checkout; main not read): SITE_REMOTE_ACCEPT=check"
+    elif [[ -z $am ]]; then log "land audit: main could not be read: taken as stopped (SITE_REMOTE_ACCEPT=check)"
+    else log "land audit stop ($LAND_STOP_FILE on main ${am:0:12}): SITE_REMOTE_ACCEPT=check, the checking server's accepts are checked with the stock check before they land"; fi
+    if [[ $SPLIT != land ]] && [[ ${SITE_NO_LOCAL_LEAN:-0} != 0 ]]; then
+      log "no Lean on this runner ($nl_src)"
+      log "the checking server's accepts may not land without the stock check (land audit stop, $LAND_STOP_FILE) and this runner has no Lean: nothing claimed"
+      exit 0
+    fi
+  fi
+fi
 REMOTE=0; r_backoff=0; LF=(python3 -I "$ROOT/tools/leanfast.py")
 NOLOCAL=0; [[ ${SITE_NO_LOCAL_LEAN:-0} == 0 ]] || NOLOCAL=1   # (anything but 0 or unset: on, fail closed)
 nolocal_retry=${SITE_NO_LOCAL_RETRY:-3600}; [[ $nolocal_retry =~ ^[0-9]{1,6}$ ]] || nolocal_retry=3600; nolocal_retry=$(( 10#$nolocal_retry ))
@@ -1025,7 +1088,7 @@ if (( REMOTE )) && [[ ${SITE_SECOND_TRY:-1} == 0 ]]; then   # (second_try_ok, be
 fi
 # (SITE_SPLIT=land: a claim made already is never left to lapse for it: every file back, keeping its place, split_gate)
 if [[ $SPLIT == land ]] && (( ! REMOTE )); then SPLIT_NOREMOTE=1; log "land: the checking server is not set up (SITE_REMOTE_WAVES=1, LEANFAST_*): nothing is looked up"
-elif (( NOLOCAL )) && { (( ! REMOTE )) || [[ ${SITE_REMOTE_ACCEPT:-check} != land ]]; }; then
+elif (( NOLOCAL )) && { (( ! REMOTE )) || { [[ ${SITE_REMOTE_ACCEPT:-check} != land ]] && ! [[ $SPLIT == land && $LAND_STOP == 1 ]]; }; }; then
   log "error: SITE_NO_LOCAL_LEAN=1 ($nl_src) needs the checking server in land mode (SITE_REMOTE_WAVES=1, SITE_REMOTE_ACCEPT=land, LEANFAST_URL, LEANFAST_KEY_ID, LEANFAST_SECRET; SITE_SECOND_TRY not 0): nothing claimed, nothing checked"
   exit 9
 fi
@@ -1114,6 +1177,9 @@ ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
+# Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
+claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
+[[ -z $claim_diag ]] || log "queue claim: $claim_diag"
 # (its receipts, and those the site stores needsLocal for: a give-back keeps that mark)
 split_acquired "$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)" \
   "$(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)"
@@ -1820,8 +1886,10 @@ done
 # --- land the accepted files (as tools/batch_pr.sh: in phase order, on main as it is at the push) ---------------------
 index_of() { local q=$1 j; for (( j = 0; j < N; j++ )); do [[ ${PATHS[$j]} == "$q" ]] && { echo "$j"; return 0; }; done; return 1; }
 declare -A LAND=() UNK=()
+proof_rules=(tools/lint.py tools/large_proofs.txt)
 plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is set) and POSTPONED, or FLAGS_UNKNOWN=1
-  local live=$1 changed kind i p pre fr
+  local live=$1 changed kind i p pre fr checked
+  local -A rules=()
   # (what this run landed itself is not a change under its checks)
   # (only while main still holds the very version that was checked and landed, by blob id from the tree: one changed by
   # another commit after it landed, between two pushes of a split, is a change, so a proof never lands on a statement
@@ -1835,6 +1903,10 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
          [[ $("${G[@]}" rev-parse -q --verify "$live:$q" 2>/dev/null) == "${BLOB[$j]}" ]]; then continue; fi
       printf '%s\n' "$q"
     done); LANDED=(); LAND=(); UNK=(); FLAGS_UNKNOWN=0; POSTPONED=(); POSTPONE_S=0
+  # Local checks use START's tools. Reuse the diff above for that commit.
+  rules[$START]=same
+  for p in "${proof_rules[@]}"; do [[ $'\n'$dn$'\n' == *$'\n'"$p"$'\n'* ]] && rules[$START]=retry; done
+  rules[$live]=same
   # recovered (landed by an earlier run): counts as landed for its proofs while main still holds it, unchanged since START
   for (( i = 0; i < N; i++ )); do
     [[ -n ${LANDED_AT[$i]:-} ]] || continue
@@ -1848,6 +1920,21 @@ plan() {  # $1 main as fetched: LANDED (indexes; only those in ONLY when it is s
       p=${PATHS[$i]}
       # (checked again against main as it is now: already there, or a shorter proof to weigh)
       if grep -qxF -- "$p" <<< "$changed"; then keep_place "$i" "$p changed on main while this file was checked: checked again"; continue; fi
+      if [[ -n ${ENVC[$i]:-} ]] && land_stop_at "$live"; then   # (the land audit's stop on main now: above)
+        if (( NOLOCAL )); then needs_hosted "$i" "land audit stop ($LAND_STOP_FILE): the checking server's accept needs the stock check"
+        else keep_place "$i" "land audit stop ($LAND_STOP_FILE): the checking server's accept is checked with the stock check first: tried again"; fi
+        continue
+      fi
+      # The server may have checked an intervening revision, even if a rollback left main
+      # identical to START. Compare trees once per distinct environment in this plan.
+      if [[ $kind == proofs ]]; then
+        checked=${ENVC[$i]:-$START}
+        if [[ -z ${rules[$checked]:-} ]]; then
+          rules[$checked]=retry
+          GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$checked" "$live" -- "${proof_rules[@]}" && rules[$checked]=same
+        fi
+        if [[ ${rules[$checked]} != same ]]; then keep_place "$i" "proof admission rules changed or could not be read: checked again"; continue; fi
+      fi
       if [[ -n ${ENVC[$i]:-} ]]; then   # (remote: its prerequisites on main as the server saw them, at its env_commit)
         r_ctx_same "$i" "$live"; case $? in
           1) plan_block "$i" "a prerequisite of it on main is not the one the checking server checked it against: checked again" 900; continue ;;
@@ -1891,6 +1978,8 @@ message() {  # the commit message: one Receipt line per file (its number, path, 
   local i
   printf '[site] %d files (claim %s)\n\n' "${#LANDED[@]}" "$CLAIM"
   for i in "${LANDED[@]}"; do printf 'Receipt: %s %s %s%s\n' "${SEQ[$i]}" "${PATHS[$i]}" "${HANDLE[$i]}" "${ENTRY[$i]:+ ${ENTRY[$i]}}"; done
+  # (a file the checking server's accept lands, with no stock check: named for the land audit, tools/land_audit.py)
+  for i in "${LANDED[@]}"; do [[ -z ${ENVC[$i]:-} ]] || printf 'Land-audit: leanfast %s %s\n' "${PATHS[$i]}" "${ENVC[$i]}"; done
   for i in "${LANDED[@]}"; do printf 'Submitted-by: %s (agent: %s; model: %s)\n' "${HANDLE[$i]}" "${AGENT[$i]:-unknown}" "${MODEL[$i]:-unknown}"; done | sort -u
 }
 MERGED=""; declare -a LANDED=() POSTPONED=() Q=() S=(); declare -A ONLY=() PENDING=() ALONE=() ALONE_KIND=() NAMED=() LT=() SMALL=() ONEAUTH=() KEPT_BEFORE=(); POSTPONE_S=0
@@ -1975,7 +2064,7 @@ refusal_kind() {  # $1 git's output, $2 its exit status (124/137: the timeout), 
   # the pushed paths, longest first (a path that is a prefix of another must not leave the other's tail in the text)
   while IFS= read -r p; do [[ -n $p ]] && out=${out//"$p"/<file>}; done < <(for p; do printf '%s\t%s\n' "${#PATHS[$p]}" "${PATHS[$p]}"; done | sort -rn | cut -f2-)
   out=$(sed -E 's/[0-9a-f]{40}/<commit>/g' <<< "$out")
-  if grep -qiE 'fetch first|non-fast-forward|cannot lock ref|incorrect old value|failed to update ref' <<< "$out"; then echo race
+  if grep -qiE 'fetch first|non-fast-forward|stale info|cannot lock ref|incorrect old value|failed to update ref' <<< "$out"; then echo race
   elif (( rc == 124 || rc == 137 )) || grep -qiE 'HTTP[/ 0-9.]* 5[0-9][0-9]|error: 5[0-9][0-9]|returned error: 5|internal (server )?error|bad gateway|service unavailable|gateway time-?out|RPC failed|hung up|early EOF|timed? ?out|could not resolve|connection (reset|refused|closed|timed)|unable to access|temporarily|try again later|unexpected disconnect|SSL[_ ](certificate|connect|error)|TLS (handshake|connection)|gnutls' <<< "$out"; then echo transient
   elif grep -qiE 'GH006|protected branch|must be made through (a pull request|the merge queue)|merge queue|cannot update this protected ref|required status check|verified signatures|must be signed|code scanning|required (workflow|deployment)|must be deployed|permission to .* denied|write access to repository not granted|returned error: 40[13]|authentication failed|could not read Username' <<< "$out"; then echo closed
   elif grep -qiE 'declined|GH0[0-9][0-9]|rule violations|push protection|file size limit|large files detected' <<< "$out"; then echo declined
@@ -2080,6 +2169,13 @@ retip() {
   w=$(gap_wait_for "$new"); [[ $w =~ ^[0-9]+$ ]] || w=1
   if (( w > 0 && ${gap_waits:-0} < 40 )); then log "main moved since the plan, with another landing: planned again after the push gap"; return 2; fi
   ch=$(GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --name-only "$LIVE" "$new" 2> /dev/null) || return 2
+  for p in "${proof_rules[@]}"; do watch+=$'\n'"$p"; done
+  # (the land audit's stop: on the new main, or reaching it since the plan, plan() decides again: a checking server's
+  # accept never lands on a main that has it)
+  watch+=$'\n'"$LAND_STOP_FILE"
+  for i in "${LANDED[@]}"; do
+    if [[ -n ${ENVC[$i]:-} ]] && land_stop_at "$new"; then log "main moved since the plan, and has the land audit stop ($LAND_STOP_FILE): planned again"; return 2; fi
+  done
   for i in "${LANDED[@]}"; do
     p=${PATHS[$i]}; watch+=$'\n'"$p"
     while pre=$(prerequisite_of "$p"); do watch+=$'\n'"$pre"; p=$pre; done
@@ -2196,8 +2292,11 @@ if (( has_accepted )); then
     if (( ${yield_waits:-0} < 90 )) && yield_capped && ! merger_push_ok "$LIVE"; then yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
     (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
     pushes=$(( pushes + 1 ))
-    out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); rc=$?
-    if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
+    # A plain fast-forward could restore discarded commits if main rewound after retip.
+    # Require the remote tip to equal the landing commit's sole parent.
+    [[ $(GIT_NO_LAZY_FETCH=1 "${G[@]}" rev-parse "$C^") == "$LIVE" ]] || die "unexpected landing parent"
+    out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin --force-with-lease="refs/heads/main:$LIVE" "$C:refs/heads/main" 2>&1); rc=$?
+    if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
       MERGED=$C; any_landed=1; github_up=1
       for i in "${LANDED[@]}"; do LANDED_AT[$i]=$C; printf '%s\n' "${PATHS[$i]}" >> "$BC/own-landed"; done
       drop_head; requeue_postponed

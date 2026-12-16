@@ -23,7 +23,7 @@ export default defineConfig({
       htmlHandling: "none",
       notFoundHandling: "none",
       // Static files skip the Worker (free, unlimited): build assets and the map layout.
-      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/map-data.json", "!/favicon.ico", "!/icon-*", "!/apple-touch-icon.png", "!/apple-touch-icon-precomposed.png", "!/logo-mark.png", "!/og.jpg", "!/certificate-key.json", "!/sponsor-logos/*"],
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*", "!/map-data.json", "!/favicon.ico", "!/icon-*", "!/apple-touch-icon.png", "!/apple-touch-icon-precomposed.png", "!/logo-mark.png", "!/og.jpg", "!/certificate-key.json", "!/sponsor-logos/*", "!/research-data/*"],
     },
     env: {
       ASSETS: bindings.assets(),
@@ -31,6 +31,10 @@ export default defineConfig({
       NEXT_PUBLIC_SITE_URL: bindings.text("https://lefttosolve.com"),
       NEXT_PUBLIC_SUPPORT_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
       NEXT_PUBLIC_SPONSOR_URL: bindings.text("https://ko-fi.com/guillaumebaud"),
+      // This Supabase project has 016 but neither 022 nor 029. Remove each override only
+      // after verifying its oma_api routes. The separate D1 biology desk never uses these flags.
+      OMA_SUPABASE_SWARM: bindings.text("0"),
+      OMA_SUPABASE_TELEMETRY: bindings.text("0"),
       SUPABASE_URL: bindings.text("https://fcuptmutkcstnaxmqsmg.supabase.co"),
       // Set with the secrets API, never in this file.
       SUPABASE_PUBLISHABLE_KEY: bindings.secret(),
@@ -66,6 +70,8 @@ export default defineConfig({
       BIO_RL_NOTE: bindings.rateLimit({ namespace: "7303", simple: { limit: 20, period: 60 } }),
       BIO_RL_BOARD: bindings.rateLimit({ namespace: "7304", simple: { limit: 30, period: 60 } }),
       BIO_RL_RELEASE: bindings.rateLimit({ namespace: "7305", simple: { limit: 10, period: 60 } }),
+      // Uncached /api/problems/<id> answers per address and minute (worker/entry.ts problemLimited; 16 Dec, owner's go).
+      PROBLEM_RL: bindings.rateLimit({ namespace: "7310", simple: { limit: 30, period: 60 } }),
     },
   }),
 });
