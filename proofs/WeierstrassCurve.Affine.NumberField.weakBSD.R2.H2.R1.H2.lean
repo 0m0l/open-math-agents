@@ -1,5 +1,20 @@
 import OMAReductions.R_WeierstrassCurve_Affine_NumberField_weakBSD_R2_H2_R1
 import Mathlib
+open Complex renaming norm_real → zp,exp → zu,ofReal_cpow → xf,hasSum_taylorSeries_neg_log' → xg,continuous_re → xn,ofRealHom → q0,ofReal_natCast → q8,one_re → qb,norm_intCast → qd,ofReal_tsum → qi,norm_cpow_eq_rpow_re_of_pos → ql,ofReal_sub → qs,ofReal_one → qt,norm_natCast_cpow_of_pos → qz,cpow_neg → j6,log → j8,sub_re → jc,neg_re → jd,ofRealHom_eq_coe → jk,norm_natCast → k0,ofReal_zero → k4,ofReal_neg → k9,ofReal_log → ka,ofReal_inv → kb,ofReal_re → kg
+open Filter renaming Eventually → kf
+open Finite renaming one_lt_card → zm,of_equiv → xq,card_option → k8
+open Finset renaming range → zf,sum_congr → zo,sum_range_succ → xa,sum_le_sum → xz,sum_add_distrib → q6,HasAntidiagonal → q7,mem_range → j5,univ → js,induction_on → k3,sum_nonneg → ke
+open Finset.HasAntidiagonal renaming antidiagonal → qk
+open Fintype renaming ofFinite → z5,card → xm,one_lt_card → qh
+open Function renaming extend_apply' → jq,Injective → k7
+open Int renaming castRingHom → z4,toNat_of_nonneg → xs,ofNat_injective → xt,natCast_nonneg → qr,inductionOn' → j4,toNat_eq_zero → kd
+open Multiset renaming count → zn,sum_count_eq_card → xv,count_nsmul → jz
+open Nat renaming card → z0,card_eq_fintype_card → z3,Primes → zd,cast_nonneg → zj,cast_one → zs,reduceMod → zy,cast_zero → zz,card_congr → x0,exists_eq_succ_of_ne_zero → x7,card_pos → x8,mem_divisorsAntidiagonal → xr,succ_le_succ → q2,eq_zero_of_le_zero → q5,le_succ → q9,card_sigma → qa,twoStepInduction → qc,sub_add_cancel → qp,eq_zero_or_pos → qq,succ_ne_zero → j3,zero_le → j7,divisorsAntidiagonal → jj,pow_right_injective → jl,cast_add → jo,one_le_iff_ne_zero → jp,cast_card_eq_zero → jr,add_le_add_right → jy,pos_of_ne_zero → k6
+open Polynomial renaming rootMultiplicity → z2,rootMultiplicity_le_rootMultiplicity_of_dvd → z8,natDegree_mul → z9,natDegree_C_mul_le → za,le_rootMultiplicity_iff → zb,natDegree_X → zg,count_roots → zh,dvd_iff_isRoot → zl,natDegree_pow → zq,natDegree_add_le → zr,natDegree_X_pow → zt,resultant → zv,natDegree_mul_le → zw,natDegree_add_eq_left_of_natDegree_lt → x3,one_lt_rootMultiplicity_iff_isRoot → x5,X → xc,C → xd,rootMultiplicity_eq_zero → xh,natDegree_C_mul_X_pow_le → xi,separable_def → q1,natDegree_eq_zero_of_isUnit → qe,expand_X → qf,expand_C → qg,coe_sub → qm,coe_one → qn,coe_mul → qo,splits_iff_card_roots → qy,leadingCoeff_ne_zero → j0,coe_X → j1,coe_C → j2,polynomial_map_coe → j9,eval → ja,natDegree_C_mul → jf,roots_pow → jv,coeff_coe → jw,C_ne_zero → jx,isUnit_C → k1,eval_map → k2
+open Real renaming log → z1,sqrt → z6,rpow_le_one_of_one_le_of_nonpos → z7,exp → zc,rpow_le_rpow_of_exponent_le → ze,rpow_le_rpow_of_nonpos → zi,norm_eq_abs → zk,rpow_add → zx,log_le_sub_one_of_pos → x1,rpow_lt_one_of_one_lt_of_neg → x2,log_pos → x4,sqrt_nonneg → x6,rpow_neg → x9,rpow_natCast → xb,norm_of_nonneg → xe,log_nonneg → xj,log_le_log → xk,exp_pos → xl,rpow_nonneg → xo,rpow_mul → xp,summable_nat_rpow_inv → xu,rpow_le_rpow → xx,log_exp → q4,rpow_one → qj,sq_sqrt → qu,dist_eq → qv,sqrt_eq_rpow → qw,rpow_lt_rpow_of_exponent_lt → qx,continuous_const_rpow → je,sqrt_pos → jg,rpow_sub → jh,mul_rpow → ji,log_inv → jm,log_div → jn,rpow_pos_of_pos → jt,log_le_rpow_div → ju,exp_one_lt_d9 → k5,rpow_neg_one → kc
+open Set renaming mem_ofPred_eq → xw,Finite → jb
+open Set.Finite renaming mem_toFinset → q3
+
 
 /-!
 # Analytic transfer for the central Euler products of an elliptic curve over a number field
@@ -179,7 +194,7 @@ namespace WeierstrassCurve.Affine
 
 variable {R : Type*} [CommRing R] {W' : Affine R}
 
-lemma yN {x y : R} (h : W'.Equation x y) :
+lemma den_duplication_eq {x y : R} (h : W'.Equation x y) :
     4 * x ^ 3 + W'.b₂ * x ^ 2 + 2 * W'.b₄ * x + W'.b₆ = (2 * y + W'.a₁ * x + W'.a₃) ^ 2 := by
   have Heq := (W'.equation_iff x y).mp h
   simp only [b₂, b₄, b₆]
@@ -187,7 +202,7 @@ lemma yN {x y : R} (h : W'.Equation x y) :
 
 lemma den_duplication_eq_zero_iff [IsReduced R] {x y : R} (h : W'.Equation x y) :
     4 * x ^ 3 + W'.b₂ * x ^ 2 + 2 * W'.b₄ * x + W'.b₆ = 0 ↔ y = W'.negY x y := by
-  rw [yN h, sq_eq_zero_iff, negY]
+  rw [den_duplication_eq h, sq_eq_zero_iff, negY]
   grind only
 
 variable {F : Type*} [Field F] {W : Affine F} [DecidableEq F]
@@ -200,12 +215,12 @@ lemma addX_self_of_Y_ne {x y : F} (h : W.Equation x y) (hn : y ≠ W.negY x y) :
   have hn' := (den_duplication_eq_zero_iff h).not.mpr hn
   refine mul_left_cancel₀ hn' ?_
   have hn'' : 2 * y + W.a₁ * x + W.a₃ ≠ 0 := by
-    rw [yN h] at hn'
+    rw [den_duplication_eq h] at hn'
     grind
   rw [mul_div_cancel₀ _ hn', addX, sub_sub, sub_sub, mul_sub, mul_add]
   simp only [slope, ↓reduceIte, hn]
   rw [negY, show y - (-y - W.a₁ * x - W.a₃) = 2 * y + W.a₁ * x + W.a₃ by ring, div_pow]
-  nth_rewrite 1 2 [yN h]
+  nth_rewrite 1 2 [den_duplication_eq h]
   rw [mul_div_cancel₀ _ <| pow_ne_zero 2 hn'', aux hn'', b₂, b₄, b₆, b₈]
   linear_combination -W.a₁ ^ 2 * (W.equation_iff x y).mp h
 
@@ -246,7 +261,7 @@ theorem eq_quadratic_of_recurrence (d : ℤ → ℤ) (q N : ℤ)
     ring
   have hpair : ∀ m : ℤ, d m = p m ∧ d (m - 1) = p (m - 1) := by
     intro m
-    refine Int.inductionOn' m 0 ?_ ?_ ?_
+    refine j4 m 0 ?_ ?_ ?_
     · exact ⟨hzero.trans hpzero.symm, by simpa using hnegOne.trans hpnegOne.symm⟩
     · intro k _ hk
       refine ⟨?_, ?_⟩
@@ -316,25 +331,25 @@ def ofQuadratic (q N : ℕ) (a : ℤ) (ha : a = (q : ℤ) + 1 - (N : ℤ))
   zero := by simp
   negOne := by
     have h := hnonneg (-1)
-    apply Int.ofNat_injective
+    apply xt
     change (((-1 : ℤ) ^ 2 + a * (-1) + q).toNat : ℤ) = (N : ℤ)
-    rw [Int.toNat_of_nonneg h]
+    rw [xs h]
     simp [ha]
     ring
   recurrence n := by
     have hm := hnonneg (n - 1)
     have hn := hnonneg n
     have hp := hnonneg (n + 1)
-    apply Int.ofNat_injective
+    apply xt
     change ((((n - 1) ^ 2 + a * (n - 1) + q).toNat : ℕ) : ℤ) +
         (((n + 1) ^ 2 + a * (n + 1) + q).toNat : ℕ) =
       2 * (((n ^ 2 + a * n + q).toNat : ℕ) : ℤ) + 2
-    rw [Int.toNat_of_nonneg hm, Int.toNat_of_nonneg hn, Int.toNat_of_nonneg hp]
+    rw [xs hm, xs hn, xs hp]
     ring
   noAdjacentZeros n hn hn1 := by
     apply hnoAdjacent n
-    · exact le_antisymm (Int.toNat_eq_zero.mp hn) (hnonneg n)
-    · exact le_antisymm (Int.toNat_eq_zero.mp hn1) (hnonneg (n + 1))
+    · exact le_antisymm (kd.mp hn) (hnonneg n)
+    · exact le_antisymm (kd.mp hn1) (hnonneg (n + 1))
 
 /-- Manin degree data implies the integral squared form of the Hasse bound. -/
 theorem hasse_bound {q N : ℕ} (data : ManinDegreeData q N) :
@@ -356,12 +371,12 @@ theorem hasse_bound {q N : ℕ} (data : ManinDegreeData q N) :
   apply Int.sq_le_four_mul_of_quadratic_nonnegative
   · intro n
     rw [← hquadratic]
-    exact Int.natCast_nonneg _
+    exact qr _
   · intro n hn hn1
     apply data.noAdjacentZeros n
-    · apply Int.ofNat_injective
+    · apply xt
       simpa [dInt, hquadratic n] using hn
-    · apply Int.ofNat_injective
+    · apply xt
       simpa [dInt, hquadratic (n + 1)] using hn1
 
 end ManinDegreeData
@@ -399,10 +414,10 @@ private local instance : DecidableEq K := Classical.decEq K
 private local instance : DecidableEq K[X] := Classical.decEq K[X]
 
 /-- Three homogeneous coordinates are primitive when they generate the unit ideal. -/
-def zJ (a b c : K[X]) : Prop :=
+def PrimitiveTriple (a b c : K[X]) : Prop :=
   ∃ u v w : K[X], u * a + v * b + w * c = 1
 
-private lemma ql {p a b : K[X]}
+private lemma common_dvd_isUnit_of_isCoprime {p a b : K[X]}
     (hab : IsCoprime a b) (hpa : p ∣ a) (hpb : p ∣ b) : IsUnit p := by
   rcases hpa with ⟨a', ha⟩
   rcases hpb with ⟨b', hb⟩
@@ -429,10 +444,10 @@ private lemma gcd_three_isUnit_of_no_common_irreducible {a b c : K[X]}
       (EuclideanDomain.gcd_dvd_right _ _))
 
 /-- Three polynomials are primitive if no irreducible polynomial divides all three. -/
-theorem qm {a b c : K[X]}
+theorem primitiveTriple_of_no_common_irreducible {a b c : K[X]}
     (hc : c ≠ 0)
     (h : ∀ p : K[X], Irreducible p → p ∣ a → p ∣ b → p ∣ c → False) :
-    zJ a b c := by
+    PrimitiveTriple a b c := by
   have hgcd := gcd_three_isUnit_of_no_common_irreducible hc h
   rcases isUnit_iff_exists_inv.mp hgcd with ⟨z, hz⟩
   refine ⟨EuclideanDomain.gcdA a (EuclideanDomain.gcd b c) * z,
@@ -446,12 +461,12 @@ theorem qm {a b c : K[X]}
   ring
 
 private lemma primitiveTriple_linearCombination {a b c : K[X]}
-    (h : zJ a b c) :
+    (h : PrimitiveTriple a b c) :
     ∃ u v w : K[X], u * a + v * b + w * c = 1 := by
   exact h
 
-private lemma yW {a b c p x : K[X]}
-    (h : zJ a b c)
+private lemma dvd_of_primitiveTriple {a b c p x : K[X]}
+    (h : PrimitiveTriple a b c)
     (ha : p ∣ x * a) (hb : p ∣ x * b) (hc : p ∣ x * c) : p ∣ x := by
   obtain ⟨u, v, w, huv⟩ := primitiveTriple_linearCombination h
   have hdvd : p ∣ u * (x * a) + v * (x * b) + w * (x * c) :=
@@ -466,21 +481,21 @@ private lemma yW {a b c p x : K[X]}
 private lemma primitive_numeratorTriple {a b c d : K[X]}
     (hab : IsCoprime a b) (hcd : IsCoprime c d)
     (hb : b ≠ 0) (hd : d ≠ 0) :
-    zJ (a * c) (a * d + b * c) (b * d) := by
-  apply qm (mul_ne_zero hb hd)
+    PrimitiveTriple (a * c) (a * d + b * c) (b * d) := by
+  apply primitiveTriple_of_no_common_irreducible (mul_ne_zero hb hd)
   intro p hp hpac hpsum hpbd
   have hprime := hp.prime
   rcases hprime.dvd_mul.mp hpac with hpa | hpc
   · rcases hprime.dvd_mul.mp hpbd with hpb | hpd
-    · exact hp.not_isUnit (ql hab hpa hpb)
+    · exact hp.not_isUnit (common_dvd_isUnit_of_isCoprime hab hpa hpb)
     · have hpad : p ∣ a * d := hpa.mul_right d
       have hpbc : p ∣ b * c := by
         have hdvd := hpsum.sub hpad
         have heq : (a * d + b * c) - a * d = b * c := by ring
         rwa [heq] at hdvd
       rcases hprime.dvd_mul.mp hpbc with hpb | hpc
-      · exact hp.not_isUnit (ql hab hpa hpb)
-      · exact hp.not_isUnit (ql hcd hpc hpd)
+      · exact hp.not_isUnit (common_dvd_isUnit_of_isCoprime hab hpa hpb)
+      · exact hp.not_isUnit (common_dvd_isUnit_of_isCoprime hcd hpc hpd)
   · rcases hprime.dvd_mul.mp hpbd with hpb | hpd
     · have hpbc : p ∣ b * c := hpb.mul_right c
       have hpad : p ∣ a * d := by
@@ -488,9 +503,9 @@ private lemma primitive_numeratorTriple {a b c d : K[X]}
         have heq : (a * d + b * c) - b * c = a * d := by ring
         rwa [heq] at hdvd
       rcases hprime.dvd_mul.mp hpad with hpa | hpd
-      · exact hp.not_isUnit (ql hab hpa hpb)
-      · exact hp.not_isUnit (ql hcd hpc hpd)
-    · exact hp.not_isUnit (ql hcd hpc hpd)
+      · exact hp.not_isUnit (common_dvd_isUnit_of_isCoprime hab hpa hpb)
+      · exact hp.not_isUnit (common_dvd_isUnit_of_isCoprime hcd hpc hpd)
+    · exact hp.not_isUnit (common_dvd_isUnit_of_isCoprime hcd hpc hpd)
 
 private lemma ratFunc_num_denom_mul (x y : RatFunc K) :
     algebraMap K[X] (RatFunc K) (x.num * y.num) /
@@ -515,8 +530,8 @@ private lemma ratFunc_num_denom_add (x y : RatFunc K) :
 
 /-- A primitive projective presentation of the product and sum of two nonzero rational
 functions has first-coordinate degree equal to the sum of their numerator degrees. -/
-theorem zq {u v h : K[X]}
-    (hprimitive : zJ u v h)
+theorem projective_first_natDegree {u v h : K[X]}
+    (hprimitive : PrimitiveTriple u v h)
     (hh : h ≠ 0) {x y : RatFunc K} (hx : x ≠ 0) (hy : y ≠ 0)
     (hprod : algebraMap K[X] (RatFunc K) u /
       algebraMap K[X] (RatFunc K) h = x * y)
@@ -557,11 +572,11 @@ theorem zq {u v h : K[X]}
       (div_eq_div_iff (RatFunc.algebraMap_ne_zero hbd)
         (RatFunc.algebraMap_ne_zero hh)).mp hfractionSum
   have hnumPrimitive :
-      zJ (a * c) (a * d + b * c) (b * d) :=
+      PrimitiveTriple (a * c) (a * d + b * c) (b * d) :=
     primitive_numeratorTriple (RatFunc.isCoprime_num_denom x)
       (RatFunc.isCoprime_num_denom y) hb hd
   have hh_dvd_bd : h ∣ b * d := by
-    apply yW hprimitive
+    apply dvd_of_primitiveTriple hprimitive
     · refine ⟨a * c, ?_⟩
       calc
         (b * d) * u = u * (b * d) := by ring
@@ -574,7 +589,7 @@ theorem zq {u v h : K[X]}
         _ = h * (a * d + b * c) := by ring
     · exact ⟨b * d, by ring⟩
   have hbd_dvd_h : b * d ∣ h := by
-    apply yW hnumPrimitive
+    apply dvd_of_primitiveTriple hnumPrimitive
     · refine ⟨u, ?_⟩
       calc
         h * (a * c) = (a * c) * h := by ring
@@ -596,11 +611,11 @@ theorem zq {u v h : K[X]}
     rw [hu, zero_mul] at hcross0
     exact mul_ne_zero (mul_ne_zero ha hc) hh hcross0
   have hdegreeCross := congrArg Polynomial.natDegree hcross0
-  rw [Polynomial.natDegree_mul (mul_ne_zero ha hc) hh,
-    Polynomial.natDegree_mul hu hbd,
-    Polynomial.natDegree_mul ha hc,
-    Polynomial.natDegree_mul hb hd] at hdegreeCross
-  rw [Polynomial.natDegree_mul hb hd] at hdegreeH
+  rw [z9 (mul_ne_zero ha hc) hh,
+    z9 hu hbd,
+    z9 ha hc,
+    z9 hb hd] at hdegreeCross
+  rw [z9 hb hd] at hdegreeH
   dsimp only [a, b, c, d] at hdegreeCross hdegreeH ⊢
   omega
 
@@ -645,25 +660,25 @@ variable {F : Type u} [Field F]
 /-- The Frobenius trace of an elliptic curve over a finite field, defined by
 `a_q(E) = q + 1 - #E(𝔽_q)`. The point at infinity belongs to `W.Point`. -/
 noncomputable def frobeniusTrace (W : Affine F) [Finite F] : ℤ :=
-  (Nat.card F : ℤ) + 1 - (Nat.card W.Point : ℤ)
+  (z0 F : ℤ) + 1 - (z0 W.Point : ℤ)
 
 variable (W : Affine F)
 
 theorem frobeniusTrace_eq [Finite F] :
-    W.frobeniusTrace = (Nat.card F : ℤ) + 1 - (Nat.card W.Point : ℤ) :=
+    W.frobeniusTrace = (z0 F : ℤ) + 1 - (z0 W.Point : ℤ) :=
   rfl
 
 /-- The rational-point count is one plus the number of affine solutions to the Weierstrass
 equation; the extra point is the point at infinity. -/
 theorem natCard_point_eq_natCard_affineSolutions_add_one [Finite F] [W.IsElliptic] :
-    Nat.card W.Point = Nat.card {xy : F × F // W.Equation xy.1 xy.2} + 1 := by
+    z0 W.Point = z0 {xy : F × F // W.Equation xy.1 xy.2} + 1 := by
   calc
-    Nat.card W.Point =
-        Nat.card (WithZero {xy : F × F // W.Equation xy.1 xy.2}) :=
-      Nat.card_congr W.pointEquiv
-    _ = Nat.card {xy : F × F // W.Equation xy.1 xy.2} + 1 := by
-      change Nat.card (Option {xy : F × F // W.Equation xy.1 xy.2}) = _
-      exact Finite.card_option
+    z0 W.Point =
+        z0 (WithZero {xy : F × F // W.Equation xy.1 xy.2}) :=
+      x0 W.pointEquiv
+    _ = z0 {xy : F × F // W.Equation xy.1 xy.2} + 1 := by
+      change z0 (Option {xy : F × F // W.Equation xy.1 xy.2}) = _
+      exact k8
 
 private noncomputable def equationPolynomial (x : F) : F[X] :=
   X ^ 2 + C (W.a₁ * x + W.a₃) * X -
@@ -686,8 +701,8 @@ private lemma equation_iff_eval_equationPolynomial (x y : F) :
   constructor <;> intro h <;> linear_combination h
 
 private lemma equationFiber_natCard_le_two [Finite F] (x : F) :
-    Nat.card {y : F // W.Equation x y} ≤ 2 := by
-  rw [show Nat.card {y : F // W.Equation x y} =
+    z0 {y : F // W.Equation x y} ≤ 2 := by
+  rw [show z0 {y : F // W.Equation x y} =
       Set.ncard {y : F | W.Equation x y} from rfl]
   rw [show {y : F | W.Equation x y} = (equationPolynomial W x).rootSet F by
     ext y
@@ -709,36 +724,36 @@ private def affineSolutionsEquivSigma :
 /-- A Weierstrass equation over a finite field has at most two affine points over each
 `x`-coordinate, plus the point at infinity. -/
 theorem natCard_point_le_two_mul_natCard_add_one [Finite F] :
-    Nat.card W.Point ≤ 2 * Nat.card F + 1 := by
-  let _ : Fintype F := Fintype.ofFinite F
+    z0 W.Point ≤ 2 * z0 F + 1 := by
+  let _ : Fintype F := z5 F
   let encode : W.Point → Option {xy : F × F // W.Equation xy.1 xy.2}
     | .zero => none
     | .some x y h => some ⟨(x, y), h.1⟩
-  have hinj : Function.Injective encode := by
+  have hinj : k7 encode := by
     intro P Q h
     cases P <;> cases Q <;> simp_all [encode]
   calc
-    Nat.card W.Point ≤ Nat.card (Option {xy : F × F // W.Equation xy.1 xy.2}) :=
+    z0 W.Point ≤ z0 (Option {xy : F × F // W.Equation xy.1 xy.2}) :=
       Nat.card_le_card_of_injective encode hinj
-    _ = Nat.card {xy : F × F // W.Equation xy.1 xy.2} + 1 :=
-      Finite.card_option
+    _ = z0 {xy : F × F // W.Equation xy.1 xy.2} + 1 :=
+      k8
     _ =
-        (∑ x : F, Nat.card {y : F // W.Equation x y}) + 1 := by
-      rw [Nat.card_congr (affineSolutionsEquivSigma W), Nat.card_sigma]
+        (∑ x : F, z0 {y : F // W.Equation x y}) + 1 := by
+      rw [x0 (affineSolutionsEquivSigma W), qa]
     _ ≤ (∑ _x : F, 2) + 1 := by
       gcongr with x
       exact equationFiber_natCard_le_two W x
-    _ = 2 * Nat.card F + 1 := by simp [Nat.card_eq_fintype_card, mul_comm]
+    _ = 2 * z0 F + 1 := by simp [z3, mul_comm]
 
 /-- The point-count formula rearranged as `#E(𝔽_q) = q + 1 - a_q(E)`. -/
 theorem natCard_point_eq_natCard_add_one_sub_frobeniusTrace [Finite F] :
-    (Nat.card W.Point : ℤ) = (Nat.card F : ℤ) + 1 - W.frobeniusTrace := by
+    (z0 W.Point : ℤ) = (z0 F : ℤ) + 1 - W.frobeniusTrace := by
   rw [frobeniusTrace]
   ring
 
 /-- The point count and Frobenius trace sum to `q + 1`. -/
 theorem natCard_point_add_frobeniusTrace_eq [Finite F] :
-    (Nat.card W.Point : ℤ) + W.frobeniusTrace = (Nat.card F : ℤ) + 1 := by
+    (z0 W.Point : ℤ) + W.frobeniusTrace = (z0 F : ℤ) + 1 := by
   rw [frobeniusTrace]
   ring
 
@@ -767,47 +782,47 @@ universe u
 variable {F : Type u} [Field F]
 
 /-- The affine-coordinate map associated to an admissible Weierstrass variable change. -/
-def qY (C : VariableChange F) (xy : F × F) : F × F :=
+def mapAffineCoordinates (C : VariableChange F) (xy : F × F) : F × F :=
   (C.u ^ 2 * xy.1 + C.r,
     C.u ^ 3 * xy.2 + C.u ^ 2 * C.s * xy.1 + C.t)
 
 @[simp]
 theorem mapAffineCoordinates_one (xy : F × F) :
-    qY (1 : VariableChange F) xy = xy := by
-  ext <;> simp [qY, one_def]
+    mapAffineCoordinates (1 : VariableChange F) xy = xy := by
+  ext <;> simp [mapAffineCoordinates, one_def]
 
-theorem yI (C C' : VariableChange F) (xy : F × F) :
-    qY (C * C') xy =
-      qY C' (qY C xy) := by
-  ext <;> simp only [qY, mul_def, Units.val_mul]
+theorem mapAffineCoordinates_mul (C C' : VariableChange F) (xy : F × F) :
+    mapAffineCoordinates (C * C') xy =
+      mapAffineCoordinates C' (mapAffineCoordinates C xy) := by
+  ext <;> simp only [mapAffineCoordinates, mul_def, Units.val_mul]
   · ring
   · ring
 
 @[simp]
-theorem xQ (C : VariableChange F) (xy : F × F) :
-    qY C⁻¹ (qY C xy) = xy := by
-  rw [← yI]
+theorem mapAffineCoordinates_inv_apply (C : VariableChange F) (xy : F × F) :
+    mapAffineCoordinates C⁻¹ (mapAffineCoordinates C xy) = xy := by
+  rw [← mapAffineCoordinates_mul]
   simp
 
 @[simp]
-theorem xR (C : VariableChange F) (xy : F × F) :
-    qY C (qY C⁻¹ xy) = xy := by
-  rw [← yI]
+theorem mapAffineCoordinates_apply_inv (C : VariableChange F) (xy : F × F) :
+    mapAffineCoordinates C (mapAffineCoordinates C⁻¹ xy) = xy := by
+  rw [← mapAffineCoordinates_mul]
   simp
 
 /-- Affine coordinates form an equivalence under an admissible Weierstrass variable change. -/
 def affineCoordinatesEquiv (C : VariableChange F) : F × F ≃ F × F where
-  toFun := qY C
-  invFun := qY C⁻¹
-  left_inv := xQ C
-  right_inv := xR C
+  toFun := mapAffineCoordinates C
+  invFun := mapAffineCoordinates C⁻¹
+  left_inv := mapAffineCoordinates_inv_apply C
+  right_inv := mapAffineCoordinates_apply_inv C
 
 /-- The affine-coordinate map carries the changed Weierstrass equation to the original one. -/
-theorem zv (C : VariableChange F) (W : WeierstrassCurve F)
+theorem equation_mapAffineCoordinates_iff (C : VariableChange F) (W : WeierstrassCurve F)
     (xy : F × F) :
     (C • W).toAffine.Equation xy.1 xy.2 ↔
-      W.toAffine.Equation (qY C xy).1
-        (qY C xy).2 := by
+      W.toAffine.Equation (mapAffineCoordinates C xy).1
+        (mapAffineCoordinates C xy).2 := by
   rcases xy with ⟨x, y⟩
   change (C • W).toAffine.Equation x y ↔
     W.toAffine.Equation
@@ -828,18 +843,18 @@ def affineEquationEquiv (C : VariableChange F) (W : WeierstrassCurve F) :
     {xy : F × F // (C • W).toAffine.Equation xy.1 xy.2} ≃
       {xy : F × F // W.toAffine.Equation xy.1 xy.2} where
   toFun xy :=
-    ⟨qY C xy.1,
-      (zv C W xy.1).mp xy.2⟩
+    ⟨mapAffineCoordinates C xy.1,
+      (equation_mapAffineCoordinates_iff C W xy.1).mp xy.2⟩
   invFun xy :=
-    ⟨qY C⁻¹ xy.1, by
-      rw [zv]
+    ⟨mapAffineCoordinates C⁻¹ xy.1, by
+      rw [equation_mapAffineCoordinates_iff]
       simpa using xy.2⟩
   left_inv xy := by
     apply Subtype.ext
-    exact xQ C xy.1
+    exact mapAffineCoordinates_inv_apply C xy.1
   right_inv xy := by
     apply Subtype.ext
-    exact xR C xy.1
+    exact mapAffineCoordinates_apply_inv C xy.1
 
 /-- Rational points of elliptic Weierstrass equations are equivalent under a variable change. -/
 noncomputable def pointEquiv (C : VariableChange F) (W : WeierstrassCurve F)
@@ -852,8 +867,8 @@ noncomputable def pointEquiv (C : VariableChange F) (W : WeierstrassCurve F)
 Weierstrass equation over a finite field. -/
 theorem natCard_point_eq [Finite F] (C : VariableChange F) (W : WeierstrassCurve F)
     [W.IsElliptic] :
-    Nat.card ((C • W).toAffine.Point) = Nat.card W.toAffine.Point :=
-  Nat.card_congr (pointEquiv C W)
+    z0 ((C • W).toAffine.Point) = z0 W.toAffine.Point :=
+  x0 (pointEquiv C W)
 
 end WeierstrassCurve.VariableChange
 
@@ -897,12 +912,12 @@ private lemma cubic_monic (W : WeierstrassCurve F) : (cubic W).Monic := by
   unfold cubic
   monicity <;> norm_num
 
-private lemma zz (W : WeierstrassCurve F) : (cubic W).natDegree = 3 := by
+private lemma cubic_natDegree (W : WeierstrassCurve F) : (cubic W).natDegree = 3 := by
   unfold cubic
   compute_degree <;> norm_num
 
 private lemma cubic_degree (W : WeierstrassCurve F) : (cubic W).degree = 3 := by
-  rw [degree_eq_natDegree (cubic_ne_zero W), zz]
+  rw [degree_eq_natDegree (cubic_ne_zero W), cubic_natDegree]
   norm_num
 
 private lemma cubic_discr (W : WeierstrassCurve F) :
@@ -912,15 +927,15 @@ private lemma cubic_discr (W : WeierstrassCurve F) :
   rw [Polynomial.discr_of_degree_eq_three (cubic_degree W)]
   norm_num [cubic]
 
-private def qg (W : WeierstrassCurve F) : F[X] :=
+private def duplicationNumerator (W : WeierstrassCurve F) : F[X] :=
   X ^ 4 - C (2 * W.a₄) * X ^ 2 - C (8 * W.a₆) * X +
     C (W.a₄ ^ 2 - 4 * W.a₂ * W.a₆)
 
 private lemma duplicationNumerator_eq (W : WeierstrassCurve F) :
-    qg W =
+    duplicationNumerator W =
       (cubic W).derivative ^ 2 -
         C 4 * (C W.a₂ + C 2 * X) * cubic W := by
-  simp only [qg, cubic, derivative_add, derivative_pow,
+  simp only [duplicationNumerator, cubic, derivative_add, derivative_pow,
     derivative_X, derivative_C, derivative_mul, map_ofNat]
   simp only [C_eq_natCast, C_ofNat, map_mul, map_sub, map_pow]
   ring
@@ -942,42 +957,42 @@ private lemma cubic_discr_ne_zero (W : WeierstrassCurve F)
 
 private lemma cubic_separable (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] : (cubic W).Separable := by
-  rw [Polynomial.separable_def]
+  rw [q1]
   have hdegDeriv : (cubic W).derivative.natDegree ≤ 2 := by
-    simpa [zz] using Polynomial.natDegree_derivative_le (cubic W)
+    simpa [cubic_natDegree] using Polynomial.natDegree_derivative_le (cubic W)
   have hres :
-      Polynomial.resultant (cubic W) (cubic W).derivative 3 2 =
+      zv (cubic W) (cubic W).derivative 3 2 =
         -(cubic W).discr := by
     have h := Polynomial.resultant_deriv (f := cubic W) (by
       rw [cubic_degree]
       norm_num)
-    rw [zz] at h
+    rw [cubic_natDegree] at h
     norm_num [cubic_monic W] at h
     exact h
   have hresne :
-      Polynomial.resultant (cubic W) (cubic W).derivative 3 2 ≠ 0 := by
+      zv (cubic W) (cubic W).derivative 3 2 ≠ 0 := by
     rw [hres]
     exact neg_ne_zero.mpr (cubic_discr_ne_zero W)
   obtain ⟨p, q, _, _, hpq⟩ :=
     Polynomial.exists_mul_add_mul_eq_C_resultant
       (cubic W) (cubic W).derivative (m := 3) (n := 2)
-        (zz W).le hdegDeriv (by omega)
-  refine ⟨C (Polynomial.resultant (cubic W) (cubic W).derivative 3 2)⁻¹ * p,
-    C (Polynomial.resultant (cubic W) (cubic W).derivative 3 2)⁻¹ * q, ?_⟩
+        (cubic_natDegree W).le hdegDeriv (by omega)
+  refine ⟨C (zv (cubic W) (cubic W).derivative 3 2)⁻¹ * p,
+    C (zv (cubic W) (cubic W).derivative 3 2)⁻¹ * q, ?_⟩
   calc
-    (C (Polynomial.resultant (cubic W) (cubic W).derivative 3 2)⁻¹ * p) *
+    (C (zv (cubic W) (cubic W).derivative 3 2)⁻¹ * p) *
           cubic W +
-        (C (Polynomial.resultant (cubic W) (cubic W).derivative 3 2)⁻¹ * q) *
+        (C (zv (cubic W) (cubic W).derivative 3 2)⁻¹ * q) *
           (cubic W).derivative =
-        C (Polynomial.resultant (cubic W) (cubic W).derivative 3 2)⁻¹ *
+        C (zv (cubic W) (cubic W).derivative 3 2)⁻¹ *
           (cubic W * p + (cubic W).derivative * q) := by ring
     _ = 1 := by rw [hpq, ← map_mul, inv_mul_cancel₀ hresne, map_one]
 
 private lemma isCoprime_cubic_duplicationNumerator
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
-    IsCoprime (cubic W) (qg W) := by
+    IsCoprime (cubic W) (duplicationNumerator W) := by
   have hc : IsCoprime (cubic W) ((cubic W).derivative ^ 2) :=
-    ((Polynomial.separable_def (cubic W)).mp (cubic_separable W)).pow_right
+    ((q1 (cubic W)).mp (cubic_separable W)).pow_right
   obtain ⟨u, v, huv⟩ := hc
   let k : F[X] := C 4 * (C W.a₂ + C 2 * X)
   refine ⟨u + v * k, v, ?_⟩
@@ -1002,23 +1017,23 @@ private lemma product_formula {R : Type*} [CommRing R]
   dsimp only
   ring
 
-private def qB (W : WeierstrassCurve F) : RatFunc F :=
+private def cubicRat (W : WeierstrassCurve F) : RatFunc F :=
   algebraMap F[X] (RatFunc F) (cubic W)
 
-private lemma qk (W : WeierstrassCurve F) : qB W ≠ 0 := by
+private lemma cubicRat_ne_zero (W : WeierstrassCurve F) : cubicRat W ≠ 0 := by
   exact RatFunc.algebraMap_ne_zero (cubic_ne_zero W)
 
-private lemma yk (W : WeierstrassCurve F) :
-    qB W = RatFunc.X ^ 3 + RatFunc.C W.a₂ * RatFunc.X ^ 2 +
+private lemma cubicRat_eq (W : WeierstrassCurve F) :
+    cubicRat W = RatFunc.X ^ 3 + RatFunc.C W.a₂ * RatFunc.X ^ 2 +
       RatFunc.C W.a₄ * RatFunc.X + RatFunc.C W.a₆ := by
-  simp [qB, cubic, RatFunc.algebraMap_X]
+  simp [cubicRat, cubic, RatFunc.algebraMap_X]
 
 private lemma intDegree_cubicRat (W : WeierstrassCurve F) :
-    (qB W).intDegree = 3 := by
-  rw [qB, RatFunc.intDegree_polynomial, zz]
+    (cubicRat W).intDegree = 3 := by
+  rw [cubicRat, RatFunc.intDegree_polynomial, cubic_natDegree]
   norm_num
 
-private lemma qq {x : RatFunc F} (hx : x ≠ 0) (n : ℕ) :
+private lemma intDegree_pow {x : RatFunc F} (hx : x ≠ 0) (n : ℕ) :
     (x ^ n).intDegree = (n : ℤ) * x.intDegree := by
   induction n with
   | zero => simp
@@ -1027,7 +1042,7 @@ private lemma qq {x : RatFunc F} (hx : x ≠ 0) (n : ℕ) :
       push_cast
       ring
 
-private lemma qN {x y : RatFunc F} {m : ℤ}
+private lemma intDegree_add_le_of_le {x y : RatFunc F} {m : ℤ}
     (hm : 0 ≤ m) (hx : x.intDegree ≤ m) (hy : y.intDegree ≤ m) :
     (x + y).intDegree ≤ m := by
   by_cases hxy : x + y = 0
@@ -1040,12 +1055,12 @@ private lemma intDegree_add_sub_le_of_le {x y z : RatFunc F} {m : ℤ}
     (hm : 0 ≤ m) (hx : x.intDegree ≤ m) (hy : y.intDegree ≤ m)
     (hz : z.intDegree ≤ m) : (x + y - z).intDegree ≤ m := by
   rw [sub_eq_add_neg]
-  apply qN (x := x + y) (y := -z) hm
-  · exact qN (x := x) (y := y) hm hx hy
+  apply intDegree_add_le_of_le (x := x + y) (y := -z) hm
+  · exact intDegree_add_le_of_le (x := x) (y := y) hm hx hy
   · rw [RatFunc.intDegree_neg]
     exact hz
 
-private lemma qb {x y : RatFunc F} {m n : ℤ}
+private lemma intDegree_mul_le_of_le {x y : RatFunc F} {m n : ℤ}
     (hmn : 0 ≤ m + n) (hx : x.intDegree ≤ m) (hy : y.intDegree ≤ n) :
     (x * y).intDegree ≤ m + n := by
   by_cases hx0 : x = 0
@@ -1056,14 +1071,14 @@ private lemma qb {x y : RatFunc F} {m n : ℤ}
   exact add_le_add hx hy
 
 private def twist (W : WeierstrassCurve F) : WeierstrassCurve (RatFunc F) :=
-  ⟨0, RatFunc.C W.a₂ * qB W, 0, RatFunc.C W.a₄ * qB W ^ 2,
-    RatFunc.C W.a₆ * qB W ^ 3⟩
+  ⟨0, RatFunc.C W.a₂ * cubicRat W, 0, RatFunc.C W.a₄ * cubicRat W ^ 2,
+    RatFunc.C W.a₆ * cubicRat W ^ 3⟩
 
 private instance (W : WeierstrassCurve F) : (twist W).IsCharNeTwoNF :=
   ⟨rfl, rfl⟩
 
 private lemma twist_discriminant (W : WeierstrassCurve F) [W.IsCharNeTwoNF] :
-    (twist W).Δ = qB W ^ 6 * RatFunc.C W.Δ := by
+    (twist W).Δ = cubicRat W ^ 6 * RatFunc.C W.Δ := by
   rw [WeierstrassCurve.Δ_of_isCharNeTwoNF,
     WeierstrassCurve.Δ_of_isCharNeTwoNF]
   simp only [twist, map_sub, map_add, map_mul, map_pow, map_neg, map_ofNat]
@@ -1072,27 +1087,27 @@ private lemma twist_discriminant (W : WeierstrassCurve F) [W.IsCharNeTwoNF] :
 private instance (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
     (twist W).IsElliptic := by
   rw [WeierstrassCurve.isElliptic_iff, twist_discriminant, isUnit_iff_ne_zero]
-  apply mul_ne_zero (pow_ne_zero 6 (qk W))
+  apply mul_ne_zero (pow_ne_zero 6 (cubicRat_ne_zero W))
   have hΔ : W.Δ ≠ 0 := by
     rw [← W.coe_Δ']
     exact Units.ne_zero W.Δ'
   simpa using RatFunc.C_injective.ne hΔ
 
-private lemma xX (W : WeierstrassCurve F) [W.IsCharNeTwoNF] :
+private lemma q_equation (W : WeierstrassCurve F) [W.IsCharNeTwoNF] :
     (twist W).toAffine.Equation
-      (qB W * RatFunc.X) (qB W ^ 2) := by
+      (cubicRat W * RatFunc.X) (cubicRat W ^ 2) := by
   rw [WeierstrassCurve.Affine.equation_iff]
   simp only [twist]
-  rw [yk]
+  rw [cubicRat_eq]
   ring
 
 private def Q (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
     (twist W).toAffine.Point :=
-  WeierstrassCurve.Affine.Point.mk (xX W)
+  WeierstrassCurve.Affine.Point.mk (q_equation W)
 
-private lemma yl [Finite F] (hchar : ringChar F ≠ 2) : Odd (Nat.card F) := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  rw [@Nat.card_eq_fintype_card F fintypeF]
+private lemma card_odd [Finite F] (hchar : ringChar F ≠ 2) : Odd (z0 F) := by
+  let fintypeF : Fintype F := z5 F
+  rw [@z3 F fintypeF]
   obtain ⟨p, hpF, n, hp, hcard⟩ := @FiniteField.card' F _ fintypeF
   let _ : CharP F p := hpF
   have hpne : p ≠ 2 := by
@@ -1103,28 +1118,28 @@ private lemma yl [Finite F] (hchar : ringChar F ≠ 2) : Odd (Nat.card F) := by
   exact hp.odd_of_ne_two hpne |>.pow
 
 private lemma twice_half_card_add_three [Finite F] (hchar : ringChar F ≠ 2) :
-    2 * ((Nat.card F + 3) / 2) = Nat.card F + 3 := by
-  obtain ⟨k, hk⟩ := yl hchar
+    2 * ((z0 F + 3) / 2) = z0 F + 3 := by
+  obtain ⟨k, hk⟩ := card_odd hchar
   omega
 
 private lemma aeval_cubic_X_pow_card [Finite F] (W : WeierstrassCurve F) :
-    aeval (RatFunc.X ^ Nat.card F) (cubic W) = qB W ^ Nat.card F := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  rw [@Nat.card_eq_fintype_card F fintypeF]
+    aeval (RatFunc.X ^ z0 F) (cubic W) = cubicRat W ^ z0 F := by
+  let fintypeF : Fintype F := z5 F
+  rw [@z3 F fintypeF]
   calc
-    aeval (RatFunc.X ^ Fintype.card F) (cubic W) =
-        aeval RatFunc.X (Polynomial.expand F (Fintype.card F) (cubic W)) := by
+    aeval (RatFunc.X ^ xm F) (cubic W) =
+        aeval RatFunc.X (Polynomial.expand F (xm F) (cubic W)) := by
       rw [Polynomial.expand_aeval]
-    _ = aeval RatFunc.X (cubic W ^ Fintype.card F) := by
+    _ = aeval RatFunc.X (cubic W ^ xm F) := by
       rw [FiniteField.expand_card]
-    _ = qB W ^ Fintype.card F := by
-      simp [qB, RatFunc.aeval_X_left_eq_algebraMap]
+    _ = cubicRat W ^ xm F := by
+      simp [cubicRat, RatFunc.aeval_X_left_eq_algebraMap]
 
 private def pZeroX [Finite F] (W : WeierstrassCurve F) : RatFunc F :=
-  qB W * RatFunc.X ^ Nat.card F
+  cubicRat W * RatFunc.X ^ z0 F
 
 private def pZeroY [Finite F] (W : WeierstrassCurve F) : RatFunc F :=
-  qB W ^ ((Nat.card F + 3) / 2)
+  cubicRat W ^ ((z0 F + 3) / 2)
 
 private lemma pZero_equation [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] :
@@ -1134,18 +1149,18 @@ private lemma pZero_equation [Finite F] (hchar : ringChar F ≠ 2)
   have hcubic := aeval_cubic_X_pow_card W
   simp only [cubic, map_add, map_mul, map_pow, aeval_X, aeval_C] at hcubic
   rw [← pow_mul]
-  rw [show (Nat.card F + 3) / 2 * 2 = Nat.card F + 3 by
+  rw [show (z0 F + 3) / 2 * 2 = z0 F + 3 by
     rw [mul_comm, twice_half_card_add_three hchar]]
   simp only [zero_mul, add_zero]
   calc
-    qB W ^ (Nat.card F + 3) =
-        qB W ^ 3 * qB W ^ Nat.card F := by
+    cubicRat W ^ (z0 F + 3) =
+        cubicRat W ^ 3 * cubicRat W ^ z0 F := by
       rw [pow_add]
       ring
-    _ = qB W ^ 3 *
-        ((RatFunc.X ^ Nat.card F) ^ 3 +
-          algebraMap F (RatFunc F) W.a₂ * (RatFunc.X ^ Nat.card F) ^ 2 +
-          algebraMap F (RatFunc F) W.a₄ * RatFunc.X ^ Nat.card F +
+    _ = cubicRat W ^ 3 *
+        ((RatFunc.X ^ z0 F) ^ 3 +
+          algebraMap F (RatFunc F) W.a₂ * (RatFunc.X ^ z0 F) ^ 2 +
+          algebraMap F (RatFunc F) W.a₄ * RatFunc.X ^ z0 F +
           algebraMap F (RatFunc F) W.a₆) := by
       rw [← hcubic]
     _ = _ := by
@@ -1165,135 +1180,135 @@ private def point [Finite F] (hchar : ringChar F ≠ 2)
   P₀ hchar W + n • Q W
 
 private def paperX (W : WeierstrassCurve F) (x : RatFunc F) : RatFunc F :=
-  x / qB W
+  x / cubicRat W
 
 private def paperY (W : WeierstrassCurve F) (y : RatFunc F) : RatFunc F :=
-  y / qB W ^ 2
+  y / cubicRat W ^ 2
 
-private def zE (W : WeierstrassCurve F) :
+private def badAtInfinity (W : WeierstrassCurve F) :
     (twist W).toAffine.Point → Prop
   | 0 => False
   | .some x _ _ => (paperX W x).intDegree ≤ 0
 
-private lemma zr (W : WeierstrassCurve F)
+private lemma paper_coordinates_equation (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {x y : RatFunc F}
     (hxy : (twist W).toAffine.Nonsingular x y) :
-    qB W * paperY W y ^ 2 =
+    cubicRat W * paperY W y ^ 2 =
       paperX W x ^ 3 + RatFunc.C W.a₂ * paperX W x ^ 2 +
         RatFunc.C W.a₄ * paperX W x + RatFunc.C W.a₆ := by
   have heq := hxy.1
   rw [WeierstrassCurve.Affine.equation_iff] at heq
   simp only [twist] at heq
   unfold paperX paperY
-  field_simp [qk W]
+  field_simp [cubicRat_ne_zero W]
   linear_combination heq
 
-private lemma qt {x : RatFunc F} (hx : x.intDegree ≤ 0) (n : ℕ) :
+private lemma intDegree_pow_le_zero {x : RatFunc F} (hx : x.intDegree ≤ 0) (n : ℕ) :
     (x ^ n).intDegree ≤ 0 := by
   by_cases hx0 : x = 0
   · cases n <;> simp [hx0]
-  rw [qq hx0]
-  exact mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg n) hx
+  rw [intDegree_pow hx0]
+  exact mul_nonpos_of_nonneg_of_nonpos (qr n) hx
 
 private lemma intDegree_cubic_paperX_le_zero (W : WeierstrassCurve F)
     {x : RatFunc F} (hx : x.intDegree ≤ 0) :
     (x ^ 3 + RatFunc.C W.a₂ * x ^ 2 + RatFunc.C W.a₄ * x +
       RatFunc.C W.a₆).intDegree ≤ 0 := by
-  have hx3 : (x ^ 3).intDegree ≤ 0 := qt hx 3
-  have hx2 : (x ^ 2).intDegree ≤ 0 := qt hx 2
+  have hx3 : (x ^ 3).intDegree ≤ 0 := intDegree_pow_le_zero hx 3
+  have hx2 : (x ^ 2).intDegree ≤ 0 := intDegree_pow_le_zero hx 2
   have ha2 : (RatFunc.C W.a₂ * x ^ 2).intDegree ≤ 0 := by
-    simpa using qb (x := RatFunc.C W.a₂) (y := x ^ 2)
+    simpa using intDegree_mul_le_of_le (x := RatFunc.C W.a₂) (y := x ^ 2)
       (m := 0) (n := 0) (by norm_num) (by simp) hx2
   have ha4 : (RatFunc.C W.a₄ * x).intDegree ≤ 0 := by
-    simpa using qb (x := RatFunc.C W.a₄) (y := x)
+    simpa using intDegree_mul_le_of_le (x := RatFunc.C W.a₄) (y := x)
       (m := 0) (n := 0) (by norm_num) (by simp) hx
-  have h₁ := qN (m := 0) (by norm_num) hx3 ha2
-  have h₂ := qN (m := 0) (by norm_num) h₁ ha4
-  exact qN (m := 0) (by norm_num) h₂ (by simp)
+  have h₁ := intDegree_add_le_of_le (m := 0) (by norm_num) hx3 ha2
+  have h₂ := intDegree_add_le_of_le (m := 0) (by norm_num) h₁ ha4
+  exact intDegree_add_le_of_le (m := 0) (by norm_num) h₂ (by simp)
 
 private lemma intDegree_cubicRat_mul_paperY_le_one
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic]
     {x y : RatFunc F} (hxy : (twist W).toAffine.Nonsingular x y)
     (hx : (paperX W x).intDegree ≤ 0) :
-    (qB W * paperY W y).intDegree ≤ 1 := by
+    (cubicRat W * paperY W y).intDegree ≤ 1 := by
   let r := paperX W x
   let s := paperY W y
-  change (qB W * s).intDegree ≤ 1
+  change (cubicRat W * s).intDegree ≤ 1
   by_cases hs0 : s = 0
   · simp [s, hs0]
-  have hA : qB W ≠ 0 := qk W
-  have hAs : qB W * s ≠ 0 := mul_ne_zero hA hs0
-  have heq := zr W hxy
-  change qB W * s ^ 2 =
+  have hA : cubicRat W ≠ 0 := cubicRat_ne_zero W
+  have hAs : cubicRat W * s ≠ 0 := mul_ne_zero hA hs0
+  have heq := paper_coordinates_equation W hxy
+  change cubicRat W * s ^ 2 =
     r ^ 3 + RatFunc.C W.a₂ * r ^ 2 + RatFunc.C W.a₄ * r + RatFunc.C W.a₆ at heq
   have hr : r.intDegree ≤ 0 := hx
   have hcubic := intDegree_cubic_paperX_le_zero W hr
   have hproduct :
-      (qB W *
+      (cubicRat W *
         (r ^ 3 + RatFunc.C W.a₂ * r ^ 2 + RatFunc.C W.a₄ * r +
           RatFunc.C W.a₆)).intDegree ≤ 3 := by
-    have := qb (x := qB W)
+    have := intDegree_mul_le_of_le (x := cubicRat W)
       (y := r ^ 3 + RatFunc.C W.a₂ * r ^ 2 + RatFunc.C W.a₄ * r +
         RatFunc.C W.a₆) (m := 3) (n := 0) (by norm_num)
       (by rw [intDegree_cubicRat]) hcubic
     norm_num at this ⊢
     exact this
-  have hsquare : (qB W * s) ^ 2 =
-      qB W *
+  have hsquare : (cubicRat W * s) ^ 2 =
+      cubicRat W *
         (r ^ 3 + RatFunc.C W.a₂ * r ^ 2 + RatFunc.C W.a₄ * r +
           RatFunc.C W.a₆) := by
     calc
-      (qB W * s) ^ 2 = qB W * (qB W * s ^ 2) := by ring
+      (cubicRat W * s) ^ 2 = cubicRat W * (cubicRat W * s ^ 2) := by ring
       _ = _ := by rw [heq]
-  rw [← hsquare, qq hAs] at hproduct
+  rw [← hsquare, intDegree_pow hAs] at hproduct
   norm_num at hproduct ⊢
   omega
 
-private lemma yE (W : WeierstrassCurve F) :
-    paperX W (qB W * RatFunc.X) = RatFunc.X := by
+private lemma paperX_Q_coordinate (W : WeierstrassCurve F) :
+    paperX W (cubicRat W * RatFunc.X) = RatFunc.X := by
   unfold paperX
-  field_simp [qk W]
+  field_simp [cubicRat_ne_zero W]
 
 private lemma paperX_addX_Q_eq (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {x y : RatFunc F}
-    (hx : x ≠ qB W * RatFunc.X) :
+    (hx : x ≠ cubicRat W * RatFunc.X) :
     paperX W
-        ((twist W).toAffine.addX x (qB W * RatFunc.X)
-          ((twist W).toAffine.slope x (qB W * RatFunc.X) y
-            (qB W ^ 2))) =
-      qB W *
+        ((twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope x (cubicRat W * RatFunc.X) y
+            (cubicRat W ^ 2))) =
+      cubicRat W *
           ((paperY W y - 1) / (paperX W x - RatFunc.X)) ^ 2 -
         RatFunc.C W.a₂ - paperX W x - RatFunc.X := by
   rw [WeierstrassCurve.Affine.slope_of_X_ne hx]
   simp only [WeierstrassCurve.Affine.addX, twist]
   unfold paperX paperY
-  field_simp [qk W, hx]
+  field_simp [cubicRat_ne_zero W, hx]
   ring
 
-private lemma xY (W : WeierstrassCurve F)
+private lemma paperX_addX_Q_canceled (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {x y : RatFunc F}
     (hxy : (twist W).toAffine.Nonsingular x y)
-    (hx : x ≠ qB W * RatFunc.X) :
+    (hx : x ≠ cubicRat W * RatFunc.X) :
     paperX W
-        ((twist W).toAffine.addX x (qB W * RatFunc.X)
-          ((twist W).toAffine.slope x (qB W * RatFunc.X) y
-            (qB W ^ 2))) =
+        ((twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope x (cubicRat W * RatFunc.X) y
+            (cubicRat W ^ 2))) =
       ((RatFunc.X + paperX W x) *
           (RatFunc.C W.a₄ + RatFunc.X * paperX W x) +
         2 * (RatFunc.C W.a₂ * RatFunc.X * paperX W x + RatFunc.C W.a₆) -
-        2 * qB W * paperY W y) /
+        2 * cubicRat W * paperY W y) /
       (RatFunc.X - paperX W x) ^ 2 := by
   rw [paperX_addX_Q_eq W hx]
-  have heq := zr W hxy
+  have heq := paper_coordinates_equation W hxy
   have hden : paperX W x - RatFunc.X ≠ 0 := by
     intro h
     apply hx
     have hpaper : paperX W x = RatFunc.X := sub_eq_zero.mp h
     unfold paperX at hpaper
     calc
-      x = RatFunc.X * qB W := (div_eq_iff (qk W)).mp hpaper
-      _ = qB W * RatFunc.X := mul_comm _ _
-  rw [yk W] at heq ⊢
+      x = RatFunc.X * cubicRat W := (div_eq_iff (cubicRat_ne_zero W)).mp hpaper
+      _ = cubicRat W * RatFunc.X := mul_comm _ _
+  rw [cubicRat_eq W] at heq ⊢
   field_simp [hden, sub_ne_zero.mpr (Ne.symm <| sub_ne_zero.mp hden)]
   linear_combination (paperX W x - RatFunc.X) ^ 2 * heq
 
@@ -1306,36 +1321,36 @@ private lemma intDegree_canceled_numerator_le_two
       2 * (RatFunc.C a * RatFunc.X * r + RatFunc.C c) -
       2 * A * s).intDegree ≤ 2 := by
   have hXr : (RatFunc.X * r).intDegree ≤ 1 := by
-    simpa using qb (x := RatFunc.X) (y := r)
+    simpa using intDegree_mul_le_of_le (x := RatFunc.X) (y := r)
       (m := 1) (n := 0) (by norm_num) (by simp) hr
   have hXadd : (RatFunc.X + r).intDegree ≤ 1 :=
-    qN (m := 1) (by norm_num) (by simp) (hr.trans (by norm_num))
+    intDegree_add_le_of_le (m := 1) (by norm_num) (by simp) (hr.trans (by norm_num))
   have hbXr : (RatFunc.C b + RatFunc.X * r).intDegree ≤ 1 :=
-    qN (m := 1) (by norm_num) (by simp) hXr
+    intDegree_add_le_of_le (m := 1) (by norm_num) (by simp) hXr
   have hfirst :
       ((RatFunc.X + r) * (RatFunc.C b + RatFunc.X * r)).intDegree ≤ 2 := by
-    simpa using qb
+    simpa using intDegree_mul_le_of_le
       (x := RatFunc.X + r) (y := RatFunc.C b + RatFunc.X * r)
       (m := 1) (n := 1) (by norm_num) hXadd hbXr
   have haXr : (RatFunc.C a * RatFunc.X * r).intDegree ≤ 1 := by
     have haX : (RatFunc.C a * RatFunc.X).intDegree ≤ 1 := by
-      simpa using qb (x := RatFunc.C a) (y := RatFunc.X)
+      simpa using intDegree_mul_le_of_le (x := RatFunc.C a) (y := RatFunc.X)
         (m := 0) (n := 1) (by norm_num) (by simp) (by simp)
-    simpa [mul_assoc] using qb
+    simpa [mul_assoc] using intDegree_mul_le_of_le
       (x := RatFunc.C a * RatFunc.X) (y := r)
       (m := 1) (n := 0) (by norm_num) haX hr
   have hmiddleInside :
       (RatFunc.C a * RatFunc.X * r + RatFunc.C c).intDegree ≤ 1 :=
-    qN (m := 1) (by norm_num) haXr (by simp)
+    intDegree_add_le_of_le (m := 1) (by norm_num) haXr (by simp)
   have hmiddle :
       (2 * (RatFunc.C a * RatFunc.X * r + RatFunc.C c)).intDegree ≤ 1 := by
     rw [show 2 * (RatFunc.C a * RatFunc.X * r + RatFunc.C c) =
       (RatFunc.C a * RatFunc.X * r + RatFunc.C c) +
         (RatFunc.C a * RatFunc.X * r + RatFunc.C c) by ring]
-    exact qN (m := 1) (by norm_num) hmiddleInside hmiddleInside
+    exact intDegree_add_le_of_le (m := 1) (by norm_num) hmiddleInside hmiddleInside
   have hlast : (2 * A * s).intDegree ≤ 1 := by
     rw [show 2 * A * s = A * s + A * s by ring]
-    exact qN (m := 1) (by norm_num) hAs hAs
+    exact intDegree_add_le_of_le (m := 1) (by norm_num) hAs hAs
   exact intDegree_add_sub_le_of_le
     (x := (RatFunc.X + r) * (RatFunc.C b + RatFunc.X * r))
     (y := 2 * (RatFunc.C a * RatFunc.X * r + RatFunc.C c))
@@ -1349,13 +1364,13 @@ private lemma intDegree_X_sub_eq_one {r : RatFunc F} (hr : r.intDegree ≤ 0) :
     exact hr.trans (by norm_num)
   have hdiffLe : (RatFunc.X - r).intDegree ≤ 1 := by
     rw [sub_eq_add_neg]
-    exact qN (x := RatFunc.X) (y := -r)
+    exact intDegree_add_le_of_le (x := RatFunc.X) (y := -r)
       (m := 1) (by norm_num) (by simp) hneg
   have hdiffNotLe : ¬(RatFunc.X - r).intDegree ≤ 0 := by
     intro hdiff
     have hbad : (RatFunc.X : RatFunc F).intDegree ≤ 0 := by
       rw [show (RatFunc.X : RatFunc F) = (RatFunc.X - r) + r by ring]
-      exact qN (x := RatFunc.X - r) (y := r)
+      exact intDegree_add_le_of_le (x := RatFunc.X - r) (y := r)
         (m := 0) (by norm_num) hdiff hr
     norm_num at hbad
   omega
@@ -1378,7 +1393,7 @@ private lemma intDegree_canceled_expression_le_zero
     rw [h] at hdiffDegree
     simp at hdiffDegree
   have hdenDegree : ((RatFunc.X - r) ^ 2).intDegree = 2 := by
-    rw [qq hdiffNe, hdiffDegree]
+    rw [intDegree_pow hdiffNe, hdiffDegree]
     norm_num
   change (numerator / (RatFunc.X - r) ^ 2).intDegree ≤ 0
   by_cases hn0 : numerator = 0
@@ -1389,20 +1404,20 @@ private lemma intDegree_canceled_expression_le_zero
 private lemma intDegree_paperX_addX_Q_le_zero
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic]
     {x y : RatFunc F} (hxy : (twist W).toAffine.Nonsingular x y)
-    (hx : x ≠ qB W * RatFunc.X)
+    (hx : x ≠ cubicRat W * RatFunc.X)
     (hdegree : (paperX W x).intDegree ≤ 0) :
     (paperX W
-      ((twist W).toAffine.addX x (qB W * RatFunc.X)
-        ((twist W).toAffine.slope x (qB W * RatFunc.X) y
-          (qB W ^ 2)))).intDegree ≤ 0 := by
-  rw [xY W hxy hx]
+      ((twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+        ((twist W).toAffine.slope x (cubicRat W * RatFunc.X) y
+          (cubicRat W ^ 2)))).intDegree ≤ 0 := by
+  rw [paperX_addX_Q_canceled W hxy hx]
   exact intDegree_canceled_expression_le_zero
-    (qB W) (paperX W x) (paperY W y) W.a₂ W.a₄ W.a₆ hdegree
+    (cubicRat W) (paperX W x) (paperY W y) W.a₂ W.a₄ W.a₆ hdegree
       (intDegree_cubicRat_mul_paperY_le_one W hxy hdegree)
 
 private lemma badAtInfinity_neg (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] (P : (twist W).toAffine.Point) :
-    zE W (-P) ↔ zE W P := by
+    badAtInfinity W (-P) ↔ badAtInfinity W P := by
   cases P with
   | zero => rfl
   | some x y hxy =>
@@ -1411,77 +1426,77 @@ private lemma badAtInfinity_neg (W : WeierstrassCurve F)
 
 private lemma badAtInfinity_add_Q (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {P : (twist W).toAffine.Point}
-    (hP : zE W P) : zE W (P + Q W) := by
+    (hP : badAtInfinity W P) : badAtInfinity W (P + Q W) := by
   cases P with
-  | zero => simp [zE] at hP
+  | zero => simp [badAtInfinity] at hP
   | some x y hxy =>
       change (paperX W x).intDegree ≤ 0 at hP
-      have hx : x ≠ qB W * RatFunc.X := by
+      have hx : x ≠ cubicRat W * RatFunc.X := by
         intro hx
         have hpaper : paperX W x = RatFunc.X := by
-          rw [hx, yE]
+          rw [hx, paperX_Q_coordinate]
         rw [hpaper] at hP
         norm_num at hP
       have hvertical :
-          ¬(x = qB W * RatFunc.X ∧
-            y = (twist W).toAffine.negY (qB W * RatFunc.X)
-              (qB W ^ 2)) := fun h ↦ hx h.1
-      rw [show Q W = .some (qB W * RatFunc.X) (qB W ^ 2) _ from rfl]
+          ¬(x = cubicRat W * RatFunc.X ∧
+            y = (twist W).toAffine.negY (cubicRat W * RatFunc.X)
+              (cubicRat W ^ 2)) := fun h ↦ hx h.1
+      rw [show Q W = .some (cubicRat W * RatFunc.X) (cubicRat W ^ 2) _ from rfl]
       rw [WeierstrassCurve.Affine.Point.add_some hvertical]
       exact intDegree_paperX_addX_Q_le_zero W hxy hx hP
 
 private lemma badAtInfinity_sub_Q (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {P : (twist W).toAffine.Point}
-    (hP : zE W P) : zE W (P - Q W) := by
-  have hnegP : zE W (-P) := (badAtInfinity_neg W P).mpr hP
+    (hP : badAtInfinity W P) : badAtInfinity W (P - Q W) := by
+  have hnegP : badAtInfinity W (-P) := (badAtInfinity_neg W P).mpr hP
   have hadd := badAtInfinity_add_Q W hnegP
   rw [show P - Q W = -(-P + Q W) by abel]
   exact (badAtInfinity_neg W (-P + Q W)).mpr hadd
 
-private lemma yS (W : WeierstrassCurve F)
+private lemma badAtInfinity_add_Q_iff (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] (P : (twist W).toAffine.Point) :
-    zE W (P + Q W) ↔ zE W P := by
+    badAtInfinity W (P + Q W) ↔ badAtInfinity W P := by
   refine ⟨fun h ↦ ?_, badAtInfinity_add_Q W⟩
   have hsub := badAtInfinity_sub_Q W h
   simpa using hsub
 
-private lemma zn [Finite F] (hchar : ringChar F ≠ 2)
+private lemma point_add_one [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] (n : ℤ) :
     point hchar W (n + 1) = point hchar W n + Q W := by
   rw [point, point, add_one_zsmul]
   abel
 
 private lemma paperX_pZeroX [Finite F] (W : WeierstrassCurve F) :
-    paperX W (pZeroX W) = RatFunc.X ^ Nat.card F := by
+    paperX W (pZeroX W) = RatFunc.X ^ z0 F := by
   unfold paperX pZeroX
-  field_simp [qk W]
+  field_simp [cubicRat_ne_zero W]
 
 private lemma pZero_not_badAtInfinity [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
-    ¬zE W (P₀ hchar W) := by
+    ¬badAtInfinity W (P₀ hchar W) := by
   intro hbad
   change (paperX W (pZeroX W)).intDegree ≤ 0 at hbad
-  rw [paperX_pZeroX, qq RatFunc.X_ne_zero] at hbad
+  rw [paperX_pZeroX, intDegree_pow RatFunc.X_ne_zero] at hbad
   simp only [RatFunc.intDegree_X, mul_one] at hbad
-  have hcard : (0 : ℤ) < Nat.card F := by exact_mod_cast Nat.card_pos
+  have hcard : (0 : ℤ) < z0 F := by exact_mod_cast x8
   omega
 
 private lemma point_not_badAtInfinity [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] (n : ℤ) :
-    ¬zE W (point hchar W n) := by
-  refine Int.inductionOn' n 0 ?_ ?_ ?_
+    ¬badAtInfinity W (point hchar W n) := by
+  refine j4 n 0 ?_ ?_ ?_
   · simpa [point] using pZero_not_badAtInfinity hchar W
   · intro k _ hk hbad
     apply hk
-    apply (yS W (point hchar W k)).mp
-    rw [← zn hchar W k]
+    apply (badAtInfinity_add_Q_iff W (point hchar W k)).mp
+    rw [← point_add_one hchar W k]
     exact hbad
   · intro k _ hk hbad
     apply hk
-    have hstep := zn hchar W (k - 1)
+    have hstep := point_add_one hchar W (k - 1)
     rw [show k - 1 + 1 = k by ring] at hstep
     rw [hstep]
-    exact (yS W (point hchar W (k - 1))).mpr hbad
+    exact (badAtInfinity_add_Q_iff W (point hchar W (k - 1))).mpr hbad
 
 private lemma Q_ne_zero (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
     Q W ≠ 0 :=
@@ -1491,16 +1506,16 @@ private def d [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] (n : ℤ) : ℕ :=
   match point hchar W n with
   | 0 => 0
-  | .some x _ _ => (RatFunc.num (x / qB W)).natDegree
+  | .some x _ _ => (RatFunc.num (x / cubicRat W)).natDegree
 
-private lemma zA [Finite F]
+private lemma num_natDegree_gt_denom_natDegree [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic]
     {n : ℤ} {x y : RatFunc F}
     {hxy : (twist W).toAffine.Nonsingular x y}
     (hn : point hchar W n = .some x y hxy) :
-    (RatFunc.denom (x / qB W)).natDegree <
-      (RatFunc.num (x / qB W)).natDegree := by
+    (RatFunc.denom (x / cubicRat W)).natDegree <
+      (RatFunc.num (x / cubicRat W)).natDegree := by
   have hnotBad := point_not_badAtInfinity hchar W n
   have hnotLe : ¬(paperX W x).intDegree ≤ 0 := by
     intro hdegree
@@ -1513,20 +1528,20 @@ private lemma zA [Finite F]
 
 private lemma d_zero [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
-    d hchar W 0 = Nat.card F := by
+    d hchar W 0 = z0 F := by
   rw [d, point]
   simp only [zero_zsmul, add_zero, P₀, WeierstrassCurve.Affine.Point.mk]
-  have hx : pZeroX W / qB W = RatFunc.X ^ Nat.card F := by
-    rw [div_eq_iff (qk W)]
+  have hx : pZeroX W / cubicRat W = RatFunc.X ^ z0 F := by
+    rw [div_eq_iff (cubicRat_ne_zero W)]
     simp only [pZeroX]
     ring
   rw [hx]
   change
-    (RatFunc.num ((algebraMap F[X] (RatFunc F) X) ^ Nat.card F)).natDegree =
-      Nat.card F
-  rw [← map_pow, RatFunc.num_algebraMap, Polynomial.natDegree_X_pow]
+    (RatFunc.num ((algebraMap F[X] (RatFunc F) X) ^ z0 F)).natDegree =
+      z0 F
+  rw [← map_pow, RatFunc.num_algebraMap, zt]
 
-private lemma xq [Finite F] (hchar : ringChar F ≠ 2)
+private lemma d_eq_zero_iff_point_eq_zero [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic]
     (n : ℤ) :
     d hchar W n = 0 ↔ point hchar W n = 0 := by
@@ -1537,7 +1552,7 @@ private lemma xq [Finite F] (hchar : ringChar F ≠ 2)
       · intro _
         simp [d, hp]
   | some x y hxy =>
-      have hdeg := zA hchar W hp
+      have hdeg := num_natDegree_gt_denom_natDegree hchar W hp
       constructor
       · intro hd
         simp only [d, hp] at hd
@@ -1548,188 +1563,188 @@ private lemma noAdjacentZeros [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
     ∀ n, d hchar W n = 0 → d hchar W (n + 1) = 0 → False := by
   intro n hn hn1
-  have hp := (xq hchar W n).mp hn
-  have hp1 := (xq hchar W (n + 1)).mp hn1
+  have hp := (d_eq_zero_iff_point_eq_zero hchar W n).mp hn
+  have hp1 := (d_eq_zero_iff_point_eq_zero hchar W (n + 1)).mp hn1
   apply Q_ne_zero W
-  have hs := zn hchar W n
+  have hs := point_add_one hchar W n
   rw [hp, hp1] at hs
   simpa using hs.symm
 
-private def qL [Finite F] : F[X] :=
-  X ^ Nat.card F - X
+private def frobeniusPolynomial [Finite F] : F[X] :=
+  X ^ z0 F - X
 
-private def qa [Finite F] (W : WeierstrassCurve F) : F[X] :=
-  cubic W ^ ((Nat.card F - 1) / 2)
+private def eulerPolynomial [Finite F] (W : WeierstrassCurve F) : F[X] :=
+  cubic W ^ ((z0 F - 1) / 2)
 
-private def qK [Finite F] (W : WeierstrassCurve F) : F[X] :=
-  cubic W * (qa W + 1) ^ 2 -
-    (C W.a₂ + X ^ Nat.card F + X) * qL ^ 2
+private def minusOneNumerator [Finite F] (W : WeierstrassCurve F) : F[X] :=
+  cubic W * (eulerPolynomial W + 1) ^ 2 -
+    (C W.a₂ + X ^ z0 F + X) * frobeniusPolynomial ^ 2
 
 private lemma card_gt_three [Finite F] (hchar : ringChar F ≠ 2)
-    (hcard : Nat.card F ≠ 3) : 3 < Nat.card F := by
-  obtain ⟨k, hk⟩ := yl hchar
-  have hlarge := Finite.one_lt_card (α := F)
+    (hcard : z0 F ≠ 3) : 3 < z0 F := by
+  obtain ⟨k, hk⟩ := card_odd hchar
+  have hlarge := zm (α := F)
   omega
 
 private lemma twice_half_card_sub_one [Finite F] (hchar : ringChar F ≠ 2) :
-    2 * ((Nat.card F - 1) / 2) = Nat.card F - 1 := by
-  obtain ⟨k, hk⟩ := yl hchar
+    2 * ((z0 F - 1) / 2) = z0 F - 1 := by
+  obtain ⟨k, hk⟩ := card_odd hchar
   omega
 
 private lemma twice_half_card_add_one [Finite F] (hchar : ringChar F ≠ 2) :
-    2 * ((Nat.card F + 1) / 2) = Nat.card F + 1 := by
-  obtain ⟨k, hk⟩ := yl hchar
+    2 * ((z0 F + 1) / 2) = z0 F + 1 := by
+  obtain ⟨k, hk⟩ := card_odd hchar
   omega
 
 private lemma cubic_pow_card [Finite F] (W : WeierstrassCurve F) :
-    cubic W ^ Nat.card F =
-      X ^ (3 * Nat.card F) + C W.a₂ * X ^ (2 * Nat.card F) +
-        C W.a₄ * X ^ Nat.card F + C W.a₆ := by
-  let _ : Fintype F := Fintype.ofFinite F
-  rw [Nat.card_eq_fintype_card]
+    cubic W ^ z0 F =
+      X ^ (3 * z0 F) + C W.a₂ * X ^ (2 * z0 F) +
+        C W.a₄ * X ^ z0 F + C W.a₆ := by
+  let _ : Fintype F := z5 F
+  rw [z3]
   rw [← FiniteField.expand_card]
-  simp only [cubic, map_add, map_mul, map_pow, Polynomial.expand_X,
-    Polynomial.expand_C]
+  simp only [cubic, map_add, map_mul, map_pow, qf,
+    qg]
   ring
 
-private lemma yi [Finite F] (hchar : ringChar F ≠ 2)
+private lemma minusOneNumerator_eq [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) :
-    qK W =
-      X ^ (2 * Nat.card F + 1) + X ^ (Nat.card F + 2) +
-        C (2 * W.a₂) * X ^ (Nat.card F + 1) +
-        C W.a₄ * X ^ Nat.card F +
-        C 2 * cubic W ^ ((Nat.card F + 1) / 2) + C W.a₄ * X +
+    minusOneNumerator W =
+      X ^ (2 * z0 F + 1) + X ^ (z0 F + 2) +
+        C (2 * W.a₂) * X ^ (z0 F + 1) +
+        C W.a₄ * X ^ z0 F +
+        C 2 * cubic W ^ ((z0 F + 1) / 2) + C W.a₄ * X +
         C (2 * W.a₆) := by
   have heven := twice_half_card_sub_one (F := F) hchar
   have hpower :
-      cubic W * qa W ^ 2 = cubic W ^ Nat.card F := by
-    rw [qa, ← pow_mul]
-    rw [show (Nat.card F - 1) / 2 * 2 = Nat.card F - 1 by
+      cubic W * eulerPolynomial W ^ 2 = cubic W ^ z0 F := by
+    rw [eulerPolynomial, ← pow_mul]
+    rw [show (z0 F - 1) / 2 * 2 = z0 F - 1 by
       rw [mul_comm, heven]]
     calc
-      cubic W * cubic W ^ (Nat.card F - 1) =
-          cubic W ^ (Nat.card F - 1 + 1) := (pow_succ' _ _).symm
-      _ = cubic W ^ Nat.card F := by
+      cubic W * cubic W ^ (z0 F - 1) =
+          cubic W ^ (z0 F - 1 + 1) := (pow_succ' _ _).symm
+      _ = cubic W ^ z0 F := by
         congr
-        have hpos := Nat.card_pos (α := F)
+        have hpos := x8 (α := F)
         omega
   have hmiddle :
-      cubic W * (C 2 * qa W) =
-        C 2 * cubic W ^ ((Nat.card F + 1) / 2) := by
-    rw [qa]
-    have hadd : (Nat.card F - 1) / 2 + 1 = (Nat.card F + 1) / 2 := by
-      obtain ⟨k, hk⟩ := yl hchar
+      cubic W * (C 2 * eulerPolynomial W) =
+        C 2 * cubic W ^ ((z0 F + 1) / 2) := by
+    rw [eulerPolynomial]
+    have hadd : (z0 F - 1) / 2 + 1 = (z0 F + 1) / 2 := by
+      obtain ⟨k, hk⟩ := card_odd hchar
       omega
-    rw [show cubic W * (C 2 * cubic W ^ ((Nat.card F - 1) / 2)) =
-      C 2 * cubic W ^ ((Nat.card F - 1) / 2 + 1) by ring]
+    rw [show cubic W * (C 2 * cubic W ^ ((z0 F - 1) / 2)) =
+      C 2 * cubic W ^ ((z0 F - 1) / 2 + 1) by ring]
     rw [hadd]
-  unfold qK
-  rw [show (qa W + 1) ^ 2 =
-    qa W ^ 2 + C 2 * qa W + 1 by
+  unfold minusOneNumerator
+  rw [show (eulerPolynomial W + 1) ^ 2 =
+    eulerPolynomial W ^ 2 + C 2 * eulerPolynomial W + 1 by
       rw [Polynomial.C_ofNat]
       ring]
   rw [mul_add, mul_add, hpower, hmiddle, mul_one, cubic_pow_card]
-  unfold qL
+  unfold frobeniusPolynomial
   simp only [cubic, map_mul, map_ofNat]
   ring
 
-private lemma zU {p q : F[X]} {n : ℕ}
+private lemma natDegree_add_le_of_le {p q : F[X]} {n : ℕ}
     (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n) :
     (p + q).natDegree ≤ n :=
-  (Polynomial.natDegree_add_le p q).trans (max_le hp hq)
+  (zr p q).trans (max_le hp hq)
 
-private lemma xo [Finite F]
+private lemma minusOneNumerator_natDegree [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    (hcard : Nat.card F ≠ 3) :
-    (qK W).natDegree = 2 * Nat.card F + 1 := by
+    (hcard : z0 F ≠ 3) :
+    (minusOneNumerator W).natDegree = 2 * z0 F + 1 := by
   have hq := card_gt_three (F := F) hchar hcard
   have hhalf := twice_half_card_add_one (F := F) hchar
   let remainder : F[X] :=
-    X ^ (Nat.card F + 2) +
-      (C (2 * W.a₂) * X ^ (Nat.card F + 1) +
-        (C W.a₄ * X ^ Nat.card F +
-          (C 2 * cubic W ^ ((Nat.card F + 1) / 2) +
+    X ^ (z0 F + 2) +
+      (C (2 * W.a₂) * X ^ (z0 F + 1) +
+        (C W.a₄ * X ^ z0 F +
+          (C 2 * cubic W ^ ((z0 F + 1) / 2) +
             (C W.a₄ * X + C (2 * W.a₆)))))
-  have hremainder : remainder.natDegree ≤ 2 * Nat.card F := by
+  have hremainder : remainder.natDegree ≤ 2 * z0 F := by
     dsimp only [remainder]
-    apply zU
-    · rw [Polynomial.natDegree_X_pow]
+    apply natDegree_add_le_of_le
+    · rw [zt]
       omega
-    apply zU
-    · exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (by omega)
-    apply zU
-    · exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (by omega)
-    apply zU
+    apply natDegree_add_le_of_le
+    · exact (xi _ _).trans (by omega)
+    apply natDegree_add_le_of_le
+    · exact (xi _ _).trans (by omega)
+    apply natDegree_add_le_of_le
     · calc
-        (C 2 * cubic W ^ ((Nat.card F + 1) / 2)).natDegree ≤
-            (cubic W ^ ((Nat.card F + 1) / 2)).natDegree :=
-          Polynomial.natDegree_C_mul_le _ _
-        _ = (Nat.card F + 1) / 2 * 3 := by
-          rw [Polynomial.natDegree_pow, zz]
-        _ ≤ 2 * Nat.card F := by omega
-    apply zU
+        (C 2 * cubic W ^ ((z0 F + 1) / 2)).natDegree ≤
+            (cubic W ^ ((z0 F + 1) / 2)).natDegree :=
+          za _ _
+        _ = (z0 F + 1) / 2 * 3 := by
+          rw [zq, cubic_natDegree]
+        _ ≤ 2 * z0 F := by omega
+    apply natDegree_add_le_of_le
     · simpa only [pow_one] using
-        (Polynomial.natDegree_C_mul_X_pow_le W.a₄ 1).trans (by omega)
+        (xi W.a₄ 1).trans (by omega)
     · rw [Polynomial.natDegree_C]
       omega
   have heq :
-      qK W = X ^ (2 * Nat.card F + 1) + remainder := by
-    rw [yi hchar]
+      minusOneNumerator W = X ^ (2 * z0 F + 1) + remainder := by
+    rw [minusOneNumerator_eq hchar]
     dsimp only [remainder]
     ring
   rw [heq]
   have hlt :
-      remainder.natDegree < (X ^ (2 * Nat.card F + 1) : F[X]).natDegree := by
-    rw [Polynomial.natDegree_X_pow]
+      remainder.natDegree < (X ^ (2 * z0 F + 1) : F[X]).natDegree := by
+    rw [zt]
     omega
   calc
-    (X ^ (2 * Nat.card F + 1) + remainder).natDegree =
-        (X ^ (2 * Nat.card F + 1) : F[X]).natDegree :=
-      Polynomial.natDegree_add_eq_left_of_natDegree_lt hlt
-    _ = 2 * Nat.card F + 1 := Polynomial.natDegree_X_pow _
+    (X ^ (2 * z0 F + 1) + remainder).natDegree =
+        (X ^ (2 * z0 F + 1) : F[X]).natDegree :=
+      x3 hlt
+    _ = 2 * z0 F + 1 := zt _
 
 private lemma pZeroX_ne_qX [Finite F] (W : WeierstrassCurve F) :
-    pZeroX W ≠ qB W * RatFunc.X := by
+    pZeroX W ≠ cubicRat W * RatFunc.X := by
   intro h
-  have hpow : RatFunc.X ^ Nat.card F = RatFunc.X :=
-    mul_left_cancel₀ (qk W) h
+  have hpow : RatFunc.X ^ z0 F = RatFunc.X :=
+    mul_left_cancel₀ (cubicRat_ne_zero W) h
   have hdegree := congrArg RatFunc.intDegree hpow
-  rw [qq RatFunc.X_ne_zero, RatFunc.intDegree_X] at hdegree
+  rw [intDegree_pow RatFunc.X_ne_zero, RatFunc.intDegree_X] at hdegree
   simp only [mul_one] at hdegree
-  have hcard := Finite.one_lt_card (α := F)
+  have hcard := zm (α := F)
   omega
 
 private lemma paperY_pZeroY [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) :
-    paperY W (pZeroY W) = qB W ^ ((Nat.card F - 1) / 2) := by
+    paperY W (pZeroY W) = cubicRat W ^ ((z0 F - 1) / 2) := by
   have hexponent :
-      (Nat.card F + 3) / 2 = (Nat.card F - 1) / 2 + 2 := by
-    obtain ⟨k, hk⟩ := yl hchar
+      (z0 F + 3) / 2 = (z0 F - 1) / 2 + 2 := by
+    obtain ⟨k, hk⟩ := card_odd hchar
     omega
   unfold paperY pZeroY
   rw [hexponent, pow_add]
-  field_simp [qk W]
+  field_simp [cubicRat_ne_zero W]
 
 private lemma cubic_mul_eulerPolynomial [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) :
-    cubic W * qa W = cubic W ^ ((Nat.card F + 1) / 2) := by
-  unfold qa
-  rw [show cubic W * cubic W ^ ((Nat.card F - 1) / 2) =
-    cubic W ^ ((Nat.card F - 1) / 2 + 1) by
+    cubic W * eulerPolynomial W = cubic W ^ ((z0 F + 1) / 2) := by
+  unfold eulerPolynomial
+  rw [show cubic W * cubic W ^ ((z0 F - 1) / 2) =
+    cubic W ^ ((z0 F - 1) / 2 + 1) by
       exact (pow_succ' _ _).symm]
   congr 1
-  obtain ⟨k, hk⟩ := yl hchar
+  obtain ⟨k, hk⟩ := card_odd hchar
   omega
 
 private lemma minusOneNumerator_canceled_eq [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) :
-    qK W =
-      (X + X ^ Nat.card F) * (C W.a₄ + X * X ^ Nat.card F) +
-        C 2 * (C W.a₂ * X * X ^ Nat.card F + C W.a₆) +
-        C 2 * cubic W * qa W := by
-  rw [yi hchar]
-  rw [show C 2 * cubic W * qa W =
-    C 2 * (cubic W * qa W) by ring]
+    minusOneNumerator W =
+      (X + X ^ z0 F) * (C W.a₄ + X * X ^ z0 F) +
+        C 2 * (C W.a₂ * X * X ^ z0 F + C W.a₆) +
+        C 2 * cubic W * eulerPolynomial W := by
+  rw [minusOneNumerator_eq hchar]
+  rw [show C 2 * cubic W * eulerPolynomial W =
+    C 2 * (cubic W * eulerPolynomial W) by ring]
   rw [cubic_mul_eulerPolynomial hchar]
   simp only [cubic, map_mul, map_ofNat]
   ring
@@ -1737,7 +1752,7 @@ private lemma minusOneNumerator_canceled_eq [Finite F]
 private lemma paperY_neg_pZeroY [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) :
     paperY W ((twist W).toAffine.negY (pZeroX W) (pZeroY W)) =
-      -(qB W ^ ((Nat.card F - 1) / 2)) := by
+      -(cubicRat W ^ ((z0 F - 1) / 2)) := by
   simp only [WeierstrassCurve.Affine.negY, twist, zero_mul, sub_zero]
   rw [show paperY W (-pZeroY W) = -paperY W (pZeroY W) by
     unfold paperY
@@ -1745,39 +1760,39 @@ private lemma paperY_neg_pZeroY [Finite F] (hchar : ringChar F ≠ 2)
   rw [paperY_pZeroY hchar W]
 
 private lemma algebraMap_frobeniusPolynomial [Finite F] :
-    algebraMap F[X] (RatFunc F) (qL : F[X]) =
-      RatFunc.X ^ Nat.card F - RatFunc.X := by
-  simp [qL, RatFunc.algebraMap_X]
+    algebraMap F[X] (RatFunc F) (frobeniusPolynomial : F[X]) =
+      RatFunc.X ^ z0 F - RatFunc.X := by
+  simp [frobeniusPolynomial, RatFunc.algebraMap_X]
 
 private lemma algebraMap_minusOneNumerator [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) :
-    algebraMap F[X] (RatFunc F) (qK W) =
-      (RatFunc.X + RatFunc.X ^ Nat.card F) *
-          (RatFunc.C W.a₄ + RatFunc.X * RatFunc.X ^ Nat.card F) +
-        2 * (RatFunc.C W.a₂ * RatFunc.X * RatFunc.X ^ Nat.card F +
+    algebraMap F[X] (RatFunc F) (minusOneNumerator W) =
+      (RatFunc.X + RatFunc.X ^ z0 F) *
+          (RatFunc.C W.a₄ + RatFunc.X * RatFunc.X ^ z0 F) +
+        2 * (RatFunc.C W.a₂ * RatFunc.X * RatFunc.X ^ z0 F +
           RatFunc.C W.a₆) +
-        2 * qB W * qB W ^ ((Nat.card F - 1) / 2) := by
+        2 * cubicRat W * cubicRat W ^ ((z0 F - 1) / 2) := by
   rw [minusOneNumerator_canceled_eq hchar]
   simp only [map_add, map_mul, map_pow, map_ofNat, RatFunc.algebraMap_X,
-    RatFunc.algebraMap_C, qB, qa]
+    RatFunc.algebraMap_C, cubicRat, eulerPolynomial]
 
 private lemma paperX_negPZero_add_Q [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] :
     paperX W
-        ((twist W).toAffine.addX (pZeroX W) (qB W * RatFunc.X)
-          ((twist W).toAffine.slope (pZeroX W) (qB W * RatFunc.X)
+        ((twist W).toAffine.addX (pZeroX W) (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope (pZeroX W) (cubicRat W * RatFunc.X)
             ((twist W).toAffine.negY (pZeroX W) (pZeroY W))
-            (qB W ^ 2))) =
-      algebraMap F[X] (RatFunc F) (qK W) /
-        algebraMap F[X] (RatFunc F) (qL : F[X]) ^ 2 := by
+            (cubicRat W ^ 2))) =
+      algebraMap F[X] (RatFunc F) (minusOneNumerator W) /
+        algebraMap F[X] (RatFunc F) (frobeniusPolynomial : F[X]) ^ 2 := by
   have hp : (twist W).toAffine.Nonsingular (pZeroX W) (pZeroY W) :=
     WeierstrassCurve.Affine.equation_iff_nonsingular.mp
       (pZero_equation hchar W)
   have hneg : (twist W).toAffine.Nonsingular (pZeroX W)
       ((twist W).toAffine.negY (pZeroX W) (pZeroY W)) :=
     ((twist W).toAffine.nonsingular_neg _ _).mpr hp
-  rw [xY W hneg (pZeroX_ne_qX W)]
+  rw [paperX_addX_Q_canceled W hneg (pZeroX_ne_qX W)]
   rw [paperX_pZeroX, paperY_neg_pZeroY hchar W]
   rw [algebraMap_minusOneNumerator hchar, algebraMap_frobeniusPolynomial]
   ring
@@ -1787,10 +1802,10 @@ private lemma point_neg_one_eq_some [Finite F]
     [W.IsCharNeTwoNF] [W.IsElliptic] :
     ∃ y hxy, point hchar W (-1) =
       .some
-        ((twist W).toAffine.addX (pZeroX W) (qB W * RatFunc.X)
-          ((twist W).toAffine.slope (pZeroX W) (qB W * RatFunc.X)
+        ((twist W).toAffine.addX (pZeroX W) (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope (pZeroX W) (cubicRat W * RatFunc.X)
             ((twist W).toAffine.negY (pZeroX W) (pZeroY W))
-            (qB W ^ 2))) y hxy := by
+            (cubicRat W ^ 2))) y hxy := by
   have hp : (twist W).toAffine.Nonsingular (pZeroX W) (pZeroY W) :=
     WeierstrassCurve.Affine.equation_iff_nonsingular.mp
       (pZero_equation hchar W)
@@ -1805,9 +1820,9 @@ private lemma point_neg_one_eq_some [Finite F]
   have hadd := WeierstrassCurve.Affine.Point.add_of_X_ne
     (W := (twist W).toAffine) (pZeroX_ne_qX W)
     (h₁ := hneg)
-    (h₂ := WeierstrassCurve.Affine.equation_iff_nonsingular.mp (xX W))
-  rw [← hnegP, ← show Q W = .some (qB W * RatFunc.X)
-    (qB W ^ 2) _ from rfl] at hadd
+    (h₂ := WeierstrassCurve.Affine.equation_iff_nonsingular.mp (q_equation W))
+  rw [← hnegP, ← show Q W = .some (cubicRat W * RatFunc.X)
+    (cubicRat W ^ 2) _ from rfl] at hadd
   have hpoint : point hchar W (-1) = -(-P₀ hchar W + Q W) := by
     unfold point
     simp only [neg_one_zsmul]
@@ -1815,15 +1830,15 @@ private lemma point_neg_one_eq_some [Finite F]
   rw [hpoint, hadd, WeierstrassCurve.Affine.Point.neg_some]
   exact ⟨_, _, rfl⟩
 
-private def qn (W : WeierstrassCurve F) (x : F) :=
+private def squareFiber (W : WeierstrassCurve F) (x : F) :=
   {y : F // y ^ 2 = (cubic W).eval x}
 
 private instance squareFiberFinite [Finite F] (W : WeierstrassCurve F)
-    (x : F) : Finite (qn W x) := by
-  unfold qn
+    (x : F) : Finite (squareFiber W x) := by
+  unfold squareFiber
   infer_instance
 
-private lemma zF (hchar : ringChar F ≠ 2) :
+private lemma two_ne_zero_of_ringChar_ne_two (hchar : ringChar F ≠ 2) :
     (2 : F) ≠ 0 := by
   let _ : CharP F (ringChar F) := ringChar.charP F
   intro htwo
@@ -1832,15 +1847,15 @@ private lemma zF (hchar : ringChar F ≠ 2) :
   rcases (Nat.dvd_prime Nat.prime_two).mp hdvd with hone | htwoChar
   · have hcast : ((1 : ℕ) : F) = 0 :=
       (CharP.cast_eq_zero_iff F (ringChar F) 1).mpr (by simp [hone])
-    exact (one_ne_zero : (1 : F) ≠ 0) (by simpa only [Nat.cast_one] using hcast)
+    exact (one_ne_zero : (1 : F) ≠ 0) (by simpa only [zs] using hcast)
   · exact hchar htwoChar
 
-private lemma xs [Finite F] (W : WeierstrassCurve F)
+private lemma squareFiber_natCard_eq_one [Finite F] (W : WeierstrassCurve F)
     (x : F) (hzero : (cubic W).eval x = 0) :
-    Nat.card (qn W x) = 1 := by
-  let _ : Nonempty (qn W x) :=
+    z0 (squareFiber W x) = 1 := by
+  let _ : Nonempty (squareFiber W x) :=
     ⟨⟨0, by simp [hzero]⟩⟩
-  let _ : Subsingleton (qn W x) := ⟨by
+  let _ : Subsingleton (squareFiber W x) := ⟨by
     intro y z
     apply Subtype.ext
     have hy : y.1 = 0 := sq_eq_zero_iff.mp (by simpa [hzero] using y.2)
@@ -1848,11 +1863,11 @@ private lemma xs [Finite F] (W : WeierstrassCurve F)
     rw [hy, hz]⟩
   exact Nat.card_unique
 
-private lemma xr [Finite F]
+private lemma squareFiber_natCard_eq_two [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) (x : F)
     (hzero : (cubic W).eval x ≠ 0)
     (hsquare : IsSquare ((cubic W).eval x)) :
-    Nat.card (qn W x) = 2 := by
+    z0 (squareFiber W x) = 2 := by
   classical
   rcases hsquare with ⟨r, hr⟩
   have hrpow : r ^ 2 = (cubic W).eval x := by
@@ -1864,7 +1879,7 @@ private lemma xr [Finite F]
     simp
   have hneg : -r ≠ r := by
     intro h
-    have htwo := zF (F := F) hchar
+    have htwo := two_ne_zero_of_ringChar_ne_two (F := F) hchar
     have hadd : r + r = 0 := by
       calc
         r + r = -r + r := congrArg (fun z : F ↦ z + r) h.symm
@@ -1873,7 +1888,7 @@ private lemma xr [Finite F]
       rw [two_mul]
       exact hadd
     exact hrzero ((mul_eq_zero.mp hproduct).resolve_left htwo)
-  let e : qn W x ≃ Bool :=
+  let e : squareFiber W x ≃ Bool :=
     { toFun := fun y ↦ if y.1 = r then true else false
       invFun := fun b ↦ match b with
         | true => ⟨r, hrpow⟩
@@ -1889,82 +1904,82 @@ private lemma xr [Finite F]
       right_inv := by
         intro b
         cases b <;> simp [hneg] }
-  simpa using Nat.card_congr e
+  simpa using x0 e
 
-private lemma xl [Finite F]
+private lemma squareFiber_natCard_eq_zero [Finite F]
     (W : WeierstrassCurve F) (x : F)
     (hsquare : ¬IsSquare ((cubic W).eval x)) :
-    Nat.card (qn W x) = 0 := by
-  let _ : IsEmpty (qn W x) := ⟨fun y ↦ hsquare ⟨y.1, by
+    z0 (squareFiber W x) = 0 := by
+  let _ : IsEmpty (squareFiber W x) := ⟨fun y ↦ hsquare ⟨y.1, by
     simpa [pow_two] using y.2.symm⟩⟩
   exact Nat.card_eq_zero.mpr (Or.inl inferInstance)
 
-private lemma xw [Fintype F] (hchar : ringChar F ≠ 2)
+private lemma eval_eulerPolynomial [Fintype F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) (x : F) :
-    (qa W).eval x =
+    (eulerPolynomial W).eval x =
       ((quadraticChar F) ((cubic W).eval x) : F) := by
   have hhalf :
-      Fintype.card F / 2 = (Fintype.card F - 1) / 2 := by
-    rw [← Nat.card_eq_fintype_card]
-    obtain ⟨k, hk⟩ := yl hchar
+      xm F / 2 = (xm F - 1) / 2 := by
+    rw [← z3]
+    obtain ⟨k, hk⟩ := card_odd hchar
     omega
   have hcriterion :=
     quadraticChar_eq_pow_of_char_ne_two' hchar ((cubic W).eval x)
   rw [hhalf] at hcriterion
-  unfold qa
-  rw [eval_pow, Nat.card_eq_fintype_card]
+  unfold eulerPolynomial
+  rw [eval_pow, z3]
   exact hcriterion.symm
 
 private lemma eval_eulerPolynomial_eq_zero [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) (x : F)
     (hzero : (cubic W).eval x = 0) :
-    (qa W).eval x = 0 := by
-  let _ : Fintype F := Fintype.ofFinite F
-  rw [xw hchar, hzero]
+    (eulerPolynomial W).eval x = 0 := by
+  let _ : Fintype F := z5 F
+  rw [eval_eulerPolynomial hchar, hzero]
   simp
 
 private lemma eval_eulerPolynomial_eq_one [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) (x : F)
     (hzero : (cubic W).eval x ≠ 0)
     (hsquare : IsSquare ((cubic W).eval x)) :
-    (qa W).eval x = 1 := by
-  let _ : Fintype F := Fintype.ofFinite F
-  rw [xw hchar]
+    (eulerPolynomial W).eval x = 1 := by
+  let _ : Fintype F := z5 F
+  rw [eval_eulerPolynomial hchar]
   rw [(quadraticChar_one_iff_isSquare hzero).mpr hsquare]
   simp
 
 private lemma eval_eulerPolynomial_eq_neg_one [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) (x : F)
     (hsquare : ¬IsSquare ((cubic W).eval x)) :
-    (qa W).eval x = -1 := by
-  let _ : Fintype F := Fintype.ofFinite F
-  rw [xw hchar]
+    (eulerPolynomial W).eval x = -1 := by
+  let _ : Fintype F := z5 F
+  rw [eval_eulerPolynomial hchar]
   rw [quadraticChar_neg_one_iff_not_isSquare.mpr hsquare]
   simp
 
-private lemma zf [Finite F] (x : F) :
-    (qL : F[X]).eval x = 0 := by
-  let _ : Fintype F := Fintype.ofFinite F
-  unfold qL
-  rw [eval_sub, eval_pow, eval_X, Nat.card_eq_fintype_card,
+private lemma eval_frobeniusPolynomial [Finite F] (x : F) :
+    (frobeniusPolynomial : F[X]).eval x = 0 := by
+  let _ : Fintype F := z5 F
+  unfold frobeniusPolynomial
+  rw [eval_sub, eval_pow, eval_X, z3,
     FiniteField.pow_card, sub_self]
 
-private lemma xb [Finite F]
+private lemma eval_minusOneNumerator [Finite F]
     (W : WeierstrassCurve F) (x : F) :
-    (qK W).eval x =
-      (cubic W).eval x * ((qa W).eval x + 1) ^ 2 := by
-  unfold qK
+    (minusOneNumerator W).eval x =
+      (cubic W).eval x * ((eulerPolynomial W).eval x + 1) ^ 2 := by
+  unfold minusOneNumerator
   simp only [eval_sub, eval_mul, eval_pow, eval_add, eval_one]
-  rw [zf]
+  rw [eval_frobeniusPolynomial]
   ring
 
 private lemma eval_derivative_minusOneNumerator_of_cubic_eq_zero [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) (x : F)
     (hzero : (cubic W).eval x = 0) :
-    (qK W).derivative.eval x = (cubic W).derivative.eval x := by
+    (minusOneNumerator W).derivative.eval x = (cubic W).derivative.eval x := by
   have heuler := eval_eulerPolynomial_eq_zero hchar W x hzero
-  have hfrobenius := zf (F := F) x
-  unfold qK
+  have hfrobenius := eval_frobeniusPolynomial (F := F) x
+  unfold minusOneNumerator
   simp only [derivative_sub, derivative_mul, derivative_pow, derivative_add,
     derivative_one, eval_sub, eval_add, eval_mul, eval_pow, eval_one]
   rw [hzero, heuler, hfrobenius]
@@ -1976,8 +1991,8 @@ private lemma eval_derivative_cubic_ne_zero
     (cubic W).derivative.eval x ≠ 0 := by
   intro hderivative
   obtain ⟨u, v, huv⟩ :=
-    (Polynomial.separable_def (cubic W)).mp (cubic_separable W)
-  have heval := congrArg (Polynomial.eval x) huv
+    (q1 (cubic W)).mp (cubic_separable W)
+  have heval := congrArg (ja x) huv
   simp only [eval_add, eval_mul, eval_one] at heval
   rw [hzero, hderivative] at heval
   simp at heval
@@ -1989,28 +2004,28 @@ private lemma eval_derivative_eq_zero_of_sq_dvd {p : F[X]} {x : F}
     derivative_C, eval_add, eval_mul, eval_pow, eval_sub, eval_X, eval_C]
   ring
 
-private lemma zw [Finite F]
+private lemma minusOneNumerator_ne_zero [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    (hcard : Nat.card F ≠ 3) : qK W ≠ 0 := by
+    (hcard : z0 F ≠ 3) : minusOneNumerator W ≠ 0 := by
   intro hzero
-  have hdegree := xo hchar W hcard
+  have hdegree := minusOneNumerator_natDegree hchar W hcard
   rw [hzero] at hdegree
   simp at hdegree
 
 private lemma rootMultiplicity_minusOneNumerator_eq_one [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : Nat.card F ≠ 3)
+    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : z0 F ≠ 3)
     (x : F) (hzero : (cubic W).eval x = 0) :
-    Polynomial.rootMultiplicity x (qK W) = 1 := by
-  have hB := zw hchar W hcard
-  have hroot : (qK W).IsRoot x := by
-    change (qK W).eval x = 0
-    rw [xb, hzero]
+    z2 x (minusOneNumerator W) = 1 := by
+  have hB := minusOneNumerator_ne_zero hchar W hcard
+  have hroot : (minusOneNumerator W).IsRoot x := by
+    change (minusOneNumerator W).eval x = 0
+    rw [eval_minusOneNumerator, hzero]
     ring
-  have hlower : 1 ≤ Polynomial.rootMultiplicity x (qK W) := by
-    rw [Polynomial.le_rootMultiplicity_iff hB]
-    simpa using (Polynomial.dvd_iff_isRoot.mpr hroot)
-  have hupper : Polynomial.rootMultiplicity x (qK W) ≤ 1 := by
+  have hlower : 1 ≤ z2 x (minusOneNumerator W) := by
+    rw [zb hB]
+    simpa using (zl.mpr hroot)
+  have hupper : z2 x (minusOneNumerator W) ≤ 1 := by
     rw [Polynomial.rootMultiplicity_le_iff hB]
     intro hsquare
     have hderivative := eval_derivative_eq_zero_of_sq_dvd hsquare
@@ -2023,207 +2038,207 @@ private lemma rootMultiplicity_minusOneNumerator_eq_zero [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
     (x : F) (hzero : (cubic W).eval x ≠ 0)
     (hsquare : IsSquare ((cubic W).eval x)) :
-    Polynomial.rootMultiplicity x (qK W) = 0 := by
-  apply Polynomial.rootMultiplicity_eq_zero
+    z2 x (minusOneNumerator W) = 0 := by
+  apply xh
   intro hroot
   have heuler := eval_eulerPolynomial_eq_one hchar W x hzero hsquare
-  have htwo := zF (F := F) hchar
+  have htwo := two_ne_zero_of_ringChar_ne_two (F := F) hchar
   have hsum : (1 + 1 : F) ≠ 0 := by
     intro h
     apply htwo
     norm_num at h ⊢
     exact h
-  have heval : (qK W).eval x ≠ 0 := by
-    rw [xb, heuler]
+  have heval : (minusOneNumerator W).eval x ≠ 0 := by
+    rw [eval_minusOneNumerator, heuler]
     exact mul_ne_zero hzero (pow_ne_zero 2 hsum)
   exact heval hroot
 
 private lemma sq_X_sub_C_dvd_minusOneNumerator [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
     (x : F) (hsquare : ¬IsSquare ((cubic W).eval x)) :
-    (X - C x) ^ 2 ∣ qK W := by
+    (X - C x) ^ 2 ∣ minusOneNumerator W := by
   have heuler := eval_eulerPolynomial_eq_neg_one hchar W x hsquare
-  have heulerRoot : (qa W + 1).IsRoot x := by
+  have heulerRoot : (eulerPolynomial W + 1).IsRoot x := by
     simp only [IsRoot, eval_add, eval_one, heuler]
     ring
-  have hfrobeniusRoot : (qL : F[X]).IsRoot x :=
-    zf x
-  obtain ⟨u, hu⟩ := Polynomial.dvd_iff_isRoot.mpr heulerRoot
-  obtain ⟨v, hv⟩ := Polynomial.dvd_iff_isRoot.mpr hfrobeniusRoot
-  refine ⟨cubic W * u ^ 2 - (C W.a₂ + X ^ Nat.card F + X) * v ^ 2, ?_⟩
-  unfold qK
+  have hfrobeniusRoot : (frobeniusPolynomial : F[X]).IsRoot x :=
+    eval_frobeniusPolynomial x
+  obtain ⟨u, hu⟩ := zl.mpr heulerRoot
+  obtain ⟨v, hv⟩ := zl.mpr hfrobeniusRoot
+  refine ⟨cubic W * u ^ 2 - (C W.a₂ + X ^ z0 F + X) * v ^ 2, ?_⟩
+  unfold minusOneNumerator
   rw [hu, hv]
   ring
 
-private lemma xH [Finite F] (x : F) :
-    Multiset.count x (qL : F[X]).roots = 1 := by
-  let _ : Fintype F := Fintype.ofFinite F
-  unfold qL
-  rw [Nat.card_eq_fintype_card, FiniteField.roots_X_pow_card_sub_X]
+private lemma count_roots_frobeniusPolynomial [Finite F] (x : F) :
+    zn x (frobeniusPolynomial : F[X]).roots = 1 := by
+  let _ : Fintype F := z5 F
+  unfold frobeniusPolynomial
+  rw [z3, FiniteField.roots_X_pow_card_sub_X]
   simp
 
 private lemma count_roots_frobeniusPolynomial_sq [Finite F] (x : F) :
-    Multiset.count x ((qL : F[X]) ^ 2).roots = 2 := by
-  rw [Polynomial.roots_pow, Multiset.count_nsmul,
-    xH]
+    zn x ((frobeniusPolynomial : F[X]) ^ 2).roots = 2 := by
+  rw [jv, jz,
+    count_roots_frobeniusPolynomial]
 
-private lemma zk [Finite F] :
-    (qL : F[X]) ≠ 0 := by
+private lemma frobeniusPolynomial_ne_zero [Finite F] :
+    (frobeniusPolynomial : F[X]) ≠ 0 := by
   intro hzero
-  have hcount := xH (F := F) 0
+  have hcount := count_roots_frobeniusPolynomial (F := F) 0
   rw [hzero] at hcount
   simp at hcount
 
-private def qO [Finite F] (W : WeierstrassCurve F) : F[X] :=
-  gcd (qK W) (qL ^ 2)
+private def minusOneGCD [Finite F] (W : WeierstrassCurve F) : F[X] :=
+  gcd (minusOneNumerator W) (frobeniusPolynomial ^ 2)
 
 private lemma count_roots_minusOneGCD [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : Nat.card F ≠ 3)
+    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : z0 F ≠ 3)
     (x : F) :
-    Multiset.count x (qO W).roots =
-      2 - Nat.card (qn W x) := by
-  have hB := zw hchar W hcard
-  have hL : (qL : F[X]) ≠ 0 :=
-    zk
-  have hLsq : (qL : F[X]) ^ 2 ≠ 0 := pow_ne_zero 2 hL
-  have hG : qO W ≠ 0 := by
+    zn x (minusOneGCD W).roots =
+      2 - z0 (squareFiber W x) := by
+  have hB := minusOneNumerator_ne_zero hchar W hcard
+  have hL : (frobeniusPolynomial : F[X]) ≠ 0 :=
+    frobeniusPolynomial_ne_zero
+  have hLsq : (frobeniusPolynomial : F[X]) ^ 2 ≠ 0 := pow_ne_zero 2 hL
+  have hG : minusOneGCD W ≠ 0 := by
     intro hzero
-    unfold qO at hzero
+    unfold minusOneGCD at hzero
     exact hB ((gcd_eq_zero_iff _ _).mp hzero).1
-  have hGdivB : qO W ∣ qK W := by
-    unfold qO
+  have hGdivB : minusOneGCD W ∣ minusOneNumerator W := by
+    unfold minusOneGCD
     exact gcd_dvd_left _ _
-  have hGdivL : qO W ∣ (qL : F[X]) ^ 2 := by
-    unfold qO
+  have hGdivL : minusOneGCD W ∣ (frobeniusPolynomial : F[X]) ^ 2 := by
+    unfold minusOneGCD
     exact gcd_dvd_right _ _
-  have hlinearL : X - C x ∣ (qL : F[X]) := by
-    apply Polynomial.dvd_iff_isRoot.mpr
-    exact zf x
-  have hlinearLsq : (X - C x) ^ 2 ∣ (qL : F[X]) ^ 2 :=
+  have hlinearL : X - C x ∣ (frobeniusPolynomial : F[X]) := by
+    apply zl.mpr
+    exact eval_frobeniusPolynomial x
+  have hlinearLsq : (X - C x) ^ 2 ∣ (frobeniusPolynomial : F[X]) ^ 2 :=
     pow_dvd_pow_of_dvd hlinearL 2
   by_cases hzero : (cubic W).eval x = 0
-  · have hlinearB : X - C x ∣ qK W := by
-      apply Polynomial.dvd_iff_isRoot.mpr
-      change (qK W).eval x = 0
-      rw [xb, hzero]
+  · have hlinearB : X - C x ∣ minusOneNumerator W := by
+      apply zl.mpr
+      change (minusOneNumerator W).eval x = 0
+      rw [eval_minusOneNumerator, hzero]
       ring
-    have hlinearL' : X - C x ∣ (qL : F[X]) ^ 2 := by
-      exact hlinearL.trans ⟨qL, by ring⟩
-    have hcommon : X - C x ∣ qO W := by
-      unfold qO
+    have hlinearL' : X - C x ∣ (frobeniusPolynomial : F[X]) ^ 2 := by
+      exact hlinearL.trans ⟨frobeniusPolynomial, by ring⟩
+    have hcommon : X - C x ∣ minusOneGCD W := by
+      unfold minusOneGCD
       exact dvd_gcd hlinearB hlinearL'
-    have hlower : 1 ≤ Polynomial.rootMultiplicity x (qO W) := by
-      rw [Polynomial.le_rootMultiplicity_iff hG]
+    have hlower : 1 ≤ z2 x (minusOneGCD W) := by
+      rw [zb hG]
       simpa using hcommon
-    have hupper : Polynomial.rootMultiplicity x (qO W) ≤ 1 := by
+    have hupper : z2 x (minusOneGCD W) ≤ 1 := by
       calc
-        Polynomial.rootMultiplicity x (qO W) ≤
-            Polynomial.rootMultiplicity x (qK W) :=
-          Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hB hGdivB x
+        z2 x (minusOneGCD W) ≤
+            z2 x (minusOneNumerator W) :=
+          z8 hB hGdivB x
         _ = 1 := rootMultiplicity_minusOneNumerator_eq_one
           hchar W hcard x hzero
-    have hroot : Polynomial.rootMultiplicity x (qO W) = 1 :=
+    have hroot : z2 x (minusOneGCD W) = 1 :=
       le_antisymm hupper hlower
-    rw [Polynomial.count_roots, hroot,
-      xs W x hzero]
+    rw [zh, hroot,
+      squareFiber_natCard_eq_one W x hzero]
   · by_cases hsquare : IsSquare ((cubic W).eval x)
-    · have hupper : Polynomial.rootMultiplicity x (qO W) ≤ 0 := by
+    · have hupper : z2 x (minusOneGCD W) ≤ 0 := by
         calc
-          Polynomial.rootMultiplicity x (qO W) ≤
-              Polynomial.rootMultiplicity x (qK W) :=
-            Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hB hGdivB x
+          z2 x (minusOneGCD W) ≤
+              z2 x (minusOneNumerator W) :=
+            z8 hB hGdivB x
           _ = 0 := rootMultiplicity_minusOneNumerator_eq_zero
             hchar W x hzero hsquare
-      have hroot : Polynomial.rootMultiplicity x (qO W) = 0 :=
-        Nat.eq_zero_of_le_zero hupper
-      rw [Polynomial.count_roots, hroot,
-        xr hchar W x hzero hsquare]
-    · have hcommon : (X - C x) ^ 2 ∣ qO W := by
-        unfold qO
+      have hroot : z2 x (minusOneGCD W) = 0 :=
+        q5 hupper
+      rw [zh, hroot,
+        squareFiber_natCard_eq_two hchar W x hzero hsquare]
+    · have hcommon : (X - C x) ^ 2 ∣ minusOneGCD W := by
+        unfold minusOneGCD
         exact dvd_gcd
           (sq_X_sub_C_dvd_minusOneNumerator hchar W x hsquare) hlinearLsq
-      have hlower : 2 ≤ Polynomial.rootMultiplicity x (qO W) :=
-        (Polynomial.le_rootMultiplicity_iff hG).mpr hcommon
+      have hlower : 2 ≤ z2 x (minusOneGCD W) :=
+        (zb hG).mpr hcommon
       have hrootL :
-          Polynomial.rootMultiplicity x ((qL : F[X]) ^ 2) = 2 := by
-        rw [← Polynomial.count_roots]
+          z2 x ((frobeniusPolynomial : F[X]) ^ 2) = 2 := by
+        rw [← zh]
         exact count_roots_frobeniusPolynomial_sq x
-      have hupper : Polynomial.rootMultiplicity x (qO W) ≤ 2 := by
+      have hupper : z2 x (minusOneGCD W) ≤ 2 := by
         calc
-          Polynomial.rootMultiplicity x (qO W) ≤
-              Polynomial.rootMultiplicity x ((qL : F[X]) ^ 2) :=
-            Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hLsq hGdivL x
+          z2 x (minusOneGCD W) ≤
+              z2 x ((frobeniusPolynomial : F[X]) ^ 2) :=
+            z8 hLsq hGdivL x
           _ = 2 := hrootL
-      have hroot : Polynomial.rootMultiplicity x (qO W) = 2 :=
+      have hroot : z2 x (minusOneGCD W) = 2 :=
         le_antisymm hupper hlower
-      rw [Polynomial.count_roots, hroot,
-        xl W x hsquare]
+      rw [zh, hroot,
+        squareFiber_natCard_eq_zero W x hsquare]
 
 private lemma squareFiber_natCard_le_two [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F) (x : F) :
-    Nat.card (qn W x) ≤ 2 := by
+    z0 (squareFiber W x) ≤ 2 := by
   by_cases hzero : (cubic W).eval x = 0
-  · rw [xs W x hzero]
+  · rw [squareFiber_natCard_eq_one W x hzero]
     omega
   by_cases hsquare : IsSquare ((cubic W).eval x)
-  · rw [xr hchar W x hzero hsquare]
-  · rw [xl W x hsquare]
+  · rw [squareFiber_natCard_eq_two hchar W x hzero hsquare]
+  · rw [squareFiber_natCard_eq_zero W x hsquare]
     omega
 
 private lemma frobeniusPolynomial_splits [Finite F] :
-    (qL : F[X]).Splits := by
-  let _ : Fintype F := Fintype.ofFinite F
-  rw [Polynomial.splits_iff_card_roots]
-  unfold qL
-  rw [Nat.card_eq_fintype_card, FiniteField.roots_X_pow_card_sub_X,
-    FiniteField.X_pow_card_sub_X_natDegree_eq F Fintype.one_lt_card]
+    (frobeniusPolynomial : F[X]).Splits := by
+  let _ : Fintype F := z5 F
+  rw [qy]
+  unfold frobeniusPolynomial
+  rw [z3, FiniteField.roots_X_pow_card_sub_X,
+    FiniteField.X_pow_card_sub_X_natDegree_eq F qh]
   simp
 
 private lemma minusOneGCD_natDegree [Fintype F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : Nat.card F ≠ 3) :
-    (qO W).natDegree =
-      ∑ x : F, (2 - Nat.card (qn W x)) := by
-  have hL : (qL : F[X]) ≠ 0 :=
-    zk
-  have hLsq : (qL : F[X]) ^ 2 ≠ 0 := pow_ne_zero 2 hL
-  have hGdivL : qO W ∣ (qL : F[X]) ^ 2 := by
-    unfold qO
+    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : z0 F ≠ 3) :
+    (minusOneGCD W).natDegree =
+      ∑ x : F, (2 - z0 (squareFiber W x)) := by
+  have hL : (frobeniusPolynomial : F[X]) ≠ 0 :=
+    frobeniusPolynomial_ne_zero
+  have hLsq : (frobeniusPolynomial : F[X]) ^ 2 ≠ 0 := pow_ne_zero 2 hL
+  have hGdivL : minusOneGCD W ∣ (frobeniusPolynomial : F[X]) ^ 2 := by
+    unfold minusOneGCD
     exact gcd_dvd_right _ _
-  have hsplit : (qO W).Splits :=
+  have hsplit : (minusOneGCD W).Splits :=
     (frobeniusPolynomial_splits (F := F)).pow 2 |>.of_dvd hLsq hGdivL
   have hsum :
-      (∑ x : F, Multiset.count x (qO W).roots) =
-        (qO W).roots.card := by
-    simpa using (Multiset.sum_count_eq_card
-      (s := Finset.univ) (m := (qO W).roots) (by simp))
+      (∑ x : F, zn x (minusOneGCD W).roots) =
+        (minusOneGCD W).roots.card := by
+    simpa using (xv
+      (s := js) (m := (minusOneGCD W).roots) (by simp))
   calc
-    (qO W).natDegree = (qO W).roots.card :=
+    (minusOneGCD W).natDegree = (minusOneGCD W).roots.card :=
       hsplit.natDegree_eq_card_roots
-    _ = ∑ x : F, Multiset.count x (qO W).roots := hsum.symm
-    _ = ∑ x : F, (2 - Nat.card (qn W x)) := by
-      apply Finset.sum_congr rfl
+    _ = ∑ x : F, zn x (minusOneGCD W).roots := hsum.symm
+    _ = ∑ x : F, (2 - z0 (squareFiber W x)) := by
+      apply zo rfl
       intro x _
       exact count_roots_minusOneGCD hchar W hcard x
 
 private lemma minusOneGCD_natDegree_add_fiber_sum [Fintype F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : Nat.card F ≠ 3) :
-    (qO W).natDegree + ∑ x : F, Nat.card (qn W x) =
-      2 * Nat.card F := by
+    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : z0 F ≠ 3) :
+    (minusOneGCD W).natDegree + ∑ x : F, z0 (squareFiber W x) =
+      2 * z0 F := by
   rw [minusOneGCD_natDegree hchar W hcard]
-  rw [← Finset.sum_add_distrib]
+  rw [← q6]
   calc
-    (∑ x : F, (2 - Nat.card (qn W x) +
-        Nat.card (qn W x))) = ∑ _x : F, 2 := by
-      apply Finset.sum_congr rfl
+    (∑ x : F, (2 - z0 (squareFiber W x) +
+        z0 (squareFiber W x))) = ∑ _x : F, 2 := by
+      apply zo rfl
       intro x _
-      rw [Nat.sub_add_cancel (squareFiber_natCard_le_two hchar W x)]
-    _ = 2 * Nat.card F := by
-      simp [Nat.card_eq_fintype_card, mul_comm]
+      rw [qp (squareFiber_natCard_le_two hchar W x)]
+    _ = 2 * z0 F := by
+      simp [z3, mul_comm]
 
-private lemma yr (W : WeierstrassCurve F)
+private lemma equation_iff_square (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (x y : F) :
     W.toAffine.Equation x y ↔ y ^ 2 = (cubic W).eval x := by
   rw [WeierstrassCurve.Affine.equation_iff]
@@ -2235,9 +2250,9 @@ private lemma yr (W : WeierstrassCurve F)
 private def affineSolutionsEquivSquareFibers (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] :
     {xy : F × F // W.toAffine.Equation xy.1 xy.2} ≃
-      Σ x : F, qn W x where
-  toFun xy := ⟨xy.1.1, ⟨xy.1.2, (yr W _ _).mp xy.2⟩⟩
-  invFun xy := ⟨(xy.1, xy.2.1), (yr W _ _).mpr xy.2.2⟩
+      Σ x : F, squareFiber W x where
+  toFun xy := ⟨xy.1.1, ⟨xy.1.2, (equation_iff_square W _ _).mp xy.2⟩⟩
+  invFun xy := ⟨(xy.1, xy.2.1), (equation_iff_square W _ _).mpr xy.2.2⟩
   left_inv xy := by
     apply Subtype.ext
     rfl
@@ -2247,10 +2262,10 @@ private def affineSolutionsEquivSquareFibers (W : WeierstrassCurve F)
 
 private lemma pointCount_eq_fiber_sum [Fintype F]
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
-    Nat.card W.toAffine.Point =
-      (∑ x : F, Nat.card (qn W x)) + 1 := by
+    z0 W.toAffine.Point =
+      (∑ x : F, z0 (squareFiber W x)) + 1 := by
   rw [W.toAffine.natCard_point_eq_natCard_affineSolutions_add_one]
-  rw [Nat.card_congr (affineSolutionsEquivSquareFibers W), Nat.card_sigma]
+  rw [x0 (affineSolutionsEquivSquareFibers W), qa]
 
 private lemma natDegree_num_div (p q : F[X]) (hq : q ≠ 0) :
     (RatFunc.num
@@ -2267,183 +2282,183 @@ private lemma natDegree_num_div (p q : F[X]) (hq : q ≠ 0) :
     intro hzero
     rw [hzero, mul_zero] at hmul
     exact hq hmul.symm
-  rw [RatFunc.num_div, Polynomial.natDegree_C_mul]
-  exact inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hquotient)
+  rw [RatFunc.num_div, jf]
+  exact inv_ne_zero (j0.mpr hquotient)
 
 private lemma minusOneQuotient_natDegree [Fintype F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : Nat.card F ≠ 3) :
-    (qK W / qO W).natDegree =
-      (∑ x : F, Nat.card (qn W x)) + 1 := by
-  have hB := zw hchar W hcard
-  have hG : qO W ≠ 0 := by
+    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : z0 F ≠ 3) :
+    (minusOneNumerator W / minusOneGCD W).natDegree =
+      (∑ x : F, z0 (squareFiber W x)) + 1 := by
+  have hB := minusOneNumerator_ne_zero hchar W hcard
+  have hG : minusOneGCD W ≠ 0 := by
     intro hzero
-    unfold qO at hzero
+    unfold minusOneGCD at hzero
     exact hB ((gcd_eq_zero_iff _ _).mp hzero).1
-  have hGdivB : qO W ∣ qK W := by
-    unfold qO
+  have hGdivB : minusOneGCD W ∣ minusOneNumerator W := by
+    unfold minusOneGCD
     exact gcd_dvd_left _ _
   have hmulB :
-      qO W * (qK W / qO W) =
-        qK W :=
+      minusOneGCD W * (minusOneNumerator W / minusOneGCD W) =
+        minusOneNumerator W :=
     EuclideanDomain.mul_div_cancel' hG hGdivB
-  have hquotB : qK W / qO W ≠ 0 := by
+  have hquotB : minusOneNumerator W / minusOneGCD W ≠ 0 := by
     intro hzero
     rw [hzero, mul_zero] at hmulB
     exact hB hmulB.symm
-  have hdegreeProduct := Polynomial.natDegree_mul hG hquotB
-  rw [hmulB, xo hchar W hcard] at hdegreeProduct
+  have hdegreeProduct := z9 hG hquotB
+  rw [hmulB, minusOneNumerator_natDegree hchar W hcard] at hdegreeProduct
   have hdegreeG := minusOneGCD_natDegree_add_fiber_sum hchar W hcard
   omega
 
 private lemma num_natDegree_minusOneRat [Fintype F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
-    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : Nat.card F ≠ 3) :
+    [W.IsCharNeTwoNF] [W.IsElliptic] (hcard : z0 F ≠ 3) :
     (RatFunc.num
-      (algebraMap F[X] (RatFunc F) (qK W) /
-        algebraMap F[X] (RatFunc F) (qL : F[X]) ^ 2)).natDegree =
-      (∑ x : F, Nat.card (qn W x)) + 1 := by
+      (algebraMap F[X] (RatFunc F) (minusOneNumerator W) /
+        algebraMap F[X] (RatFunc F) (frobeniusPolynomial : F[X]) ^ 2)).natDegree =
+      (∑ x : F, z0 (squareFiber W x)) + 1 := by
   rw [← map_pow (algebraMap F[X] (RatFunc F))
-    (qL : F[X]) 2]
-  rw [natDegree_num_div _ _ (pow_ne_zero 2 zk)]
+    (frobeniusPolynomial : F[X]) 2]
+  rw [natDegree_num_div _ _ (pow_ne_zero 2 frobeniusPolynomial_ne_zero)]
   exact minusOneQuotient_natDegree hchar W hcard
 
 private lemma d_neg_one [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic]
-    (hcard : Nat.card F ≠ 3) :
-    d hchar W (-1) = Nat.card W.toAffine.Point := by
-  let _ : Fintype F := Fintype.ofFinite F
+    (hcard : z0 F ≠ 3) :
+    d hchar W (-1) = z0 W.toAffine.Point := by
+  let _ : Fintype F := z5 F
   obtain ⟨y, hxy, hpoint⟩ := point_neg_one_eq_some hchar W
   unfold d
   rw [hpoint]
   change
     (RatFunc.num
       (paperX W
-        ((twist W).toAffine.addX (pZeroX W) (qB W * RatFunc.X)
-          ((twist W).toAffine.slope (pZeroX W) (qB W * RatFunc.X)
+        ((twist W).toAffine.addX (pZeroX W) (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope (pZeroX W) (cubicRat W * RatFunc.X)
             ((twist W).toAffine.negY (pZeroX W) (pZeroY W))
-            (qB W ^ 2))))).natDegree = _
+            (cubicRat W ^ 2))))).natDegree = _
   rw [paperX_negPZero_add_Q hchar W]
   rw [num_natDegree_minusOneRat hchar W hcard]
   exact (pointCount_eq_fiber_sum W).symm
 
-private def zQ (f g : F[X]) : Fin 3 → F[X] :=
+private def symmetricInput (f g : F[X]) : Fin 3 → F[X] :=
   ![X * f, X * g + f, g]
 
-private def qQ (W : WeierstrassCurve F) (f g : F[X]) :
+private def symmetricOutput (W : WeierstrassCurve F) (f g : F[X]) :
     Fin 3 → F[X] :=
-  fun i ↦ MvPolynomial.eval (zQ f g) ((W.map C).addSubMap i)
+  fun i ↦ MvPolynomial.eval (symmetricInput f g) ((W.map C).addSubMap i)
 
-private lemma ye (W : WeierstrassCurve F)
+private lemma symmetricOutput_zero (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (f g : F[X]) :
-    qQ W f g 0 =
+    symmetricOutput W f g 0 =
       (X * f) ^ 2 - C (2 * W.a₄) * (X * f) * g -
         C (4 * W.a₆) * (X * g + f) * g -
           C (4 * W.a₂ * W.a₆ - W.a₄ ^ 2) * g ^ 2 := by
-  simp [qQ, zQ, WeierstrassCurve.addSubMap,
+  simp [symmetricOutput, symmetricInput, WeierstrassCurve.addSubMap,
     WeierstrassCurve.b₂, WeierstrassCurve.b₄,
     WeierstrassCurve.b₆, WeierstrassCurve.b₈]
   simp only [C_ofNat]
 
 private lemma symmetricOutput_one (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (f g : F[X]) :
-    qQ W f g 1 =
+    symmetricOutput W f g 1 =
       C 2 * (X * g + f) * (X * f) +
         C (4 * W.a₂) * (X * f) * g +
           C (2 * W.a₄) * (X * g + f) * g + C (4 * W.a₆) * g ^ 2 := by
-  simp [qQ, zQ, WeierstrassCurve.addSubMap,
+  simp [symmetricOutput, symmetricInput, WeierstrassCurve.addSubMap,
     WeierstrassCurve.b₂, WeierstrassCurve.b₄,
     WeierstrassCurve.b₆, WeierstrassCurve.b₈]
   simp only [C_ofNat]
 
-private lemma yD (W : WeierstrassCurve F)
+private lemma symmetricOutput_two (W : WeierstrassCurve F)
     (f g : F[X]) :
-    qQ W f g 2 = (X * g - f) ^ 2 := by
-  simp [qQ, zQ, WeierstrassCurve.addSubMap]
+    symmetricOutput W f g 2 = (X * g - f) ^ 2 := by
+  simp [symmetricOutput, symmetricInput, WeierstrassCurve.addSubMap]
   ring
 
 private lemma primitive_symmetricOutput (W : WeierstrassCurve F)
     [W.IsElliptic] {f g : F[X]} (hfg : IsCoprime f g)
     (hh : X * g - f ≠ 0) :
-    zJ (qQ W f g 0)
-      (qQ W f g 1) (qQ W f g 2) := by
-  apply qm
-  · rw [yD]
+    PrimitiveTriple (symmetricOutput W f g 0)
+      (symmetricOutput W f g 1) (symmetricOutput W f g 2) := by
+  apply primitiveTriple_of_no_common_irreducible
+  · rw [symmetricOutput_two]
     exact pow_ne_zero 2 hh
   · intro p hp hp0 hp1 hp2
-    have hout : ∀ i : Fin 3, p ∣ qQ W f g i := by
+    have hout : ∀ i : Fin 3, p ∣ symmetricOutput W f g i := by
       intro i
       fin_cases i
       · exact hp0
       · exact hp1
       · exact hp2
-    have hinPow (i : Fin 3) : p ∣ zQ f g i ^ 4 := by
-      rw [← (W.map C).addSubMapCoeff_condition (zQ f g) i]
+    have hinPow (i : Fin 3) : p ∣ symmetricInput f g i ^ 4 := by
+      rw [← (W.map C).addSubMapCoeff_condition (symmetricInput f g) i]
       apply Finset.dvd_sum
       intro j _
       exact (hout j).mul_left _
-    have hin (i : Fin 3) : p ∣ zQ f g i :=
+    have hin (i : Fin 3) : p ∣ symmetricInput f g i :=
       hp.prime.dvd_of_dvd_pow (hinPow i)
-    have hpg : p ∣ g := by simpa [zQ] using hin 2
+    have hpg : p ∣ g := by simpa [symmetricInput] using hin 2
     have hpf : p ∣ f := by
       have hdiff := (hin 1).sub (hpg.mul_left X)
-      simpa [zQ] using hdiff
+      simpa [symmetricInput] using hdiff
     exact hp.not_isUnit (hfg.isUnit_of_dvd' hpf hpg)
 
 private lemma symmetricOutput_zero_natDegree (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] {f g : F[X]} (hf : f ≠ 0)
     (hdegree : g.natDegree < f.natDegree) :
-    (qQ W f g 0).natDegree = 2 * f.natDegree + 2 := by
+    (symmetricOutput W f g 0).natDegree = 2 * f.natDegree + 2 := by
   let t₁ := C (2 * W.a₄) * (X * f) * g
   let t₂ := C (4 * W.a₆) * (X * g + f) * g
   let t₃ := C (4 * W.a₂ * W.a₆ - W.a₄ ^ 2) * g ^ 2
   let remainder := t₁ + t₂ + t₃
   have hXf : (X * f).natDegree = f.natDegree + 1 := by
-    rw [Polynomial.natDegree_mul X_ne_zero hf, Polynomial.natDegree_X]
+    rw [z9 X_ne_zero hf, zg]
     omega
   have hXg : (X * g).natDegree ≤ f.natDegree := by
     calc
       (X * g).natDegree ≤ X.natDegree + g.natDegree :=
-        Polynomial.natDegree_mul_le
-      _ ≤ f.natDegree := by rw [Polynomial.natDegree_X]; omega
+        zw
+      _ ≤ f.natDegree := by rw [zg]; omega
   have hXgAdd : (X * g + f).natDegree ≤ f.natDegree :=
-    (Polynomial.natDegree_add_le (X * g) f).trans (max_le hXg le_rfl)
+    (zr (X * g) f).trans (max_le hXg le_rfl)
   have ht₁ : t₁.natDegree ≤ 2 * f.natDegree := by
     dsimp only [t₁]
     calc
       (C (2 * W.a₄) * (X * f) * g).natDegree ≤
           (C (2 * W.a₄) * (X * f)).natDegree + g.natDegree :=
-        Polynomial.natDegree_mul_le
+        zw
       _ ≤ (X * f).natDegree + g.natDegree :=
-        Nat.add_le_add_right
-          (Polynomial.natDegree_C_mul_le (2 * W.a₄) (X * f)) g.natDegree
+        jy
+          (za (2 * W.a₄) (X * f)) g.natDegree
       _ ≤ 2 * f.natDegree := by rw [hXf]; omega
   have ht₂ : t₂.natDegree ≤ 2 * f.natDegree := by
     dsimp only [t₂]
     calc
       (C (4 * W.a₆) * (X * g + f) * g).natDegree ≤
           (C (4 * W.a₆) * (X * g + f)).natDegree + g.natDegree :=
-        Polynomial.natDegree_mul_le
+        zw
       _ ≤ (X * g + f).natDegree + g.natDegree :=
-        Nat.add_le_add_right
-          (Polynomial.natDegree_C_mul_le (4 * W.a₆) (X * g + f)) g.natDegree
+        jy
+          (za (4 * W.a₆) (X * g + f)) g.natDegree
       _ ≤ 2 * f.natDegree := by omega
   have ht₃ : t₃.natDegree ≤ 2 * f.natDegree := by
     dsimp only [t₃]
     calc
       (C (4 * W.a₂ * W.a₆ - W.a₄ ^ 2) * g ^ 2).natDegree ≤
-          (g ^ 2).natDegree := Polynomial.natDegree_C_mul_le _ _
-      _ = 2 * g.natDegree := Polynomial.natDegree_pow _ _
+          (g ^ 2).natDegree := za _ _
+      _ = 2 * g.natDegree := zq _ _
       _ ≤ 2 * f.natDegree := by omega
   have hremainder : remainder.natDegree ≤ 2 * f.natDegree := by
     dsimp only [remainder]
-    exact (Polynomial.natDegree_add_le (t₁ + t₂) t₃).trans
+    exact (zr (t₁ + t₂) t₃).trans
       (max_le
-        ((Polynomial.natDegree_add_le t₁ t₂).trans (max_le ht₁ ht₂)) ht₃)
+        ((zr t₁ t₂).trans (max_le ht₁ ht₂)) ht₃)
   have hmain : ((X * f) ^ 2).natDegree = 2 * f.natDegree + 2 := by
-    rw [Polynomial.natDegree_pow, hXf]
+    rw [zq, hXf]
     omega
-  rw [ye]
+  rw [symmetricOutput_zero]
   have heq :
       (X * f) ^ 2 - C (2 * W.a₄) * (X * f) * g -
           C (4 * W.a₆) * (X * g + f) * g -
@@ -2459,45 +2474,45 @@ private lemma symmetricOutput_zero_natDegree (W : WeierstrassCurve F)
       omega
     _ = 2 * f.natDegree + 2 := hmain
 
-private def qp (W : WeierstrassCurve F) (r : RatFunc F) : RatFunc F :=
+private def additionCommon (W : WeierstrassCurve F) (r : RatFunc F) : RatFunc F :=
   (RatFunc.X + r) * (RatFunc.C W.a₄ + RatFunc.X * r) +
     2 * (RatFunc.C W.a₂ * RatFunc.X * r + RatFunc.C W.a₆)
 
-private def xA (W : WeierstrassCurve F)
+private def symmetricFirstRat (W : WeierstrassCurve F)
     (r : RatFunc F) : RatFunc F :=
   (RatFunc.X * r - RatFunc.C W.a₄) ^ 2 -
     4 * RatFunc.C W.a₆ * (RatFunc.X + RatFunc.C W.a₂ + r)
 
-private def xV (W : WeierstrassCurve F)
+private def symmetricSecondRat (W : WeierstrassCurve F)
     (r : RatFunc F) : RatFunc F :=
-  2 * qp W r
+  2 * additionCommon W r
 
-private def qh (r : RatFunc F) : RatFunc F :=
+private def symmetricDenominatorRat (r : RatFunc F) : RatFunc F :=
   (RatFunc.X - r) ^ 2
 
 private lemma addition_product_identity (W : WeierstrassCurve F)
     {r s : RatFunc F}
-    (heq : qB W * s ^ 2 =
+    (heq : cubicRat W * s ^ 2 =
       r ^ 3 + RatFunc.C W.a₂ * r ^ 2 + RatFunc.C W.a₄ * r +
         RatFunc.C W.a₆) :
-    (qp W r - 2 * qB W * s) *
-        (qp W r + 2 * qB W * s) =
-      qh r * xA W r := by
+    (additionCommon W r - 2 * cubicRat W * s) *
+        (additionCommon W r + 2 * cubicRat W * s) =
+      symmetricDenominatorRat r * symmetricFirstRat W r := by
   have hsquare :
-      (qB W * s) ^ 2 =
-        qB W *
+      (cubicRat W * s) ^ 2 =
+        cubicRat W *
           (r ^ 3 + RatFunc.C W.a₂ * r ^ 2 +
             RatFunc.C W.a₄ * r + RatFunc.C W.a₆) := by
     calc
-      (qB W * s) ^ 2 = qB W * (qB W * s ^ 2) := by ring
+      (cubicRat W * s) ^ 2 = cubicRat W * (cubicRat W * s ^ 2) := by ring
       _ = _ := by rw [heq]
   have hproduct := product_formula
     (RatFunc.C W.a₂) (RatFunc.C W.a₄) (RatFunc.C W.a₆)
       RatFunc.X r 1
-  rw [yk] at hsquare
+  rw [cubicRat_eq] at hsquare
   dsimp only at hproduct
-  unfold qp qh xA
-  rw [yk W]
+  unfold additionCommon symmetricDenominatorRat symmetricFirstRat
+  rw [cubicRat_eq W]
   calc
     _ = ((RatFunc.X + r) * (RatFunc.C W.a₄ + RatFunc.X * r) +
           2 * (RatFunc.C W.a₂ * RatFunc.X * r + RatFunc.C W.a₆)) ^ 2 -
@@ -2510,91 +2525,91 @@ private lemma addition_product_identity (W : WeierstrassCurve F)
 private lemma algebraMap_symmetricOutput_zero (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (r : RatFunc F) :
     algebraMap F[X] (RatFunc F)
-        (qQ W r.num r.denom 0) =
-      algebraMap F[X] (RatFunc F) r.denom ^ 2 * xA W r := by
+        (symmetricOutput W r.num r.denom 0) =
+      algebraMap F[X] (RatFunc F) r.denom ^ 2 * symmetricFirstRat W r := by
   have hden := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
   have hr := (div_eq_iff hden).mp (RatFunc.num_div_denom r)
-  rw [ye]
+  rw [symmetricOutput_zero]
   simp only [map_sub, map_add, map_mul, map_pow, map_ofNat, RatFunc.algebraMap_X,
     RatFunc.algebraMap_C]
   rw [hr]
-  unfold xA
+  unfold symmetricFirstRat
   ring
 
 private lemma algebraMap_symmetricOutput_one (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (r : RatFunc F) :
     algebraMap F[X] (RatFunc F)
-        (qQ W r.num r.denom 1) =
-      algebraMap F[X] (RatFunc F) r.denom ^ 2 * xV W r := by
+        (symmetricOutput W r.num r.denom 1) =
+      algebraMap F[X] (RatFunc F) r.denom ^ 2 * symmetricSecondRat W r := by
   have hden := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
   have hr := (div_eq_iff hden).mp (RatFunc.num_div_denom r)
   rw [symmetricOutput_one]
   simp only [map_add, map_mul, map_pow, map_ofNat, RatFunc.algebraMap_X,
     RatFunc.algebraMap_C]
   rw [hr]
-  unfold xV qp
+  unfold symmetricSecondRat additionCommon
   ring
 
-private lemma xT (W : WeierstrassCurve F)
+private lemma algebraMap_symmetricOutput_two (W : WeierstrassCurve F)
     (r : RatFunc F) :
     algebraMap F[X] (RatFunc F)
-        (qQ W r.num r.denom 2) =
-      algebraMap F[X] (RatFunc F) r.denom ^ 2 * qh r := by
+        (symmetricOutput W r.num r.denom 2) =
+      algebraMap F[X] (RatFunc F) r.denom ^ 2 * symmetricDenominatorRat r := by
   have hden := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
   have hr := (div_eq_iff hden).mp (RatFunc.num_div_denom r)
-  rw [yD]
+  rw [symmetricOutput_two]
   simp only [map_sub, map_mul, map_pow, RatFunc.algebraMap_X]
   rw [hr]
-  unfold qh
+  unfold symmetricDenominatorRat
   ring
 
 private lemma symmetricOutput_zero_ratio (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (r : RatFunc F) :
-    algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 0) /
-        algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 2) =
-      xA W r / qh r := by
-  rw [algebraMap_symmetricOutput_zero, xT]
+    algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 0) /
+        algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 2) =
+      symmetricFirstRat W r / symmetricDenominatorRat r := by
+  rw [algebraMap_symmetricOutput_zero, algebraMap_symmetricOutput_two]
   field_simp [RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)]
 
 private lemma symmetricOutput_one_ratio (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (r : RatFunc F) :
-    algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 1) /
-        algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 2) =
-      xV W r / qh r := by
-  rw [algebraMap_symmetricOutput_one, xT]
+    algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 1) /
+        algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 2) =
+      symmetricSecondRat W r / symmetricDenominatorRat r := by
+  rw [algebraMap_symmetricOutput_one, algebraMap_symmetricOutput_two]
   field_simp [RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)]
 
 private lemma symmetricOutput_pair_product (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] {r s : RatFunc F}
-    (heq : qB W * s ^ 2 =
+    (heq : cubicRat W * s ^ 2 =
       r ^ 3 + RatFunc.C W.a₂ * r ^ 2 + RatFunc.C W.a₄ * r +
         RatFunc.C W.a₆)
     (hdiff : RatFunc.X - r ≠ 0) :
-    algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 0) /
-        algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 2) =
-      (qp W r - 2 * qB W * s) /
+    algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 0) /
+        algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 2) =
+      (additionCommon W r - 2 * cubicRat W * s) /
           (RatFunc.X - r) ^ 2 *
-        ((qp W r + 2 * qB W * s) /
+        ((additionCommon W r + 2 * cubicRat W * s) /
           (RatFunc.X - r) ^ 2) := by
   rw [symmetricOutput_zero_ratio]
-  unfold qh
+  unfold symmetricDenominatorRat
   have hproduct := addition_product_identity W heq
-  unfold qh at hproduct
+  unfold symmetricDenominatorRat at hproduct
   field_simp [hdiff]
   linear_combination -hproduct
 
 private lemma symmetricOutput_pair_sum (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] (r s : RatFunc F) (hdiff : RatFunc.X - r ≠ 0) :
-    algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 1) /
-        algebraMap F[X] (RatFunc F) (qQ W r.num r.denom 2) =
-      (qp W r - 2 * qB W * s) /
+    algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 1) /
+        algebraMap F[X] (RatFunc F) (symmetricOutput W r.num r.denom 2) =
+      (additionCommon W r - 2 * cubicRat W * s) /
           (RatFunc.X - r) ^ 2 +
-        (qp W r + 2 * qB W * s) /
+        (additionCommon W r + 2 * cubicRat W * s) /
           (RatFunc.X - r) ^ 2 := by
   rw [symmetricOutput_one_ratio]
-  unfold xV qh
+  unfold symmetricSecondRat symmetricDenominatorRat
   field_simp [hdiff]
-  unfold qp
+  unfold additionCommon
   ring
 
 private lemma paperY_negY (W : WeierstrassCurve F)
@@ -2604,52 +2619,52 @@ private lemma paperY_negY (W : WeierstrassCurve F)
   unfold paperY
   ring
 
-private lemma yg (W : WeierstrassCurve F)
+private lemma paperX_addX_Q_common (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {x y : RatFunc F}
     (hxy : (twist W).toAffine.Nonsingular x y)
-    (hx : x ≠ qB W * RatFunc.X) :
+    (hx : x ≠ cubicRat W * RatFunc.X) :
     paperX W
-        ((twist W).toAffine.addX x (qB W * RatFunc.X)
-          ((twist W).toAffine.slope x (qB W * RatFunc.X) y
-            (qB W ^ 2))) =
-      (qp W (paperX W x) -
-          2 * qB W * paperY W y) /
+        ((twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope x (cubicRat W * RatFunc.X) y
+            (cubicRat W ^ 2))) =
+      (additionCommon W (paperX W x) -
+          2 * cubicRat W * paperY W y) /
         (RatFunc.X - paperX W x) ^ 2 := by
-  rw [xY W hxy hx]
+  rw [paperX_addX_Q_canceled W hxy hx]
   rfl
 
 private lemma paperX_neg_addX_Q_common (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] {x y : RatFunc F}
     (hxy : (twist W).toAffine.Nonsingular x y)
-    (hx : x ≠ qB W * RatFunc.X) :
+    (hx : x ≠ cubicRat W * RatFunc.X) :
     paperX W
-        ((twist W).toAffine.addX x (qB W * RatFunc.X)
-          ((twist W).toAffine.slope x (qB W * RatFunc.X)
-            ((twist W).toAffine.negY x y) (qB W ^ 2))) =
-      (qp W (paperX W x) +
-          2 * qB W * paperY W y) /
+        ((twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope x (cubicRat W * RatFunc.X)
+            ((twist W).toAffine.negY x y) (cubicRat W ^ 2))) =
+      (additionCommon W (paperX W x) +
+          2 * cubicRat W * paperY W y) /
         (RatFunc.X - paperX W x) ^ 2 := by
   have hneg : (twist W).toAffine.Nonsingular x
       ((twist W).toAffine.negY x y) :=
     ((twist W).toAffine.nonsingular_neg x y).mpr hxy
-  rw [yg W hneg hx]
+  rw [paperX_addX_Q_common W hneg hx]
   rw [paperY_negY]
   ring
 
 private def addQX (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] (x y : RatFunc F) : RatFunc F :=
-  (twist W).toAffine.addX x (qB W * RatFunc.X)
-    ((twist W).toAffine.slope x (qB W * RatFunc.X) y
-      (qB W ^ 2))
+  (twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+    ((twist W).toAffine.slope x (cubicRat W * RatFunc.X) y
+      (cubicRat W ^ 2))
 
 private def subQX (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] (x y : RatFunc F) : RatFunc F :=
-  (twist W).toAffine.addX x (qB W * RatFunc.X)
-    ((twist W).toAffine.slope x (qB W * RatFunc.X)
-      ((twist W).toAffine.negY x y) (qB W ^ 2))
+  (twist W).toAffine.addX x (cubicRat W * RatFunc.X)
+    ((twist W).toAffine.slope x (cubicRat W * RatFunc.X)
+      ((twist W).toAffine.negY x y) (cubicRat W ^ 2))
 
 private lemma X_sub_paperX_ne_zero (W : WeierstrassCurve F)
-    {x : RatFunc F} (hx : x ≠ qB W * RatFunc.X) :
+    {x : RatFunc F} (hx : x ≠ cubicRat W * RatFunc.X) :
     RatFunc.X - paperX W x ≠ 0 := by
   intro hzero
   apply hx
@@ -2657,9 +2672,9 @@ private lemma X_sub_paperX_ne_zero (W : WeierstrassCurve F)
     exact (sub_eq_zero.mp hzero).symm
   unfold paperX at hpaper
   calc
-    x = RatFunc.X * qB W :=
-      (div_eq_iff (qk W)).mp hpaper
-    _ = qB W * RatFunc.X := by ring
+    x = RatFunc.X * cubicRat W :=
+      (div_eq_iff (cubicRat_ne_zero W)).mp hpaper
+    _ = cubicRat W * RatFunc.X := by ring
 
 private lemma X_mul_denom_sub_num_ne_zero {r : RatFunc F}
     (h : RatFunc.X - r ≠ 0) : X * r.denom - r.num ≠ 0 := by
@@ -2673,15 +2688,15 @@ private lemma X_mul_denom_sub_num_ne_zero {r : RatFunc F}
   apply (mul_eq_zero.mp ?_).resolve_right hden
   linear_combination hmap
 
-private lemma qS {r : RatFunc F}
+private lemma ratFunc_ne_zero_of_num_degree_gt {r : RatFunc F}
     (hdegree : r.denom.natDegree < r.num.natDegree) : r ≠ 0 := by
   intro hzero
   rw [hzero] at hdegree
   simp at hdegree
 
-private lemma xF (hchar : ringChar F ≠ 2) :
+private lemma four_ne_zero_of_ringChar_ne_two (hchar : ringChar F ≠ 2) :
     (4 : F) ≠ 0 := by
-  have htwo := zF (F := F) hchar
+  have htwo := two_ne_zero_of_ringChar_ne_two (F := F) hchar
   intro hfour
   have hmul : (2 : F) * 2 = 0 := by
     calc
@@ -2693,67 +2708,67 @@ private lemma xF (hchar : ringChar F ≠ 2) :
 
 private lemma Q_y_ne_negY [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
-    qB W ^ 2 ≠
-      (twist W).toAffine.negY (qB W * RatFunc.X) (qB W ^ 2) := by
+    cubicRat W ^ 2 ≠
+      (twist W).toAffine.negY (cubicRat W * RatFunc.X) (cubicRat W ^ 2) := by
   simp only [WeierstrassCurve.Affine.negY, twist, zero_mul, sub_zero]
   intro hneg
-  have htwoF := zF (F := F) hchar
+  have htwoF := two_ne_zero_of_ringChar_ne_two (F := F) hchar
   have htwo : (2 : RatFunc F) ≠ 0 := by
     intro hzero
     apply htwoF
     apply RatFunc.C_injective
     simpa only [map_ofNat, map_zero] using hzero
-  have hsum : (2 : RatFunc F) * qB W ^ 2 = 0 := by
+  have hsum : (2 : RatFunc F) * cubicRat W ^ 2 = 0 := by
     linear_combination hneg
   rcases mul_eq_zero.mp hsum with htwoZero | hcubicZero
   · exact htwo htwoZero
-  · exact qk W (sq_eq_zero_iff.mp hcubicZero)
+  · exact cubicRat_ne_zero W (sq_eq_zero_iff.mp hcubicZero)
 
 private lemma paperX_doubleQ [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
     paperX W
-        ((twist W).toAffine.addX (qB W * RatFunc.X)
-          (qB W * RatFunc.X)
-          ((twist W).toAffine.slope (qB W * RatFunc.X)
-            (qB W * RatFunc.X) (qB W ^ 2) (qB W ^ 2))) =
-      algebraMap F[X] (RatFunc F) (qg W) /
-        (4 * qB W) := by
+        ((twist W).toAffine.addX (cubicRat W * RatFunc.X)
+          (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope (cubicRat W * RatFunc.X)
+            (cubicRat W * RatFunc.X) (cubicRat W ^ 2) (cubicRat W ^ 2))) =
+      algebraMap F[X] (RatFunc F) (duplicationNumerator W) /
+        (4 * cubicRat W) := by
   have hnum :
-      (qB W * RatFunc.X) ^ 4 -
-          (twist W).toAffine.b₄ * (qB W * RatFunc.X) ^ 2 -
-          2 * (twist W).toAffine.b₆ * (qB W * RatFunc.X) -
+      (cubicRat W * RatFunc.X) ^ 4 -
+          (twist W).toAffine.b₄ * (cubicRat W * RatFunc.X) ^ 2 -
+          2 * (twist W).toAffine.b₆ * (cubicRat W * RatFunc.X) -
           (twist W).toAffine.b₈ =
-        qB W ^ 4 *
-          algebraMap F[X] (RatFunc F) (qg W) := by
+        cubicRat W ^ 4 *
+          algebraMap F[X] (RatFunc F) (duplicationNumerator W) := by
     simp only [WeierstrassCurve.b₄, WeierstrassCurve.b₆,
       WeierstrassCurve.b₈, twist]
-    simp only [qg, map_add, map_sub, map_mul, map_pow,
+    simp only [duplicationNumerator, map_add, map_sub, map_mul, map_pow,
       map_ofNat, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
     ring
   have hden :
-      4 * (qB W * RatFunc.X) ^ 3 +
-          (twist W).toAffine.b₂ * (qB W * RatFunc.X) ^ 2 +
-          2 * (twist W).toAffine.b₄ * (qB W * RatFunc.X) +
+      4 * (cubicRat W * RatFunc.X) ^ 3 +
+          (twist W).toAffine.b₂ * (cubicRat W * RatFunc.X) ^ 2 +
+          2 * (twist W).toAffine.b₄ * (cubicRat W * RatFunc.X) +
           (twist W).toAffine.b₆ =
-        4 * qB W ^ 4 := by
+        4 * cubicRat W ^ 4 := by
     simp only [WeierstrassCurve.b₂, WeierstrassCurve.b₄,
       WeierstrassCurve.b₆, twist]
-    rw [yk W]
+    rw [cubicRat_eq W]
     ring
   have hfourRat : (4 : RatFunc F) ≠ 0 := by
     intro hzero
-    apply xF (F := F) hchar
+    apply four_ne_zero_of_ringChar_ne_two (F := F) hchar
     apply RatFunc.C_injective
     simpa only [map_ofNat, map_zero] using hzero
-  rw [(twist W).toAffine.addX_self_of_Y_ne (xX W)
+  rw [(twist W).toAffine.addX_self_of_Y_ne (q_equation W)
     (Q_y_ne_negY hchar W)]
   rw [hnum, hden]
   unfold paperX
-  field_simp [qk W, hfourRat]
+  field_simp [cubicRat_ne_zero W, hfourRat]
 
-private lemma xS (W : WeierstrassCurve F) :
-    (qg W).natDegree = 4 := by
-  unfold qg
+private lemma duplicationNumerator_natDegree (W : WeierstrassCurve F) :
+    (duplicationNumerator W).natDegree = 4 := by
+  unfold duplicationNumerator
   compute_degree <;> norm_num
 
 private lemma natDegree_num_div_of_isCoprime (p q : F[X])
@@ -2771,93 +2786,93 @@ private lemma natDegree_num_div_of_isCoprime (p q : F[X])
     intro hzero
     rw [hzero, mul_zero] at hmul
     exact hp hmul.symm
-  have hdegree := Polynomial.natDegree_mul hg hquot
-  rw [hmul, Polynomial.natDegree_eq_zero_of_isUnit hgUnit, zero_add] at hdegree
+  have hdegree := z9 hg hquot
+  rw [hmul, qe hgUnit, zero_add] at hdegree
   exact hdegree.symm
 
-private lemma ya [Finite F] (hchar : ringChar F ≠ 2)
+private lemma num_natDegree_doubleQ [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] :
     (RatFunc.num
-      (algebraMap F[X] (RatFunc F) (qg W) /
-        (4 * qB W))).natDegree = 4 := by
-  have hfour := xF (F := F) hchar
-  have hCfour : C (4 : F) ≠ 0 := Polynomial.C_ne_zero.mpr hfour
+      (algebraMap F[X] (RatFunc F) (duplicationNumerator W) /
+        (4 * cubicRat W))).natDegree = 4 := by
+  have hfour := four_ne_zero_of_ringChar_ne_two (F := F) hchar
+  have hCfour : C (4 : F) ≠ 0 := jx.mpr hfour
   have hden : C (4 : F) * cubic W ≠ 0 :=
     mul_ne_zero hCfour (cubic_ne_zero W)
-  have hcopFour : IsCoprime (qg W) (C (4 : F)) := by
+  have hcopFour : IsCoprime (duplicationNumerator W) (C (4 : F)) := by
     refine ⟨0, C (4 : F)⁻¹, ?_⟩
     rw [zero_mul, zero_add, ← C_mul, inv_mul_cancel₀ hfour, C_1]
   have hcop :
-      IsCoprime (qg W) (C (4 : F) * cubic W) :=
+      IsCoprime (duplicationNumerator W) (C (4 : F) * cubic W) :=
     hcopFour.mul_right (isCoprime_cubic_duplicationNumerator W).symm
   have hmapDen :
-      (4 : RatFunc F) * qB W =
+      (4 : RatFunc F) * cubicRat W =
         algebraMap F[X] (RatFunc F) (C (4 : F) * cubic W) := by
     rw [map_mul, RatFunc.algebraMap_C]
-    change (4 : RatFunc F) * qB W = RatFunc.C (4 : F) * qB W
+    change (4 : RatFunc F) * cubicRat W = RatFunc.C (4 : F) * cubicRat W
     congr 1
     simp only [map_ofNat]
   rw [hmapDen]
   rw [natDegree_num_div_of_isCoprime _ _
     (by
       intro hzero
-      have hdegree := xS W
+      have hdegree := duplicationNumerator_natDegree W
       rw [hzero] at hdegree
       norm_num at hdegree)
     hden hcop]
-  exact xS W
+  exact duplicationNumerator_natDegree W
 
-private lemma yX [Finite F] (hchar : ringChar F ≠ 2)
+private lemma d_eq_one_of_point_eq_Q [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic]
     {n : ℤ} (hn : point hchar W n = Q W) : d hchar W n = 1 := by
   have hQ : (twist W).toAffine.Nonsingular
-      (qB W * RatFunc.X) (qB W ^ 2) :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (xX W)
+      (cubicRat W * RatFunc.X) (cubicRat W ^ 2) :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (q_equation W)
   unfold d
   rw [hn]
-  change (RatFunc.num (paperX W (qB W * RatFunc.X))).natDegree = 1
-  rw [yE]
+  change (RatFunc.num (paperX W (cubicRat W * RatFunc.X))).natDegree = 1
+  rw [paperX_Q_coordinate]
   change
     (RatFunc.num (algebraMap F[X] (RatFunc F) X)).natDegree = 1
-  rw [RatFunc.num_algebraMap, Polynomial.natDegree_X]
+  rw [RatFunc.num_algebraMap, zg]
 
-private lemma xx [Finite F]
+private lemma d_eq_one_of_point_eq_neg_Q [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic]
     {n : ℤ} (hn : point hchar W n = -Q W) : d hchar W n = 1 := by
   have hQ : (twist W).toAffine.Nonsingular
-      (qB W * RatFunc.X) (qB W ^ 2) :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (xX W)
+      (cubicRat W * RatFunc.X) (cubicRat W ^ 2) :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (q_equation W)
   unfold d
   rw [hn]
-  rw [show Q W = .some (qB W * RatFunc.X) (qB W ^ 2) hQ from rfl]
+  rw [show Q W = .some (cubicRat W * RatFunc.X) (cubicRat W ^ 2) hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.neg_some]
-  change (RatFunc.num (paperX W (qB W * RatFunc.X))).natDegree = 1
-  rw [yE]
+  change (RatFunc.num (paperX W (cubicRat W * RatFunc.X))).natDegree = 1
+  rw [paperX_Q_coordinate]
   change
     (RatFunc.num (algebraMap F[X] (RatFunc F) X)).natDegree = 1
-  rw [RatFunc.num_algebraMap, Polynomial.natDegree_X]
+  rw [RatFunc.num_algebraMap, zg]
 
 private lemma d_eq_four_of_point_eq_two_Q [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic]
     {n : ℤ} (hn : point hchar W n = Q W + Q W) : d hchar W n = 4 := by
   have hQ : (twist W).toAffine.Nonsingular
-      (qB W * RatFunc.X) (qB W ^ 2) :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (xX W)
+      (cubicRat W * RatFunc.X) (cubicRat W ^ 2) :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (q_equation W)
   unfold d
   rw [hn]
-  rw [show Q W = .some (qB W * RatFunc.X) (qB W ^ 2) hQ from rfl]
+  rw [show Q W = .some (cubicRat W * RatFunc.X) (cubicRat W ^ 2) hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (Q_y_ne_negY hchar W)]
   change
     (RatFunc.num
       (paperX W
-        ((twist W).toAffine.addX (qB W * RatFunc.X)
-          (qB W * RatFunc.X)
-          ((twist W).toAffine.slope (qB W * RatFunc.X)
-            (qB W * RatFunc.X) (qB W ^ 2)
-            (qB W ^ 2))))).natDegree = 4
-  rw [paperX_doubleQ hchar W, ya hchar W]
+        ((twist W).toAffine.addX (cubicRat W * RatFunc.X)
+          (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope (cubicRat W * RatFunc.X)
+            (cubicRat W * RatFunc.X) (cubicRat W ^ 2)
+            (cubicRat W ^ 2))))).natDegree = 4
+  rw [paperX_doubleQ hchar W, num_natDegree_doubleQ hchar W]
 
 private lemma d_eq_four_of_point_eq_neg_two_Q [Finite F]
     (hchar : ringChar F ≠ 2) (W : WeierstrassCurve F)
@@ -2865,27 +2880,27 @@ private lemma d_eq_four_of_point_eq_neg_two_Q [Finite F]
     {n : ℤ} (hn : point hchar W n = -(Q W + Q W)) :
     d hchar W n = 4 := by
   have hQ : (twist W).toAffine.Nonsingular
-      (qB W * RatFunc.X) (qB W ^ 2) :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (xX W)
+      (cubicRat W * RatFunc.X) (cubicRat W ^ 2) :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (q_equation W)
   unfold d
   rw [hn]
-  rw [show Q W = .some (qB W * RatFunc.X) (qB W ^ 2) hQ from rfl]
+  rw [show Q W = .some (cubicRat W * RatFunc.X) (cubicRat W ^ 2) hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (Q_y_ne_negY hchar W)]
   rw [WeierstrassCurve.Affine.Point.neg_some]
   change
     (RatFunc.num
       (paperX W
-        ((twist W).toAffine.addX (qB W * RatFunc.X)
-          (qB W * RatFunc.X)
-          ((twist W).toAffine.slope (qB W * RatFunc.X)
-            (qB W * RatFunc.X) (qB W ^ 2)
-            (qB W ^ 2))))).natDegree = 4
-  rw [paperX_doubleQ hchar W, ya hchar W]
+        ((twist W).toAffine.addX (cubicRat W * RatFunc.X)
+          (cubicRat W * RatFunc.X)
+          ((twist W).toAffine.slope (cubicRat W * RatFunc.X)
+            (cubicRat W * RatFunc.X) (cubicRat W ^ 2)
+            (cubicRat W ^ 2))))).natDegree = 4
+  rw [paperX_doubleQ hchar W, num_natDegree_doubleQ hchar W]
 
-private lemma yd [Finite F] (hchar : ringChar F ≠ 2)
+private lemma point_sub_one [Finite F] (hchar : ringChar F ≠ 2)
     (W : WeierstrassCurve F) [W.IsCharNeTwoNF] [W.IsElliptic] (n : ℤ) :
     point hchar W (n - 1) = point hchar W n - Q W := by
-  have hstep := zn hchar W (n - 1)
+  have hstep := point_add_one hchar W (n - 1)
   rw [show n - 1 + 1 = n by ring] at hstep
   rw [hstep]
   abel
@@ -2896,7 +2911,7 @@ private lemma generic_neighbor_degree_identity (W : WeierstrassCurve F)
     {hxy : (twist W).toAffine.Nonsingular x y}
     {hMinus : (twist W).toAffine.Nonsingular xMinus yMinus}
     {hPlus : (twist W).toAffine.Nonsingular xPlus yPlus}
-    (hxQ : x ≠ qB W * RatFunc.X)
+    (hxQ : x ≠ cubicRat W * RatFunc.X)
     (hplus : .some xPlus yPlus hPlus =
       (.some x y hxy : (twist W).toAffine.Point) + Q W)
     (hminus : .some xMinus yMinus hMinus =
@@ -2911,8 +2926,8 @@ private lemma generic_neighbor_degree_identity (W : WeierstrassCurve F)
         (paperX W xPlus).num.natDegree =
       2 * (paperX W x).num.natDegree + 2 := by
   have hQ : (twist W).toAffine.Nonsingular
-      (qB W * RatFunc.X) (qB W ^ 2) :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (xX W)
+      (cubicRat W * RatFunc.X) (cubicRat W ^ 2) :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (q_equation W)
   have hadd := WeierstrassCurve.Affine.Point.add_of_X_ne
     (W := (twist W).toAffine) hxQ (h₁ := hxy) (h₂ := hQ)
   have hplusEq := hplus.trans hadd
@@ -2927,7 +2942,7 @@ private lemma generic_neighbor_degree_identity (W : WeierstrassCurve F)
   have hminusEq := hminus
   rw [show (.some x y hxy : (twist W).toAffine.Point) - Q W =
     -(-(.some x y hxy : (twist W).toAffine.Point) + Q W) by abel] at hminusEq
-  rw [show Q W = .some (qB W * RatFunc.X) (qB W ^ 2) hQ from rfl]
+  rw [show Q W = .some (cubicRat W * RatFunc.X) (cubicRat W ^ 2) hQ from rfl]
     at hminusEq
   rw [WeierstrassCurve.Affine.Point.neg_some, haddNeg,
     WeierstrassCurve.Affine.Point.neg_some] at hminusEq
@@ -2936,35 +2951,35 @@ private lemma generic_neighbor_degree_identity (W : WeierstrassCurve F)
     exact hminusEq.1
   have hrPlus :
       paperX W xPlus =
-        (qp W (paperX W x) -
-            2 * qB W * paperY W y) /
+        (additionCommon W (paperX W x) -
+            2 * cubicRat W * paperY W y) /
           (RatFunc.X - paperX W x) ^ 2 := by
     rw [hxPlus]
-    exact yg W hxy hxQ
+    exact paperX_addX_Q_common W hxy hxQ
   have hrMinus :
       paperX W xMinus =
-        (qp W (paperX W x) +
-            2 * qB W * paperY W y) /
+        (additionCommon W (paperX W x) +
+            2 * cubicRat W * paperY W y) /
           (RatFunc.X - paperX W x) ^ 2 := by
     rw [hxMinus]
     exact paperX_neg_addX_Q_common W hxy hxQ
-  have heq := zr W hxy
+  have heq := paper_coordinates_equation W hxy
   have hdiff := X_sub_paperX_ne_zero W hxQ
   have hprod := symmetricOutput_pair_product W heq hdiff
   have hsum := symmetricOutput_pair_sum W (paperX W x) (paperY W y) hdiff
   rw [← hrPlus, ← hrMinus] at hprod hsum
   have hprod' :
       algebraMap F[X] (RatFunc F)
-          (qQ W (paperX W x).num (paperX W x).denom 0) /
+          (symmetricOutput W (paperX W x).num (paperX W x).denom 0) /
         algebraMap F[X] (RatFunc F)
-          (qQ W (paperX W x).num (paperX W x).denom 2) =
+          (symmetricOutput W (paperX W x).num (paperX W x).denom 2) =
         paperX W xMinus * paperX W xPlus := by
     simpa only [mul_comm] using hprod
   have hsum' :
       algebraMap F[X] (RatFunc F)
-          (qQ W (paperX W x).num (paperX W x).denom 1) /
+          (symmetricOutput W (paperX W x).num (paperX W x).denom 1) /
         algebraMap F[X] (RatFunc F)
-          (qQ W (paperX W x).num (paperX W x).denom 2) =
+          (symmetricOutput W (paperX W x).num (paperX W x).denom 2) =
         paperX W xMinus + paperX W xPlus := by
     simpa only [add_comm] using hsum
   have hpoly : X * (paperX W x).denom - (paperX W x).num ≠ 0 :=
@@ -2972,14 +2987,14 @@ private lemma generic_neighbor_degree_identity (W : WeierstrassCurve F)
   have hprimitive := primitive_symmetricOutput W
     (RatFunc.isCoprime_num_denom (paperX W x)) hpoly
   have hout2 :
-      qQ W (paperX W x).num (paperX W x).denom 2 ≠ 0 := by
-    rw [yD]
+      symmetricOutput W (paperX W x).num (paperX W x).denom 2 ≠ 0 := by
+    rw [symmetricOutput_two]
     exact pow_ne_zero 2 hpoly
-  have hprojective := zq hprimitive hout2
-    (qS hdegreeMinus)
-    (qS hdegreePlus) hprod' hsum'
+  have hprojective := projective_first_natDegree hprimitive hout2
+    (ratFunc_ne_zero_of_num_degree_gt hdegreeMinus)
+    (ratFunc_ne_zero_of_num_degree_gt hdegreePlus) hprod' hsum'
   have hcenter := symmetricOutput_zero_natDegree W
-    (RatFunc.num_ne_zero (qS hdegree)) hdegree
+    (RatFunc.num_ne_zero (ratFunc_ne_zero_of_num_degree_gt hdegree)) hdegree
   omega
 
 private lemma d_recurrence [Finite F] (hchar : ringChar F ≠ 2)
@@ -2988,30 +3003,30 @@ private lemma d_recurrence [Finite F] (hchar : ringChar F ≠ 2)
     d hchar W (n - 1) + d hchar W (n + 1) = 2 * d hchar W n + 2 := by
   cases hn : point hchar W n with
   | zero =>
-      have hplus := zn hchar W n
-      have hminus := yd hchar W n
+      have hplus := point_add_one hchar W n
+      have hminus := point_sub_one hchar W n
       rw [hn] at hplus hminus
       have hplusQ : point hchar W (n + 1) = Q W := by
         simpa only [← WeierstrassCurve.Affine.Point.zero_def, zero_add] using hplus
       have hminusQ : point hchar W (n - 1) = -Q W := by
         simpa only [← WeierstrassCurve.Affine.Point.zero_def, zero_sub] using hminus
-      have hdPlus := yX hchar W hplusQ
-      have hdMinus := xx hchar W hminusQ
+      have hdPlus := d_eq_one_of_point_eq_Q hchar W hplusQ
+      have hdMinus := d_eq_one_of_point_eq_neg_Q hchar W hminusQ
       have hd : d hchar W n = 0 := by simp [d, hn]
       omega
   | some x y hxy =>
       cases hminusPoint : point hchar W (n - 1) with
       | zero =>
-          have hsub := yd hchar W n
+          have hsub := point_sub_one hchar W n
           rw [hn, hminusPoint] at hsub
           have hnQ : point hchar W n = Q W := by
             have hxyQ :
                 (.some x y hxy : (twist W).toAffine.Point) = Q W :=
               sub_eq_zero.mp hsub.symm
             exact hn.trans hxyQ
-          have hplus := zn hchar W n
+          have hplus := point_add_one hchar W n
           rw [hnQ] at hplus
-          have hd := yX hchar W hnQ
+          have hd := d_eq_one_of_point_eq_Q hchar W hnQ
           have hdPlus := d_eq_four_of_point_eq_two_Q hchar W hplus
           have hdMinus : d hchar W (n - 1) = 0 := by
             simp [d, hminusPoint]
@@ -3019,7 +3034,7 @@ private lemma d_recurrence [Finite F] (hchar : ringChar F ≠ 2)
       | some xMinus yMinus hMinus =>
           cases hplusPoint : point hchar W (n + 1) with
           | zero =>
-              have hadd := zn hchar W n
+              have hadd := point_add_one hchar W n
               rw [hn, hplusPoint] at hadd
               have hnNegQ : point hchar W n = -Q W := by
                 have htranslated := congrArg
@@ -3029,22 +3044,22 @@ private lemma d_recurrence [Finite F] (hchar : ringChar F ≠ 2)
                   simpa only [← WeierstrassCurve.Affine.Point.zero_def,
                     zero_sub, add_sub_cancel_right] using htranslated
                 exact hn.trans hxyNegQ
-              have hminus := yd hchar W n
+              have hminus := point_sub_one hchar W n
               rw [hnNegQ] at hminus
               have hminusNegTwo :
                   point hchar W (n - 1) = -(Q W + Q W) := by
                 calc
                   point hchar W (n - 1) = -Q W - Q W := hminus
                   _ = -(Q W + Q W) := by abel
-              have hd := xx hchar W hnNegQ
+              have hd := d_eq_one_of_point_eq_neg_Q hchar W hnNegQ
               have hdMinus :=
                 d_eq_four_of_point_eq_neg_two_Q hchar W hminusNegTwo
               have hdPlus : d hchar W (n + 1) = 0 := by
                 simp [d, hplusPoint]
               omega
           | some xPlus yPlus hPlus =>
-              have hplus := zn hchar W n
-              have hminus := yd hchar W n
+              have hplus := point_add_one hchar W n
+              have hminus := point_sub_one hchar W n
               rw [hn, hplusPoint] at hplus
               rw [hn, hminusPoint] at hminus
               have hPNeQ :
@@ -3058,34 +3073,34 @@ private lemma d_recurrence [Finite F] (hchar : ringChar F ≠ 2)
                 rw [heq] at hplus
                 simp at hplus
               have hQ : (twist W).toAffine.Nonsingular
-                  (qB W * RatFunc.X) (qB W ^ 2) :=
+                  (cubicRat W * RatFunc.X) (cubicRat W ^ 2) :=
                 WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-                  (xX W)
-              have hxQ : x ≠ qB W * RatFunc.X := by
+                  (q_equation W)
+              have hxQ : x ≠ cubicRat W * RatFunc.X := by
                 intro hx
                 rcases (WeierstrassCurve.Affine.Point.X_eq_iff.mp hx) with
                   heq | heq
                 · apply hPNeQ
-                  rw [show Q W = .some (qB W * RatFunc.X)
-                    (qB W ^ 2) hQ from rfl]
+                  rw [show Q W = .some (cubicRat W * RatFunc.X)
+                    (cubicRat W ^ 2) hQ from rfl]
                   exact heq
                 · apply hPNeNegQ
-                  rw [show Q W = .some (qB W * RatFunc.X)
-                    (qB W ^ 2) hQ from rfl]
+                  rw [show Q W = .some (cubicRat W * RatFunc.X)
+                    (cubicRat W ^ 2) hQ from rfl]
                   exact heq
               have hdegree :=
-                zA hchar W hn
+                num_natDegree_gt_denom_natDegree hchar W hn
               have hdegreeMinus :=
-                zA
+                num_natDegree_gt_denom_natDegree
                   hchar W hminusPoint
               have hdegreePlus :=
-                zA
+                num_natDegree_gt_denom_natDegree
                   hchar W hplusPoint
               have hgeneric := generic_neighbor_degree_identity W hxQ
                 hplus hminus hdegree hdegreeMinus hdegreePlus
               simpa [d, hn, hminusPoint, hplusPoint, paperX] using hgeneric
 
-private lemma xd (W : WeierstrassCurve F)
+private lemma ringChar_ne_two (W : WeierstrassCurve F)
     [W.IsCharNeTwoNF] [W.IsElliptic] : ringChar F ≠ 2 := by
   intro hchar
   let _ : CharP F 2 := ringChar.of_eq hchar
@@ -3131,34 +3146,34 @@ private lemma degreeDataAtThree_of_pointCount_bounds (N : ℕ) (hpos : 1 ≤ N) 
 
 /-- Over the three-element field, the elementary two-points-per-fiber bound supplies Manin degree
 data for every Weierstrass equation. -/
-theorem manin_degree_data_of_card_eq_three [Finite F] (hF : Nat.card F = 3)
+theorem manin_degree_data_of_card_eq_three [Finite F] (hF : z0 F = 3)
     (W : WeierstrassCurve F) :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
+      (z0 F) (z0 W.toAffine.Point)) := by
   have hle := W.toAffine.natCard_point_le_two_mul_natCard_add_one
   simpa only [hF] using degreeDataAtThree_of_pointCount_bounds
-    (Nat.card W.toAffine.Point) Nat.card_pos (by omega)
+    (z0 W.toAffine.Point) x8 (by omega)
 
 /-- Manin's numerator-degree sequence in odd characteristic has the initial values, recurrence,
 and zero separation needed for the Hasse bound. -/
 theorem manin_degree_data_of_isCharNeTwoNF [Finite F]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharNeTwoNF] :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
-  by_cases hF : Nat.card F = 3
+      (z0 F) (z0 W.toAffine.Point)) := by
+  by_cases hF : z0 F = 3
   · exact manin_degree_data_of_card_eq_three hF W
   · exact ⟨{
-      d := d (xd W) W
-      zero := d_zero (xd W) W
-      negOne := d_neg_one (xd W) W hF
-      recurrence := d_recurrence (xd W) W
-      noAdjacentZeros := noAdjacentZeros (xd W) W }⟩
+      d := d (ringChar_ne_two W) W
+      zero := d_zero (ringChar_ne_two W) W
+      negOne := d_neg_one (ringChar_ne_two W) W hF
+      recurrence := d_recurrence (ringChar_ne_two W) W
+      noAdjacentZeros := noAdjacentZeros (ringChar_ne_two W) W }⟩
 
 /-- Hasse's bound for an elliptic Weierstrass equation in odd-characteristic normal form. -/
 theorem hasse_bound_of_isCharNeTwoNF [Finite F]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharNeTwoNF] :
-    (((Nat.card F : ℤ) + 1 - (Nat.card W.toAffine.Point : ℤ)) ^ 2 ≤
-      4 * (Nat.card F : ℤ)) :=
+    (((z0 F : ℤ) + 1 - (z0 W.toAffine.Point : ℤ)) ^ 2 ≤
+      4 * (z0 F : ℤ)) :=
   (Classical.choice (manin_degree_data_of_isCharNeTwoNF W)).hasse_bound
 
 end
@@ -3194,13 +3209,13 @@ universe u
 
 variable {F : Type u} [Field F]
 
-private lemma qS {r : RatFunc F}
+private lemma ratFunc_ne_zero_of_num_degree_gt {r : RatFunc F}
     (hdegree : r.denom.natDegree < r.num.natDegree) : r ≠ 0 := by
   intro hzero
   rw [hzero] at hdegree
   simp at hdegree
 
-private lemma qq {x : RatFunc F} (hx : x ≠ 0) (n : ℕ) :
+private lemma intDegree_pow {x : RatFunc F} (hx : x ≠ 0) (n : ℕ) :
     (x ^ n).intDegree = (n : ℤ) * x.intDegree := by
   induction n with
   | zero => simp
@@ -3209,14 +3224,14 @@ private lemma qq {x : RatFunc F} (hx : x ≠ 0) (n : ℕ) :
       push_cast
       ring
 
-private lemma qt {x : RatFunc F} (hx : x.intDegree ≤ 0)
+private lemma intDegree_pow_le_zero {x : RatFunc F} (hx : x.intDegree ≤ 0)
     (n : ℕ) : (x ^ n).intDegree ≤ 0 := by
   by_cases hx0 : x = 0
   · cases n <;> simp [hx0]
-  rw [qq hx0]
-  exact mul_nonpos_of_nonneg_of_nonpos (Int.natCast_nonneg n) hx
+  rw [intDegree_pow hx0]
+  exact mul_nonpos_of_nonneg_of_nonpos (qr n) hx
 
-private lemma qN {x y : RatFunc F} {m : ℤ}
+private lemma intDegree_add_le_of_le {x y : RatFunc F} {m : ℤ}
     (hm : 0 ≤ m) (hx : x.intDegree ≤ m) (hy : y.intDegree ≤ m) :
     (x + y).intDegree ≤ m := by
   by_cases hxy : x + y = 0
@@ -3225,7 +3240,7 @@ private lemma qN {x y : RatFunc F} {m : ℤ}
   · simpa [hy0] using hx
   exact (RatFunc.intDegree_add_le hy0 hxy).trans (max_le hx hy)
 
-private lemma qb {x y : RatFunc F} {m n : ℤ}
+private lemma intDegree_mul_le_of_le {x y : RatFunc F} {m n : ℤ}
     (hmn : 0 ≤ m + n) (hx : x.intDegree ≤ m) (hy : y.intDegree ≤ n) :
     (x * y).intDegree ≤ m + n := by
   by_cases hx0 : x = 0
@@ -3235,7 +3250,7 @@ private lemma qb {x y : RatFunc F} {m n : ℤ}
   rw [RatFunc.intDegree_mul hx0 hy0]
   exact add_le_add hx hy
 
-private lemma zO {x y : RatFunc F}
+private lemma intDegree_add_eq_left_of_lt {x y : RatFunc F}
     (hx0 : x ≠ 0) (hdegree : y.intDegree < x.intDegree) :
     (x + y).intDegree = x.intDegree := by
   by_cases hy0 : y = 0
@@ -3258,48 +3273,48 @@ private lemma zO {x y : RatFunc F}
     have hlt : (x + y).intDegree < x.intDegree := lt_of_not_ge hnot
     omega
 
-private def qo (q : ℕ) (a n : ℤ) : ℤ :=
+private def quadraticDegree (q : ℕ) (a n : ℤ) : ℤ :=
   n ^ 2 + a * n + q
 
-private def xP (q N : ℕ) (a : ℤ)
+private def nonnegativeQuadraticDegreeData (q N : ℕ) (a : ℤ)
     (ha : a = (q : ℤ) + 1 - (N : ℤ))
-    (hnonneg : ∀ n, 0 ≤ qo q a n)
-    (hnoAdjacent : ∀ n, qo q a n = 0 →
-      qo q a (n + 1) = 0 → False) :
+    (hnonneg : ∀ n, 0 ≤ quadraticDegree q a n)
+    (hnoAdjacent : ∀ n, quadraticDegree q a n = 0 →
+      quadraticDegree q a (n + 1) = 0 → False) :
     MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData q N :=
   MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData.ofQuadratic q N a ha
-    (by simpa only [qo] using hnonneg)
-    (by simpa only [qo] using hnoAdjacent)
+    (by simpa only [quadraticDegree] using hnonneg)
+    (by simpa only [quadraticDegree] using hnoAdjacent)
 
-private def qz (q N : ℕ) (a : ℤ)
-    (ha : a = (q : ℤ) + 1 - (N : ℤ)) (hpos : ∀ n, 0 < qo q a n) :
+private def positiveQuadraticDegreeData (q N : ℕ) (a : ℤ)
+    (ha : a = (q : ℤ) + 1 - (N : ℤ)) (hpos : ∀ n, 0 < quadraticDegree q a n) :
     MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData q N :=
-  xP q N a ha (fun n ↦ (hpos n).le)
+  nonnegativeQuadraticDegreeData q N a ha (fun n ↦ (hpos n).le)
     (fun n hn _ ↦ by nlinarith [hpos n])
 
 private lemma degreeDataAtTwo_of_pointCount_bounds (N : ℕ) (hpos : 1 ≤ N) (hle : N ≤ 5) :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData 2 N) := by
   have hcases : N = 1 ∨ N = 2 ∨ N = 3 ∨ N = 4 ∨ N = 5 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl
-  · exact ⟨qz 2 1 2 (by norm_num) (by
+  · exact ⟨positiveQuadraticDegreeData 2 1 2 (by norm_num) (by
       intro n
-      norm_num [qo]
+      norm_num [quadraticDegree]
       nlinarith [sq_nonneg (n + 1)])⟩
-  · exact ⟨qz 2 2 1 (by norm_num) (by
+  · exact ⟨positiveQuadraticDegreeData 2 2 1 (by norm_num) (by
       intro n
-      norm_num [qo]
+      norm_num [quadraticDegree]
       nlinarith [sq_nonneg (2 * n + 1)])⟩
-  · exact ⟨qz 2 3 0 (by norm_num) (by
+  · exact ⟨positiveQuadraticDegreeData 2 3 0 (by norm_num) (by
       intro n
-      norm_num [qo]
+      norm_num [quadraticDegree]
       nlinarith [sq_nonneg n])⟩
-  · exact ⟨qz 2 4 (-1) (by norm_num) (by
+  · exact ⟨positiveQuadraticDegreeData 2 4 (-1) (by norm_num) (by
       intro n
-      norm_num [qo]
+      norm_num [quadraticDegree]
       nlinarith [sq_nonneg (2 * n - 1)])⟩
-  · exact ⟨qz 2 5 (-2) (by norm_num) (by
+  · exact ⟨positiveQuadraticDegreeData 2 5 (-2) (by norm_num) (by
       intro n
-      norm_num [qo]
+      norm_num [quadraticDegree]
       nlinarith [sq_nonneg (n - 1)])⟩
 
 private lemma degreeDataAtFour_of_pointCount_bounds (N : ℕ) (hpos : 1 ≤ N) (hle : N ≤ 9) :
@@ -3310,50 +3325,50 @@ private lemma degreeDataAtFour_of_pointCount_bounds (N : ℕ) (hpos : 1 ≤ N) (
   have hdisc : a ^ 2 ≤ 16 := by
     dsimp only [a]
     nlinarith [mul_nonneg (sub_nonneg.mpr hNpos) (sub_nonneg.mpr hNle)]
-  refine ⟨xP 4 N a (by simp [a]) ?_ ?_⟩
+  refine ⟨nonnegativeQuadraticDegreeData 4 N a (by simp [a]) ?_ ?_⟩
   · intro n
-    norm_num [qo]
+    norm_num [quadraticDegree]
     nlinarith [sq_nonneg (2 * n + a)]
   · intro n hn hn1
-    norm_num [qo] at hn hn1
+    norm_num [quadraticDegree] at hn hn1
     nlinarith [sq_nonneg (2 * n + a)]
 
 /-- Over the two-element field, the elementary cardinality bound already supplies Manin degree
 data for every Weierstrass equation. -/
-theorem manin_degree_data_of_card_eq_two [Finite F] (hF : Nat.card F = 2)
+theorem manin_degree_data_of_card_eq_two [Finite F] (hF : z0 F = 2)
     (W : WeierstrassCurve F) :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
+      (z0 F) (z0 W.toAffine.Point)) := by
   have hle := W.toAffine.natCard_point_le_two_mul_natCard_add_one
   simpa only [hF] using degreeDataAtTwo_of_pointCount_bounds
-    (Nat.card W.toAffine.Point) Nat.card_pos (by omega)
+    (z0 W.toAffine.Point) x8 (by omega)
 
 /-- Over the four-element field, the elementary two-points-per-fiber bound supplies Manin degree
 data for every Weierstrass equation. -/
-theorem manin_degree_data_of_card_eq_four [Finite F] (hF : Nat.card F = 4)
+theorem manin_degree_data_of_card_eq_four [Finite F] (hF : z0 F = 4)
     (W : WeierstrassCurve F) :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
+      (z0 F) (z0 W.toAffine.Point)) := by
   have hle := W.toAffine.natCard_point_le_two_mul_natCard_add_one
   simpa only [hF] using degreeDataAtFour_of_pointCount_bounds
-    (Nat.card W.toAffine.Point) Nat.card_pos (by omega)
+    (z0 W.toAffine.Point) x8 (by omega)
 
-private def qP (h k : F[X]) : ℕ → F[X]
+private def frobeniusTail (h k : F[X]) : ℕ → F[X]
   | 0 => 0
-  | e + 1 => qP h k e ^ 2 + k ^ (2 ^ (e + 1) - 2) * h
+  | e + 1 => frobeniusTail h k e ^ 2 + k ^ (2 ^ (e + 1) - 2) * h
 
-private lemma xa [CharP F 2] (h k : F[X]) (e : ℕ) :
-    qP h k e ^ 2 + k ^ (2 ^ e) * qP h k e =
+private lemma frobeniusTail_identity [CharP F 2] (h k : F[X]) (e : ℕ) :
+    frobeniusTail h k e ^ 2 + k ^ (2 ^ e) * frobeniusTail h k e =
       h ^ (2 ^ e) + k ^ (2 * (2 ^ e - 1)) * h := by
   induction e with
-  | zero => simp [qP, CharTwo.add_self_eq_zero]
+  | zero => simp [frobeniusTail, CharTwo.add_self_eq_zero]
   | succ e ih =>
       let q := 2 ^ e
       have hq : 2 ^ (e + 1) = 2 * q := by simp [q, pow_succ, mul_comm]
       have hqpos : 0 < q := by simp [q]
       have hsq := congrArg (fun p : F[X] ↦ p ^ 2) ih
       rw [CharTwo.add_sq, CharTwo.add_sq, mul_pow, mul_pow] at hsq
-      have hB4 : (qP h k e ^ 2) ^ 2 = qP h k e ^ 4 := by
+      have hB4 : (frobeniusTail h k e ^ 2) ^ 2 = frobeniusTail h k e ^ 4 := by
         ring
       have hk2q : (k ^ (2 ^ e)) ^ 2 = k ^ (2 * q) := by
         rw [← pow_mul]
@@ -3368,9 +3383,9 @@ private lemma xa [CharP F 2] (h k : F[X]) (e : ℕ) :
         omega
       rw [hB4, hk2q, hh2q, hk4q] at hsq
       have hsq' :
-          qP h k e ^ 4 + k ^ (2 * q) * qP h k e ^ 2 =
+          frobeniusTail h k e ^ 4 + k ^ (2 * q) * frobeniusTail h k e ^ 2 =
             h ^ (2 * q) + k ^ (4 * q - 4) * h ^ 2 := hsq
-      rw [qP, hq, CharTwo.add_sq]
+      rw [frobeniusTail, hq, CharTwo.add_sq]
       rw [show (k ^ (2 * q - 2) * h) ^ 2 =
         k ^ (4 * q - 4) * h ^ 2 by
           rw [mul_pow, ← pow_mul]
@@ -3394,42 +3409,42 @@ private lemma xa [CharP F 2] (h k : F[X]) (e : ℕ) :
         CharTwo.add_self_eq_zero _
       linear_combination hsq' + hcancel
 
-private def qG [Finite F] : ℕ := Nat.log 2 (Nat.card F)
+private def charTwoExponent [Finite F] : ℕ := Nat.log 2 (z0 F)
 
-private lemma qw [Finite F] [CharP F 2] :
-    Nat.card F = 2 ^ qG (F := F) := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
+private lemma card_eq_two_pow [Finite F] [CharP F 2] :
+    z0 F = 2 ^ charTwoExponent (F := F) := by
+  let fintypeF : Fintype F := z5 F
   obtain ⟨e, _, he⟩ := @FiniteField.card F _ fintypeF 2 _
-  unfold qG
-  rw [@Nat.card_eq_fintype_card F fintypeF, he, Nat.log_pow (by norm_num)]
+  unfold charTwoExponent
+  rw [@z3 F fintypeF, he, Nat.log_pow (by norm_num)]
 
-private def qT (b c : F) :=
+private def charTwoFiber (b c : F) :=
   {y : F // y ^ 2 + b * y = c}
 
 private instance charTwoFiberFinite [Finite F] (b c : F) :
-    Finite (qT b c) := by
-  unfold qT
+    Finite (charTwoFiber b c) := by
+  unfold charTwoFiber
   infer_instance
 
-private lemma yL [Finite F] [CharP F 2] (c : F) :
-    Nat.card (qT 0 c) = 1 := by
-  have hsquareInjective : Function.Injective (fun y : F ↦ y ^ 2) := by
+private lemma charTwoFiber_card_eq_one [Finite F] [CharP F 2] (c : F) :
+    z0 (charTwoFiber 0 c) = 1 := by
+  have hsquareInjective : k7 (fun y : F ↦ y ^ 2) := by
     intro y z hyz
     rcases (sq_eq_sq_iff_eq_or_eq_neg.mp hyz) with hyz | hyz
     · exact hyz
     · simpa only [CharTwo.neg_eq] using hyz
   obtain ⟨r, hr⟩ := Finite.surjective_of_injective hsquareInjective c
-  let _ : Nonempty (qT 0 c) := ⟨⟨r, by simpa using hr⟩⟩
-  let _ : Subsingleton (qT 0 c) := ⟨by
+  let _ : Nonempty (charTwoFiber 0 c) := ⟨⟨r, by simpa using hr⟩⟩
+  let _ : Subsingleton (charTwoFiber 0 c) := ⟨by
     intro y z
     apply Subtype.ext
     apply hsquareInjective
     simpa using y.property.trans z.property.symm⟩
   exact Nat.card_unique
 
-private lemma yK [Finite F] [CharP F 2]
+private lemma charTwoFiber_card_eq_two [Finite F] [CharP F 2]
     {b c r : F} (hb : b ≠ 0) (hr : r ^ 2 + b * r = c) :
-    Nat.card (qT b c) = 2 := by
+    z0 (charTwoFiber b c) = 2 := by
   classical
   have htwo : (2 : F) = 0 := CharTwo.two_eq_zero
   have hrb : (r + b) ^ 2 + b * (r + b) = c := by
@@ -3438,7 +3453,7 @@ private lemma yK [Finite F] [CharP F 2]
     intro h
     apply hb
     linear_combination h
-  let e : qT b c ≃ Bool :=
+  let e : charTwoFiber b c ≃ Bool :=
     { toFun := fun y ↦ if y.1 = r then true else false
       invFun := fun value ↦ match value with
         | true => ⟨r, hr⟩
@@ -3466,42 +3481,42 @@ private lemma yK [Finite F] [CharP F 2]
       right_inv := by
         intro value
         cases value <;> simp [hbr] }
-  simpa using Nat.card_congr e
+  simpa using x0 e
 
-private lemma yC [Finite F] (b c : F)
+private lemma charTwoFiber_card_eq_zero [Finite F] (b c : F)
     (hempty : ¬∃ y, y ^ 2 + b * y = c) :
-    Nat.card (qT b c) = 0 := by
-  let _ : IsEmpty (qT b c) := ⟨fun y ↦ hempty ⟨y.1, y.property⟩⟩
+    z0 (charTwoFiber b c) = 0 := by
+  let _ : IsEmpty (charTwoFiber b c) := ⟨fun y ↦ hempty ⟨y.1, y.property⟩⟩
   exact Nat.card_eq_zero.mpr (Or.inl inferInstance)
 
-private lemma yJ [Finite F] [CharP F 2]
-    (b c : F) : Nat.card (qT b c) ≤ 2 := by
+private lemma charTwoFiber_card_le_two [Finite F] [CharP F 2]
+    (b c : F) : z0 (charTwoFiber b c) ≤ 2 := by
   by_cases hb : b = 0
   · subst b
-    rw [yL]
+    rw [charTwoFiber_card_eq_one]
     omega
   by_cases hexists : ∃ y, y ^ 2 + b * y = c
   · obtain ⟨r, hr⟩ := hexists
-    rw [yK hb hr]
-  · rw [yC b c hexists]
+    rw [charTwoFiber_card_eq_two hb hr]
+  · rw [charTwoFiber_card_eq_zero b c hexists]
     omega
 
-private def qI (c b : F) : ℕ → F
+private def frobeniusValue (c b : F) : ℕ → F
   | 0 => 0
-  | e + 1 => qI c b e ^ 2 + b ^ (2 ^ (e + 1) - 2) * c
+  | e + 1 => frobeniusValue c b e ^ 2 + b ^ (2 ^ (e + 1) - 2) * c
 
-private lemma xc (h k : F[X]) (x : F) (e : ℕ) :
-    (qP h k e).eval x =
-      qI (h.eval x) (k.eval x) e := by
+private lemma eval_frobeniusTail (h k : F[X]) (x : F) (e : ℕ) :
+    (frobeniusTail h k e).eval x =
+      frobeniusValue (h.eval x) (k.eval x) e := by
   induction e with
-  | zero => simp [qP, qI]
-  | succ e ih => simp [qP, qI, ih]
+  | zero => simp [frobeniusTail, frobeniusValue]
+  | succ e ih => simp [frobeniusTail, frobeniusValue, ih]
 
 private lemma frobenius_pow_eq_linear_add_value [CharP F 2]
     {b c y : F} (hy : y ^ 2 + b * y = c) (e : ℕ) :
-    y ^ (2 ^ e) = b ^ (2 ^ e - 1) * y + qI c b e := by
+    y ^ (2 ^ e) = b ^ (2 ^ e - 1) * y + frobeniusValue c b e := by
   induction e with
-  | zero => simp [qI]
+  | zero => simp [frobeniusValue]
   | succ e ih =>
       let q := 2 ^ e
       have hq : 2 ^ (e + 1) = 2 * q := by simp [q, pow_succ, mul_comm]
@@ -3528,85 +3543,85 @@ private lemma frobenius_pow_eq_linear_add_value [CharP F 2]
           rw [← pow_mul]
           congr 1
           omega
-        _ = (b ^ (q - 1) * y + qI c b e) ^ 2 := by
+        _ = (b ^ (q - 1) * y + frobeniusValue c b e) ^ 2 := by
           rw [show q = 2 ^ e by rfl, ih]
-        _ = b ^ (2 * q - 2) * y ^ 2 + qI c b e ^ 2 := by
+        _ = b ^ (2 * q - 2) * y ^ 2 + frobeniusValue c b e ^ 2 := by
           rw [CharTwo.add_sq, mul_pow, hbpow]
         _ = b ^ (2 * q - 2) * (b * y + c) +
-              qI c b e ^ 2 := by rw [hy']
+              frobeniusValue c b e ^ 2 := by rw [hy']
         _ = b ^ (2 * q - 1) * y +
-              (qI c b e ^ 2 + b ^ (2 * q - 2) * c) := by
+              (frobeniusValue c b e ^ 2 + b ^ (2 * q - 2) * c) := by
           rw [mul_add, hbnext]
           ring
-        _ = b ^ (2 * q - 1) * y + qI c b (e + 1) := by
-          rw [qI, hq]
+        _ = b ^ (2 * q - 1) * y + frobeniusValue c b (e + 1) := by
+          rw [frobeniusValue, hq]
 
 private lemma frobeniusValue_eq_zero_of_mem_fiber [Finite F] [CharP F 2]
     {b c y : F} (hb : b ≠ 0) (hy : y ^ 2 + b * y = c) :
-    qI c b (qG (F := F)) = 0 := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hyq : y ^ Nat.card F = y := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+    frobeniusValue c b (charTwoExponent (F := F)) = 0 := by
+  let fintypeF : Fintype F := z5 F
+  have hyq : y ^ z0 F = y := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card y
-  have hbq1 : b ^ (Nat.card F - 1) = 1 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have hbq1 : b ^ (z0 F - 1) = 1 := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card_sub_one_eq_one b hb
   have h := frobenius_pow_eq_linear_add_value hy
-    (qG (F := F))
-  rw [← qw (F := F), hyq, hbq1, one_mul] at h
-  have hzero : (0 : F) = qI c b (qG (F := F)) :=
+    (charTwoExponent (F := F))
+  rw [← card_eq_two_pow (F := F), hyq, hbq1, one_mul] at h
+  have hzero : (0 : F) = frobeniusValue c b (charTwoExponent (F := F)) :=
     add_left_cancel (by simpa only [add_zero] using h)
   exact hzero.symm
 
-private lemma xf [Finite F] [CharP F 2]
+private lemma frobeniusValue_eq_zero_or_eq [Finite F] [CharP F 2]
     {b c : F} (hb : b ≠ 0) :
-    qI c b (qG (F := F)) = 0 ∨
-      qI c b (qG (F := F)) = b := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hbq : b ^ Nat.card F = b := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+    frobeniusValue c b (charTwoExponent (F := F)) = 0 ∨
+      frobeniusValue c b (charTwoExponent (F := F)) = b := by
+  let fintypeF : Fintype F := z5 F
+  have hbq : b ^ z0 F = b := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card b
-  have hbq1 : b ^ (Nat.card F - 1) = 1 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have hbq1 : b ^ (z0 F - 1) = 1 := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card_sub_one_eq_one b hb
-  have hcq : c ^ Nat.card F = c := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have hcq : c ^ z0 F = c := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card c
-  have htail := congrArg (Polynomial.eval (0 : F))
-    (xa (C c) (C b) (qG (F := F)))
+  have htail := congrArg (ja (0 : F))
+    (frobeniusTail_identity (C c) (C b) (charTwoExponent (F := F)))
   simp only [eval_add, eval_mul, eval_pow, eval_C] at htail
-  rw [xc, eval_C, eval_C,
-    ← qw (F := F), hbq, hcq] at htail
-  rw [show b ^ (2 * (Nat.card F - 1)) = 1 by
+  rw [eval_frobeniusTail, eval_C, eval_C,
+    ← card_eq_two_pow (F := F), hbq, hcq] at htail
+  rw [show b ^ (2 * (z0 F - 1)) = 1 by
     rw [mul_comm, pow_mul, hbq1, one_pow], one_mul] at htail
   rw [CharTwo.add_self_eq_zero] at htail
   have hfactor :
-      qI c b (qG (F := F)) *
-        (qI c b (qG (F := F)) + b) = 0 := by
+      frobeniusValue c b (charTwoExponent (F := F)) *
+        (frobeniusValue c b (charTwoExponent (F := F)) + b) = 0 := by
     calc
-      _ = qI c b (qG (F := F)) ^ 2 +
-          b * qI c b (qG (F := F)) := by ring
+      _ = frobeniusValue c b (charTwoExponent (F := F)) ^ 2 +
+          b * frobeniusValue c b (charTwoExponent (F := F)) := by ring
       _ = 0 := htail
   rcases mul_eq_zero.mp hfactor with hzero | heq
   · exact Or.inl hzero
   · exact Or.inr (by
       simpa only [CharTwo.neg_eq] using eq_neg_of_add_eq_zero_left heq)
 
-private def qe (b c : F) : F[X] :=
+private def charTwoQuadratic (b c : F) : F[X] :=
   X ^ 2 + C b * X + C c
 
-private def zB (b c : F) : ℕ → F[X]
+private def frobeniusQuotient (b c : F) : ℕ → F[X]
   | 0 => 0
   | e + 1 =>
-      qe b c * zB b c e ^ 2 +
+      charTwoQuadratic b c * frobeniusQuotient b c e ^ 2 +
         C (b ^ (2 ^ (e + 1) - 2))
 
 private lemma frobenius_polynomial_mod_quadratic [CharP F 2]
     (b c : F) (e : ℕ) :
-    X ^ (2 ^ e) + C (b ^ (2 ^ e - 1)) * X + C (qI c b e) =
-      qe b c * zB b c e := by
+    X ^ (2 ^ e) + C (b ^ (2 ^ e - 1)) * X + C (frobeniusValue c b e) =
+      charTwoQuadratic b c * frobeniusQuotient b c e := by
   induction e with
-  | zero => simp [qI, zB,
+  | zero => simp [frobeniusValue, frobeniusQuotient,
       CharTwo.add_self_eq_zero]
   | succ e ih =>
       let q := 2 ^ e
@@ -3620,7 +3635,7 @@ private lemma frobenius_polynomial_mod_quadratic [CharP F 2]
         calc
           b ^ (2 * q - 2) * b = b ^ (2 * q - 2 + 1) := (pow_succ _ _).symm
           _ = b ^ (2 * q - 1) := by congr 1; omega
-      rw [qI, zB, hq]
+      rw [frobeniusValue, frobeniusQuotient, hq]
       rw [show X ^ (2 * q) = (X ^ q) ^ 2 by
         rw [← pow_mul]
         congr 1
@@ -3632,177 +3647,177 @@ private lemma frobenius_polynomial_mod_quadratic [CharP F 2]
                 C (b ^ (2 * q - 2) * b) * X := by rw [hbnext]
             _ = (C (b ^ (2 * q - 2)) * C b) * X := by rw [map_mul]
             _ = C (b ^ (2 * q - 2)) * (C b * X) := by ring]
-      rw [show C (qI c b e ^ 2 + b ^ (2 * q - 2) * c) =
-        C (qI c b e) ^ 2 +
+      rw [show C (frobeniusValue c b e ^ 2 + b ^ (2 * q - 2) * c) =
+        C (frobeniusValue c b e) ^ 2 +
           C (b ^ (2 * q - 2)) * C c by simp]
       rw [show C (b ^ (2 * q - 2)) = C (b ^ (q - 1)) ^ 2 by
         rw [← map_pow, hbpow]]
       calc
         (X ^ q) ^ 2 + C (b ^ (q - 1)) ^ 2 * (C b * X) +
-              (C (qI c b e) ^ 2 +
+              (C (frobeniusValue c b e) ^ 2 +
                 C (b ^ (q - 1)) ^ 2 * C c) =
             (X ^ q + C (b ^ (q - 1)) * X +
-              C (qI c b e)) ^ 2 +
-                C (b ^ (q - 1)) ^ 2 * qe b c := by
+              C (frobeniusValue c b e)) ^ 2 +
+                C (b ^ (q - 1)) ^ 2 * charTwoQuadratic b c := by
           rw [CharTwo.add_sq, CharTwo.add_sq]
-          unfold qe
+          unfold charTwoQuadratic
           have htwo : (2 : F[X]) = 0 := CharTwo.two_eq_zero
           linear_combination
             -(X ^ 2 * C (b ^ (q - 1)) ^ 2) * htwo
-        _ = (qe b c * zB b c e) ^ 2 +
-              C (b ^ (q - 1)) ^ 2 * qe b c := by
+        _ = (charTwoQuadratic b c * frobeniusQuotient b c e) ^ 2 +
+              C (b ^ (q - 1)) ^ 2 * charTwoQuadratic b c := by
           rw [show X ^ q + C (b ^ (q - 1)) * X +
-            C (qI c b e) =
-              qe b c * zB b c e by
+            C (frobeniusValue c b e) =
+              charTwoQuadratic b c * frobeniusQuotient b c e by
                 simpa only [q] using ih]
-        _ = qe b c *
-              (qe b c * zB b c e ^ 2 +
+        _ = charTwoQuadratic b c *
+              (charTwoQuadratic b c * frobeniusQuotient b c e ^ 2 +
                 C (b ^ (q - 1)) ^ 2) := by ring
 
-private def qA [Finite F] : F[X] :=
-  X ^ Nat.card F - X
+private def charTwoFrobeniusPolynomial [Finite F] : F[X] :=
+  X ^ z0 F - X
 
-private lemma xG [Finite F] (x : F) :
-    (qA : F[X]).eval x = 0 := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  unfold qA
-  rw [eval_sub, eval_pow, eval_X, @Nat.card_eq_fintype_card F fintypeF,
+private lemma eval_charTwoFrobeniusPolynomial [Finite F] (x : F) :
+    (charTwoFrobeniusPolynomial : F[X]).eval x = 0 := by
+  let fintypeF : Fintype F := z5 F
+  unfold charTwoFrobeniusPolynomial
+  rw [eval_sub, eval_pow, eval_X, @z3 F fintypeF,
     FiniteField.pow_card, sub_self]
 
-private lemma qW [Finite F] :
-    (qA : F[X]) ≠ 0 := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
+private lemma charTwoFrobeniusPolynomial_ne_zero [Finite F] :
+    (charTwoFrobeniusPolynomial : F[X]) ≠ 0 := by
+  let fintypeF : Fintype F := z5 F
   have hdegree := FiniteField.X_pow_card_sub_X_natDegree_eq F
-    (@Fintype.one_lt_card F fintypeF _)
+    (@qh F fintypeF _)
   intro hzero
-  unfold qA at hzero
-  rw [@Nat.card_eq_fintype_card F fintypeF] at hzero
+  unfold charTwoFrobeniusPolynomial at hzero
+  rw [@z3 F fintypeF] at hzero
   rw [hzero] at hdegree
   simp only [natDegree_zero] at hdegree
-  have hpos : 0 < Fintype.card F := Fintype.card_pos
+  have hpos : 0 < xm F := Fintype.card_pos
   omega
 
-private lemma zP [Finite F] :
-    (qA : F[X]).Splits := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  rw [Polynomial.splits_iff_card_roots]
-  unfold qA
-  rw [@Nat.card_eq_fintype_card F fintypeF,
+private lemma charTwoFrobeniusPolynomial_splits [Finite F] :
+    (charTwoFrobeniusPolynomial : F[X]).Splits := by
+  let fintypeF : Fintype F := z5 F
+  rw [qy]
+  unfold charTwoFrobeniusPolynomial
+  rw [@z3 F fintypeF,
     FiniteField.roots_X_pow_card_sub_X,
-    FiniteField.X_pow_card_sub_X_natDegree_eq F Fintype.one_lt_card]
+    FiniteField.X_pow_card_sub_X_natDegree_eq F qh]
   simp
 
 private lemma exists_mem_charTwoFiber_of_value_eq_zero [Finite F] [CharP F 2]
     {b c : F} (hb : b ≠ 0)
-    (hvalue : qI c b (qG (F := F)) = 0) :
+    (hvalue : frobeniusValue c b (charTwoExponent (F := F)) = 0) :
     ∃ y, y ^ 2 + b * y = c := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hbq1 : b ^ (Nat.card F - 1) = 1 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  let fintypeF : Fintype F := z5 F
+  have hbq1 : b ^ (z0 F - 1) = 1 := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card_sub_one_eq_one b hb
   have hmod := frobenius_polynomial_mod_quadratic b c
-    (qG (F := F))
-  rw [← qw (F := F), hbq1, hvalue] at hmod
+    (charTwoExponent (F := F))
+  rw [← card_eq_two_pow (F := F), hbq1, hvalue] at hmod
   simp only [map_one, one_mul, map_zero, add_zero] at hmod
   have hmod' :
-      qA =
-        qe b c *
-          zB b c (qG (F := F)) := by
-    unfold qA
+      charTwoFrobeniusPolynomial =
+        charTwoQuadratic b c *
+          frobeniusQuotient b c (charTwoExponent (F := F)) := by
+    unfold charTwoFrobeniusPolynomial
     simpa only [sub_eq_add_neg, CharTwo.neg_eq] using hmod
-  have hdiv : qe b c ∣
-      (qA : F[X]) :=
-    ⟨zB b c (qG (F := F)), hmod'⟩
-  have hsplit : (qe b c).Splits :=
-    zP.of_dvd
-      qW hdiv
-  have hnatDegree : (qe b c).natDegree = 2 := by
+  have hdiv : charTwoQuadratic b c ∣
+      (charTwoFrobeniusPolynomial : F[X]) :=
+    ⟨frobeniusQuotient b c (charTwoExponent (F := F)), hmod'⟩
+  have hsplit : (charTwoQuadratic b c).Splits :=
+    charTwoFrobeniusPolynomial_splits.of_dvd
+      charTwoFrobeniusPolynomial_ne_zero hdiv
+  have hnatDegree : (charTwoQuadratic b c).natDegree = 2 := by
     exact (Polynomial.isMonicOfDegree_add_add_two b c).natDegree_eq
-  have hdegree : (qe b c).degree ≠ 0 := by
+  have hdegree : (charTwoQuadratic b c).degree ≠ 0 := by
     apply Polynomial.degree_ne_of_natDegree_ne
     rw [hnatDegree]
     norm_num
   obtain ⟨y, hy⟩ := hsplit.exists_eval_eq_zero hdegree
   refine ⟨y, ?_⟩
-  unfold qe at hy
+  unfold charTwoQuadratic at hy
   simp only [eval_add, eval_mul, eval_pow, eval_X, eval_C] at hy
   have hy' : y ^ 2 + b * y = -c := eq_neg_of_add_eq_zero_left hy
   simpa only [CharTwo.neg_eq] using hy'
 
-private lemma zZ [Finite F] [CharP F 2]
+private lemma charTwoFiber_card_eq_two_of_value_eq_zero [Finite F] [CharP F 2]
     {b c : F} (hb : b ≠ 0)
-    (hvalue : qI c b (qG (F := F)) = 0) :
-    Nat.card (qT b c) = 2 := by
+    (hvalue : frobeniusValue c b (charTwoExponent (F := F)) = 0) :
+    z0 (charTwoFiber b c) = 2 := by
   obtain ⟨y, hy⟩ := exists_mem_charTwoFiber_of_value_eq_zero hb hvalue
-  exact yK hb hy
+  exact charTwoFiber_card_eq_two hb hy
 
-private lemma zg [Finite F] [CharP F 2]
+private lemma charTwoFiber_card_eq_zero_of_value_eq [Finite F] [CharP F 2]
     {b c : F} (hb : b ≠ 0)
-    (hvalue : qI c b (qG (F := F)) = b) :
-    Nat.card (qT b c) = 0 := by
-  apply yC
+    (hvalue : frobeniusValue c b (charTwoExponent (F := F)) = b) :
+    z0 (charTwoFiber b c) = 0 := by
+  apply charTwoFiber_card_eq_zero
   rintro ⟨y, hy⟩
   have hzero := frobeniusValue_eq_zero_of_mem_fiber hb hy
   exact hb (hvalue ▸ hzero)
 
-private def qU (W : WeierstrassCurve F) : F[X] :=
+private def ordinaryH (W : WeierstrassCurve F) : F[X] :=
   X ^ 3 + C W.a₂ * X ^ 2 + C W.a₆
 
-private def zM [Finite F] (W : WeierstrassCurve F) : F[X] :=
-  X * qP (qU W) X (qG (F := F))
+private def ordinaryU [Finite F] (W : WeierstrassCurve F) : F[X] :=
+  X * frobeniusTail (ordinaryH W) X (charTwoExponent (F := F))
 
 private lemma ordinaryH_pow_card [Finite F] (W : WeierstrassCurve F) :
-    qU W ^ Nat.card F =
-      X ^ (3 * Nat.card F) + C W.a₂ * X ^ (2 * Nat.card F) + C W.a₆ := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  rw [@Nat.card_eq_fintype_card F fintypeF]
+    ordinaryH W ^ z0 F =
+      X ^ (3 * z0 F) + C W.a₂ * X ^ (2 * z0 F) + C W.a₆ := by
+  let fintypeF : Fintype F := z5 F
+  rw [@z3 F fintypeF]
   rw [← @FiniteField.expand_card F _ fintypeF]
-  simp only [qU, map_add, map_mul, map_pow, Polynomial.expand_X,
-    Polynomial.expand_C]
+  simp only [ordinaryH, map_add, map_mul, map_pow, qf,
+    qg]
   ring
 
 private lemma ordinaryU_identity [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    zM W ^ 2 + X ^ (Nat.card F + 1) * zM W =
-      X ^ 2 * qU W ^ Nat.card F + X ^ (2 * Nat.card F) * qU W := by
-  have htail := xa (qU W) X
-    (qG (F := F))
-  rw [← qw (F := F)] at htail
-  have hcard : 1 < Nat.card F := Finite.one_lt_card
+    ordinaryU W ^ 2 + X ^ (z0 F + 1) * ordinaryU W =
+      X ^ 2 * ordinaryH W ^ z0 F + X ^ (2 * z0 F) * ordinaryH W := by
+  have htail := frobeniusTail_identity (ordinaryH W) X
+    (charTwoExponent (F := F))
+  rw [← card_eq_two_pow (F := F)] at htail
+  have hcard : 1 < z0 F := zm
   have hterm :
-      X ^ 2 * (X ^ (2 * (Nat.card F - 1)) * qU W) =
-        X ^ (2 * Nat.card F) * qU W := by
+      X ^ 2 * (X ^ (2 * (z0 F - 1)) * ordinaryH W) =
+        X ^ (2 * z0 F) * ordinaryH W := by
     rw [← mul_assoc, ← pow_add]
     congr 2
     omega
-  unfold zM
+  unfold ordinaryU
   calc
-    (X * qP (qU W) X qG) ^ 2 +
-        X ^ (Nat.card F + 1) *
-          (X * qP (qU W) X qG) =
-      X ^ 2 * (qP (qU W) X qG ^ 2 +
-        X ^ Nat.card F * qP (qU W) X qG) := by
+    (X * frobeniusTail (ordinaryH W) X charTwoExponent) ^ 2 +
+        X ^ (z0 F + 1) *
+          (X * frobeniusTail (ordinaryH W) X charTwoExponent) =
+      X ^ 2 * (frobeniusTail (ordinaryH W) X charTwoExponent ^ 2 +
+        X ^ z0 F * frobeniusTail (ordinaryH W) X charTwoExponent) := by
           ring
-    _ = X ^ 2 * (qU W ^ Nat.card F +
-        X ^ (2 * (Nat.card F - 1)) * qU W) := by rw [htail]
+    _ = X ^ 2 * (ordinaryH W ^ z0 F +
+        X ^ (2 * (z0 F - 1)) * ordinaryH W) := by rw [htail]
     _ = _ := by rw [mul_add, hterm]
 
-private def qD (W : WeierstrassCurve F) :
+private def ordinaryTwist (W : WeierstrassCurve F) :
     WeierstrassCurve (RatFunc F) :=
   ⟨RatFunc.X, RatFunc.X ^ 3 + RatFunc.C W.a₆, 0, 0,
     RatFunc.C W.a₆ * RatFunc.X ^ 6⟩
 
 private lemma ordinaryTwist_discriminant [CharP F 2]
     (W : WeierstrassCurve F) :
-    (qD W).Δ = RatFunc.C W.a₆ * RatFunc.X ^ 12 := by
-  simp only [qD, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
+    (ordinaryTwist W).Δ = RatFunc.C W.a₆ * RatFunc.X ^ 12 := by
+  simp only [ordinaryTwist, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
     WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈]
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero, Nat.cast_one,
+  simp only [CharTwo.ofNat_eq_mod, zy, zz, zs,
     zero_mul, one_mul, add_zero, zero_add, sub_zero, CharTwo.neg_eq]
   ring_nf
 
 private instance [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
-    [W.IsCharTwoJNeZeroNF] : (qD W).IsElliptic := by
+    [W.IsCharTwoJNeZeroNF] : (ordinaryTwist W).IsElliptic := by
   rw [WeierstrassCurve.isElliptic_iff, ordinaryTwist_discriminant,
     isUnit_iff_ne_zero]
   apply mul_ne_zero
@@ -3816,93 +3831,93 @@ private instance [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
     simpa using hC
   · exact pow_ne_zero 12 RatFunc.X_ne_zero
 
-private lemma zC [CharP F 2] (W : WeierstrassCurve F) :
-    (qD W).toAffine.Equation (RatFunc.X ^ 3) 0 := by
+private lemma ordinaryQ_equation [CharP F 2] (W : WeierstrassCurve F) :
+    (ordinaryTwist W).toAffine.Equation (RatFunc.X ^ 3) 0 := by
   rw [WeierstrassCurve.Affine.equation_iff]
-  simp only [qD]
+  simp only [ordinaryTwist]
   ring_nf
   rw [CharTwo.two_eq_zero]
   simp
 
-private def qX [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
-    [W.IsCharTwoJNeZeroNF] : (qD W).toAffine.Point :=
-  WeierstrassCurve.Affine.Point.mk (zC W)
+private def ordinaryQ [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
+    [W.IsCharTwoJNeZeroNF] : (ordinaryTwist W).toAffine.Point :=
+  WeierstrassCurve.Affine.Point.mk (ordinaryQ_equation W)
 
-private def qV [Finite F] : RatFunc F :=
-  RatFunc.X ^ (Nat.card F + 2)
+private def ordinaryPZeroX [Finite F] : RatFunc F :=
+  RatFunc.X ^ (z0 F + 2)
 
-private def zD [Finite F] (W : WeierstrassCurve F) : RatFunc F :=
-  algebraMap F[X] (RatFunc F) (X ^ 2 * zM W)
+private def ordinaryPZeroY [Finite F] (W : WeierstrassCurve F) : RatFunc F :=
+  algebraMap F[X] (RatFunc F) (X ^ 2 * ordinaryU W)
 
 private lemma ordinary_pZero_polynomial_equation [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (X ^ 2 * zM W) ^ 2 +
-        X * X ^ (Nat.card F + 2) * (X ^ 2 * zM W) =
-      (X ^ (Nat.card F + 2)) ^ 3 +
-        (X ^ 3 + C W.a₆) * (X ^ (Nat.card F + 2)) ^ 2 +
+    (X ^ 2 * ordinaryU W) ^ 2 +
+        X * X ^ (z0 F + 2) * (X ^ 2 * ordinaryU W) =
+      (X ^ (z0 F + 2)) ^ 3 +
+        (X ^ 3 + C W.a₆) * (X ^ (z0 F + 2)) ^ 2 +
         C W.a₆ * X ^ 6 := by
   have hu := ordinaryU_identity W
   have hh := ordinaryH_pow_card W
   rw [hh] at hu
-  unfold qU at hu
+  unfold ordinaryH at hu
   have hcancel :
-      C W.a₂ * X ^ (2 * Nat.card F + 6) +
-        C W.a₂ * X ^ (2 * Nat.card F + 6) = 0 :=
+      C W.a₂ * X ^ (2 * z0 F + 6) +
+        C W.a₂ * X ^ (2 * z0 F + 6) = 0 :=
     CharTwo.add_self_eq_zero _
   linear_combination X ^ 4 * hu + hcancel
 
-private lemma yV [Finite F] [CharP F 2]
+private lemma ordinaryPZero_equation [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (qD W).toAffine.Equation (qV (F := F))
-      (zD W) := by
+    (ordinaryTwist W).toAffine.Equation (ordinaryPZeroX (F := F))
+      (ordinaryPZeroY W) := by
   rw [WeierstrassCurve.Affine.equation_iff]
   have h := congrArg (algebraMap F[X] (RatFunc F))
     (ordinary_pZero_polynomial_equation W)
-  simpa only [qD, qV, zD, map_add, map_mul,
+  simpa only [ordinaryTwist, ordinaryPZeroX, ordinaryPZeroY, map_add, map_mul,
     map_pow, RatFunc.algebraMap_X, RatFunc.algebraMap_C, zero_mul, add_zero] using h
 
-private def xh [Finite F] [CharP F 2]
+private def ordinaryPZero [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    (qD W).toAffine.Point :=
-  WeierstrassCurve.Affine.Point.mk (yV W)
+    (ordinaryTwist W).toAffine.Point :=
+  WeierstrassCurve.Affine.Point.mk (ordinaryPZero_equation W)
 
 private local instance : DecidableEq F := Classical.decEq F
 
-private def qR [Finite F] [CharP F 2]
+private def ordinaryPoint [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] (n : ℤ) :
-    (qD W).toAffine.Point := xh W + n • qX W
+    (ordinaryTwist W).toAffine.Point := ordinaryPZero W + n • ordinaryQ W
 
-private lemma qs [Finite F] [CharP F 2]
+private lemma ordinaryPoint_add_one [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] (n : ℤ) :
-    qR W (n + 1) = qR W n + qX W := by
-  rw [qR, qR, add_one_zsmul]
+    ordinaryPoint W (n + 1) = ordinaryPoint W n + ordinaryQ W := by
+  rw [ordinaryPoint, ordinaryPoint, add_one_zsmul]
   abel
 
-private def qC (x : RatFunc F) : RatFunc F := x / RatFunc.X ^ 2
+private def ordinaryPaperX (x : RatFunc F) : RatFunc F := x / RatFunc.X ^ 2
 
-private def qd (y : RatFunc F) : RatFunc F := y / RatFunc.X ^ 3
+private def ordinaryPaperY (y : RatFunc F) : RatFunc F := y / RatFunc.X ^ 3
 
-private def qc [CharP F 2]
+private def ordinaryBadAtInfinity [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    (qD W).toAffine.Point → Prop
+    (ordinaryTwist W).toAffine.Point → Prop
   | 0 => False
-  | .some x _ _ => (qC x).intDegree ≤ 0
+  | .some x _ _ => (ordinaryPaperX x).intDegree ≤ 0
 
-private lemma zo [CharP F 2]
+private lemma ordinary_paper_coordinates_equation [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {x y : RatFunc F} (hxy : (qD W).toAffine.Nonsingular x y) :
-    qd y ^ 2 + qC x * qd y =
-      qC x ^ 3 +
-        (RatFunc.X + RatFunc.C W.a₆ / RatFunc.X ^ 2) * qC x ^ 2 +
+    {x y : RatFunc F} (hxy : (ordinaryTwist W).toAffine.Nonsingular x y) :
+    ordinaryPaperY y ^ 2 + ordinaryPaperX x * ordinaryPaperY y =
+      ordinaryPaperX x ^ 3 +
+        (RatFunc.X + RatFunc.C W.a₆ / RatFunc.X ^ 2) * ordinaryPaperX x ^ 2 +
           RatFunc.C W.a₆ := by
   have heq := hxy.1
   rw [WeierstrassCurve.Affine.equation_iff] at heq
-  simp only [qD] at heq
-  unfold qC qd
+  simp only [ordinaryTwist] at heq
+  unfold ordinaryPaperX ordinaryPaperY
   field_simp [RatFunc.X_ne_zero]
   linear_combination heq
 
-private lemma xe (b : F) :
+private lemma intDegree_C_div_X_sq_le_zero (b : F) :
     (RatFunc.C b / RatFunc.X ^ 2).intDegree ≤ 0 := by
   by_cases hb : b = 0
   · simp [hb]
@@ -3912,21 +3927,21 @@ private lemma xe (b : F) :
     apply RatFunc.C_injective
     simpa using hzero
   rw [RatFunc.intDegree_div hCb (pow_ne_zero 2 RatFunc.X_ne_zero)]
-  rw [qq RatFunc.X_ne_zero]
+  rw [intDegree_pow RatFunc.X_ne_zero]
   simp
 
 private lemma ordinary_coefficient_intDegree_le_one (W : WeierstrassCurve F) :
     (RatFunc.X + RatFunc.C W.a₆ / RatFunc.X ^ 2).intDegree ≤ 1 := by
-  exact qN (m := 1) (by norm_num) (by simp)
-    ((xe W.a₆).trans (by norm_num))
+  exact intDegree_add_le_of_le (m := 1) (by norm_num) (by simp)
+    ((intDegree_C_div_X_sq_le_zero W.a₆).trans (by norm_num))
 
 private lemma ordinaryPaperY_intDegree_le_zero [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {x y : RatFunc F} (hxy : (qD W).toAffine.Nonsingular x y)
-    (hx : (qC x).intDegree ≤ 0) :
-    (qd y).intDegree ≤ 0 := by
-  let r := qC x
-  let s := qd y
+    {x y : RatFunc F} (hxy : (ordinaryTwist W).toAffine.Nonsingular x y)
+    (hx : (ordinaryPaperX x).intDegree ≤ 0) :
+    (ordinaryPaperY y).intDegree ≤ 0 := by
+  let r := ordinaryPaperX x
+  let s := ordinaryPaperY y
   by_contra hsnot
   have hspos : 0 < s.intDegree := lt_of_not_ge hsnot
   have hs0 : s ≠ 0 := by
@@ -3934,27 +3949,27 @@ private lemma ordinaryPaperY_intDegree_le_zero [CharP F 2]
     rw [hs] at hspos
     simp at hspos
   have hs2 : (s ^ 2).intDegree = 2 * s.intDegree := by
-    rw [qq hs0]
+    rw [intDegree_pow hs0]
     norm_num
   have hrs : (r * s).intDegree ≤ s.intDegree := by
-    simpa using qb (x := r) (y := s)
+    simpa using intDegree_mul_le_of_le (x := r) (y := s)
       (m := 0) (n := s.intDegree) (by simpa using hspos.le) hx le_rfl
   have hlhs : (s ^ 2 + r * s).intDegree = 2 * s.intDegree := by
-    rw [zO (pow_ne_zero 2 hs0), hs2]
+    rw [intDegree_add_eq_left_of_lt (pow_ne_zero 2 hs0), hs2]
     omega
-  have hr3 : (r ^ 3).intDegree ≤ 0 := qt hx 3
-  have hr2 : (r ^ 2).intDegree ≤ 0 := qt hx 2
+  have hr3 : (r ^ 3).intDegree ≤ 0 := intDegree_pow_le_zero hx 3
+  have hr2 : (r ^ 2).intDegree ≤ 0 := intDegree_pow_le_zero hx 2
   have hmiddle :
       ((RatFunc.X + RatFunc.C W.a₆ / RatFunc.X ^ 2) * r ^ 2).intDegree ≤ 1 :=
-    qb (m := 1) (n := 0) (by norm_num)
+    intDegree_mul_le_of_le (m := 1) (n := 0) (by norm_num)
       (ordinary_coefficient_intDegree_le_one W) hr2
   have hrhs :
       (r ^ 3 + (RatFunc.X + RatFunc.C W.a₆ / RatFunc.X ^ 2) * r ^ 2 +
         RatFunc.C W.a₆).intDegree ≤ 1 := by
-    have hfirst := qN (m := 1) (by norm_num)
+    have hfirst := intDegree_add_le_of_le (m := 1) (by norm_num)
       (hr3.trans (by norm_num)) hmiddle
-    exact qN (m := 1) (by norm_num) hfirst (by simp)
-  have heq := zo W hxy
+    exact intDegree_add_le_of_le (m := 1) (by norm_num) hfirst (by simp)
+  have heq := ordinary_paper_coordinates_equation W hxy
   change s ^ 2 + r * s =
     r ^ 3 + (RatFunc.X + RatFunc.C W.a₆ / RatFunc.X ^ 2) * r ^ 2 +
       RatFunc.C W.a₆ at heq
@@ -3962,19 +3977,19 @@ private lemma ordinaryPaperY_intDegree_le_zero [CharP F 2]
   rw [hlhs] at hlhsLe
   omega
 
-private lemma ze [CharP F 2]
+private lemma ordinaryPaperX_addX_Q_eq [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
     {x y : RatFunc F} (hx : x ≠ RatFunc.X ^ 3) :
-    qC
-        ((qD W).toAffine.addX x (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope x (RatFunc.X ^ 3) y 0)) =
-      (qd y /
-          (qC x - RatFunc.X)) ^ 2 +
-        qd y / (qC x - RatFunc.X) +
-          RatFunc.C W.a₆ / RatFunc.X ^ 2 + qC x := by
+    ordinaryPaperX
+        ((ordinaryTwist W).toAffine.addX x (RatFunc.X ^ 3)
+          ((ordinaryTwist W).toAffine.slope x (RatFunc.X ^ 3) y 0)) =
+      (ordinaryPaperY y /
+          (ordinaryPaperX x - RatFunc.X)) ^ 2 +
+        ordinaryPaperY y / (ordinaryPaperX x - RatFunc.X) +
+          RatFunc.C W.a₆ / RatFunc.X ^ 2 + ordinaryPaperX x := by
   rw [WeierstrassCurve.Affine.slope_of_X_ne hx]
-  simp only [WeierstrassCurve.Affine.addX, qD, sub_zero]
-  unfold qC qd
+  simp only [WeierstrassCurve.Affine.addX, ordinaryTwist, sub_zero]
+  unfold ordinaryPaperX ordinaryPaperY
   field_simp [RatFunc.X_ne_zero, hx]
   have htwo : (2 : RatFunc F) = 0 := CharTwo.two_eq_zero
   simp only [sub_eq_add_neg, CharTwo.neg_eq]
@@ -3982,28 +3997,28 @@ private lemma ze [CharP F 2]
 
 private lemma ordinaryPaperX_addX_Q_intDegree_le_zero [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {x y : RatFunc F} (hxy : (qD W).toAffine.Nonsingular x y)
+    {x y : RatFunc F} (hxy : (ordinaryTwist W).toAffine.Nonsingular x y)
     (hxQ : x ≠ RatFunc.X ^ 3)
-    (hx : (qC x).intDegree ≤ 0) :
-    (qC
-      ((qD W).toAffine.addX x (RatFunc.X ^ 3)
-        ((qD W).toAffine.slope x (RatFunc.X ^ 3) y 0))).intDegree ≤ 0 := by
-  let r := qC x
-  let s := qd y
+    (hx : (ordinaryPaperX x).intDegree ≤ 0) :
+    (ordinaryPaperX
+      ((ordinaryTwist W).toAffine.addX x (RatFunc.X ^ 3)
+        ((ordinaryTwist W).toAffine.slope x (RatFunc.X ^ 3) y 0))).intDegree ≤ 0 := by
+  let r := ordinaryPaperX x
+  let s := ordinaryPaperY y
   change r.intDegree ≤ 0 at hx
   have hs : s.intDegree ≤ 0 := ordinaryPaperY_intDegree_le_zero W hxy hx
   have hdiff : r - RatFunc.X ≠ 0 := by
     intro hzero
     have hr : r = RatFunc.X := sub_eq_zero.mp hzero
     apply hxQ
-    unfold r qC at hr
+    unfold r ordinaryPaperX at hr
     calc
       x = RatFunc.X * RatFunc.X ^ 2 :=
         (div_eq_iff (pow_ne_zero 2 RatFunc.X_ne_zero)).mp hr
       _ = RatFunc.X ^ 3 := by ring
   have hdiffDegree : (r - RatFunc.X).intDegree = 1 := by
     rw [show r - RatFunc.X = -RatFunc.X + r by ring]
-    rw [zO (neg_ne_zero.mpr RatFunc.X_ne_zero)]
+    rw [intDegree_add_eq_left_of_lt (neg_ne_zero.mpr RatFunc.X_ne_zero)]
     · simp
     · rw [RatFunc.intDegree_neg]
       norm_num
@@ -4014,200 +4029,200 @@ private lemma ordinaryPaperX_addX_Q_intDegree_le_zero [CharP F 2]
     rw [RatFunc.intDegree_div hs0 hdiff, hdiffDegree]
     omega
   have hslope2 : ((s / (r - RatFunc.X)) ^ 2).intDegree ≤ 0 :=
-    qt hslope 2
-  rw [ze W hxQ]
+    intDegree_pow_le_zero hslope 2
+  rw [ordinaryPaperX_addX_Q_eq W hxQ]
   change ((s / (r - RatFunc.X)) ^ 2 + s / (r - RatFunc.X) +
     RatFunc.C W.a₆ / RatFunc.X ^ 2 + r).intDegree ≤ 0
-  have hfirst := qN (m := 0) (by norm_num) hslope2 hslope
-  have hsecond := qN (m := 0) (by norm_num) hfirst
-    (xe W.a₆)
-  exact qN (m := 0) (by norm_num) hsecond hx
+  have hfirst := intDegree_add_le_of_le (m := 0) (by norm_num) hslope2 hslope
+  have hsecond := intDegree_add_le_of_le (m := 0) (by norm_num) hfirst
+    (intDegree_C_div_X_sq_le_zero W.a₆)
+  exact intDegree_add_le_of_le (m := 0) (by norm_num) hsecond hx
 
-private lemma zi :
-    qC (RatFunc.X ^ 3 : RatFunc F) = RatFunc.X := by
-  unfold qC
+private lemma ordinaryPaperX_Q_coordinate :
+    ordinaryPaperX (RatFunc.X ^ 3 : RatFunc F) = RatFunc.X := by
+  unfold ordinaryPaperX
   field_simp [RatFunc.X_ne_zero]
 
-private lemma yB [CharP F 2]
+private lemma ordinaryBadAtInfinity_neg [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    (P : (qD W).toAffine.Point) :
-    qc W (-P) ↔ qc W P := by
+    (P : (ordinaryTwist W).toAffine.Point) :
+    ordinaryBadAtInfinity W (-P) ↔ ordinaryBadAtInfinity W P := by
   cases P with
   | zero => rfl
   | some x y hxy =>
       rw [WeierstrassCurve.Affine.Point.neg_some]
       rfl
 
-private lemma xm [CharP F 2]
+private lemma ordinaryBadAtInfinity_add_Q [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {P : (qD W).toAffine.Point}
-    (hP : qc W P) :
-    qc W (P + qX W) := by
+    {P : (ordinaryTwist W).toAffine.Point}
+    (hP : ordinaryBadAtInfinity W P) :
+    ordinaryBadAtInfinity W (P + ordinaryQ W) := by
   cases P with
-  | zero => simp [qc] at hP
+  | zero => simp [ordinaryBadAtInfinity] at hP
   | some x y hxy =>
-      change (qC x).intDegree ≤ 0 at hP
+      change (ordinaryPaperX x).intDegree ≤ 0 at hP
       have hx : x ≠ RatFunc.X ^ 3 := by
         intro hx
-        have hpaper : qC x = RatFunc.X := by
-          rw [hx, zi]
+        have hpaper : ordinaryPaperX x = RatFunc.X := by
+          rw [hx, ordinaryPaperX_Q_coordinate]
         rw [hpaper] at hP
         norm_num at hP
       have hvertical :
           ¬(x = RatFunc.X ^ 3 ∧
-            y = (qD W).toAffine.negY (RatFunc.X ^ 3) 0) :=
+            y = (ordinaryTwist W).toAffine.negY (RatFunc.X ^ 3) 0) :=
         fun h ↦ hx h.1
-      rw [show qX W = .some (RatFunc.X ^ 3) 0 _ from rfl]
+      rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 _ from rfl]
       rw [WeierstrassCurve.Affine.Point.add_some hvertical]
       exact ordinaryPaperX_addX_Q_intDegree_le_zero W hxy hx hP
 
 private lemma ordinaryBadAtInfinity_sub_Q [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {P : (qD W).toAffine.Point}
-    (hP : qc W P) :
-    qc W (P - qX W) := by
-  have hnegP : qc W (-P) :=
-    (yB W P).mpr hP
-  have hadd := xm W hnegP
-  rw [show P - qX W = -(-P + qX W) by abel]
-  exact (yB W (-P + qX W)).mpr hadd
+    {P : (ordinaryTwist W).toAffine.Point}
+    (hP : ordinaryBadAtInfinity W P) :
+    ordinaryBadAtInfinity W (P - ordinaryQ W) := by
+  have hnegP : ordinaryBadAtInfinity W (-P) :=
+    (ordinaryBadAtInfinity_neg W P).mpr hP
+  have hadd := ordinaryBadAtInfinity_add_Q W hnegP
+  rw [show P - ordinaryQ W = -(-P + ordinaryQ W) by abel]
+  exact (ordinaryBadAtInfinity_neg W (-P + ordinaryQ W)).mpr hadd
 
-private lemma xE [CharP F 2]
+private lemma ordinaryBadAtInfinity_add_Q_iff [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    (P : (qD W).toAffine.Point) :
-    qc W (P + qX W) ↔ qc W P := by
-  refine ⟨fun h ↦ ?_, xm W⟩
+    (P : (ordinaryTwist W).toAffine.Point) :
+    ordinaryBadAtInfinity W (P + ordinaryQ W) ↔ ordinaryBadAtInfinity W P := by
+  refine ⟨fun h ↦ ?_, ordinaryBadAtInfinity_add_Q W⟩
   have hsub := ordinaryBadAtInfinity_sub_Q W h
   simpa using hsub
 
-private lemma yY [Finite F] :
-    qC (qV (F := F)) = RatFunc.X ^ Nat.card F := by
-  unfold qC qV
-  rw [show Nat.card F + 2 = 2 + Nat.card F by omega, pow_add]
+private lemma ordinaryPaperX_pZeroX [Finite F] :
+    ordinaryPaperX (ordinaryPZeroX (F := F)) = RatFunc.X ^ z0 F := by
+  unfold ordinaryPaperX ordinaryPZeroX
+  rw [show z0 F + 2 = 2 + z0 F by omega, pow_add]
   field_simp [RatFunc.X_ne_zero]
 
 private lemma ordinaryPZero_not_badAtInfinity [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    ¬qc W (xh W) := by
+    ¬ordinaryBadAtInfinity W (ordinaryPZero W) := by
   intro hbad
-  change (qC (qV (F := F))).intDegree ≤ 0 at hbad
-  rw [yY, qq RatFunc.X_ne_zero] at hbad
+  change (ordinaryPaperX (ordinaryPZeroX (F := F))).intDegree ≤ 0 at hbad
+  rw [ordinaryPaperX_pZeroX, intDegree_pow RatFunc.X_ne_zero] at hbad
   simp only [RatFunc.intDegree_X, mul_one] at hbad
-  have hcard : (0 : ℤ) < Nat.card F := by exact_mod_cast Nat.card_pos
+  have hcard : (0 : ℤ) < z0 F := by exact_mod_cast x8
   omega
 
 private lemma ordinaryPoint_not_badAtInfinity [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] (n : ℤ) :
-    ¬qc W (qR W n) := by
-  refine Int.inductionOn' n 0 ?_ ?_ ?_
-  · simpa [qR] using ordinaryPZero_not_badAtInfinity W
+    ¬ordinaryBadAtInfinity W (ordinaryPoint W n) := by
+  refine j4 n 0 ?_ ?_ ?_
+  · simpa [ordinaryPoint] using ordinaryPZero_not_badAtInfinity W
   · intro k _ hk hbad
     apply hk
-    apply (xE W (qR W k)).mp
-    rw [← qs W k]
+    apply (ordinaryBadAtInfinity_add_Q_iff W (ordinaryPoint W k)).mp
+    rw [← ordinaryPoint_add_one W k]
     exact hbad
   · intro k _ hk hbad
     apply hk
-    have hstep := qs W (k - 1)
+    have hstep := ordinaryPoint_add_one W (k - 1)
     rw [show k - 1 + 1 = k by ring] at hstep
     rw [hstep]
-    exact (xE W (qR W (k - 1))).mpr hbad
+    exact (ordinaryBadAtInfinity_add_Q_iff W (ordinaryPoint W (k - 1))).mpr hbad
 
-private def qi [Finite F] [CharP F 2]
+private def ordinaryD [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
     (n : ℤ) : ℕ :=
-  match qR W n with
+  match ordinaryPoint W n with
   | 0 => 0
-  | .some x _ _ => (RatFunc.num (qC x)).natDegree
+  | .some x _ _ => (RatFunc.num (ordinaryPaperX x)).natDegree
 
 private lemma ordinaryQ_ne_zero [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    qX W ≠ 0 := WeierstrassCurve.Affine.Point.some_ne_zero _
+    ordinaryQ W ≠ 0 := WeierstrassCurve.Affine.Point.some_ne_zero _
 
 private lemma ordinaryD_zero [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    qi W 0 = Nat.card F := by
-  rw [qi, qR]
-  simp only [zero_zsmul, add_zero, xh,
+    ordinaryD W 0 = z0 F := by
+  rw [ordinaryD, ordinaryPoint]
+  simp only [zero_zsmul, add_zero, ordinaryPZero,
     WeierstrassCurve.Affine.Point.mk]
-  have hx : qC (qV (F := F)) =
-      RatFunc.X ^ Nat.card F := by
-    unfold qC qV
-    rw [show Nat.card F + 2 = 2 + Nat.card F by omega, pow_add]
+  have hx : ordinaryPaperX (ordinaryPZeroX (F := F)) =
+      RatFunc.X ^ z0 F := by
+    unfold ordinaryPaperX ordinaryPZeroX
+    rw [show z0 F + 2 = 2 + z0 F by omega, pow_add]
     field_simp [RatFunc.X_ne_zero]
   rw [hx]
-  change (RatFunc.num ((algebraMap F[X] (RatFunc F) X) ^ Nat.card F)).natDegree =
-    Nat.card F
-  rw [← map_pow, RatFunc.num_algebraMap, Polynomial.natDegree_X_pow]
+  change (RatFunc.num ((algebraMap F[X] (RatFunc F) X) ^ z0 F)).natDegree =
+    z0 F
+  rw [← map_pow, RatFunc.num_algebraMap, zt]
 
-private lemma xJ [Finite F] [CharP F 2]
+private lemma ordinary_num_degree [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
     {n : ℤ} {x y : RatFunc F}
-    {hxy : (qD W).toAffine.Nonsingular x y}
-    (hn : qR W n = .some x y hxy) :
-    (RatFunc.denom (qC x)).natDegree <
-      (RatFunc.num (qC x)).natDegree := by
+    {hxy : (ordinaryTwist W).toAffine.Nonsingular x y}
+    (hn : ordinaryPoint W n = .some x y hxy) :
+    (RatFunc.denom (ordinaryPaperX x)).natDegree <
+      (RatFunc.num (ordinaryPaperX x)).natDegree := by
   have hnotBad := ordinaryPoint_not_badAtInfinity W n
-  have hnotLe : ¬(qC x).intDegree ≤ 0 := by
+  have hnotLe : ¬(ordinaryPaperX x).intDegree ≤ 0 := by
     intro hdegree
     apply hnotBad
     rw [hn]
     exact hdegree
-  have hpos : 0 < (qC x).intDegree := lt_of_not_ge hnotLe
+  have hpos : 0 < (ordinaryPaperX x).intDegree := lt_of_not_ge hnotLe
   unfold RatFunc.intDegree at hpos
   omega
 
-private lemma yZ [Finite F] [CharP F 2]
+private lemma ordinaryD_eq_zero_iff [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
     (n : ℤ) :
-    qi W n = 0 ↔ qR W n = 0 := by
-  cases hp : qR W n with
+    ordinaryD W n = 0 ↔ ordinaryPoint W n = 0 := by
+  cases hp : ordinaryPoint W n with
   | zero =>
       constructor
       · exact fun _ ↦ WeierstrassCurve.Affine.Point.zero_def.symm
       · intro _
-        simp [qi, hp]
+        simp [ordinaryD, hp]
   | some x y hxy =>
-      have hdeg := xJ W hp
+      have hdeg := ordinary_num_degree W hp
       constructor
       · intro hd
-        simp only [qi, hp] at hd
+        simp only [ordinaryD, hp] at hd
         omega
       · exact fun hpzero ↦ (WeierstrassCurve.Affine.Point.some_ne_zero hxy hpzero).elim
 
 private lemma ordinaryNoAdjacentZeros [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    : ∀ n, qi W n = 0 → qi W (n + 1) = 0 → False := by
+    : ∀ n, ordinaryD W n = 0 → ordinaryD W (n + 1) = 0 → False := by
   intro n hn hn1
-  have hp := (yZ W n).mp hn
-  have hp1 := (yZ W (n + 1)).mp hn1
+  have hp := (ordinaryD_eq_zero_iff W n).mp hn
+  have hp1 := (ordinaryD_eq_zero_iff W (n + 1)).mp hn1
   apply ordinaryQ_ne_zero W
-  have hs := qs W n
+  have hs := ordinaryPoint_add_one W n
   rw [hp, hp1] at hs
   simpa using hs.symm
 
-private def qE [Finite F]
+private def ordinaryMinusOneNumerator [Finite F]
     (W : WeierstrassCurve F) : F[X] :=
-  X ^ (2 * Nat.card F + 1) + X ^ (Nat.card F + 2) +
-    X ^ (Nat.card F + 1) + zM W
+  X ^ (2 * z0 F + 1) + X ^ (z0 F + 2) +
+    X ^ (z0 F + 1) + ordinaryU W
 
 private lemma ordinaryH_derivative [CharP F 2] (W : WeierstrassCurve F) :
-    (qU W).derivative = X ^ 2 := by
-  unfold qU
+    (ordinaryH W).derivative = X ^ 2 := by
+  unfold ordinaryH
   simp only [derivative_add, derivative_mul, derivative_pow, derivative_X,
     derivative_C]
   have htwo : ((2 : ℕ) : F) = 0 := CharP.cast_eq_zero F 2
   have hthree : ((3 : ℕ) : F) = 1 := by
-    rw [show (3 : ℕ) = 2 + 1 by norm_num, Nat.cast_add, htwo,
-      Nat.cast_one, zero_add]
+    rw [show (3 : ℕ) = 2 + 1 by norm_num, jo, htwo,
+      zs, zero_add]
   rw [htwo, hthree, map_zero, map_one]
   norm_num
 
 private lemma derivative_frobeniusTail_ordinary [CharP F 2]
     (W : WeierstrassCurve F) (e : ℕ) (he : 0 < e) :
-    (qP (qU W) X e).derivative = X ^ (2 ^ e) := by
-  obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0)
-  rw [qP]
+    (frobeniusTail (ordinaryH W) X e).derivative = X ^ (2 ^ e) := by
+  obtain ⟨e, rfl⟩ := x7 (by omega : e ≠ 0)
+  rw [frobeniusTail]
   have hexponent : 2 ^ (e + 1) - 2 = 2 * (2 ^ e - 1) := by
     rw [pow_succ]
     omega
@@ -4229,43 +4244,43 @@ private lemma derivative_frobeniusTail_ordinary [CharP F 2]
 
 private lemma ordinaryU_derivative [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (zM W).derivative =
-      qP (qU W) X (qG (F := F)) +
-        X ^ (Nat.card F + 1) := by
-  have hexponent : 0 < qG (F := F) := by
-    have hcard : 1 < Nat.card F := Finite.one_lt_card
-    rw [qw (F := F)] at hcard
-    exact Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
-  unfold zM
+    (ordinaryU W).derivative =
+      frobeniusTail (ordinaryH W) X (charTwoExponent (F := F)) +
+        X ^ (z0 F + 1) := by
+  have hexponent : 0 < charTwoExponent (F := F) := by
+    have hcard : 1 < z0 F := zm
+    rw [card_eq_two_pow (F := F)] at hcard
+    exact k6 fun h ↦ by simp [h] at hcard
+  unfold ordinaryU
   rw [derivative_mul, derivative_X,
     derivative_frobeniusTail_ordinary W _ hexponent]
-  rw [← qw (F := F)]
+  rw [← card_eq_two_pow (F := F)]
   simp only [one_mul]
   rw [mul_comm, ← pow_succ]
 
-private lemma yG (W : WeierstrassCurve F) :
-    (qU W).natDegree = 3 := by
-  unfold qU
+private lemma ordinaryH_natDegree (W : WeierstrassCurve F) :
+    (ordinaryH W).natDegree = 3 := by
+  unfold ordinaryH
   compute_degree <;> norm_num
 
 private lemma frobeniusTail_ordinary_natDegree
     (W : WeierstrassCurve F) (e : ℕ) (he : 0 < e) :
-    (qP (qU W) X e).natDegree = 3 * 2 ^ (e - 1) := by
-  induction e using Nat.twoStepInduction with
+    (frobeniusTail (ordinaryH W) X e).natDegree = 3 * 2 ^ (e - 1) := by
+  induction e using qc with
   | zero => omega
-  | one => simp [qP, yG]
+  | one => simp [frobeniusTail, ordinaryH_natDegree]
   | more e ih ih1 =>
-      rw [qP]
-      have htail : qP (qU W) X (e + 1) ≠ 0 := by
+      rw [frobeniusTail]
+      have htail : frobeniusTail (ordinaryH W) X (e + 1) ≠ 0 := by
         intro hzero
         have hdegree := ih1 (by omega)
         rw [hzero] at hdegree
         simp at hdegree
       have hxpow : X ^ (2 ^ (e + 2) - 2) ≠ (0 : F[X]) :=
         pow_ne_zero _ X_ne_zero
-      have hH : qU W ≠ 0 := by
+      have hH : ordinaryH W ≠ 0 := by
         intro hzero
-        have hdegree := yG W
+        have hdegree := ordinaryH_natDegree W
         rw [hzero] at hdegree
         simp at hdegree
       rw [natDegree_add_eq_left_of_natDegree_lt]
@@ -4273,7 +4288,7 @@ private lemma frobeniusTail_ordinary_natDegree
         simp [pow_succ]
         ring
       · rw [natDegree_mul hxpow hH, natDegree_pow, natDegree_X,
-          yG, natDegree_pow, ih1 (by omega)]
+          ordinaryH_natDegree, natDegree_pow, ih1 (by omega)]
         norm_num
         have hpow : 2 ≤ 2 ^ (e + 1) := by
           rw [pow_succ]
@@ -4282,65 +4297,65 @@ private lemma frobeniusTail_ordinary_natDegree
         rw [pow_succ]
         omega
 
-private lemma zV [Finite F] [CharP F 2] :
-    0 < qG (F := F) := by
-  have hcard : 1 < Nat.card F := Finite.one_lt_card
-  rw [qw (F := F)] at hcard
-  exact Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcard
+private lemma charTwoExponent_pos [Finite F] [CharP F 2] :
+    0 < charTwoExponent (F := F) := by
+  have hcard : 1 < z0 F := zm
+  rw [card_eq_two_pow (F := F)] at hcard
+  exact k6 fun h ↦ by simp [h] at hcard
 
 private lemma ordinaryU_natDegree [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (zM W).natDegree =
-      1 + 3 * 2 ^ (qG (F := F) - 1) := by
-  unfold zM
+    (ordinaryU W).natDegree =
+      1 + 3 * 2 ^ (charTwoExponent (F := F) - 1) := by
+  unfold ordinaryU
   have htailDegree := frobeniusTail_ordinary_natDegree W
-    (qG (F := F)) (zV (F := F))
-  have htail : qP (qU W) X
-      (qG (F := F)) ≠ 0 := by
+    (charTwoExponent (F := F)) (charTwoExponent_pos (F := F))
+  have htail : frobeniusTail (ordinaryH W) X
+      (charTwoExponent (F := F)) ≠ 0 := by
     intro hzero
     rw [hzero] at htailDegree
     simp at htailDegree
   rw [natDegree_mul X_ne_zero htail, natDegree_X, htailDegree]
 
-private lemma zp [Finite F] [CharP F 2]
+private lemma ordinaryMinusOneNumerator_natDegree [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (qE W).natDegree = 2 * Nat.card F + 1 := by
-  let e := qG (F := F)
+    (ordinaryMinusOneNumerator W).natDegree = 2 * z0 F + 1 := by
+  let e := charTwoExponent (F := F)
   let half := 2 ^ (e - 1)
-  have he : 0 < e := zV (F := F)
-  have hcard : Nat.card F = 2 * half := by
-    rw [qw (F := F)]
+  have he : 0 < e := charTwoExponent_pos (F := F)
+  have hcard : z0 F = 2 * half := by
+    rw [card_eq_two_pow (F := F)]
     change 2 ^ e = 2 * half
-    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0)
+    obtain ⟨k, hk⟩ := x7 (by omega : e ≠ 0)
     dsimp only [half]
     rw [hk]
     rw [pow_succ, Nat.succ_sub_one]
     omega
   have hhalf : 1 ≤ half := by
-    exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by norm_num))
-  have hU : (zM W).natDegree ≤ 2 * Nat.card F := by
+    exact jp.mpr (pow_ne_zero _ (by norm_num))
+  have hU : (ordinaryU W).natDegree ≤ 2 * z0 F := by
     rw [ordinaryU_natDegree W]
-    change 1 + 3 * half ≤ 2 * Nat.card F
+    change 1 + 3 * half ≤ 2 * z0 F
     rw [hcard]
     omega
-  let remainder := X ^ (Nat.card F + 2) +
-    X ^ (Nat.card F + 1) + zM W
-  have hremainder : remainder.natDegree ≤ 2 * Nat.card F := by
+  let remainder := X ^ (z0 F + 2) +
+    X ^ (z0 F + 1) + ordinaryU W
+  have hremainder : remainder.natDegree ≤ 2 * z0 F := by
     dsimp only [remainder]
-    have hq : 2 ≤ Nat.card F := Finite.one_lt_card
-    have hfirst : (X ^ (Nat.card F + 2) : F[X]).natDegree ≤
-        2 * Nat.card F := by
+    have hq : 2 ≤ z0 F := zm
+    have hfirst : (X ^ (z0 F + 2) : F[X]).natDegree ≤
+        2 * z0 F := by
       rw [natDegree_X_pow]
       omega
-    have hsecond : (X ^ (Nat.card F + 1) : F[X]).natDegree ≤
-        2 * Nat.card F := by
+    have hsecond : (X ^ (z0 F + 1) : F[X]).natDegree ≤
+        2 * z0 F := by
       rw [natDegree_X_pow]
       omega
     exact (natDegree_add_le _ _).trans (max_le
       ((natDegree_add_le _ _).trans (max_le hfirst hsecond)) hU)
-  have heq : qE W =
-      X ^ (2 * Nat.card F + 1) + remainder := by
-    unfold qE remainder
+  have heq : ordinaryMinusOneNumerator W =
+      X ^ (2 * z0 F + 1) + remainder := by
+    unfold ordinaryMinusOneNumerator remainder
     ring
   rw [heq, natDegree_add_eq_left_of_natDegree_lt]
   · exact natDegree_X_pow _
@@ -4348,83 +4363,83 @@ private lemma zp [Finite F] [CharP F 2]
     omega
 
 private lemma eval_ordinaryU [Finite F] (W : WeierstrassCurve F) (x : F) :
-    (zM W).eval x =
-      x * qI ((qU W).eval x) x
-        (qG (F := F)) := by
-  simp only [zM, eval_mul, eval_X, xc]
+    (ordinaryU W).eval x =
+      x * frobeniusValue ((ordinaryH W).eval x) x
+        (charTwoExponent (F := F)) := by
+  simp only [ordinaryU, eval_mul, eval_X, eval_frobeniusTail]
 
-private lemma zI [Finite F] [CharP F 2]
+private lemma eval_ordinaryMinusOneNumerator [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) (x : F) :
-    (qE W).eval x =
-      x ^ 2 + x * qI ((qU W).eval x) x
-        (qG (F := F)) := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hxq : x ^ Nat.card F = x := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+    (ordinaryMinusOneNumerator W).eval x =
+      x ^ 2 + x * frobeniusValue ((ordinaryH W).eval x) x
+        (charTwoExponent (F := F)) := by
+  let fintypeF : Fintype F := z5 F
+  have hxq : x ^ z0 F = x := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card x
-  have hx2q1 : x ^ (2 * Nat.card F + 1) = x ^ 3 := by
+  have hx2q1 : x ^ (2 * z0 F + 1) = x ^ 3 := by
     calc
-      x ^ (2 * Nat.card F + 1) = x ^ (2 * Nat.card F) * x := pow_succ _ _
-      _ = (x ^ Nat.card F) ^ 2 * x := by
-        rw [show 2 * Nat.card F = Nat.card F * 2 by omega, pow_mul]
+      x ^ (2 * z0 F + 1) = x ^ (2 * z0 F) * x := pow_succ _ _
+      _ = (x ^ z0 F) ^ 2 * x := by
+        rw [show 2 * z0 F = z0 F * 2 by omega, pow_mul]
       _ = x ^ 3 := by rw [hxq]; ring
-  have hxq2 : x ^ (Nat.card F + 2) = x ^ 3 := by
+  have hxq2 : x ^ (z0 F + 2) = x ^ 3 := by
     rw [pow_add, hxq]
     ring
-  have hxq1 : x ^ (Nat.card F + 1) = x ^ 2 := by
+  have hxq1 : x ^ (z0 F + 1) = x ^ 2 := by
     rw [pow_add, hxq]
     ring
-  simp only [qE, eval_add, eval_pow, eval_X,
+  simp only [ordinaryMinusOneNumerator, eval_add, eval_pow, eval_X,
     eval_ordinaryU, hx2q1, hxq2, hxq1]
   have hcancel : x ^ 3 + x ^ 3 = 0 := CharTwo.add_self_eq_zero _
   linear_combination hcancel
 
-private lemma zX [Finite F]
+private lemma eval_derivative_ordinaryMinusOneNumerator [Finite F]
     [CharP F 2] (W : WeierstrassCurve F) (x : F) :
-    (qE W).derivative.eval x =
-      x + qI ((qU W).eval x) x
-        (qG (F := F)) := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hqcast : ((Nat.card F : ℕ) : F) = 0 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
-    exact Nat.cast_card_eq_zero F
-  have hcoeff1 : (((2 * Nat.card F + 1 : ℕ) : F)) = 1 := by
+    (ordinaryMinusOneNumerator W).derivative.eval x =
+      x + frobeniusValue ((ordinaryH W).eval x) x
+        (charTwoExponent (F := F)) := by
+  let fintypeF : Fintype F := z5 F
+  have hqcast : ((z0 F : ℕ) : F) = 0 := by
+    rw [@z3 F fintypeF]
+    exact jr F
+  have hcoeff1 : (((2 * z0 F + 1 : ℕ) : F)) = 1 := by
     push_cast
     rw [hqcast]
     ring
-  have hcoeff2 : (((Nat.card F + 2 : ℕ) : F)) = 0 := by
+  have hcoeff2 : (((z0 F + 2 : ℕ) : F)) = 0 := by
     push_cast
     rw [hqcast, zero_add]
     exact CharTwo.two_eq_zero
-  have hcoeff3 : (((Nat.card F + 1 : ℕ) : F)) = 1 := by
+  have hcoeff3 : (((z0 F + 1 : ℕ) : F)) = 1 := by
     push_cast
     rw [hqcast]
     ring
-  have hxq : x ^ Nat.card F = x := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have hxq : x ^ z0 F = x := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card x
-  have hx2q : x ^ (2 * Nat.card F) = x ^ 2 := by
-    rw [show 2 * Nat.card F = Nat.card F * 2 by omega, pow_mul, hxq]
-  have hxq1 : x ^ (Nat.card F + 1) = x ^ 2 := by
+  have hx2q : x ^ (2 * z0 F) = x ^ 2 := by
+    rw [show 2 * z0 F = z0 F * 2 by omega, pow_mul, hxq]
+  have hxq1 : x ^ (z0 F + 1) = x ^ 2 := by
     rw [pow_add, hxq]
     ring
-  have hexponent1 : 2 * Nat.card F + 1 - 1 = 2 * Nat.card F := by omega
-  have hexponent3 : Nat.card F + 1 - 1 = Nat.card F := by omega
-  unfold qE
+  have hexponent1 : 2 * z0 F + 1 - 1 = 2 * z0 F := by omega
+  have hexponent3 : z0 F + 1 - 1 = z0 F := by omega
+  unfold ordinaryMinusOneNumerator
   simp only [derivative_add, derivative_pow, derivative_X,
     ordinaryU_derivative, eval_add, eval_mul, eval_pow, eval_X, eval_C,
-    eval_one, xc, hcoeff1, hcoeff2, hcoeff3, one_mul,
+    eval_one, eval_frobeniusTail, hcoeff1, hcoeff2, hcoeff3, one_mul,
     zero_mul, hexponent1, hexponent3, hx2q, hxq, hxq1]
   have hcancel : x ^ 2 + x ^ 2 = 0 := CharTwo.add_self_eq_zero _
   linear_combination hcancel
 
 private lemma frobeniusValue_zero_coefficient (c : F) (e : ℕ) (he : 0 < e) :
-    qI c 0 e = c ^ (2 ^ (e - 1)) := by
-  induction e using Nat.twoStepInduction with
+    frobeniusValue c 0 e = c ^ (2 ^ (e - 1)) := by
+  induction e using qc with
   | zero => omega
-  | one => simp [qI]
+  | one => simp [frobeniusValue]
   | more e ih ih1 =>
-      rw [qI, ih1 (by omega)]
+      rw [frobeniusValue, ih1 (by omega)]
       have hexponent : 0 < 2 ^ (e + 2) - 2 := by
         have hpowpos : 0 < 2 ^ e := pow_pos (by norm_num) e
         rw [show e + 2 = (e + 1) + 1 by omega, pow_succ, pow_succ]
@@ -4441,29 +4456,29 @@ private lemma ordinary_a₆_ne_zero [CharP F 2]
 
 private lemma ordinaryTailValue_zero_ne_zero [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    qI ((qU W).eval 0) 0
-      (qG (F := F)) ≠ 0 := by
-  rw [frobeniusValue_zero_coefficient _ _ (zV (F := F))]
-  simp only [qU, eval_add, eval_pow, eval_X, eval_mul, eval_C,
+    frobeniusValue ((ordinaryH W).eval 0) 0
+      (charTwoExponent (F := F)) ≠ 0 := by
+  rw [frobeniusValue_zero_coefficient _ _ (charTwoExponent_pos (F := F))]
+  simp only [ordinaryH, eval_add, eval_pow, eval_X, eval_mul, eval_C,
     zero_pow (by norm_num : 3 ≠ 0), zero_pow (by norm_num : 2 ≠ 0),
     mul_zero, zero_add]
   exact pow_ne_zero _ (ordinary_a₆_ne_zero W)
 
-private lemma xt [CharP F 2]
+private lemma ordinaryEquation_iff_fiber [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJNeZeroNF] (x y : F) :
-    W.toAffine.Equation x y ↔ y ^ 2 + x * y = (qU W).eval x := by
+    W.toAffine.Equation x y ↔ y ^ 2 + x * y = (ordinaryH W).eval x := by
   rw [WeierstrassCurve.Affine.equation_iff]
   simp only [WeierstrassCurve.a₁_of_isCharTwoJNeZeroNF,
     WeierstrassCurve.a₃_of_isCharTwoJNeZeroNF,
     WeierstrassCurve.a₄_of_isCharTwoJNeZeroNF, one_mul, zero_mul,
-    add_zero, qU, eval_add, eval_pow, eval_X, eval_mul, eval_C]
+    add_zero, ordinaryH, eval_add, eval_pow, eval_X, eval_mul, eval_C]
 
 private def affineSolutionsEquivOrdinaryFibers [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJNeZeroNF] :
     {xy : F × F // W.toAffine.Equation xy.1 xy.2} ≃
-      Σ x : F, qT x ((qU W).eval x) where
-  toFun xy := ⟨xy.1.1, ⟨xy.1.2, (xt W _ _).mp xy.2⟩⟩
-  invFun xy := ⟨(xy.1, xy.2.1), (xt W _ _).mpr xy.2.2⟩
+      Σ x : F, charTwoFiber x ((ordinaryH W).eval x) where
+  toFun xy := ⟨xy.1.1, ⟨xy.1.2, (ordinaryEquation_iff_fiber W _ _).mp xy.2⟩⟩
+  invFun xy := ⟨(xy.1, xy.2.1), (ordinaryEquation_iff_fiber W _ _).mpr xy.2.2⟩
   left_inv xy := by
     apply Subtype.ext
     rfl
@@ -4473,37 +4488,37 @@ private def affineSolutionsEquivOrdinaryFibers [CharP F 2]
 
 private lemma ordinaryPointCount_eq_fiber_sum [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJNeZeroNF] [W.IsElliptic] :
-    Nat.card W.toAffine.Point =
-      (∑ x : F, Nat.card (qT x ((qU W).eval x))) + 1 := by
+    z0 W.toAffine.Point =
+      (∑ x : F, z0 (charTwoFiber x ((ordinaryH W).eval x))) + 1 := by
   rw [W.toAffine.natCard_point_eq_natCard_affineSolutions_add_one]
-  rw [Nat.card_congr (affineSolutionsEquivOrdinaryFibers W), Nat.card_sigma]
+  rw [x0 (affineSolutionsEquivOrdinaryFibers W), qa]
 
-private lemma qx [Finite F] [CharP F 2]
-    (W : WeierstrassCurve F) : qE W ≠ 0 := by
+private lemma ordinaryMinusOneNumerator_ne_zero [Finite F] [CharP F 2]
+    (W : WeierstrassCurve F) : ordinaryMinusOneNumerator W ≠ 0 := by
   intro hzero
-  have hdegree := zp W
+  have hdegree := ordinaryMinusOneNumerator_natDegree W
   rw [hzero] at hdegree
-  have hcard : 0 < Nat.card F := Nat.card_pos
+  have hcard : 0 < z0 F := x8
   simp at hdegree
 
 private lemma rootMultiplicity_ordinaryNumerator_zero [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    Polynomial.rootMultiplicity 0 (qE W) = 1 := by
-  have hN := qx W
-  have hroot : (qE W).IsRoot 0 := by
-    change (qE W).eval 0 = 0
-    rw [zI]
+    z2 0 (ordinaryMinusOneNumerator W) = 1 := by
+  have hN := ordinaryMinusOneNumerator_ne_zero W
+  have hroot : (ordinaryMinusOneNumerator W).IsRoot 0 := by
+    change (ordinaryMinusOneNumerator W).eval 0 = 0
+    rw [eval_ordinaryMinusOneNumerator]
     simp
   have hpositive : 0 <
-      Polynomial.rootMultiplicity 0 (qE W) :=
+      z2 0 (ordinaryMinusOneNumerator W) :=
     (Polynomial.rootMultiplicity_pos hN).mpr hroot
   have hnotTwo : ¬1 <
-      Polynomial.rootMultiplicity 0 (qE W) := by
+      z2 0 (ordinaryMinusOneNumerator W) := by
     intro htwo
     have hderivativeRoot :=
-      (Polynomial.one_lt_rootMultiplicity_iff_isRoot hN).mp htwo |>.2
-    have hderivative := zX W 0
-    rw [show (qE W).derivative.eval 0 = 0 from
+      (x5 hN).mp htwo |>.2
+    have hderivative := eval_derivative_ordinaryMinusOneNumerator W 0
+    rw [show (ordinaryMinusOneNumerator W).derivative.eval 0 = 0 from
       hderivativeRoot] at hderivative
     simp only [zero_add] at hderivative
     exact ordinaryTailValue_zero_ne_zero W hderivative.symm
@@ -4511,191 +4526,191 @@ private lemma rootMultiplicity_ordinaryNumerator_zero [Finite F] [CharP F 2]
 
 private lemma rootMultiplicity_ordinaryNumerator_eq_zero [Finite F]
     [CharP F 2] (W : WeierstrassCurve F) (x : F) (hx : x ≠ 0)
-    (hvalue : qI ((qU W).eval x) x
-      (qG (F := F)) = 0) :
-    Polynomial.rootMultiplicity x (qE W) = 0 := by
-  apply Polynomial.rootMultiplicity_eq_zero
+    (hvalue : frobeniusValue ((ordinaryH W).eval x) x
+      (charTwoExponent (F := F)) = 0) :
+    z2 x (ordinaryMinusOneNumerator W) = 0 := by
+  apply xh
   intro hroot
-  have heval := zI W x
+  have heval := eval_ordinaryMinusOneNumerator W x
   rw [hvalue, mul_zero, add_zero] at heval
   exact (pow_ne_zero 2 hx) (heval.symm.trans hroot)
 
 private lemma ordinaryNumerator_sq_dvd_of_value_eq [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) (x : F)
-    (hvalue : qI ((qU W).eval x) x
-      (qG (F := F)) = x) :
-    (X - C x) ^ 2 ∣ qE W := by
-  have hN := qx W
-  have hroot : (qE W).IsRoot x := by
-    change (qE W).eval x = 0
-    rw [zI, hvalue]
+    (hvalue : frobeniusValue ((ordinaryH W).eval x) x
+      (charTwoExponent (F := F)) = x) :
+    (X - C x) ^ 2 ∣ ordinaryMinusOneNumerator W := by
+  have hN := ordinaryMinusOneNumerator_ne_zero W
+  have hroot : (ordinaryMinusOneNumerator W).IsRoot x := by
+    change (ordinaryMinusOneNumerator W).eval x = 0
+    rw [eval_ordinaryMinusOneNumerator, hvalue]
     simpa only [pow_two] using CharTwo.add_self_eq_zero (x * x)
-  have hderivativeRoot : (qE W).derivative.IsRoot x := by
-    change (qE W).derivative.eval x = 0
-    rw [zX, hvalue]
+  have hderivativeRoot : (ordinaryMinusOneNumerator W).derivative.IsRoot x := by
+    change (ordinaryMinusOneNumerator W).derivative.eval x = 0
+    rw [eval_derivative_ordinaryMinusOneNumerator, hvalue]
     exact CharTwo.add_self_eq_zero x
   have hmult : 1 <
-      Polynomial.rootMultiplicity x (qE W) :=
-    (Polynomial.one_lt_rootMultiplicity_iff_isRoot hN).mpr
+      z2 x (ordinaryMinusOneNumerator W) :=
+    (x5 hN).mpr
       ⟨hroot, hderivativeRoot⟩
-  rw [← Polynomial.le_rootMultiplicity_iff hN]
+  rw [← zb hN]
   omega
 
 private lemma count_roots_charTwoFrobeniusPolynomial [Finite F] (x : F) :
-    Multiset.count x (qA : F[X]).roots = 1 := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  unfold qA
-  rw [@Nat.card_eq_fintype_card F fintypeF,
+    zn x (charTwoFrobeniusPolynomial : F[X]).roots = 1 := by
+  let fintypeF : Fintype F := z5 F
+  unfold charTwoFrobeniusPolynomial
+  rw [@z3 F fintypeF,
     FiniteField.roots_X_pow_card_sub_X]
   simp
 
-private lemma zY [Finite F] (x : F) :
-    Multiset.count x ((qA : F[X]) ^ 2).roots = 2 := by
-  rw [Polynomial.roots_pow, Multiset.count_nsmul,
+private lemma count_roots_charTwoFrobeniusPolynomial_sq [Finite F] (x : F) :
+    zn x ((charTwoFrobeniusPolynomial : F[X]) ^ 2).roots = 2 := by
+  rw [jv, jz,
     count_roots_charTwoFrobeniusPolynomial]
 
-private def qF [Finite F]
+private def ordinaryMinusOneGCD [Finite F]
     (W : WeierstrassCurve F) : F[X] :=
-  gcd (qE W) (qA ^ 2)
+  gcd (ordinaryMinusOneNumerator W) (charTwoFrobeniusPolynomial ^ 2)
 
 private lemma count_roots_ordinaryMinusOneGCD [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
     (x : F) :
-    Multiset.count x (qF W).roots =
-      2 - Nat.card (qT x ((qU W).eval x)) := by
-  have hN := qx W
-  have hL : (qA : F[X]) ≠ 0 :=
-    qW
-  have hLsq : (qA : F[X]) ^ 2 ≠ 0 :=
+    zn x (ordinaryMinusOneGCD W).roots =
+      2 - z0 (charTwoFiber x ((ordinaryH W).eval x)) := by
+  have hN := ordinaryMinusOneNumerator_ne_zero W
+  have hL : (charTwoFrobeniusPolynomial : F[X]) ≠ 0 :=
+    charTwoFrobeniusPolynomial_ne_zero
+  have hLsq : (charTwoFrobeniusPolynomial : F[X]) ^ 2 ≠ 0 :=
     pow_ne_zero 2 hL
-  have hG : qF W ≠ 0 := by
+  have hG : ordinaryMinusOneGCD W ≠ 0 := by
     intro hzero
-    unfold qF at hzero
+    unfold ordinaryMinusOneGCD at hzero
     exact hN ((gcd_eq_zero_iff _ _).mp hzero).1
-  have hGdivN : qF W ∣ qE W := by
-    unfold qF
+  have hGdivN : ordinaryMinusOneGCD W ∣ ordinaryMinusOneNumerator W := by
+    unfold ordinaryMinusOneGCD
     exact gcd_dvd_left _ _
-  have hGdivL : qF W ∣
-      (qA : F[X]) ^ 2 := by
-    unfold qF
+  have hGdivL : ordinaryMinusOneGCD W ∣
+      (charTwoFrobeniusPolynomial : F[X]) ^ 2 := by
+    unfold ordinaryMinusOneGCD
     exact gcd_dvd_right _ _
-  have hlinearL : X - C x ∣ (qA : F[X]) := by
-    apply Polynomial.dvd_iff_isRoot.mpr
-    exact xG x
+  have hlinearL : X - C x ∣ (charTwoFrobeniusPolynomial : F[X]) := by
+    apply zl.mpr
+    exact eval_charTwoFrobeniusPolynomial x
   have hlinearLsq : (X - C x) ^ 2 ∣
-      (qA : F[X]) ^ 2 :=
+      (charTwoFrobeniusPolynomial : F[X]) ^ 2 :=
     pow_dvd_pow_of_dvd hlinearL 2
   by_cases hx : x = 0
   · subst x
-    have hlinearN : X - C 0 ∣ qE W := by
-      apply Polynomial.dvd_iff_isRoot.mpr
-      change (qE W).eval 0 = 0
-      rw [zI]
+    have hlinearN : X - C 0 ∣ ordinaryMinusOneNumerator W := by
+      apply zl.mpr
+      change (ordinaryMinusOneNumerator W).eval 0 = 0
+      rw [eval_ordinaryMinusOneNumerator]
       simp
     have hlinearL' : X - C 0 ∣
-        (qA : F[X]) ^ 2 :=
-      hlinearL.trans ⟨qA, by ring⟩
-    have hcommon : X - C 0 ∣ qF W := by
-      unfold qF
+        (charTwoFrobeniusPolynomial : F[X]) ^ 2 :=
+      hlinearL.trans ⟨charTwoFrobeniusPolynomial, by ring⟩
+    have hcommon : X - C 0 ∣ ordinaryMinusOneGCD W := by
+      unfold ordinaryMinusOneGCD
       exact dvd_gcd hlinearN hlinearL'
     have hlower : 1 ≤
-        Polynomial.rootMultiplicity 0 (qF W) := by
-      rw [Polynomial.le_rootMultiplicity_iff hG]
+        z2 0 (ordinaryMinusOneGCD W) := by
+      rw [zb hG]
       simpa using hcommon
     have hupper :
-        Polynomial.rootMultiplicity 0 (qF W) ≤ 1 := by
+        z2 0 (ordinaryMinusOneGCD W) ≤ 1 := by
       calc
-        Polynomial.rootMultiplicity 0 (qF W) ≤
-            Polynomial.rootMultiplicity 0 (qE W) :=
-          Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hN hGdivN 0
+        z2 0 (ordinaryMinusOneGCD W) ≤
+            z2 0 (ordinaryMinusOneNumerator W) :=
+          z8 hN hGdivN 0
         _ = 1 := rootMultiplicity_ordinaryNumerator_zero W
-    have hroot : Polynomial.rootMultiplicity 0 (qF W) = 1 :=
+    have hroot : z2 0 (ordinaryMinusOneGCD W) = 1 :=
       le_antisymm hupper hlower
-    rw [Polynomial.count_roots, hroot, yL]
-  · rcases xf
-        (c := (qU W).eval x) hx with hvalue | hvalue
+    rw [zh, hroot, charTwoFiber_card_eq_one]
+  · rcases frobeniusValue_eq_zero_or_eq
+        (c := (ordinaryH W).eval x) hx with hvalue | hvalue
     · have hupper :
-          Polynomial.rootMultiplicity x (qF W) ≤ 0 := by
+          z2 x (ordinaryMinusOneGCD W) ≤ 0 := by
         calc
-          Polynomial.rootMultiplicity x (qF W) ≤
-              Polynomial.rootMultiplicity x (qE W) :=
-            Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hN hGdivN x
+          z2 x (ordinaryMinusOneGCD W) ≤
+              z2 x (ordinaryMinusOneNumerator W) :=
+            z8 hN hGdivN x
           _ = 0 := rootMultiplicity_ordinaryNumerator_eq_zero W x hx hvalue
-      have hroot : Polynomial.rootMultiplicity x (qF W) = 0 :=
-        Nat.eq_zero_of_le_zero hupper
-      rw [Polynomial.count_roots, hroot,
-        zZ hx hvalue]
-    · have hcommon : (X - C x) ^ 2 ∣ qF W := by
-        unfold qF
+      have hroot : z2 x (ordinaryMinusOneGCD W) = 0 :=
+        q5 hupper
+      rw [zh, hroot,
+        charTwoFiber_card_eq_two_of_value_eq_zero hx hvalue]
+    · have hcommon : (X - C x) ^ 2 ∣ ordinaryMinusOneGCD W := by
+        unfold ordinaryMinusOneGCD
         exact dvd_gcd (ordinaryNumerator_sq_dvd_of_value_eq W x hvalue)
           hlinearLsq
       have hlower : 2 ≤
-          Polynomial.rootMultiplicity x (qF W) :=
-        (Polynomial.le_rootMultiplicity_iff hG).mpr hcommon
-      have hrootL : Polynomial.rootMultiplicity x
-          ((qA : F[X]) ^ 2) = 2 := by
-        rw [← Polynomial.count_roots]
-        exact zY x
-      have hupper : Polynomial.rootMultiplicity x (qF W) ≤ 2 :=
+          z2 x (ordinaryMinusOneGCD W) :=
+        (zb hG).mpr hcommon
+      have hrootL : z2 x
+          ((charTwoFrobeniusPolynomial : F[X]) ^ 2) = 2 := by
+        rw [← zh]
+        exact count_roots_charTwoFrobeniusPolynomial_sq x
+      have hupper : z2 x (ordinaryMinusOneGCD W) ≤ 2 :=
         calc
-          Polynomial.rootMultiplicity x (qF W) ≤
-              Polynomial.rootMultiplicity x
-                ((qA : F[X]) ^ 2) :=
-            Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hLsq hGdivL x
+          z2 x (ordinaryMinusOneGCD W) ≤
+              z2 x
+                ((charTwoFrobeniusPolynomial : F[X]) ^ 2) :=
+            z8 hLsq hGdivL x
           _ = 2 := hrootL
-      have hroot : Polynomial.rootMultiplicity x (qF W) = 2 :=
+      have hroot : z2 x (ordinaryMinusOneGCD W) = 2 :=
         le_antisymm hupper hlower
-      rw [Polynomial.count_roots, hroot,
-        zg hx hvalue]
+      rw [zh, hroot,
+        charTwoFiber_card_eq_zero_of_value_eq hx hvalue]
 
 private lemma ordinaryMinusOneGCD_natDegree [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    (qF W).natDegree =
-      ∑ x : F, (2 - Nat.card (qT x ((qU W).eval x))) := by
-  have hL : (qA : F[X]) ≠ 0 :=
-    qW
-  have hLsq : (qA : F[X]) ^ 2 ≠ 0 :=
+    (ordinaryMinusOneGCD W).natDegree =
+      ∑ x : F, (2 - z0 (charTwoFiber x ((ordinaryH W).eval x))) := by
+  have hL : (charTwoFrobeniusPolynomial : F[X]) ≠ 0 :=
+    charTwoFrobeniusPolynomial_ne_zero
+  have hLsq : (charTwoFrobeniusPolynomial : F[X]) ^ 2 ≠ 0 :=
     pow_ne_zero 2 hL
-  have hGdivL : qF W ∣
-      (qA : F[X]) ^ 2 := by
-    unfold qF
+  have hGdivL : ordinaryMinusOneGCD W ∣
+      (charTwoFrobeniusPolynomial : F[X]) ^ 2 := by
+    unfold ordinaryMinusOneGCD
     exact gcd_dvd_right _ _
-  have hsplit : (qF W).Splits :=
-    (zP (F := F)).pow 2 |>.of_dvd
+  have hsplit : (ordinaryMinusOneGCD W).Splits :=
+    (charTwoFrobeniusPolynomial_splits (F := F)).pow 2 |>.of_dvd
       hLsq hGdivL
   have hsum :
-      (∑ x : F, Multiset.count x (qF W).roots) =
-        (qF W).roots.card := by
-    simpa using (Multiset.sum_count_eq_card
-      (s := Finset.univ) (m := (qF W).roots) (by simp))
+      (∑ x : F, zn x (ordinaryMinusOneGCD W).roots) =
+        (ordinaryMinusOneGCD W).roots.card := by
+    simpa using (xv
+      (s := js) (m := (ordinaryMinusOneGCD W).roots) (by simp))
   calc
-    (qF W).natDegree =
-        (qF W).roots.card := hsplit.natDegree_eq_card_roots
-    _ = ∑ x : F, Multiset.count x (qF W).roots := hsum.symm
+    (ordinaryMinusOneGCD W).natDegree =
+        (ordinaryMinusOneGCD W).roots.card := hsplit.natDegree_eq_card_roots
+    _ = ∑ x : F, zn x (ordinaryMinusOneGCD W).roots := hsum.symm
     _ = ∑ x : F,
-        (2 - Nat.card (qT x ((qU W).eval x))) := by
-      apply Finset.sum_congr rfl
+        (2 - z0 (charTwoFiber x ((ordinaryH W).eval x))) := by
+      apply zo rfl
       intro x _
       exact count_roots_ordinaryMinusOneGCD W x
 
 private lemma ordinaryMinusOneGCD_natDegree_add_fiber_sum
     [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    (qF W).natDegree +
-        ∑ x : F, Nat.card (qT x ((qU W).eval x)) =
-      2 * Nat.card F := by
-  rw [ordinaryMinusOneGCD_natDegree W, ← Finset.sum_add_distrib]
+    (ordinaryMinusOneGCD W).natDegree +
+        ∑ x : F, z0 (charTwoFiber x ((ordinaryH W).eval x)) =
+      2 * z0 F := by
+  rw [ordinaryMinusOneGCD_natDegree W, ← q6]
   calc
-    (∑ x : F, (2 - Nat.card (qT x ((qU W).eval x)) +
-        Nat.card (qT x ((qU W).eval x)))) =
+    (∑ x : F, (2 - z0 (charTwoFiber x ((ordinaryH W).eval x)) +
+        z0 (charTwoFiber x ((ordinaryH W).eval x)))) =
         ∑ _x : F, 2 := by
-      apply Finset.sum_congr rfl
+      apply zo rfl
       intro x _
-      rw [Nat.sub_add_cancel (yJ x _)]
-    _ = 2 * Nat.card F := by
-      simp [Nat.card_eq_fintype_card, mul_comm]
+      rw [qp (charTwoFiber_card_le_two x _)]
+    _ = 2 * z0 F := by
+      simp [z3, mul_comm]
 
-private lemma zx (p q : F[X]) (hq : q ≠ 0) :
+private lemma charTwo_natDegree_num_div (p q : F[X]) (hq : q ≠ 0) :
     (RatFunc.num
       (algebraMap F[X] (RatFunc F) p /
         algebraMap F[X] (RatFunc F) q)).natDegree =
@@ -4710,97 +4725,97 @@ private lemma zx (p q : F[X]) (hq : q ≠ 0) :
     intro hzero
     rw [hzero, mul_zero] at hmul
     exact hq hmul.symm
-  rw [RatFunc.num_div, Polynomial.natDegree_C_mul]
-  exact inv_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hquotient)
+  rw [RatFunc.num_div, jf]
+  exact inv_ne_zero (j0.mpr hquotient)
 
 private lemma ordinaryMinusOneQuotient_natDegree [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    (qE W / qF W).natDegree =
-      (∑ x : F, Nat.card (qT x ((qU W).eval x))) + 1 := by
-  have hN := qx W
-  have hG : qF W ≠ 0 := by
+    (ordinaryMinusOneNumerator W / ordinaryMinusOneGCD W).natDegree =
+      (∑ x : F, z0 (charTwoFiber x ((ordinaryH W).eval x))) + 1 := by
+  have hN := ordinaryMinusOneNumerator_ne_zero W
+  have hG : ordinaryMinusOneGCD W ≠ 0 := by
     intro hzero
-    unfold qF at hzero
+    unfold ordinaryMinusOneGCD at hzero
     exact hN ((gcd_eq_zero_iff _ _).mp hzero).1
-  have hGdivN : qF W ∣ qE W := by
-    unfold qF
+  have hGdivN : ordinaryMinusOneGCD W ∣ ordinaryMinusOneNumerator W := by
+    unfold ordinaryMinusOneGCD
     exact gcd_dvd_left _ _
-  have hmulN : qF W *
-      (qE W / qF W) =
-        qE W :=
+  have hmulN : ordinaryMinusOneGCD W *
+      (ordinaryMinusOneNumerator W / ordinaryMinusOneGCD W) =
+        ordinaryMinusOneNumerator W :=
     EuclideanDomain.mul_div_cancel' hG hGdivN
-  have hquotN : qE W / qF W ≠ 0 := by
+  have hquotN : ordinaryMinusOneNumerator W / ordinaryMinusOneGCD W ≠ 0 := by
     intro hzero
     rw [hzero, mul_zero] at hmulN
     exact hN hmulN.symm
-  have hdegreeProduct := Polynomial.natDegree_mul hG hquotN
-  rw [hmulN, zp W] at hdegreeProduct
+  have hdegreeProduct := z9 hG hquotN
+  rw [hmulN, ordinaryMinusOneNumerator_natDegree W] at hdegreeProduct
   have hdegreeG := ordinaryMinusOneGCD_natDegree_add_fiber_sum W
   omega
 
 private lemma num_natDegree_ordinaryMinusOneRat [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
     (RatFunc.num
-      (algebraMap F[X] (RatFunc F) (qE W) /
-        algebraMap F[X] (RatFunc F) qA ^ 2)).natDegree =
-      (∑ x : F, Nat.card (qT x ((qU W).eval x))) + 1 := by
+      (algebraMap F[X] (RatFunc F) (ordinaryMinusOneNumerator W) /
+        algebraMap F[X] (RatFunc F) charTwoFrobeniusPolynomial ^ 2)).natDegree =
+      (∑ x : F, z0 (charTwoFiber x ((ordinaryH W).eval x))) + 1 := by
   rw [← map_pow (algebraMap F[X] (RatFunc F))
-    (qA : F[X]) 2]
-  rw [zx _ _
-    (pow_ne_zero 2 qW)]
+    (charTwoFrobeniusPolynomial : F[X]) 2]
+  rw [charTwo_natDegree_num_div _ _
+    (pow_ne_zero 2 charTwoFrobeniusPolynomial_ne_zero)]
   exact ordinaryMinusOneQuotient_natDegree W
 
-private lemma yh [Finite F] :
-    qV (F := F) ≠ RatFunc.X ^ 3 := by
+private lemma ordinaryPZeroX_ne_QX [Finite F] :
+    ordinaryPZeroX (F := F) ≠ RatFunc.X ^ 3 := by
   intro heq
   have hdegree := congrArg RatFunc.intDegree heq
-  simp only [qV] at hdegree
-  rw [qq RatFunc.X_ne_zero,
-    qq RatFunc.X_ne_zero] at hdegree
+  simp only [ordinaryPZeroX] at hdegree
+  rw [intDegree_pow RatFunc.X_ne_zero,
+    intDegree_pow RatFunc.X_ne_zero] at hdegree
   simp only [RatFunc.intDegree_X, mul_one] at hdegree
-  have hcard : 1 < Nat.card F := Finite.one_lt_card
+  have hcard : 1 < z0 F := zm
   omega
 
 private lemma ordinaryPaperY_neg_pZeroY [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    qd
-        ((qD W).toAffine.negY (qV (F := F))
-          (zD W)) =
-      algebraMap F[X] (RatFunc F) (zM W) / RatFunc.X +
-        RatFunc.X ^ Nat.card F := by
-  simp only [WeierstrassCurve.Affine.negY, qD,
-    qV, zD, sub_eq_add_neg, CharTwo.neg_eq]
-  unfold qd
+    ordinaryPaperY
+        ((ordinaryTwist W).toAffine.negY (ordinaryPZeroX (F := F))
+          (ordinaryPZeroY W)) =
+      algebraMap F[X] (RatFunc F) (ordinaryU W) / RatFunc.X +
+        RatFunc.X ^ z0 F := by
+  simp only [WeierstrassCurve.Affine.negY, ordinaryTwist,
+    ordinaryPZeroX, ordinaryPZeroY, sub_eq_add_neg, CharTwo.neg_eq]
+  unfold ordinaryPaperY
   rw [map_mul, map_pow, RatFunc.algebraMap_X]
   field_simp [RatFunc.X_ne_zero]
   ring
 
-private lemma qr [Finite F] [CharP F 2] :
-    algebraMap F[X] (RatFunc F) qA =
-      RatFunc.X ^ Nat.card F + RatFunc.X := by
-  simp only [qA, sub_eq_add_neg, CharTwo.neg_eq,
+private lemma algebraMap_charTwoFrobeniusPolynomial [Finite F] [CharP F 2] :
+    algebraMap F[X] (RatFunc F) charTwoFrobeniusPolynomial =
+      RatFunc.X ^ z0 F + RatFunc.X := by
+  simp only [charTwoFrobeniusPolynomial, sub_eq_add_neg, CharTwo.neg_eq,
     map_add, map_pow, RatFunc.algebraMap_X]
 
 private lemma ordinaryPaperX_negPZero_add_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    qC
-        ((qD W).toAffine.addX (qV (F := F))
+    ordinaryPaperX
+        ((ordinaryTwist W).toAffine.addX (ordinaryPZeroX (F := F))
           (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope (qV (F := F))
+          ((ordinaryTwist W).toAffine.slope (ordinaryPZeroX (F := F))
             (RatFunc.X ^ 3)
-            ((qD W).toAffine.negY (qV (F := F))
-              (zD W)) 0)) =
-      algebraMap F[X] (RatFunc F) (qE W) /
-        algebraMap F[X] (RatFunc F) qA ^ 2 := by
-  rw [ze W yh]
-  rw [yY, ordinaryPaperY_neg_pZeroY W]
-  rw [qr]
-  simp only [qE, map_add, map_pow,
+            ((ordinaryTwist W).toAffine.negY (ordinaryPZeroX (F := F))
+              (ordinaryPZeroY W)) 0)) =
+      algebraMap F[X] (RatFunc F) (ordinaryMinusOneNumerator W) /
+        algebraMap F[X] (RatFunc F) charTwoFrobeniusPolynomial ^ 2 := by
+  rw [ordinaryPaperX_addX_Q_eq W ordinaryPZeroX_ne_QX]
+  rw [ordinaryPaperX_pZeroX, ordinaryPaperY_neg_pZeroY W]
+  rw [algebraMap_charTwoFrobeniusPolynomial]
+  simp only [ordinaryMinusOneNumerator, map_add, map_pow,
     RatFunc.algebraMap_X, sub_eq_add_neg, CharTwo.neg_eq]
-  let q := Nat.card F
+  let q := z0 F
   let t : RatFunc F := RatFunc.X
   let r := t ^ q
-  let u := algebraMap F[X] (RatFunc F) (zM W)
+  let u := algebraMap F[X] (RatFunc F) (ordinaryU W)
   let a := RatFunc.C W.a₂
   let b := RatFunc.C W.a₆
   let s := u / t + r
@@ -4810,12 +4825,12 @@ private lemma ordinaryPaperX_negPZero_add_Q [Finite F] [CharP F 2]
   have ht : t ≠ 0 := RatFunc.X_ne_zero
   have hL : L ≠ 0 := by
     dsimp only [L, r, t, q]
-    rw [← qr (F := F)]
+    rw [← algebraMap_charTwoFrobeniusPolynomial (F := F)]
     exact RatFunc.algebraMap_ne_zero
-      (qW (F := F))
+      (charTwoFrobeniusPolynomial_ne_zero (F := F))
   have hu := congrArg (algebraMap F[X] (RatFunc F)) (ordinaryU_identity W)
   rw [ordinaryH_pow_card W] at hu
-  simp only [qU, map_add, map_mul, map_pow, RatFunc.algebraMap_X,
+  simp only [ordinaryH, map_add, map_mul, map_pow, RatFunc.algebraMap_X,
     RatFunc.algebraMap_C] at hu
   change u ^ 2 + t ^ (q + 1) * u =
     t ^ 2 * (t ^ (3 * q) + a * t ^ (2 * q) + b) +
@@ -4850,40 +4865,40 @@ private lemma ordinaryPaperX_negPZero_add_Q [Finite F] [CharP F 2]
 
 private lemma ordinaryPoint_neg_one_eq_some [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    ∃ y hxy, qR W (-1) =
+    ∃ y hxy, ordinaryPoint W (-1) =
       .some
-        ((qD W).toAffine.addX (qV (F := F))
+        ((ordinaryTwist W).toAffine.addX (ordinaryPZeroX (F := F))
           (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope (qV (F := F))
+          ((ordinaryTwist W).toAffine.slope (ordinaryPZeroX (F := F))
             (RatFunc.X ^ 3)
-            ((qD W).toAffine.negY (qV (F := F))
-              (zD W)) 0)) y hxy := by
-  have hp : (qD W).toAffine.Nonsingular
-      (qV (F := F)) (zD W) :=
+            ((ordinaryTwist W).toAffine.negY (ordinaryPZeroX (F := F))
+              (ordinaryPZeroY W)) 0)) y hxy := by
+  have hp : (ordinaryTwist W).toAffine.Nonsingular
+      (ordinaryPZeroX (F := F)) (ordinaryPZeroY W) :=
     WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-      (yV W)
-  have hneg : (qD W).toAffine.Nonsingular
-      (qV (F := F))
-      ((qD W).toAffine.negY (qV (F := F))
-        (zD W)) :=
-    ((qD W).toAffine.nonsingular_neg _ _).mpr hp
+      (ordinaryPZero_equation W)
+  have hneg : (ordinaryTwist W).toAffine.Nonsingular
+      (ordinaryPZeroX (F := F))
+      ((ordinaryTwist W).toAffine.negY (ordinaryPZeroX (F := F))
+        (ordinaryPZeroY W)) :=
+    ((ordinaryTwist W).toAffine.nonsingular_neg _ _).mpr hp
   have hnegP :
-      -xh W = .some (qV (F := F))
-        ((qD W).toAffine.negY (qV (F := F))
-          (zD W)) hneg := by
-    rw [show xh W =
-      .some (qV (F := F)) (zD W) hp from rfl]
+      -ordinaryPZero W = .some (ordinaryPZeroX (F := F))
+        ((ordinaryTwist W).toAffine.negY (ordinaryPZeroX (F := F))
+          (ordinaryPZeroY W)) hneg := by
+    rw [show ordinaryPZero W =
+      .some (ordinaryPZeroX (F := F)) (ordinaryPZeroY W) hp from rfl]
     rw [WeierstrassCurve.Affine.Point.neg_some]
   have hadd := WeierstrassCurve.Affine.Point.add_of_X_ne
-    (W := (qD W).toAffine) yh
+    (W := (ordinaryTwist W).toAffine) ordinaryPZeroX_ne_QX
     (h₁ := hneg)
     (h₂ := WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-      (zC W))
-  rw [← hnegP, ← show qX W = .some (RatFunc.X ^ 3) 0 _ from rfl]
+      (ordinaryQ_equation W))
+  rw [← hnegP, ← show ordinaryQ W = .some (RatFunc.X ^ 3) 0 _ from rfl]
     at hadd
-  have hpoint : qR W (-1) =
-      -(-xh W + qX W) := by
-    unfold qR
+  have hpoint : ordinaryPoint W (-1) =
+      -(-ordinaryPZero W + ordinaryQ W) := by
+    unfold ordinaryPoint
     simp only [neg_one_zsmul]
     abel
   rw [hpoint, hadd, WeierstrassCurve.Affine.Point.neg_some]
@@ -4891,20 +4906,20 @@ private lemma ordinaryPoint_neg_one_eq_some [Finite F] [CharP F 2]
 
 private lemma ordinaryD_neg_one [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    qi W (-1) = Nat.card W.toAffine.Point := by
-  let _ : Fintype F := Fintype.ofFinite F
+    ordinaryD W (-1) = z0 W.toAffine.Point := by
+  let _ : Fintype F := z5 F
   obtain ⟨y, hxy, hpoint⟩ := ordinaryPoint_neg_one_eq_some W
-  unfold qi
+  unfold ordinaryD
   rw [hpoint]
   change
     (RatFunc.num
-      (qC
-        ((qD W).toAffine.addX (qV (F := F))
+      (ordinaryPaperX
+        ((ordinaryTwist W).toAffine.addX (ordinaryPZeroX (F := F))
           (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope (qV (F := F))
+          ((ordinaryTwist W).toAffine.slope (ordinaryPZeroX (F := F))
             (RatFunc.X ^ 3)
-            ((qD W).toAffine.negY (qV (F := F))
-              (zD W)) 0)))).natDegree = _
+            ((ordinaryTwist W).toAffine.negY (ordinaryPZeroX (F := F))
+              (ordinaryPZeroY W)) 0)))).natDegree = _
   rw [ordinaryPaperX_negPZero_add_Q W]
   rw [num_natDegree_ordinaryMinusOneRat W]
   exact (ordinaryPointCount_eq_fiber_sum W).symm
@@ -4921,46 +4936,46 @@ private lemma ordinary_product_formula {R : Type*} [CommRing R] [CharP R 2]
     (-t * f * g ^ 3 * b + t * f ^ 2 * z + t ^ 2 * f * g * z -
       t ^ 2 * g ^ 4 * b - f ^ 2 * g ^ 2 * b) * htwo
 
-private def qy (W : WeierstrassCurve F) (f g : F[X]) : F[X] :=
+private def ordinaryNeighborFirst (W : WeierstrassCurve F) (f g : F[X]) : F[X] :=
   (X * f) ^ 2 + C W.a₆ * g ^ 2
 
-private def zj (f g : F[X]) : F[X] :=
+private def ordinaryNeighborSecond (f g : F[X]) : F[X] :=
   X * f * g
 
-private def qZ (f g : F[X]) : F[X] :=
+private def neighborDenominator (f g : F[X]) : F[X] :=
   (X * g + f) ^ 2
 
 private lemma ordinaryNeighborFirst_natDegree
     (W : WeierstrassCurve F) {f g : F[X]} (hf : f ≠ 0)
     (hdegree : g.natDegree < f.natDegree) :
-    (qy W f g).natDegree = 2 * f.natDegree + 2 := by
+    (ordinaryNeighborFirst W f g).natDegree = 2 * f.natDegree + 2 := by
   have hXf : (X * f).natDegree = f.natDegree + 1 := by
-    rw [Polynomial.natDegree_mul X_ne_zero hf, Polynomial.natDegree_X]
+    rw [z9 X_ne_zero hf, zg]
     omega
   have hmain : ((X * f) ^ 2).natDegree = 2 * f.natDegree + 2 := by
-    rw [Polynomial.natDegree_pow, hXf]
+    rw [zq, hXf]
     omega
   have hremainder : (C W.a₆ * g ^ 2).natDegree < 2 * f.natDegree + 2 := by
     calc
       (C W.a₆ * g ^ 2).natDegree ≤ (g ^ 2).natDegree :=
-        Polynomial.natDegree_C_mul_le _ _
-      _ = 2 * g.natDegree := Polynomial.natDegree_pow _ _
+        za _ _
+      _ = 2 * g.natDegree := zq _ _
       _ < 2 * f.natDegree + 2 := by omega
-  unfold qy
-  rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
+  unfold ordinaryNeighborFirst
+  rw [x3]
   · exact hmain
   · rwa [hmain]
 
 private lemma ordinaryNeighbor_primitive [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
     {f g : F[X]} (hfg : IsCoprime f g) (hden : X * g + f ≠ 0) :
-    zJ (qy W f g)
-      (zj f g) (qZ f g) := by
+    PrimitiveTriple (ordinaryNeighborFirst W f g)
+      (ordinaryNeighborSecond f g) (neighborDenominator f g) := by
   have hb : W.a₆ ≠ 0 := by
     have h := W.Δ'.ne_zero
     rw [W.coe_Δ', WeierstrassCurve.Δ_of_isCharTwoJNeZeroNF_of_char_two] at h
     exact h
-  apply qm
+  apply primitiveTriple_of_no_common_irreducible
     (pow_ne_zero 2 hden)
   intro p hp hpFirst hpSecond hpDen
   have hprime := hp.prime
@@ -4969,11 +4984,11 @@ private lemma ordinaryNeighbor_primitive [CharP F 2]
     have hpRest : p ∣ C W.a₆ * g ^ 2 := by
       have hdifference := hpFirst.sub hpMain
       convert hdifference using 1
-      unfold qy
+      unfold ordinaryNeighborFirst
       ring
     rcases hprime.dvd_mul.mp hpRest with hpC | hpg
     · have hCunit : IsUnit (C W.a₆) :=
-        Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hb)
+        k1.mpr (isUnit_iff_ne_zero.mpr hb)
       exact (hprime.not_dvd_one
         (hpC.trans (isUnit_iff_dvd_one.mp hCunit))).elim
     · exact hprime.dvd_of_dvd_pow hpg
@@ -5000,11 +5015,11 @@ private lemma ordinaryNeighbor_primitive [CharP F 2]
 
 private lemma ordinaryNeighborFirst_ratio (W : WeierstrassCurve F)
     (r : RatFunc F) :
-    algebraMap F[X] (RatFunc F) (qy W r.num r.denom) /
-        algebraMap F[X] (RatFunc F) (qZ r.num r.denom) =
+    algebraMap F[X] (RatFunc F) (ordinaryNeighborFirst W r.num r.denom) /
+        algebraMap F[X] (RatFunc F) (neighborDenominator r.num r.denom) =
       (RatFunc.X ^ 2 * r ^ 2 + RatFunc.C W.a₆) /
         (RatFunc.X + r) ^ 2 := by
-  simp only [qy, qZ, map_add, map_mul,
+  simp only [ordinaryNeighborFirst, neighborDenominator, map_add, map_mul,
     map_pow, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
   let d := algebraMap F[X] (RatFunc F) r.denom
   have hd : d ≠ 0 := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
@@ -5022,10 +5037,10 @@ private lemma ordinaryNeighborFirst_ratio (W : WeierstrassCurve F)
   exact mul_div_mul_left _ _ (pow_ne_zero 2 hd)
 
 private lemma ordinaryNeighborSecond_ratio (r : RatFunc F) :
-    algebraMap F[X] (RatFunc F) (zj r.num r.denom) /
-        algebraMap F[X] (RatFunc F) (qZ r.num r.denom) =
+    algebraMap F[X] (RatFunc F) (ordinaryNeighborSecond r.num r.denom) /
+        algebraMap F[X] (RatFunc F) (neighborDenominator r.num r.denom) =
       RatFunc.X * r / (RatFunc.X + r) ^ 2 := by
-  simp only [zj, qZ, map_add, map_mul,
+  simp only [ordinaryNeighborSecond, neighborDenominator, map_add, map_mul,
     map_pow, RatFunc.algebraMap_X]
   let d := algebraMap F[X] (RatFunc F) r.denom
   have hd : d ≠ 0 := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
@@ -5062,8 +5077,8 @@ private lemma ordinary_neighbor_plus [CharP F 2]
   rw [div_pow, hs2, hdiffEq]
   field_simp [hdiff, RatFunc.X_ne_zero]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, mul_zero, zero_add, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, mul_zero, zero_add, add_zero]
   ring
 
 private lemma ordinary_neighbor_minus [CharP F 2]
@@ -5097,8 +5112,8 @@ private lemma ordinary_neighbor_minus [CharP F 2]
   rw [div_pow, hsr2, hdiffEq]
   field_simp [hdiff, RatFunc.X_ne_zero]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, mul_zero, zero_add, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, mul_zero, zero_add, add_zero]
   ring
 
 private lemma ordinary_neighbor_pair_product [CharP F 2]
@@ -5168,21 +5183,21 @@ private lemma ordinary_neighbor_pair_sum [CharP F 2]
     simpa only [sub_eq_add_neg, CharTwo.neg_eq, add_comm] using hdiff
   field_simp [hdiff, hdiff', RatFunc.X_ne_zero]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, CharTwo.neg_eq, sub_eq_add_neg, mul_zero, zero_add, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, CharTwo.neg_eq, sub_eq_add_neg, mul_zero, zero_add, add_zero]
   ring
 
 private lemma ordinaryPaperY_negY [CharP F 2]
     (W : WeierstrassCurve F) (x y : RatFunc F) :
-    qd ((qD W).toAffine.negY x y) =
-      qd y + qC x := by
-  simp only [WeierstrassCurve.Affine.negY, qD,
+    ordinaryPaperY ((ordinaryTwist W).toAffine.negY x y) =
+      ordinaryPaperY y + ordinaryPaperX x := by
+  simp only [WeierstrassCurve.Affine.negY, ordinaryTwist,
     sub_eq_add_neg, CharTwo.neg_eq]
-  unfold qd qC
+  unfold ordinaryPaperY ordinaryPaperX
   field_simp [RatFunc.X_ne_zero]
   ring
 
-private lemma xu (r : RatFunc F)
+private lemma neighborPolynomial_ne_zero (r : RatFunc F)
     (hdiff : RatFunc.X + r ≠ 0) : X * r.denom + r.num ≠ 0 := by
   intro hzero
   have hden : algebraMap F[X] (RatFunc F) r.denom ≠ 0 :=
@@ -5201,122 +5216,122 @@ private lemma xu (r : RatFunc F)
 private lemma ordinary_generic_neighbor_degree_identity [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJNeZeroNF] [W.IsElliptic]
     {x y xMinus yMinus xPlus yPlus : RatFunc F}
-    {hxy : (qD W).toAffine.Nonsingular x y}
-    {hMinus : (qD W).toAffine.Nonsingular xMinus yMinus}
-    {hPlus : (qD W).toAffine.Nonsingular xPlus yPlus}
+    {hxy : (ordinaryTwist W).toAffine.Nonsingular x y}
+    {hMinus : (ordinaryTwist W).toAffine.Nonsingular xMinus yMinus}
+    {hPlus : (ordinaryTwist W).toAffine.Nonsingular xPlus yPlus}
     (hxQ : x ≠ RatFunc.X ^ 3)
     (hplus : .some xPlus yPlus hPlus =
-      (.some x y hxy : (qD W).toAffine.Point) + qX W)
+      (.some x y hxy : (ordinaryTwist W).toAffine.Point) + ordinaryQ W)
     (hminus : .some xMinus yMinus hMinus =
-      (.some x y hxy : (qD W).toAffine.Point) - qX W)
-    (hdegree : (qC x).denom.natDegree <
-      (qC x).num.natDegree)
-    (hdegreeMinus : (qC xMinus).denom.natDegree <
-      (qC xMinus).num.natDegree)
-    (hdegreePlus : (qC xPlus).denom.natDegree <
-      (qC xPlus).num.natDegree) :
-    (qC xMinus).num.natDegree +
-        (qC xPlus).num.natDegree =
-      2 * (qC x).num.natDegree + 2 := by
-  have hQ : (qD W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zC W)
+      (.some x y hxy : (ordinaryTwist W).toAffine.Point) - ordinaryQ W)
+    (hdegree : (ordinaryPaperX x).denom.natDegree <
+      (ordinaryPaperX x).num.natDegree)
+    (hdegreeMinus : (ordinaryPaperX xMinus).denom.natDegree <
+      (ordinaryPaperX xMinus).num.natDegree)
+    (hdegreePlus : (ordinaryPaperX xPlus).denom.natDegree <
+      (ordinaryPaperX xPlus).num.natDegree) :
+    (ordinaryPaperX xMinus).num.natDegree +
+        (ordinaryPaperX xPlus).num.natDegree =
+      2 * (ordinaryPaperX x).num.natDegree + 2 := by
+  have hQ : (ordinaryTwist W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (ordinaryQ_equation W)
   have hadd := WeierstrassCurve.Affine.Point.add_of_X_ne
-    (W := (qD W).toAffine) hxQ (h₁ := hxy) (h₂ := hQ)
+    (W := (ordinaryTwist W).toAffine) hxQ (h₁ := hxy) (h₂ := hQ)
   have hplusEq := hplus.trans hadd
   simp only [WeierstrassCurve.Affine.Point.some.injEq] at hplusEq
   have hxPlus : xPlus =
-      (qD W).toAffine.addX x (RatFunc.X ^ 3)
-        ((qD W).toAffine.slope x (RatFunc.X ^ 3) y 0) :=
+      (ordinaryTwist W).toAffine.addX x (RatFunc.X ^ 3)
+        ((ordinaryTwist W).toAffine.slope x (RatFunc.X ^ 3) y 0) :=
     hplusEq.1
-  have hneg : (qD W).toAffine.Nonsingular x
-      ((qD W).toAffine.negY x y) :=
-    ((qD W).toAffine.nonsingular_neg x y).mpr hxy
+  have hneg : (ordinaryTwist W).toAffine.Nonsingular x
+      ((ordinaryTwist W).toAffine.negY x y) :=
+    ((ordinaryTwist W).toAffine.nonsingular_neg x y).mpr hxy
   have haddNeg := WeierstrassCurve.Affine.Point.add_of_X_ne
-    (W := (qD W).toAffine) hxQ (h₁ := hneg) (h₂ := hQ)
+    (W := (ordinaryTwist W).toAffine) hxQ (h₁ := hneg) (h₂ := hQ)
   have hminusEq := hminus
-  rw [show (.some x y hxy : (qD W).toAffine.Point) - qX W =
-    -(-(.some x y hxy : (qD W).toAffine.Point) + qX W) by
+  rw [show (.some x y hxy : (ordinaryTwist W).toAffine.Point) - ordinaryQ W =
+    -(-(.some x y hxy : (ordinaryTwist W).toAffine.Point) + ordinaryQ W) by
       abel] at hminusEq
-  rw [show qX W = .some (RatFunc.X ^ 3) 0 hQ from rfl] at hminusEq
+  rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 hQ from rfl] at hminusEq
   rw [WeierstrassCurve.Affine.Point.neg_some, haddNeg,
     WeierstrassCurve.Affine.Point.neg_some] at hminusEq
   simp only [WeierstrassCurve.Affine.Point.some.injEq] at hminusEq
   have hxMinus : xMinus =
-      (qD W).toAffine.addX x (RatFunc.X ^ 3)
-        ((qD W).toAffine.slope x (RatFunc.X ^ 3)
-          ((qD W).toAffine.negY x y) 0) := hminusEq.1
-  have hrPlus : qC xPlus =
-      (qd y / (qC x - RatFunc.X)) ^ 2 +
-        qd y / (qC x - RatFunc.X) +
-          RatFunc.C W.a₆ / RatFunc.X ^ 2 + qC x := by
+      (ordinaryTwist W).toAffine.addX x (RatFunc.X ^ 3)
+        ((ordinaryTwist W).toAffine.slope x (RatFunc.X ^ 3)
+          ((ordinaryTwist W).toAffine.negY x y) 0) := hminusEq.1
+  have hrPlus : ordinaryPaperX xPlus =
+      (ordinaryPaperY y / (ordinaryPaperX x - RatFunc.X)) ^ 2 +
+        ordinaryPaperY y / (ordinaryPaperX x - RatFunc.X) +
+          RatFunc.C W.a₆ / RatFunc.X ^ 2 + ordinaryPaperX x := by
     rw [hxPlus]
-    exact ze W hxQ
-  have hrMinus : qC xMinus =
-      ((qd y + qC x) /
-          (qC x - RatFunc.X)) ^ 2 +
-        (qd y + qC x) /
-          (qC x - RatFunc.X) +
-            RatFunc.C W.a₆ / RatFunc.X ^ 2 + qC x := by
-    rw [hxMinus, ze W hxQ,
+    exact ordinaryPaperX_addX_Q_eq W hxQ
+  have hrMinus : ordinaryPaperX xMinus =
+      ((ordinaryPaperY y + ordinaryPaperX x) /
+          (ordinaryPaperX x - RatFunc.X)) ^ 2 +
+        (ordinaryPaperY y + ordinaryPaperX x) /
+          (ordinaryPaperX x - RatFunc.X) +
+            RatFunc.C W.a₆ / RatFunc.X ^ 2 + ordinaryPaperX x := by
+    rw [hxMinus, ordinaryPaperX_addX_Q_eq W hxQ,
       ordinaryPaperY_negY W]
-  have heq := zo W hxy
-  have hdiff : RatFunc.X + qC x ≠ 0 := by
+  have heq := ordinary_paper_coordinates_equation W hxy
+  have hdiff : RatFunc.X + ordinaryPaperX x ≠ 0 := by
     intro hzero
     apply hxQ
-    have hr : qC x = RatFunc.X := by
+    have hr : ordinaryPaperX x = RatFunc.X := by
       simpa only [CharTwo.neg_eq] using eq_neg_of_add_eq_zero_right hzero
-    unfold qC at hr
+    unfold ordinaryPaperX at hr
     calc
       x = RatFunc.X * RatFunc.X ^ 2 :=
         (div_eq_iff (pow_ne_zero 2 RatFunc.X_ne_zero)).mp hr
       _ = RatFunc.X ^ 3 := by ring
   have hpairProd := ordinary_neighbor_pair_product W heq hdiff
   have hpairSum := ordinary_neighbor_pair_sum W
-    (s := qd y) hdiff
+    (s := ordinaryPaperY y) hdiff
   rw [← hrPlus, ← hrMinus] at hpairProd hpairSum
   have hprod :
       algebraMap F[X] (RatFunc F)
-          (qy W (qC x).num
-            (qC x).denom) /
+          (ordinaryNeighborFirst W (ordinaryPaperX x).num
+            (ordinaryPaperX x).denom) /
         algebraMap F[X] (RatFunc F)
-          (qZ (qC x).num
-            (qC x).denom) =
-        qC xMinus * qC xPlus := by
+          (neighborDenominator (ordinaryPaperX x).num
+            (ordinaryPaperX x).denom) =
+        ordinaryPaperX xMinus * ordinaryPaperX xPlus := by
     rw [ordinaryNeighborFirst_ratio]
     calc
-      _ = qC xPlus * qC xMinus := hpairProd.symm
-      _ = qC xMinus * qC xPlus := by ring
+      _ = ordinaryPaperX xPlus * ordinaryPaperX xMinus := hpairProd.symm
+      _ = ordinaryPaperX xMinus * ordinaryPaperX xPlus := by ring
   have hsum :
       algebraMap F[X] (RatFunc F)
-          (zj (qC x).num
-            (qC x).denom) /
+          (ordinaryNeighborSecond (ordinaryPaperX x).num
+            (ordinaryPaperX x).denom) /
         algebraMap F[X] (RatFunc F)
-          (qZ (qC x).num
-            (qC x).denom) =
-        qC xMinus + qC xPlus := by
+          (neighborDenominator (ordinaryPaperX x).num
+            (ordinaryPaperX x).denom) =
+        ordinaryPaperX xMinus + ordinaryPaperX xPlus := by
     rw [ordinaryNeighborSecond_ratio]
     calc
-      _ = qC xPlus + qC xMinus := hpairSum.symm
-      _ = qC xMinus + qC xPlus := by ring
-  have hpoly : X * (qC x).denom + (qC x).num ≠ 0 :=
-    xu _ hdiff
+      _ = ordinaryPaperX xPlus + ordinaryPaperX xMinus := hpairSum.symm
+      _ = ordinaryPaperX xMinus + ordinaryPaperX xPlus := by ring
+  have hpoly : X * (ordinaryPaperX x).denom + (ordinaryPaperX x).num ≠ 0 :=
+    neighborPolynomial_ne_zero _ hdiff
   have hprimitive := ordinaryNeighbor_primitive W
-    (RatFunc.isCoprime_num_denom (qC x)) hpoly
-  have hout : qZ (qC x).num
-      (qC x).denom ≠ 0 := pow_ne_zero 2 hpoly
-  have hprojective := zq hprimitive hout
-    (qS hdegreeMinus)
-    (qS hdegreePlus) hprod hsum
+    (RatFunc.isCoprime_num_denom (ordinaryPaperX x)) hpoly
+  have hout : neighborDenominator (ordinaryPaperX x).num
+      (ordinaryPaperX x).denom ≠ 0 := pow_ne_zero 2 hpoly
+  have hprojective := projective_first_natDegree hprimitive hout
+    (ratFunc_ne_zero_of_num_degree_gt hdegreeMinus)
+    (ratFunc_ne_zero_of_num_degree_gt hdegreePlus) hprod hsum
   have hcenter := ordinaryNeighborFirst_natDegree W
-    (RatFunc.num_ne_zero (qS hdegree)) hdegree
+    (RatFunc.num_ne_zero (ratFunc_ne_zero_of_num_degree_gt hdegree)) hdegree
   omega
 
-private lemma xO (p q : F[X])
+private lemma num_natDegree_div_of_isCoprime (p q : F[X])
     (hp : p ≠ 0) (hq : q ≠ 0) (hcop : IsCoprime p q) :
     (RatFunc.num
       (algebraMap F[X] (RatFunc F) p /
         algebraMap F[X] (RatFunc F) q)).natDegree = p.natDegree := by
-  rw [zx p q hq]
+  rw [charTwo_natDegree_num_div p q hq]
   have hgUnit : IsUnit (gcd p q) :=
     hcop.isUnit_of_dvd' (gcd_dvd_left _ _) (gcd_dvd_right _ _)
   have hg : gcd p q ≠ 0 := hgUnit.ne_zero
@@ -5326,258 +5341,258 @@ private lemma xO (p q : F[X])
     intro hzero
     rw [hzero, mul_zero] at hmul
     exact hp hmul.symm
-  have hdegree := Polynomial.natDegree_mul hg hquot
-  rw [hmul, Polynomial.natDegree_eq_zero_of_isUnit hgUnit, zero_add] at hdegree
+  have hdegree := z9 hg hquot
+  rw [hmul, qe hgUnit, zero_add] at hdegree
   exact hdegree.symm
 
-private lemma zt [Finite F] [CharP F 2]
+private lemma ordinaryPoint_sub_one [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] (n : ℤ) :
-    qR W (n - 1) = qR W n - qX W := by
-  have hstep := qs W (n - 1)
+    ordinaryPoint W (n - 1) = ordinaryPoint W n - ordinaryQ W := by
+  have hstep := ordinaryPoint_add_one W (n - 1)
   rw [show n - 1 + 1 = n by ring] at hstep
   rw [hstep]
   abel
 
-private lemma xN [Finite F] [CharP F 2]
+private lemma ordinaryD_eq_one_of_point_eq_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {n : ℤ} (hn : qR W n = qX W) : qi W n = 1 := by
-  have hQ : (qD W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zC W)
-  unfold qi
+    {n : ℤ} (hn : ordinaryPoint W n = ordinaryQ W) : ordinaryD W n = 1 := by
+  have hQ : (ordinaryTwist W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (ordinaryQ_equation W)
+  unfold ordinaryD
   rw [hn]
-  change (RatFunc.num (qC (RatFunc.X ^ 3))).natDegree = 1
-  rw [zi]
+  change (RatFunc.num (ordinaryPaperX (RatFunc.X ^ 3))).natDegree = 1
+  rw [ordinaryPaperX_Q_coordinate]
   change (RatFunc.num (algebraMap F[X] (RatFunc F) X)).natDegree = 1
-  rw [RatFunc.num_algebraMap, Polynomial.natDegree_X]
+  rw [RatFunc.num_algebraMap, zg]
 
-private lemma zs [Finite F] [CharP F 2]
+private lemma ordinaryD_eq_one_of_point_eq_neg_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {n : ℤ} (hn : qR W n = -qX W) : qi W n = 1 := by
-  have hQ : (qD W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zC W)
-  unfold qi
+    {n : ℤ} (hn : ordinaryPoint W n = -ordinaryQ W) : ordinaryD W n = 1 := by
+  have hQ : (ordinaryTwist W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (ordinaryQ_equation W)
+  unfold ordinaryD
   rw [hn]
-  rw [show qX W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
+  rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.neg_some]
-  change (RatFunc.num (qC (RatFunc.X ^ 3))).natDegree = 1
-  rw [zi]
+  change (RatFunc.num (ordinaryPaperX (RatFunc.X ^ 3))).natDegree = 1
+  rw [ordinaryPaperX_Q_coordinate]
   change (RatFunc.num (algebraMap F[X] (RatFunc F) X)).natDegree = 1
-  rw [RatFunc.num_algebraMap, Polynomial.natDegree_X]
+  rw [RatFunc.num_algebraMap, zg]
 
-private lemma yF [CharP F 2]
+private lemma ordinaryQ_y_ne_negY [CharP F 2]
     (W : WeierstrassCurve F) :
     (0 : RatFunc F) ≠
-      (qD W).toAffine.negY (RatFunc.X ^ 3) 0 := by
-  simp only [WeierstrassCurve.Affine.negY, qD, zero_add,
+      (ordinaryTwist W).toAffine.negY (RatFunc.X ^ 3) 0 := by
+  simp only [WeierstrassCurve.Affine.negY, ordinaryTwist, zero_add,
     sub_eq_add_neg, CharTwo.neg_eq]
   simpa only [add_zero] using
     (mul_ne_zero (RatFunc.X_ne_zero (K := F))
       (pow_ne_zero 3 (RatFunc.X_ne_zero (K := F)))).symm
 
-private def qv (W : WeierstrassCurve F) : F[X] :=
+private def ordinaryDoubleNumerator (W : WeierstrassCurve F) : F[X] :=
   X ^ 4 + C W.a₆
 
-private lemma yU [CharP F 2]
+private lemma ordinaryPaperX_doubleQ [CharP F 2]
     (W : WeierstrassCurve F) :
-    qC
-        ((qD W).toAffine.addX (RatFunc.X ^ 3) (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope (RatFunc.X ^ 3)
+    ordinaryPaperX
+        ((ordinaryTwist W).toAffine.addX (RatFunc.X ^ 3) (RatFunc.X ^ 3)
+          ((ordinaryTwist W).toAffine.slope (RatFunc.X ^ 3)
             (RatFunc.X ^ 3) 0 0)) =
-      algebraMap F[X] (RatFunc F) (qv W) /
+      algebraMap F[X] (RatFunc F) (ordinaryDoubleNumerator W) /
         algebraMap F[X] (RatFunc F) (X ^ 2) := by
-  rw [(qD W).toAffine.slope_of_Y_ne rfl
-    (yF W)]
+  rw [(ordinaryTwist W).toAffine.slope_of_Y_ne rfl
+    (ordinaryQ_y_ne_negY W)]
   simp only [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY,
-    qD, qC, map_add, map_pow, RatFunc.algebraMap_X,
-    RatFunc.algebraMap_C, qv, zero_add,
+    ordinaryTwist, ordinaryPaperX, map_add, map_pow, RatFunc.algebraMap_X,
+    RatFunc.algebraMap_C, ordinaryDoubleNumerator, zero_add,
     sub_eq_add_neg, CharTwo.neg_eq]
   field_simp [RatFunc.X_ne_zero]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, mul_zero, zero_add, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, mul_zero, zero_add, add_zero]
   ring
 
-private lemma zu (W : WeierstrassCurve F) :
-    (qv W).natDegree = 4 := by
-  unfold qv
+private lemma ordinaryDoubleNumerator_natDegree (W : WeierstrassCurve F) :
+    (ordinaryDoubleNumerator W).natDegree = 4 := by
+  unfold ordinaryDoubleNumerator
   compute_degree
   norm_num
 
 private lemma ordinaryDoubleNumerator_coprime [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    IsCoprime (qv W) (X ^ 2) := by
+    IsCoprime (ordinaryDoubleNumerator W) (X ^ 2) := by
   have hb : W.a₆ ≠ 0 := by
     have h := W.Δ'.ne_zero
     rw [W.coe_Δ', WeierstrassCurve.Δ_of_isCharTwoJNeZeroNF_of_char_two] at h
     exact h
   refine ⟨C W.a₆⁻¹, C W.a₆⁻¹ * X ^ 2, ?_⟩
-  unfold qv
+  unfold ordinaryDoubleNumerator
   have hinv : C W.a₆⁻¹ * C W.a₆ = 1 := by
     rw [← C_mul, inv_mul_cancel₀ hb, C_1]
   have htwo : (2 : F[X]) = 0 := CharTwo.two_eq_zero
   linear_combination hinv + X ^ 4 * C W.a₆⁻¹ * htwo
 
-private lemma xM [CharP F 2]
+private lemma ordinary_num_natDegree_doubleQ [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
     (RatFunc.num
-      (algebraMap F[X] (RatFunc F) (qv W) /
+      (algebraMap F[X] (RatFunc F) (ordinaryDoubleNumerator W) /
         algebraMap F[X] (RatFunc F) (X ^ 2))).natDegree = 4 := by
-  rw [xO _ _
+  rw [num_natDegree_div_of_isCoprime _ _
     (by
       intro hzero
-      have hdegree := zu W
+      have hdegree := ordinaryDoubleNumerator_natDegree W
       rw [hzero] at hdegree
       norm_num at hdegree)
     (pow_ne_zero 2 X_ne_zero) (ordinaryDoubleNumerator_coprime W)]
-  exact zu W
+  exact ordinaryDoubleNumerator_natDegree W
 
 private lemma ordinaryD_eq_four_of_point_eq_two_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {n : ℤ} (hn : qR W n = qX W + qX W) :
-    qi W n = 4 := by
-  have hQ : (qD W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zC W)
-  unfold qi
+    {n : ℤ} (hn : ordinaryPoint W n = ordinaryQ W + ordinaryQ W) :
+    ordinaryD W n = 4 := by
+  have hQ : (ordinaryTwist W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (ordinaryQ_equation W)
+  unfold ordinaryD
   rw [hn]
-  rw [show qX W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
+  rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne
-    (yF W)]
+    (ordinaryQ_y_ne_negY W)]
   change
     (RatFunc.num
-      (qC
-        ((qD W).toAffine.addX (RatFunc.X ^ 3) (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope (RatFunc.X ^ 3)
+      (ordinaryPaperX
+        ((ordinaryTwist W).toAffine.addX (RatFunc.X ^ 3) (RatFunc.X ^ 3)
+          ((ordinaryTwist W).toAffine.slope (RatFunc.X ^ 3)
             (RatFunc.X ^ 3) 0 0)))).natDegree = 4
-  rw [yU W, xM W]
+  rw [ordinaryPaperX_doubleQ W, ordinary_num_natDegree_doubleQ W]
 
 private lemma ordinaryD_eq_four_of_point_eq_neg_two_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF]
-    {n : ℤ} (hn : qR W n = -(qX W + qX W)) :
-    qi W n = 4 := by
-  have hQ : (qD W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zC W)
-  unfold qi
+    {n : ℤ} (hn : ordinaryPoint W n = -(ordinaryQ W + ordinaryQ W)) :
+    ordinaryD W n = 4 := by
+  have hQ : (ordinaryTwist W).toAffine.Nonsingular (RatFunc.X ^ 3) 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (ordinaryQ_equation W)
+  unfold ordinaryD
   rw [hn]
-  rw [show qX W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
+  rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne
-    (yF W)]
+    (ordinaryQ_y_ne_negY W)]
   rw [WeierstrassCurve.Affine.Point.neg_some]
   change
     (RatFunc.num
-      (qC
-        ((qD W).toAffine.addX (RatFunc.X ^ 3) (RatFunc.X ^ 3)
-          ((qD W).toAffine.slope (RatFunc.X ^ 3)
+      (ordinaryPaperX
+        ((ordinaryTwist W).toAffine.addX (RatFunc.X ^ 3) (RatFunc.X ^ 3)
+          ((ordinaryTwist W).toAffine.slope (RatFunc.X ^ 3)
             (RatFunc.X ^ 3) 0 0)))).natDegree = 4
-  rw [yU W, xM W]
+  rw [ordinaryPaperX_doubleQ W, ordinary_num_natDegree_doubleQ W]
 
 private lemma ordinaryD_recurrence [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    ∀ n, qi W (n - 1) + qi W (n + 1) = 2 * qi W n + 2 := by
+    ∀ n, ordinaryD W (n - 1) + ordinaryD W (n + 1) = 2 * ordinaryD W n + 2 := by
   intro n
-  cases hn : qR W n with
+  cases hn : ordinaryPoint W n with
   | zero =>
-      have hplus := qs W n
-      have hminus := zt W n
+      have hplus := ordinaryPoint_add_one W n
+      have hminus := ordinaryPoint_sub_one W n
       rw [hn] at hplus hminus
-      have hplusQ : qR W (n + 1) = qX W := by
+      have hplusQ : ordinaryPoint W (n + 1) = ordinaryQ W := by
         simpa only [← WeierstrassCurve.Affine.Point.zero_def, zero_add] using hplus
-      have hminusQ : qR W (n - 1) = -qX W := by
+      have hminusQ : ordinaryPoint W (n - 1) = -ordinaryQ W := by
         simpa only [← WeierstrassCurve.Affine.Point.zero_def, zero_sub] using hminus
-      have hdPlus := xN W hplusQ
-      have hdMinus := zs W hminusQ
-      have hd : qi W n = 0 := by simp [qi, hn]
+      have hdPlus := ordinaryD_eq_one_of_point_eq_Q W hplusQ
+      have hdMinus := ordinaryD_eq_one_of_point_eq_neg_Q W hminusQ
+      have hd : ordinaryD W n = 0 := by simp [ordinaryD, hn]
       omega
   | some x y hxy =>
-      cases hminusPoint : qR W (n - 1) with
+      cases hminusPoint : ordinaryPoint W (n - 1) with
       | zero =>
-          have hsub := zt W n
+          have hsub := ordinaryPoint_sub_one W n
           rw [hn, hminusPoint] at hsub
-          have hnQ : qR W n = qX W := by
+          have hnQ : ordinaryPoint W n = ordinaryQ W := by
             have hxyQ :
-                (.some x y hxy : (qD W).toAffine.Point) =
-                  qX W := sub_eq_zero.mp hsub.symm
+                (.some x y hxy : (ordinaryTwist W).toAffine.Point) =
+                  ordinaryQ W := sub_eq_zero.mp hsub.symm
             exact hn.trans hxyQ
-          have hplus := qs W n
+          have hplus := ordinaryPoint_add_one W n
           rw [hnQ] at hplus
-          have hd := xN W hnQ
+          have hd := ordinaryD_eq_one_of_point_eq_Q W hnQ
           have hdPlus := ordinaryD_eq_four_of_point_eq_two_Q W hplus
-          have hdMinus : qi W (n - 1) = 0 := by
-            simp [qi, hminusPoint]
+          have hdMinus : ordinaryD W (n - 1) = 0 := by
+            simp [ordinaryD, hminusPoint]
           omega
       | some xMinus yMinus hMinus =>
-          cases hplusPoint : qR W (n + 1) with
+          cases hplusPoint : ordinaryPoint W (n + 1) with
           | zero =>
-              have hadd := qs W n
+              have hadd := ordinaryPoint_add_one W n
               rw [hn, hplusPoint] at hadd
-              have hnNegQ : qR W n = -qX W := by
+              have hnNegQ : ordinaryPoint W n = -ordinaryQ W := by
                 have htranslated := congrArg
-                  (fun P : (qD W).toAffine.Point ↦ P - qX W)
+                  (fun P : (ordinaryTwist W).toAffine.Point ↦ P - ordinaryQ W)
                   hadd.symm
                 have hxyNegQ :
-                    (.some x y hxy : (qD W).toAffine.Point) =
-                      -qX W := by
+                    (.some x y hxy : (ordinaryTwist W).toAffine.Point) =
+                      -ordinaryQ W := by
                   simpa only [← WeierstrassCurve.Affine.Point.zero_def,
                     zero_sub, add_sub_cancel_right] using htranslated
                 exact hn.trans hxyNegQ
-              have hminus := zt W n
+              have hminus := ordinaryPoint_sub_one W n
               rw [hnNegQ] at hminus
               have hminusNegTwo :
-                  qR W (n - 1) =
-                    -(qX W + qX W) := by
+                  ordinaryPoint W (n - 1) =
+                    -(ordinaryQ W + ordinaryQ W) := by
                 calc
-                  qR W (n - 1) = -qX W - qX W :=
+                  ordinaryPoint W (n - 1) = -ordinaryQ W - ordinaryQ W :=
                     hminus
-                  _ = -(qX W + qX W) := by abel
-              have hd := zs W hnNegQ
+                  _ = -(ordinaryQ W + ordinaryQ W) := by abel
+              have hd := ordinaryD_eq_one_of_point_eq_neg_Q W hnNegQ
               have hdMinus :=
                 ordinaryD_eq_four_of_point_eq_neg_two_Q W hminusNegTwo
-              have hdPlus : qi W (n + 1) = 0 := by
-                simp [qi, hplusPoint]
+              have hdPlus : ordinaryD W (n + 1) = 0 := by
+                simp [ordinaryD, hplusPoint]
               omega
           | some xPlus yPlus hPlus =>
-              have hplus := qs W n
-              have hminus := zt W n
+              have hplus := ordinaryPoint_add_one W n
+              have hminus := ordinaryPoint_sub_one W n
               rw [hn, hplusPoint] at hplus
               rw [hn, hminusPoint] at hminus
               have hPNeQ :
-                  (.some x y hxy : (qD W).toAffine.Point) ≠
-                    qX W := by
+                  (.some x y hxy : (ordinaryTwist W).toAffine.Point) ≠
+                    ordinaryQ W := by
                 intro heq
                 rw [heq] at hminus
                 simp at hminus
               have hPNeNegQ :
-                  (.some x y hxy : (qD W).toAffine.Point) ≠
-                    -qX W := by
+                  (.some x y hxy : (ordinaryTwist W).toAffine.Point) ≠
+                    -ordinaryQ W := by
                 intro heq
                 rw [heq] at hplus
                 simp at hplus
-              have hQ : (qD W).toAffine.Nonsingular
+              have hQ : (ordinaryTwist W).toAffine.Nonsingular
                   (RatFunc.X ^ 3) 0 :=
                 WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-                  (zC W)
+                  (ordinaryQ_equation W)
               have hxQ : x ≠ RatFunc.X ^ 3 := by
                 intro hx
                 rcases (WeierstrassCurve.Affine.Point.X_eq_iff.mp hx) with
                   heq | heq
                 · apply hPNeQ
-                  rw [show qX W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
+                  rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
                   exact heq
                 · apply hPNeNegQ
-                  rw [show qX W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
+                  rw [show ordinaryQ W = .some (RatFunc.X ^ 3) 0 hQ from rfl]
                   exact heq
-              have hdegree := xJ W hn
-              have hdegreeMinus := xJ W hminusPoint
-              have hdegreePlus := xJ W hplusPoint
+              have hdegree := ordinary_num_degree W hn
+              have hdegreeMinus := ordinary_num_degree W hminusPoint
+              have hdegreePlus := ordinary_num_degree W hplusPoint
               have hgeneric := ordinary_generic_neighbor_degree_identity W hxQ
                 hplus hminus hdegree hdegreeMinus hdegreePlus
-              simpa [qi, hn, hminusPoint, hplusPoint] using hgeneric
+              simpa [ordinaryD, hn, hminusPoint, hplusPoint] using hgeneric
 
 private lemma ordinary_degree_computation [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
+      (z0 F) (z0 W.toAffine.Point)) := by
   exact ⟨{
-    d := qi W
+    d := ordinaryD W
     zero := ordinaryD_zero W
     negOne := ordinaryD_neg_one W
     recurrence := ordinaryD_recurrence W
@@ -5587,60 +5602,60 @@ private def superH (W : WeierstrassCurve F) : F[X] :=
   X ^ 3 + C W.a₄ * X + C W.a₆
 
 private def superV [Finite F] (W : WeierstrassCurve F) : F[X] :=
-  qP (superH W) (C W.a₃) (qG (F := F))
+  frobeniusTail (superH W) (C W.a₃) (charTwoExponent (F := F))
 
 private lemma superH_pow_card [Finite F] (W : WeierstrassCurve F) :
-    superH W ^ Nat.card F =
-      X ^ (3 * Nat.card F) + C W.a₄ * X ^ Nat.card F + C W.a₆ := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  rw [@Nat.card_eq_fintype_card F fintypeF]
+    superH W ^ z0 F =
+      X ^ (3 * z0 F) + C W.a₄ * X ^ z0 F + C W.a₆ := by
+  let fintypeF : Fintype F := z5 F
+  rw [@z3 F fintypeF]
   rw [← @FiniteField.expand_card F _ fintypeF]
-  simp only [superH, map_add, map_mul, map_pow, Polynomial.expand_X,
-    Polynomial.expand_C]
+  simp only [superH, map_add, map_mul, map_pow, qf,
+    qg]
   ring
 
 private lemma superV_identity [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
     superV W ^ 2 + C W.a₃ * superV W =
-      superH W ^ Nat.card F + superH W := by
+      superH W ^ z0 F + superH W := by
   have ha : W.a₃ ≠ 0 := by
     have h := W.Δ'.ne_zero
     rw [W.coe_Δ', WeierstrassCurve.Δ_of_isCharTwoJEqZeroNF_of_char_two] at h
     intro ha
     apply h
     simp [ha]
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have haq : W.a₃ ^ Nat.card F = W.a₃ := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  let fintypeF : Fintype F := z5 F
+  have haq : W.a₃ ^ z0 F = W.a₃ := by
+    rw [@z3 F fintypeF]
     exact @FiniteField.pow_card F _ fintypeF W.a₃
-  have haq1 : W.a₃ ^ (Nat.card F - 1) = 1 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have haq1 : W.a₃ ^ (z0 F - 1) = 1 := by
+    rw [@z3 F fintypeF]
     exact @FiniteField.pow_card_sub_one_eq_one F _ fintypeF W.a₃ ha
-  have htail := xa (superH W) (C W.a₃)
-    (qG (F := F))
-  rw [← qw (F := F)] at htail
-  have hCq : C W.a₃ ^ Nat.card F = C W.a₃ := by rw [← map_pow, haq]
-  have hCq1 : C W.a₃ ^ (2 * (Nat.card F - 1)) = 1 := by
-    rw [show 2 * (Nat.card F - 1) = (Nat.card F - 1) * 2 by omega,
+  have htail := frobeniusTail_identity (superH W) (C W.a₃)
+    (charTwoExponent (F := F))
+  rw [← card_eq_two_pow (F := F)] at htail
+  have hCq : C W.a₃ ^ z0 F = C W.a₃ := by rw [← map_pow, haq]
+  have hCq1 : C W.a₃ ^ (2 * (z0 F - 1)) = 1 := by
+    rw [show 2 * (z0 F - 1) = (z0 F - 1) * 2 by omega,
       pow_mul, ← map_pow, haq1, map_one, one_pow]
   rw [hCq, hCq1, one_mul] at htail
   exact htail
 
-private def qH (W : WeierstrassCurve F) : WeierstrassCurve (RatFunc F) :=
+private def superTwist (W : WeierstrassCurve F) : WeierstrassCurve (RatFunc F) :=
   ⟨0, 0, RatFunc.C W.a₃, RatFunc.C W.a₄,
     RatFunc.X ^ 3 + RatFunc.C W.a₄ * RatFunc.X⟩
 
 private lemma superTwist_discriminant [CharP F 2]
-    (W : WeierstrassCurve F) : (qH W).Δ = RatFunc.C W.a₃ ^ 4 := by
-  simp only [qH, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
+    (W : WeierstrassCurve F) : (superTwist W).Δ = RatFunc.C W.a₃ ^ 4 := by
+  simp only [superTwist, WeierstrassCurve.Δ, WeierstrassCurve.b₂,
     WeierstrassCurve.b₄, WeierstrassCurve.b₆, WeierstrassCurve.b₈]
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero, Nat.cast_one,
+  simp only [CharTwo.ofNat_eq_mod, zy, zz, zs,
     zero_mul, one_mul, add_zero, sub_zero, CharTwo.neg_eq]
   ring_nf
   rw [CharTwo.neg_eq]
 
 private instance [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
-    [W.IsCharTwoJEqZeroNF] : (qH W).IsElliptic := by
+    [W.IsCharTwoJEqZeroNF] : (superTwist W).IsElliptic := by
   rw [WeierstrassCurve.isElliptic_iff, superTwist_discriminant,
     isUnit_iff_ne_zero]
   apply pow_ne_zero
@@ -5655,25 +5670,25 @@ private instance [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
   apply RatFunc.C_injective
   simpa using hC
 
-private lemma zW [CharP F 2] (W : WeierstrassCurve F) :
-    (qH W).toAffine.Equation RatFunc.X 0 := by
+private lemma superQ_equation [CharP F 2] (W : WeierstrassCurve F) :
+    (superTwist W).toAffine.Equation RatFunc.X 0 := by
   rw [WeierstrassCurve.Affine.equation_iff]
-  simp [qH]
+  simp [superTwist]
 
 private def superQ [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qH W).toAffine.Point :=
-  WeierstrassCurve.Affine.Point.mk (zW W)
+    (superTwist W).toAffine.Point :=
+  WeierstrassCurve.Affine.Point.mk (superQ_equation W)
 
-private def qj [Finite F] : RatFunc F := RatFunc.X ^ Nat.card F
+private def superPZeroX [Finite F] : RatFunc F := RatFunc.X ^ z0 F
 
-private def zm [Finite F] (W : WeierstrassCurve F) : RatFunc F :=
+private def superPZeroY [Finite F] (W : WeierstrassCurve F) : RatFunc F :=
   algebraMap F[X] (RatFunc F) (superV W)
 
 private lemma super_pZero_polynomial_equation [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
     superV W ^ 2 + C W.a₃ * superV W =
-      (X ^ Nat.card F) ^ 3 + C W.a₄ * X ^ Nat.card F +
+      (X ^ z0 F) ^ 3 + C W.a₄ * X ^ z0 F +
         (X ^ 3 + C W.a₄ * X) := by
   rw [superV_identity W, superH_pow_card W]
   unfold superH
@@ -5681,36 +5696,36 @@ private lemma super_pZero_polynomial_equation [Finite F] [CharP F 2]
   have htwo : (2 : F[X]) = 0 := CharTwo.two_eq_zero
   linear_combination C W.a₆ * htwo
 
-private lemma yn [Finite F] [CharP F 2]
+private lemma superPZero_equation [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qH W).toAffine.Equation (qj (F := F))
-      (zm W) := by
+    (superTwist W).toAffine.Equation (superPZeroX (F := F))
+      (superPZeroY W) := by
   rw [WeierstrassCurve.Affine.equation_iff]
   have h := congrArg (algebraMap F[X] (RatFunc F))
     (super_pZero_polynomial_equation W)
-  simpa only [qH, qj, zm, map_add, map_mul, map_pow,
+  simpa only [superTwist, superPZeroX, superPZeroY, map_add, map_mul, map_pow,
     RatFunc.algebraMap_X, RatFunc.algebraMap_C, zero_mul, add_zero] using h
 
 private def superPZero [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qH W).toAffine.Point :=
-  WeierstrassCurve.Affine.Point.mk (yn W)
+    (superTwist W).toAffine.Point :=
+  WeierstrassCurve.Affine.Point.mk (superPZero_equation W)
 
-private def qf [Finite F] [CharP F 2]
+private def superPoint [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] (n : ℤ) :
-    (qH W).toAffine.Point := superPZero W + n • superQ W
+    (superTwist W).toAffine.Point := superPZero W + n • superQ W
 
 private def superD [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
     (n : ℤ) : ℕ :=
-  match qf W n with
+  match superPoint W n with
   | 0 => 0
   | .some x _ _ => (RatFunc.num x).natDegree
 
-private lemma za [Finite F] [CharP F 2]
+private lemma superPoint_add_one [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] (n : ℤ) :
-    qf W (n + 1) = qf W n + superQ W := by
-  rw [qf, qf, add_one_zsmul]
+    superPoint W (n + 1) = superPoint W n + superQ W := by
+  rw [superPoint, superPoint, add_one_zsmul]
   abel
 
 private lemma superQ_ne_zero [CharP F 2]
@@ -5719,17 +5734,17 @@ private lemma superQ_ne_zero [CharP F 2]
 
 private lemma superD_zero [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    superD W 0 = Nat.card F := by
-  rw [superD, qf]
+    superD W 0 = z0 F := by
+  rw [superD, superPoint]
   simp only [zero_zsmul, add_zero, superPZero, WeierstrassCurve.Affine.Point.mk,
-    qj]
-  change (RatFunc.num ((algebraMap F[X] (RatFunc F) X) ^ Nat.card F)).natDegree =
-    Nat.card F
-  rw [← map_pow, RatFunc.num_algebraMap, Polynomial.natDegree_X_pow]
+    superPZeroX]
+  change (RatFunc.num ((algebraMap F[X] (RatFunc F) X) ^ z0 F)).natDegree =
+    z0 F
+  rw [← map_pow, RatFunc.num_algebraMap, zt]
 
-private lemma xz [Finite F] [CharP F 2]
+private lemma super_num_degree [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
-    {x y : RatFunc F} (hxy : (qH W).toAffine.Nonsingular x y) :
+    {x y : RatFunc F} (hxy : (superTwist W).toAffine.Nonsingular x y) :
     (RatFunc.denom x).natDegree < (RatFunc.num x).natDegree := by
   have ha : W.a₃ ≠ 0 := by
     have h := W.Δ'.ne_zero
@@ -5748,30 +5763,30 @@ private lemma xz [Finite F] [CharP F 2]
           RatFunc.X ^ 3 + RatFunc.C W.a₄ * RatFunc.X := by
     have heq' := hxy.1
     rw [WeierstrassCurve.Affine.equation_iff] at heq'
-    simp only [qH, zero_mul, add_zero] at heq'
+    simp only [superTwist, zero_mul, add_zero] at heq'
     linear_combination heq'
   have hxpos : 0 < x.intDegree := by
     by_contra hxnot
     have hx : x.intDegree ≤ 0 := le_of_not_gt hxnot
     let lower := x ^ 3 + RatFunc.C W.a₄ * x + RatFunc.C W.a₄ * RatFunc.X
-    have hx3 : (x ^ 3).intDegree ≤ 0 := qt hx 3
+    have hx3 : (x ^ 3).intDegree ≤ 0 := intDegree_pow_le_zero hx 3
     have hbx : (RatFunc.C W.a₄ * x).intDegree ≤ 0 := by
-      simpa using qb (x := RatFunc.C W.a₄) (y := x)
+      simpa using intDegree_mul_le_of_le (x := RatFunc.C W.a₄) (y := x)
         (m := 0) (n := 0) (by norm_num) (by simp) hx
     have hbX : (RatFunc.C W.a₄ * RatFunc.X).intDegree ≤ 1 := by
-      simpa using qb
+      simpa using intDegree_mul_le_of_le
         (x := RatFunc.C W.a₄) (y := RatFunc.X)
         (m := 0) (n := 1) (by norm_num) (by simp) (by simp)
     have hlower : lower.intDegree ≤ 1 := by
       dsimp only [lower]
-      have hfirst := qN (m := 1) (by norm_num)
+      have hfirst := intDegree_add_le_of_le (m := 1) (by norm_num)
         (hx3.trans (by norm_num)) (hbx.trans (by norm_num))
-      exact qN (m := 1) (by norm_num) hfirst hbX
+      exact intDegree_add_le_of_le (m := 1) (by norm_num) hfirst hbX
     have hX3 : (RatFunc.X ^ 3 : RatFunc F).intDegree = 3 := by
-      rw [qq RatFunc.X_ne_zero]
+      rw [intDegree_pow RatFunc.X_ne_zero]
       norm_num
     have hrhs : (RatFunc.X ^ 3 + lower).intDegree = 3 := by
-      rw [zO (pow_ne_zero 3 RatFunc.X_ne_zero)]
+      rw [intDegree_add_eq_left_of_lt (pow_ne_zero 3 RatFunc.X_ne_zero)]
       · exact hX3
       · rw [hX3]
         omega
@@ -5786,25 +5801,25 @@ private lemma xz [Finite F] [CharP F 2]
       rw [hrhs0] at hrhs
       norm_num at hrhs
     by_cases hy : y.intDegree ≤ 0
-    · have hy2 : (y ^ 2).intDegree ≤ 0 := qt hy 2
+    · have hy2 : (y ^ 2).intDegree ≤ 0 := intDegree_pow_le_zero hy 2
       have hay : (RatFunc.C W.a₃ * y).intDegree ≤ 0 := by
-        simpa using qb (x := RatFunc.C W.a₃) (y := y)
+        simpa using intDegree_mul_le_of_le (x := RatFunc.C W.a₃) (y := y)
           (m := 0) (n := 0) (by norm_num) (by simp) hy
       have hlhs : (y ^ 2 + RatFunc.C W.a₃ * y).intDegree ≤ 0 :=
-        qN (m := 0) (by norm_num) hy2 hay
+        intDegree_add_le_of_le (m := 0) (by norm_num) hy2 hay
       have hdegrees := congrArg RatFunc.intDegree heq'
       rw [hrhs] at hdegrees
       omega
     · have hypos : 0 < y.intDegree := lt_of_not_ge hy
       have hy2 : (y ^ 2).intDegree = 2 * y.intDegree := by
-        rw [qq hy0]
+        rw [intDegree_pow hy0]
         norm_num
       have hay : (RatFunc.C W.a₃ * y).intDegree = y.intDegree := by
         rw [RatFunc.intDegree_mul hCa hy0]
         simp
       have hlhs :
           (y ^ 2 + RatFunc.C W.a₃ * y).intDegree = 2 * y.intDegree := by
-        rw [zO (pow_ne_zero 2 hy0), hy2]
+        rw [intDegree_add_eq_left_of_lt (pow_ne_zero 2 hy0), hy2]
         rw [hay]
         omega
       have hdegrees := congrArg RatFunc.intDegree heq'
@@ -5816,15 +5831,15 @@ private lemma xz [Finite F] [CharP F 2]
 private lemma superD_eq_zero_iff [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
     (n : ℤ) :
-    superD W n = 0 ↔ qf W n = 0 := by
-  cases hp : qf W n with
+    superD W n = 0 ↔ superPoint W n = 0 := by
+  cases hp : superPoint W n with
   | zero =>
       constructor
       · exact fun _ ↦ WeierstrassCurve.Affine.Point.zero_def.symm
       · intro _
         simp [superD, hp]
   | some x y hxy =>
-      have hdeg := xz W hxy
+      have hdeg := super_num_degree W hxy
       constructor
       · intro hd
         simp only [superD, hp] at hd
@@ -5838,7 +5853,7 @@ private lemma superNoAdjacentZeros [Finite F] [CharP F 2]
   have hp := (superD_eq_zero_iff W n).mp hn
   have hp1 := (superD_eq_zero_iff W (n + 1)).mp hn1
   apply superQ_ne_zero W
-  have hs := za W n
+  have hs := superPoint_add_one W n
   rw [hp, hp1] at hs
   simpa using hs.symm
 
@@ -5851,10 +5866,10 @@ private lemma super_a₃_ne_zero [CharP F 2]
   apply h
   simp [ha]
 
-private def qJ [Finite F]
+private def superMinusOneNumerator [Finite F]
     (W : WeierstrassCurve F) : F[X] :=
-  X ^ (2 * Nat.card F + 1) + X ^ (Nat.card F + 2) +
-    C W.a₄ * (X ^ Nat.card F + X) + C W.a₃ * superV W + C (W.a₃ ^ 2)
+  X ^ (2 * z0 F + 1) + X ^ (z0 F + 2) +
+    C W.a₄ * (X ^ z0 F + X) + C W.a₃ * superV W + C (W.a₃ ^ 2)
 
 private lemma superH_natDegree (W : WeierstrassCurve F) :
     (superH W).natDegree = 3 := by
@@ -5863,14 +5878,14 @@ private lemma superH_natDegree (W : WeierstrassCurve F) :
 
 private lemma frobeniusTail_super_natDegree
     (W : WeierstrassCurve F) (e : ℕ) (he : 0 < e) :
-    (qP (superH W) (C W.a₃) e).natDegree =
+    (frobeniusTail (superH W) (C W.a₃) e).natDegree =
       3 * 2 ^ (e - 1) := by
-  induction e using Nat.twoStepInduction with
+  induction e using qc with
   | zero => omega
-  | one => simp [qP, superH_natDegree]
+  | one => simp [frobeniusTail, superH_natDegree]
   | more e ih ih1 =>
-      rw [qP]
-      have htail : qP (superH W) (C W.a₃) (e + 1) ≠ 0 := by
+      rw [frobeniusTail]
+      have htail : frobeniusTail (superH W) (C W.a₃) (e + 1) ≠ 0 := by
         intro hzero
         have hdegree := ih1 (by omega)
         rw [hzero] at hdegree
@@ -5883,9 +5898,9 @@ private lemma frobeniusTail_super_natDegree
           (C W.a₃ ^ (2 ^ (e + 2) - 2) * superH W).natDegree =
               (C (W.a₃ ^ (2 ^ (e + 2) - 2)) * superH W).natDegree := by
                 rw [map_pow]
-          _ ≤ (superH W).natDegree := Polynomial.natDegree_C_mul_le _ _
+          _ ≤ (superH W).natDegree := za _ _
           _ = 3 := superH_natDegree W
-          _ < (qP (superH W) (C W.a₃) (e + 1) ^ 2).natDegree := by
+          _ < (frobeniusTail (superH W) (C W.a₃) (e + 1) ^ 2).natDegree := by
             rw [natDegree_pow, ih1 (by omega)]
             rw [show e + 1 - 1 = e by omega]
             have hpow : 0 < 2 ^ e := pow_pos (by norm_num) e
@@ -5893,57 +5908,57 @@ private lemma frobeniusTail_super_natDegree
 
 private lemma superV_natDegree [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (superV W).natDegree = 3 * 2 ^ (qG (F := F) - 1) :=
-  frobeniusTail_super_natDegree W _ (zV (F := F))
+    (superV W).natDegree = 3 * 2 ^ (charTwoExponent (F := F) - 1) :=
+  frobeniusTail_super_natDegree W _ (charTwoExponent_pos (F := F))
 
-private lemma xB [Finite F] [CharP F 2]
+private lemma superMinusOneNumerator_natDegree [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) :
-    (qJ W).natDegree = 2 * Nat.card F + 1 := by
-  let e := qG (F := F)
+    (superMinusOneNumerator W).natDegree = 2 * z0 F + 1 := by
+  let e := charTwoExponent (F := F)
   let half := 2 ^ (e - 1)
-  have he : 0 < e := zV (F := F)
-  have hcard : Nat.card F = 2 * half := by
-    rw [qw (F := F)]
+  have he : 0 < e := charTwoExponent_pos (F := F)
+  have hcard : z0 F = 2 * half := by
+    rw [card_eq_two_pow (F := F)]
     change 2 ^ e = 2 * half
-    obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0)
+    obtain ⟨k, hk⟩ := x7 (by omega : e ≠ 0)
     dsimp only [half]
     rw [hk, pow_succ, Nat.succ_sub_one]
     omega
   have hhalf : 1 ≤ half := by
-    exact Nat.one_le_iff_ne_zero.mpr (pow_ne_zero _ (by norm_num))
-  have hV : (superV W).natDegree ≤ 2 * Nat.card F := by
+    exact jp.mpr (pow_ne_zero _ (by norm_num))
+  have hV : (superV W).natDegree ≤ 2 * z0 F := by
     rw [superV_natDegree W]
-    change 3 * half ≤ 2 * Nat.card F
+    change 3 * half ≤ 2 * z0 F
     rw [hcard]
     omega
-  let remainder := X ^ (Nat.card F + 2) +
-    C W.a₄ * (X ^ Nat.card F + X) + C W.a₃ * superV W + C (W.a₃ ^ 2)
-  have hremainder : remainder.natDegree ≤ 2 * Nat.card F := by
-    have hq : 2 ≤ Nat.card F := Finite.one_lt_card
-    have h₁ : (X ^ (Nat.card F + 2) : F[X]).natDegree ≤
-        2 * Nat.card F := by rw [natDegree_X_pow]; omega
-    have h₂ : (C W.a₄ * (X ^ Nat.card F + X)).natDegree ≤
-        2 * Nat.card F := by
+  let remainder := X ^ (z0 F + 2) +
+    C W.a₄ * (X ^ z0 F + X) + C W.a₃ * superV W + C (W.a₃ ^ 2)
+  have hremainder : remainder.natDegree ≤ 2 * z0 F := by
+    have hq : 2 ≤ z0 F := zm
+    have h₁ : (X ^ (z0 F + 2) : F[X]).natDegree ≤
+        2 * z0 F := by rw [natDegree_X_pow]; omega
+    have h₂ : (C W.a₄ * (X ^ z0 F + X)).natDegree ≤
+        2 * z0 F := by
       calc
-        _ ≤ (X ^ Nat.card F + X : F[X]).natDegree :=
-          Polynomial.natDegree_C_mul_le _ _
-        _ ≤ max (Nat.card F) 1 := by
+        _ ≤ (X ^ z0 F + X : F[X]).natDegree :=
+          za _ _
+        _ ≤ max (z0 F) 1 := by
           exact (natDegree_add_le _ _).trans (max_le
             (by rw [natDegree_X_pow]; exact le_max_left _ _)
             (by rw [natDegree_X]; exact le_max_right _ _))
-        _ ≤ 2 * Nat.card F := by omega
-    have h₃ : (C W.a₃ * superV W).natDegree ≤ 2 * Nat.card F :=
-      (Polynomial.natDegree_C_mul_le _ _).trans hV
-    have h₄ : (C (W.a₃ ^ 2) : F[X]).natDegree ≤ 2 * Nat.card F := by
+        _ ≤ 2 * z0 F := by omega
+    have h₃ : (C W.a₃ * superV W).natDegree ≤ 2 * z0 F :=
+      (za _ _).trans hV
+    have h₄ : (C (W.a₃ ^ 2) : F[X]).natDegree ≤ 2 * z0 F := by
       rw [natDegree_C]
       omega
     dsimp only [remainder]
     exact (natDegree_add_le _ _).trans (max_le
       ((natDegree_add_le _ _).trans (max_le
         ((natDegree_add_le _ _).trans (max_le h₁ h₂)) h₃)) h₄)
-  have heq : qJ W =
-      X ^ (2 * Nat.card F + 1) + remainder := by
-    unfold qJ remainder
+  have heq : superMinusOneNumerator W =
+      X ^ (2 * z0 F + 1) + remainder := by
+    unfold superMinusOneNumerator remainder
     ring
   rw [heq, natDegree_add_eq_left_of_natDegree_lt]
   · exact natDegree_X_pow _
@@ -5952,35 +5967,35 @@ private lemma xB [Finite F] [CharP F 2]
 
 private lemma eval_superV [Finite F] (W : WeierstrassCurve F) (x : F) :
     (superV W).eval x =
-      qI ((superH W).eval x) W.a₃
-        (qG (F := F)) := by
-  simp only [superV, xc, eval_C]
+      frobeniusValue ((superH W).eval x) W.a₃
+        (charTwoExponent (F := F)) := by
+  simp only [superV, eval_frobeniusTail, eval_C]
 
-private lemma xp [Finite F] [CharP F 2]
+private lemma eval_superMinusOneNumerator [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) (x : F) :
-    (qJ W).eval x =
-      W.a₃ * qI ((superH W).eval x) W.a₃
-        (qG (F := F)) + W.a₃ ^ 2 := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hxq : x ^ Nat.card F = x := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+    (superMinusOneNumerator W).eval x =
+      W.a₃ * frobeniusValue ((superH W).eval x) W.a₃
+        (charTwoExponent (F := F)) + W.a₃ ^ 2 := by
+  let fintypeF : Fintype F := z5 F
+  have hxq : x ^ z0 F = x := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card x
-  have hx2q1 : x ^ (2 * Nat.card F + 1) = x ^ 3 := by
+  have hx2q1 : x ^ (2 * z0 F + 1) = x ^ 3 := by
     calc
-      x ^ (2 * Nat.card F + 1) = x ^ (2 * Nat.card F) * x := pow_succ _ _
-      _ = (x ^ Nat.card F) ^ 2 * x := by
-        rw [show 2 * Nat.card F = Nat.card F * 2 by omega, pow_mul]
+      x ^ (2 * z0 F + 1) = x ^ (2 * z0 F) * x := pow_succ _ _
+      _ = (x ^ z0 F) ^ 2 * x := by
+        rw [show 2 * z0 F = z0 F * 2 by omega, pow_mul]
       _ = x ^ 3 := by rw [hxq]; ring
-  have hxq2 : x ^ (Nat.card F + 2) = x ^ 3 := by
+  have hxq2 : x ^ (z0 F + 2) = x ^ 3 := by
     rw [pow_add, hxq]
     ring
-  simp only [qJ, eval_add, eval_mul, eval_pow, eval_X,
+  simp only [superMinusOneNumerator, eval_add, eval_mul, eval_pow, eval_X,
     eval_C, eval_superV, hx2q1, hxq2, hxq]
   have hcancel₁ : x ^ 3 + x ^ 3 = 0 := CharTwo.add_self_eq_zero _
   have hcancel₂ : W.a₄ * (x + x) = 0 := by rw [CharTwo.add_self_eq_zero, mul_zero]
   linear_combination hcancel₁ + hcancel₂
 
-private lemma yP [CharP F 2]
+private lemma superEquation_iff_fiber [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJEqZeroNF] (x y : F) :
     W.toAffine.Equation x y ↔
       y ^ 2 + W.a₃ * y = (superH W).eval x := by
@@ -5992,9 +6007,9 @@ private lemma yP [CharP F 2]
 private def affineSolutionsEquivSuperFibers [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJEqZeroNF] :
     {xy : F × F // W.toAffine.Equation xy.1 xy.2} ≃
-      Σ x : F, qT W.a₃ ((superH W).eval x) where
-  toFun xy := ⟨xy.1.1, ⟨xy.1.2, (yP W _ _).mp xy.2⟩⟩
-  invFun xy := ⟨(xy.1, xy.2.1), (yP W _ _).mpr xy.2.2⟩
+      Σ x : F, charTwoFiber W.a₃ ((superH W).eval x) where
+  toFun xy := ⟨xy.1.1, ⟨xy.1.2, (superEquation_iff_fiber W _ _).mp xy.2⟩⟩
+  invFun xy := ⟨(xy.1, xy.2.1), (superEquation_iff_fiber W _ _).mpr xy.2.2⟩
   left_inv xy := by
     apply Subtype.ext
     rfl
@@ -6004,40 +6019,40 @@ private def affineSolutionsEquivSuperFibers [CharP F 2]
 
 private lemma superPointCount_eq_fiber_sum [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJEqZeroNF] [W.IsElliptic] :
-    Nat.card W.toAffine.Point =
-      (∑ x : F, Nat.card (qT W.a₃ ((superH W).eval x))) + 1 := by
+    z0 W.toAffine.Point =
+      (∑ x : F, z0 (charTwoFiber W.a₃ ((superH W).eval x))) + 1 := by
   rw [W.toAffine.natCard_point_eq_natCard_affineSolutions_add_one]
-  rw [Nat.card_congr (affineSolutionsEquivSuperFibers W), Nat.card_sigma]
+  rw [x0 (affineSolutionsEquivSuperFibers W), qa]
 
 private lemma superPZeroX_ne_QX [Finite F] :
-    qj (F := F) ≠ RatFunc.X := by
+    superPZeroX (F := F) ≠ RatFunc.X := by
   intro heq
   have hdegree := congrArg RatFunc.intDegree heq
-  simp only [qj] at hdegree
-  rw [qq RatFunc.X_ne_zero] at hdegree
+  simp only [superPZeroX] at hdegree
+  rw [intDegree_pow RatFunc.X_ne_zero] at hdegree
   simp only [RatFunc.intDegree_X, mul_one] at hdegree
-  have hcard : 1 < Nat.card F := Finite.one_lt_card
+  have hcard : 1 < z0 F := zm
   omega
 
 private lemma superX_negPZero_add_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qH W).toAffine.addX (qj (F := F)) RatFunc.X
-        ((qH W).toAffine.slope (qj (F := F)) RatFunc.X
-          ((qH W).toAffine.negY (qj (F := F))
-            (zm W)) 0) =
-      algebraMap F[X] (RatFunc F) (qJ W) /
-        algebraMap F[X] (RatFunc F) qA ^ 2 := by
+    (superTwist W).toAffine.addX (superPZeroX (F := F)) RatFunc.X
+        ((superTwist W).toAffine.slope (superPZeroX (F := F)) RatFunc.X
+          ((superTwist W).toAffine.negY (superPZeroX (F := F))
+            (superPZeroY W)) 0) =
+      algebraMap F[X] (RatFunc F) (superMinusOneNumerator W) /
+        algebraMap F[X] (RatFunc F) charTwoFrobeniusPolynomial ^ 2 := by
   rw [WeierstrassCurve.Affine.slope_of_X_ne superPZeroX_ne_QX]
   simp only [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY,
-    qH, qj, zm, zero_mul, add_zero,
+    superTwist, superPZeroX, superPZeroY, zero_mul, add_zero,
     sub_eq_add_neg, CharTwo.neg_eq]
-  rw [qr]
-  simp only [qJ, map_add, map_mul, map_pow,
+  rw [algebraMap_charTwoFrobeniusPolynomial]
+  simp only [superMinusOneNumerator, map_add, map_mul, map_pow,
     RatFunc.algebraMap_X, RatFunc.algebraMap_C]
-  have hL : (RatFunc.X ^ Nat.card F + RatFunc.X : RatFunc F) ≠ 0 := by
-    rw [← qr (F := F)]
+  have hL : (RatFunc.X ^ z0 F + RatFunc.X : RatFunc F) ≠ 0 := by
+    rw [← algebraMap_charTwoFrobeniusPolynomial (F := F)]
     exact RatFunc.algebraMap_ne_zero
-      (qW (F := F))
+      (charTwoFrobeniusPolynomial_ne_zero (F := F))
   have hv := congrArg (algebraMap F[X] (RatFunc F)) (superV_identity W)
   rw [superH_pow_card W] at hv
   simp only [superH, map_add, map_mul, map_pow, RatFunc.algebraMap_X,
@@ -6046,47 +6061,47 @@ private lemma superX_negPZero_add_Q [Finite F] [CharP F 2]
   have htwo : (2 : RatFunc F) = 0 := CharTwo.two_eq_zero
   linear_combination hv +
     ((algebraMap F[X] (RatFunc F)) (superV W) * RatFunc.C W.a₃ +
-      RatFunc.X ^ (Nat.card F * 3) + RatFunc.C W.a₄ *
-        RatFunc.X ^ Nat.card F + RatFunc.C W.a₆ + RatFunc.X ^ 3 +
+      RatFunc.X ^ (z0 F * 3) + RatFunc.C W.a₄ *
+        RatFunc.X ^ z0 F + RatFunc.C W.a₆ + RatFunc.X ^ 3 +
       RatFunc.C W.a₄ * RatFunc.X + RatFunc.C W.a₆) * htwo +
     (-((algebraMap F[X] (RatFunc F)) (superV W) * RatFunc.C W.a₃) +
-      RatFunc.X * RatFunc.X ^ (Nat.card F * 2) -
+      RatFunc.X * RatFunc.X ^ (z0 F * 2) -
       RatFunc.X * RatFunc.C W.a₄ +
-      RatFunc.X ^ 2 * RatFunc.X ^ Nat.card F -
-      RatFunc.X ^ Nat.card F * RatFunc.C W.a₄ - RatFunc.C W.a₆) * htwo
+      RatFunc.X ^ 2 * RatFunc.X ^ z0 F -
+      RatFunc.X ^ z0 F * RatFunc.C W.a₄ - RatFunc.C W.a₆) * htwo
 
 private lemma superPoint_neg_one_eq_some [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    ∃ y hxy, qf W (-1) =
+    ∃ y hxy, superPoint W (-1) =
       .some
-        ((qH W).toAffine.addX (qj (F := F)) RatFunc.X
-          ((qH W).toAffine.slope (qj (F := F)) RatFunc.X
-            ((qH W).toAffine.negY (qj (F := F))
-              (zm W)) 0)) y hxy := by
-  have hp : (qH W).toAffine.Nonsingular
-      (qj (F := F)) (zm W) :=
+        ((superTwist W).toAffine.addX (superPZeroX (F := F)) RatFunc.X
+          ((superTwist W).toAffine.slope (superPZeroX (F := F)) RatFunc.X
+            ((superTwist W).toAffine.negY (superPZeroX (F := F))
+              (superPZeroY W)) 0)) y hxy := by
+  have hp : (superTwist W).toAffine.Nonsingular
+      (superPZeroX (F := F)) (superPZeroY W) :=
     WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-      (yn W)
-  have hneg : (qH W).toAffine.Nonsingular
-      (qj (F := F))
-      ((qH W).toAffine.negY (qj (F := F))
-        (zm W)) :=
-    ((qH W).toAffine.nonsingular_neg _ _).mpr hp
+      (superPZero_equation W)
+  have hneg : (superTwist W).toAffine.Nonsingular
+      (superPZeroX (F := F))
+      ((superTwist W).toAffine.negY (superPZeroX (F := F))
+        (superPZeroY W)) :=
+    ((superTwist W).toAffine.nonsingular_neg _ _).mpr hp
   have hnegP :
-      -superPZero W = .some (qj (F := F))
-        ((qH W).toAffine.negY (qj (F := F))
-          (zm W)) hneg := by
+      -superPZero W = .some (superPZeroX (F := F))
+        ((superTwist W).toAffine.negY (superPZeroX (F := F))
+          (superPZeroY W)) hneg := by
     rw [show superPZero W =
-      .some (qj (F := F)) (zm W) hp from rfl]
+      .some (superPZeroX (F := F)) (superPZeroY W) hp from rfl]
     rw [WeierstrassCurve.Affine.Point.neg_some]
   have hadd := WeierstrassCurve.Affine.Point.add_of_X_ne
-    (W := (qH W).toAffine) superPZeroX_ne_QX
+    (W := (superTwist W).toAffine) superPZeroX_ne_QX
     (h₁ := hneg)
     (h₂ := WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-      (zW W))
+      (superQ_equation W))
   rw [← hnegP, ← show superQ W = .some RatFunc.X 0 _ from rfl] at hadd
-  have hpoint : qf W (-1) = -(-superPZero W + superQ W) := by
-    unfold qf
+  have hpoint : superPoint W (-1) = -(-superPZero W + superQ W) := by
+    unfold superPoint
     simp only [neg_one_zsmul]
     abel
   rw [hpoint, hadd, WeierstrassCurve.Affine.Point.neg_some]
@@ -6099,17 +6114,17 @@ private lemma superH_derivative [CharP F 2] (W : WeierstrassCurve F) :
     derivative_C]
   have htwo : ((2 : ℕ) : F) = 0 := CharP.cast_eq_zero F 2
   have hthree : ((3 : ℕ) : F) = 1 := by
-    rw [show (3 : ℕ) = 2 + 1 by norm_num, Nat.cast_add, htwo,
-      Nat.cast_one, zero_add]
+    rw [show (3 : ℕ) = 2 + 1 by norm_num, jo, htwo,
+      zs, zero_add]
   rw [hthree, map_one]
   norm_num
 
 private lemma derivative_frobeniusTail_super [CharP F 2]
     (W : WeierstrassCurve F) (e : ℕ) (he : 0 < e) :
-    (qP (superH W) (C W.a₃) e).derivative =
+    (frobeniusTail (superH W) (C W.a₃) e).derivative =
       C (W.a₃ ^ (2 ^ e - 2)) * (X ^ 2 + C W.a₄) := by
-  obtain ⟨e, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : e ≠ 0)
-  rw [qP, derivative_add, derivative_pow, derivative_mul,
+  obtain ⟨e, rfl⟩ := x7 (by omega : e ≠ 0)
+  rw [frobeniusTail, derivative_add, derivative_pow, derivative_mul,
     derivative_pow, derivative_C, superH_derivative]
   have htwo : ((2 : ℕ) : F) = 0 := CharP.cast_eq_zero F 2
   rw [htwo, map_zero]
@@ -6118,40 +6133,40 @@ private lemma derivative_frobeniusTail_super [CharP F 2]
 private lemma eval_derivative_superMinusOneNumerator [Finite F]
     [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
     [W.IsCharTwoJEqZeroNF] (x : F) :
-    (qJ W).derivative.eval x = 0 := by
-  let fintypeF : Fintype F := Fintype.ofFinite F
-  have hqcast : ((Nat.card F : ℕ) : F) = 0 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
-    exact Nat.cast_card_eq_zero F
-  have hcoeff1 : (((2 * Nat.card F + 1 : ℕ) : F)) = 1 := by
+    (superMinusOneNumerator W).derivative.eval x = 0 := by
+  let fintypeF : Fintype F := z5 F
+  have hqcast : ((z0 F : ℕ) : F) = 0 := by
+    rw [@z3 F fintypeF]
+    exact jr F
+  have hcoeff1 : (((2 * z0 F + 1 : ℕ) : F)) = 1 := by
     push_cast
     rw [hqcast]
     ring
-  have hcoeff2 : (((Nat.card F + 2 : ℕ) : F)) = 0 := by
+  have hcoeff2 : (((z0 F + 2 : ℕ) : F)) = 0 := by
     push_cast
     rw [hqcast, zero_add]
     exact CharTwo.two_eq_zero
-  have hxq : x ^ Nat.card F = x := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have hxq : x ^ z0 F = x := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card x
-  have hx2q : x ^ (2 * Nat.card F) = x ^ 2 := by
-    rw [show 2 * Nat.card F = Nat.card F * 2 by omega, pow_mul, hxq]
+  have hx2q : x ^ (2 * z0 F) = x ^ 2 := by
+    rw [show 2 * z0 F = z0 F * 2 by omega, pow_mul, hxq]
   have ha : W.a₃ ≠ 0 := super_a₃_ne_zero W
-  have haq1 : W.a₃ ^ (Nat.card F - 1) = 1 := by
-    rw [@Nat.card_eq_fintype_card F fintypeF]
+  have haq1 : W.a₃ ^ (z0 F - 1) = 1 := by
+    rw [@z3 F fintypeF]
     exact FiniteField.pow_card_sub_one_eq_one W.a₃ ha
-  have hcard : 2 ≤ Nat.card F := Finite.one_lt_card
-  have hamul : W.a₃ * W.a₃ ^ (Nat.card F - 2) = 1 := by
+  have hcard : 2 ≤ z0 F := zm
+  have hamul : W.a₃ * W.a₃ ^ (z0 F - 2) = 1 := by
     calc
-      W.a₃ * W.a₃ ^ (Nat.card F - 2) =
-          W.a₃ ^ (Nat.card F - 2 + 1) := (pow_succ' _ _).symm
-      _ = W.a₃ ^ (Nat.card F - 1) := by congr 1; omega
+      W.a₃ * W.a₃ ^ (z0 F - 2) =
+          W.a₃ ^ (z0 F - 2 + 1) := (pow_succ' _ _).symm
+      _ = W.a₃ ^ (z0 F - 1) := by congr 1; omega
       _ = 1 := haq1
-  have hexponent1 : 2 * Nat.card F + 1 - 1 = 2 * Nat.card F := by omega
-  unfold qJ superV
+  have hexponent1 : 2 * z0 F + 1 - 1 = 2 * z0 F := by omega
+  unfold superMinusOneNumerator superV
   simp only [derivative_add, derivative_mul, derivative_C, zero_mul, zero_add]
-  rw [derivative_frobeniusTail_super W _ (zV (F := F))]
-  rw [← qw (F := F)]
+  rw [derivative_frobeniusTail_super W _ (charTwoExponent_pos (F := F))]
+  rw [← card_eq_two_pow (F := F)]
   simp only [derivative_pow, derivative_X, eval_add, eval_mul, eval_pow,
     eval_X, eval_C, eval_one, hcoeff1, hcoeff2, one_mul, zero_mul,
     hexponent1, hx2q, hqcast, add_zero]
@@ -6159,210 +6174,210 @@ private lemma eval_derivative_superMinusOneNumerator [Finite F]
   simp only [mul_one, zero_add]
   exact CharTwo.add_self_eq_zero (x ^ 2 + W.a₄)
 
-private lemma zc [Finite F] [CharP F 2]
-    (W : WeierstrassCurve F) : qJ W ≠ 0 := by
+private lemma superMinusOneNumerator_ne_zero [Finite F] [CharP F 2]
+    (W : WeierstrassCurve F) : superMinusOneNumerator W ≠ 0 := by
   intro hzero
-  have hdegree := xB W
+  have hdegree := superMinusOneNumerator_natDegree W
   rw [hzero] at hdegree
-  have hcard : 0 < Nat.card F := Nat.card_pos
+  have hcard : 0 < z0 F := x8
   simp at hdegree
 
 private lemma rootMultiplicity_superNumerator_eq_zero [Finite F]
     [CharP F 2] (W : WeierstrassCurve F) [W.IsElliptic]
     [W.IsCharTwoJEqZeroNF] (x : F)
-    (hvalue : qI ((superH W).eval x) W.a₃
-      (qG (F := F)) = 0) :
-    Polynomial.rootMultiplicity x (qJ W) = 0 := by
-  apply Polynomial.rootMultiplicity_eq_zero
+    (hvalue : frobeniusValue ((superH W).eval x) W.a₃
+      (charTwoExponent (F := F)) = 0) :
+    z2 x (superMinusOneNumerator W) = 0 := by
+  apply xh
   intro hroot
-  have heval := xp W x
+  have heval := eval_superMinusOneNumerator W x
   rw [hvalue, mul_zero, zero_add] at heval
   exact (pow_ne_zero 2 (super_a₃_ne_zero W)) (heval.symm.trans hroot)
 
 private lemma superNumerator_sq_dvd_of_value_eq [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
     (x : F)
-    (hvalue : qI ((superH W).eval x) W.a₃
-      (qG (F := F)) = W.a₃) :
-    (X - C x) ^ 2 ∣ qJ W := by
-  have hN := zc W
-  have hroot : (qJ W).IsRoot x := by
-    change (qJ W).eval x = 0
-    rw [xp, hvalue]
+    (hvalue : frobeniusValue ((superH W).eval x) W.a₃
+      (charTwoExponent (F := F)) = W.a₃) :
+    (X - C x) ^ 2 ∣ superMinusOneNumerator W := by
+  have hN := superMinusOneNumerator_ne_zero W
+  have hroot : (superMinusOneNumerator W).IsRoot x := by
+    change (superMinusOneNumerator W).eval x = 0
+    rw [eval_superMinusOneNumerator, hvalue]
     simpa only [pow_two] using
       CharTwo.add_self_eq_zero (W.a₃ * W.a₃)
-  have hderivativeRoot : (qJ W).derivative.IsRoot x := by
+  have hderivativeRoot : (superMinusOneNumerator W).derivative.IsRoot x := by
     exact eval_derivative_superMinusOneNumerator W x
   have hmult : 1 <
-      Polynomial.rootMultiplicity x (qJ W) :=
-    (Polynomial.one_lt_rootMultiplicity_iff_isRoot hN).mpr
+      z2 x (superMinusOneNumerator W) :=
+    (x5 hN).mpr
       ⟨hroot, hderivativeRoot⟩
-  rw [← Polynomial.le_rootMultiplicity_iff hN]
+  rw [← zb hN]
   omega
 
-private def qM [Finite F]
+private def superMinusOneGCD [Finite F]
     (W : WeierstrassCurve F) : F[X] :=
-  gcd (qJ W) (qA ^ 2)
+  gcd (superMinusOneNumerator W) (charTwoFrobeniusPolynomial ^ 2)
 
 private lemma count_roots_superMinusOneGCD [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
     (x : F) :
-    Multiset.count x (qM W).roots =
-      2 - Nat.card (qT W.a₃ ((superH W).eval x)) := by
-  have hN := zc W
-  have hL : (qA : F[X]) ≠ 0 :=
-    qW
-  have hLsq : (qA : F[X]) ^ 2 ≠ 0 :=
+    zn x (superMinusOneGCD W).roots =
+      2 - z0 (charTwoFiber W.a₃ ((superH W).eval x)) := by
+  have hN := superMinusOneNumerator_ne_zero W
+  have hL : (charTwoFrobeniusPolynomial : F[X]) ≠ 0 :=
+    charTwoFrobeniusPolynomial_ne_zero
+  have hLsq : (charTwoFrobeniusPolynomial : F[X]) ^ 2 ≠ 0 :=
     pow_ne_zero 2 hL
-  have hG : qM W ≠ 0 := by
+  have hG : superMinusOneGCD W ≠ 0 := by
     intro hzero
-    unfold qM at hzero
+    unfold superMinusOneGCD at hzero
     exact hN ((gcd_eq_zero_iff _ _).mp hzero).1
-  have hGdivN : qM W ∣ qJ W := by
-    unfold qM
+  have hGdivN : superMinusOneGCD W ∣ superMinusOneNumerator W := by
+    unfold superMinusOneGCD
     exact gcd_dvd_left _ _
-  have hGdivL : qM W ∣
-      (qA : F[X]) ^ 2 := by
-    unfold qM
+  have hGdivL : superMinusOneGCD W ∣
+      (charTwoFrobeniusPolynomial : F[X]) ^ 2 := by
+    unfold superMinusOneGCD
     exact gcd_dvd_right _ _
-  have hlinearL : X - C x ∣ (qA : F[X]) := by
-    apply Polynomial.dvd_iff_isRoot.mpr
-    exact xG x
+  have hlinearL : X - C x ∣ (charTwoFrobeniusPolynomial : F[X]) := by
+    apply zl.mpr
+    exact eval_charTwoFrobeniusPolynomial x
   have hlinearLsq : (X - C x) ^ 2 ∣
-      (qA : F[X]) ^ 2 :=
+      (charTwoFrobeniusPolynomial : F[X]) ^ 2 :=
     pow_dvd_pow_of_dvd hlinearL 2
   have ha : W.a₃ ≠ 0 := super_a₃_ne_zero W
-  rcases xf
+  rcases frobeniusValue_eq_zero_or_eq
       (c := (superH W).eval x) ha with hvalue | hvalue
-  · have hupper : Polynomial.rootMultiplicity x (qM W) ≤ 0 := by
+  · have hupper : z2 x (superMinusOneGCD W) ≤ 0 := by
       calc
-        Polynomial.rootMultiplicity x (qM W) ≤
-            Polynomial.rootMultiplicity x (qJ W) :=
-          Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hN hGdivN x
+        z2 x (superMinusOneGCD W) ≤
+            z2 x (superMinusOneNumerator W) :=
+          z8 hN hGdivN x
         _ = 0 := rootMultiplicity_superNumerator_eq_zero W x hvalue
-    have hroot : Polynomial.rootMultiplicity x (qM W) = 0 :=
-      Nat.eq_zero_of_le_zero hupper
-    rw [Polynomial.count_roots, hroot,
-      zZ ha hvalue]
-  · have hcommon : (X - C x) ^ 2 ∣ qM W := by
-      unfold qM
+    have hroot : z2 x (superMinusOneGCD W) = 0 :=
+      q5 hupper
+    rw [zh, hroot,
+      charTwoFiber_card_eq_two_of_value_eq_zero ha hvalue]
+  · have hcommon : (X - C x) ^ 2 ∣ superMinusOneGCD W := by
+      unfold superMinusOneGCD
       exact dvd_gcd (superNumerator_sq_dvd_of_value_eq W x hvalue)
         hlinearLsq
-    have hlower : 2 ≤ Polynomial.rootMultiplicity x (qM W) :=
-      (Polynomial.le_rootMultiplicity_iff hG).mpr hcommon
-    have hrootL : Polynomial.rootMultiplicity x
-        ((qA : F[X]) ^ 2) = 2 := by
-      rw [← Polynomial.count_roots]
-      exact zY x
-    have hupper : Polynomial.rootMultiplicity x (qM W) ≤ 2 := by
+    have hlower : 2 ≤ z2 x (superMinusOneGCD W) :=
+      (zb hG).mpr hcommon
+    have hrootL : z2 x
+        ((charTwoFrobeniusPolynomial : F[X]) ^ 2) = 2 := by
+      rw [← zh]
+      exact count_roots_charTwoFrobeniusPolynomial_sq x
+    have hupper : z2 x (superMinusOneGCD W) ≤ 2 := by
       calc
-        Polynomial.rootMultiplicity x (qM W) ≤
-            Polynomial.rootMultiplicity x
-              ((qA : F[X]) ^ 2) :=
-          Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd hLsq hGdivL x
+        z2 x (superMinusOneGCD W) ≤
+            z2 x
+              ((charTwoFrobeniusPolynomial : F[X]) ^ 2) :=
+          z8 hLsq hGdivL x
         _ = 2 := hrootL
-    have hroot : Polynomial.rootMultiplicity x (qM W) = 2 :=
+    have hroot : z2 x (superMinusOneGCD W) = 2 :=
       le_antisymm hupper hlower
-    rw [Polynomial.count_roots, hroot,
-      zg ha hvalue]
+    rw [zh, hroot,
+      charTwoFiber_card_eq_zero_of_value_eq ha hvalue]
 
 private lemma superMinusOneGCD_natDegree [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qM W).natDegree =
-      ∑ x : F, (2 - Nat.card (qT W.a₃ ((superH W).eval x))) := by
-  have hL : (qA : F[X]) ≠ 0 :=
-    qW
-  have hLsq : (qA : F[X]) ^ 2 ≠ 0 :=
+    (superMinusOneGCD W).natDegree =
+      ∑ x : F, (2 - z0 (charTwoFiber W.a₃ ((superH W).eval x))) := by
+  have hL : (charTwoFrobeniusPolynomial : F[X]) ≠ 0 :=
+    charTwoFrobeniusPolynomial_ne_zero
+  have hLsq : (charTwoFrobeniusPolynomial : F[X]) ^ 2 ≠ 0 :=
     pow_ne_zero 2 hL
-  have hGdivL : qM W ∣
-      (qA : F[X]) ^ 2 := by
-    unfold qM
+  have hGdivL : superMinusOneGCD W ∣
+      (charTwoFrobeniusPolynomial : F[X]) ^ 2 := by
+    unfold superMinusOneGCD
     exact gcd_dvd_right _ _
-  have hsplit : (qM W).Splits :=
-    (zP (F := F)).pow 2 |>.of_dvd
+  have hsplit : (superMinusOneGCD W).Splits :=
+    (charTwoFrobeniusPolynomial_splits (F := F)).pow 2 |>.of_dvd
       hLsq hGdivL
   have hsum :
-      (∑ x : F, Multiset.count x (qM W).roots) =
-        (qM W).roots.card := by
-    simpa using (Multiset.sum_count_eq_card
-      (s := Finset.univ) (m := (qM W).roots) (by simp))
+      (∑ x : F, zn x (superMinusOneGCD W).roots) =
+        (superMinusOneGCD W).roots.card := by
+    simpa using (xv
+      (s := js) (m := (superMinusOneGCD W).roots) (by simp))
   calc
-    (qM W).natDegree =
-        (qM W).roots.card := hsplit.natDegree_eq_card_roots
-    _ = ∑ x : F, Multiset.count x (qM W).roots := hsum.symm
+    (superMinusOneGCD W).natDegree =
+        (superMinusOneGCD W).roots.card := hsplit.natDegree_eq_card_roots
+    _ = ∑ x : F, zn x (superMinusOneGCD W).roots := hsum.symm
     _ = ∑ x : F,
-        (2 - Nat.card (qT W.a₃ ((superH W).eval x))) := by
-      apply Finset.sum_congr rfl
+        (2 - z0 (charTwoFiber W.a₃ ((superH W).eval x))) := by
+      apply zo rfl
       intro x _
       exact count_roots_superMinusOneGCD W x
 
 private lemma superMinusOneGCD_natDegree_add_fiber_sum
     [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qM W).natDegree +
-        ∑ x : F, Nat.card (qT W.a₃ ((superH W).eval x)) =
-      2 * Nat.card F := by
-  rw [superMinusOneGCD_natDegree W, ← Finset.sum_add_distrib]
+    (superMinusOneGCD W).natDegree +
+        ∑ x : F, z0 (charTwoFiber W.a₃ ((superH W).eval x)) =
+      2 * z0 F := by
+  rw [superMinusOneGCD_natDegree W, ← q6]
   calc
-    (∑ x : F, (2 - Nat.card (qT W.a₃ ((superH W).eval x)) +
-        Nat.card (qT W.a₃ ((superH W).eval x)))) =
+    (∑ x : F, (2 - z0 (charTwoFiber W.a₃ ((superH W).eval x)) +
+        z0 (charTwoFiber W.a₃ ((superH W).eval x)))) =
         ∑ _x : F, 2 := by
-      apply Finset.sum_congr rfl
+      apply zo rfl
       intro x _
-      rw [Nat.sub_add_cancel (yJ W.a₃ _)]
-    _ = 2 * Nat.card F := by
-      simp [Nat.card_eq_fintype_card, mul_comm]
+      rw [qp (charTwoFiber_card_le_two W.a₃ _)]
+    _ = 2 * z0 F := by
+      simp [z3, mul_comm]
 
 private lemma superMinusOneQuotient_natDegree [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qJ W / qM W).natDegree =
-      (∑ x : F, Nat.card (qT W.a₃ ((superH W).eval x))) + 1 := by
-  have hN := zc W
-  have hG : qM W ≠ 0 := by
+    (superMinusOneNumerator W / superMinusOneGCD W).natDegree =
+      (∑ x : F, z0 (charTwoFiber W.a₃ ((superH W).eval x))) + 1 := by
+  have hN := superMinusOneNumerator_ne_zero W
+  have hG : superMinusOneGCD W ≠ 0 := by
     intro hzero
-    unfold qM at hzero
+    unfold superMinusOneGCD at hzero
     exact hN ((gcd_eq_zero_iff _ _).mp hzero).1
-  have hGdivN : qM W ∣ qJ W := by
-    unfold qM
+  have hGdivN : superMinusOneGCD W ∣ superMinusOneNumerator W := by
+    unfold superMinusOneGCD
     exact gcd_dvd_left _ _
-  have hmulN : qM W *
-      (qJ W / qM W) =
-        qJ W :=
+  have hmulN : superMinusOneGCD W *
+      (superMinusOneNumerator W / superMinusOneGCD W) =
+        superMinusOneNumerator W :=
     EuclideanDomain.mul_div_cancel' hG hGdivN
-  have hquotN : qJ W / qM W ≠ 0 := by
+  have hquotN : superMinusOneNumerator W / superMinusOneGCD W ≠ 0 := by
     intro hzero
     rw [hzero, mul_zero] at hmulN
     exact hN hmulN.symm
-  have hdegreeProduct := Polynomial.natDegree_mul hG hquotN
-  rw [hmulN, xB W] at hdegreeProduct
+  have hdegreeProduct := z9 hG hquotN
+  rw [hmulN, superMinusOneNumerator_natDegree W] at hdegreeProduct
   have hdegreeG := superMinusOneGCD_natDegree_add_fiber_sum W
   omega
 
 private lemma num_natDegree_superMinusOneRat [Fintype F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
     (RatFunc.num
-      (algebraMap F[X] (RatFunc F) (qJ W) /
-        algebraMap F[X] (RatFunc F) qA ^ 2)).natDegree =
-      (∑ x : F, Nat.card (qT W.a₃ ((superH W).eval x))) + 1 := by
+      (algebraMap F[X] (RatFunc F) (superMinusOneNumerator W) /
+        algebraMap F[X] (RatFunc F) charTwoFrobeniusPolynomial ^ 2)).natDegree =
+      (∑ x : F, z0 (charTwoFiber W.a₃ ((superH W).eval x))) + 1 := by
   rw [← map_pow (algebraMap F[X] (RatFunc F))
-    (qA : F[X]) 2]
-  rw [zx _ _
-    (pow_ne_zero 2 qW)]
+    (charTwoFrobeniusPolynomial : F[X]) 2]
+  rw [charTwo_natDegree_num_div _ _
+    (pow_ne_zero 2 charTwoFrobeniusPolynomial_ne_zero)]
   exact superMinusOneQuotient_natDegree W
 
 private lemma superD_neg_one [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    superD W (-1) = Nat.card W.toAffine.Point := by
-  let _ : Fintype F := Fintype.ofFinite F
+    superD W (-1) = z0 W.toAffine.Point := by
+  let _ : Fintype F := z5 F
   obtain ⟨y, hxy, hpoint⟩ := superPoint_neg_one_eq_some W
   unfold superD
   rw [hpoint]
   change
     (RatFunc.num
-      ((qH W).toAffine.addX (qj (F := F)) RatFunc.X
-        ((qH W).toAffine.slope (qj (F := F)) RatFunc.X
-          ((qH W).toAffine.negY (qj (F := F))
-            (zm W)) 0))).natDegree = _
+      ((superTwist W).toAffine.addX (superPZeroX (F := F)) RatFunc.X
+        ((superTwist W).toAffine.slope (superPZeroX (F := F)) RatFunc.X
+          ((superTwist W).toAffine.negY (superPZeroX (F := F))
+            (superPZeroY W)) 0))).natDegree = _
   rw [superX_negPZero_add_Q W]
   rw [num_natDegree_superMinusOneRat W]
   exact (superPointCount_eq_fiber_sum W).symm
@@ -6383,63 +6398,63 @@ private lemma super_product_formula {R : Type*} [CommRing R] [CharP R 2]
       t ^ 3 * f * b * g ^ 3 - t ^ 3 * g ^ 4 * a ^ 2 +
       f * b * g * a * z - f ^ 3 * g * a ^ 2) * htwo
 
-private def zb (W : WeierstrassCurve F) (f g : F[X]) : F[X] :=
+private def superNeighborFirst (W : WeierstrassCurve F) (f g : F[X]) : F[X] :=
   (X * f) ^ 2 + (C (W.a₄ ^ 2) * g ^ 2 +
     C (W.a₃ ^ 2) * g * (X * g + f))
 
-private def xI (W : WeierstrassCurve F) (g : F[X]) : F[X] :=
+private def superNeighborSecond (W : WeierstrassCurve F) (g : F[X]) : F[X] :=
   C (W.a₃ ^ 2) * g ^ 2
 
 private lemma superNeighborFirst_natDegree
     (W : WeierstrassCurve F) {f g : F[X]} (hf : f ≠ 0)
     (hdegree : g.natDegree < f.natDegree) :
-    (zb W f g).natDegree = 2 * f.natDegree + 2 := by
+    (superNeighborFirst W f g).natDegree = 2 * f.natDegree + 2 := by
   have hXf : (X * f).natDegree = f.natDegree + 1 := by
-    rw [Polynomial.natDegree_mul X_ne_zero hf, Polynomial.natDegree_X]
+    rw [z9 X_ne_zero hf, zg]
     omega
   have hmain : ((X * f) ^ 2).natDegree = 2 * f.natDegree + 2 := by
-    rw [Polynomial.natDegree_pow, hXf]
+    rw [zq, hXf]
     omega
   have hfirst : (C (W.a₄ ^ 2) * g ^ 2).natDegree ≤ 2 * g.natDegree := by
     calc
       (C (W.a₄ ^ 2) * g ^ 2).natDegree ≤ (g ^ 2).natDegree :=
-        Polynomial.natDegree_C_mul_le _ _
-      _ = 2 * g.natDegree := Polynomial.natDegree_pow _ _
+        za _ _
+      _ = 2 * g.natDegree := zq _ _
   have hXg : (X * g).natDegree ≤ f.natDegree := by
     calc
       (X * g).natDegree ≤ X.natDegree + g.natDegree :=
-        Polynomial.natDegree_mul_le
-      _ ≤ f.natDegree := by rw [Polynomial.natDegree_X]; omega
+        zw
+      _ ≤ f.natDegree := by rw [zg]; omega
   have hD : (X * g + f).natDegree ≤ f.natDegree :=
-    (Polynomial.natDegree_add_le _ _).trans (max_le hXg le_rfl)
+    (zr _ _).trans (max_le hXg le_rfl)
   have hsecond :
       (C (W.a₃ ^ 2) * g * (X * g + f)).natDegree ≤
         g.natDegree + f.natDegree := by
     calc
       (C (W.a₃ ^ 2) * g * (X * g + f)).natDegree ≤
           (C (W.a₃ ^ 2) * g).natDegree + (X * g + f).natDegree :=
-        Polynomial.natDegree_mul_le
+        zw
       _ ≤ g.natDegree + f.natDegree :=
-        Nat.add_le_add (Polynomial.natDegree_C_mul_le _ _) hD
+        Nat.add_le_add (za _ _) hD
   have hremainder :
       (C (W.a₄ ^ 2) * g ^ 2 +
         C (W.a₃ ^ 2) * g * (X * g + f)).natDegree <
           2 * f.natDegree + 2 := by
-    apply (Polynomial.natDegree_add_le _ _).trans_lt
+    apply (zr _ _).trans_lt
     rw [max_lt_iff]
     constructor <;> omega
-  unfold zb
-  rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt]
+  unfold superNeighborFirst
+  rw [x3]
   · exact hmain
   · rwa [hmain]
 
 private lemma superNeighbor_primitive [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
     {f g : F[X]} (hfg : IsCoprime f g) (hden : X * g + f ≠ 0) :
-    zJ (zb W f g) (xI W g)
-      (qZ f g) := by
+    PrimitiveTriple (superNeighborFirst W f g) (superNeighborSecond W g)
+      (neighborDenominator f g) := by
   have ha := super_a₃_ne_zero W
-  apply qm (pow_ne_zero 2 hden)
+  apply primitiveTriple_of_no_common_irreducible (pow_ne_zero 2 hden)
   intro p hp _hpFirst hpSecond hpDen
   have hprime := hp.prime
   have hpD : p ∣ X * g + f := hprime.dvd_of_dvd_pow hpDen
@@ -6447,7 +6462,7 @@ private lemma superNeighbor_primitive [CharP F 2]
     have hpProduct : p ∣ C (W.a₃ ^ 2) * g ^ 2 := hpSecond
     rcases hprime.dvd_mul.mp hpProduct with hpC | hpg
     · have hCunit : IsUnit (C (W.a₃ ^ 2)) :=
-        Polynomial.isUnit_C.mpr
+        k1.mpr
           (isUnit_iff_ne_zero.mpr (pow_ne_zero 2 ha))
       exact (hprime.not_dvd_one
         (hpC.trans (isUnit_iff_dvd_one.mp hCunit))).elim
@@ -6460,12 +6475,12 @@ private lemma superNeighbor_primitive [CharP F 2]
 
 private lemma superNeighborFirst_ratio (W : WeierstrassCurve F)
     (r : RatFunc F) :
-    algebraMap F[X] (RatFunc F) (zb W r.num r.denom) /
-        algebraMap F[X] (RatFunc F) (qZ r.num r.denom) =
+    algebraMap F[X] (RatFunc F) (superNeighborFirst W r.num r.denom) /
+        algebraMap F[X] (RatFunc F) (neighborDenominator r.num r.denom) =
       (RatFunc.X ^ 2 * r ^ 2 + RatFunc.C (W.a₄ ^ 2) +
         RatFunc.C (W.a₃ ^ 2) * (RatFunc.X + r)) /
           (RatFunc.X + r) ^ 2 := by
-  simp only [zb, qZ, map_add, map_mul,
+  simp only [superNeighborFirst, neighborDenominator, map_add, map_mul,
     map_pow, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
   let d := algebraMap F[X] (RatFunc F) r.denom
   have hd : d ≠ 0 := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
@@ -6489,10 +6504,10 @@ private lemma superNeighborFirst_ratio (W : WeierstrassCurve F)
 
 private lemma superNeighborSecond_ratio (W : WeierstrassCurve F)
     (r : RatFunc F) :
-    algebraMap F[X] (RatFunc F) (xI W r.denom) /
-        algebraMap F[X] (RatFunc F) (qZ r.num r.denom) =
+    algebraMap F[X] (RatFunc F) (superNeighborSecond W r.denom) /
+        algebraMap F[X] (RatFunc F) (neighborDenominator r.num r.denom) =
       RatFunc.C (W.a₃ ^ 2) / (RatFunc.X + r) ^ 2 := by
-  simp only [xI, qZ, map_add, map_mul,
+  simp only [superNeighborSecond, neighborDenominator, map_add, map_mul,
     map_pow, RatFunc.algebraMap_X, RatFunc.algebraMap_C]
   let d := algebraMap F[X] (RatFunc F) r.denom
   have hd : d ≠ 0 := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero r)
@@ -6531,8 +6546,8 @@ private lemma super_neighbor_plus [CharP F 2]
   rw [div_pow, hs2, hdiffEq]
   field_simp [hdiff]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, mul_zero, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, mul_zero, add_zero]
   ring
 
 private lemma super_neighbor_minus [CharP F 2]
@@ -6568,8 +6583,8 @@ private lemma super_neighbor_minus [CharP F 2]
   rw [div_pow, hsum2, hdiffEq]
   field_simp [hdiff]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, mul_zero, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, mul_zero, add_zero]
   ring
 
 private lemma super_neighbor_pair_product [CharP F 2]
@@ -6614,72 +6629,72 @@ private lemma super_neighbor_pair_sum [CharP F 2]
     simpa only [sub_eq_add_neg, CharTwo.neg_eq, add_comm] using hdiff
   field_simp [hdiff, hdiff']
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
     CharTwo.neg_eq, sub_eq_add_neg, mul_zero, zero_add, add_zero,
     ← map_pow]
 
 private lemma super_coordinates_equation [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJEqZeroNF]
-    {x y : RatFunc F} (hxy : (qH W).toAffine.Nonsingular x y) :
+    {x y : RatFunc F} (hxy : (superTwist W).toAffine.Nonsingular x y) :
     y ^ 2 + RatFunc.C W.a₃ * y =
       x ^ 3 + RatFunc.C W.a₄ * x +
         RatFunc.X ^ 3 + RatFunc.C W.a₄ * RatFunc.X := by
   have heq := hxy.1
   rw [WeierstrassCurve.Affine.equation_iff] at heq
-  simp only [qH, zero_mul, add_zero] at heq
+  simp only [superTwist, zero_mul, add_zero] at heq
   linear_combination heq
 
 private lemma super_generic_neighbor_degree_identity [CharP F 2]
     (W : WeierstrassCurve F) [W.IsCharTwoJEqZeroNF] [W.IsElliptic]
     {x y xMinus yMinus xPlus yPlus : RatFunc F}
-    {hxy : (qH W).toAffine.Nonsingular x y}
-    {hMinus : (qH W).toAffine.Nonsingular xMinus yMinus}
-    {hPlus : (qH W).toAffine.Nonsingular xPlus yPlus}
+    {hxy : (superTwist W).toAffine.Nonsingular x y}
+    {hMinus : (superTwist W).toAffine.Nonsingular xMinus yMinus}
+    {hPlus : (superTwist W).toAffine.Nonsingular xPlus yPlus}
     (hxQ : x ≠ RatFunc.X)
     (hplus : .some xPlus yPlus hPlus =
-      (.some x y hxy : (qH W).toAffine.Point) + superQ W)
+      (.some x y hxy : (superTwist W).toAffine.Point) + superQ W)
     (hminus : .some xMinus yMinus hMinus =
-      (.some x y hxy : (qH W).toAffine.Point) - superQ W)
+      (.some x y hxy : (superTwist W).toAffine.Point) - superQ W)
     (hdegree : x.denom.natDegree < x.num.natDegree)
     (hdegreeMinus : xMinus.denom.natDegree < xMinus.num.natDegree)
     (hdegreePlus : xPlus.denom.natDegree < xPlus.num.natDegree) :
     xMinus.num.natDegree + xPlus.num.natDegree =
       2 * x.num.natDegree + 2 := by
-  have hQ : (qH W).toAffine.Nonsingular RatFunc.X 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zW W)
+  have hQ : (superTwist W).toAffine.Nonsingular RatFunc.X 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (superQ_equation W)
   have hadd := WeierstrassCurve.Affine.Point.add_of_X_ne
-    (W := (qH W).toAffine) hxQ (h₁ := hxy) (h₂ := hQ)
+    (W := (superTwist W).toAffine) hxQ (h₁ := hxy) (h₂ := hQ)
   have hplusEq := hplus.trans hadd
   simp only [WeierstrassCurve.Affine.Point.some.injEq] at hplusEq
   have hxPlus : xPlus =
-      (qH W).toAffine.addX x RatFunc.X
-        ((qH W).toAffine.slope x RatFunc.X y 0) := hplusEq.1
-  have hneg : (qH W).toAffine.Nonsingular x
-      ((qH W).toAffine.negY x y) :=
-    ((qH W).toAffine.nonsingular_neg x y).mpr hxy
+      (superTwist W).toAffine.addX x RatFunc.X
+        ((superTwist W).toAffine.slope x RatFunc.X y 0) := hplusEq.1
+  have hneg : (superTwist W).toAffine.Nonsingular x
+      ((superTwist W).toAffine.negY x y) :=
+    ((superTwist W).toAffine.nonsingular_neg x y).mpr hxy
   have haddNeg := WeierstrassCurve.Affine.Point.add_of_X_ne
-    (W := (qH W).toAffine) hxQ (h₁ := hneg) (h₂ := hQ)
+    (W := (superTwist W).toAffine) hxQ (h₁ := hneg) (h₂ := hQ)
   have hminusEq := hminus
-  rw [show (.some x y hxy : (qH W).toAffine.Point) - superQ W =
-    -(-(.some x y hxy : (qH W).toAffine.Point) + superQ W) by
+  rw [show (.some x y hxy : (superTwist W).toAffine.Point) - superQ W =
+    -(-(.some x y hxy : (superTwist W).toAffine.Point) + superQ W) by
       abel] at hminusEq
   rw [show superQ W = .some RatFunc.X 0 hQ from rfl] at hminusEq
   rw [WeierstrassCurve.Affine.Point.neg_some, haddNeg,
     WeierstrassCurve.Affine.Point.neg_some] at hminusEq
   simp only [WeierstrassCurve.Affine.Point.some.injEq] at hminusEq
   have hxMinus : xMinus =
-      (qH W).toAffine.addX x RatFunc.X
-        ((qH W).toAffine.slope x RatFunc.X
-          ((qH W).toAffine.negY x y) 0) := hminusEq.1
+      (superTwist W).toAffine.addX x RatFunc.X
+        ((superTwist W).toAffine.slope x RatFunc.X
+          ((superTwist W).toAffine.negY x y) 0) := hminusEq.1
   have hrPlus : xPlus = (y / (x - RatFunc.X)) ^ 2 + x + RatFunc.X := by
-    rw [hxPlus, (qH W).toAffine.slope_of_X_ne hxQ]
-    simp only [WeierstrassCurve.Affine.addX, qH, zero_mul,
+    rw [hxPlus, (superTwist W).toAffine.slope_of_X_ne hxQ]
+    simp only [WeierstrassCurve.Affine.addX, superTwist, zero_mul,
       add_zero, sub_eq_add_neg, CharTwo.neg_eq]
   have hrMinus : xMinus =
       ((y + RatFunc.C W.a₃) / (x - RatFunc.X)) ^ 2 + x + RatFunc.X := by
-    rw [hxMinus, (qH W).toAffine.slope_of_X_ne hxQ]
+    rw [hxMinus, (superTwist W).toAffine.slope_of_X_ne hxQ]
     simp only [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY,
-      qH, zero_mul, add_zero, sub_eq_add_neg,
+      superTwist, zero_mul, add_zero, sub_eq_add_neg,
       CharTwo.neg_eq]
   have heq := super_coordinates_equation W hxy
   have hdiff : RatFunc.X + x ≠ 0 := by
@@ -6691,90 +6706,90 @@ private lemma super_generic_neighbor_degree_identity [CharP F 2]
   rw [← hrPlus, ← hrMinus] at hpairProd hpairSum
   have hprod :
       algebraMap F[X] (RatFunc F)
-          (zb W x.num x.denom) /
-        algebraMap F[X] (RatFunc F) (qZ x.num x.denom) =
+          (superNeighborFirst W x.num x.denom) /
+        algebraMap F[X] (RatFunc F) (neighborDenominator x.num x.denom) =
           xMinus * xPlus := by
     rw [superNeighborFirst_ratio]
     calc
       _ = xPlus * xMinus := hpairProd.symm
       _ = xMinus * xPlus := by ring
   have hsum :
-      algebraMap F[X] (RatFunc F) (xI W x.denom) /
-        algebraMap F[X] (RatFunc F) (qZ x.num x.denom) =
+      algebraMap F[X] (RatFunc F) (superNeighborSecond W x.denom) /
+        algebraMap F[X] (RatFunc F) (neighborDenominator x.num x.denom) =
           xMinus + xPlus := by
     rw [superNeighborSecond_ratio]
     calc
       _ = xPlus + xMinus := hpairSum.symm
       _ = xMinus + xPlus := by ring
   have hpoly : X * x.denom + x.num ≠ 0 :=
-    xu _ hdiff
+    neighborPolynomial_ne_zero _ hdiff
   have hprimitive := superNeighbor_primitive W
     (RatFunc.isCoprime_num_denom x) hpoly
-  have hout : qZ x.num x.denom ≠ 0 := pow_ne_zero 2 hpoly
-  have hprojective := zq hprimitive hout
-    (qS hdegreeMinus)
-    (qS hdegreePlus) hprod hsum
+  have hout : neighborDenominator x.num x.denom ≠ 0 := pow_ne_zero 2 hpoly
+  have hprojective := projective_first_natDegree hprimitive hout
+    (ratFunc_ne_zero_of_num_degree_gt hdegreeMinus)
+    (ratFunc_ne_zero_of_num_degree_gt hdegreePlus) hprod hsum
   have hcenter := superNeighborFirst_natDegree W
-    (RatFunc.num_ne_zero (qS hdegree)) hdegree
+    (RatFunc.num_ne_zero (ratFunc_ne_zero_of_num_degree_gt hdegree)) hdegree
   omega
 
-private lemma xW [Finite F] [CharP F 2]
+private lemma superPoint_sub_one [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] (n : ℤ) :
-    qf W (n - 1) = qf W n - superQ W := by
-  have hstep := za W (n - 1)
+    superPoint W (n - 1) = superPoint W n - superQ W := by
+  have hstep := superPoint_add_one W (n - 1)
   rw [show n - 1 + 1 = n by ring] at hstep
   rw [hstep]
   abel
 
-private lemma xk [Finite F] [CharP F 2]
+private lemma superD_eq_one_of_point_eq_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
-    {n : ℤ} (hn : qf W n = superQ W) : superD W n = 1 := by
-  have hQ : (qH W).toAffine.Nonsingular RatFunc.X 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zW W)
+    {n : ℤ} (hn : superPoint W n = superQ W) : superD W n = 1 := by
+  have hQ : (superTwist W).toAffine.Nonsingular RatFunc.X 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (superQ_equation W)
   unfold superD
   rw [hn]
   change (RatFunc.num RatFunc.X).natDegree = 1
   change (RatFunc.num (algebraMap F[X] (RatFunc F) X)).natDegree = 1
-  rw [RatFunc.num_algebraMap, Polynomial.natDegree_X]
+  rw [RatFunc.num_algebraMap, zg]
 
-private lemma xD [Finite F] [CharP F 2]
+private lemma superD_eq_one_of_point_eq_neg_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
-    {n : ℤ} (hn : qf W n = -superQ W) : superD W n = 1 := by
-  have hQ : (qH W).toAffine.Nonsingular RatFunc.X 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zW W)
+    {n : ℤ} (hn : superPoint W n = -superQ W) : superD W n = 1 := by
+  have hQ : (superTwist W).toAffine.Nonsingular RatFunc.X 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (superQ_equation W)
   unfold superD
   rw [hn]
   rw [show superQ W = .some RatFunc.X 0 hQ from rfl]
   rw [WeierstrassCurve.Affine.Point.neg_some]
   change (RatFunc.num RatFunc.X).natDegree = 1
   change (RatFunc.num (algebraMap F[X] (RatFunc F) X)).natDegree = 1
-  rw [RatFunc.num_algebraMap, Polynomial.natDegree_X]
+  rw [RatFunc.num_algebraMap, zg]
 
-private lemma yc [CharP F 2]
+private lemma superQ_y_ne_negY [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (0 : RatFunc F) ≠ (qH W).toAffine.negY RatFunc.X 0 := by
-  simp only [WeierstrassCurve.Affine.negY, qH, zero_mul, zero_add,
+    (0 : RatFunc F) ≠ (superTwist W).toAffine.negY RatFunc.X 0 := by
+  simp only [WeierstrassCurve.Affine.negY, superTwist, zero_mul, zero_add,
     sub_eq_add_neg, CharTwo.neg_eq]
   intro hzero
   apply super_a₃_ne_zero W
   apply RatFunc.C_injective
   simpa using hzero.symm
 
-private def zK (W : WeierstrassCurve F) : F[X] :=
+private def superDoubleNumerator (W : WeierstrassCurve F) : F[X] :=
   X ^ 4 + C (W.a₄ ^ 2)
 
-private def zG (W : WeierstrassCurve F) : F[X] :=
+private def superDoubleDenominator (W : WeierstrassCurve F) : F[X] :=
   C (W.a₃ ^ 2)
 
 private lemma superX_doubleQ [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (qH W).toAffine.addX RatFunc.X RatFunc.X
-        ((qH W).toAffine.slope RatFunc.X RatFunc.X 0 0) =
-      algebraMap F[X] (RatFunc F) (zK W) /
-        algebraMap F[X] (RatFunc F) (zG W) := by
-  rw [(qH W).toAffine.slope_of_Y_ne rfl (yc W)]
+    (superTwist W).toAffine.addX RatFunc.X RatFunc.X
+        ((superTwist W).toAffine.slope RatFunc.X RatFunc.X 0 0) =
+      algebraMap F[X] (RatFunc F) (superDoubleNumerator W) /
+        algebraMap F[X] (RatFunc F) (superDoubleDenominator W) := by
+  rw [(superTwist W).toAffine.slope_of_Y_ne rfl (superQ_y_ne_negY W)]
   simp only [WeierstrassCurve.Affine.addX, WeierstrassCurve.Affine.negY,
-    qH, zK, zG, map_add,
+    superTwist, superDoubleNumerator, superDoubleDenominator, map_add,
     map_pow, RatFunc.algebraMap_X, RatFunc.algebraMap_C, zero_mul, zero_add,
     sub_eq_add_neg, CharTwo.neg_eq]
   have haC : RatFunc.C W.a₃ ≠ 0 := by
@@ -6784,157 +6799,157 @@ private lemma superX_doubleQ [CharP F 2]
     simpa using hzero
   field_simp [haC]
   ring_nf
-  simp only [CharTwo.ofNat_eq_mod, Nat.reduceMod, Nat.cast_zero,
-    Nat.cast_one, mul_zero, zero_add, add_zero]
+  simp only [CharTwo.ofNat_eq_mod, zy, zz,
+    zs, mul_zero, zero_add, add_zero]
   ring
 
-private lemma xK (W : WeierstrassCurve F) :
-    (zK W).natDegree = 4 := by
-  unfold zK
+private lemma superDoubleNumerator_natDegree (W : WeierstrassCurve F) :
+    (superDoubleNumerator W).natDegree = 4 := by
+  unfold superDoubleNumerator
   compute_degree
   norm_num
 
 private lemma superDoubleDenominator_ne_zero [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    zG W ≠ 0 := by
-  exact Polynomial.C_ne_zero.mpr (pow_ne_zero 2 (super_a₃_ne_zero W))
+    superDoubleDenominator W ≠ 0 := by
+  exact jx.mpr (pow_ne_zero 2 (super_a₃_ne_zero W))
 
 private lemma superDouble_coprime [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    IsCoprime (zK W) (zG W) := by
+    IsCoprime (superDoubleNumerator W) (superDoubleDenominator W) := by
   have ha2 : W.a₃ ^ 2 ≠ 0 := pow_ne_zero 2 (super_a₃_ne_zero W)
   refine ⟨0, C (W.a₃ ^ 2)⁻¹, ?_⟩
-  simp only [zero_mul, zero_add, zG]
+  simp only [zero_mul, zero_add, superDoubleDenominator]
   rw [← C_mul, inv_mul_cancel₀ ha2, C_1]
 
-private lemma xj [CharP F 2]
+private lemma super_num_natDegree_doubleQ [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
     (RatFunc.num
-      (algebraMap F[X] (RatFunc F) (zK W) /
-        algebraMap F[X] (RatFunc F) (zG W))).natDegree = 4 := by
-  rw [xO _ _
+      (algebraMap F[X] (RatFunc F) (superDoubleNumerator W) /
+        algebraMap F[X] (RatFunc F) (superDoubleDenominator W))).natDegree = 4 := by
+  rw [num_natDegree_div_of_isCoprime _ _
     (by
       intro hzero
-      have hdegree := xK W
+      have hdegree := superDoubleNumerator_natDegree W
       rw [hzero] at hdegree
       norm_num at hdegree)
     (superDoubleDenominator_ne_zero W) (superDouble_coprime W)]
-  exact xK W
+  exact superDoubleNumerator_natDegree W
 
 private lemma superD_eq_four_of_point_eq_two_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
-    {n : ℤ} (hn : qf W n = superQ W + superQ W) :
+    {n : ℤ} (hn : superPoint W n = superQ W + superQ W) :
     superD W n = 4 := by
-  have hQ : (qH W).toAffine.Nonsingular RatFunc.X 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zW W)
+  have hQ : (superTwist W).toAffine.Nonsingular RatFunc.X 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (superQ_equation W)
   unfold superD
   rw [hn]
   rw [show superQ W = .some RatFunc.X 0 hQ from rfl]
-  rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (yc W)]
+  rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (superQ_y_ne_negY W)]
   change
     (RatFunc.num
-      ((qH W).toAffine.addX RatFunc.X RatFunc.X
-        ((qH W).toAffine.slope RatFunc.X RatFunc.X 0 0))).natDegree = 4
-  rw [superX_doubleQ W, xj W]
+      ((superTwist W).toAffine.addX RatFunc.X RatFunc.X
+        ((superTwist W).toAffine.slope RatFunc.X RatFunc.X 0 0))).natDegree = 4
+  rw [superX_doubleQ W, super_num_natDegree_doubleQ W]
 
 private lemma superD_eq_four_of_point_eq_neg_two_Q [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF]
-    {n : ℤ} (hn : qf W n = -(superQ W + superQ W)) :
+    {n : ℤ} (hn : superPoint W n = -(superQ W + superQ W)) :
     superD W n = 4 := by
-  have hQ : (qH W).toAffine.Nonsingular RatFunc.X 0 :=
-    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (zW W)
+  have hQ : (superTwist W).toAffine.Nonsingular RatFunc.X 0 :=
+    WeierstrassCurve.Affine.equation_iff_nonsingular.mp (superQ_equation W)
   unfold superD
   rw [hn]
   rw [show superQ W = .some RatFunc.X 0 hQ from rfl]
-  rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (yc W)]
+  rw [WeierstrassCurve.Affine.Point.add_self_of_Y_ne (superQ_y_ne_negY W)]
   rw [WeierstrassCurve.Affine.Point.neg_some]
   change
     (RatFunc.num
-      ((qH W).toAffine.addX RatFunc.X RatFunc.X
-        ((qH W).toAffine.slope RatFunc.X RatFunc.X 0 0))).natDegree = 4
-  rw [superX_doubleQ W, xj W]
+      ((superTwist W).toAffine.addX RatFunc.X RatFunc.X
+        ((superTwist W).toAffine.slope RatFunc.X RatFunc.X 0 0))).natDegree = 4
+  rw [superX_doubleQ W, super_num_natDegree_doubleQ W]
 
 private lemma superD_recurrence [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
     ∀ n, superD W (n - 1) + superD W (n + 1) = 2 * superD W n + 2 := by
   intro n
-  cases hn : qf W n with
+  cases hn : superPoint W n with
   | zero =>
-      have hplus := za W n
-      have hminus := xW W n
+      have hplus := superPoint_add_one W n
+      have hminus := superPoint_sub_one W n
       rw [hn] at hplus hminus
-      have hplusQ : qf W (n + 1) = superQ W := by
+      have hplusQ : superPoint W (n + 1) = superQ W := by
         simpa only [← WeierstrassCurve.Affine.Point.zero_def, zero_add] using hplus
-      have hminusQ : qf W (n - 1) = -superQ W := by
+      have hminusQ : superPoint W (n - 1) = -superQ W := by
         simpa only [← WeierstrassCurve.Affine.Point.zero_def, zero_sub] using hminus
-      have hdPlus := xk W hplusQ
-      have hdMinus := xD W hminusQ
+      have hdPlus := superD_eq_one_of_point_eq_Q W hplusQ
+      have hdMinus := superD_eq_one_of_point_eq_neg_Q W hminusQ
       have hd : superD W n = 0 := by simp [superD, hn]
       omega
   | some x y hxy =>
-      cases hminusPoint : qf W (n - 1) with
+      cases hminusPoint : superPoint W (n - 1) with
       | zero =>
-          have hsub := xW W n
+          have hsub := superPoint_sub_one W n
           rw [hn, hminusPoint] at hsub
-          have hnQ : qf W n = superQ W := by
+          have hnQ : superPoint W n = superQ W := by
             have hxyQ :
-                (.some x y hxy : (qH W).toAffine.Point) = superQ W :=
+                (.some x y hxy : (superTwist W).toAffine.Point) = superQ W :=
               sub_eq_zero.mp hsub.symm
             exact hn.trans hxyQ
-          have hplus := za W n
+          have hplus := superPoint_add_one W n
           rw [hnQ] at hplus
-          have hd := xk W hnQ
+          have hd := superD_eq_one_of_point_eq_Q W hnQ
           have hdPlus := superD_eq_four_of_point_eq_two_Q W hplus
           have hdMinus : superD W (n - 1) = 0 := by
             simp [superD, hminusPoint]
           omega
       | some xMinus yMinus hMinus =>
-          cases hplusPoint : qf W (n + 1) with
+          cases hplusPoint : superPoint W (n + 1) with
           | zero =>
-              have hadd := za W n
+              have hadd := superPoint_add_one W n
               rw [hn, hplusPoint] at hadd
-              have hnNegQ : qf W n = -superQ W := by
+              have hnNegQ : superPoint W n = -superQ W := by
                 have htranslated := congrArg
-                  (fun P : (qH W).toAffine.Point ↦ P - superQ W)
+                  (fun P : (superTwist W).toAffine.Point ↦ P - superQ W)
                   hadd.symm
                 have hxyNegQ :
-                    (.some x y hxy : (qH W).toAffine.Point) =
+                    (.some x y hxy : (superTwist W).toAffine.Point) =
                       -superQ W := by
                   simpa only [← WeierstrassCurve.Affine.Point.zero_def,
                     zero_sub, add_sub_cancel_right] using htranslated
                 exact hn.trans hxyNegQ
-              have hminus := xW W n
+              have hminus := superPoint_sub_one W n
               rw [hnNegQ] at hminus
               have hminusNegTwo :
-                  qf W (n - 1) = -(superQ W + superQ W) := by
+                  superPoint W (n - 1) = -(superQ W + superQ W) := by
                 calc
-                  qf W (n - 1) = -superQ W - superQ W := hminus
+                  superPoint W (n - 1) = -superQ W - superQ W := hminus
                   _ = -(superQ W + superQ W) := by abel
-              have hd := xD W hnNegQ
+              have hd := superD_eq_one_of_point_eq_neg_Q W hnNegQ
               have hdMinus :=
                 superD_eq_four_of_point_eq_neg_two_Q W hminusNegTwo
               have hdPlus : superD W (n + 1) = 0 := by
                 simp [superD, hplusPoint]
               omega
           | some xPlus yPlus hPlus =>
-              have hplus := za W n
-              have hminus := xW W n
+              have hplus := superPoint_add_one W n
+              have hminus := superPoint_sub_one W n
               rw [hn, hplusPoint] at hplus
               rw [hn, hminusPoint] at hminus
               have hPNeQ :
-                  (.some x y hxy : (qH W).toAffine.Point) ≠ superQ W := by
+                  (.some x y hxy : (superTwist W).toAffine.Point) ≠ superQ W := by
                 intro heq
                 rw [heq] at hminus
                 simp at hminus
               have hPNeNegQ :
-                  (.some x y hxy : (qH W).toAffine.Point) ≠
+                  (.some x y hxy : (superTwist W).toAffine.Point) ≠
                     -superQ W := by
                 intro heq
                 rw [heq] at hplus
                 simp at hplus
-              have hQ : (qH W).toAffine.Nonsingular RatFunc.X 0 :=
+              have hQ : (superTwist W).toAffine.Nonsingular RatFunc.X 0 :=
                 WeierstrassCurve.Affine.equation_iff_nonsingular.mp
-                  (zW W)
+                  (superQ_equation W)
               have hxQ : x ≠ RatFunc.X := by
                 intro hx
                 rcases (WeierstrassCurve.Affine.Point.X_eq_iff.mp hx) with
@@ -6945,9 +6960,9 @@ private lemma superD_recurrence [Finite F] [CharP F 2]
                 · apply hPNeNegQ
                   rw [show superQ W = .some RatFunc.X 0 hQ from rfl]
                   exact heq
-              have hdegree := xz W hxy
-              have hdegreeMinus := xz W hMinus
-              have hdegreePlus := xz W hPlus
+              have hdegree := super_num_degree W hxy
+              have hdegreeMinus := super_num_degree W hMinus
+              have hdegreePlus := super_num_degree W hPlus
               have hgeneric := super_generic_neighbor_degree_identity W hxQ
                 hplus hminus hdegree hdegreeMinus hdegreePlus
               simpa [superD, hn, hminusPoint, hplusPoint] using hgeneric
@@ -6955,7 +6970,7 @@ private lemma superD_recurrence [Finite F] [CharP F 2]
 private lemma supersingular_degree_computation [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
+      (z0 F) (z0 W.toAffine.Point)) := by
   exact ⟨{
     d := superD W
     zero := superD_zero W
@@ -6967,10 +6982,10 @@ private lemma supersingular_degree_computation [Finite F] [CharP F 2]
 theorem manin_degree_data_of_isCharTwoNF [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoNF] :
     Nonempty (MathlibExt.AlgebraicGeometry.EllipticCurve.ManinDegreeData
-      (Nat.card F) (Nat.card W.toAffine.Point)) := by
-  by_cases hF : Nat.card F = 2
+      (z0 F) (z0 W.toAffine.Point)) := by
+  by_cases hF : z0 F = 2
   · exact manin_degree_data_of_card_eq_two hF W
-  · by_cases hF' : Nat.card F = 4
+  · by_cases hF' : z0 F = 4
     · exact manin_degree_data_of_card_eq_four hF' W
     · cases ‹W.IsCharTwoNF› with
       | of_j_ne_zero => exact ordinary_degree_computation W
@@ -6979,23 +6994,23 @@ theorem manin_degree_data_of_isCharTwoNF [Finite F] [CharP F 2]
 /-- Hasse's bound for a characteristic-two elliptic curve in either Manin normal form. -/
 theorem hasse_bound_of_isCharTwoNF [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoNF] :
-    (((Nat.card F : ℤ) + 1 - (Nat.card W.toAffine.Point : ℤ)) ^ 2 ≤
-      4 * (Nat.card F : ℤ)) :=
+    (((z0 F : ℤ) + 1 - (z0 W.toAffine.Point : ℤ)) ^ 2 ≤
+      4 * (z0 F : ℤ)) :=
   (Classical.choice (manin_degree_data_of_isCharTwoNF W)).hasse_bound
 
 /-- Hasse's bound for the ordinary characteristic-two Manin normal form. -/
 theorem hasse_bound_of_isCharTwoJNeZeroNF [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJNeZeroNF] :
-    (((Nat.card F : ℤ) + 1 - (Nat.card W.toAffine.Point : ℤ)) ^ 2 ≤
-      4 * (Nat.card F : ℤ)) := by
+    (((z0 F : ℤ) + 1 - (z0 W.toAffine.Point : ℤ)) ^ 2 ≤
+      4 * (z0 F : ℤ)) := by
   let _ : W.IsCharTwoNF := .of_j_ne_zero
   exact hasse_bound_of_isCharTwoNF W
 
 /-- Hasse's bound for the supersingular characteristic-two Manin normal form. -/
 theorem hasse_bound_of_isCharTwoJEqZeroNF [Finite F] [CharP F 2]
     (W : WeierstrassCurve F) [W.IsElliptic] [W.IsCharTwoJEqZeroNF] :
-    (((Nat.card F : ℤ) + 1 - (Nat.card W.toAffine.Point : ℤ)) ^ 2 ≤
-      4 * (Nat.card F : ℤ)) := by
+    (((z0 F : ℤ) + 1 - (z0 W.toAffine.Point : ℤ)) ^ 2 ≤
+      4 * (z0 F : ℤ)) := by
   let _ : W.IsCharTwoNF := .of_j_eq_zero
   exact hasse_bound_of_isCharTwoNF W
 
@@ -7036,8 +7051,8 @@ Proves `Wanted` entry `hasse_bound`.
 -/
 theorem hasse_bound {F : Type*} [Field F] [Fintype F] [DecidableEq F]
     (W : WeierstrassCurve F) [W.IsElliptic] :
-    (((Nat.card F : ℤ) + 1 - (Nat.card (W.toAffine.Point) : ℤ)) ^ 2 ≤
-      4 * (Nat.card F : ℤ)) := by
+    (((z0 F : ℤ) + 1 - (z0 (W.toAffine.Point) : ℤ)) ^ 2 ≤
+      4 * (z0 F : ℤ)) := by
   open MathlibExt.AlgebraicGeometry.EllipticCurve in
   by_cases hchar : ringChar F = 2
   · let _ : CharP F 2 := ringChar.of_eq hchar
@@ -7094,7 +7109,7 @@ theorem exists_valued_sub_lt_one (x : v.adicCompletionIntegers K) :
     exact ⟨1, fun y hy ↦ by simpa using hy⟩
   obtain ⟨w, hwball, z, rfl⟩ :=
     mem_closure_iff_nhds.mp (denseRange_algebraMap (K := K) v _) _ hball
-  rw [Set.mem_ofPred_eq] at hwball
+  rw [xw] at hwball
   -- the approximating element is integral at `v`
   have hz1 : v.valuation K z ≤ 1 := by
     rw [show v.valuation K z = Valued.v (algebraMap K (v.adicCompletion K) z) from
@@ -7164,11 +7179,11 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The cardinality in Mathlib's local Euler factors is the absolute ideal norm. -/
 theorem local_card_eq_norm (v : HeightOneSpectrum (𝓞 K)) :
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) = v.asIdeal.absNorm :=
-  Nat.card_congr (v.residueFieldEquivAdicCompletionIntegers (K := K)).symm.toEquiv
+    z0 (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) = v.asIdeal.absNorm :=
+  x0 (v.residueFieldEquivAdicCompletionIntegers (K := K)).symm.toEquiv
 
 theorem local_card_northcott : Northcott (fun v : HeightOneSpectrum (𝓞 K) ↦
-    Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K))) := by
+    z0 (IsLocalRing.ResidueField (v.adicCompletionIntegers K))) := by
   simp only [local_card_eq_norm]
   exact ⟨fun n ↦ (Ideal.finite_setOfPred_absNorm_le n).preimage
     (fun _ _ _ _ h ↦ HeightOneSpectrum.ext h)⟩
@@ -7178,7 +7193,7 @@ at every real exponent greater than one. -/
 theorem ideal_norm_summable (t : ℝ) (ht : 1 < t) :
     Summable (fun I : Ideal (𝓞 K) ↦ ((I.absNorm : ℝ) ^ t)⁻¹) := by
   classical
-  let A (n : ℕ) : ℂ := Nat.card {I : Ideal (𝓞 K) // I.absNorm = n}
+  let A (n : ℕ) : ℂ := z0 {I : Ideal (𝓞 K) // I.absNorm = n}
   have hn : ∀ᶠ x : ℝ in 𝓝[>] 1, ((x : ℂ) - 1) * dedekindZeta K x ≠ 0 :=
     (tendsto_sub_one_mul_dedekindZeta_nhdsGT K).eventually_ne
       (by exact_mod_cast dedekindZeta_residue_ne_zero K)
@@ -7196,12 +7211,12 @@ theorem ideal_norm_summable (t : ℝ) (ht : 1 < t) :
     Ideal.finite_setOfPred_absNorm_eq n
   constructor
   · intro n
-    let _ := @Fintype.ofFinite _ (hfin n)
+    let _ := @z5 _ (hfin n)
     change Summable (fun i : {I : Ideal (𝓞 K) // I.absNorm = n} ↦ F i.val)
     exact (hasSum_fintype _).summable
   · apply hnorm.congr
     intro n
-    let _ := @Fintype.ofFinite _ (hfin n)
+    let _ := @z5 _ (hfin n)
     change ‖LSeries.term A (t : ℂ) n‖ = ∑' (i : {I : Ideal (𝓞 K) // I.absNorm = n}), F i.val
     rw [LSeries.norm_term_eq]
     have he (i : {I : Ideal (𝓞 K) // I.absNorm = n}) : F i.val = ((n : ℝ) ^ t)⁻¹ :=
@@ -7238,7 +7253,7 @@ open scoped Classical ComplexConjugate
 
 private noncomputable def geometricSeries (a : ℂ) : PowerSeries ℂ := PowerSeries.mk (a ^ ·)
 
-private theorem yp (a : ℂ) :
+private theorem geometricSeries_inv (a : ℂ) :
     geometricSeries a * (1 - PowerSeries.C a * PowerSeries.X) = 1 := by
   rw [mul_sub, mul_one, ← mul_assoc]
   ext n
@@ -7251,66 +7266,66 @@ variable {R V : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
 
 private theorem linear_factorization (a b : ℤ) (α β : ℂ)
     (hs : α + β = (a : ℂ)) (hp : α * β = (b : ℂ)) :
-    PowerSeries.map (Int.castRingHom ℂ)
-      ((1 - Polynomial.C a * Polynomial.X + Polynomial.C b * Polynomial.X ^ 2 : Polynomial ℤ) : PowerSeries ℤ) =
+    PowerSeries.map (z4 ℂ)
+      ((1 - xd a * xc + xd b * xc ^ 2 : Polynomial ℤ) : PowerSeries ℤ) =
       (1 - PowerSeries.C α * PowerSeries.X) * (1 - PowerSeries.C β * PowerSeries.X) := by
-  simp only [Polynomial.coe_add, Polynomial.coe_sub, Polynomial.coe_mul, Polynomial.coe_pow,
-    Polynomial.coe_C, Polynomial.coe_X, Polynomial.coe_one, map_add, map_sub, map_mul, map_one,
+  simp only [Polynomial.coe_add, qm, qo, Polynomial.coe_pow,
+    j2, j1, qn, map_add, map_sub, map_mul, map_one,
     map_pow, PowerSeries.map_C, PowerSeries.map_X, Int.coe_castRingHom]
   rw [← hs, ← hp, map_add, map_mul]
   ring
 
 private theorem local_reciprocal_roots (W : WeierstrassCurve V) :
-    ∃ α β : ℂ, ‖α‖ ≤ Real.sqrt (Nat.card (IsLocalRing.ResidueField R)) ∧
-      ‖β‖ ≤ Real.sqrt (Nat.card (IsLocalRing.ResidueField R)) ∧
-      PowerSeries.map (Int.castRingHom ℂ) (W.localPolynomial R : PowerSeries ℤ) =
+    ∃ α β : ℂ, ‖α‖ ≤ z6 (z0 (IsLocalRing.ResidueField R)) ∧
+      ‖β‖ ≤ z6 (z0 (IsLocalRing.ResidueField R)) ∧
+      PowerSeries.map (z4 ℂ) (W.localPolynomial R : PowerSeries ℤ) =
         (1 - PowerSeries.C α * PowerSeries.X) * (1 - PowerSeries.C β * PowerSeries.X) := by
-  let q := Nat.card (IsLocalRing.ResidueField R)
-  have hq : (1 : ℝ) ≤ q := by exact_mod_cast Nat.card_pos (α := IsLocalRing.ResidueField R)
-  have hsqrt : 1 ≤ Real.sqrt q := by simpa using Real.sqrt_le_sqrt hq
+  let q := z0 (IsLocalRing.ResidueField R)
+  have hq : (1 : ℝ) ≤ q := by exact_mod_cast x8 (α := IsLocalRing.ResidueField R)
+  have hsqrt : 1 ≤ z6 q := by simpa using Real.sqrt_le_sqrt hq
   by_cases hg : (W.minimal R).HasGoodReduction R
   · let k := IsLocalRing.ResidueField R
-    let _ := Fintype.ofFinite k
+    let _ := z5 k
     let C := (W.minimal R).reduction R
     let _ : C.IsElliptic := (hasGoodReduction_iff_isElliptic_reduction R).mp hg
-    let a : ℤ := (q : ℤ) + 1 - (Nat.card C.toAffine.Point : ℤ)
+    let a : ℤ := (q : ℤ) + 1 - (z0 C.toAffine.Point : ℤ)
     have h : a ^ 2 ≤ 4 * (q : ℤ) :=
       MathlibExt.AlgebraicGeometry.EllipticCurve.HasseBoundWanted.hasse_bound C
     have h' : (a : ℝ)^2 ≤ 4 * (q : ℝ) := by exact_mod_cast h
-    let α : ℂ := ⟨a/2, Real.sqrt (q - (a/2 : ℝ)^2)⟩
+    let α : ℂ := ⟨a/2, z6 (q - (a/2 : ℝ)^2)⟩
     have hns : Complex.normSq α = q := by
       simp only [Complex.normSq_apply, α, ← sq]
-      rw [Real.sq_sqrt (by nlinarith)]
+      rw [qu (by nlinarith)]
       ring
-    have hnorm : ‖α‖ = Real.sqrt q := by rw [Complex.norm_def, hns]
+    have hnorm : ‖α‖ = z6 q := by rw [Complex.norm_def, hns]
     have hab : α * conj α = (q : ℂ) := by simp [Complex.mul_conj, hns]
     have hsum : α + conj α = (a : ℂ) := by
       rw [Complex.add_conj]
       simp [α]
       ring
     refine ⟨α, conj α, hnorm.le, by rw [Complex.norm_conj]; exact hnorm.le, ?_⟩
-    have hp : W.localPolynomial R = 1 - Polynomial.C a * Polynomial.X +
-        Polynomial.C (q : ℤ) * Polynomial.X ^ 2 := if_pos hg
+    have hp : W.localPolynomial R = 1 - xd a * xc +
+        xd (q : ℤ) * xc ^ 2 := if_pos hg
     rw [hp]
     exact linear_factorization a q α (conj α) hsum (by simpa only [Int.cast_natCast] using hab)
   · by_cases hm : (W.minimal R).HasSplitMultiplicativeReduction R
-    · refine ⟨1, 0, by simpa using hsqrt, by rw [norm_zero]; exact Real.sqrt_nonneg _, ?_⟩
+    · refine ⟨1, 0, by simpa using hsqrt, by rw [norm_zero]; exact x6 _, ?_⟩
       simp [localPolynomial, hg, hm]
     · by_cases hm' : (W.minimal R).HasMultiplicativeReduction R
-      · refine ⟨-1, 0, by simpa using hsqrt, by rw [norm_zero]; exact Real.sqrt_nonneg _, ?_⟩
+      · refine ⟨-1, 0, by simpa using hsqrt, by rw [norm_zero]; exact x6 _, ?_⟩
         simp [localPolynomial, hg, hm, hm']
-      · exact ⟨0, 0, by rw [norm_zero]; exact Real.sqrt_nonneg _, by rw [norm_zero]; exact Real.sqrt_nonneg _, by simp [localPolynomial, hg, hm, hm']⟩
+      · exact ⟨0, 0, by rw [norm_zero]; exact x6 _, by rw [norm_zero]; exact x6 _, by simp [localPolynomial, hg, hm, hm']⟩
 
 private theorem coeff_product_bound (A B : PowerSeries ℂ) {r : ℝ} (hr : 0 ≤ r)
     (hA : ∀ n, ‖A.coeff n‖ ≤ r^n) (hB : ∀ n, ‖B.coeff n‖ ≤ r^n) (n : ℕ) :
     ‖(A*B).coeff n‖ ≤ (n+1 : ℝ)*r^n := by
   rw [PowerSeries.coeff_mul]
   calc
-    _ ≤ ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal n, ‖A.coeff ij.1 * B.coeff ij.2‖ := norm_sum_le _ _
-    _ ≤ ∑ _ij ∈ Finset.HasAntidiagonal.antidiagonal n, r^n := by
-      apply Finset.sum_le_sum
+    _ ≤ ∑ ij ∈ qk n, ‖A.coeff ij.1 * B.coeff ij.2‖ := norm_sum_le _ _
+    _ ≤ ∑ _ij ∈ qk n, r^n := by
+      apply xz
       intro ij hij
-      rw [norm_mul, ← Finset.HasAntidiagonal.mem_antidiagonal.mp hij, pow_add]
+      rw [norm_mul, ← q7.mem_antidiagonal.mp hij, pow_add]
       exact mul_le_mul (hA _) (hB _) (norm_nonneg _) (pow_nonneg hr _)
     _ = _ := by simp
 
@@ -7324,9 +7339,9 @@ private theorem coeff_linear_bound (a : ℂ) (n : ℕ) :
 set_option maxHeartbeats 800000 in
 theorem local_coefficient_hasse (W : WeierstrassCurve V) (n : ℕ) :
     |(((W.localPowerSeries R).coeff n : ℤ) : ℝ)| ≤
-      (n + 1 : ℝ) * Real.sqrt (Nat.card (IsLocalRing.ResidueField R)) ^ n := by
-  let F := (W.localPowerSeries R).map (Int.castRingHom ℂ)
-  let p := PowerSeries.map (Int.castRingHom ℂ) (W.localPolynomial R : PowerSeries ℤ)
+      (n + 1 : ℝ) * z6 (z0 (IsLocalRing.ResidueField R)) ^ n := by
+  let F := (W.localPowerSeries R).map (z4 ℂ)
+  let p := PowerSeries.map (z4 ℂ) (W.localPolynomial R : PowerSeries ℤ)
   obtain ⟨α, β, hα, hβ, hp⟩ := local_reciprocal_roots (R := R) W
   have hFp : F * p = 1 := by
     unfold F p
@@ -7341,17 +7356,17 @@ theorem local_coefficient_hasse (W : WeierstrassCurve V) (n : ℕ) :
     calc
       _ = (geometricSeries α * (1 - PowerSeries.C α * PowerSeries.X)) *
           (geometricSeries β * (1 - PowerSeries.C β * PowerSeries.X)) := by ring
-      _ = _ := by rw [yp, yp, one_mul]
+      _ = _ := by rw [geometricSeries_inv, geometricSeries_inv, one_mul]
   have he : F = geometricSeries α * geometricSeries β := by
     calc
       _ = F * ((geometricSeries α * geometricSeries β) * p) := by rw [hGp, mul_one]
       _ = (geometricSeries α * geometricSeries β) * (F * p) := by ring
       _ = _ := by rw [hFp, mul_one]
-  let r := Real.sqrt (Nat.card (IsLocalRing.ResidueField R))
+  let r := z6 (z0 (IsLocalRing.ResidueField R))
   have hn : |(((W.localPowerSeries R).coeff n : ℤ) : ℝ)| = ‖F.coeff n‖ := by
-    simp [F, Complex.norm_intCast]
+    simp [F, qd]
   rw [hn, he]
-  apply coeff_product_bound _ _ (Real.sqrt_nonneg _)
+  apply coeff_product_bound _ _ (x6 _)
   · intro m
     simpa [geometricSeries] using pow_le_pow_left₀ (norm_nonneg _) hα m
   · intro m
@@ -7379,32 +7394,32 @@ noncomputable abbrev normQ (v : Place K) := v.asIdeal.absNorm
 noncomputable def poly (E : WeierstrassCurve K) (v : Place K) :=
   (E⁄(v.adicCompletion K)).localPolynomial (v.adicCompletionIntegers K)
 
-theorem zH (v : Place K) : 2 ≤ normQ v := by
+theorem normQ_two (v : Place K) : 2 ≤ normQ v := by
   let _ : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+    xq _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   rw [normQ, ← BSDResearch.local_card_eq_norm]
-  exact Finite.one_lt_card
+  exact zm
 
 structure Roots (E : WeierstrassCurve K) (v : Place K) where
   a : ℂ
   b : ℂ
-  ha : ‖a‖ ≤ Real.sqrt (normQ v)
-  hb : ‖b‖ ≤ Real.sqrt (normQ v)
-  factor : ∀ z : ℂ, (poly E v).eval₂ (Int.castRingHom ℂ) z = (1-a*z)*(1-b*z)
+  ha : ‖a‖ ≤ z6 (normQ v)
+  hb : ‖b‖ ≤ z6 (normQ v)
+  factor : ∀ z : ℂ, (poly E v).eval₂ (z4 ℂ) z = (1-a*z)*(1-b*z)
 
 theorem roots_nonempty (E : WeierstrassCurve K) (v : Place K) : Nonempty (Roots E v) := by
   let _ : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+    xq _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   obtain ⟨a,b,ha,hb,h⟩ := BSDResearch.local_reciprocal_roots
     (R := v.adicCompletionIntegers K) (E⁄(v.adicCompletion K))
   rw [BSDResearch.local_card_eq_norm] at ha hb
   refine ⟨⟨a,b,ha,hb,fun z => ?_⟩⟩
-  have hp : (poly E v).map (Int.castRingHom ℂ) =
-      (1-Polynomial.C a*Polynomial.X)*(1-Polynomial.C b*Polynomial.X) := by
+  have hp : (poly E v).map (z4 ℂ) =
+      (1-xd a*xc)*(1-xd b*xc) := by
     apply Polynomial.coe_inj.mp
-    simpa only [Polynomial.polynomial_map_coe, Polynomial.coe_mul, Polynomial.coe_sub,
-      Polynomial.coe_one, Polynomial.coe_C, Polynomial.coe_X, poly] using h
-  rw [← Polynomial.eval_map, hp]
+    simpa only [j9, qo, qm,
+      qn, j2, j1, poly] using h
+  rw [← k2, hp]
   simp
 
 noncomputable def roots (E : WeierstrassCurve K) (v : Place K) : Roots E v :=
@@ -7424,17 +7439,17 @@ open Complex Filter Topology
 
 noncomputable def ell (z : ℂ) : ℂ := ∑' n : ℕ, z^(n+1) / (n+1 : ℂ)
 
-theorem ell_eq {z : ℂ} (hz : ‖z‖ < 1) : ell z = -Complex.log (1-z) :=
-  (Complex.hasSum_taylorSeries_neg_log' hz).tsum_eq
+theorem ell_eq {z : ℂ} (hz : ‖z‖ < 1) : ell z = -j8 (1-z) :=
+  (xg hz).tsum_eq
 
-theorem exp_ell {z : ℂ} (hz : ‖z‖ < 1) : Complex.exp (ell z) = (1-z)⁻¹ := by
+theorem exp_ell {z : ℂ} (hz : ‖z‖ < 1) : zu (ell z) = (1-z)⁻¹ := by
   rw [ell_eq hz, Complex.exp_neg, Complex.exp_log]
   intro h
   rw [← sub_eq_zero.mp h, norm_one] at hz
   exact lt_irrefl _ hz
 
 theorem differentiableAt_ell {z : ℂ} (hz : ‖z‖ < 1) : DifferentiableAt ℂ ell z := by
-  have he : ell =ᶠ[𝓝 z] fun x => -Complex.log (1-x) := by
+  have he : ell =ᶠ[𝓝 z] fun x => -j8 (1-x) := by
     filter_upwards [continuous_norm.continuousAt.eventually_lt_const hz] with x hx
     exact ell_eq hx
   apply DifferentiableAt.congr_of_eventuallyEq _ he
@@ -7462,15 +7477,15 @@ theorem ell_cancel_bound {x w : ℂ} (hx : ‖x‖ ≤ 3/4) (hw : ‖w‖ ≤ 1)
   let f (n : ℕ) := ((x*w)^(n+1) - w*x^(n+1)) / (n+1 : ℂ)
   have H : HasSum f (ell (x*w) - w*ell x) := by
     rw [ell_eq hxw, ell_eq hx1]
-    have h := (Complex.hasSum_taylorSeries_neg_log' hxw).sub
-      ((Complex.hasSum_taylorSeries_neg_log' hx1).mul_left w)
+    have h := (xg hxw).sub
+      ((xg hx1).mul_left w)
     simpa only [f, sub_div, mul_div_assoc] using h
   have H' := (hasSum_nat_add_iff' 1).mpr H
   have tail : HasSum (fun k => f (k+1)) (ell (x*w) - w*ell x) := by simpa [f, mul_comm w x] using H'
   let C := ‖x‖^2 * ‖w‖ * ‖w-1‖
   have hb (k : ℕ) : ‖f (k+1)‖ ≤ C * (3/4 : ℝ)^k := by
     have e : f (k+1) = x^(k+2) * w * (w^(k+1)-1) / ((k:ℂ)+2) := by
-      simp only [f, Nat.cast_add, Nat.cast_one, mul_pow]
+      simp only [f, jo, zs, mul_pow]
       rw [show k+1+1=k+2 by omega, pow_succ w (k+1)]
       ring
     rw [e, norm_div, norm_mul, norm_mul, norm_pow,
@@ -7510,39 +7525,39 @@ open Complex
 theorem norm_weight {q : ℕ} (hq : 2 ≤ q) (s : ℂ) :
     ‖weight q s‖ = (q:ℝ)^(1-s.re) := by
   have hp : (0:ℝ) < q := by exact_mod_cast (show 0 < q by omega)
-  simpa [weight] using Complex.norm_cpow_eq_rpow_re_of_pos hp (1-s)
+  simpa [weight] using ql hp (1-s)
 
 theorem weight_le_one {q : ℕ} (hq : 2 ≤ q) {s : ℂ} (hs : 1 ≤ s.re) : ‖weight q s‖ ≤ 1 := by
   rw [norm_weight hq]
-  exact Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (show 1 ≤ q by omega)) (by linarith)
+  exact z7 (by exact_mod_cast (show 1 ≤ q by omega)) (by linarith)
 
-theorem scaled_bound {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ Real.sqrt q) :
+theorem scaled_bound {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ z6 q) :
     ‖a/q‖^2 ≤ (q:ℝ)⁻¹ ∧ ‖a/q‖ ≤ 3/4 := by
   have hq' : (2:ℝ) ≤ q := by exact_mod_cast hq
   have hp : (0:ℝ) < q := by linarith
   have h : ‖a/q‖^2 ≤ (q:ℝ)⁻¹ := by
-    rw [norm_div, Complex.norm_natCast, div_pow, div_le_iff₀ (by positivity)]
+    rw [norm_div, k0, div_pow, div_le_iff₀ (by positivity)]
     calc
-      _ ≤ Real.sqrt (q:ℝ)^2 := pow_le_pow_left₀ (norm_nonneg _) ha _
-      _ = _ := by rw [Real.sq_sqrt hp.le]; field_simp
+      _ ≤ z6 (q:ℝ)^2 := pow_le_pow_left₀ (norm_nonneg _) ha _
+      _ = _ := by rw [qu hp.le]; field_simp
   refine ⟨h, ?_⟩
   have hi : (q:ℝ)⁻¹ ≤ 1/2 := by rw [inv_eq_one_div]; gcongr
   nlinarith
 
-theorem norm_argument {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ Real.sqrt q) (s : ℂ) :
+theorem norm_argument {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ z6 q) (s : ℂ) :
     ‖a/q * weight q s‖ ≤ (q:ℝ)^(1/2-s.re) := by
   have hp : (0:ℝ) < q := by exact_mod_cast (show 0 < q by omega)
-  rw [norm_mul, norm_div, Complex.norm_natCast, norm_weight hq]
+  rw [norm_mul, norm_div, k0, norm_weight hq]
   calc
-    _ ≤ Real.sqrt q / q * (q:ℝ)^(1-s.re) := by gcongr
+    _ ≤ z6 q / q * (q:ℝ)^(1-s.re) := by gcongr
     _ = _ := by
-      rw [Real.sqrt_eq_rpow, div_mul_eq_mul_div, ← Real.rpow_add hp,
+      rw [qw, div_mul_eq_mul_div, ← zx hp,
         show (1/2:ℝ)+(1-s.re) = (1/2-s.re)+1 by ring, Real.rpow_add_one hp.ne']
       field_simp
 
-theorem ym {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ Real.sqrt q)
+theorem argument_lt_one {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ z6 q)
     {s : ℂ} (hs : 1/2 < s.re) : ‖a/q * weight q s‖ < 1 :=
-  (norm_argument hq ha s).trans_lt (Real.rpow_lt_one_of_one_lt_of_neg
+  (norm_argument hq ha s).trans_lt (x2
     (by exact_mod_cast (show 1 < q by omega)) (by linarith))
 
 theorem differentiableAt_weight {q : ℕ} (hq : 2 ≤ q) (s : ℂ) :
@@ -7551,19 +7566,19 @@ theorem differentiableAt_weight {q : ℕ} (hq : 2 ≤ q) (s : ℂ) :
     (Or.inl (by exact_mod_cast (show q ≠ 0 by omega)))
 
 theorem differentiableAt_deltaTerm {q : ℕ} (hq : 2 ≤ q) {a b : ℂ}
-    (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q) {s : ℂ} (hs : 1 ≤ s.re) :
+    (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q) {s : ℂ} (hs : 1 ≤ s.re) :
     DifferentiableAt ℂ (deltaTerm q a b) s := by
   have hw := differentiableAt_weight hq s
-  have hd (r : ℂ) (hr : ‖r‖ ≤ Real.sqrt q) :
+  have hd (r : ℂ) (hr : ‖r‖ ≤ z6 q) :
       DifferentiableAt ℂ (fun z => ell (r/q * weight q z)) s := by
     change DifferentiableAt ℂ (ell ∘ (fun z => r/q * weight q z)) s
-    exact (differentiableAt_ell (ym (s := s) hq hr (by linarith))).comp s (hw.const_mul (r/q))
+    exact (differentiableAt_ell (argument_lt_one (s := s) hq hr (by linarith))).comp s (hw.const_mul (r/q))
   exact ((hd a ha).add (hd b hb)).sub (hw.mul_const _)
 
 theorem norm_deltaTerm {q : ℕ} (hq : 2 ≤ q) {a b : ℂ}
-    (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q) {s : ℂ} (hs : 1 ≤ s.re) :
+    (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q) {s : ℂ} (hs : 1 ≤ s.re) :
     ‖deltaTerm q a b s‖ ≤ 8 * (q:ℝ)⁻¹ * ‖weight q s‖ * ‖weight q s-1‖ := by
-  have hr (r : ℂ) (h : ‖r‖ ≤ Real.sqrt q) :
+  have hr (r : ℂ) (h : ‖r‖ ≤ z6 q) :
       ‖ell (r/q * weight q s) - weight q s * ell (r/q)‖ ≤
         4 * (q:ℝ)⁻¹ * ‖weight q s‖ * ‖weight q s-1‖ := by
     obtain ⟨h₁,h₂⟩ := scaled_bound hq h
@@ -7574,7 +7589,7 @@ theorem norm_deltaTerm {q : ℕ} (hq : 2 ≤ q) {a b : ℂ}
   exact (norm_add_le ..).trans (by linarith only [hr a ha, hr b hb])
 
 theorem norm_deltaTerm_halfPlane {q : ℕ} (hq : 2 ≤ q) {a b : ℂ}
-    (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q) {s : ℂ} {σ : ℝ}
+    (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q) {s : ℂ} {σ : ℝ}
     (hσ : 1 ≤ σ) (hs : σ ≤ s.re) :
     ‖deltaTerm q a b s‖ ≤ 16 * ((q:ℝ)^σ)⁻¹ := by
   have hp : (0:ℝ) < q := by exact_mod_cast (show 0 < q by omega)
@@ -7586,24 +7601,24 @@ theorem norm_deltaTerm_halfPlane {q : ℕ} (hq : 2 ≤ q) {a b : ℂ}
   rw [norm_weight hq]
   calc
     _ ≤ 8 * (q:ℝ)⁻¹ * (q:ℝ)^(1-σ) * 2 := by
-      have hm : (q:ℝ)^(1-s.re) ≤ (q:ℝ)^(1-σ) := Real.rpow_le_rpow_of_exponent_le
+      have hm : (q:ℝ)^(1-s.re) ≤ (q:ℝ)^(1-σ) := ze
         (by exact_mod_cast (show 1 ≤ q by omega)) (by linarith)
       gcongr
-    _ = _ := by rw [Real.rpow_sub hp, Real.rpow_one]; field_simp; norm_num
+    _ = _ := by rw [jh hp, qj]; field_simp; norm_num
 
 theorem norm_deltaTerm_ray {q : ℕ} (hq : 2 ≤ q) {a b : ℂ}
-    (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q) {t : ℝ} (ht : 0 ≤ t) :
+    (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q) {t : ℝ} (ht : 0 ≤ t) :
     ‖deltaTerm q a b (1+(t:ℂ))‖ ≤ 8 * ((q:ℝ)^(-1-t) * (1-(q:ℝ)^(-t))) := by
   have hp : (0:ℝ) < q := by exact_mod_cast (show 0 < q by omega)
-  have he : weight q (1+(t:ℂ)) = (((q:ℝ)^(-t):ℝ):ℂ) := by simp [weight, Complex.ofReal_cpow hp.le]
-  have hw : (q:ℝ)^(-t) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos
+  have he : weight q (1+(t:ℂ)) = (((q:ℝ)^(-t):ℝ):ℂ) := by simp [weight, xf hp.le]
+  have hw : (q:ℝ)^(-t) ≤ 1 := z7
     (by exact_mod_cast (show 1 ≤ q by omega)) (by linarith)
   have h := norm_deltaTerm hq ha hb (s := 1+(t:ℂ)) (by simp; exact ht)
-  rw [he, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real, Complex.norm_real,
-    Real.norm_of_nonneg (Real.rpow_nonneg hp.le _), Real.norm_eq_abs, abs_of_nonpos (by linarith)] at h
-  simp only [Complex.ofReal_one] at h
+  rw [he, ← qt, ← qs, zp, zp,
+    xe (xo hp.le _), zk, abs_of_nonpos (by linarith)] at h
+  simp only [qt] at h
   refine h.trans_eq ?_
-  rw [Real.rpow_sub hp, Real.rpow_neg_one, Real.rpow_neg hp.le]
+  rw [jh hp, kc, x9 hp.le]
   ring
 
 end BSDLocal
@@ -7629,16 +7644,16 @@ theorem placeDelta_eq (E : WeierstrassCurve K) (v : Place K) (s : ℂ) :
     placeDelta E v s = placeLog E v s - weight (normQ v) s * placeLog E v 1 := rfl
 
 theorem exp_placeLog (E : WeierstrassCurve K) (v : Place K) {s : ℂ} (hs : 1/2 < s.re) :
-    Complex.exp (placeLog E v s) *
-      (poly E v).eval₂ (Int.castRingHom ℂ) ((normQ v:ℂ)^(-s)) = 1 := by
+    zu (placeLog E v s) *
+      (poly E v).eval₂ (z4 ℂ) ((normQ v:ℂ)^(-s)) = 1 := by
   let q := normQ v
   let R := roots E v
-  have hq : (q:ℂ) ≠ 0 := by exact_mod_cast (show normQ v ≠ 0 by have := zH v; omega)
+  have hq : (q:ℂ) ≠ 0 := by exact_mod_cast (show normQ v ≠ 0 by have := normQ_two v; omega)
   have h (r : ℂ) : r/q * weight q s = r * (q:ℂ)^(-s) := by
     rw [weight, sub_eq_add_neg, Complex.cpow_add _ _ hq, Complex.cpow_one]
     field_simp
-  have ha := ym (zH v) R.ha hs
-  have hb := ym (zH v) R.hb hs
+  have ha := argument_lt_one (normQ_two v) R.ha hs
+  have hb := argument_lt_one (normQ_two v) R.hb hs
   change exp (ell (R.a/q*weight q s) + ell (R.b/q*weight q s)) *
     (poly E v).eval₂ _ ((q:ℂ)^(-s)) = 1
   rw [Complex.exp_add, exp_ell ha, exp_ell hb, R.factor, ← h, ← h]
@@ -7650,7 +7665,7 @@ theorem exp_placeLog (E : WeierstrassCurve K) (v : Place K) {s : ℂ} (hs : 1/2 
   exact inv_mul_cancel₀ (mul_ne_zero (hn ha) (hn hb))
 
 private theorem ell_pair_real {x y : ℂ} {p : ℝ} (hx : ‖x‖ < 1) (hy : ‖y‖ < 1)
-    (hp : (p : ℂ) = (1-x)*(1-y)) : ell x + ell y = -(Real.log p : ℂ) := by
+    (hp : (p : ℂ) = (1-x)*(1-y)) : ell x + ell y = -(z1 p : ℂ) := by
   have hr {z : ℂ} (hz : ‖z‖ < 1) : 0 < (1-z).re := by
     simp only [sub_re, one_re]
     linarith [Complex.re_le_norm z]
@@ -7665,20 +7680,20 @@ private theorem ell_pair_real {x y : ℂ} {p : ℝ} (hx : ‖x‖ < 1) (hy : ‖
     have hi := congrArg Complex.im hl
     simp only [Complex.log_im, Complex.add_im, Complex.arg_ofReal_of_neg hn'] at hi
     linarith [hab.2]
-  rw [ell_eq hx, ell_eq hy, Complex.ofReal_log hpn, hl]
+  rw [ell_eq hx, ell_eq hy, ka hpn, hl]
   ring
 
 theorem placeLog_one (E : WeierstrassCurve K) (v : Place K) :
-    placeLog E v 1 = -(Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) := by
+    placeLog E v 1 = -(z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) := by
   let R := roots E v
   let q := normQ v
   change localLog q R.a R.b 1 = _
   simp only [localLog, weight, sub_self, Complex.cpow_zero, mul_one]
-  apply ell_pair_real ((scaled_bound (zH v) R.ha).2.trans_lt (by norm_num))
-    ((scaled_bound (zH v) R.hb).2.trans_lt (by norm_num))
-  have h := Polynomial.hom_eval₂ (poly E v) (Int.castRingHom ℝ) Complex.ofRealHom ((q:ℝ)⁻¹)
-  rw [show Complex.ofRealHom.comp (Int.castRingHom ℝ) = Int.castRingHom ℂ from Subsingleton.elim ..] at h
-  simpa only [Complex.ofRealHom_eq_coe, Complex.ofReal_inv, Complex.ofReal_natCast, R.factor,
+  apply ell_pair_real ((scaled_bound (normQ_two v) R.ha).2.trans_lt (by norm_num))
+    ((scaled_bound (normQ_two v) R.hb).2.trans_lt (by norm_num))
+  have h := Polynomial.hom_eval₂ (poly E v) (z4 ℝ) q0 ((q:ℝ)⁻¹)
+  rw [show q0.comp (z4 ℝ) = z4 ℂ from Subsingleton.elim ..] at h
+  simpa only [jk, kb, q8, R.factor,
     div_eq_mul_inv] using h
 
 private theorem norm_ell {z : ℂ} (hz : ‖z‖ ≤ 3/4) : ‖ell z‖ ≤ 4*‖z‖ := by
@@ -7695,14 +7710,14 @@ theorem summable_placeLog (E : WeierstrassCurve K) {s : ℂ} (hs : 3/2 < s.re) :
     (s.re-1/2) (by linarith)).mul_left 8) (fun v => ?_)
   let R := roots E v
   let q := normQ v
-  have hb (r : ℂ) (hr : ‖r‖ ≤ Real.sqrt q) :
+  have hb (r : ℂ) (hr : ‖r‖ ≤ z6 q) :
       ‖ell (r/q * weight q s)‖ ≤ 4*((q:ℝ)^(s.re-1/2))⁻¹ := by
     have h₁ : ‖r/q * weight q s‖ ≤ 3/4 := by
       rw [norm_mul]
-      exact (mul_le_mul_of_nonneg_left (weight_le_one (zH v) (by linarith)) (norm_nonneg _)).trans
-        (by simpa using (scaled_bound (zH v) hr).2)
-    have h₂ := norm_argument (zH v) hr s
-    rw [show (1/2-s.re) = -(s.re-1/2) by ring, Real.rpow_neg (Nat.cast_nonneg _)] at h₂
+      exact (mul_le_mul_of_nonneg_left (weight_le_one (normQ_two v) (by linarith)) (norm_nonneg _)).trans
+        (by simpa using (scaled_bound (normQ_two v) hr).2)
+    have h₂ := norm_argument (normQ_two v) hr s
+    rw [show (1/2-s.re) = -(s.re-1/2) by ring, x9 (zj _)] at h₂
     exact (norm_ell h₁).trans (by gcongr)
   change ‖ell (R.a/q*weight q s) + ell (R.b/q*weight q s)‖ ≤ 8*((q:ℝ)^(s.re-1/2))⁻¹
   exact (norm_add_le ..).trans (by linarith only [hb _ R.ha, hb _ R.hb])
@@ -7723,21 +7738,21 @@ variable {K : Type*} [Field K] [NumberField K]
 
 noncomputable def Delta (E : WeierstrassCurve K) (s : ℂ) : ℂ := ∑' v, placeDelta E v s
 
-theorem yM (E : WeierstrassCurve K) (v : Place K) {σ : ℝ}
+theorem norm_placeDelta_le (E : WeierstrassCurve K) (v : Place K) {σ : ℝ}
     (hσ : 1 ≤ σ) {s : ℂ} (hs : σ ≤ s.re) :
     ‖placeDelta E v s‖ ≤ 16 * (((normQ v : ℝ)^σ)⁻¹) :=
-  norm_deltaTerm_halfPlane (zH v) (roots E v).ha (roots E v).hb hσ hs
+  norm_deltaTerm_halfPlane (normQ_two v) (roots E v).ha (roots E v).hb hσ hs
 
 theorem summable_placeDelta (E : WeierstrassCurve K) {s : ℂ} (hs : 1 < s.re) :
     Summable fun v => placeDelta E v s :=
   Summable.of_norm_bounded ((BSDResearch.prime_norm_summable (K := K) _ hs).mul_left 16)
-    (fun v => yM E v hs.le le_rfl)
+    (fun v => norm_placeDelta_le E v hs.le le_rfl)
 
 theorem uniform_Delta (E : WeierstrassCurve K) {σ : ℝ} (hσ : 1 < σ) :
     TendstoUniformlyOn (fun S : Finset (Place K) => fun s => ∑ v ∈ S, placeDelta E v s)
       (Delta E) atTop {s : ℂ | σ ≤ s.re} :=
   tendstoUniformlyOn_tsum ((BSDResearch.prime_norm_summable (K := K) _ hσ).mul_left 16)
-    (fun v _ hs => yM E v hσ.le hs)
+    (fun v _ hs => norm_placeDelta_le E v hσ.le hs)
 
 theorem differentiableOn_Delta (E : WeierstrassCurve K) :
     DifferentiableOn ℂ (Delta E) {s : ℂ | 1 < s.re} := by
@@ -7745,12 +7760,12 @@ theorem differentiableOn_Delta (E : WeierstrassCurve K) :
   change 1 < s.re at hs
   obtain ⟨σ,hσ,hσs⟩ := exists_between hs
   let U := {z : ℂ | σ < z.re}
-  have ho : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have ho : IsOpen U := isOpen_lt continuous_const xn
   have hd : DifferentiableOn ℂ (Delta E) U := by
     apply differentiableOn_tsum_of_summable_norm
       ((BSDResearch.prime_norm_summable (K := K) _ hσ).mul_left 16) _ ho
-    · exact fun v z hz => yM E v hσ.le (le_of_lt hz)
-    · exact fun v z hz => (differentiableAt_deltaTerm (zH v)
+    · exact fun v z hz => norm_placeDelta_le E v hσ.le (le_of_lt hz)
+    · exact fun v z hz => (differentiableAt_deltaTerm (normQ_two v)
         (roots E v).ha (roots E v).hb (hσ.le.trans (le_of_lt hz))).differentiableWithinAt
   exact (hd.differentiableAt (ho.mem_nhds hσs)).differentiableWithinAt
 
@@ -7761,16 +7776,16 @@ theorem norm_Delta_ray (E : WeierstrassCurve K) {t : ℝ} (ht : 0 < t) :
   have hs : Summable (fun v : Place K => (normQ v:ℝ)^(-1-t)*(1-(normQ v:ℝ)^(-t))) := by
     apply Summable.of_nonneg_of_le _ _ H
     · intro v
-      have hq : (1:ℝ) ≤ normQ v := by exact_mod_cast (show 1 ≤ normQ v by have := zH v; omega)
-      exact mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg _) _) (sub_nonneg.mpr
-        (Real.rpow_le_one_of_one_le_of_nonpos hq (by linarith)))
+      have hq : (1:ℝ) ≤ normQ v := by exact_mod_cast (show 1 ≤ normQ v by have := normQ_two v; omega)
+      exact mul_nonneg (xo (zj _) _) (sub_nonneg.mpr
+        (z7 hq (by linarith)))
     · intro v
       change _ ≤ ((normQ v:ℝ)^(1+t))⁻¹
-      rw [← Real.rpow_neg (Nat.cast_nonneg _), neg_add']
-      have hp : 0 ≤ (normQ v:ℝ)^(-t) := Real.rpow_nonneg (Nat.cast_nonneg _) _
-      nlinarith [mul_nonneg (Real.rpow_nonneg (Nat.cast_nonneg (normQ v)) (-1-t)) hp]
+      rw [← x9 (zj _), neg_add']
+      have hp : 0 ≤ (normQ v:ℝ)^(-t) := xo (zj _) _
+      nlinarith [mul_nonneg (xo (zj (normQ v)) (-1-t)) hp]
   exact tsum_of_norm_bounded (hs.hasSum.mul_left 8) fun v =>
-    norm_deltaTerm_ray (zH v) (roots E v).ha (roots E v).hb ht.le
+    norm_deltaTerm_ray (normQ_two v) (roots E v).ha (roots E v).hb ht.le
 
 theorem norm_Delta_dyadic (E : WeierstrassCurve K) (n : ℕ) :
     ‖Delta E (1+(1/2:ℂ)^n)‖ ≤
@@ -7781,17 +7796,17 @@ theorem norm_Delta_dyadic (E : WeierstrassCurve K) (n : ℕ) :
 theorem delta_dyadic_limit (E : WeierstrassCurve K) {C : ℝ}
     (hC : ∀ᶠ n : ℕ in atTop, (∑' v : Place K,
       (normQ v:ℝ)^(-1-(1/2:ℝ)^n)*(1-(normQ v:ℝ)^(-(1/2:ℝ)^n))) ≤ C) :
-    Tendsto (fun n : ℕ => (Delta E (1+(1/2:ℂ)^n)).re / ((n:ℝ)*Real.log 2))
+    Tendsto (fun n : ℕ => (Delta E (1+(1/2:ℂ)^n)).re / ((n:ℝ)*z1 2))
       atTop (𝓝 0) := by
-  have hlog : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hd : Tendsto (fun n : ℕ => (n:ℝ)*Real.log 2) atTop atTop :=
+  have hlog : 0 < z1 2 := x4 (by norm_num)
+  have hd : Tendsto (fun n : ℕ => (n:ℝ)*z1 2) atTop atTop :=
     tendsto_natCast_atTop_atTop.atTop_mul_const hlog
-  have hlim : Tendsto (fun n : ℕ => 8*C / ((n:ℝ)*Real.log 2)) atTop (𝓝 0) :=
+  have hlim : Tendsto (fun n : ℕ => 8*C / ((n:ℝ)*z1 2)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop hd
   apply squeeze_zero_norm' _ hlim
   filter_upwards [hC] with n hn
-  rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (mul_nonneg (Nat.cast_nonneg n) hlog.le)]
-  apply div_le_div_of_nonneg_right _ (mul_nonneg (Nat.cast_nonneg n) hlog.le)
+  rw [zk, abs_div, abs_of_nonneg (mul_nonneg (zj n) hlog.le)]
+  apply div_le_div_of_nonneg_right _ (mul_nonneg (zj n) hlog.le)
   exact (Complex.abs_re_le_norm _).trans ((norm_Delta_dyadic E n).trans (by gcongr))
 
 end BSDLocal
@@ -7853,13 +7868,13 @@ theorem one_sub_pow_le_mul {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) (f : ℕ) :
 
 /-- For `0 ≤ v ≤ u < 1`, `u - v ≤ (-Real.log (1 - u)) - (-Real.log (1 - v))`. -/
 theorem sub_le_neg_log_sub {u v : ℝ} (hv0 : 0 ≤ v) (hvu : v ≤ u) (hu1 : u < 1) :
-    u - v ≤ (-Real.log (1 - u)) - (-Real.log (1 - v)) := by
+    u - v ≤ (-z1 (1 - u)) - (-z1 (1 - v)) := by
   have h1u : 0 < 1 - u := sub_pos.mpr hu1
   have h1v : 0 < 1 - v := by linarith
   have h1v_le : 1 - v ≤ 1 := by linarith
   have hdiv_pos : 0 < (1 - u) / (1 - v) := div_pos h1u h1v
-  have hlog := Real.log_le_sub_one_of_pos hdiv_pos
-  rw [Real.log_div h1u.ne' h1v.ne'] at hlog
+  have hlog := x1 hdiv_pos
+  rw [jn h1u.ne' h1v.ne'] at hlog
   have hfrac : (1 - u) / (1 - v) - 1 = -((u - v) / (1 - v)) := by
     field_simp [h1v.ne']
     ring
@@ -7872,10 +7887,10 @@ theorem sub_le_neg_log_sub {u v : ℝ} (hv0 : 0 ≤ v) (hvu : v ≤ u) (hu1 : u 
 
 /-- For `0 ≤ u ≤ 1 / 2`, `-Real.log (1 - u) ≤ 2 * u`. -/
 theorem neg_log_one_sub_le_two_mul {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2) :
-    -Real.log (1 - u) ≤ 2 * u := by
+    -z1 (1 - u) ≤ 2 * u := by
   have h1u : 0 < 1 - u := by linarith
-  have hlog := Real.log_le_sub_one_of_pos (inv_pos.mpr h1u)
-  rw [Real.log_inv] at hlog
+  have hlog := x1 (inv_pos.mpr h1u)
+  rw [jm] at hlog
   have hstep : (1 - u)⁻¹ - 1 ≤ 2 * u := by
     rw [sub_le_iff_le_add, inv_eq_one_div, div_le_iff₀ h1u]
     nlinarith
@@ -7887,34 +7902,34 @@ theorem neg_log_one_sub_le_two_mul {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 2) 
 noncomputable def realZeta (s : ℝ) : ℝ :=
   ∑' n : ℕ, ((n : ℝ) ^ s)⁻¹
 
-private theorem zN {s : ℝ} (hs : 1 < s) (k : ℕ) :
+private theorem summable_nat_rpow_inv_shift {s : ℝ} (hs : 1 < s) (k : ℕ) :
     Summable (fun n : ℕ => (((n + k : ℕ) : ℝ) ^ s)⁻¹) :=
-  (Real.summable_nat_rpow_inv.mpr hs).comp_injective (add_left_injective k)
+  (xu.mpr hs).comp_injective (add_left_injective k)
 
-private theorem xi {s : ℝ} (hs : 1 < s) :
+private theorem realZeta_eq_tsum_succ {s : ℝ} (hs : 1 < s) :
     realZeta s = ∑' n : ℕ, (((n + 1 : ℕ) : ℝ) ^ s)⁻¹ := by
   unfold realZeta
-  rw [(Real.summable_nat_rpow_inv.mpr hs).tsum_eq_zero_add]
+  rw [(xu.mpr hs).tsum_eq_zero_add]
   have hs0 : s ≠ 0 := by linarith
   simp [Real.zero_rpow hs0]
 
-private theorem yj {t : ℝ} (ht : 0 < t) :
+private theorem hasSum_rpow_diff_div {t : ℝ} (ht : 0 < t) :
     HasSum (fun n : ℕ => (((n + 1 : ℕ) : ℝ) ^ (-t) - ((n + 2 : ℕ) : ℝ) ^ (-t)) / t) (1 / t) := by
   have hnonneg : ∀ n : ℕ, 0 ≤ (((n + 1 : ℕ) : ℝ) ^ (-t) - ((n + 2 : ℕ) : ℝ) ^ (-t)) / t := by
     intro n
     apply div_nonneg _ ht.le
     rw [sub_nonneg]
-    exact Real.rpow_le_rpow_of_nonpos (by positivity) (by exact_mod_cast Nat.le_succ (n + 1))
+    exact zi (by positivity) (by exact_mod_cast q9 (n + 1))
       (by linarith)
   rw [hasSum_iff_tendsto_nat_of_nonneg hnonneg]
   have hpart : ∀ m : ℕ,
-      ∑ i ∈ Finset.range m, (((i + 1 : ℕ) : ℝ) ^ (-t) - ((i + 2 : ℕ) : ℝ) ^ (-t)) / t =
+      ∑ i ∈ zf m, (((i + 1 : ℕ) : ℝ) ^ (-t) - ((i + 2 : ℕ) : ℝ) ^ (-t)) / t =
         (1 - ((m + 1 : ℕ) : ℝ) ^ (-t)) / t := by
     intro m
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [xa, ih]
       have : (m + 1 + 1 : ℕ) = m + 2 := by omega
       rw [this]
       ring
@@ -7927,7 +7942,7 @@ private theorem yj {t : ℝ} (ht : 0 < t) :
     (tendsto_const_nhds.sub hlim).div_const t
   simpa using hsub
 
-private theorem yf {t : ℝ} (ht : 0 < t) (n : ℕ) :
+private theorem rpow_diff_div_bounds {t : ℝ} (ht : 0 < t) (n : ℕ) :
     (((n + 2 : ℕ) : ℝ) ^ (1 + t))⁻¹ ≤
         (((n + 1 : ℕ) : ℝ) ^ (-t) - ((n + 2 : ℕ) : ℝ) ^ (-t)) / t ∧
       (((n + 1 : ℕ) : ℝ) ^ (-t) - ((n + 2 : ℕ) : ℝ) ^ (-t)) / t ≤
@@ -7954,71 +7969,71 @@ private theorem yf {t : ℝ} (ht : 0 < t) (n : ℕ) :
     rw [this, mul_div_cancel_left₀ _ ht.ne']
   rw [hval]
   have hexp : -t - 1 = -(1 + t) := by ring
-  rw [hexp, Real.rpow_neg hc0.le]
+  rw [hexp, x9 hc0.le]
   constructor
   · rw [inv_le_inv₀ (by positivity) (by positivity)]
-    exact Real.rpow_le_rpow hc0.le hc.2.le (by linarith)
+    exact xx hc0.le hc.2.le (by linarith)
   · rw [inv_le_inv₀ (by positivity) (by positivity)]
-    exact Real.rpow_le_rpow ha.le hc.1.le (by linarith)
+    exact xx ha.le hc.1.le (by linarith)
 
-theorem zy {t : ℝ} (ht : 0 < t) : 1 ≤ realZeta (1 + t) := by
-  rw [xi (by linarith)]
+theorem one_le_realZeta {t : ℝ} (ht : 0 < t) : 1 ≤ realZeta (1 + t) := by
+  rw [realZeta_eq_tsum_succ (by linarith)]
   calc
     (1 : ℝ) = (((0 + 1 : ℕ) : ℝ) ^ (1 + t))⁻¹ := by simp
     _ ≤ ∑' n : ℕ, (((n + 1 : ℕ) : ℝ) ^ (1 + t))⁻¹ :=
-      (zN (s := 1 + t) (by linarith) 1).le_tsum 0
+      (summable_nat_rpow_inv_shift (s := 1 + t) (by linarith) 1).le_tsum 0
         (fun n _ => by positivity)
 
 theorem inv_le_realZeta {t : ℝ} (ht : 0 < t) : 1 / t ≤ realZeta (1 + t) := by
-  rw [xi (by linarith)]
-  have hsum := yj ht
+  rw [realZeta_eq_tsum_succ (by linarith)]
+  have hsum := hasSum_rpow_diff_div ht
   rw [← hsum.tsum_eq]
-  exact hsum.summable.tsum_le_tsum (fun n => (yf ht n).2)
-    (zN (s := 1 + t) (by linarith) 1)
+  exact hsum.summable.tsum_le_tsum (fun n => (rpow_diff_div_bounds ht n).2)
+    (summable_nat_rpow_inv_shift (s := 1 + t) (by linarith) 1)
 
 theorem realZeta_le_one_add_inv {t : ℝ} (ht : 0 < t) : realZeta (1 + t) ≤ 1 + 1 / t := by
-  rw [xi (by linarith)]
-  have hshift := zN (s := 1 + t) (by linarith) 1
+  rw [realZeta_eq_tsum_succ (by linarith)]
+  have hshift := summable_nat_rpow_inv_shift (s := 1 + t) (by linarith) 1
   rw [hshift.tsum_eq_zero_add]
   have h0 : (((0 + 1 : ℕ) : ℝ) ^ (1 + t))⁻¹ = 1 := by simp
   rw [h0]
-  have hsum := yj ht
+  have hsum := hasSum_rpow_diff_div ht
   have htail : ∑' n : ℕ, (((n + 1 + 1 : ℕ) : ℝ) ^ (1 + t))⁻¹ ≤ 1 / t := by
     rw [← hsum.tsum_eq]
     have hconv : (fun n : ℕ => (((n + 1 + 1 : ℕ) : ℝ) ^ (1 + t))⁻¹) =
         (fun n : ℕ => (((n + 2 : ℕ) : ℝ) ^ (1 + t))⁻¹) := by
       ext n; congr 2
     rw [hconv]
-    exact (zN (s := 1 + t) (by linarith) 2).tsum_le_tsum
-      (fun n => (yf ht n).1) hsum.summable
+    exact (summable_nat_rpow_inv_shift (s := 1 + t) (by linarith) 2).tsum_le_tsum
+      (fun n => (rpow_diff_div_bounds ht n).1) hsum.summable
   linarith
 
 theorem realZeta_div_le_four {t : ℝ} (ht : 0 < t) :
     realZeta (1 + t) / realZeta (1 + 2 * t) ≤ 4 := by
-  have hpos2 : 0 < realZeta (1 + 2 * t) := lt_of_lt_of_le zero_lt_one (zy (by linarith))
+  have hpos2 : 0 < realZeta (1 + 2 * t) := lt_of_lt_of_le zero_lt_one (one_le_realZeta (by linarith))
   rw [div_le_iff₀ hpos2]
   have h1 : realZeta (1 + t) ≤ 1 + 1 / t := realZeta_le_one_add_inv ht
-  have h2a : 1 ≤ realZeta (1 + 2 * t) := zy (by linarith)
+  have h2a : 1 ≤ realZeta (1 + 2 * t) := one_le_realZeta (by linarith)
   have h2b : 1 / (2 * t) ≤ realZeta (1 + 2 * t) := inv_le_realZeta (by linarith)
   have hfrac : 2 * (1 / (2 * t)) = 1 / t := by field_simp [ht.ne']
   linarith
 
 /- ### Part 3: Rational prime-square error estimate via Euler product -/
 
-theorem xC {s : ℝ} (hs : 1 < s) :
-    Summable (fun p : Nat.Primes => (p : ℝ) ^ (-s)) := by
-  have h := (Real.summable_nat_rpow_inv.mpr hs).comp_injective Nat.Primes.coe_nat_injective
+theorem summable_primes_rpow_neg {s : ℝ} (hs : 1 < s) :
+    Summable (fun p : zd => (p : ℝ) ^ (-s)) := by
+  have h := (xu.mpr hs).comp_injective zd.coe_nat_injective
   refine h.congr fun p => ?_
-  simp only [Function.comp_apply, Real.rpow_neg (Nat.cast_nonneg _)]
+  simp only [Function.comp_apply, x9 (zj _)]
 
-theorem yQ {s : ℝ} (hs : 1 < s) :
-    Summable (fun p : Nat.Primes => -Real.log (1 - (p : ℝ) ^ (-s))) := by
-  refine ((xC hs).mul_left 2).of_nonneg_of_le ?_ ?_
+theorem summable_primes_neg_log {s : ℝ} (hs : 1 < s) :
+    Summable (fun p : zd => -z1 (1 - (p : ℝ) ^ (-s))) := by
+  refine ((summable_primes_rpow_neg hs).mul_left 2).of_nonneg_of_le ?_ ?_
   · intro p
     have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.two_le
     have hu0 : 0 < (p : ℝ) ^ (-s) := by positivity
-    have hu1 : (p : ℝ) ^ (-s) < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by linarith) (by linarith)
-    have hlog : Real.log (1 - (p : ℝ) ^ (-s)) ≤ 0 :=
+    have hu1 : (p : ℝ) ^ (-s) < 1 := x2 (by linarith) (by linarith)
+    have hlog : z1 (1 - (p : ℝ) ^ (-s)) ≤ 0 :=
       Real.log_nonpos (by linarith) (by linarith)
     linarith
   · intro p
@@ -8026,55 +8041,55 @@ theorem yQ {s : ℝ} (hs : 1 < s) :
     have hu0 : 0 ≤ (p : ℝ) ^ (-s) := by positivity
     have hu_half : (p : ℝ) ^ (-s) ≤ 1 / 2 := by
       have h1 : (p : ℝ) ^ (-s) ≤ (2 : ℝ) ^ (-s) :=
-        Real.rpow_le_rpow_of_nonpos (by norm_num) hp2 (by linarith)
+        zi (by norm_num) hp2 (by linarith)
       have h2 : (2 : ℝ) ^ (-s) ≤ (2 : ℝ) ^ (-1 : ℝ) :=
-        Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith)
+        ze (by norm_num) (by linarith)
       have h3 : (2 : ℝ) ^ (-1 : ℝ) = 1 / 2 := by
-        rw [Real.rpow_neg_one]
+        rw [kc]
         norm_num
       exact (h1.trans h2).trans_eq h3
     exact neg_log_one_sub_le_two_mul hu0 hu_half
 
 /-- Real logarithm of the Riemann zeta function equals the prime sum of `-log (1 - p^(-s))`. -/
-theorem zl {s : ℝ} (hs : 1 < s) :
-    ∑' p : Nat.Primes, -Real.log (1 - (p : ℝ) ^ (-s)) = Real.log (realZeta s) := by
+theorem tsum_primes_neg_log_eq_log_realZeta {s : ℝ} (hs : 1 < s) :
+    ∑' p : zd, -z1 (1 - (p : ℝ) ^ (-s)) = z1 (realZeta s) := by
   have hsC : 1 < (s : ℂ).re := by simpa using hs
   have heuler := riemannZeta_eulerProduct_exp_log hsC
-  have hterm : ∀ p : Nat.Primes,
-      -Complex.log (1 - ((p : ℕ) : ℂ) ^ (-(s : ℂ))) =
-        ((-Real.log (1 - (p : ℝ) ^ (-s)) : ℝ) : ℂ) := by
+  have hterm : ∀ p : zd,
+      -j8 (1 - ((p : ℕ) : ℂ) ^ (-(s : ℂ))) =
+        ((-z1 (1 - (p : ℝ) ^ (-s)) : ℝ) : ℂ) := by
     intro p
     have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.two_le
-    have hu1 : (p : ℝ) ^ (-s) < 1 := Real.rpow_lt_one_of_one_lt_of_neg (by linarith) (by linarith)
+    have hu1 : (p : ℝ) ^ (-s) < 1 := x2 (by linarith) (by linarith)
     have hcpow : ((p : ℕ) : ℂ) ^ (-(s : ℂ)) = (((p : ℝ) ^ (-s) : ℝ) : ℂ) := by
-      rw [← Complex.ofReal_natCast, ← Complex.ofReal_neg,
-        Complex.ofReal_cpow (Nat.cast_nonneg _)]
-    rw [hcpow, ← Complex.ofReal_one, ← Complex.ofReal_sub,
-      ← Complex.ofReal_log (by linarith : 0 ≤ 1 - (p : ℝ) ^ (-s)), Complex.ofReal_neg]
-  have htsum : ∑' p : Nat.Primes, -Complex.log (1 - ((p : ℕ) : ℂ) ^ (-(s : ℂ))) =
-      ((∑' p : Nat.Primes, -Real.log (1 - (p : ℝ) ^ (-s)) : ℝ) : ℂ) := by
+      rw [← q8, ← k9,
+        xf (zj _)]
+    rw [hcpow, ← qt, ← qs,
+      ← ka (by linarith : 0 ≤ 1 - (p : ℝ) ^ (-s)), k9]
+  have htsum : ∑' p : zd, -j8 (1 - ((p : ℕ) : ℂ) ^ (-(s : ℂ))) =
+      ((∑' p : zd, -z1 (1 - (p : ℝ) ^ (-s)) : ℝ) : ℂ) := by
     simp_rw [hterm]
-    exact (Complex.ofReal_tsum (fun p : Nat.Primes => -Real.log (1 - (p : ℝ) ^ (-s)))).symm
+    exact (qi (fun p : zd => -z1 (1 - (p : ℝ) ^ (-s)))).symm
   have hzeta : riemannZeta (s : ℂ) = ((realZeta s : ℝ) : ℂ) := by
     rw [zeta_eq_tsum_one_div_nat_cpow hsC]
     have hnt : ∀ n : ℕ, 1 / ((n : ℂ) ^ (s : ℂ)) = ((((n : ℝ) ^ s)⁻¹ : ℝ) : ℂ) := by
       intro n
-      rw [one_div, ← Complex.ofReal_natCast n, ← Complex.ofReal_cpow (Nat.cast_nonneg n),
-        Complex.ofReal_inv]
+      rw [one_div, ← q8 n, ← xf (zj n),
+        kb]
     simp_rw [hnt]
-    exact (Complex.ofReal_tsum (fun n : ℕ => ((n : ℝ) ^ s)⁻¹)).symm
+    exact (qi (fun n : ℕ => ((n : ℝ) ^ s)⁻¹)).symm
   rw [htsum, hzeta, ← Complex.ofReal_exp] at heuler
-  have hreal : Real.exp (∑' p : Nat.Primes, -Real.log (1 - (p : ℝ) ^ (-s))) = realZeta s :=
+  have hreal : zc (∑' p : zd, -z1 (1 - (p : ℝ) ^ (-s))) = realZeta s :=
     Complex.ofReal_injective heuler
-  rw [← hreal, Real.log_exp]
+  rw [← hreal, q4]
 
-theorem zR {t : ℝ} (ht : 0 < t) :
-    Summable (fun p : Nat.Primes => (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) := by
-  refine (xC (s := 1 + t) (by linarith)).of_nonneg_of_le ?_ ?_
+theorem rational_prime_sq_error_summable {t : ℝ} (ht : 0 < t) :
+    Summable (fun p : zd => (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) := by
+  refine (summable_primes_rpow_neg (s := 1 + t) (by linarith)).of_nonneg_of_le ?_ ?_
   · intro p
     have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.one_lt
     have hle : (p : ℝ) ^ (-t) ≤ 1 :=
-      Real.rpow_le_one_of_one_le_of_nonpos hp1.le (by linarith)
+      z7 hp1.le (by linarith)
     exact mul_nonneg (by positivity) (sub_nonneg.mpr hle)
   · intro p
     have hp0 : (0 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.pos
@@ -8083,50 +8098,50 @@ theorem zR {t : ℝ} (ht : 0 < t) :
     have hle : 1 - (p : ℝ) ^ (-t) ≤ 1 := by
       have : 0 ≤ (p : ℝ) ^ (-t) := by positivity
       linarith
-    simpa using mul_le_mul_of_nonneg_left hle (Real.rpow_nonneg hp0.le (-1 - t))
+    simpa using mul_le_mul_of_nonneg_left hle (xo hp0.le (-1 - t))
 
 /-- Uniform bound for the rational prime-square error sum: for every `t > 0`,
 `∑' p : Nat.Primes, p^(-1-t) * (1 - p^(-t)) ≤ Real.log 4`. -/
 theorem rational_prime_sq_error_le {t : ℝ} (ht : 0 < t) :
-    ∑' p : Nat.Primes, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) ≤ Real.log 4 := by
-  have hs1 := yQ (s := 1 + t) (by linarith)
-  have hs2 := yQ (s := 1 + 2 * t) (by linarith)
-  have hpt : ∀ p : Nat.Primes,
+    ∑' p : zd, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) ≤ z1 4 := by
+  have hs1 := summable_primes_neg_log (s := 1 + t) (by linarith)
+  have hs2 := summable_primes_neg_log (s := 1 + 2 * t) (by linarith)
+  have hpt : ∀ p : zd,
       (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) ≤
-        (-Real.log (1 - (p : ℝ) ^ (-(1 + t)))) - (-Real.log (1 - (p : ℝ) ^ (-(1 + 2 * t)))) := by
+        (-z1 (1 - (p : ℝ) ^ (-(1 + t)))) - (-z1 (1 - (p : ℝ) ^ (-(1 + 2 * t)))) := by
     intro p
     have hp0 : (0 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.pos
     have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.one_lt
     have hsplit : (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) =
         (p : ℝ) ^ (-(1 + t)) - (p : ℝ) ^ (-(1 + 2 * t)) := by
-      rw [mul_sub, mul_one, ← Real.rpow_add hp0]
+      rw [mul_sub, mul_one, ← zx hp0]
       congr 2 <;> ring
     rw [hsplit]
     exact sub_le_neg_log_sub (by positivity)
-      (Real.rpow_le_rpow_of_exponent_le hp1.le (by linarith))
-      (Real.rpow_lt_one_of_one_lt_of_neg hp1 (by linarith))
+      (ze hp1.le (by linarith))
+      (x2 hp1 (by linarith))
   calc
-    ∑' p : Nat.Primes, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))
-      ≤ ∑' p : Nat.Primes,
-          ((-Real.log (1 - (p : ℝ) ^ (-(1 + t)))) -
-            (-Real.log (1 - (p : ℝ) ^ (-(1 + 2 * t))))) :=
-        (zR ht).tsum_le_tsum hpt (hs1.sub hs2)
-    _ = (∑' p : Nat.Primes, -Real.log (1 - (p : ℝ) ^ (-(1 + t)))) -
-          (∑' p : Nat.Primes, -Real.log (1 - (p : ℝ) ^ (-(1 + 2 * t)))) :=
+    ∑' p : zd, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))
+      ≤ ∑' p : zd,
+          ((-z1 (1 - (p : ℝ) ^ (-(1 + t)))) -
+            (-z1 (1 - (p : ℝ) ^ (-(1 + 2 * t))))) :=
+        (rational_prime_sq_error_summable ht).tsum_le_tsum hpt (hs1.sub hs2)
+    _ = (∑' p : zd, -z1 (1 - (p : ℝ) ^ (-(1 + t)))) -
+          (∑' p : zd, -z1 (1 - (p : ℝ) ^ (-(1 + 2 * t)))) :=
         hs1.tsum_sub hs2
-    _ = Real.log (realZeta (1 + t)) - Real.log (realZeta (1 + 2 * t)) := by
-        rw [zl (by linarith),
-          zl (by linarith)]
-    _ = Real.log (realZeta (1 + t) / realZeta (1 + 2 * t)) := by
-        have hpos1 : 0 < realZeta (1 + t) := lt_of_lt_of_le zero_lt_one (zy ht)
+    _ = z1 (realZeta (1 + t)) - z1 (realZeta (1 + 2 * t)) := by
+        rw [tsum_primes_neg_log_eq_log_realZeta (by linarith),
+          tsum_primes_neg_log_eq_log_realZeta (by linarith)]
+    _ = z1 (realZeta (1 + t) / realZeta (1 + 2 * t)) := by
+        have hpos1 : 0 < realZeta (1 + t) := lt_of_lt_of_le zero_lt_one (one_le_realZeta ht)
         have hpos2 : 0 < realZeta (1 + 2 * t) :=
-          lt_of_lt_of_le zero_lt_one (zy (by linarith))
-        rw [Real.log_div hpos1.ne' hpos2.ne']
-    _ ≤ Real.log 4 := by
-        have hpos1 : 0 < realZeta (1 + t) := lt_of_lt_of_le zero_lt_one (zy ht)
+          lt_of_lt_of_le zero_lt_one (one_le_realZeta (by linarith))
+        rw [jn hpos1.ne' hpos2.ne']
+    _ ≤ z1 4 := by
+        have hpos1 : 0 < realZeta (1 + t) := lt_of_lt_of_le zero_lt_one (one_le_realZeta ht)
         have hpos2 : 0 < realZeta (1 + 2 * t) :=
-          lt_of_lt_of_le zero_lt_one (zy (by linarith))
-        exact Real.log_le_log (div_pos hpos1 hpos2) (realZeta_div_le_four ht)
+          lt_of_lt_of_le zero_lt_one (one_le_realZeta (by linarith))
+        exact xk (div_pos hpos1 hpos2) (realZeta_div_le_four ht)
 
 /- ### Part 4: Lifting from rational primes to prime ideals of `𝓞 K` -/
 
@@ -8135,27 +8150,27 @@ section NumberField
 variable {K : Type*} [Field K] [NumberField K]
 
 /-- The rational prime lying below a nonzero prime ideal `v` of `𝓞 K`. -/
-noncomputable def underPrime (v : HeightOneSpectrum (𝓞 K)) : Nat.Primes :=
+noncomputable def underPrime (v : HeightOneSpectrum (𝓞 K)) : zd :=
   letI : NeZero v.asIdeal := ⟨v.ne_bot⟩
   ⟨Ideal.absNorm (v.asIdeal.under ℤ), Nat.absNorm_under_prime v.asIdeal⟩
 
 omit [NumberField K] in
-private lemma yo (v : HeightOneSpectrum (𝓞 K)) :
+private lemma liesOver_underPrime (v : HeightOneSpectrum (𝓞 K)) :
     v.asIdeal.LiesOver (Ideal.span {((underPrime v : ℕ) : ℤ)}) :=
   Int.liesOver_span_absNorm v.asIdeal
 
-private lemma zh (v : HeightOneSpectrum (𝓞 K)) :
+private lemma absNorm_eq_underPrime_pow_inertiaDeg (v : HeightOneSpectrum (𝓞 K)) :
     v.asIdeal.absNorm = (underPrime v : ℕ) ^ (v.asIdeal.inertiaDeg ℤ) := by
-  have := yo v
+  have := liesOver_underPrime v
   exact (Ideal.pow_inertiaDeg (underPrime v : ℕ) v.asIdeal).symm
 
 /-- Equivalence between height-one primes above `p` and `(Ideal.span {(p : ℤ)}).primesOver (𝓞 K)`. -/
-noncomputable def fiberEquivPrimesOver (p : Nat.Primes) :
+noncomputable def fiberEquivPrimesOver (p : zd) :
     {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} ≃
       (Ideal.span {((p : ℕ) : ℤ)}).primesOver (𝓞 K) where
   toFun v :=
     ⟨v.1.asIdeal, v.1.isPrime, by
-      have h := yo v.1
+      have h := liesOver_underPrime v.1
       rwa [v.2] at h⟩
   invFun q :=
     ⟨⟨q.1, q.2.1, by
@@ -8180,14 +8195,14 @@ noncomputable def fiberEquivPrimesOver (p : Nat.Primes) :
     apply Subtype.ext
     rfl
 
-private theorem yA (p : Nat.Primes) :
+private theorem fiber_finite (p : zd) :
     Finite {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} := by
   have : Fact (p : ℕ).Prime := ⟨p.2⟩
   have : Finite ((Ideal.span {((p : ℕ) : ℤ)}).primesOver (𝓞 K)) :=
     (IsDedekindDomain.primesOver_finite (Ideal.span {((p : ℕ) : ℤ)}) (𝓞 K)).to_subtype
-  exact Finite.of_equiv _ (fiberEquivPrimesOver p).symm
+  exact xq _ (fiberEquivPrimesOver p).symm
 
-private theorem yR (p : Nat.Primes) :
+private theorem sum_inertiaDeg_fiber_le (p : zd) :
     ∑' v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
         (v.1.asIdeal.inertiaDeg ℤ : ℝ) ≤ (Module.finrank ℚ K : ℝ) := by
   have : Fact (p : ℕ).Prime := ⟨p.2⟩
@@ -8196,7 +8211,7 @@ private theorem yR (p : Nat.Primes) :
   let _ : Fintype ((Ideal.span {((p : ℕ) : ℤ)}).primesOver (𝓞 K)) :=
     (IsDedekindDomain.primesOver_finite (Ideal.span {((p : ℕ) : ℤ)}) (𝓞 K)).fintype
   let _ : Fintype {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} :=
-    @Fintype.ofFinite _ (yA p)
+    @z5 _ (fiber_finite p)
   rw [tsum_fintype]
   have heq : ∑ v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
       (v.1.asIdeal.inertiaDeg ℤ : ℝ) =
@@ -8211,17 +8226,17 @@ private theorem yR (p : Nat.Primes) :
         q.1.ramificationIdx ℤ * q.1.inertiaDeg ℤ = Module.finrank ℤ (𝓞 K) :=
     Ideal.sum_ramification_inertia_eq_finrank (Ideal.span {((p : ℕ) : ℤ)}) (𝓞 K)
   rw [← NumberField.RingOfIntegers.rank K, ← hfund]
-  refine Finset.sum_le_sum fun q _ => ?_
+  refine xz fun q _ => ?_
   have : q.1.IsPrime := q.2.1
   have hpos : 0 < q.1.ramificationIdx ℤ := Ideal.ramificationIdx_pos q.1 ℤ
   exact Nat.le_mul_of_pos_left _ hpos
 
-theorem zS (v : HeightOneSpectrum (𝓞 K)) {t : ℝ} (ht : 0 < t) :
+theorem prime_sq_error_term_nonneg (v : HeightOneSpectrum (𝓞 K)) {t : ℝ} (ht : 0 < t) :
     0 ≤ (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) := by
   have hq1 : (1 : ℝ) < (v.asIdeal.absNorm : ℝ) := by
     exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v
   have hle : (v.asIdeal.absNorm : ℝ) ^ (-t) ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos hq1.le (by linarith)
+    z7 hq1.le (by linarith)
   exact mul_nonneg (by positivity) (sub_nonneg.mpr hle)
 
 private theorem prime_sq_error_term_le_inertiaDeg_mul (v : HeightOneSpectrum (𝓞 K))
@@ -8236,37 +8251,37 @@ private theorem prime_sq_error_term_le_inertiaDeg_mul (v : HeightOneSpectrum (�
   have hp0 : (0 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.pos
   have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.one_lt.le
   have hq : (v.asIdeal.absNorm : ℝ) = (p : ℝ) ^ f := by
-    exact_mod_cast zh v
+    exact_mod_cast absNorm_eq_underPrime_pow_inertiaDeg v
   rw [hq]
   have h1 : ((p : ℝ) ^ f) ^ (-1 - t) ≤ (p : ℝ) ^ (-1 - t) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hp0.le]
-    apply Real.rpow_le_rpow_of_exponent_le hp1
+    rw [← xb, ← xp hp0.le]
+    apply ze hp1
     have hfR : (1 : ℝ) ≤ (f : ℝ) := by exact_mod_cast hf
     nlinarith
   have h2 : 1 - ((p : ℝ) ^ f) ^ (-t) ≤ (f : ℝ) * (1 - (p : ℝ) ^ (-t)) := by
     have hpow : ((p : ℝ) ^ f) ^ (-t) = ((p : ℝ) ^ (-t)) ^ f := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hp0.le, ← Real.rpow_natCast,
-        ← Real.rpow_mul hp0.le, mul_comm]
+      rw [← xb, ← xp hp0.le, ← xb,
+        ← xp hp0.le, mul_comm]
     rw [hpow]
     exact one_sub_pow_le_mul (by positivity)
-      (Real.rpow_le_one_of_one_le_of_nonpos hp1 (by linarith)) f
+      (z7 hp1 (by linarith)) f
   have h2nonneg : 0 ≤ 1 - ((p : ℝ) ^ f) ^ (-t) := by
     have hpf1 : (1 : ℝ) ≤ (p : ℝ) ^ f := one_le_pow₀ hp1
-    exact sub_nonneg.mpr (Real.rpow_le_one_of_one_le_of_nonpos hpf1 (by linarith))
+    exact sub_nonneg.mpr (z7 hpf1 (by linarith))
   have hmul := mul_le_mul h1 h2 h2nonneg (by positivity)
   linarith [show (p : ℝ) ^ (-1 - t) * ((f : ℝ) * (1 - (p : ℝ) ^ (-t))) =
       (f : ℝ) * ((p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) by ring]
 
-private theorem fiber_tsum_le (p : Nat.Primes) {t : ℝ} (ht : 0 < t) :
+private theorem fiber_tsum_le (p : zd) {t : ℝ} (ht : 0 < t) :
     ∑' v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
         (v.1.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.1.asIdeal.absNorm : ℝ) ^ (-t)) ≤
       (Module.finrank ℚ K : ℝ) * ((p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) := by
   let _ : Fintype {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} :=
-    @Fintype.ofFinite _ (yA p)
+    @z5 _ (fiber_finite p)
   have hgp : 0 ≤ (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) := by
     have hp1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.one_lt
     exact mul_nonneg (by positivity)
-      (sub_nonneg.mpr (Real.rpow_le_one_of_one_le_of_nonpos hp1.le (by linarith)))
+      (sub_nonneg.mpr (z7 hp1.le (by linarith)))
   calc
     ∑' v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
         (v.1.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.1.asIdeal.absNorm : ℝ) ^ (-t))
@@ -8275,7 +8290,7 @@ private theorem fiber_tsum_le (p : Nat.Primes) {t : ℝ} (ht : 0 < t) :
         tsum_fintype _
     _ ≤ ∑ v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
           (v.1.asIdeal.inertiaDeg ℤ : ℝ) * ((p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) := by
-        refine Finset.sum_le_sum fun v _ => ?_
+        refine xz fun v _ => ?_
         have h := prime_sq_error_term_le_inertiaDeg_mul v.1 ht
         rwa [v.2] at h
     _ = (∑ v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
@@ -8285,7 +8300,7 @@ private theorem fiber_tsum_le (p : Nat.Primes) {t : ℝ} (ht : 0 < t) :
           (v.1.asIdeal.inertiaDeg ℤ : ℝ)) * ((p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) := by
         rw [tsum_fintype]
     _ ≤ (Module.finrank ℚ K : ℝ) * ((p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) :=
-        mul_le_mul_of_nonneg_right (yR p) hgp
+        mul_le_mul_of_nonneg_right (sum_inertiaDeg_fiber_le p) hgp
 
 /-- Summability of `q_v ^ (-s)` over `HeightOneSpectrum (𝓞 K)` for `1 < s`, proved directly
 by fiberwise domination over rational primes. -/
@@ -8299,13 +8314,13 @@ theorem prime_norm_rpow_neg_summable (K : Type*) [Field K] [NumberField K]
   refine (summable_sigma_of_nonneg (fun x => hF0 (e x))).mpr ⟨?_, ?_⟩
   · intro p
     let _ : Fintype {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} :=
-      @Fintype.ofFinite _ (yA p)
+      @z5 _ (fiber_finite p)
     exact (hasSum_fintype _).summable
-  · refine ((xC hs).mul_left (Module.finrank ℚ K : ℝ)).of_nonneg_of_le
+  · refine ((summable_primes_rpow_neg hs).mul_left (Module.finrank ℚ K : ℝ)).of_nonneg_of_le
       (fun p => tsum_nonneg fun v => hF0 v.1) ?_
     intro p
     let _ : Fintype {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} :=
-      @Fintype.ofFinite _ (yA p)
+      @z5 _ (fiber_finite p)
     have hp0 : (0 : ℝ) < (p : ℝ) := by exact_mod_cast p.2.pos
     have hp1 : (1 : ℝ) ≤ (p : ℝ) := by exact_mod_cast p.2.one_lt.le
     calc
@@ -8313,18 +8328,18 @@ theorem prime_norm_rpow_neg_summable (K : Type*) [Field K] [NumberField K]
         = ∑ v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p}, F v.1 := tsum_fintype _
       _ ≤ ∑ v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p},
             (v.1.asIdeal.inertiaDeg ℤ : ℝ) * (p : ℝ) ^ (-s) := by
-          refine Finset.sum_le_sum fun v _ => ?_
+          refine xz fun v _ => ?_
           dsimp [F]
           have hq : (v.1.asIdeal.absNorm : ℝ) = (p : ℝ) ^ (v.1.asIdeal.inertiaDeg ℤ) := by
-            have := zh v.1
+            have := absNorm_eq_underPrime_pow_inertiaDeg v.1
             rw [v.2] at this
             exact_mod_cast this
           have : v.1.asIdeal.IsPrime := v.1.isPrime
           have hf : (1 : ℝ) ≤ (v.1.asIdeal.inertiaDeg ℤ : ℝ) := by
             exact_mod_cast Ideal.inertiaDeg_pos v.1.asIdeal ℤ
-          rw [hq, ← Real.rpow_natCast, ← Real.rpow_mul hp0.le]
+          rw [hq, ← xb, ← xp hp0.le]
           have hle1 : (p : ℝ) ^ ((v.1.asIdeal.inertiaDeg ℤ : ℝ) * -s) ≤ (p : ℝ) ^ (-s) := by
-            apply Real.rpow_le_rpow_of_exponent_le hp1
+            apply ze hp1
             nlinarith
           have hle2 : (p : ℝ) ^ (-s) ≤ (v.1.asIdeal.inertiaDeg ℤ : ℝ) * (p : ℝ) ^ (-s) :=
             le_mul_of_one_le_left (by positivity) hf
@@ -8333,24 +8348,24 @@ theorem prime_norm_rpow_neg_summable (K : Type*) [Field K] [NumberField K]
             (v.1.asIdeal.inertiaDeg ℤ : ℝ)) * (p : ℝ) ^ (-s) := by
           rw [← Finset.sum_mul, tsum_fintype]
       _ ≤ (Module.finrank ℚ K : ℝ) * (p : ℝ) ^ (-s) :=
-          mul_le_mul_of_nonneg_right (yR p) (by positivity)
+          mul_le_mul_of_nonneg_right (sum_inertiaDeg_fiber_le p) (by positivity)
 
 /-- Summability of the prime-square error sum over `HeightOneSpectrum (𝓞 K)` for all `t > 0`. -/
-theorem zL (K : Type*) [Field K] [NumberField K]
+theorem prime_sq_error_summable (K : Type*) [Field K] [NumberField K]
     {t : ℝ} (ht : 0 < t) :
     Summable (fun v : HeightOneSpectrum (𝓞 K) =>
       (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))) := by
   let F : HeightOneSpectrum (𝓞 K) → ℝ :=
     fun v => (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))
-  have hF0 : ∀ v, 0 ≤ F v := fun v => zS v ht
+  have hF0 : ∀ v, 0 ≤ F v := fun v => prime_sq_error_term_nonneg v ht
   let e := Equiv.sigmaFiberEquiv (underPrime (K := K))
   rw [← e.summable_iff]
   refine (summable_sigma_of_nonneg (fun x => hF0 (e x))).mpr ⟨?_, ?_⟩
   · intro p
     let _ : Fintype {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} :=
-      @Fintype.ofFinite _ (yA p)
+      @z5 _ (fiber_finite p)
     exact (hasSum_fintype _).summable
-  · refine ((zR ht).mul_left (Module.finrank ℚ K : ℝ)).of_nonneg_of_le
+  · refine ((rational_prime_sq_error_summable ht).mul_left (Module.finrank ℚ K : ℝ)).of_nonneg_of_le
       ?_ (fun p => fiber_tsum_le p ht)
     intro p
     exact tsum_nonneg fun v => hF0 v.1
@@ -8362,32 +8377,32 @@ theorem prime_sq_error_le_finrank_mul_rational (K : Type*) [Field K] [NumberFiel
     ∑' v : HeightOneSpectrum (𝓞 K),
         (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) ≤
       (Module.finrank ℚ K : ℝ) *
-        ∑' p : Nat.Primes, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) := by
+        ∑' p : zd, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) := by
   let F : HeightOneSpectrum (𝓞 K) → ℝ :=
     fun v => (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))
   let e := Equiv.sigmaFiberEquiv (underPrime (K := K))
-  have hsum : Summable (F ∘ e) := (e.summable_iff).mpr (zL K ht)
-  have hfib_sum : ∀ p : Nat.Primes,
+  have hsum : Summable (F ∘ e) := (e.summable_iff).mpr (prime_sq_error_summable K ht)
+  have hfib_sum : ∀ p : zd,
       Summable (fun v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} => F v.1) := by
     intro p
     let _ : Fintype {v : HeightOneSpectrum (𝓞 K) // underPrime v = p} :=
-      @Fintype.ofFinite _ (yA p)
+      @z5 _ (fiber_finite p)
     exact (hasSum_fintype _).summable
-  have houter : Summable (fun p : Nat.Primes =>
+  have houter : Summable (fun p : zd =>
       ∑' v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p}, F v.1) :=
-    ((summable_sigma_of_nonneg (fun x => zS (e x) ht)).mp hsum).2
+    ((summable_sigma_of_nonneg (fun x => prime_sq_error_term_nonneg (e x) ht)).mp hsum).2
   calc
     ∑' v : HeightOneSpectrum (𝓞 K), F v
-      = ∑' x : (Σ p : Nat.Primes, {v : HeightOneSpectrum (𝓞 K) // underPrime v = p}), F (e x) :=
+      = ∑' x : (Σ p : zd, {v : HeightOneSpectrum (𝓞 K) // underPrime v = p}), F (e x) :=
         (e.tsum_eq F).symm
-    _ = ∑' p : Nat.Primes, ∑' v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p}, F v.1 :=
+    _ = ∑' p : zd, ∑' v : {v : HeightOneSpectrum (𝓞 K) // underPrime v = p}, F v.1 :=
         hsum.tsum_sigma' hfib_sum
-    _ ≤ ∑' p : Nat.Primes,
+    _ ≤ ∑' p : zd,
           (Module.finrank ℚ K : ℝ) * ((p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t))) :=
         houter.tsum_le_tsum (fun p => fiber_tsum_le p ht)
-          ((zR ht).mul_left _)
+          ((rational_prime_sq_error_summable ht).mul_left _)
     _ = (Module.finrank ℚ K : ℝ) *
-          ∑' p : Nat.Primes, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) :=
+          ∑' p : zd, (p : ℝ) ^ (-1 - t) * (1 - (p : ℝ) ^ (-t)) :=
         tsum_mul_left
 
 /-- Explicit uniform bound for every number field `K` and every `t > 0`. -/
@@ -8395,9 +8410,9 @@ theorem prime_sq_error_le (K : Type*) [Field K] [NumberField K]
     {t : ℝ} (ht : 0 < t) :
     ∑' v : HeightOneSpectrum (𝓞 K),
         (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) ≤
-      (Module.finrank ℚ K : ℝ) * Real.log 4 :=
+      (Module.finrank ℚ K : ℝ) * z1 4 :=
   (prime_sq_error_le_finrank_mul_rational K ht).trans
-    (mul_le_mul_of_nonneg_left (rational_prime_sq_error_le ht) (Nat.cast_nonneg _))
+    (mul_le_mul_of_nonneg_left (rational_prime_sq_error_le ht) (zj _))
 
 /-- Exact bundled G5 interface requested for `H2` analytic transfer. -/
 theorem exists_uniform_bound_prime_sq_error (K : Type*) [Field K] [NumberField K] :
@@ -8406,22 +8421,22 @@ theorem exists_uniform_bound_prime_sq_error (K : Type*) [Field K] [NumberField K
         (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))) ∧
       ∑' v : HeightOneSpectrum (𝓞 K),
         (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) ≤ M :=
-  ⟨(Module.finrank ℚ K : ℝ) * Real.log 4,
-    fun _ ht _ => ⟨zL K ht, prime_sq_error_le K ht⟩⟩
+  ⟨(Module.finrank ℚ K : ℝ) * z1 4,
+    fun _ ht _ => ⟨prime_sq_error_summable K ht, prime_sq_error_le K ht⟩⟩
 
 /-- Unbundled existential G5 bound on `(0, 1]`. -/
 theorem exists_bound_prime_sq_error (K : Type*) [Field K] [NumberField K] :
     ∃ M : ℝ, ∀ t : ℝ, 0 < t → t ≤ 1 →
       ∑' v : HeightOneSpectrum (𝓞 K),
         (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) ≤ M :=
-  ⟨(Module.finrank ℚ K : ℝ) * Real.log 4, fun _ ht _ => prime_sq_error_le K ht⟩
+  ⟨(Module.finrank ℚ K : ℝ) * z1 4, fun _ ht _ => prime_sq_error_le K ht⟩
 
 /- ### Part 5: Signed-coefficient comparison lemmas & dyadic little-o -/
 
 /-- Algebraic rewrite connecting `q^(-2) * q^(-t) - q^(-2*(1+t))` to `q^(-2-t) * (1 - q^(-t))`. -/
 theorem rpow_neg_two_diff_eq {q : ℝ} (hq : 0 < q) (t : ℝ) :
     q ^ (-2 : ℝ) * q ^ (-t) - q ^ (-2 * (1 + t)) = q ^ (-2 - t) * (1 - q ^ (-t)) := by
-  rw [← Real.rpow_add hq, mul_sub, mul_one, ← Real.rpow_add hq]
+  rw [← zx hq, mul_sub, mul_one, ← zx hq]
   congr 2
   ring
 
@@ -8436,17 +8451,17 @@ theorem signed_prime_sq_error_of_abs_le (K : Type*) [Field K] [NumberField K]
         b v * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))) ∧
       |∑' v : HeightOneSpectrum (𝓞 K),
         b v * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))| ≤
-        C * ((Module.finrank ℚ K : ℝ) * Real.log 4) := by
+        C * ((Module.finrank ℚ K : ℝ) * z1 4) := by
   have hpt : ∀ v : HeightOneSpectrum (𝓞 K),
       ‖b v * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))‖ ≤
         C * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))) := by
     intro v
-    have hnn := zS v ht
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hnn]
+    have hnn := prime_sq_error_term_nonneg v ht
+    rw [zk, abs_mul, abs_of_nonneg hnn]
     exact mul_le_mul_of_nonneg_right (hb v) hnn
   have hdom : Summable (fun v : HeightOneSpectrum (𝓞 K) =>
       C * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))) :=
-    (zL K ht).mul_left C
+    (prime_sq_error_summable K ht).mul_left C
   have hsum := Summable.of_norm_bounded hdom hpt
   refine ⟨hsum, ?_⟩
   calc
@@ -8454,7 +8469,7 @@ theorem signed_prime_sq_error_of_abs_le (K : Type*) [Field K] [NumberField K]
         b v * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))|
       = ‖∑' v : HeightOneSpectrum (𝓞 K),
           b v * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))‖ :=
-        (Real.norm_eq_abs _).symm
+        (zk _).symm
     _ ≤ ∑' v : HeightOneSpectrum (𝓞 K),
           ‖b v * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))‖ :=
         norm_tsum_le_tsum_norm hsum.norm
@@ -8464,7 +8479,7 @@ theorem signed_prime_sq_error_of_abs_le (K : Type*) [Field K] [NumberField K]
     _ = C * ∑' v : HeightOneSpectrum (𝓞 K),
           (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) :=
         tsum_mul_left
-    _ ≤ C * ((Module.finrank ℚ K : ℝ) * Real.log 4) :=
+    _ ≤ C * ((Module.finrank ℚ K : ℝ) * z1 4) :=
         mul_le_mul_of_nonneg_left (prime_sq_error_le K ht) hC
 
 /-- Real signed-coefficient comparison for quadratic local-log coefficients `|c v| ≤ C * q_v`:
@@ -8478,7 +8493,7 @@ theorem signed_prime_sq_error_real (K : Type*) [Field K] [NumberField K]
         c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))) ∧
       |∑' v : HeightOneSpectrum (𝓞 K),
         c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))| ≤
-        C * ((Module.finrank ℚ K : ℝ) * Real.log 4) := by
+        C * ((Module.finrank ℚ K : ℝ) * z1 4) := by
   have hpt : ∀ v : HeightOneSpectrum (𝓞 K),
       ‖c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))‖ ≤
         C * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))) := by
@@ -8489,8 +8504,8 @@ theorem signed_prime_sq_error_real (K : Type*) [Field K] [NumberField K]
       exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v
     have hfac_nn : 0 ≤ (v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) :=
       mul_nonneg (by positivity)
-        (sub_nonneg.mpr (Real.rpow_le_one_of_one_le_of_nonpos hq1.le (by linarith)))
-    rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hfac_nn]
+        (sub_nonneg.mpr (z7 hq1.le (by linarith)))
+    rw [zk, abs_mul, abs_of_nonneg hfac_nn]
     calc
       |c v| * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))
         ≤ (C * (v.asIdeal.absNorm : ℝ)) *
@@ -8504,13 +8519,13 @@ theorem signed_prime_sq_error_real (K : Type*) [Field K] [NumberField K]
             calc
               (v.asIdeal.absNorm : ℝ) * (v.asIdeal.absNorm : ℝ) ^ (-2 - t)
                 = (v.asIdeal.absNorm : ℝ) ^ (1 : ℝ) * (v.asIdeal.absNorm : ℝ) ^ (-2 - t) := by
-                  rw [Real.rpow_one]
-              _ = (v.asIdeal.absNorm : ℝ) ^ ((1 : ℝ) + (-2 - t)) := (Real.rpow_add hq0 _ _).symm
+                  rw [qj]
+              _ = (v.asIdeal.absNorm : ℝ) ^ ((1 : ℝ) + (-2 - t)) := (zx hq0 _ _).symm
               _ = (v.asIdeal.absNorm : ℝ) ^ (-1 - t) := by congr 1; ring
           rw [hpow]
   have hdom : Summable (fun v : HeightOneSpectrum (𝓞 K) =>
       C * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))) :=
-    (zL K ht).mul_left C
+    (prime_sq_error_summable K ht).mul_left C
   have hsum : Summable (fun v : HeightOneSpectrum (𝓞 K) =>
       c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))) :=
     Summable.of_norm_bounded hdom hpt
@@ -8520,7 +8535,7 @@ theorem signed_prime_sq_error_real (K : Type*) [Field K] [NumberField K]
         c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))|
       = ‖∑' v : HeightOneSpectrum (𝓞 K),
           c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))‖ :=
-        (Real.norm_eq_abs _).symm
+        (zk _).symm
     _ ≤ ∑' v : HeightOneSpectrum (𝓞 K),
           ‖c v * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))‖ :=
         norm_tsum_le_tsum_norm hsum.norm
@@ -8530,7 +8545,7 @@ theorem signed_prime_sq_error_real (K : Type*) [Field K] [NumberField K]
     _ = C * ∑' v : HeightOneSpectrum (𝓞 K),
           (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) :=
         tsum_mul_left
-    _ ≤ C * ((Module.finrank ℚ K : ℝ) * Real.log 4) :=
+    _ ≤ C * ((Module.finrank ℚ K : ℝ) * z1 4) :=
         mul_le_mul_of_nonneg_left (prime_sq_error_le K ht) hC
 
 /-- Complex signed-coefficient comparison on the real ray `s = 1 + t` (`t > 0`):
@@ -8544,7 +8559,7 @@ theorem signed_prime_sq_error_complex (K : Type*) [Field K] [NumberField K]
         c v * ((((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) : ℝ) : ℂ))) ∧
       ‖∑' v : HeightOneSpectrum (𝓞 K),
         c v * ((((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) : ℝ) : ℂ))‖ ≤
-        C * ((Module.finrank ℚ K : ℝ) * Real.log 4) := by
+        C * ((Module.finrank ℚ K : ℝ) * z1 4) := by
   have hpt : ∀ v : HeightOneSpectrum (𝓞 K),
       ‖c v * ((((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) : ℝ) : ℂ))‖ ≤
         C * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t))) := by
@@ -8555,8 +8570,8 @@ theorem signed_prime_sq_error_complex (K : Type*) [Field K] [NumberField K]
       exact_mod_cast NumberField.HeightOneSpectrum.one_lt_absNorm v
     have hfac_nn : 0 ≤ (v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) :=
       mul_nonneg (by positivity)
-        (sub_nonneg.mpr (Real.rpow_le_one_of_one_le_of_nonpos hq1.le (by linarith)))
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hfac_nn]
+        (sub_nonneg.mpr (z7 hq1.le (by linarith)))
+    rw [norm_mul, zp, xe hfac_nn]
     calc
       ‖c v‖ * ((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))
         ≤ (C * (v.asIdeal.absNorm : ℝ)) *
@@ -8570,13 +8585,13 @@ theorem signed_prime_sq_error_complex (K : Type*) [Field K] [NumberField K]
             calc
               (v.asIdeal.absNorm : ℝ) * (v.asIdeal.absNorm : ℝ) ^ (-2 - t)
                 = (v.asIdeal.absNorm : ℝ) ^ (1 : ℝ) * (v.asIdeal.absNorm : ℝ) ^ (-2 - t) := by
-                  rw [Real.rpow_one]
-              _ = (v.asIdeal.absNorm : ℝ) ^ ((1 : ℝ) + (-2 - t)) := (Real.rpow_add hq0 _ _).symm
+                  rw [qj]
+              _ = (v.asIdeal.absNorm : ℝ) ^ ((1 : ℝ) + (-2 - t)) := (zx hq0 _ _).symm
               _ = (v.asIdeal.absNorm : ℝ) ^ (-1 - t) := by congr 1; ring
           rw [hpow]
   have hdom : Summable (fun v : HeightOneSpectrum (𝓞 K) =>
       C * ((v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)))) :=
-    (zL K ht).mul_left C
+    (prime_sq_error_summable K ht).mul_left C
   have hsum : Summable (fun v : HeightOneSpectrum (𝓞 K) =>
       c v * ((((v.asIdeal.absNorm : ℝ) ^ (-2 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) : ℝ) : ℂ))) :=
     Summable.of_norm_bounded hdom hpt
@@ -8593,7 +8608,7 @@ theorem signed_prime_sq_error_complex (K : Type*) [Field K] [NumberField K]
     _ = C * ∑' v : HeightOneSpectrum (𝓞 K),
           (v.asIdeal.absNorm : ℝ) ^ (-1 - t) * (1 - (v.asIdeal.absNorm : ℝ) ^ (-t)) :=
         tsum_mul_left
-    _ ≤ C * ((Module.finrank ℚ K : ℝ) * Real.log 4) :=
+    _ ≤ C * ((Module.finrank ℚ K : ℝ) * z1 4) :=
         mul_le_mul_of_nonneg_left (prime_sq_error_le K ht) hC
 
 /-- Dyadic little-o corollary: dividing the prime-square error sum at `t = (1 / 2) ^ n`
@@ -8603,19 +8618,19 @@ theorem prime_sq_error_dyadic_tendsto_zero (K : Type*) [Field K] [NumberField K]
       (∑' v : HeightOneSpectrum (𝓞 K),
         (v.asIdeal.absNorm : ℝ) ^ (-1 - (1 / 2 : ℝ) ^ n) *
           (1 - (v.asIdeal.absNorm : ℝ) ^ (-((1 / 2 : ℝ) ^ n)))) /
-      ((n : ℝ) * Real.log 2)) atTop (𝓝 0) := by
-  have hden : Tendsto (fun n : ℕ => (n : ℝ) * Real.log 2) atTop atTop :=
-    tendsto_natCast_atTop_atTop.atTop_mul_const (Real.log_pos (by norm_num))
+      ((n : ℝ) * z1 2)) atTop (𝓝 0) := by
+  have hden : Tendsto (fun n : ℕ => (n : ℝ) * z1 2) atTop atTop :=
+    tendsto_natCast_atTop_atTop.atTop_mul_const (x4 (by norm_num))
   have hhi : Tendsto (fun n : ℕ =>
-      ((Module.finrank ℚ K : ℝ) * Real.log 4) / ((n : ℝ) * Real.log 2)) atTop (𝓝 0) :=
+      ((Module.finrank ℚ K : ℝ) * z1 4) / ((n : ℝ) * z1 2)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop hden
   refine squeeze_zero' ?_ ?_ hhi
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have hlog2 : 0 < z1 2 := x4 (by norm_num)
     have ht : 0 < (1 / 2 : ℝ) ^ n := by positivity
-    exact div_nonneg (tsum_nonneg fun v => zS v ht) (by positivity)
+    exact div_nonneg (tsum_nonneg fun v => prime_sq_error_term_nonneg v ht) (by positivity)
   · filter_upwards [eventually_gt_atTop 0] with n hn
-    have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+    have hlog2 : 0 < z1 2 := x4 (by norm_num)
     have ht : 0 < (1 / 2 : ℝ) ^ n := by positivity
     exact div_le_div_of_nonneg_right (prime_sq_error_le K ht) (by positivity)
 
@@ -8627,19 +8642,19 @@ theorem dyadic_tendsto_zero_of_bound_prime_sq_error (K : Type*) [Field K] [Numbe
       |f n| ≤ C * ∑' v : HeightOneSpectrum (𝓞 K),
         (v.asIdeal.absNorm : ℝ) ^ (-1 - (1 / 2 : ℝ) ^ n) *
           (1 - (v.asIdeal.absNorm : ℝ) ^ (-((1 / 2 : ℝ) ^ n)))) :
-    Tendsto (fun n : ℕ => f n / ((n : ℝ) * Real.log 2)) atTop (𝓝 0) := by
-  have hden : Tendsto (fun n : ℕ => (n : ℝ) * Real.log 2) atTop atTop :=
-    tendsto_natCast_atTop_atTop.atTop_mul_const (Real.log_pos (by norm_num))
+    Tendsto (fun n : ℕ => f n / ((n : ℝ) * z1 2)) atTop (𝓝 0) := by
+  have hden : Tendsto (fun n : ℕ => (n : ℝ) * z1 2) atTop atTop :=
+    tendsto_natCast_atTop_atTop.atTop_mul_const (x4 (by norm_num))
   have hhi : Tendsto (fun n : ℕ =>
-      (C * ((Module.finrank ℚ K : ℝ) * Real.log 4)) / ((n : ℝ) * Real.log 2)) atTop (𝓝 0) :=
+      (C * ((Module.finrank ℚ K : ℝ) * z1 4)) / ((n : ℝ) * z1 2)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop hden
   rw [tendsto_zero_iff_norm_tendsto_zero]
   refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ hhi
   filter_upwards [hf, eventually_gt_atTop 0] with n hfn hn
-  have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hden_pos : 0 < (n : ℝ) * Real.log 2 := by positivity
+  have hlog2 : 0 < z1 2 := x4 (by norm_num)
+  have hden_pos : 0 < (n : ℝ) * z1 2 := by positivity
   have ht : 0 < (1 / 2 : ℝ) ^ n := by positivity
-  rw [Real.norm_eq_abs, abs_div, abs_of_pos hden_pos]
+  rw [zk, abs_div, abs_of_pos hden_pos]
   exact div_le_div_of_nonneg_right
     (hfn.trans (mul_le_mul_of_nonneg_left (prime_sq_error_le K ht) hC)) hden_pos.le
 
@@ -8661,10 +8676,10 @@ namespace BSDLocal
 
 theorem delta_dyadic_limit_of_prime_bound {K : Type*} [Field K] [NumberField K]
     (E : WeierstrassCurve K) :
-    Tendsto (fun n : ℕ => (Delta E (1 + (1 / 2 : ℂ) ^ n)).re / ((n : ℝ) * Real.log 2))
+    Tendsto (fun n : ℕ => (Delta E (1 + (1 / 2 : ℂ) ^ n)).re / ((n : ℝ) * z1 2))
       atTop (𝓝 0) := by
-  apply delta_dyadic_limit E (C := (Module.finrank ℚ K : ℝ) * Real.log 4)
-  exact Filter.Eventually.of_forall fun n =>
+  apply delta_dyadic_limit E (C := (Module.finrank ℚ K : ℝ) * z1 4)
+  exact kf.of_forall fun n =>
     BSDTransferPrimes.prime_sq_error_le K (t := (1 / 2 : ℝ) ^ n) (by positivity)
 
 end BSDLocal
@@ -8709,15 +8724,15 @@ noncomputable def rker (t : ℝ) (n : ℕ) : ℝ :=
 
 theorem ker_ofReal (t : ℝ) (n : ℕ) : ker (t : ℂ) n = ((rker t n : ℝ) : ℂ) := by
   unfold ker rker
-  rw [Complex.ofReal_sub, Complex.ofReal_cpow (Nat.cast_nonneg _),
-    Complex.ofReal_cpow (Nat.cast_nonneg _)]
+  rw [qs, xf (zj _),
+    xf (zj _)]
   simp
 
-theorem xU {t : ℝ} (ht : 0 ≤ t) (n : ℕ) : 0 ≤ rker t n := by
+theorem rker_nonneg {t : ℝ} (ht : 0 ≤ t) (n : ℕ) : 0 ≤ rker t n := by
   unfold rker
   rw [sub_nonneg]
-  apply Real.rpow_le_rpow_of_nonpos (by positivity) _ (by linarith)
-  exact_mod_cast Nat.le_succ (n + 1)
+  apply zi (by positivity) _ (by linarith)
+  exact_mod_cast q9 (n + 1)
 
 /-- Mean value bound for the kernel. -/
 theorem norm_ker_le {w : ℂ} (hw : 0 < w.re) (n : ℕ) :
@@ -8736,14 +8751,14 @@ theorem norm_ker_le {w : ℂ} (hw : 0 < w.re) (n : ℕ) :
       ‖-w * (x : ℂ) ^ (-w - 1)‖ ≤ ‖w‖ * ((n + 1 : ℕ) : ℝ) ^ (-w.re - 1) := by
     intro x hx
     have hx0 : (0 : ℝ) < x := lt_of_lt_of_le (by positivity) hx.1
-    rw [norm_mul, norm_neg, Complex.norm_cpow_eq_rpow_re_of_pos hx0]
+    rw [norm_mul, norm_neg, ql hx0]
     apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
     have : (-w - 1).re = -w.re - 1 := by simp
     rw [this]
-    exact Real.rpow_le_rpow_of_nonpos (by positivity) hx.1 (by linarith)
+    exact zi (by positivity) hx.1 (by linarith)
   have h := (convex_Icc ((n + 1 : ℕ) : ℝ) ((n + 2 : ℕ) : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le
-    hderiv hbound (Set.left_mem_Icc.mpr (by exact_mod_cast Nat.le_succ (n + 1)))
-    (Set.right_mem_Icc.mpr (by exact_mod_cast Nat.le_succ (n + 1)))
+    hderiv hbound (Set.left_mem_Icc.mpr (by exact_mod_cast q9 (n + 1)))
+    (Set.right_mem_Icc.mpr (by exact_mod_cast q9 (n + 1)))
   have e : ‖(((n + 2 : ℕ) : ℝ) : ℂ) ^ (-w) - (((n + 1 : ℕ) : ℝ) : ℂ) ^ (-w)‖ = ‖ker w n‖ := by
     unfold ker
     rw [← norm_neg]
@@ -8761,21 +8776,21 @@ theorem norm_ker_le {w : ℂ} (hw : 0 < w.re) (n : ℕ) :
 theorem rker_le {t : ℝ} (ht : 0 < t) (n : ℕ) :
     rker t n ≤ t * ((n + 1 : ℕ) : ℝ) ^ (-t - 1) := by
   have h := norm_ker_le (w := (t : ℂ)) (by simpa using ht) n
-  rw [ker_ofReal, Complex.norm_real, Real.norm_of_nonneg (xU ht.le n),
-    Complex.norm_real, Real.norm_of_nonneg ht.le] at h
+  rw [ker_ofReal, zp, xe (rker_nonneg ht.le n),
+    zp, xe ht.le] at h
   simpa using h
 
 /-- Telescoping: the tail of the real kernel from `N` sums to `(N+1)^(-t)`. -/
-theorem zd {t : ℝ} (ht : 0 < t) (N : ℕ) :
+theorem hasSum_rker_tail {t : ℝ} (ht : 0 < t) (N : ℕ) :
     HasSum (fun n : ℕ => rker t (n + N)) (((N + 1 : ℕ) : ℝ) ^ (-t)) := by
-  rw [hasSum_iff_tendsto_nat_of_nonneg (fun n => xU ht.le _)]
-  have hsum : ∀ m : ℕ, ∑ i ∈ Finset.range m, rker t (i + N) =
+  rw [hasSum_iff_tendsto_nat_of_nonneg (fun n => rker_nonneg ht.le _)]
+  have hsum : ∀ m : ℕ, ∑ i ∈ zf m, rker t (i + N) =
       ((N + 1 : ℕ) : ℝ) ^ (-t) - ((m + N + 1 : ℕ) : ℝ) ^ (-t) := by
     intro m
     induction m with
     | zero => simp
     | succ m ih =>
-      rw [Finset.sum_range_succ, ih]
+      rw [xa, ih]
       unfold rker
       have e1 : m + N + 1 = m + N + 1 := rfl
       have e2 : m + 1 + N + 1 = m + N + 2 := by ring
@@ -8799,26 +8814,26 @@ open Filter Topology Complex
 noncomputable def abelSum (D : ℕ → ℝ) (w : ℂ) : ℂ := ∑' n : ℕ, (D (n + 1) : ℂ) * ker w n
 
 /-- Logarithmic growth of the partial sums. -/
-def yO (D : ℕ → ℝ) : Prop :=
-  ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, |D n| ≤ C * (1 + Real.log (n + 1))
+def LogBounded (D : ℕ → ℝ) : Prop :=
+  ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, |D n| ≤ C * (1 + z1 (n + 1))
 
-theorem yb {D : ℕ → ℝ} {c : ℝ}
-    (hD : Tendsto (fun N : ℕ => D N / Real.log (Real.log N)) atTop (𝓝 c)) : yO D := by
-  have h1 : ∀ᶠ N : ℕ in atTop, |D N / Real.log (Real.log N) - c| ≤ 1 := by
+theorem logBounded_of_tendsto {D : ℕ → ℝ} {c : ℝ}
+    (hD : Tendsto (fun N : ℕ => D N / z1 (z1 N)) atTop (𝓝 c)) : LogBounded D := by
+  have h1 : ∀ᶠ N : ℕ in atTop, |D N / z1 (z1 N) - c| ≤ 1 := by
     have := (Metric.tendsto_nhds.mp hD) 1 one_pos
     filter_upwards [this] with N hN
-    rw [Real.dist_eq] at hN
+    rw [qv] at hN
     exact hN.le
   obtain ⟨N0, hN0⟩ := eventually_atTop.mp h1
   set N1 := max N0 3 with hN1
-  set C1 := ∑ k ∈ Finset.range N1, |D k| with hC1
-  have hC1nn : 0 ≤ C1 := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  set C1 := ∑ k ∈ zf N1, |D k| with hC1
+  have hC1nn : 0 ≤ C1 := ke fun _ _ => abs_nonneg _
   refine ⟨|c| + 1 + C1, by positivity, fun n => ?_⟩
-  have hlogpos : 0 ≤ Real.log ((n : ℝ) + 1) := Real.log_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) n])
+  have hlogpos : 0 ≤ z1 ((n : ℝ) + 1) := xj (by linarith [zj (α := ℝ) n])
   by_cases hn : n < N1
   · have : |D n| ≤ C1 := Finset.single_le_sum (f := fun k => |D k|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_range.mpr hn)
-    have h2 : C1 ≤ (|c| + 1 + C1) * (1 + Real.log ((n : ℝ) + 1)) := by
+      (j5.mpr hn)
+    have h2 : C1 ≤ (|c| + 1 + C1) * (1 + z1 ((n : ℝ) + 1)) := by
       have : 0 ≤ |c| := abs_nonneg c
       nlinarith
     linarith
@@ -8826,75 +8841,75 @@ theorem yb {D : ℕ → ℝ} {c : ℝ}
     have hn0 : N0 ≤ n := le_trans (le_max_left _ _) hn
     have hn3 : 3 ≤ n := le_trans (le_max_right _ _) hn
     have hn3' : (3 : ℝ) ≤ n := by exact_mod_cast hn3
-    have hlog1 : 1 < Real.log n := by
-      have : Real.exp 1 < n := by
-        have := Real.exp_one_lt_d9
+    have hlog1 : 1 < z1 n := by
+      have : zc 1 < n := by
+        have := k5
         linarith
-      rw [← Real.log_exp 1]
-      exact Real.log_lt_log (Real.exp_pos 1) this
-    have hll0 : 0 < Real.log (Real.log n) := Real.log_pos hlog1
-    have hll : Real.log (Real.log n) ≤ Real.log n := by
-      have := Real.log_le_sub_one_of_pos (by linarith : (0 : ℝ) < Real.log n)
+      rw [← q4 1]
+      exact Real.log_lt_log (xl 1) this
+    have hll0 : 0 < z1 (z1 n) := x4 hlog1
+    have hll : z1 (z1 n) ≤ z1 n := by
+      have := x1 (by linarith : (0 : ℝ) < z1 n)
       linarith
     have hb := hN0 n hn0
-    have hb2 : |D n| ≤ (|c| + 1) * Real.log (Real.log n) := by
-      have e : D n = (D n / Real.log (Real.log n)) * Real.log (Real.log n) := by
+    have hb2 : |D n| ≤ (|c| + 1) * z1 (z1 n) := by
+      have e : D n = (D n / z1 (z1 n)) * z1 (z1 n) := by
         field_simp
-      have h3 : |D n / Real.log (Real.log n)| ≤ |c| + 1 := by
-        have := abs_sub_abs_le_abs_sub (D n / Real.log (Real.log n)) c
+      have h3 : |D n / z1 (z1 n)| ≤ |c| + 1 := by
+        have := abs_sub_abs_le_abs_sub (D n / z1 (z1 n)) c
         linarith
       rw [e, abs_mul, abs_of_pos hll0]
       exact mul_le_mul_of_nonneg_right h3 hll0.le
-    have hmono : Real.log n ≤ Real.log ((n : ℝ) + 1) :=
-      Real.log_le_log (by linarith) (by linarith)
+    have hmono : z1 n ≤ z1 ((n : ℝ) + 1) :=
+      xk (by linarith) (by linarith)
     have hc0 : 0 ≤ |c| := abs_nonneg c
-    calc |D n| ≤ (|c| + 1) * Real.log (Real.log n) := hb2
-      _ ≤ (|c| + 1) * (1 + Real.log ((n : ℝ) + 1)) := by
+    calc |D n| ≤ (|c| + 1) * z1 (z1 n) := hb2
+      _ ≤ (|c| + 1) * (1 + z1 ((n : ℝ) + 1)) := by
         apply mul_le_mul_of_nonneg_left _ (by positivity)
         linarith
-      _ ≤ (|c| + 1 + C1) * (1 + Real.log ((n : ℝ) + 1)) := by
+      _ ≤ (|c| + 1 + C1) * (1 + z1 ((n : ℝ) + 1)) := by
         apply mul_le_mul_of_nonneg_right _ (by linarith)
         linarith
 
 /-- `1 + log (n + 2) ≤ (1 + 2/ε) (n+1)^ε` for `0 < ε ≤ 1`. -/
 theorem one_add_log_le {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) (n : ℕ) :
-    1 + Real.log (((n + 1 : ℕ) : ℝ) + 1) ≤ (1 + 2 / ε) * ((n + 1 : ℕ) : ℝ) ^ ε := by
-  have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le n)
+    1 + z1 (((n + 1 : ℕ) : ℝ) + 1) ≤ (1 + 2 / ε) * ((n + 1 : ℕ) : ℝ) ^ ε := by
+  have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast q2 (j7 n)
   have hpow1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) ^ ε := Real.one_le_rpow hn1 hε.le
-  have h1 := Real.log_le_rpow_div (x := ((n + 1 : ℕ) : ℝ) + 1) (by linarith) hε
+  have h1 := ju (x := ((n + 1 : ℕ) : ℝ) + 1) (by linarith) hε
   have h2 : (((n + 1 : ℕ) : ℝ) + 1) ^ ε ≤ 2 * ((n + 1 : ℕ) : ℝ) ^ ε := by
     have hle : ((n + 1 : ℕ) : ℝ) + 1 ≤ 2 * ((n + 1 : ℕ) : ℝ) := by linarith
     calc (((n + 1 : ℕ) : ℝ) + 1) ^ ε ≤ (2 * ((n + 1 : ℕ) : ℝ)) ^ ε :=
-          Real.rpow_le_rpow (by linarith) hle hε.le
-      _ = (2 : ℝ) ^ ε * ((n + 1 : ℕ) : ℝ) ^ ε := Real.mul_rpow (by norm_num) (by linarith)
+          xx (by linarith) hle hε.le
+      _ = (2 : ℝ) ^ ε * ((n + 1 : ℕ) : ℝ) ^ ε := ji (by norm_num) (by linarith)
       _ ≤ 2 * ((n + 1 : ℕ) : ℝ) ^ ε := by
         apply mul_le_mul_of_nonneg_right _ (by positivity)
-        calc (2 : ℝ) ^ ε ≤ (2 : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le (by norm_num) hε1
-          _ = 2 := Real.rpow_one 2
+        calc (2 : ℝ) ^ ε ≤ (2 : ℝ) ^ (1 : ℝ) := ze (by norm_num) hε1
+          _ = 2 := qj 2
   have h3 : (((n + 1 : ℕ) : ℝ) + 1) ^ ε / ε ≤ 2 / ε * ((n + 1 : ℕ) : ℝ) ^ ε := by
     rw [div_mul_eq_mul_div]
     exact div_le_div_of_nonneg_right h2 hε.le
-  calc 1 + Real.log (((n + 1 : ℕ) : ℝ) + 1) ≤ ((n + 1 : ℕ) : ℝ) ^ ε + 2 / ε * ((n + 1 : ℕ) : ℝ) ^ ε := by
+  calc 1 + z1 (((n + 1 : ℕ) : ℝ) + 1) ≤ ((n + 1 : ℕ) : ℝ) ^ ε + 2 / ε * ((n + 1 : ℕ) : ℝ) ^ ε := by
         linarith
     _ = (1 + 2 / ε) * ((n + 1 : ℕ) : ℝ) ^ ε := by ring
 
 /-- Uniform term bound on the region `δ < Re w`, `‖w‖ < R`. -/
 theorem norm_term_le {D : ℕ → ℝ} {C : ℝ} (hC0 : 0 ≤ C)
-    (hC : ∀ n : ℕ, |D n| ≤ C * (1 + Real.log (n + 1)))
+    (hC : ∀ n : ℕ, |D n| ≤ C * (1 + z1 (n + 1)))
     {δ R : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 2) {w : ℂ} (hw : δ < w.re) (hR : ‖w‖ < R) (n : ℕ) :
     ‖(D (n + 1) : ℂ) * ker w n‖ ≤
       C * (1 + 4 / δ) * R * ((n + 1 : ℕ) : ℝ) ^ (-(δ / 2) - 1) := by
-  have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le n)
+  have hn1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast q2 (j7 n)
   have hpos : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by linarith
   have h1 : ‖(D (n + 1) : ℂ)‖ ≤ C * ((1 + 2 / (δ / 2)) * ((n + 1 : ℕ) : ℝ) ^ (δ / 2)) := by
-    rw [Complex.norm_real, Real.norm_eq_abs]
+    rw [zp, zk]
     refine (hC (n + 1)).trans (mul_le_mul_of_nonneg_left ?_ hC0)
     exact one_add_log_le (by linarith) (by linarith) n
   have h2 : ‖ker w n‖ ≤ R * ((n + 1 : ℕ) : ℝ) ^ (-δ - 1) := by
     refine (norm_ker_le (lt_trans hδ hw) n).trans ?_
     have hRpos : 0 ≤ R := le_trans (norm_nonneg _) hR.le
     apply mul_le_mul hR.le _ (by positivity) hRpos
-    exact Real.rpow_le_rpow_of_exponent_le hn1 (by linarith)
+    exact ze hn1 (by linarith)
   rw [norm_mul]
   calc ‖(D (n + 1) : ℂ)‖ * ‖ker w n‖
       ≤ (C * ((1 + 2 / (δ / 2)) * ((n + 1 : ℕ) : ℝ) ^ (δ / 2))) *
@@ -8905,7 +8920,7 @@ theorem norm_term_le {D : ℕ → ℝ} {C : ℝ} (hC0 : 0 ≤ C)
         rw [this]
         ring
     _ = C * (1 + 4 / δ) * R * ((n + 1 : ℕ) : ℝ) ^ (-(δ / 2) - 1) := by
-        rw [← Real.rpow_add hpos]
+        rw [← zx hpos]
         congr 2
         ring
 
@@ -8917,7 +8932,7 @@ theorem summable_bound {δ : ℝ} (hδ : 0 < δ) (K : ℝ) :
   exact (summable_nat_add_iff 1).mpr h
 
 /-- Summability of the Abel-summed series on `Re w > 0`. -/
-theorem summable_abelSum {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0 < w.re) :
+theorem summable_abelSum {D : ℕ → ℝ} (hD : LogBounded D) {w : ℂ} (hw : 0 < w.re) :
     Summable fun n : ℕ => (D (n + 1) : ℂ) * ker w n := by
   obtain ⟨C, hC0, hC⟩ := hD
   set δ := min (w.re / 2) 2 with hδ
@@ -8927,7 +8942,7 @@ theorem summable_abelSum {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0 < w.re)
   exact norm_term_le hC0 hC hδ0 (min_le_right _ _) hδw (by linarith) n
 
 /-- The Abel-summed series is holomorphic on `Re w > 0`. -/
-theorem differentiableAt_abelSum {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0 < w.re) :
+theorem differentiableAt_abelSum {D : ℕ → ℝ} (hD : LogBounded D) {w : ℂ} (hw : 0 < w.re) :
     DifferentiableAt ℂ (abelSum D) w := by
   obtain ⟨C, hC0, hC⟩ := hD
   set δ := min (w.re / 2) 2 with hδ
@@ -8935,7 +8950,7 @@ theorem differentiableAt_abelSum {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0
   have hδw : δ < w.re := lt_of_le_of_lt (min_le_left _ _) (by linarith)
   set S : Set ℂ := {z | δ < z.re ∧ ‖z‖ < ‖w‖ + 1} with hS
   have hSopen : IsOpen S :=
-    (isOpen_lt continuous_const Complex.continuous_re).inter
+    (isOpen_lt continuous_const xn).inter
       (isOpen_lt continuous_norm continuous_const)
   have hwS : w ∈ S := ⟨hδw, by linarith⟩
   have hdiff : DifferentiableOn ℂ (abelSum D) S := by
@@ -8945,8 +8960,8 @@ theorem differentiableAt_abelSum {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0
     · intro z _
       apply DifferentiableAt.differentiableWithinAt
       unfold ker
-      have h1 : (((n + 1 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
-      have h2 : (((n + 2 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+      have h1 : (((n + 1 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast j3 n
+      have h2 : (((n + 2 : ℕ) : ℂ)) ≠ 0 := by exact_mod_cast j3 (n + 1)
       exact (((differentiableAt_id.neg).const_cpow (Or.inl h1)).sub
         ((differentiableAt_id.neg).const_cpow (Or.inl h2))).const_mul _
     · exact norm_term_le hC0 hC hδ0 (min_le_right _ _) hz.1 hz.2 n
@@ -8959,28 +8974,28 @@ namespace FableBridge
 open Filter Topology Complex
 
 /-- Partial sums of a coefficient sequence. -/
-def zT (b : ℕ → ℝ) (N : ℕ) : ℝ := ∑ k ∈ Finset.range (N + 1), b k
+def partialSum (b : ℕ → ℝ) (N : ℕ) : ℝ := ∑ k ∈ zf (N + 1), b k
 
 theorem partialSum_succ (b : ℕ → ℝ) (N : ℕ) :
-    zT b (N + 1) = zT b N + b (N + 1) := by
-  unfold zT
-  rw [Finset.sum_range_succ]
+    partialSum b (N + 1) = partialSum b N + b (N + 1) := by
+  unfold partialSum
+  rw [xa]
 
 /-- Finite summation by parts. -/
 theorem abel_finite (b : ℕ → ℝ) (hb0 : b 0 = 0) (w : ℂ) (N : ℕ) :
-    ∑ n ∈ Finset.range N, (b (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-w) =
-      ∑ n ∈ Finset.range N, (zT b (n + 1) : ℂ) * ker w n +
-        (zT b N : ℂ) * ((N + 1 : ℕ) : ℂ) ^ (-w) := by
+    ∑ n ∈ zf N, (b (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-w) =
+      ∑ n ∈ zf N, (partialSum b (n + 1) : ℂ) * ker w n +
+        (partialSum b N : ℂ) * ((N + 1 : ℕ) : ℂ) ^ (-w) := by
   induction N with
-  | zero => simp [zT, hb0]
+  | zero => simp [partialSum, hb0]
   | succ N ih =>
-    rw [Finset.sum_range_succ, Finset.sum_range_succ, ih, partialSum_succ]
+    rw [xa, xa, ih, partialSum_succ]
     unfold ker
     push_cast
     ring_nf
 
 /-- The boundary term of the summation by parts tends to zero. -/
-theorem tendsto_boundary {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0 < w.re) :
+theorem tendsto_boundary {D : ℕ → ℝ} (hD : LogBounded D) {w : ℂ} (hw : 0 < w.re) :
     Tendsto (fun N : ℕ => (D N : ℂ) * ((N + 1 : ℕ) : ℂ) ^ (-w)) atTop (𝓝 0) := by
   obtain ⟨C, hC0, hC⟩ := hD
   set ε := min (w.re / 2) 1 with hε
@@ -8989,23 +9004,23 @@ theorem tendsto_boundary {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0 < w.re)
   rw [← tendsto_add_atTop_iff_nat 1]
   apply squeeze_zero_norm (a := fun m : ℕ => C * (1 + 2 / ε) * ((m + 1 : ℕ) : ℝ) ^ (ε - w.re))
   · intro m
-    have hm1 : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le m)
+    have hm1 : (1 : ℝ) ≤ ((m + 1 : ℕ) : ℝ) := by exact_mod_cast q2 (j7 m)
     have hpos : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by linarith
     have h1 : ‖(D (m + 1) : ℂ)‖ ≤ C * ((1 + 2 / ε) * ((m + 1 : ℕ) : ℝ) ^ ε) := by
-      rw [Complex.norm_real, Real.norm_eq_abs]
+      rw [zp, zk]
       refine (hC (m + 1)).trans (mul_le_mul_of_nonneg_left ?_ hC0)
       exact one_add_log_le hε0 (min_le_right _ _) m
     have h2 : ‖((m + 1 + 1 : ℕ) : ℂ) ^ (-w)‖ ≤ ((m + 1 : ℕ) : ℝ) ^ (-w.re) := by
-      rw [Complex.norm_natCast_cpow_of_pos (Nat.succ_pos _)]
-      simp only [Complex.neg_re]
-      exact Real.rpow_le_rpow_of_nonpos hpos (by push_cast; linarith) (by linarith)
+      rw [qz (Nat.succ_pos _)]
+      simp only [jd]
+      exact zi hpos (by push_cast; linarith) (by linarith)
     rw [norm_mul]
     calc ‖(D (m + 1) : ℂ)‖ * ‖((m + 1 + 1 : ℕ) : ℂ) ^ (-w)‖
         ≤ (C * ((1 + 2 / ε) * ((m + 1 : ℕ) : ℝ) ^ ε)) * ((m + 1 : ℕ) : ℝ) ^ (-w.re) :=
           mul_le_mul h1 h2 (norm_nonneg _) (by positivity)
       _ = C * (1 + 2 / ε) * (((m + 1 : ℕ) : ℝ) ^ ε * ((m + 1 : ℕ) : ℝ) ^ (-w.re)) := by ring
       _ = C * (1 + 2 / ε) * ((m + 1 : ℕ) : ℝ) ^ (ε - w.re) := by
-          rw [← Real.rpow_add hpos]
+          rw [← zx hpos]
           congr 2
   · have h1 : Tendsto (fun m : ℕ => ((m + 1 : ℕ) : ℝ)) atTop atTop :=
       tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)
@@ -9019,20 +9034,20 @@ theorem tendsto_boundary {D : ℕ → ℝ} (hD : yO D) {w : ℂ} (hw : 0 < w.re)
 
 /-- **Summation by parts.** Where the L-series of `b` converges absolutely, it equals the
 Abel-summed series of its partial sums, provided those grow at most logarithmically. -/
-theorem LSeries_eq_abelSum (b : ℕ → ℝ) (hb0 : b 0 = 0) (hD : yO (zT b))
+theorem LSeries_eq_abelSum (b : ℕ → ℝ) (hb0 : b 0 = 0) (hD : LogBounded (partialSum b))
     {w : ℂ} (hw : 0 < w.re) (hs : LSeriesSummable (fun n => (b n : ℂ)) w) :
-    LSeries (fun n => (b n : ℂ)) w = abelSum (zT b) w := by
-  have hL : Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N,
+    LSeries (fun n => (b n : ℂ)) w = abelSum (partialSum b) w := by
+  have hL : Tendsto (fun N : ℕ => ∑ n ∈ zf N,
       (b (n + 1) : ℂ) * ((n + 1 : ℕ) : ℂ) ^ (-w)) atTop
       (𝓝 (LSeries (fun n => (b n : ℂ)) w)) := by
     have h1 := hs.hasSum.tendsto_sum_nat
     have h2 := (tendsto_add_atTop_iff_nat 1).mpr h1
     refine h2.congr (fun N => ?_)
     rw [Finset.sum_range_succ', LSeries.term_zero, add_zero]
-    refine Finset.sum_congr rfl (fun n _ => ?_)
-    rw [LSeries.term_of_ne_zero (Nat.succ_ne_zero n), Complex.cpow_neg, div_eq_mul_inv]
-  have hA : Tendsto (fun N : ℕ => ∑ n ∈ Finset.range N,
-      (zT b (n + 1) : ℂ) * ker w n) atTop (𝓝 (abelSum (zT b) w)) :=
+    refine zo rfl (fun n _ => ?_)
+    rw [LSeries.term_of_ne_zero (j3 n), j6, div_eq_mul_inv]
+  have hA : Tendsto (fun N : ℕ => ∑ n ∈ zf N,
+      (partialSum b (n + 1) : ℂ) * ker w n) atTop (𝓝 (abelSum (partialSum b) w)) :=
     (summable_abelSum hD hw).hasSum.tendsto_sum_nat
   have hB := tendsto_boundary hD hw
   have hsum := hA.add hB
@@ -9048,26 +9063,26 @@ open Filter Topology
 
 /-- `log log m ≤ log (1/t) + t log m` for `m ≥ 3` and `t > 0`. -/
 theorem loglog_le {m : ℕ} (hm : 3 ≤ m) {t : ℝ} (ht : 0 < t) :
-    Real.log (Real.log m) ≤ Real.log (1 / t) + t * Real.log m := by
+    z1 (z1 m) ≤ z1 (1 / t) + t * z1 m := by
   have hm3 : (3 : ℝ) ≤ m := by exact_mod_cast hm
-  have hlog : 0 < Real.log m := Real.log_pos (by linarith)
-  have h1 : Real.log (t * Real.log m) ≤ t * Real.log m - 1 :=
-    Real.log_le_sub_one_of_pos (by positivity)
-  have h2 : Real.log (t * Real.log m) = Real.log t + Real.log (Real.log m) :=
+  have hlog : 0 < z1 m := x4 (by linarith)
+  have h1 : z1 (t * z1 m) ≤ t * z1 m - 1 :=
+    x1 (by positivity)
+  have h2 : z1 (t * z1 m) = z1 t + z1 (z1 m) :=
     Real.log_mul ht.ne' hlog.ne'
-  have h3 : Real.log (1 / t) = -Real.log t := by
-    rw [one_div, Real.log_inv]
+  have h3 : z1 (1 / t) = -z1 t := by
+    rw [one_div, jm]
   linarith
 
 /-- `0 < log log m` for `m ≥ 3`. -/
-theorem loglog_pos {m : ℕ} (hm : 3 ≤ m) : 0 < Real.log (Real.log m) := by
+theorem loglog_pos {m : ℕ} (hm : 3 ≤ m) : 0 < z1 (z1 m) := by
   have hm3 : (3 : ℝ) ≤ m := by exact_mod_cast hm
-  apply Real.log_pos
-  have : Real.exp 1 < m := by
-    have := Real.exp_one_lt_d9
+  apply x4
+  have : zc 1 < m := by
+    have := k5
     linarith
-  rw [← Real.log_exp 1]
-  exact Real.log_lt_log (Real.exp_pos 1) this
+  rw [← q4 1]
+  exact Real.log_lt_log (xl 1) this
 
 /-- `(n+1)^(t/2) * κ_n(t) ≤ 2 κ_n(t/2)`. -/
 theorem rpow_mul_rker_le {t : ℝ} (ht : 0 < t) (n : ℕ) :
@@ -9076,23 +9091,23 @@ theorem rpow_mul_rker_le {t : ℝ} (ht : 0 < t) (n : ℕ) :
   have hp2 : (0 : ℝ) < ((n + 2 : ℕ) : ℝ) := by positivity
   set x := ((n + 1 : ℕ) : ℝ) ^ (-(t / 2)) with hx
   set y := ((n + 2 : ℕ) : ℝ) ^ (-(t / 2)) with hy
-  have hxpos : 0 < x := Real.rpow_pos_of_pos hp1 _
-  have hypos : 0 < y := Real.rpow_pos_of_pos hp2 _
+  have hxpos : 0 < x := jt hp1 _
+  have hypos : 0 < y := jt hp2 _
   have hyx : y ≤ x := by
-    apply Real.rpow_le_rpow_of_nonpos hp1 _ (by linarith)
-    exact_mod_cast Nat.le_succ (n + 1)
+    apply zi hp1 _ (by linarith)
+    exact_mod_cast q9 (n + 1)
   have e1 : ((n + 1 : ℕ) : ℝ) ^ (-t) = x ^ 2 := by
-    rw [hx, ← Real.rpow_natCast, ← Real.rpow_mul hp1.le]
+    rw [hx, ← xb, ← xp hp1.le]
     congr 1
     push_cast
     ring
   have e2 : ((n + 2 : ℕ) : ℝ) ^ (-t) = y ^ 2 := by
-    rw [hy, ← Real.rpow_natCast, ← Real.rpow_mul hp2.le]
+    rw [hy, ← xb, ← xp hp2.le]
     congr 1
     push_cast
     ring
   have e3 : ((n + 1 : ℕ) : ℝ) ^ (t / 2) = x⁻¹ := by
-    rw [hx, Real.rpow_neg hp1.le, inv_inv]
+    rw [hx, x9 hp1.le, inv_inv]
   unfold rker
   rw [e1, e2, e3, ← hx, ← hy]
   rw [inv_mul_le_iff₀ hxpos]
@@ -9100,12 +9115,12 @@ theorem rpow_mul_rker_le {t : ℝ} (ht : 0 < t) (n : ℕ) :
 
 /-- `log (n+1) * κ_n(t) ≤ (4/t) κ_n(t/2)`. -/
 theorem log_mul_rker_le {t : ℝ} (ht : 0 < t) (n : ℕ) :
-    Real.log ((n + 1 : ℕ) : ℝ) * rker t n ≤ 4 / t * rker (t / 2) n := by
+    z1 ((n + 1 : ℕ) : ℝ) * rker t n ≤ 4 / t * rker (t / 2) n := by
   have hp1 : (0 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by positivity
-  have h1 := Real.log_le_rpow_div hp1 (by linarith : (0 : ℝ) < t / 2)
+  have h1 := ju hp1 (by linarith : (0 : ℝ) < t / 2)
   have h2 := rpow_mul_rker_le ht n
-  have hk : 0 ≤ rker t n := xU ht.le n
-  calc Real.log ((n + 1 : ℕ) : ℝ) * rker t n
+  have hk : 0 ≤ rker t n := rker_nonneg ht.le n
+  calc z1 ((n + 1 : ℕ) : ℝ) * rker t n
       ≤ (((n + 1 : ℕ) : ℝ) ^ (t / 2) / (t / 2)) * rker t n := mul_le_mul_of_nonneg_right h1 hk
     _ = (2 / t) * (((n + 1 : ℕ) : ℝ) ^ (t / 2) * rker t n) := by
         field_simp
@@ -9114,12 +9129,12 @@ theorem log_mul_rker_le {t : ℝ} (ht : 0 < t) (n : ℕ) :
 
 /-- Summability of the real kernel. -/
 theorem summable_rker {t : ℝ} (ht : 0 < t) : Summable (rker t) := by
-  have := (zd ht 0).summable
+  have := (hasSum_rker_tail ht 0).summable
   simpa using this
 
 theorem tsum_rker_tail {t : ℝ} (ht : 0 < t) (N : ℕ) :
     ∑' n : ℕ, rker t (n + N) = ((N + 1 : ℕ) : ℝ) ^ (-t) :=
-  (zd ht N).tsum_eq
+  (hasSum_rker_tail ht N).tsum_eq
 
 end FableBridge
 
@@ -9129,115 +9144,115 @@ open Filter Topology
 
 /-- The weight sum `J(t) = ∑ log log (n + N₀ + 1) · κ_{n+N₀}(t)`. -/
 noncomputable def jsum (N0 : ℕ) (t : ℝ) : ℝ :=
-  ∑' n : ℕ, Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)
+  ∑' n : ℕ, z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)
 
 theorem jterm_nonneg {N0 : ℕ} (hN0 : 2 ≤ N0) {t : ℝ} (ht : 0 < t) (n : ℕ) :
-    0 ≤ Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) :=
-  mul_nonneg (loglog_pos (by omega)).le (xU ht.le _)
+    0 ≤ z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) :=
+  mul_nonneg (loglog_pos (by omega)).le (rker_nonneg ht.le _)
 
 theorem jterm_le {N0 : ℕ} (hN0 : 2 ≤ N0) {t : ℝ} (ht : 0 < t) (n : ℕ) :
-    Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) ≤
-      Real.log (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0) := by
-  have hk : 0 ≤ rker t (n + N0) := xU ht.le _
+    z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) ≤
+      z1 (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0) := by
+  have hk : 0 ≤ rker t (n + N0) := rker_nonneg ht.le _
   have h1 := loglog_le (m := n + N0 + 1) (by omega) ht
   have h2 := log_mul_rker_le ht (n + N0)
-  calc Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)
-      ≤ (Real.log (1 / t) + t * Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) :=
+  calc z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)
+      ≤ (z1 (1 / t) + t * z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) :=
         mul_le_mul_of_nonneg_right h1 hk
-    _ = Real.log (1 / t) * rker t (n + N0) +
-          t * (Real.log ((n + N0 + 1 : ℕ) : ℝ) * rker t (n + N0)) := by ring
-    _ ≤ Real.log (1 / t) * rker t (n + N0) + t * (4 / t * rker (t / 2) (n + N0)) := by
+    _ = z1 (1 / t) * rker t (n + N0) +
+          t * (z1 ((n + N0 + 1 : ℕ) : ℝ) * rker t (n + N0)) := by ring
+    _ ≤ z1 (1 / t) * rker t (n + N0) + t * (4 / t * rker (t / 2) (n + N0)) := by
         have := mul_le_mul_of_nonneg_left h2 ht.le
         linarith
-    _ = Real.log (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0) := by
+    _ = z1 (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0) := by
         field_simp
 
 theorem summable_dominant {t : ℝ} (ht : 0 < t) (N0 : ℕ) :
-    Summable fun n : ℕ => Real.log (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0) :=
-  ((zd ht N0).summable.mul_left _).add
-    ((zd (by linarith : (0 : ℝ) < t / 2) N0).summable.mul_left _)
+    Summable fun n : ℕ => z1 (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0) :=
+  ((hasSum_rker_tail ht N0).summable.mul_left _).add
+    ((hasSum_rker_tail (by linarith : (0 : ℝ) < t / 2) N0).summable.mul_left _)
 
 theorem summable_jterm {N0 : ℕ} (hN0 : 2 ≤ N0) {t : ℝ} (ht : 0 < t) :
-    Summable fun n : ℕ => Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) :=
+    Summable fun n : ℕ => z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0) :=
   Summable.of_nonneg_of_le (jterm_nonneg hN0 ht) (jterm_le hN0 ht) (summable_dominant ht N0)
 
 /-- Upper bound `J(t) ≤ log (1/t) + 4` for `0 < t ≤ 1`. -/
 theorem jsum_le {N0 : ℕ} (hN0 : 2 ≤ N0) {t : ℝ} (ht : 0 < t) (ht1 : t ≤ 1) :
-    jsum N0 t ≤ Real.log (1 / t) + 4 := by
-  have hL : 0 ≤ Real.log (1 / t) := Real.log_nonneg (by rw [le_div_iff₀ ht]; linarith)
+    jsum N0 t ≤ z1 (1 / t) + 4 := by
+  have hL : 0 ≤ z1 (1 / t) := xj (by rw [le_div_iff₀ ht]; linarith)
   have h1 : jsum N0 t ≤ ∑' n : ℕ,
-      (Real.log (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0)) :=
+      (z1 (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0)) :=
     (summable_jterm hN0 ht).tsum_le_tsum (jterm_le hN0 ht) (summable_dominant ht N0)
   have ht2 : (0 : ℝ) < t / 2 := by linarith
-  have h2 : ∑' n : ℕ, (Real.log (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0)) =
-      Real.log (1 / t) * ((N0 + 1 : ℕ) : ℝ) ^ (-t) + 4 * ((N0 + 1 : ℕ) : ℝ) ^ (-(t / 2)) := by
-    rw [Summable.tsum_add ((zd ht N0).summable.mul_left _)
-      ((zd ht2 N0).summable.mul_left _), tsum_mul_left, tsum_mul_left,
+  have h2 : ∑' n : ℕ, (z1 (1 / t) * rker t (n + N0) + 4 * rker (t / 2) (n + N0)) =
+      z1 (1 / t) * ((N0 + 1 : ℕ) : ℝ) ^ (-t) + 4 * ((N0 + 1 : ℕ) : ℝ) ^ (-(t / 2)) := by
+    rw [Summable.tsum_add ((hasSum_rker_tail ht N0).summable.mul_left _)
+      ((hasSum_rker_tail ht2 N0).summable.mul_left _), tsum_mul_left, tsum_mul_left,
       tsum_rker_tail ht, tsum_rker_tail ht2]
-  have hbase : (1 : ℝ) ≤ ((N0 + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_le_succ (Nat.zero_le N0)
-  have h3 : ((N0 + 1 : ℕ) : ℝ) ^ (-t) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hbase (by linarith)
+  have hbase : (1 : ℝ) ≤ ((N0 + 1 : ℕ) : ℝ) := by exact_mod_cast q2 (j7 N0)
+  have h3 : ((N0 + 1 : ℕ) : ℝ) ^ (-t) ≤ 1 := z7 hbase (by linarith)
   have h4 : ((N0 + 1 : ℕ) : ℝ) ^ (-(t / 2)) ≤ 1 :=
-    Real.rpow_le_one_of_one_le_of_nonpos hbase (by linarith)
-  have h5 : Real.log (1 / t) * ((N0 + 1 : ℕ) : ℝ) ^ (-t) ≤ Real.log (1 / t) := by
+    z7 hbase (by linarith)
+  have h5 : z1 (1 / t) * ((N0 + 1 : ℕ) : ℝ) ^ (-t) ≤ z1 (1 / t) := by
     nlinarith
   linarith
 
 /-- Lower bound for `J(t)`. -/
 theorem jsum_ge {N0 : ℕ} (hN0 : 2 ≤ N0) {δ t : ℝ} (hδ : 0 < δ) (ht : 0 < t) (htδ : t ≤ δ)
-    (k : ℕ) (hk1 : Real.exp (δ / t) ≤ ((k + N0 + 1 : ℕ) : ℝ))
-    (hk2 : ((k + N0 + 1 : ℕ) : ℝ) ≤ 2 * Real.exp (δ / t)) :
-    Real.log (δ / t) * ((2 : ℝ) ^ (-t) * Real.exp (-δ)) ≤ jsum N0 t := by
+    (k : ℕ) (hk1 : zc (δ / t) ≤ ((k + N0 + 1 : ℕ) : ℝ))
+    (hk2 : ((k + N0 + 1 : ℕ) : ℝ) ≤ 2 * zc (δ / t)) :
+    z1 (δ / t) * ((2 : ℝ) ^ (-t) * zc (-δ)) ≤ jsum N0 t := by
   have hsum := summable_jterm hN0 ht
   have hsplit := hsum.sum_add_tsum_nat_add k
-  have hhead : 0 ≤ ∑ i ∈ Finset.range k,
-      Real.log (Real.log ((i + N0 + 1 : ℕ) : ℝ)) * rker t (i + N0) :=
-    Finset.sum_nonneg fun i _ => jterm_nonneg hN0 ht i
+  have hhead : 0 ≤ ∑ i ∈ zf k,
+      z1 (z1 ((i + N0 + 1 : ℕ) : ℝ)) * rker t (i + N0) :=
+    ke fun i _ => jterm_nonneg hN0 ht i
   have hM3 : 3 ≤ k + N0 + 1 := by omega
   have hMpos : (0 : ℝ) < ((k + N0 + 1 : ℕ) : ℝ) := by positivity
-  have hlogM : δ / t ≤ Real.log ((k + N0 + 1 : ℕ) : ℝ) := by
-    rw [← Real.log_exp (δ / t)]
-    exact Real.log_le_log (Real.exp_pos _) hk1
+  have hlogM : δ / t ≤ z1 ((k + N0 + 1 : ℕ) : ℝ) := by
+    rw [← q4 (δ / t)]
+    exact xk (xl _) hk1
   have hdt : 1 ≤ δ / t := by rw [le_div_iff₀ ht]; linarith
-  have hll : Real.log (δ / t) ≤ Real.log (Real.log ((k + N0 + 1 : ℕ) : ℝ)) :=
-    Real.log_le_log (by linarith) hlogM
-  have hll0 : 0 ≤ Real.log (δ / t) := Real.log_nonneg hdt
-  have htail : Real.log (Real.log ((k + N0 + 1 : ℕ) : ℝ)) * ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) ≤
-      ∑' n : ℕ, Real.log (Real.log ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) := by
+  have hll : z1 (δ / t) ≤ z1 (z1 ((k + N0 + 1 : ℕ) : ℝ)) :=
+    xk (by linarith) hlogM
+  have hll0 : 0 ≤ z1 (δ / t) := xj hdt
+  have htail : z1 (z1 ((k + N0 + 1 : ℕ) : ℝ)) * ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) ≤
+      ∑' n : ℕ, z1 (z1 ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) := by
     have hs2 : Summable fun n : ℕ =>
-        Real.log (Real.log ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) :=
+        z1 (z1 ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) :=
       (summable_nat_add_iff k).mpr hsum
     have hs1 : Summable fun n : ℕ =>
-        Real.log (Real.log ((k + N0 + 1 : ℕ) : ℝ)) * rker t (n + (k + N0)) :=
-      (zd ht (k + N0)).summable.mul_left _
-    have hle : ∀ n : ℕ, Real.log (Real.log ((k + N0 + 1 : ℕ) : ℝ)) * rker t (n + (k + N0)) ≤
-        Real.log (Real.log ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) := by
+        z1 (z1 ((k + N0 + 1 : ℕ) : ℝ)) * rker t (n + (k + N0)) :=
+      (hasSum_rker_tail ht (k + N0)).summable.mul_left _
+    have hle : ∀ n : ℕ, z1 (z1 ((k + N0 + 1 : ℕ) : ℝ)) * rker t (n + (k + N0)) ≤
+        z1 (z1 ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) := by
       intro n
       rw [← add_assoc]
-      apply mul_le_mul_of_nonneg_right _ (xU ht.le _)
-      apply Real.log_le_log (Real.log_pos (by
+      apply mul_le_mul_of_nonneg_right _ (rker_nonneg ht.le _)
+      apply xk (x4 (by
         have : (3 : ℝ) ≤ ((k + N0 + 1 : ℕ) : ℝ) := by exact_mod_cast hM3
         linarith))
-      apply Real.log_le_log hMpos
+      apply xk hMpos
       exact_mod_cast (by omega : k + N0 + 1 ≤ n + k + N0 + 1)
     have := hs1.tsum_le_tsum hle hs2
     rw [tsum_mul_left, tsum_rker_tail ht] at this
     exact this
-  have hpow : (2 : ℝ) ^ (-t) * Real.exp (-δ) ≤ ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) := by
-    have h1 : ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) ≥ (2 * Real.exp (δ / t)) ^ (-t) :=
-      Real.rpow_le_rpow_of_nonpos hMpos hk2 (by linarith)
-    have h2 : (2 * Real.exp (δ / t)) ^ (-t) = (2 : ℝ) ^ (-t) * Real.exp (-δ) := by
-      rw [Real.mul_rpow (by norm_num) (Real.exp_pos _).le, ← Real.exp_mul]
+  have hpow : (2 : ℝ) ^ (-t) * zc (-δ) ≤ ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) := by
+    have h1 : ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) ≥ (2 * zc (δ / t)) ^ (-t) :=
+      zi hMpos hk2 (by linarith)
+    have h2 : (2 * zc (δ / t)) ^ (-t) = (2 : ℝ) ^ (-t) * zc (-δ) := by
+      rw [ji (by norm_num) (xl _).le, ← Real.exp_mul]
       congr 2
       field_simp
     linarith
-  have hjeq : jsum N0 t = ∑ i ∈ Finset.range k,
-      Real.log (Real.log ((i + N0 + 1 : ℕ) : ℝ)) * rker t (i + N0) +
-      ∑' n : ℕ, Real.log (Real.log ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) := by
+  have hjeq : jsum N0 t = ∑ i ∈ zf k,
+      z1 (z1 ((i + N0 + 1 : ℕ) : ℝ)) * rker t (i + N0) +
+      ∑' n : ℕ, z1 (z1 ((n + k + N0 + 1 : ℕ) : ℝ)) * rker t (n + k + N0) := by
     unfold jsum
     rw [← hsplit]
   rw [hjeq]
-  have hfinal : Real.log (δ / t) * ((2 : ℝ) ^ (-t) * Real.exp (-δ)) ≤
-      Real.log (Real.log ((k + N0 + 1 : ℕ) : ℝ)) * ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) :=
+  have hfinal : z1 (δ / t) * ((2 : ℝ) ^ (-t) * zc (-δ)) ≤
+      z1 (z1 ((k + N0 + 1 : ℕ) : ℝ)) * ((k + N0 + 1 : ℕ) : ℝ) ^ (-t) :=
     mul_le_mul hll hpow (by positivity) (le_trans hll0 hll)
   linarith
 
@@ -9250,7 +9265,7 @@ open Filter Topology
 /-- The real Abel-summed series. -/
 noncomputable def rabel (D : ℕ → ℝ) (t : ℝ) : ℝ := ∑' n : ℕ, D (n + 1) * rker t n
 
-theorem summable_rabel {D : ℕ → ℝ} (hD : yO D) {t : ℝ} (ht : 0 < t) :
+theorem summable_rabel {D : ℕ → ℝ} (hD : LogBounded D) {t : ℝ} (ht : 0 < t) :
     Summable fun n : ℕ => D (n + 1) * rker t n := by
   have h := summable_abelSum hD (w := (t : ℂ)) (by simpa using ht)
   have e : (fun n : ℕ => (D (n + 1) : ℂ) * ker (t : ℂ) n) =
@@ -9264,7 +9279,7 @@ theorem summable_rabel {D : ℕ → ℝ} (hD : yO D) {t : ℝ} (ht : 0 < t) :
 
 theorem abelSum_ofReal (D : ℕ → ℝ) (t : ℝ) : abelSum D (t : ℂ) = ((rabel D t : ℝ) : ℂ) := by
   unfold abelSum rabel
-  rw [Complex.ofReal_tsum]
+  rw [qi]
   congr 1
   funext n
   rw [ker_ofReal]
@@ -9275,93 +9290,93 @@ theorem tendsto_rker_zero (n : ℕ) : Tendsto (fun t : ℝ => rker t n) (𝓝[>]
   have hc : Continuous fun t : ℝ => rker t n := by
     unfold rker
     have h1 : Continuous fun t : ℝ => ((n + 1 : ℕ) : ℝ) ^ (-t) :=
-      (Real.continuous_const_rpow (by positivity)).comp continuous_neg
+      (je (by positivity)).comp continuous_neg
     have h2 : Continuous fun t : ℝ => ((n + 2 : ℕ) : ℝ) ^ (-t) :=
-      (Real.continuous_const_rpow (by positivity)).comp continuous_neg
+      (je (by positivity)).comp continuous_neg
     exact h1.sub h2
   have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
   simpa [rker] using h
 
 /-- Lower bound for the weight sum in the form used below. -/
 theorem jsum_ge' {N0 : ℕ} (hN02 : 2 ≤ N0) {δ t : ℝ} (hδ0 : 0 < δ) (hδhalf : δ ≤ 1 / 2)
-    (ht : 0 < t) (htδ : t ≤ δ) (hexp : ((N0 + 1 : ℕ) : ℝ) ≤ Real.exp (δ / t)) :
-    (1 - 2 * δ) * Real.log (1 / t) - |Real.log δ| ≤ jsum N0 t := by
-  have hexp1 : (1 : ℝ) ≤ Real.exp (δ / t) := Real.one_le_exp (by positivity)
-  have hMle : Real.exp (δ / t) ≤ ((⌈Real.exp (δ / t)⌉₊ : ℕ) : ℝ) := Nat.le_ceil _
-  have hMlt : ((⌈Real.exp (δ / t)⌉₊ : ℕ) : ℝ) < Real.exp (δ / t) + 1 :=
-    Nat.ceil_lt_add_one (Real.exp_pos _).le
-  have hMN : N0 + 1 ≤ ⌈Real.exp (δ / t)⌉₊ := by
-    have : ((N0 + 1 : ℕ) : ℝ) ≤ ((⌈Real.exp (δ / t)⌉₊ : ℕ) : ℝ) := hexp.trans hMle
+    (ht : 0 < t) (htδ : t ≤ δ) (hexp : ((N0 + 1 : ℕ) : ℝ) ≤ zc (δ / t)) :
+    (1 - 2 * δ) * z1 (1 / t) - |z1 δ| ≤ jsum N0 t := by
+  have hexp1 : (1 : ℝ) ≤ zc (δ / t) := Real.one_le_exp (by positivity)
+  have hMle : zc (δ / t) ≤ ((⌈zc (δ / t)⌉₊ : ℕ) : ℝ) := Nat.le_ceil _
+  have hMlt : ((⌈zc (δ / t)⌉₊ : ℕ) : ℝ) < zc (δ / t) + 1 :=
+    Nat.ceil_lt_add_one (xl _).le
+  have hMN : N0 + 1 ≤ ⌈zc (δ / t)⌉₊ := by
+    have : ((N0 + 1 : ℕ) : ℝ) ≤ ((⌈zc (δ / t)⌉₊ : ℕ) : ℝ) := hexp.trans hMle
     exact_mod_cast this
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, k + N0 + 1 = ⌈Real.exp (δ / t)⌉₊ :=
-    ⟨⌈Real.exp (δ / t)⌉₊ - (N0 + 1), by omega⟩
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, k + N0 + 1 = ⌈zc (δ / t)⌉₊ :=
+    ⟨⌈zc (δ / t)⌉₊ - (N0 + 1), by omega⟩
   have h1 := jsum_ge hN02 hδ0 ht htδ k (by rw [hk]; exact hMle)
     (by rw [hk]; linarith only [hMlt, hexp1])
-  have hlogdt : Real.log (δ / t) = Real.log δ + Real.log (1 / t) := by
-    rw [Real.log_div hδ0.ne' ht.ne', one_div, Real.log_inv]
+  have hlogdt : z1 (δ / t) = z1 δ + z1 (1 / t) := by
+    rw [jn hδ0.ne' ht.ne', one_div, jm]
     ring
   have hdt : 1 ≤ δ / t := by rw [le_div_iff₀ ht]; linarith only [htδ]
-  have hll0 : 0 ≤ Real.log (δ / t) := Real.log_nonneg hdt
-  have h2pow : Real.exp (-δ) ≤ (2 : ℝ) ^ (-t) := by
+  have hll0 : 0 ≤ z1 (δ / t) := xj hdt
+  have h2pow : zc (-δ) ≤ (2 : ℝ) ^ (-t) := by
     rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
     apply Real.exp_le_exp.mpr
-    have hlog2 : Real.log 2 ≤ 1 := by
+    have hlog2 : z1 2 ≤ 1 := by
       have := Real.log_two_lt_d9
       linarith only [this]
-    have hlog2pos : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
-    have h3 : Real.log 2 * t ≤ 1 * t := mul_le_mul_of_nonneg_right hlog2 ht.le
-    have h4 : Real.log 2 * -t = -(Real.log 2 * t) := by ring
+    have hlog2pos : 0 ≤ z1 2 := xj (by norm_num)
+    have h3 : z1 2 * t ≤ 1 * t := mul_le_mul_of_nonneg_right hlog2 ht.le
+    have h4 : z1 2 * -t = -(z1 2 * t) := by ring
     rw [h4]
     linarith only [h3, htδ]
-  have hfac : 1 - 2 * δ ≤ (2 : ℝ) ^ (-t) * Real.exp (-δ) := by
-    have h3 : Real.exp (-δ) * Real.exp (-δ) ≤ (2 : ℝ) ^ (-t) * Real.exp (-δ) :=
-      mul_le_mul_of_nonneg_right h2pow (Real.exp_pos _).le
-    have h4 : Real.exp (-δ) * Real.exp (-δ) = Real.exp (-(2 * δ)) := by
+  have hfac : 1 - 2 * δ ≤ (2 : ℝ) ^ (-t) * zc (-δ) := by
+    have h3 : zc (-δ) * zc (-δ) ≤ (2 : ℝ) ^ (-t) * zc (-δ) :=
+      mul_le_mul_of_nonneg_right h2pow (xl _).le
+    have h4 : zc (-δ) * zc (-δ) = zc (-(2 * δ)) := by
       rw [← Real.exp_add]
       congr 1
       ring
-    have h5 : -(2 * δ) + 1 ≤ Real.exp (-(2 * δ)) := Real.add_one_le_exp _
+    have h5 : -(2 * δ) + 1 ≤ zc (-(2 * δ)) := Real.add_one_le_exp _
     linarith only [h3, h4, h5]
   have h12 : 0 ≤ 1 - 2 * δ := by linarith only [hδhalf]
-  have h6 : Real.log (δ / t) * (1 - 2 * δ) ≤
-      Real.log (δ / t) * ((2 : ℝ) ^ (-t) * Real.exp (-δ)) :=
+  have h6 : z1 (δ / t) * (1 - 2 * δ) ≤
+      z1 (δ / t) * ((2 : ℝ) ^ (-t) * zc (-δ)) :=
     mul_le_mul_of_nonneg_left hfac hll0
-  have a1 : -|Real.log δ| ≤ Real.log δ := neg_abs_le _
-  have a2 : -|Real.log δ| * (1 - 2 * δ) ≤ Real.log δ * (1 - 2 * δ) :=
+  have a1 : -|z1 δ| ≤ z1 δ := neg_abs_le _
+  have a2 : -|z1 δ| * (1 - 2 * δ) ≤ z1 δ * (1 - 2 * δ) :=
     mul_le_mul_of_nonneg_right a1 h12
-  have a3 : 0 ≤ |Real.log δ| * δ := mul_nonneg (abs_nonneg _) hδ0.le
-  have a4 : -|Real.log δ| * (1 - 2 * δ) = -|Real.log δ| + 2 * (|Real.log δ| * δ) := by ring
-  have a5 : Real.log (δ / t) * (1 - 2 * δ) =
-      Real.log δ * (1 - 2 * δ) + (1 - 2 * δ) * Real.log (1 / t) := by
+  have a3 : 0 ≤ |z1 δ| * δ := mul_nonneg (abs_nonneg _) hδ0.le
+  have a4 : -|z1 δ| * (1 - 2 * δ) = -|z1 δ| + 2 * (|z1 δ| * δ) := by ring
+  have a5 : z1 (δ / t) * (1 - 2 * δ) =
+      z1 δ * (1 - 2 * δ) + (1 - 2 * δ) * z1 (1 / t) := by
     rw [hlogdt]
     ring
   linarith only [h1, h6, a2, a3, a4, a5]
 
 /-- Pointwise form of the Abelian estimate. -/
-theorem abel_pointwise {D : ℕ → ℝ} (hLB : yO D) {c ε1 δ t : ℝ} {N0 : ℕ}
+theorem abel_pointwise {D : ℕ → ℝ} (hLB : LogBounded D) {c ε1 δ t : ℝ} {N0 : ℕ}
     (hN02 : 2 ≤ N0) (hε1 : 0 ≤ ε1) (hδ0 : 0 < δ) (hδhalf : δ ≤ 1 / 2)
-    (happrox : ∀ n : ℕ, |D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))| ≤
-      ε1 * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)))
-    (ht : 0 < t) (htδ : t ≤ δ) (hexp : ((N0 + 1 : ℕ) : ℝ) ≤ Real.exp (δ / t)) :
-    |rabel D t - c * Real.log (1 / t)| ≤
-      |∑ i ∈ Finset.range N0, D (i + 1) * rker t i| + ε1 * (Real.log (1 / t) + 4) +
-        |c| * (2 * δ * Real.log (1 / t) + |Real.log δ| + 4) := by
+    (happrox : ∀ n : ℕ, |D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))| ≤
+      ε1 * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)))
+    (ht : 0 < t) (htδ : t ≤ δ) (hexp : ((N0 + 1 : ℕ) : ℝ) ≤ zc (δ / t)) :
+    |rabel D t - c * z1 (1 / t)| ≤
+      |∑ i ∈ zf N0, D (i + 1) * rker t i| + ε1 * (z1 (1 / t) + 4) +
+        |c| * (2 * δ * z1 (1 / t) + |z1 δ| + 4) := by
   have ht1 : t ≤ 1 := by linarith only [htδ, hδhalf]
-  have hL0 : 0 ≤ Real.log (1 / t) := Real.log_nonneg (by rw [le_div_iff₀ ht]; linarith only [ht1])
+  have hL0 : 0 ≤ z1 (1 / t) := xj (by rw [le_div_iff₀ ht]; linarith only [ht1])
   have hs := summable_rabel hLB ht
   have hJs := summable_jterm hN02 ht
   have hsplit := hs.sum_add_tsum_nat_add N0
   have htailS : Summable fun n : ℕ => D (n + N0 + 1) * rker t (n + N0) :=
     (summable_nat_add_iff N0).mpr hs
-  have hrabel : rabel D t = ∑ i ∈ Finset.range N0, D (i + 1) * rker t i +
+  have hrabel : rabel D t = ∑ i ∈ zf N0, D (i + 1) * rker t i +
       ∑' n : ℕ, D (n + N0 + 1) * rker t (n + N0) := by
     unfold rabel
     rw [← hsplit]
   have hdiff : |∑' n : ℕ, D (n + N0 + 1) * rker t (n + N0) - c * jsum N0 t| ≤ ε1 * jsum N0 t := by
     have hcJ : Summable fun n : ℕ =>
-        c * (Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)) := hJs.mul_left c
+        c * (z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)) := hJs.mul_left c
     have e : ∑' n : ℕ, D (n + N0 + 1) * rker t (n + N0) - c * jsum N0 t =
-        ∑' n : ℕ, (D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))) *
+        ∑' n : ℕ, (D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))) *
           rker t (n + N0) := by
       unfold jsum
       rw [← tsum_mul_left, ← htailS.tsum_sub hcJ]
@@ -9369,55 +9384,55 @@ theorem abel_pointwise {D : ℕ → ℝ} (hLB : yO D) {c ε1 δ t : ℝ} {N0 : �
       funext n
       ring
     rw [e]
-    have hbound : ∀ n : ℕ, ‖(D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))) *
-        rker t (n + N0)‖ ≤ ε1 * (Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)) := by
+    have hbound : ∀ n : ℕ, ‖(D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))) *
+        rker t (n + N0)‖ ≤ ε1 * (z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)) := by
       intro n
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (xU ht.le _)]
-      calc |D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))| * rker t (n + N0)
-          ≤ (ε1 * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))) * rker t (n + N0) :=
-            mul_le_mul_of_nonneg_right (happrox n) (xU ht.le _)
-        _ = ε1 * (Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)) := by ring
+      rw [zk, abs_mul, abs_of_nonneg (rker_nonneg ht.le _)]
+      calc |D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))| * rker t (n + N0)
+          ≤ (ε1 * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))) * rker t (n + N0) :=
+            mul_le_mul_of_nonneg_right (happrox n) (rker_nonneg ht.le _)
+        _ = ε1 * (z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) * rker t (n + N0)) := by ring
     have hsn : Summable fun n : ℕ =>
-        ‖(D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))) * rker t (n + N0)‖ :=
+        ‖(D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))) * rker t (n + N0)‖ :=
       Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hbound (hJs.mul_left ε1)
     have h1 := norm_tsum_le_tsum_norm hsn
     have h2 := hsn.tsum_le_tsum hbound (hJs.mul_left ε1)
     rw [tsum_mul_left] at h2
-    rw [Real.norm_eq_abs] at h1
+    rw [zk] at h1
     unfold jsum
     exact h1.trans h2
   have hJle := jsum_le hN02 ht ht1
   have hJge := jsum_ge' hN02 hδ0 hδhalf ht htδ hexp
-  have hJabs : |jsum N0 t - Real.log (1 / t)| ≤
-      2 * δ * Real.log (1 / t) + |Real.log δ| + 4 := by
-    have hA : 0 ≤ |Real.log δ| := abs_nonneg _
-    have hP : 0 ≤ 2 * δ * Real.log (1 / t) := by positivity
+  have hJabs : |jsum N0 t - z1 (1 / t)| ≤
+      2 * δ * z1 (1 / t) + |z1 δ| + 4 := by
+    have hA : 0 ≤ |z1 δ| := abs_nonneg _
+    have hP : 0 ≤ 2 * δ * z1 (1 / t) := by positivity
     rw [abs_le]
     constructor
     · linarith only [hJge, hA]
     · linarith only [hJle, hA, hP]
-  have e : rabel D t - c * Real.log (1 / t) = (∑ i ∈ Finset.range N0, D (i + 1) * rker t i) +
+  have e : rabel D t - c * z1 (1 / t) = (∑ i ∈ zf N0, D (i + 1) * rker t i) +
       (∑' n : ℕ, D (n + N0 + 1) * rker t (n + N0) - c * jsum N0 t) +
-      c * (jsum N0 t - Real.log (1 / t)) := by
+      c * (jsum N0 t - z1 (1 / t)) := by
     rw [hrabel]
     ring
   rw [e]
-  have ha := abs_add_three (∑ i ∈ Finset.range N0, D (i + 1) * rker t i)
+  have ha := abs_add_three (∑ i ∈ zf N0, D (i + 1) * rker t i)
     (∑' n : ℕ, D (n + N0 + 1) * rker t (n + N0) - c * jsum N0 t)
-    (c * (jsum N0 t - Real.log (1 / t)))
-  have hb : |c * (jsum N0 t - Real.log (1 / t))| ≤
-      |c| * (2 * δ * Real.log (1 / t) + |Real.log δ| + 4) := by
+    (c * (jsum N0 t - z1 (1 / t)))
+  have hb : |c * (jsum N0 t - z1 (1 / t))| ≤
+      |c| * (2 * δ * z1 (1 / t) + |z1 δ| + 4) := by
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left hJabs (abs_nonneg c)
-  have h2 : ε1 * jsum N0 t ≤ ε1 * (Real.log (1 / t) + 4) := mul_le_mul_of_nonneg_left hJle hε1
+  have h2 : ε1 * jsum N0 t ≤ ε1 * (z1 (1 / t) + 4) := mul_le_mul_of_nonneg_left hJle hε1
   linarith only [ha, hb, hdiff, h2]
 
 /-- **Abelian theorem.** If the partial sums satisfy `D N / log log N → c`, then the
 Abel-summed Dirichlet series satisfies `∑ / log (1/t) → c` as `t → 0+`. -/
 theorem abel_asymptotic {D : ℕ → ℝ} {c : ℝ}
-    (hD : Tendsto (fun N : ℕ => D N / Real.log (Real.log N)) atTop (𝓝 c)) :
-    Tendsto (fun t : ℝ => rabel D t / Real.log (1 / t)) (𝓝[>] 0) (𝓝 c) := by
-  have hLB := yb hD
+    (hD : Tendsto (fun N : ℕ => D N / z1 (z1 N)) atTop (𝓝 c)) :
+    Tendsto (fun t : ℝ => rabel D t / z1 (1 / t)) (𝓝[>] 0) (𝓝 c) := by
+  have hLB := logBounded_of_tendsto hD
   rw [Metric.tendsto_nhds]
   intro η hη
   have hc0 : 0 ≤ |c| := abs_nonneg c
@@ -9436,70 +9451,70 @@ theorem abel_asymptotic {D : ℕ → ℝ} {c : ℝ}
   obtain ⟨N0, hN0def⟩ : ∃ N0 : ℕ, N0 = max N0' 2 := ⟨_, rfl⟩
   have hN02 : 2 ≤ N0 := by rw [hN0def]; exact le_max_right _ _
   have hN0N : N0' ≤ N0 := by rw [hN0def]; exact le_max_left _ _
-  have happrox : ∀ n : ℕ, |D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ))| ≤
-      η / 4 * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) := by
+  have happrox : ∀ n : ℕ, |D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ))| ≤
+      η / 4 * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) := by
     intro n
     have hll := loglog_pos (m := n + N0 + 1) (by omega)
     have h1 := hN0' (n + N0 + 1) (by omega)
-    rw [Real.dist_eq] at h1
-    have e : D (n + N0 + 1) - c * Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) =
-        (D (n + N0 + 1) / Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) - c) *
-          Real.log (Real.log ((n + N0 + 1 : ℕ) : ℝ)) := by
+    rw [qv] at h1
+    have e : D (n + N0 + 1) - c * z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) =
+        (D (n + N0 + 1) / z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) - c) *
+          z1 (z1 ((n + N0 + 1 : ℕ) : ℝ)) := by
       field_simp
     rw [e, abs_mul, abs_of_pos hll]
     exact mul_le_mul_of_nonneg_right h1.le hll.le
-  have hH : Tendsto (fun t : ℝ => ∑ i ∈ Finset.range N0, D (i + 1) * rker t i) (𝓝[>] 0) (𝓝 0) := by
-    have := tendsto_finsetSum (Finset.range N0)
+  have hH : Tendsto (fun t : ℝ => ∑ i ∈ zf N0, D (i + 1) * rker t i) (𝓝[>] 0) (𝓝 0) := by
+    have := tendsto_finsetSum (zf N0)
       (fun i _ => (tendsto_rker_zero i).const_mul (D (i + 1)))
     simpa using this
-  obtain ⟨B0, hB0def⟩ : ∃ B0 : ℝ, B0 = 1 + 4 * (η / 4) + |c| * (|Real.log δ| + 4) := ⟨_, rfl⟩
+  obtain ⟨B0, hB0def⟩ : ∃ B0 : ℝ, B0 = 1 + 4 * (η / 4) + |c| * (|z1 δ| + 4) := ⟨_, rfl⟩
   have hB0pos : 0 < B0 := by rw [hB0def]; positivity
   have ev1 : ∀ᶠ t : ℝ in 𝓝[>] 0, 0 < t := self_mem_nhdsWithin
   have ev2 : ∀ᶠ t : ℝ in 𝓝[>] 0, t ≤ δ := nhdsWithin_le_nhds (Iic_mem_nhds hδ0)
-  have ev3 : ∀ᶠ t : ℝ in 𝓝[>] 0, |∑ i ∈ Finset.range N0, D (i + 1) * rker t i| ≤ 1 := by
+  have ev3 : ∀ᶠ t : ℝ in 𝓝[>] 0, |∑ i ∈ zf N0, D (i + 1) * rker t i| ≤ 1 := by
     have := (Metric.tendsto_nhds.mp hH) 1 one_pos
     filter_upwards [this] with t ht
-    rw [Real.dist_eq, sub_zero] at ht
+    rw [qv, sub_zero] at ht
     exact ht.le
   have hinv : Tendsto (fun t : ℝ => t⁻¹) (𝓝[>] 0) atTop := tendsto_inv_nhdsGT_zero
-  have ev4 : ∀ᶠ t : ℝ in 𝓝[>] 0, ((N0 + 1 : ℕ) : ℝ) ≤ Real.exp (δ / t) := by
+  have ev4 : ∀ᶠ t : ℝ in 𝓝[>] 0, ((N0 + 1 : ℕ) : ℝ) ≤ zc (δ / t) := by
     have h1 : Tendsto (fun t : ℝ => δ / t) (𝓝[>] 0) atTop := by
       simpa [div_eq_mul_inv] using hinv.const_mul_atTop hδ0
     exact (Real.tendsto_exp_atTop.comp h1).eventually_ge_atTop _
-  have ev5 : ∀ᶠ t : ℝ in 𝓝[>] 0, 4 * B0 / η ≤ Real.log (1 / t) := by
-    have h1 : Tendsto (fun t : ℝ => Real.log (1 / t)) (𝓝[>] 0) atTop := by
+  have ev5 : ∀ᶠ t : ℝ in 𝓝[>] 0, 4 * B0 / η ≤ z1 (1 / t) := by
+    have h1 : Tendsto (fun t : ℝ => z1 (1 / t)) (𝓝[>] 0) atTop := by
       refine (Real.tendsto_log_atTop.comp hinv).congr fun t => ?_
-      show Real.log (t⁻¹) = Real.log (1 / t)
+      show z1 (t⁻¹) = z1 (1 / t)
       rw [one_div]
     exact h1.eventually_ge_atTop _
   filter_upwards [ev1, ev2, ev3, ev4, ev5] with t ht htδ hHt hexp hLbig
-  have hLpos : 0 < Real.log (1 / t) := by
+  have hLpos : 0 < z1 (1 / t) := by
     have : 0 < 4 * B0 / η := by positivity
     linarith only [this, hLbig]
   have hpt := abel_pointwise hLB hN02 (by positivity : (0 : ℝ) ≤ η / 4) hδ0 hδhalf happrox
     ht htδ hexp (c := c)
-  have h3 : B0 ≤ η / 4 * Real.log (1 / t) := by
+  have h3 : B0 ≤ η / 4 * z1 (1 / t) := by
     have := (div_le_iff₀ hη).mp hLbig
     linarith only [this]
-  have h4 : |c| * (2 * δ * Real.log (1 / t)) ≤ η / 4 * Real.log (1 / t) := by
-    have : |c| * (2 * δ * Real.log (1 / t)) = 2 * |c| * δ * Real.log (1 / t) := by ring
+  have h4 : |c| * (2 * δ * z1 (1 / t)) ≤ η / 4 * z1 (1 / t) := by
+    have : |c| * (2 * δ * z1 (1 / t)) = 2 * |c| * δ * z1 (1 / t) := by ring
     rw [this]
     exact mul_le_mul_of_nonneg_right hcδ hLpos.le
-  have h5 : |∑ i ∈ Finset.range N0, D (i + 1) * rker t i| + η / 4 * (Real.log (1 / t) + 4) +
-      |c| * (2 * δ * Real.log (1 / t) + |Real.log δ| + 4) ≤
-      η / 4 * Real.log (1 / t) + |c| * (2 * δ * Real.log (1 / t)) + B0 := by
+  have h5 : |∑ i ∈ zf N0, D (i + 1) * rker t i| + η / 4 * (z1 (1 / t) + 4) +
+      |c| * (2 * δ * z1 (1 / t) + |z1 δ| + 4) ≤
+      η / 4 * z1 (1 / t) + |c| * (2 * δ * z1 (1 / t)) + B0 := by
     rw [hB0def]
-    have : |c| * (2 * δ * Real.log (1 / t) + |Real.log δ| + 4) =
-        |c| * (2 * δ * Real.log (1 / t)) + |c| * (|Real.log δ| + 4) := by ring
+    have : |c| * (2 * δ * z1 (1 / t) + |z1 δ| + 4) =
+        |c| * (2 * δ * z1 (1 / t)) + |c| * (|z1 δ| + 4) := by ring
     linarith only [this, hHt]
-  have hmain : |rabel D t - c * Real.log (1 / t)| ≤ 3 * η / 4 * Real.log (1 / t) := by
+  have hmain : |rabel D t - c * z1 (1 / t)| ≤ 3 * η / 4 * z1 (1 / t) := by
     linarith only [hpt, h3, h4, h5]
-  rw [Real.dist_eq]
-  have e2 : rabel D t / Real.log (1 / t) - c =
-      (rabel D t - c * Real.log (1 / t)) / Real.log (1 / t) := by
+  rw [qv]
+  have e2 : rabel D t / z1 (1 / t) - c =
+      (rabel D t - c * z1 (1 / t)) / z1 (1 / t) := by
     field_simp
   rw [e2, abs_div, abs_of_pos hLpos, div_lt_iff₀ hLpos]
-  have : 3 * η / 4 * Real.log (1 / t) < η * Real.log (1 / t) := by
+  have : 3 * η / 4 * z1 (1 / t) < η * z1 (1 / t) := by
     nlinarith only [hη, hLpos]
   linarith only [hmain, this]
 
@@ -9532,38 +9547,38 @@ theorem dyadic_ofReal (n : ℕ) : (1 / 2 : ℂ) ^ n = (((1 / 2 : ℝ) ^ n : ℝ)
 
 /-- **Analytic transfer, abstract form.** -/
 theorem transfer {b : ℕ → ℝ} (hb0 : b 0 = 0) {c : ℝ}
-    (hD : Tendsto (fun N : ℕ => zT b N / Real.log (Real.log N)) atTop (𝓝 c))
+    (hD : Tendsto (fun N : ℕ => partialSum b N / z1 (z1 N)) atTop (𝓝 c))
     (hbs : ∀ w : ℂ, 1 / 2 < w.re → LSeriesSummable (fun n => (b n : ℂ)) w)
     {Δ : ℂ → ℂ} (hΔd : DifferentiableOn ℂ Δ {s : ℂ | 1 < s.re})
-    (hΔo : Tendsto (fun n : ℕ => (Δ (1 + (1 / 2 : ℂ) ^ n)).re / ((n : ℝ) * Real.log 2))
+    (hΔo : Tendsto (fun n : ℕ => (Δ (1 + (1 / 2 : ℂ) ^ n)).re / ((n : ℝ) * z1 2))
       atTop (𝓝 0))
     {L : ℂ → ℂ} (hLm : ∀ z : ℂ, MeromorphicAt L z)
     (hL : ∀ s : ℂ, 3 / 2 < s.re →
-      L s = Complex.exp (-(LSeries (fun n => (b n : ℂ)) (s - 1)) + Δ s)) :
+      L s = zu (-(LSeries (fun n => (b n : ℂ)) (s - 1)) + Δ s)) :
     (∃ᶠ n : ℕ in atTop, L (1 + (1 / 2 : ℂ) ^ n) ≠ 0) ∧
-      Tendsto (fun n : ℕ => Real.log ‖L (1 + (1 / 2 : ℂ) ^ n)‖ / ((n : ℝ) * Real.log 2))
+      Tendsto (fun n : ℕ => z1 ‖L (1 + (1 / 2 : ℂ) ^ n)‖ / ((n : ℝ) * z1 2))
         atTop (𝓝 (-c)) := by
-  have hLB := yb hD
+  have hLB := logBounded_of_tendsto hD
   set U : Set ℂ := {s : ℂ | 1 < s.re} with hU
-  have hUopen : IsOpen U := isOpen_lt continuous_const Complex.continuous_re
+  have hUopen : IsOpen U := isOpen_lt continuous_const xn
   have hUconv : Convex ℝ U := convex_halfSpace_re_gt 1
   have h2U : (2 : ℂ) ∈ U := by simp [hU]
   have hUconn : IsConnected U := ⟨⟨2, h2U⟩, hUconv.isPreconnected⟩
-  set G : ℂ → ℂ := fun s => Complex.exp (-(abelSum (zT b) (s - 1)) + Δ s) with hG
+  set G : ℂ → ℂ := fun s => zu (-(abelSum (partialSum b) (s - 1)) + Δ s) with hG
   have hGd : DifferentiableOn ℂ G U := by
     intro s hs
     have hs' : (0 : ℝ) < (s - 1).re := by
       have : (1 : ℝ) < s.re := hs
-      simp only [Complex.sub_re, Complex.one_re]
+      simp only [jc, qb]
       linarith
-    have h1 : DifferentiableAt ℂ (fun z : ℂ => abelSum (zT b) (z - 1)) s :=
+    have h1 : DifferentiableAt ℂ (fun z : ℂ => abelSum (partialSum b) (z - 1)) s :=
       (differentiableAt_abelSum hLB hs').comp s (differentiableAt_id.sub_const 1)
     have h2 : DifferentiableAt ℂ Δ s := (hΔd s hs).differentiableAt (hUopen.mem_nhds hs)
     exact ((h1.neg.add h2).cexp).differentiableWithinAt
   have hGL : ∀ s : ℂ, 3 / 2 < s.re → L s = G s := by
     intro s hs
     have hs1 : (1 / 2 : ℝ) < (s - 1).re := by
-      simp only [Complex.sub_re, Complex.one_re]
+      simp only [jc, qb]
       linarith
     rw [hL s hs, hG]
     simp only
@@ -9574,7 +9589,7 @@ theorem transfer {b : ℕ → ℝ} (hb0 : b 0 = 0) {c : ℝ}
   have htop2 : meromorphicOrderAt (L - G) 2 = ⊤ := by
     rw [meromorphicOrderAt_eq_top_iff]
     have hmem : {s : ℂ | (3 / 2 : ℝ) < s.re} ∈ 𝓝 (2 : ℂ) :=
-      (isOpen_lt continuous_const Complex.continuous_re).mem_nhds (by norm_num)
+      (isOpen_lt continuous_const xn).mem_nhds (by norm_num)
     exact nhdsWithin_le_nhds (Filter.mem_of_superset hmem fun s hs => by
       show (L - G) s = 0
       rw [Pi.sub_apply, hGL s hs, sub_self])
@@ -9600,28 +9615,28 @@ theorem transfer {b : ℕ → ℝ} (hb0 : b 0 = 0) {c : ℝ}
     apply hn
     show (1 : ℝ) < ((1 : ℂ) + (1 / 2 : ℂ) ^ n).re
     rw [dyadic_ofReal]
-    simp only [Complex.add_re, Complex.one_re, Complex.ofReal_re]
+    simp only [Complex.add_re, qb, kg]
     have : (0 : ℝ) < (1 / 2 : ℝ) ^ n := by positivity
     linarith
   constructor
-  · apply Filter.Eventually.frequently
+  · apply kf.frequently
     filter_upwards [hdy] with n hn
     rw [hn, hG]
     exact Complex.exp_ne_zero _
   · -- the logarithmic size
-    have hlog : ∀ᶠ n : ℕ in atTop, Real.log ‖L (1 + (1 / 2 : ℂ) ^ n)‖ / ((n : ℝ) * Real.log 2) =
-        -(rabel (zT b) ((1 / 2 : ℝ) ^ n) / Real.log (1 / (1 / 2 : ℝ) ^ n)) +
-          (Δ (1 + (1 / 2 : ℂ) ^ n)).re / ((n : ℝ) * Real.log 2) := by
+    have hlog : ∀ᶠ n : ℕ in atTop, z1 ‖L (1 + (1 / 2 : ℂ) ^ n)‖ / ((n : ℝ) * z1 2) =
+        -(rabel (partialSum b) ((1 / 2 : ℝ) ^ n) / z1 (1 / (1 / 2 : ℝ) ^ n)) +
+          (Δ (1 + (1 / 2 : ℂ) ^ n)).re / ((n : ℝ) * z1 2) := by
       filter_upwards [hdy, eventually_gt_atTop 0] with n hn hn0
       rw [hn, hG]
       simp only
-      rw [Complex.norm_exp, Real.log_exp]
+      rw [Complex.norm_exp, q4]
       have e1 : (1 : ℂ) + (1 / 2 : ℂ) ^ n - 1 = (((1 / 2 : ℝ) ^ n : ℝ) : ℂ) := by
         rw [dyadic_ofReal]
         ring
       rw [e1, abelSum_ofReal]
-      simp only [Complex.add_re, Complex.neg_re, Complex.ofReal_re]
-      have e2 : Real.log (1 / (1 / 2 : ℝ) ^ n) = (n : ℝ) * Real.log 2 := by
+      simp only [Complex.add_re, jd, kg]
+      have e2 : z1 (1 / (1 / 2 : ℝ) ^ n) = (n : ℝ) * z1 2 := by
         rw [one_div, ← inv_pow, Real.log_pow]
         norm_num
       rw [e2]
@@ -9659,15 +9674,15 @@ open Finset Filter ArithmeticFunction
 noncomputable def weight (t : ℝ) (f : ArithmeticFunction ℤ) (n : ℕ) : ℝ :=
   |(f n : ℝ)| / (n : ℝ) ^ t
 
-theorem xg (t : ℝ) (f : ArithmeticFunction ℤ) (n : ℕ) : 0 ≤ weight t f n := by
+theorem weight_nonneg (t : ℝ) (f : ArithmeticFunction ℤ) (n : ℕ) : 0 ≤ weight t f n := by
   unfold weight
   positivity
 
 /-- All finite weighted sums are bounded by `B`. -/
-def qu (t : ℝ) (f : ArithmeticFunction ℤ) (B : ℝ) : Prop :=
+def BoundedSums (t : ℝ) (f : ArithmeticFunction ℤ) (B : ℝ) : Prop :=
   ∀ S : Finset ℕ, ∑ n ∈ S, weight t f n ≤ B
 
-theorem boundedSums_one (t : ℝ) : qu t 1 1 := by
+theorem boundedSums_one (t : ℝ) : BoundedSums t 1 1 := by
   intro S
   have he (n : ℕ) : weight t 1 n = if n = 1 then 1 else 0 := by
     by_cases h : n = 1 <;> simp [weight, h]
@@ -9676,11 +9691,11 @@ theorem boundedSums_one (t : ℝ) : qu t 1 1 := by
   split <;> norm_num
 
 theorem boundedSums_mul {t B D : ℝ} {f g : ArithmeticFunction ℤ}
-    (hf : qu t f B) (hg : qu t g D) : qu t (f * g) (B * D) := by
+    (hf : BoundedSums t f B) (hg : BoundedSums t g D) : BoundedSums t (f * g) (B * D) := by
   classical
   intro S
   let H (p : ℕ × ℕ) := weight t f p.1 * weight t g p.2
-  have h0 (p) : 0 ≤ H p := mul_nonneg (xg ..) (xg ..)
+  have h0 (p) : 0 ≤ H p := mul_nonneg (weight_nonneg ..) (weight_nonneg ..)
   have hterm (n : ℕ) : weight t (f * g) n ≤ ∑ p ∈ n.divisorsAntidiagonal, H p := by
     unfold weight
     rw [ArithmeticFunction.mul_apply, Int.cast_sum]
@@ -9691,16 +9706,16 @@ theorem boundedSums_mul {t B D : ℝ} {f g : ArithmeticFunction ℤ}
         rw [sum_div]
         apply sum_congr rfl
         intro p hp
-        have he := (Nat.mem_divisorsAntidiagonal.mp hp).1
-        rw [← he, Nat.cast_mul, Real.mul_rpow (by positivity) (by positivity), Int.cast_mul,
+        have he := (xr.mp hp).1
+        rw [← he, Nat.cast_mul, ji (by positivity) (by positivity), Int.cast_mul,
           abs_mul]
         unfold H weight
         ring
-  let pairs := S.biUnion Nat.divisorsAntidiagonal
-  have hdis : (S : Set ℕ).PairwiseDisjoint Nat.divisorsAntidiagonal := by
+  let pairs := S.biUnion jj
+  have hdis : (S : Set ℕ).PairwiseDisjoint jj := by
     intro i _ j _ h
     exact disjoint_left.mpr fun _ hi hj ↦ h
-      ((Nat.mem_divisorsAntidiagonal.mp hi).1.symm.trans (Nat.mem_divisorsAntidiagonal.mp hj).1)
+      ((xr.mp hi).1.symm.trans (xr.mp hj).1)
   have hsub : pairs ⊆ (pairs.image Prod.fst) ×ˢ (pairs.image Prod.snd) := by
     intro p hp
     exact mem_product.mpr ⟨mem_image_of_mem _ hp, mem_image_of_mem _ hp⟩
@@ -9711,16 +9726,16 @@ theorem boundedSums_mul {t B D : ℝ} {f g : ArithmeticFunction ℤ}
       sum_le_sum_of_subset_of_nonneg hsub fun p _ _ ↦ h0 p
     _ = (∑ i ∈ pairs.image Prod.fst, weight t f i) * ∑ j ∈ pairs.image Prod.snd, weight t g j := by
       rw [sum_product, sum_mul_sum]
-    _ ≤ _ := mul_le_mul (hf _) (hg _) (sum_nonneg fun _ _ ↦ xg ..)
+    _ ≤ _ := mul_le_mul (hf _) (hg _) (sum_nonneg fun _ _ ↦ weight_nonneg ..)
       (by simpa using hf ∅)
 
 theorem boundedSums_local (G : PowerSeries ℤ) (t : ℝ) (q : ℕ) (hq₂ : 1 < q)
-    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (2 * Real.sqrt q) ^ m)
-    (hr : 2 * Real.sqrt q / (q : ℝ) ^ t < 1) :
-    qu t (ofPowerSeries q G) (1 - 2 * Real.sqrt q / (q : ℝ) ^ t)⁻¹ := by
+    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (2 * z6 q) ^ m)
+    (hr : 2 * z6 q / (q : ℝ) ^ t < 1) :
+    BoundedSums t (ofPowerSeries q G) (1 - 2 * z6 q / (q : ℝ) ^ t)⁻¹ := by
   classical
   let w := weight t (ofPowerSeries q G)
-  let r := 2 * Real.sqrt q / (q : ℝ) ^ t
+  let r := 2 * z6 q / (q : ℝ) ^ t
   have hgeom := hasSum_geometric_of_lt_one (by positivity : 0 ≤ r) hr
   have hcoeff (m : ℕ) : w (q ^ m) ≤ r ^ m := by
     simp only [w, weight, ofPowerSeries_apply_pow hq₂, Nat.cast_pow, r, div_pow]
@@ -9728,24 +9743,24 @@ theorem boundedSums_local (G : PowerSeries ℤ) (t : ℝ) (q : ℕ) (hq₂ : 1 <
       Real.rpow_mul_natCast (by positivity)]
     exact div_le_div_of_nonneg_right (hG m) (by positivity)
   have hoff (n : ℕ) (hn : n ∉ Set.range (q ^ ·)) : w n = 0 := by
-    simp [w, weight, ofPowerSeries_apply hq₂, Function.extend_apply' _ _ _ hn]
-  have hinj := Nat.pow_right_injective hq₂
+    simp [w, weight, ofPowerSeries_apply hq₂, jq _ _ _ hn]
+  have hinj := jl hq₂
   have hsub : Function.support w ⊆ Set.range (q ^ ·) := fun n hn ↦ by
     by_contra he
     exact hn (hoff n he)
   have hcomp : Summable (w ∘ (q ^ ·)) :=
-    hgeom.summable.of_nonneg_of_le (fun _ ↦ xg ..) hcoeff
+    hgeom.summable.of_nonneg_of_le (fun _ ↦ weight_nonneg ..) hcoeff
   have hw := (hinj.summable_iff hoff).mp hcomp
   intro S
   calc
-    _ ≤ ∑' n, w n := hw.sum_le_tsum S (fun _ _ ↦ xg ..)
+    _ ≤ ∑' n, w n := hw.sum_le_tsum S (fun _ _ ↦ weight_nonneg ..)
     _ = ∑' m : ℕ, w (q ^ m) := (hinj.tsum_eq hsub).symm
     _ ≤ ∑' m : ℕ, r ^ m := hcomp.tsum_le_tsum hcoeff hgeom.summable
     _ = _ := hgeom.tsum_eq
 
-theorem xL (f : ArithmeticFunction ℤ) (s : ℂ) (B : ℝ)
-    (hf : qu s.re f B) : LSeriesSummable (fun n => ((f n : ℤ) : ℂ)) s := by
-  have hw := summable_of_sum_le (xg s.re f) hf
+theorem summable_of_boundedSums (f : ArithmeticFunction ℤ) (s : ℂ) (B : ℝ)
+    (hf : BoundedSums s.re f B) : LSeriesSummable (fun n => ((f n : ℤ) : ℂ)) s := by
+  have hw := summable_of_sum_le (weight_nonneg s.re f) hf
   change Summable (LSeries.term _ s)
   apply summable_norm_iff.mp
   apply hw.congr
@@ -9753,57 +9768,57 @@ theorem xL (f : ArithmeticFunction ℤ) (s : ℂ) (B : ℝ)
   rw [LSeries.norm_term_eq]
   by_cases h : n = 0
   · simp [weight, h]
-  · simp [weight, h, Complex.norm_intCast]
+  · simp [weight, h, qd]
 
 /-- Uniform bound for all finite sub-products. -/
-theorem ys {ι : Type*} (F : ι → ArithmeticFunction ℤ) (t : ℝ) (b : ι → ℝ)
-    (hb : ∀ v, 0 ≤ b v) (hsu : Summable b) (hbound : ∀ v, qu t (F v) (1 + b v))
-    (T : Finset ι) : qu t (∏ v ∈ T, F v) (Real.exp (∑' v, b v)) := by
+theorem boundedSums_finprod {ι : Type*} (F : ι → ArithmeticFunction ℤ) (t : ℝ) (b : ι → ℝ)
+    (hb : ∀ v, 0 ≤ b v) (hsu : Summable b) (hbound : ∀ v, BoundedSums t (F v) (1 + b v))
+    (T : Finset ι) : BoundedSums t (∏ v ∈ T, F v) (zc (∑' v, b v)) := by
   classical
-  have hprod (T : Finset ι) : qu t (∏ v ∈ T, F v) (∏ v ∈ T, (1 + b v)) := by
-    induction T using Finset.induction_on with
+  have hprod (T : Finset ι) : BoundedSums t (∏ v ∈ T, F v) (∏ v ∈ T, (1 + b v)) := by
+    induction T using k3 with
     | empty => simpa using boundedSums_one t
     | insert v T hv h => simpa [prod_insert hv] using boundedSums_mul (hbound v) h
   intro S
   calc ∑ n ∈ S, weight t (∏ v ∈ T, F v) n ≤ ∏ v ∈ T, (1 + b v) := hprod T S
-    _ ≤ Real.exp (∑ v ∈ T, b v) := Real.prod_one_add_le_exp_sum T hb
-    _ ≤ Real.exp (∑' v, b v) := Real.exp_le_exp.mpr (hsu.sum_le_tsum T (fun v _ ↦ hb v))
+    _ ≤ zc (∑ v ∈ T, b v) := Real.prod_one_add_le_exp_sum T hb
+    _ ≤ zc (∑' v, b v) := Real.exp_le_exp.mpr (hsu.sum_le_tsum T (fun v _ ↦ hb v))
 
 /-- The same bound for a pointwise-stable limit of the finite sub-products. -/
 theorem boundedSums_stable {ι : Type*} (F : ι → ArithmeticFunction ℤ)
     (f : ArithmeticFunction ℤ) (t : ℝ) (b : ι → ℝ)
     (hs : ∀ n, ∀ᶠ T : Finset ι in atTop, (∏ v ∈ T, F v) n = f n)
-    (hb : ∀ v, 0 ≤ b v) (hsu : Summable b) (hbound : ∀ v, qu t (F v) (1 + b v)) :
-    qu t f (Real.exp (∑' v, b v)) := by
+    (hb : ∀ v, 0 ≤ b v) (hsu : Summable b) (hbound : ∀ v, BoundedSums t (F v) (1 + b v)) :
+    BoundedSums t f (zc (∑' v, b v)) := by
   classical
   intro S
   obtain ⟨T, hT⟩ := ((S.eventually_all).mpr fun n _ ↦ hs n).exists
   calc
     _ = ∑ n ∈ S, weight t (∏ v ∈ T, F v) n :=
       sum_congr rfl fun n hn ↦ by simp only [weight, hT n hn]
-    _ ≤ _ := ys F t b hb hsu hbound T S
+    _ ≤ _ := boundedSums_finprod F t b hb hsu hbound T S
 
 /-- The local bound for a single Euler factor obeying a Hasse-type coefficient estimate. -/
 theorem boundedSums_factor {t : ℝ} (ht : 3 / 2 < t) (q : ℕ) (hq₂ : 1 < q) (G : PowerSeries ℤ)
-    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (2 * Real.sqrt q) ^ m) :
-    qu t (ofPowerSeries q G)
+    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (2 * z6 q) ^ m) :
+    BoundedSums t (ofPowerSeries q G)
       (1 + 2 / (1 - 2 / (2 : ℝ) ^ (t - 1 / 2)) * ((q : ℝ) ^ (t - 1 / 2))⁻¹) := by
   set η := 2 / (2 : ℝ) ^ (t - 1 / 2) with hη_def
   set u := ((q : ℝ) ^ (t - 1 / 2))⁻¹ with hu_def
   have ht1 : 1 < t - 1 / 2 := by linarith
   have hη : η < 1 := by
     apply (div_lt_one (by positivity)).mpr
-    simpa using Real.rpow_lt_rpow_of_exponent_lt (by norm_num : (1 : ℝ) < 2) ht1
+    simpa using qx (by norm_num : (1 : ℝ) < 2) ht1
   have hq : (2 : ℝ) ≤ q := by exact_mod_cast (hq₂ : 2 ≤ q)
   have hp : 0 < (q : ℝ) := by linarith
-  have hr : 2 * Real.sqrt q / (q : ℝ) ^ t = 2 * u := by
-    rw [hu_def, Real.rpow_sub hp, ← Real.sqrt_eq_rpow]
+  have hr : 2 * z6 q / (q : ℝ) ^ t = 2 * u := by
+    rw [hu_def, jh hp, ← qw]
     simp only [div_eq_mul_inv, mul_inv_rev, inv_inv]
     ring
   have hle : 2 * u ≤ η := by
     rw [hu_def, hη_def, ← div_eq_mul_inv]
     apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
-    exact Real.rpow_le_rpow (by norm_num) hq (by linarith)
+    exact xx (by norm_num) hq (by linarith)
   have hl := boundedSums_local G t q hq₂ hG (hr ▸ hle.trans_lt hη)
   intro S
   apply (hl S).trans
@@ -9839,28 +9854,28 @@ theorem weight_tail_le {f : ArithmeticFunction ℤ} {τ σ : ℝ} (h : τ ≤ σ
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (lt_trans hM hn)
   have hM0 : (0 : ℝ) < M := by exact_mod_cast hM
   have e : (n : ℝ) ^ σ = (n : ℝ) ^ τ * (n : ℝ) ^ (σ - τ) := by
-    rw [← Real.rpow_add hn0]
+    rw [← zx hn0]
     congr 1
     ring
   have e2 : |(f n : ℝ)| / (n : ℝ) ^ σ = |(f n : ℝ)| / (n : ℝ) ^ τ * (n : ℝ) ^ (τ - σ) := by
-    rw [e, ← div_div, div_eq_mul_inv (|(f n : ℝ)| / (n : ℝ) ^ τ), ← Real.rpow_neg hn0.le]
+    rw [e, ← div_div, div_eq_mul_inv (|(f n : ℝ)| / (n : ℝ) ^ τ), ← x9 hn0.le]
     congr 2
     ring
   rw [e2]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
-  exact Real.rpow_le_rpow_of_nonpos hM0 (by exact_mod_cast hn.le) (by linarith)
+  exact zi hM0 (by exact_mod_cast hn.le) (by linarith)
 
 theorem weight_mono {f : ArithmeticFunction ℤ} {τ σ : ℝ} (h : τ ≤ σ) (n : ℕ) :
     weight σ f n ≤ weight τ f n := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
+  rcases qq n with rfl | hn
   · simp [weight]
   · unfold weight
     have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
     exact div_le_div_of_nonneg_left (abs_nonneg _) (by positivity)
-      (Real.rpow_le_rpow_of_exponent_le hn1 h)
+      (ze hn1 h)
 
-theorem boundedSums_mono {f : ArithmeticFunction ℤ} {τ σ B : ℝ} (hB : qu τ f B)
-    (h : τ ≤ σ) : qu σ f B :=
+theorem boundedSums_mono {f : ArithmeticFunction ℤ} {τ σ B : ℝ} (hB : BoundedSums τ f B)
+    (h : τ ≤ σ) : BoundedSums σ f B :=
   fun S => (sum_le_sum fun n _ => weight_mono h n).trans (hB S)
 
 theorem norm_term_eq_weight (f : ArithmeticFunction ℤ) (s : ℂ) (n : ℕ) :
@@ -9868,16 +9883,16 @@ theorem norm_term_eq_weight (f : ArithmeticFunction ℤ) (s : ℂ) (n : ℕ) :
   rw [LSeries.norm_term_eq]
   by_cases h : n = 0
   · simp [weight, h]
-  · simp [weight, h, Complex.norm_intCast]
+  · simp [weight, h, qd]
 
 /-- Tail bound from a uniform estimate at a smaller exponent. -/
-theorem xn {f : ArithmeticFunction ℤ} {τ B : ℝ}
-    (hB : qu τ f B) {s : ℂ} (hs : τ ≤ s.re) {M : ℕ} (hM : 0 < M) :
+theorem norm_LSeries_sub_partial_le {f : ArithmeticFunction ℤ} {τ B : ℝ}
+    (hB : BoundedSums τ f B) {s : ℂ} (hs : τ ≤ s.re) {M : ℕ} (hM : 0 < M) :
     ‖LSeries (fun n => ((f n : ℤ) : ℂ)) s -
         ∑ n ∈ range (M + 1), LSeries.term (fun n => ((f n : ℤ) : ℂ)) s n‖ ≤
       B * (M : ℝ) ^ (τ - s.re) := by
   have hsum : Summable (LSeries.term (fun n => ((f n : ℤ) : ℂ)) s) :=
-    xL f s B (boundedSums_mono hB hs)
+    summable_of_boundedSums f s B (boundedSums_mono hB hs)
   have hsplit := hsum.sum_add_tsum_nat_add (M + 1)
   have e : LSeries (fun n => ((f n : ℤ) : ℂ)) s -
       ∑ n ∈ range (M + 1), LSeries.term (fun n => ((f n : ℤ) : ℂ)) s n =
@@ -9930,7 +9945,7 @@ theorem LSeries_finprod {ι : Type*} (F : ι → ArithmeticFunction ℤ) {s : �
       LSeries (fun n => (((∏ v ∈ T, F v) n : ℤ) : ℂ)) s =
         ∏ v ∈ T, LSeries (fun n => ((F v n : ℤ) : ℂ)) s := by
   classical
-  induction T using Finset.induction_on with
+  induction T using k3 with
   | empty =>
     simp only [prod_empty]
     rw [coe_fun_one]
@@ -9958,7 +9973,7 @@ theorem LSeries_finprod {ι : Type*} (F : ι → ArithmeticFunction ℤ) {s : �
 the L-series of the Euler product on `Re s > 3/2`, under a Hasse-type coefficient bound. -/
 theorem tendsto_prod_LSeries {ι : Type*} (q : ι → ℕ) [Northcott q] (hq₂ : ∀ v, 1 < q v)
     (G : ι → PowerSeries ℤ) (h₀ : ∀ v, (G v).constantCoeff = 1)
-    (hG : ∀ v m, |(((G v).coeff m : ℤ) : ℝ)| ≤ (2 * Real.sqrt (q v)) ^ m)
+    (hG : ∀ v m, |(((G v).coeff m : ℤ) : ℝ)| ≤ (2 * z6 (q v)) ^ m)
     {s : ℂ} (hs : 3 / 2 < s.re)
     (hprimes : ∀ t : ℝ, 1 < t → Summable (fun v => ((q v : ℝ) ^ t)⁻¹)) :
     Tendsto (fun T : Finset ι =>
@@ -9972,22 +9987,22 @@ theorem tendsto_prod_LSeries {ι : Type*} (q : ι → ℕ) [Northcott q] (hq₂ 
   have hτ' : 1 < τ - 1 / 2 := by linarith
   have hη : 2 / (2 : ℝ) ^ (τ - 1 / 2) < 1 := by
     apply (div_lt_one (by positivity)).mpr
-    simpa using Real.rpow_lt_rpow_of_exponent_lt (by norm_num : (1 : ℝ) < 2) hτ'
+    simpa using qx (by norm_num : (1 : ℝ) < 2) hτ'
   have hC0 : 0 ≤ C := div_nonneg (by norm_num) (sub_pos.mpr hη).le
   set b : ι → ℝ := fun v => C * ((q v : ℝ) ^ (τ - 1 / 2))⁻¹ with hb
   have hb0 : ∀ v, 0 ≤ b v := fun v => mul_nonneg hC0 (by positivity)
   have hbsum : Summable b := (hprimes _ hτ').mul_left C
-  have hbound : ∀ v, qu τ (F v) (1 + b v) :=
+  have hbound : ∀ v, BoundedSums τ (F v) (1 + b v) :=
     fun v => boundedSums_factor hτ1 (q v) (hq₂ v) (G v) (hG v)
-  set B := Real.exp (∑' v, b v) with hB
-  have hBpos : 0 < B := Real.exp_pos _
-  have hfin : ∀ T : Finset ι, qu τ (∏ v ∈ T, F v) B :=
-    ys F τ b hb0 hbsum hbound
+  set B := zc (∑' v, b v) with hB
+  have hBpos : 0 < B := xl _
+  have hfin : ∀ T : Finset ι, BoundedSums τ (∏ v ∈ T, F v) B :=
+    boundedSums_finprod F τ b hb0 hbsum hbound
   have hstable := tendsTo_eulerProduct_ofPowerSeries q G h₀
-  have heul : qu τ (eulerProduct F) B :=
+  have heul : BoundedSums τ (eulerProduct F) B :=
     boundedSums_stable F (eulerProduct F) τ b hstable hb0 hbsum hbound
   have hFsum : ∀ v, LSeriesSummable (fun n => ((F v n : ℤ) : ℂ)) s := fun v =>
-    xL (F v) s (1 + b v) (boundedSums_mono (hbound v) hτ2.le)
+    summable_of_boundedSums (F v) s (1 + b v) (boundedSums_mono (hbound v) hτ2.le)
   have hprodeq : ∀ T : Finset ι, ∏ v ∈ T, LSeries (fun n => ((F v n : ℤ) : ℂ)) s =
       LSeries (fun n => (((∏ v ∈ T, F v) n : ℤ) : ℂ)) s := fun T =>
     ((LSeries_finprod F hFsum T).2).symm
@@ -10015,12 +10030,12 @@ theorem tendsto_prod_LSeries {ι : Type*} (q : ι → ℕ) [Northcott q] (hq₂ 
       (∏ v ∈ T, F v) n = eulerProduct F n :=
     (eventually_all_finset _).mpr fun n _ => hstable n
   filter_upwards [hev] with T hT
-  have h1 := xn (hfin T) hτ2.le hM0
-  have h2 := xn heul hτ2.le hM0
+  have h1 := norm_LSeries_sub_partial_le (hfin T) hτ2.le hM0
+  have h2 := norm_LSeries_sub_partial_le heul hτ2.le hM0
   have hpart : ∑ n ∈ range (M + 1), LSeries.term (fun n => (((∏ v ∈ T, F v) n : ℤ) : ℂ)) s n =
       ∑ n ∈ range (M + 1), LSeries.term (fun n => ((eulerProduct F n : ℤ) : ℂ)) s n := by
     refine sum_congr rfl fun n hn => ?_
-    rcases Nat.eq_zero_or_pos n with rfl | hn0
+    rcases qq n with rfl | hn0
     · rw [LSeries.term_zero, LSeries.term_zero]
     · rw [LSeries.term_of_ne_zero hn0.ne', LSeries.term_of_ne_zero hn0.ne', hT n hn]
   rw [dist_eq_norm]
@@ -10081,10 +10096,10 @@ evaluated at `q ^ (-s)`. -/
 theorem LSeries_ofPowerSeries_polynomial {q : ℕ} (hq : 1 < q) (P : Polynomial ℤ) (s : ℂ) :
     LSeriesSummable (fun n => ((ofPowerSeries q (P : PowerSeries ℤ) n : ℤ) : ℂ)) s ∧
       LSeries (fun n => ((ofPowerSeries q (P : PowerSeries ℤ) n : ℤ) : ℂ)) s =
-        P.eval₂ (Int.castRingHom ℂ) ((q : ℂ) ^ (-s)) := by
+        P.eval₂ (z4 ℂ) ((q : ℂ) ^ (-s)) := by
   classical
   set f : ℕ → ℂ := fun n => ((ofPowerSeries q (P : PowerSeries ℤ) n : ℤ) : ℂ) with hf
-  have hinj := Nat.pow_right_injective hq
+  have hinj := jl hq
   have hzero : ∀ n ∉ (range (P.natDegree + 1)).image (q ^ ·), LSeries.term f s n = 0 := by
     intro n hn
     have hfn : f n = 0 := by
@@ -10093,11 +10108,11 @@ theorem LSeries_ofPowerSeries_polynomial {q : ℕ} (hq : 1 < q) (P : Polynomial 
         have hm : P.natDegree < m := by
           by_contra hle
           exact hn (mem_image_of_mem _ (mem_range.mpr (by omega)))
-        simp only [hf, ofPowerSeries_apply_pow hq, Polynomial.coeff_coe,
+        simp only [hf, ofPowerSeries_apply_pow hq, jw,
           Polynomial.coeff_eq_zero_of_natDegree_lt hm, Int.cast_zero]
-      · simp only [hf, ofPowerSeries_apply hq, Function.extend_apply' _ _ _ h, Pi.zero_apply,
+      · simp only [hf, ofPowerSeries_apply hq, jq _ _ _ h, Pi.zero_apply,
           Int.cast_zero]
-    rcases Nat.eq_zero_or_pos n with rfl | hn0
+    rcases qq n with rfl | hn0
     · exact LSeries.term_zero f s
     · rw [LSeries.term_of_ne_zero hn0.ne', hfn, zero_div]
   have hsum : HasSum (LSeries.term f s)
@@ -10108,8 +10123,8 @@ theorem LSeries_ofPowerSeries_polynomial {q : ℕ} (hq : 1 < q) (P : Polynomial 
   refine sum_congr rfl fun m _ => ?_
   have hqm : q ^ m ≠ 0 := pow_ne_zero m (by omega)
   rw [LSeries.term_of_ne_zero hqm]
-  simp only [hf, ofPowerSeries_apply_pow hq, Polynomial.coeff_coe, eq_intCast]
-  rw [Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul, Complex.cpow_neg,
+  simp only [hf, ofPowerSeries_apply_pow hq, jw, eq_intCast]
+  rw [Nat.cast_pow, ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul, j6,
     inv_pow, div_eq_mul_inv]
 
 /-- **Local Euler factor.** If `G * P = 1` as power series, the L-series of `ofPowerSeries q G`
@@ -10118,7 +10133,7 @@ theorem LSeries_ofPowerSeries_mul_eval {q : ℕ} (hq : 1 < q) (P : Polynomial �
     (G : PowerSeries ℤ) (hGP : G * (P : PowerSeries ℤ) = 1) {s : ℂ}
     (hG : LSeriesSummable (fun n => ((ofPowerSeries q G n : ℤ) : ℂ)) s) :
     LSeries (fun n => ((ofPowerSeries q G n : ℤ) : ℂ)) s *
-      P.eval₂ (Int.castRingHom ℂ) ((q : ℂ) ^ (-s)) = 1 := by
+      P.eval₂ (z4 ℂ) ((q : ℂ) ^ (-s)) = 1 := by
   obtain ⟨hPs, hPe⟩ := LSeries_ofPowerSeries_polynomial hq P s
   rw [← hPe, ← LSeries_mul_int _ _ hG hPs, ← map_mul (ofPowerSeries q), hGP, map_one, coe_fun_one,
     LSeries_delta]
@@ -10126,9 +10141,9 @@ theorem LSeries_ofPowerSeries_mul_eval {q : ℕ} (hq : 1 < q) (P : Polynomial �
 
 /-- Summability of a single Euler factor obeying the Hasse-type bound. -/
 theorem LSeriesSummable_factor (q : ℕ) (hq₂ : 1 < q) (G : PowerSeries ℤ)
-    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (2 * Real.sqrt q) ^ m) {s : ℂ} (hs : 3 / 2 < s.re) :
+    (hG : ∀ m, |((G.coeff m : ℤ) : ℝ)| ≤ (2 * z6 q) ^ m) {s : ℂ} (hs : 3 / 2 < s.re) :
     LSeriesSummable (fun n => ((ofPowerSeries q G n : ℤ) : ℂ)) s :=
-  xL _ s _ (boundedSums_factor hs q hq₂ G hG)
+  summable_of_boundedSums _ s _ (boundedSums_factor hs q hq₂ G hG)
 
 section Elliptic
 
@@ -10138,7 +10153,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The residue cardinality at `v`, as used by Mathlib's local Euler factor. -/
 noncomputable abbrev cardQ (v : Place K) : ℕ :=
-  Nat.card (IsLocalRing.ResidueField (v.adicCompletionIntegers K))
+  z0 (IsLocalRing.ResidueField (v.adicCompletionIntegers K))
 
 /-- The local power series at `v`. -/
 noncomputable abbrev locSeries (E : WeierstrassCurve K) (v : Place K) : PowerSeries ℤ :=
@@ -10148,12 +10163,12 @@ theorem cardQ_eq (v : Place K) : cardQ v = normQ v := BSDResearch.local_card_eq_
 
 theorem cardQ_two (v : Place K) : 1 < cardQ v := by
   rw [cardQ_eq]
-  exact zH v
+  exact normQ_two v
 
 theorem locSeries_hasse (E : WeierstrassCurve K) (v : Place K) (m : ℕ) :
-    |(((locSeries E v).coeff m : ℤ) : ℝ)| ≤ (2 * Real.sqrt (cardQ v)) ^ m := by
+    |(((locSeries E v).coeff m : ℤ) : ℝ)| ≤ (2 * z6 (cardQ v)) ^ m := by
   let _ : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+    xq _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   rw [mul_pow]
   exact (BSDResearch.local_coefficient_hasse (R := v.adicCompletionIntegers K)
     (E.baseChange (v.adicCompletion K)) m).trans
@@ -10178,7 +10193,7 @@ theorem LSeries_unfold (E : WeierstrassCurve K) (s : ℂ) :
 theorem local_LSeries_eq_exp (E : WeierstrassCurve K) (v : Place K) {s : ℂ}
     (hs : 3 / 2 < s.re) :
     LSeries (fun n => ((ofPowerSeries (cardQ v) (locSeries E v) n : ℤ) : ℂ)) s =
-      Complex.exp (placeLog E v s) := by
+      zu (placeLog E v s) := by
   have h1 := LSeries_ofPowerSeries_mul_eval (cardQ_two v) (poly E v) (locSeries E v)
     (locSeries_mul_poly E v)
     (LSeriesSummable_factor (cardQ v) (cardQ_two v) (locSeries E v) (locSeries_hasse E v) hs)
@@ -10187,13 +10202,13 @@ theorem local_LSeries_eq_exp (E : WeierstrassCurve K) (v : Place K) {s : ℂ}
   have h2 := exp_placeLog E v (s := s) (by linarith)
   calc LSeries (fun n => ((ofPowerSeries (cardQ v) (locSeries E v) n : ℤ) : ℂ)) s
       = LSeries (fun n => ((ofPowerSeries (cardQ v) (locSeries E v) n : ℤ) : ℂ)) s *
-          (Complex.exp (placeLog E v s) *
-            (poly E v).eval₂ (Int.castRingHom ℂ) ((normQ v : ℂ) ^ (-s))) := by
+          (zu (placeLog E v s) *
+            (poly E v).eval₂ (z4 ℂ) ((normQ v : ℂ) ^ (-s))) := by
         rw [h2, mul_one]
     _ = LSeries (fun n => ((ofPowerSeries (cardQ v) (locSeries E v) n : ℤ) : ℂ)) s *
-          (poly E v).eval₂ (Int.castRingHom ℂ) ((normQ v : ℂ) ^ (-s)) *
-            Complex.exp (placeLog E v s) := by ring
-    _ = Complex.exp (placeLog E v s) := by rw [h1, one_mul]
+          (poly E v).eval₂ (z4 ℂ) ((normQ v : ℂ) ^ (-s)) *
+            zu (placeLog E v s) := by ring
+    _ = zu (placeLog E v s) := by rw [h1, one_mul]
 
 /-- The finite products of the local factors converge to `E.LSeries s` on `Re s > 3/2`. -/
 theorem tendsto_prod_local_LSeries (E : WeierstrassCurve K) {s : ℂ} (hs : 3 / 2 < s.re) :
@@ -10213,14 +10228,14 @@ theorem tendsto_prod_local_LSeries (E : WeierstrassCurve K) {s : ℂ} (hs : 3 / 
 /-- **G3: the complex Euler product identity.** On `Re s > 3/2` the L-series of `E` is the
 exponential of the sum of the local logarithms. -/
 theorem LSeries_eq_exp_tsum_placeLog (E : WeierstrassCurve K) {s : ℂ} (hs : 3 / 2 < s.re) :
-    E.LSeries s = Complex.exp (∑' v : Place K, placeLog E v s) := by
+    E.LSeries s = zu (∑' v : Place K, placeLog E v s) := by
   have hprod : ∀ T : Finset (Place K),
       ∏ v ∈ T, LSeries (fun n => ((ofPowerSeries (cardQ v) (locSeries E v) n : ℤ) : ℂ)) s =
-        Complex.exp (∑ v ∈ T, placeLog E v s) := fun T => by
+        zu (∑ v ∈ T, placeLog E v s) := fun T => by
     rw [Complex.exp_sum]
     exact prod_congr rfl fun v _ => local_LSeries_eq_exp E v hs
-  have hexp : Tendsto (fun T : Finset (Place K) => Complex.exp (∑ v ∈ T, placeLog E v s)) atTop
-      (𝓝 (Complex.exp (∑' v : Place K, placeLog E v s))) :=
+  have hexp : Tendsto (fun T : Finset (Place K) => zu (∑ v ∈ T, placeLog E v s)) atTop
+      (𝓝 (zu (∑' v : Place K, placeLog E v s))) :=
     (Complex.continuous_exp.tendsto _).comp (summable_placeLog E hs).hasSum
   exact tendsto_nhds_unique ((tendsto_prod_local_LSeries E hs).congr hprod) hexp
 
@@ -10271,38 +10286,38 @@ section Local
 
 /-- Real values of an integer polynomial, cast to `ℂ`. -/
 theorem ofReal_eval₂ (P : Polynomial ℤ) (x : ℝ) :
-    ((P.eval₂ (Int.castRingHom ℝ) x : ℝ) : ℂ) = P.eval₂ (Int.castRingHom ℂ) (x : ℂ) := by
-  have h := Polynomial.hom_eval₂ P (Int.castRingHom ℝ) Complex.ofRealHom x
-  rw [show Complex.ofRealHom.comp (Int.castRingHom ℝ) = Int.castRingHom ℂ from
+    ((P.eval₂ (z4 ℝ) x : ℝ) : ℂ) = P.eval₂ (z4 ℂ) (x : ℂ) := by
+  have h := Polynomial.hom_eval₂ P (z4 ℝ) q0 x
+  rw [show q0.comp (z4 ℝ) = z4 ℂ from
     Subsingleton.elim _ _] at h
-  simpa only [Complex.ofRealHom_eq_coe] using h
+  simpa only [jk] using h
 
 /-- A reciprocal root of size at most `√q`, scaled by `x ∈ [0, 1/q]`, has size at most `1/√q`. -/
-theorem norm_mul_le {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ Real.sqrt q) {x : ℝ}
-    (hx0 : 0 ≤ x) (hx : x ≤ (q : ℝ)⁻¹) : ‖a * (x : ℂ)‖ ≤ (Real.sqrt q)⁻¹ := by
+theorem norm_mul_le {q : ℕ} (hq : 2 ≤ q) {a : ℂ} (ha : ‖a‖ ≤ z6 q) {x : ℝ}
+    (hx0 : 0 ≤ x) (hx : x ≤ (q : ℝ)⁻¹) : ‖a * (x : ℂ)‖ ≤ (z6 q)⁻¹ := by
   have hq0 : (0 : ℝ) < q := by exact_mod_cast (show 0 < q by omega)
-  have hs : 0 < Real.sqrt q := Real.sqrt_pos.mpr hq0
-  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hx0]
-  calc ‖a‖ * x ≤ Real.sqrt q * (q : ℝ)⁻¹ := mul_le_mul ha hx hx0 hs.le
-    _ = (Real.sqrt q)⁻¹ := by
-      rw [show (q : ℝ)⁻¹ = (Real.sqrt q)⁻¹ * (Real.sqrt q)⁻¹ by
+  have hs : 0 < z6 q := jg.mpr hq0
+  rw [norm_mul, zp, xe hx0]
+  calc ‖a‖ * x ≤ z6 q * (q : ℝ)⁻¹ := mul_le_mul ha hx hx0 hs.le
+    _ = (z6 q)⁻¹ := by
+      rw [show (q : ℝ)⁻¹ = (z6 q)⁻¹ * (z6 q)⁻¹ by
         rw [← mul_inv, Real.mul_self_sqrt hq0.le], ← mul_assoc, mul_inv_cancel₀ hs.ne', one_mul]
 
 /-- `1/√q < 1`, with room to spare: `(1/√q)² ≤ 1/2`. -/
-theorem sqrt_inv_sq_le {q : ℕ} (hq : 2 ≤ q) : (Real.sqrt q)⁻¹ ^ 2 ≤ 1 / 2 := by
+theorem sqrt_inv_sq_le {q : ℕ} (hq : 2 ≤ q) : (z6 q)⁻¹ ^ 2 ≤ 1 / 2 := by
   have hq2 : (2 : ℝ) ≤ q := by exact_mod_cast hq
-  rw [inv_pow, Real.sq_sqrt (by linarith)]
+  rw [inv_pow, qu (by linarith)]
   rw [inv_eq_one_div]
   exact div_le_div_of_nonneg_left zero_le_one (by norm_num) hq2
 
-theorem sqrt_inv_lt_one {q : ℕ} (hq : 2 ≤ q) : (Real.sqrt q)⁻¹ < 1 := by
+theorem sqrt_inv_lt_one {q : ℕ} (hq : 2 ≤ q) : (z6 q)⁻¹ < 1 := by
   have h := sqrt_inv_sq_le hq
-  have h0 : 0 ≤ (Real.sqrt q)⁻¹ := inv_nonneg.mpr (Real.sqrt_nonneg _)
+  have h0 : 0 ≤ (z6 q)⁻¹ := inv_nonneg.mpr (x6 _)
   nlinarith
 
 /-- `|log ‖1 - z‖| ≤ r / (1 - r)` when `‖z‖ ≤ r < 1`. -/
-theorem yT {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ r) (hr : r < 1) :
-    |Real.log ‖1 - z‖| ≤ r / (1 - r) := by
+theorem abs_log_norm_one_sub_le {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ r) (hr : r < 1) :
+    |z1 ‖1 - z‖| ≤ r / (1 - r) := by
   have hr0 : 0 ≤ r := (norm_nonneg z).trans hz
   have h1r : 0 < 1 - r := by linarith
   have hlow : 1 - r ≤ ‖1 - z‖ := by
@@ -10322,7 +10337,7 @@ theorem yT {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ r) (hr : r < 1) :
       field_simp
       ring
     linarith
-  · have h := Real.log_le_sub_one_of_pos hpos
+  · have h := x1 hpos
     have hr' : r ≤ r / (1 - r) := by
       rw [le_div_iff₀ h1r]
       nlinarith
@@ -10331,28 +10346,28 @@ theorem yT {z : ℂ} {r : ℝ} (hz : ‖z‖ ≤ r) (hr : r < 1) :
 variable {P : Polynomial ℤ} {a b : ℂ} {q : ℕ}
 
 /-- No real zero on `[0, 1/q]`. -/
-theorem eval₂_ne_zero (hq : 2 ≤ q) (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q)
-    (hP : ∀ z : ℂ, P.eval₂ (Int.castRingHom ℂ) z = (1 - a * z) * (1 - b * z))
-    {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ (q : ℝ)⁻¹) : P.eval₂ (Int.castRingHom ℝ) x ≠ 0 := by
+theorem eval₂_ne_zero (hq : 2 ≤ q) (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q)
+    (hP : ∀ z : ℂ, P.eval₂ (z4 ℂ) z = (1 - a * z) * (1 - b * z))
+    {x : ℝ} (hx0 : 0 ≤ x) (hx : x ≤ (q : ℝ)⁻¹) : P.eval₂ (z4 ℝ) x ≠ 0 := by
   have hr := sqrt_inv_lt_one hq
-  have hne {c : ℂ} (hc : ‖c‖ ≤ Real.sqrt q) : 1 - c * (x : ℂ) ≠ 0 := by
+  have hne {c : ℂ} (hc : ‖c‖ ≤ z6 q) : 1 - c * (x : ℂ) ≠ 0 := by
     intro h
     have h1 : ‖c * (x : ℂ)‖ = 1 := by rw [← sub_eq_zero.mp h, norm_one]
     linarith [norm_mul_le hq hc hx0 hx]
   intro h0
   have h := ofReal_eval₂ P x
-  rw [h0, Complex.ofReal_zero, hP] at h
+  rw [h0, k4, hP] at h
   exact mul_ne_zero (hne ha) (hne hb) h.symm
 
 /-- **Positivity of the central value** `P(1/q) > 0`. -/
-theorem eval₂_inv_pos (hq : 2 ≤ q) (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q)
-    (hP : ∀ z : ℂ, P.eval₂ (Int.castRingHom ℂ) z = (1 - a * z) * (1 - b * z)) :
-    0 < P.eval₂ (Int.castRingHom ℝ) ((q : ℝ)⁻¹) := by
-  set f : ℝ → ℝ := fun x => P.eval₂ (Int.castRingHom ℝ) x with hf_def
+theorem eval₂_inv_pos (hq : 2 ≤ q) (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q)
+    (hP : ∀ z : ℂ, P.eval₂ (z4 ℂ) z = (1 - a * z) * (1 - b * z)) :
+    0 < P.eval₂ (z4 ℝ) ((q : ℝ)⁻¹) := by
+  set f : ℝ → ℝ := fun x => P.eval₂ (z4 ℝ) x with hf_def
   have hf : Continuous f := P.continuous_eval₂ _
   have h0 : f 0 = 1 := by
     have h := ofReal_eval₂ P 0
-    rw [Complex.ofReal_zero, hP] at h
+    rw [k4, hP] at h
     simp only [mul_zero, sub_zero, mul_one] at h
     exact_mod_cast h
   have hq0 : (0 : ℝ) ≤ (q : ℝ)⁻¹ := by positivity
@@ -10363,12 +10378,12 @@ theorem eval₂_inv_pos (hq : 2 ≤ q) (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b
   exact eval₂_ne_zero hq ha hb hP hx.1 hx.2 hfx
 
 /-- **Central log bound**, sharp form: `|log P(1/q)| ≤ 2 / (√q - 1)`. -/
-theorem abs_log_eval₂_inv_le (hq : 2 ≤ q) (ha : ‖a‖ ≤ Real.sqrt q) (hb : ‖b‖ ≤ Real.sqrt q)
-    (hP : ∀ z : ℂ, P.eval₂ (Int.castRingHom ℂ) z = (1 - a * z) * (1 - b * z)) :
-    |Real.log (P.eval₂ (Int.castRingHom ℝ) ((q : ℝ)⁻¹))| ≤ 2 / (Real.sqrt q - 1) := by
+theorem abs_log_eval₂_inv_le (hq : 2 ≤ q) (ha : ‖a‖ ≤ z6 q) (hb : ‖b‖ ≤ z6 q)
+    (hP : ∀ z : ℂ, P.eval₂ (z4 ℂ) z = (1 - a * z) * (1 - b * z)) :
+    |z1 (P.eval₂ (z4 ℝ) ((q : ℝ)⁻¹))| ≤ 2 / (z6 q - 1) := by
   have hq0 : (0 : ℝ) < q := by exact_mod_cast (show 0 < q by omega)
   have hx0 : (0 : ℝ) ≤ (q : ℝ)⁻¹ := by positivity
-  set r := (Real.sqrt q)⁻¹ with hr_def
+  set r := (z6 q)⁻¹ with hr_def
   have hr := sqrt_inv_lt_one hq
   have hra := norm_mul_le hq ha hx0 le_rfl
   have hrb := norm_mul_le hq hb hx0 le_rfl
@@ -10377,38 +10392,38 @@ theorem abs_log_eval₂_inv_le (hq : 2 ≤ q) (ha : ‖a‖ ≤ Real.sqrt q) (hb
     rw [norm_eq_zero, sub_eq_zero] at h
     rw [← h, norm_one] at hc
     linarith
-  have hv : |P.eval₂ (Int.castRingHom ℝ) ((q : ℝ)⁻¹)| =
+  have hv : |P.eval₂ (z4 ℝ) ((q : ℝ)⁻¹)| =
       ‖1 - a * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖ * ‖1 - b * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖ := by
-    rw [← Real.norm_eq_abs, ← Complex.norm_real, ofReal_eval₂, hP, norm_mul]
+    rw [← zk, ← zp, ofReal_eval₂, hP, norm_mul]
   rw [← Real.log_abs, hv, Real.log_mul (hne hra) (hne hrb)]
-  have hs : 1 < Real.sqrt q := by
-    exact (inv_lt_one₀ (Real.sqrt_pos.mpr hq0)).mp hr
-  calc |Real.log ‖1 - a * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖ + Real.log ‖1 - b * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖|
-      ≤ |Real.log ‖1 - a * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖| + |Real.log ‖1 - b * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖| :=
+  have hs : 1 < z6 q := by
+    exact (inv_lt_one₀ (jg.mpr hq0)).mp hr
+  calc |z1 ‖1 - a * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖ + z1 ‖1 - b * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖|
+      ≤ |z1 ‖1 - a * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖| + |z1 ‖1 - b * (((q : ℝ)⁻¹ : ℝ) : ℂ)‖| :=
         abs_add_le _ _
     _ ≤ r / (1 - r) + r / (1 - r) :=
-        add_le_add (yT hra hr) (yT hrb hr)
-    _ = 2 / (Real.sqrt q - 1) := by
+        add_le_add (abs_log_norm_one_sub_le hra hr) (abs_log_norm_one_sub_le hrb hr)
+    _ = 2 / (z6 q - 1) := by
       rw [hr_def]
-      have h1 : Real.sqrt q - 1 ≠ 0 := by linarith
-      have h2 : Real.sqrt q ≠ 0 := by linarith
+      have h1 : z6 q - 1 ≠ 0 := by linarith
+      have h2 : z6 q ≠ 0 := by linarith
       field_simp
       ring
 
 /-- `2 / (√q - 1) ≤ 7 / √q` for `q ≥ 2`. -/
-theorem two_div_sqrt_sub_one_le (hq : 2 ≤ q) : 2 / (Real.sqrt q - 1) ≤ 7 / Real.sqrt q := by
+theorem two_div_sqrt_sub_one_le (hq : 2 ≤ q) : 2 / (z6 q - 1) ≤ 7 / z6 q := by
   have hq2 : (2 : ℝ) ≤ q := by exact_mod_cast hq
-  have hsq := Real.sq_sqrt (show (0 : ℝ) ≤ q by linarith)
-  have hs0 := Real.sqrt_nonneg (q : ℝ)
-  have hs : (1.4 : ℝ) ≤ Real.sqrt q := by nlinarith
+  have hsq := qu (show (0 : ℝ) ≤ q by linarith)
+  have hs0 := x6 (q : ℝ)
+  have hs : (1.4 : ℝ) ≤ z6 q := by nlinarith
   rw [div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith
 
 /-- **Central log bound**, uniform form: `|log P(1/q)| ≤ 7 / √q`. -/
-theorem abs_log_eval₂_inv_le_uniform (hq : 2 ≤ q) (ha : ‖a‖ ≤ Real.sqrt q)
-    (hb : ‖b‖ ≤ Real.sqrt q)
-    (hP : ∀ z : ℂ, P.eval₂ (Int.castRingHom ℂ) z = (1 - a * z) * (1 - b * z)) :
-    |Real.log (P.eval₂ (Int.castRingHom ℝ) ((q : ℝ)⁻¹))| ≤ 7 / Real.sqrt q :=
+theorem abs_log_eval₂_inv_le_uniform (hq : 2 ≤ q) (ha : ‖a‖ ≤ z6 q)
+    (hb : ‖b‖ ≤ z6 q)
+    (hP : ∀ z : ℂ, P.eval₂ (z4 ℂ) z = (1 - a * z) * (1 - b * z)) :
+    |z1 (P.eval₂ (z4 ℝ) ((q : ℝ)⁻¹))| ≤ 7 / z6 q :=
   (abs_log_eval₂_inv_le hq ha hb hP).trans (two_div_sqrt_sub_one_le hq)
 
 end Local
@@ -10417,7 +10432,7 @@ end Local
 
 variable {K : Type*} [Field K] [NumberField K]
 
-theorem one_lt_normQ (v : Place K) : 1 < normQ v := zH v
+theorem one_lt_normQ (v : Place K) : 1 < normQ v := normQ_two v
 
 /-- The norm map on places is Northcott. -/
 instance northcott_normQ : Northcott (fun v : Place K => normQ v) :=
@@ -10425,25 +10440,25 @@ instance northcott_normQ : Northcott (fun v : Place K => normQ v) :=
 
 /-- The chosen roots factor the local polynomial as a power series. -/
 theorem roots_powerSeries (E : WeierstrassCurve K) (v : Place K) :
-    PowerSeries.map (Int.castRingHom ℂ) ((poly E v : Polynomial ℤ) : PowerSeries ℤ) =
+    PowerSeries.map (z4 ℂ) ((poly E v : Polynomial ℤ) : PowerSeries ℤ) =
       (1 - PowerSeries.C (roots E v).a * PowerSeries.X) *
         (1 - PowerSeries.C (roots E v).b * PowerSeries.X) := by
-  have hp : (poly E v).map (Int.castRingHom ℂ) =
-      (1 - Polynomial.C (roots E v).a * Polynomial.X) *
-        (1 - Polynomial.C (roots E v).b * Polynomial.X) := by
+  have hp : (poly E v).map (z4 ℂ) =
+      (1 - xd (roots E v).a * xc) *
+        (1 - xd (roots E v).b * xc) := by
     refine Polynomial.funext fun z => ?_
-    rw [Polynomial.eval_map, (roots E v).factor z]
+    rw [k2, (roots E v).factor z]
     simp
-  rw [← Polynomial.polynomial_map_coe, hp]
-  simp only [Polynomial.coe_mul, Polynomial.coe_sub, Polynomial.coe_one, Polynomial.coe_C,
-    Polynomial.coe_X]
+  rw [← j9, hp]
+  simp only [qo, qm, qn, j2,
+    j1]
 
 /-- Hasse coefficient bound for the actual local power series, with `q = N(v)`. -/
 theorem abs_coeff_localPowerSeries_le (E : WeierstrassCurve K) (v : Place K) (m : ℕ) :
     |((((E.baseChange (v.adicCompletion K)).localPowerSeries (v.adicCompletionIntegers K)).coeff m : ℤ) : ℝ)|
-      ≤ (2 * Real.sqrt (normQ v)) ^ m := by
+      ≤ (2 * z6 (normQ v)) ^ m := by
   let _ : Finite (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) :=
-    Finite.of_equiv _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
+    xq _ (v.residueFieldEquivAdicCompletionIntegers (K := K)).toEquiv
   rw [normQ, ← BSDResearch.local_card_eq_norm v, mul_pow]
   exact (BSDResearch.local_coefficient_hasse (R := v.adicCompletionIntegers K)
     (E.baseChange (v.adicCompletion K)) m).trans
@@ -10451,76 +10466,76 @@ theorem abs_coeff_localPowerSeries_le (E : WeierstrassCurve K) (v : Place K) (m 
 
 /-- **Positivity** of `P_v(1/q_v)`, every reduction type. -/
 theorem centralValue_pos (E : WeierstrassCurve K) (v : Place K) :
-    0 < (poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹) :=
-  eval₂_inv_pos (zH v) (roots E v).ha (roots E v).hb (roots E v).factor
+    0 < (poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹) :=
+  eval₂_inv_pos (normQ_two v) (roots E v).ha (roots E v).hb (roots E v).factor
 
 /-- **Central log bound**, sharp form. -/
 theorem abs_centralLog_le (E : WeierstrassCurve K) (v : Place K) :
-    |Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹))| ≤
-      2 / (Real.sqrt (normQ v) - 1) :=
-  abs_log_eval₂_inv_le (zH v) (roots E v).ha (roots E v).hb (roots E v).factor
+    |z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹))| ≤
+      2 / (z6 (normQ v) - 1) :=
+  abs_log_eval₂_inv_le (normQ_two v) (roots E v).ha (roots E v).hb (roots E v).factor
 
 /-- **Central log bound**, uniform form `|log P_v(1/q_v)| ≤ 7 / √q_v`. -/
 theorem abs_centralLog_le_uniform (E : WeierstrassCurve K) (v : Place K) :
-    |Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹))| ≤
-      7 / Real.sqrt (normQ v) :=
-  abs_log_eval₂_inv_le_uniform (zH v) (roots E v).ha (roots E v).hb (roots E v).factor
+    |z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹))| ≤
+      7 / z6 (normQ v) :=
+  abs_log_eval₂_inv_le_uniform (normQ_two v) (roots E v).ha (roots E v).hb (roots E v).factor
 
 /- ### The coefficient sequence -/
 
 variable (K) in
 /-- Finitely many places have a given norm. -/
-theorem xv (n : ℕ) : {v : Place K | normQ v = n}.Finite :=
+theorem finite_norm_eq (n : ℕ) : {v : Place K | normQ v = n}.Finite :=
   (Ideal.finite_setOfPred_absNorm_eq n).preimage fun _ _ _ _ h => HeightOneSpectrum.ext h
 
 /-- `coeff E n = ∑_{N(v) = n} log P_v(1/n)`. -/
 noncomputable def coeff (E : WeierstrassCurve K) (n : ℕ) : ℝ :=
-  ∑ v ∈ (xv K n).toFinset,
-    Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((n : ℝ)⁻¹))
+  ∑ v ∈ (finite_norm_eq K n).toFinset,
+    z1 ((poly E v).eval₂ (z4 ℝ) ((n : ℝ)⁻¹))
 
-theorem xZ {n : ℕ} {v : Place K} :
-    v ∈ (xv K n).toFinset ↔ normQ v = n := by
-  rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+theorem mem_finite_norm_eq {n : ℕ} {v : Place K} :
+    v ∈ (finite_norm_eq K n).toFinset ↔ normQ v = n := by
+  rw [q3, xw]
 
-theorem yq : (xv K 0).toFinset = ∅ := by
+theorem finite_norm_eq_zero : (finite_norm_eq K 0).toFinset = ∅ := by
   ext v
-  rw [xZ]
+  rw [mem_finite_norm_eq]
   simp only [Finset.notMem_empty, iff_false]
-  have := zH v
+  have := normQ_two v
   omega
 
 /-- The same coefficients with `1/q_v` in place of `1/n`. -/
 theorem coeff_eq (E : WeierstrassCurve K) (n : ℕ) :
-    coeff E n = ∑ v ∈ (xv K n).toFinset,
-      Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) := by
-  refine Finset.sum_congr rfl fun v hv => ?_
-  rw [xZ.mp hv]
+    coeff E n = ∑ v ∈ (finite_norm_eq K n).toFinset,
+      z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) := by
+  refine zo rfl fun v hv => ?_
+  rw [mem_finite_norm_eq.mp hv]
 
 /-- **G1.** `b 0 = 0`. -/
 theorem coeff_zero (E : WeierstrassCurve K) : coeff E 0 = 0 := by
-  rw [coeff, yq, Finset.sum_empty]
+  rw [coeff, finite_norm_eq_zero, Finset.sum_empty]
 
 /-- **G1.** The partial sums are the numerator of `H2`. The left side is
 `FableBridge.partialSum (coeff E) X` by `rfl`; `hX` is any proof of finiteness, for instance
 `finite_primes_to K X` of the reduction. -/
 theorem sum_range_coeff (E : WeierstrassCurve.Affine K) (X : ℕ)
     (hX : {v : HeightOneSpectrum (𝓞 K) | v.asIdeal.absNorm ≤ X}.Finite) :
-    ∑ k ∈ Finset.range (X + 1), coeff E k =
+    ∑ k ∈ zf (X + 1), coeff E k =
       ∑ v ∈ hX.toFinset,
-        Real.log (((E.baseChange (v.adicCompletion K)).localPolynomial
-          (v.adicCompletionIntegers K)).eval₂ (Int.castRingHom ℝ) ((v.asIdeal.absNorm : ℝ)⁻¹)) := by
-  have hmaps : ∀ v ∈ hX.toFinset, normQ v ∈ Finset.range (X + 1) := by
+        z1 (((E.baseChange (v.adicCompletion K)).localPolynomial
+          (v.adicCompletionIntegers K)).eval₂ (z4 ℝ) ((v.asIdeal.absNorm : ℝ)⁻¹)) := by
+  have hmaps : ∀ v ∈ hX.toFinset, normQ v ∈ zf (X + 1) := by
     intro v hv
-    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hv
-    rw [Finset.mem_range]
+    rw [q3, xw] at hv
+    rw [j5]
     exact Nat.lt_succ_of_le hv
   rw [← Finset.sum_fiberwise_of_maps_to hmaps]
-  refine Finset.sum_congr rfl fun k hk => ?_
+  refine zo rfl fun k hk => ?_
   rw [coeff_eq]
-  refine Finset.sum_congr ?_ fun v _ => rfl
+  refine zo ?_ fun v _ => rfl
   ext v
-  rw [xZ, Finset.mem_filter, Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-  rw [Finset.mem_range] at hk
+  rw [mem_finite_norm_eq, Finset.mem_filter, q3, xw]
+  rw [j5] at hk
   constructor
   · intro h
     exact ⟨h.trans_le (Nat.le_of_lt_succ hk), h⟩
@@ -10531,10 +10546,10 @@ numerator is the same statement for the partial sums of `coeff E`. -/
 theorem tendsto_sum_range_coeff (E : WeierstrassCurve.Affine K)
     (hX : ∀ X : ℕ, {v : HeightOneSpectrum (𝓞 K) | v.asIdeal.absNorm ≤ X}.Finite) {c : ℝ}
     (hA : Tendsto (fun X : ℕ => (∑ v ∈ (hX X).toFinset,
-        Real.log (((E.baseChange (v.adicCompletion K)).localPolynomial
-          (v.adicCompletionIntegers K)).eval₂ (Int.castRingHom ℝ) ((v.asIdeal.absNorm : ℝ)⁻¹)))
-          / Real.log (Real.log X)) atTop (𝓝 c)) :
-    Tendsto (fun X : ℕ => (∑ k ∈ Finset.range (X + 1), coeff E k) / Real.log (Real.log X))
+        z1 (((E.baseChange (v.adicCompletion K)).localPolynomial
+          (v.adicCompletionIntegers K)).eval₂ (z4 ℝ) ((v.asIdeal.absNorm : ℝ)⁻¹)))
+          / z1 (z1 X)) atTop (𝓝 c)) :
+    Tendsto (fun X : ℕ => (∑ k ∈ zf (X + 1), coeff E k) / z1 (z1 X))
       atTop (𝓝 c) := by
   refine hA.congr fun X => ?_
   rw [sum_range_coeff E X (hX X)]
@@ -10542,48 +10557,48 @@ theorem tendsto_sum_range_coeff (E : WeierstrassCurve.Affine K)
 /- ### The Dirichlet series on `Re w > 1/2` -/
 
 /-- **G2.** The place series `∑_v log P_v(1/q_v) q_v^(-w)` converges absolutely on `Re w > 1/2`. -/
-theorem yH (E : WeierstrassCurve K) {w : ℂ} (hw : 1 / 2 < w.re) :
+theorem summable_centralLog_cpow (E : WeierstrassCurve K) {w : ℂ} (hw : 1 / 2 < w.re) :
     Summable (fun v : Place K =>
-      (Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
+      (z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
         (normQ v : ℂ) ^ (-w)) := by
   refine Summable.of_norm_bounded ((BSDResearch.prime_norm_summable (K := K) (1 / 2 + w.re)
     (by linarith)).mul_left 7) (fun v => ?_)
-  have hq0 : 0 < normQ v := by have := zH v; omega
+  have hq0 : 0 < normQ v := by have := normQ_two v; omega
   have hqpos : (0 : ℝ) < normQ v := by exact_mod_cast hq0
-  have hs : 0 < Real.sqrt (normQ v) := Real.sqrt_pos.mpr hqpos
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_natCast_cpow_of_pos hq0,
-    Complex.neg_re]
-  calc |Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹))| *
+  have hs : 0 < z6 (normQ v) := jg.mpr hqpos
+  rw [norm_mul, zp, zk, qz hq0,
+    jd]
+  calc |z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹))| *
         (normQ v : ℝ) ^ (-w.re)
-      ≤ 7 / Real.sqrt (normQ v) * (normQ v : ℝ) ^ (-w.re) :=
+      ≤ 7 / z6 (normQ v) * (normQ v : ℝ) ^ (-w.re) :=
         mul_le_mul_of_nonneg_right (abs_centralLog_le_uniform E v) (by positivity)
     _ = 7 * (((v.asIdeal.absNorm : ℕ) : ℝ) ^ (1 / 2 + w.re))⁻¹ := by
-      rw [Real.sqrt_eq_rpow, Real.rpow_add hqpos, Real.rpow_neg hqpos.le]
+      rw [qw, zx hqpos, x9 hqpos.le]
       field_simp
 
 /-- The place series grouped by norm is the term sequence of the L-series of `coeff E`. -/
 theorem hasSum_term_coeff (E : WeierstrassCurve K) {w : ℂ} (hw : 1 / 2 < w.re) :
     HasSum (LSeries.term (fun n => (coeff E n : ℂ)) w)
-      (∑' v : Place K, (Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
+      (∑' v : Place K, (z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
         (normQ v : ℂ) ^ (-w)) := by
   set g : Place K → ℂ := fun v =>
-    (Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
+    (z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
       (normQ v : ℂ) ^ (-w) with hg
-  have h1 := (yH E hw).hasSum.tsum_fiberwise (fun v : Place K => normQ v)
+  have h1 := (summable_centralLog_cpow E hw).hasSum.tsum_fiberwise (fun v : Place K => normQ v)
   have h2 : (fun n : ℕ => ∑' v : ↥((fun v : Place K => normQ v) ⁻¹' {n}), g v) =
       LSeries.term (fun n => (coeff E n : ℂ)) w := by
     funext n
     have hset : (fun v : Place K => normQ v) ⁻¹' {n} =
-        (((xv K n).toFinset : Finset (Place K)) : Set (Place K)) :=
-      (Set.Finite.coe_toFinset _).symm
+        (((finite_norm_eq K n).toFinset : Finset (Place K)) : Set (Place K)) :=
+      (jb.coe_toFinset _).symm
     rw [hset, Finset.tsum_subtype']
     rcases eq_or_ne n 0 with rfl | hn
-    · rw [yq, Finset.sum_empty, LSeries.term_zero]
+    · rw [finite_norm_eq_zero, Finset.sum_empty, LSeries.term_zero]
     · rw [LSeries.term_of_ne_zero hn, coeff_eq, Complex.ofReal_sum, Finset.sum_div]
-      refine Finset.sum_congr rfl fun v hv => ?_
+      refine zo rfl fun v hv => ?_
       rw [hg]
       simp only
-      rw [xZ.mp hv, Complex.cpow_neg, div_eq_mul_inv]
+      rw [mem_finite_norm_eq.mp hv, j6, div_eq_mul_inv]
   rwa [h2] at h1
 
 /-- **G2.** `LSeriesSummable b w` on `Re w > 1/2`. -/
@@ -10594,17 +10609,17 @@ theorem LSeriesSummable_coeff (E : WeierstrassCurve K) {w : ℂ} (hw : 1 / 2 < w
 /-- **G2.** The regrouped equality; the right side is summable by `summable_centralLog_cpow`. -/
 theorem LSeries_coeff_eq_tsum (E : WeierstrassCurve K) {w : ℂ} (hw : 1 / 2 < w.re) :
     LSeries (fun n => (coeff E n : ℂ)) w =
-      ∑' v : Place K, (Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
+      ∑' v : Place K, (z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
         (normQ v : ℂ) ^ (-w) :=
   (hasSum_term_coeff E hw).tsum_eq
 
 /-- **G2.** The same as a `HasSum` of the place series. -/
 theorem hasSum_LSeries_coeff (E : WeierstrassCurve K) {w : ℂ} (hw : 1 / 2 < w.re) :
     HasSum (fun v : Place K =>
-      (Real.log ((poly E v).eval₂ (Int.castRingHom ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
+      (z1 ((poly E v).eval₂ (z4 ℝ) ((normQ v : ℝ)⁻¹)) : ℂ) *
         (normQ v : ℂ) ^ (-w)) (LSeries (fun n => (coeff E n : ℂ)) w) := by
   rw [LSeries_coeff_eq_tsum E hw]
-  exact (yH E hw).hasSum
+  exact (summable_centralLog_cpow E hw).hasSum
 
 end BSDCoeff
 
@@ -10625,7 +10640,7 @@ theorem tsum_placeLog_eq (E : WeierstrassCurve K) {s : ℂ} (hs : 3 / 2 < s.re) 
     ∑' v : BSDLocal.Place K, BSDLocal.placeLog E v s =
       -(LSeries (fun n => (BSDCoeff.coeff E n : ℂ)) (s - 1)) + BSDLocal.Delta E s := by
   have hw : 1 / 2 < (s - 1).re := by
-    simp only [Complex.sub_re, Complex.one_re]
+    simp only [jc, qb]
     linarith
   have h1 := BSDCoeff.hasSum_LSeries_coeff E hw
   have h2 : HasSum (fun v : BSDLocal.Place K => BSDLocal.placeDelta E v s) (BSDLocal.Delta E s) :=
@@ -10633,7 +10648,7 @@ theorem tsum_placeLog_eq (E : WeierstrassCurve K) {s : ℂ} (hs : 3 / 2 < s.re) 
   have h3 := h2.sub h1
   have hterm : ∀ v : BSDLocal.Place K,
       BSDLocal.placeDelta E v s -
-        (Real.log ((BSDLocal.poly E v).eval₂ (Int.castRingHom ℝ)
+        (z1 ((BSDLocal.poly E v).eval₂ (z4 ℝ)
           ((BSDLocal.normQ v : ℝ)⁻¹)) : ℂ) * (BSDLocal.normQ v : ℂ) ^ (-(s - 1)) =
       BSDLocal.placeLog E v s := by
     intro v
@@ -10649,7 +10664,7 @@ theorem tsum_placeLog_eq (E : WeierstrassCurve K) {s : ℂ} (hs : 3 / 2 < s.re) 
 /-- The factorization of a continuation used by `transfer`. -/
 theorem continuation_eq_exp (E : WeierstrassCurve K) {L : ℂ → ℂ}
     (hL : ∀ s : ℂ, 3 / 2 < s.re → L s = E.LSeries s) (s : ℂ) (hs : 3 / 2 < s.re) :
-    L s = Complex.exp (-(LSeries (fun n => (BSDCoeff.coeff E n : ℂ)) (s - 1)) +
+    L s = zu (-(LSeries (fun n => (BSDCoeff.coeff E n : ℂ)) (s - 1)) +
       BSDLocal.Delta E s) := by
   rw [hL s hs, LSeries_eq_exp_tsum_placeLog E hs, tsum_placeLog_eq E hs]
 
