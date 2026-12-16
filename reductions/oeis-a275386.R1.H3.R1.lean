@@ -120,7 +120,8 @@ private theorem hit_of_large_heads (t : ℕ) (ht : 0 < t)
   have ht_head : t ≤ a n := (le_max_left t B).trans hlarge.le
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 1 := ⟨n - 1, by omega⟩
   have habs : Int.natAbs (((terms k).headD 0 : ℤ) - t) = a (k + 1) - t := by
-    simp only [← greedy275_a_head k, ← Int.ofNat_sub ht_head, Int.natAbs_ofNat']
+    simp only [← greedy275_a_head k, ← Int.ofNat_sub ht_head]
+    rfl
   let S : Set ℕ := {m : ℕ | 0 < m ∧ m ∉ terms k ∧
     (cat (Int.natAbs (((terms k).headD 0 : ℤ) - m)) m).Prime}
   have ht_fresh : t ∉ terms k := by
