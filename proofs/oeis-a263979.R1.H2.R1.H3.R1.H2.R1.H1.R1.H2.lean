@@ -17,9 +17,9 @@ open Complex Real Finset MeasureTheory Filter Topology
 abbrev PREC : ℕ := 112
 def SCALE : ℤ := (2 : ℤ) ^ PREC
 
-private lemma scale_pos_int : (0 : ℤ) < SCALE := by decide
-private lemma scale_pos_real : (0 : ℝ) < (SCALE : ℝ) := by
-  have : (0 : ℤ) < SCALE := scale_pos_int
+private lemma qm            : (0 : ℤ) < SCALE := by decide
+private lemma qX             : (0 : ℝ) < (SCALE : ℝ) := by
+  have : (0 : ℤ) < SCALE := qm
   exact_mod_cast this
 
 private def fdiv (a b : ℤ) : ℤ := a / b
@@ -51,9 +51,9 @@ private lemma Iv.mem_iff (I : Iv) (x : ℝ) :
     I.mem x ↔ (I.lo : ℝ) / (SCALE : ℝ) ≤ x ∧ x ≤ (I.hi : ℝ) / (SCALE : ℝ) := by
   constructor
   · intro h
-    exact ⟨(div_le_iff₀ scale_pos_real).mpr h.1, (le_div_iff₀ scale_pos_real).mpr h.2⟩
+    exact ⟨(div_le_iff₀ qX).mpr h.1, (le_div_iff₀ qX).mpr h.2⟩
   · intro h
-    exact ⟨(div_le_iff₀ scale_pos_real).mp h.1, (le_div_iff₀ scale_pos_real).mp h.2⟩
+    exact ⟨(div_le_iff₀ qX).mp h.1, (le_div_iff₀ qX).mp h.2⟩
 
 def Iv.ofInt (n : ℤ) : Iv := ⟨n * SCALE, n * SCALE⟩
 
@@ -173,22 +173,22 @@ private lemma Iv.mem.mul_mem {a b : Iv} {x y : ℝ} (hx : a.mem x) (hy : b.mem y
     (a.mul b).mem (x * y) := by
   have hcor := mul_between_corners hx.1 hx.2 hy.1 hy.2
   have hprod : (x * (SCALE : ℝ)) * (y * (SCALE : ℝ)) / (SCALE : ℝ) = x * y * (SCALE : ℝ) := by
-    field_simp [scale_pos_real.ne']
+    field_simp [qX.ne']
   constructor
-  · have h := fdiv_le (a := min (min (a.lo * b.lo) (a.lo * b.hi)) (min (a.hi * b.lo) (a.hi * b.hi))) scale_pos_int
+  · have h := fdiv_le (a := min (min (a.lo * b.lo) (a.lo * b.hi)) (min (a.hi * b.lo) (a.hi * b.hi))) qm
     calc ((fdiv _ SCALE : ℤ) : ℝ)
         ≤ ((min (min (a.lo * b.lo) (a.lo * b.hi)) (min (a.hi * b.lo) (a.hi * b.hi)) : ℤ) : ℝ) / (SCALE : ℝ) := h
       _ = min (min ((a.lo : ℝ) * (b.lo : ℝ)) ((a.lo : ℝ) * (b.hi : ℝ)))
               (min ((a.hi : ℝ) * (b.lo : ℝ)) ((a.hi : ℝ) * (b.hi : ℝ))) / (SCALE : ℝ) := by
           push_cast; rfl
       _ ≤ (x * (SCALE : ℝ)) * (y * (SCALE : ℝ)) / (SCALE : ℝ) :=
-          div_le_div_of_nonneg_right hcor.1 scale_pos_real.le
+          div_le_div_of_nonneg_right hcor.1 qX.le
       _ = x * y * (SCALE : ℝ) := hprod
-  · have h := le_cdiv (a := max (max (a.lo * b.lo) (a.lo * b.hi)) (max (a.hi * b.lo) (a.hi * b.hi))) scale_pos_int
+  · have h := le_cdiv (a := max (max (a.lo * b.lo) (a.lo * b.hi)) (max (a.hi * b.lo) (a.hi * b.hi))) qm
     calc x * y * (SCALE : ℝ) = (x * (SCALE : ℝ)) * (y * (SCALE : ℝ)) / (SCALE : ℝ) := hprod.symm
       _ ≤ max (max ((a.lo : ℝ) * (b.lo : ℝ)) ((a.lo : ℝ) * (b.hi : ℝ)))
               (max ((a.hi : ℝ) * (b.lo : ℝ)) ((a.hi : ℝ) * (b.hi : ℝ))) / (SCALE : ℝ) :=
-          div_le_div_of_nonneg_right hcor.2 scale_pos_real.le
+          div_le_div_of_nonneg_right hcor.2 qX.le
       _ = ((max (max (a.lo * b.lo) (a.lo * b.hi)) (max (a.hi * b.lo) (a.hi * b.hi)) : ℤ) : ℝ) / (SCALE : ℝ) := by
           push_cast; rfl
       _ ≤ ((cdiv _ SCALE : ℤ) : ℝ) := h
@@ -210,7 +210,7 @@ private lemma Iv.mem.absUb_mem {a : Iv} {x : ℝ} (hx : a.mem x) :
     constructor
     · exact le_trans (neg_le_neg (le_max_left _ _)) (le_trans (neg_abs_le _) hx.1)
     · exact le_trans hx.2 (le_trans (le_abs_self _) (le_max_right _ _))
-  rw [abs_mul, abs_of_pos scale_pos_real] at h1
+  rw [abs_mul, abs_of_pos qX] at h1
   simpa [Iv.absUb] using h1
 
 def Iv.widen (a : Iv) (e : ℤ) : Iv := ⟨a.lo - e, a.hi + e⟩
@@ -219,7 +219,7 @@ private lemma Iv.widen_mem {a : Iv} {x y : ℝ} {e : ℤ}
     (hx : a.mem x) (hxy : |y - x| * (SCALE : ℝ) ≤ (e : ℝ)) :
     (a.widen e).mem y := by
   have hab : -(e : ℝ) ≤ (y - x) * (SCALE : ℝ) ∧ (y - x) * (SCALE : ℝ) ≤ (e : ℝ) := by
-    rw [← abs_le, abs_mul, abs_of_pos scale_pos_real]
+    rw [← abs_le, abs_mul, abs_of_pos qX]
     exact hxy
   constructor <;> simp [Iv.widen] <;> linarith [hx.1, hx.2, hab.1, hab.2]
 
@@ -255,7 +255,7 @@ def CIv.normUb (a : CIv) : ℤ := a.1.absUb + a.2.absUb
 private lemma CIv.normUb_mem {a : CIv} {z : ℂ} (hz : a.mem z) :
     ‖z‖ * (SCALE : ℝ) ≤ (CIv.normUb a : ℝ) := by
   have h1 : ‖z‖ ≤ |z.re| + |z.im| := Complex.norm_le_abs_re_add_abs_im z
-  have h2 := mul_le_mul_of_nonneg_right h1 scale_pos_real.le
+  have h2 := mul_le_mul_of_nonneg_right h1 qX.le
   rw [add_mul] at h2
   have hre := hz.1.absUb_mem
   have him := hz.2.absUb_mem
@@ -264,7 +264,7 @@ private lemma CIv.normUb_mem {a : CIv} {z : ℂ} (hz : a.mem z) :
 
 /-! ### Part 2: Certified elementary functions (`π`, `log`, `exp`, `cos`, `sin`) -/
 
-private lemma arctan_alt_bounds {x : ℝ} (hx0 : 0 ≤ x) (n : ℕ) :
+private lemma zA {x : ℝ} (hx0 : 0 ≤ x) (n : ℕ) :
     (∑ k ∈ range (2 * n), (-1 : ℝ) ^ k * x ^ (2 * k + 1) / (2 * k + 1 : ℕ)) ≤ Real.arctan x ∧
     Real.arctan x ≤
       ∑ k ∈ range (2 * n + 1), (-1 : ℝ) ^ k * x ^ (2 * k + 1) / (2 * k + 1 : ℕ) := by
@@ -339,10 +339,10 @@ private lemma machin_pi :
   have ha_pos : 0 < Real.arctan (1 / 5) := Real.arctan_pos.mpr (by norm_num)
   have hb_pos : 0 < Real.arctan (1 / 239) := Real.arctan_pos.mpr (by norm_num)
   have ha_ub : Real.arctan (1 / 5) ≤ 1 / 5 := by
-    have h := (arctan_alt_bounds (x := 1 / 5) (by norm_num) 0).2
+    have h := (zA                (x := 1 / 5) (by norm_num) 0).2
     simpa using h
   have hb_ub : Real.arctan (1 / 239) ≤ 1 / 239 := by
-    have h := (arctan_alt_bounds (x := 1 / 239) (by norm_num) 0).2
+    have h := (zA                (x := 1 / 239) (by norm_num) 0).2
     simpa using h
   have hpi3 : (3 : ℝ) < Real.pi := by linarith [Real.pi_gt_d2]
   have hne_pi2 : ∀ y : ℝ, |y| < Real.pi / 2 → ∀ k : ℤ, y ≠ (2 * (k : ℝ) + 1) * Real.pi / 2 := by
@@ -380,34 +380,34 @@ private lemma machin_pi :
     exact h1.symm
   linarith
 
-def ivArctanRecipGo (q n : ℕ) : ℕ → ℕ → Iv → Iv
+def qo (q n : ℕ) : ℕ → ℕ → Iv → Iv
   | 0, _, acc => acc
   | k' + 1, qpow, acc =>
     let idx := 2 * n - (k' + 1)
     let den := (2 * idx + 1) * qpow
     let term := Iv.ofRat 1 den
     let acc' := if idx % 2 = 0 then acc.add term else acc.sub term
-    ivArctanRecipGo q n k' (qpow * q * q) acc'
+    qo q n k' (qpow * q * q) acc'
 
-def ivArctanRecip (q n : ℕ) : Iv :=
-  let base := ivArctanRecipGo q n (2 * n) q (Iv.ofInt 0)
+def zE (q n : ℕ) : Iv :=
+  let base := qo q n (2 * n) q (Iv.ofInt 0)
   let topDen := (4 * n + 1) * q ^ (4 * n + 1)
   ⟨base.lo, base.hi + cdiv SCALE (topDen : ℤ)⟩
 
 private lemma ivArctanRecip_go_mem (q n : ℕ) (hq : 0 < q) :
     ∀ (rem : ℕ) (hrem : rem ≤ 2 * n) (acc : Iv) (x : ℝ),
       acc.mem x →
-      (ivArctanRecipGo q n rem (q ^ (2 * (2 * n - rem) + 1)) acc).mem
+      (qo q n rem (q ^ (2 * (2 * n - rem) + 1)) acc).mem
         (x + ∑ j ∈ Finset.Ico (2 * n - rem) (2 * n),
           (-1 : ℝ) ^ j * ((1 : ℝ) / (q : ℝ)) ^ (2 * j + 1) / (2 * j + 1 : ℕ)) := by
   intro rem
   induction rem with
   | zero =>
     intro _ acc x hx
-    simp [ivArctanRecipGo, hx]
+    simp [qo, hx]
   | succ r ih =>
     intro hrem acc x hx
-    unfold ivArctanRecipGo
+    unfold qo
     set idx := 2 * n - (r + 1)
     have hidx_lt : idx < 2 * n := by omega
     have hidx_succ : 2 * n - r = idx + 1 := by omega
@@ -443,13 +443,13 @@ private lemma ivArctanRecip_go_mem (q n : ℕ) (hq : 0 < q) :
     rw [hsum_split, Finset.sum_insert hnotmem, ← add_assoc]
     exact hrec
 
-private lemma ivArctanRecip_mem {q : ℕ} (hq : 0 < q) (n : ℕ) :
-    (ivArctanRecip q n).mem (Real.arctan (1 / (q : ℝ))) := by
+private lemma zS {q : ℕ} (hq : 0 < q) (n : ℕ) :
+    (zE            q n).mem (Real.arctan (1 / (q : ℝ))) := by
   have hbase := ivArctanRecip_go_mem q n hq (2 * n) le_rfl (Iv.ofInt 0) 0 (by simpa using Iv.ofInt_mem 0)
   simp only [Nat.sub_self, mul_zero, zero_add, pow_one] at hbase
   have hIco : Finset.Ico 0 (2 * n) = range (2 * n) := by ext k; simp
   rw [hIco] at hbase
-  have hbnd := arctan_alt_bounds (x := 1 / (q : ℝ)) (by positivity) n
+  have hbnd := zA                (x := 1 / (q : ℝ)) (by positivity) n
   have htop_pos : (0 : ℤ) < (((4 * n + 1) * q ^ (4 * n + 1) : ℕ) : ℤ) := by positivity
   have htop_le : (1 : ℝ) / (q : ℝ) ^ (2 * (2 * n) + 1) / ((2 * (2 * n) + 1 : ℕ) : ℝ) * (SCALE : ℝ) ≤
       (cdiv SCALE (((4 * n + 1) * q ^ (4 * n + 1) : ℕ) : ℤ) : ℝ) := by
@@ -459,25 +459,25 @@ private lemma ivArctanRecip_mem {q : ℕ} (hq : 0 < q) (n : ℕ) :
           rw [show 2 * (2 * n) + 1 = 4 * n + 1 by omega, div_div, one_div_mul_eq_div, mul_comm ((q : ℝ) ^ _)]
           push_cast; ring
       _ ≤ _ := h
-  unfold ivArctanRecip
+  unfold zE
   constructor
-  · exact le_trans hbase.1 (mul_le_mul_of_nonneg_right hbnd.1 scale_pos_real.le)
+  · exact le_trans hbase.1 (mul_le_mul_of_nonneg_right hbnd.1 qX.le)
   · have hsum_top : ∑ k ∈ range (2 * n + 1), (-1 : ℝ) ^ k * (1 / (q : ℝ)) ^ (2 * k + 1) / (2 * k + 1 : ℕ) =
         (∑ k ∈ range (2 * n), (-1 : ℝ) ^ k * (1 / (q : ℝ)) ^ (2 * k + 1) / (2 * k + 1 : ℕ)) +
         (1 : ℝ) / (q : ℝ) ^ (2 * (2 * n) + 1) / ((2 * (2 * n) + 1 : ℕ) : ℝ) := by
       rw [Finset.sum_range_succ, pow_mul, show (-1 : ℝ) ^ 2 = 1 by norm_num, one_pow, one_mul, one_div_pow]
-    have h1 := mul_le_mul_of_nonneg_right hbnd.2 scale_pos_real.le
+    have h1 := mul_le_mul_of_nonneg_right hbnd.2 qX.le
     rw [hsum_top, add_mul] at h1
     simp only [Int.cast_add]
     linarith [hbase.2, htop_le]
 
 def IV_PI : Iv :=
-  ((ivArctanRecip 5 24).scaleInt 16).sub ((ivArctanRecip 239 9).scaleInt 4)
+  ((zE 5 24).scaleInt 16).sub ((zE 239 9).scaleInt 4)
 
 private lemma IV_PI_mem : IV_PI.mem Real.pi := by
   rw [machin_pi]
-  have h1 := (ivArctanRecip_mem (q := 5) (by norm_num) 24).scaleInt_mem 16
-  have h2 := (ivArctanRecip_mem (q := 239) (by norm_num) 9).scaleInt_mem 4
+  have h1 := (zS                (q := 5) (by norm_num) 24).scaleInt_mem 16
+  have h2 := (zS                (q := 239) (by norm_num) 9).scaleInt_mem 4
   simpa [IV_PI] using h1.sub_mem h2
 
 private lemma log_one_add_alt_bounds {x : ℝ} (hx0 : 0 ≤ x) (n : ℕ) :
@@ -542,32 +542,32 @@ private lemma log_one_add_alt_bounds {x : ℝ} (hx0 : 0 ≤ x) (n : ℕ) :
       nlinarith [ht.1]
     exact div_le_div_of_nonneg_right (by linarith) (by linarith [ht.1])
 
-def ivLogOneAddRecipGo (q n : ℕ) : ℕ → ℕ → Iv → Iv
+def qj (q n : ℕ) : ℕ → ℕ → Iv → Iv
   | 0, _, acc => acc
   | k' + 1, qpow, acc =>
     let idx := 2 * n - (k' + 1)
     let den := (idx + 1) * qpow
     let term := Iv.ofRat 1 den
     let acc' := if idx % 2 = 0 then acc.add term else acc.sub term
-    ivLogOneAddRecipGo q n k' (qpow * q) acc'
+    qj q n k' (qpow * q) acc'
 
-def ivLogOneAddRecip (q n : ℕ) : Iv :=
-  let base := ivLogOneAddRecipGo q n (2 * n) q (Iv.ofInt 0)
+def zC (q n : ℕ) : Iv :=
+  let base := qj q n (2 * n) q (Iv.ofInt 0)
   let topDen := (2 * n + 1) * q ^ (2 * n + 1)
   ⟨base.lo, base.hi + cdiv SCALE (topDen : ℤ)⟩
 
 private lemma ivLogOneAddRecip_go_mem (q n : ℕ) (hq : 0 < q) :
     ∀ (rem : ℕ) (hrem : rem ≤ 2 * n) (acc : Iv) (x : ℝ),
       acc.mem x →
-      (ivLogOneAddRecipGo q n rem (q ^ (2 * n - rem + 1)) acc).mem
+      (qj q n rem (q ^ (2 * n - rem + 1)) acc).mem
         (x + ∑ j ∈ Finset.Ico (2 * n - rem) (2 * n),
           (-1 : ℝ) ^ j * ((1 : ℝ) / (q : ℝ)) ^ (j + 1) / (j + 1 : ℕ)) := by
   intro rem
   induction rem with
-  | zero => intro _ acc x hx; simp [ivLogOneAddRecipGo, hx]
+  | zero => intro _ acc x hx; simp [qj, hx]
   | succ r ih =>
     intro hrem acc x hx
-    unfold ivLogOneAddRecipGo
+    unfold qj
     set idx := 2 * n - (r + 1)
     have hidx_succ : 2 * n - r = idx + 1 := by omega
     have hden_pos : 0 < (idx + 1) * q ^ (idx + 1) := by positivity
@@ -595,7 +595,7 @@ private lemma ivLogOneAddRecip_go_mem (q n : ℕ) (hq : 0 < q) :
     exact hrec
 
 private lemma ivLogOneAddRecip_mem {q : ℕ} (hq : 0 < q) (n : ℕ) :
-    (ivLogOneAddRecip q n).mem (Real.log (1 + 1 / (q : ℝ))) := by
+    (zC               q n).mem (Real.log (1 + 1 / (q : ℝ))) := by
   have hbase := ivLogOneAddRecip_go_mem q n hq (2 * n) le_rfl (Iv.ofInt 0) 0 (by simpa using Iv.ofInt_mem 0)
   simp only [Nat.sub_self, zero_add, pow_one] at hbase
   have hIco : Finset.Ico 0 (2 * n) = range (2 * n) := by ext k; simp
@@ -609,18 +609,18 @@ private lemma ivLogOneAddRecip_mem {q : ℕ} (hq : 0 < q) (n : ℕ) :
         = (SCALE : ℝ) / ((((2 * n + 1) * q ^ (2 * n + 1) : ℕ) : ℤ) : ℝ) := by
           rw [div_div, one_div_mul_eq_div, mul_comm ((q : ℝ) ^ _)]; push_cast; ring
       _ ≤ _ := h
-  unfold ivLogOneAddRecip
+  unfold zC
   constructor
-  · exact le_trans hbase.1 (mul_le_mul_of_nonneg_right hbnd.1 scale_pos_real.le)
+  · exact le_trans hbase.1 (mul_le_mul_of_nonneg_right hbnd.1 qX.le)
   · have hsum_top : ∑ k ∈ range (2 * n + 1), (-1 : ℝ) ^ k * (1 / (q : ℝ)) ^ (k + 1) / (k + 1 : ℕ) =
         (∑ k ∈ range (2 * n), (-1 : ℝ) ^ k * (1 / (q : ℝ)) ^ (k + 1) / (k + 1 : ℕ)) +
         (1 : ℝ) / (q : ℝ) ^ (2 * n + 1) / ((2 * n + 1 : ℕ) : ℝ) := by
       rw [Finset.sum_range_succ, pow_mul, show (-1 : ℝ) ^ 2 = 1 by norm_num, one_pow, one_mul, one_div_pow]
-    have h1 := mul_le_mul_of_nonneg_right hbnd.2 scale_pos_real.le
+    have h1 := mul_le_mul_of_nonneg_right hbnd.2 qX.le
     rw [hsum_top, add_mul] at h1
     simp only [Int.cast_add]; linarith [hbase.2, htop_le]
 
-def IV_LN_Q : Iv := ivLogOneAddRecip 8 22
+def IV_LN_Q : Iv := zC 8 22
 
 private lemma IV_LN_Q_mem : IV_LN_Q.mem (Real.log (9 / 8 : ℝ)) := by
   have h := ivLogOneAddRecip_mem (q := 8) (by norm_num) 22
@@ -628,7 +628,7 @@ private lemma IV_LN_Q_mem : IV_LN_Q.mem (Real.log (9 / 8 : ℝ)) := by
   rw [heq] at h
   exact h
 
-private lemma exp_neg_alt_bounds {x : ℝ} (hx : 0 ≤ x) :
+private lemma zP {x : ℝ} (hx : 0 ≤ x) :
     ∀ n : ℕ,
       (∑ k ∈ range (2 * n), (-x) ^ k / (k.factorial : ℝ)) ≤ Real.exp (-x) ∧
       Real.exp (-x) ≤ ∑ k ∈ range (2 * n + 1), (-x) ^ k / (k.factorial : ℝ) := by
@@ -706,7 +706,7 @@ private lemma exp_neg_alt_bounds {x : ℝ} (hx : 0 ≤ x) :
       exact (hboth (2 * n + 1) x hx).2 ⟨n, by omega⟩
   · exact (hboth (2 * n) x hx).1 ⟨n, by omega⟩
 
-private lemma exp_pos_taylor_bounds {x : ℝ} (hx0 : 0 ≤ x) (hx2 : x ≤ 2) (n : ℕ) :
+private lemma zB {x : ℝ} (hx0 : 0 ≤ x) (hx2 : x ≤ 2) (n : ℕ) :
     (∑ k ∈ range n, x ^ k / (k.factorial : ℝ)) ≤ Real.exp x ∧
     Real.exp x ≤ (∑ k ∈ range n, x ^ k / (k.factorial : ℝ)) + 8 * x ^ n / (n.factorial : ℝ) := by
   have he2 : Real.exp 2 ≤ 8 := by
@@ -808,7 +808,7 @@ private lemma exp_pos_taylor_bounds {x : ℝ} (hx0 : 0 ≤ x) (hx2 : x ≤ 2) (n
         linarith
   exact h1 n x hx0 hx2
 
-private lemma cos_sin_alt_bounds_pos {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
+private lemma qz {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
     (∑ k ∈ range (2 * (n + 1)), (-1 : ℝ) ^ k * x ^ (2 * k) / ((2 * k).factorial : ℝ)) ≤ Real.cos x ∧
     Real.cos x ≤ (∑ k ∈ range (2 * (n + 1) + 1), (-1 : ℝ) ^ k * x ^ (2 * k) / ((2 * k).factorial : ℝ)) ∧
     (∑ k ∈ range (2 * (n + 1)), (-1 : ℝ) ^ k * x ^ (2 * k + 1) / ((2 * k + 1).factorial : ℝ)) ≤ Real.sin x ∧
@@ -917,39 +917,39 @@ private lemma cos_sin_alt_bounds_pos {x : ℝ} (hx : 0 ≤ x) (n : ℕ) :
   rw [show 2 * n + 1 + 1 = 2 * (n + 1) by omega] at h1
   exact ⟨h1.1, h2.1, h1.2, h2.2⟩
 
-def ivExpNegPolyGo (v : Iv) (m : ℕ) : ℕ → Iv → Iv → Iv
+def qn (v : Iv) (m : ℕ) : ℕ → Iv → Iv → Iv
   | 0, _, acc => acc
   | k' + 1, term, acc =>
     let idx := m - (k' + 1)
     if idx = 0 then
-      ivExpNegPolyGo v m k' (Iv.ofInt 1) (Iv.ofInt 1)
+      qn v m k' (Iv.ofInt 1) (Iv.ofInt 1)
     else
       let term' := (term.mul v).divNat idx
       let acc' := if idx % 2 = 0 then acc.add term' else acc.sub term'
-      ivExpNegPolyGo v m k' term' acc'
+      qn v m k' term' acc'
 
-def ivExpNegPoly (v : Iv) (m : ℕ) : Iv :=
-  ivExpNegPolyGo v m m (Iv.ofInt 1) (Iv.ofInt 0)
+def zX (v : Iv) (m : ℕ) : Iv :=
+  qn v m m (Iv.ofInt 1) (Iv.ofInt 0)
 
 private lemma ivExpNegPoly_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
     ∀ (rem : ℕ) (hrem : rem ≤ m) (term acc : Iv) (y : ℝ),
       (rem < m → term.mem (x ^ (m - rem - 1) / ((m - rem - 1).factorial : ℝ))) →
       (rem = m → acc.mem 0 ∧ y = 0) →
       (rem < m → acc.mem y) →
-      (ivExpNegPolyGo v m rem term acc).mem
+      (qn v m rem term acc).mem
         (y + ∑ j ∈ Finset.Ico (m - rem) m, (-x) ^ j / (j.factorial : ℝ)) := by
   intro rem
   induction rem with
   | zero =>
     intro hrem term acc y _ hEq hLt
-    unfold ivExpNegPolyGo
+    unfold qn
     simp only [Nat.sub_zero, Finset.Ico_self, Finset.sum_empty, add_zero]
     by_cases hm : m = 0
     · subst hm; rcases hEq rfl with ⟨h0, hy0⟩; rwa [hy0]
     · exact hLt (by omega)
   | succ r ih =>
     intro hrem term acc y hterm hEq hLt
-    unfold ivExpNegPolyGo
+    unfold qn
     set idx := m - (r + 1)
     have hidx_succ : m - r = idx + 1 := by omega
     have hsplit : Finset.Ico idx m = insert idx (Finset.Ico (m - r) m) := by
@@ -995,76 +995,76 @@ private lemma ivExpNegPoly_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
       rw [hsplit, Finset.sum_insert hnotmem, ← add_assoc]
       exact hrec
 
-private lemma ivExpNegPoly_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
-    (ivExpNegPoly v m).mem (∑ j ∈ range m, (-x) ^ j / (j.factorial : ℝ)) := by
+private lemma zV {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
+    (zX           v m).mem (∑ j ∈ range m, (-x) ^ j / (j.factorial : ℝ)) := by
   have h := ivExpNegPoly_go_mem hx m m le_rfl (Iv.ofInt 1) (Iv.ofInt 0) 0
     (fun h => by omega) (fun _ => ⟨by simpa using Iv.ofInt_mem 0, rfl⟩) (fun h => by omega)
   simp only [Nat.sub_self, zero_add] at h
   have hIco : Finset.Ico 0 m = range m := by ext k; simp
   rwa [hIco] at h
 
-def ivExpNegSmall (x : Iv) (n : ℕ) : Iv :=
-  let lo := max 0 (ivExpNegPoly ⟨x.hi, x.hi⟩ (2 * n)).lo
-  let hi := (ivExpNegPoly ⟨x.lo, x.lo⟩ (2 * n + 1)).hi
+def zU (x : Iv) (n : ℕ) : Iv :=
+  let lo := max 0 (zX ⟨x.hi, x.hi⟩ (2 * n)).lo
+  let hi := (zX ⟨x.lo, x.lo⟩ (2 * n + 1)).hi
   ⟨lo, hi⟩
 
 private lemma ivExpNegSmall_mem {x : Iv} {u : ℝ} (hu : x.mem u) (h0 : 0 ≤ x.lo) (n : ℕ) :
-    (ivExpNegSmall x n).mem (Real.exp (-u)) := by
+    (zU            x n).mem (Real.exp (-u)) := by
   have hlo_le_u : (x.lo : ℝ) / (SCALE : ℝ) ≤ u := (Iv.mem_iff x u).mp hu |>.1
   have hu_le_hi : u ≤ (x.hi : ℝ) / (SCALE : ℝ) := (Iv.mem_iff x u).mp hu |>.2
-  have hlo0 : 0 ≤ (x.lo : ℝ) / (SCALE : ℝ) := div_nonneg (by exact_mod_cast h0) scale_pos_real.le
+  have hlo0 : 0 ≤ (x.lo : ℝ) / (SCALE : ℝ) := div_nonneg (by exact_mod_cast h0) qX.le
   have hhi0 : 0 ≤ (x.hi : ℝ) / (SCALE : ℝ) := le_trans hlo0 (hlo_le_u.trans hu_le_hi)
   have hmem_hi : (⟨x.hi, x.hi⟩ : Iv).mem ((x.hi : ℝ) / (SCALE : ℝ)) := by
     rw [Iv.mem_iff]; exact ⟨le_rfl, le_rfl⟩
   have hmem_lo : (⟨x.lo, x.lo⟩ : Iv).mem ((x.lo : ℝ) / (SCALE : ℝ)) := by
     rw [Iv.mem_iff]; exact ⟨le_rfl, le_rfl⟩
-  have h1 := ivExpNegPoly_mem hmem_hi (2 * n)
-  have h2 := ivExpNegPoly_mem hmem_lo (2 * n + 1)
-  have hb1 := (exp_neg_alt_bounds hhi0 n).1
-  have hb2 := (exp_neg_alt_bounds hlo0 n).2
+  have h1 := zV hmem_hi (2 * n)
+  have h2 := zV hmem_lo (2 * n + 1)
+  have hb1 := (zP hhi0 n).1
+  have hb2 := (zP hlo0 n).2
   have hexp_le1 : Real.exp (-((x.hi : ℝ) / (SCALE : ℝ))) ≤ Real.exp (-u) :=
     Real.exp_le_exp.mpr (by linarith)
   have hexp_le2 : Real.exp (-u) ≤ Real.exp (-((x.lo : ℝ) / (SCALE : ℝ))) :=
     Real.exp_le_exp.mpr (by linarith)
-  unfold ivExpNegSmall
+  unfold zU
   constructor
   · push_cast
-    exact max_le (mul_nonneg (Real.exp_nonneg _) scale_pos_real.le)
-      (h1.1.trans (mul_le_mul_of_nonneg_right (hb1.trans hexp_le1) scale_pos_real.le))
-  · exact (mul_le_mul_of_nonneg_right (hexp_le2.trans hb2) scale_pos_real.le).trans h2.2
+    exact max_le (mul_nonneg (Real.exp_nonneg _) qX.le)
+      (h1.1.trans (mul_le_mul_of_nonneg_right (hb1.trans hexp_le1) qX.le))
+  · exact (mul_le_mul_of_nonneg_right (hexp_le2.trans hb2) qX.le).trans h2.2
 
-def ivExpNegSqIter : ℕ → Iv → Iv
+def qr : ℕ → Iv → Iv
   | 0, r => r
-  | k + 1, r => ivExpNegSqIter k (r.mul r)
+  | k + 1, r => qr k (r.mul r)
 
-def ivExpNeg (x : Iv) (s_pow n : ℕ) : Iv :=
+def qf (x : Iv) (s_pow n : ℕ) : Iv :=
   let d := (2 : ℕ) ^ s_pow
   let xs : Iv := ⟨max 0 (fdiv x.lo d), max 0 (cdiv x.hi d)⟩
-  let base := ivExpNegSmall xs n
-  ivExpNegSqIter s_pow base
+  let base := zU xs n
+  qr s_pow base
 
-private lemma ivExpNeg_sqIter_mem {r : Iv} {y : ℝ} (hy : r.mem y) :
-    ∀ k : ℕ, (ivExpNegSqIter k r).mem (y ^ (2 ^ k))
-  | 0 => by simpa [ivExpNegSqIter] using hy
+private lemma zK {r : Iv} {y : ℝ} (hy : r.mem y) :
+    ∀ k : ℕ, (qr k r).mem (y ^ (2 ^ k))
+  | 0 => by simpa [qr] using hy
   | k + 1 => by
-    unfold ivExpNegSqIter
-    have h := ivExpNeg_sqIter_mem (hy.mul_mem hy) k
+    unfold qr
+    have h := zK (hy.mul_mem hy) k
     convert h using 1
     rw [← sq, ← pow_mul, mul_comm 2, ← pow_succ]
 
-private lemma ivExpNeg_mem {x : Iv} {u : ℝ} (hu : x.mem u) (hu0 : 0 ≤ u) (s_pow n : ℕ) :
-    (ivExpNeg x s_pow n).mem (Real.exp (-u)) := by
+private lemma zL {x : Iv} {u : ℝ} (hu : x.mem u) (hu0 : 0 ≤ u) (s_pow n : ℕ) :
+    (qf       x s_pow n).mem (Real.exp (-u)) := by
   have hd_pos : 0 < (2 : ℕ) ^ s_pow := by positivity
   have hxs : (⟨max 0 (fdiv x.lo ((2 : ℕ) ^ s_pow)), max 0 (cdiv x.hi ((2 : ℕ) ^ s_pow))⟩ : Iv).mem
       (u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ)) := by
     have hd_mem := hu.divNat_mem hd_pos
     have hnn : 0 ≤ u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ) * (SCALE : ℝ) := by
-      have := scale_pos_real; positivity
+      have := qX; positivity
     constructor
     · rw [Int.cast_max, Int.cast_zero]; exact max_le hnn hd_mem.1
     · rw [Int.cast_max, Int.cast_zero]; exact le_max_of_le_right hd_mem.2
   have hbase := ivExpNegSmall_mem hxs (le_max_left _ _) n
-  have hsq := ivExpNeg_sqIter_mem hbase s_pow
+  have hsq := zK hbase s_pow
   have hexp_eq : (Real.exp (-(u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ)))) ^ (2 ^ s_pow) = Real.exp (-u) := by
     rw [← Real.exp_nat_mul]
     congr 1
@@ -1073,40 +1073,40 @@ private lemma ivExpNeg_mem {x : Iv} {u : ℝ} (hu : x.mem u) (hu0 : 0 ≤ u) (s_
   rw [hexp_eq] at hsq
   exact hsq
 
-def ivExpPosSmallGo (n : ℕ) : ℕ → Iv → Iv → Iv → Iv × Iv
+def qe (n : ℕ) : ℕ → Iv → Iv → Iv → Iv × Iv
   | 0, term, acc, _ => (term, acc)
   | k' + 1, term, acc, v =>
     let idx := n - (k' + 1)
     if idx = 0 then
-      ivExpPosSmallGo n k' (Iv.ofInt 1) (Iv.ofInt 1) v
+      qe n k' (Iv.ofInt 1) (Iv.ofInt 1) v
     else
       let term' := (term.mul v).divNat idx
-      ivExpPosSmallGo n k' term' (acc.add term') v
+      qe n k' term' (acc.add term') v
 
-def ivExpPosSmall (x : Iv) (n : ℕ) : Iv :=
-  let p_lo := (ivExpPosSmallGo n n (Iv.ofInt 1) (Iv.ofInt 0) ⟨x.lo, x.lo⟩).2
-  let (t_hi, p_hi) := ivExpPosSmallGo n n (Iv.ofInt 1) (Iv.ofInt 0) ⟨x.hi, x.hi⟩
+def zT (x : Iv) (n : ℕ) : Iv :=
+  let p_lo := (qe n n (Iv.ofInt 1) (Iv.ofInt 0) ⟨x.lo, x.lo⟩).2
+  let (t_hi, p_hi) := qe n n (Iv.ofInt 1) (Iv.ofInt 0) ⟨x.hi, x.hi⟩
   let rem := ((t_hi.mul ⟨x.hi, x.hi⟩).divNat n).scaleInt 8
   ⟨p_lo.lo, (p_hi.add rem).hi⟩
 
-private lemma ivExpPosSmall_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) {n : ℕ} (hn : 0 < n) :
+private lemma zH {v : Iv} {x : ℝ} (hx : v.mem x) {n : ℕ} (hn : 0 < n) :
     ∀ (rem : ℕ) (hrem : rem ≤ n) (term acc : Iv) (y : ℝ),
       (rem < n → term.mem (x ^ (n - rem - 1) / ((n - rem - 1).factorial : ℝ))) →
       (rem = n → acc.mem 0 ∧ y = 0) →
       (rem < n → acc.mem y) →
-      (ivExpPosSmallGo n rem term acc v).1.mem (x ^ (n - 1) / ((n - 1).factorial : ℝ)) ∧
-      (ivExpPosSmallGo n rem term acc v).2.mem
+      (qe n rem term acc v).1.mem (x ^ (n - 1) / ((n - 1).factorial : ℝ)) ∧
+      (qe n rem term acc v).2.mem
         (y + ∑ j ∈ Finset.Ico (n - rem) n, x ^ j / (j.factorial : ℝ)) := by
   intro rem
   induction rem with
   | zero =>
     intro hrem term acc y hterm _ hLt
-    unfold ivExpPosSmallGo
+    unfold qe
     simp only [Nat.sub_zero, Finset.Ico_self, Finset.sum_empty, add_zero]
     exact ⟨hterm hn, hLt hn⟩
   | succ r ih =>
     intro hrem term acc y hterm hEq hLt
-    unfold ivExpPosSmallGo
+    unfold qe
     set idx := n - (r + 1)
     have hidx_succ : n - r = idx + 1 := by omega
     have hsplit : Finset.Ico idx n = insert idx (Finset.Ico (n - r) n) := by
@@ -1140,25 +1140,25 @@ private lemma ivExpPosSmall_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) {n : ℕ} (
 
 private lemma ivExpPosSmall_mem {x : Iv} {u : ℝ} (hu : x.mem u)
     (hlo : 0 ≤ x.lo) (hhi : x.hi ≤ 2 * SCALE) {n : ℕ} (hn : 0 < n) :
-    (ivExpPosSmall x n).mem (Real.exp u) := by
+    (zT            x n).mem (Real.exp u) := by
   have hlo_le_u : (x.lo : ℝ) / (SCALE : ℝ) ≤ u := (Iv.mem_iff x u).mp hu |>.1
   have hu_le_hi : u ≤ (x.hi : ℝ) / (SCALE : ℝ) := (Iv.mem_iff x u).mp hu |>.2
-  have hlo0 : 0 ≤ (x.lo : ℝ) / (SCALE : ℝ) := div_nonneg (by exact_mod_cast hlo) scale_pos_real.le
+  have hlo0 : 0 ≤ (x.lo : ℝ) / (SCALE : ℝ) := div_nonneg (by exact_mod_cast hlo) qX.le
   have hhi0 : 0 ≤ (x.hi : ℝ) / (SCALE : ℝ) := le_trans hlo0 (hlo_le_u.trans hu_le_hi)
   have hhi2 : (x.hi : ℝ) / (SCALE : ℝ) ≤ 2 := by
-    rw [div_le_iff₀ scale_pos_real]; exact_mod_cast hhi
+    rw [div_le_iff₀ qX]; exact_mod_cast hhi
   have hlo2 : (x.lo : ℝ) / (SCALE : ℝ) ≤ 2 := (hlo_le_u.trans hu_le_hi).trans hhi2
   have hmem_lo : (⟨x.lo, x.lo⟩ : Iv).mem ((x.lo : ℝ) / (SCALE : ℝ)) := by
     rw [Iv.mem_iff]; exact ⟨le_rfl, le_rfl⟩
   have hmem_hi : (⟨x.hi, x.hi⟩ : Iv).mem ((x.hi : ℝ) / (SCALE : ℝ)) := by
     rw [Iv.mem_iff]; exact ⟨le_rfl, le_rfl⟩
-  have g_lo := ivExpPosSmall_go_mem hmem_lo hn n le_rfl (Iv.ofInt 1) (Iv.ofInt 0) 0
+  have g_lo := zH hmem_lo hn n le_rfl (Iv.ofInt 1) (Iv.ofInt 0) 0
     (fun h => by omega) (fun _ => ⟨by simpa using Iv.ofInt_mem 0, rfl⟩) (fun h => by omega)
-  have g_hi := ivExpPosSmall_go_mem hmem_hi hn n le_rfl (Iv.ofInt 1) (Iv.ofInt 0) 0
+  have g_hi := zH hmem_hi hn n le_rfl (Iv.ofInt 1) (Iv.ofInt 0) 0
     (fun h => by omega) (fun _ => ⟨by simpa using Iv.ofInt_mem 0, rfl⟩) (fun h => by omega)
   have hIco : Finset.Ico 0 n = range n := by ext k; simp
   simp only [Nat.sub_self, zero_add, hIco] at g_lo g_hi
-  have hrem : (((ivExpPosSmallGo n n (Iv.ofInt 1) (Iv.ofInt 0) ⟨x.hi, x.hi⟩).1.mul
+  have hrem : (((qe n n (Iv.ofInt 1) (Iv.ofInt 0) ⟨x.hi, x.hi⟩).1.mul
       ⟨x.hi, x.hi⟩).divNat n |>.scaleInt 8).mem
       (8 * ((x.hi : ℝ) / (SCALE : ℝ)) ^ n / (n.factorial : ℝ)) := by
     have h1 := ((g_hi.1.mul_mem hmem_hi).divNat_mem hn).scaleInt_mem 8
@@ -1168,46 +1168,46 @@ private lemma ivExpPosSmall_mem {x : Iv} {u : ℝ} (hu : x.mem u)
     have hm0 : ((m + 1 : ℕ) : ℝ) ≠ 0 := by positivity
     field_simp [hm0]
   have hsum_hi := g_hi.2.add_mem hrem
-  have hb_lo := (exp_pos_taylor_bounds hlo0 hlo2 n).1
-  have hb_hi := (exp_pos_taylor_bounds hhi0 hhi2 n).2
-  unfold ivExpPosSmall
+  have hb_lo := (zB hlo0 hlo2 n).1
+  have hb_hi := (zB hhi0 hhi2 n).2
+  unfold zT
   constructor
-  · exact g_lo.2.1.trans (mul_le_mul_of_nonneg_right (hb_lo.trans (Real.exp_le_exp.mpr hlo_le_u)) scale_pos_real.le)
-  · exact (mul_le_mul_of_nonneg_right ((Real.exp_le_exp.mpr hu_le_hi).trans hb_hi) scale_pos_real.le).trans hsum_hi.2
+  · exact g_lo.2.1.trans (mul_le_mul_of_nonneg_right (hb_lo.trans (Real.exp_le_exp.mpr hlo_le_u)) qX.le)
+  · exact (mul_le_mul_of_nonneg_right ((Real.exp_le_exp.mpr hu_le_hi).trans hb_hi) qX.le).trans hsum_hi.2
 
-def ivCosPolyGo (v2 : Iv) (m : ℕ) : ℕ → Iv → Iv → Iv
+def qu (v2 : Iv) (m : ℕ) : ℕ → Iv → Iv → Iv
   | 0, _, acc => acc
   | k' + 1, term, acc =>
     let idx := m - (k' + 1)
     if idx = 0 then
-      ivCosPolyGo v2 m k' (Iv.ofInt 1) (Iv.ofInt 1)
+      qu v2 m k' (Iv.ofInt 1) (Iv.ofInt 1)
     else
       let term' := (term.mul v2).divNat ((2 * idx - 1) * (2 * idx))
       let acc' := if idx % 2 = 0 then acc.add term' else acc.sub term'
-      ivCosPolyGo v2 m k' term' acc'
+      qu v2 m k' term' acc'
 
-def ivCosPoly (v : Iv) (m : ℕ) : Iv :=
-  ivCosPolyGo (v.mul v) m m (Iv.ofInt 1) (Iv.ofInt 0)
+def zg (v : Iv) (m : ℕ) : Iv :=
+  qu (v.mul v) m m (Iv.ofInt 1) (Iv.ofInt 0)
 
 private lemma ivCosPoly_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
     ∀ (rem : ℕ) (hrem : rem ≤ m) (term acc : Iv) (y : ℝ),
       (rem < m → term.mem (x ^ (2 * (m - rem - 1)) / ((2 * (m - rem - 1)).factorial : ℝ))) →
       (rem = m → acc.mem 0 ∧ y = 0) →
       (rem < m → acc.mem y) →
-      (ivCosPolyGo (v.mul v) m rem term acc).mem
+      (qu (v.mul v) m rem term acc).mem
         (y + ∑ j ∈ Finset.Ico (m - rem) m, (-1 : ℝ) ^ j * x ^ (2 * j) / ((2 * j).factorial : ℝ)) := by
   intro rem
   induction rem with
   | zero =>
     intro _ term acc y _ hEq hLt
-    unfold ivCosPolyGo
+    unfold qu
     simp only [Nat.sub_zero, Finset.Ico_self, Finset.sum_empty, add_zero]
     by_cases hm : m = 0
     · subst hm; rcases hEq rfl with ⟨h0, hy0⟩; rwa [hy0]
     · exact hLt (by omega)
   | succ r ih =>
     intro hrem term acc y hterm hEq hLt
-    unfold ivCosPolyGo
+    unfold qu
     set idx := m - (r + 1)
     have hidx_succ : m - r = idx + 1 := by omega
     have hsplit : Finset.Ico idx m = insert idx (Finset.Ico (m - r) m) := by ext k; simp; omega
@@ -1256,47 +1256,47 @@ private lemma ivCosPoly_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
         (fun h => by omega) (fun _ => hacc_mem)
       rw [hsplit, Finset.sum_insert hnotmem, ← add_assoc]; exact hrec
 
-private lemma ivCosPoly_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
-    (ivCosPoly v m).mem (∑ j ∈ range m, (-1 : ℝ) ^ j * x ^ (2 * j) / ((2 * j).factorial : ℝ)) := by
+private lemma zc {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
+    (zg        v m).mem (∑ j ∈ range m, (-1 : ℝ) ^ j * x ^ (2 * j) / ((2 * j).factorial : ℝ)) := by
   have h := ivCosPoly_go_mem hx m m le_rfl (Iv.ofInt 1) (Iv.ofInt 0) 0
     (fun h => by omega) (fun _ => ⟨by simpa using Iv.ofInt_mem 0, rfl⟩) (fun h => by omega)
   simp only [Nat.sub_self, zero_add] at h
   have hIco : Finset.Ico 0 m = range m := by ext k; simp
   rwa [hIco] at h
 
-def ivSinPolyGo (v v2 : Iv) (m : ℕ) : ℕ → Iv → Iv → Iv
+def qs (v v2 : Iv) (m : ℕ) : ℕ → Iv → Iv → Iv
   | 0, _, acc => acc
   | k' + 1, term, acc =>
     let idx := m - (k' + 1)
     if idx = 0 then
-      ivSinPolyGo v v2 m k' v v
+      qs v v2 m k' v v
     else
       let term' := (term.mul v2).divNat ((2 * idx) * (2 * idx + 1))
       let acc' := if idx % 2 = 0 then acc.add term' else acc.sub term'
-      ivSinPolyGo v v2 m k' term' acc'
+      qs v v2 m k' term' acc'
 
-def ivSinPoly (v : Iv) (m : ℕ) : Iv :=
-  ivSinPolyGo v (v.mul v) m m v (Iv.ofInt 0)
+def zf (v : Iv) (m : ℕ) : Iv :=
+  qs v (v.mul v) m m v (Iv.ofInt 0)
 
 private lemma ivSinPoly_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
     ∀ (rem : ℕ) (hrem : rem ≤ m) (term acc : Iv) (y : ℝ),
       (rem < m → term.mem (x ^ (2 * (m - rem - 1) + 1) / ((2 * (m - rem - 1) + 1).factorial : ℝ))) →
       (rem = m → acc.mem 0 ∧ y = 0) →
       (rem < m → acc.mem y) →
-      (ivSinPolyGo v (v.mul v) m rem term acc).mem
+      (qs v (v.mul v) m rem term acc).mem
         (y + ∑ j ∈ Finset.Ico (m - rem) m, (-1 : ℝ) ^ j * x ^ (2 * j + 1) / ((2 * j + 1).factorial : ℝ)) := by
   intro rem
   induction rem with
   | zero =>
     intro _ term acc y _ hEq hLt
-    unfold ivSinPolyGo
+    unfold qs
     simp only [Nat.sub_zero, Finset.Ico_self, Finset.sum_empty, add_zero]
     by_cases hm : m = 0
     · subst hm; rcases hEq rfl with ⟨h0, hy0⟩; rwa [hy0]
     · exact hLt (by omega)
   | succ r ih =>
     intro hrem term acc y hterm hEq hLt
-    unfold ivSinPolyGo
+    unfold qs
     set idx := m - (r + 1)
     have hidx_succ : m - r = idx + 1 := by omega
     have hsplit : Finset.Ico idx m = insert idx (Finset.Ico (m - r) m) := by ext k; simp; omega
@@ -1346,30 +1346,30 @@ private lemma ivSinPoly_go_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
         (fun h => by omega) (fun _ => hacc_mem)
       rw [hsplit, Finset.sum_insert hnotmem, ← add_assoc]; exact hrec
 
-private lemma ivSinPoly_mem {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
-    (ivSinPoly v m).mem (∑ j ∈ range m, (-1 : ℝ) ^ j * x ^ (2 * j + 1) / ((2 * j + 1).factorial : ℝ)) := by
+private lemma zb {v : Iv} {x : ℝ} (hx : v.mem x) (m : ℕ) :
+    (zf        v m).mem (∑ j ∈ range m, (-1 : ℝ) ^ j * x ^ (2 * j + 1) / ((2 * j + 1).factorial : ℝ)) := by
   have h := ivSinPoly_go_mem hx m m le_rfl v (Iv.ofInt 0) 0
     (fun h => by omega) (fun _ => ⟨by simpa using Iv.ofInt_mem 0, rfl⟩) (fun h => by omega)
   simp only [Nat.sub_self, zero_add] at h
   have hIco : Finset.Ico 0 m = range m := by ext k; simp
   rwa [hIco] at h
 
-def ivCosSinSmall (x : Iv) (n : ℕ) : CIv :=
-  let c : Iv := ⟨(ivCosPoly ⟨x.hi, x.hi⟩ (2 * (n + 1))).lo,
-                 (ivCosPoly ⟨x.lo, x.lo⟩ (2 * (n + 1) + 1)).hi⟩
-  let s : Iv := ⟨(ivSinPoly ⟨x.lo, x.lo⟩ (2 * (n + 1))).lo,
-                 (ivSinPoly ⟨x.hi, x.hi⟩ (2 * (n + 1) + 1)).hi⟩
+def zD (x : Iv) (n : ℕ) : CIv :=
+  let c : Iv := ⟨(zg ⟨x.hi, x.hi⟩ (2 * (n + 1))).lo,
+                 (zg ⟨x.lo, x.lo⟩ (2 * (n + 1) + 1)).hi⟩
+  let s : Iv := ⟨(zf ⟨x.lo, x.lo⟩ (2 * (n + 1))).lo,
+                 (zf ⟨x.hi, x.hi⟩ (2 * (n + 1) + 1)).hi⟩
   (c, s)
 
 private lemma ivCosSinSmall_mem {x : Iv} {u : ℝ} (hu : x.mem u)
     (hlo : 0 ≤ x.lo) (hhi : x.hi ≤ SCALE) (n : ℕ) :
-    (ivCosSinSmall x n).1.mem (Real.cos u) ∧ (ivCosSinSmall x n).2.mem (Real.sin u) := by
+    (zD            x n).1.mem (Real.cos u) ∧ (zD            x n).2.mem (Real.sin u) := by
   have hlo_le_u : (x.lo : ℝ) / (SCALE : ℝ) ≤ u := (Iv.mem_iff x u).mp hu |>.1
   have hu_le_hi : u ≤ (x.hi : ℝ) / (SCALE : ℝ) := (Iv.mem_iff x u).mp hu |>.2
-  have hlo0 : 0 ≤ (x.lo : ℝ) / (SCALE : ℝ) := div_nonneg (by exact_mod_cast hlo) scale_pos_real.le
+  have hlo0 : 0 ≤ (x.lo : ℝ) / (SCALE : ℝ) := div_nonneg (by exact_mod_cast hlo) qX.le
   have hhi0 : 0 ≤ (x.hi : ℝ) / (SCALE : ℝ) := le_trans hlo0 (hlo_le_u.trans hu_le_hi)
   have hhi1 : (x.hi : ℝ) / (SCALE : ℝ) ≤ 1 := by
-    rw [div_le_iff₀ scale_pos_real]; simpa using (show (x.hi : ℝ) ≤ (SCALE : ℝ) by exact_mod_cast hhi)
+    rw [div_le_iff₀ qX            ]; simpa using (show (x.hi : ℝ) ≤ (SCALE : ℝ) by exact_mod_cast hhi)
   have hpi2 : (1 : ℝ) ≤ Real.pi / 2 := by linarith [Real.pi_gt_d2]
   have hcos_anti : Real.cos ((x.hi : ℝ) / (SCALE : ℝ)) ≤ Real.cos u ∧
       Real.cos u ≤ Real.cos ((x.lo : ℝ) / (SCALE : ℝ)) := by
@@ -1385,72 +1385,72 @@ private lemma ivCosSinSmall_mem {x : Iv} {u : ℝ} (hu : x.mem u)
     rw [Iv.mem_iff]; exact ⟨le_rfl, le_rfl⟩
   have hmem_hi : (⟨x.hi, x.hi⟩ : Iv).mem ((x.hi : ℝ) / (SCALE : ℝ)) := by
     rw [Iv.mem_iff]; exact ⟨le_rfl, le_rfl⟩
-  have hc1 := ivCosPoly_mem hmem_hi (2 * (n + 1))
-  have hc2 := ivCosPoly_mem hmem_lo (2 * (n + 1) + 1)
-  have hs1 := ivSinPoly_mem hmem_lo (2 * (n + 1))
-  have hs2 := ivSinPoly_mem hmem_hi (2 * (n + 1) + 1)
-  have b_lo := cos_sin_alt_bounds_pos hlo0 n
-  have b_hi := cos_sin_alt_bounds_pos hhi0 n
-  unfold ivCosSinSmall
+  have hc1 := zc hmem_hi (2 * (n + 1))
+  have hc2 := zc hmem_lo (2 * (n + 1) + 1)
+  have hs1 := zb hmem_lo (2 * (n + 1))
+  have hs2 := zb hmem_hi (2 * (n + 1) + 1)
+  have b_lo := qz hlo0 n
+  have b_hi := qz hhi0 n
+  unfold zD
   refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  · exact hc1.1.trans (mul_le_mul_of_nonneg_right (b_hi.1.trans hcos_anti.1) scale_pos_real.le)
-  · exact (mul_le_mul_of_nonneg_right (hcos_anti.2.trans b_lo.2.1) scale_pos_real.le).trans hc2.2
-  · exact hs1.1.trans (mul_le_mul_of_nonneg_right (b_lo.2.2.1.trans hsin_mono.1) scale_pos_real.le)
-  · exact (mul_le_mul_of_nonneg_right (hsin_mono.2.trans b_hi.2.2.2) scale_pos_real.le).trans hs2.2
+  · exact hc1.1.trans (mul_le_mul_of_nonneg_right (b_hi.1.trans hcos_anti.1) qX.le)
+  · exact (mul_le_mul_of_nonneg_right (hcos_anti.2.trans b_lo.2.1) qX.le).trans hc2.2
+  · exact hs1.1.trans (mul_le_mul_of_nonneg_right (b_lo.2.2.1.trans hsin_mono.1) qX.le)
+  · exact (mul_le_mul_of_nonneg_right (hsin_mono.2.trans b_hi.2.2.2) qX.le).trans hs2.2
 
-def ivCosSinDbl : ℕ → CIv → CIv
+def qt : ℕ → CIv → CIv
   | 0, cs => cs
   | k + 1, (c, s) =>
     let nc := (c.mul c).sub (s.mul s)
     let ns := (s.mul c).scaleInt 2
-    ivCosSinDbl k (nc, ns)
+    qt k (nc, ns)
 
-def ivCosSin (x : Iv) (s_pow n : ℕ) : CIv :=
+def ze (x : Iv) (s_pow n : ℕ) : CIv :=
   let d := (2 : ℕ) ^ s_pow
   let xs : Iv := ⟨max 0 (fdiv x.lo d), min SCALE (max 0 (cdiv x.hi d))⟩
-  let base := ivCosSinSmall xs n
-  ivCosSinDbl s_pow base
+  let base := zD xs n
+  qt s_pow base
 
-private lemma ivCosSin_dbl_mem {cs : CIv} {θ : ℝ}
+private lemma zW {cs : CIv} {θ : ℝ}
     (hc : cs.1.mem (Real.cos θ)) (hs : cs.2.mem (Real.sin θ)) :
-    ∀ k : ℕ, (ivCosSinDbl k cs).1.mem (Real.cos ((2 ^ k : ℕ) * θ)) ∧
-             (ivCosSinDbl k cs).2.mem (Real.sin ((2 ^ k : ℕ) * θ))
-  | 0 => by simpa [ivCosSinDbl] using ⟨hc, hs⟩
+    ∀ k : ℕ, (qt k cs).1.mem (Real.cos ((2 ^ k : ℕ) * θ)) ∧
+             (qt k cs).2.mem (Real.sin ((2 ^ k : ℕ) * θ))
+  | 0 => by simpa [qt] using ⟨hc, hs⟩
   | k + 1 => by
     rcases cs with ⟨c, s⟩
-    unfold ivCosSinDbl
+    unfold qt
     have hc2 : ((c.mul c).sub (s.mul s)).mem (Real.cos (2 * θ)) := by
       rw [Real.cos_two_mul', sq, sq]
       exact (hc.mul_mem hc).sub_mem (hs.mul_mem hs)
     have hs2 : ((s.mul c).scaleInt 2).mem (Real.sin (2 * θ)) := by
       rw [Real.sin_two_mul]
       simpa [mul_assoc] using (hs.mul_mem hc).scaleInt_mem 2
-    have h := ivCosSin_dbl_mem (cs := ((c.mul c).sub (s.mul s), (s.mul c).scaleInt 2)) hc2 hs2 k
+    have h := zW (cs := ((c.mul c).sub (s.mul s), (s.mul c).scaleInt 2)) hc2 hs2 k
     have heq : ((2 ^ k : ℕ) : ℝ) * (2 * θ) = ((2 ^ (k + 1) : ℕ) : ℝ) * θ := by push_cast; ring
     rw [heq] at h
     exact h
 
 private lemma ivCosSin_mem {x : Iv} {u : ℝ} (hu : x.mem u)
     (hu0 : 0 ≤ u) (s_pow n : ℕ) (hsmall : cdiv x.hi (((2 : ℕ) ^ s_pow : ℕ) : ℤ) ≤ SCALE) :
-    (ivCosSin x s_pow n).1.mem (Real.cos u) ∧ (ivCosSin x s_pow n).2.mem (Real.sin u) := by
+    (ze       x s_pow n).1.mem (Real.cos u) ∧ (ze       x s_pow n).2.mem (Real.sin u) := by
   have hd_pos : 0 < (2 : ℕ) ^ s_pow := by positivity
   have hxs : (⟨max 0 (fdiv x.lo (((2 : ℕ) ^ s_pow : ℕ) : ℤ)),
       min SCALE (max 0 (cdiv x.hi (((2 : ℕ) ^ s_pow : ℕ) : ℤ)))⟩ : Iv).mem
       (u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ)) := by
     have hd_mem := hu.divNat_mem hd_pos
     have hnn : 0 ≤ u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ) * (SCALE : ℝ) := by
-      have := scale_pos_real; positivity
+      have := qX; positivity
     constructor
     · rw [Int.cast_max, Int.cast_zero]; exact max_le hnn hd_mem.1
     · have hmin : min SCALE (max 0 (cdiv x.hi (((2 : ℕ) ^ s_pow : ℕ) : ℤ))) =
           max 0 (cdiv x.hi (((2 : ℕ) ^ s_pow : ℕ) : ℤ)) :=
-        min_eq_right (max_le scale_pos_int.le hsmall)
+        min_eq_right (max_le qm.le hsmall)
       change u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ) * (SCALE : ℝ) ≤
         ((min SCALE (max 0 (cdiv x.hi (((2 : ℕ) ^ s_pow : ℕ) : ℤ))) : ℤ) : ℝ)
       rw [hmin, Int.cast_max, Int.cast_zero]
       exact le_max_of_le_right hd_mem.2
   have hbase := ivCosSinSmall_mem hxs (le_max_left _ _) (min_le_left _ _) n
-  have hdbl := ivCosSin_dbl_mem hbase.1 hbase.2 s_pow
+  have hdbl := zW hbase.1 hbase.2 s_pow
   have heq : (((2 : ℕ) ^ s_pow : ℕ) : ℝ) * (u / (((2 : ℕ) ^ s_pow : ℕ) : ℝ)) = u := by
     have hne : (((2 : ℕ) ^ s_pow : ℕ) : ℝ) ≠ 0 := by positivity
     field_simp [hne]
@@ -1463,7 +1463,7 @@ private noncomputable def binomCoeff (s : ℂ) : ℕ → ℂ
   | 0 => 1
   | r + 1 => binomCoeff s r * (s - (r : ℂ)) / ((r + 1 : ℕ) : ℂ)
 
-private lemma hasDerivAt_one_add_cpow (c : ℂ) {w : ℝ} (hw : -1 < w) :
+private lemma qw (c : ℂ) {w : ℝ} (hw : -1 < w) :
     HasDerivAt (fun u : ℝ => ((1 + u : ℝ) : ℂ) ^ c)
       (c * ((1 + w : ℝ) : ℂ) ^ (c - 1)) w := by
   have hwpos : 0 < 1 + w := by linarith
@@ -1509,7 +1509,7 @@ private lemma cpow_one_add_taylor_exact (c : ℂ) {w : ℝ} (hw : 0 ≤ w) :
         HasDerivAt (fun t : ℝ => ((1 + t : ℝ) : ℂ) ^ c)
           (c * ((1 + u : ℝ) : ℂ) ^ (c - 1)) u := fun u hu => by
       rw [Set.uIcc_of_le hw] at hu
-      exact hasDerivAt_one_add_cpow c (by linarith [hu.1])
+      exact qw                      c (by linarith [hu.1])
     have hc : ContinuousOn (fun u : ℝ => c * ((1 + u : ℝ) : ℂ) ^ (c - 1)) (Set.uIcc 0 w) := by
       rw [Set.uIcc_of_le hw]
       refine continuousOn_const.mul (ContinuousOn.cpow ?_ continuousOn_const fun u hu => Or.inl ?_)
@@ -1529,7 +1529,7 @@ private lemma cpow_one_add_taylor_exact (c : ℂ) {w : ℝ} (hw : 0 ≤ w) :
           ((c - (n : ℂ)) * ((1 + u : ℝ) : ℂ) ^ (c - ((n + 1 : ℕ) : ℂ))) u := by
       intro u hu
       rw [min_eq_left hw] at hu
-      have h := hasDerivAt_one_add_cpow (c - (n : ℂ)) (w := u) (by linarith [hu.1])
+      have h := qw                      (c - (n : ℂ)) (w := u) (by linarith [hu.1])
       refine h.congr_deriv ?_
       congr 2; push_cast; ring
     have hv_deriv : ∀ u ∈ Set.Ioo (min (0 : ℝ) w) (max (0 : ℝ) w),
@@ -1677,17 +1677,17 @@ private lemma Jval_recurrence (r : ℕ) (A h : ℝ) :
   rw [hpull]
   ring
 
-def evalJListGo (A e_neg_Ah : Iv) (D : ℕ) : ℕ → Iv → List Iv → List Iv
+def qx (A e_neg_Ah : Iv) (D : ℕ) : ℕ → Iv → List Iv → List Iv
   | 0, _, acc => acc
   | r + 1, cur, acc =>
     let hr1_e := e_neg_Ah.divNat (8 ^ (r + 1))
     let cur' := (hr1_e.add (A.mul cur)).divNat (r + 1)
     let acc' := if r < D then cur' :: acc else acc
-    evalJListGo A e_neg_Ah D r cur' acc'
+    qx A e_neg_Ah D r cur' acc'
 
-def evalJList (A e_neg_Ah : Iv) (D D_J : ℕ) : List Iv :=
+def zN (A e_neg_Ah : Iv) (D D_J : ℕ) : List Iv :=
   let top : Iv := ⟨0, cdiv SCALE ((8 ^ (D_J + 1) * (D_J + 1) : ℕ) : ℤ)⟩
-  evalJListGo A e_neg_Ah D D_J top []
+  qx A e_neg_Ah D D_J top []
 
 private lemma evalJList_go_mem {A e_neg_Ah : Iv} {a : ℝ} (ha : A.mem a) (ha0 : 0 ≤ a)
     (he : e_neg_Ah.mem (Real.exp (-a * (1 / 8 : ℝ)))) (D : ℕ) :
@@ -1696,19 +1696,19 @@ private lemma evalJList_go_mem {A e_neg_Ah : Iv} {a : ℝ} (ha : A.mem a) (ha0 :
       (∀ i (hi : i < acc.length), (acc[i]).mem (Jval (rem + i) a (1 / 8))) →
       (rem ≤ D → acc.length = D - rem) →
       (D ≤ rem → acc = []) →
-      ∃ hlen : (evalJListGo A e_neg_Ah D rem cur acc).length = D,
+      ∃ hlen : (qx A e_neg_Ah D rem cur acc).length = D,
       ∀ i (hi : i < D),
-        ((evalJListGo A e_neg_Ah D rem cur acc)[i]'(by omega)).mem (Jval i a (1 / 8)) := by
+        ((qx          A e_neg_Ah D rem cur acc)[i]'(by omega)).mem (Jval i a (1 / 8)) := by
   intro rem
   induction rem with
   | zero =>
     intro cur acc _ hacc hlen _
-    unfold evalJListGo
+    unfold qx
     have hl : acc.length = D := by simpa using hlen (Nat.zero_le D)
     refine ⟨hl, fun i hi => by simpa using hacc i (by omega)⟩
   | succ r ih =>
     intro cur acc hcur hacc hlen hgt
-    unfold evalJListGo
+    unfold qx
     have hr1_pos : 0 < 8 ^ (r + 1) := by positivity
     have hstep_e : (e_neg_Ah.divNat (8 ^ (r + 1))).mem
         ((1 / 8 : ℝ) ^ (r + 1) * Real.exp (-a * (1 / 8))) := by
@@ -1739,17 +1739,17 @@ private lemma evalJList_go_mem {A e_neg_Ah : Iv} {a : ℝ} (ha : A.mem a) (ha0 :
 
 private lemma evalJList_mem {A e_neg_Ah : Iv} {a : ℝ} (ha : A.mem a) (ha0 : 0 ≤ a)
     (he : e_neg_Ah.mem (Real.exp (-a * (1 / 8 : ℝ)))) (D D_J : ℕ) (hDD : D ≤ D_J) :
-    ∃ hlen : (evalJList A e_neg_Ah D D_J).length = D,
+    ∃ hlen : (zN A e_neg_Ah D D_J).length = D,
     ∀ i (hi : i < D),
-      ((evalJList A e_neg_Ah D D_J)[i]'(by omega)).mem (Jval i a (1 / 8)) := by
+      ((zN        A e_neg_Ah D D_J)[i]'(by omega)).mem (Jval i a (1 / 8)) := by
   have htop : (⟨0, cdiv SCALE ((8 ^ (D_J + 1) * (D_J + 1) : ℕ) : ℤ)⟩ : Iv).mem
       (Jval D_J a (1 / 8)) := by
     have hb := Jval_bounds D_J ha0 (by norm_num : (0 : ℝ) ≤ 1 / 8)
     constructor
-    · simp only [Int.cast_zero]; exact mul_nonneg hb.1 scale_pos_real.le
+    · simp only [Int.cast_zero]; exact mul_nonneg hb.1 qX.le
     · have hpos : (0 : ℤ) < ((8 ^ (D_J + 1) * (D_J + 1) : ℕ) : ℤ) := by positivity
       have hcd := le_cdiv (a := SCALE) hpos
-      have h1 := mul_le_mul_of_nonneg_right hb.2 scale_pos_real.le
+      have h1 := mul_le_mul_of_nonneg_right hb.2 qX.le
       refine h1.trans (le_trans ?_ hcd)
       rw [one_div_pow, div_div, one_div_mul_eq_div]
       push_cast; ring_nf; exact le_rfl
@@ -1758,7 +1758,7 @@ private lemma evalJList_mem {A e_neg_Ah : Iv} {a : ℝ} (ha : A.mem a) (ha0 : 0 
 
 /-! ### Geometric interval change of variables and tail bounds -/
 
-private lemma integral_geom_step (s : ℂ) (a : ℝ) (k : ℕ) :
+private lemma zO (s : ℂ) (a : ℝ) (k : ℕ) :
     ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
       (x : ℂ) ^ (s - 1) * Complex.exp (-(a : ℂ) * (x : ℂ)) =
     ((9 / 8 : ℝ) : ℂ) ^ ((k : ℂ) * s) * Complex.exp (-(a * (9 / 8 : ℝ) ^ k : ℝ)) *
@@ -1820,7 +1820,7 @@ private lemma integral_geom_step (s : ℂ) (a : ℝ) (k : ℕ) :
         (((1 + w : ℝ) : ℂ) ^ (s - 1) * Complex.exp (-((a * q ^ k : ℝ) : ℂ) * (w : ℂ))) := by ring
     _ = _ := by rw [hqk_pow]
 
-private lemma integral_Ioi_exp_neg {α X : ℝ} (hα : 0 < α) :
+private lemma zI {α X : ℝ} (hα : 0 < α) :
     ∫ x in Set.Ioi X, Real.exp (-α * x) = Real.exp (-α * X) / α := by
   have hd : ∀ x ∈ Set.Ici X, HasDerivAt (fun t : ℝ => -Real.exp (-α * t) / α) (Real.exp (-α * x)) x := by
     intro x _
@@ -1837,7 +1837,7 @@ private lemma integral_Ioi_exp_neg {α X : ℝ} (hα : 0 < α) :
     (integrableOn_Ioi_deriv_of_nonneg' hd (fun x _ => Real.exp_nonneg _) hlim) hlim
   rw [hres]; ring
 
-private lemma integrable_cpow_exp_Ioi (σ t : ℝ) (hσ : 0 ≤ σ) {a : ℝ} (ha : 1 < a) (X : ℝ) (hX : 1 ≤ X) :
+private lemma qv (σ t : ℝ) (hσ : 0 ≤ σ) {a : ℝ} (ha : 1 < a) (X : ℝ) (hX : 1 ≤ X) :
     IntegrableOn (fun x : ℝ => (x : ℂ) ^ ((⟨σ, t⟩ : ℂ) - 1) * Complex.exp (-(a : ℂ) * (x : ℂ))) (Set.Ioi X) := by
   let N : ℕ := Nat.ceil σ
   have hN : σ ≤ (N : ℝ) := Nat.le_ceil σ
@@ -1912,7 +1912,7 @@ private lemma x_tail_bound (j m : ℕ) (hm : 1 ≤ m) (t : ℝ) {X : ℝ} (hX : 
   have hint_f : IntegrableOn (fun x : ℝ => ‖(x : ℂ) ^ (((1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)) - 1) *
       Complex.exp (-(a : ℂ) * (x : ℂ))‖) (Set.Ioi X) := by
     simp only [hint_eq]
-    exact (integrable_cpow_exp_Ioi (2 * (j : ℝ) + 1 / 2) t (by positivity) ha1 X hX).norm
+    exact (qv                      (2 * (j : ℝ) + 1 / 2) t (by positivity) ha1 X hX).norm
   refine hnorm.trans ?_
   have hmono : (∫ x in Set.Ioi X, ‖(x : ℂ) ^ (((1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)) - 1) *
       Complex.exp (-(a : ℂ) * (x : ℂ))‖) ≤
@@ -1941,7 +1941,7 @@ private lemma x_tail_bound (j m : ℕ) (hm : 1 ≤ m) (t : ℝ) {X : ℝ} (hX : 
       _ ≤ (((2 * j).factorial : ℕ) : ℝ) * Real.exp (-(2 * (m : ℝ)) * x) :=
           mul_le_mul_of_nonneg_left hexp_le (by positivity)
   refine hmono.trans ?_
-  rw [integral_const_mul, integral_Ioi_exp_neg h2m_pos]
+  rw [integral_const_mul, zI h2m_pos]
   have hdiv : Real.exp (-(2 * (m : ℝ)) * X) / (2 * (m : ℝ)) ≤ Real.exp (-2 * (m : ℝ) * X) / 2 := by
     rw [show -(2 * (m : ℝ)) * X = -2 * (m : ℝ) * X by ring]
     exact div_le_div_of_nonneg_left (Real.exp_nonneg _) (by positivity) (by linarith)
@@ -1993,21 +1993,21 @@ private lemma gPow_eq (a : ℤ × ℤ) :
     rw [pow_succ, gPow_eq a n, gPow, gMul]
     push_cast; ring_nf; rw [Complex.I_sq]; ring
 
-def box5List : List (ℤ × ℤ) :=
+def za : List (ℤ × ℤ) :=
   (List.range 11).flatMap (fun a : ℕ => (List.range 11).map (fun b : ℕ => ((a : ℤ) - 5, (b : ℤ) - 5)))
 
-def latticeCoeff (j m : ℕ) : ℤ :=
-  ((box5List.filter fun z => decide (z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m)).map
+def qY (j m : ℕ) : ℤ :=
+  ((za.filter fun z => decide (z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m)).map
     fun z => (gPow z (4 * j)).1).sum
 
 private noncomputable def box5 : Finset (ℤ × ℤ) :=
   Finset.Icc (-5 : ℤ) 5 ×ˢ Finset.Icc (-5 : ℤ) 5
 
-private lemma box5List_nodup : box5List.Nodup := by decide
+private lemma box5List_nodup : za.Nodup       := by decide
 
-private lemma mem_box5List_iff (z : ℤ × ℤ) : z ∈ box5List ↔ z ∈ box5 := by
+private lemma mem_box5List_iff (z : ℤ × ℤ) : z ∈ za       ↔ z ∈ box5 := by
   rcases z with ⟨x, y⟩
-  simp only [box5List, box5, Finset.mem_product, Finset.mem_Icc]
+  simp only [za, box5, Finset.mem_product, Finset.mem_Icc]
   constructor
   · intro hz
     rw [List.mem_flatMap] at hz
@@ -2026,10 +2026,10 @@ private lemma mem_box5List_iff (z : ℤ × ℤ) : z ∈ box5List ↔ z ∈ box5 
     apply Prod.ext <;> dsimp <;> rw [Int.toNat_of_nonneg (by omega)] <;> omega
 
 private lemma latticeCoeff_eq_finset (j m : ℕ) :
-    latticeCoeff j m =
+    qY j m =
       ∑ z ∈ box5.filter (fun z => z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m), (gPow z (4 * j)).1 := by
-  unfold latticeCoeff
-  have hnd : (box5List.filter fun z => decide (z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m)).Nodup :=
+  unfold qY
+  have hnd : (za.filter fun z => decide (z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m)).Nodup :=
     box5List_nodup.filter _
   rw [← List.sum_toFinset _ hnd]
   refine Finset.sum_congr ?_ (fun _ _ => rfl)
@@ -2039,7 +2039,7 @@ private lemma latticeCoeff_eq_finset (j m : ℕ) :
 
 private lemma lattice_sum_eq (j m : ℕ) :
     ∑ z ∈ box5.filter (fun z => z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m),
-      ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) = (latticeCoeff j m : ℂ) := by
+      ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) = (qY           j m : ℂ) := by
   let S := box5.filter (fun z => z.1.natAbs ^ 2 + z.2.natAbs ^ 2 = m)
   have hconj : starRingEnd ℂ (∑ z ∈ S, ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j)) =
       ∑ z ∈ S, ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) := by
@@ -2056,7 +2056,7 @@ private lemma lattice_sum_eq (j m : ℕ) :
       congr 1; ring
   have him : (∑ z ∈ S, ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j)).im = 0 :=
     Complex.conj_eq_iff_im.mp hconj
-  have hre : (∑ z ∈ S, ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j)).re = (latticeCoeff j m : ℝ) := by
+  have hre : (∑ z ∈ S, ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j)).re = (qY           j m : ℝ) := by
     rw [Complex.re_sum, latticeCoeff_eq_finset]
     push_cast
     refine Finset.sum_congr rfl fun z _ => ?_
@@ -2150,7 +2150,7 @@ private lemma tsum_exp_neg_sq_int :
   rw [hsplit, hneg_eq, Real.exp_zero]
   linarith
 
-private lemma tsum_exp_neg_sq_prod :
+private lemma zF :
     Summable (fun z : ℤ × ℤ => Real.exp (-(Real.pi / 16) * ((z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2))) ∧
     ∑' z : ℤ × ℤ, Real.exp (-(Real.pi / 16) * ((z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2)) ≤ 169 := by
   have h1 := tsum_exp_neg_sq_int
@@ -2166,7 +2166,7 @@ private lemma tsum_exp_neg_sq_prod :
     tsum_nonneg fun _ => Real.exp_nonneg _
   nlinarith [h1.2]
 
-private lemma lattice_term_norm (j : ℕ) (x : ℝ) (z : ℤ × ℤ) :
+private lemma qy (j : ℕ) (x : ℝ) (z : ℤ × ℤ) :
     ‖((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) *
       Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))‖ =
     ((z.1.natAbs ^ 2 + z.2.natAbs ^ 2 : ℕ) : ℝ) ^ (2 * j) *
@@ -2192,13 +2192,13 @@ private lemma lattice_tail_pointwise (j M : ℕ) (hj : 0 < j) (hM : M ≤ 25) {x
       ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))
     Summable f ∧
-    ‖(∑' z : ℤ × ℤ, f z) - ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+    ‖(∑' z : ℤ × ℤ, f z) - ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * (m : ℂ))‖ ≤
       169 * (((2 * j).factorial : ℕ) : ℝ) * (6 : ℝ) ^ (2 * j) *
         Real.exp (-(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ)) *
         Real.exp (-Real.pi * ((M + 1 : ℕ) : ℝ) * (x - 1)) := by
   intro S_M f
-  have hprod := tsum_exp_neg_sq_prod
+  have hprod := zF
   have hC : ∀ n : ℕ, (n : ℝ) ^ (2 * j) * Real.exp (-(Real.pi / 16) * (n : ℝ)) ≤
       (((2 * j).factorial : ℕ) : ℝ) * (6 : ℝ) ^ (2 * j) := by
     intro n
@@ -2225,7 +2225,7 @@ private lemma lattice_tail_pointwise (j M : ℕ) (hj : 0 < j) (hM : M ≤ 25) {x
       (((2 * j).factorial : ℕ) : ℝ) * (6 : ℝ) ^ (2 * j) *
         Real.exp (-(Real.pi / 16) * ((z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2)) := by
     intro z
-    rw [lattice_term_norm]
+    rw [qy]
     have hsq : ((z.1.natAbs ^ 2 + z.2.natAbs ^ 2 : ℕ) : ℝ) = (z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2 := by
       push_cast; rw [← sq_abs (z.1 : ℝ), ← sq_abs (z.2 : ℝ)]; simp
     set n := z.1.natAbs ^ 2 + z.2.natAbs ^ 2
@@ -2249,7 +2249,7 @@ private lemma lattice_tail_pointwise (j M : ℕ) (hj : 0 < j) (hM : M ≤ 25) {x
   have hsum_f : Summable f := hsum_norm.of_norm
   refine ⟨hsum_f, ?_⟩
   have hSM_eq : ∑ z ∈ S_M, f z =
-      ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * (m : ℂ)) := by
     have hfib := Finset.sum_fiberwise_of_maps_to
       (s := S_M) (t := Finset.Icc 0 M) (g := fun z : ℤ × ℤ => z.1.natAbs ^ 2 + z.2.natAbs ^ 2)
@@ -2325,7 +2325,7 @@ private lemma lattice_tail_pointwise (j M : ℕ) (hj : 0 < j) (hM : M ≤ 25) {x
         have hnr : ((M + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn_gt
         have hsq : ((n : ℕ) : ℝ) = (z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2 := by
           dsimp only [n]; push_cast; rw [← sq_abs (z.1 : ℝ), ← sq_abs (z.2 : ℝ)]; simp
-        rw [lattice_term_norm]
+        rw [qy]
         have hexp_split : Real.exp (-Real.pi * x * (n : ℝ)) =
             Real.exp (-(Real.pi / 16) * (n : ℝ)) * Real.exp (-(Real.pi / 16) * (n : ℝ)) *
             Real.exp (-(7 * Real.pi / 8) * (n : ℝ)) * Real.exp (-Real.pi * (n : ℝ) * (x - 1)) := by
@@ -2371,12 +2371,12 @@ private lemma continuousOn_lattice_sum (j : ℕ) :
     ContinuousOn (fun x : ℝ => ∑' z : ℤ × ℤ,
       ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))) (Set.Ici 1) := by
-  have hprod := tsum_exp_neg_sq_prod
+  have hprod := zF
   let u : ℤ × ℤ → ℝ := fun z =>
     (((2 * j).factorial : ℕ) : ℝ) * (6 : ℝ) ^ (2 * j) *
       Real.exp (-(Real.pi / 16) * ((z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2))
   refine continuousOn_tsum (u := u) (fun z => by fun_prop) (hprod.1.mul_left _) (fun z x hx => ?_)
-  rw [lattice_term_norm]
+  rw [qy]
   have hsq : ((z.1.natAbs ^ 2 + z.2.natAbs ^ 2 : ℕ) : ℝ) = (z.1 : ℝ) ^ 2 + (z.2 : ℝ) ^ 2 := by
     push_cast; rw [← sq_abs (z.1 : ℝ), ← sq_abs (z.2 : ℝ)]; simp
   set n := z.1.natAbs ^ 2 + z.2.natAbs ^ 2
@@ -2424,10 +2424,10 @@ private lemma mellin_T_decompose (j M K : ℕ) (hj : 0 < j) (hM : M ≤ 25) (t :
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))
     let s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)
     ‖mellin T s -
-      ∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      ∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))‖ ≤
-      (∑ m ∈ Finset.Icc 1 M, ((latticeCoeff j m).natAbs : ℝ) *
+      (∑ m ∈ Finset.Icc 1 M, ((qY j m).natAbs : ℝ) *
         (((2 * j).factorial : ℕ) : ℝ) * Real.exp (-2 * (m : ℝ) * (9 / 8 : ℝ) ^ K) / 2) +
       169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2 *
         Real.exp (-(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ)) := by
@@ -2435,7 +2435,7 @@ private lemma mellin_T_decompose (j M K : ℕ) (hj : 0 < j) (hM : M ≤ 25) (t :
   let g : ℝ → ℂ := fun x => ∑' z : ℤ × ℤ,
     ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) *
       Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))
-  let S_main : ℝ → ℂ := fun x => ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+  let S_main : ℝ → ℂ := fun x => ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
     Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))
   have hmellin : mellin T s = ∫ x in Set.Ioi (1 : ℝ), (x : ℂ) ^ (s - 1) * g x := by
     unfold mellin T
@@ -2459,11 +2459,11 @@ private lemma mellin_T_decompose (j M K : ℕ) (hj : 0 < j) (hM : M ≤ 25) (t :
     intro m hm
     have hm1 : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast (Finset.mem_Icc.mp hm).1
     rw [hs_eq]
-    exact integrable_cpow_exp_Ioi (2 * (j : ℝ) + 1 / 2) t (by positivity)
+    exact qv                      (2 * (j : ℝ) + 1 / 2) t (by positivity)
       (by nlinarith [Real.pi_gt_three]) 1 le_rfl
   have hint_main : IntegrableOn (fun x : ℝ => (x : ℂ) ^ (s - 1) * S_main x) (Set.Ioi 1) := by
     have heq : (fun x : ℝ => (x : ℂ) ^ (s - 1) * S_main x) =
-        fun x : ℝ => ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+        fun x : ℝ => ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
           ((x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) := by
       ext x; simp only [S_main, Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ => by ring
     rw [heq]
@@ -2487,7 +2487,7 @@ private lemma mellin_T_decompose (j M K : ℕ) (hj : 0 < j) (hM : M ≤ 25) (t :
     intro x hx
     have hx1 : (1 : ℝ) < x := hx
     have hlat := (lattice_tail_pointwise j M hj hM hx1.le).2
-    have hS_eq : S_main x = ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+    have hS_eq : S_main x = ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * (m : ℂ)) := by
       refine Finset.sum_congr rfl fun m _ => ?_
       congr 2; push_cast; ring
@@ -2544,64 +2544,64 @@ private lemma mellin_T_decompose (j M K : ℕ) (hj : 0 < j) (hM : M ≤ 25) (t :
     rw [← integral_add hint_main hint_rem]
     refine setIntegral_congr_fun measurableSet_Ioi fun x _ => by ring
   have hmain_eq : ∫ x in Set.Ioi (1 : ℝ), (x : ℂ) ^ (s - 1) * S_main x =
-      (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) +
-      (∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      (∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in Set.Ioi ((9 / 8 : ℝ) ^ K),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) := by
     have heq : (fun x : ℝ => (x : ℂ) ^ (s - 1) * S_main x) =
-        fun x : ℝ => ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+        fun x : ℝ => ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
           ((x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) := by
       ext x; simp only [S_main, Finset.mul_sum]; refine Finset.sum_congr rfl fun m _ => by ring
     rw [heq, integral_finset_sum _ fun m hm => (hint_fm m hm).const_mul _]
     have heach : ∀ m ∈ Finset.Icc 1 M,
-        ∫ x in Set.Ioi (1 : ℝ), (latticeCoeff j m : ℂ) *
+        ∫ x in Set.Ioi (1 : ℝ), (qY j m : ℂ) *
           ((x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) =
-        (latticeCoeff j m : ℂ) *
+        (qY j m : ℂ) *
           (∑ k ∈ range K, ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
             (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) +
-        (latticeCoeff j m : ℂ) *
+        (qY j m : ℂ) *
           ∫ x in Set.Ioi ((9 / 8 : ℝ) ^ K),
             (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ)) := by
       intro m hm
       rw [integral_const_mul, integral_Ioi_split_geom _ K (hint_fm m hm), mul_add]
     rw [Finset.sum_congr rfl heach, Finset.sum_add_distrib]
     congr 1
-    have hmul_sum : ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+    have hmul_sum : ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∑ k ∈ range K, ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ)) =
-        ∑ m ∈ Finset.Icc 1 M, ∑ k ∈ range K, (latticeCoeff j m : ℂ) *
+        ∑ m ∈ Finset.Icc 1 M, ∑ k ∈ range K, (qY j m : ℂ) *
           ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
             (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ)) :=
       Finset.sum_congr rfl fun m _ => Finset.mul_sum _ _ _
     rw [hmul_sum, Finset.sum_comm]
   rw [hmellin, hsplit_int, hmain_eq]
-  have hsub : (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+  have hsub : (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) +
-      (∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      (∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in Set.Ioi ((9 / 8 : ℝ) ^ K),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) +
       (∫ x in Set.Ioi (1 : ℝ), (x : ℂ) ^ (s - 1) * (g x - S_main x)) -
-      (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) =
-      (∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+      (∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in Set.Ioi ((9 / 8 : ℝ) ^ K),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))) +
       (∫ x in Set.Ioi (1 : ℝ), (x : ℂ) ^ (s - 1) * (g x - S_main x)) := by ring
   rw [hsub]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun m hm => ?_)
-    rw [norm_mul, Complex.norm_intCast, show |(latticeCoeff j m : ℝ)| = ((latticeCoeff j m).natAbs : ℝ) by
+    rw [norm_mul, Complex.norm_intCast, show |(qY           j m : ℝ)| = ((qY           j m).natAbs : ℝ) by
       rw [← Int.cast_abs, Int.abs_eq_natAbs]; simp]
     have hxb := x_tail_bound j m (Finset.mem_Icc.mp hm).1 t (one_le_pow₀ (n := K) (by norm_num : (1 : ℝ) ≤ 9 / 8))
-    have hmul := mul_le_mul_of_nonneg_left hxb (Nat.cast_nonneg (latticeCoeff j m).natAbs)
-    calc ((latticeCoeff j m).natAbs : ℝ) *
+    have hmul := mul_le_mul_of_nonneg_left hxb (Nat.cast_nonneg (qY j m).natAbs)
+    calc ((qY j m).natAbs : ℝ) *
           ‖∫ x in Set.Ioi ((9 / 8 : ℝ) ^ K),
             (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))‖
-        ≤ ((latticeCoeff j m).natAbs : ℝ) *
+        ≤ ((qY j m).natAbs : ℝ) *
           ((((2 * j).factorial : ℕ) : ℝ) * Real.exp (-2 * (m : ℝ) * (9 / 8 : ℝ) ^ K) / 2) := hmul
       _ = _ := by ring
   · refine (norm_integral_le_integral_norm _).trans ?_
@@ -2612,7 +2612,7 @@ private lemma mellin_T_decompose (j M K : ℕ) (hj : 0 < j) (hM : M ≤ 25) (t :
     have hint_val : ∫ x in Set.Ioi (1 : ℝ), Real.exp (-2 * (x - 1)) = 1 / 2 := by
       have heq : (fun x : ℝ => Real.exp (-2 * (x - 1))) = fun x => Real.exp 2 * Real.exp (-2 * x) := by
         ext x; rw [← Real.exp_add]; congr 1; ring
-      rw [heq, integral_const_mul, integral_Ioi_exp_neg (by norm_num : (0 : ℝ) < 2)]
+      rw [heq, integral_const_mul, zI                   (by norm_num : (0 : ℝ) < 2)]
       have h1 : Real.exp 2 * Real.exp (-2 * 1) = 1 := by rw [← Real.exp_add]; simp
       calc Real.exp 2 * (Real.exp (-2 * 1) / 2) = (Real.exp 2 * Real.exp (-2 * 1)) / 2 := by ring
         _ = 1 / 2 := by rw [h1]
@@ -2632,7 +2632,7 @@ private lemma geom_step_direct_bound (j m k : ℕ) (t : ℝ) :
   intro s
   set a : ℝ := Real.pi * (m : ℝ)
   set A : ℝ := a * (9 / 8 : ℝ) ^ k
-  rw [integral_geom_step s a k, norm_mul, norm_mul]
+  rw [zO s a k, norm_mul, norm_mul]
   have hq_norm : ‖((9 / 8 : ℝ) : ℂ) ^ ((k : ℂ) * s)‖ =
       ((9 / 8 : ℝ) ^ (2 * j) * Real.exp (Real.log (9 / 8) / 2)) ^ k := by
     rw [Complex.norm_cpow_eq_rpow_re_of_pos (by norm_num : (0 : ℝ) < 9 / 8)]
@@ -2696,7 +2696,7 @@ private lemma geom_step_taylor_bound (j m k D : ℕ) (hD : 2 * j ≤ D) (t : ℝ
       ‖((9 / 8 : ℝ) : ℂ) ^ ((k : ℂ) * s)‖ * Real.exp (-A) *
         (‖binomCoeff (s - 1) D‖ / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℝ))) := by
   intro s A
-  rw [integral_geom_step s (Real.pi * (m : ℝ)) k]
+  rw [zO s (Real.pi * (m : ℝ)) k]
   have hsum_int : ∑ r ∈ range D, binomCoeff (s - 1) r * (Jval r A (1 / 8) : ℂ) =
       ∫ w in (0 : ℝ)..(1 / 8 : ℝ),
         (∑ r ∈ range D, binomCoeff (s - 1) r * (w : ℂ) ^ r) * Complex.exp (-(A : ℂ) * (w : ℂ)) := by
@@ -2766,35 +2766,35 @@ private lemma geom_step_taylor_bound (j m k D : ℕ) (hD : 2 * j ≤ D) (t : ℝ
 
 /-! ### Computable `certV` and its soundness theorem -/
 
-def evalBinomGo (c : CIv) : ℕ → ℕ → CIv → List CIv → List CIv × CIv
+def ql (c : CIv) : ℕ → ℕ → CIv → List CIv → List CIv × CIv
   | 0, _, cur, acc => (acc.reverse, cur)
   | rem + 1, r, cur, acc =>
     let diff : CIv := (cur.1, cur.2)
     let fac : CIv := (c.1.sub (Iv.ofInt (r : ℤ)), c.2)
     let prod := CIv.mul diff fac
     let next : CIv := (prod.1.divNat (r + 1), prod.2.divNat (r + 1))
-    evalBinomGo c rem (r + 1) next (cur :: acc)
+    ql c rem (r + 1) next (cur :: acc)
 
-def evalBinomList (c : CIv) (D : ℕ) : List CIv × CIv :=
-  evalBinomGo c D 0 (Iv.ofInt 1, Iv.ofInt 0) []
+def qc (c : CIv) (D : ℕ) : List CIv × CIv :=
+  ql c D 0 (Iv.ofInt 1, Iv.ofInt 0) []
 
 private lemma evalBinomGo_mem {c : CIv} {s : ℂ} (hs : c.mem s) :
     ∀ (rem r : ℕ) (cur : CIv) (acc : List CIv),
       cur.mem (binomCoeff s r) →
       ∀ (hlen : acc.length = r),
       (∀ i (hi : i < r), (acc.reverse[i]'(by simp [hi, hlen])).mem (binomCoeff s i)) →
-      ∃ hlen' : (evalBinomGo c rem r cur acc).1.length = r + rem,
+      ∃ hlen' : (ql c rem r cur acc).1.length = r + rem,
       (∀ i (hi : i < r + rem),
-        ((evalBinomGo c rem r cur acc).1[i]'(by omega)).mem (binomCoeff s i)) ∧
-      (evalBinomGo c rem r cur acc).2.mem (binomCoeff s (r + rem)) := by
+        ((ql          c rem r cur acc).1[i]'(by omega)).mem (binomCoeff s i)) ∧
+      (ql          c rem r cur acc).2.mem (binomCoeff s (r + rem)) := by
   intro rem
   induction rem with
   | zero =>
     intro r cur acc hcur hlen hacc
-    exact ⟨by simp [evalBinomGo, hlen], by simpa [evalBinomGo] using hacc, by simpa [evalBinomGo] using hcur⟩
+    exact ⟨by simp [ql         , hlen], by simpa [ql         ] using hacc, by simpa [ql] using hcur⟩
   | succ rem ih =>
     intro r cur acc hcur hlen hacc
-    unfold evalBinomGo
+    unfold ql
     have hfac : CIv.mem (c.1.sub (Iv.ofInt (r : ℤ)), c.2) (s - (r : ℂ)) :=
       ⟨by simpa using hs.1.sub_mem (Iv.ofInt_mem (r : ℤ)), by simpa using hs.2⟩
     have hprod := CIv.mul_mem hcur hfac
@@ -2823,21 +2823,21 @@ private lemma evalBinomGo_mem {c : CIv} {s : ℂ} (hs : c.mem s) :
     exact hget i (by omega)
 
 private lemma evalBinomList_mem {c : CIv} {s : ℂ} (hs : c.mem s) (D : ℕ) :
-    ∃ hlen : (evalBinomList c D).1.length = D,
-    (∀ i (hi : i < D), ((evalBinomList c D).1[i]'(by omega)).mem (binomCoeff s i)) ∧
-    (evalBinomList c D).2.mem (binomCoeff s D) := by
+    ∃ hlen : (qc c D).1.length = D,
+    (∀ i (hi : i < D), ((qc            c D).1[i]'(by omega)).mem (binomCoeff s i)) ∧
+    (qc            c D).2.mem (binomCoeff s D) := by
   have h0 : CIv.mem (Iv.ofInt 1, Iv.ofInt 0) (binomCoeff s 0) := by
     simp only [binomCoeff, CIv.mem, Complex.one_re, Complex.one_im]
     exact ⟨by simpa using Iv.ofInt_mem 1, by simpa using Iv.ofInt_mem 0⟩
   rcases evalBinomGo_mem hs D 0 _ [] h0 rfl (fun i hi => by omega) with ⟨hl, hget, hlast⟩
-  exact ⟨by simpa [evalBinomList] using hl, fun i hi => by simpa [evalBinomList] using hget i (by omega),
-    by simpa [evalBinomList] using hlast⟩
+  exact ⟨by simpa [qc           ] using hl, fun i hi => by simpa [qc           ] using hget i (by omega),
+    by simpa [qc] using hlast⟩
 
-def evalDotJ : List CIv → List Iv → CIv → CIv
+def zQ : List CIv → List Iv → CIv → CIv
   | [], _, acc => acc
   | _, [], acc => acc
   | b :: bs, j :: js, acc =>
-    evalDotJ bs js (CIv.add acc (b.1.mul j, b.2.mul j))
+    zQ bs js (CIv.add acc (b.1.mul j, b.2.mul j))
 
 private lemma evalDotJ_mem :
     ∀ (bs : List CIv) (js : List Iv) (acc : CIv) (f : ℕ → ℂ) (g : ℕ → ℝ) (z : ℂ),
@@ -2845,19 +2845,19 @@ private lemma evalDotJ_mem :
       acc.mem z →
       (∀ i (hi : i < bs.length), (bs[i]).mem (f i)) →
       (∀ i (hi : i < js.length), (js[i]).mem (g i)) →
-      (evalDotJ bs js acc).mem (z + ∑ i ∈ range bs.length, f i * (g i : ℂ)) := by
+      (zQ       bs js acc).mem (z + ∑ i ∈ range bs.length, f i * (g i : ℂ)) := by
   intro bs
   induction bs with
   | nil =>
     intro js acc f g z hlen hacc _ _
-    simp [evalDotJ, hacc]
+    simp [zQ, hacc]
   | cons b bs ih =>
     intro js acc f g z hlen hacc hbs hjs
     cases js with
     | nil => simp at hlen
     | cons j js =>
       simp only [List.length_cons, Nat.succ.injEq] at hlen
-      unfold evalDotJ
+      unfold zQ
       have hb0 : b.mem (f 0) := hbs 0 (by simp)
       have hj0 : j.mem (g 0) := hjs 0 (by simp)
       have hterm : CIv.mem (b.1.mul j, b.2.mul j) (f 0 * (g 0 : ℂ)) :=
@@ -2874,16 +2874,16 @@ private lemma evalDotJ_mem :
           simpa using this)
       simpa [Finset.sum_range_succ', add_assoc, add_comm, add_left_comm] using hrec
 
-def latticeCoeffList (j M : ℕ) : List (ℕ × ℤ) :=
-  (List.range M).map (fun idx => (idx + 1, latticeCoeff j (idx + 1)))
+def qa (j M : ℕ) : List (ℕ × ℤ) :=
+  (List.range M).map (fun idx => (idx + 1, qY j (idx + 1)))
 
-private lemma sum_latticeCoeffList {α : Type*} [AddCommMonoid α] (j M : ℕ) (f : ℕ → ℤ → α) :
-    ((latticeCoeffList j M).map (fun p => f p.1 p.2)).sum =
-      ∑ m ∈ Finset.Icc 1 M, f m (latticeCoeff j m) := by
+private lemma zG {α : Type*} [AddCommMonoid α] (j M : ℕ) (f : ℕ → ℤ → α) :
+    ((qa j M).map (fun p => f p.1 p.2)).sum =
+      ∑ m ∈ Finset.Icc 1 M, f m (qY           j m) := by
   induction M with
-  | zero => simp [latticeCoeffList]
+  | zero => simp [qa]
   | succ M ih =>
-    unfold latticeCoeffList at ih ⊢
+    unfold qa at ih ⊢
     rw [List.range_succ, List.map_append, List.map_append, List.sum_append]
     simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
     rw [ih]
@@ -2891,20 +2891,20 @@ private lemma sum_latticeCoeffList {α : Type*} [AddCommMonoid α] (j M : ℕ) (
       ext x; simp; omega
     rw [hsplit, Finset.sum_insert (by simp), add_comm]
 
-def evalMLoop (bList : List CIv) (taylor_unit : ℤ) (q_2j q_mag pi_qk e_base e_base_h : Iv)
+def zM (bList : List CIv) (taylor_unit : ℤ) (q_2j q_mag pi_qk e_base e_base_h : Iv)
     (qks : CIv) (qks_norm : ℤ) (D : ℕ) : List (ℕ × ℤ) → Iv → Iv
   | [], acc => acc
   | (m, cm) :: rest, acc =>
     if cm = 0 then
-      evalMLoop bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D rest acc
+      zM bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D rest acc
     else
       let A := pi_qk.scaleInt (m : ℤ)
       let e_A := e_base.pow m
       let acc' :=
         if A.hi ≤ 80 * SCALE then
           let e_Ah := e_base_h.pow m
-          let jList := evalJList A e_Ah D (D + 36)
-          let dot := evalDotJ bList jList (Iv.ofInt 0, Iv.ofInt 0)
+          let jList := zN A e_Ah D (D + 36)
+          let dot := zQ bList jList (Iv.ofInt 0, Iv.ofInt 0)
           let prod := CIv.mul qks dot
           let term_re := (prod.1.mul e_A).scaleInt cm
           let err := cdiv (cm.natAbs * qks_norm * e_A.hi * taylor_unit) (SCALE * SCALE)
@@ -2912,7 +2912,7 @@ def evalMLoop (bList : List CIv) (taylor_unit : ℤ) (q_2j q_mag pi_qk e_base e_
         else
           let err := cdiv (cm.natAbs * q_mag.hi * e_A.hi * q_2j.hi) (8 * SCALE * SCALE)
           acc.widen err
-      evalMLoop bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D rest acc'
+      zM bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D rest acc'
 
 private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
     {bList : List CIv} {taylor_unit : ℤ} {q_2j q_mag pi_qk e_base e_base_h : Iv}
@@ -2932,18 +2932,18 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
       (SCALE : ℝ) ≤ (qks_norm : ℝ)) :
     ∀ (l : List (ℕ × ℤ)) (acc : Iv) (y : ℝ),
       acc.mem y →
-      (evalMLoop bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D l acc).mem
+      (zM bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D l acc).mem
         (y + (l.map (fun p => ((p.2 : ℂ) * ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
           (x : ℂ) ^ (((1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)) - 1) *
             Complex.exp (-((Real.pi * (p.1 : ℝ) : ℝ) : ℂ) * (x : ℂ))).re)).sum) := by
   set s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)
   intro l
   induction l with
-  | nil => intro acc y hy; simpa [evalMLoop] using hy
+  | nil => intro acc y hy; simpa [zM] using hy
   | cons p rest ih =>
     rcases p with ⟨m, cm⟩
     intro acc y hy
-    unfold evalMLoop
+    unfold zM
     simp only [List.map_cons, List.sum_cons]
     by_cases hcm : cm = 0
     · simp only [hcm, ↓reduceIte, Int.cast_zero, zero_mul, Complex.zero_re, zero_add]
@@ -2961,8 +2961,8 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
       have heA_hi : Real.exp (-A_val) * (SCALE : ℝ) ≤ ((e_base.pow m).hi : ℝ) := heA_mem.2
       have hstep : (if (pi_qk.scaleInt (m : ℤ)).hi ≤ 80 * SCALE then
             let e_Ah := e_base_h.pow m
-            let jList := evalJList (pi_qk.scaleInt (m : ℤ)) e_Ah D (D + 36)
-            let dot := evalDotJ bList jList (Iv.ofInt 0, Iv.ofInt 0)
+            let jList := zN (pi_qk.scaleInt (m : ℤ)) e_Ah D (D + 36)
+            let dot := zQ bList jList (Iv.ofInt 0, Iv.ofInt 0)
             let prod := CIv.mul qks dot
             let term_re := (prod.1.mul (e_base.pow m)).scaleInt cm
             let err := cdiv (cm.natAbs * qks_norm * (e_base.pow m).hi * taylor_unit) (SCALE * SCALE)
@@ -2975,7 +2975,7 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
             have h := hebaseh.pow_mem m
             convert h using 1; rw [← Real.exp_nat_mul]; congr 1; ring
           rcases evalJList_mem hA_mem (by positivity) heAh_mem D (D + 36) (by omega) with ⟨hjL_len, hjL_mem⟩
-          have hdot := evalDotJ_mem bList (evalJList (pi_qk.scaleInt (m : ℤ)) (e_base_h.pow m) D (D + 36))
+          have hdot := evalDotJ_mem bList (zN (pi_qk.scaleInt (m : ℤ)) (e_base_h.pow m) D (D + 36))
             (Iv.ofInt 0, Iv.ofInt 0) (fun r => binomCoeff (s - 1) r) (fun r => Jval r A_val (1 / 8)) 0
             (by omega) ⟨by simpa using Iv.ofInt_mem 0, by simpa using Iv.ofInt_mem 0⟩
             (fun i hi => hb_mem i (by omega)) (fun i hi => hjL_mem i (by omega))
@@ -2983,8 +2983,8 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
           have hprod := CIv.mul_mem hqks hdot
           set approx : ℂ := ((9 / 8 : ℝ) : ℂ) ^ ((k : ℂ) * s) * Complex.exp (-(A_val : ℝ)) *
             ∑ r ∈ range D, binomCoeff (s - 1) r * (Jval r A_val (1 / 8) : ℂ)
-          have hterm_mem : (((CIv.mul qks (evalDotJ bList
-              (evalJList (pi_qk.scaleInt (m : ℤ)) (e_base_h.pow m) D (D + 36))
+          have hterm_mem : (((CIv.mul qks (zQ bList
+              (zN (pi_qk.scaleInt (m : ℤ)) (e_base_h.pow m) D (D + 36))
               (Iv.ofInt 0, Iv.ofInt 0))).1.mul (e_base.pow m)).scaleInt cm).mem ((cm : ℂ) * approx).re := by
             have hre : ((cm : ℂ) * approx).re = (cm : ℝ) *
                 ((((9 / 8 : ℝ) : ℂ) ^ ((k : ℂ) * s) *
@@ -3009,8 +3009,8 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
             rw [norm_mul, Complex.norm_intCast, show |(cm : ℝ)| = (cm.natAbs : ℝ) by
               rw [← Int.cast_abs, Int.abs_eq_natAbs]; simp]
           have htb := geom_step_taylor_bound j m k D hD t
-          have hSpos := scale_pos_real
-          have hS2 : (0 : ℤ) < SCALE * SCALE := mul_pos scale_pos_int scale_pos_int
+          have hSpos := qX
+          have hS2 : (0 : ℤ) < SCALE * SCALE := mul_pos qm qm
           have hcd := le_cdiv (a := (cm.natAbs : ℤ) * qks_norm * (e_base.pow m).hi * taylor_unit) hS2
           have hqks_n_nn : (0 : ℝ) ≤ (qks_norm : ℝ) := le_trans (by positivity) hqks_n
           have heA_hi_nn : (0 : ℝ) ≤ ((e_base.pow m).hi : ℝ) := le_trans (by positivity) heA_hi
@@ -3039,7 +3039,7 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
                 (cm.natAbs : ℝ) * ((qks_norm : ℝ) * ((e_base.pow m).hi : ℝ) * (taylor_unit : ℝ)) := by
               simp only [Int.cast_mul, Int.cast_natCast]; ring
             rw [h2', h2'']; exact h2
-          exact (mul_le_mul_of_nonneg_right hdiff scale_pos_real.le).trans (hchain.trans hcd)
+          exact (mul_le_mul_of_nonneg_right hdiff qX.le).trans (hchain.trans hcd)
         · refine Iv.widen_mem hy ?_
           have hdiff : |(y + ((cm : ℂ) * I_km).re) - y| ≤ (cm.natAbs : ℝ) * ‖I_km‖ := by
             rw [add_sub_cancel_left]
@@ -3047,9 +3047,9 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
             rw [norm_mul, Complex.norm_intCast, show |(cm : ℝ)| = (cm.natAbs : ℝ) by
               rw [← Int.cast_abs, Int.abs_eq_natAbs]; simp]
           have hdb := geom_step_direct_bound j m k t
-          have hSpos := scale_pos_real
+          have hSpos := qX
           have h8S2 : (0 : ℤ) < 8 * SCALE * SCALE := by
-            have := scale_pos_int; positivity
+            have := qm; positivity
           have hcd := le_cdiv (a := (cm.natAbs : ℤ) * q_mag.hi * (e_base.pow m).hi * q_2j.hi) h8S2
           have hqm_hi : ((9 / 8 : ℝ) ^ (2 * j) * Real.exp (Real.log (9 / 8) / 2)) ^ k * (SCALE : ℝ) ≤ (q_mag.hi : ℝ) := hqmag.2
           have hq2j_hi : (9 / 8 : ℝ) ^ (2 * j) * (SCALE : ℝ) ≤ (q_2j.hi : ℝ) := hq2j.2
@@ -3082,46 +3082,46 @@ private lemma evalMLoop_mem {j k D : ℕ} {t : ℝ} (hD : 2 * j ≤ D)
                 (cm.natAbs : ℝ) * ((q_mag.hi : ℝ) * ((e_base.pow m).hi : ℝ) * (q_2j.hi : ℝ)) := by
               simp only [Int.cast_mul, Int.cast_natCast]; ring
             rw [h2', h2'']; exact h2
-          exact (mul_le_mul_of_nonneg_right hdiff scale_pos_real.le).trans (hchain.trans hcd)
+          exact (mul_le_mul_of_nonneg_right hdiff qX.le).trans (hchain.trans hcd)
       have hrec := ih _ (y + ((cm : ℂ) * I_km).re) hstep
       simpa [add_assoc] using hrec
 
-def IV_PI_VAL : Iv :=
+def qh : Iv :=
   ⟨16312081666030376401667486162747888, 16312081666030376401667486162748748⟩
 
-def IV_LN_Q_VAL : Iv :=
+def qi : Iv :=
   ⟨611564486027335400286192947822220, 611564486027335400286192947822259⟩
 
-def Q_HALF_VAL : Iv :=
+def zR : Iv :=
   ⟨5507262477905376698571024455512032, 5507262477905376698571024455512083⟩
 
-private lemma IV_PI_eq : IV_PI = IV_PI_VAL := by decide
-private lemma IV_LN_Q_eq : IV_LN_Q = IV_LN_Q_VAL := by decide
-private lemma Q_HALF_eq : ivExpPosSmall (IV_LN_Q_VAL.divNat 2) 24 = Q_HALF_VAL := by decide
+private lemma IV_PI_eq : IV_PI = qh        := by decide
+private lemma IV_LN_Q_eq : IV_LN_Q = qi          := by decide
+private lemma Q_HALF_eq : zT            (qi.divNat          2) 24 = zR         := by decide
 
-private lemma IV_PI_VAL_mem : IV_PI_VAL.mem Real.pi := IV_PI_eq ▸ IV_PI_mem
-private lemma IV_LN_Q_VAL_mem : IV_LN_Q_VAL.mem (Real.log (9 / 8 : ℝ)) := IV_LN_Q_eq ▸ IV_LN_Q_mem
+private lemma zd : qh.mem Real.pi := IV_PI_eq ▸ IV_PI_mem
+private lemma zY : qi.mem (Real.log (9 / 8 : ℝ)) := IV_LN_Q_eq ▸ IV_LN_Q_mem
 
-private lemma iv_ln_q_half_bounds :
-    0 ≤ (IV_LN_Q_VAL.divNat 2).lo ∧ (IV_LN_Q_VAL.divNat 2).hi ≤ 2 * SCALE := by decide
+private lemma zJ :
+    0 ≤ (qi.divNat          2).lo ∧ (qi.divNat          2).hi ≤ 2 * SCALE := by decide
 
-private lemma Q_HALF_VAL_mem : Q_HALF_VAL.mem (Real.exp (Real.log (9 / 8 : ℝ) / 2)) := by
+private lemma Q_HALF_VAL_mem : zR.mem         (Real.exp (Real.log (9 / 8 : ℝ) / 2)) := by
   rw [← Q_HALF_eq]
-  exact ivExpPosSmall_mem (by simpa using IV_LN_Q_VAL_mem.divNat_mem (by norm_num : 0 < 2))
-    iv_ln_q_half_bounds.1 iv_ln_q_half_bounds.2 (by norm_num)
+  exact ivExpPosSmall_mem (by simpa using zY.divNat_mem              (by norm_num : 0 < 2))
+    zJ.1                  zJ.2                  (by norm_num)
 
-def evalKLoop (coeffs : List (ℕ × ℤ)) (bList : List CIv) (taylor_unit : ℤ)
+def qq (coeffs : List (ℕ × ℤ)) (bList : List CIv) (taylor_unit : ℤ)
     (q_iv q_step q_2j t_lnq : Iv) (D : ℕ) : ℕ → ℕ → Iv → Iv → Iv → Iv × Iv
   | 0, _, qk, _, acc => (acc, qk)
   | rem + 1, k, qk, q_mag, acc =>
-    let rot_k := ivCosSin (t_lnq.scaleInt (k : ℤ)) 8 12
+    let rot_k := ze (t_lnq.scaleInt (k : ℤ)) 8 12
     let qks := CIv.scaleIv q_mag rot_k
     let qks_norm := CIv.normUb qks
-    let pi_qk := IV_PI_VAL.mul qk
-    let e_base := ivExpNeg pi_qk 9 12
-    let e_base_h := ivExpNeg (pi_qk.divNat 8) 6 12
-    let acc' := evalMLoop bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D coeffs acc
-    evalKLoop coeffs bList taylor_unit q_iv q_step q_2j t_lnq D rem (k + 1)
+    let pi_qk := qh.mul qk
+    let e_base := qf pi_qk 9 12
+    let e_base_h := qf (pi_qk.divNat 8) 6 12
+    let acc' := zM bList taylor_unit q_2j q_mag pi_qk e_base e_base_h qks qks_norm D coeffs acc
+    qq coeffs bList taylor_unit q_iv q_step q_2j t_lnq D rem (k + 1)
       (qk.mul q_iv) (q_mag.mul q_step) acc'
 
 private lemma evalKLoop_mem {j M D : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (hD : 2 * j ≤ D)
@@ -3140,23 +3140,23 @@ private lemma evalKLoop_mem {j M D : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (hD : 2 * j 
       qk.mem ((9 / 8 : ℝ) ^ k) →
       q_mag.mem (((9 / 8 : ℝ) ^ (2 * j) * Real.exp (Real.log (9 / 8) / 2)) ^ k) →
       acc.mem y →
-      (evalKLoop (latticeCoeffList j M) bList taylor_unit q_iv q_step q_2j t_lnq D rem k qk q_mag acc).1.mem
+      (qq (qa j M) bList taylor_unit q_iv q_step q_2j t_lnq D rem k qk q_mag acc).1.mem
         (y + ∑ r ∈ Finset.Ico k (k + rem),
-          (∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+          (∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
             ∫ x in ((9 / 8 : ℝ) ^ r)..((9 / 8 : ℝ) ^ (r + 1)),
               (x : ℂ) ^ (((1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)) - 1) *
                 Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))).re) ∧
-      (evalKLoop (latticeCoeffList j M) bList taylor_unit q_iv q_step q_2j t_lnq D rem k qk q_mag acc).2.mem
+      (qq (qa j M) bList taylor_unit q_iv q_step q_2j t_lnq D rem k qk q_mag acc).2.mem
         ((9 / 8 : ℝ) ^ (k + rem)) := by
   set s : ℂ := (1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ)
   intro rem
   induction rem with
   | zero =>
     intro k qk q_mag acc y _ hqk _ hacc
-    simpa [evalKLoop] using ⟨hacc, hqk⟩
+    simpa [qq] using ⟨hacc, hqk⟩
   | succ rem ih =>
     intro k qk q_mag acc y hcos hqk hqmag hacc
-    unfold evalKLoop
+    unfold qq
     have hlog_nn : 0 ≤ Real.log (9 / 8 : ℝ) := Real.log_nonneg (by norm_num)
     have harg_mem : (t_lnq.scaleInt (k : ℤ)).mem ((k : ℝ) * (Real.log (9 / 8 : ℝ) * t)) := by
       simpa using htlnq.scaleInt_mem (k : ℤ)
@@ -3185,22 +3185,22 @@ private lemma evalKLoop_mem {j M D : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (hD : 2 * j 
             Complex.I_re, Complex.I_im]; ring
         · simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
             Complex.I_re, Complex.I_im]; ring
-    have hqks : (CIv.scaleIv q_mag (ivCosSin (t_lnq.scaleInt (k : ℤ)) 8 12)).mem
+    have hqks : (CIv.scaleIv q_mag (ze (t_lnq.scaleInt (k : ℤ)) 8 12)).mem
         (((9 / 8 : ℝ) : ℂ) ^ ((k : ℂ) * s)) := by
       rw [hqks_eq]
       exact CIv.scaleIv_mem hqmag ⟨hrot.1, hrot.2⟩
     have hqks_n := CIv.normUb_mem hqks
-    have hpiqk : (IV_PI_VAL.mul qk).mem (Real.pi * (9 / 8 : ℝ) ^ k) := IV_PI_VAL_mem.mul_mem hqk
-    have hebase : (ivExpNeg (IV_PI_VAL.mul qk) 9 12).mem (Real.exp (-(Real.pi * (9 / 8 : ℝ) ^ k))) :=
-      ivExpNeg_mem hpiqk (by positivity) 9 12
-    have hebaseh : (ivExpNeg ((IV_PI_VAL.mul qk).divNat 8) 6 12).mem
+    have hpiqk : (qh.mul qk).mem (Real.pi * (9 / 8 : ℝ) ^ k) := zd.mul_mem hqk
+    have hebase : (qf (qh.mul qk) 9 12).mem (Real.exp (-(Real.pi * (9 / 8 : ℝ) ^ k))) :=
+      zL           hpiqk (by positivity) 9 12
+    have hebaseh : (qf ((qh.mul qk).divNat 8) 6 12).mem
         (Real.exp (-(Real.pi * (9 / 8 : ℝ) ^ k) * (1 / 8 : ℝ))) := by
       have hdiv := hpiqk.divNat_mem (by norm_num : 0 < 8)
-      have h := ivExpNeg_mem hdiv (by positivity) 6 12
+      have h := zL           hdiv (by positivity) 6 12
       convert h using 2; push_cast; ring
     have hml := evalMLoop_mem hD hb_len hb_mem htay hq2j hqmag hpiqk hebase hebaseh hqks hqks_n
-      (latticeCoeffList j M) acc y hacc
-    rw [sum_latticeCoeffList (f := fun m cm => ((cm : ℂ) * ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
+      (qa j M) acc y hacc
+    rw [zG (f := fun m cm => ((cm : ℂ) * ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
       (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))).re),
       ← Complex.re_sum] at hml
     have hqk' : (qk.mul q_iv).mem ((9 / 8 : ℝ) ^ (k + 1)) := by
@@ -3214,27 +3214,27 @@ private lemma evalKLoop_mem {j M D : ℕ} {t : ℝ} (ht0 : 0 ≤ t) (hD : 2 * j 
     rw [hsplit, Finset.sum_insert (by simp), ← add_assoc, show k + (rem + 1) = k + 1 + rem by omega]
     exact hrec
 
-def evalXTail (fac : ℕ) (e_x : Iv) : List (ℕ × ℤ) → ℤ → ℤ
+def qp (fac : ℕ) (e_x : Iv) : List (ℕ × ℤ) → ℤ → ℤ
   | [], acc => acc
   | (m, cm) :: rest, acc =>
-    if cm = 0 then evalXTail fac e_x rest acc
+    if cm = 0 then qp fac e_x rest acc
     else
       let em := e_x.pow m
-      evalXTail fac e_x rest (acc + cdiv (cm.natAbs * fac * em.hi) 2)
+      qp fac e_x rest (acc + cdiv (cm.natAbs * fac * em.hi) 2)
 
 private lemma evalXTail_mem {fac : ℕ} {e_x : Iv} {X : ℝ}
     (hex : e_x.mem (Real.exp (-2 * X))) :
     ∀ (l : List (ℕ × ℤ)) (acc : ℤ) (y : ℝ),
       y * (SCALE : ℝ) ≤ (acc : ℝ) →
       (y + (l.map (fun p => (p.2.natAbs : ℝ) * (fac : ℝ) * Real.exp (-2 * (p.1 : ℝ) * X) / 2)).sum) *
-        (SCALE : ℝ) ≤ (evalXTail fac e_x l acc : ℝ) := by
+        (SCALE : ℝ) ≤ (qp        fac e_x l acc : ℝ) := by
   intro l
   induction l with
-  | nil => intro acc y hy; simpa [evalXTail] using hy
+  | nil => intro acc y hy; simpa [qp] using hy
   | cons p rest ih =>
     rcases p with ⟨m, cm⟩
     intro acc y hy
-    unfold evalXTail
+    unfold qp
     simp only [List.map_cons, List.sum_cons]
     by_cases hcm : cm = 0
     · simp only [hcm, ↓reduceIte, Int.natAbs_zero, Nat.cast_zero, zero_mul, zero_div, zero_add]
@@ -3268,26 +3268,26 @@ private lemma evalXTail_mem {fac : ℕ} {e_x : Iv} {X : ℝ}
 def certV (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ) : Iv :=
   let iv_t := Iv.ofRat (t_num : ℤ) 1000
   let c_iv : CIv := (Iv.ofRat (4 * (j : ℤ) - 1) 2, iv_t)
-  let (bList, bD) := evalBinomList c_iv D
+  let (bList, bD) := qc c_iv D
   let taylor_unit := cdiv (CIv.normUb bD) ((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ)
   let q_iv := Iv.ofRat 9 8
   let q_2j := q_iv.pow (2 * j)
-  let q_step := q_2j.mul Q_HALF_VAL
-  let t_lnq := IV_LN_Q_VAL.mul iv_t
-  let (acc_main, qK) := evalKLoop coeffs bList taylor_unit q_iv q_step q_2j t_lnq D K 0
+  let q_step := q_2j.mul zR
+  let t_lnq := qi.mul iv_t
+  let (acc_main, qK) := qq coeffs bList taylor_unit q_iv q_step q_2j t_lnq D K 0
     (Iv.ofInt 1) (Iv.ofInt 1) (Iv.ofInt 0)
   let fac := (2 * j).factorial
-  let e_x := ivExpNeg (qK.scaleInt 2) 8 12
-  let x_err := evalXTail fac e_x coeffs 0
-  let arg_m := (IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8
-  let e_m := ivExpNeg arg_m 8 12
+  let e_x := qf (qK.scaleInt 2) 8 12
+  let x_err := qp fac e_x coeffs 0
+  let arg_m := (qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8
+  let e_m := qf arg_m 8 12
   let m_err := 169 * (fac : ℤ) * (fac : ℤ) * ((6 : ℤ) ^ (2 * j)) * 2 * e_m.hi
   (acc_main.widen x_err).widen m_err
 
-private lemma certV_mem (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
-    (hcoeffs : coeffs = latticeCoeffList j M) (hj : 0 < j) (hM : M ≤ 25) (hD : 2 * j ≤ D)
+private lemma zl (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
+    (hcoeffs : coeffs = qa j M) (hj : 0 < j) (hM : M ≤ 25) (hD : 2 * j ≤ D)
     (hcos : ∀ r, r < K →
-      cdiv (((IV_LN_Q_VAL.mul (Iv.ofRat (t_num : ℤ) 1000)).scaleInt (r : ℤ)).hi) (((2 : ℕ) ^ 8 : ℕ) : ℤ) ≤ SCALE) :
+      cdiv (((qi.mul (Iv.ofRat (t_num : ℤ) 1000)).scaleInt (r : ℤ)).hi) (((2 : ℕ) ^ 8 : ℕ) : ℤ) ≤ SCALE) :
     let T := (Set.Ioi (1 : ℝ)).indicator fun x : ℝ => ∑' z : ℤ × ℤ,
       ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))
@@ -3313,13 +3313,13 @@ private lemma certV_mem (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
   set c_iv : CIv := (Iv.ofRat (4 * (j : ℤ) - 1) 2, Iv.ofRat (t_num : ℤ) 1000)
   rcases evalBinomList_mem hc_iv D with ⟨hbin_len, hbin_get, hbin_last⟩
   have htay : ‖binomCoeff (s - 1) D‖ / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℝ)) * (SCALE : ℝ) ≤
-      (cdiv (CIv.normUb (evalBinomList c_iv D).2)
+      (cdiv (CIv.normUb (qc c_iv D).2)
         ((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ) : ℝ) := by
     have hden_pos : (0 : ℤ) < ((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ) := by positivity
-    have hcd := le_cdiv (a := CIv.normUb (evalBinomList c_iv D).2) hden_pos
+    have hcd := le_cdiv (a := CIv.normUb (qc c_iv D).2) hden_pos
     have hnu := CIv.normUb_mem hbin_last
     have h1 : ‖binomCoeff (s - 1) D‖ * (SCALE : ℝ) / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℝ)) ≤
-        (CIv.normUb (evalBinomList c_iv D).2 : ℝ) / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ) : ℝ) := by
+        (CIv.normUb (qc            c_iv D).2 : ℝ) / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ) : ℝ) := by
       push_cast; exact div_le_div_of_nonneg_right hnu (by positivity)
     calc ‖binomCoeff (s - 1) D‖ / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℝ)) * (SCALE : ℝ)
         = ‖binomCoeff (s - 1) D‖ * (SCALE : ℝ) / (((8 ^ (D + 1) * (D + 1) : ℕ) : ℝ)) := by ring
@@ -3327,7 +3327,7 @@ private lemma certV_mem (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
   have hqiv : (Iv.ofRat 9 8).mem (9 / 8 : ℝ) := by simpa using Iv.ofRat_mem 9 (by norm_num : 0 < 8)
   have hq2j : ((Iv.ofRat 9 8).pow (2 * j)).mem ((9 / 8 : ℝ) ^ (2 * j)) := hqiv.pow_mem (2 * j)
   have hqstep := hq2j.mul_mem Q_HALF_VAL_mem
-  have htlnq := IV_LN_Q_VAL_mem.mul_mem hiv_t
+  have htlnq := zY.mul_mem hiv_t
   have hK := evalKLoop_mem (M := M) ht0 hD hbin_len hbin_get htay hqiv hqstep hq2j htlnq
     K 0 (Iv.ofInt 1) (Iv.ofInt 1) (Iv.ofInt 0) 0
     (fun r _ hr => hcos r (by omega))
@@ -3337,42 +3337,42 @@ private lemma certV_mem (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
   simp only [zero_add] at hK
   have hIco : Finset.Ico 0 K = range K := by ext k; simp
   rw [hIco] at hK
-  set main_re : ℝ := (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+  set main_re : ℝ := (∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
     ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
       (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))).re
-  set kres := evalKLoop (latticeCoeffList j M) (evalBinomList c_iv D).1
-      (cdiv (CIv.normUb (evalBinomList c_iv D).2) ((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ))
-      (Iv.ofRat 9 8) (((Iv.ofRat 9 8).pow (2 * j)).mul Q_HALF_VAL)
-      ((Iv.ofRat 9 8).pow (2 * j)) (IV_LN_Q_VAL.mul (Iv.ofRat (t_num : ℤ) 1000)) D K 0
+  set kres := qq (qa j M) (qc c_iv D).1
+      (cdiv (CIv.normUb (qc c_iv D).2) ((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ))
+      (Iv.ofRat 9 8) (((Iv.ofRat 9 8).pow (2 * j)).mul zR)
+      ((Iv.ofRat 9 8).pow (2 * j)) (qi.mul (Iv.ofRat (t_num : ℤ) 1000)) D K 0
       (Iv.ofInt 1) (Iv.ofInt 1) (Iv.ofInt 0)
   have hmain_mem : kres.1.mem main_re := by
-    have hre : main_re = ∑ r ∈ range K, (∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+    have hre : main_re = ∑ r ∈ range K, (∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
         ∫ x in ((9 / 8 : ℝ) ^ r)..((9 / 8 : ℝ) ^ (r + 1)),
           (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))).re := by
       dsimp only [main_re]; exact Complex.re_sum _ _
     rw [hre]
     exact hK.1
-  have he_x : (ivExpNeg (kres.2.scaleInt 2) 8 12).mem (Real.exp (-2 * (9 / 8 : ℝ) ^ K)) := by
+  have he_x : (qf       (kres.2.scaleInt 2) 8 12).mem (Real.exp (-2 * (9 / 8 : ℝ) ^ K)) := by
     have h2q : (kres.2.scaleInt 2).mem (2 * (9 / 8 : ℝ) ^ K) := by simpa using hK.2.scaleInt_mem 2
-    have h := ivExpNeg_mem h2q (by positivity) 8 12
+    have h := zL           h2q (by positivity) 8 12
     have heq : -(2 * (9 / 8 : ℝ) ^ K) = -2 * (9 / 8 : ℝ) ^ K := by ring
     rwa [heq] at h
-  have hx_err := evalXTail_mem (fac := (2 * j).factorial) he_x (latticeCoeffList j M) 0 0 (by simp)
-  rw [zero_add, sum_latticeCoeffList (f := fun m cm =>
+  have hx_err := evalXTail_mem (fac := (2 * j).factorial) he_x (qa               j M) 0 0 (by simp)
+  rw [zero_add, zG (f := fun m cm =>
     (cm.natAbs : ℝ) * ((2 * j).factorial : ℝ) * Real.exp (-2 * (m : ℝ) * (9 / 8 : ℝ) ^ K) / 2)] at hx_err
-  have he_m : (ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).mem
+  have he_m : (qf ((qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).mem
       (Real.exp (-(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ))) := by
-    have harg : ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8).mem
+    have harg : ((qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8).mem
         ((7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ)) := by
-      have h := (IV_PI_VAL_mem.scaleInt_mem (7 * ((M + 1 : ℕ) : ℤ))).divNat_mem (by norm_num : 0 < 8)
+      have h := (zd.scaleInt_mem            (7 * ((M + 1 : ℕ) : ℤ))).divNat_mem (by norm_num : 0 < 8)
       convert h using 1; push_cast; ring
-    have h := ivExpNeg_mem harg (by positivity) 8 12
+    have h := zL           harg (by positivity) 8 12
     have heq : -((7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ)) = -(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ) := by ring
     rwa [heq] at h
   have hm_err : (169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2 *
       Real.exp (-(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ))) * (SCALE : ℝ) ≤
       ((169 * ((2 * j).factorial : ℤ) * ((2 * j).factorial : ℤ) * ((6 : ℤ) ^ (2 * j)) * 2 *
-        (ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi : ℤ) : ℝ) := by
+        (qf       ((qh.scaleInt        (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi : ℤ) : ℝ) := by
     have h := mul_le_mul_of_nonneg_left he_m.2 (by positivity : (0 : ℝ) ≤
       169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2)
     have hlhs : (169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2 *
@@ -3380,19 +3380,19 @@ private lemma certV_mem (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
         169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2 *
           (Real.exp (-(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ)) * (SCALE : ℝ)) := by ring
     have hrhs : ((169 * ((2 * j).factorial : ℤ) * ((2 * j).factorial : ℤ) * ((6 : ℤ) ^ (2 * j)) * 2 *
-        (ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi : ℤ) : ℝ) =
+        (qf ((qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi : ℤ) : ℝ) =
         169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2 *
-          ((ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi : ℝ) := by
+          ((qf       ((qh.scaleInt        (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi : ℝ) := by
       push_cast; ring
     rw [hlhs, hrhs]; exact h
   have hdec := mellin_T_decompose j M K hj hM t
   have hre_diff : |V t - main_re| ≤
-      (∑ m ∈ Finset.Icc 1 M, ((latticeCoeff j m).natAbs : ℝ) *
+      (∑ m ∈ Finset.Icc 1 M, ((qY j m).natAbs : ℝ) *
         (((2 * j).factorial : ℕ) : ℝ) * Real.exp (-2 * (m : ℝ) * (9 / 8 : ℝ) ^ K) / 2) +
       169 * ((((2 * j).factorial : ℕ) : ℝ) ^ 2) * (6 : ℝ) ^ (2 * j) * 2 *
         Real.exp (-(7 * Real.pi / 8) * ((M + 1 : ℕ) : ℝ)) := by
     have h1 : V t - main_re = (mellin T s -
-        ∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (latticeCoeff j m : ℂ) *
+        ∑ k ∈ range K, ∑ m ∈ Finset.Icc 1 M, (qY j m : ℂ) *
           ∫ x in ((9 / 8 : ℝ) ^ k)..((9 / 8 : ℝ) ^ (k + 1)),
             (x : ℂ) ^ (s - 1) * Complex.exp (-((Real.pi * (m : ℝ) : ℝ) : ℂ) * (x : ℂ))).re := by
       dsimp only [V, main_re]
@@ -3401,51 +3401,51 @@ private lemma certV_mem (coeffs : List (ℕ × ℤ)) (j t_num M K D : ℕ)
     exact (Complex.abs_re_le_norm _).trans hdec
   unfold certV
   have hwid : (kres.1.widen
-      (evalXTail (2 * j).factorial (ivExpNeg (kres.2.scaleInt 2) 8 12) (latticeCoeffList j M) 0)).widen
+      (qp (2 * j).factorial (qf (kres.2.scaleInt 2) 8 12) (qa j M) 0)).widen
       (169 * ((2 * j).factorial : ℤ) * ((2 * j).factorial : ℤ) * ((6 : ℤ) ^ (2 * j)) * 2 *
-        (ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi) =
+        (qf ((qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi) =
       kres.1.widen
-      (evalXTail (2 * j).factorial (ivExpNeg (kres.2.scaleInt 2) 8 12) (latticeCoeffList j M) 0 +
+      (qp (2 * j).factorial (qf (kres.2.scaleInt 2) 8 12) (qa j M) 0 +
        169 * ((2 * j).factorial : ℤ) * ((2 * j).factorial : ℤ) * ((6 : ℤ) ^ (2 * j)) * 2 *
-        (ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi) := by
+        (qf       ((qh.scaleInt        (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi) := by
     simp [Iv.widen]; constructor <;> ring
   change ((kres.1.widen
-      (evalXTail (2 * j).factorial (ivExpNeg (kres.2.scaleInt 2) 8 12) (latticeCoeffList j M) 0)).widen
+      (qp (2 * j).factorial (qf (kres.2.scaleInt 2) 8 12) (qa j M) 0)).widen
       (169 * ((2 * j).factorial : ℤ) * ((2 * j).factorial : ℤ) * ((6 : ℤ) ^ (2 * j)) * 2 *
-        (ivExpNeg ((IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi)).mem (V t)
+        (qf ((qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8) 8 12).hi)).mem (V t)
   rw [hwid]
   refine Iv.widen_mem hmain_mem ?_
-  have h1 := mul_le_mul_of_nonneg_right hre_diff scale_pos_real.le
+  have h1 := mul_le_mul_of_nonneg_right hre_diff qX.le
   rw [add_mul] at h1
   rw [Int.cast_add]
   linarith [h1, hx_err, hm_err]
 
-def certSignChange (coeffs : List (ℕ × ℤ)) (j b M K D : ℕ) : Bool :=
+def qb (coeffs : List (ℕ × ℤ)) (j b M K D : ℕ) : Bool :=
   decide (1 ≤ b) &&
   decide (0 < j) &&
   decide (M ≤ 25) &&
   decide (2 * j ≤ D) &&
   (List.range K).all (fun r =>
-    decide (cdiv (((IV_LN_Q_VAL.mul (Iv.ofRat ((b - 1 : ℕ) : ℤ) 1000)).scaleInt (r : ℤ)).hi) (((2 : ℕ) ^ 8 : ℕ) : ℤ) ≤ SCALE) &&
-    decide (cdiv (((IV_LN_Q_VAL.mul (Iv.ofRat (b : ℤ) 1000)).scaleInt (r : ℤ)).hi) (((2 : ℕ) ^ 8 : ℕ) : ℤ) ≤ SCALE)) &&
+    decide (cdiv (((qi.mul (Iv.ofRat ((b - 1 : ℕ) : ℤ) 1000)).scaleInt (r : ℤ)).hi) (((2 : ℕ) ^ 8 : ℕ) : ℤ) ≤ SCALE) &&
+    decide (cdiv (((qi.mul (Iv.ofRat (b : ℤ) 1000)).scaleInt (r : ℤ)).hi) (((2 : ℕ) ^ 8 : ℕ) : ℤ) ≤ SCALE)) &&
   let a := certV coeffs j (b - 1) M K D
   let c := certV coeffs j b M K D
   (decide (a.hi < 0) && decide (0 < c.lo)) || (decide (0 < a.lo) && decide (c.hi < 0))
 
-private lemma cert_sign_change (coeffs : List (ℕ × ℤ)) (j b M K D : ℕ)
-    (hcoeffs : coeffs = latticeCoeffList j M) (h : certSignChange coeffs j b M K D = true) :
+private lemma qg (coeffs : List (ℕ × ℤ)) (j b M K D : ℕ)
+    (hcoeffs : coeffs = qa j M) (h : qb coeffs j b M K D = true) :
     let T := (Set.Ioi (1 : ℝ)).indicator fun x : ℝ => ∑' z : ℤ × ℤ,
       ((z.1 : ℂ) + I * (z.2 : ℂ)) ^ (4 * j) *
         Complex.exp (-(Real.pi : ℂ) * (x : ℂ) * ((z.1 : ℂ) ^ 2 + (z.2 : ℂ) ^ 2))
     let V (t : ℝ) := (mellin T ((1 / 2 : ℂ) + (t : ℂ) * I + (2 * j : ℕ))).re
     V (((b : ℝ) - 1) / 1000) * V ((b : ℝ) / 1000) < 0 := by
   intro T V
-  unfold certSignChange at h
+  unfold qb at h
   simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, List.all_eq_true,
     List.mem_range] at h
   rcases h with ⟨⟨⟨⟨⟨hb, hj⟩, hM⟩, hD⟩, hcos⟩, hsign⟩
-  have ha := certV_mem coeffs j (b - 1) M K D hcoeffs hj hM hD (fun r hr => (hcos r hr).1)
-  have hc := certV_mem coeffs j b M K D hcoeffs hj hM hD (fun r hr => (hcos r hr).2)
+  have ha := zl coeffs j (b - 1) M K D hcoeffs hj hM hD (fun r hr => (hcos r hr).1)
+  have hc := zl coeffs j b M K D hcoeffs hj hM hD (fun r hr => (hcos r hr).2)
   have hb_cast : (((b - 1 : ℕ) : ℝ) / 1000) = ((b : ℝ) - 1) / 1000 := by
     rw [Nat.cast_sub hb]; simp
   rw [hb_cast] at ha
@@ -3453,20 +3453,20 @@ private lemma cert_sign_change (coeffs : List (ℕ × ℤ)) (j b M K D : ℕ)
   · have h1 : V (((b : ℝ) - 1) / 1000) < 0 := by
       have hhi : ((certV coeffs j (b - 1) M K D).hi : ℝ) < 0 := by exact_mod_cast ha_neg
       have hle := ha.2
-      nlinarith [scale_pos_real]
+      nlinarith [qX]
     have h2 : 0 < V ((b : ℝ) / 1000) := by
       have hlo : (0 : ℝ) < ((certV coeffs j b M K D).lo : ℝ) := by exact_mod_cast hc_pos
       have hle := hc.1
-      nlinarith [scale_pos_real]
+      nlinarith [qX]
     exact mul_neg_of_neg_of_pos h1 h2
   · have h1 : 0 < V (((b : ℝ) - 1) / 1000) := by
       have hlo : (0 : ℝ) < ((certV coeffs j (b - 1) M K D).lo : ℝ) := by exact_mod_cast ha_pos
       have hle := ha.1
-      nlinarith [scale_pos_real]
+      nlinarith [qX]
     have h2 : V ((b : ℝ) / 1000) < 0 := by
       have hhi : ((certV coeffs j b M K D).hi : ℝ) < 0 := by exact_mod_cast hc_neg
       have hle := hc.2
-      nlinarith [scale_pos_real]
+      nlinarith [qX]
     exact mul_neg_of_pos_of_neg h1 h2
 
 end OMA.A263979ThetaCert
@@ -3474,37 +3474,37 @@ end OMA.A263979ThetaCert
 open OMA.A263979ThetaCert
 
 
-private def coeffs25 : List (ℕ × ℤ) :=
+private def qT : List (ℕ × ℤ) :=
   [(1, 4), (2, 64), (3, 0), (4, 1024), (5, -4216), (6, 0),
    (7, 0), (8, 16384), (9, 26244), (10, -67456), (11, 0), (12, 0),
    (13, -1912), (14, 0), (15, 0), (16, 262144), (17, -253432), (18, 419904),
    (19, 0), (20, -1079296), (21, 0), (22, 0), (23, 0), (24, 0),
    (25, 2881164)]
 
-private def coeffs18 : List (ℕ × ℤ) := coeffs25.take 18
+private def qW : List (ℕ × ℤ) := qT.take 18
 
-private def coeffs20 : List (ℕ × ℤ) := coeffs25.take 20
+private def qV : List (ℕ × ℤ) := qT.take 20
 
-private def coeffs22 : List (ℕ × ℤ) := coeffs25.take 22
+private def qU : List (ℕ × ℤ) := qT.take 22
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma coeffs18_eq : coeffs18 = latticeCoeffList 2 18 := by
+private lemma zk          : qW       = qa               2 18 := by
   decide +kernel
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma coeffs20_eq : coeffs20 = latticeCoeffList 2 20 := by
+private lemma zj          : qV       = qa               2 20 := by
   decide +kernel
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma coeffs22_eq : coeffs22 = latticeCoeffList 2 22 := by
+private lemma zi          : qU       = qa               2 22 := by
   decide +kernel
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma coeffs25_eq : coeffs25 = latticeCoeffList 2 25 := by
+private lemma zh          : qT       = qa               2 25 := by
   decide +kernel
 
 /- The integral enclosure is accumulated over consecutive groups of geometric intervals. -/
@@ -3524,7 +3524,7 @@ private def advance (step : Iv) : ℕ → Iv → Iv
 private lemma evalKLoop_split (coeffs : List (ℕ × ℤ)) (bs : List CIv) (err : ℤ)
     (q qStep q4 logArg : Iv) (D r l : ℕ) :
     ∀ k qk qmag acc,
-      let run := evalKLoop coeffs bs err q qStep q4 logArg D
+      let run := qq coeffs bs err q qStep q4 logArg D
       let part := run l k qk qmag acc
       run (r + l) k qk qmag acc =
         run r (k + l) part.2 (advance qStep l qmag) part.1 := by
@@ -3535,44 +3535,44 @@ private lemma evalKLoop_split (coeffs : List (ℕ × ℤ)) (bs : List CIv) (err 
   | succ l ih =>
     intro k qk qmag acc
     dsimp only
-    simp only [Nat.add_succ, evalKLoop, advance]
+    simp only [Nat.add_succ, qq, advance]
     rw [show (k + l).succ = k + 1 + l by omega]
     exact ih _ _ _ _
 
 private def qFourth : Iv := (Iv.ofRat 9 8).pow 4
 
-private def qMagnitudeStep : Iv := qFourth.mul Q_HALF_VAL
+private def zZ : Iv := qFourth.mul zR
 
-private def endpointLoop (coeffs : List (ℕ × ℤ)) (t D : ℕ) :=
+private def qB (coeffs : List (ℕ × ℤ)) (t D : ℕ) :=
   let ivT := Iv.ofRat (t : ℤ) 1000
-  let (bs, last) := evalBinomList (Iv.ofRat 7 2, ivT) D
+  let (bs, last) := qc (Iv.ofRat 7 2, ivT) D
   let err := cdiv (CIv.normUb last) ((8 ^ (D + 1) * (D + 1) : ℕ) : ℤ)
-  evalKLoop coeffs bs err (Iv.ofRat 9 8) qMagnitudeStep qFourth (IV_LN_Q_VAL.mul ivT) D
+  qq coeffs bs err (Iv.ofRat 9 8) zZ qFourth (qi.mul ivT) D
 
 private def integralStep (coeffs : List (ℕ × ℤ)) (t D l k : ℕ) (s : IntegralState) :
     IntegralState :=
-  let part := endpointLoop coeffs t D l k s.qk s.qmag s.acc
-  ⟨part.2, advance qMagnitudeStep l s.qmag, part.1⟩
+  let part := qB coeffs t D l k s.qk s.qmag s.acc
+  ⟨part.2, advance zZ l s.qmag, part.1⟩
 
-private lemma endpointLoop_step (coeffs : List (ℕ × ℤ)) (t D r l k : ℕ)
+private lemma qA (coeffs : List (ℕ × ℤ)) (t D r l k : ℕ)
     {s s' : IntegralState} (h : integralStep coeffs t D l k s = s') :
-    endpointLoop coeffs t D (r + l) k s.qk s.qmag s.acc =
-      endpointLoop coeffs t D r (k + l) s'.qk s'.qmag s'.acc := by
+    qB coeffs t D (r + l) k s.qk s.qmag s.acc =
+      qB           coeffs t D r (k + l) s'.qk s'.qmag s'.acc := by
   rw [← h]
   exact evalKLoop_split _ _ _ _ _ _ _ _ r l k s.qk s.qmag s.acc
 
-private def finishCert (coeffs : List (ℕ × ℤ)) (M : ℕ) (p : Iv × Iv) : Iv :=
-  let xErr := evalXTail 24 (ivExpNeg (p.2.scaleInt 2) 8 12) coeffs 0
-  let argM := (IV_PI_VAL.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8
-  let mErr := 169 * (24 : ℤ) * 24 * ((6 : ℤ) ^ 4) * 2 * (ivExpNeg argM 8 12).hi
+private def qZ (coeffs : List (ℕ × ℤ)) (M : ℕ) (p : Iv × Iv) : Iv :=
+  let xErr := qp 24 (qf (p.2.scaleInt 2) 8 12) coeffs 0
+  let argM := (qh.scaleInt (7 * ((M + 1 : ℕ) : ℤ))).divNat 8
+  let mErr := 169 * (24 : ℤ) * 24 * ((6 : ℤ) ^ 4) * 2 * (qf argM 8 12).hi
   (p.1.widen xErr).widen mErr
 
-private lemma certV_split (coeffs : List (ℕ × ℤ)) (t M K D : ℕ) :
+private lemma qd (coeffs : List (ℕ × ℤ)) (t M K D : ℕ) :
     certV coeffs 2 t M K D =
-      finishCert coeffs M (endpointLoop coeffs t D K 0 (Iv.ofInt 1) (Iv.ofInt 1) (Iv.ofInt 0)) := by
+      qZ         coeffs M (qB           coeffs t D K 0 (Iv.ofInt 1) (Iv.ofInt 1) (Iv.ofInt 0)) := by
   rfl
 
-private def integralStates4117 : Array IntegralState := #[
+private def qS : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨361817394818560931581887006713972, 361817394818562716188350835181916⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨164250460636181978272143535437939, 164250460636185241404549612292233⟩⟩,
@@ -3584,35 +3584,35 @@ private def integralStates4117 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure4117 : certV coeffs18 2 4117 18 21 15 =
-    finishCert coeffs18 18 ((integralStates4117[7]!).acc, (integralStates4117[7]!).qk) := by
-  refine (certV_split coeffs18 4117 18 21 15).trans (congrArg (finishCert coeffs18 18) ?_)
-  change endpointLoop coeffs18 4117 15 21 0 (integralStates4117[0]!).qk (integralStates4117[0]!).qmag (integralStates4117[0]!).acc = _
+private def enclosure4117 : certV qW 2 4117 18 21 15 =
+    qZ         qW       18 ((qS[7]!).acc, (qS[7]!).qk) := by
+  refine (qd qW 4117 18 21 15).trans (congrArg (qZ qW 18) ?_)
+  change qB qW 4117 15 21 0 (qS[0]!).qk (qS[0]!).qmag (qS[0]!).acc = _
   calc
-    _ = endpointLoop coeffs18 4117 15 18 3 (integralStates4117[1]!).qk (integralStates4117[1]!).qmag (integralStates4117[1]!).acc :=
-      endpointLoop_step coeffs18 4117 15 18 3 0
-        (s := (integralStates4117[0]!)) (s' := (integralStates4117[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4117 15 15 6 (integralStates4117[2]!).qk (integralStates4117[2]!).qmag (integralStates4117[2]!).acc :=
-      endpointLoop_step coeffs18 4117 15 15 3 3
-        (s := (integralStates4117[1]!)) (s' := (integralStates4117[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4117 15 12 9 (integralStates4117[3]!).qk (integralStates4117[3]!).qmag (integralStates4117[3]!).acc :=
-      endpointLoop_step coeffs18 4117 15 12 3 6
-        (s := (integralStates4117[2]!)) (s' := (integralStates4117[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4117 15 9 12 (integralStates4117[4]!).qk (integralStates4117[4]!).qmag (integralStates4117[4]!).acc :=
-      endpointLoop_step coeffs18 4117 15 9 3 9
-        (s := (integralStates4117[3]!)) (s' := (integralStates4117[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4117 15 6 15 (integralStates4117[5]!).qk (integralStates4117[5]!).qmag (integralStates4117[5]!).acc :=
-      endpointLoop_step coeffs18 4117 15 6 3 12
-        (s := (integralStates4117[4]!)) (s' := (integralStates4117[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4117 15 3 18 (integralStates4117[6]!).qk (integralStates4117[6]!).qmag (integralStates4117[6]!).acc :=
-      endpointLoop_step coeffs18 4117 15 3 3 15
-        (s := (integralStates4117[5]!)) (s' := (integralStates4117[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4117 15 0 21 (integralStates4117[7]!).qk (integralStates4117[7]!).qmag (integralStates4117[7]!).acc :=
-      endpointLoop_step coeffs18 4117 15 0 3 18
-        (s := (integralStates4117[6]!)) (s' := (integralStates4117[7]!)) (by decide +kernel)
-    _ = ((integralStates4117[7]!).acc, (integralStates4117[7]!).qk) := rfl
+    _ = qB qW 4117 15 18 3 (qS[1]!).qk (qS[1]!).qmag (qS[1]!).acc :=
+      qA qW 4117 15 18 3 0
+        (s := (qS[0]!)) (s' := (qS[1]!)) (by decide +kernel)
+    _ = qB qW 4117 15 15 6 (qS[2]!).qk (qS[2]!).qmag (qS[2]!).acc :=
+      qA qW 4117 15 15 3 3
+        (s := (qS[1]!)) (s' := (qS[2]!)) (by decide +kernel)
+    _ = qB qW 4117 15 12 9 (qS[3]!).qk (qS[3]!).qmag (qS[3]!).acc :=
+      qA qW 4117 15 12 3 6
+        (s := (qS[2]!)) (s' := (qS[3]!)) (by decide +kernel)
+    _ = qB qW 4117 15 9 12 (qS[4]!).qk (qS[4]!).qmag (qS[4]!).acc :=
+      qA qW 4117 15 9 3 9
+        (s := (qS[3]!)) (s' := (qS[4]!)) (by decide +kernel)
+    _ = qB qW 4117 15 6 15 (qS[5]!).qk (qS[5]!).qmag (qS[5]!).acc :=
+      qA qW 4117 15 6 3 12
+        (s := (qS[4]!)) (s' := (qS[5]!)) (by decide +kernel)
+    _ = qB qW 4117 15 3 18 (qS[6]!).qk (qS[6]!).qmag (qS[6]!).acc :=
+      qA qW 4117 15 3 3 15
+        (s := (qS[5]!)) (s' := (qS[6]!)) (by decide +kernel)
+    _ = qB qW 4117 15 0 21 (qS[7]!).qk (qS[7]!).qmag (qS[7]!).acc :=
+      qA qW 4117 15 0 3 18
+        (s := (qS[6]!)) (s' := (qS[7]!)) (by decide +kernel)
+    _ = ((qS[7]!).acc, (qS[7]!).qk) := rfl
 
-private def integralStates4118 : Array IntegralState := #[
+private def qR : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨361747158084109518162198251363325, 361747158084111306627173759236227⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨164025165365641111707025078585754, 164025165365644381850175169064170⟩⟩,
@@ -3624,41 +3624,41 @@ private def integralStates4118 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure4118 : certV coeffs18 2 4118 18 21 15 =
-    finishCert coeffs18 18 ((integralStates4118[7]!).acc, (integralStates4118[7]!).qk) := by
-  refine (certV_split coeffs18 4118 18 21 15).trans (congrArg (finishCert coeffs18 18) ?_)
-  change endpointLoop coeffs18 4118 15 21 0 (integralStates4118[0]!).qk (integralStates4118[0]!).qmag (integralStates4118[0]!).acc = _
+private def enclosure4118 : certV qW 2 4118 18 21 15 =
+    qZ         qW       18 ((qR[7]!).acc, (qR[7]!).qk) := by
+  refine (qd qW 4118 18 21 15).trans (congrArg (qZ qW 18) ?_)
+  change qB qW 4118 15 21 0 (qR[0]!).qk (qR[0]!).qmag (qR[0]!).acc = _
   calc
-    _ = endpointLoop coeffs18 4118 15 18 3 (integralStates4118[1]!).qk (integralStates4118[1]!).qmag (integralStates4118[1]!).acc :=
-      endpointLoop_step coeffs18 4118 15 18 3 0
-        (s := (integralStates4118[0]!)) (s' := (integralStates4118[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4118 15 15 6 (integralStates4118[2]!).qk (integralStates4118[2]!).qmag (integralStates4118[2]!).acc :=
-      endpointLoop_step coeffs18 4118 15 15 3 3
-        (s := (integralStates4118[1]!)) (s' := (integralStates4118[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4118 15 12 9 (integralStates4118[3]!).qk (integralStates4118[3]!).qmag (integralStates4118[3]!).acc :=
-      endpointLoop_step coeffs18 4118 15 12 3 6
-        (s := (integralStates4118[2]!)) (s' := (integralStates4118[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4118 15 9 12 (integralStates4118[4]!).qk (integralStates4118[4]!).qmag (integralStates4118[4]!).acc :=
-      endpointLoop_step coeffs18 4118 15 9 3 9
-        (s := (integralStates4118[3]!)) (s' := (integralStates4118[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4118 15 6 15 (integralStates4118[5]!).qk (integralStates4118[5]!).qmag (integralStates4118[5]!).acc :=
-      endpointLoop_step coeffs18 4118 15 6 3 12
-        (s := (integralStates4118[4]!)) (s' := (integralStates4118[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4118 15 3 18 (integralStates4118[6]!).qk (integralStates4118[6]!).qmag (integralStates4118[6]!).acc :=
-      endpointLoop_step coeffs18 4118 15 3 3 15
-        (s := (integralStates4118[5]!)) (s' := (integralStates4118[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 4118 15 0 21 (integralStates4118[7]!).qk (integralStates4118[7]!).qmag (integralStates4118[7]!).acc :=
-      endpointLoop_step coeffs18 4118 15 0 3 18
-        (s := (integralStates4118[6]!)) (s' := (integralStates4118[7]!)) (by decide +kernel)
-    _ = ((integralStates4118[7]!).acc, (integralStates4118[7]!).qk) := rfl
+    _ = qB qW 4118 15 18 3 (qR[1]!).qk (qR[1]!).qmag (qR[1]!).acc :=
+      qA qW 4118 15 18 3 0
+        (s := (qR[0]!)) (s' := (qR[1]!)) (by decide +kernel)
+    _ = qB qW 4118 15 15 6 (qR[2]!).qk (qR[2]!).qmag (qR[2]!).acc :=
+      qA qW 4118 15 15 3 3
+        (s := (qR[1]!)) (s' := (qR[2]!)) (by decide +kernel)
+    _ = qB qW 4118 15 12 9 (qR[3]!).qk (qR[3]!).qmag (qR[3]!).acc :=
+      qA qW 4118 15 12 3 6
+        (s := (qR[2]!)) (s' := (qR[3]!)) (by decide +kernel)
+    _ = qB qW 4118 15 9 12 (qR[4]!).qk (qR[4]!).qmag (qR[4]!).acc :=
+      qA qW 4118 15 9 3 9
+        (s := (qR[3]!)) (s' := (qR[4]!)) (by decide +kernel)
+    _ = qB qW 4118 15 6 15 (qR[5]!).qk (qR[5]!).qmag (qR[5]!).acc :=
+      qA qW 4118 15 6 3 12
+        (s := (qR[4]!)) (s' := (qR[5]!)) (by decide +kernel)
+    _ = qB qW 4118 15 3 18 (qR[6]!).qk (qR[6]!).qmag (qR[6]!).acc :=
+      qA qW 4118 15 3 3 15
+        (s := (qR[5]!)) (s' := (qR[6]!)) (by decide +kernel)
+    _ = qB qW 4118 15 0 21 (qR[7]!).qk (qR[7]!).qmag (qR[7]!).acc :=
+      qA qW 4118 15 0 3 18
+        (s := (qR[6]!)) (s' := (qR[7]!)) (by decide +kernel)
+    _ = ((qR[7]!).acc, (qR[7]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign4118 : certSignChange coeffs18 2 4118 18 21 15 = true := by
-  unfold certSignChange
+private lemma sign4118 : qb             qW       2 4118 18 21 15 = true := by
+  unfold qb
   rw [show (4118 - 1 : ℕ) = 4117 from rfl, enclosure4117, enclosure4118] <;> decide +kernel
 
-private def integralStates7399 : Array IntegralState := #[
+private def qQ : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨110774176086856335416849181941343, 110774176086856822303683365821685⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨-126689990149353780524893582135098, -126689990149352852926494182197050⟩⟩,
@@ -3671,38 +3671,38 @@ private def integralStates7399 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure7399 : certV coeffs18 2 7399 18 22 18 =
-    finishCert coeffs18 18 ((integralStates7399[8]!).acc, (integralStates7399[8]!).qk) := by
-  refine (certV_split coeffs18 7399 18 22 18).trans (congrArg (finishCert coeffs18 18) ?_)
-  change endpointLoop coeffs18 7399 18 22 0 (integralStates7399[0]!).qk (integralStates7399[0]!).qmag (integralStates7399[0]!).acc = _
+private def enclosure7399 : certV qW 2 7399 18 22 18 =
+    qZ         qW       18 ((qQ[8]!).acc, (qQ[8]!).qk) := by
+  refine (qd qW 7399 18 22 18).trans (congrArg (qZ qW 18) ?_)
+  change qB qW 7399 18 22 0 (qQ[0]!).qk (qQ[0]!).qmag (qQ[0]!).acc = _
   calc
-    _ = endpointLoop coeffs18 7399 18 19 3 (integralStates7399[1]!).qk (integralStates7399[1]!).qmag (integralStates7399[1]!).acc :=
-      endpointLoop_step coeffs18 7399 18 19 3 0
-        (s := (integralStates7399[0]!)) (s' := (integralStates7399[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 16 6 (integralStates7399[2]!).qk (integralStates7399[2]!).qmag (integralStates7399[2]!).acc :=
-      endpointLoop_step coeffs18 7399 18 16 3 3
-        (s := (integralStates7399[1]!)) (s' := (integralStates7399[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 13 9 (integralStates7399[3]!).qk (integralStates7399[3]!).qmag (integralStates7399[3]!).acc :=
-      endpointLoop_step coeffs18 7399 18 13 3 6
-        (s := (integralStates7399[2]!)) (s' := (integralStates7399[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 10 12 (integralStates7399[4]!).qk (integralStates7399[4]!).qmag (integralStates7399[4]!).acc :=
-      endpointLoop_step coeffs18 7399 18 10 3 9
-        (s := (integralStates7399[3]!)) (s' := (integralStates7399[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 7 15 (integralStates7399[5]!).qk (integralStates7399[5]!).qmag (integralStates7399[5]!).acc :=
-      endpointLoop_step coeffs18 7399 18 7 3 12
-        (s := (integralStates7399[4]!)) (s' := (integralStates7399[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 4 18 (integralStates7399[6]!).qk (integralStates7399[6]!).qmag (integralStates7399[6]!).acc :=
-      endpointLoop_step coeffs18 7399 18 4 3 15
-        (s := (integralStates7399[5]!)) (s' := (integralStates7399[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 1 21 (integralStates7399[7]!).qk (integralStates7399[7]!).qmag (integralStates7399[7]!).acc :=
-      endpointLoop_step coeffs18 7399 18 1 3 18
-        (s := (integralStates7399[6]!)) (s' := (integralStates7399[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7399 18 0 22 (integralStates7399[8]!).qk (integralStates7399[8]!).qmag (integralStates7399[8]!).acc :=
-      endpointLoop_step coeffs18 7399 18 0 1 21
-        (s := (integralStates7399[7]!)) (s' := (integralStates7399[8]!)) (by decide +kernel)
-    _ = ((integralStates7399[8]!).acc, (integralStates7399[8]!).qk) := rfl
+    _ = qB qW 7399 18 19 3 (qQ[1]!).qk (qQ[1]!).qmag (qQ[1]!).acc :=
+      qA qW 7399 18 19 3 0
+        (s := (qQ[0]!)) (s' := (qQ[1]!)) (by decide +kernel)
+    _ = qB qW 7399 18 16 6 (qQ[2]!).qk (qQ[2]!).qmag (qQ[2]!).acc :=
+      qA qW 7399 18 16 3 3
+        (s := (qQ[1]!)) (s' := (qQ[2]!)) (by decide +kernel)
+    _ = qB qW 7399 18 13 9 (qQ[3]!).qk (qQ[3]!).qmag (qQ[3]!).acc :=
+      qA qW 7399 18 13 3 6
+        (s := (qQ[2]!)) (s' := (qQ[3]!)) (by decide +kernel)
+    _ = qB qW 7399 18 10 12 (qQ[4]!).qk (qQ[4]!).qmag (qQ[4]!).acc :=
+      qA qW 7399 18 10 3 9
+        (s := (qQ[3]!)) (s' := (qQ[4]!)) (by decide +kernel)
+    _ = qB qW 7399 18 7 15 (qQ[5]!).qk (qQ[5]!).qmag (qQ[5]!).acc :=
+      qA qW 7399 18 7 3 12
+        (s := (qQ[4]!)) (s' := (qQ[5]!)) (by decide +kernel)
+    _ = qB qW 7399 18 4 18 (qQ[6]!).qk (qQ[6]!).qmag (qQ[6]!).acc :=
+      qA qW 7399 18 4 3 15
+        (s := (qQ[5]!)) (s' := (qQ[6]!)) (by decide +kernel)
+    _ = qB qW 7399 18 1 21 (qQ[7]!).qk (qQ[7]!).qmag (qQ[7]!).acc :=
+      qA qW 7399 18 1 3 18
+        (s := (qQ[6]!)) (s' := (qQ[7]!)) (by decide +kernel)
+    _ = qB qW 7399 18 0 22 (qQ[8]!).qk (qQ[8]!).qmag (qQ[8]!).acc :=
+      qA qW 7399 18 0 1 21
+        (s := (qQ[7]!)) (s' := (qQ[8]!)) (by decide +kernel)
+    _ = ((qQ[8]!).acc, (qQ[8]!).qk) := rfl
 
-private def integralStates7400 : Array IntegralState := #[
+private def qP : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨110700655067408815444358149922240, 110700655067409303089115631076940⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨-126646383905229219236860374757212, -126646383905228290233601864052548⟩⟩,
@@ -3715,44 +3715,44 @@ private def integralStates7400 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure7400 : certV coeffs18 2 7400 18 22 18 =
-    finishCert coeffs18 18 ((integralStates7400[8]!).acc, (integralStates7400[8]!).qk) := by
-  refine (certV_split coeffs18 7400 18 22 18).trans (congrArg (finishCert coeffs18 18) ?_)
-  change endpointLoop coeffs18 7400 18 22 0 (integralStates7400[0]!).qk (integralStates7400[0]!).qmag (integralStates7400[0]!).acc = _
+private def enclosure7400 : certV qW 2 7400 18 22 18 =
+    qZ         qW       18 ((qP[8]!).acc, (qP[8]!).qk) := by
+  refine (qd qW 7400 18 22 18).trans (congrArg (qZ qW 18) ?_)
+  change qB qW 7400 18 22 0 (qP[0]!).qk (qP[0]!).qmag (qP[0]!).acc = _
   calc
-    _ = endpointLoop coeffs18 7400 18 19 3 (integralStates7400[1]!).qk (integralStates7400[1]!).qmag (integralStates7400[1]!).acc :=
-      endpointLoop_step coeffs18 7400 18 19 3 0
-        (s := (integralStates7400[0]!)) (s' := (integralStates7400[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 16 6 (integralStates7400[2]!).qk (integralStates7400[2]!).qmag (integralStates7400[2]!).acc :=
-      endpointLoop_step coeffs18 7400 18 16 3 3
-        (s := (integralStates7400[1]!)) (s' := (integralStates7400[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 13 9 (integralStates7400[3]!).qk (integralStates7400[3]!).qmag (integralStates7400[3]!).acc :=
-      endpointLoop_step coeffs18 7400 18 13 3 6
-        (s := (integralStates7400[2]!)) (s' := (integralStates7400[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 10 12 (integralStates7400[4]!).qk (integralStates7400[4]!).qmag (integralStates7400[4]!).acc :=
-      endpointLoop_step coeffs18 7400 18 10 3 9
-        (s := (integralStates7400[3]!)) (s' := (integralStates7400[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 7 15 (integralStates7400[5]!).qk (integralStates7400[5]!).qmag (integralStates7400[5]!).acc :=
-      endpointLoop_step coeffs18 7400 18 7 3 12
-        (s := (integralStates7400[4]!)) (s' := (integralStates7400[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 4 18 (integralStates7400[6]!).qk (integralStates7400[6]!).qmag (integralStates7400[6]!).acc :=
-      endpointLoop_step coeffs18 7400 18 4 3 15
-        (s := (integralStates7400[5]!)) (s' := (integralStates7400[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 1 21 (integralStates7400[7]!).qk (integralStates7400[7]!).qmag (integralStates7400[7]!).acc :=
-      endpointLoop_step coeffs18 7400 18 1 3 18
-        (s := (integralStates7400[6]!)) (s' := (integralStates7400[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs18 7400 18 0 22 (integralStates7400[8]!).qk (integralStates7400[8]!).qmag (integralStates7400[8]!).acc :=
-      endpointLoop_step coeffs18 7400 18 0 1 21
-        (s := (integralStates7400[7]!)) (s' := (integralStates7400[8]!)) (by decide +kernel)
-    _ = ((integralStates7400[8]!).acc, (integralStates7400[8]!).qk) := rfl
+    _ = qB qW 7400 18 19 3 (qP[1]!).qk (qP[1]!).qmag (qP[1]!).acc :=
+      qA qW 7400 18 19 3 0
+        (s := (qP[0]!)) (s' := (qP[1]!)) (by decide +kernel)
+    _ = qB qW 7400 18 16 6 (qP[2]!).qk (qP[2]!).qmag (qP[2]!).acc :=
+      qA qW 7400 18 16 3 3
+        (s := (qP[1]!)) (s' := (qP[2]!)) (by decide +kernel)
+    _ = qB qW 7400 18 13 9 (qP[3]!).qk (qP[3]!).qmag (qP[3]!).acc :=
+      qA qW 7400 18 13 3 6
+        (s := (qP[2]!)) (s' := (qP[3]!)) (by decide +kernel)
+    _ = qB qW 7400 18 10 12 (qP[4]!).qk (qP[4]!).qmag (qP[4]!).acc :=
+      qA qW 7400 18 10 3 9
+        (s := (qP[3]!)) (s' := (qP[4]!)) (by decide +kernel)
+    _ = qB qW 7400 18 7 15 (qP[5]!).qk (qP[5]!).qmag (qP[5]!).acc :=
+      qA qW 7400 18 7 3 12
+        (s := (qP[4]!)) (s' := (qP[5]!)) (by decide +kernel)
+    _ = qB qW 7400 18 4 18 (qP[6]!).qk (qP[6]!).qmag (qP[6]!).acc :=
+      qA qW 7400 18 4 3 15
+        (s := (qP[5]!)) (s' := (qP[6]!)) (by decide +kernel)
+    _ = qB qW 7400 18 1 21 (qP[7]!).qk (qP[7]!).qmag (qP[7]!).acc :=
+      qA qW 7400 18 1 3 18
+        (s := (qP[6]!)) (s' := (qP[7]!)) (by decide +kernel)
+    _ = qB qW 7400 18 0 22 (qP[8]!).qk (qP[8]!).qmag (qP[8]!).acc :=
+      qA qW 7400 18 0 1 21
+        (s := (qP[7]!)) (s' := (qP[8]!)) (by decide +kernel)
+    _ = ((qP[8]!).acc, (qP[8]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign7400 : certSignChange coeffs18 2 7400 18 22 18 = true := by
-  unfold certSignChange
+private lemma sign7400 : qb             qW       2 7400 18 22 18 = true := by
+  unfold qb
   rw [show (7400 - 1 : ℕ) = 7399 from rfl, enclosure7399, enclosure7400] <;> decide +kernel
 
-private def integralStates11248 : Array IntegralState := #[
+private def qO : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-87108300551960005513410719895367, -87108300551959988124822873461321⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨80632736779029265350280429403181, 80632736779029299109286828375659⟩⟩,
@@ -3765,38 +3765,38 @@ private def integralStates11248 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure11248 : certV coeffs20 2 11248 20 23 22 =
-    finishCert coeffs20 20 ((integralStates11248[8]!).acc, (integralStates11248[8]!).qk) := by
-  refine (certV_split coeffs20 11248 20 23 22).trans (congrArg (finishCert coeffs20 20) ?_)
-  change endpointLoop coeffs20 11248 22 23 0 (integralStates11248[0]!).qk (integralStates11248[0]!).qmag (integralStates11248[0]!).acc = _
+private def enclosure11248 : certV qV 2 11248 20 23 22 =
+    qZ         qV       20 ((qO[8]!).acc, (qO[8]!).qk) := by
+  refine (qd qV 11248 20 23 22).trans (congrArg (qZ qV 20) ?_)
+  change qB qV 11248 22 23 0 (qO[0]!).qk (qO[0]!).qmag (qO[0]!).acc = _
   calc
-    _ = endpointLoop coeffs20 11248 22 20 3 (integralStates11248[1]!).qk (integralStates11248[1]!).qmag (integralStates11248[1]!).acc :=
-      endpointLoop_step coeffs20 11248 22 20 3 0
-        (s := (integralStates11248[0]!)) (s' := (integralStates11248[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 17 6 (integralStates11248[2]!).qk (integralStates11248[2]!).qmag (integralStates11248[2]!).acc :=
-      endpointLoop_step coeffs20 11248 22 17 3 3
-        (s := (integralStates11248[1]!)) (s' := (integralStates11248[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 14 9 (integralStates11248[3]!).qk (integralStates11248[3]!).qmag (integralStates11248[3]!).acc :=
-      endpointLoop_step coeffs20 11248 22 14 3 6
-        (s := (integralStates11248[2]!)) (s' := (integralStates11248[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 11 12 (integralStates11248[4]!).qk (integralStates11248[4]!).qmag (integralStates11248[4]!).acc :=
-      endpointLoop_step coeffs20 11248 22 11 3 9
-        (s := (integralStates11248[3]!)) (s' := (integralStates11248[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 8 15 (integralStates11248[5]!).qk (integralStates11248[5]!).qmag (integralStates11248[5]!).acc :=
-      endpointLoop_step coeffs20 11248 22 8 3 12
-        (s := (integralStates11248[4]!)) (s' := (integralStates11248[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 5 18 (integralStates11248[6]!).qk (integralStates11248[6]!).qmag (integralStates11248[6]!).acc :=
-      endpointLoop_step coeffs20 11248 22 5 3 15
-        (s := (integralStates11248[5]!)) (s' := (integralStates11248[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 2 21 (integralStates11248[7]!).qk (integralStates11248[7]!).qmag (integralStates11248[7]!).acc :=
-      endpointLoop_step coeffs20 11248 22 2 3 18
-        (s := (integralStates11248[6]!)) (s' := (integralStates11248[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11248 22 0 23 (integralStates11248[8]!).qk (integralStates11248[8]!).qmag (integralStates11248[8]!).acc :=
-      endpointLoop_step coeffs20 11248 22 0 2 21
-        (s := (integralStates11248[7]!)) (s' := (integralStates11248[8]!)) (by decide +kernel)
-    _ = ((integralStates11248[8]!).acc, (integralStates11248[8]!).qk) := rfl
+    _ = qB qV 11248 22 20 3 (qO[1]!).qk (qO[1]!).qmag (qO[1]!).acc :=
+      qA qV 11248 22 20 3 0
+        (s := (qO[0]!)) (s' := (qO[1]!)) (by decide +kernel)
+    _ = qB qV 11248 22 17 6 (qO[2]!).qk (qO[2]!).qmag (qO[2]!).acc :=
+      qA qV 11248 22 17 3 3
+        (s := (qO[1]!)) (s' := (qO[2]!)) (by decide +kernel)
+    _ = qB qV 11248 22 14 9 (qO[3]!).qk (qO[3]!).qmag (qO[3]!).acc :=
+      qA qV 11248 22 14 3 6
+        (s := (qO[2]!)) (s' := (qO[3]!)) (by decide +kernel)
+    _ = qB qV 11248 22 11 12 (qO[4]!).qk (qO[4]!).qmag (qO[4]!).acc :=
+      qA qV 11248 22 11 3 9
+        (s := (qO[3]!)) (s' := (qO[4]!)) (by decide +kernel)
+    _ = qB qV 11248 22 8 15 (qO[5]!).qk (qO[5]!).qmag (qO[5]!).acc :=
+      qA qV 11248 22 8 3 12
+        (s := (qO[4]!)) (s' := (qO[5]!)) (by decide +kernel)
+    _ = qB qV 11248 22 5 18 (qO[6]!).qk (qO[6]!).qmag (qO[6]!).acc :=
+      qA qV 11248 22 5 3 15
+        (s := (qO[5]!)) (s' := (qO[6]!)) (by decide +kernel)
+    _ = qB qV 11248 22 2 21 (qO[7]!).qk (qO[7]!).qmag (qO[7]!).acc :=
+      qA qV 11248 22 2 3 18
+        (s := (qO[6]!)) (s' := (qO[7]!)) (by decide +kernel)
+    _ = qB qV 11248 22 0 23 (qO[8]!).qk (qO[8]!).qmag (qO[8]!).acc :=
+      qA qV 11248 22 0 2 21
+        (s := (qO[7]!)) (s' := (qO[8]!)) (by decide +kernel)
+    _ = ((qO[8]!).acc, (qO[8]!).qk) := rfl
 
-private def integralStates11249 : Array IntegralState := #[
+private def qN : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-87132093575457999881194111042637, -87132093575457982468168586611647⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨80630320102978243256344254421328, 80630320102978277065302762472232⟩⟩,
@@ -3809,44 +3809,44 @@ private def integralStates11249 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure11249 : certV coeffs20 2 11249 20 23 22 =
-    finishCert coeffs20 20 ((integralStates11249[8]!).acc, (integralStates11249[8]!).qk) := by
-  refine (certV_split coeffs20 11249 20 23 22).trans (congrArg (finishCert coeffs20 20) ?_)
-  change endpointLoop coeffs20 11249 22 23 0 (integralStates11249[0]!).qk (integralStates11249[0]!).qmag (integralStates11249[0]!).acc = _
+private def enclosure11249 : certV qV 2 11249 20 23 22 =
+    qZ         qV       20 ((qN[8]!).acc, (qN[8]!).qk) := by
+  refine (qd qV 11249 20 23 22).trans (congrArg (qZ qV 20) ?_)
+  change qB qV 11249 22 23 0 (qN[0]!).qk (qN[0]!).qmag (qN[0]!).acc = _
   calc
-    _ = endpointLoop coeffs20 11249 22 20 3 (integralStates11249[1]!).qk (integralStates11249[1]!).qmag (integralStates11249[1]!).acc :=
-      endpointLoop_step coeffs20 11249 22 20 3 0
-        (s := (integralStates11249[0]!)) (s' := (integralStates11249[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 17 6 (integralStates11249[2]!).qk (integralStates11249[2]!).qmag (integralStates11249[2]!).acc :=
-      endpointLoop_step coeffs20 11249 22 17 3 3
-        (s := (integralStates11249[1]!)) (s' := (integralStates11249[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 14 9 (integralStates11249[3]!).qk (integralStates11249[3]!).qmag (integralStates11249[3]!).acc :=
-      endpointLoop_step coeffs20 11249 22 14 3 6
-        (s := (integralStates11249[2]!)) (s' := (integralStates11249[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 11 12 (integralStates11249[4]!).qk (integralStates11249[4]!).qmag (integralStates11249[4]!).acc :=
-      endpointLoop_step coeffs20 11249 22 11 3 9
-        (s := (integralStates11249[3]!)) (s' := (integralStates11249[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 8 15 (integralStates11249[5]!).qk (integralStates11249[5]!).qmag (integralStates11249[5]!).acc :=
-      endpointLoop_step coeffs20 11249 22 8 3 12
-        (s := (integralStates11249[4]!)) (s' := (integralStates11249[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 5 18 (integralStates11249[6]!).qk (integralStates11249[6]!).qmag (integralStates11249[6]!).acc :=
-      endpointLoop_step coeffs20 11249 22 5 3 15
-        (s := (integralStates11249[5]!)) (s' := (integralStates11249[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 2 21 (integralStates11249[7]!).qk (integralStates11249[7]!).qmag (integralStates11249[7]!).acc :=
-      endpointLoop_step coeffs20 11249 22 2 3 18
-        (s := (integralStates11249[6]!)) (s' := (integralStates11249[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 11249 22 0 23 (integralStates11249[8]!).qk (integralStates11249[8]!).qmag (integralStates11249[8]!).acc :=
-      endpointLoop_step coeffs20 11249 22 0 2 21
-        (s := (integralStates11249[7]!)) (s' := (integralStates11249[8]!)) (by decide +kernel)
-    _ = ((integralStates11249[8]!).acc, (integralStates11249[8]!).qk) := rfl
+    _ = qB qV 11249 22 20 3 (qN[1]!).qk (qN[1]!).qmag (qN[1]!).acc :=
+      qA qV 11249 22 20 3 0
+        (s := (qN[0]!)) (s' := (qN[1]!)) (by decide +kernel)
+    _ = qB qV 11249 22 17 6 (qN[2]!).qk (qN[2]!).qmag (qN[2]!).acc :=
+      qA qV 11249 22 17 3 3
+        (s := (qN[1]!)) (s' := (qN[2]!)) (by decide +kernel)
+    _ = qB qV 11249 22 14 9 (qN[3]!).qk (qN[3]!).qmag (qN[3]!).acc :=
+      qA qV 11249 22 14 3 6
+        (s := (qN[2]!)) (s' := (qN[3]!)) (by decide +kernel)
+    _ = qB qV 11249 22 11 12 (qN[4]!).qk (qN[4]!).qmag (qN[4]!).acc :=
+      qA qV 11249 22 11 3 9
+        (s := (qN[3]!)) (s' := (qN[4]!)) (by decide +kernel)
+    _ = qB qV 11249 22 8 15 (qN[5]!).qk (qN[5]!).qmag (qN[5]!).acc :=
+      qA qV 11249 22 8 3 12
+        (s := (qN[4]!)) (s' := (qN[5]!)) (by decide +kernel)
+    _ = qB qV 11249 22 5 18 (qN[6]!).qk (qN[6]!).qmag (qN[6]!).acc :=
+      qA qV 11249 22 5 3 15
+        (s := (qN[5]!)) (s' := (qN[6]!)) (by decide +kernel)
+    _ = qB qV 11249 22 2 21 (qN[7]!).qk (qN[7]!).qmag (qN[7]!).acc :=
+      qA qV 11249 22 2 3 18
+        (s := (qN[6]!)) (s' := (qN[7]!)) (by decide +kernel)
+    _ = qB qV 11249 22 0 23 (qN[8]!).qk (qN[8]!).qmag (qN[8]!).acc :=
+      qA qV 11249 22 0 2 21
+        (s := (qN[7]!)) (s' := (qN[8]!)) (by decide +kernel)
+    _ = ((qN[8]!).acc, (qN[8]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign11249 : certSignChange coeffs20 2 11249 20 23 22 = true := by
-  unfold certSignChange
+private lemma sign11249 : qb             qV       2 11249 20 23 22 = true := by
+  unfold qb
   rw [show (11249 - 1 : ℕ) = 11248 from rfl, enclosure11248, enclosure11249] <;> decide +kernel
 
-private def integralStates12784 : Array IntegralState := #[
+private def qM : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-105760079219881609920471548125889, -105760079219881608378449918670695⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨37173231483027780788993812165819, 37173231483027783781208987560621⟩⟩,
@@ -3859,38 +3859,38 @@ private def integralStates12784 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure12784 : certV coeffs20 2 12784 20 24 24 =
-    finishCert coeffs20 20 ((integralStates12784[8]!).acc, (integralStates12784[8]!).qk) := by
-  refine (certV_split coeffs20 12784 20 24 24).trans (congrArg (finishCert coeffs20 20) ?_)
-  change endpointLoop coeffs20 12784 24 24 0 (integralStates12784[0]!).qk (integralStates12784[0]!).qmag (integralStates12784[0]!).acc = _
+private def enclosure12784 : certV qV 2 12784 20 24 24 =
+    qZ         qV       20 ((qM[8]!).acc, (qM[8]!).qk) := by
+  refine (qd qV 12784 20 24 24).trans (congrArg (qZ qV 20) ?_)
+  change qB qV 12784 24 24 0 (qM[0]!).qk (qM[0]!).qmag (qM[0]!).acc = _
   calc
-    _ = endpointLoop coeffs20 12784 24 21 3 (integralStates12784[1]!).qk (integralStates12784[1]!).qmag (integralStates12784[1]!).acc :=
-      endpointLoop_step coeffs20 12784 24 21 3 0
-        (s := (integralStates12784[0]!)) (s' := (integralStates12784[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 18 6 (integralStates12784[2]!).qk (integralStates12784[2]!).qmag (integralStates12784[2]!).acc :=
-      endpointLoop_step coeffs20 12784 24 18 3 3
-        (s := (integralStates12784[1]!)) (s' := (integralStates12784[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 15 9 (integralStates12784[3]!).qk (integralStates12784[3]!).qmag (integralStates12784[3]!).acc :=
-      endpointLoop_step coeffs20 12784 24 15 3 6
-        (s := (integralStates12784[2]!)) (s' := (integralStates12784[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 12 12 (integralStates12784[4]!).qk (integralStates12784[4]!).qmag (integralStates12784[4]!).acc :=
-      endpointLoop_step coeffs20 12784 24 12 3 9
-        (s := (integralStates12784[3]!)) (s' := (integralStates12784[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 9 15 (integralStates12784[5]!).qk (integralStates12784[5]!).qmag (integralStates12784[5]!).acc :=
-      endpointLoop_step coeffs20 12784 24 9 3 12
-        (s := (integralStates12784[4]!)) (s' := (integralStates12784[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 6 18 (integralStates12784[6]!).qk (integralStates12784[6]!).qmag (integralStates12784[6]!).acc :=
-      endpointLoop_step coeffs20 12784 24 6 3 15
-        (s := (integralStates12784[5]!)) (s' := (integralStates12784[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 3 21 (integralStates12784[7]!).qk (integralStates12784[7]!).qmag (integralStates12784[7]!).acc :=
-      endpointLoop_step coeffs20 12784 24 3 3 18
-        (s := (integralStates12784[6]!)) (s' := (integralStates12784[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12784 24 0 24 (integralStates12784[8]!).qk (integralStates12784[8]!).qmag (integralStates12784[8]!).acc :=
-      endpointLoop_step coeffs20 12784 24 0 3 21
-        (s := (integralStates12784[7]!)) (s' := (integralStates12784[8]!)) (by decide +kernel)
-    _ = ((integralStates12784[8]!).acc, (integralStates12784[8]!).qk) := rfl
+    _ = qB qV 12784 24 21 3 (qM[1]!).qk (qM[1]!).qmag (qM[1]!).acc :=
+      qA qV 12784 24 21 3 0
+        (s := (qM[0]!)) (s' := (qM[1]!)) (by decide +kernel)
+    _ = qB qV 12784 24 18 6 (qM[2]!).qk (qM[2]!).qmag (qM[2]!).acc :=
+      qA qV 12784 24 18 3 3
+        (s := (qM[1]!)) (s' := (qM[2]!)) (by decide +kernel)
+    _ = qB qV 12784 24 15 9 (qM[3]!).qk (qM[3]!).qmag (qM[3]!).acc :=
+      qA qV 12784 24 15 3 6
+        (s := (qM[2]!)) (s' := (qM[3]!)) (by decide +kernel)
+    _ = qB qV 12784 24 12 12 (qM[4]!).qk (qM[4]!).qmag (qM[4]!).acc :=
+      qA qV 12784 24 12 3 9
+        (s := (qM[3]!)) (s' := (qM[4]!)) (by decide +kernel)
+    _ = qB qV 12784 24 9 15 (qM[5]!).qk (qM[5]!).qmag (qM[5]!).acc :=
+      qA qV 12784 24 9 3 12
+        (s := (qM[4]!)) (s' := (qM[5]!)) (by decide +kernel)
+    _ = qB qV 12784 24 6 18 (qM[6]!).qk (qM[6]!).qmag (qM[6]!).acc :=
+      qA qV 12784 24 6 3 15
+        (s := (qM[5]!)) (s' := (qM[6]!)) (by decide +kernel)
+    _ = qB qV 12784 24 3 21 (qM[7]!).qk (qM[7]!).qmag (qM[7]!).acc :=
+      qA qV 12784 24 3 3 18
+        (s := (qM[6]!)) (s' := (qM[7]!)) (by decide +kernel)
+    _ = qB qV 12784 24 0 24 (qM[8]!).qk (qM[8]!).qmag (qM[8]!).acc :=
+      qA qV 12784 24 0 3 21
+        (s := (qM[7]!)) (s' := (qM[8]!)) (by decide +kernel)
+    _ = ((qM[8]!).acc, (qM[8]!).qk) := rfl
 
-private def integralStates12785 : Array IntegralState := #[
+private def qL : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-105761059522729922427855922736042, -105761059522729920884209389435738⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨37126949368664948043274371417678, 37126949368664951038397165249054⟩⟩,
@@ -3903,44 +3903,44 @@ private def integralStates12785 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure12785 : certV coeffs20 2 12785 20 24 24 =
-    finishCert coeffs20 20 ((integralStates12785[8]!).acc, (integralStates12785[8]!).qk) := by
-  refine (certV_split coeffs20 12785 20 24 24).trans (congrArg (finishCert coeffs20 20) ?_)
-  change endpointLoop coeffs20 12785 24 24 0 (integralStates12785[0]!).qk (integralStates12785[0]!).qmag (integralStates12785[0]!).acc = _
+private def enclosure12785 : certV qV 2 12785 20 24 24 =
+    qZ         qV       20 ((qL[8]!).acc, (qL[8]!).qk) := by
+  refine (qd qV 12785 20 24 24).trans (congrArg (qZ qV 20) ?_)
+  change qB qV 12785 24 24 0 (qL[0]!).qk (qL[0]!).qmag (qL[0]!).acc = _
   calc
-    _ = endpointLoop coeffs20 12785 24 21 3 (integralStates12785[1]!).qk (integralStates12785[1]!).qmag (integralStates12785[1]!).acc :=
-      endpointLoop_step coeffs20 12785 24 21 3 0
-        (s := (integralStates12785[0]!)) (s' := (integralStates12785[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 18 6 (integralStates12785[2]!).qk (integralStates12785[2]!).qmag (integralStates12785[2]!).acc :=
-      endpointLoop_step coeffs20 12785 24 18 3 3
-        (s := (integralStates12785[1]!)) (s' := (integralStates12785[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 15 9 (integralStates12785[3]!).qk (integralStates12785[3]!).qmag (integralStates12785[3]!).acc :=
-      endpointLoop_step coeffs20 12785 24 15 3 6
-        (s := (integralStates12785[2]!)) (s' := (integralStates12785[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 12 12 (integralStates12785[4]!).qk (integralStates12785[4]!).qmag (integralStates12785[4]!).acc :=
-      endpointLoop_step coeffs20 12785 24 12 3 9
-        (s := (integralStates12785[3]!)) (s' := (integralStates12785[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 9 15 (integralStates12785[5]!).qk (integralStates12785[5]!).qmag (integralStates12785[5]!).acc :=
-      endpointLoop_step coeffs20 12785 24 9 3 12
-        (s := (integralStates12785[4]!)) (s' := (integralStates12785[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 6 18 (integralStates12785[6]!).qk (integralStates12785[6]!).qmag (integralStates12785[6]!).acc :=
-      endpointLoop_step coeffs20 12785 24 6 3 15
-        (s := (integralStates12785[5]!)) (s' := (integralStates12785[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 3 21 (integralStates12785[7]!).qk (integralStates12785[7]!).qmag (integralStates12785[7]!).acc :=
-      endpointLoop_step coeffs20 12785 24 3 3 18
-        (s := (integralStates12785[6]!)) (s' := (integralStates12785[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs20 12785 24 0 24 (integralStates12785[8]!).qk (integralStates12785[8]!).qmag (integralStates12785[8]!).acc :=
-      endpointLoop_step coeffs20 12785 24 0 3 21
-        (s := (integralStates12785[7]!)) (s' := (integralStates12785[8]!)) (by decide +kernel)
-    _ = ((integralStates12785[8]!).acc, (integralStates12785[8]!).qk) := rfl
+    _ = qB qV 12785 24 21 3 (qL[1]!).qk (qL[1]!).qmag (qL[1]!).acc :=
+      qA qV 12785 24 21 3 0
+        (s := (qL[0]!)) (s' := (qL[1]!)) (by decide +kernel)
+    _ = qB qV 12785 24 18 6 (qL[2]!).qk (qL[2]!).qmag (qL[2]!).acc :=
+      qA qV 12785 24 18 3 3
+        (s := (qL[1]!)) (s' := (qL[2]!)) (by decide +kernel)
+    _ = qB qV 12785 24 15 9 (qL[3]!).qk (qL[3]!).qmag (qL[3]!).acc :=
+      qA qV 12785 24 15 3 6
+        (s := (qL[2]!)) (s' := (qL[3]!)) (by decide +kernel)
+    _ = qB qV 12785 24 12 12 (qL[4]!).qk (qL[4]!).qmag (qL[4]!).acc :=
+      qA qV 12785 24 12 3 9
+        (s := (qL[3]!)) (s' := (qL[4]!)) (by decide +kernel)
+    _ = qB qV 12785 24 9 15 (qL[5]!).qk (qL[5]!).qmag (qL[5]!).acc :=
+      qA qV 12785 24 9 3 12
+        (s := (qL[4]!)) (s' := (qL[5]!)) (by decide +kernel)
+    _ = qB qV 12785 24 6 18 (qL[6]!).qk (qL[6]!).qmag (qL[6]!).acc :=
+      qA qV 12785 24 6 3 15
+        (s := (qL[5]!)) (s' := (qL[6]!)) (by decide +kernel)
+    _ = qB qV 12785 24 3 21 (qL[7]!).qk (qL[7]!).qmag (qL[7]!).acc :=
+      qA qV 12785 24 3 3 18
+        (s := (qL[6]!)) (s' := (qL[7]!)) (by decide +kernel)
+    _ = qB qV 12785 24 0 24 (qL[8]!).qk (qL[8]!).qmag (qL[8]!).acc :=
+      qA qV 12785 24 0 3 21
+        (s := (qL[7]!)) (s' := (qL[8]!)) (by decide +kernel)
+    _ = ((qL[8]!).acc, (qL[8]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign12785 : certSignChange coeffs20 2 12785 20 24 24 = true := by
-  unfold certSignChange
+private lemma sign12785 : qb             qV       2 12785 20 24 24 = true := by
+  unfold qb
   rw [show (12785 - 1 : ℕ) = 12784 from rfl, enclosure12784, enclosure12785] <;> decide +kernel
 
-private def integralStates15074 : Array IntegralState := #[
+private def qJ : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-77532549791081710105990387052104, -77532549791081709699121061610092⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨-52600887068656277066948362436300, -52600887068656276260798189377844⟩⟩,
@@ -3954,41 +3954,41 @@ private def integralStates15074 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure15074 : certV coeffs22 2 15074 22 25 26 =
-    finishCert coeffs22 22 ((integralStates15074[9]!).acc, (integralStates15074[9]!).qk) := by
-  refine (certV_split coeffs22 15074 22 25 26).trans (congrArg (finishCert coeffs22 22) ?_)
-  change endpointLoop coeffs22 15074 26 25 0 (integralStates15074[0]!).qk (integralStates15074[0]!).qmag (integralStates15074[0]!).acc = _
+private def enclosure15074 : certV qU 2 15074 22 25 26 =
+    qZ         qU       22 ((qJ[9]!).acc, (qJ[9]!).qk) := by
+  refine (qd qU 15074 22 25 26).trans (congrArg (qZ qU 22) ?_)
+  change qB qU 15074 26 25 0 (qJ[0]!).qk (qJ[0]!).qmag (qJ[0]!).acc = _
   calc
-    _ = endpointLoop coeffs22 15074 26 22 3 (integralStates15074[1]!).qk (integralStates15074[1]!).qmag (integralStates15074[1]!).acc :=
-      endpointLoop_step coeffs22 15074 26 22 3 0
-        (s := (integralStates15074[0]!)) (s' := (integralStates15074[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 19 6 (integralStates15074[2]!).qk (integralStates15074[2]!).qmag (integralStates15074[2]!).acc :=
-      endpointLoop_step coeffs22 15074 26 19 3 3
-        (s := (integralStates15074[1]!)) (s' := (integralStates15074[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 16 9 (integralStates15074[3]!).qk (integralStates15074[3]!).qmag (integralStates15074[3]!).acc :=
-      endpointLoop_step coeffs22 15074 26 16 3 6
-        (s := (integralStates15074[2]!)) (s' := (integralStates15074[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 13 12 (integralStates15074[4]!).qk (integralStates15074[4]!).qmag (integralStates15074[4]!).acc :=
-      endpointLoop_step coeffs22 15074 26 13 3 9
-        (s := (integralStates15074[3]!)) (s' := (integralStates15074[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 10 15 (integralStates15074[5]!).qk (integralStates15074[5]!).qmag (integralStates15074[5]!).acc :=
-      endpointLoop_step coeffs22 15074 26 10 3 12
-        (s := (integralStates15074[4]!)) (s' := (integralStates15074[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 7 18 (integralStates15074[6]!).qk (integralStates15074[6]!).qmag (integralStates15074[6]!).acc :=
-      endpointLoop_step coeffs22 15074 26 7 3 15
-        (s := (integralStates15074[5]!)) (s' := (integralStates15074[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 4 21 (integralStates15074[7]!).qk (integralStates15074[7]!).qmag (integralStates15074[7]!).acc :=
-      endpointLoop_step coeffs22 15074 26 4 3 18
-        (s := (integralStates15074[6]!)) (s' := (integralStates15074[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 1 24 (integralStates15074[8]!).qk (integralStates15074[8]!).qmag (integralStates15074[8]!).acc :=
-      endpointLoop_step coeffs22 15074 26 1 3 21
-        (s := (integralStates15074[7]!)) (s' := (integralStates15074[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15074 26 0 25 (integralStates15074[9]!).qk (integralStates15074[9]!).qmag (integralStates15074[9]!).acc :=
-      endpointLoop_step coeffs22 15074 26 0 1 24
-        (s := (integralStates15074[8]!)) (s' := (integralStates15074[9]!)) (by decide +kernel)
-    _ = ((integralStates15074[9]!).acc, (integralStates15074[9]!).qk) := rfl
+    _ = qB qU 15074 26 22 3 (qJ[1]!).qk (qJ[1]!).qmag (qJ[1]!).acc :=
+      qA qU 15074 26 22 3 0
+        (s := (qJ[0]!)) (s' := (qJ[1]!)) (by decide +kernel)
+    _ = qB qU 15074 26 19 6 (qJ[2]!).qk (qJ[2]!).qmag (qJ[2]!).acc :=
+      qA qU 15074 26 19 3 3
+        (s := (qJ[1]!)) (s' := (qJ[2]!)) (by decide +kernel)
+    _ = qB qU 15074 26 16 9 (qJ[3]!).qk (qJ[3]!).qmag (qJ[3]!).acc :=
+      qA qU 15074 26 16 3 6
+        (s := (qJ[2]!)) (s' := (qJ[3]!)) (by decide +kernel)
+    _ = qB qU 15074 26 13 12 (qJ[4]!).qk (qJ[4]!).qmag (qJ[4]!).acc :=
+      qA qU 15074 26 13 3 9
+        (s := (qJ[3]!)) (s' := (qJ[4]!)) (by decide +kernel)
+    _ = qB qU 15074 26 10 15 (qJ[5]!).qk (qJ[5]!).qmag (qJ[5]!).acc :=
+      qA qU 15074 26 10 3 12
+        (s := (qJ[4]!)) (s' := (qJ[5]!)) (by decide +kernel)
+    _ = qB qU 15074 26 7 18 (qJ[6]!).qk (qJ[6]!).qmag (qJ[6]!).acc :=
+      qA qU 15074 26 7 3 15
+        (s := (qJ[5]!)) (s' := (qJ[6]!)) (by decide +kernel)
+    _ = qB qU 15074 26 4 21 (qJ[7]!).qk (qJ[7]!).qmag (qJ[7]!).acc :=
+      qA qU 15074 26 4 3 18
+        (s := (qJ[6]!)) (s' := (qJ[7]!)) (by decide +kernel)
+    _ = qB qU 15074 26 1 24 (qJ[8]!).qk (qJ[8]!).qmag (qJ[8]!).acc :=
+      qA qU 15074 26 1 3 21
+        (s := (qJ[7]!)) (s' := (qJ[8]!)) (by decide +kernel)
+    _ = qB qU 15074 26 0 25 (qJ[9]!).qk (qJ[9]!).qmag (qJ[9]!).acc :=
+      qA qU 15074 26 0 1 24
+        (s := (qJ[8]!)) (s' := (qJ[9]!)) (by decide +kernel)
+    _ = ((qJ[9]!).acc, (qJ[9]!).qk) := rfl
 
-private def integralStates15075 : Array IntegralState := #[
+private def qI : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-77509581880145850912229992527924, -77509581880145850504733173508664⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨-52616922661664308953422546107577, -52616922661664308146062765017503⟩⟩,
@@ -4002,47 +4002,47 @@ private def integralStates15075 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure15075 : certV coeffs22 2 15075 22 25 26 =
-    finishCert coeffs22 22 ((integralStates15075[9]!).acc, (integralStates15075[9]!).qk) := by
-  refine (certV_split coeffs22 15075 22 25 26).trans (congrArg (finishCert coeffs22 22) ?_)
-  change endpointLoop coeffs22 15075 26 25 0 (integralStates15075[0]!).qk (integralStates15075[0]!).qmag (integralStates15075[0]!).acc = _
+private def enclosure15075 : certV qU 2 15075 22 25 26 =
+    qZ         qU       22 ((qI[9]!).acc, (qI[9]!).qk) := by
+  refine (qd qU 15075 22 25 26).trans (congrArg (qZ qU 22) ?_)
+  change qB qU 15075 26 25 0 (qI[0]!).qk (qI[0]!).qmag (qI[0]!).acc = _
   calc
-    _ = endpointLoop coeffs22 15075 26 22 3 (integralStates15075[1]!).qk (integralStates15075[1]!).qmag (integralStates15075[1]!).acc :=
-      endpointLoop_step coeffs22 15075 26 22 3 0
-        (s := (integralStates15075[0]!)) (s' := (integralStates15075[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 19 6 (integralStates15075[2]!).qk (integralStates15075[2]!).qmag (integralStates15075[2]!).acc :=
-      endpointLoop_step coeffs22 15075 26 19 3 3
-        (s := (integralStates15075[1]!)) (s' := (integralStates15075[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 16 9 (integralStates15075[3]!).qk (integralStates15075[3]!).qmag (integralStates15075[3]!).acc :=
-      endpointLoop_step coeffs22 15075 26 16 3 6
-        (s := (integralStates15075[2]!)) (s' := (integralStates15075[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 13 12 (integralStates15075[4]!).qk (integralStates15075[4]!).qmag (integralStates15075[4]!).acc :=
-      endpointLoop_step coeffs22 15075 26 13 3 9
-        (s := (integralStates15075[3]!)) (s' := (integralStates15075[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 10 15 (integralStates15075[5]!).qk (integralStates15075[5]!).qmag (integralStates15075[5]!).acc :=
-      endpointLoop_step coeffs22 15075 26 10 3 12
-        (s := (integralStates15075[4]!)) (s' := (integralStates15075[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 7 18 (integralStates15075[6]!).qk (integralStates15075[6]!).qmag (integralStates15075[6]!).acc :=
-      endpointLoop_step coeffs22 15075 26 7 3 15
-        (s := (integralStates15075[5]!)) (s' := (integralStates15075[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 4 21 (integralStates15075[7]!).qk (integralStates15075[7]!).qmag (integralStates15075[7]!).acc :=
-      endpointLoop_step coeffs22 15075 26 4 3 18
-        (s := (integralStates15075[6]!)) (s' := (integralStates15075[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 1 24 (integralStates15075[8]!).qk (integralStates15075[8]!).qmag (integralStates15075[8]!).acc :=
-      endpointLoop_step coeffs22 15075 26 1 3 21
-        (s := (integralStates15075[7]!)) (s' := (integralStates15075[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 15075 26 0 25 (integralStates15075[9]!).qk (integralStates15075[9]!).qmag (integralStates15075[9]!).acc :=
-      endpointLoop_step coeffs22 15075 26 0 1 24
-        (s := (integralStates15075[8]!)) (s' := (integralStates15075[9]!)) (by decide +kernel)
-    _ = ((integralStates15075[9]!).acc, (integralStates15075[9]!).qk) := rfl
+    _ = qB qU 15075 26 22 3 (qI[1]!).qk (qI[1]!).qmag (qI[1]!).acc :=
+      qA qU 15075 26 22 3 0
+        (s := (qI[0]!)) (s' := (qI[1]!)) (by decide +kernel)
+    _ = qB qU 15075 26 19 6 (qI[2]!).qk (qI[2]!).qmag (qI[2]!).acc :=
+      qA qU 15075 26 19 3 3
+        (s := (qI[1]!)) (s' := (qI[2]!)) (by decide +kernel)
+    _ = qB qU 15075 26 16 9 (qI[3]!).qk (qI[3]!).qmag (qI[3]!).acc :=
+      qA qU 15075 26 16 3 6
+        (s := (qI[2]!)) (s' := (qI[3]!)) (by decide +kernel)
+    _ = qB qU 15075 26 13 12 (qI[4]!).qk (qI[4]!).qmag (qI[4]!).acc :=
+      qA qU 15075 26 13 3 9
+        (s := (qI[3]!)) (s' := (qI[4]!)) (by decide +kernel)
+    _ = qB qU 15075 26 10 15 (qI[5]!).qk (qI[5]!).qmag (qI[5]!).acc :=
+      qA qU 15075 26 10 3 12
+        (s := (qI[4]!)) (s' := (qI[5]!)) (by decide +kernel)
+    _ = qB qU 15075 26 7 18 (qI[6]!).qk (qI[6]!).qmag (qI[6]!).acc :=
+      qA qU 15075 26 7 3 15
+        (s := (qI[5]!)) (s' := (qI[6]!)) (by decide +kernel)
+    _ = qB qU 15075 26 4 21 (qI[7]!).qk (qI[7]!).qmag (qI[7]!).acc :=
+      qA qU 15075 26 4 3 18
+        (s := (qI[6]!)) (s' := (qI[7]!)) (by decide +kernel)
+    _ = qB qU 15075 26 1 24 (qI[8]!).qk (qI[8]!).qmag (qI[8]!).acc :=
+      qA qU 15075 26 1 3 21
+        (s := (qI[7]!)) (s' := (qI[8]!)) (by decide +kernel)
+    _ = qB qU 15075 26 0 25 (qI[9]!).qk (qI[9]!).qmag (qI[9]!).acc :=
+      qA qU 15075 26 0 1 24
+        (s := (qI[8]!)) (s' := (qI[9]!)) (by decide +kernel)
+    _ = ((qI[9]!).acc, (qI[9]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign15075 : certSignChange coeffs22 2 15075 22 25 26 = true := by
-  unfold certSignChange
+private lemma sign15075 : qb             qU       2 15075 22 25 26 = true := by
+  unfold qb
   rw [show (15075 - 1 : ℕ) = 15074 from rfl, enclosure15074, enclosure15075] <;> decide +kernel
 
-private def integralStates16128 : Array IntegralState := #[
+private def qH : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-50320900634833089186085031157408, -50320900634833089161328825732900⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨-53279100467510334557974248197023, -53279100467510334512665953855333⟩⟩,
@@ -4056,41 +4056,41 @@ private def integralStates16128 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure16128 : certV coeffs22 2 16128 22 26 28 =
-    finishCert coeffs22 22 ((integralStates16128[9]!).acc, (integralStates16128[9]!).qk) := by
-  refine (certV_split coeffs22 16128 22 26 28).trans (congrArg (finishCert coeffs22 22) ?_)
-  change endpointLoop coeffs22 16128 28 26 0 (integralStates16128[0]!).qk (integralStates16128[0]!).qmag (integralStates16128[0]!).acc = _
+private def enclosure16128 : certV qU 2 16128 22 26 28 =
+    qZ         qU       22 ((qH[9]!).acc, (qH[9]!).qk) := by
+  refine (qd qU 16128 22 26 28).trans (congrArg (qZ qU 22) ?_)
+  change qB qU 16128 28 26 0 (qH[0]!).qk (qH[0]!).qmag (qH[0]!).acc = _
   calc
-    _ = endpointLoop coeffs22 16128 28 23 3 (integralStates16128[1]!).qk (integralStates16128[1]!).qmag (integralStates16128[1]!).acc :=
-      endpointLoop_step coeffs22 16128 28 23 3 0
-        (s := (integralStates16128[0]!)) (s' := (integralStates16128[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 20 6 (integralStates16128[2]!).qk (integralStates16128[2]!).qmag (integralStates16128[2]!).acc :=
-      endpointLoop_step coeffs22 16128 28 20 3 3
-        (s := (integralStates16128[1]!)) (s' := (integralStates16128[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 17 9 (integralStates16128[3]!).qk (integralStates16128[3]!).qmag (integralStates16128[3]!).acc :=
-      endpointLoop_step coeffs22 16128 28 17 3 6
-        (s := (integralStates16128[2]!)) (s' := (integralStates16128[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 14 12 (integralStates16128[4]!).qk (integralStates16128[4]!).qmag (integralStates16128[4]!).acc :=
-      endpointLoop_step coeffs22 16128 28 14 3 9
-        (s := (integralStates16128[3]!)) (s' := (integralStates16128[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 11 15 (integralStates16128[5]!).qk (integralStates16128[5]!).qmag (integralStates16128[5]!).acc :=
-      endpointLoop_step coeffs22 16128 28 11 3 12
-        (s := (integralStates16128[4]!)) (s' := (integralStates16128[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 8 18 (integralStates16128[6]!).qk (integralStates16128[6]!).qmag (integralStates16128[6]!).acc :=
-      endpointLoop_step coeffs22 16128 28 8 3 15
-        (s := (integralStates16128[5]!)) (s' := (integralStates16128[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 5 21 (integralStates16128[7]!).qk (integralStates16128[7]!).qmag (integralStates16128[7]!).acc :=
-      endpointLoop_step coeffs22 16128 28 5 3 18
-        (s := (integralStates16128[6]!)) (s' := (integralStates16128[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 2 24 (integralStates16128[8]!).qk (integralStates16128[8]!).qmag (integralStates16128[8]!).acc :=
-      endpointLoop_step coeffs22 16128 28 2 3 21
-        (s := (integralStates16128[7]!)) (s' := (integralStates16128[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16128 28 0 26 (integralStates16128[9]!).qk (integralStates16128[9]!).qmag (integralStates16128[9]!).acc :=
-      endpointLoop_step coeffs22 16128 28 0 2 24
-        (s := (integralStates16128[8]!)) (s' := (integralStates16128[9]!)) (by decide +kernel)
-    _ = ((integralStates16128[9]!).acc, (integralStates16128[9]!).qk) := rfl
+    _ = qB qU 16128 28 23 3 (qH[1]!).qk (qH[1]!).qmag (qH[1]!).acc :=
+      qA qU 16128 28 23 3 0
+        (s := (qH[0]!)) (s' := (qH[1]!)) (by decide +kernel)
+    _ = qB qU 16128 28 20 6 (qH[2]!).qk (qH[2]!).qmag (qH[2]!).acc :=
+      qA qU 16128 28 20 3 3
+        (s := (qH[1]!)) (s' := (qH[2]!)) (by decide +kernel)
+    _ = qB qU 16128 28 17 9 (qH[3]!).qk (qH[3]!).qmag (qH[3]!).acc :=
+      qA qU 16128 28 17 3 6
+        (s := (qH[2]!)) (s' := (qH[3]!)) (by decide +kernel)
+    _ = qB qU 16128 28 14 12 (qH[4]!).qk (qH[4]!).qmag (qH[4]!).acc :=
+      qA qU 16128 28 14 3 9
+        (s := (qH[3]!)) (s' := (qH[4]!)) (by decide +kernel)
+    _ = qB qU 16128 28 11 15 (qH[5]!).qk (qH[5]!).qmag (qH[5]!).acc :=
+      qA qU 16128 28 11 3 12
+        (s := (qH[4]!)) (s' := (qH[5]!)) (by decide +kernel)
+    _ = qB qU 16128 28 8 18 (qH[6]!).qk (qH[6]!).qmag (qH[6]!).acc :=
+      qA qU 16128 28 8 3 15
+        (s := (qH[5]!)) (s' := (qH[6]!)) (by decide +kernel)
+    _ = qB qU 16128 28 5 21 (qH[7]!).qk (qH[7]!).qmag (qH[7]!).acc :=
+      qA qU 16128 28 5 3 18
+        (s := (qH[6]!)) (s' := (qH[7]!)) (by decide +kernel)
+    _ = qB qU 16128 28 2 24 (qH[8]!).qk (qH[8]!).qmag (qH[8]!).acc :=
+      qA qU 16128 28 2 3 21
+        (s := (qH[7]!)) (s' := (qH[8]!)) (by decide +kernel)
+    _ = qB qU 16128 28 0 26 (qH[9]!).qk (qH[9]!).qmag (qH[9]!).acc :=
+      qA qU 16128 28 0 2 24
+        (s := (qH[8]!)) (s' := (qH[9]!)) (by decide +kernel)
+    _ = ((qH[9]!).acc, (qH[9]!).qk) := rfl
 
-private def integralStates16129 : Array IntegralState := #[
+private def qG : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨-50292912702027977112607364956748, -50292912702027977087816723480548⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨-53265006912185651417848411054165, -53265006912185651372477604198331⟩⟩,
@@ -4104,47 +4104,47 @@ private def integralStates16129 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure16129 : certV coeffs22 2 16129 22 26 28 =
-    finishCert coeffs22 22 ((integralStates16129[9]!).acc, (integralStates16129[9]!).qk) := by
-  refine (certV_split coeffs22 16129 22 26 28).trans (congrArg (finishCert coeffs22 22) ?_)
-  change endpointLoop coeffs22 16129 28 26 0 (integralStates16129[0]!).qk (integralStates16129[0]!).qmag (integralStates16129[0]!).acc = _
+private def enclosure16129 : certV qU 2 16129 22 26 28 =
+    qZ         qU       22 ((qG[9]!).acc, (qG[9]!).qk) := by
+  refine (qd qU 16129 22 26 28).trans (congrArg (qZ qU 22) ?_)
+  change qB qU 16129 28 26 0 (qG[0]!).qk (qG[0]!).qmag (qG[0]!).acc = _
   calc
-    _ = endpointLoop coeffs22 16129 28 23 3 (integralStates16129[1]!).qk (integralStates16129[1]!).qmag (integralStates16129[1]!).acc :=
-      endpointLoop_step coeffs22 16129 28 23 3 0
-        (s := (integralStates16129[0]!)) (s' := (integralStates16129[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 20 6 (integralStates16129[2]!).qk (integralStates16129[2]!).qmag (integralStates16129[2]!).acc :=
-      endpointLoop_step coeffs22 16129 28 20 3 3
-        (s := (integralStates16129[1]!)) (s' := (integralStates16129[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 17 9 (integralStates16129[3]!).qk (integralStates16129[3]!).qmag (integralStates16129[3]!).acc :=
-      endpointLoop_step coeffs22 16129 28 17 3 6
-        (s := (integralStates16129[2]!)) (s' := (integralStates16129[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 14 12 (integralStates16129[4]!).qk (integralStates16129[4]!).qmag (integralStates16129[4]!).acc :=
-      endpointLoop_step coeffs22 16129 28 14 3 9
-        (s := (integralStates16129[3]!)) (s' := (integralStates16129[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 11 15 (integralStates16129[5]!).qk (integralStates16129[5]!).qmag (integralStates16129[5]!).acc :=
-      endpointLoop_step coeffs22 16129 28 11 3 12
-        (s := (integralStates16129[4]!)) (s' := (integralStates16129[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 8 18 (integralStates16129[6]!).qk (integralStates16129[6]!).qmag (integralStates16129[6]!).acc :=
-      endpointLoop_step coeffs22 16129 28 8 3 15
-        (s := (integralStates16129[5]!)) (s' := (integralStates16129[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 5 21 (integralStates16129[7]!).qk (integralStates16129[7]!).qmag (integralStates16129[7]!).acc :=
-      endpointLoop_step coeffs22 16129 28 5 3 18
-        (s := (integralStates16129[6]!)) (s' := (integralStates16129[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 2 24 (integralStates16129[8]!).qk (integralStates16129[8]!).qmag (integralStates16129[8]!).acc :=
-      endpointLoop_step coeffs22 16129 28 2 3 21
-        (s := (integralStates16129[7]!)) (s' := (integralStates16129[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs22 16129 28 0 26 (integralStates16129[9]!).qk (integralStates16129[9]!).qmag (integralStates16129[9]!).acc :=
-      endpointLoop_step coeffs22 16129 28 0 2 24
-        (s := (integralStates16129[8]!)) (s' := (integralStates16129[9]!)) (by decide +kernel)
-    _ = ((integralStates16129[9]!).acc, (integralStates16129[9]!).qk) := rfl
+    _ = qB qU 16129 28 23 3 (qG[1]!).qk (qG[1]!).qmag (qG[1]!).acc :=
+      qA qU 16129 28 23 3 0
+        (s := (qG[0]!)) (s' := (qG[1]!)) (by decide +kernel)
+    _ = qB qU 16129 28 20 6 (qG[2]!).qk (qG[2]!).qmag (qG[2]!).acc :=
+      qA qU 16129 28 20 3 3
+        (s := (qG[1]!)) (s' := (qG[2]!)) (by decide +kernel)
+    _ = qB qU 16129 28 17 9 (qG[3]!).qk (qG[3]!).qmag (qG[3]!).acc :=
+      qA qU 16129 28 17 3 6
+        (s := (qG[2]!)) (s' := (qG[3]!)) (by decide +kernel)
+    _ = qB qU 16129 28 14 12 (qG[4]!).qk (qG[4]!).qmag (qG[4]!).acc :=
+      qA qU 16129 28 14 3 9
+        (s := (qG[3]!)) (s' := (qG[4]!)) (by decide +kernel)
+    _ = qB qU 16129 28 11 15 (qG[5]!).qk (qG[5]!).qmag (qG[5]!).acc :=
+      qA qU 16129 28 11 3 12
+        (s := (qG[4]!)) (s' := (qG[5]!)) (by decide +kernel)
+    _ = qB qU 16129 28 8 18 (qG[6]!).qk (qG[6]!).qmag (qG[6]!).acc :=
+      qA qU 16129 28 8 3 15
+        (s := (qG[5]!)) (s' := (qG[6]!)) (by decide +kernel)
+    _ = qB qU 16129 28 5 21 (qG[7]!).qk (qG[7]!).qmag (qG[7]!).acc :=
+      qA qU 16129 28 5 3 18
+        (s := (qG[6]!)) (s' := (qG[7]!)) (by decide +kernel)
+    _ = qB qU 16129 28 2 24 (qG[8]!).qk (qG[8]!).qmag (qG[8]!).acc :=
+      qA qU 16129 28 2 3 21
+        (s := (qG[7]!)) (s' := (qG[8]!)) (by decide +kernel)
+    _ = qB qU 16129 28 0 26 (qG[9]!).qk (qG[9]!).qmag (qG[9]!).acc :=
+      qA qU 16129 28 0 2 24
+        (s := (qG[8]!)) (s' := (qG[9]!)) (by decide +kernel)
+    _ = ((qG[9]!).acc, (qG[9]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign16129 : certSignChange coeffs22 2 16129 22 26 28 = true := by
-  unfold certSignChange
+private lemma sign16129 : qb             qU       2 16129 22 26 28 = true := by
+  unfold qb
   rw [show (16129 - 1 : ℕ) = 16128 from rfl, enclosure16128, enclosure16129] <;> decide +kernel
 
-private def integralStates19091 : Array IntegralState := #[
+private def qF : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨30086753997971685629867434132446, 30086753997971685640655807711082⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨33927643994655121320839893960293, 33927643994655121341205302224047⟩⟩,
@@ -4158,41 +4158,41 @@ private def integralStates19091 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure19091 : certV coeffs25 2 19091 25 26 30 =
-    finishCert coeffs25 25 ((integralStates19091[9]!).acc, (integralStates19091[9]!).qk) := by
-  refine (certV_split coeffs25 19091 25 26 30).trans (congrArg (finishCert coeffs25 25) ?_)
-  change endpointLoop coeffs25 19091 30 26 0 (integralStates19091[0]!).qk (integralStates19091[0]!).qmag (integralStates19091[0]!).acc = _
+private def enclosure19091 : certV qT 2 19091 25 26 30 =
+    qZ         qT       25 ((qF[9]!).acc, (qF[9]!).qk) := by
+  refine (qd qT 19091 25 26 30).trans (congrArg (qZ qT 25) ?_)
+  change qB qT 19091 30 26 0 (qF[0]!).qk (qF[0]!).qmag (qF[0]!).acc = _
   calc
-    _ = endpointLoop coeffs25 19091 30 23 3 (integralStates19091[1]!).qk (integralStates19091[1]!).qmag (integralStates19091[1]!).acc :=
-      endpointLoop_step coeffs25 19091 30 23 3 0
-        (s := (integralStates19091[0]!)) (s' := (integralStates19091[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 20 6 (integralStates19091[2]!).qk (integralStates19091[2]!).qmag (integralStates19091[2]!).acc :=
-      endpointLoop_step coeffs25 19091 30 20 3 3
-        (s := (integralStates19091[1]!)) (s' := (integralStates19091[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 17 9 (integralStates19091[3]!).qk (integralStates19091[3]!).qmag (integralStates19091[3]!).acc :=
-      endpointLoop_step coeffs25 19091 30 17 3 6
-        (s := (integralStates19091[2]!)) (s' := (integralStates19091[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 14 12 (integralStates19091[4]!).qk (integralStates19091[4]!).qmag (integralStates19091[4]!).acc :=
-      endpointLoop_step coeffs25 19091 30 14 3 9
-        (s := (integralStates19091[3]!)) (s' := (integralStates19091[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 11 15 (integralStates19091[5]!).qk (integralStates19091[5]!).qmag (integralStates19091[5]!).acc :=
-      endpointLoop_step coeffs25 19091 30 11 3 12
-        (s := (integralStates19091[4]!)) (s' := (integralStates19091[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 8 18 (integralStates19091[6]!).qk (integralStates19091[6]!).qmag (integralStates19091[6]!).acc :=
-      endpointLoop_step coeffs25 19091 30 8 3 15
-        (s := (integralStates19091[5]!)) (s' := (integralStates19091[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 5 21 (integralStates19091[7]!).qk (integralStates19091[7]!).qmag (integralStates19091[7]!).acc :=
-      endpointLoop_step coeffs25 19091 30 5 3 18
-        (s := (integralStates19091[6]!)) (s' := (integralStates19091[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 2 24 (integralStates19091[8]!).qk (integralStates19091[8]!).qmag (integralStates19091[8]!).acc :=
-      endpointLoop_step coeffs25 19091 30 2 3 21
-        (s := (integralStates19091[7]!)) (s' := (integralStates19091[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19091 30 0 26 (integralStates19091[9]!).qk (integralStates19091[9]!).qmag (integralStates19091[9]!).acc :=
-      endpointLoop_step coeffs25 19091 30 0 2 24
-        (s := (integralStates19091[8]!)) (s' := (integralStates19091[9]!)) (by decide +kernel)
-    _ = ((integralStates19091[9]!).acc, (integralStates19091[9]!).qk) := rfl
+    _ = qB qT 19091 30 23 3 (qF[1]!).qk (qF[1]!).qmag (qF[1]!).acc :=
+      qA qT 19091 30 23 3 0
+        (s := (qF[0]!)) (s' := (qF[1]!)) (by decide +kernel)
+    _ = qB qT 19091 30 20 6 (qF[2]!).qk (qF[2]!).qmag (qF[2]!).acc :=
+      qA qT 19091 30 20 3 3
+        (s := (qF[1]!)) (s' := (qF[2]!)) (by decide +kernel)
+    _ = qB qT 19091 30 17 9 (qF[3]!).qk (qF[3]!).qmag (qF[3]!).acc :=
+      qA qT 19091 30 17 3 6
+        (s := (qF[2]!)) (s' := (qF[3]!)) (by decide +kernel)
+    _ = qB qT 19091 30 14 12 (qF[4]!).qk (qF[4]!).qmag (qF[4]!).acc :=
+      qA qT 19091 30 14 3 9
+        (s := (qF[3]!)) (s' := (qF[4]!)) (by decide +kernel)
+    _ = qB qT 19091 30 11 15 (qF[5]!).qk (qF[5]!).qmag (qF[5]!).acc :=
+      qA qT 19091 30 11 3 12
+        (s := (qF[4]!)) (s' := (qF[5]!)) (by decide +kernel)
+    _ = qB qT 19091 30 8 18 (qF[6]!).qk (qF[6]!).qmag (qF[6]!).acc :=
+      qA qT 19091 30 8 3 15
+        (s := (qF[5]!)) (s' := (qF[6]!)) (by decide +kernel)
+    _ = qB qT 19091 30 5 21 (qF[7]!).qk (qF[7]!).qmag (qF[7]!).acc :=
+      qA qT 19091 30 5 3 18
+        (s := (qF[6]!)) (s' := (qF[7]!)) (by decide +kernel)
+    _ = qB qT 19091 30 2 24 (qF[8]!).qk (qF[8]!).qmag (qF[8]!).acc :=
+      qA qT 19091 30 2 3 21
+        (s := (qF[7]!)) (s' := (qF[8]!)) (by decide +kernel)
+    _ = qB qT 19091 30 0 26 (qF[9]!).qk (qF[9]!).qmag (qF[9]!).acc :=
+      qA qT 19091 30 0 2 24
+        (s := (qF[8]!)) (s' := (qF[9]!)) (by decide +kernel)
+    _ = ((qF[9]!).acc, (qF[9]!).qk) := rfl
 
-private def integralStates19092 : Array IntegralState := #[
+private def qE : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨30108570096390267246789092322788, 30108570096390267257593009585368⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨33948515427718341407725462674848, 33948515427718341428121408303156⟩⟩,
@@ -4206,47 +4206,47 @@ private def integralStates19092 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure19092 : certV coeffs25 2 19092 25 26 30 =
-    finishCert coeffs25 25 ((integralStates19092[9]!).acc, (integralStates19092[9]!).qk) := by
-  refine (certV_split coeffs25 19092 25 26 30).trans (congrArg (finishCert coeffs25 25) ?_)
-  change endpointLoop coeffs25 19092 30 26 0 (integralStates19092[0]!).qk (integralStates19092[0]!).qmag (integralStates19092[0]!).acc = _
+private def enclosure19092 : certV qT 2 19092 25 26 30 =
+    qZ         qT       25 ((qE[9]!).acc, (qE[9]!).qk) := by
+  refine (qd qT 19092 25 26 30).trans (congrArg (qZ qT 25) ?_)
+  change qB qT 19092 30 26 0 (qE[0]!).qk (qE[0]!).qmag (qE[0]!).acc = _
   calc
-    _ = endpointLoop coeffs25 19092 30 23 3 (integralStates19092[1]!).qk (integralStates19092[1]!).qmag (integralStates19092[1]!).acc :=
-      endpointLoop_step coeffs25 19092 30 23 3 0
-        (s := (integralStates19092[0]!)) (s' := (integralStates19092[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 20 6 (integralStates19092[2]!).qk (integralStates19092[2]!).qmag (integralStates19092[2]!).acc :=
-      endpointLoop_step coeffs25 19092 30 20 3 3
-        (s := (integralStates19092[1]!)) (s' := (integralStates19092[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 17 9 (integralStates19092[3]!).qk (integralStates19092[3]!).qmag (integralStates19092[3]!).acc :=
-      endpointLoop_step coeffs25 19092 30 17 3 6
-        (s := (integralStates19092[2]!)) (s' := (integralStates19092[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 14 12 (integralStates19092[4]!).qk (integralStates19092[4]!).qmag (integralStates19092[4]!).acc :=
-      endpointLoop_step coeffs25 19092 30 14 3 9
-        (s := (integralStates19092[3]!)) (s' := (integralStates19092[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 11 15 (integralStates19092[5]!).qk (integralStates19092[5]!).qmag (integralStates19092[5]!).acc :=
-      endpointLoop_step coeffs25 19092 30 11 3 12
-        (s := (integralStates19092[4]!)) (s' := (integralStates19092[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 8 18 (integralStates19092[6]!).qk (integralStates19092[6]!).qmag (integralStates19092[6]!).acc :=
-      endpointLoop_step coeffs25 19092 30 8 3 15
-        (s := (integralStates19092[5]!)) (s' := (integralStates19092[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 5 21 (integralStates19092[7]!).qk (integralStates19092[7]!).qmag (integralStates19092[7]!).acc :=
-      endpointLoop_step coeffs25 19092 30 5 3 18
-        (s := (integralStates19092[6]!)) (s' := (integralStates19092[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 2 24 (integralStates19092[8]!).qk (integralStates19092[8]!).qmag (integralStates19092[8]!).acc :=
-      endpointLoop_step coeffs25 19092 30 2 3 21
-        (s := (integralStates19092[7]!)) (s' := (integralStates19092[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 19092 30 0 26 (integralStates19092[9]!).qk (integralStates19092[9]!).qmag (integralStates19092[9]!).acc :=
-      endpointLoop_step coeffs25 19092 30 0 2 24
-        (s := (integralStates19092[8]!)) (s' := (integralStates19092[9]!)) (by decide +kernel)
-    _ = ((integralStates19092[9]!).acc, (integralStates19092[9]!).qk) := rfl
+    _ = qB qT 19092 30 23 3 (qE[1]!).qk (qE[1]!).qmag (qE[1]!).acc :=
+      qA qT 19092 30 23 3 0
+        (s := (qE[0]!)) (s' := (qE[1]!)) (by decide +kernel)
+    _ = qB qT 19092 30 20 6 (qE[2]!).qk (qE[2]!).qmag (qE[2]!).acc :=
+      qA qT 19092 30 20 3 3
+        (s := (qE[1]!)) (s' := (qE[2]!)) (by decide +kernel)
+    _ = qB qT 19092 30 17 9 (qE[3]!).qk (qE[3]!).qmag (qE[3]!).acc :=
+      qA qT 19092 30 17 3 6
+        (s := (qE[2]!)) (s' := (qE[3]!)) (by decide +kernel)
+    _ = qB qT 19092 30 14 12 (qE[4]!).qk (qE[4]!).qmag (qE[4]!).acc :=
+      qA qT 19092 30 14 3 9
+        (s := (qE[3]!)) (s' := (qE[4]!)) (by decide +kernel)
+    _ = qB qT 19092 30 11 15 (qE[5]!).qk (qE[5]!).qmag (qE[5]!).acc :=
+      qA qT 19092 30 11 3 12
+        (s := (qE[4]!)) (s' := (qE[5]!)) (by decide +kernel)
+    _ = qB qT 19092 30 8 18 (qE[6]!).qk (qE[6]!).qmag (qE[6]!).acc :=
+      qA qT 19092 30 8 3 15
+        (s := (qE[5]!)) (s' := (qE[6]!)) (by decide +kernel)
+    _ = qB qT 19092 30 5 21 (qE[7]!).qk (qE[7]!).qmag (qE[7]!).acc :=
+      qA qT 19092 30 5 3 18
+        (s := (qE[6]!)) (s' := (qE[7]!)) (by decide +kernel)
+    _ = qB qT 19092 30 2 24 (qE[8]!).qk (qE[8]!).qmag (qE[8]!).acc :=
+      qA qT 19092 30 2 3 21
+        (s := (qE[7]!)) (s' := (qE[8]!)) (by decide +kernel)
+    _ = qB qT 19092 30 0 26 (qE[9]!).qk (qE[9]!).qmag (qE[9]!).acc :=
+      qA qT 19092 30 0 2 24
+        (s := (qE[8]!)) (s' := (qE[9]!)) (by decide +kernel)
+    _ = ((qE[9]!).acc, (qE[9]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign19092 : certSignChange coeffs25 2 19092 25 26 30 = true := by
-  unfold certSignChange
+private lemma sign19092 : qb             qT       2 19092 25 26 30 = true := by
+  unfold qb
   rw [show (19092 - 1 : ℕ) = 19091 from rfl, enclosure19091, enclosure19092] <;> decide +kernel
 
-private def integralStates20438 : Array IntegralState := #[
+private def qD : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨53251468588063835067027699526437, 53251468588063835067988411303295⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨42499170603238642326387505958986, 42499170603238642328233622602766⟩⟩,
@@ -4260,41 +4260,41 @@ private def integralStates20438 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure20438 : certV coeffs25 2 20438 25 26 32 =
-    finishCert coeffs25 25 ((integralStates20438[9]!).acc, (integralStates20438[9]!).qk) := by
-  refine (certV_split coeffs25 20438 25 26 32).trans (congrArg (finishCert coeffs25 25) ?_)
-  change endpointLoop coeffs25 20438 32 26 0 (integralStates20438[0]!).qk (integralStates20438[0]!).qmag (integralStates20438[0]!).acc = _
+private def enclosure20438 : certV qT 2 20438 25 26 32 =
+    qZ         qT       25 ((qD[9]!).acc, (qD[9]!).qk) := by
+  refine (qd qT 20438 25 26 32).trans (congrArg (qZ qT 25) ?_)
+  change qB qT 20438 32 26 0 (qD[0]!).qk (qD[0]!).qmag (qD[0]!).acc = _
   calc
-    _ = endpointLoop coeffs25 20438 32 23 3 (integralStates20438[1]!).qk (integralStates20438[1]!).qmag (integralStates20438[1]!).acc :=
-      endpointLoop_step coeffs25 20438 32 23 3 0
-        (s := (integralStates20438[0]!)) (s' := (integralStates20438[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 20 6 (integralStates20438[2]!).qk (integralStates20438[2]!).qmag (integralStates20438[2]!).acc :=
-      endpointLoop_step coeffs25 20438 32 20 3 3
-        (s := (integralStates20438[1]!)) (s' := (integralStates20438[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 17 9 (integralStates20438[3]!).qk (integralStates20438[3]!).qmag (integralStates20438[3]!).acc :=
-      endpointLoop_step coeffs25 20438 32 17 3 6
-        (s := (integralStates20438[2]!)) (s' := (integralStates20438[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 14 12 (integralStates20438[4]!).qk (integralStates20438[4]!).qmag (integralStates20438[4]!).acc :=
-      endpointLoop_step coeffs25 20438 32 14 3 9
-        (s := (integralStates20438[3]!)) (s' := (integralStates20438[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 11 15 (integralStates20438[5]!).qk (integralStates20438[5]!).qmag (integralStates20438[5]!).acc :=
-      endpointLoop_step coeffs25 20438 32 11 3 12
-        (s := (integralStates20438[4]!)) (s' := (integralStates20438[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 8 18 (integralStates20438[6]!).qk (integralStates20438[6]!).qmag (integralStates20438[6]!).acc :=
-      endpointLoop_step coeffs25 20438 32 8 3 15
-        (s := (integralStates20438[5]!)) (s' := (integralStates20438[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 5 21 (integralStates20438[7]!).qk (integralStates20438[7]!).qmag (integralStates20438[7]!).acc :=
-      endpointLoop_step coeffs25 20438 32 5 3 18
-        (s := (integralStates20438[6]!)) (s' := (integralStates20438[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 2 24 (integralStates20438[8]!).qk (integralStates20438[8]!).qmag (integralStates20438[8]!).acc :=
-      endpointLoop_step coeffs25 20438 32 2 3 21
-        (s := (integralStates20438[7]!)) (s' := (integralStates20438[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20438 32 0 26 (integralStates20438[9]!).qk (integralStates20438[9]!).qmag (integralStates20438[9]!).acc :=
-      endpointLoop_step coeffs25 20438 32 0 2 24
-        (s := (integralStates20438[8]!)) (s' := (integralStates20438[9]!)) (by decide +kernel)
-    _ = ((integralStates20438[9]!).acc, (integralStates20438[9]!).qk) := rfl
+    _ = qB qT 20438 32 23 3 (qD[1]!).qk (qD[1]!).qmag (qD[1]!).acc :=
+      qA qT 20438 32 23 3 0
+        (s := (qD[0]!)) (s' := (qD[1]!)) (by decide +kernel)
+    _ = qB qT 20438 32 20 6 (qD[2]!).qk (qD[2]!).qmag (qD[2]!).acc :=
+      qA qT 20438 32 20 3 3
+        (s := (qD[1]!)) (s' := (qD[2]!)) (by decide +kernel)
+    _ = qB qT 20438 32 17 9 (qD[3]!).qk (qD[3]!).qmag (qD[3]!).acc :=
+      qA qT 20438 32 17 3 6
+        (s := (qD[2]!)) (s' := (qD[3]!)) (by decide +kernel)
+    _ = qB qT 20438 32 14 12 (qD[4]!).qk (qD[4]!).qmag (qD[4]!).acc :=
+      qA qT 20438 32 14 3 9
+        (s := (qD[3]!)) (s' := (qD[4]!)) (by decide +kernel)
+    _ = qB qT 20438 32 11 15 (qD[5]!).qk (qD[5]!).qmag (qD[5]!).acc :=
+      qA qT 20438 32 11 3 12
+        (s := (qD[4]!)) (s' := (qD[5]!)) (by decide +kernel)
+    _ = qB qT 20438 32 8 18 (qD[6]!).qk (qD[6]!).qmag (qD[6]!).acc :=
+      qA qT 20438 32 8 3 15
+        (s := (qD[5]!)) (s' := (qD[6]!)) (by decide +kernel)
+    _ = qB qT 20438 32 5 21 (qD[7]!).qk (qD[7]!).qmag (qD[7]!).acc :=
+      qA qT 20438 32 5 3 18
+        (s := (qD[6]!)) (s' := (qD[7]!)) (by decide +kernel)
+    _ = qB qT 20438 32 2 24 (qD[8]!).qk (qD[8]!).qmag (qD[8]!).acc :=
+      qA qT 20438 32 2 3 21
+        (s := (qD[7]!)) (s' := (qD[8]!)) (by decide +kernel)
+    _ = qB qT 20438 32 0 26 (qD[9]!).qk (qD[9]!).qmag (qD[9]!).acc :=
+      qA qT 20438 32 0 2 24
+        (s := (qD[8]!)) (s' := (qD[9]!)) (by decide +kernel)
+    _ = ((qD[9]!).acc, (qD[9]!).qk) := rfl
 
-private def integralStates20439 : Array IntegralState := #[
+private def qC : Array IntegralState := #[
   ⟨⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨5192296858534827628530496329220096, 5192296858534827628530496329220096⟩, ⟨0, 0⟩⟩,
   ⟨⟨7392938300531033869528773093752832, 7392938300531033869528773093752832⟩, ⟨25463527527292483505872973961683094, 25463527527292483505872973961683815⟩, ⟨53263636052612557136762917699654, 53263636052612557137724879674058⟩⟩,
   ⟨⟨10526273478685788458762647627628544, 10526273478685788458762647627628544⟩, ⟨124875609349529054474056830667454246, 124875609349529054474056830667461312⟩, ⟨42490741688482393699477602770394, 42490741688482393701326094807038⟩⟩,
@@ -4308,56 +4308,56 @@ private def integralStates20439 : Array IntegralState := #[
 
 set_option maxHeartbeats 32000000 in
 set_option maxRecDepth 100000 in
-private def enclosure20439 : certV coeffs25 2 20439 25 26 32 =
-    finishCert coeffs25 25 ((integralStates20439[9]!).acc, (integralStates20439[9]!).qk) := by
-  refine (certV_split coeffs25 20439 25 26 32).trans (congrArg (finishCert coeffs25 25) ?_)
-  change endpointLoop coeffs25 20439 32 26 0 (integralStates20439[0]!).qk (integralStates20439[0]!).qmag (integralStates20439[0]!).acc = _
+private def enclosure20439 : certV qT 2 20439 25 26 32 =
+    qZ         qT       25 ((qC[9]!).acc, (qC[9]!).qk) := by
+  refine (qd qT 20439 25 26 32).trans (congrArg (qZ qT 25) ?_)
+  change qB qT 20439 32 26 0 (qC[0]!).qk (qC[0]!).qmag (qC[0]!).acc = _
   calc
-    _ = endpointLoop coeffs25 20439 32 23 3 (integralStates20439[1]!).qk (integralStates20439[1]!).qmag (integralStates20439[1]!).acc :=
-      endpointLoop_step coeffs25 20439 32 23 3 0
-        (s := (integralStates20439[0]!)) (s' := (integralStates20439[1]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 20 6 (integralStates20439[2]!).qk (integralStates20439[2]!).qmag (integralStates20439[2]!).acc :=
-      endpointLoop_step coeffs25 20439 32 20 3 3
-        (s := (integralStates20439[1]!)) (s' := (integralStates20439[2]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 17 9 (integralStates20439[3]!).qk (integralStates20439[3]!).qmag (integralStates20439[3]!).acc :=
-      endpointLoop_step coeffs25 20439 32 17 3 6
-        (s := (integralStates20439[2]!)) (s' := (integralStates20439[3]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 14 12 (integralStates20439[4]!).qk (integralStates20439[4]!).qmag (integralStates20439[4]!).acc :=
-      endpointLoop_step coeffs25 20439 32 14 3 9
-        (s := (integralStates20439[3]!)) (s' := (integralStates20439[4]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 11 15 (integralStates20439[5]!).qk (integralStates20439[5]!).qmag (integralStates20439[5]!).acc :=
-      endpointLoop_step coeffs25 20439 32 11 3 12
-        (s := (integralStates20439[4]!)) (s' := (integralStates20439[5]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 8 18 (integralStates20439[6]!).qk (integralStates20439[6]!).qmag (integralStates20439[6]!).acc :=
-      endpointLoop_step coeffs25 20439 32 8 3 15
-        (s := (integralStates20439[5]!)) (s' := (integralStates20439[6]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 5 21 (integralStates20439[7]!).qk (integralStates20439[7]!).qmag (integralStates20439[7]!).acc :=
-      endpointLoop_step coeffs25 20439 32 5 3 18
-        (s := (integralStates20439[6]!)) (s' := (integralStates20439[7]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 2 24 (integralStates20439[8]!).qk (integralStates20439[8]!).qmag (integralStates20439[8]!).acc :=
-      endpointLoop_step coeffs25 20439 32 2 3 21
-        (s := (integralStates20439[7]!)) (s' := (integralStates20439[8]!)) (by decide +kernel)
-    _ = endpointLoop coeffs25 20439 32 0 26 (integralStates20439[9]!).qk (integralStates20439[9]!).qmag (integralStates20439[9]!).acc :=
-      endpointLoop_step coeffs25 20439 32 0 2 24
-        (s := (integralStates20439[8]!)) (s' := (integralStates20439[9]!)) (by decide +kernel)
-    _ = ((integralStates20439[9]!).acc, (integralStates20439[9]!).qk) := rfl
+    _ = qB qT 20439 32 23 3 (qC[1]!).qk (qC[1]!).qmag (qC[1]!).acc :=
+      qA qT 20439 32 23 3 0
+        (s := (qC[0]!)) (s' := (qC[1]!)) (by decide +kernel)
+    _ = qB qT 20439 32 20 6 (qC[2]!).qk (qC[2]!).qmag (qC[2]!).acc :=
+      qA qT 20439 32 20 3 3
+        (s := (qC[1]!)) (s' := (qC[2]!)) (by decide +kernel)
+    _ = qB qT 20439 32 17 9 (qC[3]!).qk (qC[3]!).qmag (qC[3]!).acc :=
+      qA qT 20439 32 17 3 6
+        (s := (qC[2]!)) (s' := (qC[3]!)) (by decide +kernel)
+    _ = qB qT 20439 32 14 12 (qC[4]!).qk (qC[4]!).qmag (qC[4]!).acc :=
+      qA qT 20439 32 14 3 9
+        (s := (qC[3]!)) (s' := (qC[4]!)) (by decide +kernel)
+    _ = qB qT 20439 32 11 15 (qC[5]!).qk (qC[5]!).qmag (qC[5]!).acc :=
+      qA qT 20439 32 11 3 12
+        (s := (qC[4]!)) (s' := (qC[5]!)) (by decide +kernel)
+    _ = qB qT 20439 32 8 18 (qC[6]!).qk (qC[6]!).qmag (qC[6]!).acc :=
+      qA qT 20439 32 8 3 15
+        (s := (qC[5]!)) (s' := (qC[6]!)) (by decide +kernel)
+    _ = qB qT 20439 32 5 21 (qC[7]!).qk (qC[7]!).qmag (qC[7]!).acc :=
+      qA qT 20439 32 5 3 18
+        (s := (qC[6]!)) (s' := (qC[7]!)) (by decide +kernel)
+    _ = qB qT 20439 32 2 24 (qC[8]!).qk (qC[8]!).qmag (qC[8]!).acc :=
+      qA qT 20439 32 2 3 21
+        (s := (qC[7]!)) (s' := (qC[8]!)) (by decide +kernel)
+    _ = qB qT 20439 32 0 26 (qC[9]!).qk (qC[9]!).qmag (qC[9]!).acc :=
+      qA qT 20439 32 0 2 24
+        (s := (qC[8]!)) (s' := (qC[9]!)) (by decide +kernel)
+    _ = ((qC[9]!).acc, (qC[9]!).qk) := rfl
 
 set_option maxHeartbeats 8000000 in
 set_option maxRecDepth 100000 in
-private lemma sign20439 : certSignChange coeffs25 2 20439 25 26 32 = true := by
-  unfold certSignChange
+private lemma sign20439 : qb             qT       2 20439 25 26 32 = true := by
+  unfold qb
   rw [show (20439 - 1 : ℕ) = 20438 from rfl, enclosure20438, enclosure20439] <;> decide +kernel
 
 theorem OMA.solution : OMA.R_oeis_a263979_R1_H2_R1_H3_R1_H2_R1_H1_R1.H2 := by
   intro i hi
   fin_cases i
-  · exact cert_sign_change coeffs18 2 4118 18 21 15 coeffs18_eq sign4118
-  · exact cert_sign_change coeffs18 2 7400 18 22 18 coeffs18_eq sign7400
-  · exact cert_sign_change coeffs20 2 11249 20 23 22 coeffs20_eq sign11249
-  · exact cert_sign_change coeffs20 2 12785 20 24 24 coeffs20_eq sign12785
-  · exact cert_sign_change coeffs22 2 15075 22 25 26 coeffs22_eq sign15075
-  · exact cert_sign_change coeffs22 2 16129 22 26 28 coeffs22_eq sign16129
-  · exact cert_sign_change coeffs25 2 19092 25 26 30 coeffs25_eq sign19092
-  · exact cert_sign_change coeffs25 2 20439 25 26 32 coeffs25_eq sign20439
+  · exact qg qW 2 4118 18 21 15 zk sign4118
+  · exact qg qW 2 7400 18 22 18 zk sign7400
+  · exact qg qV 2 11249 20 23 22 zj sign11249
+  · exact qg qV 2 12785 20 24 24 zj sign12785
+  · exact qg qU 2 15075 22 25 26 zi sign15075
+  · exact qg qU 2 16129 22 26 28 zi sign16129
+  · exact qg qT 2 19092 25 26 30 zh sign19092
+  · exact qg qT 2 20439 25 26 32 zh sign20439
   · simp at hi
   · simp at hi
