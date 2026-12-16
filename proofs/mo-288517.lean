@@ -205,47 +205,6 @@ private theorem algebraicHull_isPolynomialZeroLocus {n : ℕ} (G : Subgroup (Com
     obtain ⟨g, rfl⟩ := (exists_coordinates_iff z).mpr hinv
     exact ⟨⟨g, fun p hp => hz p hp⟩, rfl⟩
 
-private noncomputable def matrixFunctionalPolynomial {n : ℕ} {ι : Type*}
-    (L : Matrix (Fin n) (Fin n) ℂ →ₗ[ℂ] ℂ)
-    (p : Fin n → Fin n → MvPolynomial ι ℂ) :
-    MvPolynomial ι ℂ :=
-  ∑ i, ∑ j, C (L (Matrix.single i j 1)) * p i j
-
-private theorem eval_matrixFunctionalPolynomial {n : ℕ} {ι : Type*}
-    (L : Matrix (Fin n) (Fin n) ℂ →ₗ[ℂ] ℂ)
-    (p : Fin n → Fin n → MvPolynomial ι ℂ) (z : ι → ℂ) :
-    eval z (matrixFunctionalPolynomial L p) =
-      L (Matrix.of fun i j => eval z (p i j)) := by
-  let A : Matrix (Fin n) (Fin n) ℂ := Matrix.of fun i j => eval z (p i j)
-  have hA : (∑ i, ∑ j, A i j • Matrix.single i j 1) = A := by
-    simpa only [Matrix.smul_single, smul_eq_mul, mul_one] using (Matrix.matrix_eq_sum_single A).symm
-  change eval z (matrixFunctionalPolynomial L p) = L A
-  conv_rhs => rw [← hA]
-  simp only [matrixFunctionalPolynomial, eval_sum, map_mul, eval_C, map_sum, map_smul, smul_eq_mul]
-  simp [A, mul_comm]
-
-private theorem algebraicHull_conjugates_subspace {n : ℕ} (G : Subgroup (ComplexGL n))
-    (V : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ))
-    (hG : ∀ g : G, ∀ X ∈ V, g.val.val * X * (g.val⁻¹).val ∈ V) :
-    ∀ g : algebraicHull G, ∀ X ∈ V, g.val.val * X * (g.val⁻¹).val ∈ V := by
-  intro g A hA
-  apply (Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff V _).mp
-  intro L hL
-  let q := matrixProductPolynomial
-    (matrixProductPolynomial (fun i j => X (Sum.inl (i, j))) (fun i j => C (A i j)))
-    (fun i j => X (Sum.inr (i, j)))
-  let p := matrixFunctionalPolynomial L q
-  have hp (a : ComplexGL n) : eval (coordinates a) p = L (a.val * A * a⁻¹.val) := by
-    rw [eval_matrixFunctionalPolynomial]
-    congr 1
-    ext i j
-    simp [q, eval_matrixProductPolynomial, coordinates, Matrix.mul_apply]
-  rw [← hp]
-  apply g.property
-  intro a
-  rw [hp]
-  exact (Submodule.mem_dualAnnihilator (W := V) L).mp hL _ (hG a A hA)
-
 private noncomputable def matrixExpUnit {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) :
     ComplexGL n where
   val := NormedSpace.exp A
@@ -265,25 +224,6 @@ private theorem matrixExpUnit_conj {n : ℕ} (A : Matrix (Fin n) (Fin n) ℂ) (g
 private def expGenerated {n : ℕ} (V : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ)) :
     Subgroup (ComplexGL n) :=
   Subgroup.closure (matrixExpUnit '' (V : Set (Matrix (Fin n) (Fin n) ℂ)))
-
-private theorem algebraicHull_normalizes_expGenerated {n : ℕ}
-    (V : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ))
-    (hV : ∀ g : expGenerated V, ∀ A ∈ V, g.val.val * A * g.val⁻¹.val ∈ V) :
-    ∀ g : algebraicHull (expGenerated V), ∀ x : expGenerated V,
-      g.val * x.val * g.val⁻¹ ∈ expGenerated V := by
-  intro g x
-  have heq : ∀ a : ComplexGL n, MulAut.conj g.val a = g.val * a * g.val⁻¹ := by
-    intro a
-    rfl
-  rw [← heq]
-  have hle : expGenerated V ≤ (expGenerated V).comap (MulAut.conj g.val).toMonoidHom := by
-    apply (Subgroup.closure_le _).mpr
-    rintro _ ⟨A, hA, rfl⟩
-    change MulAut.conj g.val (matrixExpUnit A) ∈ expGenerated V
-    rw [heq, matrixExpUnit_conj]
-    apply Subgroup.subset_closure
-    exact ⟨_, algebraicHull_conjugates_subspace _ V hV g A hA, rfl⟩
-  exact hle x.property
 
 private theorem algebraicHull_commutes_of_commutes {n : ℕ}
     (G : Subgroup (ComplexGL n)) (g : ComplexGL n)
@@ -307,63 +247,6 @@ private theorem algebraicHull_commutes_of_commutes {n : ℕ}
   rw [hp, (hG a).eq, sub_self]
 
 open scoped commutatorElement
-
-private theorem algebraicHull_commutator_eq_of_perfect_split
-    {n : ℕ} (G : Subgroup (ComplexGL n)) {B : Type*} [Group B]
-    (π : algebraicHull G →* B)
-    (hπ : Function.Bijective (π.comp (Subgroup.inclusion (le_algebraicHull G))))
-    (hN : ∀ g : algebraicHull G, ∀ x : G, g.val * x.val * g.val⁻¹ ∈ G)
-    (hperf : commutator G = ⊤) :
-    ⁅algebraicHull G, algebraicHull G⁆ = G := by
-  let inclusion : G →* algebraicHull G := Subgroup.inclusion (le_algebraicHull G)
-  let N : Subgroup (algebraicHull G) := inclusion.range
-  have hNmem (x : algebraicHull G) : x ∈ N ↔ x.val ∈ G := by
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact y.property
-    · intro hx
-      exact ⟨⟨x.val, hx⟩, rfl⟩
-  letI : N.Normal := ⟨fun x hx y => (hNmem _).mpr (hN y ⟨x.val, (hNmem x).mp hx⟩)⟩
-  have hker_comm (x : algebraicHull G) (hx : x ∈ π.ker) (g : G) :
-      Commute g.val x.val := by
-    have hn : x.val * g.val * x.val⁻¹ ∈ G := hN x g
-    have he : inclusion ⟨x.val * g.val * x.val⁻¹, hn⟩ = x * inclusion g * x⁻¹ := rfl
-    have hg := hπ.1 (a₁ := ⟨_, hn⟩) (a₂ := g) (by
-      change π (inclusion ⟨_, hn⟩) = π (inclusion g)
-      rw [he]
-      simp [map_mul, show π x = 1 from hx])
-    have hc : x * inclusion g * x⁻¹ = inclusion g := by rw [← he, hg]
-    have hc' : x * inclusion g = inclusion g * x := mul_inv_eq_iff_eq_mul.mp hc
-    exact (congrArg Subtype.val hc').symm
-  have hcenter (x : algebraicHull G) (hx : x ∈ π.ker) (y : algebraicHull G) :
-      Commute y x := by
-    have h := algebraicHull_commutes_of_commutes G x.val (hker_comm x hx) y
-    exact Subtype.ext h.eq
-  have hsup : N ⊔ π.ker = ⊤ := by
-    apply top_unique
-    intro x _
-    obtain ⟨g, hg⟩ := hπ.2 (π x)
-    have hker : (inclusion g)⁻¹ * x ∈ π.ker := by
-      change π ((inclusion g)⁻¹ * x) = 1
-      change π (inclusion g) = π x at hg
-      simp [hg]
-    have hgmem : inclusion g ∈ N ⊔ π.ker :=
-      (le_sup_left : N ≤ N ⊔ π.ker) ⟨g, rfl⟩
-    have hkmem : (inclusion g)⁻¹ * x ∈ N ⊔ π.ker :=
-      (le_sup_right : π.ker ≤ N ⊔ π.ker) hker
-    simpa only [mul_inv_cancel_left] using (N ⊔ π.ker).mul_mem hgmem hkmem
-  have hc : IsMulCommutative π.ker :=
-    ⟨⟨fun x y => Subtype.ext (hcenter y.val y.property x.val).eq⟩⟩
-  have hderived : commutator (algebraicHull G) ≤ N :=
-    Subgroup.Normal.commutator_le_of_self_sup_commutative_eq_top hsup hc
-  apply le_antisymm
-  · intro x hx
-    rw [← (algebraicHull G).map_subtype_commutator] at hx
-    obtain ⟨y, hy, rfl⟩ := hx
-    exact (hNmem y).mp (hderived hy)
-  · have hG : ⁅G, G⁆ = G := by
-      rw [← G.map_subtype_commutator, hperf, ← MonoidHom.range_eq_map, G.range_subtype]
-    exact hG.ge.trans (Subgroup.commutator_mono (le_algebraicHull G) (le_algebraicHull G))
 
 private theorem eval_scaled_left_product {n : ℕ} {ι : Type*}
     (p : CoordinateIndex n → MvPolynomial ι ℂ) (z : ι → ℂ)
@@ -1331,23 +1214,6 @@ private theorem algebraic_closure_of_parametrization {n : ℕ} (Cset : Set (Comp
   exact algebraicHull_isPolynomialZeroLocus D
 
 
-private theorem algebraic_commutator_of_prime {n : ℕ} (G : Subgroup (ComplexGL n))
-    (hG : IsPolynomialZeroLocus (Set.range fun g : G => coordinates g.val))
-    (hprime : (MvPolynomial.vanishingIdeal ℂ (Set.range fun g : G => coordinates g.val)).IsPrime) :
-    IsPolynomialZeroLocus (Set.range fun g : ↥(⁅G, G⁆) => coordinates g.val) := by
-  classical
-  let D := ⁅G, G⁆
-  let Cset : Set (ComplexGL n) := Set.image2 (fun a b => ⁅a, b⁆) (G : Set (ComplexGL n)) (G : Set (ComplexGL n))
-  have hD : D = Subgroup.closure Cset := rfl
-  have hone : 1 ∈ Cset := ⟨1, G.one_mem, 1, G.one_mem, commutatorElement_self 1⟩
-  have hInv : ∀ x ∈ Cset, x⁻¹ ∈ Cset := by
-    rintro _ ⟨a, ha, b, hb, rfl⟩
-    exact ⟨b, hb, a, ha, (commutatorElement_inv a b).symm⟩
-  let A := PolynomialParametrization.of_zeroLocus (G : Set (ComplexGL n)) (by rw [coordinates_image_subgroup]; exact hG)
-    (by rw [coordinates_image_subgroup]; exact hprime)
-  exact (algebraic_closure_of_parametrization Cset A.commutators hone hInv).1
-
-
 private theorem differentiable_eval {ι : Type*} (f : ℂ → ι → ℂ)
     (hf : ∀ i, Differentiable ℂ (fun z => f z i)) (p : MvPolynomial ι ℂ) :
     Differentiable ℂ (fun z => eval (f z) p) := by
@@ -1373,122 +1239,6 @@ private theorem exp_line_coordinate_differentiable {n : ℕ}
   · exact h A a b
   · change Differentiable ℂ (fun z : ℂ => NormedSpace.exp (-(z • A)) a b)
     simpa only [smul_neg] using h (-A) a b
-
-private theorem expGenerated_has_entire_path {n : ℕ}
-    (V : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ)) (x : ComplexGL n) (hx : x ∈ expGenerated V) :
-    ∃ γ : ℂ → ComplexGL n, γ 0 = 1 ∧ γ 1 = x ∧
-      (∀ z, γ z ∈ expGenerated V) ∧
-      ∀ i, Differentiable ℂ (fun z => coordinates (γ z) i) := by
-  refine Subgroup.closure_induction (p := fun a _ =>
-    ∃ γ : ℂ → ComplexGL n, γ 0 = 1 ∧ γ 1 = a ∧
-      (∀ z, γ z ∈ expGenerated V) ∧
-      ∀ i, Differentiable ℂ (fun z => coordinates (γ z) i)) ?_ ?_ ?_ ?_ hx
-  · rintro _ ⟨A, hA, rfl⟩
-    refine ⟨fun z => matrixExpUnit (z • A), ?_, ?_, ?_, exp_line_coordinate_differentiable A⟩
-    · apply Units.ext
-      simp [matrixExpUnit, NormedSpace.exp_zero]
-    · simp
-    · exact fun z => Subgroup.subset_closure ⟨_, V.smul_mem z hA, rfl⟩
-  · exact ⟨fun _ => 1, rfl, rfl, fun _ => Subgroup.one_mem _, fun _ => differentiable_const _⟩
-  · rintro a b _ _ ⟨γ, hγ0, hγ1, hγ, hγd⟩ ⟨δ, hδ0, hδ1, hδ, hδd⟩
-    refine ⟨fun z => γ z * δ z, by simp [hγ0, hδ0], by simp [hγ1, hδ1],
-      fun z => Subgroup.mul_mem _ (hγ z) (hδ z), ?_⟩
-    intro i
-    rcases i with ⟨i, j⟩ | ⟨i, j⟩
-    · simp only [coordinates, Units.val_mul, Matrix.mul_apply]
-      exact Differentiable.fun_sum (fun k _ => (hγd (Sum.inl (i, k))).mul (hδd (Sum.inl (k, j))))
-    · simp only [coordinates, mul_inv_rev, Units.val_mul, Matrix.mul_apply]
-      exact Differentiable.fun_sum (fun k _ => (hδd (Sum.inr (i, k))).mul (hγd (Sum.inr (k, j))))
-  · rintro a _ ⟨γ, h0, h1, hG, hd⟩
-    exact ⟨fun z => (γ z)⁻¹, by simp [h0], by simp [h1], fun z => Subgroup.inv_mem _ (hG z),
-      fun i => by simpa only [coordinates_inv] using hd (invCoordinate i)⟩
-
-private theorem expGenerated_prime {n : ℕ} (V : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ)) :
-    (MvPolynomial.vanishingIdeal ℂ (Set.range fun g : expGenerated V => coordinates g.val)).IsPrime := by
-  classical
-  let G := expGenerated V
-  let S := Set.range fun g : G => coordinates g.val
-  refine (vanishingIdeal_prime_iff S).mpr ⟨⟨coordinates (1 : ComplexGL n), ⟨1, rfl⟩⟩, ?_⟩
-  intro p q hpq
-  by_cases hp : ∀ y ∈ S, eval y p = 0
-  · exact Or.inl hp
-  push_neg at hp
-  obtain ⟨y, ⟨a, rfl⟩, ha⟩ := hp
-  right
-  rintro y ⟨b, rfl⟩
-  have hab : a.val⁻¹ * b.val ∈ G := G.mul_mem (G.inv_mem a.property) b.property
-  obtain ⟨γ, h0, h1, hG, hd⟩ := expGenerated_has_entire_path V _ hab
-  let F (z : ℂ) := coordinates (a.val * γ z)
-  have hdF (i : CoordinateIndex n) : Differentiable ℂ (fun z => F z i) := by
-    rcases i with ⟨i, j⟩ | ⟨i, j⟩
-    · simp only [F, coordinates, Units.val_mul, Matrix.mul_apply]
-      exact Differentiable.fun_sum (fun k _ => (hd (Sum.inl (k, j))).const_mul _)
-    · simp only [F, coordinates, mul_inv_rev, Units.val_mul, Matrix.mul_apply]
-      exact Differentiable.fun_sum (fun k _ => (hd (Sum.inr (i, k))).mul_const _)
-  have hF : ∀ z, F z ∈ S :=
-    fun z => ⟨⟨a.val * γ z, G.mul_mem a.property (hG z)⟩, rfl⟩
-  have he := AnalyticOnNhd.eq_zero_or_eq_zero_of_mul_eq_zero
-    (Complex.analyticOnNhd_univ_iff_differentiable.mpr (differentiable_eval F hdF p))
-    (Complex.analyticOnNhd_univ_iff_differentiable.mpr (differentiable_eval F hdF q))
-    (fun z _ => hpq _ (hF z)) isPreconnected_univ
-  rcases he with H | H
-  · exact False.elim (ha (by simpa [F, h0] using H 0 (Set.mem_univ 0)))
-  · simpa [F, h1] using H 1 (Set.mem_univ 1)
-
-
-private theorem algebraic_expGenerated_of_perfect_split {n : ℕ}
-    (V : Submodule ℂ (Matrix (Fin n) (Fin n) ℂ))
-    (hV : ∀ g : expGenerated V, ∀ A ∈ V, g.val.val * A * g.val⁻¹.val ∈ V)
-    {B : Type*} [Group B] (π : algebraicHull (expGenerated V) →* B)
-    (hπ : Function.Bijective (π.comp (Subgroup.inclusion (le_algebraicHull (expGenerated V)))))
-    (hperf : commutator (expGenerated V) = ⊤) :
-    IsPolynomialZeroLocus (Set.range fun g : expGenerated V => coordinates g.val) := by
-  have hprime : (MvPolynomial.vanishingIdeal ℂ
-      (Set.range fun g : algebraicHull (expGenerated V) => coordinates g.val)).IsPrime := by
-    have he : MvPolynomial.vanishingIdeal ℂ
-        (Set.range fun g : algebraicHull (expGenerated V) => coordinates g.val) =
-        MvPolynomial.vanishingIdeal ℂ
-          (Set.range fun g : expGenerated V => coordinates g.val) := by
-      ext p
-      constructor
-      · intro h y hy
-        obtain ⟨x, rfl⟩ := hy
-        exact h _ ⟨⟨x.val, le_algebraicHull _ x.property⟩, rfl⟩
-      · intro h y hy
-        obtain ⟨x, rfl⟩ := hy
-        exact x.property p (fun g => h _ ⟨g, rfl⟩)
-    rw [he]
-    exact expGenerated_prime V
-  have hclosed := algebraic_commutator_of_prime (algebraicHull (expGenerated V))
-    (algebraicHull_isPolynomialZeroLocus _) hprime
-  rw [algebraicHull_commutator_eq_of_perfect_split _ π hπ
-    (algebraicHull_normalizes_expGenerated V hV) hperf] at hclosed
-  exact hclosed
-
-private theorem algebraic_of_polynomial_on_open {r n : ℕ} {G : Subgroup (ComplexGL r)}
-    {H : Subgroup (ComplexGL n)} (f : G →* H)
-    (hG : IsPolynomialZeroLocus (Set.range fun g : G => coordinates g.val))
-    (T : Set (CoordinateSpace r)) (hT : IsPolynomialZeroLocus T)
-    (g₀ : G) (hg₀ : coordinates g₀.val ∉ T)
-    (hp : ∀ i : CoordinateIndex n, ∃ p : MvPolynomial (CoordinateIndex r) ℂ,
-      ∀ g : G, coordinates g.val ∉ T →
-        eval (coordinates g.val) p = coordinates (f g).val i) :
-    IsAlgebraic f := by
-  classical
-  obtain ⟨E, hE⟩ := hT
-  have hz : ¬ ∀ q ∈ E, eval (coordinates g₀.val) q = 0 := by
-    simpa only [hE, Set.mem_setOf_eq] using hg₀
-  push_neg at hz
-  obtain ⟨q, hqE, hq₀⟩ := hz
-  apply algebraic_of_rational_coordinates f hG q g₀ hq₀
-  intro i
-  obtain ⟨p, hp⟩ := hp i
-  refine ⟨q * p, fun g => ?_⟩
-  rw [map_mul]
-  by_cases hg : coordinates g.val ∈ T
-  · rw [hE] at hg
-    rw [hg q hqE, zero_mul, zero_mul]
-  · rw [hp g hg]
 
 private theorem algebraic_of_finite_cosets {r n : ℕ} {G : Subgroup (ComplexGL r)}
     {H : Subgroup (ComplexGL n)} (f : G →* H)
