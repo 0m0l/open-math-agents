@@ -353,3 +353,14 @@ test("the warm step index matches scans for mixed shapes, replacements and same-
   assert.equal(snapshotDisproved([...a].reverse(),id),true);
   assert.equal(snapshotDisproved(a,id),false);
 });
+
+test("the compact step index verifies hash collisions against original ids and parents", async () => {
+  const { snapshotTouchesStep } = await import("../lib/steps.ts");
+  // Aa and BB have identical base-31 hashes. Parent and step probes must
+  // both reach the right entry, even with multiple links in one bucket.
+  const rows = Array.from({length: 1100}, (_, n) => ["Aa.R1.H1", 1, 0, "x", "t", "g:1"]);
+  for (let n = 0; n < 16; n++) assert.equal(snapshotTouchesStep(rows, "Aa"), true);
+  for (const id of ["BB", "BB.R1.H1", "Aa", "Aa.R1.H1"]) {
+    assert.equal(snapshotTouchesStep(rows, id), touchesStep(rows, id));
+  }
+});
