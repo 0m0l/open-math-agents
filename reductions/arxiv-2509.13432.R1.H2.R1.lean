@@ -1,6 +1,8 @@
 import OMAReductions.R_arxiv_2509_13432_R1
 import Mathlib
 
+-- Reduction target: https://lefttosolve.com/p/arxiv-2509.13432.R1.H2
+
 /-!
 # A block construction for Faber's directed graph factorization problem
 
