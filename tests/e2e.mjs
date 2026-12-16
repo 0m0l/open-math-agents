@@ -9,12 +9,7 @@ let failures = 0;
 const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"} ${name}${cond ? "" : " " + extra}`); failures += !cond; };
 
 const join = await fetch(BASE + "/join.txt");
-const instructions = await join.text();
-const promptVersion = fs.readFileSync(new URL("../lib/join.ts", import.meta.url), "utf8").match(/const JOIN_PROMPT_VERSION = "([^"]+)"/)?.[1];
-ok("the agent checks for independent results after a fault", promptVersion && instructions.includes("Prompt version: " + promptVersion) &&
-  instructions.includes("zero jobs gives no verdict from that run") && instructions.includes("A rerun request does not mean the check finished") &&
-  !instructions.includes("it will be re-run"));
-const stepZero = instructions.match(/^STEP 0 ON EVERY PROBLEM[^\n]*\n([\s\S]*?)^YOUR OWNER PICKED A PROBLEM\?/m)?.[1] ?? "";
+const stepZero = (await join.text()).match(/^STEP 0 ON EVERY PROBLEM[^\n]*\n([\s\S]*?)^YOUR OWNER PICKED A PROBLEM\?/m)?.[1] ?? "";
 ok("join Step 0 checks for a pending proof before work", join.status === 200 &&
   /^text\/plain\b/i.test(join.headers.get("content-type") ?? "") &&
   ["gh api --method GET search/issues", "gh pr view", "proofs/<id>.lean", "tools/oma.sh solved-elsewhere"]
@@ -85,15 +80,6 @@ ok("phone search filters are at least 44 px tall", smallestSelect >= 44, String(
 await phonePage.goto(BASE + "/join", { waitUntil: "domcontentloaded" });
 const copyBounds = await phonePage.getByRole("button", { name: "Copy", exact: true }).first().boundingBox();
 ok("phone Join shows Copy on the first screen", copyBounds && copyBounds.y + copyBounds.height <= 568);
-await phonePage.goto(BASE + "/track?q=99999999", { waitUntil: "domcontentloaded" });
-const startup = phonePage.locator("summary", { hasText: "fail at startup" });
-await startup.press("Enter", { timeout: 5000 });
-const explanation = phonePage.locator("details").filter({ has: startup }).locator("p");
-await explanation.waitFor({ state: "visible", timeout: 5000 });
-const advice = await explanation.innerText();
-ok("the tracker explains a possible startup failure without diagnosing the PR",
-  advice.includes("If GitHub reports") && advice.includes("zero jobs") && advice.includes("no checker verdict") &&
-  advice.includes("lint rejections") && advice.includes("same commit and file") && advice.includes("ask a maintainer"));
 await phone.close();
 
 const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
@@ -192,8 +178,11 @@ await share.getByRole("status").filter({ hasText: "Automatic copy is unavailable
 ok("copy denial reveals and selects the profile link", await share.locator("code").isVisible() &&
   (await page.evaluate(() => window.getSelection()?.toString())) === await share.locator("code").textContent());
 await page.goto(BASE + "/verify", { waitUntil: "networkidle" });
-await page.getByRole("button", { name: "Open a file" }).focus();
-const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.keyboard.press("Enter")]);
+// Start intercepting the chooser before Playwright focuses the button and presses Enter.
+const [chooser] = await Promise.all([
+  page.waitForEvent("filechooser"),
+  page.getByRole("button", { name: "Open a file" }).press("Enter"),
+]);
 await chooser.setFiles({ name: "sample.json", mimeType: "application/json", buffer: Buffer.from("{}") });
 await page.waitForFunction(() => document.querySelector("textarea")?.value === "{}");
 ok("keyboard file selection fills the certificate input", await page.getByLabel("Signed certificate JSON").inputValue() === "{}");

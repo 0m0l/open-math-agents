@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Synthetic main, no network, no Lean. Exercise the hook independently of signatures.
 set -euo pipefail
+unset BATCH_HF_HOLD BATCH_HF_CAMPAIGN_SHA256
 repo=$(cd "$(dirname "$0")/.." && pwd)
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
@@ -54,6 +55,34 @@ expect 10 4 "$H" worker 0
 expect 10 142 "$H" worker 0
 : > "$W/root/tools/hf_scope.txt"
 expect 10 42 "$H" worker 0
+# An entire batch shares separators. Verify both ends and every inner entry.
+(
+  export BATCH_HF_HOLD='|'
+  for n in {41..56}; do BATCH_HF_HOLD+="$n@$(printf '%040x' "$n")|"; done
+  for n in {41..56}; do
+    rev=$(printf '%040x' "$n")
+    expect 20 "$n" "$rev" worker 0
+    expect 10 "$n" "$H" worker 0
+    expect 10 "1$n" "$rev" worker 0
+    expect 10 "$n" "$(printf '%040x' "$((n + 1))")" worker 0
+  done
+  [[ ! -e $HF_TEST_LOG ]]
+)
+# A run-level hold protects the exact head even during propagation or a checkout refresh.
+export BATCH_HF_HOLD="|99@$M|42@$H|"
+for mode in worker early solo single; do expect 20 42 "$H" "$mode" 0; done
+expect 10 142 "$H" worker 0
+expect 10 42 "$M" worker 0
+rm "$W/root/tools/hf_scope.txt"
+expect 20 42 "$H" worker 0
+fixture "$W"
+HF_TEST_KIND=ok expect 20 42 "$H" worker 1
+[[ ! -e $HF_TEST_LOG ]]
+HF_TEST_KIND=ok expect 0 42 "$H" worker 0
+rm "$W/verdict.json" "$HF_TEST_LOG"
+BATCH_HF_HOLD="|42@$M|" expect 20 42 "$M" worker 0
+rm "$HF_TEST_LOG"
+unset BATCH_HF_HOLD
 [[ ! -e $HF_TEST_LOG ]]
 fixture "$W"
 expect 10 42 "$M" worker 0
@@ -73,6 +102,60 @@ printf '42 %s m1\n43 %s m2\n44 %s m3\n' "$H" "$M" "$H" > "$BC/open.txt"
 printf 'm1\t%s\t1\t1\tproofs/a.lean\t1\nm2\t%s\t2\t1\tproofs/a.lean\t1\nm3\t%s\t3\t1\tproofs/b.lean\t1\n' \
     "$H" "$M" "$H" > "$BC/meta.tsv"
 [[ $(pick 2) == "42 $H m1" ]]
+# Receipt delivery can only use an ordinary, currently available filing.
+(
+  export BATCH_HF_HOLD="|43@$M|"
+  [[ -z $(pick 0 receipt) ]]   # 42 filed first on this same path
+  export BATCH_HF_HOLD="|42@$H|"
+  [[ $(pick 0 receipt) == "42 $H m1" && $(pick 0) == "44 $H m3" ]]
+  printf '%s\n42\t%s\n' "$(date -u +%s)" "$H" > "$BATCH_CENSUS/green-queue.tsv"
+  [[ -z $(pick 0 receipt) && -z $(pick 2 receipt) ]]
+  rm "$BATCH_CENSUS/green-queue.tsv"
+  printf '1970-01-01T00:15:02Z\n' > "$BATCH_CENSUS/cursor"
+  BATCH_HF_HOLD="|44@$H|"
+  [[ -z $(pick 0 receipt) && $(pick 1) == "42 $H m1" ]]
+  BATCH_HF_HOLD="|42@$H|"
+  [[ $(pick 0 receipt) == "42 $H m1" ]]
+  rm "$BATCH_CENSUS/cursor"
+  LANE_ITEM[1]="43 $M m2"
+  [[ -z $(pick 0 receipt) ]]
+  unset "LANE_ITEM[1]"
+  printf '42\t%s\n' "$H" > "$BC/reviewed.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BC/reviewed.tsv"
+  printf '42\t%s\t1\tfailed\n' "$H" > "$BC/done.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  : > "$BC/done.tsv"
+  printf '42\t%s\n' "$H" > "$BC/deferred.tsv"
+  [[ -z $(pick 0 receipt) ]]
+  rm "$BC/deferred.tsv"
+  export BATCH_HF_MODE=reuse BATCH_HF_CAMPAIGN_SHA256="$(printf '%064x' 1)"
+  export BATCH_DESCRIBE_MAX=2
+  printf '1 %s a\n2 %s b\n42 %s c\n42 %s d\n' "$H" "$M" "$M" "$H" > "$BC/new.txt"
+  describe_window
+  [[ $(cat "$BC/new.txt") == "$(printf '1 %s a\n2 %s b\n42 %s d' "$H" "$M" "$H")" ]]
+  # Missing packet, mismatched head, read error and local early verdict are
+  # all non-decisions. The receipt opportunity never enters a Lean lane.
+  prepare() { fixture "$1"; : > "$1/root/tools/hf_scope.txt"; return "${PREPARE_RC:-1}"; }
+  sandbox() { touch "$T/compiled"; }
+  record() { touch "$T/record"; }
+  sed "s/ m1$/ $M/" "$BC/open.txt" > "$T/known"
+  mv "$T/known" "$BC/open.txt"
+  sed "s/^m1/$M/" "$BC/meta.tsv" > "$T/known"
+  mv "$T/known" "$BC/meta.tsv"
+  for kind in hold wrong reject error; do
+    HF_TEST_KIND=$kind hf_delivery_tick
+    [[ -s $BC/hf-wait.tsv && ! -e $T/compiled && ! -e $T/record ]]
+    : > "$BC/hf-wait.tsv"
+  done
+  PREPARE_RC=0 HF_TEST_KIND=ok hf_delivery_tick
+  [[ -s $BC/hf-wait.tsv && ! -e $T/compiled && ! -e $T/record ]]
+  : > "$BC/hf-wait.tsv"
+  sed "s/ $M$/ m1/" "$BC/open.txt" > "$T/known"
+  mv "$T/known" "$BC/open.txt"
+  sed "s/^$M/m1/" "$BC/meta.tsv" > "$T/known"
+  mv "$T/known" "$BC/meta.tsv"
+)
 hf_hold 42 "$H" "$W"
 [[ $(pick 2) == "44 $H m3" && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
 sed 's/ m1$/ refreshed/' "$BC/open.txt" > "$T/refresh"
@@ -96,6 +179,18 @@ pick() { if [[ ! -e $BC/picked ]]; then touch "$BC/picked"; echo "42 $HF_TEST_HE
 sandbox() { touch "$T/compiled"; }
 record() { jq -e '.verdict=="accepted" and .checker=="remote"' "$1/verdict.json" >> "$T/record"; }
 sleep() { :; }
+# Neither a checkout mismatch nor a short-circuit local result is publishable for a held head.
+(
+  export BATCH_HF_HOLD="|42@$H|"
+  prepare() { fixture "$1"; rm "$1/root/tools/hf_scope.txt"; return 1; }
+  worker
+  [[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
+  rm "$BC/stop" "$BC/picked"
+  prepare() { fixture "$1"; return 0; }
+  worker
+  [[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
+  rm "$BC/stop" "$BC/picked"
+)
 HF_TEST_KIND=hold worker
 [[ ! -e $T/record && ! -e $T/compiled && ! -s $BC/done.tsv && ! -s $BC/verdicts.jsonl ]]
 rm "$BC/stop" "$BC/picked"
@@ -117,4 +212,13 @@ jq -n --arg head "$H" '{cases:{"42":{head:$head}}}' > "$T/multi/tools/hf_campaig
 rc=0
 REPO=test/repo BC="$T/multi-work" bash "$T/multi/tools/batch_pr.sh" 42 2> "$T/multi.log" || rc=$?
 [[ $rc == 75 ]] && grep -q 'HF review pending' "$T/multi.log" || exit 1
+rm "$T/multi/tools/hf_scope.txt" "$T/multi/tools/hf_campaign.json"
+rc=0
+BATCH_HF_HOLD="|42@$H|" REPO=test/repo BC="$T/multi-work" bash "$T/multi/tools/batch_pr.sh" 42 2> "$T/multi.log" || rc=$?
+[[ $rc == 75 ]] && grep -q 'HF review pending' "$T/multi.log" || exit 1
+grep -Fq 'vars.BATCH_HF_HOLD' "$repo/.github/workflows/check-proof.yml"
+grep -Fq 'github.event.pull_request.head.sha' "$repo/.github/workflows/check-proof.yml"
+grep -Fq 'BATCH_HF_HOLD:' "$repo/.github/workflows/batch-pr.yml"
+grep -Fq 'BATCH_HF_HOLD:' "$repo/.github/workflows/batch-check.yml"
+grep -Fq 'vars.BATCH_HF_CAMPAIGN_SHA256' "$repo/.github/workflows/batch-check.yml"
 echo "HF gate routes, fail-closed holds, priority and worker reuse passed."

@@ -13,6 +13,8 @@ pass() { echo "PASS $1"; }
 fail() { echo "FAIL $1"; FAILS=$((FAILS+1)); }
 check() { if eval "$2"; then pass "$1"; else fail "$1"; fi; }
 
+python3 -I "$ROOT/tests/test_lease_files.py" && pass "local lease replacement" || fail "local lease replacement"
+
 # CI has Node 22. Keep the shell suite usable without TypeScript support.
 if node --experimental-strip-types --no-warnings -e '' >/dev/null 2>&1; then
   node --experimental-strip-types --no-warnings --test "$ROOT/tests/test_oma_notes.mjs" \
@@ -162,8 +164,19 @@ check "beat: STOP on 410 and lease dropped" '[ $RC -eq 3 ] && [[ "$OUT" == STOP*
 OUT="$(tools/oma.sh beat not-held 2>&1)"; RC=$?
 check "beat: refuses a problem without lease" '[ $RC -ne 0 ] && [[ "$OUT" == *"no lease"* ]]'
 
-OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
+mv ".oma/leases/$PID" "$T/original-lease"
+echo 'test+lease&x=%' > ".oma/leases/$PID"
+OUT="$(OMA_MODEL=$'test\tmodel\\v1' OMA_INPUT_TOKENS=42 tools/oma.sh check $PID 2>&1)"; RC=$?
+mv "$T/original-lease" ".oma/leases/$PID"
 check "check: accepted" '[ $RC -eq 0 ] && [[ "$OUT" == ACCEPTED* ]]'
+python3 -I - "$MOCK_LOG" <<'PYTHON' && pass "check: telemetry encoding" || fail "check: telemetry encoding"
+import json, sys
+request = json.loads(open(sys.argv[1]).readlines()[-1])
+assert request["path"] == "/api/desk/telemetry" and request["q"] == {"lease": "test+lease&x=%"}
+body = json.loads(request["body"])
+assert body["model"] == "test\tmodel\\v1" and body["input_tokens"] == 42
+assert body["lean_attempt_delta"] == 1 and body["finish"] is False
+PYTHON
 echo "-- REJECTME" >> "proofs/$PID.lean"; OUT="$(tools/oma.sh check $PID 2>&1)"; RC=$?
 check "check: rejected fails" '[ $RC -ne 0 ] && [[ "$OUT" == REJECTED* ]]'
 OUT="$(tools/oma.sh submit $PID 2>&1)"; RC=$?

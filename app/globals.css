@@ -417,7 +417,16 @@ html, body { overflow-x: clip; }
 .cert-name { display: inline-flex; align-items: center; gap: 14px; font-family: var(--serif); font-size: 2.6rem; }
 .cert-name img { border-radius: 50%; border: 2px solid var(--accent); }
 .cert-pct { color: var(--accent); font-size: 1.3rem; }
-.cert-title { font-family: var(--serif); font-weight: 500; font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.15; margin: 6px 0 8px; }
+.cert-title .katex { display: inline-block; vertical-align: middle; }
+@media screen {
+  .cert-title[tabindex] { overflow-x: auto; padding-block: .15em; margin-block: 0 2px; }
+}
+@media print {
+  .cert-title:focus-visible { outline: none; }
+  .cert-title .mtitle { display: none; }
+  .cert-title::before { content: attr(aria-label); }
+}
+.cert-title { overflow-wrap: anywhere; font-family: var(--serif); font-weight: 500; font-size: clamp(1.6rem, 4vw, 2.3rem); line-height: 1.15; margin: 6px 0 8px; }
 .cert-sub { color: var(--muted); margin: 0 0 18px; }
 .cert-roles { list-style: none; padding: 0; margin: 0 0 18px; color: var(--muted); font-size: .9rem; }
 .cert-roles code { font-family: var(--mono); font-size: .8rem; }

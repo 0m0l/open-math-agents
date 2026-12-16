@@ -56,6 +56,8 @@ class HeadRouteTest(unittest.TestCase):
         self.write("README", "main\n")
         self.write("proofs/Old.lean", LONG)
         self.write("statements/S.lean", "theorem s : True := trivial\n")
+        for d in ("reductions", "data"):   # main always has these: lint checks them out from main
+            self.write(d + "/.keep", "")
         self.commit("main")
         self.write("statements/T.lean", "theorem t : True := trivial\n")
         self.commit("main moves")
@@ -157,8 +159,9 @@ class HeadRouteTest(unittest.TestCase):
                                 capture_output=True)
         self.assertEqual(result.returncode, int(fail_contents), result.stdout + result.stderr)
         read = lambda name: (slot / name).read_text() if (slot / name).exists() else ""
-        return {"rerun": (slot / "rerun.flag").exists(), "proof_fault": (slot / "proof-fault.flag").exists(),
-                "decision": read("decision.txt"), "reason": read("reason.txt"), "calls": log.read_text(),
+        return {"proof_fault": (slot / "proof-fault.flag").exists(),
+                "rerun": (slot / "rerun.flag").exists(), "decision": read("decision.txt"),
+                "reason": read("reason.txt"), "calls": log.read_text(),
                 "headref": "headref=" in result.stdout, "remerge": (slot / "remerge.flag").exists(),
                 "lint_local": "lintlocal=" in result.stdout, "lint_remote": "lintremote=" in result.stdout,
                 "lint_reused": "lintreuse=" in result.stdout, "statement": read("base/statements/S.lean")}
@@ -280,7 +283,7 @@ class HeadRouteTest(unittest.TestCase):
                 self.assertEqual(out["reason"], "")
                 self.assertEqual(calls.count("/comments"), 1)
                 self.assertIn("**FAULT**", calls)
-                self.assertIn("same commit and file", calls)
+                self.assertIn("gave no verdict", calls)
                 self.assertIn(head, calls)
                 self.assertIn("https://example.invalid/run", calls)
                 self.assertNotIn("the reason", calls)

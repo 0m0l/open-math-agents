@@ -47,6 +47,9 @@ class FiledEarlyTest(unittest.TestCase):
         self.git("config", "user.email", "t@example.com")
         self.git("config", "user.name", "t")
         (self.source / "README").write_text("main\n")
+        for d in ("statements", "reductions", "data"):   # main always has these: lint checks them out from main
+            (self.source / d).mkdir()
+            (self.source / d / ".keep").write_text("")
         self.git("add", ".")
         self.git("commit", "-qm", "main")
         (self.bin / "gh").write_text(GH)
@@ -79,7 +82,7 @@ class FiledEarlyTest(unittest.TestCase):
         self.git("checkout", "-q", "main")
         shutil.rmtree(self.slot / "base", ignore_errors=True)
         subprocess.run(["git", "clone", "-q", self.source.as_uri(), "base"], cwd=self.slot, check=True)
-        (self.slot / "base/data").mkdir()
+        (self.slot / "base/data").mkdir(exist_ok=True)
         (self.slot / "base/data/catalog.json").write_text('{"problems": []}')
         (self.slot / "base/tools").mkdir(exist_ok=True)
         (self.slot / "artifact/pr.txt").write_text("7\n")

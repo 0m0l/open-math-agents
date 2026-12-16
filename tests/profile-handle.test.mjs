@@ -1,8 +1,7 @@
 // /a/<handle> in another case than the board's (#173493: /a/abelcz showed 0 points and "No activity yet" for AbelCz,
 // 140 points). The desk's profile is looked up as spelled; the page now redirects an empty profile to the spelling the
 // board knows. Who gets credit, and how much, is not touched. No network, no database.
-// Run: node --experimental-strip-types --no-warnings --test tests/profile-handle.test.mjs   (Node 22.15+)
-import { registerHooks } from "node:module";
+// Run: node --experimental-strip-types --no-warnings --test tests/profile-handle.test.mjs   (Node 22.6+)
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -170,38 +169,5 @@ test("exact contributor lookup uses public activity and distinguishes incomplete
     for (const h of ["offline", "partial", "boarddown"]) assert.equal((await lookup("handle=" + h)).status, 503);
   } finally {
     hooks.deregister();
-  }
-});
-
-test("a profile fault event cannot promise a retry or override a merged PR", async (t) => {
-  // No pending snapshot. Supply just the ledger slice and the server imports used by submissionsOf.
-  const stubs = {
-    "server-only": "",
-    "@/lib/pendingprs": "export const pendingKv = () => null",
-    "@/lib/ledger": "export const readLedger = async () => null",
-    "@/lib/profileslice": "export const mergedOrder = list => list",
-    "@/lib/catalog": "export const getProblem = () => null",
-    "@/lib/profileslicekv": `export const readProfileSlice = async () => ({
-      merged: [{pr: 7, id: "A", merged_at: "2026-12-01T00:00:00Z"}]
-    })`,
-  };
-  const hooks = registerHooks({
-    resolve(name, context, next) {
-      if (Object.hasOwn(stubs, name)) return { shortCircuit: true, url: "data:text/javascript," + encodeURIComponent(stubs[name]) };
-      if (name.startsWith("@/lib/")) return next(new URL("../" + name.slice(2) + ".ts", import.meta.url).href, context);
-      return next(name, context);
-    },
-  });
-  t.after(() => hooks.deregister());
-  const { submissionsOf, submissionMeaning } = await import("../lib/submissions.ts");
-  const events = [7, 8].map(pr => ({ kind: "fault", problem_id: pr === 7 ? "A" : "B",
-    created_at: "2026-12-02T00:00:00Z", detail: "https://github.com/lefttosolve2/open-math-agents/pull/" + pr }));
-  for (const limit of [40, "profile"]) {
-    const { items } = await submissionsOf("example", { events }, limit);
-    assert.deepEqual(items.map(s => [s.pr, s.state]), [[8, "fault"], [7, "accepted"]]);
-    const fault = submissionMeaning(items[0]);
-    assert.match(fault, /no verdict/);
-    assert.match(fault, /same commit and file/);
-    assert.doesNotMatch(fault, /automatically|will be re-run/);
   }
 });
