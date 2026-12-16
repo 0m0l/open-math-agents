@@ -1,124 +1,78 @@
+-- mo-401749 (question 4 of the post): proof. For the discrete risk process R_n = u + c n - (V_1 + ... + V_n)
+-- with i.i.d. claims that are v_D with probability 1 - q and Pareto(v_P, 1/2) (infinite mean) with
+-- probability q, ruin (R_n < 0 for some n >= 1) has probability 1 for every u >= 0 and every c > 0.
+-- Idea: the events {V_j > (K (j+1))^2}, K = v_P + u + c + 1, are independent and their probabilities are at
+-- least a constant times 1/(j+1), so their sum diverges; by the second Borel-Cantelli lemma infinitely many of them occur almost
+-- surely, and since claims are nonnegative, any one of them already forces R_j < 0.
+-- Scope: this answers ONE numbered question of the post ("Is it actually true that the infinite-time ruin
+-- probability is 1?"). The post's main conjecture about the running average before ruin is not addressed.
+-- Prior work: the fact is known. Denisov, Foss, Korshunov, "Tail asymptotics for the supremum of a random
+-- walk when the mean is not finite", Queueing Systems 46 (2004) 15-33, arXiv:1303.4715, write for a random
+-- walk with steps xi and supremum M: "In the present paper, we consider mainly the case where the xi's have
+-- infinite mean. In this case, we should assume E xi^- = infinity, otherwise M = infinity." Here the step
+-- is V - c, with positive part of infinite mean and negative part bounded by c, so M = infinity almost
+-- surely, which is certain ruin for every u. Kortschak, Loisel and Ribereau, Stoch. Models 31 (2015)
+-- 119-152 (HAL hal-00735843), introduction, state it for Poisson arrivals: "When alpha < 1, the ruin
+-- probability is always 1 if one uses a constant premium income rate." What is new here is only the
+-- machine-checked proof. Expected review verdict: known.
+-- Not opened: the four Google Books previews linked in the post.
+-- Attribution: computing the Pareto tail exactly and squaring the threshold so that the tail is a multiple
+-- of the harmonic series is the route of the proof that was on the site for this problem on 12 December 2026;
+-- this file shortens it (no index shift, no measurability of the ruin event, no separate tail lemma).
 import OMAStatements.S_mo_401749
-
 open MeasureTheory ProbabilityTheory Filter Set
-open scoped ENNReal
-
-private lemma paretoHalf_tail {t x : ℝ} (ht : 0 < t) (hx : t ≤ x) :
-    paretoMeasure t (1 / 2) (Ioi x) = ENNReal.ofReal (√t / √x) := by
-  have hx0 := ht.trans_le hx
-  rw [paretoMeasure, withDensity_apply _ measurableSet_Ioi]
-  have hpdf :
-      (∫⁻ y in Ioi x, paretoPDF t (1 / 2) y) =
-        ∫⁻ y in Ioi x, ENNReal.ofReal ((1 / 2) * √t * y ^ (-3 / 2 : ℝ)) := by
-    refine setLIntegral_congr_fun measurableSet_Ioi fun y hy ↦ ?_
-    rw [paretoPDF_of_le (hx.trans (le_of_lt (mem_Ioi.mp hy))), ← Real.sqrt_eq_rpow]
-    norm_num
-  rw [hpdf, ← ofReal_integral_eq_lintegral_ofReal, integral_const_mul,
-    integral_Ioi_rpow_of_lt (by norm_num) hx0]
-  · congr 1
-    rw [show (-3 / 2 : ℝ) + 1 = -(1 / 2) by norm_num,
-      Real.rpow_neg hx0.le, ← Real.sqrt_eq_rpow]
-    ring
-  · exact (integrableOn_Ioi_rpow_of_lt (by norm_num : (-3 / 2 : ℝ) < -1) hx0).const_mul _
-  · rw [EventuallyLE, ae_restrict_iff' measurableSet_Ioi]
-    filter_upwards with y hy using by
-      have hy0 := hx0.trans (mem_Ioi.mp hy)
-      change 0 ≤ (1 / 2) * √t * y ^ (-3 / 2 : ℝ)
-      positivity
-
 theorem OMA.solution : type_of% @OMA.S_mo_401749.main := by
-  intro Ω m P hP V q vD vP u c hq _ hvD hvP hu hc hV hIndep hLaw
-  have hnonneg : ∀ᵐ ω ∂P, ∀ j, 0 ≤ V j ω := by
-    refine ae_all_iff.2 fun j ↦ ?_
-    rw [← ae_map_iff (hV j).aemeasurable measurableSet_Ici, ae_iff]
-    change (P.map (V j)) (Ici (0 : ℝ))ᶜ = 0
-    rw [hLaw j, compl_Ici, Measure.add_apply, Measure.smul_apply, Measure.smul_apply,
-      Measure.dirac_apply' _ measurableSet_Iio, paretoMeasure,
-      withDensity_apply _ measurableSet_Iio, lintegral_paretoPDF_of_le hvP.le]
-    simp [not_lt.mpr hvD.le]
-
-  -- Square the threshold so that the Pareto tail is proportional to the harmonic series.
-  let K := vP + vD + u + c + 1
-  let a (n : ℕ) := K * ((n : ℝ) + 1)
-  have hK : 1 ≤ K := by dsimp [K]; linarith
-  have hnreal (n : ℕ) : 1 ≤ (n : ℝ) + 1 := by
-    linarith [Nat.cast_nonneg (α := ℝ) n]
-  have hKa (n : ℕ) : K ≤ a n :=
-    le_mul_of_one_le_right (zero_le_one.trans hK) (hnreal n)
-  have ha (n : ℕ) : 1 ≤ a n := hK.trans (hKa n)
-  have hasq (n : ℕ) : a n ≤ a n ^ 2 := by
-    rw [sq]
-    exact le_mul_of_one_le_right (zero_le_one.trans (ha n)) (ha n)
-  let A (n : ℕ) := V (n + 1) ⁻¹' Ioi (a n ^ 2)
-  have hA (n : ℕ) : MeasurableSet (A n) := hV (n + 1) measurableSet_Ioi
-  -- As in mo-370038, measurable preimages of independent variables give independent events.
-  have hAindep : iIndepSet A P := by
-    have hs : iIndepFun (fun n : ℕ ↦ V (n + 1)) P :=
-      hIndep.precomp (g := fun n : ℕ ↦ n + 1) Nat.succ_injective
-    exact (iIndepSet_iff_meas_biInter hA).2 fun s ↦
-      hs.measure_inter_preimage_eq_mul s (sets := fun n ↦ Ioi (a n ^ 2))
-        (fun _ _ ↦ measurableSet_Ioi)
-
-  let b := q * √vP / K
-  have hb : 0 < b := div_pos (mul_pos hq (Real.sqrt_pos.2 hvP)) (zero_lt_one.trans_le hK)
-  have hprob (n : ℕ) : P (A n) = ENNReal.ofReal (b / ((n : ℝ) + 1)) := by
-    have hPbound : vP ≤ a n ^ 2 := (show vP ≤ K by dsimp [K]; linarith).trans
-      ((hKa n).trans (hasq n))
-    have hDbound : vD ≤ a n ^ 2 := (show vD ≤ K by dsimp [K]; linarith).trans
-      ((hKa n).trans (hasq n))
-    have ha0 := zero_le_one.trans (ha n)
-    change P (V (n + 1) ⁻¹' Ioi (a n ^ 2)) = _
-    rw [← Measure.map_apply (hV (n + 1)) measurableSet_Ioi, hLaw, Measure.add_apply,
-      Measure.smul_apply, Measure.smul_apply, Measure.dirac_apply' _ measurableSet_Ioi,
-      paretoHalf_tail hvP hPbound, Real.sqrt_sq_eq_abs, abs_of_nonneg ha0]
-    have hd : vD ∉ Ioi (a n ^ 2) := not_lt_of_ge hDbound
-    simp only [indicator_of_notMem hd, smul_eq_mul, mul_zero, zero_add,
-      ← ENNReal.ofReal_mul hq.le]
+  intro Ω m P _ V q vD vP u c hq _ hvD hvP hu hc hV hI hL
+  obtain ⟨K, hK⟩ : ∃ K, K = vP + u + c + 1 := ⟨_, rfl⟩
+  have g (n : ℕ) : vP + u + c * n + 1 ≤ K * ((n + 1 : ℕ) : ℝ) := by
+    push_cast
+    nlinarith [mul_nonneg hvP.le (n.cast_nonneg (α := ℝ)), mul_nonneg hu (n.cast_nonneg (α := ℝ)),
+      n.cast_nonneg (α := ℝ)]
+  have r n := (g n).trans (Real.self_le_rpow_of_one_le
+    (by linarith [g n, mul_nonneg hc.le (n.cast_nonneg (α := ℝ))]) one_le_two)
+  have T {x : ℝ} (h : vP ≤ x) :
+      paretoMeasure vP (1 / 2) (Ioi x) = ENNReal.ofReal (vP ^ (1 / 2 : ℝ) * x ^ (-(1 / 2) : ℝ)) := by
+    have x0 := hvP.trans_le h
+    rw [paretoMeasure, withDensity_apply _ measurableSet_Ioi,
+      setLIntegral_congr_fun measurableSet_Ioi fun y hy => paretoPDF_of_le (h.trans (le_of_lt hy)),
+      ← ofReal_integral_eq_lintegral_ofReal
+        ((integrableOn_Ioi_rpow_of_lt (by norm_num) x0).const_mul _)
+        ((ae_restrict_iff' measurableSet_Ioi).2 (.of_forall fun y hy => by
+          have := x0.trans hy; positivity)),
+      integral_const_mul, integral_Ioi_rpow_of_lt (by norm_num) x0]
+    norm_num
     congr 1
-    dsimp [a, b]
-    simp only [div_eq_mul_inv, mul_inv_rev]
     ring
-
-  have hdiverge : (∑' n, P (A n)) = ⊤ := by
-    by_contra hfin
-    have hs := ENNReal.summable_toReal hfin
-    have hbdiv (n : ℕ) : 0 ≤ b / ((n : ℝ) + 1) := by positivity
-    simp only [hprob, ENNReal.toReal_ofReal (hbdiv _)] at hs
-    have hh := hs.mul_left b⁻¹
-    simp only [div_eq_mul_inv, ← mul_assoc, inv_mul_cancel₀ hb.ne', one_mul] at hh
-    apply Real.not_summable_natCast_inv
-    apply (summable_nat_add_iff (f := fun n : ℕ ↦ (n : ℝ)⁻¹) 1).1
-    simpa only [Nat.cast_add, Nat.cast_one] using hh
-
-  let R : Set Ω := {ω | ∃ n : ℕ, 1 ≤ n ∧ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω < 0}
-  have hR : MeasurableSet R := by
-    have hUnion : R = ⋃ n : ℕ,
-        {ω | 1 ≤ n ∧ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω < 0} := by
-      ext ω
-      simp [R]
-    rw [hUnion]
-    refine MeasurableSet.iUnion fun n ↦ ?_
-    apply MeasurableSet.inter
-    · exact MeasurableSet.const _
-    · have hreserve : Measurable (fun ω : Ω ↦ u + c * n - ∑ j ∈ Finset.Icc 1 n, V j ω) :=
-        measurable_const.sub (Finset.measurable_fun_sum _ fun j _ ↦ hV j)
-      exact measurableSet_lt hreserve measurable_const
-  apply (mem_ae_iff_prob_eq_one hR).1
-  have hlim := (mem_ae_iff_prob_eq_one (MeasurableSet.measurableSet_limsup hA)).2
-    (measure_limsup_eq_one hA hAindep hdiverge)
-  filter_upwards [hlim, hnonneg] with ω hω hωnonneg
-  have hUnion : ω ∈ ⋃ n, A n := (limsup_le_iSup (f := atTop) (u := A)) hω
-  obtain ⟨n, hn⟩ := mem_iUnion.1 hUnion
-  change a n ^ 2 < V (n + 1) ω at hn
-  have hn1 : 1 ≤ n + 1 := Nat.succ_le_succ (Nat.zero_le n)
-  have hsum : V (n + 1) ω ≤ ∑ j ∈ Finset.Icc 1 (n + 1), V j ω :=
-    Finset.single_le_sum (fun j _ ↦ hωnonneg j) (Finset.mem_Icc.2 ⟨hn1, le_rfl⟩)
-  have hbound : u + c * (↑(n + 1 : ℕ) : ℝ) ≤ a n := by
-    have huc : u + c ≤ K := by dsimp [K]; linarith
-    rw [Nat.cast_add, Nat.cast_one]
-    calc
-      u + c * ((n : ℝ) + 1) ≤ u * ((n : ℝ) + 1) + c * ((n : ℝ) + 1) := by
-        exact add_le_add (le_mul_of_one_le_right hu (hnreal n)) le_rfl
-      _ = (u + c) * ((n : ℝ) + 1) := (add_mul ..).symm
-      _ ≤ a n := mul_le_mul_of_nonneg_right huc (by positivity)
-  exact ⟨n + 1, hn1, sub_neg.2 (hbound.trans_lt ((hasq n).trans_lt (hn.trans_le hsum)))⟩
+  let A n := V n ⁻¹' Ioi ((K * ((n + 1 : ℕ) : ℝ)) ^ (2 : ℝ))
+  have hA n : MeasurableSet (A n) := hV n measurableSet_Ioi
+  have K0 : 0 < K := by rw [hK]; positivity
+  have b0 : 0 < q * vP ^ (1 / 2 : ℝ) / K := by positivity
+  have hp n : ENNReal.ofReal (q * vP ^ (1 / 2 : ℝ) / K * ((n + 1 : ℕ) : ℝ)⁻¹) ≤ P (A n) := by
+    rw [← Measure.map_apply (hV n) measurableSet_Ioi, hL, Measure.add_apply, Measure.smul_apply,
+      Measure.smul_apply, T (by linarith [r n, mul_nonneg hc.le (n.cast_nonneg (α := ℝ))]),
+      smul_eq_mul, smul_eq_mul, ← ENNReal.ofReal_mul hq.le, ← Real.rpow_mul (by positivity)]
+    refine le_trans (ENNReal.ofReal_le_ofReal (le_of_eq ?_)) le_add_self
+    norm_num
+    rw [Real.rpow_neg_one]
+    field_simp
+  have e (n : ℕ) : 0 ≤ q * vP ^ (1 / 2 : ℝ) / K * ((n + 1 : ℕ) : ℝ)⁻¹ := by positivity
+  have hd : ∑' n, P (A n) = ⊤ := by
+    by_contra h
+    have s := ENNReal.summable_toReal (ne_top_of_le_ne_top h (ENNReal.tsum_le_tsum hp))
+    simp only [ENNReal.toReal_ofReal (e _)] at s
+    exact Real.not_summable_natCast_inv ((summable_nat_add_iff 1).1 ((summable_mul_left_iff b0.ne').1 s))
+  have hn : ∀ᵐ ω ∂P, ∀ j, 0 ≤ V j ω := ae_all_iff.2 fun j =>
+    (ae_map_iff (hV j).aemeasurable measurableSet_Ici).1 (by
+      rw [hL, ae_iff]
+      simp [-one_div, show paretoMeasure vP (1 / 2) {a : ℝ | a < 0} = 0 from
+        (withDensity_apply _ measurableSet_Iio).trans (lintegral_paretoPDF_of_le hvP.le), hvD.le])
+  refine (measure_congr (eventuallyEq_univ.2 ?_)).trans measure_univ
+  filter_upwards [(mem_ae_iff_prob_eq_one (.measurableSet_limsup hA)).2 (measure_limsup_eq_one hA
+    ((iIndepSet_iff_meas_biInter hA).2 fun s => hI.measure_inter_preimage_eq_mul s
+      (sets := fun n => Ioi ((K * ((n + 1 : ℕ) : ℝ)) ^ (2 : ℝ))) fun _ _ => measurableSet_Ioi) hd),
+    hn] with ω hω h0
+  obtain ⟨n, hn, h1⟩ :=
+    ((mem_limsup_iff_frequently_mem.1 hω).and_eventually (eventually_ge_atTop 1)).exists
+  exact ⟨n, h1, by
+    linarith [Finset.single_le_sum (f := fun j => V j ω) (fun j _ => h0 j)
+      (Finset.mem_Icc.2 ⟨h1, le_rfl⟩), r n, show _ < V n ω from hn]⟩
