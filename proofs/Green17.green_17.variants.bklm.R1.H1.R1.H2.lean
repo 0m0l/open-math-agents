@@ -200,7 +200,7 @@ namespace RestrictedPolynomials
 variable {α : Type*} [Fintype α] [DecidableEq α] {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 
-def bernoulli (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) : FinProb Bool where
+def qR (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) : FinProb Bool where
   prob b := if b then q else 1 - q
   nonneg b := by cases b <;> simp [h0, h1]
   sum_eq_one := by simp
@@ -237,50 +237,50 @@ def glueFix (F : Finset ι) (z : F → α) (y : ↥Fᶜ → α) : ι → α :=
   fun i => if h : i ∈ F then z ⟨i, h⟩ else y ⟨i, mem_compl.2 h⟩
 
 
-def restrictFix (F : Finset ι) (z : F → α) (f : (ι → α) → ℂ) : (↥Fᶜ → α) → ℂ :=
+def qA (F : Finset ι) (z : F → α) (f : (ι → α) → ℂ) : (↥Fᶜ → α) → ℂ :=
   fun y => f (glueFix F z y)
 
 
-def glueFree (L : Finset ι) (y : L → α) (z : ↥Lᶜ → α) : ι → α :=
+def qC (L : Finset ι) (y : L → α) (z : ↥Lᶜ → α) : ι → α :=
   fun i => if h : i ∈ L then y ⟨i, h⟩ else z ⟨i, mem_compl.2 h⟩
 
 
-def subsetExpect (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (G : Finset ι → ℂ) : ℂ :=
-  ((bernoulli q h0 h1).pi ι).cexpect fun s => G (trueSet s)
+def qQ (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (G : Finset ι → ℂ) : ℂ :=
+  ((qR q h0 h1).pi ι).cexpect fun s => G (trueSet s)
 
 
 theorem subsetExpect_compl (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (G : Finset ι → ℂ) :
-    subsetExpect q h0 h1 G =
-      subsetExpect (1 - q) (by linarith) (by linarith) (fun I => G Iᶜ) := by
-  unfold subsetExpect FinProb.cexpect
+    qQ q h0 h1 G =
+      qQ           (1 - q) (by linarith) (by linarith) (fun I => G Iᶜ) := by
+  unfold qQ FinProb.cexpect
   let e : (ι → Bool) ≃ (ι → Bool) := Equiv.piCongrRight fun _ => (⟨not, not, Bool.not_not, Bool.not_not⟩ : Bool ≃ Bool)
   refine Fintype.sum_equiv e _ _ fun s => ?_
   have hs : trueSet (e s) = (trueSet s)ᶜ := by
     ext i; simp [e, trueSet]
-  show _ = (((bernoulli (1 - q) _ _).pi ι).prob (e s) : ℂ) * G (trueSet (e s))ᶜ
-  have hp : ((bernoulli q h0 h1).pi ι).prob s = ((bernoulli (1 - q) (by linarith)
+  show _ = (((qR (1 - q) _ _).pi ι).prob (e s) : ℂ) * G (trueSet (e s))ᶜ
+  have hp : ((qR        q h0 h1).pi ι).prob s = ((qR        (1 - q) (by linarith)
       (by linarith)).pi ι).prob (e s) := by
     refine Finset.prod_congr rfl fun i _ => ?_
     simp only [e, Equiv.piCongrRight_apply]
-    cases h : s i <;> simp [bernoulli, h]
+    cases h : s i <;> simp [qR, h]
   rw [hs, compl_compl, hp]
 
 
 theorem inner_glue (A B : FinProb α) (I : Finset ι) (G : (ι → α) → ℂ) :
-    (B.pi ↥Iᶜ).cexpect (fun z => (A.pi ↥I).cexpect fun y => G (glueFree I y z)) =
+    (B.pi ↥Iᶜ).cexpect (fun z => (A.pi ↥I).cexpect fun y => G (qC I y z)) =
       ∑ x, ((∏ i, (if i ∈ I then A.prob (x i) else B.prob (x i)) : ℝ) : ℂ) * G x := by
   let e : (↥I → α) × (↥Iᶜ → α) ≃ (ι → α) :=
-    { toFun := fun p => glueFree I p.1 p.2
+    { toFun := fun p => qC I p.1 p.2
       invFun := fun x => (fun i => x i, fun i => x i)
       left_inv := by
         rintro ⟨y, z⟩
         refine Prod.ext ?_ ?_
-        · funext i; simp [glueFree, i.2]
+        · funext i; simp [qC, i.2]
         · funext i
           have : (i : ι) ∉ I := mem_compl.1 i.2
-          simp [glueFree, this]
+          simp [qC, this]
       right_inv := by
-        intro x; funext i; by_cases h : i ∈ I <;> simp [glueFree, h] }
+        intro x; funext i; by_cases h : i ∈ I <;> simp [qC, h] }
   have hw : ∀ p : (↥I → α) × (↥Iᶜ → α),
       (∏ i, (if i ∈ I then A.prob (e p i) else B.prob (e p i)) : ℝ) =
         (A.pi ↥I).prob p.1 * (B.pi ↥Iᶜ).prob p.2 := by
@@ -290,14 +290,14 @@ theorem inner_glue (A B : FinProb α) (I : Finset ι) (G : (ι → α) → ℂ) 
         (A.pi ↥I).prob p.1 := by
       rw [prod_congr rfl (g := fun i => A.prob (e p i)) (fun i hi => by simp [hi]),
         ← prod_coe_sort I]
-      exact prod_congr rfl fun i _ => by simp [e, glueFree, i.2]
+      exact prod_congr rfl fun i _ => by simp [e, qC, i.2]
     have h2 : ∏ i ∈ Iᶜ, (if i ∈ I then A.prob (e p i) else B.prob (e p i)) =
         (B.pi ↥Iᶜ).prob p.2 := by
       rw [prod_congr rfl (g := fun i => B.prob (e p i)) (fun i hi => by simp at hi; simp [hi]),
         ← prod_coe_sort Iᶜ]
       refine prod_congr rfl fun i _ => ?_
       have : (i : ι) ∉ I := mem_compl.1 i.2
-      simp [e, glueFree, this]
+      simp [e, qC, this]
     rw [h1, h2]
   symm
   rw [← Fintype.sum_equiv e (fun p => ((∏ i, (if i ∈ I then A.prob (e p i)
@@ -315,29 +315,29 @@ theorem subsetExpect_weights {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤ 1) (A B : FinP
     (W : Finset ι → (ι → α) → ℂ)
     (hW : ∀ I x, W I x = ((∏ i, (if i ∈ I then A.prob (x i) else B.prob (x i)) : ℝ) : ℂ))
     (G : (ι → α) → ℂ) :
-    subsetExpect q h0 h1 (fun I => ∑ x, W I x * G x) =
+    qQ q h0 h1 (fun I => ∑ x, W I x * G x) =
       ∑ x, ((∏ i, (q * A.prob (x i) + (1 - q) * B.prob (x i)) : ℝ) : ℂ) * G x := by
-  have hr : ∀ x : ι → α, ∑ s : ι → Bool, ((bernoulli q h0 h1).pi ι).prob s *
+  have hr : ∀ x : ι → α, ∑ s : ι → Bool, ((qR q h0 h1).pi ι).prob s *
       (∏ i, (if i ∈ trueSet s then A.prob (x i) else B.prob (x i))) =
       ∏ i, (q * A.prob (x i) + (1 - q) * B.prob (x i)) := by
     intro x
-    have : ∀ s : ι → Bool, ((bernoulli q h0 h1).pi ι).prob s *
+    have : ∀ s : ι → Bool, ((qR q h0 h1).pi ι).prob s *
         (∏ i, (if i ∈ trueSet s then A.prob (x i) else B.prob (x i))) =
-        ∏ i, ((bernoulli q h0 h1).prob (s i) *
+        ∏ i, ((qR q h0 h1).prob (s i) *
           (if s i = true then A.prob (x i) else B.prob (x i))) := by
       intro s
       rw [prod_mul_distrib]
       simp [FinProb.pi, trueSet]
     simp only [this]
-    rw [← Fintype.prod_sum (fun i b => (bernoulli q h0 h1).prob b *
+    rw [← Fintype.prod_sum (fun i b => (qR q h0 h1).prob b *
           (if b = true then A.prob (x i) else B.prob (x i)))]
     refine prod_congr rfl fun i _ => ?_
-    simp [bernoulli]
-  unfold subsetExpect FinProb.cexpect
+    simp [qR]
+  unfold qQ FinProb.cexpect
   simp only [hW, Finset.mul_sum]
   rw [Finset.sum_comm]
   refine sum_congr rfl fun x _ => ?_
-  have h2 : ∑ s : ι → Bool, (((bernoulli q h0 h1).pi ι).prob s : ℂ) *
+  have h2 : ∑ s : ι → Bool, (((qR q h0 h1).pi ι).prob s : ℂ) *
       (((∏ i, (if i ∈ trueSet s then A.prob (x i) else B.prob (x i)) : ℝ) : ℂ) * G x) =
       ((∏ i, (q * A.prob (x i) + (1 - q) * B.prob (x i)) : ℝ) : ℂ) * G x := by
     rw [← hr x]
@@ -357,10 +357,10 @@ theorem cexpect_comm {β γ : Type} [Fintype β] [Fintype γ] (P : FinProb β) (
 
 theorem restrict_key {q : ℝ} (h0 : 0 ≤ q) (h1 : q ≤ 1) (A B μ : FinProb α)
     (hmix : ∀ a, μ.prob a = q * A.prob a + (1 - q) * B.prob a) (G : (ι → α) → ℂ) :
-    subsetExpect q h0 h1 (fun I => (B.pi ↥Iᶜ).cexpect fun z =>
-      (A.pi ↥I).cexpect fun y => G (glueFree I y z)) = (μ.pi ι).cexpect G := by
+    qQ q h0 h1 (fun I => (B.pi ↥Iᶜ).cexpect fun z =>
+      (A.pi ↥I).cexpect fun y => G (qC       I y z)) = (μ.pi ι).cexpect G := by
   have h : (fun I : Finset ι => (B.pi ↥Iᶜ).cexpect fun z =>
-      (A.pi ↥I).cexpect fun y => G (glueFree I y z)) =
+      (A.pi ↥I).cexpect fun y => G (qC I y z)) =
       fun I => ∑ x, ((∏ i, (if i ∈ I then A.prob (x i) else B.prob (x i)) : ℝ) : ℂ) * G x :=
     funext fun I => inner_glue A B I G
   rw [h, subsetExpect_weights h0 h1 A B (fun I x =>
@@ -437,7 +437,7 @@ section expect_lemmas
 
 variable {M : Type*} [AddCommMonoid M] [Module ℚ≥0 M]
 
-lemma expect_expect_swap (b : ι → Bool) (g : (ι → α) → (ι → α) → M) :
+lemma zC (b : ι → Bool) (g : (ι → α) → (ι → α) → M) :
     𝔼 x : ι → α, 𝔼 y : ι → α, g (swapL b x y) (swapR b x y) = 𝔼 x : ι → α, 𝔼 y : ι → α, g x y := by
   rw [← Finset.expect_product' (f := fun x y => g (swapL b x y) (swapR b x y)),
     ← Finset.expect_product' (f := g)]
@@ -451,7 +451,7 @@ lemma expect_expect_const (h : (ι → α) → M) :
 
 lemma expect_swapL (b : ι → Bool) (h : (ι → α) → M) :
     𝔼 x : ι → α, 𝔼 y : ι → α, h (swapL b x y) = 𝔼 x : ι → α, h x := by
-  rw [expect_expect_swap b (fun x _ => h x), expect_expect_const]
+  rw [zC b (fun x _ => h x), expect_expect_const]
 
 end expect_lemmas
 
@@ -464,7 +464,7 @@ lemma swapL_ind (S : Finset ι) (x y : ι → α) : swapL (ind S) x y = S.piecew
 lemma swapR_ind (S : Finset ι) (x y : ι → α) : swapR (ind S) x y = S.piecewise x y := by
   funext i; by_cases h : i ∈ S <;> simp [swapR, ind, h]
 
-lemma piecewise_piecewise_piecewise (S : Finset ι) (a b c d : ι → α) :
+lemma zZ (S : Finset ι) (a b c d : ι → α) :
     S.piecewise (S.piecewise a b) (S.piecewise c d) = S.piecewise a d := by
   funext i; by_cases h : i ∈ S <;> simp [h]
 
@@ -479,7 +479,7 @@ section expect_lemmas
 variable {M : Type*} [AddCommMonoid M] [Module ℚ≥0 M]
 
 
-lemma expect_expect_piecewise (S : Finset ι) (h : (ι → α) → M) :
+lemma qo (S : Finset ι) (h : (ι → α) → M) :
     𝔼 p : ι → α, 𝔼 z : ι → α, h (S.piecewise p z) = 𝔼 x : ι → α, h x := by
   rw [Finset.expect_comm]
   have := expect_swapL (ind S) h
@@ -490,23 +490,23 @@ lemma expect_four_piecewise (S : Finset ι) (Φ : (ι → α) → (ι → α) �
       Φ (S.piecewise p z) (S.piecewise q w) = 𝔼 x : ι → α, 𝔼 y : ι → α, Φ x y := by
   have h1 : ∀ p z : ι → α, 𝔼 q : ι → α, 𝔼 w : ι → α, Φ (S.piecewise p z) (S.piecewise q w) =
       𝔼 y : ι → α, Φ (S.piecewise p z) y := fun p z =>
-    expect_expect_piecewise S (fun y => Φ (S.piecewise p z) y)
+    qo S (fun y => Φ (S.piecewise p z) y)
   have h2 : ∀ p : ι → α, 𝔼 q : ι → α, 𝔼 z : ι → α, 𝔼 w : ι → α,
       Φ (S.piecewise p z) (S.piecewise q w) =
       𝔼 z : ι → α, 𝔼 y : ι → α, Φ (S.piecewise p z) y := fun p => by
     rw [Finset.expect_comm]
     exact Finset.expect_congr rfl (fun z _ => h1 p z)
   simp_rw [h2]
-  exact expect_expect_piecewise S (fun x => 𝔼 y : ι → α, Φ x y)
+  exact qo S (fun x => 𝔼 y : ι → α, Φ x y)
 
 end expect_lemmas
 
-lemma star_expect {κ : Type*} (s : Finset κ) (f : κ → ℂ) :
+lemma zm {κ : Type*} (s : Finset κ) (f : κ → ℂ) :
     star (𝔼 i ∈ s, f i) = 𝔼 i ∈ s, star (f i) :=
   map_expect (starRingEnd ℂ) f s
 
 
-lemma norm_expect_mul_sq_le {κ : Type*} (s : Finset κ) (u w : κ → ℂ) :
+lemma zh {κ : Type*} (s : Finset κ) (u w : κ → ℂ) :
     ‖𝔼 i ∈ s, u i * w i‖ ^ 2 ≤ (𝔼 i ∈ s, ‖u i‖ ^ 2) * 𝔼 i ∈ s, ‖w i‖ ^ 2 := by
   calc ‖𝔼 i ∈ s, u i * w i‖ ^ 2 ≤ (𝔼 i ∈ s, ‖u i * w i‖) ^ 2 := by
         gcongr; exact RCLike.norm_expect_le (K := ℂ)
@@ -527,14 +527,14 @@ lemma box_eq_expect_boxA (S : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → 
     intro p q
     simp only [boxA, Finset.expect_mul_expect]
     refine Finset.expect_congr rfl (fun z _ => Finset.expect_congr rfl (fun w _ => ?_))
-    simp only [piecewise_piecewise_piecewise]
+    simp only [zZ]
     ring
   simp_rw [key]
   rw [expect_four_piecewise S (fun x y => f₁ x * f₂ y * star (f₃ (S.piecewise y x)) *
     star (f₄ (S.piecewise x y)))]
   rfl
 
-lemma box_swap_eq_expect_norm_sq (S : Finset ι) (f g : (ι → α) → ℂ) :
+lemma zQ (S : Finset ι) (f g : (ι → α) → ℂ) :
     box S f g g f = ((𝔼 p : ι → α, 𝔼 q : ι → α, ‖boxA S f g p q‖ ^ 2 : ℝ) : ℂ) := by
   have key : ∀ p q : ι → α, ((‖boxA S f g p q‖ ^ 2 : ℝ) : ℂ) =
       𝔼 z : ι → α, 𝔼 w : ι → α, (fun x y : ι → α =>
@@ -547,12 +547,12 @@ lemma box_swap_eq_expect_norm_sq (S : Finset ι) (f g : (ι → α) → ℂ) :
       simp only [boxA]
       rw [show (starRingEnd ℂ) (𝔼 z : ι → α, f (S.piecewise p z) * star (g (S.piecewise q z)))
         = star (𝔼 z : ι → α, f (S.piecewise p z) * star (g (S.piecewise q z))) from rfl,
-        star_expect]
+        zm]
       simp [star_mul']
     rw [this]
     simp only [boxA, Finset.expect_mul_expect]
     refine Finset.expect_congr rfl (fun z _ => Finset.expect_congr rfl (fun w _ => ?_))
-    simp only [piecewise_piecewise_piecewise]
+    simp only [zZ]
     ring
   rw [Complex.ofReal_expect]
   simp_rw [Complex.ofReal_expect, key]
@@ -560,11 +560,11 @@ lemma box_swap_eq_expect_norm_sq (S : Finset ι) (f g : (ι → α) → ℂ) :
     star (f (S.piecewise x y)))]
   rfl
 
-lemma norm_expect_expect_mul_sq_le {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintype κ₂]
+lemma zH {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintype κ₂]
     (u w : κ₁ → κ₂ → ℂ) :
     ‖𝔼 p : κ₁, 𝔼 q : κ₂, u p q * w p q‖ ^ 2 ≤
       (𝔼 p : κ₁, 𝔼 q : κ₂, ‖u p q‖ ^ 2) * 𝔼 p : κ₁, 𝔼 q : κ₂, ‖w p q‖ ^ 2 := by
-  have h := norm_expect_mul_sq_le (Finset.univ ×ˢ (Finset.univ : Finset κ₂))
+  have h := zh (Finset.univ ×ˢ (Finset.univ : Finset κ₂))
     (fun r => u r.1 r.2) (fun r => w r.1 r.2)
   rw [← Finset.expect_product' (f := fun p q => u p q * w p q),
     ← Finset.expect_product' (f := fun p q => ‖u p q‖ ^ 2),
@@ -574,9 +574,9 @@ lemma norm_expect_expect_mul_sq_le {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintyp
 
 lemma box_sq_le (S : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
     ‖box S f₁ f₂ f₃ f₄‖ ^ 2 ≤ (box S f₁ f₃ f₃ f₁).re * (box S f₂ f₄ f₄ f₂).re := by
-  rw [box_swap_eq_expect_norm_sq, box_swap_eq_expect_norm_sq, Complex.ofReal_re,
+  rw [zQ, zQ, Complex.ofReal_re,
     Complex.ofReal_re, box_eq_expect_boxA]
-  refine (norm_expect_expect_mul_sq_le _ _).trans_eq ?_
+  refine (zH _ _).trans_eq ?_
   congr 1
   exact Finset.expect_comm _ _ _
 
@@ -600,15 +600,15 @@ lemma box_pair_sq_le (S : Finset ι) (f g : (ι → α) → ℂ) :
   have h1 := Complex.abs_re_le_norm (box S f g f g)
   nlinarith [abs_nonneg (box S f g f g).re, sq_abs (box S f g f g).re]
 
-lemma l2sq_nonneg (f : (ι → α) → ℂ) : 0 ≤ l2sq f :=
+lemma qU (f : (ι → α) → ℂ) : 0 ≤ l2sq f :=
   Finset.expect_nonneg (fun _ _ => sq_nonneg _)
 
 lemma box_eq_ofReal_pair (S : Finset ι) (f g : (ι → α) → ℂ) :
     box S f g f g = ((𝔼 p : ι → α, 𝔼 q : ι → α, ‖boxA Sᶜ f g p q‖ ^ 2 : ℝ) : ℂ) := by
   rw [box_compl S f g f g]
-  exact box_swap_eq_expect_norm_sq _ f g
+  exact zQ _ f g
 
-lemma box_re_nonneg_pair (S : Finset ι) (f g : (ι → α) → ℂ) : 0 ≤ (box S f g f g).re := by
+lemma qY                 (S : Finset ι) (f g : (ι → α) → ℂ) : 0 ≤ (box S f g f g).re := by
   rw [box_eq_ofReal_pair, Complex.ofReal_re]
   exact Finset.expect_nonneg (fun p _ => Finset.expect_nonneg (fun q _ => sq_nonneg _))
 
@@ -619,10 +619,10 @@ lemma box_pow4_le (S : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
   have h := box_sq_le' S f₁ f₂ f₃ f₄
   have hx := box_pair_sq_le S f₁ f₄
   have hy := box_pair_sq_le S f₂ f₃
-  have n1 := box_re_nonneg_pair S f₁ f₁
-  have n2 := box_re_nonneg_pair S f₂ f₂
-  have n3 := box_re_nonneg_pair S f₃ f₃
-  have n4 := box_re_nonneg_pair S f₄ f₄
+  have n1 := qY S f₁ f₁
+  have n2 := qY S f₂ f₂
+  have n3 := qY S f₃ f₃
+  have n4 := qY S f₄ f₄
   calc ‖box S f₁ f₂ f₃ f₄‖ ^ 4 = (‖box S f₁ f₂ f₃ f₄‖ ^ 2) ^ 2 := by ring
     _ ≤ ((box S f₁ f₄ f₁ f₄).re * (box S f₂ f₃ f₂ f₃).re) ^ 2 :=
         pow_le_pow_left₀ (sq_nonneg _) h 2
@@ -632,11 +632,11 @@ lemma box_pow4_le (S : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
         mul_le_mul hx hy (sq_nonneg _) (mul_nonneg n1 n4)
     _ = _ := by ring
 
-lemma box_self_le_l2sq_sq (S : Finset ι) (f : (ι → α) → ℂ) : (box S f f f f).re ≤ l2sq f ^ 2 := by
+lemma zJ                  (S : Finset ι) (f : (ι → α) → ℂ) : (box S f f f f).re ≤ l2sq f ^ 2 := by
   have hL : 0 ≤ l2sq f ^ 2 := sq_nonneg _
   have key : ‖box S f f f f‖ ^ 2 ≤ (l2sq f ^ 2) ^ 2 := by
     rw [box_eq_swap]
-    have h := norm_expect_expect_mul_sq_le (fun x y : ι → α => f x * f y)
+    have h := zH (fun x y : ι → α => f x * f y)
       (fun x y : ι → α => star (f (swapL (ind S) x y)) * star (f (swapR (ind S) x y)))
     have e1 : 𝔼 x : ι → α, 𝔼 y : ι → α, ‖f x * f y‖ ^ 2 = l2sq f ^ 2 := by
       simp only [l2sq, norm_mul, mul_pow]
@@ -644,7 +644,7 @@ lemma box_self_le_l2sq_sq (S : Finset ι) (f : (ι → α) → ℂ) : (box S f f
     have e2 : 𝔼 x : ι → α, 𝔼 y : ι → α,
         ‖star (f (swapL (ind S) x y)) * star (f (swapR (ind S) x y))‖ ^ 2 = l2sq f ^ 2 := by
       simp only [norm_mul, mul_pow, norm_star]
-      rw [expect_expect_swap (ind S) (fun x y => ‖f x‖ ^ 2 * ‖f y‖ ^ 2)]
+      rw [zC (ind S) (fun x y => ‖f x‖ ^ 2 * ‖f y‖ ^ 2)]
       simp only [l2sq]
       rw [← Finset.expect_mul_expect, sq]
     rw [e1, e2] at h
@@ -673,22 +673,22 @@ lemma val_eq_expect_box (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
   rw [box_eq_swap]
   rfl
 
-lemma val_eq_ofReal_pair (f g : (ι → α) → ℂ) :
+lemma zA (f g : (ι → α) → ℂ) :
     val f g f g = ((𝔼 S : Finset ι, (box S f g f g).re : ℝ) : ℂ) := by
   rw [val_eq_expect_box, Complex.ofReal_expect]
   refine Finset.expect_congr rfl (fun S _ => ?_)
   rw [box_eq_ofReal_pair, Complex.ofReal_re]
 
-lemma val_re_nonneg_pair (f g : (ι → α) → ℂ) : 0 ≤ (val f g f g).re := by
-  rw [val_eq_ofReal_pair, Complex.ofReal_re]
-  exact Finset.expect_nonneg (fun S _ => box_re_nonneg_pair S f g)
+lemma qN                 (f g : (ι → α) → ℂ) : 0 ≤ (val f g f g).re := by
+  rw [zA, Complex.ofReal_re]
+  exact Finset.expect_nonneg (fun S _ => qY S f g)
 
 lemma val_pair_re_eq (f g : (ι → α) → ℂ) :
     (val f g f g).re = 𝔼 S : Finset ι, (box S f g f g).re := by
-  rw [val_eq_ofReal_pair, Complex.ofReal_re]
+  rw [zA, Complex.ofReal_re]
 
 
-lemma norm_val_le (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
+lemma za (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
     ‖val f₁ f₂ f₃ f₄‖ ≤
       Real.sqrt (l2sq f₁) * Real.sqrt (l2sq f₂) * Real.sqrt (l2sq f₃) * Real.sqrt (l2sq f₄) := by
   set C := Real.sqrt (l2sq f₁) * Real.sqrt (l2sq f₂) * Real.sqrt (l2sq f₃) *
@@ -696,20 +696,20 @@ lemma norm_val_le (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
   have hC0 : 0 ≤ C := by positivity
   have hC4 : C ^ 4 = l2sq f₁ ^ 2 * l2sq f₂ ^ 2 * l2sq f₃ ^ 2 * l2sq f₄ ^ 2 := by
     have : ∀ g : (ι → α) → ℂ, Real.sqrt (l2sq g) ^ 4 = l2sq g ^ 2 := fun g => by
-      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt (l2sq_nonneg g)]
+      rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt (qU g)]
     rw [hC]
     simp only [mul_pow, this]
   have hS : ∀ S : Finset ι, ‖box S f₁ f₂ f₃ f₄‖ ≤ C := by
     intro S
     have h := box_pow4_le S f₁ f₂ f₃ f₄
-    have n1 := box_re_nonneg_pair S f₁ f₁
-    have n2 := box_re_nonneg_pair S f₂ f₂
-    have n3 := box_re_nonneg_pair S f₃ f₃
-    have n4 := box_re_nonneg_pair S f₄ f₄
-    have u1 := box_self_le_l2sq_sq S f₁
-    have u2 := box_self_le_l2sq_sq S f₂
-    have u3 := box_self_le_l2sq_sq S f₃
-    have u4 := box_self_le_l2sq_sq S f₄
+    have n1 := qY S f₁ f₁
+    have n2 := qY S f₂ f₂
+    have n3 := qY S f₃ f₃
+    have n4 := qY S f₄ f₄
+    have u1 := zJ S f₁
+    have u2 := zJ S f₂
+    have u3 := zJ S f₃
+    have u4 := zJ S f₄
     have : ‖box S f₁ f₂ f₃ f₄‖ ^ 4 ≤ C ^ 4 := by
       rw [hC4]
       refine h.trans ?_
@@ -758,11 +758,11 @@ lemma val_eq_expect_swap_swap (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
         (𝔼 b : ι → Bool, star (f₃ (swapL b x y) * f₄ (swapR b x y))) := by
   have hG : ∀ x y : ι → α, (𝔼 b : ι → Bool, star (f₃ (swapL b x y) * f₄ (swapR b x y))) =
       star (swapU f₃ f₄ x y) := fun x y => by
-    rw [swapU, star_expect]
+    rw [swapU, zm]
   simp only [hG]
   have hA : val f₁ f₂ f₃ f₄ = 𝔼 x : ι → α, 𝔼 y : ι → α,
       f₁ x * f₂ y * star (swapU f₃ f₄ x y) := by
-    simp only [val, swapU, star_expect]
+    simp only [val, swapU, zm]
     refine Finset.expect_congr rfl (fun x _ => Finset.expect_congr rfl (fun y _ => ?_))
     rw [Finset.mul_expect]
     refine Finset.expect_congr rfl (fun b _ => ?_)
@@ -771,7 +771,7 @@ lemma val_eq_expect_swap_swap (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
   have hB : ∀ c : ι → Bool, (𝔼 x : ι → α, 𝔼 y : ι → α, f₁ x * f₂ y * star (swapU f₃ f₄ x y)) =
       𝔼 x : ι → α, 𝔼 y : ι → α,
         f₁ (swapL c x y) * f₂ (swapR c x y) * star (swapU f₃ f₄ x y) := fun c => by
-    rw [← expect_expect_swap c (fun x y => f₁ x * f₂ y * star (swapU f₃ f₄ x y))]
+    rw [← zC c (fun x y => f₁ x * f₂ y * star (swapU f₃ f₄ x y))]
     simp only [swapU_swap]
   have hC : (𝔼 x : ι → α, 𝔼 y : ι → α, f₁ x * f₂ y * star (swapU f₃ f₄ x y)) =
       𝔼 c : ι → Bool, 𝔼 x : ι → α, 𝔼 y : ι → α,
@@ -783,14 +783,14 @@ lemma val_eq_expect_swap_swap (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
   refine Finset.expect_congr rfl (fun y _ => ?_)
   rw [Finset.expect_mul]
 
-lemma val_pair_eq_expect_norm_sq (f g : (ι → α) → ℂ) :
+lemma zO (f g : (ι → α) → ℂ) :
     val f g f g = ((𝔼 x : ι → α, 𝔼 y : ι → α, ‖swapU f g x y‖ ^ 2 : ℝ) : ℂ) := by
   rw [val_eq_expect_swap_swap, Complex.ofReal_expect]
   refine Finset.expect_congr rfl (fun x _ => ?_)
   rw [Complex.ofReal_expect]
   refine Finset.expect_congr rfl (fun y _ => ?_)
   have hG : (𝔼 b : ι → Bool, star (f (swapL b x y) * g (swapR b x y))) =
-      star (swapU f g x y) := by rw [swapU, star_expect]
+      star (swapU f g x y) := by rw [swapU, zm]
   rw [hG, Complex.ofReal_pow]
   have := Complex.mul_conj' (swapU f g x y)
   rw [Complex.star_def, swapU]
@@ -799,14 +799,14 @@ lemma val_pair_eq_expect_norm_sq (f g : (ι → α) → ℂ) :
 
 lemma val_sq_le (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
     ‖val f₁ f₂ f₃ f₄‖ ^ 2 ≤ (val f₁ f₂ f₁ f₂).re * (val f₃ f₄ f₃ f₄).re := by
-  have h := norm_expect_expect_mul_sq_le (fun x y : ι → α => swapU f₁ f₂ x y)
+  have h := zH (fun x y : ι → α => swapU f₁ f₂ x y)
     (fun x y : ι → α => star (swapU f₃ f₄ x y))
   have e : val f₁ f₂ f₃ f₄ = 𝔼 x : ι → α, 𝔼 y : ι → α,
       swapU f₁ f₂ x y * star (swapU f₃ f₄ x y) := by
     rw [val_eq_expect_swap_swap]
     refine Finset.expect_congr rfl (fun x _ => Finset.expect_congr rfl (fun y _ => ?_))
-    rw [swapU, swapU, star_expect]
-  rw [e, val_pair_eq_expect_norm_sq, val_pair_eq_expect_norm_sq, Complex.ofReal_re,
+    rw [swapU, swapU, zm]
+  rw [e, zO, zO, Complex.ofReal_re,
     Complex.ofReal_re]
   simpa only [norm_star] using h
 
@@ -816,10 +816,10 @@ lemma val_pair_sq_le (f₁ f₂ : (ι → α) → ℂ) :
   rw [val_pair_re_eq, val_pair_re_eq, val_pair_re_eq]
   have hr : ∀ S : Finset ι, (box S f₁ f₂ f₁ f₂).re ≤
       Real.sqrt (box S f₁ f₁ f₁ f₁).re * Real.sqrt (box S f₂ f₂ f₂ f₂).re := fun S => by
-    rw [← Real.sqrt_mul (box_re_nonneg_pair S f₁ f₁)]
+    rw [← Real.sqrt_mul (qY S f₁ f₁)]
     exact Real.le_sqrt_of_sq_le (box_pair_sq_le S f₁ f₂)
   have h0 : 0 ≤ 𝔼 S : Finset ι, (box S f₁ f₂ f₁ f₂).re :=
-    Finset.expect_nonneg (fun S _ => box_re_nonneg_pair S f₁ f₂)
+    Finset.expect_nonneg (fun S _ => qY S f₁ f₂)
   calc (𝔼 S : Finset ι, (box S f₁ f₂ f₁ f₂).re) ^ 2
       ≤ (𝔼 S : Finset ι, Real.sqrt (box S f₁ f₁ f₁ f₁).re *
           Real.sqrt (box S f₂ f₂ f₂ f₂).re) ^ 2 :=
@@ -828,40 +828,40 @@ lemma val_pair_sq_le (f₁ f₂ : (ι → α) → ℂ) :
           𝔼 S : Finset ι, Real.sqrt (box S f₂ f₂ f₂ f₂).re ^ 2 :=
         Finset.expect_mul_sq_le_sq_mul_sq _ _ _
     _ = _ := by
-        simp only [Real.sq_sqrt (box_re_nonneg_pair _ _ _)]
+        simp only [Real.sq_sqrt (qY _ _ _)]
 
 
-def swapNorm (f : (ι → α) → ℂ) : ℝ := ((val f f f f).re) ^ (1 / 4 : ℝ)
+def qK (f : (ι → α) → ℂ) : ℝ := ((val f f f f).re) ^ (1 / 4 : ℝ)
 
-lemma swapNorm_nonneg (f : (ι → α) → ℂ) : 0 ≤ swapNorm f :=
-  Real.rpow_nonneg (val_re_nonneg_pair f f) _
+lemma qW (f : (ι → α) → ℂ) : 0 ≤ qK f :=
+  Real.rpow_nonneg (qN f f) _
 
-lemma swapNorm_pow_four (f : (ι → α) → ℂ) : swapNorm f ^ 4 = (val f f f f).re := by
-  rw [swapNorm, ← Real.rpow_natCast, ← Real.rpow_mul (val_re_nonneg_pair f f)]
+lemma qh                (f : (ι → α) → ℂ) : qK       f ^ 4 = (val f f f f).re := by
+  rw [qK, ← Real.rpow_natCast, ← Real.rpow_mul (qN f f)]
   norm_num
 
 
 lemma norm_val_le_swapNorm (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
-    ‖val f₁ f₂ f₃ f₄‖ ≤ swapNorm f₁ * swapNorm f₂ * swapNorm f₃ * swapNorm f₄ := by
+    ‖val f₁ f₂ f₃ f₄‖ ≤ qK       f₁ * qK       f₂ * qK       f₃ * qK       f₄ := by
   have pair : ∀ g h : (ι → α) → ℂ,
-      (val g h g h).re ≤ (swapNorm g * swapNorm h) ^ 2 := fun g h => by
+      (val g h g h).re ≤ (qK       g * qK       h) ^ 2 := fun g h => by
     have h1 := val_pair_sq_le g h
-    rw [← swapNorm_pow_four g, ← swapNorm_pow_four h] at h1
-    have hg := swapNorm_nonneg g
-    have hh := swapNorm_nonneg h
-    have h2 : (val g h g h).re ^ 2 ≤ ((swapNorm g * swapNorm h) ^ 2) ^ 2 := by
+    rw [← qh g, ← qh h] at h1
+    have hg := qW g
+    have hh := qW h
+    have h2 : (val g h g h).re ^ 2 ≤ ((qK       g * qK       h) ^ 2) ^ 2 := by
       calc _ ≤ _ := h1
         _ = _ := by ring
-    exact (sq_le_sq₀ (val_re_nonneg_pair g h) (sq_nonneg _)).1 h2
+    exact (sq_le_sq₀ (qN g h) (sq_nonneg _)).1 h2
   have h := val_sq_le f₁ f₂ f₃ f₄
-  have n1 := swapNorm_nonneg f₁
-  have n2 := swapNorm_nonneg f₂
-  have n3 := swapNorm_nonneg f₃
-  have n4 := swapNorm_nonneg f₄
-  have hb : ‖val f₁ f₂ f₃ f₄‖ ^ 2 ≤ (swapNorm f₁ * swapNorm f₂ * swapNorm f₃ * swapNorm f₄) ^ 2 := by
+  have n1 := qW f₁
+  have n2 := qW f₂
+  have n3 := qW f₃
+  have n4 := qW f₄
+  have hb : ‖val f₁ f₂ f₃ f₄‖ ^ 2 ≤ (qK       f₁ * qK       f₂ * qK       f₃ * qK       f₄) ^ 2 := by
     calc _ ≤ _ := h
-      _ ≤ (swapNorm f₁ * swapNorm f₂) ^ 2 * (swapNorm f₃ * swapNorm f₄) ^ 2 :=
-          mul_le_mul (pair f₁ f₂) (pair f₃ f₄) (val_re_nonneg_pair f₃ f₄) (sq_nonneg _)
+      _ ≤ (qK f₁ * qK f₂) ^ 2 * (qK f₃ * qK f₄) ^ 2 :=
+          mul_le_mul (pair f₁ f₂) (pair f₃ f₄) (qN f₃ f₄) (sq_nonneg _)
       _ = _ := by ring
   exact (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (mul_nonneg (mul_nonneg n1 n2) n3) n4)).1 hb
 
@@ -922,12 +922,12 @@ lemma val_sum_four (u : Fin 2 → (ι → α) → ℂ) :
   exact e4
 
 
-lemma swapNorm_add_le (f g : (ι → α) → ℂ) : swapNorm (f + g) ≤ swapNorm f + swapNorm g := by
-  have hs0 := swapNorm_nonneg f
-  have hs1 := swapNorm_nonneg g
+lemma swapNorm_add_le (f g : (ι → α) → ℂ) : qK       (f + g) ≤ qK       f + qK       g := by
+  have hs0 := qW f
+  have hs1 := qW g
   let u : Fin 2 → (ι → α) → ℂ := ![f, g]
   have hu : f + g = ∑ a, u a := by simp [u, Fin.sum_univ_two]
-  have hnorm : (val (f + g) (f + g) (f + g) (f + g)).re ≤ (swapNorm f + swapNorm g) ^ 4 := by
+  have hnorm : (val (f + g) (f + g) (f + g) (f + g)).re ≤ (qK       f + qK       g) ^ 4 := by
     refine (Complex.re_le_norm _).trans ?_
     rw [hu, val_sum_four]
     calc ‖∑ a, ∑ b, ∑ c, ∑ d, val (u a) (u b) (u c) (u d)‖
@@ -937,16 +937,16 @@ lemma swapNorm_add_le (f g : (ι → α) → ℂ) : swapNorm (f + g) ≤ swapNor
           refine (norm_sum_le _ _).trans (Finset.sum_le_sum (fun c _ => ?_))
           exact norm_sum_le _ _
       _ ≤ ∑ a, ∑ b, ∑ c, ∑ d,
-            swapNorm (u a) * swapNorm (u b) * swapNorm (u c) * swapNorm (u d) := by
+            qK       (u a) * qK       (u b) * qK       (u c) * qK       (u d) := by
           gcongr with a _ b _ c _ d _
           exact norm_val_le_swapNorm _ _ _ _
-      _ = (swapNorm f + swapNorm g) ^ 4 := by
+      _ = (qK       f + qK       g) ^ 4 := by
           simp only [Fin.sum_univ_two, u]
           simp
           ring
-  have h4 : swapNorm (f + g) ^ 4 ≤ (swapNorm f + swapNorm g) ^ 4 := by
-    rw [swapNorm_pow_four]; exact hnorm
-  exact (pow_le_pow_iff_left₀ (swapNorm_nonneg _) (add_nonneg hs0 hs1) (by norm_num)).1 h4
+  have h4 : qK       (f + g) ^ 4 ≤ (qK       f + qK       g) ^ 4 := by
+    rw [qh]; exact hnorm
+  exact (pow_le_pow_iff_left₀ (qW              _) (add_nonneg hs0 hs1) (by norm_num)).1 h4
 
 lemma val_smul_four (c : ℂ) (f : (ι → α) → ℂ) :
     val (c • f) (c • f) (c • f) (c • f) = ((‖c‖ ^ 4 : ℝ) : ℂ) * val f f f f := by
@@ -964,10 +964,10 @@ lemma val_smul_four (c : ℂ) (f : (ι → α) → ℂ) :
   simp only [Pi.smul_apply, smul_eq_mul, star_mul']
   ring
 
-lemma swapNorm_smul (c : ℂ) (f : (ι → α) → ℂ) : swapNorm (c • f) = ‖c‖ * swapNorm f := by
+lemma swapNorm_smul (c : ℂ) (f : (ι → α) → ℂ) : qK       (c • f) = ‖c‖ * qK       f := by
   have hre : (val (c • f) (c • f) (c • f) (c • f)).re = ‖c‖ ^ 4 * (val f f f f).re := by
     rw [val_smul_four, Complex.re_ofReal_mul]
-  rw [swapNorm, hre, Real.mul_rpow (by positivity) (val_re_nonneg_pair f f)]
+  rw [qK      , hre, Real.mul_rpow (by positivity) (qN f f)]
   congr 1
   rw [one_div]
   exact_mod_cast Real.pow_rpow_inv_natCast (norm_nonneg c) (by norm_num : (4 : ℕ) ≠ 0)
@@ -987,14 +987,14 @@ lemma box_empty_self (f : (ι → α) → ℂ) : box ∅ f f f f = ((l2sq f ^ 2 
   refine Finset.expect_congr rfl (fun x _ => ?_)
   rw [Complex.ofReal_expect]
 
-lemma swapNorm_eq_zero_iff (f : (ι → α) → ℂ) : swapNorm f = 0 ↔ f = 0 := by
+lemma swapNorm_eq_zero_iff (f : (ι → α) → ℂ) : qK       f = 0 ↔ f = 0 := by
   constructor
   · intro h
     have hN : (val f f f f).re = 0 := by
-      have := (Real.rpow_eq_zero (val_re_nonneg_pair f f) (by norm_num : (1 / 4 : ℝ) ≠ 0)).1 h
+      have := (Real.rpow_eq_zero (qN                 f f) (by norm_num : (1 / 4 : ℝ) ≠ 0)).1 h
       exact this
     rw [val_pair_re_eq, Finset.expect_eq_zero_iff_of_nonneg
-      (fun S _ => box_re_nonneg_pair S f f)] at hN
+      (fun S _ => qY S f f)] at hN
     have h0 := hN ∅ (Finset.mem_univ _)
     rw [box_empty_self, Complex.ofReal_re] at h0
     have hl : l2sq f = 0 := pow_eq_zero_iff (two_ne_zero) |>.1 h0
@@ -1005,7 +1005,7 @@ lemma swapNorm_eq_zero_iff (f : (ι → α) → ℂ) : swapNorm f = 0 ↔ f = 0 
     simpa using hx
   · rintro rfl
     have : val (0 : (ι → α) → ℂ) 0 0 0 = 0 := by simp [val]
-    rw [swapNorm, this]
+    rw [qK, this]
     simp
 
 end SwapNorm
@@ -1035,37 +1035,37 @@ section Compose
 variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 
-def composeSet (I : Finset ι) (I' : Finset ↥Iᶜ) : Finset ι :=
+def qg (I : Finset ι) (I' : Finset ↥Iᶜ) : Finset ι :=
   I ∪ I'.map (Function.Embedding.subtype _)
 
-theorem mem_composeSet {I : Finset ι} {I' : Finset ↥Iᶜ} {i : ι} :
-    i ∈ composeSet I I' ↔ i ∈ I ∨ ∃ h : i ∉ I, (⟨i, mem_compl.2 h⟩ : ↥Iᶜ) ∈ I' := by
-  simp [composeSet]
+theorem qw {I : Finset ι} {I' : Finset ↥Iᶜ} {i : ι} :
+    i ∈ qg         I I' ↔ i ∈ I ∨ ∃ h : i ∉ I, (⟨i, mem_compl.2 h⟩ : ↥Iᶜ) ∈ I' := by
+  simp [qg]
 
 
-def composeVals (I : Finset ι) (I' : Finset ↥Iᶜ) (w : I → α) (w' : I' → α) :
-    composeSet I I' → α :=
+def qt (I : Finset ι) (I' : Finset ↥Iᶜ) (w : I → α) (w' : I' → α) :
+    qg I I' → α :=
   fun j => if h : j.1 ∈ I then w ⟨j.1, h⟩ else
     w' ⟨⟨j.1, mem_compl.2 h⟩, by
       have := j.2
-      rw [mem_composeSet] at this
+      rw [qw] at this
       rcases this with h' | ⟨_, h'⟩
       · exact absurd h' h
       · exact h'⟩
 
 
-def composeEquiv (I : Finset ι) (I' : Finset ↥Iᶜ) : ↥(composeSet I I')ᶜ ≃ ↥I'ᶜ where
+def qx (I : Finset ι) (I' : Finset ↥Iᶜ) : ↥(qg I I')ᶜ ≃ ↥I'ᶜ where
   toFun j := ⟨⟨j.1, by
       have := j.2
-      simp only [mem_compl, mem_composeSet, not_or, not_exists] at this
+      simp only [mem_compl, qw, not_or, not_exists] at this
       exact mem_compl.2 this.1⟩, by
       have := j.2
-      simp only [mem_compl, mem_composeSet, not_or, not_exists] at this
+      simp only [mem_compl, qw, not_or, not_exists] at this
       exact mem_compl.2 (this.2 this.1)⟩
   invFun a := ⟨a.1.1, by
       have h1 := a.2
       have h2 := a.1.2
-      simp only [mem_compl, mem_composeSet, not_or, not_exists] at h1 h2 ⊢
+      simp only [mem_compl, qw, not_or, not_exists] at h1 h2 ⊢
       exact ⟨h2, fun _ => h1⟩⟩
   left_inv j := rfl
   right_inv a := rfl
@@ -1073,27 +1073,27 @@ def composeEquiv (I : Finset ι) (I' : Finset ↥Iᶜ) : ↥(composeSet I I')ᶜ
 
 theorem restrictFix_compose (I : Finset ι) (I' : Finset ↥Iᶜ) (w : I → α) (w' : I' → α)
     (f : (ι → α) → ℂ) (y : ↥I'ᶜ → α) :
-    restrictFix I' w' (restrictFix I w f) y =
-      restrictFix (composeSet I I') (composeVals I I' w w') f
-        (fun j => y (composeEquiv I I' j)) := by
-  unfold restrictFix
+    qA I' w' (qA I w f) y =
+      qA (qg I I') (qt I I' w w') f
+        (fun j => y (qx           I I' j)) := by
+  unfold qA
   congr 1
   funext i
   by_cases hi : i ∈ I
-  · have hJ : i ∈ composeSet I I' := mem_composeSet.2 (Or.inl hi)
-    simp [glueFix, hi, hJ, composeVals]
+  · have hJ : i ∈ qg I I' := qw.2 (Or.inl hi)
+    simp [glueFix, hi, hJ, qt]
   · by_cases hi' : (⟨i, mem_compl.2 hi⟩ : ↥Iᶜ) ∈ I'
-    · have hJ : i ∈ composeSet I I' := mem_composeSet.2 (Or.inr ⟨hi, hi'⟩)
-      simp [glueFix, hi, hi', hJ, composeVals]
-    · have hJ : i ∉ composeSet I I' := by
+    · have hJ : i ∈ qg I I' := qw.2 (Or.inr ⟨hi, hi'⟩)
+      simp [glueFix, hi, hi', hJ, qt]
+    · have hJ : i ∉ qg         I I' := by
         intro h
-        rcases mem_composeSet.1 h with h1 | ⟨_, h2⟩
+        rcases qw.1 h with h1 | ⟨_, h2⟩
         · exact hi h1
         · exact hi' h2
-      simp [glueFix, hi, hi', hJ, composeEquiv]
+      simp [glueFix, hi, hi', hJ, qx]
 
 
-private def liftSome (ν : FinProb α) : FinProb (Option α) where
+private def zn (ν : FinProb α) : FinProb (Option α) where
   prob o := match o with
     | none => 0
     | some a => ν.prob a
@@ -1122,7 +1122,7 @@ private def mixP {β : Type} [Fintype β] (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1
 
 private theorem cexpect_liftSome {κ : Type} [Fintype κ] [DecidableEq κ] (ν : FinProb α)
     (H : (κ → Option α) → ℂ) :
-    ((liftSome ν).pi κ).cexpect H = (ν.pi κ).cexpect fun w => H (fun i => some (w i)) := by
+    ((zn       ν).pi κ).cexpect H = (ν.pi κ).cexpect fun w => H (fun i => some (w i)) := by
   unfold FinProb.cexpect
   symm
   refine Fintype.sum_of_injective (fun (w : κ → α) (i : κ) => some (w i)) ?_ _ _ ?_ ?_
@@ -1138,11 +1138,11 @@ private theorem cexpect_liftSome {κ : Type} [Fintype κ] [DecidableEq κ] (ν :
       funext i
       simp
     obtain ⟨i, hi⟩ := this
-    have : (liftSome ν).prob (y i) = 0 := by simp [liftSome, hi]
+    have : (zn       ν).prob (y i) = 0 := by simp [zn, hi]
     rw [FinProb.pi_prob, Finset.prod_eq_zero (Finset.mem_univ i) this]
     simp
   · intro w
-    simp [FinProb.pi_prob, liftSome]
+    simp [FinProb.pi_prob, zn]
 
 private theorem cexpect_noneP {κ : Type} [Fintype κ] [DecidableEq κ]
     (H : (κ → Option α) → ℂ) :
@@ -1182,11 +1182,11 @@ private theorem Phi_congr (Φ : ∀ J : Finset ι, (↥J → α) → ℂ) {J J' 
 
 private theorem restrict_key_opt {ι : Type} [Fintype ι] [DecidableEq ι] {q : ℝ} (h0 : 0 ≤ q)
     (h1 : q ≤ 1) (ν : FinProb α) (B μ : FinProb (Option α))
-    (hmix : ∀ x, μ.prob x = q * (liftSome ν).prob x + (1 - q) * B.prob x)
+    (hmix : ∀ x, μ.prob x = q * (zn ν).prob x + (1 - q) * B.prob x)
     (G : (ι → Option α) → ℂ) :
-    subsetExpect q h0 h1 (fun I => (B.pi ↥Iᶜ).cexpect fun z => (ν.pi ↥I).cexpect fun w =>
-      G (glueFree I (fun j => some (w j)) z)) = (μ.pi ι).cexpect G := by
-  rw [← restrict_key h0 h1 (liftSome ν) B μ hmix G]
+    qQ q h0 h1 (fun I => (B.pi ↥Iᶜ).cexpect fun z => (ν.pi ↥I).cexpect fun w =>
+      G (qC       I (fun j => some (w j)) z)) = (μ.pi ι).cexpect G := by
+  rw [← restrict_key h0 h1 (zn ν) B μ hmix G]
   congr 1
   funext I
   congr 1
@@ -1194,38 +1194,38 @@ private theorem restrict_key_opt {ι : Type} [Fintype ι] [DecidableEq ι] {q : 
   rw [cexpect_liftSome]
 
 private theorem codeΦ_single (Φ : ∀ J : Finset ι, (↥J → α) → ℂ) (J : Finset ι) (w : J → α) :
-    codeΦ Φ (glueFree J (fun j => some (w j)) (fun _ => (none : Option α))) = Φ J w := by
+    codeΦ Φ (qC       J (fun j => some (w j)) (fun _ => (none : Option α))) = Φ J w := by
   unfold codeΦ
-  have hJ : codeSet (glueFree J (fun j => some (w j)) (fun _ => (none : Option α))) = J := by
+  have hJ : codeSet (qC       J (fun j => some (w j)) (fun _ => (none : Option α))) = J := by
     ext i
-    by_cases hi : i ∈ J <;> simp [codeSet, glueFree, hi]
+    by_cases hi : i ∈ J <;> simp [codeSet, qC, hi]
   refine Phi_congr Φ hJ fun i hi => ?_
   have hi' : i ∈ J := hJ ▸ hi
-  simp [codeVals, glueFree, hi']
+  simp [codeVals, qC, hi']
 
 private theorem codeΦ_compose (Φ : ∀ J : Finset ι, (↥J → α) → ℂ) (I : Finset ι)
     (I' : Finset ↥Iᶜ) (w : I → α) (w' : I' → α) :
-    codeΦ Φ (glueFree I (fun j => some (w j))
-      (glueFree I' (fun j => some (w' j)) (fun _ => (none : Option α)))) =
-      Φ (composeSet I I') (composeVals I I' w w') := by
+    codeΦ Φ (qC I (fun j => some (w j))
+      (qC I' (fun j => some (w' j)) (fun _ => (none : Option α)))) =
+      Φ (qg         I I') (qt          I I' w w') := by
   unfold codeΦ
-  have hJ : codeSet (glueFree I (fun j => some (w j))
-      (glueFree I' (fun j => some (w' j)) (fun _ => (none : Option α)))) = composeSet I I' := by
+  have hJ : codeSet (qC I (fun j => some (w j))
+      (qC       I' (fun j => some (w' j)) (fun _ => (none : Option α)))) = qg         I I' := by
     ext i
-    rw [mem_composeSet]
+    rw [qw]
     by_cases hi : i ∈ I
-    · simp [codeSet, glueFree, hi]
+    · simp [codeSet, qC, hi]
     · by_cases hi' : (⟨i, mem_compl.2 hi⟩ : ↥Iᶜ) ∈ I'
-      · simp [codeSet, glueFree, hi, hi']
-      · simp [codeSet, glueFree, hi, hi']
+      · simp [codeSet, qC, hi, hi']
+      · simp [codeSet, qC, hi, hi']
   refine Phi_congr Φ hJ fun i hi => ?_
   by_cases hiI : i ∈ I
-  · simp [codeVals, glueFree, hiI, composeVals]
+  · simp [codeVals, qC, hiI, qt]
   · have hi' : (⟨i, mem_compl.2 hiI⟩ : ↥Iᶜ) ∈ I' := by
-      rcases mem_composeSet.1 (hJ ▸ hi) with h | ⟨_, h⟩
+      rcases qw.1 (hJ ▸ hi) with h | ⟨_, h⟩
       · exact absurd h hiI
       · exact h
-    simp [codeVals, glueFree, hiI, hi', composeVals]
+    simp [codeVals, qC, hiI, hi', qt]
 
 
 theorem nested_restriction_law {ρ ρ' : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (hρ'0 : 0 ≤ ρ')
@@ -1233,27 +1233,27 @@ theorem nested_restriction_law {ρ ρ' : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
     (hbar : ∀ a, (1 - ρ * ρ') * νbar.prob a =
       (1 - ρ) * ν.prob a + ρ * (1 - ρ') * ν'.prob a)
     (Φ : ∀ J : Finset ι, (↥J → α) → ℂ) :
-    subsetExpect (1 - ρ) (by linarith) (by linarith) (fun I =>
+    qQ           (1 - ρ) (by linarith) (by linarith) (fun I =>
       (ν.pi ↥I).cexpect fun w =>
-        subsetExpect (ι := ↥Iᶜ) (1 - ρ') (by linarith) (by linarith) fun I' =>
-          (ν'.pi ↥I').cexpect fun w' => Φ (composeSet I I') (composeVals I I' w w')) =
-      subsetExpect (1 - ρ * ρ') (by nlinarith [mul_nonneg hρ0 hρ'0])
+        qQ           (ι := ↥Iᶜ) (1 - ρ') (by linarith) (by linarith) fun I' =>
+          (ν'.pi ↥I').cexpect fun w' => Φ (qg I I') (qt I I' w w')) =
+      qQ           (1 - ρ * ρ') (by nlinarith [mul_nonneg hρ0 hρ'0])
         (by nlinarith [mul_nonneg hρ0 hρ'0]) (fun J => (νbar.pi ↥J).cexpect (Φ J)) := by
   have hq0 : 0 ≤ 1 - ρ * ρ' := by nlinarith [mul_nonneg hρ0 hρ'0]
   have hq1 : 1 - ρ * ρ' ≤ 1 := by nlinarith [mul_nonneg hρ0 hρ'0]
   let μ' : FinProb (Option α) :=
-    mixP (1 - ρ') (by linarith) (by linarith) (liftSome ν') noneP
-  let M : FinProb (Option α) := mixP (1 - ρ * ρ') hq0 hq1 (liftSome νbar) noneP
-  have hM : ∀ x, M.prob x = (1 - ρ) * (liftSome ν).prob x + (1 - (1 - ρ)) * μ'.prob x := by
+    mixP (1 - ρ') (by linarith) (by linarith) (zn ν') noneP
+  let M : FinProb (Option α) := mixP (1 - ρ * ρ') hq0 hq1 (zn νbar) noneP
+  have hM : ∀ x, M.prob x = (1 - ρ) * (zn       ν).prob x + (1 - (1 - ρ)) * μ'.prob x := by
     intro x
     cases x with
-    | none => simp [M, μ', mixP, liftSome, noneP]
+    | none => simp [M, μ', mixP, zn, noneP]
     | some a =>
-      simp only [M, μ', mixP, liftSome, noneP]
+      simp only [M, μ', mixP, zn, noneP]
       simp
       linear_combination hbar a
 
-  have hR : subsetExpect (1 - ρ * ρ') hq0 hq1 (fun J => (νbar.pi ↥J).cexpect (Φ J)) =
+  have hR : qQ (1 - ρ * ρ') hq0 hq1 (fun J => (νbar.pi ↥J).cexpect (Φ J)) =
       (M.pi ι).cexpect (codeΦ Φ) := by
     rw [← restrict_key_opt hq0 hq1 νbar noneP M (fun x => rfl) (codeΦ Φ)]
     congr 1
@@ -1261,12 +1261,12 @@ theorem nested_restriction_law {ρ ρ' : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
     rw [cexpect_noneP]
     simp only [codeΦ_single]
   have hL : ∀ (I : Finset ι) (w : I → α),
-      subsetExpect (ι := ↥Iᶜ) (1 - ρ') (by linarith) (by linarith) (fun I' =>
-        (ν'.pi ↥I').cexpect fun w' => Φ (composeSet I I') (composeVals I I' w w')) =
-      (μ'.pi ↥Iᶜ).cexpect fun u => codeΦ Φ (glueFree I (fun j => some (w j)) u) := by
+      qQ           (ι := ↥Iᶜ) (1 - ρ') (by linarith) (by linarith) (fun I' =>
+        (ν'.pi ↥I').cexpect fun w' => Φ (qg I I') (qt I I' w w')) =
+      (μ'.pi ↥Iᶜ).cexpect fun u => codeΦ Φ (qC       I (fun j => some (w j)) u) := by
     intro I w
     rw [← restrict_key_opt (ι := ↥Iᶜ) (by linarith : 0 ≤ 1 - ρ') (by linarith) ν' noneP μ'
-      (fun x => rfl) (fun u => codeΦ Φ (glueFree I (fun j => some (w j)) u))]
+      (fun x => rfl) (fun u => codeΦ Φ (qC I (fun j => some (w j)) u))]
     congr 1
     funext I'
     rw [cexpect_noneP]
@@ -1276,10 +1276,10 @@ theorem nested_restriction_law {ρ ρ' : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1
   rw [hR, ← restrict_key_opt (by linarith : 0 ≤ 1 - ρ) (by linarith) ν μ' M hM (codeΦ Φ)]
   congr 1
   funext I
-  calc (ν.pi ↥I).cexpect (fun w => subsetExpect (ι := ↥Iᶜ) (1 - ρ') (by linarith) (by linarith)
-          (fun I' => (ν'.pi ↥I').cexpect fun w' => Φ (composeSet I I') (composeVals I I' w w')))
+  calc (ν.pi ↥I).cexpect (fun w => qQ           (ι := ↥Iᶜ) (1 - ρ') (by linarith) (by linarith)
+          (fun I' => (ν'.pi ↥I').cexpect fun w' => Φ (qg I I') (qt I I' w w')))
       = (ν.pi ↥I).cexpect fun w => (μ'.pi ↥Iᶜ).cexpect fun u =>
-          codeΦ Φ (glueFree I (fun j => some (w j)) u) := by
+          codeΦ Φ (qC       I (fun j => some (w j)) u) := by
         congr 1
         funext w
         exact hL I w
@@ -1686,7 +1686,7 @@ variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [Dec
 
 
 def jMatrix (J : Finset ι) (f : (ι → α) → ℂ) : (↥J → α) → (↥Jᶜ → α) → ℂ :=
-  fun x y => f (glueFree J x y)
+  fun x y => f (qC J x y)
 
 
 def IsJSVD (J : Finset ι) (f : (ι → α) → ℂ) (r : ℕ) (lam : Fin r → ℝ)
@@ -1698,19 +1698,19 @@ theorem jsvd_exists (J : Finset ι) (f : (ι → α) → ℂ) :
       IsJSVD J f r lam g h :=
   svd_exists (jMatrix J f)
 
-theorem matL2sq_jMatrix (J : Finset ι) (f : (ι → α) → ℂ) : matL2sq (jMatrix J f) = l2sq f := by
+theorem qq              (J : Finset ι) (f : (ι → α) → ℂ) : matL2sq (jMatrix J f) = l2sq f := by
   let e : (↥J → α) × (↥Jᶜ → α) ≃ (ι → α) :=
-    { toFun := fun p => glueFree J p.1 p.2
+    { toFun := fun p => qC J p.1 p.2
       invFun := fun x => (fun i => x i, fun i => x i)
       left_inv := by
         rintro ⟨y, z⟩
         refine Prod.ext ?_ ?_
-        · funext i; simp [glueFree, i.2]
+        · funext i; simp [qC, i.2]
         · funext i
           have : (i : ι) ∉ J := Finset.mem_compl.1 i.2
-          simp [glueFree, this]
+          simp [qC, this]
       right_inv := by
-        intro x; funext i; by_cases h : i ∈ J <;> simp [glueFree, h] }
+        intro x; funext i; by_cases h : i ∈ J <;> simp [qC, h] }
   unfold matL2sq l2sq
   have h1 : ∀ x y, ‖jMatrix J f x y‖ ^ 2 = (fun p : (↥J → α) × (↥Jᶜ → α) => ‖f (e p)‖ ^ 2) (x, y) :=
     fun x y => rfl
@@ -1750,56 +1750,56 @@ section SwapRestrict
 variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 
-def prodSplit (S : Finset ι) (g : (↥S → α) → ℂ) (h : (↥Sᶜ → α) → ℂ) : (ι → α) → ℂ :=
+def qL (S : Finset ι) (g : (↥S → α) → ℂ) (h : (↥Sᶜ → α) → ℂ) : (ι → α) → ℂ :=
   fun x => g (fun i => x i) * h (fun i => x i)
 
 private def splitEquiv {β : Type} (S : Finset ι) : (ι → β) ≃ (↥S → β) × (↥Sᶜ → β) where
   toFun x := (fun i => x i, fun i => x i)
-  invFun p := glueFree S p.1 p.2
+  invFun p := qC S p.1 p.2
   left_inv x := by
-    funext i; by_cases h : i ∈ S <;> simp [glueFree, h]
+    funext i; by_cases h : i ∈ S <;> simp [qC, h]
   right_inv := by
     rintro ⟨y, z⟩
     refine Prod.ext ?_ ?_
-    · funext i; simp [glueFree, i.2]
+    · funext i; simp [qC, i.2]
     · funext i
       have : (i : ι) ∉ S := mem_compl.1 i.2
-      simp [glueFree, this]
+      simp [qC, this]
 
 private lemma expect_split {β : Type} [Fintype β] {M : Type*} [AddCommMonoid M] [Module ℚ≥0 M]
     (S : Finset ι) (h : (ι → β) → M) :
-    𝔼 x : ι → β, h x = 𝔼 u : ↥S → β, 𝔼 v : ↥Sᶜ → β, h (glueFree S u v) := by
-  rw [← Finset.expect_product' (f := fun u v => h (glueFree S u v)), Finset.univ_product_univ]
+    𝔼 x : ι → β, h x = 𝔼 u : ↥S → β, 𝔼 v : ↥Sᶜ → β, h (qC       S u v) := by
+  rw [← Finset.expect_product' (f := fun u v => h (qC S u v)), Finset.univ_product_univ]
   exact Fintype.expect_equiv (splitEquiv S) _ _
     (fun x => congrArg h ((splitEquiv S).symm_apply_apply x).symm)
 
 private lemma glue_restrS {β : Type} (S : Finset ι) (u : ↥S → β) (v : ↥Sᶜ → β) :
-    (fun i : ↥S => glueFree S u v i) = u := by
-  funext i; simp [glueFree, i.2]
+    (fun i : ↥S => qC       S u v i) = u := by
+  funext i; simp [qC, i.2]
 
 private lemma glue_restrT {β : Type} (S : Finset ι) (u : ↥S → β) (v : ↥Sᶜ → β) :
-    (fun i : ↥Sᶜ => glueFree S u v i) = v := by
+    (fun i : ↥Sᶜ => qC       S u v i) = v := by
   funext i
   have : (i : ι) ∉ S := mem_compl.1 i.2
-  simp [glueFree, this]
+  simp [qC, this]
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma glue_swapL (S : Finset ι) (c : ↥S → Bool) (d : ↥Sᶜ → Bool) (p q : ↥S → α)
     (u v : ↥Sᶜ → α) :
-    swapL (glueFree S c d) (glueFree S p u) (glueFree S q v) =
-      glueFree S (swapL c p q) (swapL d u v) := by
+    swapL (qC S c d) (qC S p u) (qC S q v) =
+      qC       S (swapL c p q) (swapL d u v) := by
   funext i
-  by_cases h : i ∈ S <;> simp [swapL, glueFree, h]
+  by_cases h : i ∈ S <;> simp [swapL, qC, h]
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma glue_swapR (S : Finset ι) (c : ↥S → Bool) (d : ↥Sᶜ → Bool) (p q : ↥S → α)
     (u v : ↥Sᶜ → α) :
-    swapR (glueFree S c d) (glueFree S p u) (glueFree S q v) =
-      glueFree S (swapR c p q) (swapR d u v) := by
+    swapR (qC S c d) (qC S p u) (qC S q v) =
+      qC       S (swapR c p q) (swapR d u v) := by
   funext i
-  by_cases h : i ∈ S <;> simp [swapR, glueFree, h]
+  by_cases h : i ∈ S <;> simp [swapR, qC, h]
 
 omit [DecidableEq α] in
 
@@ -1809,7 +1809,7 @@ private lemma expect3_split (S : Finset ι)
     𝔼 x : ι → α, 𝔼 y : ι → α, 𝔼 b : ι → Bool, Φ x y b =
       𝔼 p : ↥S → α, 𝔼 u : ↥Sᶜ → α, 𝔼 q : ↥S → α, 𝔼 v : ↥Sᶜ → α,
         𝔼 c : ↥S → Bool, 𝔼 d : ↥Sᶜ → Bool,
-          Φ (glueFree S p u) (glueFree S q v) (glueFree S c d) := by
+          Φ (qC       S p u) (qC       S q v) (qC       S c d) := by
   rw [expect_split S]
   refine Finset.expect_congr rfl (fun p _ => Finset.expect_congr rfl (fun u _ => ?_))
   rw [expect_split S]
@@ -1832,22 +1832,22 @@ omit [DecidableEq α] in
 
 theorem val_prodSplit (S : Finset ι) (g₁ g₂ g₃ g₄ : (↥S → α) → ℂ)
     (h₁ h₂ h₃ h₄ : (↥Sᶜ → α) → ℂ) :
-    val (prodSplit S g₁ h₁) (prodSplit S g₂ h₂) (prodSplit S g₃ h₃) (prodSplit S g₄ h₄) =
+    val (qL S g₁ h₁) (qL S g₂ h₂) (qL S g₃ h₃) (qL S g₄ h₄) =
       val g₁ g₂ g₃ g₄ * val h₁ h₂ h₃ h₄ := by
   rw [val, val, val, expect3_mul]
-  rw [expect3_split S (fun x y b => prodSplit S g₁ h₁ x * prodSplit S g₂ h₂ y *
-    star (prodSplit S g₃ h₃ (swapL b x y)) * star (prodSplit S g₄ h₄ (swapR b x y)))]
+  rw [expect3_split S (fun x y b => qL S g₁ h₁ x * qL S g₂ h₂ y *
+    star (qL S g₃ h₃ (swapL b x y)) * star (qL S g₄ h₄ (swapR b x y)))]
   refine Finset.expect_congr rfl (fun p _ => Finset.expect_congr rfl (fun u _ =>
     Finset.expect_congr rfl (fun q _ => Finset.expect_congr rfl (fun v _ =>
       Finset.expect_congr rfl (fun c _ => Finset.expect_congr rfl (fun d _ => ?_))))))
-  simp only [prodSplit, glue_swapL, glue_swapR, glue_restrS, glue_restrT, star_mul']
+  simp only [qL, glue_swapL, glue_swapR, glue_restrS, glue_restrT, star_mul']
   ring
 
 omit [DecidableEq α] in
 
 
-theorem val_prodSplit_self (S : Finset ι) (g : (↥S → α) → ℂ) (h : (↥Sᶜ → α) → ℂ) :
-    val (prodSplit S g h) (prodSplit S g h) (prodSplit S g h) (prodSplit S g h) =
+theorem zN (S : Finset ι) (g : (↥S → α) → ℂ) (h : (↥Sᶜ → α) → ℂ) :
+    val (qL S g h) (qL S g h) (qL S g h) (qL S g h) =
       val g g g g * val h h h h :=
   val_prodSplit S g g g g h h h h
 
@@ -1952,7 +1952,7 @@ private lemma val_re_le_four (h₁ h₂ : (ι → α) → ℂ)
     (val (h₁ + c • h₂) (h₁ + c • h₂) (h₁ + c • h₂) (h₁ + c • h₂)).re ≤ 4 := by
   have hl : l2sq (h₁ + c • h₂) = 2 := by
     rw [l2sq_add_smul h₁ h₂ horth, hn₁, hn₂, hc]; norm_num
-  refine (Complex.re_le_norm _).trans ((norm_val_le _ _ _ _).trans ?_)
+  refine (Complex.re_le_norm _).trans ((za _ _ _ _).trans ?_)
   rw [hl]
   have : Real.sqrt 2 * Real.sqrt 2 * Real.sqrt 2 * Real.sqrt 2 = 4 := by
     have h2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
@@ -1986,16 +1986,16 @@ theorem val_orthonormal_le (h₁ h₂ : (ι → α) → ℂ)
   have e4 : ∀ z : ℂ, (4 * z).re = 4 * z.re := fun z => by simp [Complex.mul_re]
   have hre := congrArg Complex.re hsum
   simp only [Complex.add_re, e4] at hre
-  have hx := val_re_nonneg_pair h₁ h₂
-  have hy1 := val_re_nonneg_pair h₁ h₁
-  have hy2 := val_re_nonneg_pair h₂ h₂
+  have hx := qN h₁ h₂
+  have hy1 := qN h₁ h₁
+  have hy2 := qN h₂ h₂
   have hcs := val_pair_sq_le h₁ h₂
   nlinarith [sq_nonneg ((val h₁ h₁ h₁ h₁).re - (val h₂ h₂ h₂ h₂).re)]
 
 omit [DecidableEq α] in
 
 private lemma expect_l2sq_restrict (I : Finset ι) (f : (ι → α) → ℂ) :
-    𝔼 z : ↥I → α, l2sq (restrictFix I z f) = l2sq f := by
+    𝔼 z : ↥I → α, l2sq (qA          I z f) = l2sq f := by
   rw [l2sq, expect_split I]
   rfl
 
@@ -2022,8 +2022,8 @@ omit [DecidableEq α] in
 
 private lemma val_eq_expect_restrict (I : Finset ι) (f : (ι → α) → ℂ) :
     val f f f f = 𝔼 c : ↥I → Bool, 𝔼 p : ↥I → α, 𝔼 q : ↥I → α,
-      val (restrictFix I p f) (restrictFix I q f) (restrictFix I (swapL c p q) f)
-        (restrictFix I (swapR c p q) f) := by
+      val (qA I p f) (qA I q f) (qA I (swapL c p q) f)
+        (qA          I (swapR c p q) f) := by
   rw [val]
   rw [expect3_split I (fun x y b => f x * f y * star (f (swapL b x y)) * star (f (swapR b x y)))]
   rw [expect6_reorder]
@@ -2045,28 +2045,28 @@ private lemma cs_expect2 {κ₁ κ₂ : Type} [Fintype κ₁] [Fintype κ₂] (u
   exact h
 
 private lemma swapNorm_sq_eq (f : (ι → α) → ℂ) :
-    swapNorm f ^ 2 = ((val f f f f).re) ^ (1 / 2 : ℝ) := by
-  rw [← Real.sqrt_eq_rpow, ← swapNorm_pow_four f, show swapNorm f ^ 4 = (swapNorm f ^ 2) ^ 2 by ring,
+    qK       f ^ 2 = ((val f f f f).re) ^ (1 / 2 : ℝ) := by
+  rw [← Real.sqrt_eq_rpow, ← qh                f, show qK       f ^ 4 = (qK       f ^ 2) ^ 2 by ring,
     Real.sqrt_sq (sq_nonneg _)]
 
 
 theorem val_rpow_half_le_expect_restrict (I : Finset ι) (f : (ι → α) → ℂ) :
     ((val f f f f).re) ^ (1 / 2 : ℝ) ≤
-      𝔼 z : ↥I → α, ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-        (restrictFix I z f)).re) ^ (1 / 2 : ℝ) := by
-  set N : (↥I → α) → ℝ := fun z => swapNorm (restrictFix I z f) with hN
-  have hN0 : ∀ z, 0 ≤ N z := fun z => swapNorm_nonneg _
+      𝔼 z : ↥I → α, ((val (qA I z f) (qA I z f) (qA I z f)
+        (qA          I z f)).re) ^ (1 / 2 : ℝ) := by
+  set N : (↥I → α) → ℝ := fun z => qK (qA I z f) with hN
+  have hN0 : ∀ z, 0 ≤ N z := fun z => qW _
   set A : ℝ := 𝔼 z, N z ^ 2 with hA
   have hA0 : 0 ≤ A := Finset.expect_nonneg (fun z _ => sq_nonneg _)
   have hc : ∀ c : ↥I → Bool, (𝔼 p : ↥I → α, 𝔼 q : ↥I → α,
-      (val (restrictFix I p f) (restrictFix I q f) (restrictFix I (swapL c p q) f)
-        (restrictFix I (swapR c p q) f)).re) ≤ A ^ 2 := by
+      (val (qA I p f) (qA I q f) (qA I (swapL c p q) f)
+        (qA          I (swapR c p q) f)).re) ≤ A ^ 2 := by
     intro c
     set u : (↥I → α) → (↥I → α) → ℝ := fun p q => N p * N q with hu
     set w : (↥I → α) → (↥I → α) → ℝ := fun p q => N (swapL c p q) * N (swapR c p q) with hw
     have h1 : (𝔼 p : ↥I → α, 𝔼 q : ↥I → α,
-        (val (restrictFix I p f) (restrictFix I q f) (restrictFix I (swapL c p q) f)
-          (restrictFix I (swapR c p q) f)).re) ≤ 𝔼 p : ↥I → α, 𝔼 q : ↥I → α, u p q * w p q := by
+        (val (qA I p f) (qA I q f) (qA I (swapL c p q) f)
+          (qA          I (swapR c p q) f)).re) ≤ 𝔼 p : ↥I → α, 𝔼 q : ↥I → α, u p q * w p q := by
       refine Finset.expect_le_expect (fun p _ => Finset.expect_le_expect (fun q _ => ?_))
       refine (Complex.re_le_norm _).trans ((norm_val_le_swapNorm _ _ _ _).trans_eq ?_)
       simp only [hu, hw, hN]
@@ -2080,7 +2080,7 @@ theorem val_rpow_half_le_expect_restrict (I : Finset ι) (f : (ι → α) → �
       refine Finset.expect_congr rfl (fun p _ => Finset.expect_congr rfl (fun q _ => ?_))
       simp only [hu]; ring
     have e2 : (𝔼 p : ↥I → α, 𝔼 q : ↥I → α, w p q ^ 2) = A * A := by
-      have := expect_expect_swap c (fun p q : ↥I → α => N p ^ 2 * N q ^ 2)
+      have := zC c (fun p q : ↥I → α => N p ^ 2 * N q ^ 2)
       rw [hA, Finset.expect_mul_expect, ← this]
       refine Finset.expect_congr rfl (fun p _ => Finset.expect_congr rfl (fun q _ => ?_))
       simp only [hw]; ring
@@ -2094,17 +2094,17 @@ theorem val_rpow_half_le_expect_restrict (I : Finset ι) (f : (ι → α) → �
     calc _ ≤ 𝔼 _c : ↥I → Bool, A ^ 2 := Finset.expect_le_expect (fun c _ => hc c)
       _ = A ^ 2 := Fintype.expect_const _
   calc ((val f f f f).re) ^ (1 / 2 : ℝ) ≤ (A ^ 2) ^ (1 / 2 : ℝ) :=
-        Real.rpow_le_rpow (val_re_nonneg_pair f f) key (by norm_num)
+        Real.rpow_le_rpow (qN                 f f) key (by norm_num)
     _ = A := by rw [← Real.sqrt_eq_rpow, Real.sqrt_sq hA0]
     _ = _ := Finset.expect_congr rfl (fun z _ => swapNorm_sq_eq _)
 
 private lemma val_rpow_half_le_l2sq (f : (ι → α) → ℂ) :
     ((val f f f f).re) ^ (1 / 2 : ℝ) ≤ l2sq f := by
   rw [← Real.sqrt_eq_rpow]
-  refine Real.sqrt_le_iff.2 ⟨l2sq_nonneg f, ?_⟩
-  refine (Complex.re_le_norm _).trans ((norm_val_le f f f f).trans_eq ?_)
+  refine Real.sqrt_le_iff.2 ⟨qU f, ?_⟩
+  refine (Complex.re_le_norm _).trans ((za f f f f).trans_eq ?_)
   have h2 : Real.sqrt (l2sq f) * Real.sqrt (l2sq f) = l2sq f :=
-    Real.mul_self_sqrt (l2sq_nonneg f)
+    Real.mul_self_sqrt (qU f)
   calc _ = (Real.sqrt (l2sq f) * Real.sqrt (l2sq f)) * (Real.sqrt (l2sq f) * Real.sqrt (l2sq f)) := by
         ring
     _ = _ := by rw [h2]; ring
@@ -2159,39 +2159,39 @@ theorem phirr_averaging_bound (I : Finset ι) (f g : (ι → α) → ℂ) {B C �
     (hB : ∀ x, ‖f x‖ ≤ B) (hC : 1 < C) (hδ : 0 < δ)
     (Φ : ℝ) (hΦ : Φ = (C * ((val f f f f).re) ^ (1 / 2 : ℝ) - l2sq g) / l2sq f)
     (hEX : 2 * δ * l2sq f ≤ 𝔼 z : ↥I → α,
-      (C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-          (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)
-        - (Φ - 2 * δ) * l2sq (restrictFix I z f))) :
+      (C * ((val (qA I z f) (qA I z f) (qA I z f)
+          (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)
+        - (Φ - 2 * δ) * l2sq (qA I z f))) :
     δ * l2sq f / ((C + 2 * δ + l2sq g / l2sq f) * B ^ 2) ≤
       𝔼 z : ↥I → α, if δ * l2sq f ≤
-        C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-          (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)
-          - (Φ - 2 * δ) * l2sq (restrictFix I z f) then (1 : ℝ) else 0 := by
+        C * ((val (qA I z f) (qA I z f) (qA I z f)
+          (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)
+          - (Φ - 2 * δ) * l2sq (qA          I z f) then (1 : ℝ) else 0 := by
   have hp0 : 0 ≤ 𝔼 z : ↥I → α, if δ * l2sq f ≤
-        C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-          (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)
-          - (Φ - 2 * δ) * l2sq (restrictFix I z f) then (1 : ℝ) else 0 :=
+        C * ((val (qA I z f) (qA I z f) (qA I z f)
+          (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)
+          - (Φ - 2 * δ) * l2sq (qA I z f) then (1 : ℝ) else 0 :=
     Finset.expect_nonneg (fun z _ => by split_ifs <;> norm_num)
-  rcases (l2sq_nonneg f).eq_or_lt with h0 | hpos
+  rcases (qU f).eq_or_lt with h0 | hpos
   · refine le_trans (le_of_eq ?_) hp0
     rw [← h0, mul_zero, zero_div]
-  have hr : 0 ≤ l2sq g / l2sq f := div_nonneg (l2sq_nonneg g) hpos.le
+  have hr : 0 ≤ l2sq g / l2sq f := div_nonneg (qU g) hpos.le
   have hK : 0 < C + 2 * δ + l2sq g / l2sq f := by linarith
   have hLB : l2sq f ≤ B ^ 2 := l2sq_le_of_bound f hB
   have hB2 : 0 < B ^ 2 := lt_of_lt_of_le hpos hLB
   have hΦr : -(l2sq g / l2sq f) ≤ Φ := by
     have hv0 : 0 ≤ C * ((val f f f f).re) ^ (1 / 2 : ℝ) :=
-      mul_nonneg (by linarith) (Real.rpow_nonneg (val_re_nonneg_pair f f) _)
+      mul_nonneg (by linarith) (Real.rpow_nonneg (qN f f) _)
     rw [hΦ, ← neg_div]
     exact div_le_div_of_nonneg_right (by linarith) hpos.le
-  refine averaging_core (fun z => C * ((val (restrictFix I z f) (restrictFix I z f)
-      (restrictFix I z f) (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)
-      - (Φ - 2 * δ) * l2sq (restrictFix I z f)) (δ * l2sq f)
+  refine averaging_core (fun z => C * ((val (qA I z f) (qA I z f)
+      (qA I z f) (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)
+      - (Φ - 2 * δ) * l2sq (qA I z f)) (δ * l2sq f)
     ((C + 2 * δ + l2sq g / l2sq f) * B ^ 2) (mul_pos hδ hpos) (fun z => ?_) (by linarith [hEX])
-  have h1 := X_le_aux (C := C) (δ := δ) (Gz := l2sq (restrictFix I z g)) (Φ := Φ)
-    (r := l2sq g / l2sq f) (by linarith) (val_rpow_half_le_l2sq (restrictFix I z f))
-    (l2sq_nonneg _) (l2sq_nonneg _) hΦr
-  have h2 : l2sq (restrictFix I z f) ≤ B ^ 2 := by
+  have h1 := X_le_aux (C := C) (δ := δ) (Gz := l2sq (qA I z g)) (Φ := Φ)
+    (r := l2sq g / l2sq f) (by linarith) (val_rpow_half_le_l2sq (qA I z f))
+    (qU _) (qU _) hΦr
+  have h2 : l2sq (qA          I z f) ≤ B ^ 2 := by
     refine l2sq_le_of_bound _ (fun y => hB _)
   exact h1.trans (mul_le_mul_of_nonneg_left h2 hK.le)
 
@@ -2203,33 +2203,33 @@ theorem phirr (I : Finset ι) (f g : (ι → α) → ℂ) {B C δ : ℝ}
     δ * l2sq f / ((C + 2 * δ + l2sq g / l2sq f) * B ^ 2) ≤
       𝔼 z : ↥I → α, if
         ((C * ((val f f f f).re) ^ (1 / 2 : ℝ) - l2sq g) / l2sq f - 2 * δ ≤
-          (C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-            (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)) /
-              l2sq (restrictFix I z f)) ∧
-        δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (restrictFix I z f)
+          (C * ((val (qA I z f) (qA I z f) (qA I z f)
+            (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)) /
+              l2sq (qA I z f)) ∧
+        δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (qA I z f)
         then (1 : ℝ) else 0 := by
   have hp0 : 0 ≤ 𝔼 z : ↥I → α, if
         ((C * ((val f f f f).re) ^ (1 / 2 : ℝ) - l2sq g) / l2sq f - 2 * δ ≤
-          (C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-            (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)) /
-              l2sq (restrictFix I z f)) ∧
-        δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (restrictFix I z f)
+          (C * ((val (qA I z f) (qA I z f) (qA I z f)
+            (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)) /
+              l2sq (qA I z f)) ∧
+        δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (qA I z f)
         then (1 : ℝ) else 0 :=
     Finset.expect_nonneg (fun z _ => by split_ifs <;> norm_num)
-  rcases (l2sq_nonneg f).eq_or_lt with h0 | hpos
+  rcases (qU f).eq_or_lt with h0 | hpos
   · refine le_trans (le_of_eq ?_) hp0
     rw [← h0, mul_zero, zero_div]
   obtain ⟨Φ, hΦ⟩ : ∃ Φ : ℝ, Φ = (C * ((val f f f f).re) ^ (1 / 2 : ℝ) - l2sq g) / l2sq f :=
     ⟨_, rfl⟩
   rw [← hΦ]
-  have hr : 0 ≤ l2sq g / l2sq f := div_nonneg (l2sq_nonneg g) hpos.le
+  have hr : 0 ≤ l2sq g / l2sq f := div_nonneg (qU g) hpos.le
   have hK : 0 < C + 2 * δ + l2sq g / l2sq f := by linarith
   have hΦL : Φ * l2sq f = C * ((val f f f f).re) ^ (1 / 2 : ℝ) - l2sq g := by
     rw [hΦ]; field_simp
   have hEX : 2 * δ * l2sq f ≤ 𝔼 z : ↥I → α,
-      (C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-          (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)
-        - (Φ - 2 * δ) * l2sq (restrictFix I z f)) := by
+      (C * ((val (qA I z f) (qA I z f) (qA I z f)
+          (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)
+        - (Φ - 2 * δ) * l2sq (qA          I z f)) := by
     simp only [Finset.expect_sub_distrib, ← Finset.mul_expect]
     rw [expect_l2sq_restrict I f, expect_l2sq_restrict I g]
     have hv := val_rpow_half_le_expect_restrict I f
@@ -2238,37 +2238,37 @@ theorem phirr (I : Finset ι) (f g : (ι → α) → ℂ) {B C δ : ℝ}
   refine (phirr_averaging_bound I f g hB hC hδ Φ hΦ hEX).trans
     (Finset.expect_le_expect (fun z _ => ?_))
   by_cases hE : δ * l2sq f ≤
-      C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-        (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)
-        - (Φ - 2 * δ) * l2sq (restrictFix I z f)
+      C * ((val (qA I z f) (qA I z f) (qA I z f)
+        (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)
+        - (Φ - 2 * δ) * l2sq (qA I z f)
   · have hΦr : -(l2sq g / l2sq f) ≤ Φ := by
       have hv0 : 0 ≤ C * ((val f f f f).re) ^ (1 / 2 : ℝ) :=
-        mul_nonneg (by linarith) (Real.rpow_nonneg (val_re_nonneg_pair f f) _)
+        mul_nonneg (by linarith) (Real.rpow_nonneg (qN f f) _)
       rw [hΦ, ← neg_div]
       exact div_le_div_of_nonneg_right (by linarith) hpos.le
-    have h1 := X_le_aux (C := C) (δ := δ) (Gz := l2sq (restrictFix I z g)) (Φ := Φ)
-      (r := l2sq g / l2sq f) (by linarith) (val_rpow_half_le_l2sq (restrictFix I z f))
-      (l2sq_nonneg _) (l2sq_nonneg _) hΦr
+    have h1 := X_le_aux (C := C) (δ := δ) (Gz := l2sq (qA I z g)) (Φ := Φ)
+      (r := l2sq g / l2sq f) (by linarith) (val_rpow_half_le_l2sq (qA I z f))
+      (qU _) (qU _) hΦr
     have ha : 0 < δ * l2sq f := mul_pos hδ hpos
-    have hLz : 0 < l2sq (restrictFix I z f) := by
+    have hLz : 0 < l2sq (qA          I z f) := by
       by_contra hn
-      have hn' : l2sq (restrictFix I z f) ≤ 0 := not_lt.1 hn
+      have hn' : l2sq (qA I z f) ≤ 0 := not_lt.1 hn
       have := mul_le_mul_of_nonneg_left hn' hK.le
       linarith
     have hc1 : Φ - 2 * δ ≤
-        (C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-          (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)) /
-            l2sq (restrictFix I z f) := by
+        (C * ((val (qA I z f) (qA I z f) (qA I z f)
+          (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)) /
+            l2sq (qA          I z f) := by
       rw [le_div_iff₀ hLz]
       linarith
-    have hc2 : δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (restrictFix I z f) := by
+    have hc2 : δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (qA          I z f) := by
       rw [div_le_iff₀ hK]
       linarith
     have hev : (Φ - 2 * δ ≤
-          (C * ((val (restrictFix I z f) (restrictFix I z f) (restrictFix I z f)
-            (restrictFix I z f)).re) ^ (1 / 2 : ℝ) - l2sq (restrictFix I z g)) /
-              l2sq (restrictFix I z f)) ∧
-        δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (restrictFix I z f) := ⟨hc1, hc2⟩
+          (C * ((val (qA I z f) (qA I z f) (qA I z f)
+            (qA I z f)).re) ^ (1 / 2 : ℝ) - l2sq (qA I z g)) /
+              l2sq (qA I z f)) ∧
+        δ * l2sq f / (C + 2 * δ + l2sq g / l2sq f) ≤ l2sq (qA I z f) := ⟨hc1, hc2⟩
     simp only [hE, hev, ↓reduceIte]
     simp
   · simp only [hE, ↓reduceIte]
@@ -2305,7 +2305,7 @@ section SwapSvdCalc
 variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 
-def swapValOn (T : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) : ℂ :=
+def zX (T : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) : ℂ :=
   𝔼 x : ι → α, 𝔼 y : ι → α, 𝔼 b : ι → Bool,
     f₁ x * f₂ y * star (f₃ (swapL (fun i => decide (i ∈ T) && b i) x y)) *
       star (f₄ (swapR (fun i => decide (i ∈ T) && b i) x y))
@@ -2321,7 +2321,7 @@ structure SwapSvdData (J : Finset ι) (f : (ι → α) → ℂ) where
 
 def SwapSvdData.truncOn {J : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData J f)
     (s : Finset (Fin d.r)) : (ι → α) → ℂ :=
-  fun x => ∑ i ∈ s, (d.lam i : ℂ) * prodSplit J (d.g i) (d.h i) x
+  fun x => ∑ i ∈ s, (d.lam i : ℂ) * qL J (d.g i) (d.h i) x
 
 
 def SwapSvdData.trunc {J : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData J f) (t : ℕ) :
@@ -2329,11 +2329,11 @@ def SwapSvdData.trunc {J : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData
   d.truncOn (Finset.univ.filter fun i => i.val < t)
 
 
-abbrev SwapSvdChoice (ι α : Type) [Fintype α] [DecidableEq α] [Fintype ι] [DecidableEq ι] : Type :=
+abbrev qT (ι α : Type) [Fintype α] [DecidableEq α] [Fintype ι] [DecidableEq ι] : Type :=
   ∀ (J : Finset ι) (f : (ι → α) → ℂ), SwapSvdData J f
 
 
-def swapSvdChoice : SwapSvdChoice ι α := fun J f =>
+def zK : qT ι α := fun J f =>
   let hex := jsvd_exists J f
   ⟨hex.choose, hex.choose_spec.choose, hex.choose_spec.choose_spec.choose,
     hex.choose_spec.choose_spec.choose_spec.choose,
@@ -2350,8 +2350,8 @@ private def Wpart (T : Finset ι) (f : (ι → α) → ℂ) (x y : ι → α) : 
 omit [DecidableEq α] in
 
 private lemma swapValOn_eq_Wpart (T : Finset ι) (f : (ι → α) → ℂ) :
-    swapValOn T f f f f = 𝔼 x : ι → α, 𝔼 y : ι → α, f x * f y * star (Wpart T f x y) := by
-  simp only [swapValOn, Wpart, star_expect]
+    zX        T f f f f = 𝔼 x : ι → α, 𝔼 y : ι → α, f x * f y * star (Wpart T f x y) := by
+  simp only [zX, Wpart, zm]
   refine Finset.expect_congr rfl (fun x _ => Finset.expect_congr rfl (fun y _ => ?_))
   rw [Finset.mul_expect]
   refine Finset.expect_congr rfl (fun b _ => ?_)
@@ -2371,12 +2371,12 @@ private lemma Wpart_swap (T : Finset ι) (f : (ι → α) → ℂ) (c : ι → B
   exact Fintype.expect_equiv (xorE c) _ _ (fun b => rfl)
 
 private lemma swapValOn_eq_norm_sq (T : Finset ι) (f : (ι → α) → ℂ) :
-    swapValOn T f f f f = ((𝔼 x : ι → α, 𝔼 y : ι → α, ‖Wpart T f x y‖ ^ 2 : ℝ) : ℂ) := by
+    zX        T f f f f = ((𝔼 x : ι → α, 𝔼 y : ι → α, ‖Wpart T f x y‖ ^ 2 : ℝ) : ℂ) := by
   rw [swapValOn_eq_Wpart]
   have hB : ∀ c : ι → Bool, (𝔼 x : ι → α, 𝔼 y : ι → α, f x * f y * star (Wpart T f x y)) =
       𝔼 x : ι → α, 𝔼 y : ι → α,
         f (swapL (maskT T c) x y) * f (swapR (maskT T c) x y) * star (Wpart T f x y) := fun c => by
-    rw [← expect_expect_swap (maskT T c) (fun x y => f x * f y * star (Wpart T f x y))]
+    rw [← zC (maskT T c) (fun x y => f x * f y * star (Wpart T f x y))]
     simp only [Wpart_swap]
   have hC : (𝔼 x : ι → α, 𝔼 y : ι → α, f x * f y * star (Wpart T f x y)) =
       𝔼 c : ι → Bool, 𝔼 x : ι → α, 𝔼 y : ι → α,
@@ -2404,18 +2404,18 @@ private lemma swapU_eq_expect_Wpart (T : Finset ι) (f : (ι → α) → ℂ) (x
     rw [this]
   simp_rw [h1]
   rw [Finset.expect_comm]
-  have := expect_expect_piecewise (α := Bool) T (fun c : ι → Bool => f (swapL c x y) * f (swapR c x y))
+  have := qo (α := Bool) T (fun c : ι → Bool => f (swapL c x y) * f (swapR c x y))
   rw [swapU]
   exact this.symm
 
 theorem val_le_swapValOn (T : Finset ι) (f : (ι → α) → ℂ) :
-    (val f f f f).re ≤ (swapValOn T f f f f).re := by
-  rw [swapValOn_eq_norm_sq, val_pair_eq_expect_norm_sq, Complex.ofReal_re, Complex.ofReal_re]
+    (val f f f f).re ≤ (zX        T f f f f).re := by
+  rw [swapValOn_eq_norm_sq, zO, Complex.ofReal_re, Complex.ofReal_re]
   have hj : ∀ x y : ι → α, ‖swapU f f x y‖ ^ 2 ≤
       𝔼 e : ι → Bool, ‖Wpart T f (swapL (maskC T e) x y) (swapR (maskC T e) x y)‖ ^ 2 := by
     intro x y
     rw [swapU_eq_expect_Wpart T f x y]
-    have h := norm_expect_mul_sq_le (Finset.univ : Finset (ι → Bool)) (fun _ => (1 : ℂ))
+    have h := zh (Finset.univ : Finset (ι → Bool)) (fun _ => (1 : ℂ))
       (fun e => Wpart T f (swapL (maskC T e) x y) (swapR (maskC T e) x y))
     simpa using h
   calc (𝔼 x : ι → α, 𝔼 y : ι → α, ‖swapU f f x y‖ ^ 2)
@@ -2430,7 +2430,7 @@ theorem val_le_swapValOn (T : Finset ι) (f : (ι → α) → ℂ) :
         Finset.expect_comm _ _ _
     _ = 𝔼 e : ι → Bool, 𝔼 x : ι → α, 𝔼 y : ι → α, ‖Wpart T f x y‖ ^ 2 := by
         refine Finset.expect_congr rfl (fun e _ => ?_)
-        exact expect_expect_swap (maskC T e) (fun x y => ‖Wpart T f x y‖ ^ 2)
+        exact zC (maskC T e) (fun x y => ‖Wpart T f x y‖ ^ 2)
     _ = _ := Fintype.expect_const _
 
 
@@ -2445,9 +2445,9 @@ private lemma expect3_rotate {X Y Z : Type} [Fintype X] [Fintype Y] [Fintype Z]
 
 omit [DecidableEq α] in
 
-private lemma swapValOn_eq_expect_val4 (T : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
-    swapValOn T f₁ f₂ f₃ f₄ = 𝔼 b : ι → Bool, val4 (maskT T b) f₁ f₂ f₃ f₄ := by
-  simp only [swapValOn, val4]
+private lemma zv (T : Finset ι) (f₁ f₂ f₃ f₄ : (ι → α) → ℂ) :
+    zX        T f₁ f₂ f₃ f₄ = 𝔼 b : ι → Bool, val4 (maskT T b) f₁ f₂ f₃ f₄ := by
+  simp only [zX, val4]
   exact expect3_rotate _
 
 omit [DecidableEq α] in
@@ -2499,66 +2499,66 @@ private lemma swapR_true (x y : ι → α) : swapR (fun _ => true) x y = x := by
 
 private def scSplitEquiv {β : Type} (S : Finset ι) : (ι → β) ≃ (↥S → β) × (↥Sᶜ → β) where
   toFun x := (fun i => x i, fun i => x i)
-  invFun p := glueFree S p.1 p.2
+  invFun p := qC S p.1 p.2
   left_inv x := by
-    funext i; by_cases h : i ∈ S <;> simp [glueFree, h]
+    funext i; by_cases h : i ∈ S <;> simp [qC, h]
   right_inv := by
     rintro ⟨y, z⟩
     refine Prod.ext ?_ ?_
-    · funext i; simp [glueFree, i.2]
+    · funext i; simp [qC, i.2]
     · funext i
       have : (i : ι) ∉ S := mem_compl.1 i.2
-      simp [glueFree, this]
+      simp [qC, this]
 
 private lemma sc_expect_split {β : Type} [Fintype β] {M : Type*} [AddCommMonoid M]
     [Module ℚ≥0 M] (S : Finset ι) (h : (ι → β) → M) :
-    𝔼 x : ι → β, h x = 𝔼 u : ↥S → β, 𝔼 v : ↥Sᶜ → β, h (glueFree S u v) := by
-  rw [← Finset.expect_product' (f := fun u v => h (glueFree S u v)), Finset.univ_product_univ]
+    𝔼 x : ι → β, h x = 𝔼 u : ↥S → β, 𝔼 v : ↥Sᶜ → β, h (qC       S u v) := by
+  rw [← Finset.expect_product' (f := fun u v => h (qC S u v)), Finset.univ_product_univ]
   exact Fintype.expect_equiv (scSplitEquiv S) _ _
     (fun x => congrArg h ((scSplitEquiv S).symm_apply_apply x).symm)
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma sc_glue_restrS {β : Type} (S : Finset ι) (u : ↥S → β) (v : ↥Sᶜ → β) :
-    (fun i : ↥S => glueFree S u v i) = u := by
-  funext i; simp [glueFree, i.2]
+    (fun i : ↥S => qC       S u v i) = u := by
+  funext i; simp [qC, i.2]
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma sc_glue_restrT {β : Type} (S : Finset ι) (u : ↥S → β) (v : ↥Sᶜ → β) :
-    (fun i : ↥Sᶜ => glueFree S u v i) = v := by
+    (fun i : ↥Sᶜ => qC       S u v i) = v := by
   funext i
   have : (i : ι) ∉ S := mem_compl.1 i.2
-  simp [glueFree, this]
+  simp [qC, this]
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma sc_glue_swapL (S : Finset ι) (c : ↥S → Bool) (d : ↥Sᶜ → Bool) (p q : ↥S → α)
     (u v : ↥Sᶜ → α) :
-    swapL (glueFree S c d) (glueFree S p u) (glueFree S q v) =
-      glueFree S (swapL c p q) (swapL d u v) := by
+    swapL (qC S c d) (qC S p u) (qC S q v) =
+      qC       S (swapL c p q) (swapL d u v) := by
   funext i
-  by_cases h : i ∈ S <;> simp [swapL, glueFree, h]
+  by_cases h : i ∈ S <;> simp [swapL, qC, h]
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma sc_glue_swapR (S : Finset ι) (c : ↥S → Bool) (d : ↥Sᶜ → Bool) (p q : ↥S → α)
     (u v : ↥Sᶜ → α) :
-    swapR (glueFree S c d) (glueFree S p u) (glueFree S q v) =
-      glueFree S (swapR c p q) (swapR d u v) := by
+    swapR (qC S c d) (qC S p u) (qC S q v) =
+      qC       S (swapR c p q) (swapR d u v) := by
   funext i
-  by_cases h : i ∈ S <;> simp [swapR, glueFree, h]
+  by_cases h : i ∈ S <;> simp [swapR, qC, h]
 
 omit [DecidableEq α] in
 
 private lemma sc_expect_split_two (J : Finset ι) (Φ : (ι → α) → (ι → α) → ℂ) :
     𝔼 x : ι → α, 𝔼 y : ι → α, Φ x y =
       𝔼 p : ↥J → α, 𝔼 u : ↥Jᶜ → α, 𝔼 q : ↥J → α, 𝔼 v : ↥Jᶜ → α,
-        Φ (glueFree J p u) (glueFree J q v) := by
+        Φ (qC       J p u) (qC       J q v) := by
   have h1 := sc_expect_split J (fun x : ι → α => 𝔼 y : ι → α, Φ x y)
-  have h2 : ∀ (p : ↥J → α) (u : ↥Jᶜ → α), (𝔼 y : ι → α, Φ (glueFree J p u) y) =
-      𝔼 q : ↥J → α, 𝔼 v : ↥Jᶜ → α, Φ (glueFree J p u) (glueFree J q v) :=
-    fun p u => sc_expect_split J (fun y => Φ (glueFree J p u) y)
+  have h2 : ∀ (p : ↥J → α) (u : ↥Jᶜ → α), (𝔼 y : ι → α, Φ (qC J p u) y) =
+      𝔼 q : ↥J → α, 𝔼 v : ↥Jᶜ → α, Φ (qC J p u) (qC J q v) :=
+    fun p u => sc_expect_split J (fun y => Φ (qC J p u) y)
   rw [h1]
   simp only [h2]
 
@@ -2577,16 +2577,16 @@ omit [DecidableEq α] in
 
 private lemma val4_split (J : Finset ι) (c : ↥J → Bool) (d : ↥Jᶜ → Bool)
     (g₁ g₂ g₃ g₄ : (↥J → α) → ℂ) (h₁ h₂ h₃ h₄ : (↥Jᶜ → α) → ℂ) :
-    val4 (glueFree J c d) (prodSplit J g₁ h₁) (prodSplit J g₂ h₂) (prodSplit J g₃ h₃)
-        (prodSplit J g₄ h₄) = val4 c g₁ g₂ g₃ g₄ * val4 d h₁ h₂ h₃ h₄ := by
+    val4 (qC J c d) (qL J g₁ h₁) (qL J g₂ h₂) (qL J g₃ h₃)
+        (qL        J g₄ h₄) = val4 c g₁ g₂ g₃ g₄ * val4 d h₁ h₂ h₃ h₄ := by
   have hΦ : ∀ (p q : ↥J → α) (u v : ↥Jᶜ → α),
-      prodSplit J g₁ h₁ (glueFree J p u) * prodSplit J g₂ h₂ (glueFree J q v) *
-        star (prodSplit J g₃ h₃ (swapL (glueFree J c d) (glueFree J p u) (glueFree J q v))) *
-        star (prodSplit J g₄ h₄ (swapR (glueFree J c d) (glueFree J p u) (glueFree J q v))) =
+      qL J g₁ h₁ (qC J p u) * qL J g₂ h₂ (qC J q v) *
+        star (qL J g₃ h₃ (swapL (qC J c d) (qC J p u) (qC J q v))) *
+        star (qL J g₄ h₄ (swapR (qC J c d) (qC J p u) (qC J q v))) =
       (g₁ p * g₂ q * star (g₃ (swapL c p q)) * star (g₄ (swapR c p q))) *
         (h₁ u * h₂ v * star (h₃ (swapL d u v)) * star (h₄ (swapR d u v))) := by
     intro p q u v
-    simp only [prodSplit, sc_glue_swapL, sc_glue_swapR, sc_glue_restrS, sc_glue_restrT,
+    simp only [qL, sc_glue_swapL, sc_glue_swapR, sc_glue_restrS, sc_glue_restrT,
       star_mul']
     ring
   unfold val4
@@ -2645,13 +2645,13 @@ omit [DecidableEq α] in
 
 private lemma swapValOn_prodSplit (J : Finset ι) (g₁ g₂ g₃ g₄ : (↥J → α) → ℂ)
     (h₁ h₂ h₃ h₄ : (↥Jᶜ → α) → ℂ) :
-    swapValOn Jᶜ (prodSplit J g₁ h₁) (prodSplit J g₂ h₂) (prodSplit J g₃ h₃) (prodSplit J g₄ h₄) =
+    zX Jᶜ (qL J g₁ h₁) (qL J g₂ h₂) (qL J g₃ h₃) (qL J g₄ h₄) =
       uinner g₁ g₃ * uinner g₂ g₄ * val h₁ h₂ h₃ h₄ := by
   have hm : ∀ b : ι → Bool, maskT Jᶜ b =
-      glueFree J (fun _ => false) (fun i : ↥Jᶜ => b i) := by
+      qC       J (fun _ => false) (fun i : ↥Jᶜ => b i) := by
     intro b; funext i
-    by_cases h : i ∈ J <;> simp [maskT, glueFree, h]
-  rw [swapValOn_eq_expect_val4]
+    by_cases h : i ∈ J <;> simp [maskT, qC, h]
+  rw [zv]
   simp only [hm, val4_split, val4_false]
   rw [← Finset.mul_expect, expect_restrict_coins J (fun d => val4 d h₁ h₂ h₃ h₄),
     val_eq_expect_val4]
@@ -2661,11 +2661,11 @@ omit [DecidableEq α] in
 
 private lemma swapValOn_sum (T : Finset ι) {κ : Type} (s : Finset κ) (a : κ → ℂ)
     (u : κ → (ι → α) → ℂ) :
-    swapValOn T (fun x => ∑ i ∈ s, a i * u i x) (fun x => ∑ i ∈ s, a i * u i x)
+    zX T (fun x => ∑ i ∈ s, a i * u i x) (fun x => ∑ i ∈ s, a i * u i x)
         (fun x => ∑ i ∈ s, a i * u i x) (fun x => ∑ i ∈ s, a i * u i x) =
       ∑ l ∈ s, ∑ k ∈ s, ∑ j ∈ s, ∑ i ∈ s,
-        a i * a j * star (a k) * star (a l) * swapValOn T (u i) (u j) (u k) (u l) := by
-  simp only [swapValOn_eq_expect_val4, val4_sum, Finset.expect_sum_comm, Finset.mul_expect]
+        a i * a j * star (a k) * star (a l) * zX        T (u i) (u j) (u k) (u l) := by
+  simp only [zv, val4_sum, Finset.expect_sum_comm, Finset.mul_expect]
 
 omit [DecidableEq α] in
 
@@ -2684,10 +2684,10 @@ omit [DecidableEq α] in
 theorem swapValOn_svd_expansion (J : Finset ι) {r : ℕ} (lam : Fin r → ℝ)
     (g : Fin r → (↥J → α) → ℂ) (h : Fin r → (↥Jᶜ → α) → ℂ)
     (hg : ∀ i j, uinner (g i) (g j) = if i = j then 1 else 0) (s : Finset (Fin r)) :
-    (swapValOn Jᶜ (fun x => ∑ i ∈ s, (lam i : ℂ) * prodSplit J (g i) (h i) x)
-        (fun x => ∑ i ∈ s, (lam i : ℂ) * prodSplit J (g i) (h i) x)
-        (fun x => ∑ i ∈ s, (lam i : ℂ) * prodSplit J (g i) (h i) x)
-        (fun x => ∑ i ∈ s, (lam i : ℂ) * prodSplit J (g i) (h i) x)).re =
+    (zX Jᶜ (fun x => ∑ i ∈ s, (lam i : ℂ) * qL J (g i) (h i) x)
+        (fun x => ∑ i ∈ s, (lam i : ℂ) * qL J (g i) (h i) x)
+        (fun x => ∑ i ∈ s, (lam i : ℂ) * qL J (g i) (h i) x)
+        (fun x => ∑ i ∈ s, (lam i : ℂ) * qL J (g i) (h i) x)).re =
       ∑ i ∈ s, lam i ^ 4 * (val (h i) (h i) (h i) (h i)).re +
         2 * ∑ i ∈ s, ∑ j ∈ s.filter (fun j => i < j),
           lam i ^ 2 * lam j ^ 2 * (val (h i) (h j) (h i) (h j)).re := by
@@ -2749,14 +2749,14 @@ omit [DecidableEq α] in
 
 private lemma jsvd_apply {J : Finset ι} {f : (ι → α) → ℂ} {r : ℕ} {lam : Fin r → ℝ}
     {g : Fin r → (↥J → α) → ℂ} {h : Fin r → (↥Jᶜ → α) → ℂ} (hsvd : IsJSVD J f r lam g h) :
-    f = fun x => ∑ i, (lam i : ℂ) * prodSplit J (g i) (h i) x := by
+    f = fun x => ∑ i, (lam i : ℂ) * qL        J (g i) (h i) x := by
   funext x
-  have hx : glueFree J (fun i : ↥J => x i) (fun i : ↥Jᶜ => x i) = x := by
-    funext i; by_cases hi : i ∈ J <;> simp [glueFree, hi]
+  have hx : qC       J (fun i : ↥J => x i) (fun i : ↥Jᶜ => x i) = x := by
+    funext i; by_cases hi : i ∈ J <;> simp [qC, hi]
   have := hsvd.decomp (fun i : ↥J => x i) (fun i : ↥Jᶜ => x i)
   simp only [jMatrix, hx] at this
   rw [this]
-  exact Finset.sum_congr rfl fun i _ => by simp only [prodSplit]; ring
+  exact Finset.sum_congr rfl fun i _ => by simp only [qL]; ring
 
 omit [DecidableEq α] in
 
@@ -2872,8 +2872,8 @@ omit [Fintype α] [DecidableEq α] in
 
 private lemma piecewise_glue_left (S : Finset ι) (q : ↥S → α) (u : ↥Sᶜ → α) (p : ↥S → α)
     (v : ↥Sᶜ → α) :
-    S.piecewise (glueFree S q v) (glueFree S p u) = glueFree S q u := by
-  funext i; by_cases hi : i ∈ S <;> simp [glueFree, hi]
+    S.piecewise (qC       S q v) (qC       S p u) = qC       S q u := by
+  funext i; by_cases hi : i ∈ S <;> simp [qC, hi]
 
 private lemma collC {r : ℕ} (F : Fin r → Fin r → Fin r → Fin r → ℂ) :
     ∑ l, ∑ k, ∑ j, ∑ i, ((if i = l then (1 : ℂ) else 0) * (if i = k then 1 else 0) *
@@ -2886,7 +2886,7 @@ theorem box_svd_eq_sum_pow4 (S : Finset ι) (f : (ι → α) → ℂ) {r : ℕ} 
     {g : Fin r → (↥S → α) → ℂ} {h : Fin r → (↥Sᶜ → α) → ℂ}
     (hsvd : IsJSVD S f r lam g h) :
     box S f f f f = ((∑ i, lam i ^ 4 : ℝ) : ℂ) := by
-  have hf : ∀ p u, f (glueFree S p u) = ∑ i, (lam i : ℂ) * g i p * h i u :=
+  have hf : ∀ p u, f (qC S p u) = ∑ i, (lam i : ℂ) * g i p * h i u :=
     fun p u => hsvd.decomp p u
   have key : ∀ (p q : ↥S → α) (u v : ↥Sᶜ → α),
       (∑ i, (lam i : ℂ) * g i p * h i u) * (∑ j, (lam j : ℂ) * g j q * h j v) *
@@ -3053,7 +3053,7 @@ private lemma aux_ineq (ε a v s Q : ℝ) (hε0 : 0 ≤ ε) (hε : ε ≤ 1 / 20
 
 omit [DecidableEq α] in
 
-private lemma l2sq_eq_one_of_uinner {ι' : Type} [Fintype ι'] [DecidableEq ι'] (u : (ι' → α) → ℂ)
+private lemma zi {ι' : Type} [Fintype ι'] [DecidableEq ι'] (u : (ι' → α) → ℂ)
     (hu : uinner u u = 1) : l2sq u = 1 := by
   have : ((l2sq u : ℝ) : ℂ) = 1 := by
     rw [← hu]
@@ -3066,7 +3066,7 @@ private lemma l2sq_eq_one_of_uinner {ι' : Type} [Fintype ι'] [DecidableEq ι']
 
 private lemma val_re_le_of_l2sq {ι' : Type} [Fintype ι'] [DecidableEq ι'] (u : (ι' → α) → ℂ)
     (hu : l2sq u = 1) : (val u u u u).re ≤ 1 := by
-  have := norm_val_le u u u u
+  have := za u u u u
   rw [hu] at this
   simp only [Real.sqrt_one, mul_one] at this
   exact (Complex.re_le_norm _).trans this
@@ -3081,7 +3081,7 @@ theorem swap99induct (j : ι) (f : (ι → α) → ℂ) {r : ℕ} {lam : Fin r �
   have hE : 1 - ε = ∑ l, ∑ k, (lam k ^ 2) * (lam l ^ 2) * (val (h k) (h l) (h k) (h l)).re := by
     rw [← hv, val_singleton_full j f hsvd]
   have hn : ∀ i, l2sq (h i) = 1 := fun i =>
-    l2sq_eq_one_of_uinner _ (by rw [hsvd.orth_h]; simp)
+    zi                    _ (by rw [hsvd.orth_h]; simp)
   have hoff : ∀ k l : Fin r, k ≠ l → (val (h k) (h l) (h k) (h l)).re ≤ 2 / 3 := by
     intro k l hkl
     refine val_orthonormal_le (h k) (h l) ?_ (hn k) (hn l)
@@ -3089,7 +3089,7 @@ theorem swap99induct (j : ι) (f : (ι → α) → ℂ) {r : ℕ} {lam : Fin r �
     simpa [uinner, hkl] using this
   have hdiag : ∀ k : Fin r, (val (h k) (h k) (h k) (h k)).re ≤ 1 := fun k =>
     val_re_le_of_l2sq _ (hn k)
-  have hsum : ∑ i, lam i ^ 2 = l2sq f := by rw [hsvd.sum_sq_lam, matL2sq_jMatrix]
+  have hsum : ∑ i, lam i ^ 2 = l2sq f := by rw [hsvd.sum_sq_lam, qq]
   have ha0 : ∀ i, 0 ≤ lam i ^ 2 := fun i => sq_nonneg _
   have hfull := sum_bound_full (fun i => lam i ^ 2) ha0 (fun k l => (val (h k) (h l) (h k) (h l)).re)
     hoff hdiag
@@ -3164,10 +3164,10 @@ private lemma swapNine_base (hι : IsEmpty ι) (f : (ι → α) → ℂ) (c : �
   have hU : Unique (ι → α) := Pi.uniqueOfIsEmpty _
   have hL : l2sq f = ‖f default‖ ^ 2 := by
     simp [l2sq, Finset.expect_eq_sum_div_card]
-  have hval := norm_val_le f f f f
+  have hval := za f f f f
   have hre : (val f f f f).re ≤ l2sq f ^ 2 := by
     refine (Complex.re_le_norm _).trans (hval.trans ?_)
-    have h0 := l2sq_nonneg f
+    have h0 := qU f
     have : Real.sqrt (l2sq f) * Real.sqrt (l2sq f) = l2sq f := Real.mul_self_sqrt h0
     refine le_of_eq ?_
     calc _ = (Real.sqrt (l2sq f) * Real.sqrt (l2sq f)) * (Real.sqrt (l2sq f) * Real.sqrt (l2sq f)) := by ring
@@ -3175,16 +3175,16 @@ private lemma swapNine_base (hι : IsEmpty ι) (f : (ι → α) → ℂ) (c : �
   have hE : (𝔼 x : ι → α, f x * star (∏ i, (fun i => (isEmptyElim i : α → ℂ)) i (x i))) = f default := by
     simp [Finset.expect_eq_sum_div_card]
   rw [hE]
-  have h0 := l2sq_nonneg f
+  have h0 := qU f
   have hn0 : 0 ≤ ‖f default‖ := norm_nonneg _
   rw [hL] at hf hre
   nlinarith [sq_nonneg (‖f default‖ - 1), sq_nonneg (‖f default‖ ^ 2 - 1)]
 
 private lemma val_re_le_l2sq_sq {ι' : Type} [Fintype ι'] [DecidableEq ι'] (u : (ι' → α) → ℂ) :
     (val u u u u).re ≤ l2sq u ^ 2 := by
-  have hval := norm_val_le u u u u
+  have hval := za u u u u
   refine (Complex.re_le_norm _).trans (hval.trans ?_)
-  have h0 := l2sq_nonneg u
+  have h0 := qU u
   have : Real.sqrt (l2sq u) * Real.sqrt (l2sq u) = l2sq u := Real.mul_self_sqrt h0
   refine le_of_eq ?_
   calc _ = (Real.sqrt (l2sq u) * Real.sqrt (l2sq u)) * (Real.sqrt (l2sq u) * Real.sqrt (l2sq u)) := by
@@ -3203,7 +3203,7 @@ private lemma swapNine_step (j : ι) (f : (ι → α) → ℂ) (c : ℝ) (hc : c
   obtain ⟨r, lam, g, h, hsvd⟩ := jsvd_exists ({j} : Finset ι) f
   have hvle : (val f f f f).re ≤ 1 := by
     have := val_re_le_l2sq_sq f
-    nlinarith [l2sq_nonneg f]
+    nlinarith [qU f]
   have hε0 : 0 ≤ c := by linarith
   have hr : 0 < r := by
     rcases Nat.eq_zero_or_pos r with h0 | h0
@@ -3218,12 +3218,12 @@ private lemma swapNine_step (j : ι) (f : (ι → α) → ℂ) (c : ℝ) (hc : c
   have hv' : (val f f f f).re = 1 - ε := by rw [hε]; ring
   obtain ⟨b1, b2⟩ := swap99induct j f hsvd hr (by linarith) hf hv'
   have hn0 : l2sq (h ⟨0, hr⟩) = 1 :=
-    l2sq_eq_one_of_uinner _ (by rw [hsvd.orth_h]; simp)
+    zi                    _ (by rw [hsvd.orth_h]; simp)
   have hg0 : l2sq (g ⟨0, hr⟩) = 1 :=
-    l2sq_eq_one_of_uinner _ (by rw [hsvd.orth_g]; simp)
+    zi                    _ (by rw [hsvd.orth_g]; simp)
   have hlam0 : 0 < lam ⟨0, hr⟩ := hsvd.pos _
   have hlam1 : lam ⟨0, hr⟩ ^ 2 ≤ 1 := by
-    have hsum : ∑ i, lam i ^ 2 = l2sq f := by rw [hsvd.sum_sq_lam, matL2sq_jMatrix]
+    have hsum : ∑ i, lam i ^ 2 = l2sq f := by rw [hsvd.sum_sq_lam, qq]
     have : lam ⟨0, hr⟩ ^ 2 ≤ ∑ i, lam i ^ 2 := Finset.single_le_sum (f := fun i => lam i ^ 2)
       (fun i _ => sq_nonneg _) (Finset.mem_univ _)
     linarith
@@ -3245,15 +3245,15 @@ private lemma swapNine_step (j : ι) (f : (ι → α) → ℂ) (c : ℝ) (hc : c
     · simp only [P, hi, ↓reduceDIte]
       exact hP'n _
   · have hprod : ∀ (u : ↥({j} : Finset ι) → α) (v : ↥(({j} : Finset ι)ᶜ) → α),
-        ∏ i, P i (glueFree ({j} : Finset ι) u v i) =
+        ∏ i, P i (qC ({j} : Finset ι) u v i) =
           g ⟨0, hr⟩ u * ∏ i', P' i' (v i') := by
       intro u v
-      rw [prod_split_coord j (fun i => P i (glueFree ({j} : Finset ι) u v i))]
+      rw [prod_split_coord j (fun i => P i (qC ({j} : Finset ι) u v i))]
       congr 1
       · simp only [P, ↓reduceDIte]
-        have : (fun _ : ↥({j} : Finset ι) => glueFree ({j} : Finset ι) u v j) = u := by
+        have : (fun _ : ↥({j} : Finset ι) => qC       ({j} : Finset ι) u v j) = u := by
           funext i
-          simp only [glueFree, Finset.mem_singleton_self, ↓reduceDIte]
+          simp only [qC, Finset.mem_singleton_self, ↓reduceDIte]
           exact congrArg u (Subsingleton.elim _ _)
         rw [this]
       · refine Finset.prod_congr rfl fun i' _ => ?_
@@ -3262,19 +3262,19 @@ private lemma swapNine_step (j : ι) (f : (ι → α) → ℂ) (c : ℝ) (hc : c
           rw [Finset.mem_compl, Finset.mem_singleton] at this
           exact this
         simp only [P, hne, ↓reduceDIte]
-        have : glueFree ({j} : Finset ι) u v (i' : ι) = v i' := by
-          simp only [glueFree, Finset.mem_singleton, hne, ↓reduceDIte]
+        have : qC       ({j} : Finset ι) u v (i' : ι) = v i' := by
+          simp only [qC, Finset.mem_singleton, hne, ↓reduceDIte]
         rw [this]
     have hexp : (𝔼 x : ι → α, f x * star (∏ i, P i (x i))) = (lam ⟨0, hr⟩ : ℂ) *
         𝔼 v : ↥(({j} : Finset ι)ᶜ) → α, h ⟨0, hr⟩ v * star (∏ i', P' i' (v i')) := by
       rw [sc_expect_split ({j} : Finset ι)]
-      have hpt : ∀ u v, f (glueFree ({j} : Finset ι) u v) *
-          star (∏ i, P i (glueFree ({j} : Finset ι) u v i)) =
+      have hpt : ∀ u v, f (qC ({j} : Finset ι) u v) *
+          star (∏ i, P i (qC ({j} : Finset ι) u v i)) =
           ∑ k, (lam k : ℂ) * ((g k u * star (g ⟨0, hr⟩ u)) *
             (h k v * star (∏ i', P' i' (v i')))) := by
         intro u v
         rw [hprod]
-        have e : f (glueFree ({j} : Finset ι) u v) = ∑ k, (lam k : ℂ) * g k u * h k v :=
+        have e : f (qC ({j} : Finset ι) u v) = ∑ k, (lam k : ℂ) * g k u * h k v :=
           hsvd.decomp u v
         rw [e, star_mul', Finset.sum_mul]
         exact Finset.sum_congr rfl fun k _ => by ring
@@ -3364,90 +3364,90 @@ structure SwapIterState (ι α : Type) where
   z : ι → α
 
 
-abbrev SwapCoins (ι α : Type) : Type := (ι → Bool) × (ι → α)
+abbrev qE (ι α : Type) : Type := (ι → Bool) × (ι → α)
 
 
-def swapIterFun (f : (ι → α) → ℂ) (R : Finset ι) (z : ι → α) : (ι → α) → ℂ :=
+def qF (f : (ι → α) → ℂ) (R : Finset ι) (z : ι → α) : (ι → α) → ℂ :=
   fun x => f (fun i => if i ∈ R then x i else z i)
 
 
-def swapIterInit (c : SwapCoins ι α) : SwapIterState ι α :=
+def zq (c : qE ι α) : SwapIterState ι α :=
   ⟨Finset.univ, Finset.univ.filter fun i => c.1 i = true, c.2⟩
 
 
-def swapIterStep (st : SwapIterState ι α) (c : SwapCoins ι α) : SwapIterState ι α :=
+def qH (st : SwapIterState ι α) (c : qE ι α) : SwapIterState ι α :=
   ⟨(st.S.filter fun i => c.1 i = true) ∪ ((st.R \ st.S).filter fun i => c.1 i = false),
     st.S.filter fun i => c.1 i = true,
     fun i => if i ∈ st.R \ ((st.S.filter fun i => c.1 i = true) ∪
       ((st.R \ st.S).filter fun i => c.1 i = false)) then c.2 i else st.z i⟩
 
 
-def swapIterRun {K : ℕ} (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) :
+def qB {K : ℕ} (c₀ : qE ι α) (ω : Fin K → qE ι α) :
     ℕ → SwapIterState ι α
-  | 0 => swapIterInit c₀
-  | t + 1 => if h : t < K then swapIterStep (swapIterRun c₀ ω t) (ω ⟨t, h⟩)
-      else swapIterRun c₀ ω t
+  | 0 => zq c₀
+  | t + 1 => if h : t < K then qH (qB c₀ ω t) (ω ⟨t, h⟩)
+      else qB c₀ ω t
 
 omit [Fintype α] [DecidableEq α] in
 
-theorem swapIterRun_S_subset {K : ℕ} (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (t : ℕ) :
-    (swapIterRun c₀ ω t).S ⊆ (swapIterRun c₀ ω t).R := by
+theorem zT {K : ℕ} (c₀ : qE ι α) (ω : Fin K → qE ι α) (t : ℕ) :
+    (qB          c₀ ω t).S ⊆ (qB          c₀ ω t).R := by
   induction t with
-  | zero => intro i hi; simp [swapIterRun, swapIterInit] at hi ⊢
+  | zero => intro i hi; simp [qB, zq] at hi ⊢
   | succ t ih =>
-    simp only [swapIterRun]
+    simp only [qB]
     split_ifs with h
     · exact Finset.subset_union_left
     · exact ih
 
 
-def swapIterF (f : (ι → α) → ℂ) (st : SwapIterState ι α) : (ι → α) → ℂ :=
-  swapIterFun f st.R st.z
+def qD (f : (ι → α) → ℂ) (st : SwapIterState ι α) : (ι → α) → ℂ :=
+  qF f st.R st.z
 
 
-def swapIterDelta (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α)
+def qI (sel : qT ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α)
     (t : ℕ) : (ι → α) → ℂ :=
-  fun x => swapIterF f st x - ((sel st.S (swapIterF f st)).trunc t) x
+  fun x => qD f st x - ((sel st.S (qD f st)).trunc t) x
 
 
-def swapIterPhi (C : ℝ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α)
+def qp (C : ℝ) (sel : qT ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α)
     (t : ℕ) : ℝ :=
-  (C * ((val (swapIterF f st) (swapIterF f st) (swapIterF f st) (swapIterF f st)).re) ^ (1 / 2 : ℝ) -
-    l2sq (swapIterDelta sel f st t)) / l2sq (swapIterF f st)
+  (C * ((val (qD f st) (qD f st) (qD f st) (qD f st)).re) ^ (1 / 2 : ℝ) -
+    l2sq (qI sel f st t)) / l2sq (qD f st)
 
 
-def swapIterNV (f : (ι → α) → ℂ) (st : SwapIterState ι α) : ℝ :=
-  ((val (swapIterF f st) (swapIterF f st) (swapIterF f st) (swapIterF f st)).re) ^ (1 / 2 : ℝ) /
-    l2sq (swapIterF f st)
+def qa (f : (ι → α) → ℂ) (st : SwapIterState ι α) : ℝ :=
+  ((val (qD f st) (qD f st) (qD f st) (qD f st)).re) ^ (1 / 2 : ℝ) /
+    l2sq (qD f st)
 
 
-def swapIterStopped (γ : ℝ) (T : ℕ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
+def qk (γ : ℝ) (T : ℕ) (sel : qT ι α) (f : (ι → α) → ℂ)
     (st : SwapIterState ι α) (t : ℕ) : Prop :=
-  ((val (swapIterDelta sel f st t) (swapIterDelta sel f st t) (swapIterDelta sel f st t)
-    (swapIterDelta sel f st t)).re) ^ (1 / 2 : ℝ) < γ * l2sq (swapIterF f st) ∨ T ≤ t
+  ((val (qI sel f st t) (qI sel f st t) (qI sel f st t)
+    (qI sel f st t)).re) ^ (1 / 2 : ℝ) < γ * l2sq (qD f st) ∨ T ≤ t
 
 
-def swapIterTau (γ : ℝ) (T : ℕ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) : ℕ :=
-  sInf {t | swapIterStopped γ T sel f (swapIterRun c₀ ω t) t}
+def qP (γ : ℝ) (T : ℕ) (sel : qT ι α) (f : (ι → α) → ℂ) {K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) : ℕ :=
+  sInf {t | qk γ T sel f (qB c₀ ω t) t}
 
 omit [Fintype α] [DecidableEq α] [Fintype ι] in
 
 
 theorem swapIterF_step (f : (ι → α) → ℂ) (st : SwapIterState ι α) (hSR : st.S ⊆ st.R)
-    (c : SwapCoins ι α) :
-    swapIterF f (swapIterStep st c) =
-      fun x => swapIterF f st (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else x i) := by
+    (c : qE ι α) :
+    qD f (qH st c) =
+      fun x => qD        f st (fun i => if i ∈ st.R \ (qH           st c).R then c.2 i else x i) := by
   funext x
-  simp only [swapIterF, swapIterFun]
+  simp only [qD, qF]
   congr 1
   funext i
   have hSRi := @hSR i
   by_cases hR : i ∈ st.R <;> by_cases hS : i ∈ st.S <;> cases hc : c.1 i <;>
-    simp_all [swapIterStep]
+    simp_all [qH]
 
 
-def swapIterPart (st : SwapIterState ι α) (c : SwapCoins ι α) : Finset ι :=
+def qr (st : SwapIterState ι α) (c : qE ι α) : Finset ι :=
   st.R.filter fun i => c.1 i = true
 
 private lemma ey_normsq (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := by
@@ -3456,7 +3456,7 @@ private lemma ey_normsq (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = z * star z := 
 private lemma ey_uinner_symm {T : Type*} [Fintype T] (u v : T → ℂ) :
     uinner v u = star (uinner u v) := by
   unfold uinner
-  rw [star_expect]
+  rw [zm]
   refine Finset.expect_congr rfl fun s _ => ?_
   rw [star_mul', star_star, mul_comm]
 
@@ -3728,45 +3728,45 @@ private theorem ey_gen {S T κ : Type*} [Fintype S] [Fintype T] [Fintype κ] (M 
   linarith
 
 private lemma it_glue_restrS {β : Type} (S : Finset ι) (u : ↥S → β) (v : ↥Sᶜ → β) :
-    (fun i : ↥S => glueFree S u v i) = u := by
-  funext i; simp [glueFree, i.2]
+    (fun i : ↥S => qC       S u v i) = u := by
+  funext i; simp [qC, i.2]
 
 private lemma it_glue_restrT {β : Type} (S : Finset ι) (u : ↥S → β) (v : ↥Sᶜ → β) :
-    (fun i : ↥Sᶜ => glueFree S u v i) = v := by
+    (fun i : ↥Sᶜ => qC       S u v i) = v := by
   funext i
   have : (i : ι) ∉ S := Finset.mem_compl.1 i.2
-  simp [glueFree, this]
+  simp [qC, this]
 
 omit [Fintype α] [DecidableEq α] in
 
 private lemma it_prodSplit_glue (S : Finset ι) (g : (↥S → α) → ℂ) (h : (↥Sᶜ → α) → ℂ)
-    (u : ↥S → α) (v : ↥Sᶜ → α) : prodSplit S g h (glueFree S u v) = g u * h v := by
-  simp only [prodSplit, it_glue_restrS, it_glue_restrT]
+    (u : ↥S → α) (v : ↥Sᶜ → α) : qL        S g h (qC       S u v) = g u * h v := by
+  simp only [qL, it_glue_restrS, it_glue_restrT]
 
 omit [Fintype α] [DecidableEq α] [Fintype ι] in
 
 
-private lemma it_mem_step (st : SwapIterState ι α) (hSR : st.S ⊆ st.R) (c : SwapCoins ι α)
+private lemma it_mem_step (st : SwapIterState ι α) (hSR : st.S ⊆ st.R) (c : qE ι α)
     (i : ι) :
-    (i ∈ (swapIterStep st c).S ↔ i ∈ st.S ∧ c.1 i = true) ∧
-    (i ∈ swapIterPart st c ↔ i ∈ st.R ∧ c.1 i = true) ∧
-    (i ∈ st.R \ (swapIterStep st c).R ↔
+    (i ∈ (qH st c).S ↔ i ∈ st.S ∧ c.1 i = true) ∧
+    (i ∈ qr st c ↔ i ∈ st.R ∧ c.1 i = true) ∧
+    (i ∈ st.R \ (qH st c).R ↔
       i ∈ st.R ∧ ((i ∈ st.S ∧ c.1 i = false) ∨ (i ∉ st.S ∧ c.1 i = true))) := by
   have hSRi := @hSR i
-  refine ⟨by simp [swapIterStep], by simp [swapIterPart], ?_⟩
+  refine ⟨by simp [qH          ], by simp [qr], ?_⟩
   by_cases hR : i ∈ st.R <;> by_cases hS : i ∈ st.S <;> cases hc : c.1 i <;>
-    simp_all [swapIterStep]
+    simp_all [qH]
 
 
-private lemma it_jMatrix_delta (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
+private lemma it_jMatrix_delta (sel : qT ι α) (f : (ι → α) → ℂ)
     (st : SwapIterState ι α) (t : ℕ) :
-    jMatrix st.S (swapIterDelta sel f st t) = fun p q =>
-      jMatrix st.S (swapIterF f st) p q -
-        ∑ i ∈ Finset.univ.filter (fun i : Fin (sel st.S (swapIterF f st)).r => i.val < t),
-          ((sel st.S (swapIterF f st)).lam i : ℂ) * (sel st.S (swapIterF f st)).g i p *
-            (sel st.S (swapIterF f st)).h i q := by
+    jMatrix st.S (qI sel f st t) = fun p q =>
+      jMatrix st.S (qD f st) p q -
+        ∑ i ∈ Finset.univ.filter (fun i : Fin (sel st.S (qD f st)).r => i.val < t),
+          ((sel st.S (qD f st)).lam i : ℂ) * (sel st.S (qD f st)).g i p *
+            (sel st.S (qD        f st)).h i q := by
   funext p q
-  simp only [jMatrix, swapIterDelta, SwapSvdData.trunc, SwapSvdData.truncOn,
+  simp only [jMatrix, qI, SwapSvdData.trunc, SwapSvdData.truncOn,
     it_prodSplit_glue, mul_assoc]
 
 private lemma it_card_filter_lt (r t : ℕ) :
@@ -3778,116 +3778,116 @@ private lemma it_card_filter_lt (r t : ℕ) :
   simpa using this
 
 
-theorem swapIter_restricted_comparison (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
-    (st : SwapIterState ι α) (hSR : st.S ⊆ st.R) (t : ℕ) (c : SwapCoins ι α) (a : ℂ)
-    (G : (↥(swapIterPart st c) → α) → ℂ) (H : (↥(swapIterPart st c)ᶜ → α) → ℂ) :
-    l2sq (swapIterDelta sel f (swapIterStep st c) (t + 1)) ≤
+theorem swapIter_restricted_comparison (sel : qT ι α) (f : (ι → α) → ℂ)
+    (st : SwapIterState ι α) (hSR : st.S ⊆ st.R) (t : ℕ) (c : qE ι α) (a : ℂ)
+    (G : (↥(qr st c) → α) → ℂ) (H : (↥(qr st c)ᶜ → α) → ℂ) :
+    l2sq (qI sel f (qH st c) (t + 1)) ≤
       l2sq (fun x =>
-        swapIterDelta sel f st t
-            (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else x i) -
-          a * prodSplit (swapIterPart st c) G H
-            (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else x i)) := by
+        qI sel f st t
+            (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else x i) -
+          a * qL (qr st c) G H
+            (fun i => if i ∈ st.R \ (qH           st c).R then c.2 i else x i)) := by
   classical
   have hmem := it_mem_step st hSR c
 
-  have hS₁S : ∀ i, i ∈ (swapIterStep st c).S → i ∈ st.S := fun i hi => ((hmem i).1.1 hi).1
-  have hS₁I : ∀ i, i ∈ (swapIterStep st c).S → i ∉ st.R \ (swapIterStep st c).R :=
+  have hS₁S : ∀ i, i ∈ (qH st c).S → i ∈ st.S := fun i hi => ((hmem i).1.1 hi).1
+  have hS₁I : ∀ i, i ∈ (qH st c).S → i ∉ st.R \ (qH st c).R :=
     fun i hi hiI => by
       have h1 := (hmem i).1.1 hi
       have h2 := (hmem i).2.2.1 hiI
       rcases h2.2 with h | h
       · rw [h1.2] at h; exact absurd h.2 (by decide)
       · exact h.1 h1.1
-  have hSI : ∀ i, i ∈ st.S → i ∉ (swapIterStep st c).S → i ∈ st.R \ (swapIterStep st c).R :=
+  have hSI : ∀ i, i ∈ st.S → i ∉ (qH st c).S → i ∈ st.R \ (qH st c).R :=
     fun i hi hi1 => by
       refine (hmem i).2.2.2 ⟨hSR hi, Or.inl ⟨hi, ?_⟩⟩
       cases hc : c.1 i
       · rfl
       · exact absurd ((hmem i).1.2 ⟨hi, hc⟩) hi1
-  have hS₁P : ∀ i, i ∈ (swapIterStep st c).S → i ∈ swapIterPart st c := fun i hi => by
+  have hS₁P : ∀ i, i ∈ (qH           st c).S → i ∈ qr           st c := fun i hi => by
     have h1 := (hmem i).1.1 hi
     exact (hmem i).2.1.2 ⟨hSR h1.1, h1.2⟩
-  have hPI : ∀ i, i ∈ swapIterPart st c → i ∉ (swapIterStep st c).S →
-      i ∈ st.R \ (swapIterStep st c).R := fun i hi hi1 => by
+  have hPI : ∀ i, i ∈ qr st c → i ∉ (qH st c).S →
+      i ∈ st.R \ (qH           st c).R := fun i hi hi1 => by
     have h1 := (hmem i).2.1.1 hi
     exact (hmem i).2.2.2 ⟨h1.1, Or.inr ⟨fun hS => hi1 ((hmem i).1.2 ⟨hS, h1.2⟩), h1.2⟩⟩
 
-  let rS : (↥(swapIterStep st c).S → α) → (↥st.S → α) := fun p j =>
-    if hj : (j : ι) ∈ (swapIterStep st c).S then p ⟨j, hj⟩ else c.2 j
-  let rSc : (↥(swapIterStep st c).Sᶜ → α) → (↥st.Sᶜ → α) := fun q j =>
-    if (j : ι) ∈ st.R \ (swapIterStep st c).R then c.2 j else
+  let rS : (↥(qH st c).S → α) → (↥st.S → α) := fun p j =>
+    if hj : (j : ι) ∈ (qH st c).S then p ⟨j, hj⟩ else c.2 j
+  let rSc : (↥(qH st c).Sᶜ → α) → (↥st.Sᶜ → α) := fun q j =>
+    if (j : ι) ∈ st.R \ (qH st c).R then c.2 j else
       q ⟨j, Finset.mem_compl.2 fun h => (Finset.mem_compl.1 j.2) (hS₁S _ h)⟩
-  let rP : (↥(swapIterStep st c).S → α) → (↥(swapIterPart st c) → α) := fun p j =>
-    if hj : (j : ι) ∈ (swapIterStep st c).S then p ⟨j, hj⟩ else c.2 j
-  let rPc : (↥(swapIterStep st c).Sᶜ → α) → (↥(swapIterPart st c)ᶜ → α) := fun q j =>
-    if (j : ι) ∈ st.R \ (swapIterStep st c).R then c.2 j else
+  let rP : (↥(qH st c).S → α) → (↥(qr st c) → α) := fun p j =>
+    if hj : (j : ι) ∈ (qH st c).S then p ⟨j, hj⟩ else c.2 j
+  let rPc : (↥(qH st c).Sᶜ → α) → (↥(qr st c)ᶜ → α) := fun q j =>
+    if (j : ι) ∈ st.R \ (qH st c).R then c.2 j else
       q ⟨j, Finset.mem_compl.2 fun h => (Finset.mem_compl.1 j.2) (hS₁P _ h)⟩
   have e1 : ∀ p q, (fun j : ↥st.S =>
-      (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else
-        glueFree (swapIterStep st c).S p q i) (j : ι)) = rS p := by
+      (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else
+        qC       (qH           st c).S p q i) (j : ι)) = rS p := by
     intro p q; funext j
-    by_cases hj : (j : ι) ∈ (swapIterStep st c).S
-    · simp [rS, hj, hS₁I _ hj, glueFree]
+    by_cases hj : (j : ι) ∈ (qH st c).S
+    · simp [rS, hj, hS₁I _ hj, qC]
     · simp [rS, hj, hSI _ j.2 hj]
   have e2 : ∀ p q, (fun j : ↥st.Sᶜ =>
-      (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else
-        glueFree (swapIterStep st c).S p q i) (j : ι)) = rSc q := by
+      (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else
+        qC       (qH           st c).S p q i) (j : ι)) = rSc q := by
     intro p q; funext j
-    have hj : (j : ι) ∉ (swapIterStep st c).S := fun h => (Finset.mem_compl.1 j.2) (hS₁S _ h)
-    by_cases hjI : (j : ι) ∈ st.R \ (swapIterStep st c).R
+    have hj : (j : ι) ∉ (qH st c).S := fun h => (Finset.mem_compl.1 j.2) (hS₁S _ h)
+    by_cases hjI : (j : ι) ∈ st.R \ (qH st c).R
     · simp only [rSc, if_pos hjI]
-    · simp only [rSc, if_neg hjI, glueFree, dif_neg hj]
-  have e3 : ∀ p q, (fun j : ↥(swapIterPart st c) =>
-      (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else
-        glueFree (swapIterStep st c).S p q i) (j : ι)) = rP p := by
+    · simp only [rSc, if_neg hjI, qC, dif_neg hj]
+  have e3 : ∀ p q, (fun j : ↥(qr st c) =>
+      (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else
+        qC       (qH           st c).S p q i) (j : ι)) = rP p := by
     intro p q; funext j
-    by_cases hj : (j : ι) ∈ (swapIterStep st c).S
-    · simp [rP, hj, hS₁I _ hj, glueFree]
+    by_cases hj : (j : ι) ∈ (qH st c).S
+    · simp [rP, hj, hS₁I _ hj, qC]
     · simp [rP, hj, hPI _ j.2 hj]
-  have e4 : ∀ p q, (fun j : ↥(swapIterPart st c)ᶜ =>
-      (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else
-        glueFree (swapIterStep st c).S p q i) (j : ι)) = rPc q := by
+  have e4 : ∀ p q, (fun j : ↥(qr st c)ᶜ =>
+      (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else
+        qC       (qH           st c).S p q i) (j : ι)) = rPc q := by
     intro p q; funext j
-    have hj : (j : ι) ∉ (swapIterStep st c).S := fun h => (Finset.mem_compl.1 j.2) (hS₁P _ h)
-    by_cases hjI : (j : ι) ∈ st.R \ (swapIterStep st c).R
+    have hj : (j : ι) ∉ (qH st c).S := fun h => (Finset.mem_compl.1 j.2) (hS₁P _ h)
+    by_cases hjI : (j : ι) ∈ st.R \ (qH st c).R
     · simp only [rPc, if_pos hjI]
-    · simp only [rPc, if_neg hjI, glueFree, dif_neg hj]
+    · simp only [rPc, if_neg hjI, qC, dif_neg hj]
 
-  let F := Finset.univ.filter (fun i : Fin (sel st.S (swapIterF f st)).r => i.val < t)
+  let F := Finset.univ.filter (fun i : Fin (sel st.S (qD f st)).r => i.val < t)
   have hκ : Fintype.card (Option ↥F) ≤ t + 1 := by
     rw [Fintype.card_option, Fintype.card_coe]
     exact Nat.add_le_add_right (it_card_filter_lt _ t) 1
   let A : Option ↥F → ℂ := fun o =>
-    Option.elim o a fun i => ((sel st.S (swapIterF f st)).lam i : ℂ)
-  let G' : Option ↥F → (↥(swapIterStep st c).S → α) → ℂ := fun o p =>
-    Option.elim o (G (rP p)) fun i => (sel st.S (swapIterF f st)).g i (rS p)
-  let H' : Option ↥F → (↥(swapIterStep st c).Sᶜ → α) → ℂ := fun o q =>
-    Option.elim o (H (rPc q)) fun i => (sel st.S (swapIterF f st)).h i (rSc q)
-  have key := ey_gen (jMatrix (swapIterStep st c).S (swapIterF f (swapIterStep st c)))
-    (sel (swapIterStep st c).S (swapIterF f (swapIterStep st c))).isJSVD (t + 1) hκ A G' H'
+    Option.elim o a fun i => ((sel st.S (qD f st)).lam i : ℂ)
+  let G' : Option ↥F → (↥(qH st c).S → α) → ℂ := fun o p =>
+    Option.elim o (G (rP p)) fun i => (sel st.S (qD f st)).g i (rS p)
+  let H' : Option ↥F → (↥(qH st c).Sᶜ → α) → ℂ := fun o q =>
+    Option.elim o (H (rPc q)) fun i => (sel st.S (qD f st)).h i (rSc q)
+  have key := ey_gen (jMatrix (qH st c).S (qD f (qH st c)))
+    (sel (qH st c).S (qD f (qH st c))).isJSVD (t + 1) hκ A G' H'
   have hstep := swapIterF_step f st hSR c
-  rw [← matL2sq_jMatrix (swapIterStep st c).S, ← matL2sq_jMatrix (swapIterStep st c).S]
-  have hL := it_jMatrix_delta sel f (swapIterStep st c) (t + 1)
-  have hR : jMatrix (swapIterStep st c).S (fun x =>
-        swapIterDelta sel f st t
-            (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else x i) -
-          a * prodSplit (swapIterPart st c) G H
-            (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else x i)) = fun p q =>
-      jMatrix (swapIterStep st c).S (swapIterF f (swapIterStep st c)) p q -
+  rw [← qq (qH st c).S, ← qq (qH st c).S]
+  have hL := it_jMatrix_delta sel f (qH st c) (t + 1)
+  have hR : jMatrix (qH st c).S (fun x =>
+        qI sel f st t
+            (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else x i) -
+          a * qL (qr st c) G H
+            (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else x i)) = fun p q =>
+      jMatrix (qH st c).S (qD f (qH st c)) p q -
         ∑ o, A o * G' o p * H' o q := by
     funext p q
     rw [Fintype.sum_option]
-    have h1 : swapIterF f st (fun i => if i ∈ st.R \ (swapIterStep st c).R then c.2 i else
-        glueFree (swapIterStep st c).S p q i) =
-        swapIterF f (swapIterStep st c) (glueFree (swapIterStep st c).S p q) := by rw [hstep]
-    simp only [jMatrix, swapIterDelta, SwapSvdData.trunc, SwapSvdData.truncOn, prodSplit, h1,
+    have h1 : qD f st (fun i => if i ∈ st.R \ (qH st c).R then c.2 i else
+        qC (qH st c).S p q i) =
+        qD        f (qH           st c) (qC       (qH           st c).S p q) := by rw [hstep]
+    simp only [jMatrix, qI, SwapSvdData.trunc, SwapSvdData.truncOn, qL, h1,
       e1, e2, e3, e4, A, G', H', Option.elim]
-    rw [Finset.sum_coe_sort F (fun i => ((sel st.S (swapIterF f st)).lam i : ℂ) *
-      (sel st.S (swapIterF f st)).g i (rS p) * (sel st.S (swapIterF f st)).h i (rSc q))]
-    have h2 : ∑ i ∈ F, ((sel st.S (swapIterF f st)).lam i : ℂ) *
-        ((sel st.S (swapIterF f st)).g i (rS p) * (sel st.S (swapIterF f st)).h i (rSc q)) =
-        ∑ i ∈ F, ((sel st.S (swapIterF f st)).lam i : ℂ) *
-          (sel st.S (swapIterF f st)).g i (rS p) * (sel st.S (swapIterF f st)).h i (rSc q) :=
+    rw [Finset.sum_coe_sort F (fun i => ((sel st.S (qD f st)).lam i : ℂ) *
+      (sel st.S (qD f st)).g i (rS p) * (sel st.S (qD f st)).h i (rSc q))]
+    have h2 : ∑ i ∈ F, ((sel st.S (qD f st)).lam i : ℂ) *
+        ((sel st.S (qD f st)).g i (rS p) * (sel st.S (qD f st)).h i (rSc q)) =
+        ∑ i ∈ F, ((sel st.S (qD f st)).lam i : ℂ) *
+          (sel st.S (qD f st)).g i (rS p) * (sel st.S (qD f st)).h i (rSc q) :=
       Finset.sum_congr rfl fun i _ => by ring
     rw [h2]
     ring
@@ -3896,17 +3896,17 @@ theorem swapIter_restricted_comparison (sel : SwapSvdChoice ι α) (f : (ι → 
 
 private def itSplitEquiv {β : Type} (S : Finset ι) : (ι → β) ≃ (↥S → β) × (↥Sᶜ → β) where
   toFun x := (fun i => x i, fun i => x i)
-  invFun p := glueFree S p.1 p.2
+  invFun p := qC S p.1 p.2
   left_inv x := by
-    funext i; by_cases h : i ∈ S <;> simp [glueFree, h]
+    funext i; by_cases h : i ∈ S <;> simp [qC, h]
   right_inv := by
     rintro ⟨y, z⟩
     exact Prod.ext (it_glue_restrS S y z) (it_glue_restrT S y z)
 
 private lemma it_expect_split {β : Type} [Fintype β] {M : Type*} [AddCommMonoid M]
     [Module ℚ≥0 M] (S : Finset ι) (h : (ι → β) → M) :
-    𝔼 x : ι → β, h x = 𝔼 u : ↥S → β, 𝔼 v : ↥Sᶜ → β, h (glueFree S u v) := by
-  rw [← Finset.expect_product' (f := fun u v => h (glueFree S u v)), Finset.univ_product_univ]
+    𝔼 x : ι → β, h x = 𝔼 u : ↥S → β, 𝔼 v : ↥Sᶜ → β, h (qC       S u v) := by
+  rw [← Finset.expect_product' (f := fun u v => h (qC S u v)), Finset.univ_product_univ]
   exact Fintype.expect_equiv (itSplitEquiv S) _ _
     (fun x => congrArg h ((itSplitEquiv S).symm_apply_apply x).symm)
 
@@ -3926,19 +3926,19 @@ omit [Fintype α] [DecidableEq α] in
 
 private lemma it_fix_eq (F : (ι → α) → ℂ) (I : Finset ι) (w : ι → α) :
     (fun x => F (fun i => if i ∈ I then w i else x i)) =
-      prodSplit Iᶜ (restrictFix I (fun i : ↥I => w i) F) (fun _ => 1) := by
+      qL        Iᶜ (qA          I (fun i : ↥I => w i) F) (fun _ => 1) := by
   funext x
-  simp only [prodSplit, restrictFix, mul_one]
+  simp only [qL, qA, mul_one]
   congr 1
 
 omit [DecidableEq α] in
 
 private lemma it_fix_l2sq (F : (ι → α) → ℂ) (I : Finset ι) (w : ι → α) :
     l2sq (fun x => F (fun i => if i ∈ I then w i else x i)) =
-      l2sq (restrictFix I (fun i : ↥I => w i) F) := by
+      l2sq (qA          I (fun i : ↥I => w i) F) := by
   have : Nonempty (↥Iᶜᶜ → α) := ⟨fun i => w i⟩
   rw [it_fix_eq, l2sq, l2sq, it_expect_split Iᶜ, Finset.expect_comm]
-  simp only [prodSplit, it_glue_restrS, mul_one]
+  simp only [qL, it_glue_restrS, mul_one]
   exact Fintype.expect_const _
 
 omit [DecidableEq α] in
@@ -3948,8 +3948,8 @@ private lemma it_fix_val (F : (ι → α) → ℂ) (I : Finset ι) (w : ι → �
         (fun x => F (fun i => if i ∈ I then w i else x i))
         (fun x => F (fun i => if i ∈ I then w i else x i))
         (fun x => F (fun i => if i ∈ I then w i else x i)) =
-      val (restrictFix I (fun i : ↥I => w i) F) (restrictFix I (fun i : ↥I => w i) F)
-        (restrictFix I (fun i : ↥I => w i) F) (restrictFix I (fun i : ↥I => w i) F) := by
+      val (qA I (fun i : ↥I => w i) F) (qA I (fun i : ↥I => w i) F)
+        (qA          I (fun i : ↥I => w i) F) (qA          I (fun i : ↥I => w i) F) := by
   have : Nonempty (↥Iᶜᶜ → α) := ⟨fun i => w i⟩
   rw [it_fix_eq, val_prodSplit]
   have h1 : val (fun _ : ↥Iᶜᶜ → α => (1 : ℂ)) (fun _ => 1) (fun _ => 1) (fun _ => 1) = 1 := by
@@ -3969,10 +3969,10 @@ private lemma it_l2sq_le_of_bound {κ β : Type} [Fintype κ] [DecidableEq κ] [
 private lemma it_val_rpow_half_le_l2sq {κ β : Type} [Fintype κ] [DecidableEq κ] [Fintype β]
     [DecidableEq β] (F : (κ → β) → ℂ) : ((val F F F F).re) ^ (1 / 2 : ℝ) ≤ l2sq F := by
   rw [← Real.sqrt_eq_rpow]
-  refine Real.sqrt_le_iff.2 ⟨l2sq_nonneg F, ?_⟩
-  refine (Complex.re_le_norm _).trans ((norm_val_le F F F F).trans_eq ?_)
+  refine Real.sqrt_le_iff.2 ⟨qU F, ?_⟩
+  refine (Complex.re_le_norm _).trans ((za F F F F).trans_eq ?_)
   have h2 : Real.sqrt (l2sq F) * Real.sqrt (l2sq F) = l2sq F :=
-    Real.mul_self_sqrt (l2sq_nonneg F)
+    Real.mul_self_sqrt (qU F)
   calc _ = (Real.sqrt (l2sq F) * Real.sqrt (l2sq F)) *
         (Real.sqrt (l2sq F) * Real.sqrt (l2sq F)) := by ring
     _ = _ := by rw [h2]; ring
@@ -4007,37 +4007,37 @@ private lemma it_averaging {κ : Type} [Fintype κ] (X : κ → ℝ) (a M : ℝ)
   nlinarith [mul_nonneg ha.le hp0]
 
 
-private lemma it_h_congr (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α)
-    (i : Fin (sel st.S (swapIterF f st)).r) (u v : ↥st.Sᶜ → α)
+private lemma it_h_congr (sel : qT ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α)
+    (i : Fin (sel st.S (qD f st)).r) (u v : ↥st.Sᶜ → α)
     (huv : ∀ j : ↥st.Sᶜ, (j : ι) ∈ st.R → u j = v j) :
-    (sel st.S (swapIterF f st)).h i u = (sel st.S (swapIterF f st)).h i v := by
-  have hd := (sel st.S (swapIterF f st)).isJSVD
+    (sel st.S (qD        f st)).h i u = (sel st.S (qD        f st)).h i v := by
+  have hd := (sel st.S (qD f st)).isJSVD
   have hu := (hd.singular_pair i).2 u
   have hv := (hd.singular_pair i).2 v
-  have hM : ∀ p, jMatrix st.S (swapIterF f st) p u = jMatrix st.S (swapIterF f st) p v := by
+  have hM : ∀ p, jMatrix st.S (qD        f st) p u = jMatrix st.S (qD        f st) p v := by
     intro p
-    simp only [jMatrix, swapIterF, swapIterFun]
+    simp only [jMatrix, qD, qF]
     congr 1
     funext k
     by_cases hk : k ∈ st.R
-    · simp only [hk, ↓reduceIte, glueFree]
+    · simp only [hk, ↓reduceIte, qC]
       split_ifs with hkS
       · rfl
       · exact huv ⟨k, Finset.mem_compl.2 hkS⟩ hk
     · simp only [hk, ↓reduceIte]
   simp_rw [hM] at hu
-  have hl : ((sel st.S (swapIterF f st)).lam i : ℂ) ≠ 0 := by
+  have hl : ((sel st.S (qD        f st)).lam i : ℂ) ≠ 0 := by
     exact_mod_cast (hd.pos i).ne'
   exact mul_left_cancel₀ hl (hu.symm.trans hv)
 
 
-private lemma it_delta_congr (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
+private lemma it_delta_congr (sel : qT ι α) (f : (ι → α) → ℂ)
     (st : SwapIterState ι α) (hSR : st.S ⊆ st.R) (t : ℕ) (x y : ι → α)
     (hxy : ∀ i ∈ st.R, x i = y i) :
-    swapIterDelta sel f st t x = swapIterDelta sel f st t y := by
-  simp only [swapIterDelta, SwapSvdData.trunc, SwapSvdData.truncOn, prodSplit]
+    qI            sel f st t x = qI            sel f st t y := by
+  simp only [qI, SwapSvdData.trunc, SwapSvdData.truncOn, qL]
   congr 1
-  · simp only [swapIterF, swapIterFun]
+  · simp only [qD, qF]
     congr 1
     funext i
     split_ifs with h
@@ -4072,7 +4072,7 @@ private lemma it_pow4_le_top (S : Finset ι) (F : (ι → α) → ℂ) {r : ℕ}
     (hsvd : IsJSVD S F r lam g h) (hr : 0 < r) :
     ∑ i, lam i ^ 4 ≤ lam ⟨0, hr⟩ ^ 2 * l2sq F := by
   have hsum : ∑ i, lam i ^ 2 = l2sq F := by
-    rw [hsvd.sum_sq_lam, matL2sq_jMatrix]
+    rw [hsvd.sum_sq_lam, qq]
   calc ∑ i, lam i ^ 4 ≤ ∑ i, lam ⟨0, hr⟩ ^ 2 * lam i ^ 2 := by
         refine Finset.sum_le_sum fun i _ => ?_
         have h0 : lam i ≤ lam ⟨0, hr⟩ := hsvd.antitone (Nat.zero_le _ : (⟨0, hr⟩ : Fin r) ≤ i)
@@ -4085,18 +4085,18 @@ private lemma it_pow4_le_top (S : Finset ι) (F : (ι → α) → ℂ) {r : ℕ}
 private lemma it_l2sq_peel (S : Finset ι) (F : (ι → α) → ℂ) {r : ℕ} {lam : Fin r → ℝ}
     {g : Fin r → (↥S → α) → ℂ} {h : Fin r → (↥Sᶜ → α) → ℂ}
     (hsvd : IsJSVD S F r lam g h) (i : Fin r) :
-    l2sq (fun x => F x - (lam i : ℂ) * prodSplit S (g i) (h i) x) = l2sq F - lam i ^ 2 := by
-  rw [← matL2sq_jMatrix S, ← matL2sq_jMatrix S F, ← hsvd.matL2sq_sub_rank_one i]
+    l2sq (fun x => F x - (lam i : ℂ) * qL        S (g i) (h i) x) = l2sq F - lam i ^ 2 := by
+  rw [← qq S, ← qq S F, ← hsvd.matL2sq_sub_rank_one i]
   congr 1
   funext p q
   simp only [jMatrix, it_prodSplit_glue, mul_assoc]
 
 
-private lemma it_l2sq_delta_le (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
+private lemma it_l2sq_delta_le (sel : qT ι α) (f : (ι → α) → ℂ)
     (st : SwapIterState ι α) (t : ℕ) :
-    l2sq (swapIterDelta sel f st t) ≤ l2sq (swapIterF f st) := by
-  rw [← matL2sq_jMatrix st.S, ← matL2sq_jMatrix st.S (swapIterF f st), it_jMatrix_delta]
-  have := ey_gen (jMatrix st.S (swapIterF f st)) (sel st.S (swapIterF f st)).isJSVD t
+    l2sq (qI            sel f st t) ≤ l2sq (qD        f st) := by
+  rw [← qq st.S, ← qq st.S (qD f st), it_jMatrix_delta]
+  have := ey_gen (jMatrix st.S (qD f st)) (sel st.S (qD f st)).isJSVD t
     (κ := Fin 0) (by simp) 0 0 0
   simpa using this
 
@@ -4111,32 +4111,32 @@ omit [DecidableEq α] in
 
 
 private lemma it_expect_coins {M : Type*} [AddCommMonoid M] [Module ℚ≥0 M]
-    (F : SwapCoins ι α → M) :
-    𝔼 c : SwapCoins ι α, F c = 𝔼 b : ι → Bool, 𝔼 w : ι → α, F (b, w) := by
+    (F : qE ι α → M) :
+    𝔼 c : qE        ι α, F c = 𝔼 b : ι → Bool, 𝔼 w : ι → α, F (b, w) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
 
 open scoped Classical in
 
 
-theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B C γ : ℝ}
+theorem swapIter_step_success (sel : qT ι α) (f : (ι → α) → ℂ) {B C γ : ℝ}
     (hB : ∀ x, ‖f x‖ ≤ B) (hC : 1 < C) (hγ0 : 0 < γ) (hγ1 : γ ≤ 1)
     (st : SwapIterState ι α) (hSR : st.S ⊆ st.R) (t : ℕ)
-    (hstop : γ * l2sq (swapIterF f st) ≤
-      ((val (swapIterDelta sel f st t) (swapIterDelta sel f st t) (swapIterDelta sel f st t)
-        (swapIterDelta sel f st t)).re) ^ (1 / 2 : ℝ)) :
-    γ ^ 4 * l2sq (swapIterF f st) / (36 * C * B ^ 2) ≤
-      𝔼 c : SwapCoins ι α,
-        if swapIterPhi C sel f st t + γ ^ 2 / 4 ≤ swapIterPhi C sel f (swapIterStep st c) (t + 1) ∧
-          γ ^ 2 / (18 * C) * l2sq (swapIterF f st) ≤ l2sq (swapIterF f (swapIterStep st c))
+    (hstop : γ * l2sq (qD f st) ≤
+      ((val (qI sel f st t) (qI sel f st t) (qI sel f st t)
+        (qI sel f st t)).re) ^ (1 / 2 : ℝ)) :
+    γ ^ 4 * l2sq (qD f st) / (36 * C * B ^ 2) ≤
+      𝔼 c : qE ι α,
+        if qp C sel f st t + γ ^ 2 / 4 ≤ qp C sel f (qH st c) (t + 1) ∧
+          γ ^ 2 / (18 * C) * l2sq (qD f st) ≤ l2sq (qD f (qH st c))
         then (1 : ℝ) else 0 := by
-  rcases (l2sq_nonneg (swapIterF f st)).eq_or_lt with hL0 | hLpos
+  rcases (qU (qD f st)).eq_or_lt with hL0 | hLpos
   · rw [← hL0, mul_zero, zero_div]
     exact Finset.expect_nonneg fun c _ => by split_ifs <;> norm_num
 
-  obtain ⟨L, hLd⟩ : ∃ L, l2sq (swapIterF f st) = L := ⟨_, rfl⟩
-  obtain ⟨D, hDd⟩ : ∃ D, l2sq (swapIterDelta sel f st t) = D := ⟨_, rfl⟩
-  obtain ⟨V, hVd⟩ : ∃ V, ((val (swapIterF f st) (swapIterF f st) (swapIterF f st)
-      (swapIterF f st)).re) ^ (1 / 2 : ℝ) = V := ⟨_, rfl⟩
+  obtain ⟨L, hLd⟩ : ∃ L, l2sq (qD f st) = L := ⟨_, rfl⟩
+  obtain ⟨D, hDd⟩ : ∃ D, l2sq (qI sel f st t) = D := ⟨_, rfl⟩
+  obtain ⟨V, hVd⟩ : ∃ V, ((val (qD f st) (qD f st) (qD f st)
+      (qD f st)).re) ^ (1 / 2 : ℝ) = V := ⟨_, rfl⟩
   obtain ⟨w₀⟩ : Nonempty (ι → α) := by
     by_contra hne
     rw [not_nonempty_iff] at hne
@@ -4145,14 +4145,14 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
   rw [hLd]
   have hLB : L ≤ B ^ 2 := hLd ▸ it_l2sq_le_of_bound _ (fun x => hB _)
   have hDL : D ≤ L := hDd ▸ hLd ▸ it_l2sq_delta_le sel f st t
-  have hD0 : 0 ≤ D := hDd ▸ l2sq_nonneg _
-  have hvD := it_val_rpow_half_le_l2sq (swapIterDelta sel f st t)
+  have hD0 : 0 ≤ D := hDd ▸ qU _
+  have hvD := it_val_rpow_half_le_l2sq (qI sel f st t)
   rw [hDd] at hvD
-  have hv0 := val_re_nonneg_pair (swapIterDelta sel f st t) (swapIterDelta sel f st t)
+  have hv0 := qN (qI sel f st t) (qI sel f st t)
   have hγL : 0 < γ * L := mul_pos hγ0 hLpos
   have hDpos : 0 < D := lt_of_lt_of_le (lt_of_lt_of_le hγL hstop) hvD
-  have hvsq : (γ * L) ^ 2 ≤ (val (swapIterDelta sel f st t) (swapIterDelta sel f st t)
-      (swapIterDelta sel f st t) (swapIterDelta sel f st t)).re := by
+  have hvsq : (γ * L) ^ 2 ≤ (val (qI sel f st t) (qI sel f st t)
+      (qI            sel f st t) (qI            sel f st t)).re := by
     have h := pow_le_pow_left₀ hγL.le hstop 2
     rwa [← Real.sqrt_eq_rpow, Real.sq_sqrt hv0] at h
   have hB2 : 0 < B ^ 2 := lt_of_lt_of_le hLpos hLB
@@ -4161,11 +4161,11 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
   have hγ21 : γ ^ 2 ≤ 1 := by nlinarith
 
   let X : (ι → Bool) → ℝ := fun b =>
-    (box (st.R.filter fun i => b i = true) (swapIterDelta sel f st t) (swapIterDelta sel f st t)
-      (swapIterDelta sel f st t) (swapIterDelta sel f st t)).re
-  have hXle : ∀ b, X b ≤ D ^ 2 := fun b => hDd ▸ box_self_le_l2sq_sq _ _
-  have hEX : 𝔼 b, X b = (val (swapIterDelta sel f st t) (swapIterDelta sel f st t)
-      (swapIterDelta sel f st t) (swapIterDelta sel f st t)).re := by
+    (box (st.R.filter fun i => b i = true) (qI sel f st t) (qI sel f st t)
+      (qI sel f st t) (qI sel f st t)).re
+  have hXle : ∀ b, X b ≤ D ^ 2 := fun b => hDd ▸ zJ _ _
+  have hEX : 𝔼 b, X b = (val (qI sel f st t) (qI sel f st t)
+      (qI            sel f st t) (qI            sel f st t)).re := by
     rw [← it_expect_box_part st.R _ (it_delta_congr sel f st hSR t), Complex.re_expect]
   have hp1 : γ ^ 2 / 2 ≤ 𝔼 b, if γ ^ 2 * L ^ 2 / 2 ≤ X b then (1 : ℝ) else 0 := by
     have h := it_averaging X (γ ^ 2 * L ^ 2 / 2) (D ^ 2) (by positivity) hXle
@@ -4178,9 +4178,9 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
   set K : ℝ := γ ^ 2 * L / (18 * C * B ^ 2) with hK
   have hK0 : 0 ≤ K := by positivity
   have hstage : ∀ b : ι → Bool, (if γ ^ 2 * L ^ 2 / 2 ≤ X b then (1 : ℝ) else 0) * K ≤
-      𝔼 w : ι → α, if swapIterPhi C sel f st t + γ ^ 2 / 4 ≤
-          swapIterPhi C sel f (swapIterStep st (b, w)) (t + 1) ∧
-          γ ^ 2 / (18 * C) * L ≤ l2sq (swapIterF f (swapIterStep st (b, w)))
+      𝔼 w : ι → α, if qp C sel f st t + γ ^ 2 / 4 ≤
+          qp C sel f (qH st (b, w)) (t + 1) ∧
+          γ ^ 2 / (18 * C) * L ≤ l2sq (qD f (qH st (b, w)))
         then (1 : ℝ) else 0 := by
     intro b
     by_cases h1 : γ ^ 2 * L ^ 2 / 2 ≤ X b
@@ -4190,7 +4190,7 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
     rw [if_pos h1, one_mul]
 
     let P : Finset ι := st.R.filter fun i => b i = true
-    let dd := swapSvdChoice P (swapIterDelta sel f st t)
+    let dd := zK P (qI sel f st t)
     have hsvd := dd.isJSVD
     have hXb : X b = ∑ i, dd.lam i ^ 4 := by
       simp only [X]
@@ -4214,12 +4214,12 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
         mul_le_mul_of_nonneg_left hDL (by positivity)
       nlinarith
 
-    let Δ' : (ι → α) → ℂ := fun x => swapIterDelta sel f st t x -
-      (κ₁ : ℂ) * prodSplit P (dd.g ⟨0, hr⟩) (dd.h ⟨0, hr⟩) x
+    let Δ' : (ι → α) → ℂ := fun x => qI sel f st t x -
+      (κ₁ : ℂ) * qL P (dd.g ⟨0, hr⟩) (dd.h ⟨0, hr⟩) x
     have hD' : l2sq Δ' = D - κ₁ ^ 2 := by
       rw [← hDd]; exact it_l2sq_peel P _ hsvd ⟨0, hr⟩
     have hD'le : l2sq Δ' ≤ D - γ ^ 2 * L / 2 := by rw [hD']; linarith
-    have hD'0 : 0 ≤ l2sq Δ' := l2sq_nonneg _
+    have hD'0 : 0 ≤ l2sq Δ' := qU _
     have hγL2 : 0 ≤ γ ^ 2 * L / 2 := by positivity
     have hr1 : l2sq Δ' / L ≤ 1 := (div_le_one hLpos).2 (by linarith)
     have hr0 : 0 ≤ l2sq Δ' / L := div_nonneg hD'0 hLpos.le
@@ -4228,7 +4228,7 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
 
     let I : Finset ι := st.R \ ((st.S.filter fun i => b i = true) ∪
       ((st.R \ st.S).filter fun i => b i = false))
-    have hph := phirr I (swapIterF f st) Δ' (fun x => hB _) hC
+    have hph := phirr I (qD f st) Δ' (fun x => hB _) hC
       (show (0 : ℝ) < γ ^ 2 / 8 by positivity)
     rw [hVd, hLd] at hph
     have hp2 : K ≤ γ ^ 2 / 8 * L / ((C + 2 * (γ ^ 2 / 8) + l2sq Δ' / L) * B ^ 2) := by
@@ -4241,37 +4241,37 @@ theorem swapIter_step_success (sel : SwapSvdChoice ι α) (f : (ι → α) → �
     refine hp2.trans (hph.trans (le_of_eq_of_le (it_marginal I _ w₀).symm ?_))
     refine Finset.expect_le_expect fun w _ => ?_
 
-    have hF1 : swapIterF f (swapIterStep st (b, w)) =
-        fun x => swapIterF f st (fun i => if i ∈ I then w i else x i) :=
+    have hF1 : qD f (qH st (b, w)) =
+        fun x => qD f st (fun i => if i ∈ I then w i else x i) :=
       swapIterF_step f st hSR (b, w)
-    have hLz : l2sq (swapIterF f (swapIterStep st (b, w))) =
-        l2sq (restrictFix I (fun i : ↥I => w i) (swapIterF f st)) := by
+    have hLz : l2sq (qD f (qH st (b, w))) =
+        l2sq (qA          I (fun i : ↥I => w i) (qD        f st)) := by
       rw [hF1]; exact it_fix_l2sq _ I w
-    have hVz : val (swapIterF f (swapIterStep st (b, w))) (swapIterF f (swapIterStep st (b, w)))
-        (swapIterF f (swapIterStep st (b, w))) (swapIterF f (swapIterStep st (b, w))) =
-        val (restrictFix I (fun i : ↥I => w i) (swapIterF f st))
-          (restrictFix I (fun i : ↥I => w i) (swapIterF f st))
-          (restrictFix I (fun i : ↥I => w i) (swapIterF f st))
-          (restrictFix I (fun i : ↥I => w i) (swapIterF f st)) := by
+    have hVz : val (qD f (qH st (b, w))) (qD f (qH st (b, w)))
+        (qD f (qH st (b, w))) (qD f (qH st (b, w))) =
+        val (qA I (fun i : ↥I => w i) (qD f st))
+          (qA I (fun i : ↥I => w i) (qD f st))
+          (qA I (fun i : ↥I => w i) (qD f st))
+          (qA          I (fun i : ↥I => w i) (qD        f st)) := by
       rw [hF1]; exact it_fix_val _ I w
-    have hcomp : l2sq (swapIterDelta sel f (swapIterStep st (b, w)) (t + 1)) ≤
+    have hcomp : l2sq (qI sel f (qH st (b, w)) (t + 1)) ≤
         l2sq (fun x => Δ' (fun i => if i ∈ I then w i else x i)) :=
       swapIter_restricted_comparison sel f st hSR t (b, w) κ₁ (dd.g ⟨0, hr⟩) (dd.h ⟨0, hr⟩)
     rw [it_fix_l2sq Δ' I w] at hcomp
     refine it_ind_mono fun hc => ?_
     obtain ⟨hc1, hc2⟩ := hc
-    set Lz := l2sq (restrictFix I (fun i : ↥I => w i) (swapIterF f st)) with hLzd
-    set Gz := l2sq (restrictFix I (fun i : ↥I => w i) Δ') with hGzd
-    set Vz := ((val (restrictFix I (fun i : ↥I => w i) (swapIterF f st))
-      (restrictFix I (fun i : ↥I => w i) (swapIterF f st))
-      (restrictFix I (fun i : ↥I => w i) (swapIterF f st))
-      (restrictFix I (fun i : ↥I => w i) (swapIterF f st))).re) ^ (1 / 2 : ℝ) with hVzd
+    set Lz := l2sq (qA I (fun i : ↥I => w i) (qD f st)) with hLzd
+    set Gz := l2sq (qA I (fun i : ↥I => w i) Δ') with hGzd
+    set Vz := ((val (qA I (fun i : ↥I => w i) (qD f st))
+      (qA I (fun i : ↥I => w i) (qD f st))
+      (qA I (fun i : ↥I => w i) (qD f st))
+      (qA I (fun i : ↥I => w i) (qD f st))).re) ^ (1 / 2 : ℝ) with hVzd
     have hLz0 : 0 < Lz := lt_of_lt_of_le (by positivity) hc2
-    unfold swapIterPhi
+    unfold qp
     rw [hLz, hVz, hLd, hVd, hDd]
     constructor
     · have s1 : (C * Vz - Gz) / Lz ≤
-          (C * Vz - l2sq (swapIterDelta sel f (swapIterStep st (b, w)) (t + 1))) / Lz :=
+          (C * Vz - l2sq (qI sel f (qH st (b, w)) (t + 1))) / Lz :=
         div_le_div_of_nonneg_right (by linarith) hLz0.le
       have s2 : (C * V - D) / L + γ ^ 2 / 2 ≤ (C * V - l2sq Δ') / L := by
         have e : (C * V - D) / L + γ ^ 2 / 2 = (C * V - D + γ ^ 2 * L / 2) / L := by
@@ -4299,30 +4299,30 @@ private def itLocStep (l : Bool × Bool × α) (c : Bool × α) : Bool × Bool �
     if (l.1 && !((l.2.1 && c.1) || (l.1 && !l.2.1 && !c.1))) = true then c.2 else l.2.2)
 
 
-private def itLocRun {K : ℕ} (c₀ : Bool × α) (ω : Fin K → Bool × α) : ℕ → Bool × Bool × α
+private def zD {K : ℕ} (c₀ : Bool × α) (ω : Fin K → Bool × α) : ℕ → Bool × Bool × α
   | 0 => (true, c₀.1, c₀.2)
-  | t + 1 => if h : t < K then itLocStep (itLocRun c₀ ω t) (ω ⟨t, h⟩) else itLocRun c₀ ω t
+  | t + 1 => if h : t < K then itLocStep (zD c₀ ω t) (ω ⟨t, h⟩) else zD c₀ ω t
 
 omit [Fintype α] [DecidableEq α] [Fintype ι] in
 
-private lemma it_step_loc (st : SwapIterState ι α) (c : SwapCoins ι α) (i : ι) :
-    (decide (i ∈ (swapIterStep st c).R), decide (i ∈ (swapIterStep st c).S),
-      (swapIterStep st c).z i) =
+private lemma it_step_loc (st : SwapIterState ι α) (c : qE ι α) (i : ι) :
+    (decide (i ∈ (qH st c).R), decide (i ∈ (qH st c).S),
+      (qH st c).z i) =
       itLocStep (decide (i ∈ st.R), decide (i ∈ st.S), st.z i) (c.1 i, c.2 i) := by
   by_cases hR : i ∈ st.R <;> by_cases hS : i ∈ st.S <;> cases hc : c.1 i <;>
-    simp [swapIterStep, itLocStep, hR, hS, hc]
+    simp [qH, itLocStep, hR, hS, hc]
 
 omit [Fintype α] [DecidableEq α] in
 
-private lemma it_run_loc {K : ℕ} (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (i : ι)
+private lemma it_run_loc {K : ℕ} (c₀ : qE ι α) (ω : Fin K → qE ι α) (i : ι)
     (t : ℕ) :
-    (decide (i ∈ (swapIterRun c₀ ω t).R), decide (i ∈ (swapIterRun c₀ ω t).S),
-      (swapIterRun c₀ ω t).z i) =
-      itLocRun (c₀.1 i, c₀.2 i) (fun s => ((ω s).1 i, (ω s).2 i)) t := by
+    (decide (i ∈ (qB c₀ ω t).R), decide (i ∈ (qB c₀ ω t).S),
+      (qB c₀ ω t).z i) =
+      zD       (c₀.1 i, c₀.2 i) (fun s => ((ω s).1 i, (ω s).2 i)) t := by
   induction t with
-  | zero => simp [swapIterRun, swapIterInit, itLocRun]
+  | zero => simp [qB, zq, zD]
   | succ t ih =>
-    simp only [swapIterRun, itLocRun]
+    simp only [qB, zD]
     split_ifs with h
     · rw [it_step_loc, ih]
     · exact ih
@@ -4331,14 +4331,14 @@ omit [Fintype α] [DecidableEq α] in
 
 
 private lemma it_locRun_prefix {K t : ℕ} (ht : t ≤ K) (c₀ : Bool × α) (ω : Fin K → Bool × α) :
-    ∀ t' ≤ t, itLocRun c₀ ω t' = itLocRun c₀ (fun s : Fin t => ω (Fin.castLE ht s)) t' := by
+    ∀ t' ≤ t, zD       c₀ ω t' = zD       c₀ (fun s : Fin t => ω (Fin.castLE ht s)) t' := by
   intro t' ht'
   induction t' with
   | zero => rfl
   | succ t' ih =>
     have h1 : t' < K := by omega
     have h2 : t' < t := by omega
-    simp only [itLocRun, h1, h2, ↓reduceDIte]
+    simp only [zD, h1, h2, ↓reduceDIte]
     rw [ih (by omega)]
     rfl
 
@@ -4405,16 +4405,16 @@ private lemma it_law_succ [Nonempty α] (t : ℕ) (H : Bool × Bool × α → �
 omit [DecidableEq α] in
 
 private lemma it_law_run [Nonempty α] (t : ℕ) (H : Bool × Bool × α → ℝ) :
-    𝔼 c₀ : Bool × α, 𝔼 ω : Fin t → Bool × α, H (itLocRun c₀ ω t) = ∑ l, itLaw t l * H l := by
+    𝔼 c₀ : Bool × α, 𝔼 ω : Fin t → Bool × α, H (zD       c₀ ω t) = ∑ l, itLaw t l * H l := by
   induction t generalizing H with
   | zero =>
-    simp only [itLocRun, Fintype.expect_const]
+    simp only [zD, Fintype.expect_const]
     exact it_law_zero H
   | succ t ih =>
     have key : ∀ (c₀ : Bool × α) (ω : Fin (t + 1) → Bool × α),
-        itLocRun c₀ ω (t + 1) = itLocStep (itLocRun c₀ (Fin.init ω) t) (ω (Fin.last t)) := by
+        zD       c₀ ω (t + 1) = itLocStep (zD       c₀ (Fin.init ω) t) (ω (Fin.last t)) := by
       intro c₀ ω
-      simp only [itLocRun, Nat.lt_succ_self, ↓reduceDIte]
+      simp only [zD, Nat.lt_succ_self, ↓reduceDIte]
       rw [it_locRun_prefix (Nat.le_succ t) c₀ ω t le_rfl]
       rfl
     simp_rw [key, it_expect_snoc, Fin.init_snoc, Fin.snoc_last]
@@ -4424,14 +4424,14 @@ private lemma it_law_run [Nonempty α] (t : ℕ) (H : Bool × Bool × α → ℝ
 omit [DecidableEq α] in
 
 private lemma it_law_runK [Nonempty α] {K t : ℕ} (ht : t ≤ K) (H : Bool × Bool × α → ℝ) :
-    𝔼 c₀ : Bool × α, 𝔼 ω : Fin K → Bool × α, H (itLocRun c₀ ω t) = ∑ l, itLaw t l * H l := by
+    𝔼 c₀ : Bool × α, 𝔼 ω : Fin K → Bool × α, H (zD       c₀ ω t) = ∑ l, itLaw t l * H l := by
   rw [← it_law_run t H]
   refine Finset.expect_congr rfl fun c₀ _ => ?_
   simp_rw [it_locRun_prefix ht c₀ _ t le_rfl]
-  exact it_expect_castLE ht (fun ω' => H (itLocRun c₀ ω' t))
+  exact it_expect_castLE ht (fun ω' => H (zD c₀ ω' t))
 
 
-def swapFixLaw [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) : FinProb (α ⊕ Unit) where
+def zB [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) : FinProb (α ⊕ Unit) where
   prob s := Sum.elim (fun _ => (1 - ρ) / Fintype.card α) (fun _ => ρ) s
   nonneg s := by
     rcases s with a | u
@@ -4446,17 +4446,17 @@ def swapFixLaw [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) : FinPro
     ring
 
 
-def swapFixLive (s : ι → α ⊕ Unit) : Finset ι := Finset.univ.filter fun i => (s i).isRight
+def qe (s : ι → α ⊕ Unit) : Finset ι := Finset.univ.filter fun i => (s i).isRight
 
 
-def swapFixZ [Nonempty α] (s : ι → α ⊕ Unit) : ι → α :=
+def zl [Nonempty α] (s : ι → α ⊕ Unit) : ι → α :=
   fun i => Sum.elim id (fun _ => Classical.arbitrary α) (s i)
 
 
-def swapIterLive (base : Finset ι) (b : ι → Bool) : Finset ι := base.filter fun i => b i = true
+def qG (base : Finset ι) (b : ι → Bool) : Finset ι := base.filter fun i => b i = true
 
 
-def swapIterZ (st : SwapIterState ι α) (L : Finset ι) (w : ι → α) : ι → α :=
+def qm (st : SwapIterState ι α) (L : Finset ι) (w : ι → α) : ι → α :=
   fun i => if i ∈ st.R \ L then w i else st.z i
 
 
@@ -4470,33 +4470,33 @@ private lemma it_integrand [Nonempty α] (f : (ι → α) → ℂ)
     (Ψ : Finset ι → ((ι → α) → ℂ) → ℝ) (P : Bool → Bool → Bool) (st : SwapIterState ι α)
     (base : Finset ι) (hbase : ∀ i, i ∈ base ↔ P (decide (i ∈ st.R)) (decide (i ∈ st.S)) = true)
     (w : ι → α) (b : ι → Bool) :
-    Ψ (swapIterLive base b)
-        (swapIterFun f (swapIterLive base b) (swapIterZ st (swapIterLive base b) w)) =
-      Ψ (swapFixLive fun i => itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i) (w i) (b i))
-        (swapIterFun f (swapFixLive fun i =>
+    Ψ (qG base b)
+        (qF f (qG base b) (qm st (qG base b) w)) =
+      Ψ (qe fun i => itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i) (w i) (b i))
+        (qF f (qe fun i =>
             itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i) (w i) (b i))
-          (swapFixZ fun i => itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i) (w i) (b i))) := by
-  have hmem : ∀ i, i ∈ swapIterLive base b ↔
+          (zl       fun i => itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i) (w i) (b i))) := by
+  have hmem : ∀ i, i ∈ qG base b ↔
       (P (decide (i ∈ st.R)) (decide (i ∈ st.S)) && b i) = true := by
     intro i
-    simp [swapIterLive, hbase]
-  have hL : swapFixLive (fun i => itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i)
-      (w i) (b i)) = swapIterLive base b := by
+    simp [qG, hbase]
+  have hL : qe (fun i => itPhi P (decide (i ∈ st.R), decide (i ∈ st.S), st.z i)
+      (w i) (b i)) = qG           base b := by
     ext i
     rw [hmem]
-    simp only [swapFixLive, Finset.mem_filter, Finset.mem_univ, true_and, itPhi]
+    simp only [qe, Finset.mem_filter, Finset.mem_univ, true_and, itPhi]
     split_ifs with h <;> simp [h]
   rw [hL]
   congr 1
   funext x
-  simp only [swapIterFun]
+  simp only [qF]
   congr 1
   funext i
-  by_cases hi : i ∈ swapIterLive base b
+  by_cases hi : i ∈ qG base b
   · simp [hi]
   · have h2 : (P (decide (i ∈ st.R)) (decide (i ∈ st.S)) && b i) = false := by
       rw [hmem] at hi; simpa using hi
-    simp only [hi, ↓reduceIte, swapIterZ, swapFixZ, itPhi, h2, Bool.false_eq_true,
+    simp only [hi, ↓reduceIte, qm, zl, itPhi, h2, Bool.false_eq_true,
       Sum.elim_inl, id, Finset.mem_sdiff, not_false_eq_true, and_true]
     by_cases hR : i ∈ st.R <;> simp [hR]
 
@@ -4505,13 +4505,13 @@ omit [DecidableEq α] in
 
 private lemma it_factor [Nonempty α] {K : ℕ} {ρ₁ : ℝ} (h0' : 0 ≤ ρ₁) (h1' : ρ₁ ≤ 1)
     (Ξ : (ι → (Bool × α) × (Fin K → Bool × α) × α × Bool) → ℝ) :
-    𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-        ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
+    𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+        ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
           Ξ (fun i => ((c₀.1 i, c₀.2 i), (fun s => ((ω s).1 i, (ω s).2 i)), w i, b i))) =
       ∑ x : ι → (Bool × α) × (Fin K → Bool × α) × α × Bool,
         (∏ i, (1 / (Fintype.card (Bool × α) : ℝ)) * (1 / (Fintype.card (Fin K → Bool × α) : ℝ)) *
-          (1 / (Fintype.card α : ℝ)) * (bernoulli ρ₁ h0' h1').prob (x i).2.2.2) * Ξ x := by
-  let E : SwapCoins ι α × (Fin K → SwapCoins ι α) × (ι → α) × (ι → Bool) ≃
+          (1 / (Fintype.card α : ℝ)) * (qR        ρ₁ h0' h1').prob (x i).2.2.2) * Ξ x := by
+  let E : qE ι α × (Fin K → qE ι α) × (ι → α) × (ι → Bool) ≃
       (ι → (Bool × α) × (Fin K → Bool × α) × α × Bool) :=
     { toFun := fun p i => ((p.1.1 i, p.1.2 i), (fun s => ((p.2.1 s).1 i, (p.2.1 s).2 i)),
         p.2.2.1 i, p.2.2.2 i)
@@ -4522,7 +4522,7 @@ private lemma it_factor [Nonempty α] {K : ℕ} {ρ₁ : ℝ} (h0' : 0 ≤ ρ₁
       right_inv := fun x => rfl }
   rw [← Fintype.sum_equiv E (fun p => (∏ i, (1 / (Fintype.card (Bool × α) : ℝ)) *
       (1 / (Fintype.card (Fin K → Bool × α) : ℝ)) * (1 / (Fintype.card α : ℝ)) *
-        (bernoulli ρ₁ h0' h1').prob (E p i).2.2.2) * Ξ (E p)) _ (fun p => rfl)]
+        (qR ρ₁ h0' h1').prob (E p i).2.2.2) * Ξ (E p)) _ (fun p => rfl)]
   simp only [Fintype.sum_prod_type, FinProb.expect, FinProb.pi, Finset.expect_eq_sum_div_card,
     Finset.card_univ, Finset.sum_div]
   refine Finset.sum_congr rfl fun c₁ _ => Finset.sum_congr rfl fun c₂ _ =>
@@ -4576,42 +4576,42 @@ private lemma it_sum_loc (F : Bool × Bool × α → ℝ) :
 private lemma it_H_inr [Nonempty α] (P : Bool → Bool → Bool) {ρ₁ : ℝ} (h0' : 0 ≤ ρ₁)
     (h1' : ρ₁ ≤ 1) (l : Bool × Bool × α) :
     (1 / (Fintype.card α : ℝ)) * ∑ w : α, ∑ b : Bool,
-        (bernoulli ρ₁ h0' h1').prob b * (if itPhi P l w b = Sum.inr () then 1 else 0) =
+        (qR ρ₁ h0' h1').prob b * (if itPhi P l w b = Sum.inr () then 1 else 0) =
       if P l.1 l.2.1 = true then ρ₁ else 0 := by
   have hA : (Fintype.card α : ℝ) ≠ 0 := by positivity
   have hb : ∀ w : α, ∑ b : Bool,
-      (bernoulli ρ₁ h0' h1').prob b * (if itPhi P l w b = Sum.inr () then 1 else 0) =
+      (qR ρ₁ h0' h1').prob b * (if itPhi P l w b = Sum.inr () then 1 else 0) =
         if P l.1 l.2.1 = true then ρ₁ else 0 := by
     intro w
     rw [Fintype.sum_bool]
-    cases h : P l.1 l.2.1 <;> simp [itPhi, h, bernoulli]
+    cases h : P l.1 l.2.1 <;> simp [itPhi, h, qR]
   simp only [hb, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   field_simp
 
 private lemma it_H_inl [Nonempty α] (P : Bool → Bool → Bool) (hP : ∀ s, P false s = false)
     {ρ₁ : ℝ} (h0' : 0 ≤ ρ₁) (h1' : ρ₁ ≤ 1) (l : Bool × Bool × α) (a : α) :
     (1 / (Fintype.card α : ℝ)) * ∑ w : α, ∑ b : Bool,
-        (bernoulli ρ₁ h0' h1').prob b * (if itPhi P l w b = Sum.inl a then 1 else 0) =
+        (qR ρ₁ h0' h1').prob b * (if itPhi P l w b = Sum.inl a then 1 else 0) =
       if l.1 = true then (1 - if P true l.2.1 = true then ρ₁ else 0) / Fintype.card α
       else if l.2.2 = a then 1 else 0 := by
   have hA : (Fintype.card α : ℝ) ≠ 0 := by positivity
   obtain ⟨r, s, z⟩ := l
   cases r
   · have hb : ∀ w : α, ∑ b : Bool,
-        (bernoulli ρ₁ h0' h1').prob b * (if itPhi P (false, s, z) w b = Sum.inl a then 1 else 0) =
+        (qR ρ₁ h0' h1').prob b * (if itPhi P (false, s, z) w b = Sum.inl a then 1 else 0) =
           if z = a then 1 else 0 := by
       intro w
       rw [Fintype.sum_bool]
-      by_cases hz : z = a <;> simp [itPhi, hP, hz, bernoulli]
+      by_cases hz : z = a <;> simp [itPhi, hP, hz, qR]
     simp only [hb, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, Bool.false_eq_true,
       ↓reduceIte]
     field_simp
   · have hb : ∀ w : α, ∑ b : Bool,
-        (bernoulli ρ₁ h0' h1').prob b * (if itPhi P (true, s, z) w b = Sum.inl a then 1 else 0) =
+        (qR ρ₁ h0' h1').prob b * (if itPhi P (true, s, z) w b = Sum.inl a then 1 else 0) =
           (1 - if P true s = true then ρ₁ else 0) * (if w = a then 1 else 0) := by
       intro w
       rw [Fintype.sum_bool]
-      by_cases hw : w = a <;> cases h : P true s <;> simp [itPhi, h, hw, bernoulli]
+      by_cases hw : w = a <;> cases h : P true s <;> simp [itPhi, h, hw, qR]
     simp only [hb, ← Finset.mul_sum, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
     field_simp
 
@@ -4622,8 +4622,8 @@ private lemma it_coord_law [Nonempty α] (P : Bool → Bool → Bool) (hP : ∀ 
       (if P true false = true then (1 / 2 : ℝ) ^ (t + 1) else 0)) * ρ₁)
     (v : α ⊕ Unit) :
     ∑ l, itLaw t l * ((1 / (Fintype.card α : ℝ)) * ∑ w : α, ∑ b : Bool,
-        (bernoulli ρ₁ h0' h1').prob b * (if itPhi P l w b = v then 1 else 0)) =
-      (swapFixLaw ρ h0 h1).prob v := by
+        (qR ρ₁ h0' h1').prob b * (if itPhi P l w b = v then 1 else 0)) =
+      (zB         ρ h0 h1).prob v := by
   have hA : (Fintype.card α : ℝ) ≠ 0 := by positivity
   obtain ⟨p, hp⟩ : ∃ p, (1 / 2 : ℝ) ^ (t + 1) = p := ⟨_, rfl⟩
   have e2 : (1 / 2 : ℝ) ^ t = 2 * p := by rw [← hp, pow_succ]; ring
@@ -4632,14 +4632,14 @@ private lemma it_coord_law [Nonempty α] (P : Bool → Bool → Bool) (hP : ∀ 
   simp only [itLaw, ↓reduceIte, Bool.false_eq_true, hp, e2, zero_div, zero_mul,
     Finset.sum_const_zero, add_zero]
   rcases v with a | u
-  · simp only [it_H_inl P hP h0' h1', ↓reduceIte, Bool.false_eq_true, swapFixLaw,
+  · simp only [it_H_inl P hP h0' h1', ↓reduceIte, Bool.false_eq_true, zB,
       Sum.elim_inl, hρ]
     by_cases hTT : P true true = true <;> by_cases hTF : P true false = true <;>
       simp only [hTT, hTF, Bool.false_eq_true, ↓reduceIte, Finset.sum_const, Finset.card_univ,
         nsmul_eq_mul, ← Finset.mul_sum, Finset.sum_ite_eq', Finset.mem_univ] <;>
       field_simp <;> ring
   · simp only [it_H_inr P h0' h1', hP, Bool.false_eq_true, ↓reduceIte, mul_zero,
-      swapFixLaw, Sum.elim_inr, hρ]
+      zB, Sum.elim_inr, hρ]
     by_cases hTT : P true true = true <;> by_cases hTF : P true false = true <;>
       simp only [hTT, hTF, Bool.false_eq_true, ↓reduceIte, Finset.sum_const, Finset.card_univ,
         nsmul_eq_mul, mul_zero, add_zero, zero_add] <;>
@@ -4653,10 +4653,10 @@ private lemma it_weight [Nonempty α] {K t : ℕ} (ht : t ≤ K) (P : Bool → B
       (if P true false = true then (1 / 2 : ℝ) ^ (t + 1) else 0)) * ρ₁)
     (v : α ⊕ Unit) :
     ∑ a ∈ Finset.univ.filter (fun a : (Bool × α) × (Fin K → Bool × α) × α × Bool =>
-        itPhi P (itLocRun a.1 a.2.1 t) a.2.2.1 a.2.2.2 = v),
+        itPhi P (zD a.1 a.2.1 t) a.2.2.1 a.2.2.2 = v),
       (1 / (Fintype.card (Bool × α) : ℝ)) * (1 / (Fintype.card (Fin K → Bool × α) : ℝ)) *
-        (1 / (Fintype.card α : ℝ)) * (bernoulli ρ₁ h0' h1').prob a.2.2.2 =
-      (swapFixLaw ρ h0 h1).prob v := by
+        (1 / (Fintype.card α : ℝ)) * (qR ρ₁ h0' h1').prob a.2.2.2 =
+      (zB         ρ h0 h1).prob v := by
   rw [← it_coord_law P hP t h0' h1' h0 h1 hρ v, ← it_law_runK ht, Finset.sum_filter]
   simp only [Fintype.sum_prod_type, Finset.expect_eq_sum_div_card, Finset.card_univ,
     Finset.sum_div, Finset.mul_sum]
@@ -4675,27 +4675,27 @@ private lemma it_law_general [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ}
     (hbase : ∀ st : SwapIterState ι α, st.S ⊆ st.R →
       ∀ i, i ∈ base st ↔ P (decide (i ∈ st.R)) (decide (i ∈ st.S)) = true)
     (Ψ : Finset ι → ((ι → α) → ℂ) → ℝ) :
-    𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-        ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
-          Ψ (swapIterLive (base (swapIterRun c₀ ω t)) b)
-            (swapIterFun f (swapIterLive (base (swapIterRun c₀ ω t)) b)
-              (swapIterZ (swapIterRun c₀ ω t) (swapIterLive (base (swapIterRun c₀ ω t)) b) w))) =
-      ((swapFixLaw ρ h0 h1).pi ι).expect (fun s =>
-        Ψ (swapFixLive s) (swapIterFun f (swapFixLive s) (swapFixZ s))) := by
+    𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+        ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
+          Ψ (qG (base (qB c₀ ω t)) b)
+            (qF f (qG (base (qB c₀ ω t)) b)
+              (qm (qB c₀ ω t) (qG (base (qB c₀ ω t)) b) w))) =
+      ((zB ρ h0 h1).pi ι).expect (fun s =>
+        Ψ (qe          s) (qF          f (qe          s) (zl       s))) := by
   let ψ : (Bool × α) × (Fin K → Bool × α) × α × Bool → α ⊕ Unit :=
-    fun a => itPhi P (itLocRun a.1 a.2.1 t) a.2.2.1 a.2.2.2
+    fun a => itPhi P (zD a.1 a.2.1 t) a.2.2.1 a.2.2.2
   let Φ : (ι → α ⊕ Unit) → ℝ := fun s =>
-    Ψ (swapFixLive s) (swapIterFun f (swapFixLive s) (swapFixZ s))
+    Ψ (qe s) (qF f (qe s) (zl s))
   let ν : (Bool × α) × (Fin K → Bool × α) × α × Bool → ℝ := fun a =>
     (1 / (Fintype.card (Bool × α) : ℝ)) * (1 / (Fintype.card (Fin K → Bool × α) : ℝ)) *
-      (1 / (Fintype.card α : ℝ)) * (bernoulli ρ₁ h0' h1').prob a.2.2.2
-  have hstep : 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-      ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
-        Ψ (swapIterLive (base (swapIterRun c₀ ω t)) b)
-          (swapIterFun f (swapIterLive (base (swapIterRun c₀ ω t)) b)
-            (swapIterZ (swapIterRun c₀ ω t) (swapIterLive (base (swapIterRun c₀ ω t)) b) w))) =
-      𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-        ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
+      (1 / (Fintype.card α : ℝ)) * (qR ρ₁ h0' h1').prob a.2.2.2
+  have hstep : 𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+      ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
+        Ψ (qG (base (qB c₀ ω t)) b)
+          (qF f (qG (base (qB c₀ ω t)) b)
+            (qm (qB c₀ ω t) (qG (base (qB c₀ ω t)) b) w))) =
+      𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+        ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
           (fun x : ι → (Bool × α) × (Fin K → Bool × α) × α × Bool => Φ (fun i => ψ (x i)))
             (fun i => ((c₀.1 i, c₀.2 i), (fun s => ((ω s).1 i, (ω s).2 i)), w i, b i))) := by
     refine Finset.expect_congr rfl fun c₀ _ => Finset.expect_congr rfl fun ω _ =>
@@ -4703,8 +4703,8 @@ private lemma it_law_general [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ}
     unfold FinProb.expect
     refine Finset.sum_congr rfl fun b _ => ?_
     beta_reduce
-    rw [it_integrand f Ψ P (swapIterRun c₀ ω t) _
-      (hbase _ (swapIterRun_S_subset c₀ ω t)) w b]
+    rw [it_integrand f Ψ P (qB c₀ ω t) _
+      (hbase _ (zT c₀ ω t)) w b]
     simp only [it_run_loc, Φ, ψ]
   rw [hstep, it_factor h0' h1' (fun x => Φ (fun i => ψ (x i)))]
   refine (it_sum_pi_push ν ψ Φ).trans ?_
@@ -4717,13 +4717,13 @@ private lemma it_law_general [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ}
 theorem swapIterRun_law_R [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ} (ht : t ≤ K) {ρ₁ ρ : ℝ}
     (h0' : 0 ≤ ρ₁) (h1' : ρ₁ ≤ 1) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ = (1 / 2) ^ t * ρ₁)
     (Ψ : Finset ι → ((ι → α) → ℂ) → ℝ) :
-    𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-        ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
-          Ψ (swapIterLive (swapIterRun c₀ ω t).R b)
-            (swapIterFun f (swapIterLive (swapIterRun c₀ ω t).R b)
-              (swapIterZ (swapIterRun c₀ ω t) (swapIterLive (swapIterRun c₀ ω t).R b) w))) =
-      ((swapFixLaw ρ h0 h1).pi ι).expect (fun s =>
-        Ψ (swapFixLive s) (swapIterFun f (swapFixLive s) (swapFixZ s))) := by
+    𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+        ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
+          Ψ (qG (qB c₀ ω t).R b)
+            (qF f (qG (qB c₀ ω t).R b)
+              (qm (qB c₀ ω t) (qG (qB c₀ ω t).R b) w))) =
+      ((zB ρ h0 h1).pi ι).expect (fun s =>
+        Ψ (qe          s) (qF          f (qe          s) (zl       s))) := by
   refine it_law_general f ht h0' h1' h0 h1 (fun r _ => r) (fun _ => rfl) ?_
     (fun st => st.R) (fun st _ i => by simp) Ψ
   rw [hρ, pow_succ]
@@ -4734,13 +4734,13 @@ theorem swapIterRun_law_R [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ} (h
 theorem swapIterRun_law_S [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ} (ht : t ≤ K) {ρ₁ ρ : ℝ}
     (h0' : 0 ≤ ρ₁) (h1' : ρ₁ ≤ 1) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ = (1 / 2) ^ (t + 1) * ρ₁)
     (Ψ : Finset ι → ((ι → α) → ℂ) → ℝ) :
-    𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-        ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
-          Ψ (swapIterLive (swapIterRun c₀ ω t).S b)
-            (swapIterFun f (swapIterLive (swapIterRun c₀ ω t).S b)
-              (swapIterZ (swapIterRun c₀ ω t) (swapIterLive (swapIterRun c₀ ω t).S b) w))) =
-      ((swapFixLaw ρ h0 h1).pi ι).expect (fun s =>
-        Ψ (swapFixLive s) (swapIterFun f (swapFixLive s) (swapFixZ s))) := by
+    𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+        ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
+          Ψ (qG (qB c₀ ω t).S b)
+            (qF f (qG (qB c₀ ω t).S b)
+              (qm (qB c₀ ω t) (qG (qB c₀ ω t).S b) w))) =
+      ((zB ρ h0 h1).pi ι).expect (fun s =>
+        Ψ (qe          s) (qF          f (qe          s) (zl       s))) := by
   refine it_law_general f ht h0' h1' h0 h1 (fun r s => r && s) (fun _ => rfl) ?_
     (fun st => st.S) (fun st hSR i => ?_) Ψ
   · rw [hρ]
@@ -4753,14 +4753,14 @@ theorem swapIterRun_law_S [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ} (h
 theorem swapIterRun_law_T [Nonempty α] (f : (ι → α) → ℂ) {K t : ℕ} (ht : t ≤ K) {ρ₁ ρ : ℝ}
     (h0' : 0 ≤ ρ₁) (h1' : ρ₁ ≤ 1) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ = (1 / 2) ^ (t + 1) * ρ₁)
     (Ψ : Finset ι → ((ι → α) → ℂ) → ℝ) :
-    𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, 𝔼 w : ι → α,
-        ((bernoulli ρ₁ h0' h1').pi ι).expect (fun b =>
-          Ψ (swapIterLive ((swapIterRun c₀ ω t).R \ (swapIterRun c₀ ω t).S) b)
-            (swapIterFun f (swapIterLive ((swapIterRun c₀ ω t).R \ (swapIterRun c₀ ω t).S) b)
-              (swapIterZ (swapIterRun c₀ ω t)
-                (swapIterLive ((swapIterRun c₀ ω t).R \ (swapIterRun c₀ ω t).S) b) w))) =
-      ((swapFixLaw ρ h0 h1).pi ι).expect (fun s =>
-        Ψ (swapFixLive s) (swapIterFun f (swapFixLive s) (swapFixZ s))) := by
+    𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, 𝔼 w : ι → α,
+        ((qR ρ₁ h0' h1').pi ι).expect (fun b =>
+          Ψ (qG ((qB c₀ ω t).R \ (qB c₀ ω t).S) b)
+            (qF f (qG ((qB c₀ ω t).R \ (qB c₀ ω t).S) b)
+              (qm (qB c₀ ω t)
+                (qG ((qB c₀ ω t).R \ (qB c₀ ω t).S) b) w))) =
+      ((zB ρ h0 h1).pi ι).expect (fun s =>
+        Ψ (qe          s) (qF          f (qe          s) (zl       s))) := by
   refine it_law_general f ht h0' h1' h0 h1 (fun r s => r && !s) (fun _ => rfl) ?_
     (fun st => st.R \ st.S) (fun st _ i => by simp) Ψ
   rw [hρ]
@@ -4797,48 +4797,48 @@ section SwapTlarge
 variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 
-def swapIterGood (C γ : ℝ) (T : ℕ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
-    (c₀ : SwapCoins ι α) (ω : Fin T → SwapCoins ι α) : Prop :=
-  ∀ t, t < swapIterTau γ T sel f c₀ ω →
-    swapIterPhi C sel f (swapIterRun c₀ ω t) t + γ ^ 2 / 4 ≤
-        swapIterPhi C sel f (swapIterRun c₀ ω (t + 1)) (t + 1) ∧
-      γ ^ 2 / (18 * C) * l2sq (swapIterF f (swapIterRun c₀ ω t)) ≤
-        l2sq (swapIterF f (swapIterRun c₀ ω (t + 1)))
+def swapIterGood (C γ : ℝ) (T : ℕ) (sel : qT ι α) (f : (ι → α) → ℂ)
+    (c₀ : qE ι α) (ω : Fin T → qE ι α) : Prop :=
+  ∀ t, t < qP γ T sel f c₀ ω →
+    qp C sel f (qB c₀ ω t) t + γ ^ 2 / 4 ≤
+        qp C sel f (qB c₀ ω (t + 1)) (t + 1) ∧
+      γ ^ 2 / (18 * C) * l2sq (qD f (qB c₀ ω t)) ≤
+        l2sq (qD f (qB c₀ ω (t + 1)))
 
 
-def swapIterOutcome (θ ε γ : ℝ) (T : ℕ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
-    (c₀ : SwapCoins ι α) (ω : Fin T → SwapCoins ι α) : Prop :=
-  (swapIterTau γ T sel f c₀ ω = T ∧
-      swapIterNV f (swapIterRun c₀ ω 0) + θ * ε ^ 5 ≤ swapIterNV f (swapIterRun c₀ ω T) ∧
+def zR (θ ε γ : ℝ) (T : ℕ) (sel : qT ι α) (f : (ι → α) → ℂ)
+    (c₀ : qE ι α) (ω : Fin T → qE ι α) : Prop :=
+  (qP γ T sel f c₀ ω = T ∧
+      qa f (qB c₀ ω 0) + θ * ε ^ 5 ≤ qa f (qB c₀ ω T) ∧
       ∀ t, t ≤ T → (γ ^ 2 / (18 * (θ * ε ^ 5)⁻¹)) ^ t * l2sq f ≤
-        l2sq (swapIterF f (swapIterRun c₀ ω t))) ∨
-    (1 ≤ swapIterTau γ T sel f c₀ ω ∧ swapIterTau γ T sel f c₀ ω < T ∧
-      ((val (swapIterDelta sel f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))
-          (swapIterTau γ T sel f c₀ ω))
-        (swapIterDelta sel f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))
-          (swapIterTau γ T sel f c₀ ω))
-        (swapIterDelta sel f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))
-          (swapIterTau γ T sel f c₀ ω))
-        (swapIterDelta sel f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))
-          (swapIterTau γ T sel f c₀ ω))).re) ^ (1 / 2 : ℝ) <
-        γ * l2sq (swapIterF f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))) ∧
-      swapIterNV f (swapIterRun c₀ ω 0) - θ * ε ^ 5 ≤
-        swapIterNV f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω)) ∧
-      ∀ t, t ≤ swapIterTau γ T sel f c₀ ω → (γ ^ 2 / (18 * (θ * ε ^ 5)⁻¹)) ^ t * l2sq f ≤
-        l2sq (swapIterF f (swapIterRun c₀ ω t)))
+        l2sq (qD f (qB c₀ ω t))) ∨
+    (1 ≤ qP γ T sel f c₀ ω ∧ qP γ T sel f c₀ ω < T ∧
+      ((val (qI sel f (qB c₀ ω (qP γ T sel f c₀ ω))
+          (qP γ T sel f c₀ ω))
+        (qI sel f (qB c₀ ω (qP γ T sel f c₀ ω))
+          (qP γ T sel f c₀ ω))
+        (qI sel f (qB c₀ ω (qP γ T sel f c₀ ω))
+          (qP γ T sel f c₀ ω))
+        (qI sel f (qB c₀ ω (qP γ T sel f c₀ ω))
+          (qP γ T sel f c₀ ω))).re) ^ (1 / 2 : ℝ) <
+        γ * l2sq (qD f (qB c₀ ω (qP γ T sel f c₀ ω))) ∧
+      qa f (qB c₀ ω 0) - θ * ε ^ 5 ≤
+        qa f (qB c₀ ω (qP γ T sel f c₀ ω)) ∧
+      ∀ t, t ≤ qP γ T sel f c₀ ω → (γ ^ 2 / (18 * (θ * ε ^ 5)⁻¹)) ^ t * l2sq f ≤
+        l2sq (qD f (qB c₀ ω t)))
 
 
-private def tlSucc (C γ : ℝ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (t : ℕ) : Prop :=
-  swapIterPhi C sel f (swapIterRun c₀ ω t) t + γ ^ 2 / 4 ≤
-      swapIterPhi C sel f (swapIterRun c₀ ω (t + 1)) (t + 1) ∧
-    γ ^ 2 / (18 * C) * l2sq (swapIterF f (swapIterRun c₀ ω t)) ≤
-      l2sq (swapIterF f (swapIterRun c₀ ω (t + 1)))
+private def tlSucc (C γ : ℝ) (sel : qT ι α) (f : (ι → α) → ℂ) {K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) (t : ℕ) : Prop :=
+  qp C sel f (qB c₀ ω t) t + γ ^ 2 / 4 ≤
+      qp C sel f (qB c₀ ω (t + 1)) (t + 1) ∧
+    γ ^ 2 / (18 * C) * l2sq (qD f (qB c₀ ω t)) ≤
+      l2sq (qD f (qB c₀ ω (t + 1)))
 
 
-private def tlEvent (C γ : ℝ) (T : ℕ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) (k : ℕ)
-    (c₀ : SwapCoins ι α) (ω : Fin T → SwapCoins ι α) : Prop :=
-  ∀ t, t < k → t < swapIterTau γ T sel f c₀ ω → tlSucc C γ sel f c₀ ω t
+private def tlEvent (C γ : ℝ) (T : ℕ) (sel : qT ι α) (f : (ι → α) → ℂ) (k : ℕ)
+    (c₀ : qE ι α) (ω : Fin T → qE ι α) : Prop :=
+  ∀ t, t < k → t < qP γ T sel f c₀ ω → tlSucc C γ sel f c₀ ω t
 
 
 private lemma tl_ind_mono {A₁ A₂ : Prop} {d₁ : Decidable A₁} {d₂ : Decidable A₂} (h : A₁ → A₂) :
@@ -4860,10 +4860,10 @@ private lemma tl_l2sq_le_of_bound {κ β : Type} [Fintype κ] [DecidableEq κ] [
 private lemma tl_val_rpow_half_le_l2sq {κ β : Type} [Fintype κ] [DecidableEq κ] [Fintype β]
     [DecidableEq β] (F : (κ → β) → ℂ) : ((val F F F F).re) ^ (1 / 2 : ℝ) ≤ l2sq F := by
   rw [← Real.sqrt_eq_rpow]
-  refine Real.sqrt_le_iff.2 ⟨l2sq_nonneg F, ?_⟩
-  refine (Complex.re_le_norm _).trans ((norm_val_le F F F F).trans_eq ?_)
+  refine Real.sqrt_le_iff.2 ⟨qU F, ?_⟩
+  refine (Complex.re_le_norm _).trans ((za F F F F).trans_eq ?_)
   have h2 : Real.sqrt (l2sq F) * Real.sqrt (l2sq F) = l2sq F :=
-    Real.mul_self_sqrt (l2sq_nonneg F)
+    Real.mul_self_sqrt (qU F)
   calc _ = (Real.sqrt (l2sq F) * Real.sqrt (l2sq F)) *
         (Real.sqrt (l2sq F) * Real.sqrt (l2sq F)) := by ring
     _ = _ := by rw [h2]; ring
@@ -4871,10 +4871,10 @@ private lemma tl_val_rpow_half_le_l2sq {κ β : Type} [Fintype κ] [DecidableEq 
 omit [Fintype α] [DecidableEq α] in
 
 
-private lemma tl_F_zero (f : (ι → α) → ℂ) {K : ℕ} (c₀ : SwapCoins ι α)
-    (ω : Fin K → SwapCoins ι α) : swapIterF f (swapIterRun c₀ ω 0) = f := by
+private lemma tl_F_zero (f : (ι → α) → ℂ) {K : ℕ} (c₀ : qE ι α)
+    (ω : Fin K → qE        ι α) : qD        f (qB          c₀ ω 0) = f := by
   funext x
-  simp [swapIterF, swapIterFun, swapIterRun, swapIterInit]
+  simp [qD, qF, qB, zq]
 
 omit [DecidableEq α] in
 
@@ -4885,24 +4885,24 @@ private lemma tl_trunc_zero {J : Finset ι} {g : (ι → α) → ℂ} (d : SwapS
   simp [SwapSvdData.trunc, SwapSvdData.truncOn]
 
 
-private lemma tl_delta_zero (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α) :
-    swapIterDelta sel f st 0 = swapIterF f st := by
+private lemma tl_delta_zero (sel : qT ι α) (f : (ι → α) → ℂ) (st : SwapIterState ι α) :
+    qI            sel f st 0 = qD        f st := by
   funext x
-  simp only [swapIterDelta, tl_trunc_zero, Pi.zero_apply, sub_zero]
+  simp only [qI, tl_trunc_zero, Pi.zero_apply, sub_zero]
 
 omit [Fintype α] [DecidableEq α] in
 
 
-private lemma tl_run_update {K : ℕ} (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) {k : ℕ}
-    (hk : k < K) (v : SwapCoins ι α) :
-    ∀ s ≤ k, swapIterRun c₀ (Function.update ω ⟨k, hk⟩ v) s = swapIterRun c₀ ω s := by
+private lemma tl_run_update {K : ℕ} (c₀ : qE ι α) (ω : Fin K → qE ι α) {k : ℕ}
+    (hk : k < K) (v : qE ι α) :
+    ∀ s ≤ k, qB          c₀ (Function.update ω ⟨k, hk⟩ v) s = qB          c₀ ω s := by
   intro s
   induction s with
   | zero => intro _; rfl
   | succ s ih =>
     intro hs
     have h1 : s < K := by omega
-    simp only [swapIterRun, h1, ↓reduceDIte]
+    simp only [qB, h1, ↓reduceDIte]
     rw [ih (by omega), Function.update_of_ne]
     intro h
     rw [Fin.ext_iff] at h
@@ -4912,46 +4912,46 @@ private lemma tl_run_update {K : ℕ} (c₀ : SwapCoins ι α) (ω : Fin K → S
 omit [Fintype α] [DecidableEq α] in
 
 
-private lemma tl_run_update_succ {K : ℕ} (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) {k : ℕ}
-    (hk : k < K) (v : SwapCoins ι α) :
-    swapIterRun c₀ (Function.update ω ⟨k, hk⟩ v) (k + 1) = swapIterStep (swapIterRun c₀ ω k) v := by
-  simp only [swapIterRun, hk, ↓reduceDIte]
+private lemma tl_run_update_succ {K : ℕ} (c₀ : qE ι α) (ω : Fin K → qE ι α) {k : ℕ}
+    (hk : k < K) (v : qE ι α) :
+    qB          c₀ (Function.update ω ⟨k, hk⟩ v) (k + 1) = qH           (qB          c₀ ω k) v := by
+  simp only [qB, hk, ↓reduceDIte]
   rw [tl_run_update c₀ ω hk v k le_rfl, Function.update_self]
 
 
-private lemma tl_lt_tau_iff (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (t : ℕ) :
-    t < swapIterTau γ T sel f c₀ ω ↔
-      ∀ s ≤ t, ¬ swapIterStopped γ T sel f (swapIterRun c₀ ω s) s := by
-  have hne : {s | swapIterStopped γ T sel f (swapIterRun c₀ ω s) s}.Nonempty :=
-    ⟨T, show swapIterStopped γ T sel f (swapIterRun c₀ ω T) T from Or.inr le_rfl⟩
+private lemma tl_lt_tau_iff (sel : qT ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) (t : ℕ) :
+    t < qP γ T sel f c₀ ω ↔
+      ∀ s ≤ t, ¬ qk              γ T sel f (qB          c₀ ω s) s := by
+  have hne : {s | qk γ T sel f (qB c₀ ω s) s}.Nonempty :=
+    ⟨T, show qk γ T sel f (qB c₀ ω T) T from Or.inr le_rfl⟩
   constructor
   · intro ht s hs hstop
-    have := Nat.sInf_le (s := {s | swapIterStopped γ T sel f (swapIterRun c₀ ω s) s}) hstop
-    unfold swapIterTau at ht
+    have := Nat.sInf_le (s := {s | qk γ T sel f (qB c₀ ω s) s}) hstop
+    unfold qP at ht
     omega
   · intro h
     by_contra hcon
     exact h _ (not_lt.1 hcon) (Nat.sInf_mem hne)
 
 
-private lemma tl_tau_le (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) : swapIterTau γ T sel f c₀ ω ≤ T :=
-  Nat.sInf_le (show swapIterStopped γ T sel f (swapIterRun c₀ ω T) T from Or.inr le_rfl)
+private lemma tl_tau_le (sel : qT ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) : qP γ T sel f c₀ ω ≤ T :=
+  Nat.sInf_le (show qk γ T sel f (qB c₀ ω T) T from Or.inr le_rfl)
 
 
-private lemma tl_tau_stopped (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) :
-    swapIterStopped γ T sel f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))
-      (swapIterTau γ T sel f c₀ ω) :=
-  Nat.sInf_mem (s := {s | swapIterStopped γ T sel f (swapIterRun c₀ ω s) s})
-    ⟨T, show swapIterStopped γ T sel f (swapIterRun c₀ ω T) T from Or.inr le_rfl⟩
+private lemma tl_tau_stopped (sel : qT ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) :
+    qk γ T sel f (qB c₀ ω (qP γ T sel f c₀ ω))
+      (qP γ T sel f c₀ ω) :=
+  Nat.sInf_mem (s := {s | qk γ T sel f (qB c₀ ω s) s})
+    ⟨T, show qk γ T sel f (qB c₀ ω T) T from Or.inr le_rfl⟩
 
 
-private lemma tl_lt_tau_congr (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
-    (c₀ : SwapCoins ι α) (ω₁ ω₂ : Fin K → SwapCoins ι α) (k : ℕ)
-    (h : ∀ s ≤ k, swapIterRun c₀ ω₁ s = swapIterRun c₀ ω₂ s) (t : ℕ) (ht : t ≤ k) :
-    t < swapIterTau γ T sel f c₀ ω₁ ↔ t < swapIterTau γ T sel f c₀ ω₂ := by
+private lemma tl_lt_tau_congr (sel : qT ι α) (f : (ι → α) → ℂ) {γ : ℝ} {T K : ℕ}
+    (c₀ : qE ι α) (ω₁ ω₂ : Fin K → qE ι α) (k : ℕ)
+    (h : ∀ s ≤ k, qB c₀ ω₁ s = qB c₀ ω₂ s) (t : ℕ) (ht : t ≤ k) :
+    t < qP          γ T sel f c₀ ω₁ ↔ t < qP          γ T sel f c₀ ω₂ := by
   rw [tl_lt_tau_iff, tl_lt_tau_iff]
   constructor
   · intro H s hs
@@ -4962,10 +4962,10 @@ private lemma tl_lt_tau_congr (sel : SwapSvdChoice ι α) (f : (ι → α) → �
     exact H s hs
 
 
-private lemma tl_norm_chain (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {C γ : ℝ} {K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (hx0 : 0 ≤ γ ^ 2 / (18 * C)) (k : ℕ)
+private lemma tl_norm_chain (sel : qT ι α) (f : (ι → α) → ℂ) {C γ : ℝ} {K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) (hx0 : 0 ≤ γ ^ 2 / (18 * C)) (k : ℕ)
     (h : ∀ t < k, tlSucc C γ sel f c₀ ω t) :
-    ∀ t ≤ k, (γ ^ 2 / (18 * C)) ^ t * l2sq f ≤ l2sq (swapIterF f (swapIterRun c₀ ω t)) := by
+    ∀ t ≤ k, (γ ^ 2 / (18 * C)) ^ t * l2sq f ≤ l2sq (qD        f (qB          c₀ ω t)) := by
   intro t
   induction t with
   | zero => intro _; rw [pow_zero, one_mul, tl_F_zero]
@@ -4974,16 +4974,16 @@ private lemma tl_norm_chain (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ
     have h1 := (h t ht).2
     calc (γ ^ 2 / (18 * C)) ^ (t + 1) * l2sq f
         = γ ^ 2 / (18 * C) * ((γ ^ 2 / (18 * C)) ^ t * l2sq f) := by ring
-      _ ≤ γ ^ 2 / (18 * C) * l2sq (swapIterF f (swapIterRun c₀ ω t)) :=
+      _ ≤ γ ^ 2 / (18 * C) * l2sq (qD f (qB c₀ ω t)) :=
           mul_le_mul_of_nonneg_left (ih (by omega)) hx0
       _ ≤ _ := h1
 
 
-private lemma tl_phi_chain (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {C γ : ℝ} {K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (k : ℕ)
+private lemma tl_phi_chain (sel : qT ι α) (f : (ι → α) → ℂ) {C γ : ℝ} {K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) (k : ℕ)
     (h : ∀ t < k, tlSucc C γ sel f c₀ ω t) :
-    ∀ t ≤ k, swapIterPhi C sel f (swapIterRun c₀ ω 0) 0 + (t : ℝ) * (γ ^ 2 / 4) ≤
-      swapIterPhi C sel f (swapIterRun c₀ ω t) t := by
+    ∀ t ≤ k, qp C sel f (qB c₀ ω 0) 0 + (t : ℝ) * (γ ^ 2 / 4) ≤
+      qp          C sel f (qB          c₀ ω t) t := by
   intro t
   induction t with
   | zero => intro _; simp
@@ -4995,18 +4995,18 @@ private lemma tl_phi_chain (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
     linarith
 
 
-private lemma tl_phi_le (C : ℝ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ)
-    (st : SwapIterState ι α) (t : ℕ) : swapIterPhi C sel f st t ≤ C * swapIterNV f st := by
-  unfold swapIterPhi swapIterNV
+private lemma tl_phi_le (C : ℝ) (sel : qT ι α) (f : (ι → α) → ℂ)
+    (st : SwapIterState ι α) (t : ℕ) : qp          C sel f st t ≤ C * qa         f st := by
+  unfold qp qa
   rw [mul_div_assoc']
   exact div_le_div_of_nonneg_right
-    (by linarith [l2sq_nonneg (swapIterDelta sel f st t)]) (l2sq_nonneg _)
+    (by linarith [qU (qI sel f st t)]) (qU _)
 
 
-private lemma tl_phi_zero (C : ℝ) (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {K : ℕ}
-    (c₀ : SwapCoins ι α) (ω : Fin K → SwapCoins ι α) (hL : 0 < l2sq f) :
-    swapIterPhi C sel f (swapIterRun c₀ ω 0) 0 = C * swapIterNV f (swapIterRun c₀ ω 0) - 1 := by
-  unfold swapIterPhi swapIterNV
+private lemma tl_phi_zero (C : ℝ) (sel : qT ι α) (f : (ι → α) → ℂ) {K : ℕ}
+    (c₀ : qE ι α) (ω : Fin K → qE ι α) (hL : 0 < l2sq f) :
+    qp          C sel f (qB          c₀ ω 0) 0 = C * qa         f (qB          c₀ ω 0) - 1 := by
+  unfold qp qa
   rw [tl_delta_zero, tl_F_zero]
   field_simp
 
@@ -5039,23 +5039,23 @@ private lemma tl_resample {X : Type} [Fintype X] [Nonempty X] {n : ℕ} (i : Fin
 open scoped Classical in
 
 
-private lemma tl_step (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B C γ : ℝ} {T : ℕ}
+private lemma tl_step (sel : qT ι α) (f : (ι → α) → ℂ) {B C γ : ℝ} {T : ℕ}
     (hB : ∀ x, ‖f x‖ ≤ B) (hC : 1 < C) (hγ0 : 0 < γ) (hγ1 : γ ≤ 1)
     (hq1 : γ ^ 4 * (γ ^ 2 / (18 * C)) ^ T * l2sq f / (36 * C * B ^ 2) ≤ 1)
-    (k : ℕ) (hk : k < T) (c₀ : SwapCoins ι α) (ω : Fin T → SwapCoins ι α)
+    (k : ℕ) (hk : k < T) (c₀ : qE ι α) (ω : Fin T → qE ι α)
     (hE : tlEvent C γ T sel f k c₀ ω) :
     γ ^ 4 * (γ ^ 2 / (18 * C)) ^ T * l2sq f / (36 * C * B ^ 2) ≤
-      𝔼 v : SwapCoins ι α,
+      𝔼 v : qE ι α,
         if tlEvent C γ T sel f (k + 1) c₀ (Function.update ω ⟨k, hk⟩ v) then (1 : ℝ) else 0 := by
   have hC0 : 0 < C := by linarith
   have hx0 : 0 ≤ γ ^ 2 / (18 * C) := by positivity
   have hx1 : γ ^ 2 / (18 * C) ≤ 1 := by
     rw [div_le_one (by positivity)]
     nlinarith
-  have : Nonempty (SwapCoins ι α) := ⟨ω ⟨k, hk⟩⟩
+  have : Nonempty (qE ι α) := ⟨ω ⟨k, hk⟩⟩
 
   have hrun : ∀ v, ∀ s ≤ k,
-      swapIterRun c₀ (Function.update ω ⟨k, hk⟩ v) s = swapIterRun c₀ ω s :=
+      qB c₀ (Function.update ω ⟨k, hk⟩ v) s = qB c₀ ω s :=
     fun v s hs => tl_run_update c₀ ω hk v s hs
   have hsucc : ∀ v, ∀ t < k, tlSucc C γ sel f c₀ ω t →
       tlSucc C γ sel f c₀ (Function.update ω ⟨k, hk⟩ v) t := by
@@ -5063,35 +5063,35 @@ private lemma tl_step (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B C
     unfold tlSucc at h ⊢
     rw [hrun v t ht.le, hrun v (t + 1) ht]
     exact h
-  have htau : ∀ v, ∀ t ≤ k, (t < swapIterTau γ T sel f c₀ (Function.update ω ⟨k, hk⟩ v) ↔
-      t < swapIterTau γ T sel f c₀ ω) :=
+  have htau : ∀ v, ∀ t ≤ k, (t < qP γ T sel f c₀ (Function.update ω ⟨k, hk⟩ v) ↔
+      t < qP γ T sel f c₀ ω) :=
     fun v t ht => tl_lt_tau_congr sel f c₀ _ ω k (hrun v) t ht
-  by_cases hτ : k < swapIterTau γ T sel f c₀ ω
+  by_cases hτ : k < qP γ T sel f c₀ ω
   ·
     have hall : ∀ t < k, tlSucc C γ sel f c₀ ω t := fun t ht => hE t ht (lt_trans ht hτ)
-    have hnorm : (γ ^ 2 / (18 * C)) ^ k * l2sq f ≤ l2sq (swapIterF f (swapIterRun c₀ ω k)) :=
+    have hnorm : (γ ^ 2 / (18 * C)) ^ k * l2sq f ≤ l2sq (qD f (qB c₀ ω k)) :=
       tl_norm_chain sel f c₀ ω hx0 k hall k le_rfl
-    have hstop : γ * l2sq (swapIterF f (swapIterRun c₀ ω k)) ≤
-        ((val (swapIterDelta sel f (swapIterRun c₀ ω k) k)
-          (swapIterDelta sel f (swapIterRun c₀ ω k) k)
-          (swapIterDelta sel f (swapIterRun c₀ ω k) k)
-          (swapIterDelta sel f (swapIterRun c₀ ω k) k)).re) ^ (1 / 2 : ℝ) := by
+    have hstop : γ * l2sq (qD f (qB c₀ ω k)) ≤
+        ((val (qI sel f (qB c₀ ω k) k)
+          (qI sel f (qB c₀ ω k) k)
+          (qI sel f (qB c₀ ω k) k)
+          (qI            sel f (qB          c₀ ω k) k)).re) ^ (1 / 2 : ℝ) := by
       have h := (tl_lt_tau_iff sel f c₀ ω k).1 hτ k le_rfl
-      unfold swapIterStopped at h
+      unfold qk at h
       exact not_lt.1 fun h' => h (Or.inl h')
-    have hstep := swapIter_step_success sel f hB hC hγ0 hγ1 (swapIterRun c₀ ω k)
-      (swapIterRun_S_subset c₀ ω k) k hstop
+    have hstep := swapIter_step_success sel f hB hC hγ0 hγ1 (qB c₀ ω k)
+      (zT c₀ ω k) k hstop
     refine le_trans ?_ (hstep.trans (Finset.expect_le_expect fun v _ => tl_ind_mono ?_))
     ·
       apply div_le_div_of_nonneg_right _ (by positivity)
       have hxk : (γ ^ 2 / (18 * C)) ^ T ≤ (γ ^ 2 / (18 * C)) ^ k :=
         pow_le_pow_of_le_one hx0 hx1 hk.le
-      have hL0 := l2sq_nonneg f
+      have hL0 := qU f
       calc γ ^ 4 * (γ ^ 2 / (18 * C)) ^ T * l2sq f
           ≤ γ ^ 4 * ((γ ^ 2 / (18 * C)) ^ k * l2sq f) := by
             rw [mul_assoc]
             exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hxk hL0) (by positivity)
-        _ ≤ γ ^ 4 * l2sq (swapIterF f (swapIterRun c₀ ω k)) :=
+        _ ≤ γ ^ 4 * l2sq (qD f (qB c₀ ω k)) :=
             mul_le_mul_of_nonneg_left hnorm (by positivity)
     · intro hs t ht htv
       rcases Nat.lt_succ_iff_lt_or_eq.1 ht with ht' | rfl
@@ -5103,10 +5103,10 @@ private lemma tl_step (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B C
     have hone : ∀ v, tlEvent C γ T sel f (k + 1) c₀ (Function.update ω ⟨k, hk⟩ v) := by
       intro v t ht htv
       have ht' : t ≤ k := Nat.lt_succ_iff.1 ht
-      have h1 : t < swapIterTau γ T sel f c₀ ω := (htau v t ht').1 htv
+      have h1 : t < qP γ T sel f c₀ ω := (htau v t ht').1 htv
       have h2 : t < k := lt_of_lt_of_le h1 (not_lt.1 hτ)
       exact hsucc v t h2 (hE t h2 h1)
-    have h1 : (𝔼 v : SwapCoins ι α,
+    have h1 : (𝔼 v : qE ι α,
         if tlEvent C γ T sel f (k + 1) c₀ (Function.update ω ⟨k, hk⟩ v) then (1 : ℝ) else 0) = 1 := by
       rw [Finset.expect_congr rfl (fun v _ => if_pos (hone v)), Fintype.expect_const]
     rw [h1]
@@ -5115,13 +5115,13 @@ private lemma tl_step (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B C
 open scoped Classical in
 
 
-theorem swapTlarge_good_prob (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B C γ : ℝ} (T : ℕ)
+theorem swapTlarge_good_prob (sel : qT ι α) (f : (ι → α) → ℂ) {B C γ : ℝ} (T : ℕ)
     (hT : 0 < T) (hB : ∀ x, ‖f x‖ ≤ B) (hC : 1 < C) (hγ0 : 0 < γ) (hγ1 : γ ≤ 1) :
     (γ ^ 4 * (γ ^ 2 / (18 * C)) ^ T * l2sq f / (36 * C * B ^ 2)) ^ T ≤
-      𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α,
+      𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α,
         if swapIterGood C γ T sel f c₀ ω then (1 : ℝ) else 0 := by
   have hC0 : 0 < C := by linarith
-  have hL0 := l2sq_nonneg f
+  have hL0 := qU f
   have hq0 : 0 ≤ γ ^ 4 * (γ ^ 2 / (18 * C)) ^ T * l2sq f / (36 * C * B ^ 2) := by positivity
   rcases hL0.eq_or_lt with hL0' | hLpos
   · rw [← hL0', mul_zero, zero_div, zero_pow hT.ne']
@@ -5131,7 +5131,7 @@ theorem swapTlarge_good_prob (sel : SwapSvdChoice ι α) (f : (ι → α) → �
     by_contra hne
     rw [not_nonempty_iff] at hne
     simp [l2sq] at hLpos
-  have : Nonempty (SwapCoins ι α) := ⟨(fun _ => true, w₀)⟩
+  have : Nonempty (qE ι α) := ⟨(fun _ => true, w₀)⟩
   have hLB : l2sq f ≤ B ^ 2 := tl_l2sq_le_of_bound f hB
   have hB2 : 0 < B ^ 2 := lt_of_lt_of_le hLpos hLB
   have hx0 : 0 ≤ γ ^ 2 / (18 * C) := by positivity
@@ -5150,7 +5150,7 @@ theorem swapTlarge_good_prob (sel : SwapSvdChoice ι α) (f : (ι → α) → �
           mul_le_mul_of_nonneg_right h1 hL0
       _ ≤ 36 * C * B ^ 2 := by nlinarith
   set q := γ ^ 4 * (γ ^ 2 / (18 * C)) ^ T * l2sq f / (36 * C * B ^ 2) with hq
-  have key : ∀ k, k ≤ T → q ^ k ≤ 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α,
+  have key : ∀ k, k ≤ T → q ^ k ≤ 𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α,
       if tlEvent C γ T sel f k c₀ ω then (1 : ℝ) else 0 := by
     intro k
     induction k with
@@ -5163,13 +5163,13 @@ theorem swapTlarge_good_prob (sel : SwapSvdChoice ι α) (f : (ι → α) → �
       intro hk
       have hkT : k < T := hk
       calc q ^ (k + 1) = q * q ^ k := pow_succ' q k
-        _ ≤ q * 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α,
+        _ ≤ q * 𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α,
               (if tlEvent C γ T sel f k c₀ ω then (1 : ℝ) else 0) :=
             mul_le_mul_of_nonneg_left (ih hkT.le) hq0
-        _ = 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α,
+        _ = 𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α,
               q * (if tlEvent C γ T sel f k c₀ ω then (1 : ℝ) else 0) := by
             simp_rw [Finset.mul_expect]
-        _ ≤ 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α, 𝔼 v : SwapCoins ι α,
+        _ ≤ 𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α, 𝔼 v : qE ι α,
               (if tlEvent C γ T sel f (k + 1) c₀ (Function.update ω ⟨k, hkT⟩ v)
                 then (1 : ℝ) else 0) := by
             refine Finset.expect_le_expect fun c₀ _ => Finset.expect_le_expect fun ω _ => ?_
@@ -5178,7 +5178,7 @@ theorem swapTlarge_good_prob (sel : SwapSvdChoice ι α) (f : (ι → α) → �
               exact tl_step sel f hB hC hγ0 hγ1 hq1 k hkT c₀ ω hE
             · rw [if_neg hE, mul_zero]
               exact Finset.expect_nonneg fun v _ => by split_ifs <;> norm_num
-        _ = 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α,
+        _ = 𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α,
               (if tlEvent C γ T sel f (k + 1) c₀ ω then (1 : ℝ) else 0) := by
             refine Finset.expect_congr rfl fun c₀ _ => ?_
             exact tl_resample ⟨k, hkT⟩
@@ -5188,17 +5188,17 @@ theorem swapTlarge_good_prob (sel : SwapSvdChoice ι α) (f : (ι → α) → �
   exact tl_ind_mono fun hE t ht => hE t (lt_of_lt_of_le ht (tl_tau_le sel f c₀ ω)) ht
 
 
-theorem swapTlarge_cases (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B ε θ γ : ℝ} {T : ℕ}
+theorem swapTlarge_cases (sel : qT ι α) (f : (ι → α) → ℂ) {B ε θ γ : ℝ} {T : ℕ}
     (hB : ∀ x, ‖f x‖ ≤ B) (hε0 : 0 < ε) (hε1 : ε < 1) (hθ0 : 0 < θ) (hθ1 : θ ≤ 1)
     (hγ0 : 0 < γ) (hγε : γ < ε ^ 2) (hT : 8 / γ ^ 2 ≤ (T : ℝ)) (hl2 : l2sq f ≤ 1)
     (hv : ε ^ 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ))
-    (c₀ : SwapCoins ι α) (ω : Fin T → SwapCoins ι α)
+    (c₀ : qE ι α) (ω : Fin T → qE ι α)
     (hG : swapIterGood (θ * ε ^ 5)⁻¹ γ T sel f c₀ ω) :
-    swapIterOutcome θ ε γ T sel f c₀ ω := by
+    zR              θ ε γ T sel f c₀ ω := by
   have hP0 : 0 < θ * ε ^ 5 := by positivity
   have hCP : (θ * ε ^ 5)⁻¹ * (θ * ε ^ 5) = 1 := inv_mul_cancel₀ hP0.ne'
   have hC0 : 0 < (θ * ε ^ 5)⁻¹ := inv_pos.2 hP0
-  have hall : ∀ t < swapIterTau γ T sel f c₀ ω, tlSucc (θ * ε ^ 5)⁻¹ γ sel f c₀ ω t :=
+  have hall : ∀ t < qP γ T sel f c₀ ω, tlSucc (θ * ε ^ 5)⁻¹ γ sel f c₀ ω t :=
     fun t ht => hG t ht
   have hvl := tl_val_rpow_half_le_l2sq f
   have hε2 : 0 < ε ^ 2 := by positivity
@@ -5210,26 +5210,26 @@ theorem swapTlarge_cases (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {
   have hτT := tl_tau_le sel f (γ := γ) (T := T) c₀ ω
   have hstopτ := tl_tau_stopped sel f (γ := γ) (T := T) c₀ ω
 
-  have hmain : (θ * ε ^ 5)⁻¹ * swapIterNV f (swapIterRun c₀ ω 0) +
-      ((swapIterTau γ T sel f c₀ ω : ℝ) * (γ ^ 2 / 4) - 1) ≤
-      (θ * ε ^ 5)⁻¹ * swapIterNV f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω)) := by
+  have hmain : (θ * ε ^ 5)⁻¹ * qa f (qB c₀ ω 0) +
+      ((qP γ T sel f c₀ ω : ℝ) * (γ ^ 2 / 4) - 1) ≤
+      (θ * ε ^ 5)⁻¹ * qa         f (qB          c₀ ω (qP          γ T sel f c₀ ω)) := by
     have h1 := hphi _ le_rfl
-    have h2 := tl_phi_le (θ * ε ^ 5)⁻¹ sel f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))
-      (swapIterTau γ T sel f c₀ ω)
+    have h2 := tl_phi_le (θ * ε ^ 5)⁻¹ sel f (qB c₀ ω (qP γ T sel f c₀ ω))
+      (qP γ T sel f c₀ ω)
     rw [hphi0] at h1
     linarith
   have hγT : 8 ≤ (T : ℝ) * γ ^ 2 := by
     rw [div_le_iff₀ (by positivity)] at hT
     linarith
-  rcases Nat.lt_or_ge (swapIterTau γ T sel f c₀ ω) T with hlt | hge
+  rcases Nat.lt_or_ge (qP γ T sel f c₀ ω) T with hlt | hge
   ·
     right
     refine ⟨?_, hlt, ?_, ?_, fun t ht => hnorm t ht⟩
     · by_contra h0
-      have hτ0 : swapIterTau γ T sel f c₀ ω = 0 := by omega
+      have hτ0 : qP          γ T sel f c₀ ω = 0 := by omega
       have hs := hstopτ
       rw [hτ0] at hs
-      unfold swapIterStopped at hs
+      unfold qk at hs
       rw [tl_delta_zero, tl_F_zero] at hs
       rcases hs with hs | hs
       · have : γ * l2sq f ≤ γ := mul_le_of_le_one_right hγ0.le hl2
@@ -5238,30 +5238,30 @@ theorem swapTlarge_cases (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {
     · rcases hstopτ with hs | hs
       · exact hs
       · omega
-    · have hτ0 : (0 : ℝ) ≤ (swapIterTau γ T sel f c₀ ω : ℝ) * (γ ^ 2 / 4) := by positivity
-      have h := tl_scale hP0 hCP (a := swapIterNV f (swapIterRun c₀ ω 0))
-        (b := swapIterNV f (swapIterRun c₀ ω (swapIterTau γ T sel f c₀ ω))) (d := -1)
+    · have hτ0 : (0 : ℝ) ≤ (qP          γ T sel f c₀ ω : ℝ) * (γ ^ 2 / 4) := by positivity
+      have h := tl_scale hP0 hCP (a := qa f (qB c₀ ω 0))
+        (b := qa f (qB c₀ ω (qP γ T sel f c₀ ω))) (d := -1)
         (by linarith)
       linarith
   ·
-    have hτ : swapIterTau γ T sel f c₀ ω = T := le_antisymm hτT hge
+    have hτ : qP γ T sel f c₀ ω = T := le_antisymm hτT hge
     left
     refine ⟨hτ, ?_, fun t ht => hnorm t (le_of_le_of_eq ht hτ.symm)⟩
     rw [hτ] at hmain
-    have h := tl_scale hP0 hCP (a := swapIterNV f (swapIterRun c₀ ω 0))
-      (b := swapIterNV f (swapIterRun c₀ ω T)) (d := 1) (by linarith)
+    have h := tl_scale hP0 hCP (a := qa f (qB c₀ ω 0))
+      (b := qa         f (qB          c₀ ω T)) (d := 1) (by linarith)
     linarith
 
 open scoped Classical in
 
 
-theorem swapTlarge (sel : SwapSvdChoice ι α) (f : (ι → α) → ℂ) {B ε θ γ : ℝ} {T : ℕ}
+theorem swapTlarge (sel : qT ι α) (f : (ι → α) → ℂ) {B ε θ γ : ℝ} {T : ℕ}
     (hB : ∀ x, ‖f x‖ ≤ B) (hε0 : 0 < ε) (hε1 : ε < 1) (hθ0 : 0 < θ) (hθ1 : θ ≤ 1)
     (hγ0 : 0 < γ) (hγ1 : γ ≤ 1) (hγε : γ < ε ^ 2) (hT : 8 / γ ^ 2 ≤ (T : ℝ))
     (hl2 : l2sq f ≤ 1) (hv : ε ^ 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ)) :
     (γ ^ 4 * (γ ^ 2 / (18 * (θ * ε ^ 5)⁻¹)) ^ T * l2sq f / (36 * (θ * ε ^ 5)⁻¹ * B ^ 2)) ^ T ≤
-      𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin T → SwapCoins ι α,
-        if swapIterOutcome θ ε γ T sel f c₀ ω then (1 : ℝ) else 0 := by
+      𝔼 c₀ : qE ι α, 𝔼 ω : Fin T → qE ι α,
+        if zR              θ ε γ T sel f c₀ ω then (1 : ℝ) else 0 := by
   have hT0 : 0 < T := by
     have h8 : (0 : ℝ) < 8 / γ ^ 2 := by positivity
     exact_mod_cast h8.trans_le hT
@@ -5308,52 +5308,52 @@ variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [Dec
 
 private def sicSplit (S : Finset ι) : (ι → α) ≃ (↥S → α) × (↥Sᶜ → α) where
   toFun x := (fun i => x i, fun i => x i)
-  invFun p := glueFree S p.1 p.2
+  invFun p := qC S p.1 p.2
   left_inv x := by
-    funext i; by_cases h : i ∈ S <;> simp [glueFree, h]
+    funext i; by_cases h : i ∈ S <;> simp [qC, h]
   right_inv := by
     rintro ⟨y, z⟩
     refine Prod.ext ?_ ?_
-    · funext i; simp [glueFree, i.2]
+    · funext i; simp [qC, i.2]
     · funext i
       have : (i : ι) ∉ S := mem_compl.1 i.2
-      simp [glueFree, this]
+      simp [qC, this]
 
-theorem svdInc_expect_split (S : Finset ι) (Φ : (ι → α) → ℂ) :
-    𝔼 x : ι → α, Φ x = 𝔼 u : ↥S → α, 𝔼 v : ↥Sᶜ → α, Φ (glueFree S u v) := by
-  rw [← Finset.expect_product' (f := fun u v => Φ (glueFree S u v)), Finset.univ_product_univ]
+theorem zI (S : Finset ι) (Φ : (ι → α) → ℂ) :
+    𝔼 x : ι → α, Φ x = 𝔼 u : ↥S → α, 𝔼 v : ↥Sᶜ → α, Φ (qC       S u v) := by
+  rw [← Finset.expect_product' (f := fun u v => Φ (qC S u v)), Finset.univ_product_univ]
   exact Fintype.expect_equiv (sicSplit S) _ _
     (fun x => congrArg Φ ((sicSplit S).symm_apply_apply x).symm)
 
 omit [Fintype α] [DecidableEq α] in
 
 theorem svdInc_glue_restrS (S : Finset ι) (u : ↥S → α) (v : ↥Sᶜ → α) :
-    (fun i : ↥S => glueFree S u v i) = u := by
-  funext i; simp [glueFree, i.2]
+    (fun i : ↥S => qC       S u v i) = u := by
+  funext i; simp [qC, i.2]
 
 omit [Fintype α] [DecidableEq α] in
 
 theorem svdInc_glue_restrT (S : Finset ι) (u : ↥S → α) (v : ↥Sᶜ → α) :
-    (fun i : ↥Sᶜ => glueFree S u v i) = v := by
+    (fun i : ↥Sᶜ => qC       S u v i) = v := by
   funext i
   have : (i : ι) ∉ S := mem_compl.1 i.2
-  simp [glueFree, this]
+  simp [qC, this]
 
 omit [Fintype α] [DecidableEq α] in
 
 theorem svdInc_glue_self (S : Finset ι) (x : ι → α) :
-    glueFree S (fun i : ↥S => x i) (fun i : ↥Sᶜ => x i) = x := by
-  funext i; by_cases hi : i ∈ S <;> simp [glueFree, hi]
+    qC       S (fun i : ↥S => x i) (fun i : ↥Sᶜ => x i) = x := by
+  funext i; by_cases hi : i ∈ S <;> simp [qC, hi]
 
-theorem svdInc_uinner_prodSplit (S : Finset ι) (a c : (↥S → α) → ℂ) (b d : (↥Sᶜ → α) → ℂ) :
-    uinner (prodSplit S a b) (prodSplit S c d) = uinner a c * uinner b d := by
+theorem zF (S : Finset ι) (a c : (↥S → α) → ℂ) (b d : (↥Sᶜ → α) → ℂ) :
+    uinner (qL        S a b) (qL        S c d) = uinner a c * uinner b d := by
   unfold uinner
-  rw [svdInc_expect_split S, Finset.expect_mul_expect]
+  rw [zI S, Finset.expect_mul_expect]
   refine Finset.expect_congr rfl fun u _ => Finset.expect_congr rfl fun v _ => ?_
-  simp only [prodSplit, svdInc_glue_restrS, svdInc_glue_restrT, star_mul']
+  simp only [qL, svdInc_glue_restrS, svdInc_glue_restrT, star_mul']
   ring
 
-theorem svdInc_ofReal_l2sq {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) :
+theorem qj {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) :
     ((l2sq u : ℝ) : ℂ) = uinner u u := by
   simp only [l2sq, Complex.ofReal_expect, uinner]
   refine Finset.expect_congr rfl fun t _ => ?_
@@ -5362,26 +5362,26 @@ theorem svdInc_ofReal_l2sq {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ �
   ring
 
 
-theorem svdInc_expect_mul_dep (S : Finset ι) (x₀ : ι → α) (A B : (ι → α) → ℂ)
+theorem zg (S : Finset ι) (x₀ : ι → α) (A B : (ι → α) → ℂ)
     (hA : ∀ x y : ι → α, (∀ i ∈ S, x i = y i) → A x = A y)
     (hB : ∀ x y : ι → α, (∀ i ∈ Sᶜ, x i = y i) → B x = B y) :
     𝔼 x, A x * B x = (𝔼 x, A x) * (𝔼 x, B x) := by
   have hA' : ∀ (u : ↥S → α) (v : ↥Sᶜ → α),
-      A (glueFree S u v) = A (glueFree S u (fun i : ↥Sᶜ => x₀ i)) := fun u v =>
-    hA _ _ (fun i hi => by simp [glueFree, hi])
+      A (qC S u v) = A (qC S u (fun i : ↥Sᶜ => x₀ i)) := fun u v =>
+    hA _ _ (fun i hi => by simp [qC, hi])
   have hB' : ∀ (u : ↥S → α) (v : ↥Sᶜ → α),
-      B (glueFree S u v) = B (glueFree S (fun i : ↥S => x₀ i) v) := fun u v =>
+      B (qC S u v) = B (qC S (fun i : ↥S => x₀ i) v) := fun u v =>
     hB _ _ (fun i hi => by
       have : i ∉ S := mem_compl.1 hi
-      simp [glueFree, this])
+      simp [qC, this])
   haveI : Nonempty (↥Sᶜ → α) := ⟨fun i => x₀ i⟩
   haveI : Nonempty (↥S → α) := ⟨fun i => x₀ i⟩
-  rw [svdInc_expect_split S (fun x => A x * B x), svdInc_expect_split S A,
-    svdInc_expect_split S B]
+  rw [zI S (fun x => A x * B x), zI S A,
+    zI S B]
   simp only [hA', hB', Fintype.expect_const]
   rw [Finset.expect_mul_expect]
 
-theorem svdInc_uinner_lin {κ : Type} (s s' : Finset κ) (a b : κ → ℂ) (u w : κ → (ι → α) → ℂ) :
+theorem zj {κ : Type} (s s' : Finset κ) (a b : κ → ℂ) (u w : κ → (ι → α) → ℂ) :
     uinner (fun x => ∑ i ∈ s, a i * u i x) (fun x => ∑ j ∈ s', b j * w j x) =
       ∑ i ∈ s, ∑ j ∈ s', a i * star (b j) * uinner (u i) (w j) := by
   have key : ∀ x : ι → α, (∑ i ∈ s, a i * u i x) * star (∑ j ∈ s', b j * w j x) =
@@ -5398,23 +5398,23 @@ variable {S : Finset ι} {f : (ι → α) → ℂ}
 
 
 def svdIncG (d : SwapSvdData S f) (i : Fin d.r) : (ι → α) → ℂ :=
-  prodSplit S (d.g i) (fun _ => 1)
+  qL S (d.g i) (fun _ => 1)
 
 
 def svdIncH (d : SwapSvdData S f) (i : Fin d.r) : (ι → α) → ℂ :=
-  prodSplit S (fun _ => 1) (d.h i)
+  qL S (fun _ => 1) (d.h i)
 
 theorem svdIncG_apply (d : SwapSvdData S f) (i : Fin d.r) (x : ι → α) :
     svdIncG d i x = d.g i (fun k : ↥S => x k) := by
-  simp [svdIncG, prodSplit]
+  simp [svdIncG, qL]
 
-theorem svdIncH_apply (d : SwapSvdData S f) (i : Fin d.r) (x : ι → α) :
+theorem zM (d : SwapSvdData S f) (i : Fin d.r) (x : ι → α) :
     svdIncH d i x = d.h i (fun k : ↥Sᶜ => x k) := by
-  simp [svdIncH, prodSplit]
+  simp [svdIncH, qL]
 
 theorem svdInc_GH (d : SwapSvdData S f) (i : Fin d.r) (x : ι → α) :
-    svdIncG d i x * svdIncH d i x = prodSplit S (d.g i) (d.h i) x := by
-  simp [svdIncG_apply, svdIncH_apply, prodSplit]
+    svdIncG d i x * svdIncH d i x = qL        S (d.g i) (d.h i) x := by
+  simp [svdIncG_apply, zM, qL]
 
 theorem svdInc_decomp (d : SwapSvdData S f) (x : ι → α) :
     f x = ∑ i, (d.lam i : ℂ) * (svdIncG d i x * svdIncH d i x) := by
@@ -5422,40 +5422,40 @@ theorem svdInc_decomp (d : SwapSvdData S f) (x : ι → α) :
   simp only [jMatrix, svdInc_glue_self] at this
   rw [this]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [svdIncG_apply, svdIncH_apply]
+  rw [svdIncG_apply, zM]
   ring
 
-theorem svdInc_truncOn_apply (d : SwapSvdData S f) (s : Finset (Fin d.r)) (x : ι → α) :
+theorem zV (d : SwapSvdData S f) (s : Finset (Fin d.r)) (x : ι → α) :
     d.truncOn s x = ∑ i ∈ s, (d.lam i : ℂ) * (svdIncG d i x * svdIncH d i x) := by
   simp only [SwapSvdData.truncOn, svdInc_GH]
 
-theorem svdInc_G_dep (d : SwapSvdData S f) (i : Fin d.r) (x y : ι → α)
+theorem zr (d : SwapSvdData S f) (i : Fin d.r) (x y : ι → α)
     (h : ∀ k ∈ S, x k = y k) : svdIncG d i x = svdIncG d i y := by
   rw [svdIncG_apply, svdIncG_apply]
   congr 1
   funext k
   exact h k k.2
 
-theorem svdInc_H_dep_compl (d : SwapSvdData S f) (i : Fin d.r) (x y : ι → α)
+theorem zb (d : SwapSvdData S f) (i : Fin d.r) (x y : ι → α)
     (h : ∀ k ∈ Sᶜ, x k = y k) : svdIncH d i x = svdIncH d i y := by
-  rw [svdIncH_apply, svdIncH_apply]
+  rw [zM, zM]
   congr 1
   funext k
   exact h k k.2
 
-theorem svdInc_lam_pos (d : SwapSvdData S f) (i : Fin d.r) : 0 < d.lam i :=
+theorem qf (d : SwapSvdData S f) (i : Fin d.r) : 0 < d.lam i :=
   d.isJSVD.pos i
 
-theorem svdInc_sum_lam_sq (d : SwapSvdData S f) : ∑ i, d.lam i ^ 2 = l2sq f :=
-  d.isJSVD.sum_sq_lam.trans (matL2sq_jMatrix S f)
+theorem zk (d : SwapSvdData S f) : ∑ i, d.lam i ^ 2 = l2sq f :=
+  d.isJSVD.sum_sq_lam.trans (qq S f)
 
 theorem svdInc_lam_sq_le (d : SwapSvdData S f) (i : Fin d.r) : d.lam i ^ 2 ≤ l2sq f := by
-  rw [← svdInc_sum_lam_sq d]
+  rw [← zk d]
   exact Finset.single_le_sum (f := fun j => d.lam j ^ 2) (fun j _ => sq_nonneg _)
     (Finset.mem_univ i)
 
 
-theorem svdInc_nonempty_of_l2sq_pos (h : 0 < l2sq f) : Nonempty (ι → α) := by
+theorem qX                          (h : 0 < l2sq f) : Nonempty (ι → α) := by
   by_contra hne
   rw [not_nonempty_iff] at hne
   simp [l2sq] at h
@@ -5473,13 +5473,13 @@ theorem svdInc_uinner_one' (x₀ : ι → α) :
 theorem svdInc_orth_G (d : SwapSvdData S f) (x₀ : ι → α) (i j : Fin d.r) :
     uinner (svdIncG d i) (svdIncG d j) = if i = j then 1 else 0 := by
   unfold svdIncG
-  rw [svdInc_uinner_prodSplit, svdInc_uinner_one x₀, mul_one]
+  rw [zF, svdInc_uinner_one x₀, mul_one]
   exact d.isJSVD.orth_g i j
 
 theorem svdInc_orth_H (d : SwapSvdData S f) (x₀ : ι → α) (i j : Fin d.r) :
     uinner (svdIncH d i) (svdIncH d j) = if i = j then 1 else 0 := by
   unfold svdIncH
-  rw [svdInc_uinner_prodSplit, svdInc_uinner_one' x₀, one_mul]
+  rw [zF, svdInc_uinner_one' x₀, one_mul]
   exact d.isJSVD.orth_h i j
 
 
@@ -5488,17 +5488,17 @@ theorem svdInc_bounds {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S
   have hg : uinner (d.g i) (d.g i) = 1 := by simpa using d.isJSVD.orth_g i i
   have hh : uinner (d.h i) (d.h i) = 1 := by simpa using d.isJSVD.orth_h i i
   have := svd_vectors_bounded (M := jMatrix S f) (B := B) (lam := d.lam i)
-    (fun s t => hB _) (svdInc_lam_pos d i) (d.g i) (d.h i) hg hh
+    (fun s t => hB _) (qf d i) (d.g i) (d.h i) hg hh
     (d.isJSVD.singular_pair i).1 (d.isJSVD.singular_pair i).2
   exact ⟨fun x => by rw [svdIncG_apply]; exact this.1 _, fun x => by
-    rw [svdIncH_apply]; exact this.2 _⟩
+    rw [zM]; exact this.2 _⟩
 
 
 theorem svdInc_H_dep {R : Finset ι} (hdep : ∀ x y : ι → α, (∀ i ∈ R, x i = y i) → f x = f y)
     (d : SwapSvdData S f) (i : Fin d.r) (x y : ι → α) (h : ∀ k ∈ R \ S, x k = y k) :
     svdIncH d i x = svdIncH d i y := by
   have hs := (d.isJSVD.singular_pair i).2
-  have hpos := svdInc_lam_pos d i
+  have hpos := qf d i
   have hxy : d.h i (fun k : ↥Sᶜ => x k) = d.h i (fun k : ↥Sᶜ => y k) := by
     have e1 := hs (fun k : ↥Sᶜ => x k)
     have e2 := hs (fun k : ↥Sᶜ => y k)
@@ -5508,22 +5508,22 @@ theorem svdInc_H_dep {R : Finset ι} (hdep : ∀ x y : ι → α, (∀ i ∈ R, 
       simp only [jMatrix]
       refine hdep _ _ (fun k hk => ?_)
       by_cases hkS : k ∈ S
-      · simp [glueFree, hkS]
+      · simp [qC, hkS]
       · have hkc : k ∈ Sᶜ := mem_compl.2 hkS
-        simp only [glueFree, hkS, dite_false]
+        simp only [qC, hkS, dite_false]
         exact h k (Finset.mem_sdiff.2 ⟨hk, hkS⟩)
     simp only [hM] at e1
     rw [e1] at e2
     have : (d.lam i : ℂ) * d.h i (fun k : ↥Sᶜ => x k) = (d.lam i : ℂ) * d.h i (fun k : ↥Sᶜ => y k) :=
       e2
     exact mul_left_cancel₀ (by exact_mod_cast hpos.ne') this
-  rw [svdIncH_apply, svdIncH_apply]
+  rw [zM, zM]
   exact hxy
 
-theorem svdInc_val_re_le {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) :
+theorem zY {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) :
     (val u u u u).re ≤ l2sq u ^ 2 := by
-  have := norm_val_le u u u u
-  have h0 := l2sq_nonneg u
+  have := za u u u u
+  have h0 := qU u
   have e : Real.sqrt (l2sq u) * Real.sqrt (l2sq u) * Real.sqrt (l2sq u) * Real.sqrt (l2sq u) =
       l2sq u ^ 2 := by
     have := Real.mul_self_sqrt h0
@@ -5533,25 +5533,25 @@ theorem svdInc_val_re_le {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → 
   exact (Complex.re_le_norm _).trans this
 
 theorem svdInc_swapNorm_le_sqrt {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) :
-    swapNorm u ≤ Real.sqrt (l2sq u) := by
-  have h0 := l2sq_nonneg u
-  have h4 : swapNorm u ^ 4 ≤ Real.sqrt (l2sq u) ^ 4 := by
-    rw [swapNorm_pow_four]
+    qK       u ≤ Real.sqrt (l2sq u) := by
+  have h0 := qU u
+  have h4 : qK       u ^ 4 ≤ Real.sqrt (l2sq u) ^ 4 := by
+    rw [qh]
     have : Real.sqrt (l2sq u) ^ 4 = l2sq u ^ 2 := by
       have := Real.sq_sqrt h0
       calc Real.sqrt (l2sq u) ^ 4 = (Real.sqrt (l2sq u) ^ 2) ^ 2 := by ring
         _ = _ := by rw [this]
     rw [this]
-    exact svdInc_val_re_le u
-  exact (pow_le_pow_iff_left₀ (swapNorm_nonneg _) (Real.sqrt_nonneg _) (by norm_num)).1 h4
+    exact zY u
+  exact (pow_le_pow_iff_left₀ (qW              _) (Real.sqrt_nonneg _) (by norm_num)).1 h4
 
 theorem svdInc_swapNorm_zero {κ : Type} [Fintype κ] [DecidableEq κ] :
-    swapNorm (fun _ : κ → α => (0 : ℂ)) = 0 :=
+    qK (fun _ : κ → α => (0 : ℂ)) = 0 :=
   (swapNorm_eq_zero_iff _).2 rfl
 
 theorem svdInc_swapNorm_sum_le {κ : Type} {κ' : Type} [Fintype κ'] [DecidableEq κ']
     (s : Finset κ) (u : κ → (κ' → α) → ℂ) :
-    swapNorm (fun x => ∑ i ∈ s, u i x) ≤ ∑ i ∈ s, swapNorm (u i) := by
+    qK       (fun x => ∑ i ∈ s, u i x) ≤ ∑ i ∈ s, qK       (u i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp [svdInc_swapNorm_zero]
@@ -5562,18 +5562,18 @@ theorem svdInc_swapNorm_sum_le {κ : Type} {κ' : Type} [Fintype κ'] [Decidable
     exact (swapNorm_add_le _ _).trans (by linarith)
 
 theorem svdInc_swapNorm_prodSplit_le_one (g : (↥S → α) → ℂ) (h : (↥Sᶜ → α) → ℂ)
-    (hg : l2sq g = 1) (hh : l2sq h = 1) : swapNorm (prodSplit S g h) ≤ 1 := by
-  have h4 : swapNorm (prodSplit S g h) ^ 4 ≤ 1 := by
-    rw [swapNorm_pow_four, val_prodSplit_self]
+    (hg : l2sq g = 1) (hh : l2sq h = 1) : qK       (qL        S g h) ≤ 1 := by
+  have h4 : qK       (qL        S g h) ^ 4 ≤ 1 := by
+    rw [qh, zN]
     have e1 : val g g g g = (((val g g g g).re : ℝ) : ℂ) := by
-      rw [val_eq_ofReal_pair, Complex.ofReal_re]
+      rw [zA, Complex.ofReal_re]
     have e2 : val h h h h = (((val h h h h).re : ℝ) : ℂ) := by
-      rw [val_eq_ofReal_pair, Complex.ofReal_re]
+      rw [zA, Complex.ofReal_re]
     rw [e1, e2, ← Complex.ofReal_mul, Complex.ofReal_re]
-    have a1 := svdInc_val_re_le g
-    have a2 := svdInc_val_re_le h
-    have b1 := val_re_nonneg_pair g g
-    have b2 := val_re_nonneg_pair h h
+    have a1 := zY g
+    have a2 := zY h
+    have b1 := qN g g
+    have b2 := qN h h
     rw [hg] at a1; rw [hh] at a2
     nlinarith
   by_contra hlt
@@ -5583,11 +5583,11 @@ theorem svdInc_swapNorm_prodSplit_le_one (g : (↥S → α) → ℂ) (h : (↥S�
 
 theorem svdInc_l2sq_truncOn (d : SwapSvdData S f) (x₀ : ι → α) (s : Finset (Fin d.r)) :
     l2sq (d.truncOn s) = ∑ i ∈ s, d.lam i ^ 2 := by
-  have e : d.truncOn s = fun x => ∑ i ∈ s, (d.lam i : ℂ) * prodSplit S (d.g i) (d.h i) x := rfl
-  have := svdInc_ofReal_l2sq (d.truncOn s)
-  rw [e, svdInc_uinner_lin s s (fun i => (d.lam i : ℂ)) (fun i => (d.lam i : ℂ))
-    (fun i => prodSplit S (d.g i) (d.h i)) (fun i => prodSplit S (d.g i) (d.h i))] at this
-  simp only [svdInc_uinner_prodSplit, d.isJSVD.orth_g, d.isJSVD.orth_h] at this
+  have e : d.truncOn s = fun x => ∑ i ∈ s, (d.lam i : ℂ) * qL S (d.g i) (d.h i) x := rfl
+  have := qj (d.truncOn s)
+  rw [e, zj s s (fun i => (d.lam i : ℂ)) (fun i => (d.lam i : ℂ))
+    (fun i => qL S (d.g i) (d.h i)) (fun i => qL S (d.g i) (d.h i))] at this
+  simp only [zF, d.isJSVD.orth_g, d.isJSVD.orth_h] at this
   have h2 : ((∑ i ∈ s, d.lam i ^ 2 : ℝ) : ℂ) = ∑ i ∈ s, ∑ j ∈ s, (d.lam i : ℂ) * star (d.lam j : ℂ) *
       ((if i = j then (1:ℂ) else 0) * if i = j then 1 else 0) := by
     push_cast
@@ -5997,42 +5997,42 @@ section SwapSvdInc
 variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 
-def SwapDependsOn (A : Finset ι) (u : (ι → α) → ℂ) : Prop :=
+def qM (A : Finset ι) (u : (ι → α) → ℂ) : Prop :=
   ∀ x y : ι → α, (∀ i ∈ A, x i = y i) → u x = u y
 
 
-def swapFixAt (I : Finset ι) (z : ι → α) (x : ι → α) : ι → α :=
+def qO (I : Finset ι) (z : ι → α) (x : ι → α) : ι → α :=
   fun i => if i ∈ I then z i else x i
 
 
-def SwapSvdIncOut (c ε B : ℝ) (R S : Finset ι) (f : (ι → α) → ℂ) : Prop :=
+def qu (c ε B : ℝ) (R S : Finset ι) (f : (ι → α) → ℂ) : Prop :=
   ∃ (g h : (ι → α) → ℂ) (η : ℂ),
     l2sq g = 1 ∧ l2sq h = 1 ∧
     (∀ x, ‖g x‖ ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f))) ∧
     (∀ x, ‖h x‖ ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f))) ∧
     c ^ 2 * ε ^ 9 / 6 ≤ ‖η‖ ∧
-    ((SwapDependsOn S g ∧ SwapDependsOn (R \ S) h ∧
+    ((qM S g ∧ qM (R \ S) h ∧
       (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) ≤ (val g g g g).re ∧
-      ∀ (I : Finset ι), I ⊆ S → ∀ (z : ι → α) (P : (ι → α) → ℂ), SwapDependsOn (S \ I) P →
-        uinner (fun x => f (swapFixAt I z x)) (fun x => P x * h x) =
-          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => g (swapFixAt I z x)) P) ∨
-     (SwapDependsOn S g ∧ SwapDependsOn (R \ S) h ∧
+      ∀ (I : Finset ι), I ⊆ S → ∀ (z : ι → α) (P : (ι → α) → ℂ), qM (S \ I) P →
+        uinner (fun x => f (qO I z x)) (fun x => P x * h x) =
+          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => g (qO I z x)) P) ∨
+     (qM S g ∧ qM (R \ S) h ∧
       (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) ≤ (val h h h h).re ∧
       ∀ (I : Finset ι), I ⊆ R \ S → ∀ (z : ι → α) (P : (ι → α) → ℂ),
-        SwapDependsOn ((R \ S) \ I) P →
-        uinner (fun x => f (swapFixAt I z x)) (fun x => g x * P x) =
-          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => h (swapFixAt I z x)) P))
+        qM ((R \ S) \ I) P →
+        uinner (fun x => f (qO I z x)) (fun x => g x * P x) =
+          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => h (qO I z x)) P))
 
 private lemma sic_swapNorm_sq (u : (ι → α) → ℂ) :
-    swapNorm u ^ 2 = ((val u u u u).re) ^ (1 / 2 : ℝ) := by
-  rw [swapNorm, ← Real.rpow_natCast, ← Real.rpow_mul (val_re_nonneg_pair u u)]
+    qK       u ^ 2 = ((val u u u u).re) ^ (1 / 2 : ℝ) := by
+  rw [qK, ← Real.rpow_natCast, ← Real.rpow_mul (qN u u)]
   norm_num
 
 
 private lemma sic_hnv {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ)
     (hnv : ε ^ 2 / 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f) :
-    0 < l2sq f ∧ ε * Real.sqrt (l2sq f) ≤ 2 * swapNorm f := by
-  have h0 := l2sq_nonneg f
+    0 < l2sq f ∧ ε * Real.sqrt (l2sq f) ≤ 2 * qK       f := by
+  have h0 := qU f
   have hpos : 0 < l2sq f := by
     rcases h0.lt_or_eq with h | h
     · exact h
@@ -6041,22 +6041,22 @@ private lemma sic_hnv {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ)
   have h1 : ε ^ 2 / 2 * l2sq f ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) := by
     rwa [le_div_iff₀ hpos] at hnv
   rw [← sic_swapNorm_sq] at h1
-  have hs := swapNorm_nonneg f
+  have hs := qW f
   have hL := Real.sq_sqrt h0
-  have h2 : (ε * Real.sqrt (l2sq f)) ^ 2 ≤ (2 * swapNorm f) ^ 2 := by
-    rw [mul_pow, hL]; nlinarith [sq_nonneg (swapNorm f)]
+  have h2 : (ε * Real.sqrt (l2sq f)) ^ 2 ≤ (2 * qK       f) ^ 2 := by
+    rw [mul_pow, hL]; nlinarith [sq_nonneg (qK f)]
   exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by norm_num)).1 h2
 
 
 private lemma sic_hΔ {c ε : ℝ} (hc0 : 0 < c) (f Δ : (ι → α) → ℂ)
     (hΔ : ((val Δ Δ Δ Δ).re) ^ (1 / 2 : ℝ) ≤ c ^ 2 * ε ^ 8 * l2sq f) :
-    swapNorm Δ ≤ c * ε ^ 4 * Real.sqrt (l2sq f) := by
-  have h0 := l2sq_nonneg f
+    qK       Δ ≤ c * ε ^ 4 * Real.sqrt (l2sq f) := by
+  have h0 := qU f
   rw [← sic_swapNorm_sq] at hΔ
-  have h2 : swapNorm Δ ^ 2 ≤ (c * ε ^ 4 * Real.sqrt (l2sq f)) ^ 2 := by
-    calc swapNorm Δ ^ 2 ≤ _ := hΔ
+  have h2 : qK       Δ ^ 2 ≤ (c * ε ^ 4 * Real.sqrt (l2sq f)) ^ 2 := by
+    calc qK Δ ^ 2 ≤ _ := hΔ
       _ = _ := by rw [mul_pow, Real.sq_sqrt h0]; ring
-  exact (pow_le_pow_iff_left₀ (swapNorm_nonneg _) (by positivity) (by norm_num)).1 h2
+  exact (pow_le_pow_iff_left₀ (qW              _) (by positivity) (by norm_num)).1 h2
 
 
 private def sicK (c ε : ℝ) {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (t : ℕ) :
@@ -6071,25 +6071,25 @@ private lemma sic_card_lt (r t : ℕ) : (Finset.univ.filter fun i : Fin r => i.v
     _ = t := Finset.card_range t
 
 private lemma sic_swapNorm_truncOn_le {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f)
-    (x₀ : ι → α) (s : Finset (Fin d.r)) : swapNorm (d.truncOn s) ≤ ∑ i ∈ s, d.lam i := by
-  have e : d.truncOn s = fun x => ∑ i ∈ s, (d.lam i : ℂ) * prodSplit S (d.g i) (d.h i) x := rfl
+    (x₀ : ι → α) (s : Finset (Fin d.r)) : qK       (d.truncOn s) ≤ ∑ i ∈ s, d.lam i := by
+  have e : d.truncOn s = fun x => ∑ i ∈ s, (d.lam i : ℂ) * qL S (d.g i) (d.h i) x := rfl
   rw [e]
-  refine (svdInc_swapNorm_sum_le s (fun i => fun x => (d.lam i : ℂ) * prodSplit S (d.g i) (d.h i) x)).trans ?_
+  refine (svdInc_swapNorm_sum_le s (fun i => fun x => (d.lam i : ℂ) * qL S (d.g i) (d.h i) x)).trans ?_
   refine Finset.sum_le_sum fun i _ => ?_
-  have h1 : (fun x => (d.lam i : ℂ) * prodSplit S (d.g i) (d.h i) x) =
-      (d.lam i : ℂ) • prodSplit S (d.g i) (d.h i) := rfl
+  have h1 : (fun x => (d.lam i : ℂ) * qL S (d.g i) (d.h i) x) =
+      (d.lam i : ℂ) • qL S (d.g i) (d.h i) := rfl
   rw [h1, swapNorm_smul]
   have hg : l2sq (d.g i) = 1 := by
-    have := svdInc_ofReal_l2sq (d.g i)
+    have := qj (d.g i)
     rw [d.isJSVD.orth_g i i, if_pos rfl] at this
     exact_mod_cast this
   have hh : l2sq (d.h i) = 1 := by
-    have := svdInc_ofReal_l2sq (d.h i)
+    have := qj (d.h i)
     rw [d.isJSVD.orth_h i i, if_pos rfl] at this
     exact_mod_cast this
   have := svdInc_swapNorm_prodSplit_le_one (S := S) (d.g i) (d.h i) hg hh
-  rw [Complex.norm_real, Real.norm_of_nonneg (svdInc_lam_pos d i).le]
-  nlinarith [svdInc_lam_pos d i]
+  rw [Complex.norm_real, Real.norm_of_nonneg (qf d i).le]
+  nlinarith [qf d i]
 
 private lemma sic_lowerF_core {c ε : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
     (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S : Finset ι) (d : SwapSvdData S f) (t : ℕ)
@@ -6098,15 +6098,15 @@ private lemma sic_lowerF_core {c ε : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 1
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
         c ^ 2 * ε ^ 8 * l2sq f)
     (hnv : ε ^ 2 / 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f) :
-    swapNorm (fun x => f x - d.truncOn (sicK c ε d t) x) ≤
+    qK (fun x => f x - d.truncOn (sicK c ε d t) x) ≤
         2 * c * ε ^ 4 * Real.sqrt (l2sq f) ∧
-      (1 - 4 * c * ε ^ 2) * swapNorm f ≤ swapNorm (d.truncOn (sicK c ε d t)) ∧
+      (1 - 4 * c * ε ^ 2) * qK f ≤ qK (d.truncOn (sicK c ε d t)) ∧
       ∀ i ∈ sicK c ε d t, c ^ 5 * ε ^ 20 / 9 * Real.sqrt (l2sq f) ≤ d.lam i := by
   obtain ⟨hpos, hε⟩ := sic_hnv hε0 f hnv
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+  obtain ⟨x₀⟩ := qX hpos
   set L := Real.sqrt (l2sq f) with hLdef
   have hL : 0 < L := Real.sqrt_pos.2 hpos
-  have hA : swapNorm (fun x => f x - d.truncOn (sicK c ε d t) x) ≤ 2 * c * ε ^ 4 * L := by
+  have hA : qK       (fun x => f x - d.truncOn (sicK c ε d t) x) ≤ 2 * c * ε ^ 4 * L := by
     set Tt : Finset (Fin d.r) := Finset.univ.filter fun i : Fin d.r => i.val < t with hTt
     set A : Finset (Fin d.r) := Tt.filter fun i => ¬ (c * ε ^ 4 * L / t ≤ d.lam i) with hAdef
     have hK : Tt.filter (fun i => c * ε ^ 4 * L / t ≤ d.lam i) = sicK c ε d t := by
@@ -6118,12 +6118,12 @@ private lemma sic_lowerF_core {c ε : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 1
         (fun i => (d.lam i : ℂ) * (svdIncG d i x * svdIncH d i x))
       rw [hK] at h1
       have e1 : d.trunc t x = ∑ i ∈ Tt, (d.lam i : ℂ) * (svdIncG d i x * svdIncH d i x) :=
-        svdInc_truncOn_apply d _ x
+        zV d _ x
       have e2 : d.truncOn (sicK c ε d t) x =
           ∑ i ∈ sicK c ε d t, (d.lam i : ℂ) * (svdIncG d i x * svdIncH d i x) :=
-        svdInc_truncOn_apply d _ x
+        zV d _ x
       have e3 : d.truncOn A x = ∑ i ∈ A, (d.lam i : ℂ) * (svdIncG d i x * svdIncH d i x) :=
-        svdInc_truncOn_apply d _ x
+        zV d _ x
       rw [e1, e2, e3, ← h1]
       ring
     have hfun : (fun x => f x - d.truncOn (sicK c ε d t) x) =
@@ -6153,12 +6153,12 @@ private lemma sic_lowerF_core {c ε : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 1
   refine ⟨hA, ?_, ?_⟩
   · have hdec : f = fun x => (fun x => f x - d.truncOn (sicK c ε d t) x) x + d.truncOn (sicK c ε d t) x := by
       funext x; ring
-    have h1 : swapNorm f ≤ swapNorm (fun x => f x - d.truncOn (sicK c ε d t) x) +
-        swapNorm (d.truncOn (sicK c ε d t)) := by
+    have h1 : qK f ≤ qK (fun x => f x - d.truncOn (sicK c ε d t) x) +
+        qK       (d.truncOn (sicK c ε d t)) := by
       conv_lhs => rw [hdec]
       exact swapNorm_add_le (fun x => f x - d.truncOn (sicK c ε d t) x) _
-    have h2 : 2 * c * ε ^ 4 * L ≤ 4 * c * ε ^ 2 * swapNorm f := by
-      have : ε ^ 2 * L ≤ 2 * swapNorm f := by
+    have h2 : 2 * c * ε ^ 4 * L ≤ 4 * c * ε ^ 2 * qK       f := by
+      have : ε ^ 2 * L ≤ 2 * qK       f := by
         have : ε ^ 2 * L ≤ ε * L := by
           have := mul_le_mul_of_nonneg_right (show ε ^ 2 ≤ ε by nlinarith) hL.le
           exact this
@@ -6179,7 +6179,7 @@ private lemma sic_lowerF_core {c ε : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 1
 
 
 theorem swap_valf {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε) (hε1 : ε ≤ 1)
-    (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -6202,7 +6202,7 @@ theorem swap_valf {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 :
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i))
           (d.truncOn (Finset.univ.filter fun i : Fin d.r =>
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i))).re ≤
-        (swapValOn Sᶜ (d.truncOn (Finset.univ.filter fun i : Fin d.r =>
+        (zX Sᶜ (d.truncOn (Finset.univ.filter fun i : Fin d.r =>
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i))
           (d.truncOn (Finset.univ.filter fun i : Fin d.r =>
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i))
@@ -6212,30 +6212,30 @@ theorem swap_valf {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 :
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i))).re := by
   obtain ⟨-, h2, -⟩ := sic_lowerF_core hc0 hc1 hε0 hε1 f S d t ht hΔ hnv
   refine ⟨?_, val_le_swapValOn _ _⟩
-  have hs := swapNorm_nonneg f
+  have hs := qW f
   have hx : 0 ≤ 1 - 4 * c * ε ^ 2 := by nlinarith [mul_pos hc0 (sq_pos_of_pos hε0), pow_le_one₀ hε0.le hε1 (n := 2)]
   have h4 := pow_le_pow_left₀ (mul_nonneg hx hs) h2 4
-  rw [swapNorm_pow_four, mul_pow, swapNorm_pow_four] at h4
+  rw [qh, mul_pow, qh] at h4
   have hb : 1 + (4 : ℕ) * (-(4 * c * ε ^ 2)) ≤ (1 + -(4 * c * ε ^ 2)) ^ 4 :=
     one_add_mul_le_pow (by nlinarith [mul_pos hc0 (sq_pos_of_pos hε0), pow_le_one₀ hε0.le hε1 (n := 2)]) 4
-  have hv := val_re_nonneg_pair f f
+  have hv := qN f f
   calc (val f f f f).re * (1 - 16 * c * ε ^ 2) ≤ (val f f f f).re * (1 + -(4 * c * ε ^ 2)) ^ 4 := by
         apply mul_le_mul_of_nonneg_left _ hv; push_cast at hb; linarith
     _ = (1 - 4 * c * ε ^ 2) ^ 4 * (val f f f f).re := by ring
     _ ≤ _ := h4
 
 private lemma sic_fix_agree_S {S I : Finset ι} (hI : I ⊆ Sᶜ) (z x : ι → α) :
-    ∀ k ∈ S, swapFixAt I z x k = x k := by
+    ∀ k ∈ S, qO        I z x k = x k := by
   intro k hk
-  simp only [swapFixAt]
+  simp only [qO]
   rw [if_neg]
   intro h
   exact (Finset.mem_compl.1 (hI h)) hk
 
 private lemma sic_fix_agree_C {S I : Finset ι} (hI : I ⊆ S) (z x : ι → α) :
-    ∀ k ∈ Sᶜ, swapFixAt I z x k = x k := by
+    ∀ k ∈ Sᶜ, qO        I z x k = x k := by
   intro k hk
-  simp only [swapFixAt]
+  simp only [qO]
   rw [if_neg]
   intro h
   exact (Finset.mem_compl.1 hk) (hI h)
@@ -6252,8 +6252,8 @@ private lemma sic_uinner_GH {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapS
   have ho := svdInc_orth_G d x₀ j i
   unfold uinner at ho ⊢
   simp only [hk]
-  rw [svdInc_expect_mul_dep S x₀ _ _
-    (fun x y h => by rw [svdInc_G_dep d j x y h, svdInc_G_dep d i x y h])
+  rw [zg S x₀ _ _
+    (fun x y h => by rw [zr d j x y h, zr d i x y h])
     (fun x y h => by rw [hA x y h, hB x y h]), ho]
 
 private lemma sic_uinner_HG {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
@@ -6268,34 +6268,34 @@ private lemma sic_uinner_HG {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapS
   have ho := svdInc_orth_H d x₀ j i
   unfold uinner at ho ⊢
   simp only [hk]
-  rw [svdInc_expect_mul_dep S x₀ _ _
+  rw [zg S x₀ _ _
     (fun x y h => by rw [hA x y h, hB x y h])
-    (fun x y h => by rw [svdInc_H_dep_compl d j x y h, svdInc_H_dep_compl d i x y h]), ho]
+    (fun x y h => by rw [zb d j x y h, zb d i x y h]), ho]
 
 
 private lemma sic_id2 {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
     (s : Finset (Fin d.r)) (a : Fin d.r → ℂ) (I : Finset ι) (hI : I ⊆ Sᶜ) (z : ι → α)
     (P : (ι → α) → ℂ) (hP : ∀ x y : ι → α, (∀ k ∈ Sᶜ, x k = y k) → P x = P y) :
-    uinner (fun x => f (swapFixAt I z x)) (fun x => (∑ i ∈ s, a i * svdIncG d i x) * P x) =
+    uinner (fun x => f (qO I z x)) (fun x => (∑ i ∈ s, a i * svdIncG d i x) * P x) =
       ∑ i ∈ s, (d.lam i : ℂ) * star (a i) *
-        uinner (fun x => svdIncH d i (swapFixAt I z x)) P := by
-  have h1 : (fun x => f (swapFixAt I z x)) = fun x => ∑ j, (d.lam j : ℂ) *
-      (svdIncG d j x * svdIncH d j (swapFixAt I z x)) := by
+        uinner (fun x => svdIncH d i (qO        I z x)) P := by
+  have h1 : (fun x => f (qO I z x)) = fun x => ∑ j, (d.lam j : ℂ) *
+      (svdIncG d j x * svdIncH d j (qO        I z x)) := by
     funext x
-    rw [svdInc_decomp d (swapFixAt I z x)]
+    rw [svdInc_decomp d (qO I z x)]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [svdInc_G_dep d j _ x (sic_fix_agree_S hI z x)]
+    rw [zr d j _ x (sic_fix_agree_S hI z x)]
   have h2 : (fun x => (∑ i ∈ s, a i * svdIncG d i x) * P x) =
       fun x => ∑ i ∈ s, a i * (svdIncG d i x * P x) := by
     funext x; rw [Finset.sum_mul]; exact Finset.sum_congr rfl fun i _ => by ring
-  rw [h1, h2, svdInc_uinner_lin Finset.univ s (fun j => (d.lam j : ℂ)) a
-    (fun j x => svdIncG d j x * svdIncH d j (swapFixAt I z x)) (fun i x => svdIncG d i x * P x)]
+  rw [h1, h2, zj Finset.univ s (fun j => (d.lam j : ℂ)) a
+    (fun j x => svdIncG d j x * svdIncH d j (qO I z x)) (fun i x => svdIncG d i x * P x)]
   have hdep : ∀ j : Fin d.r, ∀ x y : ι → α, (∀ k ∈ Sᶜ, x k = y k) →
-      svdIncH d j (swapFixAt I z x) = svdIncH d j (swapFixAt I z y) := by
+      svdIncH d j (qO        I z x) = svdIncH d j (qO        I z y) := by
     intro j x y h
-    apply svdInc_H_dep_compl
+    apply zb
     intro k hk
-    simp only [swapFixAt]
+    simp only [qO]
     by_cases hkI : k ∈ I <;> simp [hkI, h k hk]
   simp only [sic_uinner_GH d x₀ _ _ _ _ (hdep _) hP]
   rw [Finset.sum_comm]
@@ -6309,25 +6309,25 @@ private lemma sic_id2 {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData
 private lemma sic_id1 {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
     (i : Fin d.r) (I : Finset ι) (hI : I ⊆ S) (z : ι → α) (P : (ι → α) → ℂ)
     (hP : ∀ x y : ι → α, (∀ k ∈ S, x k = y k) → P x = P y) :
-    uinner (fun x => f (swapFixAt I z x)) (fun x => P x * svdIncH d i x) =
-      (d.lam i : ℂ) * uinner (fun x => svdIncG d i (swapFixAt I z x)) P := by
-  have h1 : (fun x => f (swapFixAt I z x)) = fun x => ∑ j, (d.lam j : ℂ) *
-      (svdIncG d j (swapFixAt I z x) * svdIncH d j x) := by
+    uinner (fun x => f (qO I z x)) (fun x => P x * svdIncH d i x) =
+      (d.lam i : ℂ) * uinner (fun x => svdIncG d i (qO        I z x)) P := by
+  have h1 : (fun x => f (qO I z x)) = fun x => ∑ j, (d.lam j : ℂ) *
+      (svdIncG d j (qO        I z x) * svdIncH d j x) := by
     funext x
-    rw [svdInc_decomp d (swapFixAt I z x)]
+    rw [svdInc_decomp d (qO I z x)]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [svdInc_H_dep_compl d j _ x (sic_fix_agree_C hI z x)]
+    rw [zb d j _ x (sic_fix_agree_C hI z x)]
   have h2 : (fun x => P x * svdIncH d i x) = fun x => ∑ j ∈ ({i} : Finset (Fin d.r)),
       (1 : ℂ) * (P x * svdIncH d j x) := by
     funext x; simp
-  rw [h1, h2, svdInc_uinner_lin Finset.univ {i} (fun j => (d.lam j : ℂ)) (fun _ => (1 : ℂ))
-    (fun j x => svdIncG d j (swapFixAt I z x) * svdIncH d j x) (fun j x => P x * svdIncH d j x)]
+  rw [h1, h2, zj Finset.univ {i} (fun j => (d.lam j : ℂ)) (fun _ => (1 : ℂ))
+    (fun j x => svdIncG d j (qO I z x) * svdIncH d j x) (fun j x => P x * svdIncH d j x)]
   have hdep : ∀ j : Fin d.r, ∀ x y : ι → α, (∀ k ∈ S, x k = y k) →
-      svdIncG d j (swapFixAt I z x) = svdIncG d j (swapFixAt I z y) := by
+      svdIncG d j (qO        I z x) = svdIncG d j (qO        I z y) := by
     intro j x y h
-    apply svdInc_G_dep
+    apply zr
     intro k hk
-    simp only [swapFixAt]
+    simp only [qO]
     by_cases hkI : k ∈ I <;> simp [hkI, h k hk]
   simp only [sic_uinner_HG d x₀ _ _ _ _ (hdep _) hP]
   simp
@@ -6342,7 +6342,7 @@ private lemma sic_val_G {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdDa
       val (d.g i) (d.g i) (d.g i) (d.g i) := by
   haveI : Nonempty (↥Sᶜ → α) := ⟨fun k => x₀ k⟩
   unfold svdIncG
-  rw [val_prodSplit_self, sic_val_one, mul_one]
+  rw [zN, sic_val_one, mul_one]
 
 private lemma sic_val_H {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
     (i : Fin d.r) :
@@ -6350,22 +6350,22 @@ private lemma sic_val_H {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdDa
       val (d.h i) (d.h i) (d.h i) (d.h i) := by
   haveI : Nonempty (↥S → α) := ⟨fun k => x₀ k⟩
   unfold svdIncH
-  rw [val_prodSplit_self, sic_val_one, one_mul]
+  rw [zN, sic_val_one, one_mul]
 
 private lemma sic_l2sq_G {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
     (i : Fin d.r) : l2sq (svdIncG d i) = 1 := by
-  have := svdInc_ofReal_l2sq (svdIncG d i)
+  have := qj (svdIncG d i)
   rw [svdInc_orth_G d x₀ i i, if_pos rfl] at this
   exact_mod_cast this
 
 private lemma sic_l2sq_H {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
     (i : Fin d.r) : l2sq (svdIncH d i) = 1 := by
-  have := svdInc_ofReal_l2sq (svdIncH d i)
+  have := qj (svdIncH d i)
   rw [svdInc_orth_H d x₀ i i, if_pos rfl] at this
   exact_mod_cast this
 
 private lemma sic_out_of_single {c ε B : ℝ} {f : (ι → α) → ℂ} (R S : Finset ι)
-    (hdep : SwapDependsOn R f) (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f)
+    (hdep : qM R f) (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f)
     (hpos : 0 < l2sq f) (i : Fin d.r)
     (hη : c ^ 2 * ε ^ 9 / 6 ≤ d.lam i / Real.sqrt (l2sq f))
     (hbd : B / d.lam i ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f)))
@@ -6373,30 +6373,30 @@ private lemma sic_out_of_single {c ε B : ℝ} {f : (ι → α) → ℂ} (R S : 
         (val (d.g i) (d.g i) (d.g i) (d.g i)).re ∨
       (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) ≤
         (val (d.h i) (d.h i) (d.h i) (d.h i)).re) :
-    SwapSvdIncOut c ε B R S f := by
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+    qu            c ε B R S f := by
+  obtain ⟨x₀⟩ := qX hpos
   have hL : 0 < Real.sqrt (l2sq f) := Real.sqrt_pos.2 hpos
-  have hlam := svdInc_lam_pos d i
+  have hlam := qf d i
   have hbs := svdInc_bounds hB d i
   have hLc : ((d.lam i / Real.sqrt (l2sq f) : ℝ) : ℂ) * (Real.sqrt (l2sq f) : ℂ) = (d.lam i : ℂ) := by
     have : (Real.sqrt (l2sq f) : ℂ) ≠ 0 := by exact_mod_cast hL.ne'
     push_cast
     field_simp
-  have hdS : SwapDependsOn S (svdIncG d i) := fun x y h => svdInc_G_dep d i x y h
-  have hdH : SwapDependsOn (R \ S) (svdIncH d i) := fun x y h => svdInc_H_dep hdep d i x y h
-  have hid1 : ∀ (I : Finset ι), I ⊆ S → ∀ (z : ι → α) (P : (ι → α) → ℂ), SwapDependsOn (S \ I) P →
-      uinner (fun x => f (swapFixAt I z x)) (fun x => P x * svdIncH d i x) =
+  have hdS : qM S (svdIncG d i) := fun x y h => zr d i x y h
+  have hdH : qM (R \ S) (svdIncH d i) := fun x y h => svdInc_H_dep hdep d i x y h
+  have hid1 : ∀ (I : Finset ι), I ⊆ S → ∀ (z : ι → α) (P : (ι → α) → ℂ), qM (S \ I) P →
+      uinner (fun x => f (qO I z x)) (fun x => P x * svdIncH d i x) =
         ((d.lam i / Real.sqrt (l2sq f) : ℝ) : ℂ) * (Real.sqrt (l2sq f) : ℂ) *
-          uinner (fun x => svdIncG d i (swapFixAt I z x)) P := by
+          uinner (fun x => svdIncG d i (qO        I z x)) P := by
     intro I hI z P hP
     rw [hLc]
     refine sic_id1 d x₀ i I hI z P (fun x y h => hP x y (fun k hk => h k ?_))
     exact (Finset.mem_sdiff.1 hk).1
   have hid2 : ∀ (I : Finset ι), I ⊆ R \ S → ∀ (z : ι → α) (P : (ι → α) → ℂ),
-      SwapDependsOn ((R \ S) \ I) P →
-      uinner (fun x => f (swapFixAt I z x)) (fun x => svdIncG d i x * P x) =
+      qM ((R \ S) \ I) P →
+      uinner (fun x => f (qO I z x)) (fun x => svdIncG d i x * P x) =
         ((d.lam i / Real.sqrt (l2sq f) : ℝ) : ℂ) * (Real.sqrt (l2sq f) : ℂ) *
-          uinner (fun x => svdIncH d i (swapFixAt I z x)) P := by
+          uinner (fun x => svdIncH d i (qO        I z x)) P := by
     intro I hI z P hP
     rw [hLc]
     have hIc : I ⊆ Sᶜ := fun k hk => Finset.mem_compl.2 (Finset.mem_sdiff.1 (hI hk)).2
@@ -6440,7 +6440,7 @@ private lemma sic_nu {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ)
     0 < l2sq f ∧ ε ^ 4 / 4 ≤ (val f f f f).re / l2sq f ^ 2 ∧
       (val f f f f).re / l2sq f ^ 2 ≤ 9801 / 10000 := by
   obtain ⟨hpos, -⟩ := sic_hnv hε0 f hnv
-  have hv := val_re_nonneg_pair f f
+  have hv := qN f f
   have hsq : (((val f f f f).re) ^ (1 / 2 : ℝ)) ^ 2 = (val f f f f).re := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul hv]; norm_num
   have hr0 : 0 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) := Real.rpow_nonneg hv _
@@ -6459,7 +6459,7 @@ private lemma sic_nu {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ)
     nlinarith
 
 private lemma sic_valf_norm {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -6502,7 +6502,7 @@ private lemma sic_valf_norm {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 1
 
 private lemma sic_l2sq_h {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (i : Fin d.r) :
     l2sq (d.h i) = 1 := by
-  have := svdInc_ofReal_l2sq (d.h i)
+  have := qj (d.h i)
   rw [d.isJSVD.orth_h i i, if_pos rfl] at this
   exact_mod_cast this
 
@@ -6531,15 +6531,15 @@ private lemma sic_norm_facts {S : Finset ι} {f : (ι → α) → ℂ} (d : Swap
     (∀ i, 0 ≤ d.lam i ^ 2 / l2sq f) ∧ ∑ i, d.lam i ^ 2 / l2sq f = 1 ∧
       ∀ i j : Fin d.r, i ≤ j → d.lam j ^ 2 / l2sq f ≤ d.lam i ^ 2 / l2sq f := by
   refine ⟨fun i => by positivity, ?_, ?_⟩
-  · rw [← Finset.sum_div, svdInc_sum_lam_sq]; exact div_self hpos.ne'
+  · rw [← Finset.sum_div, zk]; exact div_self hpos.ne'
   · intro i j hij
     refine div_le_div_of_nonneg_right ?_ hpos.le
     have h := d.isJSVD.antitone hij
-    have := svdInc_lam_pos d j
+    have := qf d j
     nlinarith
 
 private lemma sic_case2b_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -6555,9 +6555,9 @@ private lemma sic_case2b_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 
           (d.lam i ^ 2 / l2sq f) * (d.lam j ^ 2 / l2sq f) *
             (val (d.h i) (d.h j) (d.h i) (d.h j)).re ≤
       (1 - (d.lam ⟨0, hr⟩ / Real.sqrt (l2sq f)) ^ 2) / 4 * ((val f f f f).re / l2sq f ^ 2)) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   obtain ⟨hpos, hν1, hν2⟩ := sic_nu hε0 f hnv hnv'
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+  obtain ⟨x₀⟩ := qX hpos
   have hL : 0 < Real.sqrt (l2sq f) := Real.sqrt_pos.2 hpos
   have hL2 : Real.sqrt (l2sq f) ^ 2 = l2sq f := Real.sq_sqrt hpos.le
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x₀)
@@ -6566,7 +6566,7 @@ private lemma sic_case2b_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 
   set ν := (val f f f f).re / l2sq f ^ 2 with hνdef
   have hνpos : 0 < ν := lt_of_lt_of_le (by positivity) hν1
   set a0 := d.lam ⟨0, hr⟩ / Real.sqrt (l2sq f) with ha0def
-  have ha0 : 0 ≤ a0 := div_nonneg (svdInc_lam_pos d _).le hL.le
+  have ha0 : 0 ≤ a0 := div_nonneg (qf d _).le hL.le
   have ha0sq : a0 ^ 2 = d.lam ⟨0, hr⟩ ^ 2 / l2sq f := by
     rw [ha0def, div_pow, hL2]
   set δ := 1 - a0 ^ 2 with hδdef
@@ -6594,10 +6594,10 @@ private lemma sic_case2b_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 
   obtain ⟨i, hiK, hai, hVi⟩ := svdInc_case2b_abstract (sicK c ε d t) (fun i => d.lam i ^ 2 / l2sq f)
     (fun i => (val (d.h i) (d.h i) (d.h i) (d.h i)).re) (a0 ^ 2) ν δ hna0 hnsum
     (fun i => by rw [ha0sq]; exact hnanti ⟨0, hr⟩ i (Nat.zero_le _))
-    rfl (fun i => val_re_nonneg_pair _ _)
-    (fun i => by have := svdInc_val_re_le (d.h i); rwa [sic_l2sq_h d i, one_pow] at this)
+    rfl (fun i => qN _ _)
+    (fun i => by have := zY (d.h i); rwa [sic_l2sq_h d i, one_pow] at this)
     hνpos hδpos hE
-  have hlam := svdInc_lam_pos d i
+  have hlam := qf d i
   have hηa : ε ^ 6 / (4 * 10 ^ 11) ≤ d.lam i ^ 2 / l2sq f := by
     have h1 : ε ^ 2 / 10 ^ 10 * (ε ^ 4 / 4) ≤ δ * ν :=
       mul_le_mul hx hν1 (by positivity) hδpos.le
@@ -6622,7 +6622,7 @@ private lemma sic_case1_prod {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) (f : (
         (val (d.h ⟨0, hr⟩) (d.h ⟨0, hr⟩) (d.h ⟨0, hr⟩) (d.h ⟨0, hr⟩)).re := by
   obtain ⟨hpos', hε⟩ := sic_hnv hε0 f hnv
   have hpos := hpos'
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+  obtain ⟨x₀⟩ := qX hpos
   have hL : 0 < Real.sqrt (l2sq f) := Real.sqrt_pos.2 hpos
   have hL2 : Real.sqrt (l2sq f) ^ 2 = l2sq f := Real.sq_sqrt hpos.le
   set i0 : Fin d.r := ⟨0, hr⟩ with hi0
@@ -6631,73 +6631,73 @@ private lemma sic_case1_prod {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) (f : (
   have hx0 : 0 < x := by positivity
   have hx1 : x ≤ 1 / 10 ^ 10 := by
     rw [hxdef]; rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
-  have hlam := svdInc_lam_pos d i0
+  have hlam := qf d i0
   have ha0 : 1 - x ≤ d.lam i0 / Real.sqrt (l2sq f) := hcase
   have hlamL : (1 - x) * Real.sqrt (l2sq f) ≤ d.lam i0 := by rwa [le_div_iff₀ hL] at ha0
 
-  set u : (ι → α) → ℂ := fun y => (d.lam i0 : ℂ) * prodSplit S (d.g i0) (d.h i0) y with hu
+  set u : (ι → α) → ℂ := fun y => (d.lam i0 : ℂ) * qL S (d.g i0) (d.h i0) y with hu
   set r : (ι → α) → ℂ := fun y => f y - u y with hr_def
   have hrfun : r = d.truncOn (Finset.univ.erase i0) := by
     funext y
     have h1 := Finset.add_sum_erase Finset.univ
       (fun i => (d.lam i : ℂ) * (svdIncG d i y * svdIncH d i y)) (Finset.mem_univ i0)
     simp only [hr_def, hu]
-    rw [svdInc_decomp d y, svdInc_truncOn_apply, ← h1, svdInc_GH]
+    rw [svdInc_decomp d y, zV, ← h1, svdInc_GH]
     ring
   have hl2r : l2sq r = l2sq f - d.lam i0 ^ 2 := by
     rw [hrfun, svdInc_l2sq_truncOn d x₀, Finset.sum_erase_eq_sub (Finset.mem_univ i0),
-      svdInc_sum_lam_sq]
-  have hsr : swapNorm r ^ 2 ≤ 2 * x * l2sq f := by
+      zk]
+  have hsr : qK       r ^ 2 ≤ 2 * x * l2sq f := by
     have h1 := svdInc_swapNorm_le_sqrt r
-    have h2 : swapNorm r ^ 2 ≤ l2sq r := by
-      calc swapNorm r ^ 2 ≤ Real.sqrt (l2sq r) ^ 2 := pow_le_pow_left₀ (swapNorm_nonneg _) h1 2
-        _ = l2sq r := Real.sq_sqrt (l2sq_nonneg r)
+    have h2 : qK       r ^ 2 ≤ l2sq r := by
+      calc qK r ^ 2 ≤ Real.sqrt (l2sq r) ^ 2 := pow_le_pow_left₀ (qW _) h1 2
+        _ = l2sq r := Real.sq_sqrt (qU r)
     rw [hl2r] at h2
     have h3 : d.lam i0 ^ 2 ≥ (1 - x) ^ 2 * l2sq f := by
       have := pow_le_pow_left₀ (by nlinarith) hlamL 2
       rw [mul_pow, hL2] at this
       exact this
     nlinarith [mul_pos hx0 hpos]
-  have hsf := swapNorm_nonneg f
-  have hsfpos : 0 < swapNorm f := by
+  have hsf := qW f
+  have hsfpos : 0 < qK       f := by
     have : 0 < ε * Real.sqrt (l2sq f) := by positivity
     linarith
-  have hsr2 : swapNorm r ≤ 3 / 10 ^ 5 * swapNorm f := by
-    have h1 : swapNorm r ^ 2 ≤ (3 / 10 ^ 5 * swapNorm f) ^ 2 := by
-      have h4 : (ε * Real.sqrt (l2sq f)) ^ 2 ≤ (2 * swapNorm f) ^ 2 :=
+  have hsr2 : qK       r ≤ 3 / 10 ^ 5 * qK       f := by
+    have h1 : qK       r ^ 2 ≤ (3 / 10 ^ 5 * qK       f) ^ 2 := by
+      have h4 : (ε * Real.sqrt (l2sq f)) ^ 2 ≤ (2 * qK f) ^ 2 :=
         pow_le_pow_left₀ (by positivity) hε 2
       rw [mul_pow, hL2] at h4
       have h5 : 2 * x * l2sq f = 2 * (ε ^ 2 * l2sq f) / 10 ^ 10 := by rw [hxdef]; ring
       rw [h5] at hsr
       nlinarith
-    exact (pow_le_pow_iff_left₀ (swapNorm_nonneg _) (by positivity) (by norm_num)).1 h1
+    exact (pow_le_pow_iff_left₀ (qW              _) (by positivity) (by norm_num)).1 h1
   have hfu : f = u + r := by funext y; simp [hr_def]
-  have hsu : 0.999 * swapNorm f ≤ swapNorm u := by
+  have hsu : 0.999 * qK       f ≤ qK       u := by
     have := swapNorm_add_le u r
     rw [← hfu] at this
     linarith
 
-  have hVg := val_re_nonneg_pair (d.g i0) (d.g i0)
-  have hVh := val_re_nonneg_pair (d.h i0) (d.h i0)
-  have hp4 : swapNorm (prodSplit S (d.g i0) (d.h i0)) ^ 4 =
+  have hVg := qN (d.g i0) (d.g i0)
+  have hVh := qN (d.h i0) (d.h i0)
+  have hp4 : qK (qL S (d.g i0) (d.h i0)) ^ 4 =
       (val (d.g i0) (d.g i0) (d.g i0) (d.g i0)).re * (val (d.h i0) (d.h i0) (d.h i0) (d.h i0)).re := by
-    rw [swapNorm_pow_four, val_prodSplit_self]
+    rw [qh, zN]
     have e1 : val (d.g i0) (d.g i0) (d.g i0) (d.g i0) =
         (((val (d.g i0) (d.g i0) (d.g i0) (d.g i0)).re : ℝ) : ℂ) := by
-      rw [val_eq_ofReal_pair, Complex.ofReal_re]
+      rw [zA, Complex.ofReal_re]
     have e2 : val (d.h i0) (d.h i0) (d.h i0) (d.h i0) =
         (((val (d.h i0) (d.h i0) (d.h i0) (d.h i0)).re : ℝ) : ℂ) := by
-      rw [val_eq_ofReal_pair, Complex.ofReal_re]
+      rw [zA, Complex.ofReal_re]
     conv_lhs => rw [e1, e2, ← Complex.ofReal_mul, Complex.ofReal_re]
-  have hsu4 : swapNorm u ^ 4 = d.lam i0 ^ 4 *
+  have hsu4 : qK u ^ 4 = d.lam i0 ^ 4 *
       ((val (d.g i0) (d.g i0) (d.g i0) (d.g i0)).re *
         (val (d.h i0) (d.h i0) (d.h i0) (d.h i0)).re) := by
-    have : u = (d.lam i0 : ℂ) • prodSplit S (d.g i0) (d.h i0) := rfl
+    have : u = (d.lam i0 : ℂ) • qL S (d.g i0) (d.h i0) := rfl
     rw [this, swapNorm_smul, mul_pow, hp4, Complex.norm_real, Real.norm_of_nonneg hlam.le]
   have hineq : 0.999 ^ 4 * (val f f f f).re ≤ d.lam i0 ^ 4 *
       ((val (d.g i0) (d.g i0) (d.g i0) (d.g i0)).re *
         (val (d.h i0) (d.h i0) (d.h i0) (d.h i0)).re) := by
-    rw [← hsu4, ← swapNorm_pow_four f, ← mul_pow]
+    rw [← hsu4, ← qh f, ← mul_pow]
     exact pow_le_pow_left₀ (by positivity) hsu 4
   have hlam4 : d.lam i0 ^ 4 ≤ l2sq f ^ 2 := by
     have := svdInc_lam_sq_le d i0
@@ -6716,7 +6716,7 @@ private lemma sic_case1_prod {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) (f : (
   exact hprod
 
 private lemma sic_case1_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -6724,18 +6724,18 @@ private lemma sic_case1_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^
     (hnv : ε ^ 2 / 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f)
     (hnv' : ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f ≤ 99 / 100)
     (hr : 0 < d.r) (hcase : 1 - ε ^ 2 / 10 ^ 10 ≤ d.lam ⟨0, hr⟩ / Real.sqrt (l2sq f)) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   obtain ⟨hpos, hν1, hν2⟩ := sic_nu hε0 f hnv hnv'
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+  obtain ⟨x₀⟩ := qX hpos
   have hL : 0 < Real.sqrt (l2sq f) := Real.sqrt_pos.2 hpos
   have hL2 : Real.sqrt (l2sq f) ^ 2 = l2sq f := Real.sq_sqrt hpos.le
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x₀)
   have hε2 : ε ^ 2 ≤ 1 := pow_le_one₀ hε0.le hε1
   have hprod := sic_case1_prod hε0 hε1 f S d hnv hr hcase
   set i0 : Fin d.r := ⟨0, hr⟩ with hi0
-  have hlam := svdInc_lam_pos d i0
-  have hVg := val_re_nonneg_pair (d.g i0) (d.g i0)
-  have hVh := val_re_nonneg_pair (d.h i0) (d.h i0)
+  have hlam := qf d i0
+  have hVg := qN (d.g i0) (d.g i0)
+  have hVh := qN (d.h i0) (d.h i0)
   set ν := (val f f f f).re / l2sq f ^ 2 with hνdef
   set Vg := (val (d.g i0) (d.g i0) (d.g i0) (d.g i0)).re
   set Vh := (val (d.h i0) (d.h i0) (d.h i0) (d.h i0)).re
@@ -6781,8 +6781,8 @@ private lemma sic_case1_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^
 private lemma sic_l2sq_comb {κ ι' : Type} [DecidableEq κ] [Fintype ι'] [DecidableEq ι'] (K : Finset κ) (a : κ → ℂ)
     (u : κ → (ι' → α) → ℂ) (horth : ∀ i j, uinner (u i) (u j) = if i = j then 1 else 0) :
     l2sq (fun x => ∑ i ∈ K, a i * u i x) = ∑ i ∈ K, ‖a i‖ ^ 2 := by
-  have h := svdInc_ofReal_l2sq (fun x => ∑ i ∈ K, a i * u i x)
-  rw [svdInc_uinner_lin K K a a u u] at h
+  have h := qj (fun x => ∑ i ∈ K, a i * u i x)
+  rw [zj K K a a u u] at h
   simp only [horth, mul_ite, mul_one, mul_zero] at h
   have h2 : ((∑ i ∈ K, ‖a i‖ ^ 2 : ℝ) : ℂ) = ∑ i ∈ K, ∑ j ∈ K,
       if i = j then a i * star (a j) else 0 := by
@@ -6808,16 +6808,16 @@ private lemma sic_l2sq_smul {ι' : Type} [Fintype ι'] [DecidableEq ι'] (r : �
   rw [norm_mul, Complex.norm_real, mul_pow, Real.norm_eq_abs, sq_abs]
 
 private lemma sic_l2sq_prodSplit_one {S : Finset ι} (x₀ : ι → α) (w : (↥Sᶜ → α) → ℂ) :
-    l2sq (prodSplit S (fun _ => 1) w) = l2sq w := by
-  have h := svdInc_ofReal_l2sq (prodSplit S (fun _ => 1) w)
-  rw [svdInc_uinner_prodSplit, svdInc_uinner_one' x₀, one_mul, ← svdInc_ofReal_l2sq] at h
+    l2sq (qL        S (fun _ => 1) w) = l2sq w := by
+  have h := qj (qL S (fun _ => 1) w)
+  rw [zF, svdInc_uinner_one' x₀, one_mul, ← qj] at h
   exact_mod_cast h
 
 private lemma sic_val_prodSplit_one {S : Finset ι} (x₀ : ι → α) (w : (↥Sᶜ → α) → ℂ) :
-    val (prodSplit S (fun _ => 1) w) (prodSplit S (fun _ => 1) w) (prodSplit S (fun _ => 1) w)
-        (prodSplit S (fun _ => 1) w) = val w w w w := by
+    val (qL S (fun _ => 1) w) (qL S (fun _ => 1) w) (qL S (fun _ => 1) w)
+        (qL        S (fun _ => 1) w) = val w w w w := by
   haveI : Nonempty (↥S → α) := ⟨fun k => x₀ k⟩
-  rw [val_prodSplit_self, sic_val_one, one_mul]
+  rw [zN, sic_val_one, one_mul]
 
 
 private def sicHb {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (K : Finset (Fin d.r))
@@ -6827,7 +6827,7 @@ private def sicHb {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f
 
 private def sicHt {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (K : Finset (Fin d.r))
     (β : Fin d.r → ℂ) (Λ : ℝ) : (ι → α) → ℂ :=
-  prodSplit S (fun _ => 1) (fun y => ((1 / Λ : ℝ) : ℂ) * sicHb d K β y)
+  qL S (fun _ => 1) (fun y => ((1 / Λ : ℝ) : ℂ) * sicHb d K β y)
 
 
 private def sicGc {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (K : Finset (Fin d.r))
@@ -6850,10 +6850,10 @@ private lemma sicGc_l2sq {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdD
   field_simp
 
 private lemma sicGc_dep {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f)
-    (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) : SwapDependsOn S (sicGc d K β) := by
+    (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) : qM            S (sicGc d K β) := by
   intro x y h
   unfold sicGc
-  exact Finset.sum_congr rfl fun i _ => by rw [svdInc_G_dep d i x y h]
+  exact Finset.sum_congr rfl fun i _ => by rw [zr d i x y h]
 
 private lemma sicGc_bound {S : Finset ι} {f : (ι → α) → ℂ} {B m : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
     (d : SwapSvdData S f) (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) (hβ : ∀ i, ‖β i‖ = 1)
@@ -6889,12 +6889,12 @@ private lemma sicHb_l2sq {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdD
   unfold sicHb
   rw [sic_l2sq_comb K _ d.h d.isJSVD.orth_h]
   refine Finset.sum_congr rfl fun i _ => ?_
-  rw [norm_mul, hβ, one_mul, Complex.norm_real, Real.norm_of_nonneg (svdInc_lam_pos d i).le]
+  rw [norm_mul, hβ, one_mul, Complex.norm_real, Real.norm_of_nonneg (qf d i).le]
 
 private lemma sicHt_apply {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f)
     (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) (Λ : ℝ) (x : ι → α) :
     sicHt d K β Λ x = ∑ i ∈ K, (((1 / Λ : ℝ) : ℂ) * (β i * (d.lam i : ℂ))) * svdIncH d i x := by
-  simp only [sicHt, sicHb, prodSplit, one_mul, Finset.mul_sum, svdIncH_apply]
+  simp only [sicHt, sicHb, qL, one_mul, Finset.mul_sum, zM]
   exact Finset.sum_congr rfl fun i _ => by ring
 
 private lemma sicHt_l2sq {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f) (x₀ : ι → α)
@@ -6912,7 +6912,7 @@ private lemma sicHt_bound {S : Finset ι} {f : (ι → α) → ℂ} {B : ℝ} (h
   rw [sicHt_apply]
   have h1 : ∀ i ∈ K, ‖(((1 / Λ : ℝ) : ℂ) * (β i * (d.lam i : ℂ))) * svdIncH d i x‖ ≤ B / Λ := by
     intro i hi
-    have hl := svdInc_lam_pos d i
+    have hl := qf d i
     rw [norm_mul, norm_mul, norm_mul, hβ, Complex.norm_real, Complex.norm_real,
       Real.norm_of_nonneg hl.le, Real.norm_eq_abs, abs_of_pos (by positivity), one_mul]
     have := (svdInc_bounds hB d i).2 x
@@ -6923,9 +6923,9 @@ private lemma sicHt_bound {S : Finset ι} {f : (ι → α) → ℂ} {B : ℝ} (h
     _ ≤ ∑ i ∈ K, B / Λ := Finset.sum_le_sum h1
     _ = K.card * B / Λ := by rw [Finset.sum_const, nsmul_eq_mul]; ring
 
-private lemma sicHt_dep {S R : Finset ι} {f : (ι → α) → ℂ} (hdep : SwapDependsOn R f)
+private lemma sicHt_dep {S R : Finset ι} {f : (ι → α) → ℂ} (hdep : qM R f)
     (d : SwapSvdData S f) (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) (Λ : ℝ) :
-    SwapDependsOn (R \ S) (sicHt d K β Λ) := by
+    qM            (R \ S) (sicHt d K β Λ) := by
   intro x y h
   rw [sicHt_apply, sicHt_apply]
   exact Finset.sum_congr rfl fun i _ => by rw [svdInc_H_dep hdep d i x y h]
@@ -6946,16 +6946,16 @@ private lemma sic_id_2a {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdDa
     (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) (Λ L t' : ℝ) (hΛ : 0 < Λ) (hL : 0 < L)
     (ht' : 0 < t') (I : Finset ι) (hI : I ⊆ Sᶜ) (z : ι → α) (P : (ι → α) → ℂ)
     (hP : ∀ x y : ι → α, (∀ k ∈ Sᶜ, x k = y k) → P x = P y) (hcard : t' = (K.card : ℝ)) :
-    uinner (fun x => f (swapFixAt I z x)) (fun x => sicGc d K β x * P x) =
+    uinner (fun x => f (qO I z x)) (fun x => sicGc d K β x * P x) =
       ((Λ / (Real.sqrt t' * L) : ℝ) : ℂ) * (L : ℂ) *
-        uinner (fun x => sicHt d K β Λ (swapFixAt I z x)) P := by
+        uinner (fun x => sicHt d K β Λ (qO        I z x)) P := by
   have h1 := sic_id2 d x₀ K (fun i => ((1 / Real.sqrt (K.card : ℝ) : ℝ) : ℂ) * star (β i)) I hI z P hP
   have h2 : (fun x => sicGc d K β x * P x) =
       fun x => (∑ i ∈ K, (((1 / Real.sqrt (K.card : ℝ) : ℝ) : ℂ) * star (β i)) *
         svdIncG d i x) * P x := rfl
   rw [h2, h1]
-  have h3 : (fun x => sicHt d K β Λ (swapFixAt I z x)) = fun x => ∑ i ∈ K,
-      (((1 / Λ : ℝ) : ℂ) * (β i * (d.lam i : ℂ))) * svdIncH d i (swapFixAt I z x) := by
+  have h3 : (fun x => sicHt d K β Λ (qO I z x)) = fun x => ∑ i ∈ K,
+      (((1 / Λ : ℝ) : ℂ) * (β i * (d.lam i : ℂ))) * svdIncH d i (qO        I z x) := by
     funext x; exact sicHt_apply d K β Λ _
   rw [h3, sic_uinner_sum_left, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
@@ -7025,7 +7025,7 @@ private lemma sic_2a_num {c ε B L Λ2 t' : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 
     exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) (by norm_num)).1 hsq
 
 private lemma sic_out_2a {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) {f : (ι → α) → ℂ} (R S : Finset ι) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) {f : (ι → α) → ℂ} (R S : Finset ι) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (hpos : 0 < l2sq f)
     (K : Finset (Fin d.r)) (β : Fin d.r → ℂ) (hβ : ∀ i, ‖β i‖ = 1)
     (hΛ : ε ^ 2 / 3 * l2sq f ≤ ∑ i ∈ K, d.lam i ^ 2)
@@ -7033,8 +7033,8 @@ private lemma sic_out_2a {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) 
     (hlow : ∀ i ∈ K, c ^ 5 * ε ^ 20 / 9 * Real.sqrt (l2sq f) ≤ d.lam i)
     (hgain : (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) * l2sq f ^ 2 ≤
       (val (sicHb d K β) (sicHb d K β) (sicHb d K β) (sicHb d K β)).re) :
-    SwapSvdIncOut c ε B R S f := by
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+    qu            c ε B R S f := by
+  obtain ⟨x₀⟩ := qX hpos
   have hL : 0 < Real.sqrt (l2sq f) := Real.sqrt_pos.2 hpos
   have hL2 : Real.sqrt (l2sq f) ^ 2 = l2sq f := Real.sq_sqrt hpos.le
   have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB x₀)
@@ -7050,7 +7050,7 @@ private lemma sic_out_2a {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) 
   obtain ⟨n1, n2, n3⟩ := sic_2a_num hc0 hc1 hε0 hε1 hB0 hL hct hcard (Λ2 := ∑ i ∈ K, d.lam i ^ 2)
     (by rw [hL2]; exact hΛ)
   have hΛle : ∑ i ∈ K, d.lam i ^ 2 ≤ l2sq f := by
-    rw [← svdInc_sum_lam_sq d]
+    rw [← zk d]
     exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun i _ _ => sq_nonneg _)
   refine ⟨sicGc d K β, sicHt d K β (Real.sqrt (∑ i ∈ K, d.lam i ^ 2)),
     ((Real.sqrt (∑ i ∈ K, d.lam i ^ 2) / (Real.sqrt (K.card : ℝ) * Real.sqrt (l2sq f)) : ℝ) : ℂ),
@@ -7062,7 +7062,7 @@ private lemma sic_out_2a {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) 
   · have h4 : Real.sqrt (∑ i ∈ K, d.lam i ^ 2) ^ 4 = (∑ i ∈ K, d.lam i ^ 2) ^ 2 := by
       rw [show (4 : ℕ) = 2 * 2 from rfl, pow_mul, Real.sq_sqrt hΛ2pos.le]
     rw [sicHt_val d x₀ K β _ hΛs, h4]
-    have hv := val_re_nonneg_pair (sicHb d K β) (sicHb d K β)
+    have hv := qN (sicHb d K β) (sicHb d K β)
     have hn : 0 < l2sq f ^ 2 := by positivity
     calc (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) =
         (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) * l2sq f ^ 2 / l2sq f ^ 2 := by
@@ -7086,29 +7086,29 @@ private lemma sic_KLam {c ε : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε
     (hnv : ε ^ 2 / 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f) :
     ε ^ 2 / 3 * l2sq f ≤ ∑ i ∈ sicK c ε d t, d.lam i ^ 2 := by
   obtain ⟨hpos, -⟩ := sic_hnv hε0 f hnv
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+  obtain ⟨x₀⟩ := qX hpos
   obtain ⟨-, h2, -⟩ := sic_lowerF_core hc0 hc1 hε0 hε1 f S d t ht hΔ hnv
-  have h1 : ε ^ 2 / 2 * l2sq f ≤ swapNorm f ^ 2 := by
+  have h1 : ε ^ 2 / 2 * l2sq f ≤ qK       f ^ 2 := by
     rw [sic_swapNorm_sq]
     rwa [le_div_iff₀ hpos] at hnv
   have hsF := svdInc_swapNorm_le_sqrt (d.truncOn (sicK c ε d t))
   have hl2 := svdInc_l2sq_truncOn d x₀ (sicK c ε d t)
-  have hs := swapNorm_nonneg f
+  have hs := qW f
   have hx : 4 * c * ε ^ 2 ≤ 1 / 1000 := by
     have : c * ε ^ 2 ≤ 1 / 10 ^ 13 * 1 :=
       mul_le_mul hc1 (pow_le_one₀ hε0.le hε1) (by positivity) (by norm_num)
     norm_num at this ⊢; linarith
-  have h3 : (999 / 1000) * swapNorm f ≤ swapNorm (d.truncOn (sicK c ε d t)) := by
+  have h3 : (999 / 1000) * qK       f ≤ qK       (d.truncOn (sicK c ε d t)) := by
     refine le_trans ?_ h2
     nlinarith
-  have h4 : ((999 / 1000) * swapNorm f) ^ 2 ≤ swapNorm (d.truncOn (sicK c ε d t)) ^ 2 :=
+  have h4 : ((999 / 1000) * qK f) ^ 2 ≤ qK (d.truncOn (sicK c ε d t)) ^ 2 :=
     pow_le_pow_left₀ (mul_nonneg (by norm_num) hs) h3 2
-  have h5 : swapNorm (d.truncOn (sicK c ε d t)) ^ 2 ≤ l2sq (d.truncOn (sicK c ε d t)) := by
+  have h5 : qK       (d.truncOn (sicK c ε d t)) ^ 2 ≤ l2sq (d.truncOn (sicK c ε d t)) := by
     calc _ ≤ Real.sqrt (l2sq (d.truncOn (sicK c ε d t))) ^ 2 :=
-          pow_le_pow_left₀ (swapNorm_nonneg _) hsF 2
-      _ = _ := Real.sq_sqrt (l2sq_nonneg _)
+          pow_le_pow_left₀ (qW _) hsF 2
+      _ = _ := Real.sq_sqrt (qU _)
   rw [hl2] at h5
-  nlinarith [sq_nonneg (swapNorm f), mul_pos (sq_pos_of_pos hε0) hpos]
+  nlinarith [sq_nonneg (qK f), mul_pos (sq_pos_of_pos hε0) hpos]
 
 private lemma sic_EQ_eq {S : Finset ι} {f : (ι → α) → ℂ} (d : SwapSvdData S f)
     (K : Finset (Fin d.r)) (hpos : 0 < l2sq f) :
@@ -7150,7 +7150,7 @@ private lemma sic_2a_gain {c ε ν δ n2 E Q U1 U2 V : ℝ} (hc0 : 0 < c) (hc1 :
     _ ≤ V := hV
 
 private lemma sic_case2a_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -7166,9 +7166,9 @@ private lemma sic_case2a_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i)).filter (fun j => i < j),
           (d.lam i ^ 2 / l2sq f) * (d.lam j ^ 2 / l2sq f) *
             (val (d.h i) (d.h j) (d.h i) (d.h j)).re) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   obtain ⟨hpos, hν1, hν2⟩ := sic_nu hε0 f hnv hnv'
-  obtain ⟨x₀⟩ := svdInc_nonempty_of_l2sq_pos hpos
+  obtain ⟨x₀⟩ := qX hpos
   have hL : 0 < Real.sqrt (l2sq f) := Real.sqrt_pos.2 hpos
   have hL2 : Real.sqrt (l2sq f) ^ 2 = l2sq f := Real.sq_sqrt hpos.le
   have hv1 := sic_valf_norm hc0 hc1 hε0 hε1 f S R hSR hdep hB d t ht hΔ hnv
@@ -7177,7 +7177,7 @@ private lemma sic_case2a_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 
   set ν := (val f f f f).re / l2sq f ^ 2 with hνdef
   have hνpos : 0 < ν := lt_of_lt_of_le (by positivity) hν1
   set a0 := d.lam ⟨0, hr⟩ / Real.sqrt (l2sq f) with ha0def
-  have ha0 : 0 ≤ a0 := div_nonneg (svdInc_lam_pos d _).le hL.le
+  have ha0 : 0 ≤ a0 := div_nonneg (qf d _).le hL.le
   set δ := 1 - a0 ^ 2 with hδdef
   have hε2 : ε ^ 2 ≤ 1 := pow_le_one₀ hε0.le hε1
   have hx : ε ^ 2 / 10 ^ 10 ≤ δ := by
@@ -7210,7 +7210,7 @@ private lemma sic_case2a_proof {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 
 
 
 theorem swap_svdinc_case1 {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -7218,12 +7218,12 @@ theorem swap_svdinc_case1 {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13)
     (hnv : ε ^ 2 / 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f)
     (hnv' : ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f ≤ 99 / 100)
     (hr : 0 < d.r) (hcase : 1 - ε ^ 2 / 10 ^ 10 ≤ d.lam ⟨0, hr⟩ / Real.sqrt (l2sq f)) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   exact sic_case1_proof hc0 hc1 hε0 hε1 f S R hSR hdep hB d t ht hΔ hnv hnv' hr hcase
 
 
 theorem swap_svdinc_case2a {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -7239,12 +7239,12 @@ theorem swap_svdinc_case2a {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13
             i.val < t ∧ c * ε ^ 4 * Real.sqrt (l2sq f) / t ≤ d.lam i)).filter (fun j => i < j),
           (d.lam i ^ 2 / l2sq f) * (d.lam j ^ 2 / l2sq f) *
             (val (d.h i) (d.h j) (d.h i) (d.h j)).re) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   exact sic_case2a_proof hc0 hc1 hε0 hε1 f S R hSR hdep hB d t ht hΔ hnv hnv' hr hcase hcross
 
 
 theorem swap_svdinc_case2b {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
@@ -7260,19 +7260,19 @@ theorem swap_svdinc_case2b {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13
           (d.lam i ^ 2 / l2sq f) * (d.lam j ^ 2 / l2sq f) *
             (val (d.h i) (d.h j) (d.h i) (d.h j)).re ≤
       (1 - (d.lam ⟨0, hr⟩ / Real.sqrt (l2sq f)) ^ 2) / 4 * ((val f f f f).re / l2sq f ^ 2)) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   exact sic_case2b_proof hc0 hc1 hε0 hε1 f S R hSR hdep hB d t ht hΔ hnv hnv' hr hcase hcross
 
 
 theorem swap_svdinc {c ε B : ℝ} (hc0 : 0 < c) (hc1 : c ≤ 1 / 10 ^ 13) (hε0 : 0 < ε)
-    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : SwapDependsOn R f)
+    (hε1 : ε ≤ 1) (f : (ι → α) → ℂ) (S R : Finset ι) (hSR : S ⊆ R) (hdep : qM R f)
     (hB : ∀ x, ‖f x‖ ≤ B) (d : SwapSvdData S f) (t : ℕ) (ht : (t : ℝ) * (c ^ 4 * ε ^ 16) ≤ 9)
     (hΔ : ((val (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)
         (fun x => f x - d.trunc t x) (fun x => f x - d.trunc t x)).re) ^ (1 / 2 : ℝ) ≤
         c ^ 2 * ε ^ 8 * l2sq f)
     (hnv : ε ^ 2 / 2 ≤ ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f)
     (hnv' : ((val f f f f).re) ^ (1 / 2 : ℝ) / l2sq f ≤ 99 / 100) :
-    SwapSvdIncOut c ε B R S f := by
+    qu            c ε B R S f := by
   obtain ⟨hpos, -⟩ := sic_hnv hε0 f hnv
   have hr : 0 < d.r := by
     by_contra h
@@ -7337,7 +7337,7 @@ theorem swapInd_expect_prod (g : ι → α → ℝ) :
 omit [DecidableEq α] in
 
 
-theorem swapInd_expect_prod_sq_le [Nonempty α] (P : ι → α → ℂ)
+theorem zs [Nonempty α] (P : ι → α → ℂ)
     (hP : ∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) (s : Finset ι) :
     𝔼 x : ι → α, ∏ i ∈ s, ‖P i (x i)‖ ^ 2 ≤ 1 := by
   have h := swapInd_expect_prod (fun i a => if i ∈ s then ‖P i a‖ ^ 2 else 1)
@@ -7353,16 +7353,16 @@ theorem swapInd_expect_prod_sq_le [Nonempty α] (P : ι → α → ℂ)
     · simp [hi]
 
 
-theorem swapInd_corr_le_sqrt {κ : Type} [Fintype κ] [DecidableEq κ] [Nonempty α]
+theorem zU {κ : Type} [Fintype κ] [DecidableEq κ] [Nonempty α]
     (u : (κ → α) → ℂ) (P : κ → α → ℂ) (hP : ∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) (s : Finset κ) :
     ‖𝔼 x : κ → α, u x * star (∏ i ∈ s, P i (x i))‖ ≤ Real.sqrt (l2sq u) := by
-  have h := norm_expect_mul_sq_le univ u (fun x => star (∏ i ∈ s, P i (x i)))
+  have h := zh univ u (fun x => star (∏ i ∈ s, P i (x i)))
   have e : ∀ x : κ → α, ‖star (∏ i ∈ s, P i (x i))‖ ^ 2 = ∏ i ∈ s, ‖P i (x i)‖ ^ 2 := by
     intro x
     rw [norm_star, norm_prod, Finset.prod_pow]
   simp_rw [e] at h
-  have h2 := swapInd_expect_prod_sq_le P hP s
-  have hl := l2sq_nonneg u
+  have h2 := zs P hP s
+  have hl := qU u
   have h3 : ‖𝔼 x : κ → α, u x * star (∏ i ∈ s, P i (x i))‖ ^ 2 ≤ l2sq u := by
     refine h.trans ?_
     calc (𝔼 x : κ → α, ‖u x‖ ^ 2) * 𝔼 x : κ → α, ∏ i ∈ s, ‖P i (x i)‖ ^ 2 ≤ l2sq u * 1 :=
@@ -7387,7 +7387,7 @@ theorem swapInd_sqrt_l2sq_le {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ 
     _ = B := Real.sqrt_sq hB0
 
 
-def swapIndCorr (L : Finset ι) (u : (ι → α) → ℂ) : ℝ :=
+def qJ (L : Finset ι) (u : (ι → α) → ℂ) : ℝ :=
   sSup {r : ℝ | ∃ P : ι → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
     r = ‖𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i))‖}
 
@@ -7396,7 +7396,7 @@ theorem swapIndCorr_bdd [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) 
       r = ‖𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i))‖} := by
   refine ⟨Real.sqrt (l2sq u), ?_⟩
   rintro r ⟨P, hP, rfl⟩
-  exact swapInd_corr_le_sqrt u P hP L
+  exact zU u P hP L
 
 omit [DecidableEq α] in
 
@@ -7405,9 +7405,9 @@ theorem swapIndCorr_nonempty (L : Finset ι) (u : (ι → α) → ℂ) :
       r = ‖𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i))‖}.Nonempty :=
   ⟨_, fun _ _ => 0, fun i => by simp, rfl⟩
 
-theorem le_swapIndCorr [Nonempty α] {L : Finset ι} {u : (ι → α) → ℂ} (P : ι → α → ℂ)
+theorem zo [Nonempty α] {L : Finset ι} {u : (ι → α) → ℂ} (P : ι → α → ℂ)
     (hP : ∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) :
-    ‖𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i))‖ ≤ swapIndCorr L u :=
+    ‖𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i))‖ ≤ qJ L u :=
   le_csSup (swapIndCorr_bdd L u) ⟨P, hP, rfl⟩
 
 omit [DecidableEq α] in
@@ -7415,21 +7415,21 @@ omit [DecidableEq α] in
 theorem swapIndCorr_le {L : Finset ι} {u : (ι → α) → ℂ} {M : ℝ}
     (h : ∀ P : ι → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) →
       ‖𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i))‖ ≤ M) :
-    swapIndCorr L u ≤ M :=
+    qJ L u ≤ M :=
   csSup_le (swapIndCorr_nonempty L u) (by rintro r ⟨P, hP, rfl⟩; exact h P hP)
 
-theorem swapIndCorr_nonneg [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) :
-    0 ≤ swapIndCorr L u :=
-  (norm_nonneg _).trans (le_swapIndCorr (u := u) (L := L) (fun _ _ => 0) (fun i => by simp))
+theorem qs [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) :
+    0 ≤ qJ L u :=
+  (norm_nonneg _).trans (zo             (u := u) (L := L) (fun _ _ => 0) (fun i => by simp))
 
 theorem swapIndCorr_le_bound [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) {B : ℝ}
-    (hB0 : 0 ≤ B) (hB : ∀ x, ‖u x‖ ≤ B) : swapIndCorr L u ≤ B :=
+    (hB0 : 0 ≤ B) (hB : ∀ x, ‖u x‖ ≤ B) : qJ L u ≤ B :=
   swapIndCorr_le fun P hP =>
-    (swapInd_corr_le_sqrt u P hP L).trans (swapInd_sqrt_l2sq_le u hB0 hB)
+    (zU u P hP L).trans (swapInd_sqrt_l2sq_le u hB0 hB)
 
 
 theorem swapIndCorr_mul [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) {k : ℝ} (hk : 0 < k) :
-    k * swapIndCorr L u ≤ swapIndCorr L (fun x => (k : ℂ) * u x) := by
+    k * qJ          L u ≤ qJ          L (fun x => (k : ℂ) * u x) := by
   rw [← le_div_iff₀' hk]
   refine swapIndCorr_le fun P hP => ?_
   rw [le_div_iff₀' hk]
@@ -7437,7 +7437,7 @@ theorem swapIndCorr_mul [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) 
       (k : ℂ) * 𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i)) := by
     rw [Finset.mul_expect]
     exact Finset.expect_congr rfl fun x _ => by ring
-  have h := le_swapIndCorr (u := fun x => (k : ℂ) * u x) (L := L) P hP
+  have h := zo (u := fun x => (k : ℂ) * u x) (L := L) P hP
   rw [e, norm_mul, Complex.norm_real, Real.norm_of_nonneg hk.le] at h
   exact h
 
@@ -7445,17 +7445,17 @@ theorem swapIndCorr_mul [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ) 
 theorem swapInd_norm_expect_prod_le [Nonempty α] (P : ι → α → ℂ)
     (hP : ∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) (s : Finset ι) :
     ‖𝔼 x : ι → α, star (∏ i ∈ s, P i (x i))‖ ≤ 1 := by
-  have h := swapInd_corr_le_sqrt (fun _ : ι → α => (1 : ℂ)) P hP s
+  have h := zU (fun _ : ι → α => (1 : ℂ)) P hP s
   have hl : l2sq (fun _ : ι → α => (1 : ℂ)) = 1 := by simp [l2sq]
   simpa [hl] using h
 
 
 theorem swapIndCorr_mono [Nonempty α] {L L' : Finset ι} (hLL : L' ⊆ L) {u : (ι → α) → ℂ}
     (hu : ∀ x y : ι → α, (∀ i ∈ L', x i = y i) → u x = u y) :
-    swapIndCorr L u ≤ swapIndCorr L' u := by
+    qJ          L u ≤ qJ          L' u := by
   refine swapIndCorr_le fun P hP => ?_
   let x₀ : ι → α := fun _ => Classical.arbitrary α
-  have hsplit := svdInc_expect_mul_dep L' x₀
+  have hsplit := zg L' x₀
     (fun x => u x * star (∏ i ∈ L', P i (x i))) (fun x => star (∏ i ∈ L \ L', P i (x i)))
     (fun x y hxy => by
       rw [hu x y hxy, Finset.prod_congr rfl fun i hi => by rw [hxy i hi]])
@@ -7471,30 +7471,30 @@ theorem swapIndCorr_mono [Nonempty α] {L L' : Finset ι} (hLL : L' ⊆ L) {u : 
         ‖𝔼 x : ι → α, star (∏ i ∈ L \ L', P i (x i))‖ ≤
         ‖𝔼 x : ι → α, u x * star (∏ i ∈ L', P i (x i))‖ * 1 :=
         mul_le_mul_of_nonneg_left (swapInd_norm_expect_prod_le P hP _) (norm_nonneg _)
-    _ ≤ swapIndCorr L' u := by rw [mul_one]; exact le_swapIndCorr P hP
+    _ ≤ qJ          L' u := by rw [mul_one]; exact zo P hP
 
 
 theorem swapIndCorr_eq_subtype [Nonempty α] (L : Finset ι) (u : (ι → α) → ℂ)
     (hu : ∀ x y : ι → α, (∀ i ∈ L, x i = y i) → u x = u y) (z₀ : ↥Lᶜ → α) :
-    swapIndCorr L u = sSup {r : ℝ | ∃ P : ↥L → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
-      r = ‖𝔼 y : ↥L → α, u (glueFree L y z₀) * star (∏ i, P i (y i))‖} := by
+    qJ L u = sSup {r : ℝ | ∃ P : ↥L → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
+      r = ‖𝔼 y : ↥L → α, u (qC       L y z₀) * star (∏ i, P i (y i))‖} := by
   have key : ∀ P : ι → α → ℂ, 𝔼 x : ι → α, u x * star (∏ i ∈ L, P i (x i)) =
-      𝔼 y : ↥L → α, u (glueFree L y z₀) * star (∏ i : ↥L, P i (y i)) := by
+      𝔼 y : ↥L → α, u (qC       L y z₀) * star (∏ i : ↥L, P i (y i)) := by
     intro P
-    rw [svdInc_expect_split L]
+    rw [zI L]
     refine Finset.expect_congr rfl fun y _ => ?_
-    have h1 : ∀ v : ↥Lᶜ → α, u (glueFree L y v) * star (∏ i ∈ L, P i (glueFree L y v i)) =
-        u (glueFree L y z₀) * star (∏ i : ↥L, P i (y i)) := by
+    have h1 : ∀ v : ↥Lᶜ → α, u (qC L y v) * star (∏ i ∈ L, P i (qC L y v i)) =
+        u (qC       L y z₀) * star (∏ i : ↥L, P i (y i)) := by
       intro v
-      have hu' : u (glueFree L y v) = u (glueFree L y z₀) :=
-        hu _ _ fun i hi => by simp [glueFree, hi]
-      have hp : ∏ i ∈ L, P i (glueFree L y v i) = ∏ i : ↥L, P i (y i) := by
+      have hu' : u (qC L y v) = u (qC L y z₀) :=
+        hu _ _ fun i hi => by simp [qC, hi]
+      have hp : ∏ i ∈ L, P i (qC       L y v i) = ∏ i : ↥L, P i (y i) := by
         rw [← Finset.prod_coe_sort L]
-        exact Finset.prod_congr rfl fun i _ => by simp [glueFree, i.2]
+        exact Finset.prod_congr rfl fun i _ => by simp [qC, i.2]
       rw [hu', hp]
     simp_rw [h1]
     exact Fintype.expect_const _
-  unfold swapIndCorr
+  unfold qJ
   congr 1
   ext r
   simp only [Set.mem_ofPred_eq]
@@ -7514,7 +7514,7 @@ theorem swapIndCorr_eq_subtype [Nonempty α] (L : Finset ι) (u : (ι → α) �
       exact Finset.prod_congr rfl fun i _ => by simp [i.2]
 
 
-private def swapIndUnifInl [Nonempty α] : FinProb (α ⊕ Unit) where
+private def zP [Nonempty α] : FinProb (α ⊕ Unit) where
   prob s := Sum.elim (fun _ => 1 / (Fintype.card α : ℝ)) (fun _ => 0) s
   nonneg s := by rcases s with a | u <;> simp
   sum_eq_one := by
@@ -7522,7 +7522,7 @@ private def swapIndUnifInl [Nonempty α] : FinProb (α ⊕ Unit) where
     simp
 
 
-private def swapIndDiracInr : FinProb (α ⊕ Unit) where
+private def zG : FinProb (α ⊕ Unit) where
   prob s := Sum.elim (fun _ => 0) (fun _ => 1) s
   nonneg s := by rcases s with a | u <;> simp
   sum_eq_one := by
@@ -7533,7 +7533,7 @@ omit [DecidableEq α] in
 
 private theorem swapInd_cexpect_unifInl [Nonempty α] {κ : Type} [Fintype κ] [DecidableEq κ]
     (H : (κ → α ⊕ Unit) → ℂ) :
-    ((swapIndUnifInl (α := α)).pi κ).cexpect H =
+    ((zP (α := α)).pi κ).cexpect H =
       ((FinProb.uniform (α := α)).pi κ).cexpect fun w => H (fun i => Sum.inl (w i)) := by
   unfold FinProb.cexpect
   symm
@@ -7547,32 +7547,32 @@ private theorem swapInd_cexpect_unifInl [Nonempty α] {κ : Type} [Fintype κ] [
       push Not at hne
       exact hy ⟨fun i => (hne i).choose, funext fun i => (hne i).choose_spec.symm⟩
     obtain ⟨i, hi⟩ := this
-    have h0 : (swapIndUnifInl (α := α)).prob (y i) = 0 := by
+    have h0 : (zP             (α := α)).prob (y i) = 0 := by
       rcases h : y i with a | u
       · exact absurd h (hi a)
-      · simp [swapIndUnifInl]
+      · simp [zP]
     rw [FinProb.pi_prob, Finset.prod_eq_zero (Finset.mem_univ i) h0]
     simp
   · intro w
-    simp [FinProb.pi_prob, swapIndUnifInl, FinProb.uniform]
+    simp [FinProb.pi_prob, zP, FinProb.uniform]
 
 omit [DecidableEq α] in
 
 private theorem swapInd_cexpect_diracInr {κ : Type} [Fintype κ] [DecidableEq κ]
     (H : (κ → α ⊕ Unit) → ℂ) :
-    ((swapIndDiracInr (α := α)).pi κ).cexpect H = H (fun _ => Sum.inr ()) := by
+    ((zG              (α := α)).pi κ).cexpect H = H (fun _ => Sum.inr ()) := by
   unfold FinProb.cexpect
   rw [Finset.sum_eq_single (fun _ => Sum.inr ())]
-  · simp [FinProb.pi_prob, swapIndDiracInr]
+  · simp [FinProb.pi_prob, zG]
   · intro y _ hy
     have : ∃ i, y i ≠ Sum.inr () := by
       by_contra hne
       push Not at hne
       exact hy (funext hne)
     obtain ⟨i, hi⟩ := this
-    have h0 : (swapIndDiracInr (α := α)).prob (y i) = 0 := by
+    have h0 : (zG              (α := α)).prob (y i) = 0 := by
       rcases h : y i with a | u
-      · simp [swapIndDiracInr]
+      · simp [zG]
       · exact absurd h hi
     rw [FinProb.pi_prob, Finset.prod_eq_zero (Finset.mem_univ i) h0]
     simp
@@ -7588,40 +7588,40 @@ theorem swapInd_expect_eq_re {β : Type} [Fintype β] (π : FinProb β) (g : β 
 
 theorem swapInd_fixLaw_expect [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1)
     (G : Finset ι → (ι → α) → ℝ) :
-    ((swapFixLaw ρ h0 h1).pi ι).expect (fun s => G (swapFixLive s) (swapFixZ s)) =
-      (subsetExpect (1 - ρ) (by linarith) (by linarith) fun I =>
+    ((zB ρ h0 h1).pi ι).expect (fun s => G (qe s) (zl s)) =
+      (qQ           (1 - ρ) (by linarith) (by linarith) fun I =>
         ((FinProb.uniform (α := α)).pi ↥I).cexpect fun z =>
           ((G Iᶜ (fun i => if h : i ∈ I then z ⟨i, h⟩ else Classical.arbitrary α) : ℝ) : ℂ)).re := by
-  have hmix : ∀ s, (swapFixLaw ρ h0 h1).prob s =
-      (1 - ρ) * (swapIndUnifInl (α := α)).prob s +
-        (1 - (1 - ρ)) * (swapIndDiracInr (α := α)).prob s := by
+  have hmix : ∀ s, (zB ρ h0 h1).prob s =
+      (1 - ρ) * (zP (α := α)).prob s +
+        (1 - (1 - ρ)) * (zG              (α := α)).prob s := by
     rintro (a | u)
-    · simp [swapFixLaw, swapIndUnifInl, swapIndDiracInr]
+    · simp [zB, zP, zG]
       ring
-    · simp [swapFixLaw, swapIndUnifInl, swapIndDiracInr]
+    · simp [zB, zP, zG]
   rw [swapInd_expect_eq_re, ← restrict_key (by linarith) (by linarith) _ _ _ hmix]
   congr 2
   funext I
   rw [swapInd_cexpect_diracInr, swapInd_cexpect_unifInl]
   congr 1
   funext z
-  have hL : swapFixLive (glueFree I (fun j => Sum.inl (z j))
+  have hL : qe (qC I (fun j => Sum.inl (z j))
       (fun _ => (Sum.inr () : α ⊕ Unit))) = Iᶜ := by
     ext i
-    by_cases hi : i ∈ I <;> simp [swapFixLive, glueFree, hi]
-  have hZ : swapFixZ (glueFree I (fun j => Sum.inl (z j)) (fun _ => (Sum.inr () : α ⊕ Unit))) =
+    by_cases hi : i ∈ I <;> simp [qe, qC, hi]
+  have hZ : zl (qC I (fun j => Sum.inl (z j)) (fun _ => (Sum.inr () : α ⊕ Unit))) =
       fun i => if h : i ∈ I then z ⟨i, h⟩ else Classical.arbitrary α := by
     funext i
-    by_cases hi : i ∈ I <;> simp [swapFixZ, glueFree, hi]
+    by_cases hi : i ∈ I <;> simp [zl, qC, hi]
   rw [hL, hZ]
 
 omit [Fintype α] [DecidableEq α] [Fintype ι] in
 
 
 theorem swapInd_iterFun_dep (F : (ι → α) → ℂ) (L : Finset ι) (z : ι → α) :
-    ∀ x y : ι → α, (∀ i ∈ L, x i = y i) → swapIterFun F L z x = swapIterFun F L z y := by
+    ∀ x y : ι → α, (∀ i ∈ L, x i = y i) → qF          F L z x = qF          F L z y := by
   intro x y h
-  unfold swapIterFun
+  unfold qF
   congr 1
   funext i
   by_cases hi : i ∈ L
@@ -7631,19 +7631,19 @@ theorem swapInd_iterFun_dep (F : (ι → α) → ℂ) (L : Finset ι) (z : ι �
 
 theorem swapInd_transfer [Nonempty α] (A A' : Finset ι) (hAA : ∀ i ∈ A, i ∉ A')
     (F u v : (ι → α) → ℂ) (κ : ℂ) {Hb : ℝ} (hHb : 0 ≤ Hb) (hv : ∀ x, ‖v x‖ ≤ Hb)
-    (hvdep : SwapDependsOn A' v) (hudep : SwapDependsOn A u)
+    (hvdep : qM A' v) (hudep : qM A u)
     (hFdep : ∀ x y : ι → α, (∀ i ∈ A, x i = y i) → (∀ i ∈ A', x i = y i) → F x = F y)
-    (hid : ∀ I : Finset ι, I ⊆ A → ∀ (z : ι → α) (P : (ι → α) → ℂ), SwapDependsOn (A \ I) P →
-      uinner (fun x => F (swapFixAt I z x)) (fun x => P x * v x) =
-        κ * uinner (fun x => u (swapFixAt I z x)) P)
+    (hid : ∀ I : Finset ι, I ⊆ A → ∀ (z : ι → α) (P : (ι → α) → ℂ), qM (A \ I) P →
+      uinner (fun x => F (qO I z x)) (fun x => P x * v x) =
+        κ * uinner (fun x => u (qO I z x)) P)
     (L : Finset ι) (hL : L ⊆ A) :
-    ‖κ‖ * 𝔼 w : ι → α, swapIndCorr L (swapIterFun u L w) ≤
-      Hb * 𝔼 w : ι → α, swapIndCorr L (swapIterFun F L w) := by
-  have hw : ∀ w : ι → α, ‖κ‖ * swapIndCorr L (swapIterFun u L w) ≤
-      Hb * 𝔼 v' : ι → α, swapIndCorr L (swapIterFun F L (A'.piecewise v' w)) := by
+    ‖κ‖ * 𝔼 w : ι → α, qJ L (qF u L w) ≤
+      Hb * 𝔼 w : ι → α, qJ          L (qF          F L w) := by
+  have hw : ∀ w : ι → α, ‖κ‖ * qJ L (qF u L w) ≤
+      Hb * 𝔼 v' : ι → α, qJ          L (qF          F L (A'.piecewise v' w)) := by
     intro w
-    have hE0 : 0 ≤ 𝔼 v' : ι → α, swapIndCorr L (swapIterFun F L (A'.piecewise v' w)) :=
-      Finset.expect_nonneg fun _ _ => swapIndCorr_nonneg _ _
+    have hE0 : 0 ≤ 𝔼 v' : ι → α, qJ L (qF F L (A'.piecewise v' w)) :=
+      Finset.expect_nonneg fun _ _ => qs _ _
     rcases eq_or_ne κ 0 with hκ | hκ
     · rw [hκ, norm_zero, zero_mul]
       positivity
@@ -7654,39 +7654,39 @@ theorem swapInd_transfer [Nonempty α] (A A' : Finset ι) (hAA : ∀ i ∈ A, i 
     have hQdep : ∀ x y : ι → α, (∀ i ∈ L, x i = y i) →
         ∏ i ∈ L, P i (x i) = ∏ i ∈ L, P i (y i) := fun x y h =>
       Finset.prod_congr rfl fun i hi => by rw [h i hi]
-    have ha : 𝔼 x : ι → α, swapIterFun u L w x * star (∏ i ∈ L, P i (x i)) =
-        uinner (fun x => u (swapFixAt (A \ L) w x)) (fun x => ∏ i ∈ L, P i (x i)) := by
+    have ha : 𝔼 x : ι → α, qF u L w x * star (∏ i ∈ L, P i (x i)) =
+        uinner (fun x => u (qO        (A \ L) w x)) (fun x => ∏ i ∈ L, P i (x i)) := by
       unfold uinner
       refine Finset.expect_congr rfl fun x _ => ?_
       congr 1
       refine hudep _ _ fun i hi => ?_
       by_cases hiL : i ∈ L
-      · simp [swapFixAt, hiL]
-      · simp [swapFixAt, hiL, hi]
+      · simp [qO, hiL]
+      · simp [qO, hiL, hi]
     have hb := hid (A \ L) sdiff_subset w (fun x => ∏ i ∈ L, P i (x i))
       (fun x y h => hQdep x y fun i hi =>
         h i (mem_sdiff.2 ⟨hL hi, fun h' => (mem_sdiff.1 h').2 hi⟩))
-    have hc : uinner (fun x => F (swapFixAt (A \ L) w x))
+    have hc : uinner (fun x => F (qO (A \ L) w x))
         (fun x => (∏ i ∈ L, P i (x i)) * v x) =
         𝔼 v' : ι → α, star (v v') *
-          𝔼 x : ι → α, swapIterFun F L (A'.piecewise v' w) x * star (∏ i ∈ L, P i (x i)) := by
+          𝔼 x : ι → α, qF          F L (A'.piecewise v' w) x * star (∏ i ∈ L, P i (x i)) := by
       unfold uinner
-      rw [← expect_expect_piecewise A' (fun x => F (swapFixAt (A \ L) w x) *
+      rw [← qo A' (fun x => F (qO (A \ L) w x) *
         star ((∏ i ∈ L, P i (x i)) * v x))]
       refine Finset.expect_congr rfl fun v' _ => ?_
       rw [Finset.mul_expect]
       refine Finset.expect_congr rfl fun x _ => ?_
-      have h1 : F (swapFixAt (A \ L) w (A'.piecewise v' x)) =
-          swapIterFun F L (A'.piecewise v' w) x := by
-        unfold swapIterFun
+      have h1 : F (qO (A \ L) w (A'.piecewise v' x)) =
+          qF          F L (A'.piecewise v' w) x := by
+        unfold qF
         refine hFdep _ _ (fun i hi => ?_) (fun i hi => ?_)
         · have hi' : i ∉ A' := hAA i hi
           by_cases hiL : i ∈ L
-          · simp [swapFixAt, hiL, hi']
-          · simp [swapFixAt, hiL, hi, hi']
+          · simp [qO, hiL, hi']
+          · simp [qO, hiL, hi, hi']
         · have hiA : i ∉ A := fun h => hAA i h hi
           have hiL : i ∉ L := fun h => hiA (hL h)
-          simp [swapFixAt, hiL, hiA, hi]
+          simp [qO, hiL, hiA, hi]
       have h2 : ∏ i ∈ L, P i ((A'.piecewise v' x) i) = ∏ i ∈ L, P i (x i) :=
         hQdep _ _ fun i hi => by
           have : i ∉ A' := hAA i (hL hi)
@@ -7694,36 +7694,36 @@ theorem swapInd_transfer [Nonempty α] (A A' : Finset ι) (hAA : ∀ i ∈ A, i 
       have h3 : v (A'.piecewise v' x) = v v' := hvdep _ _ fun i hi => by simp [hi]
       rw [h1, h2, h3, star_mul']
       ring
-    calc ‖κ‖ * ‖𝔼 x : ι → α, swapIterFun u L w x * star (∏ i ∈ L, P i (x i))‖
+    calc ‖κ‖ * ‖𝔼 x : ι → α, qF u L w x * star (∏ i ∈ L, P i (x i))‖
         = ‖𝔼 v' : ι → α, star (v v') *
-            𝔼 x : ι → α, swapIterFun F L (A'.piecewise v' w) x *
+            𝔼 x : ι → α, qF F L (A'.piecewise v' w) x *
               star (∏ i ∈ L, P i (x i))‖ := by
           rw [ha, ← norm_mul, ← hb, hc]
       _ ≤ 𝔼 v' : ι → α, ‖star (v v') *
-            𝔼 x : ι → α, swapIterFun F L (A'.piecewise v' w) x *
+            𝔼 x : ι → α, qF F L (A'.piecewise v' w) x *
               star (∏ i ∈ L, P i (x i))‖ := RCLike.norm_expect_le (K := ℂ)
-      _ ≤ 𝔼 v' : ι → α, Hb * swapIndCorr L (swapIterFun F L (A'.piecewise v' w)) := by
+      _ ≤ 𝔼 v' : ι → α, Hb * qJ          L (qF          F L (A'.piecewise v' w)) := by
           refine Finset.expect_le_expect fun v' _ => ?_
           rw [norm_mul, norm_star]
-          exact mul_le_mul (hv v') (le_swapIndCorr P hP) (norm_nonneg _) hHb
-      _ = Hb * 𝔼 v' : ι → α, swapIndCorr L (swapIterFun F L (A'.piecewise v' w)) :=
+          exact mul_le_mul (hv v') (zo P hP) (norm_nonneg _) hHb
+      _ = Hb * 𝔼 v' : ι → α, qJ L (qF F L (A'.piecewise v' w)) :=
           (Finset.mul_expect _ _ _).symm
-  calc ‖κ‖ * 𝔼 w : ι → α, swapIndCorr L (swapIterFun u L w)
-      = 𝔼 w : ι → α, ‖κ‖ * swapIndCorr L (swapIterFun u L w) := Finset.mul_expect _ _ _
+  calc ‖κ‖ * 𝔼 w : ι → α, qJ L (qF u L w)
+      = 𝔼 w : ι → α, ‖κ‖ * qJ L (qF u L w) := Finset.mul_expect _ _ _
     _ ≤ 𝔼 w : ι → α, Hb * 𝔼 v' : ι → α,
-          swapIndCorr L (swapIterFun F L (A'.piecewise v' w)) :=
+          qJ L (qF F L (A'.piecewise v' w)) :=
         Finset.expect_le_expect fun w _ => hw w
     _ = Hb * 𝔼 w : ι → α, 𝔼 v' : ι → α,
-          swapIndCorr L (swapIterFun F L (A'.piecewise v' w)) := by
+          qJ          L (qF          F L (A'.piecewise v' w)) := by
         rw [Finset.mul_expect]
-    _ = Hb * 𝔼 x : ι → α, swapIndCorr L (swapIterFun F L x) := by
+    _ = Hb * 𝔼 x : ι → α, qJ          L (qF          F L x) := by
         rw [Finset.expect_comm,
-          expect_expect_piecewise A' (fun x => swapIndCorr L (swapIterFun F L x))]
+          qo A' (fun x => qJ L (qF F L x))]
 
 omit [DecidableEq α] in
 
 
-theorem swapInd_expect_comm {β : Type} [Fintype β] (π : FinProb β) (φ : β → (ι → α) → ℝ) :
+theorem zt {β : Type} [Fintype β] (π : FinProb β) (φ : β → (ι → α) → ℝ) :
     𝔼 w : ι → α, π.expect (fun b => φ b w) = π.expect (fun b => 𝔼 w : ι → α, φ b w) := by
   simp only [FinProb.expect]
   rw [Finset.expect_sum_comm]
@@ -7761,11 +7761,11 @@ theorem swapInd_val_smul (k : ℂ) (F : (ι → α) → ℂ) :
 
 open scoped Classical in
 
-theorem swapInd_class_bound {K : ℕ} (C : SwapCoins ι α → (Fin K → SwapCoins ι α) → Prop)
-    (X : SwapCoins ι α → (Fin K → SwapCoins ι α) → ℝ) {V : ℝ}
+theorem zu {K : ℕ} (C : qE ι α → (Fin K → qE ι α) → Prop)
+    (X : qE ι α → (Fin K → qE ι α) → ℝ) {V : ℝ}
     (hX0 : ∀ c ω, 0 ≤ X c ω) (hXV : ∀ c ω, C c ω → V ≤ X c ω) :
-    (𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, if C c₀ ω then (1 : ℝ) else 0) * V ≤
-      𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin K → SwapCoins ι α, X c₀ ω := by
+    (𝔼 c₀ : qE ι α, 𝔼 ω : Fin K → qE ι α, if C c₀ ω then (1 : ℝ) else 0) * V ≤
+      𝔼 c₀ : qE        ι α, 𝔼 ω : Fin K → qE        ι α, X c₀ ω := by
   rw [Finset.expect_mul]
   refine Finset.expect_le_expect fun c₀ _ => ?_
   rw [Finset.expect_mul]
@@ -7792,23 +7792,23 @@ theorem swapInd_v2 {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ) (hv : ε
 
 theorem swapInd_l2 {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ) (hv : ε ^ 4 ≤ (val f f f f).re) :
     ε ^ 2 ≤ l2sq f := by
-  have h := hv.trans (svdInc_val_re_le f)
+  have h := hv.trans (zY f)
   have h' : (ε ^ 2) ^ 2 ≤ l2sq f ^ 2 := by rw [← pow_mul]; exact h
-  exact (pow_le_pow_iff_left₀ (by positivity) (l2sq_nonneg f) (by norm_num)).1 h'
+  exact (pow_le_pow_iff_left₀ (by positivity) (qU          f) (by norm_num)).1 h'
 
 
 theorem swapInd_NV_sq (F : (ι → α) → ℂ) :
     (((val F F F F).re) ^ (1 / 2 : ℝ) / l2sq F) ^ 2 = (val F F F F).re / l2sq F ^ 2 := by
-  rw [div_pow, ← Real.sqrt_eq_rpow, Real.sq_sqrt (val_re_nonneg_pair F F)]
+  rw [div_pow, ← Real.sqrt_eq_rpow, Real.sq_sqrt (qN F F)]
 
 
 theorem swapInd_subsetExpect_re {α ι : Type} [Fintype α] [DecidableEq α] [Fintype ι]
     [DecidableEq ι] (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (π : FinProb α)
     (g : ∀ I : Finset ι, (↥I → α) → ℝ) :
-    (subsetExpect q h0 h1 fun I => (π.pi ↥I).cexpect fun z => ((g I z : ℝ) : ℂ)).re =
-      ((bernoulli q h0 h1).pi ι).expect
+    (qQ q h0 h1 fun I => (π.pi ↥I).cexpect fun z => ((g I z : ℝ) : ℂ)).re =
+      ((qR q h0 h1).pi ι).expect
         (fun b => (π.pi ↥(trueSet b)).expect (g (trueSet b))) := by
-  simp only [subsetExpect, FinProb.cexpect, FinProb.expect, Complex.re_sum]
+  simp only [qQ, FinProb.cexpect, FinProb.expect, Complex.re_sum]
   refine Finset.sum_congr rfl fun b _ => ?_
   have e : (∑ z, ((π.pi ↥(trueSet b)).prob z : ℂ) * ((g (trueSet b) z : ℝ) : ℂ)) =
       ((∑ z, (π.pi ↥(trueSet b)).prob z * g (trueSet b) z : ℝ) : ℂ) := by
@@ -7818,17 +7818,17 @@ theorem swapInd_subsetExpect_re {α ι : Type} [Fintype α] [DecidableEq α] [Fi
 
 omit [DecidableEq α] [Fintype α] in
 
-theorem swapInd_F_init (f : (ι → α) → ℂ) (c₀ : SwapCoins ι α) {K : ℕ}
-    (ω : Fin K → SwapCoins ι α) : swapIterF f (swapIterRun c₀ ω 0) = f := by
+theorem swapInd_F_init (f : (ι → α) → ℂ) (c₀ : qE ι α) {K : ℕ}
+    (ω : Fin K → qE        ι α) : qD        f (qB          c₀ ω 0) = f := by
   funext x
-  simp [swapIterF, swapIterFun, swapIterRun, swapIterInit]
+  simp [qD, qF, qB, zq]
 
 omit [Fintype α] [DecidableEq α] [Fintype ι] in
 
 theorem swapInd_F_dep (f : (ι → α) → ℂ) (st : SwapIterState ι α) :
-    SwapDependsOn st.R (swapIterF f st) := by
+    qM            st.R (qD        f st) := by
   intro x y h
-  unfold swapIterF swapIterFun
+  unfold qD qF
   congr 1
   funext i
   by_cases hi : i ∈ st.R
@@ -7839,9 +7839,9 @@ omit [Fintype α] [DecidableEq α] [Fintype ι] in
 
 theorem swapInd_fun_Z (f : (ι → α) → ℂ) (st : SwapIterState ι α) (L : Finset ι)
     (hL : L ⊆ st.R) (w : ι → α) :
-    swapIterFun f L (swapIterZ st L w) = swapIterFun (swapIterF f st) L w := by
+    qF          f L (qm        st L w) = qF          (qD        f st) L w := by
   funext x
-  simp only [swapIterFun, swapIterF, swapIterZ]
+  simp only [qF, qD, qm]
   congr 1
   funext i
   by_cases hiL : i ∈ L
@@ -7881,33 +7881,33 @@ theorem swapInd_mr32 {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
     _ = (1 + ε ^ 2 / 10 ^ 11) * (ε ^ 2 * (1 - a)) ^ 2 := by ring
 
 
-def swapIndT0 (M : ℕ) : ℕ := 8 * 10 ^ 52 * M ^ 16
+def ql (M : ℕ) : ℕ := 8 * 10 ^ 52 * M ^ 16
 
 
-def swapIndV0 (M : ℕ) : ℕ := 37 + 27 * swapIndT0 M
+def qn (M : ℕ) : ℕ := 37 + 27 * ql M
 
 
-def swapIndW0 (M : ℕ) : ℕ :=
-  (49 + 27 * swapIndT0 M) * swapIndT0 M + 3 * swapIndT0 M + (49 + 27 * swapIndT0 M)
+def zE (M : ℕ) : ℕ :=
+  (49 + 27 * ql M) * ql M + 3 * ql M + (49 + 27 * ql M)
 
 
-def swapIndN (M : ℕ) : ℕ := 2 * 10 ^ 12 * M ^ 4
+def qv (M : ℕ) : ℕ := 2 * 10 ^ 12 * M ^ 4
 
 
-def swapIndHH (M n : ℕ) : ℕ := 1 + n * (2 * swapIndT0 M + 1)
+def qc (M n : ℕ) : ℕ := 1 + n * (2 * ql M + 1)
 
 
-def swapIndEE (M n : ℕ) : ℕ := n * (swapIndW0 M + swapIndV0 M * swapIndHH M n)
+def qy (M n : ℕ) : ℕ := n * (zE M + qn M * qc M n)
 
 
-private def SwapIndPolyBdd (E : ℕ → ℕ) : Prop := ∃ A d : ℕ, ∀ M : ℕ, 1 ≤ M → E M ≤ A * M ^ d
+private def qb (E : ℕ → ℕ) : Prop := ∃ A d : ℕ, ∀ M : ℕ, 1 ≤ M → E M ≤ A * M ^ d
 
-private theorem pb_const (c : ℕ) : SwapIndPolyBdd (fun _ => c) := ⟨c, 0, fun M _ => by simp⟩
+private theorem zW       (c : ℕ) : qb             (fun _ => c) := ⟨c, 0, fun M _ => by simp⟩
 
-private theorem pb_id : SwapIndPolyBdd (fun M => M) := ⟨1, 1, fun M _ => by simp⟩
+private theorem pb_id : qb             (fun M => M) := ⟨1, 1, fun M _ => by simp⟩
 
-private theorem pb_add {E F : ℕ → ℕ} (hE : SwapIndPolyBdd E) (hF : SwapIndPolyBdd F) :
-    SwapIndPolyBdd (fun M => E M + F M) := by
+private theorem pb_add {E F : ℕ → ℕ} (hE : qb E) (hF : qb F) :
+    qb             (fun M => E M + F M) := by
   obtain ⟨A, d, h⟩ := hE
   obtain ⟨A', d', h'⟩ := hF
   refine ⟨A + A', d + d', fun M hM => ?_⟩
@@ -7918,18 +7918,18 @@ private theorem pb_add {E F : ℕ → ℕ} (hE : SwapIndPolyBdd E) (hF : SwapInd
         Nat.add_le_add (Nat.mul_le_mul_left _ h1) (Nat.mul_le_mul_left _ h2)
     _ = (A + A') * M ^ (d + d') := by ring
 
-private theorem pb_mul {E F : ℕ → ℕ} (hE : SwapIndPolyBdd E) (hF : SwapIndPolyBdd F) :
-    SwapIndPolyBdd (fun M => E M * F M) := by
+private theorem pb_mul {E F : ℕ → ℕ} (hE : qb E) (hF : qb F) :
+    qb             (fun M => E M * F M) := by
   obtain ⟨A, d, h⟩ := hE
   obtain ⟨A', d', h'⟩ := hF
   refine ⟨A * A', d + d', fun M hM => ?_⟩
   calc E M * F M ≤ (A * M ^ d) * (A' * M ^ d') := Nat.mul_le_mul (h M hM) (h' M hM)
     _ = A * A' * M ^ (d + d') := by ring
 
-private theorem pb_pow {E : ℕ → ℕ} (hE : SwapIndPolyBdd E) (k : ℕ) :
-    SwapIndPolyBdd (fun M => E M ^ k) := by
+private theorem pb_pow {E : ℕ → ℕ} (hE : qb E) (k : ℕ) :
+    qb             (fun M => E M ^ k) := by
   induction k with
-  | zero => simpa using pb_const 1
+  | zero => simpa using zW 1
   | succ k ih =>
     have e : (fun M => E M ^ (k + 1)) = fun M => E M ^ k * E M := funext fun M => pow_succ _ _
     rw [e]
@@ -7937,20 +7937,20 @@ private theorem pb_pow {E : ℕ → ℕ} (hE : SwapIndPolyBdd E) (k : ℕ) :
 
 
 theorem swapInd_poly : ∃ K : ℕ, 1 ≤ K ∧ ∀ M : ℕ, 1 ≤ M →
-    (M + 50) * swapIndEE M (swapIndN M) + swapIndHH M (swapIndN M) ≤ K * M ^ K := by
-  have hT : SwapIndPolyBdd swapIndT0 := pb_mul (pb_const _) (pb_pow pb_id 16)
-  have hN : SwapIndPolyBdd swapIndN := pb_mul (pb_const _) (pb_pow pb_id 4)
-  have hV : SwapIndPolyBdd swapIndV0 := pb_add (pb_const _) (pb_mul (pb_const _) hT)
-  have hW : SwapIndPolyBdd swapIndW0 :=
-    pb_add (pb_add (pb_mul (pb_add (pb_const _) (pb_mul (pb_const _) hT)) hT)
-      (pb_mul (pb_const _) hT)) (pb_add (pb_const _) (pb_mul (pb_const _) hT))
-  have hH : SwapIndPolyBdd (fun M => swapIndHH M (swapIndN M)) :=
-    pb_add (pb_const _) (pb_mul hN (pb_add (pb_mul (pb_const _) hT) (pb_const _)))
-  have hE : SwapIndPolyBdd (fun M => swapIndEE M (swapIndN M)) :=
+    (M + 50) * qy        M (qv       M) + qc        M (qv       M) ≤ K * M ^ K := by
+  have hT : qb ql := pb_mul (zW _) (pb_pow pb_id 16)
+  have hN : qb qv := pb_mul (zW _) (pb_pow pb_id 4)
+  have hV : qb qn := pb_add (zW _) (pb_mul (zW _) hT)
+  have hW : qb zE :=
+    pb_add (pb_add (pb_mul (pb_add (zW _) (pb_mul (zW _) hT)) hT)
+      (pb_mul (zW _) hT)) (pb_add (zW _) (pb_mul (zW _) hT))
+  have hH : qb (fun M => qc M (qv M)) :=
+    pb_add (zW _) (pb_mul hN (pb_add (pb_mul (zW _) hT) (zW _)))
+  have hE : qb (fun M => qy M (qv M)) :=
     pb_mul hN (pb_add hW (pb_mul hV hH))
-  obtain ⟨A, d, h⟩ := pb_add (pb_mul (pb_add pb_id (pb_const 50)) hE) hH
+  obtain ⟨A, d, h⟩ := pb_add (pb_mul (pb_add pb_id (zW 50)) hE) hH
   refine ⟨A + d + 1, by omega, fun M hM => ?_⟩
-  calc (M + 50) * swapIndEE M (swapIndN M) + swapIndHH M (swapIndN M) ≤ A * M ^ d := h M hM
+  calc (M + 50) * qy M (qv M) + qc M (qv M) ≤ A * M ^ d := h M hM
     _ ≤ (A + d + 1) * M ^ (A + d + 1) :=
         Nat.mul_le_mul (by omega) (Nat.pow_le_pow_right hM (by omega))
 
@@ -7983,123 +7983,123 @@ section SwapInduct
 variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [DecidableEq ι]
 
 
-def swapProdCorr {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) (P : κ → α → ℂ) : ℝ :=
+def zS {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) (P : κ → α → ℂ) : ℝ :=
   ‖𝔼 x : κ → α, u x * star (∏ i, P i (x i))‖
 
 
 def swapCorrSup {κ : Type} [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) : ℝ :=
-  sSup {r : ℝ | ∃ P : κ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧ r = swapProdCorr u P}
+  sSup {r : ℝ | ∃ P : κ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧ r = zS u P}
 
 
-def swapRestrExp [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (f : (ι → α) → ℂ) : ℝ :=
-  (subsetExpect (1 - ρ) (by linarith) (by linarith) fun I =>
+def qd [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (f : (ι → α) → ℂ) : ℝ :=
+  (qQ           (1 - ρ) (by linarith) (by linarith) fun I =>
     ((FinProb.uniform (α := α)).pi ↥I).cexpect fun z =>
-      ((swapCorrSup (restrictFix I z f) : ℝ) : ℂ)).re
+      ((swapCorrSup (qA I z f) : ℝ) : ℂ)).re
 
 
 def swapC : ℝ := 1 / 10 ^ 13
 
-def swapTheta : ℝ := 2 / 10 ^ 12
+def qS : ℝ := 2 / 10 ^ 12
 
-def swapGamma (ε : ℝ) : ℝ := swapC ^ 2 * ε ^ 8
+def qZ (ε : ℝ) : ℝ := swapC ^ 2 * ε ^ 8
 
-def swapT (ε : ℝ) : ℕ := ⌈8 / swapGamma ε ^ 2⌉₊
+def swapT (ε : ℝ) : ℕ := ⌈8 / qZ ε ^ 2⌉₊
 
-def swapX (ε : ℝ) : ℝ := swapGamma ε ^ 2 * swapTheta * ε ^ 5 / 18
+def swapX (ε : ℝ) : ℝ := qZ ε ^ 2 * qS * ε ^ 5 / 18
 
-def swapEpsNext (ε : ℝ) : ℝ := ε + swapTheta * ε ^ 4 / 4
+def qV (ε : ℝ) : ℝ := ε + qS * ε ^ 4 / 4
 
-def swapBNext (ε B : ℝ) : ℝ := 27 * B / (swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε))
+def qi (ε B : ℝ) : ℝ := 27 * B / (swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε))
 
-def swapRhoNext (ε ρ₁ : ℝ) : ℝ := ρ₁ / 2 ^ swapT ε
+def qz (ε ρ₁ : ℝ) : ℝ := ρ₁ / 2 ^ swapT ε
 
-def swapPGood (ε B : ℝ) : ℝ :=
-  (swapGamma ε ^ 4 * swapX ε ^ swapT ε * ε ^ 2 * (swapTheta * ε ^ 5) / (36 * B ^ 2)) ^ swapT ε
+def zf (ε B : ℝ) : ℝ :=
+  (qZ ε ^ 4 * swapX ε ^ swapT ε * ε ^ 2 * (qS * ε ^ 5) / (36 * B ^ 2)) ^ swapT ε
 
-def swapDeltaNext (ε B δ' : ℝ) : ℝ :=
-  swapPGood ε B / (3 * swapT ε) * (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B))
+def zL (ε B δ' : ℝ) : ℝ :=
+  zf ε B / (3 * swapT ε) * (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B))
 
 
-private theorem si_restrExp_fixLaw [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1)
+private theorem zc [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1)
     (F : (ι → α) → ℂ) :
-    swapRestrExp ρ h0 h1 F = ((swapFixLaw ρ h0 h1).pi ι).expect (fun s =>
-      swapIndCorr (swapFixLive s) (swapIterFun F (swapFixLive s) (swapFixZ s))) := by
-  rw [swapInd_fixLaw_expect ρ h0 h1 (fun L z => swapIndCorr L (swapIterFun F L z))]
-  unfold swapRestrExp
+    qd ρ h0 h1 F = ((zB ρ h0 h1).pi ι).expect (fun s =>
+      qJ          (qe          s) (qF          F (qe          s) (zl       s))) := by
+  rw [swapInd_fixLaw_expect ρ h0 h1 (fun L z => qJ L (qF F L z))]
+  unfold qd
   congr 2
   funext I
   congr 1
   funext z
   congr 1
   rw [swapIndCorr_eq_subtype Iᶜ _ (swapInd_iterFun_dep F Iᶜ _) (fun _ => Classical.arbitrary α)]
-  unfold swapCorrSup swapProdCorr
-  have hpt : ∀ y : ↥Iᶜ → α, swapIterFun F Iᶜ
+  unfold swapCorrSup zS
+  have hpt : ∀ y : ↥Iᶜ → α, qF F Iᶜ
       (fun i => if h : i ∈ I then z ⟨i, h⟩ else Classical.arbitrary α)
-      (glueFree Iᶜ y (fun _ => Classical.arbitrary α)) = restrictFix I z F y := by
+      (qC       Iᶜ y (fun _ => Classical.arbitrary α)) = qA          I z F y := by
     intro y
-    unfold swapIterFun restrictFix
+    unfold qF qA
     congr 1
     funext i
     by_cases hi : i ∈ I
     · simp [glueFix, hi]
-    · simp [glueFix, glueFree, hi]
+    · simp [glueFix, qC, hi]
   simp_rw [hpt]
 
 
 private theorem si_restrExp_bw [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1)
     (F : (ι → α) → ℂ) :
-    swapRestrExp ρ h0 h1 F = 𝔼 w : ι → α, ((bernoulli ρ h0 h1).pi ι).expect (fun b =>
-      swapIndCorr (swapIterLive univ b) (swapIterFun F (swapIterLive univ b) w)) := by
-  rw [si_restrExp_fixLaw, ← swapIterRun_law_R F (K := 0) (t := 0) le_rfl h0 h1 h0 h1 (by simp)
-    swapIndCorr]
-  have h : ∀ (c₀ : SwapCoins ι α) (ω : Fin 0 → SwapCoins ι α),
-      (𝔼 w : ι → α, ((bernoulli ρ h0 h1).pi ι).expect (fun b =>
-        swapIndCorr (swapIterLive (swapIterRun c₀ ω 0).R b)
-          (swapIterFun F (swapIterLive (swapIterRun c₀ ω 0).R b)
-            (swapIterZ (swapIterRun c₀ ω 0) (swapIterLive (swapIterRun c₀ ω 0).R b) w)))) =
-      𝔼 w : ι → α, ((bernoulli ρ h0 h1).pi ι).expect (fun b =>
-        swapIndCorr (swapIterLive univ b) (swapIterFun F (swapIterLive univ b) w)) := by
+    qd ρ h0 h1 F = 𝔼 w : ι → α, ((qR ρ h0 h1).pi ι).expect (fun b =>
+      qJ          (qG           univ b) (qF          F (qG           univ b) w)) := by
+  rw [zc                , ← swapIterRun_law_R F (K := 0) (t := 0) le_rfl h0 h1 h0 h1 (by simp)
+    qJ]
+  have h : ∀ (c₀ : qE ι α) (ω : Fin 0 → qE ι α),
+      (𝔼 w : ι → α, ((qR ρ h0 h1).pi ι).expect (fun b =>
+        qJ (qG (qB c₀ ω 0).R b)
+          (qF F (qG (qB c₀ ω 0).R b)
+            (qm (qB c₀ ω 0) (qG (qB c₀ ω 0).R b) w)))) =
+      𝔼 w : ι → α, ((qR ρ h0 h1).pi ι).expect (fun b =>
+        qJ          (qG           univ b) (qF          F (qG           univ b) w)) := by
     intro c₀ ω
     refine Finset.expect_congr rfl fun w _ => FinProb.expect_congr _ fun b => ?_
-    have e : swapIterFun F (swapIterLive univ b)
-        (swapIterZ (swapIterRun c₀ ω 0) (swapIterLive univ b) w) =
-        swapIterFun F (swapIterLive univ b) w := by
+    have e : qF F (qG univ b)
+        (qm (qB c₀ ω 0) (qG univ b) w) =
+        qF          F (qG           univ b) w := by
       funext x
-      unfold swapIterFun
+      unfold qF
       congr 1
       funext i
-      by_cases hi : i ∈ swapIterLive univ b
+      by_cases hi : i ∈ qG univ b
       · simp [hi]
-      · simp [hi, swapIterZ, swapIterRun, swapIterInit]
-    show swapIndCorr (swapIterLive univ b)
-        (swapIterFun F (swapIterLive univ b)
-          (swapIterZ (swapIterRun c₀ ω 0) (swapIterLive univ b) w)) = _
+      · simp [hi, qm, qB, zq]
+    show qJ (qG univ b)
+        (qF F (qG univ b)
+          (qm (qB c₀ ω 0) (qG univ b) w)) = _
     rw [e]
   simp_rw [h]
   rw [Fintype.expect_const, Fintype.expect_const]
 
 
 private theorem si_restrExp_le_base [Nonempty α] (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1)
-    (F : (ι → α) → ℂ) (A : Finset ι) (hF : SwapDependsOn A F) :
-    swapRestrExp ρ h0 h1 F ≤ 𝔼 w : ι → α, ((bernoulli ρ h0 h1).pi ι).expect (fun b =>
-      swapIndCorr (swapIterLive A b) (swapIterFun F (swapIterLive A b) w)) := by
+    (F : (ι → α) → ℂ) (A : Finset ι) (hF : qM A F) :
+    qd ρ h0 h1 F ≤ 𝔼 w : ι → α, ((qR ρ h0 h1).pi ι).expect (fun b =>
+      qJ          (qG           A b) (qF          F (qG           A b) w)) := by
   rw [si_restrExp_bw]
   refine Finset.expect_le_expect fun w _ => FinProb.expect_mono _ fun b => ?_
-  have e : swapIterFun F (swapIterLive univ b) w = swapIterFun F (swapIterLive A b) w := by
+  have e : qF          F (qG           univ b) w = qF          F (qG           A b) w := by
     funext x
-    unfold swapIterFun
+    unfold qF
     refine hF _ _ fun i hi => ?_
-    by_cases hb : b i = true <;> simp [swapIterLive, hi, hb]
+    by_cases hb : b i = true <;> simp [qG, hi, hb]
   rw [e]
   refine swapIndCorr_mono (fun i hi => ?_) (swapInd_iterFun_dep F _ w)
-  simp only [swapIterLive, mem_filter] at hi ⊢
+  simp only [qG, mem_filter] at hi ⊢
   exact ⟨mem_univ i, hi.2⟩
 
 
 private theorem si_base_L [Nonempty α] {ε B : ℝ} (hB0 : 0 < B) (hε : 99 / 100 ≤ ε)
     (f : (ι → α) → ℂ) (hB : ∀ x, ‖f x‖ ≤ B) (hl2 : l2sq f ≤ 1)
     (hv : ε ^ 4 ≤ (val f f f f).re) (L : Finset ι) :
-    (3 / 4) / B ≤ 𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) := by
+    (3 / 4) / B ≤ 𝔼 w : ι → α, qJ          L (qF          f L w) := by
   have hε4 : (99 / 100 : ℝ) ^ 4 ≤ ε ^ 4 := pow_le_pow_left₀ (by norm_num) hε 4
   obtain ⟨P, hP1, hP⟩ := swapNine f (c := 1 - ε ^ 4) (by norm_num at hε4; linarith) hl2
     (by linarith)
@@ -8108,8 +8108,8 @@ private theorem si_base_L [Nonempty α] {ε B : ℝ} (hB0 : 0 < B) (hε : 99 / 1
 
   have hsplit : 𝔼 x : ι → α, f x * star (∏ i, P i (x i)) =
       𝔼 w : ι → α, star (∏ i ∈ Lᶜ, P i (w i)) *
-        𝔼 x : ι → α, swapIterFun f L w x * star (∏ i ∈ L, P i (x i)) := by
-    rw [← expect_expect_piecewise L (fun x => f x * star (∏ i, P i (x i))),
+        𝔼 x : ι → α, qF          f L w x * star (∏ i ∈ L, P i (x i)) := by
+    rw [← qo L (fun x => f x * star (∏ i, P i (x i))),
       Finset.expect_comm]
     refine Finset.expect_congr rfl fun w _ => ?_
     rw [Finset.mul_expect]
@@ -8119,44 +8119,44 @@ private theorem si_base_L [Nonempty α] {ε B : ℝ} (hB0 : 0 < B) (hε : 99 / 1
       congr 1
       · exact Finset.prod_congr rfl fun i hi => by simp [hi]
       · exact Finset.prod_congr rfl fun i hi => by simp [mem_compl.1 hi]
-    have h2 : f (L.piecewise x w) = swapIterFun f L w x := by
-      unfold swapIterFun
+    have h2 : f (L.piecewise x w) = qF          f L w x := by
+      unfold qF
       congr 1
     rw [h1, h2, star_mul']
     ring
-  have hC0 : ∀ w, 0 ≤ swapIndCorr L (swapIterFun f L w) := fun w => swapIndCorr_nonneg _ _
-  have hCB : ∀ w, swapIndCorr L (swapIterFun f L w) ≤ B := fun w =>
+  have hC0 : ∀ w, 0 ≤ qJ L (qF f L w) := fun w => qs _ _
+  have hCB : ∀ w, qJ L (qF f L w) ≤ B := fun w =>
     swapIndCorr_le_bound _ _ hB0.le fun x => hB _
   have hQ : 𝔼 w : ι → α, ‖star (∏ i ∈ Lᶜ, P i (w i))‖ ^ 2 ≤ 1 := by
     have e : ∀ w : ι → α, ‖star (∏ i ∈ Lᶜ, P i (w i))‖ ^ 2 = ∏ i ∈ Lᶜ, ‖P i (w i)‖ ^ 2 := by
       intro w
       rw [norm_star, norm_prod, Finset.prod_pow]
     simp_rw [e]
-    exact swapInd_expect_prod_sq_le P hPa Lᶜ
+    exact zs P hPa Lᶜ
   have hle : 88 / 100 ≤ 𝔼 w : ι → α,
-      ‖star (∏ i ∈ Lᶜ, P i (w i))‖ * swapIndCorr L (swapIterFun f L w) := by
+      ‖star (∏ i ∈ Lᶜ, P i (w i))‖ * qJ          L (qF          f L w) := by
     refine h88.trans (hP.trans ?_)
     rw [hsplit]
     refine (RCLike.norm_expect_le (K := ℂ)).trans (Finset.expect_le_expect fun w _ => ?_)
     rw [norm_mul]
-    exact mul_le_mul_of_nonneg_left (le_swapIndCorr P hPa) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_left (zo P hPa) (norm_nonneg _)
   have hcs := Finset.expect_mul_sq_le_sq_mul_sq univ (fun w : ι → α => ‖star (∏ i ∈ Lᶜ, P i (w i))‖)
-    (fun w => swapIndCorr L (swapIterFun f L w))
-  have hsq : 𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) ^ 2 ≤
-      B * 𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) := by
+    (fun w => qJ L (qF f L w))
+  have hsq : 𝔼 w : ι → α, qJ L (qF f L w) ^ 2 ≤
+      B * 𝔼 w : ι → α, qJ          L (qF          f L w) := by
     rw [Finset.mul_expect]
     refine Finset.expect_le_expect fun w _ => ?_
     rw [sq]
     exact mul_le_mul_of_nonneg_right (hCB w) (hC0 w)
-  have hE0 : 0 ≤ 𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) ^ 2 :=
+  have hE0 : 0 ≤ 𝔼 w : ι → α, qJ L (qF f L w) ^ 2 :=
     Finset.expect_nonneg fun w _ => sq_nonneg _
-  have h1 : (88 / 100 : ℝ) ^ 2 ≤ B * 𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) := by
+  have h1 : (88 / 100 : ℝ) ^ 2 ≤ B * 𝔼 w : ι → α, qJ          L (qF          f L w) := by
     calc (88 / 100 : ℝ) ^ 2 ≤ (𝔼 w : ι → α,
-          ‖star (∏ i ∈ Lᶜ, P i (w i))‖ * swapIndCorr L (swapIterFun f L w)) ^ 2 :=
+          ‖star (∏ i ∈ Lᶜ, P i (w i))‖ * qJ L (qF f L w)) ^ 2 :=
           pow_le_pow_left₀ (by norm_num) hle 2
       _ ≤ (𝔼 w : ι → α, ‖star (∏ i ∈ Lᶜ, P i (w i))‖ ^ 2) *
-          𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) ^ 2 := hcs
-      _ ≤ 1 * 𝔼 w : ι → α, swapIndCorr L (swapIterFun f L w) ^ 2 :=
+          𝔼 w : ι → α, qJ L (qF f L w) ^ 2 := hcs
+      _ ≤ 1 * 𝔼 w : ι → α, qJ L (qF f L w) ^ 2 :=
           mul_le_mul_of_nonneg_right hQ hE0
       _ ≤ _ := by rw [one_mul]; exact hsq
   rw [div_le_iff₀ hB0]
@@ -8166,40 +8166,40 @@ private theorem si_base_L [Nonempty α] {ε B : ℝ} (hB0 : 0 < B) (hε : 99 / 1
 theorem swap_base_case {ε B : ℝ} (hB0 : 0 < B) (hε : 99 / 100 ≤ ε) [Nonempty α] (ρ : ℝ)
     (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (f : (ι → α) → ℂ) (hB : ∀ x, ‖f x‖ ≤ B) (hl2 : l2sq f ≤ 1)
     (hv : ε ^ 4 ≤ (val f f f f).re) :
-    (3 / 4) / B ≤ swapRestrExp ρ h0 h1 f := by
-  rw [si_restrExp_bw, swapInd_expect_comm]
+    (3 / 4) / B ≤ qd           ρ h0 h1 f := by
+  rw [si_restrExp_bw, zt]
   exact FinProb.const_le_expect _ fun b => si_base_L hB0 hε f hB hl2 hv _
 
-private theorem si_c_pos : 0 < swapC := by unfold swapC; norm_num
+private theorem zd       : 0 < swapC := by unfold swapC; norm_num
 
 private theorem si_c_le_one : swapC ≤ 1 := by unfold swapC; norm_num
 
-private theorem si_θ_pos : 0 < swapTheta := by unfold swapTheta; norm_num
+private theorem si_θ_pos : 0 < qS        := by unfold qS; norm_num
 
-private theorem si_θ_le : swapTheta ≤ 1 := by unfold swapTheta; norm_num
+private theorem si_θ_le : qS        ≤ 1 := by unfold qS; norm_num
 
-private theorem si_γ_pos {ε : ℝ} (hε : 0 < ε) : 0 < swapGamma ε := by
-  unfold swapGamma
-  have := si_c_pos
+private theorem si_γ_pos {ε : ℝ} (hε : 0 < ε) : 0 < qZ        ε := by
+  unfold qZ
+  have := zd
   positivity
 
-private theorem si_γ_le {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) : swapGamma ε ≤ 1 := by
-  unfold swapGamma swapC
+private theorem si_γ_le {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) : qZ        ε ≤ 1 := by
+  unfold qZ swapC
   have h8 : ε ^ 8 ≤ 1 := pow_le_one₀ hε0.le hε1
   calc (1 / 10 ^ 13 : ℝ) ^ 2 * ε ^ 8 ≤ (1 / 10 ^ 13) ^ 2 * 1 := by gcongr
     _ ≤ 1 := by norm_num
 
-private theorem si_γ_lt {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) : swapGamma ε < ε ^ 2 := by
-  unfold swapGamma swapC
+private theorem si_γ_lt {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) : qZ        ε < ε ^ 2 := by
+  unfold qZ swapC
   have h8 : ε ^ 8 ≤ ε ^ 2 := pow_le_pow_of_le_one hε0.le hε1 (by norm_num)
   have h2 : 0 < ε ^ 2 := by positivity
   calc (1 / 10 ^ 13 : ℝ) ^ 2 * ε ^ 8 ≤ (1 / 10 ^ 13) ^ 2 * ε ^ 2 := by gcongr
     _ < ε ^ 2 := by nlinarith
 
-private theorem si_T_ge (ε : ℝ) : 8 / swapGamma ε ^ 2 ≤ (swapT ε : ℝ) := Nat.le_ceil _
+private theorem si_T_ge (ε : ℝ) : 8 / qZ ε ^ 2 ≤ (swapT ε : ℝ) := Nat.le_ceil _
 
 private theorem si_T_pos {ε : ℝ} (hε0 : 0 < ε) : 0 < swapT ε := by
-  have h : (0 : ℝ) < 8 / swapGamma ε ^ 2 := by
+  have h : (0 : ℝ) < 8 / qZ        ε ^ 2 := by
     have := si_γ_pos hε0
     positivity
   exact_mod_cast h.trans_le (si_T_ge ε)
@@ -8208,12 +8208,12 @@ private theorem si_t_small {ε : ℝ} (hε0 : 0 < ε) {t : ℕ} (ht : t < swapT 
     (t : ℝ) * (swapC ^ 4 * ε ^ 16) ≤ 9 := by
   have h := Nat.lt_ceil.1 ht
   have hγ := si_γ_pos hε0
-  have e : swapGamma ε ^ 2 = swapC ^ 4 * ε ^ 16 := by unfold swapGamma; ring
+  have e : qZ        ε ^ 2 = swapC ^ 4 * ε ^ 16 := by unfold qZ; ring
   rw [lt_div_iff₀ (by positivity), e] at h
   linarith
 
 private theorem si_X_eq {ε : ℝ} (hε : 0 < ε) :
-    swapGamma ε ^ 2 / (18 * (swapTheta * ε ^ 5)⁻¹) = swapX ε := by
+    qZ        ε ^ 2 / (18 * (qS        * ε ^ 5)⁻¹) = swapX ε := by
   unfold swapX
   have := si_θ_pos
   field_simp
@@ -8227,11 +8227,11 @@ private theorem si_X_pos {ε : ℝ} (hε0 : 0 < ε) : 0 < swapX ε := by
 private theorem si_X_le {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) : swapX ε ≤ 1 := by
   unfold swapX
   have hγ0 := si_γ_pos hε0
-  have hγ2 : swapGamma ε ^ 2 ≤ 1 := pow_le_one₀ hγ0.le (si_γ_le hε0 hε1)
+  have hγ2 : qZ ε ^ 2 ≤ 1 := pow_le_one₀ hγ0.le (si_γ_le hε0 hε1)
   have h5 : ε ^ 5 ≤ 1 := pow_le_one₀ hε0.le hε1
   have hθ0 := si_θ_pos
   have hθ := si_θ_le
-  calc swapGamma ε ^ 2 * swapTheta * ε ^ 5 / 18 ≤ 1 * 1 * 1 / 18 := by gcongr
+  calc qZ        ε ^ 2 * qS        * ε ^ 5 / 18 ≤ 1 * 1 * 1 / 18 := by gcongr
     _ ≤ 1 := by norm_num
 
 private theorem si_XT_pos {ε : ℝ} (hε0 : 0 < ε) : 0 < swapX ε ^ swapT ε :=
@@ -8240,15 +8240,15 @@ private theorem si_XT_pos {ε : ℝ} (hε0 : 0 < ε) : 0 < swapX ε ^ swapT ε :
 private theorem si_XT_le {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) : swapX ε ^ swapT ε ≤ 1 :=
   pow_le_one₀ (si_X_pos hε0).le (si_X_le hε0 hε1)
 
-private theorem si_eps_ge {ε : ℝ} (hε0 : 0 < ε) : ε ≤ swapEpsNext ε := by
-  unfold swapEpsNext
+private theorem si_eps_ge {ε : ℝ} (hε0 : 0 < ε) : ε ≤ qV          ε := by
+  unfold qV
   have := si_θ_pos
-  have : 0 ≤ swapTheta * ε ^ 4 / 4 := by positivity
+  have : 0 ≤ qS        * ε ^ 4 / 4 := by positivity
   linarith
 
 private theorem si_eps_sq {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
-    swapEpsNext ε ^ 2 ≤ ε ^ 2 + swapTheta * ε ^ 5 := by
-  unfold swapEpsNext swapTheta
+    qV          ε ^ 2 ≤ ε ^ 2 + qS        * ε ^ 5 := by
+  unfold qV qS
   have h8 : ε ^ 8 ≤ ε ^ 5 := pow_le_pow_of_le_one hε0.le hε1 (by norm_num)
   have h5 : 0 ≤ ε ^ 5 := by positivity
   have e : (ε + 2 / 10 ^ 12 * ε ^ 4 / 4) ^ 2 =
@@ -8257,23 +8257,23 @@ private theorem si_eps_sq {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) :
   nlinarith
 
 private theorem si_eps_le_99 {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) :
-    swapEpsNext ε ^ 2 ≤ 99 / 100 := by
+    qV          ε ^ 2 ≤ 99 / 100 := by
   have h4 : ε ^ 4 ≤ 1 := pow_le_one₀ hε0.le (by linarith)
-  have hle : swapEpsNext ε ≤ 99 / 100 + 1 / 10 ^ 12 := by
-    unfold swapEpsNext swapTheta
+  have hle : qV          ε ≤ 99 / 100 + 1 / 10 ^ 12 := by
+    unfold qV qS
     nlinarith
-  have h0 : 0 ≤ swapEpsNext ε := (hε0.le).trans (si_eps_ge hε0)
+  have h0 : 0 ≤ qV ε := (hε0.le).trans (si_eps_ge hε0)
   nlinarith
 
-private theorem si_eps_le_one {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) : swapEpsNext ε ≤ 1 := by
+private theorem si_eps_le_one {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) : qV          ε ≤ 1 := by
   have h4 : ε ^ 4 ≤ 1 := pow_le_one₀ hε0.le (by linarith)
-  unfold swapEpsNext swapTheta
+  unfold qV qS
   nlinarith
 
 private theorem si_NV0 {ε : ℝ} (hε0 : 0 < ε) (f : (ι → α) → ℂ) (hl2 : l2sq f ≤ 1)
-    (hv : ε ^ 4 ≤ (val f f f f).re) (c₀ : SwapCoins ι α) {K : ℕ}
-    (ω : Fin K → SwapCoins ι α) : ε ^ 2 ≤ swapIterNV f (swapIterRun c₀ ω 0) := by
-  unfold swapIterNV
+    (hv : ε ^ 4 ≤ (val f f f f).re) (c₀ : qE ι α) {K : ℕ}
+    (ω : Fin K → qE        ι α) : ε ^ 2 ≤ qa         f (qB          c₀ ω 0) := by
+  unfold qa
   rw [swapInd_F_init]
   have hv2 := swapInd_v2 hε0 f hv
   have hL := swapInd_l2 hε0 f hv
@@ -8289,17 +8289,17 @@ private def SiClaim (ε B ρ₀ δ : ℝ) : Prop :=
   ∀ (α : Type) [Fintype α] [DecidableEq α] [Nonempty α] (ι : Type) [Fintype ι]
     [DecidableEq ι] (f : (ι → α) → ℂ), (∀ x, ‖f x‖ ≤ B) → l2sq f ≤ 1 →
     ε ^ 4 ≤ (val f f f f).re →
-    ∀ (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1), ρ ≤ ρ₀ → δ ≤ swapRestrExp ρ h0 h1 f
+    ∀ (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1), ρ ≤ ρ₀ → δ ≤ qd ρ h0 h1 f
 
 
 private theorem si_sqrt_bounds {ε B L : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hεB : ε ≤ B)
     (hL : swapX ε ^ swapT ε * ε ^ 2 ≤ L) :
     ε * swapX ε ^ swapT ε ≤ Real.sqrt L ∧ ε * Real.sqrt (swapX ε ^ swapT ε) ≤ Real.sqrt L ∧
-      27 * B / (swapC ^ 7 * ε ^ 28 * Real.sqrt L) ≤ swapBNext ε B ∧
-      B / Real.sqrt L ≤ swapBNext ε B := by
+      27 * B / (swapC ^ 7 * ε ^ 28 * Real.sqrt L) ≤ qi ε B ∧
+      B / Real.sqrt L ≤ qi        ε B := by
   have hx0 := si_XT_pos hε0
   have hx1 := si_XT_le hε0 hε1
-  have hc0 := si_c_pos
+  have hc0 := zd
   have hc1 := si_c_le_one
   have hB0 : 0 < B := hε0.trans_le hεB
   have hsx : swapX ε ^ swapT ε ≤ Real.sqrt (swapX ε ^ swapT ε) := by
@@ -8322,13 +8322,13 @@ private theorem si_sqrt_bounds {ε B L : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) 
   refine ⟨?_, h2, ?_, ?_⟩
   · calc ε * swapX ε ^ swapT ε ≤ ε * Real.sqrt (swapX ε ^ swapT ε) := by gcongr
       _ ≤ Real.sqrt L := h2
-  · unfold swapBNext
+  · unfold qi
     exact div_le_div_of_nonneg_left (by positivity) (by positivity) hden
   · have hc7 : swapC ^ 7 * ε ^ 28 ≤ 1 := by
       have : swapC ^ 7 ≤ 1 := pow_le_one₀ hc0.le hc1
       have : ε ^ 28 ≤ 1 := pow_le_one₀ hε0.le hε1
       nlinarith [pow_pos hc0 7, pow_pos hε0 28]
-    unfold swapBNext
+    unfold qi
     calc B / Real.sqrt L = 27 * B / (27 * Real.sqrt L) := by field_simp
       _ ≤ 27 * B / (swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε)) := by
           refine div_le_div_of_nonneg_left (by positivity) (by positivity) (hden.trans ?_)
@@ -8337,21 +8337,21 @@ private theorem si_sqrt_bounds {ε B L : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) 
 
 
 private theorem si_value_R [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100)
-    (hεB : ε ≤ B) (hδ' : 0 < δ') (hIH : SiClaim (swapEpsNext ε) (swapBNext ε B) ρ₁ δ')
+    (hεB : ε ≤ B) (hδ' : 0 < δ') (hIH : SiClaim (qV ε) (qi ε B) ρ₁ δ')
     (f : (ι → α) → ℂ) (hB : ∀ x, ‖f x‖ ≤ B) (st : SwapIterState ι α)
-    (hNV : swapEpsNext ε ^ 2 ≤ swapIterNV f st)
-    (hL : swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (swapIterF f st))
+    (hNV : qV ε ^ 2 ≤ qa f st)
+    (hL : swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (qD f st))
     (ρ' : ℝ) (h0' : 0 ≤ ρ') (h1' : ρ' ≤ 1) (hρ' : ρ' ≤ ρ₁) :
     swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B) ≤
-      𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-        swapIndCorr (swapIterLive st.R b)
-          (swapIterFun f (swapIterLive st.R b) (swapIterZ st (swapIterLive st.R b) w))) := by
+      𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+        qJ (qG st.R b)
+          (qF          f (qG           st.R b) (qm        st (qG           st.R b) w))) := by
   have hε1' : ε ≤ 1 := by linarith
   have hB0 : 0 < B := hε0.trans_le hεB
   obtain ⟨hsL, -, -, hBf⟩ := si_sqrt_bounds hε0 hε1' hεB hL
   have hx0 := si_XT_pos hε0
-  have hLpos : 0 < l2sq (swapIterF f st) := lt_of_lt_of_le (by positivity) hL
-  set F := swapIterF f st with hF
+  have hLpos : 0 < l2sq (qD        f st) := lt_of_lt_of_le (by positivity) hL
+  set F := qD f st with hF
   set s := Real.sqrt (l2sq F) with hs
   have hs0 : 0 < s := Real.sqrt_pos.2 hLpos
   have hss : s ^ 2 = l2sq F := Real.sq_sqrt hLpos.le
@@ -8363,53 +8363,53 @@ private theorem si_value_R [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) 
   have hnk : ‖((s : ℂ)⁻¹)‖ = s⁻¹ := by
     rw [norm_inv, Complex.norm_real, Real.norm_of_nonneg hs0.le]
 
-  have hgB : ∀ x, ‖g x‖ ≤ swapBNext ε B := by
+  have hgB : ∀ x, ‖g x‖ ≤ qi        ε B := by
     intro x
     rw [hg, norm_mul, hnk]
     calc s⁻¹ * ‖F x‖ ≤ s⁻¹ * B := mul_le_mul_of_nonneg_left (hB _) (by positivity)
       _ = B / s := by ring
-      _ ≤ swapBNext ε B := hBf
+      _ ≤ qi ε B := hBf
   have hgl : l2sq g = 1 := by
     rw [hg, swapInd_l2sq_smul, hnk, inv_pow, hss, inv_mul_cancel₀ hLpos.ne']
-  have hgv : swapEpsNext ε ^ 4 ≤ (val g g g g).re := by
+  have hgv : qV          ε ^ 4 ≤ (val g g g g).re := by
     rw [hg, swapInd_val_smul, Complex.re_ofReal_mul, hnk]
-    have hNV2 : (swapEpsNext ε ^ 2) ^ 2 ≤ (val F F F F).re / l2sq F ^ 2 := by
+    have hNV2 : (qV          ε ^ 2) ^ 2 ≤ (val F F F F).re / l2sq F ^ 2 := by
       rw [← swapInd_NV_sq]
       exact pow_le_pow_left₀ (by positivity) hNV 2
     have e : s⁻¹ ^ 4 = (l2sq F ^ 2)⁻¹ := by rw [← hss]; ring
     rw [e, ← div_eq_inv_mul]
-    calc swapEpsNext ε ^ 4 = (swapEpsNext ε ^ 2) ^ 2 := by ring
+    calc qV          ε ^ 4 = (qV          ε ^ 2) ^ 2 := by ring
       _ ≤ _ := hNV2
-  have hgdep : SwapDependsOn st.R g := fun x y h => by
+  have hgdep : qM            st.R g := fun x y h => by
     simp only [hg]
     congr 1
     exact swapInd_F_dep f st x y h
   have hIHg := hIH α ι g hgB hgl.le hgv ρ' h0' h1' hρ'
   have hbase := si_restrExp_le_base ρ' h0' h1' g st.R hgdep
 
-  have hX : s * δ' ≤ 𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-      swapIndCorr (swapIterLive st.R b)
-        (swapIterFun f (swapIterLive st.R b) (swapIterZ st (swapIterLive st.R b) w))) := by
-    calc s * δ' ≤ s * 𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-          swapIndCorr (swapIterLive st.R b) (swapIterFun g (swapIterLive st.R b) w)) :=
+  have hX : s * δ' ≤ 𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+      qJ (qG st.R b)
+        (qF          f (qG           st.R b) (qm        st (qG           st.R b) w))) := by
+    calc s * δ' ≤ s * 𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+          qJ (qG st.R b) (qF g (qG st.R b) w)) :=
           mul_le_mul_of_nonneg_left (hIHg.trans hbase) hs0.le
-      _ = 𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-          s * swapIndCorr (swapIterLive st.R b) (swapIterFun g (swapIterLive st.R b) w)) := by
+      _ = 𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+          s * qJ          (qG           st.R b) (qF          g (qG           st.R b) w)) := by
           rw [Finset.mul_expect]
           refine Finset.expect_congr rfl fun w _ => ?_
           rw [FinProb.expect_const_mul]
       _ ≤ _ := by
           refine Finset.expect_le_expect fun w _ => FinProb.expect_mono _ fun b => ?_
-          rw [swapInd_fun_Z f st (swapIterLive st.R b) (filter_subset _ _) w, ← hF]
-          have e : swapIterFun F (swapIterLive st.R b) w =
-              fun x => (s : ℂ) * swapIterFun g (swapIterLive st.R b) w x := by
+          rw [swapInd_fun_Z f st (qG st.R b) (filter_subset _ _) w, ← hF]
+          have e : qF F (qG st.R b) w =
+              fun x => (s : ℂ) * qF          g (qG           st.R b) w x := by
             funext x
-            unfold swapIterFun
+            unfold qF
             rw [hFg]
           rw [e]
           exact swapIndCorr_mul _ _ hs0
   refine le_trans ?_ hX
-  have hc0 := si_c_pos
+  have hc0 := zd
   have hcε : swapC ^ 9 * ε ^ 38 ≤ 162 * B := by
     have h1 : swapC ^ 9 ≤ 1 := pow_le_one₀ hc0.le si_c_le_one
     have h2 : ε ^ 37 ≤ 1 := pow_le_one₀ hε0.le hε1'
@@ -8427,48 +8427,48 @@ private theorem si_value_R [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) 
 
 
 private theorem si_value_H [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100)
-    (hεB : ε ≤ B) (hδ' : 0 < δ') (hIH : SiClaim (swapEpsNext ε) (swapBNext ε B) ρ₁ δ')
+    (hεB : ε ≤ B) (hδ' : 0 < δ') (hIH : SiClaim (qV ε) (qi ε B) ρ₁ δ')
     (f : (ι → α) → ℂ) (st : SwapIterState ι α)
     (A A' : Finset ι) (hAA : ∀ i ∈ A, i ∉ A') (hAR : A ⊆ st.R)
     (hRAA : ∀ i ∈ st.R, i ∈ A ∨ i ∈ A')
-    (hL : swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (swapIterF f st))
-    (hNV : ε ^ 2 - swapTheta * ε ^ 5 ≤ swapIterNV f st)
+    (hL : swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (qD f st))
+    (hNV : ε ^ 2 - qS * ε ^ 5 ≤ qa f st)
     (u v : (ι → α) → ℂ) (η : ℂ) (hu1 : l2sq u = 1)
-    (hub : ∀ x, ‖u x‖ ≤ 27 * B / (swapC ^ 7 * ε ^ 28 * Real.sqrt (l2sq (swapIterF f st))))
-    (hvb : ∀ x, ‖v x‖ ≤ 27 * B / (swapC ^ 7 * ε ^ 28 * Real.sqrt (l2sq (swapIterF f st))))
-    (hη : swapC ^ 2 * ε ^ 9 / 6 ≤ ‖η‖) (hudep : SwapDependsOn A u) (hvdep : SwapDependsOn A' v)
-    (huval : (1 + ε ^ 2 / 10 ^ 11) * ((val (swapIterF f st) (swapIterF f st) (swapIterF f st)
-      (swapIterF f st)).re / l2sq (swapIterF f st) ^ 2) ≤ (val u u u u).re)
-    (hid : ∀ I : Finset ι, I ⊆ A → ∀ (z : ι → α) (P : (ι → α) → ℂ), SwapDependsOn (A \ I) P →
-      uinner (fun x => swapIterF f st (swapFixAt I z x)) (fun x => P x * v x) =
-        η * (Real.sqrt (l2sq (swapIterF f st)) : ℂ) * uinner (fun x => u (swapFixAt I z x)) P)
+    (hub : ∀ x, ‖u x‖ ≤ 27 * B / (swapC ^ 7 * ε ^ 28 * Real.sqrt (l2sq (qD f st))))
+    (hvb : ∀ x, ‖v x‖ ≤ 27 * B / (swapC ^ 7 * ε ^ 28 * Real.sqrt (l2sq (qD f st))))
+    (hη : swapC ^ 2 * ε ^ 9 / 6 ≤ ‖η‖) (hudep : qM A u) (hvdep : qM A' v)
+    (huval : (1 + ε ^ 2 / 10 ^ 11) * ((val (qD f st) (qD f st) (qD f st)
+      (qD f st)).re / l2sq (qD f st) ^ 2) ≤ (val u u u u).re)
+    (hid : ∀ I : Finset ι, I ⊆ A → ∀ (z : ι → α) (P : (ι → α) → ℂ), qM (A \ I) P →
+      uinner (fun x => qD f st (qO I z x)) (fun x => P x * v x) =
+        η * (Real.sqrt (l2sq (qD f st)) : ℂ) * uinner (fun x => u (qO I z x)) P)
     (ρ' : ℝ) (h0' : 0 ≤ ρ') (h1' : ρ' ≤ 1) (hρ' : ρ' ≤ ρ₁) :
     swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B) ≤
-      𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-        swapIndCorr (swapIterLive A b)
-          (swapIterFun f (swapIterLive A b) (swapIterZ st (swapIterLive A b) w))) := by
+      𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+        qJ (qG A b)
+          (qF          f (qG           A b) (qm        st (qG           A b) w))) := by
   have hε1' : ε ≤ 1 := by linarith
   have hB0 : 0 < B := hε0.trans_le hεB
   obtain ⟨-, -, hBnd, -⟩ := si_sqrt_bounds hε0 hε1' hεB hL
   have hx0 := si_XT_pos hε0
-  have hc0 := si_c_pos
-  have hLpos : 0 < l2sq (swapIterF f st) := lt_of_lt_of_le (by positivity) hL
-  set F := swapIterF f st with hF
+  have hc0 := zd
+  have hLpos : 0 < l2sq (qD        f st) := lt_of_lt_of_le (by positivity) hL
+  set F := qD f st with hF
   set s := Real.sqrt (l2sq F) with hs
   have hs0 : 0 < s := Real.sqrt_pos.2 hLpos
   have hss : s * s = l2sq F := Real.mul_self_sqrt hLpos.le
   set Bd := 27 * B / (swapC ^ 7 * ε ^ 28 * s) with hBd
   have hBd0 : 0 < Bd := by positivity
 
-  have huv : swapEpsNext ε ^ 4 ≤ (val u u u u).re := by
+  have huv : qV          ε ^ 4 ≤ (val u u u u).re := by
     have hθ := si_θ_pos
     have hm := swapInd_mr32 hε0 hε1'
-    have e1 : swapEpsNext ε = ε + 2 / 10 ^ 12 * ε ^ 4 / 4 := by unfold swapEpsNext swapTheta; rfl
+    have e1 : qV          ε = ε + 2 / 10 ^ 12 * ε ^ 4 / 4 := by unfold qV qS; rfl
     have hNV0 : 0 ≤ ε ^ 2 - 2 / 10 ^ 12 * ε ^ 5 := by
       have : ε ^ 5 ≤ ε ^ 2 := pow_le_pow_of_le_one hε0.le hε1' (by norm_num)
       nlinarith
-    have hNV' : ε ^ 2 - 2 / 10 ^ 12 * ε ^ 5 ≤ swapIterNV f st := by
-      have : swapTheta = 2 / 10 ^ 12 := rfl
+    have hNV' : ε ^ 2 - 2 / 10 ^ 12 * ε ^ 5 ≤ qa         f st := by
+      have : qS = 2 / 10 ^ 12 := rfl
       rw [← this]
       exact hNV
     have hsq : (ε ^ 2 - 2 / 10 ^ 12 * ε ^ 5) ^ 2 ≤
@@ -8487,35 +8487,35 @@ private theorem si_value_H [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) 
       · exact h i hA
       · exact h' i hA'
   have htr : ∀ b : ι → Bool,
-      ‖η * (s : ℂ)‖ * 𝔼 w : ι → α, swapIndCorr (swapIterLive A b)
-          (swapIterFun u (swapIterLive A b) w) ≤
-        Bd * 𝔼 w : ι → α, swapIndCorr (swapIterLive A b)
-          (swapIterFun f (swapIterLive A b) (swapIterZ st (swapIterLive A b) w)) := by
+      ‖η * (s : ℂ)‖ * 𝔼 w : ι → α, qJ (qG A b)
+          (qF u (qG A b) w) ≤
+        Bd * 𝔼 w : ι → α, qJ (qG A b)
+          (qF          f (qG           A b) (qm        st (qG           A b) w)) := by
     intro b
-    have hLA : swapIterLive A b ⊆ A := filter_subset _ _
-    have hX : ∀ w : ι → α, swapIterFun f (swapIterLive A b) (swapIterZ st (swapIterLive A b) w) =
-        swapIterFun F (swapIterLive A b) w := fun w => by
-      rw [swapInd_fun_Z f st (swapIterLive A b) (hLA.trans hAR) w, ← hF]
+    have hLA : qG A b ⊆ A := filter_subset _ _
+    have hX : ∀ w : ι → α, qF f (qG A b) (qm st (qG A b) w) =
+        qF          F (qG           A b) w := fun w => by
+      rw [swapInd_fun_Z f st (qG A b) (hLA.trans hAR) w, ← hF]
     simp_rw [hX]
     exact swapInd_transfer A A' hAA F u v (η * (s : ℂ)) hBd0.le hvb hvdep hudep hFdep hid _ hLA
   have hnk : ‖η * (s : ℂ)‖ = ‖η‖ * s := by
     rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
 
-  have hmain : ‖η‖ * s * δ' ≤ Bd * 𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-      swapIndCorr (swapIterLive A b)
-        (swapIterFun f (swapIterLive A b) (swapIterZ st (swapIterLive A b) w))) := by
+  have hmain : ‖η‖ * s * δ' ≤ Bd * 𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+      qJ (qG A b)
+        (qF          f (qG           A b) (qm        st (qG           A b) w))) := by
     have hns : 0 ≤ ‖η‖ * s := by positivity
-    calc ‖η‖ * s * δ' ≤ ‖η‖ * s * 𝔼 w : ι → α, ((bernoulli ρ' h0' h1').pi ι).expect (fun b =>
-          swapIndCorr (swapIterLive A b) (swapIterFun u (swapIterLive A b) w)) :=
+    calc ‖η‖ * s * δ' ≤ ‖η‖ * s * 𝔼 w : ι → α, ((qR ρ' h0' h1').pi ι).expect (fun b =>
+          qJ (qG A b) (qF u (qG A b) w)) :=
           mul_le_mul_of_nonneg_left (hIHu.trans hbase) hns
-      _ = ((bernoulli ρ' h0' h1').pi ι).expect (fun b => ‖η * (s : ℂ)‖ *
-          𝔼 w : ι → α, swapIndCorr (swapIterLive A b) (swapIterFun u (swapIterLive A b) w)) := by
-          rw [swapInd_expect_comm, FinProb.expect_const_mul, hnk]
-      _ ≤ ((bernoulli ρ' h0' h1').pi ι).expect (fun b => Bd *
-          𝔼 w : ι → α, swapIndCorr (swapIterLive A b)
-            (swapIterFun f (swapIterLive A b) (swapIterZ st (swapIterLive A b) w))) :=
+      _ = ((qR ρ' h0' h1').pi ι).expect (fun b => ‖η * (s : ℂ)‖ *
+          𝔼 w : ι → α, qJ          (qG           A b) (qF          u (qG           A b) w)) := by
+          rw [zt, FinProb.expect_const_mul, hnk]
+      _ ≤ ((qR ρ' h0' h1').pi ι).expect (fun b => Bd *
+          𝔼 w : ι → α, qJ (qG A b)
+            (qF f (qG A b) (qm st (qG A b) w))) :=
           FinProb.expect_mono _ htr
-      _ = _ := by rw [FinProb.expect_const_mul, swapInd_expect_comm]
+      _ = _ := by rw [FinProb.expect_const_mul, zt]
 
   have hkey : swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B) * Bd ≤ ‖η‖ * s * δ' := by
     have e : swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B) * Bd =
@@ -8542,11 +8542,11 @@ private def siItem1 (c ε B : ℝ) (R S : Finset ι) (f : (ι → α) → ℂ) :
     (∀ x, ‖g x‖ ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f))) ∧
     (∀ x, ‖h x‖ ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f))) ∧
     c ^ 2 * ε ^ 9 / 6 ≤ ‖η‖ ∧
-    (SwapDependsOn S g ∧ SwapDependsOn (R \ S) h ∧
+    (qM S g ∧ qM (R \ S) h ∧
       (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) ≤ (val g g g g).re ∧
-      ∀ (I : Finset ι), I ⊆ S → ∀ (z : ι → α) (P : (ι → α) → ℂ), SwapDependsOn (S \ I) P →
-        uinner (fun x => f (swapFixAt I z x)) (fun x => P x * h x) =
-          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => g (swapFixAt I z x)) P)
+      ∀ (I : Finset ι), I ⊆ S → ∀ (z : ι → α) (P : (ι → α) → ℂ), qM (S \ I) P →
+        uinner (fun x => f (qO I z x)) (fun x => P x * h x) =
+          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => g (qO I z x)) P)
 
 
 private def siItem2 (c ε B : ℝ) (R S : Finset ι) (f : (ι → α) → ℂ) : Prop :=
@@ -8555,48 +8555,48 @@ private def siItem2 (c ε B : ℝ) (R S : Finset ι) (f : (ι → α) → ℂ) :
     (∀ x, ‖g x‖ ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f))) ∧
     (∀ x, ‖h x‖ ≤ 27 * B / (c ^ 7 * ε ^ 28 * Real.sqrt (l2sq f))) ∧
     c ^ 2 * ε ^ 9 / 6 ≤ ‖η‖ ∧
-    (SwapDependsOn S g ∧ SwapDependsOn (R \ S) h ∧
+    (qM S g ∧ qM (R \ S) h ∧
       (1 + ε ^ 2 / 10 ^ 11) * ((val f f f f).re / l2sq f ^ 2) ≤ (val h h h h).re ∧
       ∀ (I : Finset ι), I ⊆ R \ S → ∀ (z : ι → α) (P : (ι → α) → ℂ),
-        SwapDependsOn ((R \ S) \ I) P →
-        uinner (fun x => f (swapFixAt I z x)) (fun x => g x * P x) =
-          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => h (swapFixAt I z x)) P)
+        qM ((R \ S) \ I) P →
+        uinner (fun x => f (qO I z x)) (fun x => g x * P x) =
+          η * (Real.sqrt (l2sq f) : ℂ) * uinner (fun x => h (qO I z x)) P)
 
 omit [DecidableEq α] in
 
 private theorem si_out_split {c ε B : ℝ} {R S : Finset ι} {f : (ι → α) → ℂ}
-    (h : SwapSvdIncOut c ε B R S f) : siItem1 c ε B R S f ∨ siItem2 c ε B R S f := by
+    (h : qu            c ε B R S f) : siItem1 c ε B R S f ∨ siItem2 c ε B R S f := by
   obtain ⟨g, h, η, h1, h2, h3, h4, h5, h6 | h6⟩ := h
   · exact Or.inl ⟨g, h, η, h1, h2, h3, h4, h5, h6⟩
   · exact Or.inr ⟨g, h, η, h1, h2, h3, h4, h5, h6⟩
 
 
-private def siClR (ε : ℝ) (f : (ι → α) → ℂ) (t : ℕ) (c₀ : SwapCoins ι α)
-    (ω : Fin (swapT ε) → SwapCoins ι α) : Prop :=
-  swapEpsNext ε ^ 2 ≤ swapIterNV f (swapIterRun c₀ ω t) ∧
-    swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (swapIterF f (swapIterRun c₀ ω t))
+private def siClR (ε : ℝ) (f : (ι → α) → ℂ) (t : ℕ) (c₀ : qE ι α)
+    (ω : Fin (swapT ε) → qE ι α) : Prop :=
+  qV ε ^ 2 ≤ qa f (qB c₀ ω t) ∧
+    swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (qD f (qB c₀ ω t))
 
 
-private def siClH1 (ε B : ℝ) (f : (ι → α) → ℂ) (t : ℕ) (c₀ : SwapCoins ι α)
-    (ω : Fin (swapT ε) → SwapCoins ι α) : Prop :=
-  t < swapT ε ∧ swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (swapIterF f (swapIterRun c₀ ω t)) ∧
-    ε ^ 2 - swapTheta * ε ^ 5 ≤ swapIterNV f (swapIterRun c₀ ω t) ∧
-    siItem1 swapC ε B (swapIterRun c₀ ω t).R (swapIterRun c₀ ω t).S
-      (swapIterF f (swapIterRun c₀ ω t))
+private def siClH1 (ε B : ℝ) (f : (ι → α) → ℂ) (t : ℕ) (c₀ : qE ι α)
+    (ω : Fin (swapT ε) → qE ι α) : Prop :=
+  t < swapT ε ∧ swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (qD f (qB c₀ ω t)) ∧
+    ε ^ 2 - qS * ε ^ 5 ≤ qa f (qB c₀ ω t) ∧
+    siItem1 swapC ε B (qB c₀ ω t).R (qB c₀ ω t).S
+      (qD f (qB c₀ ω t))
 
 
-private def siClH2 (ε B : ℝ) (f : (ι → α) → ℂ) (t : ℕ) (c₀ : SwapCoins ι α)
-    (ω : Fin (swapT ε) → SwapCoins ι α) : Prop :=
-  t < swapT ε ∧ swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (swapIterF f (swapIterRun c₀ ω t)) ∧
-    ε ^ 2 - swapTheta * ε ^ 5 ≤ swapIterNV f (swapIterRun c₀ ω t) ∧
-    siItem2 swapC ε B (swapIterRun c₀ ω t).R (swapIterRun c₀ ω t).S
-      (swapIterF f (swapIterRun c₀ ω t))
+private def siClH2 (ε B : ℝ) (f : (ι → α) → ℂ) (t : ℕ) (c₀ : qE ι α)
+    (ω : Fin (swapT ε) → qE ι α) : Prop :=
+  t < swapT ε ∧ swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (qD f (qB c₀ ω t)) ∧
+    ε ^ 2 - qS * ε ^ 5 ≤ qa f (qB c₀ ω t) ∧
+    siItem2 swapC ε B (qB c₀ ω t).R (qB c₀ ω t).S
+      (qD f (qB c₀ ω t))
 
 
 private theorem si_cover {ε B : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) (f : (ι → α) → ℂ)
     (hB : ∀ x, ‖f x‖ ≤ B) (hl2 : l2sq f ≤ 1) (hv : ε ^ 4 ≤ (val f f f f).re)
-    (c₀ : SwapCoins ι α) (ω : Fin (swapT ε) → SwapCoins ι α)
-    (hO : swapIterOutcome swapTheta ε (swapGamma ε) (swapT ε) swapSvdChoice f c₀ ω) :
+    (c₀ : qE ι α) (ω : Fin (swapT ε) → qE ι α)
+    (hO : zR qS ε (qZ ε) (swapT ε) zK f c₀ ω) :
     ∃ k ∈ range (swapT ε), siClR ε f (k + 1) c₀ ω ∨ siClH1 ε B f (k + 1) c₀ ω ∨
       siClH2 ε B f (k + 1) c₀ ω := by
   have hε1' : ε ≤ 1 := by linarith
@@ -8617,35 +8617,35 @@ private theorem si_cover {ε B : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) (f 
     calc swapX ε ^ swapT ε * ε ^ 2 ≤ swapX ε ^ swapT ε * l2sq f :=
           mul_le_mul_of_nonneg_left hL2 (pow_nonneg hx0.le _)
       _ ≤ _ := h
-  · obtain ⟨τ, hτd⟩ : ∃ τ, τ = swapIterTau (swapGamma ε) (swapT ε) swapSvdChoice f c₀ ω :=
+  · obtain ⟨τ, hτd⟩ : ∃ τ, τ = qP (qZ ε) (swapT ε) zK f c₀ ω :=
       ⟨_, rfl⟩
     rw [← hτd] at hτ1 hτT hstop hNVτ hnorm
     refine ⟨τ - 1, mem_range.2 (by omega), ?_⟩
     have e : τ - 1 + 1 = τ := by omega
     rw [e]
-    have hLτ : swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (swapIterF f (swapIterRun c₀ ω τ)) := by
+    have hLτ : swapX ε ^ swapT ε * ε ^ 2 ≤ l2sq (qD        f (qB          c₀ ω τ)) := by
       have h := hnorm τ le_rfl
       rw [hx] at h
       calc swapX ε ^ swapT ε * ε ^ 2 ≤ swapX ε ^ τ * l2sq f :=
             mul_le_mul (pow_le_pow_of_le_one hx0.le hx1 hτT.le) hL2 (by positivity)
               (pow_nonneg hx0.le _)
         _ ≤ _ := h
-    by_cases hR : swapEpsNext ε ^ 2 ≤ swapIterNV f (swapIterRun c₀ ω τ)
+    by_cases hR : qV ε ^ 2 ≤ qa f (qB c₀ ω τ)
     · exact Or.inl ⟨hR, hLτ⟩
     right
-    have hNVτ' : ε ^ 2 - swapTheta * ε ^ 5 ≤ swapIterNV f (swapIterRun c₀ ω τ) := by linarith
-    have hnv : ε ^ 2 / 2 ≤ swapIterNV f (swapIterRun c₀ ω τ) := by
-      have : swapTheta * ε ^ 5 ≤ ε ^ 2 / 2 := by
+    have hNVτ' : ε ^ 2 - qS        * ε ^ 5 ≤ qa         f (qB          c₀ ω τ) := by linarith
+    have hnv : ε ^ 2 / 2 ≤ qa         f (qB          c₀ ω τ) := by
+      have : qS        * ε ^ 5 ≤ ε ^ 2 / 2 := by
         have h5 : ε ^ 5 ≤ ε ^ 2 := pow_le_pow_of_le_one hε0.le hε1' (by norm_num)
-        unfold swapTheta
+        unfold qS
         nlinarith [pow_pos hε0 5]
       linarith
-    have hnv' : swapIterNV f (swapIterRun c₀ ω τ) ≤ 99 / 100 :=
+    have hnv' : qa f (qB c₀ ω τ) ≤ 99 / 100 :=
       (le_of_not_ge hR).trans (si_eps_le_99 hε0 hε1)
-    have hout := swap_svdinc (c := swapC) (ε := ε) (B := B) si_c_pos (by unfold swapC; rfl) hε0
-      hε1' (swapIterF f (swapIterRun c₀ ω τ)) (swapIterRun c₀ ω τ).S (swapIterRun c₀ ω τ).R
-      (swapIterRun_S_subset c₀ ω τ) (swapInd_F_dep f _) (fun x => hB _)
-      (swapSvdChoice (swapIterRun c₀ ω τ).S (swapIterF f (swapIterRun c₀ ω τ))) τ
+    have hout := swap_svdinc (c := swapC) (ε := ε) (B := B) zd       (by unfold swapC; rfl) hε0
+      hε1' (qD f (qB c₀ ω τ)) (qB c₀ ω τ).S (qB c₀ ω τ).R
+      (zT c₀ ω τ) (swapInd_F_dep f _) (fun x => hB _)
+      (zK (qB c₀ ω τ).S (qD f (qB c₀ ω τ))) τ
       (si_t_small hε0 hτT) hstop.le hnv hnv'
     rcases si_out_split hout with h1 | h2
     · exact Or.inl ⟨hτT, hLτ, hNVτ', h1⟩
@@ -8656,8 +8656,8 @@ open scoped Classical in
 
 private theorem si_ind_le {ε B : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) (f : (ι → α) → ℂ)
     (hB : ∀ x, ‖f x‖ ≤ B) (hl2 : l2sq f ≤ 1) (hv : ε ^ 4 ≤ (val f f f f).re)
-    (c₀ : SwapCoins ι α) (ω : Fin (swapT ε) → SwapCoins ι α) :
-    (if swapIterOutcome swapTheta ε (swapGamma ε) (swapT ε) swapSvdChoice f c₀ ω then (1 : ℝ)
+    (c₀ : qE ι α) (ω : Fin (swapT ε) → qE ι α) :
+    (if zR qS ε (qZ ε) (swapT ε) zK f c₀ ω then (1 : ℝ)
       else 0) ≤ ∑ k ∈ range (swapT ε),
         ((if siClR ε f (k + 1) c₀ ω then (1 : ℝ) else 0) +
           (if siClH1 ε B f (k + 1) c₀ ω then (1 : ℝ) else 0) +
@@ -8674,9 +8674,9 @@ private theorem si_ind_le {ε B : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) (f
   · exact Finset.sum_nonneg hnn
 
 
-private theorem si_density {ε ρ ρ₁ : ℝ} (h0 : 0 ≤ ρ) (hρ : ρ ≤ swapRhoNext ε ρ₁) {t : ℕ}
+private theorem si_density {ε ρ ρ₁ : ℝ} (h0 : 0 ≤ ρ) (hρ : ρ ≤ qz ε ρ₁) {t : ℕ}
     (ht : t ≤ swapT ε) : (2 : ℝ) ^ t * ρ ≤ ρ₁ := by
-  unfold swapRhoNext at hρ
+  unfold qz at hρ
   rw [le_div_iff₀ (by positivity)] at hρ
   calc (2 : ℝ) ^ t * ρ ≤ 2 ^ swapT ε * ρ :=
         mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) ht) h0
@@ -8687,47 +8687,47 @@ open scoped Classical in
 
 private theorem si_prob_R [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100)
     (hεB : ε ≤ B) (hρ1 : ρ₁ ≤ 1) (hδ' : 0 < δ')
-    (hIH : SiClaim (swapEpsNext ε) (swapBNext ε B) ρ₁ δ') (f : (ι → α) → ℂ)
-    (hB : ∀ x, ‖f x‖ ≤ B) (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ swapRhoNext ε ρ₁)
+    (hIH : SiClaim (qV ε) (qi ε B) ρ₁ δ') (f : (ι → α) → ℂ)
+    (hB : ∀ x, ‖f x‖ ≤ B) (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ qz ε ρ₁)
     (t : ℕ) (ht : t ≤ swapT ε) :
-    (𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α,
+    (𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α,
         if siClR ε f t c₀ ω then (1 : ℝ) else 0) *
-      (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B)) ≤ swapRestrExp ρ h0 h1 f := by
+      (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B)) ≤ qd           ρ h0 h1 f := by
   have h2 := si_density h0 hρ ht
   have h0' : 0 ≤ (2 : ℝ) ^ t * ρ := by positivity
   have h1' : (2 : ℝ) ^ t * ρ ≤ 1 := h2.trans hρ1
-  rw [si_restrExp_fixLaw, ← swapIterRun_law_R f ht h0' h1' h0 h1 (swapInd_half_pow t ρ) swapIndCorr]
-  refine swapInd_class_bound _ _ (fun c ω => ?_) (fun c ω hc => ?_)
-  · exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => swapIndCorr_nonneg _ _
+  rw [zc, ← swapIterRun_law_R f ht h0' h1' h0 h1 (swapInd_half_pow t ρ) qJ]
+  refine zu _ _ (fun c ω => ?_) (fun c ω hc => ?_)
+  · exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => qs _ _
   · exact si_value_R hε0 hε1 hεB hδ' hIH f hB _ hc.1 hc.2 _ h0' h1' h2
 
 open scoped Classical in
 
 private theorem si_prob_H1 [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100)
     (hεB : ε ≤ B) (hρ1 : ρ₁ ≤ 1) (hδ' : 0 < δ')
-    (hIH : SiClaim (swapEpsNext ε) (swapBNext ε B) ρ₁ δ') (f : (ι → α) → ℂ)
-    (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ swapRhoNext ε ρ₁) (t : ℕ) :
-    (𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α,
+    (hIH : SiClaim (qV ε) (qi ε B) ρ₁ δ') (f : (ι → α) → ℂ)
+    (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ qz ε ρ₁) (t : ℕ) :
+    (𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α,
         if siClH1 ε B f t c₀ ω then (1 : ℝ) else 0) *
-      (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B)) ≤ swapRestrExp ρ h0 h1 f := by
+      (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B)) ≤ qd           ρ h0 h1 f := by
   by_cases htT : t < swapT ε
   swap
   · have : ∀ c₀ ω, ¬ siClH1 ε B f t c₀ ω := fun c₀ ω h => htT h.1
     simp only [this, ite_false, Finset.expect_const_zero, zero_mul]
     rw [si_restrExp_bw]
-    exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => swapIndCorr_nonneg _ _
+    exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => qs _ _
   have h2 := si_density h0 hρ (Nat.succ_le_of_lt htT)
   have h0' : 0 ≤ (2 : ℝ) ^ (t + 1) * ρ := by positivity
   have h1' : (2 : ℝ) ^ (t + 1) * ρ ≤ 1 := h2.trans hρ1
-  rw [si_restrExp_fixLaw, ← swapIterRun_law_S f htT.le h0' h1' h0 h1 (swapInd_half_pow (t + 1) ρ)
-    swapIndCorr]
-  refine swapInd_class_bound _ _ (fun c ω => ?_) (fun c ω hc => ?_)
-  · exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => swapIndCorr_nonneg _ _
+  rw [zc, ← swapIterRun_law_S f htT.le h0' h1' h0 h1 (swapInd_half_pow (t + 1) ρ)
+    qJ]
+  refine zu _ _ (fun c ω => ?_) (fun c ω hc => ?_)
+  · exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => qs _ _
   · obtain ⟨-, hL, hNV, g, h, η, hg1, -, hgb, hhb, hη, hgdep, hhdep, hval, hid⟩ := hc
-    have hSR := swapIterRun_S_subset c ω t
+    have hSR := zT c ω t
     refine si_value_H hε0 hε1 hεB hδ' hIH f _ _ _ (fun i hi h' => (mem_sdiff.1 h').2 hi) hSR
       (fun i hi => ?_) hL hNV g h η hg1 hgb hhb hη hgdep hhdep hval hid _ h0' h1' h2
-    by_cases hS : i ∈ (swapIterRun c ω t).S
+    by_cases hS : i ∈ (qB c ω t).S
     · exact Or.inl hS
     · exact Or.inr (mem_sdiff.2 ⟨hi, hS⟩)
 
@@ -8735,31 +8735,31 @@ open scoped Classical in
 
 private theorem si_prob_H2 [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100)
     (hεB : ε ≤ B) (hρ1 : ρ₁ ≤ 1) (hδ' : 0 < δ')
-    (hIH : SiClaim (swapEpsNext ε) (swapBNext ε B) ρ₁ δ') (f : (ι → α) → ℂ)
-    (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ swapRhoNext ε ρ₁) (t : ℕ) :
-    (𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α,
+    (hIH : SiClaim (qV ε) (qi ε B) ρ₁ δ') (f : (ι → α) → ℂ)
+    (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ qz ε ρ₁) (t : ℕ) :
+    (𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α,
         if siClH2 ε B f t c₀ ω then (1 : ℝ) else 0) *
-      (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B)) ≤ swapRestrExp ρ h0 h1 f := by
+      (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * δ' / (162 * B)) ≤ qd           ρ h0 h1 f := by
   by_cases htT : t < swapT ε
   swap
   · have : ∀ c₀ ω, ¬ siClH2 ε B f t c₀ ω := fun c₀ ω h => htT h.1
     simp only [this, ite_false, Finset.expect_const_zero, zero_mul]
     rw [si_restrExp_bw]
-    exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => swapIndCorr_nonneg _ _
+    exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => qs _ _
   have h2 := si_density h0 hρ (Nat.succ_le_of_lt htT)
   have h0' : 0 ≤ (2 : ℝ) ^ (t + 1) * ρ := by positivity
   have h1' : (2 : ℝ) ^ (t + 1) * ρ ≤ 1 := h2.trans hρ1
-  rw [si_restrExp_fixLaw, ← swapIterRun_law_T f htT.le h0' h1' h0 h1 (swapInd_half_pow (t + 1) ρ)
-    swapIndCorr]
-  refine swapInd_class_bound _ _ (fun c ω => ?_) (fun c ω hc => ?_)
-  · exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => swapIndCorr_nonneg _ _
+  rw [zc, ← swapIterRun_law_T f htT.le h0' h1' h0 h1 (swapInd_half_pow (t + 1) ρ)
+    qJ]
+  refine zu _ _ (fun c ω => ?_) (fun c ω hc => ?_)
+  · exact Finset.expect_nonneg fun w _ => FinProb.expect_nonneg _ fun b => qs _ _
   · obtain ⟨-, hL, hNV, g, h, η, -, hh1, hgb, hhb, hη, hgdep, hhdep, hval, hid⟩ := hc
-    have hid' : ∀ I : Finset ι, I ⊆ (swapIterRun c ω t).R \ (swapIterRun c ω t).S →
+    have hid' : ∀ I : Finset ι, I ⊆ (qB c ω t).R \ (qB c ω t).S →
         ∀ (z : ι → α) (P : (ι → α) → ℂ),
-        SwapDependsOn (((swapIterRun c ω t).R \ (swapIterRun c ω t).S) \ I) P →
-        uinner (fun x => swapIterF f (swapIterRun c ω t) (swapFixAt I z x)) (fun x => P x * g x) =
-          η * (Real.sqrt (l2sq (swapIterF f (swapIterRun c ω t))) : ℂ) *
-            uinner (fun x => h (swapFixAt I z x)) P := by
+        qM (((qB c ω t).R \ (qB c ω t).S) \ I) P →
+        uinner (fun x => qD f (qB c ω t) (qO I z x)) (fun x => P x * g x) =
+          η * (Real.sqrt (l2sq (qD f (qB c ω t))) : ℂ) *
+            uinner (fun x => h (qO        I z x)) P := by
       intro I hI z P hP
       rw [← hid I hI z P hP]
       congr 1
@@ -8767,7 +8767,7 @@ private theorem si_prob_H2 [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) 
       ring
     refine si_value_H hε0 hε1 hεB hδ' hIH f _ _ _ (fun i hi h' => (mem_sdiff.1 hi).2 h')
       sdiff_subset (fun i hi => ?_) hL hNV h g η hh1 hhb hgb hη hhdep hgdep hval hid' _ h0' h1' h2
-    by_cases hS : i ∈ (swapIterRun c ω t).S
+    by_cases hS : i ∈ (qB c ω t).S
     · exact Or.inr hS
     · exact Or.inl (mem_sdiff.2 ⟨hi, hS⟩)
 
@@ -8775,18 +8775,18 @@ private theorem si_prob_H2 [Nonempty α] {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) 
 theorem swap_step {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) (hεB : ε ≤ B)
     (hρ0 : 0 < ρ₁) (hρ1 : ρ₁ ≤ 1) (hδ' : 0 < δ')
     (hIH : ∀ (α : Type) [Fintype α] [DecidableEq α] [Nonempty α] (ι : Type) [Fintype ι]
-        [DecidableEq ι] (f : (ι → α) → ℂ), (∀ x, ‖f x‖ ≤ swapBNext ε B) → l2sq f ≤ 1 →
-        swapEpsNext ε ^ 4 ≤ (val f f f f).re →
-        ∀ (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1), ρ ≤ ρ₁ → δ' ≤ swapRestrExp ρ h0 h1 f)
+        [DecidableEq ι] (f : (ι → α) → ℂ), (∀ x, ‖f x‖ ≤ qi ε B) → l2sq f ≤ 1 →
+        qV ε ^ 4 ≤ (val f f f f).re →
+        ∀ (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1), ρ ≤ ρ₁ → δ' ≤ qd ρ h0 h1 f)
     (α : Type) [Fintype α] [DecidableEq α] [Nonempty α] (ι : Type) [Fintype ι] [DecidableEq ι]
     (f : (ι → α) → ℂ) (hB : ∀ x, ‖f x‖ ≤ B) (hl2 : l2sq f ≤ 1) (hv : ε ^ 4 ≤ (val f f f f).re)
-    (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ swapRhoNext ε ρ₁) :
-    swapDeltaNext ε B δ' ≤ swapRestrExp ρ h0 h1 f := by
+    (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (hρ : ρ ≤ qz ε ρ₁) :
+    zL            ε B δ' ≤ qd           ρ h0 h1 f := by
   classical
   have := hρ0
   have hε1' : ε ≤ 1 := by linarith
   have hB0 : 0 < B := hε0.trans_le hεB
-  have hc0 := si_c_pos
+  have hc0 := zd
   have hθ0 := si_θ_pos
   have hγ0 := si_γ_pos hε0
   have hTpos := si_T_pos hε0
@@ -8795,27 +8795,27 @@ theorem swap_step {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) 
   have hV0 : 0 ≤ V := by positivity
   have hL2 := swapInd_l2 hε0 f hv
 
-  have hlarge := swapTlarge swapSvdChoice f hB hε0 (by linarith) hθ0 si_θ_le hγ0
+  have hlarge := swapTlarge zK            f hB hε0 (by linarith) hθ0 si_θ_le hγ0
     (si_γ_le hε0 hε1') (si_γ_lt hε0 hε1') (si_T_ge ε) hl2 (swapInd_v2 hε0 f hv)
   rw [si_X_eq hε0] at hlarge
-  have hPG : swapPGood ε B ≤ (swapGamma ε ^ 4 * swapX ε ^ swapT ε * l2sq f /
-      (36 * (swapTheta * ε ^ 5)⁻¹ * B ^ 2)) ^ swapT ε := by
-    unfold swapPGood
+  have hPG : zf ε B ≤ (qZ ε ^ 4 * swapX ε ^ swapT ε * l2sq f /
+      (36 * (qS        * ε ^ 5)⁻¹ * B ^ 2)) ^ swapT ε := by
+    unfold zf
     refine pow_le_pow_left₀ (by positivity) ?_ _
-    have e : swapGamma ε ^ 4 * swapX ε ^ swapT ε * l2sq f / (36 * (swapTheta * ε ^ 5)⁻¹ * B ^ 2) =
-        swapGamma ε ^ 4 * swapX ε ^ swapT ε * l2sq f * (swapTheta * ε ^ 5) / (36 * B ^ 2) := by
+    have e : qZ ε ^ 4 * swapX ε ^ swapT ε * l2sq f / (36 * (qS * ε ^ 5)⁻¹ * B ^ 2) =
+        qZ        ε ^ 4 * swapX ε ^ swapT ε * l2sq f * (qS        * ε ^ 5) / (36 * B ^ 2) := by
       field_simp
     rw [e]
     gcongr
 
-  set Pr : (SwapCoins ι α → (Fin (swapT ε) → SwapCoins ι α) → Prop) → ℝ := fun C =>
-    𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α, if C c₀ ω then (1 : ℝ) else 0
+  set Pr : (qE ι α → (Fin (swapT ε) → qE ι α) → Prop) → ℝ := fun C =>
+    𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α, if C c₀ ω then (1 : ℝ) else 0
     with hPr
-  have hsum : (𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α,
-      if swapIterOutcome swapTheta ε (swapGamma ε) (swapT ε) swapSvdChoice f c₀ ω then (1 : ℝ)
+  have hsum : (𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α,
+      if zR qS ε (qZ ε) (swapT ε) zK f c₀ ω then (1 : ℝ)
         else 0) ≤ ∑ k ∈ range (swapT ε),
           (Pr (siClR ε f (k + 1)) + Pr (siClH1 ε B f (k + 1)) + Pr (siClH2 ε B f (k + 1))) := by
-    calc _ ≤ 𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α,
+    calc _ ≤ 𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α,
           ∑ k ∈ range (swapT ε),
             ((if siClR ε f (k + 1) c₀ ω then (1 : ℝ) else 0) +
               (if siClH1 ε B f (k + 1) c₀ ω then (1 : ℝ) else 0) +
@@ -8826,7 +8826,7 @@ theorem swap_step {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) 
           simp only [hPr, Finset.expect_sum_comm, Finset.expect_add_distrib]
   have hcl : ∀ k ∈ range (swapT ε),
       (Pr (siClR ε f (k + 1)) + Pr (siClH1 ε B f (k + 1)) + Pr (siClH2 ε B f (k + 1))) * V ≤
-        3 * swapRestrExp ρ h0 h1 f := by
+        3 * qd           ρ h0 h1 f := by
     intro k hk
     have h1' := si_prob_R hε0 hε1 hεB hρ1 hδ' hIH f hB ρ h0 h1 hρ (k + 1)
       (Nat.succ_le_of_lt (mem_range.1 hk))
@@ -8834,9 +8834,9 @@ theorem swap_step {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) 
     have h3' := si_prob_H2 hε0 hε1 hεB hρ1 hδ' hIH f ρ h0 h1 hρ (k + 1)
     simp only [hPr] at h1' h2' h3' ⊢
     linarith
-  have htot : swapPGood ε B * V ≤ swapT ε * (3 * swapRestrExp ρ h0 h1 f) := by
-    calc swapPGood ε B * V ≤ (𝔼 c₀ : SwapCoins ι α, 𝔼 ω : Fin (swapT ε) → SwapCoins ι α,
-          if swapIterOutcome swapTheta ε (swapGamma ε) (swapT ε) swapSvdChoice f c₀ ω then (1 : ℝ)
+  have htot : zf        ε B * V ≤ swapT ε * (3 * qd           ρ h0 h1 f) := by
+    calc zf ε B * V ≤ (𝔼 c₀ : qE ι α, 𝔼 ω : Fin (swapT ε) → qE ι α,
+          if zR qS ε (qZ ε) (swapT ε) zK f c₀ ω then (1 : ℝ)
             else 0) * V := mul_le_mul_of_nonneg_right (hPG.trans hlarge) hV0
       _ ≤ (∑ k ∈ range (swapT ε),
           (Pr (siClR ε f (k + 1)) + Pr (siClH1 ε B f (k + 1)) + Pr (siClH2 ε B f (k + 1)))) * V :=
@@ -8844,11 +8844,11 @@ theorem swap_step {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) 
       _ = ∑ k ∈ range (swapT ε),
           (Pr (siClR ε f (k + 1)) + Pr (siClH1 ε B f (k + 1)) + Pr (siClH2 ε B f (k + 1))) * V :=
           Finset.sum_mul _ _ _
-      _ ≤ ∑ _k ∈ range (swapT ε), 3 * swapRestrExp ρ h0 h1 f := Finset.sum_le_sum hcl
-      _ = swapT ε * (3 * swapRestrExp ρ h0 h1 f) := by
+      _ ≤ ∑ _k ∈ range (swapT ε), 3 * qd ρ h0 h1 f := Finset.sum_le_sum hcl
+      _ = swapT ε * (3 * qd           ρ h0 h1 f) := by
           rw [Finset.sum_const, card_range, nsmul_eq_mul]
   have hT0 : (0 : ℝ) < swapT ε := by exact_mod_cast hTpos
-  unfold swapDeltaNext
+  unfold zL
   rw [← hV, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
   linarith
 
@@ -8863,15 +8863,15 @@ private theorem si_claim_base {ε B : ℝ} (hB0 : 0 < B) (hε : 99 / 100 ≤ ε)
 
 private theorem si_claim_step {ε B ρ₁ δ' : ℝ} (hε0 : 0 < ε) (hε1 : ε < 99 / 100) (hεB : ε ≤ B)
     (hρ0 : 0 < ρ₁) (hρ1 : ρ₁ ≤ 1) (hδ' : 0 < δ')
-    (hIH : SiClaim (swapEpsNext ε) (swapBNext ε B) ρ₁ δ') :
-    SiClaim ε B (swapRhoNext ε ρ₁) (swapDeltaNext ε B δ') := by
+    (hIH : SiClaim (qV ε) (qi ε B) ρ₁ δ') :
+    SiClaim ε B (qz          ε ρ₁) (zL            ε B δ') := by
   intro α _ _ _ ι _ _ f hB hl2 hv ρ h0 h1 hρ
   exact swap_step hε0 hε1 hεB hρ0 hρ1 hδ' hIH α ι f hB hl2 hv ρ h0 h1 hρ
 
 
 private theorem si_q_facts {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε : 1 / (M : ℝ) ≤ ε) {q : ℝ}
     (hq : q = (1 / 2 : ℝ) ^ (M + 50)) :
-    0 < q ∧ q ≤ 1 / 2 ∧ q ≤ ε ∧ q ≤ swapC ∧ q ≤ swapTheta ∧ q ≤ 1 / 162 := by
+    0 < q ∧ q ≤ 1 / 2 ∧ q ≤ ε ∧ q ≤ swapC ∧ q ≤ qS        ∧ q ≤ 1 / 162 := by
   have h50 : (1 / 2 : ℝ) ^ (M + 50) ≤ (1 / 2) ^ 50 :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
   have hM2 : (1 / 2 : ℝ) ^ (M + 50) ≤ (1 / 2) ^ M :=
@@ -8886,12 +8886,12 @@ private theorem si_q_facts {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε : 1 / (M : �
   · exact h50.trans (by norm_num)
   · unfold swapC
     exact h50.trans (by norm_num)
-  · unfold swapTheta
+  · unfold qS
     exact h50.trans (by norm_num)
   · exact h50.trans (by norm_num)
 
 private theorem si_T_le {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (hε : 1 / (M : ℝ) ≤ ε) :
-    swapT ε ≤ swapIndT0 M := by
+    swapT ε ≤ ql        M := by
   unfold swapT
   rw [Nat.ceil_le]
   have hMpos : (0 : ℝ) < M := by exact_mod_cast hM
@@ -8900,8 +8900,8 @@ private theorem si_T_le {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (hε
     linarith
   have hγ := si_γ_pos hε0
   rw [div_le_iff₀ (by positivity)]
-  have e : ((swapIndT0 M : ℕ) : ℝ) * swapGamma ε ^ 2 = 8 * ((M : ℝ) * ε) ^ 16 := by
-    unfold swapIndT0 swapGamma swapC
+  have e : ((ql        M : ℕ) : ℝ) * qZ        ε ^ 2 = 8 * ((M : ℝ) * ε) ^ 16 := by
+    unfold ql qZ swapC
     push_cast
     ring
   rw [e]
@@ -8910,26 +8910,26 @@ private theorem si_T_le {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (hε
 
 private theorem si_XT_ge {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (hε : 1 / (M : ℝ) ≤ ε) {q : ℝ} (hq : q = (1 / 2 : ℝ) ^ (M + 50)) :
-    q ^ (27 * swapIndT0 M) ≤ swapX ε ^ swapT ε := by
+    q ^ (27 * ql        M) ≤ swapX ε ^ swapT ε := by
   obtain ⟨hq0, -, hqε, hqc, hqθ, hqk⟩ := si_q_facts hM hε hq
   have h18 : q ≤ 1 / 18 := hqk.trans (by norm_num)
-  have hc0 := si_c_pos
+  have hc0 := zd
   have hθ0 := si_θ_pos
   have hX : q ^ 27 ≤ swapX ε := by
     calc q ^ 27 = q ^ 4 * q ^ 16 * q * q ^ 5 * q := by ring
-      _ ≤ swapC ^ 4 * ε ^ 16 * swapTheta * ε ^ 5 * (1 / 18) := by gcongr
-      _ = swapX ε := by unfold swapX swapGamma; ring
-  calc q ^ (27 * swapIndT0 M) = (q ^ 27) ^ swapIndT0 M := pow_mul _ _ _
-    _ ≤ swapX ε ^ swapIndT0 M := pow_le_pow_left₀ (by positivity) hX _
+      _ ≤ swapC ^ 4 * ε ^ 16 * qS        * ε ^ 5 * (1 / 18) := by gcongr
+      _ = swapX ε := by unfold swapX qZ; ring
+  calc q ^ (27 * ql M) = (q ^ 27) ^ ql M := pow_mul _ _ _
+    _ ≤ swapX ε ^ ql        M := pow_le_pow_left₀ (by positivity) hX _
     _ ≤ swapX ε ^ swapT ε := pow_le_pow_of_le_one (si_X_pos hε0).le (si_X_le hε0 hε1)
         (si_T_le hM hε0 hε)
 
 private theorem si_mu_ge {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1)
     (hε : 1 / (M : ℝ) ≤ ε) {q : ℝ} (hq : q = (1 / 2 : ℝ) ^ (M + 50)) :
-    q ^ swapIndV0 M ≤ swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) / 27 := by
+    q ^ qn        M ≤ swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) / 27 := by
   obtain ⟨hq0, -, hqε, hqc, -, hqk⟩ := si_q_facts hM hε hq
   have h27 : q ≤ 1 / 27 := hqk.trans (by norm_num)
-  have hc0 := si_c_pos
+  have hc0 := zd
   have hx0 := si_XT_pos hε0
   have hx1 := si_XT_le hε0 hε1
   have hsx : swapX ε ^ swapT ε ≤ Real.sqrt (swapX ε ^ swapT ε) := by
@@ -8938,8 +8938,8 @@ private theorem si_mu_ge {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (h�
     have h3 := Real.sqrt_nonneg (swapX ε ^ swapT ε)
     nlinarith
   have hxT := (si_XT_ge hM hε0 hε1 hε hq).trans hsx
-  unfold swapIndV0
-  calc q ^ (37 + 27 * swapIndT0 M) = q ^ 7 * q ^ 29 * q ^ (27 * swapIndT0 M) * q := by ring
+  unfold qn
+  calc q ^ (37 + 27 * ql        M) = q ^ 7 * q ^ 29 * q ^ (27 * ql        M) * q := by ring
     _ ≤ swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) * (1 / 27) := by gcongr
     _ = _ := by ring
 
@@ -8947,26 +8947,26 @@ private theorem si_mu_ge {M : ℕ} (hM : 1 ≤ M) {ε : ℝ} (hε0 : 0 < ε) (h�
 private theorem si_step_bounds {M : ℕ} (hM : 1 ≤ M) {ε₀ ε B ρ₁ δ' q : ℝ} {e h : ℕ}
     (hq : q = (1 / 2 : ℝ) ^ (M + 50)) (hε₀ : 0 < ε₀) (hM' : 1 / (M : ℝ) ≤ ε₀) (hε₀1 : ε₀ ≤ 1)
     (hε₀ε : ε₀ ≤ ε) (hε1 : ε < 99 / 100) (hεB : ε ≤ B)
-    (hρ₁ : q ^ e * (ε₀ / (2 * swapBNext ε B)) ^ h ≤ ρ₁)
-    (hδ₁ : q ^ e * (ε₀ / (2 * swapBNext ε B)) ^ h ≤ δ') :
-    q ^ (e + swapIndV0 M * h + swapIndW0 M) * (ε₀ / (2 * B)) ^ (h + 2 * swapIndT0 M + 1) ≤
-        swapRhoNext ε ρ₁ ∧
-      q ^ (e + swapIndV0 M * h + swapIndW0 M) * (ε₀ / (2 * B)) ^ (h + 2 * swapIndT0 M + 1) ≤
-        swapDeltaNext ε B δ' := by
+    (hρ₁ : q ^ e * (ε₀ / (2 * qi ε B)) ^ h ≤ ρ₁)
+    (hδ₁ : q ^ e * (ε₀ / (2 * qi ε B)) ^ h ≤ δ') :
+    q ^ (e + qn M * h + zE M) * (ε₀ / (2 * B)) ^ (h + 2 * ql M + 1) ≤
+        qz ε ρ₁ ∧
+      q ^ (e + qn M * h + zE M) * (ε₀ / (2 * B)) ^ (h + 2 * ql M + 1) ≤
+        zL            ε B δ' := by
   have hε0 : 0 < ε := hε₀.trans_le hε₀ε
   have hε1' : ε ≤ 1 := by linarith
   have hB0 : 0 < B := hε0.trans_le hεB
   have hMε : 1 / (M : ℝ) ≤ ε := hM'.trans hε₀ε
   obtain ⟨hq0, hq2, hqε, hqc, hqθ, hqk⟩ := si_q_facts hM hMε hq
   have hq1 : q ≤ 1 := hq2.trans (by norm_num)
-  have hc0 := si_c_pos
+  have hc0 := zd
   have hθ0 := si_θ_pos
   have hT := si_T_le hM hε0 hMε
   have hTpos := si_T_pos hε0
   have hx0 := si_XT_pos hε0
   have hxT := si_XT_ge hM hε0 hε1' hMε hq
   have hμ := si_mu_ge hM hε0 hε1' hMε hq
-  obtain ⟨T0, hT0⟩ : ∃ T0, T0 = swapIndT0 M := ⟨_, rfl⟩
+  obtain ⟨T0, hT0⟩ : ∃ T0, T0 = ql M := ⟨_, rfl⟩
   rw [← hT0] at hT hxT ⊢
   obtain ⟨a, ha⟩ : ∃ a, a = ε₀ / (2 * B) := ⟨_, rfl⟩
   rw [← ha]
@@ -8977,17 +8977,17 @@ private theorem si_step_bounds {M : ℕ} (hM : 1 ≤ M) {ε₀ ε B ρ₁ δ' q 
   have hsx0 : 0 < Real.sqrt (swapX ε ^ swapT ε) := Real.sqrt_pos.2 hx0
   obtain ⟨μ, hμd⟩ : ∃ μ, μ = swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) / 27 := ⟨_, rfl⟩
   rw [← hμd] at hμ
-  have hB' : ε₀ / (2 * swapBNext ε B) = a * μ := by
-    unfold swapBNext
+  have hB' : ε₀ / (2 * qi        ε B) = a * μ := by
+    unfold qi
     rw [ha, hμd]
     field_simp
-  have hlow : q ^ (e + swapIndV0 M * h) * a ^ h ≤ q ^ e * (ε₀ / (2 * swapBNext ε B)) ^ h := by
+  have hlow : q ^ (e + qn        M * h) * a ^ h ≤ q ^ e * (ε₀ / (2 * qi        ε B)) ^ h := by
     rw [hB', mul_pow, pow_add, pow_mul]
-    calc q ^ e * (q ^ swapIndV0 M) ^ h * a ^ h = q ^ e * (a ^ h * (q ^ swapIndV0 M) ^ h) := by
+    calc q ^ e * (q ^ qn        M) ^ h * a ^ h = q ^ e * (a ^ h * (q ^ qn        M) ^ h) := by
           ring
       _ ≤ q ^ e * (a ^ h * μ ^ h) := by gcongr
-  have hW : T0 ≤ swapIndW0 M := by
-    unfold swapIndW0
+  have hW : T0 ≤ zE        M := by
+    unfold zE
     rw [← hT0]
     calc T0 ≤ 3 * T0 := by omega
       _ ≤ (49 + 27 * T0) * T0 + 3 * T0 := Nat.le_add_left _ _
@@ -8998,27 +8998,27 @@ private theorem si_step_bounds {M : ℕ} (hM : 1 ≤ M) {ε₀ ε B ρ₁ δ' q 
     rw [hB']
     positivity
   constructor
-  · unfold swapRhoNext
+  · unfold qz
     have h2T : q ^ T0 ≤ 1 / 2 ^ swapT ε := by
       calc q ^ T0 ≤ (1 / 2) ^ T0 := pow_le_pow_left₀ hq0.le hq2 _
         _ ≤ (1 / 2) ^ swapT ε := pow_le_pow_of_le_one (by norm_num) (by norm_num) hT
         _ = 1 / 2 ^ swapT ε := by rw [one_div_pow]
-    calc q ^ (e + swapIndV0 M * h + swapIndW0 M) * a ^ (h + 2 * T0 + 1) ≤
-        q ^ (e + swapIndV0 M * h + T0) * a ^ h :=
+    calc q ^ (e + qn M * h + zE M) * a ^ (h + 2 * T0 + 1) ≤
+        q ^ (e + qn M * h + T0) * a ^ h :=
           mul_le_mul (pow_le_pow_of_le_one hq0.le hq1 (by omega))
             (pow_le_pow_of_le_one ha0.le ha1 (by omega)) (by positivity) (by positivity)
-      _ = (q ^ (e + swapIndV0 M * h) * a ^ h) * q ^ T0 := by rw [pow_add]; ring
+      _ = (q ^ (e + qn        M * h) * a ^ h) * q ^ T0 := by rw [pow_add]; ring
       _ ≤ ρ₁ * (1 / 2 ^ swapT ε) :=
           mul_le_mul (hlow.trans hρ₁) h2T (by positivity) hρ0
       _ = ρ₁ / 2 ^ swapT ε := by ring
   ·
-    have hP1 : (a ^ 2 * q ^ (49 + 27 * T0)) ^ T0 ≤ swapPGood ε B := by
-      have hbase : a ^ 2 * q ^ (49 + 27 * T0) ≤ swapGamma ε ^ 4 * swapX ε ^ swapT ε * ε ^ 2 *
-          (swapTheta * ε ^ 5) / (36 * B ^ 2) := by
-        have e1 : swapGamma ε ^ 4 * swapX ε ^ swapT ε * ε ^ 2 * (swapTheta * ε ^ 5) /
-            (36 * B ^ 2) = (swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * swapTheta * (1 / 9)) *
+    have hP1 : (a ^ 2 * q ^ (49 + 27 * T0)) ^ T0 ≤ zf        ε B := by
+      have hbase : a ^ 2 * q ^ (49 + 27 * T0) ≤ qZ ε ^ 4 * swapX ε ^ swapT ε * ε ^ 2 *
+          (qS        * ε ^ 5) / (36 * B ^ 2) := by
+        have e1 : qZ ε ^ 4 * swapX ε ^ swapT ε * ε ^ 2 * (qS * ε ^ 5) /
+            (36 * B ^ 2) = (swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * qS * (1 / 9)) *
               (1 / (4 * B ^ 2)) := by
-          unfold swapGamma
+          unfold qZ
           field_simp
           ring
         have e2 : a ^ 2 = ε₀ ^ 2 * (1 / (4 * B ^ 2)) := by
@@ -9027,15 +9027,15 @@ private theorem si_step_bounds {M : ℕ} (hM : 1 ≤ M) {ε₀ ε B ρ₁ δ' q 
           ring
         have h9 : q ≤ 1 / 9 := hqk.trans (by norm_num)
         have hcore : q ^ (49 + 27 * T0) ≤
-            swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * swapTheta * (1 / 9) := by
+            swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * qS        * (1 / 9) := by
           calc q ^ (49 + 27 * T0) = q ^ 8 * q ^ 39 * q ^ (27 * T0) * q * q := by ring
-            _ ≤ swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * swapTheta * (1 / 9) := by gcongr
+            _ ≤ swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * qS        * (1 / 9) := by gcongr
         have hε₀2 : ε₀ ^ 2 ≤ 1 := pow_le_one₀ hε₀.le hε₀1
         rw [e1, e2]
         calc ε₀ ^ 2 * (1 / (4 * B ^ 2)) * q ^ (49 + 27 * T0) =
             (1 / (4 * B ^ 2)) * (ε₀ ^ 2 * q ^ (49 + 27 * T0)) := by ring
           _ ≤ (1 / (4 * B ^ 2)) *
-              (1 * (swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * swapTheta * (1 / 9))) := by
+              (1 * (swapC ^ 8 * ε ^ 39 * swapX ε ^ swapT ε * qS        * (1 / 9))) := by
               gcongr
           _ = _ := by ring
       have hb1 : a ^ 2 * q ^ (49 + 27 * T0) ≤ 1 :=
@@ -9043,7 +9043,7 @@ private theorem si_step_bounds {M : ℕ} (hM : 1 ≤ M) {ε₀ ε B ρ₁ δ' q 
               mul_le_mul (pow_le_one₀ ha0.le ha1) (pow_le_one₀ hq0.le hq1) (by positivity)
                 zero_le_one
           _ = 1 := one_mul 1
-      unfold swapPGood
+      unfold zf
       calc (a ^ 2 * q ^ (49 + 27 * T0)) ^ T0 ≤ (a ^ 2 * q ^ (49 + 27 * T0)) ^ swapT ε :=
             pow_le_pow_of_le_one (by positivity) hb1 hT
         _ ≤ _ := pow_le_pow_left₀ (by positivity) hbase _
@@ -9073,62 +9073,62 @@ private theorem si_step_bounds {M : ℕ} (hM : 1 ≤ M) {ε₀ ε B ρ₁ δ' q 
         _ ≤ (1 / (2 * B)) * (1 * (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε * (1 / 81))) := by
             gcongr
         _ = _ := by ring
-    have hP4 : q ^ (e + swapIndV0 M * h) * a ^ h ≤ δ' := hlow.trans hδ₁
-    have e3 : swapDeltaNext ε B δ' = swapPGood ε B * (1 / (3 * (swapT ε : ℝ))) *
+    have hP4 : q ^ (e + qn M * h) * a ^ h ≤ δ' := hlow.trans hδ₁
+    have e3 : zL ε B δ' = zf ε B * (1 / (3 * (swapT ε : ℝ))) *
         (swapC ^ 9 * ε ^ 39 * swapX ε ^ swapT ε / (162 * B)) * δ' := by
-      unfold swapDeltaNext
+      unfold zL
       ring
-    have e4 : q ^ (e + swapIndV0 M * h + swapIndW0 M) * a ^ (h + 2 * T0 + 1) =
+    have e4 : q ^ (e + qn M * h + zE M) * a ^ (h + 2 * T0 + 1) =
         (a ^ 2 * q ^ (49 + 27 * T0)) ^ T0 * q ^ (3 * T0) * (a * q ^ (49 + 27 * T0)) *
-          (q ^ (e + swapIndV0 M * h) * a ^ h) := by
-      unfold swapIndW0
+          (q ^ (e + qn        M * h) * a ^ h) := by
+      unfold zE
       rw [← hT0]
       ring
     rw [e3, e4]
-    have hPG0 : 0 ≤ swapPGood ε B := le_trans (by positivity) hP1
+    have hPG0 : 0 ≤ zf        ε B := le_trans (by positivity) hP1
     gcongr
 
 private theorem si_EE_step (M n : ℕ) :
-    swapIndEE M n + swapIndV0 M * swapIndHH M n + swapIndW0 M ≤ swapIndEE M (n + 1) := by
-  have hH : swapIndHH M n ≤ swapIndHH M (n + 1) := by
-    unfold swapIndHH
-    have := Nat.mul_le_mul_right (2 * swapIndT0 M + 1) (Nat.le_add_right n 1)
+    qy        M n + qn        M * qc        M n + zE        M ≤ qy        M (n + 1) := by
+  have hH : qc        M n ≤ qc        M (n + 1) := by
+    unfold qc
+    have := Nat.mul_le_mul_right (2 * ql M + 1) (Nat.le_add_right n 1)
     omega
-  unfold swapIndEE
-  calc n * (swapIndW0 M + swapIndV0 M * swapIndHH M n) + swapIndV0 M * swapIndHH M n +
-        swapIndW0 M = (n + 1) * (swapIndW0 M + swapIndV0 M * swapIndHH M n) := by ring
-    _ ≤ (n + 1) * (swapIndW0 M + swapIndV0 M * swapIndHH M (n + 1)) :=
+  unfold qy
+  calc n * (zE M + qn M * qc M n) + qn M * qc M n +
+        zE        M = (n + 1) * (zE        M + qn        M * qc        M n) := by ring
+    _ ≤ (n + 1) * (zE M + qn M * qc M (n + 1)) :=
         Nat.mul_le_mul_left _ (Nat.add_le_add_left (Nat.mul_le_mul_left _ hH) _)
 
 private theorem si_HH_step (M n : ℕ) :
-    swapIndHH M (n + 1) = swapIndHH M n + 2 * swapIndT0 M + 1 := by
-  unfold swapIndHH
+    qc        M (n + 1) = qc        M n + 2 * ql        M + 1 := by
+  unfold qc
   ring
 
 
 private theorem si_induction {ε₀ : ℝ} (hε₀ : 0 < ε₀) (hε₀1 : ε₀ ≤ 1) {M : ℕ} (hM : 1 ≤ M)
     (hM' : 1 / (M : ℝ) ≤ ε₀) {q : ℝ} (hq : q = (1 / 2 : ℝ) ^ (M + 50)) :
-    ∀ n : ℕ, ∀ ε : ℝ, ε₀ ≤ ε → ε ≤ 1 → 99 / 100 - n * (swapTheta * ε₀ ^ 4 / 4) ≤ ε →
+    ∀ n : ℕ, ∀ ε : ℝ, ε₀ ≤ ε → ε ≤ 1 → 99 / 100 - n * (qS * ε₀ ^ 4 / 4) ≤ ε →
       ∀ B : ℝ, ε ≤ B → ∃ ρ₀ δ : ℝ, 0 < ρ₀ ∧ ρ₀ ≤ 1 ∧ 0 < δ ∧
-        q ^ swapIndEE M n * (ε₀ / (2 * B)) ^ swapIndHH M n ≤ ρ₀ ∧
-        q ^ swapIndEE M n * (ε₀ / (2 * B)) ^ swapIndHH M n ≤ δ ∧ SiClaim ε B ρ₀ δ := by
+        q ^ qy M n * (ε₀ / (2 * B)) ^ qc M n ≤ ρ₀ ∧
+        q ^ qy        M n * (ε₀ / (2 * B)) ^ qc        M n ≤ δ ∧ SiClaim ε B ρ₀ δ := by
   obtain ⟨hq0, hq2, -, -, -, -⟩ := si_q_facts hM hM' hq
   have hq1 : q ≤ 1 := hq2.trans (by norm_num)
 
   have hbase : ∀ n : ℕ, ∀ ε : ℝ, ε₀ ≤ ε → 99 / 100 ≤ ε → ∀ B : ℝ, ε ≤ B →
       ∃ ρ₀ δ : ℝ, 0 < ρ₀ ∧ ρ₀ ≤ 1 ∧ 0 < δ ∧
-        q ^ swapIndEE M n * (ε₀ / (2 * B)) ^ swapIndHH M n ≤ ρ₀ ∧
-        q ^ swapIndEE M n * (ε₀ / (2 * B)) ^ swapIndHH M n ≤ δ ∧ SiClaim ε B ρ₀ δ := by
+        q ^ qy M n * (ε₀ / (2 * B)) ^ qc M n ≤ ρ₀ ∧
+        q ^ qy        M n * (ε₀ / (2 * B)) ^ qc        M n ≤ δ ∧ SiClaim ε B ρ₀ δ := by
     intro n ε hε₀ε hε B hεB
     have hB0 : 0 < B := (hε₀.trans_le hε₀ε).trans_le hεB
     have ha0 : 0 ≤ ε₀ / (2 * B) := by positivity
     have ha1 : ε₀ / (2 * B) ≤ 1 / 2 := by
       rw [div_le_iff₀ (by positivity)]
       linarith
-    have hle : q ^ swapIndEE M n * (ε₀ / (2 * B)) ^ swapIndHH M n ≤ ε₀ / (2 * B) := by
-      have h1 : (ε₀ / (2 * B)) ^ swapIndHH M n ≤ ε₀ / (2 * B) :=
-        pow_le_of_le_one ha0 (by linarith) (by unfold swapIndHH; omega)
-      calc q ^ swapIndEE M n * (ε₀ / (2 * B)) ^ swapIndHH M n ≤
+    have hle : q ^ qy        M n * (ε₀ / (2 * B)) ^ qc        M n ≤ ε₀ / (2 * B) := by
+      have h1 : (ε₀ / (2 * B)) ^ qc M n ≤ ε₀ / (2 * B) :=
+        pow_le_of_le_one ha0 (by linarith) (by unfold qc; omega)
+      calc q ^ qy M n * (ε₀ / (2 * B)) ^ qc M n ≤
           1 * (ε₀ / (2 * B)) := mul_le_mul (pow_le_one₀ hq0.le hq1) h1 (by positivity) zero_le_one
         _ = ε₀ / (2 * B) := one_mul _
     refine ⟨1, (3 / 4) / B, one_pos, le_rfl, by positivity, hle.trans (by linarith), ?_,
@@ -9152,54 +9152,54 @@ private theorem si_induction {ε₀ : ℝ} (hε₀ : 0 < ε₀) (hε₀1 : ε₀
 
     have hε'1 := si_eps_le_one hε0 h99
     have hε'0 := si_eps_ge hε0
-    have hε'n : 99 / 100 - n * (swapTheta * ε₀ ^ 4 / 4) ≤ swapEpsNext ε := by
+    have hε'n : 99 / 100 - n * (qS        * ε₀ ^ 4 / 4) ≤ qV          ε := by
       have h4 : ε₀ ^ 4 ≤ ε ^ 4 := pow_le_pow_left₀ hε₀.le hε₀ε 4
-      have : swapTheta * ε₀ ^ 4 / 4 ≤ swapTheta * ε ^ 4 / 4 := by gcongr
-      unfold swapEpsNext
+      have : qS        * ε₀ ^ 4 / 4 ≤ qS        * ε ^ 4 / 4 := by gcongr
+      unfold qV
       push_cast at hεn
       nlinarith
-    have hB' : swapEpsNext ε ≤ swapBNext ε B := by
+    have hB' : qV          ε ≤ qi        ε B := by
       have hx0 := si_XT_pos hε0
       have hD0 : 0 < swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) := by
-        have := si_c_pos
+        have := zd
         have := Real.sqrt_pos.2 hx0
         positivity
       have hD1 : swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) ≤ 1 := by
-        have h1 : swapC ^ 7 ≤ 1 := pow_le_one₀ si_c_pos.le si_c_le_one
+        have h1 : swapC ^ 7 ≤ 1 := pow_le_one₀ zd.le si_c_le_one
         have h2 : ε ^ 29 ≤ 1 := pow_le_one₀ hε0.le hε1
         have h3 : Real.sqrt (swapX ε ^ swapT ε) ≤ 1 :=
           Real.sqrt_le_one.2 (si_XT_le hε0 hε1)
         calc swapC ^ 7 * ε ^ 29 * Real.sqrt (swapX ε ^ swapT ε) ≤ 1 * 1 * 1 := by
               gcongr
           _ = 1 := by norm_num
-      have h27 : 27 * B ≤ swapBNext ε B := by
-        unfold swapBNext
+      have h27 : 27 * B ≤ qi        ε B := by
+        unfold qi
         rw [le_div_iff₀ hD0]
         nlinarith
-      have h2 : swapEpsNext ε ≤ 2 * ε := by
-        unfold swapEpsNext
+      have h2 : qV          ε ≤ 2 * ε := by
+        unfold qV
         have h4 : ε ^ 4 ≤ ε := by
           calc ε ^ 4 = ε ^ 3 * ε := by ring
             _ ≤ 1 * ε := by gcongr; exact pow_le_one₀ hε0.le hε1
             _ = ε := one_mul ε
-        have : swapTheta ≤ 1 := si_θ_le
+        have : qS ≤ 1 := si_θ_le
         nlinarith
       linarith
     obtain ⟨ρ₁, δ', hρ0, hρ1, hδ0, hbρ, hbδ, hcl⟩ :=
-      ih (swapEpsNext ε) (hε₀ε.trans hε'0) hε'1 hε'n (swapBNext ε B) hB'
+      ih (qV ε) (hε₀ε.trans hε'0) hε'1 hε'n (qi ε B) hB'
     obtain ⟨hr, hd⟩ := si_step_bounds hM hq hε₀ hM' hε₀1 hε₀ε h99 hεB hbρ hbδ
     have hTpos : (0 : ℝ) < swapT ε := by exact_mod_cast si_T_pos hε0
-    refine ⟨swapRhoNext ε ρ₁, swapDeltaNext ε B δ', ?_, ?_, ?_, ?_, ?_,
+    refine ⟨qz ε ρ₁, zL ε B δ', ?_, ?_, ?_, ?_, ?_,
       si_claim_step hε0 h99 hεB hρ0 hρ1 hδ0 hcl⟩
-    · unfold swapRhoNext
+    · unfold qz
       positivity
-    · unfold swapRhoNext
+    · unfold qz
       rw [div_le_one (by positivity)]
       exact hρ1.trans (one_le_pow₀ (by norm_num))
-    · unfold swapDeltaNext swapPGood
+    · unfold zL zf
       have := si_γ_pos hε0
       have := si_XT_pos hε0
-      have := si_c_pos
+      have := zd
       positivity
     · refine le_trans ?_ hr
       rw [si_HH_step]
@@ -9217,7 +9217,7 @@ theorem swap_induction : ∃ K : ℕ, ∀ ε B : ℝ, 0 < ε → ε ≤ 1 → ε
       ∀ (α : Type) [Fintype α] [DecidableEq α] [Nonempty α] (ι : Type) [Fintype ι]
         [DecidableEq ι] (f : (ι → α) → ℂ), (∀ x, ‖f x‖ ≤ B) → l2sq f ≤ 1 →
         ε ^ 4 ≤ (val f f f f).re →
-        ∀ (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1), ρ ≤ ρ₀ → δ ≤ swapRestrExp ρ h0 h1 f := by
+        ∀ (ρ : ℝ) (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1), ρ ≤ ρ₀ → δ ≤ qd           ρ h0 h1 f := by
   obtain ⟨K, hK1, hK⟩ := swapInd_poly
   refine ⟨K, fun ε B hε0 hε1 hεB => ?_⟩
   have hB0 : 0 < B := hε0.trans_le hεB
@@ -9252,9 +9252,9 @@ theorem swap_induction : ∃ K : ℕ, ∀ ε B : ℝ, 0 < ε → ε ≤ 1 → ε
       exact swap_base_case hB0 h99 ρ h0 h1 f hB hl2 hv
   push Not at h99
   obtain ⟨q, hq⟩ : ∃ q, q = (1 / 2 : ℝ) ^ (M + 50) := ⟨_, rfl⟩
-  have hN : 99 / 100 - (swapIndN M : ℕ) * (swapTheta * ε ^ 4 / 4) ≤ ε := by
-    have e : ((swapIndN M : ℕ) : ℝ) * (swapTheta * ε ^ 4 / 4) = ((M : ℝ) * ε) ^ 4 := by
-      unfold swapIndN swapTheta
+  have hN : 99 / 100 - (qv       M : ℕ) * (qS        * ε ^ 4 / 4) ≤ ε := by
+    have e : ((qv       M : ℕ) : ℝ) * (qS        * ε ^ 4 / 4) = ((M : ℝ) * ε) ^ 4 := by
+      unfold qv qS
       push_cast
       ring
     have hMε : 1 ≤ (M : ℝ) * ε := by
@@ -9264,17 +9264,17 @@ theorem swap_induction : ∃ K : ℕ, ∀ ε B : ℝ, 0 < ε → ε ≤ 1 → ε
     rw [e]
     linarith
   obtain ⟨ρ₀, δ, hρ0, hρ1, hδ0, hbρ, hbδ, hcl⟩ :=
-    si_induction hε0 hε1 hM hM' hq (swapIndN M) ε le_rfl hε1 hN B hεB
+    si_induction hε0 hε1 hM hM' hq (qv M) ε le_rfl hε1 hN B hεB
   rw [← ha] at hbρ hbδ
-  have hfin : a ^ (K * M ^ K) ≤ q ^ swapIndEE M (swapIndN M) * a ^ swapIndHH M (swapIndN M) := by
+  have hfin : a ^ (K * M ^ K) ≤ q ^ qy        M (qv       M) * a ^ qc        M (qv       M) := by
     have hqa : a ^ (M + 50) ≤ q := by
       rw [hq]
       exact pow_le_pow_left₀ ha0.le ha2 _
-    calc a ^ (K * M ^ K) ≤ a ^ ((M + 50) * swapIndEE M (swapIndN M) +
-          swapIndHH M (swapIndN M)) := pow_le_pow_of_le_one ha0.le ha1 (hK M hM)
-      _ = (a ^ (M + 50)) ^ swapIndEE M (swapIndN M) * a ^ swapIndHH M (swapIndN M) := by
+    calc a ^ (K * M ^ K) ≤ a ^ ((M + 50) * qy M (qv M) +
+          qc M (qv M)) := pow_le_pow_of_le_one ha0.le ha1 (hK M hM)
+      _ = (a ^ (M + 50)) ^ qy        M (qv       M) * a ^ qc        M (qv       M) := by
           rw [pow_add, pow_mul]
-      _ ≤ q ^ swapIndEE M (swapIndN M) * a ^ swapIndHH M (swapIndN M) := by gcongr
+      _ ≤ q ^ qy        M (qv       M) * a ^ qc        M (qv       M) := by gcongr
   exact ⟨ρ₀, δ, hρ0, hρ1, hδ0, hfin.trans hbρ, hfin.trans hbδ, hcl⟩
 
 end SwapInductFinal
@@ -9315,10 +9315,10 @@ def k6E1 (N K : ℕ) : ℝ := (N : ℝ) * ((K : ℝ) + 1) / 2
 def k6Cpp (αs : ℝ) (N K : ℕ) : ℝ := Real.log (4 / αs) + 2 * (N : ℝ) + (1 + 1400) * k6K1 K
 
 
-def k6Cprime (αs : ℝ) (N K : ℕ) : ℝ := max (k6Cpp αs N K) (k6E1 N K)
+def zp (αs : ℝ) (N K : ℕ) : ℝ := max (k6Cpp αs N K) (k6E1 N K)
 
 
-def k6CAlpha (αs : ℝ) (N K : ℕ) : ℝ := 2 * k6Cprime αs N K + 1
+def ze (αs : ℝ) (N K : ℕ) : ℝ := 2 * zp αs N K + 1
 
 private theorem k6E1_nonneg (N K : ℕ) : 0 ≤ k6E1 N K := by
   unfold k6E1
@@ -9334,16 +9334,16 @@ private theorem k6E1_ge_one {N : ℕ} (K : ℕ) (hN : 16 ≤ N) : 1 ≤ k6E1 N K
   have hK : (0 : ℝ) ≤ K := Nat.cast_nonneg K
   nlinarith
 
-private theorem k6Cprime_nonneg (αs : ℝ) (N K : ℕ) : 0 ≤ k6Cprime αs N K :=
+private theorem k6Cprime_nonneg (αs : ℝ) (N K : ℕ) : 0 ≤ zp αs N K :=
   (k6E1_nonneg N K).trans (le_max_right _ _)
 
 theorem one_le_k6CAlpha {αs : ℝ} (hαs0 : 0 < αs) (hαs : αs ≤ 1 / 2) (N K : ℕ) (hN : 16 ≤ N) :
-    1 ≤ k6CAlpha αs N K := by
+    1 ≤ ze       αs N K := by
   have _ := hαs0
   have _ := hαs
   have _ := hN
   have := k6Cprime_nonneg αs N K
-  unfold k6CAlpha
+  unfold ze
   linarith
 
 
@@ -9396,7 +9396,7 @@ theorem k6_L_le_deltaStar_sq_half {αs : ℝ} (hαs0 : 0 < αs) (hαs : αs ≤ 
     (hN : 16 ≤ N) {ε δ₁ : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1) (hδ₁0 : 0 < δ₁) (hδ₁1 : δ₁ ≤ 1)
     (hswap : ((ε ^ (2 * N) / 2) ^ (1 / 4 : ℝ) / 2) ^
         (K * ⌈1 / (ε ^ (2 * N) / 2) ^ (1 / 4 : ℝ)⌉₊ ^ K) ≤ δ₁) :
-    Real.exp (-(k6CAlpha αs N K) * ε ^ (-(k6CAlpha αs N K))) ≤
+    Real.exp (-(ze αs N K) * ε ^ (-(ze αs N K))) ≤
       (min (αs * δ₁) (min (δ₁ ^ 1400 / 2) (ε ^ (2 * N) / 2 * δ₁ * δ₁ ^ 1400 / 2))) ^ 2 / 2 := by
   have hεN : 0 < ε ^ (2 * N) := pow_pos hε0 _
   have hεN1 : ε ^ (2 * N) ≤ 1 := pow_le_one₀ hε0.le hε1
@@ -9474,19 +9474,19 @@ theorem k6_L_le_deltaStar_sq_half {αs : ℝ} (hαs0 : 0 < αs) (hαs : αs ≤ 
     nlinarith
 
   have hK1 := k6K1_nonneg K
-  have hC'' : k6Cpp αs N K ≤ k6Cprime αs N K := le_max_left _ _
-  have hE1C : k6E1 N K ≤ k6Cprime αs N K := le_max_right _ _
+  have hC'' : k6Cpp αs N K ≤ zp αs N K := le_max_left _ _
+  have hE1C : k6E1 N K ≤ zp αs N K := le_max_right _ _
   have hC'0 := k6Cprime_nonneg αs N K
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg N
   have hCpp : k6Cpp αs N K = L + 2 * N + (1 + 1400) * k6K1 K := by
     unfold k6Cpp; rw [hL]
-  set T : ℝ := k6Cprime αs N K * ε ^ (-(k6Cprime αs N K)) with hT
-  have hXT : X ≤ ε ^ (-(k6Cprime αs N K)) :=
+  set T : ℝ := zp αs N K * ε ^ (-(zp αs N K)) with hT
+  have hXT : X ≤ ε ^ (-(zp αs N K)) :=
     Real.rpow_le_rpow_of_exponent_ge hε0 hε1 (by linarith)
   have hCX : (L + 2 * N + (1 + 1400) * k6K1 K) * X ≤ T := by
     rw [← hCpp]
     have hC0 : 0 ≤ k6Cpp αs N K := by rw [hCpp]; positivity
-    calc k6Cpp αs N K * X ≤ k6Cprime αs N K * X := mul_le_mul_of_nonneg_right hC'' (by linarith)
+    calc k6Cpp αs N K * X ≤ zp       αs N K * X := mul_le_mul_of_nonneg_right hC'' (by linarith)
       _ ≤ T := mul_le_mul_of_nonneg_left hXT hC'0
   have hδ1X : Real.exp (-(k6K1 K * X)) ^ 1400 = Real.exp (-(1400 * (k6K1 K * X))) := by
     rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
@@ -9537,13 +9537,13 @@ theorem k6_L_le_deltaStar_sq_half {αs : ℝ} (hαs0 : 0 < αs) (hαs : αs ≤ 
   have hmin : Real.exp (-T) ≤ min (αs * δ₁) (min (δ₁ ^ 1400 / 2)
       (ε ^ (2 * N) / 2 * δ₁ * δ₁ ^ 1400 / 2)) := le_min t1 (le_min t2 t3)
 
-  have hCα1 : k6CAlpha αs N K = 2 * k6Cprime αs N K + 1 := rfl
-  have hε1' : ε ^ (-(k6Cprime αs N K)) ≤ ε ^ (-(k6CAlpha αs N K)) :=
+  have hCα1 : ze αs N K = 2 * zp αs N K + 1 := rfl
+  have hε1' : ε ^ (-(zp αs N K)) ≤ ε ^ (-(ze αs N K)) :=
     Real.rpow_le_rpow_of_exponent_ge hε0 hε1 (by rw [hCα1]; linarith)
-  have hε2 : 1 ≤ ε ^ (-(k6CAlpha αs N K)) :=
+  have hε2 : 1 ≤ ε ^ (-(ze αs N K)) :=
     Real.one_le_rpow_of_pos_of_le_one_of_nonpos hε0 hε1 (by rw [hCα1]; linarith)
-  have hbig : 2 * T + 1 ≤ k6CAlpha αs N K * ε ^ (-(k6CAlpha αs N K)) := by
-    have h := mul_le_mul_of_nonneg_left hε1' (show 0 ≤ 2 * k6Cprime αs N K by linarith)
+  have hbig : 2 * T + 1 ≤ ze       αs N K * ε ^ (-(ze       αs N K)) := by
+    have h := mul_le_mul_of_nonneg_left hε1' (show 0 ≤ 2 * zp       αs N K by linarith)
     nth_rewrite 1 [hCα1]
     rw [hT]
     linarith
@@ -9554,7 +9554,7 @@ theorem k6_L_le_deltaStar_sq_half {αs : ℝ} (hαs0 : 0 < αs) (hαs : αs ≤ 
     rw [div_le_div_iff₀ (Real.exp_pos 1) (by norm_num)]
     linarith
   have hmin0 : 0 ≤ Real.exp (-T) := (Real.exp_pos _).le
-  calc Real.exp (-(k6CAlpha αs N K) * ε ^ (-(k6CAlpha αs N K)))
+  calc Real.exp (-(ze αs N K) * ε ^ (-(ze αs N K)))
       ≤ Real.exp (-(2 * T) + -1) := Real.exp_le_exp.2 (by linarith)
     _ = Real.exp (-T) ^ 2 * Real.exp (-1) := by
         rw [Real.exp_add, ← Real.exp_nat_mul]; congr 2; push_cast; ring
@@ -9607,17 +9607,17 @@ noncomputable def masks : (ι → Bool) ≃ Finset ι where
   right_inv s := by ext; simp [trueSet]
 
 theorem bernoulli_sum (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (F : Finset ι → ℂ) :
-    subsetExpect q h0 h1 F =
+    qQ q h0 h1 F =
     ∑ j : Finset ι, ((q^j.card*(1-q)^jᶜ.card : ℝ):ℂ) * F j := by
   classical
-  have prob (s : ι → Bool) : ((bernoulli q h0 h1).pi ι).prob s =
+  have prob (s : ι → Bool) : ((qR q h0 h1).pi ι).prob s =
       q^(trueSet s).card * (1-q)^(trueSet s)ᶜ.card := by
     change (∏ i, if s i = true then q else 1-q) = _
     rw [Finset.prod_ite]
     have co : (univ.filter fun i => ¬s i = true) = (trueSet s)ᶜ := by ext; simp [trueSet]
     simp only [Finset.prod_const,co]
     rfl
-  unfold subsetExpect FinProb.cexpect
+  unfold qQ FinProb.cexpect
   simp_rw [prob]
   exact masks.sum_comp (fun j : Finset ι => ((q^j.card*(1-q)^jᶜ.card : ℝ):ℂ) * F j)
 
@@ -9677,7 +9677,7 @@ def four (f : (ι → X) → ℝ) (J : Finset ι) (z x y : ι → X) (s : ι →
   f (patch J z x)*f (patch J z y)*f (patch J z (swapL s x y))*f (patch J z (swapR s x y))
 
 private theorem native_val (I : Finset ι) (v : I → X) (f : (ι → X) → ℝ) :
-    let F := restrictFix I v (fun w => (f w:ℂ))
+    let F := qA I v (fun w => (f w:ℂ))
     (val F F F F).re =
       𝔼 x : ι → X, 𝔼 y : ι → X, 𝔼 s : ι → Bool,
         f (glueFix I v (fun i => x i))*f (glueFix I v (fun i => y i))*
@@ -9686,9 +9686,9 @@ private theorem native_val (I : Finset ι) (v : I → X) (f : (ι → X) → ℝ
   let H (x y : ↥Iᶜ → X) (s : ↥Iᶜ → Bool) :=
     f (glueFix I v x)*f (glueFix I v y)*f (glueFix I v (swapL s x y))*f (glueFix I v (swapR s x y))
   have localval :
-      let F := restrictFix I v (fun w => (f w:ℂ))
+      let F := qA I v (fun w => (f w:ℂ))
       val F F F F = ((𝔼 x, 𝔼 y, 𝔼 s, H x y s : ℝ):ℂ) := by
-    simp [TrackB.val,H,restrictFix,Complex.ofReal_expect,Complex.ofReal_mul]
+    simp [TrackB.val,H,qA,Complex.ofReal_expect,Complex.ofReal_mul]
   dsimp only at localval ⊢
   rw [localval,Complex.ofReal_re]
   symm
@@ -9704,7 +9704,7 @@ private theorem native_val (I : Finset ι) (v : I → X) (f : (ι → X) → ℝ
 
 theorem frozen_box (I : Finset ι) (f : (ι → X) → ℝ) :
     (((FinProb.uniform (α := X)).pi ↥I).cexpect (fun v =>
-      let F := restrictFix I v (fun w => (f w:ℂ))
+      let F := qA I v (fun w => (f w:ℂ))
       ((val F F F F).re : ℂ))).re =
     𝔼 z : ι → X, 𝔼 x : ι → X, 𝔼 y : ι → X, 𝔼 s : ι → Bool, four f Iᶜ z x y s := by
   rw [uniform_words,← Complex.ofReal_expect,Complex.ofReal_re]
@@ -9728,9 +9728,9 @@ private theorem count_box (n : ℕ) (f : (Fin n → X) → ℝ) (j : Finset (Fin
   simp only [mul_pow,mul_assoc]
 
 theorem exact_box (α : ℝ) (ha : 0 ≤ α) (h1 : α ≤ 1) (n : ℕ) (f : (Fin n → X) → ℝ) :
-    (subsetExpect (1-α) (by linarith) (by linarith) (fun I =>
+    (qQ           (1-α) (by linarith) (by linarith) (fun I =>
       ((FinProb.uniform (α := X)).pi ↥I).cexpect (fun v =>
-        let F := restrictFix I v (fun w => (f w:ℂ)); ((val F F F F).re : ℂ)))).re =
+        let F := qA I v (fun w => (f w:ℂ)); ((val F F F F).re : ℂ)))).re =
     ∑ J : Finset (Fin n), α^J.card*(1-α)^(n-J.card)*(numerator n f J/(54:ℝ)^n) := by
   rw [subsetExpect_compl,bernoulli_sum,Complex.re_sum]
   apply Finset.sum_congr rfl
@@ -9760,13 +9760,13 @@ private theorem si_corrSup_facts {α κ : Type} [Fintype α] [DecidableEq α] [N
     [Fintype κ] [DecidableEq κ] (u : (κ → α) → ℂ) {B : ℝ} (hB0 : 0 ≤ B)
     (hB : ∀ x, ‖u x‖ ≤ B) :
     swapCorrSup u ≤ B ∧ ∀ r : ℝ, r < swapCorrSup u →
-      ∃ P : κ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧ r < swapProdCorr u P := by
+      ∃ P : κ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧ r < zS           u P := by
   have hne : {r : ℝ | ∃ P : κ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
-      r = swapProdCorr u P}.Nonempty := ⟨_, fun _ _ => 0, fun i => by simp, rfl⟩
+      r = zS           u P}.Nonempty := ⟨_, fun _ _ => 0, fun i => by simp, rfl⟩
   constructor
   · refine csSup_le hne ?_
     rintro r ⟨P, hP, rfl⟩
-    exact (swapInd_corr_le_sqrt u P hP univ).trans (swapInd_sqrt_l2sq_le u hB0 hB)
+    exact (zU u P hP univ).trans (swapInd_sqrt_l2sq_le u hB0 hB)
   · intro r hr
     obtain ⟨r', ⟨P, hP, rfl⟩, hr'⟩ := exists_lt_of_lt_csSup hne hr
     exact ⟨P, hP, hr'⟩
@@ -9779,10 +9779,10 @@ theorem swap_at_density : ∃ K : ℕ, ∀ ε B : ℝ, 0 < ε → ε ≤ 1 → �
       ∀ (t : ℝ) (ht : 0 ≤ t) (htd : t ≤ δ), ∀ (α : Type) [Fintype α] [DecidableEq α] [Nonempty α] (ι : Type) [Fintype ι]
         [DecidableEq ι] (f : (ι → α) → ℂ), (∀ x, ‖f x‖ ≤ B) → l2sq f ≤ 1 →
         ε ^ 4 ≤ (RestrictedPolynomials.TrackB.val f f f f).re →
-        δ ≤ (subsetExpect (1 - t) (by linarith) (by linarith) fun I =>
+        δ ≤ (qQ           (1 - t) (by linarith) (by linarith) fun I =>
           ((FinProb.uniform (α := α)).pi ↥I).cexpect fun z =>
             if ∃ P : ↥Iᶜ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
-                δ ≤ swapProdCorr (restrictFix I z f) P then (1 : ℂ) else 0).re := by
+                δ ≤ zS           (qA          I z f) P then (1 : ℂ) else 0).re := by
   obtain ⟨K, hK⟩ := swap_induction
   refine ⟨K + 2, fun ε B hε0 hε1 hεB => ?_⟩
   obtain ⟨ρ₀, δ₀, hρ0, hρ1, hδ0, hbρ, hbδ, hcl⟩ := hK ε B hε0 hε1 hεB
@@ -9839,11 +9839,11 @@ theorem swap_at_density : ∃ K : ℕ, ∀ ε B : ℝ, 0 < ε → ε ≤ 1 → �
     have hmain := hcl α ι f hB hl2 hv t ht (htd.trans hδ1) (htd.trans hδρ)
     have hδ0' : 0 < δ₀ := lt_of_lt_of_le (by positivity) hbδ
     have hpt : ∀ (I : Finset ι) (z : ↥I → α),
-        swapCorrSup (restrictFix I z f) ≤
+        swapCorrSup (qA I z f) ≤
           B * (if ∃ P : ↥Iᶜ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
-            δ ≤ swapProdCorr (restrictFix I z f) P then (1 : ℝ) else 0) + δ₀ / 2 := by
+            δ ≤ zS           (qA          I z f) P then (1 : ℝ) else 0) + δ₀ / 2 := by
       intro I z
-      obtain ⟨hsB, hwit⟩ := si_corrSup_facts (restrictFix I z f) hB0.le fun y => hB _
+      obtain ⟨hsB, hwit⟩ := si_corrSup_facts (qA I z f) hB0.le fun y => hB _
       split_ifs with hev
       · linarith
       · by_contra hlt
@@ -9852,15 +9852,15 @@ theorem swap_at_density : ∃ K : ℕ, ∀ ε B : ℝ, 0 < ε → ε ≤ 1 → �
         exact hev ⟨P, hP, hr.le⟩
     have hind : ∀ (I : Finset ι) (z : ↥I → α),
         (if ∃ P : ↥Iᶜ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
-            δ ≤ swapProdCorr (restrictFix I z f) P then (1 : ℂ) else 0) =
+            δ ≤ zS (qA I z f) P then (1 : ℂ) else 0) =
           (((if ∃ P : ↥Iᶜ → α → ℂ, (∀ i, 𝔼 a : α, ‖P i a‖ ^ 2 ≤ 1) ∧
-            δ ≤ swapProdCorr (restrictFix I z f) P then (1 : ℝ) else 0) : ℝ) : ℂ) := by
+            δ ≤ zS           (qA          I z f) P then (1 : ℝ) else 0) : ℝ) : ℂ) := by
       intro I z
       split_ifs <;> simp
     simp_rw [hind]
-    unfold swapRestrExp at hmain
+    unfold qd at hmain
     rw [swapInd_subsetExpect_re] at hmain ⊢
-    have hle := FinProb.expect_mono ((bernoulli (1 - t) (by linarith) (by linarith)).pi ι)
+    have hle := FinProb.expect_mono ((qR        (1 - t) (by linarith) (by linarith)).pi ι)
       (fun b => FinProb.expect_mono ((FinProb.uniform (α := α)).pi ↥(trueSet b))
         (hpt (trueSet b)))
     simp only [FinProb.expect_add, FinProb.expect_const_mul, FinProb.expect_const] at hle
@@ -9919,15 +9919,15 @@ variable {α : Type} [Fintype α] [DecidableEq α] {ι : Type} [Fintype ι] [Dec
 private theorem nested_affine (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (ν : FinProb α)
     (f g : ∀ I : Finset ι, (↥I → α) → ℂ) (a c₀ c₁ : ℝ)
     (h : ∀ I z, a * (f I z).re ≤ c₀ + c₁ * (g I z).re) :
-    a * (subsetExpect q h0 h1 fun I => (ν.pi ↥I).cexpect (f I)).re ≤
-      c₀ + c₁ * (subsetExpect q h0 h1 fun I => (ν.pi ↥I).cexpect (g I)).re := by
-  unfold subsetExpect
+    a * (qQ q h0 h1 fun I => (ν.pi ↥I).cexpect (f I)).re ≤
+      c₀ + c₁ * (qQ           q h0 h1 fun I => (ν.pi ↥I).cexpect (g I)).re := by
+  unfold qQ
   exact expect_affine _ _ _ a c₀ c₁ fun s => expect_affine _ _ _ a c₀ c₁ (h _)
 
 private theorem nested_nonneg (q : ℝ) (h0 : 0 ≤ q) (h1 : q ≤ 1) (ν : FinProb α)
     (g : ∀ I : Finset ι, (↥I → α) → ℂ) (h : ∀ I z, 0 ≤ (g I z).re) :
-    0 ≤ (subsetExpect q h0 h1 fun I => (ν.pi ↥I).cexpect (g I)).re := by
-  unfold subsetExpect
+    0 ≤ (qQ           q h0 h1 fun I => (ν.pi ↥I).cexpect (g I)).re := by
+  unfold qQ
   exact expect_nonneg' _ _ fun s => expect_nonneg' _ _ (h _)
 
 open scoped Classical in
@@ -9935,7 +9935,7 @@ open scoped Classical in
 
 def badC (f : (ι → α) → ℂ) (η : ℝ) (J : Finset ι) (v : J → α) : ℂ :=
   if ∃ P : ↥Jᶜ → α → ℂ, (∀ i, 𝔼 a, ‖P i a‖ ^ 2 ≤ 1) ∧
-      η ≤ ‖𝔼 x : ↥Jᶜ → α, restrictFix J v f x * ∏ i, P i (x i)‖ then (1 : ℂ) else 0
+      η ≤ ‖𝔼 x : ↥Jᶜ → α, qA J v f x * ∏ i, P i (x i)‖ then (1 : ℂ) else 0
 
 private theorem badC_re_nonneg (f : (ι → α) → ℂ) (η : ℝ) (J : Finset ι) (v : J → α) :
     0 ≤ (badC f η J v).re := by
@@ -9944,7 +9944,7 @@ private theorem badC_re_nonneg (f : (ι → α) → ℂ) (η : ℝ) (J : Finset 
 
 private theorem badC_re_of (f : (ι → α) → ℂ) (η : ℝ) (J : Finset ι) (v : J → α)
     (h : ∃ P : ↥Jᶜ → α → ℂ, (∀ i, 𝔼 a, ‖P i a‖ ^ 2 ≤ 1) ∧
-      η ≤ ‖𝔼 x : ↥Jᶜ → α, restrictFix J v f x * ∏ i, P i (x i)‖) :
+      η ≤ ‖𝔼 x : ↥Jᶜ → α, qA J v f x * ∏ i, P i (x i)‖) :
     (badC f η J v).re = 1 := by
   unfold badC
   rw [if_pos h]
@@ -9992,32 +9992,32 @@ private theorem swap_to_bad {δ₁ : ℝ}
     (f : (ι → X) → ℂ) (hf : ∀ x, ‖f x‖ ≤ 1) (I : Finset ι) (w : I → X)
     (I' : Finset ↥Iᶜ) (w' : I' → X)
     (P : ↥I'ᶜ → X → ℂ) (hP : ∀ i, 𝔼 a : X, ‖P i a‖ ^ 2 ≤ 1)
-    (hδ : δ₁ ≤ ‖𝔼 x : ↥I'ᶜ → X, restrictFix I' w' (restrictFix I w f) x *
+    (hδ : δ₁ ≤ ‖𝔼 x : ↥I'ᶜ → X, qA I' w' (qA I w f) x *
       star (∏ i, P i (x i))‖) :
-    ∃ Q : ↥(composeSet I I')ᶜ → X → ℂ, (∀ i, 𝔼 a, ‖Q i a‖ ^ 2 ≤ 1) ∧
-      δ₁ ≤ ‖𝔼 x : ↥(composeSet I I')ᶜ → X,
-        restrictFix (composeSet I I') (composeVals I I' w w') f x * ∏ i, Q i (x i)‖ := by
+    ∃ Q : ↥(qg I I')ᶜ → X → ℂ, (∀ i, 𝔼 a, ‖Q i a‖ ^ 2 ≤ 1) ∧
+      δ₁ ≤ ‖𝔼 x : ↥(qg I I')ᶜ → X,
+        qA          (qg         I I') (qt          I I' w w') f x * ∏ i, Q i (x i)‖ := by
   classical
-  set g : (↥Iᶜ → X) → ℂ := restrictFix I w f with hg
+  set g : (↥Iᶜ → X) → ℂ := qA I w f with hg
   let P' (i : ↥I'ᶜ) (a : X) := star (P i a)
-  have hb : δ₁ ≤ ‖𝔼 y : ↥I'ᶜ → X, restrictFix I' w' g y * ∏ i, P' i (y i)‖ := by
+  have hb : δ₁ ≤ ‖𝔼 y : ↥I'ᶜ → X, qA          I' w' g y * ∏ i, P' i (y i)‖ := by
     simpa only [g,P',star_prod] using hδ
-  refine ⟨fun j => P' (composeEquiv I I' j), fun j => ?_, ?_⟩
-  · simpa only [P',norm_star] using hP (composeEquiv I I' j)
-  have hEq : (𝔼 x : ↥(composeSet I I')ᶜ → X, restrictFix (composeSet I I')
-      (composeVals I I' w w') f x * ∏ j, P' (composeEquiv I I' j) (x j)) =
-      𝔼 y : ↥I'ᶜ → X, restrictFix I' w' g y * ∏ i : ↥I'ᶜ, P' i (y i) := by
+  refine ⟨fun j => P' (qx I I' j), fun j => ?_, ?_⟩
+  · simpa only [P',norm_star] using hP (qx I I' j)
+  have hEq : (𝔼 x : ↥(qg I I')ᶜ → X, qA (qg I I')
+      (qt I I' w w') f x * ∏ j, P' (qx I I' j) (x j)) =
+      𝔼 y : ↥I'ᶜ → X, qA          I' w' g y * ∏ i : ↥I'ᶜ, P' i (y i) := by
     symm
     refine Fintype.expect_equiv
-      (Equiv.arrowCongr (composeEquiv I I').symm (Equiv.refl X)) _ _ fun y => ?_
-    have hy : (Equiv.arrowCongr (composeEquiv I I').symm (Equiv.refl X)) y =
-        fun j => y (composeEquiv I I' j) := by
+      (Equiv.arrowCongr (qx I I').symm (Equiv.refl X)) _ _ fun y => ?_
+    have hy : (Equiv.arrowCongr (qx I I').symm (Equiv.refl X)) y =
+        fun j => y (qx           I I' j) := by
       funext j
       simp [Equiv.arrowCongr_apply]
     rw [hy, hg, restrictFix_compose I I' w w' f y]
     congr 1
-    exact (Fintype.prod_equiv (composeEquiv I I') (fun j => P' (composeEquiv I I' j)
-      (y (composeEquiv I I' j))) (fun i => P' i (y i)) fun j => rfl).symm
+    exact (Fintype.prod_equiv (qx I I') (fun j => P' (qx I I' j)
+      (y (qx I I' j))) (fun i => P' i (y i)) fun j => rfl).symm
   rw [hEq]
   exact hb
 
@@ -10029,29 +10029,29 @@ theorem compose_variable [Nonempty X] (νs νρ : FinProb X) {a₀ δ₁ c₁ T 
     (hbar : ∀ a, (1 - a₀ * t) * νρ.prob a =
       (1 - a₀) * νs.prob a + a₀ * (1 - t) * (FinProb.uniform (α := X)).prob a)
     (f : (ι → X) → ℂ) (hf : ∀ x, ‖f x‖ ≤ 1)
-    (hval : T ≤ (subsetExpect (1 - a₀) (by linarith) (by linarith) fun I =>
-      (νs.pi ↥I).cexpect fun z => (((RestrictedPolynomials.TrackB.val (restrictFix I z f) (restrictFix I z f)
-        (restrictFix I z f) (restrictFix I z f)).re : ℝ) : ℂ)).re)
+    (hval : T ≤ (qQ           (1 - a₀) (by linarith) (by linarith) fun I =>
+      (νs.pi ↥I).cexpect fun z => (((RestrictedPolynomials.TrackB.val (qA I z f) (qA I z f)
+        (qA I z f) (qA I z f)).re : ℝ) : ℂ)).re)
     (hsw : ∀ (κ : Type) [Fintype κ] [DecidableEq κ] (F : (κ → X) → ℂ), (∀ x, ‖F x‖ ≤ 1) →
       l2sq F ≤ 1 → c₁ ≤ (RestrictedPolynomials.TrackB.val F F F F).re →
-      δ₁ ≤ (subsetExpect (1 - t) (by linarith) (by linarith) fun I =>
+      δ₁ ≤ (qQ           (1 - t) (by linarith) (by linarith) fun I =>
         ((FinProb.uniform (α := X)).pi ↥I).cexpect fun z =>
           if ∃ P : ↥Iᶜ → X → ℂ, (∀ i, 𝔼 a : X, ‖P i a‖ ^ 2 ≤ 1) ∧
-              δ₁ ≤ ‖𝔼 x : ↥Iᶜ → X, restrictFix I z F x * star (∏ i, P i (x i))‖
+              δ₁ ≤ ‖𝔼 x : ↥Iᶜ → X, qA I z F x * star (∏ i, P i (x i))‖
             then (1 : ℂ) else 0).re)
-    : c₁ * δ₁ ≤ (subsetExpect (1 - a₀ * t) (by nlinarith) (by nlinarith)
+    : c₁ * δ₁ ≤ (qQ           (1 - a₀ * t) (by nlinarith) (by nlinarith)
         (fun I => (νρ.pi ↥I).cexpect (badC f δ₁ I))).re := by
   have ha1 : 0 ≤ 1 - a₀ := by linarith
   have ha1' : 1 - a₀ ≤ 1 := by linarith
   have hd1 : 0 ≤ 1 - t := by linarith
   have hd1' : 1 - t ≤ 1 := by linarith
-  let v : ∀ I : Finset ι, (↥I → X) → ℝ := fun I z => (RestrictedPolynomials.TrackB.val (restrictFix I z f) (restrictFix I z f)
-    (restrictFix I z f) (restrictFix I z f)).re
+  let v : ∀ I : Finset ι, (↥I → X) → ℝ := fun I z => (RestrictedPolynomials.TrackB.val (qA I z f) (qA I z f)
+    (qA I z f) (qA I z f)).re
   let g : ∀ I : Finset ι, (↥I → X) → ℂ := fun I z => if c₁ ≤ v I z then (1 : ℂ) else 0
   let Inner : ∀ I : Finset ι, (↥I → X) → ℂ := fun I w =>
-    subsetExpect (ι := ↥Iᶜ) (1 - t) hd1 hd1' fun I' =>
+    qQ (ι := ↥Iᶜ) (1 - t) hd1 hd1' fun I' =>
       ((FinProb.uniform (α := X)).pi ↥I').cexpect fun w' =>
-        badC f (δ₁) (composeSet I I') (composeVals I I' w w')
+        badC f (δ₁) (qg I I') (qt I I' w w')
   have hg_re : ∀ I z, (g I z).re = if c₁ ≤ v I z then 1 else 0 := by
     intro I z
     simp only [g]
@@ -10070,16 +10070,16 @@ theorem compose_variable [Nonempty X] (νs νρ : FinProb X) {a₀ δ₁ c₁ T 
     rw [hg_re]
     by_cases hc : c₁ ≤ v I z
     · rw [if_pos hc]
-      have hs := hsw (↥Iᶜ) (restrictFix I z f) (fun x => hf _)
+      have hs := hsw (↥Iᶜ) (qA I z f) (fun x => hf _)
         (l2sq_le_one _ (fun x => hf _)) hc
       have hm := nested_affine (ι := ↥Iᶜ) (1 - t) hd1 hd1' (FinProb.uniform (α := X))
         (fun I' w' => if ∃ P : ↥I'ᶜ → X → ℂ, (∀ i, 𝔼 a : X, ‖P i a‖ ^ 2 ≤ 1) ∧
-              δ₁ ≤ ‖𝔼 x : ↥I'ᶜ → X, restrictFix I' w' (restrictFix I z f) x *
+              δ₁ ≤ ‖𝔼 x : ↥I'ᶜ → X, qA I' w' (qA I z f) x *
                 star (∏ i, P i (x i))‖ then (1 : ℂ) else 0)
-        (fun I' w' => badC f (δ₁) (composeSet I I') (composeVals I I' z w'))
+        (fun I' w' => badC f (δ₁) (qg I I') (qt I I' z w'))
         1 0 1 (fun I' w' => by
           by_cases hc' : ∃ P : ↥I'ᶜ → X → ℂ, (∀ i, 𝔼 a : X, ‖P i a‖ ^ 2 ≤ 1) ∧
-              δ₁ ≤ ‖𝔼 x : ↥I'ᶜ → X, restrictFix I' w' (restrictFix I z f) x *
+              δ₁ ≤ ‖𝔼 x : ↥I'ᶜ → X, qA I' w' (qA I z f) x *
                 star (∏ i, P i (x i))‖
           · obtain ⟨P, hP, hn⟩ := hc'
             rw [if_pos ⟨P, hP, hn⟩]
@@ -10096,11 +10096,11 @@ theorem compose_variable [Nonempty X] (νs νρ : FinProb X) {a₀ δ₁ c₁ T 
       exact nested_nonneg (ι := ↥Iᶜ) (1 - t) hd1 hd1' _ _ fun I' w' => badC_re_nonneg _ _ _ _)
   have hnest := nested_restriction_law (ι := ι) ha₀ ha₀1 ht ht1 νs
     (FinProb.uniform (α := X)) νρ hbar (fun J u => badC f (δ₁) J u)
-  have hEg : c₁ ≤ (subsetExpect (1 - a₀) ha1 ha1' fun I =>
+  have hEg : c₁ ≤ (qQ (1 - a₀) ha1 ha1' fun I =>
       (νs.pi ↥I).cexpect (g I)).re := by
     simp only [one_mul] at hA
     linarith
-  have key : c₁ * δ₁ ≤ (subsetExpect (1 - a₀) ha1 ha1' fun I =>
+  have key : c₁ * δ₁ ≤ (qQ (1 - a₀) ha1 ha1' fun I =>
       (νs.pi ↥I).cexpect (Inner I)).re := by
     simp only [zero_add, one_mul] at hB
     nlinarith
@@ -10129,7 +10129,7 @@ namespace GreenL2Event
 
 theorem extend_witness (n : ℕ) (δ : ℝ) (f : (Fin n → X) → ℝ) (I : Finset (Fin n)) (z : Fin n → X)
     (P : ↥Iᶜ → X → ℂ) (hP : ∀ i, 𝔼 a, ‖P i a‖ ^ 2 ≤ 1)
-    (corr : δ ≤ ‖𝔼 x, restrictFix I (fun i => z i) (fun v => (f v:ℂ)) x * ∏ i, P i (x i)‖) :
+    (corr : δ ≤ ‖𝔼 x, qA I (fun i => z i) (fun v => (f v:ℂ)) x * ∏ i, P i (x i)‖) :
     fullGood n δ f Iᶜ z := by
   classical
   let Q (i : Fin n) (a : X) := if h : i ∈ Iᶜ then P ⟨i,h⟩ a else 0
@@ -10150,16 +10150,16 @@ theorem extend_witness (n : ℕ) (δ : ℝ) (f : (Fin n → X) → ℝ) (I : Fin
       fun i => if i∈Iᶜ then w i else z i := by
     funext i
     by_cases hi : i ∈ I <;> simp [glueFix,hi]
-  let A (x : ↥Iᶜ → X) := restrictFix I (fun i => z i) (fun v => (f v:ℂ)) x * ∏ i, P i (x i)
+  let A (x : ↥Iᶜ → X) := qA I (fun i => z i) (fun v => (f v:ℂ)) x * ∏ i, P i (x i)
   change δ ≤ ‖𝔼 x, A x‖ at corr
   rw [← avg_subtype Iᶜ A,Fintype.expect_eq_sum_div_card] at corr
-  simpa only [A,restrictFix,pt,← prod,Fintype.card_fun,ZMod.card,Fintype.card_fin,Nat.cast_pow,Nat.cast_ofNat] using corr
+  simpa only [A,qA,pt,← prod,Fintype.card_fun,ZMod.card,Fintype.card_fin,Nat.cast_pow,Nat.cast_ofNat] using corr
 
 open scoped Classical in
 
 def subGood (n : ℕ) (δ : ℝ) (f : (Fin n → X) → ℝ) (I : Finset (Fin n)) (v : I → X) : Prop :=
   ∃ P : ↥Iᶜ → X → ℂ, (∀ i, 𝔼 a, ‖P i a‖ ^ 2 ≤ 1) ∧
-    δ ≤ ‖𝔼 x, restrictFix I v (fun t => (f t:ℂ)) x * ∏ i, P i (x i)‖
+    δ ≤ ‖𝔼 x, qA I v (fun t => (f t:ℂ)) x * ∏ i, P i (x i)‖
 
 open scoped Classical in
 
@@ -10199,7 +10199,7 @@ theorem frozen_probability (n : ℕ) (δ : ℝ) (f : (Fin n → X) → ℝ) (I :
 
 theorem restriction_exact (n : ℕ) (δ : ℝ) (hd : 0 ≤ δ) (hd1 : δ ≤ 1)
     (f : (Fin n → X) → ℝ) {p d : ℝ} (hp : δ ≤ p) (hdc : δ ≤ d)
-    (good : p ≤ (subsetExpect (1-δ) (by linarith) (by linarith) (fun I =>
+    (good : p ≤ (qQ           (1-δ) (by linarith) (by linarith) (fun I =>
       ((FinProb.uniform (α:=X)).pi ↥I).cexpect (GreenL2Composition.badC (fun v => (f v:ℂ)) d I))).re) :
     δ ≤ ∑ J : Finset (Fin n), δ^J.card*(1-δ)^(n-J.card)*
       (({z | fullGood n δ f J z}.ncard : ℝ)/(3:ℝ)^n) := by
@@ -10217,7 +10217,7 @@ theorem restriction_exact (n : ℕ) (δ : ℝ) (hd : 0 ≤ δ) (hd1 : δ ≤ 1)
       exact False.elim (hc ⟨P,hP,hdc.trans hv⟩)
     · norm_num
     · exact le_rfl
-  have gm : δ ≤ (subsetExpect (1-δ) (by linarith) (by linarith) G).re := by
+  have gm : δ ≤ (qQ           (1-δ) (by linarith) (by linarith) G).re := by
     apply (hp.trans good).trans
     rw [bernoulli_sum,bernoulli_sum,Complex.re_sum,Complex.re_sum]
     apply Finset.sum_le_sum
@@ -10265,7 +10265,7 @@ theorem swap_inverse : OMA.R_Green17_green_17_variants_bklm_R1_H1_R1.H2 := by
   have a1 : a ≤ 1/2 := min_le_right _ _
   have aa : a ≤ α := min_le_left _ _
   obtain ⟨K, swap⟩ := GreenVariableSwap.swap_at_density
-  refine ⟨k6CAlpha a 16 K, one_le_k6CAlpha a0 a1 _ _ (by norm_num), ?_⟩
+  refine ⟨ze       a 16 K, one_le_k6CAlpha a0 a1 _ _ (by norm_num), ?_⟩
   intro η hη hη1
   let c := η ^ (2*16 : ℕ) / 2
   have hc : 0 < c := by dsimp [c]; positivity
