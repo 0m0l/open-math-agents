@@ -42,7 +42,16 @@ fi
 # to make python fail to start, leaving an empty verdict ("checker produced no verdict") for a proof that just failed.
 emit() { local L="${3:-}"; [ "${#L}" -le 6000 ] || L="${L: -6000}"
   python3 -I -c 'import json,sys; d=json.loads(sys.argv[1]); d.update(verdict=sys.argv[2], reason=sys.argv[3], log=sys.argv[4][-6000:]); print(json.dumps(d, ensure_ascii=False))' "$LINT" "$1" "$2" "$L" > "$OUT"; }
-if [ $LINT_OK -ne 0 ]; then emit rejected "lint: $(python3 -I -c 'import json,sys;print("; ".join(json.loads(sys.argv[1])["errors"]))' "$LINT")"; exit 1; fi
+if [ $LINT_OK -ne 0 ]; then
+  # Both the lint report and the joined reason can exceed the OS argument limit.
+  printf '%s' "$LINT" | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+d.update(verdict="rejected", reason="lint: " + "; ".join(d["errors"]), log="")
+print(json.dumps(d, ensure_ascii=False))
+' > "$OUT"
+  exit 1
+fi
 if [[ ${3:-} == --batch-lint-only ]]; then
   printf '%s\n' "$LINT" > "$OUT"
   exit $?
