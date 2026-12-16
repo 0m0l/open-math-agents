@@ -460,17 +460,66 @@ note_failfast() {  # $1 the read's stderr file
   [[ -n ${OMA_FAILFAST_FILE:-} && -s $1 ]] && grep -qE 'gitmon refuses to schedule us|fail-fast:network' "$1" 2>/dev/null || return 0
   date -u +%s >> "$OMA_FAILFAST_FILE" 2>/dev/null || :
 }
+# 16 Dec: while GitHub refuses the merger's Git reads, a review skips the PR head and merge ref fetches (15:11-15:43Z
+# the head fetch failed in 90 of 90 reviews, ~30 s each, the merge ref fetch hit its 60 s bound in 88 of 89; together 29%
+# of worker time) and reads the change through the API (projected files or the REST file list). Each such read appends
+# "<epoch> F|S" to $OMA_GITREAD_FILE. Paused: 3 or more failures in 300 s and none succeeded since the last one; one
+# review per 90 s still tries Git (the probe), and pull requests whose number ends in 0 always do (comparison group).
+# Switch: .github/merger-git-reads 'auto' (absent or anything else: always read through Git, as before).
+git_read_note() {  # $1 F or S, $2 the read's stderr (a missing ref is GitHub's answer, not a refused read)
+  [[ -n ${OMA_GITREAD_FILE:-} && ${GIT_READ_ROLE:-} != control ]] || return 0   # only probes speak for a pause
+  [[ $1 != F || -z ${2:-} ]] || ! grep -qiE "couldn't find remote ref|not our ref" "$2" 2>/dev/null || return 0
+  printf '%s %s\n' "$(date -u +%s)" "$1" >> "$OMA_GITREAD_FILE" 2>/dev/null || :
+}
+git_reads_paused() {
+  local f=${OMA_GITREAD_FILE:-} ctl="" now t k fails=0 probe
+  [[ -n $f && -r $f && ${PR:-} =~ ^[1-9][0-9]*$ ]] || return 1
+  { read -r ctl < "${GITHUB_WORKSPACE:-}/base/.github/merger-git-reads"; } 2>/dev/null || :
+  [[ ${ctl,,} == auto ]] || return 1
+  now=$(date -u +%s)
+  local -a rows=()
+  mapfile -t rows < <(tail -n 400 "$f" 2>/dev/null)
+  for t in "${rows[@]}"; do   # in file order: a success clears the failures before it
+    k=${t#* }; t=${t%% *}
+    [[ $t =~ ^[1-9][0-9]{9}$ ]] || continue
+    if [[ $k == S ]]; then fails=0
+    elif [[ $k == F ]] && (( t > now - 300 && t <= now + 5 )); then fails=$(( fails + 1 )); fi
+  done
+  (( fails >= 3 )) || return 1
+  if [[ $PR == *0 ]]; then   # comparison group: always Git; while paused its outcomes are not logged
+    GIT_READ_ROLE=control
+    if declare -F tick >/dev/null; then tick gitreadcontrol; fi
+    return 1
+  fi
+  probe=$f.probe
+  if (
+    exec 8>> "$probe.lock" && flock -n 8 || exit 1
+    [[ -n $(find "$probe" -maxdepth 0 -newermt "@$(( now - 90 ))" 2>/dev/null) ]] && exit 1
+    touch "$probe"
+  ); then   # this review is the probe: it reads through Git
+    if declare -F tick >/dev/null; then tick gitreadprobe; fi
+    return 1
+  fi
+  return 0
+}
 head_files() {
   local main
   [[ -r ${GITHUB_WORKSPACE:-}/base/.github/batch-head-routes ]] || return 1
+  if (( ${GIT_READS_PAUSED:-0} )); then
+    HEAD_FETCH_FAILED=1   # the API routes below take it as a failed transfer
+    if declare -F tick >/dev/null; then tick gitreadskip; fi
+    return 1
+  fi
   # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot.
   if ! timeout -k 5 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
       "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2> head_fetch.err; then
     if declare -F note_failfast >/dev/null; then note_failfast head_fetch.err; fi
+    if declare -F git_read_note >/dev/null; then git_read_note F head_fetch.err; fi
     HEAD_FETCH_FAILED=1
     if declare -F tick >/dev/null; then tick headfetchfail; fi
     return 1
   fi
+  if declare -F git_read_note >/dev/null; then git_read_note S; fi
   if declare -F tick >/dev/null; then tick headfetched; fi
   [[ $(git -C base rev-parse --verify refs/oma/review/head) == "$HEAD_SHA" ]] &&
     main=$(git -C base rev-parse --verify refs/oma/review/main) || return 1
@@ -501,7 +550,9 @@ projected_addition() {
   if (( staged )); then tick pathverified; fi
   return 0
 }
-GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0
+GITREF=0 REST_FILES=0 HEAD_FETCH_FAILED=0 PROJECTED_FILES=0 GIT_READS_PAUSED=0
+git_reads_paused && GIT_READS_PAUSED=1
+rm -f merge_ref.err
 if head_files; then
   tick headref; GITREF=1
 elif projected_addition; then
@@ -511,8 +562,10 @@ elif [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-re
   tick filteredrefs
 # Bounded like every other read before the filing-order path is published: while this fetch hangs (GitHub read
 # failures, 9 Dec), every later review waits for this one (tools/merger_turn.py).
-elif timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2>/dev/null \
-   && [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; then
+elif (( ! GIT_READS_PAUSED )) &&
+   { timeout -k 5 "${MERGE_REF_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" 2> merge_ref.err ||
+     { note_failfast merge_ref.err; git_read_note F merge_ref.err; false; }; } &&
+   { git_read_note S; [ "$(git -C base rev-parse FETCH_HEAD^2 2>/dev/null)" = "$HEAD_SHA" ]; }; then
   git -C base diff --name-status FETCH_HEAD^1 FETCH_HEAD > names.txt
   python3 -I -c '
 import json
@@ -527,9 +580,17 @@ else
     type == "array" and all(.[]; type == "object" and
     (.filename | type == "string") and (.status | type == "string"))'
 fi
-tick refs; python3 -I - <<'PY' > decision.txt
+MERGE_REF_MISSING=0
+grep -qiE "couldn't find remote ref" merge_ref.err 2>/dev/null && MERGE_REF_MISSING=1
+tick refs; REST_FILES=$REST_FILES HEAD_SHA=$HEAD_SHA GIT_READS_PAUSED=$GIT_READS_PAUSED MERGE_REF_MISSING=$MERGE_REF_MISSING python3 -I - <<'PY' > decision.txt
 import json, re
 files = json.load(open("files.json")); v = json.load(open("artifact/verdict.json"))
+import os as _os
+if _os.environ.get("REST_FILES") == "1" and not all(str(f.get("contents_url", "")).endswith("?ref=" + _os.environ.get("HEAD_SHA", "-"))
+                                                    for f in files):
+    # a REST list of another head than the one checked decides nothing
+    print("noverdict"); print(""); print(""); print("proof"); print("file list read through the REST API for another head"); print("new")
+    raise SystemExit(0)
 cat = {p["id"]: p for p in json.load(open("base/data/catalog.json"))["problems"]}
 verdict, reason = v.get("verdict", "fault"), v.get("reason", "")
 st = files[0]["status"] if len(files) == 1 else ""
@@ -538,11 +599,23 @@ path = files[0]["filename"] if m else ""
 pid = m.group(2) if m else None
 if not m or v.get("problem") not in (None, pid):
     verdict, reason = "rejected", "a pull request must add exactly one file proofs/<id>.lean, reductions/<id>.R<n>.lean or statements/<id>.lean"
+    # 16 Dec: the REST list compares with the pull request's merge base, not live main (a file already landed from it
+    # still shows), so more than one file there is no verdict now, read again later (the row waits, tools/merger_turn.py
+    # .restwait). Rejected as before when Git reads are not paused and GitHub said the PR has no merge ref (conflict).
+    import os
+    if (os.environ.get("REST_FILES") == "1" and len(files) > 1 and
+            not (os.environ.get("GIT_READS_PAUSED") != "1" and os.environ.get("MERGE_REF_MISSING") == "1")):
+        verdict, reason = "noverdict", "file list read through the REST API (merge base, not main)"
 print(verdict); print(path); print(v.get("kind", "")); print(v.get("polarity", "proof")); print(reason.replace("\n", " ")[:900]); print("replace" if st == "modified" else "new")
 PY
 mapfile -t D < decision.txt
 VERDICT="${D[0]}"; FPATH="${D[1]}"; KIND="${D[2]}"; POL="${D[3]}"; REASON="${D[4]}"; MODE="${D[5]:-new}"
 PID="$(basename "$FPATH" .lean)"
+if [[ $VERDICT == noverdict ]]; then
+  tick restnoverdict
+  echo "$REASON: no verdict, retried later" >&2
+  exit 1
+fi
 publish_order_path() {
   prepath_disarm
   [[ -n ${OMA_ORDER_TICKET:-} && ${OMA_ORDER_MODE:-off} != off ]] || return 0
