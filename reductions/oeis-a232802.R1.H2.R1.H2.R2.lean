@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a232802_R1_H2_R1
 import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a232802.R1.H2.R1.H2
+
 /-!
 For the large-cofactor branch of Brocard's problem, the cubic residue
 lifts to the fourth-order inverse of the quadratic equation. Factorial
