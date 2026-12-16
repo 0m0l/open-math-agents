@@ -46,6 +46,7 @@ gh() {
   case "$*" in
     "api graphql "*) cat metadata ;;
     "api repos/o/r/pulls/7") echo '{}' ;;
+    "api repos/o/r/pulls/7/files") cat diff.json ;;
     "api repos/o/r/contents/$FPATH?ref=$HEAD_SHA --jq "*)
       base64 -d < pinned | git hash-object --stdin
       echo base64
@@ -149,6 +150,60 @@ echo hit > route
                            ("object.file.object.oid", "e"*40), ("object.file.path", "proofs/Wrong.lean"),
                            ("object.oid", "e"*40), ("pullRequest.headRefOid", "e"*40)):
             run(False, "data.repository." + key, value)
+
+    def test_replacement_reuses_only_confirmed_rest_blob(self):
+        root = self.root
+        (root / "artifact/verdict.json").write_text(json.dumps(dict(verdict="accepted", problem="New")))
+        (root / "pinned").write_bytes(base64.b64encode(BODY))
+        # Keep the independent files request in every trial, including hits.
+        script = self.script.replace("read_current_review_pr\n", """read_current_review_pr
+gh_get "repos/$REPO/pulls/$PR/files" files.json
+""")
+
+        def run(hit, *, change=None, entry=None, blob=None, row=None, extra=False, grant="use",
+                disabled=False, fail=False, head=HEAD, incomplete=False):
+            metadata, rest = fixture()
+            project = metadata["data"]["repository"]
+            pr, file = project["pullRequest"], project["object"]["file"]
+            node = dict(path=PATH, changeType="MODIFIED", additions=1, deletions=3)
+            node.update(change or {})
+            pr.update(changedFiles=1, files=dict(totalCount=1, pageInfo=dict(hasNextPage=incomplete), nodes=[node]))
+            file["object"] = dict(oid=rest["sha"], byteSize=len(BODY), isBinary=False, isTruncated=False,
+                                  text=BODY.decode())
+            file["object"].update(blob or {})
+            file.update(entry or {})
+            project["object"]["oid"] = head
+            rest.update(status="modified", additions=1, deletions=3, changes=4)
+            rest.pop("patch")  # no hunk needed for an independently pinned complete object
+            rest.update(row or {})
+            (root / "metadata").write_text(json.dumps(metadata))
+            (root / "diff.json").write_text(json.dumps([rest, rest] if extra else [rest]))
+            (root / "calls").write_text("")
+            (root / "phases").write_text("")
+            (root / "checked.lean").write_bytes(b"previous")
+            env = dict(PATH=os.environ["PATH"], HEAD_SHA=HEAD, FPATH=PATH, REST_FILES="1", MODE="replace",
+                       GRANT=grant, MERGER_REVIEW_PATCH=str(int(not disabled)), CONTENTS_RC=str(int(fail)))
+            result = subprocess.run(["bash", "-c", script], env=env, cwd=root, capture_output=True)
+            self.assertEqual(result.returncode, int(fail), result.stderr)
+            calls = (root / "calls").read_text()
+            self.assertEqual(calls.count("api graphql "), int(grant != "off"))
+            self.assertEqual(calls.count("/pulls/7/files"), 1)
+            self.assertEqual(calls.count("/contents/"), int(not hit))
+            self.assertEqual("blobreplacement" in (root / "phases").read_text(), hit)
+            self.assertEqual((root / "checked.lean").read_bytes(), b"previous" if fail else BODY)
+            self.assertFalse((root / "checked.lean.part").exists())
+
+        run(True)
+        for kwargs in (dict(change=dict(changeType="ADDED")), dict(change=dict(path="proofs/Other.lean")),
+                       dict(change=dict(deletions=2)), dict(change=dict(additions=True)), dict(incomplete=True),
+                       dict(entry=dict(mode=0o120000)), dict(head="e" * 40), dict(row=dict(sha="e" * 40)),
+                       dict(row=dict(status="added")), dict(row=dict(previous_filename=PATH)), dict(extra=True),
+                       dict(row=dict(contents_url="moved")), dict(row=dict(changes=2)), dict(disabled=True),
+                       dict(blob=dict(isTruncated=True)), dict(blob=dict(isBinary=True)), dict(grant="off"),
+                       dict(blob=dict(text=BODY.decode().replace("λ", "π"))), dict(grant="shadow"),
+                       dict(blob=dict(text=None), fail=True)):
+            with self.subTest(kwargs=kwargs):
+                run(False, **kwargs)
 
     def test_pinned_addition(self):
         calls = self.check(hit=True)

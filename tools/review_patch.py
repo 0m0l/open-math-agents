@@ -1,4 +1,4 @@
-"""Recover one complete addition pinned independently by the accepted PR read."""
+"""Recover immutable proof bytes pinned independently by the accepted PR read."""
 import hashlib
 import json
 import re
@@ -40,8 +40,8 @@ def pinned(repo, number, head, path, metadata):
     return entry
 
 
-def addition(metadata):
-    """Extract one complete addition. This alone never authorizes a file read."""
+def single_change(metadata):
+    """Require a complete single-file listing independently of the REST diff."""
     pr = metadata["data"]["repository"]["pullRequest"]
     files = pr["files"]
     if (type(pr["changedFiles"]) is not int or pr["changedFiles"] != 1
@@ -49,7 +49,14 @@ def addition(metadata):
             or files["pageInfo"]["hasNextPage"] is not False
             or not isinstance(files["nodes"], list) or len(files["nodes"]) != 1):
         return None
-    row = files["nodes"][0]
+    return files["nodes"][0]
+
+
+def addition(metadata):
+    """Extract one complete addition. This alone never authorizes a file read."""
+    row = single_change(metadata)
+    if not row:
+        return None
     if (row["changeType"] != "ADDED" or type(row["deletions"]) is not int
             or row["deletions"] != 0 or type(row["additions"]) is not int or not 1 <= row["additions"] <= 4096):
         return None
@@ -80,6 +87,14 @@ def projected(repo, number, head, metadata):
     entry = pinned(repo, number, head, row["path"], metadata)
     if not entry:
         return None
+    body = verified_bytes(entry)
+    if not body or body.count(b"\n") != row["additions"]:
+        return None
+    return row["path"], body
+
+
+def verified_bytes(entry):
+    """Check the complete object as bytes, independently of any patch."""
     blob = entry["object"]
     if (blob["isBinary"] is not False or blob["isTruncated"] is not False
             or blob["oid"] != entry["oid"] or type(blob["byteSize"]) is not int or blob["byteSize"] != entry["size"]
@@ -87,18 +102,18 @@ def projected(repo, number, head, metadata):
         return None
     body = blob["text"].encode("utf-8")
     if (len(body) != entry["size"] or not body.endswith(b"\n") or b"\0" in body or b"\r" in body
-            or body.count(b"\n") != row["additions"]
             or hashlib.sha1(f"blob {len(body)}\0".encode("ascii") + body).hexdigest() != entry["oid"]):
         return None
-    return row["path"], body
+    return body
 
 
-def recover(repo, number, head, path, metadata, files):
+def recover(repo, number, head, path, metadata, files, *, replacement=False):
     entry = pinned(repo, number, head, path, metadata)
     if not entry or not isinstance(files, list) or len(files) != 1:
         return None
     row = files[0]
-    if (row["filename"] != path or row["status"] != "added" or "previous_filename" in row
+    status = "modified" if replacement else "added"
+    if (row["filename"] != path or row["status"] != status or "previous_filename" in row
             or entry["oid"] != row["sha"]):
         return None
     encoded = path.replace("/", "%2F")
@@ -108,6 +123,19 @@ def recover(repo, number, head, path, metadata, files):
     for action in ("blob", "raw"):
         if row[action + "_url"] not in (f"https://github.com/{repo}/{action}/{head}/{p}" for p in (path, encoded)):
             return None
+
+    if replacement:
+        # The ordinary REST diff must independently confirm the replacement.
+        # Never reconstruct a modification from patch hunks.
+        change = single_change(metadata)
+        if (not path.startswith("proofs/") or not change or change["path"] != path
+                or change["changeType"] != "MODIFIED"
+                or any(type(change[k]) is not int or type(row[k]) is not int
+                       or change[k] != row[k] or row[k] < 0 for k in ("additions", "deletions"))
+                or type(row["changes"]) is not int or row["changes"] <= 0
+                or row["changes"] != row["additions"] + row["deletions"]):
+            return None
+        return verified_bytes(entry)
 
     # Only an entire LF-terminated, single-hunk addition. Never apply the
     # patch to a checkout or normalize text to obtain a matching digest.
@@ -194,8 +222,12 @@ def main():
                 return 1
             sys.stdout.buffer.flush()
             return 0
+        replacement = sys.argv[1] == "--replacement"
+        args = sys.argv[2:] if replacement else sys.argv[1:]
+        if len(args) != 4:
+            return 1
         with open("files.json", "rb") as source:
-            body = recover(*sys.argv[1:], bounded_json(sys.stdin.buffer), bounded_json(source))
+            body = recover(*args, bounded_json(sys.stdin.buffer), bounded_json(source), replacement=replacement)
         if body is None or sys.stdout.buffer.write(body) != len(body):
             return 1
         sys.stdout.buffer.flush()

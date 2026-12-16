@@ -908,6 +908,13 @@ if [ "$VERDICT" = "accepted" ]; then
       python3 -I base/tools/review_patch.py --projection "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
         <<< "$REVIEW_TREE" > checked.lean.part; then
     blob_phase=blobprojected
+  # Replacements still require the regular diff. Reuse an existing full
+  # projection only when the REST file and reviewed tree agree on the blob.
+  elif [[ $REST_FILES == 1 && $MODE == replace && -n $REVIEW_TREE &&
+          ${MERGER_REVIEW_PATCH:-1} == 1 && ${PWD##*/work_} =~ ^([1-9]|1[0-6])$ ]] &&
+      python3 -I base/tools/review_patch.py --replacement "$REPO" "$PR" "$HEAD_SHA" "$FPATH" \
+        <<< "$REVIEW_TREE" > checked.lean.part; then
+    blob_phase=blobreplacement
   # A complete addition in the REST diff can be reused only when the
   # existing metadata read independently pins this exact regular blob.
   # A miss, including a partial write, goes through the pinned Contents read.
