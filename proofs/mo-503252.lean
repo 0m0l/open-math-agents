@@ -12,28 +12,28 @@ def dot {n : ℕ} (x y : Fin n → ℝ) : ℝ :=
   ∑ k : Fin n, x k * y k
 
 /-- Random halfspace polyhedron `P(X) = {x in R^n : x . X_i <= 1 for all i < N}`. -/
-def halfspacePolytope {n N : ℕ} (X : Fin N → Fin n → ℝ) : Set (Fin n → ℝ) :=
+def qE {n N : ℕ} (X : Fin N → Fin n → ℝ) : Set (Fin n → ℝ) :=
   {x | ∀ i : Fin N, dot x (X i) ≤ 1}
 
 /-- Intrinsic 0-dimensional face (extreme point / vertex) of a polyhedron `P`. -/
-def IsPolytopeVertex {n : ℕ} (P : Set (Fin n → ℝ)) (v : Fin n → ℝ) : Prop :=
+def qJ {n : ℕ} (P : Set (Fin n → ℝ)) (v : Fin n → ℝ) : Prop :=
   v ∈ P ∧ ∀ x ∈ P, ∀ y ∈ P, ∀ t : ℝ, 0 < t → t < 1 →
     t • x + (1 - t) • y = v → x = v ∧ y = v
 
 /-- Intrinsic 1-dimensional face (edge) of a polyhedron `P`: distinct vertices `u, v` whose
 closed segment `[u, v]` is an extreme subset of `P`. -/
-def IsPolytopeEdge {n : ℕ} (P : Set (Fin n → ℝ)) (u v : Fin n → ℝ) : Prop :=
-  IsPolytopeVertex P u ∧ IsPolytopeVertex P v ∧ u ≠ v ∧
+def qP {n : ℕ} (P : Set (Fin n → ℝ)) (u v : Fin n → ℝ) : Prop :=
+  qJ P u ∧ qJ P v ∧ u ≠ v ∧
     ∀ x ∈ P, ∀ y ∈ P, ∀ t : ℝ, 0 < t → t < 1 →
       t • x + (1 - t) • y ∈ segment ℝ u v → x ∈ segment ℝ u v ∧ y ∈ segment ℝ u v
 
 /-- The vertex set `V(P)` of a polyhedron `P`. -/
-def polytopeVertices {n : ℕ} (P : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
-  {v | IsPolytopeVertex P v}
+def qB {n : ℕ} (P : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
+  {v | qJ P v}
 
 /-- The intrinsic 1-skeleton simple graph `G(P)` on `polytopeVertices P`. -/
-def polytopeSkeleton {n : ℕ} (P : Set (Fin n → ℝ)) : SimpleGraph (polytopeVertices P) where
-  Adj u v := IsPolytopeEdge P u.1 v.1
+def qG {n : ℕ} (P : Set (Fin n → ℝ)) : SimpleGraph (qB P) where
+  Adj u v := qP P u.1 v.1
   symm := ⟨fun u v h =>
     ⟨h.2.1, h.1, h.2.2.1.symm, fun x hx y hy t ht0 ht1 hm =>
       ⟨segment_symm ℝ u.1 v.1 ▸ (h.2.2.2 x hx y hy t ht0 ht1 (segment_symm ℝ v.1 u.1 ▸ hm)).1,
@@ -57,7 +57,7 @@ noncomputable def edgeBoundary {V : Type*} [Fintype V]
 
 /-- Outer-boundary `(eps, c)`-vertex expansion: every nonempty `S` with `|S| <= eps |V|` has
 `|vertexBoundary G S| >= c |S|`. -/
-def IsVertexExpander {V : Type*} [Fintype V] (G : SimpleGraph V) (ε c : ℝ) : Prop :=
+def qj {V : Type*} [Fintype V] (G : SimpleGraph V) (ε c : ℝ) : Prop :=
   ∀ S : Finset V, S.Nonempty → (S.card : ℝ) ≤ ε * (Fintype.card V : ℝ) →
     c * (S.card : ℝ) ≤ ((vertexBoundary G S).card : ℝ)
 
@@ -68,34 +68,34 @@ def IsOpenNbhdExpander {V : Type*} [Fintype V] (G : SimpleGraph V) (ε d : ℝ) 
     d * (S.card : ℝ) ≤ ((openNeighborhood G S).card : ℝ)
 
 /-- Small-set `(eps, c)`-edge expansion (for `eps = 1/2`, Cheeger constant `h_E(G) >= c`). -/
-def IsEdgeExpander {V : Type*} [Fintype V] (G : SimpleGraph V) (ε c : ℝ) : Prop :=
+def zs {V : Type*} [Fintype V] (G : SimpleGraph V) (ε c : ℝ) : Prop :=
   ∀ S : Finset V, S.Nonempty → (S.card : ℝ) ≤ ε * (Fintype.card V : ℝ) →
     c * (S.card : ℝ) ≤ ((edgeBoundary G S).card : ℝ)
 
 /-- A finite graph `G` is `d`-regular: every vertex has exactly `d` neighbors. -/
-def IsRegularGraph {V : Type*} [Fintype V] (G : SimpleGraph V) (d : ℕ) : Prop :=
+def qy {V : Type*} [Fintype V] (G : SimpleGraph V) (d : ℕ) : Prop :=
   ∀ u : V, (Set.toFinite {w : V | G.Adj u w}).toFinset.card = d
 
 /-- Predicate asserting that `P` has a finite vertex set with `eps |V(P)| >= 1` and its
 1-skeleton `G(P)` is an `(eps, c)`-vertex expander. -/
-def IsPolytopeVertexExpander {n : ℕ} (P : Set (Fin n → ℝ)) (ε c : ℝ) : Prop :=
-  ∃ hfin : (polytopeVertices P).Finite,
-    (1 : ℝ) ≤ ε * (@Fintype.card (polytopeVertices P) hfin.fintype : ℝ) ∧
-      @IsVertexExpander (polytopeVertices P) hfin.fintype (polytopeSkeleton P) ε c
+def qW {n : ℕ} (P : Set (Fin n → ℝ)) (ε c : ℝ) : Prop :=
+  ∃ hfin : (qB P).Finite,
+    (1 : ℝ) ≤ ε * (@Fintype.card (qB P) hfin.fintype : ℝ) ∧
+      @qj (qB P) hfin.fintype (qG P) ε c
 
 /-- Predicate asserting that `P` has a finite vertex set with `eps |V(P)| >= 1` and its
 1-skeleton `G(P)` is an `(eps, d)`-open-neighborhood expander. -/
-def IsPolytopeOpenNbhdExpander {n : ℕ} (P : Set (Fin n → ℝ)) (ε d : ℝ) : Prop :=
-  ∃ hfin : (polytopeVertices P).Finite,
-    (1 : ℝ) ≤ ε * (@Fintype.card (polytopeVertices P) hfin.fintype : ℝ) ∧
-      @IsOpenNbhdExpander (polytopeVertices P) hfin.fintype (polytopeSkeleton P) ε d
+def qp {n : ℕ} (P : Set (Fin n → ℝ)) (ε d : ℝ) : Prop :=
+  ∃ hfin : (qB P).Finite,
+    (1 : ℝ) ≤ ε * (@Fintype.card (qB P) hfin.fintype : ℝ) ∧
+      @IsOpenNbhdExpander (qB P) hfin.fintype (qG P) ε d
 
 /-- Predicate asserting that `P` has a finite vertex set with `eps |V(P)| >= 1` and its
 1-skeleton `G(P)` is an `(eps, c)`-edge expander. -/
-def IsPolytopeEdgeExpander {n : ℕ} (P : Set (Fin n → ℝ)) (ε c : ℝ) : Prop :=
-  ∃ hfin : (polytopeVertices P).Finite,
-    (1 : ℝ) ≤ ε * (@Fintype.card (polytopeVertices P) hfin.fintype : ℝ) ∧
-      @IsEdgeExpander (polytopeVertices P) hfin.fintype (polytopeSkeleton P) ε c
+def zT {n : ℕ} (P : Set (Fin n → ℝ)) (ε c : ℝ) : Prop :=
+  ∃ hfin : (qB P).Finite,
+    (1 : ℝ) ≤ ε * (@Fintype.card (qB P) hfin.fintype : ℝ) ∧
+      @zs (qB P) hfin.fintype (qG P) ε c
 
 /-- Product measure of `N` i.i.d. standard Gaussian vectors `N(0, I_n)` on `Fin N -> Fin n -> R`. -/
 noncomputable def gaussianHalfspaceMeasure (n N : ℕ) : Measure (Fin N → Fin n → ℝ) :=
@@ -107,20 +107,20 @@ noncomputable def stdNormalCDF (h : ℝ) : ℝ :=
 
 /-- Number of vertices `|V(P(X))|` of `halfspacePolytope X` (as `Nat.card`). -/
 noncomputable def vertexCount {n N : ℕ} (X : Fin N → Fin n → ℝ) : ℕ :=
-  Nat.card (polytopeVertices (halfspacePolytope X))
+  Nat.card (qB (qE X))
 
 /-- Number of vertices of `P(X)` in the negative equatorial halfspace `{v : v 0 < 0}`. -/
 noncomputable def equatorialNegCount {n N : ℕ} (h : 0 < n) (X : Fin N → Fin n → ℝ) : ℕ :=
-  Nat.card {v : Fin n → ℝ | IsPolytopeVertex (halfspacePolytope X) v ∧ v ⟨0, h⟩ < 0}
+  Nat.card {v : Fin n → ℝ | qJ (qE X) v ∧ v ⟨0, h⟩ < 0}
 
 /-- Number of edges of `G(P(X))` crossing from `{v : v 0 < 0}` to `{v : v 0 >= 0}`. -/
 noncomputable def equatorialEdgeCutCount {n N : ℕ} (h : 0 < n) (X : Fin N → Fin n → ℝ) : ℕ :=
   Nat.card {p : (Fin n → ℝ) × (Fin n → ℝ) |
-    IsPolytopeEdge (halfspacePolytope X) p.1 p.2 ∧ p.1 ⟨0, h⟩ < 0 ∧ 0 ≤ p.2 ⟨0, h⟩}
+    qP (qE X) p.1 p.2 ∧ p.1 ⟨0, h⟩ < 0 ∧ 0 ≤ p.2 ⟨0, h⟩}
 
 /-- Open angular sector `W_m = {v : 0 < v 1 and cos(2 pi / m) v 1 < sin(2 pi / m) v 0}`
 of aperture `2 pi / m` in the `(x_0, x_1)`-plane for `m >= 3`. -/
-def InAngularWedge {n : ℕ} (hn : 2 ≤ n) (m : ℕ) (v : Fin n → ℝ) : Prop :=
+def qQ {n : ℕ} (hn : 2 ≤ n) (m : ℕ) (v : Fin n → ℝ) : Prop :=
   0 < v ⟨1, Nat.lt_of_lt_of_le Nat.one_lt_two hn⟩ ∧
     Real.cos (2 * Real.pi / (m : ℝ)) * v ⟨1, Nat.lt_of_lt_of_le Nat.one_lt_two hn⟩ <
       Real.sin (2 * Real.pi / (m : ℝ)) * v ⟨0, Nat.lt_of_lt_of_le Nat.zero_lt_two hn⟩
@@ -128,21 +128,21 @@ def InAngularWedge {n : ℕ} (hn : 2 ≤ n) (m : ℕ) (v : Fin n → ℝ) : Prop
 /-- Number of vertices of `P(X)` in the `1 / m`-fraction angular wedge `InAngularWedge hn m`. -/
 noncomputable def wedgeVertexCount {n N : ℕ} (hn : 2 ≤ n) (m : ℕ)
     (X : Fin N → Fin n → ℝ) : ℕ :=
-  Nat.card {v : Fin n → ℝ | IsPolytopeVertex (halfspacePolytope X) v ∧ InAngularWedge hn m v}
+  Nat.card {v : Fin n → ℝ | qJ (qE X) v ∧ qQ hn m v}
 
 /-- Number of directed edges of `G(P(X))` exiting the angular wedge `InAngularWedge hn m`. -/
 noncomputable def wedgeEdgeCutCount {n N : ℕ} (hn : 2 ≤ n) (m : ℕ)
     (X : Fin N → Fin n → ℝ) : ℕ :=
   Nat.card {p : (Fin n → ℝ) × (Fin n → ℝ) |
-    IsPolytopeEdge (halfspacePolytope X) p.1 p.2 ∧
-      InAngularWedge hn m p.1 ∧ ¬ InAngularWedge hn m p.2}
+    qP (qE X) p.1 p.2 ∧
+      qQ hn m p.1 ∧ ¬ qQ hn m p.2}
 
 /-- Number of outer-boundary vertices of `InAngularWedge hn m` in `G(P(X))`. -/
 noncomputable def wedgeVertexBoundaryCount {n N : ℕ} (hn : 2 ≤ n) (m : ℕ)
     (X : Fin N → Fin n → ℝ) : ℕ :=
   Nat.card {w : Fin n → ℝ |
-    IsPolytopeVertex (halfspacePolytope X) w ∧ ¬ InAngularWedge hn m w ∧
-      ∃ u : Fin n → ℝ, IsPolytopeEdge (halfspacePolytope X) u w ∧ InAngularWedge hn m u}
+    qJ (qE X) w ∧ ¬ qQ hn m w ∧
+      ∃ u : Fin n → ℝ, qP (qE X) u w ∧ qQ hn m u}
 
 /-! ## Section 1: Graph expansion inequalities and geodesic ball packing -/
 
@@ -161,9 +161,9 @@ open Finset (sum_congr sum_le_sum card_le_card card_pos mem_insert mem_erase
   exists_subset_card_eq eq_of_subset_of_card_le card_lt_card powersetCard)
 
 private noncomputable abbrev gMeas := gaussianHalfspaceMeasure
-private abbrev hPoly {n N : ℕ} := @halfspacePolytope n N
+private abbrev hPoly {n N : ℕ} := @qE n N
 
-private lemma mem_vertexBoundary {V : Type*} [Fintype V] {G : SimpleGraph V} {S : Finset V}
+private lemma zJ {V : Type*} [Fintype V] {G : SimpleGraph V} {S : Finset V}
     {w : V} : w ∈ vertexBoundary G S ↔ w ∉ S ∧ ∃ u ∈ S, G.Adj u w := by
   simp [vertexBoundary]
 
@@ -180,7 +180,7 @@ private lemma openNeighborhood_card_le {V : Type*} [Fintype V] (G : SimpleGraph 
   have := Classical.decEq V
   have hsub : openNeighborhood G S ⊆ S ∪ vertexBoundary G S := by
     intro w hw
-    rw [mem_openNeighborhood] at hw; rw [Finset.mem_union, mem_vertexBoundary]
+    rw [mem_openNeighborhood] at hw; rw [Finset.mem_union, zJ]
     by_cases hws : w ∈ S
     · exact Or.inl hws
     · exact Or.inr ⟨hws, hw⟩
@@ -188,7 +188,7 @@ private lemma openNeighborhood_card_le {V : Type*} [Fintype V] (G : SimpleGraph 
 
 private lemma isVertexExpander_of_isOpenNbhdExpander {V : Type*} [Fintype V]
     {G : SimpleGraph V} {ε c : ℝ} (h : IsOpenNbhdExpander G ε (1 + c)) :
-    IsVertexExpander G ε c := by
+    qj G ε c := by
   intro S hS hcard
   have h1 := h S hS hcard
   have h2 : ((openNeighborhood G S).card : ℝ) ≤ (S.card : ℝ) + ((vertexBoundary G S).card : ℝ) := by
@@ -196,7 +196,7 @@ private lemma isVertexExpander_of_isOpenNbhdExpander {V : Type*} [Fintype V]
   linarith
 
 private lemma card_le_openNeighborhood_of_regular {V : Type*} [Fintype V]
-    {G : SimpleGraph V} {d : ℕ} (hd : 1 ≤ d) (hreg : IsRegularGraph G d) (S : Finset V) :
+    {G : SimpleGraph V} {d : ℕ} (hd : 1 ≤ d) (hreg : qy G d) (S : Finset V) :
     S.card ≤ (openNeighborhood G S).card := by
   have := Classical.decEq V
   let E1 : Finset (V × V) := S.biUnion (fun u =>
@@ -246,12 +246,12 @@ private lemma vertexBoundary_card_le_edgeBoundary {V : Type*} [Fintype V]
   have := Classical.decEq V
   have hsub : vertexBoundary G S ⊆ (edgeBoundary G S).image Prod.snd := by
     intro w hw
-    rcases mem_vertexBoundary.mp hw with ⟨hws, u, hu, hadj⟩
+    rcases zJ.mp hw with ⟨hws, u, hu, hadj⟩
     exact Finset.mem_image.mpr ⟨(u, w), mem_edgeBoundary.mpr ⟨hu, hws, hadj⟩, rfl⟩
   exact (card_le_card hsub).trans Finset.card_image_le
 
 private lemma edgeBoundary_card_le_mul_vertexBoundary {V : Type*} [Fintype V]
-    {G : SimpleGraph V} {d : ℕ} (hreg : IsRegularGraph G d) (S : Finset V) :
+    {G : SimpleGraph V} {d : ℕ} (hreg : qy G d) (S : Finset V) :
     (edgeBoundary G S).card ≤ d * (vertexBoundary G S).card := by
   have := Classical.decEq V
   let E : Finset (V × V) := (vertexBoundary G S).biUnion (fun w =>
@@ -260,7 +260,7 @@ private lemma edgeBoundary_card_le_mul_vertexBoundary {V : Type*} [Fintype V]
     intro p hp
     rcases p with ⟨u, w⟩
     rcases mem_edgeBoundary.mp hp with ⟨hu, hws, hadj⟩
-    refine Finset.mem_biUnion.mpr ⟨w, mem_vertexBoundary.mpr ⟨hws, u, hu, hadj⟩, ?_⟩
+    refine Finset.mem_biUnion.mpr ⟨w, zJ.mpr ⟨hws, u, hu, hadj⟩, ?_⟩
     exact Finset.mem_image.mpr ⟨u, by simpa using hadj.symm, rfl⟩
   have hcard : E.card ≤ (vertexBoundary G S).card * d := by
     refine Finset.card_biUnion_le.trans ?_
@@ -272,9 +272,9 @@ private lemma edgeBoundary_card_le_mul_vertexBoundary {V : Type*} [Fintype V]
   linarith [(card_le_card hsub).trans hcard]
 
 private lemma isVertexExpander_of_isEdgeExpander_regular {V : Type*} [Fintype V]
-    {G : SimpleGraph V} {d : ℕ} (hd : 0 < d) (hreg : IsRegularGraph G d)
-    {ε c : ℝ} (he : IsEdgeExpander G ε c) :
-    IsVertexExpander G ε (c / (d : ℝ)) := by
+    {G : SimpleGraph V} {d : ℕ} (hd : 0 < d) (hreg : qy G d)
+    {ε c : ℝ} (he : zs G ε c) :
+    qj G ε (c / (d : ℝ)) := by
   intro S hS hcard
   have h1 := he S hS hcard
   have h2 : ((edgeBoundary G S).card : ℝ) ≤ (d : ℝ) * ((vertexBoundary G S).card : ℝ) := by
@@ -283,8 +283,8 @@ private lemma isVertexExpander_of_isEdgeExpander_regular {V : Type*} [Fintype V]
   rw [div_mul_eq_mul_div, div_le_iff₀ hdp]; linarith
 
 private lemma isVertexExpander_mono {V : Type*} [Fintype V] {G : SimpleGraph V}
-    {ε c₁ c₂ : ℝ} (hc : c₁ ≤ c₂) (h : IsVertexExpander G ε c₂) :
-    IsVertexExpander G ε c₁ := by
+    {ε c₁ c₂ : ℝ} (hc : c₁ ≤ c₂) (h : qj G ε c₂) :
+    qj G ε c₁ := by
   intro S hS hcard
   have hS0 : (0 : ℝ) ≤ (S.card : ℝ) := Nat.cast_nonneg _
   exact (mul_le_mul_of_nonneg_right hc hS0).trans (h S hS hcard)
@@ -293,7 +293,7 @@ private noncomputable def graphBall {V : Type*} [Fintype V]
     (G : SimpleGraph V) (v : V) (r : ℕ) : Finset V :=
   (toFinite {w : V | G.edist v w ≤ (r : ℕ∞)}).toFinset
 
-private lemma mem_graphBall {V : Type*} [Fintype V] {G : SimpleGraph V} {v w : V} {r : ℕ} :
+private lemma zv {V : Type*} [Fintype V] {G : SimpleGraph V} {v w : V} {r : ℕ} :
     w ∈ graphBall G v r ↔ G.edist v w ≤ (r : ℕ∞) := by
   simp [graphBall]
 
@@ -301,16 +301,16 @@ private lemma graphBall_step_subset {V : Type*} [Fintype V] (G : SimpleGraph V) 
     graphBall G v r ⊆ graphBall G v (r + 1) ∧
       vertexBoundary G (graphBall G v r) ⊆ graphBall G v (r + 1) := by
   refine ⟨fun w hw => ?_, fun w hw => ?_⟩
-  · rw [mem_graphBall] at hw ⊢
+  · rw [zv] at hw ⊢
     exact hw.trans (by exact_mod_cast Nat.le_succ r)
-  · rcases mem_vertexBoundary.mp hw with ⟨_, u, hu, hadj⟩
-    rw [mem_graphBall] at hu ⊢
+  · rcases zJ.mp hw with ⟨_, u, hu, hadj⟩
+    rw [zv] at hu ⊢
     calc G.edist v w ≤ G.edist v u + G.edist u w := G.edist_triangle
       _ ≤ (r : ℕ∞) + 1 := add_le_add hu (by simpa using G.edist_le hadj.toWalk)
       _ = ((r + 1 : ℕ) : ℕ∞) := by norm_cast
 
 private lemma graphBall_growth {V : Type*} [Fintype V] {G : SimpleGraph V}
-    {ε c : ℝ} (hc : 0 < c) (hexp : IsVertexExpander G ε c) (v : V) :
+    {ε c : ℝ} (hc : 0 < c) (hexp : qj G ε c) (v : V) :
     ∀ r : ℕ, ε * (Fintype.card V : ℝ) < ((graphBall G v r).card : ℝ) ∨
       (1 + c) ^ r ≤ ((graphBall G v r).card : ℝ) := by
   have := Classical.decEq V
@@ -318,7 +318,7 @@ private lemma graphBall_growth {V : Type*} [Fintype V] {G : SimpleGraph V}
   induction r with
   | zero =>
     right
-    have hv : v ∈ graphBall G v 0 := by simp [mem_graphBall]
+    have hv : v ∈ graphBall G v 0 := by simp [zv]
     have hpos : 1 ≤ (graphBall G v 0).card := Finset.one_le_card.mpr ⟨v, hv⟩
     simpa using (show (1 : ℝ) ≤ ((graphBall G v 0).card : ℝ) by exact_mod_cast hpos)
   | succ r ih =>
@@ -328,10 +328,10 @@ private lemma graphBall_growth {V : Type*} [Fintype V] {G : SimpleGraph V}
       exact hbig.trans_le (by exact_mod_cast card_le_card hsub.1)
     · have hle : ((graphBall G v r).card : ℝ) ≤ ε * (Fintype.card V : ℝ) := le_of_not_gt hbig
       have hgr : (1 + c) ^ r ≤ ((graphBall G v r).card : ℝ) := ih.resolve_left hbig
-      have hne : (graphBall G v r).Nonempty := ⟨v, mem_graphBall.mpr (by simp)⟩
+      have hne : (graphBall G v r).Nonempty := ⟨v, zv.mpr (by simp)⟩
       have hbnd := hexp (graphBall G v r) hne hle
       have hdisj : Disjoint (graphBall G v r) (vertexBoundary G (graphBall G v r)) :=
-        Finset.disjoint_left.mpr (fun _ h1 h2 => (mem_vertexBoundary.mp h2).1 h1)
+        Finset.disjoint_left.mpr (fun _ h1 h2 => (zJ.mp h2).1 h1)
       have hunion : (graphBall G v r).card + (vertexBoundary G (graphBall G v r)).card ≤
           (graphBall G v (r + 1)).card := by
         rw [← Finset.card_union_of_disjoint hdisj]
@@ -384,7 +384,7 @@ private lemma half_le_log_one_add {c : ℝ} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
 private lemma vertexExpander_le_of_dist {V : Type*} [Fintype V] {G : SimpleGraph V}
     {u v : V} {D : ℕ} (hreach : G.Reachable u v) (hdist : G.dist u v = D)
     {ε c : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (hc0 : 0 < c) (hc1 : c ≤ 1)
-    (hD : 6 / ε ≤ (D : ℝ)) (hexp : IsVertexExpander G ε c) :
+    (hD : 6 / ε ≤ (D : ℝ)) (hexp : qj G ε c) :
     c < 8 * log (Fintype.card V : ℝ) / (ε * (D : ℝ)) := by
   have := Classical.decEq V
   have hDpos : (0 : ℝ) < (D : ℝ) := lt_of_lt_of_le (div_pos (by norm_num) hε0) hD
@@ -462,7 +462,7 @@ private lemma vertexExpander_le_of_dist {V : Type*} [Fintype V] {G : SimpleGraph
     intro i j hij
     rw [Finset.disjoint_left]
     intro w hwi hwj
-    rw [mem_graphBall] at hwi hwj
+    rw [zv] at hwi hwj
     have hsum : G.edist (center i) (center j) ≤ ((2 * r : ℕ) : ℕ∞) := by
       have hwj' : G.edist w (center j) ≤ (r : ℕ∞) := by
         have : G.edist w (center j) = G.edist (center j) w := SimpleGraph.edist_comm
@@ -537,13 +537,13 @@ private lemma vertexExpander_le_of_dist {V : Type*} [Fintype V] {G : SimpleGraph
 
 private lemma completeGraph_expander {V : Type*} [Fintype V]
     {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) :
-    IsVertexExpander (⊤ : SimpleGraph V) ε ((1 - ε) / ε) ∧
-      IsEdgeExpander (⊤ : SimpleGraph V) ε ((1 - ε) * (Fintype.card V : ℝ)) := by
+    qj (⊤ : SimpleGraph V) ε ((1 - ε) / ε) ∧
+      zs (⊤ : SimpleGraph V) ε ((1 - ε) * (Fintype.card V : ℝ)) := by
   have := Classical.decEq V
   refine ⟨fun S hS hcard => ?_, fun S hS hcard => ?_⟩
   · rcases hS with ⟨u, hu⟩
     have hbnd : vertexBoundary (⊤ : SimpleGraph V) S = Finset.univ \ S := by
-      ext w; rw [mem_vertexBoundary, Finset.mem_sdiff]
+      ext w; rw [zJ, Finset.mem_sdiff]
       refine ⟨fun h => ⟨Finset.mem_univ _, h.1⟩, fun h => ⟨h.2, u, hu, ?_⟩⟩
       simpa using fun heq : u = w => h.2 (heq ▸ hu)
     have hcard_b : ((vertexBoundary (⊤ : SimpleGraph V) S).card : ℝ) =
@@ -569,33 +569,33 @@ private lemma completeGraph_expander {V : Type*} [Fintype V]
 
 /-! ## Section 2: Simple halfspace polytopes, cuts, shell diameter, and Schlafli theorem -/
 
-private lemma dot_comm {n : ℕ} (x y : Fin n → ℝ) : dot x y = dot y x :=
+private lemma qo {n : ℕ} (x y : Fin n → ℝ) : dot x y = dot y x :=
   sum_congr rfl (fun _ _ => mul_comm _ _)
 
-private lemma dot_add_left {n : ℕ} (x y z : Fin n → ℝ) : dot (x + y) z = dot x z + dot y z := by
+private lemma qN {n : ℕ} (x y z : Fin n → ℝ) : dot (x + y) z = dot x z + dot y z := by
   simp only [dot, Pi.add_apply, add_mul, sum_add_distrib]
 
 private lemma dot_add_right {n : ℕ} (x y z : Fin n → ℝ) : dot x (y + z) = dot x y + dot x z := by
-  rw [dot_comm, dot_add_left, dot_comm y, dot_comm z]
+  rw [qo, qN, qo y, qo z]
 
-private lemma dot_sub_left {n : ℕ} (x y z : Fin n → ℝ) : dot (x - y) z = dot x z - dot y z := by
+private lemma qk {n : ℕ} (x y z : Fin n → ℝ) : dot (x - y) z = dot x z - dot y z := by
   simp only [dot, Pi.sub_apply, sub_mul, sum_sub_distrib]
 
-private lemma dot_smul_left {n : ℕ} (c : ℝ) (x y : Fin n → ℝ) : dot (c • x) y = c * dot x y := by
+private lemma qC {n : ℕ} (c : ℝ) (x y : Fin n → ℝ) : dot (c • x) y = c * dot x y := by
   simp only [dot, Pi.smul_apply, smul_eq_mul, mul_assoc, ← mul_sum]
 
 private lemma dot_smul_right {n : ℕ} (c : ℝ) (x y : Fin n → ℝ) : dot x (c • y) = c * dot x y := by
-  rw [dot_comm, dot_smul_left, dot_comm]
+  rw [qo, qC, qo]
 
-private lemma dot_zero_left {n : ℕ} (y : Fin n → ℝ) : dot 0 y = 0 := by simp [dot]
+private lemma qq {n : ℕ} (y : Fin n → ℝ) : dot 0 y = 0 := by simp [dot]
 
 private lemma dot_neg_left {n : ℕ} (x y : Fin n → ℝ) : dot (-x) y = -dot x y := by
-  simpa using dot_smul_left (-1) x y
+  simpa using qC (-1) x y
 
 private lemma dot_self_nonneg {n : ℕ} (x : Fin n → ℝ) : 0 ≤ dot x x :=
   Finset.sum_nonneg (fun _ _ => mul_self_nonneg _)
 
-private lemma dot_self_eq_zero {n : ℕ} {x : Fin n → ℝ} : dot x x = 0 ↔ x = 0 := by
+private lemma zB {n : ℕ} {x : Fin n → ℝ} : dot x x = 0 ↔ x = 0 := by
   refine ⟨fun h => funext fun k => ?_, fun h => by subst h; simp [dot]⟩
   have hk : x k * x k = 0 :=
     (Finset.sum_eq_zero_iff_of_nonneg (fun i _ => mul_self_nonneg (x i))).mp h k (Finset.mem_univ k)
@@ -605,33 +605,33 @@ private noncomputable def normSq {n : ℕ} (x : Fin n → ℝ) : ℝ := ∑ k : 
 
 private noncomputable def eNorm {n : ℕ} (x : Fin n → ℝ) : ℝ := sqrt (normSq x)
 
-private lemma euclidNormSq_eq_dot {n : ℕ} (x : Fin n → ℝ) : normSq x = dot x x :=
+private lemma qi {n : ℕ} (x : Fin n → ℝ) : normSq x = dot x x :=
   sum_congr rfl (fun _ _ => sq _)
 
-private lemma euclidNormSq_nonneg {n : ℕ} (x : Fin n → ℝ) : 0 ≤ normSq x := by
-  rw [euclidNormSq_eq_dot]; exact dot_self_nonneg x
+private lemma zQ {n : ℕ} (x : Fin n → ℝ) : 0 ≤ normSq x := by
+  rw [qi]; exact dot_self_nonneg x
 
-private lemma euclidNorm_nonneg {n : ℕ} (x : Fin n → ℝ) : 0 ≤ eNorm x := sqrt_nonneg _
+private lemma qf {n : ℕ} (x : Fin n → ℝ) : 0 ≤ eNorm x := sqrt_nonneg _
 
-private lemma euclidNorm_sq {n : ℕ} (x : Fin n → ℝ) : eNorm x ^ 2 = normSq x :=
-  sq_sqrt (euclidNormSq_nonneg x)
+private lemma qZ {n : ℕ} (x : Fin n → ℝ) : eNorm x ^ 2 = normSq x :=
+  sq_sqrt (zQ x)
 
-private lemma dot_le_euclidNorm_mul {n : ℕ} (x y : Fin n → ℝ) :
+private lemma qm {n : ℕ} (x y : Fin n → ℝ) :
     dot x y ≤ eNorm x * eNorm y := by
   have hcs := Finset.sum_mul_sq_le_sq_mul_sq (Finset.univ : Finset (Fin n)) x y
   have hnn : 0 ≤ eNorm x * eNorm y :=
-    mul_nonneg (euclidNorm_nonneg x) (euclidNorm_nonneg y)
+    mul_nonneg (qf x) (qf y)
   by_cases hneg : dot x y ≤ 0
   · exact hneg.trans hnn
   · have hpos : 0 < dot x y := lt_of_not_ge hneg
     have hsq : dot x y ^ 2 ≤ (eNorm x * eNorm y) ^ 2 := by
-      rw [mul_pow, euclidNorm_sq, euclidNorm_sq]; exact hcs
+      rw [mul_pow, qZ, qZ]; exact hcs
     nlinarith
 
 private lemma abs_dot_le_euclidNorm_mul {n : ℕ} (x y : Fin n → ℝ) :
     |dot x y| ≤ eNorm x * eNorm y := by
-  refine abs_le.mpr ⟨?_, dot_le_euclidNorm_mul x y⟩
-  have h := dot_le_euclidNorm_mul (-x) y
+  refine abs_le.mpr ⟨?_, qm x y⟩
+  have h := qm (-x) y
   have hn : eNorm (-x) = eNorm x := by simp [eNorm, normSq]
   rw [dot_neg_left, hn] at h; linarith
 
@@ -645,43 +645,43 @@ private lemma euclidNormSq_parallelogram {n : ℕ} (u v : Fin n → ℝ) :
 
 private lemma euclidNorm_sub_le {n : ℕ} (x y z : Fin n → ℝ) :
     eNorm (x - z) ≤ eNorm (x - y) + eNorm (y - z) := by
-  have ha := euclidNorm_nonneg (x - y)
-  have hb := euclidNorm_nonneg (y - z)
+  have ha := qf (x - y)
+  have hb := qf (y - z)
   have h1 : normSq (x - z) =
       normSq (x - y) + 2 * dot (x - y) (y - z) + normSq (y - z) := by
     simp only [normSq, dot, Pi.sub_apply, mul_sum, ← sum_add_distrib]
     exact sum_congr rfl (fun _ _ => by ring)
-  have h2 := dot_le_euclidNorm_mul (x - y) (y - z)
+  have h2 := qm (x - y) (y - z)
   have h3 : normSq (x - z) ≤ (eNorm (x - y) + eNorm (y - z)) ^ 2 := by
-    rw [add_sq, euclidNorm_sq, euclidNorm_sq]; linarith
+    rw [add_sq, qZ, qZ]; linarith
   exact sqrt_le_iff.mpr ⟨by positivity, h3⟩
 
 private noncomputable def activeSet {n N : ℕ} (X : Fin N → Fin n → ℝ)
     (x : Fin n → ℝ) : Finset (Fin N) :=
   (toFinite {i : Fin N | dot x (X i) = 1}).toFinset
 
-private lemma mem_activeSet {n N : ℕ} {X : Fin N → Fin n → ℝ} {x : Fin n → ℝ} {i : Fin N} :
+private lemma qF {n N : ℕ} {X : Fin N → Fin n → ℝ} {x : Fin n → ℝ} {i : Fin N} :
     i ∈ activeSet X x ↔ dot x (X i) = 1 := by
   simp [activeSet]
 
-private def HyperplaneGP {n N : ℕ} (X : Fin N → Fin n → ℝ) : Prop :=
+private def zd {n N : ℕ} (X : Fin N → Fin n → ℝ) : Prop :=
   ∀ I : Finset (Fin N), I.card ≤ n → LinearIndependent ℝ (fun i : I => X i.1)
 
-private def PolytopeGP {n N : ℕ} (X : Fin N → Fin n → ℝ) : Prop := HyperplaneGP X ∧
+private def qn {n N : ℕ} (X : Fin N → Fin n → ℝ) : Prop := zd X ∧
     (∀ v : Fin n → ℝ, (activeSet X v).card ≤ n) ∧
     (∀ v : Fin n → ℝ, (activeSet X v).card = n → ∀ k : Fin n, v k ≠ 0)
 
 private def tailVec {n : ℕ} (x : Fin (n + 1) → ℝ) : Fin n → ℝ := fun k => x k.succ
 
-private def evalActiveLM {n N : ℕ} (X : Fin N → Fin n → ℝ) (I : Finset (Fin N)) :
+private def qS {n N : ℕ} (X : Fin N → Fin n → ℝ) (I : Finset (Fin N)) :
     (Fin n → ℝ) →ₗ[ℝ] (I → ℝ) where
   toFun x i := dot x (X i.1)
-  map_add' x y := funext fun i => dot_add_left x y (X i.1)
-  map_smul' c x := funext fun i => dot_smul_left c x (X i.1)
+  map_add' x y := funext fun i => qN x y (X i.1)
+  map_smul' c x := funext fun i => qC c x (X i.1)
 
-private lemma evalActiveLM_surjective {n N : ℕ} {X : Fin N → Fin n → ℝ} {I : Finset (Fin N)}
+private lemma zM {n N : ℕ} {X : Fin N → Fin n → ℝ} {I : Finset (Fin N)}
     (hli : LinearIndependent ℝ (fun i : I => X i.1)) :
-    Function.Surjective (evalActiveLM X I) := by
+    Function.Surjective (qS X I) := by
   let T : (I → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
     { toFun := fun a => ∑ i : I, a i • X i.1
       map_add' := fun a b => by
@@ -696,7 +696,7 @@ private lemma evalActiveLM_surjective {n N : ℕ} {X : Fin N → Fin n → ℝ} 
   rw [← LinearMap.range_eq_top, Submodule.eq_top_iff']
   intro b
   by_contra hb
-  let R : Submodule ℝ (I → ℝ) := LinearMap.range (evalActiveLM X I)
+  let R : Submodule ℝ (I → ℝ) := LinearMap.range (qS X I)
   let iso : (I → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ I := (WithLp.linearEquiv 2 ℝ (I → ℝ)).symm
   let RE : Submodule ℝ (EuclideanSpace ℝ I) := R.map iso.toLinearMap
   have hnot : iso b ∉ RE := by
@@ -712,16 +712,16 @@ private lemma evalActiveLM_surjective {n N : ℕ} {X : Fin N → Fin n → ℝ} 
   let a : I → ℝ := iso.symm w
   have ha0 : a ≠ 0 := fun h => hw0 (by simpa [a] using congr_arg iso h)
   have hTa : T a = 0 := by
-    apply dot_self_eq_zero.mp
-    have hmem : iso (evalActiveLM X I (T a)) ∈ RE := ⟨_, ⟨T a, rfl⟩, rfl⟩
-    have hinner : @inner ℝ (EuclideanSpace ℝ I) _ (iso (evalActiveLM X I (T a))) w = 0 :=
+    apply zB.mp
+    have hmem : iso (qS X I (T a)) ∈ RE := ⟨_, ⟨T a, rfl⟩, rfl⟩
+    have hinner : @inner ℝ (EuclideanSpace ℝ I) _ (iso (qS X I (T a))) w = 0 :=
       (Submodule.mem_orthogonal RE w).mp hw _ hmem
-    have hexp : @inner ℝ (EuclideanSpace ℝ I) _ (iso (evalActiveLM X I (T a))) w =
-        ∑ i : I, evalActiveLM X I (T a) i * a i := by
+    have hexp : @inner ℝ (EuclideanSpace ℝ I) _ (iso (qS X I (T a))) w =
+        ∑ i : I, qS X I (T a) i * a i := by
       rw [PiLp.inner_apply]
       exact sum_congr rfl fun i _ => mul_comm _ _
-    have hsum : ∑ i : I, evalActiveLM X I (T a) i * a i = dot (T a) (T a) := by
-      simp only [evalActiveLM, LinearMap.coe_mk, AddHom.coe_mk, T, dot, Finset.sum_apply,
+    have hsum : ∑ i : I, qS X I (T a) i * a i = dot (T a) (T a) := by
+      simp only [qS, LinearMap.coe_mk, AddHom.coe_mk, T, dot, Finset.sum_apply,
         Pi.smul_apply, smul_eq_mul]
       simp_rw [sum_mul, mul_sum]
       rw [Finset.sum_comm]
@@ -731,25 +731,25 @@ private lemma evalActiveLM_surjective {n N : ℕ} {X : Fin N → Fin n → ℝ} 
     linarith
   exact ha0 (hinj (hTa.trans T.map_zero.symm))
 
-private lemma finrank_ker_evalActiveLM {n N : ℕ} {X : Fin N → Fin n → ℝ} {I : Finset (Fin N)}
+private lemma qx {n N : ℕ} {X : Fin N → Fin n → ℝ} {I : Finset (Fin N)}
     (hcard : I.card ≤ n) (hli : LinearIndependent ℝ (fun i : I => X i.1)) :
-    Module.finrank ℝ (LinearMap.ker (evalActiveLM X I)) = n - I.card := by
-  have hrr := LinearMap.finrank_range_add_finrank_ker (evalActiveLM X I)
-  have hsurj : LinearMap.range (evalActiveLM X I) = ⊤ :=
-    LinearMap.range_eq_top.mpr (evalActiveLM_surjective hli)
+    Module.finrank ℝ (LinearMap.ker (qS X I)) = n - I.card := by
+  have hrr := LinearMap.finrank_range_add_finrank_ker (qS X I)
+  have hsurj : LinearMap.range (qS X I) = ⊤ :=
+    LinearMap.range_eq_top.mpr (zM hli)
   rw [hsurj, finrank_top, Module.finrank_pi, Module.finrank_pi, Fintype.card_coe,
     Fintype.card_fin] at hrr
   omega
 
-private lemma evalActiveLM_bijective {n N : ℕ} {X : Fin N → Fin n → ℝ} {I : Finset (Fin N)}
+private lemma qg {n N : ℕ} {X : Fin N → Fin n → ℝ} {I : Finset (Fin N)}
     (hcard : I.card = n) (hli : LinearIndependent ℝ (fun i : I => X i.1)) :
-    Function.Bijective (evalActiveLM X I) := by
-  refine ⟨?_, evalActiveLM_surjective hli⟩
+    Function.Bijective (qS X I) := by
+  refine ⟨?_, zM hli⟩
   rw [← LinearMap.ker_eq_bot]
   refine Submodule.finrank_eq_zero.mp ?_
-  rw [finrank_ker_evalActiveLM hcard.le hli, hcard, Nat.sub_self]
+  rw [qx hcard.le hli, hcard, Nat.sub_self]
 
-private lemma exists_pos_step_in_polytope {n N : ℕ} {X : Fin N → Fin n → ℝ}
+private lemma zD {n N : ℕ} {X : Fin N → Fin n → ℝ}
     {x d : Fin n → ℝ} (hx : x ∈ hPoly X)
     (hact : ∀ i ∈ activeSet X x, dot d (X i) ≤ 0) :
     ∃ δ : ℝ, 0 < δ ∧ x + δ • d ∈ hPoly X := by
@@ -759,13 +759,13 @@ private lemma exists_pos_step_in_polytope {n N : ℕ} {X : Fin N → Fin n → �
     have hgap_pos : ∀ j ∈ bad, 0 < gap j := by
       intro j hj
       rcases (mem_filter.mp hj).2 with ⟨hnact, hdpos⟩
-      have hlt : dot x (X j) < 1 := lt_of_le_of_ne (hx j) (fun heq => hnact (mem_activeSet.mpr heq))
+      have hlt : dot x (X j) < 1 := lt_of_le_of_ne (hx j) (fun heq => hnact (qF.mpr heq))
       exact div_pos (by linarith) (by linarith)
     obtain ⟨j₀, hj₀, hmin⟩ := bad.exists_min_image gap hne
     refine ⟨gap j₀, hgap_pos j₀ hj₀, fun i => ?_⟩
-    rw [dot_add_left, dot_smul_left]
+    rw [qN, qC]
     by_cases hi : i ∈ activeSet X x
-    · have h1 := mem_activeSet.mp hi
+    · have h1 := qF.mp hi
       have h2 := hact i hi
       have h3 : gap j₀ * dot d (X i) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos (hgap_pos j₀ hj₀).le h2
       linarith
@@ -781,38 +781,38 @@ private lemma exists_pos_step_in_polytope {n N : ℕ} {X : Fin N → Fin n → �
           mul_nonpos_of_nonneg_of_nonpos (hgap_pos j₀ hj₀).le (le_of_not_gt hdi)
         linarith [hx i]
   · refine ⟨1, zero_lt_one, fun i => ?_⟩
-    rw [dot_add_left, dot_smul_left, one_mul]
+    rw [qN, qC, one_mul]
     by_cases hi : i ∈ activeSet X x
-    · linarith [mem_activeSet.mp hi, hact i hi]
+    · linarith [qF.mp hi, hact i hi]
     · have hdi : dot d (X i) ≤ 0 := by
         by_contra hpos
         exact hne ⟨i, mem_filter.mpr ⟨Finset.mem_univ i, hi, lt_of_not_ge hpos⟩⟩
       linarith [hx i]
 
-private lemma isPolytopeVertex_iff_activeSet_card {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hgp : PolytopeGP X) (v : Fin n → ℝ) :
-    IsPolytopeVertex (hPoly X) v ↔
+private lemma qA {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hgp : qn X) (v : Fin n → ℝ) :
+    qJ (hPoly X) v ↔
       v ∈ hPoly X ∧ (activeSet X v).card = n := by
   refine ⟨fun ⟨hv, hext⟩ => ⟨hv, ?_⟩, fun ⟨hv, hcard⟩ => ⟨hv, ?_⟩⟩
   · have hle : (activeSet X v).card ≤ n := hgp.2.1 v
     by_contra hne
     have hlt : (activeSet X v).card < n := lt_of_le_of_ne hle hne
-    have hfr := finrank_ker_evalActiveLM hle (hgp.1 _ hle)
-    have hpos : 0 < Module.finrank ℝ (LinearMap.ker (evalActiveLM X (activeSet X v))) := by omega
-    have hne_bot : LinearMap.ker (evalActiveLM X (activeSet X v)) ≠ ⊥ := by
+    have hfr := qx hle (hgp.1 _ hle)
+    have hpos : 0 < Module.finrank ℝ (LinearMap.ker (qS X (activeSet X v))) := by omega
+    have hne_bot : LinearMap.ker (qS X (activeSet X v)) ≠ ⊥ := by
       intro hb; rw [hb, finrank_bot] at hpos; exact Nat.lt_irrefl 0 hpos
     rcases Submodule.exists_mem_ne_zero_of_ne_bot hne_bot with ⟨d, hd, hd0⟩
     have hd_zero : ∀ i ∈ activeSet X v, dot d (X i) = 0 := fun i hi =>
       congr_fun hd ⟨i, hi⟩
-    obtain ⟨δ₁, hδ₁, hp₁⟩ := exists_pos_step_in_polytope hv (fun i hi => (hd_zero i hi).le)
-    obtain ⟨δ₂, hδ₂, hp₂⟩ := exists_pos_step_in_polytope hv
+    obtain ⟨δ₁, hδ₁, hp₁⟩ := zD hv (fun i hi => (hd_zero i hi).le)
+    obtain ⟨δ₂, hδ₂, hp₂⟩ := zD hv
       (fun i hi => by rw [dot_neg_left, hd_zero i hi, neg_zero])
     let δ : ℝ := min δ₁ δ₂
     have hδ : 0 < δ := lt_min hδ₁ hδ₂
     have hxp : v + δ • d ∈ hPoly X := by
       intro i
       have h1 := hp₁ i; have h2 := hv i
-      rw [dot_add_left, dot_smul_left] at h1 ⊢
+      rw [qN, qC] at h1 ⊢
       have ht : δ / δ₁ ≤ 1 := (div_le_one hδ₁).mpr (min_le_left _ _)
       have ht0 : 0 ≤ δ / δ₁ := div_nonneg hδ.le hδ₁.le
       have heq : δ * dot d (X i) = (δ / δ₁) * (δ₁ * dot d (X i)) := by field_simp
@@ -820,7 +820,7 @@ private lemma isPolytopeVertex_iff_activeSet_card {n N : ℕ} {X : Fin N → Fin
     have hyp : v + δ • (-d) ∈ hPoly X := by
       intro i
       have h1 := hp₂ i; have h2 := hv i
-      rw [dot_add_left, dot_smul_left] at h1 ⊢
+      rw [qN, qC] at h1 ⊢
       have ht : δ / δ₂ ≤ 1 := (div_le_one hδ₂).mpr (min_le_right _ _)
       have ht0 : 0 ≤ δ / δ₂ := div_nonneg hδ.le hδ₂.le
       have heq : δ * dot (-d) (X i) = (δ / δ₂) * (δ₂ * dot (-d) (X i)) := by field_simp
@@ -833,64 +833,64 @@ private lemma isPolytopeVertex_iff_activeSet_card {n N : ℕ} {X : Fin N → Fin
       change δ * d k = 0; linarith
     exact hd0 ((smul_eq_zero.mp hsd).resolve_left hδ.ne')
   · intro x hx y hy t ht0 ht1 hconv
-    have hinj := (evalActiveLM_bijective hcard (hgp.1 _ hcard.le)).1
-    have hx_eq : evalActiveLM X (activeSet X v) x = evalActiveLM X (activeSet X v) v := by
+    have hinj := (qg hcard (hgp.1 _ hcard.le)).1
+    have hx_eq : qS X (activeSet X v) x = qS X (activeSet X v) v := by
       ext ⟨i, hi⟩
-      have hvi : dot v (X i) = 1 := mem_activeSet.mp hi
+      have hvi : dot v (X i) = 1 := qF.mp hi
       have hxi : dot x (X i) ≤ 1 := hx i
       have hyi : dot y (X i) ≤ 1 := hy i
       have hci : t * dot x (X i) + (1 - t) * dot y (X i) = 1 := by
-        rw [← dot_smul_left, ← dot_smul_left, ← dot_add_left, hconv, hvi]
+        rw [← qC, ← qC, ← qN, hconv, hvi]
       change dot x (X i) = dot v (X i); rw [hvi]; nlinarith
-    have hy_eq : evalActiveLM X (activeSet X v) y = evalActiveLM X (activeSet X v) v := by
+    have hy_eq : qS X (activeSet X v) y = qS X (activeSet X v) v := by
       ext ⟨i, hi⟩
-      have hvi : dot v (X i) = 1 := mem_activeSet.mp hi
+      have hvi : dot v (X i) = 1 := qF.mp hi
       have hxi : dot x (X i) ≤ 1 := hx i
       have hyi : dot y (X i) ≤ 1 := hy i
       have hci : t * dot x (X i) + (1 - t) * dot y (X i) = 1 := by
-        rw [← dot_smul_left, ← dot_smul_left, ← dot_add_left, hconv, hvi]
+        rw [← qC, ← qC, ← qN, hconv, hvi]
       change dot y (X i) = dot v (X i); rw [hvi]; nlinarith
     exact ⟨hinj hx_eq, hinj hy_eq⟩
 
-private lemma activeSet_injective_on_vertices {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hgp : PolytopeGP X) {u v : Fin n → ℝ}
-    (hu : IsPolytopeVertex (hPoly X) u)
-    (_hv : IsPolytopeVertex (hPoly X) v)
+private lemma qO {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hgp : qn X) {u v : Fin n → ℝ}
+    (hu : qJ (hPoly X) u)
+    (_hv : qJ (hPoly X) v)
     (heq : activeSet X u = activeSet X v) : u = v := by
-  have hcard : (activeSet X u).card = n := ((isPolytopeVertex_iff_activeSet_card hgp u).mp hu).2
-  apply (evalActiveLM_bijective hcard (hgp.1 _ hcard.le)).1
+  have hcard : (activeSet X u).card = n := ((qA hgp u).mp hu).2
+  apply (qg hcard (hgp.1 _ hcard.le)).1
   ext ⟨i, hi⟩
-  change dot u (X i) = dot v (X i); rw [mem_activeSet.mp hi, mem_activeSet.mp (heq ▸ hi)]
+  change dot u (X i) = dot v (X i); rw [qF.mp hi, qF.mp (heq ▸ hi)]
 
-private lemma finite_and_vertexCount_le_choose {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hgp : PolytopeGP X) :
-    (polytopeVertices (hPoly X)).Finite ∧ vertexCount X ≤ Nat.choose N n := by
-  let S := polytopeVertices (hPoly X)
+private lemma qI {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hgp : qn X) :
+    (qB (hPoly X)).Finite ∧ vertexCount X ≤ Nat.choose N n := by
+  let S := qB (hPoly X)
   let f : S → (Finset.univ : Finset (Fin N)).powersetCard n := fun v =>
     ⟨activeSet X v.1, mem_powersetCard.mpr
-      ⟨Finset.subset_univ _, ((isPolytopeVertex_iff_activeSet_card hgp v.1).mp v.2).2⟩⟩
+      ⟨Finset.subset_univ _, ((qA hgp v.1).mp v.2).2⟩⟩
   have hinj : Function.Injective f := fun u v h =>
-    Subtype.ext (activeSet_injective_on_vertices hgp u.2 v.2 (congr_arg Subtype.val h))
+    Subtype.ext (qO hgp u.2 v.2 (congr_arg Subtype.val h))
   have hfin : Finite S := Finite.of_injective f hinj
   refine ⟨toFinite S, ?_⟩
   have hle := Nat.card_le_card_of_injective f hinj
   simpa [vertexCount, S, Fintype.card_coe, Finset.card_powersetCard] using hle
 
-private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) {u v : Fin n → ℝ}
-    (hu : IsPolytopeVertex (hPoly X) u)
-    (hv : IsPolytopeVertex (hPoly X) v) :
-    IsPolytopeEdge (hPoly X) u v ↔
+private lemma qM {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hn : 1 ≤ n) (hgp : qn X) {u v : Fin n → ℝ}
+    (hu : qJ (hPoly X) u)
+    (hv : qJ (hPoly X) v) :
+    qP (hPoly X) u v ↔
       u ≠ v ∧ (activeSet X u ∩ activeSet X v).card = n - 1 := by
-  rcases (isPolytopeVertex_iff_activeSet_card hgp u).mp hu with ⟨huP, huC⟩
-  rcases (isPolytopeVertex_iff_activeSet_card hgp v).mp hv with ⟨hvP, hvC⟩
+  rcases (qA hgp u).mp hu with ⟨huP, huC⟩
+  rcases (qA hgp v).mp hv with ⟨hvP, hvC⟩
   let J := activeSet X u ∩ activeSet X v
   refine ⟨fun ⟨_, _, huv, hext⟩ => ⟨huv, ?_⟩, fun ⟨huv, hJC⟩ => ⟨hu, hv, huv, ?_⟩⟩
   · have hJsub : J ⊂ activeSet X u := by
       refine ssubset_iff_subset_ne.mpr ⟨inter_subset_left, fun heq => huv ?_⟩
       have hsub : activeSet X u ⊆ activeSet X v := by
         intro i hi; exact (Finset.mem_inter.mp (heq.symm ▸ hi)).2
-      exact activeSet_injective_on_vertices hgp hu hv
+      exact qO hgp hu hv
         (eq_of_subset_of_card_le hsub (by omega))
     have hJle : J.card ≤ n - 1 := by
       have := card_lt_card hJsub; omega
@@ -898,22 +898,22 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
     have hJlt : J.card < n - 1 := lt_of_le_of_ne hJle hne
     let m : Fin n → ℝ := (1 / 2 : ℝ) • u + (1 / 2 : ℝ) • v
     have hmP : m ∈ hPoly X := fun i => by
-      rw [dot_add_left, dot_smul_left, dot_smul_left]; linarith [huP i, hvP i]
+      rw [qN, qC, qC]; linarith [huP i, hvP i]
     have hm_seg : m ∈ segment ℝ u v := ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, rfl⟩
     have hm_act : activeSet X m = J := by
-      ext i; simp only [J, Finset.mem_inter, mem_activeSet]
+      ext i; simp only [J, Finset.mem_inter, qF]
       refine ⟨fun h => ?_, fun ⟨h1, h2⟩ => ?_⟩
-      · rw [dot_add_left, dot_smul_left, dot_smul_left] at h
+      · rw [qN, qC, qC] at h
         exact ⟨by linarith [huP i, hvP i], by linarith [huP i, hvP i]⟩
-      · rw [dot_add_left, dot_smul_left, dot_smul_left, h1, h2]; ring
-    have hfr := finrank_ker_evalActiveLM (show J.card ≤ n by omega) (hgp.1 J (by omega))
-    have h2 : 2 ≤ Module.finrank ℝ (LinearMap.ker (evalActiveLM X J)) := by omega
-    let K := LinearMap.ker (evalActiveLM X J)
+      · rw [qN, qC, qC, h1, h2]; ring
+    have hfr := qx (show J.card ≤ n by omega) (hgp.1 J (by omega))
+    have h2 : 2 ≤ Module.finrank ℝ (LinearMap.ker (qS X J)) := by omega
+    let K := LinearMap.ker (qS X J)
     have hvu_mem : v - u ∈ K := by
       ext ⟨j, hj⟩
       rcases Finset.mem_inter.mp hj with ⟨hju, hjv⟩
       change dot (v - u) (X j) = 0
-      rw [dot_sub_left, mem_activeSet.mp hjv, mem_activeSet.mp hju, sub_self]
+      rw [qk, qF.mp hjv, qF.mp hju, sub_self]
     let L : Submodule ℝ K := Submodule.span ℝ ({⟨v - u, hvu_mem⟩} : Set K)
     have hLfr : Module.finrank ℝ L ≤ 1 := by
       simpa using finrank_span_le_card ({(⟨v - u, hvu_mem⟩ : K)} : Set K)
@@ -934,15 +934,15 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
       rw [this]; exact Submodule.smul_mem _ c (Submodule.subset_span rfl)
     have hd_zero : ∀ i ∈ activeSet X m, dot d (X i) = 0 := fun i hi =>
       congr_fun hdK ⟨i, hm_act ▸ hi⟩
-    obtain ⟨δ₁, hδ₁, hp₁⟩ := exists_pos_step_in_polytope hmP (fun i hi => (hd_zero i hi).le)
-    obtain ⟨δ₂, hδ₂, hp₂⟩ := exists_pos_step_in_polytope hmP
+    obtain ⟨δ₁, hδ₁, hp₁⟩ := zD hmP (fun i hi => (hd_zero i hi).le)
+    obtain ⟨δ₂, hδ₂, hp₂⟩ := zD hmP
       (fun i hi => by rw [dot_neg_left, hd_zero i hi, neg_zero])
     let δ : ℝ := min δ₁ δ₂
     have hδ : 0 < δ := lt_min hδ₁ hδ₂
     have hxp : m + δ • d ∈ hPoly X := by
       intro i
       have h1 := hp₁ i; have h2 := hmP i
-      rw [dot_add_left, dot_smul_left] at h1 ⊢
+      rw [qN, qC] at h1 ⊢
       have ht : δ / δ₁ ≤ 1 := (div_le_one hδ₁).mpr (min_le_left _ _)
       have ht0 : 0 ≤ δ / δ₁ := div_nonneg hδ.le hδ₁.le
       have heq : δ * dot d (X i) = (δ / δ₁) * (δ₁ * dot d (X i)) := by field_simp
@@ -950,7 +950,7 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
     have hyp : m + δ • (-d) ∈ hPoly X := by
       intro i
       have h1 := hp₂ i; have h2 := hmP i
-      rw [dot_add_left, dot_smul_left] at h1 ⊢
+      rw [qN, qC] at h1 ⊢
       have ht : δ / δ₂ ≤ 1 := (div_le_one hδ₂).mpr (min_le_right _ _)
       have ht0 : 0 ≤ δ / δ₂ := div_nonneg hδ.le hδ₂.le
       have heq : δ * dot (-d) (X i) = (δ / δ₂) * (δ₂ * dot (-d) (X i)) := by field_simp
@@ -971,15 +971,15 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
     change d k = (b - 1 / 2) / δ * (v k - u k); rw [div_mul_eq_mul_div, eq_div_iff hδne]; linarith
   · intro x hx y hy t ht0 ht1 hmem
     rcases hmem with ⟨a, b, ha0, hb0, hab, habeq⟩
-    let K := LinearMap.ker (evalActiveLM X J)
+    let K := LinearMap.ker (qS X J)
     have hJle_n : J.card ≤ n := hJC.le.trans (Nat.sub_le n 1)
     have hKfr : Module.finrank ℝ K = 1 := by
-      rw [finrank_ker_evalActiveLM hJle_n (hgp.1 J hJle_n), hJC]; omega
+      rw [qx hJle_n (hgp.1 J hJle_n), hJC]; omega
     have hvu_mem : v - u ∈ K := by
       ext ⟨j, hj⟩
       rcases Finset.mem_inter.mp hj with ⟨hju, hjv⟩
       change dot (v - u) (X j) = 0
-      rw [dot_sub_left, mem_activeSet.mp hjv, mem_activeSet.mp hju, sub_self]
+      rw [qk, qF.mp hjv, qF.mp hju, sub_self]
     have hvu_ne : (⟨v - u, hvu_mem⟩ : K) ≠ 0 :=
       fun h => huv (sub_eq_zero.mp (congr_arg Subtype.val h)).symm
     have hspan : Submodule.span ℝ ({⟨v - u, hvu_mem⟩} : Set K) = ⊤ :=
@@ -989,7 +989,7 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
       have hzu : z - u ∈ K := by
         ext ⟨j, hj⟩
         change dot (z - u) (X j) = 0
-        rw [dot_sub_left, hzJ j hj, mem_activeSet.mp (Finset.mem_inter.mp hj).1, sub_self]
+        rw [qk, hzJ j hj, qF.mp (Finset.mem_inter.mp hj).1, sub_self]
       have hmemL : (⟨z - u, hzu⟩ : K) ∈ Submodule.span ℝ ({⟨v - u, hvu_mem⟩} : Set K) :=
         hspan.symm ▸ Submodule.mem_top
       rcases Submodule.mem_span_singleton.mp hmemL with ⟨s, hs⟩
@@ -1003,10 +1003,10 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
       rcases Finset.mem_sdiff.mp hiu with ⟨hiu_u, hiu_nJ⟩
       have hiu_nv : iu ∉ activeSet X v := fun h => hiu_nJ (Finset.mem_inter.mpr ⟨hiu_u, h⟩)
       have hv_iu : dot v (X iu) < 1 :=
-        lt_of_le_of_ne (hvP iu) (fun h => hiu_nv (mem_activeSet.mpr h))
+        lt_of_le_of_ne (hvP iu) (fun h => hiu_nv (qF.mpr h))
       have hs0 : 0 ≤ s := by
         have hzi := hz iu
-        rw [hzs, dot_add_left, dot_smul_left, dot_sub_left, mem_activeSet.mp hiu_u] at hzi
+        rw [hzs, qN, qC, qk, qF.mp hiu_u] at hzi
         nlinarith
       have hex_v : (activeSet X v \ J).Nonempty := by
         apply card_pos.mp
@@ -1015,10 +1015,10 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
       rcases Finset.mem_sdiff.mp hiv with ⟨hiv_v, hiv_nJ⟩
       have hiv_nu : iv ∉ activeSet X u := fun h => hiv_nJ (Finset.mem_inter.mpr ⟨h, hiv_v⟩)
       have hu_iv : dot u (X iv) < 1 :=
-        lt_of_le_of_ne (huP iv) (fun h => hiv_nu (mem_activeSet.mpr h))
+        lt_of_le_of_ne (huP iv) (fun h => hiv_nu (qF.mpr h))
       have hs1 : s ≤ 1 := by
         have hzi := hz iv
-        rw [hzs, dot_add_left, dot_smul_left, dot_sub_left, mem_activeSet.mp hiv_v] at hzi
+        rw [hzs, qN, qC, qk, qF.mp hiv_v] at hzi
         nlinarith
       refine ⟨1 - s, s, by linarith, hs0, by ring, ?_⟩
       rw [hzs]; ext k; simp; ring
@@ -1028,14 +1028,14 @@ private lemma isPolytopeEdge_iff_activeSet_inter {n N : ℕ} {X : Fin N → Fin 
       have hconv : t * dot x (X j) + (1 - t) * dot y (X j) = 1 := by
         have h1 : dot (a • u + b • v) (X j) = dot (t • x + (1 - t) • y) (X j) :=
           congr_arg (fun w => dot w (X j)) habeq
-        rw [dot_add_left, dot_smul_left, dot_smul_left, dot_add_left, dot_smul_left,
-          dot_smul_left, mem_activeSet.mp hju, mem_activeSet.mp hjv] at h1
+        rw [qN, qC, qC, qN, qC,
+          qC, qF.mp hju, qF.mp hjv] at h1
         linarith
       have hxj := hx j; have hyj := hy j
       exact ⟨by nlinarith, by nlinarith⟩
     exact ⟨hin_seg x hx (fun j hj => (hboth j hj).1), hin_seg y hy (fun j hj => (hboth j hj).2)⟩
 
-private lemma isBounded_halfspacePolytope_iff {n N : ℕ} (hn : 1 ≤ n) (X : Fin N → Fin n → ℝ) :
+private lemma qV {n N : ℕ} (hn : 1 ≤ n) (X : Fin N → Fin n → ℝ) :
     Bornology.IsBounded (hPoly X) ↔
       ¬ ∃ d : Fin n → ℝ, d ≠ 0 ∧ ∀ i : Fin N, dot d (X i) ≤ 0 := by
   refine ⟨fun hbdd ⟨d, hd0, hle⟩ => ?_, fun hno => ?_⟩
@@ -1045,7 +1045,7 @@ private lemma isBounded_halfspacePolytope_iff {n N : ℕ} (hn : 1 ≤ n) (X : Fi
     let t : ℝ := (max R 0 + 1) / ‖d‖
     have ht : 0 ≤ t := div_nonneg (by positivity) hdn.le
     have hmem : t • d ∈ hPoly X := fun i => by
-      rw [dot_smul_left]; exact (mul_nonpos_of_nonneg_of_nonpos ht (hle i)).trans zero_le_one
+      rw [qC]; exact (mul_nonpos_of_nonneg_of_nonpos ht (hle i)).trans zero_le_one
     have hball : ‖t • d‖ ≤ R := by simpa using hR hmem
     rw [norm_smul, Real.norm_of_nonneg ht, div_mul_cancel₀ _ hdn.ne'] at hball
     linarith [le_max_left R 0]
@@ -1091,40 +1091,40 @@ private lemma isBounded_halfspacePolytope_iff {n N : ℕ} (hn : 1 ≤ n) (X : Fi
       have h1 : g d₀ ≤ (1 / ‖x‖) * dot x (X i) := by
         calc g d₀ ≤ g ((1 / ‖x‖) • x) := hgle
           _ = dot ((1 / ‖x‖) • x) (X i) := hi
-          _ = (1 / ‖x‖) * dot x (X i) := dot_smul_left _ _ _
+          _ = (1 / ‖x‖) * dot x (X i) := qC _ _ _
       have h2 : ‖x‖ * g d₀ ≤ dot x (X i) := by
         have := mul_le_mul_of_nonneg_left h1 hxn.le
         field_simp [hxn.ne'] at this; linarith
       rw [le_div_iff₀ hδ]; linarith [hx i]
 
-private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) (hbdd : Bornology.IsBounded (hPoly X))
-    {u : Fin n → ℝ} (hu : IsPolytopeVertex (hPoly X) u)
+private lemma ze {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hn : 1 ≤ n) (hgp : qn X) (hbdd : Bornology.IsBounded (hPoly X))
+    {u : Fin n → ℝ} (hu : qJ (hPoly X) u)
     {i₀ : Fin N} (hi₀ : i₀ ∈ activeSet X u) :
-    ∃ v : Fin n → ℝ, IsPolytopeEdge (hPoly X) u v ∧
+    ∃ v : Fin n → ℝ, qP (hPoly X) u v ∧
       activeSet X u ∩ activeSet X v = activeSet X u \ {i₀} ∧
       (∃ s : ℝ, 0 < s ∧ dot (v - u) (X i₀) = -s) ∧
-      ∀ w : Fin n → ℝ, IsPolytopeEdge (hPoly X) u w →
+      ∀ w : Fin n → ℝ, qP (hPoly X) u w →
         activeSet X u ∩ activeSet X w = activeSet X u \ {i₀} → w = v := by
-  rcases (isPolytopeVertex_iff_activeSet_card hgp u).mp hu with ⟨huP, huC⟩
-  have hbij := evalActiveLM_bijective huC (hgp.1 _ huC.le)
+  rcases (qA hgp u).mp hu with ⟨huP, huC⟩
+  have hbij := qg huC (hgp.1 _ huC.le)
   let target : activeSet X u → ℝ := fun i => if i.1 = i₀ then -1 else 0
   obtain ⟨d, hd⟩ := hbij.2 target
   have hd_i0 : dot d (X i₀) = -1 := by
-    have := congr_fun hd ⟨i₀, hi₀⟩; simpa [evalActiveLM, target] using this
+    have := congr_fun hd ⟨i₀, hi₀⟩; simpa [qS, target] using this
   have hd_other : ∀ j ∈ activeSet X u \ {i₀}, dot d (X j) = 0 := by
     intro j hj
     rcases Finset.mem_sdiff.mp hj with ⟨hju, hjne⟩
     have hne : j ≠ i₀ := Finset.notMem_singleton.mp hjne
     have := congr_fun hd ⟨j, hju⟩
-    simpa [evalActiveLM, target, hne] using this
-  have hd0 : d ≠ 0 := fun h => by rw [h, dot_zero_left] at hd_i0; norm_num at hd_i0
+    simpa [qS, target, hne] using this
+  have hd0 : d ≠ 0 := fun h => by rw [h, qq] at hd_i0; norm_num at hd_i0
   let cand : Finset (Fin N) := Finset.univ.filter (fun k => 0 < dot d (X k))
   have hcand_ne : cand.Nonempty := by
     by_contra hempty
     have hall : ∀ k : Fin N, dot d (X k) ≤ 0 := fun k => le_of_not_gt fun hp =>
       hempty ⟨k, mem_filter.mpr ⟨Finset.mem_univ k, hp⟩⟩
-    exact ((isBounded_halfspacePolytope_iff hn X).mp hbdd) ⟨d, hd0, hall⟩
+    exact ((qV hn X).mp hbdd) ⟨d, hd0, hall⟩
   let stepFn : Fin N → ℝ := fun k => (1 - dot u (X k)) / dot d (X k)
   have hstep_pos : ∀ k ∈ cand, 0 < stepFn k := by
     intro k hk
@@ -1135,7 +1135,7 @@ private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n �
       · rw [hki, hd_i0] at hdk; norm_num at hdk
       · have := hd_other k (Finset.mem_sdiff.mpr ⟨hku, Finset.notMem_singleton.mpr hki⟩)
         linarith
-    have hlt : dot u (X k) < 1 := lt_of_le_of_ne (huP k) (fun h => hkn (mem_activeSet.mpr h))
+    have hlt : dot u (X k) < 1 := lt_of_le_of_ne (huP k) (fun h => hkn (qF.mpr h))
     exact div_pos (by linarith) hdk
   obtain ⟨k₀, hk₀, hk₀min⟩ := cand.exists_min_image stepFn hcand_ne
   let s : ℝ := stepFn k₀
@@ -1143,7 +1143,7 @@ private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n �
   let v : Fin n → ℝ := u + s • d
   have hvP : v ∈ hPoly X := by
     intro i
-    change dot (u + s • d) (X i) ≤ 1; rw [dot_add_left, dot_smul_left]
+    change dot (u + s • d) (X i) ≤ 1; rw [qN, qC]
     by_cases hdi : 0 < dot d (X i)
     · have hic : i ∈ cand := mem_filter.mpr ⟨Finset.mem_univ i, hdi⟩
       have hle : s ≤ stepFn i := hk₀min i hic
@@ -1155,14 +1155,14 @@ private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n �
       linarith [huP i]
   have hsub_v : insert k₀ (activeSet X u \ {i₀}) ⊆ activeSet X v := by
     intro j hj
-    rw [mem_activeSet]
-    change dot (u + s • d) (X j) = 1; rw [dot_add_left, dot_smul_left]
+    rw [qF]
+    change dot (u + s • d) (X j) = 1; rw [qN, qC]
     rcases mem_insert.mp hj with hjk | hjo
     · rw [hjk]
       have hdk : 0 < dot d (X k₀) := (mem_filter.mp hk₀).2
       have : s * dot d (X k₀) = 1 - dot u (X k₀) := div_mul_cancel₀ _ hdk.ne'
       linarith
-    · rw [hd_other j hjo, mul_zero, add_zero, mem_activeSet.mp (Finset.mem_sdiff.mp hjo).1]
+    · rw [hd_other j hjo, mul_zero, add_zero, qF.mp (Finset.mem_sdiff.mp hjo).1]
   have hk₀_not : k₀ ∉ activeSet X u \ {i₀} := by
     intro hmem
     have hdk : 0 < dot d (X k₀) := (mem_filter.mp hk₀).2
@@ -1174,8 +1174,8 @@ private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n �
     omega
   have hv_act : activeSet X v = insert k₀ (activeSet X u \ {i₀}) :=
     (eq_of_subset_of_card_le hsub_v (by rw [hcard_ins]; exact hgp.2.1 v)).symm
-  have hv_vert : IsPolytopeVertex (hPoly X) v :=
-    (isPolytopeVertex_iff_activeSet_card hgp v).mpr ⟨hvP, by rw [hv_act, hcard_ins]⟩
+  have hv_vert : qJ (hPoly X) v :=
+    (qA hgp v).mpr ⟨hvP, by rw [hv_act, hcard_ins]⟩
   have hk₀_nu : k₀ ∉ activeSet X u := by
     intro hku
     by_cases hki : k₀ = i₀
@@ -1192,39 +1192,39 @@ private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n �
   have huv : u ≠ v := fun heq => by
     have : dot v (X i₀) = 1 - s := by
       change dot (u + s • d) (X i₀) = 1 - s
-      rw [dot_add_left, dot_smul_left, mem_activeSet.mp hi₀, hd_i0]; ring
-    rw [← heq, mem_activeSet.mp hi₀] at this; linarith
-  have hedge : IsPolytopeEdge (hPoly X) u v :=
-    (isPolytopeEdge_iff_activeSet_inter hn hgp hu hv_vert).mpr
+      rw [qN, qC, qF.mp hi₀, hd_i0]; ring
+    rw [← heq, qF.mp hi₀] at this; linarith
+  have hedge : qP (hPoly X) u v :=
+    (qM hn hgp hu hv_vert).mpr
       ⟨huv, by rw [hinter, Finset.card_sdiff_of_subset (Finset.singleton_subset_iff.mpr hi₀),
         card_singleton, huC]⟩
   have hdiff : v - u = s • d := by simp [v]
-  refine ⟨v, hedge, hinter, ⟨s, hs, by rw [hdiff, dot_smul_left, hd_i0]; ring⟩, ?_⟩
+  refine ⟨v, hedge, hinter, ⟨s, hs, by rw [hdiff, qC, hd_i0]; ring⟩, ?_⟩
   intro w hw hwinter
   have hwP : w ∈ hPoly X := hw.2.1.1
   let t : ℝ := -dot (w - u) (X i₀)
   have hwu : w - u = t • d := by
     apply hbij.1
     ext ⟨j, hju⟩
-    change dot (w - u) (X j) = dot (t • d) (X j); rw [dot_smul_left]
+    change dot (w - u) (X j) = dot (t • d) (X j); rw [qC]
     by_cases hji : j = i₀
     · subst hji; rw [hd_i0]; simp [t]
     · have hjmem : j ∈ activeSet X u \ {i₀} :=
         Finset.mem_sdiff.mpr ⟨hju, Finset.notMem_singleton.mpr hji⟩
-      rw [hd_other j hjmem, mul_zero, dot_sub_left, mem_activeSet.mp hju]
+      rw [hd_other j hjmem, mul_zero, qk, qF.mp hju]
       have hjw : j ∈ activeSet X w := (Finset.mem_inter.mp (hwinter.symm ▸ hjmem)).2
-      rw [mem_activeSet.mp hjw, sub_self]
+      rw [qF.mp hjw, sub_self]
   have ht_pos : 0 < t := by
     have hni0 : i₀ ∉ activeSet X w := fun h => by
       have : i₀ ∈ activeSet X u \ {i₀} := hwinter ▸ Finset.mem_inter.mpr ⟨hi₀, h⟩
       simp at this
-    have hlt : dot w (X i₀) < 1 := lt_of_le_of_ne (hwP i₀) (fun h => hni0 (mem_activeSet.mpr h))
-    simp only [t, dot_sub_left, mem_activeSet.mp hi₀]; linarith
+    have hlt : dot w (X i₀) < 1 := lt_of_le_of_ne (hwP i₀) (fun h => hni0 (qF.mpr h))
+    simp only [t, qk, qF.mp hi₀]; linarith
   have hw_eq : w = u + t • d := by ext k; have := congr_fun hwu k; simp at this ⊢; linarith
   have hts : t ≤ s := by
     have hwk := hwP k₀
     have hdk : 0 < dot d (X k₀) := (mem_filter.mp hk₀).2
-    rw [hw_eq, dot_add_left, dot_smul_left] at hwk
+    rw [hw_eq, qN, qC] at hwk
     have : t ≤ (1 - dot u (X k₀)) / dot d (X k₀) := (le_div_iff₀ hdk).mpr (by linarith)
     exact this
   by_cases heq_ts : t = s
@@ -1238,26 +1238,26 @@ private lemma exists_unique_neighbor_dropping {n N : ℕ} {X : Fin N → Fin n �
     exact False.elim (hw.2.2.1 this)
 
 private lemma skeleton_isRegular_of_bounded {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) (hbdd : Bornology.IsBounded (hPoly X))
-    (hfin : (polytopeVertices (hPoly X)).Finite) :
-    @IsRegularGraph (polytopeVertices (hPoly X)) hfin.fintype
-      (polytopeSkeleton (hPoly X)) n := by
-  let _ : Fintype (polytopeVertices (hPoly X)) := hfin.fintype
-  have := Classical.decEq (polytopeVertices (hPoly X))
+    (hn : 1 ≤ n) (hgp : qn X) (hbdd : Bornology.IsBounded (hPoly X))
+    (hfin : (qB (hPoly X)).Finite) :
+    @qy (qB (hPoly X)) hfin.fintype
+      (qG (hPoly X)) n := by
+  let _ : Fintype (qB (hPoly X)) := hfin.fintype
+  have := Classical.decEq (qB (hPoly X))
   intro u
-  have huC : (activeSet X u.1).card = n := ((isPolytopeVertex_iff_activeSet_card hgp u.1).mp u.2).2
-  let Nset : Finset (polytopeVertices (hPoly X)) :=
-    (toFinite {w : polytopeVertices (hPoly X) |
-      (polytopeSkeleton (hPoly X)).Adj u w}).toFinset
+  have huC : (activeSet X u.1).card = n := ((qA hgp u.1).mp u.2).2
+  let Nset : Finset (qB (hPoly X)) :=
+    (toFinite {w : qB (hPoly X) |
+      (qG (hPoly X)).Adj u w}).toFinset
   have hnb := fun i₀ : activeSet X u.1 =>
-    exists_unique_neighbor_dropping hn hgp hbdd u.2 i₀.2
-  let φ : (i₀ : Fin N) → i₀ ∈ activeSet X u.1 → polytopeVertices (hPoly X) :=
+    ze hn hgp hbdd u.2 i₀.2
+  let φ : (i₀ : Fin N) → i₀ ∈ activeSet X u.1 → qB (hPoly X) :=
     fun i₀ hi₀ =>
       ⟨Classical.choose (hnb ⟨i₀, hi₀⟩), (Classical.choose_spec (hnb ⟨i₀, hi₀⟩)).1.2.1⟩
   have hbij_card : (activeSet X u.1).card = Nset.card := by
     refine Finset.card_bij φ ?_ ?_ ?_
     · intro i₀ hi₀
-      simpa [Nset, φ, polytopeSkeleton] using (Classical.choose_spec (hnb ⟨i₀, hi₀⟩)).1
+      simpa [Nset, φ, qG] using (Classical.choose_spec (hnb ⟨i₀, hi₀⟩)).1
     · intro i₁ hi₁ i₂ hi₂ heq
       have h1 := (Classical.choose_spec (hnb ⟨i₁, hi₁⟩)).2.1
       have h2 := (Classical.choose_spec (hnb ⟨i₂, hi₂⟩)).2.1
@@ -1269,9 +1269,9 @@ private lemma skeleton_isRegular_of_bounded {n N : ℕ} {X : Fin N → Fin n →
         Finset.mem_sdiff.mpr ⟨hi₁, Finset.notMem_singleton.mpr hne⟩
       rw [← hsdiff] at hm; simp at hm
     · intro w hw
-      have hadj : IsPolytopeEdge (hPoly X) u.1 w.1 := by
-        simpa [Nset, polytopeSkeleton] using hw
-      have hi := ((isPolytopeEdge_iff_activeSet_inter hn hgp u.2 w.2).mp hadj).2
+      have hadj : qP (hPoly X) u.1 w.1 := by
+        simpa [Nset, qG] using hw
+      have hi := ((qM hn hgp u.2 w.2).mp hadj).2
       have hcard : (activeSet X u.1 \ activeSet X w.1).card = 1 := by
         rw [← Finset.sdiff_inter_self_left,
           Finset.card_sdiff_of_subset inter_subset_left, hi, huC]; omega
@@ -1289,15 +1289,15 @@ private lemma skeleton_isRegular_of_bounded {n N : ℕ} {X : Fin N → Fin n →
   exact hbij_card.symm.trans huC
 
 private lemma vertex_local_max_is_global_max {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) (hbdd : Bornology.IsBounded (hPoly X))
-    {u : Fin n → ℝ} (hu : IsPolytopeVertex (hPoly X) u) (c : Fin n → ℝ)
-    (hloc : ∀ w : Fin n → ℝ, IsPolytopeEdge (hPoly X) u w → dot c w ≤ dot c u) :
+    (hn : 1 ≤ n) (hgp : qn X) (hbdd : Bornology.IsBounded (hPoly X))
+    {u : Fin n → ℝ} (hu : qJ (hPoly X) u) (c : Fin n → ℝ)
+    (hloc : ∀ w : Fin n → ℝ, qP (hPoly X) u w → dot c w ≤ dot c u) :
     ∀ x ∈ hPoly X, dot c x ≤ dot c u := by
   intro x hx
-  have huC : (activeSet X u).card = n := ((isPolytopeVertex_iff_activeSet_card hgp u).mp hu).2
-  have hbij := evalActiveLM_bijective huC (hgp.1 _ huC.le)
+  have huC : (activeSet X u).card = n := ((qA hgp u).mp hu).2
+  have hbij := qg huC (hgp.1 _ huC.le)
   have hnb := fun i : activeSet X u =>
-    exists_unique_neighbor_dropping hn hgp hbdd hu i.2
+    ze hn hgp hbdd hu i.2
   let w : activeSet X u → Fin n → ℝ := fun i => Classical.choose (hnb i)
   have hw_spec := fun i : activeSet X u => Classical.choose_spec (hnb i)
   let s : activeSet X u → ℝ := fun i => Classical.choose (hw_spec i).2.2.1
@@ -1309,7 +1309,7 @@ private lemma vertex_local_max_is_global_max {n N : ℕ} {X : Fin N → Fin n �
     have hjmem : j.1 ∈ activeSet X u \ {i.1} :=
       Finset.mem_sdiff.mpr ⟨j.2, Finset.notMem_singleton.mpr (Subtype.coe_ne_coe.mpr hji)⟩
     have hjw : j.1 ∈ activeSet X (w i) := (Finset.mem_inter.mp ((hw_spec i).2.1.symm ▸ hjmem)).2
-    rw [dot_sub_left, mem_activeSet.mp hjw, mem_activeSet.mp j.2, sub_self]
+    rw [qk, qF.mp hjw, qF.mp j.2, sub_self]
   let α : activeSet X u → ℝ := fun i => (1 - dot x (X i.1)) / s i
   have hα_nn : ∀ i : activeSet X u, 0 ≤ α i := fun i =>
     div_nonneg (sub_nonneg.mpr (hx i.1)) (hs_pos i).le
@@ -1324,7 +1324,7 @@ private lemma vertex_local_max_is_global_max {n N : ℕ} {X : Fin N → Fin n �
       rw [Finset.sum_comm]
       exact sum_congr rfl fun i _ => sum_congr rfl fun k _ => by ring
     rw [hsum, Finset.sum_eq_single j]
-    · rw [hs_eq j, dot_sub_left, mem_activeSet.mp j.2]
+    · rw [hs_eq j, qk, qF.mp j.2]
       simp only [α]
       have hsne : s j ≠ 0 := (hs_pos j).ne'
       field_simp; ring
@@ -1340,18 +1340,18 @@ private lemma vertex_local_max_is_global_max {n N : ℕ} {X : Fin N → Fin n �
     refine Finset.sum_nonpos fun i _ => mul_nonpos_of_nonneg_of_nonpos (hα_nn i) ?_
     have h1 := hloc (w i) (hw_spec i).1
     have h2 : dot c (w i - u) = dot c (w i) - dot c u := by
-      rw [dot_comm c, dot_sub_left, dot_comm _ c, dot_comm _ c]
+      rw [qo c, qk, qo _ c, qo _ c]
     linarith
-  have : dot c (x - u) = dot c x - dot c u := by rw [dot_comm, dot_sub_left, dot_comm x, dot_comm u]
+  have : dot c (x - u) = dot c x - dot c u := by rw [qo, qk, qo x, qo u]
   linarith
 
 private lemma exists_vertex_of_bounded {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) (hbdd : Bornology.IsBounded (hPoly X)) :
-    (polytopeVertices (hPoly X)).Nonempty := by
+    (hn : 1 ≤ n) (hgp : qn X) (hbdd : Bornology.IsBounded (hPoly X)) :
+    (qB (hPoly X)).Nonempty := by
   have hstep : ∀ m : ℕ, m ≤ n → ∃ x ∈ hPoly X, m ≤ (activeSet X x).card := by
     intro m
     induction m with
-    | zero => exact fun _ => ⟨0, fun i => by rw [dot_zero_left]; exact zero_le_one, Nat.zero_le _⟩
+    | zero => exact fun _ => ⟨0, fun i => by rw [qq]; exact zero_le_one, Nat.zero_le _⟩
     | succ m ih =>
       intro hm
       rcases ih (by omega) with ⟨x, hxP, hxm⟩
@@ -1359,17 +1359,17 @@ private lemma exists_vertex_of_bounded {n N : ℕ} {X : Fin N → Fin n → ℝ}
       · exact ⟨x, hxP, hgt⟩
       · have hxc : (activeSet X x).card = m := by omega
         have hxc_le : (activeSet X x).card ≤ n := by omega
-        have hfr := finrank_ker_evalActiveLM hxc_le (hgp.1 _ hxc_le)
-        have hpos : 0 < Module.finrank ℝ (LinearMap.ker (evalActiveLM X (activeSet X x))) := by
+        have hfr := qx hxc_le (hgp.1 _ hxc_le)
+        have hpos : 0 < Module.finrank ℝ (LinearMap.ker (qS X (activeSet X x))) := by
           omega
-        have hne : LinearMap.ker (evalActiveLM X (activeSet X x)) ≠ ⊥ := fun hb => by
+        have hne : LinearMap.ker (qS X (activeSet X x)) ≠ ⊥ := fun hb => by
           rw [hb, finrank_bot] at hpos; exact Nat.lt_irrefl 0 hpos
         rcases Submodule.exists_mem_ne_zero_of_ne_bot hne with ⟨d, hd, hd0⟩
         have hd_zero : ∀ j ∈ activeSet X x, dot d (X j) = 0 := fun j hj => congr_fun hd ⟨j, hj⟩
         let cand : Finset (Fin N) := Finset.univ.filter (fun i => 0 < dot d (X i))
         have hcand : cand.Nonempty := by
           by_contra he
-          exact ((isBounded_halfspacePolytope_iff hn X).mp hbdd)
+          exact ((qV hn X).mp hbdd)
             ⟨d, hd0, fun i => le_of_not_gt fun hp =>
               he ⟨i, mem_filter.mpr ⟨Finset.mem_univ i, hp⟩⟩⟩
         let sf : Fin N → ℝ := fun i => (1 - dot x (X i)) / dot d (X i)
@@ -1379,7 +1379,7 @@ private lemma exists_vertex_of_bounded {n N : ℕ} {X : Fin N → Fin n → ℝ}
         have hs0 : 0 ≤ sf k₀ := div_nonneg (sub_nonneg.mpr (hxP k₀)) hdk₀.le
         let y : Fin n → ℝ := x + sf k₀ • d
         have hyP : y ∈ hPoly X := fun i => by
-          change dot (x + sf k₀ • d) (X i) ≤ 1; rw [dot_add_left, dot_smul_left]
+          change dot (x + sf k₀ • d) (X i) ≤ 1; rw [qN, qC]
           by_cases hdi : 0 < dot d (X i)
           · have hle := hk₀min i (mem_filter.mpr ⟨Finset.mem_univ i, hdi⟩)
             have : sf k₀ * dot d (X i) ≤ 1 - dot x (X i) :=
@@ -1389,38 +1389,38 @@ private lemma exists_vertex_of_bounded {n N : ℕ} {X : Fin N → Fin n → ℝ}
             linarith [hxP i]
         have hsub : insert k₀ (activeSet X x) ⊆ activeSet X y := by
           intro j hj
-          rw [mem_activeSet]
-          change dot (x + sf k₀ • d) (X j) = 1; rw [dot_add_left, dot_smul_left]
+          rw [qF]
+          change dot (x + sf k₀ • d) (X j) = 1; rw [qN, qC]
           rcases mem_insert.mp hj with hjk | hjx
           · rw [hjk]; have := div_mul_cancel₀ (1 - dot x (X k₀)) hdk₀.ne'; linarith
-          · rw [hd_zero j hjx, mul_zero, add_zero, mem_activeSet.mp hjx]
+          · rw [hd_zero j hjx, mul_zero, add_zero, qF.mp hjx]
         refine ⟨y, hyP, ?_⟩
         have hsc := card_le_card hsub
         rw [card_insert_of_notMem hk₀n, hxc] at hsc; exact hsc
   rcases hstep n le_rfl with ⟨v, hvP, hvc⟩
   have hcard : (activeSet X v).card = n := le_antisymm (hgp.2.1 v) hvc
-  exact ⟨v, (isPolytopeVertex_iff_activeSet_card hgp v).mpr ⟨hvP, hcard⟩⟩
+  exact ⟨v, (qA hgp v).mpr ⟨hvP, hcard⟩⟩
 
-private lemma exists_reachable_argmax_vertex {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) (hbdd : Bornology.IsBounded (hPoly X))
-    (u : polytopeVertices (hPoly X)) (c : Fin n → ℝ) :
-    ∃ ustar : polytopeVertices (hPoly X),
-      (polytopeSkeleton (hPoly X)).Reachable u ustar ∧
+private lemma qt {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hn : 1 ≤ n) (hgp : qn X) (hbdd : Bornology.IsBounded (hPoly X))
+    (u : qB (hPoly X)) (c : Fin n → ℝ) :
+    ∃ ustar : qB (hPoly X),
+      (qG (hPoly X)).Reachable u ustar ∧
         ∀ x ∈ hPoly X, dot c x ≤ dot c ustar.1 := by
-  let _ : Fintype (polytopeVertices (hPoly X)) :=
-    (finite_and_vertexCount_le_choose hgp).1.fintype
-  have := Classical.decEq (polytopeVertices (hPoly X))
-  let R : Finset (polytopeVertices (hPoly X)) :=
-    (toFinite {w : polytopeVertices (hPoly X) |
-      (polytopeSkeleton (hPoly X)).Reachable u w}).toFinset
+  let _ : Fintype (qB (hPoly X)) :=
+    (qI hgp).1.fintype
+  have := Classical.decEq (qB (hPoly X))
+  let R : Finset (qB (hPoly X)) :=
+    (toFinite {w : qB (hPoly X) |
+      (qG (hPoly X)).Reachable u w}).toFinset
   have hRne : R.Nonempty := ⟨u, by simp [R]⟩
   obtain ⟨ustar, huR, humax⟩ := R.exists_max_image (fun w => dot c w.1) hRne
-  have hreach : (polytopeSkeleton (hPoly X)).Reachable u ustar := by simpa [R] using huR
+  have hreach : (qG (hPoly X)).Reachable u ustar := by simpa [R] using huR
   refine ⟨ustar, hreach, vertex_local_max_is_global_max hn hgp hbdd ustar.2 c ?_⟩
   intro w hw
-  let wv : polytopeVertices (hPoly X) := ⟨w, hw.2.1⟩
+  let wv : qB (hPoly X) := ⟨w, hw.2.1⟩
   have hwR : wv ∈ R := by
-    have hr : (polytopeSkeleton (hPoly X)).Reachable u wv :=
+    have hr : (qG (hPoly X)).Reachable u wv :=
       hreach.trans (SimpleGraph.Adj.reachable hw)
     simpa [R] using hr
   exact humax wv hwR
@@ -1460,17 +1460,17 @@ private lemma exists_separating_functional {n : ℕ} {S : Finset (Fin n → ℝ)
   refine Set.mem_iUnion₂.mpr ⟨(u, v),
     mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hu, hv⟩, huv⟩, ?_⟩
   change dot (curve t₀) (u - v) = 0
-  rw [dot_comm, dot_sub_left, dot_comm u, dot_comm v, heq, sub_self]
+  rw [qo, qk, qo u, qo v, heq, sub_self]
 
-private lemma skeleton_connected_of_bounded {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X) (hbdd : Bornology.IsBounded (hPoly X)) :
-    (polytopeSkeleton (hPoly X)).Connected := by
-  have hfin := (finite_and_vertexCount_le_choose hgp).1
+private lemma zj {n N : ℕ} {X : Fin N → Fin n → ℝ}
+    (hn : 1 ≤ n) (hgp : qn X) (hbdd : Bornology.IsBounded (hPoly X)) :
+    (qG (hPoly X)).Connected := by
+  have hfin := (qI hgp).1
   have hne := exists_vertex_of_bounded hn hgp hbdd
   obtain ⟨c, hc⟩ := exists_separating_functional (S := hfin.toFinset)
   refine { preconnected := fun u v => ?_, nonempty := hne.to_subtype }
-  obtain ⟨u₁, hru₁, hmax₁⟩ := exists_reachable_argmax_vertex hn hgp hbdd u c
-  obtain ⟨v₁, hrv₁, hmax₂⟩ := exists_reachable_argmax_vertex hn hgp hbdd v c
+  obtain ⟨u₁, hru₁, hmax₁⟩ := qt hn hgp hbdd u c
+  obtain ⟨v₁, hrv₁, hmax₂⟩ := qt hn hgp hbdd v c
   have heq : u₁ = v₁ := by
     by_contra hne'
     have h1 := hmax₁ v₁.1 v₁.2.1
@@ -1480,12 +1480,12 @@ private lemma skeleton_connected_of_bounded {n N : ℕ} {X : Fin N → Fin n →
   rw [← heq] at hrv₁; exact hru₁.trans hrv₁.symm
 
 private lemma shell_diameter_lower_bound {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hn : 2 ≤ n) (hgp : PolytopeGP X) {ρm ρp : ℝ} (hρm : 0 < ρm) (hρlt : ρm < ρp)
+    (hn : 2 ≤ n) (hgp : qn X) {ρm ρp : ℝ} (hρm : 0 < ρm) (hρlt : ρm < ρp)
     (hinner : ∀ i : Fin N, eNorm (X i) ≤ 1 / ρm)
     (houter : ∀ x ∈ hPoly X, eNorm x ≤ ρp) :
-    Bornology.IsBounded (hPoly X) ∧ ∃ u v : polytopeVertices (hPoly X),
-        (polytopeSkeleton (hPoly X)).Reachable u v ∧ 1 / sqrt ((ρp / ρm) ^ 2 - 1) ≤
-            (((polytopeSkeleton (hPoly X)).dist u v : ℕ) : ℝ) := by
+    Bornology.IsBounded (hPoly X) ∧ ∃ u v : qB (hPoly X),
+        (qG (hPoly X)).Reachable u v ∧ 1 / sqrt ((ρp / ρm) ^ 2 - 1) ≤
+            (((qG (hPoly X)).dist u v : ℕ) : ℝ) := by
   have hn1 : 1 ≤ n := by omega
   have hρp : 0 < ρp := hρm.trans hρlt
   have hbdd : Bornology.IsBounded (hPoly X) := by
@@ -1497,56 +1497,56 @@ private lemma shell_diameter_lower_bound {n N : ℕ} {X : Fin N → Fin n → �
       single_le_sum (fun j _ => sq_nonneg (x j)) (Finset.mem_univ k)
     have h1 : |x k| ≤ eNorm x := by rw [← Real.sqrt_sq_eq_abs]; exact sqrt_le_sqrt hk
     exact h1.trans (houter x hx)
-  have hedge_len : ∀ a b : Fin n → ℝ, IsPolytopeEdge (hPoly X) a b →
+  have hedge_len : ∀ a b : Fin n → ℝ, qP (hPoly X) a b →
       eNorm (a - b) ≤ 2 * sqrt (ρp ^ 2 - ρm ^ 2) := by
     intro a b hab
     have haP : a ∈ hPoly X := hab.1.1
     have hbP : b ∈ hPoly X := hab.2.1.1
     let m : Fin n → ℝ := (1 / 2 : ℝ) • (a + b)
     have hcard_inter : (activeSet X a ∩ activeSet X b).card = n - 1 :=
-      ((isPolytopeEdge_iff_activeSet_inter hn1 hgp hab.1 hab.2.1).mp hab).2
+      ((qM hn1 hgp hab.1 hab.2.1).mp hab).2
     have hpos : 0 < (activeSet X a ∩ activeSet X b).card := by omega
     rcases card_pos.mp hpos with ⟨i, hi⟩
     rcases Finset.mem_inter.mp hi with ⟨hia, hib⟩
     have hmi : dot m (X i) = 1 := by
       change dot ((1 / 2 : ℝ) • (a + b)) (X i) = 1
-      rw [dot_smul_left, dot_add_left, mem_activeSet.mp hia, mem_activeSet.mp hib]; ring
+      rw [qC, qN, qF.mp hia, qF.mp hib]; ring
     have hm_norm : ρm ≤ eNorm m := by
-      have hcs := dot_le_euclidNorm_mul m (X i)
+      have hcs := qm m (X i)
       rw [hmi] at hcs
       have hmul : 1 ≤ eNorm m * (1 / ρm) :=
-        hcs.trans (mul_le_mul_of_nonneg_left (hinner i) (euclidNorm_nonneg m))
+        hcs.trans (mul_le_mul_of_nonneg_left (hinner i) (qf m))
       rwa [mul_one_div, one_le_div hρm] at hmul
     have hpar := euclidNormSq_parallelogram a b
     have ha_sq : normSq a ≤ ρp ^ 2 := by
-      rw [← euclidNorm_sq]; nlinarith [houter a haP, euclidNorm_nonneg a]
+      rw [← qZ]; nlinarith [houter a haP, qf a]
     have hb_sq : normSq b ≤ ρp ^ 2 := by
-      rw [← euclidNorm_sq]; nlinarith [houter b hbP, euclidNorm_nonneg b]
+      rw [← qZ]; nlinarith [houter b hbP, qf b]
     have hm_sq : ρm ^ 2 ≤ normSq m := by
-      rw [← euclidNorm_sq]; nlinarith [hm_norm, euclidNorm_nonneg m]
+      rw [← qZ]; nlinarith [hm_norm, qf m]
     have hdiff_sq : normSq (a - b) ≤ (2 * sqrt (ρp ^ 2 - ρm ^ 2)) ^ 2 := by
       rw [mul_pow, sq_sqrt (by nlinarith)]; linarith
     exact sqrt_le_iff.mpr ⟨by positivity, hdiff_sq⟩
-  have hconn := skeleton_connected_of_bounded hn1 hgp hbdd
+  have hconn := zj hn1 hgp hbdd
   let e0 : Fin n → ℝ := fun k => if k = ⟨0, hn1⟩ then 1 else 0
   have he0_norm : eNorm e0 = 1 := by simp [eNorm, normSq, e0]
   have hpos_in : ρm • e0 ∈ hPoly X := fun i => by
-    have hcs := dot_le_euclidNorm_mul e0 (X i)
-    rw [he0_norm, one_mul] at hcs; rw [dot_smul_left]
+    have hcs := qm e0 (X i)
+    rw [he0_norm, one_mul] at hcs; rw [qC]
     have h1 := mul_le_mul_of_nonneg_left (hcs.trans (hinner i)) hρm.le
     have h2 : ρm * (1 / ρm) = 1 := mul_one_div_cancel hρm.ne'
     linarith
   have hneg_in : (-ρm) • e0 ∈ hPoly X := fun i => by
     have hcs := abs_dot_le_euclidNorm_mul e0 (X i)
-    rw [he0_norm, one_mul] at hcs; rw [dot_smul_left]
+    rw [he0_norm, one_mul] at hcs; rw [qC]
     have h1 : -dot e0 (X i) ≤ 1 / ρm := (neg_le_abs _).trans (hcs.trans (hinner i))
     have h2 := mul_le_mul_of_nonneg_left h1 hρm.le
     have h3 : ρm * (1 / ρm) = 1 := mul_one_div_cancel hρm.ne'
     linarith
-  have hneV : Nonempty (polytopeVertices (hPoly X)) := hconn.nonempty
+  have hneV : Nonempty (qB (hPoly X)) := hconn.nonempty
   obtain ⟨u₀⟩ := hneV
-  obtain ⟨u, _, humax⟩ := exists_reachable_argmax_vertex hn1 hgp hbdd u₀ e0
-  obtain ⟨v, _, hvmax⟩ := exists_reachable_argmax_vertex hn1 hgp hbdd u₀ (-e0)
+  obtain ⟨u, _, humax⟩ := qt hn1 hgp hbdd u₀ e0
+  obtain ⟨v, _, hvmax⟩ := qt hn1 hgp hbdd u₀ (-e0)
   have hu_ge : ρm ≤ u.1 ⟨0, hn1⟩ := by
     have h := humax (ρm • e0) hpos_in
     simpa [dot, e0] using h
@@ -1562,10 +1562,10 @@ private lemma shell_diameter_lower_bound {n N : ℕ} {X : Fin N → Fin n → �
           single_le_sum (f := fun k : Fin n => (u.1 k - v.1 k) ^ 2)
             (fun k _ => sq_nonneg (u.1 k - v.1 k)) (Finset.mem_univ k0)
     exact le_sqrt_of_sq_le hsq
-  have hreach : (polytopeSkeleton (hPoly X)).Reachable u v := hconn.preconnected u v
+  have hreach : (qG (hPoly X)).Reachable u v := hconn.preconnected u v
   obtain ⟨p, hp⟩ := hreach.exists_walk_length_eq_dist
-  have hwalk_len : ∀ {x y : polytopeVertices (hPoly X)}
-      (q : (polytopeSkeleton (hPoly X)).Walk x y),
+  have hwalk_len : ∀ {x y : qB (hPoly X)}
+      (q : (qG (hPoly X)).Walk x y),
       eNorm (x.1 - y.1) ≤ (q.length : ℝ) * (2 * sqrt (ρp ^ 2 - ρm ^ 2)) := by
     intro x y q
     induction q with
@@ -1576,7 +1576,7 @@ private lemma shell_diameter_lower_bound {n N : ℕ} {X : Fin N → Fin n → �
         _ ≤ 2 * sqrt (ρp ^ 2 - ρm ^ 2) + (r.length : ℝ) * (2 * sqrt (ρp ^ 2 - ρm ^ 2)) :=
             add_le_add (hedge_len a.1 b.1 hadj) ih
         _ = ((r.length + 1 : ℕ) : ℝ) * (2 * sqrt (ρp ^ 2 - ρm ^ 2)) := by push_cast; ring
-  have htot : 2 * ρm ≤ (((polytopeSkeleton (hPoly X)).dist u v : ℕ) : ℝ) *
+  have htot : 2 * ρm ≤ (((qG (hPoly X)).dist u v : ℕ) : ℝ) *
         (2 * sqrt (ρp ^ 2 - ρm ^ 2)) := by
     simpa [hp] using huv_norm.trans (hwalk_len p)
   refine ⟨hbdd, u, v, hreach, ?_⟩
@@ -1590,17 +1590,17 @@ private lemma shell_diameter_lower_bound {n N : ℕ} {X : Fin N → Fin n → �
     rw [this, sqrt_mul (sq_nonneg ρm), sqrt_sq hρm.le]
   rw [hrad_eq] at htot; rw [div_le_iff₀ hrad_pos]; nlinarith
 
-private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) → ℝ}
-    (hn : 1 ≤ n) (hgp : PolytopeGP X)
-    (hgp_slice : PolytopeGP (fun i => tailVec (X i))) :
+private lemma zr {n N : ℕ} {X : Fin N → Fin (n + 1) → ℝ}
+    (hn : 1 ≤ n) (hgp : qn X)
+    (hgp_slice : qn (fun i => tailVec (X i))) :
     equatorialEdgeCutCount (Nat.succ_pos n) X ≤ vertexCount (fun i => tailVec (X i)) ∧
       (Bornology.IsBounded (hPoly X) →
         equatorialEdgeCutCount (Nat.succ_pos n) X = vertexCount (fun i => tailVec (X i))) := by
   let Y : Fin N → Fin n → ℝ := fun i => tailVec (X i)
   let Eset := {p : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) |
-    IsPolytopeEdge (hPoly X) p.1 p.2 ∧
+    qP (hPoly X) p.1 p.2 ∧
       p.1 ⟨0, Nat.succ_pos n⟩ < 0 ∧ 0 ≤ p.2 ⟨0, Nat.succ_pos n⟩}
-  let Vslice := polytopeVertices (hPoly Y)
+  let Vslice := qB (hPoly Y)
   have hdot_zero : ∀ (z : Fin (n + 1) → ℝ), z 0 = 0 → ∀ i : Fin N,
       dot z (X i) = dot (tailVec z) (Y i) := by
     intro z hz0 i
@@ -1608,9 +1608,9 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
   have hcross : ∀ p : Eset, let u := p.1.1; let v := p.1.2; let s := (-u 0) / (v 0 - u 0)
       let z := (1 - s) • u + s • v
       0 < s ∧ s < 1 ∧ z 0 = 0 ∧
-        IsPolytopeVertex (hPoly Y) (tailVec z) := by
+        qJ (hPoly Y) (tailVec z) := by
     intro ⟨⟨u, v⟩, hedge, hu0, hv0⟩
-    have hvC := ((isPolytopeVertex_iff_activeSet_card hgp v).mp hedge.2.1).2
+    have hvC := ((qA hgp v).mp hedge.2.1).2
     have hu0' : u 0 < 0 := hu0
     have hv0' : 0 ≤ v 0 := hv0
     have hv0_pos : 0 < v 0 := lt_of_le_of_ne hv0' (hgp.2.2 v hvC 0).symm
@@ -1625,19 +1625,19 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
       simp only [s]; field_simp [hne]; ring
     have hzY : tailVec z ∈ hPoly Y := fun i => by
       rw [← hdot_zero z hz0 i]
-      change dot ((1 - s) • u + s • v) (X i) ≤ 1; rw [dot_add_left, dot_smul_left, dot_smul_left]
+      change dot ((1 - s) • u + s • v) (X i) ≤ 1; rw [qN, qC, qC]
       have h1 := hedge.1.1 i; have h2 := hedge.2.1.1 i
       nlinarith
     have hact_z : activeSet Y (tailVec z) = activeSet X u ∩ activeSet X v := by
-      ext i; simp only [mem_activeSet, Finset.mem_inter, ← hdot_zero z hz0 i]
+      ext i; simp only [qF, Finset.mem_inter, ← hdot_zero z hz0 i]
       change dot ((1 - s) • u + s • v) (X i) = 1 ↔ dot u (X i) = 1 ∧ dot v (X i) = 1
-      rw [dot_add_left, dot_smul_left, dot_smul_left]
+      rw [qN, qC, qC]
       have h1 := hedge.1.1 i; have h2 := hedge.2.1.1 i
       exact ⟨fun h => ⟨by nlinarith, by nlinarith⟩, fun ⟨g1, g2⟩ => by rw [g1, g2]; ring⟩
     have hcard : (activeSet Y (tailVec z)).card = n := by
       rw [hact_z]
-      simpa using ((isPolytopeEdge_iff_activeSet_inter (by omega) hgp hedge.1 hedge.2.1).mp hedge).2
-    exact ⟨hs0, hs1, hz0, (isPolytopeVertex_iff_activeSet_card hgp_slice _).mpr ⟨hzY, hcard⟩⟩
+      simpa using ((qM (by omega) hgp hedge.1 hedge.2.1).mp hedge).2
+    exact ⟨hs0, hs1, hz0, (qA hgp_slice _).mpr ⟨hzY, hcard⟩⟩
   let slicePt : (Fin (n + 1) → ℝ) × (Fin (n + 1) → ℝ) → Fin n → ℝ := fun p =>
     let s := (-p.1 0) / (p.2 0 - p.1 0)
     tailVec ((1 - s) • p.1 + s • p.2)
@@ -1669,7 +1669,7 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
       have : 1 - (1 - s₁) = s₁ := by ring
       rw [this]; change z₁ ∈ segment ℝ u₂ v₂; rwa [hz_eq]
     have hu1v1 := he2.2.2.2 u₁ he1.1.1 v₁ he1.2.1.1 (1 - s₁) (by linarith) (by linarith) hconv1
-    have hvert_end : ∀ {w a b : Fin (n + 1) → ℝ}, IsPolytopeVertex (hPoly X) w →
+    have hvert_end : ∀ {w a b : Fin (n + 1) → ℝ}, qJ (hPoly X) w →
         a ∈ hPoly X → b ∈ hPoly X →
         w ∈ segment ℝ a b → w = a ∨ w = b := by
       intro w a b hw ha hb ⟨α, β, hα, hβ, hαβ, hcomb⟩
@@ -1698,11 +1698,11 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
         linarith
       · exact h
     exact Subtype.ext (Prod.ext hu_eq hv_eq)
-  have : Finite Vslice := (finite_and_vertexCount_le_choose hgp_slice).1
+  have : Finite Vslice := (qI hgp_slice).1
   refine ⟨Nat.card_le_card_of_injective φ hφ_inj, fun hbdd => ?_⟩
   have hφ_surj : Function.Surjective φ := by
     intro ⟨w, hw⟩
-    rcases (isPolytopeVertex_iff_activeSet_card hgp_slice w).mp hw with ⟨hwY, hwC⟩
+    rcases (qA hgp_slice w).mp hw with ⟨hwY, hwC⟩
     let z : Fin (n + 1) → ℝ := Fin.cons 0 w
     have hz0 : z 0 = 0 := rfl
     have hzt : tailVec z = w := funext fun _ => rfl
@@ -1711,7 +1711,7 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
     let J : Finset (Fin N) := activeSet (fun i => tailVec (X i)) w
     have hJcard : J.card = n := hwC
     have hliJ : LinearIndependent ℝ (fun j : J => tailVec (X j.1)) := hgp_slice.1 J hJcard.le
-    have hsurjY := evalActiveLM_surjective (X := fun i => tailVec (X i)) hliJ
+    have hsurjY := zM (X := fun i => tailVec (X i)) hliJ
     obtain ⟨η, hη⟩ := hsurjY (fun j : J => -X j.1 0)
     let d : Fin (n + 1) → ℝ := Fin.cons 1 η
     have hd0 : d 0 = 1 := rfl
@@ -1722,13 +1722,13 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
       simp only [dot, Fin.sum_univ_succ, d, Fin.cons_zero, Fin.cons_succ, one_mul]
       change X j 0 + dot η (Y j) = 0; linarith
     have hshoot : ∀ dir : Fin (n + 1) → ℝ, dir ≠ 0 → (∀ j ∈ J, dot dir (X j) = 0) →
-        ∃ t : ℝ, 0 < t ∧ IsPolytopeVertex (hPoly X) (z + t • dir) ∧
+        ∃ t : ℝ, 0 < t ∧ qJ (hPoly X) (z + t • dir) ∧
           J ⊆ activeSet X (z + t • dir) := by
       intro dir hdir hdirJ
       let cand : Finset (Fin N) := Finset.univ.filter (fun i => 0 < dot dir (X i))
       have hcand : cand.Nonempty := by
         by_contra he
-        exact ((isBounded_halfspacePolytope_iff (by omega) X).mp hbdd)
+        exact ((qV (by omega) X).mp hbdd)
           ⟨dir, hdir, fun i => le_of_not_gt fun hp =>
             he ⟨i, mem_filter.mpr ⟨Finset.mem_univ i, hp⟩⟩⟩
       let sf : Fin N → ℝ := fun i => (1 - dot z (X i)) / dot dir (X i)
@@ -1737,11 +1737,11 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
       have hk₀nJ : k₀ ∉ J := fun h => by linarith [hdirJ k₀ h]
       have hzk₀ : dot z (X k₀) < 1 := by
         rw [hdot_zero z hz0 k₀, hzt]
-        exact lt_of_le_of_ne (hwY k₀) (fun h => hk₀nJ (mem_activeSet.mpr h))
+        exact lt_of_le_of_ne (hwY k₀) (fun h => hk₀nJ (qF.mpr h))
       have ht : 0 < sf k₀ := div_pos (by linarith) hdk₀
       let q := z + sf k₀ • dir
       have hqP : q ∈ hPoly X := fun i => by
-        change dot (z + sf k₀ • dir) (X i) ≤ 1; rw [dot_add_left, dot_smul_left]
+        change dot (z + sf k₀ • dir) (X i) ≤ 1; rw [qN, qC]
         by_cases hdi : 0 < dot dir (X i)
         · have hle := hk₀min i (mem_filter.mpr ⟨Finset.mem_univ i, hdi⟩)
           have : sf k₀ * dot dir (X i) ≤ 1 - dot z (X i) :=
@@ -1752,16 +1752,16 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
           linarith [hzP i]
       have hsub : insert k₀ J ⊆ activeSet X q := by
         intro i hi
-        rw [mem_activeSet]
-        change dot (z + sf k₀ • dir) (X i) = 1; rw [dot_add_left, dot_smul_left]
+        rw [qF]
+        change dot (z + sf k₀ • dir) (X i) = 1; rw [qN, qC]
         rcases mem_insert.mp hi with hik | hiJ
         · rw [hik]; have := div_mul_cancel₀ (1 - dot z (X k₀)) hdk₀.ne'; linarith
-        · rw [hdirJ i hiJ, mul_zero, add_zero, hdot_zero z hz0 i, hzt, mem_activeSet.mp hiJ]
+        · rw [hdirJ i hiJ, mul_zero, add_zero, hdot_zero z hz0 i, hzt, qF.mp hiJ]
       have hcard : (activeSet X q).card = n + 1 := by
         refine le_antisymm (hgp.2.1 q) ?_
         have := card_le_card hsub
         rw [card_insert_of_notMem hk₀nJ, hJcard] at this; exact this
-      exact ⟨sf k₀, ht, (isPolytopeVertex_iff_activeSet_card hgp q).mpr ⟨hqP, hcard⟩,
+      exact ⟨sf k₀, ht, (qA hgp q).mpr ⟨hqP, hcard⟩,
         (Finset.subset_insert k₀ J).trans hsub⟩
     obtain ⟨tp, htp, hvV, hJv⟩ := hshoot d hd_ne hdJ
     obtain ⟨tm, htm, huV, hJu⟩ := hshoot (-d) (neg_ne_zero.mpr hd_ne)
@@ -1774,19 +1774,19 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
     have hinter_card : (activeSet X u ∩ activeSet X v).card = n := by
       have hge : n ≤ (activeSet X u ∩ activeSet X v).card :=
         hJcard.symm.le.trans (card_le_card (subset_inter hJu hJv))
-      have huC := ((isPolytopeVertex_iff_activeSet_card hgp u).mp huV).2
+      have huC := ((qA hgp u).mp huV).2
       have hlt : (activeSet X u ∩ activeSet X v).card < n + 1 := by
         have hss : activeSet X u ∩ activeSet X v ⊂ activeSet X u :=
           ssubset_iff_subset_ne.mpr ⟨inter_subset_left, fun heq => huv <| by
             have hsub : activeSet X u ⊆ activeSet X v :=
               fun i hi => (Finset.mem_inter.mp (heq.symm ▸ hi)).2
-            have hvC := ((isPolytopeVertex_iff_activeSet_card hgp v).mp hvV).2
-            exact activeSet_injective_on_vertices hgp huV hvV
+            have hvC := ((qA hgp v).mp hvV).2
+            exact qO hgp huV hvV
               (eq_of_subset_of_card_le hsub (by omega))⟩
         have := card_lt_card hss; omega
       omega
-    have hedge : IsPolytopeEdge (hPoly X) u v :=
-      (isPolytopeEdge_iff_activeSet_inter (by omega) hgp huV hvV).mpr ⟨huv, hinter_card⟩
+    have hedge : qP (hPoly X) u v :=
+      (qM (by omega) hgp huV hvV).mpr ⟨huv, hinter_card⟩
     refine ⟨⟨(u, v), hedge, hu0, hv0.le⟩, Subtype.ext ?_⟩
     have hs_eq : (-u 0) / (v 0 - u 0) = tm / (tp + tm) := by
       have hu0v : u 0 = -tm := by change 0 + tm * (-1) = -tm; ring
@@ -1801,18 +1801,18 @@ private lemma equatorialEdgeCut_le_slice {n N : ℕ} {X : Fin N → Fin (n + 1) 
     rw [hcomb, hzt]
   exact Nat.card_congr (Equiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩)
 
-private def boolSign (b : Bool) : ℝ := if b then 1 else -1
+private def qK (b : Bool) : ℝ := if b then 1 else -1
 
-private lemma boolSign_ne_zero (b : Bool) : boolSign b ≠ 0 := by
-  cases b <;> norm_num [boolSign]
+private lemma boolSign_ne_zero (b : Bool) : qK b ≠ 0 := by
+  cases b <;> norm_num [qK]
 
-private lemma boolSign_sq (b : Bool) : boolSign b * boolSign b = 1 := by
-  cases b <;> norm_num [boolSign]
+private lemma boolSign_sq (b : Bool) : qK b * qK b = 1 := by
+  cases b <;> norm_num [qK]
 
 private lemma schlafli_orthant_card :
-    ∀ (n N : ℕ), 1 ≤ n → 1 ≤ N → ∀ (X : Fin N → Fin n → ℝ), HyperplaneGP X →
+    ∀ (n N : ℕ), 1 ≤ n → 1 ≤ N → ∀ (X : Fin N → Fin n → ℝ), zd X →
       (toFinite {ε : Fin N → Bool |
-        ∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < boolSign (ε i) * dot d (X i)}).toFinset.card =
+        ∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < qK (ε i) * dot d (X i)}).toFinset.card =
       2 * ∑ k ∈ Finset.range n, Nat.choose (N - 1) k := by
   intro n N
   induction N generalizing n with
@@ -1827,14 +1827,14 @@ private lemma schlafli_orthant_card :
         have := hli.ne_zero ⟨0, Finset.mem_singleton_self 0⟩
         exact this h0
       have hpos : 0 < dot (X 0) (X 0) :=
-        lt_of_le_of_ne (dot_self_nonneg _) (fun h => hX0 (dot_self_eq_zero.mp h.symm))
+        lt_of_le_of_ne (dot_self_nonneg _) (fun h => hX0 (zB.mp h.symm))
       have hall : (toFinite {ε : Fin 1 → Bool |
-          ∃ d : Fin n → ℝ, ∀ i : Fin 1, 0 < boolSign (ε i) * dot d (X i)}).toFinset =
+          ∃ d : Fin n → ℝ, ∀ i : Fin 1, 0 < qK (ε i) * dot d (X i)}).toFinset =
           Finset.univ := by
         ext ε; simp only [Set.Finite.mem_toFinset, Finset.mem_univ, iff_true]
-        refine ⟨boolSign (ε 0) • X 0, fun i => ?_⟩
+        refine ⟨qK (ε 0) • X 0, fun i => ?_⟩
         have hi : i = 0 := Subsingleton.elim i 0
-        subst hi; rw [dot_smul_left, ← mul_assoc, boolSign_sq, one_mul]; exact hpos
+        subst hi; rw [qC, ← mul_assoc, boolSign_sq, one_mul]; exact hpos
       rw [hall, Finset.card_univ, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin, pow_one]
       have hsum : ∑ k ∈ Finset.range n, Nat.choose 0 k = 1 := by
         rw [Finset.sum_eq_single 0]
@@ -1863,7 +1863,7 @@ private lemma schlafli_orthant_card :
             simp only [εp, εm] at this
             split_ifs at this
           have hset : (toFinite {ε : Fin (m + 2) → Bool |
-              ∃ d : Fin 1 → ℝ, ∀ i : Fin (m + 2), 0 < boolSign (ε i) * dot d (X i)}).toFinset =
+              ∃ d : Fin 1 → ℝ, ∀ i : Fin (m + 2), 0 < qK (ε i) * dot d (X i)}).toFinset =
               {εp, εm} := by
             ext ε; simp only [Set.Finite.mem_toFinset, mem_insert, mem_singleton]
             refine ⟨fun ⟨d, hd⟩ => ?_, fun h => ?_⟩
@@ -1876,41 +1876,41 @@ private lemma schlafli_orthant_card :
                 split_ifs with hxi
                 · cases hε : ε i
                   · rfl
-                  · rw [hε] at hi; simp [boolSign] at hi; nlinarith
+                  · rw [hε] at hi; simp [qK] at hi; nlinarith
                 · have hxneg : X i 0 < 0 := lt_of_le_of_ne (le_of_not_gt hxi) (hXi i)
                   cases hε : ε i
-                  · rw [hε] at hi; simp [boolSign] at hi; nlinarith
+                  · rw [hε] at hi; simp [qK] at hi; nlinarith
                   · rfl
               · left; ext i
                 have hi := hd i; simp only [dot, Fin.sum_univ_one] at hi
                 simp only [εp]
                 split_ifs with hxi
                 · cases hε : ε i
-                  · rw [hε] at hi; simp [boolSign] at hi; nlinarith
+                  · rw [hε] at hi; simp [qK] at hi; nlinarith
                   · rfl
                 · have hxneg : X i 0 < 0 := lt_of_le_of_ne (le_of_not_gt hxi) (hXi i)
                   cases hε : ε i
                   · rfl
-                  · rw [hε] at hi; simp [boolSign] at hi; nlinarith
+                  · rw [hε] at hi; simp [qK] at hi; nlinarith
             · rcases h with rfl | rfl
               · refine ⟨fun _ => 1, fun i => ?_⟩
                 simp only [dot, Fin.sum_univ_one, one_mul, εp]
                 split_ifs with hxi
-                · simp [boolSign, hxi]
+                · simp [qK, hxi]
                 · have hxneg : X i 0 < 0 := lt_of_le_of_ne (le_of_not_gt hxi) (hXi i)
-                  simp [boolSign]; linarith
+                  simp [qK]; linarith
               · refine ⟨fun _ => -1, fun i => ?_⟩
                 simp only [dot, Fin.sum_univ_one, neg_one_mul, εm]
                 split_ifs with hxi
-                · simp [boolSign]; linarith
+                · simp [qK]; linarith
                 · have hxneg : X i 0 < 0 := lt_of_le_of_ne (le_of_not_gt hxi) (hXi i)
-                  simp [boolSign]; linarith
+                  simp [qK]; linarith
           rw [hset, Finset.card_pair hne_pm]; simp
         | succ q =>
           let M := m + 1
           let ilast : Fin (M + 1) := Fin.last M
           let Xinit : Fin M → Fin (q + 2) → ℝ := fun i => X i.castSucc
-          have hgp_init : HyperplaneGP Xinit := by
+          have hgp_init : zd Xinit := by
             intro I hI
             let I' : Finset (Fin (M + 1)) := I.image Fin.castSucc
             have hcard : I'.card ≤ q + 2 := by
@@ -1977,7 +1977,7 @@ private lemma schlafli_orthant_card :
             simp_rw [sum_mul, mul_sum]
             rw [Finset.sum_comm]
             exact sum_congr rfl fun k _ => sum_congr rfl fun j _ => by ring
-          have hgp_Y : HyperplaneGP Y := by
+          have hgp_Y : zd Y := by
             intro I hI
             rw [Fintype.linearIndependent_iff]
             intro a ha
@@ -2007,7 +2007,7 @@ private lemma schlafli_orthant_card :
                 simp_rw [mul_sum]
                 rw [Finset.sum_comm]
                 exact sum_congr rfl fun i _ => sum_congr rfl fun k _ => by ring
-              rw [hexp, hzero, ha, dot_comm, dot_zero_left]
+              rw [hexp, hzero, ha, qo, qq]
             have hspan : Hᗮ = Submodule.span ℝ {iso (X ilast)} := Submodule.orthogonal_orthogonal _
             rw [hspan, Submodule.mem_span_singleton] at hw_orth
             rcases hw_orth with ⟨c, hc⟩
@@ -2049,15 +2049,15 @@ private lemma schlafli_orthant_card :
             have h0 := hliJ (fun j : J => coeffFn j.1) hsumJ ⟨i.1.castSucc, hiJ⟩
             simpa [hcoeff_cast i] using h0
           let Rfull := (toFinite {ε : Fin (M + 1) → Bool |
-            ∃ d : Fin (q + 2) → ℝ, ∀ i : Fin (M + 1), 0 < boolSign (ε i) * dot d (X i)}).toFinset
+            ∃ d : Fin (q + 2) → ℝ, ∀ i : Fin (M + 1), 0 < qK (ε i) * dot d (X i)}).toFinset
           let Rinit := (toFinite {ε : Fin M → Bool |
-            ∃ d : Fin (q + 2) → ℝ, ∀ i : Fin M, 0 < boolSign (ε i) * dot d (Xinit i)}).toFinset
+            ∃ d : Fin (q + 2) → ℝ, ∀ i : Fin M, 0 < qK (ε i) * dot d (Xinit i)}).toFinset
           let Rslice := (toFinite {ε : Fin M → Bool |
-            ∃ y : Fin (q + 1) → ℝ, ∀ i : Fin M, 0 < boolSign (ε i) * dot y (Y i)}).toFinset
+            ∃ y : Fin (q + 1) → ℝ, ∀ i : Fin M, 0 < qK (ε i) * dot y (Y i)}).toFinset
           let extBool : (Fin M → Bool) → Bool → (Fin (M + 1) → Bool) := fun ε b => Fin.snoc ε b
           have hmem_ext : ∀ (ε : Fin M → Bool) (b : Bool), extBool ε b ∈ Rfull ↔
-                ∃ d : Fin (q + 2) → ℝ, (∀ i : Fin M, 0 < boolSign (ε i) * dot d (Xinit i)) ∧
-                  0 < boolSign b * dot d (X ilast) := by
+                ∃ d : Fin (q + 2) → ℝ, (∀ i : Fin M, 0 < qK (ε i) * dot d (Xinit i)) ∧
+                  0 < qK b * dot d (X ilast) := by
             intro ε b
             simp only [Rfull, Set.Finite.mem_toFinset, extBool]
             refine ⟨fun ⟨d, hd⟩ => ⟨d, fun i => by simpa [Xinit] using hd i.castSucc,
@@ -2069,7 +2069,7 @@ private lemma schlafli_orthant_card :
             intro ε
             simp only [hmem_ext, Rslice, Set.Finite.mem_toFinset]
             refine ⟨fun ⟨⟨dp, hp1, hp2⟩, ⟨dm, hm1, hm2⟩⟩ => ?_, fun ⟨y, hy⟩ => ?_⟩
-            · simp only [boolSign, ↓reduceIte, Bool.false_eq_true, one_mul, neg_one_mul] at hp2 hm2
+            · simp only [qK, ↓reduceIte, Bool.false_eq_true, one_mul, neg_one_mul] at hp2 hm2
               have hdn : dot dm (X ilast) < 0 := by linarith
               let ap : ℝ := -dot dm (X ilast)
               let am : ℝ := dot dp (X ilast)
@@ -2078,47 +2078,47 @@ private lemma schlafli_orthant_card :
               let d0 : Fin (q + 2) → ℝ := ap • dp + am • dm
               have hd0_orth : dot d0 (X ilast) = 0 := by
                 change dot (ap • dp + am • dm) (X ilast) = 0
-                rw [dot_add_left, dot_smul_left, dot_smul_left]; simp only [ap, am]; ring
+                rw [qN, qC, qC]; simp only [ap, am]; ring
               obtain ⟨y, hy_eq⟩ := hemb_surj d0 hd0_orth
               refine ⟨y, fun i => ?_⟩
               rw [hdot_emb, hy_eq]
-              change 0 < boolSign (ε i) * dot (ap • dp + am • dm) (Xinit i)
-              rw [dot_add_left, dot_smul_left, dot_smul_left]; nlinarith [hp1 i, hm1 i]
+              change 0 < qK (ε i) * dot (ap • dp + am • dm) (Xinit i)
+              rw [qN, qC, qC]; nlinarith [hp1 i, hm1 i]
             · let d0 := emb y
-              have hd0_pos : ∀ i : Fin M, 0 < boolSign (ε i) * dot d0 (Xinit i) := fun i => by
+              have hd0_pos : ∀ i : Fin M, 0 < qK (ε i) * dot d0 (Xinit i) := fun i => by
                 rw [← hdot_emb]; exact hy i
               have hXpos : 0 < dot (X ilast) (X ilast) :=
-                lt_of_le_of_ne (dot_self_nonneg _) (fun h => hlast_ne (dot_self_eq_zero.mp h.symm))
+                lt_of_le_of_ne (dot_self_nonneg _) (fun h => hlast_ne (zB.mp h.symm))
               have hpert : ∀ s : ℝ, s ≠ 0 → ∃ δ : ℝ, 0 < δ ∧
-                    ∀ i : Fin M, 0 < boolSign (ε i) * dot (d0 + (δ * s) • X ilast) (Xinit i) := by
+                    ∀ i : Fin M, 0 < qK (ε i) * dot (d0 + (δ * s) • X ilast) (Xinit i) := by
                 intro s _
                 have hMne : (Finset.univ : Finset (Fin M)).Nonempty := ⟨0, Finset.mem_univ 0⟩
                 let bound : Fin M → ℝ := fun i =>
-                  (boolSign (ε i) * dot d0 (Xinit i)) / (2 * (|s * dot (X ilast) (Xinit i)| + 1))
+                  (qK (ε i) * dot d0 (Xinit i)) / (2 * (|s * dot (X ilast) (Xinit i)| + 1))
                 obtain ⟨i₀, _, hmin⟩ := Finset.univ.exists_min_image bound hMne
                 have hδ : 0 < bound i₀ := div_pos (hd0_pos i₀) (by positivity)
                 refine ⟨bound i₀, hδ, fun i => ?_⟩
-                rw [dot_add_left, dot_smul_left, mul_add]
+                rw [qN, qC, mul_add]
                 have hle : bound i₀ ≤ bound i := hmin i (Finset.mem_univ i)
-                have hterm : |boolSign (ε i) * ((bound i₀ * s) * dot (X ilast) (Xinit i))| ≤
-                    (boolSign (ε i) * dot d0 (Xinit i)) / 2 := by
-                  have hbs : |boolSign (ε i)| = 1 := by cases ε i <;> norm_num [boolSign]
+                have hterm : |qK (ε i) * ((bound i₀ * s) * dot (X ilast) (Xinit i))| ≤
+                    (qK (ε i) * dot d0 (Xinit i)) / 2 := by
+                  have hbs : |qK (ε i)| = 1 := by cases ε i <;> norm_num [qK]
                   rw [abs_mul, hbs, one_mul, mul_assoc, abs_mul, abs_of_pos hδ]
                   have hden : 0 < |s * dot (X ilast) (Xinit i)| + 1 := by positivity
                   calc bound i₀ * |s * dot (X ilast) (Xinit i)|
                       ≤ bound i * (|s * dot (X ilast) (Xinit i)| + 1) :=
                         mul_le_mul hle (by linarith) (abs_nonneg _) (hδ.le.trans hle)
-                    _ = (boolSign (ε i) * dot d0 (Xinit i)) / 2 := by simp only [bound]; field_simp
+                    _ = (qK (ε i) * dot d0 (Xinit i)) / 2 := by simp only [bound]; field_simp
                 have hneg := neg_le_of_abs_le hterm
                 have hpos_i := hd0_pos i
                 linarith
               obtain ⟨δp, hδp, hpp⟩ := hpert 1 one_ne_zero
               obtain ⟨δm, hδm, hpm⟩ := hpert (-1) (by norm_num)
               refine ⟨⟨d0 + (δp * 1) • X ilast, hpp, ?_⟩, ⟨d0 + (δm * (-1)) • X ilast, hpm, ?_⟩⟩
-              · rw [dot_add_left, hemb_orth, zero_add, dot_smul_left]
-                simp only [boolSign, ↓reduceIte, one_mul, mul_one]; exact mul_pos hδp hXpos
-              · rw [dot_add_left, hemb_orth, zero_add, dot_smul_left]
-                simp only [boolSign, Bool.false_eq_true, ↓reduceIte]; nlinarith
+              · rw [qN, hemb_orth, zero_add, qC]
+                simp only [qK, ↓reduceIte, one_mul, mul_one]; exact mul_pos hδp hXpos
+              · rw [qN, hemb_orth, zero_add, qC]
+                simp only [qK, Bool.false_eq_true, ↓reduceIte]; nlinarith
           have heither_iff : ∀ ε : Fin M → Bool,
               (extBool ε true ∈ Rfull ∨ extBool ε false ∈ Rfull) ↔ ε ∈ Rinit := by
             intro ε
@@ -2133,8 +2133,8 @@ private lemma schlafli_orthant_card :
                 have := (hboth_iff ε).mpr hmemS
                 simp only [hmem_ext] at this; exact Or.inl this.1
               · rcases lt_or_gt_of_ne hz with hneg | hpos
-                · right; refine ⟨d, hd, ?_⟩; simp [boolSign]; linarith
-                · left; refine ⟨d, hd, ?_⟩; simp [boolSign, hpos]
+                · right; refine ⟨d, hd, ?_⟩; simp [qK]; linarith
+                · left; refine ⟨d, hd, ?_⟩; simp [qK, hpos]
           let Rt := Rinit.filter (fun ε => extBool ε true ∈ Rfull)
           let Rf := Rinit.filter (fun ε => extBool ε false ∈ Rfull)
           have hcard_full : Rfull.card = Rt.card + Rf.card := by
@@ -2191,56 +2191,56 @@ private lemma schlafli_orthant_card :
           simp only [Nat.choose_zero_right, Nat.choose_succ_succ]; rw [sum_add_distrib]; ring
 
 private lemma weak_orthant_iff_strict {n N : ℕ} {X : Fin N → Fin n → ℝ}
-    (hN : 1 ≤ N) (hgp : HyperplaneGP X) (ε : Fin N → Bool) :
-    (∃ d : Fin n → ℝ, d ≠ 0 ∧ ∀ i : Fin N, boolSign (ε i) * dot d (X i) ≤ 0) ↔
-      (∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < boolSign (!ε i) * dot d (X i)) := by
-  have hneg : ∀ b : Bool, boolSign (!b) = -boolSign b := by
-    intro b; cases b <;> norm_num [boolSign]
+    (hN : 1 ≤ N) (hgp : zd X) (ε : Fin N → Bool) :
+    (∃ d : Fin n → ℝ, d ≠ 0 ∧ ∀ i : Fin N, qK (ε i) * dot d (X i) ≤ 0) ↔
+      (∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < qK (!ε i) * dot d (X i)) := by
+  have hneg : ∀ b : Bool, qK (!b) = -qK b := by
+    intro b; cases b <;> norm_num [qK]
   refine ⟨fun ⟨d, hd0, hle⟩ => ?_, fun ⟨d, hpos⟩ => ?_⟩
   · let Z : Finset (Fin N) := Finset.univ.filter (fun i => dot d (X i) = 0)
     have hZlt : Z.card < n := by
       by_contra hge
       obtain ⟨I, hIZ, hIc⟩ := exists_subset_card_eq (show n ≤ Z.card by omega)
-      have hbij := evalActiveLM_bijective hIc (hgp I hIc.le)
+      have hbij := qg hIc (hgp I hIc.le)
       apply hd0
       apply hbij.1
       ext ⟨i, hi⟩
-      change dot d (X i) = dot 0 (X i); rw [dot_zero_left, (mem_filter.mp (hIZ hi)).2]
-    obtain ⟨w, hw⟩ := evalActiveLM_surjective (hgp Z hZlt.le) (fun i : Z => -boolSign (ε i.1))
-    have hwZ : ∀ i ∈ Z, boolSign (ε i) * dot w (X i) = -1 := by
+      change dot d (X i) = dot 0 (X i); rw [qq, (mem_filter.mp (hIZ hi)).2]
+    obtain ⟨w, hw⟩ := zM (hgp Z hZlt.le) (fun i : Z => -qK (ε i.1))
+    have hwZ : ∀ i ∈ Z, qK (ε i) * dot w (X i) = -1 := by
       intro i hi
-      have h1 : dot w (X i) = -boolSign (ε i) := congr_fun hw ⟨i, hi⟩
+      have h1 : dot w (X i) = -qK (ε i) := congr_fun hw ⟨i, hi⟩
       rw [h1, mul_neg, boolSign_sq]
     let NZ : Finset (Fin N) := Finset.univ.filter (fun i => i ∉ Z)
     by_cases hNZ : NZ.Nonempty
     · let gap : Fin N → ℝ := fun i =>
-        (-boolSign (ε i) * dot d (X i)) / (2 * (|dot w (X i)| + 1))
+        (-qK (ε i) * dot d (X i)) / (2 * (|dot w (X i)| + 1))
       have hgap : ∀ i ∈ NZ, 0 < gap i := by
         intro i hi
         have hnz : dot d (X i) ≠ 0 := fun h =>
           (mem_filter.mp hi).2 (mem_filter.mpr ⟨Finset.mem_univ i, h⟩)
-        have hne0 : boolSign (ε i) * dot d (X i) ≠ 0 := mul_ne_zero (boolSign_ne_zero _) hnz
-        have hlt : boolSign (ε i) * dot d (X i) < 0 := lt_of_le_of_ne (hle i) hne0
+        have hne0 : qK (ε i) * dot d (X i) ≠ 0 := mul_ne_zero (boolSign_ne_zero _) hnz
+        have hlt : qK (ε i) * dot d (X i) < 0 := lt_of_le_of_ne (hle i) hne0
         exact div_pos (by linarith) (by positivity)
       obtain ⟨i₀, hi₀, hmin⟩ := NZ.exists_min_image gap hNZ
       let δ := gap i₀
       have hδ : 0 < δ := hgap i₀ hi₀
       refine ⟨d + δ • w, fun i => ?_⟩
-      rw [hneg, dot_add_left, dot_smul_left]
+      rw [hneg, qN, qC]
       by_cases hiZ : i ∈ Z
       · have h0 : dot d (X i) = 0 := (mem_filter.mp hiZ).2
         have h1 := hwZ i hiZ
         rw [h0]; nlinarith
       · have hiN : i ∈ NZ := mem_filter.mpr ⟨Finset.mem_univ i, hiZ⟩
         have hle_g : δ ≤ gap i := hmin i hiN
-        have hbd : |boolSign (ε i) * (δ * dot w (X i))| ≤ (-boolSign (ε i) * dot d (X i)) / 2 := by
-          have hbs : |boolSign (ε i)| = 1 := by cases ε i <;> norm_num [boolSign]
+        have hbd : |qK (ε i) * (δ * dot w (X i))| ≤ (-qK (ε i) * dot d (X i)) / 2 := by
+          have hbs : |qK (ε i)| = 1 := by cases ε i <;> norm_num [qK]
           rw [abs_mul, hbs, one_mul, abs_mul, abs_of_pos hδ]
           calc δ * |dot w (X i)|
               ≤ gap i * (|dot w (X i)| + 1) :=
                 mul_le_mul hle_g (by linarith) (abs_nonneg _) (hδ.le.trans hle_g)
-            _ = (-boolSign (ε i) * dot d (X i)) / 2 := by simp only [gap]; field_simp
-        have hpos_i : 0 < -boolSign (ε i) * dot d (X i) := by
+            _ = (-qK (ε i) * dot d (X i)) / 2 := by simp only [gap]; field_simp
+        have hpos_i : 0 < -qK (ε i) * dot d (X i) := by
           have := hgap i hiN
           have hden : 0 < 2 * (|dot w (X i)| + 1) := by positivity
           exact (div_pos_iff_of_pos_right hden).mp this
@@ -2252,22 +2252,22 @@ private lemma weak_orthant_iff_strict {n N : ℕ} {X : Fin N → Fin n → ℝ}
       rw [hneg]; linarith [hwZ i hiZ]
   · refine ⟨d, ?_, fun i => ?_⟩
     · by_cases hN : 0 < N
-      · intro h0; have := hpos ⟨0, hN⟩; rw [h0, dot_zero_left, mul_zero] at this
+      · intro h0; have := hpos ⟨0, hN⟩; rw [h0, qq, mul_zero] at this
         exact lt_irrefl 0 this
       · omega
     · have := hpos i; rw [hneg] at this; linarith
 
 private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
-    {X : Fin (n + 1) → Fin n → ℝ} (hgp : PolytopeGP X)
+    {X : Fin (n + 1) → Fin n → ℝ} (hgp : qn X)
     (hbdd : Bornology.IsBounded (hPoly X)) :
-    ∃ hfin : (polytopeVertices (hPoly X)).Finite,
-      @Fintype.card (polytopeVertices (hPoly X)) hfin.fintype = n + 1 ∧
-      polytopeSkeleton (hPoly X) = ⊤ ∧
+    ∃ hfin : (qB (hPoly X)).Finite,
+      @Fintype.card (qB (hPoly X)) hfin.fintype = n + 1 ∧
+      qG (hPoly X) = ⊤ ∧
       ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 →
-        @IsVertexExpander _ hfin.fintype (polytopeSkeleton (hPoly X)) ε ((1 - ε) / ε) ∧
-        @IsEdgeExpander _ hfin.fintype (polytopeSkeleton (hPoly X))
+        @qj _ hfin.fintype (qG (hPoly X)) ε ((1 - ε) / ε) ∧
+        @zs _ hfin.fintype (qG (hPoly X))
           ε ((1 - ε) * ((n + 1 : ℕ) : ℝ)) := by
-  have hfin := (finite_and_vertexCount_le_choose hgp).1
+  have hfin := (qI hgp).1
   have hcard_compl : ∀ j : Fin (n + 1), (Finset.univ \ {j} : Finset (Fin (n + 1))).card = n := by
     intro j
     rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
@@ -2316,20 +2316,20 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
     · have hne : β i ≠ 0 := div_ne_zero (hα_nz i) (hα_nz 0)
       by_contra hle
       have hneg : β i < 0 := lt_of_le_of_ne (le_of_not_gt hle) hne
-      have hbij0 := evalActiveLM_bijective hI0c hli0
+      have hbij0 := qg hI0c hli0
       obtain ⟨d, hd⟩ := hbij0.2 (fun k : I0 => if k.1 = i then -1 else 0)
       have hdi : dot d (X i) = -1 := by
         have hiI0 : i ∈ I0 :=
           Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.notMem_singleton.mpr hi0⟩
-        simpa [evalActiveLM] using congr_fun hd ⟨i, hiI0⟩
+        simpa [qS] using congr_fun hd ⟨i, hiI0⟩
       have hd_rest : ∀ k : Fin (n + 1), k ≠ 0 → k ≠ i → dot d (X k) = 0 := by
         intro k hk0 hki
         have hkI0 : k ∈ I0 :=
           Finset.mem_sdiff.mpr ⟨Finset.mem_univ k, Finset.notMem_singleton.mpr hk0⟩
-        simpa [evalActiveLM, hki] using congr_fun hd ⟨k, hkI0⟩
+        simpa [qS, hki] using congr_fun hd ⟨k, hkI0⟩
       have hd0 : dot d (X 0) = β i := by
         have h0 : ∑ k : Fin (n + 1), β k * dot d (X k) = 0 := by
-          have : dot d (∑ k : Fin (n + 1), β k • X k) = 0 := by rw [hβsum, dot_comm, dot_zero_left]
+          have : dot d (∑ k : Fin (n + 1), β k • X k) = 0 := by rw [hβsum, qo, qq]
           rw [← this]; simp only [dot, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
           simp_rw [mul_sum]
           rw [Finset.sum_comm]
@@ -2344,8 +2344,8 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
               mul_zero]
           · intro h; exact False.elim (h (Finset.mem_univ i'))
         linarith
-      have hd_ne : d ≠ 0 := fun h => by rw [h, dot_zero_left] at hdi; norm_num at hdi
-      apply (isBounded_halfspacePolytope_iff (by omega) X).mp hbdd
+      have hd_ne : d ≠ 0 := fun h => by rw [h, qq] at hdi; norm_num at hdi
+      apply (qV (by omega) X).mp hbdd
       refine ⟨d, hd_ne, fun k => ?_⟩
       by_cases hk0 : k = 0
       · subst hk0; linarith
@@ -2364,16 +2364,16 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
       exact Finset.sum_pos (fun k _ => hβ_pos k) hne
     linarith
   have hv_of : ∀ j : Fin (n + 1), ∃ v : Fin n → ℝ,
-      IsPolytopeVertex (hPoly X) v ∧ activeSet X v = Finset.univ \ {j} := by
+      qJ (hPoly X) v ∧ activeSet X v = Finset.univ \ {j} := by
     intro j
     let Ij : Finset (Fin (n + 1)) := Finset.univ \ {j}
     have hIjc : Ij.card = n := hcard_compl j
-    obtain ⟨v, hv⟩ := (evalActiveLM_bijective hIjc (hgp.1 Ij hIjc.le)).2 (fun _ => 1)
+    obtain ⟨v, hv⟩ := (qg hIjc (hgp.1 Ij hIjc.le)).2 (fun _ => 1)
     have hvi : ∀ i : Fin (n + 1), i ≠ j → dot v (X i) = 1 := fun i hij =>
       congr_fun hv ⟨i, Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, Finset.notMem_singleton.mpr hij⟩⟩
     have hvj : dot v (X j) = 1 - S / β j := by
       have h0 : ∑ k : Fin (n + 1), β k * dot v (X k) = 0 := by
-        have : dot v (∑ k : Fin (n + 1), β k • X k) = 0 := by rw [hβsum, dot_comm, dot_zero_left]
+        have : dot v (∑ k : Fin (n + 1), β k • X k) = 0 := by rw [hβsum, qo, qq]
         rw [← this]; simp only [dot, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
         simp_rw [mul_sum]
         rw [Finset.sum_comm]
@@ -2396,12 +2396,12 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
       · subst hij; exact hvj_lt.le
       · rw [hvi i hij]
     have hact : activeSet X v = Ij := by
-      ext i; simp only [mem_activeSet, Ij, Finset.mem_sdiff, Finset.mem_univ, true_and,
+      ext i; simp only [qF, Ij, Finset.mem_sdiff, Finset.mem_univ, true_and,
         mem_singleton]
       exact ⟨fun h hij => by subst hij; linarith, fun hij => hvi i hij⟩
-    exact ⟨v, (isPolytopeVertex_iff_activeSet_card hgp v).mpr ⟨hvP, hact ▸ hIjc⟩, hact⟩
-  let _ : Fintype (polytopeVertices (hPoly X)) := hfin.fintype
-  let ψ : Fin (n + 1) → polytopeVertices (hPoly X) :=
+    exact ⟨v, (qA hgp v).mpr ⟨hvP, hact ▸ hIjc⟩, hact⟩
+  let _ : Fintype (qB (hPoly X)) := hfin.fintype
+  let ψ : Fin (n + 1) → qB (hPoly X) :=
     fun j => ⟨Classical.choose (hv_of j), (Classical.choose_spec (hv_of j)).1⟩
   have hψ_inj : Function.Injective ψ := by
     intro j₁ j₂ heq
@@ -2417,7 +2417,7 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
     rw [← hact] at this; simp at this
   have hψ_surj : Function.Surjective ψ := by
     intro u
-    have huC := ((isPolytopeVertex_iff_activeSet_card hgp u.1).mp u.2).2
+    have huC := ((qA hgp u.1).mp u.2).2
     have hdiff : (Finset.univ \ activeSet X u.1).card = 1 := by
       rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
         Fintype.card_fin, huC]; omega
@@ -2428,17 +2428,17 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
       simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, mem_singleton] at hi ⊢
       exact ⟨fun h hij => (hi.mpr hij) h, fun h => Classical.not_not.mp fun hn' => h (hi.mp hn')⟩
     refine ⟨j, Subtype.ext ?_⟩
-    exact activeSet_injective_on_vertices hgp (Classical.choose_spec (hv_of j)).1 u.2
+    exact qO hgp (Classical.choose_spec (hv_of j)).1 u.2
       ((Classical.choose_spec (hv_of j)).2.trans hact.symm)
-  have hcard : Fintype.card (polytopeVertices (hPoly X)) = n + 1 := by
+  have hcard : Fintype.card (qB (hPoly X)) = n + 1 := by
     rw [← Fintype.card_of_bijective ⟨hψ_inj, hψ_surj⟩, Fintype.card_fin]
-  have htop : polytopeSkeleton (hPoly X) = ⊤ := by
+  have htop : qG (hPoly X) = ⊤ := by
     ext u v; simp only [SimpleGraph.top_adj, ne_eq]
     refine ⟨fun h => Subtype.coe_ne_coe.mp h.2.2.1, fun hne => ?_⟩
     obtain ⟨j₁, rfl⟩ := hψ_surj u
     obtain ⟨j₂, rfl⟩ := hψ_surj v
     have hjne : j₁ ≠ j₂ := fun h => hne (congr_arg ψ h)
-    refine (isPolytopeEdge_iff_activeSet_inter (by omega) hgp (ψ j₁).2 (ψ j₂).2).mpr
+    refine (qM (by omega) hgp (ψ j₁).2 (ψ j₂).2).mpr
       ⟨Subtype.coe_ne_coe.mpr hne, ?_⟩
     have h1 := (Classical.choose_spec (hv_of j₁)).2
     have h2 := (Classical.choose_spec (hv_of j₂)).2
@@ -2451,7 +2451,7 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
     rw [hinter, Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_univ,
       Fintype.card_fin, Finset.card_pair hjne]; omega
   refine ⟨hfin, hcard, htop, fun ε hε0 hε1 => ?_⟩
-  have hexp := completeGraph_expander (V := polytopeVertices (hPoly X)) hε0 hε1
+  have hexp := completeGraph_expander (V := qB (hPoly X)) hε0 hε1
   rw [hcard] at hexp; simpa [htop] using hexp
 
 /-! ## Section 3: Gaussian invariance, a.s. general position, Wendel law, and Theorem 2 -/
@@ -2459,18 +2459,18 @@ private lemma simplex_complete_skeleton {n : ℕ} (hn : 2 ≤ n)
 private noncomputable def gaussVec (n : ℕ) : Measure (Fin n → ℝ) :=
   Measure.pi (fun _ : Fin n => gaussianReal 0 1)
 
-private lemma isProb_gaussVec (n : ℕ) : IsProbabilityMeasure (gaussVec n) := by
+private lemma qe (n : ℕ) : IsProbabilityMeasure (gaussVec n) := by
   unfold gaussVec; infer_instance
 
-private lemma isProb_gMeas (n N : ℕ) :
+private lemma qh (n N : ℕ) :
     IsProbabilityMeasure (gMeas n N) := by
   unfold gMeas gaussianHalfspaceMeasure; infer_instance
 
-private lemma real_univ_one {α : Type*} [MeasurableSpace α]
+private lemma zU {α : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsProbabilityMeasure μ] : μ.real Set.univ = 1 := by
   simp [Measure.real]
 
-private lemma gaussianHalfspace_eq_pi (n N : ℕ) :
+private lemma zA (n N : ℕ) :
     gMeas n N = Measure.pi (fun _ : Fin N => gaussVec n) := rfl
 
 private noncomputable def stdGaussianVecDensity (n : ℕ) (x : Fin n → ℝ) : ℝ≥0∞ :=
@@ -2526,7 +2526,7 @@ private lemma stdGaussianVec_eq_withDensity (n : ℕ) :
   refine Finset.prod_congr rfl fun k _ => ?_
   rw [lintegral_indicator (hs k), ← withDensity_apply _ (hs k), ← h1]
 
-private lemma stdGaussianVecDensity_eq (n : ℕ) (x : Fin n → ℝ) : stdGaussianVecDensity n x =
+private lemma zu (n : ℕ) (x : Fin n → ℝ) : stdGaussianVecDensity n x =
       ENNReal.ofReal ((sqrt (2 * Real.pi))⁻¹ ^ n * exp (-normSq x / 2)) := by
   simp only [stdGaussianVecDensity, gaussianPDF, gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
   rw [← ENNReal.ofReal_prod_of_nonneg (fun k _ => by positivity)]
@@ -2535,47 +2535,47 @@ private lemma stdGaussianVecDensity_eq (n : ℕ) (x : Fin n → ℝ) : stdGaussi
     ← Real.exp_sum]
   congr 2; simp only [normSq, neg_div, Finset.sum_div, Finset.sum_neg_distrib]
 
-private def IsOrthMatrix {n : ℕ} (U : Matrix (Fin n) (Fin n) ℝ) : Prop := U.transpose * U = 1
+private def qT {n : ℕ} (U : Matrix (Fin n) (Fin n) ℝ) : Prop := U.transpose * U = 1
 
-private lemma isOrthMatrix_mul_transpose {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) : U * U.transpose = 1 :=
+private lemma qX {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
+    (hU : qT U) : U * U.transpose = 1 :=
   mul_eq_one_comm.mpr hU
 
 private lemma isOrthMatrix_transpose {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) : IsOrthMatrix U.transpose := by
-  unfold IsOrthMatrix; rw [Matrix.transpose_transpose]; exact isOrthMatrix_mul_transpose hU
+    (hU : qT U) : qT U.transpose := by
+  unfold qT; rw [Matrix.transpose_transpose]; exact qX hU
 
 private lemma isOrthMatrix_abs_det {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) : |U.det| = 1 := by
+    (hU : qT U) : |U.det| = 1 := by
   have h : U.det * U.det = 1 := by
     have := congr_arg Matrix.det hU
     rwa [Matrix.det_mul, Matrix.det_transpose, Matrix.det_one] at this
   rcases mul_self_eq_one_iff.mp h with h1 | h1 <;> simp [h1]
 
 private lemma isOrthMatrix_dot {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) (x y : Fin n → ℝ) :
+    (hU : qT U) (x y : Fin n → ℝ) :
     dot (U.mulVec x) (U.mulVec y) = dot x y := by
   change dotProduct (U.mulVec x) (U.mulVec y) = dotProduct x y
   rw [Matrix.dotProduct_mulVec, Matrix.vecMul_mulVec, hU, Matrix.vecMul_one]
 
 private lemma isOrthMatrix_euclidNormSq {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) (x : Fin n → ℝ) :
+    (hU : qT U) (x : Fin n → ℝ) :
     normSq (U.mulVec x) = normSq x := by
-  rw [euclidNormSq_eq_dot, euclidNormSq_eq_dot, isOrthMatrix_dot hU]
+  rw [qi, qi, isOrthMatrix_dot hU]
 
-private def orthLinearEquiv {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) where
+private def zN {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
+    (hU : qT U) : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) where
   toFun := U.mulVec
   map_add' := Matrix.mulVec_add U
   map_smul' c x := by simp [Matrix.mulVec_smul]
   invFun := U.transpose.mulVec
   left_inv x := by rw [Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]
-  right_inv x := by rw [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec]
+  right_inv x := by rw [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec]
 
-private lemma measurePreserving_orth_stdGaussianVec {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) :
+private lemma qs {n : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
+    (hU : qT U) :
     MeasurePreserving U.mulVec (gaussVec n) (gaussVec n) := by
-  let L := orthLinearEquiv hU
+  let L := zN hU
   have hmeas : Measurable U.mulVec := L.toContinuousLinearEquiv.continuous.measurable
   refine ⟨hmeas, ?_⟩
   have hdet_symm : |(LinearMap.det L.symm.toLinearMap : ℝ)| = 1 := by
@@ -2590,7 +2590,7 @@ private lemma measurePreserving_orth_stdGaussianVec {n : ℕ} {U : Matrix (Fin n
     withDensity_apply _ hs, withDensity_apply _ (hmeas hs)]
   have hdens : ∀ x : Fin n → ℝ, stdGaussianVecDensity n (U.mulVec x) =
       stdGaussianVecDensity n x := fun x => by
-    rw [stdGaussianVecDensity_eq, stdGaussianVecDensity_eq, isOrthMatrix_euclidNormSq hU]
+    rw [zu, zu, isOrthMatrix_euclidNormSq hU]
   rw [← lintegral_indicator (hmeas hs), ← lintegral_indicator hs]
   have hcomp : (U.mulVec ⁻¹' s).indicator (stdGaussianVecDensity n) =
       fun x => s.indicator (stdGaussianVecDensity n) (U.mulVec x) := by
@@ -2601,7 +2601,7 @@ private lemma measurePreserving_orth_stdGaussianVec {n : ℕ} {U : Matrix (Fin n
       (measurable_gaussianPDF 0 1).comp (measurable_pi_apply k)).indicator hs
   rw [hcomp, ← lintegral_map hdm hmeas, hvol_map]
 
-private lemma measurePreserving_pi_coord {ι α β : Type*} [Fintype ι]
+private lemma zG {ι α β : Type*} [Fintype ι]
     [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α} {ν : Measure β}
     [SigmaFinite μ] [SigmaFinite ν] {f : ι → α → β}
     (hf : ∀ i : ι, MeasurePreserving (f i) μ ν) :
@@ -2616,33 +2616,33 @@ private lemma measurePreserving_pi_coord {ι α β : Type*} [Fintype ι]
   rw [hpre, Measure.pi_pi]
   exact Finset.prod_congr rfl fun i _ => (hf i).measure_preimage (hs i).nullMeasurableSet
 
-private lemma measurePreserving_rowOrth {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) :
+private lemma qb {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
+    (hU : qT U) :
     MeasurePreserving (fun X : Fin N → Fin n → ℝ => fun i => U.mulVec (X i))
       (gMeas n N) (gMeas n N) := by
-  let _ := isProb_gaussVec n
-  exact measurePreserving_pi_coord fun _ => measurePreserving_orth_stdGaussianVec hU
+  let _ := qe n
+  exact zG fun _ => qs hU
 
-private lemma measurePreserving_signFlip {n N : ℕ} (ε : Fin N → Bool) :
-    MeasurePreserving (fun X : Fin N → Fin n → ℝ => fun i => boolSign (ε i) • X i)
+private lemma zZ {n N : ℕ} (ε : Fin N → Bool) :
+    MeasurePreserving (fun X : Fin N → Fin n → ℝ => fun i => qK (ε i) • X i)
       (gMeas n N) (gMeas n N) := by
-  let _ := isProb_gaussVec n
-  refine measurePreserving_pi_coord fun i => ?_
-  let U : Matrix (Fin n) (Fin n) ℝ := boolSign (ε i) • (1 : Matrix (Fin n) (Fin n) ℝ)
-  have hU : IsOrthMatrix U := by
-    unfold IsOrthMatrix; ext r s
+  let _ := qe n
+  refine zG fun i => ?_
+  let U : Matrix (Fin n) (Fin n) ℝ := qK (ε i) • (1 : Matrix (Fin n) (Fin n) ℝ)
+  have hU : qT U := by
+    unfold qT; ext r s
     simp only [U, Matrix.transpose_smul, Matrix.transpose_one, Algebra.smul_mul_assoc,
       Algebra.mul_smul_comm, one_mul, smul_smul, boolSign_sq, one_smul]
-  have heq : (fun x : Fin n → ℝ => boolSign (ε i) • x) = U.mulVec := by
+  have heq : (fun x : Fin n → ℝ => qK (ε i) • x) = U.mulVec := by
     ext x k; simp [U, Matrix.smul_mulVec]
-  change MeasurePreserving (fun x : Fin n → ℝ => boolSign (ε i) • x) _ _
-  rw [heq]; exact measurePreserving_orth_stdGaussianVec hU
+  change MeasurePreserving (fun x : Fin n → ℝ => qK (ε i) • x) _ _
+  rw [heq]; exact qs hU
 
 private lemma measurePreserving_leftOrth {n : ℕ} {Q : Matrix (Fin n) (Fin n) ℝ}
-    (hQ : IsOrthMatrix Q) :
+    (hQ : qT Q) :
     MeasurePreserving (fun X : Fin n → Fin n → ℝ => fun i k => ∑ j : Fin n, Q i j * X j k)
       (gMeas n n) (gMeas n n) := by
-  let _ := isProb_gaussVec n
+  let _ := qe n
   let μflat : Measure (Fin n × Fin n → ℝ) := Measure.pi fun _ : Fin n × Fin n => gaussianReal 0 1
   let eC : (Fin n × Fin n → ℝ) ≃ᵐ (Fin n → Fin n → ℝ) := MeasurableEquiv.curry (Fin n) (Fin n) ℝ
   have hmpC : MeasurePreserving eC μflat (gMeas n n) := by
@@ -2653,7 +2653,7 @@ private lemma measurePreserving_leftOrth {n : ℕ} {Q : Matrix (Fin n) (Fin n) �
       have hpre : eC.symm ⁻¹' Set.univ.pi t =
           Set.univ.pi fun i => Set.univ.pi fun k => t (i, k) := by
         ext X; simp [eC, MeasurableEquiv.curry, Set.mem_pi]
-      rw [hpre, gaussianHalfspace_eq_pi, Measure.pi_pi]
+      rw [hpre, zA, Measure.pi_pi]
       simp_rw [gaussVec, Measure.pi_pi]
       exact (Fintype.prod_prod_type fun p => gaussianReal 0 1 (t p)).symm
     rw [← hinv, Measure.map_map eC.measurable eC.symm.measurable]
@@ -2673,18 +2673,18 @@ private lemma measurePreserving_leftOrth {n : ℕ} {Q : Matrix (Fin n) (Fin n) �
   have htr_eq : tr = eC ∘ swapF ∘ eC.symm := rfl
   have htr : MeasurePreserving tr (gMeas n n) (gMeas n n) :=
     htr_eq ▸ hmpC.comp (hmpSwap.comp (hmpC.symm eC))
-  exact (htr.comp (measurePreserving_rowOrth hQ)).comp htr
+  exact (htr.comp (qb hQ)).comp htr
 
 private lemma exists_orthMatrix_row_eq {n : ℕ} (k₀ : Fin n) {u : Fin n → ℝ}
     (hu : normSq u = 1) :
-    ∃ U : Matrix (Fin n) (Fin n) ℝ, IsOrthMatrix U ∧ (∀ k : Fin n, U k₀ k = u k) ∧
+    ∃ U : Matrix (Fin n) (Fin n) ℝ, qT U ∧ (∀ k : Fin n, U k₀ k = u k) ∧
       U.mulVec u = Pi.single k₀ 1 := by
   let e : Fin n → ℝ := Pi.single k₀ 1
   have he : dot e e = 1 := by simp [dot, e, Pi.single_apply]
-  have hu' : dot u u = 1 := euclidNormSq_eq_dot u ▸ hu
+  have hu' : dot u u = 1 := qi u ▸ hu
   by_cases heq : u = e
   · subst heq
-    refine ⟨1, by simp [IsOrthMatrix], fun k => by
+    refine ⟨1, by simp [qT], fun k => by
         by_cases hk : k = k₀
         · subst hk; simp [e]
         · simp [e, hk, Ne.symm hk],
@@ -2692,7 +2692,7 @@ private lemma exists_orthMatrix_row_eq {n : ℕ} (k₀ : Fin n) {u : Fin n → �
   · let w : Fin n → ℝ := u - e
     have hw_ne : w ≠ 0 := sub_ne_zero.mpr heq
     have hww_pos : 0 < dot w w :=
-      lt_of_le_of_ne (dot_self_nonneg w) (fun h => hw_ne (dot_self_eq_zero.mp h.symm))
+      lt_of_le_of_ne (dot_self_nonneg w) (fun h => hw_ne (zB.mp h.symm))
     have hww_eq : dot w w = 2 * (1 - dot u e) := by
       have : dot w w = dot u u + dot e e - 2 * dot u e := by
         simp only [w, dot, Pi.sub_apply]
@@ -2716,20 +2716,20 @@ private lemma exists_orthMatrix_row_eq {n : ℕ} (k₀ : Fin n) {u : Fin n → �
       rw [hmul, hmul]
       have hd : dot w (x - (2 * dot w x / dot w w) • w) =
           dot w x - 2 * dot w x / dot w w * dot w w := by
-        rw [dot_comm w, dot_sub_left, dot_smul_left, dot_comm x w]
+        rw [qo w, qk, qC, qo x w]
       rw [hd]
       have hc : 2 * (dot w x - 2 * dot w x / dot w w * dot w w) / dot w w =
           -(2 * dot w x / dot w w) := by
         have hne := hww_pos.ne'; field_simp [hne]; ring
       rw [hc]; ext i; simp
-    have hHorth : IsOrthMatrix H := by
-      unfold IsOrthMatrix; rw [hsymm]
+    have hHorth : qT H := by
+      unfold qT; rw [hsymm]
       refine Matrix.ext_of_mulVec_single fun j => ?_
       rw [← Matrix.mulVec_mulVec, hHH, Matrix.one_mulVec]
     have hHu : H.mulVec u = e := by
       rw [hmul]
       have hwu : dot w u = (dot w w) / 2 := by
-        change dot (u - e) u = _; rw [dot_sub_left, hu', dot_comm e u]; linarith
+        change dot (u - e) u = _; rw [qk, hu', qo e u]; linarith
       have hc : 2 * dot w u / dot w w = 1 := by rw [hwu]; have hne := hww_pos.ne'; field_simp [hne]
       rw [hc, one_smul]; simp [w]
     have hHe : H.mulVec e = u := by
@@ -2741,7 +2741,7 @@ private lemma exists_orthMatrix_row_eq {n : ℕ} (k₀ : Fin n) {u : Fin n → �
       have := congr_fun (congr_fun hsymm k₀) k; simpa using this
     linarith
 
-private lemma map_dot_stdGaussianVec {n : ℕ} (hn : 1 ≤ n) {u : Fin n → ℝ}
+private lemma zk {n : ℕ} (hn : 1 ≤ n) {u : Fin n → ℝ}
     (hu : normSq u = 1) :
     Measure.map (fun x : Fin n → ℝ => dot u x) (gaussVec n) = gaussianReal 0 1 := by
   let k₀ : Fin n := ⟨0, hn⟩
@@ -2749,43 +2749,43 @@ private lemma map_dot_stdGaussianVec {n : ℕ} (hn : 1 ≤ n) {u : Fin n → ℝ
   have hmp_proj : MeasurePreserving (fun y : Fin n → ℝ => y k₀)
       (gaussVec n) (gaussianReal 0 1) :=
     MeasureTheory.measurePreserving_eval (fun _ : Fin n => gaussianReal 0 1) k₀
-  have hmp := hmp_proj.comp (measurePreserving_orth_stdGaussianVec hU)
+  have hmp := hmp_proj.comp (qs hU)
   have hfn : ((fun y : Fin n → ℝ => y k₀) ∘ U.mulVec) = fun x : Fin n → ℝ => dot u x := by
     ext x; simp [Function.comp, Matrix.mulVec, dotProduct, dot, hrow]
   rw [← hfn]; exact hmp.map_eq
 
-private lemma prob_dot_le_eq_stdNormalCDF {n : ℕ} (hn : 1 ≤ n) {u : Fin n → ℝ}
+private lemma zp {n : ℕ} (hn : 1 ≤ n) {u : Fin n → ℝ}
     (hu : normSq u = 1) (h : ℝ) :
     gaussVec n {x : Fin n → ℝ | dot u x ≤ h} = ENNReal.ofReal (stdNormalCDF h) := by
   have hm : Measurable (fun x : Fin n → ℝ => dot u x) :=
     Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
   have heq : {x : Fin n → ℝ | dot u x ≤ h} = (fun x => dot u x) ⁻¹' Iic h := rfl
-  rw [heq, ← Measure.map_apply hm measurableSet_Iic, map_dot_stdGaussianVec hn hu,
+  rw [heq, ← Measure.map_apply hm measurableSet_Iic, zk hn hu,
     stdNormalCDF, Measure.real, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
-private lemma stdGaussianVec_hyperplane_null {n : ℕ} {c : Fin n → ℝ} (hc : c ≠ 0) (a : ℝ) :
+private lemma zI {n : ℕ} {c : Fin n → ℝ} (hc : c ≠ 0) (a : ℝ) :
     gaussVec n {x : Fin n → ℝ | dot c x = a} = 0 := by
   have hn : 1 ≤ n := by
     by_contra h0
     have : n = 0 := by omega
     subst this; exact hc (funext fun k => Fin.elim0 k)
-  have hnsq : 0 < normSq c := lt_of_le_of_ne (euclidNormSq_nonneg c)
-      (fun h => hc (dot_self_eq_zero.mp (euclidNormSq_eq_dot c ▸ h.symm)))
+  have hnsq : 0 < normSq c := lt_of_le_of_ne (zQ c)
+      (fun h => hc (zB.mp (qi c ▸ h.symm)))
   have hnorm : 0 < eNorm c := sqrt_pos.mpr hnsq
   let u : Fin n → ℝ := (1 / eNorm c) • c
   have hu : normSq u = 1 := by
     simp only [normSq, u, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
     change (1 / eNorm c) ^ 2 * normSq c = 1
-    rw [one_div, inv_pow, euclidNorm_sq, inv_mul_cancel₀ hnsq.ne']
+    rw [one_div, inv_pow, qZ, inv_mul_cancel₀ hnsq.ne']
   have hset : {x : Fin n → ℝ | dot c x = a} =
       (fun x : Fin n → ℝ => dot u x) ⁻¹' {a / eNorm c} := by
     ext x
-    change dot c x = a ↔ dot u x = a / eNorm c; simp only [u, dot_smul_left, one_div]
+    change dot c x = a ↔ dot u x = a / eNorm c; simp only [u, qC, one_div]
     rw [div_eq_inv_mul]
     exact ⟨fun h => by rw [h], fun h => mul_left_cancel₀ (inv_ne_zero hnorm.ne') h⟩
   have hm : Measurable (fun x : Fin n → ℝ => dot u x) :=
     Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
-  rw [hset, ← Measure.map_apply hm (measurableSet_singleton _), map_dot_stdGaussianVec hn hu,
+  rw [hset, ← Measure.map_apply hm (measurableSet_singleton _), zk hn hu,
     gaussianReal_of_var_ne_zero 0 one_ne_zero, withDensity_apply _ (measurableSet_singleton _),
     setLIntegral_measure_zero _ _ Real.volume_singleton]
 
@@ -2806,18 +2806,18 @@ private lemma stdGaussianVec_proper_submodule_null {n : ℕ}
   rcases Submodule.exists_mem_ne_zero_of_ne_bot horth with ⟨v, hv, hv0⟩
   let c : Fin n → ℝ := iso.symm v
   have hc : c ≠ 0 := fun h => hv0 (by simpa [c] using congr_arg iso h)
-  refine measure_mono_null (fun x hx => ?_) (stdGaussianVec_hyperplane_null hc 0)
+  refine measure_mono_null (fun x hx => ?_) (zI hc 0)
   have hinner : @inner ℝ (EuclideanSpace ℝ (Fin n)) _ (iso x) v = 0 :=
     (Submodule.mem_orthogonal WE v).mp hv _ ⟨x, hx, rfl⟩
   rw [PiLp.inner_apply] at hinner
   change dot c x = 0; simpa [dot, c, iso] using hinner
 
-private lemma gaussianHalfspace_fiber_null {n N : ℕ} {A : Set (Fin N → Fin n → ℝ)}
+private lemma zO {n N : ℕ} {A : Set (Fin N → Fin n → ℝ)}
     (hA : MeasurableSet A) (i₀ : Fin N)
     (hfiber : ∀ X : Fin N → Fin n → ℝ,
       gaussVec n {y : Fin n → ℝ | Function.update X i₀ y ∈ A} = 0) :
     gMeas n N A = 0 := by
-  let _ := isProb_gaussVec n
+  let _ := qe n
   let rest := {j : Fin N // j ≠ i₀}
   let e : ((Fin n → ℝ) × (rest → Fin n → ℝ)) ≃ᵐ (Fin N → Fin n → ℝ) :=
     { toFun := fun p j => if hj : j = i₀ then p.1 else p.2 ⟨j, hj⟩
@@ -2871,7 +2871,7 @@ private lemma gaussianHalfspace_fiber_null {n N : ℕ} {A : Set (Fin N → Fin n
   change gaussVec n ((fun y : Fin n → ℝ => (y, r)) ⁻¹' (e ⁻¹' A)) = 0
   rw [hset]; exact hfiber Xr
 
-private lemma ae_linearIndependent_subset (n N : ℕ) :
+private lemma zE (n N : ℕ) :
     ∀ (I : Finset (Fin N)), I.card ≤ n → gMeas n N
         {X : Fin N → Fin n → ℝ | ¬ LinearIndependent ℝ (fun i : I => X i.1)} = 0 := by
   intro I
@@ -3046,7 +3046,7 @@ private lemma ae_linearIndependent_subset (n N : ℕ) :
         · exact (hsub hdep).resolve_left hnJ |>.2
       rw [heq]; exact (hclosed_dep _).measurableSet.diff (hclosed_dep _).measurableSet
     have hnull_span : gMeas n N badSpan = 0 := by
-      refine gaussianHalfspace_fiber_null hmeas_span i₀ fun X => ?_
+      refine zO hmeas_span i₀ fun X => ?_
       refine measure_mono_null (fun y hy => ?_) (stdGaussianVec_proper_submodule_null
           (W := Submodule.span ℝ (range fun i : J => X i.1)) ?_)
       · have hupd : (fun i : J => Function.update X i₀ y i.1) = fun i : J => X i.1 := by
@@ -3066,10 +3066,10 @@ private lemma ae_linearIndependent_subset (n N : ℕ) :
         rw [htop, finrank_top, Module.finrank_pi, Fintype.card_fin] at hfr; omega
     refine measure_mono_null hsub (measure_union_null (ih hJc.le) hnull_span)
 
-private lemma ae_hyperplaneGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, HyperplaneGP X := by
+private lemma zP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, zd X := by
   rw [ae_iff]
   let F := (Finset.univ : Finset (Fin N)).powerset.filter (fun I => I.card ≤ n)
-  have hsub : {X : Fin N → Fin n → ℝ | ¬ HyperplaneGP X} ⊆
+  have hsub : {X : Fin N → Fin n → ℝ | ¬ zd X} ⊆
       ⋃ I : F, {X | ¬ LinearIndependent ℝ (fun i : I.1 => X i.1)} := by
     intro X hX
     have hex : ∃ I : Finset (Fin N), I.card ≤ n ∧ ¬ LinearIndependent ℝ (fun i : I => X i.1) := by
@@ -3078,7 +3078,7 @@ private lemma ae_hyperplaneGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, HyperplaneGP 
     exact mem_iUnion.mpr
       ⟨⟨I, mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ I), hI⟩⟩, hdep⟩
   exact measure_mono_null hsub (measure_iUnion_null fun I =>
-    ae_linearIndependent_subset n N I.1 (mem_filter.mp I.2).2)
+    zE n N I.1 (mem_filter.mp I.2).2)
 
 private noncomputable def vertexOfSubset {n N : ℕ} (I : Finset (Fin N)) (hI : I.card = n)
     (X : Fin N → Fin n → ℝ) : Fin n → ℝ :=
@@ -3086,7 +3086,7 @@ private noncomputable def vertexOfSubset {n N : ℕ} (I : Finset (Fin N)) (hI : 
   let M : Matrix (Fin n) (Fin n) ℝ := Matrix.of fun r k => X (e r).1 k
   M⁻¹.mulVec (fun _ => 1)
 
-private lemma vertexOfSubset_spec {n N : ℕ} {I : Finset (Fin N)} (hI : I.card = n)
+private lemma qL {n N : ℕ} {I : Finset (Fin N)} (hI : I.card = n)
     {X : Fin N → Fin n → ℝ} (hli : LinearIndependent ℝ (fun i : I => X i.1)) :
     (∀ i ∈ I, dot (vertexOfSubset I hI X) (X i) = 1) ∧
       ∀ v : Fin n → ℝ, (∀ i ∈ I, dot v (X i) = 1) → v = vertexOfSubset I hI X := by
@@ -3108,13 +3108,13 @@ private lemma vertexOfSubset_spec {n N : ℕ} {I : Finset (Fin N)} (hI : I.card 
     let r : Fin n := e.symm ⟨i, hi⟩
     have hr : (e r).1 = i := congr_arg Subtype.val (e.apply_symm_apply ⟨i, hi⟩)
     have := congr_fun hmul r
-    rw [← hr, dot_comm]; simpa [Matrix.mulVec, dotProduct, M, dot] using this
+    rw [← hr, qo]; simpa [Matrix.mulVec, dotProduct, M, dot] using this
   refine ⟨h1, fun v hv => ?_⟩
-  apply (evalActiveLM_bijective hI hli).1
+  apply (qg hI hli).1
   ext ⟨i, hi⟩
   change dot v (X i) = dot (vertexOfSubset I hI X) (X i); rw [hv i hi, h1 i hi]
 
-private lemma measurable_vertexOfSubset {n N : ℕ} (I : Finset (Fin N)) (hI : I.card = n) :
+private lemma qU {n N : ℕ} (I : Finset (Fin N)) (hI : I.card = n) :
     Measurable (vertexOfSubset I hI : (Fin N → Fin n → ℝ) → (Fin n → ℝ)) := by
   let e : Fin n ≃ I := (equivFinOfCardEq hI).symm
   let entry (r k : Fin n) (X : Fin N → Fin n → ℝ) : ℝ := X (e r).1 k
@@ -3218,9 +3218,9 @@ private lemma ae_vertexOfSubset_coord_ne_zero {n N : ℕ} (I : Finset (Fin N)) (
   let Yfn : (Fin N → Fin n → ℝ) → (Fin N → Fin (n - 1) → ℝ) := fun X i r => X i (eRest r).1
   have hmp_proj : MeasurePreserving Yfn
       (gMeas n N) (gMeas (n - 1) N) := by
-    let _ := isProb_gaussVec n
-    let _ := isProb_gaussVec (n - 1)
-    refine measurePreserving_pi_coord (f := fun _ (x : Fin n → ℝ) r => x (eRest r).1) fun _ => ?_
+    let _ := qe n
+    let _ := qe (n - 1)
+    refine zG (f := fun _ (x : Fin n → ℝ) r => x (eRest r).1) fun _ => ?_
     have hcm : Measurable (fun x : Fin n → ℝ => fun r : Fin (n - 1) => x (eRest r).1) :=
       measurable_pi_lambda _ fun r => measurable_pi_apply (eRest r).1
     refine ⟨hcm, (Measure.pi_eq fun s hs => ?_).symm⟩
@@ -3242,7 +3242,7 @@ private lemma ae_vertexOfSubset_coord_ne_zero {n N : ℕ} (I : Finset (Fin N)) (
   let depJ : Set (Fin N → Fin n → ℝ) := {X | ¬ LinearIndependent ℝ (fun j : J => Yfn X j.1)}
   have hnull_depJ : gMeas n N depJ = 0 := (hmp_proj.measure_preimage
       (measurableSet_not_linearIndependent (n - 1) N J).nullMeasurableSet).trans
-      (ae_linearIndependent_subset (n - 1) N J hJc.le)
+      (zE (n - 1) N J hJc.le)
   let wJ : (Fin N → Fin n → ℝ) → (Fin n → ℝ) := fun X l =>
     if hl : l ≠ k then vertexOfSubset J hJc (Yfn X) (eRest.symm ⟨l, hl⟩) else 0
   have hwJ_meas : Measurable wJ := measurable_pi_lambda _ fun l => by
@@ -3250,7 +3250,7 @@ private lemma ae_vertexOfSubset_coord_ne_zero {n N : ℕ} (I : Finset (Fin N)) (
     · rw [show (fun X => wJ X l) = fun X => vertexOfSubset J hJc (Yfn X) (eRest.symm ⟨l, hl⟩) from
         funext fun _ => dif_pos hl]
       exact (measurable_pi_apply _).comp
-        ((measurable_vertexOfSubset J hJc).comp hmp_proj.measurable)
+        ((qU J hJc).comp hmp_proj.measurable)
     · rw [show (fun X => wJ X l) = fun _ => 0 from funext fun _ => dif_neg hl]
       exact measurable_const
   let hitSet : Set (Fin N → Fin n → ℝ) := {X | wJ X ≠ 0 ∧ dot (wJ X) (X i₀) = 1}
@@ -3260,7 +3260,7 @@ private lemma ae_vertexOfSubset_coord_ne_zero {n N : ℕ} (I : Finset (Fin N)) (
         ((measurable_pi_apply l).comp hwJ_meas).mul
           ((measurable_pi_apply l).comp (measurable_pi_apply i₀))) measurable_const)
   have hnull_hit : gMeas n N hitSet = 0 := by
-    refine gaussianHalfspace_fiber_null hhit_meas i₀ fun X => ?_
+    refine zO hhit_meas i₀ fun X => ?_
     have hwJ_upd : ∀ y : Fin n → ℝ, wJ (Function.update X i₀ y) = wJ X := fun y =>
       funext fun l => by
       by_cases hl : l ≠ k
@@ -3281,15 +3281,15 @@ private lemma ae_vertexOfSubset_coord_ne_zero {n N : ℕ} (I : Finset (Fin N)) (
       ext y; change wJ (Function.update X i₀ y) ≠ 0 ∧ _ ↔ False; simp [hwJ_upd y, hw0]
     · exact measure_mono_null
         (fun y hy => by have h2 := hy.2; rwa [hwJ_upd y, Function.update_self] at h2)
-        (stdGaussianVec_hyperplane_null hw0 1)
+        (zI hw0 1)
   refine measure_mono_null (fun X ⟨hli, hvk⟩ => ?_) (measure_union_null hnull_depJ hnull_hit)
   by_cases hliY : LinearIndependent ℝ (fun j : J => Yfn X j.1)
   · right
-    have hv := (vertexOfSubset_spec hI hli).1
+    have hv := (qL hI hli).1
     let v := vertexOfSubset I hI X
     let v' : Fin (n - 1) → ℝ := fun r => v (eRest r).1
     have hv'_eq : v' = vertexOfSubset J hJc (Yfn X) :=
-      (vertexOfSubset_spec hJc hliY).2 v' fun j hj => by
+      (qL hJc hliY).2 v' fun j hj => by
         have h1 : ∑ l : Fin n, v l * X j l = 1 := hv j (Finset.mem_of_mem_erase hj)
         rw [← add_sum_erase Finset.univ (fun l : Fin n => v l * X j l) (Finset.mem_univ k),
           show v k = 0 from hvk, zero_mul, zero_add] at h1
@@ -3303,26 +3303,26 @@ private lemma ae_vertexOfSubset_coord_ne_zero {n N : ℕ} (I : Finset (Fin N)) (
       · rcases Classical.not_not.mp hl with rfl
         change (if h : l ≠ l then _ else 0) = v l; rw [dif_neg (not_not_intro rfl)]; exact hvk.symm
     have hvi0 : dot v (X i₀) = 1 := hv i₀ hi₀
-    have hv_ne : v ≠ 0 := fun h0 => by rw [h0, dot_zero_left] at hvi0; norm_num at hvi0
+    have hv_ne : v ≠ 0 := fun h0 => by rw [h0, qq] at hvi0; norm_num at hvi0
     exact ⟨hw_eq ▸ hv_ne, hw_eq ▸ hvi0⟩
   · exact Or.inl hliY
 
-private lemma ae_polytopeGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, PolytopeGP X := by
+private lemma qa (n N : ℕ) : ∀ᵐ X ∂gMeas n N, qn X := by
   suffices h23 :
       (∀ᵐ X ∂gMeas n N, ∀ (I : Finset (Fin N)) (hI : I.card = n) (j : Fin N),
           j ∉ I → dot (vertexOfSubset I hI X) (X j) ≠ 1) ∧
       (∀ᵐ X ∂gMeas n N, ∀ (I : Finset (Fin N)) (hI : I.card = n) (k : Fin n),
           vertexOfSubset I hI X k ≠ 0) by
-    filter_upwards [ae_hyperplaneGP n N, h23.1, h23.2] with X h1 h2 h3
+    filter_upwards [zP n N, h23.1, h23.2] with X h1 h2 h3
     refine ⟨h1, fun v => ?_, fun v hvc k => ?_⟩
     · by_contra hgt
       obtain ⟨I, hIv, hIc⟩ := exists_subset_card_eq (show n ≤ (activeSet X v).card by omega)
       obtain ⟨j, hjv, hjI⟩ := Finset.exists_mem_notMem_of_card_lt_card (s := I)
         (t := activeSet X v) (by omega)
-      have hv_eq := (vertexOfSubset_spec hIc (h1 I hIc.le)).2 v
-        (fun i hi => mem_activeSet.mp (hIv hi))
-      exact h2 I hIc j hjI (hv_eq ▸ mem_activeSet.mp hjv)
-    · have hv_eq := (vertexOfSubset_spec hvc (h1 _ hvc.le)).2 v (fun i hi => mem_activeSet.mp hi)
+      have hv_eq := (qL hIc (h1 I hIc.le)).2 v
+        (fun i hi => qF.mp (hIv hi))
+      exact h2 I hIc j hjI (hv_eq ▸ qF.mp hjv)
+    · have hv_eq := (qL hvc (h1 _ hvc.le)).2 v (fun i hi => qF.mp hi)
       exact hv_eq.symm ▸ h3 (activeSet X v) hvc k
   refine ⟨?_, ?_⟩
   · rw [ae_iff]
@@ -3335,14 +3335,14 @@ private lemma ae_polytopeGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, PolytopeGP X :=
       intro I j
       let hIc := (mem_powersetCard.mp I.2).2
       have hjI : j.1 ∉ I.1 := (Finset.mem_sdiff.mp j.2).2
-      have hmv := measurable_vertexOfSubset I.1 hIc
+      have hmv := qU I.1 hIc
       have hms : MeasurableSet (bad2 I j) := (measurableSet_eq_fun
           (Finset.measurable_sum _ fun k _ =>
             ((measurable_pi_apply k).comp hmv).mul
               ((measurable_pi_apply k).comp (measurable_pi_apply j.1)))
           measurable_const).inter
         ((measurableSet_singleton (0 : Fin n → ℝ)).preimage hmv).compl
-      refine gaussianHalfspace_fiber_null hms j.1 fun X => ?_
+      refine zO hms j.1 fun X => ?_
       have hv_upd : ∀ y : Fin n → ℝ,
           vertexOfSubset I.1 hIc (Function.update X j.1 y) = vertexOfSubset I.1 hIc X := by
         intro y; simp only [vertexOfSubset]; congr 2; ext r k
@@ -3353,7 +3353,7 @@ private lemma ae_polytopeGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, PolytopeGP X :=
       · convert measure_empty (μ := gaussVec n)
         ext y; change _ ∧ vertexOfSubset I.1 hIc (Function.update X j.1 y) ≠ 0 ↔ False
         simp [hv_upd y, hv0]
-      · refine measure_mono_null (fun y hy => ?_) (stdGaussianVec_hyperplane_null hv0 1)
+      · refine measure_mono_null (fun y hy => ?_) (zI hv0 1)
         have h1 := hy.1
         rwa [hv_upd y, Function.update_self] at h1
     have hsub : {X : Fin N → Fin n → ℝ |
@@ -3371,11 +3371,11 @@ private lemma ae_polytopeGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, PolytopeGP X :=
       by_cases hli : LinearIndependent ℝ (fun i : I => X i.1)
       · left
         refine ⟨heq, fun h0 => ?_⟩
-        rw [h0, dot_zero_left] at heq; norm_num at heq
+        rw [h0, qq] at heq; norm_num at heq
       · exact Or.inr hli
     exact measure_mono_null hsub (measure_iUnion_null fun I => measure_iUnion_null fun j =>
       measure_union_null (hbad2_null I j)
-        (ae_linearIndependent_subset n N I.1 (mem_powersetCard.mp I.2).2.le))
+        (zE n N I.1 (mem_powersetCard.mp I.2).2.le))
   · rw [ae_iff]
     by_cases hn : 1 ≤ n
     · let S := (Finset.univ : Finset (Fin N)).powersetCard n
@@ -3397,18 +3397,18 @@ private lemma ae_polytopeGP (n N : ℕ) : ∀ᵐ X ∂gMeas n N, PolytopeGP X :=
       exact measure_mono_null hsub (measure_iUnion_null fun I => measure_iUnion_null fun k =>
         measure_union_null
           (ae_vertexOfSubset_coord_ne_zero I.1 (mem_powersetCard.mp I.2).2 k hn)
-          (ae_linearIndependent_subset n N I.1 (mem_powersetCard.mp I.2).2.le))
+          (zE n N I.1 (mem_powersetCard.mp I.2).2.le))
     · have : n = 0 := by omega
       subst this
       convert measure_empty (μ := gMeas 0 N)
       ext X; simp
 
-private lemma measurePreserving_tailVec (n N : ℕ) :
+private lemma zH (n N : ℕ) :
     MeasurePreserving (fun X : Fin N → Fin (n + 1) → ℝ => fun i => tailVec (X i))
       (gMeas (n + 1) N) (gMeas n N) := by
-  let _ := isProb_gaussVec (n + 1)
-  let _ := isProb_gaussVec n
-  refine measurePreserving_pi_coord fun _ => ?_
+  let _ := qe (n + 1)
+  let _ := qe n
+  refine zG fun _ => ?_
   have hmeas : Measurable (tailVec (n := n)) :=
     measurable_pi_lambda _ fun k => measurable_pi_apply k.succ
   refine ⟨hmeas, ?_⟩
@@ -3422,11 +3422,11 @@ private lemma measurePreserving_tailVec (n N : ℕ) :
   change (Measure.pi fun _ : Fin (n + 1) => gaussianReal 0 1) _ = _
   rw [Measure.pi_pi, Fin.prod_univ_succ]; simp
 
-private lemma isOpen_isBounded_halfspacePolytope {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
+private lemma qz {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
     IsOpen {X : Fin N → Fin n → ℝ | Bornology.IsBounded (hPoly X)} := by
   rw [Metric.isOpen_iff]
   intro X hX
-  have hno := (isBounded_halfspacePolytope_iff hn X).mp hX
+  have hno := (qV hn X).mp hX
   let S : Set (Fin n → ℝ) := Metric.sphere 0 1
   let e0 : Fin n → ℝ := Pi.single ⟨0, hn⟩ 1
   have he0 : e0 ≠ 0 := fun h => by have := congr_fun h ⟨0, hn⟩; simp [e0] at this
@@ -3443,14 +3443,14 @@ private lemma isOpen_isBounded_halfspacePolytope {n N : ℕ} (hn : 1 ≤ n) (hN 
       (Finset.le_sup' (fun j => dot d₀ (X j)) (Finset.mem_univ i)).trans (le_of_not_gt hle)⟩
   let M : ℝ := (n : ℝ) + 1
   refine ⟨g d₀ / (2 * M), div_pos hδ (by positivity), fun Y hY =>
-    (isBounded_halfspacePolytope_iff hn Y).mpr fun ⟨d, hd0, hdY⟩ => ?_⟩
+    (qV hn Y).mpr fun ⟨d, hd0, hdY⟩ => ?_⟩
   have hdn : 0 < ‖d‖ := norm_pos_iff.mpr hd0
   let u : Fin n → ℝ := (1 / ‖d‖) • d
   have huS : u ∈ S := by simp [S, u, norm_smul, inv_mul_cancel₀ hdn.ne']
   obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup' hNne (fun j => dot u (X j))
   have h1 : g d₀ ≤ dot u (X i) := (hmin huS).trans hi.le
   have h2 : dot u (Y i) ≤ 0 := by
-    rw [dot_smul_left]; exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (hdY i)
+    rw [qC]; exact mul_nonpos_of_nonneg_of_nonpos (by positivity) (hdY i)
   have h3 : dot u (X i) - dot u (Y i) ≤ (n : ℝ) * (g d₀ / (2 * M)) := by
     have : dot u (X i) - dot u (Y i) = ∑ k : Fin n, u k * (X i k - Y i k) := by
       simp only [dot, ← sum_sub_distrib, ← mul_sub]
@@ -3471,32 +3471,32 @@ private lemma isOpen_isBounded_halfspacePolytope {n N : ℕ} (hn : 1 ≤ n) (hN 
     nlinarith
   linarith
 
-private lemma prob_bounded_eq_wendel_aux {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
+private lemma zX {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
     (gMeas n N).real
       {X : Fin N → Fin n → ℝ | Bornology.IsBounded (hPoly X)} =
       1 - (∑ k ∈ Finset.range n, (Nat.choose (N - 1) k : ℝ)) / (2 : ℝ) ^ (N - 1) := by
-  let _ := isProb_gMeas n N
+  let _ := qh n N
   let B : Set (Fin N → Fin n → ℝ) := {X | Bornology.IsBounded (hPoly X)}
   let U : Set (Fin N → Fin n → ℝ) := {X | ∃ d : Fin n → ℝ, d ≠ 0 ∧ ∀ i : Fin N, dot d (X i) ≤ 0}
-  have hBU : B = Uᶜ := by ext X; exact isBounded_halfspacePolytope_iff hn X
+  have hBU : B = Uᶜ := by ext X; exact qV hn X
   have hU_meas : MeasurableSet U := by
     have : U = Bᶜ := by rw [hBU, compl_compl]
-    rw [this]; exact (isOpen_isBounded_halfspacePolytope hn hN).measurableSet.compl
-  let Uε (ε : Fin N → Bool) : Set (Fin N → Fin n → ℝ) := (fun X i => boolSign (ε i) • X i) ⁻¹' U
+    rw [this]; exact (qz hn hN).measurableSet.compl
+  let Uε (ε : Fin N → Bool) : Set (Fin N → Fin n → ℝ) := (fun X i => qK (ε i) • X i) ⁻¹' U
   have hprob_eq : ∀ ε : Fin N → Bool,
       (gMeas n N).real (Uε ε) = (gMeas n N).real U :=
     fun ε => by
       simp only [Measure.real, Uε,
-        (measurePreserving_signFlip ε).measure_preimage hU_meas.nullMeasurableSet]
+        (zZ ε).measure_preimage hU_meas.nullMeasurableSet]
   have hsum_prob : (2 : ℝ) ^ N * (gMeas n N).real U =
       ∫ X, ∑ ε : Fin N → Bool, (Uε ε).indicator (fun _ => (1 : ℝ)) X
         ∂gMeas n N := by
     rw [integral_finsetSum _ fun ε _ => (integrable_const (1 : ℝ)).indicator
-      (hU_meas.preimage (measurePreserving_signFlip ε).measurable)]
+      (hU_meas.preimage (zZ ε).measurable)]
     have hterm : ∀ ε : Fin N → Bool,
         ∫ X, (Uε ε).indicator (fun _ => (1 : ℝ)) X ∂gMeas n N =
           (gMeas n N).real U := fun ε => by
-      rw [integral_indicator_const _ (hU_meas.preimage (measurePreserving_signFlip ε).measurable),
+      rw [integral_indicator_const _ (hU_meas.preimage (zZ ε).measurable),
         smul_eq_mul, mul_one, hprob_eq ε]
     have h2 : ∀ ε : Fin N → Bool,
         ∫ X, (Uε ε).indicator (fun _ => (1 : ℝ)) X ∂gMeas n N =
@@ -3507,16 +3507,16 @@ private lemma prob_bounded_eq_wendel_aux {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ 
   have hae_sum : ∀ᵐ X ∂gMeas n N,
       (∑ ε : Fin N → Bool, (Uε ε).indicator (fun _ => (1 : ℝ)) X) =
         2 * ∑ k ∈ Finset.range n, (Nat.choose (N - 1) k : ℝ) := by
-    filter_upwards [ae_hyperplaneGP n N] with X hgp
+    filter_upwards [zP n N] with X hgp
     have hmem : ∀ ε : Fin N → Bool, X ∈ Uε ε ↔
-        ∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < boolSign (!ε i) * dot d (X i) := by
+        ∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < qK (!ε i) * dot d (X i) := by
       intro ε
       have h1 : X ∈ Uε ε ↔
-          ∃ d : Fin n → ℝ, d ≠ 0 ∧ ∀ i : Fin N, boolSign (ε i) * dot d (X i) ≤ 0 := by
+          ∃ d : Fin n → ℝ, d ≠ 0 ∧ ∀ i : Fin N, qK (ε i) * dot d (X i) ≤ 0 := by
         simp only [Uε, U, mem_preimage, Set.mem_ofPred, dot_smul_right]
       exact h1.trans (weak_orthant_iff_strict hN hgp ε)
     let Rstrict := (toFinite {η : Fin N → Bool |
-      ∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < boolSign (η i) * dot d (X i)}).toFinset
+      ∃ d : Fin n → ℝ, ∀ i : Fin N, 0 < qK (η i) * dot d (X i)}).toFinset
     have hsc : (∑ ε : Fin N → Bool, (Uε ε).indicator (fun _ => (1 : ℝ)) X) =
         (Rstrict.card : ℝ) := by
       let hneg_equiv : (Fin N → Bool) ≃ (Fin N → Bool) :=
@@ -3536,7 +3536,7 @@ private lemma prob_bounded_eq_wendel_aux {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ 
             simp [hx, hη]
       rw [h1]; simp
     rw [hsc, schlafli_orthant_card n N hn hN X hgp]; push_cast; rfl
-  rw [integral_congr_ae hae_sum, integral_const, (real_univ_one _), one_smul] at hsum_prob
+  rw [integral_congr_ae hae_sum, integral_const, (zU _), one_smul] at hsum_prob
   have hU_val : (gMeas n N).real U =
       (∑ k ∈ Finset.range n, (Nat.choose (N - 1) k : ℝ)) / (2 : ℝ) ^ (N - 1) := by
     have h2N : (2 : ℝ) ^ N = 2 * (2 : ℝ) ^ (N - 1) := by
@@ -3547,21 +3547,21 @@ private lemma prob_bounded_eq_wendel_aux {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ 
     have hp : (0 : ℝ) < (2 : ℝ) ^ (N - 1) := by positivity
     rw [eq_div_iff hp.ne']; linarith
   change (gMeas n N).real B = _
-  rw [hBU, measureReal_compl hU_meas, (real_univ_one _), hU_val]
+  rw [hBU, measureReal_compl hU_meas, (zU _), hU_val]
 
 private lemma prob_unbounded_le {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
     (gMeas n N).real
       {X : Fin N → Fin n → ℝ | ¬ Bornology.IsBounded (hPoly X)} ≤
       (3 : ℝ) ^ (n - 1) * (2 / 3 : ℝ) ^ (N - 1) := by
-  let _ := isProb_gMeas n N
-  have hprob := prob_bounded_eq_wendel_aux hn hN
-  have hmeas := (isOpen_isBounded_halfspacePolytope hn hN).measurableSet
+  let _ := qh n N
+  have hprob := zX hn hN
+  have hmeas := (qz hn hN).measurableSet
   have hcompl : (gMeas n N).real
       {X | ¬ Bornology.IsBounded (hPoly X)} =
       (∑ k ∈ Finset.range n, (Nat.choose (N - 1) k : ℝ)) / (2 : ℝ) ^ (N - 1) := by
     have hb : {X : Fin N → Fin n → ℝ | ¬ Bornology.IsBounded (hPoly X)} =
         {X | Bornology.IsBounded (hPoly X)}ᶜ := by ext X; simp
-    rw [hb, measureReal_compl hmeas, (real_univ_one _)]; linarith
+    rw [hb, measureReal_compl hmeas, (zU _)]; linarith
   rw [hcompl]
   have hsum : ∑ k ∈ Finset.range n, (Nat.choose (N - 1) k : ℝ) ≤
       (3 : ℝ) ^ (n - 1) * (4 / 3 : ℝ) ^ (N - 1) := by
@@ -3603,14 +3603,14 @@ private lemma prob_unbounded_le {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
     rw [mul_div_assoc, ← div_pow]; norm_num
   rw [← hdiv]; exact div_le_div_of_nonneg_right hsum (by positivity)
 
-private def tailCofactor {n : ℕ} (W : Fin n → Fin n → ℝ) : Fin n → ℝ := fun k =>
+private def qR {n : ℕ} (W : Fin n → Fin n → ℝ) : Fin n → ℝ := fun k =>
   Matrix.det (Matrix.of fun i j => if i.1 = 0 then (if j = k then (1 : ℝ) else 0) else W i j)
 
 private lemma tailCofactor_dot {n : ℕ} (hn : 1 ≤ n) (W : Fin n → Fin n → ℝ) (x : Fin n → ℝ) :
-    dot (tailCofactor W) x =
+    dot (qR W) x =
       Matrix.det (Matrix.updateRow (Matrix.of W) ⟨0, hn⟩ x) := by
   let k₀ : Fin n := ⟨0, hn⟩
-  simp only [dot, tailCofactor, Matrix.det_apply', sum_mul]; rw [Finset.sum_comm]
+  simp only [dot, qR, Matrix.det_apply', sum_mul]; rw [Finset.sum_comm]
   refine sum_congr rfl fun σ _ => ?_
   rw [Finset.sum_eq_single (σ.symm k₀)]
   · have hsk : σ (σ.symm k₀) = k₀ := σ.apply_symm_apply k₀
@@ -3645,14 +3645,14 @@ private lemma tailCofactor_dot {n : ℕ} (hn : 1 ≤ n) (W : Fin n → Fin n →
 
 private lemma tailCofactor_orth {n : ℕ} (hn : 1 ≤ n) (W : Fin n → Fin n → ℝ)
     {i : Fin n} (hi : i ≠ ⟨0, hn⟩) :
-    dot (tailCofactor W) (W i) = 0 := by
+    dot (qR W) (W i) = 0 := by
   rw [tailCofactor_dot hn]
   refine Matrix.det_zero_of_row_eq hi.symm ?_
   ext j; simp [Matrix.updateRow_apply, hi]
 
 private lemma tailCofactor_ne_zero {n : ℕ} (hn : 1 ≤ n) {W : Fin n → Fin n → ℝ}
     (hli : LinearIndependent ℝ (fun i : {i : Fin n // i ≠ ⟨0, hn⟩} => W i.1)) :
-    tailCofactor W ≠ 0 := by
+    qR W ≠ 0 := by
   let S := Submodule.span ℝ (range fun i : {i : Fin n // i ≠ ⟨0, hn⟩} => W i.1)
   have hSne : S ≠ ⊤ := by
     intro htop
@@ -3670,7 +3670,7 @@ private lemma tailCofactor_ne_zero {n : ℕ} (hn : 1 ≤ n) {W : Fin n → Fin n
   rcases hex with ⟨x, hx⟩
   intro hc0
   have hdet0 : Matrix.det (Matrix.updateRow (Matrix.of W) ⟨0, hn⟩ x) = 0 := by
-    rw [← tailCofactor_dot hn, hc0, dot_zero_left]
+    rw [← tailCofactor_dot hn, hc0, qq]
   rcases Matrix.exists_vecMul_eq_zero_iff.mpr hdet0 with ⟨a, ha0, ham⟩
   have ha_zero : a ⟨0, hn⟩ ≠ 0 := by
     intro haz
@@ -3728,7 +3728,7 @@ private lemma exp_one_gt : (2.7 : ℝ) < exp 1 := by
   simp only [sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial] at h
   norm_num at h; linarith
 
-private lemma exp_one_lt : exp 1 < 2.72 := by
+private lemma zm : exp 1 < 2.72 := by
   let g : ℝ → ℝ := fun x => exp (-x) - (1 - x + x ^ 2 / 2 - x ^ 3 / 6)
   have hd : ∀ x : ℝ, HasDerivAt g (-(exp (-x) - (1 - x + x ^ 2 / 2))) x := fun x => by
     have he : HasDerivAt (fun t : ℝ => exp (-t)) (-exp (-x)) x :=
@@ -3775,7 +3775,7 @@ private lemma exp_one_lt : exp 1 < 2.72 := by
     rw [this]; exact pow_le_pow_left₀ (exp_pos _).le he8 8
   exact hpow.trans_lt (by norm_num)
 
-private lemma pi_bounds_elem : (3.1415 : ℝ) < Real.pi ∧ Real.pi < 3.15 := by
+private lemma zF : (3.1415 : ℝ) < Real.pi ∧ Real.pi < 3.15 := by
   have hcos2 : ∀ x : ℝ, 0 ≤ x → 1 - x ^ 2 / 2 ≤ cos x := fun x hx => by
     let f : ℝ → ℝ := fun t => cos t - (1 - t ^ 2 / 2)
     have hdf : ∀ t : ℝ, HasDerivAt f (t - sin t) t := fun t =>
@@ -3855,11 +3855,11 @@ private lemma pi_bounds_elem : (3.1415 : ℝ) < Real.pi ∧ Real.pi < 3.15 := by
         (by linarith [pi_pos]) hx
     rw [hp6] at h3; linarith
 
-private lemma log_two_bounds_elem : (1 / 2 : ℝ) < log 2 ∧ log 2 < 3 / 4 := by
+private lemma zt : (1 / 2 : ℝ) < log 2 ∧ log 2 < 3 / 4 := by
   refine ⟨?_, ?_⟩
   · rw [Real.lt_log_iff_exp_lt (by norm_num)]
     have : exp (1 / 2) ^ 2 < (2 : ℝ) ^ 2 := by
-      rw [← exp_nat_mul]; norm_num; linarith [exp_one_lt]
+      rw [← exp_nat_mul]; norm_num; linarith [zm]
     nlinarith [exp_pos (1 / 2)]
   · rw [Real.log_lt_iff_lt_exp (by norm_num)]
     have : (2 : ℝ) ^ 4 < exp (3 / 4) ^ 4 := by
@@ -3873,12 +3873,12 @@ private lemma log_two_bounds_elem : (1 / 2 : ℝ) < log 2 ∧ log 2 < 3 / 4 := b
     by_contra hle
     have := pow_le_pow_left₀ (exp_pos _).le (le_of_not_gt hle) 4; linarith
 
-private lemma stdNormalCDF_bounds (h : ℝ) : 0 ≤ stdNormalCDF h ∧ stdNormalCDF h ≤ 1 := by
+private lemma qD (h : ℝ) : 0 ≤ stdNormalCDF h ∧ stdNormalCDF h ≤ 1 := by
   let _ : IsProbabilityMeasure (gaussianReal 0 1) := inferInstance
   refine ⟨measureReal_nonneg, ?_⟩
-  exact (measureReal_mono (Set.subset_univ (Iic h))).trans_eq (real_univ_one _)
+  exact (measureReal_mono (Set.subset_univ (Iic h))).trans_eq (zU _)
 
-private lemma continuous_stdNormalCDF : Continuous stdNormalCDF := by
+private lemma zC : Continuous stdNormalCDF := by
   have hwd : gaussianReal 0 1 = volume.withDensity (gaussianPDF 0 1) :=
     gaussianReal_of_var_ne_zero 0 one_ne_zero
   have hpdf_eq : ∀ h : ℝ, stdNormalCDF h = ∫ x in Iic h, gaussianPDFReal 0 1 x := by
@@ -3904,7 +3904,7 @@ private lemma continuous_stdNormalCDF : Continuous stdNormalCDF := by
       simp only [gaussianPDFReal, sub_zero, NNReal.coe_one, mul_one]
       have hexp : exp (-x ^ 2 / 2) ≤ 1 := exp_le_one_iff.mpr (by nlinarith [sq_nonneg x])
       have hpi : 1 ≤ sqrt (2 * Real.pi) :=
-        one_le_sqrt.mpr (by linarith [pi_bounds_elem.1])
+        one_le_sqrt.mpr (by linarith [zF.1])
       have hinv : (sqrt (2 * Real.pi))⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hpi
       nlinarith [exp_pos (-x ^ 2 / 2)]
     calc ∫ x in Ioc u v, gaussianPDFReal 0 1 x
@@ -3943,21 +3943,21 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
   let F : (Fin n → Fin n → ℝ) → ℝ := fun M =>
     stdNormalCDF (1 / eNorm (vertexOfSubset Finset.univ (Fintype.card_fin n) M)) ^ m
   have hF_meas : Measurable F := by
-    refine (continuous_stdNormalCDF.measurable.comp ?_).pow_const m
+    refine (zC.measurable.comp ?_).pow_const m
     refine measurable_const.div (Real.continuous_sqrt.measurable.comp ?_)
     exact Finset.measurable_sum _ fun k _ =>
       ((measurable_pi_apply k).comp
-        (measurable_vertexOfSubset Finset.univ (Fintype.card_fin n))).pow_const 2
+        (qU Finset.univ (Fintype.card_fin n))).pow_const 2
   have hintL : ∫ M, F M ∂gMeas n n =
       ∫ W, F (Lmap W) ∂gMeas n n := by
     conv_lhs => rw [← hmpL.map_eq]
     exact integral_map hmpL.aemeasurable hF_meas.aestronglyMeasurable
   change ∫ M, F M ∂gMeas n n = _; rw [hintL]
   let unitCof : (Fin n → Fin n → ℝ) → (Fin n → ℝ) := fun W =>
-    (1 / eNorm (tailCofactor W)) • tailCofactor W
+    (1 / eNorm (qR W)) • qR W
   have hae_eq : ∀ᵐ W ∂gMeas n n,
       F (Lmap W) = stdNormalCDF (|dot (unitCof W) (W k₀)| / sqrt (n : ℝ)) ^ m := by
-    filter_upwards [ae_hyperplaneGP n n] with W hgpW
+    filter_upwards [zP n n] with W hgpW
     let Un : Finset (Fin n) := Finset.univ
     have hliW : LinearIndependent ℝ (fun i : Un => W i.1) := hgpW Finset.univ (by simp)
     have hli_tail : LinearIndependent ℝ (fun i : {i : Fin n // i ≠ k₀} => W i.1) :=
@@ -3978,12 +3978,12 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
               rw [hr])
         have := Fintype.linearIndependent_iff.mp hliW b hb ⟨i.1, Finset.mem_univ _⟩
         simpa [b, i.2] using this
-    have hcof_ne : tailCofactor W ≠ 0 := tailCofactor_ne_zero hn hli_tail
-    have hcof_norm : 0 < eNorm (tailCofactor W) :=
-      sqrt_pos.mpr (lt_of_le_of_ne (euclidNormSq_nonneg _)
-        (fun h => hcof_ne (dot_self_eq_zero.mp (euclidNormSq_eq_dot _ ▸ h.symm))))
+    have hcof_ne : qR W ≠ 0 := tailCofactor_ne_zero hn hli_tail
+    have hcof_norm : 0 < eNorm (qR W) :=
+      sqrt_pos.mpr (lt_of_le_of_ne (zQ _)
+        (fun h => hcof_ne (zB.mp (qi _ ▸ h.symm))))
     have hZ_ne : dot (unitCof W) (W k₀) ≠ 0 := by
-      simp only [unitCof, dot_smul_left, tailCofactor_dot hn]
+      simp only [unitCof, qC, tailCofactor_dot hn]
       refine mul_ne_zero (one_div_ne_zero hcof_norm.ne') ?_
       have hupd : Matrix.updateRow (Matrix.of W) k₀ (W k₀) = Matrix.of W := by
         ext i j; by_cases hi : i = k₀ <;> simp [Matrix.updateRow_apply, hi]
@@ -4005,18 +4005,18 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     let v : Fin n → ℝ := (sqrt (n : ℝ) / Z) • unitCof W
     have hWv : (Matrix.of W).mulVec v = sqrt (n : ℝ) • Pi.single k₀ (1 : ℝ) := by
       ext i
-      change dot (W i) v = _; rw [dot_comm, dot_smul_left]
+      change dot (W i) v = _; rw [qo, qC]
       by_cases hi : i = k₀
       · subst hi; change sqrt (n : ℝ) / Z * Z = _
         rw [div_mul_cancel₀ _ hZ_ne]; simp
-      · simp only [unitCof, dot_smul_left, tailCofactor_orth hn W hi, mul_zero,
+      · simp only [unitCof, qC, tailCofactor_orth hn W hi, mul_zero,
           Pi.smul_apply, Pi.single_apply, hi, ↓reduceIte, smul_eq_mul]
     have hLv : ∀ i ∈ (Finset.univ : Finset (Fin n)), dot v (Lmap W i) = 1 := by
       intro i _
       have hmat : (Matrix.of (Lmap W)).mulVec v = fun _ => 1 := by
         have hmul : Matrix.of (Lmap W) = Q.transpose * Matrix.of W := rfl
         rw [hmul, ← Matrix.mulVec_mulVec, hWv, ← hQ1, Matrix.mulVec_mulVec, hQ, Matrix.one_mulVec]
-      rw [dot_comm]; exact congr_fun hmat i
+      rw [qo]; exact congr_fun hmat i
     have hliL : LinearIndependent ℝ (fun i : (Finset.univ : Finset (Fin n)) => Lmap W i.1) := by
       rw [Fintype.linearIndependent_iff]
       intro a ha i
@@ -4054,19 +4054,19 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
         rw [Matrix.mulVec_mulVec, hQ, Matrix.one_mulVec]
       rw [hQa, Matrix.mulVec_zero] at hback; exact congr_fun hback i.1
     have hv_eq : v = vertexOfSubset Finset.univ (Fintype.card_fin n) (Lmap W) :=
-      (vertexOfSubset_spec (Fintype.card_fin n) hliL).2 v hLv
+      (qL (Fintype.card_fin n) hliL).2 v hLv
     have hunit : eNorm (unitCof W) = 1 := by
       have hsq : normSq (unitCof W) = 1 := by
         simp only [normSq, unitCof, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
-        change (1 / eNorm (tailCofactor W)) ^ 2 * normSq (tailCofactor W) = 1
-        rw [one_div, inv_pow, euclidNorm_sq, inv_mul_cancel₀
-            (by have := sq_pos_of_pos hcof_norm; rw [euclidNorm_sq] at this; exact this.ne')]
+        change (1 / eNorm (qR W)) ^ 2 * normSq (qR W) = 1
+        rw [one_div, inv_pow, qZ, inv_mul_cancel₀
+            (by have := sq_pos_of_pos hcof_norm; rw [qZ] at this; exact this.ne')]
       simp [eNorm, hsq]
     have hv_norm : 1 / eNorm v = |Z| / sqrt (n : ℝ) := by
       have hvn : eNorm v = sqrt (n : ℝ) / |Z| := by
         have hsq : normSq v = (sqrt (n : ℝ) / Z) ^ 2 * normSq (unitCof W) := by
           simp only [normSq, v, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
-        have hu1' : normSq (unitCof W) = 1 := by rw [← euclidNorm_sq, hunit, one_pow]
+        have hu1' : normSq (unitCof W) = 1 := by rw [← qZ, hunit, one_pow]
         rw [hu1', mul_one] at hsq
         rw [eNorm, hsq, Real.sqrt_sq_eq_abs, abs_div, abs_of_pos hsn]
       rw [hvn, one_div_div]
@@ -4088,7 +4088,7 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
       measurable_invFun := Measurable.prod (measurable_pi_apply k₀)
         (measurable_pi_lambda _ fun i => measurable_pi_apply i.1) }
   let μrest : Measure (rest → Fin n → ℝ) := Measure.pi fun _ : rest => gaussVec n
-  have _ := isProb_gaussVec n
+  have _ := qe n
   have hmpS : MeasurePreserving eSplit ((gaussVec n).prod μrest)
       (gMeas n n) := by
     refine ⟨eSplit.measurable, ?_⟩
@@ -4117,8 +4117,8 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
   let G : (Fin n → Fin n → ℝ) → ℝ := fun W =>
     stdNormalCDF (|dot (unitCof W) (W k₀)| / sqrt (n : ℝ)) ^ m
   have hG_meas : Measurable G := by
-    have hcof_m : Measurable (tailCofactor (n := n)) := measurable_pi_lambda _ fun k => by
-      simp only [tailCofactor, Matrix.det_apply']
+    have hcof_m : Measurable (qR (n := n)) := measurable_pi_lambda _ fun k => by
+      simp only [qR, Matrix.det_apply']
       refine Finset.measurable_sum _ fun σ _ =>
         measurable_const.mul (Finset.measurable_prod _ fun i _ => ?_)
       by_cases hi0 : (σ i).1 = 0
@@ -4129,7 +4129,7 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
       (measurable_const.div (Real.continuous_sqrt.measurable.comp
         (Finset.measurable_sum _ fun j _ => ((measurable_pi_apply j).comp hcof_m).pow_const 2))).mul
         ((measurable_pi_apply k).comp hcof_m)
-    refine (continuous_stdNormalCDF.measurable.comp ?_).pow_const m
+    refine (zC.measurable.comp ?_).pow_const m
     refine (continuous_abs.measurable.comp ?_).div measurable_const
     exact Finset.measurable_sum _ fun k _ =>
       ((measurable_pi_apply k).comp huc_m).mul
@@ -4137,16 +4137,16 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
   have hG_int : Integrable (G ∘ eSplit) ((gaussVec n).prod μrest) := by
     refine Integrable.of_bound (hG_meas.comp eSplit.measurable).aestronglyMeasurable 1
       (Eventually.of_forall fun p => ?_)
-    have hb := stdNormalCDF_bounds (|dot (unitCof (eSplit p)) (eSplit p k₀)| / sqrt (n : ℝ))
+    have hb := qD (|dot (unitCof (eSplit p)) (eSplit p k₀)| / sqrt (n : ℝ))
     change ‖stdNormalCDF _ ^ m‖ ≤ 1; rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hb.1 m)]
     exact pow_le_one₀ hb.1 hb.2
   change ∫ W, G W ∂gMeas n n = _
   let target1D : ℝ := ∫ z : ℝ, stdNormalCDF (|z| / sqrt (n : ℝ)) ^ m ∂gaussianReal 0 1
   have hae_r : ∀ᵐ r ∂μrest, (∫ y, G (eSplit (y, r)) ∂gaussVec n) = target1D := by
-    have hae_li : ∀ᵐ r ∂μrest, tailCofactor (eSplit (0, r)) ≠ 0 := by
-      have hcof_m0 : Measurable (fun r : rest → Fin n → ℝ => tailCofactor (eSplit (0, r))) :=
+    have hae_li : ∀ᵐ r ∂μrest, qR (eSplit (0, r)) ≠ 0 := by
+      have hcof_m0 : Measurable (fun r : rest → Fin n → ℝ => qR (eSplit (0, r))) :=
         measurable_pi_lambda _ fun k => by
-          simp only [tailCofactor, Matrix.det_apply']
+          simp only [qR, Matrix.det_apply']
           refine Finset.measurable_sum _ fun σ _ =>
             measurable_const.mul (Finset.measurable_prod _ fun i _ => ?_)
           by_cases hi0 : (σ i).1 = 0
@@ -4155,16 +4155,16 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
             simp only [Matrix.of_apply, hi0, ↓reduceIte, eSplit, MeasurableEquiv.coe_mk,
               Equiv.coe_fn_mk, hik, ↓reduceDIte]
             exact (measurable_pi_apply i).comp (measurable_pi_apply (⟨σ i, hik⟩ : rest))
-      have hbad_m : MeasurableSet {r : rest → Fin n → ℝ | tailCofactor (eSplit (0, r)) = 0} :=
+      have hbad_m : MeasurableSet {r : rest → Fin n → ℝ | qR (eSplit (0, r)) = 0} :=
         (measurableSet_singleton 0).preimage hcof_m0
       have hmp_snd : MeasurePreserving (fun W : Fin n → Fin n → ℝ => fun i : rest => W i.1)
           (gMeas n n) μrest :=
         (MeasureTheory.measurePreserving_snd (μ := gaussVec n) (ν := μrest)).comp hmpS.symm
       rw [ae_iff]
-      have hset : {r : rest → Fin n → ℝ | ¬ tailCofactor (eSplit (0, r)) ≠ 0} =
-          {r | tailCofactor (eSplit (0, r)) = 0} := by ext r; simp
+      have hset : {r : rest → Fin n → ℝ | ¬ qR (eSplit (0, r)) ≠ 0} =
+          {r | qR (eSplit (0, r)) = 0} := by ext r; simp
       rw [hset, ← hmp_snd.measure_preimage hbad_m.nullMeasurableSet]
-      refine measure_mono_null (fun W hW => ?_) (ae_iff.mp (ae_hyperplaneGP n n))
+      refine measure_mono_null (fun W hW => ?_) (ae_iff.mp (zP n n))
       intro hgpW
       have hli_tail : LinearIndependent ℝ (fun i : rest => W i.1) :=
         Fintype.linearIndependent_iff.mpr fun a ha i => by
@@ -4185,8 +4185,8 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
                 rw [hr])
           simpa [b, i.2] using Fintype.linearIndependent_iff.mp (hgpW Finset.univ (by simp)) b hb
               ⟨i.1, Finset.mem_univ _⟩
-      have heq_cof : tailCofactor (eSplit (0, fun i : rest => W i.1)) = tailCofactor W := by
-        ext k; simp only [tailCofactor]; congr 1; ext i j
+      have heq_cof : qR (eSplit (0, fun i : rest => W i.1)) = qR W := by
+        ext k; simp only [qR]; congr 1; ext i j
         by_cases hi0 : i.1 = 0
         · simp [hi0]
         · have hik : i ≠ k₀ := fun h => hi0 (congr_arg Fin.val h)
@@ -4194,21 +4194,21 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
       exact tailCofactor_ne_zero hn hli_tail (heq_cof ▸ hW)
     filter_upwards [hae_li] with r hr
     have hcof_indep : ∀ y : Fin n → ℝ,
-        tailCofactor (eSplit (y, r)) = tailCofactor (eSplit (0, r)) := by
-      intro y; ext k; simp only [tailCofactor]; congr 1; ext i j
+        qR (eSplit (y, r)) = qR (eSplit (0, r)) := by
+      intro y; ext k; simp only [qR]; congr 1; ext i j
       by_cases hi0 : i.1 = 0
       · simp [hi0]
       · have hik : i ≠ k₀ := fun h => hi0 (congr_arg Fin.val h)
         simp [hi0, eSplit, hik]
     let u : Fin n → ℝ := unitCof (eSplit (0, r))
     have hu : normSq u = 1 := by
-      have hpos : 0 < normSq (tailCofactor (eSplit (0, r))) :=
-        lt_of_le_of_ne (euclidNormSq_nonneg _)
-          (fun h => hr (dot_self_eq_zero.mp (euclidNormSq_eq_dot _ ▸ h.symm)))
+      have hpos : 0 < normSq (qR (eSplit (0, r))) :=
+        lt_of_le_of_ne (zQ _)
+          (fun h => hr (zB.mp (qi _ ▸ h.symm)))
       simp only [normSq, u, unitCof, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
-      change (1 / eNorm (tailCofactor (eSplit (0, r)))) ^ 2 *
-        normSq (tailCofactor (eSplit (0, r))) = 1
-      rw [one_div, inv_pow, euclidNorm_sq, inv_mul_cancel₀ hpos.ne']
+      change (1 / eNorm (qR (eSplit (0, r)))) ^ 2 *
+        normSq (qR (eSplit (0, r))) = 1
+      rw [one_div, inv_pow, qZ, inv_mul_cancel₀ hpos.ne']
     have hfn : ∀ y : Fin n → ℝ,
         G (eSplit (y, r)) = stdNormalCDF (|dot u y| / sqrt (n : ℝ)) ^ m := by
       intro y
@@ -4217,15 +4217,15 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
       simp [G, huc, hy0]
     simp_rw [hfn]
     have h1d : Measurable (fun z : ℝ => stdNormalCDF (|z| / sqrt (n : ℝ)) ^ m) :=
-      (continuous_stdNormalCDF.measurable.comp
+      (zC.measurable.comp
         ((continuous_abs.measurable).div measurable_const)).pow_const m
     have hdot_m : Measurable (fun y : Fin n → ℝ => dot u y) :=
       Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
-    rw [← integral_map hdot_m.aemeasurable h1d.aestronglyMeasurable, map_dot_stdGaussianVec hn hu]
+    rw [← integral_map hdot_m.aemeasurable h1d.aestronglyMeasurable, zk hn hu]
   have hprod_eq : ∫ W, G W ∂gMeas n n = target1D := by
     rw [← hmpS.integral_comp eSplit.measurableEmbedding]
     exact (integral_prod_symm (G ∘ eSplit) hG_int).trans
-      ((integral_congr_ae hae_r).trans (by rw [integral_const, real_univ_one _, one_smul]))
+      ((integral_congr_ae hae_r).trans (by rw [integral_const, zU _, one_smul]))
   rw [hprod_eq]; simp only [target1D]
   rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
     integral_withDensity_eq_integral_toReal_smul (measurable_gaussianPDF 0 1)
@@ -4242,8 +4242,8 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     refine ((integrable_exp_neg_mul_sq (show (0 : ℝ) < 1 / 2 by norm_num)).mono' ?_
       (Eventually.of_forall fun z => ?_))
     · exact ((continuous_exp.comp (by fun_prop)).mul
-        ((continuous_stdNormalCDF.comp (continuous_abs.div_const _)).pow m)).aestronglyMeasurable
-    · have hb := stdNormalCDF_bounds (|z| / sqrt (n : ℝ))
+        ((zC.comp (continuous_abs.div_const _)).pow m)).aestronglyMeasurable
+    · have hb := qD (|z| / sqrt (n : ℝ))
       rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (exp_pos _).le (pow_nonneg hb.1 m))]
       have heq : -z ^ 2 / 2 = -(1 / 2) * z ^ 2 := by ring
       rw [heq]; exact mul_le_of_le_one_right (exp_pos _).le (pow_le_one₀ hb.1 hb.2)
@@ -4280,21 +4280,21 @@ private lemma householder_inv_norm_integral {n : ℕ} (hn : 1 ≤ n) (m : ℕ) :
     field_simp [hs2.ne', hsp.ne']; rw [sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   rw [← mul_assoc, ← hconst]; ring
 
-private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n ≤ N) :
+private lemma qc {n N : ℕ} (hn : 1 ≤ n) (_hN : n ≤ N) :
     ∫ X, (vertexCount X : ℝ) ∂gMeas n N =
       (Nat.choose N n : ℝ) * sqrt (2 * (n : ℝ) / Real.pi) * ∫ h in Ioi (0 : ℝ),
           exp (-(n : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (N - n) := by
-  let _ := isProb_gaussVec n
-  let _ := isProb_gMeas n N
+  let _ := qe n
+  let _ := qh n N
   let S := (Finset.univ : Finset (Fin N)).powersetCard n
   let EV (I : Finset (Fin N)) (hI : I.card = n) : Set (Fin N → Fin n → ℝ) :=
     {X | LinearIndependent ℝ (fun i : I => X i.1) ∧
       ∀ j : Fin N, j ∉ I → dot (vertexOfSubset I hI X) (X j) ≤ 1}
   have hae_decomp : ∀ᵐ X ∂gMeas n N, (vertexCount X : ℝ) =
         ∑ I : S, (EV I.1 (mem_powersetCard.mp I.2).2).indicator (fun _ => (1 : ℝ)) X := by
-    filter_upwards [ae_polytopeGP n N] with X hgp
-    have hfin := (finite_and_vertexCount_le_choose hgp).1
-    let _ : Fintype (polytopeVertices (hPoly X)) := hfin.fintype
+    filter_upwards [qa n N] with X hgp
+    have hfin := (qI hgp).1
+    let _ : Fintype (qB (hPoly X)) := hfin.fintype
     have := Classical.decEq (Fin N)
     let decE : DecidablePred (fun I : S =>
       X ∈ EV I.1 (mem_powersetCard.mp I.2).2) := Classical.decPred _
@@ -4313,27 +4313,27 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
         · rw [Set.indicator_of_notMem hx, @if_neg _ (decE I) hx]
       simp_rw [ht]; rw [@Finset.sum_boole S ℝ _ _ decE Finset.univ]
     rw [hsum]
-    have hvc : vertexCount X = Fintype.card (polytopeVertices (hPoly X)) :=
+    have hvc : vertexCount X = Fintype.card (qB (hPoly X)) :=
       Nat.card_eq_fintype_card
     rw [hvc]; norm_cast; rw [← Finset.card_univ]
     refine Finset.card_bij (fun v _ => ⟨activeSet X v.1, mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, ((isPolytopeVertex_iff_activeSet_card hgp v.1).mp v.2).2⟩⟩)
+        ⟨Finset.subset_univ _, ((qA hgp v.1).mp v.2).2⟩⟩)
       (fun v _ => (hmg _).mpr (by
-        have hvC := ((isPolytopeVertex_iff_activeSet_card hgp v.1).mp v.2).2
+        have hvC := ((qA hgp v.1).mp v.2).2
         have hli := hgp.1 _ hvC.le
-        have hveq := (vertexOfSubset_spec hvC hli).2 v.1 (fun i hi => mem_activeSet.mp hi)
+        have hveq := (qL hvC hli).2 v.1 (fun i hi => qF.mp hi)
         exact ⟨hli, fun j _ => hveq ▸ v.2.1 j⟩))
       (fun u _ v _ heq => Subtype.ext
-        (activeSet_injective_on_vertices hgp u.2 v.2 (congr_arg Subtype.val heq)))
+        (qO hgp u.2 v.2 (congr_arg Subtype.val heq)))
       (fun I hIg => by
         have hIc := (mem_powersetCard.mp I.2).2
         have hx : X ∈ EV I.1 hIc := (hmg I).mp hIg
         let v := vertexOfSubset I.1 hIc X
-        have hvI := (vertexOfSubset_spec hIc hx.1).1
+        have hvI := (qL hIc hx.1).1
         have hact : activeSet X v = I.1 :=
-          (eq_of_subset_of_card_le (fun i hi => mem_activeSet.mpr (hvI i hi))
+          (eq_of_subset_of_card_le (fun i hi => qF.mpr (hvI i hi))
             (hIc.symm ▸ hgp.2.1 v)).symm
-        exact ⟨⟨v, (isPolytopeVertex_iff_activeSet_card hgp v).mpr
+        exact ⟨⟨v, (qA hgp v).mpr
           ⟨fun i => if hi : i ∈ I.1 then (hvI i hi).le else hx.2 i hi, hact.symm ▸ hIc⟩⟩,
           Finset.mem_univ _, Subtype.ext hact⟩)
   have hprob_I : ∀ (I : Finset (Fin N)) (hI : I.card = n),
@@ -4347,8 +4347,8 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
         Fintype.card_fin, hI]
     let eC : Fin (N - n) ≃ (Finset.univ \ I : Finset (Fin N)) :=
       (equivFinOfCardEq hcompl_c).symm
-    let _ := isProb_gMeas n n
-    let _ := isProb_gMeas n (N - n)
+    let _ := qh n n
+    let _ := qh n (N - n)
     let eAll : ((Fin n → Fin n → ℝ) × (Fin (N - n) → Fin n → ℝ)) ≃ᵐ (Fin N → Fin n → ℝ) :=
       { toFun := fun p j =>
           if hj : j ∈ I then p.1 (eI.symm ⟨j, hj⟩)
@@ -4391,7 +4391,7 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
             by_cases hj : j ∈ I
             · simpa [hj] using h1 (eI.symm ⟨j, hj⟩)
             · simpa [hj] using h2 (eC.symm ⟨j, Finset.mem_sdiff.mpr ⟨Finset.mem_univ j, hj⟩⟩)⟩
-      rw [hpre, Measure.prod_prod, gaussianHalfspace_eq_pi, gaussianHalfspace_eq_pi,
+      rw [hpre, Measure.prod_prod, zA, zA,
         Measure.pi_pi, Measure.pi_pi]
       have h1 : (∏ r : Fin n, gaussVec n (s (eI r).1)) = ∏ j ∈ I, gaussVec n (s j) := by
         rw [← prod_coe_sort I]; exact Fintype.prod_equiv eI _ _ (fun _ => rfl)
@@ -4411,7 +4411,7 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
       refine MeasurableSet.iInter fun t => measurableSet_le ?_ measurable_const
       exact Finset.measurable_sum _ fun k _ =>
         ((measurable_pi_apply k).comp
-          ((measurable_vertexOfSubset Finset.univ (Fintype.card_fin n)).comp measurable_fst)).mul
+          ((qU Finset.univ (Fintype.card_fin n)).comp measurable_fst)).mul
         ((measurable_pi_apply k).comp ((measurable_pi_apply t).comp measurable_snd))
     have hint_eq : ∫ X, (EV I hI).indicator (fun _ => (1 : ℝ)) X ∂gMeas n N =
         ∫ p, goodP.indicator (fun _ => (1 : ℝ)) p
@@ -4419,10 +4419,10 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
       rw [← hmpA.integral_comp eAll.measurableEmbedding]
       refine integral_congr_ae ?_
       have haeA : ∀ᵐ p ∂(gMeas n n).prod (gMeas n (N - n)),
-          HyperplaneGP p.1 :=
+          zd p.1 :=
         (MeasureTheory.measurePreserving_fst (μ := gMeas n n)
           (ν := gMeas n (N - n))).quasiMeasurePreserving.ae
-          (ae_hyperplaneGP n n)
+          (zP n n)
       filter_upwards [haeA] with ⟨A, B⟩ hgpA
       let Un : Finset (Fin n) := Finset.univ
       have hli : LinearIndependent ℝ (fun r : Un => A r.1) := hgpA Finset.univ (by simp)
@@ -4439,8 +4439,8 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
               _ _ (fun j => by simp [b, eAll, j.2])
           simpa [b] using Fintype.linearIndependent_iff.mp hli b hb ⟨eI.symm i, Finset.mem_univ _⟩
       have hveq : vertexOfSubset I hI (eAll (A, B)) = vA A := by
-        have hA_spec := (vertexOfSubset_spec (Fintype.card_fin n) hli).1
-        refine ((vertexOfSubset_spec hI hliI).2 (vA A) fun i hi => ?_).symm
+        have hA_spec := (qL (Fintype.card_fin n) hli).1
+        refine ((qL hI hliI).2 (vA A) fun i hi => ?_).symm
         have : eAll (A, B) i = A (eI.symm ⟨i, hi⟩) := by simp [eAll, hi]
         rw [this]; exact hA_spec _ (Finset.mem_univ _)
       have hiff : eAll (A, B) ∈ EV I hI ↔ (A, B) ∈ goodP := by
@@ -4462,24 +4462,24 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
     have hinner : ∀ᵐ A ∂gMeas n n,
         (∫ B, goodP.indicator (fun _ => (1 : ℝ)) (A, B) ∂gMeas n (N - n)) =
           stdNormalCDF (1 / eNorm (vA A)) ^ (N - n) := by
-      filter_upwards [ae_hyperplaneGP n n] with A hgpA
+      filter_upwards [zP n n] with A hgpA
       have hli := hgpA Finset.univ (by simp)
       have hv_ne : vA A ≠ 0 := by
         intro h0
-        have := (vertexOfSubset_spec (Fintype.card_fin n) hli).1 ⟨0, hn⟩ (Finset.mem_univ _)
-        change dot (vA A) (A ⟨0, hn⟩) = 1 at this; rw [h0, dot_zero_left] at this; norm_num at this
-      have hvn : 0 < eNorm (vA A) := sqrt_pos.mpr (lt_of_le_of_ne (euclidNormSq_nonneg _)
-          (fun h => hv_ne (dot_self_eq_zero.mp (euclidNormSq_eq_dot _ ▸ h.symm))))
+        have := (qL (Fintype.card_fin n) hli).1 ⟨0, hn⟩ (Finset.mem_univ _)
+        change dot (vA A) (A ⟨0, hn⟩) = 1 at this; rw [h0, qq] at this; norm_num at this
+      have hvn : 0 < eNorm (vA A) := sqrt_pos.mpr (lt_of_le_of_ne (zQ _)
+          (fun h => hv_ne (zB.mp (qi _ ▸ h.symm))))
       let u : Fin n → ℝ := (1 / eNorm (vA A)) • vA A
       have hu : normSq u = 1 := by
         simp only [normSq, u, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
         change (1 / eNorm (vA A)) ^ 2 * normSq (vA A) = 1
-        rw [one_div, inv_pow, euclidNorm_sq, inv_mul_cancel₀
-            (by have := sq_pos_of_pos hvn; rw [euclidNorm_sq] at this; exact this.ne')]
+        rw [one_div, inv_pow, qZ, inv_mul_cancel₀
+            (by have := sq_pos_of_pos hvn; rw [qZ] at this; exact this.ne')]
       let sA : Set (Fin n → ℝ) := {x | dot u x ≤ 1 / eNorm (vA A)}
       have hset : {B : Fin (N - n) → Fin n → ℝ | (A, B) ∈ goodP} =
           Set.univ.pi (fun _ : Fin (N - n) => sA) := by
-        ext B; simp only [goodP, Set.mem_pi, Set.mem_univ, forall_const, sA, u, dot_smul_left]
+        ext B; simp only [goodP, Set.mem_pi, Set.mem_univ, forall_const, sA, u, qC]
         refine forall_congr' fun t =>
           ⟨fun h => by simpa [one_div] using mul_le_mul_of_nonneg_left h (by positivity),
            fun h => by
@@ -4491,10 +4491,10 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
           {B | (A, B) ∈ goodP}.indicator (fun _ => (1 : ℝ)) := by
         ext B; by_cases h : (A, B) ∈ goodP <;> simp [h]
       rw [hind, integral_indicator_const _ hmeasB, smul_eq_mul, mul_one, Measure.real, hset,
-        gaussianHalfspace_eq_pi, Measure.pi_pi, prob_dot_le_eq_stdNormalCDF hn hu,
+        zA, Measure.pi_pi, zp hn hu,
         prod_const, Finset.card_univ, Fintype.card_fin,
-        ← ENNReal.ofReal_pow (stdNormalCDF_bounds _).1,
-        ENNReal.toReal_ofReal (pow_nonneg (stdNormalCDF_bounds _).1 _)]
+        ← ENNReal.ofReal_pow (qD _).1,
+        ENNReal.toReal_ofReal (pow_nonneg (qD _).1 _)]
     rw [integral_congr_ae hinner, householder_inv_norm_integral hn (N - n)]
   have hEV_int : ∀ (I : Finset (Fin N)) (hI : I.card = n),
       Integrable ((EV I hI).indicator (fun _ => (1 : ℝ))) (gMeas n N) := by
@@ -4507,10 +4507,10 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
       rw [this]
       exact Finset.measurableSet_biInter _ fun j _ => measurableSet_le
         (Finset.measurable_sum _ fun k _ =>
-          ((measurable_pi_apply k).comp (measurable_vertexOfSubset I hI)).mul
+          ((measurable_pi_apply k).comp (qU I hI)).mul
             ((measurable_pi_apply k).comp (measurable_pi_apply j))) measurable_const
     refine ((integrable_const (1 : ℝ)).indicator hm').congr ?_
-    filter_upwards [ae_hyperplaneGP n N] with X hgp
+    filter_upwards [zP n N] with X hgp
     have hiff : X ∈ EV' ↔ X ∈ EV I hI := ⟨fun h => ⟨hgp I hI.le, h⟩, And.right⟩
     by_cases hx : X ∈ EV'
     · simp [hx, hiff.mp hx]
@@ -4525,15 +4525,15 @@ private lemma expected_vertexCount_eq_aux {n N : ℕ} (hn : 1 ≤ n) (_hN : n �
     simp_rw [hprob_I]; simp
   rw [hsum_eq, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin, mul_assoc]
 
-private lemma isPolytopeVertex_orth {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) (X : Fin N → Fin n → ℝ) (v : Fin n → ℝ) :
-    IsPolytopeVertex (hPoly (fun i => U.mulVec (X i))) (U.mulVec v) ↔
-      IsPolytopeVertex (hPoly X) v := by
+private lemma qY {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
+    (hU : qT U) (X : Fin N → Fin n → ℝ) (v : Fin n → ℝ) :
+    qJ (hPoly (fun i => U.mulVec (X i))) (U.mulVec v) ↔
+      qJ (hPoly X) v := by
   have hmem : ∀ z : Fin n → ℝ, U.mulVec z ∈ hPoly (fun i => U.mulVec (X i)) ↔
       z ∈ hPoly X := fun z =>
     forall_congr' fun i => by rw [isOrthMatrix_dot hU]
-  have hinj : Function.Injective U.mulVec := (orthLinearEquiv hU).injective
-  have hsurj : Function.Surjective U.mulVec := (orthLinearEquiv hU).surjective
+  have hinj : Function.Injective U.mulVec := (zN hU).injective
+  have hsurj : Function.Surjective U.mulVec := (zN hU).surjective
   refine ⟨fun ⟨hv, hext⟩ => ⟨(hmem v).mp hv, fun x hx y hy t ht0 ht1 hc => ?_⟩,
     fun ⟨hv, hext⟩ => ⟨(hmem v).mpr hv, fun x hx y hy t ht0 ht1 hc => ?_⟩⟩
   · have hc' : t • U.mulVec x + (1 - t) • U.mulVec y = U.mulVec v := by
@@ -4547,11 +4547,11 @@ private lemma isPolytopeVertex_orth {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
     exact ⟨rfl, rfl⟩
 
 private lemma isPolytopeEdge_orth {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
-    (hU : IsOrthMatrix U) (X : Fin N → Fin n → ℝ) (u v : Fin n → ℝ) :
-    IsPolytopeEdge (hPoly (fun i => U.mulVec (X i))) (U.mulVec u) (U.mulVec v) ↔
-      IsPolytopeEdge (hPoly X) u v := by
-  have hinj : Function.Injective U.mulVec := (orthLinearEquiv hU).injective
-  have hsurj : Function.Surjective U.mulVec := (orthLinearEquiv hU).surjective
+    (hU : qT U) (X : Fin N → Fin n → ℝ) (u v : Fin n → ℝ) :
+    qP (hPoly (fun i => U.mulVec (X i))) (U.mulVec u) (U.mulVec v) ↔
+      qP (hPoly X) u v := by
+  have hinj : Function.Injective U.mulVec := (zN hU).injective
+  have hsurj : Function.Surjective U.mulVec := (zN hU).surjective
   have hseg : ∀ z : Fin n → ℝ, U.mulVec z ∈ segment ℝ (U.mulVec u) (U.mulVec v) ↔
       z ∈ segment ℝ u v := fun z => by
     refine ⟨fun ⟨a, b, ha, hb, hab, hc⟩ => ⟨a, b, ha, hb, hab, hinj (by
@@ -4562,10 +4562,10 @@ private lemma isPolytopeEdge_orth {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
       z ∈ hPoly X := fun z =>
     forall_congr' fun i => by rw [isOrthMatrix_dot hU]
   refine ⟨fun ⟨hu, hv, huv, hext⟩ =>
-      ⟨(isPolytopeVertex_orth hU X u).mp hu, (isPolytopeVertex_orth hU X v).mp hv,
+      ⟨(qY hU X u).mp hu, (qY hU X v).mp hv,
        fun h => huv (congr_arg U.mulVec h), fun x hx y hy t ht0 ht1 hc => ?_⟩,
     fun ⟨hu, hv, huv, hext⟩ =>
-      ⟨(isPolytopeVertex_orth hU X u).mpr hu, (isPolytopeVertex_orth hU X v).mpr hv,
+      ⟨(qY hU X u).mpr hu, (qY hU X v).mpr hv,
        fun h => huv (hinj h), fun x hx y hy t ht0 ht1 hc => ?_⟩⟩
   · have hc' : t • U.mulVec x + (1 - t) • U.mulVec y ∈ segment ℝ (U.mulVec u) (U.mulVec v) := by
       rw [← Matrix.mulVec_smul, ← Matrix.mulVec_smul, ← Matrix.mulVec_add]; exact (hseg _).mpr hc
@@ -4577,22 +4577,22 @@ private lemma isPolytopeEdge_orth {n N : ℕ} {U : Matrix (Fin n) (Fin n) ℝ}
     rcases hext x' ((hmem x').mp hx) y' ((hmem y').mp hy) t ht0 ht1 hc' with ⟨h1, h2⟩
     exact ⟨(hseg x').mpr h1, (hseg y').mpr h2⟩
 
-private lemma integrable_of_ae_le_const {n N : ℕ} {f : (Fin N → Fin n → ℝ) → ℕ} (C : ℕ)
+private lemma zb {n N : ℕ} {f : (Fin N → Fin n → ℝ) → ℕ} (C : ℕ)
     (hmeas : AEStronglyMeasurable (fun X => (f X : ℝ)) (gMeas n N))
     (hle : ∀ᵐ X ∂gMeas n N, f X ≤ C) :
     Integrable (fun X => (f X : ℝ)) (gMeas n N) := by
-  let _ := isProb_gMeas n N
+  let _ := qh n N
   refine Integrable.of_bound hmeas (C : ℝ) ?_
   filter_upwards [hle] with X hX
   rw [Real.norm_eq_abs, abs_of_nonneg (Nat.cast_nonneg _)]; exact_mod_cast hX
 
-private lemma mp_integrable_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+private lemma zY {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν)
     {g : β → ℝ} (hg : Integrable g ν) : Integrable (g ∘ f) μ := by
   have hae : AEStronglyMeasurable g (Measure.map f μ) := hf.map_eq.symm ▸ hg.aestronglyMeasurable
   rw [← hf.map_eq] at hg; exact (integrable_map_measure hae hf.aemeasurable).mp hg
 
-private lemma mp_integral_comp {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+private lemma zh {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     {μ : Measure α} {ν : Measure β} {f : α → β} (hf : MeasurePreserving f μ ν)
     {g : β → ℝ} (hg : Integrable g ν) : ∫ x, g (f x) ∂μ = ∫ y, g y ∂ν := by
   have hae : AEStronglyMeasurable g (Measure.map f μ) := hf.map_eq.symm ▸ hg.aestronglyMeasurable
@@ -4610,7 +4610,7 @@ private lemma sum_ind_eq_card {ι α : Type*} [Fintype ι] (s : ι → Set α) (
   simp_rw [ht]
   rw [@Finset.sum_boole ι ℝ _ (fun i => x ∈ s i) d Finset.univ]
 
-private lemma measurableSet_vertexFeasible {n N : ℕ} (I : Finset (Fin N)) (hI : I.card = n) :
+private lemma ql {n N : ℕ} (I : Finset (Fin N)) (hI : I.card = n) :
     MeasurableSet {X : Fin N → Fin n → ℝ |
       ∀ j : Fin N, j ∉ I → dot (vertexOfSubset I hI X) (X j) ≤ 1} := by
   have heq : {X : Fin N → Fin n → ℝ | ∀ j : Fin N, j ∉ I → dot (vertexOfSubset I hI X) (X j) ≤ 1} =
@@ -4619,13 +4619,13 @@ private lemma measurableSet_vertexFeasible {n N : ℕ} (I : Finset (Fin N)) (hI 
   rw [heq]
   exact Finset.measurableSet_biInter _ fun j _ => measurableSet_le
     (Finset.measurable_sum _ fun l _ =>
-      ((measurable_pi_apply l).comp (measurable_vertexOfSubset I hI)).mul
+      ((measurable_pi_apply l).comp (qU I hI)).mul
         ((measurable_pi_apply l).comp (measurable_pi_apply j))) measurable_const
 
-private lemma integrable_vertexPred {n N : ℕ} {P : (Fin n → ℝ) → Prop}
+private lemma zo {n N : ℕ} {P : (Fin n → ℝ) → Prop}
     (hP : MeasurableSet {v : Fin n → ℝ | P v}) :
     Integrable (fun X : Fin N → Fin n → ℝ =>
-      (Nat.card {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ P v} : ℝ))
+      (Nat.card {v : Fin n → ℝ | qJ (hPoly X) v ∧ P v} : ℝ))
       (gMeas n N) := by
   let S := (Finset.univ : Finset (Fin N)).powersetCard n
   let ev (I : S) : Set (Fin N → Fin n → ℝ) :=
@@ -4633,15 +4633,15 @@ private lemma integrable_vertexPred {n N : ℕ} {P : (Fin n → ℝ) → Prop}
     {X | (∀ j ∉ I.1, dot (vertexOfSubset I.1 hIc X) (X j) ≤ 1) ∧ P (vertexOfSubset I.1 hIc X)}
   have hfn_m : Measurable (fun X => ∑ I : S, (ev I).indicator (fun _ => (1 : ℝ)) X) :=
     Finset.measurable_sum _ fun I _ => measurable_const.indicator
-      ((measurableSet_vertexFeasible I.1 _).inter (hP.preimage (measurable_vertexOfSubset I.1 _)))
-  refine integrable_of_ae_le_const (Nat.choose N n) (hfn_m.aestronglyMeasurable.congr ?_)
-    ((ae_polytopeGP n N).mono fun X hgp =>
-      (Nat.card_mono (finite_and_vertexCount_le_choose hgp).1 fun _ h => h.1).trans
-        (finite_and_vertexCount_le_choose hgp).2)
-  filter_upwards [ae_polytopeGP n N] with X hgp
+      ((ql I.1 _).inter (hP.preimage (qU I.1 _)))
+  refine zb (Nat.choose N n) (hfn_m.aestronglyMeasurable.congr ?_)
+    ((qa n N).mono fun X hgp =>
+      (Nat.card_mono (qI hgp).1 fun _ h => h.1).trans
+        (qI hgp).2)
+  filter_upwards [qa n N] with X hgp
   have := Classical.decEq (Fin N)
-  let Vset := {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ P v}
-  let _ : Fintype Vset := ((finite_and_vertexCount_le_choose hgp).1.subset fun _ h => h.1).fintype
+  let Vset := {v : Fin n → ℝ | qJ (hPoly X) v ∧ P v}
+  let _ : Fintype Vset := ((qI hgp).1.subset fun _ h => h.1).fintype
   let decI : DecidablePred (fun I : S => X ∈ ev I) := Classical.decPred _
   let good : Finset S := @Finset.filter S (fun I => X ∈ ev I) decI Finset.univ
   have hmem_g : ∀ I : S, I ∈ good ↔ X ∈ ev I := fun I => by
@@ -4651,37 +4651,37 @@ private lemma integrable_vertexPred {n N : ℕ} {P : (Fin n → ℝ) → Prop}
   rw [h1, show Nat.card Vset = Fintype.card Vset from Nat.card_eq_fintype_card]
   norm_cast; symm; rw [← Finset.card_univ]
   refine Finset.card_bij (fun v _ => ⟨activeSet X v.1, mem_powersetCard.mpr
-      ⟨Finset.subset_univ _, ((isPolytopeVertex_iff_activeSet_card hgp v.1).mp v.2.1).2⟩⟩)
+      ⟨Finset.subset_univ _, ((qA hgp v.1).mp v.2.1).2⟩⟩)
     (fun v _ => (hmem_g _).mpr (by
-      have hc := ((isPolytopeVertex_iff_activeSet_card hgp v.1).mp v.2.1).2
-      have he := (vertexOfSubset_spec hc (hgp.1 _ hc.le)).2 v.1 (fun i hi => mem_activeSet.mp hi)
+      have hc := ((qA hgp v.1).mp v.2.1).2
+      have he := (qL hc (hgp.1 _ hc.le)).2 v.1 (fun i hi => qF.mp hi)
       exact ⟨fun j _ => he ▸ v.2.1.1 j, he ▸ v.2.2⟩))
     (fun u _ v _ h => Subtype.ext
-      (activeSet_injective_on_vertices hgp u.2.1 v.2.1 (congr_arg Subtype.val h)))
+      (qO hgp u.2.1 v.2.1 (congr_arg Subtype.val h)))
     (fun I hIg => by
       have hIc := (mem_powersetCard.mp I.2).2
       rcases (hmem_g I).mp hIg with ⟨hfeas, hPv⟩
       let v := vertexOfSubset I.1 hIc X
-      have hvI := (vertexOfSubset_spec hIc (hgp.1 I.1 hIc.le)).1
+      have hvI := (qL hIc (hgp.1 I.1 hIc.le)).1
       have hact : activeSet X v = I.1 :=
-        (eq_of_subset_of_card_le (fun i hi => mem_activeSet.mpr (hvI i hi))
+        (eq_of_subset_of_card_le (fun i hi => qF.mpr (hvI i hi))
           (hIc.symm ▸ hgp.2.1 v)).symm
-      exact ⟨⟨v, (isPolytopeVertex_iff_activeSet_card hgp v).mpr
+      exact ⟨⟨v, (qA hgp v).mpr
         ⟨fun i => if hi : i ∈ I.1 then (hvI i hi).le else hfeas i hi, hact.symm ▸ hIc⟩, hPv⟩,
         Finset.mem_univ _, Subtype.ext hact⟩)
 
-private lemma integrable_vertexCount (n N : ℕ) :
+private lemma zl (n N : ℕ) :
     Integrable (fun X : Fin N → Fin n → ℝ => (vertexCount X : ℝ))
       (gMeas n N) := by
-  simpa [vertexCount, polytopeVertices] using
-    integrable_vertexPred (n := n) (N := N) (P := fun _ => True) MeasurableSet.univ
+  simpa [vertexCount, qB] using
+    zo (n := n) (N := N) (P := fun _ => True) MeasurableSet.univ
 
 private lemma integrable_edgePred {n N : ℕ} (hn : 2 ≤ n) {Q : (Fin n → ℝ) × (Fin n → ℝ) → Prop}
     (hQ : MeasurableSet {q : (Fin n → ℝ) × (Fin n → ℝ) | Q q})
     (hirr : ∀ v : Fin n → ℝ, ¬ Q (v, v)) :
     Integrable (fun X : Fin N → Fin n → ℝ =>
       (Nat.card {q : (Fin n → ℝ) × (Fin n → ℝ) |
-        IsPolytopeEdge (hPoly X) q.1 q.2 ∧ Q q} : ℝ))
+        qP (hPoly X) q.1 q.2 ∧ Q q} : ℝ))
       (gMeas n N) := by
   let S := (Finset.univ : Finset (Fin N)).powersetCard n
   let Pset := (S ×ˢ S).filter fun p => (p.1 ∩ p.2).card = n - 1
@@ -4693,15 +4693,15 @@ private lemma integrable_edgePred {n N : ℕ} (hn : 2 ≤ n) {Q : (Fin n → ℝ
          Q (vertexOfSubset p.1.1 hI X, vertexOfSubset p.1.2 hJ X)}
   have hfn_m : Measurable (fun X => ∑ p : Pset, (ev p).indicator (fun _ => (1 : ℝ)) X) :=
     Finset.measurable_sum _ fun p _ => measurable_const.indicator
-      ((measurableSet_vertexFeasible p.1.1 _).inter ((measurableSet_vertexFeasible p.1.2 _).inter
-          (hQ.preimage ((measurable_vertexOfSubset p.1.1 _).prodMk
-            (measurable_vertexOfSubset p.1.2 _)))))
-  refine integrable_of_ae_le_const (Nat.choose N n * Nat.choose N n)
+      ((ql p.1.1 _).inter ((ql p.1.2 _).inter
+          (hQ.preimage ((qU p.1.1 _).prodMk
+            (qU p.1.2 _)))))
+  refine zb (Nat.choose N n * Nat.choose N n)
     (hfn_m.aestronglyMeasurable.congr ?_) ?_
-  · filter_upwards [ae_polytopeGP n N] with X hgp
+  · filter_upwards [qa n N] with X hgp
     have := Classical.decEq (Fin N)
-    let Eset := {q : (Fin n → ℝ) × (Fin n → ℝ) | IsPolytopeEdge (hPoly X) q.1 q.2 ∧ Q q}
-    have hfV := (finite_and_vertexCount_le_choose hgp).1
+    let Eset := {q : (Fin n → ℝ) × (Fin n → ℝ) | qP (hPoly X) q.1 q.2 ∧ Q q}
+    have hfV := (qI hgp).1
     let _ : Fintype Eset := ((hfV.prod hfV).subset fun q hq => ⟨hq.1.1, hq.1.2.1⟩).fintype
     let decP : DecidablePred (fun p : Pset => X ∈ ev p) := Classical.decPred _
     let good : Finset Pset := @Finset.filter Pset (fun p => X ∈ ev p) decP Finset.univ
@@ -4714,23 +4714,23 @@ private lemma integrable_edgePred {n N : ℕ} (hn : 2 ≤ n) {Q : (Fin n → ℝ
     refine Finset.card_bij (fun q _ => ⟨(activeSet X q.1.1, activeSet X q.1.2),
         mem_filter.mpr ⟨Finset.mem_product.mpr
           ⟨mem_powersetCard.mpr ⟨Finset.subset_univ _,
-            ((isPolytopeVertex_iff_activeSet_card hgp _).mp q.2.1.1).2⟩,
+            ((qA hgp _).mp q.2.1.1).2⟩,
            mem_powersetCard.mpr ⟨Finset.subset_univ _,
-            ((isPolytopeVertex_iff_activeSet_card hgp _).mp q.2.1.2.1).2⟩⟩,
-          ((isPolytopeEdge_iff_activeSet_inter (by omega) hgp q.2.1.1 q.2.1.2.1).mp q.2.1).2⟩⟩)
+            ((qA hgp _).mp q.2.1.2.1).2⟩⟩,
+          ((qM (by omega) hgp q.2.1.1 q.2.1.2.1).mp q.2.1).2⟩⟩)
       (fun q _ => (hmem_g _).mpr (by
-        have hc1 := ((isPolytopeVertex_iff_activeSet_card hgp _).mp q.2.1.1).2
-        have hc2 := ((isPolytopeVertex_iff_activeSet_card hgp _).mp q.2.1.2.1).2
-        have he1 := (vertexOfSubset_spec hc1 (hgp.1 _ hc1.le)).2 q.1.1
-          (fun i hi => mem_activeSet.mp hi)
-        have he2 := (vertexOfSubset_spec hc2 (hgp.1 _ hc2.le)).2 q.1.2
-          (fun i hi => mem_activeSet.mp hi)
+        have hc1 := ((qA hgp _).mp q.2.1.1).2
+        have hc2 := ((qA hgp _).mp q.2.1.2.1).2
+        have he1 := (qL hc1 (hgp.1 _ hc1.le)).2 q.1.1
+          (fun i hi => qF.mp hi)
+        have he2 := (qL hc2 (hgp.1 _ hc2.le)).2 q.1.2
+          (fun i hi => qF.mp hi)
         refine ⟨fun k _ => he1 ▸ q.2.1.1.1 k, fun k _ => he2 ▸ q.2.1.2.1.1 k, ?_⟩
         rw [← he1, ← he2]; exact q.2.2))
       (fun q₁ _ q₂ _ h => by
         have h12 := Prod.mk.inj (congr_arg Subtype.val h)
-        exact Subtype.ext (Prod.ext (activeSet_injective_on_vertices hgp q₁.2.1.1 q₂.2.1.1 h12.1)
-          (activeSet_injective_on_vertices hgp q₁.2.1.2.1 q₂.2.1.2.1 h12.2)))
+        exact Subtype.ext (Prod.ext (qO hgp q₁.2.1.1 q₂.2.1.1 h12.1)
+          (qO hgp q₁.2.1.2.1 q₂.2.1.2.1 h12.2)))
       (fun p hpg => by
         have hI :=
           (mem_powersetCard.mp (Finset.mem_product.mp (mem_filter.mp p.2).1).1).2
@@ -4739,50 +4739,50 @@ private lemma integrable_edgePred {n N : ℕ} (hn : 2 ≤ n) {Q : (Fin n → ℝ
         have hIJ := (mem_filter.mp p.2).2
         rcases (hmem_g p).mp hpg with ⟨hfI, hfJ, hQuv⟩
         let u := vertexOfSubset p.1.1 hI X; let v := vertexOfSubset p.1.2 hJ X
-        have huI := (vertexOfSubset_spec hI (hgp.1 _ hI.le)).1
-        have hvJ := (vertexOfSubset_spec hJ (hgp.1 _ hJ.le)).1
+        have huI := (qL hI (hgp.1 _ hI.le)).1
+        have hvJ := (qL hJ (hgp.1 _ hJ.le)).1
         have huA : activeSet X u = p.1.1 :=
-          (eq_of_subset_of_card_le (fun k hk => mem_activeSet.mpr (huI k hk))
+          (eq_of_subset_of_card_le (fun k hk => qF.mpr (huI k hk))
             (hI.symm ▸ hgp.2.1 u)).symm
         have hvA : activeSet X v = p.1.2 :=
-          (eq_of_subset_of_card_le (fun k hk => mem_activeSet.mpr (hvJ k hk))
+          (eq_of_subset_of_card_le (fun k hk => qF.mpr (hvJ k hk))
             (hJ.symm ▸ hgp.2.1 v)).symm
-        have huV := (isPolytopeVertex_iff_activeSet_card hgp u).mpr
+        have huV := (qA hgp u).mpr
           ⟨fun k => if hk : k ∈ p.1.1 then (huI k hk).le else hfI k hk, huA.symm ▸ hI⟩
-        have hvV := (isPolytopeVertex_iff_activeSet_card hgp v).mpr
+        have hvV := (qA hgp v).mpr
           ⟨fun k => if hk : k ∈ p.1.2 then (hvJ k hk).le else hfJ k hk, hvA.symm ▸ hJ⟩
         have huv : u ≠ v := fun h => by
           have hQ' : Q (u, v) := hQuv
           rw [h] at hQ'; exact hirr v hQ'
-        exact ⟨⟨(u, v), (isPolytopeEdge_iff_activeSet_inter (by omega) hgp huV hvV).mpr
+        exact ⟨⟨(u, v), (qM (by omega) hgp huV hvV).mpr
           ⟨huv, by simp [huA, hvA, hIJ]⟩, hQuv⟩, Finset.mem_univ _,
           Subtype.ext (Prod.ext huA hvA)⟩)
-  · filter_upwards [ae_polytopeGP n N] with X hgp
-    rcases finite_and_vertexCount_le_choose hgp with ⟨hfV, hvc⟩
+  · filter_upwards [qa n N] with X hgp
+    rcases qI hgp with ⟨hfV, hvc⟩
     calc Nat.card {q : (Fin n → ℝ) × (Fin n → ℝ) |
-            IsPolytopeEdge (hPoly X) q.1 q.2 ∧ Q q}
-        ≤ Nat.card (polytopeVertices (hPoly X) ×ˢ
-            polytopeVertices (hPoly X) : Set ((Fin n → ℝ) × (Fin n → ℝ))) :=
+            qP (hPoly X) q.1 q.2 ∧ Q q}
+        ≤ Nat.card (qB (hPoly X) ×ˢ
+            qB (hPoly X) : Set ((Fin n → ℝ) × (Fin n → ℝ))) :=
           Nat.card_mono (hfV.prod hfV) fun q hq => ⟨hq.1.1, hq.1.2.1⟩
       _ = vertexCount X * vertexCount X :=
           (Nat.card_congr (Equiv.Set.prod _ _)).trans (Nat.card_prod _ _)
       _ ≤ Nat.choose N n * Nat.choose N n := Nat.mul_le_mul hvc hvc
 
-private lemma expected_equatorialNegCount_eq {n N : ℕ} (hn : 0 < n) :
+private lemma zK {n N : ℕ} (hn : 0 < n) :
     ∫ X, (equatorialNegCount hn X : ℝ) ∂gMeas n N =
       (1 / 2 : ℝ) * ∫ X, (vertexCount X : ℝ) ∂gMeas n N := by
-  let _ := isProb_gMeas n N
+  let _ := qh n N
   let k₀ : Fin n := ⟨0, hn⟩
   let U : Matrix (Fin n) (Fin n) ℝ := Matrix.diagonal fun k => if k = k₀ then (-1 : ℝ) else 1
-  have hU : IsOrthMatrix U := by
-    unfold IsOrthMatrix; ext i j
+  have hU : qT U := by
+    unfold qT; ext i j
     simp only [U, Matrix.diagonal_transpose, Matrix.diagonal_mul_diagonal,
       Matrix.diagonal_apply, Matrix.one_apply]
     by_cases hij : i = j
     · subst hij; split_ifs <;> norm_num
     · simp [hij]
   let posCount : (Fin N → Fin n → ℝ) → ℕ := fun X =>
-    Nat.card {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ 0 < v k₀}
+    Nat.card {v : Fin n → ℝ | qJ (hPoly X) v ∧ 0 < v k₀}
   have hflip : ∀ X : Fin N → Fin n → ℝ,
       equatorialNegCount hn (fun i => U.mulVec (X i)) = posCount X := by
     intro X
@@ -4790,71 +4790,71 @@ private lemma expected_equatorialNegCount_eq {n N : ℕ} (hn : 0 < n) :
       { toFun := fun v => ⟨U.transpose.mulVec v.1, ?_⟩
         invFun := fun v => ⟨U.mulVec v.1, ?_⟩
         left_inv := fun v => Subtype.ext (by
-          dsimp only; rw [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec])
+          dsimp only; rw [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec])
         right_inv := fun v => Subtype.ext (by
           dsimp only; rw [Matrix.mulVec_mulVec, hU, Matrix.one_mulVec]) }
     · have hu : v.1 = U.mulVec (U.transpose.mulVec v.1) := by
-        rw [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec]
-      have hv1 : IsPolytopeVertex (hPoly X) (U.transpose.mulVec v.1) :=
-        (isPolytopeVertex_orth hU X _).mp (hu ▸ v.2.1)
+        rw [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec]
+      have hv1 : qJ (hPoly X) (U.transpose.mulVec v.1) :=
+        (qY hU X _).mp (hu ▸ v.2.1)
       have hv0 : 0 < (U.transpose.mulVec v.1) k₀ := by
         have h2 : v.1 k₀ < 0 := v.2.2
         have : (U.transpose.mulVec v.1) k₀ = -v.1 k₀ := by
           simp [U, Matrix.diagonal_transpose, Matrix.mulVec_diagonal]
         linarith
       exact ⟨hv1, hv0⟩
-    · refine ⟨(isPolytopeVertex_orth hU X v.1).mpr v.2.1, ?_⟩
+    · refine ⟨(qY hU X v.1).mpr v.2.1, ?_⟩
       have h2 : 0 < v.1 k₀ := v.2.2
       have : (U.mulVec v.1) k₀ = -v.1 k₀ := by simp [U, Matrix.mulVec_diagonal]
       linarith
   have hint_neg : Integrable (fun X => (equatorialNegCount hn X : ℝ))
       (gMeas n N) :=
-    integrable_vertexPred (measurableSet_lt (measurable_pi_apply k₀) measurable_const)
-  have hmpU := measurePreserving_rowOrth (N := N) hU
+    zo (measurableSet_lt (measurable_pi_apply k₀) measurable_const)
+  have hmpU := qb (N := N) hU
   have hint_pos : Integrable (fun X => (posCount X : ℝ)) (gMeas n N) := by
     have : (fun X => (posCount X : ℝ)) =
         (fun X => (equatorialNegCount hn X : ℝ)) ∘ (fun X i => U.mulVec (X i)) := by
       ext X; simp [Function.comp, hflip X]
-    rw [this]; exact mp_integrable_comp hmpU hint_neg
+    rw [this]; exact zY hmpU hint_neg
   have heq_int : ∫ X, (posCount X : ℝ) ∂gMeas n N =
       ∫ X, (equatorialNegCount hn X : ℝ) ∂gMeas n N := by
     have : ∀ X, (posCount X : ℝ) = (equatorialNegCount hn (fun i => U.mulVec (X i)) : ℝ) :=
       fun X => by simp [hflip X]
-    simp_rw [this]; exact mp_integral_comp hmpU hint_neg
+    simp_rw [this]; exact zh hmpU hint_neg
   have hae_add : ∀ᵐ X ∂gMeas n N,
       (vertexCount X : ℝ) = (equatorialNegCount hn X : ℝ) + (posCount X : ℝ) := by
-    filter_upwards [ae_polytopeGP n N] with X hgp
-    have hf := (finite_and_vertexCount_le_choose hgp).1
-    have hdisj : Disjoint {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ v k₀ < 0}
-        {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ 0 < v k₀} :=
+    filter_upwards [qa n N] with X hgp
+    have hf := (qI hgp).1
+    have hdisj : Disjoint {v : Fin n → ℝ | qJ (hPoly X) v ∧ v k₀ < 0}
+        {v : Fin n → ℝ | qJ (hPoly X) v ∧ 0 < v k₀} :=
       Set.disjoint_left.mpr fun v h1 h2 => lt_irrefl 0 (h2.2.trans h1.2)
-    have hunion : polytopeVertices (hPoly X) =
-        {v | IsPolytopeVertex (hPoly X) v ∧ v k₀ < 0} ∪
-        {v | IsPolytopeVertex (hPoly X) v ∧ 0 < v k₀} := by
+    have hunion : qB (hPoly X) =
+        {v | qJ (hPoly X) v ∧ v k₀ < 0} ∪
+        {v | qJ (hPoly X) v ∧ 0 < v k₀} := by
       ext v
       refine ⟨fun hv => ?_, fun h => h.elim And.left And.left⟩
-      have hne := hgp.2.2 v (((isPolytopeVertex_iff_activeSet_card hgp v).mp hv).2) k₀
+      have hne := hgp.2.2 v (((qA hgp v).mp hv).2) k₀
       exact (lt_or_gt_of_ne hne).elim (fun h => Or.inl ⟨hv, h⟩) (fun h => Or.inr ⟨hv, h⟩)
     have hnat : vertexCount X = equatorialNegCount hn X + posCount X := by
-      change Nat.card (polytopeVertices (hPoly X)) =
-        Nat.card {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ v k₀ < 0} +
-        Nat.card {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ 0 < v k₀}
+      change Nat.card (qB (hPoly X)) =
+        Nat.card {v : Fin n → ℝ | qJ (hPoly X) v ∧ v k₀ < 0} +
+        Nat.card {v : Fin n → ℝ | qJ (hPoly X) v ∧ 0 < v k₀}
       rw [hunion, Nat.card_coe_set_eq, Nat.card_coe_set_eq, Nat.card_coe_set_eq,
         Set.ncard_union_eq hdisj (hf.subset fun _ h => h.1) (hf.subset fun _ h => h.1)]
     exact_mod_cast hnat
   rw [integral_congr_ae hae_add, integral_add hint_neg hint_pos, heq_int]; ring
 
-private lemma expected_equatorialEdgeCut_sandwich {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
+private lemma zW {n N : ℕ} (hn : 1 ≤ n) (hN : 1 ≤ N) :
     let Eslice := ∫ Y, (vertexCount Y : ℝ) ∂gMeas n N
     let Ecut := ∫ X, (equatorialEdgeCutCount (Nat.succ_pos n) X : ℝ)
       ∂gMeas (n + 1) N
     Ecut ≤ Eslice ∧
       Eslice - (Nat.choose N n : ℝ) * (3 : ℝ) ^ n * (2 / 3 : ℝ) ^ (N - 1) ≤ Ecut := by
-  let _ := isProb_gMeas (n + 1) N
-  let _ := isProb_gMeas n N
-  have hmpT := measurePreserving_tailVec n N
+  let _ := qh (n + 1) N
+  let _ := qh n N
+  have hmpT := zH n N
   have hvc_int : Integrable (fun Y : Fin N → Fin n → ℝ => (vertexCount Y : ℝ))
-      (gMeas n N) := integrable_vertexCount n N
+      (gMeas n N) := zl n N
   have hcut_int : Integrable
       (fun X : Fin N → Fin (n + 1) → ℝ => (equatorialEdgeCutCount (Nat.succ_pos n) X : ℝ))
       (gMeas (n + 1) N) :=
@@ -4864,18 +4864,18 @@ private lemma expected_equatorialEdgeCut_sandwich {n N : ℕ} (hn : 1 ≤ n) (hN
       (fun v ⟨h1, h2⟩ => not_lt_of_ge h2 h1)
   have hslice_pull : ∫ Y, (vertexCount Y : ℝ) ∂gMeas n N =
       ∫ X, (vertexCount (fun i => tailVec (X i)) : ℝ) ∂gMeas (n + 1) N :=
-    (mp_integral_comp hmpT hvc_int).symm
+    (zh hmpT hvc_int).symm
   have hslice_int : Integrable (fun X : Fin N → Fin (n + 1) → ℝ =>
       (vertexCount (fun i => tailVec (X i)) : ℝ)) (gMeas (n + 1) N) :=
-    mp_integrable_comp hmpT hvc_int
+    zY hmpT hvc_int
   have hae_cmp : ∀ᵐ X ∂gMeas (n + 1) N,
       (equatorialEdgeCutCount (Nat.succ_pos n) X : ℝ) ≤ (vertexCount (fun i => tailVec (X i)) : ℝ) ∧
       (vertexCount (fun i => tailVec (X i)) : ℝ) - (equatorialEdgeCutCount (Nat.succ_pos n) X : ℝ) ≤
         ({Z : Fin N → Fin (n + 1) → ℝ | ¬ Bornology.IsBounded (hPoly Z)}).indicator
           (fun _ => (Nat.choose N n : ℝ)) X := by
-    filter_upwards [ae_polytopeGP (n + 1) N,
-      hmpT.quasiMeasurePreserving.ae (ae_polytopeGP n N)] with X hgp hgps
-    rcases equatorialEdgeCut_le_slice hn hgp hgps with ⟨hle, heq_bdd⟩
+    filter_upwards [qa (n + 1) N,
+      hmpT.quasiMeasurePreserving.ae (qa n N)] with X hgp hgps
+    rcases zr hn hgp hgps with ⟨hle, heq_bdd⟩
     refine ⟨by exact_mod_cast hle, ?_⟩
     by_cases hbdd : Bornology.IsBounded (hPoly X)
     · have : X ∉ {Z : Fin N → Fin (n + 1) → ℝ | ¬ Bornology.IsBounded (hPoly Z)} :=
@@ -4884,7 +4884,7 @@ private lemma expected_equatorialEdgeCut_sandwich {n N : ℕ} (hn : 1 ≤ n) (hN
     · have : X ∈ {Z : Fin N → Fin (n + 1) → ℝ | ¬ Bornology.IsBounded (hPoly Z)} := hbdd
       simp only [Set.indicator_of_mem this]
       have hvc_le : (vertexCount (fun i => tailVec (X i)) : ℝ) ≤ (Nat.choose N n : ℝ) := by
-        exact_mod_cast (finite_and_vertexCount_le_choose hgps).2
+        exact_mod_cast (qI hgps).2
       have hnn : (0 : ℝ) ≤ (equatorialEdgeCutCount (Nat.succ_pos n) X : ℝ) := Nat.cast_nonneg _
       linarith
   refine ⟨?_, ?_⟩
@@ -4893,7 +4893,7 @@ private lemma expected_equatorialEdgeCut_sandwich {n N : ℕ} (hn : 1 ≤ n) (hN
   · rw [hslice_pull]
     have hunb_m : MeasurableSet
         {Z : Fin N → Fin (n + 1) → ℝ | ¬ Bornology.IsBounded (hPoly Z)} :=
-      (isOpen_isBounded_halfspacePolytope (n := n + 1) (by omega) hN).measurableSet.compl
+      (qz (n := n + 1) (by omega) hN).measurableSet.compl
     have hdiff := integral_mono_ae (hslice_int.sub hcut_int)
       ((integrable_const (Nat.choose N n : ℝ)).indicator hunb_m) (hae_cmp.mono fun _ h => h.2)
     have hsub_eq := integral_sub hslice_int hcut_int
@@ -4914,13 +4914,13 @@ private noncomputable def planeRotMatrix {n : ℕ} (_hn : 2 ≤ n) (θ : ℝ) :
     else if i.1 = 1 ∧ j.1 = 1 then cos θ
     else if i = j then 1 else 0
 
-private lemma planeRot_entry_other {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {i j : Fin n}
+private lemma zq {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) {i j : Fin n}
     (hi : i.1 ≠ 0 ∧ i.1 ≠ 1) :
     planeRotMatrix hn θ i j = if i = j then 1 else 0 := by
   simp [planeRotMatrix, hi.1, hi.2]
 
-private lemma isOrthMatrix_planeRot {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) :
-    IsOrthMatrix (planeRotMatrix hn θ) := by
+private lemma qw {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) :
+    qT (planeRotMatrix hn θ) := by
   let k0 : Fin n := ⟨0, by omega⟩
   let k1 : Fin n := ⟨1, by omega⟩
   have h01 : k0 ≠ k1 := fun h => by have := congr_arg Fin.val h; norm_num at this
@@ -4959,17 +4959,17 @@ private lemma isOrthMatrix_planeRot {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) :
             have h1j : k1 ≠ j := fun h => hj1 (h ▸ rfl)
             have hij : i ≠ j := fun h => hj1 (h ▸ hi1)
             simp [planeRotMatrix, k0, k1, hi1, hj0, hj1, h0j, h1j, hij]
-      · simp_rw [planeRot_entry_other hn θ₁ ⟨hi0, hi1⟩]
+      · simp_rw [zq hn θ₁ ⟨hi0, hi1⟩]
         rw [Finset.sum_eq_single i (fun l _ hli => by simp [hli.symm])
           (fun h => False.elim (h (Finset.mem_univ i)))]
-        simp [planeRot_entry_other hn θ₂ ⟨hi0, hi1⟩, planeRot_entry_other hn (θ₁ + θ₂) ⟨hi0, hi1⟩]
+        simp [zq hn θ₂ ⟨hi0, hi1⟩, zq hn (θ₁ + θ₂) ⟨hi0, hi1⟩]
   have htr : (planeRotMatrix hn θ).transpose = planeRotMatrix hn (-θ) := by
     ext i j
     simp only [Matrix.transpose_apply, planeRotMatrix, Matrix.of_apply, cos_neg, sin_neg]
     by_cases hi0 : i.1 = 0 <;> by_cases hi1 : i.1 = 1 <;>
       by_cases hj0 : j.1 = 0 <;> by_cases hj1 : j.1 = 1
     all_goals simp [hi0, hi1, hj0, hj1, eq_comm]
-  unfold IsOrthMatrix; rw [htr, hmul, neg_add_cancel]
+  unfold qT; rw [htr, hmul, neg_add_cancel]
   ext i j
   simp only [planeRotMatrix, Matrix.of_apply, cos_zero, sin_zero, neg_zero,
     Matrix.one_apply]
@@ -4987,7 +4987,7 @@ private lemma isOrthMatrix_planeRot {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) :
         · simp [hi1, hj0, hj1, Fin.ext_iff]
     · simp [hi0, hi1, Fin.ext_iff]
 
-private lemma planeRot_mulVec_coords {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) (x : Fin n → ℝ) :
+private lemma qr {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) (x : Fin n → ℝ) :
     let k0 : Fin n := ⟨0, by omega⟩
     let k1 : Fin n := ⟨1, by omega⟩
     (planeRotMatrix hn θ).mulVec x k0 = cos θ * x k0 - sin θ * x k1 ∧
@@ -5017,7 +5017,7 @@ private lemma planeRot_mulVec_coords {n : ℕ} (hn : 2 ≤ n) (θ : ℝ) (x : Fi
 private lemma wedge_sector_unique {n : ℕ} (hn : 2 ≤ n) {m : ℕ} (hm : 3 ≤ m) (v : Fin n → ℝ)
     (hv : ∀ r : Fin m, cos ((r.1 : ℝ) * (2 * Real.pi / (m : ℝ))) * v ⟨1, by omega⟩ ≠
         sin ((r.1 : ℝ) * (2 * Real.pi / (m : ℝ))) * v ⟨0, by omega⟩) :
-    ∃! r : Fin m, InAngularWedge hn m
+    ∃! r : Fin m, qQ hn m
         ((planeRotMatrix hn (-((r.1 : ℝ) * (2 * Real.pi / (m : ℝ))))).mulVec v) := by
   let k0 : Fin n := ⟨0, by omega⟩
   let k1 : Fin n := ⟨1, by omega⟩
@@ -5029,7 +5029,7 @@ private lemma wedge_sector_unique {n : ℕ} (hn : 2 ≤ n) {m : ℕ} (hm : 3 ≤
     dsimp only [α]; rw [div_lt_iff₀ hm_pos]; nlinarith [pi_pos]
   have hsinα : 0 < sin α := Real.sin_pos_of_pos_of_lt_pi hα_pos hα_lt_pi
   let inSector (r : Fin m) (v : Fin n → ℝ) : Prop :=
-    InAngularWedge hn m ((planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec v)
+    qQ hn m ((planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec v)
   let rayFree (v : Fin n → ℝ) : Prop :=
     ∀ r : Fin m, cos ((r.1 : ℝ) * α) * v k1 ≠ sin ((r.1 : ℝ) * α) * v k0
   have hsector_unique : ∀ v : Fin n → ℝ, rayFree v → ∃! r : Fin m, inSector r v := by
@@ -5085,7 +5085,7 @@ private lemma wedge_sector_unique {n : ℕ} (hn : 2 ≤ n) {m : ℕ} (hm : 3 ≤
         exact ⟨by linarith [Real.arccos_le_pi (v k0 / rad), pi_pos], by linarith⟩
     have hsec_iff : ∀ r : Fin m, inSector r v ↔ (r.1 : ℝ) * α < φ ∧ φ < ((r.1 : ℝ) + 1) * α := by
       intro r
-      have hrc := planeRot_mulVec_coords hn (-((r.1 : ℝ) * α)) v
+      have hrc := qr hn (-((r.1 : ℝ) * α)) v
       let w := (planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec v
       have hw0 : w k0 = rad * cos (φ - (r.1 : ℝ) * α) := by
         change (planeRotMatrix hn _).mulVec v k0 = _
@@ -5185,7 +5185,7 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
       ∫ X, (wedgeEdgeCutCount hn m X : ℝ) ∂gMeas n N ∧
     ∫ X, (wedgeEdgeCutCount hn m X : ℝ) ∂gMeas n N ≤
       2 * ∫ Y, (vertexCount Y : ℝ) ∂gMeas (n - 1) N := by
-  let _ := isProb_gMeas n N
+  let _ := qh n N
   let k0 : Fin n := ⟨0, by omega⟩
   let k1 : Fin n := ⟨1, by omega⟩
   let α : ℝ := 2 * Real.pi / (m : ℝ)
@@ -5196,83 +5196,83 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
     dsimp only [α]; rw [div_lt_iff₀ hm_pos]; nlinarith [pi_pos]
   have hsinα : 0 < sin α := Real.sin_pos_of_pos_of_lt_pi hα_pos hα_lt_pi
   let inSector (r : Fin m) (v : Fin n → ℝ) : Prop :=
-    InAngularWedge hn m ((planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec v)
+    qQ hn m ((planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec v)
   let rayFree (v : Fin n → ℝ) : Prop :=
     ∀ r : Fin m, cos ((r.1 : ℝ) * α) * v k1 ≠ sin ((r.1 : ℝ) * α) * v k0
   have hsector_unique : ∀ v : Fin n → ℝ, rayFree v → ∃! r : Fin m, inSector r v :=
     wedge_sector_unique hn hm
   have hrot_count : ∀ (r : Fin m) (X : Fin N → Fin n → ℝ),
       wedgeVertexCount hn m (fun i => (planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec (X i)) =
-        Nat.card {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ inSector r v} := by
+        Nat.card {v : Fin n → ℝ | qJ (hPoly X) v ∧ inSector r v} := by
     intro r X
     let U := planeRotMatrix hn (-((r.1 : ℝ) * α))
-    have hU := isOrthMatrix_planeRot hn (-((r.1 : ℝ) * α))
+    have hU := qw hn (-((r.1 : ℝ) * α))
     symm
     refine Nat.card_congr
-      { toFun := fun v => ⟨U.mulVec v.1, (isPolytopeVertex_orth hU X v.1).mpr v.2.1, v.2.2⟩
+      { toFun := fun v => ⟨U.mulVec v.1, (qY hU X v.1).mpr v.2.1, v.2.2⟩
         invFun := fun w => ⟨U.transpose.mulVec w.1, ?_⟩
         left_inv := fun v => Subtype.ext (by
           dsimp only; rw [Matrix.mulVec_mulVec, hU, Matrix.one_mulVec])
         right_inv := fun w => Subtype.ext (by
-          dsimp only; rw [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec]) }
+          dsimp only; rw [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec]) }
     have hw : U.mulVec (U.transpose.mulVec w.1) = w.1 := by
-      rw [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec]
-    exact ⟨(isPolytopeVertex_orth hU X _).mp (hw.symm ▸ w.2.1),
-      show InAngularWedge hn m (U.mulVec (U.transpose.mulVec w.1)) from hw.symm ▸ w.2.2⟩
+      rw [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec]
+    exact ⟨(qY hU X _).mp (hw.symm ▸ w.2.1),
+      show qQ hn m (U.mulVec (U.transpose.mulVec w.1)) from hw.symm ▸ w.2.2⟩
   have hae_rayFree : ∀ᵐ X ∂gMeas n N,
-      ∀ v : Fin n → ℝ, IsPolytopeVertex (hPoly X) v → rayFree v := by
+      ∀ v : Fin n → ℝ, qJ (hPoly X) v → rayFree v := by
     have hall : ∀ r : Fin m, ∀ᵐ X ∂gMeas n N,
-        ∀ v : Fin n → ℝ, IsPolytopeVertex (hPoly X) v →
+        ∀ v : Fin n → ℝ, qJ (hPoly X) v →
           cos ((r.1 : ℝ) * α) * v k1 ≠ sin ((r.1 : ℝ) * α) * v k0 := by
       intro r
       let U := planeRotMatrix hn (-((r.1 : ℝ) * α))
-      have hU := isOrthMatrix_planeRot hn (-((r.1 : ℝ) * α))
-      have hmp := measurePreserving_rowOrth (N := N) hU
-      filter_upwards [hmp.quasiMeasurePreserving.ae (ae_polytopeGP n N)] with X hgp v hv
-      have hvU : IsPolytopeVertex (hPoly (fun i => U.mulVec (X i))) (U.mulVec v) :=
-        (isPolytopeVertex_orth hU X v).mpr hv
-      have hne := hgp.2.2 _ (((isPolytopeVertex_iff_activeSet_card hgp _).mp hvU).2) k1
-      have hc := (planeRot_mulVec_coords hn (-((r.1 : ℝ) * α)) v).2
+      have hU := qw hn (-((r.1 : ℝ) * α))
+      have hmp := qb (N := N) hU
+      filter_upwards [hmp.quasiMeasurePreserving.ae (qa n N)] with X hgp v hv
+      have hvU : qJ (hPoly (fun i => U.mulVec (X i))) (U.mulVec v) :=
+        (qY hU X v).mpr hv
+      have hne := hgp.2.2 _ (((qA hgp _).mp hvU).2) k1
+      have hc := (qr hn (-((r.1 : ℝ) * α)) v).2
       rw [sin_neg, cos_neg] at hc
       intro heq; apply hne; change (planeRotMatrix hn _).mulVec v k1 = 0
       rw [hc]; linarith
     have hall_and : ∀ᵐ X ∂gMeas n N,
-        ∀ r : Fin m, ∀ v : Fin n → ℝ, IsPolytopeVertex (hPoly X) v →
+        ∀ r : Fin m, ∀ v : Fin n → ℝ, qJ (hPoly X) v →
           cos ((r.1 : ℝ) * α) * v k1 ≠ sin ((r.1 : ℝ) * α) * v k0 :=
       eventually_all.mpr hall
     exact hall_and.mono fun X hX v hv r => hX r v hv
-  have hmW : MeasurableSet {v : Fin n → ℝ | InAngularWedge hn m v} :=
+  have hmW : MeasurableSet {v : Fin n → ℝ | qQ hn m v} :=
     (measurableSet_lt measurable_const (measurable_pi_apply _)).inter
       (measurableSet_lt (measurable_const.mul (measurable_pi_apply _))
         (measurable_const.mul (measurable_pi_apply _)))
   have hwvc_int : Integrable (fun X => (wedgeVertexCount hn m X : ℝ))
-      (gMeas n N) := integrable_vertexPred hmW
+      (gMeas n N) := zo hmW
   have hpart1 : ∫ X, (wedgeVertexCount hn m X : ℝ) ∂gMeas n N =
       (1 / (m : ℝ)) * ∫ X, (vertexCount X : ℝ) ∂gMeas n N := by
     let sc (r : Fin m) (X : Fin N → Fin n → ℝ) : ℝ :=
-      (Nat.card {v : Fin n → ℝ | IsPolytopeVertex (hPoly X) v ∧ inSector r v} : ℝ)
+      (Nat.card {v : Fin n → ℝ | qJ (hPoly X) v ∧ inSector r v} : ℝ)
     have hsc_eq : ∀ r : Fin m, sc r = (fun X => (wedgeVertexCount hn m X : ℝ)) ∘
           (fun X i => (planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec (X i)) :=
       fun r => funext fun X => by simp [sc, Function.comp, hrot_count r X]
     have hsc_int : ∀ r : Fin m, Integrable (sc r) (gMeas n N) := fun r => by
       rw [hsc_eq r]
-      exact mp_integrable_comp (measurePreserving_rowOrth (isOrthMatrix_planeRot hn _)) hwvc_int
+      exact zY (qb (qw hn _)) hwvc_int
     have hsc_val : ∀ r : Fin m, ∫ X, sc r X ∂gMeas n N =
         ∫ X, (wedgeVertexCount hn m X : ℝ) ∂gMeas n N := fun r => by
       have : ∀ X, sc r X = (wedgeVertexCount hn m
           (fun i => (planeRotMatrix hn (-((r.1 : ℝ) * α))).mulVec (X i)) : ℝ) :=
         fun X => congr_fun (hsc_eq r) X
       simp_rw [this]
-      exact mp_integral_comp (measurePreserving_rowOrth (isOrthMatrix_planeRot hn _)) hwvc_int
+      exact zh (qb (qw hn _)) hwvc_int
     have hae_part : ∀ᵐ X ∂gMeas n N,
         (vertexCount X : ℝ) = ∑ r : Fin m, sc r X := by
-      filter_upwards [ae_polytopeGP n N, hae_rayFree] with X hgp hrf
-      have hf := (finite_and_vertexCount_le_choose hgp).1
-      let _ : Fintype (polytopeVertices (hPoly X)) := hf.fintype
-      have := Classical.decEq (polytopeVertices (hPoly X))
+      filter_upwards [qa n N, hae_rayFree] with X hgp hrf
+      have hf := (qI hgp).1
+      let _ : Fintype (qB (hPoly X)) := hf.fintype
+      have := Classical.decEq (qB (hPoly X))
       let decF (r : Fin m) : DecidablePred
-        (fun v : polytopeVertices (hPoly X) => inSector r v.1) := Classical.decPred _
-      let fib (r : Fin m) : Finset (polytopeVertices (hPoly X)) :=
+        (fun v : qB (hPoly X) => inSector r v.1) := Classical.decPred _
+      let fib (r : Fin m) : Finset (qB (hPoly X)) :=
         @Finset.filter _ _ (decF r) Finset.univ
       have hmfib : ∀ r v, v ∈ fib r ↔ inSector r v.1 := fun r v => by
         change v ∈ @Finset.filter _ _ (decF r) Finset.univ ↔ _; rw [@mem_filter _ _ (decF r)]
@@ -5304,19 +5304,19 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
       one_div, inv_mul_cancel_left₀ hm_pos.ne']
   let U1 : Matrix (Fin n) (Fin n) ℝ := planeRotMatrix hn (Real.pi / 2)
   let U2 : Matrix (Fin n) (Fin n) ℝ := planeRotMatrix hn (-(α + Real.pi / 2))
-  have hU1 : IsOrthMatrix U1 := isOrthMatrix_planeRot hn _
-  have hU2 : IsOrthMatrix U2 := isOrthMatrix_planeRot hn _
+  have hU1 : qT U1 := qw hn _
+  have hU2 : qT U2 := qw hn _
   have hpos_n : 0 < n := by omega
-  have hpointwise : ∀ X : Fin N → Fin n → ℝ, PolytopeGP X →
+  have hpointwise : ∀ X : Fin N → Fin n → ℝ, qn X →
       wedgeVertexBoundaryCount hn m X ≤ wedgeEdgeCutCount hn m X ∧
       wedgeEdgeCutCount hn m X ≤ equatorialEdgeCutCount hpos_n (fun i => U1.mulVec (X i)) +
         equatorialEdgeCutCount hpos_n (fun i => U2.mulVec (X i)) := by
     intro X hgp
-    have hfV := (finite_and_vertexCount_le_choose hgp).1
-    let WB := {w : Fin n → ℝ | IsPolytopeVertex (hPoly X) w ∧ ¬ InAngularWedge hn m w ∧
-      ∃ u, IsPolytopeEdge (hPoly X) u w ∧ InAngularWedge hn m u}
-    let WE := {p : (Fin n → ℝ) × (Fin n → ℝ) | IsPolytopeEdge (hPoly X) p.1 p.2 ∧
-        InAngularWedge hn m p.1 ∧ ¬ InAngularWedge hn m p.2}
+    have hfV := (qI hgp).1
+    let WB := {w : Fin n → ℝ | qJ (hPoly X) w ∧ ¬ qQ hn m w ∧
+      ∃ u, qP (hPoly X) u w ∧ qQ hn m u}
+    let WE := {p : (Fin n → ℝ) × (Fin n → ℝ) | qP (hPoly X) p.1 p.2 ∧
+        qQ hn m p.1 ∧ ¬ qQ hn m p.2}
     have hfWE : WE.Finite := (hfV.prod hfV).subset fun p hp => ⟨hp.1.1, hp.1.2.1⟩
     have _ : Finite WE := hfWE
     have hle1 : wedgeVertexBoundaryCount hn m X ≤ wedgeEdgeCutCount hn m X := by
@@ -5324,14 +5324,14 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
           (Classical.choose_spec w.2.2.2).1, (Classical.choose_spec w.2.2.2).2, w.2.2.1⟩ : WE))
         fun w₁ w₂ h => Subtype.ext (Prod.mk.inj (congr_arg Subtype.val h)).2
     let EC (U : Matrix (Fin n) (Fin n) ℝ) := {p : (Fin n → ℝ) × (Fin n → ℝ) |
-      IsPolytopeEdge (hPoly (fun i => U.mulVec (X i))) p.1 p.2 ∧
+      qP (hPoly (fun i => U.mulVec (X i))) p.1 p.2 ∧
         p.1 k0 < 0 ∧ 0 ≤ p.2 k0}
-    have hfEC : ∀ {U}, IsOrthMatrix U → (EC U).Finite := fun {U} hU => by
-      have hfU : (polytopeVertices (hPoly (fun i => U.mulVec (X i)))).Finite :=
+    have hfEC : ∀ {U}, qT U → (EC U).Finite := fun {U} hU => by
+      have hfU : (qB (hPoly (fun i => U.mulVec (X i)))).Finite :=
         (hfV.image U.mulVec).subset fun w hw =>
-          ⟨U.transpose.mulVec w, (isPolytopeVertex_orth hU X _).mp (by
-            rwa [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec]),
-           by rw [Matrix.mulVec_mulVec, isOrthMatrix_mul_transpose hU, Matrix.one_mulVec]⟩
+          ⟨U.transpose.mulVec w, (qY hU X _).mp (by
+            rwa [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec]),
+           by rw [Matrix.mulVec_mulVec, qX hU, Matrix.one_mulVec]⟩
       exact (hfU.prod hfU).subset fun p hp => ⟨hp.1.1, hp.1.2.1⟩
     let _ : Finite (EC U1) := hfEC hU1
     let _ : Finite (EC U2) := hfEC hU2
@@ -5348,23 +5348,23 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
         else
           Sum.inr ⟨(U2.mulVec p.1.1, U2.mulVec p.1.2),
             (isPolytopeEdge_orth hU2 X _ _).mpr p.2.1, ?_, ?_⟩) ?_
-      · have hc := (planeRot_mulVec_coords hn (Real.pi / 2) p.1.1).1
+      · have hc := (qr hn (Real.pi / 2) p.1.1).1
         simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_sub] at hc
         change (planeRotMatrix hn _).mulVec p.1.1 k0 < 0; rw [hc]; linarith [p.2.2.1.1]
-      · have hc := (planeRot_mulVec_coords hn (Real.pi / 2) p.1.2).1
+      · have hc := (qr hn (Real.pi / 2) p.1.2).1
         simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_sub] at hc
         change 0 ≤ (planeRotMatrix hn _).mulVec p.1.2 k0; rw [hc]; linarith
-      · have hc := (planeRot_mulVec_coords hn (-(α + Real.pi / 2)) p.1.1).1
+      · have hc := (qr hn (-(α + Real.pi / 2)) p.1.1).1
         rw [cos_neg, sin_neg, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two] at hc
         change (planeRotMatrix hn _).mulVec p.1.1 k0 < 0; rw [hc]; linarith [p.2.2.1.2]
       · have hv2 : sin α * p.1.2 k0 ≤ cos α * p.1.2 k1 :=
           le_of_not_gt fun h => p.2.2.2 ⟨lt_of_not_ge hv1, h⟩
-        have hc := (planeRot_mulVec_coords hn (-(α + Real.pi / 2)) p.1.2).1
+        have hc := (qr hn (-(α + Real.pi / 2)) p.1.2).1
         rw [cos_neg, sin_neg, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two] at hc
         change 0 ≤ (planeRotMatrix hn _).mulVec p.1.2 k0; rw [hc]; linarith
       · intro p₁ p₂ heq
-        have hinj1 := (orthLinearEquiv hU1).injective
-        have hinj2 := (orthLinearEquiv hU2).injective
+        have hinj1 := (zN hU1).injective
+        have hinj2 := (zN hU2).injective
         by_cases h1 : p₁.1.2 k1 ≤ 0 <;> by_cases h2 : p₂.1.2 k1 ≤ 0 <;>
           simp only [h1, h2, ↓reduceDIte, Sum.inl.injEq, Sum.inr.injEq, Subtype.mk.injEq,
             Prod.mk.injEq, reduceCtorEq] at heq
@@ -5381,20 +5381,20 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
     let bEv (J : hS) : Set (Fin N → Fin n → ℝ) :=
       let hJ := (mem_powersetCard.mp J.2).2
       {X | (∀ j ∉ J.1, dot (vertexOfSubset J.1 hJ X) (X j) ≤ 1) ∧
-           ¬ InAngularWedge hn m (vertexOfSubset J.1 hJ X) ∧
+           ¬ qQ hn m (vertexOfSubset J.1 hJ X) ∧
            ∃ I : hS, (I.1 ∩ J.1).card = n - 1 ∧
              (∀ j ∉ I.1, dot (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X) (X j) ≤ 1) ∧
-             InAngularWedge hn m (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X)}
+             qQ hn m (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X)}
     have hmb : ∀ J : hS, MeasurableSet (bEv J) := fun J => by
-      refine (measurableSet_vertexFeasible J.1 _).inter
-        ((hmW.compl.preimage (measurable_vertexOfSubset J.1 _)).inter ?_)
+      refine (ql J.1 _).inter
+        ((hmW.compl.preimage (qU J.1 _)).inter ?_)
       have heq : {X : Fin N → Fin n → ℝ | ∃ I : hS, (I.1 ∩ J.1).card = n - 1 ∧
           (∀ j ∉ I.1, dot (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X) (X j) ≤ 1) ∧
-          InAngularWedge hn m (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X)} =
+          qQ hn m (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X)} =
           ⋃ I : hS, if (I.1 ∩ J.1).card = n - 1 then
             {X | ∀ j ∉ I.1,
               dot (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X) (X j) ≤ 1} ∩
-            {X | InAngularWedge hn m (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X)}
+            {X | qQ hn m (vertexOfSubset I.1 (mem_powersetCard.mp I.2).2 X)}
           else ∅ := by
         ext X; simp only [mem_iUnion]
         refine ⟨fun ⟨I, hc, h1, h2⟩ => ⟨I, ?_⟩, fun ⟨I, h⟩ => ?_⟩
@@ -5406,20 +5406,20 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
       exact MeasurableSet.iUnion fun I => by
         by_cases hc : (I.1 ∩ J.1).card = n - 1
         · simp only [hc, ↓reduceIte]
-          exact (measurableSet_vertexFeasible I.1 _).inter
-            (hmW.preimage (measurable_vertexOfSubset I.1 _))
+          exact (ql I.1 _).inter
+            (hmW.preimage (qU I.1 _))
         · simp [hc]
     have hfn_m : Measurable (fun X => ∑ J : hS, (bEv J).indicator (fun _ => (1 : ℝ)) X) :=
       Finset.measurable_sum _ fun J _ => measurable_const.indicator (hmb J)
-    refine integrable_of_ae_le_const (Nat.choose N n) (hfn_m.aestronglyMeasurable.congr ?_)
-      ((ae_polytopeGP n N).mono fun X hgp =>
-        (Nat.card_mono (finite_and_vertexCount_le_choose hgp).1 fun _ h => h.1).trans
-          (finite_and_vertexCount_le_choose hgp).2)
-    filter_upwards [ae_polytopeGP n N] with X hgp
+    refine zb (Nat.choose N n) (hfn_m.aestronglyMeasurable.congr ?_)
+      ((qa n N).mono fun X hgp =>
+        (Nat.card_mono (qI hgp).1 fun _ h => h.1).trans
+          (qI hgp).2)
+    filter_upwards [qa n N] with X hgp
     have := Classical.decEq (Fin N)
-    let WB := {w : Fin n → ℝ | IsPolytopeVertex (hPoly X) w ∧ ¬ InAngularWedge hn m w ∧
-      ∃ u, IsPolytopeEdge (hPoly X) u w ∧ InAngularWedge hn m u}
-    let _ : Fintype WB := ((finite_and_vertexCount_le_choose hgp).1.subset fun _ h => h.1).fintype
+    let WB := {w : Fin n → ℝ | qJ (hPoly X) w ∧ ¬ qQ hn m w ∧
+      ∃ u, qP (hPoly X) u w ∧ qQ hn m u}
+    let _ : Fintype WB := ((qI hgp).1.subset fun _ h => h.1).fintype
     let decJ : DecidablePred (fun J : hS => X ∈ bEv J) := Classical.decPred _
     let good : Finset hS := @Finset.filter hS (fun J => X ∈ bEv J) decJ Finset.univ
     have hmem_g : ∀ J : hS, J ∈ good ↔ X ∈ bEv J := fun J => by
@@ -5429,68 +5429,68 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
     rw [h1, show wedgeVertexBoundaryCount hn m X = Fintype.card WB from Nat.card_eq_fintype_card]
     norm_cast; symm; rw [← Finset.card_univ]
     refine Finset.card_bij (fun w _ => ⟨activeSet X w.1, mem_powersetCard.mpr
-        ⟨Finset.subset_univ _, ((isPolytopeVertex_iff_activeSet_card hgp _).mp w.2.1).2⟩⟩)
+        ⟨Finset.subset_univ _, ((qA hgp _).mp w.2.1).2⟩⟩)
       (fun w _ => (hmem_g _).mpr (by
-        have hcJ := ((isPolytopeVertex_iff_activeSet_card hgp _).mp w.2.1).2
-        have heJ := (vertexOfSubset_spec hcJ (hgp.1 _ hcJ.le)).2 w.1
-          (fun i hi => mem_activeSet.mp hi)
+        have hcJ := ((qA hgp _).mp w.2.1).2
+        have heJ := (qL hcJ (hgp.1 _ hcJ.le)).2 w.1
+          (fun i hi => qF.mp hi)
         rcases w.2.2.2 with ⟨u, hedge, huw⟩
-        have hcI := ((isPolytopeVertex_iff_activeSet_card hgp _).mp hedge.1).2
-        have heI := (vertexOfSubset_spec hcI (hgp.1 _ hcI.le)).2 u (fun i hi => mem_activeSet.mp hi)
+        have hcI := ((qA hgp _).mp hedge.1).2
+        have heI := (qL hcI (hgp.1 _ hcI.le)).2 u (fun i hi => qF.mp hi)
         exact ⟨fun j _ => heJ ▸ w.2.1.1 j, heJ ▸ w.2.2.1,
           ⟨activeSet X u, mem_powersetCard.mpr ⟨Finset.subset_univ _, hcI⟩⟩,
-          ((isPolytopeEdge_iff_activeSet_inter (by omega) hgp hedge.1 hedge.2.1).mp hedge).2,
+          ((qM (by omega) hgp hedge.1 hedge.2.1).mp hedge).2,
           fun j _ => heI ▸ hedge.1.1 j, heI ▸ huw⟩))
       (fun w₁ _ w₂ _ h => Subtype.ext
-        (activeSet_injective_on_vertices hgp w₁.2.1 w₂.2.1 (congr_arg Subtype.val h)))
+        (qO hgp w₁.2.1 w₂.2.1 (congr_arg Subtype.val h)))
       (fun J hJg => by
         have hJ := (mem_powersetCard.mp J.2).2
         rcases (hmem_g J).mp hJg with ⟨hJP, hJnW, I, hIJ, hIP, hIW⟩
         have hI := (mem_powersetCard.mp I.2).2
         let w := vertexOfSubset J.1 hJ X; let u := vertexOfSubset I.1 hI X
-        have hwJ := (vertexOfSubset_spec hJ (hgp.1 _ hJ.le)).1
-        have huI := (vertexOfSubset_spec hI (hgp.1 _ hI.le)).1
+        have hwJ := (qL hJ (hgp.1 _ hJ.le)).1
+        have huI := (qL hI (hgp.1 _ hI.le)).1
         have hwA : activeSet X w = J.1 :=
-          (eq_of_subset_of_card_le (fun j hj => mem_activeSet.mpr (hwJ j hj))
+          (eq_of_subset_of_card_le (fun j hj => qF.mpr (hwJ j hj))
             (hJ.symm ▸ hgp.2.1 w)).symm
         have huA : activeSet X u = I.1 :=
-          (eq_of_subset_of_card_le (fun j hj => mem_activeSet.mpr (huI j hj))
+          (eq_of_subset_of_card_le (fun j hj => qF.mpr (huI j hj))
             (hI.symm ▸ hgp.2.1 u)).symm
-        have hwV := (isPolytopeVertex_iff_activeSet_card hgp w).mpr
+        have hwV := (qA hgp w).mpr
           ⟨fun j => if hj : j ∈ J.1 then (hwJ j hj).le else hJP j hj, hwA.symm ▸ hJ⟩
-        have huV := (isPolytopeVertex_iff_activeSet_card hgp u).mpr
+        have huV := (qA hgp u).mpr
           ⟨fun j => if hj : j ∈ I.1 then (huI j hj).le else hIP j hj, huA.symm ▸ hI⟩
         have huw : u ≠ w := fun h => by
-          have hIW' : InAngularWedge hn m u := hIW
+          have hIW' : qQ hn m u := hIW
           rw [h] at hIW'; exact hJnW hIW'
-        exact ⟨⟨w, hwV, hJnW, u, (isPolytopeEdge_iff_activeSet_inter (by omega) hgp huV hwV).mpr
+        exact ⟨⟨w, hwV, hJnW, u, (qM (by omega) hgp huV hwV).mpr
           ⟨huw, by simp [huA, hwA, hIJ]⟩, hIW⟩, Finset.mem_univ _, Subtype.ext hwA⟩)
   have hpart2 : ∫ X, (wedgeVertexBoundaryCount hn m X : ℝ) ∂gMeas n N ≤
       ∫ X, (wedgeEdgeCutCount hn m X : ℝ) ∂gMeas n N :=
     integral_mono_ae hwb_int hwe_int
-      ((ae_polytopeGP n N).mono fun X hgp => Nat.cast_le.mpr (hpointwise X hgp).1)
+      ((qa n N).mono fun X hgp => Nat.cast_le.mpr (hpointwise X hgp).1)
   have hpart3 : ∫ X, (wedgeEdgeCutCount hn m X : ℝ) ∂gMeas n N ≤
       2 * ∫ Y, (vertexCount Y : ℝ) ∂gMeas (n - 1) N := by
     obtain ⟨q, rfl⟩ : ∃ q : ℕ, n = q + 1 := ⟨n - 1, by omega⟩
     have hq1 : 1 ≤ q := by omega
     by_cases hN1 : 1 ≤ N
-    · have hslice_U : ∀ {U : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ} (hU : IsOrthMatrix U),
+    · have hslice_U : ∀ {U : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ} (hU : qT U),
           ∀ᵐ X ∂gMeas (q + 1) N,
             equatorialEdgeCutCount (Nat.succ_pos q) (fun i => U.mulVec (X i)) ≤
               vertexCount (fun i => tailVec (U.mulVec (X i))) := fun hU => by
-        have hmp := measurePreserving_rowOrth (N := N) hU
-        have hmpS := (measurePreserving_tailVec q N).comp hmp
-        filter_upwards [hmp.quasiMeasurePreserving.ae (ae_polytopeGP (q + 1) N),
-          hmpS.quasiMeasurePreserving.ae (ae_polytopeGP q N)] with X h1 h2
-        exact (equatorialEdgeCut_le_slice hq1 h1 h2).1
+        have hmp := qb (N := N) hU
+        have hmpS := (zH q N).comp hmp
+        filter_upwards [hmp.quasiMeasurePreserving.ae (qa (q + 1) N),
+          hmpS.quasiMeasurePreserving.ae (qa q N)] with X h1 h2
+        exact (zr hq1 h1 h2).1
       have hvc_q_int : Integrable (fun Y : Fin N → Fin q → ℝ => (vertexCount Y : ℝ))
-          (gMeas q N) := integrable_vertexCount q N
-      have hmp1 := (measurePreserving_tailVec q N).comp (measurePreserving_rowOrth (N := N) hU1)
-      have hmp2 := (measurePreserving_tailVec q N).comp (measurePreserving_rowOrth (N := N) hU2)
+          (gMeas q N) := zl q N
+      have hmp1 := (zH q N).comp (qb (N := N) hU1)
+      have hmp2 := (zH q N).comp (qb (N := N) hU2)
       have hi1 : Integrable (fun X => (vertexCount (fun i => tailVec (U1.mulVec (X i))) : ℝ))
-          (gMeas (q + 1) N) := mp_integrable_comp hmp1 hvc_q_int
+          (gMeas (q + 1) N) := zY hmp1 hvc_q_int
       have hi2 : Integrable (fun X => (vertexCount (fun i => tailVec (U2.mulVec (X i))) : ℝ))
-          (gMeas (q + 1) N) := mp_integrable_comp hmp2 hvc_q_int
+          (gMeas (q + 1) N) := zY hmp2 hvc_q_int
       have hmono := integral_mono_ae hwe_int (hi1.add hi2) ?_
       · change ∫ X, (wedgeEdgeCutCount hn m X : ℝ) ∂gMeas (q + 1) N ≤
           ∫ X, (vertexCount (fun i => tailVec (U1.mulVec (X i))) : ℝ) +
@@ -5500,13 +5500,13 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
         have hv1 : ∫ X, (vertexCount (fun i => tailVec (U1.mulVec (X i))) : ℝ)
             ∂gMeas (q + 1) N =
             ∫ Y, (vertexCount Y : ℝ) ∂gMeas q N :=
-          mp_integral_comp hmp1 hvc_q_int
+          zh hmp1 hvc_q_int
         have hv2 : ∫ X, (vertexCount (fun i => tailVec (U2.mulVec (X i))) : ℝ)
             ∂gMeas (q + 1) N =
             ∫ Y, (vertexCount Y : ℝ) ∂gMeas q N :=
-          mp_integral_comp hmp2 hvc_q_int
+          zh hmp2 hvc_q_int
         rw [hv1, hv2] at hmono; simpa [two_mul] using hmono
-      · filter_upwards [ae_polytopeGP (q + 1) N, hslice_U hU1, hslice_U hU2] with X hgp hs1 hs2
+      · filter_upwards [qa (q + 1) N, hslice_U hU1, hslice_U hU2] with X hgp hs1 hs2
         have hnat : wedgeEdgeCutCount hn m X ≤ vertexCount (fun i => tailVec (U1.mulVec (X i))) +
             vertexCount (fun i => tailVec (U2.mulVec (X i))) :=
           (hpointwise X hgp).2.trans (Nat.add_le_add hs1 hs2)
@@ -5515,15 +5515,15 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
       subst this
       have h0 : ∀ X : Fin 0 → Fin (q + 1) → ℝ, wedgeEdgeCutCount hn m X = 0 := fun X => by
         have _ : IsEmpty {p : (Fin (q + 1) → ℝ) × (Fin (q + 1) → ℝ) |
-            IsPolytopeEdge (hPoly X) p.1 p.2 ∧
-              InAngularWedge hn m p.1 ∧ ¬ InAngularWedge hn m p.2} := ⟨fun p => by
-          have hgp : PolytopeGP X := ⟨fun I _ => by
+            qP (hPoly X) p.1 p.2 ∧
+              qQ hn m p.1 ∧ ¬ qQ hn m p.2} := ⟨fun p => by
+          have hgp : qn X := ⟨fun I _ => by
             have : I = ∅ := Finset.eq_empty_of_isEmpty I
             subst this; exact linearIndependent_empty_type,
             fun v => by have : activeSet X v = ∅ := Finset.eq_empty_of_isEmpty _; simp [this],
             fun v hvc => by
               have : activeSet X v = ∅ := Finset.eq_empty_of_isEmpty _; simp [this] at hvc⟩
-          have hvc := ((isPolytopeVertex_iff_activeSet_card hgp p.1.1).mp p.2.1.1).2
+          have hvc := ((qA hgp p.1.1).mp p.2.1.1).2
           have : activeSet X p.1.1 = ∅ := Finset.eq_empty_of_isEmpty _
           simp [this] at hvc⟩
         exact Nat.card_of_isEmpty
@@ -5533,7 +5533,7 @@ private lemma expected_wedge_eq_and_cut_le {n N : ℕ} (hn : 2 ≤ n) {m : ℕ} 
 
 /-! ## Section 4: Gaussian tail bounds, exact equatorial recurrence, and uniform `1 / sqrt pi` -/
 
-private lemma stdNormalCDF_eq_integral (h : ℝ) :
+private lemma qd (h : ℝ) :
     stdNormalCDF h = ∫ x in Iic h, gaussianPDFReal 0 1 x := by
   rw [stdNormalCDF, Measure.real, gaussianReal_of_var_ne_zero 0 one_ne_zero,
     withDensity_apply _ measurableSet_Iic,
@@ -5542,7 +5542,7 @@ private lemma stdNormalCDF_eq_integral (h : ℝ) :
       (integrable_gaussianPDFReal 0 1).integrableOn.aestronglyMeasurable]
   rfl
 
-private lemma one_sub_stdNormalCDF_eq (h : ℝ) :
+private lemma zg (h : ℝ) :
     1 - stdNormalCDF h = ∫ x in Ioi h, gaussianPDFReal 0 1 x := by
   have hi := integrable_gaussianPDFReal 0 1
   have htot : ∫ x : ℝ, gaussianPDFReal 0 1 x = 1 :=
@@ -5551,36 +5551,36 @@ private lemma one_sub_stdNormalCDF_eq (h : ℝ) :
       (∫ x in Ioi h, gaussianPDFReal 0 1 x) = 1 := by
     rw [← setIntegral_union (Set.Iic_disjoint_Ioi le_rfl) measurableSet_Ioi
       hi.integrableOn hi.integrableOn, Set.Iic_union_Ioi, setIntegral_univ, htot]
-  rw [stdNormalCDF_eq_integral h]; linarith
+  rw [qd h]; linarith
 
-private lemma gaussianPDFReal_std (x : ℝ) :
+private lemma qu (x : ℝ) :
     gaussianPDFReal 0 1 x = (sqrt (2 * Real.pi))⁻¹ * exp (-x ^ 2 / 2) := by
   simp [gaussianPDFReal]
 
-private lemma stdNormalCDF_zero : stdNormalCDF 0 = 1 / 2 := by
-  have h1 := stdNormalCDF_eq_integral 0
-  have h2 := one_sub_stdNormalCDF_eq 0
+private lemma zc : stdNormalCDF 0 = 1 / 2 := by
+  have h1 := qd 0
+  have h2 := zg 0
   have hsymm : ∫ x in Iic (0 : ℝ), gaussianPDFReal 0 1 x =
       ∫ x in Ioi (0 : ℝ), gaussianPDFReal 0 1 x := by
     have hneg := integral_comp_neg_Ioi (0 : ℝ) (fun x : ℝ => gaussianPDFReal 0 1 x)
     simp only [neg_zero] at hneg; rw [← hneg]
-    exact setIntegral_congr_fun measurableSet_Ioi fun x _ => by simp [gaussianPDFReal_std]
+    exact setIntegral_congr_fun measurableSet_Ioi fun x _ => by simp [qu]
   linarith
 
-private lemma stdNormalCDF_mono {a b : ℝ} (hab : a ≤ b) : stdNormalCDF a ≤ stdNormalCDF b :=
+private lemma qv {a b : ℝ} (hab : a ≤ b) : stdNormalCDF a ≤ stdNormalCDF b :=
   measureReal_mono (Set.Iic_subset_Iic.mpr hab)
 
 private lemma hasDerivAt_stdNormalCDF (h : ℝ) :
     HasDerivAt stdNormalCDF (gaussianPDFReal 0 1 h) h := by
   have hcont : Continuous (gaussianPDFReal 0 1) := by
     have : gaussianPDFReal 0 1 = fun x => (sqrt (2 * Real.pi))⁻¹ * exp (-x ^ 2 / 2) :=
-      funext gaussianPDFReal_std
+      funext qu
     rw [this]; fun_prop
   have hi := integrable_gaussianPDFReal 0 1
   have hadd : ∀ x : ℝ,
       stdNormalCDF x = stdNormalCDF 0 + ∫ t in (0 : ℝ)..x, gaussianPDFReal 0 1 t := by
     intro x
-    rw [stdNormalCDF_eq_integral x, stdNormalCDF_eq_integral 0]
+    rw [qd x, qd 0]
     rcases le_total 0 x with hx | hx
     · rw [intervalIntegral.integral_of_le hx,
         ← setIntegral_union (Iic_disjoint_Ioc le_rfl) measurableSet_Ioc
@@ -5598,7 +5598,7 @@ private lemma hasDerivAt_stdNormalCDF (h : ℝ) :
     hcont.continuousAt).hasDerivAt
   exact (hd.const_add (stdNormalCDF 0)).congr_of_eventuallyEq (Eventually.of_forall hadd)
 
-private lemma integral_Ioi_mul_exp_neg_sq {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c) :
+private lemma zR {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c) :
     IntegrableOn (fun x : ℝ => x * exp (-a * x ^ 2 / 2)) (Ioi c) volume ∧
     ∫ x in Ioi c, x * exp (-a * x ^ 2 / 2) = exp (-a * c ^ 2 / 2) / a := by
   have hd : ∀ x : ℝ, HasDerivAt (fun t => -exp (-a * t ^ 2 / 2) / a)
@@ -5643,25 +5643,25 @@ private lemma integral_Ioi_mul_exp_neg_sq {a c : ℝ} (ha : 0 < a) (hc : 0 ≤ c
 
 private lemma one_sub_stdNormalCDF_le {r : ℝ} (hr : 0 < r) :
     1 - stdNormalCDF r ≤ exp (-r ^ 2 / 2) / (sqrt (2 * Real.pi) * r) := by
-  obtain ⟨hint_x, hftc⟩ := integral_Ioi_mul_exp_neg_sq zero_lt_one hr.le
-  simp only [neg_one_mul, div_one] at hint_x hftc; rw [one_sub_stdNormalCDF_eq r]
+  obtain ⟨hint_x, hftc⟩ := zR zero_lt_one hr.le
+  simp only [neg_one_mul, div_one] at hint_x hftc; rw [zg r]
   calc ∫ x in Ioi r, gaussianPDFReal 0 1 x
       ≤ ∫ x in Ioi r, ((sqrt (2 * Real.pi) * r)⁻¹ * (x * exp (-x ^ 2 / 2))) := by
         refine setIntegral_mono_on (integrable_gaussianPDFReal 0 1).integrableOn
           (hint_x.const_mul _) measurableSet_Ioi fun x hx => ?_
-        rw [gaussianPDFReal_std, mul_inv]
+        rw [qu, mul_inv]
         have : 1 ≤ r⁻¹ * x := (one_le_inv_mul₀ hr).mpr (le_of_lt hx)
         have hc : 0 ≤ (sqrt (2 * Real.pi))⁻¹ * exp (-x ^ 2 / 2) := by positivity
         nlinarith
     _ = (sqrt (2 * Real.pi) * r)⁻¹ * exp (-r ^ 2 / 2) := by rw [integral_const_mul, hftc]
     _ = exp (-r ^ 2 / 2) / (sqrt (2 * Real.pi) * r) := (div_eq_inv_mul _ _).symm
 
-private lemma one_sub_stdNormalCDF_ge {r : ℝ} (hr : 1 ≤ r) :
+private lemma zL {r : ℝ} (hr : 1 ≤ r) :
     exp (-r ^ 2 / 2) / (12 * r) ≤ 1 - stdNormalCDF r := by
   have hrp : 0 < r := by linarith
   have h12 : (1 / 12 : ℝ) ≤ (sqrt (2 * Real.pi))⁻¹ * exp (-3 / 2) := by
-    have he : exp 1 < 2.72 := by linarith [exp_one_lt]
-    have hpi : Real.pi < 3.15 := pi_bounds_elem.2
+    have he : exp 1 < 2.72 := by linarith [zm]
+    have hpi : Real.pi < 3.15 := zF.2
     have he3 : exp 3 < 2.72 ^ 3 := by
       have : exp 3 = exp 1 ^ 3 := by rw [← exp_nat_mul]; norm_num
       rw [this]; exact pow_lt_pow_left₀ he (exp_pos 1).le (by norm_num)
@@ -5675,7 +5675,7 @@ private lemma one_sub_stdNormalCDF_ge {r : ℝ} (hr : 1 ≤ r) :
     have hinv : (1 / 12 : ℝ) ≤ (sqrt (2 * Real.pi) * exp (3 / 2))⁻¹ := by
       rw [one_div]; exact inv_anti₀ hpos hsq
     rwa [mul_inv, ← exp_neg, show -(3 / 2 : ℝ) = -3 / 2 by ring] at hinv
-  rw [one_sub_stdNormalCDF_eq r]
+  rw [zg r]
   have hsub : Ioc r (r + 1 / r) ⊆ Ioi r := fun _ hx => hx.1
   have hle_int : ∫ x in Ioc r (r + 1 / r), gaussianPDFReal 0 1 x ≤
       ∫ x in Ioi r, gaussianPDFReal 0 1 x :=
@@ -5683,7 +5683,7 @@ private lemma one_sub_stdNormalCDF_ge {r : ℝ} (hr : 1 ≤ r) :
       (Eventually.of_forall fun x => gaussianPDFReal_nonneg 0 1 x) hsub.eventuallyLE
   have hlow : ∀ x ∈ Ioc r (r + 1 / r), exp (-r ^ 2 / 2) / 12 ≤ gaussianPDFReal 0 1 x := by
     intro x hx
-    rw [gaussianPDFReal_std]
+    rw [qu]
     have hxsq : -x ^ 2 / 2 ≥ -r ^ 2 / 2 - 3 / 2 := by
       have h1 : x ^ 2 ≤ (r + 1 / r) ^ 2 :=
         sq_le_sq' (by linarith [hx.1, show 0 < 1 / r by positivity]) hx.2
@@ -5713,7 +5713,7 @@ private lemma one_sub_stdNormalCDF_ge {r : ℝ} (hr : 1 ≤ r) :
 private noncomputable def capMom (k m M : ℕ) : ℝ :=
   ∫ h in Ioi (0 : ℝ), h ^ k * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M
 
-private lemma integrableOn_gaussCapMoment (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M : ℕ) :
+private lemma qH (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M : ℕ) :
     IntegrableOn (fun h : ℝ => h ^ k * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M)
       (Ioi 0) volume := by
   have hm1 : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm
@@ -5725,9 +5725,9 @@ private lemma integrableOn_gaussCapMoment (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M 
       congr 2; ring)).integrableOn
   refine hdom.mono' ?_ ((ae_restrict_mem measurableSet_Ioi).mono fun h hh => ?_)
   · exact (((continuous_pow k).mul (continuous_exp.comp (by fun_prop))).mul
-      (continuous_stdNormalCDF.pow M)).aestronglyMeasurable
+      (zC.pow M)).aestronglyMeasurable
   · have hpos : 0 < h := hh
-    have hb := stdNormalCDF_bounds h
+    have hb := qD h
     rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by positivity) (pow_nonneg hb.1 M))]
     have hphi : stdNormalCDF h ^ M ≤ 1 := pow_le_one₀ hb.1 hb.2
     have hpow : h ^ k * exp (-h ^ 2 / 4) ≤ Ck := by
@@ -5771,15 +5771,15 @@ private lemma integrableOn_gaussCapMoment (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M 
       _ = (h ^ k * exp (-h ^ 2 / 4)) * exp (-h ^ 2 / 4) := by ring
       _ ≤ Ck * exp (-h ^ 2 / 4) := mul_le_mul_of_nonneg_right hpow (exp_pos _).le
 
-private lemma gaussCapMoment_pos (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M : ℕ) :
+private lemma za (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M : ℕ) :
     0 < capMom k m M := by
   unfold capMom
   have hsub : Ioc (1 : ℝ) 2 ⊆ Ioi 0 := fun _ hx => zero_lt_one.trans hx.1
-  have hle := setIntegral_mono_set (integrableOn_gaussCapMoment k hm M)
+  have hle := setIntegral_mono_set (qH k hm M)
     ((ae_restrict_mem measurableSet_Ioi).mono fun h hh => by
       have : 0 < h := hh
       exact mul_nonneg (mul_nonneg (pow_nonneg this.le k) (exp_pos _).le)
-        (pow_nonneg (stdNormalCDF_bounds h).1 M)) hsub.eventuallyLE
+        (pow_nonneg (qD h).1 M)) hsub.eventuallyLE
   have hc : 0 < exp (-(m : ℝ) * 2) * (1 / 2 : ℝ) ^ M := by positivity
   have hlow : exp (-(m : ℝ) * 2) * (1 / 2 : ℝ) ^ M ≤ ∫ h in Ioc (1 : ℝ) 2,
         h ^ k * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M := by
@@ -5787,7 +5787,7 @@ private lemma gaussCapMoment_pos (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M : ℕ) :
         = ∫ _h in Ioc (1 : ℝ) 2, (exp (-(m : ℝ) * 2) * (1 / 2 : ℝ) ^ M) := by
           simp [volume_real_Ioc_of_le (show (1 : ℝ) ≤ 2 by norm_num)]; norm_num
       _ ≤ _ := setIntegral_mono_on (integrableOn_const (by simp))
-          ((integrableOn_gaussCapMoment k hm M).mono_set hsub)
+          ((qH k hm M).mono_set hsub)
           measurableSet_Ioc fun h hh => by
             have hk1 : (1 : ℝ) ≤ h ^ k := one_le_pow₀ hh.1.le
             have hexp : exp (-(m : ℝ) * 2) ≤ exp (-(m : ℝ) * h ^ 2 / 2) := by
@@ -5796,13 +5796,13 @@ private lemma gaussCapMoment_pos (k : ℕ) {m : ℕ} (hm : 1 ≤ m) (M : ℕ) :
               have hmp : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
               nlinarith
             have hphi : (1 / 2 : ℝ) ^ M ≤ stdNormalCDF h ^ M := pow_le_pow_left₀ (by norm_num)
-                (stdNormalCDF_zero ▸ stdNormalCDF_mono (by linarith [hh.1])) M
+                (zc ▸ qv (by linarith [hh.1])) M
             calc exp (-(m : ℝ) * 2) * (1 / 2 : ℝ) ^ M
                 ≤ 1 * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M := by
                   rw [one_mul]; exact mul_le_mul hexp hphi (by positivity) (exp_pos _).le
               _ ≤ h ^ k * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M :=
                   mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hk1 (exp_pos _).le)
-                    (pow_nonneg (stdNormalCDF_bounds h).1 M)
+                    (pow_nonneg (qD h).1 M)
   linarith
 
 private lemma incomplete_gamma_integral {n : ℕ} (hn : 1 ≤ n) {A h₀ : ℝ} (hA : 0 < A) (hh : 1 ≤ h₀) :
@@ -5874,7 +5874,7 @@ private lemma expected_vertexCount_combine {n : ℕ} (hn : 2 ≤ n) {L C I : ℝ
         show 2 * (n : ℝ) / Real.pi * (2 ^ 2 / (n : ℝ) ^ 2) = 8 / ((n : ℝ) * Real.pi) by
           field_simp [hnp.ne', hpi.ne']; ring,
         div_le_iff₀ (mul_pos hnp hpi)]
-      linarith [pi_bounds_elem.1, mul_le_mul_of_nonneg_right hnge2 hpi.le]
+      linarith [zF.1, mul_le_mul_of_nonneg_right hnge2 hpi.le]
     exact le_of_sq_le_sq hsq (by norm_num)
   have h34_pow : (6 / 5 : ℝ) * (34 : ℝ) ^ n + 1 ≤ (40 : ℝ) ^ n := by
     obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 2 := ⟨n - 2, by omega⟩
@@ -5919,7 +5919,7 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
     rw [Nat.cast_sub (by omega : n ≤ N)]
     have : 2 * (n : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN_ge_2n
     linarith
-  rw [expected_vertexCount_eq_aux (by omega) (by omega)]
+  rw [qc (by omega) (by omega)]
   set h₀ : ℝ := sqrt (2 * L)
   have hh₀_ge : 40 ≤ h₀ := le_sqrt_of_sq_le (by linarith)
   have hh₀_pos : 0 < h₀ := by linarith
@@ -5932,16 +5932,16 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
     have htail : exp (-h ^ 2 / 2) / (12 * h₀) ≤ 1 - stdNormalCDF h := by
       by_cases h1 : 1 ≤ h
       · refine (div_le_div_of_nonneg_left (exp_pos _).le (by positivity) ?_).trans
-          (one_sub_stdNormalCDF_ge h1)
+          (zL h1)
         linarith [hh.2]
       · have hlt : h < 1 := lt_of_not_ge h1
         have hstep1 : exp (-(1 : ℝ) ^ 2 / 2) / (12 * 1) ≤ 1 - stdNormalCDF h :=
-          (one_sub_stdNormalCDF_ge le_rfl).trans (by linarith [stdNormalCDF_mono hlt.le])
+          (zL le_rfl).trans (by linarith [qv hlt.le])
         refine le_trans ?_ hstep1
         rw [mul_one, div_le_div_iff₀ (by positivity) (by norm_num)]
         have he1 : exp (1 / 2) ≤ h₀ := by
           have : exp (1 / 2) ≤ exp 1 := exp_le_exp.mpr (by norm_num)
-          linarith [exp_one_lt]
+          linarith [zm]
         have : exp (-h ^ 2 / 2) ≤ exp (1 / 2) * exp (-(1 : ℝ) ^ 2 / 2) := by
           rw [← exp_add]; exact exp_le_exp.mpr (by nlinarith [sq_nonneg h])
         nlinarith [exp_pos (-(1 : ℝ) ^ 2 / 2)]
@@ -5950,7 +5950,7 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
       linarith
     calc stdNormalCDF h ^ (N - n)
         ≤ exp (-(exp (-h ^ 2 / 2) / (12 * h₀))) ^ (N - n) :=
-          pow_le_pow_left₀ (stdNormalCDF_bounds h).1 h1 _
+          pow_le_pow_left₀ (qD h).1 h1 _
       _ = exp (-A * exp (-h ^ 2 / 2)) := by
           rw [← exp_nat_mul]; congr 1; simp only [A]; ring
   have hchoose_le : (Nat.choose N n : ℝ) ≤ (N : ℝ) ^ n / (n.factorial : ℝ) := by
@@ -5966,7 +5966,7 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
     exact div_le_div_of_nonneg_right (pow_le_pow_left₀ hNpos.le hN24 n) (by positivity)
   let f : ℝ → ℝ := fun h => exp (-(n : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (N - n)
   have hf_int : IntegrableOn f (Ioi 0) volume := by
-    simpa [f] using integrableOn_gaussCapMoment 0 (by omega) (N - n)
+    simpa [f] using qH 0 (by omega) (N - n)
   have hsplit : ∫ h in Ioi (0 : ℝ), f h =
       (∫ h in Ioc (0 : ℝ) 1, f h) + (∫ h in Ioc (1 : ℝ) h₀, f h) +
       (∫ h in Ioi h₀, f h) := by
@@ -6020,7 +6020,7 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
             exp_le_exp.mpr (by nlinarith [hh.1, hh.2])
           have h2 : exp (1 / 2) ≤ 2 := by
             have : exp (1 / 2) ^ 2 = exp 1 := by rw [← exp_nat_mul]; norm_num
-            nlinarith [exp_one_lt, exp_pos (1 / 2)]
+            nlinarith [zm, exp_pos (1 / 2)]
           have h3 : (1 / 2 : ℝ) ≤ exp (-(1 : ℝ) / 2) := by
             rw [show -(1 : ℝ) / 2 = -(1 / 2 : ℝ) by ring, exp_neg, ← one_div]
             exact one_div_le_one_div_of_le (exp_pos _) h2
@@ -6090,12 +6090,12 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
           exact mul_le_of_le_one_right (by positivity)
             (incomplete_gamma_integral (by omega) hA_pos (by linarith))
   have hI3 : (Nat.choose N n : ℝ) * ∫ h in Ioi h₀, f h ≤ 1 / (n : ℝ) := by
-    obtain ⟨hint_t, hftc⟩ := integral_Ioi_mul_exp_neg_sq (a := (n : ℝ)) (by positivity) hh₀_pos.le
+    obtain ⟨hint_t, hftc⟩ := zR (a := (n : ℝ)) (by positivity) hh₀_pos.le
     have hle_t : ∫ h in Ioi h₀, f h ≤ exp (-(n : ℝ) * h₀ ^ 2 / 2) / (n : ℝ) := by
       rw [← hftc]
       refine setIntegral_mono_on (hf_int.mono_set fun _ hx => hh₀_pos.trans hx) hint_t
         measurableSet_Ioi fun h hh => ?_
-      have hb := stdNormalCDF_bounds h
+      have hb := qD h
       have h1 : (1 : ℝ) ≤ h := by linarith [show h₀ < h from hh]
       calc f h ≤ exp (-(n : ℝ) * h ^ 2 / 2) * 1 :=
             mul_le_mul_of_nonneg_left (pow_le_one₀ hb.1 hb.2) (exp_pos _).le
@@ -6108,7 +6108,7 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
         ≤ ((N : ℝ) ^ n / (n.factorial : ℝ)) * (((N : ℝ) ^ n)⁻¹ / (n : ℝ)) :=
           mul_le_mul hchoose_le (hexp_h₀ ▸ hle_t)
             (setIntegral_nonneg measurableSet_Ioi fun h _ =>
-              mul_nonneg (exp_pos _).le (pow_nonneg (stdNormalCDF_bounds h).1 _))
+              mul_nonneg (exp_pos _).le (pow_nonneg (qD h).1 _))
             (by positivity)
       _ = 1 / ((n.factorial : ℝ) * (n : ℝ)) := by
           have hne : (N : ℝ) ^ n ≠ 0 := by positivity
@@ -6119,9 +6119,9 @@ private lemma expected_vertexCount_le {n N : ℕ} (hn : 2 ≤ n)
             (le_mul_of_one_le_left (by positivity) hf1)
   have h12_nn : 0 ≤ (∫ h in Ioc (0 : ℝ) 1, f h) + (∫ h in Ioc (1 : ℝ) h₀, f h) :=
     add_nonneg (setIntegral_nonneg measurableSet_Ioc fun h _ =>
-        mul_nonneg (exp_pos _).le (pow_nonneg (stdNormalCDF_bounds h).1 _))
+        mul_nonneg (exp_pos _).le (pow_nonneg (qD h).1 _))
       (setIntegral_nonneg measurableSet_Ioc fun h _ =>
-        mul_nonneg (exp_pos _).le (pow_nonneg (stdNormalCDF_bounds h).1 _))
+        mul_nonneg (exp_pos _).le (pow_nonneg (qD h).1 _))
   have hcomb : (Nat.choose N n : ℝ) * ∫ h in Ioi (0 : ℝ), f h ≤
       (2 / (n : ℝ)) * (24 * h₀) ^ n + 1 / (n : ℝ) := by
     rw [hsplit, mul_add]
@@ -6158,7 +6158,7 @@ private lemma gaussCapMoment_ibp {m M : ℕ} (hm : 1 ≤ m) (_hM : 1 ≤ M) :
         ((M : ℝ) * stdNormalCDF h ^ (M - 1) * gaussianPDFReal 0 1 h) h :=
       ((hasDerivAt_stdNormalCDF h).pow M).congr_deriv (by ring)
     refine (he.mul hp).congr_deriv ?_
-    simp only [d1, d2, gaussianPDFReal_std, pow_one, one_mul, Nat.cast_add, Nat.cast_one,
+    simp only [d1, d2, qu, pow_one, one_mul, Nat.cast_add, Nat.cast_one,
       div_eq_mul_inv]
     have hexp : exp (-(m : ℝ) * h ^ 2 / 2) * exp (-h ^ 2 / 2) =
         exp (-((m : ℝ) + 1) * h ^ 2 / 2) := by rw [← exp_add]; congr 1; ring
@@ -6170,23 +6170,23 @@ private lemma gaussCapMoment_ibp {m M : ℕ} (hm : 1 ≤ m) (_hM : 1 ≤ M) :
           (m : ℝ) * (h * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M) := by ring
       _ = _ := by rw [hexp]; ring
   have hi1 : IntegrableOn d1 (Ioi 0) volume := IntegrableOn.congr_fun
-      ((integrableOn_gaussCapMoment 0 (by omega : 1 ≤ m + 1) (M - 1)).const_mul
+      ((qH 0 (by omega : 1 ≤ m + 1) (M - 1)).const_mul
         ((M : ℝ) / sqrt (2 * Real.pi)))
       (fun _ _ => by simp only [d1, pow_zero]) measurableSet_Ioi
   have hi2 : IntegrableOn d2 (Ioi 0) volume :=
-    (integrableOn_gaussCapMoment 1 hm M).const_mul (m : ℝ)
+    (qH 1 hm M).const_mul (m : ℝ)
   have htend : Tendsto g atTop (𝓝 0) :=
     tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
       (tendsto_exp_atBot.comp <| (tendsto_const_nhds.neg_mul_atTop (show -(m : ℝ) / 2 < 0 by
             have : (1 : ℝ) ≤ (m : ℝ) := Nat.one_le_cast.mpr hm; linarith)
           (tendsto_id.atTop_mul_atTop₀ tendsto_id)).congr fun t => by dsimp only [id]; ring)
       (Eventually.of_forall fun h =>
-        mul_nonneg (exp_pos _).le (pow_nonneg (stdNormalCDF_bounds h).1 M))
+        mul_nonneg (exp_pos _).le (pow_nonneg (qD h).1 M))
       (Eventually.of_forall fun h =>
         mul_le_of_le_one_right (exp_pos _).le
-          (pow_le_one₀ (stdNormalCDF_bounds h).1 (stdNormalCDF_bounds h).2))
+          (pow_le_one₀ (qD h).1 (qD h).2))
   have hftc := integral_Ioi_of_hasDerivAt_of_tendsto' hd (hi1.sub hi2) htend
-  have hg0 : g 0 = (1 / 2 : ℝ) ^ M := by simp [g, stdNormalCDF_zero]
+  have hg0 : g 0 = (1 / 2 : ℝ) ^ M := by simp [g, zc]
   rw [integral_sub hi1 hi2, hg0, zero_sub] at hftc
   have hd1_eq : ∫ h in Ioi (0 : ℝ), d1 h =
       ((M : ℝ) / sqrt (2 * Real.pi)) * capMom 0 (m + 1) (M - 1) := by
@@ -6195,7 +6195,7 @@ private lemma gaussCapMoment_ibp {m M : ℕ} (hm : 1 ≤ m) (_hM : 1 ≤ M) :
     simp only [d2, capMom, integral_const_mul]
   linarith
 
-private lemma gaussCapMoment_zero_ge {m M : ℕ} (hm : 1 ≤ m)
+private lemma zS {m M : ℕ} (hm : 1 ≤ m)
     (hL : 128 ≤ log ((M : ℝ) / (m : ℝ))) :
     (1 / sqrt (2 * log ((M : ℝ) / (m : ℝ)))) *
       exp (-(m : ℝ) * (log ((M : ℝ) / (m : ℝ)) + 3)) ≤
@@ -6216,15 +6216,15 @@ private lemma gaussCapMoment_zero_ge {m M : ℕ} (hm : 1 ≤ m)
   have hb_pos : 0 < b := by linarith
   have hb_sq : b ^ 2 = 2 * log R := sq_sqrt (by linarith)
   have hsub : Ioc b (b + 1 / b) ⊆ Ioi 0 := fun _ hx => hb_pos.trans hx.1
-  have h1 := setIntegral_mono_set (integrableOn_gaussCapMoment 0 hm M)
+  have h1 := setIntegral_mono_set (qH 0 hm M)
     ((ae_restrict_mem measurableSet_Ioi).mono fun h _ =>
       mul_nonneg (mul_nonneg (by simp) (exp_pos _).le)
-        (pow_nonneg (stdNormalCDF_bounds h).1 M)) hsub.eventuallyLE
+        (pow_nonneg (qD h).1 M)) hsub.eventuallyLE
   have hphib : exp (-(m : ℝ)) ≤ stdNormalCDF b ^ M := by
     have hub := one_sub_stdNormalCDF_le hb_pos
     have he_b : exp (-b ^ 2 / 2) = 1 / R := by
       rw [hb_sq, show -(2 * log R) / 2 = -log R by ring, exp_neg, hexpL, one_div]
-    have hsp : 1 ≤ sqrt (2 * Real.pi) := one_le_sqrt.mpr (by linarith [pi_bounds_elem.1])
+    have hsp : 1 ≤ sqrt (2 * Real.pi) := one_le_sqrt.mpr (by linarith [zF.1])
     have hden : 2 * R ≤ R * (sqrt (2 * Real.pi) * b) :=
       (mul_comm (2 : ℝ) R) ▸ mul_le_mul_of_nonneg_left (by nlinarith) hR_pos.le
     have htail : 1 - stdNormalCDF b ≤ 1 / (2 * R) := by
@@ -6252,20 +6252,20 @@ private lemma gaussCapMoment_zero_ge {m M : ℕ} (hm : 1 ≤ m)
         simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply,
           Set.univ_inter, volume_real_Ioc_of_le hbb, add_sub_cancel_left, smul_eq_mul]
     _ ≤ _ := setIntegral_mono_on (integrableOn_const (by simp))
-        ((integrableOn_gaussCapMoment 0 hm M).mono_set hsub) measurableSet_Ioc fun h hh => by
+        ((qH 0 hm M).mono_set hsub) measurableSet_Ioc fun h hh => by
           rw [pow_zero, one_mul,
             show -(m : ℝ) * (log R + 3) = -(m : ℝ) * (log R + 2) + -(m : ℝ) by ring,
             exp_add]
           refine mul_le_mul (exp_le_exp.mpr ?_)
-            (hphib.trans (pow_le_pow_left₀ (stdNormalCDF_bounds b).1
-              (stdNormalCDF_mono hh.1.le) M)) (exp_pos _).le (exp_pos _).le
+            (hphib.trans (pow_le_pow_left₀ (qD b).1
+              (qv hh.1.le) M)) (exp_pos _).le (exp_pos _).le
           have hle : h ^ 2 ≤ (b + 1 / b) ^ 2 := sq_le_sq' (by linarith [hh.1]) hh.2
           have hexp' : (b + 1 / b) ^ 2 = b ^ 2 + 2 + 1 / b ^ 2 := by field_simp [hb_pos.ne']; ring
           have hinv : 1 / b ^ 2 ≤ 1 := div_le_one_of_le₀ (by nlinarith) (sq_nonneg b)
           have hsq : h ^ 2 ≤ 2 * log R + 4 := by linarith
           nlinarith
 
-private lemma exp_ge_cube_div_six {u : ℝ} (hu : 0 ≤ u) : u ^ 3 / 6 ≤ exp u := by
+private lemma zf {u : ℝ} (hu : 0 ≤ u) : u ^ 3 / 6 ≤ exp u := by
   refine le_trans ?_ (sum_le_exp_of_nonneg hu 4)
   have := single_le_sum (f := fun j => u ^ j / (j.factorial : ℝ))
     (fun _ _ => by positivity) (Finset.mem_range.mpr (show 3 < 4 by norm_num))
@@ -6293,13 +6293,13 @@ private lemma gaussCapMoment_low_tail_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ} (
   have ha_sq : a ^ 2 = (2 - δ) * log R := sq_sqrt (by nlinarith)
   have hb_sq : b ^ 2 = 2 * log R := sq_sqrt (by linarith)
   have ha_le_b : a ≤ b := sqrt_le_sqrt (by nlinarith)
-  have hJ0_ge := gaussCapMoment_zero_ge hm hL_num
+  have hJ0_ge := zS hm hL_num
   set K : ℝ := exp (δ * log R / 2) / (12 * a)
   have hphia : stdNormalCDF a ^ M ≤ exp (-(m : ℝ) * K) := by
-    have hlb := one_sub_stdNormalCDF_ge ha_ge
+    have hlb := zL ha_ge
     have h1 : stdNormalCDF a ≤ exp (-(exp (-a ^ 2 / 2) / (12 * a))) := by
       linarith [add_one_le_exp (-(exp (-a ^ 2 / 2) / (12 * a)))]
-    refine (pow_le_pow_left₀ (stdNormalCDF_bounds a).1 h1 M).trans_eq ?_
+    refine (pow_le_pow_left₀ (qD a).1 h1 M).trans_eq ?_
     rw [← exp_nat_mul, hRM_eq]; congr 1
     have hr_eq : R * exp (-a ^ 2 / 2) = exp (δ * log R / 2) := by
       conv_lhs => rw [← exp_log hR_pos]
@@ -6308,18 +6308,18 @@ private lemma gaussCapMoment_low_tail_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ} (
   have hI : (∫ h in Ioc (0 : ℝ) a,
       h ^ 0 * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M) ≤
       a * exp (-(m : ℝ) * K) := by
-    refine (setIntegral_mono_on ((integrableOn_gaussCapMoment 0 hm M).mono_set fun _ hx => hx.1)
+    refine (setIntegral_mono_on ((qH 0 hm M).mono_set fun _ hx => hx.1)
       (integrableOn_const (C := exp (-(m : ℝ) * K)) measure_Ioc_lt_top.ne)
       measurableSet_Ioc fun h hh => ?_).trans_eq ?_
     · rw [pow_zero, one_mul]
       exact (mul_le_mul (exp_le_one_iff.mpr (by nlinarith [mul_nonneg hmp.le (sq_nonneg h)]))
-        (pow_le_pow_left₀ (stdNormalCDF_bounds h).1 (stdNormalCDF_mono hh.2) M)
-        (pow_nonneg (stdNormalCDF_bounds h).1 M) zero_le_one).trans (by rw [one_mul]; exact hphia)
+        (pow_le_pow_left₀ (qD h).1 (qv hh.2) M)
+        (pow_nonneg (qD h).1 M) zero_le_one).trans (by rw [one_mul]; exact hphia)
     · simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply,
         Set.univ_inter, volume_real_Ioc_of_le ha_pos.le, sub_zero, smul_eq_mul]
   have hbig : 2 * log R + 3 ≤ K := by
     rw [le_div_iff₀ (by positivity)]
-    have h3 := exp_ge_cube_div_six (show 0 ≤ δ * log R / 2 by positivity)
+    have h3 := zf (show 0 ≤ δ * log R / 2 by positivity)
     have hd2L : 400 ≤ δ ^ 2 * log R := by
       have := (div_le_iff₀ (sq_pos_of_pos hδ0)).mp hL_ge2; linarith
     have hsq' : 400 * log R ≤ (δ * log R) ^ 2 :=
@@ -6345,7 +6345,7 @@ private lemma gaussCapMoment_low_tail_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ} (
           (exp_pos _).le (by positivity)
     _ ≤ δ / 8 := by
         rw [hb_sq, exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)]
-        have h3 := mul_le_mul_of_nonneg_left (exp_ge_cube_div_six hL_pos.le) hδ0.le
+        have h3 := mul_le_mul_of_nonneg_left (zf hL_pos.le) hδ0.le
         have h1 : (16 : ℝ) ≤ (δ * log R) * (log R / 6) :=
           (show (16 : ℝ) ≤ 32 * (128 / 6) by norm_num).trans
             (mul_le_mul hδL (by linarith) (by norm_num) (by positivity))
@@ -6370,17 +6370,17 @@ private lemma gaussCapMoment_up_tail_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ} (h
   have hc_pos : 0 < c := sqrt_pos.mpr (by nlinarith)
   have hb_sq : b ^ 2 = 2 * log R := sq_sqrt (by linarith)
   have hc_sq : c ^ 2 = (2 + δ) * log R := sq_sqrt (by nlinarith)
-  have hJ0_ge := gaussCapMoment_zero_ge hm hL_num
-  obtain ⟨hint_t, hftc⟩ := integral_Ioi_mul_exp_neg_sq hmp hc_pos.le
+  have hJ0_ge := zS hm hL_num
+  obtain ⟨hint_t, hftc⟩ := zR hmp hc_pos.le
   have hI : (∫ h in Ioi c, h ^ 1 * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M) ≤
       exp (-(m : ℝ) * c ^ 2 / 2) :=
     (setIntegral_mono_on
-      ((integrableOn_gaussCapMoment 1 hm M).mono_set fun _ hx => hc_pos.trans hx)
+      ((qH 1 hm M).mono_set fun _ hx => hc_pos.trans hx)
       hint_t measurableSet_Ioi fun h hh => by
         have hhp : 0 < h := hc_pos.trans hh
         rw [pow_one]
         exact mul_le_of_le_one_right (mul_nonneg hhp.le (exp_pos _).le)
-          (pow_le_one₀ (stdNormalCDF_bounds h).1 (stdNormalCDF_bounds h).2)).trans
+          (pow_le_one₀ (qD h).1 (qD h).2)).trans
       (hftc.trans_le (div_le_self (exp_pos _).le hm1))
   calc _ ≤ exp (-(m : ℝ) * c ^ 2 / 2) / ((1 / b) * exp (-(m : ℝ) * (log R + 3))) :=
         div_le_div₀ (exp_pos _).le hI (by positivity) hJ0_ge
@@ -6393,7 +6393,7 @@ private lemma gaussCapMoment_up_tail_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ} (h
     _ ≤ δ / 8 := by
         rw [exp_neg, ← div_eq_mul_inv, div_le_iff₀ (exp_pos _)]
         have h3 := mul_le_mul_of_nonneg_left
-          (exp_ge_cube_div_six (show 0 ≤ δ * log R / 4 by positivity)) hδ0.le
+          (zf (show 0 ≤ δ * log R / 4 by positivity)) hδ0.le
         have hd2L : 400 ≤ δ ^ 2 * log R := by
           have := (div_le_iff₀ (sq_pos_of_pos hδ0)).mp hL_ge2; linarith
         have hL_pos : 0 < log R := by linarith
@@ -6429,9 +6429,9 @@ private lemma gaussCapMoment_extra_tails_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ
   have hRM_eq : (M : ℝ) = (m : ℝ) * R := by rw [mul_comm]; exact (div_eq_iff hmp.ne').mp rfl
   set b : ℝ := sqrt (2 * log R)
   have hb_pos : 0 < b := sqrt_pos.mpr (by linarith)
-  have hJ0_ge := gaussCapMoment_zero_ge hm hL_num
+  have hJ0_ge := zS hm hL_num
   have h3R : log R ^ 3 / 6 ≤ R :=
-    (exp_ge_cube_div_six hL_pos.le).trans_eq (exp_log hR_pos)
+    (zf hL_pos.le).trans_eq (exp_log hR_pos)
   have hL2 : 128 * log R ≤ log R ^ 2 :=
     (mul_le_mul_of_nonneg_right hL_num hL_pos.le).trans_eq (sq _).symm
   have hL3 : 128 * 128 * log R ≤ log R ^ 3 :=
@@ -6455,7 +6455,7 @@ private lemma gaussCapMoment_extra_tails_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ
       rw [show (1 / 2 : ℝ) ^ M = exp ((M : ℝ) * (-log 2)) by
         rw [exp_nat_mul, exp_neg, exp_log two_pos, one_div], hRM_eq]
       exact exp_le_exp.mpr (by
-        have h2 : (1 / 2 : ℝ) ≤ log 2 := by linarith [log_two_bounds_elem.1]
+        have h2 : (1 / 2 : ℝ) ≤ log 2 := by linarith [zt.1]
         have := mul_le_mul_of_nonneg_left h2 (mul_nonneg hmp.le hR_pos.le); linarith)
     calc (1 / 2 : ℝ) ^ M / ((m : ℝ) * capMom 0 m M)
         ≤ exp (-(m : ℝ) * (R / 2)) /
@@ -6487,7 +6487,7 @@ private lemma gaussCapMoment_extra_tails_le {m M : ℕ} (hm : 1 ≤ m) {δ : ℝ
         (exp_le_exp.mpr (by linarith))
     have hcoef : (1 / 2 : ℝ) ≤ sqrt (2 * (m : ℝ) / Real.pi) := le_sqrt_of_sq_le (by
         rw [div_pow, one_pow, div_le_div_iff₀ (by norm_num : (0 : ℝ) < 2 ^ 2) pi_pos]
-        linarith [pi_bounds_elem.2])
+        linarith [zF.2])
     calc _ ≤ exp ((m : ℝ) * (2 - R / 3)) /
             ((1 / 2) * ((1 / b) * exp (-(m : ℝ) * (log R + 3)))) :=
           div_le_div₀ (exp_pos _).le hnum (by positivity)
@@ -6560,9 +6560,9 @@ private lemma gaussCapMoment_ratio_uniform {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ
   have hc_sq : c ^ 2 = (2 + δ) * log R := sq_sqrt (by positivity)
   have ha_le_b : a ≤ b := sqrt_le_sqrt (by nlinarith)
   have hb_le_c : b ≤ c := sqrt_le_sqrt (by nlinarith)
-  have hJ0_pos : 0 < capMom 0 m M := gaussCapMoment_pos 0 hm M
+  have hJ0_pos : 0 < capMom 0 m M := za 0 hm M
   have hJ0_ge : (1 / b) * exp (-(m : ℝ) * (log R + 3)) ≤ capMom 0 m M :=
-    gaussCapMoment_zero_ge hm hL_num
+    zS hm hL_num
   let fk (k : ℕ) (h : ℝ) : ℝ := h ^ k * exp (-(m : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M
   have hlow_tail : (∫ h in Ioc (0 : ℝ) a, fk 0 h) / capMom 0 m M ≤ δ / 8 :=
     gaussCapMoment_low_tail_le hm hδ0 hδ1 hR_pos hL_ge1 hL_ge2
@@ -6571,17 +6571,17 @@ private lemma gaussCapMoment_ratio_uniform {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ
   have hup_tail0 : (∫ h in Ioi c, fk 0 h) / capMom 0 m M ≤ δ / 8 := by
     refine (div_le_div_of_nonneg_right ?_ hJ0_pos.le).trans hup_tail1
     refine setIntegral_mono_on
-      ((integrableOn_gaussCapMoment 0 hm M).mono_set fun _ hx => hc_pos.trans hx)
-      ((integrableOn_gaussCapMoment 1 hm M).mono_set fun _ hx => hc_pos.trans hx)
+      ((qH 0 hm M).mono_set fun _ hx => hc_pos.trans hx)
+      ((qH 1 hm M).mono_set fun _ hx => hc_pos.trans hx)
       measurableSet_Ioi fun h hh => ?_
     have : 1 ≤ h := hc_ge.trans (le_of_lt hh)
     simp only [fk, pow_zero, pow_one]
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right this (exp_pos _).le)
-      (pow_nonneg (stdNormalCDF_bounds h).1 M)
+      (pow_nonneg (qD h).1 M)
   have hsplit_k : ∀ k : ℕ, capMom k m M =
       (∫ h in Ioc (0 : ℝ) a, fk k h) + (∫ h in Ioc a c, fk k h) +
       (∫ h in Ioi c, fk k h) := fun k => by
-    have hi := integrableOn_gaussCapMoment k hm M
+    have hi := qH k hm M
     have hac : a ≤ c := ha_le_b.trans hb_le_c
     rw [← setIntegral_union (Ioc_disjoint_Ioc_of_le le_rfl) measurableSet_Ioc
         (hi.mono_set fun _ hx => hx.1) (hi.mono_set fun _ hx => ha_pos.trans hx.1),
@@ -6592,7 +6592,7 @@ private lemma gaussCapMoment_ratio_uniform {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ
     rfl
   have hfk_nn : ∀ (k : ℕ) {h : ℝ}, 0 < h → 0 ≤ fk k h := fun k {h} hh =>
     mul_nonneg (mul_nonneg (pow_nonneg hh.le k) (exp_pos _).le)
-      (pow_nonneg (stdNormalCDF_bounds h).1 M)
+      (pow_nonneg (qD h).1 M)
   have hrat_low : sqrt ((2 - 2 * δ) * log R) ≤
       capMom 1 m M / capMom 0 m M := by
     have hmid : a * ∫ h in Ioc a c, fk 0 h ≤ capMom 1 m M := by
@@ -6602,13 +6602,13 @@ private lemma gaussCapMoment_ratio_uniform {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ
       have h3 : 0 ≤ ∫ h in Ioi c, fk 1 h :=
         setIntegral_nonneg measurableSet_Ioi fun _ hx => hfk_nn 1 (hc_pos.trans hx)
       have h2 : ∫ h in Ioc a c, a * fk 0 h ≤ ∫ h in Ioc a c, fk 1 h := setIntegral_mono_on
-          (((integrableOn_gaussCapMoment 0 hm M).mono_set
+          (((qH 0 hm M).mono_set
             fun _ hx => ha_pos.trans hx.1).const_mul a)
-          ((integrableOn_gaussCapMoment 1 hm M).mono_set fun _ hx => ha_pos.trans hx.1)
+          ((qH 1 hm M).mono_set fun _ hx => ha_pos.trans hx.1)
           measurableSet_Ioc fun h hh => by
             dsimp only [fk]; rw [pow_zero, pow_one, one_mul, mul_assoc]
             exact mul_le_mul_of_nonneg_right hh.1.le
-              (mul_nonneg (exp_pos _).le (pow_nonneg (stdNormalCDF_bounds h).1 M))
+              (mul_nonneg (exp_pos _).le (pow_nonneg (qD h).1 M))
       linarith
     have hmid_div : 1 - δ / 4 ≤ (∫ h in Ioc a c, fk 0 h) / capMom 0 m M := by
       have hsum : (∫ h in Ioc (0 : ℝ) a, fk 0 h) / capMom 0 m M +
@@ -6633,20 +6633,20 @@ private lemma gaussCapMoment_ratio_uniform {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ
       have hle1 : ∫ h in Ioc (0 : ℝ) c, fk 1 h ≤ c * ∫ h in Ioc (0 : ℝ) c, fk 0 h := by
         rw [← integral_const_mul]
         exact setIntegral_mono_on
-          ((integrableOn_gaussCapMoment 1 hm M).mono_set fun _ hx => hx.1)
-          (((integrableOn_gaussCapMoment 0 hm M).mono_set fun _ hx => hx.1).const_mul c)
+          ((qH 1 hm M).mono_set fun _ hx => hx.1)
+          (((qH 0 hm M).mono_set fun _ hx => hx.1).const_mul c)
           measurableSet_Ioc fun h hh => by
             dsimp only [fk]; rw [pow_zero, pow_one, one_mul, mul_assoc]
             exact mul_le_mul_of_nonneg_right hh.2
-              (mul_nonneg (exp_pos _).le (pow_nonneg (stdNormalCDF_bounds h).1 M))
+              (mul_nonneg (exp_pos _).le (pow_nonneg (qD h).1 M))
       have hle2 : ∫ h in Ioc (0 : ℝ) c, fk 0 h ≤ capMom 0 m M :=
-        setIntegral_mono_set (integrableOn_gaussCapMoment 0 hm M)
+        setIntegral_mono_set (qH 0 hm M)
           ((ae_restrict_mem measurableSet_Ioi).mono fun _ hx => hfk_nn 0 hx)
           (Ioc_subset_Ioi_self).eventuallyLE
       exact hle1.trans (mul_le_mul_of_nonneg_left hle2 hc_pos.le)
     have hsplit1 : capMom 1 m M =
         (∫ h in Ioc (0 : ℝ) c, fk 1 h) + (∫ h in Ioi c, fk 1 h) := by
-      have hi := integrableOn_gaussCapMoment 1 hm M
+      have hi := qH 1 hm M
       rw [← setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
         (hi.mono_set fun _ hx => hx.1) (hi.mono_set fun _ hx => hc_pos.trans hx),
         Ioc_union_Ioi_eq_Ioi hc_pos.le]; rfl
@@ -6672,12 +6672,12 @@ private lemma gaussCapMoment_ratio_uniform {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ
   obtain ⟨h2M, hunb⟩ := gaussCapMoment_extra_tails_le hm hδ0 hR_pos hL_ge1 hL_num
   exact ⟨hrat_low, hrat_up, h2M, hunb⟩
 
-private lemma expected_vertexCount_recurrence_aux {n N : ℕ} (hn : 2 ≤ n) (hN : n ≤ N) :
+private lemma zV {n N : ℕ} (hn : 2 ≤ n) (hN : n ≤ N) :
     ∫ X, (vertexCount X : ℝ) ∂gMeas n N =
       (2 / sqrt (n : ℝ)) * (Nat.choose N (n - 1) : ℝ) *
         (((n - 1 : ℕ) : ℝ) * capMom 1 (n - 1) (N - n + 1) -
           (1 / 2 : ℝ) ^ (N - n + 1)) := by
-  have h1 := expected_vertexCount_eq_aux (n := n) (N := N) (by omega) hN
+  have h1 := qc (n := n) (N := N) (by omega) hN
   have hJ0 : ∫ h in Ioi (0 : ℝ), exp (-(n : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (N - n) =
       capMom 0 (n - 1 + 1) (N - n + 1 - 1) := by
     rw [show n - 1 + 1 = n by omega, show N - n + 1 - 1 = N - n by omega]
@@ -6767,7 +6767,7 @@ private lemma equatorial_log_ratio_bounds {n N : ℕ} {δ : ℝ}
   · have h1 := log_le_log (by positivity) hR_up
     rw [log_mul two_ne_zero hQ_pos.ne'] at h1
     have := (div_le_iff₀ hδ0).mp hlogQ_ge
-    linarith [log_two_bounds_elem.2]
+    linarith [zt.2]
 
 private lemma equatorial_slice_ratio_id {c_m m_r n_r logQ J0 u : ℝ}
     (hc : 0 < c_m) (hm : 0 < m_r) (hn : 0 < n_r) (hL : 0 < logQ) (hJ : 0 < J0) (hu : 0 < u) :
@@ -6832,14 +6832,14 @@ private lemma equatorial_ratio_uniform {η : ℝ} (hη : 0 < η) :
     equatorial_log_ratio_bounds hn hN_ge_n hδ0 hδ1 hQ_exp
   set J0 := capMom 0 m M
   set J1 := capMom 1 m M
-  have hJ0_pos : 0 < J0 := gaussCapMoment_pos 0 hm_ge M
+  have hJ0_pos : 0 < J0 := za 0 hm_ge M
   have hEslice : ∫ Y, (vertexCount Y : ℝ) ∂gMeas m N =
       (Nat.choose N m : ℝ) * sqrt (2 * (m : ℝ) / Real.pi) * J0 := by
-    rw [expected_vertexCount_eq_aux hm_ge (by omega), show N - m = M by omega]
+    rw [qc hm_ge (by omega), show N - m = M by omega]
     simp [J0, capMom]
   have hEV : ∫ X, (vertexCount X : ℝ) ∂gMeas n N =
       (2 / sqrt (n : ℝ)) * (Nat.choose N m : ℝ) * ((m : ℝ) * J1 - (1 / 2 : ℝ) ^ M) :=
-    expected_vertexCount_recurrence_aux hn hN_ge_n
+    zV hn hN_ge_n
   set u : ℝ := (J1 / J0 - (1 / 2 : ℝ) ^ M / ((m : ℝ) * J0)) / sqrt (2 * log Q)
   have hu_low : 1 - 2 * δ ≤ u := by
     have h1 : sqrt ((2 - 2 * δ) * (1 - δ) * log Q) ≤ J1 / J0 := (sqrt_le_sqrt (by
@@ -6889,7 +6889,7 @@ private lemma equatorial_ratio_uniform {η : ℝ} (hη : 0 < η) :
   have hd8 : δ ≤ 1 / 8 := min_le_left _ _
   have hdη : δ ≤ η / 8 := min_le_right _ _
   have hsp1 : 1 / sqrt Real.pi ≤ 1 :=
-    div_le_one_of_le₀ (one_le_sqrt.mpr (by linarith [pi_bounds_elem.1])) (sqrt_nonneg _)
+    div_le_one_of_le₀ (one_le_sqrt.mpr (by linarith [zF.1])) (sqrt_nonneg _)
   have h1u_abs : |1 / u - 1| ≤ 3 * δ := by
     have hd2 : 0 ≤ δ ^ 2 := sq_nonneg δ
     refine abs_le.mpr ⟨?_, ?_⟩
@@ -6916,7 +6916,7 @@ private lemma equatorial_ratio_uniform {η : ℝ} (hη : 0 < η) :
       (∫ X, (vertexCount X : ℝ) ∂gMeas n N))| ≤ 2 * δ := by
     obtain ⟨q, rfl⟩ : ∃ q : ℕ, n = q + 1 := ⟨n - 1, by omega⟩
     have hq1 : 1 ≤ q := by omega
-    rcases expected_equatorialEdgeCut_sandwich (n := q) (N := N) hq1 (by omega) with ⟨hs1, hs2⟩
+    rcases zW (n := q) (N := N) hq1 (by omega) with ⟨hs1, hs2⟩
     set Ec : ℝ := ∫ X, (equatorialEdgeCutCount (Nat.succ_pos q) X : ℝ)
       ∂gMeas (q + 1) N
     set Es : ℝ := ∫ Y, (vertexCount Y : ℝ) ∂gMeas m N
@@ -6969,12 +6969,12 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
   have h2pi_low : (2 / 5 : ℝ) ≥ (sqrt (2 * Real.pi))⁻¹ := by
     rw [ge_iff_le, ← one_div, one_div_le (sqrt_pos.mpr (by positivity)) (by norm_num),
       one_div_div, le_sqrt (by norm_num) (by positivity)]
-    linarith [pi_bounds_elem.1]
+    linarith [zF.1]
   have hphi_half : stdNormalCDF (1 / 2) ≤ 7 / 10 := by
     have hsplit : stdNormalCDF (1 / 2) =
         stdNormalCDF 0 + ∫ x in Ioc (0 : ℝ) (1 / 2), gaussianPDFReal 0 1 x := by
       have hi := integrable_gaussianPDFReal 0 1
-      rw [stdNormalCDF_eq_integral (1 / 2), stdNormalCDF_eq_integral 0,
+      rw [qd (1 / 2), qd 0,
         ← setIntegral_union (Iic_disjoint_Ioc le_rfl) measurableSet_Ioc
           hi.integrableOn hi.integrableOn, Iic_union_Ioc_eq_Iic (by norm_num)]
     have hup : ∫ x in Ioc (0 : ℝ) (1 / 2), gaussianPDFReal 0 1 x ≤ 1 / 5 := by
@@ -6982,21 +6982,21 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
           ≤ ∫ _x in Ioc (0 : ℝ) (1 / 2), (2 / 5 : ℝ) :=
             setIntegral_mono_on (integrable_gaussianPDFReal 0 1).integrableOn
               (integrableOn_const (by simp)) measurableSet_Ioc fun x _ => by
-                rw [gaussianPDFReal_std]
+                rw [qu]
                 exact (mul_le_of_le_one_right (by positivity)
                   (exp_le_one_iff.mpr (by nlinarith [sq_nonneg x]))).trans h2pi_low
         _ = 1 / 5 := by
           simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply,
             Set.univ_inter, volume_real_Ioc_of_le (show (0 : ℝ) ≤ 1 / 2 by norm_num),
             sub_zero, smul_eq_mul]; norm_num
-    rw [hsplit, stdNormalCDF_zero]; linarith
+    rw [hsplit, zc]; linarith
   have hphi_diff : (1 / 9 : ℝ) ≤ stdNormalCDF 1 - stdNormalCDF (1 / 2) := by
     have hsplit : stdNormalCDF 1 - stdNormalCDF (1 / 2) =
         ∫ x in Ioc (1 / 2 : ℝ) 1, gaussianPDFReal 0 1 x := by
       have hi := integrable_gaussianPDFReal 0 1
       have : stdNormalCDF 1 = stdNormalCDF (1 / 2) +
           ∫ x in Ioc (1 / 2 : ℝ) 1, gaussianPDFReal 0 1 x := by
-        rw [stdNormalCDF_eq_integral 1, stdNormalCDF_eq_integral (1 / 2),
+        rw [qd 1, qd (1 / 2),
           ← setIntegral_union (Iic_disjoint_Ioc le_rfl) measurableSet_Ioc
             hi.integrableOn hi.integrableOn, Iic_union_Ioc_eq_Iic (by norm_num)]
       linarith
@@ -7005,7 +7005,7 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
         rw [show exp (1 / 2) = sqrt (exp 1) by
           rw [Real.sqrt_eq_rpow, ← Real.exp_mul]; norm_num, ← sqrt_mul (by positivity)]
         refine sqrt_le_iff.mpr ⟨by norm_num, ?_⟩
-        nlinarith [pi_bounds_elem.2, exp_one_lt, pi_pos, exp_pos 1]
+        nlinarith [zF.2, zm, pi_pos, exp_pos 1]
       rw [mul_comm, show -(1 : ℝ) / 2 = -(1 / 2 : ℝ) by ring, exp_neg, ← mul_inv,
         mul_comm (exp _)]
       have := inv_anti₀ (by positivity) hprod
@@ -7019,7 +7019,7 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
       _ ≤ ∫ x in Ioc (1 / 2 : ℝ) 1, gaussianPDFReal 0 1 x :=
           setIntegral_mono_on (integrableOn_const (by simp))
             (integrable_gaussianPDFReal 0 1).integrableOn measurableSet_Ioc fun x hx => by
-              rw [gaussianPDFReal_std]
+              rw [qu]
               exact hlow_c.trans (mul_le_mul_of_nonneg_left
                 (exp_le_exp.mpr (by nlinarith [hx.1, hx.2])) (by positivity))
   have hphi_ratio : (8 / 7 : ℝ) * stdNormalCDF (1 / 2) ≤ stdNormalCDF 1 := by linarith
@@ -7031,10 +7031,10 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
     have h8 : ((8 / 7 : ℝ) ^ 11) ^ 8 < exp (9 / 8) ^ 8 :=
       pow_lt_pow_left₀ (lt_of_not_ge hlt) (by positivity) (by norm_num)
     rw [← pow_mul, h9] at h8
-    linarith [pow_lt_pow_left₀ (show exp 1 < 2.72 by linarith [exp_one_lt])
+    linarith [pow_lt_pow_left₀ (show exp 1 < 2.72 by linarith [zm])
       (exp_pos 1).le (show 9 ≠ 0 by norm_num)]
   have hhalf_pos : (0 : ℝ) < stdNormalCDF (1 / 2) := lt_of_lt_of_le (by norm_num)
-      ((stdNormalCDF_zero.symm.le).trans (stdNormalCDF_mono (by norm_num)))
+      ((zc.symm.le).trans (qv (by norm_num)))
   have h12_sub : Ioi (1 / 2 : ℝ) ⊆ Ioi 0 := fun _ hx =>
     lt_trans (by norm_num : (0 : ℝ) < 1 / 2) hx
   have hJ0_n : (1 / 2 : ℝ) * stdNormalCDF (1 / 2) ^ (M + 1) ≤ capMom 0 n M := by
@@ -7042,10 +7042,10 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
     have h1 : ∫ h in Ioc (1 : ℝ) (3 / 2),
         h ^ 0 * exp (-(n : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ M ≤
         capMom 0 n M :=
-      setIntegral_mono_set (integrableOn_gaussCapMoment 0 (by omega : 1 ≤ n) M)
+      setIntegral_mono_set (qH 0 (by omega : 1 ≤ n) M)
         ((ae_restrict_mem measurableSet_Ioi).mono fun h _ =>
           mul_nonneg (mul_nonneg (by simp) (exp_pos _).le)
-            (pow_nonneg (stdNormalCDF_bounds h).1 M)) hsub.eventuallyLE
+            (pow_nonneg (qD h).1 M)) hsub.eventuallyLE
     have hpow : stdNormalCDF (1 / 2) ^ M ≤ exp (-(n : ℝ) * (9 / 8)) * stdNormalCDF 1 ^ M := by
       have hrat : ((8 / 7 : ℝ) ^ 11) ^ n ≤ (stdNormalCDF 1 / stdNormalCDF (1 / 2)) ^ M := by
         rw [← pow_mul]
@@ -7067,22 +7067,22 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
               Set.univ_inter, volume_real_Ioc_of_le (show (1 : ℝ) ≤ 3 / 2 by norm_num),
               smul_eq_mul]; ring
         _ ≤ _ := setIntegral_mono_on (integrableOn_const (by simp))
-            ((integrableOn_gaussCapMoment 0 (by omega : 1 ≤ n) M).mono_set hsub) measurableSet_Ioc
+            ((qH 0 (by omega : 1 ≤ n) M).mono_set hsub) measurableSet_Ioc
             fun h hh => by
               rw [pow_zero, one_mul]
               refine mul_le_mul (exp_le_exp.mpr ?_)
-                (pow_le_pow_left₀ (stdNormalCDF_bounds 1).1 (stdNormalCDF_mono hh.1.le) M)
-                (pow_nonneg (stdNormalCDF_bounds 1).1 M) (exp_pos _).le
+                (pow_le_pow_left₀ (qD 1).1 (qv hh.1.le) M)
+                (pow_nonneg (qD 1).1 M) (exp_pos _).le
               have : h ^ 2 ≤ 9 / 4 := by nlinarith [hh.1, hh.2]
               have hnp : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
               nlinarith
     have hm1 : stdNormalCDF (1 / 2) ^ (M + 1) ≤ stdNormalCDF (1 / 2) ^ M :=
-      pow_le_pow_of_le_one (stdNormalCDF_bounds _).1 (stdNormalCDF_bounds _).2 (Nat.le_succ M)
+      pow_le_pow_of_le_one (qD _).1 (qD _).2 (Nat.le_succ M)
     linarith
   have hJ0_m : capMom 0 (n - 1) (M + 1) ≤
       (1 + (2 / ((n - 1 : ℕ) : ℝ)) * (((M + 1 : ℕ) : ℝ) / sqrt (2 * Real.pi) + 2)) *
         capMom 0 n M := by
-    have hi := integrableOn_gaussCapMoment 0 (by omega : 1 ≤ n - 1) (M + 1)
+    have hi := qH 0 (by omega : 1 ≤ n - 1) (M + 1)
     have hsp : capMom 0 (n - 1) (M + 1) = (∫ h in Ioc (0 : ℝ) (1 / 2),
           h ^ 0 * exp (-((n - 1 : ℕ) : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (M + 1)) +
         (∫ h in Ioi (1 / 2 : ℝ),
@@ -7102,8 +7102,8 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
                     ≤ 1 * stdNormalCDF (1 / 2) ^ (M + 1) := mul_le_mul (exp_le_one_iff.mpr (by
                         have : (0 : ℝ) ≤ ((n - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
                         nlinarith [sq_nonneg h]))
-                      (pow_le_pow_left₀ (stdNormalCDF_bounds h).1 (stdNormalCDF_mono hh.2) _)
-                      (pow_nonneg (stdNormalCDF_bounds h).1 _) zero_le_one
+                      (pow_le_pow_left₀ (qD h).1 (qv hh.2) _)
+                      (pow_nonneg (qD h).1 _) zero_le_one
                   _ = _ := one_mul _
         _ = (1 / 2 : ℝ) * stdNormalCDF (1 / 2) ^ (M + 1) := by
             simp only [integral_const, MeasurableSet.univ, measureReal_restrict_apply,
@@ -7112,7 +7112,7 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
     have hp2 : ∫ h in Ioi (1 / 2 : ℝ),
         h ^ 0 * exp (-((n - 1 : ℕ) : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (M + 1) ≤
         2 * capMom 1 (n - 1) (M + 1) := by
-      have hi1 := integrableOn_gaussCapMoment 1 (by omega : 1 ≤ n - 1) (M + 1)
+      have hi1 := qH 1 (by omega : 1 ≤ n - 1) (M + 1)
       have hle1 : ∫ h in Ioi (1 / 2 : ℝ),
           h ^ 0 * exp (-((n - 1 : ℕ) : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (M + 1) ≤
           ∫ h in Ioi (1 / 2 : ℝ),
@@ -7123,21 +7123,21 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
             rw [pow_zero, one_mul, pow_one, ← mul_assoc, ← mul_assoc]
             exact mul_le_mul_of_nonneg_right
               (le_mul_of_one_le_left (exp_pos _).le (by linarith))
-              (pow_nonneg (stdNormalCDF_bounds h).1 _)
+              (pow_nonneg (qD h).1 _)
       rw [integral_const_mul] at hle1
       refine hle1.trans (mul_le_mul_of_nonneg_left ?_ (by norm_num))
       exact setIntegral_mono_set hi1
         ((ae_restrict_mem measurableSet_Ioi).mono fun h hh => by
           have hp : 0 < h := hh
           exact mul_nonneg (mul_nonneg (pow_nonneg hp.le 1) (exp_pos _).le)
-            (pow_nonneg (stdNormalCDF_bounds h).1 _))
+            (pow_nonneg (qD h).1 _))
         h12_sub.eventuallyLE
     have hibp := gaussCapMoment_ibp (m := n - 1) (M := M + 1) (by omega) (by omega)
     rw [show n - 1 + 1 = n by omega, Nat.add_sub_cancel] at hibp
     have h2pow : (1 / 2 : ℝ) ^ (M + 1) ≤ 2 * capMom 0 n M := by
       have : (1 / 2 : ℝ) ^ (M + 1) ≤ stdNormalCDF (1 / 2) ^ (M + 1) :=
         pow_le_pow_left₀ (by norm_num)
-          ((stdNormalCDF_zero.symm.le).trans (stdNormalCDF_mono (by norm_num))) _
+          ((zc.symm.le).trans (qv (by norm_num))) _
       linarith
     have hm_pos : (0 : ℝ) < ((n - 1 : ℕ) : ℝ) := Nat.cast_pos.mpr (by omega)
     have hJ1_le : capMom 1 (n - 1) (M + 1) ≤ (1 / ((n - 1 : ℕ) : ℝ)) *
@@ -7152,24 +7152,24 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
       _ = _ := by ring
   have hEV_eq : ∫ X, (vertexCount X : ℝ) ∂gMeas n N =
       (Nat.choose N n : ℝ) * sqrt (2 * (n : ℝ) / Real.pi) * capMom 0 n M := by
-    rw [expected_vertexCount_eq_aux (by omega) (by omega)]; simp [capMom, M]
+    rw [qc (by omega) (by omega)]; simp [capMom, M]
   have hEs_eq : ∫ Y, (vertexCount Y : ℝ) ∂gMeas (n - 1) N =
       (Nat.choose N (n - 1) : ℝ) * sqrt (2 * ((n - 1 : ℕ) : ℝ) / Real.pi) *
         capMom 0 (n - 1) (M + 1) := by
-    rw [expected_vertexCount_eq_aux (by omega) (by omega),
+    rw [qc (by omega) (by omega),
       show N - (n - 1) = M + 1 by omega]; simp [capMom]
   have hEV_pos : 0 < ∫ X, (vertexCount X : ℝ) ∂gMeas n N := by
     rw [hEV_eq]
     exact mul_pos (mul_pos (Nat.cast_pos.mpr (Nat.choose_pos (by omega))) (by positivity))
-      (gaussCapMoment_pos 0 (by omega) M)
-  have hneg_eq := expected_equatorialNegCount_eq
+      (za 0 (by omega) M)
+  have hneg_eq := zK
     (n := n) (N := N) (Nat.lt_of_lt_of_le Nat.zero_lt_two hn)
   refine ⟨by rw [hneg_eq]; positivity, ?_⟩
   have hcut_le : ∫ X, (equatorialEdgeCutCount (Nat.lt_of_lt_of_le Nat.zero_lt_two hn) X : ℝ)
       ∂gMeas n N ≤
       ∫ Y, (vertexCount Y : ℝ) ∂gMeas (n - 1) N := by
     obtain ⟨q, rfl⟩ : ∃ q, n = q + 1 := ⟨n - 1, by omega⟩
-    exact (expected_equatorialEdgeCut_sandwich (n := q) (N := N) (by omega) (by omega)).1
+    exact (zW (n := q) (N := N) (by omega) (by omega)).1
   have hEs_le : ∫ Y, (vertexCount Y : ℝ) ∂gMeas (n - 1) N ≤
       (3 / 2) * ∫ X, (vertexCount X : ℝ) ∂gMeas n N := by
     rw [hEs_eq, hEV_eq]
@@ -7227,7 +7227,7 @@ private lemma linear_regime_conductance_aux {n N : ℕ} (hn : 2 ≤ n) (hN : 12 
       have hnp : (n : ℝ) ≠ 0 := by positivity
       field_simp [hnp]
     have hch_pos : 0 ≤ (Nat.choose N n : ℝ) := Nat.cast_nonneg _
-    have hJ_pos : 0 ≤ capMom 0 n M := (gaussCapMoment_pos 0 (by omega) M).le
+    have hJ_pos : 0 ≤ capMom 0 n M := (za 0 (by omega) M).le
     calc (Nat.choose N (n - 1) : ℝ) * sqrt (2 * ((n - 1 : ℕ) : ℝ) / Real.pi) *
           capMom 0 (n - 1) (M + 1)
         ≤ (Nat.choose N (n - 1) : ℝ) * sqrt (2 * ((n - 1 : ℕ) : ℝ) / Real.pi) *
@@ -7287,7 +7287,7 @@ private lemma stdGaussianVec_normSq_tail {n : ℕ} (hn : 1 ≤ n) {t : ℝ} (ht 
     intro m
     induction m with
     | zero =>
-      let _ := isProb_gaussVec 0
+      let _ := qe 0
       simp [normSq]
     | succ q ih =>
       have hi1 : Integrable (fun s : ℝ => exp ((u / 2) * s ^ 2)) (gaussianReal 0 1) := by
@@ -7342,7 +7342,7 @@ private lemma stdGaussianVec_normSq_tail {n : ℕ} (hn : 1 ≤ n) {t : ℝ} (ht 
   let E : Set (Fin n → ℝ) := {z | a < normSq z}
   have hEm : MeasurableSet E := measurableSet_lt measurable_const
     (Finset.measurable_sum _ fun k _ => (measurable_pi_apply k).pow_const 2)
-  let _ := isProb_gaussVec n
+  let _ := qe n
   have hmark : exp ((u / 2) * a) * (gaussVec n).real E ≤
       (1 / sqrt (1 - u)) ^ n := by
     rw [← hmgf n]
@@ -7522,8 +7522,8 @@ private lemma gaussian_badCap_prob_le {n N : ℕ} (hn : 2 ≤ n) {u : ℝ} (hu_p
     (hFcard : (F.card : ℝ) ≤ (3 / u) ^ n) :
     (gMeas n N).real {X | ∃ w ∈ F, ∀ i : Fin N, dot w (X i) ≤ r} ≤
       1 / log (N : ℝ) := by
-  let _ := isProb_gaussVec n
-  let _ := isProb_gMeas n N
+  let _ := qe n
+  let _ := qh n N
   set L : ℝ := log (N : ℝ)
   set s : ℝ := log L
   have hLpos : 0 < L := by linarith
@@ -7536,13 +7536,13 @@ private lemma gaussian_badCap_prob_le {n N : ℕ} (hn : 2 ≤ n) {u : ℝ} (hu_p
         exp (-(N : ℝ) * (1 - stdNormalCDF r)) := fun w hw => by
     have hpi : (⋂ i : Fin N, {X : Fin N → Fin n → ℝ | dot w (X i) ≤ r}) =
         Set.univ.pi (fun _ : Fin N => {z : Fin n → ℝ | dot w z ≤ r}) := by ext X; simp
-    rw [hpi, Measure.real, gaussianHalfspace_eq_pi, Measure.pi_pi,
-      prob_dot_le_eq_stdNormalCDF (by omega) (hFu w hw), prod_const, Finset.card_univ,
-      Fintype.card_fin, ← ENNReal.ofReal_pow (stdNormalCDF_bounds r).1,
-      ENNReal.toReal_ofReal (pow_nonneg (stdNormalCDF_bounds r).1 N)]
+    rw [hpi, Measure.real, zA, Measure.pi_pi,
+      zp (by omega) (hFu w hw), prod_const, Finset.card_univ,
+      Fintype.card_fin, ← ENNReal.ofReal_pow (qD r).1,
+      ENNReal.toReal_ofReal (pow_nonneg (qD r).1 N)]
     have h1 : stdNormalCDF r ≤ exp (-(1 - stdNormalCDF r)) := by
       linarith [add_one_le_exp (-(1 - stdNormalCDF r))]
-    exact (pow_le_pow_left₀ (stdNormalCDF_bounds r).1 h1 N).trans_eq
+    exact (pow_le_pow_left₀ (qD r).1 h1 N).trans_eq
       (by rw [← exp_nat_mul]; congr 1; ring)
   have hexp_big : (n : ℝ) * log (3 / u) + s ≤ (N : ℝ) * (1 - stdNormalCDF r) := by
     have h1 : exp (L - r ^ 2 / 2) / (12 * sqrt (2 * L)) ≤
@@ -7553,7 +7553,7 @@ private lemma gaussian_badCap_prob_le {n N : ℕ} (hn : 2 ≤ n) {u : ℝ} (hu_p
           rw [neg_div, exp_neg]; ring]
       exact mul_le_mul_of_nonneg_left
         ((div_le_div_of_nonneg_left (exp_pos _).le (by positivity)
-          (by linarith)).trans (one_sub_stdNormalCDF_ge hr_ge1)) hNpos.le
+          (by linarith)).trans (zL hr_ge1)) hNpos.le
     have halg : L - r ^ 2 / 2 = (n : ℝ) * log (3 / u) + 2 * s + 5 := by rw [hr_sq]; ring
     have he2s : exp (2 * s) = L ^ 2 := by
       rw [show (2 : ℝ) * s = ((2 : ℕ) : ℝ) * s by norm_num, exp_nat_mul, exp_log hLpos]
@@ -7571,7 +7571,7 @@ private lemma gaussian_badCap_prob_le {n N : ℕ} (hn : 2 ≤ n) {u : ℝ} (hu_p
     have hl : 1 ≤ log (3 / u) :=
       (log_exp 1).symm.le.trans (log_le_log (exp_pos 1) (by
         rw [le_div_iff₀ hu_pos]
-        linarith [exp_one_lt, mul_le_mul_of_nonneg_left hu_le (exp_pos 1).le]))
+        linarith [zm, mul_le_mul_of_nonneg_left hu_le (exp_pos 1).le]))
     have hA : 2 ≤ exp ((n : ℝ) * log (3 / u)) := by
       linarith [add_one_le_exp ((n : ℝ) * log (3 / u)),
         mul_le_mul hnge2 hl zero_le_one (by linarith)]
@@ -7600,8 +7600,8 @@ private lemma gaussian_shell_event_prob {n N : ℕ} (hn : 2 ≤ n)
           (∀ x ∈ hPoly X, eNorm x ≤ ρp) ∧
           sqrt ((ρp / ρm) ^ 2 - 1) ≤
             5 * ((n : ℝ) / log (N : ℝ)) ^ (1 / 4 : ℝ)) := by
-  let _ := isProb_gaussVec n
-  let _ := isProb_gMeas n N
+  let _ := qe n
+  let _ := qh n N
   set L : ℝ := log (N : ℝ)
   have hnp : (0 : ℝ) < (n : ℝ) := by positivity
   have hnge2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -7806,7 +7806,7 @@ private lemma gaussian_shell_event_prob {n N : ℕ} (hn : 2 ≤ n)
     gaussian_badCap_prob_le hn hu_pos hu_le hLge hNpos hr_ge1 hr_le
       (sq_sqrt hr2_nn) F hFu hFcard
   refine ⟨(badNorm ∪ badCap)ᶜ, (hbn_m.union hbc_m).compl, ?_, fun X hX => ?_⟩
-  · rw [measureReal_compl (hbn_m.union hbc_m), real_univ_one _]
+  · rw [measureReal_compl (hbn_m.union hbc_m), zU _]
     have hun := (measureReal_union_le (μ := gMeas n N) badNorm badCap).trans
       (add_le_add hbn_prob hbc_prob)
     have h2L : 1 / L + 1 / L = 2 / L := by ring
@@ -7818,33 +7818,33 @@ private lemma gaussian_shell_event_prob {n N : ℕ} (hn : 2 ≤ n)
       by_contra hall
       exact hX (Or.inr ⟨w, hw, fun i => le_of_not_gt fun h => hall ⟨i, h⟩⟩)
     have hin : ∀ x : Fin n → ℝ, eNorm x ≤ 1 / Rm → x ∈ hPoly X := fun x hx i =>
-      (dot_le_euclidNorm_mul x (X i)).trans <|
-        (mul_le_mul hx (hnorm_ok i) (euclidNorm_nonneg _) (by positivity)).trans_eq
+      (qm x (X i)).trans <|
+        (mul_le_mul hx (hnorm_ok i) (qf _) (by positivity)).trans_eq
           (one_div_mul_cancel hRm_pos.ne')
     have hout : ∀ x ∈ hPoly X, eNorm x ≤ 1 / Rp := fun x hx => by
       by_cases hx0 : eNorm x = 0
       · rw [hx0]; positivity
-      · have hxp : 0 < eNorm x := lt_of_le_of_ne (euclidNorm_nonneg x) (Ne.symm hx0)
+      · have hxp : 0 < eNorm x := lt_of_le_of_ne (qf x) (Ne.symm hx0)
         let ux : Fin n → ℝ := (1 / eNorm x) • x
         have hux : normSq ux = 1 := by
           simp only [normSq, ux, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
           change (1 / eNorm x) ^ 2 * normSq x = 1
-          rw [one_div, inv_pow, euclidNorm_sq, inv_mul_cancel₀
-              (by have := sq_pos_of_pos hxp; rw [euclidNorm_sq] at this; exact this.ne')]
+          rw [one_div, inv_pow, qZ, inv_mul_cancel₀
+              (by have := sq_pos_of_pos hxp; rw [qZ] at this; exact this.ne')]
         obtain ⟨w, hwF, huw⟩ := hFcov ux hux
         obtain ⟨i, hi⟩ := hcap_ok w hwF
         have hux_gt : Rp < dot ux (X i) := by
           have hdiff : dot w (X i) - dot ux (X i) ≤ u * Rm := by
-            have heq : dot w (X i) - dot ux (X i) = dot (w - ux) (X i) := by rw [dot_sub_left]
+            have heq : dot w (X i) - dot ux (X i) = dot (w - ux) (X i) := by rw [qk]
             have hsym : eNorm (w - ux) = eNorm (ux - w) := by
               unfold eNorm; congr 1; simp only [normSq, Pi.sub_apply]
               exact sum_congr rfl fun k _ => by ring
             rw [heq]
-            exact (dot_le_euclidNorm_mul _ _).trans
-              (mul_le_mul (hsym.le.trans huw) (hnorm_ok i) (euclidNorm_nonneg _) hu_pos.le)
+            exact (qm _ _).trans
+              (mul_le_mul (hsym.le.trans huw) (hnorm_ok i) (qf _) hu_pos.le)
           linarith
         have hle1 : dot ux (X i) ≤ 1 / eNorm x := by
-          simp only [ux, dot_smul_left]; exact mul_le_of_le_one_right (by positivity) (hx i)
+          simp only [ux, qC]; exact mul_le_of_le_one_right (by positivity) (hx i)
         have hlt : Rp < 1 / eNorm x := hux_gt.trans_le hle1
         exact (le_div_iff₀ hRp_pos).mpr ((mul_comm (eNorm x) Rp) ▸
           ((lt_div_iff₀ hxp).mp hlt).le)
@@ -7867,24 +7867,24 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
     ∃ E : Set (Fin N → Fin n → ℝ), NullMeasurableSet E (gMeas n N) ∧
       ENNReal.ofReal (1 - 3 / log (N : ℝ) ^ (1 / 8 : ℝ)) ≤ gMeas n N E ∧
       ∀ X ∈ E, IsCompact (hPoly X) ∧
-        (∃ hfin : (polytopeVertices (hPoly X)).Finite,
-          (polytopeSkeleton (hPoly X)).Connected ∧
-          @IsRegularGraph _ hfin.fintype (polytopeSkeleton (hPoly X)) n ∧
+        (∃ hfin : (qB (hPoly X)).Finite,
+          (qG (hPoly X)).Connected ∧
+          @qy _ hfin.fintype (qG (hPoly X)) n ∧
           (1 / 5 : ℝ) * (log (N : ℝ) / (n : ℝ)) ^ (1 / 4 : ℝ) ≤
             (@Fintype.card _ hfin.fintype : ℝ) ∧
           (@Fintype.card _ hfin.fintype : ℝ) ≤ (40 * log (N : ℝ)) ^ n ∧
-          ∃ u v : polytopeVertices (hPoly X),
+          ∃ u v : qB (hPoly X),
             (1 / 5 : ℝ) * (log (N : ℝ) / (n : ℝ)) ^ (1 / 4 : ℝ) ≤
-              ((polytopeSkeleton (hPoly X)).dist u v : ℝ)) ∧
+              ((qG (hPoly X)).dist u v : ℝ)) ∧
         (∀ ε c : ℝ, 0 < ε → ε ≤ 1 / 2 →
           40 * (n : ℝ) ^ (5 / 4 : ℝ) * log (40 * log (N : ℝ)) ≤
             ε * log (N : ℝ) ^ (1 / 4 : ℝ) →
           40 * (n : ℝ) ^ (5 / 4 : ℝ) * log (40 * log (N : ℝ)) /
             (ε * log (N : ℝ) ^ (1 / 4 : ℝ)) ≤ c →
-          ¬ IsPolytopeVertexExpander (hPoly X) ε c ∧
-          ¬ IsPolytopeOpenNbhdExpander (hPoly X) ε (1 + c) ∧
-          ¬ IsPolytopeEdgeExpander (hPoly X) ε ((n : ℝ) * c)) := by
-  let _ := isProb_gMeas n N
+          ¬ qW (hPoly X) ε c ∧
+          ¬ qp (hPoly X) ε (1 + c) ∧
+          ¬ zT (hPoly X) ε ((n : ℝ) * c)) := by
+  let _ := qh n N
   set L : ℝ := log (N : ℝ)
   have hnp : (0 : ℝ) < (n : ℝ) := by positivity
   have hnge2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -7899,7 +7899,7 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
     rw [Real.sqrt_eq_rpow, ← rpow_natCast, ← rpow_mul hLpos.le,
       ← rpow_add hLpos, ← rpow_natCast]
     exact Real.rpow_le_rpow_of_exponent_le (by linarith) (by linarith)
-  have hvc_int := integrable_vertexCount n N
+  have hvc_int := zl n N
   let g0 : (Fin N → Fin n → ℝ) → ℝ := hvc_int.aestronglyMeasurable.mk (fun X => (vertexCount X : ℝ))
   have hgm : Measurable g0 := hvc_int.aestronglyMeasurable.stronglyMeasurable_mk.measurable
   have hgae : (fun X => (vertexCount X : ℝ)) =ᵐ[gMeas n N] g0 :=
@@ -7927,10 +7927,10 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
         _ ≤ 1 * (40 * sqrt L) ^ n := by rw [one_mul]; exact hle
     exact le_of_mul_le_mul_right hprod (by positivity)
   let Egood : Set (Fin N → Fin n → ℝ) :=
-    (Eshell ∩ badVgᶜ) ∩ {X | PolytopeGP X ∧ (vertexCount X : ℝ) = g0 X}
+    (Eshell ∩ badVgᶜ) ∩ {X | qn X ∧ (vertexCount X : ℝ) = g0 X}
   have hae_full : (Eshell ∩ badVgᶜ : Set (Fin N → Fin n → ℝ)) =ᵐ[gMeas n N]
       Egood := by
-    filter_upwards [ae_polytopeGP n N, hgae] with X hgp hgx
+    filter_upwards [qa n N, hgae] with X hgp hgx
     exact propext ⟨fun h => ⟨h, hgp, hgx⟩, And.left⟩
   have hprob_good : ENNReal.ofReal (1 - 3 / L ^ (1 / 8 : ℝ)) ≤
       gMeas n N Egood := by
@@ -7940,10 +7940,10 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
       have hsub : (Eshell ∩ badVgᶜ)ᶜ = Eshellᶜ ∪ badVg := by
         ext X; simp [Classical.or_iff_not_imp_left]
       have hm_inter : MeasurableSet (Eshell ∩ badVgᶜ) := hEs_m.inter hbm.compl
-      rw [← compl_compl (Eshell ∩ badVgᶜ), measureReal_compl hm_inter.compl, real_univ_one _, hsub]
+      rw [← compl_compl (Eshell ∩ badVgᶜ), measureReal_compl hm_inter.compl, zU _, hsub]
       have hun := measureReal_union_le (μ := gMeas n N) Eshellᶜ badVg
       have hec : (gMeas n N).real Eshellᶜ ≤ 2 / L := by
-        rw [measureReal_compl hEs_m, real_univ_one _]; linarith
+        rw [measureReal_compl hEs_m, zU _]; linarith
       have hpow18 : L ^ (1 / 8 : ℝ) ≤ L := by
         have h1 := Real.rpow_le_rpow_of_exponent_le (show (1 : ℝ) ≤ L by linarith)
           (show (1 / 8 : ℝ) ≤ 1 by norm_num)
@@ -7958,40 +7958,40 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
   rcases hEs_spec X hXs with ⟨hbdd, ρm, ρp, hρm, hρlt, hin, hout, hDelta⟩
   have hclosed : IsClosed (hPoly X) := by
     rw [show hPoly X = ⋂ i : Fin N, {x : Fin n → ℝ | ∑ j : Fin n, x j * X i j ≤ 1} by
-      ext x; simp [hPoly, halfspacePolytope, dot]]
+      ext x; simp [hPoly, qE, dot]]
     exact isClosed_iInter fun i => isClosed_le
       (continuous_finsetSum Finset.univ fun j _ => (continuous_apply j).mul continuous_const)
       continuous_const
   have hcomp : IsCompact (hPoly X) :=
     Metric.isCompact_of_isClosed_isBounded hclosed hbdd
-  have hfin : (polytopeVertices (hPoly X)).Finite :=
-    (finite_and_vertexCount_le_choose hgp).1
+  have hfin : (qB (hPoly X)).Finite :=
+    (qI hgp).1
   have hcard_le : (@Fintype.card _ hfin.fintype : ℝ) ≤ (40 * L) ^ n := by
     have h1 : (vertexCount X : ℝ) ≤ Bv := le_of_not_gt fun h => hXnv (show Bv < g0 X by linarith)
     have h2 : vertexCount X = @Fintype.card _ hfin.fintype :=
       @Nat.card_eq_fintype_card _ hfin.fintype
     exact (h2 ▸ h1).trans hBv_le
-  have hconn : (polytopeSkeleton (hPoly X)).Connected :=
-    skeleton_connected_of_bounded (by omega) hgp hbdd
-  have hreg : @IsRegularGraph _ hfin.fintype (polytopeSkeleton (hPoly X)) n :=
+  have hconn : (qG (hPoly X)).Connected :=
+    zj (by omega) hgp hbdd
+  have hreg : @qy _ hfin.fintype (qG (hPoly X)) n :=
     skeleton_isRegular_of_bounded (by omega) hgp hbdd hfin
   have hinner_norm : ∀ i : Fin N, eNorm (X i) ≤ 1 / ρm := fun i => by
     by_cases h0 : eNorm (X i) = 0
     · rw [h0]; positivity
-    · have hp : 0 < eNorm (X i) := lt_of_le_of_ne (euclidNorm_nonneg _) (Ne.symm h0)
+    · have hp : 0 < eNorm (X i) := lt_of_le_of_ne (qf _) (Ne.symm h0)
       have hx : (ρm / eNorm (X i)) • X i ∈ hPoly X := hin _ (by
         have hsq : normSq ((ρm / eNorm (X i)) • X i) = ρm ^ 2 := by
           simp only [normSq, Pi.smul_apply, smul_eq_mul, mul_pow, ← mul_sum]
           change (ρm / eNorm (X i)) ^ 2 * normSq (X i) = ρm ^ 2
-          rw [← euclidNorm_sq, div_pow, div_mul_cancel₀ _ (sq_pos_of_pos hp).ne']
+          rw [← qZ, div_pow, div_mul_cancel₀ _ (sq_pos_of_pos hp).ne']
         rw [eNorm, hsq, sqrt_sq hρm.le])
       have hd := hx i
-      rw [dot_smul_left, ← euclidNormSq_eq_dot, ← euclidNorm_sq, sq,
+      rw [qC, ← qi, ← qZ, sq,
         div_mul_eq_mul_div, ← mul_assoc, mul_div_cancel_right₀ _ hp.ne'] at hd
       exact (le_div_iff₀' hρm).mpr hd
   obtain ⟨_, uV, vV, hreach_uv, hsh⟩ := shell_diameter_lower_bound hn hgp hρm hρlt hinner_norm hout
   have hdist_ge : (1 / 5 : ℝ) * (L / (n : ℝ)) ^ (1 / 4 : ℝ) ≤
-      ((polytopeSkeleton (hPoly X)).dist uV vV : ℝ) := by
+      ((qG (hPoly X)).dist uV vV : ℝ) := by
     refine le_trans ?_ hsh
     have hrad_pos : 0 < sqrt ((ρp / ρm) ^ 2 - 1) :=
       sqrt_pos.mpr (by have : 1 < ρp / ρm := (one_lt_div hρm).mpr hρlt; nlinarith)
@@ -8004,36 +8004,36 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
           mul_le_mul_of_nonneg_left hDelta (by positivity)
       _ = (L / (n : ℝ)) ^ (1 / 4 : ℝ) * ((n : ℝ) / L) ^ (1 / 4 : ℝ) := by ring
       _ = 1 := hinv
-  have hdist_le_card : ((polytopeSkeleton (hPoly X)).dist uV vV : ℝ) ≤
+  have hdist_le_card : ((qG (hPoly X)).dist uV vV : ℝ) ≤
       (@Fintype.card _ hfin.fintype : ℝ) := by
     let _ := hfin.fintype
     obtain ⟨p, hp⟩ := hreach_uv.exists_walk_length_eq_dist
     have hsp := p.isPath_of_length_eq_dist hp
     have hnodup := hsp.support_nodup
-    have hlen : p.length < Fintype.card (polytopeVertices (hPoly X)) := by
+    have hlen : p.length < Fintype.card (qB (hPoly X)) := by
       have := hnodup.length_le_card
       rw [SimpleGraph.Walk.length_support] at this; omega
     rw [← hp]; exact_mod_cast hlen.le
   refine ⟨hcomp, ⟨hfin, hconn, hreg, hdist_ge.trans hdist_le_card, hcard_le, uV, vV, hdist_ge⟩,
     fun ε c hε0 hε1 hthresh hc => ?_⟩
-  have hnot_v : ¬ IsPolytopeVertexExpander (hPoly X) ε c := by
+  have hnot_v : ¬ qW (hPoly X) ε c := by
     rintro ⟨hf', _, hexp⟩
-    let _ : Fintype (polytopeVertices (hPoly X)) := hf'.fintype
-    have hf_eq : Fintype.card (polytopeVertices (hPoly X)) =
+    let _ : Fintype (qB (hPoly X)) := hf'.fintype
+    have hf_eq : Fintype.card (qB (hPoly X)) =
         @Fintype.card _ hfin.fintype := @Fintype.card_congr _ _ _ hfin.fintype (Equiv.refl _)
     set rate : ℝ := 40 * (n : ℝ) ^ (5 / 4 : ℝ) * log (40 * L) / (ε * L ^ (1 / 4 : ℝ))
     have hlog40 : 1 ≤ log (40 * L) := (log_exp 1).symm.le.trans
-        (log_le_log (exp_pos 1) (by linarith [exp_one_lt]))
+        (log_le_log (exp_pos 1) (by linarith [zm]))
     have hrate_pos : 0 < rate := by positivity
     have hrate_le1 : rate ≤ 1 := (div_le_one (by positivity)).mpr hthresh
     set c' : ℝ := min c 1
     have hc'_pos : 0 < c' := lt_min (hrate_pos.trans_le hc) zero_lt_one
     have hc'_le1 : c' ≤ 1 := min_le_right _ _
     have hrate_c' : rate ≤ c' := le_min hc hrate_le1
-    have hexp' : IsVertexExpander (polytopeSkeleton (hPoly X)) ε c' :=
+    have hexp' : qj (qG (hPoly X)) ε c' :=
       fun S hSn hSc => (mul_le_mul_of_nonneg_right (min_le_left c 1) (Nat.cast_nonneg _)).trans
         (hexp S hSn hSc)
-    set D : ℕ := (polytopeSkeleton (hPoly X)).dist uV vV
+    set D : ℕ := (qG (hPoly X)).dist uV vV
     have hD_low : (1 / 5 : ℝ) * (L / (n : ℝ)) ^ (1 / 4 : ℝ) ≤ (D : ℝ) := hdist_ge
     have hn54 : (n : ℝ) ^ (5 / 4 : ℝ) = (n : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) := by
       have : (n : ℝ) ^ (1 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) = (n : ℝ) ^ (5 / 4 : ℝ) := by
@@ -8053,17 +8053,17 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
         linarith
       refine (div_le_div_of_nonneg_right ?_ hε0.le).trans (h1.trans hD_low)
       nlinarith
-    have hbound := vertexExpander_le_of_dist (G := polytopeSkeleton (hPoly X))
+    have hbound := vertexExpander_le_of_dist (G := qG (hPoly X))
       hreach_uv rfl hε0 hε1 hc'_pos hc'_le1 hD_6 hexp'
-    have hVpos : (0 : ℝ) < (Fintype.card (polytopeVertices (hPoly X)) : ℝ) :=
+    have hVpos : (0 : ℝ) < (Fintype.card (qB (hPoly X)) : ℝ) :=
       lt_of_lt_of_le (by positivity) (hD_6.trans (hf_eq ▸ hdist_le_card))
-    have hlogV : log (Fintype.card (polytopeVertices (hPoly X)) : ℝ) ≤
+    have hlogV : log (Fintype.card (qB (hPoly X)) : ℝ) ≤
         (n : ℝ) * log (40 * L) := by
       have := log_le_log hVpos (hf_eq ▸ hcard_le)
       rwa [log_pow] at this
-    have hle_rate : 8 * log (Fintype.card (polytopeVertices (hPoly X)) : ℝ) /
+    have hle_rate : 8 * log (Fintype.card (qB (hPoly X)) : ℝ) /
         (ε * (D : ℝ)) ≤ rate := by
-      calc 8 * log (Fintype.card (polytopeVertices (hPoly X)) : ℝ) / (ε * (D : ℝ))
+      calc 8 * log (Fintype.card (qB (hPoly X)) : ℝ) / (ε * (D : ℝ))
           ≤ (8 * ((n : ℝ) * log (40 * L))) /
               (ε * ((1 / 5 : ℝ) * (L / (n : ℝ)) ^ (1 / 4 : ℝ))) :=
             div_le_div₀ (by positivity) (by linarith) (by positivity)
@@ -8074,12 +8074,12 @@ private lemma shell_nonexpander_event {n N : ℕ} (hn : 2 ≤ n)
             have hL14 : 0 < L ^ (1 / 4 : ℝ) := by positivity
             field_simp [hε0.ne', hn14.ne', hL14.ne']; ring
     linarith
-  have hnot_o : ¬ IsPolytopeOpenNbhdExpander (hPoly X) ε (1 + c) := by
+  have hnot_o : ¬ qp (hPoly X) ε (1 + c) := by
     rintro ⟨hf', h1, ho⟩
     exact hnot_v ⟨hf', h1, @isVertexExpander_of_isOpenNbhdExpander _ hf'.fintype _ _ _ ho⟩
-  have hnot_e : ¬ IsPolytopeEdgeExpander (hPoly X) ε ((n : ℝ) * c) := by
+  have hnot_e : ¬ zT (hPoly X) ε ((n : ℝ) * c) := by
     rintro ⟨hf', h1, he⟩
-    have hreg' : @IsRegularGraph _ hf'.fintype (polytopeSkeleton (hPoly X)) n := by
+    have hreg' : @qy _ hf'.fintype (qG (hPoly X)) n := by
       convert hreg
     have hv := @isVertexExpander_of_isEdgeExpander_regular _ hf'.fintype _ n (by omega) hreg' _ _ he
     rw [mul_div_cancel_left₀ c hnp.ne'] at hv; exact hnot_v ⟨hf', h1, hv⟩
@@ -8091,29 +8091,29 @@ For every `n >= 2` and `N : N` with `400 * n <= log N`, with probability at leas
 `1 - 3 / (log N)^{1/8}`, `P(X)` is compact with connected `n`-regular 1-skeleton, diameter at least
 `(1 / 5) * (log N / n)^{1/4}`, vertex count at most `(40 * log N)^n`, and fails outer-vertex,
 open-neighborhood, and edge expansion across all explicit sub-threshold rates. -/
-theorem shell_nonexpander_prob_bound {n N : ℕ} (hn : 2 ≤ n)
+theorem zn {n N : ℕ} (hn : 2 ≤ n)
     (hL : 400 * (n : ℝ) ≤ Real.log (N : ℝ)) :
     ENNReal.ofReal (1 - 3 / Real.log (N : ℝ) ^ (1 / 8 : ℝ)) ≤
       gaussianHalfspaceMeasure n N
         {X : Fin N → Fin n → ℝ |
-          IsCompact (halfspacePolytope X) ∧
-          (∃ hfin : (polytopeVertices (halfspacePolytope X)).Finite,
-            (polytopeSkeleton (halfspacePolytope X)).Connected ∧
-            @IsRegularGraph _ hfin.fintype (polytopeSkeleton (halfspacePolytope X)) n ∧
+          IsCompact (qE X) ∧
+          (∃ hfin : (qB (qE X)).Finite,
+            (qG (qE X)).Connected ∧
+            @qy _ hfin.fintype (qG (qE X)) n ∧
             (1 / 5 : ℝ) * (Real.log (N : ℝ) / (n : ℝ)) ^ (1 / 4 : ℝ) ≤
               (@Fintype.card _ hfin.fintype : ℝ) ∧
             (@Fintype.card _ hfin.fintype : ℝ) ≤ (40 * Real.log (N : ℝ)) ^ n ∧
-            ∃ u v : polytopeVertices (halfspacePolytope X),
+            ∃ u v : qB (qE X),
               (1 / 5 : ℝ) * (Real.log (N : ℝ) / (n : ℝ)) ^ (1 / 4 : ℝ) ≤
-                ((polytopeSkeleton (halfspacePolytope X)).dist u v : ℝ)) ∧
+                ((qG (qE X)).dist u v : ℝ)) ∧
           (∀ ε c : ℝ, 0 < ε → ε ≤ 1 / 2 →
             40 * (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * Real.log (N : ℝ)) ≤
               ε * Real.log (N : ℝ) ^ (1 / 4 : ℝ) →
             40 * (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * Real.log (N : ℝ)) /
               (ε * Real.log (N : ℝ) ^ (1 / 4 : ℝ)) ≤ c →
-            ¬ IsPolytopeVertexExpander (halfspacePolytope X) ε c ∧
-            ¬ IsPolytopeOpenNbhdExpander (halfspacePolytope X) ε (1 + c) ∧
-            ¬ IsPolytopeEdgeExpander (halfspacePolytope X) ε ((n : ℝ) * c))} := by
+            ¬ qW (qE X) ε c ∧
+            ¬ qp (qE X) ε (1 + c) ∧
+            ¬ zT (qE X) ε ((n : ℝ) * c))} := by
   obtain ⟨E, _, hprob, hspec⟩ := shell_nonexpander_event hn hL
   exact hprob.trans (measure_mono hspec)
 
@@ -8143,14 +8143,14 @@ theorem fixed_dim_nonexpander_tendsto (n : ℕ) (hn : 2 ≤ n) {ε c : ℝ}
     (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (hc : 0 < c) :
     Tendsto (fun N : ℕ => gaussianHalfspaceMeasure n N
       {X : Fin N → Fin n → ℝ |
-        IsCompact (halfspacePolytope X) ∧
-        (∃ hfin : (polytopeVertices (halfspacePolytope X)).Finite,
+        IsCompact (qE X) ∧
+        (∃ hfin : (qB (qE X)).Finite,
           (1 : ℝ) ≤ ε * (@Fintype.card _ hfin.fintype : ℝ) ∧
-          (polytopeSkeleton (halfspacePolytope X)).Connected ∧
-          @IsRegularGraph _ hfin.fintype (polytopeSkeleton (halfspacePolytope X)) n) ∧
-        ¬ IsPolytopeVertexExpander (halfspacePolytope X) ε c ∧
-        ¬ IsPolytopeOpenNbhdExpander (halfspacePolytope X) ε (1 + c) ∧
-        ¬ IsPolytopeEdgeExpander (halfspacePolytope X) ε c})
+          (qG (qE X)).Connected ∧
+          @qy _ hfin.fintype (qG (qE X)) n) ∧
+        ¬ qW (qE X) ε c ∧
+        ¬ qp (qE X) ε (1 + c) ∧
+        ¬ zT (qE X) ε c})
       atTop (𝓝 1) := by
   have hnp : (0 : ℝ) < (n : ℝ) := by positivity
   set c₀ : ℝ := min (min c (c / (n : ℝ))) 1
@@ -8177,7 +8177,7 @@ theorem fixed_dim_nonexpander_tendsto (n : ℕ) (hn : 2 ≤ n) {ε c : ℝ}
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow_t tendsto_const_nhds
     (hlog_ev.mono fun N hNL => ?_)
     (Eventually.of_forall fun N => by
-      let _ := isProb_gMeas n N; exact prob_le_one)
+      let _ := qh n N; exact prob_le_one)
   set L : ℝ := Real.log (N : ℝ)
   have hL400 : 400 * (n : ℝ) ≤ L := (le_max_left _ _).trans hNL
   have hLbig : (560 * (n : ℝ) ^ (5 / 4 : ℝ) / (ε * c₀)) ^ 8 + (5 / ε) ^ 4 * (n : ℝ) ≤ L :=
@@ -8209,7 +8209,7 @@ theorem fixed_dim_nonexpander_tendsto (n : ℕ) (hn : 2 ≤ n) {ε c : ℝ}
       _ = c₀ * (ε * L ^ (1 / 4 : ℝ)) := by rw [hq]; ring
   have hth : 40 * (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * L) ≤ ε * L ^ (1 / 4 : ℝ) :=
     (div_le_one (by positivity)).mp (hrate.trans hc₀_le1)
-  refine (shell_nonexpander_prob_bound hn hL400).trans (measure_mono fun X hX => ?_)
+  refine (zn hn hL400).trans (measure_mono fun X hX => ?_)
   rcases hX with ⟨hcomp, ⟨hfin, hconn, hreg, hcard_low, _, _⟩, hno⟩
   rcases hno ε c₀ hε0 hε1 hth hrate with ⟨hnv, hno', hne⟩
   have hcard1 : (1 : ℝ) ≤ ε * (@Fintype.card _ hfin.fintype : ℝ) := by
@@ -8248,13 +8248,13 @@ theorem joint_high_dim_nonexpander_tendsto (nSeq NSeq : ℕ → ℕ)
     {ε c : ℝ} (hε0 : 0 < ε) (hε1 : ε ≤ 1 / 2) (hc : 0 < c) :
     Tendsto (fun k : ℕ => gaussianHalfspaceMeasure (nSeq k) (NSeq k)
       {X : Fin (NSeq k) → Fin (nSeq k) → ℝ |
-        IsCompact (halfspacePolytope X) ∧
-        (∃ hfin : (polytopeVertices (halfspacePolytope X)).Finite,
+        IsCompact (qE X) ∧
+        (∃ hfin : (qB (qE X)).Finite,
           (1 : ℝ) ≤ ε * (@Fintype.card _ hfin.fintype : ℝ) ∧
-          (polytopeSkeleton (halfspacePolytope X)).Connected ∧
-          @IsRegularGraph _ hfin.fintype (polytopeSkeleton (halfspacePolytope X)) (nSeq k)) ∧
-        ¬ IsPolytopeVertexExpander (halfspacePolytope X) ε c ∧
-        ¬ IsPolytopeOpenNbhdExpander (halfspacePolytope X) ε (1 + c)})
+          (qG (qE X)).Connected ∧
+          @qy _ hfin.fintype (qG (qE X)) (nSeq k)) ∧
+        ¬ qW (qE X) ε c ∧
+        ¬ qp (qE X) ε (1 + c)})
       atTop (𝓝 1) := by
   set c₀ : ℝ := min c 1
   have hc₀_pos : 0 < c₀ := lt_min hc zero_lt_one
@@ -8274,7 +8274,7 @@ theorem joint_high_dim_nonexpander_tendsto (nSeq NSeq : ℕ → ℕ)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow_t tendsto_const_nhds
     ((hL_ev.and hsmall).mono fun k ⟨hLk, hsk⟩ => ?_)
     (Eventually.of_forall fun k => by
-      let _ := isProb_gMeas (nSeq k) (NSeq k); exact prob_le_one)
+      let _ := qh (nSeq k) (NSeq k); exact prob_le_one)
   set n := nSeq k; set N := NSeq k; set L := Real.log (N : ℝ)
   have hnge2 : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn2 k
   have hLpos : 0 < L := by linarith
@@ -8284,12 +8284,12 @@ theorem joint_high_dim_nonexpander_tendsto (nSeq NSeq : ℕ → ℕ)
     nlinarith
   have hth : 40 * (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * L) ≤ ε * L ^ (1 / 4 : ℝ) :=
     (div_le_one (by positivity)).mp (hrc.trans (min_le_right c 1))
-  refine (shell_nonexpander_prob_bound (hn2 k) hLk).trans (measure_mono fun X hX => ?_)
+  refine (zn (hn2 k) hLk).trans (measure_mono fun X hX => ?_)
   rcases hX with ⟨hcomp, ⟨hfin, hconn, hreg, hclow, _, _⟩, hno⟩
   rcases hno ε c₀ hε0 hε1 hth hrc with ⟨hnv, hno', _⟩
   have hcard1 : (1 : ℝ) ≤ ε * (@Fintype.card _ hfin.fintype : ℝ) := by
     have hlog1 : 1 ≤ Real.log (40 * L) := (Real.log_exp 1).symm.le.trans
-      (Real.log_le_log (Real.exp_pos 1) (by linarith [exp_one_lt]))
+      (Real.log_le_log (Real.exp_pos 1) (by linarith [zm]))
     have hnp : (0 : ℝ) < (n : ℝ) := by positivity
     have hn54 : (n : ℝ) ^ (5 / 4 : ℝ) = (n : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) := by
       have : (n : ℝ) ^ (1 : ℝ) * (n : ℝ) ^ (1 / 4 : ℝ) = (n : ℝ) ^ (5 / 4 : ℝ) := by
@@ -8354,9 +8354,9 @@ private lemma expander_prob_lt_half {n N : ℕ} {ε c : ℝ} (hn : 2 ≤ n) (hε
     (hsk : (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * Real.log (N : ℝ)) /
       Real.log (N : ℝ) ^ (1 / 4 : ℝ) < ε * min c 1 / 40) :
     gaussianHalfspaceMeasure n N
-      {X | IsPolytopeVertexExpander (halfspacePolytope X) ε c} < 1 / 2 := by
+      {X | qW (qE X) ε c} < 1 / 2 := by
   set L := Real.log (N : ℝ)
-  let _ := isProb_gMeas n N
+  let _ := qh n N
   have hLpos : 0 < L := lt_trans (by positivity) hL6
   have hc0 : 0 < min c 1 := lt_min hc zero_lt_one
   have hrc : 40 * (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * L) /
@@ -8366,7 +8366,7 @@ private lemma expander_prob_lt_half {n N : ℕ} {ε c : ℝ} (hn : 2 ≤ n) (hε
   have hth : 40 * (n : ℝ) ^ (5 / 4 : ℝ) * Real.log (40 * L) ≤ ε * L ^ (1 / 4 : ℝ) :=
     (div_le_one (by positivity)).mp (hrc.trans (min_le_right c 1))
   obtain ⟨E, hEm, hEp, hEspec⟩ := shell_nonexpander_event hn hLk
-  have hsubA : {X : Fin N → Fin n → ℝ | IsPolytopeVertexExpander (halfspacePolytope X) ε c} ⊆
+  have hsubA : {X : Fin N → Fin n → ℝ | qW (qE X) ε c} ⊆
       Eᶜ := fun X hXA hXE =>
     ((hEspec X hXE).2.2 ε (min c 1) hε0 hε1 hth hrc).1
       (let ⟨hf, h1, hv⟩ := hXA; ⟨hf, h1, fun S hSn hSc =>
@@ -8392,7 +8392,7 @@ private lemma expander_prob_lt_half {n N : ℕ} {ε c : ℝ} (hn : 2 ≤ n) (hε
 private noncomputable def mo503252NSeq (k : ℕ) : ℕ :=
   Nat.ceil (Real.exp (((k + 2 : ℕ) : ℝ) ^ 6))
 
-private lemma mo503252_log_bds (k : ℕ) :
+private lemma zi (k : ℕ) :
     ((k + 2 : ℕ) : ℝ) ^ 6 ≤ Real.log (mo503252NSeq k : ℝ) ∧
     Real.log (mo503252NSeq k : ℝ) ≤ 2 * ((k + 2 : ℕ) : ℝ) ^ 6 := by
   have hm : (2 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 2 k
@@ -8405,7 +8405,7 @@ private lemma mo503252_log_bds (k : ℕ) :
   refine ⟨(Real.log_exp _).symm.le.trans (Real.log_le_log (Real.exp_pos _) hlow), ?_⟩
   have h1 := Real.log_le_log (lt_of_lt_of_le (Real.exp_pos _) hlow) hup
   rw [Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp] at h1
-  linarith [log_two_bounds_elem.2, (one_le_pow₀ (by linarith) : (1 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) ^ 6)]
+  linarith [zt.2, (one_le_pow₀ (by linarith) : (1 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) ^ 6)]
 
 private lemma tendsto_add_two_real : Tendsto (fun k : ℕ => ((k + 2 : ℕ) : ℝ)) atTop atTop :=
   tendsto_atTop.mpr fun B => eventually_atTop.mpr
@@ -8428,11 +8428,11 @@ private lemma mo503252_rate_tendsto :
   · have hm : (2 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) := by exact_mod_cast Nat.le_add_left 2 k
     have h64 : (64 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) ^ 6 :=
       (by norm_num : (64 : ℝ) ≤ 2 ^ 6).trans (pow_le_pow_left₀ zero_le_two hm 6)
-    have hLk : (64 : ℝ) ≤ Real.log (mo503252NSeq k : ℝ) := h64.trans (mo503252_log_bds k).1
+    have hLk : (64 : ℝ) ≤ Real.log (mo503252NSeq k : ℝ) := h64.trans (zi k).1
     exact div_nonneg (mul_nonneg (Real.rpow_nonneg (by linarith) _)
       (Real.log_nonneg (by linarith))) (Real.rpow_nonneg (by linarith) _)
   · have hm : (4 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 4 ≤ k + 2)
-    exact mo503252_rate_bound hm (mo503252_log_bds k).1 (mo503252_log_bds k).2
+    exact mo503252_rate_bound hm (zi k).1 (zi k).2
 
 private lemma mo503252_witness_seq :
     ∃ nSeq NSeq : ℕ → ℕ, (∀ k, 2 ≤ nSeq k) ∧ Tendsto nSeq atTop atTop ∧
@@ -8459,11 +8459,11 @@ private lemma mo503252_witness_seq :
       (by norm_num : (400 : ℝ) ≤ 4 ^ 5).trans (pow_le_pow_left₀ (by norm_num) hm 5)
     have h6 : 400 * ((k + 2 : ℕ) : ℝ) ≤ ((k + 2 : ℕ) : ℝ) ^ 6 :=
       (mul_le_mul_of_nonneg_right h5 (by linarith)).trans_eq (by ring)
-    exact h6.trans (mo503252_log_bds k).1
+    exact h6.trans (zi k).1
   · refine (eventually_ge_atTop 18).mono fun k hk => ?_
     have hm : (20 : ℝ) ≤ ((k + 2 : ℕ) : ℝ) := by exact_mod_cast (by omega : 20 ≤ k + 2)
     have hlt : (6 : ℝ) ^ 8 < 20 ^ 6 := by norm_num
-    exact (hlt.trans_le (pow_le_pow_left₀ (by norm_num) hm 6)).trans_le (mo503252_log_bds k).1
+    exact (hlt.trans_le (pow_le_pow_left₀ (by norm_num) hm 6)).trans_le (zi k).1
 
 /-- **Theorem 1d (Canonical negative resolution of MathOverflow 503252)**:
 There do NOT exist uniform constants `eps in (0, 1 / 2]` and `c > 0` such that along every jointly
@@ -8479,13 +8479,13 @@ theorem mathoverflow_503252 :
         Tendsto (fun k => (NSeq k : ℝ) / (nSeq k : ℝ)) atTop atTop →
         ∃ᶠ k in atTop,
           (1 / 2 : ℝ≥0∞) ≤ gaussianHalfspaceMeasure (nSeq k) (NSeq k)
-            {X | IsPolytopeVertexExpander (halfspacePolytope X) ε c} := by
+            {X | qW (qE X) ε c} := by
   rintro ⟨ε, c, hε0, hε1, hc, hall⟩
   obtain ⟨nSeq, NSeq, hn2, hntop, hratio, hL_ev, hbigL, hrate⟩ := mo503252_witness_seq
   have hc0 : 0 < min c 1 := lt_min hc zero_lt_one
   have hev : ∀ᶠ k in atTop,
       gaussianHalfspaceMeasure (nSeq k) (NSeq k)
-        {X | IsPolytopeVertexExpander (halfspacePolytope X) ε c} < 1 / 2 :=
+        {X | qW (qE X) ε c} < 1 / 2 :=
     ((hL_ev.and ((tendsto_order.mp hrate).2 _ (by positivity))).and hbigL).mono
       fun k ⟨⟨hLk, hsk⟩, hL6⟩ => expander_prob_lt_half (hn2 k) hε0 hε1 hc hLk hL6 hsk
   obtain ⟨k, hgood, hbad⟩ := ((hall nSeq NSeq hn2 hntop hratio).and_eventually hev).exists
@@ -8499,14 +8499,14 @@ theorem expected_vertex_count_eq (n N : ℕ) (hn : 1 ≤ n) (hN : n ≤ N) :
       (Nat.choose N n : ℝ) * Real.sqrt (2 * (n : ℝ) / Real.pi) *
         ∫ h in Set.Ioi (0 : ℝ),
           Real.exp (-(n : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (N - n) :=
-  expected_vertexCount_eq_aux hn hN
+  qc hn hN
 
 /-- Exact equatorial half-vertex symmetry:
 `E[equatorialNegCount X] = (1 / 2) * E[vertexCount X]`. -/
 theorem equatorial_neg_count_eq (n N : ℕ) (hn : 0 < n) :
     ∫ X, (equatorialNegCount hn X : ℝ) ∂gaussianHalfspaceMeasure n N =
       (1 / 2 : ℝ) * ∫ X, (vertexCount X : ℝ) ∂gaussianHalfspaceMeasure n N :=
-  expected_equatorialNegCount_eq hn
+  zK hn
 
 /-- **Theorem 3a (Exact integration-by-parts equatorial recurrence)**:
 For every `n >= 2` and `N >= n`, expressing `E[vertexCount X]` in terms of the `(n - 1)`-dimensional
@@ -8519,7 +8519,7 @@ theorem equatorial_vertex_recurrence (n N : ℕ) (hn : 2 ≤ n) (hN : n ≤ N) :
             h * Real.exp (-((n - 1 : ℕ) : ℝ) * h ^ 2 / 2) *
               stdNormalCDF h ^ (N - n + 1)) -
           (1 / 2 : ℝ) ^ (N - n + 1)) := by
-  simpa [capMom] using expected_vertexCount_recurrence_aux hn hN
+  simpa [capMom] using zV hn hN
 
 /-- **Theorem 3b (Sharp universal `1 / sqrt pi` equatorial cut limit across all `N / n -> infty`)**:
 Uniformly across every fixed or growing dimension `n >= 2` (including polynomial superlinear regimes
@@ -8537,7 +8537,7 @@ theorem equatorial_cut_ratio_tendsto {η : ℝ} (hη : 0 < η) :
   refine ⟨K, hK2, fun n N hn hKN => ?_⟩
   have h0 : 0 < n := Nat.lt_of_lt_of_le Nat.zero_lt_two hn
   have h1 := (hK n N hn hKN).1
-  have hneg := expected_equatorialNegCount_eq (n := n) (N := N) h0
+  have hneg := zK (n := n) (N := N) h0
   have hdiv : (∫ X, (equatorialEdgeCutCount h0 X : ℝ) ∂gaussianHalfspaceMeasure n N) /
       (∫ X, (equatorialNegCount h0 X : ℝ) ∂gaussianHalfspaceMeasure n N) =
       2 * (∫ X, (equatorialEdgeCutCount h0 X : ℝ) ∂gaussianHalfspaceMeasure n N) /
@@ -8573,10 +8573,10 @@ theorem wedge_cut_ratio_bound :
     have : 2 * (n : ℝ) ≤ (N : ℝ) := (mul_le_mul_of_nonneg_right hK2 hnp.le).trans hKN
     exact_mod_cast (show (n : ℝ) ≤ (N : ℝ) by linarith)
   have hEV_pos : 0 < ∫ X, (vertexCount X : ℝ) ∂gaussianHalfspaceMeasure n N := by
-    rw [expected_vertexCount_eq_aux (by omega) hN_ge_n]
+    rw [qc (by omega) hN_ge_n]
     have hJ : 0 < ∫ h in Set.Ioi (0 : ℝ),
         Real.exp (-(n : ℝ) * h ^ 2 / 2) * stdNormalCDF h ^ (N - n) := by
-      simpa [capMom] using gaussCapMoment_pos 0 (by omega : 1 ≤ n) (N - n)
+      simpa [capMom] using za 0 (by omega : 1 ≤ n) (N - n)
     exact mul_pos (mul_pos (Nat.cast_pos.mpr (Nat.choose_pos hN_ge_n)) (by positivity)) hJ
   have hw_pos : 0 < ∫ X, (wedgeVertexCount hn m X : ℝ) ∂gaussianHalfspaceMeasure n N := by
     rw [hw1]; positivity
@@ -8589,7 +8589,7 @@ theorem wedge_cut_ratio_bound :
   have hsp1 : 1 / Real.sqrt Real.pi ≤ 3 / 4 := by
     rw [div_le_div_iff₀ (Real.sqrt_pos.mpr Real.pi_pos) (by norm_num), one_mul]
     have : (4 / 3 : ℝ) ≤ Real.sqrt Real.pi :=
-      Real.le_sqrt_of_sq_le (by linarith [pi_bounds_elem.1])
+      Real.le_sqrt_of_sq_le (by linarith [zF.1])
     linarith
   have hsr : s * (2 * (∫ Y, (vertexCount Y : ℝ) ∂gaussianHalfspaceMeasure (n - 1) N) /
       (∫ X, (vertexCount X : ℝ) ∂gaussianHalfspaceMeasure n N)) ≤ 2 := by linarith
@@ -8624,9 +8624,9 @@ For every `n >= 1` and `N >= 1`,
 `P(IsBounded (halfspacePolytope X)) = 1 - (sum_{k < n} C(N - 1, k)) / 2 ^ (N - 1)`. -/
 theorem prob_bounded_eq_wendel (n N : ℕ) (hn : 1 ≤ n) (hN : 1 ≤ N) :
     (gaussianHalfspaceMeasure n N).real
-      {X : Fin N → Fin n → ℝ | Bornology.IsBounded (halfspacePolytope X)} =
+      {X : Fin N → Fin n → ℝ | Bornology.IsBounded (qE X)} =
       1 - (∑ k ∈ Finset.range n, (Nat.choose (N - 1) k : ℝ)) / (2 : ℝ) ^ (N - 1) :=
-  prob_bounded_eq_wendel_aux hn hN
+  zX hn hN
 
 /-- **Theorem 4b (Sharp minimal-facet `N = n + 1` simplex positive expansion)**:
 At `N = n + 1` (`n >= 2`), `P(IsBounded (halfspacePolytope X)) = 1 / 2 ^ n`, and almost surely on
@@ -8635,27 +8635,27 @@ the bounded event, `P(X)` is an `n`-simplex with `|V(P(X))| = n + 1`, complete 1
 `eps in (0, 1 / 2]`), and optimal `(eps, (1 - eps) * (n + 1))`-edge expansion (`>= (n + 1) / 2`). -/
 theorem simplex_conditional_expander (n : ℕ) (hn : 2 ≤ n) :
     (gaussianHalfspaceMeasure n (n + 1)).real
-      {X : Fin (n + 1) → Fin n → ℝ | Bornology.IsBounded (halfspacePolytope X)} =
+      {X : Fin (n + 1) → Fin n → ℝ | Bornology.IsBounded (qE X)} =
       1 / (2 : ℝ) ^ n ∧
     ∀ᵐ X ∂gaussianHalfspaceMeasure n (n + 1),
-      Bornology.IsBounded (halfspacePolytope X) →
-        ∃ hfin : (polytopeVertices (halfspacePolytope X)).Finite,
+      Bornology.IsBounded (qE X) →
+        ∃ hfin : (qB (qE X)).Finite,
           @Fintype.card _ hfin.fintype = n + 1 ∧
-          polytopeSkeleton (halfspacePolytope X) = ⊤ ∧
+          qG (qE X) = ⊤ ∧
           ∀ ε : ℝ, 0 < ε → ε ≤ 1 / 2 →
-            @IsVertexExpander _ hfin.fintype (polytopeSkeleton (halfspacePolytope X))
+            @qj _ hfin.fintype (qG (qE X))
               ε ((1 - ε) / ε) ∧
-            @IsEdgeExpander _ hfin.fintype (polytopeSkeleton (halfspacePolytope X))
+            @zs _ hfin.fintype (qG (qE X))
               ε ((1 - ε) * ((n + 1 : ℕ) : ℝ)) := by
   refine ⟨?_, ?_⟩
-  · rw [prob_bounded_eq_wendel_aux (by omega) (by omega), Nat.add_sub_cancel]
+  · rw [zX (by omega) (by omega), Nat.add_sub_cancel]
     have hsum : (∑ k ∈ Finset.range n, (Nat.choose n k : ℝ)) = (2 : ℝ) ^ n - 1 := by
       have h1 : (∑ k ∈ Finset.range (n + 1), (Nat.choose n k : ℝ)) = (2 : ℝ) ^ n := by
         exact_mod_cast Nat.sum_range_choose n
       rw [Finset.sum_range_succ, Nat.choose_self, Nat.cast_one] at h1; linarith
     rw [hsum]; have hp : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
     field_simp [hp.ne']; ring
-  · filter_upwards [ae_polytopeGP n (n + 1)] with X hgp hbdd
+  · filter_upwards [qa n (n + 1)] with X hgp hbdd
     exact simplex_complete_skeleton (by omega) hgp hbdd
 
 end Mathoverflow503252
