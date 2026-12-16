@@ -262,7 +262,8 @@ async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionCo
   const sp = url.searchParams;
   const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
   const n = Math.min(99, Math.max(1, Number(sp.get("reduction") ?? 1) || 1));
-  const key = new Request(`${ORIGIN}/__api_problem/${BUILD}${url.pathname}?handle=${handle}&n=${n}`);
+  const after = encodeURIComponent((sp.get("steps_after") ?? "").slice(0, 300));
+  const key = new Request(`${ORIGIN}/__api_problem/${BUILD}${url.pathname}?handle=${handle}&n=${n}&after=${after}`);
   const hit = await cache.match(key).catch(() => undefined);
   if (hit) {
     const r = new Response(hit.body, hit);
