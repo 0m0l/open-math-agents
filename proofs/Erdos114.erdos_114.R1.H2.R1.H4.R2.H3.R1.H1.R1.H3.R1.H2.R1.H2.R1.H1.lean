@@ -18,10 +18,10 @@ open scoped MeasureTheory ENNReal
 namespace EHP
 
 /-- The polynomial lemniscate, as a set without traversal multiplicities. -/
-def lemniscate (p : ℂ[X]) : Set ℂ := {z | ‖p.eval z‖ = 1}
+def zs (p : ℂ[X]) : Set ℂ := {z | ‖p.eval z‖ = 1}
 
 /-- Geometric length, including the possibility of infinity. -/
-def length (p : ℂ[X]) : ℝ≥0∞ := μH[1] (lemniscate p)
+def length (p : ℂ[X]) : ℝ≥0∞ := μH[1] (zs p)
 
 end EHP
 
@@ -35,48 +35,48 @@ namespace EHP
 
 /-- Taking imaginary parts coefficient by coefficient is real linear,
 not a ring homomorphism. -/
-def imaginaryPart (p : ℂ[X]) : ℝ[X] :=
+def zn (p : ℂ[X]) : ℝ[X] :=
   Polynomial.ofFinsupp ⟨p.toFinsupp.coeff.mapRange Complex.im (by simp)⟩
 
 @[simp] theorem imaginaryPart_coeff (p : ℂ[X]) (j : ℕ) :
-    (imaginaryPart p).coeff j = (p.coeff j).im := rfl
+    (zn p).coeff j = (p.coeff j).im := rfl
 
-theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
-    (imaginaryPart p).natDegree ≤ p.natDegree := by
+theorem zc (p : ℂ[X]) :
+    (zn p).natDegree ≤ p.natDegree := by
   apply natDegree_le_iff_coeff_eq_zero.mpr
   intro j hj
   simp [coeff_eq_zero_of_natDegree_lt hj]
 
 theorem imaginaryPart_eval (p : ℂ[X]) (x : ℝ) :
-    (imaginaryPart p).eval x = (p.eval (x : ℂ)).im := by
-  rw [eval_eq_sum_range' ((imaginaryPart_natDegree_le p).trans_lt (Nat.lt_succ_self _)),
+    (zn p).eval x = (p.eval (x : ℂ)).im := by
+  rw [eval_eq_sum_range' ((zc p).trans_lt (Nat.lt_succ_self _)),
     eval_eq_sum_range]
   simp only [imaginaryPart_coeff, Complex.im_sum, ← Complex.ofReal_pow,
     Complex.mul_im, Complex.ofReal_im, Complex.ofReal_re, mul_zero, zero_add]
 
 /-- Restriction to the source line `u * (ℝ + i h)`. Taking its
 imaginary part detects the inverse image of the target real axis. -/
-def realSlice (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
-  imaginaryPart (p.comp (C u * X + C (u * (h : ℂ) * Complex.I)))
+def zY (p : ℂ[X]) (u : ℂ) (h : ℝ) : ℝ[X] :=
+  zn (p.comp (C u * X + C (u * (h : ℂ) * Complex.I)))
 
 theorem realSlice_eval (p : ℂ[X]) (u : ℂ) (h x : ℝ) :
-    (realSlice p u h).eval x = (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
-  rw [realSlice, imaginaryPart_eval, eval_comp]
+    (zY p u h).eval x = (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))).im := by
+  rw [zY, imaginaryPart_eval, eval_comp]
   congr 2
   simp only [eval_add, eval_mul, eval_C, eval_X]
   ring
 
 theorem realSlice_natDegree_le (p : ℂ[X]) (u : ℂ) (h : ℝ) :
-    (realSlice p u h).natDegree ≤ p.natDegree := by
-  refine (imaginaryPart_natDegree_le _).trans (natDegree_comp_le.trans ?_)
+    (zY p u h).natDegree ≤ p.natDegree := by
+  refine (zc _).trans (natDegree_comp_le.trans ?_)
   have hl : (C u * X + C (u * (h : ℂ) * Complex.I)).natDegree ≤ 1 :=
     natDegree_linear_le
   simpa using Nat.mul_le_mul_left p.natDegree hl
 
 theorem realSlice_top_coeff (p : ℂ[X]) (hp : p.Monic) {u : ℂ}
     (hu : u ≠ 0) (h : ℝ) :
-    (realSlice p u h).coeff p.natDegree = (u ^ p.natDegree).im := by
-  rw [realSlice, imaginaryPart_coeff]
+    (zY p u h).coeff p.natDegree = (u ^ p.natDegree).im := by
+  rw [zY, imaginaryPart_coeff]
   have hl := natDegree_linear (b := u * (h : ℂ) * Complex.I) hu
   have hc := p.coeff_comp_degree_mul_degree (q := C u * X + C (u * (h : ℂ) * Complex.I))
     (by rw [hl]; decide)
@@ -85,34 +85,34 @@ theorem realSlice_top_coeff (p : ℂ[X]) (hp : p.Monic) {u : ℂ}
 
 theorem realSlice_ne_zero (p : ℂ[X]) (hp : p.Monic) {u : ℂ}
     (hu : u ≠ 0) (h : ℝ) (hd : (u ^ p.natDegree).im ≠ 0) :
-    realSlice p u h ≠ 0 := by
+    zY p u h ≠ 0 := by
   intro hz
   have := realSlice_top_coeff p hp hu h
   simp [hz] at this
   exact hd this.symm
 
 /-- Distinct intersection parameters, with tangencies counted only once. -/
-def sliceIntersectionParameters (p : ℂ[X]) (u : ℂ) (h : ℝ) : Set ℝ :=
+def qH (p : ℂ[X]) (u : ℂ) (h : ℝ) : Set ℝ :=
   {x | (p.eval (u * ((x : ℂ) + (h : ℂ) * Complex.I))).im = 0}
 
 theorem sliceIntersectionParameters_eq_roots (p : ℂ[X]) (u : ℂ) (h : ℝ)
-    (hs : realSlice p u h ≠ 0) :
-    sliceIntersectionParameters p u h = ((realSlice p u h).roots.toFinset : Set ℝ) := by
+    (hs : zY p u h ≠ 0) :
+    qH p u h = ((zY p u h).roots.toFinset : Set ℝ) := by
   ext x
-  simp [sliceIntersectionParameters, Multiset.mem_toFinset, Polynomial.mem_roots hs,
+  simp [qH, Multiset.mem_toFinset, Polynomial.mem_roots hs,
     Polynomial.IsRoot, realSlice_eval]
 
 theorem sliceIntersection_count_le (p : ℂ[X]) (u : ℂ) (h : ℝ) :
-    (realSlice p u h).roots.toFinset.card ≤ p.natDegree := by
+    (zY p u h).roots.toFinset.card ≤ p.natDegree := by
   exact (Multiset.toFinset_card_le _).trans
     ((Polynomial.card_roots' _).trans (realSlice_natDegree_le p u h))
 
 /-- This statement counts the actual zero set, and therefore explicitly
 excludes the identically zero slice. -/
 theorem sliceIntersectionParameters_finite_and_ncard (p : ℂ[X]) (u : ℂ) (h : ℝ)
-    (hs : realSlice p u h ≠ 0) :
-    (sliceIntersectionParameters p u h).Finite ∧
-      (sliceIntersectionParameters p u h).ncard ≤ p.natDegree := by
+    (hs : zY p u h ≠ 0) :
+    (qH p u h).Finite ∧
+      (qH p u h).ncard ≤ p.natDegree := by
   rw [sliceIntersectionParameters_eq_roots p u h hs]
   exact ⟨Finset.finite_toSet _, by
     rw [Set.ncard_coe_finset]
@@ -120,8 +120,8 @@ theorem sliceIntersectionParameters_finite_and_ncard (p : ℂ[X]) (u : ℂ) (h :
 
 theorem realSlice_ncard_le_of_direction (p : ℂ[X]) (hp : p.Monic) {u : ℂ}
     (hu : u ≠ 0) (hd : (u ^ p.natDegree).im ≠ 0) (h : ℝ) :
-    (sliceIntersectionParameters p u h).Finite ∧
-      (sliceIntersectionParameters p u h).ncard ≤ p.natDegree :=
+    (qH p u h).Finite ∧
+      (qH p u h).ncard ≤ p.natDegree :=
   sliceIntersectionParameters_finite_and_ncard p u h (realSlice_ne_zero p hp hu h hd)
 
 theorem countable_zero_slice_directions (n : ℕ) (hn : 0 < n) :
@@ -134,11 +134,11 @@ theorem countable_zero_slice_directions (n : ℕ) (hn : 0 < n) :
 
 /-- The exceptional directions are countable. Outside them every offset has
 a nonzero slice and at most `natDegree p` distinct intersection parameters. -/
-theorem ae_realSlice_intersection_bound (p : ℂ[X]) (hp : p.Monic)
+theorem zJ (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) :
     ∀ᵐ θ : ℝ ∂(volume : Measure ℝ), ∀ h : ℝ,
-      (sliceIntersectionParameters p (Complex.exp ((θ : ℂ) * Complex.I)) h).Finite ∧
-      (sliceIntersectionParameters p (Complex.exp ((θ : ℂ) * Complex.I)) h).ncard ≤
+      (qH p (Complex.exp ((θ : ℂ) * Complex.I)) h).Finite ∧
+      (qH p (Complex.exp ((θ : ℂ) * Complex.I)) h).ncard ≤
         p.natDegree := by
   have hae : ∀ᵐ θ : ℝ ∂(volume : Measure ℝ), Real.sin ((p.natDegree : ℝ) * θ) ≠ 0 := by
     rw [ae_iff]
@@ -161,9 +161,9 @@ open Polynomial
 
 namespace EHP
 
-def IsCriticalPoint (p : ℂ[X]) (ζ : ℂ) : Prop := p.derivative.eval ζ = 0
+def qo (p : ℂ[X]) (ζ : ℂ) : Prop := p.derivative.eval ζ = 0
 
-def criticalValues (p : ℂ[X]) : Set ℂ := p.eval '' {ζ | IsCriticalPoint p ζ}
+def criticalValues (p : ℂ[X]) : Set ℂ := p.eval '' {ζ | qo p ζ}
 
 end EHP
 
@@ -177,17 +177,17 @@ namespace EHP
 theorem criticalValues_finite (p : ℂ[X]) (hn : 0 < p.natDegree) :
     (criticalValues p).Finite := by
   apply Set.Finite.image
-  simpa [IsCriticalPoint, IsRoot] using
+  simpa [qo, IsRoot] using
     finite_setOfPred_isRoot (derivative_ne_zero.mpr hn.ne' : p.derivative ≠ 0)
 
-theorem fiber_polynomial_ne_zero (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
+theorem zH (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
     p - C w ≠ 0 := by
   apply ne_zero_of_natDegree_gt (n := 0)
   simpa only [natDegree_sub_C] using hn
 
 theorem fiber_finite (p : ℂ[X]) (hn : 0 < p.natDegree) (w : ℂ) :
     Set.Finite {z : ℂ | p.eval z = w} := by
-  simpa [IsRoot, sub_eq_zero] using finite_setOfPred_isRoot (fiber_polynomial_ne_zero p hn w)
+  simpa [IsRoot, sub_eq_zero] using finite_setOfPred_isRoot (zH p hn w)
 
 end EHP
 
@@ -200,10 +200,10 @@ open scoped MeasureTheory
 namespace EHP
 
 theorem lemniscate_comp_affine (p : ℂ[X]) (u a : ℂ) :
-    lemniscate (p.comp (C u * X + C a)) =
-      (fun z : ℂ => u * z + a) ⁻¹' lemniscate p := by
+    zs (p.comp (C u * X + C a)) =
+      (fun z : ℂ => u * z + a) ⁻¹' zs p := by
   ext z
-  simp [lemniscate, Polynomial.eval_comp]
+  simp [zs, Polynomial.eval_comp]
 
 /-- Rotations and translations of the source preserve geometric length. -/
 theorem length_comp_affine (p : ℂ[X]) {u : ℂ} (hu : ‖u‖ = 1) (a : ℂ) :
@@ -274,7 +274,7 @@ namespace EHP
 
 /-- The derivative of any inverse chart is the reciprocal of the
 polynomial derivative at its preimage. -/
-theorem inverse_chart_hasStrictDerivAt (p : ℂ[X]) (e : OpenPartialHomeomorph ℂ ℂ)
+theorem zO (p : ℂ[X]) (e : OpenPartialHomeomorph ℂ ℂ)
     (he : (e : ℂ → ℂ) = p.eval) (w : ℂ) (hw : w ∈ e.target)
     (hregular : w ∉ criticalValues p) :
     HasStrictDerivAt e.symm (p.derivative.eval (e.symm w))⁻¹ w := by
@@ -430,18 +430,18 @@ open scoped ENNReal NNReal Topology
 namespace EHP
 
 /-- Pull geometric image length back to the original compact set. -/
-def imageLengthMeasure (f : ℂ → ℂ) (S : Set ℂ) : Measure ℂ :=
+def qa (f : ℂ → ℂ) (S : Set ℂ) : Measure ℂ :=
   Measure.map (fun z : S => (z : ℂ))
     ((μH[1] : Measure ℂ).comap (fun z : S => f z))
 
-theorem imageLengthMeasure_apply (f : ℂ → ℂ) (S : Set ℂ)
+theorem qU (f : ℂ → ℂ) (S : Set ℂ)
     (hS : IsCompact S) (hf : ContinuousOn f S) (hinj : Set.InjOn f S)
     (A : Set ℂ) (hA : MeasurableSet A) :
-    imageLengthMeasure f S A = μH[1] (f '' (A ∩ S)) := by
+    qa f S A = μH[1] (f '' (A ∩ S)) := by
   let : CompactSpace S := isCompact_iff_compactSpace.mp hS
   have hemb : MeasurableEmbedding (fun z : S => f z) :=
     (hf.domRestrict.isClosedEmbedding (Set.injOn_iff_injective.mp hinj)).measurableEmbedding
-  unfold imageLengthMeasure
+  unfold qa
   rw [Measure.map_apply measurable_subtype_coe hA, hemb.comap_apply]
   congr 1
   ext z
@@ -454,10 +454,10 @@ theorem imageLengthMeasure_apply (f : ℂ → ℂ) (S : Set ℂ)
 theorem imageLengthMeasure_le (f : ℂ → ℂ) (S : Set ℂ)
     (hS : IsCompact S) (hinj : Set.InjOn f S)
     (K : ℝ≥0) (hLip : LipschitzOnWith K f S) :
-    imageLengthMeasure f S ≤ (K : ℝ≥0∞) • (μH[1] : Measure ℂ).restrict S := by
+    qa f S ≤ (K : ℝ≥0∞) • (μH[1] : Measure ℂ).restrict S := by
   apply Measure.le_iff.mpr
   intro A hA
-  rw [imageLengthMeasure_apply f S hS hLip.continuousOn hinj A hA,
+  rw [qU f S hS hLip.continuousOn hinj A hA,
     Measure.smul_apply, Measure.restrict_apply hA, smul_eq_mul]
   simpa using (hLip.mono (show A ∩ S ⊆ S from Set.inter_subset_right)).hausdorffMeasure_image_le
     (d := 1) (by norm_num)
@@ -465,7 +465,7 @@ theorem imageLengthMeasure_le (f : ℂ → ℂ) (S : Set ℂ)
 theorem imageLengthMeasure_absolutelyContinuous (f : ℂ → ℂ) (S : Set ℂ)
     (hS : IsCompact S) (hinj : Set.InjOn f S)
     (hf : ∀ z ∈ S, ∃ d, HasStrictDerivAt f d z) :
-    imageLengthMeasure f S ≪ (μH[1] : Measure ℂ).restrict S := by
+    qa f S ≪ (μH[1] : Measure ℂ).restrict S := by
   have hlocal : LocallyLipschitzOn S f := by
     intro z hz
     obtain ⟨d, hd⟩ := hf z hz
@@ -484,7 +484,7 @@ open scoped ENNReal NNReal Topology
 
 namespace EHP
 
-theorem ennreal_le_coe_of_upper_bounds (a : ℝ≥0∞) (b : ℝ≥0)
+theorem zP (a : ℝ≥0∞) (b : ℝ≥0)
     (h : ∀ K : ℝ≥0, b < K → a ≤ K) : a ≤ b := by
   apply le_of_forall_gt_imp_ge_of_dense
   intro c hc
@@ -501,7 +501,7 @@ theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
     (x d : ℂ) (hderiv : HasStrictDerivAt f d x) (hd : d ≠ 0)
     (hx : x ∈ ((μH[1] : Measure ℂ).restrict S).support)
     (L : ℝ≥0∞)
-    (hlim : Tendsto (fun r : ℝ => imageLengthMeasure f S (closedBall x r) /
+    (hlim : Tendsto (fun r : ℝ => qa f S (closedBall x r) /
       ((μH[1] : Measure ℂ).restrict S) (closedBall x r)) (𝓝[>] 0) (𝓝 L)) :
     L = (‖d‖₊ : ℝ≥0∞) := by
   let μ := (μH[1] : Measure ℂ).restrict S
@@ -509,18 +509,18 @@ theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
   have hpos (r : ℝ) (hr : 0 < r) : μ (closedBall x r) ≠ 0 := by
     exact ((Measure.mem_support_iff_forall x).mp hx _ (closedBall_mem_nhds x hr)).ne'
   have hupper : L ≤ (‖d‖₊ : ℝ≥0∞) := by
-    apply ennreal_le_coe_of_upper_bounds
+    apply zP
     intro K hK
     obtain ⟨U, hU, hbound⟩ := exists_local_hausdorff_upper_bound f x d hderiv K hK
     apply le_of_tendsto hlim
     filter_upwards [(eventually_closedBall_subset hU).filter_mono nhdsWithin_le_nhds,
       self_mem_nhdsWithin] with r hrU hrpos
     rw [ENNReal.div_le_iff (hpos r hrpos) (measure_ne_top μ _)]
-    rw [imageLengthMeasure_apply f S hS hf hinj _ isClosed_closedBall.measurableSet,
+    rw [qU f S hS hf hinj _ isClosed_closedBall.measurableSet,
       Measure.restrict_apply isClosed_closedBall.measurableSet]
     exact hbound _ (Set.inter_subset_left.trans hrU)
   have hlower : L⁻¹ ≤ (‖d⁻¹‖₊ : ℝ≥0∞) := by
-    apply ennreal_le_coe_of_upper_bounds
+    apply zP
     intro K hK
     have hK0 : K ≠ 0 := (lt_of_le_of_lt zero_le hK).ne'
     obtain ⟨U, hU, hbound⟩ := exists_local_hausdorff_lower_bound f x d hderiv hd K hK
@@ -531,7 +531,7 @@ theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
       apply (ENNReal.le_div_iff_mul_le (Or.inl (hpos r hrpos))
         (Or.inl (measure_ne_top μ _))).mpr
       apply (ENNReal.inv_mul_le_iff (by exact_mod_cast hK0) (by simp)).mpr
-      rw [imageLengthMeasure_apply f S hS hf hinj _ isClosed_closedBall.measurableSet,
+      rw [qU f S hS hf hinj _ isClosed_closedBall.measurableSet,
         Measure.restrict_apply isClosed_closedBall.measurableSet]
       exact hbound _ (Set.inter_subset_left.trans hrU)
     simpa using ENNReal.inv_le_inv.mpr hlow
@@ -542,15 +542,15 @@ theorem image_length_ratio_limit (f : ℂ → ℂ) (S : Set ℂ)
 
 /-- The image length, pulled back to the source, has density equal to
 the modulus of the conformal derivative. -/
-theorem imageLengthMeasure_eq_withDensity
+theorem zD
     (f df : ℂ → ℂ) (S : Set ℂ) (hS : IsCompact S) (hfinite : μH[1] S < ⊤)
     (hinj : Set.InjOn f S)
     (hderiv : ∀ z ∈ S, HasStrictDerivAt f (df z) z)
     (hdf : ∀ z ∈ S, df z ≠ 0) :
-    imageLengthMeasure f S =
+    qa f S =
       ((μH[1] : Measure ℂ).restrict S).withDensity (fun z => (‖df z‖₊ : ℝ≥0∞)) := by
   let μ := (μH[1] : Measure ℂ).restrict S
-  let ν := imageLengthMeasure f S
+  let ν := qa f S
   let : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr hfinite.ne
   have hf : ContinuousOn f S := fun z hz =>
     (hderiv z hz).hasDerivAt.continuousAt.continuousWithinAt
@@ -558,8 +558,8 @@ theorem imageLengthMeasure_eq_withDensity
     hausdorffMeasure_image_lt_top_of_strictDerivAt f S hS hfinite
       (fun z hz => ⟨df z, hderiv z hz⟩)
   let : IsFiniteMeasure ν := ⟨by
-    change imageLengthMeasure f S Set.univ < ⊤
-    rw [imageLengthMeasure_apply f S hS hf hinj _ MeasurableSet.univ, Set.univ_inter]
+    change qa f S Set.univ < ⊤
+    rw [qU f S hS hf hinj _ MeasurableSet.univ, Set.univ_inter]
     exact hfiniteImage⟩
   have hrn : ν.rnDeriv μ =ᵐ[μ] fun z => (‖df z‖₊ : ℝ≥0∞) := by
     filter_upwards [Besicovitch.ae_tendsto_rnDeriv ν μ, μ.support_mem_ae,
@@ -583,9 +583,9 @@ theorem hausdorffMeasure_image_eq_lintegral_deriv
   have hf : ContinuousOn f S := fun z hz =>
     (hderiv z hz).hasDerivAt.continuousAt.continuousWithinAt
   have hmass := congrArg (fun ρ : Measure ℂ => ρ Set.univ)
-    (imageLengthMeasure_eq_withDensity f df S hS hfinite hinj hderiv hdf).symm
+    (zD f df S hS hfinite hinj hderiv hdf).symm
   rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at hmass
-  rw [imageLengthMeasure_apply f S hS hf hinj _ MeasurableSet.univ, Set.univ_inter] at hmass
+  rw [qU f S hS hf hinj _ MeasurableSet.univ, Set.univ_inter] at hmass
   exact hmass.symm
 
 /-- The same identity on arbitrary Borel pieces of the compact source set.
@@ -600,8 +600,8 @@ theorem hausdorffMeasure_image_inter_eq_lintegral_deriv
   have hf : ContinuousOn f S := fun z hz =>
     (hderiv z hz).hasDerivAt.continuousAt.continuousWithinAt
   have hmass := congrArg (fun ρ : Measure ℂ => ρ A)
-    (imageLengthMeasure_eq_withDensity f df S hS hfinite hinj hderiv hdf)
-  rw [imageLengthMeasure_apply f S hS hf hinj A hA, withDensity_apply _ hA,
+    (zD f df S hS hfinite hinj hderiv hdf)
+  rw [qU f S hS hf hinj A hA, withDensity_apply _ hA,
     Measure.restrict_restrict hA] at hmass
   exact hmass
 
@@ -615,7 +615,7 @@ open scoped ENNReal NNReal Topology
 
 namespace EHP
 
-theorem critical_fibers_finite (p : ℂ[X]) (hn : 0 < p.natDegree) :
+theorem zU (p : ℂ[X]) (hn : 0 < p.natDegree) :
     (p.eval ⁻¹' criticalValues p).Finite := by
   apply (criticalValues_finite p hn).preimage'
   intro w hw
@@ -633,7 +633,7 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 
 /-- A nonzero strict derivative gives an actual injective neighborhood. -/
-theorem exists_injective_open_of_strictDeriv (f : ℝ → ℝ) (x d : ℝ)
+theorem qy (f : ℝ → ℝ) (x d : ℝ)
     (hf : HasStrictDerivAt f d x) (hd : d ≠ 0) :
     ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ Set.InjOn f U := by
   obtain ⟨U, hsub, hopen, hx⟩ := mem_nhds_iff.mp (hf.eventually_left_inverse hd)
@@ -646,7 +646,7 @@ theorem exists_injective_open_of_strictDeriv (f : ℝ → ℝ) (x d : ℝ)
 
 /-- Local injectivity on a measurable real set can be organized into a
 countable disjoint measurable partition. -/
-theorem exists_injective_measurable_partition (f : ℝ → ℝ) (S : Set ℝ)
+theorem qv (f : ℝ → ℝ) (S : Set ℝ)
     (hS : MeasurableSet S)
     (hloc : ∀ x ∈ S, ∃ U : Set ℝ, IsOpen U ∧ x ∈ U ∧ Set.InjOn f U) :
     ∃ T : ℕ → Set ℝ, (∀ i, MeasurableSet (T i)) ∧
@@ -673,15 +673,15 @@ theorem exists_injective_measurable_partition (f : ℝ → ℝ) (S : Set ℝ)
 
 /-- Geometric fiber cardinality, with infinity allowed and no multiplicities
 assigned to tangencies. -/
-def realFiberCount (f : ℝ → ℝ) (S : Set ℝ) (y : ℝ) : ℝ≥0∞ :=
+def qT (f : ℝ → ℝ) (S : Set ℝ) (y : ℝ) : ℝ≥0∞ :=
   ({x : ℝ | x ∈ S ∧ f x = y}.encard : ℝ≥0∞)
 
 /-- On a disjoint injective partition, each fiber is counted by the
 indicators of the images of the pieces. -/
-theorem realFiberCount_eq_tsum (f : ℝ → ℝ) (S : Set ℝ) (T : ℕ → Set ℝ)
+theorem zk (f : ℝ → ℝ) (S : Set ℝ) (T : ℕ → Set ℝ)
     (hdis : Pairwise (fun i j => Disjoint (T i) (T j)))
     (hcover : (⋃ i, T i) = S) (hinj : ∀ i, Set.InjOn f (T i)) (y : ℝ) :
-    realFiberCount f S y = ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y := by
+    qT f S y = ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y := by
   classical
   let I : Set ℕ := {i | y ∈ f '' T i}
   let F : Set ℝ := {x | x ∈ S ∧ f x = y}
@@ -702,7 +702,7 @@ theorem realFiberCount_eq_tsum (f : ℝ → ℝ) (S : Set ℝ) (T : ℕ → Set 
     refine ⟨k, Subtype.ext ?_⟩
     exact hinj i (hmem k) hi ((hvalue k).trans x.2.2.symm)
   calc
-    realFiberCount f S y = (F.encard : ℝ≥0∞) := rfl
+    qT f S y = (F.encard : ℝ≥0∞) := rfl
     _ = (I.encard : ℝ≥0∞) := by rw [Set.encard_congr (Equiv.ofBijective e ⟨hei, hes⟩)]
     _ = ∑' _ : I, (1 : ℝ≥0∞) := (ENNReal.tsum_set_one I).symm
     _ = ∑' i : ℕ, I.indicator (fun _ => (1 : ℝ≥0∞)) i :=
@@ -716,10 +716,10 @@ theorem realFiberCount_eq_tsum (f : ℝ → ℝ) (S : Set ℝ) (T : ℕ → Set 
 points. Its left side counts distinct inverse images. -/
 theorem real_area_formula_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) (hd : ∀ x ∈ S, d x ≠ 0) :
-    (∫⁻ y : ℝ, realFiberCount f S y) = ∫⁻ x in S, ENNReal.ofReal |d x| := by
+    (∫⁻ y : ℝ, qT f S y) = ∫⁻ x in S, ENNReal.ofReal |d x| := by
   classical
-  obtain ⟨T, hTm, hdis, hcover, hinj⟩ := exists_injective_measurable_partition f S hS
-    (fun x hx => exists_injective_open_of_strictDeriv f x (d x) (hf x hx) (hd x hx))
+  obtain ⟨T, hTm, hdis, hcover, hinj⟩ := qv f S hS
+    (fun x hx => qy f x (d x) (hf x hx) (hd x hx))
   have hsub (i : ℕ) : T i ⊆ S := by
     rw [← hcover]
     exact Set.subset_iUnion T i
@@ -733,10 +733,10 @@ theorem real_area_formula_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : Measur
         (fun x hx => (hf x (hsub i hx)).hasDerivAt.hasDerivWithinAt) (hinj i)
         (fun _ => (1 : ℝ≥0∞)))
   calc
-    (∫⁻ y : ℝ, realFiberCount f S y) =
+    (∫⁻ y : ℝ, qT f S y) =
         ∫⁻ y : ℝ, ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y := by
       apply lintegral_congr
-      exact realFiberCount_eq_tsum f S T hdis hcover hinj
+      exact zk f S T hdis hcover hinj
     _ = ∑' i, ∫⁻ y : ℝ, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y :=
       lintegral_tsum (fun i => (measurable_const.indicator (himage i)).aemeasurable)
     _ = ∑' i, volume (f '' T i) := by
@@ -749,23 +749,23 @@ theorem real_area_formula_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : Measur
 
 theorem realFiberCount_measurable_regular (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) (hd : ∀ x ∈ S, d x ≠ 0) :
-    Measurable (realFiberCount f S) := by
+    Measurable (qT f S) := by
   classical
-  obtain ⟨T, hTm, hdis, hcover, hinj⟩ := exists_injective_measurable_partition f S hS
-    (fun x hx => exists_injective_open_of_strictDeriv f x (d x) (hf x hx) (hd x hx))
+  obtain ⟨T, hTm, hdis, hcover, hinj⟩ := qv f S hS
+    (fun x hx => qy f x (d x) (hf x hx) (hd x hx))
   have himage (i : ℕ) : MeasurableSet (f '' T i) := by
     apply (hTm i).image_of_continuousOn_injOn _ (hinj i)
     intro x hx
     have hxS : x ∈ S := hcover ▸ Set.mem_iUnion.mpr ⟨i, hx⟩
     exact (hf x hxS).hasDerivAt.continuousAt.continuousWithinAt
-  have heq : realFiberCount f S =
+  have heq : qT f S =
       fun y => ∑' i, (f '' T i).indicator (fun _ => (1 : ℝ≥0∞)) y :=
-    funext (realFiberCount_eq_tsum f S T hdis hcover hinj)
+    funext (zk f S T hdis hcover hinj)
   rw [heq]
   exact Measurable.tsum (fun i => measurable_const.indicator (himage i))
 
 /-- The real one-dimensional Sard statement needed for tangent slices. -/
-theorem image_derivative_zero_null (f : ℝ → ℝ) (S : Set ℝ)
+theorem zd (f : ℝ → ℝ) (S : Set ℝ)
     (hf : ∀ x ∈ S, HasDerivAt f 0 x) : volume (f '' S) = 0 := by
   apply addHaar_image_eq_zero_of_det_fderivWithin_eq_zero volume
     (fun x hx => (hf x hx).hasFDerivAt.hasFDerivWithinAt)
@@ -774,20 +774,20 @@ theorem image_derivative_zero_null (f : ℝ → ℝ) (S : Set ℝ)
 
 /-- The real area formula also includes critical points. Their images
 have measure zero; no assumption of finite or simple critical points is used. -/
-theorem real_area_formula (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
+theorem zr (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hdm : Measurable d) (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) :
-    (∫⁻ y : ℝ, realFiberCount f S y) = ∫⁻ x in S, ENNReal.ofReal |d x| := by
+    (∫⁻ y : ℝ, qT f S y) = ∫⁻ x in S, ENNReal.ofReal |d x| := by
   classical
   let C : Set ℝ := {x | x ∈ S ∧ d x = 0}
   let G : Set ℝ := S \ C
   have hCm : MeasurableSet C := hS.inter (hdm (measurableSet_singleton 0))
   have hGm : MeasurableSet G := hS.diff hCm
   have hCnull : volume (f '' C) = 0 := by
-    apply image_derivative_zero_null f C
+    apply zd f C
     intro x hx
     simpa only [hx.2] using (hf x hx.1).hasDerivAt
-  have hcount : (fun y => realFiberCount f S y) =ᵐ[volume]
-      (fun y => realFiberCount f G y) := by
+  have hcount : (fun y => qT f S y) =ᵐ[volume]
+      (fun y => qT f G y) := by
     filter_upwards [compl_mem_ae_iff.mpr hCnull] with y hy
     apply congrArg (fun A : Set ℝ => (A.encard : ℝ≥0∞))
     ext x
@@ -810,12 +810,12 @@ theorem real_area_formula (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet 
 
 theorem realFiberCount_aemeasurable (f d : ℝ → ℝ) (S : Set ℝ) (hS : MeasurableSet S)
     (hdm : Measurable d) (hf : ∀ x ∈ S, HasStrictDerivAt f (d x) x) :
-    AEMeasurable (realFiberCount f S) volume := by
+    AEMeasurable (qT f S) volume := by
   classical
   let C : Set ℝ := {x | x ∈ S ∧ d x = 0}
   let G : Set ℝ := S \ C
   have hCm : MeasurableSet C := hS.inter (hdm (measurableSet_singleton 0))
-  have hnull : volume (f '' C) = 0 := image_derivative_zero_null f C
+  have hnull : volume (f '' C) = 0 := zd f C
     (fun x hx => by simpa only [hx.2] using (hf x hx.1).hasDerivAt)
   have hm := realFiberCount_measurable_regular f d G (hS.diff hCm)
     (fun x hx => hf x hx.1) (fun x hx hdx => hx.2 ⟨hx.1, hdx⟩)
@@ -888,7 +888,7 @@ theorem integral_abs_sin_sub (a : ℝ) :
 
 /-- Averaging the absolute normal component of a vector over unoriented
 line directions gives twice its Euclidean norm. -/
-theorem integral_absolute_normal_projection (v : ℂ) :
+theorem zB (v : ℂ) :
     (∫ θ in (0 : ℝ)..Real.pi,
       |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im|) = 2 * ‖v‖ := by
   have heq (θ : ℝ) : |(Complex.exp (-(θ : ℂ) * Complex.I) * v).im| =
@@ -925,7 +925,7 @@ theorem lintegral_absolute_normal_projection (v : ℂ) :
       (Set.Icc (0 : ℝ) Real.pi) volume := hc.continuousOn.integrableOn_Icc
   rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall (fun _ => abs_nonneg _)),
     integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le Real.pi_pos.le,
-    integral_absolute_normal_projection, ENNReal.ofReal_mul (by norm_num)]
+    zB, ENNReal.ofReal_mul (by norm_num)]
   simp [enorm_eq_nnnorm]
 
 end EHP
@@ -939,13 +939,13 @@ namespace EHP
 
 def IsCentered (p : ℂ[X]) : Prop := p.coeff (p.natDegree - 1) = 0
 
-theorem monic_comp_translate (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
+theorem zo (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
     (p.comp (X + C a)).Monic := by
   change (p.comp (X + C a)).leadingCoeff = 1
   rw [← taylor_apply, leadingCoeff_taylor]
   exact hp
 
-theorem natDegree_comp_translate (p : ℂ[X]) (a : ℂ) :
+theorem qQ (p : ℂ[X]) (a : ℂ) :
     (p.comp (X + C a)).natDegree = p.natDegree := by
   rw [← taylor_apply, natDegree_taylor]
 
@@ -954,7 +954,7 @@ theorem nextCoeff_comp_translate (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
   have hr : (p.comp (X + C a)).roots = p.roots.map (fun z => z - a) := by
     simpa using roots_comp_C_mul_X_add_C p 1 a isUnit_one
   rw [(IsAlgClosed.splits _).nextCoeff_eq_neg_sum_roots_of_monic
-    (monic_comp_translate p hp a), hr,
+    (zo p hp a), hr,
     (IsAlgClosed.splits p).nextCoeff_eq_neg_sum_roots_of_monic hp]
   simp only [Multiset.sum_map_sub, Multiset.map_id', Multiset.map_const',
     Multiset.sum_replicate, nsmul_eq_mul]
@@ -962,24 +962,24 @@ theorem nextCoeff_comp_translate (p : ℂ[X]) (hp : p.Monic) (a : ℂ) :
   ring
 
 /-- The translation used to center a monic polynomial. -/
-def centeringShift (p : ℂ[X]) : ℂ := -p.nextCoeff / p.natDegree
+def zt (p : ℂ[X]) : ℂ := -p.nextCoeff / p.natDegree
 
-def centeredPolynomial (p : ℂ[X]) : ℂ[X] := p.comp (X + C (centeringShift p))
+def qL (p : ℂ[X]) : ℂ[X] := p.comp (X + C (zt p))
 
 /-- Centering is a translation, preserves the degree and monicity, and
 preserves the geometric length exactly. -/
-theorem centeredPolynomial_spec (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
-    (centeredPolynomial p).Monic ∧
-      (centeredPolynomial p).natDegree = p.natDegree ∧
-      IsCentered (centeredPolynomial p) ∧
-      length (centeredPolynomial p) = length p := by
+theorem zS (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
+    (qL p).Monic ∧
+      (qL p).natDegree = p.natDegree ∧
+      IsCentered (qL p) ∧
+      length (qL p) = length p := by
   have hn₀ : (p.natDegree : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-  refine ⟨monic_comp_translate p hp _, natDegree_comp_translate p _, ?_,
+  refine ⟨zo p hp _, qQ p _, ?_,
     length_comp_translate p _⟩
   unfold IsCentered
-  rw [← nextCoeff_of_natDegree_pos (by simpa [centeredPolynomial,
-    natDegree_comp_translate] using hn)]
-  rw [centeredPolynomial, nextCoeff_comp_translate p hp, centeringShift]
+  rw [← nextCoeff_of_natDegree_pos (by simpa [qL,
+    qQ] using hn)]
+  rw [qL, nextCoeff_comp_translate p hp, zt]
   field_simp
   ring
 
@@ -995,29 +995,29 @@ namespace EHP
 
 /-- The reciprocal coordinate at infinity. Near zero its denominator is
 the root of the reversed monic polynomial that is close to one. -/
-def reciprocalCoordinate (p : ℂ[X]) (t : ℂ) : ℂ :=
+def qJ (p : ℂ[X]) (t : ℂ) : ℂ :=
   t / (p.reverse.eval t) ^ ((p.natDegree : ℂ)⁻¹)
 
-theorem reverse_eval_zero (p : ℂ[X]) (hp : p.Monic) : p.reverse.eval 0 = 1 := by
+theorem qV (p : ℂ[X]) (hp : p.Monic) : p.reverse.eval 0 = 1 := by
   rw [← coeff_zero_eq_eval_zero, coeff_zero_reverse, hp.leadingCoeff]
 
-theorem reciprocalCoordinate_zero (p : ℂ[X]) : reciprocalCoordinate p 0 = 0 := by
-  simp [reciprocalCoordinate]
+theorem qc (p : ℂ[X]) : qJ p 0 = 0 := by
+  simp [qJ]
 
 theorem reciprocalCoordinate_hasStrictDerivAt (p : ℂ[X]) (hp : p.Monic) :
-    HasStrictDerivAt (reciprocalCoordinate p) 1 0 := by
+    HasStrictDerivAt (qJ p) 1 0 := by
   have hroot := (p.reverse.hasStrictDerivAt 0).cpow_const
-    (c := (p.natDegree : ℂ)⁻¹) (by simp [reverse_eval_zero p hp, Complex.slitPlane])
-  simpa [reciprocalCoordinate, reverse_eval_zero p hp] using!
-    (hasStrictDerivAt_id (0 : ℂ)).div hroot (by simp [reverse_eval_zero p hp])
+    (c := (p.natDegree : ℂ)⁻¹) (by simp [qV p hp, Complex.slitPlane])
+  simpa [qJ, qV p hp] using!
+    (hasStrictDerivAt_id (0 : ℂ)).div hroot (by simp [qV p hp])
 
 theorem reciprocalCoordinate_analyticAt (p : ℂ[X]) (hp : p.Monic) :
-    AnalyticAt ℂ (reciprocalCoordinate p) 0 := by
+    AnalyticAt ℂ (qJ p) 0 := by
   have hpoly : AnalyticAt ℂ p.reverse.eval 0 :=
     AnalyticOnNhd.eval_polynomial p.reverse 0 (Set.mem_univ _)
   exact analyticAt_id.div
-    (hpoly.cpow analyticAt_const (by simp [reverse_eval_zero p hp, Complex.slitPlane]))
-    (by simp [reverse_eval_zero p hp])
+    (hpoly.cpow analyticAt_const (by simp [qV p hp, Complex.slitPlane]))
+    (by simp [qV p hp])
 
 theorem reverse_eval_inverse (p : ℂ[X]) (t : ℂ) (ht : t ≠ 0) :
     p.reverse.eval t * t⁻¹ ^ p.natDegree = p.eval t⁻¹ := by
@@ -1028,8 +1028,8 @@ theorem reverse_eval_inverse (p : ℂ[X]) (t : ℂ) (ht : t ≠ 0) :
 This is an exact identity, not just a leading-term asymptotic. -/
 theorem reciprocalCoordinate_power (p : ℂ[X]) (hn : 0 < p.natDegree)
     (t : ℂ) (ht : t ≠ 0) :
-    p.eval t⁻¹ = (reciprocalCoordinate p t)⁻¹ ^ p.natDegree := by
-  rw [reciprocalCoordinate, inv_div, div_pow,
+    p.eval t⁻¹ = (qJ p t)⁻¹ ^ p.natDegree := by
+  rw [qJ, inv_div, div_pow,
     Complex.cpow_nat_inv_pow _ hn.ne', ← reverse_eval_inverse p t ht]
   rw [div_eq_mul_inv, inv_pow]
 
@@ -1038,22 +1038,22 @@ constructed by the inverse function theorem, without assuming an exterior
 uniformization or a polynomial inverse branch. -/
 theorem exists_inverse_reciprocalCoordinate (p : ℂ[X]) (hp : p.Monic) :
     ∃ g : ℂ → ℂ, AnalyticAt ℂ g 0 ∧ g 0 = 0 ∧ HasStrictDerivAt g 1 0 ∧
-      (∀ᶠ t in 𝓝 (0 : ℂ), reciprocalCoordinate p (g t) = t) ∧
-      (∀ᶠ t in 𝓝 (0 : ℂ), g (reciprocalCoordinate p t) = t) := by
+      (∀ᶠ t in 𝓝 (0 : ℂ), qJ p (g t) = t) ∧
+      (∀ᶠ t in 𝓝 (0 : ℂ), g (qJ p t) = t) := by
   have ha := reciprocalCoordinate_analyticAt p hp
   have hd := reciprocalCoordinate_hasStrictDerivAt p hp
-  have hdval : deriv (reciprocalCoordinate p) 0 = 1 := hd.hasDerivAt.deriv
-  have hdn : deriv (reciprocalCoordinate p) 0 ≠ 0 := by rw [hdval]; exact one_ne_zero
+  have hdval : deriv (qJ p) 0 = 1 := hd.hasDerivAt.deriv
+  have hdn : deriv (qJ p) 0 ≠ 0 := by rw [hdval]; exact one_ne_zero
   let g := ha.hasStrictDerivAt.localInverse _ _ _ hdn
-  have hg0 : g (reciprocalCoordinate p 0) = 0 :=
+  have hg0 : g (qJ p 0) = 0 :=
     HasStrictFDerivAt.localInverse_apply_image ..
   have hga : AnalyticAt ℂ g 0 := by
-    simpa [reciprocalCoordinate_zero] using ha.analyticAt_localInverse hdn
+    simpa [qc] using ha.analyticAt_localInverse hdn
   have hgd : HasStrictDerivAt g 1 0 := by
-    simpa [hdval, reciprocalCoordinate_zero] using ha.hasStrictDerivAt.to_localInverse hdn
+    simpa [hdval, qc] using ha.hasStrictDerivAt.to_localInverse hdn
   refine ⟨g, hga, ?_, hgd, ?_, ?_⟩
-  · simpa [reciprocalCoordinate_zero] using hg0
-  · simpa [reciprocalCoordinate_zero] using ha.hasStrictDerivAt.eventually_right_inverse hdn
+  · simpa [qc] using hg0
+  · simpa [qc] using ha.hasStrictDerivAt.eventually_right_inverse hdn
   · exact ha.hasStrictDerivAt.eventually_left_inverse hdn
 
 /-- The analytic multiplier of the normalized inverse near infinity.
@@ -1067,11 +1067,11 @@ theorem exists_inverse_multiplier (p : ℂ[X]) (hp : p.Monic)
   obtain ⟨g, hga, hg0, hgd, hright, hleft⟩ := exists_inverse_reciprocalCoordinate p hp
   let r : ℂ → ℂ := fun t => (p.reverse.eval (g t)) ^ ((p.natDegree : ℂ)⁻¹)
   let B : ℂ → ℂ := fun t => (r t)⁻¹
-  have hr0 : r 0 = 1 := by simp [r, hg0, reverse_eval_zero p hp]
+  have hr0 : r 0 = 1 := by simp [r, hg0, qV p hp]
   have hqa : AnalyticAt ℂ (fun t => p.reverse.eval (g t)) 0 :=
     (AnalyticOnNhd.eval_polynomial p.reverse (g 0) (Set.mem_univ _)).comp hga
   have hra : AnalyticAt ℂ r 0 := hqa.cpow analyticAt_const
-    (by simp [hg0, reverse_eval_zero p hp, Complex.slitPlane])
+    (by simp [hg0, qV p hp, Complex.slitPlane])
   have hba : AnalyticAt ℂ B 0 := hra.inv (by rw [hr0]; exact one_ne_zero)
   have hqderiv : p.reverse.derivative.eval 0 = p.nextCoeff := by
     rw [← coeff_zero_eq_eval_zero, coeff_derivative]
@@ -1079,8 +1079,8 @@ theorem exists_inverse_multiplier (p : ℂ[X]) (hp : p.Monic)
   have hrderiv : HasStrictDerivAt r (p.nextCoeff / p.natDegree) 0 := by
     have h := ((p.reverse.hasStrictDerivAt (g 0)).comp 0 hgd).cpow_const
       (c := (p.natDegree : ℂ)⁻¹)
-      (by simp [hg0, reverse_eval_zero p hp, Complex.slitPlane])
-    simpa [r, hg0, reverse_eval_zero p hp, hqderiv, div_eq_mul_inv, mul_comm] using! h
+      (by simp [hg0, qV p hp, Complex.slitPlane])
+    simpa [r, hg0, qV p hp, hqderiv, div_eq_mul_inv, mul_comm] using! h
   have hbderiv : HasStrictDerivAt B (-(p.nextCoeff / p.natDegree)) 0 := by
     simpa [B, hr0, Pi.div_apply, one_div] using!
       (hasStrictDerivAt_const (0 : ℂ) (1 : ℂ)).fun_div hrderiv
@@ -1091,7 +1091,7 @@ theorem exists_inverse_multiplier (p : ℂ[X]) (hp : p.Monic)
   filter_upwards [hright, hrnonzero] with t ht hr ht0
   have hg : g t ≠ 0 := by
     intro hgz
-    rw [hgz, reciprocalCoordinate_zero] at ht
+    rw [hgz, qc] at ht
     exact ht0 ht.symm
   have hgt : g t / r t = t := ht
   have hgt' : t⁻¹ * B t = (g t)⁻¹ := by
@@ -1136,17 +1136,17 @@ open scoped Topology
 
 namespace EHP
 
-def inverseFromRemainder (A : ℂ → ℂ) (w : ℂ) : ℂ :=
+def qK (A : ℂ → ℂ) (w : ℂ) : ℂ :=
   w + w⁻¹ * A w⁻¹
 
 theorem inverseFromRemainder_analyticAt (A : ℂ → ℂ) (w : ℂ) (hw : w ≠ 0)
-    (hA : AnalyticAt ℂ A w⁻¹) : AnalyticAt ℂ (inverseFromRemainder A) w := by
+    (hA : AnalyticAt ℂ A w⁻¹) : AnalyticAt ℂ (qK A) w := by
   have hi : AnalyticAt ℂ (fun w : ℂ => w⁻¹) w := analyticAt_id.inv hw
   exact analyticAt_id.add (hi.mul (hA.comp hi))
 
 theorem inverseFromRemainder_hasStrictDerivAt (A : ℂ → ℂ) (w : ℂ) (hw : w ≠ 0)
     (hA : AnalyticAt ℂ A w⁻¹) :
-    HasStrictDerivAt (inverseFromRemainder A)
+    HasStrictDerivAt (qK A)
       (1 + (w⁻¹)^2 * (-(A w⁻¹ + w⁻¹ * deriv A w⁻¹))) w := by
   have hi := hasStrictDerivAt_inv hw
   convert! (hasStrictDerivAt_id w).add (hi.mul (hA.hasStrictDerivAt.comp w hi)) using 1
@@ -1155,7 +1155,7 @@ theorem inverseFromRemainder_hasStrictDerivAt (A : ℂ → ℂ) (w : ℂ) (hw : 
 
 theorem inverseFromRemainder_injective_at_infinity (A : ℂ → ℂ)
     (hA : AnalyticAt ℂ A 0) :
-    ∃ R : ℝ, 0 < R ∧ Set.InjOn (inverseFromRemainder A) {w | R ≤ ‖w‖} := by
+    ∃ R : ℝ, 0 < R ∧ Set.InjOn (qK A) {w | R ≤ ‖w‖} := by
   let G : ℂ → ℂ := fun t => t / (1 + t ^ 2 * A t)
   have hG : HasStrictDerivAt G 1 0 := by
     simpa [G] using! (hasStrictDerivAt_id (0 : ℂ)).fun_div
@@ -1178,11 +1178,11 @@ theorem inverseFromRemainder_injective_at_infinity (A : ℂ → ℂ)
     simp only [h, norm_zero] at hv
     linarith [le_max_right R 1]
   have hfactor (z : ℂ) (hz : z ≠ 0) :
-      inverseFromRemainder A z = z * (1 + (z⁻¹)^2 * A z⁻¹) := by
-    dsimp only [inverseFromRemainder]
+      qK A z = z * (1 + (z⁻¹)^2 * A z⁻¹) := by
+    dsimp only [qK]
     field_simp
   have hGinv (z : ℂ) (hz : z ≠ 0) :
-      G z⁻¹ = (inverseFromRemainder A z)⁻¹ := by
+      G z⁻¹ = (qK A z)⁻¹ := by
     rw [hfactor z hz, mul_inv_rev]
     simp only [G, div_eq_mul_inv, mul_comm]
   apply inv_injective
@@ -1193,22 +1193,22 @@ theorem inverseFromRemainder_injective_at_infinity (A : ℂ → ℂ)
 
 /-- Both asymptotic estimates are uniform in direction; the filter is the
 complement of bounded subsets of the complex plane. -/
-theorem inverseFromRemainder_asymptotics (A : ℂ → ℂ) (hA : AnalyticAt ℂ A 0) :
-    (fun w => inverseFromRemainder A w - w) =O[Bornology.cobounded ℂ] (fun w : ℂ => w⁻¹) ∧
-    (fun w => deriv (inverseFromRemainder A) w - 1) =O[Bornology.cobounded ℂ]
+theorem zG (A : ℂ → ℂ) (hA : AnalyticAt ℂ A 0) :
+    (fun w => qK A w - w) =O[Bornology.cobounded ℂ] (fun w : ℂ => w⁻¹) ∧
+    (fun w => deriv (qK A) w - 1) =O[Bornology.cobounded ℂ]
       (fun w : ℂ => (w⁻¹)^2) := by
   have hi : Tendsto (fun w : ℂ => w⁻¹) (Bornology.cobounded ℂ) (𝓝 0) := tendsto_inv₀_cobounded
   have hAa := hA.continuousAt.tendsto.comp hi
   have hAd := hA.deriv.continuousAt.tendsto.comp hi
   constructor
   · have h := (isBigO_refl (fun w : ℂ => w⁻¹) (Bornology.cobounded ℂ)).mul (hAa.isBigO_one ℂ)
-    simpa [inverseFromRemainder] using h
+    simpa [qK] using h
   · have hc : Tendsto (fun w : ℂ => -(A w⁻¹ + w⁻¹ * deriv A w⁻¹))
         (Bornology.cobounded ℂ) (𝓝 (-A 0)) := by
       simpa using (hAa.add (hi.mul hAd)).neg
     have h := (isBigO_refl (fun w : ℂ => (w⁻¹)^2) (Bornology.cobounded ℂ)).mul
       (hc.isBigO_one ℂ)
-    have heq : (fun w => deriv (inverseFromRemainder A) w - 1) =ᶠ[Bornology.cobounded ℂ]
+    have heq : (fun w => deriv (qK A) w - 1) =ᶠ[Bornology.cobounded ℂ]
         (fun w => (w⁻¹)^2 * (-(A w⁻¹ + w⁻¹ * deriv A w⁻¹))) := by
       have hne : ∀ᶠ w : ℂ in Bornology.cobounded ℂ, w ≠ 0 :=
         eventually_ne_of_tendsto_norm_atTop tendsto_norm_cobounded_atTop 0
@@ -1231,11 +1231,11 @@ theorem exists_centered_exterior_inverse (p : ℂ[X]) (hp : p.Monic)
   have hi : Tendsto (fun w : ℂ => w⁻¹) (Bornology.cobounded ℂ) (𝓝 0) := tendsto_inv₀_cobounded
   have hne : ∀ᶠ w : ℂ in Bornology.cobounded ℂ, w ≠ 0 :=
     eventually_ne_of_tendsto_norm_atTop tendsto_norm_cobounded_atTop 0
-  refine ⟨inverseFromRemainder A, inverseFromRemainder_injective_at_infinity A hA,
-    ?_, ?_, (inverseFromRemainder_asymptotics A hA).1,
-    (inverseFromRemainder_asymptotics A hA).2⟩
+  refine ⟨qK A, inverseFromRemainder_injective_at_infinity A hA,
+    ?_, ?_, (zG A hA).1,
+    (zG A hA).2⟩
   · filter_upwards [hi.eventually hpower, hne] with w hw hw0
-    simpa [inverseFromRemainder] using hw (inv_ne_zero hw0)
+    simpa [qK] using hw (inv_ne_zero hw0)
   · filter_upwards [hi.eventually hA.eventually_analyticAt, hne] with w hw hw0
     exact inverseFromRemainder_analyticAt A w hw0 hw
 
@@ -1249,7 +1249,7 @@ open scoped ENNReal NNReal
 
 namespace EHP
 
-theorem im_eq_zero_iff_sq_eq_norm_sq (z : ℂ) :
+theorem zV (z : ℂ) :
     z.im = 0 ↔ z ^ 2 = (‖z‖ : ℂ) ^ 2 := by
   have hnorm : ‖z‖ ^ 2 = z.re ^ 2 + z.im ^ 2 := by
     nlinarith [Complex.sq_norm_sub_sq_re z]
@@ -1266,21 +1266,21 @@ theorem im_eq_zero_iff_sq_eq_norm_sq (z : ℂ) :
       sub_zero] at hr
     nlinarith [sq_nonneg z.im]
 
-def radialSegment (u : ℂ) (R : ℝ) : Set ℂ :=
+def zZ (u : ℂ) (R : ℝ) : Set ℂ :=
   (fun r : ℝ => u * (r : ℂ)) '' Set.Icc 0 R
 
 theorem radialSegment_length (u : ℂ) (hu : ‖u‖ = 1) (R : ℝ) :
-    μH[1] (radialSegment u R) = ENNReal.ofReal R := by
+    μH[1] (zZ u R) = ENNReal.ofReal R := by
   have hi : Isometry (fun r : ℝ => u * (r : ℂ)) := by
     apply isometry_iff_dist_eq.mpr
     intro r s
     simp only [dist_eq_norm, ← mul_sub, ← Complex.ofReal_sub, norm_mul, hu, one_mul,
       Complex.norm_real, Real.norm_eq_abs]
-  rw [radialSegment, hi.hausdorffMeasure_image (Or.inl (by norm_num))]
+  rw [zZ, hi.hausdorffMeasure_image (Or.inl (by norm_num))]
   simp [hausdorffMeasure_real, Real.volume_Icc]
 
 theorem radialSegments_inter_subset_zero (u v : ℂ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (huv : u ≠ v) (R : ℝ) : radialSegment u R ∩ radialSegment v R ⊆ {0} := by
+    (huv : u ≠ v) (R : ℝ) : zZ u R ∩ zZ v R ⊆ {0} := by
   rintro z ⟨⟨r, hr, rfl⟩, s, hs, heq⟩
   have hrs : s = r := by
     have h := congrArg norm heq
@@ -1293,9 +1293,9 @@ theorem radialSegments_inter_subset_zero (u v : ℂ) (hu : ‖u‖ = 1) (hv : �
 
 /-- The target truncation for a power map equals a union of its 2n radial
 segments. This uses the target segment, not a different source cutoff. -/
-theorem power_line_truncation_eq (n : ℕ) (hn : 0 < n) (R : ℝ) (hR : 0 ≤ R) :
+theorem zh (n : ℕ) (hn : 0 < n) (R : ℝ) (hR : 0 ≤ R) :
     (fun z : ℂ => z ^ n) ⁻¹' (Complex.ofReal '' Set.Icc (-(R ^ n)) (R ^ n)) =
-      ⋃ u ∈ nthRootsFinset (2 * n) (1 : ℂ), radialSegment u R := by
+      ⋃ u ∈ nthRootsFinset (2 * n) (1 : ℂ), zZ u R := by
   have hn2 : 0 < 2 * n := by omega
   ext z
   constructor
@@ -1308,7 +1308,7 @@ theorem power_line_truncation_eq (n : ℕ) (hn : 0 < n) (R : ℝ) (hR : 0 ≤ R)
       · exact ⟨0, ⟨le_rfl, hR⟩, by simp⟩
     · have hnz : ‖z‖ ≠ 0 := norm_ne_zero_iff.mpr hz0
       have him : (z ^ n).im = 0 := by rw [← hzt]; simp
-      have hsq := (im_eq_zero_iff_sq_eq_norm_sq (z ^ n)).mp him
+      have hsq := (zV (z ^ n)).mp him
       have hu : (z / (‖z‖ : ℂ)) ^ (2 * n) = 1 := by
         rw [div_pow, div_eq_one_iff_eq (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr hnz))]
         simpa only [norm_pow, Complex.ofReal_pow, pow_mul, Nat.mul_comm] using hsq
@@ -1327,7 +1327,7 @@ theorem power_line_truncation_eq (n : ℕ) (hn : 0 < n) (R : ℝ) (hR : 0 ≤ R)
     have hupow : u ^ (2 * n) = 1 := (mem_nthRootsFinset hn2 1).mp hu
     have hunorm : ‖u‖ = 1 := Complex.norm_eq_one_of_pow_eq_one hupow hn2.ne'
     have hreal : (u ^ n).im = 0 := by
-      apply (im_eq_zero_iff_sq_eq_norm_sq _).mpr
+      apply (zV _).mpr
       simpa [norm_pow, hunorm, ← pow_mul, Nat.mul_comm] using hupow
     have him : ((u * (r : ℂ)) ^ n).im = 0 := by
       simp [mul_pow, Complex.mul_im, ← Complex.ofReal_pow, hreal]
@@ -1348,10 +1348,10 @@ theorem power_line_truncation_length (n : ℕ) (hn : 0 < n) (R : ℝ) (hR : 0 �
   have hn2 : 0 < 2 * n := by omega
   have hunit (u : ℂ) (hu : u ∈ nthRootsFinset (2 * n) (1 : ℂ)) : ‖u‖ = 1 :=
     Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-  rw [power_line_truncation_eq n hn R hR]
+  rw [zh n hn R hR]
   rw [measure_biUnion_finset₀]
   · calc
-      ∑ u ∈ nthRootsFinset (2 * n) (1 : ℂ), μH[1] (radialSegment u R)
+      ∑ u ∈ nthRootsFinset (2 * n) (1 : ℂ), μH[1] (zZ u R)
           = ∑ _u ∈ nthRootsFinset (2 * n) (1 : ℂ), ENNReal.ofReal R := by
               apply Finset.sum_congr rfl
               intro u hu
@@ -1407,10 +1407,10 @@ theorem exterior_inverse_fiber (p : ℂ[X]) (hn : 0 < p.natDegree)
       rw [eval_sub, eval_C, hpower _ (hbound u hu), mul_pow,
         (mem_nthRootsFinset hn 1).mp hu, one_mul, sub_self]
     · rw [natDegree_sub_C, hcard]
-    · exact fiber_polynomial_ne_zero p hn _
+    · exact zH p hn _
   ext z
   have hmem : (p.eval z = w ^ p.natDegree) ↔ z ∈ (p - C (w ^ p.natDegree)).roots := by
-    rw [mem_roots (fiber_polynomial_ne_zero p hn _)]
+    rw [mem_roots (zH p hn _)]
     simp only [IsRoot, eval_sub, eval_C, sub_eq_zero]
   change (p.eval z = w ^ p.natDegree) ↔ _
   rw [hmem, hroots]
@@ -1418,7 +1418,7 @@ theorem exterior_inverse_fiber (p : ℂ[X]) (hn : 0 < p.natDegree)
 
 /-- The full inverse image of a sufficiently distant target point is
 covered by the normalized inverse, in all directions simultaneously. -/
-theorem exterior_inverse_image (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem zl (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (R : ℝ) (hR : 0 < R)
     (hinj : Set.InjOn f {w | R ≤ ‖w‖})
     (hpower : ∀ w, R ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
@@ -1443,7 +1443,7 @@ theorem exterior_inverse_image (p : ℂ[X]) (hn : 0 < p.natDegree)
 
 /-- All normalization and covering properties are available beyond one
 common radius, together with the analytic inverse and its error bounds. -/
-theorem exists_centered_exterior_cover (p : ℂ[X]) (hp : p.Monic)
+theorem qb (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
     ∃ (f : ℂ → ℂ) (R : ℝ), 0 < R ∧
       Set.InjOn f {w | R ≤ ‖w‖} ∧
@@ -1463,7 +1463,7 @@ theorem exists_centered_exterior_cover (p : ℂ[X]) (hp : p.Monic)
   have hall : ∀ w, R ≤ ‖w‖ → AnalyticAt ℂ f w ∧ p.eval (f w) = w ^ p.natDegree :=
     fun w hw => hR₁ ((le_max_right _ _).trans hw)
   exact ⟨f, R, hR, hinjR, hall,
-    exterior_inverse_image p hn f R hR hinjR (fun w hw => (hall w hw).2), hO, hO'⟩
+    zl p hn f R hR hinjR (fun w hw => (hall w hw).2), hO, hO'⟩
 
 end EHP
 
@@ -1530,27 +1530,27 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-def normalProjection (θ : ℝ) (z : ℂ) : ℝ :=
+def qB (θ : ℝ) (z : ℂ) : ℝ :=
   (Complex.exp (-(θ : ℂ) * Complex.I) * z).im
 
-def curveIntersectionCount (S : Set ℂ) (θ h : ℝ) : ℝ≥0∞ :=
-  ({z : ℂ | z ∈ S ∧ normalProjection θ z = h}.encard : ℝ≥0∞)
+def qA (S : Set ℂ) (θ h : ℝ) : ℝ≥0∞ :=
+  ({z : ℂ | z ∈ S ∧ qB θ z = h}.encard : ℝ≥0∞)
 
-theorem projection_count_image (g : ℝ → ℂ) (S : Set ℝ) (hg : Set.InjOn g S) (θ h : ℝ) :
-    curveIntersectionCount (g '' S) θ h = realFiberCount (normalProjection θ ∘ g) S h := by
-  have heq : {z : ℂ | z ∈ g '' S ∧ normalProjection θ z = h} =
-      g '' {x : ℝ | x ∈ S ∧ normalProjection θ (g x) = h} := by
+theorem zT (g : ℝ → ℂ) (S : Set ℝ) (hg : Set.InjOn g S) (θ h : ℝ) :
+    qA (g '' S) θ h = qT (qB θ ∘ g) S h := by
+  have heq : {z : ℂ | z ∈ g '' S ∧ qB θ z = h} =
+      g '' {x : ℝ | x ∈ S ∧ qB θ (g x) = h} := by
     ext z
     constructor
     · rintro ⟨⟨x, hx, rfl⟩, hz⟩
       exact ⟨x, ⟨hx, hz⟩, rfl⟩
     · rintro ⟨x, ⟨hx, hz⟩, rfl⟩
       exact ⟨⟨x, hx, rfl⟩, hz⟩
-  unfold curveIntersectionCount realFiberCount
+  unfold qA qT
   rw [heq, (hg.mono (fun x hx => hx.1)).encard_image]
   rfl
 
-theorem hasStrictDerivAt_im_comp_ofReal {f : ℂ → ℂ} {d : ℂ} {x : ℝ}
+theorem qX {f : ℂ → ℂ} {d : ℂ} {x : ℝ}
     (hf : HasStrictDerivAt f d (x : ℂ)) :
     HasStrictDerivAt (fun t : ℝ => (f t).im) d.im x := by
   have A : HasStrictFDerivAt ((↑) : ℝ → ℂ) Complex.ofRealCLM x :=
@@ -1567,19 +1567,19 @@ parallel lines equals the integral of its absolute projection speed. -/
 theorem projection_count_integral (f : ℂ → ℂ) (a b θ : ℝ)
     (hinj : Set.InjOn f (Complex.ofReal '' Set.Icc a b))
     (ha : ∀ z ∈ Complex.ofReal '' Set.Icc a b, AnalyticAt ℂ f z) :
-    (∫⁻ h : ℝ, curveIntersectionCount ((fun t : ℝ => f t) '' Set.Icc a b) θ h) =
-      ∫⁻ t in Set.Icc a b, ENNReal.ofReal |normalProjection θ (deriv f t)| := by
+    (∫⁻ h : ℝ, qA ((fun t : ℝ => f t) '' Set.Icc a b) θ h) =
+      ∫⁻ t in Set.Icc a b, ENNReal.ofReal |qB θ (deriv f t)| := by
   have hgi : Set.InjOn (fun t : ℝ => f t) (Set.Icc a b) := by
     intro r hr s hs heq
     exact Complex.ofReal_injective (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
-  have hm : Measurable (fun t : ℝ => normalProjection θ (deriv f t)) := by
-    unfold normalProjection
+  have hm : Measurable (fun t : ℝ => qB θ (deriv f t)) := by
+    unfold qB
     exact Complex.continuous_im.measurable.comp
       (measurable_const.mul ((measurable_deriv f).comp Complex.continuous_ofReal.measurable))
-  simp_rw [projection_count_image (fun t : ℝ => f t) (Set.Icc a b) hgi]
-  apply real_area_formula _ _ _ measurableSet_Icc hm
+  simp_rw [zT (fun t : ℝ => f t) (Set.Icc a b) hgi]
+  apply zr _ _ _ measurableSet_Icc hm
   intro t ht
-  exact hasStrictDerivAt_im_comp_ofReal
+  exact qX
     ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Complex.exp (-(θ : ℂ) * Complex.I)))
 
 end EHP
@@ -1592,57 +1592,57 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem projection_count_integral_on (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
+theorem qx (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
     (hinj : Set.InjOn f (Complex.ofReal '' S))
     (ha : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z) (θ : ℝ) :
-    (∫⁻ h : ℝ, curveIntersectionCount ((fun t : ℝ => f t) '' S) θ h) =
-      ∫⁻ t in S, ENNReal.ofReal |normalProjection θ (deriv f t)| := by
+    (∫⁻ h : ℝ, qA ((fun t : ℝ => f t) '' S) θ h) =
+      ∫⁻ t in S, ENNReal.ofReal |qB θ (deriv f t)| := by
   have hgi : Set.InjOn (fun t : ℝ => f t) S := by
     intro r hr s hs heq
     exact Complex.ofReal_injective (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
-  have hm : Measurable (fun t : ℝ => normalProjection θ (deriv f t)) := by
-    unfold normalProjection
+  have hm : Measurable (fun t : ℝ => qB θ (deriv f t)) := by
+    unfold qB
     exact Complex.continuous_im.measurable.comp
       (measurable_const.mul ((measurable_deriv f).comp Complex.continuous_ofReal.measurable))
-  simp_rw [projection_count_image (fun t : ℝ => f t) S hgi]
-  apply real_area_formula _ _ S hS hm
+  simp_rw [zT (fun t : ℝ => f t) S hgi]
+  apply zr _ _ S hS hm
   intro t ht
-  exact hasStrictDerivAt_im_comp_ofReal
+  exact qX
     ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Complex.exp (-(θ : ℂ) * Complex.I)))
 
 theorem projection_count_aemeasurable (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
     (hinj : Set.InjOn f (Complex.ofReal '' S))
     (ha : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z) (θ : ℝ) :
-    AEMeasurable (curveIntersectionCount ((fun t : ℝ => f t) '' S) θ) volume := by
+    AEMeasurable (qA ((fun t : ℝ => f t) '' S) θ) volume := by
   have hgi : Set.InjOn (fun t : ℝ => f t) S := by
     intro r hr s hs heq
     exact Complex.ofReal_injective (hinj ⟨r, hr, rfl⟩ ⟨s, hs, rfl⟩ heq)
-  have hm : Measurable (fun t : ℝ => normalProjection θ (deriv f t)) := by
-    unfold normalProjection
+  have hm : Measurable (fun t : ℝ => qB θ (deriv f t)) := by
+    unfold qB
     exact Complex.continuous_im.measurable.comp
       (measurable_const.mul ((measurable_deriv f).comp Complex.continuous_ofReal.measurable))
-  have heq : curveIntersectionCount ((fun t : ℝ => f t) '' S) θ =
-      realFiberCount (normalProjection θ ∘ (fun t : ℝ => f t)) S :=
-    funext (projection_count_image (fun t : ℝ => f t) S hgi θ)
+  have heq : qA ((fun t : ℝ => f t) '' S) θ =
+      qT (qB θ ∘ (fun t : ℝ => f t)) S :=
+    funext (zT (fun t : ℝ => f t) S hgi θ)
   rw [heq]
   apply realFiberCount_aemeasurable _ _ S hS hm
   intro t ht
-  exact hasStrictDerivAt_im_comp_ofReal
+  exact qX
     ((ha t ⟨t, ht, rfl⟩).hasStrictDerivAt.const_mul (Complex.exp (-(θ : ℂ) * Complex.I)))
 
 theorem projection_integral_measurable (f : ℂ → ℂ) (S : Set ℝ) (hS : MeasurableSet S)
     (hinj : Set.InjOn f (Complex.ofReal '' S))
     (ha : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z) :
     Measurable (fun θ : ℝ => ∫⁻ h : ℝ,
-      curveIntersectionCount ((fun t : ℝ => f t) '' S) θ h) := by
-  simp_rw [projection_count_integral_on f S hS hinj ha]
+      qA ((fun t : ℝ => f t) '' S) θ h) := by
+  simp_rw [qx f S hS hinj ha]
   apply Measurable.lintegral_prod_right
   have hmderiv : Measurable (fun x : ℝ × ℝ => deriv f (x.2 : ℂ)) :=
     (measurable_deriv f).comp (Complex.continuous_ofReal.measurable.comp measurable_snd)
-  unfold normalProjection Function.uncurry
+  unfold qB Function.uncurry
   fun_prop
 
-theorem length_image_real_subset (f : ℂ → ℂ) (a b : ℝ) (S : Set ℝ)
+theorem zi (f : ℂ → ℂ) (a b : ℝ) (S : Set ℝ)
     (hS : MeasurableSet S) (hsub : S ⊆ Set.Icc a b)
     (hinj : Set.InjOn f (Complex.ofReal '' Set.Icc a b))
     (ha : ∀ z ∈ Complex.ofReal '' Set.Icc a b, AnalyticAt ℂ f z)
@@ -1675,21 +1675,21 @@ theorem crofton_analytic_arc_subset (f : ℂ → ℂ) (a b : ℝ) (S : Set ℝ)
     (ha : ∀ z ∈ Complex.ofReal '' Set.Icc a b, AnalyticAt ℂ f z)
     (hd : ∀ z ∈ Complex.ofReal '' Set.Icc a b, deriv f z ≠ 0) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount ((fun t : ℝ => f t) '' S) θ h) =
+      qA ((fun t : ℝ => f t) '' S) θ h) =
         2 * μH[1] ((fun t : ℝ => f t) '' S) := by
   have hiS := hinj.mono (Set.image_mono hsub)
   have haS : ∀ z ∈ Complex.ofReal '' S, AnalyticAt ℂ f z :=
     fun z hz => ha z (Set.image_mono hsub hz)
   have hm : Measurable (fun x : ℝ × ℝ =>
-      ENNReal.ofReal |normalProjection x.1 (deriv f (x.2 : ℂ))|) := by
+      ENNReal.ofReal |qB x.1 (deriv f (x.2 : ℂ))|) := by
     have hmderiv : Measurable (fun x : ℝ × ℝ => deriv f (x.2 : ℂ)) :=
       (measurable_deriv f).comp (Complex.continuous_ofReal.measurable.comp measurable_snd)
-    unfold normalProjection
+    unfold qB
     fun_prop
-  simp_rw [projection_count_integral_on f S hS hiS haS]
+  simp_rw [qx f S hS hiS haS]
   rw [lintegral_lintegral_swap hm.aemeasurable]
-  simp_rw [normalProjection, lintegral_absolute_normal_projection]
-  rw [lintegral_const_mul' _ _ (by norm_num), length_image_real_subset f a b S hS hsub hinj ha hd]
+  simp_rw [qB, lintegral_absolute_normal_projection]
+  rw [lintegral_const_mul' _ _ (by norm_num), zi f a b S hS hsub hinj ha hd]
 
 end EHP
 
@@ -1701,18 +1701,18 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem curveIntersectionCount_iUnion (S : ℕ → Set ℂ)
+theorem qu (S : ℕ → Set ℂ)
     (hdis : Pairwise (fun i j => Disjoint (S i) (S j))) (θ h : ℝ) :
-    curveIntersectionCount (⋃ i, S i) θ h = ∑' i, curveIntersectionCount (S i) θ h := by
-  let T : ℕ → Set ℂ := fun i => {z | z ∈ S i ∧ normalProjection θ z = h}
-  have heq : {z : ℂ | z ∈ ⋃ i, S i ∧ normalProjection θ z = h} = ⋃ i, T i := by
+    qA (⋃ i, S i) θ h = ∑' i, qA (S i) θ h := by
+  let T : ℕ → Set ℂ := fun i => {z | z ∈ S i ∧ qB θ z = h}
+  have heq : {z : ℂ | z ∈ ⋃ i, S i ∧ qB θ z = h} = ⋃ i, T i := by
     ext z
     simp only [Set.mem_ofPred_eq, Set.mem_iUnion, T]
     aesop
   have hpair : Set.univ.PairwiseDisjoint T := by
     intro i hi j hj hij
     exact (hdis hij).mono (fun z hz => hz.1) (fun z hz => hz.1)
-  unfold curveIntersectionCount
+  unfold qA
   rw [heq, ← ENNReal.tsum_set_one,
     ENNReal.tsum_biUnion (f := fun _ : ℂ => (1 : ℝ≥0∞)) hpair]
   simp only [ENNReal.tsum_set_one, T]
@@ -1722,15 +1722,15 @@ more than once. Measurability is required in both integrations. -/
 theorem crofton_disjoint_union (S : ℕ → Set ℂ)
     (hS : ∀ i, MeasurableSet (S i))
     (hdis : Pairwise (fun i j => Disjoint (S i) (S j)))
-    (hcount : ∀ i θ, AEMeasurable (curveIntersectionCount (S i) θ) volume)
-    (houter : ∀ i, Measurable (fun θ : ℝ => ∫⁻ h : ℝ, curveIntersectionCount (S i) θ h))
+    (hcount : ∀ i θ, AEMeasurable (qA (S i) θ) volume)
+    (houter : ∀ i, Measurable (fun θ : ℝ => ∫⁻ h : ℝ, qA (S i) θ h))
     (hcrofton : ∀ i, (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount (S i) θ h) = 2 * μH[1] (S i)) :
+      qA (S i) θ h) = 2 * μH[1] (S i)) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount (⋃ i, S i) θ h) = 2 * μH[1] (⋃ i, S i) := by
-  simp_rw [curveIntersectionCount_iUnion S hdis]
-  have hinner (θ : ℝ) : (∫⁻ h : ℝ, ∑' i, curveIntersectionCount (S i) θ h) =
-      ∑' i, ∫⁻ h : ℝ, curveIntersectionCount (S i) θ h :=
+      qA (⋃ i, S i) θ h) = 2 * μH[1] (⋃ i, S i) := by
+  simp_rw [qu S hdis]
+  have hinner (θ : ℝ) : (∫⁻ h : ℝ, ∑' i, qA (S i) θ h) =
+      ∑' i, ∫⁻ h : ℝ, qA (S i) θ h :=
     lintegral_tsum (fun i => hcount i θ)
   simp_rw [hinner]
   rw [lintegral_tsum (fun i => (houter i).aemeasurable)]
@@ -1738,14 +1738,14 @@ theorem crofton_disjoint_union (S : ℕ → Set ℂ)
   rw [ENNReal.tsum_mul_left, measure_iUnion hdis hS]
 
 /-- A countable exceptional set does not change the integrated slice count. -/
-theorem projection_integral_union_countable (S D : Set ℂ) (hD : D.Countable) (θ : ℝ) :
-    (∫⁻ h : ℝ, curveIntersectionCount (S ∪ D) θ h) =
-      ∫⁻ h : ℝ, curveIntersectionCount S θ h := by
+theorem zA (S D : Set ℂ) (hD : D.Countable) (θ : ℝ) :
+    (∫⁻ h : ℝ, qA (S ∪ D) θ h) =
+      ∫⁻ h : ℝ, qA S θ h := by
   apply lintegral_congr_ae
-  have hnull : volume (normalProjection θ '' D) = 0 :=
+  have hnull : volume (qB θ '' D) = 0 :=
     (hD.image _).measure_zero volume
   filter_upwards [compl_mem_ae_iff.mpr hnull] with h hh
-  unfold curveIntersectionCount
+  unfold qA
   congr 2
   ext z
   constructor
@@ -1757,12 +1757,12 @@ theorem projection_integral_union_countable (S D : Set ℂ) (hD : D.Countable) (
 
 theorem crofton_union_countable (S D : Set ℂ) (hD : D.Countable)
     (h : (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount S θ h) = 2 * μH[1] S) :
+      qA S θ h) = 2 * μH[1] S) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount (S ∪ D) θ h) = 2 * μH[1] (S ∪ D) := by
+      qA (S ∪ D) θ h) = 2 * μH[1] (S ∪ D) := by
   let : NullSingletonClass (μH[1] : Measure ℂ) :=
     Measure.nullSingletonClass_hausdorff ℂ (by norm_num)
-  simp_rw [projection_integral_union_countable S D hD]
+  simp_rw [zA S D hD]
   have hnull := hD.measure_zero (μH[1] : Measure ℂ)
   have heq : μH[1] (S ∪ D) = μH[1] S :=
     le_antisymm ((measure_union_le S D).trans_eq (by rw [hnull, add_zero]))
@@ -1827,10 +1827,10 @@ theorem AnalyticArc.borel_subset_representation (A : AnalyticArc) (S : Set ℂ)
 
 theorem AnalyticArc.crofton_subset (A : AnalyticArc) (S : Set ℂ)
     (hS : MeasurableSet S) (hsub : S ⊆ A.trace) :
-    (∀ θ, AEMeasurable (curveIntersectionCount S θ) volume) ∧
-      Measurable (fun θ : ℝ => ∫⁻ h : ℝ, curveIntersectionCount S θ h) ∧
+    (∀ θ, AEMeasurable (qA S θ) volume) ∧
+      Measurable (fun θ : ℝ => ∫⁻ h : ℝ, qA S θ h) ∧
       (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-        curveIntersectionCount S θ h) = 2 * μH[1] S := by
+        qA S θ h) = 2 * μH[1] S := by
   obtain ⟨T, hTm, hTI, hT⟩ := A.borel_subset_representation S hS hsub
   have hinjT := A.injective.mono (Set.image_mono hTI)
   have hanT : ∀ z ∈ Complex.ofReal '' T, AnalyticAt ℂ A.map z :=
@@ -1846,7 +1846,7 @@ are removed before their contributions are added. -/
 theorem crofton_of_countable_analytic_cover (S : Set ℂ) (hS : MeasurableSet S)
     (A : ℕ → AnalyticArc) (hcover : S ⊆ ⋃ i, (A i).trace) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount S θ h) = 2 * μH[1] S := by
+      qA S θ h) = 2 * μH[1] S := by
   let T : ℕ → Set ℂ := fun i => S ∩ disjointed (fun j => (A j).trace) i
   have hTm (i : ℕ) : MeasurableSet (T i) :=
     hS.inter (MeasurableSet.disjointed (fun j => (A j).isCompact_trace.measurableSet) i)
@@ -1880,11 +1880,11 @@ theorem inverse_chart_analytic (p : ℂ[X]) (hn : 0 < p.natDegree)
   have hV : IsOpen V := e.open_target.inter (criticalValues_finite p hn).isClosed.isOpen_compl
   apply DifferentiableOn.analyticAt (s := V) _ (hV.mem_nhds ⟨hw, hcv⟩)
   intro v hv
-  exact (inverse_chart_hasStrictDerivAt p e he v hv.1 hv.2).hasDerivAt.differentiableAt.differentiableWithinAt
+  exact (zO p e he v hv.1 hv.2).hasDerivAt.differentiableAt.differentiableWithinAt
 
 /-- Near every point lying over a regular real value, the inverse real
 line is contained in a compact injective analytic arc. -/
-theorem exists_regular_inverse_line_arc (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qp (p : ℂ[X]) (hn : 0 < p.natDegree)
     (z : ℂ) (hz : (p.eval z).im = 0) (hcv : p.eval z ∉ criticalValues p) :
     ∃ (A : AnalyticArc) (U : Set ℂ), IsOpen U ∧ z ∈ U ∧
       {w : ℂ | w ∈ U ∧ (p.eval w).im = 0} ⊆ A.trace := by
@@ -1918,7 +1918,7 @@ theorem exists_regular_inverse_line_arc (p : ℂ[X]) (hn : 0 < p.natDegree)
     analytic := fun w hw => inverse_chart_analytic p hn e he w (hinterval hw).1 (hinterval hw).2
     derivative_ne_zero := by
       intro w hw
-      rw [(inverse_chart_hasStrictDerivAt p e he w (hinterval hw).1 (hinterval hw).2).hasDerivAt.deriv]
+      rw [(zO p e he w (hinterval hw).1 (hinterval hw).2).hasDerivAt.deriv]
       apply inv_ne_zero
       intro hzero
       apply (hinterval hw).2
@@ -1956,7 +1956,7 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem tendsto_unit_ray_cobounded (u : ℂ) (hu : ‖u‖ = 1) :
+theorem qj (u : ℂ) (hu : ‖u‖ = 1) :
     Tendsto (fun r : ℝ => u * (r : ℂ)) atTop (Bornology.cobounded ℂ) := by
   rw [← tendsto_norm_atTop_iff_cobounded]
   simpa [norm_mul, hu, Real.norm_eq_abs] using
@@ -1969,7 +1969,7 @@ theorem ray_speed_error_isBigO (f : ℂ → ℂ)
     (u : ℂ) (hu : ‖u‖ = 1) :
     (fun r : ℝ => ‖deriv f (u * (r : ℂ))‖ - 1) =O[atTop]
       (fun r : ℝ => (r⁻¹)^2) := by
-  obtain ⟨C, hC⟩ := isBigO_iff.mp (hO.comp_tendsto (tendsto_unit_ray_cobounded u hu))
+  obtain ⟨C, hC⟩ := isBigO_iff.mp (hO.comp_tendsto (qj u hu))
   apply isBigO_iff.mpr
   refine ⟨C, ?_⟩
   filter_upwards [hC] with r hr
@@ -2055,7 +2055,7 @@ theorem inverse_real_compact_length_lt_top (p : ℂ[X]) (hn : 0 < p.natDegree)
       _ ≤ 1 := pow_le_one₀ (norm_nonneg _) hzbound.le
   · exact Complex.ext (by simp) (by simpa using him.symm)
 
-theorem inverse_line_segment_length_lt_top (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qM (p : ℂ[X]) (hn : 0 < p.natDegree)
     (a b : ℝ) : μH[1] (p.eval ⁻¹' (Complex.ofReal '' Set.Icc a b)) < ⊤ := by
   apply inverse_real_compact_length_lt_top p hn _
     (isCompact_Icc.image Complex.continuous_ofReal)
@@ -2094,7 +2094,7 @@ theorem power_line_shell (n : ℕ) (hn : 0 < n) (a b : ℝ)
   have hn2 : 0 < 2 * n := by omega
   have hunit (u : ℂ) (hu : u ∈ nthRootsFinset (2 * n) (1 : ℂ)) : ‖u‖ = 1 :=
     Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-  rw [power_line_truncation_eq n hn b (ha.trans hab)]
+  rw [zh n hn b (ha.trans hab)]
   ext z
   constructor
   · rintro ⟨hz, hza⟩
@@ -2110,20 +2110,20 @@ theorem power_line_shell (n : ℕ) (hn : 0 < n) (a b : ℝ)
     refine ⟨Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr ⟨hu, r, ⟨ha.trans hr.1, hr.2⟩, rfl⟩⟩, ?_⟩
     simpa [norm_mul, hunit u hu, abs_of_nonneg (ha.trans hr.1)] using hr.1
 
-def inverseLineTruncation (p : ℂ[X]) (R : ℝ) : Set ℂ :=
+def qC (p : ℂ[X]) (R : ℝ) : Set ℂ :=
   p.eval ⁻¹' (Complex.ofReal '' Set.Icc (-(R ^ p.natDegree)) (R ^ p.natDegree))
 
-theorem mem_inverseLineTruncation (p : ℂ[X]) (R : ℝ) (z : ℂ) :
-    z ∈ inverseLineTruncation p R ↔ (p.eval z).im = 0 ∧ ‖p.eval z‖ ≤ R ^ p.natDegree :=
+theorem qG (p : ℂ[X]) (R : ℝ) (z : ℂ) :
+    z ∈ qC p R ↔ (p.eval z).im = 0 ∧ ‖p.eval z‖ ≤ R ^ p.natDegree :=
   mem_real_symmetric_segment (p.eval z) _
 
 /-- A larger truncation is the bounded core together with the conformal
 images of the 2n straight radial segments. -/
-theorem inverse_line_core_and_ends (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qZ (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (a b : ℝ) (ha : 0 < a) (hab : a ≤ b)
     (hinj : Set.InjOn f {w | a ≤ ‖w‖})
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    inverseLineTruncation p b = inverseLineTruncation p a ∪
+    qC p b = qC p a ∪
       ⋃ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         (fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b := by
   have hshell := power_line_shell p.natDegree hn a b ha.le hab
@@ -2138,16 +2138,16 @@ theorem inverse_line_core_and_ends (p : ℂ[X]) (hn : 0 < p.natDegree)
   ext z
   constructor
   · intro hz
-    by_cases hza : z ∈ inverseLineTruncation p a
+    by_cases hza : z ∈ qC p a
     · exact Or.inl hza
     · right
-      have hzb := (mem_inverseLineTruncation p b z).mp hz
+      have hzb := (qG p b z).mp hz
       have hlarge : a ^ p.natDegree ≤ ‖p.eval z‖ := by
         have : ¬ ‖p.eval z‖ ≤ a ^ p.natDegree := fun h =>
-          hza ((mem_inverseLineTruncation p a z).mpr ⟨hzb.1, h⟩)
+          hza ((qG p a z).mpr ⟨hzb.1, h⟩)
         exact (lt_of_not_ge this).le
       have hzimage : z ∈ f '' {w | a ≤ ‖w‖} := by
-        rw [← exterior_inverse_image p hn f a ha hinj hpower]
+        rw [← zl p hn f a ha hinj hpower]
         exact hlarge
       obtain ⟨w, hw, rfl⟩ := hzimage
       refine ⟨w, ⟨?_, hw⟩, rfl⟩
@@ -2155,7 +2155,7 @@ theorem inverse_line_core_and_ends (p : ℂ[X]) (hn : 0 < p.natDegree)
       rw [← hpower w hw]
       exact hz
   · rintro (hz | ⟨w, ⟨hwline, hwa⟩, rfl⟩)
-    · rw [mem_inverseLineTruncation] at hz ⊢
+    · rw [qG] at hz ⊢
       exact ⟨hz.1, hz.2.trans (pow_le_pow_left₀ ha.le hab p.natDegree)⟩
     · change p.eval (f w) ∈ Complex.ofReal '' Set.Icc _ _
       rw [hpower w hwa]
@@ -2171,7 +2171,7 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem image_ray_segments_disjoint (f : ℂ → ℂ) (a b : ℝ) (ha : 0 < a)
+theorem qz (f : ℂ → ℂ) (a b : ℝ) (ha : 0 < a)
     (hinj : Set.InjOn f {w | a ≤ ‖w‖}) (u v : ℂ)
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : u ≠ v) :
     Disjoint ((fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b)
@@ -2188,17 +2188,17 @@ theorem image_ray_segments_disjoint (f : ℂ → ℂ) (a b : ℝ) (ha : 0 < a)
   subst s
   exact huv (mul_right_cancel₀ (Complex.ofReal_ne_zero.mpr hrr.ne') heq)
 
-theorem core_inter_end_subset_endpoint (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem zR (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (a b : ℝ) (ha : 0 < a)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree)
     (u : ℂ) (hu : ‖u‖ = 1) :
-    inverseLineTruncation p a ∩ ((fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b) ⊆
+    qC p a ∩ ((fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b) ⊆
       {f (u * (a : ℂ))} := by
   rintro z ⟨hz, r, hr, rfl⟩
   have hrr : 0 < r := ha.trans_le hr.1
   have hbound : a ≤ ‖u * (r : ℂ)‖ := by
     simpa [norm_mul, hu, abs_of_pos hrr] using hr.1
-  have hnorm := ((mem_inverseLineTruncation p a _).mp hz).2
+  have hnorm := ((qG p a _).mp hz).2
   rw [hpower _ hbound] at hnorm
   have hpow : r ^ p.natDegree ≤ a ^ p.natDegree := by
     simpa [norm_pow, norm_mul, hu, abs_of_pos hrr] using hnorm
@@ -2213,7 +2213,7 @@ theorem inverse_line_length_decomposition (p : ℂ[X]) (hn : 0 < p.natDegree)
     (hanalytic : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hderiv : ∀ w, a ≤ ‖w‖ → deriv f w ≠ 0)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    μH[1] (inverseLineTruncation p b) = μH[1] (inverseLineTruncation p a) +
+    μH[1] (qC p b) = μH[1] (qC p a) +
       ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         ∫⁻ r in Set.Icc a b, (‖deriv f (u * (r : ℂ))‖₊ : ℝ≥0∞) := by
   classical
@@ -2236,18 +2236,18 @@ theorem inverse_line_length_decomposition (p : ℂ[X]) (hn : 0 < p.natDegree)
     exact hcf.continuousWithinAt
   have hmeas : MeasurableSet (⋃ u ∈ U, E u) :=
     MeasurableSet.biUnion U.countable_toSet (fun u hu => (hcompact u hu).measurableSet)
-  have hdis : AEDisjoint (μH[1] : Measure ℂ) (inverseLineTruncation p a) (⋃ u ∈ U, E u) := by
+  have hdis : AEDisjoint (μH[1] : Measure ℂ) (qC p a) (⋃ u ∈ U, E u) := by
     apply measure_mono_null (t := (fun u => f (u * (a : ℂ))) '' (U : Set ℂ))
     · rintro z ⟨hz, hze⟩
       obtain ⟨u, hzu⟩ := Set.mem_iUnion.mp hze
       obtain ⟨hu, hzeu⟩ := Set.mem_iUnion.mp hzu
-      have he := core_inter_end_subset_endpoint p hn f a b ha hpower u (hunit u hu) ⟨hz, hzeu⟩
+      have he := zR p hn f a b ha hpower u (hunit u hu) ⟨hz, hzeu⟩
       exact ⟨u, hu, (Set.mem_singleton_iff.mp he).symm⟩
     · exact (U.finite_toSet.image _).measure_zero _
   have hpair : Set.PairwiseDisjoint (U : Set ℂ) E := by
     intro u hu v hv huv
-    exact image_ray_segments_disjoint f a b ha hinj u v (hunit u hu) (hunit v hv) huv
-  rw [inverse_line_core_and_ends p hn f a b ha hab hinj hpower,
+    exact qz f a b ha hinj u v (hunit u hu) (hunit v hv) huv
+  rw [qZ p hn f a b ha hab hinj hpower,
     measure_union₀ hmeas.nullMeasurableSet hdis,
     measure_biUnion_finset hpair (fun u hu => (hcompact u hu).measurableSet)]
   congr 1
@@ -2270,12 +2270,12 @@ theorem inverse_line_real_length_decomposition (p : ℂ[X]) (hn : 0 < p.natDegre
     (hanalytic : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hderiv : ∀ w, a ≤ ‖w‖ → deriv f w ≠ 0)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    (μH[1] (inverseLineTruncation p b)).toReal = (μH[1] (inverseLineTruncation p a)).toReal +
+    (μH[1] (qC p b)).toReal = (μH[1] (qC p a)).toReal +
       ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         ∫ r in a..b, ‖deriv f (u * (r : ℂ))‖ := by
   have heq := inverse_line_length_decomposition p hn f a b ha hab hinj hanalytic hderiv hpower
-  have hfinite := inverse_line_segment_length_lt_top p hn (-(b ^ p.natDegree)) (b ^ p.natDegree)
-  change μH[1] (inverseLineTruncation p b) < ⊤ at hfinite
+  have hfinite := qM p hn (-(b ^ p.natDegree)) (b ^ p.natDegree)
+  change μH[1] (qC p b) < ⊤ at hfinite
   rw [heq] at hfinite
   obtain ⟨hcore, hsum⟩ := ENNReal.add_lt_top.mp hfinite
   rw [heq, ENNReal.toReal_add hcore.ne hsum.ne,
@@ -2310,8 +2310,8 @@ theorem inverse_line_renormalized_identity (p : ℂ[X]) (hn : 0 < p.natDegree)
     (hanalytic : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hderiv : ∀ w, a ≤ ‖w‖ → deriv f w ≠ 0)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    2 * p.natDegree * b - (μH[1] (inverseLineTruncation p b)).toReal =
-      2 * p.natDegree * a - (μH[1] (inverseLineTruncation p a)).toReal -
+    2 * p.natDegree * b - (μH[1] (qC p b)).toReal =
+      2 * p.natDegree * a - (μH[1] (qC p a)).toReal -
         ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
           ∫ r in a..b, (‖deriv f (u * (r : ℂ))‖ - 1) := by
   classical
@@ -2353,11 +2353,11 @@ statement asserts existence, not its sign or a quantitative lower bound. -/
 theorem exists_centered_line_deficit_limit (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
     ∃ D : ℝ, Tendsto
-      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (inverseLineTruncation p R)).toReal)
+      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (qC p R)).toReal)
       atTop (𝓝 D) := by
   classical
   obtain ⟨f, R₀, hR₀, hinj, hall, hcover, hO, hO'⟩ :=
-    exists_centered_exterior_cover p hp hn hcenter
+    qb p hp hn hcenter
   have hi : Tendsto (fun w : ℂ => w⁻¹) (Bornology.cobounded ℂ) (𝓝 0) :=
     tendsto_inv₀_cobounded
   have hd0 : Tendsto (fun w : ℂ => deriv f w - 1) (Bornology.cobounded ℂ) (𝓝 0) :=
@@ -2390,10 +2390,10 @@ theorem exists_centered_line_deficit_limit (p : ℂ[X]) (hp : p.Monic)
   have hdera : ∀ w, a ≤ ‖w‖ → deriv f w ≠ 0 := fun w hw => hR₁ (hR'a.trans hw)
   have hpowa : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree :=
     fun w hw => (hall w (hRa.trans hw)).2
-  let D : ℝ := 2 * p.natDegree * a - (μH[1] (inverseLineTruncation p a)).toReal -
+  let D : ℝ := 2 * p.natDegree * a - (μH[1] (qC p a)).toReal -
     ∑ u ∈ U, ∫ r in Set.Ioi a, (‖deriv f (u * (r : ℂ))‖ - 1)
   have hlimit : Tendsto (fun b : ℝ =>
-      2 * p.natDegree * a - (μH[1] (inverseLineTruncation p a)).toReal -
+      2 * p.natDegree * a - (μH[1] (qC p a)).toReal -
         ∑ u ∈ U, ∫ r in a..b, (‖deriv f (u * (r : ℂ))‖ - 1)) atTop (𝓝 D) :=
     tendsto_const_nhds.sub (tendsto_finsetSum U (fun u hu => (ha.1 u hu).2))
   refine ⟨D, hlimit.congr' ?_⟩
@@ -2402,28 +2402,28 @@ theorem exists_centered_line_deficit_limit (p : ℂ[X]) (hp : p.Monic)
 
 /-- Translation of the source preserves the length of every truncation,
 not just the length of a lemniscate. -/
-theorem inverse_line_length_comp_translate (p : ℂ[X]) (c : ℂ) (R : ℝ) :
-    μH[1] (inverseLineTruncation (p.comp (X + C c)) R) =
-      μH[1] (inverseLineTruncation p R) := by
-  have heq : inverseLineTruncation (p.comp (X + C c)) R =
-      (fun z : ℂ => z + c) ⁻¹' inverseLineTruncation p R := by
+theorem qg (p : ℂ[X]) (c : ℂ) (R : ℝ) :
+    μH[1] (qC (p.comp (X + C c)) R) =
+      μH[1] (qC p R) := by
+  have heq : qC (p.comp (X + C c)) R =
+      (fun z : ℂ => z + c) ⁻¹' qC p R := by
     ext z
-    simp [inverseLineTruncation, natDegree_comp_translate, eval_comp]
+    simp [qC, qQ, eval_comp]
   have hi : Isometry (fun z : ℂ => z + c) := isometry_add_right c
   have hs : Function.Surjective (fun z : ℂ => z + c) := add_right_surjective c
   rw [heq, hi.hausdorffMeasure_preimage (Or.inr hs)]
   simp [hs.range_eq]
 
 /-- Existence of the finite deficit requires no centering hypothesis. -/
-theorem exists_line_deficit_limit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
+theorem zg (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
     ∃ D : ℝ, Tendsto
-      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (inverseLineTruncation p R)).toReal)
+      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (qC p R)).toReal)
       atTop (𝓝 D) := by
-  obtain ⟨hm, hdeg, hc, _⟩ := centeredPolynomial_spec p hp hn
-  obtain ⟨D, hD⟩ := exists_centered_line_deficit_limit (centeredPolynomial p) hm
+  obtain ⟨hm, hdeg, hc, _⟩ := zS p hp hn
+  obtain ⟨D, hD⟩ := exists_centered_line_deficit_limit (qL p) hm
     (by simpa [hdeg] using hn) hc
   refine ⟨D, ?_⟩
-  simpa only [centeredPolynomial, natDegree_comp_translate, inverse_line_length_comp_translate] using hD
+  simpa only [qL, qQ, qg] using hD
 
 end EHP
 
@@ -2438,23 +2438,23 @@ namespace EHP
 /-- Cauchy--Crofton for every Borel portion of a polynomial inverse real
 line. The proof constructs countably many analytic charts and includes
 all points above critical values as a finite exceptional set. -/
-theorem crofton_polynomial_real_subset (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem zQ (p : ℂ[X]) (hn : 0 < p.natDegree)
     (S : Set ℂ) (hS : MeasurableSet S) (hreal : ∀ z ∈ S, (p.eval z).im = 0) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount S θ h) = 2 * μH[1] S := by
+      qA S θ h) = 2 * μH[1] S := by
   classical
   let C := p.eval ⁻¹' criticalValues p
   let G := S \ C
-  have hC : C.Finite := critical_fibers_finite p hn
+  have hC : C.Finite := zU p hn
   have hG : MeasurableSet G := hS.diff hC.measurableSet
   have hgood : (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      curveIntersectionCount G θ h) = 2 * μH[1] G := by
+      qA G θ h) = 2 * μH[1] G := by
     rcases G.eq_empty_or_nonempty with he | hne
-    · simp [he, curveIntersectionCount]
+    · simp [he, qA]
     let : Nonempty G := hne.to_subtype
     have hloc (z : G) : ∃ (A : AnalyticArc) (U : Set ℂ), IsOpen U ∧ z.1 ∈ U ∧
         {w : ℂ | w ∈ U ∧ (p.eval w).im = 0} ⊆ A.trace :=
-      exists_regular_inverse_line_arc p hn z.1 (hreal z.1 z.2.1) z.2.2
+      qp p hn z.1 (hreal z.1 z.2.1) z.2.2
     choose A U hU hzU hsub using hloc
     have hcover : G ⊆ ⋃ z : G, U z := by
       intro z hz
@@ -2483,34 +2483,34 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem abs_normalProjection_le (θ : ℝ) (z : ℂ) : |normalProjection θ z| ≤ ‖z‖ := by
+theorem qh (θ : ℝ) (z : ℂ) : |qB θ z| ≤ ‖z‖ := by
   have hunit : ‖Complex.exp (-(θ : ℂ) * Complex.I)‖ = 1 := by
     simpa only [Complex.ofReal_neg] using Complex.norm_exp_ofReal_mul_I (-θ)
   exact (Complex.abs_im_le_norm _).trans_eq (by rw [norm_mul, hunit, one_mul])
 
 theorem AnalyticArc.projection_bound_subset (A : AnalyticArc) (S : Set ℂ)
     (hS : MeasurableSet S) (hsub : S ⊆ A.trace) (θ : ℝ) :
-    (∫⁻ h : ℝ, curveIntersectionCount S θ h) ≤ μH[1] S := by
+    (∫⁻ h : ℝ, qA S θ h) ≤ μH[1] S := by
   obtain ⟨T, hTm, hTI, hT⟩ := A.borel_subset_representation S hS hsub
   have hinjT := A.injective.mono (Set.image_mono hTI)
   have hanT : ∀ z ∈ Complex.ofReal '' T, AnalyticAt ℂ A.map z :=
     fun z hz => A.analytic z (Set.image_mono hTI hz)
   rw [← hT]
-  change (∫⁻ h : ℝ, curveIntersectionCount ((fun t : ℝ => A.map t) '' T) θ h) ≤
+  change (∫⁻ h : ℝ, qA ((fun t : ℝ => A.map t) '' T) θ h) ≤
     μH[1] ((fun t : ℝ => A.map t) '' T)
-  rw [projection_count_integral_on A.map T hTm hinjT hanT,
-    length_image_real_subset A.map A.left A.right T hTm hTI
+  rw [qx A.map T hTm hinjT hanT,
+    zi A.map A.left A.right T hTm hTI
       A.injective A.analytic A.derivative_ne_zero]
   apply lintegral_mono
   intro t
-  exact (ENNReal.ofReal_le_ofReal (abs_normalProjection_le θ (deriv A.map t))).trans_eq
+  exact (ENNReal.ofReal_le_ofReal (qh θ (deriv A.map t))).trans_eq
     (by simp [enorm_eq_nnnorm])
 
 theorem projection_properties_of_countable_analytic_cover
     (S : Set ℂ) (hS : MeasurableSet S) (A : ℕ → AnalyticArc)
     (hcover : S ⊆ ⋃ i, (A i).trace) :
-    Measurable (fun θ : ℝ => ∫⁻ h : ℝ, curveIntersectionCount S θ h) ∧
-      ∀ θ, (∫⁻ h : ℝ, curveIntersectionCount S θ h) ≤ μH[1] S := by
+    Measurable (fun θ : ℝ => ∫⁻ h : ℝ, qA S θ h) ∧
+      ∀ θ, (∫⁻ h : ℝ, qA S θ h) ≤ μH[1] S := by
   classical
   let T : ℕ → Set ℂ := fun i => S ∩ disjointed (fun j => (A j).trace) i
   have hTm (i : ℕ) : MeasurableSet (T i) :=
@@ -2523,10 +2523,10 @@ theorem projection_properties_of_countable_analytic_cover
   have hsub (i : ℕ) : T i ⊆ (A i).trace :=
     Set.inter_subset_right.trans (disjointed_subset _ i)
   have hdata (i : ℕ) := (A i).crofton_subset (T i) (hTm i) (hsub i)
-  have hsum (θ : ℝ) : (∫⁻ h : ℝ, curveIntersectionCount S θ h) =
-      ∑' i, ∫⁻ h : ℝ, curveIntersectionCount (T i) θ h := by
+  have hsum (θ : ℝ) : (∫⁻ h : ℝ, qA S θ h) =
+      ∑' i, ∫⁻ h : ℝ, qA (T i) θ h := by
     rw [← heq]
-    simp_rw [curveIntersectionCount_iUnion T hdis]
+    simp_rw [qu T hdis]
     exact lintegral_tsum (fun i => (hdata i).1 θ)
   constructor
   · simp_rw [hsum]
@@ -2537,25 +2537,25 @@ theorem projection_properties_of_countable_analytic_cover
     intro i
     exact (A i).projection_bound_subset (T i) (hTm i) (hsub i) θ
 
-theorem polynomial_projection_properties (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qW (p : ℂ[X]) (hn : 0 < p.natDegree)
     (S : Set ℂ) (hS : MeasurableSet S) (hreal : ∀ z ∈ S, (p.eval z).im = 0) :
-    Measurable (fun θ : ℝ => ∫⁻ h : ℝ, curveIntersectionCount S θ h) ∧
-      ∀ θ, (∫⁻ h : ℝ, curveIntersectionCount S θ h) ≤ μH[1] S := by
+    Measurable (fun θ : ℝ => ∫⁻ h : ℝ, qA S θ h) ∧
+      ∀ θ, (∫⁻ h : ℝ, qA S θ h) ≤ μH[1] S := by
   classical
   let C := p.eval ⁻¹' criticalValues p
   let G := S \ C
-  have hC : C.Finite := critical_fibers_finite p hn
+  have hC : C.Finite := zU p hn
   have hG : MeasurableSet G := hS.diff hC.measurableSet
-  have hgood : Measurable (fun θ : ℝ => ∫⁻ h : ℝ, curveIntersectionCount G θ h) ∧
-      ∀ θ, (∫⁻ h : ℝ, curveIntersectionCount G θ h) ≤ μH[1] G := by
+  have hgood : Measurable (fun θ : ℝ => ∫⁻ h : ℝ, qA G θ h) ∧
+      ∀ θ, (∫⁻ h : ℝ, qA G θ h) ≤ μH[1] G := by
     rcases G.eq_empty_or_nonempty with he | hne
-    · simp only [he, curveIntersectionCount, Set.mem_empty_iff_false, false_and,
+    · simp only [he, qA, Set.mem_empty_iff_false, false_and,
         Set.ofPred_false, Set.encard_empty, ENat.toENNReal_zero, lintegral_zero, measure_empty]
       exact ⟨measurable_const, fun _ => le_rfl⟩
     let : Nonempty G := hne.to_subtype
     have hloc (z : G) : ∃ (A : AnalyticArc) (U : Set ℂ), IsOpen U ∧ z.1 ∈ U ∧
         {w : ℂ | w ∈ U ∧ (p.eval w).im = 0} ⊆ A.trace :=
-      exists_regular_inverse_line_arc p hn z.1 (hreal z.1 z.2.1) z.2.2
+      qp p hn z.1 (hreal z.1 z.2.1) z.2.2
     choose A U hU hzU hsub using hloc
     have hcover : G ⊆ ⋃ z : G, U z := by
       intro z hz
@@ -2571,9 +2571,9 @@ theorem polynomial_projection_properties (p : ℂ[X]) (hn : 0 < p.natDegree)
     ext z
     simp only [G, Set.mem_union, Set.mem_sdiff, Set.mem_inter_iff]
     tauto
-  have hproj (θ : ℝ) : (∫⁻ h : ℝ, curveIntersectionCount S θ h) =
-      ∫⁻ h : ℝ, curveIntersectionCount G θ h := by
-    rw [← heq, projection_integral_union_countable G (S ∩ C) hD]
+  have hproj (θ : ℝ) : (∫⁻ h : ℝ, qA S θ h) =
+      ∫⁻ h : ℝ, qA G θ h := by
+    rw [← heq, zA G (S ∩ C) hD]
   constructor
   · simpa only [funext hproj] using hgood.1
   · intro θ
@@ -2591,14 +2591,14 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 
 theorem normalProjection_rotated_line (θ h x : ℝ) :
-    normalProjection θ
+    qB θ
       (Complex.exp ((θ : ℂ) * Complex.I) * ((x : ℂ) + (h : ℂ) * Complex.I)) = h := by
-  unfold normalProjection
+  unfold qB
   rw [← mul_assoc, ← Complex.exp_add]
   simp
 
 theorem exists_rotated_line_parameter (θ h : ℝ) (z : ℂ)
-    (hz : normalProjection θ z = h) :
+    (hz : qB θ z = h) :
     ∃ x : ℝ, Complex.exp ((θ : ℂ) * Complex.I) *
       ((x : ℂ) + (h : ℂ) * Complex.I) = z := by
   let w := Complex.exp (-(θ : ℂ) * Complex.I) * z
@@ -2611,9 +2611,9 @@ theorem exists_rotated_line_parameter (θ h : ℝ) (z : ℂ)
 
 /-- The geometric intersection set is exactly the injective image of
 the real zeros of the corresponding real slice. -/
-theorem polynomial_intersection_count_eq (p : ℂ[X]) (θ h : ℝ) :
-    curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h =
-      ((sliceIntersectionParameters p (Complex.exp ((θ : ℂ) * Complex.I)) h).encard :
+theorem zF (p : ℂ[X]) (θ h : ℝ) :
+    qA {z : ℂ | (p.eval z).im = 0} θ h =
+      ((qH p (Complex.exp ((θ : ℂ) * Complex.I)) h).encard :
         ℝ≥0∞) := by
   let g : ℝ → ℂ := fun x => Complex.exp ((θ : ℂ) * Complex.I) *
     ((x : ℂ) + (h : ℂ) * Complex.I)
@@ -2621,27 +2621,27 @@ theorem polynomial_intersection_count_eq (p : ℂ[X]) (θ h : ℝ) :
     intro x y hxy
     exact Complex.ofReal_injective (add_right_cancel
       (mul_left_cancel₀ (Complex.exp_ne_zero _) hxy))
-  have heq : {z : ℂ | (p.eval z).im = 0 ∧ normalProjection θ z = h} =
-      g '' sliceIntersectionParameters p (Complex.exp ((θ : ℂ) * Complex.I)) h := by
+  have heq : {z : ℂ | (p.eval z).im = 0 ∧ qB θ z = h} =
+      g '' qH p (Complex.exp ((θ : ℂ) * Complex.I)) h := by
     ext z
     constructor
     · rintro ⟨hpz, hproj⟩
       obtain ⟨x, hx⟩ := exists_rotated_line_parameter θ h z hproj
-      exact ⟨x, by simpa only [sliceIntersectionParameters, Set.mem_ofPred_eq, hx] using hpz, hx⟩
+      exact ⟨x, by simpa only [qH, Set.mem_ofPred_eq, hx] using hpz, hx⟩
     · rintro ⟨x, hx, rfl⟩
       exact ⟨hx, normalProjection_rotated_line θ h x⟩
-  unfold curveIntersectionCount
-  change (({z : ℂ | (p.eval z).im = 0 ∧ normalProjection θ z = h}).encard : ℝ≥0∞) = _
+  unfold qA
+  change (({z : ℂ | (p.eval z).im = 0 ∧ qB θ z = h}).encard : ℝ≥0∞) = _
   rw [heq, hinj.encard_image]
 
 theorem ae_polynomial_intersection_bound (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) :
     ∀ᵐ θ : ℝ, ∀ h : ℝ,
-      curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h ≤ p.natDegree := by
-  filter_upwards [ae_realSlice_intersection_bound p hp hn] with θ hθ
+      qA {z : ℂ | (p.eval z).im = 0} θ h ≤ p.natDegree := by
+  filter_upwards [zJ p hp hn] with θ hθ
   intro h
   obtain ⟨hfinite, hcard⟩ := hθ h
-  rw [polynomial_intersection_count_eq, ← hfinite.cast_ncard_eq]
+  rw [zF, ← hfinite.cast_ncard_eq]
   exact_mod_cast hcard
 
 end EHP
@@ -2654,19 +2654,19 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem normalProjection_sub (θ : ℝ) (z w : ℂ) :
-    normalProjection θ (z - w) = normalProjection θ z - normalProjection θ w := by
-  simp [normalProjection, mul_sub, Complex.sub_im]
+theorem zb (θ : ℝ) (z w : ℂ) :
+    qB θ (z - w) = qB θ z - qB θ w := by
+  simp [qB, mul_sub, Complex.sub_im]
 
 /-- The projection error is controlled by the same derivative error in
 every direction, including directions parallel to an asymptotic ray. -/
-theorem projected_speed_error_bound (θ : ℝ) (u v : ℂ) (hu : ‖u‖ = 1) :
-    abs (|normalProjection θ (u * v)| - |normalProjection θ u|) ≤ ‖v - 1‖ := by
+theorem za (θ : ℝ) (u v : ℂ) (hu : ‖u‖ = 1) :
+    abs (|qB θ (u * v)| - |qB θ u|) ≤ ‖v - 1‖ := by
   calc
-    _ ≤ |normalProjection θ (u * v) - normalProjection θ u| :=
+    _ ≤ |qB θ (u * v) - qB θ u| :=
       abs_abs_sub_abs_le_abs_sub _ _
-    _ = |normalProjection θ (u * v - u)| := by rw [normalProjection_sub]
-    _ ≤ ‖u * v - u‖ := abs_normalProjection_le θ _
+    _ = |qB θ (u * v - u)| := by rw [zb]
+    _ ≤ ‖u * v - u‖ := qh θ _
     _ = ‖v - 1‖ := by rw [← mul_sub_one, norm_mul, hu, one_mul]
 
 theorem projection_count_ray_segment (f : ℂ → ℂ) (u : ℂ) (hu : u ≠ 0)
@@ -2674,8 +2674,8 @@ theorem projection_count_ray_segment (f : ℂ → ℂ) (u : ℂ) (hu : u ≠ 0)
     (hinj : Set.InjOn f ((fun r : ℝ => u * (r : ℂ)) '' Set.Icc a b))
     (han : ∀ z ∈ (fun r : ℝ => u * (r : ℂ)) '' Set.Icc a b, AnalyticAt ℂ f z) :
     (∫⁻ h : ℝ,
-      curveIntersectionCount ((fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b) θ h) =
-      ∫⁻ r in Set.Icc a b, ENNReal.ofReal |normalProjection θ (u * deriv f (u * (r : ℂ)))| := by
+      qA ((fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b) θ h) =
+      ∫⁻ r in Set.Icc a b, ENNReal.ofReal |qB θ (u * deriv f (u * (r : ℂ)))| := by
   let g : ℂ → ℂ := fun z => f (u * z)
   have hgi : Set.InjOn g (Complex.ofReal '' Set.Icc a b) := by
     rintro z ⟨r, hr, rfl⟩ w ⟨s, hs, rfl⟩ heq
@@ -2689,7 +2689,7 @@ theorem projection_count_ray_segment (f : ℂ → ℂ) (u : ℂ) (hu : u ≠ 0)
       ((hasStrictDerivAt_id (r : ℂ)).const_mul u)
     simpa only [g, Function.comp_def, mul_one, mul_comm] using h.hasDerivAt.deriv
   have heq := projection_count_integral g a b θ hgi hga
-  change (∫⁻ h : ℝ, curveIntersectionCount ((fun t : ℝ => g t) '' Set.Icc a b) θ h) = _
+  change (∫⁻ h : ℝ, qA ((fun t : ℝ => g t) '' Set.Icc a b) θ h) = _
   rw [heq]
   apply setLIntegral_congr_fun measurableSet_Icc
   intro r hr
@@ -2709,7 +2709,7 @@ theorem ray_derivative_error_integrableAtFilter (f : ℂ → ℂ)
     simpa only [Real.rpow_neg_ofNat, zpow_neg, zpow_ofNat, inv_pow] using h
   have ho : (fun r : ℝ => ‖deriv f (u * (r : ℂ)) - 1‖) =O[atTop]
       (fun r : ℝ => (r⁻¹)^2) := by
-    obtain ⟨C, hC⟩ := isBigO_iff.mp (hO.comp_tendsto (tendsto_unit_ray_cobounded u hu))
+    obtain ⟨C, hC⟩ := isBigO_iff.mp (hO.comp_tendsto (qj u hu))
     apply isBigO_iff.mpr
     refine ⟨C, ?_⟩
     filter_upwards [hC] with r hr
@@ -2717,23 +2717,23 @@ theorem ray_derivative_error_integrableAtFilter (f : ℂ → ℂ)
   exact ho.integrableAtFilter hm.stronglyMeasurable.stronglyMeasurableAtFilter hc
 
 /-- One starting radius works for all projection directions. -/
-theorem projected_ray_error_integrable (f : ℂ → ℂ)
+theorem zL (f : ℂ → ℂ)
     (hO : (fun w => deriv f w - 1) =O[Bornology.cobounded ℂ] (fun w : ℂ => (w⁻¹)^2))
     (u : ℂ) (hu : ‖u‖ = 1) :
     ∃ R : ℝ, 0 < R ∧ ∀ a : ℝ, R ≤ a →
       IntegrableOn (fun r : ℝ => ‖deriv f (u * (r : ℂ)) - 1‖) (Set.Ici a) ∧
       ∀ θ : ℝ, IntegrableOn
-        (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-          |normalProjection θ u|) (Set.Ici a) := by
+        (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))| -
+          |qB θ u|) (Set.Ici a) := by
   obtain ⟨R, hR⟩ := integrableAtFilter_atTop_iff.mp
     (ray_derivative_error_integrableAtFilter f hO u hu)
   refine ⟨max R 1, lt_of_lt_of_le zero_lt_one (le_max_right _ _), ?_⟩
   intro a ha
   have hint := hR.mono_set (Set.Ici_subset_Ici.mpr ((le_max_left R 1).trans ha))
   refine ⟨hint, fun θ => ?_⟩
-  have hm : Measurable (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-      |normalProjection θ u|) := by
-    unfold normalProjection
+  have hm : Measurable (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))| -
+      |qB θ u|) := by
+    unfold qB
     apply Measurable.sub _ measurable_const
     apply continuous_abs.measurable.comp
     apply Complex.continuous_im.measurable.comp
@@ -2741,7 +2741,7 @@ theorem projected_ray_error_integrable (f : ℂ → ℂ)
       ((measurable_deriv f).comp (continuous_const.mul Complex.continuous_ofReal).measurable))
   apply hint.mono' hm.aestronglyMeasurable
   exact Filter.Eventually.of_forall (fun r => by
-    simpa only [Real.norm_eq_abs] using projected_speed_error_bound θ u
+    simpa only [Real.norm_eq_abs] using za θ u
       (deriv f (u * (r : ℂ))) hu)
 
 end EHP
@@ -2760,10 +2760,10 @@ def affineLineTruncation (p : ℂ[X]) (w₀ u : ℂ) (R : ℝ) : Set ℂ :=
 
 /-- The simultaneous source/target rotation used to normalize a line
 preserves both monicity and the geometric length of each truncation. -/
-theorem normalize_affine_line (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
+theorem zm (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (w₀ u : ℂ) (hu : ‖u‖ = 1) :
     ∃ q : ℂ[X], q.Monic ∧ q.natDegree = p.natDegree ∧
-      ∀ R : ℝ, μH[1] (inverseLineTruncation q R) = μH[1] (affineLineTruncation p w₀ u R) := by
+      ∀ R : ℝ, μH[1] (qC q R) = μH[1] (affineLineTruncation p w₀ u R) := by
   have hu0 : u ≠ 0 := norm_pos_iff.mp (by rw [hu]; norm_num)
   obtain ⟨v, hv⟩ := IsAlgClosed.exists_pow_nat_eq u hn
   have hvnorm : ‖v‖ = 1 :=
@@ -2782,7 +2782,7 @@ theorem normalize_affine_line (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
       natDegree_sub_C, one_mul, hv, inv_mul_cancel₀ hu0]
   refine ⟨q, hmon, hdeg, ?_⟩
   intro R
-  have heq : inverseLineTruncation q R =
+  have heq : qC q R =
       (fun z : ℂ => v * z) ⁻¹' affineLineTruncation p w₀ u R := by
     ext z
     change q.eval z ∈ Complex.ofReal '' Set.Icc (-(R ^ q.natDegree)) (R ^ q.natDegree) ↔ _
@@ -2814,8 +2814,8 @@ theorem exists_affine_line_deficit_limit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p
     ∃ D : ℝ, Tendsto
       (fun R : ℝ => 2 * p.natDegree * R -
         (μH[1] (affineLineTruncation p w₀ u R)).toReal) atTop (𝓝 D) := by
-  obtain ⟨q, hq, hdeg, heq⟩ := normalize_affine_line p hp hn w₀ u hu
-  obtain ⟨D, hD⟩ := exists_line_deficit_limit q hq (by simpa [hdeg] using hn)
+  obtain ⟨q, hq, hdeg, heq⟩ := zm p hp hn w₀ u hu
+  obtain ⟨D, hD⟩ := zg q hq (by simpa [hdeg] using hn)
   exact ⟨D, by simpa only [hdeg, heq] using hD⟩
 
 end EHP
@@ -2829,11 +2829,11 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 
 theorem projection_count_ae_union_countable (S D : Set ℂ) (hD : D.Countable) (θ : ℝ) :
-    curveIntersectionCount (S ∪ D) θ =ᵐ[volume] curveIntersectionCount S θ := by
-  have hnull : volume (normalProjection θ '' D) = 0 :=
+    qA (S ∪ D) θ =ᵐ[volume] qA S θ := by
+  have hnull : volume (qB θ '' D) = 0 :=
     (hD.image _).measure_zero volume
   filter_upwards [compl_mem_ae_iff.mpr hnull] with h hh
-  unfold curveIntersectionCount
+  unfold qA
   congr 2
   ext z
   constructor
@@ -2846,7 +2846,7 @@ theorem projection_count_ae_union_countable (S D : Set ℂ) (hD : D.Countable) (
 theorem projection_count_measurable_of_analytic_cover
     (S : Set ℂ) (hS : MeasurableSet S) (A : ℕ → AnalyticArc)
     (hcover : S ⊆ ⋃ i, (A i).trace) (θ : ℝ) :
-    AEMeasurable (curveIntersectionCount S θ) volume := by
+    AEMeasurable (qA S θ) volume := by
   let T : ℕ → Set ℂ := fun i => S ∩ disjointed (fun j => (A j).trace) i
   have hTm (i : ℕ) : MeasurableSet (T i) :=
     hS.inter (MeasurableSet.disjointed (fun j => (A j).isCompact_trace.measurableSet) i)
@@ -2857,32 +2857,32 @@ theorem projection_count_measurable_of_analytic_cover
     rw [← Set.inter_iUnion, iUnion_disjointed, Set.inter_eq_self_of_subset_left hcover]
   have hsub (i : ℕ) : T i ⊆ (A i).trace :=
     Set.inter_subset_right.trans (disjointed_subset _ i)
-  have heqf : curveIntersectionCount S θ =
-      (fun h => ∑' i, curveIntersectionCount (T i) θ h) := by
+  have heqf : qA S θ =
+      (fun h => ∑' i, qA (T i) θ h) := by
     funext h
-    rw [← heq, curveIntersectionCount_iUnion T hdis]
+    rw [← heq, qu T hdis]
   rw [heqf]
   exact AEMeasurable.tsum (fun i => ((A i).crofton_subset (T i) (hTm i) (hsub i)).1 θ)
 
-theorem polynomial_projection_count_aemeasurable (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qN (p : ℂ[X]) (hn : 0 < p.natDegree)
     (S : Set ℂ) (hS : MeasurableSet S) (hreal : ∀ z ∈ S, (p.eval z).im = 0) (θ : ℝ) :
-    AEMeasurable (curveIntersectionCount S θ) volume := by
+    AEMeasurable (qA S θ) volume := by
   classical
   let C := p.eval ⁻¹' criticalValues p
   let G := S \ C
-  have hC : C.Finite := critical_fibers_finite p hn
+  have hC : C.Finite := zU p hn
   have hG : MeasurableSet G := hS.diff hC.measurableSet
-  have hgood : AEMeasurable (curveIntersectionCount G θ) volume := by
+  have hgood : AEMeasurable (qA G θ) volume := by
     rcases G.eq_empty_or_nonempty with he | hne
-    · have hc : curveIntersectionCount G θ = (fun _ : ℝ => (0 : ℝ≥0∞)) := by
+    · have hc : qA G θ = (fun _ : ℝ => (0 : ℝ≥0∞)) := by
         funext h
-        simp [he, curveIntersectionCount]
+        simp [he, qA]
       rw [hc]
       exact aemeasurable_const
     let : Nonempty G := hne.to_subtype
     have hloc (z : G) : ∃ (A : AnalyticArc) (U : Set ℂ), IsOpen U ∧ z.1 ∈ U ∧
         {w : ℂ | w ∈ U ∧ (p.eval w).im = 0} ⊆ A.trace :=
-      exists_regular_inverse_line_arc p hn z.1 (hreal z.1 z.2.1) z.2.2
+      qp p hn z.1 (hreal z.1 z.2.1) z.2.2
     choose A U hU hzU hsub using hloc
     have hcover : G ⊆ ⋃ z : G, U z := by
       intro z hz
@@ -2902,56 +2902,56 @@ theorem polynomial_projection_count_aemeasurable (p : ℂ[X]) (hn : 0 < p.natDeg
   rw [heq] at hae
   exact hgood.congr hae.symm
 
-theorem curveIntersectionCount_union {S T : Set ℂ} (hdis : Disjoint S T) (θ h : ℝ) :
-    curveIntersectionCount (S ∪ T) θ h =
-      curveIntersectionCount S θ h + curveIntersectionCount T θ h := by
-  have heq : {z : ℂ | z ∈ S ∪ T ∧ normalProjection θ z = h} =
-      {z : ℂ | z ∈ S ∧ normalProjection θ z = h} ∪
-      {z : ℂ | z ∈ T ∧ normalProjection θ z = h} := by
+theorem zW {S T : Set ℂ} (hdis : Disjoint S T) (θ h : ℝ) :
+    qA (S ∪ T) θ h =
+      qA S θ h + qA T θ h := by
+  have heq : {z : ℂ | z ∈ S ∪ T ∧ qB θ z = h} =
+      {z : ℂ | z ∈ S ∧ qB θ z = h} ∪
+      {z : ℂ | z ∈ T ∧ qB θ z = h} := by
     ext z
     simp only [Set.mem_ofPred_eq, Set.mem_union]
     tauto
-  have hd : Disjoint {z : ℂ | z ∈ S ∧ normalProjection θ z = h}
-      {z : ℂ | z ∈ T ∧ normalProjection θ z = h} :=
+  have hd : Disjoint {z : ℂ | z ∈ S ∧ qB θ z = h}
+      {z : ℂ | z ∈ T ∧ qB θ z = h} :=
     hdis.mono (fun z hz => hz.1) (fun z hz => hz.1)
-  unfold curveIntersectionCount
+  unfold qA
   rw [heq, Set.encard_union_eq hd, ENat.toENNReal_add]
 
 /-- Intersections confined to a countable set do not obstruct additivity
 of the integrated projection counts. -/
 theorem projection_integral_union (S T : Set ℂ) (hinter : (S ∩ T).Countable)
-    (θ : ℝ) (hS : AEMeasurable (curveIntersectionCount S θ) volume)
-    (_hT : AEMeasurable (curveIntersectionCount T θ) volume) :
-    (∫⁻ h : ℝ, curveIntersectionCount (S ∪ T) θ h) =
-      (∫⁻ h : ℝ, curveIntersectionCount S θ h) +
-        ∫⁻ h : ℝ, curveIntersectionCount T θ h := by
-  have hnull : volume (normalProjection θ '' (S ∩ T)) = 0 :=
+    (θ : ℝ) (hS : AEMeasurable (qA S θ) volume)
+    (_hT : AEMeasurable (qA T θ) volume) :
+    (∫⁻ h : ℝ, qA (S ∪ T) θ h) =
+      (∫⁻ h : ℝ, qA S θ h) +
+        ∫⁻ h : ℝ, qA T θ h := by
+  have hnull : volume (qB θ '' (S ∩ T)) = 0 :=
     (hinter.image _).measure_zero volume
-  have hae : curveIntersectionCount (S ∪ T) θ =ᵐ[volume]
-      fun h => curveIntersectionCount S θ h + curveIntersectionCount T θ h := by
+  have hae : qA (S ∪ T) θ =ᵐ[volume]
+      fun h => qA S θ h + qA T θ h := by
     filter_upwards [compl_mem_ae_iff.mpr hnull] with h hh
-    have heq : {z : ℂ | z ∈ S ∪ T ∧ normalProjection θ z = h} =
-        {z : ℂ | z ∈ S ∧ normalProjection θ z = h} ∪
-        {z : ℂ | z ∈ T ∧ normalProjection θ z = h} := by
+    have heq : {z : ℂ | z ∈ S ∪ T ∧ qB θ z = h} =
+        {z : ℂ | z ∈ S ∧ qB θ z = h} ∪
+        {z : ℂ | z ∈ T ∧ qB θ z = h} := by
       ext z
       simp only [Set.mem_ofPred_eq, Set.mem_union]
       tauto
-    have hd : Disjoint {z : ℂ | z ∈ S ∧ normalProjection θ z = h}
-        {z : ℂ | z ∈ T ∧ normalProjection θ z = h} := by
+    have hd : Disjoint {z : ℂ | z ∈ S ∧ qB θ z = h}
+        {z : ℂ | z ∈ T ∧ qB θ z = h} := by
       rw [Set.disjoint_left]
       intro z hz ht
       exact hh ⟨z, ⟨hz.1, ht.1⟩, hz.2⟩
-    unfold curveIntersectionCount
+    unfold qA
     rw [heq, Set.encard_union_eq hd, ENat.toENNReal_add]
   rw [lintegral_congr_ae hae, lintegral_add_left' hS]
 
-theorem curveIntersectionCount_biUnion_finset {ι : Type*} (I : Finset ι)
+theorem qw {ι : Type*} (I : Finset ι)
     (S : ι → Set ℂ) (hdis : Set.PairwiseDisjoint (I : Set ι) S) (θ h : ℝ) :
-    curveIntersectionCount (⋃ i ∈ I, S i) θ h =
-      ∑ i ∈ I, curveIntersectionCount (S i) θ h := by
+    qA (⋃ i ∈ I, S i) θ h =
+      ∑ i ∈ I, qA (S i) θ h := by
   classical
   induction I using Finset.induction_on with
-  | empty => simp [curveIntersectionCount]
+  | empty => simp [qA]
   | @insert i I hi ih =>
     have hd : Disjoint (S i) (⋃ j ∈ I, S j) := by
       rw [Set.disjoint_iUnion_right]
@@ -2963,15 +2963,15 @@ theorem curveIntersectionCount_biUnion_finset {ι : Type*} (I : Finset ι)
       intro j hj k hk hjk
       exact hdis (Finset.mem_insert_of_mem hj) (Finset.mem_insert_of_mem hk) hjk
     simpa only [Finset.set_biUnion_insert, Finset.sum_insert hi,
-      curveIntersectionCount_union hd] using congrArg
-        (fun t => curveIntersectionCount (S i) θ h + t) (ih hI)
+      zW hd] using congrArg
+        (fun t => qA (S i) θ h + t) (ih hI)
 
 theorem projection_integral_biUnion_finset {ι : Type*} (I : Finset ι)
     (S : ι → Set ℂ) (hdis : Set.PairwiseDisjoint (I : Set ι) S)
-    (θ : ℝ) (hm : ∀ i ∈ I, AEMeasurable (curveIntersectionCount (S i) θ) volume) :
-    (∫⁻ h : ℝ, curveIntersectionCount (⋃ i ∈ I, S i) θ h) =
-      ∑ i ∈ I, ∫⁻ h : ℝ, curveIntersectionCount (S i) θ h := by
-  simp_rw [curveIntersectionCount_biUnion_finset I S hdis]
+    (θ : ℝ) (hm : ∀ i ∈ I, AEMeasurable (qA (S i) θ) volume) :
+    (∫⁻ h : ℝ, qA (⋃ i ∈ I, S i) θ h) =
+      ∑ i ∈ I, ∫⁻ h : ℝ, qA (S i) θ h := by
+  simp_rw [qw I S hdis]
   exact lintegral_finsetSum' I hm
 
 end EHP
@@ -2992,11 +2992,11 @@ theorem inverse_line_projection_decomposition (p : ℂ[X]) (hn : 0 < p.natDegree
     (hinj : Set.InjOn f {w | a ≤ ‖w‖})
     (hanalytic : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    (∫⁻ h : ℝ, curveIntersectionCount (inverseLineTruncation p b) θ h) =
-      (∫⁻ h : ℝ, curveIntersectionCount (inverseLineTruncation p a) θ h) +
+    (∫⁻ h : ℝ, qA (qC p b) θ h) =
+      (∫⁻ h : ℝ, qA (qC p a) θ h) +
       ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         ∫⁻ r in Set.Icc a b,
-          ENNReal.ofReal |normalProjection θ (u * deriv f (u * (r : ℂ)))| := by
+          ENNReal.ofReal |qB θ (u * deriv f (u * (r : ℂ)))| := by
   classical
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   let E : ℂ → Set ℂ := fun u => (fun r : ℝ => f (u * (r : ℂ))) '' Set.Icc a b
@@ -3011,41 +3011,41 @@ theorem inverse_line_projection_decomposition (p : ℂ[X]) (hn : 0 < p.natDegree
     have hc : ContinuousAt (fun t : ℝ => u * (t : ℂ)) r := by fun_prop
     exact ((hanalytic _ (hbound u hu r hr)).continuousAt.comp
       (f := fun t : ℝ => u * (t : ℂ)) (x := r) hc).continuousWithinAt
-  have heq : inverseLineTruncation p b = inverseLineTruncation p a ∪ ⋃ u ∈ U, E u :=
-    inverse_line_core_and_ends p hn f a b ha hab hinj hpower
+  have heq : qC p b = qC p a ∪ ⋃ u ∈ U, E u :=
+    qZ p hn f a b ha hab hinj hpower
   have hreal (u : ℂ) (hu : u ∈ U) : ∀ z ∈ E u, (p.eval z).im = 0 := by
     intro z hz
-    have hzΓ : z ∈ inverseLineTruncation p b := by
+    have hzΓ : z ∈ qC p b := by
       rw [heq]
       exact Or.inr (Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr ⟨hu, hz⟩⟩)
-    exact ((mem_inverseLineTruncation p b z).mp hzΓ).1
-  have hcount (u : ℂ) (hu : u ∈ U) : AEMeasurable (curveIntersectionCount (E u) θ) volume :=
-    polynomial_projection_count_aemeasurable p hn (E u) (hcompact u hu).measurableSet
+    exact ((qG p b z).mp hzΓ).1
+  have hcount (u : ℂ) (hu : u ∈ U) : AEMeasurable (qA (E u) θ) volume :=
+    qN p hn (E u) (hcompact u hu).measurableSet
       (hreal u hu) θ
   have hmeas : MeasurableSet (⋃ u ∈ U, E u) :=
     MeasurableSet.biUnion U.countable_toSet (fun u hu => (hcompact u hu).measurableSet)
-  have hcountAll : AEMeasurable (curveIntersectionCount (⋃ u ∈ U, E u) θ) volume := by
-    apply polynomial_projection_count_aemeasurable p hn _ hmeas ?_ θ
+  have hcountAll : AEMeasurable (qA (⋃ u ∈ U, E u) θ) volume := by
+    apply qN p hn _ hmeas ?_ θ
     intro z hz
     obtain ⟨u, hzu⟩ := Set.mem_iUnion.mp hz
     obtain ⟨hu, hzE⟩ := Set.mem_iUnion.mp hzu
     exact hreal u hu z hzE
-  have hcore : AEMeasurable (curveIntersectionCount (inverseLineTruncation p a) θ) volume := by
-    apply polynomial_projection_count_aemeasurable p hn
+  have hcore : AEMeasurable (qA (qC p a) θ) volume := by
+    apply qN p hn
     · exact p.continuous.measurable
         ((isCompact_Icc.image Complex.continuous_ofReal).measurableSet)
     · intro z hz
-      exact ((mem_inverseLineTruncation p a z).mp hz).1
-  have hinter : (inverseLineTruncation p a ∩ ⋃ u ∈ U, E u).Countable := by
+      exact ((qG p a z).mp hz).1
+  have hinter : (qC p a ∩ ⋃ u ∈ U, E u).Countable := by
     apply ((U.finite_toSet.image (fun u => f (u * (a : ℂ)))).countable).mono
     rintro z ⟨hz, hze⟩
     obtain ⟨u, hzu⟩ := Set.mem_iUnion.mp hze
     obtain ⟨hu, hzeu⟩ := Set.mem_iUnion.mp hzu
-    have he := core_inter_end_subset_endpoint p hn f a b ha hpower u (hunit u hu) ⟨hz, hzeu⟩
+    have he := zR p hn f a b ha hpower u (hunit u hu) ⟨hz, hzeu⟩
     exact ⟨u, hu, (Set.mem_singleton_iff.mp he).symm⟩
   have hpair : Set.PairwiseDisjoint (U : Set ℂ) E := by
     intro u hu v hv huv
-    exact image_ray_segments_disjoint f a b ha hinj u v (hunit u hu) (hunit v hv) huv
+    exact qz f a b ha hinj u v (hunit u hu) (hunit v hv) huv
   rw [heq, projection_integral_union _ _ hinter θ hcore hcountAll,
     projection_integral_biUnion_finset U E hpair θ hcount]
   congr 1
@@ -3070,13 +3070,13 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem continuous_normalProjection (θ : ℝ) : Continuous (normalProjection θ) := by
-  unfold normalProjection
+theorem qi (θ : ℝ) : Continuous (qB θ) := by
+  unfold qB
   fun_prop
 
 theorem normalProjection_mul_real (θ : ℝ) (u : ℂ) (r : ℝ) :
-    normalProjection θ (u * (r : ℂ)) = r * normalProjection θ u := by
-  simp [normalProjection, Complex.mul_im, mul_comm]
+    qB θ (u * (r : ℂ)) = r * qB θ u := by
+  simp [qB, Complex.mul_im, mul_comm]
   ring
 
 theorem exterior_derivative_tendsto_one (f : ℂ → ℂ)
@@ -3088,44 +3088,44 @@ theorem exterior_derivative_tendsto_one (f : ℂ → ℂ)
     hO.trans_tendsto (by simpa using hi.pow 2)
   simpa using hd.add (tendsto_const_nhds (x := (1 : ℂ)))
 
-theorem projected_ray_position_error_tendsto_zero (f : ℂ → ℂ)
+theorem ql (f : ℂ → ℂ)
     (hO : (fun w : ℂ => f w - w) =O[Bornology.cobounded ℂ] (fun w : ℂ => w⁻¹))
     (u : ℂ) (hu : ‖u‖ = 1) (θ : ℝ) :
-    Tendsto (fun r : ℝ => normalProjection θ (f (u * (r : ℂ))) -
-      r * normalProjection θ u) atTop (𝓝 0) := by
+    Tendsto (fun r : ℝ => qB θ (f (u * (r : ℂ))) -
+      r * qB θ u) atTop (𝓝 0) := by
   have hz : Tendsto (fun w : ℂ => f w - w) (Bornology.cobounded ℂ) (𝓝 0) :=
     hO.trans_tendsto tendsto_inv₀_cobounded
-  have h := (continuous_normalProjection θ).continuousAt.tendsto.comp
-    (hz.comp (tendsto_unit_ray_cobounded u hu))
-  change Tendsto (fun r : ℝ => normalProjection θ (f (u * (r : ℂ)) - u * (r : ℂ)))
-    atTop (𝓝 (normalProjection θ 0)) at h
-  have hzero : normalProjection θ 0 = 0 := by simp [normalProjection]
-  simpa only [normalProjection_sub, normalProjection_mul_real, hzero] using h
+  have h := (qi θ).continuousAt.tendsto.comp
+    (hz.comp (qj u hu))
+  change Tendsto (fun r : ℝ => qB θ (f (u * (r : ℂ)) - u * (r : ℂ)))
+    atTop (𝓝 (qB θ 0)) at h
+  have hzero : qB θ 0 = 0 := by simp [qB]
+  simpa only [zb, normalProjection_mul_real, hzero] using h
 
 theorem hasStrictDerivAt_projected_ray (f : ℂ → ℂ) (u : ℂ) (θ r : ℝ)
     (hf : AnalyticAt ℂ f (u * (r : ℂ))) :
-    HasStrictDerivAt (fun t : ℝ => normalProjection θ (f (u * (t : ℂ))))
-      (normalProjection θ (u * deriv f (u * (r : ℂ)))) r := by
+    HasStrictDerivAt (fun t : ℝ => qB θ (f (u * (t : ℂ))))
+      (qB θ (u * deriv f (u * (r : ℂ)))) r := by
   have h := (hf.hasStrictDerivAt.comp (r : ℂ)
     ((hasStrictDerivAt_id (r : ℂ)).const_mul u)).const_mul
       (Complex.exp (-(θ : ℂ) * Complex.I))
-  have hh := hasStrictDerivAt_im_comp_ofReal h
-  simpa only [Function.comp_def, normalProjection, mul_one, mul_comm (deriv f _) u] using hh
+  have hh := qX h
+  simpa only [Function.comp_def, qB, mul_one, mul_comm (deriv f _) u] using hh
 
 /-- In any direction not parallel to the asymptotic ray, its oriented
 projection is strictly increasing sufficiently far out. -/
 theorem projected_ray_eventually_strictMono (f : ℂ → ℂ) (R₀ : ℝ)
     (han : ∀ w : ℂ, R₀ ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hO : (fun w => deriv f w - 1) =O[Bornology.cobounded ℂ] (fun w : ℂ => (w⁻¹)^2))
-    (u : ℂ) (hu : ‖u‖ = 1) (θ ε : ℝ) (hε : 0 < ε * normalProjection θ u) :
+    (u : ℂ) (hu : ‖u‖ = 1) (θ ε : ℝ) (hε : 0 < ε * qB θ u) :
     ∃ R : ℝ, 0 < R ∧ R₀ ≤ R ∧
-      StrictMonoOn (fun r : ℝ => ε * normalProjection θ (f (u * (r : ℂ)))) (Set.Ici R) ∧
-      ContinuousOn (fun r : ℝ => ε * normalProjection θ (f (u * (r : ℂ)))) (Set.Ici R) := by
-  have hd := (exterior_derivative_tendsto_one f hO).comp (tendsto_unit_ray_cobounded u hu)
-  have hc : Continuous (fun v : ℂ => ε * normalProjection θ (u * v)) := by
-    exact continuous_const.mul ((continuous_normalProjection θ).comp (continuous_const.mul continuous_id))
+      StrictMonoOn (fun r : ℝ => ε * qB θ (f (u * (r : ℂ)))) (Set.Ici R) ∧
+      ContinuousOn (fun r : ℝ => ε * qB θ (f (u * (r : ℂ)))) (Set.Ici R) := by
+  have hd := (exterior_derivative_tendsto_one f hO).comp (qj u hu)
+  have hc : Continuous (fun v : ℂ => ε * qB θ (u * v)) := by
+    exact continuous_const.mul ((qi θ).comp (continuous_const.mul continuous_id))
   have hpos : ∀ᶠ r : ℝ in atTop,
-      0 < ε * normalProjection θ (u * deriv f (u * (r : ℂ))) := by
+      0 < ε * qB θ (u * deriv f (u * (r : ℂ))) := by
     have ht := hc.continuousAt.tendsto.comp hd
     apply ht.eventually
     simpa using lt_mem_nhds hε
@@ -3135,12 +3135,12 @@ theorem projected_ray_eventually_strictMono (f : ℂ → ℂ) (R₀ : ℝ)
   have hR₀ : R₀ ≤ R := (le_max_left _ _).trans (le_max_right _ _)
   have hR₁' : R₁ ≤ R := (le_max_right _ _).trans (le_max_right _ _)
   have hder (r : ℝ) (hr : r ∈ Set.Ici R) :
-      HasStrictDerivAt (fun t : ℝ => ε * normalProjection θ (f (u * (t : ℂ))))
-        (ε * normalProjection θ (u * deriv f (u * (r : ℂ)))) r := by
+      HasStrictDerivAt (fun t : ℝ => ε * qB θ (f (u * (t : ℂ))))
+        (ε * qB θ (u * deriv f (u * (r : ℂ)))) r := by
     apply (hasStrictDerivAt_projected_ray f u θ r ?_).const_mul ε
     apply han
     simpa [norm_mul, hu, abs_of_pos (hR.trans_le hr)] using hR₀.trans hr
-  have hcont : ContinuousOn (fun r : ℝ => ε * normalProjection θ (f (u * (r : ℂ))))
+  have hcont : ContinuousOn (fun r : ℝ => ε * qB θ (f (u * (r : ℂ))))
       (Set.Ici R) := fun r hr => (hder r hr).hasDerivAt.continuousAt.continuousWithinAt
   refine ⟨R, hR, hR₀, ?_, hcont⟩
   apply strictMonoOn_of_hasDerivWithinAt_pos (convex_Ici R) hcont
@@ -3151,10 +3151,10 @@ theorem projected_ray_eventually_strictMono (f : ℂ → ℂ) (R₀ : ℝ)
 
 theorem projected_ray_tendsto_atTop (f : ℂ → ℂ)
     (hO : (fun w : ℂ => f w - w) =O[Bornology.cobounded ℂ] (fun w : ℂ => w⁻¹))
-    (u : ℂ) (hu : ‖u‖ = 1) (θ ε : ℝ) (hε : 0 < ε * normalProjection θ u) :
-    Tendsto (fun r : ℝ => ε * normalProjection θ (f (u * (r : ℂ)))) atTop atTop := by
-  have herr := (projected_ray_position_error_tendsto_zero f hO u hu θ).const_mul ε
-  have hlin : Tendsto (fun r : ℝ => (ε * normalProjection θ u) * r) atTop atTop :=
+    (u : ℂ) (hu : ‖u‖ = 1) (θ ε : ℝ) (hε : 0 < ε * qB θ u) :
+    Tendsto (fun r : ℝ => ε * qB θ (f (u * (r : ℂ)))) atTop atTop := by
+  have herr := (ql f hO u hu θ).const_mul ε
+  have hlin : Tendsto (fun r : ℝ => (ε * qB θ u) * r) atTop atTop :=
     (tendsto_const_mul_atTop_of_pos hε).mpr tendsto_id
   have h := hlin.atTop_add herr
   convert h using 1
@@ -3171,36 +3171,36 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-def projectionLength (S : Set ℂ) (θ : ℝ) : ℝ :=
-  (∫⁻ h : ℝ, curveIntersectionCount S θ h).toReal
+def qE (S : Set ℂ) (θ : ℝ) : ℝ :=
+  (∫⁻ h : ℝ, qA S θ h).toReal
 
-theorem projectionLength_nonneg (S : Set ℂ) (θ : ℝ) : 0 ≤ projectionLength S θ :=
+theorem projectionLength_nonneg (S : Set ℂ) (θ : ℝ) : 0 ≤ qE S θ :=
   ENNReal.toReal_nonneg
 
 theorem polynomial_projectionLength_bound (p : ℂ[X]) (hn : 0 < p.natDegree)
     (S : Set ℂ) (hS : MeasurableSet S) (hreal : ∀ z ∈ S, (p.eval z).im = 0)
     (hfinite : μH[1] S < ⊤) (θ : ℝ) :
-    projectionLength S θ ≤ (μH[1] S).toReal :=
-  ENNReal.toReal_mono hfinite.ne ((polynomial_projection_properties p hn S hS hreal).2 θ)
+    qE S θ ≤ (μH[1] S).toReal :=
+  ENNReal.toReal_mono hfinite.ne ((qW p hn S hS hreal).2 θ)
 
-theorem polynomial_projectionLength_integrable (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qt (p : ℂ[X]) (hn : 0 < p.natDegree)
     (S : Set ℂ) (hS : MeasurableSet S) (hreal : ∀ z ∈ S, (p.eval z).im = 0)
     (hfinite : μH[1] S < ⊤) :
-    IntegrableOn (projectionLength S) (Set.Icc (0 : ℝ) Real.pi) := by
+    IntegrableOn (qE S) (Set.Icc (0 : ℝ) Real.pi) := by
   apply integrable_toReal_of_lintegral_ne_top
-    (polynomial_projection_properties p hn S hS hreal).1.aemeasurable
-  rw [crofton_polynomial_real_subset p hn S hS hreal]
+    (qW p hn S hS hreal).1.aemeasurable
+  rw [zQ p hn S hS hreal]
   exact ENNReal.mul_ne_top (by norm_num) hfinite.ne
 
 theorem integral_polynomial_projectionLength (p : ℂ[X]) (hn : 0 < p.natDegree)
     (S : Set ℂ) (hS : MeasurableSet S) (hreal : ∀ z ∈ S, (p.eval z).im = 0)
     (hfinite : μH[1] S < ⊤) :
-    (∫ θ in Set.Icc (0 : ℝ) Real.pi, projectionLength S θ) = 2 * (μH[1] S).toReal := by
-  have hdata := polynomial_projection_properties p hn S hS hreal
-  unfold projectionLength
+    (∫ θ in Set.Icc (0 : ℝ) Real.pi, qE S θ) = 2 * (μH[1] S).toReal := by
+  have hdata := qW p hn S hS hreal
+  unfold qE
   rw [integral_toReal hdata.1.aemeasurable
     (Filter.Eventually.of_forall (fun θ => (hdata.2 θ).trans_lt hfinite)),
-    crofton_polynomial_real_subset p hn S hS hreal, ENNReal.toReal_mul]
+    zQ p hn S hS hreal, ENNReal.toReal_mul]
   norm_num
 
 theorem inverse_line_real_projection_decomposition (p : ℂ[X]) (hn : 0 < p.natDegree)
@@ -3208,34 +3208,34 @@ theorem inverse_line_real_projection_decomposition (p : ℂ[X]) (hn : 0 < p.natD
     (hinj : Set.InjOn f {w | a ≤ ‖w‖})
     (hanalytic : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    projectionLength (inverseLineTruncation p b) θ =
-      projectionLength (inverseLineTruncation p a) θ +
+    qE (qC p b) θ =
+      qE (qC p a) θ +
       ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
-        ∫ r in a..b, |normalProjection θ (u * deriv f (u * (r : ℂ)))| := by
+        ∫ r in a..b, |qB θ (u * deriv f (u * (r : ℂ)))| := by
   have heq := inverse_line_projection_decomposition p hn f a b θ ha hab hinj hanalytic hpower
-  have hmeas : MeasurableSet (inverseLineTruncation p b) := p.continuous.measurable
+  have hmeas : MeasurableSet (qC p b) := p.continuous.measurable
     ((isCompact_Icc.image Complex.continuous_ofReal).measurableSet)
-  have hreal : ∀ z ∈ inverseLineTruncation p b, (p.eval z).im = 0 :=
-    fun z hz => ((mem_inverseLineTruncation p b z).mp hz).1
-  have hfinite : (∫⁻ h : ℝ, curveIntersectionCount (inverseLineTruncation p b) θ h) < ⊤ :=
-    ((polynomial_projection_properties p hn _ hmeas hreal).2 θ).trans_lt
-      (inverse_line_segment_length_lt_top p hn (-(b ^ p.natDegree)) (b ^ p.natDegree))
+  have hreal : ∀ z ∈ qC p b, (p.eval z).im = 0 :=
+    fun z hz => ((qG p b z).mp hz).1
+  have hfinite : (∫⁻ h : ℝ, qA (qC p b) θ h) < ⊤ :=
+    ((qW p hn _ hmeas hreal).2 θ).trans_lt
+      (qM p hn (-(b ^ p.natDegree)) (b ^ p.natDegree))
   rw [heq] at hfinite
   obtain ⟨hcore, hsum⟩ := ENNReal.add_lt_top.mp hfinite
-  unfold projectionLength
+  unfold qE
   rw [heq, ENNReal.toReal_add hcore.ne hsum.ne,
     ENNReal.toReal_sum (fun u hu => (ENNReal.sum_lt_top.mp hsum u hu).ne)]
   congr 1
   apply Finset.sum_congr rfl
   intro u hu
-  have hm : Measurable (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))|) :=
-    continuous_abs.measurable.comp ((continuous_normalProjection θ).measurable.comp
+  have hm : Measurable (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))|) :=
+    continuous_abs.measurable.comp ((qi θ).measurable.comp
       (measurable_const.mul ((measurable_deriv f).comp
         (continuous_const.mul Complex.continuous_ofReal).measurable)))
   have hi := integral_eq_lintegral_of_nonneg_ae
     (μ := volume.restrict (Set.Icc a b))
     (Filter.Eventually.of_forall (fun r : ℝ => abs_nonneg
-      (normalProjection θ (u * deriv f (u * (r : ℂ)))))) hm.aestronglyMeasurable
+      (qB θ (u * deriv f (u * (r : ℂ)))))) hm.aestronglyMeasurable
   rw [← hi, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab]
 
 end EHP
@@ -3248,14 +3248,14 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-def modelProjectionSlope (n : ℕ) (θ : ℝ) : ℝ :=
-  ∑ u ∈ nthRootsFinset (2 * n) (1 : ℂ), |normalProjection θ u|
+def qF (n : ℕ) (θ : ℝ) : ℝ :=
+  ∑ u ∈ nthRootsFinset (2 * n) (1 : ℂ), |qB θ u|
 
-theorem modelProjectionSlope_nonneg (n : ℕ) (θ : ℝ) : 0 ≤ modelProjectionSlope n θ :=
+theorem modelProjectionSlope_nonneg (n : ℕ) (θ : ℝ) : 0 ≤ qF n θ :=
   Finset.sum_nonneg (fun _ _ => abs_nonneg _)
 
 theorem modelProjectionSlope_le (n : ℕ) (hn : 0 < n) (θ : ℝ) :
-    modelProjectionSlope n θ ≤ 2 * n := by
+    qF n θ ≤ 2 * n := by
   have hn2 : 0 < 2 * n := by omega
   have hcard : (nthRootsFinset (2 * n) (1 : ℂ)).card = 2 * n :=
     (Complex.isPrimitiveRoot_exp (2 * n) hn2.ne').card_nthRootsFinset
@@ -3263,25 +3263,25 @@ theorem modelProjectionSlope_le (n : ℕ) (hn : 0 < n) (θ : ℝ) :
     _ ≤ ∑ u ∈ nthRootsFinset (2 * n) (1 : ℂ), (1 : ℝ) := by
       apply Finset.sum_le_sum
       intro u hu
-      exact (abs_normalProjection_le θ u).trans_eq
+      exact (qh θ u).trans_eq
         (Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne')
     _ = 2 * n := by simp [hcard]
 
-theorem inverse_line_projection_renormalized_identity (p : ℂ[X]) (hn : 0 < p.natDegree)
+theorem qf (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (a b θ : ℝ) (ha : 0 < a) (hab : a ≤ b)
     (hinj : Set.InjOn f {w | a ≤ ‖w‖})
     (hanalytic : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    modelProjectionSlope p.natDegree θ * b - projectionLength (inverseLineTruncation p b) θ =
-      modelProjectionSlope p.natDegree θ * a - projectionLength (inverseLineTruncation p a) θ -
+    qF p.natDegree θ * b - qE (qC p b) θ =
+      qF p.natDegree θ * a - qE (qC p a) θ -
         ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
-          ∫ r in a..b, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-            |normalProjection θ u|) := by
+          ∫ r in a..b, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+            |qB θ u|) := by
   classical
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   have hn2 : 0 < 2 * p.natDegree := by omega
   have hint (u : ℂ) (hu : u ∈ U) :
-      IntervalIntegrable (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))|)
+      IntervalIntegrable (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))|)
         volume a b := by
     apply ContinuousOn.intervalIntegrable_of_Icc hab
     intro r hr
@@ -3294,19 +3294,19 @@ theorem inverse_line_projection_renormalized_identity (p : ℂ[X]) (hn : 0 < p.n
       (hanalytic _ hbound).deriv.continuousAt.comp
         (f := fun t : ℝ => u * (t : ℂ)) (x := r) hc
     exact (continuous_abs.continuousAt.comp
-      ((continuous_normalProjection θ).continuousAt.comp (hd.const_mul u))).continuousWithinAt
+      ((qi θ).continuousAt.comp (hd.const_mul u))).continuousWithinAt
   have heach (u : ℂ) (hu : u ∈ U) :
-      (∫ r in a..b, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-        |normalProjection θ u|)) =
-      (∫ r in a..b, |normalProjection θ (u * deriv f (u * (r : ℂ)))|) -
-        (b - a) * |normalProjection θ u| := by
+      (∫ r in a..b, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+        |qB θ u|)) =
+      (∫ r in a..b, |qB θ (u * deriv f (u * (r : ℂ)))|) -
+        (b - a) * |qB θ u| := by
     rw [intervalIntegral.integral_sub (hint u hu) intervalIntegrable_const]
     simp
   have hsum :
-      (∑ u ∈ U, ∫ r in a..b, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-        |normalProjection θ u|)) =
-      (∑ u ∈ U, ∫ r in a..b, |normalProjection θ (u * deriv f (u * (r : ℂ)))|) -
-        (b - a) * modelProjectionSlope p.natDegree θ := by
+      (∑ u ∈ U, ∫ r in a..b, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+        |qB θ u|)) =
+      (∑ u ∈ U, ∫ r in a..b, |qB θ (u * deriv f (u * (r : ℂ)))|) -
+        (b - a) * qF p.natDegree θ := by
     rw [Finset.sum_congr rfl heach, Finset.sum_sub_distrib, ← Finset.mul_sum]
     rfl
   rw [inverse_line_real_projection_decomposition p hn f a b θ ha hab hinj hanalytic hpower]
@@ -3319,21 +3319,21 @@ radius for the integral representation is independent of the direction. -/
 theorem exists_centered_projection_deficit_limits (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
     ∃ D : ℝ → ℝ, ∀ θ : ℝ, Tendsto
-      (fun R : ℝ => modelProjectionSlope p.natDegree θ * R -
-        projectionLength (inverseLineTruncation p R) θ) atTop (𝓝 (D θ)) := by
+      (fun R : ℝ => qF p.natDegree θ * R -
+        qE (qC p R) θ) atTop (𝓝 (D θ)) := by
   classical
   obtain ⟨f, R₀, hR₀, hinj, hall, hcover, hO, hO'⟩ :=
-    exists_centered_exterior_cover p hp hn hcenter
+    qb p hp hn hcenter
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   have hn2 : 0 < 2 * p.natDegree := by omega
   have hevent : ∀ᶠ a : ℝ in atTop, ∀ u ∈ U, ∀ θ : ℝ,
-      IntegrableOn (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-        |normalProjection θ u|) (Set.Ici a) := by
+      IntegrableOn (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))| -
+        |qB θ u|) (Set.Ici a) := by
     apply (eventually_all_finset U).mpr
     intro u hu
     have hunit : ‖u‖ = 1 :=
       Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-    obtain ⟨R, hR, hlim⟩ := projected_ray_error_integrable f hO' u hunit
+    obtain ⟨R, hR, hlim⟩ := zL f hO' u hunit
     filter_upwards [eventually_ge_atTop R] with a ha
     exact (hlim a ha).2
   obtain ⟨a, ha⟩ := (hevent.and (eventually_ge_atTop R₀)).exists
@@ -3343,15 +3343,15 @@ theorem exists_centered_projection_deficit_limits (p : ℂ[X]) (hp : p.Monic)
   have hana : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w := fun w hw => (hall w (ha.2.trans hw)).1
   have hpowa : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree :=
     fun w hw => (hall w (ha.2.trans hw)).2
-  let D : ℝ → ℝ := fun θ => modelProjectionSlope p.natDegree θ * a -
-    projectionLength (inverseLineTruncation p a) θ -
-    ∑ u ∈ U, ∫ r in Set.Ioi a, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-      |normalProjection θ u|)
+  let D : ℝ → ℝ := fun θ => qF p.natDegree θ * a -
+    qE (qC p a) θ -
+    ∑ u ∈ U, ∫ r in Set.Ioi a, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+      |qB θ u|)
   refine ⟨D, fun θ => ?_⟩
-  have ht : Tendsto (fun b : ℝ => modelProjectionSlope p.natDegree θ * a -
-      projectionLength (inverseLineTruncation p a) θ -
-      ∑ u ∈ U, ∫ r in a..b, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-        |normalProjection θ u|)) atTop (𝓝 (D θ)) := by
+  have ht : Tendsto (fun b : ℝ => qF p.natDegree θ * a -
+      qE (qC p a) θ -
+      ∑ u ∈ U, ∫ r in a..b, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+        |qB θ u|)) atTop (𝓝 (D θ)) := by
     apply tendsto_const_nhds.sub
     apply tendsto_finsetSum U
     intro u hu
@@ -3359,7 +3359,7 @@ theorem exists_centered_projection_deficit_limits (p : ℂ[X]) (hp : p.Monic)
       ((ha.1 u hu θ).mono_set Set.Ioi_subset_Ici_self) tendsto_id
   apply ht.congr'
   filter_upwards [eventually_ge_atTop a] with b hab
-  exact (inverse_line_projection_renormalized_identity p hn f a b θ hap hab hinja hana hpowa).symm
+  exact (qf p hn f a b θ hap hab hinja hana hpowa).symm
 
 end EHP
 
@@ -3375,7 +3375,7 @@ theorem inverse_real_eq_core_and_infinite_ends (p : ℂ[X]) (hn : 0 < p.natDegre
     (f : ℂ → ℂ) (a : ℝ) (ha : 0 < a)
     (hinj : Set.InjOn f {w | a ≤ ‖w‖})
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    {z : ℂ | (p.eval z).im = 0} = inverseLineTruncation p a ∪
+    {z : ℂ | (p.eval z).im = 0} = qC p a ∪
       ⋃ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         (fun r : ℝ => f (u * (r : ℂ))) '' Set.Ici a := by
   ext z
@@ -3385,12 +3385,12 @@ theorem inverse_real_eq_core_and_infinite_ends (p : ℂ[X]) (hn : 0 < p.natDegre
     have hab : a ≤ b := le_max_left _ _
     have hb : 1 ≤ b := (by linarith [norm_nonneg (p.eval z)] : 1 ≤ 1 + ‖p.eval z‖).trans
       (le_max_right _ _)
-    have hzb : z ∈ inverseLineTruncation p b := by
-      rw [mem_inverseLineTruncation]
+    have hzb : z ∈ qC p b := by
+      rw [qG]
       refine ⟨hz, ?_⟩
       exact (le_trans (by linarith : ‖p.eval z‖ ≤ 1 + ‖p.eval z‖)
         (le_max_right _ _)).trans (le_self_pow₀ hb hn.ne')
-    rw [inverse_line_core_and_ends p hn f a b ha hab hinj hpower] at hzb
+    rw [qZ p hn f a b ha hab hinj hpower] at hzb
     rcases hzb with hcore | hends
     · exact Or.inl hcore
     · right
@@ -3398,20 +3398,20 @@ theorem inverse_real_eq_core_and_infinite_ends (p : ℂ[X]) (hn : 0 < p.natDegre
       obtain ⟨hu, r, hr, rfl⟩ := Set.mem_iUnion.mp hzu
       exact Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr ⟨hu, r, hr.1, rfl⟩⟩
   · rintro (hcore | hends)
-    · exact ((mem_inverseLineTruncation p a z).mp hcore).1
+    · exact ((qG p a z).mp hcore).1
     · obtain ⟨u, hzu⟩ := Set.mem_iUnion.mp hends
       obtain ⟨hu, r, hr, rfl⟩ := Set.mem_iUnion.mp hzu
-      have hzr : f (u * (r : ℂ)) ∈ inverseLineTruncation p r := by
-        rw [inverse_line_core_and_ends p hn f a r ha hr hinj hpower]
+      have hzr : f (u * (r : ℂ)) ∈ qC p r := by
+        rw [qZ p hn f a r ha hr hinj hpower]
         exact Or.inr (Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr
           ⟨hu, r, ⟨hr, le_rfl⟩, rfl⟩⟩)
-      exact ((mem_inverseLineTruncation p r _).mp hzr).1
+      exact ((qG p r _).mp hzr).1
 
 theorem inverse_real_eq_core_and_open_ends (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (a : ℝ) (ha : 0 < a)
     (hinj : Set.InjOn f {w | a ≤ ‖w‖})
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree) :
-    {z : ℂ | (p.eval z).im = 0} = inverseLineTruncation p a ∪
+    {z : ℂ | (p.eval z).im = 0} = qC p a ∪
       ⋃ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         (fun r : ℝ => f (u * (r : ℂ))) '' Set.Ioi a := by
   rw [inverse_real_eq_core_and_infinite_ends p hn f a ha hinj hpower]
@@ -3424,7 +3424,7 @@ theorem inverse_real_eq_core_and_open_ends (p : ℂ[X]) (hn : 0 < p.natDegree)
       · exact Or.inr (Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr ⟨hu, r, hlt, rfl⟩⟩)
       · subst r
         left
-        rw [inverse_line_core_and_ends p hn f a a ha le_rfl hinj hpower]
+        rw [qZ p hn f a a ha le_rfl hinj hpower]
         exact Or.inr (Set.mem_iUnion.mpr ⟨u, Set.mem_iUnion.mpr
           ⟨hu, a, ⟨le_rfl, le_rfl⟩, rfl⟩⟩)
   · rintro z (hcore | hends)
@@ -3444,7 +3444,7 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 
 theorem normalProjection_eq_norm_mul_sin (θ : ℝ) (v : ℂ) :
-    normalProjection θ v = ‖v‖ * Real.sin (v.arg - θ) := by
+    qB θ v = ‖v‖ * Real.sin (v.arg - θ) := by
   have hc : Complex.exp (-(θ : ℂ) * Complex.I) * v =
       (‖v‖ : ℂ) * Complex.exp (((v.arg - θ : ℝ) : ℂ) * Complex.I) := by
     calc
@@ -3458,22 +3458,22 @@ theorem normalProjection_eq_norm_mul_sin (θ : ℝ) (v : ℂ) :
         congr 2
         push_cast
         ring
-  unfold normalProjection
+  unfold qB
   rw [hc]
   simp [Complex.mul_im, Complex.exp_im]
 
 theorem countable_zero_projection_directions (u : ℂ) (hu : u ≠ 0) :
-    {θ : ℝ | normalProjection θ u = 0}.Countable := by
+    {θ : ℝ | qB θ u = 0}.Countable := by
   apply (Set.countable_range (fun k : ℤ => u.arg - (k : ℝ) * Real.pi)).mono
   intro θ hθ
-  change normalProjection θ u = 0 at hθ
+  change qB θ u = 0 at hθ
   rw [normalProjection_eq_norm_mul_sin] at hθ
   have hs : Real.sin (u.arg - θ) = 0 := (mul_eq_zero.mp hθ).resolve_left (norm_ne_zero_iff.mpr hu)
   obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.mp hs
   exact ⟨k, by linarith⟩
 
 theorem ae_root_directions_nondegenerate (n : ℕ) (hn : 0 < n) :
-    ∀ᵐ θ : ℝ, ∀ u ∈ nthRootsFinset (2 * n) (1 : ℂ), normalProjection θ u ≠ 0 := by
+    ∀ᵐ θ : ℝ, ∀ u ∈ nthRootsFinset (2 * n) (1 : ℂ), qB θ u ≠ 0 := by
   apply (eventually_all_finset _).mpr
   intro u hu
   have hn2 : 0 < 2 * n := by omega
@@ -3484,24 +3484,24 @@ theorem ae_root_directions_nondegenerate (n : ℕ) (hn : 0 < n) :
   simpa using (countable_zero_projection_directions u hunz).measure_zero volume
 
 theorem integral_modelProjectionSlope (n : ℕ) (hn : 0 < n) :
-    (∫ θ in Set.Icc (0 : ℝ) Real.pi, modelProjectionSlope n θ) = 4 * n := by
+    (∫ θ in Set.Icc (0 : ℝ) Real.pi, qF n θ) = 4 * n := by
   have hn2 : 0 < 2 * n := by omega
   have hcard : (nthRootsFinset (2 * n) (1 : ℂ)).card = 2 * n :=
     (Complex.isPrimitiveRoot_exp (2 * n) hn2.ne').card_nthRootsFinset
-  have hi (u : ℂ) : IntegrableOn (fun θ : ℝ => |normalProjection θ u|)
+  have hi (u : ℂ) : IntegrableOn (fun θ : ℝ => |qB θ u|)
       (Set.Icc (0 : ℝ) Real.pi) := by
-    have hc : Continuous (fun θ : ℝ => |normalProjection θ u|) := by
-      unfold normalProjection
+    have hc : Continuous (fun θ : ℝ => |qB θ u|) := by
+      unfold qB
       fun_prop
     exact hc.continuousOn.integrableOn_Icc
-  unfold modelProjectionSlope
+  unfold qF
   rw [integral_finsetSum _ (fun u _ => hi u)]
   have heach (u : ℂ) (hu : u ∈ nthRootsFinset (2 * n) (1 : ℂ)) :
-      (∫ θ in Set.Icc (0 : ℝ) Real.pi, |normalProjection θ u|) = 2 := by
+      (∫ θ in Set.Icc (0 : ℝ) Real.pi, |qB θ u|) = 2 := by
     rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le Real.pi_pos.le]
-    have h := integral_absolute_normal_projection u
+    have h := zB u
     have hunorm := Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-    simpa only [normalProjection, hunorm, mul_one] using h
+    simpa only [qB, hunorm, mul_one] using h
   rw [Finset.sum_congr rfl heach]
   simp [hcard]
   ring
@@ -3520,11 +3520,11 @@ theorem projected_ray_eventually_halfline (f : ℂ → ℂ) (R₀ : ℝ)
     (han : ∀ w : ℂ, R₀ ≤ ‖w‖ → AnalyticAt ℂ f w)
     (hO : (fun w : ℂ => f w - w) =O[Bornology.cobounded ℂ] (fun w : ℂ => w⁻¹))
     (hO' : (fun w => deriv f w - 1) =O[Bornology.cobounded ℂ] (fun w : ℂ => (w⁻¹)^2))
-    (u : ℂ) (hu : ‖u‖ = 1) (θ ε : ℝ) (hε : 0 < ε * normalProjection θ u) :
+    (u : ℂ) (hu : ‖u‖ = 1) (θ ε : ℝ) (hε : 0 < ε * qB θ u) :
     ∃ R : ℝ, 0 < R ∧ R₀ ≤ R ∧ ∀ a : ℝ, R ≤ a →
-      StrictMonoOn (fun r : ℝ => ε * normalProjection θ (f (u * (r : ℂ)))) (Set.Ici a) ∧
-      (fun r : ℝ => ε * normalProjection θ (f (u * (r : ℂ)))) '' Set.Ioi a =
-        Set.Ioi (ε * normalProjection θ (f (u * (a : ℂ)))) := by
+      StrictMonoOn (fun r : ℝ => ε * qB θ (f (u * (r : ℂ)))) (Set.Ici a) ∧
+      (fun r : ℝ => ε * qB θ (f (u * (r : ℂ)))) '' Set.Ioi a =
+        Set.Ioi (ε * qB θ (f (u * (a : ℂ)))) := by
   obtain ⟨R, hR, hR₀, hmono, hcont⟩ :=
     projected_ray_eventually_strictMono f R₀ han hO' u hu θ ε hε
   refine ⟨R, hR, hR₀, fun a ha => ?_⟩
@@ -3536,20 +3536,20 @@ theorem projected_ray_eventually_halfline (f : ℂ → ℂ) (R₀ : ℝ)
 /-- An open monotone end meets a projected line once precisely when its
 offset lies beyond the projected endpoint. -/
 theorem monotone_end_intersection_count (g : ℝ → ℂ) (a θ ε : ℝ) (hε : ε ≠ 0)
-    (hmono : StrictMonoOn (fun r => ε * normalProjection θ (g r)) (Set.Ici a))
-    (himage : (fun r => ε * normalProjection θ (g r)) '' Set.Ioi a =
-      Set.Ioi (ε * normalProjection θ (g a))) (h : ℝ) :
-    curveIntersectionCount (g '' Set.Ioi a) θ h =
-      if ε * normalProjection θ (g a) < ε * h then 1 else 0 := by
+    (hmono : StrictMonoOn (fun r => ε * qB θ (g r)) (Set.Ici a))
+    (himage : (fun r => ε * qB θ (g r)) '' Set.Ioi a =
+      Set.Ioi (ε * qB θ (g a))) (h : ℝ) :
+    qA (g '' Set.Ioi a) θ h =
+      if ε * qB θ (g a) < ε * h then 1 else 0 := by
   classical
-  by_cases hh : ε * normalProjection θ (g a) < ε * h
+  by_cases hh : ε * qB θ (g a) < ε * h
   · rw [if_pos hh]
-    obtain ⟨r, hr, her⟩ : ∃ r ∈ Set.Ioi a, ε * normalProjection θ (g r) = ε * h := by
-      have hi : ε * h ∈ Set.Ioi (ε * normalProjection θ (g a)) := hh
+    obtain ⟨r, hr, her⟩ : ∃ r ∈ Set.Ioi a, ε * qB θ (g r) = ε * h := by
+      have hi : ε * h ∈ Set.Ioi (ε * qB θ (g a)) := hh
       rw [← himage] at hi
       exact hi
-    have hpr : normalProjection θ (g r) = h := mul_left_cancel₀ hε her
-    have heq : {z : ℂ | z ∈ g '' Set.Ioi a ∧ normalProjection θ z = h} = {g r} := by
+    have hpr : qB θ (g r) = h := mul_left_cancel₀ hε her
+    have heq : {z : ℂ | z ∈ g '' Set.Ioi a ∧ qB θ z = h} = {g r} := by
       ext z
       constructor
       · rintro ⟨⟨s, hs, rfl⟩, hps⟩
@@ -3558,17 +3558,17 @@ theorem monotone_end_intersection_count (g : ℝ → ℂ) (a θ ε : ℝ) (hε :
       · intro hz
         obtain rfl := Set.mem_singleton_iff.mp hz
         exact ⟨⟨r, hr, rfl⟩, hpr⟩
-    unfold curveIntersectionCount
+    unfold qA
     rw [heq]
     simp
   · rw [if_neg hh]
-    have heq : {z : ℂ | z ∈ g '' Set.Ioi a ∧ normalProjection θ z = h} = ∅ := by
+    have heq : {z : ℂ | z ∈ g '' Set.Ioi a ∧ qB θ z = h} = ∅ := by
       apply Set.eq_empty_iff_forall_notMem.mpr
       rintro z ⟨⟨r, hr, rfl⟩, hpr⟩
       apply hh
       have hi := hmono (show a ∈ Set.Ici a from Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr (le_of_lt hr)) hr
       simpa [hpr] using hi
-    unfold curveIntersectionCount
+    unfold qA
     rw [heq]
     simp
 
@@ -3576,13 +3576,13 @@ theorem core_disjoint_open_end (p : ℂ[X]) (hn : 0 < p.natDegree)
     (f : ℂ → ℂ) (a : ℝ) (ha : 0 < a)
     (hpower : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree)
     (u : ℂ) (hu : ‖u‖ = 1) :
-    Disjoint (inverseLineTruncation p a)
+    Disjoint (qC p a)
       ((fun r : ℝ => f (u * (r : ℂ))) '' Set.Ioi a) := by
   rw [Set.disjoint_left]
   rintro z hz ⟨r, hr, rfl⟩
   have hbound : a ≤ ‖u * (r : ℂ)‖ := by
     simpa [norm_mul, hu, abs_of_pos (ha.trans hr)] using hr.le
-  have hnorm := ((mem_inverseLineTruncation p a _).mp hz).2
+  have hnorm := ((qG p a _).mp hz).2
   rw [hpower _ hbound] at hnorm
   have hpow : r ^ p.natDegree ≤ a ^ p.natDegree := by
     simpa [norm_pow, norm_mul, hu, abs_of_pos (ha.trans hr)] using hnorm
@@ -3595,7 +3595,7 @@ theorem image_open_rays_disjoint (f : ℂ → ℂ) (a : ℝ) (ha : 0 < a)
       ((fun r : ℝ => f (v * (r : ℂ))) '' Set.Ioi a) := by
   rw [Set.disjoint_left]
   rintro z ⟨r, hr, hzr⟩ ⟨s, hs, hzs⟩
-  have hd := image_ray_segments_disjoint f a (max r s) ha hinj u v hu hv huv
+  have hd := qz f a (max r s) ha hinj u v hu hv huv
   exact Set.disjoint_left.mp hd
     ⟨r, ⟨hr.le, le_max_left _ _⟩, hzr⟩ ⟨s, ⟨hs.le, le_max_right _ _⟩, hzs⟩
 
@@ -3606,21 +3606,21 @@ theorem inverse_real_intersection_decomposition (p : ℂ[X]) (hn : 0 < p.natDegr
     (ε : ℂ → ℝ)
     (hε : ∀ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ), ε u ≠ 0)
     (hmono : ∀ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
-      StrictMonoOn (fun r : ℝ => ε u * normalProjection θ (f (u * (r : ℂ)))) (Set.Ici a))
+      StrictMonoOn (fun r : ℝ => ε u * qB θ (f (u * (r : ℂ)))) (Set.Ici a))
     (himage : ∀ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
-      (fun r : ℝ => ε u * normalProjection θ (f (u * (r : ℂ)))) '' Set.Ioi a =
-        Set.Ioi (ε u * normalProjection θ (f (u * (a : ℂ))))) (h : ℝ) :
-    curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h =
-      curveIntersectionCount (inverseLineTruncation p a) θ h +
+      (fun r : ℝ => ε u * qB θ (f (u * (r : ℂ)))) '' Set.Ioi a =
+        Set.Ioi (ε u * qB θ (f (u * (a : ℂ))))) (h : ℝ) :
+    qA {z : ℂ | (p.eval z).im = 0} θ h =
+      qA (qC p a) θ h +
       ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
-        if ε u * normalProjection θ (f (u * (a : ℂ))) < ε u * h then 1 else 0 := by
+        if ε u * qB θ (f (u * (a : ℂ))) < ε u * h then 1 else 0 := by
   classical
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   let E : ℂ → Set ℂ := fun u => (fun r : ℝ => f (u * (r : ℂ))) '' Set.Ioi a
   have hn2 : 0 < 2 * p.natDegree := by omega
   have hunit (u : ℂ) (hu : u ∈ U) : ‖u‖ = 1 :=
     Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-  have hcore : Disjoint (inverseLineTruncation p a) (⋃ u ∈ U, E u) := by
+  have hcore : Disjoint (qC p a) (⋃ u ∈ U, E u) := by
     rw [Set.disjoint_iUnion_right]
     intro u
     rw [Set.disjoint_iUnion_right]
@@ -3630,8 +3630,8 @@ theorem inverse_real_intersection_decomposition (p : ℂ[X]) (hn : 0 < p.natDegr
     intro u hu v hv huv
     exact image_open_rays_disjoint f a ha hinj u v (hunit u hu) (hunit v hv) huv
   rw [inverse_real_eq_core_and_open_ends p hn f a ha hinj hpower,
-    curveIntersectionCount_union hcore,
-    curveIntersectionCount_biUnion_finset U E hpair]
+    zW hcore,
+    qw U E hpair]
   congr 1
   apply Finset.sum_congr rfl
   intro u hu
@@ -3648,19 +3648,19 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-def halflineCount (ε c h : ℝ) : ℝ≥0∞ := if ε * c < ε * h then 1 else 0
+def qO (ε c h : ℝ) : ℝ≥0∞ := if ε * c < ε * h then 1 else 0
 
-theorem halflineCount_measurable (ε c : ℝ) : Measurable (halflineCount ε c) := by
+theorem qs (ε c : ℝ) : Measurable (qO ε c) := by
   exact measurable_const.ite
     (measurableSet_lt measurable_const (measurable_const.mul measurable_id)) measurable_const
 
-theorem lintegral_halflineCount (ε c H : ℝ) (hε : ε = 1 ∨ ε = -1) (hc : |c| ≤ H) :
-    (∫⁻ h in Set.Icc (-H) H, halflineCount ε c h) = ENNReal.ofReal (H - ε * c) := by
+theorem zj (ε c H : ℝ) (hε : ε = 1 ∨ ε = -1) (hc : |c| ≤ H) :
+    (∫⁻ h in Set.Icc (-H) H, qO ε c h) = ENNReal.ofReal (H - ε * c) := by
   have hc' := abs_le.mp hc
   rcases hε with rfl | rfl
-  · have hf : halflineCount 1 c = (Set.Ioi c).indicator (fun _ => (1 : ℝ≥0∞)) := by
+  · have hf : qO 1 c = (Set.Ioi c).indicator (fun _ => (1 : ℝ≥0∞)) := by
       funext h
-      simp [halflineCount, Set.indicator]
+      simp [qO, Set.indicator]
     have hset : Set.Ioi c ∩ Set.Icc (-H) H = Set.Ioc c H := by
       ext h
       simp only [Set.mem_inter_iff, Set.mem_Ioi, Set.mem_Icc, Set.mem_Ioc]
@@ -3670,9 +3670,9 @@ theorem lintegral_halflineCount (ε c H : ℝ) (hε : ε = 1 ∨ ε = -1) (hc : 
     rw [hf, lintegral_indicator measurableSet_Ioi, setLIntegral_one,
       Measure.restrict_apply measurableSet_Ioi, hset, Real.volume_Ioc]
     simp
-  · have hf : halflineCount (-1) c = (Set.Iio c).indicator (fun _ => (1 : ℝ≥0∞)) := by
+  · have hf : qO (-1) c = (Set.Iio c).indicator (fun _ => (1 : ℝ≥0∞)) := by
       funext h
-      simp [halflineCount, Set.indicator]
+      simp [qO, Set.indicator]
     have hset : Set.Iio c ∩ Set.Icc (-H) H = Set.Ico (-H) c := by
       ext h
       simp only [Set.mem_inter_iff, Set.mem_Iio, Set.mem_Icc, Set.mem_Ico]
@@ -3684,27 +3684,27 @@ theorem lintegral_halflineCount (ε c H : ℝ) (hε : ε = 1 ∨ ε = -1) (hc : 
     congr 1
     ring
 
-theorem projection_count_support_bound (S : Set ℂ) (θ H : ℝ)
-    (hS : ∀ z ∈ S, |normalProjection θ z| ≤ H) :
-    Function.support (curveIntersectionCount S θ) ⊆ Set.Icc (-H) H := by
+theorem zK (S : Set ℂ) (θ H : ℝ)
+    (hS : ∀ z ∈ S, |qB θ z| ≤ H) :
+    Function.support (qA S θ) ⊆ Set.Icc (-H) H := by
   intro h hh
   by_contra hn
-  have heq : {z : ℂ | z ∈ S ∧ normalProjection θ z = h} = ∅ := by
+  have heq : {z : ℂ | z ∈ S ∧ qB θ z = h} = ∅ := by
     apply Set.eq_empty_iff_forall_notMem.mpr
     rintro z ⟨hz, he⟩
     exact hn (abs_le.mp (he ▸ hS z hz))
   apply hh
-  simp [curveIntersectionCount, heq]
+  simp [qA, heq]
 
 /-- A global intersection bound controls the core by the signed
 positions of its outward monotone ends. -/
 theorem projectionLength_le_signed_endpoints {ι : Type*} (I : Finset ι) (n : ℕ)
     (hcard : I.card = 2 * n) (S : Set ℂ) (hS : IsCompact S) (θ : ℝ)
-    (hm : AEMeasurable (curveIntersectionCount S θ) volume)
+    (hm : AEMeasurable (qA S θ) volume)
     (ε c : ι → ℝ) (hε : ∀ i ∈ I, ε i = 1 ∨ ε i = -1)
-    (hcount : ∀ h : ℝ, curveIntersectionCount S θ h +
-      ∑ i ∈ I, halflineCount (ε i) (c i) h ≤ n) :
-    projectionLength S θ ≤ ∑ i ∈ I, ε i * c i := by
+    (hcount : ∀ h : ℝ, qA S θ h +
+      ∑ i ∈ I, qO (ε i) (c i) h ≤ n) :
+    qE S θ ≤ ∑ i ∈ I, ε i * c i := by
   classical
   obtain ⟨B, hB, hBS⟩ := hS.isBounded.exists_pos_norm_le
   let H := B + ∑ i ∈ I, |c i|
@@ -3714,18 +3714,18 @@ theorem projectionLength_le_signed_endpoints {ι : Type*} (I : Finset ι) (n : �
     have hh := Finset.single_le_sum (fun j _ => abs_nonneg (c j)) hi
     dsimp [H]
     linarith
-  have hproj : ∀ z ∈ S, |normalProjection θ z| ≤ H := by
+  have hproj : ∀ z ∈ S, |qB θ z| ≤ H := by
     intro z hz
-    exact (abs_normalProjection_le θ z).trans ((hBS z hz).trans (by dsimp [H]; linarith))
-  have hle : (∫⁻ h in Set.Icc (-H) H, curveIntersectionCount S θ h +
-      ∑ i ∈ I, halflineCount (ε i) (c i) h) ≤
+    exact (qh θ z).trans ((hBS z hz).trans (by dsimp [H]; linarith))
+  have hle : (∫⁻ h in Set.Icc (-H) H, qA S θ h +
+      ∑ i ∈ I, qO (ε i) (c i) h) ≤
       ∫⁻ _ in Set.Icc (-H) H, (n : ℝ≥0∞) :=
     lintegral_mono hcount
   rw [lintegral_add_left' hm.restrict,
-    lintegral_finsetSum I (fun i _ => halflineCount_measurable (ε i) (c i)),
-    setLIntegral_eq_of_support_subset (projection_count_support_bound S θ H hproj),
+    lintegral_finsetSum I (fun i _ => qs (ε i) (c i)),
+    setLIntegral_eq_of_support_subset (zK S θ H hproj),
     setLIntegral_const, Real.volume_Icc] at hle
-  have heach (i : ι) (hi : i ∈ I) := lintegral_halflineCount (ε i) (c i) H (hε i hi) (hcs i hi)
+  have heach (i : ι) (hi : i ∈ I) := zj (ε i) (c i) H (hε i hi) (hcs i hi)
   rw [Finset.sum_congr rfl heach] at hle
   have hright : (n : ℝ≥0∞) * ENNReal.ofReal (H - -H) < ⊤ :=
     ENNReal.mul_lt_top (ENNReal.natCast_lt_top n) ENNReal.ofReal_lt_top
@@ -3744,7 +3744,7 @@ theorem projectionLength_le_signed_endpoints {ι : Type*} (I : Finset ι) (n : �
   rw [Finset.sum_sub_distrib] at hr
   have hcst : (∑ _i ∈ I, H) = (2 * n : ℝ) * H := by simp [hcard]
   rw [hcst] at hr
-  change (∫⁻ h : ℝ, curveIntersectionCount S θ h).toReal ≤ _
+  change (∫⁻ h : ℝ, qA S θ h).toReal ≤ _
   nlinarith
 
 end EHP
@@ -3759,21 +3759,21 @@ namespace EHP
 
 theorem missing_intersections_on_window {ι : Type*} (I : Finset ι) (n : ℕ)
     (hcard : I.card = 2 * n) (S : Set ℂ) (θ H : ℝ) (hH : 0 ≤ H)
-    (hm : AEMeasurable (curveIntersectionCount S θ) volume)
-    (hproj : ∀ z ∈ S, |normalProjection θ z| ≤ H)
+    (hm : AEMeasurable (qA S θ) volume)
+    (hproj : ∀ z ∈ S, |qB θ z| ≤ H)
     (ε c : ι → ℝ) (hε : ∀ i ∈ I, ε i = 1 ∨ ε i = -1)
     (hc : ∀ i ∈ I, |c i| ≤ H)
-    (hcount : ∀ h : ℝ, curveIntersectionCount S θ h +
-      ∑ i ∈ I, halflineCount (ε i) (c i) h ≤ n) :
+    (hcount : ∀ h : ℝ, qA S θ h +
+      ∑ i ∈ I, qO (ε i) (c i) h ≤ n) :
     (∫⁻ h in Set.Icc (-H) H, (n : ℝ≥0∞) -
-      (curveIntersectionCount S θ h + ∑ i ∈ I, halflineCount (ε i) (c i) h)) =
-      ENNReal.ofReal ((∑ i ∈ I, ε i * c i) - projectionLength S θ) := by
+      (qA S θ h + ∑ i ∈ I, qO (ε i) (c i) h)) =
+      ENNReal.ofReal ((∑ i ∈ I, ε i * c i) - qE S θ) := by
   classical
-  let N : ℝ → ℝ≥0∞ := fun h => curveIntersectionCount S θ h +
-    ∑ i ∈ I, halflineCount (ε i) (c i) h
+  let N : ℝ → ℝ≥0∞ := fun h => qA S θ h +
+    ∑ i ∈ I, qO (ε i) (c i) h
   let μ := volume.restrict (Set.Icc (-H) H)
   have hNm : AEMeasurable N μ := hm.restrict.add
-    ((Finset.measurable_sum I (fun i _ => halflineCount_measurable (ε i) (c i))).aemeasurable)
+    ((Finset.measurable_sum I (fun i _ => qs (ε i) (c i))).aemeasurable)
   have htop : (∫⁻ _ : ℝ, (n : ℝ≥0∞) ∂μ) < ⊤ := by
     change (∫⁻ _ : ℝ in Set.Icc (-H) H, (n : ℝ≥0∞)) < ⊤
     rw [setLIntegral_const, Real.volume_Icc]
@@ -3781,22 +3781,22 @@ theorem missing_intersections_on_window {ι : Type*} (I : Finset ι) (n : ℕ)
   have hle : (∫⁻ h, N h ∂μ) ≤ ∫⁻ _ : ℝ, (n : ℝ≥0∞) ∂μ := lintegral_mono hcount
   have hNfinite := hle.trans_lt htop
   have heq : (∫⁻ h, N h ∂μ) =
-      (∫⁻ h : ℝ, curveIntersectionCount S θ h) +
+      (∫⁻ h : ℝ, qA S θ h) +
         ∑ i ∈ I, ENNReal.ofReal (H - ε i * c i) := by
     dsimp only [N, μ]
     rw [lintegral_add_left' hm.restrict,
-      lintegral_finsetSum I (fun i _ => halflineCount_measurable (ε i) (c i)),
-      setLIntegral_eq_of_support_subset (projection_count_support_bound S θ H hproj)]
+      lintegral_finsetSum I (fun i _ => qs (ε i) (c i)),
+      setLIntegral_eq_of_support_subset (zK S θ H hproj)]
     congr 1
-    exact Finset.sum_congr rfl (fun i hi => lintegral_halflineCount (ε i) (c i) H (hε i hi) (hc i hi))
-  have hcoretop : (∫⁻ h : ℝ, curveIntersectionCount S θ h) < ⊤ := by
+    exact Finset.sum_congr rfl (fun i hi => zj (ε i) (c i) H (hε i hi) (hc i hi))
+  have hcoretop : (∫⁻ h : ℝ, qA S θ h) < ⊤ := by
     rw [heq] at hNfinite
     exact (ENNReal.add_lt_top.mp hNfinite).1
   have hsumtop : (∑ i ∈ I, ENNReal.ofReal (H - ε i * c i)) < ⊤ :=
     ENNReal.sum_lt_top.mpr (fun _ _ => ENNReal.ofReal_lt_top)
   have hnonneg (i : ι) (hi : i ∈ I) : 0 ≤ H - ε i * c i := by
     rcases hε i hi with he | he <;> rw [he] <;> have hh := abs_le.mp (hc i hi) <;> linarith
-  have hrealN : (∫⁻ h, N h ∂μ).toReal = projectionLength S θ +
+  have hrealN : (∫⁻ h, N h ∂μ).toReal = qE S θ +
       (2 * n : ℝ) * H - ∑ i ∈ I, ε i * c i := by
     rw [heq, ENNReal.toReal_add hcoretop.ne hsumtop.ne,
       ENNReal.toReal_sum (fun _ _ => ENNReal.ofReal_ne_top)]
@@ -3806,7 +3806,7 @@ theorem missing_intersections_on_window {ι : Type*} (I : Finset ι) (n : ℕ)
     rw [hsreal, Finset.sum_sub_distrib]
     have hcst : (∑ _i ∈ I, H) = (2 * n : ℝ) * H := by simp [hcard]
     rw [hcst]
-    unfold projectionLength
+    unfold qE
     ring
   have hconst : (∫⁻ _ : ℝ, (n : ℝ≥0∞) ∂μ).toReal = (2 * n : ℝ) * H := by
     change (∫⁻ _ : ℝ in Set.Icc (-H) H, (n : ℝ≥0∞)).toReal = _
@@ -3820,20 +3820,20 @@ theorem missing_intersections_on_window {ι : Type*} (I : Finset ι) (n : ℕ)
   congr 1
   rw [lintegral_sub' hNm hNfinite.ne (Filter.Eventually.of_forall hcount),
     ENNReal.toReal_sub_of_le hle htop.ne, hrealN, hconst]
-  unfold projectionLength
+  unfold qE
   ring
 
 /-- Exhausting the offset axis removes the artificial window. The
 missing-intersection integral is finite and equals the endpoint deficit. -/
 theorem missing_intersections_integral {ι : Type*} (I : Finset ι) (n : ℕ)
     (hcard : I.card = 2 * n) (S : Set ℂ) (hS : IsCompact S) (θ : ℝ)
-    (hm : AEMeasurable (curveIntersectionCount S θ) volume)
+    (hm : AEMeasurable (qA S θ) volume)
     (ε c : ι → ℝ) (hε : ∀ i ∈ I, ε i = 1 ∨ ε i = -1)
-    (hcount : ∀ h : ℝ, curveIntersectionCount S θ h +
-      ∑ i ∈ I, halflineCount (ε i) (c i) h ≤ n) :
+    (hcount : ∀ h : ℝ, qA S θ h +
+      ∑ i ∈ I, qO (ε i) (c i) h ≤ n) :
     (∫⁻ h : ℝ, (n : ℝ≥0∞) -
-      (curveIntersectionCount S θ h + ∑ i ∈ I, halflineCount (ε i) (c i) h)) =
-      ENNReal.ofReal ((∑ i ∈ I, ε i * c i) - projectionLength S θ) := by
+      (qA S θ h + ∑ i ∈ I, qO (ε i) (c i) h)) =
+      ENNReal.ofReal ((∑ i ∈ I, ε i * c i) - qE S θ) := by
   classical
   obtain ⟨B, hB, hBS⟩ := hS.isBounded.exists_pos_norm_le
   let K := B + ∑ i ∈ I, |c i|
@@ -3845,14 +3845,14 @@ theorem missing_intersections_integral {ι : Type*} (I : Finset ι) (n : ℕ)
     dsimp [K]
     linarith
   have hN : AEMeasurable (fun h : ℝ => (n : ℝ≥0∞) -
-      (curveIntersectionCount S θ h + ∑ i ∈ I, halflineCount (ε i) (c i) h)) volume :=
+      (qA S θ h + ∑ i ∈ I, qO (ε i) (c i) h)) volume :=
     aemeasurable_const.sub (hm.add
-      (Finset.measurable_sum I (fun i _ => halflineCount_measurable (ε i) (c i))).aemeasurable)
+      (Finset.measurable_sum I (fun i _ => qs (ε i) (c i))).aemeasurable)
   apply (aecover_Icc (μ := volume) tendsto_neg_atTop_atBot tendsto_id).lintegral_eq_of_tendsto _ hN
   apply tendsto_const_nhds.congr'
   filter_upwards [eventually_ge_atTop K] with H hH
   exact (missing_intersections_on_window I n hcard S θ H (hK.le.trans hH) hm
-    (fun z hz => (abs_normalProjection_le θ z).trans ((hBS z hz).trans (hKB.trans hH)))
+    (fun z hz => (qh θ z).trans ((hBS z hz).trans (hKB.trans hH)))
     ε c hε (fun i hi => (hcK i hi).trans hH) hcount).symm
 
 end EHP
@@ -3865,27 +3865,27 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem modelProjectionSlope_integrable (n : ℕ) :
-    IntegrableOn (modelProjectionSlope n) (Set.Icc (0 : ℝ) Real.pi) := by
+theorem zI (n : ℕ) :
+    IntegrableOn (qF n) (Set.Icc (0 : ℝ) Real.pi) := by
   apply integrable_finsetSum
   intro u hu
-  have hc : Continuous (fun θ : ℝ => |normalProjection θ u|) := by
-    unfold normalProjection
+  have hc : Continuous (fun θ : ℝ => |qB θ u|) := by
+    unfold qB
     fun_prop
   exact hc.continuousOn.integrableOn_Icc
 
 theorem integral_renormalized_projection (p : ℂ[X]) (hn : 0 < p.natDegree) (R : ℝ) :
     (∫ θ in Set.Icc (0 : ℝ) Real.pi,
-      (modelProjectionSlope p.natDegree θ * R - projectionLength (inverseLineTruncation p R) θ)) =
-      2 * (2 * p.natDegree * R - (μH[1] (inverseLineTruncation p R)).toReal) := by
-  have hm : MeasurableSet (inverseLineTruncation p R) := p.continuous.measurable
+      (qF p.natDegree θ * R - qE (qC p R) θ)) =
+      2 * (2 * p.natDegree * R - (μH[1] (qC p R)).toReal) := by
+  have hm : MeasurableSet (qC p R) := p.continuous.measurable
     ((isCompact_Icc.image Complex.continuous_ofReal).measurableSet)
-  have hr : ∀ z ∈ inverseLineTruncation p R, (p.eval z).im = 0 :=
-    fun z hz => ((mem_inverseLineTruncation p R z).mp hz).1
-  have hf : μH[1] (inverseLineTruncation p R) < ⊤ :=
-    inverse_line_segment_length_lt_top p hn _ _
-  rw [integral_sub ((modelProjectionSlope_integrable p.natDegree).mul_const R)
-    (polynomial_projectionLength_integrable p hn _ hm hr hf),
+  have hr : ∀ z ∈ qC p R, (p.eval z).im = 0 :=
+    fun z hz => ((qG p R z).mp hz).1
+  have hf : μH[1] (qC p R) < ⊤ :=
+    qM p hn _ _
+  rw [integral_sub ((zI p.natDegree).mul_const R)
+    (qt p hn _ hm hr hf),
     integral_mul_const, integral_modelProjectionSlope p.natDegree hn,
     integral_polynomial_projectionLength p hn _ hm hr hf]
   ring
@@ -3917,39 +3917,39 @@ theorem renormalized_projection_uniform_bound (p : ℂ[X]) (hn : 0 < p.natDegree
     (hg : ∀ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
       IntegrableOn (fun r : ℝ => ‖deriv f (u * (r : ℂ)) - 1‖) (Set.Ici a))
     (he : ∀ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
-      IntegrableOn (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-        |normalProjection θ u|) (Set.Ici a)) :
-    |modelProjectionSlope p.natDegree θ * b - projectionLength (inverseLineTruncation p b) θ| ≤
-      2 * p.natDegree * a + (μH[1] (inverseLineTruncation p a)).toReal +
+      IntegrableOn (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))| -
+        |qB θ u|) (Set.Ici a)) :
+    |qF p.natDegree θ * b - qE (qC p b) θ| ≤
+      2 * p.natDegree * a + (μH[1] (qC p a)).toReal +
       ∑ u ∈ nthRootsFinset (2 * p.natDegree) (1 : ℂ),
         ∫ r in Set.Ici a, ‖deriv f (u * (r : ℂ)) - 1‖ := by
   classical
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   have hn2 : 0 < 2 * p.natDegree := by omega
   have hterm (u : ℂ) (hu : u ∈ U) :
-      |∫ r in a..b, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-        |normalProjection θ u|)| ≤ ∫ r in Set.Ici a, ‖deriv f (u * (r : ℂ)) - 1‖ := by
+      |∫ r in a..b, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+        |qB θ u|)| ≤ ∫ r in Set.Ici a, ‖deriv f (u * (r : ℂ)) - 1‖ := by
     apply interval_integral_bound_by_tail a b hab (he u hu) (hg u hu)
     intro r hr
-    apply projected_speed_error_bound
+    apply za
     exact Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-  have hm : MeasurableSet (inverseLineTruncation p a) := p.continuous.measurable
+  have hm : MeasurableSet (qC p a) := p.continuous.measurable
     ((isCompact_Icc.image Complex.continuous_ofReal).measurableSet)
-  have hr : ∀ z ∈ inverseLineTruncation p a, (p.eval z).im = 0 :=
-    fun z hz => ((mem_inverseLineTruncation p a z).mp hz).1
+  have hr : ∀ z ∈ qC p a, (p.eval z).im = 0 :=
+    fun z hz => ((qG p a z).mp hz).1
   have hcore := polynomial_projectionLength_bound p hn _ hm hr
-    (inverse_line_segment_length_lt_top p hn _ _) θ
-  have hlead : |modelProjectionSlope p.natDegree θ * a| ≤ 2 * p.natDegree * a := by
+    (qM p hn _ _) θ
+  have hlead : |qF p.natDegree θ * a| ≤ 2 * p.natDegree * a := by
     rw [abs_of_nonneg (mul_nonneg (modelProjectionSlope_nonneg _ _) ha.le)]
     exact mul_le_mul_of_nonneg_right (modelProjectionSlope_le _ hn θ) ha.le
-  rw [inverse_line_projection_renormalized_identity p hn f a b θ ha hab hinj han hpower]
+  rw [qf p hn f a b θ ha hab hinj han hpower]
   calc
-    _ ≤ |modelProjectionSlope p.natDegree θ * a| +
-        |projectionLength (inverseLineTruncation p a) θ| +
-        |∑ u ∈ U, ∫ r in a..b, (|normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-          |normalProjection θ u|)| :=
+    _ ≤ |qF p.natDegree θ * a| +
+        |qE (qC p a) θ| +
+        |∑ u ∈ U, ∫ r in a..b, (|qB θ (u * deriv f (u * (r : ℂ)))| -
+          |qB θ u|)| :=
       (abs_sub _ _).trans (add_le_add (abs_sub _ _) le_rfl)
-    _ ≤ 2 * p.natDegree * a + (μH[1] (inverseLineTruncation p a)).toReal +
+    _ ≤ 2 * p.natDegree * a + (μH[1] (qC p a)).toReal +
         ∑ u ∈ U, ∫ r in Set.Ici a, ‖deriv f (u * (r : ℂ)) - 1‖ := by
       apply add_le_add
       · rw [abs_of_nonneg (projectionLength_nonneg _ _)]
@@ -3967,35 +3967,35 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 
 theorem renormalized_projection_integrable (p : ℂ[X]) (hn : 0 < p.natDegree) (R : ℝ) :
-    IntegrableOn (fun θ : ℝ => modelProjectionSlope p.natDegree θ * R -
-      projectionLength (inverseLineTruncation p R) θ) (Set.Icc (0 : ℝ) Real.pi) := by
-  apply ((modelProjectionSlope_integrable p.natDegree).mul_const R).sub
-  apply polynomial_projectionLength_integrable p hn
+    IntegrableOn (fun θ : ℝ => qF p.natDegree θ * R -
+      qE (qC p R) θ) (Set.Icc (0 : ℝ) Real.pi) := by
+  apply ((zI p.natDegree).mul_const R).sub
+  apply qt p hn
   · exact p.continuous.measurable
       ((isCompact_Icc.image Complex.continuous_ofReal).measurableSet)
   · intro z hz
-    exact ((mem_inverseLineTruncation p R z).mp hz).1
-  · exact inverse_line_segment_length_lt_top p hn _ _
+    exact ((qG p R z).mp hz).1
+  · exact qM p hn _ _
 
 theorem exists_centered_projection_uniform_bound (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
     ∃ C : ℝ, ∀ᶠ R : ℝ in atTop, ∀ θ : ℝ,
-      |modelProjectionSlope p.natDegree θ * R - projectionLength (inverseLineTruncation p R) θ| ≤ C := by
+      |qF p.natDegree θ * R - qE (qC p R) θ| ≤ C := by
   classical
   obtain ⟨f, R₀, hR₀, hinj, hall, hcover, hO, hO'⟩ :=
-    exists_centered_exterior_cover p hp hn hcenter
+    qb p hp hn hcenter
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   have hn2 : 0 < 2 * p.natDegree := by omega
   have hevent : ∀ᶠ a : ℝ in atTop, ∀ u ∈ U,
       IntegrableOn (fun r : ℝ => ‖deriv f (u * (r : ℂ)) - 1‖) (Set.Ici a) ∧
       ∀ θ : ℝ, IntegrableOn
-        (fun r : ℝ => |normalProjection θ (u * deriv f (u * (r : ℂ)))| -
-          |normalProjection θ u|) (Set.Ici a) := by
+        (fun r : ℝ => |qB θ (u * deriv f (u * (r : ℂ)))| -
+          |qB θ u|) (Set.Ici a) := by
     apply (eventually_all_finset U).mpr
     intro u hu
     have hunit : ‖u‖ = 1 :=
       Complex.norm_eq_one_of_pow_eq_one ((mem_nthRootsFinset hn2 1).mp hu) hn2.ne'
-    obtain ⟨R, hR, hlim⟩ := projected_ray_error_integrable f hO' u hunit
+    obtain ⟨R, hR, hlim⟩ := zL f hO' u hunit
     filter_upwards [eventually_ge_atTop R] with a ha
     exact hlim a ha
   obtain ⟨a, ha⟩ := (hevent.and (eventually_ge_atTop R₀)).exists
@@ -4005,7 +4005,7 @@ theorem exists_centered_projection_uniform_bound (p : ℂ[X]) (hp : p.Monic)
   have hana : ∀ w, a ≤ ‖w‖ → AnalyticAt ℂ f w := fun w hw => (hall w (ha.2.trans hw)).1
   have hpowa : ∀ w, a ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree :=
     fun w hw => (hall w (ha.2.trans hw)).2
-  refine ⟨2 * p.natDegree * a + (μH[1] (inverseLineTruncation p a)).toReal +
+  refine ⟨2 * p.natDegree * a + (μH[1] (qC p a)).toReal +
     ∑ u ∈ U, ∫ r in Set.Ici a, ‖deriv f (u * (r : ℂ)) - 1‖, ?_⟩
   filter_upwards [eventually_ge_atTop a] with b hab
   intro θ
@@ -4015,20 +4015,20 @@ theorem exists_centered_projection_uniform_bound (p : ℂ[X]) (hp : p.Monic)
 /-- Angular dominated convergence is proved with a genuine uniform
 majorant. In particular the limit is integrable, rather than only a
 pointwise or formal subtraction of two infinite integrals. -/
-theorem centered_deficit_is_angular_limit (p : ℂ[X]) (hp : p.Monic)
+theorem zE (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
     ∃ D : ℝ → ℝ, IntegrableOn D (Set.Icc (0 : ℝ) Real.pi) ∧
       (∀ θ : ℝ, Tendsto
-        (fun R : ℝ => modelProjectionSlope p.natDegree θ * R -
-          projectionLength (inverseLineTruncation p R) θ) atTop (𝓝 (D θ))) ∧
+        (fun R : ℝ => qF p.natDegree θ * R -
+          qE (qC p R) θ) atTop (𝓝 (D θ))) ∧
       Tendsto (fun R : ℝ => 2 * p.natDegree * R -
-        (μH[1] (inverseLineTruncation p R)).toReal) atTop
+        (μH[1] (qC p R)).toReal) atTop
         (𝓝 ((∫ θ in Set.Icc (0 : ℝ) Real.pi, D θ) / 2)) := by
   obtain ⟨D, hD⟩ := exists_centered_projection_deficit_limits p hp hn hcenter
   obtain ⟨C, hC⟩ := exists_centered_projection_uniform_bound p hp hn hcenter
   let μ := volume.restrict (Set.Icc (0 : ℝ) Real.pi)
-  let G : ℝ → ℝ → ℝ := fun R θ => modelProjectionSlope p.natDegree θ * R -
-    projectionLength (inverseLineTruncation p R) θ
+  let G : ℝ → ℝ → ℝ := fun R θ => qF p.natDegree θ * R -
+    qE (qC p R) θ
   have hG (R : ℝ) : AEStronglyMeasurable (G R) μ :=
     (renormalized_projection_integrable p hn R).aestronglyMeasurable
   have hDae : ∀ᵐ θ ∂μ, Tendsto (fun R : ℝ => G R θ) atTop (𝓝 (D θ)) :=
@@ -4052,7 +4052,7 @@ theorem centered_deficit_is_angular_limit (p : ℂ[X]) (hp : p.Monic)
   apply Filter.Eventually.of_forall
   intro R
   change (∫ θ in Set.Icc (0 : ℝ) Real.pi,
-    (modelProjectionSlope p.natDegree θ * R - projectionLength (inverseLineTruncation p R) θ)) / 2 = _
+    (qF p.natDegree θ * R - qE (qC p R) θ)) / 2 = _
   rw [integral_renormalized_projection p hn R]
   ring
 
@@ -4066,16 +4066,16 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-theorem centered_projection_deficit_spec_ae (p : ℂ[X]) (hp : p.Monic)
+theorem zC (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) (D : ℝ → ℝ)
-    (hD : ∀ θ : ℝ, Tendsto (fun R : ℝ => modelProjectionSlope p.natDegree θ * R -
-      projectionLength (inverseLineTruncation p R) θ) atTop (𝓝 (D θ))) :
+    (hD : ∀ θ : ℝ, Tendsto (fun R : ℝ => qF p.natDegree θ * R -
+      qE (qC p R) θ) atTop (𝓝 (D θ))) :
     ∀ᵐ θ : ℝ, 0 ≤ D θ ∧ ENNReal.ofReal (D θ) =
       ∫⁻ h : ℝ, (p.natDegree : ℝ≥0∞) -
-        curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h := by
+        qA {z : ℂ | (p.eval z).im = 0} θ h := by
   classical
   obtain ⟨f, R₀, hR₀, hinj, hall, hcover, hO, hO'⟩ :=
-    exists_centered_exterior_cover p hp hn hcenter
+    qb p hp hn hcenter
   let U := nthRootsFinset (2 * p.natDegree) (1 : ℂ)
   have hn2 : 0 < 2 * p.natDegree := by omega
   have hunit (u : ℂ) (hu : u ∈ U) : ‖u‖ = 1 :=
@@ -4084,16 +4084,16 @@ theorem centered_projection_deficit_spec_ae (p : ℂ[X]) (hp : p.Monic)
     (Complex.isPrimitiveRoot_exp (2 * p.natDegree) hn2.ne').card_nthRootsFinset
   filter_upwards [ae_polynomial_intersection_bound p hp hn,
     ae_root_directions_nondegenerate p.natDegree hn] with θ hcount hθ
-  let ε : ℂ → ℝ := fun u => if 0 < normalProjection θ u then 1 else -1
+  let ε : ℂ → ℝ := fun u => if 0 < qB θ u then 1 else -1
   have heps (u : ℂ) : ε u = 1 ∨ ε u = -1 := by
     dsimp [ε]
     split_ifs <;> simp
-  have hsign (u : ℂ) : ε u * normalProjection θ u = |normalProjection θ u| := by
+  have hsign (u : ℂ) : ε u * qB θ u = |qB θ u| := by
     dsimp [ε]
     split_ifs with hpos
     · simp [abs_of_pos hpos]
     · simp [abs_of_nonpos (le_of_not_gt hpos)]
-  have hepspos (u : ℂ) (hu : u ∈ U) : 0 < ε u * normalProjection θ u := by
+  have hepspos (u : ℂ) (hu : u ∈ U) : 0 < ε u * qB θ u := by
     rw [hsign]
     exact abs_pos.mpr (hθ u hu)
   have hepsne (u : ℂ) (hu : u ∈ U) : ε u ≠ 0 := by
@@ -4101,9 +4101,9 @@ theorem centered_projection_deficit_spec_ae (p : ℂ[X]) (hp : p.Monic)
     have hh := hepspos u hu
     simp [hz] at hh
   have hevent : ∀ᶠ a : ℝ in atTop, ∀ u ∈ U,
-      StrictMonoOn (fun r : ℝ => ε u * normalProjection θ (f (u * (r : ℂ)))) (Set.Ici a) ∧
-      (fun r : ℝ => ε u * normalProjection θ (f (u * (r : ℂ)))) '' Set.Ioi a =
-        Set.Ioi (ε u * normalProjection θ (f (u * (a : ℂ)))) := by
+      StrictMonoOn (fun r : ℝ => ε u * qB θ (f (u * (r : ℂ)))) (Set.Ici a) ∧
+      (fun r : ℝ => ε u * qB θ (f (u * (r : ℂ)))) '' Set.Ioi a =
+        Set.Ioi (ε u * qB θ (f (u * (a : ℂ)))) := by
     apply (eventually_all_finset U).mpr
     intro u hu
     obtain ⟨R, hR, hRbase, hh⟩ := projected_ray_eventually_halfline f R₀
@@ -4111,49 +4111,49 @@ theorem centered_projection_deficit_spec_ae (p : ℂ[X]) (hp : p.Monic)
     filter_upwards [eventually_ge_atTop R] with a ha
     exact hh a ha
   have hbound : ∀ᶠ b : ℝ in atTop,
-      (projectionLength (inverseLineTruncation p b) θ ≤
-        ∑ u ∈ U, ε u * normalProjection θ (f (u * (b : ℂ)))) ∧
+      (qE (qC p b) θ ≤
+        ∑ u ∈ U, ε u * qB θ (f (u * (b : ℂ)))) ∧
       (∫⁻ h : ℝ, (p.natDegree : ℝ≥0∞) -
-        curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h) =
-      ENNReal.ofReal ((∑ u ∈ U, ε u * normalProjection θ (f (u * (b : ℂ)))) -
-        projectionLength (inverseLineTruncation p b) θ) := by
+        qA {z : ℂ | (p.eval z).im = 0} θ h) =
+      ENNReal.ofReal ((∑ u ∈ U, ε u * qB θ (f (u * (b : ℂ)))) -
+        qE (qC p b) θ) := by
     filter_upwards [hevent, eventually_ge_atTop R₀] with b hb hbR
     have hbp : 0 < b := hR₀.trans_le hbR
     have hinjb : Set.InjOn f {w | b ≤ ‖w‖} := hinj.mono (fun w hw => hbR.trans hw)
     have hpowerb : ∀ w, b ≤ ‖w‖ → p.eval (f w) = w ^ p.natDegree :=
       fun w hw => (hall w (hbR.trans hw)).2
-    have hcompact : IsCompact (inverseLineTruncation p b) :=
+    have hcompact : IsCompact (qC p b) :=
       (p.isProperMap_eval (natDegree_pos_iff_degree_pos.mp hn)).isCompact_preimage
         (isCompact_Icc.image Complex.continuous_ofReal)
-    have hmeas := polynomial_projection_count_aemeasurable p hn _ hcompact.measurableSet
-      (fun z hz => ((mem_inverseLineTruncation p b z).mp hz).1) θ
-    have heq (h : ℝ) : curveIntersectionCount (inverseLineTruncation p b) θ h +
-        ∑ u ∈ U, halflineCount (ε u) (normalProjection θ (f (u * (b : ℂ)))) h =
-        curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h :=
+    have hmeas := qN p hn _ hcompact.measurableSet
+      (fun z hz => ((qG p b z).mp hz).1) θ
+    have heq (h : ℝ) : qA (qC p b) θ h +
+        ∑ u ∈ U, qO (ε u) (qB θ (f (u * (b : ℂ)))) h =
+        qA {z : ℂ | (p.eval z).im = 0} θ h :=
       (inverse_real_intersection_decomposition p hn f b θ hbp hinjb hpowerb ε
         hepsne (fun u hu => (hb u hu).1) (fun u hu => (hb u hu).2) h).symm
-    have hcount' (h : ℝ) : curveIntersectionCount (inverseLineTruncation p b) θ h +
-        ∑ u ∈ U, halflineCount (ε u) (normalProjection θ (f (u * (b : ℂ)))) h ≤ p.natDegree := by
+    have hcount' (h : ℝ) : qA (qC p b) θ h +
+        ∑ u ∈ U, qO (ε u) (qB θ (f (u * (b : ℂ)))) h ≤ p.natDegree := by
       rw [heq]
       exact hcount h
     refine ⟨projectionLength_le_signed_endpoints U p.natDegree hcard _ hcompact θ hmeas
-      ε (fun u => normalProjection θ (f (u * (b : ℂ)))) (fun u _ => heps u) hcount', ?_⟩
+      ε (fun u => qB θ (f (u * (b : ℂ)))) (fun u _ => heps u) hcount', ?_⟩
     have hh := missing_intersections_integral U p.natDegree hcard _ hcompact θ hmeas
-      ε (fun u => normalProjection θ (f (u * (b : ℂ)))) (fun u _ => heps u) hcount'
+      ε (fun u => qB θ (f (u * (b : ℂ)))) (fun u _ => heps u) hcount'
     simpa only [heq] using hh
-  have herror : Tendsto (fun b : ℝ => modelProjectionSlope p.natDegree θ * b -
-      ∑ u ∈ U, ε u * normalProjection θ (f (u * (b : ℂ)))) atTop (𝓝 0) := by
+  have herror : Tendsto (fun b : ℝ => qF p.natDegree θ * b -
+      ∑ u ∈ U, ε u * qB θ (f (u * (b : ℂ)))) atTop (𝓝 0) := by
     have hterm (u : ℂ) (hu : u ∈ U) : Tendsto
-        (fun b : ℝ => ε u * (b * normalProjection θ u - normalProjection θ (f (u * (b : ℂ)))))
+        (fun b : ℝ => ε u * (b * qB θ u - qB θ (f (u * (b : ℂ)))))
         atTop (𝓝 0) := by
-      have ht := (projected_ray_position_error_tendsto_zero f hO u (hunit u hu) θ).neg.const_mul (ε u)
+      have ht := (ql f hO u (hunit u hu) θ).neg.const_mul (ε u)
       simpa only [neg_sub, neg_zero, mul_zero] using ht
     have ht := tendsto_finsetSum U hterm
     simp only [Finset.sum_const_zero] at ht
     apply ht.congr'
     apply Filter.Eventually.of_forall
     intro b
-    dsimp only [modelProjectionSlope]
+    dsimp only [qF]
     rw [Finset.sum_mul, ← Finset.sum_sub_distrib]
     apply Finset.sum_congr rfl
     intro u hu
@@ -4165,18 +4165,18 @@ theorem centered_projection_deficit_spec_ae (p : ℂ[X]) (hp : p.Monic)
     exact sub_le_sub_left hb.1 _
   refine ⟨hnonneg, ?_⟩
   have hrealend : Tendsto (fun b : ℝ =>
-      (∑ u ∈ U, ε u * normalProjection θ (f (u * (b : ℂ)))) -
-        projectionLength (inverseLineTruncation p b) θ) atTop (𝓝 (D θ)) := by
+      (∑ u ∈ U, ε u * qB θ (f (u * (b : ℂ)))) -
+        qE (qC p b) θ) atTop (𝓝 (D θ)) := by
     have ht := (hD θ).sub herror
     rw [sub_zero] at ht
     apply ht.congr'
     exact Filter.Eventually.of_forall (fun _ => by ring)
   have hof := ENNReal.continuous_ofReal.continuousAt.tendsto.comp hrealend
   have hconst : Tendsto (fun b : ℝ => ENNReal.ofReal
-      ((∑ u ∈ U, ε u * normalProjection θ (f (u * (b : ℂ)))) -
-        projectionLength (inverseLineTruncation p b) θ)) atTop
+      ((∑ u ∈ U, ε u * qB θ (f (u * (b : ℂ)))) -
+        qE (qC p b) θ)) atTop
       (𝓝 (∫⁻ h : ℝ, (p.natDegree : ℝ≥0∞) -
-        curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h)) := by
+        qA {z : ℂ | (p.eval z).im = 0} θ h)) := by
     apply tendsto_const_nhds.congr'
     filter_upwards [hbound] with b hb
     exact hb.2
@@ -4184,10 +4184,10 @@ theorem centered_projection_deficit_spec_ae (p : ℂ[X]) (hp : p.Monic)
 
 theorem centered_projection_deficit_nonneg_ae (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) (D : ℝ → ℝ)
-    (hD : ∀ θ : ℝ, Tendsto (fun R : ℝ => modelProjectionSlope p.natDegree θ * R -
-      projectionLength (inverseLineTruncation p R) θ) atTop (𝓝 (D θ))) :
+    (hD : ∀ θ : ℝ, Tendsto (fun R : ℝ => qF p.natDegree θ * R -
+      qE (qC p R) θ) atTop (𝓝 (D θ))) :
     ∀ᵐ θ : ℝ, 0 ≤ D θ :=
-  (centered_projection_deficit_spec_ae p hp hn hcenter D hD).mono (fun _ h => h.1)
+  (zC p hp hn hcenter D hD).mono (fun _ h => h.1)
 
 /-- Nonnegativity of the actual target-truncated line deficit for every
 centered monic polynomial, with no assumption that its coefficients or
@@ -4195,9 +4195,9 @@ critical values are real. -/
 theorem exists_centered_nonnegative_line_deficit (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
     ∃ d : ℝ, 0 ≤ d ∧ Tendsto
-      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (inverseLineTruncation p R)).toReal)
+      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (qC p R)).toReal)
       atTop (𝓝 d) := by
-  obtain ⟨D, hDi, hD, hlim⟩ := centered_deficit_is_angular_limit p hp hn hcenter
+  obtain ⟨D, hDi, hD, hlim⟩ := zE p hp hn hcenter
   refine ⟨(∫ θ in Set.Icc (0 : ℝ) Real.pi, D θ) / 2, ?_, hlim⟩
   apply div_nonneg _ (by norm_num)
   apply integral_nonneg_of_ae
@@ -4205,13 +4205,13 @@ theorem exists_centered_nonnegative_line_deficit (p : ℂ[X]) (hp : p.Monic)
 
 theorem exists_nonnegative_line_deficit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
     ∃ d : ℝ, 0 ≤ d ∧ Tendsto
-      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (inverseLineTruncation p R)).toReal)
+      (fun R : ℝ => 2 * p.natDegree * R - (μH[1] (qC p R)).toReal)
       atTop (𝓝 d) := by
-  obtain ⟨hm, hdeg, hc, _⟩ := centeredPolynomial_spec p hp hn
-  obtain ⟨d, hd, hlim⟩ := exists_centered_nonnegative_line_deficit (centeredPolynomial p) hm
+  obtain ⟨hm, hdeg, hc, _⟩ := zS p hp hn
+  obtain ⟨d, hd, hlim⟩ := exists_centered_nonnegative_line_deficit (qL p) hm
     (by simpa [hdeg] using hn) hc
   refine ⟨d, hd, ?_⟩
-  simpa only [centeredPolynomial, natDegree_comp_translate, inverse_line_length_comp_translate] using hlim
+  simpa only [qL, qQ, qg] using hlim
 
 end EHP
 
@@ -4228,7 +4228,7 @@ theorem exists_nonnegative_affine_line_deficit (p : ℂ[X]) (hp : p.Monic)
     ∃ d : ℝ, 0 ≤ d ∧ Tendsto
       (fun R : ℝ => 2 * p.natDegree * R -
         (μH[1] (affineLineTruncation p w₀ u R)).toReal) atTop (𝓝 d) := by
-  obtain ⟨q, hq, hdeg, heq⟩ := normalize_affine_line p hp hn w₀ u hu
+  obtain ⟨q, hq, hdeg, heq⟩ := zm p hp hn w₀ u hu
   obtain ⟨d, hd, hlim⟩ := exists_nonnegative_line_deficit q hq (by simpa [hdeg] using hn)
   exact ⟨d, hd, by simpa only [hdeg, heq] using hlim⟩
 
@@ -4244,29 +4244,29 @@ namespace EHP
 
 /-- The finite real limit of the actual target-truncated length deficit.
 Existence is proved below for every monic polynomial of positive degree. -/
-def lineDeficit (p : ℂ[X]) : ℝ :=
+def qY (p : ℂ[X]) : ℝ :=
   limUnder atTop (fun R : ℝ => 2 * p.natDegree * R -
-    (μH[1] (inverseLineTruncation p R)).toReal)
+    (μH[1] (qC p R)).toReal)
 
 theorem tendsto_lineDeficit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
     Tendsto (fun R : ℝ => 2 * p.natDegree * R -
-      (μH[1] (inverseLineTruncation p R)).toReal) atTop (𝓝 (lineDeficit p)) :=
-  tendsto_nhds_limUnder (exists_line_deficit_limit p hp hn)
+      (μH[1] (qC p R)).toReal) atTop (𝓝 (qY p)) :=
+  tendsto_nhds_limUnder (zg p hp hn)
 
 /-- Crofton's deficit formula with the target cutoff used in the manuscript.
 The finite limit, angular dominated convergence and missing-intersection
 identity are all proved; this is not an assumption about renormalized lengths. -/
 theorem centered_lineDeficit_crofton (p : ℂ[X]) (hp : p.Monic)
     (hn : 0 < p.natDegree) (hcenter : IsCentered p) :
-    ENNReal.ofReal (2 * lineDeficit p) =
+    ENNReal.ofReal (2 * qY p) =
       ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
         (p.natDegree : ℝ≥0∞) -
-          curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h := by
-  obtain ⟨D, hDi, hD, hlim⟩ := centered_deficit_is_angular_limit p hp hn hcenter
-  have hspec := centered_projection_deficit_spec_ae p hp hn hcenter D hD
+          qA {z : ℂ | (p.eval z).im = 0} θ h := by
+  obtain ⟨D, hDi, hD, hlim⟩ := zE p hp hn hcenter
+  have hspec := zC p hp hn hcenter D hD
   have hnonneg : 0 ≤ᵐ[volume.restrict (Set.Icc (0 : ℝ) Real.pi)] D :=
     ae_restrict_of_ae (hspec.mono (fun _ h => h.1))
-  have hid : lineDeficit p = (∫ θ in Set.Icc (0 : ℝ) Real.pi, D θ) / 2 :=
+  have hid : qY p = (∫ θ in Set.Icc (0 : ℝ) Real.pi, D θ) / 2 :=
     tendsto_nhds_unique (tendsto_lineDeficit p hp hn) hlim
   rw [hid, mul_div_cancel₀ _ (by norm_num : (2 : ℝ) ≠ 0)]
   rw [ofReal_integral_eq_lintegral_ofReal hDi hnonneg]
@@ -4274,8 +4274,8 @@ theorem centered_lineDeficit_crofton (p : ℂ[X]) (hp : p.Monic)
   exact ae_restrict_of_ae (hspec.mono (fun _ h => h.2))
 
 theorem lineDeficit_comp_translate (p : ℂ[X]) (c : ℂ) :
-    lineDeficit (p.comp (X + C c)) = lineDeficit p := by
-  simp only [lineDeficit, natDegree_comp_translate, inverse_line_length_comp_translate]
+    qY (p.comp (X + C c)) = qY p := by
+  simp only [qY, qQ, qg]
 
 end EHP
 
@@ -4288,49 +4288,49 @@ open scoped Topology ENNReal NNReal
 namespace EHP
 
 theorem normalProjection_add (θ : ℝ) (z w : ℂ) :
-    normalProjection θ (z + w) = normalProjection θ z + normalProjection θ w := by
-  simp [normalProjection, mul_add]
+    qB θ (z + w) = qB θ z + qB θ w := by
+  simp [qB, mul_add]
 
-theorem curveIntersectionCount_preimage_translate (S : Set ℂ) (c : ℂ) (θ h : ℝ) :
-    curveIntersectionCount ((fun z : ℂ => z + c) ⁻¹' S) θ h =
-      curveIntersectionCount S θ (h + normalProjection θ c) := by
-  have heq : {z : ℂ | z ∈ S ∧ normalProjection θ z = h + normalProjection θ c} =
+theorem qm (S : Set ℂ) (c : ℂ) (θ h : ℝ) :
+    qA ((fun z : ℂ => z + c) ⁻¹' S) θ h =
+      qA S θ (h + qB θ c) := by
+  have heq : {z : ℂ | z ∈ S ∧ qB θ z = h + qB θ c} =
       (fun z : ℂ => z + c) ''
-        {z : ℂ | z + c ∈ S ∧ normalProjection θ z = h} := by
+        {z : ℂ | z + c ∈ S ∧ qB θ z = h} := by
     ext z
     constructor
     · rintro ⟨hz, hh⟩
       refine ⟨z - c, ⟨by simpa using hz, ?_⟩, by simp⟩
-      rw [normalProjection_sub, hh]
+      rw [zb, hh]
       ring
     · rintro ⟨w, ⟨hw, hh⟩, rfl⟩
       exact ⟨hw, by rw [normalProjection_add, hh]⟩
-  unfold curveIntersectionCount
-  change (({z : ℂ | z + c ∈ S ∧ normalProjection θ z = h}).encard : ℝ≥0∞) = _
+  unfold qA
+  change (({z : ℂ | z + c ∈ S ∧ qB θ z = h}).encard : ℝ≥0∞) = _
   rw [heq, (add_left_injective c).encard_image]
 
 theorem missing_intersections_comp_translate (p : ℂ[X]) (c : ℂ) (θ : ℝ) :
     (∫⁻ h : ℝ, ((p.comp (X + C c)).natDegree : ℝ≥0∞) -
-      curveIntersectionCount {z : ℂ | ((p.comp (X + C c)).eval z).im = 0} θ h) =
+      qA {z : ℂ | ((p.comp (X + C c)).eval z).im = 0} θ h) =
     ∫⁻ h : ℝ, (p.natDegree : ℝ≥0∞) -
-      curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h := by
+      qA {z : ℂ | (p.eval z).im = 0} θ h := by
   have hset : {z : ℂ | ((p.comp (X + C c)).eval z).im = 0} =
       (fun z : ℂ => z + c) ⁻¹' {z : ℂ | (p.eval z).im = 0} := by
     ext z
     simp
-  simp only [natDegree_comp_translate, hset, curveIntersectionCount_preimage_translate]
+  simp only [qQ, hset, qm]
   exact lintegral_add_right_eq_self (μ := volume)
     (fun h : ℝ => (p.natDegree : ℝ≥0∞) -
-      curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h) (normalProjection θ c)
+      qA {z : ℂ | (p.eval z).im = 0} θ h) (qB θ c)
 
-theorem lineDeficit_crofton (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
-    ENNReal.ofReal (2 * lineDeficit p) =
+theorem zp (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
+    ENNReal.ofReal (2 * qY p) =
       ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
         (p.natDegree : ℝ≥0∞) -
-          curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h := by
-  obtain ⟨hm, hdeg, hc, _⟩ := centeredPolynomial_spec p hp hn
-  have hh := centered_lineDeficit_crofton (centeredPolynomial p) hm (by simpa [hdeg] using hn) hc
-  simpa only [centeredPolynomial, lineDeficit_comp_translate, missing_intersections_comp_translate] using hh
+          qA {z : ℂ | (p.eval z).im = 0} θ h := by
+  obtain ⟨hm, hdeg, hc, _⟩ := zS p hp hn
+  have hh := centered_lineDeficit_crofton (qL p) hm (by simpa [hdeg] using hn) hc
+  simpa only [qL, lineDeficit_comp_translate, missing_intersections_comp_translate] using hh
 
 end EHP
 
@@ -4372,65 +4372,65 @@ theorem periodic_lintegral_comp_add (f : ℝ → ℝ≥0∞) (T : ℝ) (hT : 0 <
       simpa only [zero_add] using periodic_setLIntegral f T hT hf a 0
 
 theorem normalProjection_add_pi (θ : ℝ) (z : ℂ) :
-    normalProjection (θ + Real.pi) z = -normalProjection θ z := by
-  unfold normalProjection
+    qB (θ + Real.pi) z = -qB θ z := by
+  unfold qB
   have he : -((θ + Real.pi : ℝ) : ℂ) * Complex.I =
       -(θ : ℂ) * Complex.I + -((Real.pi : ℂ) * Complex.I) := by push_cast; ring
   rw [he, Complex.exp_add, Complex.exp_neg, Complex.exp_pi_mul_I]
   simp
 
 theorem curveIntersectionCount_add_pi (S : Set ℂ) (θ h : ℝ) :
-    curveIntersectionCount S (θ + Real.pi) h = curveIntersectionCount S θ (-h) := by
-  unfold curveIntersectionCount
+    qA S (θ + Real.pi) h = qA S θ (-h) := by
+  unfold qA
   congr 2
   ext z
   simp only [Set.mem_ofPred_eq, normalProjection_add_pi, neg_eq_iff_eq_neg]
 
 theorem missing_intersections_periodic (S : Set ℂ) (n : ℕ) :
     Function.Periodic (fun θ : ℝ => ∫⁻ h : ℝ,
-      (n : ℝ≥0∞) - curveIntersectionCount S θ h) Real.pi := by
+      (n : ℝ≥0∞) - qA S θ h) Real.pi := by
   intro θ
   simp only [curveIntersectionCount_add_pi]
   exact lintegral_neg_eq_self (μ := volume)
-    (fun h : ℝ => (n : ℝ≥0∞) - curveIntersectionCount S θ h)
+    (fun h : ℝ => (n : ℝ≥0∞) - qA S θ h)
 
-theorem normalProjection_rotation (θ α : ℝ) (z : ℂ) :
-    normalProjection (θ + α) (Complex.exp ((α : ℂ) * Complex.I) * z) =
-      normalProjection θ z := by
-  unfold normalProjection
+theorem ze (θ α : ℝ) (z : ℂ) :
+    qB (θ + α) (Complex.exp ((α : ℂ) * Complex.I) * z) =
+      qB θ z := by
+  unfold qB
   rw [← mul_assoc, ← Complex.exp_add]
   have he : -((θ + α : ℝ) : ℂ) * Complex.I + (α : ℂ) * Complex.I =
       -(θ : ℂ) * Complex.I := by push_cast; ring
   rw [he]
 
 theorem curveIntersectionCount_preimage_rotation (S : Set ℂ) (α θ h : ℝ) :
-    curveIntersectionCount ((fun z : ℂ => Complex.exp ((α : ℂ) * Complex.I) * z) ⁻¹' S) θ h =
-      curveIntersectionCount S (θ + α) h := by
+    qA ((fun z : ℂ => Complex.exp ((α : ℂ) * Complex.I) * z) ⁻¹' S) θ h =
+      qA S (θ + α) h := by
   let v := Complex.exp ((α : ℂ) * Complex.I)
   have hv : v ≠ 0 := Complex.exp_ne_zero _
-  have heq : {z : ℂ | z ∈ S ∧ normalProjection (θ + α) z = h} =
-      (fun z : ℂ => v * z) '' {z : ℂ | v * z ∈ S ∧ normalProjection θ z = h} := by
+  have heq : {z : ℂ | z ∈ S ∧ qB (θ + α) z = h} =
+      (fun z : ℂ => v * z) '' {z : ℂ | v * z ∈ S ∧ qB θ z = h} := by
     ext z
     constructor
     · rintro ⟨hz, hh⟩
       refine ⟨v⁻¹ * z, ⟨by simpa [← mul_assoc, hv] using hz, ?_⟩,
         by simp [hv]⟩
-      have he : normalProjection (θ + α) (v * (v⁻¹ * z)) =
-          normalProjection θ (v⁻¹ * z) := normalProjection_rotation θ α (v⁻¹ * z)
+      have he : qB (θ + α) (v * (v⁻¹ * z)) =
+          qB θ (v⁻¹ * z) := ze θ α (v⁻¹ * z)
       simpa only [← mul_assoc, mul_inv_cancel₀ hv, one_mul, hh] using he.symm
     · rintro ⟨w, ⟨hw, hh⟩, rfl⟩
-      exact ⟨hw, by rw [normalProjection_rotation, hh]⟩
-  unfold curveIntersectionCount
-  change (({z : ℂ | v * z ∈ S ∧ normalProjection θ z = h}).encard : ℝ≥0∞) = _
+      exact ⟨hw, by rw [ze, hh]⟩
+  unfold qA
+  change (({z : ℂ | v * z ∈ S ∧ qB θ z = h}).encard : ℝ≥0∞) = _
   rw [heq, (mul_right_injective₀ hv).encard_image]
 
 /-- The average number of missing intersections is invariant under source
 rotation. No integrability hypothesis is needed for this nonnegative identity. -/
-theorem missing_intersections_rotation (S : Set ℂ) (n : ℕ) (α : ℝ) :
+theorem zN (S : Set ℂ) (n : ℕ) (α : ℝ) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ, (n : ℝ≥0∞) -
-      curveIntersectionCount ((fun z : ℂ => Complex.exp ((α : ℂ) * Complex.I) * z) ⁻¹' S) θ h) =
+      qA ((fun z : ℂ => Complex.exp ((α : ℂ) * Complex.I) * z) ⁻¹' S) θ h) =
     ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      (n : ℝ≥0∞) - curveIntersectionCount S θ h := by
+      (n : ℝ≥0∞) - qA S θ h := by
   simp only [curveIntersectionCount_preimage_rotation]
   exact periodic_lintegral_comp_add _ Real.pi Real.pi_pos (missing_intersections_periodic S n) α
 
@@ -4444,7 +4444,7 @@ open scoped Topology ENNReal NNReal
 
 namespace EHP
 
-def affineRealInverse (p : ℂ[X]) (w₀ u : ℂ) : Set ℂ :=
+def qP (p : ℂ[X]) (w₀ u : ℂ) : Set ℂ :=
   p.eval ⁻¹' (Set.range (fun t : ℝ => w₀ + u * (t : ℂ)))
 
 def affineLineDeficit (p : ℂ[X]) (w₀ u : ℂ) : ℝ :=
@@ -4458,7 +4458,7 @@ theorem tendsto_affineLineDeficit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDeg
         (𝓝 (affineLineDeficit p w₀ u)) :=
   tendsto_nhds_limUnder (exists_affine_line_deficit_limit p hp hn w₀ u hu)
 
-theorem affineLineDeficit_nonneg (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
+theorem qe (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (w₀ u : ℂ) (hu : ‖u‖ = 1) : 0 ≤ affineLineDeficit p w₀ u := by
   obtain ⟨D, hD, hlim⟩ := exists_nonnegative_affine_line_deficit p hp hn w₀ u hu
   rwa [tendsto_nhds_unique (tendsto_affineLineDeficit p hp hn w₀ u hu) hlim]
@@ -4485,8 +4485,8 @@ theorem affine_line_normalization_data (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.n
     (w₀ u : ℂ) (hu : ‖u‖ = 1) :
     ∃ (q : ℂ[X]) (α : ℝ), q.Monic ∧ q.natDegree = p.natDegree ∧
       {z : ℂ | (q.eval z).im = 0} =
-        (fun z : ℂ => Complex.exp ((α : ℂ) * Complex.I) * z) ⁻¹' affineRealInverse p w₀ u ∧
-      lineDeficit q = affineLineDeficit p w₀ u := by
+        (fun z : ℂ => Complex.exp ((α : ℂ) * Complex.I) * z) ⁻¹' qP p w₀ u ∧
+      qY q = affineLineDeficit p w₀ u := by
   have hu0 : u ≠ 0 := norm_pos_iff.mp (by rw [hu]; norm_num)
   obtain ⟨v, hv⟩ := IsAlgClosed.exists_pow_nat_eq u hn
   have hvnorm : ‖v‖ = 1 :=
@@ -4508,9 +4508,9 @@ theorem affine_line_normalization_data (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.n
   have hqeval (z : ℂ) : q.eval z = u⁻¹ * (p.eval (v * z) - w₀) := by simp [q, eval_comp]
   refine ⟨q, v.arg, hmon, hdeg, ?_, ?_⟩
   · ext z
-    simp only [Set.mem_ofPred_eq, Set.mem_preimage, affineRealInverse, hvexp,
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, qP, hvexp,
       affine_real_membership _ _ _ hu0, hqeval]
-  · have heq (R : ℝ) : inverseLineTruncation q R =
+  · have heq (R : ℝ) : qC q R =
         (fun z : ℂ => v * z) ⁻¹' affineLineTruncation p w₀ u R := by
       ext z
       change q.eval z ∈ Complex.ofReal '' Set.Icc (-(R ^ q.natDegree)) (R ^ q.natDegree) ↔ _
@@ -4531,22 +4531,22 @@ theorem affine_line_normalization_data (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.n
       intro z w
       simp only [dist_eq_norm, ← mul_sub, norm_mul, hvnorm, one_mul]
     have hs : Function.Surjective (fun z : ℂ => v * z) := mul_left_surjective₀ hv0
-    have hlen (R : ℝ) : μH[1] (inverseLineTruncation q R) =
+    have hlen (R : ℝ) : μH[1] (qC q R) =
         μH[1] (affineLineTruncation p w₀ u R) := by
       rw [heq, hi.hausdorffMeasure_preimage (Or.inr hs)]
       simp [hs.range_eq]
-    simp only [lineDeficit, affineLineDeficit, hdeg, hlen]
+    simp only [qY, affineLineDeficit, hdeg, hlen]
 
 /-- Crofton's deficit identity for every affine target line, using the
 actual target-truncated Hausdorff length and unoriented source lines. -/
-theorem affineLineDeficit_crofton (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
+theorem qq (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (w₀ u : ℂ) (hu : ‖u‖ = 1) :
     ENNReal.ofReal (2 * affineLineDeficit p w₀ u) =
       ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-        (p.natDegree : ℝ≥0∞) - curveIntersectionCount (affineRealInverse p w₀ u) θ h := by
+        (p.natDegree : ℝ≥0∞) - qA (qP p w₀ u) θ h := by
   obtain ⟨q, α, hq, hdeg, hset, hD⟩ := affine_line_normalization_data p hp hn w₀ u hu
-  have H := lineDeficit_crofton q hq (by simpa [hdeg] using hn)
-  simpa only [hD, hdeg, hset, missing_intersections_rotation] using H
+  have H := zp q hq (by simpa [hdeg] using hn)
+  simpa only [hD, hdeg, hset, zN] using H
 
 end EHP
 
@@ -4557,16 +4557,16 @@ open Polynomial
 
 namespace EHP
 
-def affineNormalizedPolynomial (p : ℂ[X]) (a b : ℂ) : ℂ[X] :=
+def qD (p : ℂ[X]) (a b : ℂ) : ℂ[X] :=
   C (a ^ p.natDegree)⁻¹ * p.comp (C a * X + C b)
 
-theorem affineNormalizedPolynomial_natDegree (p : ℂ[X]) (a b : ℂ) (ha : a ≠ 0) :
-    (affineNormalizedPolynomial p a b).natDegree = p.natDegree := by
-  simp [affineNormalizedPolynomial, natDegree_C_mul (inv_ne_zero (pow_ne_zero _ ha)),
+theorem qS (p : ℂ[X]) (a b : ℂ) (ha : a ≠ 0) :
+    (qD p a b).natDegree = p.natDegree := by
+  simp [qD, natDegree_C_mul (inv_ne_zero (pow_ne_zero _ ha)),
     natDegree_comp, natDegree_C_mul_X a ha]
 
-theorem affineNormalizedPolynomial_monic (p : ℂ[X]) (hp : p.Monic)
-    (a b : ℂ) (ha : a ≠ 0) : (affineNormalizedPolynomial p a b).Monic := by
+theorem qk (p : ℂ[X]) (hp : p.Monic)
+    (a b : ℂ) (ha : a ≠ 0) : (qD p a b).Monic := by
   have hl : (C a * X + C b : ℂ[X]).leadingCoeff = a := by
     rw [add_comm, leadingCoeff_add_of_degree_lt
       (degree_C_le.trans_lt (by rw [degree_C_mul_X ha]; norm_num)), leadingCoeff_C_mul_X]
@@ -4574,21 +4574,21 @@ theorem affineNormalizedPolynomial_monic (p : ℂ[X]) (hp : p.Monic)
   rw [leadingCoeff_comp (by simp [natDegree_C_mul_X a ha]), hp.leadingCoeff, hl,
     one_mul, inv_mul_cancel₀ (pow_ne_zero _ ha)]
 
-theorem affineNormalizedPolynomial_eval (p : ℂ[X]) (a b z : ℂ) :
-    (affineNormalizedPolynomial p a b).eval z =
+theorem qR (p : ℂ[X]) (a b z : ℂ) :
+    (qD p a b).eval z =
       (a ^ p.natDegree)⁻¹ * p.eval (a * z + b) := by
-  simp [affineNormalizedPolynomial, eval_comp]
+  simp [qD, eval_comp]
 
 theorem affineNormalizedPolynomial_derivative_eval (p : ℂ[X]) (a b z : ℂ) :
-    (affineNormalizedPolynomial p a b).derivative.eval z =
+    (qD p a b).derivative.eval z =
       (a ^ p.natDegree)⁻¹ * a * p.derivative.eval (a * z + b) := by
-  simp [affineNormalizedPolynomial, derivative_comp, eval_comp]
+  simp [qD, derivative_comp, eval_comp]
   ring
 
-theorem affineNormalizedPolynomial_critical (p : ℂ[X]) (a b z : ℂ) (ha : a ≠ 0) :
-    IsCriticalPoint (affineNormalizedPolynomial p a b) z ↔
-      IsCriticalPoint p (a * z + b) := by
-  simp only [IsCriticalPoint, affineNormalizedPolynomial_derivative_eval, mul_eq_zero,
+theorem qd (p : ℂ[X]) (a b z : ℂ) (ha : a ≠ 0) :
+    qo (qD p a b) z ↔
+      qo p (a * z + b) := by
+  simp only [qo, affineNormalizedPolynomial_derivative_eval, mul_eq_zero,
     inv_eq_zero, pow_ne_zero _ ha, ha, false_or]
 
 end EHP
@@ -4601,30 +4601,30 @@ open scoped ENNReal
 
 namespace EHP
 
-theorem normalProjection_real_mul (θ r : ℝ) (z : ℂ) :
-    normalProjection θ ((r : ℂ) * z) = r * normalProjection θ z := by
-  unfold normalProjection
+theorem zf (θ r : ℝ) (z : ℂ) :
+    qB θ ((r : ℂ) * z) = r * qB θ z := by
+  unfold qB
   rw [show Complex.exp (-(θ : ℂ) * Complex.I) * ((r : ℂ) * z) =
     (r : ℂ) * (Complex.exp (-(θ : ℂ) * Complex.I) * z) from by ring]
   simp
 
 theorem curveIntersectionCount_preimage_real_mul (S : Set ℂ) (r : ℝ) (hr : r ≠ 0) (θ h : ℝ) :
-    curveIntersectionCount ((fun z : ℂ => (r : ℂ) * z) ⁻¹' S) θ h =
-      curveIntersectionCount S θ (r * h) := by
+    qA ((fun z : ℂ => (r : ℂ) * z) ⁻¹' S) θ h =
+      qA S θ (r * h) := by
   have hrc : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hr
-  have heq : {z : ℂ | z ∈ S ∧ normalProjection θ z = r * h} =
+  have heq : {z : ℂ | z ∈ S ∧ qB θ z = r * h} =
       (fun z : ℂ => (r : ℂ) * z) ''
-        {z : ℂ | (r : ℂ) * z ∈ S ∧ normalProjection θ z = h} := by
+        {z : ℂ | (r : ℂ) * z ∈ S ∧ qB θ z = h} := by
     ext z
     constructor
     · rintro ⟨hz, hh⟩
       refine ⟨(r⁻¹ : ℝ) * z, ⟨by simpa [Complex.ofReal_inv, ← mul_assoc, hrc] using hz, ?_⟩, ?_⟩
-      · rw [normalProjection_real_mul, hh, ← mul_assoc, inv_mul_cancel₀ hr, one_mul]
+      · rw [zf, hh, ← mul_assoc, inv_mul_cancel₀ hr, one_mul]
       · simp [Complex.ofReal_inv, hrc]
     · rintro ⟨w, ⟨hw, hh⟩, rfl⟩
-      exact ⟨hw, by rw [normalProjection_real_mul, hh]⟩
-  unfold curveIntersectionCount
-  change (({z : ℂ | (r : ℂ) * z ∈ S ∧ normalProjection θ z = h}).encard : ℝ≥0∞) = _
+      exact ⟨hw, by rw [zf, hh]⟩
+  unfold qA
+  change (({z : ℂ | (r : ℂ) * z ∈ S ∧ qB θ z = h}).encard : ℝ≥0∞) = _
   rw [heq, (mul_right_injective₀ hrc).encard_image]
 
 theorem lintegral_comp_positive_mul (f : ℝ → ℝ≥0∞) (r : ℝ) (hr : 0 < r) :
@@ -4639,44 +4639,44 @@ theorem lintegral_comp_positive_mul (f : ℝ → ℝ≥0∞) (r : ℝ) (hr : 0 <
 
 theorem missing_intersections_positive_scale (S : Set ℂ) (n : ℕ) (r : ℝ) (hr : 0 < r) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ, (n : ℝ≥0∞) -
-      curveIntersectionCount ((fun z : ℂ => (r : ℂ) * z) ⁻¹' S) θ h) =
+      qA ((fun z : ℂ => (r : ℂ) * z) ⁻¹' S) θ h) =
     ENNReal.ofReal r⁻¹ * ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      (n : ℝ≥0∞) - curveIntersectionCount S θ h := by
+      (n : ℝ≥0∞) - qA S θ h := by
   simp only [curveIntersectionCount_preimage_real_mul S r hr.ne']
   calc
     _ = ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ENNReal.ofReal r⁻¹ *
-        ∫⁻ h : ℝ, (n : ℝ≥0∞) - curveIntersectionCount S θ h := by
+        ∫⁻ h : ℝ, (n : ℝ≥0∞) - qA S θ h := by
       apply lintegral_congr
       intro θ
       exact lintegral_comp_positive_mul
-        (fun h : ℝ => (n : ℝ≥0∞) - curveIntersectionCount S θ h) r hr
+        (fun h : ℝ => (n : ℝ≥0∞) - qA S θ h) r hr
     _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
 theorem missing_intersections_translate (S : Set ℂ) (n : ℕ) (b : ℂ) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ, (n : ℝ≥0∞) -
-      curveIntersectionCount ((fun z : ℂ => z + b) ⁻¹' S) θ h) =
+      qA ((fun z : ℂ => z + b) ⁻¹' S) θ h) =
     ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      (n : ℝ≥0∞) - curveIntersectionCount S θ h := by
+      (n : ℝ≥0∞) - qA S θ h := by
   apply lintegral_congr
   intro θ
-  simp only [curveIntersectionCount_preimage_translate]
+  simp only [qm]
   exact lintegral_add_right_eq_self (μ := volume)
-    (fun h : ℝ => (n : ℝ≥0∞) - curveIntersectionCount S θ h) (normalProjection θ b)
+    (fun h : ℝ => (n : ℝ≥0∞) - qA S θ h) (qB θ b)
 
 /-- A full source similarity scales the Crofton deficit by the inverse
 similarity ratio. This identity makes no finiteness assumption on the set. -/
 theorem missing_intersections_affine (S : Set ℂ) (n : ℕ) (a b : ℂ) (ha : a ≠ 0) :
     (∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ, (n : ℝ≥0∞) -
-      curveIntersectionCount ((fun z : ℂ => a * z + b) ⁻¹' S) θ h) =
+      qA ((fun z : ℂ => a * z + b) ⁻¹' S) θ h) =
     ENNReal.ofReal ‖a‖⁻¹ * ∫⁻ θ in Set.Icc (0 : ℝ) Real.pi, ∫⁻ h : ℝ,
-      (n : ℝ≥0∞) - curveIntersectionCount S θ h := by
+      (n : ℝ≥0∞) - qA S θ h := by
   let T := (fun z : ℂ => z + b) ⁻¹' S
   let U := (fun z : ℂ => (‖a‖ : ℂ) * z) ⁻¹' T
   have heq : (fun z : ℂ => a * z + b) ⁻¹' S =
       (fun z : ℂ => Complex.exp ((a.arg : ℂ) * Complex.I) * z) ⁻¹' U := by
     ext z
     simp only [Set.mem_preimage, U, T, ← mul_assoc, Complex.norm_mul_exp_arg_mul_I]
-  rw [heq, missing_intersections_rotation, missing_intersections_positive_scale _ _ _ (norm_pos_iff.mpr ha),
+  rw [heq, zN, missing_intersections_positive_scale _ _ _ (norm_pos_iff.mpr ha),
     missing_intersections_translate]
 
 end EHP
@@ -4689,28 +4689,28 @@ open scoped Pointwise
 
 namespace EHP
 
-theorem criticalValues_affineNormalizedPolynomial (p : ℂ[X]) (a b : ℂ) (ha : a ≠ 0) :
-    criticalValues (affineNormalizedPolynomial p a b) =
+theorem qn (p : ℂ[X]) (a b : ℂ) (ha : a ≠ 0) :
+    criticalValues (qD p a b) =
       (fun v => (a ^ p.natDegree)⁻¹ * v) '' criticalValues p := by
   ext v
   constructor
   · rintro ⟨ζ, hζ, rfl⟩
     refine ⟨p.eval (a * ζ + b), ⟨a * ζ + b, ?_, rfl⟩, ?_⟩
-    · exact (affineNormalizedPolynomial_critical p a b ζ ha).mp hζ
-    · exact (affineNormalizedPolynomial_eval p a b ζ).symm
+    · exact (qd p a b ζ ha).mp hζ
+    · exact (qR p a b ζ).symm
   · rintro ⟨v, ⟨ζ, hζ, rfl⟩, rfl⟩
     have hc : a * ((ζ - b) / a) + b = ζ := by field_simp; ring
     refine ⟨(ζ - b) / a, ?_, ?_⟩
-    · change IsCriticalPoint (affineNormalizedPolynomial p a b) ((ζ - b) / a)
-      rw [affineNormalizedPolynomial_critical p a b _ ha, hc]
+    · change qo (qD p a b) ((ζ - b) / a)
+      rw [qd p a b _ ha, hc]
       exact hζ
-    · change (affineNormalizedPolynomial p a b).eval ((ζ - b) / a) = (a ^ p.natDegree)⁻¹ * p.eval ζ
-      rw [affineNormalizedPolynomial_eval, hc]
+    · change (qD p a b).eval ((ζ - b) / a) = (a ^ p.natDegree)⁻¹ * p.eval ζ
+      rw [qR, hc]
 
 theorem criticalValues_diam_affineNormalizedPolynomial (p : ℂ[X]) (a b : ℂ) (ha : a ≠ 0) :
-    Metric.diam (criticalValues (affineNormalizedPolynomial p a b)) =
+    Metric.diam (criticalValues (qD p a b)) =
       (‖a‖ ^ p.natDegree)⁻¹ * Metric.diam (criticalValues p) := by
-  rw [criticalValues_affineNormalizedPolynomial p a b ha]
+  rw [qn p a b ha]
   change Metric.diam ((a ^ p.natDegree)⁻¹ • criticalValues p) = _
   rw [diam_smul₀, norm_inv, norm_pow]
 
@@ -4724,61 +4724,61 @@ open scoped ENNReal
 
 namespace EHP
 
-def normalizedTargetDirection (n : ℕ) (a u : ℂ) : ℂ :=
+def qI (n : ℕ) (a u : ℂ) : ℂ :=
   (a ^ n)⁻¹ * u * ((‖a‖ ^ n : ℝ) : ℂ)
 
-theorem normalizedTargetDirection_norm (n : ℕ) (a u : ℂ) (ha : a ≠ 0) (hu : ‖u‖ = 1) :
-    ‖normalizedTargetDirection n a u‖ = 1 := by
-  simp [normalizedTargetDirection, norm_inv, norm_pow, hu, Complex.norm_real,
+theorem zM (n : ℕ) (a u : ℂ) (ha : a ≠ 0) (hu : ‖u‖ = 1) :
+    ‖qI n a u‖ = 1 := by
+  simp [qI, norm_inv, norm_pow, hu, Complex.norm_real,
     pow_ne_zero _ (norm_ne_zero_iff.mpr ha)]
 
 theorem affineNormalizedPolynomial_real_inverse (p : ℂ[X]) (a b w₀ u : ℂ) (ha : a ≠ 0) :
-    affineRealInverse (affineNormalizedPolynomial p a b) ((a ^ p.natDegree)⁻¹ * w₀)
-      (normalizedTargetDirection p.natDegree a u) =
-      (fun z : ℂ => a * z + b) ⁻¹' affineRealInverse p w₀ u := by
+    qP (qD p a b) ((a ^ p.natDegree)⁻¹ * w₀)
+      (qI p.natDegree a u) =
+      (fun z : ℂ => a * z + b) ⁻¹' qP p w₀ u := by
   have hA : (a ^ p.natDegree)⁻¹ ≠ 0 := inv_ne_zero (pow_ne_zero _ ha)
   have hr : ‖a‖ ^ p.natDegree ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.mpr ha)
   have hpoint (t : ℝ) : (a ^ p.natDegree)⁻¹ * w₀ +
-      normalizedTargetDirection p.natDegree a u * (t : ℂ) =
+      qI p.natDegree a u * (t : ℂ) =
       (a ^ p.natDegree)⁻¹ * (w₀ + u * ((‖a‖ ^ p.natDegree * t : ℝ) : ℂ)) := by
-    simp only [normalizedTargetDirection, Complex.ofReal_mul]
+    simp only [qI, Complex.ofReal_mul]
     ring
   ext z
   change (∃ t : ℝ, (a ^ p.natDegree)⁻¹ * w₀ +
-      normalizedTargetDirection p.natDegree a u * (t : ℂ) =
-        (affineNormalizedPolynomial p a b).eval z) ↔
+      qI p.natDegree a u * (t : ℂ) =
+        (qD p a b).eval z) ↔
     ∃ t : ℝ, w₀ + u * (t : ℂ) = p.eval (a * z + b)
   constructor
   · rintro ⟨t, ht⟩
-    rw [hpoint, affineNormalizedPolynomial_eval] at ht
+    rw [hpoint, qR] at ht
     exact ⟨‖a‖ ^ p.natDegree * t, mul_left_cancel₀ hA ht⟩
   · rintro ⟨t, ht⟩
     refine ⟨t / ‖a‖ ^ p.natDegree, ?_⟩
-    rw [hpoint, affineNormalizedPolynomial_eval]
+    rw [hpoint, qR]
     have hcancel : ‖a‖ ^ p.natDegree * (t / ‖a‖ ^ p.natDegree) = t := by field_simp
     rw [hcancel, ht]
 
 /-- Exact scaling of the geometrically defined line deficit. The target
 direction is renormalized to unit length while monicity is preserved. -/
-theorem affineLineDeficit_normalized (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
+theorem zX (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree)
     (a b w₀ u : ℂ) (ha : a ≠ 0) (hu : ‖u‖ = 1) :
-    affineLineDeficit (affineNormalizedPolynomial p a b) ((a ^ p.natDegree)⁻¹ * w₀)
-      (normalizedTargetDirection p.natDegree a u) = ‖a‖⁻¹ * affineLineDeficit p w₀ u := by
-  let q := affineNormalizedPolynomial p a b
+    affineLineDeficit (qD p a b) ((a ^ p.natDegree)⁻¹ * w₀)
+      (qI p.natDegree a u) = ‖a‖⁻¹ * affineLineDeficit p w₀ u := by
+  let q := qD p a b
   let w₁ := (a ^ p.natDegree)⁻¹ * w₀
-  let u₁ := normalizedTargetDirection p.natDegree a u
-  have hq : q.Monic := affineNormalizedPolynomial_monic p hp a b ha
-  have hdeg : q.natDegree = p.natDegree := affineNormalizedPolynomial_natDegree p a b ha
+  let u₁ := qI p.natDegree a u
+  have hq : q.Monic := qk p hp a b ha
+  have hdeg : q.natDegree = p.natDegree := qS p a b ha
   have hnq : 0 < q.natDegree := by simpa only [hdeg] using hn
-  have hu₁ : ‖u₁‖ = 1 := normalizedTargetDirection_norm _ a u ha hu
-  have hset : affineRealInverse q w₁ u₁ =
-      (fun z : ℂ => a * z + b) ⁻¹' affineRealInverse p w₀ u :=
+  have hu₁ : ‖u₁‖ = 1 := zM _ a u ha hu
+  have hset : qP q w₁ u₁ =
+      (fun z : ℂ => a * z + b) ⁻¹' qP p w₀ u :=
     affineNormalizedPolynomial_real_inverse p a b w₀ u ha
-  have H := affineLineDeficit_crofton q hq hnq w₁ u₁ hu₁
+  have H := qq q hq hnq w₁ u₁ hu₁
   rw [hdeg, hset, missing_intersections_affine _ _ a b ha,
-    ← affineLineDeficit_crofton p hp hn w₀ u hu] at H
-  have hnonq := affineLineDeficit_nonneg q hq hnq w₁ u₁ hu₁
-  have hnonp := affineLineDeficit_nonneg p hp hn w₀ u hu
+    ← qq p hp hn w₀ u hu] at H
+  have hnonq := qe q hq hnq w₁ u₁ hu₁
+  have hnonp := qe p hp hn w₀ u hu
   have Hreal := congrArg ENNReal.toReal H
   simp only [ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity : 0 ≤ ‖a‖⁻¹),
     ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * affineLineDeficit q w₁ u₁),
@@ -4796,11 +4796,11 @@ open scoped Topology ENNReal
 
 namespace EHP
 
-theorem affineNormalizedPolynomial_centered_zero (p : ℂ[X]) (hc : IsCentered p)
-    (a : ℂ) (ha : a≠0) : IsCentered (affineNormalizedPolynomial p a 0) := by
+theorem qr (p : ℂ[X]) (hc : IsCentered p)
+    (a : ℂ) (ha : a≠0) : IsCentered (qD p a 0) := by
   unfold IsCentered at hc ⊢
-  rw [affineNormalizedPolynomial_natDegree p a 0 ha]
-  simp only [affineNormalizedPolynomial, map_zero, add_zero, coeff_C_mul,
+  rw [qS p a 0 ha]
+  simp only [qD, map_zero, add_zero, coeff_C_mul,
     comp_C_mul_X_coeff, hc, zero_mul, mul_zero]
 
 end EHP
@@ -4816,13 +4816,13 @@ namespace EHP
 
 /-- A normalized line hypothesis at a fixed degree. All critical values
 are required to belong to the very line at which the deficit is evaluated. -/
-def CollinearLineBound (n : ℕ) (L : ℝ) : Prop :=
+def zq (n : ℕ) (L : ℝ) : Prop :=
   ∀ p : ℂ[X], p.Monic → p.natDegree=n → IsCentered p → diam (criticalValues p)=2 →
     ∀ w₀ u : ℂ, ‖u‖=1 → criticalValues p ⊆ range (fun t : ℝ => w₀+u*(t:ℂ)) →
       L<affineLineDeficit p w₀ u
 
 theorem collinear_line_deficit_of_diameter (n : ℕ) (hn : 0<n) (L : ℝ)
-    (hb : CollinearLineBound n L) (p : ℂ[X]) (hp : p.Monic) (hd : p.natDegree=n)
+    (hb : zq n L) (p : ℂ[X]) (hp : p.Monic) (hd : p.natDegree=n)
     (hc : IsCentered p) (hpos : 0<diam (criticalValues p)) (w₀ u : ℂ) (hu : ‖u‖=1)
     (hcol : criticalValues p ⊆ range (fun t : ℝ => w₀+u*(t:ℂ))) :
     L*(diam (criticalValues p)/2)^(n:ℝ)⁻¹ < affineLineDeficit p w₀ u := by
@@ -4834,30 +4834,30 @@ theorem collinear_line_deficit_of_diameter (n : ℕ) (hn : 0<n) (L : ℝ)
     intro h
     rw [h,norm_zero,zero_pow hn.ne'] at han
     exact hδ.ne' han.symm
-  let q := affineNormalizedPolynomial p a 0
-  have hq := affineNormalizedPolynomial_monic p hp a 0 ha₀
-  have hdq := (affineNormalizedPolynomial_natDegree p a 0 ha₀).trans hd
-  have hcq := affineNormalizedPolynomial_centered_zero p hc a ha₀
+  let q := qD p a 0
+  have hq := qk p hp a 0 ha₀
+  have hdq := (qS p a 0 ha₀).trans hd
+  have hcq := qr p hc a ha₀
   have hD : diam (criticalValues q)=2 := by
     rw [criticalValues_diam_affineNormalizedPolynomial p a 0 ha₀,hd,han]
     change δ⁻¹*(diam (criticalValues p))=2
     rw [show diam (criticalValues p)=2*δ by dsimp [δ]; ring]
     field_simp
   have hc' : criticalValues q ⊆ range (fun t : ℝ =>
-      (a^p.natDegree)⁻¹*w₀ + normalizedTargetDirection p.natDegree a u*(t:ℂ)) := by
-    rw [criticalValues_affineNormalizedPolynomial p a 0 ha₀]
+      (a^p.natDegree)⁻¹*w₀ + qI p.natDegree a u*(t:ℂ)) := by
+    rw [qn p a 0 ha₀]
     rintro v ⟨w,hw,rfl⟩
     obtain ⟨r,hr⟩ := hcol hw
     refine ⟨r/δ,?_⟩
-    change (a^p.natDegree)⁻¹*w₀ + normalizedTargetDirection p.natDegree a u*((r/δ:ℝ):ℂ) =
+    change (a^p.natDegree)⁻¹*w₀ + qI p.natDegree a u*((r/δ:ℝ):ℂ) =
       (a^p.natDegree)⁻¹*w
-    rw [←hr, normalizedTargetDirection,hd,han,ofReal_div r δ]
+    rw [←hr, qI,hd,han,ofReal_div r δ]
     have hcancel : (δ:ℂ)*((r:ℂ)/(δ:ℂ))=(r:ℂ) := by
       rw [div_eq_mul_inv,mul_left_comm,mul_inv_cancel₀ (Complex.ofReal_ne_zero.mpr hδ.ne'),mul_one]
     rw [mul_assoc ((a^n)⁻¹*u) (δ:ℂ) _,hcancel]
     ring
-  have hh := hb q hq hdq hcq hD _ _ (normalizedTargetDirection_norm _ a u ha₀ hu) hc'
-  rw [affineLineDeficit_normalized p hp (by omega) a 0 w₀ u ha₀ hu,←div_eq_inv_mul] at hh
+  have hh := hb q hq hdq hcq hD _ _ (zM _ a u ha₀ hu) hc'
+  rw [zX p hp (by omega) a 0 w₀ u ha₀ hu,←div_eq_inv_mul] at hh
   change L*δ^(n:ℝ)⁻¹ < _
   rw [←han,Real.pow_rpow_inv_natCast (norm_nonneg a) hn.ne']
   exact (lt_div_iff₀ (norm_pos_iff.mpr ha₀)).mp hh
@@ -4882,15 +4882,15 @@ theorem compact_diameter_pair (S : Set ℂ) (hS : IsCompact S) (hne : S.Nonempty
 theorem affineLineDeficit_eq_of_inverse_eq (p q : ℂ[X]) (hp : p.Monic) (hq : q.Monic)
     (hn : 0 < p.natDegree) (hdeg : q.natDegree = p.natDegree)
     (w₀ u w₁ v : ℂ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (heq : affineRealInverse p w₀ u = affineRealInverse q w₁ v) :
+    (heq : qP p w₀ u = qP q w₁ v) :
     affineLineDeficit p w₀ u = affineLineDeficit q w₁ v := by
   have hnq : 0 < q.natDegree := by rwa [hdeg]
-  have H₁ := affineLineDeficit_crofton p hp hn w₀ u hu
-  have H₂ := affineLineDeficit_crofton q hq hnq w₁ v hv
+  have H₁ := qq p hp hn w₀ u hu
+  have H₂ := qq q hq hnq w₁ v hv
   rw [hdeg, ← heq] at H₂
   have H := congrArg ENNReal.toReal (H₁.trans H₂.symm)
-  have hp0 := affineLineDeficit_nonneg p hp hn w₀ u hu
-  have hq0 := affineLineDeficit_nonneg q hq hnq w₁ v hv
+  have hp0 := qe p hp hn w₀ u hu
+  have hq0 := qe q hq hnq w₁ v hv
   simp only [ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * affineLineDeficit p w₀ u),
     ENNReal.toReal_ofReal (by positivity : 0 ≤ 2 * affineLineDeficit q w₁ v)] at H
   linarith
@@ -4901,21 +4901,21 @@ open scoped ENNReal Real Topology
 namespace EHP
 theorem real_deficit_le_lineDeficit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natDegree) :
     (1/2:ℝ)*∫ θ in Ioo (0:ℝ) π, ∫ h : ℝ, ((p.natDegree:ℝ) -
-      (({x:ℝ | (p.eval (exp ((θ:ℂ)*I)*((x:ℂ)+(h:ℂ)*I))).im = 0}).ncard:ℝ)) ≤ lineDeficit p := by
+      (({x:ℝ | (p.eval (exp ((θ:ℂ)*I)*((x:ℂ)+(h:ℂ)*I))).im = 0}).ncard:ℝ)) ≤ qY p := by
   let f : ℝ → ℝ → ℝ := fun θ h => (p.natDegree:ℝ) -
-      ((sliceIntersectionParameters p (exp ((θ:ℂ)*I)) h).ncard:ℝ)
+      ((qH p (exp ((θ:ℂ)*I)) h).ncard:ℝ)
   have hin : ∀ᵐ θ ∂(volume:Measure ℝ), ∀ h, 0≤f θ h ∧ ENNReal.ofReal (f θ h) =
-      (p.natDegree:ℝ≥0∞) - curveIntersectionCount {z:ℂ | (p.eval z).im=0} θ h := by
-    filter_upwards [ae_realSlice_intersection_bound p hp hn] with θ hθ
+      (p.natDegree:ℝ≥0∞) - qA {z:ℂ | (p.eval z).im=0} θ h := by
+    filter_upwards [zJ p hp hn] with θ hθ
     intro h
     obtain ⟨hfin,hcard⟩ := hθ h
     refine ⟨sub_nonneg.mpr (by exact_mod_cast hcard),?_⟩
-    rw [polynomial_intersection_count_eq,←hfin.cast_ncard_eq]
+    rw [zF,←hfin.cast_ncard_eq]
     dsimp [f]
     rw [ENNReal.ofReal_sub _ (by positivity),ENNReal.ofReal_natCast,ENNReal.ofReal_natCast]
   have houter : ENNReal.ofReal (∫ θ in Ioo (0:ℝ) π, ∫ h, f θ h) ≤
       ∫⁻ θ in Icc (0:ℝ) π, ∫⁻ h, (p.natDegree:ℝ≥0∞) -
-        curveIntersectionCount {z:ℂ | (p.eval z).im=0} θ h := by
+        qA {z:ℂ | (p.eval z).im=0} θ h := by
     rw [Measure.restrict_congr_set Ioo_ae_eq_Icc]
     apply (Real.ofReal_le_enorm _).trans
     apply (enorm_integral_le_lintegral_enorm _).trans
@@ -4925,12 +4925,12 @@ theorem real_deficit_le_lineDeficit (p : ℂ[X]) (hp : p.Monic) (hn : 0 < p.natD
     apply lintegral_mono
     intro h
     simpa only [Real.enorm_of_nonneg (hθ h).1] using le_of_eq (hθ h).2
-  rw [←lineDeficit_crofton p hp hn] at houter
-  have hd : 0 ≤ lineDeficit p := by
-    have h := affineLineDeficit_nonneg p hp hn 0 1 (by simp)
-    simpa only [affineLineDeficit,affineLineTruncation,lineDeficit,inverseLineTruncation,
+  rw [←zp p hp hn] at houter
+  have hd : 0 ≤ qY p := by
+    have h := qe p hp hn 0 1 (by simp)
+    simpa only [affineLineDeficit,affineLineTruncation,qY,qC,
       zero_add,one_mul] using h
-  have h := ENNReal.ofReal_le_ofReal_iff (by positivity : 0≤2*lineDeficit p) |>.mp houter
+  have h := ENNReal.ofReal_le_ofReal_iff (by positivity : 0≤2*qY p) |>.mp houter
   change (1/2:ℝ)*(∫ θ in Ioo (0:ℝ) π, ∫ h, f θ h) ≤ _
   linarith [h]
 
@@ -4940,7 +4940,7 @@ theorem normalized_collinear_bound (n : ℕ) (hn : 2≤n) (L : ℝ)
       (∃ x, F.derivative.IsRoot x ∧ F.eval x = 1) → (∃ y, F.derivative.IsRoot y ∧ F.eval y = -1) →
       L < (1/2:ℝ)*∫ θ in Ioo (0:ℝ) π, ∫ h : ℝ, ((n:ℝ) -
         (({x:ℝ | (F.eval (exp ((θ:ℂ)*I)*((x:ℂ)+(h:ℂ)*I))).im = 0}).ncard:ℝ))) :
-    CollinearLineBound n L := by
+    zq n L := by
   intro p hp hd hc hD w u hu hcol
   have hpn : 0<p.natDegree := by omega
   have hne : (criticalValues p).Nonempty := by
@@ -4972,10 +4972,10 @@ theorem normalized_collinear_bound (n : ℕ) (hn : 2≤n) (L : ℝ)
   have haNorm : ‖a‖=1 := (pow_eq_one_iff_of_nonneg (norm_nonneg a) (show n ≠ 0 by omega)).mp (by rw [←norm_pow,ha,hu])
   have ha0 : a≠0 := norm_pos_iff.mp (by rw [haNorm]; norm_num)
   have hu0 : u≠0 := norm_pos_iff.mp (by rw [hu]; norm_num)
-  let q := affineNormalizedPolynomial p a 0
-  have hqm := affineNormalizedPolynomial_monic p hp a 0 ha0
-  have hqd : q.natDegree=n := (affineNormalizedPolynomial_natDegree p a 0 ha0).trans hd
-  have hqc := affineNormalizedPolynomial_centered_zero p hc a ha0
+  let q := qD p a 0
+  have hqm := qk p hp a 0 ha0
+  have hqd : q.natDegree=n := (qS p a 0 ha0).trans hd
+  have hqc := qr p hc a ha0
   let R := q-C (u⁻¹*w+(c:ℂ))
   have hRd : R.natDegree=n := natDegree_sub_C.trans hqd
   have hRm : R.Monic := by
@@ -4987,12 +4987,12 @@ theorem normalized_collinear_bound (n : ℕ) (hn : 2≤n) (L : ℝ)
       rwa [hqd] at hqc
     simp only [R,coeff_sub,hqcc,coeff_C,show n-1≠0 by omega,if_false,sub_zero]
   have hEval (z : ℂ) : R.eval z=u⁻¹*(p.eval (a*z)-w)-(c:ℂ) := by
-    simp only [R,q,eval_sub,eval_C,affineNormalizedPolynomial_eval,hd,ha,add_zero]
+    simp only [R,q,eval_sub,eval_C,qR,hd,ha,add_zero]
     ring
-  have hCrit (z : ℂ) : R.derivative.IsRoot z ↔ IsCriticalPoint p (a*z) := by
+  have hCrit (z : ℂ) : R.derivative.IsRoot z ↔ qo p (a*z) := by
     change (q-C _).derivative.eval z=0 ↔ _
     rw [derivative_sub,derivative_C,sub_zero]
-    simpa only [q,IsCriticalPoint,add_zero] using affineNormalizedPolynomial_critical p a 0 z ha0
+    simpa only [q,qo,add_zero] using qd p a 0 z ha0
   have hReal : ∀ z, R.derivative.IsRoot z → (R.eval z).im=0 ∧ |(R.eval z).re|≤1 := by
     intro z hz
     have hv : p.eval (a*z)∈criticalValues p := ⟨a*z,(hCrit z).mp hz,rfl⟩
@@ -5022,7 +5022,7 @@ theorem normalized_collinear_bound (n : ℕ) (hn : 2≤n) (L : ℝ)
   have hlow := hb R hRm hRd hRc hReal hEnds.1 hEnds.2
   have hline := real_deficit_le_lineDeficit R hRm (by omega)
   rw [hRd] at hline
-  have heq : affineRealInverse q (u⁻¹*w) 1 = affineRealInverse R 0 1 := by
+  have heq : qP q (u⁻¹*w) 1 = qP R 0 1 := by
     ext z
     change (∃ t:ℝ, u⁻¹*w+1*(t:ℂ)=q.eval z) ↔ (∃ t:ℝ, (0:ℂ)+1*(t:ℂ)=R.eval z)
     simp only [R,eval_sub,eval_C,one_mul,zero_add]
@@ -5035,13 +5035,13 @@ theorem normalized_collinear_bound (n : ℕ) (hn : 2≤n) (L : ℝ)
       rw [Complex.ofReal_add,ht]; ring
   have hE := affineLineDeficit_eq_of_inverse_eq q R hqm hRm (by omega) (hRd.trans hqd.symm)
     (u⁻¹*w) 1 0 1 (by simp) (by simp) heq
-  have hnorm := affineLineDeficit_normalized p hp hpn a 0 w u ha0 hu
+  have hnorm := zX p hp hpn a 0 w u ha0 hu
   rw [hd,ha,haNorm,inv_one,one_mul] at hnorm
-  have hdir : normalizedTargetDirection n a u = 1 := by simp [normalizedTargetDirection,ha,haNorm,hu0]
+  have hdir : qI n a u = 1 := by simp [qI,ha,haNorm,hu0]
   rw [hdir] at hnorm
   change affineLineDeficit q (u⁻¹*w) 1 = _ at hnorm
-  have hzero : affineLineDeficit R 0 1 = lineDeficit R := by
-    simp only [affineLineDeficit,affineLineTruncation,lineDeficit,inverseLineTruncation,zero_add,one_mul]
+  have hzero : affineLineDeficit R 0 1 = qY R := by
+    simp only [affineLineDeficit,affineLineTruncation,qY,qC,zero_add,one_mul]
   rw [hzero,hnorm] at hE
   exact (hlow.trans_le hline).trans_eq hE.symm
 end EHP
