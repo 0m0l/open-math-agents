@@ -73,6 +73,9 @@ private theorem compare_marks {n : ℕ} (A B : Matrix (Fin n) (Fin n) ℤ)
     rw [← sum_sub_distrib]
     exact sum_le_sum (fun σ _ => (row σ).2)
 
+private theorem nn {n : ℕ} (f : ℕ → ℕ) (i j : Fin n) : 0 ≤ toeplitzMatrix n f i j :=
+  Int.natCast_nonneg _
+
 /-- Small total displacement. Only products of at most three increases
 above the common matrix are available to pay for the net loss. -/
 def H1 : Prop := ∀ (n : ℕ) (f : ℕ → ℕ), 6 < n → f 0 = 0 →
@@ -100,9 +103,6 @@ def H2 : Prop := ∀ (n : ℕ) (f : ℕ → ℕ), 6 < n → f 0 = 0 →
      matrixPerm A - matrixPerm C ≤ (∑ σ : Equiv.Perm (Fin n),
          ∑ S ∈ (univ : Finset (Fin n)).powerset.filter (fun S => 0 < S.card ∧ S.card ≤ 2),
            (∏ i ∈ S, (B i (σ i) - C i (σ i))) * ∏ i ∈ univ \ S, C i (σ i)))
-
-private theorem nn {n : ℕ} (f : ℕ → ℕ) (i j : Fin n) : 0 ≤ toeplitzMatrix n f i j :=
-  Int.natCast_nonneg _
 
 /-- Only the rank decreases. No monotonicity of individual band swaps is needed. -/
 theorem main : H1 → H2 → OMA.R_oeis_a085807_R2.H2 := by
