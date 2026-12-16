@@ -708,6 +708,21 @@ head_still_checked() {
   done
   return 2   # unreadable: not landed without seeing the head
 }
+# A batch out of memory alone in every file three times at one head, nothing rejected (below): close it, but
+# only the batch that was checked, still open at that head, and after the report that says so is on it (its
+# marker is counted from the reports). Returns 0 closed, 1 it changed meanwhile, 2 unreadable, 3 refused.
+oom_close() {
+  local t
+  head_still_checked; t=$?
+  if (( ! t )) && ! timeout 120 "${G[@]}" -C "$WS" fetch -q origin "refs/pull/$PR/head" 2>/dev/null; then
+    gh_get "repos/$REPO/pulls/$PR" "$BC/pr.oom.json" '.head.sha | type == "string"' || return 2
+  fi
+  jq -e '.state == "closed"' "$BC/pr.now.json" >/dev/null 2>&1 && return 0   # someone closed it meanwhile
+  jq -e --arg h "$HEAD_SHA" '.state == "open" and .head.sha == $h and .base.ref == "main"' "$BC/pr.now.json" >/dev/null 2>&1 || return 1
+  (( t == 2 )) && return 2   # open at the head checked, but the fetch above could not confirm it is still that head
+  echo "::warning::#$PR: out of memory alone in every file three times at one head, nothing rejected: closing it"
+  return 3   # refused: a batch is never closed by this job (a maintainer closes it, see the report)
+}
 if (( TOO_SLOW )); then   # closed below: only at the head that was checked
   head_still_checked; hs=$?
   if (( hs )); then
@@ -944,6 +959,44 @@ if [[ -n $MERGED ]]; then
   fi
 fi
 
+# Out of memory alone in every file and nothing rejected: the batch cannot be checked as it is, and checking
+# it again at this head would only spend the runner (a batch can run out of memory whatever its contents, so
+# this says nothing about the statements). The third such report at one head closes it (oom_close above): the
+# reports are counted by their marker, and the table below says how much memory each file reached. A file that
+# is only `fault` because its run was killed for memory elsewhere is not this: that batch is checked again.
+OOM_ONLY=0; OOM_STOP=0; OOM_MARK=""
+if (( N > 0 && ! accepted_any && ! TOO_SLOW )); then
+  OOM_ONLY=1
+  for (( i = 0; i < N; i++ )); do
+    case ${VERDICT[$i]} in
+      accepted) OOM_ONLY=0 ;;
+      fault) [[ ${REASON[$i]} == "out of memory alone"* ]] || OOM_ONLY=0 ;;
+      *) OOM_ONLY=0 ;;
+    esac
+  done
+fi
+if (( OOM_ONLY )); then
+  oom_max=$(printf '%s\n' "${REASON[@]}" | grep -oE '[0-9]+ MiB' | sort -n | tail -1)
+  # Two earlier reports of this head, each out of memory alone in every file, and this one make three. The
+  # marker is in the report itself, so it is counted from the batch's own comments (the bot's, one per head:
+  # a report edited or posted again for the same head is still one).
+  bot=$(gh api user --jq .login 2>/dev/null || true)
+  seen=$(gh_get "repos/$REPO/issues/$PR/comments?per_page=100" "$BC/comments.json" 'type == "array"' &&
+    jq -r --arg h "$HEAD_SHA" --arg b "$bot" '[.[] | select(.user.login == $b and (.body | contains("<!-- batch-oom: " + $h + " -->")))
+      | ((.body | capture("<!-- batch-report (?<r>[0-9a-f]+) -->").r) // "comment \(.id\)")] | unique | length' "$BC/comments.json" 2>/dev/null) || seen=0
+  [[ $seen =~ ^[0-9]+$ ]] || seen=0
+  if (( seen >= 2 )); then
+    # The report below is posted first and carries the marker; oom_close then closes the batch that was checked.
+    # 1: it changed while it was being checked, so it is left open and checked again as it now is. 2: whether it
+    # is still that batch could not be read, so it is left open. 3: closing is refused (see oom_close), so the
+    # report asks a maintainer to close it.
+    OOM_STOP=1
+    OOM_MARK="This is the third report at this head in which every file ran out of memory when checked alone and nothing was rejected, so this batch is closed: it cannot be checked as it is, and checking it again at this head would only spend the runner. That says nothing about the statements: a batch can run out of memory whatever its contents. Reopen it, or push a change, to have it checked again. The most memory a file reached is ${oom_max:-unknown}. <!-- batch-oom: $HEAD_SHA -->"
+  else
+    OOM_MARK="Every file in this batch ran out of memory when checked alone and nothing was rejected, so it cannot be checked as it is. That says nothing about the statements: a batch can run out of memory whatever its contents. It is checked again when it changes; if this happens three times at one head, the batch is closed. The most memory a file reached is ${oom_max:-unknown}. <!-- batch-oom: $HEAD_SHA -->"
+  fi
+fi
+
 # --- report ----------------------------------------------------------------------------------------------------------
 pending=0; held_any=0
 {
@@ -964,6 +1017,8 @@ pending=0; held_any=0
       printf '**Batch #%s**: %d files passed, but GitHub refused the push to main or could not be read; nothing was merged. A maintainer can run the batch again.\n\n' "$PR" "$n_ok"
     elif (( TOO_SLOW )); then
       printf '**Batch #%s**: %d files, none merged: its checks need more time than a run allows, so it is closed. Send the files again in smaller batches, and the slow ones on their own.\n\n' "$PR" "$N"
+    elif (( OOM_STOP )); then
+      printf '**Batch #%s**: %d files, none merged: every file ran out of memory when checked alone and nothing was rejected, three times at this head, so it is closed (below).\n\n' "$PR" "$N"\n\n' "$PR" "$N"
     else
       printf '**Batch #%s**: %d files, none merged.\n\n' "$PR" "$N"
     fi
@@ -985,7 +1040,8 @@ pending=0; held_any=0
     fi
     if (( pending )); then
       printf '\nPending credit can be sent again by a maintainer: batch-pr with credit_only.\n'
-    fi
+fi
+    (( ! OOM_ONLY )) || printf '\n%s\n' "$OOM_MARK"
   fi
 } > "$BC/report.md"
 cat "$BC/report.md"
@@ -1043,7 +1099,7 @@ done
 if (( CLOSE_MOVED || FLAG_CLOSE )) || [[ -z $MERGED && $CREDIT_ONLY == 0 && $HEAD_MOVED == 0 && $PUSH_FAILED == 0 ]]; then
   # (defer: the checker could not read main, tools/batch_check.sh prepare: as a fault, tried again)
   faults=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == fault || ${VERDICT[$i]} == defer ]] && faults=1; done
-  if (( ! faults || CLOSE_MOVED || TOO_SLOW || FLAG_CLOSE )); then
+  if (( ! faults || CLOSE_MOVED || TOO_SLOW || FLAG_CLOSE )); then   # (OOM_STOP: closed before its report, oom_close)
     for t in 1 2 3; do timeout 60 gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null 2>&1 && break; sleep $(( 10 * t )); done
   fi
 fi
