@@ -312,6 +312,29 @@ class Gate(unittest.TestCase):
             with self.assertRaises(ValueError):
                 g['index_routes'](data, pin, incomplete)
 
+    def test_full_wave_and_cross_wave_replay(self):
+        # Distinguish the group limit from rejection of duplicate identifiers.
+        def row(n):
+            key = str(n).encode()
+            return [str(n), sha(b'head'+key)[:40], 'proofs/wave-'+str(n)+'.lean',
+                    blob(key), sha(b'source'+key)]
+        rows = [row(n) for n in range(110000, 110510)]
+        groups = [dict(pin=sha(str(i).encode()), rows=rows[i:i+10])
+                  for i in range(0, 510, 10)]
+        self.assertInvalidIndex(groups)
+        carry = [row(100000)]
+        doc = dict(schema=g['CARRY_SCHEMA'], groups=groups[:50], carry=carry)
+        data = enc(doc)
+        hold = g['group_hold'](rows[:500]+carry)
+        routes = g['index_routes'](data, sha(data), hold)
+        self.assertEqual(set(routes), {r[0] for r in rows[:500]})
+        for column in range(5):
+            prior = copy.deepcopy(carry)
+            prior[0][column] = rows[499][column]
+            bad = enc(dict(doc, carry=prior))
+            with self.subTest(column=column), self.assertRaises(ValueError):
+                g['index_routes'](bad, sha(bad), g['group_hold'](rows[:500]+prior))
+
     def test_indexed_capacity_per_shard(self):
         rows = []
         trial = 0
