@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a376338_R1_H2_R4_H2_R1_H1_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a376338.R1.H2.R4.H2.R1.H1.R1.H1
+
 /-!
 Strengthen the prime-support bound for companions divisible by three.
 Coprimality with the totient gives additional exclusions when the companion
