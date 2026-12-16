@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a273875_R1_H2_R1_H3_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a273875.R1.H2.R1.H3.R1.H3
+
 /-!
 For the four-times-a-cube branch of Sun's conjecture, the equation in the
 class 7 modulo 8 factors as `v*(y+4*u)=t^3+2*u^2`, where `2*v=u+z`.
