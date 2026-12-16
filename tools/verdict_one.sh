@@ -453,12 +453,20 @@ PY
             LC_ALL=C sort | LC_ALL=C comm -23 - <(sed '$d' "$rec/list") )
   (( n == 0 && stale == 0 )) || echo "slot clean: $n files, $(( kb / 1024 )) MB, $stale leftover lock/tmp${stale_names:+ (}${stale_names# }${stale_names:+)}"
 }
+# 16 Dec: a read GitHub refused with gitmon fail-fast is noted for the dispatcher at once (tools/merger_backoff.sh
+# github_failfast_update pauses new admissions). The read's stderr goes to its own file, not the worker log, so the
+# end-of-worker log scan does not note it again.
+note_failfast() {  # $1 the read's stderr file
+  [[ -n ${OMA_FAILFAST_FILE:-} && -s $1 ]] && grep -qE 'gitmon refuses to schedule us|fail-fast:network' "$1" 2>/dev/null || return 0
+  date -u +%s >> "$OMA_FAILFAST_FILE" 2>/dev/null || :
+}
 head_files() {
   local main
   [[ -r ${GITHUB_WORKSPACE:-}/base/.github/batch-head-routes ]] || return 1
   # Bounded, so a slow GitHub sends the review on to the merge ref instead of holding the slot.
   if ! timeout -k 5 30 git -C base fetch -q --atomic --no-tags --no-write-fetch-head --refmap= --depth 2 origin \
-      "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2>/dev/null; then
+      "+refs/pull/$PR/head:refs/oma/review/head" "+refs/heads/main:refs/oma/review/main" 2> head_fetch.err; then
+    if declare -F note_failfast >/dev/null; then note_failfast head_fetch.err; fi
     HEAD_FETCH_FAILED=1
     if declare -F tick >/dev/null; then tick headfetchfail; fi
     return 1
@@ -809,8 +817,8 @@ local_lint_main() (
   [[ $root == /* && $sha =~ ^[0-9a-f]{40}$ && -d $root/base/.git &&
      -f $root/base.lock && ! base -ef $root/base && ${MERGER_LOCAL_LINT:-1} == 1 ]] || return 1
   exec 7>> "$root/base.lock" || return 1
-  flock -s -n 7 &&
-    [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] &&
+  flock -s -n 7 || exit 2   # 2: a refresh holds base.lock (lintmiss_lockbusy)
+  [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] &&
     timeout -k 1 6 git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
       --no-auto-maintenance --depth=1 "file://$root/base" "$sha" &&
     git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
@@ -820,14 +828,18 @@ local_lint_main() (
 # the checkout's HEAD. 13 Dec: GitHub's ls-refs for the live advertisement above times out under gitmon throttling (129
 # of 159 reviews 20:00-22:00Z then fetched main over the network). Not live-confirmed: a lint failure on it is checked
 # again on live main (lint_live_retry). Off: env MERGER_LOCAL_MAIN=0 or .github/merger-local-main 'off'.
-recent_runner_main() {
+recent_runner_main() {  # sets RECENT_MAIN, or RECENT_MISS to why it was not usable (logged as a tick)
   local root=${GITHUB_WORKSPACE:-} ctl="" at sha
-  [[ ${MERGER_LOCAL_MAIN:-1} == 1 && -z ${WRITER_ADMISSION:-} && $root == /* && -r $root/base_refreshed_at ]] || return 1
+  RECENT_MAIN="" RECENT_MISS=""
+  [[ ${MERGER_LOCAL_MAIN:-1} == 1 && -z ${WRITER_ADMISSION:-} && $root == /* ]] || { RECENT_MISS=off; return 1; }
+  [[ -r $root/base_refreshed_at ]] || { RECENT_MISS=nostamp; return 1; }
   read -r ctl 2>/dev/null < "$root/base/.github/merger-local-main" || :
-  [[ ${ctl,,} != off* ]] || return 1
-  read -r at sha < "$root/base_refreshed_at" && [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] || return 1
-  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-300} )) || return 1
-  [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] && printf '%s\n' "$sha"
+  [[ ${ctl,,} != off* ]] || { RECENT_MISS=off; return 1; }
+  read -r at sha < "$root/base_refreshed_at" && [[ $at =~ ^[1-9][0-9]*$ && $sha =~ ^[0-9a-f]{40}$ ]] ||
+    { RECENT_MISS=badstamp; return 1; }
+  (( $(date -u +%s) - at < ${MERGER_LOCAL_MAIN_AGE:-300} )) || { RECENT_MISS=stale; return 1; }
+  [[ $(git -C "$root/base" rev-parse --verify -q HEAD) == "$sha" ]] || { RECENT_MISS=headmoved; return 1; }
+  RECENT_MAIN=$sha
 }
 # main ($1) provably has no content/proposals: its root and content trees are read here without a lazy fetch (an
 # unreadable tree is "unknown", never "absent")
@@ -920,9 +932,19 @@ if [ "$VERDICT" = "accepted" ]; then
       lint_main=$candidate; tick lintlocal
     fi
   fi
-  if [[ -z $lint_main ]] && candidate=$(recent_runner_main) &&
-     { git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null || local_lint_main "$candidate" 2>/dev/null; }; then
-    lint_main=$candidate; lint_live_main=0; tick lintrecent
+  if [[ -z $lint_main ]]; then
+    # Why the runner's recent main was not used is logged as a tick (lintmiss_<reason>), on good runs too
+    if recent_runner_main; then
+      lrc=0
+      git --no-lazy-fetch -C base cat-file -e "$RECENT_MAIN^{commit}" 2>/dev/null || local_lint_main "$RECENT_MAIN" 2>/dev/null || lrc=$?
+      if (( lrc == 0 )); then
+        lint_main=$RECENT_MAIN; lint_live_main=0; tick lintrecent
+      elif (( lrc == 2 )); then tick lintmiss_lockbusy
+      else tick lintmiss_localfail
+      fi
+    else
+      tick "lintmiss_${RECENT_MISS:-unknown}"
+    fi
   fi
   if [[ -z $lint_main ]] && timeout -k 5 "${LINT_MAIN_FETCH_TIMEOUT:-60}" git -C base fetch -q --no-tags --depth 1 origin main 2>/dev/null; then
     lint_main=$(git -C base rev-parse --verify 'FETCH_HEAD^{commit}') || lint_main=""
