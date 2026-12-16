@@ -15,7 +15,7 @@ namespace OMA.R_oeis_a232802_R1_H1_R1_H1_R1
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 15000000 in
 private theorem wilson_exception {n : ℕ} (hlo : 65 ≤ n) (hhi : n ≤ 4160)
-    (hp : (n+1).Prime) (hWilson : (n+1)^2 ∣ n.factorial+1) : n = 562 := by
+    (_hp : (n+1).Prime) (hWilson : (n+1)^2 ∣ n.factorial+1) : n = 562 := by
   -- Each block starts 256 indices after the preceding one. Build its
   -- starting factorial in chunks to keep the depth of recursion small.
   let seed : ℕ → ℕ := Nat.rec (motive := fun _ => ℕ) (Nat.factorial 65)
@@ -71,11 +71,8 @@ private theorem higher_power {n y : ℕ} (hp : (n+1).Prime)
     (hy : n.factorial+1 = y^2) (hDvd : (n+1)^3 ∣ n.factorial+1) :
     (n+1)^4 ∣ n.factorial+1 := by
   letI : Fact (n+1).Prime := ⟨hp⟩
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    norm_num at hy
   have hVal : padicValNat (n+1) (n.factorial+1) = 2 * padicValNat (n+1) y := by
-    rw [hy, padicValNat.pow 2 hy0]
+    rw [hy, padicValNat.pow (p := n+1) y 2]
   have hD (j : ℕ) : (n+1)^j ∣ n.factorial+1 ↔ j ≤ padicValNat (n+1) (n.factorial+1) :=
     padicValNat_dvd_iff_le_of_ne_one hp.ne_one (Nat.succ_ne_zero _)
   have h3 := (hD 3).mp hDvd
