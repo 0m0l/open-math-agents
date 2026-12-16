@@ -24,6 +24,12 @@ lemma mul_transfer (t : ℂ) (P : Matrix (Fin 2) (Fin 2) ℂ) :
   ext i j
   fin_cases i <;> fin_cases j <;> simp [transfer, Matrix.mul_apply, Fin.sum_univ_two]
 
+private lemma grow (t p q : ℂ) (ht : 2 < ‖t‖) (hp : ‖q‖ + 1 ≤ ‖p‖) :
+    ‖p‖ + 1 ≤ ‖t * p - q‖ := by
+  have h := norm_sub_norm_le (t * p) q
+  rw [norm_mul] at h
+  nlinarith [norm_nonneg p, norm_nonneg q]
+
 /-- First column: `|p| ≥ |r| + 1`. -/
 lemma col (ts : List ℂ) (h : ∀ t ∈ ts, 2 < ‖t‖) :
     ‖transferProduct ts 1 0‖ + 1 ≤ ‖transferProduct ts 0 0‖ := by
@@ -37,11 +43,7 @@ lemma col (ts : List ℂ) (h : ∀ t ∈ ts, 2 < ‖t‖) :
     rw [e, transfer_mul]
     simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one]
-    have h1 : ‖t * transferProduct ts 0 0‖ - ‖transferProduct ts 1 0‖ ≤
-        ‖t * transferProduct ts 0 0 - transferProduct ts 1 0‖ := norm_sub_norm_le _ _
-    rw [norm_mul] at h1
-    have hp : 0 ≤ ‖transferProduct ts 1 0‖ := norm_nonneg _
-    nlinarith [norm_nonneg (transferProduct ts 0 0)]
+    exact grow t _ _ ht ih'
 
 /-- First row: `|p| ≥ |q| + 1`. -/
 lemma row (ts : List ℂ) (h : ∀ t ∈ ts, 2 < ‖t‖) :
@@ -56,14 +58,8 @@ lemma row (ts : List ℂ) (h : ∀ t ∈ ts, 2 < ‖t‖) :
     rw [e, mul_transfer]
     simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one, norm_neg]
-    have h1 : ‖transferProduct ts 0 0 * t‖ - ‖transferProduct ts 0 1‖ ≤
-        ‖transferProduct ts 0 0 * t + transferProduct ts 0 1‖ := by
-      have := norm_sub_norm_le (transferProduct ts 0 0 * t) (-transferProduct ts 0 1)
-      rw [norm_neg, sub_neg_eq_add] at this
-      exact this
-    rw [norm_mul] at h1
-    have hq : 0 ≤ ‖transferProduct ts 0 1‖ := norm_nonneg _
-    nlinarith [norm_nonneg (transferProduct ts 0 0)]
+    simpa only [mul_comm t, sub_neg_eq_add] using
+      grow t (transferProduct ts 0 0) (-transferProduct ts 0 1) ht (by simpa using ih')
 
 end OMA.MO162399
 
@@ -76,23 +72,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_162399.main := by
     obtain ⟨t, ts', rfl⟩ := List.exists_cons_of_ne_nil hne
     have ht : 2 < ‖t‖ := hts t (List.mem_cons_self)
     have hrest : ∀ s ∈ ts', 2 < ‖s‖ := fun s hs => hts s (List.mem_cons_of_mem _ hs)
-    have hc := col ts' hrest
-    have hr := row ts' hrest
-    have e : transferProduct (t :: ts') = transfer t * transferProduct ts' := by
-      simp [transferProduct]
-    rw [e, transfer_mul, Matrix.trace_fin_two]
+    let P := transferProduct ts'
+    have hc : ‖P 1 0‖ + 1 ≤ ‖P 0 0‖ := col ts' hrest
+    have hr : ‖P 0 1‖ + 1 ≤ ‖P 0 0‖ := row ts' hrest
+    change 2 < ‖(transfer t * P).trace‖
+    rw [transfer_mul, Matrix.trace_fin_two]
     simp only [Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_fin_one]
-    have h1 : ‖t * transferProduct ts' 0 0‖ - ‖transferProduct ts' 1 0 - transferProduct ts' 0 1‖ ≤
-        ‖t * transferProduct ts' 0 0 - (transferProduct ts' 1 0 - transferProduct ts' 0 1)‖ :=
-      norm_sub_norm_le _ _
-    have h2 : ‖transferProduct ts' 1 0 - transferProduct ts' 0 1‖ ≤
-        ‖transferProduct ts' 1 0‖ + ‖transferProduct ts' 0 1‖ := norm_sub_le _ _
+    have h1 := norm_sub_norm_le (t * P 0 0) (P 1 0 - P 0 1)
     rw [norm_mul] at h1
-    have e2 : t * transferProduct ts' 0 0 - transferProduct ts' 1 0 + transferProduct ts' 0 1 =
-        t * transferProduct ts' 0 0 - (transferProduct ts' 1 0 - transferProduct ts' 0 1) := by
-      ring
-    rw [e2]
-    have hp1 : 1 ≤ ‖transferProduct ts' 0 0‖ := by
-      linarith [norm_nonneg (transferProduct ts' 1 0)]
-    nlinarith [norm_nonneg (transferProduct ts' 1 0), norm_nonneg (transferProduct ts' 0 1)]
+    have h2 := norm_sub_le (P 1 0) (P 0 1)
+    rw [show t * P 0 0 - P 1 0 + P 0 1 = t * P 0 0 - (P 1 0 - P 0 1) by ring]
+    nlinarith [norm_nonneg (P 1 0), norm_nonneg (P 0 1)]

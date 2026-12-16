@@ -11,11 +11,11 @@ is all positive integers.
 `-a(k) < h` of the entry's program, `a(k) + h = 1` is allowed and this argument does not apply.)
 -/
 
-namespace OMA.P257705
+namespace P
 
 open OMA.S_oeis_a257705
 
-lemma step_ge (L : List (ℤ × ℤ)) (hL : 2 ≤ L.headI.1) : 2 ≤ (step L).1 := by
+lemma s (L : List (ℤ × ℤ)) (hL : 2 ≤ L.headI.1) : 2 ≤ (step L).1 := by
   unfold step
   simp only
   split_ifs with hS
@@ -24,19 +24,19 @@ lemma step_ge (L : List (ℤ × ℤ)) (hL : 2 ≤ L.headI.1) : 2 ≤ (step L).1 
     omega
   · exact le_add_of_le_of_nonneg hL (Nat.cast_nonneg _)
 
-lemma head_ge : ∀ n, 2 ≤ (hist 2 0 n).headI.1
+lemma h : ∀ n, 2 ≤ (hist 2 0 n).headI.1
   | 0 => by simp [hist]
   | n + 1 => by
     simp only [hist, List.headI_cons]
-    exact step_ge _ (head_ge n)
+    exact s _ (h n)
 
-end OMA.P257705
+end P
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a257705.main) := by
   intro h
   have hr := ((h 2 0).2.1 (by norm_num)).2
   have h1 : (1 : ℤ) ∈ Set.range (OMA.S_oeis_a257705.A 2 0) := by rw [hr]; norm_num
   obtain ⟨n, hn⟩ := h1
-  have := OMA.P257705.head_ge n
+  have := P.h n
   unfold OMA.S_oeis_a257705.A at hn
   omega
