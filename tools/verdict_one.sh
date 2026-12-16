@@ -566,6 +566,11 @@ if [[ $FPATH =~ ^proofs/ && $MODE == new ]] && source "$(dirname "${BASH_SOURCE[
   if [[ -n ${OMA_ORDER_TICKET:-} ]]; then
     { printf 'none\n' > "$OMA_ORDER_TICKET.path.tmp" && mv -- "$OMA_ORDER_TICKET.path.tmp" "$OMA_ORDER_TICKET.path"; } || true
   fi
+  # Said once on the pull request (16 Dec: #285936 waited four days with no word): which flag, and why.
+  FLAG_WHY=$(flagged_reason "$PID" ${GITHUB_WORKSPACE:+"$GITHUB_WORKSPACE/base"} base)
+  if source "$(dirname "${BASH_SOURCE[0]}")/site_receipt.sh"; then
+    site_receipt_comment_once "$PR" "Waiting: the statement \`$PID\` is flagged in \`content/open_review.json\` on main${FLAG_WHY:+ ($FLAG_WHY)}. A proof of a flagged statement gets no verdict while the flag stands: this pull request is neither merged nor rejected, and it gets its verdict in its place once the flag is resolved (the statement restated or the flag lifted). If you think the flag is wrong, say so in an issue or on Discord. This is said once." flagged
+  fi
   touch order_hold.flag
   echo "$FLAG_HELD"
   exit 0

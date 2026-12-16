@@ -1,6 +1,9 @@
 """Offline Git fixtures and synthetic, one-use Ed25519 keys. No network or Lean."""
 import base64
+import concurrent.futures
 import contextlib
+import copy
+import zlib
 import io
 import json
 import os
@@ -52,7 +55,8 @@ class Gate(unittest.TestCase):
         self.repo = self.work / 'git'
         self.root = self.work / 'root'
         self.repo.mkdir()
-        self.env = dict(os.environ, BATCH_HF_MODE='reuse', GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_ALLOW_PROTOCOL='file')
+        isolated = {k:v for k,v in os.environ.items() if not k.startswith('BATCH_HF_')}
+        self.env = dict(isolated, BATCH_HF_MODE='reuse', GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_ALLOW_PROTOCOL='file')
         for k in ('GIT_DIR','GIT_WORK_TREE','GIT_INDEX_FILE','GIT_ALTERNATE_OBJECT_DIRECTORIES','GIT_OBJECT_DIRECTORY','GIT_COMMON_DIR'):
             self.env.pop(k, None)
         self.git('init', '-q')
@@ -65,9 +69,8 @@ class Gate(unittest.TestCase):
         self.git('-c','user.name=Test','-c','user.email=test@example.invalid','commit','-qm','fixture')
         return self.git('rev-parse','HEAD')
 
-    def init(self, old=None):
+    def init(self, old=None, name='proofs/A.lean'):
         data = b'import Mathlib\n'
-        name = 'proofs/A.lean'
         for f in g['FILES']:
             p = self.repo / f
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -127,8 +130,8 @@ class Gate(unittest.TestCase):
         else:
             self.assertEqual(proc.stdout,b'')
 
-    def dynamic(self):
-        self.init()
+    def dynamic(self, name='proofs/A.lean'):
+        self.init(name=name)
         (self.root/'tools/hf_scope.txt').write_bytes(b'')
         (self.root/'tools/hf_campaign.json').write_bytes(b'{}\n')
         self.env.update(BATCH_HF_CAMPAIGN_SHA256=sha(enc(self.cfg)),
@@ -146,6 +149,241 @@ class Gate(unittest.TestCase):
             self.assertEqual(g['run'](self.work, '42', self.merge, self.repo, self.repo,
                                       self.merge, 'worker', '0'), 0)
         self.assertEqual(json.loads(stream.getvalue()), dict(self.lint, verdict='accepted', reason='', checker='remote'))
+
+    def indexed(self):
+        self.dynamic('proofs/a.lean')
+        owner = zlib.crc32(b'proofs/a.lean') % 64
+        def row(n):
+            key = str(n)
+            start = 0
+            while True:
+                path = 'proofs/unit-' + key + '-' + str(start) + '.lean'
+                if n not in (43, 100) or zlib.crc32(path.encode()) % 64 == owner:
+                    break
+                start += 1
+            return [key, sha(('head'+key).encode())[:40], path,
+                    sha(('blob'+key).encode())[:40], sha(('digest'+key).encode())]
+        for n in range(43, 52):
+            key, head, *file = row(n)
+            item = dict(pr=n, head=head, files=[file], old=None)
+            self.cfg['cases'][key] = item
+            self.report['rows'].append(dict(pr=n, item=sha(enc(item)), observed='review',
+                                            lint='1'*64, result='2'*64))
+        self.pin = sha(enc(self.cfg))
+        self.packet = enc(dict(campaign=self.cfg, receipt=self.wire()))
+        first = [[n, item['head'], *item['files'][0]] for n, item in self.cfg['cases'].items()]
+        second = [row(n) for n in range(100, 110)]
+        self.groups = [dict(pin=self.pin, rows=first), dict(pin='4'*64, rows=second)]
+        self.index = enc(dict(schema=g['INDEX_SCHEMA'], groups=self.groups))
+        self.anchor = sha(self.index)
+        census = self.work/'census'
+        bc = self.work/'batch'
+        census.mkdir()
+        bc.mkdir()
+        self.env.update(BATCH_HF_CAMPAIGN_SHA256='', BATCH_HF_INDEX_SHA256=self.anchor,
+                        BATCH_HF_HOLD=g['group_hold'](first+second), SHARD=str(owner), SHARDS='64',
+                        BATCH_CENSUS=str(census), OUT=str(census), BC=str(bc))
+        self.calls = []
+        def fetch(pin, folder='campaigns', *, window=None):
+            self.calls.append((folder, pin))
+            if (folder, pin) == ('indexes', self.anchor):
+                return self.index
+            if (folder, pin) == ('campaigns', self.pin):
+                return self.packet
+            raise ValueError('unavailable')
+        self.enterContextCompat(mock.patch.dict(g['run'].__globals__, fetch_packet=fetch))
+        self.enterContextCompat(mock.patch.dict(os.environ, self.env, clear=True))
+        g['stage_index']()
+        owners, hold = g['shard_routes']()
+        self.assertTrue({'42', '43', '100'}.issubset(owners))
+        os.environ['BATCH_HF_LOCAL_HOLD'] = hold
+        self.checked_call = lambda: g['run'](self.work, '42', self.merge, self.repo, self.repo,
+                                                self.merge, 'worker', '0')
+        return owners
+
+    def enterContextCompat(self, patch):
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    def test_indexed_groups_independent_and_cached(self):
+        owners = self.indexed()
+        self.assertEqual(self.calls, [('indexes', self.anchor)])
+        with mock.patch('time.time', return_value=self.now):
+            for _ in range(3):
+                with self.assertRaises(ValueError):
+                    g['indexed_packet']('100', owners['100'][0])
+            self.assertEqual(self.calls.count(('campaigns', self.groups[1]['pin'])), 1)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+                approved = list(pool.map(lambda n: g['indexed_packet'](n, owners[n][0])[-1], ['42','43']*5))
+            self.assertTrue(all(list(result) == ['42'] for result in approved))
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(self.checked_call(), 0)
+            self.assertEqual(json.loads(stream.getvalue()),
+                             dict(self.lint, verdict='accepted', reason='', checker='remote'))
+            self.assertEqual(self.calls.count(('campaigns', self.pin)), 1)
+        with mock.patch('time.time', return_value=self.now+60), self.assertRaises(ValueError):
+            g['indexed_packet']('100', owners['100'][0])
+        self.assertEqual(self.calls.count(('campaigns', self.groups[1]['pin'])), 2)
+        with mock.patch('time.time', return_value=self.now+895), self.assertRaises(ValueError):
+            self.checked_call()
+        # Even a valid cache hit cannot make a late match publishable.
+        with mock.patch('time.time', side_effect=[self.now, self.now+895]), self.assertRaises(ValueError):
+            self.checked_call()
+        file = Path(self.env['BC']) / ('hf-packets-'+self.anchor) / (self.pin+'.json')
+        file.write_bytes(enc(dict(campaign=self.cfg, receipt=self.wire(reviewer={'accepted':['43']}))))
+        with self.assertRaises(ValueError):
+            self.checked_call()
+        self.assertEqual(self.calls.count(('campaigns', self.pin)), 1)
+
+    def test_indexed_scope_and_ownership(self):
+        owners = self.indexed()
+        for key, value in dict(BATCH_HF_HOLD='|42@'+self.merge+'|', BATCH_HF_LOCAL_HOLD='|',
+                BATCH_HF_CAMPAIGN_SHA256='b'*64, BATCH_HF_INDEX_SHA256='1'*64, BATCH_HF_RECEIPT='x',
+                BATCH_HF_MODE='observe', SHARD='64', SHARDS='63', GITHUB_EVENT_NAME='pull_request',
+                GITHUB_REF='refs/heads/topic', GITHUB_RUN_ATTEMPT='2').items():
+            with self.subTest(key=key), mock.patch.dict(os.environ,{key:value}), self.assertRaises(ValueError):
+                self.checked_call()
+        with mock.patch.dict(os.environ, SHARD=str((int(self.env['SHARD'])+1)%64)):
+            os.environ['BATCH_HF_LOCAL_HOLD'] = g['shard_routes']()[1]
+            with self.assertRaises(KeyError):
+                self.checked_call()
+        with self.assertRaises(ValueError):
+            g['indexed_packet']('42', owners['43'][0])
+        self.assertEqual(self.calls, [('indexes', self.anchor)])
+        (Path(self.env['BATCH_CENSUS'])/'hf-index.json').write_bytes(self.index + b'\n')
+        with self.assertRaises(ValueError):
+            self.checked_call()
+        self.assertEqual(self.calls, [('indexes', self.anchor)])
+
+    def test_indexed_identity_and_membership(self):
+        self.indexed()
+        for field in range(5):
+            groups = copy.deepcopy(self.groups)
+            groups[1]['rows'][0][field] = groups[0]['rows'][0][field]
+            self.assertInvalidIndex(groups)
+        for groups in (self.groups[::-1], self.groups*2, self.groups*26, [],
+                       [dict(self.groups[0], pin=self.groups[1]['pin']),self.groups[1]],
+                       [dict(self.groups[0], rows=self.groups[0]['rows'][:-1])],
+                       [dict(self.groups[0], rows=self.groups[0]['rows'][::-1])]):
+            self.assertInvalidIndex(groups)
+        for raw in (self.index+b'\n', b'{"groups":[],'+self.index[1:]):
+            with self.assertRaises(ValueError):
+                g['index_routes'](raw, sha(raw), self.env['BATCH_HF_HOLD'])
+        group = copy.deepcopy(self.groups[0])
+        group['rows'][0][2] = 'proofs/different.lean'
+        with self.assertRaises(ValueError):
+            g['verified_group'](self.packet, group)
+
+    def assertInvalidIndex(self, groups):
+        hold = g['group_hold']([row for group in groups for row in group['rows']])
+        raw = enc(dict(schema=g['INDEX_SCHEMA'], groups=groups))
+        with self.assertRaises(ValueError):
+            g['index_routes'](raw, sha(raw), hold)
+
+    def test_indexed_carry_is_hold_only(self):
+        self.indexed()
+        first, second = self.groups
+        carry = second['rows']
+        doc = dict(schema=g['CARRY_SCHEMA'], groups=[first], carry=carry)
+        data = enc(doc)
+        hold = self.env['BATCH_HF_HOLD']
+        pin = sha(data)
+        routes = g['index_routes'](data, pin, hold)
+        self.assertEqual(set(routes), set(self.cfg['cases']))
+        self.assertEqual(g['group_hold']([]), '|')
+        (Path(self.env['BATCH_CENSUS'])/'hf-index.json').write_bytes(data)
+        with mock.patch.dict(os.environ, BATCH_HF_INDEX_SHA256=pin):
+            local, scope = g['shard_routes']()
+            self.assertIn('42', local)
+            self.assertNotIn('100', local)
+            os.environ['BATCH_HF_LOCAL_HOLD'] = scope
+            with self.assertRaises(KeyError):
+                g['indexed_packet']('100', carry[0][1])
+            self.assertEqual(self.calls, [('indexes', self.anchor)])
+            self.assertEqual(list(g['indexed_packet']('42', self.merge)[-1]), ['42'])
+        for bad in (dict(doc, schema=g['INDEX_SCHEMA']), dict(doc, carry=[]),
+                    dict(doc, carry=carry[::-1]), dict(doc, carry=[first['rows'][0]]+carry),
+                    dict(doc, carry=carry+carry), dict(doc, extra=False)):
+            raw = enc(bad)
+            with self.assertRaises(ValueError):
+                g['index_routes'](raw, sha(raw), hold)
+        for incomplete in (g['group_hold'](first['rows']), g['group_hold'](carry), hold+'x', 'x'*48001):
+            with self.assertRaises(ValueError):
+                g['index_routes'](data, pin, incomplete)
+
+    def test_full_wave_and_cross_wave_replay(self):
+        # Distinguish the group limit from rejection of duplicate identifiers.
+        def row(n):
+            key = str(n).encode()
+            return [str(n), sha(b'head'+key)[:40], 'proofs/wave-'+str(n)+'.lean',
+                    blob(key), sha(b'source'+key)]
+        rows = [row(n) for n in range(110000, 110510)]
+        groups = [dict(pin=sha(str(i).encode()), rows=rows[i:i+10])
+                  for i in range(0, 510, 10)]
+        self.assertInvalidIndex(groups)
+        carry = [row(100000)]
+        doc = dict(schema=g['CARRY_SCHEMA'], groups=groups[:50], carry=carry)
+        data = enc(doc)
+        hold = g['group_hold'](rows[:500]+carry)
+        routes = g['index_routes'](data, sha(data), hold)
+        self.assertEqual(set(routes), {r[0] for r in rows[:500]})
+        for column in range(5):
+            prior = copy.deepcopy(carry)
+            prior[0][column] = rows[499][column]
+            bad = enc(dict(doc, carry=prior))
+            with self.subTest(column=column), self.assertRaises(ValueError):
+                g['index_routes'](bad, sha(bad), g['group_hold'](rows[:500]+prior))
+
+    def test_small_groups_keep_global_and_per_worker_limits(self):
+        def row(n):
+            key = str(n).encode()
+            return [str(n), sha(b'head'+key)[:40], 'proofs/wave-'+str(n)+'.lean',
+                    blob(key), sha(b'source'+key)]
+
+        def make(count, width):
+            rows = [row(n) for n in range(110000, 110000+count*width)]
+            groups = [dict(pin=sha(str(i).encode()), rows=rows[i:i+width])
+                      for i in range(0, len(rows), width)]
+            return dict(schema=g['SMALL_SCHEMA'], groups=groups, width=width, carry=[row(100000)])
+
+        def inspect(doc):
+            data = enc(doc)
+            rows = [r for group in doc['groups'] for r in group['rows']]
+            hold = g['group_hold'](rows + doc['carry'])
+            return g['index_routes'](data, sha(data), hold)
+
+        for count, width in ((100, 5), (83, 6), (1, 6)):
+            routes = inspect(make(count, width))
+            self.assertEqual(len(routes), count*width)
+            self.assertEqual(len({record[2]['pin'] for record in routes.values()}), count)
+            self.assertNotIn('100000', routes)
+        for count, width in ((101, 5), (84, 6), (1, 4), (1, 7)):
+            with self.assertRaises(ValueError):
+                inspect(make(count, width))
+        doc = make(100, 5)
+        for width in (6, True, 5.0, '5'):
+            with self.assertRaises(ValueError):
+                inspect(dict(doc, width=width))
+        doc['groups'][-1]['rows'][-1][4] = doc['groups'][0]['rows'][0][4]
+        with self.assertRaises(ValueError):
+            inspect(doc)
+
+    def test_indexed_capacity_per_shard(self):
+        rows = []
+        trial = 0
+        while len(rows) < 50:
+            trial += 1
+            path = 'proofs/cap-'+str(trial)+'.lean'
+            if zlib.crc32(path.encode()) % 64 == 0:
+                rows.append([str(trial),sha(path.encode())[:40],path,blob(path.encode()),sha(('b'+path).encode())])
+        groups = [dict(pin=sha(str(i).encode()),rows=rows[i:i+10]) for i in range(0,50,10)]
+        self.assertInvalidIndex(groups)
+        for i in (0,1):
+            rows[i][2] = 'proofs/other-'+str(i)+'.lean'
+            self.assertNotEqual(zlib.crc32(rows[i][2].encode()) % 64, 0)
+        raw = enc(dict(schema=g['INDEX_SCHEMA'], groups=groups))
+        self.assertEqual(len(g['index_routes'](raw, sha(raw), g['group_hold'](rows))), 50)
 
     def test_delivery_exact_scope_and_environment(self):
         packet = self.dynamic()
@@ -192,6 +430,11 @@ class Gate(unittest.TestCase):
             self.assertEqual(kw, {'headers':{'Accept':'application/json','Cache-Control':'no-cache'}})
             response.read.assert_called_once_with(g['PACKET_LIMIT']+1)
             conn.close.assert_called_once()
+            self.assertEqual(g['fetch_packet'](pin, 'indexes', window=310), packet)
+            self.assertTrue(conn.request.call_args.args[1].endswith('/indexes/'+pin+'.json?window=310'))
+            for folder,window in (('../other', 310), ('campaigns', 'x'), ('campaigns', -1)):
+                with self.assertRaises(ValueError):
+                    g['fetch_packet'](pin, folder, window=window)
             for status, coding, data in [(301,None,packet),(404,None,packet),(200,'gzip',packet),
                                          (200,None,b'x'*(g['PACKET_LIMIT']+1))]:
                 response.status = status
@@ -203,15 +446,24 @@ class Gate(unittest.TestCase):
                 g['fetch_packet']('../path')
 
     def test_delivery_worker_records_once(self):
-        packet = self.dynamic()
+        self.record_once(self.dynamic())
+
+    def test_indexed_worker_records_once(self):
+        self.indexed()
+        self.env['BATCH_HF_LOCAL_HOLD'] = os.environ['BATCH_HF_LOCAL_HOLD']
+        self.record_once(self.packet)
+
+    def record_once(self, packet):
         # A local fixture replaces only the GET. All cryptographic checks, the
         # worker gate, file comparison and ordinary verdict writer are real.
         gate = self.root/'tools/hf_gate.py'
-        source = GATE.read_text().replace('def fetch_packet(pin):', 'def fetch_packet(pin):\n    return ' + repr(packet))
+        header = "def fetch_packet(pin, folder='campaigns', *, window=None):"
+        self.assertIn(header, GATE.read_text())
+        source = GATE.read_text().replace(header, header + '\n    return ' + repr(packet))
         gate.write_text(source)
         shell = (TOOLS/'batch_check.sh').read_text()
         functions = []
-        for name in ('judged_commit','hf_route','record','hf_hold','hf_delivery_tick','past_deadline','log'):
+        for name in ('judged_commit','hf_dynamic','hf_route','record','hf_hold','hf_delivery_tick','past_deadline','log'):
             start = shell.index('\n'+name+'() {')
             end = shell.index('\n', start+1) if name=='log' else shell.index('\n}',start)+2
             functions.append(shell[start:end])
@@ -332,6 +584,30 @@ hf_delivery_tick
         base = self.commit()
         with self.assertRaises(ValueError):
             check()
+
+    def test_selected_imports_are_exact(self):
+        path = 'statements/mo-486000.lean'
+        file = self.repo / path
+        file.parent.mkdir()
+        source = b'import Mathlib.Data.ZMod.Defs\nimport Mathlib.Data.Nat.Prime.Defs\n'
+        file.write_bytes(source)
+        base = self.commit()
+        lint = dict(prerequisite=path, imports='OMAStatements.S_mo_486000')
+        def check():
+            g['import_matches'](lint, {path:None}, self.repo, base, self.repo)
+        # The right header with different bytes must not match the real pin.
+        with self.assertRaises(ValueError):
+            check()
+        _, modules = g['_SELECTED'][path]
+        with mock.patch.dict(g['_SELECTED'], {path:(sha(source), modules)}):
+            check()
+            file.write_bytes(source+b'\n')
+            with self.assertRaises(ValueError):
+                check()
+        for bad in (b'import Mathlib\n', source+b'import Other\n', source.replace(b'Defs', b'Other')):
+            file.write_bytes(bad)
+            with mock.patch.dict(g['_SELECTED'], {path:(sha(bad), modules)}), self.assertRaises(ValueError):
+                check()
 
     def test_worker_end_to_end(self):
         self.init()

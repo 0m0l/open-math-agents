@@ -1,4 +1,4 @@
-"""One reviewed, bounded HF flight. The GitHub worker still owns every decision.
+"""Review bounded HF flights. The GitHub worker still owns every decision.
 
 Called only for the trusted main checkout, after ordinary preparation. Exit 10
 for out-of-scope submissions, 20 to defer, 0 with a locally constructed success.
@@ -163,6 +163,29 @@ def evidence(raw, cfg, wire, now):
     return {p: rows[p] for p in accepted}
 
 
+# These exact upstream statements import selected modules from the same
+# pinned Mathlib as the worker. Never rewrite their imports to "import Mathlib".
+_SELECTED = {
+    'statements/mo-486000.lean': (
+        '1ca2a33d47cc8178a7441c1b8768c1269fac10b60ffda62e28b7323592be66f6',
+        ('Data.ZMod.Defs', 'Data.Nat.Prime.Defs')),
+    'statements/mo-491660.lean': (
+        '95fbec3e10e7c0817ae799a64e9c00c63757f54663741ab353951eba68170b53',
+        ('ModelTheory.Algebra.Field.IsAlgClosed', 'FieldTheory.RatFunc.Basic',
+         'FieldTheory.IsAlgClosed.AlgebraicClosure')),
+    'statements/mo-463808.lean': (
+        '19fb27f422173aa3422690e10d0fedb657a186f5bead6feba6eeea7368713001',
+        ('Algebra.Algebra.Spectrum.Basic', 'Data.Matrix.Block', 'LinearAlgebra.Matrix.Rank',
+         'Data.Complex.Basic')),
+    'statements/mo-424956.lean': (
+        'fa0338e2fb2600a7b1af0f8244388f389ae3070e7af046744ad626e84770a5bd',
+        ('Topology.Order.Basic', 'Topology.Instances.Real.Lemmas', 'Order.Filter.AtTopBot.Basic')),
+    'statements/mo-279690.lean': (
+        '113524b69d4e4d8fbd217fbe67fc3f4fc7590dede25c6f521ab95ada9f972c8e',
+        ('GroupTheory.Perm.Basic', 'Data.Fintype.Perm')),
+}
+
+
 def import_matches(lint, required, repo, base, root):
     module = lint['imports']
     if module == 'Mathlib' or re.fullmatch(r'FormalConjectures(?:\.[A-Za-z0-9_]+)+', module):
@@ -177,8 +200,15 @@ def import_matches(lint, required, repo, base, root):
     require(module == module_name(name))
     paths = git(repo, 'ls-tree', '-z', '--name-only', base, '--', 'statements/').decode().split('\0')
     require([p for p in paths if p.endswith('.lean') and module_name(p) == module] == [name])
-    source = read(root / name).decode()
-    require(source.startswith('import Mathlib\n') and not re.search(r'\bimport\b', source[15:]))
+    payload = read(root / name)
+    if name in _SELECTED:
+        digest, modules = _SELECTED[name]
+        require(sha(payload) == digest)
+        header = ''.join('import Mathlib.'+module+'\n' for module in modules)
+    else:
+        header = 'import Mathlib\n'
+    source = payload.decode()
+    require(source.startswith(header) and not re.search(r'\bimport\b', source[len(header):]))
 
 
 def match(work, repo, project, merge, item, cfg, row):
@@ -234,15 +264,19 @@ def match(work, repo, project, merge, item, cfg, row):
 PACKET_LIMIT = 1024 * 1024
 
 
-def fetch_packet(pin):
+def fetch_packet(pin, folder='campaigns', *, window=None):
     """Untrusted bytes only. No credentials, redirects, executable files or PR URLs."""
     import http.client
     hx(pin)
+    require(folder in ('campaigns', 'indexes'))
+    if window is None:
+        window = int(time.time()) // 60
+    require(type(window) is int and window >= 0)
     conn = http.client.HTTPSConnection('raw.githubusercontent.com', timeout=2)
     try:
         # A previous 404 must not be cached for the entire 15-minute receipt.
-        path = ('/lefttosolve2/open-math-agents/refs/heads/hf-receipts/campaigns/'
-                + pin + '.json?window=' + str(int(time.time()) // 60))
+        path = ('/lefttosolve2/open-math-agents/refs/heads/hf-receipts/' + folder + '/'
+                + pin + '.json?window=' + str(window))
         conn.request('GET', path, headers={'Accept': 'application/json', 'Cache-Control': 'no-cache'})
         response = conn.getresponse()
         require(response.status == 200 and not response.getheader('Content-Encoding'))
@@ -268,37 +302,195 @@ def delivery(packet, pin, hold):
     return raw, cfg, obj['receipt']
 
 
+INDEX_SCHEMA = 'lts/multi-hf-delivery/1'
+CARRY_SCHEMA = 'lts/multi-hf-delivery/2'
+SMALL_SCHEMA = 'lts/multi-hf-delivery/3'
+
+
+def trusted_context():
+    require(os.environ.get('GITHUB_REPOSITORY') == 'lefttosolve2/open-math-agents'
+            and os.environ.get('GITHUB_REF') == 'refs/heads/main'
+            and os.environ.get('GITHUB_WORKFLOW_REF') ==
+            'lefttosolve2/open-math-agents/.github/workflows/batch-check.yml@refs/heads/main'
+            and os.environ.get('GITHUB_RUN_ATTEMPT') == '1'
+            and os.environ.get('GITHUB_EVENT_NAME') in ('push', 'schedule', 'workflow_dispatch'))
+
+
+def group_hold(rows):
+    return '|' + ''.join(n + '@' + h + '|' for n, h, *_ in sorted(rows, key=lambda row: int(row[0])))
+
+
+def index_routes(data, anchor, hold):
+    """Authenticate routing hints only. No index entry is a proof verdict."""
+    import zlib
+    require(type(data) is bytes and 0 < len(data) <= PACKET_LIMIT and sha(data) == hx(anchor))
+    doc = decode(data)
+    require(type(doc) is dict and encode(doc) == data)
+    # Fixed-width groups preserve the old 500-revision ceiling. Older
+    # readers reject this schema instead of applying partial reservations.
+    small = doc.get('schema') == SMALL_SCHEMA
+    width = 10
+    if small:
+        exact(doc, 'schema groups carry width')
+        width = doc['width']
+        require(type(width) is int and width in (5, 6))
+        carry = doc['carry']
+        require(type(carry) is list and len(carry) <= 1000)
+    elif doc.get('schema') == CARRY_SCHEMA:
+        exact(doc, 'schema groups carry')
+        carry = doc['carry']
+        require(type(carry) is list and 0 < len(carry) <= 1000)
+    else:
+        exact(doc, 'schema groups')
+        require(doc['schema'] == INDEX_SCHEMA)
+        carry = []
+    groups = doc['groups']
+    require(type(groups) is list and 1 <= len(groups) <= 500 // width)
+    require(type(hold) is str and hold.isascii() and len(hold) <= 48000)
+    routes, used, loads, previous = {}, set(), [0] * 64, 0
+    def validate_rows(rows, group):
+        number = 0
+        for row in rows:
+            require(type(row) is list and len(row) == 5)
+            n, head, path, oid, digest = row
+            require(type(n) is str and re.fullmatch('[1-9][0-9]{0,8}', n) and int(n) > number)
+            require(type(path) is str and re.fullmatch(r'proofs/[a-z0-9-]{1,204}\.lean', path))
+            identities = {n, hx(head, 40), path, hx(oid, 40), hx(digest)}
+            require(len(identities) == 5 and not used.intersection(identities))
+            used.update(identities)
+            number = int(n)
+            if group is not None:
+                owner = zlib.crc32(path.encode()) % 64
+                loads[owner] += 1
+                require(loads[owner] <= 48)
+                routes[n] = (head, owner, group)
+    for group in groups:
+        exact(group, 'pin rows')
+        pin, rows = hx(group['pin']), group['rows']
+        require(pin not in used and pin != anchor and type(rows) is list and len(rows) == width)
+        used.add(pin)
+        validate_rows(rows, group)
+        require(int(rows[0][0]) > previous)
+        previous = int(rows[0][0])
+    # Carried reservations are never active instructions. Their heads stay
+    # globally held, without selection hints, packets or acceptance paths.
+    validate_rows(carry, None)
+    require(group_hold([row for group in groups for row in group['rows']] + carry) == hold)
+    return routes
+
+
+def index_anchor():
+    trusted_context()
+    require(os.environ.get('BATCH_HF_MODE') == 'reuse'
+            and not os.environ.get('BATCH_HF_CAMPAIGN_SHA256')
+            and not os.environ.get('BATCH_HF_RECEIPT'))
+    return hx(os.environ['BATCH_HF_INDEX_SHA256']), os.environ['BATCH_HF_HOLD']
+
+
+def stage_index():
+    """The census makes one anonymous GET for all shards, before upload."""
+    anchor, hold = index_anchor()
+    data = fetch_packet(anchor, 'indexes')
+    index_routes(data, anchor, hold)
+    with (Path(os.environ['OUT']) / 'hf-index.json').open('xb') as sink:
+        require(sink.write(data) == len(data))
+
+
+def shard_routes():
+    anchor, hold = index_anchor()
+    require(os.environ['SHARDS'] == '64' and re.fullmatch('0|[1-9][0-9]?', os.environ['SHARD']))
+    shard = int(os.environ['SHARD'])
+    require(0 <= shard < 64)
+    census = Path(os.environ.get('BATCH_CENSUS', '/mnt/oma/census'))
+    routes = index_routes(read(census / 'hf-index.json'), anchor, hold)
+    local = {n: (h, group) for n, (h, owner, group) in routes.items() if owner == shard}
+    return local, group_hold([(n, h) for n, (h, _) in local.items()])
+
+
+def verified_group(data, group):
+    raw, cfg, wire = delivery(data, group['pin'], group_hold(group['rows']))
+    rows = [[n, item['head'], *item['files'][0]]
+            for n, item in sorted(cfg['cases'].items(), key=lambda pair: int(pair[0]))]
+    require(rows == group['rows'])
+    return raw, cfg, wire, evidence(raw, cfg, wire, time.time())
+
+
+def public_packet(group):
+    """One immutable signed packet per group per runner. Recheck on every read.
+
+    The cache lives outside proof work directories. A failed transfer can be
+    retried during the next transport window, never by every PR in this group.
+    """
+    import fcntl
+    pin = hx(group['pin'])
+    base = Path(os.environ['BC'])
+    require(base.is_absolute() and not base.is_symlink() and base.is_dir())
+    cache = base / ('hf-packets-' + hx(os.environ['BATCH_HF_INDEX_SHA256']))
+    cache.mkdir(mode=0o700, exist_ok=True)
+    require(not cache.is_symlink() and cache.is_dir() and cache.stat().st_uid == os.getuid()
+            and cache.stat().st_mode & 0o077 == 0)
+    packet = cache / (pin + '.json')
+    flags = os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW
+    with os.fdopen(os.open(cache / (pin + '.lock'), flags, 0o600), 'r+b') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if packet.exists():
+            return verified_group(read(packet), group)
+        window = int(time.time()) // 60
+        stamp = str(window).encode()
+        require(lock.read(32) != stamp)
+        lock.seek(0)
+        lock.truncate()
+        lock.write(stamp)
+        lock.flush()
+        data = fetch_packet(pin, window=window)
+        result = verified_group(data, group)
+        with tempfile.NamedTemporaryFile(dir=cache, delete=False) as tmp:
+            require(tmp.write(data) == len(data))
+        os.replace(tmp.name, packet)
+        return result
+
+
+def indexed_packet(pr, head):
+    routes, hold = shard_routes()
+    require(hold == os.environ.get('BATCH_HF_LOCAL_HOLD'))
+    expected, group = routes[pr]
+    require(hx(head, 40) == expected)
+    return public_packet(group)
+
+
 def run(work, pr, head, repo, project, merge, mode, degraded):
     tools = work / 'root/tools'
     scope = read(tools / 'hf_scope.txt').decode('ascii').split()
     pin = os.environ.get('BATCH_HF_CAMPAIGN_SHA256', '')
+    index = os.environ.get('BATCH_HF_INDEX_SHA256', '')
     hold = os.environ.get('BATCH_HF_HOLD', '')
     wire = os.environ.get('BATCH_HF_RECEIPT', '')
-    if pin and f'|{pr}@{head}|' in hold:
-        # Never combine a static policy or a stale receipt with a new campaign.
+    dynamic = (pin or index) and f'|{pr}@{head}|' in hold
+    approved = None
+    if dynamic:
         require(not scope and not wire and read(tools / 'hf_campaign.json') == b'{}\n')
-        require(os.environ.get('GITHUB_REPOSITORY') == 'lefttosolve2/open-math-agents'
-                and os.environ.get('GITHUB_REF') == 'refs/heads/main'
-                and os.environ.get('GITHUB_WORKFLOW_REF') ==
-                'lefttosolve2/open-math-agents/.github/workflows/batch-check.yml@refs/heads/main'
-                and os.environ.get('GITHUB_RUN_ATTEMPT') == '1'
-                and os.environ.get('GITHUB_EVENT_NAME') in ('push', 'schedule', 'workflow_dispatch'))
+        trusted_context()
         require(mode == 'worker' and degraded == '0' and os.environ.get('BATCH_HF_MODE') == 'reuse')
-        raw, cfg, wire = delivery(fetch_packet(pin), pin, hold)
+        if index:
+            raw, cfg, wire, approved = indexed_packet(pr, head)
+        else:
+            raw, cfg, wire = delivery(fetch_packet(pin), pin, hold)
         item = cfg['cases'][pr]
         require(hx(head, 40) == item['head'])
     else:
         if pr not in scope:
             return 10
+        require(not index)
         raw = read(tools / 'hf_campaign.json')
         cfg = policy(raw, scope)
         item = cfg['cases'][pr]
         if hx(head, 40) != item['head']:
             return 10
     require(mode == 'worker' and degraded == '0' and os.environ.get('BATCH_HF_MODE') == 'reuse')
-    approved = evidence(raw, cfg, wire, time.time())
+    if approved is None:
+        approved = evidence(raw, cfg, wire, time.time())
     result = match(work, repo, project, merge, item, cfg, approved[pr])
-    if pin and f'|{pr}@{head}|' in hold:
+    if dynamic:
         # A slow filesystem cannot extend the signed delivery window.
         end = decode(base64.b64decode(wire.split('.')[0], validate=True))['expires']
         require(time.time() < min(end, cfg['closes']))
@@ -308,6 +500,11 @@ def run(work, pr, head, repo, project, merge, mode, degraded):
 
 if __name__ == '__main__':
     try:
-        sys.exit(run(Path(sys.argv[1]), *sys.argv[2:]))
+        if sys.argv[1:] == ['--stage-index']:
+            stage_index()
+        elif sys.argv[1:] == ['--shard-hold']:
+            print(shard_routes()[1])
+        else:
+            sys.exit(run(Path(sys.argv[1]), *sys.argv[2:]))
     except Exception:
         sys.exit(20)
