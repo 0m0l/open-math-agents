@@ -1,109 +1,91 @@
 import OMAStatements.S_arxiv_2501_03025
+import Mathlib
 
-open OMA.S_arxiv_2501_03025
 open scoped InnerProductSpace
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2501_03025.main := by
-  intro E _ _ _ C _ _ A B A' B' _ _ _ _ hspanA hspanB g q hinner
-  obtain ⟨IA, hIA_sub, hIA_span, hIA_ind⟩ := exists_linearIndependent ℝ A
-  have hIA_top : Submodule.span ℝ IA = ⊤ := hIA_span.trans hspanA
-  let bA : Module.Basis IA ℝ E := Module.Basis.mk hIA_ind (by simpa [Subtype.range_coe_subtype] using hIA_top)
-  obtain ⟨IB, hIB_sub, hIB_span, hIB_ind⟩ := exists_linearIndependent ℝ B
-  have hIB_top : Submodule.span ℝ IB = ⊤ := hIB_span.trans hspanB
-  let bB : Module.Basis IB ℝ E := Module.Basis.mk hIB_ind (by simpa [Subtype.range_coe_subtype] using hIB_top)
-  let G0 : E →ₗ[ℝ] E := bA.constr ℝ (fun i => (g ⟨i.1, hIA_sub i.2⟩ : E))
-  let Q0 : E →ₗ[ℝ] E := bB.constr ℝ (fun j => (q ⟨j.1, hIB_sub j.2⟩ : E))
-  have hG0_bA : ∀ i : IA, G0 i.1 = (g ⟨i.1, hIA_sub i.2⟩ : E) := by
-    intro i
-    have := bA.constr_basis ℝ (fun i : IA => (g ⟨i.1, hIA_sub i.2⟩ : E)) i
-    simpa [G0, bA] using this
-  have hQ0_bB : ∀ j : IB, Q0 j.1 = (q ⟨j.1, hIB_sub j.2⟩ : E) := by
-    intro j
-    have := bB.constr_basis ℝ (fun j : IB => (q ⟨j.1, hIB_sub j.2⟩ : E)) j
-    simpa [Q0, bB] using this
-  have hQadjG0 : Q0.adjoint ∘ₗ G0 = LinearMap.id := by
-    apply bA.ext
-    intro i
-    apply ext_inner_right ℝ
-    intro y
-    have hy : y ∈ Submodule.span ℝ IB := by rw [hIB_top]; trivial
-    refine Submodule.span_induction ?_ ?_ ?_ ?_ hy
-    · intro w hw
-      have hwB : w ∈ B := hIB_sub hw
-      simp only [LinearMap.comp_apply, LinearMap.id_apply, bA, Module.Basis.mk_apply]
-      rw [LinearMap.adjoint_inner_left, hG0_bA i, hQ0_bB ⟨w, hw⟩]
-      exact (hinner ⟨i.1, hIA_sub i.2⟩ ⟨w, hwB⟩).symm
-    · simp
-    · intro u v _ _ hu hv
-      simp only [inner_add_right, hu, hv]
-    · intro c u _ hu
-      simp only [inner_smul_right, hu]
-  have hG0_inj : Function.Injective G0 := Function.LeftInverse.injective (g := Q0.adjoint) (fun x => LinearMap.congr_fun hQadjG0 x)
-  have hG0_surj : Function.Surjective G0 := LinearMap.injective_iff_surjective.1 hG0_inj
-  have hG0Qadj : G0 ∘ₗ Q0.adjoint = LinearMap.id := by
-    ext x
-    obtain ⟨y, rfl⟩ := hG0_surj x
-    have hy := LinearMap.congr_fun hQadjG0 y
-    simpa using congrArg G0 hy
-  let G : E ≃ₗ[ℝ] E := LinearEquiv.ofLinear G0 Q0.adjoint hG0Qadj hQadjG0
-  have hG_symm : G.symm.toLinearMap = Q0.adjoint := rfl
-  have hQ_eq : Q0 = G.symm.toLinearMap.adjoint := by
-    rw [hG_symm, LinearMap.adjoint_adjoint]
-  have hQ0_inv : Q0 ∘ₗ G0.adjoint = LinearMap.id := by
-    have := congrArg LinearMap.adjoint hG0Qadj
-    simpa [LinearMap.adjoint_comp, LinearMap.adjoint_adjoint] using this
-  have hGadj_inj : Function.Injective G0.adjoint := Function.LeftInverse.injective (g := Q0) (fun x => LinearMap.congr_fun hQ0_inv x)
-  have hGadj_surj : Function.Surjective G0.adjoint := LinearMap.injective_iff_surjective.1 hGadj_inj
-  have hGadj_Q0 : G0.adjoint ∘ₗ Q0 = LinearMap.id := by
-    ext x
-    obtain ⟨y, rfl⟩ := hGadj_surj x
-    have hy := LinearMap.congr_fun hQ0_inv y
-    simpa using congrArg G0.adjoint hy
-  let Q : E ≃ₗ[ℝ] E := LinearEquiv.ofLinear Q0 G0.adjoint hQ0_inv hGadj_Q0
-  refine ⟨G, Q, ?_, ?_, hQ_eq⟩
-  · intro a
-    apply ext_inner_right ℝ
-    intro y
-    have hy : Q.symm y ∈ Submodule.span ℝ IB := by rw [hIB_top]; trivial
-    have h_eq : ∀ z, ⟪G a, Q z⟫_ℝ = ⟪(g a : E), Q z⟫_ℝ := by
-      intro z
-      have hz : z ∈ Submodule.span ℝ IB := by rw [hIB_top]; trivial
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
-      · intro w hw
-        have hGw : ⟪G a, Q w⟫_ℝ = ⟪(a : E), w⟫_ℝ := by
-          have : ⟪G a, Q w⟫_ℝ = ⟪Q0.adjoint (G0 a), w⟫_ℝ := by
-            rw [LinearMap.adjoint_inner_left]; rfl
-          rw [this]
-          have hid := LinearMap.congr_fun hQadjG0 (a : E)
-          simpa using congrArg (fun u => ⟪u, w⟫_ℝ) hid
-        rw [hGw]; change ⟪(a : E), w⟫_ℝ = ⟪(g a : E), Q0 w⟫_ℝ; rw [hQ0_bB ⟨w, hw⟩]
-        exact hinner a ⟨w, hIB_sub hw⟩
-      · simp
-      · intro u v _ _ hu hv
-        simp only [map_add, inner_add_right, hu, hv]
-      · intro c u _ hu
-        simp only [map_smul, inner_smul_right, hu]
-    simpa using h_eq (Q.symm y)
-  · intro b
-    apply ext_inner_left ℝ
-    intro y
-    have h_eq : ∀ z, ⟪G z, Q b⟫_ℝ = ⟪G z, (q b : E)⟫_ℝ := by
-      intro z
-      have hz : z ∈ Submodule.span ℝ IA := by rw [hIA_top]; trivial
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hz
-      · intro w hw
-        have hGb : ⟪G w, Q b⟫_ℝ = ⟪w, (b : E)⟫_ℝ := by
-          have : ⟪G w, Q b⟫_ℝ = ⟪Q0.adjoint (G0 w), (b : E)⟫_ℝ := by
-            rw [LinearMap.adjoint_inner_left]; rfl
-          rw [this]
-          have hid := LinearMap.congr_fun hQadjG0 w
-          simpa using congrArg (fun u => ⟪u, (b : E)⟫_ℝ) hid
-        rw [hGb]; change ⟪w, (b : E)⟫_ℝ = ⟪G0 w, (q b : E)⟫_ℝ; rw [hG0_bA ⟨w, hw⟩]
-        exact hinner ⟨w, hIA_sub hw⟩ b
-      · simp
-      · intro u v _ _ hu hv
-        simp only [map_add, inner_add_left, hu, hv]
-      · intro c u _ hu
-        simp only [map_smul, inner_smul_left, hu]
-    simpa using h_eq (G.symm y)
+universe u
 
+theorem OMA.perp_zero_2501 {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    (B : Set E) (hB : Submodule.span ℝ B = ⊤) (x : E) (h : ∀ b ∈ B, ⟪(b : E), x⟫_ℝ = 0) : x = 0 := by
+  have : innerₛₗ ℝ x = 0 := by
+    apply LinearMap.ext_on hB
+    intro b hb
+    simp only [innerₛₗ_apply_apply, LinearMap.zero_apply]
+    rw [real_inner_comm]; exact h b hb
+  have hx : ⟪x, x⟫_ℝ = 0 := by
+    have := LinearMap.congr_fun this x
+    simpa using this
+  exact inner_self_eq_zero.mp hx
+
+theorem OMA.build_2501 {E : Type u} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] (A B A' B' : Set E)
+    (hA : Submodule.span ℝ A = ⊤) (hB : Submodule.span ℝ B = ⊤)
+    (g : A ≃ A') (q : B ≃ B')
+    (hi : ∀ (a : A) (b : B), ⟪(a : E), (b : E)⟫_ℝ = ⟪(g a : E), (q b : E)⟫_ℝ) :
+    ∃ G : E ≃ₗ[ℝ] E, ∀ a : A, G a = g a := by
+  let T : E →ₗ[ℝ] (B → ℝ) := LinearMap.pi (fun b : B => innerₛₗ ℝ (b : E))
+  let T' : E →ₗ[ℝ] (B → ℝ) := LinearMap.pi (fun b : B => innerₛₗ ℝ (q b : E))
+  have hTa : ∀ a : A, T a = T' (g a) := by
+    intro a; funext b
+    simp only [T, T', LinearMap.pi_apply, innerₛₗ_apply_apply]
+    rw [real_inner_comm, hi a b, real_inner_comm]
+  have hT : Function.Injective T := by
+    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro x hx
+    apply OMA.perp_zero_2501 B hB x
+    intro b hb
+    have := congrFun hx ⟨b, hb⟩
+    simpa [T] using this
+  have hle : LinearMap.range T ≤ LinearMap.range T' := by
+    rw [LinearMap.range_eq_map, ← hA, Submodule.map_span, Submodule.span_le]
+    rintro _ ⟨a, ha, rfl⟩
+    exact ⟨g ⟨a, ha⟩, (hTa ⟨a, ha⟩).symm⟩
+  have h1 : Module.finrank ℝ (LinearMap.range T) = Module.finrank ℝ E := LinearMap.finrank_range_of_inj hT
+  have h2 : Module.finrank ℝ (LinearMap.range T') ≤ Module.finrank ℝ E := LinearMap.finrank_range_le T'
+  have hR : LinearMap.range T = LinearMap.range T' :=
+    Submodule.eq_of_le_of_finrank_le hle (by omega)
+  have hT' : Function.Injective T' := by
+    have h3 := LinearMap.finrank_range_add_finrank_ker T'
+    have h4 : Module.finrank ℝ (LinearMap.range T') = Module.finrank ℝ E := by rw [← hR, h1]
+    have h5 : Module.finrank ℝ (LinearMap.ker T') = 0 := by omega
+    rw [← LinearMap.ker_eq_bot]
+    exact Submodule.finrank_eq_zero.mp h5
+  refine ⟨(LinearEquiv.ofInjective T hT).trans ((LinearEquiv.ofEq _ _ hR).trans
+    (LinearEquiv.ofInjective T' hT').symm), fun a => ?_⟩
+  apply hT'
+  rw [← hTa]
+  have := LinearEquiv.ofInjective_apply T' (h := hT')
+    (((LinearEquiv.ofInjective T hT).trans ((LinearEquiv.ofEq _ _ hR).trans
+    (LinearEquiv.ofInjective T' hT').symm)) (a : E))
+  rw [← this]
+  simp
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2501_03025.main := by
+  intro E _ _ _ C _ _ A B A' B' _ _ _ _ hA hB g q hi
+  obtain ⟨G, hG⟩ := OMA.build_2501 A B A' B' hA hB g q hi
+  obtain ⟨Q, hQ⟩ := OMA.build_2501 B A B' A' hB hA q g
+    (fun b a => by rw [real_inner_comm, hi a b, real_inner_comm])
+  have h1 : ∀ b ∈ B, ∀ z, ⟪Q b, G z⟫_ℝ = ⟪b, z⟫_ℝ := by
+    intro b hb
+    have : (innerₛₗ ℝ (Q b)).comp (G : E →ₗ[ℝ] E) = innerₛₗ ℝ b := by
+      apply LinearMap.ext_on hA
+      intro a ha
+      simp only [LinearMap.coe_comp, Function.comp_apply, innerₛₗ_apply_apply, LinearEquiv.coe_coe]
+      rw [show Q b = q ⟨b, hb⟩ from hQ ⟨b, hb⟩, show G a = g ⟨a, ha⟩ from hG ⟨a, ha⟩,
+        real_inner_comm, ← hi ⟨a, ha⟩ ⟨b, hb⟩, real_inner_comm]
+    exact fun z => LinearMap.congr_fun this z
+  have key : ∀ y z, ⟪Q y, G z⟫_ℝ = ⟪y, z⟫_ℝ := by
+    intro y z
+    have : (innerₛₗ ℝ (G z)).comp (Q : E →ₗ[ℝ] E) = innerₛₗ ℝ z := by
+      apply LinearMap.ext_on hB
+      intro b hb
+      simp only [LinearMap.coe_comp, Function.comp_apply, innerₛₗ_apply_apply, LinearEquiv.coe_coe]
+      rw [real_inner_comm, h1 b hb z, real_inner_comm]
+    have := LinearMap.congr_fun this y
+    simp only [LinearMap.coe_comp, Function.comp_apply, innerₛₗ_apply_apply, LinearEquiv.coe_coe] at this
+    rw [real_inner_comm, this, real_inner_comm]
+  refine ⟨G, Q, hG, hQ, ?_⟩
+  rw [LinearMap.eq_adjoint_iff]
+  intro x y
+  simp only [LinearEquiv.coe_coe]
+  rw [← key x (G.symm y), LinearEquiv.apply_symm_apply]

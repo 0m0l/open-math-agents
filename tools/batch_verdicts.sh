@@ -10,7 +10,11 @@
 # Needs: ROOT (the merger's directory), REPO, GH_TOKEN, FLOOR (unix time: older verdicts are not this merger's),
 # START (unix time the merger started).
 set -uo pipefail
+# The caller allows 240s including discovery. Leave 5s for KILL and 25s for verdicts.
+ref_deadline=$((SECONDS + 210))
 D="$ROOT/batchv"; mkdir -p "$D/runs" "$D/art"
+# Retire the previous poll's evidence before discovery can stall.
+rm -f "$D/refs.txt" || exit 1
 SHARDS=$(sed -n 's/^SHARDS = \([0-9][0-9]*\).*/\1/p' "$ROOT/base/tools/batch_check_yml.py" 2>/dev/null); SHARDS=${SHARDS:-8}
 JQ='.artifacts[] | select(.name | test("^bv-[0-9]+$")) | select(.expired | not) | [.id, .name, .workflow_run.id] | @tsv'
 gh api "repos/$REPO/actions/artifacts?per_page=100" --jq "$JQ" > "$D/list.tsv" 2>/dev/null || : > "$D/list.tsv"
@@ -51,13 +55,17 @@ if ! compgen -G "$D/cur.bv-*" >/dev/null && [[ ! -s "$ROOT/restored-queue.tsv" |
   exit 0
 fi
 # open pull requests and their heads (git, no API): a verdict for a closed pull request or an older head is dropped
-# Written whole or emptied, never seen half-written: tools/merger_order.sh (batch_row_dead) reads it too.
-if git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null; then
-  mv -f "$D/refs.tmp" "$D/refs.txt" || : > "$D/refs.txt"
+# merger_order.sh also reads refs.txt. Only publish complete reads (including
+# an empty one). On failure ordinary verdicts keep their no-head fallback.
+left=$((ref_deadline - SECONDS))
+if (( left > 0 )) && timeout -k 5 "$left" git ls-remote "https://github.com/$REPO" 'refs/pull/*/head' 'refs/pull/*/merge' > "$D/refs.tmp" 2>/dev/null &&
+    mv -f "$D/refs.tmp" "$D/refs.txt"; then
+  refs="$D/refs.txt"
 else
-  rm -f "$D/refs.tmp"; : > "$D/refs.txt"
+  rm -f "$D/refs.tmp"
+  refs=/dev/null
 fi
-python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" <<'PY'
+python3 -I - "$D" "$ROOT" "${FLOOR:-0}" "${START:-0}" "$refs" <<'PY'
 import datetime, glob, json, os, re, sys, tempfile
 from pathlib import Path
 d, root, floor, start = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
@@ -80,7 +88,7 @@ def publish(path, data):
         Path(staged.name).unlink(missing_ok=True)
 
 head, merge = {}, {}
-for line in open(os.path.join(d, "refs.txt")):
+for line in open(sys.argv[5]):
     m = re.fullmatch(r"([0-9a-f]{40})\trefs/pull/(\d+)/(head|merge)", line.strip())
     if m:
         (head if m.group(3) == "head" else merge)[int(m.group(2))] = m.group(1)
