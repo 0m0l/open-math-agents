@@ -15,7 +15,7 @@ def pref {n : ℕ} (p : Nat.Partition n) (k : ℕ) : ℕ :=
 lemma dom_iff_pref {n : ℕ} (p q : Nat.Partition n) :
     Dom p q ↔ ∀ k, pref p k ≤ pref q k := Iff.rfl
 
-lemma col_anti {n : ℕ} (p : Nat.Partition n) {j₁ j₂ : ℕ} (h : j₁ ≤ j₂) :
+lemma zr {n : ℕ} (p : Nat.Partition n) {j₁ j₂ : ℕ} (h : j₁ ≤ j₂) :
     col p j₂ ≤ col p j₁ := by
   unfold col
   apply Multiset.card_le_card
@@ -28,7 +28,7 @@ lemma col_anti {n : ℕ} (p : Nat.Partition n) {j₁ j₂ : ℕ} (h : j₁ ≤ j
   · exact Nat.zero_le _
   · exact le_rfl
 
-lemma col_eq_zero_of_gt {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : n < j) :
+lemma zb {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : n < j) :
     col p j = 0 := by
   unfold col
   rw [Multiset.card_eq_zero, Multiset.filter_eq_nil]
@@ -39,7 +39,7 @@ lemma col_eq_zero_of_gt {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : n < j) :
     exact this
   omega
 
-lemma row_eq_card_col {n : ℕ} (p : Nat.Partition n) (i : ℕ) :
+lemma qk {n : ℕ} (p : Nat.Partition n) (i : ℕ) :
     row p i = ((Finset.Icc 1 n).filter (fun j => i < col p j)).card := rfl
 
 lemma le_row_iff_lt_col {n : ℕ} (p : Nat.Partition n) {i j : ℕ} (hj1 : 1 ≤ j) (hjn : j ≤ n) :
@@ -47,7 +47,7 @@ lemma le_row_iff_lt_col {n : ℕ} (p : Nat.Partition n) {i j : ℕ} (hj1 : 1 ≤
   have hmem : ∀ x ∈ Finset.Icc 1 n, i < col p x → ∀ y ∈ Finset.Icc 1 x, i < col p y := by
     intro x _ hx y hy
     have hxy : y ≤ x := (Finset.mem_Icc.mp hy).2
-    exact lt_of_lt_of_le hx (col_anti p hxy)
+    exact lt_of_lt_of_le hx (zr p hxy)
   constructor
   · intro hle
     by_contra hnot
@@ -57,39 +57,39 @@ lemma le_row_iff_lt_col {n : ℕ} (p : Nat.Partition n) {i j : ℕ} (hj1 : 1 ≤
       refine ⟨hx.1.1, ?_⟩
       by_contra hge
       push_neg at hge
-      exact hnot (lt_of_lt_of_le hx.2 (col_anti p hge))
+      exact hnot (lt_of_lt_of_le hx.2 (zr p hge))
     have hcard := Finset.card_le_card hsub
     rw [Nat.card_Ico] at hcard
-    rw [row_eq_card_col] at hle
+    rw [qk] at hle
     omega
   · intro hlt
     have hsub : Finset.Icc 1 j ⊆ (Finset.Icc 1 n).filter (fun x => i < col p x) := by
       intro x hx
       simp only [Finset.mem_filter, Finset.mem_Icc] at hx ⊢
-      exact ⟨⟨hx.1, le_trans hx.2 hjn⟩, lt_of_lt_of_le hlt (col_anti p hx.2)⟩
+      exact ⟨⟨hx.1, le_trans hx.2 hjn⟩, lt_of_lt_of_le hlt (zr p hx.2)⟩
     have hcard := Finset.card_le_card hsub
     rw [Nat.card_Icc] at hcard
-    rw [row_eq_card_col]
+    rw [qk]
     omega
 
 lemma row_le_n {n : ℕ} (p : Nat.Partition n) (i : ℕ) : row p i ≤ n := by
-  rw [row_eq_card_col]
+  rw [qk]
   calc ((Finset.Icc 1 n).filter (fun j => i < col p j)).card
       ≤ (Finset.Icc 1 n).card := Finset.card_filter_le _ _
     _ = n := by rw [Nat.card_Icc]; omega
 
-lemma le_row_iff_lt_col' {n : ℕ} (p : Nat.Partition n) {i j : ℕ} (hj1 : 1 ≤ j) :
+lemma qp {n : ℕ} (p : Nat.Partition n) {i j : ℕ} (hj1 : 1 ≤ j) :
     j ≤ row p i ↔ i < col p j := by
   by_cases hjn : j ≤ n
   · exact le_row_iff_lt_col p hj1 hjn
   · push_neg at hjn
     have h1 : ¬ (j ≤ row p i) := by have := row_le_n p i; omega
-    have h2 : ¬ (i < col p j) := by rw [col_eq_zero_of_gt p hjn]; omega
+    have h2 : ¬ (i < col p j) := by rw [zb p hjn]; omega
     exact ⟨fun h => (h1 h).elim, fun h => (h2 h).elim⟩
 
-lemma row_anti {n : ℕ} (p : Nat.Partition n) {i₁ i₂ : ℕ} (h : i₁ ≤ i₂) :
+lemma qH {n : ℕ} (p : Nat.Partition n) {i₁ i₂ : ℕ} (h : i₁ ≤ i₂) :
     row p i₂ ≤ row p i₁ := by
-  rw [row_eq_card_col, row_eq_card_col]
+  rw [qk, qk]
   apply Finset.card_le_card
   intro j hj
   simp only [Finset.mem_filter] at hj ⊢
@@ -109,18 +109,18 @@ lemma card_parts_le_n {n : ℕ} (p : Nat.Partition n) : p.parts.card ≤ n := by
   rw [p.parts_sum] at this
   exact this
 
-lemma col_le_n {n : ℕ} (p : Nat.Partition n) (j : ℕ) : col p j ≤ n := by
+lemma zq       {n : ℕ} (p : Nat.Partition n) (j : ℕ) : col p j ≤ n := by
   unfold col
   exact le_trans (Multiset.card_le_card (Multiset.filter_le _ _)) (card_parts_le_n p)
 
-lemma row_eq_zero_of_ge {n : ℕ} (p : Nat.Partition n) {i : ℕ} (hi : n ≤ i) :
+lemma qP {n : ℕ} (p : Nat.Partition n) {i : ℕ} (hi : n ≤ i) :
     row p i = 0 := by
-  rw [row_eq_card_col, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+  rw [qk, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
   intro j _
-  have := col_le_n p j
+  have := zq p j
   omega
 
-lemma sum_col_eq_n {n : ℕ} (p : Nat.Partition n) :
+lemma zn {n : ℕ} (p : Nat.Partition n) :
     ∑ j ∈ Finset.Icc 1 n, col p j = n := by
   have hsum : ∀ s : Multiset ℕ, (∀ x ∈ s, x ≤ n) →
       ∑ j ∈ Finset.Icc 1 n, (s.filter (fun x => j ≤ x)).card = s.sum := by
@@ -150,64 +150,64 @@ lemma sum_col_eq_n {n : ℕ} (p : Nat.Partition n) :
     exact this
   simpa [col, p.parts_sum] using hsum p.parts hle
 
-lemma pref_n_eq {n : ℕ} (p : Nat.Partition n) : pref p n = n := by
+lemma qi        {n : ℕ} (p : Nat.Partition n) : pref p n = n := by
   unfold pref
   have h1 : ∑ i ∈ Finset.range n, row p i =
       ∑ i ∈ Finset.range n, ∑ j ∈ Finset.Icc 1 n, if i < col p j then 1 else 0 := by
     apply Finset.sum_congr rfl
     intro i _
-    rw [row_eq_card_col, Finset.card_filter]
+    rw [qk, Finset.card_filter]
   rw [h1, Finset.sum_comm]
   have h2 : ∀ j ∈ Finset.Icc 1 n,
       (∑ i ∈ Finset.range n, if i < col p j then 1 else 0) = col p j := by
     intro j _
     rw [← Finset.card_filter]
-    have hle : col p j ≤ n := col_le_n p j
+    have hle : col p j ≤ n := zq p j
     have heq : (Finset.range n).filter (fun i => i < col p j) = Finset.range (col p j) := by
       ext i; simp only [Finset.mem_filter, Finset.mem_range]; omega
     rw [heq, Finset.card_range]
-  rw [Finset.sum_congr rfl h2, sum_col_eq_n]
+  rw [Finset.sum_congr rfl h2, zn]
 
-lemma pref_eq_n_of_ge {n : ℕ} (p : Nat.Partition n) {k : ℕ} (hk : n ≤ k) : pref p k = n := by
+lemma qd              {n : ℕ} (p : Nat.Partition n) {k : ℕ} (hk : n ≤ k) : pref p k = n := by
   have h1 : pref p k = pref p n + ∑ i ∈ Finset.Ico n k, row p i := by
     unfold pref
     rw [← Finset.sum_range_add_sum_Ico _ hk]
-  rw [h1, pref_n_eq]
+  rw [h1, qi]
   have h2 : ∑ i ∈ Finset.Ico n k, row p i = 0 := by
     apply Finset.sum_eq_zero
     intro i hi
-    exact row_eq_zero_of_ge p (Finset.mem_Ico.mp hi).1
+    exact qP p (Finset.mem_Ico.mp hi).1
   omega
 
-lemma pref_succ {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
+lemma qC {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     pref p (k + 1) = pref p k + row p k := by
   unfold pref
   exact Finset.sum_range_succ _ k
 
-lemma pref_zero {n : ℕ} (p : Nat.Partition n) : pref p 0 = 0 := rfl
+lemma qE {n : ℕ} (p : Nat.Partition n) : pref p 0 = 0 := rfl
 
-lemma pref_le_n {n : ℕ} (p : Nat.Partition n) (k : ℕ) : pref p k ≤ n := by
+lemma qQ        {n : ℕ} (p : Nat.Partition n) (k : ℕ) : pref p k ≤ n := by
   by_cases hk : k ≤ n
   · calc pref p k = ∑ i ∈ Finset.range k, row p i := rfl
       _ ≤ ∑ i ∈ Finset.range n, row p i := Finset.sum_le_sum_of_subset (Finset.range_mono hk)
-      _ = n := pref_n_eq p
-  · rw [pref_eq_n_of_ge p (le_of_not_ge hk)]
+      _ = n := qi p
+  · rw [qd p (le_of_not_ge hk)]
 
-lemma pref_mono {n : ℕ} (p : Nat.Partition n) {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) :
+lemma ql {n : ℕ} (p : Nat.Partition n) {k₁ k₂ : ℕ} (h : k₁ ≤ k₂) :
     pref p k₁ ≤ pref p k₂ :=
   Finset.sum_le_sum_of_subset (Finset.range_mono h)
 
-lemma pref_concave {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
+lemma zI {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     pref p k + pref p (k + 2) ≤ 2 * pref p (k + 1) := by
-  rw [pref_succ p (k + 1), pref_succ p k]
-  have h := row_anti p (show k ≤ k + 1 by omega)
+  rw [qC p (k + 1), qC p k]
+  have h := qH       p (show k ≤ k + 1 by omega)
   omega
 
-lemma row_eq_pref_sub {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
+lemma qV {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     row p k = pref p (k + 1) - pref p k := by
-  rw [pref_succ]; omega
+  rw [qC]; omega
 
-lemma parts_count_eq_col_sub {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : 1 ≤ j) :
+lemma zJ {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : 1 ≤ j) :
     p.parts.count j = col p j - col p (j + 1) := by
   unfold col
   have h : (p.parts.filter (fun x => j ≤ x)).card =
@@ -227,15 +227,15 @@ lemma parts_count_eq_col_sub {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : 1 �
           simp [h1, h2, h3, ih]
   omega
 
-lemma col_eq_card_row {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : 1 ≤ j) :
+lemma qe {n : ℕ} (p : Nat.Partition n) {j : ℕ} (hj : 1 ≤ j) :
     col p j = ((Finset.range n).filter (fun i => j ≤ row p i)).card := by
   have heq : (Finset.range n).filter (fun i => j ≤ row p i) = Finset.range (col p j) := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_range, le_row_iff_lt_col' p hj]
-    exact ⟨fun h => h.2, fun h => ⟨lt_of_lt_of_le h (col_le_n p j), h⟩⟩
+    simp only [Finset.mem_filter, Finset.mem_range, qp p hj]
+    exact ⟨fun h => h.2, fun h => ⟨lt_of_lt_of_le h (zq p j), h⟩⟩
   rw [heq, Finset.card_range]
 
-lemma ext_of_row {n : ℕ} {p q : Nat.Partition n} (h : ∀ i, row p i = row q i) : p = q := by
+lemma zQ         {n : ℕ} {p q : Nat.Partition n} (h : ∀ i, row p i = row q i) : p = q := by
   ext j
   by_cases hj : j = 0
   · subst hj
@@ -243,22 +243,22 @@ lemma ext_of_row {n : ℕ} {p q : Nat.Partition n} (h : ∀ i, row p i = row q i
     have hq : q.parts.count 0 = 0 := Multiset.count_eq_zero.mpr (fun h0 => Nat.lt_irrefl 0 (q.parts_pos h0))
     rw [hp, hq]
   · have hj1 : 1 ≤ j := Nat.pos_of_ne_zero hj
-    rw [parts_count_eq_col_sub p hj1, parts_count_eq_col_sub q hj1]
+    rw [zJ p hj1, zJ q hj1]
     have hc : ∀ m, 1 ≤ m → col p m = col q m := fun m hm => by
-      rw [col_eq_card_row p hm, col_eq_card_row q hm]
+      rw [qe p hm, qe q hm]
       simp_rw [h]
     rw [hc j hj1, hc (j + 1) (by omega)]
 
-lemma ext_of_pref {n : ℕ} {p q : Nat.Partition n} (h : ∀ k, pref p k = pref q k) : p = q :=
-  ext_of_row (fun i => by rw [row_eq_pref_sub, row_eq_pref_sub, h, h])
+lemma qn {n : ℕ} {p q : Nat.Partition n} (h : ∀ k, pref p k = pref q k) : p = q :=
+  zQ         (fun i => by rw [qV, qV, h, h])
 
-lemma dom_refl {n : ℕ} (p : Nat.Partition n) : Dom p p := fun _ => le_rfl
+lemma zF {n : ℕ} (p : Nat.Partition n) : Dom p p := fun _ => le_rfl
 
-lemma dom_trans {n : ℕ} {p q r : Nat.Partition n} (h1 : Dom p q) (h2 : Dom q r) : Dom p r :=
+lemma qa {n : ℕ} {p q r : Nat.Partition n} (h1 : Dom p q) (h2 : Dom q r) : Dom p r :=
   fun k => le_trans (h1 k) (h2 k)
 
-lemma dom_antisymm {n : ℕ} {p q : Nat.Partition n} (h1 : Dom p q) (h2 : Dom q p) : p = q :=
-  ext_of_pref (fun k => le_antisymm (h1 k) (h2 k))
+lemma zf {n : ℕ} {p q : Nat.Partition n} (h1 : Dom p q) (h2 : Dom q p) : p = q :=
+  qn (fun k => le_antisymm (h1 k) (h2 k))
 
 /-- Construct a partition of `n` from an antitone function `f : ℕ → ℕ` summing to `n` on `range n`. -/
 def ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i₂ → f i₂ ≤ f i₁)
@@ -282,7 +282,7 @@ def ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i₂ → 
     rw [h1]
     exact hsum
 
-lemma col_ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i₂ → f i₂ ≤ f i₁)
+lemma zu {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i₂ → f i₂ ≤ f i₁)
     (hsum : ∑ i ∈ Finset.range n, f i = n) {j : ℕ} (hj : 1 ≤ j) :
     col (ofFun f hanti hsum) j = ((Finset.range n).filter (fun i => j ≤ f i)).card := by
   unfold col ofFun
@@ -295,13 +295,13 @@ lemma col_ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i�
   rw [h1, Multiset.filter_map, Multiset.card_map]
   rfl
 
-lemma row_ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i₂ → f i₂ ≤ f i₁)
+lemma zB {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i₂ → f i₂ ≤ f i₁)
     (hsum : ∑ i ∈ Finset.range n, f i = n) (i : ℕ) :
     row (ofFun f hanti hsum) i = if i < n then f i else 0 := by
   have hfn : ∀ k < n, f k ≤ n := fun k hk => by
     have := Finset.single_le_sum (f := f) (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr hk)
     omega
-  rw [row_eq_card_col]
+  rw [qk]
   split_ifs with hi
   · have heq : (Finset.Icc 1 n).filter (fun j => i < col (ofFun f hanti hsum) j) =
         Finset.Icc 1 (f i) := by
@@ -310,7 +310,7 @@ lemma row_ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i�
       constructor
       · rintro ⟨⟨hj1, _⟩, hlt⟩
         refine ⟨hj1, ?_⟩
-        rw [col_ofFun f hanti hsum hj1] at hlt
+        rw [zu f hanti hsum hj1] at hlt
         by_contra hnot
         push_neg at hnot
         have hsub : (Finset.range n).filter (fun k => j ≤ f k) ⊆ Finset.range i := by
@@ -325,7 +325,7 @@ lemma row_ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i�
         omega
       · rintro ⟨hj1, hjf⟩
         refine ⟨⟨hj1, le_trans hjf (hfn i hi)⟩, ?_⟩
-        rw [col_ofFun f hanti hsum hj1]
+        rw [zu f hanti hsum hj1]
         have hsub : Finset.range (i + 1) ⊆ (Finset.range n).filter (fun k => j ≤ f k) := by
           intro k hk
           simp only [Finset.mem_filter, Finset.mem_range] at hk ⊢
@@ -337,7 +337,7 @@ lemma row_ofFun {n : ℕ} (f : ℕ → ℕ) (hanti : ∀ i₁ i₂, i₁ ≤ i�
   · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
     intro j hj
     have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
-    rw [col_ofFun f hanti hsum hj1]
+    rw [zu f hanti hsum hj1]
     have : ((Finset.range n).filter (fun k => j ≤ f k)).card ≤ n := by
       calc _ ≤ (Finset.range n).card := Finset.card_filter_le _ _
         _ = n := Finset.card_range n
@@ -420,11 +420,11 @@ def ofList {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· ≥ ·))
             rw [ih m' (fun i hi => hm (i + 1) (Nat.succ_le_succ hi)), add_comm]
       rw [hlist_sum L n hlen_zero, hsum])
 
-lemma row_ofList {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· ≥ ·))
+lemma zX {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· ≥ ·))
     (hsum : L.sum = n) (i : ℕ) :
     row (ofList L hanti hsum) i = L.getD i 0 := by
   unfold ofList
-  rw [row_ofFun]
+  rw [zB]
   split_ifs with hi
   · rfl
   · push_neg at hi
@@ -457,7 +457,7 @@ lemma row_ofList {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· ≥ ·))
 /-- Conjugate (transpose) partition. -/
 def conj {n : ℕ} (p : Nat.Partition n) : Nat.Partition n :=
   ofFun (fun j => col p (j + 1))
-    (fun _ _ h => col_anti p (Nat.add_le_add_right h 1))
+    (fun _ _ h => zr p (Nat.add_le_add_right h 1))
     (by
       have h1 : ∑ j ∈ Finset.range n, col p (j + 1) = ∑ j ∈ Finset.Icc 1 n, col p j := by
         apply Finset.sum_nbij' (· + 1) (· - 1)
@@ -466,25 +466,25 @@ def conj {n : ℕ} (p : Nat.Partition n) : Nat.Partition n :=
         · intro a _; omega
         · intro b hb; simp only [Finset.mem_Icc] at hb; omega
         · intro _ _; rfl
-      rw [h1, sum_col_eq_n])
+      rw [h1, zn])
 
-lemma row_conj {n : ℕ} (p : Nat.Partition n) (j : ℕ) :
+lemma qq {n : ℕ} (p : Nat.Partition n) (j : ℕ) :
     row (conj p) j = col p (j + 1) := by
   unfold conj
-  rw [row_ofFun]
+  rw [zB]
   split_ifs with hj
   · rfl
-  · rw [col_eq_zero_of_gt p (by omega)]
+  · rw [zb                p (by omega)]
 
 lemma col_conj {n : ℕ} (p : Nat.Partition n) {i : ℕ} (hi : 1 ≤ i) :
     col (conj p) i = row p (i - 1) := by
-  rw [col_eq_card_row (conj p) hi, row_eq_card_col]
+  rw [qe (conj p) hi, qk]
   apply Finset.card_nbij' (· + 1) (· - 1)
   · intro j hj
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, row_conj] at hj ⊢
+    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range, Finset.mem_Icc, qq] at hj ⊢
     exact ⟨⟨by omega, by omega⟩, by omega⟩
   · intro j hj
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc, Finset.mem_range, row_conj] at hj ⊢
+    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc, Finset.mem_range, qq] at hj ⊢
     have hj1 : j - 1 + 1 = j := by omega
     rw [hj1]
     exact ⟨by omega, by omega⟩
@@ -493,20 +493,20 @@ lemma col_conj {n : ℕ} (p : Nat.Partition n) {i : ℕ} (hi : 1 ≤ i) :
     simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hb
     dsimp only; omega
 
-lemma conj_conj {n : ℕ} (p : Nat.Partition n) : conj (conj p) = p := by
-  apply ext_of_row
+lemma qM        {n : ℕ} (p : Nat.Partition n) : conj (conj p) = p := by
+  apply zQ
   intro i
-  rw [row_conj, col_conj p (by omega)]
+  rw [qq      , col_conj p (by omega)]
   simp
 
-lemma pref_conj_eq_sum_min {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
+lemma qm {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     pref (conj p) k = ∑ i ∈ Finset.range n, min (row p i) k := by
   unfold pref
   have h1 : ∑ j ∈ Finset.range k, row (conj p) j =
       ∑ j ∈ Finset.range k, ∑ i ∈ Finset.range n, if j + 1 ≤ row p i then 1 else 0 := by
     apply Finset.sum_congr rfl
     intro j _
-    rw [row_conj, col_eq_card_row p (by omega), Finset.card_filter]
+    rw [qq      , qe              p (by omega), Finset.card_filter]
   rw [h1, Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i _
@@ -517,7 +517,7 @@ lemma pref_conj_eq_sum_min {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
 
 lemma pref_conj_le_dual {n : ℕ} (p : Nat.Partition n) (k m : ℕ) :
     pref (conj p) k ≤ m * k + (n - pref p m) := by
-  rw [pref_conj_eq_sum_min]
+  rw [qm]
   by_cases hm : m ≤ n
   · have hsplit : ∑ i ∈ Finset.range n, min (row p i) k =
         (∑ i ∈ Finset.range m, min (row p i) k) + ∑ i ∈ Finset.Ico m n, min (row p i) k :=
@@ -531,7 +531,7 @@ lemma pref_conj_le_dual {n : ℕ} (p : Nat.Partition n) (k m : ℕ) :
     have h3 : pref p m + ∑ i ∈ Finset.Ico m n, row p i = n := by
       unfold pref
       rw [Finset.sum_range_add_sum_Ico _ hm]
-      exact pref_n_eq p
+      exact qi p
     omega
   · push_neg at hm
     have h1 : ∑ i ∈ Finset.range n, min (row p i) k ≤ n * k := by
@@ -543,9 +543,9 @@ lemma pref_conj_le_dual {n : ℕ} (p : Nat.Partition n) (k m : ℕ) :
 
 lemma pref_conj_eq_dual {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     pref (conj p) k = col p (k + 1) * k + (n - pref p (col p (k + 1))) := by
-  rw [pref_conj_eq_sum_min]
+  rw [qm]
   set m := col p (k + 1)
-  have hm : m ≤ n := col_le_n p (k + 1)
+  have hm : m ≤ n := zq p (k + 1)
   have hsplit : ∑ i ∈ Finset.range n, min (row p i) k =
       (∑ i ∈ Finset.range m, min (row p i) k) + ∑ i ∈ Finset.Ico m n, min (row p i) k :=
     (Finset.sum_range_add_sum_Ico _ hm).symm
@@ -553,7 +553,7 @@ lemma pref_conj_eq_dual {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     have : ∀ i ∈ Finset.range m, min (row p i) k = k := by
       intro i hi
       have hlt : i < col p (k + 1) := Finset.mem_range.mp hi
-      have hge : k + 1 ≤ row p i := (le_row_iff_lt_col' p (by omega)).mpr hlt
+      have hge : k + 1 ≤ row p i := (qp                 p (by omega)).mpr hlt
       omega
     rw [Finset.sum_congr rfl this]; simp
   have h2 : ∑ i ∈ Finset.Ico m n, min (row p i) k = ∑ i ∈ Finset.Ico m n, row p i := by
@@ -563,7 +563,7 @@ lemma pref_conj_eq_dual {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
     have hle : row p i ≤ k := by
       by_contra hgt
       have hgt' : k + 1 ≤ row p i := by omega
-      have hlt : i < col p (k + 1) := (le_row_iff_lt_col' p (by omega)).mp hgt'
+      have hlt : i < col p (k + 1) := (qp                 p (by omega)).mp hgt'
       change m ≤ i at hge
       dsimp only [m] at hge
       omega
@@ -571,10 +571,10 @@ lemma pref_conj_eq_dual {n : ℕ} (p : Nat.Partition n) (k : ℕ) :
   have h3 : pref p m + ∑ i ∈ Finset.Ico m n, row p i = n := by
     unfold pref
     rw [Finset.sum_range_add_sum_Ico _ hm]
-    exact pref_n_eq p
+    exact qi p
   omega
 
-lemma dom_conj_iff {n : ℕ} (p q : Nat.Partition n) :
+lemma qw {n : ℕ} (p q : Nat.Partition n) :
     Dom (conj q) (conj p) ↔ Dom p q := by
   have fwd : ∀ a b : Nat.Partition n, Dom a b → Dom (conj b) (conj a) := by
     intro a b hab k
@@ -582,11 +582,11 @@ lemma dom_conj_iff {n : ℕ} (p q : Nat.Partition n) :
     have h1 := pref_conj_le_dual b k (col a (k + 1))
     have h2 := pref_conj_eq_dual a k
     have h3 := hab (col a (k + 1))
-    have h4 := pref_le_n a (col a (k + 1))
-    have h5 := pref_le_n b (col a (k + 1))
+    have h4 := qQ a (col a (k + 1))
+    have h5 := qQ b (col a (k + 1))
     change pref (conj b) k ≤ pref (conj a) k
     omega
-  exact ⟨fun h => by simpa [conj_conj] using fwd (conj q) (conj p) h, fwd p q⟩
+  exact ⟨fun h => by simpa [qM] using fwd (conj q) (conj p) h, fwd p q⟩
 
 /-- Dominance meet via pointwise minimum of prefix sums. -/
 def meet {n : ℕ} (p q : Nat.Partition n) : Nat.Partition n :=
@@ -597,12 +597,12 @@ def meet {n : ℕ} (p q : Nat.Partition n) : Nat.Partition n :=
           min (pref p (k + 2)) (pref q (k + 2)) - min (pref p (k + 1)) (pref q (k + 1)) ≤
           min (pref p (k + 1)) (pref q (k + 1)) - min (pref p k) (pref q k) := by
         intro k
-        have hp1 := pref_mono p (Nat.le_succ k)
-        have hp2 := pref_mono p (Nat.le_succ (k + 1))
-        have hq1 := pref_mono q (Nat.le_succ k)
-        have hq2 := pref_mono q (Nat.le_succ (k + 1))
-        have hpc := pref_concave p k
-        have hqc := pref_concave q k
+        have hp1 := ql p (Nat.le_succ k)
+        have hp2 := ql p (Nat.le_succ (k + 1))
+        have hq1 := ql q (Nat.le_succ k)
+        have hq2 := ql q (Nat.le_succ (k + 1))
+        have hpc := zI p k
+        have hqc := zI q k
         omega
       have hdiff : ∀ d k,
           min (pref p (k + d + 1)) (pref q (k + d + 1)) - min (pref p (k + d)) (pref q (k + d)) ≤
@@ -627,103 +627,103 @@ def meet {n : ℕ} (p q : Nat.Partition n) : Nat.Partition n :=
           min (pref p m) (pref q m) := by
         intro m
         induction m with
-        | zero => simp [pref_zero]
+        | zero => simp [qE]
         | succ m ih =>
           rw [Finset.sum_range_succ, ih]
-          have hp := pref_mono p (Nat.le_succ m)
-          have hq := pref_mono q (Nat.le_succ m)
+          have hp := ql p (Nat.le_succ m)
+          have hq := ql q (Nat.le_succ m)
           have hle : min (pref p m) (pref q m) ≤ min (pref p (m + 1)) (pref q (m + 1)) :=
             le_min (le_trans (min_le_left _ _) hp) (le_trans (min_le_right _ _) hq)
           exact Nat.add_sub_of_le hle
-      rw [htele, pref_n_eq, pref_n_eq, min_self])
+      rw [htele, qi, qi, min_self])
 
-lemma pref_meet {n : ℕ} (p q : Nat.Partition n) (k : ℕ) :
+lemma qY {n : ℕ} (p q : Nat.Partition n) (k : ℕ) :
     pref (meet p q) k = min (pref p k) (pref q k) := by
   by_cases hk : k ≤ n
   · induction k with
-    | zero => simp [pref_zero]
+    | zero => simp [qE]
     | succ k ih =>
-      rw [pref_succ, ih (by omega)]
+      rw [qC       , ih (by omega)]
       unfold meet
-      rw [row_ofFun]
+      rw [zB]
       have hlt : k < n := by omega
       simp only [hlt, ↓reduceIte]
-      have hp := pref_mono p (Nat.le_succ k)
-      have hq := pref_mono q (Nat.le_succ k)
+      have hp := ql p (Nat.le_succ k)
+      have hq := ql q (Nat.le_succ k)
       have hle : min (pref p k) (pref q k) ≤ min (pref p (k + 1)) (pref q (k + 1)) :=
         le_min (le_trans (min_le_left _ _) hp) (le_trans (min_le_right _ _) hq)
       exact Nat.add_sub_of_le hle
   · push_neg at hk
-    rw [pref_eq_n_of_ge _ (le_of_lt hk), pref_eq_n_of_ge _ (le_of_lt hk),
-        pref_eq_n_of_ge _ (le_of_lt hk), min_self]
+    rw [qd _ (le_of_lt hk), qd _ (le_of_lt hk),
+        qd _ (le_of_lt hk), min_self]
 
-lemma isMeet_meet {n : ℕ} (p q : Nat.Partition n) : IsMeet p q (meet p q) := by
+lemma qc          {n : ℕ} (p q : Nat.Partition n) : IsMeet p q (meet p q) := by
   refine ⟨fun k => ?_, fun k => ?_, fun u hup huq k => ?_⟩
   · change pref (meet p q) k ≤ pref p k
-    rw [pref_meet]; exact min_le_left _ _
+    rw [qY]; exact min_le_left _ _
   · change pref (meet p q) k ≤ pref q k
-    rw [pref_meet]; exact min_le_right _ _
+    rw [qY]; exact min_le_right _ _
   · change pref u k ≤ pref (meet p q) k
-    rw [pref_meet]; exact le_min (hup k) (huq k)
+    rw [qY]; exact le_min (hup k) (huq k)
 
 lemma isMeet_iff {n : ℕ} (p q m : Nat.Partition n) : IsMeet p q m ↔ m = meet p q := by
   constructor
   · intro hm
-    exact dom_antisymm ((isMeet_meet p q).2.2 m hm.1 hm.2.1)
-      (hm.2.2 (meet p q) (isMeet_meet p q).1 (isMeet_meet p q).2.1)
-  · rintro rfl; exact isMeet_meet p q
+    exact zf ((qc p q).2.2 m hm.1 hm.2.1)
+      (hm.2.2 (meet p q) (qc p q).1 (qc p q).2.1)
+  · rintro rfl; exact qc p q
 
 def join {n : ℕ} (p q : Nat.Partition n) : Nat.Partition n :=
   conj (meet (conj p) (conj q))
 
-lemma isJoin_join {n : ℕ} (p q : Nat.Partition n) : IsJoin p q (join p q) := by
+lemma qG          {n : ℕ} (p q : Nat.Partition n) : IsJoin p q (join p q) := by
   refine ⟨?_, ?_, ?_⟩
-  · rw [← dom_conj_iff, join, conj_conj]
-    exact (isMeet_meet (conj p) (conj q)).1
-  · rw [← dom_conj_iff, join, conj_conj]
-    exact (isMeet_meet (conj p) (conj q)).2.1
+  · rw [← qw, join, qM]
+    exact (qc (conj p) (conj q)).1
+  · rw [← qw, join, qM]
+    exact (qc (conj p) (conj q)).2.1
   · intro u hpu hqu
-    rw [← dom_conj_iff, join, conj_conj]
-    exact (isMeet_meet (conj p) (conj q)).2.2 (conj u)
-      ((dom_conj_iff p u).mpr hpu) ((dom_conj_iff q u).mpr hqu)
+    rw [← qw, join, qM]
+    exact (qc (conj p) (conj q)).2.2 (conj u)
+      ((qw p u).mpr hpu) ((qw q u).mpr hqu)
 
-lemma isJoin_iff {n : ℕ} (p q j : Nat.Partition n) : IsJoin p q j ↔ j = join p q := by
+lemma zm         {n : ℕ} (p q j : Nat.Partition n) : IsJoin p q j ↔ j = join p q := by
   constructor
   · intro hj
-    exact dom_antisymm (hj.2.2 (join p q) (isJoin_join p q).1 (isJoin_join p q).2.1)
-      ((isJoin_join p q).2.2 j hj.1 hj.2.1)
-  · rintro rfl; exact isJoin_join p q
+    exact zf (hj.2.2 (join p q) (qG p q).1 (qG p q).2.1)
+      ((qG p q).2.2 j hj.1 hj.2.1)
+  · rintro rfl; exact qG p q
 
-lemma meet_comm {n : ℕ} (p q : Nat.Partition n) : meet p q = meet q p := by
-  apply ext_of_pref; intro k; rw [pref_meet, pref_meet, min_comm]
+lemma zO        {n : ℕ} (p q : Nat.Partition n) : meet p q = meet q p := by
+  apply qn; intro k; rw [qY, qY, min_comm]
 
-lemma join_comm {n : ℕ} (p q : Nat.Partition n) : join p q = join q p := by
-  unfold join; rw [meet_comm]
+lemma zP        {n : ℕ} (p q : Nat.Partition n) : join p q = join q p := by
+  unfold join; rw [zO]
 
-lemma meet_eq_left {n : ℕ} {p q : Nat.Partition n} (h : Dom p q) : meet p q = p := by
-  apply ext_of_pref; intro k; rw [pref_meet]; exact min_eq_left (h k)
+lemma qt           {n : ℕ} {p q : Nat.Partition n} (h : Dom p q) : meet p q = p := by
+  apply qn; intro k; rw [qY]; exact min_eq_left (h k)
 
 lemma meet_eq_right {n : ℕ} {p q : Nat.Partition n} (h : Dom q p) : meet p q = q := by
-  rw [meet_comm]; exact meet_eq_left h
+  rw [zO]; exact qt h
 
-lemma join_eq_left {n : ℕ} {p q : Nat.Partition n} (h : Dom q p) : join p q = p := by
+lemma qu           {n : ℕ} {p q : Nat.Partition n} (h : Dom q p) : join p q = p := by
   unfold join
-  rw [meet_eq_left ((dom_conj_iff q p).mpr h), conj_conj]
+  rw [qt ((qw q p).mpr h), qM]
 
-lemma join_eq_right {n : ℕ} {p q : Nat.Partition n} (h : Dom p q) : join p q = q := by
-  rw [join_comm]; exact join_eq_left h
+lemma qf            {n : ℕ} {p q : Nat.Partition n} (h : Dom p q) : join p q = q := by
+  rw [zP]; exact qu h
 
-lemma isCong_iff {n : ℕ} (θ : Setoid (Nat.Partition n)) :
+lemma qI {n : ℕ} (θ : Setoid (Nat.Partition n)) :
     IsCong θ ↔ ∀ a b c, θ a b → θ (join a c) (join b c) ∧ θ (meet a c) (meet b c) := by
   constructor
   · intro h a b c hab
     have := h a b c (join a c) (join b c) hab
-    have h1 := this.1 (isJoin_join a c) (isJoin_join b c)
-    have h2 := (h a b c (meet a c) (meet b c) hab).2 (isMeet_meet a c) (isMeet_meet b c)
+    have h1 := this.1 (qG a c) (qG b c)
+    have h2 := (h a b c (meet a c) (meet b c) hab).2 (qc a c) (qc b c)
     exact ⟨h1, h2⟩
   · intro h a b c x y hab
     refine ⟨fun hx hy => ?_, fun hx hy => ?_⟩
-    · rw [(isJoin_iff a c x).mp hx, (isJoin_iff b c y).mp hy]
+    · rw [(zm a c x).mp hx, (zm b c y).mp hy]
       exact (h a b c hab).1
     · rw [(isMeet_iff a c x).mp hx, (isMeet_iff b c y).mp hy]
       exact (h a b c hab).2
@@ -731,66 +731,66 @@ lemma isCong_iff {n : ℕ} (θ : Setoid (Nat.Partition n)) :
 lemma cong_meet_both {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {a b c d : Nat.Partition n} (h1 : θ a b) (h2 : θ c d) :
     θ (meet a c) (meet b d) := by
-  have h' := (isCong_iff θ).mp hθ
+  have h' := (qI θ).mp hθ
   have s1 := (h' a b c h1).2
   have s2 := (h' c d b h2).2
-  rw [meet_comm c b, meet_comm d b] at s2
+  rw [zO c b, zO d b] at s2
   exact θ.trans s1 s2
 
 lemma cong_join_both {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {a b c d : Nat.Partition n} (h1 : θ a b) (h2 : θ c d) :
     θ (join a c) (join b d) := by
-  have h' := (isCong_iff θ).mp hθ
+  have h' := (qI θ).mp hθ
   have s1 := (h' a b c h1).1
   have s2 := (h' c d b h2).1
-  rw [join_comm c b, join_comm d b] at s2
+  rw [zP c b, zP d b] at s2
   exact θ.trans s1 s2
 
-lemma cong_convex {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zi {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {a x b : Nat.Partition n} (hax : Dom a x) (hxb : Dom x b) (hab : θ a b) :
     θ a x := by
-  have h1 := ((isCong_iff θ).mp hθ a b x hab).2
-  rw [meet_eq_left hax, meet_eq_right hxb] at h1
+  have h1 := ((qI θ).mp hθ a b x hab).2
+  rw [qt hax, meet_eq_right hxb] at h1
   exact h1
 
-lemma cong_convex_pair {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zC {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {a x y b : Nat.Partition n} (hax : Dom a x) (hxb : Dom x b)
     (hay : Dom a y) (hyb : Dom y b) (hab : θ a b) : θ x y :=
-  θ.trans (θ.symm (cong_convex hθ hax hxb hab)) (cong_convex hθ hay hyb hab)
+  θ.trans (θ.symm (zi hθ hax hxb hab)) (zi hθ hay hyb hab)
 
 /-- Join of two congruences as `EqvGen` of their union. -/
 def congSup {n : ℕ} (θ₁ θ₂ : Setoid (Nat.Partition n)) : Setoid (Nat.Partition n) where
   r a b := Relation.EqvGen (fun x y => θ₁ x y ∨ θ₂ x y) a b
   iseqv := Relation.EqvGen.is_equivalence _
 
-lemma isCong_congSup {n : ℕ} {θ₁ θ₂ : Setoid (Nat.Partition n)}
+lemma qz {n : ℕ} {θ₁ θ₂ : Setoid (Nat.Partition n)}
     (h1 : IsCong θ₁) (h2 : IsCong θ₂) : IsCong (congSup θ₁ θ₂) := by
-  rw [isCong_iff]
+  rw [qI]
   intro a b c hab
   induction hab with
   | rel x y hxy =>
     cases hxy with
     | inl h =>
-      exact ⟨Relation.EqvGen.rel _ _ (Or.inl ((isCong_iff θ₁).mp h1 x y c h).1),
-             Relation.EqvGen.rel _ _ (Or.inl ((isCong_iff θ₁).mp h1 x y c h).2)⟩
+      exact ⟨Relation.EqvGen.rel _ _ (Or.inl ((qI θ₁).mp h1 x y c h).1),
+             Relation.EqvGen.rel _ _ (Or.inl ((qI θ₁).mp h1 x y c h).2)⟩
     | inr h =>
-      exact ⟨Relation.EqvGen.rel _ _ (Or.inr ((isCong_iff θ₂).mp h2 x y c h).1),
-             Relation.EqvGen.rel _ _ (Or.inr ((isCong_iff θ₂).mp h2 x y c h).2)⟩
+      exact ⟨Relation.EqvGen.rel _ _ (Or.inr ((qI θ₂).mp h2 x y c h).1),
+             Relation.EqvGen.rel _ _ (Or.inr ((qI θ₂).mp h2 x y c h).2)⟩
   | refl x => exact ⟨Relation.EqvGen.refl _, Relation.EqvGen.refl _⟩
   | symm _ _ _ ih => exact ⟨Relation.EqvGen.symm _ _ ih.1, Relation.EqvGen.symm _ _ ih.2⟩
   | trans _ _ _ _ _ ih1 ih2 =>
     exact ⟨Relation.EqvGen.trans _ _ _ ih1.1 ih2.1, Relation.EqvGen.trans _ _ _ ih1.2 ih2.2⟩
 
 /-- Custom chain predicate for `EqvGen` conversion. -/
-def RelChain {α : Type*} (R : α → α → Prop) : List α → Prop
+def zM {α : Type*} (R : α → α → Prop) : List α → Prop
   | [] => True
   | [_] => True
-  | x :: y :: xs => R x y ∧ RelChain R (y :: xs)
+  | x :: y :: xs => R x y ∧ zM R (y :: xs)
 
-lemma relChain_append {α : Type*} {R : α → α → Prop} {L1 L2 : List α} :
-    RelChain R L1 → RelChain R L2 →
+lemma zh {α : Type*} {R : α → α → Prop} {L1 L2 : List α} :
+    zM R L1 → zM R L2 →
     (∀ x y, L1.getLast? = some x → L2.head? = some y → R x y) →
-    RelChain R (L1 ++ L2) := by
+    zM       R (L1 ++ L2) := by
   induction L1 with
   | nil => intro _ h2 _; exact h2
   | cons a as ih =>
@@ -806,7 +806,7 @@ lemma relChain_append {α : Type*} {R : α → α → Prop} {L1 L2 : List α} :
       simpa using hx
 
 lemma relChain_reverse {α : Type*} {R : α → α → Prop} (hsym : ∀ x y, R x y → R y x)
-    {L : List α} (h : RelChain R L) : RelChain R L.reverse := by
+    {L : List α} (h : zM       R L) : zM       R L.reverse := by
   induction L with
   | nil => trivial
   | cons a as ih =>
@@ -814,7 +814,7 @@ lemma relChain_reverse {α : Type*} {R : α → α → Prop} (hsym : ∀ x y, R 
     | nil => trivial
     | cons b bs =>
       rw [List.reverse_cons]
-      apply relChain_append (ih h.2) (show RelChain R [a] from trivial)
+      apply zh (ih h.2) (show zM R [a] from trivial)
       intro x y hx hy
       rw [List.getLast?_reverse] at hx
       simp only [List.head?_cons, Option.some.injEq] at hx hy
@@ -836,7 +836,7 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
     intro γ₁ γ₂ hγ₁ hγ₂ a b hab hrel R hRrefl hRtrans hRstep
     have hList : ∀ x y, congSup γ₁ γ₂ x y →
         ∃ L : List (Nat.Partition n), L ≠ [] ∧ L.head? = some x ∧ L.getLast? = some y ∧
-          RelChain (fun p q => γ₁ p q ∨ γ₂ p q) L := by
+          zM       (fun p q => γ₁ p q ∨ γ₂ p q) L := by
       intro x y hxy
       induction hxy with
       | rel u v huv =>
@@ -870,7 +870,7 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
           · cases ys with
             | nil => simpa using hch1
             | cons z zs =>
-              apply relChain_append hch1 hch2.2
+              apply zh hch1 hch2.2
               intro p q hp hq
               rw [htl1, Option.some.injEq] at hp
               simp only [List.head?_cons, Option.some.injEq] at hq
@@ -881,7 +881,7 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
         Dom a cur → Dom cur b →
         M ≠ [] →
         (∀ x, M.head? = some x → Dom (meet (join x a) b) cur) →
-        RelChain (fun p q => γ₁ p q ∨ γ₂ p q) M →
+        zM (fun p q => γ₁ p q ∨ γ₂ p q) M →
         M.getLast? = some b →
         R cur b := by
       intro M
@@ -895,11 +895,11 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
           have hxb : x = b := hlast
           subst hxb
           have h1 : meet (join x a) x = x := by
-            rw [join_eq_left hab, meet_eq_left (dom_refl x)]
+            rw [qu hab, qt (zF x)]
           have h2 : Dom x cur := by
             have := hhead x rfl
             rwa [h1] at this
-          rw [dom_antisymm hcb h2]
+          rw [zf hcb h2]
           exact hRrefl x
         | cons y ys =>
           have hxy : γ₁ x y ∨ γ₂ x y := hchain.1
@@ -908,44 +908,44 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
           set nxt := join cur py
           have hpx_le : Dom px cur := hhead x rfl
           have hpy_a : Dom a py :=
-            (isMeet_meet _ _).2.2 a (isJoin_join y a).2.1 hab
-          have hpy_b : Dom py b := (isMeet_meet _ _).2.1
-          have hcur_nxt : Dom cur nxt := (isJoin_join cur py).1
-          have hnxt_b : Dom nxt b := (isJoin_join cur py).2.2 b hcb hpy_b
+            (qc _ _).2.2 a (qG y a).2.1 hab
+          have hpy_b : Dom py b := (qc _ _).2.1
+          have hcur_nxt : Dom cur nxt := (qG cur py).1
+          have hnxt_b : Dom nxt b := (qG cur py).2.2 b hcb hpy_b
           have hstep_rel : γ₁ cur nxt ∨ γ₂ cur nxt := by
             have hpx_py : γ₁ px py ∨ γ₂ px py := by
               cases hxy with
               | inl h =>
-                have h1 := ((isCong_iff γ₁).mp hγ₁ x y a h).1
-                exact Or.inl ((isCong_iff γ₁).mp hγ₁ _ _ b h1).2
+                have h1 := ((qI γ₁).mp hγ₁ x y a h).1
+                exact Or.inl ((qI γ₁).mp hγ₁ _ _ b h1).2
               | inr h =>
-                have h1 := ((isCong_iff γ₂).mp hγ₂ x y a h).1
-                exact Or.inr ((isCong_iff γ₂).mp hγ₂ _ _ b h1).2
-            have heq : join cur px = cur := join_eq_left hpx_le
+                have h1 := ((qI γ₂).mp hγ₂ x y a h).1
+                exact Or.inr ((qI γ₂).mp hγ₂ _ _ b h1).2
+            have heq : join cur px = cur := qu hpx_le
             cases hpx_py with
             | inl h =>
-              have h2 := ((isCong_iff γ₁).mp hγ₁ px py cur h).1
-              rw [join_comm px cur, join_comm py cur, heq] at h2
+              have h2 := ((qI γ₁).mp hγ₁ px py cur h).1
+              rw [zP px cur, zP py cur, heq] at h2
               exact Or.inl h2
             | inr h =>
-              have h2 := ((isCong_iff γ₂).mp hγ₂ px py cur h).1
-              rw [join_comm px cur, join_comm py cur, heq] at h2
+              have h2 := ((qI γ₂).mp hγ₂ px py cur h).1
+              rw [zP px cur, zP py cur, heq] at h2
               exact Or.inr h2
           have hR1 : R cur nxt := hRstep cur nxt hac hcur_nxt hnxt_b hstep_rel
-          have hR2 : R nxt b := ih nxt (dom_trans hac hcur_nxt) hnxt_b (by simp)
+          have hR2 : R nxt b := ih nxt (qa        hac hcur_nxt) hnxt_b (by simp)
             (fun y' hy' => by
               simp only [List.head?_cons, Option.some.injEq] at hy'
               subst hy'
-              exact (isJoin_join cur py).2.1)
+              exact (qG cur py).2.1)
             hchain.2
             (by simpa using hlast)
           exact hRtrans cur nxt b hR1 hR2
-    exact hRec L a (dom_refl a) hab hne
+    exact hRec L a (zF a) hab hne
       (fun x hx => by
         rw [hhd, Option.some.injEq] at hx
         subst hx
-        rw [join_eq_left (dom_refl a), meet_eq_left hab]
-        exact dom_refl a)
+        rw [qu (zF a), qt hab]
+        exact zF a)
       hch htl
   ext x y
   constructor
@@ -953,24 +953,24 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
     -- Pass to [a, b] = [meet x y, join x y]
     set a := meet x y
     set b := join x y
-    have hax : Dom a x := (isMeet_meet x y).1
-    have hay : Dom a y := (isMeet_meet x y).2.1
-    have hxb : Dom x b := (isJoin_join x y).1
-    have hyb : Dom y b := (isJoin_join x y).2.1
-    have hab : Dom a b := dom_trans hax hxb
+    have hax : Dom a x := (qc x y).1
+    have hay : Dom a y := (qc x y).2.1
+    have hxb : Dom x b := (qG x y).1
+    have hyb : Dom y b := (qG x y).2.1
+    have hab : Dom a b := qa hax hxb
     have hα_ab : congSup θ α a b := by
-      have hsup := isCong_congSup hθ hα
-      have s1 := ((isCong_iff _).mp hsup x y x h1).2
-      rw [meet_eq_left (dom_refl x), meet_comm y x] at s1
-      have s2 := ((isCong_iff _).mp hsup x y y h1).1
-      rw [join_eq_left (dom_refl y)] at s2
+      have hsup := qz hθ hα
+      have s1 := ((qI _).mp hsup x y x h1).2
+      rw [qt (zF x), zO y x] at s1
+      have s2 := ((qI _).mp hsup x y y h1).1
+      rw [qu (zF y)] at s2
       exact (congSup θ α).trans ((congSup θ α).symm s1) ((congSup θ α).trans h1 ((congSup θ α).symm s2))
     have hβ_ab : congSup θ β a b := by
-      have hsup := isCong_congSup hθ hβ
-      have s1 := ((isCong_iff _).mp hsup x y x h2).2
-      rw [meet_eq_left (dom_refl x), meet_comm y x] at s1
-      have s2 := ((isCong_iff _).mp hsup x y y h2).1
-      rw [join_eq_left (dom_refl y)] at s2
+      have hsup := qz hθ hβ
+      have s1 := ((qI _).mp hsup x y x h2).2
+      rw [qt (zF x), zO y x] at s1
+      have s2 := ((qI _).mp hsup x y y h2).1
+      rw [qu (zF y)] at s2
       exact (congSup θ β).trans ((congSup θ β).symm s1) ((congSup θ β).trans h2 ((congSup θ β).symm s2))
     have hθ_ab : θ a b := by
       apply hChain θ α hθ hα a b hab hα_ab (fun p q => θ p q) θ.refl (fun _ _ _ => θ.trans)
@@ -979,26 +979,26 @@ lemma congSup_inf_eq_of_inf_le {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
       | inl h => exact h
       | inr hα_uv =>
         have hβ_uv : congSup θ β u v :=
-          cong_convex_pair (isCong_congSup hθ hβ) hau (dom_trans huv hvb) (dom_trans hau huv) hvb hβ_ab
+          zC (qz hθ hβ) hau (qa huv hvb) (qa hau huv) hvb hβ_ab
         apply hChain θ β hθ hβ u v huv hβ_uv (fun p q => θ p q) θ.refl (fun _ _ _ => θ.trans)
         intro p q hup hpq hqv hpq_rel
         cases hpq_rel with
         | inl h => exact h
         | inr hβ_pq =>
           have hα_pq : α p q :=
-            cong_convex_pair hα hup (dom_trans hpq hqv) (dom_trans hup hpq) hqv hα_uv
+            zC hα hup (qa hpq hqv) (qa hup hpq) hqv hα_uv
           exact hle p q hα_pq hβ_pq
-    exact cong_convex_pair hθ hax hxb hay hyb hθ_ab
+    exact zC hθ hax hxb hay hyb hθ_ab
   · intro h
     exact ⟨Relation.EqvGen.rel _ _ (Or.inl h), Relation.EqvGen.rel _ _ (Or.inl h)⟩
 
-lemma meetPrime_of_meetIrr {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
+lemma qb {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
     (hθ : IsCong θ) (hirr : MeetIrr θ) (hα : IsCong α) (hβ : IsCong β)
     (hle : ∀ x y, α x y → β x y → θ x y) :
     (∀ x y, α x y → θ x y) ∨ (∀ x y, β x y → θ x y) := by
   have heq := congSup_inf_eq_of_inf_le hθ hα hβ hle
   rcases hirr.2 (congSup θ α) (congSup θ β)
-      (isCong_congSup hθ hα) (isCong_congSup hθ hβ) heq with h1 | h2
+      (qz hθ hα) (qz hθ hβ) heq with h1 | h2
   · left
     intro x y hxy
     have : congSup θ α x y := Relation.EqvGen.rel _ _ (Or.inr hxy)
@@ -1010,7 +1010,7 @@ lemma meetPrime_of_meetIrr {n : ℕ} {θ α β : Setoid (Nat.Partition n)}
 
 /-! ### Helper constructors for explicit partitions -/
 
-lemma pref_ofList_eq_sum_take {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· ≥ ·))
+lemma qA {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· ≥ ·))
     (hsum : L.sum = n) (m : ℕ) :
     pref (ofList L hanti hsum) m = (L.take m).sum := by
   unfold pref
@@ -1026,7 +1026,7 @@ lemma pref_ofList_eq_sum_take {n : ℕ} (L : List ℕ) (hanti : L.Pairwise (· �
         rw [Finset.sum_range_succ']
         simp only [List.getD_cons_zero, List.getD_cons_succ, List.take_succ_cons, List.sum_cons]
         rw [ih k', add_comm]
-  simp_rw [row_ofList]
+  simp_rw [zX]
   exact hgen L m
 
 def mkPart {n : ℕ} (L : List ℕ) (k : ℕ)
@@ -1043,12 +1043,12 @@ def mkPart {n : ℕ} (L : List ℕ) (k : ℕ)
       exact hpos a ha)
     (by simp [hsum])
 
-lemma row_mkPart {n : ℕ} (L : List ℕ) (k : ℕ)
+lemma zd {n : ℕ} (L : List ℕ) (k : ℕ)
     (hanti : L.Pairwise (· ≥ ·)) (hpos : ∀ x ∈ L, 1 ≤ x) (hsum : L.sum + k = n) (i : ℕ) :
     row (mkPart L k hanti hpos hsum) i =
       if i < L.length then L.getD i 0 else if i < L.length + k then 1 else 0 := by
   unfold mkPart
-  rw [row_ofList]
+  rw [zX]
   by_cases h1 : i < L.length
   · simp only [h1, ↓reduceIte]
     rw [List.getD_eq_getElem _ _ (by simp; omega), List.getElem_append_left h1,
@@ -1061,12 +1061,12 @@ lemma row_mkPart {n : ℕ} (L : List ℕ) (k : ℕ)
     · simp only [h2, ↓reduceIte]
       rw [List.getD_eq_default _ _ (by simp; omega)]
 
-lemma pref_mkPart {n : ℕ} (L : List ℕ) (k : ℕ)
+lemma qB {n : ℕ} (L : List ℕ) (k : ℕ)
     (hanti : L.Pairwise (· ≥ ·)) (hpos : ∀ x ∈ L, 1 ≤ x) (hsum : L.sum + k = n) (m : ℕ) :
     pref (mkPart L k hanti hpos hsum) m =
       if m ≤ L.length then (L.take m).sum else L.sum + min (m - L.length) k := by
   unfold mkPart
-  rw [pref_ofList_eq_sum_take]
+  rw [qA]
   by_cases hm : m ≤ L.length
   · simp only [hm, ↓reduceIte, List.take_append_of_le_length hm]
   · simp only [hm, ↓reduceIte, List.take_append, List.take_of_length_le (le_of_not_ge hm),
@@ -1085,7 +1085,7 @@ def PhiLe {n : ℕ} (p q : Nat.Partition n) : Prop :=
   min (pref p 2) (n - 3) ≤ min (pref q 2) (n - 3) ∧
   ∀ k, 3 ≤ k → pref p k ≤ pref q k
 
-lemma phiTop_eq_iff {n : ℕ} (p q : Nat.Partition n) :
+lemma qR {n : ℕ} (p q : Nat.Partition n) :
     phiTop p = phiTop q ↔ PhiLe p q ∧ PhiLe q p := by
   unfold phiTop PhiLe
   constructor
@@ -1103,12 +1103,12 @@ lemma phiTop_eq_iff {n : ℕ} (p q : Nat.Partition n) :
     funext k
     exact le_antisymm (a3 (k + 3) (by omega)) (b3 (k + 3) (by omega))
 
-lemma pref_succ_ge_of_lt_n {n : ℕ} (p : Nat.Partition n) (k : ℕ) (hlt : pref p k < n) :
+lemma qZ {n : ℕ} (p : Nat.Partition n) (k : ℕ) (hlt : pref p k < n) :
     pref p k + 1 ≤ pref p (k + 1) := by
   have hrow : 1 ≤ row p k := by
     by_contra h0
     have hr : row p k = 0 := by omega
-    have hge : ∀ i ≥ k, row p i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hr ▸ row_anti p hi)
+    have hge : ∀ i ≥ k, row p i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hr ▸ qH p hi)
     by_cases hkn : k ≤ n
     · have hsum : pref p n = pref p k := by
         unfold pref
@@ -1116,62 +1116,62 @@ lemma pref_succ_ge_of_lt_n {n : ℕ} (p : Nat.Partition n) (k : ℕ) (hlt : pref
         have hz : ∑ i ∈ Finset.Ico k n, row p i = 0 :=
           Finset.sum_eq_zero (fun i hi => hge i (Finset.mem_Ico.mp hi).1)
         omega
-      rw [pref_n_eq] at hsum; omega
-    · rw [pref_eq_n_of_ge p (le_of_not_ge hkn)] at hlt; omega
-  rw [pref_succ]; omega
+      rw [qi] at hsum; omega
+    · rw [qd p (le_of_not_ge hkn)] at hlt; omega
+  rw [qC]; omega
 
-lemma pref_step1 {n : ℕ} (p : Nat.Partition n) : pref p 1 < n → pref p 1 + 1 ≤ pref p 2 :=
-  pref_succ_ge_of_lt_n p 1
+lemma qj {n : ℕ} (p : Nat.Partition n) : pref p 1 < n → pref p 1 + 1 ≤ pref p 2 :=
+  qZ p 1
 
-lemma pref_step2 {n : ℕ} (p : Nat.Partition n) : pref p 2 < n → pref p 2 + 1 ≤ pref p 3 :=
-  pref_succ_ge_of_lt_n p 2
+lemma qg {n : ℕ} (p : Nat.Partition n) : pref p 2 < n → pref p 2 + 1 ≤ pref p 3 :=
+  qZ p 2
 
-lemma pref_step3 {n : ℕ} (p : Nat.Partition n) : pref p 3 < n → pref p 3 + 1 ≤ pref p 4 :=
-  pref_succ_ge_of_lt_n p 3
+lemma zN {n : ℕ} (p : Nat.Partition n) : pref p 3 < n → pref p 3 + 1 ≤ pref p 4 :=
+  qZ p 3
 
-lemma pref_step4 {n : ℕ} (p : Nat.Partition n) : pref p 4 < n → pref p 4 + 1 ≤ pref p 5 :=
-  pref_succ_ge_of_lt_n p 4
+lemma ze {n : ℕ} (p : Nat.Partition n) : pref p 4 < n → pref p 4 + 1 ≤ pref p 5 :=
+  qZ p 4
 
-lemma pref_conc0 {n : ℕ} (p : Nat.Partition n) : pref p 2 ≤ 2 * pref p 1 := by
-  have h := pref_concave p 0
-  rw [pref_zero] at h
+lemma zG         {n : ℕ} (p : Nat.Partition n) : pref p 2 ≤ 2 * pref p 1 := by
+  have h := zI p 0
+  rw [qE] at h
   change 0 + pref p 2 ≤ 2 * pref p 1 at h
   omega
 
-lemma pref_conc1 {n : ℕ} (p : Nat.Partition n) : pref p 1 + pref p 3 ≤ 2 * pref p 2 := by
-  simpa using pref_concave p 1
+lemma qh         {n : ℕ} (p : Nat.Partition n) : pref p 1 + pref p 3 ≤ 2 * pref p 2 := by
+  simpa using zI p 1
 
-lemma pref_conc2 {n : ℕ} (p : Nat.Partition n) : pref p 2 + pref p 4 ≤ 2 * pref p 3 := by
-  simpa using pref_concave p 2
+lemma qr         {n : ℕ} (p : Nat.Partition n) : pref p 2 + pref p 4 ≤ 2 * pref p 3 := by
+  simpa using zI p 2
 
-lemma pref_ge_n_of_eq {n : ℕ} (p : Nat.Partition n) {m k : ℕ} (hm : pref p m = n) (hmk : m ≤ k) :
+lemma qJ {n : ℕ} (p : Nat.Partition n) {m k : ℕ} (hm : pref p m = n) (hmk : m ≤ k) :
     pref p k = n := by
-  have h1 := pref_le_n p k
-  have h2 := pref_mono p hmk
+  have h1 := qQ p k
+  have h2 := ql p hmk
   omega
 
-lemma pref_basic_bounds {n : ℕ} (p : Nat.Partition n) :
+lemma qF {n : ℕ} (p : Nat.Partition n) :
     pref p 1 ≤ pref p 2 ∧ pref p 2 ≤ pref p 3 ∧ pref p 3 ≤ pref p 4 ∧ pref p 4 ≤ pref p 5 ∧
     pref p 5 ≤ n :=
-  ⟨pref_mono p (by omega), pref_mono p (by omega), pref_mono p (by omega),
-   pref_mono p (by omega), pref_le_n p 5⟩
+  ⟨ql        p (by omega), ql        p (by omega), ql        p (by omega),
+   ql        p (by omega), qQ p 5⟩
 
-lemma dom_ofList2 {n : ℕ} (p : Nat.Partition n) (x0 x1 : ℕ)
+lemma zT {n : ℕ} (p : Nat.Partition n) (x0 x1 : ℕ)
     (ha : [x0, x1].Pairwise (· ≥ ·)) (hs : ([x0, x1] : List ℕ).sum = n) :
     Dom p (ofList [x0, x1] ha hs) ↔ pref p 1 ≤ x0 := by
   constructor
   · intro hdom
     have d1 := hdom 1; change pref p 1 ≤ pref (ofList _ ha hs) 1 at d1
-    rw [pref_ofList_eq_sum_take] at d1; simp at d1; omega
+    rw [qA] at d1; simp at d1; omega
   · intro h1 k
-    change pref p k ≤ pref (ofList _ ha hs) k; rw [pref_ofList_eq_sum_take]
+    change pref p k ≤ pref (ofList _ ha hs) k; rw [qA]
     match k with
-    | 0 => simp [pref_zero]
+    | 0 => simp [qE]
     | 1 => simp; omega
     | k + 2 =>
-      rw [List.take_of_length_le (by simp), hs]; exact pref_le_n p (k + 2)
+      rw [List.take_of_length_le (by simp), hs]; exact qQ p (k + 2)
 
-lemma dom_ofList3 {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 : ℕ)
+lemma za {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 : ℕ)
     (ha : [x0, x1, x2].Pairwise (· ≥ ·)) (hs : ([x0, x1, x2] : List ℕ).sum = n) :
     Dom p (ofList [x0, x1, x2] ha hs) ↔ pref p 1 ≤ x0 ∧ pref p 2 ≤ x0 + x1 := by
   constructor
@@ -1179,17 +1179,17 @@ lemma dom_ofList3 {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 : ℕ)
     have d1 := hdom 1; have d2 := hdom 2
     change pref p 1 ≤ pref (ofList _ ha hs) 1 at d1
     change pref p 2 ≤ pref (ofList _ ha hs) 2 at d2
-    rw [pref_ofList_eq_sum_take] at d1 d2; simp at d1 d2; omega
+    rw [qA] at d1 d2; simp at d1 d2; omega
   · rintro ⟨h1, h2⟩ k
-    change pref p k ≤ pref (ofList _ ha hs) k; rw [pref_ofList_eq_sum_take]
+    change pref p k ≤ pref (ofList _ ha hs) k; rw [qA]
     match k with
-    | 0 => simp [pref_zero]
+    | 0 => simp [qE]
     | 1 => simp; omega
     | 2 => simp; omega
     | k + 3 =>
-      rw [List.take_of_length_le (by simp), hs]; exact pref_le_n p (k + 3)
+      rw [List.take_of_length_le (by simp), hs]; exact qQ p (k + 3)
 
-lemma dom_ofList4 {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 x3 : ℕ)
+lemma qv {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 x3 : ℕ)
     (ha : [x0, x1, x2, x3].Pairwise (· ≥ ·)) (hs : ([x0, x1, x2, x3] : List ℕ).sum = n) :
     Dom p (ofList [x0, x1, x2, x3] ha hs) ↔
       pref p 1 ≤ x0 ∧ pref p 2 ≤ x0 + x1 ∧ pref p 3 ≤ x0 + x1 + x2 := by
@@ -1199,18 +1199,18 @@ lemma dom_ofList4 {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 x3 : ℕ)
     change pref p 1 ≤ pref (ofList _ ha hs) 1 at d1
     change pref p 2 ≤ pref (ofList _ ha hs) 2 at d2
     change pref p 3 ≤ pref (ofList _ ha hs) 3 at d3
-    rw [pref_ofList_eq_sum_take] at d1 d2 d3; simp at d1 d2 d3; omega
+    rw [qA] at d1 d2 d3; simp at d1 d2 d3; omega
   · rintro ⟨h1, h2, h3⟩ k
-    change pref p k ≤ pref (ofList _ ha hs) k; rw [pref_ofList_eq_sum_take]
+    change pref p k ≤ pref (ofList _ ha hs) k; rw [qA]
     match k with
-    | 0 => simp [pref_zero]
+    | 0 => simp [qE]
     | 1 => simp; omega
     | 2 => simp; omega
     | 3 => simp; omega
     | k + 4 =>
-      rw [List.take_of_length_le (by simp), hs]; exact pref_le_n p (k + 4)
+      rw [List.take_of_length_le (by simp), hs]; exact qQ p (k + 4)
 
-lemma dom_ofList5 {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 x3 x4 : ℕ)
+lemma zZ {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 x3 x4 : ℕ)
     (ha : [x0, x1, x2, x3, x4].Pairwise (· ≥ ·)) (hs : ([x0, x1, x2, x3, x4] : List ℕ).sum = n) :
     Dom p (ofList [x0, x1, x2, x3, x4] ha hs) ↔
       pref p 1 ≤ x0 ∧ pref p 2 ≤ x0 + x1 ∧ pref p 3 ≤ x0 + x1 + x2 ∧
@@ -1222,59 +1222,59 @@ lemma dom_ofList5 {n : ℕ} (p : Nat.Partition n) (x0 x1 x2 x3 x4 : ℕ)
     change pref p 2 ≤ pref (ofList _ ha hs) 2 at d2
     change pref p 3 ≤ pref (ofList _ ha hs) 3 at d3
     change pref p 4 ≤ pref (ofList _ ha hs) 4 at d4
-    rw [pref_ofList_eq_sum_take] at d1 d2 d3 d4; simp at d1 d2 d3 d4; omega
+    rw [qA] at d1 d2 d3 d4; simp at d1 d2 d3 d4; omega
   · rintro ⟨h1, h2, h3, h4⟩ k
-    change pref p k ≤ pref (ofList _ ha hs) k; rw [pref_ofList_eq_sum_take]
+    change pref p k ≤ pref (ofList _ ha hs) k; rw [qA]
     match k with
-    | 0 => simp [pref_zero]
+    | 0 => simp [qE]
     | 1 => simp; omega
     | 2 => simp; omega
     | 3 => simp; omega
     | 4 => simp; omega
     | k + 5 =>
-      rw [List.take_of_length_le (by simp), hs]; exact pref_le_n p (k + 5)
+      rw [List.take_of_length_le (by simp), hs]; exact qQ p (k + 5)
 
 lemma exists_U_top {n : ℕ} (hn : 13 ≤ n) (q : Nat.Partition n) :
     ∃ U : Nat.Partition n, ∀ p, PhiLe p q ↔ Dom p U := by
-  have hqb := pref_basic_bounds q
+  have hqb := qF q
   by_cases h2 : pref q 2 < n - 3
   · refine ⟨q, fun p => ?_⟩
-    have hpb := pref_basic_bounds p
+    have hpb := qF p
     constructor
     · rintro ⟨h1, h2p, h3p⟩ k
-      have hs1p := pref_step1 p; have hs1q := pref_step1 q
+      have hs1p := qj p; have hs1q := qj q
       match k with
-      | 0 => simp [pref_zero]
+      | 0 => simp [qE]
       | 1 => change pref p 1 ≤ pref q 1; omega
       | 2 => change pref p 2 ≤ pref q 2; omega
       | k + 3 => exact h3p (k + 3) (by omega)
     · intro hdom
       exact ⟨min_le_min_right _ (hdom 1), min_le_min_right _ (hdom 2), fun k _ => hdom k⟩
   · have hq2_ge : n - 3 ≤ pref q 2 := by omega
-    have hs2q := pref_step2 q
-    have hs3q := pref_step3 q
-    have hs4q := pref_step4 q
-    have hc2q := pref_conc2 q
+    have hs2q := qg q
+    have hs3q := zN q
+    have hs4q := ze q
+    have hc2q := qr q
     by_cases hq1 : n - 5 ≤ pref q 1
     · by_cases hq3_n : pref q 3 = n
       · refine ⟨ofList [n] (by simp) (by simp), fun p => ?_⟩
         constructor
         · intro _ k
           change pref p k ≤ pref (ofList [n] _ _) k
-          rw [pref_ofList_eq_sum_take]
+          rw [qA]
           cases k with
-          | zero => simp [pref_zero]
-          | succ k' => simp; exact pref_le_n p (k' + 1)
+          | zero => simp [qE]
+          | succ k' => simp; exact qQ p (k' + 1)
         · intro _
           refine ⟨by omega, by omega, fun k hk => ?_⟩
-          rw [pref_ge_n_of_eq q hq3_n hk]; exact pref_le_n p k
+          rw [qJ q hq3_n hk]; exact qQ p k
       · by_cases hq3_1 : pref q 3 = n - 1
         · have hq4 : pref q 4 = n := by omega
           let U : Nat.Partition n := ofList [n - 3, 1, 1, 1] (by simp; omega) (by simp; omega)
           refine ⟨U, fun p => ?_⟩
-          rw [dom_ofList4]
-          have hpb := pref_basic_bounds p
-          have hs1p := pref_step1 p; have hs2p := pref_step2 p
+          rw [qv]
+          have hpb := qF p
+          have hs1p := qj p; have hs2p := qg p
           constructor
           · rintro ⟨_, _, h3p⟩
             have := h3p 3 (by omega)
@@ -1283,15 +1283,15 @@ lemma exists_U_top {n : ℕ} (hn : 13 ≤ n) (q : Nat.Partition n) :
             refine ⟨by omega, by omega, fun k hk => ?_⟩
             by_cases hk3 : k = 3
             · subst hk3; omega
-            · rw [pref_ge_n_of_eq q hq4 (by omega)]; exact pref_le_n p k
+            · rw [qJ              q hq4 (by omega)]; exact qQ p k
         · have hq3_2 : pref q 3 = n - 2 := by omega
           have hq4 : pref q 4 = n - 1 := by omega
           have hq5 : pref q 5 = n := by omega
           let U : Nat.Partition n := ofList [n - 4, 1, 1, 1, 1] (by simp; omega) (by simp; omega)
           refine ⟨U, fun p => ?_⟩
-          rw [dom_ofList5]
-          have hpb := pref_basic_bounds p
-          have hs1p := pref_step1 p; have hs2p := pref_step2 p
+          rw [zZ]
+          have hpb := qF p
+          have hs1p := qj p; have hs2p := qg p
           constructor
           · rintro ⟨_, _, h3p⟩
             have := h3p 3 (by omega); have := h3p 4 (by omega)
@@ -1302,36 +1302,36 @@ lemma exists_U_top {n : ℕ} (hn : 13 ≤ n) (q : Nat.Partition n) :
             · subst hk3; omega
             · by_cases hk4 : k = 4
               · subst hk4; omega
-              · rw [pref_ge_n_of_eq q hq5 (by omega)]; exact pref_le_n p k
+              · rw [qJ              q hq5 (by omega)]; exact qQ p k
     · set a := pref q 1
       have ha_lt : a < n - 5 := by omega
-      have h2a : n - 3 ≤ 2 * a := by have := pref_conc0 q; omega
+      have h2a : n - 3 ≤ 2 * a := by have := zG q; omega
       by_cases hq3_n : pref q 3 = n
       · by_cases ha_half : n ≤ 2 * a
         · let U : Nat.Partition n := ofList [a, n - a] (by simp; omega) (by simp; omega)
           refine ⟨U, fun p => ?_⟩
-          rw [dom_ofList2]
+          rw [zT]
           constructor
           · rintro ⟨hp1, _, _⟩; omega
           · intro hp1
             refine ⟨by omega, by omega, fun k hk => ?_⟩
-            rw [pref_ge_n_of_eq q hq3_n hk]; exact pref_le_n p k
+            rw [qJ q hq3_n hk]; exact qQ p k
         · let U : Nat.Partition n := ofList [a, a, n - 2 * a] (by simp; omega) (by simp; omega)
           refine ⟨U, fun p => ?_⟩
-          rw [dom_ofList3]
-          have hc0p := pref_conc0 p
+          rw [za]
+          have hc0p := zG p
           constructor
           · rintro ⟨hp1, _, _⟩; omega
           · rintro ⟨hp1, _⟩
             refine ⟨by omega, by omega, fun k hk => ?_⟩
-            rw [pref_ge_n_of_eq q hq3_n hk]; exact pref_le_n p k
+            rw [qJ q hq3_n hk]; exact qQ p k
       · by_cases hq3_1 : pref q 3 = n - 1
         · have hq4 : pref q 4 = n := by omega
           by_cases ha_ge : n - 2 ≤ 2 * a
           · let U : Nat.Partition n := ofList [a, n - 2 - a, 1, 1] (by simp; omega) (by simp; omega)
             refine ⟨U, fun p => ?_⟩
-            rw [dom_ofList4]
-            have hpb := pref_basic_bounds p; have hs2p := pref_step2 p
+            rw [qv]
+            have hpb := qF p; have hs2p := qg p
             constructor
             · rintro ⟨hp1, _, h3p⟩
               have := h3p 3 (by omega); omega
@@ -1339,13 +1339,13 @@ lemma exists_U_top {n : ℕ} (hn : 13 ≤ n) (q : Nat.Partition n) :
               refine ⟨by omega, by omega, fun k hk => ?_⟩
               by_cases hk3 : k = 3
               · subst hk3; omega
-              · rw [pref_ge_n_of_eq q hq4 (by omega)]; exact pref_le_n p k
+              · rw [qJ              q hq4 (by omega)]; exact qQ p k
           · refine ⟨q, fun p => ?_⟩
-            have hc0p := pref_conc0 p
+            have hc0p := zG p
             constructor
             · rintro ⟨hp1, _, h3p⟩ k
               match k with
-              | 0 => simp [pref_zero]
+              | 0 => simp [qE]
               | 1 => change pref p 1 ≤ pref q 1; omega
               | 2 => change pref p 2 ≤ pref q 2; omega
               | k + 3 => exact h3p (k + 3) (by omega)
@@ -1353,37 +1353,37 @@ lemma exists_U_top {n : ℕ} (hn : 13 ≤ n) (q : Nat.Partition n) :
               exact ⟨min_le_min_right _ (hdom 1), min_le_min_right _ (hdom 2), fun k _ => hdom k⟩
         · have hq3_2 : pref q 3 = n - 2 := by omega
           refine ⟨q, fun p => ?_⟩
-          have hpb := pref_basic_bounds p; have hs2p := pref_step2 p
+          have hpb := qF p; have hs2p := qg p
           constructor
           · rintro ⟨hp1, _, h3p⟩ k
             have := h3p 3 (by omega)
             match k with
-            | 0 => simp [pref_zero]
+            | 0 => simp [qE]
             | 1 => change pref p 1 ≤ pref q 1; omega
             | 2 => change pref p 2 ≤ pref q 2; omega
             | k + 3 => exact h3p (k + 3) (by omega)
           · intro hdom
             exact ⟨min_le_min_right _ (hdom 1), min_le_min_right _ (hdom 2), fun k _ => hdom k⟩
 
-lemma isCong_ker_phiTop {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@phiTop n)) := by
-  rw [isCong_iff]
+lemma zK                {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@phiTop n)) := by
+  rw [qI]
   intro a b c hab
   change phiTop a = phiTop b at hab
   constructor
   · change phiTop (join a c) = phiTop (join b c)
-    rw [phiTop_eq_iff]
+    rw [qR]
     have hiff : ∀ q, PhiLe (join a c) q ↔ PhiLe (join b c) q := fun q => by
       rcases exists_U_top hn q with ⟨U, hU⟩
       rw [hU, hU]
       have hja : Dom (join a c) U ↔ Dom a U ∧ Dom c U :=
-        ⟨fun h => ⟨dom_trans (isJoin_join a c).1 h, dom_trans (isJoin_join a c).2.1 h⟩,
-         fun h => (isJoin_join a c).2.2 U h.1 h.2⟩
+        ⟨fun h => ⟨qa (qG a c).1 h, qa (qG a c).2.1 h⟩,
+         fun h => (qG a c).2.2 U h.1 h.2⟩
       have hjb : Dom (join b c) U ↔ Dom b U ∧ Dom c U :=
-        ⟨fun h => ⟨dom_trans (isJoin_join b c).1 h, dom_trans (isJoin_join b c).2.1 h⟩,
-         fun h => (isJoin_join b c).2.2 U h.1 h.2⟩
+        ⟨fun h => ⟨qa (qG b c).1 h, qa (qG b c).2.1 h⟩,
+         fun h => (qG b c).2.2 U h.1 h.2⟩
       rw [hja, hjb, ← hU a, ← hU b]
       have hab_iff : PhiLe a q ↔ PhiLe b q := by
-        rw [phiTop_eq_iff] at hab
+        rw [qR] at hab
         constructor
         · rintro ⟨x1, x2, x3⟩
           exact ⟨le_trans hab.2.1 x1, le_trans hab.2.2.1 x2, fun k hk => le_trans (hab.2.2.2 k hk) (x3 k hk)⟩
@@ -1394,88 +1394,88 @@ lemma isCong_ker_phiTop {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@phiTop 
     exact ⟨(hiff (join b c)).mpr (hrefl _), (hiff (join a c)).mp (hrefl _)⟩
   · change phiTop (meet a c) = phiTop (meet b c)
     unfold phiTop at hab ⊢
-    simp only [Prod.mk.injEq, pref_meet] at hab ⊢
+    simp only [Prod.mk.injEq, qY] at hab ⊢
     refine ⟨by omega, by omega, funext (fun k => by rw [congr_fun hab.2.2 k])⟩
 
-def dualSetoid {n : ℕ} (θ : Setoid (Nat.Partition n)) : Setoid (Nat.Partition n) where
+def qo {n : ℕ} (θ : Setoid (Nat.Partition n)) : Setoid (Nat.Partition n) where
   r a b := θ (conj a) (conj b)
   iseqv := ⟨fun _ => θ.refl _, fun h => θ.symm h, fun h1 h2 => θ.trans h1 h2⟩
 
-lemma isCong_dual {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ) :
-    IsCong (dualSetoid θ) := by
-  rw [isCong_iff] at hθ ⊢
+lemma zH {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ) :
+    IsCong (qo         θ) := by
+  rw [qI] at hθ ⊢
   intro a b c hab
   change θ (conj a) (conj b) at hab
   have h1 := hθ (conj a) (conj b) (conj c) hab
   constructor
   · change θ (conj (join a c)) (conj (join b c))
     unfold join
-    rw [conj_conj, conj_conj]
+    rw [qM, qM]
     exact h1.2
   · change θ (conj (meet a c)) (conj (meet b c))
     have hm : ∀ x y : Nat.Partition n, conj (meet x y) = join (conj x) (conj y) := fun x y => by
-      unfold join; rw [conj_conj, conj_conj]
+      unfold join; rw [qM, qM]
     rw [hm a c, hm b c]
     exact h1.1
 
 lemma isCong_ker_phiBot {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@phiBot n)) := by
-  have heq : Setoid.ker (@phiBot n) = dualSetoid (Setoid.ker (@phiTop n)) := by
+  have heq : Setoid.ker (@phiBot n) = qo         (Setoid.ker (@phiTop n)) := by
     ext a b; rfl
   rw [heq]
-  exact isCong_dual (isCong_ker_phiTop hn)
+  exact zH (zK hn)
 
-lemma pref_conj_two_le_eight_of_pref_two_ge {n : ℕ} (p : Nat.Partition n)
+lemma qN {n : ℕ} (p : Nat.Partition n)
     (h2 : n - 3 ≤ pref p 2) : pref (conj p) 2 ≤ 8 := by
   have hcol1 : col p 1 ≤ 5 := by
     by_contra hgt
-    have hr : ∀ i < 6, 1 ≤ row p i := fun i hi => (le_row_iff_lt_col' p (by omega)).mpr (by omega)
+    have hr : ∀ i < 6, 1 ≤ row p i := fun i hi => (qp                 p (by omega)).mpr (by omega)
     have h6_sum : pref p 6 = pref p 2 + (row p 2 + row p 3 + row p 4 + row p 5) := by
-      rw [pref_succ p 5, pref_succ p 4, pref_succ p 3, pref_succ p 2]; omega
+      rw [qC p 5, qC p 4, qC p 3, qC p 2]; omega
     have := hr 2 (by omega); have := hr 3 (by omega)
     have := hr 4 (by omega); have := hr 5 (by omega)
-    have := pref_le_n p 6
+    have := qQ p 6
     omega
   have hcol2 : col p 2 ≤ 3 := by
     by_contra hgt
-    have hr2 : 2 ≤ row p 2 := (le_row_iff_lt_col' p (by omega)).mpr (by omega)
-    have hr3 : 2 ≤ row p 3 := (le_row_iff_lt_col' p (by omega)).mpr (by omega)
+    have hr2 : 2 ≤ row p 2 := (qp                 p (by omega)).mpr (by omega)
+    have hr3 : 2 ≤ row p 3 := (qp                 p (by omega)).mpr (by omega)
     have h4_sum : pref p 4 = pref p 2 + row p 2 + row p 3 := by
-      rw [pref_succ p 3, pref_succ p 2]
-    have := pref_le_n p 4
+      rw [qC p 3, qC p 2]
+    have := qQ p 4
     omega
-  rw [pref_succ (conj p) 1, pref_succ (conj p) 0, pref_zero, row_conj, row_conj]
+  rw [qC (conj p) 1, qC (conj p) 0, qE, qq, qq]
   simp only [Nat.zero_add, Nat.reduceAdd]
   omega
 
-lemma eq_of_phiTop_eq_of_pref_two_lt {n : ℕ} (hn : 13 ≤ n) {a b : Nat.Partition n}
+lemma qU {n : ℕ} (hn : 13 ≤ n) {a b : Nat.Partition n}
     (hab : phiTop a = phiTop b) (ha : pref a 2 < n - 3) : a = b := by
-  rw [phiTop_eq_iff] at hab
+  rw [qR] at hab
   have hab1 := hab.1.1; have hba1 := hab.2.1
   have hab2 := hab.1.2.1; have hba2 := hab.2.2.1
-  have ha_b := pref_basic_bounds a; have hb_b := pref_basic_bounds b
-  have hs1a := pref_step1 a; have hs1b := pref_step1 b
-  apply ext_of_pref
+  have ha_b := qF a; have hb_b := qF b
+  have hs1a := qj a; have hs1b := qj b
+  apply qn
   intro k
   match k with
-  | 0 => simp [pref_zero]
+  | 0 => simp [qE]
   | 1 => omega
   | 2 => omega
   | k + 3 =>
     exact le_antisymm (hab.1.2.2 (k + 3) (by omega)) (hab.2.2.2 (k + 3) (by omega))
 
-lemma disjoint_phiTop_phiBot {n : ℕ} (hn : 13 ≤ n) {a b c : Nat.Partition n}
+lemma zL {n : ℕ} (hn : 13 ≤ n) {a b c : Nat.Partition n}
     (hab : phiTop a = phiTop b) (hbc : phiBot b = phiBot c) :
     a = b ∨ b = c := by
   by_cases h2 : pref b 2 < n - 3
   · left
-    exact (eq_of_phiTop_eq_of_pref_two_lt hn hab.symm h2).symm
+    exact (qU hn hab.symm h2).symm
   · right
     have hcb : pref (conj b) 2 < n - 3 := by
-      have := pref_conj_two_le_eight_of_pref_two_ge b (by omega)
+      have := qN                                    b (by omega)
       omega
-    have hconj : conj b = conj c := eq_of_phiTop_eq_of_pref_two_lt hn hbc hcb
+    have hconj : conj b = conj c := qU hn hbc hcb
     have := congr_arg conj hconj
-    simpa [conj_conj] using this
+    simpa [qM] using this
 
 /-- The optimal meet-irreducible congruence `θ_n = ker(phiTop) ∨ ker(phiBot)`. -/
 def thetaN {n : ℕ} (hn : 13 ≤ n) : Setoid (Nat.Partition n) where
@@ -1486,31 +1486,31 @@ def thetaN {n : ℕ} (hn : 13 ≤ n) : Setoid (Nat.Partition n) where
      fun h1 h2 => by
        rcases h1 with h1 | h1 <;> rcases h2 with h2 | h2
        · exact Or.inl (h1.trans h2)
-       · rcases disjoint_phiTop_phiBot hn h1 h2 with rfl | rfl
+       · rcases zL hn h1 h2 with rfl | rfl
          · exact Or.inr h2
          · exact Or.inl h1
-       · rcases disjoint_phiTop_phiBot hn h2.symm h1.symm with hzy | hyx
+       · rcases zL hn h2.symm h1.symm with hzy | hyx
          · exact Or.inr (hzy ▸ h1)
          · exact Or.inl (hyx ▸ h2)
        · exact Or.inr (h1.trans h2)⟩
 
-lemma isCong_thetaN {n : ℕ} (hn : 13 ≤ n) : IsCong (thetaN hn) := by
-  rw [isCong_iff]
+lemma zl            {n : ℕ} (hn : 13 ≤ n) : IsCong (thetaN hn) := by
+  rw [qI]
   intro a b c hab
   cases hab with
   | inl h =>
-    have h' := (isCong_iff _).mp (isCong_ker_phiTop hn) a b c h
+    have h' := (qI _).mp (zK hn) a b c h
     exact ⟨Or.inl h'.1, Or.inl h'.2⟩
   | inr h =>
-    have h' := (isCong_iff _).mp (isCong_ker_phiBot hn) a b c h
+    have h' := (qI _).mp (isCong_ker_phiBot hn) a b c h
     exact ⟨Or.inr h'.1, Or.inr h'.2⟩
 
 /-! ### Section 3: Eight Small Congruences `h₁..h₈` and Upper Bound -/
 
-lemma isCong_ker_of_threshold_U {n : ℕ} (m c : ℕ) (U : Nat.Partition n)
+lemma zD {n : ℕ} (m c : ℕ) (U : Nat.Partition n)
     (hU : ∀ p, pref p m < c ↔ Dom p U) :
     IsCong (Setoid.ker (fun p : Nat.Partition n => decide (c ≤ pref p m))) := by
-  rw [isCong_iff]
+  rw [qI]
   intro a b d hab
   change decide (c ≤ pref a m) = decide (c ≤ pref b m) at hab
   have hiff : c ≤ pref a m ↔ c ≤ pref b m := by
@@ -1521,11 +1521,11 @@ lemma isCong_ker_of_threshold_U {n : ℕ} (m c : ℕ) (U : Nat.Partition n)
     have hnot : pref (join a d) m < c ↔ pref (join b d) m < c := by
       rw [hU, hU]
       have hja : Dom (join a d) U ↔ Dom a U ∧ Dom d U :=
-        ⟨fun h => ⟨dom_trans (isJoin_join a d).1 h, dom_trans (isJoin_join a d).2.1 h⟩,
-         fun h => (isJoin_join a d).2.2 U h.1 h.2⟩
+        ⟨fun h => ⟨qa (qG a d).1 h, qa (qG a d).2.1 h⟩,
+         fun h => (qG a d).2.2 U h.1 h.2⟩
       have hjb : Dom (join b d) U ↔ Dom b U ∧ Dom d U :=
-        ⟨fun h => ⟨dom_trans (isJoin_join b d).1 h, dom_trans (isJoin_join b d).2.1 h⟩,
-         fun h => (isJoin_join b d).2.2 U h.1 h.2⟩
+        ⟨fun h => ⟨qa (qG b d).1 h, qa (qG b d).2.1 h⟩,
+         fun h => (qG b d).2.2 U h.1 h.2⟩
       rw [hja, hjb, ← hU a, ← hU b]
       constructor
       · rintro ⟨h1, h2⟩; exact ⟨by by_contra hc; exact absurd (hiff.mpr (by omega)) (by omega), h2⟩
@@ -1534,25 +1534,25 @@ lemma isCong_ker_of_threshold_U {n : ℕ} (m c : ℕ) (U : Nat.Partition n)
     · intro h; by_contra hc; exact absurd (hnot.mpr (by omega)) (by omega)
     · intro h; by_contra hc; exact absurd (hnot.mp (by omega)) (by omega)
   · change decide (c ≤ pref (meet a d) m) = decide (c ≤ pref (meet b d) m)
-    rw [decide_eq_decide, pref_meet, pref_meet]
+    rw [decide_eq_decide, qY, qY]
     simp only [le_min_iff]
     rw [hiff]
 
-lemma isCong_pref_one_ge {n : ℕ} (k : ℕ) (hk : 1 ≤ k) (h2k : 2 * k ≤ n) :
+lemma qs {n : ℕ} (k : ℕ) (hk : 1 ≤ k) (h2k : 2 * k ≤ n) :
     IsCong (Setoid.ker (fun p : Nat.Partition n => decide (n - k + 1 ≤ pref p 1))) := by
   let U : Nat.Partition n := ofList [n - k, k] (by simp; omega) (by simp; omega)
-  apply isCong_ker_of_threshold_U 1 (n - k + 1) U
+  apply zD 1 (n - k + 1) U
   intro p
-  rw [dom_ofList2]
+  rw [zT]
   omega
 
 lemma isCong_pref_two_ge_n {n : ℕ} (hn : 13 ≤ n) :
     IsCong (Setoid.ker (fun p : Nat.Partition n => decide (n ≤ pref p 2))) := by
   let U : Nat.Partition n := ofList [n - 2, 1, 1] (by simp; omega) (by simp; omega)
-  apply isCong_ker_of_threshold_U 2 n U
+  apply zD 2 n U
   intro p
-  rw [dom_ofList3]
-  have hpb := pref_basic_bounds p; have hs1 := pref_step1 p
+  rw [za]
+  have hpb := qF p; have hs1 := qj p
   omega
 
 /-- Helper `h7` (5 classes, codomain `Fin 5`). -/
@@ -1577,8 +1577,8 @@ lemma isCong_h7 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h7 n)) := by
         | 3 => (true, false, false)
         | 4 => (true, true, true) := by
       intro p
-      have hpb := pref_basic_bounds p
-      have hs1 := pref_step1 p; have hs2 := pref_step2 p; have hc1 := pref_conc1 p
+      have hpb := qF p
+      have hs1 := qj p; have hs2 := qg p; have hc1 := qh p
       unfold h7 mkey
       split_ifs <;> simp <;> omega
     intro a b
@@ -1609,8 +1609,8 @@ lemma isCong_h7 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h7 n)) := by
         | 3 => (false, false, false, true)
         | 4 => (false, false, false, false) := by
       intro p
-      have hpb := pref_basic_bounds p
-      have hs1 := pref_step1 p; have hs2 := pref_step2 p; have hc1 := pref_conc1 p
+      have hpb := qF p
+      have hs1 := qj p; have hs2 := qg p; have hc1 := qh p
       unfold h7 ukey
       split_ifs <;> simp <;> omega
     have hdom_iff : ∀ a b : Nat.Partition n, ukey a = ukey b ↔
@@ -1618,13 +1618,13 @@ lemma isCong_h7 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h7 n)) := by
         (Dom a U2 ↔ Dom b U2) ∧ (Dom a U3 ↔ Dom b U3) := by
       intro a b
       have d0 : ∀ p, Dom p U0 ↔ pref p 1 ≤ n - 4 ∧ pref p 2 ≤ n - 2 ∧ pref p 3 ≤ n - 1 := fun p => by
-        rw [dom_ofList4]; omega
+        rw [qv]; omega
       have d1 : ∀ p, Dom p U1 ↔ pref p 1 ≤ n - 4 ∧ pref p 2 ≤ n - 2 := fun p => by
-        rw [dom_ofList3]; omega
+        rw [za]; omega
       have d2 : ∀ p, Dom p U2 ↔ pref p 1 ≤ n - 4 := fun p => by
-        rw [dom_ofList2]
+        rw [zT]
       have d3 : ∀ p, Dom p U3 ↔ pref p 1 ≤ n - 3 ∧ pref p 2 ≤ n - 2 ∧ pref p 3 ≤ n - 1 := fun p => by
-        rw [dom_ofList4]; omega
+        rw [qv]; omega
       rw [d0, d0, d1, d1, d2, d2, d3, d3]
       unfold ukey
       simp only [Prod.mk.injEq, decide_eq_decide]
@@ -1637,7 +1637,7 @@ lemma isCong_h7 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h7 n)) := by
       generalize h7 a = ca at h ⊢
       generalize h7 b = cb at h ⊢
       fin_cases ca <;> fin_cases cb <;> simp_all
-  rw [isCong_iff]
+  rw [qI]
   intro a b c hab
   change h7 a = h7 b at hab
   constructor
@@ -1645,10 +1645,10 @@ lemma isCong_h7 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h7 n)) := by
     rw [hU_eq] at hab ⊢
     have hj : ∀ U : Nat.Partition n,
         (Dom (join a c) U ↔ Dom a U ∧ Dom c U) ∧ (Dom (join b c) U ↔ Dom b U ∧ Dom c U) :=
-      fun U => ⟨⟨fun h => ⟨dom_trans (isJoin_join a c).1 h, dom_trans (isJoin_join a c).2.1 h⟩,
-                 fun h => (isJoin_join a c).2.2 U h.1 h.2⟩,
-                ⟨fun h => ⟨dom_trans (isJoin_join b c).1 h, dom_trans (isJoin_join b c).2.1 h⟩,
-                 fun h => (isJoin_join b c).2.2 U h.1 h.2⟩⟩
+      fun U => ⟨⟨fun h => ⟨qa (qG a c).1 h, qa (qG a c).2.1 h⟩,
+                 fun h => (qG a c).2.2 U h.1 h.2⟩,
+                ⟨fun h => ⟨qa (qG b c).1 h, qa (qG b c).2.1 h⟩,
+                 fun h => (qG b c).2.2 U h.1 h.2⟩⟩
     exact ⟨by rw [(hj U0).1, (hj U0).2, hab.1],
            by rw [(hj U1).1, (hj U1).2, hab.2.1],
            by rw [(hj U2).1, (hj U2).2, hab.2.2.1],
@@ -1656,7 +1656,7 @@ lemma isCong_h7 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h7 n)) := by
   · change h7 (meet a c) = h7 (meet b c)
     rw [hmkey_eq] at hab ⊢
     unfold mkey at hab ⊢
-    simp only [Prod.mk.injEq, decide_eq_decide, pref_meet, le_min_iff] at hab ⊢
+    simp only [Prod.mk.injEq, decide_eq_decide, qY, le_min_iff] at hab ⊢
     exact ⟨by rw [hab.1], by rw [hab.2.1], by rw [hab.2.2]⟩
 
 /-- Helper `h8` (12 classes, codomain `Fin 12`). -/
@@ -1691,9 +1691,9 @@ lemma h8_spec {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) :
     | 9  => pref p 1 = n - 4 ∧ pref p 2 = n - 3 ∧ pref p 3 = n - 2 ∧ pref p 4 = n - 1
     | 10 => (pref p 1 = n - 4 ∨ pref p 1 = n - 3) ∧ pref p 2 = n - 2 ∧ pref p 3 = n - 1 ∧ pref p 4 = n
     | 11 => n - 4 ≤ pref p 1 ∧ n - 2 ≤ pref p 2 ∧ pref p 3 = n ∧ pref p 4 = n := by
-  have hpb := pref_basic_bounds p
-  have hs1 := pref_step1 p; have hs2 := pref_step2 p; have hs3 := pref_step3 p
-  have hc1 := pref_conc1 p; have hc2 := pref_conc2 p
+  have hpb := qF p
+  have hs1 := qj p; have hs2 := qg p; have hs3 := zN p
+  have hc1 := qh p; have hc2 := qr p
   unfold h8
   split_ifs <;> dsimp only <;> omega
 
@@ -1711,7 +1711,7 @@ def h8_ukey {n : ℕ} (p : Nat.Partition n) (i : Fin 11) : Bool :=
   | 9  => decide (pref p 1 ≤ n - 4 ∧ pref p 2 ≤ n - 3 ∧ pref p 3 ≤ n - 2 ∧ pref p 4 ≤ n - 1)
   | 10 => decide (pref p 1 ≤ n - 3 ∧ pref p 2 ≤ n - 2 ∧ pref p 3 ≤ n - 1)
 
-def h8_utable (c : Fin 12) (i : Fin 11) : Bool :=
+def zV (c : Fin 12) (i : Fin 11) : Bool :=
   match c, i with
   | 0,  _ => true
   | 1,  0 => false | 1,  5 => false | 1,  9 => false | 1,  _ => true
@@ -1727,26 +1727,26 @@ def h8_utable (c : Fin 12) (i : Fin 11) : Bool :=
   | 11, _ => false
 
 lemma h8_ukey_eq_lo {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) (i : Fin 11) (hi : i.1 < 6) :
-    h8_ukey p i = h8_utable (h8 p) i := by
+    h8_ukey p i = zV        (h8 p) i := by
   have hspec := h8_spec hn p
   generalize h8 p = c at hspec ⊢
   fin_cases i <;> try (simp at hi)
   all_goals
     (fin_cases c <;>
-      (dsimp only [h8_ukey, h8_utable] at hspec ⊢;
+      (dsimp only [h8_ukey, zV] at hspec ⊢;
        first | exact decide_eq_true (by omega) | exact decide_eq_false (by omega)))
 
 lemma h8_ukey_eq_hi {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) (i : Fin 11) (hi : 6 ≤ i.1) :
-    h8_ukey p i = h8_utable (h8 p) i := by
+    h8_ukey p i = zV        (h8 p) i := by
   have hspec := h8_spec hn p
   generalize h8 p = c at hspec ⊢
   fin_cases i <;> try (simp at hi)
   all_goals
     (fin_cases c <;>
-      (dsimp only [h8_ukey, h8_utable] at hspec ⊢;
+      (dsimp only [h8_ukey, zV] at hspec ⊢;
        first | exact decide_eq_true (by omega) | exact decide_eq_false (by omega)))
 
-lemma h8_utable_inj : Function.Injective h8_utable := by
+lemma h8_utable_inj : Function.Injective zV        := by
   decide
 
 lemma h8_join_eq {n : ℕ} (hn : 13 ≤ n) (a b c : Nat.Partition n) (hab : h8 a = h8 b) :
@@ -1763,7 +1763,7 @@ lemma h8_join_eq {n : ℕ} (hn : 13 ≤ n) (a b c : Nat.Partition n) (hab : h8 a
   let U8  : Nat.Partition n := ofList [n - 5, 5]          (by simp; omega) (by simp; omega)
   let U9  : Nat.Partition n := ofList [n - 4, 1, 1, 1, 1] (by simp; omega) (by simp; omega)
   let U10 : Nat.Partition n := ofList [n - 3, 1, 1, 1]    (by simp; omega) (by simp; omega)
-  have huf : ∀ p : Nat.Partition n, h8_ukey p = h8_utable (h8 p) := fun p =>
+  have huf : ∀ p : Nat.Partition n, h8_ukey p = zV (h8 p) := fun p =>
     funext (fun i => if h : i.1 < 6 then h8_ukey_eq_lo hn p i h else h8_ukey_eq_hi hn p i (by omega))
   have hdom : ∀ p : Nat.Partition n, ∀ i : Fin 11,
       h8_ukey p i = decide (Dom p (match i with
@@ -1771,17 +1771,17 @@ lemma h8_join_eq {n : ℕ} (hn : 13 ≤ n) (a b c : Nat.Partition n) (hab : h8 a
         | 6 => U6 | 7 => U7 | 8 => U8 | 9 => U9 | 10 => U10)) := by
     intro p i
     fin_cases i
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList5]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList4]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList3]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList4]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList2]
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList5]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList4]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList4]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList2]
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList5]; omega
-    · dsimp only [h8_ukey]; rw [decide_eq_decide, dom_ofList4]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, zZ]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, qv]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, za]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, qv]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, zT]
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, zZ]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, qv]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, qv]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, zT]
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, zZ]; omega
+    · dsimp only [h8_ukey]; rw [decide_eq_decide, qv]; omega
   apply h8_utable_inj
   rw [← huf (join a c), ← huf (join b c)]
   funext i
@@ -1790,11 +1790,11 @@ lemma h8_join_eq {n : ℕ} (hn : 13 ≤ n) (a b c : Nat.Partition n) (hab : h8 a
     | 0 => U0 | 1 => U1 | 2 => U2 | 3 => U3 | 4 => U4 | 5 => U5
     | 6 => U6 | 7 => U7 | 8 => U8 | 9 => U9 | 10 => U10
   have hja : Dom (join a c) U ↔ Dom a U ∧ Dom c U :=
-    ⟨fun h => ⟨dom_trans (isJoin_join a c).1 h, dom_trans (isJoin_join a c).2.1 h⟩,
-     fun h => (isJoin_join a c).2.2 U h.1 h.2⟩
+    ⟨fun h => ⟨qa (qG a c).1 h, qa (qG a c).2.1 h⟩,
+     fun h => (qG a c).2.2 U h.1 h.2⟩
   have hjb : Dom (join b c) U ↔ Dom b U ∧ Dom c U :=
-    ⟨fun h => ⟨dom_trans (isJoin_join b c).1 h, dom_trans (isJoin_join b c).2.1 h⟩,
-     fun h => (isJoin_join b c).2.2 U h.1 h.2⟩
+    ⟨fun h => ⟨qa (qG b c).1 h, qa (qG b c).2.1 h⟩,
+     fun h => (qG b c).2.2 U h.1 h.2⟩
   have hab_U : Dom a U ↔ Dom b U := by
     have h1 := hdom a i; have h2 := hdom b i
     have h3 : h8_ukey a i = h8_ukey b i := by rw [huf a, huf b, hab]
@@ -1802,7 +1802,7 @@ lemma h8_join_eq {n : ℕ} (hn : 13 ≤ n) (a b c : Nat.Partition n) (hab : h8 a
     exact decide_eq_decide.mp h3
   rw [hja, hjb, hab_U]
 
-def h8_mtable (c : Fin 12) : Bool × Bool × Bool × Bool × Bool × Bool :=
+def zW (c : Fin 12) : Bool × Bool × Bool × Bool × Bool × Bool :=
   match c with
   | 0  => (false, false, false, false, false, false)
   | 1  => (false, false, false, false, false, true)
@@ -1817,7 +1817,7 @@ def h8_mtable (c : Fin 12) : Bool × Bool × Bool × Bool × Bool × Bool :=
   | 10 => (true,  true,  true,  false, true,  true)
   | 11 => (true,  true,  true,  true,  true,  true)
 
-lemma h8_mtable_inj : Function.Injective h8_mtable := by
+lemma h8_mtable_inj : Function.Injective zW        := by
   decide
 
 def h8_mkey {n : ℕ} (p : Nat.Partition n) : Bool × Bool × Bool × Bool × Bool × Bool :=
@@ -1829,40 +1829,40 @@ def h8_mkey {n : ℕ} (p : Nat.Partition n) : Bool × Bool × Bool × Bool × Bo
    decide (n ≤ pref p 4))
 
 lemma h8_mkey_eq_lo {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) (hc : (h8 p).1 < 6) :
-    h8_mkey p = h8_mtable (h8 p) := by
+    h8_mkey p = zW        (h8 p) := by
   have hspec := h8_spec hn p
   generalize h : h8 p = c at hspec hc ⊢
   fin_cases c <;> try (exfalso; omega)
   all_goals
-    (dsimp only [h8_mkey, h8_mtable] at hspec ⊢;
+    (dsimp only [h8_mkey, zW] at hspec ⊢;
      simp only [Prod.mk.injEq, decide_eq_true_eq, decide_eq_false_iff_not];
      exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩)
 
 lemma h8_mkey_eq_hi {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) (hc : 6 ≤ (h8 p).1) :
-    h8_mkey p = h8_mtable (h8 p) := by
+    h8_mkey p = zW        (h8 p) := by
   have hspec := h8_spec hn p
   generalize h : h8 p = c at hspec hc ⊢
   fin_cases c <;> try (exfalso; omega)
   all_goals
-    (dsimp only [h8_mkey, h8_mtable] at hspec ⊢;
+    (dsimp only [h8_mkey, zW] at hspec ⊢;
      simp only [Prod.mk.injEq, decide_eq_true_eq, decide_eq_false_iff_not];
      exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩)
 
 lemma h8_meet_eq {n : ℕ} (hn : 13 ≤ n) (a b c : Nat.Partition n) (hab : h8 a = h8 b) :
     h8 (meet a c) = h8 (meet b c) := by
-  have hf : ∀ p : Nat.Partition n, h8_mkey p = h8_mtable (h8 p) := fun p =>
+  have hf : ∀ p : Nat.Partition n, h8_mkey p = zW (h8 p) := fun p =>
     if h : (h8 p).1 < 6 then h8_mkey_eq_lo hn p h else h8_mkey_eq_hi hn p (by omega)
   have hm : h8_mkey a = h8_mkey b := by rw [hf a, hf b, hab]
   apply h8_mtable_inj
   rw [← hf (meet a c), ← hf (meet b c)]
   unfold h8_mkey at hm ⊢
-  simp only [Prod.mk.injEq, decide_eq_decide, pref_meet, le_min_iff] at hm ⊢
+  simp only [Prod.mk.injEq, decide_eq_decide, qY, le_min_iff] at hm ⊢
   refine ⟨by rw [hm.1], by rw [hm.2.1], by rw [hm.2.2.1], by rw [hm.2.2.2.1], ?_, by rw [hm.2.2.2.2.2]⟩
   exact ⟨fun ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩ => ⟨⟨hm.2.1.mp h1, h2⟩, ⟨(hm.2.2.2.2.1.mp ⟨h1, h3⟩).2, h4⟩⟩,
          fun ⟨⟨h1, h2⟩, ⟨h3, h4⟩⟩ => ⟨⟨hm.2.1.mpr h1, h2⟩, ⟨(hm.2.2.2.2.1.mpr ⟨h1, h3⟩).2, h4⟩⟩⟩
 
 lemma isCong_h8 {n : ℕ} (hn : 13 ≤ n) : IsCong (Setoid.ker (@h8 n)) :=
-  (isCong_iff _).mpr (fun a b c hab => ⟨h8_join_eq hn a b c hab, h8_meet_eq hn a b c hab⟩)
+  (qI _).mpr (fun a b c hab => ⟨h8_join_eq hn a b c hab, h8_meet_eq hn a b c hab⟩)
 
 /-- Separation: `ker phiTop ⊓ ker h1 ⊓ ... ⊓ ker h8 = ⊥`. -/
 lemma eq_of_phiTop_and_h_eq {n : ℕ} (hn : 13 ≤ n) {a b : Nat.Partition n}
@@ -1875,12 +1875,12 @@ lemma eq_of_phiTop_and_h_eq {n : ℕ} (hn : 13 ≤ n) {a b : Nat.Partition n}
     (h6 : decide (n - 4 ≤ pref a 1) = decide (n - 4 ≤ pref b 1))
     (hh7 : h7 a = h7 b)
     (hh8 : h8 a = h8 b) : a = b := by
-  rw [phiTop_eq_iff] at htop
+  rw [qR] at htop
   rw [decide_eq_decide] at h1 h2 h3 h4 h5 h6
-  have ha_b := pref_basic_bounds a; have hb_b := pref_basic_bounds b
-  have hs1a := pref_step1 a; have hs1b := pref_step1 b
-  have hs2a := pref_step2 a; have hs2b := pref_step2 b
-  have hc1a := pref_conc1 a; have hc1b := pref_conc1 b
+  have ha_b := qF a; have hb_b := qF b
+  have hs1a := qj a; have hs1b := qj b
+  have hs2a := qg a; have hs2b := qg b
+  have hc1a := qh a; have hc1b := qh b
   have hp1 : pref a 1 = pref b 1 := by
     have := htop.1.1; have := htop.2.1; omega
   have hp3 : ∀ k, 3 ≤ k → pref a k = pref b k := fun k hk =>
@@ -1896,23 +1896,23 @@ lemma eq_of_phiTop_and_h_eq {n : ℕ} (hn : 13 ≤ n) {a b : Nat.Partition n}
         match h8 p with
         | 3 => true | 4 => true | 7 => true | 8 => true | 10 => true | 11 => true | _ => false := by
       intro p
-      have hpb := pref_basic_bounds p
-      have hs1 := pref_step1 p; have hs2 := pref_step2 p; have hc1 := pref_conc1 p
+      have hpb := qF p
+      have hs1 := qj p; have hs2 := qg p; have hc1 := qh p
       unfold h8; split_ifs <;> simp <;> omega
     have h1' := hf a; have h2' := hf b; rw [hh8] at h1'
     exact decide_eq_decide.mp (h1'.trans h2'.symm)
   have hp2 : pref a 2 = pref b 2 := by
     have hm1 := htop.1.2.1; have hm2 := htop.2.2.1
     omega
-  apply ext_of_pref
+  apply qn
   intro k
   match k with
-  | 0 => simp [pref_zero]
+  | 0 => simp [qE]
   | 1 => exact hp1
   | 2 => exact hp2
   | k + 3 => exact hp3 (k + 3) (by omega)
 
-lemma nat_card_quotient_le_of_ker_le {n : ℕ} {α : Type*} [Fintype α]
+lemma qL {n : ℕ} {α : Type*} [Fintype α]
     {θ : Setoid (Nat.Partition n)} (f : Nat.Partition n → α)
     (hle : ∀ a b, f a = f b → θ a b) :
     Nat.card (Quotient θ) ≤ Fintype.card α := by
@@ -1946,26 +1946,26 @@ lemma thetaN_le_or_card_le_12 {n : ℕ} (hn : 13 ≤ n)
     let ct := Setoid.ker (@phiTop n)
     have hc1 : IsCong c1 := by
       have heq : n - 1 + 1 = n := by omega
-      simpa [c1, heq] using isCong_pref_one_ge (n := n) 1 (by omega) (by omega)
+      simpa [c1, heq] using qs                 (n := n) 1 (by omega) (by omega)
     have hc2 : IsCong c2 := by
       have heq : n - 2 + 1 = n - 1 := by omega
-      simpa [c2, heq] using isCong_pref_one_ge (n := n) 2 (by omega) (by omega)
+      simpa [c2, heq] using qs                 (n := n) 2 (by omega) (by omega)
     have hc3 : IsCong c3 := isCong_pref_two_ge_n hn
     have hc4 : IsCong c4 := by
       have heq : n - 3 + 1 = n - 2 := by omega
-      simpa [c4, heq] using isCong_pref_one_ge (n := n) 3 (by omega) (by omega)
+      simpa [c4, heq] using qs                 (n := n) 3 (by omega) (by omega)
     have hc5 : IsCong c5 := by
       have heq : n - 4 + 1 = n - 3 := by omega
-      simpa [c5, heq] using isCong_pref_one_ge (n := n) 4 (by omega) (by omega)
+      simpa [c5, heq] using qs                 (n := n) 4 (by omega) (by omega)
     have hc6 : IsCong c6 := by
       have heq : n - 5 + 1 = n - 4 := by omega
-      simpa [c6, heq] using isCong_pref_one_ge (n := n) 5 (by omega) (by omega)
+      simpa [c6, heq] using qs                 (n := n) 5 (by omega) (by omega)
     have hc7 : IsCong c7 := isCong_h7 hn
     have hc8 : IsCong c8 := isCong_h8 hn
-    have hct : IsCong ct := isCong_ker_phiTop hn
+    have hct : IsCong ct := zK hn
     have hInfCong : ∀ {α β : Setoid (Nat.Partition n)}, IsCong α → IsCong β → IsCong (α ⊓ β) := by
       intro α β hα hβ
-      rw [isCong_iff] at hα hβ ⊢
+      rw [qI] at hα hβ ⊢
       intro a b c ⟨h1, h2⟩
       exact ⟨⟨(hα a b c h1).1, (hβ a b c h2).1⟩, ⟨(hα a b c h1).2, (hβ a b c h2).2⟩⟩
     have hbot : ∀ a b, (ct ⊓ (c1 ⊓ (c2 ⊓ (c3 ⊓ (c4 ⊓ (c5 ⊓ (c6 ⊓ (c7 ⊓ c8)))))))) a b → σ a b := by
@@ -1973,124 +1973,124 @@ lemma thetaN_le_or_card_le_12 {n : ℕ} (hn : 13 ≤ n)
       have heq := eq_of_phiTop_and_h_eq hn ht h1 h2 h3 h4 h5 h6 hh7 hh8
       subst heq
       exact σ.refl a
-    rcases meetPrime_of_meetIrr hσ hσ_irr hct
+    rcases qb hσ hσ_irr hct
       (hInfCong hc1 (hInfCong hc2 (hInfCong hc3 (hInfCong hc4 (hInfCong hc5 (hInfCong hc6 (hInfCong hc7 hc8)))))))
       (fun a b h1 h2 => hbot a b ⟨h1, h2⟩) with h | h
     · exact Or.inl h
     · right
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc1
+      rcases qb hσ hσ_irr hc1
         (hInfCong hc2 (hInfCong hc3 (hInfCong hc4 (hInfCong hc5 (hInfCong hc6 (hInfCong hc7 hc8))))))
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h1 | h
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h1) (by decide)
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc2
+      · exact le_trans (qL                             _ h1) (by decide)
+      rcases qb hσ hσ_irr hc2
         (hInfCong hc3 (hInfCong hc4 (hInfCong hc5 (hInfCong hc6 (hInfCong hc7 hc8)))))
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h2 | h
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h2) (by decide)
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc3
+      · exact le_trans (qL                             _ h2) (by decide)
+      rcases qb hσ hσ_irr hc3
         (hInfCong hc4 (hInfCong hc5 (hInfCong hc6 (hInfCong hc7 hc8))))
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h3 | h
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h3) (by decide)
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc4
+      · exact le_trans (qL                             _ h3) (by decide)
+      rcases qb hσ hσ_irr hc4
         (hInfCong hc5 (hInfCong hc6 (hInfCong hc7 hc8)))
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h4 | h
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h4) (by decide)
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc5
+      · exact le_trans (qL                             _ h4) (by decide)
+      rcases qb hσ hσ_irr hc5
         (hInfCong hc6 (hInfCong hc7 hc8))
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h5 | h
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h5) (by decide)
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc6 (hInfCong hc7 hc8)
+      · exact le_trans (qL                             _ h5) (by decide)
+      rcases qb hσ hσ_irr hc6 (hInfCong hc7 hc8)
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h6 | h
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h6) (by decide)
-      rcases meetPrime_of_meetIrr hσ hσ_irr hc7 hc8
+      · exact le_trans (qL                             _ h6) (by decide)
+      rcases qb hσ hσ_irr hc7 hc8
         (fun a b h1 h2 => h a b ⟨h1, h2⟩) with h7' | h8'
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h7') (by decide)
-      · exact le_trans (nat_card_quotient_le_of_ker_le _ h8') (by decide)
-  have hDualIrr : MeetIrr (dualSetoid θ) := by
+      · exact le_trans (qL                             _ h7') (by decide)
+      · exact le_trans (qL                             _ h8') (by decide)
+  have hDualIrr : MeetIrr (qo         θ) := by
     refine ⟨?_, ?_⟩
     · intro htop
       apply hirr.1
       ext a b
-      have : dualSetoid θ (conj a) (conj b) := by rw [htop]; trivial
+      have : qo         θ (conj a) (conj b) := by rw [htop]; trivial
       change θ (conj (conj a)) (conj (conj b)) at this
-      rw [conj_conj, conj_conj] at this
+      rw [qM, qM] at this
       exact ⟨fun _ => trivial, fun _ => this⟩
     · intro α β hα hβ heq
-      have h1 : dualSetoid α ⊓ dualSetoid β = θ := by
+      have h1 : qo         α ⊓ qo         β = θ := by
         ext a b
         have := Setoid.ext_iff.mp heq (conj a) (conj b)
         change (α (conj a) (conj b) ∧ β (conj a) (conj b)) ↔ θ (conj (conj a)) (conj (conj b)) at this
-        rw [conj_conj, conj_conj] at this
+        rw [qM, qM] at this
         exact this
-      rcases hirr.2 (dualSetoid α) (dualSetoid β) (isCong_dual hα) (isCong_dual hβ) h1 with h | h
+      rcases hirr.2 (qo α) (qo β) (zH hα) (zH hβ) h1 with h | h
       · left; ext a b
         have := Setoid.ext_iff.mp h (conj a) (conj b)
         change α (conj (conj a)) (conj (conj b)) ↔ θ (conj a) (conj b) at this
-        rw [conj_conj, conj_conj] at this
+        rw [qM, qM] at this
         exact this
       · right; ext a b
         have := Setoid.ext_iff.mp h (conj a) (conj b)
         change β (conj (conj a)) (conj (conj b)) ↔ θ (conj a) (conj b) at this
-        rw [conj_conj, conj_conj] at this
+        rw [qM, qM] at this
         exact this
-  have hDualCard : Nat.card (Quotient (dualSetoid θ)) = Nat.card (Quotient θ) := by
+  have hDualCard : Nat.card (Quotient (qo         θ)) = Nat.card (Quotient θ) := by
     apply Nat.card_congr
     refine
       { toFun := Quotient.lift (fun p => Quotient.mk θ (conj p)) (fun _ _ h => Quotient.sound h)
-        invFun := Quotient.lift (fun p => Quotient.mk (dualSetoid θ) (conj p))
-          (fun a b h => Quotient.sound (by change θ (conj (conj a)) (conj (conj b)); simpa [conj_conj] using h))
-        left_inv := fun q => by induction q using Quotient.ind with | _ p => simp [conj_conj]
-        right_inv := fun q => by induction q using Quotient.ind with | _ p => simp [conj_conj] }
+        invFun := Quotient.lift (fun p => Quotient.mk (qo θ) (conj p))
+          (fun a b h => Quotient.sound (by change θ (conj (conj a)) (conj (conj b)); simpa [qM] using h))
+        left_inv := fun q => by induction q using Quotient.ind with | _ p => simp [qM]
+        right_inv := fun q => by induction q using Quotient.ind with | _ p => simp [qM] }
   rcases hHalf θ hθ hirr with htop | hle
-  · rcases hHalf (dualSetoid θ) (isCong_dual hθ) hDualIrr with hbot | hle
+  · rcases hHalf (qo θ) (zH hθ) hDualIrr with hbot | hle
     · left
       intro a b hab
       rcases hab with h | h
       · exact htop a b h
-      · have := hbot (conj a) (conj b) (by simpa [phiBot, conj_conj] using h)
+      · have := hbot (conj a) (conj b) (by simpa [phiBot, qM] using h)
         change θ (conj (conj a)) (conj (conj b)) at this
-        rw [conj_conj, conj_conj] at this
+        rw [qM, qM] at this
         exact this
     · right; rwa [← hDualCard]
   · right; exact hle
 
 /-! ### Section 4: Exact Quotient Cardinality of `thetaN` and Lower Bound `≥ 12` -/
 
-def IsNonMaxTop {n : ℕ} (p : Nat.Partition n) : Prop :=
+def qT {n : ℕ} (p : Nat.Partition n) : Prop :=
   (n - 5 ≤ pref p 1 ∧ n - 3 ≤ pref p 2 ∧ pref p 3 = n ∧ pref p 1 < n) ∨
   (n - 5 ≤ pref p 1 ∧ n - 3 ≤ pref p 2 ∧ pref p 3 = n - 1 ∧ pref p 1 < n - 3) ∨
   (n - 5 ≤ pref p 1 ∧ n - 3 ≤ pref p 2 ∧ pref p 3 = n - 2 ∧ pref p 1 < n - 4) ∨
   (pref p 1 < n - 5 ∧ n - 3 ≤ pref p 2 ∧ pref p 3 = n ∧ pref p 2 < min n (2 * pref p 1)) ∨
   (pref p 1 < n - 5 ∧ n - 3 ≤ pref p 2 ∧ pref p 3 = n - 1 ∧ pref p 2 < min (n - 2) (2 * pref p 1))
 
-def IsMaxTop {n : ℕ} (p : Nat.Partition n) : Prop := ¬ IsNonMaxTop p
+def zA {n : ℕ} (p : Nat.Partition n) : Prop := ¬ qT p
 
-lemma pref_two_ge_of_isNonMaxTop {n : ℕ} {p : Nat.Partition n} (h : IsNonMaxTop p) :
+lemma qS {n : ℕ} {p : Nat.Partition n} (h : qT p) :
     n - 3 ≤ pref p 2 := by
   rcases h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩ | ⟨_, h2, _⟩ | ⟨_, h2, _⟩ | ⟨_, h2, _⟩ <;> exact h2
 
-lemma eq_of_phiTop_eq_of_isMaxTop {n : ℕ} (hn : 13 ≤ n) {p q : Nat.Partition n}
-    (hphi : phiTop p = phiTop q) (hp : IsMaxTop p) (hq : IsMaxTop q) : p = q := by
+lemma qy {n : ℕ} (hn : 13 ≤ n) {p q : Nat.Partition n}
+    (hphi : phiTop p = phiTop q) (hp : zA       p) (hq : zA       q) : p = q := by
   by_cases h2 : pref p 2 < n - 3
-  · exact eq_of_phiTop_eq_of_pref_two_lt hn hphi h2
-  · rw [phiTop_eq_iff] at hphi
-    have hp_b := pref_basic_bounds p; have hq_b := pref_basic_bounds q
-    have hs1p := pref_step1 p; have hs1q := pref_step1 q
-    have hs2p := pref_step2 p; have hs2q := pref_step2 q
-    have hc0p := pref_conc0 p; have hc0q := pref_conc0 q
-    have hc1p := pref_conc1 p; have hc1q := pref_conc1 q
+  · exact qU hn hphi h2
+  · rw [qR] at hphi
+    have hp_b := qF p; have hq_b := qF q
+    have hs1p := qj p; have hs1q := qj q
+    have hs2p := qg p; have hs2q := qg q
+    have hc0p := zG p; have hc0q := zG q
+    have hc1p := qh p; have hc1q := qh q
     have hm1a := hphi.1.1; have hm1b := hphi.2.1
     have hm2a := hphi.1.2.1; have hm2b := hphi.2.2.1
     have h3 : ∀ k, 3 ≤ k → pref p k = pref q k := fun k hk =>
       le_antisymm (hphi.1.2.2 k hk) (hphi.2.2.2 k hk)
     have hs3 := h3 3 (by omega)
-    have hnot : ∀ r : Nat.Partition n, IsMaxTop r →
+    have hnot : ∀ r : Nat.Partition n, zA r →
         (n - 5 ≤ pref r 1 → n - 3 ≤ pref r 2 → pref r 3 = n → pref r 1 = n) ∧
         (n - 5 ≤ pref r 1 → n - 3 ≤ pref r 2 → pref r 3 = n - 1 → n - 3 ≤ pref r 1) ∧
         (n - 5 ≤ pref r 1 → n - 3 ≤ pref r 2 → pref r 3 = n - 2 → n - 4 ≤ pref r 1) ∧
         (pref r 1 < n - 5 → n - 3 ≤ pref r 2 → pref r 3 = n → min n (2 * pref r 1) ≤ pref r 2) ∧
         (pref r 1 < n - 5 → n - 3 ≤ pref r 2 → pref r 3 = n - 1 → min (n - 2) (2 * pref r 1) ≤ pref r 2) := by
       intro r hr
-      have hrb := pref_basic_bounds r
+      have hrb := qF r
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
       · intro a b c; by_contra hne; exact hr (Or.inl ⟨a, b, c, by omega⟩)
       · intro a b c; by_contra hlt; exact hr (Or.inr (Or.inl ⟨a, b, c, by omega⟩))
@@ -2137,101 +2137,101 @@ lemma eq_of_phiTop_eq_of_isMaxTop {n : ℕ} (hn : 13 ≤ n) {p q : Nat.Partition
           · have := hp'.2.2.2.2 hp1lt hp2 c4; have := hq'.2.2.2.2 hq1lt hq2 (by clear hp' hq' hp hq; omega)
             clear hp' hq' hp hq; omega
           · clear hp' hq' hp hq; omega
-    apply ext_of_pref
+    apply qn
     intro k
     match k with
-    | 0 => simp [pref_zero]
+    | 0 => simp [qE]
     | 1 => exact hp1q1
     | 2 => exact hp2q2
     | k + 3 => exact h3 (k + 3) (by omega)
 
-lemma exists_isMaxTop_phiTop_eq {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) :
-    ∃ q : Nat.Partition n, phiTop p = phiTop q ∧ IsMaxTop q := by
-  by_cases hmax : IsMaxTop p
+lemma zE {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) :
+    ∃ q : Nat.Partition n, phiTop p = phiTop q ∧ zA       q := by
+  by_cases hmax : zA p
   · exact ⟨p, rfl, hmax⟩
-  · have hnm : IsNonMaxTop p := Classical.not_not.mp hmax
-    have hpb := pref_basic_bounds p
-    have hs2 := pref_step2 p; have hs3 := pref_step3 p; have hs4 := pref_step4 p
-    have hc0 := pref_conc0 p; have hc2 := pref_conc2 p
+  · have hnm : qT p := Classical.not_not.mp hmax
+    have hpb := qF p
+    have hs2 := qg p; have hs3 := zN p; have hs4 := ze p
+    have hc0 := zG p; have hc2 := qr p
     rcases hnm with ⟨h1, h2, h3, _⟩ | ⟨h1, h2, h3, _⟩ | ⟨h1, h2, h3, _⟩ | ⟨h1, h2, h3, _⟩ | ⟨h1, h2, h3, _⟩
     · let q : Nat.Partition n := ofList [n] (by simp) (by simp)
       refine ⟨q, ?_, ?_⟩
-      · rw [phiTop_eq_iff]
-        have hq1 : pref q 1 = n := by rw [pref_ofList_eq_sum_take]; simp
-        have hq2 : pref q 2 = n := by rw [pref_ofList_eq_sum_take]; simp
+      · rw [qR]
+        have hq1 : pref q 1 = n := by rw [qA]; simp
+        have hq2 : pref q 2 = n := by rw [qA]; simp
         have hqk : ∀ k, 3 ≤ k → pref q k = n := fun k hk => by
-          rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp; omega)]; simp
-        exact ⟨⟨by omega, by omega, fun k hk => by rw [hqk k hk]; exact pref_le_n p k⟩,
-               ⟨by omega, by omega, fun k hk => by rw [hqk k hk, pref_ge_n_of_eq p h3 hk]⟩⟩
+          rw [qA                     , List.take_of_length_le (by simp; omega)]; simp
+        exact ⟨⟨by omega, by omega, fun k hk => by rw [hqk k hk]; exact qQ p k⟩,
+               ⟨by omega, by omega, fun k hk => by rw [hqk k hk, qJ p h3 hk]⟩⟩
       · intro hbad
-        have hq1 : pref q 1 = n := by rw [pref_ofList_eq_sum_take]; simp
-        have hq3 : pref q 3 = n := by rw [pref_ofList_eq_sum_take]; simp
+        have hq1 : pref q 1 = n := by rw [qA]; simp
+        have hq3 : pref q 3 = n := by rw [qA]; simp
         rcases hbad with ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
     · have hp4 : pref p 4 = n := by omega
       let q : Nat.Partition n := ofList [n - 3, 1, 1, 1] (by simp; omega) (by simp; omega)
-      have hq1 : pref q 1 = n - 3 := by rw [pref_ofList_eq_sum_take]; simp
-      have hq2 : pref q 2 = n - 2 := by rw [pref_ofList_eq_sum_take]; simp; omega
-      have hq3 : pref q 3 = n - 1 := by rw [pref_ofList_eq_sum_take]; simp; omega
+      have hq1 : pref q 1 = n - 3 := by rw [qA]; simp
+      have hq2 : pref q 2 = n - 2 := by rw [qA]; simp; omega
+      have hq3 : pref q 3 = n - 1 := by rw [qA]; simp; omega
       have hqk : ∀ k, 4 ≤ k → pref q k = n := fun k hk => by
-        rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp; omega)]; simp; omega
+        rw [qA                     , List.take_of_length_le (by simp; omega)]; simp; omega
       refine ⟨q, ?_, ?_⟩
-      · rw [phiTop_eq_iff]
+      · rw [qR]
         refine ⟨⟨by omega, by omega, fun k hk => ?_⟩, ⟨by omega, by omega, fun k hk => ?_⟩⟩
         · by_cases hk3 : k = 3
           · subst hk3; omega
-          · rw [hqk k (by omega)]; exact pref_le_n p k
+          · rw [hqk k (by omega)]; exact qQ p k
         · by_cases hk3 : k = 3
           · subst hk3; omega
-          · rw [hqk k (by omega), pref_ge_n_of_eq p hp4 (by omega)]
+          · rw [hqk k (by omega), qJ              p hp4 (by omega)]
       · intro hbad
         rcases hbad with ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
     · have hp4 : pref p 4 = n - 1 := by omega
       have hp5 : pref p 5 = n := by omega
       let q : Nat.Partition n := ofList [n - 4, 1, 1, 1, 1] (by simp; omega) (by simp; omega)
-      have hq1 : pref q 1 = n - 4 := by rw [pref_ofList_eq_sum_take]; simp
-      have hq2 : pref q 2 = n - 3 := by rw [pref_ofList_eq_sum_take]; simp; omega
-      have hq3 : pref q 3 = n - 2 := by rw [pref_ofList_eq_sum_take]; simp; omega
-      have hq4 : pref q 4 = n - 1 := by rw [pref_ofList_eq_sum_take]; simp; omega
+      have hq1 : pref q 1 = n - 4 := by rw [qA]; simp
+      have hq2 : pref q 2 = n - 3 := by rw [qA]; simp; omega
+      have hq3 : pref q 3 = n - 2 := by rw [qA]; simp; omega
+      have hq4 : pref q 4 = n - 1 := by rw [qA]; simp; omega
       have hqk : ∀ k, 5 ≤ k → pref q k = n := fun k hk => by
-        rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp; omega)]; simp; omega
+        rw [qA                     , List.take_of_length_le (by simp; omega)]; simp; omega
       refine ⟨q, ?_, ?_⟩
-      · rw [phiTop_eq_iff]
+      · rw [qR]
         refine ⟨⟨by omega, by omega, fun k hk => ?_⟩, ⟨by omega, by omega, fun k hk => ?_⟩⟩
         · by_cases hk3 : k = 3
           · subst hk3; omega
           · by_cases hk4 : k = 4
             · subst hk4; omega
-            · rw [hqk k (by omega)]; exact pref_le_n p k
+            · rw [hqk k (by omega)]; exact qQ p k
         · by_cases hk3 : k = 3
           · subst hk3; omega
           · by_cases hk4 : k = 4
             · subst hk4; omega
-            · rw [hqk k (by omega), pref_ge_n_of_eq p hp5 (by omega)]
+            · rw [hqk k (by omega), qJ              p hp5 (by omega)]
       · intro hbad
         rcases hbad with ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
     · set a := pref p 1
       by_cases ha_half : n ≤ 2 * a
       · let q : Nat.Partition n := ofList [a, n - a] (by simp; omega) (by simp; omega)
-        have hq1 : pref q 1 = a := by rw [pref_ofList_eq_sum_take]; simp
-        have hq2 : pref q 2 = n := by rw [pref_ofList_eq_sum_take]; simp; omega
+        have hq1 : pref q 1 = a := by rw [qA]; simp
+        have hq2 : pref q 2 = n := by rw [qA]; simp; omega
         have hqk : ∀ k, 3 ≤ k → pref q k = n := fun k hk => by
-          rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp; omega)]; simp; omega
+          rw [qA                     , List.take_of_length_le (by simp; omega)]; simp; omega
         refine ⟨q, ?_, ?_⟩
-        · rw [phiTop_eq_iff]
-          exact ⟨⟨by omega, by omega, fun k hk => by rw [hqk k hk]; exact pref_le_n p k⟩,
-                 ⟨by omega, by omega, fun k hk => by rw [hqk k hk, pref_ge_n_of_eq p h3 hk]⟩⟩
+        · rw [qR]
+          exact ⟨⟨by omega, by omega, fun k hk => by rw [hqk k hk]; exact qQ p k⟩,
+                 ⟨by omega, by omega, fun k hk => by rw [hqk k hk, qJ p h3 hk]⟩⟩
         · intro hbad
           have hq3 := hqk 3 (by omega)
           rcases hbad with ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
       · let q : Nat.Partition n := ofList [a, a, n - 2 * a] (by simp; omega) (by simp; omega)
-        have hq1 : pref q 1 = a := by rw [pref_ofList_eq_sum_take]; simp
-        have hq2 : pref q 2 = 2 * a := by rw [pref_ofList_eq_sum_take]; simp; omega
+        have hq1 : pref q 1 = a := by rw [qA]; simp
+        have hq2 : pref q 2 = 2 * a := by rw [qA]; simp; omega
         have hqk : ∀ k, 3 ≤ k → pref q k = n := fun k hk => by
-          rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp; omega)]; simp; omega
+          rw [qA                     , List.take_of_length_le (by simp; omega)]; simp; omega
         refine ⟨q, ?_, ?_⟩
-        · rw [phiTop_eq_iff]
-          exact ⟨⟨by omega, by omega, fun k hk => by rw [hqk k hk]; exact pref_le_n p k⟩,
-                 ⟨by omega, by omega, fun k hk => by rw [hqk k hk, pref_ge_n_of_eq p h3 hk]⟩⟩
+        · rw [qR]
+          exact ⟨⟨by omega, by omega, fun k hk => by rw [hqk k hk]; exact qQ p k⟩,
+                 ⟨by omega, by omega, fun k hk => by rw [hqk k hk, qJ p h3 hk]⟩⟩
         · intro hbad
           have hq3 := hqk 3 (by omega)
           rcases hbad with ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
@@ -2239,20 +2239,20 @@ lemma exists_isMaxTop_phiTop_eq {n : ℕ} (hn : 13 ≤ n) (p : Nat.Partition n) 
       have hp4 : pref p 4 = n := by omega
       have h2a : n - 2 ≤ 2 * a := by omega
       let q : Nat.Partition n := ofList [a, n - 2 - a, 1, 1] (by simp; omega) (by simp; omega)
-      have hq1 : pref q 1 = a := by rw [pref_ofList_eq_sum_take]; simp
-      have hq2 : pref q 2 = n - 2 := by rw [pref_ofList_eq_sum_take]; simp; omega
-      have hq3 : pref q 3 = n - 1 := by rw [pref_ofList_eq_sum_take]; simp; omega
+      have hq1 : pref q 1 = a := by rw [qA]; simp
+      have hq2 : pref q 2 = n - 2 := by rw [qA]; simp; omega
+      have hq3 : pref q 3 = n - 1 := by rw [qA]; simp; omega
       have hqk : ∀ k, 4 ≤ k → pref q k = n := fun k hk => by
-        rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp; omega)]; simp; omega
+        rw [qA                     , List.take_of_length_le (by simp; omega)]; simp; omega
       refine ⟨q, ?_, ?_⟩
-      · rw [phiTop_eq_iff]
+      · rw [qR]
         refine ⟨⟨by omega, by omega, fun k hk => ?_⟩, ⟨by omega, by omega, fun k hk => ?_⟩⟩
         · by_cases hk3 : k = 3
           · subst hk3; omega
-          · rw [hqk k (by omega)]; exact pref_le_n p k
+          · rw [hqk k (by omega)]; exact qQ p k
         · by_cases hk3 : k = 3
           · subst hk3; omega
-          · rw [hqk k (by omega), pref_ge_n_of_eq p hp4 (by omega)]
+          · rw [hqk k (by omega), qJ              p hp4 (by omega)]
       · intro hbad
         rcases hbad with ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ | ⟨_, _, _, _⟩ <;> omega
 
@@ -2295,7 +2295,7 @@ def key15 (n : ℕ) (i : Fin 15) : ℕ × ℕ × ℕ :=
 lemma hkey15 {n : ℕ} (hn : 13 ≤ n) (i : Fin 15) :
     (pref (mk15 hn i) 1, pref (mk15 hn i) 2, pref (mk15 hn i) 3) = key15 n i := by
   fin_cases i <;>
-    (dsimp only [mk15, key15]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq];
+    (dsimp only [mk15, key15]; simp only [qA, Prod.mk.injEq];
      exact ⟨by simp <;> omega, by simp <;> omega, by simp <;> omega⟩)
 
 def inv15 (n : ℕ) (t : ℕ × ℕ × ℕ) : Fin 15 :=
@@ -2333,12 +2333,12 @@ lemma h15_ge {n : ℕ} (hn : 13 ≤ n) (i : Fin 15) : n - 5 ≤ pref (mk15 hn i)
   rw [hk]
   fin_cases i <;> (dsimp only [key15]; omega)
 
-lemma h15_nonMax {n : ℕ} (hn : 13 ≤ n) (i : Fin 15) : IsNonMaxTop (mk15 hn i) := by
+lemma h15_nonMax {n : ℕ} (hn : 13 ≤ n) (i : Fin 15) : qT          (mk15 hn i) := by
   have hk := hkey15 hn i
   have h1 : pref (mk15 hn i) 1 = (key15 n i).1 := congr_arg Prod.fst hk
   have h2 : pref (mk15 hn i) 2 = (key15 n i).2.1 := congr_arg (fun t => t.2.1) hk
   have h3 : pref (mk15 hn i) 3 = (key15 n i).2.2 := congr_arg (fun t => t.2.2) hk
-  rw [IsNonMaxTop, h1, h2, h3]
+  rw [qT, h1, h2, h3]
   fin_cases i
   · exact Or.inl (by dsimp [key15]; omega)
   · exact Or.inl (by dsimp [key15]; omega)
@@ -2358,7 +2358,7 @@ lemma h15_nonMax {n : ℕ} (hn : 13 ≤ n) (i : Fin 15) : IsNonMaxTop (mk15 hn i
 
 /-- Exact count of `IsNonMaxTop`: `2 * n - 4 + (if n % 2 = 0 then 1 else 0)`. -/
 lemma card_isNonMaxTop {n : ℕ} (hn : 13 ≤ n) :
-    Nat.card {p : Nat.Partition n // IsNonMaxTop p} = 2 * n - 4 + if n % 2 = 0 then 1 else 0 := by
+    Nat.card {p : Nat.Partition n // qT          p} = 2 * n - 4 + if n % 2 = 0 then 1 else 0 := by
   classical
   let I1 := Finset.Icc ((n + 1) / 2) (n - 6)
   let I2 := Finset.Icc (n / 2) (n - 6)
@@ -2379,53 +2379,53 @@ lemma card_isNonMaxTop {n : ℕ} (hn : 13 ≤ n) :
     | Sum.inr (Sum.inr (Sum.inr (Sum.inr ⟨a, ha⟩))) =>
       have ha' := Finset.mem_Icc.mp ha
       ofList [a, n - 3 - a, 2, 1] (by simp; omega) (by simp; omega)
-  have hmem : ∀ x : T, IsNonMaxTop (toP x) := by
+  have hmem : ∀ x : T, qT          (toP x) := by
     intro x
     rcases x with i | ⟨⟨a, ha⟩ | ⟨⟨a, ha⟩ | ⟨⟨a, ha⟩ | ⟨a, ha⟩⟩⟩⟩
     · exact h15_nonMax hn i
     · have ha' := Finset.mem_Icc.mp ha
       have h1 : pref (toP (Sum.inr (Sum.inl ⟨a, ha⟩))) 1 = a := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp
+        dsimp only [toP]; rw [qA]; simp
       have h2 : pref (toP (Sum.inr (Sum.inl ⟨a, ha⟩))) 2 = n - 1 := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       have h3 : pref (toP (Sum.inr (Sum.inl ⟨a, ha⟩))) 3 = n := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega, h3, by omega⟩)))
     · have ha' := Finset.mem_Icc.mp ha
       have h1 : pref (toP (Sum.inr (Sum.inr (Sum.inl ⟨a, ha⟩)))) 1 = a := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp
+        dsimp only [toP]; rw [qA]; simp
       have h2 : pref (toP (Sum.inr (Sum.inr (Sum.inl ⟨a, ha⟩)))) 2 = n - 2 := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       have h3 : pref (toP (Sum.inr (Sum.inr (Sum.inl ⟨a, ha⟩)))) 3 = n := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega, h3, by omega⟩)))
     · have ha' := Finset.mem_Icc.mp ha
       have h1 : pref (toP (Sum.inr (Sum.inr (Sum.inr (Sum.inl ⟨a, ha⟩))))) 1 = a := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp
+        dsimp only [toP]; rw [qA]; simp
       have h2 : pref (toP (Sum.inr (Sum.inr (Sum.inr (Sum.inl ⟨a, ha⟩))))) 2 = n - 3 := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       have h3 : pref (toP (Sum.inr (Sum.inr (Sum.inr (Sum.inl ⟨a, ha⟩))))) 3 = n := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       exact Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega, h3, by omega⟩)))
     · have ha' := Finset.mem_Icc.mp ha
       have h1 : pref (toP (Sum.inr (Sum.inr (Sum.inr (Sum.inr ⟨a, ha⟩))))) 1 = a := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp
+        dsimp only [toP]; rw [qA]; simp
       have h2 : pref (toP (Sum.inr (Sum.inr (Sum.inr (Sum.inr ⟨a, ha⟩))))) 2 = n - 3 := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       have h3 : pref (toP (Sum.inr (Sum.inr (Sum.inr (Sum.inr ⟨a, ha⟩))))) 3 = n - 1 := by
-        dsimp only [toP]; rw [pref_ofList_eq_sum_take]; simp; omega
+        dsimp only [toP]; rw [qA]; simp; omega
       exact Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega, h3, by omega⟩)))
   -- Uniqueness of IsNonMaxTop partition from (pref p 1, pref p 2, pref p 3)
-  have huniq : ∀ p q : Nat.Partition n, IsNonMaxTop p → IsNonMaxTop q →
+  have huniq : ∀ p q : Nat.Partition n, qT p → qT q →
       pref p 1 = pref q 1 → pref p 2 = pref q 2 → pref p 3 = pref q 3 → p = q := by
     intro p q hp hq e1 e2 e3
-    have hpb := pref_basic_bounds p; have hqb := pref_basic_bounds q
-    have hs3p := pref_step3 p; have hs3q := pref_step3 q
-    have hs4p := pref_step4 p; have hs4q := pref_step4 q
-    have hc2p := pref_conc2 p; have hc2q := pref_conc2 q
+    have hpb := qF p; have hqb := qF q
+    have hs3p := zN p; have hs3q := zN q
+    have hs4p := ze p; have hs4q := ze q
+    have hc2p := qr p; have hc2q := qr q
     have h3ge : n - 2 ≤ pref p 3 := by
-      have := pref_two_ge_of_isNonMaxTop hp
-      have := pref_step2 p
+      have := qS hp
+      have := qg p
       omega
     have he4 : pref p 4 = pref q 4 := by
       by_cases h3n : pref p 3 = n
@@ -2434,20 +2434,20 @@ lemma card_isNonMaxTop {n : ℕ} (hn : 13 ≤ n) :
         · omega
         · have : pref p 3 = n - 2 := by omega
           have : pref p 2 = n - 3 := by
-            have := pref_two_ge_of_isNonMaxTop hp; have := pref_step2 p; omega
+            have := qS hp; have := qg p; omega
           omega
     have he5 : pref p 5 = n ∧ pref q 5 = n := by omega
-    apply ext_of_pref
+    apply qn
     intro k
     match k with
-    | 0 => simp [pref_zero]
+    | 0 => simp [qE]
     | 1 => exact e1
     | 2 => exact e2
     | 3 => exact e3
     | 4 => exact he4
-    | k + 5 => rw [pref_ge_n_of_eq p he5.1 (by omega), pref_ge_n_of_eq q he5.2 (by omega)]
+    | k + 5 => rw [qJ              p he5.1 (by omega), qJ              q he5.2 (by omega)]
   -- Show f : T → {p // IsNonMaxTop p} is bijective
-  let f : T → {p : Nat.Partition n // IsNonMaxTop p} := fun x => ⟨toP x, hmem x⟩
+  let f : T → {p : Nat.Partition n // qT p} := fun x => ⟨toP x, hmem x⟩
   have hkey_toP : ∀ x : T, (pref (toP x) 1, pref (toP x) 2, pref (toP x) 3) =
       match x with
       | Sum.inl i => (pref (mk15 hn i) 1, pref (mk15 hn i) 2, pref (mk15 hn i) 3)
@@ -2459,16 +2459,16 @@ lemma card_isNonMaxTop {n : ℕ} (hn : 13 ≤ n) :
     rcases x with i | ⟨⟨a, ha⟩ | ⟨⟨a, ha⟩ | ⟨⟨a, ha⟩ | ⟨a, ha⟩⟩⟩⟩
     · rfl
     · have ha' := Finset.mem_Icc.mp ha
-      dsimp only [toP]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq]
+      dsimp only [toP]; simp only [qA, Prod.mk.injEq]
       exact ⟨by simp, by simp; omega, by simp; omega⟩
     · have ha' := Finset.mem_Icc.mp ha
-      dsimp only [toP]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq]
+      dsimp only [toP]; simp only [qA, Prod.mk.injEq]
       exact ⟨by simp, by simp; omega, by simp; omega⟩
     · have ha' := Finset.mem_Icc.mp ha
-      dsimp only [toP]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq]
+      dsimp only [toP]; simp only [qA, Prod.mk.injEq]
       exact ⟨by simp, by simp; omega, by simp; omega⟩
     · have ha' := Finset.mem_Icc.mp ha
-      dsimp only [toP]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq]
+      dsimp only [toP]; simp only [qA, Prod.mk.injEq]
       exact ⟨by simp, by simp; omega, by simp; omega⟩
   have hbij : Function.Bijective f := by
     constructor
@@ -2487,9 +2487,9 @@ lemma card_isNonMaxTop {n : ℕ} (hn : 13 ≤ n) :
              have ha' := Finset.mem_Icc.mp ha; have hb' := Finset.mem_Icc.mp hb;
              first | (have : a = b := htriple.1; subst this; rfl) | omega)
     · rintro ⟨p, hp⟩
-      have hpb := pref_basic_bounds p
-      have hs1 := pref_step1 p; have hs2 := pref_step2 p
-      have hc0 := pref_conc0 p; have hc1 := pref_conc1 p
+      have hpb := qF p
+      have hs1 := qj p; have hs2 := qg p
+      have hc0 := zG p; have hc1 := qh p
       rcases hp with ⟨h1, h2, h3, h1lt⟩ | ⟨h1, h2, h3, h1lt⟩ | ⟨h1, h2, h3, h1lt⟩ | ⟨h1, h2, h3, h2lt⟩ | ⟨h1, h2, h3, h2lt⟩
       · have hcase : ∃ i : Fin 15, (pref (mk15 hn i) 1, pref (mk15 hn i) 2, pref (mk15 hn i) 3) = (pref p 1, pref p 2, n) := by
           by_cases e1 : pref p 1 = n - 1
@@ -2551,48 +2551,48 @@ lemma card_isNonMaxTop {n : ℕ} (hn : 13 ≤ n) :
   simp only [T, Fintype.card_sum, Fintype.card_fin, Fintype.card_coe, I1, I2, I3, Nat.card_Icc]
   split_ifs <;> omega
 
-lemma card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
+lemma zU {n : ℕ} (hn : 13 ≤ n) :
     ((Nat.card (Quotient (thetaN hn)) : ℕ) : ℤ) =
       (Fintype.card (Nat.Partition n) : ℤ) - 4 * n + 7 - (-1) ^ n := by
   classical
-  let IsMaxBoth (p : Nat.Partition n) : Prop := IsMaxTop p ∧ IsMaxTop (conj p)
+  let IsMaxBoth (p : Nat.Partition n) : Prop := zA p ∧ zA (conj p)
   -- Show Quotient (thetaN hn) ≃ {p // IsMaxBoth p}
   have hex : ∀ p : Nat.Partition n, ∃ q : Nat.Partition n, thetaN hn p q ∧ IsMaxBoth q := by
     intro p
-    by_cases hp : IsMaxTop p
-    · by_cases hpc : IsMaxTop (conj p)
+    by_cases hp : zA p
+    · by_cases hpc : zA (conj p)
       · exact ⟨p, (thetaN hn).refl p, ⟨hp, hpc⟩⟩
-      · rcases exists_isMaxTop_phiTop_eq hn (conj p) with ⟨q', hphi', hq'⟩
+      · rcases zE hn (conj p) with ⟨q', hphi', hq'⟩
         have hq'2 : n - 3 ≤ pref q' 2 := by
-          have hnm : IsNonMaxTop (conj p) := Classical.not_not.mp hpc
-          have hcp2 := pref_two_ge_of_isNonMaxTop hnm
-          rw [phiTop_eq_iff] at hphi'
+          have hnm : qT (conj p) := Classical.not_not.mp hpc
+          have hcp2 := qS hnm
+          rw [qR] at hphi'
           have := hphi'.1.2.1; have := hphi'.2.2.1; omega
-        have hq_max : IsMaxTop (conj q') := fun hbad => by
-          have := pref_two_ge_of_isNonMaxTop hbad
-          have := pref_conj_two_le_eight_of_pref_two_ge q' hq'2
+        have hq_max : zA       (conj q') := fun hbad => by
+          have := qS hbad
+          have := qN q' hq'2
           omega
-        refine ⟨conj q', Or.inr ?_, ⟨hq_max, by simpa [conj_conj] using hq'⟩⟩
+        refine ⟨conj q', Or.inr ?_, ⟨hq_max, by simpa [qM] using hq'⟩⟩
         change phiTop (conj p) = phiTop (conj (conj q'))
-        rwa [conj_conj]
-    · rcases exists_isMaxTop_phiTop_eq hn p with ⟨q, hphi, hq⟩
+        rwa [qM]
+    · rcases zE hn p with ⟨q, hphi, hq⟩
       have hq2 : n - 3 ≤ pref q 2 := by
-        have hnm : IsNonMaxTop p := Classical.not_not.mp hp
-        have hp2 := pref_two_ge_of_isNonMaxTop hnm
-        rw [phiTop_eq_iff] at hphi
+        have hnm : qT p := Classical.not_not.mp hp
+        have hp2 := qS hnm
+        rw [qR] at hphi
         have := hphi.1.2.1; have := hphi.2.2.1; omega
-      have hqc_max : IsMaxTop (conj q) := fun hbad => by
-        have := pref_two_ge_of_isNonMaxTop hbad
-        have := pref_conj_two_le_eight_of_pref_two_ge q hq2
+      have hqc_max : zA       (conj q) := fun hbad => by
+        have := qS hbad
+        have := qN q hq2
         omega
       exact ⟨q, Or.inl hphi, ⟨hq, hqc_max⟩⟩
   have huniq : ∀ p q : Nat.Partition n, thetaN hn p q → IsMaxBoth p → IsMaxBoth q → p = q := by
     intro p q hpq hp hq
     rcases hpq with h | h
-    · exact eq_of_phiTop_eq_of_isMaxTop hn h hp.1 hq.1
-    · have := eq_of_phiTop_eq_of_isMaxTop hn h hp.2 hq.2
+    · exact qy hn h hp.1 hq.1
+    · have := qy hn h hp.2 hq.2
       have := congr_arg conj this
-      simpa [conj_conj] using this
+      simpa [qM] using this
   have hq_card : Nat.card (Quotient (thetaN hn)) = Nat.card {p : Nat.Partition n // IsMaxBoth p} := by
     apply Nat.card_congr
     refine
@@ -2608,31 +2608,31 @@ lemma card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
         right_inv := fun x => Subtype.ext (huniq _ _ ((thetaN hn).symm (hex x.1).choose_spec.1)
           (hex x.1).choose_spec.2 x.2) }
   -- Partition all of Nat.Partition n into IsMaxBoth ⊕ IsNonMaxTop ⊕ IsNonMaxTop(conj)
-  have hdisj : ∀ p : Nat.Partition n, ¬ (IsNonMaxTop p ∧ IsNonMaxTop (conj p)) := by
+  have hdisj : ∀ p : Nat.Partition n, ¬ (qT          p ∧ qT          (conj p)) := by
     rintro p ⟨h1, h2⟩
-    have := pref_two_ge_of_isNonMaxTop h1
-    have := pref_two_ge_of_isNonMaxTop h2
-    have := pref_conj_two_le_eight_of_pref_two_ge p (by omega)
+    have := qS h1
+    have := qS h2
+    have := qN                                    p (by omega)
     omega
-  have hconj_card : Nat.card {p : Nat.Partition n // IsNonMaxTop (conj p)} =
-      Nat.card {p : Nat.Partition n // IsNonMaxTop p} := by
+  have hconj_card : Nat.card {p : Nat.Partition n // qT (conj p)} =
+      Nat.card {p : Nat.Partition n // qT          p} := by
     apply Nat.card_congr
     refine
       { toFun := fun x => ⟨conj x.1, x.2⟩
-        invFun := fun x => ⟨conj x.1, by simpa [conj_conj] using x.2⟩
-        left_inv := fun x => Subtype.ext (conj_conj x.1)
-        right_inv := fun x => Subtype.ext (conj_conj x.1) }
+        invFun := fun x => ⟨conj x.1, by simpa [qM] using x.2⟩
+        left_inv := fun x => Subtype.ext (qM x.1)
+        right_inv := fun x => Subtype.ext (qM x.1) }
   have hsum_card : Nat.card {p : Nat.Partition n // IsMaxBoth p} +
-      Nat.card {p : Nat.Partition n // IsNonMaxTop p} +
-      Nat.card {p : Nat.Partition n // IsNonMaxTop (conj p)} =
+      Nat.card {p : Nat.Partition n // qT p} +
+      Nat.card {p : Nat.Partition n // qT (conj p)} =
       Fintype.card (Nat.Partition n) := by
     have heq : Nat.Partition n ≃
         ({p : Nat.Partition n // IsMaxBoth p} ⊕
-         {p : Nat.Partition n // IsNonMaxTop p} ⊕
-         {p : Nat.Partition n // IsNonMaxTop (conj p)}) :=
+         {p : Nat.Partition n // qT p} ⊕
+         {p : Nat.Partition n // qT (conj p)}) :=
       { toFun := fun p =>
-          if h1 : IsNonMaxTop p then Sum.inr (Sum.inl ⟨p, h1⟩)
-          else if h2 : IsNonMaxTop (conj p) then Sum.inr (Sum.inr ⟨p, h2⟩)
+          if h1 : qT p then Sum.inr (Sum.inl ⟨p, h1⟩)
+          else if h2 : qT (conj p) then Sum.inr (Sum.inr ⟨p, h2⟩)
           else Sum.inl ⟨p, ⟨h1, h2⟩⟩
         invFun := fun s =>
           match s with
@@ -2695,10 +2695,10 @@ lemma twelve_le_card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
         | 11 => (n - 6, n - 5, n - 4, n - 3) := by
       intro i
       fin_cases i
-      · dsimp only [w]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq]; exact ⟨by simp, by simp, by simp, by simp⟩
-      · dsimp only [w]; simp only [pref_mkPart, List.length_nil, List.sum_nil, Prod.mk.injEq]; exact ⟨by simp; omega, by simp; omega, by simp; omega, by simp; omega⟩
+      · dsimp only [w]; simp only [qA                     , Prod.mk.injEq]; exact ⟨by simp, by simp, by simp, by simp⟩
+      · dsimp only [w]; simp only [qB         , List.length_nil, List.sum_nil, Prod.mk.injEq]; exact ⟨by simp; omega, by simp; omega, by simp; omega, by simp; omega⟩
       all_goals
-        (dsimp only [w]; simp only [pref_ofList_eq_sum_take, Prod.mk.injEq];
+        (dsimp only [w]; simp only [qA, Prod.mk.injEq];
          exact ⟨by simp <;> omega, by simp <;> omega, by simp <;> omega, by simp <;> omega⟩)
     let inv12 : ℕ × ℕ × ℕ × ℕ → Fin 12 := fun t =>
       match n - t.1, n - t.2.1, n - t.2.2.1, n - t.2.2.2 with
@@ -2738,8 +2738,8 @@ lemma twelve_le_card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
       have hlen : ∀ (L : List ℕ) (ha : L.Pairwise (· ≥ ·)) (hs : L.sum = n),
           pref (conj (ofList L ha hs)) 2 ≤ (L.map (fun x => min x 2)).sum := by
         intro L ha hs
-        rw [pref_conj_eq_sum_min]
-        simp_rw [row_ofList]
+        rw [qm]
+        simp_rw [zX]
         have hgen : ∀ (M : List ℕ) (m : ℕ), ∑ k ∈ Finset.range m, min (M.getD k 0) 2 ≤
             (M.map (fun x => min x 2)).sum := by
           intro M
@@ -2768,7 +2768,7 @@ lemma twelve_le_card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
     -- Show w i and w j have no non-singleton thetaN relation with distinct elements of w
     rcases hij with htop | hbot
     · by_cases hi2 : pref (w i) 2 < n - 3
-      · exact eq_of_phiTop_eq_of_pref_two_lt hn htop hi2
+      · exact qU hn htop hi2
       · -- Only i = 0 has pref (w i) 2 ≥ n - 3!
         have hi0 : i = 0 := by
           have hpi := hp i
@@ -2778,7 +2778,7 @@ lemma twelve_le_card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
             (simp only [Prod.mk.injEq] at hpi hi2; omega)
         subst hi0
         -- And w 0 = [n] has pref (w 0) 3 = n!
-        rw [phiTop_eq_iff] at htop
+        rw [qR] at htop
         have h3 := le_antisymm (htop.1.2.2 3 (by omega)) (htop.2.2.2 3 (by omega))
         have h0 := hp 0; simp only [Prod.mk.injEq] at h0
         have hj0 : j = 0 := by
@@ -2789,15 +2789,15 @@ lemma twelve_le_card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
             (simp only [Prod.mk.injEq] at hj h3; omega)
         rw [hj0]
     · by_cases hi2 : pref (conj (w i)) 2 < n - 3
-      · have := eq_of_phiTop_eq_of_pref_two_lt hn hbot hi2
+      · have := qU hn hbot hi2
         have := congr_arg conj this
-        simpa [conj_conj] using this
+        simpa [qM] using this
       · -- Only i = 1 (all 1s) has pref (conj (w i)) 2 ≥ n - 3! (w 0 has conj = [1^n], pref 2 = 2!)
         have hi1 : i = 1 := by
           by_cases h0 : i = 0
           · subst h0
             have h02 : pref (w 0) 2 = n := by have := hp 0; simp at this; omega
-            have := pref_conj_two_le_eight_of_pref_two_ge (w 0) (by omega)
+            have := qN                                    (w 0) (by omega)
             omega
           · by_cases h1 : i = 1
             · exact h1
@@ -2811,12 +2811,12 @@ lemma twelve_le_card_quotient_thetaN {n : ℕ} (hn : 13 ≤ n) :
             by_cases h0 : j = 0
             · subst h0
               have h02 : pref (w 0) 2 = n := by have := hp 0; simp at this; omega
-              have := pref_conj_two_le_eight_of_pref_two_ge (w 0) (by omega)
+              have := qN                                    (w 0) (by omega)
               omega
             · have := hconj2 j (by omega); omega
-          have := eq_of_phiTop_eq_of_pref_two_lt hn hbot.symm hj2
+          have := qU hn hbot.symm hj2
           have := congr_arg conj this
-          simp only [conj_conj] at this
+          simp only [qM] at this
           exact hne (heq_imp this.symm).symm
         rw [hj1]
   have hinj : Function.Injective (fun i : Fin 12 => Quotient.mk (thetaN hn) (w i)) :=
@@ -2844,16 +2844,16 @@ lemma exists_cover_of_gt {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n
   rcases hex_ab with ⟨a, b, hab_θ, hab_not⟩
   set x0 := meet a b
   set y0 := join a b
-  have hdom0 : Dom x0 y0 := dom_trans (isMeet_meet a b).1 (isJoin_join a b).1
+  have hdom0 : Dom x0 y0 := qa (qc a b).1 (qG a b).1
   have hθ0 : θ x0 y0 := by
-    have s1 := ((isCong_iff θ).mp hθ a b a hab_θ).2
-    rw [meet_eq_left (dom_refl a), meet_comm b a] at s1
-    have s2 := ((isCong_iff θ).mp hθ a b b hab_θ).1
-    rw [join_eq_left (dom_refl b)] at s2
+    have s1 := ((qI θ).mp hθ a b a hab_θ).2
+    rw [qt (zF a), zO b a] at s1
+    have s2 := ((qI θ).mp hθ a b b hab_θ).1
+    rw [qu (zF b)] at s2
     exact θ.trans (θ.symm s1) (θ.trans hab_θ (θ.symm s2))
   have hnot0 : ¬ thetaN hn x0 y0 := fun h =>
-    hab_not (cong_convex_pair (isCong_thetaN hn) (isMeet_meet a b).1 (isJoin_join a b).1
-      (isMeet_meet a b).2.1 (isJoin_join a b).2.1 h)
+    hab_not (zC (zl hn) (qc a b).1 (qG a b).1
+      (qc a b).2.1 (qG a b).2.1 h)
   -- Strong induction on gap D(x, y) = ∑ k < n + 1, (pref y k - pref x k)
   let gap (x y : Nat.Partition n) : ℕ := ∑ k ∈ Finset.range (n + 1), (pref y k - pref x k)
   have hgap_lt : ∀ x z y : Nat.Partition n, Dom x z → Dom z y → z ≠ x → z ≠ y →
@@ -2872,22 +2872,22 @@ lemma exists_cover_of_gt {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n
       by_contra h0
       have hsum0 : gap x z = 0 := by omega
       apply hzx
-      apply ext_of_pref
+      apply qn
       intro k
       by_cases hk : k ≤ n
       · have := Finset.sum_eq_zero_iff.mp hsum0 k (Finset.mem_range.mpr (by omega))
         have h1 := hxz k; change pref x k ≤ pref z k at h1; omega
-      · rw [pref_eq_n_of_ge z (by omega), pref_eq_n_of_ge x (by omega)]
+      · rw [qd              z (by omega), qd              x (by omega)]
     have hpos2 : 0 < gap z y := by
       by_contra h0
       have hsum0 : gap z y = 0 := by omega
       apply hzy_ne
-      apply ext_of_pref
+      apply qn
       intro k
       by_cases hk : k ≤ n
       · have := Finset.sum_eq_zero_iff.mp hsum0 k (Finset.mem_range.mpr (by omega))
         have h2 := hzy k; change pref z k ≤ pref y k at h2; omega
-      · rw [pref_eq_n_of_ge z (by omega), pref_eq_n_of_ge y (by omega)]
+      · rw [qd              z (by omega), qd              y (by omega)]
     omega
   have hind : ∀ d : ℕ, ∀ x y : Nat.Partition n, gap x y = d →
       Dom x y → θ x y → ¬ thetaN hn x y →
@@ -2902,7 +2902,7 @@ lemma exists_cover_of_gt {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n
       · push_neg at hcov
         rcases hcov with ⟨z, hxz, hzy, hzx, hzy_ne⟩
         have hlt := hgap_lt x z y hxz hzy hzx hzy_ne
-        have hθxz : θ x z := cong_convex hθ hxz hzy hθxy
+        have hθxz : θ x z := zi hθ hxz hzy hθxy
         have hθzy : θ z y := θ.trans (θ.symm hθxz) hθxy
         by_cases h1 : thetaN hn x z
         · have h2 : ¬ thetaN hn z y := fun h2 => hnotxy ((thetaN hn).trans h1 h2)
@@ -2920,7 +2920,7 @@ def moveBox {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
           (if k + 1 = i then row u i + 1 else if k + 1 = l then row u l - 1 else row u (k + 1)) ≤
           (if k = i then row u i + 1 else if k = l then row u l - 1 else row u k) := by
         intro k
-        have ha := row_anti u (show k ≤ k + 1 by omega)
+        have ha := qH       u (show k ≤ k + 1 by omega)
         by_cases h1 : k + 1 = i
         · have hne1 : k ≠ i := by omega
           have hne2 : k ≠ l := by omega
@@ -2935,9 +2935,9 @@ def moveBox {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
             simp only [h1, h2, hne2, hli, ↓reduceIte]
             by_cases h3 : k = i
             · simp only [h3, ↓reduceIte]
-              have := row_anti u (le_of_lt hil); omega
+              have := qH u (le_of_lt hil); omega
             · simp only [h3, ↓reduceIte]
-              have := row_anti u (show k ≤ l by omega); omega
+              have := qH       u (show k ≤ l by omega); omega
           · simp only [h1, h2, ↓reduceIte]
             by_cases h3 : k = i
             · simp only [h3, ↓reduceIte]; subst h3; omega
@@ -2965,7 +2965,7 @@ def moveBox {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
     (by
       have hln : l < n := by
         by_contra hge
-        have := row_eq_zero_of_ge u (show n ≤ l by omega)
+        have := qP                u (show n ≤ l by omega)
         omega
       have hin : i < n := by omega
       have h1 : ∀ k ∈ Finset.range n,
@@ -2979,33 +2979,33 @@ def moveBox {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
         simp [Finset.mem_range.mpr hin]
       have hl_sum : ∑ k ∈ Finset.range n, (if k = l then 1 else 0) = 1 := by
         simp [Finset.mem_range.mpr hln]
-      have hu_sum : ∑ k ∈ Finset.range n, row u k = n := pref_n_eq u
+      have hu_sum : ∑ k ∈ Finset.range n, row u k = n := qi u
       omega)
 
-lemma row_moveBox {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
+lemma zv {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
     (hi : i = 0 ∨ row u i + 1 ≤ row u (i - 1)) (hl : row u (l + 1) < row u l) (k : ℕ) :
     row (moveBox u i l hil hi hl) k =
       if k = i then row u i + 1 else if k = l then row u l - 1 else row u k := by
   have hln : l < n := by
     by_contra hge
-    have := row_eq_zero_of_ge u (show n ≤ l by omega)
+    have := qP                u (show n ≤ l by omega)
     omega
   unfold moveBox
-  rw [row_ofFun]
+  rw [zB]
   by_cases hkn : k < n
   · rw [if_pos hkn]
   · rw [if_neg hkn]
     have hge : n ≤ k := by omega
-    rw [if_neg (by omega), if_neg (by omega), row_eq_zero_of_ge u hge]
+    rw [if_neg (by omega), if_neg (by omega), qP u hge]
 
-lemma pref_moveBox {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
+lemma qO {n : ℕ} (u : Nat.Partition n) (i l : ℕ) (hil : i < l)
     (hi : i = 0 ∨ row u i + 1 ≤ row u (i - 1)) (hl : row u (l + 1) < row u l) (k : ℕ) :
     pref (moveBox u i l hil hi hl) k =
       if i + 1 ≤ k ∧ k ≤ l then pref u k + 1 else pref u k := by
   induction k with
-  | zero => simp [pref_zero]
+  | zero => simp [qE]
   | succ k ih =>
-    rw [pref_succ, pref_succ, ih, row_moveBox]
+    rw [qC, qC, ih, zv]
     split_ifs <;> subst_vars <;> omega
 
 /-- Brylawski's cover theorem: every cover `u ≺ v` is either Type H or conjugate of Type H. -/
@@ -3016,13 +3016,13 @@ lemma cover_typeH_or_typeV {n : ℕ} {u v : Nat.Partition n} (hcov : IsCover u v
   have hex_lt : ∃ k, pref u k < pref v k := by
     by_contra hall
     push_neg at hall
-    exact hne (ext_of_pref (fun k => le_antisymm (hdom k) (hall k)))
+    exact hne (qn (fun k => le_antisymm (hdom k) (hall k)))
   set m0 := Nat.find hex_lt
   have hm0_lt : pref u m0 < pref v m0 := Nat.find_spec hex_lt
   have hm0_pos : 1 ≤ m0 := by
     by_contra h0
     have hm0 : m0 = 0 := by omega
-    rw [hm0, pref_zero, pref_zero] at hm0_lt
+    rw [hm0, qE, qE] at hm0_lt
     omega
   set i := m0 - 1
   have hm0_eq : m0 = i + 1 := by omega
@@ -3034,21 +3034,21 @@ lemma cover_typeH_or_typeV {n : ℕ} {u v : Nat.Partition n} (hcov : IsCover u v
     · right
       have e1 := hpre_eq i (le_rfl)
       have e2 := hpre_eq (i - 1) (by omega)
-      have hu_i : pref u (i + 1) = pref u i + row u i := pref_succ u i
-      have hv_i : pref v (i + 1) = pref v i + row v i := pref_succ v i
+      have hu_i : pref u (i + 1) = pref u i + row u i := qC u i
+      have hv_i : pref v (i + 1) = pref v i + row v i := qC v i
       have hu_p : pref u i = pref u (i - 1) + row u (i - 1) := by
-        have h := pref_succ u (i - 1); rw [show i - 1 + 1 = i by omega] at h; exact h
+        have h := qC        u (i - 1); rw [show i - 1 + 1 = i by omega] at h; exact h
       have hv_p : pref v i = pref v (i - 1) + row v (i - 1) := by
-        have h := pref_succ v (i - 1); rw [show i - 1 + 1 = i by omega] at h; exact h
-      have ha_v : row v i ≤ row v (i - 1) := row_anti v (by omega)
+        have h := qC        v (i - 1); rw [show i - 1 + 1 = i by omega] at h; exact h
+      have ha_v : row v i ≤ row v (i - 1) := qH       v (by omega)
       rw [hm0_eq] at hm0_lt
       omega
   have hex_end : ∃ k, i < k ∧ pref u k = pref v k := by
     have hin : i < n := by
       by_contra hge
-      rw [hm0_eq, pref_eq_n_of_ge u (by omega), pref_eq_n_of_ge v (by omega)] at hm0_lt
+      rw [hm0_eq, qd              u (by omega), qd              v (by omega)] at hm0_lt
       omega
-    exact ⟨n, hin, by rw [pref_n_eq, pref_n_eq]⟩
+    exact ⟨n, hin, by rw [qi, qi]⟩
   set kend := Nat.find hex_end
   have hkend_spec : i < kend ∧ pref u kend = pref v kend := Nat.find_spec hex_end
   have hkend_ge : i + 2 ≤ kend := by
@@ -3072,38 +3072,38 @@ lemma cover_typeH_or_typeV {n : ℕ} {u v : Nat.Partition n} (hcov : IsCover u v
     have hlt_l := hmid_lt l (by omega) (le_rfl)
     have heq_l1 : pref u (l + 1) = pref v (l + 1) := hkend_eq ▸ hkend_spec.2
     have hle_l2 : pref u (l + 2) ≤ pref v (l + 2) := hdom (l + 2)
-    have hu1 := pref_succ u l; have hv1 := pref_succ v l
-    have hu2 : pref u (l + 2) = pref u (l + 1) + row u (l + 1) := pref_succ u (l + 1)
-    have hv2 : pref v (l + 2) = pref v (l + 1) + row v (l + 1) := pref_succ v (l + 1)
-    have hav := row_anti v (show l ≤ l + 1 by omega)
+    have hu1 := qC u l; have hv1 := qC v l
+    have hu2 : pref u (l + 2) = pref u (l + 1) + row u (l + 1) := qC u (l + 1)
+    have hv2 : pref v (l + 2) = pref v (l + 1) + row v (l + 1) := qC v (l + 1)
+    have hav := qH       v (show l ≤ l + 1 by omega)
     omega
   -- Construct w = moveBox u i l; since u < w ≤ v and IsCover u v, we get w = v!
   let w := moveBox u i l hil hi_cond hl_cond
   have huw : Dom u w := fun k => by
-    change pref u k ≤ pref w k; rw [pref_moveBox]; split_ifs <;> omega
+    change pref u k ≤ pref w k; rw [qO]; split_ifs <;> omega
   have hwv : Dom w v := fun k => by
-    change pref w k ≤ pref v k; rw [pref_moveBox]
+    change pref w k ≤ pref v k; rw [qO]
     split_ifs with h
     · have := hmid_lt k h.1 h.2; omega
     · exact hdom k
   have hwu : w ≠ u := fun heq => by
     have := congr_arg (fun p => pref p (i + 1)) heq
-    rw [pref_moveBox] at this
+    rw [qO] at this
     simp [show i + 1 ≤ l by omega] at this
   have hwv_eq : w = v := (hmin w huw hwv).resolve_left hwu
   by_cases hli : l = i + 1
   · left
     refine ⟨i + 1, by omega, ?_, ?_⟩
-    · rw [← hwv_eq, pref_moveBox]; simp [hli]
+    · rw [← hwv_eq, qO]; simp [hli]
     · intro k hk
-      rw [← hwv_eq, pref_moveBox]
+      rw [← hwv_eq, qO]
       rw [if_neg (by omega)]
   · -- l ≥ i + 2: show all rows row u t (i ≤ t ≤ l) are equal!
     right
     have heq_rows : ∀ t, i ≤ t → t ≤ l → row u t = row u i := by
       have hrl : row u l = row u i := by
         by_contra hne_rl
-        have hlt_rl : row u l < row u i := lt_of_le_of_ne (row_anti u (le_of_lt hil)) hne_rl
+        have hlt_rl : row u l < row u i := lt_of_le_of_ne (qH u (le_of_lt hil)) hne_rl
         have hex_drop : ∃ r, i ≤ r ∧ row u (r + 1) < row u i := by
           have hex_k : ∃ k, i < k ∧ row u k < row u i := ⟨l, hil, hlt_rl⟩
           set k0 := Nat.find hex_k
@@ -3122,7 +3122,7 @@ lemma cover_typeH_or_typeV {n : ℕ} {u v : Nat.Partition n} (hcov : IsCover u v
           by_cases hri : r = i
           · rw [hri]
           · have hmin_r := Nat.find_min hex_drop (show r - 1 < r by omega)
-            have hle := row_anti u (show i ≤ r by omega)
+            have hle := qH       u (show i ≤ r by omega)
             have heq : r - 1 + 1 = r := by omega
             by_contra hne'
             exact hmin_r ⟨by omega, by rw [heq]; omega⟩
@@ -3131,49 +3131,49 @@ lemma cover_typeH_or_typeV {n : ℕ} {u v : Nat.Partition n} (hcov : IsCover u v
             right; simp only [Nat.add_sub_cancel]; rw [hri] at hr_spec; omega
           let w' := moveBox u (i + 1) l (by omega) hi1_cond hl_cond
           have huw' : Dom u w' := fun k => by
-            change pref u k ≤ pref w' k; rw [pref_moveBox]; split_ifs <;> omega
+            change pref u k ≤ pref w' k; rw [qO]; split_ifs <;> omega
           have hw'v : Dom w' v := fun k => by
-            change pref w' k ≤ pref v k; rw [← hwv_eq, pref_moveBox, pref_moveBox]
+            change pref w' k ≤ pref v k; rw [← hwv_eq, qO, qO]
             split_ifs <;> omega
           rcases hmin w' huw' hw'v with heq | heq
           · have := congr_arg (fun p => pref p l) heq
-            rw [pref_moveBox] at this
+            rw [qO] at this
             simp [show i + 1 + 1 ≤ l by omega] at this
           · have := congr_arg (fun p => pref p (i + 1)) heq
-            rw [← hwv_eq, pref_moveBox, pref_moveBox] at this
+            rw [← hwv_eq, qO, qO] at this
             rw [if_neg (by omega), if_pos (by omega)] at this; omega
         · let w' := moveBox u i r (by omega) hi_cond (by omega)
           have huw' : Dom u w' := fun k => by
-            change pref u k ≤ pref w' k; rw [pref_moveBox]; split_ifs <;> omega
+            change pref u k ≤ pref w' k; rw [qO]; split_ifs <;> omega
           have hw'v : Dom w' v := fun k => by
-            change pref w' k ≤ pref v k; rw [← hwv_eq, pref_moveBox, pref_moveBox]
+            change pref w' k ≤ pref v k; rw [← hwv_eq, qO, qO]
             split_ifs <;> omega
           rcases hmin w' huw' hw'v with heq | heq
           · have := congr_arg (fun p => pref p (i + 1)) heq
-            rw [pref_moveBox] at this
+            rw [qO] at this
             simp [show i + 1 ≤ r by omega] at this
           · have := congr_arg (fun p => pref p l) heq
-            rw [← hwv_eq, pref_moveBox, pref_moveBox] at this
+            rw [← hwv_eq, qO, qO] at this
             rw [if_neg (by omega), if_pos (by omega)] at this; omega
       intro t ht1 ht2
-      have h1 := row_anti u ht1
-      have h2 := row_anti u ht2
+      have h1 := qH u ht1
+      have h2 := qH u ht2
       omega
     -- Now c = row u i = row u l ≥ 1, and v = moveBox u i l
     set c := row u i
     have hc_pos : 1 ≤ c := by have := heq_rows l (le_of_lt hil) (le_rfl); omega
     have hrow_v : ∀ t, row v t = if t = i then c + 1 else if t = l then c - 1 else row u t := fun t => by
-      rw [← hwv_eq, row_moveBox]
+      rw [← hwv_eq, zv]
       have := heq_rows l (le_of_lt hil) (le_rfl)
       split_ifs <;> omega
     have hln : l < n := by
       by_contra hge
-      have := row_eq_zero_of_ge u (show n ≤ l by omega)
+      have := qP                u (show n ≤ l by omega)
       omega
     have hcol_diff : ∀ j, 1 ≤ j →
         col u j = if j = c then col v j + 1 else if j = c + 1 then col v j - 1 else col v j := by
       intro j hj
-      rw [col_eq_card_row u hj, col_eq_card_row v hj]
+      rw [qe u hj, qe v hj]
       have hrl : row u l = c := heq_rows l (le_of_lt hil) (le_rfl)
       by_cases hjc : j = c
       · subst hjc
@@ -3220,16 +3220,16 @@ lemma cover_typeH_or_typeV {n : ℕ} {u v : Nat.Partition n} (hcov : IsCover u v
           simp only [Finset.mem_filter, hrow_v]
           constructor <;> (rintro ⟨htn, hjt⟩; refine ⟨htn, ?_⟩; split_ifs at * <;> subst_vars <;> omega)
     have hcol_c1_pos : 1 ≤ col v (c + 1) := by
-      rw [col_eq_card_row v (by omega)]
+      rw [qe              v (by omega)]
       have hi_mem : i ∈ (Finset.range n).filter (fun t => c + 1 ≤ row v t) := by
         simp only [Finset.mem_filter, Finset.mem_range, hrow_v]; exact ⟨by omega, by simp⟩
       exact Finset.card_pos.mpr ⟨i, hi_mem⟩
     have hpref_conj : ∀ k, pref (conj u) k = if k = c then pref (conj v) k + 1 else pref (conj v) k := by
       intro k
       induction k with
-      | zero => simp [pref_zero]; omega
+      | zero => simp [qE]; omega
       | succ k ih =>
-        rw [pref_succ, pref_succ, ih, row_conj, row_conj, hcol_diff (k + 1) (by omega)]
+        rw [qC       , qC       , ih, qq      , qq      , hcol_diff (k + 1) (by omega)]
         by_cases hkc : k = c
         · rw [if_pos hkc, hkc, if_neg (by omega), if_pos rfl, if_neg (by omega)]
           omega
@@ -3263,12 +3263,12 @@ def partH1 {n : ℕ} (t : ℕ) (ht1 : 3 ≤ t) (ht2 : t ≤ n - 2) : Nat.Partiti
   (mkPart [t, 2] (n - t - 2) (by simp; omega) (by simp; omega) (by simp; omega),
    mkPart [t + 1] (n - t - 1) (by simp) (by simp) (by simp; omega))
 
-lemma col_mkPart_eq {n : ℕ} (L : List ℕ) (k : ℕ)
+lemma zR {n : ℕ} (L : List ℕ) (k : ℕ)
     (hanti : L.Pairwise (· ≥ ·)) (hpos : ∀ x ∈ L, 1 ≤ x) (hsum : L.sum + k = n)
     {j : ℕ} (hj : 1 ≤ j) :
     col (mkPart L k hanti hpos hsum) j =
       if j = 1 then L.length + k else (L.filter (fun x => decide (j ≤ x))).length := by
-  rw [col_eq_card_row _ hj]
+  rw [qe _ hj]
   have hlen : L.length + k ≤ n := by
     have hL : L.length ≤ L.sum := by
       clear hanti hsum
@@ -3286,7 +3286,7 @@ lemma col_mkPart_eq {n : ℕ} (L : List ℕ) (k : ℕ)
     have heq : (Finset.range n).filter (fun i => 1 ≤ row (mkPart L k hanti hpos hsum) i) =
         Finset.range (L.length + k) := by
       ext i
-      simp only [Finset.mem_filter, Finset.mem_range, row_mkPart]
+      simp only [Finset.mem_filter, Finset.mem_range, zd]
       constructor
       · rintro ⟨_, h1⟩
         split_ifs at h1 <;> omega
@@ -3301,7 +3301,7 @@ lemma col_mkPart_eq {n : ℕ} (L : List ℕ) (k : ℕ)
     have hsub : (Finset.range n).filter (fun i => j ≤ row (mkPart L k hanti hpos hsum) i) =
         (Finset.range L.length).filter (fun i => j ≤ L.getD i 0) := by
       ext i
-      simp only [Finset.mem_filter, Finset.mem_range, row_mkPart]
+      simp only [Finset.mem_filter, Finset.mem_range, zd]
       constructor
       · rintro ⟨_, h1⟩
         split_ifs at h1 with hlt hlt2
@@ -3326,12 +3326,12 @@ lemma col_mkPart_eq {n : ℕ} (L : List ℕ) (k : ℕ)
         · simp [hxj]
     exact hcard_gen L
 
-lemma conj_e1_eq_e0 {n : ℕ} (hn : 13 ≤ n) :
+lemma qx {n : ℕ} (hn : 13 ≤ n) :
     conj (e1 hn).1 = (e0 hn).2 ∧ conj (e1 hn).2 = (e0 hn).1 := by
   constructor
-  · apply ext_of_row
+  · apply zQ
     intro i
-    rw [row_conj, e1, e0, col_mkPart_eq _ _ _ _ _ (by omega), row_ofList]
+    rw [qq      , e1, e0, zR            _ _ _ _ _ (by omega), zX]
     match i with
     | 0 => simp; omega
     | 1 => simp
@@ -3346,9 +3346,9 @@ lemma conj_e1_eq_e0 {n : ℕ} (hn : 13 ≤ n) :
       have h3 : ¬ (i + 5 + 1 ≤ 3) := by omega
       have h2 : ¬ (i + 5 + 1 ≤ 2) := by omega
       simp [h5, h3, h2]
-  · apply ext_of_row
+  · apply zQ
     intro i
-    rw [row_conj, e1, e0, col_mkPart_eq _ _ _ _ _ (by omega), row_ofList]
+    rw [qq      , e1, e0, zR            _ _ _ _ _ (by omega), zX]
     match i with
     | 0 => simp; omega
     | 1 => simp
@@ -3363,43 +3363,43 @@ lemma conj_e1_eq_e0 {n : ℕ} (hn : 13 ≤ n) :
       have h4 : ¬ (i + 5 + 1 ≤ 4) := by omega
       simp [h5, h4]
 
-lemma not_thetaN_e1 {n : ℕ} (hn : 13 ≤ n) : ¬ thetaN hn (e1 hn).1 (e1 hn).2 := by
+lemma zk            {n : ℕ} (hn : 13 ≤ n) : ¬ thetaN hn (e1 hn).1 (e1 hn).2 := by
   rintro (htop | hbot)
-  · rw [phiTop_eq_iff] at htop
+  · rw [qR] at htop
     have h1 := htop.1.2.1; have h2 := htop.2.2.1
-    have hp1 : pref (e1 hn).1 2 = 8 := by unfold e1; rw [pref_mkPart]; simp
-    have hp2 : pref (e1 hn).2 2 = 9 := by unfold e1; rw [pref_mkPart]; simp
+    have hp1 : pref (e1 hn).1 2 = 8 := by unfold e1; rw [qB]; simp
+    have hp2 : pref (e1 hn).2 2 = 9 := by unfold e1; rw [qB]; simp
     omega
   · unfold phiBot at hbot
-    rw [(conj_e1_eq_e0 hn).1, (conj_e1_eq_e0 hn).2, phiTop_eq_iff] at hbot
+    rw [(qx hn).1, (qx hn).2, qR] at hbot
     have h1 := hbot.1.2.2 3 (by omega); have h2 := hbot.2.2.2 3 (by omega)
-    have hp1 : pref (e0 hn).1 3 = n - 3 := by unfold e0; rw [pref_ofList_eq_sum_take]; simp; omega
-    have hp2 : pref (e0 hn).2 3 = n - 2 := by unfold e0; rw [pref_ofList_eq_sum_take]; simp; omega
+    have hp1 : pref (e0 hn).1 3 = n - 3 := by unfold e0; rw [qA]; simp; omega
+    have hp2 : pref (e0 hn).2 3 = n - 2 := by unfold e0; rw [qA]; simp; omega
     omega
 
-lemma cong_meet_step {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma qW {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     (w : Nat.Partition n) {a b a' b' : Nat.Partition n} (hab : θ a b)
     (ha : meet a w = a') (hb : meet b w = b') : θ a' b' := by
   rw [← ha, ← hb]
-  exact ((isCong_iff θ).mp hθ a b w hab).2
+  exact ((qI θ).mp hθ a b w hab).2
 
-lemma cong_join_step {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma qX {n : ℕ} {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     (w : Nat.Partition n) {a b a' b' : Nat.Partition n} (hab : θ a b)
     (ha : join a w = a') (hb : join b w = b') : θ a' b' := by
   rw [← ha, ← hb]
-  exact ((isCong_iff θ).mp hθ a b w hab).1
+  exact ((qI θ).mp hθ a b w hab).1
 
-lemma join_eq_of_isJoin {n : ℕ} {a b r : Nat.Partition n}
+lemma qK {n : ℕ} {a b r : Nat.Partition n}
     (ha : Dom a r) (hb : Dom b r) (hmin : ∀ u, Dom a u → Dom b u → Dom r u) :
     join a b = r :=
-  ((isJoin_iff a b r).mp ⟨ha, hb, hmin⟩).symm
+  ((zm a b r).mp ⟨ha, hb, hmin⟩).symm
 
-lemma meet_eq_of_pref {n : ℕ} {a b r : Nat.Partition n}
+lemma qD {n : ℕ} {a b r : Nat.Partition n}
     (h : ∀ k, min (pref a k) (pref b k) = pref r k) : meet a b = r :=
-  ext_of_pref (fun k => by rw [pref_meet, h k])
+  qn          (fun k => by rw [qY, h k])
 
 /-- Step `P(b) → C(b - 2)` for `7 ≤ b ≤ n - 7`. -/
-lemma P_step_to_C {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zw {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {b : ℕ} (hb1 : 7 ≤ b) (hb2 : b ≤ n - 7)
     (hP : θ (partP b (by omega) (by omega)).1 (partP b (by omega) (by omega)).2) :
     θ (partC (b - 2) (by omega) (by omega)).1 (partC (b - 2) (by omega) (by omega)).2 := by
@@ -3407,14 +3407,14 @@ lemma P_step_to_C {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
   let w1 : Nat.Partition n := mkPart [b - 3, 4, 4, 2] (n - b - 7) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
   let a1 : Nat.Partition n := mkPart [b - 3, 4, 3, 2] (n - b - 6) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
   let b1 : Nat.Partition n := mkPart [b - 3, 4, 4]    (n - b - 5) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-  have h1 : θ a1 b1 := cong_meet_step hθ w1 hP
-    (meet_eq_of_pref (fun k => by
-      dsimp only [partP, w1, a1]; simp only [pref_mkPart]
+  have h1 : θ a1 b1 := qW hθ w1 hP
+    (qD              (fun k => by
+      dsimp only [partP, w1, a1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [partP, w1, b1]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [partP, w1, b1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
@@ -3422,20 +3422,20 @@ lemma P_step_to_C {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
   let w2 : Nat.Partition n := mkPart [b - 2, 3, 3, 3] (n - b - 7) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
   let a2 : Nat.Partition n := w2
   let b2 : Nat.Partition n := mkPart [b - 2, 4, 3, 2] (n - b - 7) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-  have h2 : θ a2 b2 := cong_join_step hθ w2 h1
-    (join_eq_right (fun k => by
-      change pref a1 k ≤ pref w2 k; dsimp only [a1, w2]; simp only [pref_mkPart]
+  have h2 : θ a2 b2 := qX hθ w2 h1
+    (qf            (fun k => by
+      change pref a1 k ≤ pref w2 k; dsimp only [a1, w2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref b1 k ≤ pref b2 k; dsimp only [b1, b2]; simp only [pref_mkPart]
+        change pref b1 k ≤ pref b2 k; dsimp only [b1, b2]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
       (fun k => by
-        change pref w2 k ≤ pref b2 k; dsimp only [w2, b2]; simp only [pref_mkPart]
+        change pref w2 k ≤ pref b2 k; dsimp only [w2, b2]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
@@ -3444,30 +3444,30 @@ lemma P_step_to_C {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
         have hb3 := hbu 3; change pref b1 3 ≤ pref u 3 at hb3
         have hw1 := hwu 1; change pref w2 1 ≤ pref u 1 at hw1
         have hw4 := hwu 4; change pref w2 4 ≤ pref u 4 at hw4
-        have hc1 := pref_conc1 u
+        have hc1 := qh u
         dsimp only [b1, w2] at hb3 hw1 hw4
-        rw [pref_mkPart] at hb3 hw1 hw4
-        dsimp only [b2]; rw [pref_mkPart]
+        rw [qB] at hb3 hw1 hw4
+        dsimp only [b2]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hw1 ⊢; omega
         | 2 => simp at hb3 hw1 ⊢; omega
         | 3 => simp at hb3 ⊢; omega
         | 4 => simp at hw4 ⊢; omega
         | k + 5 =>
           have hwk := hwu (k + 5); change pref w2 (k + 5) ≤ pref u (k + 5) at hwk
-          dsimp only [w2] at hwk; rw [pref_mkPart] at hwk
+          dsimp only [w2] at hwk; rw [qB] at hwk
           simp at hwk ⊢; omega))
   -- Step 3: meet with w3 = [b + 1] + 1^{n - b - 1}
   let w3 : Nat.Partition n := mkPart [b + 1] (n - b - 1) (by simp) (by simp <;> omega) (by simp <;> omega)
-  exact cong_meet_step hθ w3 h2
-    (meet_eq_of_pref (fun k => by
-      dsimp only [a2, w2, w3, partC]; simp only [pref_mkPart]
+  exact qW hθ w3 h2
+    (qD              (fun k => by
+      dsimp only [a2, w2, w3, partC]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [b2, w3, partC]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [b2, w3, partC]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
@@ -3478,22 +3478,22 @@ lemma C_step_to_P {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
     (hC : θ (partC a (by omega) (by omega)).1 (partC a (by omega) (by omega)).2) :
     θ (partP (a + 1) (by omega) (by omega)).1 (partP (a + 1) (by omega) (by omega)).2 := by
   let w : Nat.Partition n := (partP (a + 1) (by omega) (by omega)).1
-  exact cong_join_step hθ w hC
-    (join_eq_right (fun k => by
-      change pref (partC a _ _).1 k ≤ pref w k; dsimp only [partC, w, partP]; simp only [pref_mkPart]
+  exact qX hθ w hC
+    (qf            (fun k => by
+      change pref (partC a _ _).1 k ≤ pref w k; dsimp only [partC, w, partP]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
         change pref (partC a _ _).2 k ≤ pref (partP (a + 1) _ _).2 k
-        dsimp only [partC, partP]; simp only [pref_mkPart]
+        dsimp only [partC, partP]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
       (fun k => by
         change pref w k ≤ pref (partP (a + 1) _ _).2 k
-        dsimp only [w, partP]; simp only [pref_mkPart]
+        dsimp only [w, partP]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
@@ -3502,28 +3502,28 @@ lemma C_step_to_P {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
         have hc2 := hcu 2; change pref (partC a _ _).2 2 ≤ pref u 2 at hc2
         have hw1 := hwu 1; change pref w 1 ≤ pref u 1 at hw1
         have hw4 := hwu 4; change pref w 4 ≤ pref u 4 at hw4
-        have hconc := pref_conc2 u
+        have hconc := qr u
         dsimp only [partC, w, partP] at hc2 hw1 hw4
-        rw [pref_mkPart] at hc2 hw1 hw4
-        dsimp only [partP]; rw [pref_mkPart]
+        rw [qB] at hc2 hw1 hw4
+        dsimp only [partP]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hw1 ⊢; omega
         | 2 => simp at hc2 ⊢; omega
         | 3 => simp at hc2 hw4 ⊢; omega
         | 4 => simp at hw4 ⊢; omega
         | k + 5 =>
           have hwk := hwu (k + 5); change pref w (k + 5) ≤ pref u (k + 5) at hwk
-          dsimp only [w, partP] at hwk; rw [pref_mkPart] at hwk
+          dsimp only [w, partP] at hwk; rw [qB] at hwk
           simp at hwk ⊢; omega))
 
-lemma partC_congr {n a b : ℕ} {ha1 : 4 ≤ a} {ha2 : a ≤ n - 5}
+lemma zY {n a b : ℕ} {ha1 : 4 ≤ a} {ha2 : a ≤ n - 5}
     {hb1 : 4 ≤ b} {hb2 : b ≤ n - 5} (h : a = b) :
     partC a ha1 ha2 = partC b hb1 hb2 := by
   subst h; rfl
 
 /-- `C(a) → e1` for ALL `5 ≤ a ≤ n - 7`. -/
-lemma C_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zc {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {a : ℕ} (ha1 : 5 ≤ a) (ha2 : a ≤ n - 7)
     (hC : θ (partC a (by omega) (by omega)).1 (partC a (by omega) (by omega)).2) :
     θ (e1 hn).1 (e1 hn).2 := by
@@ -3539,36 +3539,36 @@ lemma C_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
     | succ d ih =>
       intro hd_le hCa
       have hP := C_step_to_P hn hθ (by omega) (by omega) hCa
-      have hC' := P_step_to_C hn hθ (by omega) (by omega) hP
+      have hC' := zw          hn hθ (by omega) (by omega) hP
       have hC'' : θ (partC (d + 5) (by omega) (by omega)).1 (partC (d + 5) (by omega) (by omega)).2 := by
-        rwa [partC_congr (b := d + 5) (hb1 := by omega) (hb2 := by omega) (by omega)] at hC'
+        rwa [zY          (b := d + 5) (hb1 := by omega) (hb2 := by omega) (by omega)] at hC'
       exact ih (by omega) hC''
   by_cases htop : a ≤ n - 8
   · have hC' : θ (partC (a - 5 + 5) (by omega) (by omega)).1 (partC (a - 5 + 5) (by omega) (by omega)).2 := by
-      rwa [partC_congr (b := a - 5 + 5) (hb1 := by omega) (hb2 := by omega) (by omega)] at hC
+      rwa [zY          (b := a - 5 + 5) (hb1 := by omega) (hb2 := by omega) (by omega)] at hC
     exact hlow (a - 5) (by omega) hC'
   · -- a = n - 7: 4-step reduction to C(n - 8) (which IS e1 when n = 13!)
     have haeq : a = n - 7 := by omega
     subst haeq
     let w1 : Nat.Partition n := ofList [n - 6, 2, 2, 2] (by simp <;> omega) (by simp <;> omega)
     let b1 : Nat.Partition n := ofList [n - 6, 3, 2, 1] (by simp <;> omega) (by simp <;> omega)
-    have h1 : θ w1 b1 := cong_join_step hθ w1 hC
-      (join_eq_right (fun k => by
+    have h1 : θ w1 b1 := qX hθ w1 hC
+      (qf            (fun k => by
         change pref (partC (n - 7) _ _).1 k ≤ pref w1 k
-        dsimp only [partC, w1]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+        dsimp only [partC, w1]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => rw [List.take_of_length_le (by simp)]; simp <;> omega))
-      (join_eq_of_isJoin
+      (qK
         (fun k => by
           change pref (partC (n - 7) _ _).2 k ≤ pref b1 k
-          dsimp only [partC, b1]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+          dsimp only [partC, b1]; simp only [qA, qB]
           match k with
           | 0 | 1 | 2 | 3 | 4 => simp <;> omega
           | k + 5 => rw [List.take_of_length_le (by simp)]; simp <;> omega)
         (fun k => by
           change pref w1 k ≤ pref b1 k
-          dsimp only [w1, b1]; rw [pref_ofList_eq_sum_take, pref_ofList_eq_sum_take]
+          dsimp only [w1, b1]; rw [qA, qA]
           match k with
           | 0 | 1 | 2 | 3 | 4 => simp <;> omega
           | k + 5 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega)
@@ -3577,48 +3577,48 @@ lemma C_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
           have hc2 := hcu 2; change pref (partC (n - 7) _ _).2 2 ≤ pref u 2 at hc2
           have hw1 := hwu 1; change pref w1 1 ≤ pref u 1 at hw1
           have hw4 := hwu 4; change pref w1 4 ≤ pref u 4 at hw4
-          have hconc := pref_conc2 u
+          have hconc := qr u
           dsimp only [partC, w1] at hc2 hw1 hw4
-          rw [pref_mkPart] at hc2; rw [pref_ofList_eq_sum_take] at hw1 hw4
-          dsimp only [b1]; rw [pref_ofList_eq_sum_take]
+          rw [qB] at hc2; rw [qA] at hw1 hw4
+          dsimp only [b1]; rw [qA]
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp at hw1 ⊢; omega
           | 2 => simp at hc2 ⊢; omega
           | 3 => simp at hc2 hw4 ⊢; omega
           | k + 4 =>
             have hwk := hwu (k + 4); change pref w1 (k + 4) ≤ pref u (k + 4) at hwk
-            dsimp only [w1] at hwk; rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp)] at hwk
+            dsimp only [w1] at hwk; rw [qA                     , List.take_of_length_le (by simp)] at hwk
             rw [List.take_of_length_le (by simp)]; simp at hwk ⊢; omega))
     let w2 : Nat.Partition n := ofList [n - 9, 4, 4, 1] (by simp <;> omega) (by simp <;> omega)
     let a2 : Nat.Partition n := ofList [n - 9, 4, 3, 2] (by simp <;> omega) (by simp <;> omega)
-    have h2 : θ a2 w2 := cong_meet_step hθ w2 h1
-      (meet_eq_of_pref (fun k => by
-        dsimp only [w1, w2, a2]; simp only [pref_ofList_eq_sum_take]
+    have h2 : θ a2 w2 := qW hθ w2 h1
+      (qD              (fun k => by
+        dsimp only [w1, w2, a2]; simp only [qA]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega))
-      (meet_eq_of_pref (fun k => by
-        dsimp only [b1, w2]; simp only [pref_ofList_eq_sum_take]
+      (qD              (fun k => by
+        dsimp only [b1, w2]; simp only [qA]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega))
     let w3 : Nat.Partition n := ofList [n - 8, 3, 3, 2] (by simp <;> omega) (by simp <;> omega)
     let b3 : Nat.Partition n := ofList [n - 8, 4, 3, 1] (by simp <;> omega) (by simp <;> omega)
-    have h3 : θ w3 b3 := cong_join_step hθ w3 h2
-      (join_eq_right (fun k => by
-        change pref a2 k ≤ pref w3 k; dsimp only [a2, w3]; simp only [pref_ofList_eq_sum_take]
+    have h3 : θ w3 b3 := qX hθ w3 h2
+      (qf            (fun k => by
+        change pref a2 k ≤ pref w3 k; dsimp only [a2, w3]; simp only [qA]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega))
-      (join_eq_of_isJoin
+      (qK
         (fun k => by
-          change pref w2 k ≤ pref b3 k; dsimp only [w2, b3]; simp only [pref_ofList_eq_sum_take]
+          change pref w2 k ≤ pref b3 k; dsimp only [w2, b3]; simp only [qA]
           match k with
           | 0 | 1 | 2 | 3 | 4 => simp <;> omega
           | k + 5 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega)
         (fun k => by
-          change pref w3 k ≤ pref b3 k; dsimp only [w3, b3]; simp only [pref_ofList_eq_sum_take]
+          change pref w3 k ≤ pref b3 k; dsimp only [w3, b3]; simp only [qA]
           match k with
           | 0 | 1 | 2 | 3 | 4 => simp <;> omega
           | k + 5 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega)
@@ -3627,50 +3627,50 @@ lemma C_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ
           have hp3 := h2u 3; change pref w2 3 ≤ pref u 3 at hp3
           have hq1 := h3u 1; change pref w3 1 ≤ pref u 1 at hq1
           have hq4 := h3u 4; change pref w3 4 ≤ pref u 4 at hq4
-          have hconc := pref_conc1 u
+          have hconc := qh u
           dsimp only [w2, w3] at hp3 hq1 hq4
-          rw [pref_ofList_eq_sum_take] at hp3 hq1 hq4
-          dsimp only [b3]; rw [pref_ofList_eq_sum_take]
+          rw [qA] at hp3 hq1 hq4
+          dsimp only [b3]; rw [qA]
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp at hq1 ⊢; omega
           | 2 => simp at hp3 hq1 ⊢; omega
           | 3 => simp at hp3 ⊢; omega
           | k + 4 =>
             have hqk := h3u (k + 4); change pref w3 (k + 4) ≤ pref u (k + 4) at hqk
-            dsimp only [w3] at hqk; rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp)] at hqk
+            dsimp only [w3] at hqk; rw [qA                     , List.take_of_length_le (by simp)] at hqk
             rw [List.take_of_length_le (by simp)]; simp at hqk ⊢; omega))
     let w4 : Nat.Partition n := ofList [n - 5, 1, 1, 1, 1, 1] (by simp <;> omega) (by simp <;> omega)
     have h4 : θ (partC (n - 8) (by omega) (by omega)).1 (partC (n - 8) (by omega) (by omega)).2 :=
-      cong_meet_step hθ w4 h3
-        (meet_eq_of_pref (fun k => by
-          dsimp only [w3, w4, partC]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+      qW hθ w4 h3
+        (qD              (fun k => by
+          dsimp only [w3, w4, partC]; simp only [qA, qB]
           match k with
           | 0 | 1 | 2 | 3 | 4 | 5 | 6 => simp <;> omega
           | k + 7 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega))
-        (meet_eq_of_pref (fun k => by
-          dsimp only [b3, w4, partC]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+        (qD              (fun k => by
+          dsimp only [b3, w4, partC]; simp only [qA, qB]
           match k with
           | 0 | 1 | 2 | 3 | 4 | 5 | 6 => simp <;> omega
           | k + 7 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega))
     have h4' : θ (partC (n - 8 - 5 + 5) (by omega) (by omega)).1 (partC (n - 8 - 5 + 5) (by omega) (by omega)).2 := by
-      rwa [partC_congr (b := n - 8 - 5 + 5) (hb1 := by omega) (hb2 := by omega) (by omega)] at h4
+      rwa [zY          (b := n - 8 - 5 + 5) (hb1 := by omega) (hb2 := by omega) (by omega)] at h4
     exact hlow (n - 8 - 5) (by omega) h4'
 
 /-- `e0 → e1` uniformly for all `n ≥ 13`. -/
-lemma e0_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zp {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     (he0 : θ (e0 hn).1 (e0 hn).2) : θ (e1 hn).1 (e1 hn).2 := by
   by_cases hn13 : n = 13
   · subst hn13
     let w : Nat.Partition 13 := (e1 (by omega)).2
-    exact cong_meet_step hθ w he0
-      (meet_eq_of_pref (fun k => by
-        dsimp only [e0, e1, w]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+    exact qW hθ w he0
+      (qD              (fun k => by
+        dsimp only [e0, e1, w]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega))
-      (meet_eq_of_pref (fun k => by
-        dsimp only [e0, e1, w]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+      (qD              (fun k => by
+        dsimp only [e0, e1, w]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega))
@@ -3678,38 +3678,38 @@ lemma e0_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
     have hP_eq : (partP (n - 7) (by omega) (by omega)).1 = (e0 hn).1 ∧
                  (partP (n - 7) (by omega) (by omega)).2 = (e0 hn).2 := by
       constructor
-      · apply ext_of_pref; intro k; dsimp only [partP, e0]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+      · apply qn; intro k; dsimp only [partP, e0]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega
-      · apply ext_of_pref; intro k; dsimp only [partP, e0]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+      · apply qn; intro k; dsimp only [partP, e0]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega
     rw [← hP_eq.1, ← hP_eq.2] at he0
-    have hC := P_step_to_C hn hθ (by omega) (le_rfl) he0
-    exact C_forces_e1 hn hθ (by omega) (by omega) hC
+    have hC := zw          hn hθ (by omega) (le_rfl) he0
+    exact zc          hn hθ (by omega) (by omega) hC
 
 /-- `M2(7) = C(4) → e1` uniformly for all `n ≥ 13`. -/
-lemma M2_7_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zj {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     (hM : θ (partC 4 (by omega) (by omega)).1 (partC 4 (by omega) (by omega)).2) :
     θ (e1 hn).1 (e1 hn).2 := by
   let w1 : Nat.Partition n := mkPart [4, 3, 3, 3] (n - 13) (by simp) (by simp) (by simp <;> omega)
   let b1 : Nat.Partition n := mkPart [4, 4, 3, 2] (n - 13) (by simp) (by simp) (by simp <;> omega)
-  have h1 : θ w1 b1 := cong_join_step hθ w1 hM
-    (join_eq_right (fun k => by
-      change pref (partC 4 _ _).1 k ≤ pref w1 k; dsimp only [partC, w1]; simp only [pref_mkPart]
+  have h1 : θ w1 b1 := qX hθ w1 hM
+    (qf            (fun k => by
+      change pref (partC 4 _ _).1 k ≤ pref w1 k; dsimp only [partC, w1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref (partC 4 _ _).2 k ≤ pref b1 k; dsimp only [partC, b1]; simp only [pref_mkPart]
+        change pref (partC 4 _ _).2 k ≤ pref b1 k; dsimp only [partC, b1]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
       (fun k => by
-        change pref w1 k ≤ pref b1 k; dsimp only [w1, b1]; simp only [pref_mkPart]
+        change pref w1 k ≤ pref b1 k; dsimp only [w1, b1]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
@@ -3718,50 +3718,50 @@ lemma M2_7_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         have hc2 := hcu 2; change pref (partC 4 _ _).2 2 ≤ pref u 2 at hc2
         have hw1 := hwu 1; change pref w1 1 ≤ pref u 1 at hw1
         have hw4 := hwu 4; change pref w1 4 ≤ pref u 4 at hw4
-        have hconc := pref_conc2 u
+        have hconc := qr u
         dsimp only [partC, w1] at hc2 hw1 hw4
-        rw [pref_mkPart] at hc2 hw1 hw4
-        dsimp only [b1]; rw [pref_mkPart]
+        rw [qB] at hc2 hw1 hw4
+        dsimp only [b1]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hw1 ⊢; omega
         | 2 => simp at hc2 ⊢; omega
         | 3 => simp at hc2 hw4 ⊢; omega
         | 4 => simp at hw4 ⊢; omega
         | k + 5 =>
           have hwk := hwu (k + 5); change pref w1 (k + 5) ≤ pref u (k + 5) at hwk
-          dsimp only [w1] at hwk; rw [pref_mkPart] at hwk
+          dsimp only [w1] at hwk; rw [qB] at hwk
           simp at hwk ⊢; omega))
   let w2 : Nat.Partition n := mkPart [9] (n - 9) (by simp) (by simp) (by simp <;> omega)
   let a2 : Nat.Partition n := mkPart [4, 3, 3, 2] (n - 12) (by simp) (by simp) (by simp <;> omega)
   let b2 : Nat.Partition n := mkPart [4, 4, 3]    (n - 11) (by simp) (by simp) (by simp <;> omega)
-  have h2 : θ a2 b2 := cong_meet_step hθ w2 h1
-    (meet_eq_of_pref (fun k => by
-      dsimp only [w1, w2, a2]; simp only [pref_mkPart]
+  have h2 : θ a2 b2 := qW hθ w2 h1
+    (qD              (fun k => by
+      dsimp only [w1, w2, a2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [b1, w2, b2]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [b1, w2, b2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
   let w3 : Nat.Partition n := mkPart [6, 2, 2, 2] (n - 12) (by simp) (by simp) (by simp <;> omega)
   let b3 : Nat.Partition n := mkPart [6, 3, 2]    (n - 11) (by simp) (by simp) (by simp <;> omega)
-  have h3 : θ w3 b3 := cong_join_step hθ w3 h2
-    (join_eq_right (fun k => by
-      change pref a2 k ≤ pref w3 k; dsimp only [a2, w3]; simp only [pref_mkPart]
+  have h3 : θ w3 b3 := qX hθ w3 h2
+    (qf            (fun k => by
+      change pref a2 k ≤ pref w3 k; dsimp only [a2, w3]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref b2 k ≤ pref b3 k; dsimp only [b2, b3]; simp only [pref_mkPart]
+        change pref b2 k ≤ pref b3 k; dsimp only [b2, b3]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
       (fun k => by
-        change pref w3 k ≤ pref b3 k; dsimp only [w3, b3]; simp only [pref_mkPart]
+        change pref w3 k ≤ pref b3 k; dsimp only [w3, b3]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
@@ -3770,28 +3770,28 @@ lemma M2_7_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         have hp3 := h2u 3; change pref b2 3 ≤ pref u 3 at hp3
         have hq1 := h3u 1; change pref w3 1 ≤ pref u 1 at hq1
         have hq4 := h3u 4; change pref w3 4 ≤ pref u 4 at hq4
-        have hconc := pref_conc1 u
+        have hconc := qh u
         dsimp only [b2, w3] at hp3 hq1 hq4
-        rw [pref_mkPart] at hp3 hq1 hq4
-        dsimp only [b3]; rw [pref_mkPart]
+        rw [qB] at hp3 hq1 hq4
+        dsimp only [b3]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hq1 ⊢; omega
         | 2 => simp at hp3 hq1 ⊢; omega
         | 3 => simp at hp3 ⊢; omega
         | 4 => simp at hq4 ⊢; omega
         | k + 5 =>
           have hqk := h3u (k + 5); change pref w3 (k + 5) ≤ pref u (k + 5) at hqk
-          dsimp only [w3] at hqk; rw [pref_mkPart] at hqk
+          dsimp only [w3] at hqk; rw [qB] at hqk
           simp at hqk ⊢; omega))
-  exact cong_meet_step hθ (e1 hn).2 h3
-    (meet_eq_of_pref (fun k => by
-      dsimp only [w3, e1]; simp only [pref_mkPart]
+  exact qW hθ (e1 hn).2 h3
+    (qD              (fun k => by
+      dsimp only [w3, e1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [b3, e1]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [b3, e1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
@@ -3802,23 +3802,23 @@ lemma H1_n6_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
     θ (e1 hn).1 (e1 hn).2 := by
   let z : Nat.Partition n := ofList [n - 6, 2, 2, 1, 1] (by simp <;> omega) (by simp <;> omega)
   let b1 : Nat.Partition n := ofList [n - 5, 2, 1, 1, 1] (by simp <;> omega) (by simp <;> omega)
-  have h1 : θ z b1 := cong_join_step hθ z hH
-    (join_eq_right (fun k => by
+  have h1 : θ z b1 := qX hθ z hH
+    (qf            (fun k => by
       change pref (partH1 (n - 6) _ _).1 k ≤ pref z k
-      dsimp only [partH1, z]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+      dsimp only [partH1, z]; simp only [qA, qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
       | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
         change pref (partH1 (n - 6) _ _).2 k ≤ pref b1 k
-        dsimp only [partH1, b1]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+        dsimp only [partH1, b1]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega)
       (fun k => by
         change pref z k ≤ pref b1 k
-        dsimp only [z, b1]; simp only [pref_ofList_eq_sum_take]
+        dsimp only [z, b1]; simp only [qA]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => rw [List.take_of_length_le (by simp), List.take_of_length_le (by simp)]; simp <;> omega)
@@ -3828,33 +3828,33 @@ lemma H1_n6_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
         have hq3 := hzu 3; change pref z 3 ≤ pref u 3 at hq3
         have hq4 := hzu 4; change pref z 4 ≤ pref u 4 at hq4
         have hq5 := hzu 5; change pref z 5 ≤ pref u 5 at hq5
-        have hc1 := pref_conc1 u
+        have hc1 := qh u
         dsimp only [partH1, z] at hp1 hq3 hq4 hq5
-        rw [pref_mkPart] at hp1; rw [pref_ofList_eq_sum_take] at hq3 hq4 hq5
-        dsimp only [b1]; rw [pref_ofList_eq_sum_take]
+        rw [qB] at hp1; rw [qA] at hq3 hq4 hq5
+        dsimp only [b1]; rw [qA]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hp1 ⊢; omega
         | 2 => simp at hp1 hq3 ⊢; omega
         | 3 => simp at hq3 ⊢; omega
         | 4 => simp at hq4 ⊢; omega
         | k + 5 =>
           have hqk := hzu (k + 5); change pref z (k + 5) ≤ pref u (k + 5) at hqk
-          dsimp only [z] at hqk; rw [pref_ofList_eq_sum_take, List.take_of_length_le (by simp)] at hqk
+          dsimp only [z] at hqk; rw [qA                     , List.take_of_length_le (by simp)] at hqk
           rw [List.take_of_length_le (by simp)]; simp at hqk ⊢; omega))
   have h2 : θ (partC (n - 7) (by omega) (by omega)).1 (partC (n - 7) (by omega) (by omega)).2 :=
-    cong_meet_step hθ (partC (n - 7) (by omega) (by omega)).2 h1
-      (meet_eq_of_pref (fun k => by
-        dsimp only [z, partC]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+    qW             hθ (partC (n - 7) (by omega) (by omega)).2 h1
+      (qD              (fun k => by
+        dsimp only [z, partC]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega))
-      (meet_eq_of_pref (fun k => by
-        dsimp only [b1, partC]; simp only [pref_ofList_eq_sum_take, pref_mkPart]
+      (qD              (fun k => by
+        dsimp only [b1, partC]; simp only [qA, qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => rw [List.take_of_length_le (by simp)]; simp <;> omega))
-  exact C_forces_e1 hn hθ (by omega) (le_rfl) h2
+  exact zc          hn hθ (by omega) (le_rfl) h2
 
 /-- `H1(4) → e1`. -/
 lemma H1_4_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
@@ -3862,20 +3862,20 @@ lemma H1_4_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
     θ (e1 hn).1 (e1 hn).2 := by
   let z1 : Nat.Partition n := mkPart [4, 4, 4] (n - 12) (by simp) (by simp) (by simp <;> omega)
   let b1 : Nat.Partition n := mkPart [5, 4, 3] (n - 12) (by simp) (by simp) (by simp <;> omega)
-  have h1 : θ z1 b1 := cong_join_step hθ z1 hH
-    (join_eq_right (fun k => by
-      change pref (partH1 4 _ _).1 k ≤ pref z1 k; dsimp only [partH1, z1]; simp only [pref_mkPart]
+  have h1 : θ z1 b1 := qX hθ z1 hH
+    (qf            (fun k => by
+      change pref (partH1 4 _ _).1 k ≤ pref z1 k; dsimp only [partH1, z1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 => simp <;> omega
       | k + 4 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref (partH1 4 _ _).2 k ≤ pref b1 k; dsimp only [partH1, b1]; simp only [pref_mkPart]
+        change pref (partH1 4 _ _).2 k ≤ pref b1 k; dsimp only [partH1, b1]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 => simp <;> omega
         | k + 4 => simp <;> omega)
       (fun k => by
-        change pref z1 k ≤ pref b1 k; dsimp only [z1, b1]; simp only [pref_mkPart]
+        change pref z1 k ≤ pref b1 k; dsimp only [z1, b1]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 => simp <;> omega
         | k + 4 => simp <;> omega)
@@ -3883,43 +3883,43 @@ lemma H1_4_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         change pref b1 k ≤ pref u k
         have hp1 := hhu 1; change pref (partH1 4 _ _).2 1 ≤ pref u 1 at hp1
         have hq3 := hzu 3; change pref z1 3 ≤ pref u 3 at hq3
-        have hc1 := pref_conc1 u
+        have hc1 := qh u
         dsimp only [partH1, z1] at hp1 hq3
-        rw [pref_mkPart] at hp1 hq3
-        dsimp only [b1]; rw [pref_mkPart]
+        rw [qB] at hp1 hq3
+        dsimp only [b1]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hp1 ⊢; omega
         | 2 => simp at hp1 hq3 ⊢; omega
         | 3 => simp at hq3 ⊢; omega
         | k + 4 =>
           have hqk := hzu (k + 4); change pref z1 (k + 4) ≤ pref u (k + 4) at hqk
-          dsimp only [z1] at hqk; rw [pref_mkPart] at hqk
+          dsimp only [z1] at hqk; rw [qB] at hqk
           simp at hqk ⊢; omega))
   let w2 : Nat.Partition n := mkPart [5, 4, 2] (n - 11) (by simp) (by simp) (by simp <;> omega)
   let a2 : Nat.Partition n := mkPart [4, 4, 3] (n - 11) (by simp) (by simp) (by simp <;> omega)
-  have h2 : θ a2 w2 := cong_meet_step hθ w2 h1
-    (meet_eq_of_pref (fun k => by
-      dsimp only [z1, w2, a2]; simp only [pref_mkPart]
+  have h2 : θ a2 w2 := qW hθ w2 h1
+    (qD              (fun k => by
+      dsimp only [z1, w2, a2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 => simp <;> omega
       | k + 4 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [b1, w2]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [b1, w2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 => simp <;> omega
       | k + 4 => simp <;> omega))
   let z3 : Nat.Partition n := (e1 hn).1
   let a3 : Nat.Partition n := mkPart [5, 3, 3] (n - 11) (by simp) (by simp) (by simp <;> omega)
-  have h3 : θ a3 w2 := cong_join_step hθ z3 h2
-    (join_eq_of_isJoin
+  have h3 : θ a3 w2 := qX hθ z3 h2
+    (qK
       (fun k => by
-        change pref a2 k ≤ pref a3 k; dsimp only [a2, a3]; simp only [pref_mkPart]
+        change pref a2 k ≤ pref a3 k; dsimp only [a2, a3]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 => simp <;> omega
         | k + 4 => simp <;> omega)
       (fun k => by
-        change pref z3 k ≤ pref a3 k; dsimp only [z3, e1, a3]; simp only [pref_mkPart]
+        change pref z3 k ≤ pref a3 k; dsimp only [z3, e1, a3]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 => simp <;> omega
         | k + 4 => simp <;> omega)
@@ -3929,30 +3929,30 @@ lemma H1_4_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         have hp3 := h2u 3; change pref a2 3 ≤ pref u 3 at hp3
         have hq1 := h3u 1; change pref z3 1 ≤ pref u 1 at hq1
         dsimp only [a2, z3, e1] at hp2 hp3 hq1
-        rw [pref_mkPart] at hp2 hp3 hq1
-        dsimp only [a3]; rw [pref_mkPart]
+        rw [qB] at hp2 hp3 hq1
+        dsimp only [a3]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hq1 ⊢; omega
         | 2 => simp at hp2 ⊢; omega
         | 3 => simp at hp3 ⊢; omega
         | k + 4 =>
           have hpk := h2u (k + 4); change pref a2 (k + 4) ≤ pref u (k + 4) at hpk
-          dsimp only [a2] at hpk; rw [pref_mkPart] at hpk
+          dsimp only [a2] at hpk; rw [qB] at hpk
           simp at hpk ⊢; omega))
-    (join_eq_left (fun k => by
-      change pref z3 k ≤ pref w2 k; dsimp only [z3, e1, w2]; simp only [pref_mkPart]
+    (qu           (fun k => by
+      change pref z3 k ≤ pref w2 k; dsimp only [z3, e1, w2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 => simp <;> omega
       | k + 4 => simp <;> omega))
-  exact cong_meet_step hθ (e1 hn).2 h3
-    (meet_eq_of_pref (fun k => by
-      dsimp only [a3, e1]; simp only [pref_mkPart]
+  exact qW hθ (e1 hn).2 h3
+    (qD              (fun k => by
+      dsimp only [a3, e1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 => simp <;> omega
       | k + 4 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [w2, e1]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [w2, e1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 => simp <;> omega
       | k + 4 => simp <;> omega))
@@ -3963,20 +3963,20 @@ lemma H1_3_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
     θ (e1 hn).1 (e1 hn).2 := by
   let z1 : Nat.Partition n := mkPart [3, 3, 3, 3] (n - 12) (by simp) (by simp) (by simp <;> omega)
   let b1 : Nat.Partition n := mkPart [4, 3, 3, 2] (n - 12) (by simp) (by simp) (by simp <;> omega)
-  have h1 : θ z1 b1 := cong_join_step hθ z1 hH
-    (join_eq_right (fun k => by
-      change pref (partH1 3 _ _).1 k ≤ pref z1 k; dsimp only [partH1, z1]; simp only [pref_mkPart]
+  have h1 : θ z1 b1 := qX hθ z1 hH
+    (qf            (fun k => by
+      change pref (partH1 3 _ _).1 k ≤ pref z1 k; dsimp only [partH1, z1]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref (partH1 3 _ _).2 k ≤ pref b1 k; dsimp only [partH1, b1]; simp only [pref_mkPart]
+        change pref (partH1 3 _ _).2 k ≤ pref b1 k; dsimp only [partH1, b1]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
       (fun k => by
-        change pref z1 k ≤ pref b1 k; dsimp only [z1, b1]; simp only [pref_mkPart]
+        change pref z1 k ≤ pref b1 k; dsimp only [z1, b1]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 => simp <;> omega
         | k + 5 => simp <;> omega)
@@ -3984,53 +3984,53 @@ lemma H1_3_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         change pref b1 k ≤ pref u k
         have hp1 := hhu 1; change pref (partH1 3 _ _).2 1 ≤ pref u 1 at hp1
         have hq4 := hzu 4; change pref z1 4 ≤ pref u 4 at hq4
-        have hc1 := pref_conc1 u; have hc2 := pref_conc2 u
+        have hc1 := qh u; have hc2 := qr u
         have hc3 : pref u 3 + pref u 5 ≤ 2 * pref u 4 := by
-          have := row_anti u (show 3 ≤ 4 by omega)
-          rw [pref_succ u 4, pref_succ u 3] at *; omega
+          have := qH       u (show 3 ≤ 4 by omega)
+          rw [qC u 4, qC u 3] at *; omega
         dsimp only [partH1, z1] at hp1 hq4
-        rw [pref_mkPart] at hp1 hq4
-        dsimp only [b1]; rw [pref_mkPart]
+        rw [qB] at hp1 hq4
+        dsimp only [b1]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hp1 ⊢; omega
         | 2 => simp at hp1 hq4 ⊢; omega
         | 3 => simp at hp1 hq4 ⊢; omega
         | 4 => simp at hq4 ⊢; omega
         | k + 5 =>
           have hqk := hzu (k + 5); change pref z1 (k + 5) ≤ pref u (k + 5) at hqk
-          dsimp only [z1] at hqk; rw [pref_mkPart] at hqk
+          dsimp only [z1] at hqk; rw [qB] at hqk
           simp at hqk ⊢; omega))
   let w2 : Nat.Partition n := mkPart [8] (n - 8) (by simp) (by simp) (by simp <;> omega)
   let a2 : Nat.Partition n := mkPart [3, 3, 3, 2] (n - 11) (by simp) (by simp) (by simp <;> omega)
   let b2 : Nat.Partition n := mkPart [4, 3, 3]    (n - 10) (by simp) (by simp) (by simp <;> omega)
-  have h2 : θ a2 b2 := cong_meet_step hθ w2 h1
-    (meet_eq_of_pref (fun k => by
-      dsimp only [z1, w2, a2]; simp only [pref_mkPart]
+  have h2 : θ a2 b2 := qW hθ w2 h1
+    (qD              (fun k => by
+      dsimp only [z1, w2, a2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [b1, w2, b2]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [b1, w2, b2]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 => simp <;> omega
       | k + 5 => simp <;> omega))
   let z3 : Nat.Partition n := mkPart [5, 2, 2, 2, 2] (n - 13) (by simp) (by simp) (by simp <;> omega)
   let b3 : Nat.Partition n := mkPart [5, 3, 2, 2]    (n - 12) (by simp) (by simp) (by simp <;> omega)
-  have h3 : θ z3 b3 := cong_join_step hθ z3 h2
-    (join_eq_right (fun k => by
-      change pref a2 k ≤ pref z3 k; dsimp only [a2, z3]; simp only [pref_mkPart]
+  have h3 : θ z3 b3 := qX hθ z3 h2
+    (qf            (fun k => by
+      change pref a2 k ≤ pref z3 k; dsimp only [a2, z3]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
       | k + 6 => simp <;> omega))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref b2 k ≤ pref b3 k; dsimp only [b2, b3]; simp only [pref_mkPart]
+        change pref b2 k ≤ pref b3 k; dsimp only [b2, b3]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => simp <;> omega)
       (fun k => by
-        change pref z3 k ≤ pref b3 k; dsimp only [z3, b3]; simp only [pref_mkPart]
+        change pref z3 k ≤ pref b3 k; dsimp only [z3, b3]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => simp <;> omega)
@@ -4040,15 +4040,15 @@ lemma H1_3_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         have hq1 := h3u 1; change pref z3 1 ≤ pref u 1 at hq1
         have hq4 := h3u 4; change pref z3 4 ≤ pref u 4 at hq4
         have hq5 := h3u 5; change pref z3 5 ≤ pref u 5 at hq5
-        have hc1 := pref_conc1 u; have hc2 := pref_conc2 u
+        have hc1 := qh u; have hc2 := qr u
         have hc3 : pref u 3 + pref u 5 ≤ 2 * pref u 4 := by
-          have := row_anti u (show 3 ≤ 4 by omega)
-          rw [pref_succ u 4, pref_succ u 3] at *; omega
+          have := qH       u (show 3 ≤ 4 by omega)
+          rw [qC u 4, qC u 3] at *; omega
         dsimp only [b2, z3] at hp3 hq1 hq4 hq5
-        rw [pref_mkPart] at hp3 hq1 hq4 hq5
-        dsimp only [b3]; rw [pref_mkPart]
+        rw [qB] at hp3 hq1 hq4 hq5
+        dsimp only [b3]; rw [qB]
         match k with
-        | 0 => simp [pref_zero]
+        | 0 => simp [qE]
         | 1 => simp at hq1 ⊢; omega
         | 2 => simp at hp3 hq1 ⊢; omega
         | 3 => simp at hp3 ⊢; omega
@@ -4056,38 +4056,38 @@ lemma H1_3_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (
         | 5 => simp at hq5 ⊢; omega
         | k + 6 =>
           have hqk := h3u (k + 6); change pref z3 (k + 6) ≤ pref u (k + 6) at hqk
-          dsimp only [z3] at hqk; rw [pref_mkPart] at hqk
+          dsimp only [z3] at hqk; rw [qB] at hqk
           simp at hqk ⊢; omega))
   let w4 : Nat.Partition n := mkPart [4, 4, 4] (n - 12) (by simp) (by simp) (by simp <;> omega)
   let a4 : Nat.Partition n := mkPart [4, 3, 2, 2, 2] (n - 13) (by simp) (by simp) (by simp <;> omega)
   let b4 : Nat.Partition n := mkPart [4, 4, 2, 2] (n - 12) (by simp) (by simp) (by simp <;> omega)
-  have h4 : θ a4 b4 := cong_meet_step hθ w4 h3
-    (meet_eq_of_pref (fun k => by
-      dsimp only [z3, w4, a4]; simp only [pref_mkPart]
+  have h4 : θ a4 b4 := qW hθ w4 h3
+    (qD              (fun k => by
+      dsimp only [z3, w4, a4]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
       | k + 6 => simp <;> omega))
-    (meet_eq_of_pref (fun k => by
-      dsimp only [b3, w4, b4]; simp only [pref_mkPart]
+    (qD              (fun k => by
+      dsimp only [b3, w4, b4]; simp only [qB]
       match k with
       | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
       | k + 6 => simp <;> omega))
   have h5 : θ (partC 4 (by omega) (by omega)).1 (partC 4 (by omega) (by omega)).2 :=
-    cong_meet_step hθ (partC 4 (by omega) (by omega)).2 h4
-      (meet_eq_of_pref (fun k => by
-        dsimp only [a4, partC]; simp only [pref_mkPart]
+    qW             hθ (partC 4 (by omega) (by omega)).2 h4
+      (qD              (fun k => by
+        dsimp only [a4, partC]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => simp <;> omega))
-      (meet_eq_of_pref (fun k => by
-        dsimp only [b4, partC]; simp only [pref_mkPart]
+      (qD              (fun k => by
+        dsimp only [b4, partC]; simp only [qB]
         match k with
         | 0 | 1 | 2 | 3 | 4 | 5 => simp <;> omega
         | k + 6 => simp <;> omega))
-  exact M2_7_forces_e1 hn hθ h5
+  exact zj hn hθ h5
 
 /-- `H1(t) → e1` uniformly for all `3 ≤ t ≤ n - 6`. -/
-lemma H1_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zt {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {t : ℕ} (ht1 : 3 ≤ t) (ht2 : t ≤ n - 6)
     (hH : θ (partH1 t (by omega) (by omega)).1 (partH1 t (by omega) (by omega)).2) :
     θ (e1 hn).1 (e1 hn).2 := by
@@ -4096,20 +4096,20 @@ lemma H1_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
   · by_cases ht5 : 5 ≤ t
     · let z : Nat.Partition n := mkPart [t, 3, 3] (n - t - 6) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
       let b1 : Nat.Partition n := mkPart [t + 1, 3, 2] (n - t - 6) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-      have h1 : θ z b1 := cong_join_step hθ z hH
-        (join_eq_right (fun k => by
-          change pref (partH1 t _ _).1 k ≤ pref z k; dsimp only [partH1, z]; simp only [pref_mkPart]
+      have h1 : θ z b1 := qX hθ z hH
+        (qf            (fun k => by
+          change pref (partH1 t _ _).1 k ≤ pref z k; dsimp only [partH1, z]; simp only [qB]
           match k with
           | 0 | 1 | 2 | 3 => simp <;> omega
           | k + 4 => simp <;> omega))
-        (join_eq_of_isJoin
+        (qK
           (fun k => by
-            change pref (partH1 t _ _).2 k ≤ pref b1 k; dsimp only [partH1, b1]; simp only [pref_mkPart]
+            change pref (partH1 t _ _).2 k ≤ pref b1 k; dsimp only [partH1, b1]; simp only [qB]
             match k with
             | 0 | 1 | 2 | 3 => simp <;> omega
             | k + 4 => simp <;> omega)
           (fun k => by
-            change pref z k ≤ pref b1 k; dsimp only [z, b1]; simp only [pref_mkPart]
+            change pref z k ≤ pref b1 k; dsimp only [z, b1]; simp only [qB]
             match k with
             | 0 | 1 | 2 | 3 => simp <;> omega
             | k + 4 => simp <;> omega)
@@ -4117,39 +4117,39 @@ lemma H1_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
             change pref b1 k ≤ pref u k
             have hp1 := hhu 1; change pref (partH1 t _ _).2 1 ≤ pref u 1 at hp1
             have hq3 := hzu 3; change pref z 3 ≤ pref u 3 at hq3
-            have hc1 := pref_conc1 u
+            have hc1 := qh u
             dsimp only [partH1, z] at hp1 hq3
-            rw [pref_mkPart] at hp1 hq3
-            dsimp only [b1]; rw [pref_mkPart]
+            rw [qB] at hp1 hq3
+            dsimp only [b1]; rw [qB]
             match k with
-            | 0 => simp [pref_zero]
+            | 0 => simp [qE]
             | 1 => simp at hp1 ⊢; omega
             | 2 => simp at hp1 hq3 ⊢; omega
             | 3 => simp at hq3 ⊢; omega
             | k + 4 =>
               have hqk := hzu (k + 4); change pref z (k + 4) ≤ pref u (k + 4) at hqk
-              dsimp only [z] at hqk; rw [pref_mkPart] at hqk
+              dsimp only [z] at hqk; rw [qB] at hqk
               simp at hqk ⊢; omega))
       have h2 : θ (partC t (by omega) (by omega)).1 (partC t (by omega) (by omega)).2 :=
-        cong_meet_step hθ (partC t (by omega) (by omega)).2 h1
-          (meet_eq_of_pref (fun k => by
-            dsimp only [z, partC]; simp only [pref_mkPart]
+        qW             hθ (partC t (by omega) (by omega)).2 h1
+          (qD              (fun k => by
+            dsimp only [z, partC]; simp only [qB]
             match k with
             | 0 | 1 | 2 | 3 => simp <;> omega
             | k + 4 => simp <;> omega))
-          (meet_eq_of_pref (fun k => by
-            dsimp only [b1, partC]; simp only [pref_mkPart]
+          (qD              (fun k => by
+            dsimp only [b1, partC]; simp only [qB]
             match k with
             | 0 | 1 | 2 | 3 => simp <;> omega
             | k + 4 => simp <;> omega))
-      exact C_forces_e1 hn hθ ht5 (by omega) h2
+      exact zc          hn hθ ht5 (by omega) h2
     · by_cases ht4 : t = 4
       · subst ht4; exact H1_4_forces_e1 hn hθ hH
       · have ht3 : t = 3 := by omega
         subst ht3; exact H1_3_forces_e1 hn hθ hH
 
 /-- Any Type H cover at `m = 2` with `7 ≤ pref u 2 ≤ n - 4` forces `e1`. -/
-lemma m2_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zo {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {u v : Nat.Partition n} (hv2 : pref v 2 = pref u 2 + 1)
     (hother : ∀ k, k ≠ 2 → pref v k = pref u k)
     (ht1 : 7 ≤ pref u 2) (ht2 : pref u 2 ≤ n - 4) (huv : θ u v) :
@@ -4160,45 +4160,45 @@ lemma m2_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
   have hu3_ge : t + 2 ≤ pref u 3 := by
     have hv3 : pref v 3 = pref u 3 := hother 3 (by omega)
     have hv4 : pref v 4 = pref u 4 := hother 4 (by omega)
-    have hcv := pref_conc2 v
-    have hsu := pref_step2 u
-    have hbu := pref_basic_bounds u
-    have hs3v := pref_step3 v
+    have hcv := qr v
+    have hsu := qg u
+    have hbu := qF u
+    have hs3v := zN v
     -- If pref u 3 = t + 1, then pref v 3 = t + 1 = pref v 2, so row v 2 = 0, hence pref v 3 = n!
     by_contra hlt
     have heq3 : pref u 3 = t + 1 := by omega
-    have hrv2 : row v 2 = 0 := by rw [row_eq_pref_sub, hv3, hv2]; omega
-    have hge_zero : ∀ i ≥ 2, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv2 ▸ row_anti v hi)
+    have hrv2 : row v 2 = 0 := by rw [qV, hv3, hv2]; omega
+    have hge_zero : ∀ i ≥ 2, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv2 ▸ qH v hi)
     have hvn : pref v n = pref v 2 := by
       unfold pref
       rw [← Finset.sum_range_add_sum_Ico _ (show 2 ≤ n by omega)]
       have hz : ∑ i ∈ Finset.Ico 2 n, row v i = 0 :=
         Finset.sum_eq_zero (fun i hi => hge_zero i (Finset.mem_Ico.mp hi).1)
       omega
-    rw [pref_n_eq] at hvn
+    rw [qi] at hvn
     omega
   -- Step 1: meet with w = (partC a).2 = [a, 4] + 1^{n - t - 1}
   let w : Nat.Partition n := (partC a (by omega) (by omega)).2
   let a1 : Nat.Partition n := meet u w
   let b1 : Nat.Partition n := meet v w
-  have h1 : θ a1 b1 := ((isCong_iff θ).mp hθ u v w huv).2
+  have h1 : θ a1 b1 := ((qI θ).mp hθ u v w huv).2
   -- Step 2: join with z = [a, 3] + 1^{n - t}
   let z : Nat.Partition n := mkPart [a, 3] (n - t) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
   have h2 : θ (partC a (by omega) (by omega)).1 (partC a (by omega) (by omega)).2 :=
-    cong_join_step hθ z h1
-      (join_eq_of_isJoin
+    qX hθ z h1
+      (qK
         (fun k => by
           change pref a1 k ≤ pref (partC a _ _).1 k
-          dsimp only [a1, w, partC]; rw [pref_meet, pref_mkPart, pref_mkPart]
+          dsimp only [a1, w, partC]; rw [qY, qB, qB]
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp <;> omega
           | 2 => simp <;> omega
           | 3 => simp <;> omega
           | k + 4 => simp <;> omega)
         (fun k => by
           change pref z k ≤ pref (partC a _ _).1 k
-          dsimp only [z, partC]; simp only [pref_mkPart]
+          dsimp only [z, partC]; simp only [qB]
           match k with
           | 0 | 1 | 2 | 3 => simp <;> omega
           | k + 4 => simp <;> omega)
@@ -4208,10 +4208,10 @@ lemma m2_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
           have ha3 := hax 3; change pref a1 3 ≤ pref x 3 at ha3
           have hz1 := hzx 1; change pref z 1 ≤ pref x 1 at hz1
           dsimp only [a1, w, z, partC] at ha2 ha3 hz1 ⊢
-          rw [pref_meet, pref_mkPart] at ha2 ha3
-          rw [pref_mkPart] at hz1 ⊢
+          rw [qY, qB] at ha2 ha3
+          rw [qB] at hz1 ⊢
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp at hz1 ⊢; omega
           | 2 => simp at ha2 ⊢; omega
           | 3 => simp at ha3 ⊢; omega
@@ -4222,20 +4222,20 @@ lemma m2_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
               | zero => simp at ha3 ⊢; omega
               | succ d ih =>
                 by_cases hfull : pref x (3 + d) = n
-                · have := pref_ge_n_of_eq x hfull (show 3 + d ≤ 3 + (d + 1) by omega); omega
-                · have hlt : pref x (3 + d) < n := lt_of_le_of_ne (pref_le_n x (3 + d)) hfull
-                  have hst := pref_succ_ge_of_lt_n x (3 + d) hlt
+                · have := qJ              x hfull (show 3 + d ≤ 3 + (d + 1) by omega); omega
+                · have hlt : pref x (3 + d) < n := lt_of_le_of_ne (qQ x (3 + d)) hfull
+                  have hst := qZ x (3 + d) hlt
                   rw [show 3 + d + 1 = 3 + (d + 1) by omega] at hst; omega
             have hst := hstep (k + 1)
             rw [show 3 + (k + 1) = k + 4 by omega] at hst
             simp <;> omega))
-      (join_eq_of_isJoin
+      (qK
         (fun k => by
           change pref b1 k ≤ pref (partC a _ _).2 k
-          exact (isMeet_meet v w).2.1 k)
+          exact (qc v w).2.1 k)
         (fun k => by
           change pref z k ≤ pref (partC a _ _).2 k
-          dsimp only [z, partC]; simp only [pref_mkPart]
+          dsimp only [z, partC]; simp only [qB]
           match k with
           | 0 | 1 | 2 | 3 => simp <;> omega
           | k + 4 => simp <;> omega)
@@ -4244,10 +4244,10 @@ lemma m2_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
           have hb2 := hbx 2; change pref b1 2 ≤ pref x 2 at hb2
           have hz1 := hzx 1; change pref z 1 ≤ pref x 1 at hz1
           dsimp only [b1, w, z, partC] at hb2 hz1 ⊢
-          rw [pref_meet, pref_mkPart] at hb2
-          rw [pref_mkPart] at hz1 ⊢
+          rw [qY, qB] at hb2
+          rw [qB] at hz1 ⊢
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp at hz1 ⊢; omega
           | 2 => simp at hb2 ⊢; omega
           | k + 3 =>
@@ -4257,21 +4257,21 @@ lemma m2_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (h�
               | zero => simp at hb2 ⊢; omega
               | succ d ih =>
                 by_cases hfull : pref x (2 + d) = n
-                · have := pref_ge_n_of_eq x hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
-                · have hlt : pref x (2 + d) < n := lt_of_le_of_ne (pref_le_n x (2 + d)) hfull
-                  have hst := pref_succ_ge_of_lt_n x (2 + d) hlt
+                · have := qJ              x hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
+                · have hlt : pref x (2 + d) < n := lt_of_le_of_ne (qQ x (2 + d)) hfull
+                  have hst := qZ x (2 + d) hlt
                   rw [show 2 + d + 1 = 2 + (d + 1) by omega] at hst; omega
             have hst := hstep (k + 1)
             rw [show 2 + (k + 1) = k + 3 by omega] at hst
             simp <;> omega))
   by_cases ha4 : a = 4
   · have h2' : θ (partC 4 (by omega) (by omega)).1 (partC 4 (by omega) (by omega)).2 := by
-      rwa [partC_congr (hb1 := by omega) (hb2 := by omega) ha4] at h2
-    exact M2_7_forces_e1 hn hθ h2'
-  · exact C_forces_e1 hn hθ (by omega) (by omega) h2
+      rwa [zY          (hb1 := by omega) (hb2 := by omega) ha4] at h2
+    exact zj hn hθ h2'
+  · exact zc          hn hθ (by omega) (by omega) h2
 
 /-- Core helper for Type H covers at `m ≥ 3` with `B' = row u' (m - 1) ≥ 2`. -/
-lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zS {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {m : ℕ} (hm3 : 3 ≤ m) {u' v' : Nat.Partition n}
     (hvm' : pref v' m = pref u' m + 1) (hoth' : ∀ k, k ≠ m → pref v' k = pref u' k)
     (hB' : 2 ≤ row u' (m - 1))
@@ -4279,22 +4279,22 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
     (huv' : θ u' v') : θ (e1 hn).1 (e1 hn).2 := by
   set B' := row u' (m - 1)
   have hrm'_pos : 1 ≤ row u' m := by
-    have hle := pref_mono v' (show m ≤ m + 1 by omega)
-    rw [hvm', hoth' (m + 1) (by omega), pref_succ u' m] at hle; omega
+    have hle := ql        v' (show m ≤ m + 1 by omega)
+    rw [hvm', hoth' (m + 1) (by omega), qC u' m] at hle; omega
   have hrm2'_ge : B' + 1 ≤ row u' (m - 2) := by
-    have hv_a := row_anti v' (show m - 2 ≤ m - 1 by omega)
+    have hv_a := qH       v' (show m - 2 ≤ m - 1 by omega)
     have hr1 : row v' (m - 2) = row u' (m - 2) := by
-      rw [row_eq_pref_sub, row_eq_pref_sub, hoth' (m - 2) (by omega),
+      rw [qV             , qV             , hoth' (m - 2) (by omega),
           hoth' (m - 2 + 1) (by omega)]
     have hr2 : row v' (m - 1) = B' + 1 := by
-      rw [row_eq_pref_sub, show m - 1 + 1 = m by omega, hvm', hoth' (m - 1) (by omega)]
-      have hpm := pref_succ u' (m - 1); rw [show m - 1 + 1 = m by omega] at hpm; omega
+      rw [qV             , show m - 1 + 1 = m by omega, hvm', hoth' (m - 1) (by omega)]
+      have hpm := qC        u' (m - 1); rw [show m - 1 + 1 = m by omega] at hpm; omega
     omega
   have hsum_ge : (m - 1) * (B' + 1) ≤ pref u' (m - 1) := by
     unfold pref
     calc (m - 1) * (B' + 1) = ∑ _i ∈ Finset.range (m - 1), (B' + 1) := by simp
       _ ≤ ∑ i ∈ Finset.range (m - 1), row u' i := Finset.sum_le_sum (fun i hi =>
-          le_trans hrm2'_ge (row_anti u' (by have := Finset.mem_range.mp hi; omega)))
+          le_trans hrm2'_ge (qH       u' (by have := Finset.mem_range.mp hi; omega)))
   set A0 := pref u' (m - 1) - (m - 2) * B'
   have hA0_ge : B' + m - 1 ≤ A0 := by
     have : (m - 2) * B' + (B' + m - 1) ≤ (m - 1) * (B' + 1) := by
@@ -4304,10 +4304,10 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
     omega
   have hA0B_le : A0 + B' ≤ n - 4 := by
     have hpm : pref u' (m - 1) + B' + 1 ≤ n := by
-      have h1 : pref u' (m + 1) ≤ n := pref_le_n u' (m + 1)
-      have h2 : pref u' (m + 1) = pref u' m + row u' m := pref_succ u' m
+      have h1 : pref u' (m + 1) ≤ n := qQ u' (m + 1)
+      have h2 : pref u' (m + 1) = pref u' m + row u' m := qC u' m
       have h3 : pref u' m = pref u' (m - 1) + B' := by
-        have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+        have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
       omega
     by_cases hm_eq3 : m = 3
     · subst hm_eq3
@@ -4335,14 +4335,14 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
   have hfz_anti : ∀ i₁ i₂, i₁ ≤ i₂ → fz i₂ ≤ fz i₁ := by
     intro i₁ i₂ hle
     dsimp only [fz]
-    have hrm_le : row u' m ≤ B' := row_anti u' (by omega)
+    have hrm_le : row u' m ≤ B' := qH       u' (by omega)
     split_ifs <;> try omega
-    · exact le_trans (row_anti u' (show m - 1 ≤ i₂ by omega)) (by omega)
-    · exact le_trans (row_anti u' (show m ≤ i₂ by omega)) hrm_le
-    · exact row_anti u' hle
+    · exact le_trans (qH       u' (show m - 1 ≤ i₂ by omega)) (by omega)
+    · exact le_trans (qH       u' (show m ≤ i₂ by omega)) hrm_le
+    · exact qH u' hle
   have hfz_sum : ∑ i ∈ Finset.range n, fz i = n := by
     have hmn : m < n := by
-      by_contra hge; have := row_eq_zero_of_ge u' (show n ≤ m by omega); omega
+      by_contra hge; have := qP                u' (show n ≤ m by omega); omega
     rw [← Finset.sum_range_add_sum_Ico _ (show m ≤ n by omega)]
     have hleft : ∑ i ∈ Finset.range m, fz i = pref u' m := by
       rw [← Finset.sum_range_add_sum_Ico _ (show 1 ≤ m by omega)]
@@ -4352,7 +4352,7 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
           have := Finset.mem_Ico.mp hi; simp [fz, show i ≠ 0 by omega, this.2]
         rw [Finset.sum_congr rfl this]; simp [Nat.card_Ico]
       have hpm : pref u' m = pref u' (m - 1) + B' := by
-        have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+        have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
       have hmul : (m - 1) * B' = (m - 2) * B' + B' := by
         have : m - 1 = (m - 2) + 1 := by omega
         rw [this, Nat.add_mul, one_mul]
@@ -4362,23 +4362,23 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
         have := (Finset.mem_Ico.mp hi).1; simp [fz, show i ≠ 0 by omega, show ¬ (i < m) by omega])
     rw [hleft, hright]
     unfold pref; rw [Finset.sum_range_add_sum_Ico _ (show m ≤ n by omega)]
-    exact pref_n_eq u'
+    exact qi u'
   let z : Nat.Partition n := ofFun fz hfz_anti hfz_sum
   have hpref_z : ∀ k, pref z k =
       if k = 0 then 0 else if k ≤ m then A0 + (k - 1) * B' else pref u' k := by
     intro k
     have hmn : m < n := by
-      by_contra hge; have := row_eq_zero_of_ge u' (show n ≤ m by omega); omega
+      by_contra hge; have := qP                u' (show n ≤ m by omega); omega
     induction k with
-    | zero => simp [pref_zero]
+    | zero => simp [qE]
     | succ k ih =>
-      rw [pref_succ, ih]
+      rw [qC, ih]
       have hrz : row z k = fz k := by
-        unfold z; rw [row_ofFun]
+        unfold z; rw [zB]
         split_ifs with hkn
         · rfl
         · dsimp only [fz]
-          rw [if_neg (by omega), if_neg (by omega), row_eq_zero_of_ge u' (by omega)]
+          rw [if_neg (by omega), if_neg (by omega), qP                u' (by omega)]
       rw [hrz]
       by_cases hk0 : k = 0
       · subst hk0; simp [fz, show 1 ≤ m by omega]
@@ -4395,54 +4395,54 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
           rw [hfz_k]
           simp only [hk0, hkm, Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte]
           by_cases hkeq : k = m
-          · rw [hkeq, if_pos (le_rfl), pref_succ u' m]
+          · rw [hkeq, if_pos (le_rfl), qC u' m]
             have hpm : pref u' m = pref u' (m - 1) + B' := by
-              have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+              have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
             have hmul : (m - 1) * B' = (m - 2) * B' + B' := by
               conv_lhs => rw [show m - 1 = (m - 2) + 1 by omega]
               rw [Nat.add_mul, one_mul]
             omega
-          · rw [if_neg (by omega), pref_succ u' k]
+          · rw [if_neg (by omega), qC u' k]
   have hjv_1 : 1 = 0 ∨ row z 1 + 1 ≤ row z (1 - 1) := by
     right
     have hmn : m < n := by
-      by_contra hge; have := row_eq_zero_of_ge u' (show n ≤ m by omega); omega
-    unfold z; rw [row_ofFun, row_ofFun]
+      by_contra hge; have := qP                u' (show n ≤ m by omega); omega
+    unfold z; rw [zB, zB]
     simp only [Nat.sub_self, show 0 < n by omega, show 1 < n by omega, ↓reduceIte, fz,
                show (1 : ℕ) ≠ 0 by omega, show 1 < m by omega]
     omega
   have hjv_m : row z (m + 1) < row z m := by
-    have hrv_anti := row_anti v' (show m ≤ m + 1 by omega)
+    have hrv_anti := qH       v' (show m ≤ m + 1 by omega)
     have hr_vm : row v' m = row u' m - 1 := by
-      rw [row_eq_pref_sub, hoth' (m + 1) (by omega), hvm', pref_succ u' m]; omega
+      rw [qV             , hoth' (m + 1) (by omega), hvm', qC u' m]; omega
     have hr_vm1 : row v' (m + 1) = row u' (m + 1) := by
-      rw [row_eq_pref_sub, row_eq_pref_sub, hoth' (m + 1) (by omega), hoth' (m + 2) (by omega)]
+      rw [qV             , qV             , hoth' (m + 1) (by omega), hoth' (m + 2) (by omega)]
     have hmn : m < n := by
-      by_contra hge; have := row_eq_zero_of_ge u' (show n ≤ m by omega); omega
+      by_contra hge; have := qP                u' (show n ≤ m by omega); omega
     have hrz_m : row z m = row u' m := by
-      unfold z; rw [row_ofFun]; simp [hmn, fz, show m ≠ 0 by omega]
+      unfold z; rw [zB       ]; simp [hmn, fz, show m ≠ 0 by omega]
     have hrz_m1 : row z (m + 1) = row u' (m + 1) := by
-      unfold z; rw [row_ofFun]
+      unfold z; rw [zB]
       split_ifs with hlt
       · simp [fz, show m + 1 ≠ 0 by omega, show ¬ (m + 1 < m) by omega]
-      · rw [row_eq_zero_of_ge u' (by omega)]
+      · rw [qP                u' (by omega)]
     omega
   let jv : Nat.Partition n := moveBox z 1 m (by omega) hjv_1 hjv_m
-  have hjoin : θ z jv := cong_join_step hθ z huv'
-    (join_eq_right (fun k => by
+  have hjoin : θ z jv := qX hθ z huv'
+    (qf            (fun k => by
       change pref u' k ≤ pref z k; rw [hpref_z]
       by_cases hk0 : k = 0
-      · subst hk0; simp [pref_zero]
+      · subst hk0; simp [qE]
       · by_cases hkm : k ≤ m
         · rw [if_neg hk0, if_pos hkm]
           have htail : (m - k) * B' ≤ ∑ i ∈ Finset.Ico k m, row u' i := by
             calc (m - k) * B' = ∑ _i ∈ Finset.Ico k m, B' := by simp [Nat.card_Ico]
               _ ≤ ∑ i ∈ Finset.Ico k m, row u' i := Finset.sum_le_sum (fun i hi =>
-                  row_anti u' (by have := (Finset.mem_Ico.mp hi).2; omega))
+                  qH       u' (by have := (Finset.mem_Ico.mp hi).2; omega))
           have hsp : pref u' k + ∑ i ∈ Finset.Ico k m, row u' i = pref u' m := by
             unfold pref; exact Finset.sum_range_add_sum_Ico _ hkm
           have hpm : pref u' m = pref u' (m - 1) + B' := by
-            have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+            have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
           have hmul1 : (m - 1) * B' = (m - 2) * B' + B' := by
             conv_lhs => rw [show m - 1 = (m - 2) + 1 by omega]
             rw [Nat.add_mul, one_mul]
@@ -4450,11 +4450,11 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
             rw [← Nat.add_mul]; congr 1; omega
           omega
         · rw [if_neg hk0, if_neg hkm]))
-    (join_eq_of_isJoin
+    (qK
       (fun k => by
-        change pref v' k ≤ pref jv k; dsimp only [jv]; rw [pref_moveBox, hpref_z]
+        change pref v' k ≤ pref jv k; dsimp only [jv]; rw [qO, hpref_z]
         by_cases hk0 : k = 0
-        · subst hk0; simp [pref_zero]
+        · subst hk0; simp [qE]
         · by_cases hkm : k ≤ m
           · rw [if_neg hk0, if_pos hkm]
             by_cases hk1 : k = 1
@@ -4462,7 +4462,7 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
               have htail : (m - 2) * B' ≤ ∑ i ∈ Finset.Ico 1 (m - 1), row u' i := by
                 calc (m - 2) * B' = ∑ _i ∈ Finset.Ico 1 (m - 1), B' := by simp [Nat.card_Ico]; congr 1; omega
                   _ ≤ ∑ i ∈ Finset.Ico 1 (m - 1), row u' i := Finset.sum_le_sum (fun i hi =>
-                      row_anti u' (by have := (Finset.mem_Ico.mp hi).2; omega))
+                      qH       u' (by have := (Finset.mem_Ico.mp hi).2; omega))
               have hsp : pref u' 1 + ∑ i ∈ Finset.Ico 1 (m - 1), row u' i = pref u' (m - 1) := by
                 unfold pref; exact Finset.sum_range_add_sum_Ico _ (by omega)
               omega
@@ -4470,7 +4470,7 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
               by_cases hkeq : k = m
               · rw [hkeq, hvm']
                 have hpm : pref u' m = pref u' (m - 1) + B' := by
-                  have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+                  have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
                 have hmul1 : (m - 1) * B' = (m - 2) * B' + B' := by
                   conv_lhs => rw [show m - 1 = (m - 2) + 1 by omega]
                   rw [Nat.add_mul, one_mul]
@@ -4479,11 +4479,11 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
                 have htail : (m - k) * B' ≤ ∑ i ∈ Finset.Ico k m, row u' i := by
                   calc (m - k) * B' = ∑ _i ∈ Finset.Ico k m, B' := by simp [Nat.card_Ico]
                     _ ≤ ∑ i ∈ Finset.Ico k m, row u' i := Finset.sum_le_sum (fun i hi =>
-                        row_anti u' (by have := (Finset.mem_Ico.mp hi).2; omega))
+                        qH       u' (by have := (Finset.mem_Ico.mp hi).2; omega))
                 have hsp : pref u' k + ∑ i ∈ Finset.Ico k m, row u' i = pref u' m := by
                   unfold pref; exact Finset.sum_range_add_sum_Ico _ hkm
                 have hpm : pref u' m = pref u' (m - 1) + B' := by
-                  have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+                  have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
                 have hmul1 : (m - 1) * B' = (m - 2) * B' + B' := by
                   conv_lhs => rw [show m - 1 = (m - 2) + 1 by omega]
                   rw [Nat.add_mul, one_mul]
@@ -4492,9 +4492,9 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
                 omega
           · rw [if_neg hk0, if_neg hkm, if_neg (by omega), hoth' k (by omega)])
       (fun k => by
-        change pref z k ≤ pref jv k; dsimp only [jv]; rw [pref_moveBox]; split_ifs <;> omega)
+        change pref z k ≤ pref jv k; dsimp only [jv]; rw [qO]; split_ifs <;> omega)
       (fun x hvx hzx k => by
-        change pref jv k ≤ pref x k; dsimp only [jv]; rw [pref_moveBox]
+        change pref jv k ≤ pref x k; dsimp only [jv]; rw [qO]
         by_cases hmid : 2 ≤ k ∧ k ≤ m
         · rw [if_pos hmid]
           by_contra hlt
@@ -4506,7 +4506,7 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
           have hxm : A0 + (m - 1) * B' + 1 ≤ pref x m := by
             have hxm' := hvx m; change pref v' m ≤ pref x m at hxm'
             have hpm : pref u' m = pref u' (m - 1) + B' := by
-              have hps := pref_succ u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
+              have hps := qC        u' (m - 1); rwa [show m - 1 + 1 = m by omega] at hps
             have hmul1 : (m - 1) * B' = (m - 2) * B' + B' := by
               conv_lhs => rw [show m - 1 = (m - 2) + 1 by omega]
               rw [Nat.add_mul, one_mul]
@@ -4517,7 +4517,7 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
             have hsum_ge : (k - 1) * (B' + 1) ≤ ∑ i ∈ Finset.Ico 1 k, row x i := by
               calc (k - 1) * (B' + 1) = ∑ _i ∈ Finset.Ico 1 k, (B' + 1) := by simp [Nat.card_Ico]
                 _ ≤ ∑ i ∈ Finset.Ico 1 k, row x i := Finset.sum_le_sum (fun i hi =>
-                    le_trans hge_B1 (row_anti x (by have := (Finset.mem_Ico.mp hi).2; omega)))
+                    le_trans hge_B1 (qH       x (by have := (Finset.mem_Ico.mp hi).2; omega)))
             have hsp : pref x 1 + ∑ i ∈ Finset.Ico 1 k, row x i = pref x k := by
               unfold pref; exact Finset.sum_range_add_sum_Ico _ (by omega)
             have : (k - 1) * (B' + 1) = (k - 1) * B' + (k - 1) := by rw [Nat.mul_add, mul_one]
@@ -4525,7 +4525,7 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
           have htail_le : ∑ i ∈ Finset.Ico k m, row x i ≤ (m - k) * B' := by
             calc ∑ i ∈ Finset.Ico k m, row x i
                 ≤ ∑ _i ∈ Finset.Ico k m, B' := Finset.sum_le_sum (fun i hi =>
-                    le_trans (row_anti x (by have := (Finset.mem_Ico.mp hi).1; omega)) hrx_le)
+                    le_trans (qH       x (by have := (Finset.mem_Ico.mp hi).1; omega)) hrx_le)
               _ = (m - k) * B' := by simp [Nat.card_Ico]
           have hsp : pref x k + ∑ i ∈ Finset.Ico k m, row x i = pref x m := by
             unfold pref; exact Finset.sum_range_add_sum_Ico _ hmid.2
@@ -4534,13 +4534,13 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
           omega
         · rw [if_neg hmid]; exact hzx k))
   let w : Nat.Partition n := mkPart [A0, B' + 1] (n - A0 - B' - 1) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-  have hm_step : θ (meet z w) (meet jv w) := ((isCong_iff θ).mp hθ z jv w hjoin).2
+  have hm_step : θ (meet z w) (meet jv w) := ((qI θ).mp hθ z jv w hjoin).2
   have hmv2 : pref (meet jv w) 2 = pref (meet z w) 2 + 1 := by
-    rw [pref_meet, pref_meet, pref_moveBox, hpref_z, pref_mkPart]
+    rw [qY, qY, qO, hpref_z, qB]
     simp [show 2 ≤ m by omega]
   have hmoth : ∀ k, k ≠ 2 → pref (meet jv w) k = pref (meet z w) k := by
     intro k hk
-    rw [pref_meet, pref_meet, pref_moveBox, hpref_z, pref_mkPart]
+    rw [qY, qY, qO, hpref_z, qB]
     by_cases hk0 : k = 0
     · subst hk0; simp
     · by_cases hk1 : k = 1
@@ -4558,12 +4558,12 @@ lemma m3_B2_core_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition
           omega
         · rw [if_neg (by omega)]
   have hm2_val : pref (meet z w) 2 = A0 + B' := by
-    rw [pref_meet, hpref_z, pref_mkPart]
+    rw [qY, hpref_z, qB]
     simp [show 2 ≤ m by omega]
-  exact m2_forces_e1 hn hθ hmv2 hmoth (by omega) (by omega) hm_step
+  exact zo           hn hθ hmv2 hmoth (by omega) (by omega) hm_step
 
 /-- Any Type H cover `(u, v) ∉ thetaN` forces `e1`. -/
-lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
+lemma zg {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} (hθ : IsCong θ)
     {u v : Nat.Partition n} (hH : IsTypeH u v) (hnot : ¬ thetaN hn u v) (huv : θ u v) :
     θ (e1 hn).1 (e1 hn).2 := by
   rcases hH with ⟨m, hm1, hvm, hother⟩
@@ -4571,36 +4571,36 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
   have hrow_v : ∀ i, row v i =
       if i = m - 1 then row u (m - 1) + 1 else if i = m then row u m - 1 else row u i := by
     intro i
-    rw [row_eq_pref_sub v i, row_eq_pref_sub u i]
+    rw [qV v i, qV u i]
     by_cases h1 : i = m - 1
     · rw [h1, if_pos rfl]
       have heq : m - 1 + 1 = m := by omega
       rw [heq, hvm, hother (m - 1) (by omega)]
-      have hpm := pref_succ u (m - 1); rw [heq] at hpm
-      have := pref_mono u (show m - 1 ≤ m by omega)
+      have hpm := qC u (m - 1); rw [heq] at hpm
+      have := ql        u (show m - 1 ≤ m by omega)
       omega
     · by_cases h2 : i = m
       · rw [h2, if_neg (by omega), if_pos rfl]
         rw [hother (m + 1) (by omega), hvm]
-        have hpm := pref_succ u m
-        have hle : pref v m ≤ pref v (m + 1) := pref_mono v (by omega)
+        have hpm := qC u m
+        have hle : pref v m ≤ pref v (m + 1) := ql        v (by omega)
         rw [hvm, hother (m + 1) (by omega)] at hle
         omega
       · rw [hother (i + 1) (by omega), hother i (by omega)]
         simp [h1, h2]
   have hrm_pos : 1 ≤ row u m := by
-    have hle : pref v m ≤ pref v (m + 1) := pref_mono v (by omega)
-    rw [hvm, hother (m + 1) (by omega), pref_succ u m] at hle
+    have hle : pref v m ≤ pref v (m + 1) := ql        v (by omega)
+    rw [hvm, hother (m + 1) (by omega), qC u m] at hle
     omega
   -- Helper: if row u (m - 1) = 2 (so v moves 1 box from col ≤ 2 to col 3), check phiBot!
   have hconj_row_eq : ∀ (r : ℕ), row u (m - 1) = r →
       (∀ j, 1 ≤ j → col v j = if j = r + 1 then col u j + 1 else if j = row u m then col u j - 1 else col u j) := by
     intro r hr j hj
-    have hrm_le : row u m ≤ r := hr ▸ row_anti u (by omega)
+    have hrm_le : row u m ≤ r := hr ▸ qH       u (by omega)
     have hmn : m < n := by
       by_contra hge
-      have := row_eq_zero_of_ge u (show n ≤ m by omega); omega
-    rw [col_eq_card_row v hj, col_eq_card_row u hj]
+      have := qP                u (show n ≤ m by omega); omega
+    rw [qe v hj, qe u hj]
     by_cases h1 : j = r + 1
     · subst h1
       simp only [↓reduceIte]
@@ -4644,22 +4644,22 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
     intro hle2 hrm2 hcv2
     right
     unfold phiBot
-    rw [phiTop_eq_iff]
+    rw [qR]
     set r := row u (m - 1)
     have hcd := hconj_row_eq r rfl
-    have hrm_le : row u m ≤ r := row_anti u (by omega)
+    have hrm_le : row u m ≤ r := qH       u (by omega)
     have hcol_ge4 : ∀ j, 4 ≤ j → col v j = col u j := fun j hj => by
       rw [hcd j (by omega)]; split_ifs <;> omega
     have hpref_ge3 : ∀ k, 3 ≤ k → pref (conj v) k = pref (conj u) k := by
       intro k hk
       have h3 : pref (conj v) 3 = pref (conj u) 3 := by
-        rw [pref_succ, pref_succ, pref_succ, pref_zero, pref_succ, pref_succ, pref_succ, pref_zero]
-        simp only [row_conj, Nat.zero_add, Nat.reduceAdd]
+        rw [qC, qC, qC, qE, qC, qC, qC, qE]
+        simp only [qq, Nat.zero_add, Nat.reduceAdd]
         have c1 := hcd 1 (by omega); have c2 := hcd 2 (by omega); have c3 := hcd 3 (by omega)
         have hrm_pos_col : 1 ≤ col u (row u m) := by
-          rw [col_eq_card_row u hrm_pos]
+          rw [qe u hrm_pos]
           have hmn : m < n := by
-            by_contra hge; have := row_eq_zero_of_ge u (show n ≤ m by omega); omega
+            by_contra hge; have := qP                u (show n ≤ m by omega); omega
           exact Finset.card_pos.mpr ⟨m, by simp [hmn]⟩
         have hr2 : r = 2 := by omega
         have hrm2' : row u m = 2 := by omega
@@ -4671,15 +4671,15 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
       | succ k ih =>
         by_cases hk3 : k + 1 = 3
         · rw [hk3]; exact h3
-        · rw [pref_succ, pref_succ, ih (by omega), row_conj, row_conj, hcol_ge4 (k + 1) (by omega)]
-    have hdom_c : Dom (conj v) (conj u) := (dom_conj_iff u v).mpr (fun k => by
+        · rw [qC       , qC       , ih (by omega), qq      , qq      , hcol_ge4 (k + 1) (by omega)]
+    have hdom_c : Dom (conj v) (conj u) := (qw           u v).mpr (fun k => by
       change pref u k ≤ pref v k
       by_cases hkm : k = m
       · rw [hkm, hvm]; omega
       · rw [hother k hkm])
     have hc1_eq : min (pref (conj u) 1) (n - 5) = min (pref (conj v) 1) (n - 5) := by
       have : pref (conj v) 1 = pref (conj u) 1 := by
-        rw [pref_succ, pref_zero, pref_succ, pref_zero, row_conj, row_conj, hcd 1 (by omega)]
+        rw [qC       , qE       , qC       , qE       , qq      , qq      , hcd 1 (by omega)]
         simp [show r ≠ 0 by omega, show 1 ≠ row u m by omega]
       rw [this]
     refine ⟨⟨by omega, ?_, fun k hk => le_of_eq (hpref_ge3 k hk).symm⟩,
@@ -4691,34 +4691,34 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
     set t := pref u 1
     have ht_le : t ≤ n - 6 := by
       by_contra hgt
-      apply hnot; left; rw [phiTop_eq_iff]
+      apply hnot; left; rw [qR]
       refine ⟨⟨by omega, by rw [hother 2 (by omega)], fun k hk => le_of_eq (hother k (by omega)).symm⟩,
               ⟨by omega, by rw [hother 2 (by omega)], fun k hk => le_of_eq (hother k (by omega))⟩⟩
     have hru1_ge2 : 2 ≤ row u 1 := by
       by_contra hlt
       have hr1 : row u 1 = 1 := by omega
       have hrv1 : row v 1 = 0 := by rw [hrow_v 1]; simp [hr1]
-      have hge0 : ∀ i ≥ 1, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv1 ▸ row_anti v hi)
+      have hge0 : ∀ i ≥ 1, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv1 ▸ qH v hi)
       have hvn : pref v n = pref v 1 := by
         unfold pref; rw [← Finset.sum_range_add_sum_Ico _ (show 1 ≤ n by omega)]
         have hz : ∑ i ∈ Finset.Ico 1 n, row v i = 0 :=
           Finset.sum_eq_zero (fun i hi => hge0 i (Finset.mem_Ico.mp hi).1)
         omega
-      rw [pref_n_eq] at hvn; omega
+      rw [qi] at hvn; omega
     have ht_ge3 : 3 ≤ t := by
       by_contra hlt
-      have hr0 : row u 0 ≤ 2 := by rw [row_eq_pref_sub, pref_zero]; simp only [Nat.zero_add]; omega
+      have hr0 : row u 0 ≤ 2 := by rw [qV, qE]; simp only [Nat.zero_add]; omega
       have hcv2 : n - 3 ≤ pref (conj v) 2 := by
-        rw [pref_conj_eq_sum_min]
-        have hsum_eq : ∑ i ∈ Finset.range n, row v i = n := pref_n_eq v
+        rw [qm]
+        have hsum_eq : ∑ i ∈ Finset.range n, row v i = n := qi v
         have hle : ∑ i ∈ Finset.range n, row v i ≤ (∑ i ∈ Finset.range n, min (row v i) 2) + 1 := by
           have h0 : row v 0 ≤ min (row v 0) 2 + 1 := by rw [hrow_v 0]; simp <;> omega
           have hrest : ∀ i ∈ Finset.Ico 1 n, row v i ≤ min (row v i) 2 := fun i hi => by
             have hi1 : 1 ≤ i := (Finset.mem_Ico.mp hi).1
             have hrv1 : row v 1 ≤ 1 := by
               rw [hrow_v 1]; simp
-              have := row_anti u (show 0 ≤ 1 by omega); omega
-            have := row_anti v hi1
+              have := qH       u (show 0 ≤ 1 by omega); omega
+            have := qH v hi1
             omega
           rw [← Finset.sum_range_add_sum_Ico _ (show 1 ≤ n by omega),
               ← Finset.sum_range_add_sum_Ico (fun i => min (row v i) 2) (show 1 ≤ n by omega)]
@@ -4730,76 +4730,76 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
     -- Meet (u, v) with w = [t + 1] + 1^{n - t - 1} -> partH1 t!
     let w : Nat.Partition n := (partH1 t (by omega) (by omega)).2
     have hH1 : θ (partH1 t (by omega) (by omega)).1 (partH1 t (by omega) (by omega)).2 :=
-      cong_meet_step hθ w huv
-        (meet_eq_of_pref (fun k => by
-          dsimp only [w, partH1]; simp only [pref_mkPart]
-          have hu2 : t + 2 ≤ pref u 2 := by rw [pref_succ u 1]; omega
+      qW hθ w huv
+        (qD              (fun k => by
+          dsimp only [w, partH1]; simp only [qB]
+          have hu2 : t + 2 ≤ pref u 2 := by rw [qC u 1]; omega
           have hstep : ∀ d : ℕ, min n (t + 2 + d) ≤ pref u (2 + d) := by
             intro d; induction d with
             | zero => simp <;> omega
             | succ d ih =>
               by_cases hfull : pref u (2 + d) = n
-              · have := pref_ge_n_of_eq u hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
-              · have hst := pref_succ_ge_of_lt_n u (2 + d) (lt_of_le_of_ne (pref_le_n u _) hfull)
+              · have := qJ              u hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
+              · have hst := qZ u (2 + d) (lt_of_le_of_ne (qQ u _) hfull)
                 rw [show 2 + d + 1 = 2 + (d + 1) by omega] at hst; omega
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp <;> omega
           | k + 2 =>
             have hst := hstep k; rw [show 2 + k = k + 2 by omega] at hst
             simp; split_ifs <;> omega))
-        (meet_eq_of_pref (fun k => by
-          dsimp only [w, partH1]; rw [pref_mkPart]
-          have hv2 : t + 2 ≤ pref v 2 := by rw [hother 2 (by omega), pref_succ u 1]; omega
+        (qD              (fun k => by
+          dsimp only [w, partH1]; rw [qB]
+          have hv2 : t + 2 ≤ pref v 2 := by rw [hother 2 (by omega), qC u 1]; omega
           have hstep : ∀ d : ℕ, min n (t + 2 + d) ≤ pref v (2 + d) := by
             intro d; induction d with
             | zero => simp <;> omega
             | succ d ih =>
               by_cases hfull : pref v (2 + d) = n
-              · have := pref_ge_n_of_eq v hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
-              · have hst := pref_succ_ge_of_lt_n v (2 + d) (lt_of_le_of_ne (pref_le_n v _) hfull)
+              · have := qJ              v hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
+              · have hst := qZ v (2 + d) (lt_of_le_of_ne (qQ v _) hfull)
                 rw [show 2 + d + 1 = 2 + (d + 1) by omega] at hst; omega
           match k with
-          | 0 => simp [pref_zero]
+          | 0 => simp [qE]
           | 1 => simp <;> omega
           | k + 2 =>
             have hst := hstep k; rw [show 2 + k = k + 2 by omega] at hst
             simp <;> omega))
-    exact H1_forces_e1 hn hθ ht_ge3 ht_le hH1
+    exact zt hn hθ ht_ge3 ht_le hH1
   · by_cases hm_eq2 : m = 2
     · subst hm_eq2
       have ht_le : pref u 2 ≤ n - 4 := by
         by_contra hgt
-        apply hnot; left; rw [phiTop_eq_iff]
+        apply hnot; left; rw [qR]
         refine ⟨⟨by rw [hother 1 (by omega)], by omega, fun k hk => le_of_eq (hother k (by omega)).symm⟩,
                 ⟨by rw [hother 1 (by omega)], by omega, fun k hk => le_of_eq (hother k (by omega))⟩⟩
       have hru2_ge2 : 2 ≤ row u 2 := by
         by_contra hlt
         have hr2 : row u 2 = 1 := by omega
         have hrv2 : row v 2 = 0 := by rw [hrow_v 2]; simp [hr2]
-        have hge0 : ∀ i ≥ 2, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv2 ▸ row_anti v hi)
+        have hge0 : ∀ i ≥ 2, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv2 ▸ qH v hi)
         have hvn : pref v n = pref v 2 := by
           unfold pref; rw [← Finset.sum_range_add_sum_Ico _ (show 2 ≤ n by omega)]
           have hz : ∑ i ∈ Finset.Ico 2 n, row v i = 0 :=
             Finset.sum_eq_zero (fun i hi => hge0 i (Finset.mem_Ico.mp hi).1)
           omega
-        rw [pref_n_eq] at hvn; omega
+        rw [qi] at hvn; omega
       have ht_ge7 : 7 ≤ pref u 2 := by
         by_contra hlt
         have hru1_le2 : row u 1 ≤ 2 := by
-          have hv_anti := row_anti v (show 0 ≤ 1 by omega)
+          have hv_anti := qH       v (show 0 ≤ 1 by omega)
           rw [hrow_v 0, hrow_v 1] at hv_anti; simp at hv_anti
           have hp2 : pref u 2 = row u 0 + row u 1 := by
-            rw [pref_succ u 1, pref_succ u 0, pref_zero]; omega
+            rw [qC u 1, qC u 0, qE]; omega
           omega
         have hru0_le4 : row u 0 ≤ 4 := by
           have hp2 : pref u 2 = row u 0 + row u 1 := by
-            rw [pref_succ u 1, pref_succ u 0, pref_zero]; omega
-          have := row_anti u (show 1 ≤ 2 by omega)
+            rw [qC u 1, qC u 0, qE]; omega
+          have := qH       u (show 1 ≤ 2 by omega)
           omega
         have hcv2 : n - 3 ≤ pref (conj v) 2 := by
-          rw [pref_conj_eq_sum_min]
-          have hsum_eq : ∑ i ∈ Finset.range n, row v i = n := pref_n_eq v
+          rw [qm]
+          have hsum_eq : ∑ i ∈ Finset.range n, row v i = n := qi v
           have hle : ∑ i ∈ Finset.range n, row v i ≤ (∑ i ∈ Finset.range n, min (row v i) 2) + 3 := by
             have h0 : row v 0 ≤ min (row v 0) 2 + 2 := by rw [hrow_v 0]; simp <;> omega
             have h1 : row v 1 ≤ min (row v 1) 2 + 1 := by rw [hrow_v 1]; simp <;> omega
@@ -4807,8 +4807,8 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
               have hi2 : 2 ≤ i := (Finset.mem_Ico.mp hi).1
               have hrv2 : row v 2 ≤ 1 := by
                 rw [hrow_v 2]; simp
-                have := row_anti u (show 1 ≤ 2 by omega); omega
-              have := row_anti v hi2; omega
+                have := qH       u (show 1 ≤ 2 by omega); omega
+              have := qH v hi2; omega
             rw [← Finset.sum_range_add_sum_Ico _ (show 2 ≤ n by omega),
                 ← Finset.sum_range_add_sum_Ico (fun i => min (row v i) 2) (show 2 ≤ n by omega)]
             have hr := Finset.sum_le_sum hrest
@@ -4816,29 +4816,29 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
             omega
           omega
         exact hnot (hphiBot_of_col3 hru1_le2 hru2_ge2 hcv2)
-      exact m2_forces_e1 hn hθ hvm hother ht_ge7 ht_le huv
+      exact zo hn hθ hvm hother ht_ge7 ht_le huv
     · -- m ≥ 3!
       have hm3 : 3 ≤ m := by omega
       set B := row u (m - 1)
-      have hB_pos : 1 ≤ B := le_trans hrm_pos (row_anti u (by omega))
+      have hB_pos : 1 ≤ B := le_trans hrm_pos (qH       u (by omega))
       by_cases hB1 : B = 1
       · -- B = 1: row u (m - 1) = 1, row u m = 1, row v m = 0 -> pref u m = n - 1, pref v m = n!
-        have hrm1 : row u m = 1 := by have := row_anti u (show m - 1 ≤ m by omega); omega
+        have hrm1 : row u m = 1 := by have := qH       u (show m - 1 ≤ m by omega); omega
         have hrv_m : row v m = 0 := by rw [hrow_v m]; simp [show m ≠ m - 1 by omega, hrm1]
-        have hge0 : ∀ i ≥ m, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv_m ▸ row_anti v hi)
+        have hge0 : ∀ i ≥ m, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv_m ▸ qH v hi)
         have hmn : m ≤ n := by
           by_contra hgt
-          have := row_eq_zero_of_ge u (show n ≤ m by omega); omega
+          have := qP                u (show n ≤ m by omega); omega
         have hvm_n : pref v m = n := by
           have h1 : pref v n = pref v m := by
             unfold pref; rw [← Finset.sum_range_add_sum_Ico _ hmn]
             have hz : ∑ i ∈ Finset.Ico m n, row v i = 0 :=
               Finset.sum_eq_zero (fun i hi => hge0 i (Finset.mem_Ico.mp hi).1)
             omega
-          rw [pref_n_eq] at h1; omega
+          rw [qi] at h1; omega
         have h2m_le : 2 * m ≤ n := by
           have hrm2 : 2 ≤ row u (m - 2) := by
-            have hv_a := row_anti v (show m - 2 ≤ m - 1 by omega)
+            have hv_a := qH       v (show m - 2 ≤ m - 1 by omega)
             rw [hrow_v (m - 2), hrow_v (m - 1)] at hv_a
             simp [show m - 2 ≠ m - 1 by omega, show m - 2 ≠ m by omega] at hv_a
             omega
@@ -4847,66 +4847,66 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
             calc 2 * (m - 1) = ∑ _i ∈ Finset.range (m - 1), 2 := by simp [mul_comm]
               _ ≤ ∑ i ∈ Finset.range (m - 1), row u i := Finset.sum_le_sum (fun i hi => by
                   have := Finset.mem_range.mp hi
-                  exact le_trans hrm2 (row_anti u (by omega)))
+                  exact le_trans hrm2 (qH       u (by omega)))
           have hp_m : pref u m = pref u (m - 1) + 1 := by
-            have hps := pref_succ u (m - 1); rw [show m - 1 + 1 = m by omega] at hps; omega
+            have hps := qC        u (m - 1); rw [show m - 1 + 1 = m by omega] at hps; omega
           omega
         -- Join (u, v) with z = [n - m] + 1^m -> ([n - m] + 1^m, [n - m, 2] + 1^{m - 2}) = conj(H1(m))!
         let z : Nat.Partition n := mkPart [n - m] m (by simp) (by simp <;> omega) (by simp <;> omega)
         let b1 : Nat.Partition n := mkPart [n - m, 2] (m - 2) (by simp <;> omega) (by simp <;> omega) (by simp <;> omega)
-        have hjoin : θ z b1 := cong_join_step hθ z huv
-          (join_eq_right (fun k => by
-            change pref u k ≤ pref z k; dsimp only [z]; rw [pref_mkPart]
+        have hjoin : θ z b1 := qX hθ z huv
+          (qf            (fun k => by
+            change pref u k ≤ pref z k; dsimp only [z]; rw [qB]
             have h1 : pref u (m - 1) = n - 2 := by
-              have hps := pref_succ u (m - 1); rw [show m - 1 + 1 = m by omega] at hps; omega
+              have hps := qC        u (m - 1); rw [show m - 1 + 1 = m by omega] at hps; omega
             have hstep_back : ∀ k ≤ m - 1, pref u k ≤ n - m + (k - 1) := by
               intro k hk
               by_cases hk0 : k = 0
-              · subst hk0; simp [pref_zero]
+              · subst hk0; simp [qE]
               · have htail : m - 1 - k ≤ ∑ i ∈ Finset.Ico k (m - 1), row u i := by
                   calc m - 1 - k = ∑ _i ∈ Finset.Ico k (m - 1), 1 := by simp [Nat.card_Ico]
                     _ ≤ ∑ i ∈ Finset.Ico k (m - 1), row u i := Finset.sum_le_sum (fun i hi => by
                         have := (Finset.mem_Ico.mp hi).2
-                        exact le_trans (by omega) (row_anti u (by omega)))
+                        exact le_trans (by omega) (qH       u (by omega)))
                 have hsp : pref u k + ∑ i ∈ Finset.Ico k (m - 1), row u i = pref u (m - 1) := by
                   unfold pref; exact Finset.sum_range_add_sum_Ico _ hk
                 omega
             match k with
-            | 0 => simp [pref_zero]
+            | 0 => simp [qE]
             | k + 1 =>
               by_cases hk : k + 1 ≤ m - 1
               · have := hstep_back (k + 1) hk; simp; split_ifs <;> omega
               · by_cases hkm : k + 1 = m
                 · subst hkm; simp; split_ifs <;> omega
-                · have := pref_le_n u (k + 1); simp; split_ifs <;> omega))
-          (join_eq_of_isJoin
+                · have := qQ u (k + 1); simp; split_ifs <;> omega))
+          (qK
             (fun k => by
-              change pref v k ≤ pref b1 k; dsimp only [b1]; rw [pref_mkPart]
+              change pref v k ≤ pref b1 k; dsimp only [b1]; rw [qB]
               have h1 : pref v (m - 1) = n - 2 := by
                 rw [hother (m - 1) (by omega)]
-                have hps := pref_succ u (m - 1); rw [show m - 1 + 1 = m by omega] at hps; omega
+                have hps := qC        u (m - 1); rw [show m - 1 + 1 = m by omega] at hps; omega
               have hstep_back : ∀ k ≤ m - 1, pref v k ≤ n - m + (k - 1) := by
                 intro k hk
                 by_cases hk0 : k = 0
-                · subst hk0; simp [pref_zero]
+                · subst hk0; simp [qE]
                 · have htail : m - 1 - k ≤ ∑ i ∈ Finset.Ico k (m - 1), row v i := by
                     calc m - 1 - k = ∑ _i ∈ Finset.Ico k (m - 1), 1 := by simp [Nat.card_Ico]
                       _ ≤ ∑ i ∈ Finset.Ico k (m - 1), row v i := Finset.sum_le_sum (fun i hi => by
                           have hi2 := (Finset.mem_Ico.mp hi).2
                           have hrv_ge : 1 ≤ row v (m - 1) := by rw [hrow_v (m - 1)]; simp <;> omega
-                          exact le_trans hrv_ge (row_anti v (by omega)))
+                          exact le_trans hrv_ge (qH       v (by omega)))
                   have hsp : pref v k + ∑ i ∈ Finset.Ico k (m - 1), row v i = pref v (m - 1) := by
                     unfold pref; exact Finset.sum_range_add_sum_Ico _ hk
                   omega
               match k with
-              | 0 => simp [pref_zero]
+              | 0 => simp [qE]
               | 1 => have := hstep_back 1 (by omega); simp <;> omega
               | k + 2 =>
                 by_cases hk : k + 2 ≤ m - 1
                 · have := hstep_back (k + 2) hk; simp; split_ifs <;> omega
-                · have := pref_le_n v (k + 2); simp; split_ifs <;> omega)
+                · have := qQ v (k + 2); simp; split_ifs <;> omega)
             (fun k => by
-              change pref z k ≤ pref b1 k; dsimp only [z, b1]; simp only [pref_mkPart]
+              change pref z k ≤ pref b1 k; dsimp only [z, b1]; simp only [qB]
               match k with
               | 0 | 1 | 2 => simp <;> omega
               | k + 3 => simp <;> omega)
@@ -4914,14 +4914,14 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
               change pref b1 k ≤ pref x k
               have hx1 := hzx 1; change pref z 1 ≤ pref x 1 at hx1
               have hxm := hvx m; change pref v m ≤ pref x m at hxm
-              dsimp only [z] at hx1; rw [pref_mkPart] at hx1
+              dsimp only [z] at hx1; rw [qB] at hx1
               have hx2 : n - m + 2 ≤ pref x 2 := by
                 by_contra hlt
-                have hrx1 : row x 1 ≤ 1 := by rw [row_eq_pref_sub]; simp only [Nat.reduceAdd]; simp at hx1; omega
+                have hrx1 : row x 1 ≤ 1 := by rw [qV]; simp only [Nat.reduceAdd]; simp at hx1; omega
                 have hsum_tail : ∑ i ∈ Finset.Ico 2 m, row x i ≤ m - 2 := by
                   calc ∑ i ∈ Finset.Ico 2 m, row x i
                       ≤ ∑ _i ∈ Finset.Ico 2 m, 1 := Finset.sum_le_sum (fun i hi =>
-                          le_trans (row_anti x (by have := (Finset.mem_Ico.mp hi).1; omega)) hrx1)
+                          le_trans (qH       x (by have := (Finset.mem_Ico.mp hi).1; omega)) hrx1)
                     _ = m - 2 := by simp [Nat.card_Ico]
                 have hsp : pref x 2 + ∑ i ∈ Finset.Ico 2 m, row x i = pref x m := by
                   unfold pref; exact Finset.sum_range_add_sum_Ico _ (by omega)
@@ -4931,12 +4931,12 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
                 | zero => simp <;> omega
                 | succ d ih =>
                   by_cases hfull : pref x (2 + d) = n
-                  · have := pref_ge_n_of_eq x hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
-                  · have hst := pref_succ_ge_of_lt_n x (2 + d) (lt_of_le_of_ne (pref_le_n x _) hfull)
+                  · have := qJ              x hfull (show 2 + d ≤ 2 + (d + 1) by omega); omega
+                  · have hst := qZ x (2 + d) (lt_of_le_of_ne (qQ x _) hfull)
                     rw [show 2 + d + 1 = 2 + (d + 1) by omega] at hst; omega
-              dsimp only [b1]; rw [pref_mkPart]
+              dsimp only [b1]; rw [qB]
               match k with
-              | 0 => simp [pref_zero]
+              | 0 => simp [qE]
               | 1 => simp at hx1 ⊢; omega
               | k + 2 =>
                 have hst := hstep k; rw [show 2 + k = k + 2 by omega] at hst
@@ -4945,9 +4945,9 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
         have hconj_H1 : conj (partH1 m (by omega) (by omega)).1 = b1 ∧
                         conj (partH1 m (by omega) (by omega)).2 = z := by
           constructor
-          · apply ext_of_row; intro i
+          · apply zQ; intro i
             dsimp only [partH1, b1]
-            rw [row_conj, col_mkPart_eq _ _ _ _ _ (by omega), row_mkPart]
+            rw [qq      , zR            _ _ _ _ _ (by omega), zd]
             match i with
             | 0 => simp <;> omega
             | 1 => simp [show 2 ≤ m by omega]
@@ -4962,9 +4962,9 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
               · have h1 : ¬ (i + 2 + 1 ≤ m) := by omega
                 have h2 : ¬ (i + 2 + 1 ≤ 2) := by omega
                 simp [h1, h2, show ¬ (i + 2 < 2) by omega, show ¬ (i + 2 < 2 + (m - 2)) by omega]
-          · apply ext_of_row; intro i
+          · apply zQ; intro i
             dsimp only [partH1, z]
-            rw [row_conj, col_mkPart_eq _ _ _ _ _ (by omega), row_mkPart]
+            rw [qq      , zR            _ _ _ _ _ (by omega), zd]
             match i with
             | 0 => simp <;> omega
             | i + 1 =>
@@ -4977,15 +4977,15 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
               · have h1 : ¬ (i + 1 + 1 ≤ m + 1) := by omega
                 simp [h1, show ¬ (i + 1 < 1) by omega, hilt]
         -- Apply H1_forces_e1 to dualSetoid θ!
-        have hdual_H1 : dualSetoid θ (partH1 m (by omega) (by omega)).1 (partH1 m (by omega) (by omega)).2 := by
+        have hdual_H1 : qo         θ (partH1 m (by omega) (by omega)).1 (partH1 m (by omega) (by omega)).2 := by
           change θ (conj _) (conj _)
           rw [hconj_H1.1, hconj_H1.2]
           exact θ.symm hjoin
-        have hdual_e1 : dualSetoid θ (e1 hn).1 (e1 hn).2 :=
-          H1_forces_e1 hn (isCong_dual hθ) hm3 (by omega) hdual_H1
+        have hdual_e1 : qo θ (e1 hn).1 (e1 hn).2 :=
+          zt           hn (zH          hθ) hm3 (by omega) hdual_H1
         change θ (conj (e1 hn).1) (conj (e1 hn).2) at hdual_e1
-        rw [(conj_e1_eq_e0 hn).1, (conj_e1_eq_e0 hn).2] at hdual_e1
-        exact e0_forces_e1 hn hθ (θ.symm hdual_e1)
+        rw [(qx hn).1, (qx hn).2] at hdual_e1
+        exact zp hn hθ (θ.symm hdual_e1)
       · -- B ≥ 2!
         have hB2 : 2 ≤ B := by omega
         -- Check the two guard conditions for (u, v):
@@ -4994,7 +4994,7 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
           rcases hspec with ⟨rfl, hB_eq, hu2_eq⟩
           have hB_eq' : row u 2 = 2 := hB_eq
           have hu3_eq : pref u 3 = n - 1 := by
-            have hps := pref_succ u 2; simp only [Nat.reduceAdd] at hps; omega
+            have hps := qC u 2; simp only [Nat.reduceAdd] at hps; omega
           have hv3_eq : pref v 3 = n := by omega
           set q := n / 3
           set r := n % 3
@@ -5005,17 +5005,17 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
             (by dsimp only [L3]; split_ifs <;> (simp <;> omega))
             (by dsimp only [L3]; split_ifs <;> (simp <;> omega))
           have hw3_2 : pref w3 2 = n - q := by
-            dsimp only [w3, L3]; split_ifs <;> (rw [pref_ofList_eq_sum_take]; simp <;> omega)
+            dsimp only [w3, L3]; split_ifs <;> (rw [qA]; simp <;> omega)
           have hw3_3 : pref w3 3 = n := by
-            dsimp only [w3, L3]; split_ifs <;> (rw [pref_ofList_eq_sum_take]; simp <;> omega)
-          have huv3 : θ (meet u w3) (meet v w3) := ((isCong_iff θ).mp hθ u v w3 huv).2
+            dsimp only [w3, L3]; split_ifs <;> (rw [qA]; simp <;> omega)
+          have huv3 : θ (meet u w3) (meet v w3) := ((qI θ).mp hθ u v w3 huv).2
           have hvm3 : pref (meet v w3) 3 = pref (meet u w3) 3 + 1 := by
-            rw [pref_meet, pref_meet, hw3_3]; omega
+            rw [qY, qY, hw3_3]; omega
           have hoth3 : ∀ k, k ≠ 3 → pref (meet v w3) k = pref (meet u w3) k := fun k hk => by
-            rw [pref_meet, pref_meet, hother k hk]
+            rw [qY, qY, hother k hk]
           have hB3 : row (meet u w3) 2 = q - 1 := by
-            rw [row_eq_pref_sub]; simp only [Nat.reduceAdd]; rw [pref_meet, pref_meet, hw3_2, hw3_3]; omega
-          exact m3_B2_core_forces_e1 hn hθ (by omega) hvm3 hoth3
+            rw [qV]; simp only [Nat.reduceAdd]; rw [qY, qY, hw3_2, hw3_3]; omega
+          exact zS                   hn hθ (by omega) hvm3 hoth3
             (by change 2 ≤ row (meet u w3) 2; omega)
             (fun _ h => by omega) huv3
         · -- Check why (m = 3 ∧ B = 2 ∧ pref u 2 = 6) is impossible (it lies in ker phiBot!)
@@ -5025,27 +5025,27 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
             subst hm_3
             have hB_eq : B = 2 := hB_2
             have hru1_ge3 : 3 ≤ row u 1 := by
-              have hva := row_anti v (show 1 ≤ 2 by omega)
+              have hva := qH       v (show 1 ≤ 2 by omega)
               rw [hrow_v 1, hrow_v 2] at hva; simp at hva; omega
             have hru01 : row u 0 + row u 1 = 6 := by
-              rw [pref_succ u 1, pref_succ u 0, pref_zero] at h6; omega
-            have hru0_3 : row u 0 = 3 := by have := row_anti u (show 0 ≤ 1 by omega); omega
+              rw [qC u 1, qC u 0, qE] at h6; omega
+            have hru0_3 : row u 0 = 3 := by have := qH       u (show 0 ≤ 1 by omega); omega
             have hru1_3 : row u 1 = 3 := by omega
             have hrv_le3 : ∀ i, row v i ≤ 3 := fun i => by
               have h0 : row v 0 = 3 := by rw [hrow_v 0]; simp <;> omega
-              exact h0 ▸ row_anti v (Nat.zero_le i)
+              exact h0 ▸ qH v (Nat.zero_le i)
             have hrv3_le1 : row v 3 ≤ 1 := by
               rw [hrow_v 3]; simp
-              have := row_anti u (show 2 ≤ 3 by omega); omega
+              have := qH       u (show 2 ≤ 3 by omega); omega
             have hcv2 : n - 3 ≤ pref (conj v) 2 := by
-              rw [pref_conj_eq_sum_min]
-              have hsum_eq : ∑ i ∈ Finset.range n, row v i = n := pref_n_eq v
+              rw [qm]
+              have hsum_eq : ∑ i ∈ Finset.range n, row v i = n := qi v
               have hle : ∑ i ∈ Finset.range n, row v i ≤ (∑ i ∈ Finset.range n, min (row v i) 2) + 3 := by
                 have h0 : row v 0 ≤ min (row v 0) 2 + 1 := by have := hrv_le3 0; omega
                 have h1 : row v 1 ≤ min (row v 1) 2 + 1 := by have := hrv_le3 1; omega
                 have h2 : row v 2 ≤ min (row v 2) 2 + 1 := by have := hrv_le3 2; omega
                 have hrest : ∀ i ∈ Finset.Ico 3 n, row v i ≤ min (row v i) 2 := fun i hi => by
-                  have := row_anti v (Finset.mem_Ico.mp hi).1; omega
+                  have := qH v (Finset.mem_Ico.mp hi).1; omega
                 rw [← Finset.sum_range_add_sum_Ico _ (show 3 ≤ n by omega),
                     ← Finset.sum_range_add_sum_Ico (fun i => min (row v i) 2) (show 3 ≤ n by omega)]
                 have hr := Finset.sum_le_sum hrest
@@ -5054,24 +5054,24 @@ lemma typeH_forces_e1 {n : ℕ} (hn : 13 ≤ n) {θ : Setoid (Nat.Partition n)} 
               omega
             have hru3_eq2 : row u 3 = 2 := by
               by_contra hne
-              have hr3 : row u 3 = 1 := by have := row_anti u (show 2 ≤ 3 by omega); omega
+              have hr3 : row u 3 = 1 := by have := qH       u (show 2 ≤ 3 by omega); omega
               have hrv3 : row v 3 = 0 := by rw [hrow_v 3]; simp [hr3]
-              have hge0 : ∀ i ≥ 3, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv3 ▸ row_anti v hi)
+              have hge0 : ∀ i ≥ 3, row v i = 0 := fun i hi => Nat.eq_zero_of_le_zero (hrv3 ▸ qH v hi)
               have hvn : pref v n = pref v 3 := by
                 unfold pref; rw [← Finset.sum_range_add_sum_Ico _ (show 3 ≤ n by omega)]
                 have hz : ∑ i ∈ Finset.Ico 3 n, row v i = 0 :=
                   Finset.sum_eq_zero (fun i hi => hge0 i (Finset.mem_Ico.mp hi).1)
                 omega
-              rw [pref_n_eq] at hvn
-              have hv3 : pref v 3 = 9 := by rw [hvm, pref_succ u 2]; omega
+              rw [qi] at hvn
+              have hv3 : pref v 3 = 9 := by rw [hvm, qC u 2]; omega
               omega
             exact hnot (hphiBot_of_col3 (by omega) (by omega) hcv2)
-          exact m3_B2_core_forces_e1 hn hθ hm3 hvm hother hB2 hguard huv
+          exact zS hn hθ hm3 hvm hother hB2 hguard huv
 
 lemma meetIrr_thetaN {n : ℕ} (hn : 13 ≤ n) : MeetIrr (thetaN hn) := by
   refine ⟨?_, ?_⟩
   · intro htop
-    apply not_thetaN_e1 hn
+    apply zk hn
     rw [htop]; trivial
   · intro θ₁ θ₂ h1 h2 hinf
     by_contra hboth
@@ -5085,24 +5085,24 @@ lemma meetIrr_thetaN {n : ℕ} (hn : 13 ≤ n) : MeetIrr (thetaN hn) := by
       intro θ hθ hle hne
       rcases exists_cover_of_gt hn hθ hle hne with ⟨u, v, hcov, huv, hnot⟩
       rcases cover_typeH_or_typeV hcov with hH | hV
-      · exact typeH_forces_e1 hn hθ hH hnot huv
+      · exact zg hn hθ hH hnot huv
       · have hnot_dual : ¬ thetaN hn (conj v) (conj u) := fun h => by
           apply hnot
           rcases h with h | h
           · exact Or.inr (by simpa [phiBot] using h.symm)
-          · exact Or.inl (by simpa [phiBot, conj_conj] using h.symm)
-        have hdual_e1 : dualSetoid θ (e1 hn).1 (e1 hn).2 :=
-          typeH_forces_e1 hn (isCong_dual hθ) hV hnot_dual (by
+          · exact Or.inl (by simpa [phiBot, qM] using h.symm)
+        have hdual_e1 : qo θ (e1 hn).1 (e1 hn).2 :=
+          zg              hn (zH          hθ) hV hnot_dual (by
             change θ (conj (conj v)) (conj (conj u))
-            rw [conj_conj, conj_conj]; exact θ.symm huv)
+            rw [qM, qM]; exact θ.symm huv)
         change θ (conj (e1 hn).1) (conj (e1 hn).2) at hdual_e1
-        rw [(conj_e1_eq_e0 hn).1, (conj_e1_eq_e0 hn).2] at hdual_e1
-        exact e0_forces_e1 hn hθ (θ.symm hdual_e1)
+        rw [(qx hn).1, (qx hn).2] at hdual_e1
+        exact zp hn hθ (θ.symm hdual_e1)
     have he1_1 : θ₁ (e1 hn).1 (e1 hn).2 := hforce θ₁ h1 hle1 hboth.1
     have he1_2 : θ₂ (e1 hn).1 (e1 hn).2 := hforce θ₂ h2 hle2 hboth.2
     have he1_inf : (θ₁ ⊓ θ₂) (e1 hn).1 (e1 hn).2 := ⟨he1_1, he1_2⟩
     rw [hinf] at he1_inf
-    exact not_thetaN_e1 hn he1_inf
+    exact zk hn he1_inf
 
 theorem main_proof :
     ∀ n : ℕ, 13 ≤ n →
@@ -5111,9 +5111,9 @@ theorem main_proof :
         ((Fintype.card (Nat.Partition n) : ℤ) - 4 * n + 7 - (-1) ^ n) := by
   intro n hn
   constructor
-  · exact ⟨thetaN hn, isCong_thetaN hn, meetIrr_thetaN hn, card_quotient_thetaN hn⟩
+  · exact ⟨thetaN hn, zl hn, meetIrr_thetaN hn, zU hn⟩
   · rintro k ⟨θ, hθ, hirr, rfl⟩
-    rw [← card_quotient_thetaN hn]
+    rw [← zU hn]
     have h12 := twelve_le_card_quotient_thetaN hn
     rcases thetaN_le_or_card_le_12 hn hθ hirr with hle | hcard12
     · have hsurj : Function.Surjective
