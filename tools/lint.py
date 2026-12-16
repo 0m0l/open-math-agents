@@ -872,11 +872,11 @@ try:
     # Retry short reads through EOF without rounding up to a larger block.
     with io.BufferedReader(open(path, "rb", buffering=0), buffer_size=1) as candidate:
         raw = candidate.read(limit + 1)
-except OSError as e:
-    errors.append(f"{rel}: unreadable ({e.strerror})")
-else:
     if len(raw) > limit:
         errors.append(f"file larger than {cap_kib} KiB")
+except (FileNotFoundError, NotADirectoryError, IsADirectoryError, PermissionError) as e:
+    # Leave runner failures such as EIO to the batch checker's no-verdict retry path.
+    errors.append(f"{rel}: unreadable ({e.strerror})")
 if errors:
     out.update(ok=False, errors=errors)
     print(json.dumps(out, ensure_ascii=False))
