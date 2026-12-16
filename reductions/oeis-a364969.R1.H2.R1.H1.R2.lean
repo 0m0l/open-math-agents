@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a364969_R1_H2_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a364969.R1.H2.R1.H1
+
 /-!
 # A364969 via concentration of ranks and a quadratic comparison
 
