@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a076868_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a076868.R1.H3
+
 -- Reduction oeis-a076868.R1.H3.R1 of step oeis-a076868.R1.H3
 -- Credit: @TheBeems
 
