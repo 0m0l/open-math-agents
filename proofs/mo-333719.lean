@@ -532,7 +532,7 @@ theorem d_tetra (a b c e : G) : d 2 (tetra a b c e) =
   rw [show (-1 : coeff.{u}) ^ 3 = -1 by apply ULift.ext; norm_num]
   exact Finsupp.single_neg _ _
 
-theorem triangle_translate (g a b c : G) :
+theorem qn (g a b c : G) :
     triangle (g*a) (g*b) (g*c) = triangle a b c := by
   unfold triangle
   simp [mul_assoc]
@@ -617,7 +617,7 @@ theorem avgTriangle_reindex (h a b : ι → G) (p q r : Equiv.Perm ι) :
 theorem avgTriangle_translate (g : G) (h a b : ι → G) :
     avgTriangle (fun j => g * h j) (fun j => g * a j) (fun j => g * b j) =
       avgTriangle h a b := by
-  simp only [avgTriangle, triangle_translate]
+  simp only [avgTriangle, qn]
 
 theorem avgAntiTriangle_swap (h a b : ι → G) :
     avgAntiTriangle h b a = -avgAntiTriangle h a b := by
@@ -699,15 +699,15 @@ end OctahedronBar
 namespace OctahedronFaces
 
 abbrev Vertex := Fin 6
-abbrev TruncatedVertex := Vertex × Vertex
+abbrev ql := Vertex × Vertex
 
-def hexagon : Fin 8 → Fin 6 → TruncatedVertex :=
+def hexagon : Fin 8 → Fin 6 → ql :=
   ![![(0, 2), (2, 0), (2, 3), (3, 2), (3, 0), (0, 3)], ![(0, 3), (3, 0), (3, 5), (5, 3), (5, 0), (0, 5)], ![(0, 5), (5, 0), (5, 4), (4, 5), (4, 0), (0, 4)], ![(0, 4), (4, 0), (4, 2), (2, 4), (2, 0), (0, 2)], ![(1, 3), (3, 1), (3, 2), (2, 3), (2, 1), (1, 2)], ![(1, 5), (5, 1), (5, 3), (3, 5), (3, 1), (1, 3)], ![(1, 4), (4, 1), (4, 5), (5, 4), (5, 1), (1, 5)], ![(1, 2), (2, 1), (2, 4), (4, 2), (4, 1), (1, 4)]]
 
-def cusp : Fin 6 → Fin 4 → TruncatedVertex :=
+def cusp : Fin 6 → Fin 4 → ql :=
   ![![(0, 2), (0, 3), (0, 5), (0, 4)], ![(1, 3), (1, 2), (1, 4), (1, 5)], ![(2, 3), (2, 0), (2, 4), (2, 1)], ![(3, 0), (3, 2), (3, 1), (3, 5)], ![(4, 0), (4, 5), (4, 1), (4, 2)], ![(5, 0), (5, 3), (5, 1), (5, 4)]]
 
-def edgeAt (j : Fin 72) : TruncatedVertex × TruncatedVertex :=
+def edgeAt (j : Fin 72) : ql × ql :=
   match finSumFinEquiv.symm j with
   | Sum.inl (k : Fin 48) =>
     let (f,t) := (finProdFinEquiv : Fin 8 × Fin 6 ≃ Fin 48).symm k
@@ -716,24 +716,24 @@ def edgeAt (j : Fin 72) : TruncatedVertex × TruncatedVertex :=
     let (f,t) := (finProdFinEquiv : Fin 6 × Fin 4 ≃ Fin 24).symm k
     (cusp f t, cusp f (t + 1))
 
-def oppositeIndex : Fin 72 → Fin 72 :=
+def zr : Fin 72 → Fin 72 :=
   ![22, 56, 26, 60, 6, 48, 4, 63, 32, 68, 12, 49, 10, 71, 38, 64, 18, 50, 16, 67, 44, 57, 0, 51, 34, 61, 2, 59, 42, 52, 40, 69, 8, 62, 24, 55, 46, 65, 14, 70, 30, 54, 28, 58, 20, 66, 36, 53, 5, 11, 17, 23, 29, 47, 41, 35, 1, 21, 43, 27, 3, 25, 33, 7, 15, 37, 45, 19, 9, 31, 39, 13]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
-theorem oppositeIndex_involutive : Function.Involutive oppositeIndex := by
-  change ∀ i : Fin 72, oppositeIndex (oppositeIndex i) = i
+theorem oppositeIndex_involutive : Function.Involutive zr := by
+  change ∀ i : Fin 72, zr (zr i) = i
   decide
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
 theorem oppositeIndex_edgeAt (j : Fin 72) :
-    edgeAt (oppositeIndex j) = (edgeAt j).swap := by
+    edgeAt (zr j) = (edgeAt j).swap := by
   revert j
   decide
 
 def opposite : Equiv.Perm (Fin 72) :=
-  ⟨oppositeIndex, oppositeIndex, oppositeIndex_involutive, oppositeIndex_involutive⟩
+  ⟨zr, zr, oppositeIndex_involutive, oppositeIndex_involutive⟩
 
 theorem cusp_first (j : Fin 6) (i : Fin 4) : (cusp j i).1 = j := by
   revert j i
@@ -743,7 +743,7 @@ open scoped Matrix
 
 abbrev Mat := Matrix (Fin 2) (Fin 2) GaussianInt
 
-def representative : Vertex → Fin 2 → GaussianInt :=
+def qv : Vertex → Fin 2 → GaussianInt :=
   ![
     ![⟨1, 0⟩, ⟨0, 0⟩],
     ![⟨1, 0⟩, ⟨1, -1⟩],
@@ -752,10 +752,10 @@ def representative : Vertex → Fin 2 → GaussianInt :=
     ![⟨0, 1⟩, ⟨1, 0⟩],
     ![⟨1, 1⟩, ⟨1, 0⟩]]
 
-def basisMatrix (e : TruncatedVertex) : Mat :=
-  Matrix.of fun i j => if j = 0 then representative e.1 i else representative e.2 i
+def qz (e : ql) : Mat :=
+  Matrix.of fun i j => if j = 0 then qv e.1 i else qv e.2 i
 
-def gaussianUnit : Fin 4 → GaussianInt :=
+def zf : Fin 4 → GaussianInt :=
   ![⟨1, 0⟩, ⟨0, 1⟩, ⟨-1, 0⟩, ⟨0, -1⟩]
 
 def faceReflection : Fin 8 → Mat :=
@@ -783,30 +783,30 @@ def faceShift : Fin 8 → Fin 6 → Fin 4 × Fin 4 :=
     ![(2, 1), (1, 2), (1, 3), (3, 1), (3, 2), (2, 3)],
     ![(2, 1), (1, 2), (1, 3), (3, 1), (3, 2), (2, 3)]]
 
-def diagonalUnit (j : Fin 4 × Fin 4) : Mat :=
-  Matrix.diagonal ![gaussianUnit j.1, gaussianUnit j.2]
+def qo (j : Fin 4 × Fin 4) : Mat :=
+  Matrix.diagonal ![zf j.1, zf j.2]
 
 set_option maxRecDepth 4096 in
 theorem gaussianUnit_mul (a b : Fin 4) :
-    gaussianUnit (a + b) = gaussianUnit a * gaussianUnit b := by
+    zf (a + b) = zf a * zf b := by
   revert a b
   decide
 
 set_option maxRecDepth 4096 in
-theorem gaussianUnit_norm (a : Fin 4) : (gaussianUnit a).norm = 1 := by
+theorem gaussianUnit_norm (a : Fin 4) : (zf a).norm = 1 := by
   revert a
   decide
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
-theorem hexagon_det (f : Fin 8) (j : Fin 6) : (basisMatrix (hexagon f j)).det.norm = 1 := by
+theorem hexagon_det (f : Fin 8) (j : Fin 6) : (qz (hexagon f j)).det.norm = 1 := by
   revert f j
   simp only [Matrix.det_fin_two]
   decide
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 1500000 in
-theorem cusp_det (f : Fin 6) (j : Fin 4) : (basisMatrix (cusp f j)).det.norm = 1 := by
+theorem cusp_det (f : Fin 6) (j : Fin 4) : (qz (cusp f j)).det.norm = 1 := by
   revert f j
   simp only [Matrix.det_fin_two]
   decide
@@ -822,8 +822,8 @@ theorem faceReflection_sq (f : Fin 8) : faceReflection f * faceReflection f = 1 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2000000 in
 theorem faceReflection_basis (f : Fin 8) (j : Fin 6) :
-    faceReflection f * basisMatrix (hexagon f j) =
-      basisMatrix (hexagon f (faceReverse j)) * diagonalUnit (faceShift f j) := by
+    faceReflection f * qz (hexagon f j) =
+      qz (hexagon f (faceReverse j)) * qo (faceShift f j) := by
   apply Matrix.ext
   intro i k
   revert f j i k
@@ -842,56 +842,56 @@ namespace OctahedronFaces
 open OctahedronBar
 open scoped Matrix BigOperators
 
-abbrev GaussianGL := Matrix.GeneralLinearGroup (Fin 2) GaussianInt
+abbrev zD := Matrix.GeneralLinearGroup (Fin 2) GaussianInt
 abbrev DiagonalIndex := Fin 4 × Fin 4
-abbrev DistIndex := Bool × DiagonalIndex
+abbrev qR := Bool × DiagonalIndex
 
-noncomputable def edgeBasis (e : TruncatedVertex) : GaussianGL :=
-  if h : (basisMatrix e).det.norm = 1 then
+noncomputable def edgeBasis (e : ql) : zD :=
+  if h : (qz e).det.norm = 1 then
     Matrix.GeneralLinearGroup.mk'' _ ((Zsqrtd.norm_eq_one_iff' (by norm_num) _).1 h)
   else 1
 
-noncomputable def diagonalGroup (j : DiagonalIndex) : GaussianGL :=
-  Matrix.GeneralLinearGroup.mk'' (diagonalUnit j) (by
+noncomputable def diagonalGroup (j : DiagonalIndex) : zD :=
+  Matrix.GeneralLinearGroup.mk'' (qo j) (by
     apply (Zsqrtd.norm_eq_one_iff' (by norm_num) _).1
-    simp [diagonalUnit, Matrix.det_diagonal, Fin.prod_univ_two, Zsqrtd.norm_mul, gaussianUnit_norm])
+    simp [qo, Matrix.det_diagonal, Fin.prod_univ_two, Zsqrtd.norm_mul, gaussianUnit_norm])
 
-noncomputable def reflectionGroup (f : Fin 8) : GaussianGL :=
+noncomputable def reflectionGroup (f : Fin 8) : zD :=
   ⟨faceReflection f, faceReflection f, faceReflection_sq f, faceReflection_sq f⟩
 
-theorem edgeBasis_val (e : TruncatedVertex) (h : (basisMatrix e).det.norm = 1) :
-    (edgeBasis e).val = basisMatrix e := by
+theorem edgeBasis_val (e : ql) (h : (qz e).det.norm = 1) :
+    (edgeBasis e).val = qz e := by
   unfold edgeBasis
   rw [dif_pos h]
   rfl
 
-theorem diagonalGroup_val (j : DiagonalIndex) : (diagonalGroup j).val = diagonalUnit j := rfl
+theorem diagonalGroup_val (j : DiagonalIndex) : (diagonalGroup j).val = qo j := rfl
 
 theorem diagonalUnit_add (p q : DiagonalIndex) :
-    diagonalUnit (p + q) = diagonalUnit p * diagonalUnit q := by
-  unfold diagonalUnit
+    qo (p + q) = qo p * qo q := by
+  unfold qo
   rw [Matrix.diagonal_mul_diagonal]
   congr 1
   funext t
   fin_cases t <;> exact gaussianUnit_mul _ _
 
-noncomputable def edgeDist (e : TruncatedVertex) (i : DistIndex) : GaussianGL :=
+noncomputable def edgeDist (e : ql) (i : qR) : zD :=
   edgeBasis e * diagonalGroup i.2
 
-def anchorIndex (b : Bool) : Fin 6 := if b then 5 else 0
+def zs (b : Bool) : Fin 6 := if b then 5 else 0
 
-noncomputable def hexAnchor (f : Fin 8) (i : DistIndex) : GaussianGL :=
-  edgeDist (hexagon f (anchorIndex i.1)) i
+noncomputable def hexAnchor (f : Fin 8) (i : qR) : zD :=
+  edgeDist (hexagon f (zs i.1)) i
 
-noncomputable def cuspAnchor (f : Fin 6) : DistIndex → GaussianGL :=
+noncomputable def cuspAnchor (f : Fin 6) : qR → zD :=
   edgeDist (cusp f 0)
 
-def hexPerm (f : Fin 8) (j : Fin 6) : Equiv.Perm DistIndex :=
+def hexPerm (f : Fin 8) (j : Fin 6) : Equiv.Perm qR :=
   (Equiv.refl Bool).prodCongr (Equiv.addLeft (faceShift f j))
 
-def anchorPerm (f : Fin 8) : Equiv.Perm DistIndex where
-  toFun i := (!i.1, faceShift f (anchorIndex i.1) + i.2)
-  invFun i := (!i.1, i.2 - faceShift f (anchorIndex (!i.1)))
+def anchorPerm (f : Fin 8) : Equiv.Perm qR where
+  toFun i := (!i.1, faceShift f (zs i.1) + i.2)
+  invFun i := (!i.1, i.2 - faceShift f (zs (!i.1)))
   left_inv i := by
     rcases i with ⟨b, p⟩
     simp [add_comm]
@@ -899,29 +899,29 @@ def anchorPerm (f : Fin 8) : Equiv.Perm DistIndex where
     rcases i with ⟨b, p⟩
     simp [add_comm]
 
-theorem reflection_edgeDist (f : Fin 8) (j : Fin 6) (i : DistIndex) :
+theorem reflection_edgeDist (f : Fin 8) (j : Fin 6) (i : qR) :
     reflectionGroup f * edgeDist (hexagon f j) i =
       edgeDist (hexagon f (faceReverse j)) (hexPerm f j i) := by
   apply Units.ext
   simp only [edgeDist, Units.val_mul, edgeBasis_val _ (hexagon_det f j),
     edgeBasis_val _ (hexagon_det f (faceReverse j)), diagonalGroup_val]
-  change faceReflection f * (basisMatrix (hexagon f j) * diagonalUnit i.2) =
-    basisMatrix (hexagon f (faceReverse j)) * diagonalUnit (faceShift f j + i.2)
+  change faceReflection f * (qz (hexagon f j) * qo i.2) =
+    qz (hexagon f (faceReverse j)) * qo (faceShift f j + i.2)
   rw [← mul_assoc, faceReflection_basis, mul_assoc, diagonalUnit_add]
 
-theorem anchorIndex_flip (b : Bool) : anchorIndex (!b) = faceReverse (anchorIndex b) := by
+theorem anchorIndex_flip (b : Bool) : zs (!b) = faceReverse (zs b) := by
   revert b
   decide
 
-theorem reflection_anchor (f : Fin 8) (i : DistIndex) :
+theorem reflection_anchor (f : Fin 8) (i : qR) :
     reflectionGroup f * hexAnchor f i = hexAnchor f (anchorPerm f i) := by
   unfold hexAnchor
   rw [reflection_edgeDist]
   unfold edgeDist
-  change edgeBasis (hexagon f (faceReverse (anchorIndex i.1))) *
-      diagonalGroup (faceShift f (anchorIndex i.1) + i.2) =
-    edgeBasis (hexagon f (anchorIndex (!i.1))) *
-      diagonalGroup (faceShift f (anchorIndex i.1) + i.2)
+  change edgeBasis (hexagon f (faceReverse (zs i.1))) *
+      diagonalGroup (faceShift f (zs i.1) + i.2) =
+    edgeBasis (hexagon f (zs (!i.1))) *
+      diagonalGroup (faceShift f (zs i.1) + i.2)
   rw [anchorIndex_flip]
 
 theorem hexagon_bar_zero (f : Fin 8) :
@@ -930,7 +930,7 @@ theorem hexagon_bar_zero (f : Fin 8) :
     (hexPerm f) (reflection_anchor f) (reflection_edgeDist f) faceReverse_next
 
 theorem sum_surface_edges {M : Type*} [AddCommMonoid M]
-    (f : TruncatedVertex → TruncatedVertex → M) :
+    (f : ql → ql → M) :
     (∑ j : Fin 72, f (edgeAt j).1 (edgeAt j).2) =
       (∑ j : Fin 8, ∑ k : Fin 6, f (hexagon j k) (hexagon j (k + 1))) +
       (∑ j : Fin 6, ∑ k : Fin 4, f (cusp j k) (cusp j (k + 1))) := by
@@ -942,23 +942,23 @@ theorem sum_surface_edges {M : Type*} [AddCommMonoid M]
     Sum.map_inl, Sum.map_inr]
   rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
 
-noncomputable def barCone : Bar GaussianGL 3 :=
+noncomputable def barCone : Bar zD 3 :=
   (∑ j : Fin 8,
     conePolygon 1 (hexAnchor j) (fun k => edgeDist (hexagon j k)) (Equiv.addRight 1)) +
   (∑ j : Fin 6,
     conePolygon 1 (cuspAnchor j) (fun k => edgeDist (cusp j k)) (Equiv.addRight 1))
 
-noncomputable def cuspSurface : Bar GaussianGL 2 :=
+noncomputable def cuspSurface : Bar zD 2 :=
   ∑ j : Fin 6, polygon (cuspAnchor j) (fun k => edgeDist (cusp j k)) (Equiv.addRight 1)
 
 theorem octahedron_boundary : d 2 barCone = cuspSurface := by
   classical
-  have hcancel := pairedEdges_zero (1 : GaussianGL)
+  have hcancel := pairedEdges_zero (1 : zD)
     (fun j => edgeDist (edgeAt j).1) (fun j => edgeDist (edgeAt j).2)
     opposite (fun j => by
       have h := oppositeIndex_edgeAt j
-      change edgeDist (edgeAt (oppositeIndex j)).1 = edgeDist (edgeAt j).2 ∧
-        edgeDist (edgeAt (oppositeIndex j)).2 = edgeDist (edgeAt j).1
+      change edgeDist (edgeAt (zr j)).1 = edgeDist (edgeAt j).2 ∧
+        edgeDist (edgeAt (zr j)).2 = edgeDist (edgeAt j).1
       rw [h]
       exact ⟨rfl, rfl⟩)
   rw [sum_surface_edges (fun a b => avgConeEdge 1 (edgeDist a) (edgeDist b))] at hcancel
@@ -970,7 +970,7 @@ theorem octahedron_boundary : d 2 barCone = cuspSurface := by
     avgConeEdge 1 (edgeDist (cusp j k)) (edgeDist (cusp j (k + 1)))
   let P := ∑ j : Fin 6, polygon (cuspAnchor j) (fun k => edgeDist (cusp j k)) (Equiv.addRight 1)
   change X + Y = 0 at hcancel
-  change -(Fintype.card DistIndex • X) + (P - Fintype.card DistIndex • Y) = P
+  change -(Fintype.card qR • X) + (P - Fintype.card qR • Y) = P
   rw [add_eq_zero_iff_eq_neg.mp hcancel, smul_neg, neg_neg]
   abel
 
@@ -985,7 +985,7 @@ def cuspInverse : Fin 6 → Mat :=
 
 set_option maxRecDepth 4096 in
 theorem cuspInverse_mul (f : Fin 6) :
-    cuspInverse f * basisMatrix (cusp f 0) = 1 := by
+    cuspInverse f * qz (cusp f 0) = 1 := by
   apply Matrix.ext
   intro i j
   apply Zsqrtd.ext <;> revert f i j <;>
@@ -993,7 +993,7 @@ theorem cuspInverse_mul (f : Fin 6) :
 
 set_option maxRecDepth 4096 in
 theorem cuspInverse_lower (f : Fin 6) (j : Fin 4) :
-    (cuspInverse f * basisMatrix (cusp f j)) 1 0 = 0 := by
+    (cuspInverse f * qz (cusp f j)) 1 0 = 0 := by
   revert f j
   simp only [Matrix.mul_apply, Fin.sum_univ_two]
   decide
@@ -1009,12 +1009,12 @@ theorem cuspBasis_inv (f : Fin 6) : (edgeBasis (cusp f 0))⁻¹.val = cuspInvers
     _ = (cuspInverse f * g.val) * g⁻¹.val := by rw [h, one_mul]
     _ = _ := by rw [mul_assoc, g.mul_inv, mul_one]
 
-theorem cuspTranslated_lower (f : Fin 6) (j : Fin 4) (i : DistIndex) :
+theorem cuspTranslated_lower (f : Fin 6) (j : Fin 4) (i : qR) :
     (((edgeBasis (cusp f 0))⁻¹ * edgeDist (cusp f j) i).val) 1 0 = 0 := by
   simp only [edgeDist, Units.val_mul, edgeBasis_val _ (cusp_det f j), cuspBasis_inv, diagonalGroup_val]
-  rw [← mul_assoc, diagonalUnit, Matrix.mul_diagonal, cuspInverse_lower, zero_mul]
+  rw [← mul_assoc, qo, Matrix.mul_diagonal, cuspInverse_lower, zero_mul]
 
-def upper : Subgroup GaussianGL where
+def upper : Subgroup zD where
   carrier := {g | g.val 1 0 = 0}
   one_mem' := by change (1 : Mat) 1 0 = 0; decide
   mul_mem' {g h} hg hh := by
@@ -1033,7 +1033,7 @@ def upper : Subgroup GaussianGL where
     simp only [Matrix.mul_apply, Fin.sum_univ_two, hg, zero_mul, zero_add, hz] at h
     exact (mul_eq_zero.mp h).resolve_left hii
 
-noncomputable def cuspLift (f : Fin 6) (j : Fin 4) (i : DistIndex) : upper :=
+noncomputable def cuspLift (f : Fin 6) (j : Fin 4) (i : qR) : upper :=
   ⟨(edgeBasis (cusp f 0))⁻¹ * edgeDist (cusp f j) i, cuspTranslated_lower f j i⟩
 
 noncomputable def upperCuspSurface : Bar upper 2 :=
@@ -1041,7 +1041,7 @@ noncomputable def upperCuspSurface : Bar upper 2 :=
 
 theorem includeUpper_triangle (a b c : upper) :
     Finsupp.mapDomain (fun t : Fin 2 → upper => upper.subtype ∘ t) (triangle a b c) =
-      triangle (a : GaussianGL) (b : GaussianGL) (c : GaussianGL) := by
+      triangle (a : zD) (b : zD) (c : zD) := by
   rw [triangle, Finsupp.mapDomain_single]
   congr 1
   funext i
@@ -1053,7 +1053,7 @@ theorem includeUpper_cuspSurface :
     Finsupp.mapDomain (fun t : Fin 2 → upper => upper.subtype ∘ t) upperCuspSurface =
       cuspSurface := by
   classical
-  let m : Bar upper 2 →+ Bar GaussianGL 2 := Finsupp.mapDomain.addMonoidHom (fun t : Fin 2 → upper => upper.subtype ∘ t)
+  let m : Bar upper 2 →+ Bar zD 2 := Finsupp.mapDomain.addMonoidHom (fun t : Fin 2 → upper => upper.subtype ∘ t)
   change m upperCuspSurface = cuspSurface
   simp only [upperCuspSurface, cuspSurface, polygon, avgAntiTriangle, avgTriangle, map_sum, map_sub]
   apply Finset.sum_congr rfl
@@ -1069,11 +1069,11 @@ theorem includeUpper_cuspSurface :
     apply Finset.sum_congr rfl
     intro k _
     refine (includeUpper_triangle _ _ _).trans ?_
-    exact triangle_translate _ _ _ _
+    exact qn _ _ _ _
 
 theorem upperCuspSurface_cycle : d 1 upperCuspSurface = 0 := by
   let P := groupHomology.inhomogeneousChains (OctahedronBar.triv upper)
-  let Q := groupHomology.inhomogeneousChains (OctahedronBar.triv GaussianGL)
+  let Q := groupHomology.inhomogeneousChains (OctahedronBar.triv zD)
   let m : P ⟶ Q := groupHomology.chainsMap upper.subtype (𝟙 _)
   have hm (n : ℕ) (c : Bar upper n) :
       m.f n c = Finsupp.mapDomain (fun t => upper.subtype ∘ t) c := by
@@ -1100,22 +1100,22 @@ theorem upperCuspSurface_cycle : d 1 upperCuspSurface = 0 := by
   rw [groupHomology.inhomogeneousChains.d_def, groupHomology.inhomogeneousChains.d_def] at hzero
   exact hzero
 
-def projectiveDet (a b : Vertex) : GaussianInt :=
-  representative a 0 * representative b 1 - representative a 1 * representative b 0
+def zq (a b : Vertex) : GaussianInt :=
+  qv a 0 * qv b 1 - qv a 1 * qv b 0
 
-def crossNum (a b c d : Vertex) : GaussianInt := projectiveDet a c * projectiveDet b d
+def crossNum (a b c d : Vertex) : GaussianInt := zq a c * zq b d
 
-def crossDen (a b c d : Vertex) : GaussianInt := projectiveDet a d * projectiveDet b c
+def crossDen (a b c d : Vertex) : GaussianInt := zq a d * zq b c
 
-def allDistinct (a b c d : Vertex) : Prop :=
+def zt (a b c d : Vertex) : Prop :=
   a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d
 
-instance (a b c d : Vertex) : Decidable (allDistinct a b c d) := by
-  unfold allDistinct
+instance (a b c d : Vertex) : Decidable (zt a b c d) := by
+  unfold zt
   infer_instance
 
 def shapeSign (a b c d : Vertex) : ℤ :=
-  if allDistinct a b c d then
+  if zt a b c d then
     if 0 < ((crossNum a b c d) * star (crossDen a b c d)).im then 1 else -1
   else 0
 
@@ -1139,7 +1139,7 @@ theorem hexagon_shapeOrbit (f : Fin 8) (j : Fin 6) (swapped : Bool) :
     let a := (hexagon f (0 : Fin 6)).1
     let b := (hexagon f (if swapped then j + 1 else j)).1
     let c := (hexagon f (if swapped then j else j + 1)).1
-    allDistinct 0 a b c → shapeOrbit 0 a b c := by
+    zt 0 a b c → shapeOrbit 0 a b c := by
   revert f j swapped
   decide
 
@@ -1167,7 +1167,7 @@ theorem d_triple (a b c : G) :
   rw [triple, d_tetra]
   unfold pair
   have ht : triangle a (a * b) (a * b * c) = triangle 1 b (b * c) := by
-    simpa only [mul_one, mul_assoc] using triangle_translate a 1 b (b * c)
+    simpa only [mul_one, mul_assoc] using qn a 1 b (b * c)
   rw [ht, mul_assoc a b c]
 
 noncomputable def commutingPair (a c : G) : Bar G 2 := pair a c - pair c a
@@ -1204,7 +1204,7 @@ theorem d_prismTriangle (s a b c : G) :
 
 theorem prismEdge_translate (s g a b : G) :
     prismEdge s (g * a) (g * b) = prismEdge s a b := by
-  simp only [prismEdge, mul_assoc, triangle_translate]
+  simp only [prismEdge, mul_assoc, qn]
 
 noncomputable def prismPair (s a b : G) : Bar G 3 :=
   prismTriangle s 1 a (a * b) - prismTriangle s 1 b (b * a)
@@ -1212,7 +1212,7 @@ noncomputable def prismPair (s a b : G) : Bar G 3 :=
 theorem triangle_conjugate (s a b : G) :
     triangle (1 * s⁻¹) (a * s⁻¹) ((a * b) * s⁻¹) =
       pair (s * a * s⁻¹) (s * b * s⁻¹) := by
-  rw [← triangle_translate s]
+  rw [← qn s]
   unfold pair
   congr 1 <;> group
 
@@ -1242,26 +1242,26 @@ namespace OctahedronBar
 
 open scoped Matrix
 
-def rootTransvection {m : ℕ} {R : Type u} [CommRing R] {i j : Fin m}
+def qF {m : ℕ} {R : Type u} [CommRing R] {i j : Fin m}
     (hij : i ≠ j) (r : R) : Matrix.GeneralLinearGroup (Fin m) R :=
   Matrix.SpecialLinearGroup.toGL (Matrix.SpecialLinearGroup.transvection hij r)
 
 theorem rootTransvection_rankThree_fill {R : Type u} [CommRing R] (r : R) :
     ∃ x : Bar (Matrix.GeneralLinearGroup (Fin 3) R) 3,
       d 2 x = commutingPair
-        (rootTransvection (i := 0) (j := 1) (by decide) (1 : R))
-        (rootTransvection (i := 0) (j := 1) (by decide) r) := by
-  let a := rootTransvection (i := 0) (j := 2) (m := 3) (by decide) (1 : R)
-  let b := rootTransvection (i := 2) (j := 1) (m := 3) (by decide) (1 : R)
-  let q := rootTransvection (i := 0) (j := 1) (m := 3) (by decide) (1 : R)
-  let c := rootTransvection (i := 0) (j := 1) (m := 3) (by decide) r
+        (qF (i := 0) (j := 1) (by decide) (1 : R))
+        (qF (i := 0) (j := 1) (by decide) r) := by
+  let a := qF (i := 0) (j := 2) (m := 3) (by decide) (1 : R)
+  let b := qF (i := 2) (j := 1) (m := 3) (by decide) (1 : R)
+  let q := qF (i := 0) (j := 1) (m := 3) (by decide) (1 : R)
+  let c := qF (i := 0) (j := 1) (m := 3) (by decide) r
   refine ⟨shuffle b a c + shuffle q (b * a) c - shuffle a b c, ?_⟩
   apply d_fill_commutator a b q c
   all_goals
     apply Matrix.GeneralLinearGroup.ext
     intro i j
     fin_cases i <;> fin_cases j <;>
-      simp [a, b, q, c, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+      simp [a, b, q, c, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
         Matrix.SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_three,
         Matrix.single, Matrix.one_apply, Matrix.add_apply] <;> ring
 
@@ -1280,10 +1280,10 @@ noncomputable def twiceDiagonal (F : Type u) [Field F] [CharZero F] :
 theorem rootTransvection_rankTwo_fill {F : Type u} [Field F] [CharZero F] (r : F) :
     ∃ x : Bar (Matrix.GeneralLinearGroup (Fin 2) F) 3,
       d 2 x = 3 • commutingPair
-        (rootTransvection (i := 0) (j := 1) (by decide) (1 : F))
-        (rootTransvection (i := 0) (j := 1) (by decide) r) := by
-  let a := rootTransvection (i := 0) (j := 1) (m := 2) (by decide) (1 : F)
-  let b := rootTransvection (i := 0) (j := 1) (m := 2) (by decide) r
+        (qF (i := 0) (j := 1) (by decide) (1 : F))
+        (qF (i := 0) (j := 1) (by decide) r) := by
+  let a := qF (i := 0) (j := 1) (m := 2) (by decide) (1 : F)
+  let b := qF (i := 0) (j := 1) (m := 2) (by decide) r
   let s := twiceDiagonal F
   refine ⟨prismPair s a b + shuffle a a (b * b) - 2 • shuffle b b a, ?_⟩
   apply d_fill_dilation s a b
@@ -1291,7 +1291,7 @@ theorem rootTransvection_rankTwo_fill {F : Type u} [Field F] [CharZero F] (r : F
     apply Matrix.GeneralLinearGroup.ext
     intro i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [a, b, s, twiceDiagonal, rootTransvection,
+      norm_num [a, b, s, twiceDiagonal, qF,
         Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
         Matrix.SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.single, Matrix.one_apply, Matrix.add_apply, Matrix.vecMul, dotProduct] <;> ring
@@ -1590,9 +1590,9 @@ noncomputable def avgTransitionEdge (a b : G) : Bar G 2 :=
 noncomputable def avgTransitionTriangle (a b c : G) : Bar G 3 :=
   ∑ i, ∑ j, ∑ k, transitionTriangle a (a * e i) b (b * e j) c (c * e k)
 
-theorem avgTransitionEdge_translate (g a b : G) :
+theorem zP (g a b : G) :
     avgTransitionEdge e (g*a) (g*b) = avgTransitionEdge e a b := by
-  simp only [avgTransitionEdge, transitionEdge, mul_assoc, triangle_translate]
+  simp only [avgTransitionEdge, transitionEdge, mul_assoc, qn]
 
 theorem d_avgTransitionTriangle (a b c : G) :
     d 2 (avgTransitionTriangle e a b c) =
@@ -1622,12 +1622,12 @@ noncomputable def squareCorrection (a b : G) : Bar G 3 :=
 theorem d_squareCorrection (a b : G) (hab : Commute a b) :
     d 2 (squareCorrection a b) = squareChain a b - 2 • commutingPair a b := by
   have ha : triangle a (a*b) a = triangle 1 b 1 := by
-    simpa only [mul_one] using triangle_translate a 1 b 1
+    simpa only [mul_one] using qn a 1 b 1
   have hb : triangle b (a*b) b = triangle 1 a 1 := by
     rw [hab.eq]
-    simpa only [mul_one] using triangle_translate b 1 a 1
+    simpa only [mul_one] using qn b 1 a 1
   have hc (x : G) : triangle x x x = triangle (1 : G) 1 1 := by
-    simpa only [mul_one] using triangle_translate x 1 1 1
+    simpa only [mul_one] using qn x 1 1 1
   simp only [squareCorrection, map_sub, map_add, d_tetra, ha, hb, hc, squareChain,
     antiTriangle, commutingPair, pair]
   rw [← hab.eq]
@@ -1647,15 +1647,15 @@ theorem d_squareTransition (a b : G) (hab : Commute a b) :
       polygon e (fun j i => squareVertex a b j * e i) (Equiv.addRight 1) -
         Fintype.card ι ^ 3 • squareChain a b := by
   have h₁ : avgTransitionEdge e a (a*b) = avgTransitionEdge e 1 b := by
-    simpa only [mul_one] using avgTransitionEdge_translate e a 1 b
+    simpa only [mul_one] using zP e a 1 b
   have h₂ : avgTransitionEdge e (a*b) a = avgTransitionEdge e b 1 := by
-    simpa only [mul_one] using avgTransitionEdge_translate e a b 1
+    simpa only [mul_one] using zP e a b 1
   have h₃ : avgTransitionEdge e (a*b) b = avgTransitionEdge e a 1 := by
     rw [hab.eq]
-    simpa only [mul_one] using avgTransitionEdge_translate e b a 1
+    simpa only [mul_one] using zP e b a 1
   have h₄ : avgTransitionEdge e b (a*b) = avgTransitionEdge e 1 a := by
     rw [hab.eq]
-    simpa only [mul_one] using avgTransitionEdge_translate e b 1 a
+    simpa only [mul_one] using zP e b 1 a
   have hp : polygon e (fun j i => squareVertex a b j * e i) (Equiv.addRight 1) =
       (avgAntiTriangle e (fun i => 1*e i) (fun i => a*e i) +
        avgAntiTriangle e (fun i => a*e i) (fun i => a*b*e i) +
@@ -1688,9 +1688,9 @@ open OctahedronBar
 open scoped Matrix BigOperators
 
 noncomputable def upperRoot (x : GaussianInt) : upper :=
-  ⟨rootTransvection (i := 0) (j := 1) (by decide) x, by
-    change (rootTransvection (i := 0) (j := 1) (m := 2) (by decide) x).val 1 0 = 0
-    simp [rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+  ⟨qF (i := 0) (j := 1) (by decide) x, by
+    change (qF (i := 0) (j := 1) (m := 2) (by decide) x).val 1 0 = 0
+    simp [qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply, Matrix.single]⟩
 
 theorem upperRoot_val (x : GaussianInt) :
@@ -1698,7 +1698,7 @@ theorem upperRoot_val (x : GaussianInt) :
   apply Matrix.ext
   intro i j
   fin_cases i <;> fin_cases j <;>
-    simp [upperRoot, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+    simp [upperRoot, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply, Matrix.single]
 
 theorem upperRoot_add (x y : GaussianInt) : upperRoot (x+y) = upperRoot x * upperRoot y := by
@@ -1720,7 +1720,7 @@ theorem upperRoot_zero : upperRoot 0 = 1 := by
 noncomputable def upperDiag (p : DiagonalIndex) : upper :=
   ⟨diagonalGroup p, by
     change (diagonalGroup p).val 1 0 = 0
-    rw [diagonalGroup_val, diagonalUnit]
+    rw [diagonalGroup_val, qo]
     exact Matrix.diagonal_apply_ne _ (by decide)⟩
 
 theorem upperDiag_add (p q : DiagonalIndex) :
@@ -1749,15 +1749,15 @@ def cuspShift (f : Fin 6) (j : Fin 4) : DiagonalIndex :=
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 3000000 in
 theorem cusp_rotation_matrix (f : Fin 6) (j : Fin 4) :
-    cuspInverse f * basisMatrix (cusp f j) =
-      diagonalUnit (cuspRotation f, 0) * !![1, squareCoordinates j; 0, 1] *
-        diagonalUnit (cuspShift f j) := by
+    cuspInverse f * qz (cusp f j) =
+      qo (cuspRotation f, 0) * !![1, squareCoordinates j; 0, 1] *
+        qo (cuspShift f j) := by
   apply Matrix.ext
   intro i k
   apply Zsqrtd.ext <;> revert f j i k <;>
     simp only [Matrix.mul_apply, Fin.sum_univ_two] <;> decide
 
-theorem cuspLift_eq_square (f : Fin 6) (j : Fin 4) (i : DistIndex) :
+theorem cuspLift_eq_square (f : Fin 6) (j : Fin 4) (i : qR) :
     cuspLift f j i = upperDiag (cuspRotation f, 0) *
       (squareVertex (upperRoot 1) (upperRoot ⟨0,1⟩) j *
         upperDiag (cuspShift f j + i.2)) := by
@@ -1772,18 +1772,18 @@ theorem cuspLift_eq_square (f : Fin 6) (j : Fin 4) (i : DistIndex) :
 
 theorem polygon_cuspLift (f : Fin 6) :
     polygon (cuspLift f 0) (cuspLift f) (Equiv.addRight 1) =
-      polygon (fun i : DistIndex => upperDiag i.2) (fun j i =>
+      polygon (fun i : qR => upperDiag i.2) (fun j i =>
         squareVertex (upperRoot 1) (upperRoot ⟨0,1⟩) j * upperDiag i.2)
         (Equiv.addRight 1) := by
   classical
-  let p (j : Fin 4) : Equiv.Perm DistIndex :=
+  let p (j : Fin 4) : Equiv.Perm qR :=
     (Equiv.refl Bool).prodCongr (Equiv.addLeft (cuspShift f j))
   let g := upperDiag (cuspRotation f, 0)
-  let v (j : Fin 4) (i : DistIndex) :=
+  let v (j : Fin 4) (i : qR) :=
     squareVertex (upperRoot 1) (upperRoot ⟨0,1⟩) j * upperDiag i.2
-  have h (j : Fin 4) (i : DistIndex) : cuspLift f j i = g * v j (p j i) :=
+  have h (j : Fin 4) (i : qR) : cuspLift f j i = g * v j (p j i) :=
     cuspLift_eq_square f j i
-  have h0 (i : DistIndex) : v 0 i = upperDiag i.2 := one_mul _
+  have h0 (i : qR) : v 0 i = upperDiag i.2 := one_mul _
   have h' (j : Fin 4) : cuspLift f j = fun i => g * v j (p j i) := funext (h j)
   have ht (j k : Fin 4) :
       avgTriangle (cuspLift f 0) (cuspLift f j) (cuspLift f k) =
@@ -1795,12 +1795,12 @@ theorem polygon_cuspLift (f : Fin 6) :
 
 theorem cuspSurface_reduction :
     ∃ t : Bar upper 3, d 2 t = upperCuspSurface -
-      (6 * (2 * Fintype.card DistIndex ^ 3)) •
+      (6 * (2 * Fintype.card qR ^ 3)) •
         commutingPair (upperRoot 1) (upperRoot ⟨0,1⟩) := by
   have hc : Commute (upperRoot 1) (upperRoot ⟨0,1⟩) := by
     show upperRoot 1 * upperRoot ⟨0,1⟩ = upperRoot ⟨0,1⟩ * upperRoot 1
     rw [← upperRoot_add, ← upperRoot_add, add_comm]
-  obtain ⟨t, ht⟩ := averagedSquare_boundary (fun i : DistIndex => upperDiag i.2) _ _ hc
+  obtain ⟨t, ht⟩ := averagedSquare_boundary (fun i : qR => upperDiag i.2) _ _ hc
   refine ⟨6 • t, ?_⟩
   rw [map_nsmul, ht, smul_sub, ← mul_smul]
   congr 1
@@ -1872,24 +1872,24 @@ theorem push_dilFill (f : G →* H) (s q c : G) :
 open scoped Matrix
 
 def elementaryA (R : Type u) [CommRing R] :=
-  rootTransvection (m := 3) (i := 0) (j := 2) (by decide) (1 : R)
+  qF (m := 3) (i := 0) (j := 2) (by decide) (1 : R)
 
 def elementaryB (R : Type u) [CommRing R] :=
-  rootTransvection (m := 3) (i := 2) (j := 1) (by decide) (1 : R)
+  qF (m := 3) (i := 2) (j := 1) (by decide) (1 : R)
 
 def elementary₂ {R : Type u} [CommRing R] (r : R) :=
-  rootTransvection (m := 2) (i := 0) (j := 1) (by decide) r
+  qF (m := 2) (i := 0) (j := 1) (by decide) r
 
 def elementary₃ {R : Type u} [CommRing R] (r : R) :=
-  rootTransvection (m := 3) (i := 0) (j := 1) (by decide) r
+  qF (m := 3) (i := 0) (j := 1) (by decide) r
 
 theorem root_map {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S) {m : ℕ}
     {i j : Fin m} (h : i ≠ j) (r : R) :
-    Matrix.GeneralLinearGroup.map f (rootTransvection h r) = rootTransvection h (f r) := by
+    Matrix.GeneralLinearGroup.map f (qF h r) = qF h (f r) := by
   apply Matrix.GeneralLinearGroup.ext
   intro a b
-  change f ((rootTransvection h r).val a b) = (rootTransvection h (f r)).val a b
-  simp only [rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+  change f ((qF h r).val a b) = (qF h (f r)).val a b
+  simp only [qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Matrix.SpecialLinearGroup.transvection_coe, Matrix.add_apply, map_add, Matrix.one_apply,
     Matrix.single_apply]
   split <;> split <;> simp_all
@@ -1910,7 +1910,7 @@ theorem stabilize_elementary {R : Type u} [CommRing R] (r : R) :
   change Matrix.fromBlocks (elementary₂ r).val 0 0 1
       (finSumFinEquiv.symm i) (finSumFinEquiv.symm j) = (elementary₃ r).val i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementary₂, elementary₃, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+    simp [elementary₂, elementary₃, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply,
       blockIndexZero, blockIndexOne, blockIndexTwo]
 
@@ -1946,7 +1946,7 @@ theorem d_integralCuspFill {R : Type u} [CommRing R] (r : R) :
     apply Matrix.GeneralLinearGroup.ext
     intro i j
     fin_cases i <;> fin_cases j <;>
-      simp [elementaryA, elementaryB, elementary₃, rootTransvection,
+      simp [elementaryA, elementaryB, elementary₃, qF,
         Matrix.SpecialLinearGroup.coe_GL_coe_matrix, Matrix.SpecialLinearGroup.transvection_coe,
         Matrix.mul_apply, Fin.sum_univ_three, Matrix.single, Matrix.one_apply, Matrix.add_apply] <;> ring
 
@@ -1957,7 +1957,7 @@ theorem d_fieldCuspFill {F : Type u} [Field F] [CharZero F] (r : F) :
     apply Matrix.GeneralLinearGroup.ext
     intro i j
     fin_cases i <;> fin_cases j <;>
-      norm_num [elementary₂, twiceDiagonal, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+      norm_num [elementary₂, twiceDiagonal, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
         Matrix.SpecialLinearGroup.transvection_coe, Matrix.mul_apply, Fin.sum_univ_two,
         Matrix.single, Matrix.one_apply, Matrix.add_apply, Matrix.vecMul, dotProduct] <;> ring
 
@@ -1965,21 +1965,21 @@ theorem elementaryA_val (R : Type u) [CommRing R] :
     (elementaryA R).val = !![1,0,1;0,1,0;0,0,1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementaryA, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+    simp [elementaryA, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply, Matrix.add_apply]
 
 theorem elementaryB_val (R : Type u) [CommRing R] :
     (elementaryB R).val = !![1,0,0;0,1,0;0,1,1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementaryB, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+    simp [elementaryB, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply, Matrix.add_apply]
 
 theorem elementary₃_val {R : Type u} [CommRing R] (r : R) :
     (elementary₃ r).val = !![1,r,0;0,1,0;0,0,1] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
-    simp [elementary₃, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+    simp [elementary₃, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
       Matrix.SpecialLinearGroup.transvection_coe, Matrix.single, Matrix.one_apply, Matrix.add_apply]
 
 set_option maxHeartbeats 2500000 in
@@ -2060,13 +2060,13 @@ open OctahedronBar
 noncomputable def correction : Bar upper 3 := Classical.choose cuspSurface_reduction
 
 theorem correction_boundary : d 2 correction = upperCuspSurface -
-    (6 * (2 * Fintype.card DistIndex ^ 3)) • commutingPair (upperRoot 1) (upperRoot ⟨0,1⟩) :=
+    (6 * (2 * Fintype.card qR ^ 3)) • commutingPair (upperRoot 1) (upperRoot ⟨0,1⟩) :=
   Classical.choose_spec cuspSurface_reduction
 
-noncomputable def correctedCone : Bar GaussianGL 3 := barCone - push upper.subtype 3 correction
+noncomputable def correctedCone : Bar zD 3 := barCone - push upper.subtype 3 correction
 
 theorem correctedCone_boundary : d 2 correctedCone =
-    (6 * (2 * Fintype.card DistIndex ^ 3)) •
+    (6 * (2 * Fintype.card qR ^ 3)) •
       commutingPair (elementary₂ (1 : GaussianInt)) (elementary₂ ⟨0,1⟩) := by
   simp only [correctedCone, map_sub, ← push_d, correction_boundary,
     octahedron_boundary, map_nsmul, push_pair]
@@ -2081,7 +2081,7 @@ namespace OctahedronBar
 
 open scoped Matrix
 
-def upperTriangular (R : Type u) [CommRing R] [IsDomain R] :
+def qq (R : Type u) [CommRing R] [IsDomain R] :
     Subgroup (Matrix.GeneralLinearGroup (Fin 2) R) where
   carrier := {g | g.val 1 0 = 0}
   one_mem' := by simp [Matrix.one_apply]
@@ -2102,17 +2102,17 @@ def upperTriangular (R : Type u) [CommRing R] [IsDomain R] :
     exact (mul_eq_zero.mp h).resolve_left hii
 
 theorem elementary_upper {R : Type u} [CommRing R] [IsDomain R] (r : R) :
-    elementary₂ r ∈ upperTriangular R := by
+    elementary₂ r ∈ qq R := by
   change (elementary₂ r).val 1 0 = 0
-  simp [elementary₂, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+  simp [elementary₂, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Matrix.SpecialLinearGroup.transvection_coe, Matrix.one_apply, Matrix.single]
 
 theorem fieldCuspFill_triangular {F : Type u} [Field F] [CharZero F] (r : F) :
-    ∃ s : Bar (upperTriangular F) 3, push (upperTriangular F).subtype 3 s = fieldCuspFill r := by
-  let a : upperTriangular F := ⟨elementary₂ 1, elementary_upper 1⟩
-  let b : upperTriangular F := ⟨elementary₂ r, elementary_upper r⟩
-  let s : upperTriangular F := ⟨twiceDiagonal F, rfl⟩
-  exact ⟨dilationFill s a b, push_dilFill (upperTriangular F).subtype s a b⟩
+    ∃ s : Bar (qq F) 3, push (qq F).subtype 3 s = fieldCuspFill r := by
+  let a : qq F := ⟨elementary₂ 1, elementary_upper 1⟩
+  let b : qq F := ⟨elementary₂ r, elementary_upper r⟩
+  let s : qq F := ⟨twiceDiagonal F, rfl⟩
+  exact ⟨dilationFill s a b, push_dilFill (qq F).subtype s a b⟩
 
 end OctahedronBar
 
@@ -2237,7 +2237,7 @@ theorem homogeneousEvaluation_boundary (C : G → G → G → G → ℝ)
     rw [← hl a 1 b (b*c) (b*c*e)]
     simpa only [mul_one, mul_assoc, smul_zero] using congrArg (z • ·) hh
 
-theorem homogeneousEvaluation_vanish_on_push {H : Type u} [Group H] (f : H →* G)
+theorem zl {H : Type u} [Group H] (f : H →* G)
     (C : G → G → G → G → ℝ)
     (hl : ∀ g a b c e, C (g*a) (g*b) (g*c) (g*e) = C a b c e)
     (hz : ∀ a b c e, C (f a) (f b) (f c) (f e) = 0) (v : Bar H 3) :
@@ -2258,7 +2258,7 @@ namespace OctahedronFaces
 open OctahedronBar
 
 theorem anchor_first (f : Fin 8) (b : Bool) :
-    (hexagon f (anchorIndex b)).1 = (hexagon f 0).1 := by
+    (hexagon f (zs b)).1 = (hexagon f 0).1 := by
   revert f b
   decide
 
@@ -2268,17 +2268,17 @@ theorem gaussianCone_evaluation (p : GaussianInt →+* F)
     (C : Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F →
       Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F → ℝ)
     (hl : ∀ g a b c e, C (g*a) (g*b) (g*c) (g*e) = C a b c e) (D : ℝ)
-    (hhex : ∀ (f : Fin 8) (j k : Fin 6) (h a b : DistIndex),
+    (hhex : ∀ (f : Fin 8) (j k : Fin 6) (h a b : qR),
       C 1 (Matrix.GeneralLinearGroup.map p (hexAnchor f h))
         (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f j) a))
         (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f k) b)) =
           (shapeSign 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 : ℝ) * D)
-    (hcusp : ∀ (f : Fin 6) (j k : Fin 4) (h a b : DistIndex),
+    (hcusp : ∀ (f : Fin 6) (j k : Fin 4) (h a b : qR),
       C 1 (Matrix.GeneralLinearGroup.map p (cuspAnchor f h))
         (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f j) a))
         (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f k) b)) = 0) :
     homogeneousEvaluation C (raise (Matrix.GeneralLinearGroup.map p) 3 barCone) =
-      -8 * (Fintype.card DistIndex : ℝ)^3 * D := by
+      -8 * (Fintype.card qR : ℝ)^3 * D := by
   have next₆ (k : Fin 6) : Equiv.addRight 1 k = k + 1 := rfl
   have next₄ (k : Fin 4) : Equiv.addRight 1 k = k + 1 := rfl
   simp only [barCone, conePolygon, avgAntiTetra, antiTetra, map_add, map_sum,
@@ -2286,12 +2286,12 @@ theorem gaussianCone_evaluation (p : GaussianInt →+* F)
     sub_self, Finset.sum_const_zero, add_zero, next₆, next₄]
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hterm (f : Fin 8) (j : Fin 6) :
-      (Fintype.card DistIndex : ℝ) * ((Fintype.card DistIndex : ℝ) *
-        ((Fintype.card DistIndex : ℝ) *
+      (Fintype.card qR : ℝ) * ((Fintype.card qR : ℝ) *
+        ((Fintype.card qR : ℝ) *
           ((shapeSign 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f (j+1)).1 : ℝ) * D -
           (shapeSign 0 (hexagon f 0).1 (hexagon f (j+1)).1 (hexagon f j).1 : ℝ) * D))) =
           (idealTriangleCoefficient 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f (j+1)).1 : ℝ) *
-            ((Fintype.card DistIndex : ℝ)^3 * D) := by
+            ((Fintype.card qR : ℝ)^3 * D) := by
     simp only [idealTriangleCoefficient, Int.cast_sub]
     ring
   simp only [hterm, ← Finset.sum_mul, ← Int.cast_sum, normalized_volume_coefficient]
@@ -2309,7 +2309,7 @@ theorem elementary_gaussian_map {R : Type v} [CommRing R] (p : GaussianInt →+*
   apply Matrix.GeneralLinearGroup.ext
   intro i j
   change p ((elementary₂ a).val i j) = (elementary₂ (p a)).val i j
-  simp only [elementary₂, rootTransvection, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
+  simp only [elementary₂, qF, Matrix.SpecialLinearGroup.coe_GL_coe_matrix,
     Matrix.SpecialLinearGroup.transvection_coe, Matrix.add_apply, map_add, Matrix.one_apply,
     Matrix.single_apply]
   split <;> split <;> simp_all
@@ -2322,7 +2322,7 @@ open OctahedronBar
 
 variable {R F : Type u} [CommRing R] [Field F] [CharZero F]
 
-noncomputable def upperMap (p : GaussianInt →+* F) : upper →* upperTriangular F where
+noncomputable def upperMap (p : GaussianInt →+* F) : upper →* qq F where
   toFun g := ⟨Matrix.GeneralLinearGroup.map p g.val, by
     change p (g.val.val 1 0) = 0
     have h : g.val.val 1 0 = 0 := g.property
@@ -2332,7 +2332,7 @@ noncomputable def upperMap (p : GaussianInt →+* F) : upper →* upperTriangula
 
 theorem correctedCone_raised_boundary (p : GaussianInt →+* R) :
     d 2 (raise (Matrix.GeneralLinearGroup.map p) 3 correctedCone) =
-      (6 * (2 * Fintype.card DistIndex ^ 3)) •
+      (6 * (2 * Fintype.card qR ^ 3)) •
         commutingPair (elementary₂ 1) (elementary₂ (p ⟨0,1⟩)) := by
   rw [← raise_d, correctedCone_boundary, map_nsmul, raise_pair,
     elementary_gaussian_map, elementary_gaussian_map, map_one]
@@ -2342,25 +2342,25 @@ structure GaussianDetector (p : GaussianInt →+* F) where
     Matrix.GeneralLinearGroup (Fin 2) F → Matrix.GeneralLinearGroup (Fin 2) F → ℝ
   leftInvariant : ∀ g a b c e, C (g*a) (g*b) (g*c) (g*e) = C a b c e
   cocycle : ∀ a b c e h, C b c e h - C a c e h + C a b e h - C a b c h + C a b c e = 0
-  vanishUpper : ∀ a b c e : upperTriangular F, C a.val b.val c.val e.val = 0
+  vanishUpper : ∀ a b c e : qq F, C a.val b.val c.val e.val = 0
   value : ℝ
   value_ne_zero : value ≠ 0
-  hexagonValue : ∀ (f : Fin 8) (j k : Fin 6) (h a b : DistIndex),
+  hexagonValue : ∀ (f : Fin 8) (j k : Fin 6) (h a b : qR),
     C 1 (Matrix.GeneralLinearGroup.map p (hexAnchor f h))
       (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f j) a))
       (Matrix.GeneralLinearGroup.map p (edgeDist (hexagon f k) b)) =
         (shapeSign 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 : ℝ) * value
-  cuspValue : ∀ (f : Fin 6) (j k : Fin 4) (h a b : DistIndex),
+  cuspValue : ∀ (f : Fin 6) (j k : Fin 4) (h a b : qR),
     C 1 (Matrix.GeneralLinearGroup.map p (cuspAnchor f h))
       (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f j) a))
       (Matrix.GeneralLinearGroup.map p (edgeDist (cusp f k) b)) = 0
 
 theorem gaussian_correctedCone_evaluation (p : GaussianInt →+* F) (B : GaussianDetector p) :
     homogeneousEvaluation B.C (raise (Matrix.GeneralLinearGroup.map p) 3 correctedCone) =
-      -8 * (Fintype.card DistIndex : ℝ)^3 * B.value := by
+      -8 * (Fintype.card qR : ℝ)^3 * B.value := by
   have hc :
       raise (Matrix.GeneralLinearGroup.map p) 3 (push upper.subtype 3 correction) =
-        push (upperTriangular F).subtype 3 (raise (upperMap p) 3 correction) := by
+        push (qq F).subtype 3 (raise (upperMap p) 3 correction) := by
     -- Both sides are reindexing by the same composite group map, followed by
     -- the same map on the coefficient ring.
     classical
@@ -2374,7 +2374,7 @@ theorem gaussian_correctedCone_evaluation (p : GaussianInt →+* F) (B : Gaussia
       rw [Finsupp.mapDomain_single, raise_single, raise_push, raise_single]
       rfl
   rw [correctedCone, map_sub, map_sub, hc,
-    homogeneousEvaluation_vanish_on_push _ _ B.leftInvariant B.vanishUpper, sub_zero]
+    zl _ _ B.leftInvariant B.vanishUpper, sub_zero]
   exact gaussianCone_evaluation p B.C B.leftInvariant B.value B.hexagonValue B.cuspValue
 
 theorem gaussianCycles (e : GaussianInt →+* R) (f : R →+* F) (B : GaussianDetector (f.comp e)) :
@@ -2386,7 +2386,7 @@ theorem gaussianCycles (e : GaussianInt →+* R) (f : R →+* F) (B : GaussianDe
       homogeneousEvaluation B.C y ≠ 0 := by
   let v := raise (Matrix.GeneralLinearGroup.map e) 3 correctedCone
   let r := e ⟨0,1⟩
-  let m := 6 * (2 * Fintype.card DistIndex ^ 3)
+  let m := 6 * (2 * Fintype.card qR ^ 3)
   have hv : d 2 v = m • commutingPair (elementary₂ 1) (elementary₂ r) :=
     correctedCone_raised_boundary e
   obtain ⟨hx, hy, w, hw⟩ := assembleCusps f r m v hv
@@ -2397,13 +2397,13 @@ theorem gaussianCycles (e : GaussianInt →+* R) (f : R →+* F) (B : GaussianDe
       m • fieldCuspFill (f r)) ≠ 0
   obtain ⟨s, hs⟩ := fieldCuspFill_triangular (f r)
   rw [map_sub, map_nsmul, map_nsmul, ← hs,
-    homogeneousEvaluation_vanish_on_push (upperTriangular F).subtype _ B.leftInvariant B.vanishUpper,
+    zl (qq F).subtype _ B.leftInvariant B.vanishUpper,
     smul_zero, sub_zero]
   dsimp only [v]
   rw [raise_push, hmap, gaussian_correctedCone_evaluation, nsmul_eq_mul]
-  have hcard : (Fintype.card DistIndex : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.ne_of_gt (Fintype.card_pos (α := DistIndex)))
-  have hcoeff : (-8 : ℝ) * (Fintype.card DistIndex : ℝ)^3 ≠ 0 :=
+  have hcard : (Fintype.card qR : ℝ) ≠ 0 := by
+    exact_mod_cast (Nat.ne_of_gt (Fintype.card_pos (α := qR)))
+  have hcoeff : (-8 : ℝ) * (Fintype.card qR : ℝ)^3 ≠ 0 :=
     mul_ne_zero (by norm_num) (pow_ne_zero _ hcard)
   exact mul_ne_zero (by norm_num : (3 : ℝ) ≠ 0) (mul_ne_zero hcoeff B.value_ne_zero)
 
@@ -2705,13 +2705,13 @@ namespace OctahedronFaces
 
 open scoped Matrix
 
-theorem edgeDist_first_column (e : TruncatedVertex) (h : (basisMatrix e).det.norm = 1)
-    (i : DistIndex) (r : Fin 2) :
-    (edgeDist e i).val r 0 = gaussianUnit i.2.1 * representative e.1 r := by
+theorem edgeDist_first_column (e : ql) (h : (qz e).det.norm = 1)
+    (i : qR) (r : Fin 2) :
+    (edgeDist e i).val r 0 = zf i.2.1 * qv e.1 r := by
   rw [edgeDist, Units.val_mul, edgeBasis_val e h, diagonalGroup_val]
-  simp [diagonalUnit, Matrix.mul_diagonal, basisMatrix, mul_comm]
+  simp [qo, Matrix.mul_diagonal, qz, mul_comm]
 
-theorem gaussianUnit_ne_zero (i : Fin 4) : gaussianUnit i ≠ 0 := by
+theorem gaussianUnit_ne_zero (i : Fin 4) : zf i ≠ 0 := by
   intro h
   have hh := gaussianUnit_norm i
   rw [h, show (0 : GaussianInt).norm = 0 from rfl] at hh
@@ -2720,7 +2720,7 @@ theorem gaussianUnit_ne_zero (i : Fin 4) : gaussianUnit i ≠ 0 := by
 set_option maxHeartbeats 2500000 in
 set_option maxRecDepth 4096 in
 theorem hexagon_full_shapeOrbit (f : Fin 8) (j k : Fin 6) :
-    allDistinct 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 →
+    zt 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 →
     shapeOrbit 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 := by
   revert f j k
   decide
@@ -2733,18 +2733,18 @@ open Filter Set MeasureTheory
 open scoped Interval Topology Polynomial
 namespace GaussianVolume
 
-private def integrand (t : ℝ) := Real.log 2 + Real.log (Real.sin t)
+private def zC (t : ℝ) := Real.log 2 + Real.log (Real.sin t)
 
-private theorem integrable (a b : ℝ) : IntervalIntegrable integrand volume a b :=
+private theorem integrable (a b : ℝ) : IntervalIntegrable zC volume a b :=
   intervalIntegrable_const.add intervalIntegrable_log_sin
 
-def lob (t : ℝ) : ℝ := -(∫ s in 0..t, integrand s)
+def lob (t : ℝ) : ℝ := -(∫ s in 0..t, zC s)
 
 theorem lob_zero : lob 0 = 0 := by simp [lob]
 
 private theorem integral_integrand (t : ℝ) :
-    (∫ x in 0..t, integrand x) = t * Real.log 2 + ∫ x in 0..t, Real.log (Real.sin x) := by
-  unfold integrand
+    (∫ x in 0..t, zC x) = t * Real.log 2 + ∫ x in 0..t, Real.log (Real.sin x) := by
+  unfold zC
   rw [intervalIntegral.integral_add (f := fun _ => Real.log 2)
     (g := fun x => Real.log (Real.sin x)) intervalIntegrable_const
     (show IntervalIntegrable (Real.log ∘ Real.sin) volume 0 t from intervalIntegrable_log_sin),
@@ -2758,26 +2758,26 @@ theorem lob_half_pi : lob (Real.pi / 2) = 0 := by
   rw [lob, integral_integrand, integral_log_sin_zero_pi_div_two]
   ring
 
-private theorem integrand_even : Function.Even integrand := by
+private theorem integrand_even : Function.Even zC := by
   intro t
-  simp [integrand]
+  simp [zC]
 
-private theorem integrand_periodic : Function.Periodic integrand Real.pi := by
+private theorem integrand_periodic : Function.Periodic zC Real.pi := by
   intro t
-  simp [integrand, Real.sin_add_pi]
+  simp [zC, Real.sin_add_pi]
 
 theorem lob_odd : Function.Odd lob := by
   intro t
   unfold lob
-  have h := intervalIntegral.integral_comp_neg integrand (a := (0:ℝ)) (b := t)
-  simp only [neg_zero, show ∀ x, integrand (-x) = integrand x from integrand_even] at h
+  have h := intervalIntegral.integral_comp_neg zC (a := (0:ℝ)) (b := t)
+  simp only [neg_zero, show ∀ x, zC (-x) = zC x from integrand_even] at h
   rw [intervalIntegral.integral_symm (-t) 0, ← h, neg_neg]
 
 theorem lob_periodic : Function.Periodic lob Real.pi := by
   intro t
   have h := intervalIntegral.integral_comp_add_right (a := (0 : ℝ)) (b := t)
-    integrand Real.pi
-  simp only [show ∀ x, integrand (x + Real.pi) = integrand x from integrand_periodic, zero_add] at h
+    zC Real.pi
+  simp only [show ∀ x, zC (x + Real.pi) = zC x from integrand_periodic, zero_add] at h
   unfold lob
   rw [← intervalIntegral.integral_add_adjacent_intervals (integrable 0 Real.pi)
     (integrable Real.pi (t + Real.pi)), ← h]
@@ -2791,7 +2791,7 @@ theorem continuous_lob : Continuous lob := by
   exact intervalIntegral.continuous_primitive (fun a b => integrable a b) 0
 
 theorem hasDerivAt_lob {t : ℝ} (h : Real.sin t ≠ 0) :
-    HasDerivAt lob (-integrand t) t := by
+    HasDerivAt lob (-zC t) t := by
   exact (intervalIntegral.integral_hasDerivAt_right (integrable 0 t)
     ((measurable_const.add (Real.measurable_log.comp Real.continuous_sin.measurable)).stronglyMeasurable.stronglyMeasurableAtFilter) (continuousAt_const.add (Real.continuousAt_log h |>.comp
       Real.continuous_sin.continuousAt))).neg
@@ -2882,12 +2882,12 @@ private theorem lob_quarter_pi_pos : 0 < lob (Real.pi / 4) := by
     rw [Real.sin_pi_div_four] at hm
     have hs := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
     nlinarith [Real.sqrt_nonneg 2]
-  have hpos (t : ℝ) (ht : t ∈ Icc (Real.pi/4) (Real.pi/2)) : 0 < integrand t := by
+  have hpos (t : ℝ) (ht : t ∈ Icc (Real.pi/4) (Real.pi/2)) : 0 < zC t := by
     have h := hsin t ht
-    unfold integrand
+    unfold zC
     rw [← Real.log_mul (by norm_num) (by linarith : Real.sin t ≠ 0)]
     exact Real.log_pos (by linarith)
-  have hc : ContinuousOn integrand (Icc (Real.pi/4) (Real.pi/2)) := by
+  have hc : ContinuousOn zC (Icc (Real.pi/4) (Real.pi/2)) := by
     intro t ht
     apply ContinuousAt.continuousWithinAt
     exact continuousAt_const.add
@@ -2937,18 +2937,18 @@ private theorem hasDerivAt_phase_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
   have hn : f t ≠ 0 := fun h => ht (by simp [h])
   have hs : Real.sin (f t).arg ≠ 0 := by rw [Complex.sin_arg]; exact div_ne_zero ht (norm_ne_zero_iff.mpr hn)
   have h := (hasDerivAt_lob hs).comp t (hasDerivAt_arg_comp hf ht)
-  unfold integrand at h
+  unfold zC at h
   rw [Complex.sin_arg, Real.log_div ht (norm_ne_zero_iff.mpr hn)] at h
   simp only [Real.log_abs] 
   change HasDerivAt (fun x => phase (f x)) _ t at h
   convert h using 1 <;> ring
 
-def differential (z v : ℂ) : ℝ :=
+def zn (z v : ℂ) : ℝ :=
   Real.log ‖z‖ * ((-v) / (1-z)).im - Real.log ‖1-z‖ * (v/z).im
 
 theorem hasDerivAt_dilog_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
     (hf : HasDerivAt f v t) (ht : (f t).im ≠ 0) :
-    HasDerivAt (fun x => dilog (f x)) (differential (f t) v) t := by
+    HasDerivAt (fun x => dilog (f x)) (zn (f t) v) t := by
   let z := f t
   have h₀ : z ≠ 0 := fun h => ht (by change z.im = 0; simp [h])
   have h₁ : z ≠ 1 := fun h => ht (by change z.im = 0; simp [h])
@@ -2985,8 +2985,8 @@ theorem hasDerivAt_dilog_comp {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
   have h := (hA.sub hB).add hC
   change HasDerivAt (fun x => dilog (f x)) _ t at h
   convert h using 1
-  change differential z v = _
-  unfold differential
+  change zn z v = _
+  unfold zn
   ring
 
 
@@ -3017,14 +3017,14 @@ private def wedge (x y : ℝ × ℝ) : ℝ := x.1 * y.2 - y.1 * x.2
 
 private def cross (a b c d : ℂ) : ℂ := ((a-c)*(b-d))/((a-d)*(b-c))
 
-private def tetraDifferential (ab ac ad bc bd cd : ℝ × ℝ) : ℝ :=
+private def zE (ab ac ad bc bd cd : ℝ × ℝ) : ℝ :=
   wedge (ac + bd - (ad + bc)) (ab + cd - (ad + bc))
 
 private theorem differential_five (ab ac ad ae bc bd be cd ce de : ℝ × ℝ) :
-    tetraDifferential bc bd be cd ce de - tetraDifferential ac ad ae cd ce de +
-      tetraDifferential ab ad ae bd be de - tetraDifferential ab ac ae bc be ce +
-      tetraDifferential ab ac ad bc bd cd = 0 := by
-  simp [tetraDifferential, wedge]
+    zE bc bd be cd ce de - zE ac ad ae cd ce de +
+      zE ab ad ae bd be de - zE ab ac ae bc be ce +
+      zE ab ac ad bc bd cd = 0 := by
+  simp [zE, wedge]
   ring
 
 private theorem cross_complement {a b c d : ℂ} (had : a ≠ d) (hbc : b ≠ c) :
@@ -3048,12 +3048,12 @@ private theorem cross_ne_one {a b c d : ℂ} (hab : a ≠ b) (had : a ≠ d)
 
 private theorem hasDerivAt_dilog_on_real {f : ℝ → ℂ} {v : ℂ} {t : ℝ}
     (hf : HasDerivAt f v t) (hr : ∀ᶠ x in 𝓝 t, (f x).im = 0) :
-    HasDerivAt (fun x => dilog (f x)) (differential (f t) v) t := by
+    HasDerivAt (fun x => dilog (f x)) (zn (f t) v) t := by
   have him := Complex.imCLM.hasFDerivAt.comp_hasDerivAt t hf
   have hv : v.im = 0 := him.unique ((hasDerivAt_const t (0:ℝ)).congr_of_eventuallyEq hr)
   have ht : (f t).im = 0 := hr.self_of_nhds
-  have hd : differential (f t) v = 0 := by
-    unfold differential
+  have hd : zn (f t) v = 0 := by
+    unfold zn
     simp [Complex.div_im, Complex.neg_im, Complex.sub_im, hv, ht]
   rw [hd]
   exact (hasDerivAt_const t (0:ℝ)).congr_of_eventuallyEq (hr.mono fun _ hx => dilog_of_real hx)
@@ -3066,7 +3066,7 @@ private theorem hasDerivAt_cross_dilog {a b c d : ℝ → ℂ} {da db dc dd : �
     (him : (cross (a t) (b t) (c t) (d t)).im ≠ 0 ∨
       ∀ᶠ x in 𝓝 t, (cross (a x) (b x) (c x) (d x)).im = 0) :
     HasDerivAt (fun x => dilog (cross (a x) (b x) (c x) (d x)))
-      (tetraDifferential (logJet (a t-b t) (da-db)) (logJet (a t-c t) (da-dc))
+      (zE (logJet (a t-b t) (da-db)) (logJet (a t-c t) (da-dc))
         (logJet (a t-d t) (da-dd)) (logJet (b t-c t) (db-dc))
         (logJet (b t-d t) (db-dd)) (logJet (c t-d t) (dc-dd))) t := by
   let u := fun x => (a x-c x)*(b x-d x)
@@ -3091,13 +3091,13 @@ private theorem hasDerivAt_cross_dilog {a b c d : ℝ → ℂ} {da db dc dd : �
     have hp' := ((hasDerivAt_const t (1:ℂ)).sub hp).congr_of_eventuallyEq he.symm
     simpa only [zero_sub] using hp'.unique hq
   have hD : HasDerivAt (fun x => dilog (cross (a x) (b x) (c x) (d x)))
-      (differential (cross (a t) (b t) (c t) (d t)) p) t := by
+      (zn (cross (a t) (b t) (c t) (d t)) p) t := by
     rcases him with hx | hx
     · exact hasDerivAt_dilog_comp (f := fun x => cross (a x) (b x) (c x) (d x)) hp hx
     · exact hasDerivAt_dilog_on_real (f := fun x => cross (a x) (b x) (c x) (d x)) hp hx
-  have hde : differential (cross (a t) (b t) (c t) (d t)) p =
+  have hde : zn (cross (a t) (b t) (c t) (d t)) p =
       wedge (logJet (u t/v t) p) (logJet (w t/v t) q) := by
-    change differential (cross (a t) (b t) (c t) (d t)) p =
+    change zn (cross (a t) (b t) (c t) (d t)) p =
       wedge (logJet (cross (a t) (b t) (c t) (d t)) p) (logJet (w t/v t) q)
     rw [← cross_complement had hbc, ← hpq]
     rfl
@@ -3137,48 +3137,48 @@ private theorem eq_of_hasDerivAt_zero_off_finset (f : ℝ → ℝ) (s : Finset �
       intro x hx hs
       exact hd x hx (by have hne : x ≠ c := fun e => h (e ▸ hx); simp [hne, hs])
 
-private def vertical (z : ℂ) (t : ℝ) : ℂ := (z.re : ℂ) + ((t*z.im : ℝ) : ℂ) * Complex.I
+private def zF (z : ℂ) (t : ℝ) : ℂ := (z.re : ℂ) + ((t*z.im : ℝ) : ℂ) * Complex.I
 
-private theorem vertical_re (z : ℂ) (t : ℝ) : (vertical z t).re = z.re := by
-  simp [vertical, Complex.mul_re]
+private theorem vertical_re (z : ℂ) (t : ℝ) : (zF z t).re = z.re := by
+  simp [zF, Complex.mul_re]
 
-private theorem vertical_im (z : ℂ) (t : ℝ) : (vertical z t).im = t*z.im := by
-  simp [vertical, Complex.mul_im]
+private theorem vertical_im (z : ℂ) (t : ℝ) : (zF z t).im = t*z.im := by
+  simp [zF, Complex.mul_im]
 
-private theorem vertical_one (z : ℂ) : vertical z 1 = z := by
+private theorem vertical_one (z : ℂ) : zF z 1 = z := by
   exact Complex.ext (vertical_re z 1) (by simp [vertical_im])
 
 private theorem hasDerivAt_vertical (z : ℂ) (t : ℝ) :
-    HasDerivAt (vertical z) ((z.im : ℂ) * Complex.I) t := by
+    HasDerivAt (zF z) ((z.im : ℂ) * Complex.I) t := by
   have h₁ : HasDerivAt (fun x : ℝ => (x : ℂ)) 1 t :=
     Complex.ofRealCLM.hasFDerivAt.comp_hasDerivAt t (hasDerivAt_id' t)
   have hh := ((h₁.mul_const (z.im : ℂ)).mul_const Complex.I).const_add (z.re : ℂ)
   change HasDerivAt (fun q : ℝ => (z.re : ℂ) + ((q * z.im : ℝ) : ℂ) * Complex.I) _ t
   simpa only [Complex.ofReal_mul, one_mul] using hh
 
-private def verticalCross (a b c d : ℂ) (t : ℝ) : ℂ :=
-  cross (vertical a t) (vertical b t) (vertical c t) (vertical d t)
+private def qb (a b c d : ℂ) (t : ℝ) : ℂ :=
+  cross (zF a t) (zF b t) (zF c t) (zF d t)
 
 private theorem verticalCross_continuous (a b c d : ℂ) (had : a.re ≠ d.re)
-    (hbc : b.re ≠ c.re) : Continuous (verticalCross a b c d) := by
-  unfold verticalCross cross
-  refine Continuous.div (by unfold vertical; fun_prop) (by unfold vertical; fun_prop) fun t =>
+    (hbc : b.re ≠ c.re) : Continuous (qb a b c d) := by
+  unfold qb cross
+  refine Continuous.div (by unfold zF; fun_prop) (by unfold zF; fun_prop) fun t =>
     mul_ne_zero (sub_ne_zero.mpr (fun h => had (by simpa only [vertical_re] using congrArg Complex.re h)))
       (sub_ne_zero.mpr (fun h => hbc (by simpa only [vertical_re] using congrArg Complex.re h)))
 
 private theorem verticalCross_real_off_finite (a b c d : ℂ)
     (had : a.re ≠ d.re) (hbc : b.re ≠ c.re) :
-    ∃ s : Finset ℝ, ∀ t ∉ s, (verticalCross a b c d t).im ≠ 0 ∨
-      ∀ᶠ x in 𝓝 t, (verticalCross a b c d x).im = 0 := by
+    ∃ s : Finset ℝ, ∀ t ∉ s, (qb a b c d t).im ≠ 0 ∨
+      ∀ᶠ x in 𝓝 t, (qb a b c d x).im = 0 := by
   classical
   let L (x y : ℂ) : ℝ[X] := Polynomial.C (x.re-y.re)
   let M (x y : ℂ) : ℝ[X] := Polynomial.X * Polynomial.C (x.im-y.im)
   let reProd (p q r s : ℂ) := L p q * L r s - M p q * M r s
   let imProd (p q r s : ℂ) := L p q * M r s + M p q * L r s
   let P := imProd a c b d * reProd a d b c - reProd a c b d * imProd a d b c
-  have he (t : ℝ) : (verticalCross a b c d t).im = P.eval t /
-      Complex.normSq ((vertical a t - vertical d t) * (vertical b t - vertical c t)) := by
-    simp [verticalCross, cross, Complex.div_im, Complex.mul_im, Complex.mul_re,
+  have he (t : ℝ) : (qb a b c d t).im = P.eval t /
+      Complex.normSq ((zF a t - zF d t) * (zF b t - zF c t)) := by
+    simp [qb, cross, Complex.div_im, Complex.mul_im, Complex.mul_re,
       Complex.sub_im, Complex.sub_re, vertical_re, vertical_im, P, reProd, imProd, L, M]
     ring
   by_cases hP : P = 0
@@ -3200,19 +3200,19 @@ private def five (x : Fin 5 → ℂ) : ℝ :=
 
 private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : Function.Injective (Complex.re ∘ x)) :
     five x = 0 := by
-  let f : ℝ → ℝ := fun t => five (fun j => vertical (x j) t)
+  let f : ℝ → ℝ := fun t => five (fun j => zF (x j) t)
   have hn (i j : Fin 5) (hij : i ≠ j) : (x i).re ≠ (x j).re := fun h => hij (hx h)
-  have hnt (i j : Fin 5) (hij : i ≠ j) (t : ℝ) : vertical (x i) t ≠ vertical (x j) t :=
+  have hnt (i j : Fin 5) (hij : i ≠ j) (t : ℝ) : zF (x i) t ≠ zF (x j) t :=
     fun he => hn i j hij (by simpa only [vertical_re] using congrArg Complex.re he)
   have hc (i j k l : Fin 5)
       (hij : i ≠ j) (hik : i ≠ k) (hil : i ≠ l) (hjk : j ≠ k)
       (hjl : j ≠ l) (hkl : k ≠ l) :
-      Continuous (fun t => dilog (verticalCross (x i) (x j) (x k) (x l) t)) := by
+      Continuous (fun t => dilog (qb (x i) (x j) (x k) (x l) t)) := by
     apply continuous_iff_continuousAt.mpr
     intro t
     have ha := cross_ne_zero (hnt i k hik t) (hnt i l hil t) (hnt j k hjk t) (hnt j l hjl t)
     have hb := cross_ne_one (hnt i j hij t) (hnt i l hil t) (hnt j k hjk t) (hnt k l hkl t)
-    exact ContinuousAt.comp (f := verticalCross (x i) (x j) (x k) (x l)) (continuousAt_dilog ha hb)
+    exact ContinuousAt.comp (f := qb (x i) (x j) (x k) (x l)) (continuousAt_dilog ha hb)
       (verticalCross_continuous (x i) (x j) (x k) (x l) (hn i l hil) (hn j k hjk)).continuousAt
   have hcont : Continuous f := by
     have h₀ := hc 1 2 3 4 (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
@@ -3234,14 +3234,14 @@ private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : Function.Inject
     intro t _ ht
     simp only [S, Finset.mem_union, not_or] at ht
     let V (i : Fin 5) : ℂ := ((x i).im : ℂ) * Complex.I
-    let W (i j : Fin 5) := logJet (vertical (x i) t - vertical (x j) t) (V i - V j)
+    let W (i j : Fin 5) := logJet (zF (x i) t - zF (x j) t) (V i - V j)
     have hd (i j k l : Fin 5)
         (hij : i ≠ j) (hik : i ≠ k) (hil : i ≠ l) (hjk : j ≠ k)
         (hjl : j ≠ l) (hkl : k ≠ l)
-        (h : (verticalCross (x i) (x j) (x k) (x l) t).im ≠ 0 ∨
-          ∀ᶠ y in 𝓝 t, (verticalCross (x i) (x j) (x k) (x l) y).im = 0) :
-        HasDerivAt (fun y => dilog (verticalCross (x i) (x j) (x k) (x l) y))
-          (tetraDifferential (W i j) (W i k) (W i l) (W j k) (W j l) (W k l)) t :=
+        (h : (qb (x i) (x j) (x k) (x l) t).im ≠ 0 ∨
+          ∀ᶠ y in 𝓝 t, (qb (x i) (x j) (x k) (x l) y).im = 0) :
+        HasDerivAt (fun y => dilog (qb (x i) (x j) (x k) (x l) y))
+          (zE (W i j) (W i k) (W i l) (W j k) (W j l) (W k l)) t :=
       hasDerivAt_cross_dilog (hasDerivAt_vertical (x i) t) (hasDerivAt_vertical (x j) t)
         (hasDerivAt_vertical (x k) t) (hasDerivAt_vertical (x l) t)
         (hnt i j hij t) (hnt i k hik t) (hnt i l hil t) (hnt j k hjk t) (hnt j l hjl t)
@@ -3259,15 +3259,15 @@ private theorem five_of_real_injective (x : Fin 5 → ℂ) (hx : Function.Inject
     have hsum := (((h₀.sub h₁).add h₂).sub h₃).add h₄
     rw [differential_five] at hsum
     exact hsum
-  have hzero (a b c d : ℂ) : dilog (verticalCross a b c d 0) = 0 := by
+  have hzero (a b c d : ℂ) : dilog (qb a b c d 0) = 0 := by
     apply dilog_of_real
-    simp [verticalCross, cross, vertical_im, Complex.div_im, Complex.mul_im, Complex.sub_im]
+    simp [qb, cross, vertical_im, Complex.div_im, Complex.mul_im, Complex.sub_im]
   have hc₀ : f 0 = 0 := by
-    change dilog (verticalCross (x 1) (x 2) (x 3) (x 4) 0) -
-      dilog (verticalCross (x 0) (x 2) (x 3) (x 4) 0) +
-      dilog (verticalCross (x 0) (x 1) (x 3) (x 4) 0) -
-      dilog (verticalCross (x 0) (x 1) (x 2) (x 4) 0) +
-      dilog (verticalCross (x 0) (x 1) (x 2) (x 3) 0) = 0
+    change dilog (qb (x 1) (x 2) (x 3) (x 4) 0) -
+      dilog (qb (x 0) (x 2) (x 3) (x 4) 0) +
+      dilog (qb (x 0) (x 1) (x 3) (x 4) 0) -
+      dilog (qb (x 0) (x 1) (x 2) (x 4) 0) +
+      dilog (qb (x 0) (x 1) (x 2) (x 3) 0) = 0
     simp [hzero]
   simpa only [f, five, vertical_one] using hconst.trans hc₀
 
@@ -3304,16 +3304,16 @@ theorem five_injective (x : Fin 5 → ℂ) (hx : Function.Injective x) : five x 
   simpa only [five, cross_mul _ _ _ _ _ hr] using five_of_real_injective (fun i => r * x i) hInj
 
 
-private def distinct (a b c d : ℂ) : Prop :=
+private def qx (a b c d : ℂ) : Prop :=
   a ≠ b ∧ a ≠ c ∧ a ≠ d ∧ b ≠ c ∧ b ≠ d ∧ c ≠ d
 
 private noncomputable def affTet (a b c d : ℂ) : ℝ :=
-  open Classical in if distinct a b c d then dilog (cross a b c d) else 0
+  open Classical in if qx a b c d then dilog (cross a b c d) else 0
 
 private theorem affTet_swap₀ (a b c d : ℂ) : affTet b a c d = -affTet a b c d := by
   classical
-  have h : distinct b a c d ↔ distinct a b c d := by
-    simp only [distinct, ne_comm (a := b) (b := a)]
+  have h : qx b a c d ↔ qx a b c d := by
+    simp only [qx, ne_comm (a := b) (b := a)]
     tauto
   unfold affTet
   rw [h]
@@ -3325,8 +3325,8 @@ private theorem affTet_swap₀ (a b c d : ℂ) : affTet b a c d = -affTet a b c 
 
 private theorem affTet_swap₁ (a b c d : ℂ) : affTet a c b d = -affTet a b c d := by
   classical
-  have h : distinct a c b d ↔ distinct a b c d := by
-    simp only [distinct, ne_comm (a := c) (b := b)]
+  have h : qx a c b d ↔ qx a b c d := by
+    simp only [qx, ne_comm (a := c) (b := b)]
     tauto
   unfold affTet
   rw [h]
@@ -3341,8 +3341,8 @@ private theorem affTet_swap₁ (a b c d : ℂ) : affTet a c b d = -affTet a b c 
 
 private theorem affTet_swap₂ (a b c d : ℂ) : affTet a b d c = -affTet a b c d := by
   classical
-  have h : distinct a b d c ↔ distinct a b c d := by
-    simp only [distinct, ne_comm (a := d) (b := c)]
+  have h : qx a b d c ↔ qx a b c d := by
+    simp only [qx, ne_comm (a := d) (b := c)]
     tauto
   unfold affTet
   rw [h]
@@ -3356,54 +3356,54 @@ private theorem affTet_five (a b c d e : ℂ) :
     affTet b c d e - affTet a c d e + affTet a b d e - affTet a b c e + affTet a b c d = 0 := by
   by_cases hab : a = b
   · subst b
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hac : a = c
   · subst c
     rw [affTet_swap₀ a b d e]
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases had : a = d
   · subst d
     rw [affTet_swap₁ b a c e, affTet_swap₀ a b c e]
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hae : a = e
   · subst e
     rw [affTet_swap₂ b c a d, affTet_swap₁ b a c d, affTet_swap₀ a b c d]
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hbc : b = c
   · subst c
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hbd : b = d
   · subst d
     rw [affTet_swap₁ a b c e]
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hbe : b = e
   · subst e
     rw [affTet_swap₂ a c b d, affTet_swap₁ a b c d]
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hcd : c = d
   · subst d
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hce : c = e
   · subst e
     rw [affTet_swap₂ a b c d]
-    simp [affTet, distinct]
+    simp [affTet, qx]
   by_cases hde : d = e
   · subst e
-    simp [affTet, distinct]
+    simp [affTet, qx]
   have hi : Function.Injective (![a,b,c,d,e] : Fin 5 → ℂ) := by
     intro i j h
     fin_cases i <;> fin_cases j <;>
       simp_all [Ne.symm, Matrix.cons_val_zero, Matrix.cons_val_succ]
-  simpa [affTet, distinct, five, hab, hac, had, hae, hbc, hbd, hbe, hcd, hce, hde] using
+  simpa [affTet, qx, five, hab, hac, had, hae, hbc, hbd, hbe, hcd, hce, hde] using
     five_injective ![a,b,c,d,e] hi
 
 def det (a b : ℂ × ℂ) : ℂ := a.1*b.2 - a.2*b.1
 
-def allDetNe (a b c d : ℂ × ℂ) : Prop :=
+def zm (a b c d : ℂ × ℂ) : Prop :=
   det a b ≠ 0 ∧ det a c ≠ 0 ∧ det a d ≠ 0 ∧ det b c ≠ 0 ∧ det b d ≠ 0 ∧ det c d ≠ 0
 
 noncomputable def tetraVolume (a b c d : ℂ × ℂ) : ℝ :=
-  open Classical in if allDetNe a b c d then
+  open Classical in if zm a b c d then
     dilog (det a c * det b d / (det a d * det b c))
   else 0
 
@@ -3425,10 +3425,10 @@ private theorem tetraVolume_chart (t : ℂ) (a b c d : ℂ × ℂ) (ha : chartDe
       chart t u ≠ chart t v ↔ det u v ≠ 0 := by
     rw [← sub_ne_zero, chart_sub t u v hu hv]
     simp [div_eq_zero_iff, hu, hv]
-  have H : distinct (chart t a) (chart t b) (chart t c) (chart t d) ↔ allDetNe a b c d := by
-    simp only [distinct, allDetNe, hx a b ha hb, hx a c ha hc, hx a d ha hd,
+  have H : qx (chart t a) (chart t b) (chart t c) (chart t d) ↔ zm a b c d := by
+    simp only [qx, zm, hx a b ha hb, hx a c ha hc, hx a d ha hd,
       hx b c hb hc, hx b d hb hd, hx c d hc hd]
-  by_cases h : allDetNe a b c d
+  by_cases h : zm a b c d
   · rw [tetraVolume, affTet, if_pos h, if_pos (H.mpr h)]
     congr 1
     obtain ⟨_, hac, had, hbc, hbd, _⟩ := h
@@ -3482,9 +3482,9 @@ theorem det_scale (r s : ℂ) (a b : ℂ × ℂ) : det (scale r a) (scale s b) =
 theorem tetraVolume_scale (a b c d : ℂ × ℂ) (p q r s : ℂ)
     (hp : p ≠ 0) (hq : q ≠ 0) (hr : r ≠ 0) (hs : s ≠ 0) :
     tetraVolume (scale p a) (scale q b) (scale r c) (scale s d) = tetraVolume a b c d := by
-  have H : allDetNe (scale p a) (scale q b) (scale r c) (scale s d) ↔ allDetNe a b c d := by
-    simp [allDetNe, det_scale, mul_ne_zero_iff, hp, hq, hr, hs]
-  by_cases h : allDetNe a b c d
+  have H : zm (scale p a) (scale q b) (scale r c) (scale s d) ↔ zm a b c d := by
+    simp [zm, det_scale, mul_ne_zero_iff, hp, hq, hr, hs]
+  by_cases h : zm a b c d
   · rw [tetraVolume, tetraVolume, if_pos h, if_pos (H.mpr h)]
     congr 1
     simp only [det_scale]
@@ -3512,18 +3512,18 @@ theorem mul_col_det (e : F →+* ℂ) (g a b : MatGroup F) :
     Matrix.det_fin_two, map_sub]
   ring
 
-def matrixVolume (e : F →+* ℂ) (a b c d : MatGroup F) : ℝ :=
+def zB (e : F →+* ℂ) (a b c d : MatGroup F) : ℝ :=
   tetraVolume (col e a) (col e b) (col e c) (col e d)
 
 set_option maxHeartbeats 1800000 in
 theorem matrixVolume_leftInvariant (e : F →+* ℂ) (g a b c d : MatGroup F) :
-    matrixVolume e (g*a) (g*b) (g*c) (g*d) = matrixVolume e a b c d := by
+    zB e (g*a) (g*b) (g*c) (g*d) = zB e a b c d := by
   have hg : e g.val.det ≠ 0 := (map_ne_zero e).2 (Matrix.GeneralLinearGroup.det_ne_zero g)
-  unfold matrixVolume
-  have H : allDetNe (col e (g*a)) (col e (g*b)) (col e (g*c)) (col e (g*d)) ↔
-      allDetNe (col e a) (col e b) (col e c) (col e d) := by
-    simp [allDetNe, mul_col_det, mul_ne_zero_iff, hg]
-  by_cases h : allDetNe (col e a) (col e b) (col e c) (col e d)
+  unfold zB
+  have H : zm (col e (g*a)) (col e (g*b)) (col e (g*c)) (col e (g*d)) ↔
+      zm (col e a) (col e b) (col e c) (col e d) := by
+    simp [zm, mul_col_det, mul_ne_zero_iff, hg]
+  by_cases h : zm (col e a) (col e b) (col e c) (col e d)
   · rw [tetraVolume, tetraVolume, if_pos h, if_pos (H.mpr h)]
     congr 1
     simp only [mul_col_det]
@@ -3534,17 +3534,17 @@ theorem matrixVolume_leftInvariant (e : F →+* ℂ) (g a b c d : MatGroup F) :
   · rw [tetraVolume, tetraVolume, if_neg h, if_neg (fun h' => h (H.mp h'))]
 
 theorem matrixVolume_cocycle (e : F →+* ℂ) (a b c d h : MatGroup F) :
-    matrixVolume e b c d h - matrixVolume e a c d h + matrixVolume e a b d h -
-      matrixVolume e a b c h + matrixVolume e a b c d = 0 :=
+    zB e b c d h - zB e a c d h + zB e a b d h -
+      zB e a b c h + zB e a b c d = 0 :=
   tetraVolume_five _ _ _ _ _ (col_ne_zero e _) (col_ne_zero e _) (col_ne_zero e _)
     (col_ne_zero e _) (col_ne_zero e _)
 
 theorem tetraVolume_repeated (a b c : ℂ × ℂ) : tetraVolume a b b c = 0 := by
-  simp [tetraVolume, allDetNe, det, mul_comm b.1 b.2]
+  simp [tetraVolume, zm, det, mul_comm b.1 b.2]
 
 theorem matrixVolume_upper (e : F →+* ℂ) (a b c d : MatGroup F)
-    (ha : a.val 1 0 = 0) (hb : b.val 1 0 = 0) : matrixVolume e a b c d = 0 := by
-  simp [matrixVolume, tetraVolume, allDetNe, det, col, ha, hb]
+    (ha : a.val 1 0 = 0) (hb : b.val 1 0 = 0) : zB e a b c d = 0 := by
+  simp [zB, tetraVolume, zm, det, col, ha, hb]
 
 end GaussianVolume
 
@@ -3565,14 +3565,14 @@ private theorem complexPlace_inclusion (x : GaussianInt) :
   rw [gaussFracComplex_comp]
   rfl
 
-private def complexRep (v : Vertex) : ℂ × ℂ :=
-  (GaussianInt.toComplex (representative v 0), GaussianInt.toComplex (representative v 1))
+private def qp (v : Vertex) : ℂ × ℂ :=
+  (GaussianInt.toComplex (qv v 0), GaussianInt.toComplex (qv v 1))
 
 private theorem complexRep_det (a b : Vertex) :
-    det (complexRep a) (complexRep b) = GaussianInt.toComplex (projectiveDet a b) := by
-  simp only [det, complexRep, projectiveDet, map_sub, map_mul]
+    det (qp a) (qp b) = GaussianInt.toComplex (zq a b) := by
+  simp only [det, qp, zq, map_sub, map_mul]
 
-private theorem projectiveDet_eq_zero (a b : Vertex) : projectiveDet a b = 0 ↔ a = b := by
+private theorem projectiveDet_eq_zero (a b : Vertex) : zq a b = 0 ↔ a = b := by
   revert a b
   decide
 
@@ -3581,23 +3581,23 @@ private theorem complex_gauss_ne_zero (a : GaussianInt) :
   exact not_congr (GaussianInt.toComplex_eq_zero (x := a))
 
 private theorem complexRep_allDetNe (a b c d : Vertex) :
-    allDetNe (complexRep a) (complexRep b) (complexRep c) (complexRep d) ↔ allDistinct a b c d := by
-  have h (x y : Vertex) : projectiveDet x y ≠ 0 ↔ x ≠ y := not_congr (projectiveDet_eq_zero x y)
-  simp only [allDetNe, complexRep_det, complex_gauss_ne_zero, h, allDistinct]
+    zm (qp a) (qp b) (qp c) (qp d) ↔ zt a b c d := by
+  have h (x y : Vertex) : zq x y ≠ 0 ↔ x ≠ y := not_congr (projectiveDet_eq_zero x y)
+  simp only [zm, complexRep_det, complex_gauss_ne_zero, h, zt]
 
-private theorem col_identity : col complexPlace.{u} 1 = complexRep 0 := by
-  have h₀ : representative 0 0 = 1 := rfl
-  have h₁ : representative 0 1 = 0 := rfl
-  simp [col, complexRep, h₀, h₁, Matrix.one_apply]
+private theorem col_identity : col complexPlace.{u} 1 = qp 0 := by
+  have h₀ : qv 0 0 = 1 := rfl
+  have h₁ : qv 0 1 = 0 := rfl
+  simp [col, qp, h₀, h₁, Matrix.one_apply]
 
-private theorem col_edge (e : TruncatedVertex) (h : (basisMatrix e).det.norm = 1) (i : DistIndex) :
+private theorem col_edge (e : ql) (h : (qz e).det.norm = 1) (i : qR) :
     col complexPlace.{u} (Matrix.GeneralLinearGroup.map gaussInclusion.{u} (edgeDist e i)) =
-      scale (GaussianInt.toComplex (gaussianUnit i.2.1)) (complexRep e.1) := by
+      scale (GaussianInt.toComplex (zf i.2.1)) (qp e.1) := by
   apply Prod.ext <;>
-    simp only [col, scale, complexRep, Matrix.GeneralLinearGroup.map_apply,
+    simp only [col, scale, qp, Matrix.GeneralLinearGroup.map_apply,
       complexPlace_inclusion, edgeDist_first_column e h i, map_mul]
 
-private theorem complex_unit_ne (i : Fin 4) : GaussianInt.toComplex (gaussianUnit i) ≠ 0 :=
+private theorem complex_unit_ne (i : Fin 4) : GaussianInt.toComplex (zf i) ≠ 0 :=
   (complex_gauss_ne_zero _).2 (gaussianUnit_ne_zero i)
 
 private def signedOrbit (a b c d : Vertex) : Prop :=
@@ -3615,7 +3615,7 @@ private instance (a b c d : Vertex) : Decidable (signedOrbit a b c d) := by
 set_option maxHeartbeats 2600000 in
 set_option maxRecDepth 4096 in
 private theorem hexagon_signedOrbit (f : Fin 8) (j k : Fin 6) :
-    allDistinct 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 →
+    zt 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 →
     signedOrbit 0 (hexagon f 0).1 (hexagon f j).1 (hexagon f k).1 := by
   revert f j k
   decide
@@ -3671,15 +3671,15 @@ private theorem complex_div_of_half (N D q : GaussianInt) (hd : D ≠ 0) (h : 2 
   apply (div_eq_iff ((complex_gauss_ne_zero _).2 hd)).2
   linear_combination hh / 2
 
-private theorem complex_gauss_pair (x y : ℤ) :
+private theorem ze (x y : ℤ) :
     GaussianInt.toComplex (⟨x,y⟩ : GaussianInt) = x + y * Complex.I :=
   GaussianInt.toComplex_def' x y
 
-private theorem tetraVolume_rep (a b c d : Vertex) (ho : allDistinct a b c d → signedOrbit a b c d) :
-    tetraVolume (complexRep a) (complexRep b) (complexRep c) (complexRep d) =
+private theorem tetraVolume_rep (a b c d : Vertex) (ho : zt a b c d → signedOrbit a b c d) :
+    tetraVolume (qp a) (qp b) (qp c) (qp d) =
       (shapeSign a b c d : ℝ) * dilog Complex.I := by
   classical
-  by_cases h : allDistinct a b c d
+  by_cases h : zt a b c d
   · have hd : crossDen a b c d ≠ 0 :=
       mul_ne_zero (fun he => h.2.2.1 ((projectiveDet_eq_zero _ _).1 he))
         (fun he => h.2.2.2.1 ((projectiveDet_eq_zero _ _).1 he))
@@ -3692,41 +3692,41 @@ private theorem tetraVolume_rep (a b c d : Vertex) (ho : allDistinct a b c d →
       rw [if_pos hs]
       rcases hv with hv | hv | hv
       · rw [complex_div_of_mul _ _ _ hd hv]
-        simp [complex_gauss_pair]
+        simp [ze]
       · rw [complex_div_of_mul _ _ _ hd hv]
-        simpa [complex_gauss_pair] using dilog_one_pm_I.1
+        simpa [ze] using dilog_one_pm_I.1
       · rw [complex_div_of_half _ _ _ hd hv]
-        simpa [complex_gauss_pair] using dilog_half_pm_I.1
+        simpa [ze] using dilog_half_pm_I.1
     · simp only [signedOrbit, if_neg hs] at hv
       rw [if_neg hs]
       rcases hv with hv | hv | hv
       · rw [complex_div_of_mul _ _ _ hd hv]
-        simpa [complex_gauss_pair] using dilog_neg_I
+        simpa [ze] using dilog_neg_I
       · rw [complex_div_of_mul _ _ _ hd hv]
-        simpa [complex_gauss_pair, sub_eq_add_neg] using dilog_one_pm_I.2
+        simpa [ze, sub_eq_add_neg] using dilog_one_pm_I.2
       · rw [complex_div_of_half _ _ _ hd hv]
-        simpa [complex_gauss_pair, sub_eq_add_neg] using dilog_half_pm_I.2
+        simpa [ze, sub_eq_add_neg] using dilog_half_pm_I.2
   · simp [tetraVolume, complexRep_allDetNe, shapeSign, h]
 
 noncomputable def idealDetector : GaussianDetector (gaussInclusion.{u}) where
-  C := matrixVolume complexPlace.{u}
+  C := zB complexPlace.{u}
   leftInvariant := matrixVolume_leftInvariant _
   cocycle := matrixVolume_cocycle _
   vanishUpper := fun a b c d => matrixVolume_upper _ _ _ _ _ a.property b.property
   value := dilog Complex.I
   value_ne_zero := dilog_I_pos.ne'
   hexagonValue f j k h a b := by
-    unfold matrixVolume hexAnchor
+    unfold zB hexAnchor
     rw [col_identity, col_edge _ (hexagon_det _ _) h, col_edge _ (hexagon_det _ _) a,
       col_edge _ (hexagon_det _ _) b, anchor_first]
-    nth_rw 1 [show complexRep 0 = scale 1 (complexRep 0) by simp [scale] ]
+    nth_rw 1 [show qp 0 = scale 1 (qp 0) by simp [scale] ]
     rw [tetraVolume_scale _ _ _ _ _ _ _ _ one_ne_zero (complex_unit_ne _) (complex_unit_ne _) (complex_unit_ne _)]
     exact tetraVolume_rep _ _ _ _ (hexagon_signedOrbit f j k)
   cuspValue f j k h a b := by
-    unfold matrixVolume cuspAnchor
+    unfold zB cuspAnchor
     rw [col_identity, col_edge _ (cusp_det _ _) h, col_edge _ (cusp_det _ _) a,
       col_edge _ (cusp_det _ _) b, cusp_first, cusp_first, cusp_first]
-    nth_rw 1 [show complexRep 0 = scale 1 (complexRep 0) by simp [scale] ]
+    nth_rw 1 [show qp 0 = scale 1 (qp 0) by simp [scale] ]
     rw [tetraVolume_scale _ _ _ _ _ _ _ _ one_ne_zero (complex_unit_ne _) (complex_unit_ne _) (complex_unit_ne _)]
     exact tetraVolume_repeated _ _ _
 
@@ -3736,7 +3736,7 @@ end OctahedronFaces
 open CategoryTheory
 open scoped BigOperators
 
-private theorem projective_perm_of_finite_stabilizers
+private theorem zA
     {k G T : Type u} [Field k] [CharZero k] [Group G] [MulAction G T]
     (hfin : ∀ t : T, Finite ↥(MulAction.stabilizer G t)) :
     Projective (Rep.ofMulAction k G T) where
@@ -3907,9 +3907,9 @@ private theorem vanishes_from_permutation_resolution
     (h₁ : (ShortComplex.mk d₂ d₁ hw₂).Exact)
     [Mono d₂] [Epi eps] (n : ℕ) :
     Subsingleton (groupHomology (Rep.trivial k G k) (n + 3)) := by
-  letI := projective_perm_of_finite_stabilizers (k := k) hfin₀
-  letI := projective_perm_of_finite_stabilizers (k := k) hfin₁
-  letI := projective_perm_of_finite_stabilizers (k := k) hfin₂
+  letI := zA (k := k) hfin₀
+  letI := zA (k := k) hfin₁
+  letI := zA (k := k) hfin₂
   let P := resolutionOfLengthTwo d₁ d₂ eps hw₁ hw₂ h₀ h₁
   exact homology_zero_of_truncated_resolution (n + 3) P (Limits.isZero_zero _)
 
@@ -3934,40 +3934,40 @@ def cone (a : V) : Chains R V →ₗ[R] Chains R V := lin fun l => Finsupp.singl
     cone a (Finsupp.single l r) = (Finsupp.single (a :: l) r : Chains R V) := by
   simp [cone, Finsupp.smul_single]
 
-def boundarySimplex : List V → Chains R V
+def qH : List V → Chains R V
   | [] => 0
-  | a :: l => Finsupp.single l 1 - cone a (boundarySimplex l)
+  | a :: l => Finsupp.single l 1 - cone a (qH l)
 
-def boundary : Chains R V →ₗ[R] Chains R V := lin boundarySimplex
+def qP : Chains R V →ₗ[R] Chains R V := lin qH
 
 @[simp] theorem boundary_single (l : List V) (r : R) :
-    boundary (Finsupp.single l r) = r • boundarySimplex l := lin_single _ _ _
+    qP (Finsupp.single l r) = r • qH l := lin_single _ _ _
 
 theorem boundary_cone (a : V) (c : Chains R V) :
-    boundary (cone a c) = c - cone a (boundary c) := by
+    qP (cone a c) = c - cone a (qP c) := by
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c d hc hd => simp only [map_add,hc,hd]; abel
-  | single l r => simp [boundarySimplex,smul_sub]
+  | single l r => simp [qH,smul_sub]
 
-@[simp] theorem boundary_boundary (c : Chains R V) : boundary (boundary c) = 0 := by
-  have hs (l : List V) : boundary (boundarySimplex l : Chains R V) = 0 := by
+@[simp] theorem boundary_boundary (c : Chains R V) : qP (qP c) = 0 := by
+  have hs (l : List V) : qP (qH l : Chains R V) = 0 := by
     induction l with
-    | nil => simp [boundarySimplex]
-    | cons a l ih => simp [boundarySimplex, boundary_cone, ih]
+    | nil => simp [qH]
+    | cons a l ih => simp [qH, boundary_cone, ih]
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c d hc hd => simp [hc,hd]
   | single l r => simp [hs]
 
-theorem boundarySimplex_eq_sum (l : List V) :
-    (boundarySimplex l : Chains R V) =
+theorem zo (l : List V) :
+    (qH l : Chains R V) =
       ∑ i : Fin l.length, Finsupp.single (l.eraseIdx i) ((-1 : R) ^ i.val) := by
   induction l with
-  | nil => simp [boundarySimplex]
+  | nil => simp [qH]
   | cons a l ih =>
-    change boundarySimplex (a :: l) = ∑ i : Fin (l.length+1), _
-    rw [boundarySimplex, Fin.sum_univ_succ, ih, map_sum]
+    change qH (a :: l) = ∑ i : Fin (l.length+1), _
+    rw [qH, Fin.sum_univ_succ, ih, map_sum]
     simp only [Fin.val_zero, pow_zero, Fin.val_succ, List.eraseIdx_zero,
       cone_single]
     rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
@@ -3993,40 +3993,40 @@ theorem subdiv_single (center : List V → V) (l : List V) (r : R) :
     subdiv center (Finsupp.single l r) = r • subdivSimplex center l := lin_single _ _ _
 
 theorem subdiv_boundarySimplex (center : List V → V) (l : List V) :
-    subdiv center (boundarySimplex l : Chains R V) =
+    subdiv center (qH l : Chains R V) =
       ∑ i : Fin l.length, ((-1 : R)^i.val) • subdivSimplex center (l.eraseIdx i) := by
-  rw [boundarySimplex_eq_sum, map_sum]
+  rw [zo, map_sum]
   apply Finset.sum_congr rfl
   intro i hi
   exact subdiv_single _ _ _
 
 theorem subdiv_cons (center : List V → V) (l : List V) (hl : l ≠ []) :
-    (subdivSimplex center l : Chains R V) = cone (center l) (subdiv center (boundarySimplex l)) := by
+    (subdivSimplex center l : Chains R V) = cone (center l) (subdiv center (qH l)) := by
   rw [subdivSimplex, dif_neg hl, subdiv_boundarySimplex]
 
 theorem boundary_subdiv (center : List V → V) (c : Chains R V) :
-    boundary (subdiv center c) = subdiv center (boundary c) := by
+    qP (subdiv center c) = subdiv center (qP c) := by
   have h (l : List V) :
-      boundary (subdivSimplex center l : Chains R V) = subdiv center (boundarySimplex l) := by
+      qP (subdivSimplex center l : Chains R V) = subdiv center (qH l) := by
     generalize hn : l.length = n
     induction n using Nat.strongRecOn generalizing l with
     | ind n ih =>
       by_cases hl : l = []
       · subst l
         rw [subdivSimplex, dif_pos rfl]
-        simp [boundarySimplex]
+        simp [qH]
       · rw [subdiv_cons center l hl, boundary_cone, sub_eq_self]
-        suffices he : boundary (subdiv center (boundarySimplex l : Chains R V)) = 0 by
+        suffices he : qP (subdiv center (qH l : Chains R V)) = 0 by
           rw [he,map_zero]
         calc
-          _ = subdiv center (boundary (boundarySimplex l : Chains R V)) := by
-            rw [subdiv_boundarySimplex, boundarySimplex_eq_sum, map_sum, map_sum, map_sum]
+          _ = subdiv center (qP (qH l : Chains R V)) := by
+            rw [subdiv_boundarySimplex, zo, map_sum, map_sum, map_sum]
             apply Finset.sum_congr rfl
             intro i hi
             rw [map_smul, boundary_single, map_smul,
               ih (l.eraseIdx i).length (by rw [← hn, List.length_eraseIdx_of_lt i.isLt]; have hi := i.isLt; omega) _ rfl]
           _ = 0 := by
-            rw [show boundarySimplex l = boundary (Finsupp.single l 1 : Chains R V) by simp,
+            rw [show qH l = qP (Finsupp.single l 1 : Chains R V) by simp,
               boundary_boundary,map_zero]
   induction c using Finsupp.induction_linear with
   | zero => simp
@@ -4048,12 +4048,12 @@ theorem relabel_cone {W : Type*} (f : V → W) (a : V) (c : Chains R V) :
   | single l r => simp
 
 theorem relabel_boundary {W : Type*} (f : V → W) (c : Chains R V) :
-    relabel f (boundary c) = boundary (relabel f c) := by
+    relabel f (qP c) = qP (relabel f c) := by
   have h (l : List V) :
-      relabel f (boundarySimplex l : Chains R V) = boundarySimplex (l.map f) := by
+      relabel f (qH l : Chains R V) = qH (l.map f) := by
     induction l with
-    | nil => simp [boundarySimplex]
-    | cons a l ih => simp [boundarySimplex, relabel_cone, ih]
+    | nil => simp [qH]
+    | cons a l ih => simp [qH, relabel_cone, ih]
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add x y hx hy => simp [hx,hy]
@@ -4069,7 +4069,7 @@ open scoped BigOperators
 
 variable {R V : Type*} [CommRing R]
 
-theorem mem_support_lin {W : Type*} (f : List V → Chains R W) {c : Chains R V}
+theorem zV {W : Type*} (f : List V → Chains R W) {c : Chains R V}
     {m : List W} (hm : m ∈ (lin f c).support) :
     ∃ l ∈ c.support, m ∈ (f l).support := by
   classical
@@ -4083,7 +4083,7 @@ theorem mem_support_lin {W : Type*} (f : List V → Chains R W) {c : Chains R V}
 
 theorem mem_support_cone (a : V) {c : Chains R V} {m : List V}
     (hm : m ∈ (cone a c).support) : ∃ l ∈ c.support, m = a :: l := by
-  obtain ⟨l,hl,hm⟩ := mem_support_lin (fun l => Finsupp.single (a :: l) 1) hm
+  obtain ⟨l,hl,hm⟩ := zV (fun l => Finsupp.single (a :: l) 1) hm
   exact ⟨l,hl,Finset.mem_singleton.mp (Finsupp.support_single_subset hm)⟩
 
 theorem mem_support_subdiv_step (center : List V → V) {l m : List V} (hl : l ≠ [])
@@ -4259,7 +4259,7 @@ noncomputable def strictProj : Chains R V →ₗ[R] Chains R V := by
   classical
   exact lin fun l => if l.Pairwise (· < ·) then Finsupp.single l 1 else 0
 
-theorem strictProj_single (l : List V) (r : R) :
+theorem qg (l : List V) (r : R) :
     strictProj (Finsupp.single l r) = (by classical exact if l.Pairwise (· < ·) then
       (Finsupp.single l r : Chains R V) else 0) := by
   classical
@@ -4273,23 +4273,23 @@ theorem strictProj_cone (a : V) (c : Chains R V) :
   | add x y hx hy => simp [hx,hy]
   | single l r =>
     by_cases h : l.Pairwise (· < ·)
-    · rw [strictProj_single,if_pos h]
+    · rw [qg,if_pos h]
     · have hn : ¬ (a :: l).Pairwise (· < ·) := fun hh => h (List.pairwise_cons.mp hh).2
-      rw [strictProj_single,if_neg h,cone_single,strictProj_single,if_neg hn,map_zero,map_zero]
+      rw [qg,if_neg h,cone_single,qg,if_neg hn,map_zero,map_zero]
 
 theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
-    strictProj (boundarySimplex l : Chains R V) = boundary (strictProj (Finsupp.single l 1)) := by
+    strictProj (qH l : Chains R V) = qP (strictProj (Finsupp.single l 1)) := by
   classical
   induction l with
-  | nil => simp [boundarySimplex, strictProj_single]
+  | nil => simp [qH, qg]
   | cons a l ih =>
     by_cases hs : (a :: l).Pairwise (· < ·)
-    · rw [strictProj_single,if_pos hs,boundary_single,one_smul,boundarySimplex_eq_sum,map_sum]
+    · rw [qg,if_pos hs,boundary_single,one_smul,zo,map_sum]
       apply Finset.sum_congr rfl
       intro i _
       have hi := hs.sublist (List.eraseIdx_sublist (a :: l) i.val)
-      rw [strictProj_single,if_pos hi]
-    · rw [strictProj_single,if_neg hs,map_zero]
+      rw [qg,if_pos hi]
+    · rw [qg,if_neg hs,map_zero]
       have hw' := List.pairwise_cons.mp hw
       by_cases ht : l.Pairwise (· < ·)
       · cases l with
@@ -4306,9 +4306,9 @@ theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
             · exact lt_of_le_of_ne hab hn
             · exact hab.trans_lt ((List.pairwise_cons.mp ht).1 _ hx)
           subst b
-          have hd : (boundarySimplex (a :: a :: k) : Chains R V) =
-              cone a (cone a (boundarySimplex k)) := by
-            simp only [boundarySimplex,map_sub,cone_single]
+          have hd : (qH (a :: a :: k) : Chains R V) =
+              cone a (cone a (qH k)) := by
+            simp only [qH,map_sub,cone_single]
             abel
           rw [hd]
           -- Both occurrences of the initial vertex persist under double coning.
@@ -4316,10 +4316,10 @@ theorem strictProj_boundarySimplex (l : List V) (hw : l.Pairwise (· ≤ ·)) :
             induction c using Finsupp.induction_linear with
             | zero => simp
             | add x y hx hy => simp [hx,hy]
-            | single j r => simp [strictProj_single,List.pairwise_cons]
-          exact hh (boundarySimplex k)
-      · rw [boundarySimplex,map_sub,strictProj_single,if_neg ht,
-          strictProj_cone a (boundarySimplex l),ih hw'.2,strictProj_single,if_neg ht]
+            | single j r => simp [qg,List.pairwise_cons]
+          exact hh (qH k)
+      · rw [qH,map_sub,qg,if_neg ht,
+          strictProj_cone a (qH l),ih hw'.2,qg,if_neg ht]
         simp
 
 end GeometricLists
@@ -4332,7 +4332,7 @@ def subdivRounds (j : ℕ) (c : Chains R E) : Chains R E :=
   (subdiv mean)^[j] c
 
 theorem boundary_subdivRounds (j : ℕ) (c : Chains R E) :
-    boundary (subdivRounds j c) = subdivRounds j (boundary c) := by
+    qP (subdivRounds j c) = subdivRounds j (qP c) := by
   induction j with
   | zero => rfl
   | succ j ih =>
@@ -4353,7 +4353,7 @@ theorem subdivRounds_control (j : ℕ) (c : Chains R E) (S : Set E)
     intro m hm
     change m ∈ ((subdiv mean)^[j+1] c).support at hm
     rw [Function.iterate_succ_apply'] at hm
-    obtain ⟨l,hl,hm⟩ := mem_support_lin (subdivSimplex mean) hm
+    obtain ⟨l,hl,hm⟩ := zV (subdivSimplex mean) hm
     obtain ⟨hlN,hlS,hlD⟩ := ih l hl
     refine ⟨(mem_support_subdivSimplex mean hm).trans_le hlN,
       (subdivSimplex_hull hm).trans hlS, ?_⟩
@@ -4381,23 +4381,23 @@ theorem linear_agree (f g : Chains R V →ₗ[R] M) (c : Chains R V)
 
 theorem mem_support_relabel (f : V → W) {c : Chains R V} {m : List W}
     (h : m ∈ (relabel f c).support) : ∃ l ∈ c.support, m = l.map f := by
-  obtain ⟨l,hl,hm⟩ := mem_support_lin (fun l => Finsupp.single (l.map f) 1) h
+  obtain ⟨l,hl,hm⟩ := zV (fun l => Finsupp.single (l.map f) 1) h
   exact ⟨l,hl,Finset.mem_singleton.mp (Finsupp.support_single_subset hm)⟩
 
 theorem mem_support_boundary {c : Chains R V} {m : List V}
-    (hm : m ∈ (boundary c).support) :
+    (hm : m ∈ (qP c).support) :
     ∃ l ∈ c.support, ∃ i : Fin l.length, m = l.eraseIdx i := by
   classical
-  obtain ⟨l,hl,hm⟩ := mem_support_lin boundarySimplex hm
+  obtain ⟨l,hl,hm⟩ := zV qH hm
   have hn := Finsupp.mem_support_iff.mp hm
-  rw [boundarySimplex_eq_sum,Finsupp.finset_sum_apply] at hn
+  rw [zo,Finsupp.finset_sum_apply] at hn
   obtain ⟨i,_,hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
   exact ⟨l,hl,i,by_contra fun h => hi (Finsupp.single_eq_of_ne h)⟩
 
 theorem boundarySimplex_tail (a : V) (l : List V) (ha : a ∉ l) :
-    (boundarySimplex (a :: l) : Chains R V) l = 1 := by
-  rw [boundarySimplex,Finsupp.sub_apply,Finsupp.single_eq_same]
-  have hz : cone a (boundarySimplex l : Chains R V) l = 0 := by
+    (qH (a :: l) : Chains R V) l = 1 := by
+  rw [qH,Finsupp.sub_apply,Finsupp.single_eq_same]
+  have hz : cone a (qH l : Chains R V) l = 0 := by
     by_contra hn
     obtain ⟨m,hm,he⟩ := mem_support_cone a (Finsupp.mem_support_iff.mpr hn)
     exact ha (he.symm ▸ List.mem_cons_self)
@@ -4408,7 +4408,7 @@ variable [PartialOrder V]
 theorem mem_support_strictProj {c : Chains R V} {l : List V}
     (hl : l ∈ (strictProj c).support) : l ∈ c.support ∧ l.Pairwise (· < ·) := by
   classical
-  obtain ⟨m,hm,hl⟩ := mem_support_lin
+  obtain ⟨m,hm,hl⟩ := zV
     (fun k => if k.Pairwise (· < ·) then Finsupp.single k 1 else 0) hl
   split at hl
   · have := Finset.mem_singleton.mp (Finsupp.support_single_subset hl)
@@ -4418,34 +4418,34 @@ theorem mem_support_strictProj {c : Chains R V} {l : List V}
 
 theorem boundary_strictProj (c : Chains R V)
     (hc : ∀ l ∈ c.support, l.Pairwise (· ≤ ·)) :
-    boundary (strictProj c) = strictProj (boundary c) := by
-  apply linear_agree (boundary.comp strictProj) (strictProj.comp boundary) c
+    qP (strictProj c) = strictProj (qP c) := by
+  apply linear_agree (qP.comp strictProj) (strictProj.comp qP) c
   intro l hl
   simpa only [LinearMap.comp_apply,boundary_single,one_smul] using
     (strictProj_boundarySimplex (R := R) l (hc l hl)).symm
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-def roundsLinear (j : ℕ) : Chains R E →ₗ[R] Chains R E :=
+def zH (j : ℕ) : Chains R E →ₗ[R] Chains R E :=
   Nat.rec LinearMap.id (fun _ f => (subdiv mean).comp f) j
 
 theorem roundsLinear_apply (j : ℕ) (c : Chains R E) :
-    roundsLinear j c = subdivRounds j c := by
+    zH j c = subdivRounds j c := by
   induction j with
   | zero => rfl
   | succ j ih =>
-    change subdiv mean (roundsLinear j c) = _
+    change subdiv mean (zH j c) = _
     rw [ih]
     exact Function.iterate_succ_apply' (⇑(subdiv mean)) j c |>.symm
 
 theorem roundsLinear_support (j : ℕ) (c : Chains R E) {m : List E}
-    (hm : m ∈ (roundsLinear j c).support) :
+    (hm : m ∈ (zH j c).support) :
     ∃ l ∈ c.support, m.length = l.length ∧ listHull m ⊆ listHull l := by
   induction j generalizing m with
   | zero => exact ⟨m,hm,rfl,fun _ hx => hx⟩
   | succ j ih =>
-    change m ∈ (subdiv mean (roundsLinear j c)).support at hm
-    obtain ⟨k,hk,hm⟩ := mem_support_lin (subdivSimplex mean) hm
+    change m ∈ (subdiv mean (zH j c)).support at hm
+    obtain ⟨k,hk,hm⟩ := zV (subdivSimplex mean) hm
     obtain ⟨l,hl,hlen,hh⟩ := ih hk
     exact ⟨l,hl,(mem_support_subdivSimplex mean hm).trans hlen,
       (subdivSimplex_hull hm).trans hh⟩
@@ -4459,45 +4459,45 @@ namespace GaussianSpine
 noncomputable section
 
 
-private def gaussRound (z : ℂ) : GaussianInt := ⟨round z.re, round z.im⟩
+private def qw (z : ℂ) : GaussianInt := ⟨round z.re, round z.im⟩
 
-private def gaussResidue (z : ℂ) : ℂ := z - GaussianInt.toComplex (gaussRound z)
+private def qh (z : ℂ) : ℂ := z - GaussianInt.toComplex (qw z)
 
 private theorem gaussRound_re (z : ℂ) :
-    (GaussianInt.toComplex (gaussRound z)).re = (round z.re : ℝ) := by
-  simp [gaussRound, GaussianInt.toComplex_def]
+    (GaussianInt.toComplex (qw z)).re = (round z.re : ℝ) := by
+  simp [qw, GaussianInt.toComplex_def]
 
 private theorem gaussRound_im (z : ℂ) :
-    (GaussianInt.toComplex (gaussRound z)).im = (round z.im : ℝ) := by
-  simp [gaussRound, GaussianInt.toComplex_def]
+    (GaussianInt.toComplex (qw z)).im = (round z.im : ℝ) := by
+  simp [qw, GaussianInt.toComplex_def]
 
-private theorem gaussResidue_re_bound (z : ℂ) : |(gaussResidue z).re| ≤ 1 / 2 := by
-  simpa only [gaussResidue, Complex.sub_re, gaussRound_re] using abs_sub_round z.re
+private theorem gaussResidue_re_bound (z : ℂ) : |(qh z).re| ≤ 1 / 2 := by
+  simpa only [qh, Complex.sub_re, gaussRound_re] using abs_sub_round z.re
 
-private theorem gaussResidue_im_bound (z : ℂ) : |(gaussResidue z).im| ≤ 1 / 2 := by
-  simpa only [gaussResidue, Complex.sub_im, gaussRound_im] using abs_sub_round z.im
+private theorem gaussResidue_im_bound (z : ℂ) : |(qh z).im| ≤ 1 / 2 := by
+  simpa only [qh, Complex.sub_im, gaussRound_im] using abs_sub_round z.im
 
-private theorem gaussResidue_min (z : ℂ) (a : GaussianInt) :
-    Complex.normSq (gaussResidue z) ≤ Complex.normSq (z - GaussianInt.toComplex a) := by
+private theorem zb (z : ℂ) (a : GaussianInt) :
+    Complex.normSq (qh z) ≤ Complex.normSq (z - GaussianInt.toComplex a) := by
   apply GaussianInt.normSq_le_normSq_of_re_le_of_im_le
-  · rw [gaussResidue, Complex.sub_re, Complex.sub_re, gaussRound_re, ← GaussianInt.intCast_re]
+  · rw [qh, Complex.sub_re, Complex.sub_re, gaussRound_re, ← GaussianInt.intCast_re]
     exact round_le z.re a.re
-  · rw [gaussResidue, Complex.sub_im, Complex.sub_im, gaussRound_im, ← GaussianInt.intCast_im]
+  · rw [qh, Complex.sub_im, Complex.sub_im, gaussRound_im, ← GaussianInt.intCast_im]
     exact round_le z.im a.im
 
-private theorem gaussResidue_sq_le (z : ℂ) : Complex.normSq (gaussResidue z) ≤ 1 / 2 := by
+private theorem gaussResidue_sq_le (z : ℂ) : Complex.normSq (qh z) ≤ 1 / 2 := by
   have hre := abs_le.mp (gaussResidue_re_bound z)
   have him := abs_le.mp (gaussResidue_im_bound z)
   rw [Complex.normSq_apply]
   nlinarith [mul_nonneg (sub_nonneg.mpr hre.2) (sub_nonneg.mpr hre.1),
     mul_nonneg (sub_nonneg.mpr him.2) (sub_nonneg.mpr him.1)]
 
-private def gaussThreshold (z : ℂ) : ℝ := 1 - Complex.normSq (gaussResidue z)
+private def qD (z : ℂ) : ℝ := 1 - Complex.normSq (qh z)
 
 private theorem gaussThreshold_bounds (z : ℂ) :
-    1 / 2 ≤ gaussThreshold z ∧ gaussThreshold z ≤ 1 := by
-  unfold gaussThreshold
-  constructor <;> linarith [gaussResidue_sq_le z, Complex.normSq_nonneg (gaussResidue z)]
+    1 / 2 ≤ qD z ∧ qD z ≤ 1 := by
+  unfold qD
+  constructor <;> linarith [gaussResidue_sq_le z, Complex.normSq_nonneg (qh z)]
 
 private theorem gaussInt_norm_cases (a : GaussianInt) (ha : a ≠ 0) :
     Complex.normSq (GaussianInt.toComplex a) = 1 ∨
@@ -4523,141 +4523,141 @@ private theorem gaussInt_unit_of_normSq_eq_one (a : GaussianInt)
   rw [← GaussianInt.intCast_real_norm] at h
   exact_mod_cast h
 
-private def gaussChart (z : ℂ) (t : ℝ) (a b : GaussianInt) : ℝ :=
+private def qA (z : ℂ) (t : ℝ) (a b : GaussianInt) : ℝ :=
   Complex.normSq (GaussianInt.toComplex a + z * GaussianInt.toComplex b) +
     t * Complex.normSq (GaussianInt.toComplex b)
 
 private theorem gaussChart_threshold_eq (z : ℂ) (t : ℝ) :
-    gaussChart z t (-gaussRound z) 1 = 1 + (t - gaussThreshold z) := by
-  simp only [gaussChart, map_neg, map_one, mul_one, Complex.normSq_one]
-  unfold gaussThreshold gaussResidue
-  have h : -GaussianInt.toComplex (gaussRound z) + z = z - GaussianInt.toComplex (gaussRound z) := by
+    qA z t (-qw z) 1 = 1 + (t - qD z) := by
+  simp only [qA, map_neg, map_one, mul_one, Complex.normSq_one]
+  unfold qD qh
+  have h : -GaussianInt.toComplex (qw z) + z = z - GaussianInt.toComplex (qw z) := by
     abel
   rw [h]
   ring
 
 -- Uniform control of every lattice vector transverse to the first shortest line.
-private theorem gaussChart_lower (z : ℂ) (t : ℝ) (ht : gaussThreshold z ≤ t)
+private theorem gaussChart_lower (z : ℂ) (t : ℝ) (ht : qD z ≤ t)
     (a b : GaussianInt) (hb : b ≠ 0) :
-    1 + (t - gaussThreshold z) ≤ gaussChart z t a b := by
+    1 + (t - qD z) ≤ qA z t a b := by
   rcases gaussInt_norm_cases b hb with hb₁ | hb₂
   · obtain ⟨u, rfl⟩ := gaussInt_unit_of_normSq_eq_one b hb₁
     let v : GaussianInt := -(a * ((u⁻¹ : GaussianIntˣ) : GaussianInt))
     have hfactor : (z - GaussianInt.toComplex v) * GaussianInt.toComplex (u : GaussianInt) =
         GaussianInt.toComplex a + z * GaussianInt.toComplex (u : GaussianInt) := by
       simp [v, add_mul, mul_assoc, ← map_mul, add_comm]
-    have hmin := gaussResidue_min z v
-    unfold gaussChart
+    have hmin := zb z v
+    unfold qA
     rw [← hfactor, Complex.normSq_mul, hb₁, mul_one, mul_one]
-    unfold gaussThreshold
+    unfold qD
     linarith
   · have hbound := (gaussThreshold_bounds z).1
     have hnonneg : 0 ≤ t := by linarith
     have hmul := mul_le_mul_of_nonneg_left hb₂ hnonneg
     have hsq := Complex.normSq_nonneg (GaussianInt.toComplex a + z * GaussianInt.toComplex b)
-    unfold gaussChart
+    unfold qA
     linarith
 
-private theorem gaussChart_normalized_iff (z : ℂ) (t : ℝ) :
-    (∀ a b : GaussianInt, a ≠ 0 ∨ b ≠ 0 → 1 ≤ gaussChart z t a b) ↔
-      gaussThreshold z ≤ t := by
+private theorem qm (z : ℂ) (t : ℝ) :
+    (∀ a b : GaussianInt, a ≠ 0 ∨ b ≠ 0 → 1 ≤ qA z t a b) ↔
+      qD z ≤ t := by
   constructor
   · intro h
-    have htest := h (-gaussRound z) 1 (Or.inr one_ne_zero)
+    have htest := h (-qw z) 1 (Or.inr one_ne_zero)
     rw [gaussChart_threshold_eq] at htest
     linarith
   · intro ht a b hab
     by_cases hb : b = 0
     · subst b
       have ha := hab.resolve_right (not_not_intro rfl)
-      simp only [gaussChart, map_zero, mul_zero, add_zero, Complex.normSq_zero]
+      simp only [qA, map_zero, mul_zero, add_zero, Complex.normSq_zero]
       rcases gaussInt_norm_cases a ha with h | h <;> linarith
     · linarith [gaussChart_lower z t ht a b hb]
 
-private theorem gaussChart_wellRounded_iff (z : ℂ) (t : ℝ) (ht : gaussThreshold z ≤ t) :
-    (∃ a b : GaussianInt, b ≠ 0 ∧ gaussChart z t a b = 1) ↔ t = gaussThreshold z := by
+private theorem gaussChart_wellRounded_iff (z : ℂ) (t : ℝ) (ht : qD z ≤ t) :
+    (∃ a b : GaussianInt, b ≠ 0 ∧ qA z t a b = 1) ↔ t = qD z := by
   constructor
   · rintro ⟨a, b, hb, h⟩
     linarith [gaussChart_lower z t ht a b hb]
   · intro h
-    refine ⟨-gaussRound z, 1, one_ne_zero, ?_⟩
+    refine ⟨-qw z, 1, one_ne_zero, ?_⟩
     rw [gaussChart_threshold_eq, h, sub_self, add_zero]
 
 private theorem gaussResidue_norm_infDist (z : ℂ) :
-    ‖gaussResidue z‖ = Metric.infDist z (Set.range GaussianInt.toComplex) := by
+    ‖qh z‖ = Metric.infDist z (Set.range GaussianInt.toComplex) := by
   apply le_antisymm
   · apply (Metric.le_infDist (Set.range_nonempty _)).2
     rintro _ ⟨a, rfl⟩
     rw [dist_eq_norm]
     apply (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1
-    simpa only [← Complex.normSq_eq_norm_sq] using gaussResidue_min z a
-  · simpa only [dist_eq_norm, gaussResidue] using
+    simpa only [← Complex.normSq_eq_norm_sq] using zb z a
+  · simpa only [dist_eq_norm, qh] using
       (Metric.infDist_le_dist_of_mem (x := z)
-        (show GaussianInt.toComplex (gaussRound z) ∈ Set.range GaussianInt.toComplex from ⟨_, rfl⟩))
+        (show GaussianInt.toComplex (qw z) ∈ Set.range GaussianInt.toComplex from ⟨_, rfl⟩))
 
-private theorem gaussThreshold_continuous : Continuous gaussThreshold := by
-  have h : gaussThreshold =
+private theorem gaussThreshold_continuous : Continuous qD := by
+  have h : qD =
       fun z => 1 - Metric.infDist z (Set.range GaussianInt.toComplex) ^ 2 := by
     funext z
-    rw [gaussThreshold, Complex.normSq_eq_norm_sq, gaussResidue_norm_infDist]
+    rw [qD, Complex.normSq_eq_norm_sq, gaussResidue_norm_infDist]
   rw [h]
   exact continuous_const.sub ((Metric.continuous_infDist_pt _).fun_pow 2)
 
 private theorem gaussThreshold_add_gauss (z : ℂ) (a : GaussianInt) :
-    gaussThreshold (z + GaussianInt.toComplex a) = gaussThreshold z := by
-  unfold gaussThreshold
+    qD (z + GaussianInt.toComplex a) = qD z := by
+  unfold qD
   congr 1
   apply le_antisymm
   · calc
-      _ ≤ Complex.normSq (z + GaussianInt.toComplex a - GaussianInt.toComplex (gaussRound z + a)) :=
-        gaussResidue_min _ _
-      _ = _ := by simp only [gaussResidue, map_add, add_sub_add_right_eq_sub]
+      _ ≤ Complex.normSq (z + GaussianInt.toComplex a - GaussianInt.toComplex (qw z + a)) :=
+        zb _ _
+      _ = _ := by simp only [qh, map_add, add_sub_add_right_eq_sub]
   · calc
-      _ ≤ Complex.normSq (z - GaussianInt.toComplex (gaussRound (z + GaussianInt.toComplex a) - a)) :=
-        gaussResidue_min _ _
+      _ ≤ Complex.normSq (z - GaussianInt.toComplex (qw (z + GaussianInt.toComplex a) - a)) :=
+        zb _ _
       _ = _ := by
-        simp only [gaussResidue, map_sub]
+        simp only [qh, map_sub]
         congr 1
         abel
 
 private theorem gaussThreshold_mul_unit (z : ℂ) (u : GaussianIntˣ)
     (hu : Complex.normSq (GaussianInt.toComplex u.val) = 1) :
-    gaussThreshold (z * GaussianInt.toComplex u.val) = gaussThreshold z := by
-  unfold gaussThreshold
+    qD (z * GaussianInt.toComplex u.val) = qD z := by
+  unfold qD
   congr 1
   have h (a : GaussianInt) :
     Complex.normSq (z * GaussianInt.toComplex u.val - GaussianInt.toComplex (a * u.val)) =
       Complex.normSq (z - GaussianInt.toComplex a) := by
     rw [map_mul, ← sub_mul, Complex.normSq_mul, hu, mul_one]
   apply le_antisymm
-  · exact (gaussResidue_min _ _).trans_eq (h (gaussRound z))
-  · have hi := h (gaussRound (z * GaussianInt.toComplex u.val) * (↑u⁻¹ : GaussianInt))
+  · exact (zb _ _).trans_eq (h (qw z))
+  · have hi := h (qw (z * GaussianInt.toComplex u.val) * (↑u⁻¹ : GaussianInt))
     simp only [mul_assoc, Units.inv_mul, mul_one] at hi
-    exact (gaussResidue_min _ _).trans_eq hi.symm
+    exact (zb _ _).trans_eq hi.symm
 
-private def gaussChartHomotopy (z : ℂ) (t s : ℝ) : ℝ :=
-  (1 - s) * t + s * gaussThreshold z
+private def qO (z : ℂ) (t s : ℝ) : ℝ :=
+  (1 - s) * t + s * qD z
 
 private theorem gaussChartHomotopy_normalized (z : ℂ) (t s : ℝ)
-    (ht : gaussThreshold z ≤ t) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    ∀ a b : GaussianInt, a ≠ 0 ∨ b ≠ 0 → 1 ≤ gaussChart z (gaussChartHomotopy z t s) a b := by
-  apply (gaussChart_normalized_iff z _).2
-  unfold gaussChartHomotopy
+    (ht : qD z ≤ t) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    ∀ a b : GaussianInt, a ≠ 0 ∨ b ≠ 0 → 1 ≤ qA z (qO z t s) a b := by
+  apply (qm z _).2
+  unfold qO
   nlinarith [mul_nonneg (sub_nonneg.mpr hs.2) (sub_nonneg.mpr ht)]
 
 private theorem gaussChartHomotopy_continuous :
-    Continuous (fun p : ℂ × ℝ × ℝ => gaussChartHomotopy p.1 p.2.1 p.2.2) := by
-  unfold gaussChartHomotopy
+    Continuous (fun p : ℂ × ℝ × ℝ => qO p.1 p.2.1 p.2.2) := by
+  unfold qO
   exact ((continuous_const.sub continuous_snd.snd).mul continuous_snd.fst).add
     (continuous_snd.snd.mul (gaussThreshold_continuous.comp continuous_fst))
 
 private theorem gaussChartHomotopy_endpoints (z : ℂ) (t : ℝ) :
-    gaussChartHomotopy z t 0 = t ∧ gaussChartHomotopy z t 1 = gaussThreshold z := by
-  constructor <;> simp [gaussChartHomotopy]
+    qO z t 0 = t ∧ qO z t 1 = qD z := by
+  constructor <;> simp [qO]
 
 private theorem gaussChartHomotopy_fixed (z : ℂ) (s : ℝ) :
-    gaussChartHomotopy z (gaussThreshold z) s = gaussThreshold z := by
-  unfold gaussChartHomotopy
+    qO z (qD z) s = qD z := by
+  unfold qO
   ring
 
 private theorem gaussInt_unit_normSq (u : GaussianIntˣ) :
@@ -4702,23 +4702,23 @@ private theorem gaussShortest_extension (Q : GaussianInt → GaussianInt → ℝ
     _ = (a * p + b * q) * (↑u⁻¹ : GaussianInt) := by ring
     _ = 1 := by rw [← hbez, Units.mul_inv]
 
-private def gaussChartChange (z : ℂ) (u w : GaussianIntˣ) (v : GaussianInt) : ℂ :=
+private def zJ (z : ℂ) (u w : GaussianIntˣ) (v : GaussianInt) : ℂ :=
   GaussianInt.toComplex (↑u⁻¹ : GaussianInt) *
     (GaussianInt.toComplex v + z * GaussianInt.toComplex (w : GaussianInt))
 
 private theorem gaussChartChange_threshold (z : ℂ) (u w : GaussianIntˣ) (v : GaussianInt) :
-    gaussThreshold (gaussChartChange z u w v) = gaussThreshold z := by
-  have h : gaussChartChange z u w v =
+    qD (zJ z u w v) = qD z := by
+  have h : zJ z u w v =
       (z * GaussianInt.toComplex ((w * u⁻¹ : GaussianIntˣ) : GaussianInt)) +
         GaussianInt.toComplex ((↑u⁻¹ : GaussianInt) * v) := by
-    simp only [gaussChartChange, Units.val_mul, map_mul]
+    simp only [zJ, Units.val_mul, map_mul]
     ring
   rw [h, gaussThreshold_add_gauss, gaussThreshold_mul_unit _ _ (gaussInt_unit_normSq _)]
 
 private theorem gaussChartChange_value (z : ℂ) (t : ℝ) (u w : GaussianIntˣ)
     (v a b : GaussianInt) :
-    gaussChart z t ((u : GaussianInt) * a + v * b) ((w : GaussianInt) * b) =
-      gaussChart (gaussChartChange z u w v) t a b := by
+    qA z t ((u : GaussianInt) * a + v * b) ((w : GaussianInt) * b) =
+      qA (zJ z u w v) t a b := by
   have hunit : GaussianInt.toComplex (u : GaussianInt) *
         GaussianInt.toComplex (↑u⁻¹ : GaussianInt) = 1 := by
     rw [← map_mul, Units.mul_inv, map_one]
@@ -4726,8 +4726,8 @@ private theorem gaussChartChange_value (z : ℂ) (t : ℝ) (u w : GaussianIntˣ)
       GaussianInt.toComplex ((u : GaussianInt) * a + v * b) +
         z * GaussianInt.toComplex ((w : GaussianInt) * b) =
       GaussianInt.toComplex (u : GaussianInt) *
-        (GaussianInt.toComplex a + gaussChartChange z u w v * GaussianInt.toComplex b) := by
-    simp only [gaussChartChange, map_add, map_mul]
+        (GaussianInt.toComplex a + zJ z u w v * GaussianInt.toComplex b) := by
+    simp only [zJ, map_add, map_mul]
     rw [mul_add (GaussianInt.toComplex (u : GaussianInt))]
     rw [show GaussianInt.toComplex (u : GaussianInt) *
       ((GaussianInt.toComplex (↑u⁻¹ : GaussianInt) *
@@ -4736,30 +4736,30 @@ private theorem gaussChartChange_value (z : ℂ) (t : ℝ) (u w : GaussianIntˣ)
       (GaussianInt.toComplex v + z * GaussianInt.toComplex (w : GaussianInt)) *
         GaussianInt.toComplex b by rw [← mul_assoc, ← mul_assoc, hunit, one_mul]]
     ring
-  rw [gaussChart, hfactor, Complex.normSq_mul, gaussInt_unit_normSq, one_mul]
-  simp only [gaussChart, map_mul, Complex.normSq_mul, gaussInt_unit_normSq, one_mul]
+  rw [qA, hfactor, Complex.normSq_mul, gaussInt_unit_normSq, one_mul]
+  simp only [qA, map_mul, Complex.normSq_mul, gaussInt_unit_normSq, one_mul]
 
 private theorem gaussChartHomotopy_change (z : ℂ) (t s : ℝ) (u w : GaussianIntˣ)
     (v a b : GaussianInt) :
-    gaussChart z (gaussChartHomotopy z t s)
+    qA z (qO z t s)
       ((u : GaussianInt) * a + v * b) ((w : GaussianInt) * b) =
-    gaussChart (gaussChartChange z u w v)
-      (gaussChartHomotopy (gaussChartChange z u w v) t s) a b := by
+    qA (zJ z u w v)
+      (qO (zJ z u w v) t s) a b := by
   rw [gaussChartChange_value]
-  unfold gaussChartHomotopy
+  unfold qO
   rw [gaussChartChange_threshold]
 
 open scoped Matrix
 
-private abbrev GaussBasis := Matrix.GeneralLinearGroup (Fin 2) GaussianInt
+private abbrev qB := Matrix.GeneralLinearGroup (Fin 2) GaussianInt
 
 private theorem gaussChart_parameters {z z' : ℂ} {t t' : ℝ}
-    (h : ∀ a b, gaussChart z t a b = gaussChart z' t' a b) :
+    (h : ∀ a b, qA z t a b = qA z' t' a b) :
     z = z' ∧ t = t' := by
   have h₀ := h 0 1
   have h₁ := h 1 1
   have hᵢ := h (⟨0,1⟩ : GaussianInt) 1
-  simp only [gaussChart, map_zero, map_one, mul_one, Complex.normSq_one, zero_add] at h₀ h₁ hᵢ
+  simp only [qA, map_zero, map_one, mul_one, Complex.normSq_one, zero_add] at h₀ h₁ hᵢ
   have hi : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = Complex.I := by
     norm_num [GaussianInt.toComplex_def']
   rw [hi] at hᵢ
@@ -4774,7 +4774,7 @@ private theorem gaussChart_parameters {z z' : ℂ} {t t' : ℝ}
   subst z'
   exact ⟨rfl, add_left_cancel h₀⟩
 
-private theorem gaussBasis_inv_lower_ne_zero (g : GaussBasis) (hg : g.val 1 0 ≠ 0) :
+private theorem gaussBasis_inv_lower_ne_zero (g : qB) (hg : g.val 1 0 ≠ 0) :
     g⁻¹.val 1 0 ≠ 0 := by
   intro hi
   have hdet := Matrix.GeneralLinearGroup.det_ne_zero g⁻¹
@@ -4785,16 +4785,16 @@ private theorem gaussBasis_inv_lower_ne_zero (g : GaussBasis) (hg : g.val 1 0 �
   simp only [Matrix.mul_apply, Fin.sum_univ_two, hi, mul_zero, add_zero, h01] at hmul
   exact (mul_ne_zero hg fun h => hdet (by simp [h])) hmul
 
-private theorem gaussChart_overlap_threshold (g : GaussBasis) {z z' : ℂ} {t t' : ℝ}
-    (ht : gaussThreshold z ≤ t) (ht' : gaussThreshold z' ≤ t')
+private theorem gaussChart_overlap_threshold (g : qB) {z z' : ℂ} {t t' : ℝ}
+    (ht : qD z ≤ t) (ht' : qD z' ≤ t')
     (hg : g.val 1 0 ≠ 0)
-    (h : ∀ a b, gaussChart z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
-      gaussChart z' t' a b) :
-    t = gaussThreshold z ∧ t' = gaussThreshold z' := by
+    (h : ∀ a b, qA z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
+      qA z' t' a b) :
+    t = qD z ∧ t' = qD z' := by
   constructor
   · apply (gaussChart_wellRounded_iff z t ht).1
     refine ⟨g.val 0 0, g.val 1 0, hg, ?_⟩
-    simpa [gaussChart] using h 1 0
+    simpa [qA] using h 1 0
   · apply (gaussChart_wellRounded_iff z' t' ht').1
     refine ⟨g⁻¹.val 0 0, g⁻¹.val 1 0, gaussBasis_inv_lower_ne_zero g hg, ?_⟩
     have h0 := congrArg (fun M : Matrix (Fin 2) (Fin 2) GaussianInt => M 0 0) g.mul_inv
@@ -4802,14 +4802,14 @@ private theorem gaussChart_overlap_threshold (g : GaussBasis) {z z' : ℂ} {t t'
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_eq] at h0
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply_ne (by decide : (1 : Fin 2) ≠ 0)] at h1
     rw [← h, h0, h1]
-    simp [gaussChart]
+    simp [qA]
 
-private theorem gaussChartHomotopy_basis_independent (g : GaussBasis)
-    {z z' : ℂ} {t t' : ℝ} (ht : gaussThreshold z ≤ t) (ht' : gaussThreshold z' ≤ t')
-    (h : ∀ a b, gaussChart z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
-      gaussChart z' t' a b) (s : ℝ) (a b : GaussianInt) :
-    gaussChart z (gaussChartHomotopy z t s) (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
-      gaussChart z' (gaussChartHomotopy z' t' s) a b := by
+private theorem gaussChartHomotopy_basis_independent (g : qB)
+    {z z' : ℂ} {t t' : ℝ} (ht : qD z ≤ t) (ht' : qD z' ≤ t')
+    (h : ∀ a b, qA z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
+      qA z' t' a b) (s : ℝ) (a b : GaussianInt) :
+    qA z (qO z t s) (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
+      qA z' (qO z' t' s) a b := by
   by_cases hg : g.val 1 0 = 0
   · have hunit : IsUnit g.val.det := ⟨g.det, rfl⟩
     rw [Matrix.det_fin_two, hg, mul_zero, sub_zero] at hunit
@@ -4834,20 +4834,20 @@ private theorem gauss_gram_identity (A B C D x y : ℂ) (t : ℝ) :
     sub_zero, zero_add]
   ring
 
-private def gaussChartBasisZ (g : GaussBasis) (z : ℂ) (t : ℝ) : ℂ :=
+private def gaussChartBasisZ (g : qB) (z : ℂ) (t : ℝ) : ℂ :=
   let A := GaussianInt.toComplex (g.val 0 0) + z * GaussianInt.toComplex (g.val 1 0)
   let B := GaussianInt.toComplex (g.val 0 1) + z * GaussianInt.toComplex (g.val 1 1)
   let C := GaussianInt.toComplex (g.val 1 0)
   let D := GaussianInt.toComplex (g.val 1 1)
   (star A * B + (t : ℂ) * star C * D) /
-    (gaussChart z t (g.val 0 0) (g.val 1 0) : ℂ)
+    (qA z t (g.val 0 0) (g.val 1 0) : ℂ)
 
-private theorem gaussChart_change_explicit (g : GaussBasis) (z : ℂ) (t : ℝ)
-    (hr : gaussChart z t (g.val 0 0) (g.val 1 0) ≠ 0) (a b : GaussianInt) :
-      gaussChart z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) /
-        gaussChart z t (g.val 0 0) (g.val 1 0) =
-      gaussChart (gaussChartBasisZ g z t)
-        (t / gaussChart z t (g.val 0 0) (g.val 1 0)^2) a b := by
+private theorem gaussChart_change_explicit (g : qB) (z : ℂ) (t : ℝ)
+    (hr : qA z t (g.val 0 0) (g.val 1 0) ≠ 0) (a b : GaussianInt) :
+      qA z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) /
+        qA z t (g.val 0 0) (g.val 1 0) =
+      qA (gaussChartBasisZ g z t)
+        (t / qA z t (g.val 0 0) (g.val 1 0)^2) a b := by
   let p := GaussianInt.toComplex
   let A := p (g.val 0 0) + z * p (g.val 1 0)
   let B := p (g.val 0 1) + z * p (g.val 1 1)
@@ -4891,25 +4891,25 @@ private theorem gaussChart_change_explicit (g : GaussBasis) (z : ℂ) (t : ℝ)
       field_simp [hr']
       <;> ring
 
-private theorem gaussChart_change_normalized (g : GaussBasis) (z : ℂ) (t : ℝ)
-    (hr : gaussChart z t (g.val 0 0) (g.val 1 0) ≠ 0) :
+private theorem gaussChart_change_normalized (g : qB) (z : ℂ) (t : ℝ)
+    (hr : qA z t (g.val 0 0) (g.val 1 0) ≠ 0) :
     ∃ z' : ℂ, ∀ a b : GaussianInt,
-      gaussChart z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) /
-        gaussChart z t (g.val 0 0) (g.val 1 0) =
-      gaussChart z' (t / gaussChart z t (g.val 0 0) (g.val 1 0)^2) a b := by
+      qA z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) /
+        qA z t (g.val 0 0) (g.val 1 0) =
+      qA z' (t / qA z t (g.val 0 0) (g.val 1 0)^2) a b := by
   exact ⟨gaussChartBasisZ g z t, gaussChart_change_explicit g z t hr⟩
 
 private theorem gaussChart_to_square (z : ℂ) :
     ∃ m : GaussianInt, ∃ w : ℂ, |w.re| ≤ 1/2 ∧ |w.im| ≤ 1/2 ∧
-      ∀ a b : GaussianInt, gaussChart z (gaussThreshold z) (a-m*b) b =
+      ∀ a b : GaussianInt, qA z (qD z) (a-m*b) b =
         Complex.normSq (GaussianInt.toComplex a+w*GaussianInt.toComplex b) +
           (1-Complex.normSq w)*Complex.normSq (GaussianInt.toComplex b) := by
-  refine ⟨gaussRound z, gaussResidue z, gaussResidue_re_bound z, gaussResidue_im_bound z, ?_⟩
+  refine ⟨qw z, qh z, gaussResidue_re_bound z, gaussResidue_im_bound z, ?_⟩
   intro a b
-  unfold gaussChart gaussThreshold
+  unfold qA qD
   rw [map_sub, map_mul]
   congr 2
-  unfold gaussResidue
+  unfold qh
   ring
 
 private theorem normSq_sub_le (x y : ℂ) :
@@ -4919,7 +4919,7 @@ private theorem normSq_sub_le (x y : ℂ) :
 
 private theorem gaussChart_bounded (z : ℂ) (t ε M B : ℝ) (hε : 0 < ε)
     (ht : ε ≤ t) (hz : Complex.normSq z ≤ M) (a b : GaussianInt)
-    (h : gaussChart z t a b ≤ B) :
+    (h : qA z t a b ≤ B) :
     Complex.normSq (GaussianInt.toComplex b) ≤ B/ε ∧
       Complex.normSq (GaussianInt.toComplex a) ≤ 2*B + 2*M*(B/ε) := by
   let p := GaussianInt.toComplex
@@ -4936,7 +4936,7 @@ private theorem gaussChart_bounded (z : ℂ) (t ε M B : ℝ) (hε : 0 < ε)
   rw [add_sub_cancel_right, Complex.normSq_mul] at hb
   exact hb.trans (by linarith [mul_le_mul hz h₂ (Complex.normSq_nonneg _) h₀])
 
-private theorem gaussianInt_finite_complex_ball (B : ℝ) :
+private theorem qu (B : ℝ) :
     Finite {a : GaussianInt | Complex.normSq (GaussianInt.toComplex a) ≤ B} := by
   let k : ℤ := ⌈max 1 B⌉
   let S : Set ℤ := Set.Icc (-k) k
@@ -4960,12 +4960,12 @@ private theorem gaussianInt_finite_complex_ball (B : ℝ) :
       (congrArg (fun p : S × S => (p.2 : ℤ)) h)
 
 private theorem gaussChart_finite_sublevel (z : ℂ) (t : ℝ) (ht : 0 < t) (B : ℝ) :
-    Finite {p : GaussianInt × GaussianInt | gaussChart z t p.1 p.2 ≤ B} := by
+    Finite {p : GaussianInt × GaussianInt | qA z t p.1 p.2 ≤ B} := by
   let M := Complex.normSq z
   let P := {a : GaussianInt | Complex.normSq (GaussianInt.toComplex a) ≤ 2*B+2*M*(B/t)}
   let Q := {b : GaussianInt | Complex.normSq (GaussianInt.toComplex b) ≤ B/t}
-  letI : Finite P := gaussianInt_finite_complex_ball _
-  letI : Finite Q := gaussianInt_finite_complex_ball _
+  letI : Finite P := qu _
+  letI : Finite Q := qu _
   refine Finite.of_injective (β := P × Q) (fun v => ?_) ?_
   · have hv := gaussChart_bounded z t t M B ht le_rfl le_rfl _ _ v.2
     exact (⟨v.1.1, hv.2⟩, ⟨v.1.2, hv.1⟩)
@@ -4976,27 +4976,27 @@ private theorem gaussChart_finite_sublevel (z : ℂ) (t : ℝ) (ht : 0 < t) (B :
 set_option maxHeartbeats 2000000 in
 private theorem gaussChart_shortest (z : ℂ) (t : ℝ) (ht : 0 < t) :
     ∃ a b : GaussianInt, (a ≠ 0 ∨ b ≠ 0) ∧
-      ∀ x y : GaussianInt, x ≠ 0 ∨ y ≠ 0 → gaussChart z t a b ≤ gaussChart z t x y := by
+      ∀ x y : GaussianInt, x ≠ 0 ∨ y ≠ 0 → qA z t a b ≤ qA z t x y := by
   classical
-  let S := {p : GaussianInt × GaussianInt | (p.1 ≠ 0 ∨ p.2 ≠ 0) ∧ gaussChart z t p.1 p.2 ≤ 1}
+  let S := {p : GaussianInt × GaussianInt | (p.1 ≠ 0 ∨ p.2 ≠ 0) ∧ qA z t p.1 p.2 ≤ 1}
   letI := gaussChart_finite_sublevel z t ht 1
-  have hlarge : ({p : GaussianInt × GaussianInt | gaussChart z t p.1 p.2 ≤ 1} : Set _).Finite :=
+  have hlarge : ({p : GaussianInt × GaussianInt | qA z t p.1 p.2 ≤ 1} : Set _).Finite :=
     Set.toFinite _
   have hf : S.Finite := hlarge.subset (fun _ hv => hv.2)
-  have he : (1,0) ∈ S := ⟨Or.inl one_ne_zero, by simp [gaussChart]⟩
+  have he : (1,0) ∈ S := ⟨Or.inl one_ne_zero, by simp [qA]⟩
   obtain ⟨v, hv, hmin⟩ := Finset.exists_min_image hf.toFinset
-    (fun p => gaussChart z t p.1 p.2) ⟨_, hf.mem_toFinset.mpr he⟩
+    (fun p => qA z t p.1 p.2) ⟨_, hf.mem_toFinset.mpr he⟩
   have hv' := hf.mem_toFinset.mp hv
   refine ⟨v.1, v.2, hv'.1, fun x y hxy => ?_⟩
-  by_cases h : gaussChart z t x y ≤ 1
+  by_cases h : qA z t x y ≤ 1
   · exact hmin (x,y) (hf.mem_toFinset.mpr ⟨hxy,h⟩)
   · exact hv'.2.trans (le_of_not_ge h)
 
 private theorem gaussChart_pos (z : ℂ) {t : ℝ} (ht : 0 < t)
-    (a b : GaussianInt) (h : a ≠ 0 ∨ b ≠ 0) : 0 < gaussChart z t a b := by
+    (a b : GaussianInt) (h : a ≠ 0 ∨ b ≠ 0) : 0 < qA z t a b := by
   by_cases hb : b = 0
   · subst b
-    simp only [gaussChart, map_zero, mul_zero, add_zero, Complex.normSq_zero]
+    simp only [qA, map_zero, mul_zero, add_zero, Complex.normSq_zero]
     apply Complex.normSq_pos.mpr
     intro ha
     exact h.elim (fun hx => hx (GaussianInt.toComplex_injective (ha.trans (map_zero _).symm)))
@@ -5008,9 +5008,9 @@ private theorem gaussChart_pos (z : ℂ) {t : ℝ} (ht : 0 < t)
     exact add_pos_of_nonneg_of_pos (Complex.normSq_nonneg _) (mul_pos ht hp)
 
 private theorem gaussChart_mul (z : ℂ) (t : ℝ) (q a b : GaussianInt) :
-    gaussChart z t (q*a) (q*b) =
-      Complex.normSq (GaussianInt.toComplex q) * gaussChart z t a b := by
-  simp only [gaussChart, map_mul]
+    qA z t (q*a) (q*b) =
+      Complex.normSq (GaussianInt.toComplex q) * qA z t a b := by
+  simp only [qA, map_mul]
   rw [show GaussianInt.toComplex q * GaussianInt.toComplex a + z *
       (GaussianInt.toComplex q * GaussianInt.toComplex b) =
       GaussianInt.toComplex q * (GaussianInt.toComplex a+z*GaussianInt.toComplex b) by ring]
@@ -5018,29 +5018,29 @@ private theorem gaussChart_mul (z : ℂ) (t : ℝ) (q a b : GaussianInt) :
   ring
 
 private theorem gaussChart_normalized_basis (z : ℂ) (t : ℝ) (ht : 0 < t) :
-    ∃ (g : GaussBasis) (r : ℝ) (z' : ℂ) (t' : ℝ), 0 < r ∧ gaussThreshold z' ≤ t' ∧
-      ∀ a b : GaussianInt, gaussChart z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b)
-        = r * gaussChart z' t' a b := by
+    ∃ (g : qB) (r : ℝ) (z' : ℂ) (t' : ℝ), 0 < r ∧ qD z' ≤ t' ∧
+      ∀ a b : GaussianInt, qA z t (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b)
+        = r * qA z' t' a b := by
   obtain ⟨a,b,hab,ha⟩ := gaussChart_shortest z t ht
-  let r := gaussChart z t a b
+  let r := qA z t a b
   have hr : 0 < r := gaussChart_pos z ht a b hab
-  have hmin (x y : GaussianInt) (hxy : x ≠ 0 ∨ y ≠ 0) : 1 ≤ gaussChart z t x y/r := by
+  have hmin (x y : GaussianInt) (hxy : x ≠ 0 ∨ y ≠ 0) : 1 ≤ qA z t x y/r := by
     apply (le_div_iff₀ hr).2
     simpa only [one_mul] using ha x y hxy
-  have hr₁ : gaussChart z t a b / r = 1 := div_self hr.ne'
-  obtain ⟨c,d,hcd⟩ := gaussShortest_extension (fun x y => gaussChart z t x y / r)
+  have hr₁ : qA z t a b / r = 1 := div_self hr.ne'
+  obtain ⟨c,d,hcd⟩ := gaussShortest_extension (fun x y => qA z t x y / r)
     (by intro q x y; rw [gaussChart_mul, mul_div_assoc]) hmin a b hab hr₁
   let gSL : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
     ⟨!![a,c;b,d], by
       rw [Matrix.det_fin_two]
       change a*d - c*b = 1
       simpa only [mul_comm c b] using hcd⟩
-  let g : GaussBasis := Matrix.SpecialLinearGroup.toGL gSL
+  let g : qB := Matrix.SpecialLinearGroup.toGL gSL
   have hga : g.val 0 0 = a := rfl
   have hgb : g.val 1 0 = b := rfl
   obtain ⟨w,hw⟩ := gaussChart_change_normalized g z t (by rw [hga,hgb]; exact hr.ne')
   simp only [hga,hgb] at hw
-  change ∀ x y, _ / r = gaussChart w (t / r^2) x y at hw
+  change ∀ x y, _ / r = qA w (t / r^2) x y at hw
   have hg_ne (x y : GaussianInt) (hxy : x ≠ 0 ∨ y ≠ 0) :
       g.val 0 0*x + g.val 0 1*y ≠ 0 ∨ g.val 1 0*x + g.val 1 1*y ≠ 0 := by
     let v : Fin 2 → GaussianInt := ![x,y]
@@ -5059,7 +5059,7 @@ private theorem gaussChart_normalized_basis (z : ℂ) (t : ℝ) (ht : 0 < t) :
       exact hv
     exact hxy.elim (fun hx => hx (congrFun hzero 0)) (fun hy => hy (congrFun hzero 1))
   refine ⟨g,r,w,t/r^2,hr,?_,fun x y => ?_⟩
-  · apply (gaussChart_normalized_iff _ _).1
+  · apply (qm _ _).1
     intro x y hxy
     rw [← hw x y, ← hga, ← hgb]
     exact hmin _ _ (hg_ne _ _ hxy)
@@ -5069,23 +5069,23 @@ private theorem gaussChart_normalized_basis (z : ℂ) (t : ℝ) (ht : 0 < t) :
 open Filter
 open scoped Topology
 
-private abbrev GaussPair := GaussianInt × GaussianInt
+private abbrev qK := GaussianInt × GaussianInt
 
-private def chartValue (p : ℂ × ℝ) (v : GaussPair) : ℝ := gaussChart p.1 p.2 v.1 v.2
+private def qC (p : ℂ × ℝ) (v : qK) : ℝ := qA p.1 p.2 v.1 v.2
 
-private theorem chartValue_continuous (v : GaussPair) : Continuous (fun p => chartValue p v) := by
-  unfold chartValue gaussChart
+private theorem qt (v : qK) : Continuous (fun p => qC p v) := by
+  unfold qC qA
   fun_prop
 
 private theorem chartValue_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2) :
-    ∃ S : Finset GaussPair, ∀ᶠ q in 𝓝 p, ∀ v, chartValue q v ≤ 1 → v ∈ S := by
+    ∃ S : Finset qK, ∀ᶠ q in 𝓝 p, ∀ v, qC q v ≤ 1 → v ∈ S := by
   let ε := p.2/2
   let M := Complex.normSq p.1+1
   let A := {a : GaussianInt | Complex.normSq (GaussianInt.toComplex a) ≤ 2*1+2*M*(1/ε)}
   let B := {b : GaussianInt | Complex.normSq (GaussianInt.toComplex b) ≤ 1/ε}
-  letI : Finite A := gaussianInt_finite_complex_ball _
-  letI : Finite B := gaussianInt_finite_complex_ball _
-  let T : Set GaussPair := {v | v.1 ∈ A ∧ v.2 ∈ B}
+  letI : Finite A := qu _
+  letI : Finite B := qu _
+  let T : Set qK := {v | v.1 ∈ A ∧ v.2 ∈ B}
   letI : Finite T := Finite.of_injective (β := A × B)
     (fun v => (⟨v.1.1,v.2.1⟩,⟨v.1.2,v.2.2⟩))
     (fun v w h => Subtype.ext (Prod.ext (congrArg (fun u : A × B => u.1.val) h)
@@ -5102,65 +5102,65 @@ private theorem chartValue_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2) :
   have hb := gaussChart_bounded q.1 q.2 ε M 1 hε hq₁ hq₂ v.1 v.2 hv
   exact hf.mem_toFinset.mpr ⟨hb.2,hb.1⟩
 
-private def chartMinimum (p : ℂ × ℝ) : ℝ :=
-  sInf (chartValue p '' {v : GaussPair | v.1 ≠ 0 ∨ v.2 ≠ 0})
+private def qi (p : ℂ × ℝ) : ℝ :=
+  sInf (qC p '' {v : qK | v.1 ≠ 0 ∨ v.2 ≠ 0})
 
-private theorem chartMinimum_eq (p : ℂ × ℝ) (v : GaussPair)
+private theorem chartMinimum_eq (p : ℂ × ℝ) (v : qK)
     (hv : v.1 ≠ 0 ∨ v.2 ≠ 0)
-    (hmin : ∀ w : GaussPair, w.1 ≠ 0 ∨ w.2 ≠ 0 → chartValue p v ≤ chartValue p w) :
-    chartMinimum p = chartValue p v := by
+    (hmin : ∀ w : qK, w.1 ≠ 0 ∨ w.2 ≠ 0 → qC p v ≤ qC p w) :
+    qi p = qC p v := by
   apply IsLeast.csInf_eq
   refine ⟨⟨v,hv,rfl⟩, ?_⟩
   rintro _ ⟨w,hw,rfl⟩
   exact hmin w hw
 
 private theorem chartMinimum_continuousAt (p : ℂ × ℝ) (hp : 0 < p.2) :
-    ContinuousAt chartMinimum p := by
+    ContinuousAt qi p := by
   classical
   obtain ⟨S, hS⟩ := chartValue_locally_finite p hp
-  let T := insert ((1,0) : GaussPair) (S.filter fun v => v.1 ≠ 0 ∨ v.2 ≠ 0)
+  let T := insert ((1,0) : qK) (S.filter fun v => v.1 ≠ 0 ∨ v.2 ≠ 0)
   have hT : T.Nonempty := ⟨_, Finset.mem_insert_self _ _⟩
-  have hTne (v : GaussPair) (hv : v ∈ T) : v.1 ≠ 0 ∨ v.2 ≠ 0 := by
+  have hTne (v : qK) (hv : v ∈ T) : v.1 ≠ 0 ∨ v.2 ≠ 0 := by
     rcases Finset.mem_insert.mp hv with h | h
     · simpa [h] using (Or.inl one_ne_zero : (1 : GaussianInt) ≠ 0 ∨ (0 : GaussianInt) ≠ 0)
     · exact (Finset.mem_filter.mp h).2
-  have hcont : ContinuousAt (fun q => T.inf' hT (chartValue q)) p :=
-    ContinuousAt.finset_inf'_apply hT (fun v _ => (chartValue_continuous v).continuousAt)
+  have hcont : ContinuousAt (fun q => T.inf' hT (qC q)) p :=
+    ContinuousAt.finset_inf'_apply hT (fun v _ => (qt v).continuousAt)
   apply hcont.congr
   filter_upwards [hS, continuous_snd.continuousAt (x := p) |>.eventually_const_lt hp]
     with q hq ht
   obtain ⟨a,b,hab,hmin⟩ := gaussChart_shortest q.1 q.2 ht
-  have hv₁ : chartValue q (a,b) ≤ 1 := by
-    simpa [chartValue, gaussChart] using hmin 1 0 (Or.inl one_ne_zero)
-  have hv₂ : ((a,b) : GaussPair) ∈ T :=
+  have hv₁ : qC q (a,b) ≤ 1 := by
+    simpa [qC, qA] using hmin 1 0 (Or.inl one_ne_zero)
+  have hv₂ : ((a,b) : qK) ∈ T :=
     Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨hq _ hv₁,hab⟩)
   rw [chartMinimum_eq q (a,b) hab (fun w hw => hmin _ _ hw)]
   apply le_antisymm
   · exact Finset.inf'_le _ hv₂
   · exact Finset.le_inf' _ _ (fun v hv => hmin _ _ (hTne _ hv))
 
-private def gaussBasisColumns (g : GaussBasis) : GaussPair × GaussPair :=
+private def qN (g : qB) : qK × qK :=
   ((g.val 0 0,g.val 1 0),(g.val 0 1,g.val 1 1))
 
-private theorem gaussBasisColumns_injective : Function.Injective gaussBasisColumns := by
+private theorem gaussBasisColumns_injective : Function.Injective qN := by
   intro g h e
   apply Units.ext
   apply Matrix.ext
   intro i j
   have hcases (k : Fin 2) : k = 0 ∨ k = 1 := by fin_cases k <;> decide
   rcases hcases i with rfl | rfl <;> rcases hcases j with rfl | rfl
-  · exact congrArg (fun c : GaussPair × GaussPair => c.1.1) e
-  · exact congrArg (fun c : GaussPair × GaussPair => c.2.1) e
-  · exact congrArg (fun c : GaussPair × GaussPair => c.1.2) e
-  · exact congrArg (fun c : GaussPair × GaussPair => c.2.2) e
+  · exact congrArg (fun c : qK × qK => c.1.1) e
+  · exact congrArg (fun c : qK × qK => c.2.1) e
+  · exact congrArg (fun c : qK × qK => c.1.2) e
+  · exact congrArg (fun c : qK × qK => c.2.2) e
 
 private theorem gaussMinimalBases_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2) :
-    ∃ S : Set GaussBasis, S.Finite ∧
-      ∀ᶠ q in 𝓝 p, ∀ g : GaussBasis,
-        chartValue q (gaussBasisColumns g).1 ≤ 1 →
-        chartValue q (gaussBasisColumns g).2 ≤ 1 → g ∈ S := by
+    ∃ S : Set qB, S.Finite ∧
+      ∀ᶠ q in 𝓝 p, ∀ g : qB,
+        qC q (qN g).1 ≤ 1 →
+        qC q (qN g).2 ≤ 1 → g ∈ S := by
   obtain ⟨T,hT⟩ := chartValue_locally_finite p hp
-  let S := gaussBasisColumns ⁻¹' (↑(T.product T) : Set (GaussPair × GaussPair))
+  let S := qN ⁻¹' (↑(T.product T) : Set (qK × qK))
   refine ⟨S, Set.Finite.preimage gaussBasisColumns_injective.injOn (T.product T).finite_toSet, ?_⟩
   filter_upwards [hT] with q hq g h₁ h₂
   exact Finset.mem_product.mpr ⟨hq _ h₁,hq _ h₂⟩
@@ -5169,298 +5169,298 @@ private theorem gaussMinimalBases_locally_finite (p : ℂ × ℝ) (hp : 0 < p.2)
 
 open Set
 
-private def basisAct (g : GaussBasis) (v : GaussPair) : GaussPair :=
+private def qI (g : qB) (v : qK) : qK :=
   (g.val 0 0*v.1 + g.val 0 1*v.2, g.val 1 0*v.1 + g.val 1 1*v.2)
 
-private theorem basisAct_one (v : GaussPair) : basisAct 1 v = v := by
-  simp [basisAct, Matrix.one_apply]
+private theorem basisAct_one (v : qK) : qI 1 v = v := by
+  simp [qI, Matrix.one_apply]
 
-private theorem basisAct_mul (g h : GaussBasis) (v : GaussPair) :
-    basisAct (g*h) v = basisAct g (basisAct h v) := by
-  ext <;> simp only [basisAct, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+private theorem basisAct_mul (g h : qB) (v : qK) :
+    qI (g*h) v = qI g (qI h v) := by
+  ext <;> simp only [qI, Units.val_mul, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
 
-private theorem basisAct_zero (g : GaussBasis) : basisAct g (0, 0) = (0, 0) := by
-  simp [basisAct]
+private theorem basisAct_zero (g : qB) : qI g (0, 0) = (0, 0) := by
+  simp [qI]
 
-private theorem basisAct_inv (g : GaussBasis) (v : GaussPair) :
-    basisAct g⁻¹ (basisAct g v) = v := by rw [← basisAct_mul, inv_mul_cancel, basisAct_one]
+private theorem zg (g : qB) (v : qK) :
+    qI g⁻¹ (qI g v) = v := by rw [← basisAct_mul, inv_mul_cancel, basisAct_one]
 
-private theorem basisAct_ne (g : GaussBasis) {v : GaussPair} (hv : v ≠ (0, 0)) :
-    basisAct g v ≠ (0, 0) := by
+private theorem basisAct_ne (g : qB) {v : qK} (hv : v ≠ (0, 0)) :
+    qI g v ≠ (0, 0) := by
   intro h
   apply hv
-  rw [← basisAct_inv g v, h, basisAct_zero]
+  rw [← zg g v, h, basisAct_zero]
 
-private theorem gaussPair_ne (v : GaussPair) : v ≠ (0, 0) ↔ v.1 ≠ 0 ∨ v.2 ≠ 0 := by
+private theorem zS (v : qK) : v ≠ (0, 0) ↔ v.1 ≠ 0 ∨ v.2 ≠ 0 := by
   rw [Ne, Prod.ext_iff, not_and_or]
 
-private abbrev PositiveChart := {p : ℂ × ℝ // 0 < p.2}
+private abbrev qE := {p : ℂ × ℝ // 0 < p.2}
 
-private theorem chartMinimum_lower (p : PositiveChart) {v : GaussPair} (hv : v ≠ (0, 0)) :
-    chartMinimum p.val ≤ chartValue p.val v := by
+private theorem chartMinimum_lower (p : qE) {v : qK} (hv : v ≠ (0, 0)) :
+    qi p.val ≤ qC p.val v := by
   obtain ⟨a,b,hab,hm⟩ := gaussChart_shortest p.val.1 p.val.2 p.property
   rw [chartMinimum_eq _ (a,b) hab (fun w hw => hm _ _ hw)]
-  exact hm _ _ ((gaussPair_ne v).mp hv)
+  exact hm _ _ ((zS v).mp hv)
 
-private theorem chartMinimum_le_one (p : PositiveChart) : chartMinimum p.val ≤ 1 := by
-  simpa [chartValue, gaussChart] using chartMinimum_lower p
-    (v := (1,0)) ((gaussPair_ne (1,0)).mpr (Or.inl one_ne_zero))
+private theorem chartMinimum_le_one (p : qE) : qi p.val ≤ 1 := by
+  simpa [qC, qA] using chartMinimum_lower p
+    (v := (1,0)) ((zS (1,0)).mpr (Or.inl one_ne_zero))
 
-private theorem chartMinimum_pos (p : PositiveChart) : 0 < chartMinimum p.val := by
+private theorem zL (p : qE) : 0 < qi p.val := by
   obtain ⟨a,b,hab,hm⟩ := gaussChart_shortest p.val.1 p.val.2 p.property
   rw [chartMinimum_eq _ (a,b) hab (fun w hw => hm _ _ hw)]
   exact gaussChart_pos _ p.property _ _ hab
 
-private theorem chartMinimum_basis (p : PositiveChart) :
-    ∃ g : GaussBasis, chartValue p.val (gaussBasisColumns g).1 = chartMinimum p.val := by
+private theorem chartMinimum_basis (p : qE) :
+    ∃ g : qB, qC p.val (qN g).1 = qi p.val := by
   obtain ⟨g,r,w,t,hr,ht,he⟩ := gaussChart_normalized_basis p.val.1 p.val.2 p.property
-  have h₀ : chartValue p.val (gaussBasisColumns g).1 = r := by
-    simpa [gaussBasisColumns, chartValue, gaussChart] using he 1 0
-  have hne : (gaussBasisColumns g).1 ≠ (0,0) := by
+  have h₀ : qC p.val (qN g).1 = r := by
+    simpa [qN, qC, qA] using he 1 0
+  have hne : (qN g).1 ≠ (0,0) := by
     intro e
     rw [e] at h₀
-    exact hr.ne' (by simpa [chartValue, gaussChart] using h₀.symm)
-  refine ⟨g,(chartMinimum_eq _ _ ((gaussPair_ne _).mp hne) fun v hv => ?_).symm⟩
+    exact hr.ne' (by simpa [qC, qA] using h₀.symm)
+  refine ⟨g,(chartMinimum_eq _ _ ((zS _).mp hne) fun v hv => ?_).symm⟩
   rw [h₀]
-  let v' := basisAct g⁻¹ v
+  let v' := qI g⁻¹ v
   have hv' : v'.1 ≠ 0 ∨ v'.2 ≠ 0 :=
-    (gaussPair_ne v').mp (basisAct_ne _ ((gaussPair_ne v).mpr hv))
-  have he' : chartValue p.val (basisAct g v') = r * gaussChart w t v'.1 v'.2 :=
+    (zS v').mp (basisAct_ne _ ((zS v).mpr hv))
+  have he' : qC p.val (qI g v') = r * qA w t v'.1 v'.2 :=
     he v'.1 v'.2
-  have hv'' : basisAct g v' = v := by simpa [v'] using basisAct_inv g⁻¹ v
+  have hv'' : qI g v' = v := by simpa [v'] using zg g⁻¹ v
   rw [hv''] at he'
   rw [he']
   calc
     r = r * 1 := (mul_one r).symm
-    _ ≤ _ := mul_le_mul_of_nonneg_left ((gaussChart_normalized_iff _ _).2 ht _ _ hv') hr.le
+    _ ≤ _ := mul_le_mul_of_nonneg_left ((qm _ _).2 ht _ _ hv') hr.le
 
-private def chartFirst (g : GaussBasis) : GaussPair := (gaussBasisColumns g).1
-private abbrev ShortComplete := Set.range chartFirst
+private def qZ (g : qB) : qK := (qN g).1
+private abbrev ShortComplete := Set.range qZ
 
-private def chartBasis (v : ShortComplete) : GaussBasis := v.property.choose
+private def zk (v : ShortComplete) : qB := v.property.choose
 
-private theorem chartBasis_first (v : ShortComplete) : chartFirst (chartBasis v) = v.val :=
+private theorem chartBasis_first (v : ShortComplete) : qZ (zk v) = v.val :=
   v.property.choose_spec
 
-private def chartDomain (v : ShortComplete) : Set (PositiveChart × ℝ) :=
-  {p | chartValue p.1.val v.val = chartMinimum p.1.val}
+private def zM (v : ShortComplete) : Set (qE × ℝ) :=
+  {p | qC p.1.val v.val = qi p.1.val}
 
-private theorem chartDomain_closed (v : ShortComplete) : IsClosed (chartDomain v) := by
-  have hmin : Continuous (fun p : PositiveChart => chartMinimum p.val) := by
+private theorem chartDomain_closed (v : ShortComplete) : IsClosed (zM v) := by
+  have hmin : Continuous (fun p : qE => qi p.val) := by
     apply continuous_iff_continuousAt.mpr
     intro p
     exact (chartMinimum_continuousAt p.val p.property).comp continuous_subtype_val.continuousAt
-  exact isClosed_eq ((chartValue_continuous v.val).comp (continuous_subtype_val.comp continuous_fst))
+  exact isClosed_eq ((qt v.val).comp (continuous_subtype_val.comp continuous_fst))
     (hmin.comp continuous_fst)
 
-private theorem chartDomain_cover : ⋃ v, chartDomain v = univ := by
+private theorem chartDomain_cover : ⋃ v, zM v = univ := by
   apply eq_univ_of_forall
   intro p
   obtain ⟨g,hg⟩ := chartMinimum_basis p.1
-  exact mem_iUnion.mpr ⟨⟨chartFirst g,mem_range_self g⟩,hg⟩
+  exact mem_iUnion.mpr ⟨⟨qZ g,mem_range_self g⟩,hg⟩
 
-private theorem chartDomain_locallyFinite : LocallyFinite chartDomain := by
+private theorem chartDomain_locallyFinite : LocallyFinite zM := by
   intro p
   obtain ⟨S,hS⟩ := chartValue_locally_finite p.1.val p.1.property
-  have he : ∀ᶠ q : PositiveChart × ℝ in 𝓝 p,
-      ∀ v, chartValue q.1.val v ≤ 1 → v ∈ S :=
+  have he : ∀ᶠ q : qE × ℝ in 𝓝 p,
+      ∀ v, qC q.1.val v ≤ 1 → v ∈ S :=
     (continuous_subtype_val.comp continuous_fst).continuousAt.tendsto.eventually hS
-  refine ⟨{q | ∀ v, chartValue q.1.val v ≤ 1 → v ∈ S}, he, ?_⟩
+  refine ⟨{q | ∀ v, qC q.1.val v ≤ 1 → v ∈ S}, he, ?_⟩
   apply (S.finite_toSet.preimage Subtype.val_injective.injOn).subset
   intro v hv
   obtain ⟨q,hq₁,hq₂⟩ := hv
   exact hq₂ v.val (hq₁.trans_le (chartMinimum_le_one q.1))
 
-private def chartBasisZ (g : GaussBasis) (p : PositiveChart) : ℂ :=
+private def qa (g : qB) (p : qE) : ℂ :=
   gaussChartBasisZ g p.val.1 p.val.2
 
-private def chartBasisT (g : GaussBasis) (p : PositiveChart) : ℝ :=
-  p.val.2 / (chartValue p.val (chartFirst g))^2
+private def qy (g : qB) (p : qE) : ℝ :=
+  p.val.2 / (qC p.val (qZ g))^2
 
-private theorem chartFirst_ne (g : GaussBasis) : chartFirst g ≠ (0,0) := by
-  have he : chartFirst g = basisAct g (1,0) := by simp [chartFirst, gaussBasisColumns, basisAct]
+private theorem chartFirst_ne (g : qB) : qZ g ≠ (0,0) := by
+  have he : qZ g = qI g (1,0) := by simp [qZ, qN, qI]
   rw [he]
-  exact basisAct_ne _ ((gaussPair_ne (1,0)).mpr (Or.inl one_ne_zero))
+  exact basisAct_ne _ ((zS (1,0)).mpr (Or.inl one_ne_zero))
 
-private theorem chartBasis_pos (g : GaussBasis) (p : PositiveChart) :
-    0 < chartValue p.val (chartFirst g) :=
-  gaussChart_pos p.val.1 p.property _ _ ((gaussPair_ne _).mp (chartFirst_ne g))
+private theorem chartBasis_pos (g : qB) (p : qE) :
+    0 < qC p.val (qZ g) :=
+  gaussChart_pos p.val.1 p.property _ _ ((zS _).mp (chartFirst_ne g))
 
-private theorem chartBasisZ_continuous (g : GaussBasis) : Continuous (chartBasisZ g) := by
-  unfold chartBasisZ gaussChartBasisZ
+private theorem chartBasisZ_continuous (g : qB) : Continuous (qa g) := by
+  unfold qa gaussChartBasisZ
   dsimp only
-  have hp : Continuous (fun p : PositiveChart => p.val.1) :=
+  have hp : Continuous (fun p : qE => p.val.1) :=
     continuous_fst.comp continuous_subtype_val
-  have ht : Continuous (fun p : PositiveChart => p.val.2) :=
+  have ht : Continuous (fun p : qE => p.val.2) :=
     continuous_snd.comp continuous_subtype_val
-  have hv : Continuous (fun p : PositiveChart => chartValue p.val (chartFirst g)) :=
-    (chartValue_continuous _).comp continuous_subtype_val
+  have hv : Continuous (fun p : qE => qC p.val (qZ g)) :=
+    (qt _).comp continuous_subtype_val
   apply Continuous.div _ _ (fun p => Complex.ofReal_ne_zero.mpr (chartBasis_pos g p).ne')
   · fun_prop
   · exact Complex.continuous_ofReal.comp hv
 
-private theorem chartBasisT_continuous (g : GaussBasis) : Continuous (chartBasisT g) := by
-  unfold chartBasisT
+private theorem chartBasisT_continuous (g : qB) : Continuous (qy g) := by
+  unfold qy
   apply Continuous.div (continuous_snd.comp continuous_subtype_val)
-    (((chartValue_continuous _).comp continuous_subtype_val).pow 2)
+    (((qt _).comp continuous_subtype_val).pow 2)
   exact fun p => pow_ne_zero _ (chartBasis_pos g p).ne'
 
-private theorem chartBasis_value (g : GaussBasis) (p : PositiveChart) (v : GaussPair) :
-    chartValue p.val (basisAct g v) / chartValue p.val (chartFirst g) =
-      chartValue (chartBasisZ g p, chartBasisT g p) v :=
+private theorem zv (g : qB) (p : qE) (v : qK) :
+    qC p.val (qI g v) / qC p.val (qZ g) =
+      qC (qa g p, qy g p) v :=
   gaussChart_change_explicit g p.val.1 p.val.2 (chartBasis_pos g p).ne' v.1 v.2
 
-private theorem chartBasis_threshold_of_minimal (p : PositiveChart) (g : GaussBasis)
-    (hp : chartValue p.val (chartFirst g) = chartMinimum p.val) :
-    gaussThreshold (chartBasisZ g p) ≤ chartBasisT g p := by
-  apply (gaussChart_normalized_iff _ _).1
+private theorem zW (p : qE) (g : qB)
+    (hp : qC p.val (qZ g) = qi p.val) :
+    qD (qa g p) ≤ qy g p := by
+  apply (qm _ _).1
   intro a b hab
-  change 1 ≤ chartValue (chartBasisZ g p, chartBasisT g p) (a,b)
-  rw [← chartBasis_value]
+  change 1 ≤ qC (qa g p, qy g p) (a,b)
+  rw [← zv]
   apply (le_div_iff₀ (chartBasis_pos _ _)).2
   rw [one_mul, hp]
-  exact chartMinimum_lower _ (basisAct_ne _ ((gaussPair_ne (a,b)).mpr hab))
+  exact chartMinimum_lower _ (basisAct_ne _ ((zS (a,b)).mpr hab))
 
-private theorem chartBasis_threshold (p : PositiveChart × ℝ) (v : ShortComplete)
-    (hp : p ∈ chartDomain v) :
-    gaussThreshold (chartBasisZ (chartBasis v) p.1) ≤ chartBasisT (chartBasis v) p.1 :=
-  chartBasis_threshold_of_minimal _ _ ((congrArg (chartValue p.1.val) (chartBasis_first v)).trans hp)
+private theorem chartBasis_threshold (p : qE × ℝ) (v : ShortComplete)
+    (hp : p ∈ zM v) :
+    qD (qa (zk v) p.1) ≤ qy (zk v) p.1 :=
+  zW _ _ ((congrArg (qC p.1.val) (chartBasis_first v)).trans hp)
 
-private def chartLocal (g : GaussBasis) (p : PositiveChart × ℝ) (v : GaussPair) : ℝ :=
-  chartValue (chartBasisZ g p.1, gaussChartHomotopy (chartBasisZ g p.1) (chartBasisT g p.1) p.2)
-    (basisAct g⁻¹ v)
+private def chartLocal (g : qB) (p : qE × ℝ) (v : qK) : ℝ :=
+  qC (qa g p.1, qO (qa g p.1) (qy g p.1) p.2)
+    (qI g⁻¹ v)
 
-private theorem chartLocal_continuous (g : GaussBasis) : Continuous (chartLocal g) := by
+private theorem chartLocal_continuous (g : qB) : Continuous (chartLocal g) := by
   apply continuous_pi (fun v => ?_)
-  exact (chartValue_continuous (basisAct g⁻¹ v)).comp
+  exact (qt (qI g⁻¹ v)).comp
     (((chartBasisZ_continuous g).comp continuous_fst).prodMk
       (gaussChartHomotopy_continuous.comp
         (((chartBasisZ_continuous g).comp continuous_fst).prodMk
           (((chartBasisT_continuous g).comp continuous_fst).prodMk continuous_snd))))
 
-private theorem chartLocal_overlap_basis (p : PositiveChart × ℝ) (g h : GaussBasis)
-    (hg : chartValue p.1.val (chartFirst g) = chartMinimum p.1.val)
-    (hh : chartValue p.1.val (chartFirst h) = chartMinimum p.1.val) :
+private theorem chartLocal_overlap_basis (p : qE × ℝ) (g h : qB)
+    (hg : qC p.1.val (qZ g) = qi p.1.val)
+    (hh : qC p.1.val (qZ h) = qi p.1.val) :
     chartLocal g p = chartLocal h p := by
   have hr := hg.trans hh.symm
   have hchange (a b : GaussianInt) :
-      chartValue (chartBasisZ g p.1, chartBasisT g p.1) (basisAct (g⁻¹*h) (a,b)) =
-      chartValue (chartBasisZ h p.1, chartBasisT h p.1) (a,b) := by
-    rw [← chartBasis_value, ← chartBasis_value, ← basisAct_mul, ← mul_assoc,
+      qC (qa g p.1, qy g p.1) (qI (g⁻¹*h) (a,b)) =
+      qC (qa h p.1, qy h p.1) (a,b) := by
+    rw [← zv, ← zv, ← basisAct_mul, ← mul_assoc,
       mul_inv_cancel, one_mul, hr]
   funext x
-  let y := basisAct h⁻¹ x
-  have hy : basisAct (g⁻¹*h) y = basisAct g⁻¹ x := by
-    rw [basisAct_mul, show basisAct h y = x by simpa [y] using basisAct_inv h⁻¹ x]
+  let y := qI h⁻¹ x
+  have hy : qI (g⁻¹*h) y = qI g⁻¹ x := by
+    rw [basisAct_mul, show qI h y = x by simpa [y] using zg h⁻¹ x]
   have e := gaussChartHomotopy_basis_independent (g⁻¹*h)
-    (chartBasis_threshold_of_minimal _ _ hg) (chartBasis_threshold_of_minimal _ _ hh)
+    (zW _ _ hg) (zW _ _ hh)
     hchange p.2 y.1 y.2
-  change chartValue (chartBasisZ g p.1, _) (basisAct (g⁻¹*h) y) =
-    chartValue (chartBasisZ h p.1, _) y at e
+  change qC (qa g p.1, _) (qI (g⁻¹*h) y) =
+    qC (qa h p.1, _) y at e
   rw [hy] at e
   exact e
 
-private theorem chartLocal_overlap (p : PositiveChart × ℝ) (v w : ShortComplete)
-    (hv : p ∈ chartDomain v) (hw : p ∈ chartDomain w) :
-    chartLocal (chartBasis v) p = chartLocal (chartBasis w) p :=
+private theorem chartLocal_overlap (p : qE × ℝ) (v w : ShortComplete)
+    (hv : p ∈ zM v) (hw : p ∈ zM w) :
+    chartLocal (zk v) p = chartLocal (zk w) p :=
   chartLocal_overlap_basis p _ _
-    ((congrArg (chartValue p.1.val) (chartBasis_first v)).trans hv)
-    ((congrArg (chartValue p.1.val) (chartBasis_first w)).trans hw)
+    ((congrArg (qC p.1.val) (chartBasis_first v)).trans hv)
+    ((congrArg (qC p.1.val) (chartBasis_first w)).trans hw)
 
-private theorem chartDomain_witness (p : PositiveChart × ℝ) : ∃ v, p ∈ chartDomain v := by
-  have hp : p ∈ ⋃ v, chartDomain v := by rw [chartDomain_cover]; trivial
+private theorem qd (p : qE × ℝ) : ∃ v, p ∈ zM v := by
+  have hp : p ∈ ⋃ v, zM v := by rw [chartDomain_cover]; trivial
   exact mem_iUnion.mp hp
 
-private def chartDef (p : PositiveChart × ℝ) : GaussPair → ℝ :=
-  chartLocal (chartBasis (chartDomain_witness p).choose) p
+private def zZ (p : qE × ℝ) : qK → ℝ :=
+  chartLocal (zk (qd p).choose) p
 
-private theorem chartDef_eq (p : PositiveChart × ℝ) (v : ShortComplete)
-    (hv : p ∈ chartDomain v) :
-    chartDef p = chartLocal (chartBasis v) p :=
-  chartLocal_overlap p _ _ (chartDomain_witness p).choose_spec hv
+private theorem chartDef_eq (p : qE × ℝ) (v : ShortComplete)
+    (hv : p ∈ zM v) :
+    zZ p = chartLocal (zk v) p :=
+  chartLocal_overlap p _ _ (qd p).choose_spec hv
 
-private theorem chartDef_continuous : Continuous chartDef := by
+private theorem chartDef_continuous : Continuous zZ := by
   apply chartDomain_locallyFinite.continuous chartDomain_cover chartDomain_closed
   intro v
-  exact (chartLocal_continuous (chartBasis v)).continuousOn.congr
+  exact (chartLocal_continuous (zk v)).continuousOn.congr
     (fun p hp => chartDef_eq p v hp)
 
-private def normalizedValue (p : PositiveChart) (v : GaussPair) : ℝ :=
-  chartValue p.val v / chartMinimum p.val
+private def qW (p : qE) (v : qK) : ℝ :=
+  qC p.val v / qi p.val
 
-private theorem normalizedValue_continuous : Continuous normalizedValue := by
+private theorem normalizedValue_continuous : Continuous qW := by
   apply continuous_pi
   intro v
-  apply Continuous.div ((chartValue_continuous v).comp continuous_subtype_val)
+  apply Continuous.div ((qt v).comp continuous_subtype_val)
     (continuous_iff_continuousAt.mpr fun p =>
       (chartMinimum_continuousAt p.val p.property).comp continuous_subtype_val.continuousAt)
-  exact fun p => (chartMinimum_pos p).ne'
+  exact fun p => (zL p).ne'
 
-private theorem chartDef_zero (p : PositiveChart) : chartDef (p,0) = normalizedValue p := by
-  let v := (chartDomain_witness (p,0)).choose
-  have hv : (p,0) ∈ chartDomain v := (chartDomain_witness (p,0)).choose_spec
+private theorem chartDef_zero (p : qE) : zZ (p,0) = qW p := by
+  let v := (qd (p,0)).choose
+  have hv : (p,0) ∈ zM v := (qd (p,0)).choose_spec
   funext x
   rw [chartDef_eq (p,0) v hv]
-  change chartValue (chartBasisZ (chartBasis v) p, gaussChartHomotopy _ _ 0)
-    (basisAct (chartBasis v)⁻¹ x) = _
-  rw [(gaussChartHomotopy_endpoints _ _).1, ← chartBasis_value, ← basisAct_mul, mul_inv_cancel,
+  change qC (qa (zk v) p, qO _ _ 0)
+    (qI (zk v)⁻¹ x) = _
+  rw [(gaussChartHomotopy_endpoints _ _).1, ← zv, ← basisAct_mul, mul_inv_cancel,
     basisAct_one, chartBasis_first, hv]
   rfl
 
-private theorem chartBasisT_pos (g : GaussBasis) (p : PositiveChart) :
-    0 < chartBasisT g p :=
+private theorem chartBasisT_pos (g : qB) (p : qE) :
+    0 < qy g p :=
   div_pos p.property (pow_pos (chartBasis_pos g p) 2)
 
-private theorem chartPull_normalized (r : PositiveChart) (g : GaussBasis)
-    (hmin : gaussThreshold r.val.1 ≤ r.val.2) :
-    ∃ q : PositiveChart, (chartValue r.val ∘ basisAct g⁻¹) = normalizedValue q := by
-  let q : PositiveChart := ⟨(chartBasisZ g⁻¹ r, chartBasisT g⁻¹ r), chartBasisT_pos _ _⟩
-  have hm (x : GaussPair) (hx : x ≠ (0,0)) : 1 ≤ chartValue r.val (basisAct g⁻¹ x) :=
-    (gaussChart_normalized_iff _ _).2 hmin _ _ ((gaussPair_ne _).mp (basisAct_ne _ hx))
-  have h₀ : chartValue r.val (basisAct g⁻¹ (chartFirst g)) = 1 := by
-    have ef : chartFirst g = basisAct g (1,0) := by simp [chartFirst, gaussBasisColumns, basisAct]
-    rw [ef, basisAct_inv]
-    simp [chartValue, gaussChart]
+private theorem chartPull_normalized (r : qE) (g : qB)
+    (hmin : qD r.val.1 ≤ r.val.2) :
+    ∃ q : qE, (qC r.val ∘ qI g⁻¹) = qW q := by
+  let q : qE := ⟨(qa g⁻¹ r, qy g⁻¹ r), chartBasisT_pos _ _⟩
+  have hm (x : qK) (hx : x ≠ (0,0)) : 1 ≤ qC r.val (qI g⁻¹ x) :=
+    (qm _ _).2 hmin _ _ ((zS _).mp (basisAct_ne _ hx))
+  have h₀ : qC r.val (qI g⁻¹ (qZ g)) = 1 := by
+    have ef : qZ g = qI g (1,0) := by simp [qZ, qN, qI]
+    rw [ef, zg]
+    simp [qC, qA]
   have hpos := chartBasis_pos g⁻¹ r
-  have hpull (x : GaussPair) :
-      chartValue r.val (basisAct g⁻¹ x) / chartValue r.val (chartFirst g⁻¹) = chartValue q.val x :=
-    chartBasis_value _ _ _
-  have hq : chartMinimum q.val = 1 / chartValue r.val (chartFirst g⁻¹) := by
+  have hpull (x : qK) :
+      qC r.val (qI g⁻¹ x) / qC r.val (qZ g⁻¹) = qC q.val x :=
+    zv _ _ _
+  have hq : qi q.val = 1 / qC r.val (qZ g⁻¹) := by
     calc
-      _ = chartValue q.val (chartFirst g) :=
-        chartMinimum_eq _ _ ((gaussPair_ne _).mp (chartFirst_ne g)) fun x hx => by
+      _ = qC q.val (qZ g) :=
+        chartMinimum_eq _ _ ((zS _).mp (chartFirst_ne g)) fun x hx => by
           rw [← hpull, ← hpull, h₀]
-          exact div_le_div_of_nonneg_right (hm x ((gaussPair_ne _).mpr hx)) hpos.le
+          exact div_le_div_of_nonneg_right (hm x ((zS _).mpr hx)) hpos.le
       _ = _ := by rw [← hpull, h₀]
   refine ⟨q,funext fun x => ?_⟩
-  unfold normalizedValue Function.comp
+  unfold qW Function.comp
   rw [← hpull, hq]
   field_simp [hpos.ne']
 
-private theorem chartDef_hasChart (p : PositiveChart) (s : Set.Icc (0 : ℝ) 1) :
-    ∃ q : PositiveChart, chartDef (p,s.val) = normalizedValue q := by
-  let v := (chartDomain_witness (p,s.val)).choose
-  let g := chartBasis v
-  have hv : (p,s.val) ∈ chartDomain v := (chartDomain_witness (p,s.val)).choose_spec
-  let w := chartBasisZ g p
-  let t := gaussChartHomotopy w (chartBasisT g p) s.val
-  have ht : gaussThreshold w ≤ t := (gaussChart_normalized_iff w t).1
+private theorem chartDef_hasChart (p : qE) (s : Set.Icc (0 : ℝ) 1) :
+    ∃ q : qE, zZ (p,s.val) = qW q := by
+  let v := (qd (p,s.val)).choose
+  let g := zk v
+  have hv : (p,s.val) ∈ zM v := (qd (p,s.val)).choose_spec
+  let w := qa g p
+  let t := qO w (qy g p) s.val
+  have ht : qD w ≤ t := (qm w t).1
     (gaussChartHomotopy_normalized _ _ _ (chartBasis_threshold (p,s.val) v hv) s.property)
-  let r : PositiveChart := ⟨(w,t), (lt_of_lt_of_le (by linarith [(gaussThreshold_bounds w).1]) ht)⟩
+  let r : qE := ⟨(w,t), (lt_of_lt_of_le (by linarith [(gaussThreshold_bounds w).1]) ht)⟩
   rw [chartDef_eq (p,s.val) v hv]
   exact chartPull_normalized r g ht
 
-private def squareForm (z : ℂ) : GaussPair → ℝ :=
-  chartValue (z, 1 - Complex.normSq z)
+private def qj (z : ℂ) : qK → ℝ :=
+  qC (z, 1 - Complex.normSq z)
 
-private def squarePull (g : GaussBasis) (z : ℂ) : GaussPair → ℝ :=
-  squareForm z ∘ basisAct g⁻¹
+private def squarePull (g : qB) (z : ℂ) : qK → ℝ :=
+  qj z ∘ qI g⁻¹
 
-private def SquareSpine : Set (GaussPair → ℝ) :=
-  {Q | ∃ g : GaussBasis, ∃ z : ℂ, |z.re| ≤ 1/2 ∧ |z.im| ≤ 1/2 ∧ Q = squarePull g z}
+private def qL : Set (qK → ℝ) :=
+  {Q | ∃ g : qB, ∃ z : ℂ, |z.re| ≤ 1/2 ∧ |z.im| ≤ 1/2 ∧ Q = squarePull g z}
 
-private theorem gauss_residue_threshold (z : ℂ) (hr : |z.re| ≤ 1/2) (hi : |z.im| ≤ 1/2) :
-    gaussThreshold z = 1 - Complex.normSq z := by
+private theorem zj (z : ℂ) (hr : |z.re| ≤ 1/2) (hi : |z.im| ≤ 1/2) :
+    qD z = 1 - Complex.normSq z := by
   have hp : ∀ a : GaussianInt, Complex.normSq z ≤ Complex.normSq (z - GaussianInt.toComplex a) := by
     intro a
     have hn (x : ℝ) (hx : |x| ≤ 1/2) (n : ℤ) : x*x ≤ (x-n)*(x-n) := by
@@ -5486,219 +5486,219 @@ private theorem gauss_residue_threshold (z : ℂ) (hr : |z.re| ≤ 1/2) (hi : |z
         zero_mul, mul_zero, mul_one, add_zero, zero_add]
     simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, hre, him]
     exact add_le_add (hn z.re hr a.re) (hn z.im hi a.im)
-  unfold gaussThreshold
+  unfold qD
   congr 1
   apply le_antisymm
-  · simpa using gaussResidue_min z 0
-  · exact hp (gaussRound z)
+  · simpa using zb z 0
+  · exact hp (qw z)
 
 private def chartShearSL (m : GaussianInt) : Matrix.SpecialLinearGroup (Fin 2) GaussianInt :=
   ⟨!![1,-m;0,1], by simp [Matrix.det_fin_two]⟩
 
-private theorem chartDef_one_mem (p : PositiveChart) : chartDef (p,1) ∈ SquareSpine := by
-  let v := (chartDomain_witness (p,1)).choose
-  let g := chartBasis v
-  have hv : (p,1) ∈ chartDomain v := (chartDomain_witness (p,1)).choose_spec
-  obtain ⟨m,z,hr,hi,h⟩ := gaussChart_to_square (chartBasisZ g p)
-  let h₁ : GaussBasis := Matrix.SpecialLinearGroup.toGL (chartShearSL m)
+private theorem chartDef_one_mem (p : qE) : zZ (p,1) ∈ qL := by
+  let v := (qd (p,1)).choose
+  let g := zk v
+  have hv : (p,1) ∈ zM v := (qd (p,1)).choose_spec
+  obtain ⟨m,z,hr,hi,h⟩ := gaussChart_to_square (qa g p)
+  let h₁ : qB := Matrix.SpecialLinearGroup.toGL (chartShearSL m)
   refine ⟨g*h₁,z,hr,hi,funext fun x => ?_⟩
   rw [chartDef_eq (p,1) v hv]
-  let y := basisAct (g*h₁)⁻¹ x
-  have hy : basisAct h₁ y = basisAct g⁻¹ x := by
+  let y := qI (g*h₁)⁻¹ x
+  have hy : qI h₁ y = qI g⁻¹ x := by
     dsimp only [y]
     rw [← basisAct_mul, mul_inv_rev, ← mul_assoc, mul_inv_cancel, one_mul]
-  change chartValue (chartBasisZ g p, gaussChartHomotopy _ _ 1) (basisAct g⁻¹ x) =
-    squareForm z y
+  change qC (qa g p, qO _ _ 1) (qI g⁻¹ x) =
+    qj z y
   rw [(gaussChartHomotopy_endpoints _ _).2, ← hy]
-  change gaussChart (chartBasisZ g p) (gaussThreshold (chartBasisZ g p))
+  change qA (qa g p) (qD (qa g p))
     (1*y.1 + (-m)*y.2) (0*y.1 + 1*y.2) = _
-  simpa only [squareForm, chartValue, gaussChart, one_mul,zero_mul,zero_add,neg_mul,← sub_eq_add_neg] using h y.1 y.2
+  simpa only [qj, qC, qA, one_mul,zero_mul,zero_add,neg_mul,← sub_eq_add_neg] using h y.1 y.2
 
-private theorem squareSpine_hasChart {Q : GaussPair → ℝ} (hQ : Q ∈ SquareSpine) :
-    ∃ p : PositiveChart, Q = normalizedValue p := by
+private theorem squareSpine_hasChart {Q : qK → ℝ} (hQ : Q ∈ qL) :
+    ∃ p : qE, Q = qW p := by
   obtain ⟨g,z,hr,hi,rfl⟩ := hQ
-  let r : PositiveChart := ⟨(z,1-Complex.normSq z), by
+  let r : qE := ⟨(z,1-Complex.normSq z), by
     change 0 < 1 - Complex.normSq z
-    rw [← gauss_residue_threshold z hr hi]
+    rw [← zj z hr hi]
     linarith [(gaussThreshold_bounds z).1]⟩
-  exact chartPull_normalized r g (le_of_eq (gauss_residue_threshold z hr hi))
+  exact chartPull_normalized r g (le_of_eq (zj z hr hi))
 
-private theorem chartFirst_is_basisAct (g : GaussBasis) : chartFirst g = basisAct g (1,0) := by
-  simp [chartFirst, gaussBasisColumns, basisAct]
+private theorem chartFirst_is_basisAct (g : qB) : qZ g = qI g (1,0) := by
+  simp [qZ, qN, qI]
 
-private theorem chartDef_fixed (p : PositiveChart) (s : ℝ)
-    (hp : normalizedValue p ∈ SquareSpine) :
-    chartDef (p,s) = normalizedValue p := by
+private theorem chartDef_fixed (p : qE) (s : ℝ)
+    (hp : qW p ∈ qL) :
+    zZ (p,s) = qW p := by
   obtain ⟨g,z,hr,hi,hs⟩ := hp
-  have hg : chartValue p.val (chartFirst g) = chartMinimum p.val := by
-    have e := congrFun hs (chartFirst g)
-    change chartValue p.val (chartFirst g) / chartMinimum p.val =
-      squareForm z (basisAct g⁻¹ (chartFirst g)) at e
-    rw [chartFirst_is_basisAct, basisAct_inv] at e
-    have e' : chartValue p.val (chartFirst g) / chartMinimum p.val = 1 := by
-      simpa [squareForm, chartValue, gaussChart, chartFirst_is_basisAct] using e
-    exact (div_eq_iff (chartMinimum_pos p).ne').mp e' |>.trans (one_mul _)
+  have hg : qC p.val (qZ g) = qi p.val := by
+    have e := congrFun hs (qZ g)
+    change qC p.val (qZ g) / qi p.val =
+      qj z (qI g⁻¹ (qZ g)) at e
+    rw [chartFirst_is_basisAct, zg] at e
+    have e' : qC p.val (qZ g) / qi p.val = 1 := by
+      simpa [qj, qC, qA, chartFirst_is_basisAct] using e
+    exact (div_eq_iff (zL p).ne').mp e' |>.trans (one_mul _)
   have hparams (a b : GaussianInt) :
-      gaussChart (chartBasisZ g p) (chartBasisT g p) a b =
-        gaussChart z (1 - Complex.normSq z) a b := by
-    change chartValue (chartBasisZ g p, chartBasisT g p) (a,b) = squareForm z (a,b)
-    rw [← chartBasis_value, hg]
-    have h := congrFun hs (basisAct g (a,b))
-    change _ = squareForm z (basisAct g⁻¹ (basisAct g (a,b))) at h
-    rwa [basisAct_inv] at h
+      qA (qa g p) (qy g p) a b =
+        qA z (1 - Complex.normSq z) a b := by
+    change qC (qa g p, qy g p) (a,b) = qj z (a,b)
+    rw [← zv, hg]
+    have h := congrFun hs (qI g (a,b))
+    change _ = qj z (qI g⁻¹ (qI g (a,b))) at h
+    rwa [zg] at h
   obtain ⟨hz,ht⟩ := gaussChart_parameters hparams
-  let v := (chartDomain_witness (p,s)).choose
-  have hv : (p,s) ∈ chartDomain v := (chartDomain_witness (p,s)).choose_spec
+  let v := (qd (p,s)).choose
+  have hv : (p,s) ∈ zM v := (qd (p,s)).choose_spec
   rw [chartDef_eq (p,s) v hv, chartLocal_overlap_basis (p,s) _ g
-    ((congrArg (chartValue p.val) (chartBasis_first v)).trans hv) hg, hs]
+    ((congrArg (qC p.val) (chartBasis_first v)).trans hv) hg, hs]
   funext x
-  change chartValue (chartBasisZ g p, gaussChartHomotopy (chartBasisZ g p) (chartBasisT g p) s)
-    (basisAct g⁻¹ x) = squareForm z (basisAct g⁻¹ x)
-  rw [hz,ht, ← gauss_residue_threshold z hr hi, gaussChartHomotopy_fixed, gauss_residue_threshold z hr hi]
+  change qC (qa g p, qO (qa g p) (qy g p) s)
+    (qI g⁻¹ x) = qj z (qI g⁻¹ x)
+  rw [hz,ht, ← zj z hr hi, gaussChartHomotopy_fixed, zj z hr hi]
   rfl
 
-private def chartExtractZ (Q : GaussPair → ℝ) : ℂ :=
+private def chartExtractZ (Q : qK → ℝ) : ℂ :=
   let r := Q (1,0)
   let d := Q (0,1)
   ⟨(Q (1,1) - r - d) / (2*r), (Q (⟨0,1⟩,1) - r - d) / (2*r)⟩
 
-private def chartExtractT (Q : GaussPair → ℝ) : ℝ :=
+private def chartExtractT (Q : qK → ℝ) : ℝ :=
   Q (0,1) / Q (1,0) - Complex.normSq (chartExtractZ Q)
 
 private theorem chartValue_samples (p : ℂ × ℝ) :
-    chartValue p (1,0) = 1 ∧
-    chartValue p (0,1) = Complex.normSq p.1 + p.2 ∧
-    chartValue p (1,1) = 1 + 2*p.1.re + Complex.normSq p.1 + p.2 ∧
-    chartValue p (⟨0,1⟩,1) = 1 + 2*p.1.im + Complex.normSq p.1 + p.2 := by
+    qC p (1,0) = 1 ∧
+    qC p (0,1) = Complex.normSq p.1 + p.2 ∧
+    qC p (1,1) = 1 + 2*p.1.re + Complex.normSq p.1 + p.2 ∧
+    qC p (⟨0,1⟩,1) = 1 + 2*p.1.im + Complex.normSq p.1 + p.2 := by
   have hI : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = Complex.I := by
     norm_num [GaussianInt.toComplex_def']
-  simp only [chartValue, gaussChart, map_one, map_zero, mul_one, mul_zero, add_zero,
+  simp only [qC, qA, map_one, map_zero, mul_one, mul_zero, add_zero,
     zero_add, Complex.normSq_one, Complex.normSq_zero, hI]
   refine ⟨trivial, trivial, ?_, ?_⟩ <;>
     simp only [Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
       Complex.I_re, Complex.I_im] <;> ring
 
-private theorem chartExtractZ_normalized (p : PositiveChart) :
-    chartExtractZ (normalizedValue p) = p.val.1 := by
+private theorem chartExtractZ_normalized (p : qE) :
+    chartExtractZ (qW p) = p.val.1 := by
   obtain ⟨h₀,h₁,h₂,h₃⟩ := chartValue_samples p.val
-  have hm := (chartMinimum_pos p).ne'
+  have hm := (zL p).ne'
   apply Complex.ext
-  · simp only [chartExtractZ, normalizedValue, h₀,h₁,h₂]
+  · simp only [chartExtractZ, qW, h₀,h₁,h₂]
     field_simp
     <;> ring
-  · simp only [chartExtractZ, normalizedValue, h₀,h₁,h₃]
+  · simp only [chartExtractZ, qW, h₀,h₁,h₃]
     field_simp
     <;> ring
 
-private theorem chartExtractT_normalized (p : PositiveChart) :
-    chartExtractT (normalizedValue p) = p.val.2 := by
+private theorem chartExtractT_normalized (p : qE) :
+    chartExtractT (qW p) = p.val.2 := by
   obtain ⟨h₀,h₁,_,_⟩ := chartValue_samples p.val
-  have hm := (chartMinimum_pos p).ne'
+  have hm := (zL p).ne'
   unfold chartExtractT
   rw [chartExtractZ_normalized]
-  simp only [normalizedValue,h₀,h₁]
+  simp only [qW,h₀,h₁]
   field_simp
   <;> ring
 
-private abbrev NormalizedForms := Set.range normalizedValue
+private abbrev qY := Set.range qW
 
-private def formChart (Q : NormalizedForms) : PositiveChart :=
+private def qc (Q : qY) : qE :=
   ⟨(chartExtractZ Q.val, chartExtractT Q.val), by
     obtain ⟨p,hp⟩ := Q.property
     rw [← hp,chartExtractT_normalized]
     exact p.property⟩
 
-private theorem formChart_inverse (Q : NormalizedForms) : normalizedValue (formChart Q) = Q.val := by
+private theorem formChart_inverse (Q : qY) : qW (qc Q) = Q.val := by
   obtain ⟨p,hp⟩ := Q.property
-  have he : formChart Q = p := by
+  have he : qc Q = p := by
     apply Subtype.ext
     change (chartExtractZ Q.val,chartExtractT Q.val) = p.val
     rw [← hp,chartExtractZ_normalized,chartExtractT_normalized]
   rw [he,hp]
 
-private theorem formChart_continuous : Continuous formChart := by
-  have he (v : GaussPair) : Continuous (fun Q : NormalizedForms => Q.val v) :=
+private theorem formChart_continuous : Continuous qc := by
+  have he (v : qK) : Continuous (fun Q : qY => Q.val v) :=
     (continuous_apply v).comp continuous_subtype_val
-  have hp (Q : NormalizedForms) : Q.val (1,0) ≠ 0 := by
+  have hp (Q : qY) : Q.val (1,0) ≠ 0 := by
     obtain ⟨p,h⟩ := Q.property
     rw [← h]
-    unfold normalizedValue
+    unfold qW
     rw [(chartValue_samples p.val).1]
-    exact div_ne_zero one_ne_zero (chartMinimum_pos p).ne'
-  have hh (Q : NormalizedForms) : 2 * Q.val (1,0) ≠ 0 := mul_ne_zero (by norm_num) (hp Q)
-  have hden : Continuous (fun Q : NormalizedForms => 2 * Q.val (1,0)) :=
+    exact div_ne_zero one_ne_zero (zL p).ne'
+  have hh (Q : qY) : 2 * Q.val (1,0) ≠ 0 := mul_ne_zero (by norm_num) (hp Q)
+  have hden : Continuous (fun Q : qY => 2 * Q.val (1,0)) :=
     continuous_const.mul (he _)
-  have hZ : Continuous (fun Q : NormalizedForms => chartExtractZ Q.val) := by
+  have hZ : Continuous (fun Q : qY => chartExtractZ Q.val) := by
     exact Complex.equivRealProdCLM.symm.continuous.comp
       ((((he (1,1)).sub (he (1,0))).sub (he (0,1))).div hden hh |>.prodMk
         ((((he (⟨0,1⟩,1)).sub (he (1,0))).sub (he (0,1))).div hden hh))
-  have hT : Continuous (fun Q : NormalizedForms => chartExtractT Q.val) :=
+  have hT : Continuous (fun Q : qY => chartExtractT Q.val) :=
     ((he _).div (he _) hp).sub (Complex.continuous_normSq.comp hZ)
   exact (hZ.prodMk hT).subtype_mk _
 
-private def squareRetract (Q : NormalizedForms) : SquareSpine :=
-  ⟨chartDef (formChart Q,1),chartDef_one_mem _⟩
+private def squareRetract (Q : qY) : qL :=
+  ⟨zZ (qc Q,1),chartDef_one_mem _⟩
 
 private theorem squareRetract_continuous : Continuous squareRetract :=
   (chartDef_continuous.comp (formChart_continuous.prodMk continuous_const)).subtype_mk _
 
-private def squareInclude (Q : SquareSpine) : NormalizedForms :=
+private def qU (Q : qL) : qY :=
   ⟨Q.val, by
     obtain ⟨p,h⟩ := squareSpine_hasChart Q.property
     exact ⟨p,h.symm⟩⟩
 
-private theorem squareRetract_fixes (Q : SquareSpine) : squareRetract (squareInclude Q) = Q := by
+private theorem squareRetract_fixes (Q : qL) : squareRetract (qU Q) = Q := by
   apply Subtype.ext
-  change chartDef (formChart (squareInclude Q),1) = Q.val
-  have h := formChart_inverse (squareInclude Q)
+  change zZ (qc (qU Q),1) = Q.val
+  have h := formChart_inverse (qU Q)
   rw [chartDef_fixed _ _ (h ▸ Q.property),h]
   rfl
 
-private def formDeformation (x : NormalizedForms × Set.Icc (0 : ℝ) 1) : NormalizedForms :=
-  ⟨chartDef (formChart x.1,x.2.val), by
-    obtain ⟨q,h⟩ := chartDef_hasChart (formChart x.1) x.2
+private def formDeformation (x : qY × Set.Icc (0 : ℝ) 1) : qY :=
+  ⟨zZ (qc x.1,x.2.val), by
+    obtain ⟨q,h⟩ := chartDef_hasChart (qc x.1) x.2
     exact ⟨q,h.symm⟩⟩
 
 private theorem formDeformation_continuous : Continuous formDeformation :=
   (chartDef_continuous.comp ((formChart_continuous.comp continuous_fst).prodMk
     (continuous_subtype_val.comp continuous_snd))).subtype_mk _
 
-private theorem formDeformation_zero (Q : NormalizedForms) :
+private theorem formDeformation_zero (Q : qY) :
     formDeformation (Q,⟨0,by norm_num⟩) = Q := by
   apply Subtype.ext
-  change chartDef (formChart Q,0) = Q.val
+  change zZ (qc Q,0) = Q.val
   rw [chartDef_zero,formChart_inverse]
 
-private theorem formDeformation_one (Q : NormalizedForms) :
-    formDeformation (Q,⟨1,by norm_num⟩) = squareInclude (squareRetract Q) := rfl
+private theorem formDeformation_one (Q : qY) :
+    formDeformation (Q,⟨1,by norm_num⟩) = qU (squareRetract Q) := rfl
 
-private theorem formDeformation_fixed (Q : SquareSpine) (s : Set.Icc (0 : ℝ) 1) :
-    formDeformation (squareInclude Q,s) = squareInclude Q := by
+private theorem formDeformation_fixed (Q : qL) (s : Set.Icc (0 : ℝ) 1) :
+    formDeformation (qU Q,s) = qU Q := by
   apply Subtype.ext
-  change chartDef (formChart (squareInclude Q),s.val) = Q.val
-  have h := formChart_inverse (squareInclude Q)
+  change zZ (qc (qU Q),s.val) = Q.val
+  have h := formChart_inverse (qU Q)
   rw [chartDef_fixed _ _ (h ▸ Q.property),h]
   rfl
 
-private def spineContract (x : SquareSpine × Set.Icc (0 : ℝ) 1) : SquareSpine :=
-  let p := formChart (squareInclude x.1)
+private def spineContract (x : qL × Set.Icc (0 : ℝ) 1) : qL :=
+  let p := qc (qU x.1)
   let s := x.2.val
-  let q : PositiveChart := ⟨((1-s) • p.val.1, (1-s)*p.val.2+s), by
+  let q : qE := ⟨((1-s) • p.val.1, (1-s)*p.val.2+s), by
     by_cases hs : s = 0
     · simpa [hs] using p.property
     · have hpos : 0 < s := lt_of_le_of_ne x.2.property.1 (Ne.symm hs)
       have hp : 0 ≤ (1-s)*p.val.2 :=
         mul_nonneg (sub_nonneg.mpr x.2.property.2) p.property.le
       exact add_pos_of_nonneg_of_pos hp hpos⟩
-  ⟨chartDef (q,1),chartDef_one_mem q⟩
+  ⟨zZ (q,1),chartDef_one_mem q⟩
 
 private theorem spineContract_continuous : Continuous spineContract := by
-  have hp : Continuous (fun x : SquareSpine × Set.Icc (0 : ℝ) 1 =>
-      (formChart (squareInclude x.1)).val) :=
+  have hp : Continuous (fun x : qL × Set.Icc (0 : ℝ) 1 =>
+      (qc (qU x.1)).val) :=
     continuous_subtype_val.comp (formChart_continuous.comp
-      ((continuous_subtype_val : Continuous (Subtype.val : SquareSpine → _)).subtype_mk _ |>.comp
+      ((continuous_subtype_val : Continuous (Subtype.val : qL → _)).subtype_mk _ |>.comp
         continuous_fst))
-  have hs : Continuous (fun x : SquareSpine × Set.Icc (0 : ℝ) 1 => x.2.val) :=
+  have hs : Continuous (fun x : qL × Set.Icc (0 : ℝ) 1 => x.2.val) :=
     continuous_subtype_val.comp continuous_snd
   apply Continuous.subtype_mk
   apply chartDef_continuous.comp
@@ -5706,25 +5706,25 @@ private theorem spineContract_continuous : Continuous spineContract := by
   exact (((continuous_const.sub hs).smul hp.fst).prodMk
     (((continuous_const.sub hs).mul hp.snd).add hs)).subtype_mk _
 
-private theorem spineContract_zero (Q : SquareSpine) :
+private theorem spineContract_zero (Q : qL) :
     spineContract (Q,⟨0,by norm_num⟩) = Q := by
   apply Subtype.ext
-  change chartDef (⟨((1-0 : ℝ) • _, (1-0 : ℝ)*_+0),_⟩,1) = Q.val
-  have he : (⟨((1-0 : ℝ) • (formChart (squareInclude Q)).val.1,
-      (1-0 : ℝ)*(formChart (squareInclude Q)).val.2+0),by
-        simpa using (formChart (squareInclude Q)).property⟩ : PositiveChart) =
-      formChart (squareInclude Q) := by
+  change zZ (⟨((1-0 : ℝ) • _, (1-0 : ℝ)*_+0),_⟩,1) = Q.val
+  have he : (⟨((1-0 : ℝ) • (qc (qU Q)).val.1,
+      (1-0 : ℝ)*(qc (qU Q)).val.2+0),by
+        simpa using (qc (qU Q)).property⟩ : qE) =
+      qc (qU Q) := by
     apply Subtype.ext
     simp
   rw [he]
   exact congrArg Subtype.val (squareRetract_fixes Q)
 
-private theorem spineContract_one (Q : SquareSpine) :
+private theorem spineContract_one (Q : qL) :
     spineContract (Q,⟨1,by norm_num⟩) =
-      ⟨chartDef (⟨(0,1),zero_lt_one⟩,1),chartDef_one_mem ⟨(0,1),zero_lt_one⟩⟩ := by
+      ⟨zZ (⟨(0,1),zero_lt_one⟩,1),chartDef_one_mem ⟨(0,1),zero_lt_one⟩⟩ := by
   apply Subtype.ext
-  change chartDef (⟨((1-1 : ℝ) • _, (1-1 : ℝ)*_+1),_⟩,1) =
-    chartDef (⟨(0,1),zero_lt_one⟩,1)
+  change zZ (⟨((1-1 : ℝ) • _, (1-1 : ℝ)*_+1),_⟩,1) =
+    zZ (⟨(0,1),zero_lt_one⟩,1)
   congr 1
   apply Prod.ext
   · apply Subtype.ext
@@ -5732,48 +5732,48 @@ private theorem spineContract_one (Q : SquareSpine) :
   · rfl
 private def gaussC (a : GaussianInt) : ℂ := (a.re : ℂ) + a.im * Complex.I
 
-private def gaussNormS (a : GaussianInt) : ℝ := (a.re : ℝ)^2 + (a.im : ℝ)^2
+private def qJ (a : GaussianInt) : ℝ := (a.re : ℝ)^2 + (a.im : ℝ)^2
 
 private theorem normSq_gaussC (a : GaussianInt) :
-    Complex.normSq (gaussC a) = gaussNormS a := by
-  simp [gaussC, gaussNormS, Complex.normSq_apply, pow_two]
+    Complex.normSq (gaussC a) = qJ a := by
+  simp [gaussC, qJ, Complex.normSq_apply, pow_two]
 
-private theorem gaussNormS_eq_zero (a : GaussianInt) : gaussNormS a = 0 ↔ a = 0 := by
+private theorem gaussNormS_eq_zero (a : GaussianInt) : qJ a = 0 ↔ a = 0 := by
   constructor
   · intro h
     apply Zsqrtd.ext
     · change a.re = 0
       have : (a.re : ℝ) = 0 := by
-        unfold gaussNormS at h
+        unfold qJ at h
         nlinarith [sq_nonneg (a.im : ℝ)]
       exact_mod_cast this
     · change a.im = 0
       have : (a.im : ℝ) = 0 := by
-        unfold gaussNormS at h
+        unfold qJ at h
         nlinarith [sq_nonneg (a.re : ℝ)]
       exact_mod_cast this
   · rintro rfl
-    simp [gaussNormS]
+    simp [qJ]
 
 private theorem gaussNormS_one_or_two (a : GaussianInt) (ha : a ≠ 0) :
-    gaussNormS a = 1 ∨ 2 ≤ gaussNormS a := by
-  have hpos : 0 < gaussNormS a := lt_of_le_of_ne
-    (by unfold gaussNormS; positivity) (Ne.symm (mt (gaussNormS_eq_zero a).1 ha))
+    qJ a = 1 ∨ 2 ≤ qJ a := by
+  have hpos : 0 < qJ a := lt_of_le_of_ne
+    (by unfold qJ; positivity) (Ne.symm (mt (gaussNormS_eq_zero a).1 ha))
   have hzn : 0 < a.re^2 + a.im^2 := by
-    unfold gaussNormS at hpos
+    unfold qJ at hpos
     exact_mod_cast hpos
   rcases show a.re^2 + a.im^2 = 1 ∨ 2 ≤ a.re^2 + a.im^2 by omega with h | h
   · left
-    unfold gaussNormS
+    unfold qJ
     exact_mod_cast h
   · right
-    unfold gaussNormS
+    unfold qJ
     exact_mod_cast h
 
-private theorem normSq_one_coord (w : GaussianInt) (hw : gaussNormS w = 1) :
+private theorem normSq_one_coord (w : GaussianInt) (hw : qJ w = 1) :
     w.re = 0 ∧ (w.im = 1 ∨ w.im = -1) ∨ w.im = 0 ∧ (w.re = 1 ∨ w.re = -1) := by
   have hw' : w.re^2 + w.im^2 = 1 := by
-    unfold gaussNormS at hw
+    unfold qJ at hw
     exact_mod_cast hw
   have hr₀ : -1 ≤ w.re := by nlinarith [sq_nonneg w.im]
   have hr₁ : w.re ≤ 1 := by nlinarith [sq_nonneg w.im]
@@ -5781,12 +5781,12 @@ private theorem normSq_one_coord (w : GaussianInt) (hw : gaussNormS w = 1) :
   have hi₁ : w.im ≤ 1 := by nlinarith [sq_nonneg w.re]
   interval_cases w.re <;> interval_cases w.im <;> norm_num at *
 
-private def gaussHermitian (z : ℂ) (a b : GaussianInt) : ℝ :=
-  gaussNormS a + gaussNormS b + 2 * (z * starRingEnd ℂ (gaussC a) * gaussC b).re
+private def qV (z : ℂ) (a b : GaussianInt) : ℝ :=
+  qJ a + qJ b + 2 * (z * starRingEnd ℂ (gaussC a) * gaussC b).re
 
 private theorem gaussSquare_cross_bound (z : ℂ) (hzr : |z.re| ≤ 1/2)
     (hzi : |z.im| ≤ 1/2) (a b : GaussianInt) :
-    2 * (z * starRingEnd ℂ (gaussC a) * gaussC b).re ^ 2 ≤ gaussNormS a * gaussNormS b := by
+    2 * (z * starRingEnd ℂ (gaussC a) * gaussC b).re ^ 2 ≤ qJ a * qJ b := by
   have hz : Complex.normSq z ≤ 1/2 := by
     have hr := (abs_le.mp hzr)
     have hi := (abs_le.mp hzi)
@@ -5794,9 +5794,9 @@ private theorem gaussSquare_cross_bound (z : ℂ) (hzr : |z.re| ≤ 1/2)
     nlinarith [mul_nonneg (sub_nonneg.mpr hr.2) (sub_nonneg.mpr hr.1),
       mul_nonneg (sub_nonneg.mpr hi.2) (sub_nonneg.mpr hi.1)]
   let t := (z * starRingEnd ℂ (gaussC a) * gaussC b).re
-  have hnormA : 0 ≤ gaussNormS a := by unfold gaussNormS; positivity
-  have hnormB : 0 ≤ gaussNormS b := by unfold gaussNormS; positivity
-  change 2 * t^2 ≤ gaussNormS a * gaussNormS b
+  have hnormA : 0 ≤ qJ a := by unfold qJ; positivity
+  have hnormB : 0 ≤ qJ b := by unfold qJ; positivity
+  change 2 * t^2 ≤ qJ a * qJ b
   have h1 : t^2 ≤ Complex.normSq (z * starRingEnd ℂ (gaussC a) * gaussC b) := by
     rw [Complex.normSq_apply]
     dsimp [t]
@@ -5811,7 +5811,7 @@ private theorem gaussSquare_cross_bound (z : ℂ) (hzr : |z.re| ≤ 1/2)
 -- every point of the closed square max(abs(Re z), abs(Im z)) ≤ 1/2.
 private theorem gaussHermitian_one_le (z : ℂ) (hzr : |z.re| ≤ 1/2)
     (hzi : |z.im| ≤ 1/2) (a b : GaussianInt) (hab : a ≠ 0 ∨ b ≠ 0) :
-    1 ≤ gaussHermitian z a b := by
+    1 ≤ qV z a b := by
   have larger (x y t : ℝ) (hx : 2 ≤ x) (hy : 0 ≤ y) (ht : 2 * t^2 ≤ x * y) :
       1 ≤ x + y + 2*t := by
     by_contra! h
@@ -5821,10 +5821,10 @@ private theorem gaussHermitian_one_le (z : ℂ) (hzr : |z.re| ≤ 1/2)
         (show 0 < -(2*t) + (x+y-1) by linarith)]
     nlinarith [sq_nonneg (x-1), sq_nonneg (y-1), mul_nonneg (sub_nonneg.mpr hx) (show 0 ≤ x by linarith)]
   let t := (z * starRingEnd ℂ (gaussC a) * gaussC b).re
-  have hnormA : 0 ≤ gaussNormS a := by unfold gaussNormS; positivity
-  have hnormB : 0 ≤ gaussNormS b := by unfold gaussNormS; positivity
-  have ht : 2 * t^2 ≤ gaussNormS a * gaussNormS b := gaussSquare_cross_bound z hzr hzi a b
-  change 1 ≤ gaussNormS a + gaussNormS b + 2*t
+  have hnormA : 0 ≤ qJ a := by unfold qJ; positivity
+  have hnormB : 0 ≤ qJ b := by unfold qJ; positivity
+  have ht : 2 * t^2 ≤ qJ a * qJ b := gaussSquare_cross_bound z hzr hzi a b
+  change 1 ≤ qJ a + qJ b + 2*t
   by_cases ha : a = 0
   · subst a
     have hb := hab.resolve_left (not_not_intro rfl)
@@ -5845,12 +5845,12 @@ private theorem gaussHermitian_one_le (z : ℂ) (hzr : |z.re| ≤ 1/2)
         rcases hcoordB with ⟨hbr, hbi | hbi⟩ | ⟨hbi, hbr | hbr⟩ <;>
         simp [t, gaussC, har, hai, hbr, hbi, Complex.mul_re, Complex.mul_im] <;>
         linarith [(abs_le.mp hzr).1, (abs_le.mp hzr).2, (abs_le.mp hzi).1, (abs_le.mp hzi).2]
-    · rw [add_comm (gaussNormS a) (gaussNormS b)]
+    · rw [add_comm (qJ a) (qJ b)]
       exact larger _ _ _ hB hnormA (by simpa [mul_comm] using ht)
   · exact larger _ _ _ hA hnormB ht
 
 private theorem gaussHermitian_minimum_iff (z : ℂ) :
-    (∀ a b : GaussianInt, a ≠ 0 ∨ b ≠ 0 → 1 ≤ gaussHermitian z a b) ↔
+    (∀ a b : GaussianInt, a ≠ 0 ∨ b ≠ 0 → 1 ≤ qV z a b) ↔
       |z.re| ≤ 1/2 ∧ |z.im| ≤ 1/2 := by
   constructor
   · intro h
@@ -5861,7 +5861,7 @@ private theorem gaussHermitian_minimum_iff (z : ℂ) :
     have hr₂ := happ (-1)
     have hi₁ := happ i
     have hi₂ := happ negi
-    simp [gaussHermitian, gaussNormS, gaussC, i, negi, Complex.mul_re, Complex.mul_im]
+    simp [qV, qJ, gaussC, i, negi, Complex.mul_re, Complex.mul_im]
       at hr₁ hr₂ hi₁ hi₂
     constructor <;> rw [abs_le] <;> constructor <;> linarith
   · rintro ⟨hre, him⟩ a b hab
@@ -5869,55 +5869,55 @@ private theorem gaussHermitian_minimum_iff (z : ℂ) :
 
 private theorem gaussHermitian_coercive (z : ℂ) (hzr : |z.re| ≤ 1/2)
     (hzi : |z.im| ≤ 1/2) (a b : GaussianInt) :
-    (gaussNormS a + gaussNormS b) / 4 ≤ gaussHermitian z a b := by
+    (qJ a + qJ b) / 4 ≤ qV z a b := by
   have h := gaussSquare_cross_bound z hzr hzi a b
   let t := (z * starRingEnd ℂ (gaussC a) * gaussC b).re
-  let x := gaussNormS a
-  let y := gaussNormS b
+  let x := qJ a
+  let y := qJ b
   change 2 * t^2 ≤ x * y at h
   change (x + y) / 4 ≤ x + y + 2*t
-  have hxy : 0 ≤ x + y := by dsimp [x,y,gaussNormS]; positivity
+  have hxy : 0 ≤ x + y := by dsimp [x,y,qJ]; positivity
   by_contra! hlt
   have h₁ : 0 < -t - 3 * (x+y) / 8 := by linarith
   have h₂ : 0 < -t + 3 * (x+y) / 8 := by linarith
   nlinarith [mul_pos h₁ h₂, sq_nonneg (x-y), sq_nonneg (x+y)]
 
 private theorem gaussHermitian_small_coords (z : ℂ) (hzr : |z.re| ≤ 1/2)
-    (hzi : |z.im| ≤ 1/2) {a b : GaussianInt} (h : gaussHermitian z a b ≤ 1) :
+    (hzi : |z.im| ≤ 1/2) {a b : GaussianInt} (h : qV z a b ≤ 1) :
     a.re ∈ Set.Icc (-2 : ℤ) 2 ∧ a.im ∈ Set.Icc (-2 : ℤ) 2 ∧
     b.re ∈ Set.Icc (-2 : ℤ) 2 ∧ b.im ∈ Set.Icc (-2 : ℤ) 2 := by
-  have hsum : gaussNormS a + gaussNormS b ≤ 4 := by
+  have hsum : qJ a + qJ b ≤ 4 := by
     linarith [(gaussHermitian_coercive z hzr hzi a b).trans h]
   have coord (x : ℤ) (hx : (x : ℝ)^2 ≤ 4) : x ∈ Set.Icc (-2 : ℤ) 2 := by
     constructor
     · exact_mod_cast (show (-2 : ℝ) ≤ (x : ℝ) by nlinarith)
     · exact_mod_cast (show (x : ℝ) ≤ (2 : ℝ) by nlinarith)
-  unfold gaussNormS at hsum
+  unfold qJ at hsum
   refine ⟨coord _ ?_, coord _ ?_, coord _ ?_, coord _ ?_⟩ <;>
     nlinarith [sq_nonneg (a.re : ℝ), sq_nonneg (a.im : ℝ), sq_nonneg (b.re : ℝ),
       sq_nonneg (b.im : ℝ)]
 
-private def gaussUnitSquare : Set ℂ := {z | |z.re| ≤ 1/2 ∧ |z.im| ≤ 1/2}
+private def qX : Set ℂ := {z | |z.re| ≤ 1/2 ∧ |z.im| ≤ 1/2}
 
 private theorem gaussHermitian_mix (z w : ℂ) (r s : ℝ) (hrs : r+s=1)
     (a b : GaussianInt) :
-    gaussHermitian (r • z + s • w) a b =
-      r * gaussHermitian z a b + s * gaussHermitian w a b := by
-  simp only [gaussHermitian, Complex.real_smul, add_mul, Complex.add_re]
+    qV (r • z + s • w) a b =
+      r * qV z a b + s * qV w a b := by
+  simp only [qV, Complex.real_smul, add_mul, Complex.add_re]
   simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
     zero_mul, sub_zero, add_zero, zero_add]
-  linear_combination -(gaussNormS a + gaussNormS b) * hrs
+  linear_combination -(qJ a + qJ b) * hrs
 
 private theorem gaussSquare_commonShortBasis_extreme (a b c d : GaussianInt)
     (hab : a ≠ 0 ∨ b ≠ 0) (hcd : c ≠ 0 ∨ d ≠ 0) :
-    IsExtreme ℝ gaussUnitSquare
-      {z ∈ gaussUnitSquare | gaussHermitian z a b = 1 ∧ gaussHermitian z c d = 1} := by
+    IsExtreme ℝ qX
+      {z ∈ qX | qV z a b = 1 ∧ qV z c d = 1} := by
   refine ⟨fun _ h => h.1, ?_⟩
   intro x hx y hy z hz hseg
   rcases hseg with ⟨r,s,hr,hs,hrs,rfl⟩
   have h (v w : GaussianInt) (hvw : v ≠ 0 ∨ w ≠ 0)
-      (hzvw : gaussHermitian (r • x + s • y) v w = 1) :
-      gaussHermitian x v w = 1 := by
+      (hzvw : qV (r • x + s • y) v w = 1) :
+      qV x v w = 1 := by
     have hxvw := gaussHermitian_one_le x hx.1 hx.2 v w hvw
     have hyvw := gaussHermitian_one_le y hy.1 hy.2 v w hvw
     rw [gaussHermitian_mix x y r s hrs] at hzvw
@@ -5931,15 +5931,15 @@ private theorem gaussC_eq (a : GaussianInt) : gaussC a = GaussianInt.toComplex a
   exact (GaussianInt.toComplex_def a).symm
 
 private theorem gaussHermitian_chart (z : ℂ) (a b : GaussianInt) :
-    gaussHermitian z a b = gaussChart z (1 - Complex.normSq z) a b := by
-  unfold gaussHermitian gaussChart
-  change gaussNormS a + gaussNormS b + 2 * (z * star (gaussC a) * gaussC b).re = _
+    qV z a b = qA z (1 - Complex.normSq z) a b := by
+  unfold qV qA
+  change qJ a + qJ b + 2 * (z * star (gaussC a) * gaussC b).re = _
   rw [← normSq_gaussC a, ← normSq_gaussC b]
   simp only [gaussC_eq, Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
     Complex.star_def, Complex.conj_re, Complex.conj_im]
   ring
 
-private theorem gaussSquare_positive {z : ℂ} (hz : z ∈ gaussUnitSquare) :
+private theorem gaussSquare_positive {z : ℂ} (hz : z ∈ qX) :
     0 < 1 - Complex.normSq z := by
   obtain ⟨hr,hi⟩ := hz
   rw [abs_le] at hr hi
@@ -5948,22 +5948,22 @@ private theorem gaussSquare_positive {z : ℂ} (hz : z ∈ gaussUnitSquare) :
   nlinarith [mul_nonneg (sub_nonneg.mpr hr.2) (sub_nonneg.mpr hr.1),
     mul_nonneg (sub_nonneg.mpr hi.2) (sub_nonneg.mpr hi.1)]
 
-private def gaussSquareTransition (g : GaussBasis) (z : ℂ) : Prop :=
-  ∃ w ∈ gaussUnitSquare, ∀ a b : GaussianInt,
-    gaussChart z (1 - Complex.normSq z)
+private def zX (g : qB) (z : ℂ) : Prop :=
+  ∃ w ∈ qX, ∀ a b : GaussianInt,
+    qA z (1 - Complex.normSq z)
       (g.val 0 0*a + g.val 0 1*b) (g.val 1 0*a + g.val 1 1*b) =
-      gaussChart w (1 - Complex.normSq w) a b
+      qA w (1 - Complex.normSq w) a b
 
-private theorem gaussSquareTransition_iff (g : GaussBasis) {z : ℂ} (hz : z ∈ gaussUnitSquare) :
-    gaussSquareTransition g z ↔
-      gaussHermitian z (g.val 0 0) (g.val 1 0) = 1 ∧
-      gaussHermitian z (g.val 0 1) (g.val 1 1) = 1 := by
+private theorem gaussSquareTransition_iff (g : qB) {z : ℂ} (hz : z ∈ qX) :
+    zX g z ↔
+      qV z (g.val 0 0) (g.val 1 0) = 1 ∧
+      qV z (g.val 0 1) (g.val 1 1) = 1 := by
   simp only [gaussHermitian_chart]
   constructor
   · rintro ⟨w, hw, he⟩
     constructor
-    · simpa [gaussChart] using he 1 0
-    · simpa [gaussChart] using he 0 1
+    · simpa [qA] using he 1 0
+    · simpa [qA] using he 0 1
   · rintro ⟨h₀,h₁⟩
     obtain ⟨w,he⟩ := gaussChart_change_normalized g z (1 - Complex.normSq z)
       (h₀.trans_ne one_ne_zero)
@@ -5973,7 +5973,7 @@ private theorem gaussSquareTransition_iff (g : GaussBasis) {z : ℂ} (hz : z ∈
       have h := he 0 1
       simp only [mul_zero, zero_add, mul_one] at h
       rw [h₁] at h
-      simp [gaussChart] at h
+      simp [qA] at h
       linarith
     conv at he =>
       intro a b
@@ -5988,11 +5988,11 @@ private theorem gaussSquareTransition_iff (g : GaussBasis) {z : ℂ} (hz : z ∈
     have hpos := gaussChart_pos w (hw ▸ gaussSquare_positive hz) a b hab
     have he' := he a b
     rw [h.1, h.2] at he'
-    simp only [gaussChart, map_zero, mul_zero, add_zero, Complex.normSq_zero] at he'
-    exact hpos.ne' (by simpa only [gaussChart] using he'.symm)
+    simp only [qA, map_zero, mul_zero, add_zero, Complex.normSq_zero] at he'
+    exact hpos.ne' (by simpa only [qA] using he'.symm)
 
-private theorem gaussSquareTransition_extreme (g : GaussBasis) :
-    IsExtreme ℝ gaussUnitSquare {z ∈ gaussUnitSquare | gaussSquareTransition g z} := by
+private theorem gaussSquareTransition_extreme (g : qB) :
+    IsExtreme ℝ qX {z ∈ qX | zX g z} := by
   have hd := Matrix.GeneralLinearGroup.det_ne_zero g
   rw [Matrix.det_fin_two] at hd
   have h₀ : g.val 0 0 ≠ 0 ∨ g.val 1 0 ≠ 0 := by
@@ -6001,35 +6001,35 @@ private theorem gaussSquareTransition_extreme (g : GaussBasis) :
   have h₁ : g.val 0 1 ≠ 0 ∨ g.val 1 1 ≠ 0 := by
     by_contra! h
     exact hd (by simp [h.1,h.2])
-  have he : {z ∈ gaussUnitSquare | gaussSquareTransition g z} =
-      {z ∈ gaussUnitSquare | gaussHermitian z (g.val 0 0) (g.val 1 0) = 1 ∧
-        gaussHermitian z (g.val 0 1) (g.val 1 1) = 1} := by
+  have he : {z ∈ qX | zX g z} =
+      {z ∈ qX | qV z (g.val 0 0) (g.val 1 0) = 1 ∧
+        qV z (g.val 0 1) (g.val 1 1) = 1} := by
     ext z
     exact ⟨fun h => ⟨h.1,(gaussSquareTransition_iff g h.1).1 h.2⟩,
       fun h => ⟨h.1,(gaussSquareTransition_iff g h.1).2 h.2⟩⟩
   rw [he]
   exact gaussSquare_commonShortBasis_extreme _ _ _ _ h₀ h₁
 
-private def squareCell (g : GaussBasis) : Set (GaussPair → ℝ) :=
-  squarePull g '' gaussUnitSquare
+private def qM (g : qB) : Set (qK → ℝ) :=
+  squarePull g '' qX
 
-private theorem squareSpine_eq_iUnion : SquareSpine = ⋃ g, squareCell g := by
+private theorem squareSpine_eq_iUnion : qL = ⋃ g, qM g := by
   ext Q
-  simp only [SquareSpine, squareCell, mem_setOf_eq, mem_iUnion, mem_image]
+  simp only [qL, qM, mem_setOf_eq, mem_iUnion, mem_image]
   constructor
   · rintro ⟨g,z,hr,hi,rfl⟩
     exact ⟨g,z,⟨hr,hi⟩,rfl⟩
   · rintro ⟨g,z,hz,rfl⟩
     exact ⟨g,z,hz.1,hz.2,rfl⟩
 
-private theorem squarePull_continuous (g : GaussBasis) : Continuous (squarePull g) := by
+private theorem squarePull_continuous (g : qB) : Continuous (squarePull g) := by
   apply continuous_pi
   intro v
-  exact (chartValue_continuous (basisAct g⁻¹ v)).comp
+  exact (qt (qI g⁻¹ v)).comp
     (continuous_id.prodMk (continuous_const.sub Complex.continuous_normSq))
 
-private theorem gaussUnitSquare_compact : IsCompact gaussUnitSquare := by
-  have h : gaussUnitSquare =
+private theorem gaussUnitSquare_compact : IsCompact qX := by
+  have h : qX =
       Complex.equivRealProdCLM ⁻¹'
         ((Set.Icc (-(1/2) : ℝ) (1/2)).prod (Set.Icc (-(1/2) : ℝ) (1/2))) := by
     ext z
@@ -6040,28 +6040,28 @@ private theorem gaussUnitSquare_compact : IsCompact gaussUnitSquare := by
   exact Complex.equivRealProdCLM.toHomeomorph.isCompact_preimage.mpr
     (isCompact_Icc.prod isCompact_Icc)
 
-private theorem squareCell_compact (g : GaussBasis) : IsCompact (squareCell g) :=
+private theorem squareCell_compact (g : qB) : IsCompact (qM g) :=
   gaussUnitSquare_compact.image (squarePull_continuous g)
 
-private theorem squarePull_injective (g : GaussBasis) : Function.Injective (squarePull g) := by
+private theorem squarePull_injective (g : qB) : Function.Injective (squarePull g) := by
   intro z w h
   apply (gaussChart_parameters (t := 1-Complex.normSq z) (t' := 1-Complex.normSq w) ?_).1
   intro a b
-  have he := congrFun h (basisAct g (a,b))
-  change squareForm z (basisAct g⁻¹ (basisAct g (a,b))) =
-    squareForm w (basisAct g⁻¹ (basisAct g (a,b))) at he
-  rw [basisAct_inv] at he
+  have he := congrFun h (qI g (a,b))
+  change qj z (qI g⁻¹ (qI g (a,b))) =
+    qj w (qI g⁻¹ (qI g (a,b))) at he
+  rw [zg] at he
   exact he
 
-private theorem squarePull_mix (g : GaussBasis) (z w : ℂ) (r s : ℝ) (hrs : r+s=1) :
+private theorem squarePull_mix (g : qB) (z w : ℂ) (r s : ℝ) (hrs : r+s=1) :
     squarePull g (r • z + s • w) = r • squarePull g z + s • squarePull g w := by
   funext v
-  change squareForm (r • z + s • w) (basisAct g⁻¹ v) =
-    r * squareForm z (basisAct g⁻¹ v) + s * squareForm w (basisAct g⁻¹ v)
-  simpa only [squareForm, chartValue, ← gaussHermitian_chart] using
-    (gaussHermitian_mix z w r s hrs (basisAct g⁻¹ v).1 (basisAct g⁻¹ v).2)
+  change qj (r • z + s • w) (qI g⁻¹ v) =
+    r * qj z (qI g⁻¹ v) + s * qj w (qI g⁻¹ v)
+  simpa only [qj, qC, ← gaussHermitian_chart] using
+    (gaussHermitian_mix z w r s hrs (qI g⁻¹ v).1 (qI g⁻¹ v).2)
 
-private theorem gaussUnitSquare_convex : Convex ℝ gaussUnitSquare := by
+private theorem gaussUnitSquare_convex : Convex ℝ qX := by
   intro z hz w hw r s hr hs hrs
   obtain ⟨hzr,hzi⟩ := hz
   obtain ⟨hwr,hwi⟩ := hw
@@ -6074,109 +6074,109 @@ private theorem gaussUnitSquare_convex : Convex ℝ gaussUnitSquare := by
       mul_nonneg hr (sub_nonneg.mpr hzr.1), mul_nonneg hs (sub_nonneg.mpr hwr.1),
       mul_nonneg hr (sub_nonneg.mpr hzi.1), mul_nonneg hs (sub_nonneg.mpr hwi.1)]
 
-private theorem squareCell_convex (g : GaussBasis) : Convex ℝ (squareCell g) := by
+private theorem squareCell_convex (g : qB) : Convex ℝ (qM g) := by
   rintro _ ⟨z,hz,rfl⟩ _ ⟨w,hw,rfl⟩ r s hr hs hrs
   exact ⟨r • z + s • w,gaussUnitSquare_convex hz hw hr hs hrs,squarePull_mix _ _ _ _ _ hrs⟩
 
-private theorem squarePull_change_iff (g h : GaussBasis) (z : ℂ) :
-    squarePull g z ∈ squareCell h ↔ gaussSquareTransition (g⁻¹*h) z := by
+private theorem squarePull_change_iff (g h : qB) (z : ℂ) :
+    squarePull g z ∈ qM h ↔ zX (g⁻¹*h) z := by
   constructor
   · rintro ⟨w,hw,he⟩
     refine ⟨w,hw,fun a b => ?_⟩
-    have e := congrFun he (basisAct h (a,b))
-    change squareForm w (basisAct h⁻¹ (basisAct h (a,b))) =
-      squareForm z (basisAct g⁻¹ (basisAct h (a,b))) at e
-    rw [basisAct_inv, ← basisAct_mul] at e
+    have e := congrFun he (qI h (a,b))
+    change qj w (qI h⁻¹ (qI h (a,b))) =
+      qj z (qI g⁻¹ (qI h (a,b))) at e
+    rw [zg, ← basisAct_mul] at e
     exact e.symm
   · rintro ⟨w,hw,he⟩
     refine ⟨w,hw,funext fun v => ?_⟩
-    have e := he (basisAct h⁻¹ v).1 (basisAct h⁻¹ v).2
-    change squareForm z (basisAct (g⁻¹*h) (basisAct h⁻¹ v)) =
-      squareForm w (basisAct h⁻¹ v) at e
+    have e := he (qI h⁻¹ v).1 (qI h⁻¹ v).2
+    change qj z (qI (g⁻¹*h) (qI h⁻¹ v)) =
+      qj w (qI h⁻¹ v) at e
     rw [← basisAct_mul, mul_assoc,mul_inv_cancel,mul_one] at e
     exact e.symm
 
-private theorem squareCell_inter_extreme (g h : GaussBasis) :
-    IsExtreme ℝ (squareCell g) (squareCell g ∩ squareCell h) := by
+private theorem squareCell_inter_extreme (g h : qB) :
+    IsExtreme ℝ (qM g) (qM g ∩ qM h) := by
   refine ⟨inter_subset_left, ?_⟩
   rintro _ ⟨a,ha,rfl⟩ _ ⟨b,hb,rfl⟩ Q hQ ⟨r,s,hr,hs,hrs,e⟩
   have e' : squarePull g (r • a + s • b) = Q :=
     (squarePull_mix _ _ _ _ _ hrs).trans e
-  have hmix : r • a + s • b ∈ gaussUnitSquare := gaussUnitSquare_convex ha hb hr.le hs.le hrs
-  have he : r • a + s • b ∈ {z ∈ gaussUnitSquare | gaussSquareTransition (g⁻¹*h) z} :=
+  have hmix : r • a + s • b ∈ qX := gaussUnitSquare_convex ha hb hr.le hs.le hrs
+  have he : r • a + s • b ∈ {z ∈ qX | zX (g⁻¹*h) z} :=
     ⟨hmix, (squarePull_change_iff g h _).mp (e'.symm ▸ hQ.2)⟩
   exact ⟨⟨a,ha,rfl⟩, (squarePull_change_iff g h _).mpr
     ((gaussSquareTransition_extreme (g⁻¹*h)).left_mem_of_mem_openSegment ha hb he
       ⟨r,s,hr,hs,hrs,rfl⟩).2⟩
 
-private theorem squareCell_first (g : GaussBasis) {Q : GaussPair → ℝ}
-    (hQ : Q ∈ squareCell g) : Q (gaussBasisColumns g).1 = 1 := by
+private theorem squareCell_first (g : qB) {Q : qK → ℝ}
+    (hQ : Q ∈ qM g) : Q (qN g).1 = 1 := by
   obtain ⟨z,hz,rfl⟩ := hQ
-  change squareForm z (basisAct g⁻¹ (chartFirst g)) = 1
-  rw [chartFirst_is_basisAct,basisAct_inv]
+  change qj z (qI g⁻¹ (qZ g)) = 1
+  rw [chartFirst_is_basisAct,zg]
   exact (chartValue_samples _).1
 
-private theorem squareCell_second (g : GaussBasis) {Q : GaussPair → ℝ}
-    (hQ : Q ∈ squareCell g) : Q (gaussBasisColumns g).2 = 1 := by
+private theorem squareCell_second (g : qB) {Q : qK → ℝ}
+    (hQ : Q ∈ qM g) : Q (qN g).2 = 1 := by
   obtain ⟨z,hz,rfl⟩ := hQ
-  have he : (gaussBasisColumns g).2 = basisAct g (0,1) := by
-    simp [gaussBasisColumns,basisAct]
-  change squareForm z (basisAct g⁻¹ (gaussBasisColumns g).2) = 1
-  rw [he,basisAct_inv,squareForm,(chartValue_samples _).2.1]
+  have he : (qN g).2 = qI g (0,1) := by
+    simp [qN,qI]
+  change qj z (qI g⁻¹ (qN g).2) = 1
+  rw [he,zg,qj,(chartValue_samples _).2.1]
   change Complex.normSq z + (1 - Complex.normSq z) = 1
   ring
 
 private theorem squareCell_locallyFinite :
-    LocallyFinite (fun g => (Subtype.val : NormalizedForms → _) ⁻¹' squareCell g) := by
+    LocallyFinite (fun g => (Subtype.val : qY → _) ⁻¹' qM g) := by
   intro Q
   obtain ⟨S,hSf,hS⟩ := gaussMinimalBases_locally_finite
-    (formChart Q).val (formChart Q).property
-  have he : ∀ᶠ P : NormalizedForms in 𝓝 Q,
-      ∀ g, chartValue (formChart P).val (gaussBasisColumns g).1 ≤ 1 →
-        chartValue (formChart P).val (gaussBasisColumns g).2 ≤ 1 → g ∈ S :=
+    (qc Q).val (qc Q).property
+  have he : ∀ᶠ P : qY in 𝓝 Q,
+      ∀ g, qC (qc P).val (qN g).1 ≤ 1 →
+        qC (qc P).val (qN g).2 ≤ 1 → g ∈ S :=
     ((continuous_subtype_val.comp formChart_continuous).continuousAt.tendsto).eventually hS
-  refine ⟨{P | ∀ g, chartValue (formChart P).val (gaussBasisColumns g).1 ≤ 1 →
-        chartValue (formChart P).val (gaussBasisColumns g).2 ≤ 1 → g ∈ S},he,hSf.subset ?_⟩
+  refine ⟨{P | ∀ g, qC (qc P).val (qN g).1 ≤ 1 →
+        qC (qc P).val (qN g).2 ≤ 1 → g ∈ S},he,hSf.subset ?_⟩
   intro g hg
   obtain ⟨P,hP₁,hP₂⟩ := hg
-  have hQ : normalizedValue (formChart P) = P.val := formChart_inverse P
-  have hm := chartMinimum_le_one (formChart P)
-  have hle (v : GaussPair) (hv : P.val v = 1) :
-      chartValue (formChart P).val v ≤ 1 := by
+  have hQ : qW (qc P) = P.val := formChart_inverse P
+  have hm := chartMinimum_le_one (qc P)
+  have hle (v : qK) (hv : P.val v = 1) :
+      qC (qc P).val v ≤ 1 := by
     rw [← hQ] at hv
-    have hv' := (div_eq_iff (chartMinimum_pos (formChart P)).ne').1 hv
+    have hv' := (div_eq_iff (zL (qc P)).ne').1 hv
     simpa [one_mul] using hv'.le.trans (by simpa using hm)
   exact hP₂ g (hle _ (squareCell_first g hP₁)) (hle _ (squareCell_second g hP₁))
 
 
-private abbrev GaussForm := GaussPair → ℝ
+private abbrev zN := qK → ℝ
 
-private def formPull (g : GaussBasis) (Q : GaussForm) : GaussForm :=
-  fun v => Q (basisAct g⁻¹ v)
+private def zT (g : qB) (Q : zN) : zN :=
+  fun v => Q (qI g⁻¹ v)
 
-private theorem formPull_one (Q : GaussForm) : formPull 1 Q = Q := by
+private theorem formPull_one (Q : zN) : zT 1 Q = Q := by
   funext v
-  simp [formPull,basisAct_one]
+  simp [zT,basisAct_one]
 
-private theorem formPull_mul (g h : GaussBasis) (Q : GaussForm) :
-    formPull (g*h) Q = formPull g (formPull h Q) := by
+private theorem formPull_mul (g h : qB) (Q : zN) :
+    zT (g*h) Q = zT g (zT h Q) := by
   funext v
-  simp [formPull, mul_inv_rev, basisAct_mul]
+  simp [zT, mul_inv_rev, basisAct_mul]
 
-private def formPullLinear (g : GaussBasis) : GaussForm ≃ₗ[ℝ] GaussForm where
-  toFun := formPull g
-  invFun := formPull g⁻¹
+private def formPullLinear (g : qB) : zN ≃ₗ[ℝ] zN where
+  toFun := zT g
+  invFun := zT g⁻¹
   left_inv Q := by rw [← formPull_mul,inv_mul_cancel,formPull_one]
   right_inv Q := by rw [← formPull_mul,mul_inv_cancel,formPull_one]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-private theorem formPull_square (g h : GaussBasis) : formPull g '' squareCell h = squareCell (g*h) := by
-  rw [squareCell,squareCell,Set.image_image]
-  exact congrArg (fun f => f '' gaussUnitSquare) (funext fun z => (formPull_mul _ _ _).symm)
+private theorem formPull_square (g h : qB) : zT g '' qM h = qM (g*h) := by
+  rw [qM,qM,Set.image_image]
+  exact congrArg (fun f => f '' qX) (funext fun z => (formPull_mul _ _ _).symm)
 
-private theorem formPull_extreme (g : GaussBasis) {S T : Set GaussForm}
-    (h : IsExtreme ℝ S T) : IsExtreme ℝ (formPull g '' S) (formPull g '' T) := by
+private theorem formPull_extreme (g : qB) {S T : Set zN}
+    (h : IsExtreme ℝ S T) : IsExtreme ℝ (zT g '' S) (zT g '' T) := by
   refine ⟨Set.image_mono h.subset, ?_⟩
   rintro _ ⟨a,ha,rfl⟩ _ ⟨b,hb,rfl⟩ _ ⟨c,hc,rfl⟩ ⟨r,s,hr,hs,hrs,he⟩
   refine ⟨a,h.left_mem_of_mem_openSegment ha hb hc ⟨r,s,hr,hs,hrs,?_⟩,rfl⟩
@@ -6185,25 +6185,25 @@ private theorem formPull_extreme (g : GaussBasis) {S T : Set GaussForm}
   rw [map_add,map_smul,map_smul]
   exact he
 
-private theorem formPull_convex (g : GaussBasis) {S : Set GaussForm} (h : Convex ℝ S) :
-    Convex ℝ (formPull g '' S) := h.linear_image (formPullLinear g).toLinearMap
+private theorem formPull_convex (g : qB) {S : Set zN} (h : Convex ℝ S) :
+    Convex ℝ (zT g '' S) := h.linear_image (formPullLinear g).toLinearMap
 
-private def SpineFace :=
-  {S : Set GaussForm // S.Nonempty ∧ Convex ℝ S ∧ ∃ g, IsExtreme ℝ (squareCell g) S}
+private def qG :=
+  {S : Set zN // S.Nonempty ∧ Convex ℝ S ∧ ∃ g, IsExtreme ℝ (qM g) S}
 
-private theorem spineFace_inter (a b : SpineFace) (h : (a.val ∩ b.val).Nonempty) :
-    ∃ c : SpineFace, c.val = a.val ∩ b.val ∧ IsExtreme ℝ a.val c.val ∧
+private theorem spineFace_inter (a b : qG) (h : (a.val ∩ b.val).Nonempty) :
+    ∃ c : qG, c.val = a.val ∩ b.val ∧ IsExtreme ℝ a.val c.val ∧
       IsExtreme ℝ b.val c.val := by
   obtain ⟨g,hg⟩ := a.property.2.2
   obtain ⟨i,hi⟩ := b.property.2.2
-  have hleft : IsExtreme ℝ (squareCell g) (squareCell g ∩ squareCell i) :=
+  have hleft : IsExtreme ℝ (qM g) (qM g ∩ qM i) :=
     squareCell_inter_extreme g i
-  have hright : IsExtreme ℝ (squareCell i) (squareCell g ∩ squareCell i) := by
+  have hright : IsExtreme ℝ (qM i) (qM g ∩ qM i) := by
     rw [Set.inter_comm]
     exact squareCell_inter_extreme i g
-  have hab : a.val ∩ b.val ⊆ squareCell g ∩ squareCell i :=
+  have hab : a.val ∩ b.val ⊆ qM g ∩ qM i :=
     Set.inter_subset_inter hg.subset hi.subset
-  have hA : IsExtreme ℝ (squareCell g ∩ squareCell i) (a.val ∩ b.val) := by
+  have hA : IsExtreme ℝ (qM g ∩ qM i) (a.val ∩ b.val) := by
     refine ⟨hab,?_⟩
     intro x hx y hy z hz hxyz
     exact ⟨hg.left_mem_of_mem_openSegment hx.1 hy.1 hz.1 hxyz,
@@ -6212,38 +6212,38 @@ private theorem spineFace_inter (a b : SpineFace) (h : (a.val ∩ b.val).Nonempt
     (hleft.trans hA).mono hg.subset Set.inter_subset_left,
     (hright.trans hA).mono hi.subset Set.inter_subset_right⟩
 
-private def moveFace (g : GaussBasis) (a : SpineFace) : SpineFace :=
-  ⟨formPull g '' a.val, a.property.1.image _, formPull_convex g a.property.2.1, by
+private def moveFace (g : qB) (a : qG) : qG :=
+  ⟨zT g '' a.val, a.property.1.image _, formPull_convex g a.property.2.1, by
     obtain ⟨h,hh⟩ := a.property.2.2
     exact ⟨g*h, formPull_square g h ▸ formPull_extreme g hh⟩⟩
 
-private instance : MulAction GaussBasis SpineFace where
+private instance : MulAction qB qG where
   smul := moveFace
   one_smul a := by
     apply Subtype.ext
-    change formPull 1 '' a.val = a.val
-    have he : formPull (1 : GaussBasis) = id := funext formPull_one
+    change zT 1 '' a.val = a.val
+    have he : zT (1 : qB) = id := funext formPull_one
     rw [he,Set.image_id]
   mul_smul g h a := by
     apply Subtype.ext
-    change formPull (g*h) '' a.val = formPull g '' (formPull h '' a.val)
+    change zT (g*h) '' a.val = zT g '' (zT h '' a.val)
     rw [Set.image_image]
     exact congrArg (fun f => f '' a.val) (funext (formPull_mul g h))
 
-private theorem spineFace_finite_stabilizer (a : SpineFace) :
-    Finite ↥(MulAction.stabilizer GaussBasis a) := by
+private theorem spineFace_finite_stabilizer (a : qG) :
+    Finite ↥(MulAction.stabilizer qB a) := by
   obtain ⟨g,hg⟩ := a.property.2.2
   obtain ⟨Q,hQ⟩ := a.property.1
-  have hQ' : Q ∈ SquareSpine := by
+  have hQ' : Q ∈ qL := by
     rw [squareSpine_eq_iUnion]
     exact Set.mem_iUnion.mpr ⟨g,hg.subset hQ⟩
-  let P := squareInclude ⟨Q,hQ'⟩
-  let S := {g | P ∈ (Subtype.val : NormalizedForms → _) ⁻¹' squareCell g}
+  let P := qU ⟨Q,hQ'⟩
+  let S := {g | P ∈ (Subtype.val : qY → _) ⁻¹' qM g}
   have hS : S.Finite := squareCell_locallyFinite.point_finite P
   letI := hS.to_subtype
-  let f (h : MulAction.stabilizer GaussBasis a) : S :=
-    ⟨h.val*g, show Q ∈ squareCell (h.val*g) from by
-      have he : formPull h.val '' a.val = a.val := congrArg Subtype.val h.property
+  let f (h : MulAction.stabilizer qB a) : S :=
+    ⟨h.val*g, show Q ∈ qM (h.val*g) from by
+      have he : zT h.val '' a.val = a.val := congrArg Subtype.val h.property
       rw [← formPull_square]
       exact (Set.image_mono hg.subset) (he.symm ▸ hQ)⟩
   apply Finite.of_injective f
@@ -6344,7 +6344,7 @@ theorem axisRank_le (S : Set ℝ) : axisRank S ≤ 1 := by
   unfold axisRank
   split <;> decide
 
-theorem axisRank_lt_of_ssubset {S T : Set ℝ} (hS : S.Nonempty) (hTc : Convex ℝ T)
+theorem zp {S T : Set ℝ} (hS : S.Nonempty) (hTc : Convex ℝ T)
     (hTe : IsExtreme ℝ axis T) (h : S ⊂ T) : axisRank S < axisRank T := by
   classical
   have hT : T = axis := by
@@ -6374,40 +6374,40 @@ theorem rank_strict {S T : Set (ℝ × ℝ)} (hS : S.Nonempty) (hSc : Convex ℝ
   have hr₁ : axisRank (Prod.fst '' S) ≤ axisRank (Prod.fst '' T) := by
     by_cases e : Prod.fst '' S = Prod.fst '' T
     · rw [e]
-    · exact (axisRank_lt_of_ssubset (hS.image _) he₁ (fst_extreme hTe) (hl₁.ssubset_of_ne e)).le
+    · exact (zp (hS.image _) he₁ (fst_extreme hTe) (hl₁.ssubset_of_ne e)).le
   have hr₂ : axisRank (Prod.snd '' S) ≤ axisRank (Prod.snd '' T) := by
     by_cases e : Prod.snd '' S = Prod.snd '' T
     · rw [e]
-    · exact (axisRank_lt_of_ssubset (hS.image _) he₂ (snd_extreme hTe) (hl₂.ssubset_of_ne e)).le
+    · exact (zp (hS.image _) he₂ (snd_extreme hTe) (hl₂.ssubset_of_ne e)).le
   unfold rank
   by_cases e₁ : Prod.fst '' S = Prod.fst '' T
   · have e₂ : Prod.snd '' S ≠ Prod.snd '' T := by
       intro e₂
       exact hst.ne ((eq_prod hSe hSc).trans (by rw [e₁,e₂, ← eq_prod hTe hTc]))
     exact Nat.add_lt_add_of_le_of_lt hr₁
-      (axisRank_lt_of_ssubset (hS.image _) he₂ (snd_extreme hTe) (hl₂.ssubset_of_ne e₂))
+      (zp (hS.image _) he₂ (snd_extreme hTe) (hl₂.ssubset_of_ne e₂))
   · exact Nat.add_lt_add_of_lt_of_le
-      (axisRank_lt_of_ssubset (hS.image _) he₁ (fst_extreme hTe) (hl₁.ssubset_of_ne e₁)) hr₂
+      (zp (hS.image _) he₁ (fst_extreme hTe) (hl₁.ssubset_of_ne e₁)) hr₂
 
 end RectangleFaces
 
 
-private def boxPull (g : GaussBasis) (x : ℝ × ℝ) : GaussForm :=
+private def boxPull (g : qB) (x : ℝ × ℝ) : zN :=
   squarePull g (Complex.equivRealProdCLM.symm x)
 
-private theorem boxPull_continuous (g : GaussBasis) : Continuous (boxPull g) :=
+private theorem boxPull_continuous (g : qB) : Continuous (boxPull g) :=
   (squarePull_continuous g).comp Complex.equivRealProdCLM.symm.continuous
 
-private theorem boxPull_injective (g : GaussBasis) : Function.Injective (boxPull g) :=
+private theorem boxPull_injective (g : qB) : Function.Injective (boxPull g) :=
   (squarePull_injective g).comp Complex.equivRealProdCLM.symm.injective
 
-private theorem boxPull_mix (g : GaussBasis) (x y : ℝ × ℝ) (r s : ℝ) (h : r+s=1) :
+private theorem boxPull_mix (g : qB) (x y : ℝ × ℝ) (r s : ℝ) (h : r+s=1) :
     boxPull g (r • x + s • y) = r • boxPull g x + s • boxPull g y := by
   simp only [boxPull,map_add,map_smul]
   exact squarePull_mix _ _ _ _ _ h
 
-private theorem boxPull_box (g : GaussBasis) : boxPull g '' RectangleFaces.box = squareCell g := by
-  unfold squareCell boxPull
+private theorem boxPull_box (g : qB) : boxPull g '' RectangleFaces.box = qM g := by
+  unfold qM boxPull
   rw [← Set.image_image]
   congr 1
   apply Set.Subset.antisymm
@@ -6417,19 +6417,19 @@ private theorem boxPull_box (g : GaussBasis) : boxPull g '' RectangleFaces.box =
     refine ⟨(z.re,z.im),⟨abs_le.mp hz.1,abs_le.mp hz.2⟩,?_⟩
     exact Complex.equivRealProdCLM.symm_apply_apply z
 
-private theorem boxPull_image_preimage (g : GaussBasis) {S : Set GaussForm} (h : S ⊆ squareCell g) :
+private theorem boxPull_image_preimage (g : qB) {S : Set zN} (h : S ⊆ qM g) :
     boxPull g '' (boxPull g ⁻¹' S) = S :=
   Set.image_preimage_eq_of_subset (h.trans ((boxPull_box g).symm ▸ Set.image_subset_range _ _))
 
-private theorem boxPull_preimage_convex (g : GaussBasis) {S : Set GaussForm}
+private theorem boxPull_preimage_convex (g : qB) {S : Set zN}
     (h : Convex ℝ S) : Convex ℝ (boxPull g ⁻¹' S) := by
   intro x hx y hy r s hr hs hrs
   change boxPull g (r • x + s • y) ∈ S
   rw [boxPull_mix _ _ _ _ _ hrs]
   exact h hx hy hr hs hrs
 
-private theorem boxPull_preimage_extreme (g : GaussBasis) {S : Set GaussForm}
-    (h : IsExtreme ℝ (squareCell g) S) :
+private theorem boxPull_preimage_extreme (g : qB) {S : Set zN}
+    (h : IsExtreme ℝ (qM g) S) :
     IsExtreme ℝ RectangleFaces.box (boxPull g ⁻¹' S) := by
   refine ⟨?_,?_⟩
   · intro x hx
@@ -6437,14 +6437,14 @@ private theorem boxPull_preimage_extreme (g : GaussBasis) {S : Set GaussForm}
     obtain ⟨y,hy,e⟩ := he
     exact (boxPull_injective _ e) ▸ hy
   · rintro x hx y hy z hz ⟨r,s,hr,hs,hrs,rfl⟩
-    have hx' : boxPull g x ∈ squareCell g := (boxPull_box g) ▸ ⟨x,hx,rfl⟩
-    have hy' : boxPull g y ∈ squareCell g := (boxPull_box g) ▸ ⟨y,hy,rfl⟩
+    have hx' : boxPull g x ∈ qM g := (boxPull_box g) ▸ ⟨x,hx,rfl⟩
+    have hy' : boxPull g y ∈ qM g := (boxPull_box g) ▸ ⟨y,hy,rfl⟩
     exact h.left_mem_of_mem_openSegment hx' hy' hz ⟨r,s,hr,hs,hrs,(boxPull_mix _ _ _ _ _ hrs).symm⟩
 
-private theorem spineFace_extreme_in_square (a : SpineFace) (g : GaussBasis)
-    (h : a.val ⊆ squareCell g) : IsExtreme ℝ (squareCell g) a.val := by
+private theorem zO (a : qG) (g : qB)
+    (h : a.val ⊆ qM g) : IsExtreme ℝ (qM g) a.val := by
   obtain ⟨k,hk⟩ := a.property.2.2
-  have h' : a.val ⊆ squareCell g ∩ squareCell k := fun _ e => ⟨h e,hk.subset e⟩
+  have h' : a.val ⊆ qM g ∩ qM k := fun _ e => ⟨h e,hk.subset e⟩
   exact (squareCell_inter_extreme g k).trans (hk.mono Set.inter_subset_right h')
 
 private def axisFaces : Set (Set ℝ) :=
@@ -6461,12 +6461,12 @@ private theorem axisFaces_compact {S : Set ℝ} (h : S ∈ axisFaces) : IsCompac
   · exact isCompact_singleton
   · exact isCompact_singleton
 
-private theorem spineFace_chart (a : SpineFace) (g : GaussBasis) (hg : a.val ⊆ squareCell g) :
+private theorem spineFace_chart (a : qG) (g : qB) (hg : a.val ⊆ qM g) :
     ∃ S ∈ axisFaces, ∃ T ∈ axisFaces, a.val = boxPull g '' (S ×ˢ T) := by
   let B := boxPull g ⁻¹' a.val
   have hc : Convex ℝ B := boxPull_preimage_convex g a.property.2.1
   have he : IsExtreme ℝ RectangleFaces.box B :=
-    boxPull_preimage_extreme g (spineFace_extreme_in_square a g hg)
+    boxPull_preimage_extreme g (zO a g hg)
   have hi : boxPull g '' B = a.val := boxPull_image_preimage _ hg
   have hn : B.Nonempty := by
     obtain ⟨x,hx⟩ := a.property.1
@@ -6482,14 +6482,14 @@ private theorem spineFace_chart (a : SpineFace) (g : GaussBasis) (hg : a.val ⊆
   refine ⟨_,h₁,_,h₂,?_⟩
   exact hi.symm.trans (congrArg (fun X => boxPull g '' X) (RectangleFaces.eq_prod he hc))
 
-private theorem spineFace_compact (a : SpineFace) : IsCompact a.val := by
+private theorem spineFace_compact (a : qG) : IsCompact a.val := by
   obtain ⟨g,hg⟩ := a.property.2.2
   obtain ⟨S,hS,T,hT,he⟩ := spineFace_chart a g hg.subset
   rw [he]
   exact ((axisFaces_compact hS).prod (axisFaces_compact hT)).image (boxPull_continuous g)
 
-private theorem spineFaces_in_square_finite (g : GaussBasis) :
-    {a : SpineFace | a.val ⊆ squareCell g}.Finite := by
+private theorem spineFaces_in_square_finite (g : qB) :
+    {a : qG | a.val ⊆ qM g}.Finite := by
   let f (p : Set ℝ × Set ℝ) := boxPull g '' (p.1 ×ˢ p.2)
   apply Set.Finite.of_finite_image (f := Subtype.val) _ Subtype.val_injective.injOn
   exact ((axisFaces_finite.prod axisFaces_finite).image f).subset (by
@@ -6497,32 +6497,32 @@ private theorem spineFaces_in_square_finite (g : GaussBasis) :
     obtain ⟨S,hS,T,hT,he⟩ := spineFace_chart a g ha
     exact ⟨(S,T),⟨hS,hT⟩,he.symm⟩)
 
-private theorem spineFace_val_mem (a : SpineFace) : a.val ⊆ SquareSpine := by
+private theorem spineFace_val_mem (a : qG) : a.val ⊆ qL := by
   obtain ⟨g,hg⟩ := a.property.2.2
   rw [squareSpine_eq_iUnion]
   exact hg.subset.trans (Set.subset_iUnion _ g)
 
 private theorem spineFaces_locallyFinite :
-    LocallyFinite (fun a : SpineFace => (Subtype.val : SquareSpine → _) ⁻¹' a.val) := by
+    LocallyFinite (fun a : qG => (Subtype.val : qL → _) ⁻¹' a.val) := by
   intro Q
-  have hcont : Continuous squareInclude := continuous_subtype_val.subtype_mk _
-  obtain ⟨U,hU,hf⟩ := squareCell_locallyFinite (squareInclude Q)
-  refine ⟨squareInclude ⁻¹' U,hcont.continuousAt.preimage_mem_nhds hU,?_⟩
+  have hcont : Continuous qU := continuous_subtype_val.subtype_mk _
+  obtain ⟨U,hU,hf⟩ := squareCell_locallyFinite (qU Q)
+  refine ⟨qU ⁻¹' U,hcont.continuousAt.preimage_mem_nhds hU,?_⟩
   refine (hf.biUnion fun g _ => spineFaces_in_square_finite g).subset ?_
   intro a ha
   obtain ⟨g,hg⟩ := a.property.2.2
   obtain ⟨Z,hZa,hZU⟩ := ha
-  exact Set.mem_iUnion₂.mpr ⟨g,⟨squareInclude Z,hg.subset hZa,hZU⟩,hg.subset⟩
+  exact Set.mem_iUnion₂.mpr ⟨g,⟨qU Z,hg.subset hZa,hZU⟩,hg.subset⟩
 
-private theorem spineFace_subface (a b : SpineFace) (h : a.val ⊆ b.val) :
+private theorem spineFace_subface (a b : qG) (h : a.val ⊆ b.val) :
     IsExtreme ℝ b.val a.val := by
   obtain ⟨g,hg⟩ := b.property.2.2
-  exact (spineFace_extreme_in_square a g (h.trans hg.subset)).mono hg.subset h
+  exact (zO a g (h.trans hg.subset)).mono hg.subset h
 
-private theorem spineFace_no_four (a b c d : SpineFace)
+private theorem spineFace_no_four (a b c d : qG)
     (hab : a.val ⊂ b.val) (hbc : b.val ⊂ c.val) (hcd : c.val ⊂ d.val) : False := by
   obtain ⟨g,hg⟩ := d.property.2.2
-  have hr (x y : SpineFace) (hy : y.val ⊆ squareCell g) (hxy : x.val ⊂ y.val) :
+  have hr (x y : qG) (hy : y.val ⊆ qM g) (hxy : x.val ⊂ y.val) :
       RectangleFaces.rank (boxPull g ⁻¹' x.val) < RectangleFaces.rank (boxPull g ⁻¹' y.val) := by
     have hx := hxy.le.trans hy
     have he₁ := boxPull_image_preimage g hx
@@ -6533,9 +6533,9 @@ private theorem spineFace_no_four (a b c d : SpineFace)
       obtain ⟨p,hp,-⟩ := hw
       exact ⟨p,hp⟩
     · exact boxPull_preimage_convex g x.property.2.1
-    · exact boxPull_preimage_extreme g (spineFace_extreme_in_square x g hx)
+    · exact boxPull_preimage_extreme g (zO x g hx)
     · exact boxPull_preimage_convex g y.property.2.1
-    · exact boxPull_preimage_extreme g (spineFace_extreme_in_square y g hy)
+    · exact boxPull_preimage_extreme g (zO y g hy)
     · refine (Set.preimage_mono hxy.le).ssubset_of_ne ?_
       intro h
       rw [h] at he₁
@@ -6547,18 +6547,18 @@ private theorem spineFace_no_four (a b c d : SpineFace)
   omega
 
 
-private def squareAsFace (g : GaussBasis) : SpineFace :=
-  ⟨squareCell g, ⟨squarePull g 0,0,by simp [gaussUnitSquare],rfl⟩,
+private def squareAsFace (g : qB) : qG :=
+  ⟨qM g, ⟨squarePull g 0,0,by simp [qX],rfl⟩,
     squareCell_convex g, g, IsExtreme.rfl⟩
 
-private def containingFaces (Q : SquareSpine) := {a : SpineFace // Q.val ∈ a.val}
+private def containingFaces (Q : qL) := {a : qG // Q.val ∈ a.val}
 
-private theorem containingFaces_nonempty (Q : SquareSpine) : Nonempty (containingFaces Q) := by
-  have hQ : Q.val ∈ ⋃ g, squareCell g := squareSpine_eq_iUnion ▸ Q.property
+private theorem containingFaces_nonempty (Q : qL) : Nonempty (containingFaces Q) := by
+  have hQ : Q.val ∈ ⋃ g, qM g := squareSpine_eq_iUnion ▸ Q.property
   obtain ⟨g,hg⟩ := Set.mem_iUnion.mp hQ
   exact ⟨⟨squareAsFace g,hg⟩⟩
 
-private def faceAt (Q : SquareSpine) : SpineFace := by
+private def faceAt (Q : qL) : qG := by
   let C := ⋂ a : containingFaces Q, a.val.val
   have hQ : Q.val ∈ C := Set.mem_iInter.mpr fun a => a.property
   refine ⟨C,⟨Q.val,hQ⟩,convex_iInter fun a => a.val.property.2.1,?_⟩
@@ -6576,24 +6576,24 @@ private def faceAt (Q : SquareSpine) : SpineFace := by
   have hx' : x ∈ hB.val.val ∩ a.val.val := hc ▸ he.left_mem_of_mem_openSegment hx hy hz' hxyz
   exact hx'.2
 
-private theorem mem_faceAt (Q : SquareSpine) : Q.val ∈ (faceAt Q).val :=
+private theorem mem_faceAt (Q : qL) : Q.val ∈ (faceAt Q).val :=
   Set.mem_iInter.mpr fun a : containingFaces Q => a.property
 
-private theorem faceAt_le (Q : SquareSpine) (a : SpineFace) (h : Q.val ∈ a.val) :
+private theorem faceAt_le (Q : qL) (a : qG) (h : Q.val ∈ a.val) :
     (faceAt Q).val ⊆ a.val :=
   Set.iInter_subset _ (⟨a,h⟩ : containingFaces Q)
 
-private theorem faceAt_monotone_near (Q : SquareSpine) :
-    ∀ᶠ R : SquareSpine in 𝓝 Q, (faceAt Q).val ⊆ (faceAt R).val := by
+private theorem faceAt_monotone_near (Q : qL) :
+    ∀ᶠ R : qL in 𝓝 Q, (faceAt Q).val ⊆ (faceAt R).val := by
   obtain ⟨U,hU,hf⟩ := spineFaces_locallyFinite Q
-  let B := {a : SpineFace | ((Subtype.val : SquareSpine → _) ⁻¹' a.val ∩ U).Nonempty}
-  have he : ∀ᶠ R : SquareSpine in 𝓝 Q, ∀ a ∈ B, Q.val ∉ a.val → R.val ∉ a.val :=
+  let B := {a : qG | ((Subtype.val : qL → _) ⁻¹' a.val ∩ U).Nonempty}
+  have he : ∀ᶠ R : qL in 𝓝 Q, ∀ a ∈ B, Q.val ∉ a.val → R.val ∉ a.val :=
     (hf.eventually_all).2 (fun a ha => by
       by_cases h : Q.val ∈ a.val
       · exact Filter.Eventually.of_forall fun _ hn => (hn h).elim
-      · have hc : IsClosed ((Subtype.val : SquareSpine → _) ⁻¹' a.val) :=
+      · have hc : IsClosed ((Subtype.val : qL → _) ⁻¹' a.val) :=
           (spineFace_compact a).isClosed.preimage continuous_subtype_val
-        have hnh : ∀ᶠ R : SquareSpine in 𝓝 Q, R.val ∉ a.val := hc.isOpen_compl.mem_nhds h
+        have hnh : ∀ᶠ R : qL in 𝓝 Q, R.val ∉ a.val := hc.isOpen_compl.mem_nhds h
         exact hnh.mono fun _ hm _ => hm)
   filter_upwards [hU,he] with R hRU hR
   intro x hx
@@ -6620,7 +6620,7 @@ private theorem axisFaces_reflection {X : Set ℝ} (hX : X ∈ axisFaces) :
     rw [hx]
     ring
 
-private theorem spineFace_has_center (a : SpineFace) :
+private theorem spineFace_has_center (a : qG) :
     ∃ P ∈ a.val, ∀ Q ∈ a.val, ∃ R ∈ a.val, (1/2 : ℝ) • Q + (1/2 : ℝ) • R = P := by
   obtain ⟨g,hg⟩ := a.property.2.2
   obtain ⟨S,hS,T,hT,he⟩ := spineFace_chart a g hg.subset
@@ -6634,13 +6634,13 @@ private theorem spineFace_has_center (a : SpineFace) :
   congr 1
   ext <;> change (1/2 : ℝ) * _ + (1/2 : ℝ) * _ = _ <;> ring
 
-private def facePoint (a : SpineFace) : SquareSpine :=
+private def facePoint (a : qG) : qL :=
   ⟨(spineFace_has_center a).choose,spineFace_val_mem a (spineFace_has_center a).choose_spec.1⟩
 
-private theorem facePoint_mem (a : SpineFace) : (facePoint a).val ∈ a.val :=
+private theorem facePoint_mem (a : qG) : (facePoint a).val ∈ a.val :=
   (spineFace_has_center a).choose_spec.1
 
-private theorem faceAt_facePoint (a : SpineFace) : faceAt (facePoint a) = a := by
+private theorem faceAt_facePoint (a : qG) : faceAt (facePoint a) = a := by
   have he := faceAt_le (facePoint a) a (facePoint_mem a)
   apply Subtype.ext
   refine Set.Subset.antisymm he ?_
@@ -6649,25 +6649,25 @@ private theorem faceAt_facePoint (a : SpineFace) : faceAt (facePoint a) = a := b
   exact (spineFace_subface _ _ he).left_mem_of_mem_openSegment hx hy
     (mem_faceAt (facePoint a)) ⟨1/2,1/2,by norm_num,by norm_num,by norm_num,hxy⟩
 
-private abbrev HermitianCoord := ℝ × ℂ × ℝ
+private abbrev qT := ℝ × ℂ × ℝ
 
-private def hermitianEval (p : HermitianCoord) (a b : ℂ) : ℝ :=
+private def zR (p : qT) (a b : ℂ) : ℝ :=
   p.1 * Complex.normSq a + p.2.2 * Complex.normSq b + 2 * (p.2.1 * b * star a).re
 
-private def hermitianForm (p : HermitianCoord) (v : GaussPair) :=
-  hermitianEval p (GaussianInt.toComplex v.1) (GaussianInt.toComplex v.2)
+private def zQ (p : qT) (v : qK) :=
+  zR p (GaussianInt.toComplex v.1) (GaussianInt.toComplex v.2)
 
-private def positiveForms : Set HermitianCoord :=
-  {p | ∀ a b : ℂ, a ≠ 0 ∨ b ≠ 0 → 0 < hermitianEval p a b}
+private def qQ : Set qT :=
+  {p | ∀ a b : ℂ, a ≠ 0 ∨ b ≠ 0 → 0 < zR p a b}
 
-private theorem hermitianEval_mix (p q : HermitianCoord) (r s : ℝ) (a b : ℂ) :
-    hermitianEval (r • p + s • q) a b = r * hermitianEval p a b + s * hermitianEval q a b := by
-  simp only [hermitianEval,Prod.smul_fst,Prod.smul_snd,Prod.fst_add,Prod.snd_add,
+private theorem hermitianEval_mix (p q : qT) (r s : ℝ) (a b : ℂ) :
+    zR (r • p + s • q) a b = r * zR p a b + s * zR q a b := by
+  simp only [zR,Prod.smul_fst,Prod.smul_snd,Prod.fst_add,Prod.snd_add,
     smul_eq_mul,Complex.smul_re,Complex.smul_im,Complex.add_re,Complex.add_im,
     Complex.mul_re,Complex.mul_im]
   ring
 
-private theorem positiveForms_convex : Convex ℝ positiveForms := by
+private theorem positiveForms_convex : Convex ℝ qQ := by
   intro p hp q hq r s hr hs hrs a b hab
   rw [hermitianEval_mix]
   rcases hr.eq_or_lt with he | he
@@ -6676,23 +6676,23 @@ private theorem positiveForms_convex : Convex ℝ positiveForms := by
     simpa [hrs] using hq a b hab
   · exact add_pos_of_pos_of_nonneg (mul_pos he (hp a b hab)) (mul_nonneg hs (hq a b hab).le)
 
-private def hermitianFromChart (r : ℝ) (p : ℂ × ℝ) : HermitianCoord :=
+private def zI (r : ℝ) (p : ℂ × ℝ) : qT :=
   (r, r • p.1, r * (Complex.normSq p.1 + p.2))
 
 private theorem hermitianEval_fromChart (r : ℝ) (p : ℂ × ℝ) (a b : ℂ) :
-    hermitianEval (hermitianFromChart r p) a b =
+    zR (zI r p) a b =
       r * (Complex.normSq (a + p.1*b) + p.2 * Complex.normSq b) := by
-  simp only [hermitianEval,hermitianFromChart,Complex.normSq_apply,Complex.add_re,Complex.add_im,
+  simp only [zR,zI,Complex.normSq_apply,Complex.add_re,Complex.add_im,
     Complex.mul_re,Complex.mul_im,Complex.star_def,Complex.conj_re,Complex.conj_im,
     Complex.smul_re,Complex.smul_im,smul_eq_mul]
   ring
 
-private theorem hermitianForm_fromChart (r : ℝ) (p : ℂ × ℝ) (v : GaussPair) :
-    hermitianForm (hermitianFromChart r p) v = r * chartValue p v :=
+private theorem hermitianForm_fromChart (r : ℝ) (p : ℂ × ℝ) (v : qK) :
+    zQ (zI r p) v = r * qC p v :=
   hermitianEval_fromChart _ _ _ _
 
-private theorem hermitianFromChart_positive {r : ℝ} (hr : 0 < r) (p : PositiveChart) :
-    hermitianFromChart r p.val ∈ positiveForms := by
+private theorem hermitianFromChart_positive {r : ℝ} (hr : 0 < r) (p : qE) :
+    zI r p.val ∈ qQ := by
   intro a b hab
   rw [hermitianEval_fromChart]
   apply mul_pos hr
@@ -6701,15 +6701,15 @@ private theorem hermitianFromChart_positive {r : ℝ} (hr : 0 < r) (p : Positive
   · exact add_pos_of_nonneg_of_pos (Complex.normSq_nonneg _) (mul_pos p.property
       (Complex.normSq_pos.mpr hb))
 
-private theorem hermitian_positive_first (p : positiveForms) : 0 < p.val.1 := by
+private theorem hermitian_positive_first (p : qQ) : 0 < p.val.1 := by
   have h := p.property 1 0 (Or.inl one_ne_zero)
-  simpa [hermitianEval] using h
+  simpa [zR] using h
 
-private def hermitianChartVal (p : HermitianCoord) : ℂ × ℝ :=
+private def zi (p : qT) : ℂ × ℝ :=
   ((p.1⁻¹ : ℝ) • p.2.1, p.2.2 / p.1 - Complex.normSq ((p.1⁻¹ : ℝ) • p.2.1))
 
-private theorem hermitianFromChart_inverse (p : HermitianCoord) (hp : p.1 ≠ 0) :
-    hermitianFromChart p.1 (hermitianChartVal p) = p := by
+private theorem hermitianFromChart_inverse (p : qT) (hp : p.1 ≠ 0) :
+    zI p.1 (zi p) = p := by
   refine Prod.ext (by rfl) ?_
   apply Prod.ext
   · change p.1 • (p.1⁻¹ • p.2.1) = p.2.1
@@ -6717,46 +6717,46 @@ private theorem hermitianFromChart_inverse (p : HermitianCoord) (hp : p.1 ≠ 0)
   · change p.1 * (_ + (p.2.2 / p.1 - _)) = p.2.2
     have he : Complex.normSq (p.1⁻¹ • p.2.1) +
         (p.2.2 / p.1 - Complex.normSq (p.1⁻¹ • p.2.1)) = p.2.2/p.1 := by ring
-    simp only [hermitianChartVal] 
+    simp only [zi] 
     rw [he,← mul_div_assoc,mul_div_cancel_left₀ _ hp]
 
-private def hermitianChart (p : positiveForms) : PositiveChart :=
-  ⟨hermitianChartVal p.val, by
+private def hermitianChart (p : qQ) : qE :=
+  ⟨zi p.val, by
     have hr := hermitian_positive_first p
-    have he := p.property (-(hermitianChartVal p.val).1) 1 (Or.inr one_ne_zero)
+    have he := p.property (-(zi p.val).1) 1 (Or.inr one_ne_zero)
     conv at he => rhs; arg 1; rw [← hermitianFromChart_inverse p.val hr.ne']
     rw [hermitianEval_fromChart] at he
     simp only [mul_one,neg_add_cancel,Complex.normSq_zero,Complex.normSq_one,zero_add] at he
     exact pos_of_mul_pos_right he hr.le⟩
 
 private theorem hermitianChart_continuous : Continuous hermitianChart := by
-  have hp : Continuous (fun p : positiveForms => p.val.1) := continuous_fst.comp continuous_subtype_val
-  have hz : Continuous (fun p : positiveForms => (hermitianChartVal p.val).1) :=
+  have hp : Continuous (fun p : qQ => p.val.1) := continuous_fst.comp continuous_subtype_val
+  have hz : Continuous (fun p : qQ => (zi p.val).1) :=
     (hp.inv₀ fun p => (hermitian_positive_first p).ne').smul
       (continuous_fst.comp (continuous_snd.comp continuous_subtype_val))
-  have ht : Continuous (fun p : positiveForms => (hermitianChartVal p.val).2) :=
+  have ht : Continuous (fun p : qQ => (zi p.val).2) :=
     ((continuous_snd.comp (continuous_snd.comp continuous_subtype_val)).div hp
       (fun p => (hermitian_positive_first p).ne')).sub (Complex.continuous_normSq.comp hz)
   exact (hz.prodMk ht).subtype_mk _
 
-private def hermitianRetract (p : positiveForms) : SquareSpine :=
-  ⟨chartDef (hermitianChart p,1),chartDef_one_mem _⟩
+private def qe (p : qQ) : qL :=
+  ⟨zZ (hermitianChart p,1),chartDef_one_mem _⟩
 
-private theorem hermitianRetract_continuous : Continuous hermitianRetract :=
+private theorem hermitianRetract_continuous : Continuous qe :=
   (chartDef_continuous.comp (hermitianChart_continuous.prodMk continuous_const)).subtype_mk _
 
-private def hermitianInclude (Q : SquareSpine) : positiveForms :=
-  let p := formChart (squareInclude Q)
-  ⟨hermitianFromChart (chartMinimum p.val)⁻¹ p.val,
-    hermitianFromChart_positive (inv_pos.mpr (chartMinimum_pos p)) p⟩
+private def qf (Q : qL) : qQ :=
+  let p := qc (qU Q)
+  ⟨zI (qi p.val)⁻¹ p.val,
+    hermitianFromChart_positive (inv_pos.mpr (zL p)) p⟩
 
-private theorem hermitianInclude_eval (Q : SquareSpine) (v : GaussPair) :
-    hermitianForm (hermitianInclude Q).val v = Q.val v := by
-  unfold hermitianInclude
+private theorem hermitianInclude_eval (Q : qL) (v : qK) :
+    zQ (qf Q).val v = Q.val v := by
+  unfold qf
   rw [hermitianForm_fromChart,← div_eq_inv_mul]
-  exact congrFun (formChart_inverse (squareInclude Q)) v
+  exact congrFun (formChart_inverse (qU Q)) v
 
-private theorem hermitianForm_injective : Function.Injective hermitianForm := by
+private theorem hermitianForm_injective : Function.Injective zQ := by
   intro p q h
   have h₀ := congrFun h (1,0)
   have h₁ := congrFun h (0,1)
@@ -6764,14 +6764,14 @@ private theorem hermitianForm_injective : Function.Injective hermitianForm := by
   have hi : GaussianInt.toComplex (⟨0,1⟩ : GaussianInt) = Complex.I := by
     norm_num [GaussianInt.toComplex_def']
   have h₃ := congrFun h (⟨0,1⟩,1)
-  simp [hermitianForm,hermitianEval,hi,Complex.mul_re,Complex.mul_im,Complex.star_def] at h₀ h₁ h₂ h₃
+  simp [zQ,zR,hi,Complex.mul_re,Complex.mul_im,Complex.star_def] at h₀ h₁ h₂ h₃
   apply Prod.ext h₀
   apply Prod.ext _ h₁
   apply Complex.ext <;> linarith
 
-private theorem hermitianRetract_fixes (Q : SquareSpine) : hermitianRetract (hermitianInclude Q) = Q := by
-  have h (p : PositiveChart) (r : ℝ) (hr : 0 < r) :
-      hermitianChart ⟨hermitianFromChart r p.val,hermitianFromChart_positive hr p⟩ = p := by
+private theorem hermitianRetract_fixes (Q : qL) : qe (qf Q) = Q := by
+  have h (p : qE) (r : ℝ) (hr : 0 < r) :
+      hermitianChart ⟨zI r p.val,hermitianFromChart_positive hr p⟩ = p := by
     apply Subtype.ext
     apply Prod.ext
     · change r⁻¹ • (r • p.val.1) = _
@@ -6781,30 +6781,30 @@ private theorem hermitianRetract_fixes (Q : SquareSpine) : hermitianRetract (her
       rw [smul_smul,inv_mul_cancel₀ hr.ne',one_smul,mul_div_cancel_left₀ _ hr.ne']
       ring
   apply Subtype.ext
-  change chartDef (hermitianChart (hermitianInclude Q),1) = Q.val
-  rw [show (hermitianChart (hermitianInclude Q)) = formChart (squareInclude Q) from
-    h _ _ (inv_pos.mpr (chartMinimum_pos _))]
+  change zZ (hermitianChart (qf Q),1) = Q.val
+  rw [show (hermitianChart (qf Q)) = qc (qU Q) from
+    h _ _ (inv_pos.mpr (zL _))]
   exact congrArg Subtype.val (squareRetract_fixes Q)
 
 
-private theorem faceAt_on_openSegment (a b : SquareSpine)
+private theorem faceAt_on_openSegment (a b : qL)
     (h : (faceAt a).val ⊆ (faceAt b).val) (r s : ℝ) (hr : 0 < r) (hs : 0 < s) (hrs : r+s=1) :
-    ∃ c : SquareSpine, c.val = r • a.val + s • b.val ∧ faceAt c = faceAt b := by
+    ∃ c : qL, c.val = r • a.val + s • b.val ∧ faceAt c = faceAt b := by
   have ha := h (mem_faceAt a)
   have hb := mem_faceAt b
   have hc := (faceAt b).property.2.1 ha hb hr.le hs.le hrs
-  let c : SquareSpine := ⟨_,spineFace_val_mem _ hc⟩
+  let c : qL := ⟨_,spineFace_val_mem _ hc⟩
   have he := faceAt_le c (faceAt b) hc
   refine ⟨c,rfl,Subtype.ext (he.antisymm ?_)⟩
   apply faceAt_le b
   exact (spineFace_subface _ _ he).right_mem_of_mem_openSegment ha hb (mem_faceAt c)
     ⟨r,s,hr,hs,hrs,rfl⟩
 
-private def carrierFaces (l : List SpineFace) : Set GaussForm :=
-  {Q | ∃ p : SquareSpine, p.val = Q ∧ faceAt p ∈ l}
+private def carrierFaces (l : List qG) : Set zN :=
+  {Q | ∃ p : qL, p.val = Q ∧ faceAt p ∈ l}
 
-private theorem face_rel_of_mem {l : List SpineFace}
-    (hl : l.Pairwise (fun a b => a.val ⊆ b.val)) {a b : SpineFace}
+private theorem face_rel_of_mem {l : List qG}
+    (hl : l.Pairwise (fun a b => a.val ⊆ b.val)) {a b : qG}
     (ha : a ∈ l) (hb : b ∈ l) : a.val ⊆ b.val ∨ b.val ⊆ a.val := by
   induction l with
   | nil => simp at ha
@@ -6821,7 +6821,7 @@ private theorem face_rel_of_mem {l : List SpineFace}
         exact Or.inr (hl.1 _ hat)
       · exact ih hl.2 hat hbt
 
-private theorem carrierFaces_convex (l : List SpineFace)
+private theorem carrierFaces_convex (l : List qG)
     (hl : l.Pairwise (fun a b => a.val ⊆ b.val)) :
     Convex ℝ (carrierFaces l) := by
   rintro _ ⟨a,rfl,ha⟩ _ ⟨b,rfl,hb⟩ r s hr hs hrs
@@ -6844,25 +6844,25 @@ private theorem carrierFaces_convex (l : List SpineFace)
     exact ⟨c,hc.trans (add_comm _ _),hface.symm ▸ ha⟩
 
 
-private theorem hermitianHull_retract (l : List SpineFace)
-    (hl : l.Pairwise (fun a b => a.val ⊆ b.val)) {p : positiveForms}
-    (hp : p.val ∈ convexHull ℝ {x | ∃ a ∈ l, (hermitianInclude (facePoint a)).val = x}) :
-    faceAt (hermitianRetract p) ∈ l := by
-  have hc : Convex ℝ (hermitianForm ⁻¹' carrierFaces l) := by
+private theorem hermitianHull_retract (l : List qG)
+    (hl : l.Pairwise (fun a b => a.val ⊆ b.val)) {p : qQ}
+    (hp : p.val ∈ convexHull ℝ {x | ∃ a ∈ l, (qf (facePoint a)).val = x}) :
+    faceAt (qe p) ∈ l := by
+  have hc : Convex ℝ (zQ ⁻¹' carrierFaces l) := by
     intro x hx y hy r s hr hs hrs
-    have he : hermitianForm (r • x+s • y) = r • hermitianForm x+s • hermitianForm y := by
+    have he : zQ (r • x+s • y) = r • zQ x+s • zQ y := by
       funext v
       exact hermitianEval_mix _ _ _ _ _ _
-    change hermitianForm (r • x + s • y) ∈ carrierFaces l
+    change zQ (r • x + s • y) ∈ carrierFaces l
     rw [he]
     exact carrierFaces_convex l hl hx hy hr hs hrs
-  have hsub : {x | ∃ a ∈ l, (hermitianInclude (facePoint a)).val = x} ⊆
-      hermitianForm ⁻¹' carrierFaces l := by
+  have hsub : {x | ∃ a ∈ l, (qf (facePoint a)).val = x} ⊆
+      zQ ⁻¹' carrierFaces l := by
     rintro _ ⟨a,ha,rfl⟩
     exact ⟨facePoint a,(funext (hermitianInclude_eval (facePoint a))).symm,by
       simpa only [faceAt_facePoint] using ha⟩
   obtain ⟨q,hq,hf⟩ := convexHull_min hsub hc hp
-  have he : hermitianInclude q = p := by
+  have he : qf q = p := by
     apply Subtype.ext
     apply hermitianForm_injective
     exact (funext (hermitianInclude_eval q)).trans hq
@@ -6870,98 +6870,98 @@ private theorem hermitianHull_retract (l : List SpineFace)
   exact hf
 
 
-private def compatibleFaces (l : List SpineFace) : Prop :=
-  ∃ Q : GaussForm, ∀ a ∈ l, Q ∈ a.val
+private def qr (l : List qG) : Prop :=
+  ∃ Q : zN, ∀ a ∈ l, Q ∈ a.val
 
-private theorem compatibleFaces_sublist {l k : List SpineFace}
-    (hl : compatibleFaces l) (hk : k.Sublist l) : compatibleFaces k :=
+private theorem compatibleFaces_sublist {l k : List qG}
+    (hl : qr l) (hk : k.Sublist l) : qr k :=
   ⟨hl.choose,fun a ha => hl.choose_spec a (hk.subset ha)⟩
 
-private def faceIntersection (l : List SpineFace) : Set GaussForm :=
+private def zu (l : List qG) : Set zN :=
   {Q | ∀ a ∈ l, Q ∈ a.val}
 
-private theorem compatibleFaces_exists (l : List SpineFace) (hl : l ≠ [])
-    (hc : compatibleFaces l) : ∃ a : SpineFace, a.val = faceIntersection l := by
+private theorem compatibleFaces_exists (l : List qG) (hl : l ≠ [])
+    (hc : qr l) : ∃ a : qG, a.val = zu l := by
   induction l with
   | nil => contradiction
   | cons a l ih =>
     by_cases hl' : l = []
     · subst l
-      exact ⟨a, by ext Q; simp [faceIntersection]⟩
-    · have ht : compatibleFaces l := compatibleFaces_sublist hc (List.sublist_cons_self ..)
+      exact ⟨a, by ext Q; simp [zu]⟩
+    · have ht : qr l := compatibleFaces_sublist hc (List.sublist_cons_self ..)
       obtain ⟨b,hb⟩ := ih hl' ht
-      have hm (Q : GaussForm) : Q ∈ a.val ∩ b.val ↔ Q ∈ faceIntersection (a :: l) := by
-        simp [hb,faceIntersection,List.forall_mem_cons]
+      have hm (Q : zN) : Q ∈ a.val ∩ b.val ↔ Q ∈ zu (a :: l) := by
+        simp [hb,zu,List.forall_mem_cons]
       obtain ⟨Q,hQ⟩ := hc
       obtain ⟨c,he,-,-⟩ := spineFace_inter a b ⟨Q,(hm Q).mpr hQ⟩
       exact ⟨c,he.trans (Set.ext hm)⟩
 
-private def faceMeet (l : List SpineFace) : SpineFace := by
+private def zY (l : List qG) : qG := by
   classical
-  exact if h : ∃ a : SpineFace, a.val = faceIntersection l then h.choose else squareAsFace 1
+  exact if h : ∃ a : qG, a.val = zu l then h.choose else squareAsFace 1
 
-private theorem faceMeet_val {l : List SpineFace} (hl : l ≠ []) (hc : compatibleFaces l) :
-    (faceMeet l).val = faceIntersection l := by
+private theorem faceMeet_val {l : List qG} (hl : l ≠ []) (hc : qr l) :
+    (zY l).val = zu l := by
   have h := compatibleFaces_exists l hl hc
-  unfold faceMeet
+  unfold zY
   rw [dif_pos h]
   exact h.choose_spec
 
-private theorem faceMeet_le {l k : List SpineFace} (hl : l ≠ []) (hk : k ≠ [])
-    (hc : compatibleFaces l) (h : k.Sublist l) :
-    (faceMeet l).val ⊆ (faceMeet k).val := by
+private theorem faceMeet_le {l k : List qG} (hl : l ≠ []) (hk : k ≠ [])
+    (hc : qr l) (h : k.Sublist l) :
+    (zY l).val ⊆ (zY k).val := by
   rw [faceMeet_val hl hc,faceMeet_val hk (compatibleFaces_sublist hc h)]
   exact fun Q hQ a ha => hQ a (h.subset ha)
 
 
-private theorem subdivMeet_weak {R : Type*} [CommRing R] {l m : List SpineFace}
-    (hl : compatibleFaces l)
-    (hm : m ∈ (GeometricLists.subdivSimplex faceMeet l : GeometricLists.Chains R SpineFace).support) :
+private theorem subdivMeet_weak {R : Type*} [CommRing R] {l m : List qG}
+    (hl : qr l)
+    (hm : m ∈ (GeometricLists.subdivSimplex zY l : GeometricLists.Chains R qG).support) :
     m.Pairwise (fun a b => a.val ⊆ b.val) := by
   generalize hn : l.length = n
   induction n using Nat.strongRecOn generalizing l m with
   | ind n ih =>
     by_cases hnil : l = []
     · subst l
-      have h := GeometricLists.mem_support_subdivSimplex faceMeet hm
+      have h := GeometricLists.mem_support_subdivSimplex zY hm
       have he : m = [] := List.length_eq_zero_iff.mp h
       simp [he]
-    · obtain ⟨i,t,ht,rfl⟩ := GeometricLists.mem_support_subdiv_step faceMeet hnil hm
+    · obtain ⟨i,t,ht,rfl⟩ := GeometricLists.mem_support_subdiv_step zY hnil hm
       have hsub : (l.eraseIdx ↑i).Sublist l := List.eraseIdx_sublist _ _
       have he := List.length_eraseIdx_add_one i.isLt
       have hi : (l.eraseIdx ↑i).length < n := by omega
       apply List.pairwise_cons.mpr
       refine ⟨?_,ih _ hi (compatibleFaces_sublist hl hsub) ht rfl⟩
       intro a ha
-      obtain ⟨k,hk,hk',rfl⟩ := GeometricLists.mem_subdivSimplex_center faceMeet ht ha
+      obtain ⟨k,hk,hk',rfl⟩ := GeometricLists.mem_subdivSimplex_center zY ht ha
       exact faceMeet_le hnil hk hl (hk'.trans hsub)
 
 private theorem faces_retract_small_simplices
-    {K : Set positiveForms} (hK : IsCompact K) :
-    ∃ ε : ℝ, 0 < ε ∧ ∀ q ∈ K, ∀ l : List positiveForms,
+    {K : Set qQ} (hK : IsCompact K) :
+    ∃ ε : ℝ, 0 < ε ∧ ∀ q ∈ K, ∀ l : List qQ,
       (∀ x ∈ l, dist x q < ε) →
-      compatibleFaces (l.map (faceAt ∘ hermitianRetract)) := by
-  let U (q : positiveForms) :=
-    {x : positiveForms | (faceAt (hermitianRetract q)).val ⊆ (faceAt (hermitianRetract x)).val}
-  have hU (q : positiveForms) : U q ∈ 𝓝 q :=
+      qr (l.map (faceAt ∘ qe)) := by
+  let U (q : qQ) :=
+    {x : qQ | (faceAt (qe q)).val ⊆ (faceAt (qe x)).val}
+  have hU (q : qQ) : U q ∈ 𝓝 q :=
     (hermitianRetract_continuous.continuousAt.tendsto.eventually
-      (faceAt_monotone_near (hermitianRetract q)))
+      (faceAt_monotone_near (qe q)))
   have hcover : K ⊆ ⋃ q, interior (U q) := fun q hq =>
     Set.mem_iUnion.mpr ⟨q,mem_interior_iff_mem_nhds.mpr (hU q)⟩
   obtain ⟨ε,hε,he⟩ := lebesgue_number_lemma_of_metric hK (fun _ => isOpen_interior) hcover
   refine ⟨ε,hε,fun q hq l hl => ?_⟩
   obtain ⟨v,hv⟩ := he q hq
-  refine ⟨(hermitianRetract v).val,?_⟩
+  refine ⟨(qe v).val,?_⟩
   intro a ha
   obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
-  exact (interior_subset (hv (hl x hx))) (mem_faceAt (hermitianRetract v))
+  exact (interior_subset (hv (hl x hx))) (mem_faceAt (qe v))
 
 open GeometricLists
 
-instance : PartialOrder SpineFace := PartialOrder.lift Subtype.val Subtype.val_injective
+instance : PartialOrder qG := PartialOrder.lift Subtype.val Subtype.val_injective
 
-theorem faceMeet_mem_flag {k l : List SpineFace} (hl : l.Pairwise (· ≤ ·))
-    (hk : k ≠ []) (hsub : k ⊆ l) : faceMeet k ∈ l := by
+theorem faceMeet_mem_flag {k l : List qG} (hl : l.Pairwise (· ≤ ·))
+    (hk : k ≠ []) (hsub : k ⊆ l) : zY k ∈ l := by
   have hmin : ∃ a ∈ k, ∀ b ∈ k, a ≤ b := by
     induction k with
     | nil => contradiction
@@ -6977,58 +6977,58 @@ theorem faceMeet_mem_flag {k l : List SpineFace} (hl : l.Pairwise (· ≤ ·))
         · exact ⟨a,by simp [ha],fun x hx => (List.mem_cons.mp hx).elim
             (fun e => e.symm ▸ h) (ham x)⟩
   obtain ⟨a,ha,ham⟩ := hmin
-  have hc : compatibleFaces k := by
+  have hc : qr k := by
     obtain ⟨x,hx⟩ := a.property.1
     exact ⟨x,fun b hb => ham b hb hx⟩
-  have he : faceMeet k = a := by
+  have he : zY k = a := by
     apply Subtype.ext
     rw [faceMeet_val hk hc]
     exact Set.Subset.antisymm (fun x hx => hx a ha) (fun x hx b hb => ham b hb hx)
   exact he.symm ▸ hsub ha
 
-def faceCoordinate (a : SpineFace) : HermitianCoord :=
-  (hermitianInclude (facePoint a)).val
+def zU (a : qG) : qT :=
+  (qf (facePoint a)).val
 
-def roundFace (x : HermitianCoord) : SpineFace := by
+def roundFace (x : qT) : qG := by
   classical
-  exact if h : x ∈ positiveForms then faceAt (hermitianRetract ⟨x,h⟩) else squareAsFace 1
+  exact if h : x ∈ qQ then faceAt (qe ⟨x,h⟩) else squareAsFace 1
 
-theorem roundFace_pos (x : positiveForms) :
-    roundFace x.val = faceAt (hermitianRetract x) := by
+theorem roundFace_pos (x : qQ) :
+    roundFace x.val = faceAt (qe x) := by
   simp [roundFace,x.property]
 
 variable {R : Type*} [CommRing R]
 
-def rounded : Chains R HermitianCoord →ₗ[R] Chains R SpineFace :=
-  strictProj.comp ((subdiv faceMeet).comp (relabel roundFace))
+def rounded : Chains R qT →ₗ[R] Chains R qG :=
+  strictProj.comp ((subdiv zY).comp (relabel roundFace))
 
-theorem rounded_boundary (c : Chains R HermitianCoord)
-    (hc : ∀ l ∈ c.support, compatibleFaces (l.map roundFace)) :
-    boundary (rounded c) = rounded (boundary c) := by
-  change boundary (strictProj (subdiv faceMeet (relabel roundFace c))) =
-    strictProj (subdiv faceMeet (relabel roundFace (boundary c)))
+theorem rounded_boundary (c : Chains R qT)
+    (hc : ∀ l ∈ c.support, qr (l.map roundFace)) :
+    qP (rounded c) = rounded (qP c) := by
+  change qP (strictProj (subdiv zY (relabel roundFace c))) =
+    strictProj (subdiv zY (relabel roundFace (qP c)))
   rw [boundary_strictProj, boundary_subdiv, relabel_boundary]
   intro m hm
-  obtain ⟨k,hk,hm⟩ := mem_support_lin (subdivSimplex faceMeet) hm
+  obtain ⟨k,hk,hm⟩ := zV (subdivSimplex zY) hm
   obtain ⟨l,hl,rfl⟩ := mem_support_relabel _ hk
   exact subdivMeet_weak (hc l hl) hm
 
-theorem rounded_support {c : Chains R HermitianCoord} {m : List SpineFace}
+theorem rounded_support {c : Chains R qT} {m : List qG}
     (hm : m ∈ (rounded c).support) :
     m.Pairwise (· < ·) ∧ ∃ l ∈ c.support, m.length = l.length ∧
-      ∀ a ∈ m, ∃ k : List SpineFace, k ≠ [] ∧ k.Sublist (l.map roundFace) ∧ a = faceMeet k := by
+      ∀ a ∈ m, ∃ k : List qG, k ≠ [] ∧ k.Sublist (l.map roundFace) ∧ a = zY k := by
   obtain ⟨hm,hs⟩ := mem_support_strictProj hm
-  obtain ⟨k,hk,hm⟩ := mem_support_lin (subdivSimplex faceMeet) hm
+  obtain ⟨k,hk,hm⟩ := zV (subdivSimplex zY) hm
   obtain ⟨l,hl,rfl⟩ := mem_support_relabel _ hk
-  exact ⟨hs,l,hl,(mem_support_subdivSimplex faceMeet hm).trans (List.length_map _),
-    fun _ ha => mem_subdivSimplex_center faceMeet hm ha⟩
+  exact ⟨hs,l,hl,(mem_support_subdivSimplex zY hm).trans (List.length_map _),
+    fun _ ha => mem_subdivSimplex_center zY hm ha⟩
 
-def roundFlag (j : ℕ) : Chains R SpineFace →ₗ[R] Chains R SpineFace :=
-  rounded.comp ((roundsLinear j).comp (relabel faceCoordinate))
+def roundFlag (j : ℕ) : Chains R qG →ₗ[R] Chains R qG :=
+  rounded.comp ((zH j).comp (relabel zU))
 
-theorem roundFlag_round_support (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· ≤ ·))
-    {m : List HermitianCoord}
-    (hm : m ∈ (roundsLinear j (relabel faceCoordinate (Finsupp.single l (1 : R)))).support) :
+theorem roundFlag_round_support (j : ℕ) {l : List qG} (hl : l.Pairwise (· ≤ ·))
+    {m : List qT}
+    (hm : m ∈ (zH j (relabel zU (Finsupp.single l (1 : R)))).support) :
     m.length = l.length ∧ (m.map roundFace) ⊆ l := by
   rw [relabel_single] at hm
   obtain ⟨k,hk,hlen,hh⟩ := roundsLinear_support j _ hm
@@ -7037,17 +7037,17 @@ theorem roundFlag_round_support (j : ℕ) {l : List SpineFace} (hl : l.Pairwise 
   refine ⟨hlen.trans (List.length_map _),?_⟩
   intro a ha
   obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
-  have hsub : {x | x ∈ l.map faceCoordinate} ⊆ positiveForms := by
+  have hsub : {x | x ∈ l.map zU} ⊆ qQ := by
     intro y hy
     obtain ⟨b,_,rfl⟩ := List.mem_map.mp hy
-    exact (hermitianInclude (facePoint b)).property
+    exact (qf (facePoint b)).property
   have hhx := hh (subset_convexHull ℝ _ hx)
-  have hpos : x ∈ positiveForms := convexHull_min hsub positiveForms_convex hhx
-  rw [roundFace_pos (⟨x,hpos⟩ : positiveForms)]
+  have hpos : x ∈ qQ := convexHull_min hsub positiveForms_convex hhx
+  rw [roundFace_pos (⟨x,hpos⟩ : qQ)]
   exact hermitianHull_retract l hl (convexHull_mono
     (fun y hy => List.mem_map.mp hy) hhx)
 
-theorem roundFlag_supported (j : ℕ) {l m : List SpineFace} (hl : l.Pairwise (· < ·))
+theorem roundFlag_supported (j : ℕ) {l m : List qG} (hl : l.Pairwise (· < ·))
     (hm : m ∈ (roundFlag j (Finsupp.single l (1 : R))).support) : m = l := by
   obtain ⟨hs,k,hk,hlen,hcenters⟩ := rounded_support hm
   have hw : l.Pairwise (· ≤ ·) := hl.imp (fun h => h.le)
@@ -7059,11 +7059,11 @@ theorem roundFlag_supported (j : ℕ) {l m : List SpineFace} (hl : l.Pairwise (�
   have hsl := List.sublist_of_subperm_of_pairwise (List.subperm_of_subset hs.nodup hml) hs hl
   exact hsl.eq_of_length (hlen.trans hklen)
 
-theorem roundFlag_boundary_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· ≤ ·)) :
-    boundary (roundFlag j (Finsupp.single l (1 : R))) =
-      roundFlag j (boundary (Finsupp.single l 1)) := by
-  change boundary (rounded (roundsLinear j (relabel faceCoordinate (Finsupp.single l 1)))) =
-    rounded (roundsLinear j (relabel faceCoordinate (boundary (Finsupp.single l 1))))
+theorem roundFlag_boundary_single (j : ℕ) {l : List qG} (hl : l.Pairwise (· ≤ ·)) :
+    qP (roundFlag j (Finsupp.single l (1 : R))) =
+      roundFlag j (qP (Finsupp.single l 1)) := by
+  change qP (rounded (zH j (relabel zU (Finsupp.single l 1)))) =
+    rounded (zH j (relabel zU (qP (Finsupp.single l 1))))
   rw [rounded_boundary,roundsLinear_apply,boundary_subdivRounds,relabel_boundary,
     ← roundsLinear_apply]
   intro m hm
@@ -7082,26 +7082,26 @@ theorem roundFlag_boundary_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwis
 
 -- The carrier condition forces the image to be supported on the original flag.
 -- Its first face has coefficient one, which determines the remaining coefficient.
-theorem roundFlag_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· < ·)) :
+theorem roundFlag_single (j : ℕ) {l : List qG} (hl : l.Pairwise (· < ·)) :
     roundFlag j (Finsupp.single l (1 : R)) = Finsupp.single l 1 := by
   classical
-  have hn (j : ℕ) : roundsLinear j (Finsupp.single [] (1 : R) : Chains R HermitianCoord) =
+  have hn (j : ℕ) : zH j (Finsupp.single [] (1 : R) : Chains R qT) =
       Finsupp.single [] 1 := by
     induction j with
     | zero => rfl
     | succ j ih =>
-      change subdiv mean (roundsLinear j (Finsupp.single [] 1)) = _
+      change subdiv mean (zH j (Finsupp.single [] 1)) = _
       rw [ih,subdiv_single,one_smul,subdivSimplex,dif_pos rfl]
   generalize he : l.length = n
   induction n using Nat.strongRecOn generalizing l with
   | ind n ih =>
     cases l with
     | nil =>
-      change rounded (roundsLinear j (relabel faceCoordinate (Finsupp.single [] 1))) = _
+      change rounded (zH j (relabel zU (Finsupp.single [] 1))) = _
       rw [relabel_single,List.map_nil,hn]
-      simp [rounded,subdiv_single,subdivSimplex,strictProj_single]
+      simp [rounded,subdiv_single,subdivSimplex,qg]
     | cons a l =>
-      let c : Chains R SpineFace := roundFlag j (Finsupp.single (a :: l) 1)
+      let c : Chains R qG := roundFlag j (Finsupp.single (a :: l) 1)
       have hc : c = Finsupp.single (a :: l) (c (a :: l)) := by
         ext k
         by_cases hk : k = a :: l
@@ -7109,7 +7109,7 @@ theorem roundFlag_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· < �
         · rw [Finsupp.single_eq_of_ne hk]
           exact Finsupp.notMem_support_iff.mp
             (fun hm => hk (roundFlag_supported j hl hm))
-      have hb : boundary c = boundary (Finsupp.single (a :: l) 1) := by
+      have hb : qP c = qP (Finsupp.single (a :: l) 1) := by
         rw [show c = roundFlag j (Finsupp.single (a :: l) 1) from rfl,
           roundFlag_boundary_single j (hl.imp (fun h => h.le))]
         apply linear_agree (roundFlag j) LinearMap.id _
@@ -7120,18 +7120,18 @@ theorem roundFlag_single (j : ℕ) {l : List SpineFace} (hl : l.Pairwise (· < �
         exact ih _ (by have := List.length_eraseIdx_add_one i.isLt; omega)
           (hl.sublist (List.eraseIdx_sublist _ _)) rfl
       have ha : a ∉ l := fun ha => lt_irrefl a ((List.pairwise_cons.mp hl).1 _ ha)
-      have hcoeff := congrArg (fun v : Chains R SpineFace => v l) hb
+      have hcoeff := congrArg (fun v : Chains R qG => v l) hb
       rw [hc,boundary_single,boundary_single,one_smul,Finsupp.smul_apply,
         boundarySimplex_tail _ _ ha,smul_eq_mul,mul_one] at hcoeff
       exact hc.trans (congrArg (Finsupp.single (a :: l)) hcoeff)
 
 variable {R : Type*} [CommRing R]
 
-def IsFlagChain (n : ℕ) (c : Chains R SpineFace) : Prop :=
+def IsFlagChain (n : ℕ) (c : Chains R qG) : Prop :=
   ∀ l ∈ c.support, l.length = n ∧ l.Pairwise (· < ·)
 
-theorem boundary_isFlagChain {n : ℕ} {c : Chains R SpineFace}
-    (hc : IsFlagChain (n+1) c) : IsFlagChain n (boundary c) := by
+theorem boundary_isFlagChain {n : ℕ} {c : Chains R qG}
+    (hc : IsFlagChain (n+1) c) : IsFlagChain n (qP c) := by
   intro m hm
   obtain ⟨l,hl,i,rfl⟩ := mem_support_boundary hm
   obtain ⟨hn,hs⟩ := hc l hl
@@ -7140,35 +7140,35 @@ theorem boundary_isFlagChain {n : ℕ} {c : Chains R SpineFace}
 
 -- Subdivide a cone in the convex space of positive forms until each rounded
 -- simplex lies in the domain of the face-intersection subdivision.
-theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
-    (hc : IsFlagChain n c) (hz : boundary c = 0) :
-    ∃ d : Chains R SpineFace, IsFlagChain (n+1) d ∧ boundary d = c := by
+theorem flagChain_fill {n : ℕ} {c : Chains R qG}
+    (hc : IsFlagChain n c) (hz : qP c = 0) :
+    ∃ d : Chains R qG, IsFlagChain (n+1) d ∧ qP d = c := by
   classical
-  let a := faceCoordinate (squareAsFace 1)
-  let b := cone a (relabel faceCoordinate c)
-  have hb : boundary b = relabel faceCoordinate c := by
+  let a := zU (squareAsFace 1)
+  let b := cone a (relabel zU c)
+  have hb : qP b = relabel zU c := by
     rw [boundary_cone, ← relabel_boundary, hz, map_zero, map_zero, sub_zero]
-  have hverts (l : List HermitianCoord) (hl : l ∈ b.support) :
-      l.length = n+1 ∧ ∀ x ∈ l, x ∈ positiveForms := by
+  have hverts (l : List qT) (hl : l ∈ b.support) :
+      l.length = n+1 ∧ ∀ x ∈ l, x ∈ qQ := by
     obtain ⟨m,hm,rfl⟩ := mem_support_cone _ hl
     obtain ⟨k,hk,rfl⟩ := mem_support_relabel _ hm
     refine ⟨by simp [(hc k hk).1, Nat.add_comm],?_⟩
     intro x hx
     obtain rfl | hx := List.mem_cons.mp hx
-    · exact (hermitianInclude (facePoint (squareAsFace 1))).property
+    · exact (qf (facePoint (squareAsFace 1))).property
     · obtain ⟨t,_,rfl⟩ := List.mem_map.mp hx
-      exact (hermitianInclude (facePoint t)).property
-  let T : Finset HermitianCoord := b.support.biUnion List.toFinset
-  let S := convexHull ℝ (↑T : Set HermitianCoord)
+      exact (qf (facePoint t)).property
+  let T : Finset qT := b.support.biUnion List.toFinset
+  let S := convexHull ℝ (↑T : Set qT)
   have hS : IsCompact S := T.finite_toSet.isCompact_convexHull ℝ
-  have hpos : S ⊆ positiveForms := by
+  have hpos : S ⊆ qQ := by
     apply convexHull_min _ positiveForms_convex
     intro x hx
     obtain ⟨l,hl,hx⟩ := Finset.mem_biUnion.mp hx
     exact (hverts l hl).2 x (List.mem_toFinset.mp hx)
-  have hls (l : List HermitianCoord) (hl : l ∈ b.support) : listHull l ⊆ S :=
+  have hls (l : List qT) (hl : l ∈ b.support) : listHull l ⊆ S :=
     convexHull_mono (fun x hx => Finset.mem_biUnion.mpr ⟨l,hl,List.mem_toFinset.mpr hx⟩)
-  let K := (Subtype.val : positiveForms → HermitianCoord) ⁻¹' S
+  let K := (Subtype.val : qQ → qT) ⁻¹' S
   have hK : IsCompact K := Topology.IsEmbedding.subtypeVal.isInducing.isCompact_preimage'
     hS (fun x hx => ⟨⟨x,hpos hx⟩,rfl⟩)
   obtain ⟨ε,hε,hsmall⟩ := faces_retract_small_simplices hK
@@ -7185,18 +7185,18 @@ theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
       Metric.dist_le_diam_of_mem hS.isBounded (hls l hl (subset_convexHull ℝ _ hx))
         (hls l hl (subset_convexHull ℝ _ hy))⟩)
   let b' := subdivRounds j b
-  have hcompat (l : List HermitianCoord) (hl : l ∈ b'.support) :
-      compatibleFaces (l.map roundFace) := by
+  have hcompat (l : List qT) (hl : l ∈ b'.support) :
+      qr (l.map roundFace) := by
     obtain ⟨_,hull,hdiam⟩ := hctrl l hl
-    have hp (x : HermitianCoord) (hx : x ∈ l) : x ∈ positiveForms :=
+    have hp (x : qT) (hx : x ∈ l) : x ∈ qQ :=
       hpos (hull (subset_convexHull ℝ _ hx))
     cases l with
     | nil => exact ⟨0,by simp⟩
     | cons x xs =>
-      let q : positiveForms := ⟨x,hp x List.mem_cons_self⟩
-      let lp : List positiveForms := (x :: xs).attach.map (fun y => ⟨y.val,hp y.val y.property⟩)
+      let q : qQ := ⟨x,hp x List.mem_cons_self⟩
+      let lp : List qQ := (x :: xs).attach.map (fun y => ⟨y.val,hp y.val y.property⟩)
       have hq : q ∈ K := hull (subset_convexHull ℝ _ List.mem_cons_self)
-      have he : lp.map (faceAt ∘ hermitianRetract) = (x :: xs).map roundFace := by
+      have he : lp.map (faceAt ∘ qe) = (x :: xs).map roundFace := by
         simp only [lp,List.map_map]
         rw [← List.attach_map_val (l := x :: xs)]
         apply List.map_congr_left
@@ -7210,16 +7210,16 @@ theorem flagChain_fill {n : ℕ} {c : Chains R SpineFace}
   refine ⟨rounded b',?_,?_⟩
   · intro l hl
     obtain ⟨hs,m,hm,hlen,_⟩ := rounded_support hl
-    rw [show b' = roundsLinear j b from (roundsLinear_apply j b).symm] at hm
+    rw [show b' = zH j b from (roundsLinear_apply j b).symm] at hm
     obtain ⟨k,hk,hlen',_⟩ := roundsLinear_support j b hm
     exact ⟨hlen.trans (hlen'.trans (hverts k hk).1),hs⟩
-  · rw [rounded_boundary b' hcompat,show boundary b' = subdivRounds j (boundary b)
+  · rw [rounded_boundary b' hcompat,show qP b' = subdivRounds j (qP b)
       from boundary_subdivRounds j b,hb,← roundsLinear_apply]
     apply linear_agree (roundFlag j) LinearMap.id c
     intro l hl
     exact roundFlag_single j (hc l hl).2
 
-theorem flagChain_four_zero {c : Chains R SpineFace} (hc : IsFlagChain 4 c) : c = 0 := by
+theorem flagChain_four_zero {c : Chains R qG} (hc : IsFlagChain 4 c) : c = 0 := by
   classical
   ext l
   apply Finsupp.notMem_support_iff.mp
@@ -7236,10 +7236,10 @@ theorem flagChain_four_zero {c : Chains R SpineFace} (hc : IsFlagChain 4 c) : c 
   have h₃ := List.pairwise_cons.mp h₂.2
   exact spineFace_no_four a b c d (h₁.1 b (by simp)) (h₂.1 c (by simp)) (h₃.1 d (by simp))
 
-def gaussBasisHom : GaussSL.{u} →* GaussBasis :=
+def zG : GaussSL.{u} →* qB :=
   Matrix.SpecialLinearGroup.toGL.comp (Matrix.SpecialLinearGroup.map ULift.ringEquiv.toRingHom)
 
-theorem gaussBasisHom_injective : Function.Injective gaussBasisHom.{u} := by
+theorem gaussBasisHom_injective : Function.Injective zG.{u} := by
   intro x y h
   have e := Matrix.SpecialLinearGroup.toGL_injective h
   apply Subtype.ext
@@ -7249,114 +7249,114 @@ theorem gaussBasisHom_injective : Function.Injective gaussBasisHom.{u} := by
     (congrArg (fun m : Matrix.SpecialLinearGroup (Fin 2) GaussianInt => m.val i j) e)
 
 abbrev SpineFlag (n : ℕ) :=
-  ULift.{u} {l : List SpineFace // l.length = n ∧ l.Pairwise (· < ·)}
+  ULift.{u} {l : List qG // l.length = n ∧ l.Pairwise (· < ·)}
 
-def flagList {n : ℕ} (t : SpineFlag.{u} n) : List SpineFace := t.down.val
+def zh {n : ℕ} (t : SpineFlag.{u} n) : List qG := t.down.val
 
-theorem flagList_injective {n : ℕ} : Function.Injective (@flagList.{u} n) := by
+theorem zc {n : ℕ} : Function.Injective (@zh.{u} n) := by
   intro t v h
   apply ULift.ext
   exact Subtype.ext h
 
-theorem face_smul_lt (g : GaussBasis) {a b : SpineFace} (h : a < b) : g • a < g • b := by
+theorem face_smul_lt (g : qB) {a b : qG} (h : a < b) : g • a < g • b := by
   refine lt_of_le_of_ne (show g • a ≤ g • b from Set.image_mono h.le) ?_
   exact fun e => h.ne (MulAction.injective g e)
 
 instance {n : ℕ} : MulAction GaussSL.{u} (SpineFlag.{u} n) where
-  smul g t := ULift.up ⟨(flagList t).map (gaussBasisHom g • ·),
+  smul g t := ULift.up ⟨(zh t).map (zG g • ·),
     (List.length_map _).trans t.down.property.1,
     List.pairwise_map.mpr (t.down.property.2.imp fun h => face_smul_lt _ h)⟩
-  one_smul t := flagList_injective (by
-    change (flagList t).map (gaussBasisHom 1 • ·) = _
+  one_smul t := zc (by
+    change (zh t).map (zG 1 • ·) = _
     simp)
-  mul_smul g h t := flagList_injective (by
-    change (flagList t).map (gaussBasisHom (g * h) • ·) =
-      ((flagList t).map (gaussBasisHom h • ·)).map (gaussBasisHom g • ·)
+  mul_smul g h t := zc (by
+    change (zh t).map (zG (g * h) • ·) =
+      ((zh t).map (zG h • ·)).map (zG g • ·)
     simp [Function.comp_def,mul_smul])
 
 theorem flag_finite_stabilizer {n : ℕ} (t : SpineFlag.{u} (n+1)) :
     Finite ↥(MulAction.stabilizer GaussSL.{u} t) := by
-  cases he : flagList t with
+  cases he : zh t with
   | nil =>
-    have hn : (flagList t).length = n+1 := t.down.property.1
+    have hn : (zh t).length = n+1 := t.down.property.1
     simp [he] at hn
   | cons a l =>
     letI := spineFace_finite_stabilizer a
     let f (g : MulAction.stabilizer GaussSL.{u} t) :
-        MulAction.stabilizer GaussBasis a := ⟨gaussBasisHom g.val,by
-      have hh := congrArg flagList g.property
-      change (flagList t).map (gaussBasisHom g.val • ·) = flagList t at hh
+        MulAction.stabilizer qB a := ⟨zG g.val,by
+      have hh := congrArg zh g.property
+      change (zh t).map (zG g.val • ·) = zh t at hh
       rw [he,List.map_cons] at hh
       exact (List.cons.inj hh).1⟩
     exact Finite.of_injective f (fun x y h => Subtype.ext
       (gaussBasisHom_injective (congrArg Subtype.val h)))
 
-abbrev SpineRep (n : ℕ) : Rep (ULift.{u} ℚ) GaussSL.{u} :=
+abbrev za (n : ℕ) : Rep (ULift.{u} ℚ) GaussSL.{u} :=
   Rep.ofMulAction _ _ (SpineFlag.{u} n)
 
-def flagLift {n : ℕ} : SpineRep.{u} n →ₗ[ULift.{u} ℚ] Chains (ULift.{u} ℚ) SpineFace :=
-  (Finsupp.lmapDomain _ _ flagList).comp (MonoidAlgebra.coeffLinearEquiv _).toLinearMap
+def qk {n : ℕ} : za.{u} n →ₗ[ULift.{u} ℚ] Chains (ULift.{u} ℚ) qG :=
+  (Finsupp.lmapDomain _ _ zh).comp (MonoidAlgebra.coeffLinearEquiv _).toLinearMap
 
-def flagRestrict {n : ℕ} : Chains (ULift.{u} ℚ) SpineFace →ₗ[ULift.{u} ℚ] SpineRep.{u} n :=
+def flagRestrict {n : ℕ} : Chains (ULift.{u} ℚ) qG →ₗ[ULift.{u} ℚ] za.{u} n :=
   (MonoidAlgebra.coeffLinearEquiv _).symm.toLinearMap.comp
-    (Finsupp.lcomapDomain flagList flagList_injective)
+    (Finsupp.lcomapDomain zh zc)
 
 theorem flagLift_injective {n : ℕ} :
-    Function.Injective (@flagLift.{u} n) :=
-  (Finsupp.mapDomain_injective flagList_injective).comp
+    Function.Injective (@qk.{u} n) :=
+  (Finsupp.mapDomain_injective zc).comp
     (MonoidAlgebra.coeffLinearEquiv (ULift.{u} ℚ)).injective
 
 theorem flagLift_single {n : ℕ} (t : SpineFlag.{u} n) (r : ULift.{u} ℚ) :
-    flagLift (MonoidAlgebra.single t r) = Finsupp.single (flagList t) r := by
-  simp [flagLift]
+    qk (MonoidAlgebra.single t r) = Finsupp.single (zh t) r := by
+  simp [qk]
 
-theorem flagLift_supported {n : ℕ} (c : SpineRep.{u} n) :
-    IsFlagChain n (flagLift c) := by
+theorem zd {n : ℕ} (c : za.{u} n) :
+    IsFlagChain n (qk c) := by
   classical
   intro l hl
-  change l ∈ (Finsupp.mapDomain flagList (MonoidAlgebra.coeff c)).support at hl
+  change l ∈ (Finsupp.mapDomain zh (MonoidAlgebra.coeff c)).support at hl
   obtain ⟨t,_,rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hl)
   exact t.down.property
 
-theorem flagLift_restrict {n : ℕ} (c : Chains (ULift.{u} ℚ) SpineFace)
-    (hc : IsFlagChain n c) : flagLift (flagRestrict c : SpineRep.{u} n) = c := by
-  change Finsupp.mapDomain flagList ((MonoidAlgebra.coeffLinearEquiv _)
+theorem flagLift_restrict {n : ℕ} (c : Chains (ULift.{u} ℚ) qG)
+    (hc : IsFlagChain n c) : qk (flagRestrict c : za.{u} n) = c := by
+  change Finsupp.mapDomain zh ((MonoidAlgebra.coeffLinearEquiv _)
     ((MonoidAlgebra.coeffLinearEquiv _).symm
-      (Finsupp.comapDomain flagList c flagList_injective.injOn))) = c
+      (Finsupp.comapDomain zh c zc.injOn))) = c
   rw [LinearEquiv.apply_symm_apply]
-  apply Finsupp.mapDomain_comapDomain _ flagList_injective
+  apply Finsupp.mapDomain_comapDomain _ zc
   exact fun l hl => ⟨ULift.up ⟨l,hc l hl⟩,rfl⟩
 
-theorem flagLift_smul {n : ℕ} (g : GaussSL.{u}) (c : SpineRep.{u} n) :
-    flagLift ((SpineRep.{u} n).ρ g c) =
-      relabel (gaussBasisHom g • ·) (flagLift c) := by
-  have h : flagLift.comp ((SpineRep.{u} n).ρ g) =
-      (relabel (gaussBasisHom g • ·)).comp flagLift := by
+theorem flagLift_smul {n : ℕ} (g : GaussSL.{u}) (c : za.{u} n) :
+    qk ((za.{u} n).ρ g c) =
+      relabel (zG g • ·) (qk c) := by
+  have h : qk.comp ((za.{u} n).ρ g) =
+      (relabel (zG g • ·)).comp qk := by
     apply MonoidAlgebra.lhom_ext'
     intro t
     apply LinearMap.ext
     intro r
-    change flagLift (Representation.ofMulAction _ GaussSL.{u} (SpineFlag.{u} n) g
+    change qk (Representation.ofMulAction _ GaussSL.{u} (SpineFlag.{u} n) g
       (MonoidAlgebra.single t r)) =
-      relabel (gaussBasisHom g • ·) (flagLift (MonoidAlgebra.single t r))
+      relabel (zG g • ·) (qk (MonoidAlgebra.single t r))
     rw [Representation.ofMulAction_single,flagLift_single,flagLift_single,relabel_single]
     rfl
   exact LinearMap.congr_fun h c
 
-def flagDifferential (n : ℕ) : SpineRep.{u} (n+1) ⟶ SpineRep.{u} n := by
-  let d := (flagRestrict.{u} (n := n)).comp (boundary.comp (flagLift (n := n+1)))
+def qS (n : ℕ) : za.{u} (n+1) ⟶ za.{u} n := by
+  let d := (flagRestrict.{u} (n := n)).comp (qP.comp (qk (n := n+1)))
   refine Rep.ofHom ⟨d,fun g => ?_⟩
   apply LinearMap.ext
   intro c
-  change d ((SpineRep.{u} (n+1)).ρ g c) = (SpineRep.{u} n).ρ g (d c)
+  change d ((za.{u} (n+1)).ρ g c) = (za.{u} n).ρ g (d c)
   apply flagLift_injective
-  have hd (x : SpineRep.{u} (n+1)) : flagLift (d x) = boundary (flagLift x) :=
-    flagLift_restrict _ (boundary_isFlagChain (flagLift_supported x))
+  have hd (x : za.{u} (n+1)) : qk (d x) = qP (qk x) :=
+    flagLift_restrict _ (boundary_isFlagChain (zd x))
   rw [hd,flagLift_smul,flagLift_smul,hd,relabel_boundary]
 
-theorem flagLift_differential (n : ℕ) (c : SpineRep.{u} (n+1)) :
-    flagLift ((flagDifferential n).hom c) = boundary (flagLift c) :=
-  flagLift_restrict _ (boundary_isFlagChain (flagLift_supported c))
+theorem qs (n : ℕ) (c : za.{u} (n+1)) :
+    qk ((qS n).hom c) = qP (qk c) :=
+  flagLift_restrict _ (boundary_isFlagChain (zd c))
 
 theorem relabel_eval_nil {R V : Type*} [CommRing R] (f : V → V) (c : Chains R V) :
     relabel f c [] = c [] := by
@@ -7366,91 +7366,91 @@ theorem relabel_eval_nil {R V : Type*} [CommRing R] (f : V → V) (c : Chains R 
   | add x y hx hy => simp [hx,hy]
   | single l r => cases l <;> simp
 
-def flagAugmentation : SpineRep.{u} 1 ⟶ trivQ GaussSL.{u} := by
-  let L := (Finsupp.lapply []).comp (boundary.comp (flagLift (n := 1)))
+def zK : za.{u} 1 ⟶ trivQ GaussSL.{u} := by
+  let L := (Finsupp.lapply []).comp (qP.comp (qk (n := 1)))
   refine Rep.ofHom ⟨L,fun g => ?_⟩
   apply LinearMap.ext
   intro c
-  change boundary (flagLift ((SpineRep.{u} 1).ρ g c)) [] =
-    (Rep.trivial (ULift.{u} ℚ) GaussSL.{u} (ULift.{u} ℚ)).ρ g (boundary (flagLift c) [])
+  change qP (qk ((za.{u} 1).ρ g c)) [] =
+    (Rep.trivial (ULift.{u} ℚ) GaussSL.{u} (ULift.{u} ℚ)).ρ g (qP (qk c) [])
   rw [Rep.trivial_ρ_apply,flagLift_smul,← relabel_boundary,relabel_eval_nil]
 
-theorem flagAugmentation_apply (c : SpineRep.{u} 1) :
-    flagAugmentation.hom c = boundary (flagLift c) [] := rfl
+theorem flagAugmentation_apply (c : za.{u} 1) :
+    zK.hom c = qP (qk c) [] := rfl
 
-theorem flagAugmentation_surjective : Function.Surjective flagAugmentation.{u}.hom := by
+theorem flagAugmentation_surjective : Function.Surjective zK.{u}.hom := by
   intro q
   let t : SpineFlag.{u} 1 := ULift.up ⟨[squareAsFace 1],by simp⟩
   refine ⟨MonoidAlgebra.single t q,?_⟩
   rw [flagAugmentation_apply,flagLift_single,boundary_single]
-  simp [flagList,t,boundarySimplex]
+  simp [zh,t,qH]
 
 theorem flagDifferential_sq (n : ℕ) :
-    flagDifferential.{u} (n+1) ≫ flagDifferential n = 0 := by
+    qS.{u} (n+1) ≫ qS n = 0 := by
   apply Rep.hom_ext
   apply Representation.IntertwiningMap.toLinearMap_injective
   apply LinearMap.ext
   intro c
-  change (flagDifferential n).hom ((flagDifferential (n+1)).hom c) = 0
+  change (qS n).hom ((qS (n+1)).hom c) = 0
   apply flagLift_injective
-  rw [flagLift_differential n,flagLift_differential (n+1),boundary_boundary,map_zero]
+  rw [qs n,qs (n+1),boundary_boundary,map_zero]
 
 theorem flagDifferential_aug :
-    flagDifferential.{u} 1 ≫ flagAugmentation = 0 := by
+    qS.{u} 1 ≫ zK = 0 := by
   apply Rep.hom_ext
   apply Representation.IntertwiningMap.toLinearMap_injective
   apply LinearMap.ext
   intro c
-  change flagAugmentation.hom ((flagDifferential 1).hom c) = 0
-  rw [flagAugmentation_apply, flagLift_differential,boundary_boundary]
+  change zK.hom ((qS 1).hom c) = 0
+  rw [flagAugmentation_apply, qs,boundary_boundary]
   rfl
 
 theorem flagDifferential_exact (n : ℕ) :
-    (ShortComplex.mk (flagDifferential.{u} (n+1)) (flagDifferential n)
+    (ShortComplex.mk (qS.{u} (n+1)) (qS n)
       (flagDifferential_sq n)).Exact := by
   rw [← ShortComplex.exact_map_iff_of_faithful _
     (forget₂ (Rep (ULift.{u} ℚ) GaussSL.{u}) (ModuleCat (ULift.{u} ℚ))),
     ShortComplex.moduleCat_exact_iff]
   intro c hc
-  change (SpineRep.{u} (n+1) : Type u) at c
-  change (flagDifferential n).hom c = 0 at hc
-  have hz : boundary (flagLift c) = 0 := by rw [← flagLift_differential,hc,map_zero]
-  obtain ⟨d,hd,he⟩ := flagChain_fill (flagLift_supported c) hz
+  change (za.{u} (n+1) : Type u) at c
+  change (qS n).hom c = 0 at hc
+  have hz : qP (qk c) = 0 := by rw [← qs,hc,map_zero]
+  obtain ⟨d,hd,he⟩ := flagChain_fill (zd c) hz
   refine ⟨flagRestrict d,flagLift_injective ?_⟩
-  change flagLift ((flagDifferential (n+1)).hom (flagRestrict d)) = flagLift c
-  rw [flagLift_differential,flagLift_restrict _ hd,he]
+  change qk ((qS (n+1)).hom (flagRestrict d)) = qk c
+  rw [qs,flagLift_restrict _ hd,he]
 
 theorem flagAugmentation_exact :
-    (ShortComplex.mk (flagDifferential.{u} 1) flagAugmentation flagDifferential_aug).Exact := by
+    (ShortComplex.mk (qS.{u} 1) zK flagDifferential_aug).Exact := by
   rw [← ShortComplex.exact_map_iff_of_faithful _
     (forget₂ (Rep (ULift.{u} ℚ) GaussSL.{u}) (ModuleCat (ULift.{u} ℚ))),
     ShortComplex.moduleCat_exact_iff]
   intro c hc
-  change (SpineRep.{u} 1 : Type u) at c
-  change flagAugmentation.hom c = 0 at hc
-  have hz : boundary (flagLift c) = 0 := by
+  change (za.{u} 1 : Type u) at c
+  change zK.hom c = 0 at hc
+  have hz : qP (qk c) = 0 := by
     apply Finsupp.ext
     intro l
-    change boundary (flagLift c) l = 0
+    change qP (qk c) l = 0
     by_cases h : l = []
     · subst l
       exact hc
     · apply Finsupp.notMem_support_iff.mp
       intro hl
-      have hn := (boundary_isFlagChain (flagLift_supported c) l hl).1
+      have hn := (boundary_isFlagChain (zd c) l hl).1
       exact h (List.length_eq_zero_iff.mp hn)
-  obtain ⟨d,hd,he⟩ := flagChain_fill (flagLift_supported c) hz
+  obtain ⟨d,hd,he⟩ := flagChain_fill (zd c) hz
   refine ⟨flagRestrict d,flagLift_injective ?_⟩
-  change flagLift ((flagDifferential 1).hom (flagRestrict d)) = flagLift c
-  rw [flagLift_differential,flagLift_restrict _ hd,he]
+  change qk ((qS 1).hom (flagRestrict d)) = qk c
+  rw [qs,flagLift_restrict _ hd,he]
 
-theorem flagDifferential_top_injective : Function.Injective (flagDifferential.{u} 2).hom := by
+theorem flagDifferential_top_injective : Function.Injective (qS.{u} 2).hom := by
   apply (LinearMap.ker_eq_bot.mp ?_)
   rw [LinearMap.ker_eq_bot']
   intro c hc
-  change (flagDifferential 2).hom c = 0 at hc
-  have hz : boundary (flagLift c) = 0 := by rw [← flagLift_differential,hc,map_zero]
-  obtain ⟨d,hd,he⟩ := flagChain_fill (flagLift_supported c) hz
+  change (qS 2).hom c = 0 at hc
+  have hz : qP (qk c) = 0 := by rw [← qs,hc,map_zero]
+  obtain ⟨d,hd,he⟩ := flagChain_fill (zd c) hz
   rw [flagChain_four_zero hd,map_zero] at he
   exact flagLift_injective (he.symm.trans (map_zero _).symm)
 
@@ -7459,14 +7459,14 @@ private theorem gaussian_sl_vanishing :
     Subsingleton (groupHomology (trivQ GaussSL.{u}) 3) := by
   letI : CharZero (ULift.{u} ℚ) :=
     ⟨fun _ _ h => Nat.cast_injective (congrArg ULift.down h)⟩
-  letI : Mono (flagDifferential.{u} 2) :=
+  letI : Mono (qS.{u} 2) :=
     (Rep.mono_iff_injective _).2 flagDifferential_top_injective
-  letI : Epi (flagAugmentation.{u}) :=
+  letI : Epi (zK.{u}) :=
     (Rep.epi_iff_surjective _).2 flagAugmentation_surjective
   exact vanishes_from_permutation_resolution
     (fun t => flag_finite_stabilizer t) (fun t => flag_finite_stabilizer t)
-    (fun t => flag_finite_stabilizer t) (flagDifferential 1) (flagDifferential 2)
-    flagAugmentation flagDifferential_aug (flagDifferential_sq 1)
+    (fun t => flag_finite_stabilizer t) (qS 1) (qS 2)
+    zK flagDifferential_aug (flagDifferential_sq 1)
     flagAugmentation_exact (flagDifferential_exact 1) 0
 
 private theorem gaussian_rank_two_vanishing :
