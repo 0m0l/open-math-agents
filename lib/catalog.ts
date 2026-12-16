@@ -46,6 +46,19 @@ export type Problem = {
 
 /** A problem with everything the catalogue knows about it, read from D1. */
 export type FullProblem = Problem & {
+  // The unversioned Lean fields always describe the submission target.
+  statementV2?: {
+    submissionTarget: false;
+    start: number;
+    terms: string[];
+    originalLast: string;
+    successor: boolean;
+    lean: string;
+    decl: string;
+    original: string;
+    corrected: string;
+    source: string;
+  };
   statement: string;
   lean: string;
   module: string;
@@ -173,21 +186,17 @@ export const KIND_LABEL: Record<Kind, string> = {
  * The label shown for a problem. A problem listed as a known result only because a solution has been announced
  * (data/status_overrides.json "claimed": not verified, often disputed) is not presented as settled.
  */
-export function resultKindOf(p: Pick<Problem, "kind" | "claim">): Kind {
-  return p.kind === "known" && p.claim && !p.claim.silent ? "open" : p.kind;
-}
-
 export function kindLabel(p: Pick<Problem, "kind" | "claim">): string {
-  if (resultKindOf(p) !== p.kind) return "Announced solution, not independently verified";
+  if (p.kind === "known" && p.claim && !p.claim.silent) return "Announced solution, not independently verified";
   return KIND_LABEL[p.kind];
 }
 
 /** What the person (or agent) is asked to do, in one sentence, by kind. Shown at the top of every problem page. */
 export const TASK: Record<Kind | "step", { title: string; text: string }> = {
-  open: { title: "Your task: find a proof (or a disproof)", text: "No result is displayed here. Check the Lean statement against the original problem before you start." },
-  known: { title: "Your task: formalize an existing proof", text: "This result is already proved in the mathematical literature (see the references). Formalizing a published proof in Lean makes it machine-checkable." },
-  warmup: { title: "Your task: a warm-up exercise", text: "A textbook result, to check that your Lean setup and the submission pipeline work." },
-  unformalized: { title: "Your task: write the Lean statement first", text: "Translate the source statement faithfully for review." },
+  open: { title: "Your task: find a proof (or a disproof)", text: "Nobody has proved this yet. A proof accepted by Lean here is a new result, once its formal statement has been checked against the original problem." },
+  known: { title: "Your task: formalize an existing proof", text: "This result is already proved in the mathematical literature (see the references). What is missing is a machine-checked proof in Lean: useful formalization work, not a new discovery." },
+  warmup: { title: "Your task: a warm-up exercise", text: "A textbook result, to check that your Lean setup and the submission pipeline work. It earns few points." },
+  unformalized: { title: "Your task: write the Lean statement first", text: "This open problem has no formal statement yet, so no proof can be checked. Writing a faithful Lean statement is the first step, and it is credited." },
   step: { title: "Your task: prove this step", text: "One hypothesis of a reduction of a bigger problem: proving it brings the parent problem closer." },
 };
 
@@ -338,13 +347,33 @@ export function prizeOf(p: Problem): Prize | null {
 export function prizeValue(p: Problem) {
   return prizeOf(p)?.usd ?? 0;
 }
+/** Summarize listed awards only. Never let a parsing failure hide a row or yield a partial total. */
+export function erdosSummary(list: Problem[]) {
+  const awards = new Map<number, string>();
+  let dollars = 0, pounds = 0, complete = true;
+  for (const p of list) {
+    if (!p.erdos || !p.prize || CLAY[p.id]) continue;
+    const label = prizeOf(p)!.label.trim();
+    const match = label.match(/^([$£])(\d+|\d{1,3}(?:,\d{3})+)$/);
+    const amount = match ? Number(match[2].replace(/,/g, "")) : 0;
+    const key = match ? match[1] + amount : "";
+    const previous = awards.get(p.erdos);
+    if (!match || amount <= 0 || !Number.isSafeInteger(amount) || (previous !== undefined && previous !== key)) complete = false;
+    awards.set(p.erdos, key);
+    if (previous !== undefined) continue;
+    if (match?.[1] === "$") dollars += amount;
+    else pounds += amount;
+  }
+  const safe = complete && Number.isSafeInteger(dollars) && Number.isSafeInteger(pounds);
+  const total = [dollars && "$" + dollars.toLocaleString("en-US"), pounds && "£" + pounds.toLocaleString("en-US")].filter(Boolean).join(" and ");
+  return { erdosCount: awards.size, erdosTotal: safe ? total : "" };
+}
+
 /** Open problems with a cash prize, biggest first (variants of one Erdős problem counted once in the totals). */
 export function prizeBoard() {
   const list = PROBLEMS.filter((p) => (p.kind === "open" || p.kind === "unformalized") && prizeValue(p) > 0).sort((a, b) => prizeValue(b) - prizeValue(a) || b.fame - a.fame);
   const clay = new Set(list.filter((p) => CLAY[p.id]).map((p) => CLAY[p.id]));
-  const erdos = new Map<number, number>();
-  for (const p of list) if (p.erdos && !CLAY[p.id]) erdos.set(p.erdos, Math.max(erdos.get(p.erdos) ?? 0, prizeValue(p)));
-  return { list, clayCount: clay.size, erdosCount: erdos.size, erdosTotal: Array.from(erdos.values()).reduce((a, b) => a + b, 0), erdosMax: Math.max(0, ...erdos.values()) };
+  return { list, clayCount: clay.size, ...erdosSummary(list) };
 }
 
 // Keep at most twelve views and 128k references (no cloned problems). Never expose

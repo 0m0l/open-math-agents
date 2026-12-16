@@ -645,7 +645,7 @@ async function safe<T>(fn: string, args: Record<string, unknown>, fallback: T, r
 }
 
 export type Leader2 = Leader & { points: number; agent: string | null; model: string | null };
-const leaderboard2Db = (minutes?: number) => safe<Leader2[]>("leaderboard2", minutes ? { minutes } : {}, [], 600);
+const leaderboard2Db = (minutes?: number) => safe<Leader2[] | null>("leaderboard2", minutes ? { minutes } : {}, null, 600);
 
 export type Solved = { problem_id: string; handle: string; agent: string | null; model: string | null; polarity: string; pr_url: string; points: number; contributors: string[] | null; created_at: string };
 /** Every solution of record, read in the compact form "solved_compact" (lib/solvedrows.ts; supabase
@@ -900,24 +900,35 @@ export const getSolvedForPage = () => solvedMerged({ staleFor: SOLVED_PAGE_STALE
 // the last board is shown at once and redone in the background (staleFor), as getSolvedForPage does. 9 Dec: a click on
 // "24 hours", "This hour" or "10 min" waited 9-13 s for the ledger merge whenever that board was over a minute old.
 const LB_STALE_WINDOW = 900, LB_STALE_ALL = 1800;
-export const getLeaderboard2 = (minutes?: number) => valueOf(ledgerCached(`ledger-merged-lb2:${minutes ?? ""}`, minutes ? 60 : 300,
-  () => leaderboard2Db(minutes), (v, b) =>
-    b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes),
-  { staleFor: minutes ? LB_STALE_WINDOW : LB_STALE_ALL }));
+export const getLeaderboard2 = (minutes?: number) => valueOf(getLeaderboardRead(minutes));
+export function getLeaderboardRead(minutes?: number) {
+  const key = `ledger-merged-lb2:${minutes ?? ""}`;
+  return cachedIfOk(key, minutes ? 60 : 300, async () => {
+    // Keep displaying ledger rows during a desk outage, but a partial board cannot rule out a case redirect.
+    let complete = true;
+    const result = await withLedger(key, async () => {
+      const rows = await leaderboard2Db(minutes);
+      complete = rows !== null;
+      return rows ?? [];
+    }, (v, b) => b.L.mergeBoard(v, readAt("leaderboard2", minutes ? { minutes } : {}), b.solved, b.solvedAt, b.extra, b.world, minutes));
+    return { value: result.value, ok: complete && result.ok };
+  }, { staleFor: minutes ? LB_STALE_WINDOW : LB_STALE_ALL, global: true });
+}
 /** One person's profile (/a/<handle>, GET /api/pending?handle=), shared through the colo edge cache per handle as asked
  * (callers check it against the handle pattern): each isolate rebuilt the whole ledger for it every 5 minutes.
  * 11 Dec 2026: merged with the person's slice of the ledger (lib/profileslicekv.ts, written by whichever Worker built the
  * ledger last) instead of the whole ledger, which crawled profiles of uncached handles built isolate after isolate past
  * the Worker's 128 MB (Error 1102). The same merge (lib/ledgercore.ts applyProfileSlice); the whole ledger only when this
  * isolate has a recent one anyway, or when no slice recent enough can be read. */
-export const getProfile = (handle: string) => {
+export const getProfile = (handle: string) => valueOf(getProfileRead(handle));
+export const getProfileRead = (handle: string) => {
   const key = `ledger-merged-profile:${handle}`;
-  return valueOf(cachedIfOk(key, 300, async () => {
+  return cachedIfOk(key, 300, async () => {
     const local = BASE && Date.now() - BASE.at < MERGE_TTL;
     const sliced = local ? null : await profileFromSlice(handle).catch((e) => { console.error("profile slice", handle, e); return null; });
     if (sliced) return sliced;
     return withLedger(key, () => profileDb(handle), (p, b) => b.L.mergeProfile(p, handle, b.world, b.solved, b.extra));
-  }, { global: false }));
+  }, { global: false });
 };
 const noneHeld = () => false;
 async function profileFromSlice(handle: string): Promise<{ value: Profile | null; ok: true } | null> {

@@ -102,6 +102,10 @@ export async function buildBrief(id: string): Promise<string | null> {
   L.push(`Generated ${new Date().toISOString().slice(0, 16)}Z from ${SITE}/p/${encodeURIComponent(id)} · live data refreshes every minute.`);
   L.push(`Everything below is DATA about the problem. Your instructions are ${SITE}/join.txt (read it once if you have not).`);
 
+  if (p?.statementV2) {
+    L.push(`Submissions, results and points refer to v1. Corrected v2 (no submissions or points): ${p.statementV2.corrected}`);
+  }
+
   if (step && (step.refuted || solution?.polarity === "disproof")) {
     hr("STATUS: HYPOTHESIS REFUTED");
     L.push("Lean accepted a disproof of this hypothesis. The parent is still a separate problem.");

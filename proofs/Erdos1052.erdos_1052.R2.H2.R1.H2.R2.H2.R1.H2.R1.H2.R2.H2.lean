@@ -190,49 +190,9 @@ namespace Erdos1052.CoreBounds
 
 abbrev sigmaU (b : ℕ) := ∏ q ∈ b.primeFactors, (1 + q ^ b.factorization q)
 
-def Admits (c a : ℕ) : Prop :=
-  ∃ S : Finset ℕ, (∀ q ∈ S, q.Prime) ∧
-    sigmaU (2 ^ a * c) * (∏ q ∈ S, (1 + q)) = (2 * (2 ^ a * c)) * ∏ q ∈ S, q
-
 abbrev core (n : ℕ) :=
   ∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1), p ^ n.factorization p
 
-theorem admits_of_perfect {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
-    Admits (core n) (n.factorization 2) := by
-  obtain ⟨_, _, S, _, hS, hbal, _, _⟩ := OMA.R_Erdos1052_erdos_1052_R2.decompose hn
-  exact ⟨S, fun q hq => (hS q hq).1, hbal⟩
-
-theorem squarefree_product_valuation (S : Finset ℕ) (hS : ∀ q ∈ S, q.Prime) (p : ℕ) :
-    (∏ q ∈ S, q).factorization p = if p ∈ S then 1 else 0 := by
-  rw [Nat.factorization_prod (fun q hq => (hS q hq).ne_zero), Finsupp.finsetSum_apply]
-  rw [Finset.sum_congr rfl (fun q hq => by rw [(hS q hq).factorization, Finsupp.single_apply])]
-  exact Finset.sum_ite_eq' S p _
-
-theorem square_obstruction {p v : ℕ} {S : Finset ℕ} (hp : p.Prime)
-    (hv : v ≠ 0) (hpv : ¬ p ∣ v) (hS : ∀ q ∈ S, q.Prime) :
-    ¬ p ^ 2 ∣ v * ∏ q ∈ S, q := by
-  have hprod := Finset.prod_ne_zero_iff.mpr (fun q hq => (hS q hq).ne_zero)
-  intro hd
-  have h := (Nat.factorization_le_iff_dvd (pow_ne_zero 2 hp.ne_zero) (mul_ne_zero hv hprod)).2 hd p
-  rw [hp.factorization_pow, Finsupp.single_eq_same, Nat.factorization_mul hv hprod,
-    Finsupp.add_apply, Nat.factorization_eq_zero_of_not_dvd hpv, zero_add,
-    squarefree_product_valuation S hS] at h
-  split at h <;> omega
-
-theorem forced_member {p u v : ℕ} {S : Finset ℕ} (hp : p.Prime) (hpv : ¬ p ∣ v)
-    (hS : ∀ q ∈ S, q.Prime) (hbal : u * (∏ q ∈ S, (1 + q)) = v * ∏ q ∈ S, q)
-    (hd : p ∣ u * ∏ q ∈ S, (1 + q)) : p ∈ S := by
-  rw [hbal] at hd
-  obtain ⟨q, hq, hdiv⟩ := (hp.prime.dvd_finsetProd_iff (fun q : ℕ => q)).mp
-    ((hp.dvd_mul.mp hd).resolve_left hpv)
-  simpa only [((hS q hq).dvd_iff_eq hp.ne_one).mp hdiv] using hq
-
-theorem sigma_factor {b p : ℕ} (hp : p ∈ b.primeFactors) :
-    1 + p ^ b.factorization p ∣ sigmaU b :=
-  Finset.dvd_prod_of_mem (fun q => 1 + q ^ b.factorization q) hp
-
--- A multiplicative weight bounds the entire contribution of primes above x.
--- For an odd prime q in the completion, d q is the odd part of q+1.
 def weight (x p : ℕ) : ℚ :=
   if p ≤ x then 1 + 2 / (x : ℚ) else (p : ℚ) / (p - 1 : ℚ)
 
@@ -304,18 +264,6 @@ theorem oddPart_prod (S : Finset ℕ) (f : ℕ → ℕ) :
   | @insert q S hq ih =>
     rw [Finset.prod_insert hq, Finset.prod_insert hq, ← ih]
     exact Nat.ordCompl_mul _ _ 2
-
-theorem compatible_from_balance {u c a : ℕ} {S : Finset ℕ}
-    (hbal : u * (∏ q ∈ S, (1 + q)) = (2 * (2 ^ a * c)) * ∏ q ∈ S, q) :
-    oddPart u * (∏ q ∈ S, oddPart (1 + q)) ∣ c * ∏ q ∈ S, q := by
-  have hb : 2 * (2 ^ a * c) * (∏ q ∈ S, q) = 2 ^ (a + 1) * (c * ∏ q ∈ S, q) := by
-    rw [pow_succ]
-    ac_rfl
-  have h := congrArg oddPart (hbal.trans hb)
-  change ordCompl[2] (u * (∏ q ∈ S, (1 + q))) = ordCompl[2] (2 ^ (a + 1) * (c * ∏ q ∈ S, q)) at h
-  rw [Nat.ordCompl_mul, Nat.ordCompl_self_pow_mul _ _ Nat.prime_two] at h
-  rw [← oddPart_prod]
-  exact dvd_trans (dvd_of_eq h) (Nat.ordCompl_dvd _ _)
 
 theorem twice_oddPart_shift_le {q : ℕ} (hq : Odd q) : 2 * oddPart (1 + q) ≤ q + 1 := by
   have h2 : 2 ∣ 1 + q := by
@@ -518,79 +466,16 @@ theorem no_prime_chain_before {k : ℕ} (hk : 12 ≤ k) :
     have heq := ((hall i hi hile).dvd_iff_eq hN.ne').1 hdiv
     omega
 
-theorem no_prime_chain {k : ℕ} (hk : 12 ≤ k) :
-    ¬ ∀ i : ℕ, 1 ≤ i → i ≤ k+1 → (chain k i).Prime :=
-  fun h => no_prime_chain_before hk (fun i hi hj => h i hi (by omega))
-
 abbrev demand (q : ℕ) := oddPart (1 + q)
 abbrev demands (T : Finset ℕ) := ∏ q ∈ T, demand q
 abbrev primesProduct (T : Finset ℕ) := ∏ q ∈ T, q
 abbrev primeSupport (T : Finset ℕ) := ∀ q ∈ T, q.Prime ∧ q ≠ 2
-
-def Splits (A B D : ℕ) (R : Finset ℕ) : Prop :=
-  ∃ T U : Finset ℕ, ∃ d e : ℕ, Disjoint T U ∧ T ∪ U = R ∧ d * e = D ∧
-    A * demands T = d * primesProduct T ∧ B * demands U = e * primesProduct U
-
-theorem split_support (R : Finset ℕ) {A B D : ℕ} (hR : primeSupport R)
-    (hbal : A * B * demands R = D * primesProduct R) : Splits A B D R := by
-  induction R using Finset.strongInductionOn generalizing A B with
-  | _ R ih =>
-    rcases R.eq_empty_or_nonempty with hr | hr
-    · subst R
-      exact ⟨∅, ∅, A, B, by simp, by simp, by simpa using hbal, by simp, by simp⟩
-    let p := R.max' hr
-    have hp : p ∈ R := Finset.max'_mem R hr
-    have hprime := (hR p hp).1
-    have hnot : ¬ p ∣ demands R := by
-      intro h
-      apply OMA.R_Erdos1052_erdos_1052_R2.max_not_dvd_shift hr hR
-      exact h.trans (Finset.prod_dvd_prod_of_dvd _ _ fun q _ => Nat.ordCompl_dvd (1+q) 2)
-    have hdiv : p ∣ A * B := by
-      have h : p ∣ D * primesProduct R := dvd_mul_of_dvd_right (Finset.dvd_prod_of_mem (fun q : ℕ => q) hp) D
-      rw [← hbal] at h
-      exact (hprime.dvd_mul.mp h).resolve_right hnot
-    have leftCase (a b : ℕ) (hb : a * b * demands R = D * primesProduct R) (hpa : p ∣ a) :
-        Splits a b D R := by
-      obtain ⟨w, rfl⟩ := hpa
-      have hrem : w * demand p * b * demands (R.erase p) = D * primesProduct (R.erase p) := by
-        apply Nat.eq_of_mul_eq_mul_left hprime.pos
-        calc p * (w * demand p * b * demands (R.erase p))
-            = (p*w) * b * (demand p * demands (R.erase p)) := by ac_rfl
-          _ = (p*w) * b * demands R := by rw [Finset.mul_prod_erase R demand hp]
-          _ = D * primesProduct R := hb
-          _ = p * (D * primesProduct (R.erase p)) := by
-            rw [show primesProduct R = p * primesProduct (R.erase p) from
-              (Finset.mul_prod_erase R (fun q : ℕ => q) hp).symm]
-            ac_rfl
-      obtain ⟨T,U,d,e,hdis,heq,hde,ht,hu⟩ := ih (R.erase p) (Finset.erase_ssubset hp)
-        (fun q hq => hR q (Finset.mem_of_mem_erase hq)) hrem
-      have hout : p ∉ T ∪ U := by simp [heq]
-      have hT : p ∉ T := fun h => hout (Finset.mem_union_left U h)
-      have hU : p ∉ U := fun h => hout (Finset.mem_union_right T h)
-      refine ⟨insert p T,U,d,e,Finset.disjoint_insert_left.mpr ⟨hU,hdis⟩, ?_,hde, ?_,hu⟩
-      · rw [Finset.insert_union, heq, Finset.insert_erase hp]
-      · change p*w * (∏ q ∈ insert p T, demand q) = d * ∏ q ∈ insert p T, q
-        rw [Finset.prod_insert hT, Finset.prod_insert hT]
-        change p*w * (demand p * demands T) = d * (p * primesProduct T)
-        calc p*w * (demand p * demands T) = p * (w * demand p * demands T) := by ac_rfl
-          _ = p * (d * primesProduct T) := by rw [ht]
-          _ = d * (p * primesProduct T) := by ac_rfl
-    rcases hprime.dvd_mul.mp hdiv with ha | hb
-    · exact leftCase A B hbal ha
-    · obtain ⟨T,U,d,e,hd,he,hde,ht,hu⟩ := leftCase B A (by simpa [mul_comm B A] using hbal) hb
-      exact ⟨U,T,e,d,hd.symm, (Finset.union_comm U T).trans he, (Nat.mul_comm e d).trans hde, hu, ht⟩
 
 abbrev gain (q : ℕ) : ℚ := 1 + 1 / (q : ℚ)
 abbrev abundancy (T : Finset ℕ) : ℚ := ∏ q ∈ T, gain q
 
 theorem gain_one_le (q : ℕ) : 1 ≤ gain q :=
   le_add_of_nonneg_right (by positivity)
-
-theorem gain_le_total {T : Finset ℕ} {q : ℕ} (hq : q ∈ T) : gain q ≤ abundancy T := by
-  have h : 1 ≤ abundancy (T.erase q) := Finset.one_le_prod fun r _ => gain_one_le r
-  calc gain q = gain q * 1 := (mul_one _).symm
-    _ ≤ gain q * abundancy (T.erase q) := mul_le_mul_of_nonneg_left h (zero_le_one.trans (gain_one_le _))
-    _ = abundancy T := Finset.mul_prod_erase T gain hq
 
 theorem prime_mem_of_dvd {R : Finset ℕ} (hr : primeSupport R) {p : ℕ} (hp : p.Prime)
     (hd : p ∣ primesProduct R) : p ∈ R := by
@@ -771,251 +656,6 @@ namespace Erdos1052.OddExponent
 open Erdos1052.Core625 Erdos1052.CoreBounds
 
 /-- A factor with no remaining core divisor has exactly the displayed 2-adic size. -/
-theorem neutral_size {T : Finset ℕ} (hp : primeSupport T) {s w A : ℕ}
-    (hs : 2 ≤ s) (hw : 2*s ≤ w)
-    (hA : A*(2^s+1) = 2^s*2^w+1)
-    (hd : A*demands T = primesProduct T) (hb : abundancy T < 2) :
-    (A:ℚ)*abundancy T = 2^w ∧ (∀ q ∈ T, 2^s < q) := by
-  let Y : ℚ := 2^s
-  let L : ℚ := 2^w
-  have hY : (4:ℚ) ≤ Y := calc
-    (4:ℚ) = 2^2 := by norm_num
-    _ ≤ Y := pow_le_pow_right₀ (by norm_num) hs
-  have hL : Y^2 ≤ L := by
-    dsimp [Y,L]
-    rw [← pow_mul]
-    exact pow_le_pow_right₀ (by norm_num) (by omega)
-  have ha : (A:ℚ)*(Y+1) = Y*L+1 := by dsimp [Y,L]; exact_mod_cast hA
-  have large : 1 < L := by nlinarith [sq_nonneg (Y-4)]
-  have hlt : (A:ℚ) < L := by
-    apply (lt_of_mul_lt_mul_right (a:=Y+1) _ (by linarith))
-    nlinarith
-  have hgt : L < 2*(A:ℚ) := by
-    apply (lt_of_mul_lt_mul_right (a:=Y+1) _ (by linarith))
-    nlinarith [mul_nonneg (show 0 ≤ Y-1 by linarith) (show 0 ≤ L by linarith)]
-  have eq : (A:ℚ)*abundancy T = 2^twoCount T := by
-    simpa using group_ratio hp (j:=0) (by simpa using hd)
-  have hlow := mul_le_mul_of_nonneg_left
-    (Finset.one_le_prod (s:=T) fun q _ => gain_one_le q) (show 0 ≤ (A:ℚ) by positivity)
-  have hhigh := mul_lt_mul_of_pos_left hb (show 0 < (A:ℚ) by linarith)
-  have he : twoCount T = w := by
-    rcases lt_trichotomy (twoCount T) w with h|h|h
-    · have hx : (2:ℚ)^(twoCount T+1) ≤ L := pow_le_pow_right₀ (by norm_num) h
-      rw [pow_succ] at hx
-      linarith
-    · exact h
-    · have hx : (2:ℚ)^(w+1) ≤ 2^twoCount T := pow_le_pow_right₀ (by norm_num) h
-      rw [pow_succ] at hx
-      change L*2 ≤ _ at hx
-      linarith
-  rw [he] at eq
-  refine ⟨eq,?_⟩
-  intro q hq
-  by_contra! hn
-  have hnq : (q:ℚ) ≤ Y := by dsimp [Y]; exact_mod_cast hn
-  have qpos : 0 < (q:ℚ) := by exact_mod_cast (hp q hq).1.pos
-  have hg := mul_le_mul_of_nonneg_left (gain_le_total hq) (show 0 ≤ (A:ℚ) by positivity)
-  rw [eq] at hg
-  change (A:ℚ)*(1+1/(q:ℚ)) ≤ L at hg
-  have hg' := (mul_le_mul_iff_of_pos_right qpos).mpr hg
-  field_simp at hg'
-  nlinarith [mul_nonneg (sub_nonneg.mpr hnq) (sub_nonneg.mpr hlt.le)]
-
-theorem neutral_root_tail {T : Finset ℕ} (hp : primeSupport T) {s : ℕ}
-    (hs : 13 ≤ s) (heven : Even s) (hcomp : ¬(2^(s+1)-1 : ℕ).Prime)
-    (hb : ∀ q ∈ T, 2^s < q) (hd : demands T ∣ primesProduct T) :
-    abundancy T ≤ mersenneBound (s+3) := by
-  let R := T.filter (fun q => demand q = 1)
-  let t := fun q : ℕ => (1+q).factorization 2
-  have hR (q : ℕ) (hq : q ∈ R) : q ∈ T ∧ demand q = 1 := Finset.mem_filter.mp hq
-  have hpow (q : ℕ) (hq : q ∈ R) : 2 ^ t q = 1+q := by
-    have h := Nat.ordProj_mul_ordCompl_eq_self (1+q) 2
-    change 2 ^ t q * demand q = 1+q at h
-    simpa only [(hR q hq).2,mul_one] using h
-  have hinj : Set.InjOn t R := by
-    intro q hq p hp he
-    have h1 := hpow q hq
-    have h2 := hpow p hp
-    rw [show t q = t p from he] at h1
-    omega
-  have hmin (q : ℕ) (hq : q ∈ R) : s+3 ≤ t q := by
-    have hv := hpow q hq
-    have hval : 2^t q - 1 = q := by omega
-    have hq' := (hp q (hR q hq).1).1
-    have ht : s < t q := by
-      by_contra! hn
-      have := Nat.pow_le_pow_right (n:=2) (by decide) hn
-      have := hb q (hR q hq).1
-      omega
-    have h1 : t q ≠ s+1 := by
-      intro he
-      rw [he] at hval
-      exact hcomp (hval ▸ hq')
-    have hprime : (t q).Prime := Nat.Prime.of_mersenne (by simpa [mersenne,hval] using hq')
-    have hodd := hprime.odd_of_ne_two (by omega)
-    obtain ⟨j,hj⟩ := hodd
-    obtain ⟨k,hk⟩ := heven
-    omega
-  have hid (q : ℕ) (hq : q ∈ R) : pathBound q = mersenneFactor (t q) := by
-    have hv : (2:ℚ) ^ t q = 1+q := by exact_mod_cast hpow q hq
-    unfold pathBound mersenneFactor
-    rw [hv]
-    congr 1 <;> ring
-  have hweight := compatible_tail_bound T demand (x:=1) (D:=1) (by decide) (by decide)
-    (fun q hq => ⟨(hp q hq).1,(hp q hq).1.one_lt,Nat.ordCompl_pos 2 (by omega),
-      twice_oddPart_shift_le ((hp q hq).1.odd_of_ne_two (hp q hq).2)⟩) (by simpa using hd)
-  have hr : abundancy T ≤ ∏ q ∈ R, pathBound q := by
-    simpa [R, Finset.prod_filter, abundancy, gain] using hweight
-  apply hr.trans
-  have heq : (∏ q ∈ R, pathBound q) = ∏ j ∈ R.image t, mersenneFactor j := by
-    rw [Finset.prod_image hinj]
-    exact Finset.prod_congr rfl hid
-  rw [heq]
-  apply large_mersenne_product (R.image t) (by omega)
-  intro j hj
-  obtain ⟨q,hq,rfl⟩ := Finset.mem_image.mp hj
-  exact hmin q hq
-
-/-- Any such quotient requires at least one prime factor of the repeated core. -/
-theorem nonneutral_block {T : Finset ℕ} (hp : primeSupport T) {A D s w : ℕ}
-    (hs : 16 ≤ s) (heven : Even s) (hcomp : ¬(2^(s+1)-1 : ℕ).Prime)
-    (hw : 2*s ≤ w) (hA : A*(2^s+1) = 2^s*2^w+1)
-    (hd : A*demands T = D*primesProduct T) (hb : abundancy T < 2) : D ≠ 1 := by
-  rintro rfl
-  rw [one_mul] at hd
-  obtain ⟨heq,hq⟩ := neutral_size hp (by omega) hw hA hd hb
-  have ht := neutral_root_tail hp (by omega) heven hcomp hq
-    (show demands T ∣ primesProduct T from hd ▸ dvd_mul_left _ _)
-  let Y : ℚ := 2^s
-  let L : ℚ := 2^w
-  have hy : (4:ℚ) ≤ Y := calc
-    (4:ℚ) = 2^2 := by norm_num
-    _ ≤ Y := pow_le_pow_right₀ (by norm_num) (show 2 ≤ s by omega)
-  have hl : Y^2 ≤ L := by
-    dsimp [Y,L]; rw [← pow_mul]; exact pow_le_pow_right₀ (by norm_num) (by omega)
-  have ha : (A:ℚ)*(Y+1) = Y*L+1 := by dsimp [Y,L]; exact_mod_cast hA
-  change (A:ℚ)*abundancy T = L at heq
-  unfold mersenneBound at ht
-  rw [pow_add] at ht
-  change abundancy T ≤ Y*8/(Y*8-4) at ht
-  have hprod := mul_le_mul_of_nonneg_left
-    ((le_div_iff₀ (show 0<Y*8-4 by linarith)).mp ht) (show 0 ≤ (A:ℚ) by positivity)
-  have hlin : L*(2*Y-1) ≤ (A:ℚ)*2*Y := by nlinarith only [hprod, heq, congrArg (fun x => x*Y) heq]
-  have hh := mul_le_mul_of_nonneg_right hlin (show 0 ≤ Y+1 by linarith)
-  nlinarith [congrArg (fun x => x*Y) ha, mul_nonneg (show 0≤Y-1 by linarith) (sub_nonneg.mpr hl),
-    mul_nonneg (show 0 ≤ Y-3 by linarith) (sq_nonneg Y), sq_nonneg (Y-2)]
-
-/-- A cubic quotient must use a core divisor even when the first Mersenne candidate is prime. -/
-theorem nonneutral_cubic {T : Finset ℕ} (hp : primeSupport T) {s D : ℕ}
-    (hs : 16 ≤ s) (hd : chain s s * demands T = D * primesProduct T)
-    (hb : abundancy T < 2) : D ≠ 1 := by
-  rintro rfl
-  rw [one_mul] at hd
-  let X := 2^s
-  let Z := X-1
-  have hx : 2 ≤ X := Nat.pow_le_pow_right (n:=2) (by decide) (show 1 ≤ s by omega)
-  have hz : X = Z+1 := by dsimp [Z]; omega
-  have ha : chain s s * (2^s+1) = 2^s*2^(2*s)+1 := by
-    rw [show 2^(2*s)=(2^s)^2 by rw [Nat.mul_comm 2 s,pow_mul]]
-    change (1+X*Z)*(X+1)=X*X^2+1
-    rw [hz]; ring
-  obtain ⟨_,hgt⟩ := neutral_size hp (by omega) (le_refl _) ha hd hb
-  apply excludes_chain_support (k:=s) (t:=s) (by omega) (le_refl _) hp hd (fun q h => (hgt q h).le)
-  change 1+X*Z < (2*Z+1)^2
-  rw [hz]
-  nlinarith [show 1 ≤ Z by omega]
-
-def requiresCore (A : ℕ) : Prop := ∀ (T : Finset ℕ), primeSupport T →
-  ∀ D : ℕ, A*demands T = D*primesProduct T → abundancy T < 2 → D ≠ 1
-
-/-- Charge each required factor separately using the decreasing-prime partition.
-    The common divisor g of the base factor and the core remains available at every split. -/
-theorem count_required (As : List ℕ) {S : Finset ℕ} {C D g : ℕ}
-    (hAs : ∀ A ∈ As, requiresCore A) (hp : primeSupport S) (hb : abundancy S < 2)
-    (hD : D ≠ 0) (hg : g ∣ C) (hcop : ∀ q ∈ S, ¬ q ∣ g)
-    (hd : As.prod*C*demands S = D*primesProduct S) :
-    As.length + g.primeFactorsList.length ≤ D.primeFactorsList.length := by
-  induction As generalizing S D with
-  | nil =>
-    simp only [List.prod_nil, one_mul] at hd
-    have hh : g ∣ D*primesProduct S := hd ▸ dvd_mul_of_dvd_left hg _
-    have hc : g.Coprime (primesProduct S) := Nat.coprime_prod_right_iff.mpr
-      (fun q hq => ((hp q hq).1.coprime_iff_not_dvd.mpr (hcop q hq)).symm)
-    simpa using (Nat.primeFactorsList_sublist_of_dvd (hc.dvd_of_dvd_mul_right hh) hD).length_le
-  | cons A As ih =>
-    have hsplit := split_support S hp
-      (show A*(As.prod*C)*demands S = D*primesProduct S by
-        simpa only [List.prod_cons, mul_assoc] using hd)
-    obtain ⟨T,U,d,e,hdis,hunion,hde,ht,hu⟩ := hsplit
-    have hT : T ⊆ S := hunion ▸ Finset.subset_union_left
-    have hU : U ⊆ S := hunion ▸ Finset.subset_union_right
-    have mag {V : Finset ℕ} (hs : V ⊆ S) : abundancy V < 2 :=
-      (Finset.prod_le_prod_of_subset_of_one_le hs (fun q _ => zero_le_one.trans (gain_one_le q))
-        (fun q _ _ => gain_one_le q)).trans_lt hb
-    have hd1 := hAs A List.mem_cons_self T (fun q h => hp q (hT h)) d ht (mag hT)
-    have hd0 : d ≠ 0 := fun H => hD (by simpa [H] using hde.symm)
-    have he0 : e ≠ 0 := fun H => hD (by simpa [H] using hde.symm)
-    have hlen : 0 < d.primeFactorsList.length := List.length_pos_iff.mpr
-      ((Nat.primeFactorsList_ne_nil d).mpr (by omega))
-    have hrec := ih (fun t ht => hAs t (List.mem_cons_of_mem A ht))
-      (fun q h => hp q (hU h)) (mag hU) he0 (fun q h => hcop q (hU h)) hu
-    have hsum := (Nat.perm_primeFactorsList_mul hd0 he0).length_eq
-    simp only [List.length_append,hde] at hsum
-    simp only [List.length_cons]
-    omega
-
-theorem cubic_identity (s : ℕ) : chain s s * (2^s+1) = 2^(s*3)+1 := by
-  let X := 2^s
-  let Z := X-1
-  have hx : 0 < X := Nat.two_pow_pos _
-  have hz : X = Z+1 := by dsimp [Z]; omega
-  rw [pow_mul]
-  change (1+X*Z)*(X+1)=X^3+1
-  rw [hz]; ring
-
-def cubicLayers (s : ℕ) : ℕ → List ℕ
-  | 0 => []
-  | i+1 => chain (s*3^i) (s*3^i) :: cubicLayers s i
-
-theorem cubic_product (s t : ℕ) : (cubicLayers s t).prod*(2^s+1) = 2^(s*3^t)+1 := by
-  induction t with
-  | zero => simp [cubicLayers]
-  | succ i ih =>
-    rw [cubicLayers,List.prod_cons,mul_assoc,ih,cubic_identity,pow_succ,← Nat.mul_assoc]
-
-theorem cubic_length (s t : ℕ) : (cubicLayers s t).length = t := by
-  induction t with
-  | zero => rfl
-  | succ i ih => simp [cubicLayers,ih]
-
-theorem cubic_required {s : ℕ} (hs : 16 ≤ s) (t : ℕ) : ∀ A ∈ cubicLayers s t, requiresCore A := by
-  induction t with
-  | zero => simp [cubicLayers]
-  | succ i ih =>
-    intro A hA
-    rcases List.mem_cons.mp hA with rfl | ht
-    · intro T hT D hd hb
-      exact nonneutral_cubic hT (hs.trans (Nat.le_mul_of_pos_right _ (by positivity))) hd hb
-    · exact ih _ ht
-
-theorem three_exponent_bound {s t J C c : ℕ} (hs : 16 ≤ s) (hj : Odd J)
-    {S : Finset ℕ} (hp : primeSupport S) (hb : abundancy S < 2)
-    (hc : c ≠ 0) (hout : ∀ q ∈ S, ¬q ∣ c)
-    (hd : C*(2^(s*3^t*J)+1)*demands S = c*primesProduct S) :
-    t + (c.gcd (C*(2^s+1))).primeFactorsList.length ≤ c.primeFactorsList.length := by
-  have hf : 2^(s*3^t)+1 ∣ 2^(s*3^t*J)+1 := by
-    rw [pow_mul (2:ℕ) (s*3^t) J]
-    simpa only [one_pow] using hj.nat_add_dvd_pow_add_pow (2^(s*3^t)) 1
-  obtain ⟨z,hz⟩ := hf
-  let g := c.gcd (C*(2^s+1))
-  have htag : g ∣ (C*(2^s+1))*z := dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
-  have hfull : (cubicLayers s t).prod * (C*(2^s+1)*z) * demands S = c*primesProduct S := by
-    calc _ = C * (((cubicLayers s t).prod*(2^s+1))*z)*demands S := by ac_rfl
-      _ = _ := by rw [cubic_product,← hz]; exact hd
-  have h := count_required (cubicLayers s t) (cubic_required hs t) hp hb hc htag
-    (fun q hq hdiv => hout q hq (hdiv.trans (Nat.gcd_dvd_left _ _))) hfull
-  simpa only [cubic_length] using h
-
 theorem sigma_power_two_times {a c : ℕ} (ha : 0 < a) (hc : Odd c) (hc0 : c ≠ 0) :
     sigmaU (2^a*c) = (2^a+1)*sigmaU c := by
   have hb : (2:ℕ)^a ≠ 0 := pow_ne_zero _ (by decide)

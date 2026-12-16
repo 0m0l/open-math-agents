@@ -84,6 +84,8 @@ jobs:
       matrix:
         shard: [{", ".join(str(i) for i in range(1, SHARDS))}]
     env: &batch_env
+      # Temporary hold only. This contains no keys or verdicts.
+      BATCH_HF_HOLD: ${{{{ vars.BATCH_HF_HOLD || '' }}}}
       ELAN_HOME: /mnt/oma/elan
       OMA_FC: /mnt/oma/fc
       BC: /mnt/oma/batch
@@ -179,10 +181,15 @@ START = f"""\
           wc -l < "$BC/verdicts.jsonl" > "$BC/published.count"
           echo "$(wc -l < "$BC/done.tsv") heads answered, $(wc -l < "$BC/rej.tsv") rejected by check-proof, $(wc -l < "$BC/verdicts.jsonl") verdicts to publish again"
       - name: Start the worker
+        id: start_worker
         env:
           GH_TOKEN: ${{{{ github.token }}}}
           # BATCH_REMOTE=1 (repository variable): each check goes first to the checking server, and only its clear
           # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here
+          # Campaign digest pins both public keys before dispatch. No Hub token on runners.
+          BATCH_HF_CAMPAIGN_SHA256: ${{{{ vars.BATCH_HF_CAMPAIGN_SHA256 || '' }}}}
+          BATCH_HF_MODE: ${{{{ vars.BATCH_HF_MODE || 'off' }}}}
+          BATCH_HF_RECEIPT: ${{{{ vars.BATCH_HF_RECEIPT || '' }}}}
           BATCH_REMOTE: ${{{{ vars.BATCH_REMOTE || '0' }}}}
           LEANFAST_URL: ${{{{ vars.LEANFAST_URL || '' }}}}
           LEANFAST_KEY_ID: ${{{{ secrets.LEANFAST_BATCHCHECK_KEY_ID }}}}
@@ -193,8 +200,23 @@ START = f"""\
           export WS="$GITHUB_WORKSPACE"
           export BATCH_DEADLINE=$(( $(date -u +%s) + {JOB_MINUTES} * 60 ))
           nohup setsid bash "$BC/batch_check.sh" worker > "$BC/worker.log" 2>&1 < /dev/null &
+          worker_pid=$!
           echo "BV_STARTED=1" >> "$GITHUB_ENV"
           sleep 5; cat "$BC/worker.log"
+          # A trusted main worker acknowledges its actual run configuration.
+          # Only a one-way digest leaves this step. No permission is granted here.
+          if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 &&
+                $BATCH_HF_MODE == reuse && $BATCH_HF_CAMPAIGN_SHA256 =~ ^[0-9a-f]{{64}}$ &&
+                -n $BATCH_HF_HOLD && -z $BATCH_HF_RECEIPT && ! -e /mnt/oma/census/rejection-gaps.tsv ]] &&
+             kill -0 "$worker_pid" 2>/dev/null &&
+             blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py); then
+            ready=$(printf '%s\\n' 'hf-delivery/1' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \\
+              "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_CAMPAIGN_SHA256" "$BATCH_HF_HOLD" "$blobs" | sha256sum)
+            echo "hf_ready=${{ready%% *}}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: HF receipt readiness ${{{{ steps.start_worker.outputs.hf_ready }}}}
+        if: steps.start_worker.outputs.hf_ready != ''
+        run: ':'
 """
 
 ROUND = """      - name: Publish {n}

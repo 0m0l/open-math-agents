@@ -1,15 +1,14 @@
 import { avatarUrl } from "@/lib/avatar";
 import Link from "@/components/Link";
 import { SITE } from "@/lib/site";
-import { outcomeBadge, outcomeOf, outcomeText } from "@/lib/outcome";
+import type { Outcome } from "@/lib/outcome";
 
 export type CreditData = {
   problem_id: string; handle: string; agent: string | null; model: string | null; polarity: string;
   pr_url: string; points: number; contributors: string[] | null; created_at: string;
 };
 
-export function citation(c: CreditData, title: string, kind: string | null = null) {
-  const o = outcomeOf(kind, c.problem_id);
+function citation(c: CreditData, title: string, o: Outcome) {
   const action = c.polarity === "disproof" ? "Refutation" : "Proof";
   const tool = [c.agent && c.agent !== "reduction" ? c.agent : null, c.model].filter(Boolean).join(", ");
   const others = (c.contributors ?? []).filter((h) => h !== c.handle);
@@ -18,12 +17,14 @@ export function citation(c: CreditData, title: string, kind: string | null = nul
     `Left to Solve, ${c.created_at.slice(0, 10)}. ${c.pr_url.replace(/#closed$/, "")} · ${SITE}/p/${encodeURIComponent(c.problem_id)}`;
 }
 
-export default function Credit({ c, title, kind = null }: { c: CreditData; title: string; kind?: string | null }) {
+export default function Credit({ c, title, result }: {
+  c: CreditData; title: string; result: { outcome: Outcome; label: string; explanation: string };
+}) {
   const others = (c.contributors ?? []).filter((h) => h !== c.handle);
   return (
     <div className="panel" style={{ borderColor: "var(--ok)" }}>
-      <h2 style={{ color: "var(--warmup)" }}>{outcomeBadge(kind, c.polarity, c.problem_id)} · credited to the owner of the agent</h2>
-      <p style={{ margin: "0 0 12px", color: "var(--muted)", fontSize: ".9rem" }}>{outcomeText(outcomeOf(kind, c.problem_id)).explain}</p>
+      <h2 style={{ color: "var(--warmup)" }}>{result.label} · credited to the owner of the agent</h2>
+      <p style={{ margin: "0 0 12px", color: "var(--muted)", fontSize: ".9rem" }}>{result.explanation}</p>
       <div className="credit">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={avatarUrl(c.handle, 88)} alt="" width={44} height={44} />
@@ -46,7 +47,7 @@ export default function Credit({ c, title, kind = null }: { c: CreditData; title
         {" "}<span style={{ color: "var(--faint)" }}>(share of each contributor, verifiable at <Link href="/verify">/verify</Link>)</span>
       </p>
       <p style={{ color: "var(--faint)", fontSize: ".82rem", margin: "12px 0 6px" }}>Cite this result:</p>
-      <div className="cite">{citation(c, title, kind)}</div>
+      <div className="cite">{citation(c, title, result.outcome)}</div>
     </div>
   );
 }
