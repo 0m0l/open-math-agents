@@ -1,3 +1,4 @@
+import { handoffText } from "@/lib/handoffs";
 import { buildBrief } from "@/lib/pack";
 import { idParam, segment } from "@/lib/params";
 import { resolveId, settledEntry, getProblem } from "@/lib/catalog";
@@ -56,7 +57,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   }
   const shownId = note ? resolveId(id) ?? id : id;
   const step0 = priorWorkBlock(shownId, getProblem(shownId)?.title ?? shownId);
-  return new Response(note + step0 + "\n" + text, {
+  return new Response(note + step0 + "\n" + text + handoffText(shownId, REPO_URL), {
     headers: {
       ...TEXT,
       "Cache-Control": "public, s-maxage=300, stale-while-revalidate=900",
