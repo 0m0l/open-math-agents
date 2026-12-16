@@ -66,3 +66,4 @@ theorem main : ErdosSzekeresConjecture := by
   sorry
 
 end OMA.S_mo_396018
+
