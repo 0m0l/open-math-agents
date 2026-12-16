@@ -17,7 +17,8 @@ independent vectors in the kernel yields the required last coordinates.
 
 The case h = 0 is proved here. H1 asks for independence in groups of
 size at most floor(w/h). H2 uses general relations exactly where
-rounding prevents that partition.
+rounding prevents that partition. For fixed h we prove these cases
+satisfy w <= 3h(h+1), using the capacity bound rh <= sw.
 -/
 
 namespace RectangularInterpolation
@@ -134,6 +135,58 @@ theorem boundary {b c r : ℕ} (hb : 1 ≤ b) (cr : c ≤ r) (hr : 2*b-1 ≤ r) 
   intro i j k
   simpa only [Equiv.apply_symm_apply] using ht i j (e.symm k)
 
+/-- The outer line c = 2b-3 has critical rank 2b-1, so no interpolation
+hypothesis at all is needed there. -/
+theorem outer_count {b c : ℕ} (hb : 5 ≤ b) (hc : c = 2*b-3) :
+    3*b*c ⌈/⌉ (3+b+c-2) = 2*b-1 := by
+  have c3 : c + 3 = 2*b := by omega
+  have den : 3+b+c-2 = b+c+1 := by omega
+  have rr : 2*b-1 = c + 1 + 1 := by omega
+  rw [den,rr]
+  apply ceiling_between (by omega)
+  · nlinarith [congrArg (fun n : ℕ => n * c) c3]
+  · nlinarith [congrArg (fun n : ℕ => n * c) c3]
+
+/-- Every congruence class used by the grouped test has at most m slots.
+An explicit injection is division by the number of groups. -/
+theorem class_size {r s m : ℕ} (g : Fin s) (room : r ≤ s*m) :
+    Fintype.card {t : Fin r // t.val % s = g.val} ≤ m := by
+  have hs : 0 < s := Nat.zero_lt_of_lt g.isLt
+  let f (t : {t : Fin r // t.val % s = g.val}) : Fin m :=
+    ⟨t.val.val / s,(Nat.div_lt_iff_lt_mul hs).mpr (by
+      rw [Nat.mul_comm]
+      exact t.val.isLt.trans_le room)⟩
+  have hf : Function.Injective f := by
+    intro a b e
+    have eq : a.val.val / s = b.val.val / s := congrArg Fin.val e
+    apply Subtype.ext
+    apply Fin.ext
+    have ha := Nat.mod_add_div a.val.val s
+    have hb := Nat.mod_add_div b.val.val s
+    rw [a.property,eq] at ha
+    rw [b.property] at hb
+    exact ha.symm.trans hb
+  simpa only [Fintype.card_fin] using Fintype.card_le_of_injective f hf
+
+/-- For fixed h > 0 the mixed case ends after a quadratic bound on b.
+The two identities are the critical dimension formulas. -/
+theorem eventual_groups {h r s w : ℕ} (hp : 0 < h) (large : 3*h*(h+1) < w)
+    (rdef : r + 3*(h+1) = 2*w) (capacity : r*h ≤ s*w) : r ≤ s * (w / h) := by
+  have hs : 2*h ≤ s := by
+    by_contra! lt
+    have e := Nat.mul_le_mul_right w (show s+1 ≤ 2*h by omega)
+    have rr := congrArg (fun a : ℕ => a * h) rdef
+    nlinarith
+  have ht : 2*w < 2*h*(w/h)+2*h := by
+    have hm := Nat.mod_add_div w h
+    have lm := Nat.mod_lt w hp
+    rw [Nat.mul_assoc]
+    omega
+  have hle := Nat.mul_le_mul_right (w/h) hs
+  rw [Nat.mul_assoc] at ht
+  rw [Nat.mul_assoc] at hle
+  omega
+
 end RectangularInterpolation
 
 namespace OMA.R_Arxiv_0805_3777_isGenericRank_of_le_critical_R1_H2_R2_H2_R1_H2_R1_H2_R1
@@ -162,7 +215,7 @@ def H2 : Prop :=
     let s := r - c
     let h := 2 * b - 1 - r
     let w := 3 * b - r
-    0 < h → s * (w / h) < r →
+    0 < h → s * (w / h) < r → w ≤ 3*h*(h+1) →
     ∃ x : Fin r → Fin 3 → ℂ, ∃ y : Fin r → Fin b → ℂ,
       ∃ U : Fin s → Fin r → ℂ, ∀ F : Fin r → Fin 3 → Fin b → ℂ,
         (∀ t a, ∑ i, ∑ j, (x a i * y a j) * F t i j = 0) →
@@ -187,6 +240,9 @@ theorem main : H1 → H2 → OMA.R_Arxiv_0805_3777_isGenericRank_of_le_critical_
   have hs : c+s ≤ r := by dsimp [s]; omega
   dsimp only
   apply CriticalReduction.bounded_of_witness
+  by_cases outer : c = 2*b-3
+  · have eq : r = 2*b-1 := RectangularInterpolation.outer_count hb outer
+    exact RectangularInterpolation.boundary (by omega) cr eq.ge
   by_cases edge : 2*b-1 ≤ r
   · exact RectangularInterpolation.boundary (by omega) cr edge
   have hp : 0 < h := by dsimp [h]; omega
@@ -198,7 +254,22 @@ theorem main : H1 → H2 → OMA.R_Arxiv_0805_3777_isGenericRank_of_le_critical_
     apply inject F fa fb fc
     intro g i j
     simpa only [U, ite_mul, one_mul, zero_mul] using zero g i j
-  · obtain ⟨x,y,U,inject⟩ := mixed b c hb lo hi skip hp (lt_of_not_ge room)
+  · have bound : w ≤ 3*h*(h+1) := by
+      by_contra! large
+      have hw : w+r = 3*b := by dsimp [w]; omega
+      have hh : h+r+1 = 2*b := by dsimp [h]; omega
+      have sc : s+c = r := by dsimp [s]; omega
+      apply room
+      apply RectangularInterpolation.eventual_groups hp large (by omega)
+      have he : 3 * b * c ≤ (3 + b + c - 2) * r := (ceilDiv_le_iff_le_mul (by omega)).mp
+        (show 3 * b * c ⌈/⌉ (3 + b + c - 2) ≤ r from le_rfl)
+      rw [show 3 + b + c - 2 = b + c + 1 by omega] at he
+      have hw1 := congrArg (fun t : ℕ => t * r) hw
+      have hw2 := congrArg (fun t : ℕ => t * c) hw
+      have hh1 := congrArg (fun t : ℕ => t * r) hh
+      have sc1 := congrArg (fun t : ℕ => t * w) sc
+      nlinarith
+    obtain ⟨x,y,U,inject⟩ := mixed b c hb lo hi skip hp (lt_of_not_ge room) bound
     exact RectangularInterpolation.span hs x y U inject
 
 end OMA.R_Arxiv_0805_3777_isGenericRank_of_le_critical_R1_H2_R2_H2_R1_H2_R1_H2_R1
