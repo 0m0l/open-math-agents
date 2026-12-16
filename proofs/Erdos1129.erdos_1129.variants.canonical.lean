@@ -9651,3 +9651,4 @@ end OMA.Can
 
 theorem OMA.solution : type_of% @Erdos1129.erdos_1129.variants.canonical :=
   OMA.Can.canonical_1129
+
