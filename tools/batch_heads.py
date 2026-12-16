@@ -290,7 +290,7 @@ def main_parents(graph, main):
     return {f[0]: f[1:] for f in (line.split() for line in run.stdout.splitlines()) if f}
 
 
-def merges(store, graph, main):
+def merges(store, graph, main, skip_path=None):
     """keep "pr head merge" rows whose merge commit M gives, provably, the answer its head gives (describe()).
 
     prepare() reads M^1..M (the diff rule) and M:<file>; the head route reads P..head and head:<file>. With
@@ -305,7 +305,7 @@ def merges(store, graph, main):
          conflict), M1..M is empty; with it absent, M1..M is exactly that added file, with the head's blob.
     Then M1..M is P..head and M:<file> is head:<file>, so prepare(), meta.tsv and the routes are the same either way.
     This trusts GitHub's merge commit to be the merge of its parents, as reading M at all does. Anything else, or any
-    commit object missing, is left out: it keeps today's path through its merge commit."""
+    commit object missing, is left out. A worker can record exact stale and empty rows separately in skip_path."""
     rows = [l.split() for l in sys.stdin if len(l.split()) == 3]
     rows = [r for r in rows if r[0].isdigit() and OID.fullmatch(r[1]) and OID.fullmatch(r[2])]
     if not rows:
@@ -322,7 +322,24 @@ def merges(store, graph, main):
         first, parent = found[0], based[0]
         if OID.fullmatch(first) and OID.fullmatch(parent) and first in graph_parents:
             candidates.append((first, parent, pr, head, merge))
-    trees = commit_trees(store, sorted({c[0] for c in candidates} | {c[4] for c in candidates}))
+    # For long-running workers, omit the expensive merge-tree read only where
+    # pick() cannot possibly use the result. A different second parent is a
+    # stale merge ref. Identical root trees give an empty first-parent diff.
+    # Neither is a verdict. Missing or malformed objects keep the full path.
+    roots = {m: p for m, p in parents.items() if len(p) == 2 and all(OID.fullmatch(x) for x in p)}
+    needed = {c[0] for c in candidates} | {c[4] for c in candidates}
+    if skip_path:
+        needed.update(roots)
+        needed.update(p[0] for p in roots.values())
+    trees = commit_trees(store, sorted(needed))
+    if skip_path:
+        with open(skip_path, "w") as skipped:
+            for pr, head, merge in rows:
+                if merge not in roots:
+                    continue
+                first, second = roots[merge]
+                if second != head or (merge in trees and trees[merge] == trees.get(first)):
+                    print(pr, head, merge, file=skipped)
     seen, stack, current = set(), [], None
     for first, parent, pr, head, merge in sorted(candidates):
         if not (trees.get(first) and trees.get(merge) and trees[first] != trees[merge]):

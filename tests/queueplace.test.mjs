@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import test from "node:test";
-import { etaMinutes, queuePlace } from "../lib/queueplace.ts";
+import { etaMinutes, queuePlace, recentQueue, snapshotRemaining } from "../lib/queueplace.ts";
 
 const at = "2026-12-09T12:00:00.000Z";
 const now = Date.parse("2026-12-09T12:00:00.000Z");
@@ -107,6 +107,21 @@ print("ok")
   const run = spawnSync("python3", ["-c", script], { encoding: "utf8" });
   assert.equal(run.status, 0, run.stderr);
   assert.match(run.stdout, /ok/);
+});
+
+test("rejection advice and queue estimates expire at the same 30-minute boundary", () => {
+  for (const [stamp, clock, remaining] of [
+    [at, now, 1800000],
+    [at, now + 1799999, 1],
+    [at, now + 1800000, 0],
+    [at, now - 1, 0],
+    [undefined, now, 0],
+    ["invalid", now, 0],
+    [at, NaN, 0],
+  ]) {
+    assert.equal(snapshotRemaining(stamp, clock), remaining);
+    assert.equal(recentQueue({ at: stamp }, clock), remaining > 0);
+  }
 });
 
 test("old, invalid and future snapshots cannot quote verdict times", () => {
