@@ -94,7 +94,7 @@ class HeadRouteTest(unittest.TestCase):
         return head
 
     def verdict(self, head, verdict, routes, refused=False, keep_graph=False, advertise_at_lint=None, shared=None,
-                busy=False, fail_diff=False, fail_contents=False):
+                busy=False, fail_diff=False, fail_contents=False, shared_depth=1):
         ws = self.root / ("ws-on" if routes else "ws-off")
         kept = ("head-graph.git", "head-graph.git.lock") if keep_graph else ()
         for name in kept:   # the shared graph and its lock (same inode, so a lock held on it stays held)
@@ -127,7 +127,7 @@ class HeadRouteTest(unittest.TestCase):
         (ws / "base/.github").mkdir(parents=True)
         if shared:
             subprocess.run(["git", "init", "-q", ws / "base"], check=True)
-            subprocess.run(["git", "-C", ws / "base", "fetch", "-q", "--depth=1",
+            subprocess.run(["git", "-C", ws / "base", "fetch", "-q", f"--depth={shared_depth}",
                             self.source.as_uri(), shared], check=True)
             subprocess.run(["git", "-C", ws / "base", "update-ref", "HEAD", shared], check=True)
             lock = (ws / "base.lock").open("a")
@@ -241,9 +241,13 @@ class HeadRouteTest(unittest.TestCase):
         head = self.pull({"proofs/New.lean": SHORT}, parent=main)
         self.write("statements/S.lean", "-- fresh statement\n")
         new = self.commit("new prerequisite")
-        for shared, busy, expected in ((main, False, False), (new, True, False), (new, False, True)):
+        # A local fetch needs a common negotiation tip. Keep the shallow
+        # dispatcher as a fallback case, then include the slot's main in the positive fixture.
+        for shared, depth, busy, expected in ((main, 1, False, False), (new, 2, True, False),
+                                              (new, 1, False, False), (new, 2, False, True)):
             self.git("reset", "--hard", main)
-            result = self.verdict(head, "accepted", True, advertise_at_lint=new, shared=shared, busy=busy)
+            result = self.verdict(head, "accepted", True, advertise_at_lint=new, shared=shared, busy=busy,
+                                  shared_depth=depth)
             self.assertEqual(result["lint_local"], expected)
             self.assertEqual(result["lint_remote"], not expected)
             self.assertEqual(result["statement"], "-- fresh statement\n")

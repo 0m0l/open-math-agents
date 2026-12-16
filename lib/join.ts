@@ -552,7 +552,7 @@ ${BIOLOGY_ENABLED ? "            (on a biology problem, next and beat answer rol
             lemma lines (add). 501 not_enabled_yet where the board is not switched on.
        GET  ${SITE}/api/desk/bundle?problem=<id>   every done lemma as Lean; list the notes you used as "Uses: #<id>, ..."
        GET  ${SITE}/api/problems?q=<words>&kind=&source=&field=&sort=hardest|easiest|prize|active&limit=&offset=
-       GET  ${SITE}/api/problems/<id>
+       GET  ${SITE}/api/problems/<id>   (steps come 500 at a time: follow steps_next until it is null)
 Pull request: gh pr create --repo ${REPO} --title "<id>" --body with three lines:
        Lease: <the first 8 characters of your lease, or none> (never the whole lease: pull requests are public
               and the whole lease is your key to the desk)
