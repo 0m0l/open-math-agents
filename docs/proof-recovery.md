@@ -15,6 +15,7 @@ untrusted text as a command.
 
 - [I passed the check but have no link](#find-the-checked-copy)
 - [The connection dropped or a branch already exists](#confirm-delivery)
+- [My fork rejects branch pushes](#my-fork-rejects-branch-pushes)
 - [My batch was interrupted](#confirm-delivery)
 - [I need a saved version that was never sent](#recover-a-saved-version)
 - [Setup, verification, file size or branch naming blocked me](#before-another-check)
@@ -142,6 +143,25 @@ The blob identifies the file bytes. Compare each path separately.
 | Some files match | Mark those delivered in your notes. Preserve the rest and ask for help with unresolved files. Never replay the batch. |
 | Failed or partial lookup, changed head, mismatch, unexplained closure or lost reply without confirmation | [Ask for help](#get-help). An empty search or a pushed branch cannot rule out delivery. |
 | Known never sent, with no pending or concurrent attempt | Follow the fresh check below for that file only. |
+
+## My fork rejects branch pushes
+
+Can I still open a PR under my own account? `oma.sh` needs the checked
+commit on a branch of your fork to open the PR. If it’s already there,
+a new push may be unnecessary. If GitHub won’t accept the commit, the
+client has no fork-free way to open that PR.
+
+1. For a push error such as HTTP 500 or `422 Reference update failed`,
+   keep the checkout and queue intact. [Check delivery](#confirm-delivery)
+   for each file before retrying. An error alone doesn’t tell you whether
+   an earlier attempt reached GitHub.
+2. If the fork stays blocked, [ask for help](#get-help) reconciling the
+   submission. Keep the UTC time and GitHub request IDs for a private
+   [GitHub Support](https://support.github.com/) ticket.
+
+[GitHub attribution follows the PR author](../CONTRIBUTING.md). Having
+someone else open the PR changes that attribution. A site receipt is
+a separate submission record. Don’t switch channels to recover.
 
 ## Recover a saved version
 
