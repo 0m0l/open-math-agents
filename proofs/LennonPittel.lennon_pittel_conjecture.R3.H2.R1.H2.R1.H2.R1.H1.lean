@@ -375,7 +375,7 @@ private noncomputable def rankPermutation {n : ℕ} (x : Fin n → ℝ) : Equiv.
   exact if h : Injective x then
     (scoreEquiv x h).trans ((scoreImage x).orderIsoOfFin (card_scoreImage h)).symm.toEquiv
   else Equiv.refl _
-theorem rankPermutation_lt_iff {n : ℕ} {x : Fin n → ℝ} (hx : Injective x) (i j : Fin n) :
+theorem qh {n : ℕ} {x : Fin n → ℝ} (hx : Injective x) (i j : Fin n) :
     rankPermutation x i < rankPermutation x j ↔ x i < x j := by
   classical
   unfold rankPermutation
@@ -411,10 +411,10 @@ private theorem rankPermutation_eq_iff {n : ℕ} {x : Fin n → ℝ} (hx : Injec
     (p : Equiv.Perm (Fin n)) : rankPermutation x = p ↔ x ∈ rankChamber p := by
   constructor
   · rintro rfl i j hij
-    exact (rankPermutation_lt_iff hx i j).mp hij
+    exact (qh hx i j).mp hij
   · intro hp
     have hmono : StrictMono (rankPermutation x ∘ p.symm) := fun i j hij ↦
-      (rankPermutation_lt_iff hx (p.symm i) (p.symm j)).mpr <|
+      (qh hx (p.symm i) (p.symm j)).mpr <|
         hp (p.symm i) (p.symm j) (by simpa using hij)
     apply Equiv.ext
     intro i
@@ -438,15 +438,15 @@ theorem measurable_rankPermutation (n : ℕ) :
   rw [hpre]
   exact ((measurableSet_injective_row n).inter (measurableSet_rankChamber p)).union
     ((measurableSet_injective_row n).compl.inter (MeasurableSet.const _))
-private abbrev ScoreProfile (n : ℕ) := (Fin n ⊕ Fin n) → Fin n → ℝ
-private noncomputable def profileOfScores {n : ℕ} (x : ScoreProfile n) : StableMarriage.Profile n :=
+private abbrev qG (n : ℕ) := (Fin n ⊕ Fin n) → Fin n → ℝ
+private noncomputable def profileOfScores {n : ℕ} (x : qG n) : StableMarriage.Profile n :=
   ⟨fun m ↦ rankPermutation (x (.inl m)), fun w ↦ rankPermutation (x (.inr w))⟩
 theorem measurable_profileOfScores (n : ℕ) : Measurable (@profileOfScores n) := by
   let : MeasurableSpace (Equiv.Perm (Fin n)) := ⊤
   let : DiscreteMeasurableSpace (Equiv.Perm (Fin n)) :=
     ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
   have hrow (r : Fin n ⊕ Fin n) (p : Equiv.Perm (Fin n)) :
-      MeasurableSet {x : ScoreProfile n | rankPermutation (x r) = p} :=
+      MeasurableSet {x : qG n | rankPermutation (x r) = p} :=
     ((measurable_rankPermutation n).comp (measurable_pi_apply r)) (measurableSet_singleton p)
   apply measurable_to_countable'
   rintro ⟨men, women⟩
@@ -455,25 +455,25 @@ theorem measurable_profileOfScores (n : ℕ) : Measurable (@profileOfScores n) :
     Set.ofPred_forall]
   exact (MeasurableSet.iInter fun m ↦ hrow (.inl m) (men m)).inter
     (MeasurableSet.iInter fun w ↦ hrow (.inr w) (women w))
-private def IsScoreBlockingPair {n : ℕ} (x : ScoreProfile n) (μ : StableMarriage.Matching n)
+private def IsScoreBlockingPair {n : ℕ} (x : qG n) (μ : StableMarriage.Matching n)
     (m w : Fin n) : Prop :=
   μ m ≠ w ∧ x (.inl m) w < x (.inl m) (μ m) ∧ x (.inr w) m < x (.inr w) (μ.symm w)
-private def IsScoreStable {n : ℕ} (x : ScoreProfile n) (μ : StableMarriage.Matching n) : Prop :=
+private def qE {n : ℕ} (x : qG n) (μ : StableMarriage.Matching n) : Prop :=
   ∀ m w, ¬ IsScoreBlockingPair x μ m w
-theorem isBlockingPair_profileOfScores_iff {n : ℕ} {x : ScoreProfile n}
+theorem isBlockingPair_profileOfScores_iff {n : ℕ} {x : qG n}
     (hx : ∀ r, Injective (x r)) (μ : StableMarriage.Matching n) (m w : Fin n) :
     StableMarriage.IsBlockingPair (profileOfScores x) μ m w ↔ IsScoreBlockingPair x μ m w := by
   simp only [StableMarriage.IsBlockingPair, profileOfScores, IsScoreBlockingPair,
-    rankPermutation_lt_iff (hx (.inl m)), rankPermutation_lt_iff (hx (.inr w))]
-theorem isStable_profileOfScores_iff {n : ℕ} {x : ScoreProfile n}
+    qh (hx (.inl m)), qh (hx (.inr w))]
+theorem zf {n : ℕ} {x : qG n}
     (hx : ∀ r, Injective (x r)) (μ : StableMarriage.Matching n) :
-    StableMarriage.IsStable (profileOfScores x) μ ↔ IsScoreStable x μ := by
-  simp only [StableMarriage.IsStable, IsScoreStable, isBlockingPair_profileOfScores_iff hx]
-theorem measurableSet_isScoreStable {n : ℕ} (μ : StableMarriage.Matching n) :
-    MeasurableSet {x : ScoreProfile n | IsScoreStable x μ} := by
-  have hcell (r : Fin n ⊕ Fin n) (a : Fin n) : Measurable (fun x : ScoreProfile n ↦ x r a) :=
+    StableMarriage.IsStable (profileOfScores x) μ ↔ qE x μ := by
+  simp only [StableMarriage.IsStable, qE, isBlockingPair_profileOfScores_iff hx]
+theorem zO {n : ℕ} (μ : StableMarriage.Matching n) :
+    MeasurableSet {x : qG n | qE x μ} := by
+  have hcell (r : Fin n ⊕ Fin n) (a : Fin n) : Measurable (fun x : qG n ↦ x r a) :=
     (measurable_pi_apply a).comp (measurable_pi_apply r)
-  unfold IsScoreStable
+  unfold qE
   rw [Set.ofPred_forall]
   refine MeasurableSet.iInter fun m ↦ ?_
   rw [Set.ofPred_forall]
@@ -485,9 +485,9 @@ theorem measurableSet_isScoreStable {n : ℕ} (μ : StableMarriage.Matching n) :
         (Set.ext fun x ↦ by simp [IsScoreBlockingPair, h])
 theorem measurableSet_scoreStableEvent (n : ℕ) [MeasurableSpace (StableMarriage.Matching n)]
     [MeasurableSingletonClass (StableMarriage.Matching n)] :
-    MeasurableSet {z : ScoreProfile n × StableMarriage.Matching n | IsScoreStable z.1 z.2} :=
+    MeasurableSet {z : qG n × StableMarriage.Matching n | qE z.1 z.2} :=
   (measurable_from_prod_countable_left fun μ ↦
-    measurableSet_setOfPred.mp (measurableSet_isScoreStable μ)).setOf
+    measurableSet_setOfPred.mp (zO μ)).setOf
 end StepA
 end
 
@@ -520,7 +520,7 @@ private theorem measurePreserving_rankRowsEquiv (n : ℕ) :
     simp [← Equiv.eq_symm_apply]]
   rw [StableMarriage.uniformProfile, PMF.toMeasure_apply_singleton _ p (measurableSet_singleton _)]
   simp [← Fintype.card_congr (rankRowsEquiv n), ENNReal.inv_pow]
-private noncomputable def continuousScoreLaw (n : ℕ) : Measure (ScoreProfile n) :=
+private noncomputable def continuousScoreLaw (n : ℕ) : Measure (qG n) :=
   Measure.pi fun _ : Fin n ⊕ Fin n ↦ Measure.pi fun _ : Fin n ↦ unitScoreLaw
 private instance (n : ℕ) : IsProbabilityMeasure (continuousScoreLaw n) :=
   inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ⊕ Fin n ↦
@@ -534,9 +534,9 @@ theorem measurePreserving_profileOfScores (n : ℕ) :
   (measurePreserving_rankRowsEquiv n).comp
     (measurePreserving_pi _ _ fun _ ↦
       measurePreserving_rank_of_iid unitScoreLaw (measurable_rankPermutation n)
-        (fun _ hx ↦ rankPermutation_lt_iff hx))
-private def scoreMarkEvent (n : ℕ) : Set (ScoreProfile n × StableMarriage.Matching n) :=
-  {z | IsScoreStable z.1 z.2}
+        (fun _ hx ↦ qh hx))
+private def scoreMarkEvent (n : ℕ) : Set (qG n × StableMarriage.Matching n) :=
+  {z | qE z.1 z.2}
 private theorem measurableSet_scoreMarkEvent (n : ℕ) :
     MeasurableSet (scoreMarkEvent n) :=
   measurableSet_scoreStableEvent n
@@ -553,7 +553,7 @@ theorem score_mark_event_ae_eq (n : ℕ) :
   ((Measure.quasiMeasurePreserving_fst
     (μ := continuousScoreLaw n) (ν := uniformMarkLaw (StableMarriage.Matching n))).ae
       (ae_injective_rows n)).mono fun z hz ↦
-    propext (isStable_profileOfScores_iff hz z.2).symm
+    propext (zf hz z.2).symm
 theorem score_mark_event_mass_eq (n : ℕ) :
     ((continuousScoreLaw n).prod (uniformMarkLaw (StableMarriage.Matching n))) (scoreMarkEvent n) =
     ((StableMarriage.uniformProfile n).toMeasure.prod
@@ -562,7 +562,7 @@ theorem score_mark_event_mass_eq (n : ℕ) :
     ((measurePreserving_scoreAndMark n).measure_preimage
       (measurableSet_stableMarkEvent n).nullMeasurableSet)
 private noncomputable def scoreMarkedLaw (n : ℕ) :
-    Measure (ScoreProfile n × StableMarriage.Matching n) :=
+    Measure (qG n × StableMarriage.Matching n) :=
   markedLaw (continuousScoreLaw n) (scoreMarkEvent n)
 private instance (n : ℕ) : IsProbabilityMeasure (scoreMarkedLaw n) :=
   markedLaw_isProbabilityMeasure (continuousScoreLaw n)
@@ -578,7 +578,7 @@ theorem markedNormalizer_scoreMarkEvent (n : ℕ) :
       (by simp [Fintype.card_ne_zero]) (by simp), one_mul,
     markedNormalizer_stableMarkEvent] using h
 theorem continuous_mark_counting_identity (n : ℕ)
-    {f : ScoreProfile n × StableMarriage.Matching n → ℝ≥0∞} (hf : Measurable f) :
+    {f : qG n × StableMarriage.Matching n → ℝ≥0∞} (hf : Measurable f) :
     ENNReal.ofReal (StableMarriage.expectedNumStableMatchings n) *
       (∫⁻ z, f z ∂scoreMarkedLaw n) =
       ∫⁻ x, ∑ m, (scoreMarkEvent n).indicator f (x, m) ∂continuousScoreLaw n := by
@@ -594,16 +594,16 @@ open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal StepA
 namespace StepA
 variable {n : ℕ}
-private def maleSpouseScore (x : ScoreProfile n) (μ : Matching n) (i : Fin n) : ℝ :=
+private def qo (x : qG n) (μ : Matching n) (i : Fin n) : ℝ :=
   x (.inl i) (μ i)
-private def femaleSpouseScore (x : ScoreProfile n) (μ : Matching n) (j : Fin n) : ℝ :=
+private def zI (x : qG n) (μ : Matching n) (j : Fin n) : ℝ :=
   x (.inr j) (μ.symm j)
-private def femaleSpouseTotal (x : ScoreProfile n) (μ : Matching n) : ℝ :=
-  ∑ j, femaleSpouseScore x μ j
-private def GoodSpouseScores (x : ScoreProfile n) (μ : Matching n) : Prop :=
-  2 ≤ femaleSpouseTotal x μ ∧
-    (∀ j, femaleSpouseScore x μ j / femaleSpouseTotal x μ ≤ 12 * Real.log n / n) ∧
-    (∀ i, maleSpouseScore x μ i ≤ 8 * Real.log n / (femaleSpouseTotal x μ - 1))
+private def qL (x : qG n) (μ : Matching n) : ℝ :=
+  ∑ j, zI x μ j
+private def GoodSpouseScores (x : qG n) (μ : Matching n) : Prop :=
+  2 ≤ qL x μ ∧
+    (∀ j, zI x μ j / qL x μ ≤ 12 * Real.log n / n) ∧
+    (∀ i, qo x μ i ≤ 8 * Real.log n / (qL x μ - 1))
 theorem ae_unitOpen_scores (n : ℕ) :
     ∀ᵐ x ∂continuousScoreLaw n, ∀ r i, x r i ∈ Ioo (0 : ℝ) 1 := by
   have hopen : ∀ᵐ t ∂unitScoreLaw, t ∈ Ioo (0 : ℝ) 1 := by
@@ -621,32 +621,32 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped ENNReal BigOperators Topology
 namespace StepA
-private def scoreSimplex (n : ℕ) (s : ℝ) : Set (Fin n → ℝ) :=
+private def qZ (n : ℕ) (s : ℝ) : Set (Fin n → ℝ) :=
   {y | (∀ i, 0 ≤ y i) ∧ ∑ i, y i ≤ s}
-theorem measurableSet_scoreSimplex (n : ℕ) (s : ℝ) :
-    MeasurableSet (scoreSimplex n s) := by
-  unfold scoreSimplex
+theorem zR (n : ℕ) (s : ℝ) :
+    MeasurableSet (qZ n s) := by
+  unfold qZ
   rw [ofPred_and, ofPred_forall]
   exact (MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const (measurable_pi_apply i)).inter
     (measurableSet_le (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i) measurable_const)
 theorem volume_scoreSimplex (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
-    volume (scoreSimplex n s) = ENNReal.ofReal (s ^ n / (n.factorial : ℝ)) := by
+    volume (qZ n s) = ENNReal.ofReal (s ^ n / (n.factorial : ℝ)) := by
   induction n generalizing s with
   | zero =>
-    simp [scoreSimplex, hs, volume_pi]
+    simp [qZ, hs, volume_pi]
   | succ n ih =>
     let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) ↦ ℝ) 0
     let S : Set (ℝ × (Fin n → ℝ)) :=
-      {a | 0 ≤ a.1 ∧ a.2 ∈ scoreSimplex n (s - a.1)}
-    have heq : e ⁻¹' S = scoreSimplex (n + 1) s := by
+      {a | 0 ≤ a.1 ∧ a.2 ∈ qZ n (s - a.1)}
+    have heq : e ⁻¹' S = qZ (n + 1) s := by
       ext y
       simp only [e, MeasurableEquiv.piFinSuccAbove_apply, Fin.insertNthEquiv_symm_apply,
-        Fin.removeNth, Fin.succAbove_zero, Set.mem_preimage, S, scoreSimplex, mem_ofPred_eq,
+        Fin.removeNth, Fin.succAbove_zero, Set.mem_preimage, S, qZ, mem_ofPred_eq,
         Fin.forall_fin_succ, Fin.sum_univ_succ]
       exact ⟨fun h ↦ ⟨⟨h.1, h.2.1⟩, by linarith [h.2.2]⟩,
         fun h ↦ ⟨h.1.1, h.1.2, by linarith [h.2]⟩⟩
     have hS : MeasurableSet S :=
-      e.measurableSet_preimage.mp (heq.symm ▸ measurableSet_scoreSimplex _ _)
+      e.measurableSet_preimage.mp (heq.symm ▸ zR _ _)
     have he : MeasurePreserving e volume volume :=
       volume_preserving_piFinSuccAbove _ _
     rw [← heq, he.measure_preimage_emb e.measurableEmbedding]
@@ -659,7 +659,7 @@ theorem volume_scoreSimplex (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
       · rw [indicator_of_mem ht, ← ih (sub_nonneg.mpr ht.2)]
         congr 1
         ext y
-        change (0 ≤ t ∧ y ∈ scoreSimplex n (s - t)) ↔ y ∈ scoreSimplex n (s - t)
+        change (0 ≤ t ∧ y ∈ qZ n (s - t)) ↔ y ∈ qZ n (s - t)
         exact and_iff_right ht.1
       · rw [indicator_of_notMem ht]
         have hempty : Prod.mk t ⁻¹' S = ∅ := by
@@ -684,12 +684,12 @@ theorem volume_scoreSimplex (n : ℕ) {s : ℝ} (hs : 0 ≤ s) :
     simp [div_eq_mul_inv, mul_inv_rev, mul_comm, mul_left_comm]
 theorem volume_scoreSimplex_coordinate_lower_bound (n : ℕ) (i : Fin n) {s a : ℝ}
     (ha : 0 ≤ a) (has : a ≤ s) :
-    volume (scoreSimplex n s ∩ {y | a ≤ y i}) =
+    volume (qZ n s ∩ {y | a ≤ y i}) =
       ENNReal.ofReal ((s - a) ^ n / (n.factorial : ℝ)) := by
   have htrans : (fun y : Fin n → ℝ ↦ y + Pi.single i a) ⁻¹'
-      (scoreSimplex n s ∩ {y | a ≤ y i}) = scoreSimplex n (s - a) := by
+      (qZ n s ∩ {y | a ≤ y i}) = qZ n (s - a) := by
     ext y
-    simp only [mem_preimage, mem_inter_iff, scoreSimplex, mem_ofPred_eq, Pi.add_apply,
+    simp only [mem_preimage, mem_inter_iff, qZ, mem_ofPred_eq, Pi.add_apply,
       Finset.sum_add_distrib, Finset.sum_pi_single', Finset.mem_univ, ite_true, Pi.single_eq_same]
     constructor
     · rintro ⟨⟨hy, hsum⟩, hi⟩
@@ -707,14 +707,14 @@ theorem volume_scoreSimplex_coordinate_lower_bound (n : ℕ) (i : Fin n) {s a : 
   let v : Fin n → ℝ := Pi.single i a
   have hmeasure := (measurePreserving_add_right (volume : Measure (Fin n → ℝ))
     v).measure_preimage_emb (measurableEmbedding_addRight v)
-      (scoreSimplex n s ∩ {y | a ≤ y i})
+      (qZ n s ∩ {y | a ≤ y i})
   change volume ((fun y : Fin n → ℝ ↦ y + Pi.single i a) ⁻¹'
-      (scoreSimplex n s ∩ {y | a ≤ y i})) = _ at hmeasure
+      (qZ n s ∩ {y | a ≤ y i})) = _ at hmeasure
   rw [htrans, volume_scoreSimplex n (sub_nonneg.mpr has)] at hmeasure
   exact hmeasure.symm
 theorem volume_scoreSimplex_shell_large_coordinate_le (n : ℕ) (i : Fin n)
     {l u a : ℝ} (hl : 0 < l) (ha : 0 ≤ a) (hau : a * l ≤ u) :
-    volume {y : Fin n → ℝ | y ∈ scoreSimplex n u ∧ l ≤ ∑ j, y j ∧
+    volume {y : Fin n → ℝ | y ∈ qZ n u ∧ l ≤ ∑ j, y j ∧
       a < y i / (∑ j, y j)} ≤ ENNReal.ofReal ((u - a * l) ^ n / (n.factorial : ℝ)) := by
   rw [← volume_scoreSimplex_coordinate_lower_bound n i (mul_nonneg ha hl.le) hau]
   apply measure_mono
@@ -731,15 +731,15 @@ open scoped ENNReal BigOperators
 namespace StepA
 private noncomputable def spouseAngle {n : ℕ} (x : Fin n → ℝ) (i : Fin n) : ℝ :=
   x i / (∑ j, x j)
-theorem measurable_spouseAngle (n : ℕ) : Measurable (@spouseAngle n) :=
+theorem qi (n : ℕ) : Measurable (@spouseAngle n) :=
   measurable_pi_iff.2 fun i ↦ (measurable_pi_apply i).div
     (Finset.measurable_sum _ fun j _ ↦ measurable_pi_apply j)
 private noncomputable def spouseAngularLaw (n : ℕ) : Measure (Fin n → ℝ) :=
-  (n.factorial : ℝ≥0∞) • Measure.map spouseAngle (volume.restrict (scoreSimplex n 1))
+  (n.factorial : ℝ≥0∞) • Measure.map spouseAngle (volume.restrict (qZ n 1))
 theorem isProbabilityMeasure_spouseAngularLaw (n : ℕ) :
     IsProbabilityMeasure (spouseAngularLaw n) := by
   refine ⟨?_⟩
-  rw [spouseAngularLaw, Measure.smul_apply, Measure.map_apply (measurable_spouseAngle n)
+  rw [spouseAngularLaw, Measure.smul_apply, Measure.map_apply (qi n)
     MeasurableSet.univ, preimage_univ, Measure.restrict_apply_univ,
     volume_scoreSimplex n zero_le_one]
   have hf : (n.factorial : ℝ≥0∞) ≠ 0 := by positivity
@@ -756,7 +756,7 @@ private instance (n : ℕ) : SigmaFinite (spouseRadialLaw n) := by
 theorem ae_spouseRadialLaw_pos (n : ℕ) :
     ∀ᵐ s ∂(spouseRadialLaw n), 0 < s := by
   exact (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioi)
-private theorem measurable_spouseTotal (n : ℕ) :
+private theorem zY (n : ℕ) :
     Measurable (fun x : Fin n → ℝ ↦ ∑ i, x i) :=
   Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
 private theorem measurableSet_spouseOrthant (n : ℕ) :
@@ -765,23 +765,23 @@ private theorem measurableSet_spouseOrthant (n : ℕ) :
   exact MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const (measurable_pi_apply i)
 theorem ae_spouseAngularLaw {n : ℕ} (hn : 0 < n) :
     ∀ᵐ w ∂(spouseAngularLaw n), (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 := by
-  have hs0 : volume (scoreSimplex n 0) = 0 := by
+  have hs0 : volume (qZ n 0) = 0 := by
     rw [volume_scoreSimplex n le_rfl, zero_pow hn.ne', zero_div, ENNReal.ofReal_zero]
   have hu := ae_restrict_mem (μ := (volume : Measure (Fin n → ℝ)))
-    (measurableSet_scoreSimplex n 1)
-  have hz : ∀ᵐ x ∂((volume : Measure (Fin n → ℝ)).restrict (scoreSimplex n 1)),
-      x ∉ scoreSimplex n 0 := by
+    (zR n 1)
+  have hz : ∀ᵐ x ∂((volume : Measure (Fin n → ℝ)).restrict (qZ n 1)),
+      x ∉ qZ n 0 := by
     rw [ae_iff]
-    change (volume.restrict (scoreSimplex n 1)) {x | ¬ x ∉ scoreSimplex n 0} = 0
+    change (volume.restrict (qZ n 1)) {x | ¬ x ∉ qZ n 0} = 0
     simp only [not_not, ofPred_mem_eq]
-    rw [Measure.restrict_apply (measurableSet_scoreSimplex n 0)]
+    rw [Measure.restrict_apply (zR n 0)]
     exact le_antisymm ((measure_mono inter_subset_left).trans_eq hs0) zero_le
   rw [spouseAngularLaw]
   apply Measure.ae_smul_measure
-  rw [ae_map_iff (measurable_spouseAngle n).aemeasurable
+  rw [ae_map_iff (qi n).aemeasurable
     (show MeasurableSet {w : Fin n → ℝ | (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1} from
       (measurableSet_spouseOrthant n).inter
-        (measurableSet_eq_fun (measurable_spouseTotal n) measurable_const))]
+        (measurableSet_eq_fun (zY n) measurable_const))]
   · filter_upwards [hu, hz] with x hx hx0
     have hsum : 0 < ∑ i, x i := lt_of_not_ge fun h ↦ hx0 ⟨hx.1, h⟩
     exact ⟨fun i ↦ div_nonneg (hx.1 i) hsum.le, by
@@ -827,10 +827,10 @@ theorem spouseRadialLaw_Iic {n : ℕ} (hn : 0 < n) (u : ℝ) :
   · have hu' : u ≤ 0 := le_of_not_gt hu
     simp [Ioc_eq_empty_of_le hu', max_eq_right hu', zero_pow hn.ne']
 private def angularSector (n : ℕ) (u : ℝ) (t : Set (Fin n → ℝ)) : Set (Fin n → ℝ) :=
-  scoreSimplex n u ∩ spouseAngle ⁻¹' t
+  qZ n u ∩ spouseAngle ⁻¹' t
 private theorem measurableSet_angularSector {n : ℕ} (u : ℝ) {t : Set (Fin n → ℝ)}
     (ht : MeasurableSet t) : MeasurableSet (angularSector n u t) :=
-  (measurableSet_scoreSimplex n u).inter (ht.preimage (measurable_spouseAngle n))
+  (zR n u).inter (ht.preimage (qi n))
 private theorem spouseAngle_scale {n : ℕ} (x : Fin n → ℝ) {c : ℝ} (hc : c ≠ 0) :
     spouseAngle (fun i ↦ c * x i) = spouseAngle x := by
   funext i
@@ -847,14 +847,14 @@ private theorem volume_angularSector {n : ℕ} (u : ℝ) (hu : 0 < u)
     spouseAngle_scale x (inv_ne_zero hu.ne')]
   have hmul : ∀ z : ℝ, u⁻¹ * z ≤ 1 ↔ z ≤ u := fun z ↦ by
     rw [inv_mul_eq_div, div_le_iff₀ hu, one_mul]
-  simp only [scoreSimplex, mem_ofPred_eq, ← Finset.mul_sum, hmul]
+  simp only [qZ, mem_ofPred_eq, ← Finset.mul_sum, hmul]
   have hsign : ∀ z : ℝ, 0 ≤ u⁻¹ * z ↔ 0 ≤ z := fun z ↦
     (mul_nonneg_iff_of_pos_left (inv_pos.mpr hu))
   simp only [hsign]
 private theorem spouseAngularLaw_apply {n : ℕ} {t : Set (Fin n → ℝ)} (ht : MeasurableSet t) :
     spouseAngularLaw n t = (n.factorial : ℝ≥0∞) * volume (angularSector n 1 t) := by
-  rw [spouseAngularLaw, Measure.smul_apply, Measure.map_apply (measurable_spouseAngle n) ht,
-    Measure.restrict_apply (ht.preimage (measurable_spouseAngle n))]
+  rw [spouseAngularLaw, Measure.smul_apply, Measure.map_apply (qi n) ht,
+    Measure.restrict_apply (ht.preimage (qi n))]
   simp only [smul_eq_mul, angularSector, inter_comm]
 private theorem volume_angularSector_eq_mul {n : ℕ} (hn : 0 < n) (u : ℝ)
     {t : Set (Fin n → ℝ)} (ht : MeasurableSet t) :
@@ -867,9 +867,9 @@ private theorem volume_angularSector_eq_mul {n : ℕ} (hn : 0 < n) (u : ℝ)
     rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity),
       div_mul_cancel₀ _ hnR'.ne']
   · have hu' : u ≤ 0 := le_of_not_gt hu
-    have hsub : angularSector n u t ⊆ scoreSimplex n 0 :=
+    have hsub : angularSector n u t ⊆ qZ n 0 :=
       fun _ hx ↦ ⟨hx.1.1, hx.1.2.trans hu'⟩
-    have h0 : volume (scoreSimplex n 0) = 0 := by
+    have h0 : volume (qZ n 0) = 0 := by
       rw [volume_scoreSimplex n le_rfl, zero_pow hn.ne', zero_div, ENNReal.ofReal_zero]
     simp only [max_eq_right hu', zero_pow hn.ne', zero_div, ENNReal.ofReal_zero, zero_mul]
     exact le_antisymm ((measure_mono hsub).trans_eq h0) zero_le
@@ -884,11 +884,11 @@ private theorem measure_angularRay_radius {n : ℕ} (hn : 0 < n)
   have hμ (u : ℝ) : μ (Iic u) = volume (angularSector n u t) := by
     change (Measure.map (fun x : Fin n → ℝ ↦ ∑ i, x i)
       (volume.restrict (angularRay t))) (Iic u) = _
-    rw [Measure.map_apply (measurable_spouseTotal n) measurableSet_Iic,
-      Measure.restrict_apply (measurableSet_Iic.preimage (measurable_spouseTotal n))]
+    rw [Measure.map_apply (zY n) measurableSet_Iic,
+      Measure.restrict_apply (measurableSet_Iic.preimage (zY n))]
     congr 1
     ext x
-    simp only [angularRay, angularSector, scoreSimplex, mem_inter_iff, mem_preimage,
+    simp only [angularRay, angularSector, qZ, mem_inter_iff, mem_preimage,
       mem_Iic, mem_ofPred_eq]
     tauto
   have hcdf (u : ℝ) : μ (Iic u) = ν (Iic u) := by
@@ -898,7 +898,7 @@ private theorem measure_angularRay_radius {n : ℕ} (hn : 0 < n)
     rw [hμ]
     exact ne_top_of_le_ne_top (by rw [volume_scoreSimplex n (le_max_right u 0)]; simp)
       (measure_mono fun x hx ↦ ⟨hx.1.1, hx.1.2.trans (le_max_left u 0)⟩ :
-        volume (angularSector n u t) ≤ volume (scoreSimplex n (max u 0)))
+        volume (angularSector n u t) ≤ volume (qZ n (max u 0)))
   apply Measure.ext_of_Ioc' μ ν
   · intro a b _
     exact ne_top_of_le_ne_top (hfin b) (measure_mono fun _ hx ↦ hx.2)
@@ -917,11 +917,11 @@ private theorem measure_map_spouseRadialAngular {n : ℕ} (hn : 0 < n) :
   apply Measure.prod_eq
   intro s t hs ht
   have hmeas : Measurable (fun x : Fin n → ℝ ↦ (∑ i, x i, spouseAngle x)) :=
-    (measurable_spouseTotal n).prodMk (measurable_spouseAngle n)
+    (zY n).prodMk (qi n)
   rw [Measure.map_apply hmeas (hs.prod ht), Measure.restrict_apply ((hs.prod ht).preimage hmeas)]
   rw [← mul_comm, ← smul_eq_mul, ← Measure.smul_apply, ← measure_angularRay_radius hn ht,
-    Measure.map_apply (measurable_spouseTotal n) hs,
-    Measure.restrict_apply (hs.preimage (measurable_spouseTotal n))]
+    Measure.map_apply (zY n) hs,
+    Measure.restrict_apply (hs.preimage (zY n))]
   congr 1
   ext x
   simp only [mem_inter_iff, mem_preimage, mem_prod, mem_ofPred_eq, angularRay]
@@ -933,7 +933,7 @@ theorem lintegral_spouseRadialAngular {n : ℕ} (hn : 0 < n)
   let decode : ℝ × (Fin n → ℝ) → (Fin n → ℝ) := fun p i ↦ p.1 * p.2 i
   have hdecode : Measurable decode := by unfold decode; fun_prop
   have hpair : Measurable (fun x : Fin n → ℝ ↦ (∑ i, x i, spouseAngle x)) :=
-    (measurable_spouseTotal n).prodMk (measurable_spouseAngle n)
+    (zY n).prodMk (qi n)
   rw [← lintegral_prod (fun p ↦ f (decode p)) (hf.comp hdecode).aemeasurable,
     ← measure_map_spouseRadialAngular hn]
   change _ = ∫⁻ z, (f ∘ decode) z ∂(Measure.map (fun x : Fin n → ℝ ↦
@@ -1066,21 +1066,21 @@ theorem measure_iidExponential_exists_gt_le (n : ℕ) {L : ℝ} (hL : 0 ≤ L) :
   refine (measure_iUnion_le _).trans ?_
   rw [tsum_fintype]
   simp only [hE, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ν, le_refl]
-private def clippedExponentialSquare (L t : ℝ) : ℝ := min (t ^ (2 : ℕ)) (L ^ (2 : ℕ))
+private def qp (L t : ℝ) : ℝ := min (t ^ (2 : ℕ)) (L ^ (2 : ℕ))
 theorem measure_iidExponential_sum_clippedSquare_gt_le (n : ℕ) {L : ℝ} (hL : 0 < L) :
-    iidExponentialScoreLaw n {x | 6 * (n : ℝ) < ∑ i, clippedExponentialSquare L (x i)} ≤
+    iidExponentialScoreLaw n {x | 6 * (n : ℝ) < ∑ i, qp L (x i)} ≤
       ENNReal.ofReal (Real.exp (- (2 * (n : ℝ)) / L ^ (2 : ℕ))) := by
   let ν (i : Fin n) := expMeasure (1 : ℝ)
-  have hg : Measurable (clippedExponentialSquare L) := by unfold clippedExponentialSquare; fun_prop
-  have hb (z : ℝ) : clippedExponentialSquare L z ∈ Icc 0 (L ^ (2 : ℕ)) :=
+  have hg : Measurable (qp L) := by unfold qp; fun_prop
+  have hb (z : ℝ) : qp L z ∈ Icc 0 (L ^ (2 : ℕ)) :=
     ⟨le_min (sq_nonneg _) (sq_nonneg _), min_le_right _ _⟩
   have hmass (i : Fin n) :
-      (∫⁻ z, ENNReal.ofReal (clippedExponentialSquare L z) ∂ν i) ≤ ENNReal.ofReal (2 : ℝ) := by
+      (∫⁻ z, ENNReal.ofReal (qp L z) ∂ν i) ≤ ENNReal.ofReal (2 : ℝ) := by
     calc
       _ ≤ ∫⁻ z, ENNReal.ofReal (z ^ (2 : ℕ)) ∂ν i :=
         lintegral_mono fun _ ↦ ENNReal.ofReal_le_ofReal (min_le_left _ _)
       _ = _ := lintegral_expMeasure_one_sq.trans (by norm_num)
-  refine (measure_pi_boundedSum_gt_le ν (fun _ ↦ clippedExponentialSquare L)
+  refine (measure_pi_boundedSum_gt_le ν (fun _ ↦ qp L)
     (fun _ ↦ hg) (sq_pos_of_pos hL) (fun _ ↦ hb) (fun _ ↦ (2 : ℝ))
     (fun _ ↦ by norm_num) hmass _).trans ?_
   apply ENNReal.ofReal_le_ofReal
@@ -1099,7 +1099,7 @@ theorem measure_iidExponential_angleSquare_gt_le {n : ℕ} (hn : 0 < n) {L : ℝ
     (measurePreserving_eval ν i).quasiMeasurePreserving.ae ae_expMeasure_one_nonneg
   let A : Set (Fin n → ℝ) := {x | (∑ i, x i) < (n : ℝ) / 2}
   let B : Set (Fin n → ℝ) := {x | ∃ i, L < x i}
-  let C : Set (Fin n → ℝ) := {x | 6 * (n : ℝ) < ∑ i, clippedExponentialSquare L (x i)}
+  let C : Set (Fin n → ℝ) := {x | 6 * (n : ℝ) < ∑ i, qp L (x i)}
   let U : Set (Fin n → ℝ) := (A ∪ B) ∪ C
   have hsub : {x | 24 < pittelAngularSquareScore (spouseAngle x)}
       ≤ᵐ[iidExponentialScoreLaw n] U := by
@@ -1112,8 +1112,8 @@ theorem measure_iidExponential_angleSquare_gt_le {n : ℕ} (hn : 0 < n) {L : ℝ
     · exact Or.inr hC
     exfalso
     have hT : (n : ℝ) / 2 ≤ ∑ i, x i := le_of_not_gt hA
-    have hS : (∑ i, clippedExponentialSquare L (x i)) ≤ 6 * (n : ℝ) := le_of_not_gt hC
-    have he : (∑ i, (x i) ^ (2 : ℕ)) = ∑ i, clippedExponentialSquare L (x i) := by
+    have hS : (∑ i, qp L (x i)) ≤ 6 * (n : ℝ) := le_of_not_gt hC
+    have he : (∑ i, (x i) ^ (2 : ℕ)) = ∑ i, qp L (x i) := by
       refine Finset.sum_congr rfl fun i _ ↦ ?_
       have hi : x i ≤ L := le_of_not_gt fun hi ↦ hB ⟨i, hi⟩
       exact (min_eq_left (pow_le_pow_left₀ (hx i) hi 2)).symm
@@ -1300,14 +1300,14 @@ private theorem map_spouseAngle_pi_expMeasure_one_apply {n : ℕ} (hn : 0 < n)
   let E : Set (Fin n → ℝ) := spouseAngle ⁻¹' A
   let F : (Fin n → ℝ) → ℝ≥0∞ :=
     E.indicator (fun x ↦ ENNReal.ofReal (Real.exp (-(∑ i, x i))))
-  have hE : MeasurableSet E := hA.preimage (measurable_spouseAngle n)
+  have hE : MeasurableSet E := hA.preimage (qi n)
   have hsum : Measurable (fun x : Fin n → ℝ ↦ ∑ i, x i) :=
     Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
   have hF : Measurable F :=
     (hsum.neg.exp.ennreal_ofReal).indicator hE
   calc
     _ = ∫⁻ x, F x ∂(volume.restrict {x : Fin n → ℝ | ∀ i, 0 ≤ x i}) := by
-      rw [Measure.map_apply (measurable_spouseAngle n) hA,
+      rw [Measure.map_apply (qi n) hA,
         pi_expMeasure_one_eq_withDensity_spouseOrthant, withDensity_apply _ hE,
         ← lintegral_indicator hE]
     _ = ∫⁻ s, ∫⁻ w, F (fun i ↦ s * w i) ∂spouseAngularLaw n ∂spouseRadialLaw n :=
@@ -1344,7 +1344,7 @@ theorem map_spouseAngle_pi_expMeasure_one {n : ℕ} (hn : 0 < n) :
   let (_i : Fin n) : IsProbabilityMeasure (expMeasure 1) :=
     isProbabilityMeasure_expMeasure (by norm_num)
   have htotal := map_spouseAngle_pi_expMeasure_one_apply hn (A := univ) MeasurableSet.univ
-  rw [Measure.map_apply (measurable_spouseAngle n) MeasurableSet.univ, preimage_univ,
+  rw [Measure.map_apply (qi n) MeasurableSet.univ, preimage_univ,
     measure_univ, measure_univ, mul_one] at htotal
   ext1 A hA
   rw [map_spouseAngle_pi_expMeasure_one_apply hn hA, ← htotal, one_mul]
@@ -1361,7 +1361,7 @@ private noncomputable def scoreRowKernel (J : Finset ι) (y : ι → ℝ) (x : �
   ∏ j ∈ J, (1 - x * y j)
 private noncomputable def scoreRowMass (J : Finset ι) (y : ι → ℝ) (a b : ℝ) : ℝ :=
   ∫ x in a..b, scoreRowKernel J y x
-theorem continuous_scoreRowKernel (J : Finset ι) (y : ι → ℝ) :
+theorem qV (J : Finset ι) (y : ι → ℝ) :
     Continuous (scoreRowKernel J y) := by
   unfold scoreRowKernel
   fun_prop
@@ -1429,7 +1429,7 @@ theorem scoreRowMass_le_exp_tail {J : Finset ι} {y : ι → ℝ}
     scoreRowMass J y a b ≤ ∫ x in a..b, Real.exp (-r * x) := by
       unfold scoreRowMass
       refine intervalIntegral.integral_mono_on hab
-        ((continuous_scoreRowKernel J y).intervalIntegrable _ _)
+        ((qV J y).intervalIntegrable _ _)
         (Continuous.intervalIntegrable (by fun_prop) _ _) fun x hx ↦ ?_
       have hx' : x ∈ Icc (0 : ℝ) 1 := ⟨ha.trans hx.1, hx.2.trans hb⟩
       exact (scoreRowKernel_le_exp hy₀ hy₁ hx').trans (Real.exp_le_exp.mpr
@@ -1445,7 +1445,7 @@ theorem scoreRowMass_le_finite_exp {J : Finset ι} {y : ι → ℝ}
     scoreRowMass J y 0 1 ≤ ∫ x in (0 : ℝ)..1, Real.exp c * Real.exp (-s * x) := by
       unfold scoreRowMass
       refine intervalIntegral.integral_mono_on (by norm_num)
-        ((continuous_scoreRowKernel J y).intervalIntegrable _ _)
+        ((qV J y).intervalIntegrable _ _)
         (Continuous.intervalIntegrable (by fun_prop) _ _) fun x hx ↦ ?_
       refine (scoreRowKernel_le_exp hy₀ hy₁ hx).trans ?_
       rw [← Real.exp_add]
@@ -1468,7 +1468,7 @@ theorem scoreRowMass_lower {J : Finset ι} {y : ι → ℝ}
       rw [intervalIntegral.integral_const]; simp [q]; ring
     _ ≤ ∫ x in (0 : ℝ)..q, scoreRowKernel J y x := by
       refine intervalIntegral.integral_mono_on hq₀ (continuous_const.intervalIntegrable _ _)
-        ((continuous_scoreRowKernel J y).intervalIntegrable _ _) fun x hx ↦ ?_
+        ((qV J y).intervalIntegrable _ _) fun x hx ↦ ?_
       have hxs : x * (∑ j ∈ J, y j) ≤ 1 / 2 :=
         (mul_le_mul_of_nonneg_left hsum hx.1).trans
           ((mul_le_mul_of_nonneg_right hx.2 hs₀.le).trans_eq hqprod)
@@ -1477,13 +1477,13 @@ theorem scoreRowMass_lower {J : Finset ι} {y : ι → ℝ}
     _ ≤ scoreRowMass J y 0 1 := by
       unfold scoreRowMass
       refine intervalIntegral.integral_mono_interval le_rfl hq₀ hq₁ ?_
-        ((continuous_scoreRowKernel J y).intervalIntegrable _ _)
+        ((qV J y).intervalIntegrable _ _)
       exact (MeasureTheory.ae_restrict_iff' measurableSet_Ioc).mpr
         (Filter.Eventually.of_forall fun x hx ↦
           scoreRowKernel_nonneg hy₀ hy₁ (Ioc_subset_Icc_self hx))
 private noncomputable def rowEligibilityProbability (x y : ℝ) : ℝ :=
   (1 - x) * y / (1 - x * y)
-theorem rowEligibilityProbability_nonneg {x y : ℝ} (hx : x ∈ Ico (0 : ℝ) 1)
+theorem zj {x y : ℝ} (hx : x ∈ Ico (0 : ℝ) 1)
     (hy : y ∈ Icc (0 : ℝ) 1) : 0 ≤ rowEligibilityProbability x y := by
   unfold rowEligibilityProbability
   have hxy : x * y ≤ x := by simpa using mul_le_mul_of_nonneg_left hy.2 hx.1
@@ -1517,13 +1517,13 @@ theorem scoreRowSuccessor_le {J : Finset ι} {y : ι → ℝ} {x v : ℝ}
   have hmass :
       scoreRowMass J (fun j ↦ rowEligibilityProbability x (y j)) 0 1 ≤ 1 / r := by
     simpa using scoreRowMass_le_exp_tail
-      (fun j hj ↦ rowEligibilityProbability_nonneg hx (hy j hj))
+      (fun j hj ↦ zj hx (hy j hj))
       (fun j hj ↦ rowEligibilityProbability_le_one hx (hy j hj))
       hr hr' le_rfl (by norm_num) le_rfl
   have hden : 0 < 1 - x * v := by
     have h := mul_le_mul_of_nonneg_left hv.2 hx.1
     nlinarith [hx.2]
-  refine (mul_le_mul_of_nonneg_left hmass (rowEligibilityProbability_nonneg hx hv)).trans_eq ?_
+  refine (mul_le_mul_of_nonneg_left hmass (zj hx hv)).trans_eq ?_
   dsimp [r, rowEligibilityProbability]
   field_simp
 theorem scoreRowMass_div_le_exp_tail {J : Finset ι} {y : ι → ℝ}
@@ -1698,12 +1698,12 @@ theorem rowNonblockingLaw_apply_avoiding {x a y : ℝ} (hxa : x ≤ a)
     inter_eq_left.mpr (compl_subset_compl.mpr hsub), measure_compl hs (measure_ne_top _ _),
     measure_univ, Measure.prod_prod, unitScoreLaw_apply_Iio ha, unitScoreLaw_apply_Iio hy,
     ← ENNReal.ofReal_mul ha.1, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (mul_nonneg ha.1 hy.1)]
-private def scoreSuccessorPairEvent (x v : ℝ) (y : ι → ℝ) :
+private def ql (x v : ℝ) (y : ι → ℝ) :
     Set ((ℝ × ℝ) × (ι → ℝ × ℝ)) :=
   {z | x < z.1.1 ∧ z.1.2 < v ∧ ∀ h, ¬((z.2 h).1 < z.1.1 ∧ (z.2 h).2 < y h)}
-theorem measurableSet_scoreSuccessorPairEvent [Fintype ι] (x v : ℝ) (y : ι → ℝ) :
-    MeasurableSet (scoreSuccessorPairEvent x v y) := by
-  unfold scoreSuccessorPairEvent
+theorem zN [Fintype ι] (x v : ℝ) (y : ι → ℝ) :
+    MeasurableSet (ql x v y) := by
+  unfold ql
   simp only [ofPred_and, ofPred_forall]
   refine (measurableSet_lt measurable_const measurable_fst.fst).inter
     ((measurableSet_lt measurable_fst.snd measurable_const).inter
@@ -1714,15 +1714,15 @@ theorem measurableSet_scoreSuccessorPairEvent [Fintype ι] (x v : ℝ) (y : ι �
     (measurableSet_lt hmeas.snd measurable_const)).compl
 private theorem scoreSuccessorPairEvent_section {x v : ℝ} (y : ι → ℝ) (uv : ℝ × ℝ)
     (h : uv ∈ Ioi x ×ˢ Iio v) :
-    Prod.mk uv ⁻¹' scoreSuccessorPairEvent x v y =
+    Prod.mk uv ⁻¹' ql x v y =
       Set.pi univ (fun j ↦ (Iio uv.1 ×ˢ Iio (y j))ᶜ) := by
   ext z
-  simp only [mem_preimage, scoreSuccessorPairEvent, mem_ofPred_eq, mem_pi, mem_univ,
+  simp only [mem_preimage, ql, mem_ofPred_eq, mem_pi, mem_univ,
     true_implies, mem_compl_iff, mem_prod, mem_Iio]
   exact ⟨fun h' ↦ h'.2.2, fun h' ↦ ⟨h.1, h.2, h'⟩⟩
 private theorem scoreSuccessorPairEvent_section_empty {x v : ℝ} (y : ι → ℝ) (uv : ℝ × ℝ)
     (h : uv ∉ Ioi x ×ˢ Iio v) :
-    Prod.mk uv ⁻¹' scoreSuccessorPairEvent x v y = ∅ := by
+    Prod.mk uv ⁻¹' ql x v y = ∅ := by
   apply eq_empty_iff_forall_notMem.mpr
   intro z hz
   exact h ⟨hz.1, hz.2.1⟩
@@ -1730,7 +1730,7 @@ theorem scoreSuccessorPairEvent_mass [Fintype ι] {x v : ℝ} {y : ι → ℝ}
     (hx : x ∈ Icc (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
     ((rowNonblockingLaw x v).prod (Measure.pi fun j ↦ rowNonblockingLaw x (y j)))
-        (scoreSuccessorPairEvent x v y) =
+        (ql x v y) =
       ENNReal.ofReal (v * scoreRowMass Finset.univ y x 1) := by
   let T : Set (ℝ × ℝ) := Ioi x ×ˢ Iio v
   let F : ℝ × ℝ → ℝ≥0∞ := fun uv ↦ ENNReal.ofReal (scoreRowKernel Finset.univ y uv.1)
@@ -1739,10 +1739,10 @@ theorem scoreSuccessorPairEvent_mass [Fintype ι] {x v : ℝ} {y : ι → ℝ}
     unfold rowNonblockingLaw unitScoreLaw
     rw [Measure.prod_restrict]
     exact ae_restrict_of_ae (ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc))
-  rw [Measure.prod_apply (measurableSet_scoreSuccessorPairEvent x v y)]
+  rw [Measure.prod_apply (zN x v y)]
   have hsection :
       (fun uv ↦ (Measure.pi fun j ↦ rowNonblockingLaw x (y j))
-        (Prod.mk uv ⁻¹' scoreSuccessorPairEvent x v y)) =ᵐ[rowNonblockingLaw x v]
+        (Prod.mk uv ⁻¹' ql x v y)) =ᵐ[rowNonblockingLaw x v]
           T.indicator F := by
     filter_upwards [hsupp] with uv hu
     by_cases ht : uv ∈ T
@@ -1763,7 +1763,7 @@ theorem scoreSuccessorPairEvent_mass [Fintype ι] {x v : ℝ} {y : ι → ℝ}
     exact (Measure.prod_restrict _ _).symm
   rw [hrestrict]
   have hf : Measurable fun u ↦ ENNReal.ofReal (scoreRowKernel Finset.univ y u) :=
-    (continuous_scoreRowKernel Finset.univ y).measurable.ennreal_ofReal
+    (qV Finset.univ y).measurable.ennreal_ofReal
   unfold F
   rw [show (fun uv : ℝ × ℝ ↦ ENNReal.ofReal (scoreRowKernel Finset.univ y uv.1)) =
     (fun uv : ℝ × ℝ ↦ ENNReal.ofReal (scoreRowKernel Finset.univ y uv.1) * (1 : ℝ≥0∞)) by
@@ -1780,7 +1780,7 @@ theorem scoreSuccessorPairEvent_mass [Fintype ι] {x v : ℝ} {y : ι → ℝ}
     ENNReal.ofReal_mul hv.1, mul_comm (ENNReal.ofReal v)]
   congr 1
   rw [ofReal_integral_eq_lintegral_ofReal]
-  · exact ((continuous_scoreRowKernel Finset.univ y).intervalIntegrable x 1).1
+  · exact ((qV Finset.univ y).intervalIntegrable x 1).1
   · filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc : MeasurableSet (Ioc x 1))]
       with u hu
     exact scoreRowKernel_nonneg (fun j _ ↦ (hy j).1) (fun j _ ↦ (hy j).2)
@@ -1796,7 +1796,7 @@ theorem scoreSuccessorPairEvent_mass_le [Fintype ι] {x v : ℝ} {y : ι → ℝ
     (hx : x ∈ Ico (0 : ℝ) 1) (hv : v ∈ Icc (0 : ℝ) 1)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hsum : 0 < ∑ j, y j) :
     ((rowNonblockingLaw x v).prod (Measure.pi fun j ↦ rowNonblockingLaw x (y j)))
-        (scoreSuccessorPairEvent x v y) ≤
+        (ql x v y) ≤
       (rowNonblockingLaw x v univ * ∏ j, rowNonblockingLaw x (y j) univ) *
         ENNReal.ofReal (v / ((1 - x * v) * (∑ j, y j))) := by
   have hxy (z : ℝ) (hz : z ∈ Icc (0 : ℝ) 1) : 0 < 1 - x * z := by
@@ -1822,25 +1822,25 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ}
-private def IsEligibleSuccessor (p : Profile n) (μ : Matching n) (m w : Fin n) : Prop :=
+private def qa (p : Profile n) (μ : Matching n) (m w : Fin n) : Prop :=
   p.manRank m (μ m) < p.manRank m w ∧ p.womanRank w m < p.womanRank w (μ.symm w)
 private abbrev premiseOf {A B : Prop} (_ : A → B) := A
 private abbrev IsSuccessor (p : Profile n) (μ : Matching n) (m w : Fin n) : Prop :=
   premiseOf (@MarkedLP.IsSuccessor.unique n p μ m w w)
 private theorem IsSuccessor.mk {p : Profile n} {μ : Matching n} {m w : Fin n}
-    (h₁ : IsEligibleSuccessor p μ m w)
-    (h₂ : ∀ w', IsEligibleSuccessor p μ m w' → p.manRank m w ≤ p.manRank m w') :
+    (h₁ : qa p μ m w)
+    (h₂ : ∀ w', qa p μ m w' → p.manRank m w ≤ p.manRank m w') :
     IsSuccessor p μ m w := by
   constructor
   · exact h₁
   · exact h₂
 private theorem IsSuccessor.eligible {p : Profile n} {μ : Matching n} {m w : Fin n}
-    (h : IsSuccessor p μ m w) : IsEligibleSuccessor p μ m w := by
+    (h : IsSuccessor p μ m w) : qa p μ m w := by
   obtain ⟨h₁, _⟩ := h
   exact h₁
 private theorem IsSuccessor.min_rank {p : Profile n} {μ : Matching n} {m w : Fin n}
     (h : IsSuccessor p μ m w) :
-    ∀ w', IsEligibleSuccessor p μ m w' → p.manRank m w ≤ p.manRank m w' := by
+    ∀ w', qa p μ m w' → p.manRank m w ≤ p.manRank m w' := by
   obtain ⟨_, h₂⟩ := h
   exact h₂
 private abbrev IsExposedRotation (p : Profile n) (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : Prop :=
@@ -1859,35 +1859,35 @@ private theorem IsExposedRotation.successor {p : Profile n} {μ : Matching n} {�
     (h : IsExposedRotation p μ ρ) : ∀ m, ρ m ≠ m → IsSuccessor p μ m (μ (ρ m)) := by
   obtain ⟨_, h₂⟩ := h
   exact h₂
-private def eliminateRotation (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : Matching n :=
+private def qF (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : Matching n :=
   ρ.trans μ
 @[simp] theorem eliminateRotation_apply (μ : Matching n) (ρ : Equiv.Perm (Fin n)) (m : Fin n) :
-    eliminateRotation μ ρ m = μ (ρ m) := rfl
+    qF μ ρ m = μ (ρ m) := rfl
 variable {p : Profile n} {μ : Matching n} {ρ : Equiv.Perm (Fin n)}
 theorem IsSuccessor.unique {m w w' : Fin n}
     (h : IsSuccessor p μ m w) (h' : IsSuccessor p μ m w') : w = w' :=
   (p.manRank m).injective <| le_antisymm ((IsSuccessor.min_rank h) w' (IsSuccessor.eligible h')) ((IsSuccessor.min_rank h') w (IsSuccessor.eligible h))
 theorem IsExposedRotation.manRank_lt_eliminate_of_moved (hρ : IsExposedRotation p μ ρ)
     {m : Fin n} (hm : ρ m ≠ m) :
-    p.manRank m (μ m) < p.manRank m (eliminateRotation μ ρ m) :=
+    p.manRank m (μ m) < p.manRank m (qF μ ρ m) :=
   (IsSuccessor.eligible ((IsExposedRotation.successor hρ) m hm)).1
 theorem IsExposedRotation.womanRank_eliminate_le (hρ : IsExposedRotation p μ ρ) (w : Fin n) :
-    p.womanRank w ((eliminateRotation μ ρ).symm w) ≤ p.womanRank w (μ.symm w) :=
-  let ⟨m, hm⟩ := (eliminateRotation μ ρ).surjective w
+    p.womanRank w ((qF μ ρ).symm w) ≤ p.womanRank w (μ.symm w) :=
+  let ⟨m, hm⟩ := (qF μ ρ).surjective w
   have hle : p.womanRank (μ (ρ m)) m ≤ p.womanRank (μ (ρ m)) (ρ m) :=
     if h : ρ m = m then
       (congrArg (p.womanRank (μ (ρ m))) h.symm).le
     else by
       simpa only [Equiv.symm_apply_apply] using (IsSuccessor.eligible ((IsExposedRotation.successor hρ) m h)).2.le
-  have htarget : p.womanRank (eliminateRotation μ ρ m)
-        ((eliminateRotation μ ρ).symm (eliminateRotation μ ρ m)) ≤
-      p.womanRank (eliminateRotation μ ρ m) (μ.symm (eliminateRotation μ ρ m)) := by
-    have hinv : (eliminateRotation μ ρ).symm (μ (ρ m)) = m :=
-      (eliminateRotation μ ρ).symm_apply_apply m
+  have htarget : p.womanRank (qF μ ρ m)
+        ((qF μ ρ).symm (qF μ ρ m)) ≤
+      p.womanRank (qF μ ρ m) (μ.symm (qF μ ρ m)) := by
+    have hinv : (qF μ ρ).symm (μ (ρ m)) = m :=
+      (qF μ ρ).symm_apply_apply m
     simpa only [eliminateRotation_apply, hinv, Equiv.symm_apply_apply] using hle
   hm ▸ htarget
 theorem IsExposedRotation.isStable_eliminate (hρ : IsExposedRotation p μ ρ)
-    (hμ : IsStable p μ) : IsStable p (eliminateRotation μ ρ) :=
+    (hμ : IsStable p μ) : IsStable p (qF μ ρ) :=
   fun m w hb ↦
     have hwOld : p.womanRank w m < p.womanRank w (μ.symm w) :=
       hb.2.2.trans_le (hρ.womanRank_eliminate_le w)
@@ -1909,24 +1909,24 @@ section
 open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
-private abbrev ScorePairIndex (n : ℕ) := Fin n × Fin n
-private abbrev DiagonalScorePairs (n : ℕ) := {q : ScorePairIndex n // q.1 = q.2} → ℝ × ℝ
-private abbrev OffDiagonalScorePairs (n : ℕ) := {q : ScorePairIndex n // q.1 ≠ q.2} → ℝ × ℝ
+private abbrev qQ (n : ℕ) := Fin n × Fin n
+private abbrev qB (n : ℕ) := {q : qQ n // q.1 = q.2} → ℝ × ℝ
+private abbrev qm (n : ℕ) := {q : qQ n // q.1 ≠ q.2} → ℝ × ℝ
 private noncomputable def unitScorePairLaw : Measure (ℝ × ℝ) :=
   unitScoreLaw.prod unitScoreLaw
 private instance : IsProbabilityMeasure unitScorePairLaw :=
   inferInstanceAs (IsProbabilityMeasure (unitScoreLaw.prod unitScoreLaw))
-private noncomputable def diagonalScoreLaw (n : ℕ) : Measure (DiagonalScorePairs n) :=
+private noncomputable def diagonalScoreLaw (n : ℕ) : Measure (qB n) :=
   Measure.pi fun _ ↦ unitScorePairLaw
-private noncomputable def offDiagonalScoreLaw (n : ℕ) : Measure (OffDiagonalScorePairs n) :=
+private noncomputable def offDiagonalScoreLaw (n : ℕ) : Measure (qm n) :=
   Measure.pi fun _ ↦ unitScorePairLaw
 private instance (n : ℕ) : IsProbabilityMeasure (offDiagonalScoreLaw n) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {q : ScorePairIndex n // q.1 ≠ q.2} ↦
+  inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : {q : qQ n // q.1 ≠ q.2} ↦
     unitScorePairLaw))
 private theorem measurePreserving_scoreUncurry (n : ℕ) :
     MeasurePreserving (MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm
       (Measure.pi fun _ : Fin n ↦ Measure.pi fun _ : Fin n ↦ unitScoreLaw)
-      (Measure.pi fun _ : ScorePairIndex n ↦ unitScoreLaw) := by
+      (Measure.pi fun _ : qQ n ↦ unitScoreLaw) := by
   refine ⟨(MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.measurable, ?_⟩
   refine (Measure.pi_eq fun s hs ↦ ?_).symm
   rw [MeasurableEquiv.map_apply]
@@ -1937,58 +1937,58 @@ private theorem measurePreserving_scoreUncurry (n : ℕ) :
   simp_rw [Measure.pi_pi]
   rw [← Finset.prod_product']
   simp
-private def manScoreIndex {n : ℕ} (μ : Matching n) : ScorePairIndex n ≃ ScorePairIndex n :=
+private def manScoreIndex {n : ℕ} (μ : Matching n) : qQ n ≃ qQ n :=
   Equiv.prodCongr (Equiv.refl _) μ
-private def womanScoreIndex {n : ℕ} (μ : Matching n) : ScorePairIndex n ≃ ScorePairIndex n :=
+private def womanScoreIndex {n : ℕ} (μ : Matching n) : qQ n ≃ qQ n :=
   (manScoreIndex μ).trans (Equiv.prodComm _ _)
 private def scorePairEquiv {n : ℕ} (μ : Matching n) :
-    ScoreProfile n ≃ᵐ (ScorePairIndex n → ℝ × ℝ) :=
+    qG n ≃ᵐ (qQ n → ℝ × ℝ) :=
   ((MeasurableEquiv.sumPiEquivProdPi (fun _ : Fin n ⊕ Fin n ↦ Fin n → ℝ)).trans
     (((MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.trans
-      (MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ) (manScoreIndex μ).symm)).prodCongr
+      (MeasurableEquiv.piCongrLeft (fun _ : qQ n ↦ ℝ) (manScoreIndex μ).symm)).prodCongr
     ((MeasurableEquiv.curry (Fin n) (Fin n) ℝ).symm.trans
-      (MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ)
+      (MeasurableEquiv.piCongrLeft (fun _ : qQ n ↦ ℝ)
         (womanScoreIndex μ).symm)))).trans
-    (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (ScorePairIndex n)).symm
-private theorem scorePairEquiv_apply {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
+    (MeasurableEquiv.arrowProdEquivProdArrow ℝ ℝ (qQ n)).symm
+private theorem scorePairEquiv_apply {n : ℕ} (μ : Matching n) (x : qG n)
     (i j : Fin n) :
     scorePairEquiv μ x (i,j) = (x (.inl i) (μ j), x (.inr (μ j)) i) := by
-  change ((MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ)
+  change ((MeasurableEquiv.piCongrLeft (fun _ : qQ n ↦ ℝ)
       (manScoreIndex μ).symm) (fun q ↦ x (.inl q.1) q.2) (i,j),
-    (MeasurableEquiv.piCongrLeft (fun _ : ScorePairIndex n ↦ ℝ)
+    (MeasurableEquiv.piCongrLeft (fun _ : qQ n ↦ ℝ)
       (womanScoreIndex μ).symm) (fun q ↦ x (.inr q.1) q.2) (i,j)) = _
   simp [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast,
     manScoreIndex, womanScoreIndex]
 private theorem measurePreserving_scorePairEquiv {n : ℕ} (μ : Matching n) :
     MeasurePreserving (scorePairEquiv μ) (continuousScoreLaw n)
-      (Measure.pi fun _ : ScorePairIndex n ↦ unitScorePairLaw) := by
-  exact ((measurePreserving_arrowProdEquivProdArrow ℝ ℝ (ScorePairIndex n)
+      (Measure.pi fun _ : qQ n ↦ unitScorePairLaw) := by
+  exact ((measurePreserving_arrowProdEquivProdArrow ℝ ℝ (qQ n)
     (fun _ ↦ unitScoreLaw) (fun _ ↦ unitScoreLaw)).symm).comp
     ((((measurePreserving_piCongrLeft (fun _ ↦ unitScoreLaw) (manScoreIndex μ).symm).comp
       (measurePreserving_scoreUncurry n)).prod
       ((measurePreserving_piCongrLeft (fun _ ↦ unitScoreLaw) (womanScoreIndex μ).symm).comp
         (measurePreserving_scoreUncurry n))).comp
       (measurePreserving_sumPiEquivProdPi (fun _ ↦ Measure.pi fun _ : Fin n ↦ unitScoreLaw)))
-private def splitScorePairs {n : ℕ} (μ : Matching n) :
-    ScoreProfile n ≃ᵐ DiagonalScorePairs n × OffDiagonalScorePairs n :=
+private def qD {n : ℕ} (μ : Matching n) :
+    qG n ≃ᵐ qB n × qm n :=
   (scorePairEquiv μ).trans
-    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ScorePairIndex n ↦ ℝ × ℝ)
+    (MeasurableEquiv.piEquivPiSubtypeProd (fun _ : qQ n ↦ ℝ × ℝ)
       fun q ↦ q.1 = q.2)
 theorem measurePreserving_splitScorePairs {n : ℕ} (μ : Matching n) :
-    MeasurePreserving (splitScorePairs μ) (continuousScoreLaw n)
+    MeasurePreserving (qD μ) (continuousScoreLaw n)
       ((diagonalScoreLaw n).prod (offDiagonalScoreLaw n)) :=
   (measurePreserving_piEquivPiSubtypeProd (fun _ ↦ unitScorePairLaw)
-    fun q : ScorePairIndex n ↦ q.1 = q.2).comp
+    fun q : qQ n ↦ q.1 = q.2).comp
     (measurePreserving_scorePairEquiv μ)
-private def diagonalPairAt {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ × ℝ :=
+private def qA {n : ℕ} (d : qB n) (i : Fin n) : ℝ × ℝ :=
   d ⟨(i,i), rfl⟩
-theorem diagonalPairAt_splitScorePairs {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
+theorem qU {n : ℕ} (μ : Matching n) (x : qG n)
     (i : Fin n) :
-    diagonalPairAt (splitScorePairs μ x).1 i = (x (.inl i) (μ i), x (.inr (μ i)) i) :=
+    qA (qD μ x).1 i = (x (.inl i) (μ i), x (.inr (μ i)) i) :=
   scorePairEquiv_apply μ x i i
-theorem splitScorePairs_offDiagonal_apply {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
-    (q : {q : ScorePairIndex n // q.1 ≠ q.2}) :
-    (splitScorePairs μ x).2 q =
+theorem qq {n : ℕ} (μ : Matching n) (x : qG n)
+    (q : {q : qQ n // q.1 ≠ q.2}) :
+    (qD μ x).2 q =
       (x (.inl q.val.1) (μ q.val.2), x (.inr (μ q.val.2)) q.val.1) :=
   scorePairEquiv_apply μ x q.val.1 q.val.2
 theorem unitScoreLaw_Iio_of_mem_Icc {x : ℝ} (hx : x ∈ Set.Icc 0 1) :
@@ -1999,46 +1999,46 @@ theorem unitScoreLaw_Iio_of_mem_Icc {x : ℝ} (hx : x ∈ Set.Icc 0 1) :
     exact ⟨fun ⟨hlt, hlo, _⟩ ↦ ⟨hlo, hlt⟩,
       fun ⟨hlo, hlt⟩ ↦ ⟨hlt, hlo, hlt.le.trans hx.2⟩⟩]
   rw [Real.volume_Ico, sub_zero]
-private def nonblockingScoreCell (x y : ℝ) : Set (ℝ × ℝ) :=
+private def qs (x y : ℝ) : Set (ℝ × ℝ) :=
   (Set.Iio x ×ˢ Set.Iio y)ᶜ
 theorem unitScorePairLaw_nonblockingScoreCell (x y : ℝ) :
-    unitScorePairLaw (nonblockingScoreCell x y) =
+    unitScorePairLaw (qs x y) =
       1 - unitScoreLaw (Set.Iio x) * unitScoreLaw (Set.Iio y) := by
-  rw [nonblockingScoreCell, measure_compl (measurableSet_Iio.prod measurableSet_Iio)
+  rw [qs, measure_compl (measurableSet_Iio.prod measurableSet_Iio)
     (measure_ne_top _ _), measure_univ, unitScorePairLaw, Measure.prod_prod]
 theorem unitScorePairLaw_nonblockingScoreCell_of_mem_Icc {x y : ℝ}
     (hx : x ∈ Set.Icc 0 1) (hy : y ∈ Set.Icc 0 1) :
-    unitScorePairLaw (nonblockingScoreCell x y) = ENNReal.ofReal (1 - x * y) := by
+    unitScorePairLaw (qs x y) = ENNReal.ofReal (1 - x * y) := by
   rw [unitScorePairLaw_nonblockingScoreCell, unitScoreLaw_Iio_of_mem_Icc hx,
     unitScoreLaw_Iio_of_mem_Icc hy, ← ENNReal.ofReal_mul hx.1, ENNReal.ofReal_sub _]
   · rw [ENNReal.ofReal_one]
   · exact mul_nonneg hx.1 hy.1
-private def offDiagonalNonblocking {n : ℕ} (d : DiagonalScorePairs n) :
-    Set (OffDiagonalScorePairs n) :=
+private def qR {n : ℕ} (d : qB n) :
+    Set (qm n) :=
   Set.univ.pi fun q ↦
-    nonblockingScoreCell (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2
-theorem offDiagonalScoreLaw_nonblocking {n : ℕ} (d : DiagonalScorePairs n) :
-    offDiagonalScoreLaw n (offDiagonalNonblocking d) =
-      ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
+    qs (qA d q.val.1).1 (qA d q.val.2).2
+theorem offDiagonalScoreLaw_nonblocking {n : ℕ} (d : qB n) :
+    offDiagonalScoreLaw n (qR d) =
+      ∏ q : {q : qQ n // q.1 ≠ q.2},
         unitScorePairLaw
-          (nonblockingScoreCell (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2) :=
+          (qs (qA d q.val.1).1 (qA d q.val.2).2) :=
   Measure.pi_pi _ _
-theorem offDiagonalScoreLaw_nonblocking_of_mem_Icc {n : ℕ} (d : DiagonalScorePairs n)
-    (hd : ∀ i, (diagonalPairAt d i).1 ∈ Set.Icc 0 1 ∧
-      (diagonalPairAt d i).2 ∈ Set.Icc 0 1) :
-    offDiagonalScoreLaw n (offDiagonalNonblocking d) =
-      ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
-        ENNReal.ofReal (1 - (diagonalPairAt d q.val.1).1 * (diagonalPairAt d q.val.2).2) := by
+theorem offDiagonalScoreLaw_nonblocking_of_mem_Icc {n : ℕ} (d : qB n)
+    (hd : ∀ i, (qA d i).1 ∈ Set.Icc 0 1 ∧
+      (qA d i).2 ∈ Set.Icc 0 1) :
+    offDiagonalScoreLaw n (qR d) =
+      ∏ q : {q : qQ n // q.1 ≠ q.2},
+        ENNReal.ofReal (1 - (qA d q.val.1).1 * (qA d q.val.2).2) := by
   rw [offDiagonalScoreLaw_nonblocking]
   exact Finset.prod_congr rfl fun q _ ↦
     unitScorePairLaw_nonblockingScoreCell_of_mem_Icc (hd q.val.1).1 (hd q.val.2).2
-theorem isScoreStable_iff_splitScorePairs {n : ℕ} (μ : Matching n) (x : ScoreProfile n) :
-    IsScoreStable x μ ↔ (splitScorePairs μ x).2 ∈
-      offDiagonalNonblocking (splitScorePairs μ x).1 := by
+theorem zE {n : ℕ} (μ : Matching n) (x : qG n) :
+    qE x μ ↔ (qD μ x).2 ∈
+      qR (qD μ x).1 := by
   constructor
   · intro h q _
-    simp only [nonblockingScoreCell, Set.mem_compl_iff, Set.mem_prod, Set.mem_Iio,
-      splitScorePairs_offDiagonal_apply, diagonalPairAt_splitScorePairs]
+    simp only [qs, Set.mem_compl_iff, Set.mem_prod, Set.mem_Iio,
+      qq, qU]
     exact fun ⟨hm, hw⟩ ↦ h q.val.1 (μ q.val.2)
       ⟨μ.injective.ne q.property, hm, by simpa only [Equiv.symm_apply_apply] using hw⟩
   · intro h i w hw
@@ -2046,19 +2046,19 @@ theorem isScoreStable_iff_splitScorePairs {n : ℕ} (μ : Matching n) (x : Score
     have hj : μ j = w := μ.apply_symm_apply w
     have hij : i ≠ j := fun he ↦ hw.1 ((congrArg μ he).trans hj)
     have hcell := h (i := ⟨(i,j), hij⟩) (Set.mem_univ _)
-    simp only [nonblockingScoreCell, Set.mem_compl_iff, Set.mem_prod, Set.mem_Iio,
-      splitScorePairs_offDiagonal_apply, diagonalPairAt_splitScorePairs] at hcell
+    simp only [qs, Set.mem_compl_iff, Set.mem_prod, Set.mem_Iio,
+      qq, qU] at hcell
     apply hcell
     exact ⟨by simpa only [hj] using hw.2.1, by simpa only [hj] using hw.2.2⟩
 private def diagonalIndexEquiv (n : ℕ) :
-    {q : ScorePairIndex n // q.1 = q.2} ≃ Fin n where
+    {q : qQ n // q.1 = q.2} ≃ Fin n where
   toFun q := q.val.1
   invFun i := ⟨(i,i), rfl⟩
   left_inv q := Subtype.ext (Prod.ext rfl q.property)
   right_inv _ := rfl
 theorem measurePreserving_diagonalScoreVectors (n : ℕ) :
-    MeasurePreserving (fun d : DiagonalScorePairs n ↦
-      ((fun i ↦ (diagonalPairAt d i).1), (fun i ↦ (diagonalPairAt d i).2)))
+    MeasurePreserving (fun d : qB n ↦
+      ((fun i ↦ (qA d i).1), (fun i ↦ (qA d i).2)))
       (diagonalScoreLaw n)
       ((Measure.pi fun _ : Fin n ↦ unitScoreLaw).prod
         (Measure.pi fun _ : Fin n ↦ unitScoreLaw)) := by
@@ -2066,8 +2066,8 @@ theorem measurePreserving_diagonalScoreVectors (n : ℕ) :
     (fun _ ↦ unitScoreLaw) (fun _ ↦ unitScoreLaw)).comp
     (measurePreserving_piCongrLeft (fun _ ↦ unitScorePairLaw) (diagonalIndexEquiv n))
 theorem ae_diagonalPairAt_mem_Icc (n : ℕ) :
-    ∀ᵐ d ∂diagonalScoreLaw n, ∀ i, (diagonalPairAt d i).1 ∈ Set.Icc 0 1 ∧
-      (diagonalPairAt d i).2 ∈ Set.Icc 0 1 := by
+    ∀ᵐ d ∂diagonalScoreLaw n, ∀ i, (qA d i).1 ∈ Set.Icc 0 1 ∧
+      (qA d i).2 ∈ Set.Icc 0 1 := by
   have hu : ∀ᵐ t ∂unitScoreLaw, t ∈ Set.Icc 0 1 := ae_restrict_mem measurableSet_Icc
   have hp : ∀ᵐ z ∂unitScorePairLaw, z.1 ∈ Set.Icc 0 1 ∧ z.2 ∈ Set.Icc 0 1 :=
     ((Measure.quasiMeasurePreserving_fst (μ := unitScoreLaw)
@@ -2075,30 +2075,30 @@ theorem ae_diagonalPairAt_mem_Icc (n : ℕ) :
       ((Measure.quasiMeasurePreserving_snd (μ := unitScoreLaw)
         (ν := unitScoreLaw)).ae hu)
   exact ae_all_iff.2 fun i ↦ (Measure.tendsto_eval_ae_ae
-    (μ := fun _ : {q : ScorePairIndex n // q.1 = q.2} ↦ unitScorePairLaw)
+    (μ := fun _ : {q : qQ n // q.1 = q.2} ↦ unitScorePairLaw)
     (i := ⟨(i,i), rfl⟩)).eventually hp
 theorem continuousScoreLaw_stable_and_diagonal {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C} =
-      ∫⁻ d, C.indicator (fun d ↦ offDiagonalScoreLaw n (offDiagonalNonblocking d)) d
+    {C : Set (qB n)} (hC : MeasurableSet C) :
+    continuousScoreLaw n {x | qE x μ ∧ (qD μ x).1 ∈ C} =
+      ∫⁻ d, C.indicator (fun d ↦ offDiagonalScoreLaw n (qR d)) d
         ∂diagonalScoreLaw n := by
-  let E : Set (DiagonalScorePairs n × OffDiagonalScorePairs n) :=
-    {z | z.1 ∈ C ∧ z.2 ∈ offDiagonalNonblocking z.1}
-  have hE_pre : E = (splitScorePairs μ).symm ⁻¹'
-      {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C} := by
+  let E : Set (qB n × qm n) :=
+    {z | z.1 ∈ C ∧ z.2 ∈ qR z.1}
+  have hE_pre : E = (qD μ).symm ⁻¹'
+      {x | qE x μ ∧ (qD μ x).1 ∈ C} := by
     ext z
-    have h := isScoreStable_iff_splitScorePairs μ ((splitScorePairs μ).symm z)
+    have h := zE μ ((qD μ).symm z)
     simpa [E, and_comm] using
       (and_congr_right fun _ : z.1 ∈ C ↦ h.symm)
   have hE : MeasurableSet E := hE_pre ▸
-    (((measurableSet_isScoreStable μ).inter
-      ((measurable_fst.comp (splitScorePairs μ).measurable) hC)).preimage
-      (splitScorePairs μ).symm.measurable)
+    (((zO μ).inter
+      ((measurable_fst.comp (qD μ).measurable) hC)).preimage
+      (qD μ).symm.measurable)
   calc
-    _ = (continuousScoreLaw n) ((splitScorePairs μ) ⁻¹' E) := by
+    _ = (continuousScoreLaw n) ((qD μ) ⁻¹' E) := by
       congr 1
       ext x
-      simp [E, ← isScoreStable_iff_splitScorePairs, and_comm]
+      simp [E, ← zE, and_comm]
     _ = (diagonalScoreLaw n).prod (offDiagonalScoreLaw n) E :=
       (measurePreserving_splitScorePairs μ).measure_preimage hE.nullMeasurableSet
     _ = _ := by
@@ -2115,10 +2115,10 @@ theorem continuousScoreLaw_stable_and_diagonal {n : ℕ} (μ : Matching n)
           simp [E, hd]
         rw [hempty, measure_empty]
 theorem continuousScoreLaw_stable_and_diagonal_prod {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C} =
-      ∫⁻ d, C.indicator (fun d ↦ ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
-        ENNReal.ofReal (1 - (diagonalPairAt d q.val.1).1 * (diagonalPairAt d q.val.2).2)) d
+    {C : Set (qB n)} (hC : MeasurableSet C) :
+    continuousScoreLaw n {x | qE x μ ∧ (qD μ x).1 ∈ C} =
+      ∫⁻ d, C.indicator (fun d ↦ ∏ q : {q : qQ n // q.1 ≠ q.2},
+        ENNReal.ofReal (1 - (qA d q.val.1).1 * (qA d q.val.2).2)) d
         ∂diagonalScoreLaw n := by
   rw [continuousScoreLaw_stable_and_diagonal μ hC]
   apply lintegral_congr_ae
@@ -2126,8 +2126,8 @@ theorem continuousScoreLaw_stable_and_diagonal_prod {n : ℕ} (μ : Matching n)
   by_cases hc : d ∈ C
   · simpa only [Set.indicator_of_mem hc] using offDiagonalScoreLaw_nonblocking_of_mem_Icc d hd
   · simp only [Set.indicator_of_notMem hc]
-private abbrev OffDiagonalScoreRows (n : ℕ) := (i : Fin n) → {j : Fin n // i ≠ j} → ℝ × ℝ
-private def offDiagonalRowsEquiv (n : ℕ) : OffDiagonalScorePairs n ≃ᵐ OffDiagonalScoreRows n where
+private abbrev zK (n : ℕ) := (i : Fin n) → {j : Fin n // i ≠ j} → ℝ × ℝ
+private def qH (n : ℕ) : qm n ≃ᵐ zK n where
   toFun v i j := v ⟨(i,j), j.property⟩
   invFun v q := v q.val.1 ⟨q.val.2, q.property⟩
   left_inv v := by
@@ -2141,72 +2141,72 @@ private def offDiagonalRowsEquiv (n : ℕ) : OffDiagonalScorePairs n ≃ᵐ OffD
     (measurable_pi_apply (⟨q.val.2, q.property⟩ : {j : Fin n // q.val.1 ≠ j})).comp
       (measurable_pi_apply q.val.1)
 private def offDiagonalIndexEquiv (n : ℕ) :
-    {q : ScorePairIndex n // q.1 ≠ q.2} ≃ (i : Fin n) × {j : Fin n // i ≠ j} where
+    {q : qQ n // q.1 ≠ q.2} ≃ (i : Fin n) × {j : Fin n // i ≠ j} where
   toFun q := ⟨q.val.1, ⟨q.val.2, q.property⟩⟩
   invFun q := ⟨(q.1, q.2.val), q.2.property⟩
   left_inv q := by cases q; rfl
   right_inv q := by cases q; rfl
 theorem measurePreserving_offDiagonalRowsEquiv {n : ℕ}
-    (m : {q : ScorePairIndex n // q.1 ≠ q.2} → Measure (ℝ × ℝ))
+    (m : {q : qQ n // q.1 ≠ q.2} → Measure (ℝ × ℝ))
     [∀ q, SigmaFinite (m q)] :
-    MeasurePreserving (offDiagonalRowsEquiv n) (Measure.pi m)
+    MeasurePreserving (qH n) (Measure.pi m)
       (Measure.pi fun i : Fin n ↦ Measure.pi fun j : {j : Fin n // i ≠ j} ↦
         m ⟨(i,j), j.property⟩) := by
-  refine MeasurePreserving.symm (offDiagonalRowsEquiv n).symm ?_
-  refine ⟨(offDiagonalRowsEquiv n).symm.measurable, (Measure.pi_eq fun s _ ↦ ?_).symm⟩
+  refine MeasurePreserving.symm (qH n).symm ?_
+  refine ⟨(qH n).symm.measurable, (Measure.pi_eq fun s _ ↦ ?_).symm⟩
   rw [MeasurableEquiv.map_apply]
-  rw [show (offDiagonalRowsEquiv n).symm ⁻¹' (Set.univ.pi s) =
+  rw [show (qH n).symm ⁻¹' (Set.univ.pi s) =
       Set.univ.pi (fun i ↦ Set.univ.pi fun j : {j : Fin n // i ≠ j} ↦ s ⟨(i,j), j.property⟩) by
     ext v
     simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, forall_true_left]
     refine ⟨fun h i j ↦ ?_, fun h q ↦ ?_⟩
-    · simpa [offDiagonalRowsEquiv] using h ⟨(i,j), j.property⟩
-    · simpa [offDiagonalRowsEquiv] using h q.val.1 ⟨q.val.2, q.property⟩]
+    · simpa [qH] using h ⟨(i,j), j.property⟩
+    · simpa [qH] using h q.val.1 ⟨q.val.2, q.property⟩]
   simp_rw [Measure.pi_pi]
   rw [← Fintype.prod_sigma']
   exact Fintype.prod_equiv (offDiagonalIndexEquiv n).symm _ _ fun _ ↦ rfl
-private noncomputable def stableScoreRowLaw {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) :
+private noncomputable def stableScoreRowLaw {n : ℕ} (d : qB n) (i : Fin n) :
     Measure ({j : Fin n // i ≠ j} → ℝ × ℝ) :=
   Measure.pi fun j ↦ unitScorePairLaw.restrict
-    (nonblockingScoreCell (diagonalPairAt d i).1 (diagonalPairAt d j.val).2)
-private instance {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) :
+    (qs (qA d i).1 (qA d j.val).2)
+private instance {n : ℕ} (d : qB n) (i : Fin n) :
     IsFiniteMeasure (stableScoreRowLaw d i) :=
   inferInstanceAs (IsFiniteMeasure (Measure.pi fun j : {j : Fin n // i ≠ j} ↦
     unitScorePairLaw.restrict
-      (nonblockingScoreCell (diagonalPairAt d i).1 (diagonalPairAt d j.val).2)))
-theorem offDiagonalScoreLaw_restrict_nonblocking {n : ℕ} (d : DiagonalScorePairs n) :
-    (offDiagonalScoreLaw n).restrict (offDiagonalNonblocking d) =
-      Measure.pi fun q : {q : ScorePairIndex n // q.1 ≠ q.2} ↦ unitScorePairLaw.restrict
-        (nonblockingScoreCell (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2) :=
+      (qs (qA d i).1 (qA d j.val).2)))
+theorem offDiagonalScoreLaw_restrict_nonblocking {n : ℕ} (d : qB n) :
+    (offDiagonalScoreLaw n).restrict (qR d) =
+      Measure.pi fun q : {q : qQ n // q.1 ≠ q.2} ↦ unitScorePairLaw.restrict
+        (qs (qA d q.val.1).1 (qA d q.val.2).2) :=
   Measure.restrict_pi_pi _ _
-theorem measurePreserving_offDiagonalRowsEquiv_stable {n : ℕ} (d : DiagonalScorePairs n) :
-    MeasurePreserving (offDiagonalRowsEquiv n)
-      ((offDiagonalScoreLaw n).restrict (offDiagonalNonblocking d))
+theorem zQ {n : ℕ} (d : qB n) :
+    MeasurePreserving (qH n)
+      ((offDiagonalScoreLaw n).restrict (qR d))
       (Measure.pi (stableScoreRowLaw d)) := by
   rw [offDiagonalScoreLaw_restrict_nonblocking]
   exact measurePreserving_offDiagonalRowsEquiv _
 theorem continuousScoreLaw_lintegral_stable_and_diagonal {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C)
-    {f : ScoreProfile n → ℝ≥0∞} (hf : Measurable f) :
-    (∫⁻ x in {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C}, f x
+    {C : Set (qB n)} (hC : MeasurableSet C)
+    {f : qG n → ℝ≥0∞} (hf : Measurable f) :
+    (∫⁻ x in {x | qE x μ ∧ (qD μ x).1 ∈ C}, f x
       ∂continuousScoreLaw n) =
-      ∫⁻ d in C, ∫⁻ v, f ((splitScorePairs μ).symm (d,v))
-        ∂((offDiagonalScoreLaw n).restrict (offDiagonalNonblocking d)) ∂diagonalScoreLaw n := by
-  let S : Set (ScoreProfile n) := {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C}
-  let E : Set (DiagonalScorePairs n × OffDiagonalScorePairs n) :=
-    {z | z.1 ∈ C ∧ z.2 ∈ offDiagonalNonblocking z.1}
-  let f' := f ∘ (splitScorePairs μ).symm
-  have hS : MeasurableSet S := (measurableSet_isScoreStable μ).inter
-    ((measurable_fst.comp (splitScorePairs μ).measurable) hC)
-  have hE_pre : E = (splitScorePairs μ).symm ⁻¹' S := by
+      ∫⁻ d in C, ∫⁻ v, f ((qD μ).symm (d,v))
+        ∂((offDiagonalScoreLaw n).restrict (qR d)) ∂diagonalScoreLaw n := by
+  let S : Set (qG n) := {x | qE x μ ∧ (qD μ x).1 ∈ C}
+  let E : Set (qB n × qm n) :=
+    {z | z.1 ∈ C ∧ z.2 ∈ qR z.1}
+  let f' := f ∘ (qD μ).symm
+  have hS : MeasurableSet S := (zO μ).inter
+    ((measurable_fst.comp (qD μ).measurable) hC)
+  have hE_pre : E = (qD μ).symm ⁻¹' S := by
     ext z
-    have h := isScoreStable_iff_splitScorePairs μ ((splitScorePairs μ).symm z)
+    have h := zE μ ((qD μ).symm z)
     simpa [E, S, and_comm] using (and_congr_right fun _ : z.1 ∈ C ↦ h.symm)
-  have hE : MeasurableSet E := hE_pre ▸ hS.preimage (splitScorePairs μ).symm.measurable
-  have hpre : (splitScorePairs μ) ⁻¹' E = S := by
+  have hE : MeasurableSet E := hE_pre ▸ hS.preimage (qD μ).symm.measurable
+  have hpre : (qD μ) ⁻¹' E = S := by
     ext x
-    simp [E, S, ← isScoreStable_iff_splitScorePairs, and_comm]
-  have hf' : Measurable f' := hf.comp (splitScorePairs μ).symm.measurable
+    simp [E, S, ← zE, and_comm]
+  have hf' : Measurable f' := hf.comp (qD μ).symm.measurable
   calc
     _ = ∫⁻ z in E, f' z ∂((diagonalScoreLaw n).prod (offDiagonalScoreLaw n)) := by
       rw [← (measurePreserving_splitScorePairs μ).setLIntegral_comp_preimage hE hf', hpre]
@@ -2216,26 +2216,26 @@ theorem continuousScoreLaw_lintegral_stable_and_diagonal {n : ℕ} (μ : Matchin
         lintegral_prod _ (hf'.indicator hE).aemeasurable, ← lintegral_indicator hC]
       refine lintegral_congr fun d ↦ ?_
       by_cases hd : d ∈ C
-      · have hnon : MeasurableSet (offDiagonalNonblocking d) :=
+      · have hnon : MeasurableSet (qR d) :=
           MeasurableSet.univ_pi fun _ ↦ (measurableSet_Iio.prod measurableSet_Iio).compl
         rw [Set.indicator_of_mem hd, ← lintegral_indicator hnon]
         refine lintegral_congr fun v ↦ ?_
-        by_cases hv : v ∈ offDiagonalNonblocking d <;> simp [E, f', hd, hv]
+        by_cases hv : v ∈ qR d <;> simp [E, f', hd, hv]
       · rw [Set.indicator_of_notMem hd]
         simp [E, hd]
 theorem continuousScoreLaw_lintegral_stable_and_diagonal_rows {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C)
-    {f : ScoreProfile n → ℝ≥0∞} (hf : Measurable f) :
-    (∫⁻ x in {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C}, f x
+    {C : Set (qB n)} (hC : MeasurableSet C)
+    {f : qG n → ℝ≥0∞} (hf : Measurable f) :
+    (∫⁻ x in {x | qE x μ ∧ (qD μ x).1 ∈ C}, f x
       ∂continuousScoreLaw n) =
-      ∫⁻ d in C, ∫⁻ r, f ((splitScorePairs μ).symm (d,(offDiagonalRowsEquiv n).symm r))
+      ∫⁻ d in C, ∫⁻ r, f ((qD μ).symm (d,(qH n).symm r))
         ∂(Measure.pi (stableScoreRowLaw d)) ∂diagonalScoreLaw n := by
   rw [continuousScoreLaw_lintegral_stable_and_diagonal μ hC hf]
   refine lintegral_congr fun d ↦ ?_
-  rw [(measurePreserving_offDiagonalRowsEquiv_stable d).lintegral_map_equiv _
-    (offDiagonalRowsEquiv n)]
+  rw [(zQ d).lintegral_map_equiv _
+    (qH n)]
   simp only [MeasurableEquiv.symm_apply_apply]
-theorem measurePreserving_rowTargetAndCompetitors {ι X : Type*}
+theorem ze {ι X : Type*}
     [Fintype ι] [DecidableEq ι] [MeasurableSpace X] (m : ι → Measure X)
     [∀ i, SigmaFinite (m i)] (j : ι) :
     MeasurePreserving (fun r : ι → X ↦ (r j, fun k : {k : ι // k ≠ j} ↦ r k.val))
@@ -2247,45 +2247,45 @@ theorem measurePreserving_rowTargetAndCompetitors {ι X : Type*}
     (MeasurePreserving.id _)).comp (measurePreserving_piEquivPiSubtypeProd m fun k ↦ k = j)
 theorem ae_diagonal_ae_stableRows {n : ℕ} (μ : Matching n) :
     ∀ᵐ d ∂diagonalScoreLaw n, ∀ᵐ r ∂Measure.pi (stableScoreRowLaw d),
-      let x := (splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)
-      (∀ row, Function.Injective (x row)) ∧ IsScoreStable x μ := by
+      let x := (qD μ).symm (d, (qH n).symm r)
+      (∀ row, Function.Injective (x row)) ∧ qE x μ := by
   have ht : ∀ᵐ z ∂((diagonalScoreLaw n).prod (offDiagonalScoreLaw n)),
-      ∀ row, Function.Injective ((splitScorePairs μ).symm z row) :=
+      ∀ row, Function.Injective ((qD μ).symm z row) :=
     ((measurePreserving_splitScorePairs μ).symm).quasiMeasurePreserving.ae (ae_injective_rows n)
   filter_upwards [Measure.ae_ae_of_ae_prod ht] with d hd
-  have hnon : MeasurableSet (offDiagonalNonblocking d) :=
+  have hnon : MeasurableSet (qR d) :=
     MeasurableSet.univ_pi fun _ ↦ (measurableSet_Iio.prod measurableSet_Iio).compl
-  have hv : ∀ᵐ v ∂(offDiagonalScoreLaw n).restrict (offDiagonalNonblocking d),
-      (∀ row, Function.Injective ((splitScorePairs μ).symm (d,v) row)) ∧
-        v ∈ offDiagonalNonblocking d :=
+  have hv : ∀ᵐ v ∂(offDiagonalScoreLaw n).restrict (qR d),
+      (∀ row, Function.Injective ((qD μ).symm (d,v) row)) ∧
+        v ∈ qR d :=
     (ae_restrict_of_ae hd).and (ae_restrict_mem hnon)
-  have he := (measurePreserving_offDiagonalRowsEquiv_stable d).symm
+  have he := (zQ d).symm
   filter_upwards [he.quasiMeasurePreserving.ae hv] with r hr
-  refine ⟨hr.1, (isScoreStable_iff_splitScorePairs μ _).2 ?_⟩
+  refine ⟨hr.1, (zE μ _).2 ?_⟩
   simpa only [MeasurableEquiv.apply_symm_apply] using hr.2
-private def scoreRowSuccessorEvent {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n)
+private def qJ {n : ℕ} (d : qB n) (i : Fin n)
     (j : {j : Fin n // i ≠ j}) : Set ({j : Fin n // i ≠ j} → ℝ × ℝ) :=
-  {r | (diagonalPairAt d i).1 < (r j).1 ∧ (r j).2 < (diagonalPairAt d j.val).2 ∧
+  {r | (qA d i).1 < (r j).1 ∧ (r j).2 < (qA d j.val).2 ∧
     ∀ k : {k : {k : Fin n // i ≠ k} // k ≠ j},
-      ¬ ((r k.val).1 < (r j).1 ∧ (r k.val).2 < (diagonalPairAt d k.val.val).2)}
-theorem scoreRowSuccessorEvent_of_isSuccessor {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
-    (hs : IsScoreStable x μ) (ht : ∀ row, Function.Injective (x row))
+      ¬ ((r k.val).1 < (r j).1 ∧ (r k.val).2 < (qA d k.val.val).2)}
+theorem scoreRowSuccessorEvent_of_isSuccessor {n : ℕ} (μ : Matching n) (x : qG n)
+    (hs : qE x μ) (ht : ∀ row, Function.Injective (x row))
     (i : Fin n) (j : {j : Fin n // i ≠ j}) (hj : IsSuccessor (profileOfScores x) μ i (μ j.val)) :
-    offDiagonalRowsEquiv n (splitScorePairs μ x).2 i ∈
-      scoreRowSuccessorEvent (splitScorePairs μ x).1 i j := by
+    qH n (qD μ x).2 i ∈
+      qJ (qD μ x).1 i j := by
   have hcell (a : {a : Fin n // i ≠ a}) :
-      offDiagonalRowsEquiv n (splitScorePairs μ x).2 i a =
+      qH n (qD μ x).2 i a =
         (x (.inl i) (μ a.val), x (.inr (μ a.val)) i) := by
-    simpa [offDiagonalRowsEquiv] using
-      splitScorePairs_offDiagonal_apply μ x ⟨(i,a.val),a.property⟩
-  simp only [scoreRowSuccessorEvent, Set.mem_ofPred_eq, hcell, diagonalPairAt_splitScorePairs]
+    simpa [qH] using
+      qq μ x ⟨(i,a.val),a.property⟩
+  simp only [qJ, Set.mem_ofPred_eq, hcell, qU]
   have hman (w w' : Fin n) : (profileOfScores x).manRank i w < (profileOfScores x).manRank i w'
       ↔ x (.inl i) w < x (.inl i) w' :=
-    rankPermutation_lt_iff (ht (.inl i)) w w'
+    qh (ht (.inl i)) w w'
   have hwoman (w m m' : Fin n) :
       (profileOfScores x).womanRank w m < (profileOfScores x).womanRank w m'
         ↔ x (.inr w) m < x (.inr w) m' :=
-    rankPermutation_lt_iff (ht (.inr w)) m m'
+    qh (ht (.inr w)) m m'
   refine ⟨(hman _ _).1 (IsSuccessor.eligible hj).1, ?_, ?_⟩
   · simpa only [Equiv.symm_apply_apply] using (hwoman _ _ _).1 (IsSuccessor.eligible hj).2
   · intro k hk
@@ -2295,50 +2295,50 @@ theorem scoreRowSuccessorEvent_of_isSuccessor {n : ℕ} (μ : Matching n) (x : S
     have hmle : x (.inl i) (μ i) ≤ x (.inl i) (μ k.val.val) :=
       le_of_not_gt fun h ↦ hs i (μ k.val.val) ⟨μ.injective.ne k.val.property, h, hwk⟩
     have hmne := (ht (.inl i)).ne (μ.injective.ne k.val.property)
-    have hel : IsEligibleSuccessor (profileOfScores x) μ i (μ k.val.val) :=
+    have hel : qa (profileOfScores x) μ i (μ k.val.val) :=
       ⟨(hman _ _).2 (lt_of_le_of_ne hmle hmne), (hwoman _ _ _).2 hwk⟩
     exact (not_lt_of_ge ((IsSuccessor.min_rank hj) _ hel)) ((hman _ _).2 hk.1)
 theorem scoreRowSuccessorEvent_of_isSuccessor_reconstructed {n : ℕ} (μ : Matching n)
-    (d : DiagonalScorePairs n) (r : OffDiagonalScoreRows n)
+    (d : qB n) (r : zK n)
     (i : Fin n) (j : {j : Fin n // i ≠ j})
-    (hs : IsScoreStable ((splitScorePairs μ).symm (d,(offDiagonalRowsEquiv n).symm r)) μ)
+    (hs : qE ((qD μ).symm (d,(qH n).symm r)) μ)
     (ht : ∀ row, Function.Injective
-      ((splitScorePairs μ).symm (d,(offDiagonalRowsEquiv n).symm r) row))
-    (hj : IsSuccessor (profileOfScores ((splitScorePairs μ).symm
-      (d,(offDiagonalRowsEquiv n).symm r))) μ i (μ j.val)) :
-    r i ∈ scoreRowSuccessorEvent d i j := by
+      ((qD μ).symm (d,(qH n).symm r) row))
+    (hj : IsSuccessor (profileOfScores ((qD μ).symm
+      (d,(qH n).symm r))) μ i (μ j.val)) :
+    r i ∈ qJ d i j := by
   simpa only [MeasurableEquiv.apply_symm_apply] using
     scoreRowSuccessorEvent_of_isSuccessor μ _ hs ht i j hj
-theorem prod_stableScoreRowLaw_univ {n : ℕ} (d : DiagonalScorePairs n) :
+theorem prod_stableScoreRowLaw_univ {n : ℕ} (d : qB n) :
     (∏ i, stableScoreRowLaw d i univ) =
-      offDiagonalScoreLaw n (offDiagonalNonblocking d) := by
-  have h := (measurePreserving_offDiagonalRowsEquiv_stable d).measure_preimage
+      offDiagonalScoreLaw n (qR d) := by
+  have h := (zQ d).measure_preimage
     (s := Set.univ) MeasurableSet.univ.nullMeasurableSet
   simpa only [Set.preimage_univ, Measure.restrict_apply_univ, Measure.pi_univ] using h.symm
-theorem measurableSet_scoreRowSuccessorEvent {n : ℕ} (d : DiagonalScorePairs n)
+theorem measurableSet_scoreRowSuccessorEvent {n : ℕ} (d : qB n)
     (i : Fin n) (j : {j : Fin n // i ≠ j}) :
-    MeasurableSet (scoreRowSuccessorEvent d i j) :=
-  (measurableSet_scoreSuccessorPairEvent (diagonalPairAt d i).1 (diagonalPairAt d j.val).2
-    (fun k : {k : {k : Fin n // i ≠ k} // k ≠ j} ↦ (diagonalPairAt d k.val.val).2)).preimage
-    (measurePreserving_rowTargetAndCompetitors
+    MeasurableSet (qJ d i j) :=
+  (zN (qA d i).1 (qA d j.val).2
+    (fun k : {k : {k : Fin n // i ≠ k} // k ≠ j} ↦ (qA d k.val.val).2)).preimage
+    (ze
       (fun _ : {k : Fin n // i ≠ k} ↦ unitScorePairLaw) j).measurable
-theorem stableScoreRowLaw_successor_le {n : ℕ} (d : DiagonalScorePairs n)
+theorem stableScoreRowLaw_successor_le {n : ℕ} (d : qB n)
     (i : Fin n) (j : {j : Fin n // i ≠ j})
-    (hx : (diagonalPairAt d i).1 ∈ Ico (0 : ℝ) 1)
-    (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc (0 : ℝ) 1)
-    (hsum : 0 < ∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, (diagonalPairAt d k.val.val).2) :
-    stableScoreRowLaw d i (scoreRowSuccessorEvent d i j) ≤
+    (hx : (qA d i).1 ∈ Ico (0 : ℝ) 1)
+    (hy : ∀ k, (qA d k).2 ∈ Icc (0 : ℝ) 1)
+    (hsum : 0 < ∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, (qA d k.val.val).2) :
+    stableScoreRowLaw d i (qJ d i j) ≤
       stableScoreRowLaw d i univ *
-        ENNReal.ofReal ((diagonalPairAt d j.val).2 /
-          ((1 - (diagonalPairAt d i).1 * (diagonalPairAt d j.val).2) *
-            (∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, (diagonalPairAt d k.val.val).2))) := by
-  let x := (diagonalPairAt d i).1
-  let y (k : {k : Fin n // i ≠ k}) := (diagonalPairAt d k.val).2
+        ENNReal.ofReal ((qA d j.val).2 /
+          ((1 - (qA d i).1 * (qA d j.val).2) *
+            (∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, (qA d k.val.val).2))) := by
+  let x := (qA d i).1
+  let y (k : {k : Fin n // i ≠ k}) := (qA d k.val).2
   let m (k : {k : Fin n // i ≠ k}) := rowNonblockingLaw x (y k)
-  let E := scoreSuccessorPairEvent x (y j) (fun k : {k // k ≠ j} ↦ y k.val)
-  have hpres := measurePreserving_rowTargetAndCompetitors m j
-  have hE : MeasurableSet E := measurableSet_scoreSuccessorPairEvent _ _ _
-  have heq : stableScoreRowLaw d i (scoreRowSuccessorEvent d i j) =
+  let E := ql x (y j) (fun k : {k // k ≠ j} ↦ y k.val)
+  have hpres := ze m j
+  have hE : MeasurableSet E := zN _ _ _
+  have heq : stableScoreRowLaw d i (qJ d i j) =
       ((m j).prod (Measure.pi fun k : {k // k ≠ j} ↦ m k.val)) E :=
     hpres.measure_preimage hE.nullMeasurableSet
   have ht : stableScoreRowLaw d i univ =
@@ -2347,7 +2347,7 @@ theorem stableScoreRowLaw_successor_le {n : ℕ} (d : DiagonalScorePairs n)
     calc
       _ = ((m j).prod (Measure.pi fun k : {k // k ≠ j} ↦ m k.val)) univ :=
         by simpa only [Set.preimage_univ, stableScoreRowLaw, m, x, y, unitScorePairLaw,
-          rowNonblockingLaw, nonblockingScoreCell] using h
+          rowNonblockingLaw, qs] using h
       _ = ((m j).prod (Measure.pi fun k : {k // k ≠ j} ↦ m k.val)) (univ ×ˢ univ) :=
         by rw [Set.univ_prod_univ]
       _ = _ := by rw [Measure.prod_prod, Measure.pi_univ]
@@ -2365,17 +2365,17 @@ private noncomputable def spouseVectorLaw (n : ℕ) : Measure (Fin n → ℝ) :=
   Measure.pi fun _ ↦ unitScoreLaw
 private instance (n : ℕ) : IsProbabilityMeasure (spouseVectorLaw n) :=
   inferInstanceAs (IsProbabilityMeasure (Measure.pi fun _ : Fin n ↦ unitScoreLaw))
-theorem spouseVectorLaw_eq_restrict_volume (n : ℕ) :
+theorem zA (n : ℕ) :
     spouseVectorLaw n =
       (volume : Measure (Fin n → ℝ)).restrict (univ.pi fun _ ↦ Icc (0 : ℝ) 1) := by
   rw [volume_pi, Measure.restrict_pi_pi]
   rfl
 theorem spouseVectorLaw_le_volume (n : ℕ) :
     spouseVectorLaw n ≤ (volume : Measure (Fin n → ℝ)) := by
-  rw [spouseVectorLaw_eq_restrict_volume]
+  rw [zA]
   exact Measure.restrict_le_self
-private def femaleSpouseByHusband {n : ℕ} (μ : Matching n) (x : ScoreProfile n) : Fin n → ℝ :=
-  fun j ↦ femaleSpouseScore x μ (μ j)
+private def qK {n : ℕ} (μ : Matching n) (x : qG n) : Fin n → ℝ :=
+  fun j ↦ zI x μ (μ j)
 private noncomputable def femaleSpouseStabilityDensity {n : ℕ} (y : Fin n → ℝ) : ℝ≥0∞ :=
   ∏ i : Fin n, ENNReal.ofReal (scoreRowMass (Finset.univ.erase i) y 0 1)
 theorem measurable_femaleSpouseStabilityDensity (n : ℕ) :
@@ -2391,9 +2391,9 @@ theorem measurable_femaleSpouseStabilityDensity (n : ℕ) :
   funext y
   rw [unitScoreLaw, scoreRowMass, intervalIntegral.integral_of_le (by norm_num)]
   exact integral_Icc_eq_integral_Ioc.symm
-private def spouseVectors {n : ℕ} (d : DiagonalScorePairs n) :
+private def spouseVectors {n : ℕ} (d : qB n) :
     (Fin n → ℝ) × (Fin n → ℝ) :=
-  (fun i ↦ (diagonalPairAt d i).1, fun i ↦ (diagonalPairAt d i).2)
+  (fun i ↦ (qA d i).1, fun i ↦ (qA d i).2)
 private noncomputable def spouseStabilityKernel {n : ℕ}
     (x y : Fin n → ℝ) : ℝ≥0∞ :=
   ∏ i : Fin n, ENNReal.ofReal (scoreRowKernel (Finset.univ.erase i) y (x i))
@@ -2410,14 +2410,14 @@ private theorem ae_spouseVectorLaw_mem_Icc (n : ℕ) :
     let h := measurePreserving_eval (fun _ : Fin n ↦ unitScoreLaw) j
     h.quasiMeasurePreserving.ae (ae_restrict_mem measurableSet_Icc)
 private def offDiagonalSigmaEquiv (n : ℕ) :
-    {q : ScorePairIndex n // q.1 ≠ q.2} ≃ (i : Fin n) × {j : Fin n // i ≠ j} where
+    {q : qQ n // q.1 ≠ q.2} ≃ (i : Fin n) × {j : Fin n // i ≠ j} where
   toFun q := ⟨q.val.1, ⟨q.val.2, q.property⟩⟩
   invFun q := ⟨(q.1,q.2.val),q.2.property⟩
   left_inv q := by cases q; rfl
   right_inv q := by cases q; rfl
 private theorem spouseStabilityKernel_eq {n : ℕ} {x y : Fin n → ℝ}
     (hx : ∀ i, x i ∈ Icc (0 : ℝ) 1) (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
-    spouseStabilityKernel x y = ∏ q : {q : ScorePairIndex n // q.1 ≠ q.2},
+    spouseStabilityKernel x y = ∏ q : {q : qQ n // q.1 ≠ q.2},
       ENNReal.ofReal (1 - x q.val.1 * y q.val.2) := by
   classical
   unfold spouseStabilityKernel scoreRowKernel
@@ -2431,12 +2431,12 @@ private theorem spouseStabilityKernel_eq {n : ℕ} {x y : Fin n → ℝ}
         ((mul_le_mul_of_nonneg_right (hx i).2 (hy j).1).trans (by simpa using (hy j).2))
   · rw [← Fintype.prod_sigma']
     exact Fintype.prod_equiv (offDiagonalSigmaEquiv n).symm _ _ fun _ ↦ rfl
-theorem lintegral_scoreRowKernel_unitScoreLaw {n : ℕ} (J : Finset (Fin n))
+theorem zr {n : ℕ} (J : Finset (Fin n))
     (y : Fin n → ℝ) (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
     (∫⁻ x, ENNReal.ofReal (scoreRowKernel J y x) ∂unitScoreLaw) =
       ENNReal.ofReal (scoreRowMass J y 0 1) := by
   have hint : Integrable (scoreRowKernel J y) unitScoreLaw :=
-    (continuous_scoreRowKernel J y).integrableOn_Icc
+    (qV J y).integrableOn_Icc
   have hnn : 0 ≤ᵐ[unitScoreLaw] scoreRowKernel J y := by
     filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Icc :
       MeasurableSet (Icc (0 : ℝ) 1))] with x hx
@@ -2452,7 +2452,7 @@ private theorem lintegral_spouseStabilityKernel {n : ℕ} (y : Fin n → ℝ)
     (∫⁻ x, spouseStabilityKernel x y ∂spouseVectorLaw n) = femaleSpouseStabilityDensity y := by
   let f (i : Fin n) (x : ℝ) := ENNReal.ofReal (scoreRowKernel (Finset.univ.erase i) y x)
   have hf (i : Fin n) : Measurable (f i) :=
-    (continuous_scoreRowKernel _ _).measurable.ennreal_ofReal
+    (qV _ _).measurable.ennreal_ofReal
   have hi := iIndepFun_pi (μ := fun _ : Fin n ↦ unitScoreLaw)
     (X := f) (fun i ↦ (hf i).aemeasurable)
   calc
@@ -2462,7 +2462,7 @@ private theorem lintegral_spouseStabilityKernel {n : ℕ} (y : Fin n → ℝ)
     _ = _ := by
       refine Finset.prod_congr rfl fun i _ ↦ ?_
       exact ((measurePreserving_eval (fun _ : Fin n ↦ unitScoreLaw) i).lintegral_comp
-        (hf i)).trans (lintegral_scoreRowKernel_unitScoreLaw _ y hy)
+        (hf i)).trans (zr _ y hy)
 theorem femaleSpouseStabilityDensity_le_one {n : ℕ} (y : Fin n → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) :
     femaleSpouseStabilityDensity y ≤ 1 := by
@@ -2473,31 +2473,31 @@ theorem femaleSpouseStabilityDensity_le_one {n : ℕ} (y : Fin n → ℝ)
   filter_upwards [ae_spouseVectorLaw_mem_Icc n] with x hx
   rw [spouseStabilityKernel_eq hx hy]
   calc
-    _ ≤ ∏ _q : {q : ScorePairIndex n // q.1 ≠ q.2}, (1 : ℝ≥0∞) := by
+    _ ≤ ∏ _q : {q : qQ n // q.1 ≠ q.2}, (1 : ℝ≥0∞) := by
       refine Finset.prod_le_prod' fun q _ ↦ ?_
       rw [ENNReal.ofReal_le_one]
       exact sub_le_self _ (mul_nonneg (hx q.val.1).1 (hy q.val.2).1)
     _ = _ := Finset.prod_const_one
-theorem continuousScoreLaw_stable_and_spouseVectors {n : ℕ} (μ : Matching n)
+theorem zW {n : ℕ} (μ : Matching n)
     {B : Set ((Fin n → ℝ) × (Fin n → ℝ))} (hB : MeasurableSet B) :
     continuousScoreLaw n
-        {x | IsScoreStable x μ ∧
-          ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ B} =
+        {x | qE x μ ∧
+          ((fun i ↦ qo x μ i), qK μ x) ∈ B} =
       ∫⁻ z, B.indicator (fun z ↦ spouseStabilityKernel z.1 z.2) z
         ∂((spouseVectorLaw n).prod (spouseVectorLaw n)) := by
   have hv : MeasurePreserving (@spouseVectors n) (diagonalScoreLaw n)
       ((spouseVectorLaw n).prod (spouseVectorLaw n)) :=
     measurePreserving_diagonalScoreVectors n
-  have hvec (x : ScoreProfile n) : spouseVectors (splitScorePairs μ x).1 =
-      ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) := by
+  have hvec (x : qG n) : spouseVectors (qD μ x).1 =
+      ((fun i ↦ qo x μ i), qK μ x) := by
     apply Prod.ext <;> funext i
-    · simp only [spouseVectors, diagonalPairAt_splitScorePairs, maleSpouseScore]
-    · simp only [spouseVectors, diagonalPairAt_splitScorePairs, femaleSpouseByHusband,
-        femaleSpouseScore, Equiv.symm_apply_apply]
+    · simp only [spouseVectors, qU, qo]
+    · simp only [spouseVectors, qU, qK,
+        zI, Equiv.symm_apply_apply]
   have hcut : MeasurableSet (spouseVectors ⁻¹' B) := hB.preimage hv.measurable
-  have he : {x | IsScoreStable x μ ∧
-      ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ B} =
-      {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ spouseVectors ⁻¹' B} := by
+  have he : {x | qE x μ ∧
+      ((fun i ↦ qo x μ i), qK μ x) ∈ B} =
+      {x | qE x μ ∧ (qD μ x).1 ∈ spouseVectors ⁻¹' B} := by
     ext x
     simp [hvec]
   rw [he, continuousScoreLaw_stable_and_diagonal_prod μ hcut,
@@ -2508,14 +2508,14 @@ theorem continuousScoreLaw_stable_and_spouseVectors {n : ℕ} (μ : Matching n)
   · rw [indicator_of_mem (show d ∈ spouseVectors ⁻¹' B from h), indicator_of_mem h]
     exact (spouseStabilityKernel_eq (fun i ↦ (hd i).1) (fun i ↦ (hd i).2)).symm
   · rw [indicator_of_notMem (show d ∉ spouseVectors ⁻¹' B from h), indicator_of_notMem h]
-theorem continuousScoreLaw_stable_and_femaleSpouse {n : ℕ} (μ : Matching n)
+theorem qk {n : ℕ} (μ : Matching n)
     {B : Set (Fin n → ℝ)} (hB : MeasurableSet B) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B} =
+    continuousScoreLaw n {x | qE x μ ∧ qK μ x ∈ B} =
       ∫⁻ y in B, femaleSpouseStabilityDensity y ∂spouseVectorLaw n := by
-  rw [show {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B} =
-    {x | IsScoreStable x μ ∧
-      ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ Prod.snd ⁻¹' B} from rfl,
-    continuousScoreLaw_stable_and_spouseVectors μ (hB.preimage measurable_snd),
+  rw [show {x | qE x μ ∧ qK μ x ∈ B} =
+    {x | qE x μ ∧
+      ((fun i ↦ qo x μ i), qK μ x) ∈ Prod.snd ⁻¹' B} from rfl,
+    zW μ (hB.preimage measurable_snd),
     lintegral_prod_symm' _ ((measurable_spouseStabilityKernel n).indicator
       (hB.preimage measurable_snd)), ← lintegral_indicator hB]
   apply lintegral_congr_ae
@@ -2547,7 +2547,7 @@ private theorem lintegral_scoreRowKernel_tail {n : ℕ} (J : Finset (Fin n))
       ext t
       exact ⟨fun h ↦ ⟨h.1, h.2.2⟩, fun h ↦ ⟨h.1, ha.trans h.1.le, h.2⟩⟩]
   have hint : IntegrableOn (scoreRowKernel J y) (Ioc a 1) :=
-    ((continuous_scoreRowKernel J y).intervalIntegrable a 1).1
+    ((qV J y).intervalIntegrable a 1).1
   have hnn : 0 ≤ᵐ[volume.restrict (Ioc a 1)] scoreRowKernel J y := by
     filter_upwards [ae_restrict_mem (μ := volume) (measurableSet_Ioc :
       MeasurableSet (Ioc a 1))] with t ht
@@ -2593,10 +2593,10 @@ private theorem lintegral_spouseStabilityKernel_tail_le {n : ℕ}
   have hf (j : Fin n) : Measurable (f j) := by
     by_cases h : j = i
     · simpa only [f, if_pos h] using
-        (continuous_scoreRowKernel (Finset.univ.erase j) y).measurable.ennreal_ofReal.indicator
+        (qV (Finset.univ.erase j) y).measurable.ennreal_ofReal.indicator
           (measurableSet_Ioi (a := a))
     · simpa only [f, if_neg h] using
-        (continuous_scoreRowKernel (Finset.univ.erase j) y).measurable.ennreal_ofReal
+        (qV (Finset.univ.erase j) y).measurable.ennreal_ofReal
   have heq (x : Fin n → ℝ) :
       {x : Fin n → ℝ | a < x i}.indicator (fun x ↦ spouseStabilityKernel x y) x =
         ∏ j : Fin n, f j (x j) := by
@@ -2616,7 +2616,7 @@ private theorem lintegral_spouseStabilityKernel_tail_le {n : ℕ}
         (scoreRowMass (Finset.univ.erase j) y 0 1) := by
     refine Finset.prod_congr rfl fun j hj ↦ ?_
     simpa only [f, if_neg (Finset.mem_erase.mp hj).1] using
-      lintegral_scoreRowKernel_unitScoreLaw (Finset.univ.erase j) y hy
+      zr (Finset.univ.erase j) y hy
   rw [hother]
   calc
     _ ≤ (∏ j ∈ Finset.univ.erase i, ENNReal.ofReal (scoreRowMass (Finset.univ.erase j) y 0 1)) *
@@ -2629,14 +2629,14 @@ private theorem lintegral_spouseStabilityKernel_tail_le {n : ℕ}
       unfold femaleSpouseStabilityDensity
       rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ i)]
       ac_rfl
-theorem femaleSpouseTotal_eq_sum_byHusband {n : ℕ} (μ : Matching n) (x : ScoreProfile n) :
-    femaleSpouseTotal x μ = ∑ j, femaleSpouseByHusband μ x j :=
-  (Equiv.sum_comp μ (femaleSpouseScore x μ)).symm
+theorem zb {n : ℕ} (μ : Matching n) (x : qG n) :
+    qL x μ = ∑ j, qK μ x j :=
+  (Equiv.sum_comp μ (zI x μ)).symm
 theorem continuousScoreLaw_stable_and_maleSpouse_gt_le {n : ℕ} (μ : Matching n) (i : Fin n) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        8 * Real.log n / (femaleSpouseTotal x μ - 1) < maleSpouseScore x μ i} ≤
+    continuousScoreLaw n {x | qE x μ ∧ 2 ≤ qL x μ ∧
+        8 * Real.log n / (qL x μ - 1) < qo x μ i} ≤
       ENNReal.ofReal (8 * Real.exp (-(8 * Real.log n))) *
-        continuousScoreLaw n {x | IsScoreStable x μ} := by
+        continuousScoreLaw n {x | qE x μ} := by
   let a (y : Fin n → ℝ) := 8 * Real.log n / ((∑ j, y j) - 1)
   let B : Set ((Fin n → ℝ) × (Fin n → ℝ)) :=
     {z | 2 ≤ ∑ j, z.2 j ∧ a z.2 < z.1 i}
@@ -2647,16 +2647,16 @@ theorem continuousScoreLaw_stable_and_maleSpouse_gt_le {n : ℕ} (μ : Matching 
       measurable_const.div (hsum.sub measurable_const)
     exact (measurableSet_le measurable_const hsum).inter
       (measurableSet_lt ha ((measurable_pi_apply i).comp measurable_fst))
-  have hcut : {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        8 * Real.log n / (femaleSpouseTotal x μ - 1) < maleSpouseScore x μ i} =
-      {x | IsScoreStable x μ ∧
-        ((fun j ↦ maleSpouseScore x μ j), femaleSpouseByHusband μ x) ∈ B} := by
+  have hcut : {x | qE x μ ∧ 2 ≤ qL x μ ∧
+        8 * Real.log n / (qL x μ - 1) < qo x μ i} =
+      {x | qE x μ ∧
+        ((fun j ↦ qo x μ j), qK μ x) ∈ B} := by
     ext x
-    simp [B, a, femaleSpouseTotal_eq_sum_byHusband]
-  have hstable : continuousScoreLaw n {x | IsScoreStable x μ} =
+    simp [B, a, zb]
+  have hstable : continuousScoreLaw n {x | qE x μ} =
       ∫⁻ y, femaleSpouseStabilityDensity y ∂spouseVectorLaw n := by
-    simpa using continuousScoreLaw_stable_and_femaleSpouse μ (B := univ) MeasurableSet.univ
-  rw [hcut, continuousScoreLaw_stable_and_spouseVectors μ hB,
+    simpa using qk μ (B := univ) MeasurableSet.univ
+  rw [hcut, zW μ hB,
     lintegral_prod_symm' _ ((measurable_spouseStabilityKernel n).indicator hB), hstable,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   apply lintegral_mono_ae
@@ -2679,9 +2679,9 @@ theorem continuousScoreLaw_stable_and_maleSpouse_gt_le {n : ℕ} (μ : Matching 
       exact Filter.Eventually.of_forall fun x ↦ indicator_of_notMem (fun h ↦ hs h.1) _
     rw [hz]
     exact zero_le
-private def badMaleSpouseScores {n : ℕ} (μ : Matching n) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-    ∃ i, 8 * Real.log n / (femaleSpouseTotal x μ - 1) < maleSpouseScore x μ i}
+private def zi {n : ℕ} (μ : Matching n) : Set (qG n) :=
+  {x | qE x μ ∧ 2 ≤ qL x μ ∧
+    ∃ i, 8 * Real.log n / (qL x μ - 1) < qo x μ i}
 private theorem maleSpouseTailCoefficient_eq {n : ℕ} (hn : 0 < n) :
     (n : ℝ≥0∞) * ENNReal.ofReal (8 * Real.exp (-(8 * Real.log n))) =
       ENNReal.ofReal (8 / (n : ℝ) ^ 7) := by
@@ -2692,13 +2692,13 @@ private theorem maleSpouseTailCoefficient_eq {n : ℕ} (hn : 0 < n) :
   rw [Nat.cast_ofNat, pow_succ]
   field_simp
 theorem measure_badMaleSpouseScores_le {n : ℕ} (hn : 0 < n) (μ : Matching n) :
-    continuousScoreLaw n (badMaleSpouseScores μ) ≤
-      ENNReal.ofReal (8 / (n : ℝ) ^ 7) * continuousScoreLaw n {x | IsScoreStable x μ} := by
-  have he : badMaleSpouseScores μ = ⋃ i : Fin n,
-      {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        8 * Real.log n / (femaleSpouseTotal x μ - 1) < maleSpouseScore x μ i} := by
+    continuousScoreLaw n (zi μ) ≤
+      ENNReal.ofReal (8 / (n : ℝ) ^ 7) * continuousScoreLaw n {x | qE x μ} := by
+  have he : zi μ = ⋃ i : Fin n,
+      {x | qE x μ ∧ 2 ≤ qL x μ ∧
+        8 * Real.log n / (qL x μ - 1) < qo x μ i} := by
     ext x
-    simp only [badMaleSpouseScores, mem_ofPred_eq, mem_iUnion]
+    simp only [zi, mem_ofPred_eq, mem_iUnion]
     exact ⟨fun ⟨hst, hs, i, hi⟩ ↦ ⟨i, hst, hs, hi⟩,
       fun ⟨i, hst, hs, hi⟩ ↦ ⟨hst, hs, i, hi⟩⟩
   rw [he]
@@ -2706,39 +2706,39 @@ theorem measure_badMaleSpouseScores_le {n : ℕ} (hn : 0 < n) (μ : Matching n) 
   rw [tsum_fintype]
   calc
     _ ≤ ∑ _i : Fin n, ENNReal.ofReal (8 * Real.exp (-(8 * Real.log n))) *
-        continuousScoreLaw n {x | IsScoreStable x μ} :=
+        continuousScoreLaw n {x | qE x μ} :=
       Finset.sum_le_sum fun i _ ↦ continuousScoreLaw_stable_and_maleSpouse_gt_le μ i
     _ = _ := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc]
       rw [maleSpouseTailCoefficient_eq hn]
-theorem sum_measure_scoreStable_eq_expected (n : ℕ) :
-    (∑ μ : Matching n, continuousScoreLaw n {x | IsScoreStable x μ}) =
+theorem zU (n : ℕ) :
+    (∑ μ : Matching n, continuousScoreLaw n {x | qE x μ}) =
       ENNReal.ofReal (expectedNumStableMatchings n) := by
   have hf (μ : Matching n) :
-      Measurable ({x | IsScoreStable x μ}.indicator (1 : ScoreProfile n → ℝ≥0∞)) :=
-    measurable_const.indicator (measurableSet_isScoreStable μ)
+      Measurable ({x | qE x μ}.indicator (1 : qG n → ℝ≥0∞)) :=
+    measurable_const.indicator (zO μ)
   calc
-    _ = ∑ μ : Matching n, ∫⁻ x, {x | IsScoreStable x μ}.indicator 1 x ∂continuousScoreLaw n := by
+    _ = ∑ μ : Matching n, ∫⁻ x, {x | qE x μ}.indicator 1 x ∂continuousScoreLaw n := by
       refine Finset.sum_congr rfl fun μ _ ↦ ?_
-      rw [lintegral_indicator_one (measurableSet_isScoreStable μ)]
-    _ = ∫⁻ x, ∑ μ : Matching n, {x | IsScoreStable x μ}.indicator 1 x ∂continuousScoreLaw n :=
+      rw [lintegral_indicator_one (zO μ)]
+    _ = ∫⁻ x, ∑ μ : Matching n, {x | qE x μ}.indicator 1 x ∂continuousScoreLaw n :=
       (lintegral_finsetSum _ fun μ _ ↦ hf μ).symm
     _ = ∫⁻ x, ∑ μ : Matching n, (scoreMarkEvent n).indicator 1 (x, μ)
         ∂continuousScoreLaw n := by
       refine lintegral_congr fun x ↦ Finset.sum_congr rfl fun μ _ ↦ ?_
-      by_cases h : IsScoreStable x μ <;> simp [scoreMarkEvent, h]
+      by_cases h : qE x μ <;> simp [scoreMarkEvent, h]
     _ = _ := by
-      have hm : Measurable (1 : ScoreProfile n × Matching n → ℝ≥0∞) :=
+      have hm : Measurable (1 : qG n × Matching n → ℝ≥0∞) :=
         measurable_const
       simpa using (continuous_mark_counting_identity n hm).symm
 theorem sum_measure_badMaleSpouseScores_le {n : ℕ} (hn : 0 < n) :
-    (∑ μ : Matching n, continuousScoreLaw n (badMaleSpouseScores μ)) ≤
+    (∑ μ : Matching n, continuousScoreLaw n (zi μ)) ≤
       ENNReal.ofReal (8 / (n : ℝ) ^ 7) * ENNReal.ofReal (expectedNumStableMatchings n) := by
   calc
     _ ≤ ∑ μ : Matching n, ENNReal.ofReal (8 / (n : ℝ) ^ 7) *
-        continuousScoreLaw n {x | IsScoreStable x μ} :=
+        continuousScoreLaw n {x | qE x μ} :=
       Finset.sum_le_sum fun μ _ ↦ measure_badMaleSpouseScores_le hn μ
-    _ = _ := by rw [← Finset.mul_sum, sum_measure_scoreStable_eq_expected]
+    _ = _ := by rw [← Finset.mul_sum, zU]
 end StepA
 end
 
@@ -2747,27 +2747,27 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped ENNReal BigOperators Topology
 namespace StepA
-private def spouseVectorTotal {n : ℕ} (y : Fin n → ℝ) : ℝ :=
+private def qC {n : ℕ} (y : Fin n → ℝ) : ℝ :=
   ∑ i, y i
-private theorem measurable_spouseVectorTotal (n : ℕ) :
-    Measurable (@spouseVectorTotal n) :=
+private theorem qf (n : ℕ) :
+    Measurable (@qC n) :=
   Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
-private def largeRelativeSpouseScoreSet (n : ℕ) : Set (Fin n → ℝ) :=
-  {y | (∀ i, 0 ≤ y i) ∧ 2 ≤ spouseVectorTotal y ∧ spouseVectorTotal y ≤ n ∧
-    ∃ i, 12 * Real.log n / n < y i / spouseVectorTotal y}
+private def qj (n : ℕ) : Set (Fin n → ℝ) :=
+  {y | (∀ i, 0 ≤ y i) ∧ 2 ≤ qC y ∧ qC y ≤ n ∧
+    ∃ i, 12 * Real.log n / n < y i / qC y}
 private theorem measurableSet_nonnegativeSpouseScores (n : ℕ) :
     MeasurableSet {y : Fin n → ℝ | ∀ i, 0 ≤ y i} := by
   rw [ofPred_forall]
   exact MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const (measurable_pi_apply i)
 theorem measurableSet_largeRelativeSpouseScoreSet (n : ℕ) :
-    MeasurableSet (largeRelativeSpouseScoreSet n) := by
-  unfold largeRelativeSpouseScoreSet
+    MeasurableSet (qj n) := by
+  unfold qj
   simp only [ofPred_and, ofPred_exists]
   exact (measurableSet_nonnegativeSpouseScores n).inter
-    ((measurableSet_le measurable_const (measurable_spouseVectorTotal n)).inter
-      ((measurableSet_le (measurable_spouseVectorTotal n) measurable_const).inter
+    ((measurableSet_le measurable_const (qf n)).inter
+      ((measurableSet_le (qf n) measurable_const).inter
         (MeasurableSet.iUnion fun i ↦ measurableSet_lt measurable_const
-          ((measurable_pi_apply i).div (measurable_spouseVectorTotal n)))))
+          ((measurable_pi_apply i).div (qf n)))))
 private theorem exists_shell_index {s b : ℝ} {n : ℕ} (hn : 0 < n) {N : ℕ}
     (hbs : b ≤ s) (hs : (s - b) * (n : ℝ) ≤ (N : ℝ)) :
     ∃ j : Fin (N + 1), b + (j.val : ℝ) / n ≤ s ∧ s ≤ b + (j.val + 1 : ℝ) / n := by
@@ -2791,9 +2791,9 @@ private theorem lintegral_le_const_mul_volume {n : ℕ} {S : Set (Fin n → ℝ)
     _ = _ := by rw [lintegral_const, Measure.restrict_apply_univ]
 private theorem lintegral_spouseShell_le {n : ℕ} {S : Set (Fin n → ℝ)}
     (hS : MeasurableSet S) {f : (Fin n → ℝ) → ℝ≥0∞} {l R c : ℝ}
-    (hl : 0 < l) (hc : 0 ≤ c) (hL : ∀ y ∈ S, l ≤ spouseVectorTotal y)
+    (hl : 0 < l) (hc : 0 ≤ c) (hL : ∀ y ∈ S, l ≤ qC y)
     (hV : volume S ≤ ENNReal.ofReal (R ^ n / (n.factorial : ℝ)))
-    (hf : ∀ y ∈ S, f y ≤ ENNReal.ofReal (c / spouseVectorTotal y ^ n)) :
+    (hf : ∀ y ∈ S, f y ≤ ENNReal.ofReal (c / qC y ^ n)) :
     (∫⁻ y in S, f y) ≤ ENNReal.ofReal (c * (R / l) ^ n / (n.factorial : ℝ)) := by
   have hc' : 0 ≤ c / l ^ n := div_nonneg hc (pow_nonneg hl.le _)
   calc
@@ -2826,9 +2826,9 @@ private theorem thinShell_ratio_pow_le {n : ℕ} (hn : 0 < n)
       field_simp [hn'.ne']
 theorem factorial_mul_lintegral_largeRelativeSpouseScore_le {n : ℕ} (hn : 0 < n)
     (hcut : 12 * Real.log n / (n : ℝ) ≤ 1) {f : (Fin n → ℝ) → ℝ≥0∞}
-    (hf : ∀ y ∈ largeRelativeSpouseScoreSet n,
-      f y ≤ ENNReal.ofReal (Real.exp 2 / spouseVectorTotal y ^ n)) :
-    (n.factorial : ℝ≥0∞) * (∫⁻ y in largeRelativeSpouseScoreSet n, f y) ≤
+    (hf : ∀ y ∈ qj n,
+      f y ≤ ENNReal.ofReal (Real.exp 2 / qC y ^ n)) :
+    (n.factorial : ℝ≥0∞) * (∫⁻ y in qj n, f y) ≤
       ENNReal.ofReal (((n : ℝ) ^ 2 + 1) * n * Real.exp (5 / 2) / (n : ℝ) ^ 12) := by
   let a := 12 * Real.log n / (n : ℝ)
   have hn' : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
@@ -2837,19 +2837,19 @@ theorem factorial_mul_lintegral_largeRelativeSpouseScore_le {n : ℕ} (hn : 0 < 
     exact div_nonneg (mul_nonneg (by norm_num) (Real.log_nonneg h)) hn'.le
   let l (j : Fin (n * n + 1)) : ℝ := 2 + j.val / (n : ℝ)
   let S (q : Fin (n * n + 1) × Fin n) : Set (Fin n → ℝ) :=
-    largeRelativeSpouseScoreSet n ∩ {y | y ∈ scoreSimplex n (l q.1 + 1 / (n : ℝ)) ∧
-      l q.1 ≤ spouseVectorTotal y ∧ a < y q.2 / spouseVectorTotal y}
+    qj n ∩ {y | y ∈ qZ n (l q.1 + 1 / (n : ℝ)) ∧
+      l q.1 ≤ qC y ∧ a < y q.2 / qC y}
   have hS (q : Fin (n * n + 1) × Fin n) : MeasurableSet (S q) := by
     refine (measurableSet_largeRelativeSpouseScoreSet n).inter ?_
     rw [ofPred_and, ofPred_and]
-    exact (measurableSet_scoreSimplex _ _).inter
-      ((measurableSet_le measurable_const (measurable_spouseVectorTotal n)).inter
+    exact (zR _ _).inter
+      ((measurableSet_le measurable_const (qf n)).inter
         (measurableSet_lt measurable_const
-          ((measurable_pi_apply q.2).div (measurable_spouseVectorTotal n))))
-  have hcover : largeRelativeSpouseScoreSet n ⊆ ⋃ q, S q := by
+          ((measurable_pi_apply q.2).div (qf n))))
+  have hcover : qj n ⊆ ⋃ q, S q := by
     intro y hy
     obtain ⟨hy₀, hy₂, hyn, i, hi⟩ := hy
-    have hs : (spouseVectorTotal y - 2) * (n : ℝ) ≤ ((n * n : ℕ) : ℝ) := by
+    have hs : (qC y - 2) * (n : ℝ) ≤ ((n * n : ℕ) : ℝ) := by
       push_cast
       exact mul_le_mul_of_nonneg_right (by linarith) hn'.le
     obtain ⟨j, hj₁, hj₂⟩ := exists_shell_index hn hy₂ hs
@@ -2922,32 +2922,32 @@ private theorem femaleSpouseStabilityDensity_eq_ofReal_prod {n : ℕ} {y : Fin n
 private theorem sum_stable_femaleSpouse_eq_factorial_mul {n : ℕ}
     {B : Set (Fin n → ℝ)} (hB : MeasurableSet B) :
     (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B}) =
+      {x | qE x μ ∧ qK μ x ∈ B}) =
       (n.factorial : ℝ≥0∞) * (∫⁻ y in B, maskedFemaleStabilityDensity n y) := by
-  simp_rw [continuousScoreLaw_stable_and_femaleSpouse _ hB]
+  simp_rw [qk _ hB]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
-  rw [spouseVectorLaw_eq_restrict_volume, Measure.restrict_restrict hB]
+  rw [zA, Measure.restrict_restrict hB]
   change (n.factorial : ℝ≥0∞) *
     (∫⁻ y in B ∩ spouseScoreCube n, femaleSpouseStabilityDensity y) = _
   unfold maskedFemaleStabilityDensity
   rw [setLIntegral_indicator (measurableSet_spouseScoreCube n),
     inter_comm B (spouseScoreCube n)]
 private theorem maskedFemaleStabilityDensity_le_of_largeRelativeSpouseScore {n : ℕ}
-    {y : Fin n → ℝ} (hy : y ∈ largeRelativeSpouseScoreSet n) :
+    {y : Fin n → ℝ} (hy : y ∈ qj n) :
     maskedFemaleStabilityDensity n y ≤
-      ENNReal.ofReal (Real.exp 2 / spouseVectorTotal y ^ n) := by
+      ENNReal.ofReal (Real.exp 2 / qC y ^ n) := by
   by_cases hcube : y ∈ spouseScoreCube n
   · have hcoord (j : Fin n) : y j ∈ Icc (0 : ℝ) 1 := hcube j (mem_univ j)
     rw [maskedFemaleStabilityDensity, indicator_of_mem hcube,
       femaleSpouseStabilityDensity_eq_ofReal_prod hcoord]
     apply ENNReal.ofReal_le_ofReal
-    simpa only [spouseVectorTotal, Fintype.card_fin] using
+    simpa only [qC, Fintype.card_fin] using
       scoreRowMass_prod_le_inv_pow y hcoord hy.2.1
   · simp [maskedFemaleStabilityDensity, indicator_of_notMem hcube]
 theorem sum_stable_largeRelativeSpouseScore_le {n : ℕ} (hn : 0 < n)
     (hcut : 12 * Real.log n / (n : ℝ) ≤ 1) :
     (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ largeRelativeSpouseScoreSet n}) ≤
+      {x | qE x μ ∧ qK μ x ∈ qj n}) ≤
         ENNReal.ofReal (((n : ℝ) ^ 2 + 1) * n * Real.exp (5 / 2) / (n : ℝ) ^ 12) := by
   rw [sum_stable_femaleSpouse_eq_factorial_mul (measurableSet_largeRelativeSpouseScoreSet n)]
   exact factorial_mul_lintegral_largeRelativeSpouseScore_le hn hcut
@@ -2983,30 +2983,30 @@ theorem pittelDensity_eq_ofReal_prod {n : ℕ} {y : Fin n → ℝ}
   exact Finset.prod_nonneg fun j _ ↦ sub_nonneg.mpr (calc
     x * y j ≤ 1 * y j := mul_le_mul_of_nonneg_right hx.2 (hy j).1
     _ ≤ 1 := by simpa only [one_mul] using (hy j).2)
-theorem pittelDensity_le_inv_pow {n : ℕ} {y : Fin n → ℝ} (hs : 2 ≤ spouseVectorTotal y) :
-    pittelDensity n y ≤ ENNReal.ofReal (Real.exp 2 / spouseVectorTotal y ^ n) := by
+theorem pittelDensity_le_inv_pow {n : ℕ} {y : Fin n → ℝ} (hs : 2 ≤ qC y) :
+    pittelDensity n y ≤ ENNReal.ofReal (Real.exp 2 / qC y ^ n) := by
   by_cases hy : y ∈ pittelScoreCube n
   · have hcube (i : Fin n) : y i ∈ Icc (0 : ℝ) 1 := hy i (mem_univ i)
     rw [pittelDensity_eq_ofReal_prod hcube]
     apply ENNReal.ofReal_le_ofReal
-    simpa only [spouseVectorTotal, Fintype.card_fin] using
+    simpa only [qC, Fintype.card_fin] using
       scoreRowMass_prod_le_inv_pow y hcube hs
   · simp [pittelDensity, indicator_of_notMem hy]
 theorem pittelDensity_eq_zero_of_size_lt {n : ℕ} {y : Fin n → ℝ}
-    (hy : (n : ℝ) < spouseVectorTotal y) : pittelDensity n y = 0 := by
+    (hy : (n : ℝ) < qC y) : pittelDensity n y = 0 := by
   refine indicator_of_notMem (fun h ↦ hy.not_ge ?_) _
   calc
-    spouseVectorTotal y ≤ ∑ _ : Fin n, (1 : ℝ) :=
+    qC y ≤ ∑ _ : Fin n, (1 : ℝ) :=
       Finset.sum_le_sum fun i _ ↦ (h i (mem_univ i)).2
     _ = (n : ℝ) := by simp
 theorem sum_measure_scoreStable_and_femaleSpouse_eq_pittelDensity {n : ℕ}
     {B : Set (Fin n → ℝ)} (hB : MeasurableSet B) :
     (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B}) =
+      {x | qE x μ ∧ qK μ x ∈ B}) =
       (n.factorial : ℝ≥0∞) * (∫⁻ y in B, pittelDensity n y) := by
-  simp_rw [continuousScoreLaw_stable_and_femaleSpouse _ hB]
+  simp_rw [qk _ hB]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
-  rw [spouseVectorLaw_eq_restrict_volume, Measure.restrict_restrict hB]
+  rw [zA, Measure.restrict_restrict hB]
   change (n.factorial : ℝ≥0∞) *
     (∫⁻ y in B ∩ pittelScoreCube n, femaleSpouseStabilityDensity y) = _
   unfold pittelDensity
@@ -3066,13 +3066,13 @@ private theorem factorial_mul_radial_inv_power {n : ℕ} (hn : 0 < n)
     _ = _ := by
       rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_Ioc_inv_of_pos hl hlu,
         ← ENNReal.ofReal_mul (by positivity)]
-theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n)
+theorem zs {n : ℕ} (hn : 2 ≤ n)
     {A : Set (Fin n → ℝ)} (hA : MeasurableSet A) :
     (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A}) ≤
+      {x | qE x μ ∧ 2 ≤ qL x μ ∧
+        spouseAngle (qK μ x) ∈ A}) ≤
       ENNReal.ofReal (Real.exp 2 * (n : ℝ) * Real.log n) * spouseAngularLaw n A := by
-  let B : Set (Fin n → ℝ) := {y | 2 ≤ spouseVectorTotal y ∧ spouseAngle y ∈ A}
+  let B : Set (Fin n → ℝ) := {y | 2 ≤ qC y ∧ spouseAngle y ∈ A}
   let Q : Set (Fin n → ℝ) := {y | ∀ i, 0 ≤ y i}
   let R : Set ℝ := Icc 2 (n : ℝ)
   let f := B.indicator (pittelDensity n)
@@ -3081,7 +3081,7 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
   have h2n : (2 : ℝ) ≤ n := by exact_mod_cast hn
   have hB : MeasurableSet B := (measurableSet_le measurable_const
     (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i)).inter
-      (hA.preimage (measurable_spouseAngle n))
+      (hA.preimage (qi n))
   have hQ : MeasurableSet Q := by
     change MeasurableSet {y : Fin n → ℝ | ∀ i, 0 ≤ y i}
     rw [ofPred_forall]
@@ -3089,15 +3089,15 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
       measurableSet_le measurable_const (measurable_pi_apply i)
   have hf : Measurable f := (measurable_pittelDensity n).indicator hB
   have he (μ : Matching n) :
-      {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A} =
-      {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ B} := by
+      {x | qE x μ ∧ 2 ≤ qL x μ ∧
+        spouseAngle (qK μ x) ∈ A} =
+      {x | qE x μ ∧ qK μ x ∈ B} := by
     ext x
-    change (IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A) ↔
-      (IsScoreStable x μ ∧ 2 ≤ spouseVectorTotal (femaleSpouseByHusband μ x) ∧
-        spouseAngle (femaleSpouseByHusband μ x) ∈ A)
-    rw [femaleSpouseTotal_eq_sum_byHusband, spouseVectorTotal]
+    change (qE x μ ∧ 2 ≤ qL x μ ∧
+        spouseAngle (qK μ x) ∈ A) ↔
+      (qE x μ ∧ 2 ≤ qC (qK μ x) ∧
+        spouseAngle (qK μ x) ∈ A)
+    rw [zb, qC]
   have horthant : (∫⁻ y, f y) = ∫⁻ y, f y ∂(volume.restrict Q) := by
     rw [← lintegral_indicator hQ]
     apply lintegral_congr
@@ -3117,15 +3117,15 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
       apply lintegral_mono_ae
       filter_upwards [ae_spouseAngularLaw hn'] with w hw
       have hs0 : 0 < s := (by norm_num : (0 : ℝ) < 2).trans_le hs.1
-      have hsum : spouseVectorTotal (fun i ↦ s * w i) = s := by
-        simp only [spouseVectorTotal, ← Finset.mul_sum, hw.2, mul_one]
+      have hsum : qC (fun i ↦ s * w i) = s := by
+        simp only [qC, ← Finset.mul_sum, hw.2, mul_one]
       have hangle : spouseAngle (fun i ↦ s * w i) = w := by
         funext i
-        change s * w i / spouseVectorTotal (fun j ↦ s * w j) = w i
+        change s * w i / qC (fun j ↦ s * w j) = w i
         rw [hsum, mul_comm s, mul_div_cancel_right₀ _ hs0.ne']
       by_cases hwA : w ∈ A
       · have hmem : (fun i ↦ s * w i) ∈ B := by
-          change 2 ≤ spouseVectorTotal (fun i ↦ s * w i) ∧
+          change 2 ≤ qC (fun i ↦ s * w i) ∧
             spouseAngle (fun i ↦ s * w i) ∈ A
           rw [hsum, hangle]
           exact ⟨hs.1, hwA⟩
@@ -3137,8 +3137,8 @@ theorem sum_measure_scoreStable_and_femaleSpouseAngle_le {n : ℕ} (hn : 2 ≤ n
     · rw [indicator_of_notMem hs, zero_mul, ← lintegral_zero]
       apply lintegral_mono_ae
       filter_upwards [ae_spouseAngularLaw hn'] with w hw
-      have hsum : spouseVectorTotal (fun i ↦ s * w i) = s := by
-        simp only [spouseVectorTotal, ← Finset.mul_sum, hw.2, mul_one]
+      have hsum : qC (fun i ↦ s * w i) = s := by
+        simp only [qC, ← Finset.mul_sum, hw.2, mul_one]
       by_cases hmem : (fun i ↦ s * w i) ∈ B
       · have hs2 : 2 ≤ s := hsum ▸ hmem.1
         have hsn : (n : ℝ) < s := lt_of_not_ge fun h ↦ hs ⟨hs2, h⟩
@@ -3182,8 +3182,8 @@ theorem stableMaleSpouseRowLaw_univ {n : ℕ} (y : Fin n → ℝ)
     stableMaleSpouseRowLaw y i univ =
       ENNReal.ofReal (scoreRowMass (Finset.univ.erase i) y 0 1) := by
   rw [stableMaleSpouseRowLaw, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-  exact lintegral_scoreRowKernel_unitScoreLaw _ y hy
-theorem stableMaleSpouseRowLaw_isFiniteMeasure {n : ℕ} (y : Fin n → ℝ)
+  exact zr _ y hy
+theorem zm {n : ℕ} (y : Fin n → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (i : Fin n) :
     IsFiniteMeasure (stableMaleSpouseRowLaw y i) :=
   ⟨(stableMaleSpouseRowLaw_univ y hy i).symm ▸ ENNReal.ofReal_lt_top⟩
@@ -3199,7 +3199,7 @@ theorem stableMaleSpouseRowLaw_univ_pos {n : ℕ} (y : Fin n → ℝ)
 theorem normalizedStableMaleSpouseRowLaw_isProbabilityMeasure {n : ℕ} (y : Fin n → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ ∑ j, y j) (i : Fin n) :
     IsProbabilityMeasure (normalizedStableMaleSpouseRowLaw y i) := by
-  have := stableMaleSpouseRowLaw_isFiniteMeasure y hy i
+  have := zm y hy i
   refine ⟨?_⟩
   rw [normalizedStableMaleSpouseRowLaw, Measure.smul_apply, smul_eq_mul]
   exact ENNReal.inv_mul_cancel (stableMaleSpouseRowLaw_univ_pos y hy hs i).ne'
@@ -3285,9 +3285,9 @@ open scoped ENNReal BigOperators Topology
 namespace StepA
 private theorem femaleSpouseStabilityDensity_le_smallCutoff {n : ℕ} {y : Fin n → ℝ}
     (hy : ∀ i, y i ∈ Icc (0 : ℝ) 1) {L : ℝ}
-    (hY : 0 < spouseVectorTotal y) (hL : spouseVectorTotal y ≤ L) :
+    (hY : 0 < qC y) (hL : qC y ≤ L) :
     femaleSpouseStabilityDensity y ≤ ENNReal.ofReal
-      (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L)) / spouseVectorTotal y ^ n) := by
+      (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L)) / qC y ^ n) := by
   have hrow (i : Fin n) : 0 ≤ scoreRowMass (Finset.univ.erase i) y 0 1 := by
     unfold scoreRowMass
     refine intervalIntegral.integral_nonneg (by norm_num) fun t ht ↦ ?_
@@ -3296,7 +3296,7 @@ private theorem femaleSpouseStabilityDensity_le_smallCutoff {n : ℕ} {y : Fin n
       ((mul_le_mul_of_nonneg_right ht.2 (hy j).1).trans (by simpa using (hy j).2))
   rw [femaleSpouseStabilityDensity, ← ENNReal.ofReal_prod_of_nonneg (fun i _ ↦ hrow i)]
   apply ENNReal.ofReal_le_ofReal
-  let Y := spouseVectorTotal y
+  let Y := qC y
   have hq : 0 ≤ 1 - Real.exp (-Y) := sub_nonneg.mpr
     (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hY.le))
   have hpow : (1 - Real.exp (-Y)) ^ n ≤ Real.exp (-(n : ℝ) * Real.exp (-L)) := calc
@@ -3307,7 +3307,7 @@ private theorem femaleSpouseStabilityDensity_le_smallCutoff {n : ℕ} {y : Fin n
       (Real.exp_le_exp.mpr (neg_le_neg hL)) (neg_nonpos.mpr (Nat.cast_nonneg _)))
   calc
     _ ≤ Real.exp Y * ((1 - Real.exp (-Y)) / Y) ^ n := by
-      simpa only [Y, spouseVectorTotal, Fintype.card_fin] using
+      simpa only [Y, qC, Fintype.card_fin] using
         scoreRowMass_prod_le_finite_exp y hy hY
     _ = Real.exp Y * (1 - Real.exp (-Y)) ^ n / Y ^ n := by rw [div_pow, mul_div_assoc]
     _ ≤ _ := div_le_div_of_nonneg_right
@@ -3361,25 +3361,25 @@ private theorem factorial_mul_radial_mid_le {n : ℕ} (hn : 0 < n) {C L : ℝ}
     _ ≤ _ := by
       rw [← ENNReal.ofReal_mul (by positivity)]
       exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
-private theorem measurable_spouseVectorTotal' (n : ℕ) :
-    Measurable (@spouseVectorTotal n) :=
+private theorem qf' (n : ℕ) :
+    Measurable (@qC n) :=
   Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i
 private theorem ae_spouseVectorLaw_mem_unit (n : ℕ) :
     ∀ᵐ y ∂spouseVectorLaw n, ∀ i, y i ∈ Icc (0 : ℝ) 1 := by
-  rw [spouseVectorLaw_eq_restrict_volume]
+  rw [zA]
   have hC : MeasurableSet (univ.pi fun _ : Fin n ↦ Icc (0 : ℝ) 1) :=
     (measurableSet_pi countable_univ).2 (Or.inl fun _ _ ↦ measurableSet_Icc)
   filter_upwards [ae_restrict_mem (μ := (volume : Measure (Fin n → ℝ))) hC] with y hy
   exact fun i ↦ hy i (mem_univ i)
 private theorem factorial_mul_femaleSpouse_near_le (n : ℕ) :
     (n.factorial : ℝ≥0∞) *
-      (∫⁻ y in {y : Fin n → ℝ | spouseVectorTotal y ≤ 1 / 2},
+      (∫⁻ y in {y : Fin n → ℝ | qC y ≤ 1 / 2},
         femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤ ENNReal.ofReal ((1 / 2 : ℝ) ^ n) := by
-  let A := {y : Fin n → ℝ | spouseVectorTotal y ≤ 1 / 2}
-  let S := scoreSimplex n (1 / 2)
+  let A := {y : Fin n → ℝ | qC y ≤ 1 / 2}
+  let S := qZ n (1 / 2)
   have hA : MeasurableSet A :=
-    measurableSet_le (measurable_spouseVectorTotal' n) measurable_const
-  have hS : MeasurableSet S := measurableSet_scoreSimplex n _
+    measurableSet_le (qf' n) measurable_const
+  have hS : MeasurableSet S := zR n _
   have hbound : (∫⁻ y in A, femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤ volume S := calc
     _ = ∫⁻ y, A.indicator femaleSpouseStabilityDensity y ∂spouseVectorLaw n :=
       (lintegral_indicator hA _).symm
@@ -3395,7 +3395,7 @@ private theorem factorial_mul_femaleSpouse_near_le (n : ℕ) :
     _ ≤ ∫⁻ y, S.indicator (fun _ ↦ 1) y := lintegral_mono' (spouseVectorLaw_le_volume n) le_rfl
     _ = _ := lintegral_indicator_one hS
   refine (mul_le_mul_right hbound _).trans_eq ?_
-  change (n.factorial : ℝ≥0∞) * volume (scoreSimplex n (1 / 2)) = _
+  change (n.factorial : ℝ≥0∞) * volume (qZ n (1 / 2)) = _
   rw [volume_scoreSimplex n (by norm_num), ← ENNReal.ofReal_natCast,
     ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
   congr 1
@@ -3403,25 +3403,25 @@ private theorem factorial_mul_femaleSpouse_near_le (n : ℕ) :
 private theorem factorial_mul_femaleSpouse_mid_le {n : ℕ} (hn : 0 < n)
     (L : ℝ) :
     (n.factorial : ℝ≥0∞) *
-      (∫⁻ y in {y : Fin n → ℝ | spouseVectorTotal y ∈ Ioc (1 / 2) L},
+      (∫⁻ y in {y : Fin n → ℝ | qC y ∈ Ioc (1 / 2) L},
         femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤
       ENNReal.ofReal (2 * (n : ℝ) * (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L))) * L) := by
   let A := Ioc (1 / 2 : ℝ) L
-  let R : Set (Fin n → ℝ) := spouseVectorTotal ⁻¹' A
+  let R : Set (Fin n → ℝ) := qC ⁻¹' A
   let C := Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L))
   let g (s : ℝ) := ENNReal.ofReal (C / s ^ n)
-  let G (y : Fin n → ℝ) := A.indicator g (spouseVectorTotal y)
+  let G (y : Fin n → ℝ) := A.indicator g (qC y)
   have hA : MeasurableSet A := measurableSet_Ioc
-  have hR : MeasurableSet R := hA.preimage (measurable_spouseVectorTotal' n)
+  have hR : MeasurableSet R := hA.preimage (qf' n)
   have hg : Measurable g := by unfold g; fun_prop
-  have hG : Measurable G := (hg.indicator hA).comp (measurable_spouseVectorTotal' n)
+  have hG : Measurable G := (hg.indicator hA).comp (qf' n)
   have hsub : spouseVectorLaw n ≤ (volume : Measure (Fin n → ℝ)).restrict
       {y | ∀ i, 0 ≤ y i} := by
     have hsubset : (univ.pi fun _ : Fin n ↦ Icc (0 : ℝ) 1) ⊆
         {y : Fin n → ℝ | ∀ i, 0 ≤ y i} := by
       intro y hy i
       exact (hy i (mem_univ i)).1
-    rw [spouseVectorLaw_eq_restrict_volume]
+    rw [zA]
     exact Measure.restrict_mono hsubset le_rfl
   have hbound :
       (∫⁻ y in R, femaleSpouseStabilityDensity y ∂spouseVectorLaw n) ≤
@@ -3431,8 +3431,8 @@ private theorem factorial_mul_femaleSpouse_mid_le {n : ℕ} (hn : 0 < n)
     _ ≤ ∫⁻ y, G y ∂spouseVectorLaw n := by
       apply lintegral_mono_ae
       filter_upwards [ae_spouseVectorLaw_mem_unit n] with y hy
-      by_cases h : spouseVectorTotal y ∈ A
-      · change R.indicator femaleSpouseStabilityDensity y ≤ A.indicator g (spouseVectorTotal y)
+      by_cases h : qC y ∈ A
+      · change R.indicator femaleSpouseStabilityDensity y ≤ A.indicator g (qC y)
         rw [indicator_of_mem (show y ∈ R from h), indicator_of_mem h]
         exact femaleSpouseStabilityDensity_le_smallCutoff hy
           ((by norm_num : (0 : ℝ) < 1 / 2).trans h.1) h.2
@@ -3447,34 +3447,34 @@ private theorem factorial_mul_femaleSpouse_mid_le {n : ℕ} (hn : 0 < n)
           ∫⁻ _w, A.indicator g s ∂spouseAngularLaw n := by
         apply lintegral_congr_ae
         filter_upwards [ae_spouseAngularLaw hn] with w hw
-        have hsum : spouseVectorTotal (fun i ↦ s * w i) = s := by
-          rw [spouseVectorTotal, ← Finset.mul_sum, hw.2, mul_one]
-        change A.indicator g (spouseVectorTotal (fun i ↦ s * w i)) = A.indicator g s
+        have hsum : qC (fun i ↦ s * w i) = s := by
+          rw [qC, ← Finset.mul_sum, hw.2, mul_one]
+        change A.indicator g (qC (fun i ↦ s * w i)) = A.indicator g s
         rw [hsum]
       rw [h_inner, lintegral_const, measure_univ, mul_one]
   exact (mul_le_mul_right hbound _).trans (factorial_mul_radial_mid_le hn (by positivity))
 theorem sum_stable_smallSpouseTotal_le {n : ℕ} (hn : 0 < n) (L : ℝ) :
     (∑ μ : Matching n, continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < L}) ≤
+      {x | qE x μ ∧ qL x μ < L}) ≤
       ENNReal.ofReal ((1 / 2 : ℝ) ^ n) +
         ENNReal.ofReal (2 * (n : ℝ) * (Real.exp L * Real.exp (-(n : ℝ) * Real.exp (-L))) * L) := by
-  let S := {y : Fin n → ℝ | spouseVectorTotal y < L}
-  let A := {y : Fin n → ℝ | spouseVectorTotal y ≤ 1 / 2}
-  let B := {y : Fin n → ℝ | spouseVectorTotal y ∈ Ioc (1 / 2) L}
-  have hS : MeasurableSet S := measurableSet_lt (measurable_spouseVectorTotal' n) measurable_const
+  let S := {y : Fin n → ℝ | qC y < L}
+  let A := {y : Fin n → ℝ | qC y ≤ 1 / 2}
+  let B := {y : Fin n → ℝ | qC y ∈ Ioc (1 / 2) L}
+  have hS : MeasurableSet S := measurableSet_lt (qf' n) measurable_const
   have hsub : S ⊆ A ∪ B := by
     intro y hy
-    rcases le_or_gt (spouseVectorTotal y) (1 / 2) with h | h
+    rcases le_or_gt (qC y) (1 / 2) with h | h
     · exact Or.inl h
-    · exact Or.inr ⟨h, (show spouseVectorTotal y < L from hy).le⟩
+    · exact Or.inr ⟨h, (show qC y < L from hy).le⟩
   have he (μ : Matching n) :
-      {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < L} =
-        {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ S} := by
+      {x | qE x μ ∧ qL x μ < L} =
+        {x | qE x μ ∧ qK μ x ∈ S} := by
     ext x
-    change (IsScoreStable x μ ∧ femaleSpouseTotal x μ < L) ↔
-      IsScoreStable x μ ∧ spouseVectorTotal (femaleSpouseByHusband μ x) < L
-    rw [femaleSpouseTotal_eq_sum_byHusband, spouseVectorTotal]
-  simp_rw [he, continuousScoreLaw_stable_and_femaleSpouse _ hS]
+    change (qE x μ ∧ qL x μ < L) ↔
+      qE x μ ∧ qC (qK μ x) < L
+    rw [zb, qC]
+  simp_rw [he, qk _ hS]
   rw [Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin, nsmul_eq_mul]
   calc
     _ ≤ (n.factorial : ℝ≥0∞) *
@@ -3486,10 +3486,10 @@ theorem sum_stable_smallSpouseTotal_le {n : ℕ} (hn : 0 < n) (L : ℝ) :
       rw [mul_add]
       exact add_le_add (factorial_mul_femaleSpouse_near_le n)
         (factorial_mul_femaleSpouse_mid_le hn L)
-theorem eventually_sum_stable_smallSpouseTotalLog_le (p : ℝ) :
+theorem zS (p : ℝ) :
     ∀ᶠ n : ℕ in atTop,
       (∑ μ : Matching n, continuousScoreLaw n
-        {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}) ≤
+        {x | qE x μ ∧ qL x μ < (9 / 10 : ℝ) * Real.log n}) ≤
         ENNReal.ofReal ((n : ℝ) ^ (-p)) := by
   have hcast : Tendsto (fun n : ℕ ↦ (n : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
   have hnear : Tendsto (fun n : ℕ ↦ (n : ℝ) ^ p * Real.exp (-(n : ℝ) / 2))
@@ -3572,32 +3572,32 @@ private noncomputable def meanUpperConstant : ℝ := Real.exp 2 + 1
 theorem meanUpperConstant_nonneg : 0 ≤ meanUpperConstant := by
   unfold meanUpperConstant
   positivity
-theorem eventually_expectedNumStableMatchings_le_meanUpper :
+theorem zn :
     ∀ᶠ n : ℕ in atTop, expectedNumStableMatchings n ≤
       meanUpperConstant * ((n : ℝ) * Real.log n) := by
-  filter_upwards [eventually_sum_stable_smallSpouseTotalLog_le 0,
+  filter_upwards [zS 0,
     (Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop 3,
     eventually_ge_atTop (2 : ℕ)] with n hsmall hlog hn
   change 3 ≤ Real.log (n : ℝ) at hlog
   have hnR : 2 ≤ (n : ℝ) := by exact_mod_cast hn
   have hscale : 1 ≤ (n : ℝ) * Real.log n :=
     one_le_mul_of_one_le_of_one_le (by linarith) (by linarith)
-  let A (μ : Matching n) : Set (ScoreProfile n) :=
-    {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}
-  let B (μ : Matching n) : Set (ScoreProfile n) :=
-    {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ}
-  have hcover (μ : Matching n) : {x | IsScoreStable x μ} ⊆ A μ ∪ B μ := by
+  let A (μ : Matching n) : Set (qG n) :=
+    {x | qE x μ ∧ qL x μ < (9 / 10 : ℝ) * Real.log n}
+  let B (μ : Matching n) : Set (qG n) :=
+    {x | qE x μ ∧ 2 ≤ qL x μ}
+  have hcover (μ : Matching n) : {x | qE x μ} ⊆ A μ ∪ B μ := by
     intro x hx
-    rcases le_or_gt 2 (femaleSpouseTotal x μ) with h | h
+    rcases le_or_gt 2 (qL x μ) with h | h
     · exact Or.inr ⟨hx, h⟩
     · exact Or.inl ⟨hx, by linarith⟩
   have hbulk : (∑ μ : Matching n, continuousScoreLaw n (B μ)) ≤
       ENNReal.ofReal (Real.exp 2 * n * Real.log n) := by
-    simpa [B] using sum_measure_scoreStable_and_femaleSpouseAngle_le hn
+    simpa [B] using zs hn
       (A := Set.univ) MeasurableSet.univ
   apply (ENNReal.ofReal_le_ofReal_iff (mul_nonneg meanUpperConstant_nonneg
     (zero_le_one.trans hscale))).mp
-  rw [← sum_measure_scoreStable_eq_expected]
+  rw [← zU]
   calc
     _ ≤ ∑ μ : Matching n, (continuousScoreLaw n (A μ) + continuousScoreLaw n (B μ)) :=
       Finset.sum_le_sum fun μ _ ↦ (measure_mono (hcover μ)).trans (measure_union_le _ _)
@@ -3611,7 +3611,7 @@ theorem eventually_expectedNumStableMatchings_le_sizeSq :
     ∀ᶠ n : ℕ in atTop, expectedNumStableMatchings n ≤ (n : ℝ) ^ 2 := by
   have h := (((isLittleO_log_rpow_atTop (r := (1 : ℝ)) (by norm_num)).const_mul_left
     meanUpperConstant).comp_tendsto (tendsto_natCast_atTop_atTop (R := ℝ))).eventuallyLE
-  filter_upwards [eventually_expectedNumStableMatchings_le_meanUpper, h] with n hmean hlog
+  filter_upwards [zn, h] with n hmean hlog
   have hnorm : |meanUpperConstant * Real.log (n : ℝ)| ≤ |(n : ℝ) ^ (1 : ℝ)| := hlog
   rw [Real.rpow_one, abs_of_nonneg (Nat.cast_nonneg n : (0 : ℝ) ≤ n)] at hnorm
   calc
@@ -3645,10 +3645,10 @@ theorem measure_stable_and_spouseVectors_le_of_section {n : ℕ} (μ : Matching 
       (∫⁻ x, B.indicator (fun z ↦ spouseStabilityKernel z.1 z.2) (x, y) ∂spouseVectorLaw n) ≤
         femaleSpouseStabilityDensity y * a) :
     continuousScoreLaw n
-        {x | IsScoreStable x μ ∧
-          ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ B} ≤
-      continuousScoreLaw n {x | IsScoreStable x μ} * a := by
-  rw [continuousScoreLaw_stable_and_spouseVectors μ hB,
+        {x | qE x μ ∧
+          ((fun i ↦ qo x μ i), qK μ x) ∈ B} ≤
+      continuousScoreLaw n {x | qE x μ} * a := by
+  rw [zW μ hB,
     lintegral_prod_symm' _ ((measurable_jointSpouseStabilityKernel n).indicator hB)]
   calc
     _ ≤ ∫⁻ y, femaleSpouseStabilityDensity y * a ∂spouseVectorLaw n := by
@@ -3657,21 +3657,21 @@ theorem measure_stable_and_spouseVectors_le_of_section {n : ℕ} (μ : Matching 
       exact hsec y hy
     _ = _ := by
       rw [lintegral_mul_const' a _ ha]
-      have h := continuousScoreLaw_stable_and_femaleSpouse μ (B := univ) MeasurableSet.univ
+      have h := qk μ (B := univ) MeasurableSet.univ
       simpa only [mem_univ, and_true, Measure.restrict_univ] using
         congrArg (fun b : ℝ≥0∞ ↦ b * a) h.symm
 theorem spouseStabilityKernel_withDensity_eq {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ spouseVectorTotal y) :
+    (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ qC y) :
     (spouseVectorLaw n).withDensity (fun x ↦ spouseStabilityKernel x y) =
       femaleSpouseStabilityDensity y • Measure.pi (normalizedStableMaleSpouseRowLaw y) := by
   let f (i : Fin n) (t : ℝ) :=
     ENNReal.ofReal (scoreRowKernel (Finset.univ.erase i) y t)
   let ν := stableMaleSpouseRowLaw y
-  let (i : Fin n) : IsFiniteMeasure (ν i) := stableMaleSpouseRowLaw_isFiniteMeasure y hy i
+  let (i : Fin n) : IsFiniteMeasure (ν i) := zm y hy i
   have hf (i : Fin n) : Measurable (f i) :=
-    (continuous_scoreRowKernel _ _).measurable.ennreal_ofReal
+    (qV _ _).measurable.ennreal_ofReal
   let : ∀ i, IsFiniteMeasure (((fun _ : Fin n ↦ unitScoreLaw) i).withDensity (f i)) :=
-    fun i ↦ stableMaleSpouseRowLaw_isFiniteMeasure y hy i
+    fun i ↦ zm y hy i
   have htilt : (spouseVectorLaw n).withDensity (fun x ↦ spouseStabilityKernel x y) =
       Measure.pi ν :=
     pi_withDensity_product (fun _ : Fin n ↦ unitScoreLaw) f hf
@@ -3688,26 +3688,26 @@ section
 open MeasureTheory Set
 open scoped BigOperators ENNReal
 namespace StepA
-private def forwardEligibleScoreCell (x y : ℝ) : Set (ℝ × ℝ) :=
+private def zg (x y : ℝ) : Set (ℝ × ℝ) :=
   Ioi x ×ˢ Iio y
-private def forwardScoreCellFlagEvent (x y : ℝ) (b : Bool) : Set (ℝ × ℝ) :=
-  if b then forwardEligibleScoreCell x y else (forwardEligibleScoreCell x y)ᶜ
-private abbrev OffDiagonalCellIndex (n : ℕ) := {q : ScorePairIndex n // q.1 ≠ q.2}
-private def forwardScoreMaskEvent {n : ℕ} (d : DiagonalScorePairs n)
-    (flag : OffDiagonalCellIndex n → Bool) : Set (OffDiagonalScorePairs n) :=
-  univ.pi fun q ↦ forwardScoreCellFlagEvent
-    (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2 (flag q)
-private abbrev ForwardActiveCellIndex {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  {q : OffDiagonalCellIndex n // flag q = true}
-private abbrev ForwardInactiveCellIndex {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  {q : OffDiagonalCellIndex n // flag q ≠ true}
-private def forwardScoreMaskRevealAndInactive {n : ℕ} (flag : OffDiagonalCellIndex n → Bool)
-    (z : OffDiagonalScorePairs n) :
-    (ForwardActiveCellIndex flag → ℝ) × (ForwardInactiveCellIndex flag → ℝ × ℝ) :=
+private def zX (x y : ℝ) (b : Bool) : Set (ℝ × ℝ) :=
+  if b then zg x y else (zg x y)ᶜ
+private abbrev qI (n : ℕ) := {q : qQ n // q.1 ≠ q.2}
+private def forwardScoreMaskEvent {n : ℕ} (d : qB n)
+    (flag : qI n → Bool) : Set (qm n) :=
+  univ.pi fun q ↦ zX
+    (qA d q.val.1).1 (qA d q.val.2).2 (flag q)
+private abbrev zd {n : ℕ} (flag : qI n → Bool) :=
+  {q : qI n // flag q = true}
+private abbrev ForwardInactiveCellIndex {n : ℕ} (flag : qI n → Bool) :=
+  {q : qI n // flag q ≠ true}
+private def forwardScoreMaskRevealAndInactive {n : ℕ} (flag : qI n → Bool)
+    (z : qm n) :
+    (zd flag → ℝ) × (ForwardInactiveCellIndex flag → ℝ × ℝ) :=
   (fun q ↦ (z q.val).1, fun q ↦ z q.val)
-private abbrev ForwardInactiveColumnIndex {n : ℕ} (flag : OffDiagonalCellIndex n → Bool)
+private abbrev ForwardInactiveColumnIndex {n : ℕ} (flag : qI n → Bool)
     (j : Fin n) := {q : ForwardInactiveCellIndex flag // q.val.val.2 = j}
-private def forwardInactiveColumnsEquiv {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :
+private def forwardInactiveColumnsEquiv {n : ℕ} (flag : qI n → Bool) :
     (ForwardInactiveCellIndex flag → ℝ × ℝ) ≃ᵐ
       ((j : Fin n) → ForwardInactiveColumnIndex flag j → ℝ × ℝ) where
   toFun z _ q := z q.val
@@ -3762,7 +3762,7 @@ private def reverseRotationCycle (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : E
   μ.symm.trans (ρ.trans μ)
 theorem IsExposedRotation.isExposedRotation_swap_eliminate
     (hρ : IsExposedRotation p μ ρ) (hμ : IsStable p μ) :
-    IsExposedRotation (swapProfile p) (eliminateRotation μ ρ).symm
+    IsExposedRotation (swapProfile p) (qF μ ρ).symm
       (reverseRotationCycle μ ρ) := by
   refine (IsExposedRotation.mk (?_) (?_))
   · change (μ * ρ * μ⁻¹).IsCycle
@@ -3777,21 +3777,21 @@ theorem IsExposedRotation.isExposedRotation_swap_eliminate
       intro he
       have he' : m = ρ.symm m := by simpa only [Equiv.apply_symm_apply] using he
       exact hm ((congrArg ρ he').trans (ρ.apply_symm_apply m))
-    have hnew : (eliminateRotation μ ρ).symm (reverseRotationCycle μ ρ (μ m)) = m := by
-      simp [reverseRotationCycle, eliminateRotation]
-    have hcurrent : (eliminateRotation μ ρ).symm (μ m) = ρ.symm m := by
-      simp [eliminateRotation]
+    have hnew : (qF μ ρ).symm (reverseRotationCycle μ ρ (μ m)) = m := by
+      simp [reverseRotationCycle, qF]
+    have hcurrent : (qF μ ρ).symm (μ m) = ρ.symm m := by
+      simp [qF]
     refine IsSuccessor.mk ?_ ?_
     · have hprev := (IsSuccessor.eligible ((IsExposedRotation.successor hρ) (ρ.symm m) hback)).2
       have hwlt : p.womanRank (μ m) (ρ.symm m) < p.womanRank (μ m) m := by
         simpa only [Equiv.apply_symm_apply, Equiv.symm_apply_apply] using hprev
-      simp only [IsEligibleSuccessor, swapProfile, hnew, hcurrent, Equiv.symm_symm,
+      simp only [qa, swapProfile, hnew, hcurrent, Equiv.symm_symm,
         eliminateRotation_apply]
       exact ⟨hwlt, (IsSuccessor.eligible ((IsExposedRotation.successor hρ) m hm)).1⟩
     · intro t ht
-      simp only [IsEligibleSuccessor, swapProfile, hcurrent, Equiv.symm_symm,
+      simp only [qa, swapProfile, hcurrent, Equiv.symm_symm,
         eliminateRotation_apply] at ht
-      change p.womanRank (μ m) ((eliminateRotation μ ρ).symm
+      change p.womanRank (μ m) ((qF μ ρ).symm
         (reverseRotationCycle μ ρ (μ m))) ≤ p.womanRank (μ m) t
       rw [hnew]
       by_contra hbad
@@ -3801,7 +3801,7 @@ theorem IsExposedRotation.isExposedRotation_swap_eliminate
         (ne_of_lt hwbad) (congrArg (p.womanRank (μ m)) (μ.injective he))
       have hnot : ¬ p.manRank t (μ m) < p.manRank t (μ t) := fun ht' ↦
         hμ t (μ m) ⟨hne, ht', by simpa only [Equiv.symm_apply_apply] using hwbad⟩
-      have hf : IsEligibleSuccessor p μ t (μ m) :=
+      have hf : qa p μ t (μ m) :=
         ⟨lt_of_le_of_ne (le_of_not_gt hnot) (fun he ↦ hne ((p.manRank t).injective he)),
           by simpa only [Equiv.symm_apply_apply] using hwbad⟩
       by_cases htfix : ρ t = t
@@ -3901,14 +3901,14 @@ theorem IsExposedRotation.disjoint_moved (hρ : IsExposedRotation p μ ρ)
   exact hne (eq_of_common_moved hρ hσ hm hs)
 theorem IsExposedRotation.persist_eliminate (hρ : IsExposedRotation p μ ρ)
     (hσ : IsExposedRotation p μ σ) (hne : ρ ≠ σ) :
-    IsExposedRotation p (eliminateRotation μ σ) ρ := by
+    IsExposedRotation p (qF μ σ) ρ := by
   refine (IsExposedRotation.mk ((IsExposedRotation.isCycle hρ)) (fun m hm ↦ ?_))
-  let μ' := eliminateRotation μ σ
+  let μ' := qF μ σ
   have hold : μ' m = μ m := congrArg μ (hρ.disjoint_moved hσ hne m hm)
   have hnext : μ' (ρ m) = μ (ρ m) :=
     congrArg μ (hρ.disjoint_moved hσ hne (ρ m) (moved_image hm))
   have hs := (IsExposedRotation.successor hρ) m hm
-  have helig : IsEligibleSuccessor p μ' m (μ' (ρ m)) := by
+  have helig : qa p μ' m (μ' (ρ m)) := by
     refine ⟨?_, ?_⟩
     · simpa only [hold, hnext] using (IsSuccessor.eligible hs).1
     · rw [Equiv.symm_apply_apply, hnext]
@@ -3916,14 +3916,14 @@ theorem IsExposedRotation.persist_eliminate (hρ : IsExposedRotation p μ ρ)
   refine (IsSuccessor.mk (helig) (fun w hw ↦ ?_))
   have hman : p.manRank m (μ' m) < p.manRank m w := hw.1
   rw [hold] at hman
-  have hbefore : IsEligibleSuccessor p μ m w :=
+  have hbefore : qa p μ m w :=
     ⟨hman, hw.2.trans_le (hσ.womanRank_eliminate_le w)⟩
   change p.manRank m (μ' (ρ m)) ≤ p.manRank m w
   rw [hnext]
   exact (IsSuccessor.min_rank hs) w hbefore
 theorem IsExposedRotation.eliminate_comm (hρ : IsExposedRotation p μ ρ)
     (hσ : IsExposedRotation p μ σ) (hne : ρ ≠ σ) :
-    eliminateRotation (eliminateRotation μ ρ) σ = eliminateRotation (eliminateRotation μ σ) ρ := by
+    qF (qF μ ρ) σ = qF (qF μ σ) ρ := by
   apply Equiv.ext
   intro m
   simp only [eliminateRotation_apply]
@@ -3944,13 +3944,13 @@ open StableMarriage
 open scoped BigOperators
 namespace StepA
 variable {n : ℕ}
-private def MenWeaklyPrefer (p : Profile n) (μ ν : Matching n) : Prop :=
+private def qw (p : Profile n) (μ ν : Matching n) : Prop :=
   ∀ m, p.manRank m (μ m) ≤ p.manRank m (ν m)
-private def IsManOptimal (p : Profile n) (μ : Matching n) : Prop :=
-  IsStable p μ ∧ ∀ ν, IsStable p ν → MenWeaklyPrefer p μ ν
+private def qc (p : Profile n) (μ : Matching n) : Prop :=
+  IsStable p μ ∧ ∀ ν, IsStable p ν → qw p μ ν
 private def betterPartner (p : Profile n) (μ ν : Matching n) (m : Fin n) : Fin n :=
   if p.manRank m (μ m) ≤ p.manRank m (ν m) then μ m else ν m
-private theorem betterPartner_spec (p : Profile n) (μ ν : Matching n) (m : Fin n) :
+private theorem zp (p : Profile n) (μ ν : Matching n) (m : Fin n) :
     (betterPartner p μ ν m = μ m ∨ betterPartner p μ ν m = ν m) ∧
       p.manRank m (betterPartner p μ ν m) ≤ p.manRank m (μ m) ∧
       p.manRank m (betterPartner p μ ν m) ≤ p.manRank m (ν m) := by
@@ -3979,10 +3979,10 @@ private theorem betterPartner_injective {p : Profile n} {μ ν : Matching n}
     have haw : μ a = f a := ha.symm
     have hbw : ν b = f a := hb.symm.trans h.symm
     have haν : p.manRank a (f a) < p.manRank a (ν a) :=
-      lt_of_le_of_ne (betterPartner_spec p μ ν a).2.2 fun e ↦
+      lt_of_le_of_ne (zp p μ ν a).2.2 fun e ↦
         hab (ν.injective (((p.manRank a).injective e).symm.trans hbw.symm))
     have hbμ : p.manRank b (f a) < p.manRank b (μ b) :=
-      lt_of_le_of_ne (h.symm ▸ (betterPartner_spec p μ ν b).2.1) fun e ↦
+      lt_of_le_of_ne (h.symm ▸ (zp p μ ν b).2.1) fun e ↦
         hab (μ.injective (haw.trans ((p.manRank b).injective e)))
     have hμhusband : μ.symm (f a) = a := (Equiv.symm_apply_eq μ).2 ha
     have hνhusband : ν.symm (f a) = b := (Equiv.symm_apply_eq ν).2 hbw.symm
@@ -3992,8 +3992,8 @@ private theorem betterPartner_injective {p : Profile n} {μ ν : Matching n}
       by simpa only [hνhusband] using woman_prefers_husband hν haν
     exact lt_asymm hfab hfba
   intro a b h
-  rcases (betterPartner_spec p μ ν a).1 with ha | ha <;>
-    rcases (betterPartner_spec p μ ν b).1 with hb | hb
+  rcases (zp p μ ν a).1 with ha | ha <;>
+    rcases (zp p μ ν b).1 with hb | hb
   · exact μ.injective (ha.symm.trans (h.trans hb))
   · exact hcross a b ha hb h
   · exact (hcross b a hb ha h.symm).symm
@@ -4005,20 +4005,20 @@ theorem exists_stable_manRank_min {p : Profile n} {μ ν : Matching n}
   have hinj := betterPartner_injective hμ hν
   let τ : Matching n := Equiv.ofBijective (betterPartner p μ ν)
     ⟨hinj, Finite.surjective_of_injective hinj⟩
-  have hleft : MenWeaklyPrefer p τ μ := fun m ↦ (betterPartner_spec p μ ν m).2.1
-  have hright : MenWeaklyPrefer p τ ν := fun m ↦ (betterPartner_spec p μ ν m).2.2
+  have hleft : qw p τ μ := fun m ↦ (zp p μ ν m).2.1
+  have hright : qw p τ ν := fun m ↦ (zp p μ ν m).2.2
   refine ⟨τ, ?_, fun m ↦ ?_⟩
   · intro m w hb
-    have conflict (σ : Matching n) (hσ : IsStable p σ) (hpref : MenWeaklyPrefer p τ σ)
+    have conflict (σ : Matching n) (hσ : IsStable p σ) (hpref : qw p τ σ)
         (hsource : τ (τ.symm w) = σ (τ.symm w)) : False := by
       have hhusband : σ.symm w = τ.symm w :=
         (Equiv.symm_apply_eq σ).2 ((τ.apply_symm_apply w).symm.trans hsource)
       have hm : p.manRank m w < p.manRank m (σ m) := hb.2.1.trans_le (hpref m)
       exact hσ m w ⟨fun he ↦ hm.ne (congrArg (p.manRank m) he.symm), hm,
         hhusband.symm ▸ hb.2.2⟩
-    exact ((betterPartner_spec p μ ν (τ.symm w)).1).elim (conflict μ hμ hleft)
+    exact ((zp p μ ν (τ.symm w)).1).elim (conflict μ hμ hleft)
       (conflict ν hν hright)
-  · have hsource : τ m = μ m ∨ τ m = ν m := (betterPartner_spec p μ ν m).1
+  · have hsource : τ m = μ m ∨ τ m = ν m := (zp p μ ν m).1
     rcases hsource with h | h
     · have hle := hright m
       rw [h] at hle ⊢
@@ -4028,7 +4028,7 @@ theorem exists_stable_manRank_min {p : Profile n} {μ ν : Matching n}
       exact (min_eq_right hle).symm
 theorem exists_stable_menWeaklyPrefer {p : Profile n} {μ ν : Matching n}
     (hμ : IsStable p μ) (hν : IsStable p ν) :
-    ∃ τ, IsStable p τ ∧ MenWeaklyPrefer p τ μ ∧ MenWeaklyPrefer p τ ν := by
+    ∃ τ, IsStable p τ ∧ qw p τ μ ∧ qw p τ ν := by
   obtain ⟨τ, hτ, hmin⟩ := exists_stable_manRank_min hμ hν
   exact ⟨τ, hτ, fun m ↦ (hmin m).le.trans (min_le_left _ _),
     fun m ↦ (hmin m).le.trans (min_le_right _ _)⟩
@@ -4071,7 +4071,7 @@ theorem exists_stable_manRank_max {p : Profile n} {μ ν : Matching n}
 private def manOptimal_totalManRank (p : Profile n) (μ : Matching n) : ℕ :=
   ∑ m : Fin n, (p.manRank m (μ m)).val
 theorem exists_manOptimal_of_exists_stable {p : Profile n}
-    (h : ∃ μ, IsStable p μ) : ∃ μ, IsManOptimal p μ := by
+    (h : ∃ μ, IsStable p μ) : ∃ μ, qc p μ := by
   classical
   let st : Finset (Matching n) := Finset.univ.filter (IsStable p)
   obtain ⟨s, hs⟩ := h
@@ -4144,7 +4144,7 @@ namespace StepA
 variable {n : ℕ} {p : Profile n} {μ ν : Matching n}
 private theorem target_partner_eligible (hν : IsStable p ν)
     (hle : ∀ i, p.manRank i (μ i) ≤ p.manRank i (ν i))
-    {m : Fin n} (hm : μ m ≠ ν m) : IsEligibleSuccessor p μ m (ν m) :=
+    {m : Fin n} (hm : μ m ≠ ν m) : qa p μ m (ν m) :=
   let j := μ.symm (ν m)
   have hjμ : μ j = ν m := μ.apply_symm_apply _
   have hjm : j ≠ m := fun h ↦ hm ((congrArg μ h).symm.trans hjμ)
@@ -4158,7 +4158,7 @@ private theorem target_partner_eligible (hν : IsStable p ν)
   ⟨lt_of_le_of_ne (hle m) ((p.manRank m).injective.ne hm),
     lt_of_le_of_ne (le_of_not_gt hw) ((p.womanRank (ν m)).injective.ne hjm.symm)⟩
 private theorem successor_husband_moves (hν : IsStable p ν) {m w : Fin n}
-    (hw : IsEligibleSuccessor p μ m w) (hbound : p.manRank m w ≤ p.manRank m (ν m)) :
+    (hw : qa p μ m w) (hbound : p.manRank m w ≤ p.manRank m (ν m)) :
     μ (μ.symm w) ≠ ν (μ.symm w) :=
   let j := μ.symm w
   have hjμ : μ j = w := μ.apply_symm_apply w
@@ -4177,11 +4177,11 @@ theorem exists_successor_towards_target (_hμ : IsStable p μ) (hν : IsStable p
     ∃ j : Fin n, IsSuccessor p μ m (μ j) ∧ μ j ≠ ν j ∧
       p.manRank m (μ j) ≤ p.manRank m (ν m) := by
   classical
-  let candidates := Finset.univ.filter (IsEligibleSuccessor p μ m)
+  let candidates := Finset.univ.filter (qa p μ m)
   have htarget : ν m ∈ candidates :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, target_partner_eligible hν hle hm⟩
   obtain ⟨w, hw, hmin⟩ := candidates.exists_min_image (p.manRank m) ⟨ν m, htarget⟩
-  have heligible : IsEligibleSuccessor p μ m w := (Finset.mem_filter.mp hw).2
+  have heligible : qa p μ m w := (Finset.mem_filter.mp hw).2
   have hsuccessor : IsSuccessor p μ m w :=
     (IsSuccessor.mk (heligible) (fun v hv ↦ hmin v (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩)))
   have hbound : p.manRank m w ≤ p.manRank m (ν m) := hmin (ν m) htarget
@@ -4203,7 +4203,7 @@ private inductive RotationSequence (p : Profile n) :
   | nil {μ : Matching n} (hμ : IsStable p μ) : RotationSequence p μ [] μ
   | cons {μ ν : Matching n} {ρ : Equiv.Perm (Fin n)} {rs : List (Equiv.Perm (Fin n))}
       (hμ : IsStable p μ) (hρ : IsExposedRotation p μ ρ)
-      (rest : RotationSequence p (eliminateRotation μ ρ) rs ν) :
+      (rest : RotationSequence p (qF μ ρ) rs ν) :
       RotationSequence p μ (ρ :: rs) ν
 private def totalManRank (p : Profile n) (μ : Matching n) : ℕ :=
   ∑ m : Fin n, (p.manRank m (μ m) : ℕ)
@@ -4213,8 +4213,8 @@ private theorem totalManRank_le {μ ν : Matching n}
   Finset.sum_le_sum fun m _ ↦ hle m
 private theorem totalManRank_lt_eliminate {μ : Matching n} {ρ : Equiv.Perm (Fin n)}
     (hρ : IsExposedRotation p μ ρ) :
-    totalManRank p μ < totalManRank p (eliminateRotation μ ρ) :=
-  have hle (m : Fin n) : p.manRank m (μ m) ≤ p.manRank m (eliminateRotation μ ρ m) :=
+    totalManRank p μ < totalManRank p (qF μ ρ) :=
+  have hle (m : Fin n) : p.manRank m (μ m) ≤ p.manRank m (qF μ ρ m) :=
     if hm : ρ m = m then
       le_of_eq (by simp only [eliminateRotation_apply, hm])
     else (hρ.manRank_lt_eliminate_of_moved hm).le
@@ -4222,8 +4222,8 @@ private theorem totalManRank_lt_eliminate {μ : Matching n} {ρ : Equiv.Perm (Fi
   Finset.sum_lt_sum (fun i _ ↦ hle i)
     ⟨m, Finset.mem_univ m, hρ.manRank_lt_eliminate_of_moved hm⟩
 theorem exists_exposedRotation_towards_target {μ ν : Matching n}
-    (hμ : IsStable p μ) (hν : IsStable p ν) (hle : MenWeaklyPrefer p μ ν) (hne : μ ≠ ν) :
-    ∃ ρ, IsExposedRotation p μ ρ ∧ MenWeaklyPrefer p (eliminateRotation μ ρ) ν := by
+    (hμ : IsStable p μ) (hν : IsStable p ν) (hle : qw p μ ν) (hne : μ ≠ ν) :
+    ∃ ρ, IsExposedRotation p μ ρ ∧ qw p (qF μ ρ) ν := by
   classical
   obtain ⟨m, hm⟩ : ∃ m, μ m ≠ ν m := by
     simpa only [not_forall] using mt (fun h : ∀ i, μ i = ν i ↦ Equiv.ext h) hne
@@ -4246,14 +4246,14 @@ theorem exists_exposedRotation_towards_target {μ ν : Matching n}
     · simpa only [eliminateRotation_apply, hi] using hle i
     · obtain ⟨ha, hρ⟩ := hedge i hi
       simpa only [eliminateRotation_apply, hρ] using hbound ⟨i, ha⟩
-theorem exists_rotationSequence_of_menWeaklyPrefer {μ ν : Matching n}
-    (hμ : IsStable p μ) (hν : IsStable p ν) (hle : MenWeaklyPrefer p μ ν) :
+theorem zc {μ ν : Matching n}
+    (hμ : IsStable p μ) (hν : IsStable p ν) (hle : qw p μ ν) :
     ∃ rs, RotationSequence p μ rs ν := by
   classical
   let gap := fun σ : Matching n ↦ totalManRank p ν - totalManRank p σ
   refine (measure gap).wf.induction
     (C := fun σ ↦ IsStable p σ →
-      MenWeaklyPrefer p σ ν →
+      qw p σ ν →
       ∃ rs, RotationSequence p σ rs ν) μ ?_ hμ hle
   intro σ ih hσ hσν
   by_cases h : σ = ν
@@ -4261,15 +4261,15 @@ theorem exists_rotationSequence_of_menWeaklyPrefer {μ ν : Matching n}
   · obtain ⟨ρ, hρ, hnext⟩ := exists_exposedRotation_towards_target hσ hν hσν h
     have hinc := totalManRank_lt_eliminate hρ
     have hbound := totalManRank_le hnext
-    have hdrop : gap (eliminateRotation σ ρ) < gap σ := by
+    have hdrop : gap (qF σ ρ) < gap σ := by
       dsimp only [gap]
       omega
     obtain ⟨rs, hrs⟩ := ih _ hdrop (hρ.isStable_eliminate hσ) hnext
     exact ⟨ρ :: rs, .cons hσ hρ hrs⟩
-theorem exists_rotationSequence_of_manOptimal {μ ν : Matching n}
-    (hopt : IsManOptimal p μ) (hν : IsStable p ν) :
+theorem qt {μ ν : Matching n}
+    (hopt : qc p μ) (hν : IsStable p ν) :
     ∃ rs, RotationSequence p μ rs ν :=
-  exists_rotationSequence_of_menWeaklyPrefer hopt.1 hν (hopt.2 ν hν)
+  zc hopt.1 hν (hopt.2 ν hν)
 end StepA
 end
 
@@ -4281,22 +4281,22 @@ variable {n : ℕ} {p : Profile n}
 private structure RotationLabel (n : ℕ) where
   cycle : Equiv.Perm (Fin n)
   oldPartner : Fin n → Option (Fin n)
-private def rotationLabel (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : RotationLabel n :=
+private def qz (μ : Matching n) (ρ : Equiv.Perm (Fin n)) : RotationLabel n :=
   ⟨ρ, fun m ↦ if ρ m = m then none else some (μ m)⟩
-private def rotationLabels : Matching n → List (Equiv.Perm (Fin n)) → List (RotationLabel n)
+private def qN : Matching n → List (Equiv.Perm (Fin n)) → List (RotationLabel n)
   | _, [] => []
-  | μ, ρ :: rs => rotationLabel μ ρ :: rotationLabels (eliminateRotation μ ρ) rs
+  | μ, ρ :: rs => qz μ ρ :: qN (qF μ ρ) rs
 theorem rotationLabel_eliminate_of_fixes {μ : Matching n} {ρ σ : Equiv.Perm (Fin n)}
     (hfix : ∀ m, ρ m ≠ m → σ m = m) :
-    rotationLabel (eliminateRotation μ σ) ρ = rotationLabel μ ρ := by
-  unfold rotationLabel
+    qz (qF μ σ) ρ = qz μ ρ := by
+  unfold qz
   congr 1
   funext m
   by_cases hm : ρ m = m
   · simp [hm]
   · simp [hm, hfix m hm]
 theorem RotationSequence.menWeaklyPrefer {μ ν : Matching n} {rs : List (Equiv.Perm (Fin n))}
-    (h : RotationSequence p μ rs ν) : MenWeaklyPrefer p μ ν := by
+    (h : RotationSequence p μ rs ν) : qw p μ ν := by
   induction h with
   | nil => exact fun _ ↦ le_rfl
   | @cons μ ν ρ rs hμ hρ rest ih =>
@@ -4306,7 +4306,7 @@ theorem RotationSequence.menWeaklyPrefer {μ ν : Matching n} {rs : List (Equiv.
     · exact (hρ.manRank_lt_eliminate_of_moved hm).le.trans (ih m)
 theorem IsExposedRotation.partner_ne_of_moved_of_rotationSequence {μ ν : Matching n}
     {ρ : Equiv.Perm (Fin n)} {rs : List (Equiv.Perm (Fin n))}
-    (hρ : IsExposedRotation p μ ρ) (hpath : RotationSequence p (eliminateRotation μ ρ) rs ν)
+    (hρ : IsExposedRotation p μ ρ) (hpath : RotationSequence p (qF μ ρ) rs ν)
     {m : Fin n} (hm : ρ m ≠ m) : μ m ≠ ν m :=
   fun he ↦ ((hρ.manRank_lt_eliminate_of_moved hm).trans_le
     (hpath.menWeaklyPrefer m)).ne (congrArg (p.manRank m) he)
@@ -4322,9 +4322,9 @@ theorem RotationSequence.pull_rotation_to_front {μ ν : Matching n}
     {rs : List (Equiv.Perm (Fin n))} (hpath : RotationSequence p μ rs ν)
     {ρ : Equiv.Perm (Fin n)} (hρ : IsExposedRotation p μ ρ)
     {m : Fin n} (hm : ρ m ≠ m) (hend : μ m ≠ ν m) :
-    ∃ ts, RotationSequence p (eliminateRotation μ ρ) ts ν ∧
-      (rotationLabels μ rs).Perm
-        (rotationLabel μ ρ :: rotationLabels (eliminateRotation μ ρ) ts) := by
+    ∃ ts, RotationSequence p (qF μ ρ) ts ν ∧
+      (qN μ rs).Perm
+        (qz μ ρ :: qN (qF μ ρ) ts) := by
   classical
   induction hpath generalizing ρ with
   | nil _ => exact (hend rfl).elim
@@ -4332,23 +4332,23 @@ theorem RotationSequence.pull_rotation_to_front {μ ν : Matching n}
     by_cases h : ρ = σ
     · subst σ
       exact ⟨rs, htail, List.Perm.refl _⟩
-    · have hend' : eliminateRotation μ σ m ≠ ν m := by
+    · have hend' : qF μ σ m ≠ ν m := by
         simpa only [eliminateRotation_apply, hρ.disjoint_moved hσ h m hm] using hend
       obtain ⟨ts, hts, hp⟩ := ih (hρ.persist_eliminate hσ h) hm hend'
       have hc := hρ.eliminate_comm hσ h
-      have hts' : RotationSequence p (eliminateRotation (eliminateRotation μ ρ) σ) ts ν :=
+      have hts' : RotationSequence p (qF (qF μ ρ) σ) ts ν :=
         hc.symm ▸ hts
       have hlρ := rotationLabel_eliminate_of_fixes (μ := μ) (hρ.disjoint_moved hσ h)
       have hrev : σ ≠ ρ := Ne.symm h
       have hlσ := rotationLabel_eliminate_of_fixes (μ := μ) (hσ.disjoint_moved hρ hrev)
       refine ⟨σ :: ts, .cons (hρ.isStable_eliminate hμ) (hσ.persist_eliminate hρ hrev) hts', ?_⟩
-      simp only [rotationLabels, hlσ, hc]
+      simp only [qN, hlσ, hc]
       rw [hlρ] at hp
       exact (List.Perm.cons _ hp).trans (List.Perm.swap _ _ _)
 theorem RotationSequence.rotationLabels_perm {μ ν : Matching n}
     {rs ss : List (Equiv.Perm (Fin n))}
     (h : RotationSequence p μ rs ν) (h' : RotationSequence p μ ss ν) :
-    (rotationLabels μ rs).Perm (rotationLabels μ ss) := by
+    (qN μ rs).Perm (qN μ ss) := by
   induction h generalizing ss with
   | nil _ =>
     cases h' with
@@ -4369,13 +4369,13 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ} {p : Profile n}
-private def rotationLabelNewPartner (r : RotationLabel n) (m : Fin n) : Option (Fin n) :=
+private def zl (r : RotationLabel n) (m : Fin n) : Option (Fin n) :=
   r.oldPartner (r.cycle m)
 theorem rotationLabelNewPartner_eq {μ : Matching n} {ρ : Equiv.Perm (Fin n)}
     {m : Fin n} (hm : ρ m ≠ m) :
-    rotationLabelNewPartner (rotationLabel μ ρ) m = some (eliminateRotation μ ρ m) := by
+    zl (qz μ ρ) m = some (qF μ ρ m) := by
   have hnext : ρ (ρ m) ≠ ρ m := fun h ↦ hm (ρ.injective h)
-  simp [rotationLabelNewPartner, rotationLabel, eliminateRotation_apply, hnext]
+  simp [zl, qz, eliminateRotation_apply, hnext]
 namespace RotationSequence
 variable {μ ν τ : Matching n} {rs ss : List (Equiv.Perm (Fin n))}
 theorem isStable_end (h : RotationSequence p μ rs ν) : IsStable p ν := by
@@ -4388,12 +4388,12 @@ theorem append (h : RotationSequence p μ rs ν) (k : RotationSequence p ν ss �
   | nil _ => exact k
   | cons hμ hρ _ ih => exact .cons hμ hρ (ih k)
 theorem rotationLabels_append (h : RotationSequence p μ rs ν) :
-    rotationLabels μ (rs ++ ss) = rotationLabels μ rs ++ rotationLabels ν ss := by
+    qN μ (rs ++ ss) = qN μ rs ++ qN ν ss := by
   induction h with
   | nil _ => rfl
-  | cons _ _ _ ih => simp only [List.cons_append, rotationLabels, ih]
+  | cons _ _ _ ih => simp only [List.cons_append, qN, ih]
 theorem label_moves_someone (h : RotationSequence p μ rs ν)
-    {r : RotationLabel n} (hr : r ∈ rotationLabels μ rs) : ∃ m, r.cycle m ≠ m := by
+    {r : RotationLabel n} (hr : r ∈ qN μ rs) : ∃ m, r.cycle m ≠ m := by
   induction h with
   | nil _ => exact (List.not_mem_nil hr).elim
   | cons _ hρ _ ih =>
@@ -4402,53 +4402,53 @@ theorem label_moves_someone (h : RotationSequence p μ rs ν)
       exact ⟨m, hm⟩
     · exact ih hr
 theorem label_rank_bounds (h : RotationSequence p μ rs ν)
-    {r : RotationLabel n} (hr : r ∈ rotationLabels μ rs)
+    {r : RotationLabel n} (hr : r ∈ qN μ rs)
     {m : Fin n} (hm : r.cycle m ≠ m) :
-    ∃ old new, r.oldPartner m = some old ∧ rotationLabelNewPartner r m = some new ∧
+    ∃ old new, r.oldPartner m = some old ∧ zl r m = some new ∧
       p.manRank m (μ m) ≤ p.manRank m old ∧ p.manRank m old < p.manRank m new ∧
       p.manRank m new ≤ p.manRank m (ν m) := by
   induction h with
   | nil _ => exact (List.not_mem_nil hr).elim
   | @cons μ ν ρ rs hμ hρ rest ih =>
     rcases List.mem_cons.mp hr with rfl | hr
-    · refine ⟨μ m, eliminateRotation μ ρ m, ?_, rotationLabelNewPartner_eq hm,
+    · refine ⟨μ m, qF μ ρ m, ?_, rotationLabelNewPartner_eq hm,
         le_rfl, hρ.manRank_lt_eliminate_of_moved hm, rest.menWeaklyPrefer m⟩
-      simp [rotationLabel, show ρ m ≠ m from hm]
+      simp [qz, show ρ m ≠ m from hm]
     · obtain ⟨old, new, hold, hnew, hle, hlt, hend⟩ := ih hr
-      have hstep : RotationSequence p μ [ρ] (eliminateRotation μ ρ) :=
+      have hstep : RotationSequence p μ [ρ] (qF μ ρ) :=
         .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
       exact ⟨old, new, hold, hnew, (hstep.menWeaklyPrefer m).trans hle, hlt, hend⟩
 theorem partner_eq_or_label_newPartner (h : RotationSequence p μ rs ν) (m : Fin n) :
-    μ m = ν m ∨ ∃ r, r ∈ rotationLabels μ rs ∧ r.cycle m ≠ m ∧
-      rotationLabelNewPartner r m = some (ν m) := by
+    μ m = ν m ∨ ∃ r, r ∈ qN μ rs ∧ r.cycle m ≠ m ∧
+      zl r m = some (ν m) := by
   induction h with
   | nil _ => exact Or.inl rfl
   | @cons μ ν ρ rs _ _ _ ih =>
     rcases ih with he | ⟨r, hr, hm, hnew⟩
     · by_cases hm : ρ m = m
       · exact Or.inl (by simpa only [eliminateRotation_apply, hm] using he)
-      · exact Or.inr ⟨rotationLabel μ ρ, List.mem_cons_self, hm,
+      · exact Or.inr ⟨qz μ ρ, List.mem_cons_self, hm,
           (rotationLabelNewPartner_eq hm).trans (congrArg some he)⟩
     · exact Or.inr ⟨r, List.mem_cons_of_mem _ hr, hm, hnew⟩
 theorem separating_prefix (h : RotationSequence p μ rs ν) {a b : RotationLabel n}
-    (hne : a ≠ b) (hmem : a ∈ rotationLabels μ rs ∨ b ∈ rotationLabels μ rs) :
+    (hne : a ≠ b) (hmem : a ∈ qN μ rs ∨ b ∈ qN μ rs) :
     ∃ τ ts, RotationSequence p μ ts τ ∧
-      ((a ∈ rotationLabels μ ts ∧ b ∉ rotationLabels μ ts) ∨
-        (b ∈ rotationLabels μ ts ∧ a ∉ rotationLabels μ ts)) := by
+      ((a ∈ qN μ ts ∧ b ∉ qN μ ts) ∨
+        (b ∈ qN μ ts ∧ a ∉ qN μ ts)) := by
   classical
   induction h with
   | nil _ => exact (hmem.elim (List.not_mem_nil ·) (List.not_mem_nil ·)).elim
   | @cons μ _ ρ _ hμ hρ _ ih =>
-    have hstep : RotationSequence p μ [ρ] (eliminateRotation μ ρ) :=
+    have hstep : RotationSequence p μ [ρ] (qF μ ρ) :=
       .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
-    by_cases ha : rotationLabel μ ρ = a
-    · exact ⟨_, _, hstep, Or.inl (by simp [rotationLabels, ha, Ne.symm hne])⟩
-    · by_cases hb : rotationLabel μ ρ = b
-      · exact ⟨_, _, hstep, Or.inr (by simp [rotationLabels, hb, hne])⟩
-      · simp only [rotationLabels, List.mem_cons, Ne.symm ha, Ne.symm hb, false_or] at hmem
+    by_cases ha : qz μ ρ = a
+    · exact ⟨_, _, hstep, Or.inl (by simp [qN, ha, Ne.symm hne])⟩
+    · by_cases hb : qz μ ρ = b
+      · exact ⟨_, _, hstep, Or.inr (by simp [qN, hb, hne])⟩
+      · simp only [qN, List.mem_cons, Ne.symm ha, Ne.symm hb, false_or] at hmem
         obtain ⟨τ, ts, hts, hsep⟩ := ih hmem
         exact ⟨τ, ρ :: ts, .cons hμ hρ hts, by
-          simpa only [rotationLabels, List.mem_cons, Ne.symm ha, Ne.symm hb, false_or]⟩
+          simpa only [qN, List.mem_cons, Ne.symm ha, Ne.symm hb, false_or]⟩
 end RotationSequence
 end StepA
 end
@@ -4458,8 +4458,8 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ} {p : Profile n} {μ₀ : Matching n}
-private def Rotation (p : Profile n) (μ₀ : Matching n) :=
-  {r : RotationLabel n // ∃ ν rs, RotationSequence p μ₀ rs ν ∧ r ∈ rotationLabels μ₀ rs}
+private def qT (p : Profile n) (μ₀ : Matching n) :=
+  {r : RotationLabel n // ∃ ν rs, RotationSequence p μ₀ rs ν ∧ r ∈ qN μ₀ rs}
 private instance : Finite (RotationLabel n) :=
   Finite.of_injective (fun r : RotationLabel n ↦ (r.cycle, r.oldPartner)) (by
     intro a b h
@@ -4467,24 +4467,24 @@ private instance : Finite (RotationLabel n) :=
     cases b
     cases h
     rfl)
-private instance : Finite (Rotation p μ₀) :=
+private instance : Finite (qT p μ₀) :=
   Finite.of_injective Subtype.val Subtype.val_injective
-private def eliminatedRotations (p : Profile n) (μ₀ ν : Matching n) : Set (Rotation p μ₀) :=
-  {r | ∃ rs, RotationSequence p μ₀ rs ν ∧ r.val ∈ rotationLabels μ₀ rs}
+private def qM (p : Profile n) (μ₀ ν : Matching n) : Set (qT p μ₀) :=
+  {r | ∃ rs, RotationSequence p μ₀ rs ν ∧ r.val ∈ qN μ₀ rs}
 theorem RotationSequence.mem_eliminatedRotations_iff {ν : Matching n}
     {rs : List (Equiv.Perm (Fin n))} (h : RotationSequence p μ₀ rs ν)
-    {r : Rotation p μ₀} :
-    r ∈ eliminatedRotations p μ₀ ν ↔ r.val ∈ rotationLabels μ₀ rs :=
+    {r : qT p μ₀} :
+    r ∈ qM p μ₀ ν ↔ r.val ∈ qN μ₀ rs :=
   ⟨fun ⟨_, hs, hr⟩ ↦ (hs.rotationLabels_perm h).mem_iff.mp hr, fun hr ↦ ⟨rs, h, hr⟩⟩
 theorem eliminatedRotations_start (h : IsStable p μ₀) :
-    eliminatedRotations p μ₀ μ₀ = ∅ := by
+    qM p μ₀ μ₀ = ∅ := by
   ext r
-  simp only [(RotationSequence.nil h).mem_eliminatedRotations_iff, rotationLabels,
+  simp only [(RotationSequence.nil h).mem_eliminatedRotations_iff, qN,
     List.not_mem_nil, Set.notMem_empty]
-private def Rotation.IsPrerequisite (r s : Rotation p μ₀) : Prop :=
-  ∀ ν, s ∈ eliminatedRotations p μ₀ ν → r ∈ eliminatedRotations p μ₀ ν
-private instance : PartialOrder (Rotation p μ₀) where
-  le := Rotation.IsPrerequisite
+private def qT.IsPrerequisite (r s : qT p μ₀) : Prop :=
+  ∀ ν, s ∈ qM p μ₀ ν → r ∈ qM p μ₀ ν
+private instance : PartialOrder (qT p μ₀) where
+  le := qT.IsPrerequisite
   le_refl _ _ hr := hr
   le_trans _ _ _ hrs hst ν ht := hrs ν (hst ν ht)
   le_antisymm r s hrs hsr := by
@@ -4500,34 +4500,34 @@ private instance : PartialOrder (Rotation p μ₀) where
         (hrs τ (ht.mem_eliminatedRotations_iff.mpr hs')))
 private theorem RotationSequence.exists_exposed_prefix_of_mem {μ ν : Matching n}
     {rs : List (Equiv.Perm (Fin n))} (h : RotationSequence p μ rs ν)
-    {r : RotationLabel n} (hr : r ∈ rotationLabels μ rs) :
+    {r : RotationLabel n} (hr : r ∈ qN μ rs) :
     ∃ τ ts us, RotationSequence p μ ts τ ∧ IsExposedRotation p τ r.cycle ∧
-      rotationLabel τ r.cycle = r ∧ rs = ts ++ r.cycle :: us := by
+      qz τ r.cycle = r ∧ rs = ts ++ r.cycle :: us := by
   induction h with
   | nil => exact (List.not_mem_nil hr).elim
   | @cons μ ν ρ rs hμ hρ htail ih =>
-    rw [rotationLabels, List.mem_cons] at hr
+    rw [qN, List.mem_cons] at hr
     rcases hr with he | hr
     · subst r
       exact ⟨μ, [], rs, .nil hμ, hρ, rfl, rfl⟩
     · obtain ⟨τ, ts, us, ht, he, hl, hs⟩ := ih hr
       exact ⟨τ, ρ :: ts, us, .cons hμ hρ ht, he, hl, congrArg (ρ :: ·) hs⟩
-theorem Rotation.lt_iff_before_exposure (hopt : IsManOptimal p μ₀)
-    {r s : Rotation p μ₀} (hne : r ≠ s) :
+theorem qT.lt_iff_before_exposure (hopt : qc p μ₀)
+    {r s : qT p μ₀} (hne : r ≠ s) :
     r < s ↔ ∀ ν, IsStable p ν → IsExposedRotation p ν s.val.cycle →
-      rotationLabel ν s.val.cycle = s.val → r ∈ eliminatedRotations p μ₀ ν := by
+      qz ν s.val.cycle = s.val → r ∈ qM p μ₀ ν := by
   rw [lt_iff_le_and_ne]
   constructor
   · rintro ⟨hrs, _⟩ ν hν he hl
-    obtain ⟨ts, ht⟩ := exists_rotationSequence_of_manOptimal hopt hν
-    have hstep : RotationSequence p ν [s.val.cycle] (eliminateRotation ν s.val.cycle) :=
+    obtain ⟨ts, ht⟩ := qt hopt hν
+    have hstep : RotationSequence p ν [s.val.cycle] (qF ν s.val.cycle) :=
       .cons hν he (.nil (he.isStable_eliminate hν))
     have hnext := ht.append hstep
-    have hs : s ∈ eliminatedRotations p μ₀ (eliminateRotation ν s.val.cycle) := by
+    have hs : s ∈ qM p μ₀ (qF ν s.val.cycle) := by
       apply hnext.mem_eliminatedRotations_iff.mpr
-      simp [ht.rotationLabels_append, rotationLabels, hl]
+      simp [ht.rotationLabels_append, qN, hl]
     have hr := hnext.mem_eliminatedRotations_iff.mp (hrs _ hs)
-    rw [ht.rotationLabels_append, List.mem_append, rotationLabels, rotationLabels, hl,
+    rw [ht.rotationLabels_append, List.mem_append, qN, qN, hl,
       List.mem_singleton] at hr
     exact ht.mem_eliminatedRotations_iff.mpr (hr.resolve_right (fun h ↦ hne (Subtype.ext h)))
   · intro hbefore
@@ -4538,10 +4538,10 @@ theorem Rotation.lt_iff_before_exposure (hopt : IsManOptimal p μ₀)
     refine h.mem_eliminatedRotations_iff.mpr ?_
     rw [hsplit, ht.rotationLabels_append]
     exact List.mem_append_left _ hr
-theorem mem_eliminatedRotations_iff_newRank_le {ν : Matching n} (hopt : IsManOptimal p μ₀)
-    (hν : IsStable p ν) {r : Rotation p μ₀} {m w : Fin n} (hm : r.val.cycle m ≠ m)
-    (hw : rotationLabelNewPartner r.val m = some w) :
-    r ∈ eliminatedRotations p μ₀ ν ↔ p.manRank m w ≤ p.manRank m (ν m) := by
+theorem qP {ν : Matching n} (hopt : qc p μ₀)
+    (hν : IsStable p ν) {r : qT p μ₀} {m w : Fin n} (hm : r.val.cycle m ≠ m)
+    (hw : zl r.val m = some w) :
+    r ∈ qM p μ₀ ν ↔ p.manRank m w ≤ p.manRank m (ν m) := by
   constructor
   · rintro ⟨rs, h, hr⟩
     obtain ⟨_, w', _, hw', _, _, hle⟩ := h.label_rank_bounds hr hm
@@ -4550,14 +4550,14 @@ theorem mem_eliminatedRotations_iff_newRank_le {ν : Matching n} (hopt : IsManOp
     obtain ⟨σ, rs, hσ, hr⟩ := r.property
     
     obtain ⟨τ, hτ, hmax⟩ := exists_stable_manRank_max hν hσ.isStable_end
-    obtain ⟨as, ha⟩ := exists_rotationSequence_of_manOptimal hopt hν
-    obtain ⟨bs, hb⟩ := exists_rotationSequence_of_menWeaklyPrefer hν hτ (fun i ↦ by
+    obtain ⟨as, ha⟩ := qt hopt hν
+    obtain ⟨bs, hb⟩ := zc hν hτ (fun i ↦ by
       rw [hmax i]
       exact le_max_left _ _)
-    obtain ⟨cs, hc⟩ := exists_rotationSequence_of_menWeaklyPrefer hσ.isStable_end hτ (fun i ↦ by
+    obtain ⟨cs, hc⟩ := zc hσ.isStable_end hτ (fun i ↦ by
       rw [hmax i]
       exact le_max_right _ _)
-    have hrc : r.val ∈ rotationLabels μ₀ (rs ++ cs) := by
+    have hrc : r.val ∈ qN μ₀ (rs ++ cs) := by
       rw [hσ.rotationLabels_append]
       exact List.mem_append_left _ hr
     have hra := ((hσ.append hc).rotationLabels_perm (ha.append hb)).mem_iff.mp hrc
@@ -4569,63 +4569,63 @@ theorem mem_eliminatedRotations_iff_newRank_le {ν : Matching n} (hopt : IsManOp
       have heq := Option.some.inj (hw'.symm.trans hw)
       subst w'
       exact ((hstep.trans_le (hle.trans hstart)).false).elim
-private theorem Rotation.exists_newPartner (r : Rotation p μ₀) :
-    ∃ m w, r.val.cycle m ≠ m ∧ rotationLabelNewPartner r.val m = some w := by
+private theorem qT.exists_newPartner (r : qT p μ₀) :
+    ∃ m w, r.val.cycle m ≠ m ∧ zl r.val m = some w := by
   obtain ⟨ν, rs, h, hr⟩ := r.property
   obtain ⟨m, hm⟩ := h.label_moves_someone hr
   obtain ⟨_, w, _, hw, _, _, _⟩ := h.label_rank_bounds hr hm
   exact ⟨m, w, hm, hw⟩
-theorem exists_eliminatedRotations_inter {μ ν : Matching n} (hopt : IsManOptimal p μ₀)
+theorem exists_eliminatedRotations_inter {μ ν : Matching n} (hopt : qc p μ₀)
     (hμ : IsStable p μ) (hν : IsStable p ν) :
     ∃ τ, IsStable p τ ∧
-      eliminatedRotations p μ₀ τ = eliminatedRotations p μ₀ μ ∩ eliminatedRotations p μ₀ ν := by
+      qM p μ₀ τ = qM p μ₀ μ ∩ qM p μ₀ ν := by
   obtain ⟨τ, hτ, hmin⟩ := exists_stable_manRank_min hμ hν
   refine ⟨τ, hτ, Set.ext fun r ↦ ?_⟩
   obtain ⟨m, w, hm, hw⟩ := r.exists_newPartner
-  rw [Set.mem_inter_iff, mem_eliminatedRotations_iff_newRank_le hopt hτ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hμ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hν hm hw, hmin m, le_min_iff]
-theorem exists_eliminatedRotations_union {μ ν : Matching n} (hopt : IsManOptimal p μ₀)
+  rw [Set.mem_inter_iff, qP hopt hτ hm hw,
+    qP hopt hμ hm hw,
+    qP hopt hν hm hw, hmin m, le_min_iff]
+theorem exists_eliminatedRotations_union {μ ν : Matching n} (hopt : qc p μ₀)
     (hμ : IsStable p μ) (hν : IsStable p ν) :
     ∃ τ, IsStable p τ ∧
-      eliminatedRotations p μ₀ τ = eliminatedRotations p μ₀ μ ∪ eliminatedRotations p μ₀ ν := by
+      qM p μ₀ τ = qM p μ₀ μ ∪ qM p μ₀ ν := by
   obtain ⟨τ, hτ, hmax⟩ := exists_stable_manRank_max hμ hν
   refine ⟨τ, hτ, Set.ext fun r ↦ ?_⟩
   obtain ⟨m, w, hm, hw⟩ := r.exists_newPartner
-  rw [Set.mem_union, mem_eliminatedRotations_iff_newRank_le hopt hτ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hμ hm hw,
-    mem_eliminatedRotations_iff_newRank_le hopt hν hm hw, hmax m, le_max_iff]
-theorem eliminatedRotations_subset_iff {μ ν : Matching n} (hopt : IsManOptimal p μ₀)
+  rw [Set.mem_union, qP hopt hτ hm hw,
+    qP hopt hμ hm hw,
+    qP hopt hν hm hw, hmax m, le_max_iff]
+theorem zT {μ ν : Matching n} (hopt : qc p μ₀)
     (hμ : IsStable p μ) (hν : IsStable p ν) :
-    eliminatedRotations p μ₀ μ ⊆ eliminatedRotations p μ₀ ν ↔ MenWeaklyPrefer p μ ν := by
+    qM p μ₀ μ ⊆ qM p μ₀ ν ↔ qw p μ ν := by
   constructor
   · intro hsub m
-    obtain ⟨rs, h⟩ := exists_rotationSequence_of_manOptimal hopt hμ
+    obtain ⟨rs, h⟩ := qt hopt hμ
     rcases h.partner_eq_or_label_newPartner m with he | ⟨r, hr, hm, hw⟩
     · rw [← he]
       exact hopt.2 ν hν m
-    · let r' : Rotation p μ₀ := ⟨r, μ, rs, h, hr⟩
-      have hmem : r' ∈ eliminatedRotations p μ₀ μ := ⟨rs, h, hr⟩
-      exact (mem_eliminatedRotations_iff_newRank_le hopt hν hm hw).mp (hsub hmem)
+    · let r' : qT p μ₀ := ⟨r, μ, rs, h, hr⟩
+      have hmem : r' ∈ qM p μ₀ μ := ⟨rs, h, hr⟩
+      exact (qP hopt hν hm hw).mp (hsub hmem)
   · intro hle r hr
     obtain ⟨m, w, hm, hw⟩ := r.exists_newPartner
-    exact (mem_eliminatedRotations_iff_newRank_le hopt hν hm hw).mpr
-      (((mem_eliminatedRotations_iff_newRank_le hopt hμ hm hw).mp hr).trans (hle m))
+    exact (qP hopt hν hm hw).mpr
+      (((qP hopt hμ hm hw).mp hr).trans (hle m))
 private def stableMatchingToRotationIdeal (ν : {ν : Matching n // IsStable p ν}) :
-    LowerSet (Rotation p μ₀) :=
-  ⟨eliminatedRotations p μ₀ ν.val, fun _ _ hrs hs ↦ hrs ν.val hs⟩
-theorem stableMatchingToRotationIdeal_bijective (hopt : IsManOptimal p μ₀) :
+    LowerSet (qT p μ₀) :=
+  ⟨qM p μ₀ ν.val, fun _ _ hrs hs ↦ hrs ν.val hs⟩
+theorem stableMatchingToRotationIdeal_bijective (hopt : qc p μ₀) :
     Function.Bijective (stableMatchingToRotationIdeal (p := p) (μ₀ := μ₀)) := by
   constructor
   · intro μ ν h
-    have he : eliminatedRotations p μ₀ μ.val = eliminatedRotations p μ₀ ν.val :=
-      congrArg (fun I : LowerSet (Rotation p μ₀) ↦ I.carrier) h
-    have hμν := (eliminatedRotations_subset_iff hopt μ.property ν.property).mp he.le
-    have hνμ := (eliminatedRotations_subset_iff hopt ν.property μ.property).mp he.ge
+    have he : qM p μ₀ μ.val = qM p μ₀ ν.val :=
+      congrArg (fun I : LowerSet (qT p μ₀) ↦ I.carrier) h
+    have hμν := (zT hopt μ.property ν.property).mp he.le
+    have hνμ := (zT hopt ν.property μ.property).mp he.ge
     exact Subtype.ext (Equiv.ext fun m ↦ (p.manRank m).injective ((hμν m).antisymm (hνμ m)))
   · intro I
     let F := Set.range fun ν : {ν : Matching n // IsStable p ν} ↦
-      eliminatedRotations p μ₀ ν.val
+      qM p μ₀ ν.val
     have hempty : ∅ ∈ F := ⟨⟨μ₀, hopt.1⟩, eliminatedRotations_start hopt.1⟩
     have hinter : ∀ ⦃A B⦄, A ∈ F → B ∈ F → A ∩ B ∈ F := by
       rintro _ _ ⟨μ, rfl⟩ ⟨ν, rfl⟩
@@ -4635,20 +4635,20 @@ theorem stableMatchingToRotationIdeal_bijective (hopt : IsManOptimal p μ₀) :
       rintro _ _ ⟨μ, rfl⟩ ⟨ν, rfl⟩
       obtain ⟨τ, hτ, he⟩ := exists_eliminatedRotations_union hopt μ.property ν.property
       exact ⟨⟨τ, hτ⟩, he⟩
-    have hcover (r : Rotation p μ₀) : ∃ A ∈ F, r ∈ A := by
+    have hcover (r : qT p μ₀) : ∃ A ∈ F, r ∈ A := by
       obtain ⟨ν, rs, h, hr⟩ := r.property
       exact ⟨_, ⟨⟨ν, h.isStable_end⟩, rfl⟩, ⟨rs, h, hr⟩⟩
-    have hdown : ∀ ⦃r s : Rotation p μ₀⦄, (∀ A ∈ F, s ∈ A → r ∈ A) → s ∈ I → r ∈ I := by
+    have hdown : ∀ ⦃r s : qT p μ₀⦄, (∀ A ∈ F, s ∈ A → r ∈ A) → s ∈ I → r ∈ I := by
       intro r s hrs hs
       refine I.lower (show r ≤ s from fun ν hν ↦ ?_) hs
       obtain ⟨rs, h, hmem⟩ := hν
       exact hrs _ ⟨⟨ν, h.isStable_end⟩, rfl⟩ ⟨rs, h, hmem⟩
-    have hI : (I : Set (Rotation p μ₀)) ∈ F :=
+    have hI : (I : Set (qT p μ₀)) ∈ F :=
       mem_family_of_downward_closed hempty hinter hunion hcover hdown
     obtain ⟨ν, hν⟩ := hI
     exact ⟨ν, LowerSet.ext hν⟩
-private noncomputable def stableMatchingEquivRotationIdeals (hopt : IsManOptimal p μ₀) :
-    {ν : Matching n // IsStable p ν} ≃ LowerSet (Rotation p μ₀) :=
+private noncomputable def stableMatchingEquivRotationIdeals (hopt : qc p μ₀) :
+    {ν : Matching n // IsStable p ν} ≃ LowerSet (qT p μ₀) :=
   Equiv.ofBijective stableMatchingToRotationIdeal (stableMatchingToRotationIdeal_bijective hopt)
 end StepA
 end
@@ -4658,20 +4658,20 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ} {p : Profile n} {μ₀ μ : Matching n}
-private def rotationOfExposed (hopt : IsManOptimal p μ₀) (hμ : IsStable p μ)
-    {ρ : Equiv.Perm (Fin n)} (hρ : IsExposedRotation p μ ρ) : Rotation p μ₀ :=
-  ⟨rotationLabel μ ρ, by
-    obtain ⟨rs, hrs⟩ := exists_rotationSequence_of_manOptimal hopt hμ
-    have hstep : RotationSequence p μ [ρ] (eliminateRotation μ ρ) :=
+private def zV (hopt : qc p μ₀) (hμ : IsStable p μ)
+    {ρ : Equiv.Perm (Fin n)} (hρ : IsExposedRotation p μ ρ) : qT p μ₀ :=
+  ⟨qz μ ρ, by
+    obtain ⟨rs, hrs⟩ := qt hopt hμ
+    have hstep : RotationSequence p μ [ρ] (qF μ ρ) :=
       .cons hμ hρ (.nil (hρ.isStable_eliminate hμ))
     refine ⟨_, rs ++ [ρ], hrs.append hstep, ?_⟩
-    simp [hrs.rotationLabels_append, rotationLabels]⟩
-theorem rotationOfExposed_not_mem_eliminatedRotations (hopt : IsManOptimal p μ₀)
+    simp [hrs.rotationLabels_append, qN]⟩
+theorem rotationOfExposed_not_mem_eliminatedRotations (hopt : qc p μ₀)
     (hμ : IsStable p μ) {ρ : Equiv.Perm (Fin n)} (hρ : IsExposedRotation p μ ρ) :
-    rotationOfExposed hopt hμ hρ ∉ eliminatedRotations p μ₀ μ := by
+    zV hopt hμ hρ ∉ qM p μ₀ μ := by
   obtain ⟨m, hm, _⟩ := (IsExposedRotation.isCycle hρ)
   exact fun hr ↦ (not_le_of_gt (hρ.manRank_lt_eliminate_of_moved hm))
-    ((mem_eliminatedRotations_iff_newRank_le hopt hμ (m := m) hm
+    ((qP hopt hμ (m := m) hm
       (rotationLabelNewPartner_eq hm)).mp hr)
 end StepA
 end
@@ -4690,7 +4690,7 @@ section
 open StableMarriage MeasureTheory
 open scoped BigOperators ENNReal
 namespace StepA
-private def RealizesSuccessorPermutation {n : ℕ} (p : Profile n) (M σ : Matching n) : Prop :=
+private def zH {n : ℕ} (p : Profile n) (M σ : Matching n) : Prop :=
   ∀ i ∈ σ.support, IsSuccessor p M i (M (σ i))
 end StepA
 end
@@ -4742,7 +4742,7 @@ theorem scoreRowMass_lower_power (hb : 0 < b) (hb1 : b ≤ 1)
       fun _ ↦ Or.inr (div_nonneg hA hb.le)
   rw [← rowCompetition_integral_rpow hb hA]
   refine intervalIntegral.integral_mono_on (by norm_num) (hcont.intervalIntegrable _ _)
-    ((continuous_scoreRowKernel J a).intervalIntegrable _ _) fun t ht ↦ ?_
+    ((qV J a).intervalIntegrable _ _) fun t ht ↦ ?_
   have hbt : b * t ≤ 1 := (mul_le_of_le_one_left ht.1 hb1).trans ht.2
   have hbase := sub_nonneg.mpr hbt
   have hweight (j) (hj : j ∈ J) : 0 ≤ a j / b := div_nonneg (ha j hj).1 hb.le
@@ -4821,25 +4821,25 @@ open scoped BigOperators ENNReal
 namespace StepA
 private noncomputable def forwardCellFlag (x y : ℝ) (z : ℝ × ℝ) : Bool := by
   classical
-  exact decide (z ∈ forwardEligibleScoreCell x y)
+  exact decide (z ∈ zg x y)
 @[simp] theorem forwardCellFlag_eq_true {x y : ℝ} {z : ℝ × ℝ} :
-    forwardCellFlag x y z = true ↔ z ∈ forwardEligibleScoreCell x y := by
+    forwardCellFlag x y z = true ↔ z ∈ zg x y := by
   classical
   simp [forwardCellFlag]
-private noncomputable def forwardMaskOfScores {n : ℕ} (d : DiagonalScorePairs n)
-    (z : OffDiagonalScorePairs n) (q : OffDiagonalCellIndex n) : Bool :=
-  forwardCellFlag (diagonalPairAt d q.val.1).1 (diagonalPairAt d q.val.2).2 (z q)
-theorem forwardMaskOfScores_eq_iff {n : ℕ} (d : DiagonalScorePairs n)
-    (z : OffDiagonalScorePairs n) (flag : OffDiagonalCellIndex n → Bool) :
+private noncomputable def forwardMaskOfScores {n : ℕ} (d : qB n)
+    (z : qm n) (q : qI n) : Bool :=
+  forwardCellFlag (qA d q.val.1).1 (qA d q.val.2).2 (z q)
+theorem forwardMaskOfScores_eq_iff {n : ℕ} (d : qB n)
+    (z : qm n) (flag : qI n → Bool) :
     forwardMaskOfScores d z = flag ↔ z ∈ forwardScoreMaskEvent d flag := by
   rw [funext_iff, forwardScoreMaskEvent, mem_univ_pi]
   apply forall_congr'
   intro q
   cases flag q with
   | false =>
-    simp [forwardScoreCellFlagEvent, forwardMaskOfScores, ← Bool.not_eq_true]
+    simp [zX, forwardMaskOfScores, ← Bool.not_eq_true]
   | true =>
-    simp [forwardScoreCellFlagEvent, forwardMaskOfScores]
+    simp [zX, forwardMaskOfScores]
 end StepA
 end
 
@@ -4848,12 +4848,12 @@ section
 open MeasureTheory Set
 open scoped BigOperators ENNReal
 namespace StepA
-private abbrev ForwardRevealedMaleScores {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
-  ForwardActiveCellIndex flag → ℝ
-private abbrev ForwardInactiveColumns {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :=
+private abbrev ForwardRevealedMaleScores {n : ℕ} (flag : qI n → Bool) :=
+  zd flag → ℝ
+private abbrev ForwardInactiveColumns {n : ℕ} (flag : qI n → Bool) :=
   (i : Fin n) → ForwardInactiveColumnIndex flag i → ℝ × ℝ
-private def forwardRevealWithColumns {n : ℕ} (flag : OffDiagonalCellIndex n → Bool) :
-    OffDiagonalScorePairs n → ForwardRevealedMaleScores flag × ForwardInactiveColumns flag :=
+private def forwardRevealWithColumns {n : ℕ} (flag : qI n → Bool) :
+    qm n → ForwardRevealedMaleScores flag × ForwardInactiveColumns flag :=
   Prod.map id (forwardInactiveColumnsEquiv flag) ∘ forwardScoreMaskRevealAndInactive flag
 end StepA
 end
@@ -4862,12 +4862,12 @@ end
 section
 open MeasureTheory Set StableMarriage
 namespace StepA
-private noncomputable def forwardPivotIncrement {n : ℕ} (d : DiagonalScorePairs n)
-    (flag : OffDiagonalCellIndex n → Bool) (ρ : Matching n)
+private noncomputable def forwardPivotIncrement {n : ℕ} (d : qB n)
+    (flag : qI n → Bool) (ρ : Matching n)
     (a : ForwardRevealedMaleScores flag) (m : Fin n) : ℝ :=
   if hm : ρ m ≠ m then
-    let q : OffDiagonalCellIndex n := ⟨(m, ρ m), hm.symm⟩
-    if hq : flag q = true then a ⟨q, hq⟩ - (diagonalPairAt d m).1 else 0
+    let q : qI n := ⟨(m, ρ m), hm.symm⟩
+    if hq : flag q = true then a ⟨q, hq⟩ - (qA d m).1 else 0
   else 0
 end StepA
 end
@@ -4876,13 +4876,13 @@ end
 section
 namespace StepA
 variable {α : Type*} [PartialOrder α]
-private def singletonAnchorIdeal (r : α) : LowerSet α :=
+private def qr (r : α) : LowerSet α :=
   ⟨(Set.Ici r)ᶜ, fun _ _ hst ht hrs ↦ ht (hrs.trans hst)⟩
 @[simp] theorem mem_singletonAnchorIdeal {r s : α} :
-    s ∈ singletonAnchorIdeal r ↔ ¬ r ≤ s :=
+    s ∈ qr r ↔ ¬ r ≤ s :=
   Iff.rfl
 theorem lowerSet_eq_singletonAnchorIdeal_iff [Finite α] (I : LowerSet α) (r : α) :
-    I = singletonAnchorIdeal r ↔ ∀ s : α, Minimal (fun t : α ↦ t ∉ I) s ↔ s = r :=
+    I = qr r ↔ ∀ s : α, Minimal (fun t : α ↦ t ∉ I) s ↔ s = r :=
   ⟨fun h s ↦ h.symm ▸
     minimal_iff_eq (fun hr ↦ (mem_singletonAnchorIdeal.mp hr) le_rfl)
       (fun _ ht ↦ not_not.mp fun hrt ↦ ht (mem_singletonAnchorIdeal.mpr hrt)),
@@ -4901,24 +4901,24 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ} {p : Profile n} {μ₀ μ : Matching n}
-private def Rotation.IsExposedAt (r : Rotation p μ₀) (μ : Matching n) : Prop :=
-  IsExposedRotation p μ r.val.cycle ∧ rotationLabel μ r.val.cycle = r.val
-theorem Rotation.isExposedAt_iff_minimal (hopt : IsManOptimal p μ₀) (hμ : IsStable p μ)
-    (r : Rotation p μ₀) :
-    r.IsExposedAt μ ↔ Minimal (fun s ↦ s ∉ eliminatedRotations p μ₀ μ) r := by
+private def qT.IsExposedAt (r : qT p μ₀) (μ : Matching n) : Prop :=
+  IsExposedRotation p μ r.val.cycle ∧ qz μ r.val.cycle = r.val
+theorem qT.isExposedAt_iff_minimal (hopt : qc p μ₀) (hμ : IsStable p μ)
+    (r : qT p μ₀) :
+    r.IsExposedAt μ ↔ Minimal (fun s ↦ s ∉ qM p μ₀ μ) r := by
   rw [minimal_iff_forall_lt]
   constructor
   · rintro ⟨he, hl⟩
-    have hr : rotationOfExposed hopt hμ he = r := Subtype.ext hl
+    have hr : zV hopt hμ he = r := Subtype.ext hl
     refine ⟨hr ▸ rotationOfExposed_not_mem_eliminatedRotations hopt hμ he, ?_⟩
     intro s hsr
     exact not_not_intro
-      ((Rotation.lt_iff_before_exposure hopt hsr.ne).mp hsr μ hμ he hl)
+      ((qT.lt_iff_before_exposure hopt hsr.ne).mp hsr μ hμ he hl)
   · classical
     rintro ⟨hr, hbefore⟩
     let I := stableMatchingToRotationIdeal (μ₀ := μ₀) ⟨μ, hμ⟩
-    let J : LowerSet (Rotation p μ₀) :=
-      ⟨insert r (I : Set (Rotation p μ₀)), by
+    let J : LowerSet (qT p μ₀) :=
+      ⟨insert r (I : Set (qT p μ₀)), by
         intro s t hst ht
         rcases Set.mem_insert_iff.mp ht with rfl | ht
         · rcases eq_or_lt_of_le hst with rfl | hsr
@@ -4927,10 +4927,10 @@ theorem Rotation.isExposedAt_iff_minimal (hopt : IsManOptimal p μ₀) (hμ : Is
         · exact Set.mem_insert_of_mem _ (I.lower hst ht)⟩
     let e := stableMatchingEquivRotationIdeals hopt
     let ν := e.symm J
-    have hν : eliminatedRotations p μ₀ ν.val = (J : Set (Rotation p μ₀)) :=
-      congrArg (fun K : LowerSet (Rotation p μ₀) ↦ (K : Set (Rotation p μ₀)))
+    have hν : qM p μ₀ ν.val = (J : Set (qT p μ₀)) :=
+      congrArg (fun K : LowerSet (qT p μ₀) ↦ (K : Set (qT p μ₀)))
         (e.apply_symm_apply J)
-    have hle : eliminatedRotations p μ₀ μ ⊆ eliminatedRotations p μ₀ ν.val := by
+    have hle : qM p μ₀ μ ⊆ qM p μ₀ ν.val := by
       rw [hν]
       exact fun s hs ↦ Set.mem_insert_of_mem _ hs
     have hne : μ ≠ ν.val := by
@@ -4939,37 +4939,37 @@ theorem Rotation.isExposedAt_iff_minimal (hopt : IsManOptimal p μ₀) (hμ : Is
       rw [h, hν]
       exact Set.mem_insert r _
     obtain ⟨ρ, hρ, hnext⟩ := exists_exposedRotation_towards_target hμ ν.property
-      ((eliminatedRotations_subset_iff hopt hμ ν.property).mp hle) hne
-    let q := rotationOfExposed hopt hμ hρ
-    obtain ⟨rs, hrs⟩ := exists_rotationSequence_of_manOptimal hopt hμ
+      ((zT hopt hμ ν.property).mp hle) hne
+    let q := zV hopt hμ hρ
+    obtain ⟨rs, hrs⟩ := qt hopt hμ
     have hstable := hρ.isStable_eliminate hμ
-    have hstep : RotationSequence p μ [ρ] (eliminateRotation μ ρ) :=
+    have hstep : RotationSequence p μ [ρ] (qF μ ρ) :=
       .cons hμ hρ (.nil hstable)
-    have hq : q ∈ eliminatedRotations p μ₀ (eliminateRotation μ ρ) := by
+    have hq : q ∈ qM p μ₀ (qF μ ρ) := by
       apply (hrs.append hstep).mem_eliminatedRotations_iff.mpr
-      simp [hrs.rotationLabels_append, rotationLabels, q, rotationOfExposed]
-    have hq' := (eliminatedRotations_subset_iff hopt hstable ν.property).mpr hnext hq
+      simp [hrs.rotationLabels_append, qN, q, zV]
+    have hq' := (zT hopt hstable ν.property).mpr hnext hq
     rw [hν] at hq'
     have hqr : q = r := (Set.mem_insert_iff.mp hq').resolve_right
       (rotationOfExposed_not_mem_eliminatedRotations hopt hμ hρ)
     rw [← hqr]
     exact ⟨hρ, rfl⟩
-private noncomputable def singletonRotationAnchor (hopt : IsManOptimal p μ₀) (r : Rotation p μ₀) :
+private noncomputable def singletonRotationAnchor (hopt : qc p μ₀) (r : qT p μ₀) :
     {ν : Matching n // IsStable p ν} :=
-  (stableMatchingEquivRotationIdeals hopt).symm (singletonAnchorIdeal r)
-theorem eliminatedRotations_singletonRotationAnchor
-    (hopt : IsManOptimal p μ₀) (r : Rotation p μ₀) :
-    eliminatedRotations p μ₀ (singletonRotationAnchor hopt r).val = (Set.Ici r)ᶜ :=
-  congrArg (fun I : LowerSet (Rotation p μ₀) ↦ (I : Set (Rotation p μ₀)))
-    ((stableMatchingEquivRotationIdeals hopt).apply_symm_apply (singletonAnchorIdeal r))
-theorem eq_singletonRotationAnchor_iff (hopt : IsManOptimal p μ₀) (r : Rotation p μ₀)
+  (stableMatchingEquivRotationIdeals hopt).symm (qr r)
+theorem qe
+    (hopt : qc p μ₀) (r : qT p μ₀) :
+    qM p μ₀ (singletonRotationAnchor hopt r).val = (Set.Ici r)ᶜ :=
+  congrArg (fun I : LowerSet (qT p μ₀) ↦ (I : Set (qT p μ₀)))
+    ((stableMatchingEquivRotationIdeals hopt).apply_symm_apply (qr r))
+theorem eq_singletonRotationAnchor_iff (hopt : qc p μ₀) (r : qT p μ₀)
     (ν : {ν : Matching n // IsStable p ν}) :
     ν = singletonRotationAnchor hopt r ↔
-      ∀ s : Rotation p μ₀, s.IsExposedAt ν.val ↔ s = r := by
+      ∀ s : qT p μ₀, s.IsExposedAt ν.val ↔ s = r := by
   let e := stableMatchingEquivRotationIdeals hopt
-  change ν = e.symm (singletonAnchorIdeal r) ↔ _
+  change ν = e.symm (qr r) ↔ _
   rw [← e.apply_eq_iff_eq, e.apply_symm_apply, lowerSet_eq_singletonAnchorIdeal_iff]
-  simp only [Rotation.isExposedAt_iff_minimal hopt ν.property]
+  simp only [qT.isExposedAt_iff_minimal hopt ν.property]
   rfl
 end StepA
 end
@@ -4979,26 +4979,26 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ} {p : Profile n} {μ₀ ν : Matching n} {σ : Equiv.Perm (Fin n)}
-private def IsReverseExposedRotation (p : Profile n) (ν : Matching n) (σ : Equiv.Perm (Fin n)) : Prop :=
+private def zh (p : Profile n) (ν : Matching n) (σ : Equiv.Perm (Fin n)) : Prop :=
   IsExposedRotation (swapProfile p) ν.symm σ
 private def undoReverseRotation (ν : Matching n) (σ : Equiv.Perm (Fin n)) : Matching n :=
-  (eliminateRotation ν.symm σ).symm
-theorem IsReverseExposedRotation.undo_stable
-    (hσ : IsReverseExposedRotation p ν σ) (hν : IsStable p ν) :
+  (qF ν.symm σ).symm
+theorem zh.undo_stable
+    (hσ : zh p ν σ) (hν : IsStable p ν) :
     IsStable p (undoReverseRotation ν σ) := by
   apply isStable_swapProfile_iff.mp
   simpa only [undoReverseRotation, Equiv.symm_symm] using
     (show IsExposedRotation (swapProfile p) ν.symm σ from hσ).isStable_eliminate
       (isStable_swapProfile_iff.mpr hν)
-theorem IsReverseExposedRotation.forward_exposed
-    (hσ : IsReverseExposedRotation p ν σ) (hν : IsStable p ν) :
+theorem zh.forward_exposed
+    (hσ : zh p ν σ) (hν : IsStable p ν) :
     IsExposedRotation p (undoReverseRotation ν σ) (reverseRotationCycle ν.symm σ) := by
   simpa only [undoReverseRotation, swapProfile_swapProfile] using
     (show IsExposedRotation (swapProfile p) ν.symm σ from hσ).isExposedRotation_swap_eliminate
       (isStable_swapProfile_iff.mpr hν)
-private def reverseExposedRotationLabel (hopt : IsManOptimal p μ₀) (hν : IsStable p ν)
-    (σ : {σ : Equiv.Perm (Fin n) // IsReverseExposedRotation p ν σ}) : Rotation p μ₀ :=
-  rotationOfExposed hopt (σ.property.undo_stable hν) (σ.property.forward_exposed hν)
+private def reverseExposedRotationLabel (hopt : qc p μ₀) (hν : IsStable p ν)
+    (σ : {σ : Equiv.Perm (Fin n) // zh p ν σ}) : qT p μ₀ :=
+  zV hopt (σ.property.undo_stable hν) (σ.property.forward_exposed hν)
 end StepA
 end
 
@@ -5015,24 +5015,24 @@ section
 open StableMarriage
 namespace StepA
 variable {n : ℕ} {p : Profile n} {μ ρ σ : Matching n}
-theorem RealizesSuccessorPermutation.womanRank_eliminate_le
-    (hσ : RealizesSuccessorPermutation p μ σ) (w : Fin n) :
-    p.womanRank w ((eliminateRotation μ σ).symm w) ≤ p.womanRank w (μ.symm w) :=
-  let ⟨m, hm⟩ := (eliminateRotation μ σ).surjective w
+theorem zH.womanRank_eliminate_le
+    (hσ : zH p μ σ) (w : Fin n) :
+    p.womanRank w ((qF μ σ).symm w) ≤ p.womanRank w (μ.symm w) :=
+  let ⟨m, hm⟩ := (qF μ σ).surjective w
   have hle : p.womanRank (μ (σ m)) m ≤ p.womanRank (μ (σ m)) (σ m) :=
     if he : σ m = m then (congrArg (p.womanRank (μ (σ m))) he.symm).le
     else by simpa only [Equiv.symm_apply_apply] using
       (IsSuccessor.eligible (hσ m (Equiv.Perm.mem_support.mpr he))).2.le
-  have htarget : p.womanRank (eliminateRotation μ σ m)
-      ((eliminateRotation μ σ).symm (eliminateRotation μ σ m)) ≤
-        p.womanRank (eliminateRotation μ σ m) (μ.symm (eliminateRotation μ σ m)) := by
-    have hinv : (eliminateRotation μ σ).symm (μ (σ m)) = m :=
-      (eliminateRotation μ σ).symm_apply_apply m
+  have htarget : p.womanRank (qF μ σ m)
+      ((qF μ σ).symm (qF μ σ m)) ≤
+        p.womanRank (qF μ σ m) (μ.symm (qF μ σ m)) := by
+    have hinv : (qF μ σ).symm (μ (σ m)) = m :=
+      (qF μ σ).symm_apply_apply m
     simpa only [eliminateRotation_apply, hinv, Equiv.symm_apply_apply] using hle
   hm ▸ htarget
-theorem RealizesSuccessorPermutation.isStable_eliminate
-    (hσ : RealizesSuccessorPermutation p μ σ) (hμ : IsStable p μ) :
-    IsStable p (eliminateRotation μ σ) :=
+theorem zH.isStable_eliminate
+    (hσ : zH p μ σ) (hμ : IsStable p μ) :
+    IsStable p (qF μ σ) :=
   fun m w hb ↦
     have hwOld : p.womanRank w m < p.womanRank w (μ.symm w) :=
       hb.2.2.trans_le (hσ.womanRank_eliminate_le w)
@@ -5046,8 +5046,8 @@ theorem RealizesSuccessorPermutation.isStable_eliminate
       have hbelow : p.manRank m (μ m) < p.manRank m w :=
         lt_of_le_of_ne (le_of_not_gt hnot) (fun he ↦ hne ((p.manRank m).injective he))
       (not_lt_of_ge ((IsSuccessor.min_rank (hσ m (Equiv.Perm.mem_support.mpr hm))) w ⟨hbelow, hwOld⟩)) hb.2.1
-theorem RealizesSuccessorPermutation.undo_stable
-    (hσ : RealizesSuccessorPermutation (swapProfile p) μ.symm σ) (hμ : IsStable p μ) :
+theorem zH.undo_stable
+    (hσ : zH (swapProfile p) μ.symm σ) (hμ : IsStable p μ) :
     IsStable p (undoReverseRotation μ σ) :=
   isStable_swapProfile_iff.mp (hσ.isStable_eliminate (isStable_swapProfile_iff.mpr hμ))
 end StepA
@@ -5072,17 +5072,17 @@ end
 section
 open StableMarriage
 namespace StepA
-variable {n : ℕ} {p : Profile n} {μ₀ μ ν : Matching n} {hopt : IsManOptimal p μ₀}
-private inductive RotationUndoSequence (hopt : IsManOptimal p μ₀) :
-    Matching n → List (Rotation p μ₀) → Matching n → Prop where
+variable {n : ℕ} {p : Profile n} {μ₀ μ ν : Matching n} {hopt : qc p μ₀}
+private inductive RotationUndoSequence (hopt : qc p μ₀) :
+    Matching n → List (qT p μ₀) → Matching n → Prop where
   | nil {ν : Matching n} (hν : IsStable p ν) : RotationUndoSequence hopt ν [] ν
-  | cons {ν τ : Matching n} {r : Rotation p μ₀} {rs : List (Rotation p μ₀)}
+  | cons {ν τ : Matching n} {r : qT p μ₀} {rs : List (qT p μ₀)}
       (hν : IsStable p ν)
-      (σ : {σ : Equiv.Perm (Fin n) // IsReverseExposedRotation p ν σ})
+      (σ : {σ : Equiv.Perm (Fin n) // zh p ν σ})
       (hlabel : reverseExposedRotationLabel hopt hν σ = r)
       (rest : RotationUndoSequence hopt (undoReverseRotation ν σ.val) rs τ) :
       RotationUndoSequence hopt ν (r :: rs) τ
-theorem RotationUndoSequence.isStable_end {rs : List (Rotation p μ₀)}
+theorem RotationUndoSequence.isStable_end {rs : List (qT p μ₀)}
     (h : RotationUndoSequence hopt ν rs μ) : IsStable p μ := by
   induction h with
   | nil hν => exact hν
@@ -5315,7 +5315,7 @@ private theorem inv_one_sub_mul_le {a b : ℝ} (ha₀ : 0 ≤ a) (hb₀ : 0 ≤ 
     _ ≤ _ := by nlinarith [mul_nonneg hb₀ (show 0 ≤ 2 - 4 * a by linarith)]
 private noncomputable def coexposureSuccessorPerturbation (n : ℕ) : ℝ :=
   1000 * (Real.log (n : ℝ)) ^ 2 / (n : ℝ)
-theorem eventually_coexposureSuccessorPerturbation_bounds :
+theorem zq :
     ∀ᶠ n : ℕ in atTop,
       0 < n ∧
       0 ≤ coexposureSuccessorPerturbation n ∧
@@ -5413,62 +5413,62 @@ end
 section
 open MeasureTheory Set StableMarriage
 namespace StepA
-private theorem forwardEligible_iff_flag {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
-    (flag : OffDiagonalCellIndex n → Bool) (ht : ∀ r, Function.Injective (x r))
-    (hmask : (splitScorePairs μ x).2 ∈ forwardScoreMaskEvent (splitScorePairs μ x).1 flag)
+private theorem forwardEligible_iff_flag {n : ℕ} (μ : Matching n) (x : qG n)
+    (flag : qI n → Bool) (ht : ∀ r, Function.Injective (x r))
+    (hmask : (qD μ x).2 ∈ forwardScoreMaskEvent (qD μ x).1 flag)
     (i j : Fin n) (hij : i ≠ j) :
-    IsEligibleSuccessor (profileOfScores x) μ i (μ j) ↔ flag ⟨(i, j), hij⟩ = true := by
-  let q : OffDiagonalCellIndex n := ⟨(i, j), hij⟩
-  let d := (splitScorePairs μ x).1
-  let z := (splitScorePairs μ x).2
-  have he : IsEligibleSuccessor (profileOfScores x) μ i (μ j) ↔
-      z q ∈ forwardEligibleScoreCell (diagonalPairAt d i).1 (diagonalPairAt d j).2 := by
+    qa (profileOfScores x) μ i (μ j) ↔ flag ⟨(i, j), hij⟩ = true := by
+  let q : qI n := ⟨(i, j), hij⟩
+  let d := (qD μ x).1
+  let z := (qD μ x).2
+  have he : qa (profileOfScores x) μ i (μ j) ↔
+      z q ∈ zg (qA d i).1 (qA d j).2 := by
     dsimp only [z, d]
-    rw [splitScorePairs_offDiagonal_apply, diagonalPairAt_splitScorePairs,
-      diagonalPairAt_splitScorePairs]
-    simp only [IsEligibleSuccessor, forwardEligibleScoreCell, mem_prod, mem_Ioi, mem_Iio,
-      Equiv.symm_apply_apply, profileOfScores, rankPermutation_lt_iff (ht (.inl i)),
-      rankPermutation_lt_iff (ht (.inr (μ j))), q]
-  have hh : z q ∈ forwardScoreCellFlagEvent (diagonalPairAt d i).1 (diagonalPairAt d j).2
+    rw [qq, qU,
+      qU]
+    simp only [qa, zg, mem_prod, mem_Ioi, mem_Iio,
+      Equiv.symm_apply_apply, profileOfScores, qh (ht (.inl i)),
+      qh (ht (.inr (μ j))), q]
+  have hh : z q ∈ zX (qA d i).1 (qA d j).2
       (flag q) := mem_pi.mp hmask q (mem_univ _)
   change _ ↔ flag q = true
   rw [he]
   by_cases hq : flag q = true
-  · simp only [hq, forwardScoreCellFlagEvent] at hh
+  · simp only [hq, zX] at hh
     simp only [hq, iff_true]
     exact hh
-  · simp only [forwardScoreCellFlagEvent, if_neg hq, mem_compl_iff] at hh
+  · simp only [zX, if_neg hq, mem_compl_iff] at hh
     exact ⟨fun h ↦ (hh h).elim, fun h ↦ (hq h).elim⟩
 private def forwardRevealExposureEvent {n : ℕ} (ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) : Set (ForwardRevealedMaleScores flag) :=
+    (flag : qI n → Bool) : Set (ForwardRevealedMaleScores flag) :=
   {v | ρ.IsCycle ∧ ∀ m, ρ m ≠ m →
-    ∃ q : ForwardActiveCellIndex flag, q.val.val = (m, ρ m) ∧
-      ∀ t : ForwardActiveCellIndex flag, t.val.val.1 = m → v q ≤ v t}
+    ∃ q : zd flag, q.val.val = (m, ρ m) ∧
+      ∀ t : zd flag, t.val.val.1 = m → v q ≤ v t}
 theorem isExposedRotation_iff_forwardRevealExposureEvent {n : ℕ} (μ ρ : Matching n)
-    (x : ScoreProfile n) (flag : OffDiagonalCellIndex n → Bool)
+    (x : qG n) (flag : qI n → Bool)
     (ht : ∀ r, Function.Injective (x r))
-    (hmask : (splitScorePairs μ x).2 ∈ forwardScoreMaskEvent (splitScorePairs μ x).1 flag) :
+    (hmask : (qD μ x).2 ∈ forwardScoreMaskEvent (qD μ x).1 flag) :
     IsExposedRotation (profileOfScores x) μ ρ ↔
-      (forwardRevealWithColumns flag (splitScorePairs μ x).2).1 ∈
+      (forwardRevealWithColumns flag (qD μ x).2).1 ∈
         forwardRevealExposureEvent ρ flag := by
-  let v := (forwardRevealWithColumns flag (splitScorePairs μ x).2).1
+  let v := (forwardRevealWithColumns flag (qD μ x).2).1
   let p := profileOfScores x
-  have hscore (q : ForwardActiveCellIndex flag) :
+  have hscore (q : zd flag) :
       v q = x (.inl q.val.val.1) (μ q.val.val.2) :=
-    congrArg Prod.fst (splitScorePairs_offDiagonal_apply μ x q.val)
+    congrArg Prod.fst (qq μ x q.val)
   have hle (m j k : Fin n) :
       p.manRank m (μ j) ≤ p.manRank m (μ k) ↔ x (.inl m) (μ j) ≤ x (.inl m) (μ k) := by
     rw [← not_lt, ← not_lt]
-    exact not_congr (rankPermutation_lt_iff (ht (.inl m)) _ _)
+    exact not_congr (qh (ht (.inl m)) _ _)
   constructor
   · intro h
     refine ⟨(IsExposedRotation.isCycle h), fun m hm ↦ ?_⟩
-    let q₀ : OffDiagonalCellIndex n := ⟨(m, ρ m), hm.symm⟩
-    let q : ForwardActiveCellIndex flag := ⟨q₀,
+    let q₀ : qI n := ⟨(m, ρ m), hm.symm⟩
+    let q : zd flag := ⟨q₀,
       (forwardEligible_iff_flag μ x flag ht hmask m (ρ m) hm.symm).mp (IsSuccessor.eligible ((IsExposedRotation.successor h) m hm))⟩
     refine ⟨q, rfl, fun t htm ↦ ?_⟩
     have htne : m ≠ t.val.val.2 := htm.symm ▸ t.val.property
-    have hteq : (⟨(m, t.val.val.2), htne⟩ : OffDiagonalCellIndex n) = t.val :=
+    have hteq : (⟨(m, t.val.val.2), htne⟩ : qI n) = t.val :=
       Subtype.ext (Prod.ext htm.symm rfl)
     have hflag : flag ⟨(m, t.val.val.2), htne⟩ = true := by rw [hteq]; exact t.property
     have htel := (forwardEligible_iff_flag μ x flag ht hmask m t.val.val.2 htne).mpr hflag
@@ -5478,14 +5478,14 @@ theorem isExposedRotation_iff_forwardRevealExposureEvent {n : ℕ} (μ ρ : Matc
   · rintro ⟨hcyc, htest⟩
     refine (IsExposedRotation.mk (hcyc) (fun m hm ↦ ?_))
     obtain ⟨q, hq, hmin⟩ := htest m hm
-    have hq' : (⟨(m, ρ m), hm.symm⟩ : OffDiagonalCellIndex n) = q.val := Subtype.ext hq.symm
+    have hq' : (⟨(m, ρ m), hm.symm⟩ : qI n) = q.val := Subtype.ext hq.symm
     refine (IsSuccessor.mk ((forwardEligible_iff_flag μ x flag ht hmask m (ρ m) hm.symm).mpr
       (hq' ▸ q.property)) (?_))
     intro w hwel
     let j := μ.symm w
     have hjw : μ j = w := μ.apply_symm_apply w
     have hj : m ≠ j := fun h ↦ (lt_irrefl _ (by simpa only [← hjw, ← h] using hwel.1))
-    let t : ForwardActiveCellIndex flag := ⟨⟨(m, j), hj⟩,
+    let t : zd flag := ⟨⟨(m, j), hj⟩,
       (forwardEligible_iff_flag μ x flag ht hmask m j hj).mp (hjw.symm ▸ hwel)⟩
     have h := hmin t rfl
     change v q ≤ v t at h
@@ -5507,16 +5507,16 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
-private def reverseDiagonalMaleTotal {n : ℕ} (d : DiagonalScorePairs n) : ℝ :=
-  ∑ i, (diagonalPairAt d i).1
-private def eligiblePivotRevealSet {n : ℕ} (d : DiagonalScorePairs n)
-    (flag : OffDiagonalCellIndex n → Bool) (ρ : Matching n) (D : ℝ) :
+private def reverseDiagonalMaleTotal {n : ℕ} (d : qB n) : ℝ :=
+  ∑ i, (qA d i).1
+private def eligiblePivotRevealSet {n : ℕ} (d : qB n)
+    (flag : qI n → Bool) (ρ : Matching n) (D : ℝ) :
     Set (ForwardRevealedMaleScores flag) :=
   {v | (∀ τ : Matching n, v ∈ forwardRevealExposureEvent τ flag ↔ τ = ρ) ∧
     (∀ m ∈ ρ.support, 0 ≤ forwardPivotIncrement d flag ρ v m) ∧
     (∑ m ∈ ρ.support, forwardPivotIncrement d flag ρ v m) ≤ D}
 namespace ReverseMaskGeometry
-variable {n : ℕ} {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
+variable {n : ℕ} {d : qB n} {flag : qI n → Bool}
   {μ ρ : Matching n} {s u p : ℝ}
 end ReverseMaskGeometry
 end StepA
@@ -5527,15 +5527,15 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
-private def pivotDiagonalFemaleTotal {n : ℕ} (d : DiagonalScorePairs n) : ℝ :=
-  ∑ i, (diagonalPairAt d i).2
-private def pivotBaseDiagonalBand (n : ℕ) : Set (DiagonalScorePairs n) :=
+private def qW {n : ℕ} (d : qB n) : ℝ :=
+  ∑ i, (qA d i).2
+private def pivotBaseDiagonalBand (n : ℕ) : Set (qB n) :=
   {d | let X := reverseDiagonalMaleTotal d
-       let Y := pivotDiagonalFemaleTotal d
-       (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1 ∧ (diagonalPairAt d i).2 ∈ Ico 0 1) ∧
+       let Y := qW d
+       (∀ i, (qA d i).1 ∈ Ico 0 1 ∧ (qA d i).2 ∈ Ico 0 1) ∧
        2 ≤ Y ∧ Y ≤ (n : ℝ) ^ (2 / 5 : ℝ) ∧ (n : ℝ) / 128 ≤ X * Y ∧
-       (∀ i, (diagonalPairAt d i).2 / Y ≤ 12 * Real.log n / n) ∧
-       ∀ i, (diagonalPairAt d i).1 ≤ 8 * Real.log n / (Y - 1)}
+       (∀ i, (qA d i).2 / Y ≤ 12 * Real.log n / n) ∧
+       ∀ i, (qA d i).1 ≤ 8 * Real.log n / (Y - 1)}
 end StepA
 end
 
@@ -5544,56 +5544,56 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal Topology
 namespace StepA
-private def diagonalMale {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ :=
-  (diagonalPairAt d i).1
-private def diagonalFemale {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ :=
-  (diagonalPairAt d i).2
-private def diagonalFemaleTotal {n : ℕ} (d : DiagonalScorePairs n) : ℝ :=
-  ∑ j, diagonalFemale d j
-private def goodDiagonalScores (n : ℕ) : Set (DiagonalScorePairs n) :=
-  {d | 2 ≤ diagonalFemaleTotal d ∧
-    (∀ j, diagonalFemale d j / diagonalFemaleTotal d ≤ 12 * Real.log n / n) ∧
-    (∀ i, diagonalMale d i ≤ 8 * Real.log n / (diagonalFemaleTotal d - 1))}
-theorem mem_goodDiagonalScores_iff {n : ℕ} (x : ScoreProfile n) (μ : Matching n) :
-    (splitScorePairs μ x).1 ∈ goodDiagonalScores n ↔ GoodSpouseScores x μ := by
-  have hy (j : Fin n) : diagonalFemale (splitScorePairs μ x).1 j =
-      femaleSpouseScore x μ (μ j) := by
-    simp [diagonalFemale, diagonalPairAt_splitScorePairs, femaleSpouseScore]
-  have hs : diagonalFemaleTotal (splitScorePairs μ x).1 = femaleSpouseTotal x μ := by
-    simp only [diagonalFemaleTotal, hy, femaleSpouseTotal]
+private def diagonalMale {n : ℕ} (d : qB n) (i : Fin n) : ℝ :=
+  (qA d i).1
+private def qX {n : ℕ} (d : qB n) (i : Fin n) : ℝ :=
+  (qA d i).2
+private def qx {n : ℕ} (d : qB n) : ℝ :=
+  ∑ j, qX d j
+private def qv (n : ℕ) : Set (qB n) :=
+  {d | 2 ≤ qx d ∧
+    (∀ j, qX d j / qx d ≤ 12 * Real.log n / n) ∧
+    (∀ i, diagonalMale d i ≤ 8 * Real.log n / (qx d - 1))}
+theorem mem_goodDiagonalScores_iff {n : ℕ} (x : qG n) (μ : Matching n) :
+    (qD μ x).1 ∈ qv n ↔ GoodSpouseScores x μ := by
+  have hy (j : Fin n) : qX (qD μ x).1 j =
+      zI x μ (μ j) := by
+    simp [qX, qU, zI]
+  have hs : qx (qD μ x).1 = qL x μ := by
+    simp only [qx, hy, qL]
     exact Equiv.sum_comp μ (fun j ↦ x (.inr j) (μ.symm j))
-  have hall : (∀ j, femaleSpouseScore x μ (μ j) / femaleSpouseTotal x μ ≤
+  have hall : (∀ j, zI x μ (μ j) / qL x μ ≤
       12 * Real.log n / n) ↔
-      ∀ j, femaleSpouseScore x μ j / femaleSpouseTotal x μ ≤ 12 * Real.log n / n :=
+      ∀ j, zI x μ j / qL x μ ≤ 12 * Real.log n / n :=
     ⟨fun h j ↦ by simpa only [Equiv.apply_symm_apply] using h (μ.symm j),
       fun h j ↦ h (μ j)⟩
-  simp only [goodDiagonalScores, mem_ofPred_eq, GoodSpouseScores, hs, hy, diagonalMale,
-    diagonalPairAt_splitScorePairs, maleSpouseScore, hall]
-theorem measurableSet_goodDiagonalScores (n : ℕ) : MeasurableSet (goodDiagonalScores n) := by
-  have hm (i : Fin n) : Measurable (fun d : DiagonalScorePairs n ↦ diagonalMale d i) :=
+  simp only [qv, mem_ofPred_eq, GoodSpouseScores, hs, hy, diagonalMale,
+    qU, qo, hall]
+theorem measurableSet_goodDiagonalScores (n : ℕ) : MeasurableSet (qv n) := by
+  have hm (i : Fin n) : Measurable (fun d : qB n ↦ diagonalMale d i) :=
     measurable_fst.comp (measurable_pi_apply _)
-  have hf (i : Fin n) : Measurable (fun d : DiagonalScorePairs n ↦ diagonalFemale d i) :=
+  have hf (i : Fin n) : Measurable (fun d : qB n ↦ qX d i) :=
     measurable_snd.comp (measurable_pi_apply _)
-  have hs : Measurable (fun d : DiagonalScorePairs n ↦ diagonalFemaleTotal d) :=
+  have hs : Measurable (fun d : qB n ↦ qx d) :=
     Finset.measurable_sum _ fun i _ ↦ hf i
-  unfold goodDiagonalScores
+  unfold qv
   simp only [ofPred_and, ofPred_forall]
   exact (measurableSet_le measurable_const hs).inter
     ((MeasurableSet.iInter fun j ↦ measurableSet_le ((hf j).div hs) measurable_const).inter
       (MeasurableSet.iInter fun i ↦ measurableSet_le (hm i)
         (measurable_const.div (hs.sub measurable_const))))
-private theorem diagonal_good_product_le {n : ℕ} {d : DiagonalScorePairs n}
-    (hg : d ∈ goodDiagonalScores n) (hx : ∀ i, 0 ≤ diagonalMale d i)
-    (hy : ∀ j, 0 ≤ diagonalFemale d j) (i j : Fin n) :
-    diagonalMale d i * diagonalFemale d j ≤ 192 * (Real.log n) ^ 2 / n := by
-  let s := diagonalFemaleTotal d
+private theorem diagonal_good_product_le {n : ℕ} {d : qB n}
+    (hg : d ∈ qv n) (hx : ∀ i, 0 ≤ diagonalMale d i)
+    (hy : ∀ j, 0 ≤ qX d j) (i j : Fin n) :
+    diagonalMale d i * qX d j ≤ 192 * (Real.log n) ^ 2 / n := by
+  let s := qx d
   have hs : 2 ≤ s := hg.1
   have hspos : 0 < s := by linarith
   have hsone : 0 < s - 1 := by linarith
   have hscale : s / (s - 1) ≤ 2 := (div_le_iff₀ hsone).2 (by linarith)
   calc
-    diagonalMale d i * diagonalFemale d j =
-        (diagonalMale d i * (diagonalFemale d j / s)) * s := by
+    diagonalMale d i * qX d j =
+        (diagonalMale d i * (qX d j / s)) * s := by
           rw [mul_assoc, div_mul_cancel₀ _ hspos.ne']
     _ ≤ (8 * Real.log n / (s - 1) * (12 * Real.log n / n)) * s :=
       mul_le_mul_of_nonneg_right
@@ -5615,21 +5615,21 @@ private theorem diagonal_competitor_sum {n : ℕ} (y : Fin n → ℝ)
     (∑ k, y k) - y i - f j
   rw [← Finset.sum_subtype (Finset.univ.erase j) (by simp) f]
   linarith [Finset.sum_erase_add Finset.univ f (Finset.mem_univ j)]
-private theorem diagonal_arc_bound {n : ℕ} {d : DiagonalScorePairs n}
-    (hg : d ∈ goodDiagonalScores n) (hx : ∀ i, 0 ≤ diagonalMale d i)
-    (hy : ∀ j, 0 ≤ diagonalFemale d j)
+private theorem diagonal_arc_bound {n : ℕ} {d : qB n}
+    (hg : d ∈ qv n) (hx : ∀ i, 0 ≤ diagonalMale d i)
+    (hy : ∀ j, 0 ≤ qX d j)
     (hA : 0 < 1 - 192 * (Real.log n) ^ 2 / n)
     (hB : 0 < 1 - 24 * Real.log n / n)
     (hδ : (1 - 192 * (Real.log n) ^ 2 / n)⁻¹ * (1 - 24 * Real.log n / n)⁻¹ ≤
       1 + coexposureSuccessorPerturbation n) (i j : Fin n) :
-    0 < diagonalFemaleTotal d - diagonalFemale d i - diagonalFemale d j ∧
-      diagonalFemale d j / ((1 - diagonalMale d i * diagonalFemale d j) *
-        (diagonalFemaleTotal d - diagonalFemale d i - diagonalFemale d j)) ≤
-      (1 + coexposureSuccessorPerturbation n) * (diagonalFemale d j / diagonalFemaleTotal d) := by
-  let s := diagonalFemaleTotal d
-  let v := diagonalFemale d j
+    0 < qx d - qX d i - qX d j ∧
+      qX d j / ((1 - diagonalMale d i * qX d j) *
+        (qx d - qX d i - qX d j)) ≤
+      (1 + coexposureSuccessorPerturbation n) * (qX d j / qx d) := by
+  let s := qx d
+  let v := qX d j
   let a := 1 - diagonalMale d i * v
-  let b := s - diagonalFemale d i - v
+  let b := s - qX d i - v
   have hs : 0 < s := by linarith [show 2 ≤ s from hg.1]
   have ha : 1 - 192 * (Real.log n) ^ 2 / n ≤ a := by
     linarith only [diagonal_good_product_le hg hx hy i j]
@@ -5639,8 +5639,8 @@ private theorem diagonal_arc_bound {n : ℕ} {d : DiagonalScorePairs n}
     rw [sub_div, sub_div, div_self hs.ne']
     have hi := hg.2.1 i
     have hj := hg.2.1 j
-    change diagonalFemale d i / s ≤ 12 * Real.log n / n at hi
-    change diagonalFemale d j / s ≤ 12 * Real.log n / n at hj
+    change qX d i / s ≤ 12 * Real.log n / n at hi
+    change qX d j / s ≤ 12 * Real.log n / n at hj
     linarith only [hi, hj, show (24 : ℝ) * Real.log n / n =
       12 * Real.log n / n + 12 * Real.log n / n by ring]
   have hbpos : 0 < b := (div_pos_iff_of_pos_right hs).mp (hB.trans_le hb)
@@ -5655,28 +5655,28 @@ private theorem diagonal_arc_bound {n : ℕ} {d : DiagonalScorePairs n}
           (inv_nonneg.mpr (div_nonneg hbpos.le hs.le)) (inv_nonneg.mpr hA.le))
         (div_nonneg (hy j) hs.le)
     _ ≤ _ := mul_le_mul_of_nonneg_right hδ (div_nonneg (hy j) hs.le)
-theorem stableScoreRowLaw_successor_le_of_goodDiagonalScores {n : ℕ} {d : DiagonalScorePairs n}
-    (hg : d ∈ goodDiagonalScores n)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ j, (diagonalPairAt d j).2 ∈ Icc 0 1)
+theorem stableScoreRowLaw_successor_le_of_goodDiagonalScores {n : ℕ} {d : qB n}
+    (hg : d ∈ qv n)
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ j, (qA d j).2 ∈ Icc 0 1)
     (hA : 0 < 1 - 192 * (Real.log n) ^ 2 / n)
     (hB : 0 < 1 - 24 * Real.log n / n)
     (hδ : (1 - 192 * (Real.log n) ^ 2 / n)⁻¹ * (1 - 24 * Real.log n / n)⁻¹ ≤
       1 + coexposureSuccessorPerturbation n) (i : Fin n) (j : {j : Fin n // i ≠ j}) :
-    stableScoreRowLaw d i (scoreRowSuccessorEvent d i j) ≤ stableScoreRowLaw d i univ *
+    stableScoreRowLaw d i (qJ d i j) ≤ stableScoreRowLaw d i univ *
       ENNReal.ofReal ((1 + coexposureSuccessorPerturbation n) *
-        ((diagonalPairAt d j.val).2 / ∑ k, (diagonalPairAt d k).2)) := by
-  have hsum := diagonal_competitor_sum (diagonalFemale d) i j
+        ((qA d j.val).2 / ∑ k, (qA d k).2)) := by
+  have hsum := diagonal_competitor_sum (qX d) i j
   have harc := diagonal_arc_bound hg (fun k ↦ (hx k).1) (fun k ↦ (hy k).1) hA hB hδ i j.val
   have hsum_pos : 0 < ∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j},
-      (diagonalPairAt d k.val.val).2 := by
-    change 0 < ∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, diagonalFemale d k.val.val
+      (qA d k.val.val).2 := by
+    change 0 < ∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, qX d k.val.val
     rw [hsum]
     exact harc.1
   refine (stableScoreRowLaw_successor_le d i j (hx i) hy hsum_pos).trans ?_
   gcongr
-  change diagonalFemale d j.val / ((1 - diagonalMale d i * diagonalFemale d j.val) *
-    (∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, diagonalFemale d k.val.val)) ≤ _
+  change qX d j.val / ((1 - diagonalMale d i * qX d j.val) *
+    (∑ k : {k : {k : Fin n // i ≠ k} // k ≠ j}, qX d k.val.val)) ≤ _
   rw [hsum]
   exact harc.2
 end StepA
@@ -5687,25 +5687,25 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal Topology
 namespace StepA
-private def largeSpouseAngularSquareSet (n : ℕ) : Set (Fin n → ℝ) :=
+private def zk (n : ℕ) : Set (Fin n → ℝ) :=
   {w | 24 < pittelAngularSquareScore w}
 theorem measurableSet_largeSpouseAngularSquareSet (n : ℕ) :
-    MeasurableSet (largeSpouseAngularSquareSet n) := by
+    MeasurableSet (zk n) := by
   have h : Measurable (pittelAngularSquareScore : (Fin n → ℝ) → ℝ) := by
     unfold pittelAngularSquareScore
     fun_prop
   exact measurableSet_lt measurable_const h
 theorem eventually_measure_spouseAngularSquare_gt_le (p : ℝ) (hp : 0 ≤ p) :
-    ∀ᶠ n : ℕ in atTop, spouseAngularLaw n (largeSpouseAngularSquareSet n) ≤
+    ∀ᶠ n : ℕ in atTop, spouseAngularLaw n (zk n) ≤
       ENNReal.ofReal ((n : ℝ) ^ (-p)) := by
   filter_upwards [eventually_gt_atTop (0 : ℕ),
     eventually_measure_iidExponential_angleSquare_gt_le p hp] with n hn h
   rw [← map_spouseAngle_pi_expMeasure_one hn,
-    Measure.map_apply (measurable_spouseAngle n) (measurableSet_largeSpouseAngularSquareSet n)]
+    Measure.map_apply (qi n) (measurableSet_largeSpouseAngularSquareSet n)]
   exact h
-private def badFemaleSpouseSquareMark {n : ℕ} (μ : Matching n) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧ spouseAngle (femaleSpouseByHusband μ x) ∈
-    largeSpouseAngularSquareSet n}
+private def zt {n : ℕ} (μ : Matching n) : Set (qG n) :=
+  {x | qE x μ ∧ spouseAngle (qK μ x) ∈
+    zk n}
 private theorem size_mul_neg_rpow_shift {n : ℕ} (hn : 0 < n) (p : ℝ) :
     (n : ℝ) * (n : ℝ) ^ (-(p + 1)) = (n : ℝ) ^ (-p) := by
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
@@ -5720,7 +5720,7 @@ private theorem cube_mul_neg_rpow_shift {n : ℕ} (hn : 0 < n) (p : ℝ) :
     _ = _ := by rw [← Real.rpow_add hn', show (3 : ℝ) + -(p + 4) = -(p + 1) by ring]
 theorem eventually_sum_measure_badFemaleSpouseSquareMark_le (p : ℝ) (hp : 0 ≤ p) :
     ∀ᶠ n : ℕ in atTop,
-      (∑ μ : Matching n, continuousScoreLaw n (badFemaleSpouseSquareMark μ)) ≤
+      (∑ μ : Matching n, continuousScoreLaw n (zt μ)) ≤
         ENNReal.ofReal ((n : ℝ) ^ (-p)) := by
   have hL : ∀ᶠ n : ℕ in atTop, 2 ≤ (9 / 10 : ℝ) * Real.log n :=
     ((Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop
@@ -5730,13 +5730,13 @@ theorem eventually_sum_measure_badFemaleSpouseSquareMark_le (p : ℝ) (hp : 0 �
   have hC : ∀ᶠ n : ℕ in atTop, Real.exp 2 ≤ (n : ℝ) :=
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop _
   filter_upwards [eventually_measure_spouseAngularSquare_gt_le (p + 4) (by positivity),
-    eventually_sum_stable_smallSpouseTotalLog_le (p + 1), hL, hC,
+    zS (p + 1), hL, hC,
     eventually_ge_atTop (2 : ℕ)] with n hangle hsmall hnlog hnC hn
-  let E (μ : Matching n) : Set (ScoreProfile n) :=
-    {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}
-  let B (μ : Matching n) : Set (ScoreProfile n) :=
-    {x | IsScoreStable x μ ∧ 2 ≤ femaleSpouseTotal x μ ∧
-      spouseAngle (femaleSpouseByHusband μ x) ∈ largeSpouseAngularSquareSet n}
+  let E (μ : Matching n) : Set (qG n) :=
+    {x | qE x μ ∧ qL x μ < (9 / 10 : ℝ) * Real.log n}
+  let B (μ : Matching n) : Set (qG n) :=
+    {x | qE x μ ∧ 2 ≤ qL x μ ∧
+      spouseAngle (qK μ x) ∈ zk n}
   have hn' : 0 < n := by omega
   have hn₀ : 0 < (n : ℝ) := by exact_mod_cast hn'
   have hn₂ : 2 ≤ (n : ℝ) := by exact_mod_cast hn
@@ -5751,16 +5751,16 @@ theorem eventually_sum_measure_badFemaleSpouseSquareMark_le (p : ℝ) (hp : 0 �
   let a := (n : ℝ) ^ (-(p + 1))
   have ha : 0 ≤ a := Real.rpow_nonneg hn₀.le _
   have hbulk : (∑ μ : Matching n, continuousScoreLaw n (B μ)) ≤ ENNReal.ofReal a := by
-    refine (sum_measure_scoreStable_and_femaleSpouseAngle_le hn
+    refine (zs hn
       (measurableSet_largeSpouseAngularSquareSet n)).trans ?_
     calc
       _ ≤ ENNReal.ofReal ((n : ℝ) ^ (3 : ℕ)) * ENNReal.ofReal ((n : ℝ) ^ (-(p + 4))) :=
         mul_le_mul' (ENNReal.ofReal_le_ofReal hcoef) hangle
       _ = _ := by
         rw [← ENNReal.ofReal_mul (by positivity), cube_mul_neg_rpow_shift hn' p]
-  have hcover (μ : Matching n) : badFemaleSpouseSquareMark μ ⊆ E μ ∪ B μ := by
+  have hcover (μ : Matching n) : zt μ ⊆ E μ ∪ B μ := by
     intro x hx
-    by_cases hY : 2 ≤ femaleSpouseTotal x μ
+    by_cases hY : 2 ≤ qL x μ
     · exact Or.inr ⟨hx.1, hY, hx.2⟩
     · exact Or.inl ⟨hx.1, (lt_of_not_ge hY).trans_le hnlog⟩
   calc
@@ -5781,18 +5781,18 @@ end
 section
 open scoped BigOperators Classical
 namespace StepA
-private def RealizesDirectedCycle {ι : Type*} [Fintype ι] [DecidableEq ι]
+private def qb {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : ι → Option ι) (σ : Equiv.Perm ι) : Prop :=
   σ.IsCycle ∧ ∀ i ∈ σ.support, f i = some (σ i)
-private def IsAcyclicSuccessor {ι : Type*} [Fintype ι] [DecidableEq ι]
+private def zB {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : ι → Option ι) : Prop :=
-  ∀ σ : Equiv.Perm ι, ¬ RealizesDirectedCycle f σ
+  ∀ σ : Equiv.Perm ι, ¬ qb f σ
 private noncomputable def successorAdjacency {ι : Type*} [DecidableEq ι]
     (f : ι → Option ι) : Matrix ι ι ℝ :=
   fun i j ↦ if f i = some j then 1 else 0
 private theorem det_one_sub_successorAdjacency_eq_zero {ι : Type*}
     [Fintype ι] [DecidableEq ι] {f : ι → Option ι} {σ : Equiv.Perm ι}
-    (h : RealizesDirectedCycle f σ) : (1 - successorAdjacency f).det = 0 := by
+    (h : qb f σ) : (1 - successorAdjacency f).det = 0 := by
   refine Matrix.det_eq_zero_of_not_linearIndependent_rows fun hlin ↦ ?_
   obtain ⟨i, hi⟩ := h.1.nonempty_support
   have hsum (j : ι) : (∑ k ∈ σ.support, (1 - successorAdjacency f) k j) = 0 :=
@@ -5811,7 +5811,7 @@ private theorem det_one_sub_successorAdjacency_eq_zero {ι : Type*}
   exact one_ne_zero ((linearIndependent_iff'.mp hlin) σ.support (fun _ ↦ 1) hcomb i hi)
 private theorem det_one_sub_successorAdjacency_eq_one {ι : Type*}
     [Fintype ι] [DecidableEq ι] {f : ι → Option ι}
-    (hf : ∀ i, f i ≠ some i) (h : IsAcyclicSuccessor f) :
+    (hf : ∀ i, f i ≠ some i) (h : zB f) :
     (1 - successorAdjacency f).det = 1 := by
   classical
   let A := 1 - successorAdjacency f
@@ -5838,9 +5838,9 @@ private theorem det_one_sub_successorAdjacency_eq_one {ι : Type*}
     _ = 1 := by simp [A, Matrix.sub_apply, successorAdjacency, hf]
 theorem det_one_sub_successorAdjacency {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : ι → Option ι) (hf : ∀ i, f i ≠ some i) :
-    (1 - successorAdjacency f).det = if IsAcyclicSuccessor f then 1 else 0 := by
+    (1 - successorAdjacency f).det = if zB f then 1 else 0 := by
   classical
-  by_cases h : IsAcyclicSuccessor f
+  by_cases h : zB f
   · simpa only [if_pos h] using det_one_sub_successorAdjacency_eq_one hf h
   · obtain ⟨σ, hσ⟩ := not_forall.mp h
     simpa only [if_neg h] using det_one_sub_successorAdjacency_eq_zero (not_not.mp hσ)
@@ -5897,7 +5897,7 @@ theorem sum_prod_mul_det_one_sub_successorAdjacency {ι : Type*} [Fintype ι] [D
   simpa only [hmatrix, hmean] using sum_prod_mul_det_eq_det_rowSum w a
 private noncomputable def forestProductMass {ι : Type*} [Fintype ι] [DecidableEq ι]
     (w : ι → Option ι → ℝ) : ℝ :=
-  ∑ f : ι → Option ι, (∏ i, w i (f i)) * (if IsAcyclicSuccessor f then 1 else 0)
+  ∑ f : ι → Option ι, (∏ i, w i (f i)) * (if zB f then 1 else 0)
 theorem forestProductMass_eq_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (w : ι → Option ι → ℝ) (hw : ∀ i, ∑ o, w i o = 1)
     (hloop : ∀ i, w i (some i) = 0) :
@@ -6056,7 +6056,7 @@ theorem sum_product_le_of_arc_thinning {ι : Type*} [Fintype ι] [DecidableEq ι
     _ = _ := by rw [Finset.sum_comm]; simp_rw [← Finset.sum_mul, hm2]
 theorem isAcyclicSuccessor_of_arc_subset {ι : Type*} [Fintype ι] [DecidableEq ι]
     {f g : ι → Option ι} (hfg : ∀ i j, g i = some j → f i = some j)
-    (hf : IsAcyclicSuccessor f) : IsAcyclicSuccessor g := by
+    (hf : zB f) : zB g := by
   intro σ hσ
   exact hf σ ⟨hσ.1, fun i hi ↦ hfg i (σ i) (hσ.2 i hi)⟩
 theorem forestProductMass_le_of_arc_le {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -6067,10 +6067,10 @@ theorem forestProductMass_le_of_arc_le {ι : Type*} [Fintype ι] [DecidableEq ι
   unfold forestProductMass
   apply sum_product_le_of_arc_thinning w v hw hv hw1 hv1 hle
   intro f g hfg
-  by_cases hf : IsAcyclicSuccessor f
+  by_cases hf : zB f
   · simp [hf, isAcyclicSuccessor_of_arc_subset hfg hf]
-  · by_cases hg : IsAcyclicSuccessor g <;> simp [hf, hg]
-private def eraseSuccessorRows {ι : Type*} [DecidableEq ι] (s : Finset ι)
+  · by_cases hg : zB g <;> simp [hf, hg]
+private def qn {ι : Type*} [DecidableEq ι] (s : Finset ι)
     (f : ι → Option ι) (i : ι) : Option ι :=
   if i ∈ s then none else f i
 private noncomputable def eraseSuccessorWeights {ι : Type*} [DecidableEq ι] (s : Finset ι)
@@ -6092,7 +6092,7 @@ theorem sum_product_prescribed_rows_erase_eq {ι : Type*} [Fintype ι] [Decidabl
     (w : ι → Option ι → ℝ) (s : Finset ι) (a : ι → Option ι)
     (F : (ι → Option ι) → ℝ) :
     (∑ f : ι → Option ι, (∏ i, w i (f i)) *
-        (if ∀ i ∈ s, f i = a i then F (eraseSuccessorRows s f) else 0)) =
+        (if ∀ i ∈ s, f i = a i then F (qn s f) else 0)) =
       (∏ i ∈ s, w i (a i)) * ∑ g : ι → Option ι,
         (∏ i, eraseSuccessorWeights s w i (g i)) * F g := by
   let E : Finset (ι → Option ι) := Finset.univ.filter (fun f ↦ ∀ i ∈ s, f i = a i)
@@ -6115,27 +6115,27 @@ theorem sum_product_prescribed_rows_erase_eq {ι : Type*} [Fintype ι] [Decidabl
     obtain ⟨i, hi, hgi⟩ := hn
     exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [eraseSuccessorWeights, hi, hgi])
   calc
-    _ = ∑ f ∈ E, (∏ i, w i (f i)) * F (eraseSuccessorRows s f) := by
+    _ = ∑ f ∈ E, (∏ i, w i (f i)) * F (qn s f) := by
       unfold E
       rw [Finset.sum_filter]
       exact Finset.sum_congr rfl fun f _ ↦ by split <;> simp
     _ = ∑ g ∈ G, (∏ i ∈ s, w i (a i)) * ((∏ i ∈ sᶜ, w i (g i)) * F g) := by
-      refine Finset.sum_bij' (fun f _ ↦ eraseSuccessorRows s f) (fun g _ ↦ restore g)
-        (fun f _ ↦ (hG _).mpr fun i hi ↦ by simp [eraseSuccessorRows, hi])
+      refine Finset.sum_bij' (fun f _ ↦ qn s f) (fun g _ ↦ restore g)
+        (fun f _ ↦ (hG _).mpr fun i hi ↦ by simp [qn, hi])
         (fun g _ ↦ (hE _).mpr fun i hi ↦ by simp [restore, hi]) ?_ ?_ ?_
       · intro f hf
         funext i
-        by_cases hi : i ∈ s <;> simp [restore, eraseSuccessorRows, hi, (hE f).mp hf]
+        by_cases hi : i ∈ s <;> simp [restore, qn, hi, (hE f).mp hf]
       · intro g hg
         funext i
-        by_cases hi : i ∈ s <;> simp [restore, eraseSuccessorRows, hi, (hG g).mp hg]
+        by_cases hi : i ∈ s <;> simp [restore, qn, hi, (hG g).mp hg]
       · intro f hf
         rw [← Finset.prod_mul_prod_compl s, mul_assoc]
         congr 1
         · exact Finset.prod_congr rfl fun i hi ↦ congrArg (w i) ((hE f).mp hf i hi)
         · congr 1
           exact Finset.prod_congr rfl fun i hi ↦ by
-            simp [eraseSuccessorRows, Finset.mem_compl.mp hi]
+            simp [qn, Finset.mem_compl.mp hi]
     _ = _ := by
       rw [← Finset.mul_sum]
       congr 1
@@ -6155,59 +6155,59 @@ open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
 private noncomputable def normalizedStableScoreRowLaw {n : ℕ}
-    (d : DiagonalScorePairs n) (i : Fin n) :
+    (d : qB n) (i : Fin n) :
     Measure ({j : Fin n // i ≠ j} → ℝ × ℝ) :=
   (stableScoreRowLaw d i univ)⁻¹ • stableScoreRowLaw d i
 private theorem stableScoreRowLaw_univ_ne_zero {n : ℕ}
-    (d : DiagonalScorePairs n) (i : Fin n)
-    (hx : (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc 0 1) :
+    (d : qB n) (i : Fin n)
+    (hx : (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ k, (qA d k).2 ∈ Icc 0 1) :
     stableScoreRowLaw d i univ ≠ 0 := by
   rw [stableScoreRowLaw, Measure.pi_univ]
   refine Finset.prod_ne_zero_iff.mpr fun j _ ↦ ?_
-  change rowNonblockingLaw (diagonalPairAt d i).1 (diagonalPairAt d j.val).2 univ ≠ 0
+  change rowNonblockingLaw (qA d i).1 (qA d j.val).2 univ ≠ 0
   rw [rowNonblockingLaw_apply_univ ⟨hx.1, hx.2.le⟩ (hy j.val)]
   apply ENNReal.ofReal_ne_zero_iff.mpr
   have h := mul_le_mul_of_nonneg_left (hy j.val).2 hx.1
   linarith only [h, hx.2]
-theorem normalizedStableScoreRowLaw_isProbabilityMeasure {n : ℕ}
-    (d : DiagonalScorePairs n) (i : Fin n)
-    (hx : (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc 0 1) :
+theorem qY {n : ℕ}
+    (d : qB n) (i : Fin n)
+    (hx : (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ k, (qA d k).2 ∈ Icc 0 1) :
     IsProbabilityMeasure (normalizedStableScoreRowLaw d i) := by
   constructor
   rw [normalizedStableScoreRowLaw, Measure.smul_apply, smul_eq_mul,
     ENNReal.inv_mul_cancel (stableScoreRowLaw_univ_ne_zero d i hx hy) (measure_ne_top _ _)]
-theorem stableScoreRowLaw_eq_smul_normalized {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n)
-    (hx : (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc 0 1) :
+theorem stableScoreRowLaw_eq_smul_normalized {n : ℕ} (d : qB n) (i : Fin n)
+    (hx : (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ k, (qA d k).2 ∈ Icc 0 1) :
     stableScoreRowLaw d i = stableScoreRowLaw d i univ • normalizedStableScoreRowLaw d i := by
   rw [normalizedStableScoreRowLaw, smul_smul,
     ENNReal.mul_inv_cancel (stableScoreRowLaw_univ_ne_zero d i hx hy) (measure_ne_top _ _),
     one_smul]
-theorem normalizedStableScoreRowLaw_successor_eq {n : ℕ} (d : DiagonalScorePairs n)
+theorem normalizedStableScoreRowLaw_successor_eq {n : ℕ} (d : qB n)
     (i : Fin n) (j : {j : Fin n // i ≠ j})
-    (hx : (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc 0 1) :
-    normalizedStableScoreRowLaw d i (scoreRowSuccessorEvent d i j) =
-      ENNReal.ofReal (rowEligibilityProbability (diagonalPairAt d i).1
-        (diagonalPairAt d j.val).2 *
+    (hx : (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ k, (qA d k).2 ∈ Icc 0 1) :
+    normalizedStableScoreRowLaw d i (qJ d i j) =
+      ENNReal.ofReal (rowEligibilityProbability (qA d i).1
+        (qA d j.val).2 *
         scoreRowMass Finset.univ
           (fun k : {k : {k : Fin n // i ≠ k} // k ≠ j} ↦
-            rowEligibilityProbability (diagonalPairAt d i).1 (diagonalPairAt d k.val.val).2)
+            rowEligibilityProbability (qA d i).1 (qA d k.val.val).2)
           0 1) := by
-  let x := (diagonalPairAt d i).1
-  let y (k : {k : Fin n // i ≠ k}) := (diagonalPairAt d k.val).2
+  let x := (qA d i).1
+  let y (k : {k : Fin n // i ≠ k}) := (qA d k.val).2
   let a (k : {k : Fin n // i ≠ k}) := rowEligibilityProbability x (y k)
   let m (k : {k : Fin n // i ≠ k}) := rowNonblockingLaw x (y k)
-  let E := scoreSuccessorPairEvent x (y j) (fun k : {k // k ≠ j} ↦ y k.val)
+  let E := ql x (y j) (fun k : {k // k ≠ j} ↦ y k.val)
   let K := scoreRowKernel Finset.univ (fun k : {k // k ≠ j} ↦ y k.val) x
   let L := scoreRowMass Finset.univ (fun k : {k // k ≠ j} ↦ a k.val) 0 1
-  change normalizedStableScoreRowLaw d i (scoreRowSuccessorEvent d i j) =
+  change normalizedStableScoreRowLaw d i (qJ d i j) =
     ENNReal.ofReal (a j * L)
-  have hpres := measurePreserving_rowTargetAndCompetitors m j
-  have hE : MeasurableSet E := measurableSet_scoreSuccessorPairEvent _ _ _
-  have heq : stableScoreRowLaw d i (scoreRowSuccessorEvent d i j) =
+  have hpres := ze m j
+  have hE : MeasurableSet E := zN _ _ _
+  have heq : stableScoreRowLaw d i (qJ d i j) =
       ((m j).prod (Measure.pi fun k : {k // k ≠ j} ↦ m k.val)) E :=
     hpres.measure_preimage hE.nullMeasurableSet
   have ht : stableScoreRowLaw d i univ =
@@ -6234,7 +6234,7 @@ theorem normalizedStableScoreRowLaw_successor_eq {n : ℕ} (d : DiagonalScorePai
       ← ENNReal.ofReal_mul (hden j).le]
     rfl
   have hK : 0 ≤ K := Finset.prod_nonneg fun k _ ↦ (hden k.val).le
-  have heq' : stableScoreRowLaw d i (scoreRowSuccessorEvent d i j) =
+  have heq' : stableScoreRowLaw d i (qJ d i j) =
       stableScoreRowLaw d i univ * ENNReal.ofReal (a j * L) := by
     rw [heq, ht', ← ENNReal.ofReal_mul (mul_nonneg (hden j).le hK)]
     rw [scoreSuccessorPairEvent_mass ⟨hx.1, hx.2.le⟩ (hy j.val)
@@ -6248,24 +6248,24 @@ theorem normalizedStableScoreRowLaw_successor_eq {n : ℕ} (d : DiagonalScorePai
   rw [normalizedStableScoreRowLaw, Measure.smul_apply, smul_eq_mul, heq', ← mul_assoc,
     ENNReal.inv_mul_cancel (stableScoreRowLaw_univ_ne_zero d i hx hy) (measure_ne_top _ _),
     one_mul]
-theorem isSuccessor_of_scoreRowSuccessorEvent {n : ℕ} (μ : Matching n) (x : ScoreProfile n)
+theorem isSuccessor_of_scoreRowSuccessorEvent {n : ℕ} (μ : Matching n) (x : qG n)
     (ht : ∀ row, Function.Injective (x row))
     (i : Fin n) (j : {j : Fin n // i ≠ j})
-    (h : offDiagonalRowsEquiv n (splitScorePairs μ x).2 i ∈
-      scoreRowSuccessorEvent (splitScorePairs μ x).1 i j) :
+    (h : qH n (qD μ x).2 i ∈
+      qJ (qD μ x).1 i j) :
     IsSuccessor (profileOfScores x) μ i (μ j.val) := by
   have hcell (a : {a : Fin n // i ≠ a}) :
-      offDiagonalRowsEquiv n (splitScorePairs μ x).2 i a =
+      qH n (qD μ x).2 i a =
         (x (.inl i) (μ a.val), x (.inr (μ a.val)) i) :=
-    splitScorePairs_offDiagonal_apply μ x ⟨(i, a.val), a.property⟩
-  simp only [scoreRowSuccessorEvent, Set.mem_ofPred_eq, hcell, diagonalPairAt_splitScorePairs] at h
+    qq μ x ⟨(i, a.val), a.property⟩
+  simp only [qJ, Set.mem_ofPred_eq, hcell, qU] at h
   have hman (w w' : Fin n) : (profileOfScores x).manRank i w < (profileOfScores x).manRank i w'
       ↔ x (.inl i) w < x (.inl i) w' :=
-    rankPermutation_lt_iff (ht (.inl i)) w w'
+    qh (ht (.inl i)) w w'
   have hwoman (w m m' : Fin n) :
       (profileOfScores x).womanRank w m < (profileOfScores x).womanRank w m'
         ↔ x (.inr w) m < x (.inr w) m' :=
-    rankPermutation_lt_iff (ht (.inr w)) m m'
+    qh (ht (.inr w)) m m'
   refine (IsSuccessor.mk (⟨(hman _ _).2 h.1, ?_⟩) (?_))
   · simpa only [Equiv.symm_apply_apply] using (hwoman (μ j.val) i j.val).2 h.2.1
   · intro w hw
@@ -6286,14 +6286,14 @@ theorem isSuccessor_of_scoreRowSuccessorEvent {n : ℕ} (μ : Matching n) (x : S
     have hel' : x (.inr w) i < x (.inr w) (μ.symm w) := (hwoman _ _ _).1 hw.2
     exact h.2.2 ⟨k, hk⟩ (by simpa only [k, Equiv.apply_symm_apply] using And.intro hlt' hel')
 theorem scoreRowSuccessorEvent_iff_isSuccessor_reconstructed {n : ℕ} (μ : Matching n)
-    (d : DiagonalScorePairs n) (r : OffDiagonalScoreRows n)
+    (d : qB n) (r : zK n)
     (i : Fin n) (j : {j : Fin n // i ≠ j})
-    (hs : IsScoreStable ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)) μ)
+    (hs : qE ((qD μ).symm (d, (qH n).symm r)) μ)
     (ht : ∀ row, Function.Injective
-      ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r) row)) :
-    r i ∈ scoreRowSuccessorEvent d i j ↔
+      ((qD μ).symm (d, (qH n).symm r) row)) :
+    r i ∈ qJ d i j ↔
       IsSuccessor
-        (profileOfScores ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)))
+        (profileOfScores ((qD μ).symm (d, (qH n).symm r)))
         μ i (μ j.val) := by
   refine ⟨fun h ↦ isSuccessor_of_scoreRowSuccessorEvent μ _ ht i j ?_, ?_⟩
   · simpa only [MeasurableEquiv.apply_symm_apply] using h
@@ -6306,34 +6306,34 @@ section
 open MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
-private def uniqueScoreRowSuccessorEvent {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n)
+private def qu {n : ℕ} (d : qB n) (i : Fin n)
     (j : {j : Fin n // i ≠ j}) : Set ({j : Fin n // i ≠ j} → ℝ × ℝ) :=
-  scoreRowSuccessorEvent d i j ∩ ⋂ k : {k : {k : Fin n // i ≠ k} // k ≠ j},
-    (scoreRowSuccessorEvent d i k.val)ᶜ
-private theorem measurableSet_uniqueScoreRowSuccessorEvent {n : ℕ} (d : DiagonalScorePairs n)
+  qJ d i j ∩ ⋂ k : {k : {k : Fin n // i ≠ k} // k ≠ j},
+    (qJ d i k.val)ᶜ
+private theorem measurableSet_uniqueScoreRowSuccessorEvent {n : ℕ} (d : qB n)
     (i : Fin n) (j : {j : Fin n // i ≠ j}) :
-    MeasurableSet (uniqueScoreRowSuccessorEvent d i j) :=
+    MeasurableSet (qu d i j) :=
   (measurableSet_scoreRowSuccessorEvent d i j).inter
     (MeasurableSet.iInter fun k ↦ (measurableSet_scoreRowSuccessorEvent d i k.val).compl)
-private theorem uniqueScoreRowSuccessorEvent_of_unique {n : ℕ} {d : DiagonalScorePairs n}
+private theorem uniqueScoreRowSuccessorEvent_of_unique {n : ℕ} {d : qB n}
     {i : Fin n} {r : {j : Fin n // i ≠ j} → ℝ × ℝ} {j : {j : Fin n // i ≠ j}}
-    (hj : r ∈ scoreRowSuccessorEvent d i j)
-    (huniq : ∀ k, r ∈ scoreRowSuccessorEvent d i k → k = j) :
-    r ∈ uniqueScoreRowSuccessorEvent d i j :=
+    (hj : r ∈ qJ d i j)
+    (huniq : ∀ k, r ∈ qJ d i k → k = j) :
+    r ∈ qu d i j :=
   ⟨hj, Set.mem_iInter.mpr fun k hk ↦ k.property (huniq k.val hk)⟩
-private theorem uniqueScoreRowSuccessorEvent_unique {n : ℕ} {d : DiagonalScorePairs n}
+private theorem uniqueScoreRowSuccessorEvent_unique {n : ℕ} {d : qB n}
     {i : Fin n} {r : {j : Fin n // i ≠ j} → ℝ × ℝ} {j k : {j : Fin n // i ≠ j}}
-    (hj : r ∈ uniqueScoreRowSuccessorEvent d i j)
-    (hk : r ∈ scoreRowSuccessorEvent d i k) : k = j := by
+    (hj : r ∈ qu d i j)
+    (hk : r ∈ qJ d i k) : k = j := by
   by_contra hne
   exact (Set.mem_iInter.mp hj.2 ⟨k, hne⟩) hk
-private noncomputable def forwardSuccessorOutcome {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n)
+private noncomputable def forwardSuccessorOutcome {n : ℕ} (d : qB n) (i : Fin n)
     (r : {j : Fin n // i ≠ j} → ℝ × ℝ) : Option (Fin n) := by
   classical
-  exact if h : ∃ j, r ∈ uniqueScoreRowSuccessorEvent d i j then some h.choose.val else none
-private theorem forwardSuccessorOutcome_eq_some_iff_unique {n : ℕ} (d : DiagonalScorePairs n)
+  exact if h : ∃ j, r ∈ qu d i j then some h.choose.val else none
+private theorem za {n : ℕ} (d : qB n)
     (i : Fin n) (r : {j : Fin n // i ≠ j} → ℝ × ℝ) (j : {j : Fin n // i ≠ j}) :
-    forwardSuccessorOutcome d i r = some j.val ↔ r ∈ uniqueScoreRowSuccessorEvent d i j := by
+    forwardSuccessorOutcome d i r = some j.val ↔ r ∈ qu d i j := by
   classical
   unfold forwardSuccessorOutcome
   split
@@ -6349,7 +6349,7 @@ private theorem forwardSuccessorOutcome_eq_some_iff_unique {n : ℕ} (d : Diagon
     · intro he
       cases he
     · exact fun hj ↦ (h ⟨j, hj⟩).elim
-theorem forwardSuccessorOutcome_ne_some_self {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n)
+theorem forwardSuccessorOutcome_ne_some_self {n : ℕ} (d : qB n) (i : Fin n)
     (r : {j : Fin n // i ≠ j} → ℝ × ℝ) : forwardSuccessorOutcome d i r ≠ some i := by
   classical
   unfold forwardSuccessorOutcome
@@ -6358,14 +6358,14 @@ theorem forwardSuccessorOutcome_ne_some_self {n : ℕ} (d : DiagonalScorePairs n
     exact fun he ↦ h.choose.property (Option.some.inj he).symm
   · intro he
     cases he
-theorem measurable_forwardSuccessorOutcome {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    (d : DiagonalScorePairs n) (i : Fin n) : Measurable (forwardSuccessorOutcome d i) := by
+theorem zZ {n : ℕ} [MeasurableSpace (Option (Fin n))]
+    (d : qB n) (i : Fin n) : Measurable (forwardSuccessorOutcome d i) := by
   apply measurable_to_countable'
   intro o
   cases o with
   | none =>
     have hset : forwardSuccessorOutcome d i ⁻¹' {none} =
-        (⋃ j, uniqueScoreRowSuccessorEvent d i j)ᶜ := by
+        (⋃ j, qu d i j)ᶜ := by
       classical
       ext r
       simp only [mem_preimage, mem_singleton_iff, mem_compl_iff, mem_iUnion]
@@ -6381,41 +6381,41 @@ theorem measurable_forwardSuccessorOutcome {n : ℕ} [MeasurableSpace (Option (F
       rw [hset]
       exact MeasurableSet.empty
     · have hset : forwardSuccessorOutcome d i ⁻¹' {some j} =
-          uniqueScoreRowSuccessorEvent d i ⟨j, hj⟩ :=
-        Set.ext fun r ↦ forwardSuccessorOutcome_eq_some_iff_unique d i r ⟨j, hj⟩
+          qu d i ⟨j, hj⟩ :=
+        Set.ext fun r ↦ za d i r ⟨j, hj⟩
       rw [hset]
       exact measurableSet_uniqueScoreRowSuccessorEvent d i ⟨j, hj⟩
-private theorem scoreRowSuccessorEvent_unique_of_injective {n : ℕ} {d : DiagonalScorePairs n}
+private theorem scoreRowSuccessorEvent_unique_of_injective {n : ℕ} {d : qB n}
     {i : Fin n} {r : {j : Fin n // i ≠ j} → ℝ × ℝ}
     (hinj : Function.Injective (fun k ↦ (r k).1))
-    {j k : {j : Fin n // i ≠ j}} (hj : r ∈ scoreRowSuccessorEvent d i j)
-    (hk : r ∈ scoreRowSuccessorEvent d i k) : k = j := by
+    {j k : {j : Fin n // i ≠ j}} (hj : r ∈ qJ d i j)
+    (hk : r ∈ qJ d i k) : k = j := by
   by_contra hne
   have hle : (r j).1 ≤ (r k).1 :=
     le_of_not_gt fun h ↦ hj.2.2 ⟨k, hne⟩ ⟨h, hk.2.1⟩
   have hge : (r k).1 ≤ (r j).1 :=
     le_of_not_gt fun h ↦ hk.2.2 ⟨j, fun e ↦ hne e.symm⟩ ⟨h, hj.2.1⟩
   exact hne (hinj (le_antisymm hge hle))
-theorem forwardSuccessorOutcome_eq_some_iff {n : ℕ} (d : DiagonalScorePairs n)
+theorem forwardSuccessorOutcome_eq_some_iff {n : ℕ} (d : qB n)
     (i : Fin n) (r : {j : Fin n // i ≠ j} → ℝ × ℝ) (j : {j : Fin n // i ≠ j})
     (hinj : Function.Injective (fun k ↦ (r k).1)) :
-    forwardSuccessorOutcome d i r = some j.val ↔ r ∈ scoreRowSuccessorEvent d i j :=
-  (forwardSuccessorOutcome_eq_some_iff_unique d i r j).trans
+    forwardSuccessorOutcome d i r = some j.val ↔ r ∈ qJ d i j :=
+  (za d i r j).trans
     ⟨fun h ↦ h.1, fun hj ↦ uniqueScoreRowSuccessorEvent_of_unique hj fun _ hk ↦
       scoreRowSuccessorEvent_unique_of_injective hinj hj hk⟩
-theorem forwardSuccessorOutcome_eq_some_iff_isSuccessor {n : ℕ} (μ : Matching n)
-    (d : DiagonalScorePairs n) (r : OffDiagonalScoreRows n)
+theorem zu {n : ℕ} (μ : Matching n)
+    (d : qB n) (r : zK n)
     (i : Fin n) (j : {j : Fin n // i ≠ j})
-    (hs : IsScoreStable ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)) μ)
+    (hs : qE ((qD μ).symm (d, (qH n).symm r)) μ)
     (ht : ∀ row, Function.Injective
-      ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r) row)) :
+      ((qD μ).symm (d, (qH n).symm r) row)) :
     forwardSuccessorOutcome d i (r i) = some j.val ↔
       IsSuccessor
-        (profileOfScores ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)))
+        (profileOfScores ((qD μ).symm (d, (qH n).symm r)))
         μ i (μ j.val) := by
   have hiff (k : {k : Fin n // i ≠ k}) :=
     scoreRowSuccessorEvent_iff_isSuccessor_reconstructed μ d r i k hs ht
-  apply (forwardSuccessorOutcome_eq_some_iff_unique d i (r i) j).trans
+  apply (za d i (r i) j).trans
   exact ⟨fun hj ↦ (hiff j).mp hj.1, fun hj ↦
     uniqueScoreRowSuccessorEvent_of_unique ((hiff j).mpr hj) fun k hk ↦
       Subtype.ext (μ.injective (((hiff k).mp hk).unique hj))⟩
@@ -6430,7 +6430,7 @@ private theorem ae_injective_unitScoreLaw_pi (ι : Type*) [Fintype ι] :
   apply hx
   simpa only [MeasurableEquiv.piCongrLeft_apply_apply] using hij
 theorem ae_injective_fst_normalizedStableScoreRowLaw {n : ℕ}
-    (d : DiagonalScorePairs n) (i : Fin n) :
+    (d : qB n) (i : Fin n) :
     ∀ᵐ r ∂normalizedStableScoreRowLaw d i,
       Function.Injective (fun k ↦ (r k).1) := by
   let ι := {j : Fin n // i ≠ j}
@@ -6453,63 +6453,63 @@ theorem ae_injective_fst_normalizedStableScoreRowLaw {n : ℕ}
   exact (Measure.smul_absolutelyContinuous.trans
     (Measure.absolutelyContinuous_of_le hsub)).ae_le hν
 private noncomputable def forwardSuccessorOutcomeLaw {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    (d : DiagonalScorePairs n) (i : Fin n) : Measure (Option (Fin n)) :=
+    (d : qB n) (i : Fin n) : Measure (Option (Fin n)) :=
   Measure.map (forwardSuccessorOutcome d i) (normalizedStableScoreRowLaw d i)
-theorem forwardSuccessorOutcomeLaw_isProbabilityMeasure {n : ℕ}
-    [MeasurableSpace (Option (Fin n))] (d : DiagonalScorePairs n) (i : Fin n)
-    (hx : (diagonalPairAt d i).1 ∈ Ico 0 1) (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc 0 1) :
+theorem zv {n : ℕ}
+    [MeasurableSpace (Option (Fin n))] (d : qB n) (i : Fin n)
+    (hx : (qA d i).1 ∈ Ico 0 1) (hy : ∀ k, (qA d k).2 ∈ Icc 0 1) :
     IsProbabilityMeasure (forwardSuccessorOutcomeLaw d i) := by
-  have := normalizedStableScoreRowLaw_isProbabilityMeasure d i hx hy
+  have := qY d i hx hy
   unfold forwardSuccessorOutcomeLaw
-  exact Measure.isProbabilityMeasure_map (measurable_forwardSuccessorOutcome d i).aemeasurable
+  exact Measure.isProbabilityMeasure_map (zZ d i).aemeasurable
 theorem forwardSuccessorOutcomeLaw_some {n : ℕ} [MeasurableSpace (Option (Fin n))]
     [MeasurableSingletonClass (Option (Fin n))]
-    (d : DiagonalScorePairs n) (i : Fin n) (j : {j : Fin n // i ≠ j}) :
+    (d : qB n) (i : Fin n) (j : {j : Fin n // i ≠ j}) :
     forwardSuccessorOutcomeLaw d i {some j.val} =
-      normalizedStableScoreRowLaw d i (scoreRowSuccessorEvent d i j) := by
-  rw [forwardSuccessorOutcomeLaw, Measure.map_apply (measurable_forwardSuccessorOutcome d i)
+      normalizedStableScoreRowLaw d i (qJ d i j) := by
+  rw [forwardSuccessorOutcomeLaw, Measure.map_apply (zZ d i)
     (measurableSet_singleton _)]
   apply measure_congr
   filter_upwards [ae_injective_fst_normalizedStableScoreRowLaw d i] with r hr
   exact propext (forwardSuccessorOutcome_eq_some_iff d i r j hr)
 theorem map_forwardSuccessorOutcome_pi {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    (d : DiagonalScorePairs n) (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) :
+    (d : qB n) (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ i, (qA d i).2 ∈ Icc 0 1) :
     (Measure.pi (normalizedStableScoreRowLaw d)).map
       (fun r i ↦ forwardSuccessorOutcome d i (r i)) =
       Measure.pi (forwardSuccessorOutcomeLaw d) := by
-  have (i : Fin n) := normalizedStableScoreRowLaw_isProbabilityMeasure d i (hx i) hy
-  exact Measure.pi_map_pi fun i ↦ (measurable_forwardSuccessorOutcome d i).aemeasurable
-theorem pi_stableScoreRowLaw_eq_smul_normalized {n : ℕ} (d : DiagonalScorePairs n)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) :
+  have (i : Fin n) := qY d i (hx i) hy
+  exact Measure.pi_map_pi fun i ↦ (zZ d i).aemeasurable
+theorem pi_stableScoreRowLaw_eq_smul_normalized {n : ℕ} (d : qB n)
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ i, (qA d i).2 ∈ Icc 0 1) :
     Measure.pi (stableScoreRowLaw d) =
-      (offDiagonalScoreLaw n (offDiagonalNonblocking d)) •
+      (offDiagonalScoreLaw n (qR d)) •
         Measure.pi (normalizedStableScoreRowLaw d) := by
-  have (i : Fin n) := normalizedStableScoreRowLaw_isProbabilityMeasure d i (hx i) hy
+  have (i : Fin n) := qY d i (hx i) hy
   rw [← prod_stableScoreRowLaw_univ]
   calc
     _ = Measure.pi (fun i ↦ stableScoreRowLaw d i univ • normalizedStableScoreRowLaw d i) :=
       congrArg Measure.pi (funext fun i ↦ stableScoreRowLaw_eq_smul_normalized d i (hx i) hy)
     _ = _ := pi_smul_coordinates (normalizedStableScoreRowLaw d)
       (fun i ↦ stableScoreRowLaw d i univ) fun i ↦ measure_ne_top _ _
-theorem offDiagonalScoreLaw_nonblocking_ne_zero_of_valid {n : ℕ} (d : DiagonalScorePairs n)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) :
-    offDiagonalScoreLaw n (offDiagonalNonblocking d) ≠ 0 := by
+theorem offDiagonalScoreLaw_nonblocking_ne_zero_of_valid {n : ℕ} (d : qB n)
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ i, (qA d i).2 ∈ Icc 0 1) :
+    offDiagonalScoreLaw n (qR d) ≠ 0 := by
   rw [← prod_stableScoreRowLaw_univ]
   refine Finset.prod_ne_zero_iff.mpr fun i _ h ↦ ?_
-  have := normalizedStableScoreRowLaw_isProbabilityMeasure d i (hx i) hy
+  have := qY d i (hx i) hy
   have h1 : normalizedStableScoreRowLaw d i univ = 1 := measure_univ
   rw [normalizedStableScoreRowLaw, Measure.smul_apply, smul_eq_mul, h, mul_zero] at h1
   exact zero_ne_one h1
 theorem ae_diagonal_ae_normalizedStableRows {n : ℕ} (μ : Matching n) :
     ∀ᵐ d ∂diagonalScoreLaw n,
-      (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) →
-      (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) →
+      (∀ i, (qA d i).1 ∈ Ico 0 1) →
+      (∀ i, (qA d i).2 ∈ Icc 0 1) →
       ∀ᵐ r ∂Measure.pi (normalizedStableScoreRowLaw d),
-        let x := (splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)
-        (∀ row, Function.Injective (x row)) ∧ IsScoreStable x μ := by
+        let x := (qD μ).symm (d, (qH n).symm r)
+        (∀ row, Function.Injective (x row)) ∧ qE x μ := by
   filter_upwards [ae_diagonal_ae_stableRows μ] with d hd
   intro hx hy
   rw [pi_stableScoreRowLaw_eq_smul_normalized d hx hy,
@@ -6557,7 +6557,7 @@ theorem forwardSuccessorIntegral_ge {ι κ : Type*} [Fintype ι] [Fintype κ]
   have ha (k : κ) : a k ≤ c * y (e k) :=
     rowEligibilityProbability_le_scaled hx (hy _) hM.2 (hxy _)
   have hab (k : κ) : a k ∈ Icc 0 b := by
-    refine ⟨rowEligibilityProbability_nonneg hx (hy _), le_min
+    refine ⟨zj hx (hy _), le_min
       (rowEligibilityProbability_le_one hx (hy _)) ((ha k).trans ?_)⟩
     have h := mul_le_mul_of_nonneg_left ((div_le_iff₀ hY).mp (hshare (e k))) hc.le
     change c * y (e k) ≤ c * (P * Y) at h
@@ -6580,7 +6580,7 @@ theorem forwardSuccessorIntegral_ge {ι κ : Type*} [Fintype ι] [Fintype κ]
       linarith only [show b ≤ A * P from min_le_right _ _]
     _ ≤ _ := scoreRowMass_lower_bounded hb (min_le_left _ _) (fun k _ ↦ hab k) hA hsum
   have htarget := mul_le_mul (mul_le_rowEligibilityProbability hx (hy j)) hK
-    (div_nonneg hzero (by positivity)) (rowEligibilityProbability_nonneg hx (hy j))
+    (div_nonneg hzero (by positivity)) (zj hx (hy j))
   change (1 - min 1 (M + P + z)) * (y j / Y) ≤ _
   refine le_trans ?_ htarget
   have heq : (1 - M) * (1 - z) / (1 + P) * (y j / Y) =
@@ -6595,29 +6595,29 @@ theorem forwardSuccessorIntegral_ge {ι κ : Type*} [Fintype ι] [Fintype κ]
     nlinarith only [mul_nonneg hM.1 hz, mul_nonneg hP.le (add_nonneg (add_nonneg hM.1 hP.le) hz)]
   · rw [min_eq_left (le_of_not_ge hd), sub_self]
     exact div_nonneg (mul_nonneg (sub_nonneg.mpr hM.2.le) hzero) (by positivity)
-private noncomputable def forwardSpouseWeight {n : ℕ} (d : DiagonalScorePairs n) (i : Fin n) : ℝ :=
-  (diagonalPairAt d i).2 / ∑ j, (diagonalPairAt d j).2
-private noncomputable def forwardReferenceRowDeficit {n : ℕ} (d : DiagonalScorePairs n)
+private noncomputable def forwardSpouseWeight {n : ℕ} (d : qB n) (i : Fin n) : ℝ :=
+  (qA d i).2 / ∑ j, (qA d j).2
+private noncomputable def forwardReferenceRowDeficit {n : ℕ} (d : qB n)
     (M P : ℝ) (i : Fin n) : ℝ :=
-  min 1 (M + P + Real.exp (-((1 - (diagonalPairAt d i).1) * pivotDiagonalFemaleTotal d)))
-theorem normalizedStableScoreRowLaw_successor_ge_reference {n : ℕ} (d : DiagonalScorePairs n)
+  min 1 (M + P + Real.exp (-((1 - (qA d i).1) * qW d)))
+theorem normalizedStableScoreRowLaw_successor_ge_reference {n : ℕ} (d : qB n)
     (i : Fin n) (j : {j : Fin n // i ≠ j}) {M P : ℝ}
-    (hx : (diagonalPairAt d i).1 ∈ Ico 0 1) (hy : ∀ k, (diagonalPairAt d k).2 ∈ Icc 0 1)
-    (hY : 0 < ∑ k, (diagonalPairAt d k).2) (hM : M ∈ Ico 0 1)
-    (hxy : ∀ k, (diagonalPairAt d i).1 * (diagonalPairAt d k).2 ≤ M)
+    (hx : (qA d i).1 ∈ Ico 0 1) (hy : ∀ k, (qA d k).2 ∈ Icc 0 1)
+    (hY : 0 < ∑ k, (qA d k).2) (hM : M ∈ Ico 0 1)
+    (hxy : ∀ k, (qA d i).1 * (qA d k).2 ≤ M)
     (hP : 0 < P) (hshare : ∀ k, forwardSpouseWeight d k ≤ P) :
     ENNReal.ofReal ((1 - forwardReferenceRowDeficit d M P i) * forwardSpouseWeight d j.val) ≤
-      normalizedStableScoreRowLaw d i (scoreRowSuccessorEvent d i j) := by
+      normalizedStableScoreRowLaw d i (qJ d i j) := by
   let e : {k : {k : Fin n // i ≠ k} // k ≠ j} ↪ Fin n :=
     ⟨fun k ↦ k.val.val, fun _ _ h ↦ Subtype.ext (Subtype.ext h)⟩
   rw [normalizedStableScoreRowLaw_successor_eq d i j hx hy]
   exact ENNReal.ofReal_le_ofReal (forwardSuccessorIntegral_ge e j.val hx hy hY hM hxy hP hshare)
-private def HasForwardReferenceDeficit {n : ℕ} (d : DiagonalScorePairs n) (budget : ℝ) : Prop :=
+private def zC {n : ℕ} (d : qB n) (budget : ℝ) : Prop :=
   ∃ δ : Fin n → ℝ, (∀ i, δ i ∈ Icc 0 1) ∧
     (∑ i, forwardSpouseWeight d i * δ i) ≤ budget ∧
     ∀ (i : Fin n) (j : {j : Fin n // i ≠ j}),
       ENNReal.ofReal ((1 - δ i) * forwardSpouseWeight d j.val) ≤
-        normalizedStableScoreRowLaw d i (scoreRowSuccessorEvent d i j)
+        normalizedStableScoreRowLaw d i (qJ d i j)
 theorem referenceForestError_le {ι : Type*} [Fintype ι] {p δ : ι → ℝ}
     (hp : ∀ i, 0 ≤ p i) (htotal : ∑ i, p i = 1) (hδ : ∀ i, δ i ∈ Icc 0 1) :
     let u (i : ι) := (1 - δ i) * p i
@@ -6649,19 +6649,19 @@ private theorem eventually_forwardReferenceScales :
   exact ⟨hn, div_le_div_of_nonneg_right hbound hn₀.le,
     div_le_div_of_nonneg_right (le_trans (by nlinarith [sq_nonneg (Real.log n - 1)]) hbound) hn₀.le⟩
 theorem eventually_hasForwardReferenceDeficit :
-    ∀ᶠ n : ℕ in atTop, ∀ d : DiagonalScorePairs n,
-      (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) →
-      (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) →
-      2 ≤ pivotDiagonalFemaleTotal d →
+    ∀ᶠ n : ℕ in atTop, ∀ d : qB n,
+      (∀ i, (qA d i).1 ∈ Ico 0 1) →
+      (∀ i, (qA d i).2 ∈ Icc 0 1) →
+      2 ≤ qW d →
       (∀ i, forwardSpouseWeight d i ≤ 12 * Real.log n / n) →
-      (∀ i, (diagonalPairAt d i).1 ≤ 8 * Real.log n / (pivotDiagonalFemaleTotal d - 1)) →
+      (∀ i, (qA d i).1 ≤ 8 * Real.log n / (qW d - 1)) →
       (∑ i, forwardSpouseWeight d i *
-        Real.exp (-((1 - (diagonalPairAt d i).1) * pivotDiagonalFemaleTotal d))) ≤
+        Real.exp (-((1 - (qA d i).1) * qW d))) ≤
         (n : ℝ) ^ (-3 / 4 : ℝ) →
-      HasForwardReferenceDeficit d (3 * (n : ℝ) ^ (-3 / 4 : ℝ)) := by
+      zC d (3 * (n : ℝ) ^ (-3 / 4 : ℝ)) := by
   filter_upwards [eventually_forwardReferenceScales] with n ⟨hn, hMbound, hPbound⟩
   intro d hx hy hY hweight hmale hend
-  let Y := pivotDiagonalFemaleTotal d
+  let Y := qW d
   let T : ℝ := (n : ℝ) ^ (-3 / 4 : ℝ)
   let M : ℝ := 192 * Real.log (n : ℝ) ^ 2 / n
   let P : ℝ := 12 * Real.log n / n
@@ -6682,15 +6682,15 @@ theorem eventually_hasForwardReferenceDeficit :
     change Y / Y = 1
     exact div_self hY₀.ne'
   have hyraw (j : Fin n) :
-      (diagonalPairAt d j).2 = Y * forwardSpouseWeight d j := by
+      (qA d j).2 = Y * forwardSpouseWeight d j := by
     unfold forwardSpouseWeight
-    change (diagonalPairAt d j).2 = Y * ((diagonalPairAt d j).2 / Y)
+    change (qA d j).2 = Y * ((qA d j).2 / Y)
     field_simp [hY₀.ne']
-  have hprod (i j : Fin n) : (diagonalPairAt d i).1 * (diagonalPairAt d j).2 ≤ M := by
+  have hprod (i j : Fin n) : (qA d i).1 * (qA d j).2 ≤ M := by
     have hrat : Y / (Y - 1) ≤ 2 :=
       (div_le_iff₀ (by linarith only [hY'])).mpr (by linarith only [hY'])
     calc
-      _ ≤ (8 * Real.log n / (Y - 1)) * (diagonalPairAt d j).2 :=
+      _ ≤ (8 * Real.log n / (Y - 1)) * (qA d j).2 :=
         mul_le_mul_of_nonneg_right (hmale i) (hy j).1
       _ = (8 * Real.log n * (Y / (Y - 1))) * forwardSpouseWeight d j := by
         rw [hyraw]
@@ -6708,10 +6708,10 @@ theorem eventually_hasForwardReferenceDeficit :
       (hprod i) hP hweight⟩
   calc
     _ ≤ ∑ i, forwardSpouseWeight d i *
-        ((M + P) + Real.exp (-((1 - (diagonalPairAt d i).1) * Y))) :=
+        ((M + P) + Real.exp (-((1 - (qA d i).1) * Y))) :=
       Finset.sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (min_le_right _ _) (hweight₀ i)
     _ = (M + P) + ∑ i, forwardSpouseWeight d i *
-        Real.exp (-((1 - (diagonalPairAt d i).1) * Y)) := by
+        Real.exp (-((1 - (qA d i).1) * Y)) := by
       simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, hweights, one_mul]
     _ ≤ 3 * T := (add_le_add (add_le_add hMbound hPbound) hend).trans_eq (by ring)
 end StepA
@@ -6829,19 +6829,19 @@ theorem forestProductMass_eraseSuccessorWeights_le {ι : Type*} [Fintype ι] [De
     · simpa [forwardReferenceWeight, hij] using hw i (some j)
     · simpa only [forwardReferenceWeight, if_neg hij, δ', if_neg hi] using harc i j hij
 private noncomputable def forwardOutcomeWeight {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    (d : DiagonalScorePairs n) (i : Fin n) (o : Option (Fin n)) : ℝ :=
+    (d : qB n) (i : Fin n) (o : Option (Fin n)) : ℝ :=
   (forwardSuccessorOutcomeLaw d i).real {o}
 theorem forwardOutcomeWeight_some {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    [MeasurableSingletonClass (Option (Fin n))] (d : DiagonalScorePairs n)
+    [MeasurableSingletonClass (Option (Fin n))] (d : qB n)
     (i : Fin n) (j : {j : Fin n // i ≠ j}) :
     forwardOutcomeWeight d i (some j.val) =
-      (normalizedStableScoreRowLaw d i).real (scoreRowSuccessorEvent d i j) := by
+      (normalizedStableScoreRowLaw d i).real (qJ d i j) := by
   simp only [forwardOutcomeWeight, measureReal_def, forwardSuccessorOutcomeLaw_some]
 theorem forwardOutcomeWeight_some_le_of_goodDiagonalScores {n : ℕ}
     [MeasurableSpace (Option (Fin n))] [MeasurableSingletonClass (Option (Fin n))]
-    {d : DiagonalScorePairs n} (hg : d ∈ goodDiagonalScores n)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ j, (diagonalPairAt d j).2 ∈ Icc 0 1)
+    {d : qB n} (hg : d ∈ qv n)
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ j, (qA d j).2 ∈ Icc 0 1)
     (hA : 0 < 1 - 192 * (Real.log n) ^ 2 / n)
     (hB : 0 < 1 - 24 * Real.log n / n)
     (hδ : (1 - 192 * (Real.log n) ^ 2 / n)⁻¹ * (1 - 24 * Real.log n / n)⁻¹ ≤
@@ -6850,7 +6850,7 @@ theorem forwardOutcomeWeight_some_le_of_goodDiagonalScores {n : ℕ}
       (1 + coexposureSuccessorPerturbation n) * forwardSpouseWeight d j.val := by
   rw [forwardOutcomeWeight_some]
   let ν := stableScoreRowLaw d i
-  let E := scoreRowSuccessorEvent d i j
+  let E := qJ d i j
   let C := (1 + coexposureSuccessorPerturbation n) * forwardSpouseWeight d j.val
   have hC : 0 ≤ C :=
     mul_nonneg ((mul_nonneg (inv_nonneg.mpr hA.le) (inv_nonneg.mpr hB.le)).trans hδ)
@@ -6869,7 +6869,7 @@ theorem forwardOutcomeWeight_some_le_of_goodDiagonalScores {n : ℕ}
   simpa only [measureReal_def, ENNReal.toReal_ofReal hC] using
     ENNReal.toReal_mono ENNReal.ofReal_ne_top hn
 theorem prod_forwardOutcomeWeight_le_of_arc_le {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    {d : DiagonalScorePairs n} (σ : Matching n) {C : ℝ}
+    {d : qB n} (σ : Matching n) {C : ℝ}
     (harc : ∀ i j, i ≠ j → forwardOutcomeWeight d i (some j) ≤ C * forwardSpouseWeight d j) :
     (∏ i ∈ σ.support, forwardOutcomeWeight d i (some (σ i))) ≤
       C ^ σ.support.card * ∏ i ∈ σ.support, forwardSpouseWeight d i := by
@@ -6883,17 +6883,17 @@ theorem prod_forwardOutcomeWeight_le_of_arc_le {n : ℕ} [MeasurableSpace (Optio
       exact Finset.prod_equiv σ (fun i ↦ Equiv.Perm.apply_mem_support.symm) (fun _ _ ↦ rfl)
 open scoped Classical in
 theorem measureReal_pi_forwardOutcome_eq_sum {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    [MeasurableSingletonClass (Option (Fin n))] (d : DiagonalScorePairs n)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) (E : Set (Fin n → Option (Fin n))) :
+    [MeasurableSingletonClass (Option (Fin n))] (d : qB n)
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ i, (qA d i).2 ∈ Icc 0 1) (E : Set (Fin n → Option (Fin n))) :
     (Measure.pi (normalizedStableScoreRowLaw d)).real
       ((fun r i ↦ forwardSuccessorOutcome d i (r i)) ⁻¹' E) =
         ∑ f : Fin n → Option (Fin n), if f ∈ E then ∏ i, forwardOutcomeWeight d i (f i) else 0 := by
-  have (i : Fin n) := forwardSuccessorOutcomeLaw_isProbabilityMeasure d i (hx i) hy
-  have hmeas : Measurable fun r : OffDiagonalScoreRows n ↦
+  have (i : Fin n) := zv d i (hx i) hy
+  have hmeas : Measurable fun r : zK n ↦
       fun i ↦ forwardSuccessorOutcome d i (r i) :=
     measurable_pi_iff.mpr fun i ↦
-      (measurable_forwardSuccessorOutcome d i).comp (measurable_pi_apply i)
+      (zZ d i).comp (measurable_pi_apply i)
   have hE : MeasurableSet E := E.to_countable.measurableSet
   unfold Measure.real
   rw [← Measure.map_apply hmeas hE, map_forwardSuccessorOutcome_pi d hx hy]
@@ -6901,20 +6901,20 @@ theorem measureReal_pi_forwardOutcome_eq_sum {n : ℕ} [MeasurableSpace (Option 
 private def IsSoleForwardExposedRotation {n : ℕ} (p : Profile n) (μ σ : Matching n) : Prop :=
   IsExposedRotation p μ σ ∧ ∀ τ, IsExposedRotation p μ τ → τ = σ
 theorem realizesDirectedCycle_forwardOutcome_iff {n : ℕ} (μ : Matching n)
-    (d : DiagonalScorePairs n) (r : OffDiagonalScoreRows n) (σ : Matching n)
-    (hs : IsScoreStable ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)) μ)
+    (d : qB n) (r : zK n) (σ : Matching n)
+    (hs : qE ((qD μ).symm (d, (qH n).symm r)) μ)
     (ht : ∀ row, Function.Injective
-      ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r) row)) :
-    RealizesDirectedCycle (fun i ↦ forwardSuccessorOutcome d i (r i)) σ ↔
+      ((qD μ).symm (d, (qH n).symm r) row)) :
+    qb (fun i ↦ forwardSuccessorOutcome d i (r i)) σ ↔
       IsExposedRotation
-        (profileOfScores ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r))) μ σ := by
+        (profileOfScores ((qD μ).symm (d, (qH n).symm r))) μ σ := by
   refine ⟨fun h ↦ (IsExposedRotation.mk (h.1) (?_)), fun h ↦ ⟨(IsExposedRotation.isCycle h), ?_⟩⟩
   · intro i hi
-    exact (forwardSuccessorOutcome_eq_some_iff_isSuccessor μ d r i ⟨σ i, hi.symm⟩ hs ht).mp
+    exact (zu μ d r i ⟨σ i, hi.symm⟩ hs ht).mp
       (h.2 i (Equiv.Perm.mem_support.mpr hi))
   · intro i hi
     have hne := Equiv.Perm.mem_support.mp hi
-    exact (forwardSuccessorOutcome_eq_some_iff_isSuccessor μ d r i ⟨σ i, hne.symm⟩ hs ht).mpr
+    exact (zu μ d r i ⟨σ i, hne.symm⟩ hs ht).mpr
       ((IsExposedRotation.successor h) i hne)
 end StepA
 end
@@ -6925,39 +6925,39 @@ open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal Topology
 namespace StepA
 private def certifiedSet {α : Type} [MeasurableSpace α] {t : Set α} (_ : MeasurableSet t) := t
-private def LocalPivotGeometry {n : ℕ} (b A B : ℝ) (μ ρ : Matching n)
-    (d : DiagonalScorePairs n) (flag : OffDiagonalCellIndex n → Bool) : Prop :=
+private def zM {n : ℕ} (b A B : ℝ) (μ ρ : Matching n)
+    (d : qB n) (flag : qI n → Bool) : Prop :=
   d ∈ certifiedSet (MarkedLP.measurableSet_localPivotGeometry b A B μ ρ flag)
-private theorem LocalPivotGeometry.length_lower {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
-    {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
-    (h : LocalPivotGeometry b A B μ ρ d flag) : b * Real.sqrt (n : ℝ) ≤ (ρ.support.card : ℝ) := by
+private theorem zM.length_lower {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
+    {d : qB n} {flag : qI n → Bool}
+    (h : zM b A B μ ρ d flag) : b * Real.sqrt (n : ℝ) ≤ (ρ.support.card : ℝ) := by
   obtain ⟨_,_,he,_,_,_,_,_⟩ := h
   exact he
-private theorem LocalPivotGeometry.base {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
-    {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
-    (h : LocalPivotGeometry b A B μ ρ d flag) : d ∈ pivotBaseDiagonalBand n := by
+private theorem zM.base {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
+    {d : qB n} {flag : qI n → Bool}
+    (h : zM b A B μ ρ d flag) : d ∈ pivotBaseDiagonalBand n := by
   obtain ⟨he,_,_,_,_,_,_,_⟩ := h
   exact he
-private theorem LocalPivotGeometry.length_upper {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
-    {d : DiagonalScorePairs n} {flag : OffDiagonalCellIndex n → Bool}
-    (h : LocalPivotGeometry b A B μ ρ d flag) : (ρ.support.card : ℝ) ≤ A * Real.sqrt (n : ℝ) := by
+private theorem zM.length_upper {n : ℕ} {b A B : ℝ} {μ ρ : Matching n}
+    {d : qB n} {flag : qI n → Bool}
+    (h : zM b A B μ ρ d flag) : (ρ.support.card : ℝ) ≤ A * Real.sqrt (n : ℝ) := by
   obtain ⟨_,_,_,he,_,_,_,_⟩ := h
   exact he
-private noncomputable def localPivotIncrementCap {n : ℕ} (B : ℝ) (d : DiagonalScorePairs n) : ℝ :=
-  B * Real.sqrt (n : ℝ) / pivotDiagonalFemaleTotal d
-private def IsLocallyEligiblePivot {n : ℕ} (b A B : ℝ) (x : ScoreProfile n)
+private noncomputable def localPivotIncrementCap {n : ℕ} (B : ℝ) (d : qB n) : ℝ :=
+  B * Real.sqrt (n : ℝ) / qW d
+private def zL {n : ℕ} (b A B : ℝ) (x : qG n)
     (μ ρ : Matching n) : Prop :=
-  let z := splitScorePairs μ x
+  let z := qD μ x
   let flag := forwardMaskOfScores z.1 z.2
-  LocalPivotGeometry b A B μ ρ z.1 flag ∧
+  zM b A B μ ρ z.1 flag ∧
     (forwardRevealWithColumns flag z.2).1 ∈
       eligiblePivotRevealSet z.1 flag ρ (localPivotIncrementCap B z.1)
-theorem IsLocallyEligiblePivot.isSoleForwardExposed {n : ℕ} {b A B : ℝ}
-    {x : ScoreProfile n} {μ ρ : Matching n}
-    (h : IsLocallyEligiblePivot b A B x μ ρ)
+theorem zL.isSoleForwardExposed {n : ℕ} {b A B : ℝ}
+    {x : qG n} {μ ρ : Matching n}
+    (h : zL b A B x μ ρ)
     (ht : ∀ row, Function.Injective (x row)) :
     IsSoleForwardExposedRotation (profileOfScores x) μ ρ := by
-  let z := splitScorePairs μ x
+  let z := qD μ x
   let flag := forwardMaskOfScores z.1 z.2
   have hmask : z.2 ∈ forwardScoreMaskEvent z.1 flag :=
     (forwardMaskOfScores_eq_iff _ _ _).mp rfl
@@ -6965,8 +6965,8 @@ theorem IsLocallyEligiblePivot.isSoleForwardExposed {n : ℕ} {b A B : ℝ}
     hmask).trans (h.2.1 τ)
   exact ⟨(he ρ).mpr rfl, fun τ hτ ↦ (he τ).mp hτ⟩
 theorem measurableSet_localPivotGeometry {n : ℕ} (b A B : ℝ) (μ ρ : Matching n)
-    (flag : OffDiagonalCellIndex n → Bool) :
-    MeasurableSet {d : DiagonalScorePairs n | LocalPivotGeometry b A B μ ρ d flag} := MarkedLP.measurableSet_localPivotGeometry b A B μ ρ flag
+    (flag : qI n → Bool) :
+    MeasurableSet {d : qB n | zM b A B μ ρ d flag} := MarkedLP.measurableSet_localPivotGeometry b A B μ ρ flag
 
 end StepA
 end
@@ -6978,8 +6978,8 @@ open scoped BigOperators ENNReal
 namespace StepA
 variable {n : ℕ}
 section MatchingEndpoints
-variable {x : ScoreProfile n} {μ₀ μ ρ σ : Matching n}
-  {flag : OffDiagonalCellIndex n → Bool} {K L : ℕ} {t : ℝ}
+variable {x : qG n} {μ₀ μ ρ σ : Matching n}
+  {flag : qI n → Bool} {K L : ℕ} {t : ℝ}
 end MatchingEndpoints
 end StepA
 end
@@ -7196,35 +7196,35 @@ open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
 theorem measure_scoreStable_diagonal_rankEvent_le {n : ℕ} (μ : Matching n)
-    {C : Set (DiagonalScorePairs n)} (hC : MeasurableSet C)
-    (hvalid : ∀ d ∈ C, (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) ∧
-      ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1)
+    {C : Set (qB n)} (hC : MeasurableSet C)
+    (hvalid : ∀ d ∈ C, (∀ i, (qA d i).1 ∈ Ico 0 1) ∧
+      ∀ i, (qA d i).2 ∈ Icc 0 1)
     (B : Set (Profile n)) {a : ℝ}
     (hrow : ∀ᵐ d ∂diagonalScoreLaw n, d ∈ C →
       (Measure.pi (normalizedStableScoreRowLaw d)).real
-        {r | profileOfScores ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r)) ∈ B}
+        {r | profileOfScores ((qD μ).symm (d, (qH n).symm r)) ∈ B}
         ≤ a) :
     continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C ∧ profileOfScores x ∈ B} ≤
-      continuousScoreLaw n {x | IsScoreStable x μ} * ENNReal.ofReal a := by
-  let G : Set (ScoreProfile n) := profileOfScores ⁻¹' B
-  let D : Set (ScoreProfile n) := {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C}
-  let f : ScoreProfile n → ℝ≥0∞ := G.indicator fun _ ↦ 1
+      {x | qE x μ ∧ (qD μ x).1 ∈ C ∧ profileOfScores x ∈ B} ≤
+      continuousScoreLaw n {x | qE x μ} * ENNReal.ofReal a := by
+  let G : Set (qG n) := profileOfScores ⁻¹' B
+  let D : Set (qG n) := {x | qE x μ ∧ (qD μ x).1 ∈ C}
+  let f : qG n → ℝ≥0∞ := G.indicator fun _ ↦ 1
   have hG : MeasurableSet G := measurable_profileOfScores n MeasurableSet.of_discrete
   have hf : Measurable f := measurable_const.indicator hG
   have hleft : continuousScoreLaw n
-      {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C ∧ profileOfScores x ∈ B} =
+      {x | qE x μ ∧ (qD μ x).1 ∈ C ∧ profileOfScores x ∈ B} =
       ∫⁻ x in D, f x ∂continuousScoreLaw n := by
     rw [show f = G.indicator (fun _ ↦ (1 : ℝ≥0∞)) from rfl, lintegral_indicator hG,
       lintegral_one, Measure.restrict_apply_univ, Measure.restrict_apply hG]
     congr 1
     ext x
-    change (IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C ∧ profileOfScores x ∈ B) ↔
-      (profileOfScores x ∈ B ∧ IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C)
+    change (qE x μ ∧ (qD μ x).1 ∈ C ∧ profileOfScores x ∈ B) ↔
+      (profileOfScores x ∈ B ∧ qE x μ ∧ (qD μ x).1 ∈ C)
     tauto
   rw [hleft, continuousScoreLaw_lintegral_stable_and_diagonal_rows μ hC hf]
-  let m (d : DiagonalScorePairs n) := offDiagonalScoreLaw n (offDiagonalNonblocking d)
-  have hM : (∫⁻ d, m d ∂diagonalScoreLaw n) = continuousScoreLaw n {x | IsScoreStable x μ} := by
+  let m (d : qB n) := offDiagonalScoreLaw n (qR d)
+  have hM : (∫⁻ d, m d ∂diagonalScoreLaw n) = continuousScoreLaw n {x | qE x μ} := by
     simpa only [mem_univ, and_true, indicator_univ, m] using
       (continuousScoreLaw_stable_and_diagonal μ (C := univ) MeasurableSet.univ).symm
   calc
@@ -7234,18 +7234,18 @@ theorem measure_scoreStable_diagonal_rankEvent_le {n : ℕ} (μ : Matching n)
       obtain ⟨hx, hy⟩ := hvalid d hd
       let ν := Measure.pi (normalizedStableScoreRowLaw d)
       let : ∀ i : Fin n, IsProbabilityMeasure (normalizedStableScoreRowLaw d i) :=
-        fun i ↦ normalizedStableScoreRowLaw_isProbabilityMeasure d i (hx i) hy
-      let R := (splitScorePairs μ).symm ∘ fun r : OffDiagonalScoreRows n ↦
-        (d, (offDiagonalRowsEquiv n).symm r)
+        fun i ↦ qY d i (hx i) hy
+      let R := (qD μ).symm ∘ fun r : zK n ↦
+        (d, (qH n).symm r)
       let E := R ⁻¹' G
       have hE : MeasurableSet E := hG.preimage
-        ((splitScorePairs μ).symm.measurable.comp
-          (measurable_const.prodMk (offDiagonalRowsEquiv n).symm.measurable))
+        ((qD μ).symm.measurable.comp
+          (measurable_const.prodMk (qH n).symm.measurable))
       have hb : ν E ≤ ENNReal.ofReal a := by
         have h := ENNReal.ofReal_le_ofReal (hr hd)
         change ENNReal.ofReal ((ν E).toReal) ≤ _ at h
         rwa [ENNReal.ofReal_toReal (measure_ne_top ν E)] at h
-      have hfun : (fun r ↦ f ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r))) =
+      have hfun : (fun r ↦ f ((qD μ).symm (d, (qH n).symm r))) =
           E.indicator (fun _ ↦ (1 : ℝ≥0∞)) := by
         funext r
         change G.indicator (fun _ ↦ (1 : ℝ≥0∞)) (R r) = _
@@ -7276,20 +7276,20 @@ open MeasureTheory Set
 open scoped BigOperators ENNReal
 namespace StepA
 private noncomputable def forwardWeightedEndpointError {n : ℕ} (x y : Fin n → ℝ) : ℝ :=
-  ∑ i, (y i / spouseVectorTotal y) * Real.exp (-(1 - x i) * spouseVectorTotal y)
+  ∑ i, (y i / qC y) * Real.exp (-(1 - x i) * qC y)
 theorem measurable_forwardWeightedEndpointError (n : ℕ) :
     Measurable (fun z : (Fin n → ℝ) × (Fin n → ℝ) ↦ forwardWeightedEndpointError z.1 z.2) := by
-  unfold forwardWeightedEndpointError spouseVectorTotal
+  unfold forwardWeightedEndpointError qC
   fun_prop
 private theorem lintegral_stableMaleSpouseRowLaw_endpointError_le {n : ℕ} (y : Fin n → ℝ)
     (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (i : Fin n) :
-    (∫⁻ z, ENNReal.ofReal (Real.exp (-(1 - z) * spouseVectorTotal y))
+    (∫⁻ z, ENNReal.ofReal (Real.exp (-(1 - z) * qC y))
       ∂stableMaleSpouseRowLaw y i) ≤
-      ENNReal.ofReal (Real.exp 1 * Real.exp (-spouseVectorTotal y)) := by
-  let Y := spouseVectorTotal y
+      ENNReal.ofReal (Real.exp 1 * Real.exp (-qC y)) := by
+  let Y := qC y
   let K := scoreRowKernel (Finset.univ.erase i) y
   have hK : Measurable (fun z ↦ ENNReal.ofReal (K z)) :=
-    (continuous_scoreRowKernel _ _).measurable.ennreal_ofReal
+    (qV _ _).measurable.ennreal_ofReal
   have hg : Measurable (fun z : ℝ ↦ ENNReal.ofReal (Real.exp (-(1 - z) * Y))) := by
     fun_prop
   have herase : (∑ j ∈ Finset.univ.erase i, y j) = Y - y i :=
@@ -7319,12 +7319,12 @@ private theorem lintegral_stableMaleSpouseRowLaw_endpointError_le {n : ℕ} (y :
           (Real.exp_pos _).le
     _ = _ := by rw [lintegral_const, measure_univ, mul_one]
 theorem lintegral_normalizedStableMaleSpouseRowLaw_endpointError_le {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ spouseVectorTotal y) (i : Fin n) :
-    (∫⁻ z, ENNReal.ofReal (Real.exp (-(1 - z) * spouseVectorTotal y))
+    (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ qC y) (i : Fin n) :
+    (∫⁻ z, ENNReal.ofReal (Real.exp (-(1 - z) * qC y))
       ∂normalizedStableMaleSpouseRowLaw y i) ≤
-      ENNReal.ofReal (4 * Real.exp 1 * spouseVectorTotal y *
-        Real.exp (-spouseVectorTotal y)) := by
-  let Y := spouseVectorTotal y
+      ENNReal.ofReal (4 * Real.exp 1 * qC y *
+        Real.exp (-qC y)) := by
+  let Y := qC y
   have hY : 0 < Y := by linarith
   have hsum : ∑ j ∈ Finset.univ.erase i, y j ≤ Y :=
     Finset.sum_le_sum_of_subset_of_nonneg (Finset.erase_subset _ _) fun j _ _ ↦ (hy j).1
@@ -7346,12 +7346,12 @@ theorem lintegral_normalizedStableMaleSpouseRowLaw_endpointError_le {n : ℕ} (y
       congr 1
       ring
 theorem measure_pi_forwardWeightedEndpointError_gt_le {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ spouseVectorTotal y)
-    {B : ℝ} (hB : 0 < B) (hp : ∀ i, y i / spouseVectorTotal y ≤ B) (t : ℝ) :
+    (hy : ∀ j, y j ∈ Icc (0 : ℝ) 1) (hs : 2 ≤ qC y)
+    {B : ℝ} (hB : 0 < B) (hp : ∀ i, y i / qC y ≤ B) (t : ℝ) :
     (Measure.pi (normalizedStableMaleSpouseRowLaw y)) {x | t < forwardWeightedEndpointError x y} ≤
       ENNReal.ofReal (Real.exp ((-t + (Real.exp 1 - 1) *
-        (4 * Real.exp 1 * spouseVectorTotal y * Real.exp (-spouseVectorTotal y))) / B)) := by
-  let Y := spouseVectorTotal y
+        (4 * Real.exp 1 * qC y * Real.exp (-qC y))) / B)) := by
+  let Y := qC y
   let ν := normalizedStableMaleSpouseRowLaw y
   let p (i : Fin n) := y i / Y
   let g (i : Fin n) (z : ℝ) := p i * min (Real.exp (-(1 - z) * Y)) 1
@@ -7475,15 +7475,15 @@ private theorem eventually_forwardEndpointRate_le (q : ℝ) :
   apply Real.exp_le_exp.mpr
   rw [neg_div]
   linarith only [haux]
-private def badForwardEndpointVectors (n : ℕ) : Set ((Fin n → ℝ) × (Fin n → ℝ)) :=
-  {z | (2 ≤ spouseVectorTotal z.2 ∧ (9 / 10 : ℝ) * Real.log n ≤ spouseVectorTotal z.2 ∧
-      ∀ i, z.2 i / spouseVectorTotal z.2 ≤ 12 * Real.log n / n) ∧
+private def zG (n : ℕ) : Set ((Fin n → ℝ) × (Fin n → ℝ)) :=
+  {z | (2 ≤ qC z.2 ∧ (9 / 10 : ℝ) * Real.log n ≤ qC z.2 ∧
+      ∀ i, z.2 i / qC z.2 ≤ 12 * Real.log n / n) ∧
     (n : ℝ) ^ (-3 / 4 : ℝ) < forwardWeightedEndpointError z.1 z.2}
 theorem measurableSet_badForwardEndpointVectors (n : ℕ) :
-    MeasurableSet (badForwardEndpointVectors n) := by
-  have hY : Measurable fun z : (Fin n → ℝ) × (Fin n → ℝ) ↦ spouseVectorTotal z.2 :=
+    MeasurableSet (zG n) := by
+  have hY : Measurable fun z : (Fin n → ℝ) × (Fin n → ℝ) ↦ qC z.2 :=
     (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).comp measurable_snd
-  unfold badForwardEndpointVectors
+  unfold zG
   simp only [ofPred_and, ofPred_forall]
   exact ((measurableSet_le measurable_const hY).inter
     ((measurableSet_le measurable_const hY).inter
@@ -7492,22 +7492,22 @@ theorem measurableSet_badForwardEndpointVectors (n : ℕ) :
     (measurableSet_lt measurable_const (measurable_forwardWeightedEndpointError n))
 private theorem eventually_forwardEndpointSection_le (q : ℝ) :
     ∀ᶠ n : ℕ in atTop, ∀ y : Fin n → ℝ, (∀ j, y j ∈ Icc (0 : ℝ) 1) →
-      (∫⁻ x, (badForwardEndpointVectors n).indicator
+      (∫⁻ x, (zG n).indicator
         (fun z ↦ spouseStabilityKernel z.1 z.2) (x, y) ∂spouseVectorLaw n) ≤
       femaleSpouseStabilityDensity y * ENNReal.ofReal ((n : ℝ) ^ (-q)) := by
   filter_upwards [eventually_forwardEndpointMean_le, eventually_forwardEndpointRate_le q,
     eventually_gt_atTop (1 : ℕ)] with n hmean hrate hn
   intro y hy
-  let Y := spouseVectorTotal y
+  let Y := qC y
   let B := {x : Fin n → ℝ | (n : ℝ) ^ (-3 / 4 : ℝ) < forwardWeightedEndpointError x y}
   by_cases hg : 2 ≤ Y ∧ (9 / 10 : ℝ) * Real.log n ≤ Y ∧
       ∀ i, y i / Y ≤ 12 * Real.log n / n
   · have hB : MeasurableSet B := measurableSet_lt measurable_const
       ((measurable_forwardWeightedEndpointError n).comp (measurable_id.prodMk measurable_const))
     have hpoint (x : Fin n → ℝ) :
-        (badForwardEndpointVectors n).indicator (fun z ↦ spouseStabilityKernel z.1 z.2)
+        (zG n).indicator (fun z ↦ spouseStabilityKernel z.1 z.2)
           (x, y) = B.indicator (fun x ↦ spouseStabilityKernel x y) x := by
-      have hmem : (x, y) ∈ badForwardEndpointVectors n ↔ x ∈ B := and_iff_right hg
+      have hmem : (x, y) ∈ zG n ↔ x ∈ B := and_iff_right hg
       by_cases hx : x ∈ B
       · rw [indicator_of_mem (hmem.mpr hx), indicator_of_mem hx]
       · rw [indicator_of_notMem (hmem.not.mpr hx), indicator_of_notMem hx]
@@ -7523,13 +7523,13 @@ private theorem eventually_forwardEndpointSection_le (q : ℝ) :
     refine (Real.exp_le_exp.mpr ((div_le_div_iff_of_pos_right hwidth).mpr ?_)).trans hrate
     linarith only [hmean Y hg.2.1]
   · have hz (x : Fin n → ℝ) :
-        (badForwardEndpointVectors n).indicator (fun z ↦ spouseStabilityKernel z.1 z.2)
+        (zG n).indicator (fun z ↦ spouseStabilityKernel z.1 z.2)
           (x, y) = 0 := indicator_of_notMem (fun h ↦ hg h.1) _
     simp_rw [hz, lintegral_zero]
     exact zero_le
-private def badForwardEndpointMark {n : ℕ} (μ : Matching n) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧
-    ((fun i ↦ maleSpouseScore x μ i), femaleSpouseByHusband μ x) ∈ badForwardEndpointVectors n}
+private def badForwardEndpointMark {n : ℕ} (μ : Matching n) : Set (qG n) :=
+  {x | qE x μ ∧
+    ((fun i ↦ qo x μ i), qK μ x) ∈ zG n}
 theorem eventually_sum_measure_badForwardEndpointMark_le (q : ℝ) :
     ∀ᶠ n : ℕ in atTop, (∑ μ : Matching n, continuousScoreLaw n (badForwardEndpointMark μ)) ≤
       ENNReal.ofReal ((n : ℝ) ^ (-q)) := by
@@ -7538,13 +7538,13 @@ theorem eventually_sum_measure_badForwardEndpointMark_le (q : ℝ) :
     with n hsec hmean hn
   have hn₀ : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
   calc
-    _ ≤ ∑ μ : Matching n, continuousScoreLaw n {x | IsScoreStable x μ} *
+    _ ≤ ∑ μ : Matching n, continuousScoreLaw n {x | qE x μ} *
         ENNReal.ofReal ((n : ℝ) ^ (-(q + 2))) := Finset.sum_le_sum fun μ _ ↦
       measure_stable_and_spouseVectors_le_of_section μ (measurableSet_badForwardEndpointVectors n)
         ENNReal.ofReal_ne_top hsec
     _ = ENNReal.ofReal (expectedNumStableMatchings n) *
         ENNReal.ofReal ((n : ℝ) ^ (-(q + 2))) := by
-      rw [← Finset.sum_mul, sum_measure_scoreStable_eq_expected]
+      rw [← Finset.sum_mul, zU]
     _ ≤ ENNReal.ofReal ((n : ℝ) ^ (2 : ℕ)) * ENNReal.ofReal ((n : ℝ) ^ (-(q + 2))) :=
       mul_le_mul' (ENNReal.ofReal_le_ofReal hmean) le_rfl
     _ = _ := by
@@ -7558,32 +7558,32 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal Topology
 namespace StepA
-private def singletonLengthGoodDiagonal (n : ℕ) : Set (DiagonalScorePairs n) :=
-  {d | d ∈ goodDiagonalScores n ∧
-    (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) ∧
-    (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) ∧
-    (9 / 10 : ℝ) * Real.log n ≤ pivotDiagonalFemaleTotal d ∧
+private def qy (n : ℕ) : Set (qB n) :=
+  {d | d ∈ qv n ∧
+    (∀ i, (qA d i).1 ∈ Ico 0 1) ∧
+    (∀ i, (qA d i).2 ∈ Icc 0 1) ∧
+    (9 / 10 : ℝ) * Real.log n ≤ qW d ∧
     (∑ i, (forwardSpouseWeight d i) ^ 2) ≤ 24 / (n : ℝ) ∧
     (∑ i, forwardSpouseWeight d i *
-      Real.exp (-((1 - (diagonalPairAt d i).1) * pivotDiagonalFemaleTotal d))) ≤
+      Real.exp (-((1 - (qA d i).1) * qW d))) ≤
       (n : ℝ) ^ (-3 / 4 : ℝ)}
 theorem measurableSet_singletonLengthGoodDiagonal (n : ℕ) :
-    MeasurableSet (singletonLengthGoodDiagonal n) := by
-  have hx (i : Fin n) : Measurable (fun d : DiagonalScorePairs n ↦ (diagonalPairAt d i).1) :=
+    MeasurableSet (qy n) := by
+  have hx (i : Fin n) : Measurable (fun d : qB n ↦ (qA d i).1) :=
     measurable_fst.comp (measurable_pi_apply _)
-  have hy (i : Fin n) : Measurable (fun d : DiagonalScorePairs n ↦ (diagonalPairAt d i).2) :=
+  have hy (i : Fin n) : Measurable (fun d : qB n ↦ (qA d i).2) :=
     measurable_snd.comp (measurable_pi_apply _)
-  have hY : Measurable (@pivotDiagonalFemaleTotal n) :=
+  have hY : Measurable (@qW n) :=
     Finset.measurable_sum _ fun i _ ↦ hy i
-  have hw (i : Fin n) : Measurable (fun d : DiagonalScorePairs n ↦ forwardSpouseWeight d i) :=
+  have hw (i : Fin n) : Measurable (fun d : qB n ↦ forwardSpouseWeight d i) :=
     (hy i).div hY
-  have hsq : Measurable (fun d : DiagonalScorePairs n ↦ ∑ i, (forwardSpouseWeight d i) ^ 2) :=
+  have hsq : Measurable (fun d : qB n ↦ ∑ i, (forwardSpouseWeight d i) ^ 2) :=
     Finset.measurable_sum _ fun i _ ↦ (hw i).pow_const _
-  have hend : Measurable (fun d : DiagonalScorePairs n ↦ ∑ i, forwardSpouseWeight d i *
-      Real.exp (-((1 - (diagonalPairAt d i).1) * pivotDiagonalFemaleTotal d))) :=
+  have hend : Measurable (fun d : qB n ↦ ∑ i, forwardSpouseWeight d i *
+      Real.exp (-((1 - (qA d i).1) * qW d))) :=
     Finset.measurable_sum _ fun i _ ↦ (hw i).mul
       (Real.measurable_exp.comp (((measurable_const.sub (hx i)).mul hY).neg))
-  unfold singletonLengthGoodDiagonal
+  unfold qy
   simp only [ofPred_and, ofPred_forall]
   exact (measurableSet_goodDiagonalScores n).inter
     ((MeasurableSet.iInter fun i ↦ measurableSet_Ico.preimage (hx i)).inter
@@ -7592,54 +7592,54 @@ theorem measurableSet_singletonLengthGoodDiagonal (n : ℕ) :
           ((measurableSet_le hsq measurable_const).inter
             (measurableSet_le hend measurable_const)))))
 theorem eventually_hasForwardReferenceDeficit_of_singletonLengthGoodDiagonal :
-    ∀ᶠ n : ℕ in atTop, ∀ d ∈ singletonLengthGoodDiagonal n,
-      HasForwardReferenceDeficit d (3 * (n : ℝ) ^ (-3 / 4 : ℝ)) := by
+    ∀ᶠ n : ℕ in atTop, ∀ d ∈ qy n,
+      zC d (3 * (n : ℝ) ^ (-3 / 4 : ℝ)) := by
   filter_upwards [eventually_hasForwardReferenceDeficit] with n h d hd
   exact h d hd.2.1 hd.2.2.1 hd.1.1 hd.1.2.1 hd.1.2.2 hd.2.2.2.2.2
-private def badSingletonSmallTotal {n : ℕ} (μ : Matching n) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧ femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n}
-private def badSingletonRelativeShare {n : ℕ} (μ : Matching n) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧ femaleSpouseByHusband μ x ∈ largeRelativeSpouseScoreSet n}
+private def badSingletonSmallTotal {n : ℕ} (μ : Matching n) : Set (qG n) :=
+  {x | qE x μ ∧ qL x μ < (9 / 10 : ℝ) * Real.log n}
+private def badSingletonRelativeShare {n : ℕ} (μ : Matching n) : Set (qG n) :=
+  {x | qE x μ ∧ qK μ x ∈ qj n}
 private theorem measure_badSingletonLengthDiagonal_le {n : ℕ} (hn : 0 < n)
     (hlog : 2 ≤ (9 / 10 : ℝ) * Real.log n) (μ : Matching n) :
-    continuousScoreLaw n {x | IsScoreStable x μ ∧
-        (splitScorePairs μ x).1 ∉ singletonLengthGoodDiagonal n} ≤
+    continuousScoreLaw n {x | qE x μ ∧
+        (qD μ x).1 ∉ qy n} ≤
       continuousScoreLaw n (badSingletonSmallTotal μ) +
         continuousScoreLaw n (badSingletonRelativeShare μ) +
-        continuousScoreLaw n (badMaleSpouseScores μ) +
-        continuousScoreLaw n (badFemaleSpouseSquareMark μ) +
+        continuousScoreLaw n (zi μ) +
+        continuousScoreLaw n (zt μ) +
         continuousScoreLaw n (badForwardEndpointMark μ) := by
-  let exceptions : Set (ScoreProfile n) :=
-    (((badSingletonSmallTotal μ ∪ badSingletonRelativeShare μ) ∪ badMaleSpouseScores μ) ∪
-      badFemaleSpouseSquareMark μ) ∪ badForwardEndpointMark μ
-  have hsub : {x | IsScoreStable x μ ∧
-        (splitScorePairs μ x).1 ∉ singletonLengthGoodDiagonal n} ≤ᵐ[continuousScoreLaw n]
+  let exceptions : Set (qG n) :=
+    (((badSingletonSmallTotal μ ∪ badSingletonRelativeShare μ) ∪ zi μ) ∪
+      zt μ) ∪ badForwardEndpointMark μ
+  have hsub : {x | qE x μ ∧
+        (qD μ x).1 ∉ qy n} ≤ᵐ[continuousScoreLaw n]
       exceptions := by
     filter_upwards [ae_unitOpen_scores n] with x hx hbad
-    let d := (splitScorePairs μ x).1
-    let xm (i : Fin n) := maleSpouseScore x μ i
-    let yf := femaleSpouseByHusband μ x
-    have hm (i : Fin n) : (diagonalPairAt d i).1 = xm i :=
-      congrArg Prod.fst (diagonalPairAt_splitScorePairs μ x i)
-    have hf (i : Fin n) : (diagonalPairAt d i).2 = yf i := by
-      simp only [d, diagonalPairAt_splitScorePairs, yf, femaleSpouseByHusband, femaleSpouseScore,
+    let d := (qD μ x).1
+    let xm (i : Fin n) := qo x μ i
+    let yf := qK μ x
+    have hm (i : Fin n) : (qA d i).1 = xm i :=
+      congrArg Prod.fst (qU μ x i)
+    have hf (i : Fin n) : (qA d i).2 = yf i := by
+      simp only [d, qU, yf, qK, zI,
         Equiv.symm_apply_apply]
-    have hY : pivotDiagonalFemaleTotal d = spouseVectorTotal yf :=
+    have hY : qW d = qC yf :=
       Finset.sum_congr rfl fun i _ ↦ hf i
-    have hY' : spouseVectorTotal yf = femaleSpouseTotal x μ :=
-      (femaleSpouseTotal_eq_sum_byHusband μ x).symm
+    have hY' : qC yf = qL x μ :=
+      (zb μ x).symm
     have hw (i : Fin n) : forwardSpouseWeight d i = spouseAngle yf i := by
-      change (diagonalPairAt d i).2 / pivotDiagonalFemaleTotal d = yf i / spouseVectorTotal yf
+      change (qA d i).2 / qW d = yf i / qC yf
       rw [hf i, hY]
     have hy (i : Fin n) : yf i ∈ Ioo (0 : ℝ) 1 :=
       hx (.inr (μ i)) (μ.symm (μ i))
-    by_cases hsmall : femaleSpouseTotal x μ < (9 / 10 : ℝ) * Real.log n
+    by_cases hsmall : qL x μ < (9 / 10 : ℝ) * Real.log n
     · exact Or.inl (Or.inl (Or.inl (Or.inl ⟨hbad.1, hsmall⟩)))
-    have hlarge : 2 ≤ femaleSpouseTotal x μ := hlog.trans (le_of_not_gt hsmall)
-    by_cases hshare : ∀ j, femaleSpouseScore x μ j / femaleSpouseTotal x μ ≤
+    have hlarge : 2 ≤ qL x μ := hlog.trans (le_of_not_gt hsmall)
+    by_cases hshare : ∀ j, zI x μ j / qL x μ ≤
         12 * Real.log n / n
-    · by_cases hmale : ∀ i, maleSpouseScore x μ i ≤
-          8 * Real.log n / (femaleSpouseTotal x μ - 1)
+    · by_cases hmale : ∀ i, qo x μ i ≤
+          8 * Real.log n / (qL x μ - 1)
       · by_cases hsquare : (∑ i, (forwardSpouseWeight d i) ^ 2) ≤ 24 / (n : ℝ)
         · by_cases hend : forwardWeightedEndpointError xm yf ≤ (n : ℝ) ^ (-3 / 4 : ℝ)
           · exfalso
@@ -7655,9 +7655,9 @@ private theorem measure_badSingletonLengthDiagonal_le {n : ℕ} (hn : 0 < n)
             · rw [hY, hY']
               exact le_of_not_gt hsmall
             · change (∑ i, forwardSpouseWeight d i *
-                  Real.exp (-((1 - (diagonalPairAt d i).1) * pivotDiagonalFemaleTotal d))) ≤ _
+                  Real.exp (-((1 - (qA d i).1) * qW d))) ≤ _
               simp_rw [hw, hm, hY]
-              simpa only [forwardWeightedEndpointError, spouseAngle, spouseVectorTotal, neg_mul] using hend
+              simpa only [forwardWeightedEndpointError, spouseAngle, qC, neg_mul] using hend
           · exact Or.inr ⟨hbad.1, ⟨hY'.symm ▸ hlarge, hY'.symm ▸ le_of_not_gt hsmall,
               fun i ↦ by rw [hY']; exact hshare (μ i)⟩, lt_of_not_ge hend⟩
         · apply Or.inl
@@ -7665,20 +7665,20 @@ private theorem measure_badSingletonLengthDiagonal_le {n : ℕ} (hn : 0 < n)
           refine ⟨hbad.1, ?_⟩
           have hn₀ : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
           have h := (div_lt_iff₀ hn₀).mp (lt_of_not_ge hsquare)
-          simpa only [largeSpouseAngularSquareSet, mem_ofPred_eq, pittelAngularSquareScore, hw,
+          simpa only [zk, mem_ofPred_eq, pittelAngularSquareScore, hw,
             mul_comm] using h
       · obtain ⟨i, hi⟩ := not_forall.mp hmale
         exact Or.inl (Or.inl (Or.inr ⟨hbad.1, hlarge, i, lt_of_not_ge hi⟩))
     · obtain ⟨j, hj⟩ := not_forall.mp hshare
-      have htotal : spouseVectorTotal yf ≤ (n : ℝ) := by
+      have htotal : qC yf ≤ (n : ℝ) := by
         calc
           _ ≤ ∑ _ : Fin n, (1 : ℝ) := Finset.sum_le_sum fun i _ ↦ (hy i).2.le
           _ = _ := by simp
       refine Or.inl (Or.inl (Or.inl (Or.inr ⟨hbad.1, fun i ↦ (hy i).1.le, hY'.symm ▸ hlarge,
         htotal, μ.symm j, ?_⟩)))
-      change 12 * Real.log n / n < yf (μ.symm j) / spouseVectorTotal yf
+      change 12 * Real.log n / n < yf (μ.symm j) / qC yf
       rw [hY']
-      simpa only [yf, femaleSpouseByHusband, Equiv.apply_symm_apply] using lt_of_not_ge hj
+      simpa only [yf, qK, Equiv.apply_symm_apply] using lt_of_not_ge hj
   calc
     _ ≤ continuousScoreLaw n exceptions := measure_mono_ae hsub
     _ ≤ _ := (measure_union_le _ _).trans (add_le_add
@@ -7693,7 +7693,7 @@ private theorem eventually_sum_badSingletonRelativeShare_le :
         ENNReal.ofReal ((n : ℝ) ^ (-4 : ℝ)) := by
   have hexp : ∀ᶠ n : ℕ in atTop, Real.exp (5 / 2 : ℝ) ≤ (n : ℝ) :=
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually_ge_atTop _
-  filter_upwards [eventually_coexposureSuccessorPerturbation_bounds, hexp,
+  filter_upwards [zq, hexp,
     eventually_ge_atTop (2 : ℕ)] with n h he hn
   have hn₂ : 2 ≤ (n : ℝ) := by exact_mod_cast hn
   have hn₀ : 0 < (n : ℝ) := Nat.cast_pos.mpr h.1
@@ -7716,7 +7716,7 @@ private theorem eventually_sum_badSingletonRelativeShare_le :
     _ = _ := by field_simp
 private theorem eventually_sum_badSingletonMaleScore_le :
     ∀ᶠ n : ℕ in atTop,
-      (∑ μ : Matching n, continuousScoreLaw n (badMaleSpouseScores μ)) ≤
+      (∑ μ : Matching n, continuousScoreLaw n (zi μ)) ≤
         ENNReal.ofReal ((n : ℝ) ^ (-4 : ℝ)) := by
   filter_upwards [eventually_expectedNumStableMatchings_le_sizeSq,
     eventually_ge_atTop (8 : ℕ)] with n hmean hn
@@ -7737,15 +7737,15 @@ private theorem eventually_sum_badSingletonMaleScore_le :
         _ = _ := by field_simp)
 theorem eventually_sum_measure_badSingletonLengthDiagonal_le :
     ∀ᶠ n : ℕ in atTop,
-      (∑ μ : Matching n, continuousScoreLaw n {x | IsScoreStable x μ ∧
-        (splitScorePairs μ x).1 ∉ singletonLengthGoodDiagonal n}) ≤
+      (∑ μ : Matching n, continuousScoreLaw n {x | qE x μ ∧
+        (qD μ x).1 ∉ qy n}) ≤
       ENNReal.ofReal ((n : ℝ) ^ (-3 : ℝ)) := by
   have hlog : ∀ᶠ n : ℕ in atTop, 2 ≤ (9 / 10 : ℝ) * Real.log n :=
     ((Real.tendsto_log_atTop.comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_ge_atTop
       (20 / 9)).mono fun n h ↦ by
         change (20 / 9 : ℝ) ≤ Real.log (n : ℝ) at h
         linarith only [h]
-  filter_upwards [eventually_sum_stable_smallSpouseTotalLog_le 4,
+  filter_upwards [zS 4,
     eventually_sum_badSingletonRelativeShare_le, eventually_sum_badSingletonMaleScore_le,
     eventually_sum_measure_badFemaleSpouseSquareMark_le 4 (by norm_num),
     eventually_sum_measure_badForwardEndpointMark_le 4, hlog, eventually_ge_atTop (5 : ℕ)]
@@ -7757,8 +7757,8 @@ theorem eventually_sum_measure_badSingletonLengthDiagonal_le :
   calc
     _ ≤ ∑ μ : Matching n, (continuousScoreLaw n (badSingletonSmallTotal μ) +
           continuousScoreLaw n (badSingletonRelativeShare μ) +
-          continuousScoreLaw n (badMaleSpouseScores μ) +
-          continuousScoreLaw n (badFemaleSpouseSquareMark μ) +
+          continuousScoreLaw n (zi μ) +
+          continuousScoreLaw n (zt μ) +
           continuousScoreLaw n (badForwardEndpointMark μ)) :=
       Finset.sum_le_sum fun μ _ ↦ measure_badSingletonLengthDiagonal_le
         (Nat.cast_pos.mp hn₀) hlog μ
@@ -7783,8 +7783,8 @@ open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
 private def badSingletonLengthDiagonalEvent {n : ℕ} (μ : Matching n)
-    (C : Set (DiagonalScorePairs n)) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∉ C}
+    (C : Set (qB n)) : Set (qG n) :=
+  {x | qE x μ ∧ (qD μ x).1 ∉ C}
 private noncomputable def singletonLengthBudget (n : ℕ) : ℝ :=
   3 * (n : ℝ) ^ (-3 / 4 : ℝ) + 24 / (n : ℝ)
 theorem singletonLengthBudget_le {n : ℕ} (hn : 0 < n) :
@@ -7818,13 +7818,13 @@ end
 section
 open MeasureTheory Set StableMarriage
 namespace StepA
-variable {n : ℕ} {μ ρ σ : Matching n} {x y : ScoreProfile n}
-  {flag : OffDiagonalCellIndex n → Bool}
-private structure SameReverseReveal (μ : Matching n) (flag : OffDiagonalCellIndex n → Bool)
-    (x y : ScoreProfile n) : Prop where
-  diagonal : (splitScorePairs μ x).1 = (splitScorePairs μ y).1
-  observed : forwardRevealWithColumns flag (splitScorePairs μ x).2 =
-    forwardRevealWithColumns flag (splitScorePairs μ y).2
+variable {n : ℕ} {μ ρ σ : Matching n} {x y : qG n}
+  {flag : qI n → Bool}
+private structure SameReverseReveal (μ : Matching n) (flag : qI n → Bool)
+    (x y : qG n) : Prop where
+  diagonal : (qD μ x).1 = (qD μ y).1
+  observed : forwardRevealWithColumns flag (qD μ x).2 =
+    forwardRevealWithColumns flag (qD μ y).2
 theorem SameReverseReveal.symm (h : SameReverseReveal μ flag x y) :
     SameReverseReveal μ flag y x := ⟨h.diagonal.symm, h.observed.symm⟩
 end StepA
@@ -7844,15 +7844,15 @@ section
 open MeasureTheory Set StableMarriage
 namespace StepA
 variable {n : ℕ}
-private def ScoreForwardEligible (x : ScoreProfile n) (A : Matching n) (m w : Fin n) : Prop :=
+private def ScoreForwardEligible (x : qG n) (A : Matching n) (m w : Fin n) : Prop :=
   x (.inl m) (A m) < x (.inl m) w ∧ x (.inr w) m < x (.inr w) (A.symm w)
-private def ScorePairAgrees (x y : ScoreProfile n) (m w : Fin n) : Prop :=
+private def ScorePairAgrees (x y : qG n) (m w : Fin n) : Prop :=
   x (.inl m) w = y (.inl m) w ∧ x (.inr w) m = y (.inr w) m
-private structure FullForwardRevealAgrees (x y : ScoreProfile n) (A : Matching n) : Prop where
+private structure FullForwardRevealAgrees (x y : qG n) (A : Matching n) : Prop where
   spouse : ∀ m, ScorePairAgrees x y m (A m)
   eligible_iff : ∀ m w, ScoreForwardEligible x A m w ↔ ScoreForwardEligible y A m w
   cell : ∀ m w, ScoreForwardEligible x A m w → ScorePairAgrees x y m w
-variable {x y : ScoreProfile n} {A B : Matching n}
+variable {x y : qG n} {A B : Matching n}
 theorem FullForwardRevealAgrees.symm (h : FullForwardRevealAgrees x y A) :
     FullForwardRevealAgrees y x A where
   spouse m := ⟨(h.spouse m).1.symm, (h.spouse m).2.symm⟩
@@ -7890,9 +7890,9 @@ section
 open Filter MeasureTheory Set StableMarriage
 open scoped BigOperators ENNReal
 namespace StepA
-theorem RealizesDirectedCycle.eq_of_mem_support {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {f : ι → Option ι} {σ τ : Equiv.Perm ι} (hσ : RealizesDirectedCycle f σ)
-    (hτ : RealizesDirectedCycle f τ) {i : ι} (hiσ : i ∈ σ.support)
+theorem qb.eq_of_mem_support {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f : ι → Option ι} {σ τ : Equiv.Perm ι} (hσ : qb f σ)
+    (hτ : qb f τ) {i : ι} (hiσ : i ∈ σ.support)
     (hiτ : i ∈ τ.support) : σ = τ := by
   have hagree (j : ι) (hjσ : j ∈ σ.support) (hjτ : j ∈ τ.support) : σ j = τ j :=
     Option.some.inj ((hσ.2 j hjσ).symm.trans (hτ.2 j hjτ))
@@ -7921,21 +7921,21 @@ theorem RealizesDirectedCycle.eq_of_mem_support {ι : Type*} [Fintype ι] [Decid
       rw [← hk, ← (horbit k).1]
       exact (horbit k).2.1
     exact (Equiv.Perm.notMem_support.mp hj).trans (Equiv.Perm.notMem_support.mp hjτ).symm
-theorem RealizesDirectedCycle.disjoint_support {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {f : ι → Option ι} {σ τ : Equiv.Perm ι} (hσ : RealizesDirectedCycle f σ)
-    (hτ : RealizesDirectedCycle f τ) (hne : σ ≠ τ) : Disjoint σ.support τ.support :=
+theorem qb.disjoint_support {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {f : ι → Option ι} {σ τ : Equiv.Perm ι} (hσ : qb f σ)
+    (hτ : qb f τ) (hne : σ ≠ τ) : Disjoint σ.support τ.support :=
   Finset.disjoint_left.mpr fun _ hiσ hiτ ↦ hne (hσ.eq_of_mem_support hτ hiσ hiτ)
-private def HasExactlyTwoDirectedCycles {ι : Type*} [Fintype ι] [DecidableEq ι]
+private def zP {ι : Type*} [Fintype ι] [DecidableEq ι]
     (f : ι → Option ι) (σ τ : Equiv.Perm ι) : Prop :=
-  σ ≠ τ ∧ RealizesDirectedCycle f σ ∧ RealizesDirectedCycle f τ ∧
-    ∀ ρ, RealizesDirectedCycle f ρ → ρ = σ ∨ ρ = τ
+  σ ≠ τ ∧ qb f σ ∧ qb f τ ∧
+    ∀ ρ, qb f ρ → ρ = σ ∨ ρ = τ
 theorem hasExactlyTwoDirectedCycles_iff_prescribedRows_erase
     {ι : Type*} [Fintype ι] [DecidableEq ι] {f : ι → Option ι}
     {σ τ : Equiv.Perm ι} (hσ : σ.IsCycle) (hτ : τ.IsCycle)
     (hd : Disjoint σ.support τ.support) :
-    HasExactlyTwoDirectedCycles f σ τ ↔
+    zP f σ τ ↔
       (∀ i ∈ σ.support ∪ τ.support, f i = if i ∈ σ.support then some (σ i) else some (τ i)) ∧
-      IsAcyclicSuccessor (eraseSuccessorRows (σ.support ∪ τ.support) f) := by
+      zB (qn (σ.support ∪ τ.support) f) := by
   constructor
   · rintro ⟨_, hs, ht, hsole⟩
     refine ⟨fun i hi ↦ ?_, fun ρ hρ ↦ ?_⟩
@@ -7945,9 +7945,9 @@ theorem hasExactlyTwoDirectedCycles_iff_prescribedRows_erase
     · have hout (i : ι) (hi : i ∈ ρ.support) : i ∉ σ.support ∪ τ.support := by
         intro h
         have harc := hρ.2 i hi
-        simp [eraseSuccessorRows, h] at harc
-      have hr : RealizesDirectedCycle f ρ :=
-        ⟨hρ.1, fun i hi ↦ by simpa [eraseSuccessorRows, hout i hi] using hρ.2 i hi⟩
+        simp [qn, h] at harc
+      have hr : qb f ρ :=
+        ⟨hρ.1, fun i hi ↦ by simpa [qn, hout i hi] using hρ.2 i hi⟩
       rcases hsole ρ hr with rfl | rfl
       · obtain ⟨i, hi⟩ := hσ.nonempty_support
         exact hout i hi (Finset.mem_union_left _ hi)
@@ -7958,9 +7958,9 @@ theorem hasExactlyTwoDirectedCycles_iff_prescribedRows_erase
       rintro rfl
       obtain ⟨i, hi⟩ := hσ.nonempty_support
       exact Finset.disjoint_left.mp hd hi hi
-    have hs : RealizesDirectedCycle f σ :=
+    have hs : qb f σ :=
       ⟨hσ, fun i hi ↦ by simpa [hi] using harc i (Finset.mem_union_left _ hi)⟩
-    have ht : RealizesDirectedCycle f τ :=
+    have ht : qb f τ :=
       ⟨hτ, fun i hi ↦ by
         have hn : i ∉ σ.support := fun hm ↦ Finset.disjoint_left.mp hd hm hi
         simpa [hn] using harc i (Finset.mem_union_right _ hi)⟩
@@ -7974,13 +7974,13 @@ theorem hasExactlyTwoDirectedCycles_iff_prescribedRows_erase
         rw [Finset.mem_union, not_or]
         exact ⟨Finset.disjoint_left.mp (hr.disjoint_support hs hρσ) hi,
           Finset.disjoint_left.mp (hr.disjoint_support ht hρτ) hi⟩
-      simpa [eraseSuccessorRows, hn] using hr.2 i hi⟩)
+      simpa [qn, hn] using hr.2 i hi⟩)
 open scoped Classical in
 theorem sum_product_hasExactlyTwoDirectedCycles_eq
     {ι : Type*} [Fintype ι] [DecidableEq ι] (w : ι → Option ι → ℝ)
     {σ τ : Equiv.Perm ι} (hσ : σ.IsCycle) (hτ : τ.IsCycle)
     (hd : Disjoint σ.support τ.support) :
-    (∑ f : ι → Option ι, if HasExactlyTwoDirectedCycles f σ τ then ∏ i, w i (f i) else 0) =
+    (∑ f : ι → Option ι, if zP f σ τ then ∏ i, w i (f i) else 0) =
       ((∏ i ∈ σ.support, w i (some (σ i))) * (∏ i ∈ τ.support, w i (some (τ i)))) *
         forestProductMass (eraseSuccessorWeights (σ.support ∪ τ.support) w) := by
   let s := σ.support ∪ τ.support
@@ -7997,20 +7997,20 @@ theorem sum_product_hasExactlyTwoDirectedCycles_eq
   intro f _
   rw [hasExactlyTwoDirectedCycles_iff_prescribedRows_erase hσ hτ hd]
   let A := ∀ i ∈ s, f i = a i
-  let F := IsAcyclicSuccessor (eraseSuccessorRows s f)
+  let F := zB (qn s f)
   by_cases ha : ∀ i ∈ s, f i = a i
-  · by_cases hf : IsAcyclicSuccessor (eraseSuccessorRows s f)
+  · by_cases hf : zB (qn s f)
     · rw [if_pos (show A ∧ F from ⟨ha, hf⟩), if_pos ha, if_pos hf, mul_one]
     · rw [if_neg (show ¬ (A ∧ F) from fun h ↦ hf h.2), if_pos ha, if_neg hf, mul_zero]
   · rw [if_neg (show ¬ (A ∧ F) from fun h ↦ ha h.1), if_neg ha, mul_zero]
 theorem measureReal_pi_exactlyTwoForwardCycles_eq {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    [MeasurableSingletonClass (Option (Fin n))] (d : DiagonalScorePairs n)
+    [MeasurableSingletonClass (Option (Fin n))] (d : qB n)
     {σ τ : Matching n} (hσ : σ.IsCycle) (hτ : τ.IsCycle)
     (hd : Disjoint σ.support τ.support)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) :
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ i, (qA d i).2 ∈ Icc 0 1) :
     (Measure.pi (normalizedStableScoreRowLaw d)).real
-      {r | HasExactlyTwoDirectedCycles (fun i ↦ forwardSuccessorOutcome d i (r i)) σ τ} =
+      {r | zP (fun i ↦ forwardSuccessorOutcome d i (r i)) σ τ} =
       ((∏ i ∈ σ.support, forwardOutcomeWeight d i (some (σ i))) *
         (∏ i ∈ τ.support, forwardOutcomeWeight d i (some (τ i)))) *
           forestProductMass
@@ -8018,20 +8018,20 @@ theorem measureReal_pi_exactlyTwoForwardCycles_eq {n : ℕ} [MeasurableSpace (Op
   classical
   change (Measure.pi (normalizedStableScoreRowLaw d)).real
     ((fun r i ↦ forwardSuccessorOutcome d i (r i)) ⁻¹'
-      {f | HasExactlyTwoDirectedCycles f σ τ}) = _
+      {f | zP f σ τ}) = _
   rw [measureReal_pi_forwardOutcome_eq_sum d hx hy]
   simpa only [Set.mem_ofPred_eq] using
     sum_product_hasExactlyTwoDirectedCycles_eq (forwardOutcomeWeight d) hσ hτ hd
 theorem measureReal_pi_exactlyTwoForwardCycles_le {n : ℕ} [MeasurableSpace (Option (Fin n))]
-    [MeasurableSingletonClass (Option (Fin n))] (d : DiagonalScorePairs n)
+    [MeasurableSingletonClass (Option (Fin n))] (d : qB n)
     {σ τ : Matching n} (hσ : σ.IsCycle) (hτ : τ.IsCycle)
     (hdisj : Disjoint σ.support τ.support)
-    (hx : ∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1)
-    (hy : ∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1)
-    (hY : 0 < ∑ i, (diagonalPairAt d i).2) {b : ℝ}
-    (hdef : HasForwardReferenceDeficit d b) :
+    (hx : ∀ i, (qA d i).1 ∈ Ico 0 1)
+    (hy : ∀ i, (qA d i).2 ∈ Icc 0 1)
+    (hY : 0 < ∑ i, (qA d i).2) {b : ℝ}
+    (hdef : zC d b) :
     (Measure.pi (normalizedStableScoreRowLaw d)).real
-      {r | HasExactlyTwoDirectedCycles (fun i ↦ forwardSuccessorOutcome d i (r i)) σ τ} ≤
+      {r | zP (fun i ↦ forwardSuccessorOutcome d i (r i)) σ τ} ≤
       ((∏ i ∈ σ.support, forwardOutcomeWeight d i (some (σ i))) *
         (∏ i ∈ τ.support, forwardOutcomeWeight d i (some (τ i)))) *
           (Real.exp 1 * (b + (∑ i, (forwardSpouseWeight d i) ^ 2) +
@@ -8039,7 +8039,7 @@ theorem measureReal_pi_exactlyTwoForwardCycles_le {n : ℕ} [MeasurableSpace (Op
   let w := forwardOutcomeWeight d
   let p := forwardSpouseWeight d
   let : ∀ i : Fin n, IsProbabilityMeasure (forwardSuccessorOutcomeLaw d i) := fun i ↦
-    forwardSuccessorOutcomeLaw_isProbabilityMeasure d i (hx i) hy
+    zv d i (hx i) hy
   have hw (i : Fin n) (o : Option (Fin n)) : 0 ≤ w i o := ENNReal.toReal_nonneg
   have hw₁ (i : Fin n) : ∑ o, w i o = 1 := by
     unfold w forwardOutcomeWeight
@@ -8051,7 +8051,7 @@ theorem measureReal_pi_exactlyTwoForwardCycles_le {n : ℕ} [MeasurableSpace (Op
     rw [← Finset.sum_div, div_self hY.ne']
   obtain ⟨δ, hd, hbudget, harc⟩ := hdef
   have harc' (i j : Fin n) (hij : i ≠ j) : (1 - δ i) * p j ≤ w i (some j) := by
-    let := normalizedStableScoreRowLaw_isProbabilityMeasure d i (hx i) hy
+    let := qY d i (hx i) hy
     rw [show w i (some j) = _ from forwardOutcomeWeight_some d i ⟨j, hij⟩]
     have h := ENNReal.toReal_mono (measure_ne_top _ _) (harc i ⟨j, hij⟩)
     rwa [ENNReal.toReal_ofReal (mul_nonneg (sub_nonneg.mpr (hd i).2) (hp j))] at h
@@ -8062,33 +8062,33 @@ theorem measureReal_pi_exactlyTwoForwardCycles_le {n : ℕ} [MeasurableSpace (Op
     w hw hw₁ hp ht hd harc').trans ?_
   exact mul_le_mul_of_nonneg_left
     (add_le_add (add_le_add hbudget le_rfl) le_rfl) (Real.exp_pos _).le
-private def HasExactlyTwoForwardExposedRotations {n : ℕ} (p : Profile n) (μ σ τ : Matching n) : Prop :=
+private def qS {n : ℕ} (p : Profile n) (μ σ τ : Matching n) : Prop :=
   σ ≠ τ ∧ IsExposedRotation p μ σ ∧ IsExposedRotation p μ τ ∧
     ∀ ρ, IsExposedRotation p μ ρ → ρ = σ ∨ ρ = τ
-private def exactlyTwoForwardExposedRowEvent {n : ℕ} (μ σ τ : Matching n)
-    (d : DiagonalScorePairs n) : Set (OffDiagonalScoreRows n) :=
-  {r | HasExactlyTwoForwardExposedRotations
-    (profileOfScores ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r))) μ σ τ}
+private def zJ {n : ℕ} (μ σ τ : Matching n)
+    (d : qB n) : Set (zK n) :=
+  {r | qS
+    (profileOfScores ((qD μ).symm (d, (qH n).symm r))) μ σ τ}
 theorem ae_diagonal_measureReal_exactlyTwoForwardExposed_le {n : ℕ}
     [MeasurableSpace (Option (Fin n))] [MeasurableSingletonClass (Option (Fin n))]
     (μ : Matching n) :
     ∀ᵐ d ∂diagonalScoreLaw n,
-      (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) →
-      (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) →
-      0 < (∑ i, (diagonalPairAt d i).2) →
-      ∀ (b : ℝ), HasForwardReferenceDeficit d b →
+      (∀ i, (qA d i).1 ∈ Ico 0 1) →
+      (∀ i, (qA d i).2 ∈ Icc 0 1) →
+      0 < (∑ i, (qA d i).2) →
+      ∀ (b : ℝ), zC d b →
         ∀ {σ τ : Matching n}, σ.IsCycle → τ.IsCycle → Disjoint σ.support τ.support →
           (Measure.pi (normalizedStableScoreRowLaw d)).real
-            (exactlyTwoForwardExposedRowEvent μ σ τ d) ≤
+            (zJ μ σ τ d) ≤
               ((∏ i ∈ σ.support, forwardOutcomeWeight d i (some (σ i))) *
                 (∏ i ∈ τ.support, forwardOutcomeWeight d i (some (τ i)))) *
                   (Real.exp 1 * (b + (∑ i, (forwardSpouseWeight d i) ^ 2) +
                     ∑ i ∈ σ.support ∪ τ.support, forwardSpouseWeight d i)) := by
   filter_upwards [ae_diagonal_ae_normalizedStableRows μ] with d hd
   intro hx hy hY b hdef σ τ hσ hτ hdisj
-  have heq : exactlyTwoForwardExposedRowEvent μ σ τ d
+  have heq : zJ μ σ τ d
       =ᵐ[Measure.pi (normalizedStableScoreRowLaw d)]
-      {r | HasExactlyTwoDirectedCycles (fun i ↦ forwardSuccessorOutcome d i (r i)) σ τ} := by
+      {r | zP (fun i ↦ forwardSuccessorOutcome d i (r i)) σ τ} := by
     filter_upwards [hd hx hy] with r hr
     have hbridge (ρ : Matching n) := realizesDirectedCycle_forwardOutcome_iff μ d r ρ hr.2 hr.1
     apply propext
@@ -8110,20 +8110,20 @@ theorem ae_diagonal_measureReal_exactlyTwoForwardExposed_le_of_goodDiagonalScore
     (hδ : (1 - 192 * (Real.log n) ^ 2 / n)⁻¹ * (1 - 24 * Real.log n / n)⁻¹ ≤
       1 + coexposureSuccessorPerturbation n) :
     ∀ᵐ d ∂diagonalScoreLaw n,
-      d ∈ goodDiagonalScores n →
-      (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) →
-      (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) →
-      ∀ (b : ℝ), HasForwardReferenceDeficit d b →
+      d ∈ qv n →
+      (∀ i, (qA d i).1 ∈ Ico 0 1) →
+      (∀ i, (qA d i).2 ∈ Icc 0 1) →
+      ∀ (b : ℝ), zC d b →
         ∀ {σ τ : Matching n}, σ.IsCycle → τ.IsCycle → Disjoint σ.support τ.support →
           (Measure.pi (normalizedStableScoreRowLaw d)).real
-            (exactlyTwoForwardExposedRowEvent μ σ τ d) ≤
+            (zJ μ σ τ d) ≤
               ((1 + coexposureSuccessorPerturbation n) ^ (σ.support ∪ τ.support).card *
                 ∏ i ∈ σ.support ∪ τ.support, forwardSpouseWeight d i) *
                   (Real.exp 1 * (b + (∑ i, (forwardSpouseWeight d i) ^ 2) +
                     ∑ i ∈ σ.support ∪ τ.support, forwardSpouseWeight d i)) := by
   filter_upwards [ae_diagonal_measureReal_exactlyTwoForwardExposed_le μ] with d hd
   intro hg hx hy b hb σ τ hσ hτ hdisj
-  have hY : 0 < ∑ i, (diagonalPairAt d i).2 := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hg.1
+  have hY : 0 < ∑ i, (qA d i).2 := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hg.1
   have hp (i : Fin n) : 0 ≤ forwardSpouseWeight d i := div_nonneg (hy i).1 hY.le
   have hb₀ : 0 ≤ b := by
     obtain ⟨δ, hδ, hsum, _⟩ := hb
@@ -8184,11 +8184,11 @@ theorem sum_measureReal_exactlyTwoForwardExposedLengths_le {n k l : ℕ}
     {p : Fin n → ℝ} (hp : ∀ i, 0 ≤ p i) (hp₁ : ∑ i, p i = 1)
     {b η : ℝ} (hb : 0 ≤ b) (hη : 0 ≤ η)
     (hcycle : ∀ {σ τ : Matching n}, σ.IsCycle → τ.IsCycle → Disjoint σ.support τ.support →
-      ν.real {x | HasExactlyTwoForwardExposedRotations (P x) μ σ τ} ≤
+      ν.real {x | qS (P x) μ σ τ} ≤
         ((1 + η) ^ (σ.support ∪ τ.support).card * ∏ i ∈ σ.support ∪ τ.support, p i) *
           (Real.exp 1 * (b + (∑ i, p i ^ 2) + ∑ i ∈ σ.support ∪ τ.support, p i))) :
     (∑ σ ∈ forwardCyclesOfLength n k, ∑ τ ∈ forwardCyclesOfLength n l,
-      ν.real {x | HasExactlyTwoForwardExposedRotations (P x) μ σ τ}) ≤
+      ν.real {x | qS (P x) μ σ τ}) ≤
       Real.exp 1 * (1 + η) ^ (k + l) *
         ((b + (∑ i, p i ^ 2) + ((k : ℝ) + l) * ∑ i, p i ^ 2) / ((k : ℝ) * l)) := by
   classical
@@ -8220,7 +8220,7 @@ theorem sum_measureReal_exactlyTwoForwardExposedLengths_le {n k l : ℕ}
           (Real.exp 1 * (b + s + (M σ + M τ))) = _
         unfold c
         ring
-      · have he : {x | HasExactlyTwoForwardExposedRotations (P x) μ σ τ} = ∅ := by
+      · have he : {x | qS (P x) μ σ τ} = ∅ := by
           apply Set.eq_empty_iff_forall_notMem.mpr
           intro x hx
           obtain ⟨hne, hσ, hτ, _⟩ := hx
@@ -8264,14 +8264,14 @@ theorem ae_diagonal_sum_measureReal_exactlyTwoForwardExposedLengths_le {n : ℕ}
     (hδ : (1 - 192 * (Real.log n) ^ 2 / n)⁻¹ * (1 - 24 * Real.log n / n)⁻¹ ≤
       1 + coexposureSuccessorPerturbation n) :
     ∀ᵐ d ∂diagonalScoreLaw n,
-      d ∈ goodDiagonalScores n →
-      (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) →
-      (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) →
-      ∀ (b : ℝ), HasForwardReferenceDeficit d b →
+      d ∈ qv n →
+      (∀ i, (qA d i).1 ∈ Ico 0 1) →
+      (∀ i, (qA d i).2 ∈ Icc 0 1) →
+      ∀ (b : ℝ), zC d b →
         ∀ k l : ℕ, 2 ≤ k → 2 ≤ l → k ≤ n → l ≤ n →
           (∑ σ ∈ forwardCyclesOfLength n k, ∑ τ ∈ forwardCyclesOfLength n l,
             (Measure.pi (normalizedStableScoreRowLaw d)).real
-              (exactlyTwoForwardExposedRowEvent μ σ τ d)) ≤
+              (zJ μ σ τ d)) ≤
             Real.exp 1 * (1 + coexposureSuccessorPerturbation n) ^ (k + l) *
               ((b + (∑ i, (forwardSpouseWeight d i) ^ 2) +
                 ((k : ℝ) + l) * ∑ i, (forwardSpouseWeight d i) ^ 2) / ((k : ℝ) * l)) := by
@@ -8279,7 +8279,7 @@ theorem ae_diagonal_sum_measureReal_exactlyTwoForwardExposedLengths_le {n : ℕ}
     [ae_diagonal_measureReal_exactlyTwoForwardExposed_le_of_goodDiagonalScores μ hA hB hδ]
     with d hd
   intro hg hx hy b hb k l hk hl hkn hln
-  have hY : 0 < ∑ i, (diagonalPairAt d i).2 := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hg.1
+  have hY : 0 < ∑ i, (qA d i).2 := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hg.1
   have hp (i : Fin n) : 0 ≤ forwardSpouseWeight d i := div_nonneg (hy i).1 hY.le
   have hp₁ : ∑ i, forwardSpouseWeight d i = 1 := by
     unfold forwardSpouseWeight
@@ -8370,21 +8370,21 @@ theorem ae_diagonal_sum_measureReal_exactlyTwoForwardExposedWindow_le {n : ℕ}
     (hδ : (1 - 192 * (Real.log n) ^ 2 / n)⁻¹ * (1 - 24 * Real.log n / n)⁻¹ ≤
       1 + coexposureSuccessorPerturbation n) :
     ∀ᵐ d ∂diagonalScoreLaw n,
-      d ∈ goodDiagonalScores n →
-      (∀ i, (diagonalPairAt d i).1 ∈ Ico 0 1) →
-      (∀ i, (diagonalPairAt d i).2 ∈ Icc 0 1) →
-      ∀ (b : ℝ), HasForwardReferenceDeficit d b →
+      d ∈ qv n →
+      (∀ i, (qA d i).1 ∈ Ico 0 1) →
+      (∀ i, (qA d i).2 ∈ Icc 0 1) →
+      ∀ (b : ℝ), zC d b →
         (∑ k ∈ forwardLengthWindow n α A, ∑ l ∈ forwardLengthWindow n α A,
           ∑ σ ∈ forwardCyclesOfLength n k, ∑ τ ∈ forwardCyclesOfLength n l,
             (Measure.pi (normalizedStableScoreRowLaw d)).real
-              (exactlyTwoForwardExposedRowEvent μ σ τ d)) ≤
+              (zJ μ σ τ d)) ≤
           Real.exp (1 + 2 * A) * ((A + 1) / α) ^ 2 *
             (b + (∑ i, (forwardSpouseWeight d i) ^ 2) +
               (2 * A * Real.sqrt n) * ∑ i, (forwardSpouseWeight d i) ^ 2) := by
   filter_upwards
     [ae_diagonal_sum_measureReal_exactlyTwoForwardExposedLengths_le hn μ hη₀ hA hB hδ] with d hd
   intro hg hx hy b hb
-  have hY : 0 < ∑ i, (diagonalPairAt d i).2 := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hg.1
+  have hY : 0 < ∑ i, (qA d i).2 := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 2) hg.1
   have hp (i : Fin n) : 0 ≤ forwardSpouseWeight d i := div_nonneg (hy i).1 hY.le
   have hb₀ : 0 ≤ b := by
     obtain ⟨δ, hδ, hsum, _⟩ := hb
@@ -8409,7 +8409,7 @@ open scoped BigOperators ENNReal
 namespace StepA
 theorem minimal_compl_inf_singletonAnchorIdeal_iff {α : Type*} [PartialOrder α]
     {r s : α} (hrs : ¬ r ≤ s) (hsr : ¬ s ≤ r) (t : α) :
-    Minimal (· ∉ (singletonAnchorIdeal r ⊓ singletonAnchorIdeal s : LowerSet α)) t ↔
+    Minimal (· ∉ (qr r ⊓ qr s : LowerSet α)) t ↔
       t = r ∨ t = s := by
   classical
   simp only [minimal_iff_forall_lt, LowerSet.mem_inf_iff, mem_singletonAnchorIdeal, not_not]
@@ -8430,75 +8430,75 @@ theorem minimal_compl_inf_singletonAnchorIdeal_iff {α : Type*} [PartialOrder α
     · exact ⟨fun h ↦ h.1 le_rfl, fun _ h ↦ ⟨h.not_ge, fun hs ↦ hsr (hs.trans h.le)⟩⟩
     · exact ⟨fun h ↦ h.2 le_rfl, fun _ h ↦ ⟨fun hr ↦ hrs (hr.trans h.le), h.not_ge⟩⟩
 variable {n : ℕ} {p : Profile n} {μ₀ : Matching n}
-private noncomputable def twoRotationAnchor (hopt : IsManOptimal p μ₀) (r s : Rotation p μ₀) :
+private noncomputable def twoRotationAnchor (hopt : qc p μ₀) (r s : qT p μ₀) :
     {μ : Matching n // IsStable p μ} :=
-  (stableMatchingEquivRotationIdeals hopt).symm (singletonAnchorIdeal r ⊓ singletonAnchorIdeal s)
-theorem eliminatedRotations_twoRotationAnchor (hopt : IsManOptimal p μ₀) (r s : Rotation p μ₀) :
-    eliminatedRotations p μ₀ (twoRotationAnchor hopt r s).val =
-      eliminatedRotations p μ₀ (singletonRotationAnchor hopt r).val ∩
-        eliminatedRotations p μ₀ (singletonRotationAnchor hopt s).val := by
+  (stableMatchingEquivRotationIdeals hopt).symm (qr r ⊓ qr s)
+theorem eliminatedRotations_twoRotationAnchor (hopt : qc p μ₀) (r s : qT p μ₀) :
+    qM p μ₀ (twoRotationAnchor hopt r s).val =
+      qM p μ₀ (singletonRotationAnchor hopt r).val ∩
+        qM p μ₀ (singletonRotationAnchor hopt s).val := by
   let e := stableMatchingEquivRotationIdeals hopt
-  rw [eliminatedRotations_singletonRotationAnchor, eliminatedRotations_singletonRotationAnchor]
-  exact congrArg (fun I : LowerSet (Rotation p μ₀) ↦ (I : Set (Rotation p μ₀)))
-    (e.apply_symm_apply (singletonAnchorIdeal r ⊓ singletonAnchorIdeal s))
-private theorem singletonAnchor_pref_iff (hopt : IsManOptimal p μ₀)
-    (r s : Rotation p μ₀) :
-    MenWeaklyPrefer p (singletonRotationAnchor hopt r).val
+  rw [qe, qe]
+  exact congrArg (fun I : LowerSet (qT p μ₀) ↦ (I : Set (qT p μ₀)))
+    (e.apply_symm_apply (qr r ⊓ qr s))
+private theorem singletonAnchor_pref_iff (hopt : qc p μ₀)
+    (r s : qT p μ₀) :
+    qw p (singletonRotationAnchor hopt r).val
         (singletonRotationAnchor hopt s).val ↔ r ≤ s := by
-  rw [← eliminatedRotations_subset_iff hopt (singletonRotationAnchor hopt r).property
-    (singletonRotationAnchor hopt s).property, eliminatedRotations_singletonRotationAnchor,
-    eliminatedRotations_singletonRotationAnchor]
+  rw [← zT hopt (singletonRotationAnchor hopt r).property
+    (singletonRotationAnchor hopt s).property, qe,
+    qe]
   constructor
   · intro h
     by_contra hrs
     exact h (show s ∈ (Set.Ici r)ᶜ from hrs) (Set.mem_Ici.mpr le_rfl)
   · exact fun hrs _ hx hs ↦ hx (hrs.trans hs)
-theorem isExposedAt_twoRotationAnchor_iff (hopt : IsManOptimal p μ₀)
-    {r s : Rotation p μ₀} (hrs : ¬ r ≤ s) (hsr : ¬ s ≤ r) (t : Rotation p μ₀) :
+theorem zF (hopt : qc p μ₀)
+    {r s : qT p μ₀} (hrs : ¬ r ≤ s) (hsr : ¬ s ≤ r) (t : qT p μ₀) :
     t.IsExposedAt (twoRotationAnchor hopt r s).val ↔ t = r ∨ t = s := by
   let μ := twoRotationAnchor hopt r s
-  rw [Rotation.isExposedAt_iff_minimal hopt μ.property,
-    eliminatedRotations_twoRotationAnchor, eliminatedRotations_singletonRotationAnchor,
-    eliminatedRotations_singletonRotationAnchor]
+  rw [qT.isExposedAt_iff_minimal hopt μ.property,
+    eliminatedRotations_twoRotationAnchor, qe,
+    qe]
   exact minimal_compl_inf_singletonAnchorIdeal_iff hrs hsr t
 theorem hasExactlyTwoForwardExposedRotations_twoRotationAnchor
-    (hopt : IsManOptimal p μ₀) {r s : Rotation p μ₀} (hrs : ¬ r ≤ s) (hsr : ¬ s ≤ r) :
-    HasExactlyTwoForwardExposedRotations p (twoRotationAnchor hopt r s).val
+    (hopt : qc p μ₀) {r s : qT p μ₀} (hrs : ¬ r ≤ s) (hsr : ¬ s ≤ r) :
+    qS p (twoRotationAnchor hopt r s).val
       r.val.cycle s.val.cycle := by
   let μ := twoRotationAnchor hopt r s
-  have he (t : Rotation p μ₀) := isExposedAt_twoRotationAnchor_iff hopt hrs hsr t
+  have he (t : qT p μ₀) := zF hopt hrs hsr t
   have hr := (he r).mpr (Or.inl rfl)
   have hs := (he s).mpr (Or.inr rfl)
   refine ⟨fun h ↦ hrs (le_of_eq ?_), hr.1, hs.1, fun τ hτ ↦ ?_⟩
-  · exact Subtype.ext (hr.2.symm.trans ((congrArg (rotationLabel μ.val) h).trans hs.2))
-  · let t := rotationOfExposed hopt μ.property hτ
+  · exact Subtype.ext (hr.2.symm.trans ((congrArg (qz μ.val) h).trans hs.2))
+  · let t := zV hopt μ.property hτ
     rcases (he t).mp ⟨hτ, rfl⟩ with h | h
-    · exact Or.inl (congrArg (fun q : Rotation p μ₀ ↦ q.val.cycle) h)
-    · exact Or.inr (congrArg (fun q : Rotation p μ₀ ↦ q.val.cycle) h)
-theorem Rotation.IsExposedAt.eq_of_cycle_eq {μ : Matching n} {r s : Rotation p μ₀}
+    · exact Or.inl (congrArg (fun q : qT p μ₀ ↦ q.val.cycle) h)
+    · exact Or.inr (congrArg (fun q : qT p μ₀ ↦ q.val.cycle) h)
+theorem qT.IsExposedAt.eq_of_cycle_eq {μ : Matching n} {r s : qT p μ₀}
     (hr : r.IsExposedAt μ) (hs : s.IsExposedAt μ) (he : r.val.cycle = s.val.cycle) : r = s :=
-  Subtype.ext (hr.2.symm.trans ((congrArg (rotationLabel μ) he).trans hs.2))
-private abbrev IncomparableEligiblePivotPair {x : ScoreProfile n} {μ₀ : Matching n}
-    (hopt : IsManOptimal (profileOfScores x) μ₀) (b A B : ℝ) :=
-  {rs : Rotation (profileOfScores x) μ₀ × Rotation (profileOfScores x) μ₀ //
+  Subtype.ext (hr.2.symm.trans ((congrArg (qz μ) he).trans hs.2))
+private abbrev IncomparableEligiblePivotPair {x : qG n} {μ₀ : Matching n}
+    (hopt : qc (profileOfScores x) μ₀) (b A B : ℝ) :=
+  {rs : qT (profileOfScores x) μ₀ × qT (profileOfScores x) μ₀ //
     (¬ rs.1 ≤ rs.2) ∧ (¬ rs.2 ≤ rs.1) ∧
-      IsLocallyEligiblePivot b A B x (singletonRotationAnchor hopt rs.1).val rs.1.val.cycle ∧
-      IsLocallyEligiblePivot b A B x (singletonRotationAnchor hopt rs.2).val rs.2.val.cycle}
-private abbrev MarkedTwoForwardExposedWindow (p : Profile n) (b A : ℝ) :=
+      zL b A B x (singletonRotationAnchor hopt rs.1).val rs.1.val.cycle ∧
+      zL b A B x (singletonRotationAnchor hopt rs.2).val rs.2.val.cycle}
+private abbrev zD (p : Profile n) (b A : ℝ) :=
   {M : Matching n × Matching n × Matching n //
-    IsStable p M.1 ∧ HasExactlyTwoForwardExposedRotations p M.1 M.2.1 M.2.2 ∧
+    IsStable p M.1 ∧ qS p M.1 M.2.1 M.2.2 ∧
       M.2.1.support.card ∈ forwardLengthWindow n b A ∧
       M.2.2.support.card ∈ forwardLengthWindow n b A}
-theorem IsLocallyEligiblePivot.mem_forwardLengthWindow {x : ScoreProfile n}
-    {μ ρ : Matching n} {b A B : ℝ} (h : IsLocallyEligiblePivot b A B x μ ρ)
+theorem zL.mem_forwardLengthWindow {x : qG n}
+    {μ ρ : Matching n} {b A B : ℝ} (h : zL b A B x μ ρ)
     (hρ : ρ.IsCycle) : ρ.support.card ∈ forwardLengthWindow n b A := by
   rw [forwardLengthWindow, Finset.mem_filter, Finset.mem_Icc]
   have hcard : ρ.support.card ≤ n := by simpa using ρ.support.card_le_univ
-  exact ⟨⟨hρ.two_le_card_support, hcard⟩, (LocalPivotGeometry.length_lower h.1), (LocalPivotGeometry.length_upper h.1)⟩
-private noncomputable def incomparableEligiblePivotPairEmbedding {x : ScoreProfile n}
-    (hopt : IsManOptimal (profileOfScores x) μ₀) (b A B : ℝ) :
+  exact ⟨⟨hρ.two_le_card_support, hcard⟩, (zM.length_lower h.1), (zM.length_upper h.1)⟩
+private noncomputable def incomparableEligiblePivotPairEmbedding {x : qG n}
+    (hopt : qc (profileOfScores x) μ₀) (b A B : ℝ) :
     IncomparableEligiblePivotPair hopt b A B ↪
-      MarkedTwoForwardExposedWindow (profileOfScores x) b A where
+      zD (profileOfScores x) b A where
   toFun z := by
     let μ := twoRotationAnchor hopt z.val.1 z.val.2
     have ht := hasExactlyTwoForwardExposedRotations_twoRotationAnchor hopt
@@ -8514,33 +8514,33 @@ private noncomputable def incomparableEligiblePivotPairEmbedding {x : ScoreProfi
     have hc₁ : z.val.1.val.cycle = w.val.1.val.cycle := congrArg (fun M ↦ M.val.2.1) h
     have hc₂ : z.val.2.val.cycle = w.val.2.val.cycle := congrArg (fun M ↦ M.val.2.2) h
     have hz₁ : z.val.1.IsExposedAt μ.val :=
-      (isExposedAt_twoRotationAnchor_iff hopt z.property.1 z.property.2.1 _).mpr (Or.inl rfl)
+      (zF hopt z.property.1 z.property.2.1 _).mpr (Or.inl rfl)
     have hz₂ : z.val.2.IsExposedAt μ.val :=
-      (isExposedAt_twoRotationAnchor_iff hopt z.property.1 z.property.2.1 _).mpr (Or.inr rfl)
+      (zF hopt z.property.1 z.property.2.1 _).mpr (Or.inr rfl)
     have hw₁ : w.val.1.IsExposedAt ν.val :=
-      (isExposedAt_twoRotationAnchor_iff hopt w.property.1 w.property.2.1 _).mpr (Or.inl rfl)
+      (zF hopt w.property.1 w.property.2.1 _).mpr (Or.inl rfl)
     have hw₂ : w.val.2.IsExposedAt ν.val :=
-      (isExposedAt_twoRotationAnchor_iff hopt w.property.1 w.property.2.1 _).mpr (Or.inr rfl)
+      (zF hopt w.property.1 w.property.2.1 _).mpr (Or.inr rfl)
     rw [← hμ] at hw₁ hw₂
     exact Subtype.ext (Prod.ext (hz₁.eq_of_cycle_eq hw₁ hc₁) (hz₂.eq_of_cycle_eq hw₂ hc₂))
-theorem card_incomparableEligiblePivotPair_le {x : ScoreProfile n}
-    (hopt : IsManOptimal (profileOfScores x) μ₀) (b A B : ℝ) :
+theorem card_incomparableEligiblePivotPair_le {x : qG n}
+    (hopt : qc (profileOfScores x) μ₀) (b A B : ℝ) :
     Nat.card (IncomparableEligiblePivotPair hopt b A B) ≤
-      Nat.card (MarkedTwoForwardExposedWindow (profileOfScores x) b A) :=
+      Nat.card (zD (profileOfScores x) b A) :=
   Nat.card_le_card_of_injective _ (incomparableEligiblePivotPairEmbedding hopt b A B).injective
-private abbrev IncomparableEligibleAnchorMarks (b A B : ℝ) (x : ScoreProfile n) :=
+private abbrev qO (b A B : ℝ) (x : qG n) :=
   {ij : (Matching n × Matching n) × (Matching n × Matching n) //
-    IsScoreStable x ij.1.1 ∧ IsScoreStable x ij.2.1 ∧
-      IsLocallyEligiblePivot b A B x ij.1.1 ij.1.2 ∧
-      IsLocallyEligiblePivot b A B x ij.2.1 ij.2.2 ∧
-      (¬ MenWeaklyPrefer (profileOfScores x) ij.1.1 ij.2.1) ∧
-      (¬ MenWeaklyPrefer (profileOfScores x) ij.2.1 ij.1.1)}
-private theorem eq_singletonRotationAnchor_of_isSoleForwardExposed
-    (hopt : IsManOptimal p μ₀) {μ σ : Matching n} (hμ : IsStable p μ)
+    qE x ij.1.1 ∧ qE x ij.2.1 ∧
+      zL b A B x ij.1.1 ij.1.2 ∧
+      zL b A B x ij.2.1 ij.2.2 ∧
+      (¬ qw (profileOfScores x) ij.1.1 ij.2.1) ∧
+      (¬ qw (profileOfScores x) ij.2.1 ij.1.1)}
+private theorem zo
+    (hopt : qc p μ₀) {μ σ : Matching n} (hμ : IsStable p μ)
     (hσ : IsSoleForwardExposedRotation p μ σ) :
     (⟨μ, hμ⟩ : {μ : Matching n // IsStable p μ}) =
-      singletonRotationAnchor hopt (rotationOfExposed hopt hμ hσ.1) := by
-  let r := rotationOfExposed hopt hμ hσ.1
+      singletonRotationAnchor hopt (zV hopt hμ hσ.1) := by
+  let r := zV hopt hμ hσ.1
   apply (eq_singletonRotationAnchor_iff hopt r _).mpr
   intro s
   constructor
@@ -8549,30 +8549,30 @@ private theorem eq_singletonRotationAnchor_of_isSoleForwardExposed
       (hσ.2 _ hs.1)
   · rintro rfl
     exact ⟨hσ.1, rfl⟩
-private noncomputable def incomparableEligibleAnchorMarksEmbedding {x : ScoreProfile n}
-    (hopt : IsManOptimal (profileOfScores x) μ₀) (ht : ∀ row, Function.Injective (x row))
-    (b A B : ℝ) : IncomparableEligibleAnchorMarks b A B x ↪
+private noncomputable def incomparableEligibleAnchorMarksEmbedding {x : qG n}
+    (hopt : qc (profileOfScores x) μ₀) (ht : ∀ row, Function.Injective (x row))
+    (b A B : ℝ) : qO b A B x ↪
       IncomparableEligiblePivotPair hopt b A B := by
-  let hs (z : IncomparableEligibleAnchorMarks b A B x) :
+  let hs (z : qO b A B x) :
       IsStable (profileOfScores x) z.val.1.1 :=
-    (isStable_profileOfScores_iff ht _).mpr z.property.1
-  let ht' (z : IncomparableEligibleAnchorMarks b A B x) :
+    (zf ht _).mpr z.property.1
+  let ht' (z : qO b A B x) :
       IsStable (profileOfScores x) z.val.2.1 :=
-    (isStable_profileOfScores_iff ht _).mpr z.property.2.1
-  let he₁ (z : IncomparableEligibleAnchorMarks b A B x) :=
+    (zf ht _).mpr z.property.2.1
+  let he₁ (z : qO b A B x) :=
     z.property.2.2.1.isSoleForwardExposed ht
-  let he₂ (z : IncomparableEligibleAnchorMarks b A B x) :=
+  let he₂ (z : qO b A B x) :=
     z.property.2.2.2.1.isSoleForwardExposed ht
-  let r (z : IncomparableEligibleAnchorMarks b A B x) :=
-    rotationOfExposed hopt (hs z) (he₁ z).1
-  let s (z : IncomparableEligibleAnchorMarks b A B x) :=
-    rotationOfExposed hopt (ht' z) (he₂ z).1
-  have hr (z : IncomparableEligibleAnchorMarks b A B x) :
+  let r (z : qO b A B x) :=
+    zV hopt (hs z) (he₁ z).1
+  let s (z : qO b A B x) :=
+    zV hopt (ht' z) (he₂ z).1
+  have hr (z : qO b A B x) :
       z.val.1.1 = (singletonRotationAnchor hopt (r z)).val :=
-    congrArg Subtype.val (eq_singletonRotationAnchor_of_isSoleForwardExposed hopt (hs z) (he₁ z))
-  have hq (z : IncomparableEligibleAnchorMarks b A B x) :
+    congrArg Subtype.val (zo hopt (hs z) (he₁ z))
+  have hq (z : qO b A B x) :
       z.val.2.1 = (singletonRotationAnchor hopt (s z)).val :=
-    congrArg Subtype.val (eq_singletonRotationAnchor_of_isSoleForwardExposed hopt (ht' z) (he₂ z))
+    congrArg Subtype.val (zo hopt (ht' z) (he₂ z))
   refine ⟨fun z ↦ ⟨(r z, s z), ?_, ?_, ?_, ?_⟩, ?_⟩
   · intro h
     apply z.property.2.2.2.2.1
@@ -8590,37 +8590,37 @@ private noncomputable def incomparableEligibleAnchorMarksEmbedding {x : ScorePro
     apply Subtype.ext
     exact Prod.ext
       (Prod.ext ((hr z).trans ((congrArg (fun t ↦ (singletonRotationAnchor hopt t).val) h₁).trans
-        (hr w).symm)) (congrArg (fun t : Rotation (profileOfScores x) μ₀ ↦ t.val.cycle) h₁))
+        (hr w).symm)) (congrArg (fun t : qT (profileOfScores x) μ₀ ↦ t.val.cycle) h₁))
       (Prod.ext ((hq z).trans ((congrArg (fun t ↦ (singletonRotationAnchor hopt t).val) h₂).trans
-        (hq w).symm)) (congrArg (fun t : Rotation (profileOfScores x) μ₀ ↦ t.val.cycle) h₂))
-theorem card_incomparableEligibleAnchorMarks_le {x : ScoreProfile n}
+        (hq w).symm)) (congrArg (fun t : qT (profileOfScores x) μ₀ ↦ t.val.cycle) h₂))
+theorem card_incomparableEligibleAnchorMarks_le {x : qG n}
     (ht : ∀ row, Function.Injective (x row)) (b A B : ℝ) :
-    Nat.card (IncomparableEligibleAnchorMarks b A B x) ≤
-      Nat.card (MarkedTwoForwardExposedWindow (profileOfScores x) b A) := by
-  rcases isEmpty_or_nonempty (IncomparableEligibleAnchorMarks b A B x) with he | ⟨⟨z⟩⟩
+    Nat.card (qO b A B x) ≤
+      Nat.card (zD (profileOfScores x) b A) := by
+  rcases isEmpty_or_nonempty (qO b A B x) with he | ⟨⟨z⟩⟩
   · rw [Nat.card_of_isEmpty]
     exact Nat.zero_le _
   · obtain ⟨μ₀, hopt⟩ := exists_manOptimal_of_exists_stable
-      ⟨z.val.1.1, (isStable_profileOfScores_iff ht _).mpr z.property.1⟩
+      ⟨z.val.1.1, (zf ht _).mpr z.property.1⟩
     exact (Nat.card_le_card_of_injective _
       (incomparableEligibleAnchorMarksEmbedding hopt ht b A B).injective).trans
         (card_incomparableEligiblePivotPair_le hopt b A B)
-private def HasTwoForwardExposedWindow (p : Profile n) (μ : Matching n) (b A : ℝ) : Prop :=
-  ∃ σ τ : Matching n, HasExactlyTwoForwardExposedRotations p μ σ τ ∧
+private def qd (p : Profile n) (μ : Matching n) (b A : ℝ) : Prop :=
+  ∃ σ τ : Matching n, qS p μ σ τ ∧
     σ.support.card ∈ forwardLengthWindow n b A ∧ τ.support.card ∈ forwardLengthWindow n b A
 theorem measureReal_hasTwoForwardExposedWindow_le {Ω : Type*} [MeasurableSpace Ω]
     (ν : Measure Ω) (P : Ω → Profile n) (μ : Matching n) (b A : ℝ) :
-    ν.real {x | HasTwoForwardExposedWindow (P x) μ b A} ≤
+    ν.real {x | qd (P x) μ b A} ≤
       ∑ k ∈ forwardLengthWindow n b A, ∑ l ∈ forwardLengthWindow n b A,
         ∑ σ ∈ forwardCyclesOfLength n k, ∑ τ ∈ forwardCyclesOfLength n l,
-          ν.real {x | HasExactlyTwoForwardExposedRotations (P x) μ σ τ} := by
+          ν.real {x | qS (P x) μ σ τ} := by
   classical
   let L := forwardLengthWindow n b A
-  have heq : {x | HasTwoForwardExposedWindow (P x) μ b A} =
+  have heq : {x | qd (P x) μ b A} =
       ⋃ k ∈ L, ⋃ l ∈ L, ⋃ σ ∈ forwardCyclesOfLength n k, ⋃ τ ∈ forwardCyclesOfLength n l,
-        {x | HasExactlyTwoForwardExposedRotations (P x) μ σ τ} := by
+        {x | qS (P x) μ σ τ} := by
     ext x
-    simp only [HasTwoForwardExposedWindow, mem_ofPred_eq, mem_iUnion]
+    simp only [qd, mem_ofPred_eq, mem_iUnion]
     constructor
     · rintro ⟨σ, τ, h, hk, hl⟩
       refine ⟨σ.support.card, hk, τ.support.card, hl, σ, ?_, τ, ?_, h⟩
@@ -8634,27 +8634,27 @@ theorem measureReal_hasTwoForwardExposedWindow_le {Ω : Type*} [MeasurableSpace 
   refine (measureReal_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun l _ ↦ ?_)
   refine (measureReal_biUnion_finset_le _ _).trans (Finset.sum_le_sum fun σ _ ↦ ?_)
   exact measureReal_biUnion_finset_le _ _
-private def scoreStableTwoForwardWindowEvent (μ : Matching n) (b A : ℝ) : Set (ScoreProfile n) :=
-  {x | IsScoreStable x μ ∧ HasTwoForwardExposedWindow (profileOfScores x) μ b A}
+private def qg (μ : Matching n) (b A : ℝ) : Set (qG n) :=
+  {x | qE x μ ∧ qd (profileOfScores x) μ b A}
 theorem measurableSet_scoreStableTwoForwardWindowEvent (μ : Matching n) (b A : ℝ) :
-    MeasurableSet (scoreStableTwoForwardWindowEvent μ b A) :=
-  (measurableSet_isScoreStable μ).inter
+    MeasurableSet (qg μ b A) :=
+  (zO μ).inter
     (measurable_profileOfScores n (MeasurableSet.of_discrete :
-      MeasurableSet {p : Profile n | HasTwoForwardExposedWindow p μ b A}))
+      MeasurableSet {p : Profile n | qd p μ b A}))
 private noncomputable def twoForwardWindowConstant (b A : ℝ) : ℝ :=
   Real.exp (1 + 2 * A) * ((A + 1) / b) ^ 2 * (27 + 48 * A)
 theorem eventually_sum_measure_scoreStableTwoForwardWindowEvent_le {b A : ℝ}
     (hb : 0 < b) (hA₀ : 0 ≤ A) :
     ∀ᶠ n : ℕ in atTop,
-      (∑ μ : Matching n, continuousScoreLaw n (scoreStableTwoForwardWindowEvent μ b A)) ≤
+      (∑ μ : Matching n, continuousScoreLaw n (qg μ b A)) ≤
         ENNReal.ofReal (meanUpperConstant * twoForwardWindowConstant b A * Real.sqrt n * Real.log n +
           (n : ℝ) ^ (-3 : ℝ)) := by
-  filter_upwards [eventually_coexposureSuccessorPerturbation_bounds,
+  filter_upwards [zq,
     eventually_hasForwardReferenceDeficit_of_singletonLengthGoodDiagonal,
     eventually_sum_measure_badSingletonLengthDiagonal_le,
-    eventually_expectedNumStableMatchings_le_meanUpper] with n hp hdef hbad hmean
+    zn] with n hp hdef hbad hmean
   obtain ⟨hn, hη₀, hη, hA, hB, hδ⟩ := hp
-  let C := singletonLengthGoodDiagonal n
+  let C := qy n
   let D := Real.exp (1 + 2 * A) * ((A + 1) / b) ^ 2
   let c := twoForwardWindowConstant b A
   have hn₀ : 0 < (n : ℝ) := Nat.cast_pos.mpr hn
@@ -8675,18 +8675,18 @@ theorem eventually_sum_measure_scoreStableTwoForwardWindowEvent_le {b A : ℝ}
     ring
   have hg (μ : Matching n) :
       continuousScoreLaw n
-        {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C ∧
-          HasTwoForwardExposedWindow (profileOfScores x) μ b A} ≤
-        continuousScoreLaw n {x | IsScoreStable x μ} * ENNReal.ofReal (c / Real.sqrt n) := by
+        {x | qE x μ ∧ (qD μ x).1 ∈ C ∧
+          qd (profileOfScores x) μ b A} ≤
+        continuousScoreLaw n {x | qE x μ} * ENNReal.ofReal (c / Real.sqrt n) := by
     let : MeasurableSpace (Option (Fin n)) := ⊤
     let : MeasurableSingletonClass (Option (Fin n)) := ⟨fun _ ↦ trivial⟩
     refine measure_scoreStable_diagonal_rankEvent_le μ (measurableSet_singletonLengthGoodDiagonal n)
-      (fun _ h ↦ ⟨h.2.1, h.2.2.1⟩) {p | HasTwoForwardExposedWindow p μ b A} ?_
+      (fun _ h ↦ ⟨h.2.1, h.2.2.1⟩) {p | qd p μ b A} ?_
     filter_upwards [ae_diagonal_sum_measureReal_exactlyTwoForwardExposedWindow_le
       hn μ hb hA₀ hη₀ hη hA hB hδ] with d hd
     intro h
-    let P (r : OffDiagonalScoreRows n) :=
-      profileOfScores ((splitScorePairs μ).symm (d, (offDiagonalRowsEquiv n).symm r))
+    let P (r : zK n) :=
+      profileOfScores ((qD μ).symm (d, (qH n).symm r))
     refine (measureReal_hasTwoForwardExposedWindow_le _ P μ b A).trans
       ((hd h.1 h.2.1 h.2.2.1 _ (hdef d h)).trans ?_)
     have hds : (∑ i, (forwardSpouseWeight d i) ^ 2) ≤ 24 / (n : ℝ) := h.2.2.2.2.1
@@ -8701,26 +8701,26 @@ theorem eventually_sum_measure_scoreStableTwoForwardWindowEvent_le {b A : ℝ}
         exact mul_le_mul_of_nonneg_left (add_le_add_left hbud _) hD
       _ = _ := by unfold c twoForwardWindowConstant D; ring
   have hm (μ : Matching n) :
-      continuousScoreLaw n (scoreStableTwoForwardWindowEvent μ b A) ≤
-        continuousScoreLaw n {x | IsScoreStable x μ} * ENNReal.ofReal (c / Real.sqrt n) +
+      continuousScoreLaw n (qg μ b A) ≤
+        continuousScoreLaw n {x | qE x μ} * ENNReal.ofReal (c / Real.sqrt n) +
           continuousScoreLaw n (badSingletonLengthDiagonalEvent μ C) := by
-    refine (measure_mono (t := {x | IsScoreStable x μ ∧ (splitScorePairs μ x).1 ∈ C ∧
-      HasTwoForwardExposedWindow (profileOfScores x) μ b A} ∪
+    refine (measure_mono (t := {x | qE x μ ∧ (qD μ x).1 ∈ C ∧
+      qd (profileOfScores x) μ b A} ∪
       badSingletonLengthDiagonalEvent μ C) ?_).trans ((measure_union_le _ _).trans
         (add_le_add (hg μ) le_rfl))
     intro x hx
-    by_cases h : (splitScorePairs μ x).1 ∈ C
+    by_cases h : (qD μ x).1 ∈ C
     · exact Or.inl ⟨hx.1, h, hx.2⟩
     · exact Or.inr ⟨hx.1, h⟩
   calc
-    _ ≤ ∑ μ : Matching n, (continuousScoreLaw n {x | IsScoreStable x μ} *
+    _ ≤ ∑ μ : Matching n, (continuousScoreLaw n {x | qE x μ} *
         ENNReal.ofReal (c / Real.sqrt n) +
           continuousScoreLaw n (badSingletonLengthDiagonalEvent μ C)) :=
       Finset.sum_le_sum fun μ _ ↦ hm μ
     _ ≤ ENNReal.ofReal (meanUpperConstant * ((n : ℝ) * Real.log n)) *
         ENNReal.ofReal (c / Real.sqrt n) +
         ENNReal.ofReal ((n : ℝ) ^ (-3 : ℝ)) := by
-      rw [Finset.sum_add_distrib, ← Finset.sum_mul, sum_measure_scoreStable_eq_expected]
+      rw [Finset.sum_add_distrib, ← Finset.sum_mul, zU]
       exact add_le_add (mul_le_mul_left (ENNReal.ofReal_le_ofReal hmean) _) hbad
     _ = _ := by
       have hM := meanUpperConstant_nonneg
@@ -8734,17 +8734,17 @@ theorem eventually_sum_measure_scoreStableTwoForwardWindowEvent_le {b A : ℝ}
             (n : ℝ) ^ (-3 : ℝ) := by ring
         _ = _ := by rw [hquot]
 theorem card_markedTwoForwardExposedWindow_le (p : Profile n) (b A : ℝ) :
-    Nat.card (MarkedTwoForwardExposedWindow p b A) ≤
-      2 * Nat.card {μ : Matching n // IsStable p μ ∧ HasTwoForwardExposedWindow p μ b A} := by
+    Nat.card (zD p b A) ≤
+      2 * Nat.card {μ : Matching n // IsStable p μ ∧ qd p μ b A} := by
   classical
-  let T := {μ : Matching n // IsStable p μ ∧ HasTwoForwardExposedWindow p μ b A}
-  let base (z : MarkedTwoForwardExposedWindow p b A) : T :=
+  let T := {μ : Matching n // IsStable p μ ∧ qd p μ b A}
+  let base (z : zD p b A) : T :=
     ⟨z.val.1, z.property.1, z.val.2.1, z.val.2.2, z.property.2⟩
   let first (μ : T) := Classical.choose μ.property.2
   let second (μ : T) := Classical.choose (Classical.choose_spec μ.property.2)
-  have htwo (μ : T) : HasExactlyTwoForwardExposedRotations p μ.val (first μ) (second μ) :=
+  have htwo (μ : T) : qS p μ.val (first μ) (second μ) :=
     (Classical.choose_spec (Classical.choose_spec μ.property.2)).1
-  let f (z : MarkedTwoForwardExposedWindow p b A) : T × Bool :=
+  let f (z : zD p b A) : T × Bool :=
     (base z, decide (z.val.2.1 = first (base z)))
   have hfi : Function.Injective f := by
     intro z w h
@@ -8767,20 +8767,20 @@ theorem card_markedTwoForwardExposedWindow_le (p : Profile n) (b A : ℝ) :
   calc
     _ ≤ Nat.card (T × Bool) := Nat.card_le_card_of_injective f hfi
     _ = 2 * Nat.card T := by rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Bool)]; simp [mul_comm]
-theorem card_incomparableEligibleAnchorMarks_le_sum {x : ScoreProfile n}
+theorem card_incomparableEligibleAnchorMarks_le_sum {x : qG n}
     (ht : ∀ row, Function.Injective (x row)) (b A B : ℝ) :
-    (Nat.card (IncomparableEligibleAnchorMarks b A B x) : ℝ≥0∞) ≤
-      2 * ∑ μ : Matching n, (scoreStableTwoForwardWindowEvent μ b A).indicator (fun _ ↦ 1) x := by
+    (Nat.card (qO b A B x) : ℝ≥0∞) ≤
+      2 * ∑ μ : Matching n, (qg μ b A).indicator (fun _ ↦ 1) x := by
   classical
   let P (μ : Matching n) :=
-    IsStable (profileOfScores x) μ ∧ HasTwoForwardExposedWindow (profileOfScores x) μ b A
+    IsStable (profileOfScores x) μ ∧ qd (profileOfScores x) μ b A
   have hcard : (Nat.card {μ // P μ} : ℝ≥0∞) =
-      ∑ μ : Matching n, (scoreStableTwoForwardWindowEvent μ b A).indicator (fun _ ↦ 1) x := by
+      ∑ μ : Matching n, (qg μ b A).indicator (fun _ ↦ 1) x := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype P, Finset.card_eq_sum_ones, Nat.cast_sum,
       Finset.sum_filter]
     refine Finset.sum_congr rfl fun μ _ ↦ ?_
-    have he : P μ ↔ x ∈ scoreStableTwoForwardWindowEvent μ b A :=
-      and_congr_left' (isStable_profileOfScores_iff ht μ)
+    have he : P μ ↔ x ∈ qg μ b A :=
+      and_congr_left' (zf ht μ)
     by_cases h : P μ
     · rw [if_pos h, indicator_of_mem (he.mp h), Nat.cast_one]
     · rw [if_neg h, indicator_of_notMem (he.not.mp h)]
@@ -8790,13 +8790,13 @@ theorem card_incomparableEligibleAnchorMarks_le_sum {x : ScoreProfile n}
 theorem eventually_lintegral_card_incomparableEligibleAnchorMarks_le {b A : ℝ}
     (hb : 0 < b) (hA : 0 ≤ A) :
     ∀ᶠ n : ℕ in atTop, ∀ B : ℝ,
-      (∫⁻ x, (Nat.card (IncomparableEligibleAnchorMarks b A B x) : ℝ≥0∞)
+      (∫⁻ x, (Nat.card (qO b A B x) : ℝ≥0∞)
         ∂continuousScoreLaw n) ≤
         2 * ENNReal.ofReal (meanUpperConstant * twoForwardWindowConstant b A * Real.sqrt n * Real.log n +
           (n : ℝ) ^ (-3 : ℝ)) := by
   filter_upwards [eventually_sum_measure_scoreStableTwoForwardWindowEvent_le hb hA] with n h
   intro B
-  let q (μ : Matching n) := (scoreStableTwoForwardWindowEvent μ b A).indicator
+  let q (μ : Matching n) := (qg μ b A).indicator
     (fun _ ↦ (1 : ℝ≥0∞))
   have hq (μ : Matching n) : Measurable (q μ) :=
     measurable_const.indicator (measurableSet_scoreStableTwoForwardWindowEvent μ b A)
@@ -8805,7 +8805,7 @@ theorem eventually_lintegral_card_incomparableEligibleAnchorMarks_le {b A : ℝ}
       apply lintegral_mono_ae
       filter_upwards [ae_injective_rows n] with x hx
       exact card_incomparableEligibleAnchorMarks_le_sum hx b A B
-    _ = 2 * ∑ μ : Matching n, continuousScoreLaw n (scoreStableTwoForwardWindowEvent μ b A) := by
+    _ = 2 * ∑ μ : Matching n, continuousScoreLaw n (qg μ b A) := by
       rw [lintegral_const_mul _ (Finset.measurable_sum _ fun μ _ ↦ hq μ),
         lintegral_finsetSum _ (fun μ _ ↦ hq μ)]
       congr 1
