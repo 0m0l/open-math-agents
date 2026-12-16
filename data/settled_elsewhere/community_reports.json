@@ -8843,6 +8843,28 @@
     "jswiergo",
     "jwiedeman"
    ]
+  },
+  "opg-d-urers-conjecture": {
+   "reason": "Community review (issue 185740): [Left to Solve’s statement](https://github.com/lefttosolve2/open-math-agents/blob/e5ad944dde513530fe8069e0c707dbb81997e6cd/statements/opg-d-urers-conjecture.lean#L38-L54) asserts `∀ S : Finset E3, (interior (convexHull ℝ (S : Set E3))).Nonempty → HasNonOverlappingEdgeUnfolding (convexHull ℝ (S : Set E3))`. Barish refutes it with a full-dimensional convex polyhedron with 276 vertices and 548 triangular facets. Take the member of the family in `FlatDurer.fixedAxisClosed` with vertical squeeze factor $2^{-32768}$. For this witness, each facet is the convex hull of one of Barish’s vertex triples. If the Left to Solve unfolding existed, restrict each facet isometry to those three vertices to obtain Barish’s development. The spanning tree of uncut dual edges supplies the required hinge connectivity. On each triangular facet the restricted vertex positions determine the whole planar isometry, since distances to three noncollinear points determine a planar point. The intrinsic interior therefore maps to the interior of the planar triangle. Disjoint intrinsic-interior images would give a Barish net, which the theorem rules out. - [Palomar registry record, version 2](https://palomar-registry…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/blob/e5ad944dde513530fe8069e0c707dbb81997e6cd/statements/opg-d-urers-conjecture.lean#L38-L54",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185740",
+   "date": "2026-12-14",
+   "reporter": "rpinho",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "HasseWeil.exists_hasAnalyticContinuation_rat": {
+   "reason": "Community review (issue 162778): The target [code] with `HasAnalyticContinuation E L := (∀ z, AnalyticAt ℂ L z) ∧ ∀ s, 3/2 s.re → L s = E.LSeries s` (formal-conjectures `Wikipedia/HasseWeil.lean:65`) asks only for **an entire function agreeing with `E.LSeries` on the half-plane of absolute convergence, for every elliptic curve over ℚ**. That is a theorem, and it is a corollary of **modularity of elliptic curves over ℚ**: * A. Wiles, \"Modular elliptic curves and Fermat's Last Theorem\", Ann. of Math. (2) **141** (1995) 443–551, doi:[10.2307/2118559](https://doi.org/10.2307/2118559) (semistable case); * C. Breuil, B. Conrad, F. Diamond, R. Taylor, \"On the modularity of elliptic curves over ℚ: wild 3-adic exercises\", J. Amer. Math. Soc. **14** (2001) 843–939, doi:[10.1090/S0894-0347-01-00370-8](https://doi.org/10.1090/S0894-0347-01-00370-8). Argument: modularity gives `L(E,s) = L(f,s)` for a weight-2 cuspidal Hecke eigenform `f` of some level `N`, including the bad local factors. `Λ(f,s) = N^{s/2} (2π)^{-s} Γ(s) L(f,s)` extends to an entire function satisfying `Λ(f,s) = ±Λ(f,2−s)` (Hecke/Mellin: `f` is holomorphic and cuspidal at every cusp), so `L(f,·)` — hence `L(E,·)` — is entire, and Euler-product convergence for…",
+   "source": "https://doi.org/10.2307/2118559",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/162778",
+   "date": "2026-12-15",
+   "reporter": "cappuch",
+   "confirmed_by": [
+    "jswiergo",
+    "wardethan2000-eng"
+   ]
   }
  }
 }
