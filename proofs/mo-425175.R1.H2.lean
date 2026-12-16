@@ -683,3 +683,4 @@ end OMA.Proof_mo_425175_R1_H2
 theorem OMA.solution : OMA.R_mo_425175_R1.H2 := by
   refine ⟨OMA.Proof_mo_425175_R1_H2.adj_strict, OMA.Proof_mo_425175_R1_H2.mnd_co_strict,
     OMA.Proof_mo_425175_R1_H2.comndFunctor, rfl, fun _ => rfl, fun _ => HEq.rfl⟩
+-- nudge
