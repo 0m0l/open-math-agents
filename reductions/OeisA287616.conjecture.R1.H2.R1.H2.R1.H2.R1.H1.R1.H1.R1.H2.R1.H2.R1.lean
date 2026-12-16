@@ -1,6 +1,8 @@
 import OMAReductions.R_OeisA287616_conjecture_R1_H2_R1_H2_R1_H2_R1_H1_R1_H1_R1_H2_R1
 import Mathlib.Tactic
 
+-- Reduction target: https://lefttosolve.com/p/OeisA287616.conjecture.R1.H2.R1.H2.R1.H2.R1.H1.R1.H1.R1.H2.R1.H2
+
 /-! Eliminate exact diagonal-form reflection windows and split the remaining cone
 by the two possible classes of the middle coordinate modulo twelve.
 Uses the merged parent reduction (PR #238558). -/
