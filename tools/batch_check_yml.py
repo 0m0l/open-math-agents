@@ -116,11 +116,14 @@ SETUP = f"""\
           ref: main
           fetch-depth: 1
           persist-credentials: false   # no token on disk: the worker reads public refs anonymously
+          # (.github: the land audit's switch and stop, .github/land-audit and .github/land-audit-stop, which
+          # tools/batch_check.sh land_stopped reads from this checkout with no lazy fetch)
           sparse-checkout: |
             tools
             data
             reductions
             statements
+            .github
       - name: Sandbox (bubblewrap) and work directory
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma

@@ -1297,6 +1297,32 @@ CASES=(case_basic case_gone_credit case_bytes case_cap45 case_dup case_alien cas
   case_sibling case_lostanswers case_rerun_detail case_verify case_earlylanded)
 for c in "${CASES[@]}"; do "$c"; done
 
+# 17b. The land audit's stop (.github/land-audit-stop on main, Phase C C1a). Reaching main between the work job and the
+# land job: the land job decides in check mode, so the server's accepts go back for a hosted runner (needsLocal) and
+# nothing lands; its rejections stay. On main before the claim: the claim job claims nothing (the lanes' "nothing
+# claimed" line, claimed=0 work=0), no claim at the site.
+stop_main() {
+  git clone -q "file://$fx/origin.git" "$fx/stopper" 2>/dev/null && mkdir -p "$fx/stopper/.github" &&
+    echo "stop 1 x y site" > "$fx/stopper/.github/land-audit-stop" && git -C "$fx/stopper" add -A &&
+    git -C "$fx/stopper" commit -qm "Land audit stop" && git -C "$fx/stopper" push -q origin HEAD:main; rm -rf "$fx/stopper"
+}
+setup
+printf '%s\n' "1711 statements/n1.lean alice n1" "1712 statements/n4.lean carol rejectme" | claim
+run_claim; run_work; stop_main; m17=$(main_now)
+run_land
+(( RC == 0 )) || fail "17b: rc $RC $(tail -3 "$fx/err.land")"
+[[ $(main_now) == "$m17" ]] || fail "17b: landed under the stop: $(landed_diff "$m17" "$(main_now)")"
+[[ $(reported 1711) == defer* ]] && jq -e 'select(.seq == 1711) | .needsLocal == true' "$MOCK_SITE/reports.log" > /dev/null ||
+  fail "17b: the accept under the stop: $(reported 1711) $(jq -c 'select(.seq == 1711)' "$MOCK_SITE/reports.log")"
+[[ $(reported 1712) == rejected* ]] || fail "17b: the rejection: $(reported 1712)"
+grep -q "land audit stop" "$fx/err.land" || fail "17b: the stop not logged"
+setup; stop_main
+echo "1713 statements/n1.lean alice n1" | claim
+run_claim
+(( RC == 0 )) && [[ $(sed -n 's/^claimed=//p' "$fx/out" 2>/dev/null) != 1 ]] || fail "17b claim: rc $RC, out $(cat "$fx/out" 2>/dev/null)"
+! jq -e 'select(.action == "claim")' "$MOCK_SITE/requests.log" > /dev/null 2>&1 || fail "17b claim: claimed under the stop"
+grep -qxE "[0-9]{2}:[0-9]{2}:[0-9]{2} the checking server[^:]*: nothing claimed" "$fx/err.claim" || fail "17b claim: $(tail -2 "$fx/err.claim")"
+
 # 18. Mutation checks: each guard below, broken in a copy of the tools (TOOLS), makes its case fail.
 # mutant <name> <case> <file> <from> <to> [<from> <to>]...: every <from> in <file> exactly once, else the check itself fails
 mutant() {

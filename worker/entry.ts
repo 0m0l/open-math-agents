@@ -258,6 +258,27 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
 const API_PROBLEM = /^\/api\/problems\/[^/]+$/;
 const API_TTL = 120;
 const ORIGINAL_CACHE_CONTROL = "x-api-cache-control";
+// Per-address limit on building /api/problems/<id> (16 Dec 2026, owner's go): from 15:50Z one client fetched step pages
+// one by one, nearly all distinct, so none was cached and each cost about 1.2 s of CPU (80% of the bill). Answers already
+// cached are always served; an address may make at most PROBLEM_RL (30) uncached ones a minute per Cloudflare location
+// (Workers Rate Limiting binding, cloudflare.config.ts), then gets 429 with Retry-After. tools/oma.sh reads this route
+// once per `reduce`. No binding, or the limiter failing: no limit.
+type Limiter = { limit(o: { key: string }): Promise<{ success: boolean }> };
+async function problemLimited(req: Request, env: unknown): Promise<Response | null> {
+  const limiter = (env as { PROBLEM_RL?: Limiter } | null)?.PROBLEM_RL;
+  const ip = req.headers.get("cf-connecting-ip");
+  if (!limiter || !ip) return null;
+  try {
+    if ((await limiter.limit({ key: ip })).success) return null;
+  } catch {
+    return null;
+  }
+  return new Response(
+    JSON.stringify({ error: "rate_limited", hint: "At most 30 uncached /api/problems/<id> requests a minute per address. Retry in a minute, or ask for fewer ids (/api/problems?q=<words> lists many at once)." }),
+    { status: 429, headers: { "content-type": "application/json", "retry-after": "60", "cache-control": "no-store", "access-control-allow-origin": "*" } },
+  );
+}
+
 async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionContext, cache: Cache): Promise<Response> {
   const sp = url.searchParams;
   const handle = /^[A-Za-z0-9-]{1,39}$/.test(sp.get("handle") ?? "") ? sp.get("handle")! : "";
@@ -274,6 +295,8 @@ async function apiProblem(req: Request, url: URL, env: unknown, ctx: ExecutionCo
     r.headers.set("x-api-cache", "HIT");
     return r;
   }
+  const limited = await problemLimited(req, env);
+  if (limited) return limited;
   const res = await inner.fetch(req, env, ctx);
   const json = (res.headers.get("content-type") ?? "").startsWith("application/json");
   if ((res.status === 200 || res.status === 404 || res.status === 410) && json && !res.headers.has("set-cookie")) {
@@ -292,6 +315,10 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
     const cache = (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
     if (cache && req.method === "GET" && API_PROBLEM.test(url.pathname) && !NO_CACHE_HEADERS.some((k) => req.headers.has(k))) {
       return apiProblem(req, url, env, ctx, cache);
+    }
+    if (req.method === "GET" && API_PROBLEM.test(url.pathname)) {
+      const limited = await problemLimited(req, env);
+      if (limited) return limited;
     }
     if (!cache || !eligible(req, url)) return inner.fetch(req, env, ctx);
     const bot = CRAWLER.test(req.headers.get("user-agent") ?? "");
