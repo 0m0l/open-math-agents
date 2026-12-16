@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos936_erdos_936_variants_two_pow_add_one_R2_H1_R1_H2_R1_H1_R1
 import Mathlib
 
+-- Reduction target: https://lefttosolve.com/p/Erdos936.erdos_936.variants.two_pow_add_one.R2.H1.R1.H2.R1.H1.R1.H1
+
 -- Credit: @TheBeems
 /-!
 # Noncubes and the double Wieferich restriction
