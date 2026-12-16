@@ -1,59 +1,44 @@
 import OMAStatements.S_arxiv_2611_19679
 
-open OMA.S_arxiv_2611_19679
-
-private theorem ttc_of_firstContact {Z : Prediction} {T s : ℝ} {x : State} {c : ℝ}
-    (h : firstContact Z T s x c) : ttc Z T s x = c - s := by
-  rcases h with ⟨hl, hT, hv⟩
-  have hmin : IsLeast (insert T {r | r ∈ Set.Icc s T ∧ (Z s x r).1 = 0 ∧ (Z s x r).2 < 0}) c := by
-    refine ⟨Set.mem_insert_of_mem _ ⟨hl.1.1, hl.1.2, hv⟩, ?_⟩
-    intro r hr
-    rcases Set.mem_insert_iff.mp hr with rfl | hr
-    · exact hT.le
-    · exact hl.2 ⟨hr.1, hr.2.1⟩
-  unfold ttc
-  rw [hmin.csInf_eq]
-
+open OMA.S_arxiv_2611_19679 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19679.main := by
-  intro Z T hstart hflow hcont s x hs k hk hkt
-  obtain ⟨hs₀, hsT, hx₀, c, hcontact⟩ := hs
-  have ht := ttc_of_firstContact hcontact
-  rcases hcontact with ⟨hl, hcT, hcv⟩
-  have hc := hl.1.1
-  rw [ht] at hkt
-  have hsc : s + k < c := by linarith
-  have hT' : T ≤ T + 1 := by linarith
-  have hs' : s ∈ Set.Icc 0 (T + 1) := ⟨hs₀, hsT.le.trans hT'⟩
-  have hsk : s ≤ s + k := by linarith
-  have hsk' : s + k ∈ Set.Icc 0 (T + 1) :=
-    ⟨hs₀.trans hsk, hsc.le.trans (hc.2.trans hT')⟩
-  have hc' : c ∈ Set.Icc 0 (T + 1) := ⟨hs₀.trans hc.1, hc.2.trans hT'⟩
-  let y := Z s x (s + k)
-  have hsame (r : ℝ) (hr : r ∈ Set.Icc 0 (T + 1)) : Z (s + k) y r = Z s x r :=
-    hflow s hs' x (s + k) hsk' r hr
-  have hy₀ : 0 < y.1 := by
-    by_contra! hy
-    have hzero : (Z s x s).1 = x.1 := congrArg Prod.fst (hstart s hs' x)
-    have hinterval : Set.Icc s (s + k) ⊆ Set.Icc 0 (T + 1) :=
-      fun _ hr => ⟨hs₀.trans hr.1, hr.2.trans hsk'.2⟩
-    have hsub := intermediate_value_Icc' hsk ((hcont s hs' x).mono hinterval)
-    have hmem : (0 : ℝ) ∈ Set.Icc (Z s x (s + k)).1 (Z s x s).1 :=
-      ⟨hy, hzero ▸ hx₀.le⟩
-    obtain ⟨r, hr, hz⟩ := hsub hmem
-    exact (not_le_of_gt (hr.2.trans_lt hsc))
-      (hl.2 ⟨⟨hr.1, hr.2.trans (hsc.le.trans hc.2)⟩, hz⟩)
-  have hyContact : firstContact Z T (s + k) y c := by
-    refine ⟨⟨⟨⟨hsc.le, hc.2⟩, ?_⟩, ?_⟩, hcT, ?_⟩
-    · rw [hsame c hc']
-      exact hl.1.2
-    · intro r hr
-      have hr' : r ∈ Set.Icc 0 (T + 1) :=
-        ⟨hsk'.1.trans hr.1.1, hr.1.2.trans hT'⟩
-      refine hl.2 ⟨⟨hsk.trans hr.1.1, hr.1.2⟩, ?_⟩
-      rw [← hsame r hr']
-      exact hr.2
-    · rw [hsame c hc']
-      exact hcv
-  refine ⟨⟨hsk'.1, hsc.trans hcT, hy₀, c, hyContact⟩, ?_⟩
-  rw [ttc_of_firstContact hyContact, ht]
+  intro Z T hid hflow hcont s x hdom k hk0 hkt
+  obtain ⟨hs0, hsT, hx1, c, hc⟩ := hdom
+  have httc : ∀ s' x' c', firstContact Z T s' x' c' → ttc Z T s' x' = c' - s' := by
+    rintro s' x' c' ⟨hl, hcT, hc2⟩
+    unfold ttc
+    congr 1
+    apply IsLeast.csInf_eq
+    refine ⟨Set.mem_insert_of_mem _ ⟨hl.1.1, hl.1.2, hc2⟩, ?_⟩
+    rintro r (rfl | ⟨hr1, hr2, _⟩)
+    · exact hcT.le
+    · exact hl.2 ⟨hr1, hr2⟩
+  have hc' := hc
+  rw [httc s x c hc] at hkt
+  obtain ⟨hl, hcT, hc2⟩ := hc
+  have hcs : s ≤ c := hl.1.1.1
+  have hcT' : c ≤ T := hl.1.1.2
+  have hsI : s ∈ Set.Icc 0 (T + 1) := ⟨hs0, by linarith⟩
+  have hskI : s + k ∈ Set.Icc 0 (T + 1) := ⟨by linarith, by linarith⟩
+  have hZ : ∀ u ∈ Set.Icc 0 (T + 1), Z (s + k) (Z s x (s + k)) u = Z s x u :=
+    fun u hu => hflow s hsI x (s + k) hskI u hu
+  have hfc : firstContact Z T (s + k) (Z s x (s + k)) c := by
+    refine ⟨⟨⟨⟨by linarith, hcT'⟩, ?_⟩, ?_⟩, hcT, ?_⟩
+    · rw [hZ c ⟨by linarith, by linarith⟩]; exact hl.1.2
+    · rintro r ⟨⟨hr1, hr2⟩, hr3⟩
+      rw [hZ r ⟨by linarith, by linarith⟩] at hr3
+      exact hl.2 ⟨⟨by linarith, hr2⟩, hr3⟩
+    · rw [hZ c ⟨by linarith, by linarith⟩]; exact hc2
+  have hpos : 0 < (Z s x (s + k)).1 := by
+    by_contra hneg
+    push Not at hneg
+    have hsub : Set.Icc s (s + k) ⊆ Set.Icc 0 (T + 1) := fun r hr => ⟨by linarith [hr.1], by linarith [hr.2]⟩
+    have hf := (hcont s hsI x).mono hsub
+    have h0 : (0 : ℝ) ∈ Set.Icc ((Z s x (s + k)).1) ((Z s x s).1) := by
+      rw [hid s hsI x]; exact ⟨hneg, hx1.le⟩
+    obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' (by linarith : s ≤ s + k) hf h0
+    have := hl.2 ⟨⟨hr.1, by linarith [hr.2]⟩, hr0⟩
+    linarith [hr.2]
+  refine ⟨⟨by linarith, by linarith, hpos, c, hfc⟩, ?_⟩
+  rw [httc _ _ c hfc, httc s x c hc']
   ring

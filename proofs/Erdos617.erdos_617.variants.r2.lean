@@ -17,4 +17,5 @@ theorem OMA.solution : type_of% @Erdos617.erdos_617.variants.r2 := by
   obtain ⟨u, v, h, c⟩ := Fintype.exists_ne_map_eq_of_card_lt
     (fun u : S => u.1.2 - e k * u.1.1) (by simp [hS])
   refine ⟨u, u.2, v, v.2, by grind, e.symm_apply_eq.2 ?_⟩
-  grind [div_eq_iff, Prod.ext_iff, Subtype.ext_iff]
+  grind [div_eq_iff]
+

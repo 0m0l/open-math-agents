@@ -1,4 +1,5 @@
 import "server-only";
+import { ledgerStepIndex } from "@/lib/steps";
 import { env as cfEnv } from "cloudflare:workers";
 import { getProblem } from "@/lib/catalog";
 import { REPO } from "@/lib/site";
@@ -6,6 +7,7 @@ import { edgeCache, inBackground, joinFlight, jsonCacheRequest, type Flight } fr
 import { computeWorld, ESCROW_FROM, LEDGER_SHARD, physicsCredits, sameEntry, upsertEntry, type Credit, type LedgerEntry, type PhysicsBaseline, type PhysicsRecord, type World } from "@/lib/ledgercore";
 import physicsResults from "@/content/physics/results.json";
 import physicsBaselines from "@/content/physics/baselines.json";
+import { COMPENSATION_FILES } from "@/lib/compensation";
 
 export * from "@/lib/ledgercore";
 
@@ -198,13 +200,16 @@ const physics = () =>
     REPO,
   ));
 
+// Compensation credits (lib/ledgercore.ts compensationRecords): the bundled files of lib/compensation.ts.
+const COMPENSATION = COMPENSATION_FILES;
+
 /** Credits computed from the ledger (lib/ledgercore.ts computeWorld), recomputed when the ledger changes. The
  * database's steps (a cached shared read) give the points of the steps it registered. */
-export async function getWorld(dbSteps: () => Promise<{ id: string; points: number; reduction: string }[]>): Promise<World> {
+export async function getWorld(dbSteps: () => Promise<Parameters<typeof ledgerStepIndex>[0]>): Promise<World> {
   const led = await readLedger();
   if (WORLD && WORLD.key === led.version && Date.now() - WORLD.at < 10 * TTL) return WORLD.world;
-  const steps = new Map((await dbSteps().catch(() => [])).map((s) => [s.id, { points: s.points, reduction: s.reduction }]));
-  const world = computeWorld(led.list, getProblem, steps, REPO, ESCROW_FROM, physics());
+  const steps = ledgerStepIndex(await dbSteps().catch(() => []));
+  const world = computeWorld(led.list, getProblem, steps, REPO, ESCROW_FROM, physics(), COMPENSATION);
   WORLD = { key: led.version, at: Date.now(), world };
   return world;
 }
@@ -260,4 +265,18 @@ async function write(entries: LedgerEntry[]): Promise<{ changed: number; total: 
     LEDGER = null;
   }
   return { changed, total: meta.count };
+}
+
+/** A single PR needs only its two shards. Undefined means the store was unavailable. */
+export async function creditForPr(pr: number) {
+  const store = kv();
+  if (!store) return undefined;
+  const k = Math.floor(pr / LEDGER_SHARD);
+  const [old, live] = await Promise.all([backfillShardKey(k), ledgerShardKey(k)].map(async key => {
+    const raw = await store.get(key, { type: "json", cacheTtl: 60 });
+    const shard = asShard(raw);
+    if (raw && !shard) throw new Error("Invalid ledger shard");
+    return shard?.list.find(e => e.pr === pr);
+  }));
+  return live ? upsertEntry(old, live) : old ?? null;
 }
