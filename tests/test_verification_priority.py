@@ -18,7 +18,7 @@ PINNED = sorted(api["hints"](EXPIRES - 1))
 
 class Hints(unittest.TestCase):
     def test_expiry_tamper(self):
-        self.assertEqual(len(PINNED), 738)
+        self.assertEqual(len(PINNED), 716)
         self.assertFalse(api["hints"](EXPIRES))
         with tempfile.TemporaryDirectory() as tmp:
             module = Path(tmp) / "tools" / MODULE.name

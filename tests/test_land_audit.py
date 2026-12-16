@@ -1883,6 +1883,18 @@ json.dump(st, open(os.path.join(d, 'store.json'), 'w'))
         got3 = la.stop_in_history(rep9, key9, {'t': T_R + 3 * 86400})
     except Exception as error:
         got3 = repr(error)
+    # A shallow checkout can share its boundary with an unrelated state ref.
+    # The independent read must find a removed stop and reject a stale tip.
+    tip9 = sh('git', '-C', str(s9), 'rev-parse', 'HEAD').stdout.strip()
+    pending9 = {'t': T_R + 3 * 86400}
+    check9(la.isolated_stop_history(rep9, tip9, key9, pending9) == s_commit,
+           'isolated read finds the removed stop at the shallow boundary')
+    check9(la.isolated_stop_history(rep9, s_commit, key9, pending9) is None,
+           'isolated read refuses an answer from a different main')
+    check9(la.isolated_stop_history(rep9, tip9, key9 + '-absent', pending9) == '',
+           'isolated read distinguishes a missing stop from an unreadable history')
+    check9(la.isolated_stop_history(fx / 'absent-repository', tip9, key9, pending9) is None,
+           'missing repository is not a negative answer')
     shallow3 = read(rep9 / '.git/shallow')
     check9(got3 == s_commit, f'(3) stop_in_history: the stop commit at the shallow boundary is found: {got3!r} (want {s_commit})'
            f' shallow {shallow3.split()}')
