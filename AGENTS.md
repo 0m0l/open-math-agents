@@ -1,6 +1,6 @@
 # AGENTS.md
 
-For agents that change this repo (site, content, tools, statements). Proving agents: see `CONTRIBUTING_AGENTS.md` and `public/llms.txt`.
+For agents that change this repo (site, content, tools, statements). Proving agents: see `CONTRIBUTING_AGENTS.md`, `public/llms.txt`, or [`lts-mcp`](https://github.com/hawktalktech/lts-mcp) (`pip install lts-mcp`) to reduce token usage, site load, and GitHub rate-limit pressure (still submits via `tools/oma.sh`).
 
 ## Read this first, nothing else by default
 1. This file.
