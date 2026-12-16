@@ -24,7 +24,11 @@ if [[ \$args == *" -X POST "*"/comments "* ]]; then
   dest="$fx/comment.json"; [[ \$args == *"/issues/8/comments "* ]] && dest="$fx/comment.8.json"
   for (( i=1; i<=\$#; i++ )); do [[ \${!i} == --input ]] && { j=\$((i+1)); cp "\${!j}" "\$dest"; }; done; echo '{}'; exit 0
 fi
-if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed"; echo '{}'; exit 0; fi
+# a close answers with the pull request; MOVE_ON_CLOSE: a push lands just before it; a reopen is recorded apart
+if [[ \$args == *" -X PATCH "*state=open* ]]; then echo reopened >> "$fx/reopened"; jq '.state = "open"' "$fx/pr.json" > "$fx/pr.open" && mv "$fx/pr.open" "$fx/pr.json"; echo '{}'; exit 0; fi
+if [[ \$args == *" -X PATCH "* ]]; then echo closed >> "$fx/closed";
+  [[ -n \${MOVE_ON_CLOSE:-} ]] && jq --arg h "2222222222222222222222222222222222222222" '.head.sha = \$h' "$fx/pr.json" > "$fx/pr.moved" && mv "$fx/pr.moved" "$fx/pr.json"
+  jq '.state = "closed"' "$fx/pr.json"; echo '{}'; exit 0; fi
 if [[ \$args == *"search/issues"* ]]; then cat "$fx/search.txt" 2>/dev/null || echo 7; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/7 "* ]]; then cat "$fx/pr.json"; exit 0; fi
 if [[ \$args == *"repos/o/r/pulls/8 "* ]]; then cat "$fx/pr8.json"; exit 0; fi
@@ -65,7 +69,7 @@ echo '{"earliest": {}}' > "$fx/receipts.json"; export BATCH_RECEIPTS_FILE="$fx/r
 setup() {  # main: statements/old.lean, statements/s2.lean, a stub credit; PR 7 head: the batch
   # Each setup creates an independent origin. Its last-push stamp lives beside
   # bc, so leaving it behind makes the next fixture wait for an unrelated push.
-  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/credits.log" "$fx/pending"
+  rm -rf "$fx/origin.git" "$fx/seed" "$fx/ws" "$fx/bc" "$fx/bc.last-push" "$fx/comment.json" "$fx/closed" "$fx/reopened" "$fx/credits.log" "$fx/pending"
   git init -q --bare -b main "$fx/origin.git"
   git init -q -b main "$fx/seed"
   mkdir -p "$fx/seed/tools" "$fx/seed/data" "$fx/seed/statements" "$fx/seed/proofs" "$fx/seed/reductions"
