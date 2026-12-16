@@ -282,7 +282,8 @@ class HeadRouteTest(unittest.TestCase):
                 self.assertNotIn("/merge", calls)
                 self.assertEqual(out["reason"], "")
                 self.assertEqual(calls.count("/comments"), 1)
-                self.assertIn("**FAULT**", calls)
+                self.assertIn("**FAULT** on our side", calls)
+                self.assertIn("same commit and file", calls)
                 self.assertIn("gave no verdict", calls)
                 self.assertIn(head, calls)
                 self.assertIn("https://example.invalid/run", calls)
@@ -292,6 +293,7 @@ class HeadRouteTest(unittest.TestCase):
                 self.assertEqual(out["rerun"], requested)
                 self.assertEqual(out["proof_fault"], not requested)
                 self.assertEqual("requested a rerun" in calls, requested)
+                self.assertEqual("does not confirm completion" in calls, requested)
                 self.assertEqual("No automatic retry confirmed" in calls, not requested)
 
     def test_fault_for_superseded_head_is_silent(self):
