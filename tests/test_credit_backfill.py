@@ -419,8 +419,8 @@ class Backfill(unittest.TestCase):
     TWELVE = (78509, 79324, 95896, 101075, 104440, 108265, 111484, 120066, 120087, 120156, 120167, 120173)
 
     def test_control_file_on_main_records_mo_432360(self):
-        # The control file this repository ships: a new id, so the merger starts a fresh pass, and the one
-        # receipt for merged PR 226396 (proofs/mo-432360.lean). The previous id stays in NO_LEDGER_CHECK.
+        # The same control ID keeps the status of 226396. Only the two missing
+        # parent reductions are appended. All three use the normal ledger check.
         import importlib.util
         spec = importlib.util.spec_from_file_location("credit_backfill", HELPER)
         module = importlib.util.module_from_spec(spec)
@@ -433,6 +433,8 @@ class Backfill(unittest.TestCase):
         self.assertEqual(ident, "2026-12-15-mo-432360")
         self.assertEqual(receipts, {
             226396: ("3fe16c70e8d786008bfa1ae3379f80d585ebf3c2", "1ee3e1d6531bcd6d950e88b493a5e80e61831ae2"),
+            242636: ("55936f340fbd234ad532cb14e4aa9469df947ab7", "79cf681f9cd090c3654443a5aa9c286700bb6919"),
+            242637: ("c5e1bf78036b000b8b8a6a98400dfbb3cc33ccb0", "a3a6ace09013deecce8131d6c9aa89405f86d3ba"),
         })
         self.assertEqual(module.NO_LEDGER_CHECK, frozenset({self.NEW_ID}))
 
