@@ -157,6 +157,8 @@ private def coreTable : Array Core := #[
   ⟨39, (-204), (-35), 6⟩, ⟨18, (-48), (-36), 0⟩, ⟨3, (-12), (-3), 0⟩, ⟨29, (-116), (-29), 0⟩
 ]
 
+set_option maxHeartbeats 9000000 in
+set_option maxRecDepth 8192 in
 private def packedTable : Array (Array ℕ) := #[
   #[
     1, 1001, 2001, 2516, 2, 3001, 2002, 502, 4001, 3002, 4, 1004, 4002,
@@ -3691,7 +3693,7 @@ def H2 : Prop := ∀ m : ℕ, 64002 < m → m%4=2 → sixthFree m →
 section
 
 private theorem witness_all (hOne : H1) (hTwo : H2) :
-    ∀ m : ℕ, 0<m → (m%4=1 ∨ m%4=2) → FourthWitness m := by
+    ∀ m : ℕ, 0 < m → (m%4=1 ∨ m%4=2) → FourthWitness m := by
   classical
   intro m
   induction m using Nat.strong_induction_on with
@@ -3723,7 +3725,7 @@ private theorem witness_all (hOne : H1) (hTwo : H2) :
         omega
       have her : r≤r^6 := by
         simpa only [pow_one] using Nat.pow_le_pow_right hrPos (show (1 : ℕ)≤6 by decide)
-      have hkLt : k<m := by
+      have hkLt : k < m := by
         rw [he]
         simpa only [one_mul] using Nat.mul_lt_mul_of_pos_right (hr.trans_le her) hkPos
       have hk4 : k%4=1 ∨ k%4=2 := by rw [removal_preserves_mod_four hm4 he]; exact hm4
