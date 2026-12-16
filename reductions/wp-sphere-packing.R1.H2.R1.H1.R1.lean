@@ -6,17 +6,21 @@ import OMAReductions.R_wp_sphere_packing_R1_H2_R1
 Credit: @Sovexe
 
 The target is the integer torus step of @MatthewTomas. We first prove it
-unconditionally for at most eight centers per period, at every mesh.
-For doubled coordinate distances d, sliding a half-circle cut across the
-period gives binary words with exactly d disagreements. Append a parity bit.
-A weighted count over cuts and ordered pairs gives, for N centers,
+unconditionally for at most nine centers per period, at every mesh.
 
-  N (N-1) (28 m² + 288 q²) ≤ 132 m² floor(N² / 2)
+A sliding half-circle cut gives binary words. Each coordinate has d
+disagreements over the shifts, where d is twice the circular distance.
+Append the parity bit and write p for its disagreements. If T is the
+sum of the five d values, the parity constraint on each triple gives
 
-whenever 211 m² ≤ 1296 q². Subsets of sizes 3, 5 and 7 suffice for the
-small cases. A subset of size 9 excludes this entire range of periods.
+  49 ∑ d² ≤ 98 m² + max(5 T + 2 p - 10 m, 0)².
 
-For larger periods take the first cardinality at which the bound would
+We prove this by comparing sums of positive parts at every integer
+level. Binary Plotkin counting on subsets of sizes 3, 5, 7 and 9 bounds
+the score 5 T + 2 p of at least one pair in each subset. In particular,
+nine or more centers require 784 q² ≤ 123 m².
+
+For ten or more centers take the first cardinality at which the bound would
 fail. Order by one coordinate and keep only the four remaining coordinates
 modulo m. A forward arc of height h has horizontal squared separation
 at least s = max(4 q² - h², 0). When s is positive, H1 and replication in
@@ -55,7 +59,7 @@ def H1 : Prop :=
     exceeds one period per descent. Equal projections are allowed. -/
 def H2 : Prop :=
   ∀ (α : Type) [Fintype α] [LinearOrder α] (q m : ℕ),
-    2 ≤ q → 0 < m → 1296 * q^2 < 211 * m^2 → 9 ≤ Fintype.card α →
+    2 ≤ q → 0 < m → 784 * q^2 ≤ 123 * m^2 → 10 ≤ Fintype.card α →
     128 * (Fintype.card α - 1)^2 * q^10 ≤ m^10 →
     m^10 < 128 * (Fintype.card α)^2 * q^10 →
     ∀ p : α → Fin 4 → ℤ, (∀ i a, 0 ≤ p i a ∧ p i a < m) →
@@ -65,6 +69,87 @@ def H2 : Prop :=
         ∑ a, (p i a - p j a + (m : ℤ) * ((k a : ℤ) - 1))^2) ∧
       (arc i j).card * (4 * q^2 - h^2)^2 ≤ 2 * m^4}
     ∃ σ : Equiv.Perm α, m * (univ.filter fun i => σ i < i).card < ∑ i, cost i (σ i)
+
+lemma square_by_levels (N : ℕ) (x : ℤ) (hx : 0 ≤ x) (hxN : x ≤ N) :
+    (∑ t ∈ range N, max (2*x - (2*(t : ℤ)+1)) 0) = x^2 := by
+  induction N with
+  | zero =>
+    have : x = 0 := by omega
+    simp [this]
+  | succ n ih =>
+    rw [sum_range_succ]
+    rcases le_or_gt x (n : ℤ) with h|h
+    · rw [ih h, max_eq_right (by omega : 2*x - (2*(n : ℤ)+1) ≤ 0), add_zero]
+    have e : x = n+1 := by omega
+    subst x
+    have he : (∑ t ∈ range n, max (2*((n : ℤ)+1) - (2*(t : ℤ)+1)) 0) =
+        (∑ t ∈ range n, (2*((n : ℤ)+1) - (2*(t : ℤ)+1))) := by
+      apply sum_congr rfl
+      intro t ht
+      simp only [mem_range] at ht
+      omega
+    rw [he, max_eq_left (by omega : 0 ≤ 2*((n : ℤ)+1) - (2*(n : ℤ)+1))]
+    have es : 2 * (∑ t ∈ range n, (t : ℤ)) = n*((n : ℤ)-1) := by
+      clear he h ih hx hxN
+      induction n with
+      | zero => simp
+      | succ n ih =>
+        rw [sum_range_succ]
+        push_cast
+        linarith
+    rw [sum_sub_distrib, sum_add_distrib, sum_const, ← mul_sum, es]
+    simp only [sum_const, card_range, nsmul_eq_mul]
+    ring
+
+/-- Testing positive parts proves a sum of squares bound without sorting. -/
+lemma four_term_bound {ι : Type} [Fintype ι] (d : ι → ℤ) (m a b : ℤ)
+    (hm : 0 ≤ m) (ha : 0 ≤ a) (hb : 0 ≤ b) (hd : ∀ i, 0 ≤ d i ∧ d i ≤ m)
+    (hfull : 2 * (∑ i, d i) ≤ 4*m+a+b)
+    (htriple : ∀ S : Finset ι, S.card = 3 → 2 * (∑ i ∈ S, d i) ≤ 4*m+a) :
+    4 * (∑ i, (d i)^2) ≤ 8*m^2 + a^2 + b^2 := by
+  classical
+  have lev (u : ℤ) (hu : 0 ≤ u) :
+      (∑ i, max (2*(2*d i)-u) 0) ≤
+        2*max (2*(2*m)-u) 0 + max (2*a-u) 0 + max (2*b-u) 0 := by
+    let S := univ.filter fun i => 0 < 2*(2*d i)-u
+    have eq : (∑ i, max (2*(2*d i)-u) 0) =
+        4*(∑ i ∈ S, d i) - S.card*u := by
+      have e : (∑ i, max (2*(2*d i)-u) 0) = ∑ i ∈ S, (2*(2*d i)-u) := by
+        dsimp [S]
+        rw [sum_filter]
+        apply sum_congr rfl
+        intro i _
+        split_ifs <;> omega
+      rw [e, sum_sub_distrib, ← mul_sum, ← mul_sum, sum_const, nsmul_eq_mul]
+      ring
+    rw [eq]
+    rcases lt_trichotomy S.card 3 with h|h|h
+    · have he : (∑ i ∈ S, d i) ≤ S.card*m := by
+        simpa using sum_le_sum (s := S) (fun i _ => (hd i).2)
+      have h1 : (S.card : ℤ)*(4*m-u) ≤ 2*max (2*(2*m)-u) 0 := by
+        apply le_trans (mul_le_mul_of_nonneg_left (show 4*m-u ≤ max (2*(2*m)-u) 0 by omega)
+          (Int.natCast_nonneg S.card))
+        exact mul_le_mul_of_nonneg_right (by omega) (le_max_right _ _)
+      linarith [le_max_right (2*a-u) 0, le_max_right (2*b-u) 0]
+    · have he := htriple S h
+      rw [h]
+      push_cast
+      omega
+    · have he : (∑ i ∈ S, d i) ≤ ∑ i, d i :=
+        sum_le_sum_of_subset_of_nonneg (subset_univ S) (fun i _ _ => (hd i).1)
+      have h1 : 4*u ≤ (S.card : ℤ)*u := mul_le_mul_of_nonneg_right (by omega) hu
+      linarith [le_max_left (2*(2*m)-u) 0, le_max_left (2*a-u) 0, le_max_left (2*b-u) 0]
+  let N := (2*m+a+b).toNat
+  have hN : (N : ℤ) = 2*m+a+b := Int.toNat_of_nonneg (by omega)
+  have h := sum_le_sum (s := range N) (fun t _ => lev (2*(t : ℤ)+1) (by omega))
+  rw [sum_comm, sum_add_distrib, sum_add_distrib, ← mul_sum] at h
+  have he (i : ι) : (∑ t ∈ range N, max (2*(2*d i)-(2*(t : ℤ)+1)) 0) = 4*(d i)^2 := by
+    rw [square_by_levels N _ (by have := hd i; omega) (by have := hd i; omega)]
+    ring
+  simp_rw [he] at h
+  rw [← mul_sum, square_by_levels N (2*m) (by omega) (by omega),
+      square_by_levels N a ha (by omega), square_by_levels N b hb (by omega)] at h
+  linarith only [h]
 
 /- Each half-circle cut is a binary word. As the cut moves through m positions,
    the number of disagreements equals twice the shortest circular distance.
@@ -177,7 +262,7 @@ lemma circle_cuts (m : ℕ) (hm : 0 < m) :
 
 /- Appending the parity bit makes every Hamming distance even. The proof
    uses the integer identity for the number of bits gained and lost. -/
-lemma parity_distance (u v : Fin 5 → ℤ)
+lemma parity_distance {ι : Type} [Fintype ι] (u v : ι → ℤ)
     (hu : ∀ i, u i = 0 ∨ u i = 1) (hv : ∀ i, v i = 0 ∨ v i = 1) :
     let h := ∑ i, (u i - v i)^2
     let p := ((∑ i, u i) % 2 - (∑ i, v i) % 2)^2
@@ -195,83 +280,67 @@ lemma parity_distance (u v : Fin 5 → ℤ)
   rcases hp with hp | hp <;> rcases hq with hq | hq <;>
     rw [hp, hq] <;> norm_num <;> omega
 
-lemma parity_charge (m : ℤ) (hm : 0 < m) (d u v : Fin 5 → ℤ)
-    (hd : ∀ i, 0 ≤ d i ∧ d i ≤ m)
+lemma parity_triple {ι : Type} [Fintype ι] (u v : ι → ℤ)
     (hu : ∀ i, u i = 0 ∨ u i = 1) (hv : ∀ i, v i = 0 ∨ v i = 1)
-    (hs : 211 * m^2 ≤ 81 * ∑ i, (d i)^2) :
-    28 * m ≤ 7 * m * ((∑ i, (u i - v i)^2) + ((∑ i, u i) % 2 - (∑ i, v i) % 2)^2)
-      + 18 * ∑ i, (1 - (u i - v i)^2) * d i := by
-  let h := ∑ i, (u i - v i)^2
-  let p := ((∑ i, u i) % 2 - (∑ i, v i) % 2)^2
-  let e := fun i => (1 - (u i - v i)^2) * d i
-  have he (i : Fin 5) : 0 ≤ e i := by
-    rcases hu i with ha|ha <;> rcases hv i with hb|hb <;> norm_num [e,ha,hb,(hd i).1]
-  have he0 := sum_nonneg (s := univ) fun i _ => he i
-  have hsq : (∑ i, (d i)^2) ≤ h * m^2 + (∑ i, e i)^2 := by
-    apply le_trans _ (add_le_add_right (sum_sq_le_sq_sum_of_nonneg (s := univ) (fun i _ => he i)) _)
-    dsimp only [h]
-    rw [sum_mul, ← sum_add_distrib]
-    refine sum_le_sum fun i _ => ?_
-    have hbound : (d i)^2 ≤ m^2 := by nlinarith [(hd i).1,(hd i).2]
-    rcases hu i with ha|ha <;> rcases hv i with hb|hb <;> norm_num [e,ha,hb,hbound]
-  change 28 * m ≤ 7 * m * (h + p) + 18 * ∑ i, e i
-  have hp : 0 ≤ p := sq_nonneg _
-  have cases : h = 0 ∨ (1 ≤ h ∧ 2 ≤ h + p ∧ h ≤ 2) ∨ 4 ≤ h + p :=
-    parity_distance u v hu hv
-  rcases cases with h0|⟨_,h2,hb⟩|h4
-  · rw [h0,zero_mul,zero_add] at hsq
-    have : 14*m ≤ 9 * ∑ i, e i := by
-      by_contra! hn
-      nlinarith [mul_pos (sub_pos.mpr hn) (show 0 < 14*m + 9 * ∑ i, e i by linarith)]
-    nlinarith
-  · have : 7*m ≤ 9 * ∑ i, e i := by
-      by_contra! hn
-      nlinarith [mul_pos (sub_pos.mpr hn) (show 0 < 7*m + 9 * ∑ i, e i by linarith),
-        mul_le_mul_of_nonneg_right hb (sq_nonneg m)]
-    nlinarith [mul_le_mul_of_nonneg_left h2 hm.le]
-  · nlinarith [mul_le_mul_of_nonneg_left h4 hm.le]
+    (S : Finset ι) (hS : S.card = 3) :
+    2 * (∑ i ∈ S, (u i-v i)^2) ≤ 2 + (∑ i, (u i-v i)^2) +
+      ((∑ i, u i) % 2 - (∑ i, v i) % 2)^2 := by
+  have h1 : (∑ i ∈ S, (u i-v i)^2) ≤ ∑ i, (u i-v i)^2 :=
+    sum_le_sum_of_subset_of_nonneg (subset_univ S) (fun i _ _ => sq_nonneg _)
+  have h2 : (∑ i ∈ S, (u i-v i)^2) ≤ 3 := by
+    calc
+      _ ≤ ∑ _i ∈ S, (1 : ℤ) := by
+        apply sum_le_sum
+        intro i _
+        rcases hu i with h|h <;> rcases hv i with k|k <;> norm_num [h,k]
+      _ = 3 := by simp [hS]
+  have h3 := sq_nonneg ((∑ i, u i) % 2 - (∑ i, v i) % 2)
+  have h4 := parity_distance u v hu hv
+  dsimp only at h4
+  omega
 
-/- Sum over the cuts for a pair. Ordinary disagreements have weight 25,
-   parity disagreements weight 7. The squared distances are recovered
-   from the missing-coordinate correction in parity_charge. -/
-lemma pair_score (m q : ℕ) (hm : 0 < m)
-    (hr : 211 * (m : ℤ)^2 ≤ 1296 * (q : ℤ)^2) (u v : ℕ → Fin 5 → ℤ)
-    (hu : ∀ t i, u t i = 0 ∨ u t i = 1) (hv : ∀ t i, v t i = 0 ∨ v t i = 1)
-    (hs : 16 * (q : ℤ)^2 ≤ ∑ i, (∑ t ∈ range m, (u t i - v t i)^2)^2) :
-    28 * (m : ℤ)^2 + 288 * (q : ℤ)^2 ≤ (m : ℤ) *
-      (25 * (∑ i, ∑ t ∈ range m, (u t i - v t i)^2) +
-        7 * ∑ t ∈ range m, ((∑ i, u t i) % 2 - (∑ i, v t i) % 2)^2) := by
-  let a := fun (t : ℕ) (i : Fin 5) => (u t i - v t i)^2
-  let p := fun t => ((∑ i, u t i) % 2 - (∑ i, v t i) % 2)^2
-  let d := fun i => ∑ t ∈ range m, a t i
-  have hp : (0 : ℤ) < m := by omega
-  have hd (i : Fin 5) : 0 ≤ d i ∧ d i ≤ m := by
+/-- A weighted Hamming score bounds the sum of squared distances. -/
+lemma parity_sharp {ι : Type} [Fintype ι] (m : ℕ) (u v : ℕ → ι → ℤ)
+    (hu : ∀ t i, u t i = 0 ∨ u t i = 1) (hv : ∀ t i, v t i = 0 ∨ v t i = 1) :
+    let d := fun i => ∑ t ∈ range m, (u t i - v t i)^2
+    let p := ∑ t ∈ range m, ((∑ i, u t i) % 2 - (∑ i, v t i) % 2)^2
+    49 * (∑ i, (d i)^2) ≤ 98 * (m : ℤ)^2 +
+      (max (5 * (∑ i, d i) + 2*p - 10 * (m : ℤ)) 0)^2 := by
+  intro d p
+  have hp : 0 ≤ p := sum_nonneg (fun _ _ => sq_nonneg _)
+  have hm : 0 ≤ (m : ℤ) := by omega
+  have hd (i : ι) : 0 ≤ d i ∧ d i ≤ m := by
     refine ⟨sum_nonneg (fun _ _ => sq_nonneg _), ?_⟩
     calc
       _ ≤ ∑ _t ∈ range m, (1 : ℤ) := by
         refine sum_le_sum fun t _ => ?_
-        rcases hu t i with h|h <;> rcases hv t i with k|k <;> norm_num [a,h,k]
+        rcases hu t i with h|h <;> rcases hv t i with k|k <;> norm_num [h,k]
       _ = _ := by simp
-  have hw : 211 * (m : ℤ)^2 ≤ 81 * ∑ i, (d i)^2 := by
-    change 16 * (q : ℤ)^2 ≤ ∑ i, (d i)^2 at hs
-    linarith
-  have ht (t : ℕ) : 28 * (m : ℤ) ≤ 7 * m * ((∑ i, a t i) + p t)
-      + 18 * ∑ i, (1 - a t i) * d i :=
-    parity_charge m hp d (u t) (v t) hd (hu t) (hv t) hw
-  have he : (∑ t ∈ range m, ∑ i, (1 - a t i) * d i) =
-      m * (∑ i, d i) - ∑ i, (d i)^2 := by
-    rw [sum_comm, mul_sum, ← sum_sub_distrib]
-    refine sum_congr rfl fun i _ => ?_
-    rw [← sum_mul, sum_sub_distrib, sum_const, card_range, nsmul_eq_mul, mul_one]
-    change ((m : ℤ) - d i) * d i = _
-    ring
-  have all := sum_le_sum (s := range m) (fun t _ => ht t)
-  rw [sum_const, card_range, nsmul_eq_mul, sum_add_distrib, ← mul_sum,
-    ← mul_sum, sum_add_distrib, he, sum_comm (s := range m) (t := univ)] at all
-  change 16 * (q : ℤ)^2 ≤ ∑ i, (d i)^2 at hs
-  change _ ≤ (m : ℤ) * (25 * (∑ i, d i) + 7 * ∑ t ∈ range m, p t)
-  change (m : ℤ) * (28 * m) ≤ 7 * m * ((∑ i, d i) + ∑ t ∈ range m, p t) + _ at all
-  linarith only [all,hs]
+  let s := max ((∑ i, d i) - 2 * (m : ℤ)) 0
+  let e := min s p
+  have hs : 0 ≤ s := le_max_right _ _
+  have he : 0 ≤ e := le_min hs hp
+  have hes : e ≤ s := min_le_left _ _
+  have hse : 5*s+2*e ≤ max (5*(∑ i, d i)+2*p-10*(m : ℤ)) 0 := by
+    dsimp only [e,s]
+    omega
+  have ht (S : Finset ι) (hS : S.card = 3) :
+      2 * (∑ i ∈ S, d i) ≤ 4*(m : ℤ)+(s+e) := by
+    have hsub : (∑ i ∈ S, d i) ≤ ∑ i, d i :=
+      sum_le_sum_of_subset_of_nonneg (subset_univ S) (fun i _ _ => (hd i).1)
+    have hcut := sum_le_sum (s := range m) (fun t _ =>
+      parity_triple (u t) (v t) (hu t) (hv t) S hS)
+    rw [← mul_sum, sum_comm, sum_add_distrib, sum_add_distrib, sum_const, card_range,
+        nsmul_eq_mul, sum_comm (s := range m) (t := univ)] at hcut
+    change 2 * (∑ i ∈ S, d i) ≤ (m : ℤ)*2 + (∑ i, d i) + p at hcut
+    dsimp only [e,s]
+    omega
+  have hf : 2 * (∑ i, d i) ≤ 4*(m : ℤ)+(s+e)+(s-e) := by dsimp only [s]; omega
+  have hq := four_term_bound d m (s+e) (s-e) hm (by omega) (by omega) hd hf ht
+  have hx : 49*(s^2+e^2) ≤ 2*(5*s+2*e)^2 := by
+    linarith only [mul_nonneg (sub_nonneg.mpr hes) (show 0 ≤ s+41*e by omega)]
+  have hy := pow_le_pow_left₀ (by omega : 0 ≤ 5*s+2*e) hse 2
+  linarith only [hq,hx,hy]
 
 lemma binary_budget {α : Type} (F : Finset α) (b : α → ℤ)
     (hb : ∀ x, b x = 0 ∨ b x = 1) :
@@ -313,34 +382,23 @@ lemma off_diag {α : Type} [DecidableEq α] (F : Finset α) (c : ℤ)
           exact h x hx y hy (Ne.symm he)
   simpa only [sum_const,nsmul_eq_mul, mul_assoc] using sum_le_sum (s := F) row
 
-/- An integral Plotkin bound with a parity check. No divisibility condition
-   on the period, or assumption on representatives, is needed. -/
-set_option maxHeartbeats 800000 in
-lemma torus_plotkin (m q : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
+/- Plotkin counting produces one pair whose weighted Hamming score is
+    at most the average. The parameters A/B allow exact rational bounds. -/
+set_option maxHeartbeats 600000 in
+lemma plotkin (q m : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
     (hs : ∀ x ∈ F, ∀ y ∈ F, ∀ k : Fin 5 → ℤ, (x ≠ y ∨ k ≠ 0) →
-      4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ) * k i)^2)
-    (hr : 211 * (m : ℤ)^2 ≤ 1296 * (q : ℤ)^2) :
-    (F.card : ℤ) * ((F.card : ℤ) - 1) * (28 * (m : ℤ)^2 + 288 * (q : ℤ)^2) ≤
-      132 * (m : ℤ)^2 * ((F.card : ℤ)^2 / 2) := by
+      4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ)*k i)^2)
+    (hN : 2 ≤ F.card) (A B : ℤ) (ha : 0 ≤ A) (hb₀ : 0 < B)
+    (hAB : 27 * B * ((F.card : ℤ)^2/2) ≤
+      F.card * ((F.card : ℤ)-1) * (10*B+A)) :
+    784 * B^2 * (q : ℤ)^2 ≤ (98*B^2+A^2) * (m : ℤ)^2 := by
   obtain ⟨b,hb,hb'⟩ := circle_cuts m hm
   let c := fun (t : ℕ) (x : Fin 5 → ℤ) => (∑ i, b t (x i)) % 2
   have hc (t : ℕ) (x : Fin 5 → ℤ) : c t x = 0 ∨ c t x = 1 := by dsimp [c]; omega
   let d := fun (i : Fin 5) (x y : Fin 5 → ℤ) => ∑ t ∈ range m, (b t (x i) - b t (y i))^2
   let p := fun x y => ∑ t ∈ range m, (c t x - c t y)^2
-  let score := fun x y => (m : ℤ) * (25 * (∑ i, d i x y) + 7 * p x y)
+  let score := fun x y => 5*(∑ i, d i x y) + 2*p x y
   let cap := (m : ℤ) * ((F.card : ℤ)^2 / 2)
-  have hpair (x : Fin 5 → ℤ) (hx : x ∈ F) (y : Fin 5 → ℤ) (hy : y ∈ F) (hxy : x ≠ y) :
-      28 * (m : ℤ)^2 + 288 * (q : ℤ)^2 ≤ score x y := by
-    have h (i : Fin 5) : ∃ k : ℤ, (d i x y)^2 = 4 * (x i - y i + (m : ℤ)*k)^2 :=
-      hb' (x i) (y i)
-    choose k hk using h
-    apply pair_score m q hm hr (fun t i => b t (x i)) (fun t i => b t (y i))
-      (fun t i => hb t (x i)) (fun t i => hb t (y i))
-    change 16 * (q : ℤ)^2 ≤ ∑ i, (d i x y)^2
-    simp_rw [hk]
-    rw [← mul_sum]
-    linarith only [hs x hx y hy k (Or.inl hxy)]
-  have h0 (x : Fin 5 → ℤ) : 0 ≤ score x x := by simp [score,p,d]
   have hp : (∑ x ∈ F, ∑ y ∈ F, p x y) ≤ cap := cut_budget F m c hc
   have hd : (∑ x ∈ F, ∑ y ∈ F, ∑ i, d i x y) ≤ 5 * cap := by
     conv_lhs => arg 2; ext x; rw [sum_comm]
@@ -348,12 +406,46 @@ lemma torus_plotkin (m q : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
     have hi (i : Fin 5) : (∑ x ∈ F, ∑ y ∈ F, d i x y) ≤ cap :=
       cut_budget F m (fun t x => b t (x i)) (fun t x => hb t (x i))
     simpa using sum_le_sum (s := univ) (fun i _ => hi i)
-  apply (off_diag F _ score hpair h0).trans
-  simp only [score, ← mul_sum, sum_add_distrib]
-  calc
-    _ ≤ (m : ℤ) * (25 * (5 * cap) + 7 * cap) :=
-      mul_le_mul_of_nonneg_left (by linarith only [hd,hp]) (Int.natCast_nonneg _)
-    _ = _ := by dsimp [cap]; ring
+  have hex : ∃ x ∈ F, ∃ y ∈ F, x ≠ y ∧ B * score x y ≤ (10*B+A)*m := by
+    by_contra! h
+    have h0 (x : Fin 5 → ℤ) : 0 ≤ B * score x x := by simp [score,p,d]
+    have hlo := off_diag F ((10*B+A)*m + 1) (fun x y => B * score x y)
+      (fun x hx y hy hxy => by have := h x hx y hy hxy; omega) h0
+    simp only [score, ← mul_sum, sum_add_distrib] at hlo
+    have hhi := mul_le_mul_of_nonneg_left (show
+        5*(∑ x ∈ F, ∑ y ∈ F, ∑ i, d i x y) + 2*(∑ x ∈ F, ∑ y ∈ F, p x y) ≤
+        27*cap by linarith only [hd,hp]) hb₀.le
+    have hpos : 0 < (F.card : ℤ)*((F.card : ℤ)-1) := mul_pos (by omega) (by omega)
+    dsimp only [cap] at hhi
+    linarith only [hlo,hhi,hpos,mul_le_mul_of_nonneg_right hAB (Int.natCast_nonneg m)]
+  obtain ⟨x,hx,y,hy,hxy,hsc⟩ := hex
+  have h (i : Fin 5) : ∃ k : ℤ, (d i x y)^2 = 4 * (x i - y i + (m : ℤ)*k)^2 :=
+    hb' (x i) (y i)
+  choose k hk using h
+  have hq : 16 * (q : ℤ)^2 ≤ ∑ i, (d i x y)^2 := by
+    simp_rw [hk]
+    rw [← mul_sum]
+    linarith only [hs x hx y hy k (Or.inl hxy)]
+  have hsharp : 49*(∑ i, (d i x y)^2) ≤ 98*(m : ℤ)^2 +
+      (max (score x y - 10*m) 0)^2 :=
+    parity_sharp m (fun t i => b t (x i)) (fun t i => b t (y i))
+      (fun t i => hb t (x i)) (fun t i => hb t (y i))
+  have hu : B * max (score x y - 10*m) 0 ≤ A*m := by
+    rw [mul_max_of_nonneg _ _ hb₀.le, mul_zero]
+    exact max_le (by linarith only [hsc]) (mul_nonneg ha (Int.natCast_nonneg _))
+  have hsq := pow_le_pow_left₀ (mul_nonneg hb₀.le (le_max_right _ _)) hu 2
+  linarith only [hsq, mul_le_mul_of_nonneg_left hq (sq_nonneg B),
+    mul_le_mul_of_nonneg_left hsharp (sq_nonneg B)]
+
+lemma subset_bound (q m n : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
+    (hs : ∀ x ∈ F, ∀ y ∈ F, ∀ k : Fin 5 → ℤ, (x ≠ y ∨ k ≠ 0) →
+      4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ)*k i)^2)
+    (hn : n ≤ F.card) (hn' : 2 ≤ n) (A B : ℤ) (ha : 0 ≤ A) (hb : 0 < B)
+    (hAB : 27 * B * ((n : ℤ)^2/2) ≤ n * ((n : ℤ)-1) * (10*B+A)) :
+    784 * B^2 * (q : ℤ)^2 ≤ (98*B^2+A^2) * (m : ℤ)^2 := by
+  obtain ⟨G,hG,hcard⟩ := exists_subset_card_eq hn
+  exact plotkin q m hm G (fun x hx y hy => hs x (hG hx) y (hG hy))
+    (by omega) A B ha hb (by rwa [hcard])
 
 lemma from_ratio (n m q a b : ℕ) (hb : 0 < b)
     (h : a * q^2 ≤ b * m^2) (hc : 128 * n^2 * b^5 ≤ a^5) :
@@ -380,26 +472,12 @@ lemma period_lower (q m : ℕ) (F : Finset (Fin 5 → ℤ)) (hne : F.Nonempty)
   simp [k] at h
   exact_mod_cast h
 
-lemma subbudget (q m n : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
-    (hs : ∀ x ∈ F, ∀ y ∈ F, ∀ k : Fin 5 → ℤ, (x ≠ y ∨ k ≠ 0) →
-      4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ) * k i)^2)
-    (hn : n ≤ F.card) :
-    1296 * (q : ℤ)^2 < 211 * (m : ℤ)^2 ∨
-    (n : ℤ) * ((n : ℤ) - 1) * (28 * (m : ℤ)^2 + 288 * (q : ℤ)^2) ≤
-      132 * (m : ℤ)^2 * ((n : ℤ)^2 / 2) := by
-  rcases lt_or_ge (1296 * (q : ℤ)^2) (211 * (m : ℤ)^2) with h|h
-  · exact Or.inl h
-  obtain ⟨G,hG,hcard⟩ := exists_subset_card_eq hn
-  have ht := torus_plotkin m q hm G (fun x hx y hy => hs x (hG hx) y (hG hy)) h
-  rw [hcard] at ht
-  exact Or.inr ht
-
-/-- Up to eight orbits the desired five-dimensional bound holds for every
+/-- Up to nine orbits the desired five-dimensional bound holds for every
     radius and every positive period, including all odd periods. -/
-lemma eight_orbits (q m : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
+lemma nine_orbits (q m : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
     (hs : ∀ x ∈ F, ∀ y ∈ F, ∀ k : Fin 5 → ℤ, (x ≠ y ∨ k ≠ 0) →
       4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ) * k i)^2)
-    (hn : F.card ≤ 8) : 128 * F.card^2 * q^10 ≤ m^10 := by
+    (hn : F.card ≤ 9) : 128 * F.card^2 * q^10 ≤ m^10 := by
   rcases F.eq_empty_or_nonempty with h|hne
   · simp [h]
   have bound (n a b : ℕ) (hN : F.card ≤ n) (hb : 0 < b)
@@ -411,29 +489,34 @@ lemma eight_orbits (q m : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
   · apply bound 2 4 1 h2 (by decide) _ (by decide)
     simpa using (show 4 * (q : ℤ)^2 ≤ (m : ℤ)^2 by exact_mod_cast period_lower q m F hne hs)
   by_cases h4 : F.card ≤ 4
-  · apply bound 4 24 5 h4 (by decide) _ (by decide)
-    have h := subbudget q m 3 hm F hs (by omega)
+  · apply bound 4 784 162 h4 (by decide) _ (by decide)
+    have h := subset_bound q m 3 hm F hs (by omega) (by decide) 8 1 (by decide) (by decide) (by decide)
     norm_num at h ⊢
-    rcases h with h|h <;> linarith [sq_nonneg (m : ℤ)]
+    exact h
   by_cases h6 : F.card ≤ 6
-  · apply bound 6 45 8 h6 (by decide) _ (by decide)
-    have h := subbudget q m 5 hm F hs (by omega)
+  · apply bound 6 19600 3411 h6 (by decide) _ (by decide)
+    have h := subset_bound q m 5 hm F hs (by omega) (by decide) 31 5 (by decide) (by decide) (by decide)
     norm_num at h ⊢
-    rcases h with h|h <;> linarith [sq_nonneg (m : ℤ)]
-  apply bound 8 504 83 hn (by decide) _ (by decide)
-  have h := subbudget q m 7 hm F hs (by omega)
+    exact h
+  by_cases h8 : F.card ≤ 8
+  · apply bound 8 38416 6246 h8 (by decide) _ (by decide)
+    have h := subset_bound q m 7 hm F hs (by omega) (by decide) 38 7 (by decide) (by decide) (by decide)
+    norm_num at h ⊢
+    exact h
+  apply bound 9 784 123 hn (by decide) _ (by decide)
+  have h := subset_bound q m 9 hm F hs (by omega) (by decide) 5 1 (by decide) (by decide) (by decide)
   norm_num at h ⊢
-  rcases h with h|h <;> linarith [sq_nonneg (m : ℤ)]
+  exact h
 
-lemma large_period (q m : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
+/-- Uniformly exclude shorter periods once there are at least nine points. -/
+lemma period_for_nine (q m : ℕ) (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
     (hs : ∀ x ∈ F, ∀ y ∈ F, ∀ k : Fin 5 → ℤ, (x ≠ y ∨ k ≠ 0) →
-      4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ) * k i)^2)
-    (hn : 9 ≤ F.card) : 1296 * q^2 < 211 * m^2 := by
-  have h := subbudget q m 9 hm F hs hn
-  suffices 1296 * (q : ℤ)^2 < 211 * (m : ℤ)^2 by exact_mod_cast this
+      4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ)*k i)^2)
+    (hN : 9 ≤ F.card) : 784 * q^2 ≤ 123 * m^2 := by
+  have h := subset_bound q m 9 hm F hs hN (by decide) 5 1 (by decide) (by decide) (by decide)
   norm_num at h
-  have hp : (0 : ℤ) < m := by omega
-  rcases h with h|h <;> linarith [sq_pos_of_pos hp]
+  exact_mod_cast h
+
 lemma cancel_boundary (D m B : ℕ)
     (h : ∀ N : ℕ, D * N^4 ≤ 2 * (m*N + B)^4) : D ≤ 2 * m^4 := by
   by_contra! hg
@@ -563,7 +646,7 @@ lemma no_overrun {α : Type} [Fintype α] [LinearOrder α] (m : ℕ)
 set_option maxHeartbeats 800000 in
 lemma obstruction (hb : H1) (hw : H2) {α : Type} [Fintype α] [LinearOrder α]
     (q m : ℕ) (hq : 2 ≤ q) (hm : 0 < m)
-    (hr : 1296 * q^2 < 211 * m^2) (hn : 9 ≤ Fintype.card α)
+    (hr : 784 * q^2 ≤ 123 * m^2) (hn : 10 ≤ Fintype.card α)
     (hprev : 128 * (Fintype.card α - 1)^2 * q^10 ≤ m^10)
     (hbad : m^10 < 128 * (Fintype.card α)^2 * q^10)
     (p : α → Fin 4 → ℤ) (hp : ∀ i a, 0 ≤ p i a ∧ p i a < m)
@@ -616,7 +699,7 @@ lemma ranked_projection (hb : H1) (hw : H2) (q m : ℕ) (hq : 2 ≤ q)
     (hm : 0 < m) (F : Finset (Fin 5 → ℤ))
     (hs : ∀ x ∈ F, ∀ y ∈ F, ∀ k : Fin 5 → ℤ, (x ≠ y ∨ k ≠ 0) →
       4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ) * k i)^2)
-    (hr : 1296 * q^2 < 211 * m^2) (hn : 9 ≤ F.card)
+    (hr : 784 * q^2 ≤ 123 * m^2) (hn : 10 ≤ F.card)
     (hprev : 128 * (F.card - 1)^2 * q^10 ≤ m^10)
     (hbad : m^10 < 128 * F.card^2 * q^10) : False := by
   classical
@@ -675,10 +758,10 @@ theorem main : H1 → H2 → OMA.R_wp_sphere_packing_R1_H2_R1.H1 := by
       4 * (q : ℤ)^2 ≤ ∑ i, (x i - y i + (m : ℤ) * k i)^2 :=
     fun x hx y hy => hs x (hG hx) y (hG hy)
   have hb' : m^10 < 128 * G.card^2 * q^10 := by rwa [hcard]
-  have h9 : 9 ≤ G.card := by
+  have h10 : 10 ≤ G.card := by
     by_contra! hsmall
-    exact not_lt_of_ge (eight_orbits q m hm G hg (by omega)) hb'
-  apply ranked_projection hb hw q m hq hm G hg (large_period q m hm G hg h9) h9 _ hb'
+    exact not_lt_of_ge (nine_orbits q m hm G hg (by omega)) hb'
+  apply ranked_projection hb hw q m hq hm G hg (period_for_nine q m hm G hg (by omega)) h10 _ hb'
   rw [hcard]
   exact le_of_not_gt (Nat.find_min h (show n-1 < n by omega))
 
