@@ -19,7 +19,8 @@ MIN_RATIO, MIN_CHARS = 0.95, 20
 # Where Lean's reading depends on its token table or grammar, which a text scanner cannot know, the scan reports it:
 #   "char"      a character literal ('a', '\n')
 #   "char?"     a quote after a symbol that may be a character literal or the end of a token such as ∑'
-#               (not after ( [ { ⟨ , where it is a character literal, nor after ], where it is the token ]')
+#               (not after ( [ { ⟨ , where it is a character literal, nor after ], where it is the token ]', nor
+#               for 'c' with c a letter followed by whitespace, ) ] } ⟩ or a comma, which reads the same either way)
 #   "comment?"  -- or /- right after a symbol, which may be a comment or part of a token such as // or <-
 #               (not after brackets or a comma, which no token continues with - or /)
 #   "interp?"   a string with { that an s!/m!/f! interpolation would read differently
@@ -160,10 +161,11 @@ def _lean_char_error_at(s, p):
 
 
 def _lean_starts_special(s, a, b):
-    """True if the scan would start a comment, literal or «» identifier at some position in a..b-1."""
+    """True if the scan would start a comment, literal or «» identifier at some position in a..b-1. (A
+    backslash outside a literal starts nothing, for the scan as for Lean: in ⁻¹' V' \\ it is the token \\.)"""
     for q in range(a, min(b, len(s))):
         c = s[q]
-        if c in "'\"\u00ab\u00bb\\`" or s.startswith(("--", "/-"), q):
+        if c in "'\"\u00ab\u00bb`" or s.startswith(("--", "/-"), q):
             return True
         if c == "r":
             k = q + 1
@@ -322,7 +324,11 @@ def lean_scan(s):
                 spans.append((p, p + 1))
                 i, prev = p + 1, "symbol"
                 continue
-            issues.append(("char" if before == "space" else "char?", p, len(spans)))
+            # After a symbol, 'c' with c a letter and then whitespace, a closing bracket or a comma reads the same either
+            # way: a character literal, or the quote ends a token (∑') and c' is an identifier; both end there (tag='D' then).
+            plain = (before == "symbol" and j == p + 3 and _lean_id_first(s[p + 1]) and j < n
+                     and s[j] in _LEAN_WS + _LEAN_CLOSE + ",")
+            issues.append(("char" if before == "space" or plain else "char?", p, len(spans)))
             spans.append((p, j))
             i, prev = j, "start"
         else:  # a string: " or r#*"

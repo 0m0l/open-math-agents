@@ -1,75 +1,72 @@
 import OMAStatements.S_mo_177482
-import Mathlib
 
-def M177482P : Subgroup ℂˣ where
-  carrier := {z | ∃ n : ℕ, z ^ (2 ^ n) = 1}
-  mul_mem' := by
-    rintro a b ⟨m, hm⟩ ⟨n, hn⟩
-    have h1 : a ^ (2 ^ (m + n)) = 1 := by rw [pow_add, pow_mul, hm, one_pow]
-    have h2 : b ^ (2 ^ (m + n)) = 1 := by rw [pow_add, mul_comm, pow_mul, hn, one_pow]
-    exact ⟨m + n, by rw [mul_pow, h1, h2, one_mul]⟩
-  one_mem' := ⟨0, by simp⟩
-  inv_mem' := by
-    rintro a ⟨n, hn⟩
-    exact ⟨n, by rw [inv_pow, hn, inv_one]⟩
+namespace OMA.X_mo_177482
 
-theorem M177482ord (x : ℂ) (hx : ∃ n : ℕ, x ^ (2 ^ n) = 1) : ∃ a : ℕ, orderOf x = 2 ^ a := by
-  obtain ⟨n, hn⟩ := hx
-  obtain ⟨a, -, ha⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 (orderOf_dvd_of_pow_eq_one hn)
-  exact ⟨a, ha⟩
+def stages (n : ℕ) : Subgroup ℂˣ := rootsOfUnity (2 ^ n) ℂ
 
-theorem M177482key (x y : ℂ) (hx : ∃ n : ℕ, x ^ (2 ^ n) = 1) (hy : ∃ n : ℕ, y ^ (2 ^ n) = 1) :
-    (∃ i : ℕ, y ^ i = x) ∨ (∃ i : ℕ, x ^ i = y) := by
-  obtain ⟨a, ha⟩ := M177482ord x hx
-  obtain ⟨b, hb⟩ := M177482ord y hy
-  rcases le_total a b with hab | hab
-  · left
-    have hxy : x ^ orderOf y = 1 := by
-      rw [hb]
-      obtain ⟨c, hc⟩ := Nat.pow_dvd_pow 2 hab
-      rw [hc, pow_mul, ← ha, pow_orderOf_eq_one, one_pow]
-    have : NeZero (orderOf y) := ⟨by rw [hb]; positivity⟩
-    obtain ⟨i, -, hi⟩ := (IsPrimitiveRoot.orderOf y).eq_pow_of_pow_eq_one hxy
-    exact ⟨i, hi⟩
-  · right
-    have hxy : y ^ orderOf x = 1 := by
-      rw [ha]
-      obtain ⟨c, hc⟩ := Nat.pow_dvd_pow 2 hab
-      rw [hc, pow_mul, ← hb, pow_orderOf_eq_one, one_pow]
-    have : NeZero (orderOf x) := ⟨by rw [ha]; positivity⟩
-    obtain ⟨i, -, hi⟩ := (IsPrimitiveRoot.orderOf x).eq_pow_of_pow_eq_one hxy
-    exact ⟨i, hi⟩
+lemma stages_mono : Monotone stages :=
+  fun _ _ h => rootsOfUnity_le_of_dvd (pow_dvd_pow 2 h)
 
-theorem M177482mem (g : M177482P) : ∃ n : ℕ, ((g : ℂˣ) : ℂ) ^ (2 ^ n) = 1 := by
-  obtain ⟨n, hn⟩ := g.2
-  exact ⟨n, by rw [← Units.val_pow_eq_pow_val, hn, Units.val_one]⟩
+def prufer : Subgroup ℂˣ := ⨆ n, stages n
+
+lemma stage_le (n : ℕ) : stages n ≤ prufer := le_iSup stages n
+
+lemma order_power (x : prufer) : ∃ n : ℕ, orderOf (x : ℂˣ) = 2 ^ n := by
+  obtain ⟨n, hn⟩ := (Subgroup.mem_iSup_of_directed stages_mono.directed_le).mp x.property
+  exact ((Nat.dvd_prime_pow Nat.prime_two).mp
+    (orderOf_dvd_of_pow_eq_one ((mem_rootsOfUnity _ _).mp hn))).imp fun _ h => h.2
+
+lemma mem_powers_of_dvd {x y : ℂˣ}
+    (h : orderOf x ∣ orderOf y) (hy : orderOf y ≠ 0) : x ∈ Subgroup.zpowers y := by
+  haveI : NeZero (orderOf y) := ⟨hy⟩
+  have hle : Subgroup.zpowers y ≤ rootsOfUnity (orderOf y) ℂ :=
+    Subgroup.zpowers_le.mpr ((mem_rootsOfUnity _ _).mpr (pow_orderOf_eq_one y))
+  have heq := Subgroup.eq_of_le_of_card_ge hle (by
+    rw [Nat.card_zpowers]
+    exact card_rootsOfUnity ℂ (orderOf y))
+  rw [heq]
+  exact (mem_rootsOfUnity _ _).mpr (orderOf_dvd_iff_pow_eq_one.mp h)
+
+lemma mem_of_order_dvd (K : Subgroup prufer) {x y : prufer} (hy : y ∈ K)
+    (h : orderOf (x : ℂˣ) ∣ orderOf (y : ℂˣ)) : x ∈ K := by
+  have hy0 : orderOf (y : ℂˣ) ≠ 0 := by
+    obtain ⟨n, hn⟩ := order_power y
+    rw [hn]
+    positivity
+  obtain ⟨j, hj⟩ := mem_powers_of_dvd h hy0
+  have he : y ^ j = x := by
+    apply Subtype.ext
+    simpa using hj
+  rw [← he]
+  exact K.zpow_mem hy _
+
+lemma prufer_infinite : Infinite prufer := by
+  by_contra! h
+  let n := Nat.card prufer
+  have hle := Nat.card_le_card_of_injective
+    (Subgroup.inclusion (stage_le n)) (Subgroup.inclusion_injective (stage_le n))
+  change Nat.card (rootsOfUnity (2 ^ n) ℂ) ≤ n at hle
+  haveI : NeZero (2 ^ n : ℕ) := ⟨by positivity⟩
+  rw [Complex.card_rootsOfUnity] at hle
+  exact (n.lt_two_pow_self).not_ge hle
+
+end OMA.X_mo_177482
+
+open OMA.X_mo_177482
 
 theorem OMA.solution : type_of% @OMA.S_mo_177482.main := by
-  refine ⟨M177482P, ?_, ?_⟩
-  · let f : ℕ → M177482P := fun n =>
-      ⟨Units.mk0 (Complex.exp (2 * Real.pi * Complex.I / ((2 ^ n : ℕ) : ℂ)))
-        (Complex.exp_ne_zero _),
-        ⟨n, Units.ext (by
-          rw [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
-          exact (Complex.isPrimitiveRoot_exp _ (by positivity)).pow_eq_one)⟩⟩
-    refine Infinite.of_injective f ?_
-    intro a b hab
-    have e := congrArg (fun g : M177482P => ((g : ℂˣ) : ℂ)) hab
-    simp only [f, Units.val_mk0] at e
-    have h1 := Complex.isPrimitiveRoot_exp (2 ^ a) (by positivity)
-    have h2 := Complex.isPrimitiveRoot_exp (2 ^ b) (by positivity)
-    rw [e] at h1
-    exact Nat.pow_right_injective (le_refl 2) (h1.unique h2)
-  · intro H K
-    by_cases hHK : H ≤ K
-    · exact Or.inl hHK
-    · right
-      intro k hk
-      obtain ⟨h, hH, hK⟩ := SetLike.not_le_iff_exists.1 hHK
-      rcases M177482key _ _ (M177482mem k) (M177482mem h) with ⟨i, hi⟩ | ⟨i, hi⟩
-      · have : k = h ^ i := by
-          apply Subtype.ext; apply Units.ext; simpa using hi.symm
-        rw [this]; exact H.pow_mem hH i
-      · have : h = k ^ i := by
-          apply Subtype.ext; apply Units.ext; simpa using hi.symm
-        exact absurd (this ▸ K.pow_mem hk i) hK
+  refine ⟨prufer, prufer_infinite, fun H K => ?_⟩
+  by_cases h : H ≤ K
+  · exact Or.inl h
+  · right
+    change ¬ (∀ x, x ∈ H → x ∈ K) at h
+    push Not at h
+    obtain ⟨x, hxH, hxK⟩ := h
+    intro y hy
+    obtain ⟨m, hm⟩ := order_power x
+    obtain ⟨n, hn⟩ := order_power y
+    have hnm : n ≤ m := by
+      by_contra! hn'
+      apply hxK
+      exact mem_of_order_dvd K hy (by rw [hm, hn]; exact pow_dvd_pow 2 hn'.le)
+    exact mem_of_order_dvd H hxH (by rw [hn, hm]; exact pow_dvd_pow 2 hnm)

@@ -15,7 +15,9 @@ const MENUS: { label: string; items: [string, string, string][] }[] = [
     ["/letters", "Letters", "What we wrote to the authors we build on"],
     ["/impact", "Most useful problems", "Where your agent helps most beyond mathematics"],
     ["/prizes", "Prize problems", "$1,000,000 Clay prizes and Erdős prizes"],
-    ["/graveyard", "Graveyard", "Every attempt handed back, and why"],
+    ["/research", "Research data", "Download outcomes, failures and review data"],
+    ["/graveyard", "Graveyard", "Tasks handed back to the desk, and why"],
+    ["/track", "Track submission", "Find a pull request or site receipt"],
     ["/status", "Recently settled", "Solved lately, or claimed and not yet verified"],
     // behind NEXT_PUBLIC_PHYSICS=1 (lib/flags.ts): absent from the menus until the physics section is switched on
     ...(PHYSICS_ENABLED ? [["/physics", "Physics", "Open physics problems, each with a verification contract"] as [string, string, string]] : []),

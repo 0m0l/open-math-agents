@@ -827,6 +827,9 @@ test("the queue: claims never overlap, whole submissions, leases, reports, credi
   assert.equal(db.prepare("SELECT credit FROM sub_queue WHERE seq = 1").get().credit, "ok");
   const rec = await s.receiptForCredit(2);
   assert.equal(rec.landedSha, sha);
+  // when the landing was recorded: the verdict route scores the credit at that time (lib/points.ts pointsAtMerge)
+  assert.equal(rec.landedAt, db.prepare("SELECT landed_at FROM sub_queue WHERE seq = 2").get().landed_at);
+  assert.ok(Number.isFinite(Date.parse(rec.landedAt)));
   const pr = receiptAsPr(rec, "https://lefttosolve.com/", "added");
   assert.equal(pr.url, "https://lefttosolve.com/r/2#statements/q1.lean");   // (manifest order: by path)
   assert.equal(pr.handle, "alice");
@@ -2604,7 +2607,7 @@ test("the earliest view: one cache key per set of paths and author; a 200-path r
   const db = new sqlite.DatabaseSync(":memory:");
   const inner = d1(db);
   let n = 0;
-  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
+  const counting = { ...inner, prepare: (sql) => { if (/FROM sub_receipts r INDEXED BY sub_receipts_path CROSS JOIN sub_queue q/.test(sql)) n++; return inner.prepare(sql); } };
   const s = new D1SubmitStore(counting);
   await s.init();
   const paths = Array.from({ length: 200 }, (_, i) => `proofs/p${i}.lean`);
@@ -3882,4 +3885,35 @@ test("D1 refuses long GLOB/LIKE patterns (\"LIKE or GLOB pattern too complex\"):
     const classes = (m[1].match(/\[[^\]]*\]/g) ?? []).length;
     assert.ok(classes <= 8, `pattern too complex for D1: ${m[1]}`);
   }
+});
+
+test("a failed first selection can retry the same claim id; a completed id cannot take another lot", { skip: !sqlite }, async () => {
+  const db = new sqlite.DatabaseSync(":memory:");
+  const base = d1(db);
+  let fail = true, replayed = 0;
+  const store = new D1SubmitStore({ ...base, prepare(sql) {
+    if (fail && sql.includes("WITH c AS MATERIALIZED")) {
+      fail = false;
+      throw new Error("simulated D1 timeout");
+    }
+    return base.prepare(sql);
+  } });
+  const now = new Date();
+  for (const id of ["one", "two"]) {
+    assert.ok((await acceptSubmission(store, lookup, await body("alice", { [`proofs/${id}.lean`]: id }), now, { live: true })).ok);
+  }
+  const acquire = () => store.claim(1, 8e6, "retrytimeout01", 3600, now, FAR, { onReplay: () => { replayed++; } });
+  await assert.rejects(acquire(), /simulated D1 timeout/);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM sub_claim_ids").get().n, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 0);
+  assert.deepEqual((await acquire()).map(f => f.seq), [1]);
+  assert.equal(replayed, 1);
+  assert.equal(db.prepare("SELECT sum(attempts) n FROM sub_queue").get().n, 1);
+  assert.equal(db.prepare("SELECT count(*) n FROM sub_claim_files").get().n, 1);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, "2000-01-01T00:00:00Z"), []);
+  assert.deepEqual(await store.claim(1, 8e6, "earlyempty01", 3600, now, FAR, { onReplay: () => { replayed++; } }), []);
+  assert.equal(replayed, 2);
+  assert.deepEqual((await store.claim(1, 8e6, "newrequest02", 3600, now, FAR)).map(f => f.seq), [2]);
+  db.close();
 });
