@@ -74,7 +74,7 @@ lemma sum_boolChar_powerset {X : Type*} [DecidableEq X] (M B : Finset X) :
       rw [Finset.mem_powerset] at hC
       have hBC : B ∩ C = ∅ := Finset.eq_empty_of_forall_notMem fun x hx => by
         have : x ∈ B ∩ M := Finset.mem_inter.mpr ⟨(Finset.mem_inter.mp hx).1, hC (Finset.mem_inter.mp hx).2⟩
-        rw [hempty] at this; exact Finset.notMem_empty x this
+        grind
       simp [boolChar, hBC]
     rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_powerset]
     simp
@@ -83,14 +83,10 @@ lemma sum_boolChar_powerset {X : Type*} [DecidableEq X] (M B : Finset X) :
     let flip : Finset X → Finset X := fun C => if x₀ ∈ C then C.erase x₀ else insert x₀ C
     have hflip_mem : ∀ C ∈ M.powerset, flip C ∈ M.powerset := by
       intro C hC; rw [Finset.mem_powerset] at hC ⊢
-      dsimp [flip]; split_ifs with hxC
-      · exact subset_trans (Finset.erase_subset x₀ C) hC
-      · exact Finset.insert_subset_iff.mpr ⟨hx₀M, hC⟩
+      grind
     have hflip_inv : ∀ C : Finset X, flip (flip C) = C := by
       intro C; dsimp [flip]
-      by_cases hxC : x₀ ∈ C
-      · rw [if_pos hxC, if_neg (Finset.notMem_erase x₀ C), Finset.insert_erase hxC]
-      · rw [if_neg hxC, if_pos (Finset.mem_insert_self x₀ C), Finset.erase_insert hxC]
+      grind
     have hflip_sign : ∀ C : Finset X, boolChar B (flip C) = - boolChar B C := by
       intro C; dsimp [flip]
       by_cases hxC : x₀ ∈ C
@@ -105,8 +101,7 @@ lemma sum_boolChar_powerset {X : Type*} [DecidableEq X] (M B : Finset X) :
       · rw [if_neg hxC]
         have hinter_ins : B ∩ insert x₀ C = insert x₀ (B ∩ C) := by
           ext y; simp only [Finset.mem_inter, Finset.mem_insert]
-          exact ⟨fun ⟨hyB, hy⟩ => hy.elim Or.inl (fun h => Or.inr ⟨hyB, h⟩),
-            fun h => h.elim (fun hy0 => ⟨hy0 ▸ hx₀B, Or.inl hy0⟩) (fun ⟨hyB, hyC⟩ => ⟨hyB, Or.inr hyC⟩)⟩
+          grind
         have hxBC : x₀ ∉ B ∩ C := fun h => hxC (Finset.mem_inter.mp h).2
         simp only [boolChar, hinter_ins, Finset.card_insert_of_notMem hxBC, pow_succ]
         ring
@@ -125,10 +120,8 @@ lemma bool_parseval {X : Type*} [Fintype X] [DecidableEq X] (h : Finset X → �
     let hHat : Finset X → ℝ := fun S => (∑ T : Finset X, h T * boolChar S T) / N
     ∑ S : Finset X, (hHat S) ^ 2 = (∑ T : Finset X, (h T) ^ 2) / N := by
   intro N hHat
-  have hN_pos : 0 < N := by dsimp [N]; positivity
-  have hN_ne : N ≠ 0 := ne_of_gt hN_pos
-  have huniv_pow : (Finset.univ : Finset X).powerset = (Finset.univ : Finset (Finset X)) := by
-    ext S; simp
+  have hN_pos : 0 < N := by positivity
+  have huniv_pow : (Finset.univ : Finset X).powerset = (Finset.univ : Finset (Finset X)) := by simp
   have horth : ∀ T₁ T₂ : Finset X,
       (∑ S : Finset X, boolChar S T₁ * boolChar S T₂) = if T₁ = T₂ then N else 0 := by
     intro T₁ T₂
@@ -141,8 +134,8 @@ lemma bool_parseval {X : Type*} [Fintype X] [DecidableEq X] (h : Finset X → �
     rw [hcard_u]
     have hiff : symmDiff T₁ T₂ = ∅ ↔ T₁ = T₂ := symmDiff_eq_bot
     by_cases h12 : T₁ = T₂
-    · rw [if_pos (hiff.mpr h12), if_pos h12]
-    · rw [if_neg (mt hiff.mp h12), if_neg h12]
+    · grind
+    · grind
   have hexp : ∑ S : Finset X, (hHat S) ^ 2 =
       (1 / N ^ 2) * ∑ T₁ : Finset X, ∑ T₂ : Finset X,
         h T₁ * h T₂ * (∑ S : Finset X, boolChar S T₁ * boolChar S T₂) := by
@@ -171,8 +164,7 @@ lemma bool_parseval {X : Type*} [Fintype X] [DecidableEq X] (h : Finset X → �
       intro T₂ _
       by_cases h12 : T₁ = T₂
       · subst h12; simp [sq]
-      · have h21 : T₂ ≠ T₁ := Ne.symm h12
-        simp [h12, h21]
+      · grind
     rw [Finset.sum_congr rfl hc, Finset.sum_ite_eq' Finset.univ T₁]
     simp
   simp_rw [hdiag, ← Finset.sum_mul]
@@ -196,8 +188,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
       (∑ C ∈ D, hHat (symmDiff B C) * (boolChar Finset.univ C * (if C ⊆ A then (1 : ℝ) else 0))) =
         boolChar Finset.univ B * (if B ⊆ A then (1 : ℝ) else 0)) := by
   intro N U h hHat
-  have hN_pos : 0 < N := by dsimp [N]; positivity
-  have hN_ne : N ≠ 0 := ne_of_gt hN_pos
+  have hN_pos : 0 < N := by positivity
   have hU_disj : ∀ T : Finset X, ¬ (T ∈ U ∧ Tᶜ ∈ U) := by
     rintro T ⟨h1, h2⟩
     simp only [U, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
@@ -209,10 +200,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
   have hh_anti : ∀ T : Finset X, h Tᶜ = - h T := by
     intro T; dsimp [h]
     rw [compl_compl]
-    by_cases h1 : T ∈ U
-    · have h2 : Tᶜ ∉ U := fun hc => hU_disj T ⟨h1, hc⟩
-      simp [h1, h2]
-    · by_cases h2 : Tᶜ ∈ U <;> simp [h1, h2]
+    grind
   have hhHat_empty : hHat ∅ = 0 := by
     dsimp [hHat]
     simp_rw [boolChar_empty_left, mul_one]
@@ -223,8 +211,8 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
           (fun T _ => ⟨Tᶜ, Finset.mem_univ _, compl_compl T⟩)
           (fun T _ => by rw [compl_compl])
       simp_rw [hh_anti, Finset.sum_neg_distrib] at hbij
-      linarith
-    rw [hsum0, zero_div]
+      grind
+    grind
   have hhHat_l2 : ∑ S : Finset X, (hHat S) ^ 2 ≤ 1 := by
     rw [bool_parseval h]
     rw [div_le_one hN_pos]
@@ -246,13 +234,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
       let P := (D ×ˢ D).filter (fun pq => symmDiff pq.1 pq.2 = T)
       let P1 := P.filter (fun pq => i ∈ pq.1)
       let P2 := P.filter (fun pq => i ∉ pq.1)
-      have hpart : P = P1 ∪ P2 := by
-        ext pq; simp only [Finset.mem_union, P1, P2, Finset.mem_filter]
-        exact ⟨fun hp => if h : i ∈ pq.1 then Or.inl ⟨hp, h⟩ else Or.inr ⟨hp, h⟩,
-          fun h => h.elim And.left And.left⟩
-      have hdisj : Disjoint P1 P2 := by
-        rw [Finset.disjoint_left]; intro pq h1 h2
-        exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+      have hpart : P = P1 ∪ P2 := by grind
       have hP1_le : P1.card ≤ Si.card := by
         have hinj1 : Set.InjOn Prod.fst (P1 : Set (Finset X × Finset X)) := by
           rintro ⟨A₁, B₁⟩ h1 ⟨A₂, B₂⟩ h2 hA
@@ -262,12 +244,9 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
           have e2 := (Finset.mem_filter.mp (Finset.mem_filter.mp h2).1).2
           have hB : B₁ = symmDiff A₁ T := by rw [← e1, symmDiff_symmDiff_cancel_left]
           have hB' : B₂ = symmDiff A₁ T := by rw [← e2, symmDiff_symmDiff_cancel_left]
-          exact Prod.ext rfl (hB.trans hB'.symm)
+          grind
         rw [← Finset.card_image_of_injOn hinj1]
-        exact Finset.card_le_card fun A hA => by
-          rcases Finset.mem_image.mp hA with ⟨⟨A', B'⟩, hp, rfl⟩
-          rcases Finset.mem_filter.mp hp with ⟨hpP, hiA⟩
-          exact Finset.mem_filter.mpr ⟨(Finset.mem_product.mp (Finset.mem_filter.mp hpP).1).1, hiA⟩
+        exact Finset.card_le_card fun A hA => by grind
       have hP2_le : P2.card ≤ Si.card := by
         have hinj2 : Set.InjOn Prod.snd (P2 : Set (Finset X × Finset X)) := by
           rintro ⟨A₁, B₁⟩ h1 ⟨A₂, B₂⟩ h2 hB
@@ -277,22 +256,11 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
           have e2 := (Finset.mem_filter.mp (Finset.mem_filter.mp h2).1).2
           have hA1 : A₁ = symmDiff T B₁ := by rw [← e1, symmDiff_symmDiff_cancel_right]
           have hA2 : A₂ = symmDiff T B₁ := by rw [← e2, symmDiff_symmDiff_cancel_right]
-          exact Prod.ext (hA1.trans hA2.symm) rfl
+          grind
         rw [← Finset.card_image_of_injOn hinj2]
-        exact Finset.card_le_card fun B hB => by
-          rcases Finset.mem_image.mp hB with ⟨⟨A', B'⟩, hp, rfl⟩
-          rcases Finset.mem_filter.mp hp with ⟨hpP, hniA⟩
-          rcases Finset.mem_filter.mp hpP with ⟨hpDD, hsd⟩
-          have hiB : i ∈ B' := by
-            have hi_sd : i ∈ symmDiff A' B' := hsd ▸ hiT
-            rw [Finset.mem_symmDiff] at hi_sd
-            rcases hi_sd with ⟨hiA, _⟩ | ⟨hiB, _⟩
-            · exact False.elim (hniA hiA)
-            · exact hiB
-          exact Finset.mem_filter.mpr ⟨(Finset.mem_product.mp hpDD).2, hiB⟩
+        exact Finset.card_le_card fun B hB => by grind [Finset.mem_symmDiff, Finset.card_le_card, False.elim, Finset.mem_filter.mpr]
       have hSi_le : Si.card ≤ (D.filter (x₀ ∈ ·)).card := hx₀_max i (Finset.mem_univ i)
-      have hP_le : P.card ≤ 2 * (D.filter (x₀ ∈ ·)).card := by
-        rw [hpart, Finset.card_union_of_disjoint hdisj]; omega
+      have hP_le : P.card ≤ 2 * (D.filter (x₀ ∈ ·)).card := by grind
       change (P.card : ℝ) ≤ 2 * M
       dsimp [M]; exact_mod_cast hP_le
     have hfiber : ∑ A ∈ D, ∑ B ∈ D, (hHat (symmDiff A B)) ^ 2 =
@@ -313,7 +281,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
           (2 * M) * (hHat T) ^ 2 := by
       intro T _
       by_cases hT0 : T = ∅
-      · subst hT0; rw [hhHat_empty]; norm_num
+      · simp_all
       · exact mul_le_mul_of_nonneg_right (hpair_count T hT0) (sq_nonneg _)
     calc ∑ T : Finset X, (((D ×ˢ D).filter (fun pq => symmDiff pq.1 pq.2 = T)).card : ℝ) * (hHat T) ^ 2
       _ ≤ ∑ T : Finset X, (2 * M) * (hHat T) ^ 2 := Finset.sum_le_sum hterm_le
@@ -325,11 +293,9 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
     have hsum_D : (∑ C ∈ D, hHat (symmDiff B C) * (if C ⊆ A then (1 : ℝ) else 0)) =
         ∑ C ∈ A.powerset, hHat (symmDiff B C) := by
       have h1 : ∀ C ∈ D, hHat (symmDiff B C) * (if C ⊆ A then (1 : ℝ) else 0) =
-          if C ⊆ A then hHat (symmDiff B C) else 0 := by intro C _; split_ifs <;> ring
+          if C ⊆ A then hHat (symmDiff B C) else 0 := by simp
       rw [Finset.sum_congr rfl h1, ← Finset.sum_filter]
-      have hfilt : (D.filter (fun C => C ⊆ A)) = A.powerset := by
-        ext C; simp only [Finset.mem_filter, Finset.mem_powerset]
-        exact ⟨And.right, fun hCA => ⟨hD_down A (hID hAI) C hCA, hCA⟩⟩
+      have hfilt : (D.filter (fun C => C ⊆ A)) = A.powerset := by grind
       rw [hfilt]
     rw [hsum_D]
     have hexp : ∑ C ∈ A.powerset, hHat (symmDiff B C) =
@@ -344,8 +310,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
       refine Finset.sum_congr rfl fun T _ => (Finset.mul_sum _ _ _).symm
     rw [hexp]
     simp_rw [sum_boolChar_powerset A]
-    have hTA_iff : ∀ T : Finset X, T ∩ A = ∅ ↔ T ∈ Aᶜ.powerset := by
-      intro T; rw [Finset.mem_powerset, Finset.subset_compl_iff_disjoint_right, Finset.disjoint_iff_inter_eq_empty]
+    have hTA_iff : ∀ T : Finset X, T ∩ A = ∅ ↔ T ∈ Aᶜ.powerset := by simp [Finset.subset_compl_iff_disjoint_right, Finset.disjoint_iff_inter_eq_empty]
     have hcoll : (∑ T : Finset X, h T * boolChar B T * (if T ∩ A = ∅ then (2 : ℝ) ^ A.card else 0)) =
         ∑ T ∈ Aᶜ.powerset, (-1 : ℝ) * boolChar B T * (2 : ℝ) ^ A.card := by
       have hite : ∀ T ∈ (Finset.univ : Finset (Finset X)),
@@ -354,12 +319,10 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
         intro T _
         by_cases hmem : T ∈ Aᶜ.powerset
         · rw [if_pos ((hTA_iff T).mpr hmem), if_pos hmem]
-          have hTcU : Tᶜ ∈ U := by
-            rw [Finset.mem_powerset, Finset.subset_compl_comm] at hmem
-            exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, A, hAI, hmem⟩
+          have hTcU : Tᶜ ∈ U := by grind [Finset.mem_powerset, Finset.subset_compl_comm, Finset.mem_filter.mpr]
           have hTU : T ∉ U := fun h1 => hU_disj T ⟨h1, hTcU⟩
           dsimp [h]; rw [if_neg hTU, if_pos hTcU]
-        · rw [if_neg (mt (hTA_iff T).mp hmem), if_neg hmem, mul_zero]
+        · grind
       rw [Finset.sum_congr rfl hite, ← Finset.sum_filter]
       have hf_eq : (Finset.univ.filter (· ∈ Aᶜ.powerset)) = Aᶜ.powerset := by ext T; simp
       rw [hf_eq]
@@ -374,8 +337,8 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
     have hpow_tot : (2 : ℝ) ^ A.card * (2 : ℝ) ^ Aᶜ.card = N := by
       rw [← pow_add, Finset.card_compl, add_tsub_cancel_of_le (Finset.card_le_univ A)]
     by_cases hBA : B ⊆ A
-    · rw [if_pos (hBAc.mpr hBA), if_pos hBA, hpow_tot]; field_simp
-    · rw [if_neg (mt hBAc.mp hBA), if_neg hBA]; simp
+    · grind
+    · grind
   · -- (+1)-eigenvalue identity: `(K q_A)(B) = + q_A(B)`
     intro A hAI B hBD
     have hsum_D : (∑ C ∈ D, hHat (symmDiff B C) * (boolChar Finset.univ C * (if C ⊆ A then (1 : ℝ) else 0))) =
@@ -384,9 +347,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
           if C ⊆ A then hHat (symmDiff B C) * boolChar Finset.univ C else 0 := by
         intro C _; split_ifs <;> ring
       rw [Finset.sum_congr rfl h1, ← Finset.sum_filter]
-      have hfilt : (D.filter (fun C => C ⊆ A)) = A.powerset := by
-        ext C; simp only [Finset.mem_filter, Finset.mem_powerset]
-        exact ⟨And.right, fun hCA => ⟨hD_down A (hID hAI) C hCA, hCA⟩⟩
+      have hfilt : (D.filter (fun C => C ⊆ A)) = A.powerset := by grind
       rw [hfilt]
     rw [hsum_D]
     have hchar_compl : ∀ T C : Finset X, boolChar C T * boolChar Finset.univ C = boolChar Tᶜ C := by
@@ -394,7 +355,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
       rw [boolChar_symm C T, ← boolChar_symmDiff T Finset.univ C]
       have hsd_u : symmDiff T Finset.univ = Tᶜ := by
         ext x; simp [Finset.mem_symmDiff]
-      rw [hsd_u, boolChar_symm]
+      grind
     have hexp : ∑ C ∈ A.powerset, hHat (symmDiff B C) * boolChar Finset.univ C =
         (1 / N) * ∑ T : Finset X, h T * boolChar B T * (∑ C ∈ A.powerset, boolChar Tᶜ C) := by
       dsimp [hHat]
@@ -431,7 +392,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
         have hAT : A ⊆ T := by
           intro x hxA; by_contra hxT
           have : x ∈ Tᶜ ∩ A := Finset.mem_inter.mpr ⟨Finset.mem_compl.mpr hxT, hxA⟩
-          rw [hempty] at this; exact Finset.notMem_empty x this
+          grind
         exact ⟨T \ A, fun x hx => Finset.mem_compl.mpr (Finset.mem_sdiff.mp hx).2,
           Finset.union_sdiff_of_subset hAT⟩
     have hcoll : (∑ T : Finset X, h T * boolChar B T * (if Tᶜ ∩ A = ∅ then (2 : ℝ) ^ A.card else 0)) =
@@ -473,7 +434,7 @@ lemma chvatal_ub_and_eigen_identities {X : Type*} [Fintype X] [Nonempty X] [Deci
         _ = (1 / N) * (boolChar Finset.univ B * ((2 : ℝ) ^ A.card * (2 : ℝ) ^ Aᶜ.card)) := by ring
         _ = (1 / N) * (boolChar Finset.univ B * N) := by rw [hpow_tot]
         _ = boolChar Finset.univ B * 1 := by field_simp
-    · rw [if_neg (mt hBAc.mp hBA), if_neg hBA]; simp
+    · grind
 
 lemma orthonormal_eigenbasis_from_subsets {X : Type*} [DecidableEq X]
     (D : Finset (Finset X)) (K : Finset X → Finset X → ℝ)
@@ -499,8 +460,7 @@ lemma orthonormal_eigenbasis_from_subsets {X : Type*} [DecidableEq X]
     have hJ_ne : J.Nonempty := Finset.card_pos.mp (by omega)
     obtain ⟨Aₘ, hAₘ_J, hAₘ_max⟩ := Finset.exists_max_image J Finset.card hJ_ne
     let J' := J.erase Aₘ
-    have hJ'_card : J'.card = k := by
-      dsimp [J']; rw [Finset.card_erase_of_mem hAₘ_J, hcard]; omega
+    have hJ'_card : J'.card = k := by grind
     have hJ'_sub : J' ⊆ D := subset_trans (Finset.erase_subset Aₘ J) hJD
     obtain ⟨e', he'_orth, he'_eig, he'_supp⟩ := ih J' hJ'_card hJ'_sub
       (fun A hA => hw_diag A (Finset.mem_of_mem_erase hA))
@@ -512,11 +472,7 @@ lemma orthonormal_eigenbasis_from_subsets {X : Type*} [DecidableEq X]
       exact hne (Finset.eq_of_subset_of_card_le hsub hle2).symm
     let proj : Fin k → ℝ := fun r => ∑ B ∈ D, w Aₘ B * e' r B
     let u : Finset X → ℝ := fun B => w Aₘ B - ∑ r : Fin k, proj r * e' r B
-    have hu_at_Am : u Aₘ = w Aₘ Aₘ := by
-      dsimp [u]
-      have hz : ∀ r ∈ (Finset.univ : Finset (Fin k)), proj r * e' r Aₘ = 0 := by
-        intro r _; rw [he'_supp r Aₘ hnot_sub_J', mul_zero]
-      rw [Finset.sum_congr rfl hz, Finset.sum_const_zero, sub_zero]
+    have hu_at_Am : u Aₘ = w Aₘ Aₘ := by simp_all [u, sub_zero]
     have hAm_D : Aₘ ∈ D := hJD hAₘ_J
     have hu_norm_pos : 0 < ∑ B ∈ D, (u B) ^ 2 := by
       have hpos_Am : 0 < (u Aₘ) ^ 2 := by
@@ -524,52 +480,42 @@ lemma orthonormal_eigenbasis_from_subsets {X : Type*} [DecidableEq X]
       exact lt_of_lt_of_le hpos_Am
         (Finset.single_le_sum (fun B _ => sq_nonneg (u B)) hAm_D)
     set nrm : ℝ := Real.sqrt (∑ B ∈ D, (u B) ^ 2)
-    have hnrm_pos : 0 < nrm := Real.sqrt_pos.mpr hu_norm_pos
-    have hnrm_ne : nrm ≠ 0 := ne_of_gt hnrm_pos
     have hnrm_sq : nrm ^ 2 = ∑ B ∈ D, (u B) ^ 2 := Real.sq_sqrt (le_of_lt hu_norm_pos)
     let e_top : Finset X → ℝ := fun B => u B / nrm
     have hu_orth : ∀ r : Fin k, (∑ B ∈ D, u B * e' r B) = 0 := by
       intro r
       have h1 : ∀ B ∈ D, u B * e' r B = w Aₘ B * e' r B - ∑ s : Fin k, proj s * (e' s B * e' r B) := by
         intro B _; dsimp [u]; rw [sub_mul, Finset.sum_mul]
-        congr 1; refine Finset.sum_congr rfl fun s _ => by ring
+        ring
       rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib, Finset.sum_comm]
       have h2 : ∑ s : Fin k, ∑ B ∈ D, proj s * (e' s B * e' r B) = proj r := by
         simp_rw [← Finset.mul_sum, he'_orth]
-        have hite : ∀ s ∈ (Finset.univ : Finset (Fin k)),
-            proj s * (if s = r then (1 : ℝ) else 0) = if s = r then proj r else 0 := by
-          intro s _; by_cases hsr : s = r
-          · subst hsr; simp
-          · simp [hsr]
-        rw [Finset.sum_congr rfl hite, Finset.sum_ite_eq' Finset.univ r]
         simp
-      rw [h2]; dsimp [proj]; ring
+      grind
     have he_top_norm : (∑ B ∈ D, e_top B * e_top B) = 1 := by
       dsimp [e_top]
       have h1 : ∀ B ∈ D, (u B / nrm) * (u B / nrm) = (u B) ^ 2 * (nrm ^ 2)⁻¹ :=
         fun B _ => by ring
       rw [Finset.sum_congr rfl h1, ← Finset.sum_mul, ← hnrm_sq]
-      field_simp
+      grind
     have he_top_eig : ∀ B ∈ D, (∑ C ∈ D, K B C * e_top C) = sgn * e_top B := by
       intro B hBD; dsimp [e_top]
       simp_rw [div_eq_mul_inv, ← mul_assoc, ← Finset.sum_mul]
       have hu_eig : (∑ C ∈ D, K B C * u C) = sgn * u B := by
         have h1 : ∀ C ∈ D, K B C * u C = K B C * w Aₘ C - ∑ r : Fin k, proj r * (K B C * e' r C) := by
           intro C _; dsimp [u]; rw [mul_sub, Finset.mul_sum]
-          congr 1; refine Finset.sum_congr rfl fun r _ => by ring
+          ring
         rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib, hw_eig Aₘ hAₘ_J B hBD, Finset.sum_comm]
         simp_rw [← Finset.mul_sum]
         have h2 : ∑ r : Fin k, proj r * (∑ C ∈ D, K B C * e' r C) = sgn * ∑ r : Fin k, proj r * e' r B := by
           rw [Finset.mul_sum]
-          refine Finset.sum_congr rfl fun r _ => by rw [he'_eig r B hBD]; ring
-        rw [h2]; dsimp [u]; ring
-      rw [hu_eig]
+          grind
+        grind
+      grind
     have he_top_supp : ∀ B : Finset X, (∀ A ∈ J, ¬ B ⊆ A) → e_top B = 0 := by
       intro B hBJ; dsimp [e_top, u]
       have hw0 : w Aₘ B = 0 := hw_supp Aₘ B (hBJ Aₘ hAₘ_J)
-      have he0 : ∀ r ∈ (Finset.univ : Finset (Fin k)), proj r * e' r B = 0 := by
-        intro r _
-        rw [he'_supp r B (fun A hAJ' => hBJ A (Finset.mem_of_mem_erase hAJ')), mul_zero]
+      have he0 : ∀ r ∈ (Finset.univ : Finset (Fin k)), proj r * e' r B = 0 := by grind
       rw [hw0, Finset.sum_congr rfl he0, Finset.sum_const_zero, sub_zero, zero_div]
     let e_all : Fin (k + 1) → (Finset X → ℝ) := Fin.snoc e' e_top
     refine ⟨e_all, ?_, ?_, ?_⟩
@@ -613,12 +559,10 @@ lemma row_bessel_inequality {α : Type*} (D : Finset α) {M : ℕ}
         refine Finset.sum_congr rfl fun r _ => ?_
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun s _ => by ring
-      have hlin_sum : f B * ∑ r : Fin M, c r * E r B = ∑ r : Fin M, c r * (f B * E r B) := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun r _ => by ring
+      have hlin_sum : f B * ∑ r : Fin M, c r * E r B = ∑ r : Fin M, c r * (f B * E r B) := by grind [Finset.mul_sum]
       calc (f B - ∑ r : Fin M, c r * E r B) ^ 2
         _ = (f B) ^ 2 - 2 * (f B * ∑ r : Fin M, c r * E r B) + (∑ r : Fin M, c r * E r B) ^ 2 := by ring
-        _ = _ := by rw [hlin_sum, hsq_sum]
+        _ = _ := by grind
     rw [Finset.sum_congr rfl h1, Finset.sum_add_distrib, Finset.sum_sub_distrib]
     have hmid : (∑ B ∈ D, 2 * ∑ r : Fin M, c r * (f B * E r B)) = 2 * ∑ r : Fin M, (c r) ^ 2 := by
       rw [← Finset.mul_sum, Finset.sum_comm]
@@ -635,10 +579,10 @@ lemma row_bessel_inequality {α : Type*} (D : Finset α) {M : ℕ}
           c r * c s * (if r = s then (1 : ℝ) else 0) = if s = r then (c r) ^ 2 else 0 := by
         intro s _; by_cases hrs : r = s
         · subst hrs; simp [sq]
-        · have hsr : s ≠ r := Ne.symm hrs; simp [hrs, hsr]
+        · grind
       rw [Finset.sum_congr rfl hite, Finset.sum_ite_eq' Finset.univ r]
       simp
-    rw [hmid, hquad]; ring
+    grind
   linarith
 
 theorem chvatal_conjecture_finset {X : Type*} [Fintype X] [Nonempty X] [DecidableEq X]
@@ -654,8 +598,6 @@ theorem chvatal_conjecture_finset {X : Type*} [Fintype X] [Nonempty X] [Decidabl
   let h : Finset X → ℝ := fun T => if T ∈ U then 1 else if Tᶜ ∈ U then -1 else 0
   let hHat : Finset X → ℝ := fun S => (∑ T : Finset X, h T * boolChar S T) / N
   let K : Finset X → Finset X → ℝ := fun A B => hHat (symmDiff A B)
-  have hK_symm : ∀ A B : Finset X, K A B = K B A := fun A B => by
-    dsimp [K]; rw [symmDiff_comm]
   rcases hub_eig with ⟨⟨x₁, hub⟩, heig_neg, heig_pos⟩
   have hx₁_le_x₀ : (D.filter (x₁ ∈ ·)).card ≤ (D.filter (x₀ ∈ ·)).card :=
     hx₀_max x₁ (Finset.mem_univ x₁)
@@ -680,16 +622,16 @@ theorem chvatal_conjecture_finset {X : Type*} [Fintype X] [Nonempty X] [Decidabl
       simp_rw [Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun C _ => ?_
-      refine Finset.sum_congr rfl fun B _ => by rw [hK_symm B C]; ring
+      refine Finset.sum_congr rfl fun B _ => by grind
     have hlhs : (∑ B ∈ D, (∑ C ∈ D, K B C * e_neg i C) * e_pos j B) =
         - ∑ B ∈ D, e_neg i B * e_pos j B := by
       have h1 : ∀ B ∈ D, (∑ C ∈ D, K B C * e_neg i C) * e_pos j B = - (e_neg i B * e_pos j B) :=
-        fun B hB => by rw [hneg_eig i B hB]; ring
+        fun B hB => by grind
       rw [Finset.sum_congr rfl h1, Finset.sum_neg_distrib]
     have hrhs : (∑ C ∈ D, e_neg i C * (∑ B ∈ D, K C B * e_pos j B)) =
         ∑ C ∈ D, e_neg i C * e_pos j C := by
-      refine Finset.sum_congr rfl fun C hC => by rw [hpos_eig j C hC, one_mul]
-    linarith
+      refine Finset.sum_congr rfl fun C hC => by grind
+    grind
   let E : Fin (I.card + I.card) → (Finset X → ℝ) := Fin.addCases e_neg e_pos
   have hE_orth : ∀ r s : Fin (I.card + I.card), (∑ B ∈ D, E r B * E s B) = if r = s then 1 else 0 := by
     intro r s
@@ -725,9 +667,7 @@ theorem chvatal_conjecture_finset {X : Type*} [Fintype X] [Nonempty X] [Decidabl
     rw [Finset.sum_comm] at hsum_le
     simp_rw [hE_norm_sq] at hsum_le
     simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at hsum_le
-    have h2I : ((I.card + I.card : ℕ) : ℝ) = 2 * (I.card : ℝ) := by push_cast; ring
-    linarith
-  have h2_le : 2 * (I.card : ℝ) ≤ 2 * ((D.filter (x₀ ∈ ·)).card : ℝ) := le_trans hlb hub0
+    grind
   exact_mod_cast (show (I.card : ℝ) ≤ ((D.filter (x₀ ∈ ·)).card : ℝ) by linarith)
 
 end ChvatalClean

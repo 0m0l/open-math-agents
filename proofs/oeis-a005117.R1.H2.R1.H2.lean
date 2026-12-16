@@ -78,34 +78,11 @@ def isSqf (m : ℕ) : Prop := 0 < m ∧ Squarefree m
 instance decidablePredIsSqf : DecidablePred isSqf := fun m =>
   inferInstanceAs (Decidable (0 < m ∧ Squarefree m))
 
-theorem isSqf_iff {m : ℕ} : isSqf m ↔ 0 < m ∧ Squarefree m := Iff.rfl
-
-/-- The predicate defining `coeff` is definitionally `isSqf`. -/
-theorem coeff_eq_nth (k : ℕ) : coeff k = Nat.nth isSqf k := rfl
-
-/-- There are infinitely many positive squarefree numbers: each prime is one. -/
-theorem infinite_sqf : {m : ℕ | isSqf m}.Infinite :=
-  Nat.infinite_setOfPred_prime.mono fun _ hp => ⟨hp.pos, hp.squarefree⟩
-
-/-- **The counting criterion.**  If `v` is a positive squarefree number and exactly `k`
-squarefree numbers lie strictly below `v`, then `coeff k = v`. -/
 theorem coeff_of_count (k v : ℕ) (hv : isSqf v) (hc : Nat.count isSqf v = k) : coeff k = v := by
   have h := Nat.nth_count (p := isSqf) (n := v) hv
   rw [hc] at h
   exact h
 
-theorem coeff_strictMono : StrictMono coeff := Nat.nth_strictMono infinite_sqf
-
-theorem coeff_isSqf (k : ℕ) : isSqf (coeff k) := Nat.nth_mem_of_infinite infinite_sqf k
-
-theorem coeff_pos (k : ℕ) : 0 < coeff k := (coeff_isSqf k).1
-
-theorem coeff_squarefree (k : ℕ) : Squarefree (coeff k) := (coeff_isSqf k).2
-
-/-! ### The coefficients -/
-
-/-- The 0-th squarefree number (0-indexed) is 1: 1 itself is squarefree, and 0
-squarefree numbers lie below it. -/
 theorem coeff_0 : coeff 0 = 1 :=
   coeff_of_count 0 1 (by decide +kernel) (by decide +kernel)
 
@@ -306,97 +283,7 @@ theorem coeff_39 : coeff 39 = 65 :=
 
 /-- The 40-th squarefree number (0-indexed) is 66: 66 itself is squarefree, and 40
 squarefree numbers lie below it. -/
-theorem coeff_40 : coeff 40 = 66 :=
-  coeff_of_count 40 66 (by decide +kernel) (by decide +kernel)
-
-/-! ### The search window -/
-
-theorem coeff_le_sixty_five {n : ℕ} (h : n ≤ 39) : coeff n ≤ 65 := by
-  have hmono : coeff n ≤ coeff 39 := coeff_strictMono.monotone h
-  simpa only [coeff_39] using hmono
-
-/-- The last coefficient of a length-`n` polynomial is below the window `(n+3)*(n+4)` inside
-which the step searches for its base. -/
-theorem window (n : ℕ) (h1 : 15 ≤ n) (h2 : n ≤ 40) : coeff (n - 1) < (n + 3) * (n + 4) := by
-  have hle : coeff (n - 1) ≤ 65 := coeff_le_sixty_five (by omega)
-  have hsq : 65 < (n + 3) * (n + 4) := by nlinarith
-  omega
-
-/-! ### The polynomial, as it appears in `primeBases` -/
-
-/-- `∑ i < k, coeff i * b^i`, the hypothesis polynomial of `primeBases k`. -/
 noncomputable def pval (b k : ℕ) : ℕ := ∑ i ∈ Finset.range k, coeff i * b ^ i
-
-theorem pval_zero (b : ℕ) : pval b 0 = 0 := by simp [pval]
-
-theorem pval_succ (b k : ℕ) : pval b (k + 1) = pval b k + coeff k * b ^ k := by
-  simp only [pval, Finset.sum_range_succ]
-
-/-- Block decomposition: split the sum after `k` terms. -/
-theorem pval_split (b k m : ℕ) :
-    pval b (k + m) = pval b k + b ^ k * ∑ i ∈ Finset.range m, coeff (i + k) * b ^ i := by
-  rw [pval, pval, Finset.sum_range_add, Finset.mul_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [pow_add]
-  ring
-
-/-! ### Unfolded forms -/
-
-theorem pval_1 (b : ℕ) : pval b 1 = 1 := by
-  simp [pval, coeff_0]
-
-theorem pval_2 (b : ℕ) : pval b 2 = 1 + 2 * b := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1]
-  try ring
-
-theorem pval_3 (b : ℕ) : pval b 3 = 1 + 2 * b + 3 * b^2 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2]
-  try ring
-
-theorem pval_4 (b : ℕ) : pval b 4 = 1 + 2 * b + 3 * b^2 + 5 * b^3 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3]
-  try ring
-
-theorem pval_5 (b : ℕ) : pval b 5 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4]
-  try ring
-
-theorem pval_6 (b : ℕ) : pval b 6 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5]
-  try ring
-
-theorem pval_7 (b : ℕ) : pval b 7 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6]
-  try ring
-
-theorem pval_8 (b : ℕ) : pval b 8 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7]
-  try ring
-
-theorem pval_9 (b : ℕ) : pval b 9 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8]
-  try ring
-
-theorem pval_10 (b : ℕ) : pval b 10 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9]
-  try ring
-
-theorem pval_11 (b : ℕ) : pval b 11 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10]
-  try ring
-
-theorem pval_12 (b : ℕ) : pval b 12 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11]
-  try ring
-
-theorem pval_13 (b : ℕ) : pval b 13 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12]
-  try ring
-
-theorem pval_14 (b : ℕ) : pval b 14 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13]
-  try ring
 
 theorem pval_15 (b : ℕ) : pval b 15 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 := by
   simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14]
@@ -460,42 +347,6 @@ theorem pval_29 (b : ℕ) : pval b 29 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 
 
 theorem pval_30 (b : ℕ) : pval b 30 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 := by
   simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29]
-  try ring
-
-theorem pval_31 (b : ℕ) : pval b 31 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30]
-  try ring
-
-theorem pval_32 (b : ℕ) : pval b 32 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31]
-  try ring
-
-theorem pval_33 (b : ℕ) : pval b 33 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32]
-  try ring
-
-theorem pval_34 (b : ℕ) : pval b 34 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32, coeff_33]
-  try ring
-
-theorem pval_35 (b : ℕ) : pval b 35 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 + 57 * b^34 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32, coeff_33, coeff_34]
-  try ring
-
-theorem pval_36 (b : ℕ) : pval b 36 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 + 57 * b^34 + 58 * b^35 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32, coeff_33, coeff_34, coeff_35]
-  try ring
-
-theorem pval_37 (b : ℕ) : pval b 37 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 + 57 * b^34 + 58 * b^35 + 59 * b^36 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32, coeff_33, coeff_34, coeff_35, coeff_36]
-  try ring
-
-theorem pval_38 (b : ℕ) : pval b 38 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 + 57 * b^34 + 58 * b^35 + 59 * b^36 + 61 * b^37 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32, coeff_33, coeff_34, coeff_35, coeff_36, coeff_37]
-  try ring
-
-theorem pval_39 (b : ℕ) : pval b 39 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 + 57 * b^34 + 58 * b^35 + 59 * b^36 + 61 * b^37 + 62 * b^38 := by
-  simp [pval, Finset.sum_range_succ, coeff_0, coeff_1, coeff_2, coeff_3, coeff_4, coeff_5, coeff_6, coeff_7, coeff_8, coeff_9, coeff_10, coeff_11, coeff_12, coeff_13, coeff_14, coeff_15, coeff_16, coeff_17, coeff_18, coeff_19, coeff_20, coeff_21, coeff_22, coeff_23, coeff_24, coeff_25, coeff_26, coeff_27, coeff_28, coeff_29, coeff_30, coeff_31, coeff_32, coeff_33, coeff_34, coeff_35, coeff_36, coeff_37, coeff_38]
   try ring
 
 theorem pval_40 (b : ℕ) : pval b 40 = 1 + 2 * b + 3 * b^2 + 5 * b^3 + 6 * b^4 + 7 * b^5 + 10 * b^6 + 11 * b^7 + 13 * b^8 + 14 * b^9 + 15 * b^10 + 17 * b^11 + 19 * b^12 + 21 * b^13 + 22 * b^14 + 23 * b^15 + 26 * b^16 + 29 * b^17 + 30 * b^18 + 31 * b^19 + 33 * b^20 + 34 * b^21 + 35 * b^22 + 37 * b^23 + 38 * b^24 + 39 * b^25 + 41 * b^26 + 42 * b^27 + 43 * b^28 + 46 * b^29 + 47 * b^30 + 51 * b^31 + 53 * b^32 + 55 * b^33 + 57 * b^34 + 58 * b^35 + 59 * b^36 + 61 * b^37 + 62 * b^38 + 65 * b^39 := by
