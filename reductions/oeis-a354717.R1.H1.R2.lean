@@ -16,6 +16,16 @@ than N/2 such pairs, the excess forces pairs for BOTH primes. Each such
 pair gives a legal slot immediately after it in the stream, even across
 the skipped position. The hypotheses need not hold on the same prefixes.
 
+Index conventions for reproducing the counts:
+* The isolated slots counted from the prefix of length 20n are 4,8,...,20n.
+  The last slot lies just outside the prefix and uses only the last triple.
+  By positivity and injectivity the number above 20n is also the number
+  missing from the closed interval [1,20n].
+* The right endpoint j is at least four. Its predecessor in the stream is
+  j-2 when j is 1 modulo four, and j-1 otherwise. Its successor is j+2
+  when j is 3 modulo four, and j+1 otherwise. Only the right endpoint
+  has a value cutoff. A link divisible by both primes counts just once.
+
 The parent is PR #163027. In contrast to the growth estimates in PR #262643
 and the variable cutoff in PR #300917, the two tests use only fixed fractions
 and the primes 2 and 3. Neither asymptotic test is proved here.
