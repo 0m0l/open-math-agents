@@ -173,12 +173,43 @@ prepare() {  # $1 work dir, $2 PR, $3 merge commit
 #   env_commit is the main sent, or a later main on its first-parent line whose tree differs from it in proofs/ only.
 # The verdict is the batch lint's result (problem, kind, polarity: as tools/check.sh writes it) with verdict accepted.
 # The merger re-reads the diff and re-runs the lint from main before merging (tools/verdict_one.sh).
+# The land audit's stop (.github/land-audit-stop on main, .github/workflows/land-audit.yml): while it is on the main a
+# file was prepared on, or on the worker's checkout of main (refreshed as it runs), every check is made here, as with
+# BATCH_REMOTE=0 (the server's accept is never kept); a tree that cannot be read counts as the stop, and so does a
+# checkout whose last refresh of main failed (refresh_worker_main: $BC/main-refresh-failed, until one succeeds). Read
+# before the server is asked and again once it has answered (the checkout may have been refreshed meanwhile). Logged once.
+# The auditor's switch (.github/land-audit, first word, on the worker's checkout of main) off, absent, not a mode or
+# unreadable: as main. Only a stop file actually in one of those trees holds then (a failed refresh, or a tree that
+# cannot be read, is no stop).
+land_audit_on() {  # 0: the switch says on or shadow
+  local w
+  w=$(GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file blob HEAD:.github/land-audit 2>/dev/null | awk 'NF {print $1; exit}') || w=""
+  [[ $w == on || $w == shadow ]]
+}
+land_stopped() {  # $1 the main the file was prepared on: 0 when the stop holds
+  local c o on=0
+  ! land_audit_on || on=1
+  if (( on )) && [[ -e $BC/main-refresh-failed ]]; then
+    [[ -e $BC/land-stop.logged ]] || { : > "$BC/land-stop.logged"; log "land audit stop: main could not be refreshed, taken as stopped: BATCH_REMOTE=0, every check made here"; }
+    return 0
+  fi
+  for c in "$1" HEAD; do
+    if o=$(git -C "$WS" ls-tree "$c" -- .github/land-audit-stop 2>/dev/null); then
+      [[ -n $o ]] || continue
+    elif (( ! on )); then continue; fi
+    [[ -e $BC/land-stop.logged ]] || { : > "$BC/land-stop.logged"; log "land audit stop (.github/land-audit-stop on main, or main unreadable): BATCH_REMOTE=0, every check made here"; }
+    return 0
+  done
+  return 1
+}
 remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: check here
+  rm -f -- "$1/remote.accept"   # (record's only source of "checker": written below, outside any sandbox's reach)
   [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
   local W="$1" F C D out left wait
   [[ $W == /* && -s $W/submission.lean && -s $W/lint.json && -s $W/main_commit && -f $W/root/tools/leanfast.py ]] || return 1
   F=$(<"$W/file") || return 1
   C=$(<"$W/main_commit"); [[ $C =~ ^[0-9a-f]{40}$ ]] || return 1
+  ! land_stopped "$C" || return 1
   jq -e --arg f "$F" '.ok == true and .file == $f' "$W/lint.json" > /dev/null 2>&1 || return 1
   # (never past the run's deadline by much: a check here still has its own time after it)
   wait=${BATCH_REMOTE_WAIT:-420}; [[ $wait =~ ^[0-9]{1,5}$ ]] || wait=420
@@ -234,13 +265,22 @@ text = str(r.get("log") or "") + " " + str(r.get("reason") or "")
 if not F.startswith("statements/") and re.search("sorry", text, re.I): sys.exit(1)
 lint = json.load(open(sys.argv[2]))
 assert isinstance(lint, dict) and lint.get("ok") is True and lint.get("file") == F
-lint.update(verdict="accepted", reason="", checker="remote")
+lint.update(verdict="accepted", reason="", checker="remote", env_commit=r.get("env_commit"))
 json.dump(lint, open(sys.argv[3], "w"))
 ' "$W/submission.lean" "$W/lint.json" "$W/verdict.json.remote" 2>/dev/null; then
     log "remote: $F: $(printf '%s' "$out" | jq -r '"\(.verdict // "?") \(.reason // "" | tostring | .[0:120])"' 2>/dev/null | safe): checked here"
     rm -f "$W/verdict.json.remote"; return 1
   fi
+  # (the stop, again, now the server has answered: it may have reached main, or a refresh failed, while it checked)
+  if land_stopped "$C"; then
+    log "remote: $F: accepted, but the land audit stop holds now: checked here"
+    rm -f "$W/verdict.json.remote"; return 1
+  fi
   mv "$W/verdict.json.remote" "$W/verdict.json" || return 1
+  # (the only source of a record's "checker" and "env_commit" (record): written here, outside any sandbox (whose only
+  # writable bind is $W/out); a verdict.json that names them, as a check's sandbox could write it, is not believed)
+  jq -r '.env_commit // "" | strings | select(test("^[0-9a-f]{40}$"))' "$W/verdict.json" > "$W/remote.accept" 2>/dev/null ||
+    : > "$W/remote.accept"
   printf 'wall=%s remote=1\n' "$(secs "$T0" "$T1")" > "$W/times"
   return 0
 }
@@ -393,8 +433,8 @@ check_tail() { [[ -s $1/tail ]] && echo "check tail: $(<"$1/tail")"; }
 # the file a check wrote. A fault is retried (up to 3 checks) before it is published.
 record() {  # $1 work dir, $2 PR, $3 merge, $4 head; sets RECORDED=1 once the verdict is kept for publishing
   local W="$1" PR="$2" M="$3" H="$4" OUT V; RECORDED=0
-  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" <<'PY'
-import json, os, sys, time
+  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" "$W/remote.accept" <<'PY'
+import json, os, re, sys, time
 try:
     d = json.load(open(sys.argv[1]))
     assert isinstance(d, dict)
@@ -406,6 +446,11 @@ if v == "defer":   # (prepare: main could not be read; the merger's pipeline kno
 if v not in ("accepted", "rejected", "fault"):
     v, d["reason"] = "fault", "unknown verdict"
 s = lambda k: d.get(k) if isinstance(d.get(k), str) else None
+try:
+    remote = open(sys.argv[2]).read().strip()
+    remote = remote if re.fullmatch(r"[0-9a-f]{40}", remote) else ""
+except OSError:
+    remote = None
 retry = os.path.join(os.environ["BC"], "recheck.tsv")
 rechecked = False
 if os.path.isfile(retry):
@@ -413,7 +458,12 @@ if os.path.isfile(retry):
         rechecked = any(row.split()[:2] == [os.environ["PR"], os.environ["H"]] for row in rows)
 print(json.dumps({"pr": int(os.environ["PR"]), "head": os.environ["H"], "merge": os.environ["M"], "verdict": v,
                   "reason": (s("reason") or "")[:2000], "problem": s("problem"), "kind": s("kind"),
-                  "polarity": s("polarity"), **({"rechecked": True} if rechecked else {}), "t": int(time.time())}, ensure_ascii=False))
+                  "polarity": s("polarity"), **({"rechecked": True} if rechecked else {}),
+                  # (the checking server's accept, remote_check: named for the land audit, which reads the census's copy.
+                  # Believed only from remote_check's own mark, remote.accept, never from the verdict file's words)
+                  **({"checker": "remote"} if v == "accepted" and remote is not None else {}),
+                  **({"env_commit": remote} if v == "accepted" and remote else {}),
+                  "t": int(time.time())}, ensure_ascii=False))
 PY
 )
   [ -n "$OUT" ] || return 0
@@ -1205,7 +1255,12 @@ refresh_reviewed_heads() {
 
 refresh_worker_main() {
   EXTRA_UNTIL=0
-  git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null || return 1
+  # (a failed refresh: the checkout may lack the land audit's stop, so it counts as the stop until one succeeds:
+  # land_stopped)
+  if ! { git -C "$WS" fetch -q --depth 1 origin main 2>/dev/null && git -C "$WS" checkout -q -f FETCH_HEAD 2>/dev/null; }; then
+    : > "$BC/main-refresh-failed"; return 1
+  fi
+  rm -f "$BC/main-refresh-failed"
   LAST_MAIN=$(date -u +%s)
   read_extra_lane
 }
