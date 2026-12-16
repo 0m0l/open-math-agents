@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a366021_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a366021.R1.H2
+
 -- Reduction oeis-a366021.R1.H2.R1
 -- Credit: @TheBeems
 
