@@ -670,15 +670,22 @@ def ev(expr, inputs, vars, needs=None):
     e = expr.strip(); assert e.startswith("${{") and e.endswith("}}"), e
     py = e[3:-2].strip().replace("&&", " and ").replace("||", " or ").replace("!(", " not (")
     names = set(re.findall(r"[A-Za-z_][A-Za-z_.]*", re.sub(r"'[^']*'", "", py)))
-    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "fromJSON", "format", "toJSON"}, names
-    py = py.replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+    assert names <= {"and", "or", "not", "inputs.lane", "vars.RENTED_RUNNER_LABEL", "vars.SITE_LANE_SPLIT", "vars.SITE_REMOTE_WAVES", "vars.LEANFAST_URL", "fromJSON", "format", "toJSON"}, names
+    py = (py.replace("inputs.lane", "I").replace("vars.RENTED_RUNNER_LABEL", "V").replace("vars.SITE_LANE_SPLIT", "S")
+            .replace("vars.SITE_REMOTE_WAVES", "W").replace("vars.LEANFAST_URL", "U"))
     fmt = lambda f, *a: re.sub(r"\{(\d+)\}", lambda m: str(a[int(m.group(1))]), f)
     return eval(py, {"I": inputs.get("lane", ""), "V": vars.get("RENTED_RUNNER_LABEL", ""), "S": vars.get("SITE_LANE_SPLIT", ""),
+                     "W": vars.get("SITE_REMOTE_WAVES", ""), "U": vars.get("LEANFAST_URL", ""),
                      "fromJSON": json.loads, "toJSON": json.dumps, "format": fmt})
-on = {"SITE_LANE_SPLIT": "1", "RENTED_RUNNER_LABEL": "lts-rented"}
-# the switch: the split only for a lane's run with both variables; else the batch job, as before
-for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False), ({"lane": "site-1"}, {"RENTED_RUNNER_LABEL": "x"}, False),
-                        ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "1"}, False), ({"lane": "site-0"}, {"SITE_LANE_SPLIT": "true", "RENTED_RUNNER_LABEL": "x"}, False),
+on = {"SITE_LANE_SPLIT": "1", "RENTED_RUNNER_LABEL": "lts-rented", "SITE_REMOTE_WAVES": "1", "LEANFAST_URL": "https://leanfast.example"}
+# the switch: the split only for a lane's run with split, rented runner, remote waves and checking server URL; else the batch job, as before
+for inp, var, split in (({"lane": "site-0"}, on, True), ({}, on, False),
+                        ({"lane": "site-1"}, {**on, "SITE_LANE_SPLIT": ""}, False),
+                        ({"lane": "site-0"}, {**on, "RENTED_RUNNER_LABEL": ""}, False),
+                        ({"lane": "site-0"}, {**on, "SITE_LANE_SPLIT": "true"}, False),
+                        ({"lane": "site-0"}, {**on, "SITE_REMOTE_WAVES": "0"}, False),
+                        ({"lane": "site-0"}, {**on, "SITE_REMOTE_WAVES": ""}, False),
+                        ({"lane": "site-0"}, {**on, "LEANFAST_URL": ""}, False),
                         ({"lane": "site-0"}, {}, False)):
     assert bool(ev(J["batch"]["if"], inp, var)) is (not split) and bool(ev(J["site_claim"]["if"], inp, var)) is split, (inp, var)
 assert set(J) == {"batch", "site_claim", "site_renew", "site_land", "site_final"}, set(J)
@@ -727,6 +734,8 @@ assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 
 # (the tries' time gate, read once as "more": no other try without it, after an emptynote answer or a plain empty one)
 assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == 100, clr
 assert "--single-branch --branch main --no-tags --filter=blob:none --no-checkout" in st["Main with history, for the rules"]["run"]
+names = [s.get("name") for s in cl["steps"]]
+assert names.index("Checking server credentials") < names.index("Main with history, for the rules"), names
 assert "::warning title=Unconfirmed site claim::" in clr
 assert "if (( ! more )); then echo" in clr and "(( more )) || break" in clr, clr
 assert '"$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"' in clr and '"$GITHUB_OUTPUT" || true' not in clr, clr

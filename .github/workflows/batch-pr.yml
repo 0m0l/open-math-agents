@@ -48,10 +48,10 @@ jobs:
     # token and main's caches (lean-mnt-v1-*, oma-open-map-v3-*, review-vote-state-*, ...), none of which may reach a
     # rented (self-hosted) runner. A rented runner only ever runs the site lane split's work, in a workflow of its own on
     # the branch rented-lane (.github/workflows/rented-lane.yml), with no cache of main's scope.
-    # The site lane split (the repository variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a lane's run only): the jobs
-    # site_claim, site_renew, site_land and site_final below instead of this one (tools/site_split.sh); else this job, as
-    # before
-    if: ${{ !(inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL) }}
+    # The site lane split (the repository variables SITE_LANE_SPLIT=1, RENTED_RUNNER_LABEL, SITE_REMOTE_WAVES=1 and
+    # LEANFAST_URL, a lane's run only): the jobs site_claim, site_renew, site_land and site_final below instead of this
+    # one (tools/site_split.sh); else this job, as before (so turning SITE_REMOTE_WAVES off falls back to hosted lanes)
+    if: ${{ !(inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL && vars.SITE_REMOTE_WAVES == '1' && vars.LEANFAST_URL) }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -488,7 +488,7 @@ jobs:
           done
           echo "older open-batch map saves dropped: $dropped"
   # The site lane split (tools/site_split.sh says what each job does and what the land job checks): with the repository
-  # variables SITE_LANE_SPLIT=1 and RENTED_RUNNER_LABEL, a site lane's run is ONE claim, and the rented runner holds no
+  # variables SITE_LANE_SPLIT=1, RENTED_RUNNER_LABEL, SITE_REMOTE_WAVES=1 and LEANFAST_URL, a site lane's run is ONE claim, and the rented runner holds no
   # write access, no OIDC token, no cache of main's and nothing that can land a file. Every job here is GitHub-hosted.
   # site_claim claims and decides every rule before the checks, anchors claim.json by its sha256 in its outputs (with the
   # claim id and its receipts, enough to give the claim back without claim.json), and dispatches the work: the workflow
@@ -503,7 +503,7 @@ jobs:
   # the claim back from the claim job's outputs. Otherwise (no split, or not a lane's run) none of these runs: the batch
   # job does. Every action pinned to a commit.
   site_claim:
-    if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL }}
+    if: ${{ inputs.lane && vars.SITE_LANE_SPLIT == '1' && vars.RENTED_RUNNER_LABEL && vars.SITE_REMOTE_WAVES == '1' && vars.LEANFAST_URL }}
     runs-on: ubuntu-latest
     timeout-minutes: 100   # (the claim's tries for an empty answer, 300 s apart: below)
     permissions:
@@ -538,6 +538,14 @@ jobs:
           (( ok )) || { echo "::error title=batch-pr::input lane: '$LANE' is not one of: $SITE_LANES"; exit 1; }
           if [[ -n $OTHER ]]; then echo "::error title=batch-pr::input lane: a lane runs alone (no pr, dry_run, credit_only or site_release)"; exit 1; fi
           echo "the site lane $LANE (split)"
+      - name: Checking server credentials
+        env:
+          HAS_KEY_ID: ${{ secrets.LEANFAST_KEY_ID != '' && '1' || '' }}
+          HAS_SECRET: ${{ secrets.LEANFAST_SECRET != '' && '1' || '' }}
+        run: |
+          if [[ -z $HAS_KEY_ID || -z $HAS_SECRET ]]; then
+            echo "::error title=Site lane split::LEANFAST_KEY_ID and LEANFAST_SECRET must be set when SITE_LANE_SPLIT=1 and SITE_REMOTE_WAVES=1: nothing claimed"; exit 1
+          fi
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262   # v4
         with:
           ref: main
