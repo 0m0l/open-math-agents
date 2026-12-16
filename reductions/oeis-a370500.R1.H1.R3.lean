@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a370500_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a370500.R1.H1
+
 /-!
 # A370500 surjectivity from a small coprime candidate
 
