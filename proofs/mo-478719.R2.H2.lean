@@ -16,7 +16,7 @@ The lower and upper bounds match at each support size, not only in the limit.
 
 open OMA.S_mo_478719 Finset
 open scoped Cardinal
-open Classical
+open scoped Classical
 
 namespace SharpPrediction
 noncomputable section
