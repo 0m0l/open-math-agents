@@ -149,6 +149,8 @@ private def coreTable : Array Core := #[
   ⟨35, (-65), 57, 10⟩, ⟨43, (-1), 1, 4⟩
 ]
 
+set_option maxHeartbeats 9000000 in
+set_option maxRecDepth 8192 in
 private def packedTable : Array (Array ℕ) := #[
   #[
     9019, 1006, 1002, 3002, 1001, 3001, 1005, 5001, 7002, 5005, 7001, 9006, 9002,
