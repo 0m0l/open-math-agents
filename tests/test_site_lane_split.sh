@@ -658,7 +658,7 @@ DLIVE=$mb dok "$(mk "$mb" -- proofs/s2.lean p2 100644)" 1 && fail "11: a replaci
 DLIVE=$mb DSTAT="A M A" dok "$(mk "$mb" -- proofs/s2.lean evil 100644)" 1 && fail "11: a replacing proof with other bytes let through"
 DLIVE=$mbs DSTAT="M A A" dok "$(mk "$mbs" -- statements/d0.lean d0 100644)" 0 && fail "11: a replaced statement let through"
 # (and the land job runs it on the commit it pushes, after commit-tree, before the push)
-awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
+awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin --force-with-lease="refs\/heads\/main:\$LIVE" "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
   "$here/tools/site_batch.sh" || fail "11: the land job does not check the landing commit before its push"
 
 # 12. batch-pr.yml and rented-lane.yml: the switch, each job's permissions, runner and secrets, what the land job reads.
