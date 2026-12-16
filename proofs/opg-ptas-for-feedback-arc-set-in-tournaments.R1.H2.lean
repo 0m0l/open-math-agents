@@ -13,7 +13,7 @@ private def paramB (num den : ℕ) : ℕ := (2 * den) / num + 1
 
 private def paramS (B : ℕ) : ℕ := 4 * B ^ 4
 
-private lemma paramB_pos (num den : ℕ) : 0 < paramB num den := Nat.succ_pos _
+private lemma qt (num den : ℕ) : 0 < paramB num den := Nat.succ_pos _
 
 private lemma paramS_pos {B : ℕ} (hB : 0 < B) : 0 < paramS B := by
   unfold paramS; positivity
@@ -37,7 +37,7 @@ private lemma three_div_two_paramB_lt (δ : Tolerance) :
   have hB_gt_q : (2 : ℚ) * (δ.val.den : ℚ) < (B : ℚ) * (δ.val.num.natAbs : ℚ) := by
     exact_mod_cast hB_gt
   have hB_pos_q : (0 : ℚ) < (B : ℚ) := by
-    exact_mod_cast paramB_pos δ.val.num.natAbs δ.val.den
+    exact_mod_cast qt δ.val.num.natAbs δ.val.den
   have hden_pos_q : (0 : ℚ) < (δ.val.den : ℚ) := by exact_mod_cast hden_pos
   rw [hδ_eq, div_lt_div_iff₀ (by positivity) hden_pos_q]
   nlinarith
@@ -51,7 +51,7 @@ private instance instDecidableKeyLt {n : ℕ} (f : Fin n → ℕ) (w u : Fin n) 
     Decidable (keyLt f w u) :=
   inferInstanceAs (Decidable (_ ∨ _))
 
-private lemma keyLt_irrefl {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : ¬ keyLt f u u := by
+private lemma ze           {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : ¬ keyLt f u u := by
   unfold keyLt; omega
 
 private lemma keyLt_trans {n : ℕ} (f : Fin n → ℕ) {a b c : Fin n}
@@ -63,7 +63,7 @@ private lemma keyLt_trans {n : ℕ} (f : Fin n → ℕ) {a b c : Fin n}
   · exact Or.inl (h1.symm ▸ h3)
   · exact Or.inr ⟨h1.trans h3, lt_trans h2 h4⟩
 
-private lemma keyLt_trichotomy {n : ℕ} (f : Fin n → ℕ) (a b : Fin n) :
+private lemma zU {n : ℕ} (f : Fin n → ℕ) (a b : Fin n) :
     keyLt f a b ∨ a = b ∨ keyLt f b a := by
   unfold keyLt
   rcases lt_trichotomy (f a) (f b) with hlt | heq | hgt
@@ -74,23 +74,23 @@ private lemma keyLt_trichotomy {n : ℕ} (f : Fin n → ℕ) (a b : Fin n) :
     · exact Or.inr (Or.inr (Or.inr ⟨heq.symm, hgt'⟩))
   · exact Or.inr (Or.inr (Or.inl hgt))
 
-private def keyRankVal {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : ℕ :=
+private def qo {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : ℕ :=
   (Finset.univ.filter (fun w : Fin n => keyLt f w u)).card
 
-private lemma keyRankVal_lt {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : keyRankVal f u < n := by
-  unfold keyRankVal
+private lemma keyRankVal_lt {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : qo         f u < n := by
+  unfold qo
   have hsub : Finset.univ.filter (fun w : Fin n => keyLt f w u) ⊂ Finset.univ := by
     rw [Finset.ssubset_iff_subset_ne]
     refine ⟨Finset.filter_subset _ _, ?_⟩
     intro heq
     have hu : u ∈ Finset.univ.filter (fun w : Fin n => keyLt f w u) := by
       rw [heq]; exact Finset.mem_univ u
-    exact keyLt_irrefl f u (Finset.mem_filter.mp hu).2
+    exact ze f u (Finset.mem_filter.mp hu).2
   simpa using Finset.card_lt_card hsub
 
-private lemma keyRankVal_strictMono {n : ℕ} (f : Fin n → ℕ) {u v : Fin n}
-    (huv : keyLt f u v) : keyRankVal f u < keyRankVal f v := by
-  unfold keyRankVal
+private lemma qr {n : ℕ} (f : Fin n → ℕ) {u v : Fin n}
+    (huv : keyLt f u v) : qo         f u < qo         f v := by
+  unfold qo
   apply Finset.card_lt_card
   rw [Finset.ssubset_iff_subset_ne]
   refine ⟨?_, ?_⟩
@@ -100,37 +100,37 @@ private lemma keyRankVal_strictMono {n : ℕ} (f : Fin n → ℕ) {u v : Fin n}
   · intro heq
     have hu : u ∈ Finset.univ.filter (fun w : Fin n => keyLt f w v) := by simp [huv]
     rw [← heq] at hu
-    exact keyLt_irrefl f u (Finset.mem_filter.mp hu).2
+    exact ze f u (Finset.mem_filter.mp hu).2
 
 private def keyRank {n : ℕ} (f : Fin n → ℕ) (u : Fin n) : Fin n :=
-  ⟨keyRankVal f u, keyRankVal_lt f u⟩
+  ⟨qo f u, keyRankVal_lt f u⟩
 
 private lemma keyRank_injective {n : ℕ} (f : Fin n → ℕ) : Function.Injective (keyRank f) := by
   intro u v huv
-  rcases keyLt_trichotomy f u v with hlt | heq | hgt
-  · have := keyRankVal_strictMono f hlt
-    have hval : keyRankVal f u = keyRankVal f v := congrArg Fin.val huv
+  rcases zU f u v with hlt | heq | hgt
+  · have := qr f hlt
+    have hval : qo f u = qo f v := congrArg Fin.val huv
     omega
   · exact heq
-  · have := keyRankVal_strictMono f hgt
-    have hval : keyRankVal f u = keyRankVal f v := congrArg Fin.val huv
+  · have := qr f hgt
+    have hval : qo f u = qo f v := congrArg Fin.val huv
     omega
 
 private noncomputable def permOfBuckets {n : ℕ} (f : Fin n → ℕ) : Perm (Fin n) :=
   Equiv.ofBijective (keyRank f) (Finite.injective_iff_bijective.mp (keyRank_injective f))
 
-private lemma permOfBuckets_lt_iff {n : ℕ} (f : Fin n → ℕ) (u v : Fin n) :
+private lemma qs {n : ℕ} (f : Fin n → ℕ) (u v : Fin n) :
     permOfBuckets f u < permOfBuckets f v ↔ keyLt f u v := by
   constructor
   · intro hlt
-    rcases keyLt_trichotomy f u v with h | rfl | h
+    rcases zU f u v with h | rfl | h
     · exact h
     · exact absurd hlt (lt_irrefl _)
-    · have hgt := keyRankVal_strictMono f h
-      have hlt' : keyRankVal f u < keyRankVal f v := hlt
+    · have hgt := qr f h
+      have hlt' : qo f u < qo f v := hlt
       omega
   · intro h
-    exact keyRankVal_strictMono f h
+    exact qr f h
 
 /-! #### Bucket Cost of `bStar` vs `opt` -/
 
@@ -151,7 +151,7 @@ private lemma cost_bStar_le {n B : ℕ} (hn : 0 < n) (_hB : 0 < B)
         (fun e => bStar e.1 = bStar e.2 ∧ e.2 < e.1)) := by
     intro ⟨x, y⟩ h
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
-      permOfBuckets_lt_iff, keyLt] at h ⊢
+      qs, keyLt] at h ⊢
     rcases h with ⟨hadj, hlt | ⟨heq, hyltx⟩⟩
     · left
       refine ⟨hadj, ?_⟩
@@ -286,59 +286,59 @@ private lemma cost_bStar_le {n B : ℕ} (hn : 0 < n) (_hB : 0 < B)
 
 /-! #### Sequential Greedy Bucket Placement & Hybrid Telescoping -/
 
-private def pastScore {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) : ℕ :=
+private def qX {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) : ℕ :=
   ∑ w : Fin n, if w < u then
     (if b w ≤ β ∧ adj u w = true then 1 else 0) +
     (if β < b w ∧ adj w u = true then 1 else 0)
   else 0
 
-private def trueFutScore {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) : ℕ :=
+private def qO {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) : ℕ :=
   ∑ w : Fin n, if u < w then
     (if b w < β ∧ adj u w = true then 1 else 0) +
     (if β ≤ b w ∧ adj w u = true then 1 else 0)
   else 0
 
-private def empFutScore {n s : ℕ} (adj : Fin n → Fin n → Bool)
+private def qU {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (u : Fin n) (β : ℕ) : ℕ :=
   ∑ j : Fin s, if u < S j then
     (if g j < β ∧ adj u (S j) = true then 1 else 0) +
     (if β ≤ g j ∧ adj (S j) u = true then 1 else 0)
   else 0
 
-private def hybridScore {n s : ℕ} (adj : Fin n → Fin n → Bool)
+private def qS {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) : ℕ :=
-  s * pastScore adj b u β + n * empFutScore adj S g u β
+  s * qX adj b u β + n * qU adj S g u β
 
-private def bestBucketFrom {n s : ℕ} (adj : Fin n → Fin n → Bool)
+private def qW {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (b : Fin n → ℕ) (u : Fin n) :
     ℕ → ℕ → ℕ → ℕ → ℕ
   | 0, _, bestB, _ => bestB
   | d + 1, cur, bestB, bestSc =>
-    let sc := hybridScore adj S g b u cur
-    if sc < bestSc then bestBucketFrom adj S g b u d (cur + 1) cur sc
-    else bestBucketFrom adj S g b u d (cur + 1) bestB bestSc
+    let sc := qS adj S g b u cur
+    if sc < bestSc then qW adj S g b u d (cur + 1) cur sc
+    else qW adj S g b u d (cur + 1) bestB bestSc
 
-private def bestBucket {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
+private def qv {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (b : Fin n → ℕ) (u : Fin n) : ℕ :=
-  bestBucketFrom adj S g b u (B - 1) 1 0 (hybridScore adj S g b u 0)
+  qW adj S g b u (B - 1) 1 0 (qS adj S g b u 0)
 
 private lemma bestBucketFrom_spec {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (b : Fin n → ℕ) (u : Fin n)
-    (d cur bestB bestSc : ℕ) (hbestSc : bestSc = hybridScore adj S g b u bestB)
+    (d cur bestB bestSc : ℕ) (hbestSc : bestSc = qS adj S g b u bestB)
     (hbestB : bestB < cur + d) :
-    let res := bestBucketFrom adj S g b u d cur bestB bestSc
+    let res := qW adj S g b u d cur bestB bestSc
     res < cur + d ∧
-    hybridScore adj S g b u res ≤ bestSc ∧
-    ∀ β, cur ≤ β → β < cur + d → hybridScore adj S g b u res ≤ hybridScore adj S g b u β := by
+    qS adj S g b u res ≤ bestSc ∧
+    ∀ β, cur ≤ β → β < cur + d → qS          adj S g b u res ≤ qS          adj S g b u β := by
   induction d generalizing cur bestB bestSc with
   | zero =>
-    simp only [bestBucketFrom, Nat.add_zero]
+    simp only [qW, Nat.add_zero]
     refine ⟨hbestB, by omega, fun β h1 h2 => by omega⟩
   | succ d ih =>
-    simp only [bestBucketFrom]
-    by_cases hlt : hybridScore adj S g b u cur < bestSc
+    simp only [qW]
+    by_cases hlt : qS adj S g b u cur < bestSc
     · rw [if_pos hlt]
-      have hrec := ih (cur + 1) cur (hybridScore adj S g b u cur) rfl (by omega)
+      have hrec := ih (cur + 1) cur (qS          adj S g b u cur) rfl (by omega)
       refine ⟨by omega, le_trans hrec.2.1 (le_of_lt hlt), fun β h1 h2 => ?_⟩
       by_cases hβ : β = cur
       · subst hβ; exact hrec.2.1
@@ -350,58 +350,58 @@ private lemma bestBucketFrom_spec {n s : ℕ} (adj : Fin n → Fin n → Bool)
       · subst hβ; exact le_trans hrec.2.1 (not_lt.mp hlt)
       · exact hrec.2.2 β (by omega) (by omega)
 
-private lemma bestBucket_spec {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n → Bool)
+private lemma zY {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (b : Fin n → ℕ) (u : Fin n) :
-    bestBucket B adj S g b u < B ∧
-    ∀ β < B, hybridScore adj S g b u (bestBucket B adj S g b u) ≤ hybridScore adj S g b u β := by
-  unfold bestBucket
-  have h := bestBucketFrom_spec adj S g b u (B - 1) 1 0 (hybridScore adj S g b u 0) rfl (by omega)
+    qv B adj S g b u < B ∧
+    ∀ β < B, qS          adj S g b u (qv         B adj S g b u) ≤ qS          adj S g b u β := by
+  unfold qv
+  have h := bestBucketFrom_spec adj S g b u (B - 1) 1 0 (qS          adj S g b u 0) rfl (by omega)
   refine ⟨by omega, fun β hβ => ?_⟩
   by_cases h0 : β = 0
   · subst h0; exact h.2.1
   · exact h.2.2 β (by omega) (by omega)
 
-private def greedyBucketsFrom {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
+private def qN {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) : ℕ → ℕ → (Fin n → ℕ) → (Fin n → ℕ)
   | 0, _, b => b
   | d + 1, k, b =>
     if hk : k < n then
-      let β := bestBucket B adj S g b ⟨k, hk⟩
-      greedyBucketsFrom B adj S g d (k + 1) (Function.update b ⟨k, hk⟩ β)
+      let β := qv B adj S g b ⟨k, hk⟩
+      qN B adj S g d (k + 1) (Function.update b ⟨k, hk⟩ β)
     else b
 
-private def greedyBuckets {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
+private def qQ {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) : Fin n → ℕ :=
-  greedyBucketsFrom B adj S g n 0 (fun _ => 0)
+  qN B adj S g n 0 (fun _ => 0)
 
-private lemma greedyBucketsFrom_lt_unchanged {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
+private lemma qw {n s : ℕ} (B : ℕ) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (d k : ℕ) (b : Fin n → ℕ) (w : Fin n) (hw : w.val < k) :
-    greedyBucketsFrom B adj S g d k b w = b w := by
+    qN                B adj S g d k b w = b w := by
   induction d generalizing k b with
   | zero => rfl
   | succ d ih =>
-    unfold greedyBucketsFrom
+    unfold qN
     split_ifs with hk
     · rw [ih (k + 1) _ (by omega), Function.update_of_ne (fun h => by have := congrArg Fin.val h; dsimp at this; omega)]
     · rfl
 
-private lemma pastScore_congr {n : ℕ} (adj : Fin n → Fin n → Bool) (b₁ b₂ : Fin n → ℕ) (u : Fin n) (β : ℕ)
+private lemma zH {n : ℕ} (adj : Fin n → Fin n → Bool) (b₁ b₂ : Fin n → ℕ) (u : Fin n) (β : ℕ)
     (h : ∀ w : Fin n, w < u → b₁ w = b₂ w) :
-    pastScore adj b₁ u β = pastScore adj b₂ u β := by
-  unfold pastScore
+    qX        adj b₁ u β = qX        adj b₂ u β := by
+  unfold qX
   apply Finset.sum_congr rfl
   intro w _
   by_cases hwu : w < u
   · rw [if_pos hwu, if_pos hwu, h w hwu]
   · rw [if_neg hwu, if_neg hwu]
 
-private lemma greedyBuckets_step_opt {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n → Bool)
+private lemma zC {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (u : Fin n) :
-    let b := greedyBuckets B adj S g
-    b u < B ∧ ∀ β < B, hybridScore adj S g b u (b u) ≤ hybridScore adj S g b u β := by
+    let b := qQ B adj S g
+    b u < B ∧ ∀ β < B, qS          adj S g b u (b u) ≤ qS          adj S g b u β := by
   have hgen : ∀ (d k : ℕ) (b₀ : Fin n → ℕ), k + d = n → k ≤ u.val →
-      let b := greedyBucketsFrom B adj S g d k b₀
-      b u < B ∧ ∀ β < B, hybridScore adj S g b u (b u) ≤ hybridScore adj S g b u β := by
+      let b := qN B adj S g d k b₀
+      b u < B ∧ ∀ β < B, qS          adj S g b u (b u) ≤ qS          adj S g b u β := by
     intro d
     induction d with
     | zero => intro k _ hkd hku; have := u.isLt; omega
@@ -410,37 +410,37 @@ private lemma greedyBuckets_step_opt {n B s : ℕ} (hB : 0 < B) (adj : Fin n →
       have hk : k < n := by omega
       by_cases heq : k = u.val
       · have hueq : (⟨k, hk⟩ : Fin n) = u := Fin.ext heq
-        let β := bestBucket B adj S g b₀ u
-        have hspec := bestBucket_spec hB adj S g b₀ u
-        have hstep : greedyBucketsFrom B adj S g (d + 1) k b₀ =
-            greedyBucketsFrom B adj S g d (k + 1) (Function.update b₀ u β) := by
-          simp only [greedyBucketsFrom, dif_pos hk, hueq, β]
+        let β := qv B adj S g b₀ u
+        have hspec := zY hB adj S g b₀ u
+        have hstep : qN B adj S g (d + 1) k b₀ =
+            qN                B adj S g d (k + 1) (Function.update b₀ u β) := by
+          simp only [qN, dif_pos hk, hueq, β]
         dsimp only
         rw [hstep]
-        have hbu : greedyBucketsFrom B adj S g d (k + 1) (Function.update b₀ u β) u = β := by
-          rw [greedyBucketsFrom_lt_unchanged B adj S g d (k + 1) _ u (by omega), Function.update_self]
-        have hpast : ∀ γ, pastScore adj (greedyBucketsFrom B adj S g d (k + 1) (Function.update b₀ u β)) u γ =
-            pastScore adj b₀ u γ := by
+        have hbu : qN                B adj S g d (k + 1) (Function.update b₀ u β) u = β := by
+          rw [qw                             B adj S g d (k + 1) _ u (by omega), Function.update_self]
+        have hpast : ∀ γ, qX adj (qN B adj S g d (k + 1) (Function.update b₀ u β)) u γ =
+            qX        adj b₀ u γ := by
           intro γ
-          apply pastScore_congr
+          apply zH
           intro w hwu
-          rw [greedyBucketsFrom_lt_unchanged B adj S g d (k + 1) _ w (by have : w.val < u.val := hwu; omega),
+          rw [qw                             B adj S g d (k + 1) _ w (by have : w.val < u.val := hwu; omega),
             Function.update_of_ne (ne_of_lt hwu)]
         rw [hbu]
         refine ⟨hspec.1, fun γ hγ => ?_⟩
-        unfold hybridScore
+        unfold qS
         rw [hpast β, hpast γ]
         exact hspec.2 γ hγ
-      · have hstep : greedyBucketsFrom B adj S g (d + 1) k b₀ =
-            greedyBucketsFrom B adj S g d (k + 1) (Function.update b₀ ⟨k, hk⟩ (bestBucket B adj S g b₀ ⟨k, hk⟩)) := by
-          simp only [greedyBucketsFrom, dif_pos hk]
+      · have hstep : qN B adj S g (d + 1) k b₀ =
+            qN                B adj S g d (k + 1) (Function.update b₀ ⟨k, hk⟩ (qv         B adj S g b₀ ⟨k, hk⟩)) := by
+          simp only [qN, dif_pos hk]
         dsimp only; rw [hstep]
         exact ih (k + 1) _ (by omega) (by omega)
   exact hgen n 0 (fun _ => 0) (by omega) (Nat.zero_le _)
 
 /-! #### Cost Change on Updating One Vertex's Bucket -/
 
-private def oldCostAt {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) (u : Fin n) : ℕ :=
+private def zf {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) (u : Fin n) : ℕ :=
   ∑ w : Fin n,
     ((if w ≠ u ∧ π w < π u ∧ adj u w = true then 1 else 0) +
      (if w ≠ u ∧ π u < π w ∧ adj w u = true then 1 else 0))
@@ -450,8 +450,8 @@ private lemma cost_eq_sum_outside_add_at {n : ℕ} (adj : Fin n → Fin n → Bo
     cost adj π =
       ((Finset.univ : Finset (Fin n × Fin n)).filter
         (fun e => e.1 ≠ u ∧ e.2 ≠ u ∧ adj e.1 e.2 = true ∧ π e.2 < π e.1)).card +
-      oldCostAt adj π u := by
-  unfold cost oldCostAt
+      zf        adj π u := by
+  unfold cost zf
   have hpart :
       ((Finset.univ : Finset (Fin n × Fin n)).filter
         (fun e => adj e.1 e.2 = true ∧ π e.2 < π e.1)) =
@@ -524,21 +524,21 @@ private lemma cost_eq_sum_outside_add_at {n : ℕ} (adj : Fin n → Fin n → Bo
 
 private lemma cost_permOfBuckets_update_delta {n : ℕ} (adj : Fin n → Fin n → Bool)
     (h : Fin n → ℕ) (u : Fin n) (β : ℕ) :
-    cost adj (permOfBuckets (Function.update h u β)) + (pastScore adj h u (h u) + trueFutScore adj h u (h u)) =
-      cost adj (permOfBuckets h) + (pastScore adj h u β + trueFutScore adj h u β) := by
+    cost adj (permOfBuckets (Function.update h u β)) + (qX adj h u (h u) + qO adj h u (h u)) =
+      cost adj (permOfBuckets h) + (qX        adj h u β + qO           adj h u β) := by
   let h' := Function.update h u β
   have hcost_split : ∀ (f : Fin n → ℕ),
       cost adj (permOfBuckets f) =
         ((Finset.univ : Finset (Fin n × Fin n)).filter
           (fun e => e.1 ≠ u ∧ e.2 ≠ u ∧ adj e.1 e.2 = true ∧ keyLt f e.2 e.1)).card +
-        (pastScore adj f u (f u) + trueFutScore adj f u (f u)) := by
+        (qX        adj f u (f u) + qO           adj f u (f u)) := by
     intro f
     have h1 := cost_eq_sum_outside_add_at adj (permOfBuckets f) u
     rw [h1]
     congr 1
     · congr 1; ext ⟨x, y⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, permOfBuckets_lt_iff]
-    · unfold oldCostAt pastScore trueFutScore
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, qs]
+    · unfold zf qX qO
       rw [← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
       intro w _
@@ -546,7 +546,7 @@ private lemma cost_permOfBuckets_update_delta {n : ℕ} (adj : Fin n → Fin n �
       · have hne : w ≠ u := ne_of_lt hlt
         have hnlt : ¬ u < w := not_lt_of_gt hlt
         simp only [hne, ne_eq, not_false_eq_true, true_and, hlt, hnlt, ↓reduceIte, Nat.add_zero,
-          permOfBuckets_lt_iff, keyLt]
+          qs, keyLt]
         have h1 : (f w < f u ∨ f w = f u ∧ True) ↔ f w ≤ f u := by
           simp only [and_true]; omega
         have h2 : (f u < f w ∨ f u = f w ∧ False) ↔ f u < f w := by
@@ -558,7 +558,7 @@ private lemma cost_permOfBuckets_update_delta {n : ℕ} (adj : Fin n → Fin n �
       · have hne : w ≠ u := ne_of_gt hgt
         have hnlt : ¬ w < u := not_lt_of_gt hgt
         simp only [hne, ne_eq, not_false_eq_true, true_and, hgt, hnlt, ↓reduceIte, Nat.zero_add,
-          permOfBuckets_lt_iff, keyLt]
+          qs, keyLt]
         have h1 : (f w < f u ∨ f w = f u ∧ False) ↔ f w < f u := by
           simp
         have h2 : (f u < f w ∨ f u = f w ∧ True) ↔ f u ≤ f w := by
@@ -578,11 +578,11 @@ private lemma cost_permOfBuckets_update_delta {n : ℕ} (adj : Fin n → Fin n �
       exact ⟨hx, hy, ha, by simpa [h', keyLt, Function.update_of_ne hx, Function.update_of_ne hy] using hk⟩
     · rintro ⟨hx, hy, ha, hk⟩
       exact ⟨hx, hy, ha, by simpa [h', keyLt, Function.update_of_ne hx, Function.update_of_ne hy] using hk⟩
-  have hpast' : pastScore adj h' u (h' u) = pastScore adj h u β := by
+  have hpast' : qX        adj h' u (h' u) = qX        adj h u β := by
     simp only [h', Function.update_self]
-    exact pastScore_congr adj _ h u β (fun w hw => Function.update_of_ne (ne_of_lt hw) β h)
-  have hfut' : trueFutScore adj h' u (h' u) = trueFutScore adj h u β := by
-    simp only [h', Function.update_self, trueFutScore]
+    exact zH adj _ h u β (fun w hw => Function.update_of_ne (ne_of_lt hw) β h)
+  have hfut' : qO           adj h' u (h' u) = qO           adj h u β := by
+    simp only [h', Function.update_self, qO]
     apply Finset.sum_congr rfl
     intro w _
     by_cases huw : u < w
@@ -594,10 +594,10 @@ private lemma cost_permOfBuckets_update_delta {n : ℕ} (adj : Fin n → Fin n �
 private lemma hybrid_telescoping {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n → Bool)
     (bStar : Fin n → ℕ) (hbStar : ∀ v, bStar v < B) (S : Fin s → Fin n) :
     let g : Fin s → ℕ := fun j => bStar (S j)
-    let b := greedyBuckets B adj S g
+    let b := qQ B adj S g
     (s : ℚ) * ((cost adj (permOfBuckets b) : ℚ) - (cost adj (permOfBuckets bStar) : ℚ)) ≤
       2 * ∑ u : Fin n, ∑ β : Fin B,
-        |(n : ℚ) * (empFutScore adj S g u β.val : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β.val : ℚ)| := by
+        |(n : ℚ) * (qU          adj S g u β.val : ℚ) - (s : ℚ) * (qO           adj bStar u β.val : ℚ)| := by
   intro g b
   let H : ℕ → Fin n → ℕ := fun t w => if w.val < t then b w else bStar w
   have hH0 : H 0 = bStar := by funext w; simp [H]
@@ -606,7 +606,7 @@ private lemma hybrid_telescoping {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin
       let u : Fin n := ⟨t, ht⟩
       (s : ℚ) * ((cost adj (permOfBuckets (H (t + 1))) : ℚ) - (cost adj (permOfBuckets (H t)) : ℚ)) ≤
         2 * ∑ β : Fin B,
-          |(n : ℚ) * (empFutScore adj S g u β.val : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β.val : ℚ)| := by
+          |(n : ℚ) * (qU          adj S g u β.val : ℚ) - (s : ℚ) * (qO           adj bStar u β.val : ℚ)| := by
     intro t ht u
     have hupd : H (t + 1) = Function.update (H t) u (b u) := by
       funext w
@@ -621,51 +621,51 @@ private lemma hybrid_telescoping {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin
     have hHu : H t u = bStar u := by simp [H, u]
     have hdelta := cost_permOfBuckets_update_delta adj (H t) u (b u)
     rw [← hupd, hHu] at hdelta
-    have hpast_eq : ∀ γ, pastScore adj (H t) u γ = pastScore adj b u γ := by
-      intro γ; apply pastScore_congr; intro w hwu
+    have hpast_eq : ∀ γ, qX        adj (H t) u γ = qX        adj b u γ := by
+      intro γ; apply zH; intro w hwu
       have : w.val < t := hwu
       simp [H, this]
-    have hfut_eq : ∀ γ, trueFutScore adj (H t) u γ = trueFutScore adj bStar u γ := by
-      intro γ; unfold trueFutScore; apply Finset.sum_congr rfl; intro w _
+    have hfut_eq : ∀ γ, qO           adj (H t) u γ = qO           adj bStar u γ := by
+      intro γ; unfold qO; apply Finset.sum_congr rfl; intro w _
       by_cases huw : u < w
       · have : ¬ w.val < t := by have : t < w.val := huw; omega
         rw [if_pos huw, if_pos huw]
         simp only [H, if_neg this]
       · rw [if_neg huw, if_neg huw]
     rw [hpast_eq (bStar u), hpast_eq (b u), hfut_eq (bStar u), hfut_eq (b u)] at hdelta
-    have hopt := greedyBuckets_step_opt hB adj S g u
-    have hmin_le : hybridScore adj S g b u (b u) ≤ hybridScore adj S g b u (bStar u) :=
+    have hopt := zC hB adj S g u
+    have hmin_le : qS adj S g b u (b u) ≤ qS adj S g b u (bStar u) :=
       hopt.2 (bStar u) (hbStar u)
     have hdelta_q :
         (cost adj (permOfBuckets (H (t + 1))) : ℚ) +
-          ((pastScore adj b u (bStar u) : ℚ) + (trueFutScore adj bStar u (bStar u) : ℚ)) =
+          ((qX adj b u (bStar u) : ℚ) + (qO adj bStar u (bStar u) : ℚ)) =
         (cost adj (permOfBuckets (H t)) : ℚ) +
-          ((pastScore adj b u (b u) : ℚ) + (trueFutScore adj bStar u (b u) : ℚ)) := by
+          ((qX        adj b u (b u) : ℚ) + (qO           adj bStar u (b u) : ℚ)) := by
       exact_mod_cast hdelta
     have hdelta_s :
         (s : ℚ) * ((cost adj (permOfBuckets (H (t + 1))) : ℚ) - (cost adj (permOfBuckets (H t)) : ℚ)) =
-          (s : ℚ) * ((pastScore adj b u (b u) : ℚ) - (pastScore adj b u (bStar u) : ℚ)) +
-          (s : ℚ) * ((trueFutScore adj bStar u (b u) : ℚ) - (trueFutScore adj bStar u (bStar u) : ℚ)) := by
+          (s : ℚ) * ((qX adj b u (b u) : ℚ) - (qX adj b u (bStar u) : ℚ)) +
+          (s : ℚ) * ((qO           adj bStar u (b u) : ℚ) - (qO           adj bStar u (bStar u) : ℚ)) := by
       have : (cost adj (permOfBuckets (H (t + 1))) : ℚ) - (cost adj (permOfBuckets (H t)) : ℚ) =
-          ((pastScore adj b u (b u) : ℚ) - (pastScore adj b u (bStar u) : ℚ)) +
-          ((trueFutScore adj bStar u (b u) : ℚ) - (trueFutScore adj bStar u (bStar u) : ℚ)) := by
+          ((qX adj b u (b u) : ℚ) - (qX adj b u (bStar u) : ℚ)) +
+          ((qO           adj bStar u (b u) : ℚ) - (qO           adj bStar u (bStar u) : ℚ)) := by
         linarith
       rw [this, mul_add]
     have hmin_q :
-        (s : ℚ) * (pastScore adj b u (b u) : ℚ) + (n : ℚ) * (empFutScore adj S g u (b u) : ℚ) ≤
-        (s : ℚ) * (pastScore adj b u (bStar u) : ℚ) + (n : ℚ) * (empFutScore adj S g u (bStar u) : ℚ) := by
+        (s : ℚ) * (qX adj b u (b u) : ℚ) + (n : ℚ) * (qU adj S g u (b u) : ℚ) ≤
+        (s : ℚ) * (qX        adj b u (bStar u) : ℚ) + (n : ℚ) * (qU          adj S g u (bStar u) : ℚ) := by
       exact_mod_cast hmin_le
     have hdiff :
         (s : ℚ) * ((cost adj (permOfBuckets (H (t + 1))) : ℚ) - (cost adj (permOfBuckets (H t)) : ℚ)) ≤
-          ((s : ℚ) * (trueFutScore adj bStar u (b u) : ℚ) - (n : ℚ) * (empFutScore adj S g u (b u) : ℚ)) +
-          ((n : ℚ) * (empFutScore adj S g u (bStar u) : ℚ) - (s : ℚ) * (trueFutScore adj bStar u (bStar u) : ℚ)) := by
+          ((s : ℚ) * (qO adj bStar u (b u) : ℚ) - (n : ℚ) * (qU adj S g u (b u) : ℚ)) +
+          ((n : ℚ) * (qU          adj S g u (bStar u) : ℚ) - (s : ℚ) * (qO           adj bStar u (bStar u) : ℚ)) := by
       linarith
     let err : Fin B → ℚ := fun β =>
-      |(n : ℚ) * (empFutScore adj S g u β.val : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β.val : ℚ)|
-    have h1 : (s : ℚ) * (trueFutScore adj bStar u (b u) : ℚ) - (n : ℚ) * (empFutScore adj S g u (b u) : ℚ) ≤
+      |(n : ℚ) * (qU adj S g u β.val : ℚ) - (s : ℚ) * (qO adj bStar u β.val : ℚ)|
+    have h1 : (s : ℚ) * (qO adj bStar u (b u) : ℚ) - (n : ℚ) * (qU adj S g u (b u) : ℚ) ≤
         err ⟨b u, hopt.1⟩ := by
       dsimp only [err]; rw [abs_sub_comm]; exact le_abs_self _
-    have h2 : (n : ℚ) * (empFutScore adj S g u (bStar u) : ℚ) - (s : ℚ) * (trueFutScore adj bStar u (bStar u) : ℚ) ≤
+    have h2 : (n : ℚ) * (qU adj S g u (bStar u) : ℚ) - (s : ℚ) * (qO adj bStar u (bStar u) : ℚ) ≤
         err ⟨bStar u, hbStar u⟩ :=
       le_abs_self _
     have h3 : err ⟨b u, hopt.1⟩ ≤ ∑ β : Fin B, err β :=
@@ -783,7 +783,7 @@ private lemma sum_abs_empFut_sub_trueFut_le {n B : ℕ} (hB : 0 < B)
     let s := paramS B
     let g : (Fin s → Fin n) → Fin s → ℕ := fun S j => bStar (S j)
     ∑ S : Fin s → Fin n,
-      |(n : ℚ) * (empFutScore adj S (g S) u β : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β : ℚ)| ≤
+      |(n : ℚ) * (qU adj S (g S) u β : ℚ) - (s : ℚ) * (qO adj bStar u β : ℚ)| ≤
       ((n ^ s : ℕ) : ℚ) * (2 * (B : ℚ) ^ 2 * (n : ℚ)) := by
   intro s g
   let f : Fin n → ℚ := fun w =>
@@ -801,30 +801,30 @@ private lemma sum_abs_empFut_sub_trueFut_le {n B : ℕ} (hB : 0 < B)
       · have h2' : β ≤ bStar w := le_of_not_gt h2
         by_cases h3 : adj w u = true <;> simp [h2, h2', h3]
     · rw [if_neg h1]; norm_num
-  have hemp : ∀ S : Fin s → Fin n, (empFutScore adj S (g S) u β : ℚ) = ∑ j : Fin s, f (S j) := by
-    intro S; unfold empFutScore; push_cast; rfl
-  have htrue : (trueFutScore adj bStar u β : ℚ) = ∑ w : Fin n, f w := by
-    unfold trueFutScore; push_cast; rfl
+  have hemp : ∀ S : Fin s → Fin n, (qU          adj S (g S) u β : ℚ) = ∑ j : Fin s, f (S j) := by
+    intro S; unfold qU; push_cast; rfl
+  have htrue : (qO           adj bStar u β : ℚ) = ∑ w : Fin n, f w := by
+    unfold qO; push_cast; rfl
   have hsq_sum :
       (∑ S : Fin s → Fin n,
-        |(n : ℚ) * (empFutScore adj S (g S) u β : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β : ℚ)|) ^ 2 ≤
+        |(n : ℚ) * (qU adj S (g S) u β : ℚ) - (s : ℚ) * (qO adj bStar u β : ℚ)|) ^ 2 ≤
       (((n ^ s : ℕ) : ℚ) * (2 * (B : ℚ) ^ 2 * (n : ℚ))) ^ 2 := by
     have hcs := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset (Fin s → Fin n)))
       (f := fun S : Fin s → Fin n =>
-        |(n : ℚ) * (empFutScore adj S (g S) u β : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β : ℚ)|)
+        |(n : ℚ) * (qU adj S (g S) u β : ℚ) - (s : ℚ) * (qO adj bStar u β : ℚ)|)
     simp only [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, sq_abs] at hcs
     have hvar := sum_centered_sq_le (s := s) f hf
     simp_rw [← hemp, ← htrue] at hvar
     have hs_eq : (s : ℚ) = (2 * (B : ℚ) ^ 2) ^ 2 := by
       dsimp [s, paramS]; push_cast; ring
     calc (∑ S : Fin s → Fin n,
-          |(n : ℚ) * (empFutScore adj S (g S) u β : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β : ℚ)|) ^ 2
+          |(n : ℚ) * (qU adj S (g S) u β : ℚ) - (s : ℚ) * (qO adj bStar u β : ℚ)|) ^ 2
         ≤ ((n ^ s : ℕ) : ℚ) * ∑ S : Fin s → Fin n,
-            ((n : ℚ) * (empFutScore adj S (g S) u β : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β : ℚ)) ^ 2 := hcs
+            ((n : ℚ) * (qU adj S (g S) u β : ℚ) - (s : ℚ) * (qO adj bStar u β : ℚ)) ^ 2 := hcs
       _ ≤ ((n ^ s : ℕ) : ℚ) * (((n ^ s : ℕ) : ℚ) * (s : ℚ) * (n : ℚ) ^ 2) := by gcongr
       _ = (((n ^ s : ℕ) : ℚ) * (2 * (B : ℚ) ^ 2 * (n : ℚ))) ^ 2 := by rw [hs_eq]; ring
   have hnn1 : 0 ≤ ∑ S : Fin s → Fin n,
-      |(n : ℚ) * (empFutScore adj S (g S) u β : ℚ) - (s : ℚ) * (trueFutScore adj bStar u β : ℚ)| :=
+      |(n : ℚ) * (qU adj S (g S) u β : ℚ) - (s : ℚ) * (qO adj bStar u β : ℚ)| :=
     Finset.sum_nonneg (fun _ _ => abs_nonneg _)
   have hnn2 : 0 ≤ ((n ^ s : ℕ) : ℚ) * (2 * (B : ℚ) ^ 2 * (n : ℚ)) := by positivity
   exact (sq_le_sq₀ hnn1 hnn2).mp hsq_sum
@@ -834,10 +834,10 @@ private lemma exists_good_sample_and_guess (δ : Tolerance) {n : ℕ} (hn : 0 < 
     let B := paramB δ.val.num.natAbs δ.val.den
     let s := paramS B
     ∃ (S : Fin s → Fin n) (g : Fin s → Fin B),
-      (cost adj (permOfBuckets (greedyBuckets B adj S (fun j => (g j).val))) : ℚ) ≤
+      (cost adj (permOfBuckets (qQ B adj S (fun j => (g j).val))) : ℚ) ≤
         (cost adj opt : ℚ) + δ.val * (n : ℚ) ^ 2 := by
   intro B s
-  have hB : 0 < B := paramB_pos δ.val.num.natAbs δ.val.den
+  have hB : 0 < B := qt δ.val.num.natAbs δ.val.den
   have hs : 0 < s := paramS_pos hB
   let bStar : Fin n → ℕ := fun v => B * (opt v).val / n
   have hbStar_lt : ∀ v : Fin n, bStar v < B := by
@@ -845,19 +845,19 @@ private lemma exists_good_sample_and_guess (δ : Tolerance) {n : ℕ} (hn : 0 < 
     exact Nat.div_lt_of_lt_mul (by have := (opt v).isLt; nlinarith)
   have hsum_tele :
       ∑ S : Fin s → Fin n,
-        (s : ℚ) * ((cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) -
+        (s : ℚ) * ((cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) -
           (cost adj (permOfBuckets bStar) : ℚ)) ≤
       ((n ^ s : ℕ) : ℚ) * (4 * (B : ℚ) ^ 3 * (n : ℚ) ^ 2) := by
     calc ∑ S : Fin s → Fin n,
-          (s : ℚ) * ((cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) -
+          (s : ℚ) * ((cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) -
             (cost adj (permOfBuckets bStar) : ℚ))
         ≤ ∑ S : Fin s → Fin n, 2 * ∑ u : Fin n, ∑ β : Fin B,
-            |(n : ℚ) * (empFutScore adj S (fun j => bStar (S j)) u β.val : ℚ) -
-              (s : ℚ) * (trueFutScore adj bStar u β.val : ℚ)| :=
+            |(n : ℚ) * (qU adj S (fun j => bStar (S j)) u β.val : ℚ) -
+              (s : ℚ) * (qO adj bStar u β.val : ℚ)| :=
           Finset.sum_le_sum (fun S _ => hybrid_telescoping hB adj bStar hbStar_lt S)
       _ = 2 * ∑ u : Fin n, ∑ β : Fin B, ∑ S : Fin s → Fin n,
-            |(n : ℚ) * (empFutScore adj S (fun j => bStar (S j)) u β.val : ℚ) -
-              (s : ℚ) * (trueFutScore adj bStar u β.val : ℚ)| := by
+            |(n : ℚ) * (qU adj S (fun j => bStar (S j)) u β.val : ℚ) -
+              (s : ℚ) * (qO           adj bStar u β.val : ℚ)| := by
           rw [← Finset.mul_sum, Finset.sum_comm]
           congr 1; apply Finset.sum_congr rfl; intro u _; exact Finset.sum_comm
       _ ≤ 2 * ∑ _u : Fin n, ∑ _β : Fin B, ((n ^ s : ℕ) : ℚ) * (2 * (B : ℚ) ^ 2 * (n : ℚ)) := by
@@ -870,13 +870,13 @@ private lemma exists_good_sample_and_guess (δ : Tolerance) {n : ℕ} (hn : 0 < 
   have hns_pos : (0 : ℚ) < ((n ^ s : ℕ) : ℚ) := by
     exact_mod_cast Nat.pow_pos hn (n := s)
   have hex : ∃ S ∈ (Finset.univ : Finset (Fin s → Fin n)),
-      (s : ℚ) * ((cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) -
+      (s : ℚ) * ((cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) -
         (cost adj (permOfBuckets bStar) : ℚ)) ≤ 4 * (B : ℚ) ^ 3 * (n : ℚ) ^ 2 := by
     by_contra hnot
     push Not at hnot
     have hgt : ((n ^ s : ℕ) : ℚ) * (4 * (B : ℚ) ^ 3 * (n : ℚ) ^ 2) <
         ∑ S : Fin s → Fin n,
-          (s : ℚ) * ((cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) -
+          (s : ℚ) * ((cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) -
             (cost adj (permOfBuckets bStar) : ℚ)) := by
       have hcard : ((Finset.univ : Finset (Fin s → Fin n)).card : ℚ) = ((n ^ s : ℕ) : ℚ) := by
         simp [Fintype.card_fin]
@@ -884,7 +884,7 @@ private lemma exists_good_sample_and_guess (δ : Tolerance) {n : ℕ} (hn : 0 < 
           = ∑ _S : Fin s → Fin n, (4 * (B : ℚ) ^ 3 * (n : ℚ) ^ 2) := by
             rw [Finset.sum_const, nsmul_eq_mul, hcard]
         _ < ∑ S : Fin s → Fin n,
-              (s : ℚ) * ((cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) -
+              (s : ℚ) * ((cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) -
                 (cost adj (permOfBuckets bStar) : ℚ)) :=
             Finset.sum_lt_sum_of_nonempty hne (fun S hS => hnot S hS)
     linarith
@@ -892,11 +892,11 @@ private lemma exists_good_sample_and_guess (δ : Tolerance) {n : ℕ} (hn : 0 < 
   refine ⟨S, fun j => ⟨bStar (S j), hbStar_lt (S j)⟩, ?_⟩
   have hB_pos_q : (0 : ℚ) < (B : ℚ) := by exact_mod_cast hB
   have hs_eq : (s : ℚ) = 4 * (B : ℚ) ^ 4 := by dsimp [s, paramS]; push_cast; ring
-  have h1 : (cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) ≤
+  have h1 : (cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) ≤
       (cost adj (permOfBuckets bStar) : ℚ) + (1 / (B : ℚ)) * (n : ℚ) ^ 2 := by
     rw [hs_eq] at hS
     have h4B4 : (0 : ℚ) < 4 * (B : ℚ) ^ 4 := by positivity
-    have hdiv : (cost adj (permOfBuckets (greedyBuckets B adj S (fun j => bStar (S j)))) : ℚ) -
+    have hdiv : (cost adj (permOfBuckets (qQ B adj S (fun j => bStar (S j)))) : ℚ) -
         (cost adj (permOfBuckets bStar) : ℚ) ≤ (4 * (B : ℚ) ^ 3 * (n : ℚ) ^ 2) / (4 * (B : ℚ) ^ 4) :=
       (le_div_iff₀' h4B4).mpr hS
     have hsimp : (4 * (B : ℚ) ^ 3 * (n : ℚ) ^ 2) / (4 * (B : ℚ) ^ 4) = (1 / (B : ℚ)) * (n : ℚ) ^ 2 := by
@@ -922,15 +922,15 @@ private lemma exists_good_sample_and_guess (δ : Tolerance) {n : ℕ} (hn : 0 < 
 
 /-! #### Exhaustive Odometer Enumeration over `(S, g)` -/
 
-private def tupleOfNat (base len idx : ℕ) : Fin len → ℕ :=
+private def qZ (base len idx : ℕ) : Fin len → ℕ :=
   fun j => (idx / base ^ j.val) % base
 
-private lemma tupleOfNat_lt {base len idx : ℕ} (hb : 0 < base) (j : Fin len) :
-    tupleOfNat base len idx j < base :=
+private lemma qf {base len idx : ℕ} (hb : 0 < base) (j : Fin len) :
+    qZ base len idx j < base :=
   Nat.mod_lt _ hb
 
-private lemma exists_idx_tupleOfNat {base len : ℕ} (hb : 0 < base) (f : Fin len → Fin base) :
-    ∃ idx < base ^ len, ∀ j : Fin len, tupleOfNat base len idx j = (f j).val := by
+private lemma zD {base len : ℕ} (hb : 0 < base) (f : Fin len → Fin base) :
+    ∃ idx < base ^ len, ∀ j : Fin len, qZ         base len idx j = (f j).val := by
   induction len with
   | zero => exact ⟨0, by simp, fun j => Fin.elim0 j⟩
   | succ len ih =>
@@ -945,10 +945,10 @@ private lemma exists_idx_tupleOfNat {base len : ℕ} (hb : 0 < base) (f : Fin le
       omega
     · intro j
       refine Fin.cases ?_ ?_ j
-      · simp only [tupleOfNat, Fin.val_zero, pow_zero, Nat.div_one, idx]
+      · simp only [qZ, Fin.val_zero, pow_zero, Nat.div_one, idx]
         rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (f 0).isLt]
       · intro k
-        simp only [tupleOfNat, Fin.val_succ, pow_succ', idx]
+        simp only [qZ, Fin.val_succ, pow_succ', idx]
         rw [← Nat.div_div_eq_div_mul, Nat.add_mul_div_left _ _ hb,
           Nat.div_eq_of_lt (f 0).isLt, Nat.zero_add]
         exact heq' k
@@ -957,8 +957,8 @@ private noncomputable def bestOverG {n : ℕ} (B s : ℕ) (adj : Fin n → Fin n
     (S : Fin s → Fin n) : ℕ → ℕ → Perm (Fin n) → ℕ → Perm (Fin n) × ℕ
   | 0, _, bestP, bestC => (bestP, bestC)
   | d + 1, idxG, bestP, bestC =>
-    let g := tupleOfNat B s idxG
-    let π := permOfBuckets (greedyBuckets B adj S g)
+    let g := qZ B s idxG
+    let π := permOfBuckets (qQ B adj S g)
     let c := cost adj π
     if c < bestC then bestOverG B s adj S d (idxG + 1) π c
     else bestOverG B s adj S d (idxG + 1) bestP bestC
@@ -967,7 +967,7 @@ private noncomputable def bestOverSG {n : ℕ} (hn : 0 < n) (B s : ℕ) (adj : F
     ℕ → ℕ → Perm (Fin n) → ℕ → Perm (Fin n) × ℕ
   | 0, _, bestP, bestC => (bestP, bestC)
   | d + 1, idxS, bestP, bestC =>
-    let S : Fin s → Fin n := fun j => ⟨tupleOfNat n s idxS j, tupleOfNat_lt hn j⟩
+    let S : Fin s → Fin n := fun j => ⟨qZ n s idxS j, qf hn j⟩
     let res := bestOverG B s adj S (B ^ s) 0 bestP bestC
     bestOverSG hn B s adj d (idxS + 1) res.1 res.2
 
@@ -987,15 +987,15 @@ private lemma bestOverG_le {n : ℕ} (B s : ℕ) (adj : Fin n → Fin n → Bool
     let res := bestOverG B s adj S d idxG bestP bestC
     res.2 = cost adj res.1 ∧ res.2 ≤ bestC ∧
     ∀ k, idxG ≤ k → k < idxG + d →
-      res.2 ≤ cost adj (permOfBuckets (greedyBuckets B adj S (tupleOfNat B s k))) := by
+      res.2 ≤ cost adj (permOfBuckets (qQ            B adj S (qZ         B s k))) := by
   induction d generalizing idxG bestP bestC with
   | zero => exact ⟨hc, le_rfl, fun k h1 h2 => by omega⟩
   | succ d ih =>
     simp only [bestOverG]
-    by_cases hlt : cost adj (permOfBuckets (greedyBuckets B adj S (tupleOfNat B s idxG))) < bestC
+    by_cases hlt : cost adj (permOfBuckets (qQ B adj S (qZ B s idxG))) < bestC
     · rw [if_pos hlt]
-      have hrec := ih (idxG + 1) (permOfBuckets (greedyBuckets B adj S (tupleOfNat B s idxG)))
-        (cost adj (permOfBuckets (greedyBuckets B adj S (tupleOfNat B s idxG)))) rfl
+      have hrec := ih (idxG + 1) (permOfBuckets (qQ B adj S (qZ B s idxG)))
+        (cost adj (permOfBuckets (qQ B adj S (qZ B s idxG)))) rfl
       refine ⟨hrec.1, le_trans hrec.2.1 (le_of_lt hlt), fun k h1 h2 => ?_⟩
       by_cases hk : k = idxG
       · subst hk; exact hrec.2.1
@@ -1012,14 +1012,14 @@ private lemma bestOverSG_le {n : ℕ} (hn : 0 < n) (B s : ℕ) (adj : Fin n → 
     let res := bestOverSG hn B s adj d idxS bestP bestC
     res.2 = cost adj res.1 ∧ res.2 ≤ bestC ∧
     ∀ i j, idxS ≤ i → i < idxS + d → j < B ^ s →
-      res.2 ≤ cost adj (permOfBuckets (greedyBuckets B adj
-        (fun t => ⟨tupleOfNat n s i t, tupleOfNat_lt hn t⟩) (tupleOfNat B s j))) := by
+      res.2 ≤ cost adj (permOfBuckets (qQ B adj
+        (fun t => ⟨qZ         n s i t, qf            hn t⟩) (qZ         B s j))) := by
   induction d generalizing idxS bestP bestC with
   | zero => exact ⟨hc, le_rfl, fun _ _ h1 h2 _ => by omega⟩
   | succ d ih =>
     simp only [bestOverSG]
     have hg := bestOverG_le B s adj
-      (fun t => ⟨tupleOfNat n s idxS t, tupleOfNat_lt hn t⟩) (B ^ s) 0 bestP bestC hc
+      (fun t => ⟨qZ n s idxS t, qf hn t⟩) (B ^ s) 0 bestP bestC hc
     have hrec := ih (idxS + 1) _ _ hg.1
     refine ⟨hrec.1, le_trans hrec.2.1 hg.2.1, fun i j h1 h2 hj => ?_⟩
     by_cases hi : i = idxS
@@ -1036,15 +1036,15 @@ lemma densePerm_spec (δ : Tolerance) (input : Input) :
   by_cases hn : 0 < input.1
   · let B := paramB δ.val.num.natAbs δ.val.den
     let s := paramS B
-    have hB : 0 < B := paramB_pos δ.val.num.natAbs δ.val.den
+    have hB : 0 < B := qt δ.val.num.natAbs δ.val.den
     obtain ⟨S, g, hgood⟩ := exists_good_sample_and_guess δ hn input.2 opt
-    obtain ⟨idxS, hidxS, hSeq⟩ := exists_idx_tupleOfNat hn S
-    obtain ⟨idxG, hidxG, hGeq⟩ := exists_idx_tupleOfNat hB g
+    obtain ⟨idxS, hidxS, hSeq⟩ := zD hn S
+    obtain ⟨idxG, hidxG, hGeq⟩ := zD hB g
     have hsg := bestOverSG_le hn B s input.2 (input.1 ^ s) 0 1 (cost input.2 1) rfl
     have hle := hsg.2.2 idxS idxG (Nat.zero_le _) (by simpa [s] using hidxS) hidxG
-    have hS_fun : (fun t : Fin s => (⟨tupleOfNat input.1 s idxS t, tupleOfNat_lt hn t⟩ : Fin input.1)) = S := by
+    have hS_fun : (fun t : Fin s => (⟨qZ         input.1 s idxS t, qf            hn t⟩ : Fin input.1)) = S := by
       funext t; exact Fin.ext (hSeq t)
-    have hG_fun : tupleOfNat B s idxG = (fun j : Fin s => (g j).val) := by
+    have hG_fun : qZ         B s idxG = (fun j : Fin s => (g j).val) := by
       funext j; exact hGeq j
     rw [hS_fun, hG_fun] at hle
     have hdp : densePerm δ input =
@@ -1052,7 +1052,7 @@ lemma densePerm_spec (δ : Tolerance) (input : Input) :
       unfold densePerm; rw [dif_pos hn]
     rw [hdp]
     have hle_q : (cost input.2 (bestOverSG hn B s input.2 (input.1 ^ s) 0 1 (cost input.2 1)).1 : ℚ) ≤
-        (cost input.2 (permOfBuckets (greedyBuckets B input.2 S (fun j => (g j).val))) : ℚ) := by
+        (cost input.2 (permOfBuckets (qQ            B input.2 S (fun j => (g j).val))) : ℚ) := by
       rw [← hsg.1]; exact_mod_cast hle
     exact le_trans hle_q hgood
   · have h0 : input.1 = 0 := by omega
@@ -1132,7 +1132,7 @@ private inductive Ret
   | p4HalveRev | p4CleanN | p4CleanAdj | p4Halt
   deriving DecidableEq
 
-private def retToFin : Ret → Fin 113
+private def zh : Ret → Fin 113
   | .p1GotNum => 0 | .p1GotDen => 1 | .p1GotN => 2 | .p1RevAdj1 => 3 | .p1RevAdj2 => 4
   | .p1ZeroClrI => 5 | .p1ZeroClrJ => 6
   | .p1DblDen1 => 7 | .p1DblDen2 => 8 | .p1GotDiv => 9 | .p1ClrI => 10 | .p1ClrJ => 11
@@ -1171,7 +1171,7 @@ private def retToFin : Ret → Fin 113
   | .ccClrY false => 109 | .ccClrY true => 110
   | .ccClrX false => 111 | .ccClrX true => 112
 
-private def finToRet (i : Fin 113) : Option Ret :=
+private def zi (i : Fin 113) : Option Ret :=
   match i.val with
   | 0 => some .p1GotNum | 1 => some .p1GotDen | 2 => some .p1GotN | 3 => some .p1RevAdj1 | 4 => some .p1RevAdj2
   | 5 => some .p1ZeroClrI | 6 => some .p1ZeroClrJ
@@ -1212,7 +1212,7 @@ private def finToRet (i : Fin 113) : Option Ret :=
   | 111 => some (.ccClrX false) | 112 => some (.ccClrX true)
   | _ => none
 
-private lemma finToRet_retToFin (r : Ret) : finToRet (retToFin r) = some r := by
+private lemma zP                (r : Ret) : zi       (zh       r) = some r := by
   cases r with
   | ccCmpX b => cases b <;> rfl
   | ccCmpY b => cases b <;> rfl
@@ -1226,9 +1226,9 @@ private lemma finToRet_retToFin (r : Ret) : finToRet (retToFin r) = some r := by
   | ccClrX b => cases b <;> rfl
   | _ => rfl
 
-private instance : Finite Ret := Finite.of_injective retToFin (fun a b h => by
-  have := congrArg finToRet h
-  rw [finToRet_retToFin, finToRet_retToFin] at this
+private instance : Finite Ret := Finite.of_injective zh       (fun a b h => by
+  have := congrArg zi h
+  rw [zP, zP] at this
   exact Option.some.inj this)
 private noncomputable instance : Fintype Ret := Fintype.ofFinite Ret
 
@@ -1360,7 +1360,7 @@ private def labKey : Lab → Fin 79 × Option K × Option K × Option K × Optio
   | .p4Halve => (78, some .kIn, none, none, none)
   | .ret r => (78, none, none, none, some r)
 
-private def labFromKey : Fin 79 × Option K × Option K × Option K × Option Ret → Option Lab
+private def zg : Fin 79 × Option K × Option K × Option K × Option Ret → Option Lab
   | (⟨0, _⟩, some k, none, none, some r) => some (.clear k r)
   | (⟨1, _⟩, some a, some b, none, some r) => some (.revMove a b r)
   | (⟨2, _⟩, some a, some b, none, some r) => some (.copyU1 a b r)
@@ -1423,7 +1423,7 @@ private def labFromKey : Fin 79 × Option K × Option K × Option K × Option Re
   | (⟨78, _⟩, none, none, none, some r) => some (.ret r)
   | _ => none
 
-private lemma labFromKey_labKey (l : Lab) : labFromKey (labKey l) = some l := by
+private lemma zO                (l : Lab) : zg         (labKey l) = some l := by
   cases l with
   | ccLoopX b => cases b <;> rfl
   | ccLoopY b => cases b <;> rfl
@@ -1431,13 +1431,13 @@ private lemma labFromKey_labKey (l : Lab) : labFromKey (labKey l) = some l := by
 
 private instance : Finite Lab :=
   Finite.of_injective labKey (fun a b h => by
-    have := congrArg labFromKey h
-    rw [labFromKey_labKey, labFromKey_labKey] at this
+    have := congrArg zg h
+    rw [zO, zO] at this
     exact Option.some.inj this)
 private noncomputable instance : Fintype Lab := Fintype.ofFinite Lab
 
-private abbrev DenseStmt := TM2.Stmt (fun _ : K => Γ') Lab Reg
-private abbrev DenseCfg := TM2.Cfg (fun _ : K => Γ') Lab Reg
+private abbrev zB := TM2.Stmt (fun _ : K => Γ') Lab Reg
+private abbrev zb := TM2.Cfg (fun _ : K => Γ') Lab Reg
 
 private def uList (k : ℕ) : List Γ' := List.replicate k .blank
 
@@ -1447,7 +1447,7 @@ private def encList (L : List ℕ) : List Γ' :=
 private def adjList {n : ℕ} (adj : Fin n → Fin n → Bool) : List Γ' :=
   (List.ofFn fun v : Fin n => List.ofFn fun w : Fin n => Γ'.bit (adj v w)).flatten
 
-private def retStmt : Ret → DenseStmt
+private def retStmt : Ret → zB
   -- Phase 1
   | .p1GotNum => .goto (fun _ => .p1ReadNat .kJ .p1GotDen)
   | .p1GotDen => .goto (fun _ => .p1ReadNat .kN .p1GotN)
@@ -1637,7 +1637,7 @@ private def retStmt : Ret → DenseStmt
   | .p4CleanAdj => .goto (fun _ => .revMove .kOutRev .kOut .p4Halt)
   | .p4Halt => .load (fun _ => initReg) .halt
 
-private def denseProg : Lab → DenseStmt
+private def qE : Lab → zB
   | .clear k r =>
     .pop k (fun s o => { s with bit := o.isSome })
       (.branch (fun s => s.bit)
@@ -1975,7 +1975,7 @@ private noncomputable def denseTM : FinTM2 where
   main := .p1ReadNat .kI .p1GotNum
   σ := Reg
   initialState := initReg
-  m := denseProg
+  m := qE
 
 noncomputable def denseAux : TM2ComputableAux Γ' Γ' where
   tm := denseTM
@@ -1984,70 +1984,70 @@ noncomputable def denseAux : TM2ComputableAux Γ' Γ' where
 
 /-! ### Section 3: Reachability Combinators and Verified Primitive Subroutines -/
 
-private def Reaches (c₁ c₂ : DenseCfg) (t : ℕ) : Prop :=
-  Nonempty (EvalsToInTime (TM2.step denseProg) c₁ (some c₂) t)
+private def Reaches (c₁ c₂ : zb) (t : ℕ) : Prop :=
+  Nonempty (EvalsToInTime (TM2.step qE) c₁ (some c₂) t)
 
-private lemma reaches_refl (c : DenseCfg) : Reaches c c 0 :=
-  ⟨EvalsToInTime.refl (TM2.step denseProg) c⟩
+private lemma reaches_refl (c : zb) : Reaches c c 0 :=
+  ⟨EvalsToInTime.refl (TM2.step qE) c⟩
 
-private lemma reaches_trans {c₁ c₂ c₃ : DenseCfg} {t₁ t₂ : ℕ}
+private lemma qA {c₁ c₂ c₃ : zb} {t₁ t₂ : ℕ}
     (h₁ : Reaches c₁ c₂ t₁) (h₂ : Reaches c₂ c₃ t₂) :
     Reaches c₁ c₃ (t₁ + t₂) := by
   rcases h₁ with ⟨e₁⟩; rcases h₂ with ⟨e₂⟩
   rw [Nat.add_comm]
   exact ⟨e₁.trans _ _ _ _ _ _ e₂⟩
 
-private lemma reaches_mono {c₁ c₂ : DenseCfg} {t₁ t₂ : ℕ}
+private lemma qC {c₁ c₂ : zb} {t₁ t₂ : ℕ}
     (h : Reaches c₁ c₂ t₁) (hle : t₁ ≤ t₂) : Reaches c₁ c₂ t₂ := by
   rcases h with ⟨e⟩
   exact ⟨⟨e.toEvalsTo, le_trans e.steps_le_m hle⟩⟩
 
-private lemma reaches_step {c₁ c₂ : DenseCfg} (h : TM2.step denseProg c₁ = some c₂) :
+private lemma qB {c₁ c₂ : zb} (h : TM2.step qE c₁ = some c₂) :
     Reaches c₁ c₂ 1 := by
   refine ⟨⟨⟨1, ?_⟩, le_rfl⟩⟩
-  change TM2.step denseProg c₁ = some c₂
+  change TM2.step qE c₁ = some c₂
   exact h
 
-private lemma uList_cons_append (m : ℕ) (L : List Γ') :
+private lemma qM (m : ℕ) (L : List Γ') :
     uList m ++ .blank :: L = uList (m + 1) ++ L := by
   have h : uList m ++ [.blank] = uList (m + 1) := by
     simp only [uList, List.replicate_succ']
   calc uList m ++ .blank :: L = (uList m ++ [.blank]) ++ L := by simp [List.append_assoc]
     _ = uList (m + 1) ++ L := by rw [h]
 
-private lemma step_some (l : Lab) (v : Reg) (s : K → List Γ') :
-    TM2.step denseProg ⟨some l, v, s⟩ = some (TM2.stepAux (denseProg l) v s) := rfl
+private lemma qF (l : Lab) (v : Reg) (s : K → List Γ') :
+    TM2.step qE ⟨some l, v, s⟩ = some (TM2.stepAux (qE l) v s) := rfl
 
-private lemma stepAux_goto (f : Reg → Lab) (v : Reg) (s : K → List Γ') :
+private lemma qI (f : Reg → Lab) (v : Reg) (s : K → List Γ') :
     TM2.stepAux (.goto f) v s = ⟨some (f v), v, s⟩ := rfl
 
 private lemma stepAux_halt (v : Reg) (s : K → List Γ') :
-    TM2.stepAux (.halt : DenseStmt) v s = ⟨none, v, s⟩ := rfl
+    TM2.stepAux (.halt : zB) v s = ⟨none, v, s⟩ := rfl
 
-private lemma stepAux_push (k : K) (f : Reg → Γ') (q : DenseStmt) (v : Reg) (s : K → List Γ') :
+private lemma qL (k : K) (f : Reg → Γ') (q : zB) (v : Reg) (s : K → List Γ') :
     TM2.stepAux (.push k f q) v s = TM2.stepAux q v (Function.update s k (f v :: s k)) := rfl
 
-private lemma stepAux_pop (k : K) (f : Reg → Option Γ' → Reg) (q : DenseStmt) (v : Reg) (s : K → List Γ') :
+private lemma qG (k : K) (f : Reg → Option Γ' → Reg) (q : zB) (v : Reg) (s : K → List Γ') :
     TM2.stepAux (.pop k f q) v s =
       TM2.stepAux q (f v (s k).head?) (Function.update s k (s k).tail) := rfl
 
-private lemma stepAux_peek (k : K) (f : Reg → Option Γ' → Reg) (q : DenseStmt) (v : Reg) (s : K → List Γ') :
+private lemma qg (k : K) (f : Reg → Option Γ' → Reg) (q : zB) (v : Reg) (s : K → List Γ') :
     TM2.stepAux (.peek k f q) v s = TM2.stepAux q (f v (s k).head?) s := rfl
 
-private lemma stepAux_load (f : Reg → Reg) (q : DenseStmt) (v : Reg) (s : K → List Γ') :
+private lemma zK (f : Reg → Reg) (q : zB) (v : Reg) (s : K → List Γ') :
     TM2.stepAux (.load f q) v s = TM2.stepAux q (f v) s := rfl
 
-private lemma stepAux_branch (f : Reg → Bool) (q₁ q₂ : DenseStmt) (v : Reg) (s : K → List Γ') :
+private lemma qD (f : Reg → Bool) (q₁ q₂ : zB) (v : Reg) (s : K → List Γ') :
     TM2.stepAux (.branch f q₁ q₂) v s =
       cond (f v) (TM2.stepAux q₁ v s) (TM2.stepAux q₂ v s) := rfl
 
-private lemma update_self_list (s : K → List Γ') (k : K) (L : List Γ') (h : s k = L) :
+private lemma qH (s : K → List Γ') (k : K) (L : List Γ') (h : s k = L) :
     Function.update s k L = s := by
   funext j; by_cases hj : j = k
   · subst hj; simp [h]
   · simp [Function.update_of_ne hj]
 
-private lemma update_same_list (s : K → List Γ') (k : K) (L₁ L₂ : List Γ') :
+private lemma zE (s : K → List Γ') (k : K) (L₁ L₂ : List Γ') :
     Function.update (Function.update s k L₁) k L₂ = Function.update s k L₂ := by
   funext j; by_cases hj : j = k
   · subst hj; simp
@@ -2062,29 +2062,29 @@ private lemma update_comm_list (s : K → List Γ') {k₁ k₂ : K} (hne : k₁ 
     · subst h2; simp [Function.update_of_ne (Ne.symm hne)]
     · simp [Function.update_of_ne h1, Function.update_of_ne h2]
 
-private lemma reaches_clear (k : K) (r : Ret) (v : Reg) (s : K → List Γ') :
+private lemma qK (k : K) (r : Ret) (v : Reg) (s : K → List Γ') :
     ∃ v', Reaches ⟨some (.clear k r), v, s⟩ ⟨some (.ret r), v', Function.update s k []⟩
       ((s k).length + 1) := by
   generalize hL : s k = L
   induction L generalizing v s with
   | nil =>
     refine ⟨{ v with bit := false }, ?_⟩
-    apply reaches_step
-    rw [step_some, denseProg, stepAux_pop, hL]
-    simp only [List.head?_nil, List.tail_nil, Option.isSome_none, stepAux_branch, cond_false,
-      stepAux_goto, update_self_list s k [] hL]
+    apply qB
+    rw [qF, qE, qG, hL]
+    simp only [List.head?_nil, List.tail_nil, Option.isSome_none, qD, cond_false,
+      qI, qH s k [] hL]
   | cons a t ih =>
     have hstep : Reaches ⟨some (.clear k r), v, s⟩
         ⟨some (.clear k r), { v with bit := true }, Function.update s k t⟩ 1 := by
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hL]
-      simp only [List.head?_cons, List.tail_cons, Option.isSome_some, stepAux_branch, cond_true,
-        stepAux_goto]
+      apply qB
+      rw [qF, qE, qG, hL]
+      simp only [List.head?_cons, List.tail_cons, Option.isSome_some, qD, cond_true,
+        qI]
     obtain ⟨v', hv'⟩ := ih { v with bit := true } (Function.update s k t) (by simp)
-    rw [update_same_list] at hv'
-    exact ⟨v', reaches_mono (reaches_trans hstep hv') (by simp; omega)⟩
+    rw [zE] at hv'
+    exact ⟨v', qC           (qA            hstep hv') (by simp; omega)⟩
 
-private lemma reaches_revMove {src dst : K} (hne : src ≠ dst) (r : Ret)
+private lemma qa {src dst : K} (hne : src ≠ dst) (r : Ret)
     (v : Reg) (s : K → List Γ') :
     ∃ v', Reaches ⟨some (.revMove src dst r), v, s⟩
       ⟨some (.ret r), v', Function.update (Function.update s src []) dst ((s src).reverse ++ s dst)⟩
@@ -2093,19 +2093,19 @@ private lemma reaches_revMove {src dst : K} (hne : src ≠ dst) (r : Ret)
   induction L generalizing v s with
   | nil =>
     refine ⟨{ v with bit := false }, ?_⟩
-    apply reaches_step
-    rw [step_some, denseProg, stepAux_pop, hL]
+    apply qB
+    rw [qF, qE, qG, hL]
     simp only [List.head?_nil, List.tail_nil, List.reverse_nil, List.nil_append,
-      stepAux_branch, cond_false, stepAux_goto,
-      update_self_list s src [] hL, update_self_list s dst (s dst) rfl]
+      qD, cond_false, qI,
+      qH s src [] hL, qH s dst (s dst) rfl]
   | cons a t ih =>
     have hstep : Reaches ⟨some (.revMove src dst r), v, s⟩
         ⟨some (.revMove src dst r), { v with bit := true, sym := a },
           Function.update (Function.update s src t) dst (a :: s dst)⟩ 1 := by
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hL]
-      simp only [List.head?_cons, List.tail_cons, stepAux_branch, cond_true, stepAux_push,
-        stepAux_goto, Function.update_of_ne hne.symm]
+      apply qB
+      rw [qF, qE, qG, hL]
+      simp only [List.head?_cons, List.tail_cons, qD, cond_true, qL,
+        qI, Function.update_of_ne hne.symm]
     obtain ⟨v', hv'⟩ := ih { v with bit := true, sym := a }
       (Function.update (Function.update s src t) dst (a :: s dst))
       (by simp [Function.update_of_ne hne])
@@ -2120,7 +2120,7 @@ private lemma reaches_revMove {src dst : K} (hne : src ≠ dst) (r : Ret)
         · subst hk2; simp [Function.update_of_ne hk1]
         · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
     rw [hs_eq] at hv'
-    exact ⟨v', reaches_mono (reaches_trans hstep hv') (by simp; omega)⟩
+    exact ⟨v', qC           (qA            hstep hv') (by simp; omega)⟩
 
 private lemma reaches_copyU2 {src : K} (hne : src ≠ .kT1) (r : Ret)
     (v : Reg) (s : K → List Γ') (m : ℕ) (ht : s .kT1 = uList m) :
@@ -2130,19 +2130,19 @@ private lemma reaches_copyU2 {src : K} (hne : src ≠ .kT1) (r : Ret)
   induction m generalizing v s with
   | zero =>
     refine ⟨{ v with bit := false }, ?_⟩
-    apply reaches_step
-    rw [step_some, denseProg, stepAux_pop, ht]
+    apply qB
+    rw [qF, qE, qG, ht]
     simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, List.nil_append,
-      Option.isSome_none, stepAux_branch, cond_false, stepAux_goto,
-      update_self_list s .kT1 [] ht, update_self_list s src (s src) rfl]
+      Option.isSome_none, qD, cond_false, qI,
+      qH s .kT1 [] ht, qH s src (s src) rfl]
   | succ m ih =>
     have hstep : Reaches ⟨some (.copyU2 src r), v, s⟩
         ⟨some (.copyU2 src r), { v with bit := true },
           Function.update (Function.update s .kT1 (uList m)) src (.blank :: s src)⟩ 1 := by
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, ht]
+      apply qB
+      rw [qF, qE, qG, ht]
       simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-        stepAux_branch, cond_true, stepAux_push, stepAux_goto, Function.update_of_ne hne]
+        qD, cond_true, qL, qI, Function.update_of_ne hne]
     obtain ⟨v', hv'⟩ := ih { v with bit := true }
       (Function.update (Function.update s .kT1 (uList m)) src (.blank :: s src))
       (by simp [Function.update_of_ne hne.symm])
@@ -2152,14 +2152,14 @@ private lemma reaches_copyU2 {src : K} (hne : src ≠ .kT1) (r : Ret)
       Function.update (Function.update s .kT1 []) src (uList (m + 1) ++ s src) := by
       funext k
       by_cases hk1 : k = src
-      · subst hk1; simp [uList_cons_append]
+      · subst hk1; simp [qM]
       · by_cases hk2 : k = .kT1
         · subst hk2; simp [Function.update_of_ne hk1]
         · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
     rw [hs_eq] at hv'
-    exact ⟨v', reaches_mono (reaches_trans hstep hv') (by omega)⟩
+    exact ⟨v', qC           (qA            hstep hv') (by omega)⟩
 
-private lemma reaches_copyU {src dst : K} (h1 : src ≠ dst) (h2 : src ≠ .kT1) (h3 : dst ≠ .kT1)
+private lemma qh {src dst : K} (h1 : src ≠ dst) (h2 : src ≠ .kT1) (h3 : dst ≠ .kT1)
     (r : Ret) (v : Reg) (s : K → List Γ') (m : ℕ)
     (hs : s src = uList m) (ht : s .kT1 = []) :
     ∃ v', Reaches ⟨some (.copyU1 src dst r), v, s⟩
@@ -2178,10 +2178,10 @@ private lemma reaches_copyU {src dst : K} (h1 : src ≠ dst) (h2 : src ≠ .kT1)
       intro acc v s hsrc ht1
       have hstep : Reaches ⟨some (.copyU1 src dst r), v, s⟩
           ⟨some (.copyU2 src r), { v with bit := false }, s⟩ 1 := by
-        apply reaches_step
-        rw [step_some, denseProg, stepAux_pop, hsrc]
+        apply qB
+        rw [qF, qE, qG, hsrc]
         simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-          stepAux_branch, cond_false, stepAux_goto, update_self_list s src [] hsrc]
+          qD, cond_false, qI, qH s src [] hsrc]
       obtain ⟨v', hv'⟩ := reaches_copyU2 h2 r { v with bit := false } s acc ht1
       have hs_eq : Function.update (Function.update s .kT1 []) src (uList acc ++ s src) =
           Function.update (Function.update (Function.update s .kT1 []) src (uList (0 + acc)))
@@ -2193,17 +2193,17 @@ private lemma reaches_copyU {src dst : K} (h1 : src ≠ dst) (h2 : src ≠ .kT1)
           · subst hj2; simp [hsrc, uList, Function.update_of_ne hj1]
           · simp [Function.update_of_ne hj1, Function.update_of_ne hj2]
       rw [hs_eq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hstep hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hstep hv') (by omega)⟩
     | succ k ih =>
       intro acc v s hsrc ht1
       have hstep : Reaches ⟨some (.copyU1 src dst r), v, s⟩
           ⟨some (.copyU1 src dst r), { v with bit := true },
             Function.update (Function.update (Function.update s src (uList k)) .kT1 (uList (acc + 1)))
               dst (.blank :: s dst)⟩ 1 := by
-        apply reaches_step
-        rw [step_some, denseProg, stepAux_pop, hsrc]
+        apply qB
+        rw [qF, qE, qG, hsrc]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne h2.symm, Function.update_of_ne h3, Function.update_of_ne h1.symm]
         rw [ht1]; rfl
       obtain ⟨v', hv'⟩ := ih (acc + 1) { v with bit := true }
@@ -2225,14 +2225,14 @@ private lemma reaches_copyU {src dst : K} (h1 : src ≠ dst) (h2 : src ≠ .kT1)
             dst (uList (k + 1) ++ s dst) := by
         funext j
         by_cases hj1 : j = dst
-        · subst hj1; simp [uList_cons_append]
+        · subst hj1; simp [qM]
         · by_cases hj2 : j = src
           · subst hj2; simp [Function.update_of_ne hj1, Nat.add_assoc, Nat.add_comm 1 acc]
           · by_cases hj3 : j = .kT1
             · subst hj3; simp [Function.update_of_ne hj1, Function.update_of_ne hj2]
             · simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
       rw [hs_eq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hstep hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hstep hv') (by omega)⟩
   obtain ⟨v', hv'⟩ := hgen m 0 v s hs ht
   have hs_eq :
       Function.update (Function.update (Function.update s .kT1 []) src (uList (m + 0)))
@@ -2247,9 +2247,9 @@ private lemma reaches_copyU {src dst : K} (h1 : src ≠ dst) (h2 : src ≠ .kT1)
         · subst hj3; simp [Function.update_of_ne hj1, Function.update_of_ne hj2, ht]
         · simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
   rw [hs_eq] at hv'
-  exact ⟨v', reaches_mono hv' (by omega)⟩
+  exact ⟨v', qC           hv' (by omega)⟩
 
-private lemma reaches_cmpU2 {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b ≠ .kT1)
+private lemma zQ {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b ≠ .kT1)
     (r : Ret) (v : Reg) (s : K → List Γ') (m : ℕ) (ht : s .kT1 = uList m) :
     ∃ v', v'.cmp = v.cmp ∧
       Reaches ⟨some (.cmpU2 a b r), v, s⟩
@@ -2260,20 +2260,20 @@ private lemma reaches_cmpU2 {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b 
   induction m generalizing v s with
   | zero =>
     refine ⟨{ v with bit := false }, rfl, ?_⟩
-    apply reaches_step
-    rw [step_some, denseProg, stepAux_pop, ht]
+    apply qB
+    rw [qF, qE, qG, ht]
     simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, List.nil_append,
-      Option.isSome_none, stepAux_branch, cond_false, stepAux_goto,
-      update_self_list s .kT1 [] ht, update_self_list s a (s a) rfl, update_self_list s b (s b) rfl]
+      Option.isSome_none, qD, cond_false, qI,
+      qH s .kT1 [] ht, qH s a (s a) rfl, qH s b (s b) rfl]
   | succ m ih =>
     have hstep : Reaches ⟨some (.cmpU2 a b r), v, s⟩
         ⟨some (.cmpU2 a b r), { v with bit := true },
           Function.update (Function.update (Function.update s .kT1 (uList m)) a (.blank :: s a))
             b (.blank :: s b)⟩ 1 := by
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, ht]
+      apply qB
+      rw [qF, qE, qG, ht]
       simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-        stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+        qD, cond_true, qL, qI,
         Function.update_of_ne ha, Function.update_of_ne hb, Function.update_of_ne hab.symm]
     obtain ⟨v', hcmp, hv'⟩ := ih { v with bit := true }
       (Function.update (Function.update (Function.update s .kT1 (uList m)) a (.blank :: s a))
@@ -2292,7 +2292,7 @@ private lemma reaches_cmpU2 {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b 
             b (.blank :: s b)) b) =
         Function.update (Function.update (Function.update s .kT1 []) a (uList (m + 1) ++ s a))
           b (uList (m + 1) ++ s b) := by
-      have hrep : ∀ L : List Γ', uList m ++ .blank :: L = uList (m + 1) ++ L := uList_cons_append m
+      have hrep : ∀ L : List Γ', uList m ++ .blank :: L = uList (m + 1) ++ L := qM m
       funext k
       by_cases hk1 : k = b
       · subst hk1; simp [hrep]
@@ -2302,9 +2302,9 @@ private lemma reaches_cmpU2 {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b 
           · subst hk3; simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
           · simp [Function.update_of_ne hk1, Function.update_of_ne hk2, Function.update_of_ne hk3]
     rw [hs_eq] at hv'
-    exact ⟨v', hcmp, reaches_mono (reaches_trans hstep hv') (by omega)⟩
+    exact ⟨v', hcmp, qC           (qA            hstep hv') (by omega)⟩
 
-private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b ≠ .kT1)
+private lemma qR {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b ≠ .kT1)
     (r : Ret) (v : Reg) (s : K → List Γ') (x y : ℕ)
     (hsa : s a = uList x) (hsb : s b = uList y) (ht : s .kT1 = []) :
     ∃ v', v'.cmp = compare x y ∧
@@ -2325,12 +2325,12 @@ private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b �
       | zero =>
         have hstep : Reaches ⟨some (.cmpU1 a b r), v, s⟩
             ⟨some (.cmpU2 a b r), { v with bit := false, cmp := .eq }, s⟩ 1 := by
-          apply reaches_step
-          rw [step_some, denseProg, stepAux_pop, hsa]
+          apply qB
+          rw [qF, qE, qG, hsa]
           simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-            stepAux_branch, cond_false, stepAux_peek, update_self_list s a [] hsa, hsb,
-            Bool.false_eq_true, ↓reduceIte, stepAux_goto]
-        obtain ⟨v', hcmp, hv'⟩ := reaches_cmpU2 hab ha hb r { v with bit := false, cmp := .eq } s acc ht1
+            qD, cond_false, qg, qH s a [] hsa, hsb,
+            Bool.false_eq_true, ↓reduceIte, qI]
+        obtain ⟨v', hcmp, hv'⟩ := zQ hab ha hb r { v with bit := false, cmp := .eq } s acc ht1
         have hs_eq :
             Function.update (Function.update (Function.update s .kT1 []) a (uList acc ++ s a))
               b (uList acc ++ s b) =
@@ -2338,17 +2338,17 @@ private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b �
               b (uList (acc + 0)) := by
           simp [hsa, hsb, uList]
         rw [hs_eq] at hv'
-        exact ⟨v', by simpa using hcmp, reaches_mono (reaches_trans hstep hv') (by omega)⟩
+        exact ⟨v', by simpa using hcmp, qC           (qA            hstep hv') (by omega)⟩
       | succ y =>
         have hstep : Reaches ⟨some (.cmpU1 a b r), v, s⟩
             ⟨some (.cmpU2 a b r), { v with bit := false, cmp := .lt }, s⟩ 1 := by
-          apply reaches_step
-          rw [step_some, denseProg, stepAux_pop, hsa]
+          apply qB
+          rw [qF, qE, qG, hsa]
           simp only [uList, List.replicate_zero, List.replicate_succ, List.head?_nil, List.tail_nil,
             List.head?_cons, Option.isSome_none, Option.isSome_some,
-            stepAux_branch, cond_false, stepAux_peek, update_self_list s a [] hsa, hsb,
-            ↓reduceIte, stepAux_goto]
-        obtain ⟨v', hcmp, hv'⟩ := reaches_cmpU2 hab ha hb r { v with bit := false, cmp := .lt } s acc ht1
+            qD, cond_false, qg, qH s a [] hsa, hsb,
+            ↓reduceIte, qI]
+        obtain ⟨v', hcmp, hv'⟩ := zQ hab ha hb r { v with bit := false, cmp := .lt } s acc ht1
         have hs_eq :
             Function.update (Function.update (Function.update s .kT1 []) a (uList acc ++ s a))
               b (uList acc ++ s b) =
@@ -2357,26 +2357,26 @@ private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b �
           simp [hsa, hsb, uList]
         rw [hs_eq] at hv'
         exact ⟨v', hcmp.trans (Nat.compare_eq_lt.mpr (Nat.zero_lt_succ y)).symm,
-          reaches_mono (reaches_trans hstep hv') (by omega)⟩
+          qC           (qA            hstep hv') (by omega)⟩
     | succ x ih =>
       intro y acc v s hsa hsb ht1
       cases y with
       | zero =>
         have hstep : Reaches ⟨some (.cmpU1 a b r), v, s⟩
             ⟨some (.cmpU2 a b r), { v with bit := false, cmp := .gt }, s⟩ 1 := by
-          apply reaches_step
-          rw [step_some, denseProg, stepAux_pop, hsa]
+          apply qB
+          rw [qF, qE, qG, hsa]
           simp only [uList, List.replicate_succ, List.replicate_zero, List.head?_cons, List.tail_cons,
-            Option.isSome_some, stepAux_branch, cond_true, stepAux_pop, Function.update_of_ne hab.symm,
-            hsb, List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, stepAux_push,
-            stepAux_load, stepAux_goto]
+            Option.isSome_some, qD, cond_true, qG, Function.update_of_ne hab.symm,
+            hsb, List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, qL,
+            zK, qI]
           congr 2; funext k
           by_cases hk1 : k = a
           · subst hk1; simp [hsa, uList, List.replicate_succ, Function.update_of_ne hab]
           · by_cases hk2 : k = b
             · subst hk2; simp [Function.update_of_ne hk1, hsb, uList]
             · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
-        obtain ⟨v', hcmp, hv'⟩ := reaches_cmpU2 hab ha hb r { v with bit := false, cmp := .gt } s acc ht1
+        obtain ⟨v', hcmp, hv'⟩ := zQ hab ha hb r { v with bit := false, cmp := .gt } s acc ht1
         have hs_eq :
             Function.update (Function.update (Function.update s .kT1 []) a (uList acc ++ s a))
               b (uList acc ++ s b) =
@@ -2385,17 +2385,17 @@ private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b �
           simp [hsa, hsb, uList]
         rw [hs_eq] at hv'
         exact ⟨v', hcmp.trans (Nat.compare_eq_gt.mpr (Nat.zero_lt_succ x)).symm,
-          reaches_mono (reaches_trans hstep hv') (by omega)⟩
+          qC           (qA            hstep hv') (by omega)⟩
       | succ y =>
         have hstep : Reaches ⟨some (.cmpU1 a b r), v, s⟩
             ⟨some (.cmpU1 a b r), { v with bit := true },
               Function.update (Function.update (Function.update s a (uList x)) b (uList y))
                 .kT1 (uList (acc + 1))⟩ 1 := by
-          apply reaches_step
-          rw [step_some, denseProg, stepAux_pop, hsa]
+          apply qB
+          rw [qF, qE, qG, hsa]
           simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-            stepAux_branch, cond_true, stepAux_pop, Function.update_of_ne hab.symm, hsb,
-            stepAux_push, Function.update_of_ne hb.symm, Function.update_of_ne ha.symm, stepAux_goto]
+            qD, cond_true, qG, Function.update_of_ne hab.symm, hsb,
+            qL, Function.update_of_ne hb.symm, Function.update_of_ne ha.symm, qI]
           rw [ht1]; rfl
         obtain ⟨v', hcmp, hv'⟩ := ih y (acc + 1) { v with bit := true }
           (Function.update (Function.update (Function.update s a (uList x)) b (uList y))
@@ -2428,7 +2428,7 @@ private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b �
           · rw [Nat.compare_eq_lt.mpr h, Nat.compare_eq_lt.mpr (Nat.succ_lt_succ h)]
           · simp
           · rw [Nat.compare_eq_gt.mpr h, Nat.compare_eq_gt.mpr (Nat.succ_lt_succ h)]
-        exact ⟨v', hcmp.trans hcmp', reaches_mono (reaches_trans hstep hv') (by omega)⟩
+        exact ⟨v', hcmp.trans hcmp', qC           (qA            hstep hv') (by omega)⟩
   obtain ⟨v', hcmp, hv'⟩ := hgen x y 0 v s hsa hsb ht
   have hs_eq :
       Function.update (Function.update (Function.update s .kT1 []) a (uList (0 + x)))
@@ -2442,16 +2442,16 @@ private lemma reaches_cmpU {a b : K} (hab : a ≠ b) (ha : a ≠ .kT1) (hb : b �
         · subst hk3; simp [Function.update_of_ne hk1, Function.update_of_ne hk2, ht]
         · simp [Function.update_of_ne hk1, Function.update_of_ne hk2, Function.update_of_ne hk3]
   rw [hs_eq] at hv'
-  exact ⟨v', hcmp, reaches_mono hv' (by omega)⟩
+  exact ⟨v', hcmp, qC           hv' (by omega)⟩
 
-private lemma uList_reverse (k : ℕ) : (uList k).reverse = uList k := by
+private lemma qp            (k : ℕ) : (uList k).reverse = uList k := by
   simp [uList]
 
-private lemma encList_append_singleton (L : List ℕ) (x : ℕ) :
+private lemma qu (L : List ℕ) (x : ℕ) :
     encList (L ++ [x]) = encList L ++ (uList x ++ [.comma]) := by
   simp [encList]
 
-private lemma reaches_appendU {arr src : K}
+private lemma zG {arr src : K}
     (h1 : arr ≠ src) (h2 : arr ≠ .kArrT) (h3 : arr ≠ .kT1)
     (h4 : src ≠ .kArrT) (h5 : src ≠ .kT1) (r : Ret)
     (v : Reg) (s : K → List Γ') (L : List ℕ) (x : ℕ)
@@ -2471,18 +2471,18 @@ private lemma reaches_appendU {arr src : K}
     | nil =>
       intro v s hR
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hR]
-      simp [update_self_list s arr [] hR]
+      apply qB
+      rw [qF, qE, qG, hR]
+      simp [qH s arr [] hR]
     | cons a t ih =>
       intro v s hR
       have hst : Reaches ⟨some (.appURev1 arr src r), v, s⟩
           ⟨some (.appURev1 arr src r), { v with bit := true, sym := a },
             Function.update (Function.update s arr t) .kArrT (a :: s .kArrT)⟩ 1 := by
-        apply reaches_step
-        rw [step_some, denseProg, stepAux_pop, hR]
-        simp only [List.head?_cons, List.tail_cons, stepAux_branch, cond_true, stepAux_push,
-          stepAux_goto, Function.update_of_ne h2.symm]
+        apply qB
+        rw [qF, qE, qG, hR]
+        simp only [List.head?_cons, List.tail_cons, qD, cond_true, qL,
+          qI, Function.update_of_ne h2.symm]
       obtain ⟨v', hv'⟩ := ih { v with bit := true, sym := a }
         (Function.update (Function.update s arr t) .kArrT (a :: s .kArrT))
         (by simp [Function.update_of_ne h2])
@@ -2496,7 +2496,7 @@ private lemma reaches_appendU {arr src : K}
           · subst hk2; simp [Function.update_of_ne hk1]
           · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by simp; omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by simp; omega)⟩
   -- Step 4: appURev2 moves kArrT reversed onto arr
   have hrev2 : ∀ (R : List Γ') (v : Reg) (s : K → List Γ'), s .kArrT = R →
       ∃ v', Reaches ⟨some (.appURev2 arr r), v, s⟩
@@ -2508,18 +2508,18 @@ private lemma reaches_appendU {arr src : K}
     | nil =>
       intro v s hR
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hR]
-      simp [update_self_list s .kArrT [] hR]
+      apply qB
+      rw [qF, qE, qG, hR]
+      simp [qH s .kArrT [] hR]
     | cons a t ih =>
       intro v s hR
       have hst : Reaches ⟨some (.appURev2 arr r), v, s⟩
           ⟨some (.appURev2 arr r), { v with bit := true, sym := a },
             Function.update (Function.update s .kArrT t) arr (a :: s arr)⟩ 1 := by
-        apply reaches_step
-        rw [step_some, denseProg, stepAux_pop, hR]
-        simp only [List.head?_cons, List.tail_cons, stepAux_branch, cond_true, stepAux_push,
-          stepAux_goto, Function.update_of_ne h2]
+        apply qB
+        rw [qF, qE, qG, hR]
+        simp only [List.head?_cons, List.tail_cons, qD, cond_true, qL,
+          qI, Function.update_of_ne h2]
       obtain ⟨v', hv'⟩ := ih { v with bit := true, sym := a }
         (Function.update (Function.update s .kArrT t) arr (a :: s arr))
         (by simp [Function.update_of_ne h2.symm])
@@ -2533,7 +2533,7 @@ private lemma reaches_appendU {arr src : K}
           · subst hk2; simp [Function.update_of_ne hk1]
           · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by simp; omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by simp; omega)⟩
   -- Step 3: appUCopy2 restores src from kT1
   have hcopy2 : ∀ (m : ℕ) (v : Reg) (s : K → List Γ'), s .kT1 = uList m →
       ∃ v', Reaches ⟨some (.appUCopy2 arr src r), v, s⟩
@@ -2545,22 +2545,22 @@ private lemma reaches_appendU {arr src : K}
     | zero =>
       intro v s hR
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hR]
-      simp [uList, update_self_list s .kT1 [] hR]
+      apply qB
+      rw [qF, qE, qG, hR]
+      simp [uList, qH s .kT1 [] hR]
     | succ m ih =>
       intro v s hR
       have hst : Reaches ⟨some (.appUCopy2 arr src r), v, s⟩
           ⟨some (.appUCopy2 arr src r), { v with bit := true },
             Function.update (Function.update s .kT1 (uList m)) src (.blank :: s src)⟩ 1 := by
-        apply reaches_step
-        rw [step_some, denseProg, stepAux_pop, hR]
+        apply qB
+        rw [qF, qE, qG, hR]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto, Function.update_of_ne h5]
+          qD, cond_true, qL, qI, Function.update_of_ne h5]
       obtain ⟨v', hv'⟩ := ih { v with bit := true }
         (Function.update (Function.update s .kT1 (uList m)) src (.blank :: s src))
         (by simp [Function.update_of_ne h5.symm])
-      have hrep : uList m ++ .blank :: s src = uList (m + 1) ++ s src := uList_cons_append m (s src)
+      have hrep : uList m ++ .blank :: s src = uList (m + 1) ++ s src := qM m (s src)
       have hseq : Function.update (Function.update (Function.update (Function.update s .kT1 (uList m)) src (.blank :: s src)) .kT1 []) src
           (uList m ++ (Function.update (Function.update s .kT1 (uList m)) src (.blank :: s src)) src) =
           Function.update (Function.update s .kT1 []) src (uList (m + 1) ++ s src) := by
@@ -2571,7 +2571,7 @@ private lemma reaches_appendU {arr src : K}
           · subst hk2; simp [Function.update_of_ne hk1]
           · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   -- Step 2: appUCopy1 copies src onto kArrT and pushes .comma
   have hcopy1 : ∀ (k acc : ℕ) (v : Reg) (s : K → List Γ'),
       s src = uList k → s .kT1 = uList acc →
@@ -2585,11 +2585,11 @@ private lemma reaches_appendU {arr src : K}
     | zero =>
       intro acc v s hsrc' ht1'
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hsrc']
+      apply qB
+      rw [qF, qE, qG, hsrc']
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-        stepAux_branch, cond_false, stepAux_push, stepAux_goto, List.nil_append, Nat.zero_add,
-        update_self_list s src [] hsrc']
+        qD, cond_false, qL, qI, List.nil_append, Nat.zero_add,
+        qH s src [] hsrc']
       congr 2; funext k
       by_cases hk : k = .kArrT
       · subst hk; simp
@@ -2602,10 +2602,10 @@ private lemma reaches_appendU {arr src : K}
           ⟨some (.appUCopy1 arr src r), { v with bit := true },
             Function.update (Function.update (Function.update s src (uList k)) .kT1 (uList (acc + 1)))
               .kArrT (.blank :: s .kArrT)⟩ 1 := by
-        apply reaches_step
-        rw [step_some, denseProg, stepAux_pop, hsrc']
+        apply qB
+        rw [qF, qE, qG, hsrc']
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne h5.symm, Function.update_of_ne h4.symm,
           Function.update_of_ne (by decide : K.kArrT ≠ K.kT1)]
         rw [ht1']; rfl
@@ -2614,7 +2614,7 @@ private lemma reaches_appendU {arr src : K}
           .kArrT (.blank :: s .kArrT))
         (by simp [Function.update_of_ne h4, Function.update_of_ne h5])
         (by simp)
-      have hrep : uList k ++ .blank :: s .kArrT = uList (k + 1) ++ s .kArrT := uList_cons_append k (s .kArrT)
+      have hrep : uList k ++ .blank :: s .kArrT = uList (k + 1) ++ s .kArrT := qM k (s .kArrT)
       have hseq :
           Function.update
             (Function.update
@@ -2636,7 +2636,7 @@ private lemma reaches_appendU {arr src : K}
             · subst hj3; simp [Function.update_of_ne hj1, Function.update_of_ne hj2]
             · simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   -- Compose all 4 steps
   obtain ⟨v1, hr1⟩ := hrev1 (encList L) v s harr
   let s1 := Function.update (Function.update s arr []) .kArrT ((encList L).reverse ++ s .kArrT)
@@ -2651,7 +2651,7 @@ private lemma reaches_appendU {arr src : K}
     simp [s3, s2, s1, Function.update_of_ne h4.symm, hat]
   obtain ⟨v4, hr4⟩ := hrev2 (.comma :: (uList x ++ (encList L).reverse)) v3 s3 hs3_at
   have hrev_eq : (.comma :: (uList x ++ (encList L).reverse)).reverse = encList (L ++ [x]) := by
-    simp [encList_append_singleton, uList_reverse, List.append_assoc]
+    simp [qu, qp, List.append_assoc]
   have hs4_eq :
       Function.update (Function.update s3 .kArrT []) arr
         ((.comma :: (uList x ++ (encList L).reverse)).reverse ++ s3 arr) =
@@ -2673,7 +2673,7 @@ private lemma reaches_appendU {arr src : K}
   rw [hs4_eq] at hr4
   have hlen : (.comma :: (uList x ++ (encList L).reverse)).length = x + (encList L).length + 1 := by
     simp [uList]
-  exact ⟨v4, reaches_mono (reaches_trans (reaches_trans (reaches_trans hr1 hr2) hr3) hr4) (by omega)⟩
+  exact ⟨v4, qC           (qA            (qA            (qA            hr1 hr2) hr3) hr4) (by omega)⟩
 
 /-! #### Verified `mulU`, `divU`, `getAdj`, `getList`, and `incOdom` Subroutines -/
 
@@ -2685,17 +2685,17 @@ private lemma reaches_mulURest {a : K} (ha2 : a ≠ .kT2) (r : Ret)
   induction m generalizing v s with
   | zero =>
     refine ⟨{ v with bit := false }, ?_⟩
-    apply reaches_step
-    rw [step_some, denseProg, stepAux_pop, ht2]
-    simp [uList, update_self_list s .kT2 [] ht2]
+    apply qB
+    rw [qF, qE, qG, ht2]
+    simp [uList, qH s .kT2 [] ht2]
   | succ m ih =>
     have hst : Reaches ⟨some (.mulURest a r), v, s⟩
         ⟨some (.mulURest a r), { v with bit := true },
           Function.update (Function.update s .kT2 (uList m)) a (.blank :: s a)⟩ 1 := by
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, ht2]
+      apply qB
+      rw [qF, qE, qG, ht2]
       simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-        stepAux_branch, cond_true, stepAux_push, stepAux_goto, Function.update_of_ne ha2]
+        qD, cond_true, qL, qI, Function.update_of_ne ha2]
     obtain ⟨v', hv'⟩ := ih { v with bit := true }
       (Function.update (Function.update s .kT2 (uList m)) a (.blank :: s a))
       (by simp [Function.update_of_ne ha2.symm])
@@ -2705,14 +2705,14 @@ private lemma reaches_mulURest {a : K} (ha2 : a ≠ .kT2) (r : Ret)
         Function.update (Function.update s .kT2 []) a (uList (m + 1) ++ s a) := by
       funext k
       by_cases hk1 : k = a
-      · subst hk1; simp [uList_cons_append]
+      · subst hk1; simp [qM]
       · by_cases hk2 : k = .kT2
         · subst hk2; simp [Function.update_of_ne hk1]
         · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
     rw [hs_eq] at hv'
-    exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+    exact ⟨v', qC           (qA            hst hv') (by omega)⟩
 
-private lemma reaches_mulU {a b dst : K}
+private lemma zd {a b dst : K}
     (hab : a ≠ b) (ha_dst : a ≠ dst) (hb_dst : b ≠ dst)
     (ha1 : a ≠ .kT1) (ha2 : a ≠ .kT2) (hb1 : b ≠ .kT1) (hb2 : b ≠ .kT2)
     (hd1 : dst ≠ .kT1) (hd2 : dst ≠ .kT2) (r : Ret)
@@ -2730,16 +2730,16 @@ private lemma reaches_mulU {a b dst : K}
     | zero =>
       intro v s h
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
-      simp [uList, update_self_list s .kT1 [] h]
+      apply qB; rw [qF, qE, qG, h]
+      simp [uList, qH s .kT1 [] h]
     | succ m ih =>
       intro v s h
       have hst : Reaches ⟨some (.mulUCopy2 a b dst r), v, s⟩
           ⟨some (.mulUCopy2 a b dst r), { v with bit := true },
             Function.update (Function.update s .kT1 (uList m)) b (.blank :: s b)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto, Function.update_of_ne hb1]
+          qD, cond_true, qL, qI, Function.update_of_ne hb1]
       obtain ⟨v', hv'⟩ := ih { v with bit := true }
         (Function.update (Function.update s .kT1 (uList m)) b (.blank :: s b))
         (by simp [Function.update_of_ne hb1.symm])
@@ -2748,12 +2748,12 @@ private lemma reaches_mulU {a b dst : K}
           b (uList m ++ (Function.update (Function.update s .kT1 (uList m)) b (.blank :: s b)) b) =
           Function.update (Function.update s .kT1 []) b (uList (m + 1) ++ s b) := by
         funext k; by_cases hk1 : k = b
-        · subst hk1; simp [uList_cons_append]
+        · subst hk1; simp [qM]
         · by_cases hk2 : k = .kT1
           · subst hk2; simp [Function.update_of_ne hk1]
           · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   have hcopy1 : ∀ (k acc : ℕ) (v : Reg) (s : K → List Γ'),
       s b = uList k → s .kT1 = uList acc →
       ∃ v', Reaches ⟨some (.mulUCopy1 a b dst r), v, s⟩
@@ -2767,8 +2767,8 @@ private lemma reaches_mulU {a b dst : K}
       intro acc v s hsb' ht1'
       have hst : Reaches ⟨some (.mulUCopy1 a b dst r), v, s⟩
           ⟨some (.mulUCopy2 a b dst r), { v with bit := false }, s⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsb']
-        simp [uList, update_self_list s b [] hsb']
+        apply qB; rw [qF, qE, qG, hsb']
+        simp [uList, qH s b [] hsb']
       obtain ⟨v', hv'⟩ := hcopy2 acc { v with bit := false } s ht1'
       have hseq : Function.update (Function.update s .kT1 []) b (uList acc ++ s b) =
           Function.update (Function.update (Function.update s .kT1 []) b (uList (0 + acc)))
@@ -2779,16 +2779,16 @@ private lemma reaches_mulU {a b dst : K}
           · subst hj2; simp [hsb', uList, Function.update_of_ne hj1]
           · simp [Function.update_of_ne hj1, Function.update_of_ne hj2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
     | succ k ih =>
       intro acc v s hsb' ht1'
       have hst : Reaches ⟨some (.mulUCopy1 a b dst r), v, s⟩
           ⟨some (.mulUCopy1 a b dst r), { v with bit := true },
             Function.update (Function.update (Function.update s b (uList k)) .kT1 (uList (acc + 1)))
               dst (.blank :: s dst)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsb']
+        apply qB; rw [qF, qE, qG, hsb']
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne hb1.symm, Function.update_of_ne hd1, Function.update_of_ne hb_dst.symm]
         rw [ht1']; rfl
       obtain ⟨v', hv'⟩ := ih (acc + 1) { v with bit := true }
@@ -2809,14 +2809,14 @@ private lemma reaches_mulU {a b dst : K}
           Function.update (Function.update (Function.update s .kT1 []) b (uList (k + 1 + acc)))
             dst (uList (k + 1) ++ s dst) := by
         funext j; by_cases hj1 : j = dst
-        · subst hj1; simp [uList_cons_append]
+        · subst hj1; simp [qM]
         · by_cases hj2 : j = b
           · subst hj2; simp [Function.update_of_ne hj1, Nat.add_assoc, Nat.add_comm 1 acc]
           · by_cases hj3 : j = .kT1
             · subst hj3; simp [Function.update_of_ne hj1, Function.update_of_ne hj2]
             · simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   have hloop : ∀ (k acc : ℕ) (v : Reg) (s : K → List Γ'),
       s a = uList k → s b = uList y → s .kT1 = [] → s .kT2 = uList acc →
       ∃ v', Reaches ⟨some (.mulULoop a b dst r), v, s⟩
@@ -2830,8 +2830,8 @@ private lemma reaches_mulU {a b dst : K}
       intro acc v s hsa' _ _ ht2'
       have hst : Reaches ⟨some (.mulULoop a b dst r), v, s⟩
           ⟨some (.mulURest a r), { v with bit := false }, s⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsa']
-        simp [uList, update_self_list s a [] hsa']
+        apply qB; rw [qF, qE, qG, hsa']
+        simp [uList, qH s a [] hsa']
       obtain ⟨v', hv'⟩ := reaches_mulURest ha2 r { v with bit := false } s acc ht2'
       have hseq : Function.update (Function.update s .kT2 []) a (uList acc ++ s a) =
           Function.update (Function.update (Function.update s .kT2 []) a (uList (0 + acc)))
@@ -2842,15 +2842,15 @@ private lemma reaches_mulU {a b dst : K}
           · subst hj2; simp [hsa', uList, Function.update_of_ne hj1]
           · simp [Function.update_of_ne hj1, Function.update_of_ne hj2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
     | succ k ih =>
       intro acc v s hsa' hsb' ht1' ht2'
       let s1 := Function.update (Function.update s a (uList k)) .kT2 (uList (acc + 1))
       have hst : Reaches ⟨some (.mulULoop a b dst r), v, s⟩
           ⟨some (.mulUCopy1 a b dst r), { v with bit := true }, s1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsa']
+        apply qB; rw [qF, qE, qG, hsa']
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne ha2.symm, s1]
         rw [ht2']; rfl
       obtain ⟨v1, hc1⟩ := hcopy1 y 0 { v with bit := true } s1
@@ -2889,7 +2889,7 @@ private lemma reaches_mulU {a b dst : K}
       rw [hseq] at hl2
       have hbound : 1 + (2 * y + 0 + 2) + (k * (2 * y + 3) + (k + (acc + 1)) + 2) ≤
           (k + 1) * (2 * y + 3) + (k + 1 + acc) + 2 := by nlinarith
-      exact ⟨v2, reaches_mono (reaches_trans (reaches_trans hst hc1) hl2) hbound⟩
+      exact ⟨v2, qC (qA (qA hst hc1) hl2) hbound⟩
   obtain ⟨v', hv'⟩ := hloop x 0 v s hsa hsb ht1 ht2
   have hseq : Function.update (Function.update (Function.update s .kT2 []) a (uList (x + 0)))
       dst (uList (x * y) ++ s dst) = Function.update s dst (uList (x * y) ++ s dst) := by
@@ -2901,7 +2901,7 @@ private lemma reaches_mulU {a b dst : K}
         · subst hj3; simp [Function.update_of_ne hj1, Function.update_of_ne hj2, ht2]
         · simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
   rw [hseq] at hv'
-  exact ⟨v', reaches_mono hv' (by omega)⟩
+  exact ⟨v', qC           hv' (by omega)⟩
 
 private lemma reaches_divU {a b q : K}
     (hab : a ≠ b) (haq : a ≠ q) (hbq : b ≠ q)
@@ -2919,17 +2919,17 @@ private lemma reaches_divU {a b q : K}
     induction m with
     | zero =>
       intro v s h; refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
-      simp [uList, update_self_list s a [] h]
+      apply qB; rw [qF, qE, qG, h]
+      simp [uList, qH s a [] h]
     | succ m ih =>
       intro v s h
       have hst : Reaches ⟨some (.divUClr a r), v, s⟩
           ⟨some (.divUClr a r), { v with bit := true }, Function.update s a (uList m)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp [uList, List.replicate_succ]
       obtain ⟨v', hv'⟩ := ih { v with bit := true } (Function.update s a (uList m)) (by simp)
-      rw [update_same_list] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      rw [zE] at hv'
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   have hrest : ∀ (m : ℕ) (v : Reg) (s : K → List Γ'), s .kT2 = uList m →
       ∃ v', Reaches ⟨some (.divURest a b q r), v, s⟩
         ⟨some (.divUCmp1 a b q r), v', Function.update (Function.update s .kT2 []) b (uList m ++ s b)⟩
@@ -2938,16 +2938,16 @@ private lemma reaches_divU {a b q : K}
     induction m with
     | zero =>
       intro v s h; refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
-      simp [uList, update_self_list s .kT2 [] h]
+      apply qB; rw [qF, qE, qG, h]
+      simp [uList, qH s .kT2 [] h]
     | succ m ih =>
       intro v s h
       have hst : Reaches ⟨some (.divURest a b q r), v, s⟩
           ⟨some (.divURest a b q r), { v with bit := true },
             Function.update (Function.update s .kT2 (uList m)) b (.blank :: s b)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto, Function.update_of_ne hb2]
+          qD, cond_true, qL, qI, Function.update_of_ne hb2]
       obtain ⟨v', hv'⟩ := ih { v with bit := true }
         (Function.update (Function.update s .kT2 (uList m)) b (.blank :: s b))
         (by simp [Function.update_of_ne hb2.symm])
@@ -2955,12 +2955,12 @@ private lemma reaches_divU {a b q : K}
           (uList m ++ (Function.update (Function.update s .kT2 (uList m)) b (.blank :: s b)) b) =
           Function.update (Function.update s .kT2 []) b (uList (m + 1) ++ s b) := by
         funext k; by_cases hk1 : k = b
-        · subst hk1; simp [uList_cons_append]
+        · subst hk1; simp [qM]
         · by_cases hk2 : k = .kT2
           · subst hk2; simp [Function.update_of_ne hk1]
           · simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   have hsub : ∀ (k d acc : ℕ) (v : Reg) (s : K → List Γ'),
       s a = uList (k + d) → s b = uList k → s .kT2 = uList acc →
       ∃ v', Reaches ⟨some (.divUSub a b q r), v, s⟩
@@ -2974,8 +2974,8 @@ private lemma reaches_divU {a b q : K}
       intro d acc v s hsa' hsb' ht2'
       have hst : Reaches ⟨some (.divUSub a b q r), v, s⟩
           ⟨some (.divURest a b q r), { v with bit := false }, Function.update s q (.blank :: s q)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsb']
-        simp [uList, update_self_list s b [] hsb']
+        apply qB; rw [qF, qE, qG, hsb']
+        simp [uList, qH s b [] hsb']
       obtain ⟨v', hv'⟩ := hrest acc { v with bit := false } (Function.update s q (.blank :: s q))
         (by simp [Function.update_of_ne hq2.symm, ht2'])
       have hseq : Function.update (Function.update (Function.update s q (.blank :: s q)) .kT2 []) b
@@ -2992,7 +2992,7 @@ private lemma reaches_divU {a b q : K}
               · subst hj4; simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
               · simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3, Function.update_of_ne hj4]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
     | succ k ih =>
       intro d acc v s hsa' hsb' ht2'
       have hsa2 : s a = .blank :: uList (k + d) := by
@@ -3000,9 +3000,9 @@ private lemma reaches_divU {a b q : K}
       let s1 := Function.update (Function.update (Function.update s b (uList k)) .kT2 (uList (acc + 1))) a (uList (k + d))
       have hst : Reaches ⟨some (.divUSub a b q r), v, s⟩
           ⟨some (.divUSub a b q r), { v with bit := true }, s1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsb']
+        apply qB; rw [qF, qE, qG, hsb']
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_pop, stepAux_goto,
+          qD, cond_true, qL, qG, qI,
           Function.update_of_ne hb2.symm, Function.update_of_ne ha2, Function.update_of_ne hab, s1]
         rw [ht2', hsa2]; rfl
       obtain ⟨v', hv'⟩ := ih d (acc + 1) { v with bit := true } s1
@@ -3024,7 +3024,7 @@ private lemma reaches_divU {a b q : K}
               · subst hj4; simp [Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3]
               · simp [s1, Function.update_of_ne hj1, Function.update_of_ne hj2, Function.update_of_ne hj3, Function.update_of_ne hj4]
       rw [hseq] at hv'
-      exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   have hcmp2 : ∀ (m : ℕ) (v : Reg) (s : K → List Γ'), s .kT1 = uList m →
       ∃ v', v'.cmp = v.cmp ∧
         Reaches ⟨some (.divUCmp2 a b q r), v, s⟩
@@ -3036,10 +3036,10 @@ private lemma reaches_divU {a b q : K}
     induction m with
     | zero =>
       intro v s h; refine ⟨{ v with bit := false }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+      apply qB; rw [qF, qE, qG, h]
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, List.nil_append,
-        Option.isSome_none, stepAux_branch, cond_false, stepAux_goto,
-        update_self_list s .kT1 [] h, update_self_list s a (s a) rfl, update_self_list s b (s b) rfl]
+        Option.isSome_none, qD, cond_false, qI,
+        qH s .kT1 [] h, qH s a (s a) rfl, qH s b (s b) rfl]
       cases hc : (v.cmp == .lt) <;> simp
     | succ m ih =>
       intro v s h
@@ -3047,9 +3047,9 @@ private lemma reaches_divU {a b q : K}
           ⟨some (.divUCmp2 a b q r), { v with bit := true },
             Function.update (Function.update (Function.update s .kT1 (uList m)) a (.blank :: s a))
               b (.blank :: s b)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne ha1, Function.update_of_ne hb1, Function.update_of_ne hab.symm]
       obtain ⟨v', hcmp, hv'⟩ := ih { v with bit := true }
         (Function.update (Function.update (Function.update s .kT1 (uList m)) a (.blank :: s a))
@@ -3063,14 +3063,14 @@ private lemma reaches_divU {a b q : K}
           Function.update (Function.update (Function.update s .kT1 []) a (uList (m + 1) ++ s a))
             b (uList (m + 1) ++ s b) := by
         funext k; by_cases hk1 : k = b
-        · subst hk1; simp [uList_cons_append]
+        · subst hk1; simp [qM]
         · by_cases hk2 : k = a
-          · subst hk2; simp [Function.update_of_ne hk1, uList_cons_append]
+          · subst hk2; simp [Function.update_of_ne hk1, qM]
           · by_cases hk3 : k = .kT1
             · subst hk3; simp [Function.update_of_ne hk1, Function.update_of_ne hk2]
             · simp [Function.update_of_ne hk1, Function.update_of_ne hk2, Function.update_of_ne hk3]
       rw [hseq] at hv'
-      exact ⟨v', hcmp, reaches_mono (reaches_trans hst hv') (by omega)⟩
+      exact ⟨v', hcmp, qC           (qA            hst hv') (by omega)⟩
   have hcmp1 : ∀ (k₁ k₂ acc : ℕ) (v : Reg) (s : K → List Γ'),
       s a = uList k₁ → s b = uList k₂ → s .kT1 = uList acc →
       ∃ v', Reaches ⟨some (.divUCmp1 a b q r), v, s⟩
@@ -3086,38 +3086,38 @@ private lemma reaches_divU {a b q : K}
       | zero =>
         have hst : Reaches ⟨some (.divUCmp1 a b q r), v, s⟩
             ⟨some (.divUCmp2 a b q r), { v with bit := false, cmp := .eq }, s⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsa']
-          simp [uList, update_self_list s a [] hsa', hsb']
+          apply qB; rw [qF, qE, qG, hsa']
+          simp [uList, qH s a [] hsa', hsb']
         obtain ⟨v', _, hv'⟩ := hcmp2 acc { v with bit := false, cmp := .eq } s ht1'
         have hseq : Function.update (Function.update (Function.update s .kT1 []) a (uList acc ++ s a))
             b (uList acc ++ s b) =
             Function.update (Function.update (Function.update s .kT1 []) a (uList (acc + 0)))
               b (uList (acc + 0)) := by simp [hsa', hsb', uList]
         rw [hseq] at hv'
-        exact ⟨v', reaches_mono (reaches_trans hst (by simpa using hv')) (by omega)⟩
+        exact ⟨v', qC           (qA            hst (by simpa using hv')) (by omega)⟩
       | succ k₂ =>
         have hst : Reaches ⟨some (.divUCmp1 a b q r), v, s⟩
             ⟨some (.divUCmp2 a b q r), { v with bit := false, cmp := .lt }, s⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsa']
-          simp [uList, List.replicate_succ, update_self_list s a [] hsa', hsb']
+          apply qB; rw [qF, qE, qG, hsa']
+          simp [uList, List.replicate_succ, qH s a [] hsa', hsb']
         obtain ⟨v', _, hv'⟩ := hcmp2 acc { v with bit := false, cmp := .lt } s ht1'
         have hseq : Function.update (Function.update (Function.update s .kT1 []) a (uList acc ++ s a))
             b (uList acc ++ s b) =
             Function.update (Function.update (Function.update s .kT1 []) a (uList (acc + 0)))
               b (uList (acc + (k₂ + 1))) := by simp [hsa', hsb', uList]
         rw [hseq] at hv'
-        exact ⟨v', reaches_mono (reaches_trans hst (by simpa using hv')) (by omega)⟩
+        exact ⟨v', qC           (qA            hst (by simpa using hv')) (by omega)⟩
     | succ k₁ ih =>
       intro k₂ acc v s hsa' hsb' ht1'
       cases k₂ with
       | zero =>
         have hst : Reaches ⟨some (.divUCmp1 a b q r), v, s⟩
             ⟨some (.divUCmp2 a b q r), { v with bit := false, cmp := .gt }, s⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsa']
+          apply qB; rw [qF, qE, qG, hsa']
           simp only [uList, List.replicate_succ, List.replicate_zero, List.head?_cons, List.tail_cons,
-            Option.isSome_some, stepAux_branch, cond_true, stepAux_pop, Function.update_of_ne hab.symm,
-            hsb', List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, stepAux_push,
-            stepAux_load, stepAux_goto]
+            Option.isSome_some, qD, cond_true, qG, Function.update_of_ne hab.symm,
+            hsb', List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, qL,
+            zK, qI]
           congr 2; funext k; by_cases hk1 : k = a
           · subst hk1; simp [hsa', uList, List.replicate_succ, Function.update_of_ne hab]
           · by_cases hk2 : k = b
@@ -3129,16 +3129,16 @@ private lemma reaches_divU {a b q : K}
             Function.update (Function.update (Function.update s .kT1 []) a (uList (acc + (k₁ + 1))))
               b (uList (acc + 0)) := by simp [hsa', hsb', uList]
         rw [hseq] at hv'
-        exact ⟨v', reaches_mono (reaches_trans hst (by simpa using hv')) (by omega)⟩
+        exact ⟨v', qC           (qA            hst (by simpa using hv')) (by omega)⟩
       | succ k₂ =>
         have hst : Reaches ⟨some (.divUCmp1 a b q r), v, s⟩
             ⟨some (.divUCmp1 a b q r), { v with bit := true },
               Function.update (Function.update (Function.update s a (uList k₁)) b (uList k₂))
                 .kT1 (uList (acc + 1))⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hsa']
+          apply qB; rw [qF, qE, qG, hsa']
           simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-            stepAux_branch, cond_true, stepAux_pop, Function.update_of_ne hab.symm, hsb',
-            stepAux_push, Function.update_of_ne hb1.symm, Function.update_of_ne ha1.symm, stepAux_goto]
+            qD, cond_true, qG, Function.update_of_ne hab.symm, hsb',
+            qL, Function.update_of_ne hb1.symm, Function.update_of_ne ha1.symm, qI]
           rw [ht1']; rfl
         obtain ⟨v', hv'⟩ := ih k₂ (acc + 1) { v with bit := true }
           (Function.update (Function.update (Function.update s a (uList k₁)) b (uList k₂))
@@ -3162,7 +3162,7 @@ private lemma reaches_divU {a b q : K}
         rw [hseq] at hv'
         have hlt_eq : (k₁ < k₂) ↔ (k₁ + 1 < k₂ + 1) := by omega
         simp only [hlt_eq] at hv'
-        exact ⟨v', reaches_mono (reaches_trans hst hv') (by omega)⟩
+        exact ⟨v', qC           (qA            hst hv') (by omega)⟩
   -- Strong induction on x
   have hmain : ∀ x : ℕ, ∀ (v : Reg) (s : K → List Γ'),
       s a = uList x → s b = uList y → s .kT1 = [] → s .kT2 = [] →
@@ -3198,7 +3198,7 @@ private lemma reaches_divU {a b q : K}
         have hbound : 2 * min x y + 0 + 2 + (x + 1) ≤ (x / y + 1) * (4 * y + 5) + x + 2 := by
           have : min x y ≤ y := min_le_right _ _
           nlinarith
-        exact ⟨v2, reaches_mono (reaches_trans hc1 hcl) hbound⟩
+        exact ⟨v2, qC (qA hc1 hcl) hbound⟩
       · rw [if_neg hlt] at hc1
         have hge : y ≤ x := not_lt.mp hlt
         let d := x - y
@@ -3218,7 +3218,7 @@ private lemma reaches_divU {a b q : K}
         have hseq : Function.update (Function.update s1 a []) q (uList (d / y) ++ s1 q) =
             Function.update (Function.update s a []) q (uList (x / y) ++ s q) := by
           funext k; by_cases hk1 : k = q
-          · subst hk1; simp [s1, uList_cons_append, hdiv_step]
+          · subst hk1; simp [s1, qM, hdiv_step]
           · by_cases hk2 : k = a
             · subst hk2; simp [Function.update_of_ne hk1]
             · by_cases hk3 : k = b
@@ -3232,12 +3232,12 @@ private lemma reaches_divU {a b q : K}
           have hmin : min x y = y := min_eq_right hge
           rw [hmin, hdiv_step]
           nlinarith
-        exact ⟨v3, reaches_mono (reaches_trans (reaches_trans hc1 hsb_r) hrec) hbound⟩
+        exact ⟨v3, qC (qA (qA hc1 hsb_r) hrec) hbound⟩
   exact hmain x v s hsa hsb ht1 ht2
 
 /-! #### Verified `getAdj`, `getList`, and `incOdom` Subroutines -/
 
-private lemma adjList_length {n : ℕ} (adj : Fin n → Fin n → Bool) :
+private lemma qx {n : ℕ} (adj : Fin n → Fin n → Bool) :
     (adjList adj).length = n * n := by
   unfold adjList
   rw [List.length_flatten, List.map_ofFn]
@@ -3282,7 +3282,7 @@ private lemma adjList_drop_head {n : ℕ} (adj : Fin n → Fin n → Bool) (u v 
   · rw [List.head?_drop, List.getElem?_eq_getElem (by simp [v.isLt])]; simp
   · simp [v.isLt]
 
-private lemma encList_length_le {L : List ℕ} {M : ℕ} (hM : ∀ x ∈ L, x ≤ M) :
+private lemma qT {L : List ℕ} {M : ℕ} (hM : ∀ x ∈ L, x ≤ M) :
     (encList L).length ≤ L.length * (M + 1) := by
   induction L with
   | nil => simp [encList]
@@ -3303,19 +3303,19 @@ private lemma reaches_getAdjRestore (r : Ret) (v : Reg) (s : K → List Γ')
   induction L generalizing v s with
   | nil =>
     refine ⟨{ v with sym := .comma }, rfl, rfl, ?_⟩
-    apply reaches_step
-    rw [step_some, denseProg, stepAux_pop, hL]
-    simp only [List.head?_nil, List.tail_nil, bne_self_eq_false, stepAux_branch, cond_false,
-      stepAux_goto, List.reverse_nil, List.nil_append, update_self_list s .kAdjT [] hL,
-      update_self_list s .kAdj (s .kAdj) rfl]
+    apply qB
+    rw [qF, qE, qG, hL]
+    simp only [List.head?_nil, List.tail_nil, bne_self_eq_false, qD, cond_false,
+      qI, List.reverse_nil, List.nil_append, qH s .kAdjT [] hL,
+      qH s .kAdj (s .kAdj) rfl]
   | cons c cs ih =>
     have hc : c ≠ Γ'.comma := hno c (List.mem_cons_self ..)
     have hcbne : (c != Γ'.comma) = true := by simp [hc]
     let s1 := Function.update (Function.update s .kAdjT cs) .kAdj (c :: s .kAdj)
     have hstep : Reaches ⟨some (.getAdjRestore r), v, s⟩
         ⟨some (.getAdjRestore r), { v with sym := c }, s1⟩ 1 := by
-      apply reaches_step
-      rw [step_some, denseProg, stepAux_pop, hL]
+      apply qB
+      rw [qF, qE, qG, hL]
       simp [hcbne, s1]
     obtain ⟨v', hvf, hvb, hr⟩ := ih { v with sym := c } s1 (by simp [s1])
       (fun x hx => hno x (List.mem_cons_of_mem _ hx))
@@ -3328,9 +3328,9 @@ private lemma reaches_getAdjRestore (r : Ret) (v : Reg) (s : K → List Γ')
         · subst hj2; simp [s1, hj1]
         · simp [s1, hj1, hj2]
     rw [hupd] at hr
-    exact reaches_mono (reaches_trans hstep hr) (by simp; omega)
+    exact qC           (qA            hstep hr) (by simp; omega)
 
-private lemma reaches_getAdj {row col : K}
+private lemma qz {row col : K}
     (hrow : row ≠ .kN ∧ row ≠ .kAdj ∧ row ≠ .kAdjT ∧ row ≠ .kT1 ∧ row ≠ .kT2)
     (hcol : col ≠ .kN ∧ col ≠ .kAdj ∧ col ≠ .kAdjT ∧ col ≠ .kT1 ∧ col ≠ .kT2)
     (hrc : row ≠ col) (r : Ret) (v0 : Reg) (s : K → List Γ')
@@ -3354,9 +3354,9 @@ private lemma reaches_getAdj {row col : K}
     | zero =>
       intro a vr st L hNk hT2a hAL _
       refine ⟨{ vr with bit := false }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hNk]
+      apply qB; rw [qF, qE, qG, hNk]
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-        stepAux_branch, cond_false, stepAux_goto, Nat.zero_add, List.drop_zero, List.take_zero,
+        qD, cond_false, qI, Nat.zero_add, List.drop_zero, List.take_zero,
         List.reverse_nil, List.nil_append]
       congr 2; funext j; by_cases hj1 : j = .kAdjT
       · subst hj1; simp
@@ -3376,7 +3376,7 @@ private lemma reaches_getAdj {row col : K}
           .kT2 (uList (a + 1))) .kAdj cs) .kAdjT (c :: st .kAdjT)
         have hstep : Reaches ⟨some (.getAdjShiftN row col r), vr, st⟩
             ⟨some (.getAdjShiftN row col r), { vr with bit := true, sym := c }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hNk]
+          apply qB; rw [qF, qE, qG, hNk]
           simp [uList, List.replicate_succ, hT2a, hAL, st1]
         obtain ⟨vr', hvf, hr⟩ := ih (a + 1) { vr with bit := true, sym := c } st1 cs
           (by simp [st1]) (by simp [st1]) (by simp [st1]) (by simp at hkle; omega)
@@ -3397,7 +3397,7 @@ private lemma reaches_getAdj {row col : K}
                 · subst hj4; simp [hj1, hj2, hj3]
                 · simp [st1, hj1, hj2, hj3, hj4]
         rw [hseq] at hr
-        exact reaches_mono (reaches_trans hstep hr) (by omega)
+        exact qC           (qA            hstep hr) (by omega)
   have hrestN : ∀ (k : ℕ) (vr : Reg) (st : K → List Γ'), st .kT2 = uList k →
       ∃ vr', vr'.flag = vr.flag ∧
         Reaches ⟨some (.getAdjRestN row col r), vr, st⟩
@@ -3408,26 +3408,26 @@ private lemma reaches_getAdj {row col : K}
     induction k with
     | zero =>
       intro vr st hT2k; refine ⟨{ vr with bit := false }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT2k]
-      simp [uList, update_self_list st .kT2 [] hT2k]
+      apply qB; rw [qF, qE, qG, hT2k]
+      simp [uList, qH st .kT2 [] hT2k]
     | succ k ih =>
       intro vr st hT2k
       let st1 := Function.update (Function.update st .kT2 (uList k)) .kN (.blank :: st .kN)
       have hstep : Reaches ⟨some (.getAdjRestN row col r), vr, st⟩
           ⟨some (.getAdjRestN row col r), { vr with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT2k]
+        apply qB; rw [qF, qE, qG, hT2k]
         simp [uList, List.replicate_succ, st1]
       obtain ⟨vr', hvf, hr⟩ := ih { vr with bit := true } st1 (by simp [st1])
       refine ⟨vr', hvf, ?_⟩
       have hseq : Function.update (Function.update st1 .kT2 []) .kN (uList k ++ st1 .kN) =
           Function.update (Function.update st .kT2 []) .kN (uList (k + 1) ++ st .kN) := by
         funext j; by_cases hj1 : j = .kN
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kT2
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hstep hr) (by omega)
+      exact qC           (qA            hstep hr) (by omega)
   have hrowLoop : ∀ (k a : ℕ) (vr : Reg) (st : K → List Γ') (L : List Γ'),
       st row = uList k → st .kT1 = uList a → st .kN = uList n → st .kT2 = [] →
       st .kAdj = L → k * n ≤ L.length →
@@ -3443,10 +3443,10 @@ private lemma reaches_getAdj {row col : K}
     | zero =>
       intro a vr st L hRk hT1a _ _ hAL _
       refine ⟨{ vr with bit := false }, rfl, ?_⟩
-      simpa using reaches_step (by
-        rw [step_some, denseProg, stepAux_pop, hRk]
+      simpa using qB           (by
+        rw [qF, qE, qG, hRk]
         simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-          stepAux_branch, cond_false, stepAux_goto, update_self_list st row [] hRk]
+          qD, cond_false, qI, qH st row [] hRk]
         congr 2; funext j; by_cases hj1 : j = .kAdjT
         · subst hj1; simp
         · by_cases hj2 : j = .kAdj
@@ -3461,9 +3461,9 @@ private lemma reaches_getAdj {row col : K}
       let st1 := Function.update (Function.update st row (uList k)) .kT1 (uList (a + 1))
       have hst : Reaches ⟨some (.getAdjRow row col r), vr, st⟩
           ⟨some (.getAdjShiftN row col r), { vr with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hRk]
+        apply qB; rw [qF, qE, qG, hRk]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne hrow.2.2.2.1.symm, st1]
         rw [hT1a]; rfl
       have hnle : n ≤ L.length := by
@@ -3520,7 +3520,7 @@ private lemma reaches_getAdj {row col : K}
       rw [hseq] at hrec
       have hbound : 1 + (n + 1) + (n + 1) + (k * (2 * n + 3) + 1) ≤ (k + 1) * (2 * n + 3) + 1 := by
         nlinarith
-      exact reaches_mono (reaches_trans (reaches_trans (reaches_trans hst hsh) hrn) hrec) hbound
+      exact qC (qA (qA (qA hst hsh) hrn) hrec) hbound
   have hrestRow : ∀ (k : ℕ) (vr : Reg) (st : K → List Γ'), st .kT1 = uList k →
       ∃ vr', vr'.flag = vr.flag ∧
         Reaches ⟨some (.getAdjRestRow row col r), vr, st⟩
@@ -3531,28 +3531,28 @@ private lemma reaches_getAdj {row col : K}
     induction k with
     | zero =>
       intro vr st hT1k; refine ⟨{ vr with bit := false }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1k]
-      simp [uList, update_self_list st .kT1 [] hT1k]
+      apply qB; rw [qF, qE, qG, hT1k]
+      simp [uList, qH st .kT1 [] hT1k]
     | succ k ih =>
       intro vr st hT1k
       let st1 := Function.update (Function.update st .kT1 (uList k)) row (.blank :: st row)
       have hstep : Reaches ⟨some (.getAdjRestRow row col r), vr, st⟩
           ⟨some (.getAdjRestRow row col r), { vr with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1k]
+        apply qB; rw [qF, qE, qG, hT1k]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          qD, cond_true, qL, qI,
           Function.update_of_ne hrow.2.2.2.1, st1]
       obtain ⟨vr', hvf, hr⟩ := ih { vr with bit := true } st1 (by simp [st1, Function.update_of_ne hrow.2.2.2.1.symm])
       refine ⟨vr', hvf, ?_⟩
       have hseq : Function.update (Function.update st1 .kT1 []) row (uList k ++ st1 row) =
           Function.update (Function.update st .kT1 []) row (uList (k + 1) ++ st row) := by
         funext j; by_cases hj1 : j = row
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kT1
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hstep hr) (by omega)
+      exact qC           (qA            hstep hr) (by omega)
   have hcolLoop : ∀ (k a : ℕ) (vr : Reg) (st : K → List Γ') (L : List Γ'),
       st col = uList k → st .kT1 = uList a → st .kAdj = L → k ≤ L.length →
       ∃ vr', vr'.flag = vr.flag ∧ vr'.bit = ((L.drop k).head? == some (.bit true)) ∧
@@ -3567,11 +3567,11 @@ private lemma reaches_getAdj {row col : K}
     | zero =>
       intro a vr st L hCk hT1a hAL _
       refine ⟨{ vr with bit := (L.head? == some (.bit true)) }, rfl, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hCk]
+      apply qB; rw [qF, qE, qG, hCk]
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-        stepAux_branch, cond_false, stepAux_peek, hAL,
-        stepAux_goto, Nat.zero_add, List.drop_zero, List.take_zero, List.reverse_nil, List.nil_append,
-        update_self_list st col [] hCk]
+        qD, cond_false, qg, hAL,
+        qI, Nat.zero_add, List.drop_zero, List.take_zero, List.reverse_nil, List.nil_append,
+        qH st col [] hCk]
       congr 2; funext j; by_cases hj1 : j = .kAdjT
       · subst hj1; simp
       · by_cases hj2 : j = .kAdj
@@ -3590,7 +3590,7 @@ private lemma reaches_getAdj {row col : K}
           .kT1 (uList (a + 1))) .kAdj cs) .kAdjT (c :: st .kAdjT)
         have hstep : Reaches ⟨some (.getAdjCol col r), vr, st⟩
             ⟨some (.getAdjCol col r), { vr with bit := true, sym := c }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hCk]
+          apply qB; rw [qF, qE, qG, hCk]
           simp [uList, List.replicate_succ, hT1a, hAL,
             Function.update_of_ne hcol.2.2.2.1.symm, Function.update_of_ne hcol.2.1.symm,
             Function.update_of_ne hcol.2.2.1.symm, st1]
@@ -3615,7 +3615,7 @@ private lemma reaches_getAdj {row col : K}
                 · subst hj4; simp [hj1, hj2, hj3]
                 · simp [st1, hj1, hj2, hj3, hj4]
         rw [hseq] at hr
-        exact reaches_mono (reaches_trans hstep hr) (by omega)
+        exact qC           (qA            hstep hr) (by omega)
   have hrestCol : ∀ (k : ℕ) (vr : Reg) (st : K → List Γ'), st .kT1 = uList k →
       ∃ vr', vr'.flag = vr.flag ∧ vr'.bit = vr.bit ∧
         Reaches ⟨some (.getAdjRestCol col r), vr, st⟩
@@ -3626,19 +3626,19 @@ private lemma reaches_getAdj {row col : K}
     induction k with
     | zero =>
       intro vr st hT1k; refine ⟨{ vr with sym := .comma }, rfl, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1k]
+      apply qB; rw [qF, qE, qG, hT1k]
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, List.nil_append,
-        Option.isSome_none, Bool.false_eq_true, ↓reduceIte, stepAux_branch, stepAux_goto,
-        update_self_list st .kT1 [] hT1k, update_self_list st col (st col) rfl]
+        Option.isSome_none, Bool.false_eq_true, ↓reduceIte, qD, qI,
+        qH st .kT1 [] hT1k, qH st col (st col) rfl]
       rfl
     | succ k ih =>
       intro vr st hT1k
       let st1 := Function.update (Function.update st .kT1 (uList k)) col (.blank :: st col)
       have hstep : Reaches ⟨some (.getAdjRestCol col r), vr, st⟩
           ⟨some (.getAdjRestCol col r), { vr with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1k]
+        apply qB; rw [qF, qE, qG, hT1k]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          ↓reduceIte, beq_self_eq_true, stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          ↓reduceIte, beq_self_eq_true, qD, cond_true, qL, qI,
           Function.update_of_ne hcol.2.2.2.1, st1]
       obtain ⟨vr', hvf, hvb, hr⟩ := ih { vr with sym := .blank } st1
         (by simp [st1, Function.update_of_ne hcol.2.2.2.1.symm])
@@ -3646,14 +3646,14 @@ private lemma reaches_getAdj {row col : K}
       have hseq : Function.update (Function.update st1 .kT1 []) col (uList k ++ st1 col) =
           Function.update (Function.update st .kT1 []) col (uList (k + 1) ++ st col) := by
         funext j; by_cases hj1 : j = col
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kT1
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hstep hr) (by omega)
+      exact qC           (qA            hstep hr) (by omega)
   -- Compose all 5 stages
-  have hlen : (adjList adj).length = n * n := adjList_length adj
+  have hlen : (adjList adj).length = n * n := qx adj
   have hle1 : u.val * n ≤ (adjList adj).length := by rw [hlen]; exact Nat.mul_le_mul_right n (le_of_lt u.isLt)
   obtain ⟨v1, hvf1, h1⟩ := hrowLoop u.val 0 v0 s (adjList adj) hR (by simpa [uList] using hT1) hN hT2 hAdj hle1
   let s1 := Function.update (Function.update (Function.update (Function.update s row [])
@@ -3716,9 +3716,9 @@ private lemma reaches_getAdj {row col : K}
     have hv : v.val ≤ n := le_of_lt v.isLt
     nlinarith
   exact ⟨v5, hvf5.trans (hvf4.trans (hvf3.trans (hvf2.trans hvf1))), hbit,
-    reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans h1 h2) h3) h4) h5) hbound⟩
+    qC (qA (qA (qA (qA h1 h2) h3) h4) h5) hbound⟩
 
-private lemma reaches_getList {arr idx dst : K}
+private lemma qn {arr idx dst : K}
     (h1 : arr ≠ idx) (h2 : arr ≠ dst) (h3 : arr ≠ .kArrT) (h4 : arr ≠ .kT1)
     (h5 : idx ≠ dst) (h6 : idx ≠ .kArrT) (h7 : idx ≠ .kT1)
     (h8 : dst ≠ .kArrT) (h9 : dst ≠ .kT1) (r : Ret)
@@ -3736,16 +3736,16 @@ private lemma reaches_getList {arr idx dst : K}
     induction R with
     | nil =>
       intro v st hR; refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hR]
-      simp [update_self_list st .kArrT [] hR]
+      apply qB; rw [qF, qE, qG, hR]
+      simp [qH st .kArrT [] hR]
     | cons c cs ih =>
       intro v st hR
       let st1 := Function.update (Function.update st .kArrT cs) arr (c :: st arr)
       have hst : Reaches ⟨some (.getListRestore arr r), v, st⟩
           ⟨some (.getListRestore arr r), { v with bit := true, sym := c }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hR]
-        simp only [List.head?_cons, List.tail_cons, stepAux_branch, cond_true, stepAux_push,
-          stepAux_goto, Function.update_of_ne h3, st1]
+        apply qB; rw [qF, qE, qG, hR]
+        simp only [List.head?_cons, List.tail_cons, qD, cond_true, qL,
+          qI, Function.update_of_ne h3, st1]
       obtain ⟨v', hr⟩ := ih { v with bit := true, sym := c } st1 (by simp [st1, Function.update_of_ne h3.symm])
       have hseq : Function.update (Function.update st1 .kArrT []) arr (cs.reverse ++ st1 arr) =
           Function.update (Function.update st .kArrT []) arr ((c :: cs).reverse ++ st arr) := by
@@ -3755,7 +3755,7 @@ private lemma reaches_getList {arr idx dst : K}
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by simp; omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by simp; omega)⟩
   have hread : ∀ (x : ℕ) (rest : List Γ') (v : Reg) (st : K → List Γ'),
       st arr = uList x ++ .comma :: rest →
       ∃ v', Reaches ⟨some (.getListRead arr dst r), v, st⟩
@@ -3768,9 +3768,9 @@ private lemma reaches_getList {arr idx dst : K}
     | zero =>
       intro rest v st hA
       refine ⟨{ v with sym := .comma }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hA]
+      apply qB; rw [qF, qE, qG, hA]
       simp only [uList, List.replicate_zero, List.nil_append, List.head?_cons, List.tail_cons,
-        Option.getD_some, beq_self_eq_true, stepAux_push, stepAux_branch, cond_true, stepAux_goto,
+        Option.getD_some, beq_self_eq_true, qL, qD, cond_true, qI,
         Function.update_of_ne h3.symm]
       congr 2; funext j; by_cases hj : j = dst
       · subst hj; simp [Function.update_of_ne h8, Function.update_of_ne h2.symm]
@@ -3781,9 +3781,9 @@ private lemma reaches_getList {arr idx dst : K}
         .kArrT (.blank :: st .kArrT)) dst (.blank :: st dst)
       have hst : Reaches ⟨some (.getListRead arr dst r), v, st⟩
           ⟨some (.getListRead arr dst r), { v with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hA]
+        apply qB; rw [qF, qE, qG, hA]
         simp only [uList, List.replicate_succ, List.cons_append, List.head?_cons, List.tail_cons,
-          Option.getD_some, stepAux_push, stepAux_branch, stepAux_goto,
+          Option.getD_some, qL, qD, qI,
           Function.update_of_ne h3.symm, Function.update_of_ne h8, Function.update_of_ne h2.symm, st1]
         rfl
       obtain ⟨v', hr⟩ := ih rest { v with sym := .blank } st1
@@ -3794,14 +3794,14 @@ private lemma reaches_getList {arr idx dst : K}
           Function.update (Function.update (Function.update st arr rest)
             .kArrT (.comma :: (uList (x + 1) ++ st .kArrT))) dst (uList (x + 1) ++ st dst) := by
         funext j; by_cases hj1 : j = dst
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kArrT
-          · subst hj2; simp [st1, hj1, uList_cons_append]
+          · subst hj2; simp [st1, hj1, qM]
           · by_cases hj3 : j = arr
             · subst hj3; simp [hj1, hj2]
             · simp [st1, hj1, hj2, hj3]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hrestIdx : ∀ (m : ℕ) (v : Reg) (st : K → List Γ'), st .kT1 = uList m →
       ∃ v', Reaches ⟨some (.getListRestIdx arr idx dst r), v, st⟩
         ⟨some (.getListRead arr dst r), v',
@@ -3811,26 +3811,26 @@ private lemma reaches_getList {arr idx dst : K}
     induction m with
     | zero =>
       intro v st h; refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
-      simp [uList, update_self_list st .kT1 [] h]
+      apply qB; rw [qF, qE, qG, h]
+      simp [uList, qH st .kT1 [] h]
     | succ m ih =>
       intro v st h
       let st1 := Function.update (Function.update st .kT1 (uList m)) idx (.blank :: st idx)
       have hst : Reaches ⟨some (.getListRestIdx arr idx dst r), v, st⟩
           ⟨some (.getListRestIdx arr idx dst r), { v with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          stepAux_branch, cond_true, stepAux_push, stepAux_goto, Function.update_of_ne h7, st1]
+          qD, cond_true, qL, qI, Function.update_of_ne h7, st1]
       obtain ⟨v', hr⟩ := ih { v with bit := true } st1 (by simp [st1, Function.update_of_ne h7.symm])
       have hseq : Function.update (Function.update st1 .kT1 []) idx (uList m ++ st1 idx) =
           Function.update (Function.update st .kT1 []) idx (uList (m + 1) ++ st idx) := by
         funext j; by_cases hj1 : j = idx
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kT1
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hskip : ∀ (x : ℕ) (rest : List Γ') (v : Reg) (st : K → List Γ'),
       st arr = uList x ++ .comma :: rest →
       ∃ v', Reaches ⟨some (.getListSkip arr idx dst r), v, st⟩
@@ -3842,30 +3842,30 @@ private lemma reaches_getList {arr idx dst : K}
     induction x with
     | zero =>
       intro rest v st hA; refine ⟨{ v with sym := .comma }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hA]
+      apply qB; rw [qF, qE, qG, hA]
       simp only [uList, List.replicate_zero, List.nil_append, List.head?_cons, List.tail_cons,
-        Option.getD_some, beq_self_eq_true, stepAux_push, stepAux_branch, cond_true, stepAux_goto,
+        Option.getD_some, beq_self_eq_true, qL, qD, cond_true, qI,
         Function.update_of_ne h3.symm]
     | succ x ih =>
       intro rest v st hA
       let st1 := Function.update (Function.update st arr (uList x ++ .comma :: rest)) .kArrT (.blank :: st .kArrT)
       have hst : Reaches ⟨some (.getListSkip arr idx dst r), v, st⟩
           ⟨some (.getListSkip arr idx dst r), { v with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hA]
+        apply qB; rw [qF, qE, qG, hA]
         simp only [uList, List.replicate_succ, List.cons_append, List.head?_cons, List.tail_cons,
-          Option.getD_some, stepAux_push, stepAux_branch, stepAux_goto,
+          Option.getD_some, qL, qD, qI,
           Function.update_of_ne h3.symm, st1]
         rfl
       obtain ⟨v', hr⟩ := ih rest { v with sym := .blank } st1 (by simp [st1, Function.update_of_ne h3])
       have hseq : Function.update (Function.update st1 arr rest) .kArrT (.comma :: (uList x ++ st1 .kArrT)) =
           Function.update (Function.update st arr rest) .kArrT (.comma :: (uList (x + 1) ++ st .kArrT)) := by
         funext j; by_cases hj1 : j = .kArrT
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = arr
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hloop : ∀ (k a : ℕ) (M : List ℕ) (v : Reg) (st : K → List Γ'),
       k ≤ M.length → st idx = uList k → st .kT1 = uList a → st arr = encList M →
       ∃ v', Reaches ⟨some (.getListIdx arr idx dst r), v, st⟩
@@ -3879,10 +3879,10 @@ private lemma reaches_getList {arr idx dst : K}
     | zero =>
       intro a M v st _ hI hT1 hA
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hI]
+      apply qB; rw [qF, qE, qG, hI]
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-        stepAux_branch, cond_false, stepAux_goto, Nat.zero_add, List.drop_zero, List.take_zero,
-        encList, List.flatMap_nil, List.reverse_nil, List.nil_append, update_self_list st idx [] hI]
+        qD, cond_false, qI, Nat.zero_add, List.drop_zero, List.take_zero,
+        encList, List.flatMap_nil, List.reverse_nil, List.nil_append, qH st idx [] hI]
       congr 2; funext j; by_cases hj1 : j = .kArrT
       · subst hj1; simp
       · by_cases hj2 : j = arr
@@ -3900,9 +3900,9 @@ private lemma reaches_getList {arr idx dst : K}
         let st1 := Function.update (Function.update st idx (uList k)) .kT1 (uList (a + 1))
         have hst : Reaches ⟨some (.getListIdx arr idx dst r), v, st⟩
             ⟨some (.getListSkip arr idx dst r), { v with bit := true }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hI]
+          apply qB; rw [qF, qE, qG, hI]
           simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-            stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+            qD, cond_true, qL, qI,
             Function.update_of_ne h7.symm, st1]
           rw [hT1]; rfl
         have hA1 : st1 arr = uList x ++ .comma :: encList xs := by
@@ -3916,7 +3916,7 @@ private lemma reaches_getList {arr idx dst : K}
         have htake_rev : (encList (xs.take k)).reverse ++ (.comma :: (uList x ++ st .kArrT)) =
             (encList ((x :: xs).take (k + 1))).reverse ++ st .kArrT := by
           simp only [List.take_succ_cons, encList, List.flatMap_cons, List.reverse_append,
-            List.reverse_cons, List.nil_append, uList_reverse, List.append_assoc,
+            List.reverse_cons, List.nil_append, qp, List.append_assoc,
             List.cons_append]
         have hseq :
             Function.update (Function.update (Function.update (Function.update st2 idx [])
@@ -3939,7 +3939,7 @@ private lemma reaches_getList {arr idx dst : K}
         rw [hseq] at hrec
         have hlen_eq : (encList ((x :: xs).take (k + 1))).length = x + 1 + (encList (xs.take k)).length := by
           simp [encList, uList]; omega
-        exact ⟨v2, reaches_mono (reaches_trans (reaches_trans hst hsk) hrec) (by omega)⟩
+        exact ⟨v2, qC           (qA            (qA            hst hsk) hrec) (by omega)⟩
   -- Compose all 4 stages
   obtain ⟨v1, hL1⟩ := hloop i 0 L v0 s (le_of_lt hi) hidx (by simpa [uList] using ht1) harr
   let s1 := Function.update (Function.update (Function.update (Function.update s idx [])
@@ -3963,9 +3963,9 @@ private lemma reaches_getList {arr idx dst : K}
     have htake_succ : L.take (i + 1) = L.take i ++ [L[i]] := List.take_succ_eq_append_getElem hi
     have h3 : s3 .kArrT = .comma :: (uList L[i] ++ s2 .kArrT) := by
       simp only [s3, Function.update_of_ne h8.symm, Function.update_self]
-    rw [h3, hs2_at, htake_succ, encList_append_singleton]
+    rw [h3, hs2_at, htake_succ, qu]
     simp only [List.reverse_append, List.reverse_cons, List.reverse_nil, List.nil_append,
-      uList_reverse, List.cons_append]
+      qp, List.cons_append]
   obtain ⟨v4, hL4⟩ := hrestore (encList (L.take (i + 1))).reverse v3 s3 hs3_at
   have hs4_eq :
       Function.update (Function.update s3 .kArrT []) arr
@@ -3995,48 +3995,48 @@ private lemma reaches_getList {arr idx dst : K}
       simp only [encList, ← List.flatMap_append, List.take_append_drop]
     rw [this, List.length_append]; omega
   have htake_eq2 : (encList (L.take (i + 1))).length = (encList (L.take i)).length + L[i] + 1 := by
-    rw [List.take_succ_eq_append_getElem hi, encList_append_singleton]
+    rw [List.take_succ_eq_append_getElem hi, qu]
     simp [uList]; omega
   have hbound : ((encList (L.take i)).length + i + 1) + (i + 1) + (L[i] + 1) +
       ((encList (L.take (i + 1))).reverse.length + 1) ≤ 2 * (encList L).length + 2 * i + 6 := by
     simp only [List.length_reverse]
     omega
-  exact ⟨v4, reaches_mono (reaches_trans (reaches_trans (reaches_trans hL1 hL2) hL3) hL4) hbound⟩
+  exact ⟨v4, qC (qA (qA (qA hL1 hL2) hL3) hL4) hbound⟩
 
 /-! #### Odometer Increment Specification & `reaches_incOdom` -/
 
-private def odomNext (base : ℕ) : List ℕ → List ℕ × Bool
+private def qd (base : ℕ) : List ℕ → List ℕ × Bool
   | [] => ([], true)
   | d :: ds =>
     if d + 1 < base then ((d + 1) :: ds, false)
     else
-      let res := odomNext base ds
+      let res := qd base ds
       (0 :: res.1, res.2)
 
-private def tupleList (base len idx : ℕ) : List ℕ :=
-  List.ofFn (fun j : Fin len => tupleOfNat base len idx j)
+private def qJ (base len idx : ℕ) : List ℕ :=
+  List.ofFn (fun j : Fin len => qZ base len idx j)
 
-private lemma tupleList_zero {base len : ℕ} (_hb : 0 < base) :
-    tupleList base len 0 = List.replicate len 0 := by
+private lemma zL {base len : ℕ} (_hb : 0 < base) :
+    qJ        base len 0 = List.replicate len 0 := by
   apply List.ext_getElem
-  · simp [tupleList]
+  · simp [qJ]
   · intro i hi _
-    simp [tupleList, tupleOfNat]
+    simp [qJ, qZ]
 
-private lemma odomNext_tupleList {base len : ℕ} (hb : 0 < base) (idx : ℕ) (hidx : idx < base ^ len) :
-    odomNext base (tupleList base len idx) =
-      if idx + 1 < base ^ len then (tupleList base len (idx + 1), false)
+private lemma qy {base len : ℕ} (hb : 0 < base) (idx : ℕ) (hidx : idx < base ^ len) :
+    qd base (qJ base len idx) =
+      if idx + 1 < base ^ len then (qJ base len (idx + 1), false)
       else (List.replicate len 0, true) := by
   induction len generalizing idx with
   | zero =>
-    simp [tupleList, odomNext]
+    simp [qJ, qd]
   | succ len ih =>
-    have hcons : ∀ k, tupleList base (len + 1) k = (k % base) :: tupleList base len (k / base) := by
+    have hcons : ∀ k, qJ        base (len + 1) k = (k % base) :: qJ        base len (k / base) := by
       intro k
-      simp only [tupleList, List.ofFn_succ, tupleOfNat, Fin.val_zero, pow_zero, Nat.div_one,
+      simp only [qJ, List.ofFn_succ, qZ, Fin.val_zero, pow_zero, Nat.div_one,
         Fin.val_succ, pow_succ', ← Nat.div_div_eq_div_mul]
     rw [hcons idx]
-    unfold odomNext
+    unfold qd
     have hmod_lt : idx % base < base := Nat.mod_lt _ hb
     have hdiv_lt : idx / base < base ^ len := by
       rw [Nat.div_lt_iff_lt_mul hb]
@@ -4087,15 +4087,15 @@ private lemma odomNext_tupleList {base len : ℕ} (hb : 0 < base) (idx : ℕ) (h
         rw [if_neg hq, if_neg hidx1]
         simp [List.replicate_succ]
 
-private lemma reaches_incOdom {arr base : K}
+private lemma zA {arr base : K}
     (h1 : arr ≠ base) (h2 : arr ≠ .kArrT) (h3 : arr ≠ .kT1) (h4 : arr ≠ .kT2)
     (h5 : base ≠ .kArrT) (h6 : base ≠ .kT1) (h7 : base ≠ .kT2) (r : Ret)
     (v0 : Reg) (s : K → List Γ') (L : List ℕ) (B : ℕ)
     (harr : s arr = encList L) (hbase : s base = uList B)
     (hat : s .kArrT = []) (ht1 : s .kT1 = []) (ht2 : s .kT2 = []) :
-    ∃ v', v'.flag = (odomNext B L).2 ∧
+    ∃ v', v'.flag = (qd B L).2 ∧
       Reaches ⟨some (.incOdomLoop arr base r), v0, s⟩
-        ⟨some (.ret r), v', Function.update s arr (encList (odomNext B L).1)⟩
+        ⟨some (.ret r), v', Function.update s arr (encList (qd B L).1)⟩
         (3 * (encList L).length + 4 * L.length * (B + 2) + 2 * B + 10) := by
   have hrev : ∀ (R : List Γ') (v : Reg) (st : K → List Γ'), st .kArrT = R →
       ∃ v', v'.flag = v.flag ∧
@@ -4106,16 +4106,16 @@ private lemma reaches_incOdom {arr base : K}
     induction R with
     | nil =>
       intro v st hR; refine ⟨{ v with bit := false }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hR]
-      simp [update_self_list st .kArrT [] hR]
+      apply qB; rw [qF, qE, qG, hR]
+      simp [qH st .kArrT [] hR]
     | cons c cs ih =>
       intro v st hR
       let st1 := Function.update (Function.update st .kArrT cs) arr (c :: st arr)
       have hst : Reaches ⟨some (.incOdomRev arr r), v, st⟩
           ⟨some (.incOdomRev arr r), { v with bit := true, sym := c }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hR]
-        simp only [List.head?_cons, List.tail_cons, stepAux_branch, cond_true, stepAux_push,
-          stepAux_goto, Function.update_of_ne h2, st1]
+        apply qB; rw [qF, qE, qG, hR]
+        simp only [List.head?_cons, List.tail_cons, qD, cond_true, qL,
+          qI, Function.update_of_ne h2, st1]
       obtain ⟨v', hvf, hr⟩ := ih { v with bit := true, sym := c } st1 (by simp [st1, Function.update_of_ne h2.symm])
       refine ⟨v', hvf, ?_⟩
       have hseq : Function.update (Function.update st1 .kArrT []) arr (cs.reverse ++ st1 arr) =
@@ -4126,7 +4126,7 @@ private lemma reaches_incOdom {arr base : K}
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hst hr) (by simp; omega)
+      exact qC           (qA            hst hr) (by simp; omega)
   have hmov : ∀ (m : ℕ) (v : Reg) (st : K → List Γ'), st .kT2 = uList m →
       ∃ v', v'.flag = v.flag ∧
         Reaches ⟨some (.incOdomMov arr r), v, st⟩
@@ -4137,26 +4137,26 @@ private lemma reaches_incOdom {arr base : K}
     induction m with
     | zero =>
       intro v st h; refine ⟨{ v with bit := false }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
-      simp [uList, update_self_list st .kT2 [] h]
+      apply qB; rw [qF, qE, qG, h]
+      simp [uList, qH st .kT2 [] h]
     | succ m ih =>
       intro v st h
       let st1 := Function.update (Function.update st .kT2 (uList m)) .kArrT (.blank :: st .kArrT)
       have hst : Reaches ⟨some (.incOdomMov arr r), v, st⟩
           ⟨some (.incOdomMov arr r), { v with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp [uList, List.replicate_succ, st1]
       obtain ⟨v', hvf, hr⟩ := ih { v with bit := true } st1 (by simp [st1])
       refine ⟨v', hvf, ?_⟩
       have hseq : Function.update (Function.update st1 .kT2 []) .kArrT (.comma :: (uList m ++ st1 .kArrT)) =
           Function.update (Function.update st .kT2 []) .kArrT (.comma :: (uList (m + 1) ++ st .kArrT)) := by
         funext j; by_cases hj1 : j = .kArrT
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kT2
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hst hr) (by omega)
+      exact qC           (qA            hst hr) (by omega)
   have hclr : ∀ (m : ℕ) (v : Reg) (st : K → List Γ'), st .kT2 = uList m →
       ∃ v', Reaches ⟨some (.incOdomClr arr base r), v, st⟩
         ⟨some (.incOdomLoop arr base r), v',
@@ -4166,13 +4166,13 @@ private lemma reaches_incOdom {arr base : K}
     induction m with
     | zero =>
       intro v st h; refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
-      simp [uList, update_self_list st .kT2 [] h]
+      apply qB; rw [qF, qE, qG, h]
+      simp [uList, qH st .kT2 [] h]
     | succ m ih =>
       intro v st h
       have hst : Reaches ⟨some (.incOdomClr arr base r), v, st⟩
           ⟨some (.incOdomClr arr base r), { v with bit := true }, Function.update st .kT2 (uList m)⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp [uList, List.replicate_succ]
       obtain ⟨v', hr⟩ := ih { v with bit := true } (Function.update st .kT2 (uList m)) (by simp)
       have hseq : Function.update (Function.update (Function.update st .kT2 (uList m)) .kT2 [])
@@ -4184,7 +4184,7 @@ private lemma reaches_incOdom {arr base : K}
           · subst hj2; simp [hj1]
           · simp [hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hread : ∀ (d : ℕ) (rest : List Γ') (v : Reg) (st : K → List Γ'),
       st arr = uList d ++ .comma :: rest →
       ∃ v', Reaches ⟨some (.incOdomRead arr base r), v, st⟩
@@ -4195,30 +4195,30 @@ private lemma reaches_incOdom {arr base : K}
     induction d with
     | zero =>
       intro rest v st hA; refine ⟨{ v with sym := .comma }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hA]
+      apply qB; rw [qF, qE, qG, hA]
       simp only [uList, List.replicate_zero, List.nil_append, List.head?_cons,
-        List.tail_cons, Option.getD_some, beq_self_eq_true, stepAux_branch, cond_true, stepAux_push,
-        stepAux_goto, Function.update_of_ne h4.symm]
+        List.tail_cons, Option.getD_some, beq_self_eq_true, qD, cond_true, qL,
+        qI, Function.update_of_ne h4.symm]
       rfl
     | succ d ih =>
       intro rest v st hA
       let st1 := Function.update (Function.update st arr (uList d ++ .comma :: rest)) .kT2 (.blank :: st .kT2)
       have hst : Reaches ⟨some (.incOdomRead arr base r), v, st⟩
           ⟨some (.incOdomRead arr base r), { v with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hA]
+        apply qB; rw [qF, qE, qG, hA]
         simp only [uList, List.replicate_succ, List.cons_append, List.head?_cons, List.tail_cons,
-          Option.getD_some, stepAux_branch, stepAux_push, stepAux_goto, Function.update_of_ne h4.symm, st1]
+          Option.getD_some, qD, qL, qI, Function.update_of_ne h4.symm, st1]
         rfl
       obtain ⟨v', hr⟩ := ih rest { v with sym := .blank } st1 (by simp [st1, Function.update_of_ne h4])
       have hseq : Function.update (Function.update st1 arr rest) .kT2 (uList (d + 1) ++ st1 .kT2) =
           Function.update (Function.update st arr rest) .kT2 (uList (d + 2) ++ st .kT2) := by
         funext j; by_cases hj1 : j = .kT2
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = arr
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hcmp2 : ∀ (m : ℕ) (v : Reg) (st : K → List Γ'), st .kT1 = uList m →
       ∃ v', v'.flag = (if v.cmp == .lt then false else v.flag) ∧
         Reaches ⟨some (.incOdomCmp2 arr base r), v, st⟩
@@ -4232,24 +4232,24 @@ private lemma reaches_incOdom {arr base : K}
       intro v st h
       cases hc : (v.cmp == .lt)
       · refine ⟨{ v with bit := false }, by simp, ?_⟩
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, List.nil_append,
-          Option.isSome_none, stepAux_branch, cond_false, hc, Bool.false_eq_true, ↓reduceIte, stepAux_goto,
-          update_self_list st .kT1 [] h, update_self_list st .kT2 (st .kT2) rfl,
-          update_self_list st base (st base) rfl]
+          Option.isSome_none, qD, cond_false, hc, Bool.false_eq_true, ↓reduceIte, qI,
+          qH st .kT1 [] h, qH st .kT2 (st .kT2) rfl,
+          qH st base (st base) rfl]
       · refine ⟨{ v with bit := false, flag := false }, by simp, ?_⟩
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, List.nil_append,
-          Option.isSome_none, stepAux_branch, cond_false, hc, ↓reduceIte, cond_true, stepAux_load, stepAux_goto,
-          update_self_list st .kT1 [] h, update_self_list st .kT2 (st .kT2) rfl,
-          update_self_list st base (st base) rfl]
+          Option.isSome_none, qD, cond_false, hc, ↓reduceIte, cond_true, zK, qI,
+          qH st .kT1 [] h, qH st .kT2 (st .kT2) rfl,
+          qH st base (st base) rfl]
     | succ m ih =>
       intro v st h
       let st1 := Function.update (Function.update (Function.update st .kT1 (uList m)) .kT2 (.blank :: st .kT2))
         base (.blank :: st base)
       have hst : Reaches ⟨some (.incOdomCmp2 arr base r), v, st⟩
           ⟨some (.incOdomCmp2 arr base r), { v with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, h]
+        apply qB; rw [qF, qE, qG, h]
         simp [uList, List.replicate_succ, Function.update_of_ne h6, Function.update_of_ne h7, st1]
       obtain ⟨v', hvf, hr⟩ := ih { v with bit := true } st1
         (by simp [st1, Function.update_of_ne h6.symm])
@@ -4260,14 +4260,14 @@ private lemma reaches_incOdom {arr base : K}
           Function.update (Function.update (Function.update st .kT1 []) .kT2 (uList (m + 1) ++ st .kT2))
             base (uList (m + 1) ++ st base) := by
         funext j; by_cases hj1 : j = base
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kT2
-          · subst hj2; simp [st1, hj1, uList_cons_append]
+          · subst hj2; simp [st1, hj1, qM]
           · by_cases hj3 : j = .kT1
             · subst hj3; simp [hj1, hj2]
             · simp [st1, hj1, hj2, hj3]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hst hr) (by omega)
+      exact qC           (qA            hst hr) (by omega)
   have hcmp1 : ∀ (k₁ k₂ acc : ℕ) (v : Reg) (st : K → List Γ'),
       st .kT2 = uList k₁ → st base = uList k₂ → st .kT1 = uList acc →
       ∃ v', (k₁ < k₂ → v'.flag = false) ∧
@@ -4284,38 +4284,38 @@ private lemma reaches_incOdom {arr base : K}
       | zero =>
         have hst : Reaches ⟨some (.incOdomCmp1 arr base r), v, st⟩
             ⟨some (.incOdomCmp2 arr base r), { v with bit := false, cmp := .eq }, st⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, ht2']
-          simp [uList, update_self_list st .kT2 [] ht2', hb']
+          apply qB; rw [qF, qE, qG, ht2']
+          simp [uList, qH st .kT2 [] ht2', hb']
         obtain ⟨v', _, hr⟩ := hcmp2 acc { v with bit := false, cmp := .eq } st ht1'
         have hseq : Function.update (Function.update (Function.update st .kT1 []) .kT2 (uList acc ++ st .kT2))
             base (uList acc ++ st base) =
             Function.update (Function.update (Function.update st .kT1 []) .kT2 (uList (acc + 0)))
               base (uList (acc + 0)) := by simp [ht2', hb', uList]
         rw [hseq] at hr
-        exact ⟨v', fun h => absurd h (by omega), reaches_mono (reaches_trans hst (by simpa using hr)) (by omega)⟩
+        exact ⟨v', fun h => absurd h (by omega), qC           (qA            hst (by simpa using hr)) (by omega)⟩
       | succ k₂ =>
         have hst : Reaches ⟨some (.incOdomCmp1 arr base r), v, st⟩
             ⟨some (.incOdomCmp2 arr base r), { v with bit := false, cmp := .lt }, st⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, ht2']
-          simp [uList, List.replicate_succ, update_self_list st .kT2 [] ht2', hb']
+          apply qB; rw [qF, qE, qG, ht2']
+          simp [uList, List.replicate_succ, qH st .kT2 [] ht2', hb']
         obtain ⟨v', hvf, hr⟩ := hcmp2 acc { v with bit := false, cmp := .lt } st ht1'
         have hseq : Function.update (Function.update (Function.update st .kT1 []) .kT2 (uList acc ++ st .kT2))
             base (uList acc ++ st base) =
             Function.update (Function.update (Function.update st .kT1 []) .kT2 (uList (acc + 0)))
               base (uList (acc + (k₂ + 1))) := by simp [ht2', hb', uList]
         rw [hseq] at hr
-        exact ⟨v', fun _ => by simpa using hvf, reaches_mono (reaches_trans hst (by simpa using hr)) (by omega)⟩
+        exact ⟨v', fun _ => by simpa using hvf, qC           (qA            hst (by simpa using hr)) (by omega)⟩
     | succ k₁ ih =>
       intro k₂ acc v st ht2' hb' ht1'
       cases k₂ with
       | zero =>
         have hst : Reaches ⟨some (.incOdomCmp1 arr base r), v, st⟩
             ⟨some (.incOdomCmp2 arr base r), { v with bit := false, cmp := .gt }, st⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, ht2']
+          apply qB; rw [qF, qE, qG, ht2']
           simp only [uList, List.replicate_succ, List.replicate_zero, List.head?_cons, List.tail_cons,
-            Option.isSome_some, stepAux_branch, cond_true, stepAux_pop, Function.update_of_ne h7,
-            hb', List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, stepAux_push,
-            stepAux_load, stepAux_goto]
+            Option.isSome_some, qD, cond_true, qG, Function.update_of_ne h7,
+            hb', List.head?_nil, List.tail_nil, Option.isSome_none, cond_false, qL,
+            zK, qI]
           congr 2; funext k; by_cases hk1 : k = .kT2
           · subst hk1; simp [ht2', uList, List.replicate_succ, Function.update_of_ne h7.symm]
           · by_cases hk2 : k = base
@@ -4327,13 +4327,13 @@ private lemma reaches_incOdom {arr base : K}
             Function.update (Function.update (Function.update st .kT1 []) .kT2 (uList (acc + (k₁ + 1))))
               base (uList (acc + 0)) := by simp [ht2', hb', uList]
         rw [hseq] at hr
-        exact ⟨v', fun h => absurd h (by omega), reaches_mono (reaches_trans hst (by simpa using hr)) (by omega)⟩
+        exact ⟨v', fun h => absurd h (by omega), qC           (qA            hst (by simpa using hr)) (by omega)⟩
       | succ k₂ =>
         let st1 := Function.update (Function.update (Function.update st .kT2 (uList k₁)) base (uList k₂))
           .kT1 (uList (acc + 1))
         have hst : Reaches ⟨some (.incOdomCmp1 arr base r), v, st⟩
             ⟨some (.incOdomCmp1 arr base r), { v with bit := true }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, ht2']
+          apply qB; rw [qF, qE, qG, ht2']
           simp [uList, List.replicate_succ, Function.update_of_ne h7, hb', Function.update_of_ne h6.symm, ht1', st1]
         obtain ⟨v', hvf, hr⟩ := ih k₂ (acc + 1) { v with bit := true } st1
           (by simp [st1, Function.update_of_ne h7.symm])
@@ -4354,7 +4354,7 @@ private lemma reaches_incOdom {arr base : K}
         rw [hseq] at hr
         have hlt_eq : (k₁ < k₂) ↔ (k₁ + 1 < k₂ + 1) := by omega
         simp only [hlt_eq] at hr
-        exact ⟨v', fun h => hvf (by omega), reaches_mono (reaches_trans hst hr) (by omega)⟩
+        exact ⟨v', fun h => hvf (by omega), qC           (qA            hst hr) (by omega)⟩
   have henc0 : ∀ m : ℕ, encList (List.replicate m 0) = List.replicate m .comma := by
     intro m; induction m with
     | zero => simp [encList]
@@ -4366,11 +4366,11 @@ private lemma reaches_incOdom {arr base : K}
   have hmain : ∀ (M : List ℕ) (k : ℕ) (v : Reg) (st : K → List Γ'),
       st arr = encList M → st base = uList B →
       st .kArrT = List.replicate k .comma → st .kT1 = [] → st .kT2 = [] →
-      ∃ v', v'.flag = (odomNext B M).2 ∧
+      ∃ v', v'.flag = (qd B M).2 ∧
         Reaches ⟨some (.incOdomLoop arr base r), v, st⟩
           ⟨some (.ret r), v',
             Function.update (Function.update st .kArrT []) arr
-              (encList (List.replicate k 0 ++ (odomNext B M).1))⟩
+              (encList (List.replicate k 0 ++ (qd B M).1))⟩
           (3 * (encList M).length + 4 * M.length * (B + 2) + k + 2 * B + 10) := by
     intro M
     induction M with
@@ -4378,14 +4378,14 @@ private lemma reaches_incOdom {arr base : K}
       intro k v st hA _ hAT _ _
       have hst : Reaches ⟨some (.incOdomLoop arr base r), v, st⟩
           ⟨some (.incOdomRev arr r), { v with bit := false, flag := true }, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_peek, hA]
+        apply qB; rw [qF, qE, qg, hA]
         simp [encList]
       obtain ⟨v', hvf, hr⟩ := hrev (List.replicate k .comma) { v with bit := false, flag := true } st hAT
       have hrep0 : (List.replicate k .comma).reverse ++ st arr = encList (List.replicate k 0 ++ []) := by
         rw [List.append_nil, List.reverse_replicate, hA, henc0]
         simp [encList]
       rw [hrep0] at hr
-      refine ⟨v', by simpa [odomNext] using hvf, reaches_mono (reaches_trans hst hr) (by simp; omega)⟩
+      refine ⟨v', by simpa [qd      ] using hvf, qC           (qA            hst hr) (by simp; omega)⟩
     | cons d ds ih =>
       intro k v st hA hB' hAT hT1' hT2'
       have hA_cons : st arr = uList d ++ .comma :: encList ds := by
@@ -4394,7 +4394,7 @@ private lemma reaches_incOdom {arr base : K}
         rw [hA_cons]; cases d <;> simp [uList, List.replicate_succ]
       have hst : Reaches ⟨some (.incOdomLoop arr base r), v, st⟩
           ⟨some (.incOdomRead arr base r), { v with bit := true }, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_peek]
+        apply qB; rw [qF, qE, qg]
         simp [hne_nil]
       obtain ⟨v1, hrd⟩ := hread d (encList ds) { v with bit := true } st hA_cons
       let st1 := Function.update (Function.update st arr (encList ds)) .kT2 (uList (d + 1) ++ st .kT2)
@@ -4424,15 +4424,15 @@ private lemma reaches_incOdom {arr base : K}
           have hst2_arr : st2 arr = encList ds := by
             simp [st2, st1, Function.update_of_ne h2, Function.update_of_ne h4]
           rw [hst2_arr]
-          simp only [List.reverse_cons, List.reverse_append, List.reverse_replicate, uList_reverse,
+          simp only [List.reverse_cons, List.reverse_append, List.reverse_replicate, qp,
             List.append_assoc, List.cons_append, List.nil_append]
           rw [← henc0]
           simp [encList]
         have hseq : Function.update (Function.update st2 .kArrT []) arr
               ((.comma :: (uList (d + 1) ++ List.replicate k .comma)).reverse ++ st2 arr) =
             Function.update (Function.update st .kArrT []) arr
-              (encList (List.replicate k 0 ++ (odomNext B (d :: ds)).1)) := by
-          simp only [odomNext, if_pos hlt, hrev_eq]
+              (encList (List.replicate k 0 ++ (qd       B (d :: ds)).1)) := by
+          simp only [qd, if_pos hlt, hrev_eq]
           funext j; by_cases hj1 : j = arr
           · subst hj1; simp
           · by_cases hj2 : j = .kArrT
@@ -4441,8 +4441,8 @@ private lemma reaches_incOdom {arr base : K}
               · subst hj3; simp [st2, hj1, hj2, hT2']
               · simp [st2, st1, hj1, hj2, hj3]
         rw [hseq] at hrv
-        have hflag : v4.flag = (odomNext B (d :: ds)).2 := by
-          simp only [odomNext, if_pos hlt]
+        have hflag : v4.flag = (qd       B (d :: ds)).2 := by
+          simp only [qd, if_pos hlt]
           exact hvf4.trans (hvf3.trans (hvf2 hlt))
         have hlen_c : (encList (d :: ds)).length = d + 1 + (encList ds).length := by
           simp [encList, uList]; omega
@@ -4454,7 +4454,7 @@ private lemma reaches_incOdom {arr base : K}
             3 * (encList (d :: ds)).length + 4 * (d :: ds).length * (B + 2) + k + 2 * B + 10 := by
           rw [hlen_rv]; simp only [List.length_cons]
           nlinarith
-        exact ⟨v4, hflag, reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst hrd) hcm) hmv) hrv) hbound⟩
+        exact ⟨v4, hflag, qC (qA (qA (qA (qA hst hrd) hcm) hmv) hrv) hbound⟩
       · rw [if_neg hlt] at hcm
         obtain ⟨v3, hcl⟩ := hclr (d + 1) v2 st1 (by simp [st1, hT2'])
         let st2 := Function.update (Function.update st1 .kT2 []) .kArrT (.comma :: st1 .kArrT)
@@ -4464,12 +4464,12 @@ private lemma reaches_incOdom {arr base : K}
           (by simp [st2, st1, Function.update_of_ne h2.symm, hAT, List.replicate_succ])
           (by simp [st2, st1, Function.update_of_ne h3.symm, hT1'])
           (by simp [st2])
-        have hlist_eq : List.replicate (k + 1) 0 ++ (odomNext B ds).1 =
-            List.replicate k 0 ++ (odomNext B (d :: ds)).1 := by
-          simp only [odomNext, if_neg hlt, List.replicate_succ', List.append_assoc, List.singleton_append]
+        have hlist_eq : List.replicate (k + 1) 0 ++ (qd B ds).1 =
+            List.replicate k 0 ++ (qd       B (d :: ds)).1 := by
+          simp only [qd, if_neg hlt, List.replicate_succ', List.append_assoc, List.singleton_append]
         have hseq :
-            Function.update (Function.update st2 .kArrT []) arr (encList (List.replicate (k + 1) 0 ++ (odomNext B ds).1)) =
-            Function.update (Function.update st .kArrT []) arr (encList (List.replicate k 0 ++ (odomNext B (d :: ds)).1)) := by
+            Function.update (Function.update st2 .kArrT []) arr (encList (List.replicate (k + 1) 0 ++ (qd B ds).1)) =
+            Function.update (Function.update st .kArrT []) arr (encList (List.replicate k 0 ++ (qd       B (d :: ds)).1)) := by
           rw [hlist_eq]
           funext j; by_cases hj1 : j = arr
           · subst hj1; simp
@@ -4479,8 +4479,8 @@ private lemma reaches_incOdom {arr base : K}
               · subst hj3; simp [st2, hj1, hj2, hT2']
               · simp [st2, st1, hj1, hj2, hj3]
         rw [hseq] at hrec
-        have hflag : v4.flag = (odomNext B (d :: ds)).2 := by
-          simp only [odomNext, if_neg hlt]; exact hvf4
+        have hflag : v4.flag = (qd       B (d :: ds)).2 := by
+          simp only [qd, if_neg hlt]; exact hvf4
         have hlen_c : (encList (d :: ds)).length = d + 1 + (encList ds).length := by
           simp [encList, uList]; omega
         have hmin_le : min (d + 1) B ≤ B := min_le_right _ _
@@ -4488,44 +4488,44 @@ private lemma reaches_incOdom {arr base : K}
             (3 * (encList ds).length + 4 * ds.length * (B + 2) + (k + 1) + 2 * B + 10) ≤
             3 * (encList (d :: ds)).length + 4 * (d :: ds).length * (B + 2) + k + 2 * B + 10 := by
           simp only [List.length_cons]; nlinarith
-        exact ⟨v4, hflag, reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst hrd) hcm) hcl) hrec) hbound⟩
+        exact ⟨v4, hflag, qC (qA (qA (qA (qA hst hrd) hcm) hcl) hrec) hbound⟩
   obtain ⟨v', hvf, hr⟩ := hmain L 0 v0 s harr hbase (by simpa using hat) ht1 ht2
-  have hseq : Function.update (Function.update s .kArrT []) arr (encList (List.replicate 0 0 ++ (odomNext B L).1)) =
-      Function.update s arr (encList (odomNext B L).1) := by
+  have hseq : Function.update (Function.update s .kArrT []) arr (encList (List.replicate 0 0 ++ (qd B L).1)) =
+      Function.update s arr (encList (qd       B L).1) := by
     funext j; by_cases hj1 : j = arr
     · subst hj1; simp
     · by_cases hj2 : j = .kArrT
       · subst hj2; simp [hj1, hat]
       · simp [hj1, hj2]
   rw [hseq] at hr
-  exact ⟨v', hvf, reaches_mono hr (by omega)⟩
+  exact ⟨v', hvf, qC           hr (by omega)⟩
 
 /-! ### Section 4: Binary Encoding Helpers, `p1ReadNat`, and Phase 4 (Output Encoding) -/
 
-private def evalBits : List Bool → ℕ → ℕ
+private def qi : List Bool → ℕ → ℕ
   | [], acc => acc
-  | b :: bs, acc => evalBits bs (2 * acc + if b then 1 else 0)
+  | b :: bs, acc => qi bs (2 * acc + if b then 1 else 0)
 
-private lemma evalBits_append (bs cs : List Bool) (acc : ℕ) :
-    evalBits (bs ++ cs) acc = evalBits cs (evalBits bs acc) := by
+private lemma zX (bs cs : List Bool) (acc : ℕ) :
+    qi       (bs ++ cs) acc = qi       cs (qi       bs acc) := by
   induction bs generalizing acc with
   | nil => rfl
   | cons b bs ih => exact ih (2 * acc + if b then 1 else 0)
 
 private lemma evalBits_posNum (p : PosNum) :
-    evalBits (encodePosNum p).reverse 0 = (p : ℕ) := by
+    qi       (encodePosNum p).reverse 0 = (p : ℕ) := by
   induction p with
   | one => rfl
   | bit0 p ih =>
-    simp only [encodePosNum, List.reverse_cons, evalBits_append, ih, evalBits,
+    simp only [encodePosNum, List.reverse_cons, zX, ih, qi,
       Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
     change 2 * (p : ℕ) = (p : ℕ) + (p : ℕ); omega
   | bit1 p ih =>
-    simp only [encodePosNum, List.reverse_cons, evalBits_append, ih, evalBits, ↓reduceIte]
+    simp only [encodePosNum, List.reverse_cons, zX, ih, qi, ↓reduceIte]
     change 2 * (p : ℕ) + 1 = (p : ℕ) + (p : ℕ) + 1; omega
 
-private lemma evalBits_encodeNat (n : ℕ) :
-    evalBits (encodeNat n).reverse 0 = n := by
+private lemma zN (n : ℕ) :
+    qi       (encodeNat n).reverse 0 = n := by
   unfold encodeNat
   cases h : (n : Num) with
   | zero =>
@@ -4535,7 +4535,7 @@ private lemma evalBits_encodeNat (n : ℕ) :
     have hn : (p : ℕ) = n := by have := congrArg (fun x : Num => (x : ℕ)) h; simpa using this.symm
     rw [encodeNum, evalBits_posNum, hn]
 
-private lemma posNum_toNat_inj : ∀ a b : PosNum, (a : ℕ) = (b : ℕ) → a = b
+private lemma zF : ∀ a b : PosNum, (a : ℕ) = (b : ℕ) → a = b
   | .one, .one, _ => rfl
   | .one, .bit0 q, h => by
     have : (PosNum.bit0 q : ℕ) = (q : ℕ) + (q : ℕ) := rfl
@@ -4552,7 +4552,7 @@ private lemma posNum_toNat_inj : ∀ a b : PosNum, (a : ℕ) = (b : ℕ) → a =
   | .bit0 p, .bit0 q, h => by
     have hp : (PosNum.bit0 p : ℕ) = (p : ℕ) + (p : ℕ) := rfl
     have hq : (PosNum.bit0 q : ℕ) = (q : ℕ) + (q : ℕ) := rfl
-    exact congrArg PosNum.bit0 (posNum_toNat_inj p q (by omega))
+    exact congrArg PosNum.bit0 (zF               p q (by omega))
   | .bit0 p, .bit1 q, h => by
     have hp : (PosNum.bit0 p : ℕ) = (p : ℕ) + (p : ℕ) := rfl
     have hq : (PosNum.bit1 q : ℕ) = (q : ℕ) + (q : ℕ) + 1 := rfl; omega
@@ -4562,18 +4562,18 @@ private lemma posNum_toNat_inj : ∀ a b : PosNum, (a : ℕ) = (b : ℕ) → a =
   | .bit1 p, .bit1 q, h => by
     have hp : (PosNum.bit1 p : ℕ) = (p : ℕ) + (p : ℕ) + 1 := rfl
     have hq : (PosNum.bit1 q : ℕ) = (q : ℕ) + (q : ℕ) + 1 := rfl
-    exact congrArg PosNum.bit1 (posNum_toNat_inj p q (by omega))
+    exact congrArg PosNum.bit1 (zF               p q (by omega))
 
 private lemma num_toNat_inj : ∀ a b : Num, (a : ℕ) = (b : ℕ) → a = b
   | .zero, .zero, _ => rfl
   | .zero, .pos q, h => by have : 0 < (q : ℕ) := PosNum.cast_pos q; change 0 = (q : ℕ) at h; omega
   | .pos p, .zero, h => by have : 0 < (p : ℕ) := PosNum.cast_pos p; change (p : ℕ) = 0 at h; omega
-  | .pos p, .pos q, h => congrArg Num.pos (posNum_toNat_inj p q h)
+  | .pos p, .pos q, h => congrArg Num.pos (zF p q h)
 
-private lemma natCast_posNum (q : PosNum) : ((q : ℕ) : Num) = Num.pos q :=
+private lemma za (q : PosNum) : ((q : ℕ) : Num) = Num.pos q :=
   num_toNat_inj _ _ (by simp)
 
-private lemma encodeNat_pos_eq (m : ℕ) (hm : 0 < m) :
+private lemma zV (m : ℕ) (hm : 0 < m) :
     encodeNat m = decide (m % 2 = 1) :: encodeNat (m / 2) := by
   unfold encodeNat
   cases h : (m : Num) with
@@ -4591,23 +4591,23 @@ private lemma encodeNat_pos_eq (m : ℕ) (hm : 0 < m) :
       have hm2 : m = 2 * (q : ℕ) := by omega
       have hdiv : ((m / 2 : ℕ) : Num) = Num.pos q := by
         have hq : m / 2 = (q : ℕ) := by omega
-        rw [hq]; exact natCast_posNum q
+        rw [hq]; exact za q
       rw [hdiv]; simp [encodeNum, encodePosNum, hm2]
     | bit1 q =>
       have hq_nat : (PosNum.bit1 q : ℕ) = (q : ℕ) + (q : ℕ) + 1 := rfl
       have hm2 : m = 2 * (q : ℕ) + 1 := by omega
       have hdiv : ((m / 2 : ℕ) : Num) = Num.pos q := by
         have hq : m / 2 = (q : ℕ) := by omega
-        rw [hq]; exact natCast_posNum q
+        rw [hq]; exact za q
       rw [hdiv]; simp [encodeNum, encodePosNum, hm2]
 
-private lemma encodeNat_length_le (n : ℕ) : (encodeNat n).length ≤ n := by
+private lemma zJ                  (n : ℕ) : (encodeNat n).length ≤ n := by
   induction n using Nat.strongRecOn with
   | ind n ih =>
     by_cases h0 : n = 0
     · subst h0; simp [encodeNat, encodeNum]
     · have hpos : 0 < n := Nat.pos_of_ne_zero h0
-      rw [encodeNat_pos_eq n hpos, List.length_cons]
+      rw [zV n hpos, List.length_cons]
       have hlt : n / 2 < n := Nat.div_lt_self hpos (by decide)
       have hle := ih (n / 2) hlt
       omega
@@ -4615,10 +4615,10 @@ private lemma encodeNat_length_le (n : ℕ) : (encodeNat n).length ≤ n := by
 private lemma encodeNatural_length_le (n : ℕ) : (encodeNatural n).length ≤ n + 1 := by
   unfold encodeNatural
   simp only [List.length_append, List.length_map, List.length_cons, List.length_nil]
-  have h := encodeNat_length_le n
+  have h := zJ n
   omega
 
-private lemma reaches_p1ReadNat {dst : K}
+private lemma qm {dst : K}
     (h1 : dst ≠ .kIn) (h2 : dst ≠ .kBin) (h3 : dst ≠ .kT1) (r : Ret)
     (m : ℕ) (rest : List Γ') (v0 : Reg) (s : K → List Γ')
     (hIn : s .kIn = encodeNatural m ++ rest) (hBin : s .kBin = [])
@@ -4637,18 +4637,18 @@ private lemma reaches_p1ReadNat {dst : K}
     induction bs with
     | nil =>
       intro v st hI; refine ⟨{ v with sym := .comma }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hI]
-      simp [update_self_list (Function.update st .kIn rest) .kBin (st .kBin) (by simp)]
+      apply qB; rw [qF, qE, qG, hI]
+      simp [qH               (Function.update st .kIn rest) .kBin (st .kBin) (by simp)]
     | cons b bs ih =>
       intro v st hI
       let st1 := Function.update (Function.update st .kIn (bs.map Γ'.bit ++ .comma :: rest))
         .kBin (.bit b :: st .kBin)
       have hst : Reaches ⟨some (.p1ReadNat dst r), v, st⟩
           ⟨some (.p1ReadNat dst r), { v with sym := .bit b }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hI]
+        apply qB; rw [qF, qE, qG, hI]
         have hne : (Γ'.bit b == Γ'.comma) = false := by cases b <;> rfl
         simp only [List.map_cons, List.cons_append, List.head?_cons, List.tail_cons, Option.getD_some,
-          stepAux_branch, hne, cond_false, stepAux_push, stepAux_goto, st1]
+          qD, hne, cond_false, qL, qI, st1]
         rfl
       obtain ⟨v', hr⟩ := ih { v with sym := .bit b } st1 (by simp [st1])
       have hseq : Function.update (Function.update st1 .kIn rest) .kBin ((bs.map Γ'.bit).reverse ++ st1 .kBin) =
@@ -4659,7 +4659,7 @@ private lemma reaches_p1ReadNat {dst : K}
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by simp; omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by simp; omega)⟩
   have hdbl1 : ∀ (k a : ℕ) (v : Reg) (st : K → List Γ'),
       st dst = uList k → st .kT1 = uList a →
       ∃ v', v'.bit = v.bit ∧
@@ -4671,17 +4671,17 @@ private lemma reaches_p1ReadNat {dst : K}
     induction k with
     | zero =>
       intro a v st hD hT; refine ⟨{ v with sym := .comma }, rfl, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hD]
+      apply qB; rw [qF, qE, qG, hD]
       simp only [uList, List.replicate_zero, List.head?_nil, List.tail_nil, Option.isSome_none,
-        Bool.false_eq_true, ↓reduceIte, stepAux_branch, stepAux_goto, Nat.mul_zero, Nat.zero_add]
-      rw [update_self_list st dst [] hD, update_self_list st .kT1 (List.replicate a .blank) (by simpa [uList] using hT)]
+        Bool.false_eq_true, ↓reduceIte, qD, qI, Nat.mul_zero, Nat.zero_add]
+      rw [qH               st dst [] hD, qH               st .kT1 (List.replicate a .blank) (by simpa [uList] using hT)]
       rfl
     | succ k ih =>
       intro a v st hD hT
       let st1 := Function.update (Function.update st dst (uList k)) .kT1 (uList (a + 2))
       have hst : Reaches ⟨some (.p1Dbl1 dst r), v, st⟩
           ⟨some (.p1Dbl1 dst r), { v with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hD]
+        apply qB; rw [qF, qE, qG, hD]
         simp [uList, List.replicate_succ, Function.update_of_ne h3.symm, hT, st1]
       obtain ⟨v', hvb, hr⟩ := ih (a + 2) { v with sym := .blank } st1
         (by simp [st1, Function.update_of_ne h3]) (by simp [st1])
@@ -4695,7 +4695,7 @@ private lemma reaches_p1ReadNat {dst : K}
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact reaches_mono (reaches_trans hst hr) (by omega)
+      exact qC           (qA            hst hr) (by omega)
   have hdbl2 : ∀ (k : ℕ) (v : Reg) (st : K → List Γ'), st .kT1 = uList k →
       ∃ v', Reaches ⟨some (.p1Dbl2 dst r), v, st⟩
         ⟨some (.p1DecNat dst r), v',
@@ -4708,61 +4708,61 @@ private lemma reaches_p1ReadNat {dst : K}
       intro v st hT
       cases hb : v.bit
       · refine ⟨{ v with sym := .comma }, ?_⟩
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT]
+        apply qB; rw [qF, qE, qG, hT]
         simp only [hb, Bool.false_eq_true, ↓reduceIte, Nat.add_zero, uList, List.replicate_zero,
-          List.head?_nil, List.tail_nil, Option.isSome_none, stepAux_branch, cond_false,
-          stepAux_goto, List.nil_append]
-        rw [update_self_list st .kT1 [] hT, update_self_list st dst (st dst) rfl]; rfl
+          List.head?_nil, List.tail_nil, Option.isSome_none, qD, cond_false,
+          qI, List.nil_append]
+        rw [qH st .kT1 [] hT, qH st dst (st dst) rfl]; rfl
       · refine ⟨{ v with sym := .comma }, ?_⟩
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT]
+        apply qB; rw [qF, qE, qG, hT]
         simp only [hb, ↓reduceIte, Nat.zero_add, uList, List.replicate_zero, List.replicate_one,
-          List.head?_nil, List.tail_nil, Option.isSome_none, Bool.false_eq_true, stepAux_branch,
-          cond_true, stepAux_push, stepAux_goto, List.singleton_append]
-        rw [update_self_list st .kT1 [] hT]; rfl
+          List.head?_nil, List.tail_nil, Option.isSome_none, Bool.false_eq_true, qD,
+          cond_true, qL, qI, List.singleton_append]
+        rw [qH st .kT1 [] hT]; rfl
     | succ k ih =>
       intro v st hT
       let st1 := Function.update (Function.update st .kT1 (uList k)) dst (.blank :: st dst)
       have hst : Reaches ⟨some (.p1Dbl2 dst r), v, st⟩
           ⟨some (.p1Dbl2 dst r), { v with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT]
+        apply qB; rw [qF, qE, qG, hT]
         simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-          ↓reduceIte, beq_self_eq_true, stepAux_branch, cond_true, stepAux_push, stepAux_goto,
+          ↓reduceIte, beq_self_eq_true, qD, cond_true, qL, qI,
           Function.update_of_ne h3, st1]
       obtain ⟨v', hr⟩ := ih { v with sym := .blank } st1 (by simp [st1, Function.update_of_ne h3.symm])
       have hseq : Function.update (Function.update st1 .kT1 []) dst (uList (k + if v.bit then 1 else 0) ++ st1 dst) =
           Function.update (Function.update st .kT1 []) dst (uList (k + 1 + if v.bit then 1 else 0) ++ st dst) := by
         have hadd : k + 1 + (if v.bit then 1 else 0) = (k + if v.bit then 1 else 0) + 1 := by omega
         funext j; by_cases hj1 : j = dst
-        · subst hj1; simp [st1, uList_cons_append, hadd]
+        · subst hj1; simp [st1, qM, hadd]
         · by_cases hj2 : j = .kT1
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hdec : ∀ (bs : List Bool) (acc : ℕ) (v : Reg) (st : K → List Γ'),
       st .kBin = bs.map Γ'.bit → st dst = uList acc → st .kT1 = [] →
       ∃ v', Reaches ⟨some (.p1DecNat dst r), v, st⟩
         ⟨some (.ret r), v',
-          Function.update (Function.update st .kBin []) dst (uList (evalBits bs acc))⟩
-        (bs.length * (3 * (evalBits bs acc + 1) + 4) + 1) := by
+          Function.update (Function.update st .kBin []) dst (uList (qi bs acc))⟩
+        (bs.length * (3 * (qi       bs acc + 1) + 4) + 1) := by
     intro bs
     induction bs with
     | nil =>
       intro acc v st hB hD _
       refine ⟨{ v with sym := .comma }, ?_⟩
-      simpa using reaches_step (by
-        rw [step_some, denseProg, stepAux_pop, hB]
-        simp [evalBits, update_self_list st .kBin [] hB, update_self_list st dst (uList acc) hD])
+      simpa using qB           (by
+        rw [qF, qE, qG, hB]
+        simp [qi, qH st .kBin [] hB, qH st dst (uList acc) hD])
     | cons b bs ih =>
       intro acc v st hB hD hT
       let st1 := Function.update st .kBin (bs.map Γ'.bit)
       have hst : Reaches ⟨some (.p1DecNat dst r), v, st⟩
           ⟨some (.p1Dbl1 dst r), { v with sym := .bit b, bit := b }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hB]
+        apply qB; rw [qF, qE, qG, hB]
         have hne : (Γ'.bit b == Γ'.comma) = false := by cases b <;> rfl
         have hbt : (Γ'.bit b == Γ'.bit true) = b := by cases b <;> rfl
-        simp only [List.map_cons, List.head?_cons, List.tail_cons, hbt, stepAux_branch, hne,
-          cond_false, stepAux_goto, st1]
+        simp only [List.map_cons, List.head?_cons, List.tail_cons, hbt, qD, hne,
+          cond_false, qI, st1]
       obtain ⟨v1, hvb1, hd1⟩ := hdbl1 acc 0 { v with sym := .bit b, bit := b } st1
         (by simp [st1, Function.update_of_ne h2, hD]) (by simp [st1, hT, uList])
       let st2 := Function.update (Function.update st1 dst []) .kT1 (uList (2 * acc + 0))
@@ -4775,28 +4775,28 @@ private lemma reaches_p1ReadNat {dst : K}
         (by simp [st3, st2, st1, Function.update_of_ne h2.symm])
         (by simp [st3, st2, Function.update_of_ne h3, hacc1])
         (by simp [st3, Function.update_of_ne h3.symm])
-      have hseq : Function.update (Function.update st3 .kBin []) dst (uList (evalBits bs (2 * acc + if b then 1 else 0))) =
-          Function.update (Function.update st .kBin []) dst (uList (evalBits (b :: bs) acc)) := by
+      have hseq : Function.update (Function.update st3 .kBin []) dst (uList (qi bs (2 * acc + if b then 1 else 0))) =
+          Function.update (Function.update st .kBin []) dst (uList (qi       (b :: bs) acc)) := by
         funext j; by_cases hj1 : j = dst
-        · subst hj1; simp [evalBits]
+        · subst hj1; simp [qi]
         · by_cases hj2 : j = .kBin
           · subst hj2; simp [hj1]
           · by_cases hj3 : j = .kT1
             · subst hj3; simp [st3, hj1, hj2, hT]
             · simp [st3, st2, st1, hj1, hj2, hj3]
       rw [hseq] at hrec
-      have hmon : acc ≤ evalBits bs (2 * acc + if b then 1 else 0) := by
-        have hgen : ∀ (cs : List Bool) (a : ℕ), a ≤ evalBits cs a := by
+      have hmon : acc ≤ qi       bs (2 * acc + if b then 1 else 0) := by
+        have hgen : ∀ (cs : List Bool) (a : ℕ), a ≤ qi       cs a := by
           intro cs; induction cs with
           | nil => intro a; exact le_rfl
           | cons c cs ihc => intro a; exact le_trans (by omega) (ihc _)
         exact le_trans (by omega) (hgen bs _)
       have hbound : 1 + (acc + 1) + (2 * acc + 1) +
-          (bs.length * (3 * (evalBits bs (2 * acc + if b then 1 else 0) + 1) + 4) + 1) ≤
-          (b :: bs).length * (3 * (evalBits (b :: bs) acc + 1) + 4) + 1 := by
-        simp only [List.length_cons, evalBits]
+          (bs.length * (3 * (qi bs (2 * acc + if b then 1 else 0) + 1) + 4) + 1) ≤
+          (b :: bs).length * (3 * (qi       (b :: bs) acc + 1) + 4) + 1 := by
+        simp only [List.length_cons, qi]
         nlinarith
-      exact ⟨v3, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst hd1) hd2) hrec) hbound⟩
+      exact ⟨v3, qC (qA (qA (qA hst hd1) hd2) hrec) hbound⟩
   -- Compose hread + hdec
   have hIn' : s .kIn = (encodeNat m).map Γ'.bit ++ .comma :: rest := by
     simpa [encodeNatural, List.append_assoc] using hIn
@@ -4807,9 +4807,9 @@ private lemma reaches_p1ReadNat {dst : K}
   obtain ⟨v2, hr2⟩ := hdec (encodeNat m).reverse 0 v1 s1 hs1_bin
     (by simp [s1, Function.update_of_ne h2, Function.update_of_ne h1, hDst, uList])
     (by simp [s1, hT1])
-  have hseq : Function.update (Function.update s1 .kBin []) dst (uList (evalBits (encodeNat m).reverse 0)) =
+  have hseq : Function.update (Function.update s1 .kBin []) dst (uList (qi (encodeNat m).reverse 0)) =
       Function.update (Function.update s .kIn rest) dst (uList m) := by
-    rw [evalBits_encodeNat]
+    rw [zN]
     funext j; by_cases hj1 : j = dst
     · subst hj1; simp
     · by_cases hj2 : j = .kIn
@@ -4818,13 +4818,13 @@ private lemma reaches_p1ReadNat {dst : K}
         · subst hj3; simp [hj1, hj2, hBin]
         · simp [s1, hj1, hj2, hj3]
   rw [hseq] at hr2
-  have hlen : (encodeNat m).length ≤ m := encodeNat_length_le m
+  have hlen : (encodeNat m).length ≤ m := zJ m
   have hbound : ((encodeNat m).length + 1) +
-      ((encodeNat m).reverse.length * (3 * (evalBits (encodeNat m).reverse 0 + 1) + 4) + 1) ≤
+      ((encodeNat m).reverse.length * (3 * (qi (encodeNat m).reverse 0 + 1) + 4) + 1) ≤
       8 * (m + 1) ^ 2 + 8 := by
-    rw [List.length_reverse, evalBits_encodeNat]
+    rw [List.length_reverse, zN]
     nlinarith
-  exact ⟨v2, reaches_mono (reaches_trans hr1 hr2) hbound⟩
+  exact ⟨v2, qC (qA hr1 hr2) hbound⟩
 
 /-! #### Phase 4: Output Encoding & Clean Halt -/
 
@@ -4851,9 +4851,9 @@ private lemma reaches_p4Halve (x : ℕ) (v : Reg) (s : K → List Γ')
         let st1 := Function.update st .kOutRev (.bit false :: st .kOutRev)
         have hst : Reaches ⟨some .p4Halve, v, st⟩
             ⟨some (.revMove .kT2 .kT1 .p4HalveRev), { v with bit := false }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1']
-          simp [uList, update_self_list st .kT1 [] hT1', st1]
-        obtain ⟨v1, hmv⟩ := reaches_revMove (by decide : K.kT2 ≠ K.kT1) .p4HalveRev { v with bit := false } st1
+          apply qB; rw [qF, qE, qG, hT1']
+          simp [uList, qH st .kT1 [] hT1', st1]
+        obtain ⟨v1, hmv⟩ := qa              (by decide : K.kT2 ≠ K.kT1) .p4HalveRev { v with bit := false } st1
         let st2 := Function.update (Function.update st1 .kT2 []) .kT1 ((st1 .kT2).reverse ++ st1 .kT1)
         have hseq : st2 = Function.update (Function.update (Function.update st .kT2 []) .kT1 (uList (0 / 2 + a)))
             .kOutRev (Γ'.bit (decide (0 % 2 = 1)) :: st .kOutRev) := by
@@ -4862,23 +4862,23 @@ private lemma reaches_p4Halve (x : ℕ) (v : Reg) (s : K → List Γ')
           funext j; by_cases hj1 : j = .kOutRev
           · subst hj1; simp [st2, st1]
           · by_cases hj2 : j = .kT1
-            · subst hj2; simp [st2, hs1_t2, hs1_t1, uList_reverse]
+            · subst hj2; simp [st2, hs1_t2, hs1_t1, qp]
             · by_cases hj3 : j = .kT2
               · subst hj3; simp [st2, hj2]
               · simp [st2, st1, hj1, hj2, hj3]
         have hret : Reaches ⟨some (.ret .p4HalveRev), v1, st2⟩
             ⟨some .p4EncLoop, v1, Function.update (Function.update (Function.update st .kT2 []) .kT1 (uList (0 / 2 + a)))
               .kOutRev (Γ'.bit (decide (0 % 2 = 1)) :: st .kOutRev)⟩ 1 := by
-          rw [← hseq]; apply reaches_step; rfl
+          rw [← hseq]; apply qB; rfl
         have hlen : (st1 .kT2).length = a := by simp [st1, hT2', uList]
-        exact ⟨v1, reaches_mono (reaches_trans (reaches_trans hst hmv) hret) (by omega)⟩
+        exact ⟨v1, qC           (qA            (qA            hst hmv) hret) (by omega)⟩
       | 1 =>
         let st1 := Function.update (Function.update st .kT1 []) .kOutRev (.bit true :: st .kOutRev)
         have hst : Reaches ⟨some .p4Halve, v, st⟩
             ⟨some (.revMove .kT2 .kT1 .p4HalveRev), { v with bit := false }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1']
+          apply qB; rw [qF, qE, qG, hT1']
           simp [uList, st1]
-        obtain ⟨v1, hmv⟩ := reaches_revMove (by decide : K.kT2 ≠ K.kT1) .p4HalveRev { v with bit := false } st1
+        obtain ⟨v1, hmv⟩ := qa              (by decide : K.kT2 ≠ K.kT1) .p4HalveRev { v with bit := false } st1
         let st2 := Function.update (Function.update st1 .kT2 []) .kT1 ((st1 .kT2).reverse ++ st1 .kT1)
         have hseq : st2 = Function.update (Function.update (Function.update st .kT2 []) .kT1 (uList (1 / 2 + a)))
             .kOutRev (Γ'.bit (decide (1 % 2 = 1)) :: st .kOutRev) := by
@@ -4887,24 +4887,24 @@ private lemma reaches_p4Halve (x : ℕ) (v : Reg) (s : K → List Γ')
           funext j; by_cases hj1 : j = .kOutRev
           · subst hj1; simp [st2, st1]
           · by_cases hj2 : j = .kT1
-            · subst hj2; simp [st2, hs1_t2, hs1_t1, uList_reverse]
+            · subst hj2; simp [st2, hs1_t2, hs1_t1, qp]
             · by_cases hj3 : j = .kT2
               · subst hj3; simp [st2, hj2]
               · simp [st2, st1, hj1, hj2, hj3]
         have hret : Reaches ⟨some (.ret .p4HalveRev), v1, st2⟩
             ⟨some .p4EncLoop, v1, Function.update (Function.update (Function.update st .kT2 []) .kT1 (uList (1 / 2 + a)))
               .kOutRev (Γ'.bit (decide (1 % 2 = 1)) :: st .kOutRev)⟩ 1 := by
-          rw [← hseq]; apply reaches_step; rfl
+          rw [← hseq]; apply qB; rfl
         have hlen : (st1 .kT2).length = a := by simp [st1, hT2', uList]
-        exact ⟨v1, reaches_mono (reaches_trans (reaches_trans hst hmv) hret) (by omega)⟩
+        exact ⟨v1, qC           (qA            (qA            hst hmv) hret) (by omega)⟩
       | k + 2 =>
         let st1 := Function.update (Function.update st .kT1 (uList k)) .kT2 (uList (a + 1))
         have hst : Reaches ⟨some .p4Halve, v, st⟩
             ⟨some .p4Halve, { v with bit := true }, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, stepAux_pop, hT1']
+          apply qB; rw [qF, qE, qG, hT1']
           simp only [uList, List.replicate_succ, List.head?_cons, List.tail_cons, Option.isSome_some,
-            stepAux_branch, cond_true, stepAux_pop, stepAux_push, stepAux_goto,
-            Function.update_self, update_same_list,
+            qD, cond_true, qG, qL, qI,
+            Function.update_self, zE,
             Function.update_of_ne (by decide : K.kT2 ≠ K.kT1), st1]
           rw [hT2']; rfl
         obtain ⟨v', hr⟩ := ih k (by omega) (a + 1) { v with bit := true } st1 (by simp [st1]) (by simp [st1])
@@ -4924,7 +4924,7 @@ private lemma reaches_p4Halve (x : ℕ) (v : Reg) (s : K → List Γ')
               · subst hj3; simp [hj1, hj2]
               · simp [st1, hj1, hj2, hj3]
         rw [hseq] at hr
-        exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+        exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   obtain ⟨v', hr⟩ := hloop x 0 v s hT1 (by simpa [uList] using hT2)
   have hseq :
       Function.update (Function.update (Function.update s .kT2 []) .kT1 (uList (x / 2 + 0)))
@@ -4939,7 +4939,7 @@ private lemma reaches_p4Halve (x : ℕ) (v : Reg) (s : K → List Γ')
         · subst hj3; simp [hj1, hj2, hT2]
         · simp [hj1, hj2, hj3]
   rw [hseq] at hr
-  exact ⟨v', reaches_mono hr (by omega)⟩
+  exact ⟨v', qC           hr (by omega)⟩
 
 private lemma reaches_p4EncLoop (x : ℕ) (v : Reg) (s : K → List Γ')
     (hT1 : s .kT1 = uList x) (hT2 : s .kT2 = []) :
@@ -4952,10 +4952,10 @@ private lemma reaches_p4EncLoop (x : ℕ) (v : Reg) (s : K → List Γ')
     by_cases h0 : x = 0
     · subst h0
       refine ⟨{ v with bit := false }, ?_⟩
-      apply reaches_mono (reaches_step ?_) (by omega)
-      rw [step_some, denseProg, stepAux_peek, hT1]
-      simp only [uList, List.replicate_zero, List.head?_nil, Option.isSome_none, stepAux_branch,
-        cond_false, stepAux_push, stepAux_goto, encodeNatural, encodeNat, encodeNum]
+      apply qC           (qB           ?_) (by omega)
+      rw [qF, qE, qg, hT1]
+      simp only [uList, List.replicate_zero, List.head?_nil, Option.isSome_none, qD,
+        cond_false, qL, qI, encodeNatural, encodeNat, encodeNum]
       congr 2; funext j; by_cases hj1 : j = .kOutRev
       · subst hj1; simp
       · by_cases hj2 : j = .kT1
@@ -4963,7 +4963,7 @@ private lemma reaches_p4EncLoop (x : ℕ) (v : Reg) (s : K → List Γ')
         · simp [hj1, hj2]
     · have hpos : 0 < x := Nat.pos_of_ne_zero h0
       have hst : Reaches ⟨some .p4EncLoop, v, s⟩ ⟨some .p4Halve, { v with bit := true }, s⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_peek, hT1]
+        apply qB; rw [qF, qE, qg, hT1]
         cases x with | zero => omega | succ k => simp [uList, List.replicate_succ]
       obtain ⟨v1, hr1⟩ := reaches_p4Halve x { v with bit := true } s hT1 hT2
       let s1 := Function.update (Function.update s .kT1 (uList (x / 2))) .kOutRev
@@ -4972,7 +4972,7 @@ private lemma reaches_p4EncLoop (x : ℕ) (v : Reg) (s : K → List Γ')
         (by simp [s1]) (by simp [s1, hT2])
       have henc : (encodeNatural x).reverse =
           (encodeNatural (x / 2)).reverse ++ [Γ'.bit (decide (x % 2 = 1))] := by
-        simp only [encodeNatural, encodeNat_pos_eq x hpos, List.map_cons, List.cons_append, List.reverse_cons]
+        simp only [encodeNatural, zV x hpos, List.map_cons, List.cons_append, List.reverse_cons]
       have hseq :
           Function.update (Function.update s1 .kT1 []) .kOutRev ((encodeNatural (x / 2)).reverse ++ s1 .kOutRev) =
           Function.update (Function.update s .kT1 []) .kOutRev ((encodeNatural x).reverse ++ s .kOutRev) := by
@@ -4982,9 +4982,9 @@ private lemma reaches_p4EncLoop (x : ℕ) (v : Reg) (s : K → List Γ')
           · subst hj2; simp [hj1]
           · simp [s1, hj1, hj2]
       rw [hseq] at hr2
-      exact ⟨v2, reaches_mono (reaches_trans (reaches_trans hst hr1) hr2) (by omega)⟩
+      exact ⟨v2, qC           (qA            (qA            hst hr1) hr2) (by omega)⟩
 
-private lemma reaches_phase4 (n : ℕ) (adj : Fin n → Fin n → Bool) (L : List ℕ)
+private lemma zZ (n : ℕ) (adj : Fin n → Fin n → Bool) (L : List ℕ)
     (v : Reg) (s : K → List Γ')
     (hs : s = fun k => match k with
       | .kN => uList n
@@ -5003,27 +5003,27 @@ private lemma reaches_phase4 (n : ℕ) (adj : Fin n → Fin n → Bool) (L : Lis
     induction x with
     | zero =>
       intro rest v st hP; refine ⟨{ v with sym := .comma }, ?_⟩
-      apply reaches_step; rw [step_some, denseProg, stepAux_pop, hP]
+      apply qB; rw [qF, qE, qG, hP]
       simp [uList]
     | succ x ih =>
       intro rest v st hP
       let st1 := Function.update (Function.update st .kBestPerm (uList x ++ .comma :: rest)) .kT1 (.blank :: st .kT1)
       have hst : Reaches ⟨some .p4Read, v, st⟩
           ⟨some .p4Read, { v with sym := .blank }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hP]
+        apply qB; rw [qF, qE, qG, hP]
         simp only [uList, List.replicate_succ, List.cons_append, List.head?_cons, List.tail_cons,
-          Option.getD_some, stepAux_branch, stepAux_push, stepAux_goto, st1]
+          Option.getD_some, qD, qL, qI, st1]
         rfl
       obtain ⟨v', hr⟩ := ih rest { v with sym := .blank } st1 (by simp [st1])
       have hseq : Function.update (Function.update st1 .kBestPerm rest) .kT1 (uList x ++ st1 .kT1) =
           Function.update (Function.update st .kBestPerm rest) .kT1 (uList (x + 1) ++ st .kT1) := by
         funext j; by_cases hj1 : j = .kT1
-        · subst hj1; simp [st1, uList_cons_append]
+        · subst hj1; simp [st1, qM]
         · by_cases hj2 : j = .kBestPerm
           · subst hj2; simp [hj1]
           · simp [st1, hj1, hj2]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
   have hloop : ∀ (M : List ℕ) (v : Reg) (st : K → List Γ'),
       (∀ x ∈ M, x ≤ n) → st .kBestPerm = encList M → st .kT1 = [] → st .kT2 = [] →
       ∃ v', Reaches ⟨some .p4Next, v, st⟩
@@ -5036,9 +5036,9 @@ private lemma reaches_phase4 (n : ℕ) (adj : Fin n → Fin n → Bool) (L : Lis
     | nil =>
       intro v st _ hP _ _
       refine ⟨{ v with bit := false }, ?_⟩
-      simpa using reaches_step (by
-        rw [step_some, denseProg, stepAux_peek, hP]
-        simp [encList, update_self_list st .kBestPerm [] (by simpa [encList] using hP)])
+      simpa using qB           (by
+        rw [qF, qE, qg, hP]
+        simp [encList, qH               st .kBestPerm [] (by simpa [encList] using hP)])
     | cons x xs ih =>
       intro v st hM hP hT1 hT2
       have hx : x ≤ n := hM x (List.mem_cons_self ..)
@@ -5046,7 +5046,7 @@ private lemma reaches_phase4 (n : ℕ) (adj : Fin n → Fin n → Bool) (L : Lis
       have hne : (st .kBestPerm).head?.isSome = true := by
         rw [hP_cons]; cases x <;> simp [uList, List.replicate_succ]
       have hst : Reaches ⟨some .p4Next, v, st⟩ ⟨some .p4Read, { v with bit := true }, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_peek]; simp [hne]
+        apply qB; rw [qF, qE, qg]; simp [hne]
       obtain ⟨v1, hrd⟩ := hread x (encList xs) { v with bit := true } st hP_cons
       let st1 := Function.update (Function.update st .kBestPerm (encList xs)) .kT1 (uList x ++ st .kT1)
       obtain ⟨v2, henc⟩ := reaches_p4EncLoop x v1 st1 (by simp [st1, hT1]) (by simp [st1, hT2])
@@ -5067,24 +5067,24 @@ private lemma reaches_phase4 (n : ℕ) (adj : Fin n → Fin n → Bool) (L : Lis
       rw [hseq] at hrec
       have hbound : 1 + (x + 1) + (10 * x + 2) + (xs.length * (11 * n + 5) + 1) ≤
           (x :: xs).length * (11 * n + 5) + 1 := by simp only [List.length_cons]; nlinarith
-      exact ⟨v3, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst hrd) henc) hrec) hbound⟩
+      exact ⟨v3, qC (qA (qA (qA hst hrd) henc) hrec) hbound⟩
   obtain ⟨v1, h1⟩ := hloop L v s hB (by simp [hs]) (by simp [hs]) (by simp [hs])
   let s1 := Function.update (Function.update s .kBestPerm []) .kOutRev ((L.flatMap encodeNatural).reverse ++ s .kOutRev)
-  obtain ⟨v2, h2⟩ := reaches_clear .kN .p4CleanN v1 s1
+  obtain ⟨v2, h2⟩ := qK .kN .p4CleanN v1 s1
   let s2 := Function.update s1 .kN []
   have hstep2 : Reaches ⟨some (.ret .p4CleanN), v2, s2⟩ ⟨some (.clear .kAdj .p4CleanAdj), v2, s2⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v3, h3⟩ := reaches_clear .kAdj .p4CleanAdj v2 s2
+    apply qB; rfl
+  obtain ⟨v3, h3⟩ := qK .kAdj .p4CleanAdj v2 s2
   let s3 := Function.update s2 .kAdj []
   have hstep3 : Reaches ⟨some (.ret .p4CleanAdj), v3, s3⟩ ⟨some (.revMove .kOutRev .kOut .p4Halt), v3, s3⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v4, h4⟩ := reaches_revMove (by decide : K.kOutRev ≠ K.kOut) .p4Halt v3 s3
+    apply qB; rfl
+  obtain ⟨v4, h4⟩ := qa              (by decide : K.kOutRev ≠ K.kOut) .p4Halt v3 s3
   let s4 := Function.update (Function.update s3 .kOutRev []) .kOut ((s3 .kOutRev).reverse ++ s3 .kOut)
   have hs4_eq : s4 = fun k => if k = .kOut then L.flatMap encodeNatural else [] := by
     funext k; cases k <;> simp [s4, s3, s2, s1, hs]
   have hstep4 : Reaches ⟨some (.ret .p4Halt), v4, s4⟩
       ⟨none, initReg, fun k => if k = .kOut then L.flatMap encodeNatural else []⟩ 1 := by
-    rw [← hs4_eq]; apply reaches_step; rfl
+    rw [← hs4_eq]; apply qB; rfl
   have hflat_len : ∀ M : List ℕ, (∀ x ∈ M, x ≤ n) → (M.flatMap encodeNatural).length ≤ M.length * (n + 1) := by
     intro M; induction M with
     | nil => intro _; simp
@@ -5097,44 +5097,44 @@ private lemma reaches_phase4 (n : ℕ) (adj : Fin n → Fin n → Bool) (L : Lis
       nlinarith
   have hflat_L := hflat_len L hB
   have hs1_n : (s1 .kN).length = n := by simp [s1, hs, uList]
-  have hs2_adj : (s2 .kAdj).length = n * n := by simp [s2, s1, hs, adjList_length]
+  have hs2_adj : (s2 .kAdj).length = n * n := by simp [s2, s1, hs, qx]
   have hs3_or : (s3 .kOutRev).length = (L.flatMap encodeNatural).length := by simp [s3, s2, s1, hs]
   have hbound : (L.length * (11 * n + 5) + 1) + ((s1 .kN).length + 1) + 1 +
       ((s2 .kAdj).length + 1) + 1 + ((s3 .kOutRev).length + 1) + 1 ≤
       14 * (L.length + 1) * (n + 1) + 4 * n * n + 20 := by
     rw [hs1_n, hs2_adj, hs3_or]; nlinarith
-  exact reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans h1 h2) hstep2) h3) hstep3) h4) hstep4) hbound
+  exact qC (qA (qA (qA (qA (qA (qA h1 h2) hstep2) h3) hstep3) h4) hstep4) hbound
 
 /-! ### Section 5: Verified `computeCost` Subroutine & Phase 1 (Parsing + Init) -/
 
-private def costRowFrom {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) (x : Fin n) : ℕ → ℕ → ℕ
+private def qb {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) (x : Fin n) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, y =>
     (if hy : y < n then if adj x ⟨y, hy⟩ = true ∧ π ⟨y, hy⟩ < π x then 1 else 0 else 0) +
-    costRowFrom adj π x d (y + 1)
+    qb adj π x d (y + 1)
 
-private def costFrom {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) : ℕ → ℕ → ℕ
+private def qq {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, x =>
-    (if hx : x < n then costRowFrom adj π ⟨x, hx⟩ n 0 else 0) +
-    costFrom adj π d (x + 1)
+    (if hx : x < n then qb adj π ⟨x, hx⟩ n 0 else 0) +
+    qq adj π d (x + 1)
 
 private lemma costRowFrom_eq_sum {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) (x : Fin n) :
-    costRowFrom adj π x n 0 =
+    qb adj π x n 0 =
       ∑ y : Fin n, if adj x y = true ∧ π y < π x then 1 else 0 := by
   have hgen : ∀ d k, k + d = n →
-      costRowFrom adj π x d k =
+      qb adj π x d k =
         ∑ y : Fin n, if k ≤ y.val then (if adj x y = true ∧ π y < π x then 1 else 0) else 0 := by
     intro d
     induction d with
     | zero =>
-      intro k hk; simp only [costRowFrom]
+      intro k hk; simp only [qb]
       symm; apply Finset.sum_eq_zero; intro y _
       have := y.isLt; rw [if_neg (by omega)]
     | succ d ih =>
       intro k hk
       have hkn : k < n := by omega
-      simp only [costRowFrom, dif_pos hkn]
+      simp only [qb, dif_pos hkn]
       rw [ih (k + 1) (by omega)]
       let y0 : Fin n := ⟨k, hkn⟩
       conv_rhs => rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ y0)]
@@ -5155,20 +5155,20 @@ private lemma costRowFrom_eq_sum {n : ℕ} (adj : Fin n → Fin n → Bool) (π 
   apply Finset.sum_congr rfl; intro y _; simp
 
 private lemma costFrom_eq_cost {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) :
-    costFrom adj π n 0 = cost adj π := by
+    qq       adj π n 0 = cost adj π := by
   have hgen : ∀ d k, k + d = n →
-      costFrom adj π d k =
+      qq adj π d k =
         ∑ x : Fin n, if k ≤ x.val then ∑ y : Fin n, (if adj x y = true ∧ π y < π x then 1 else 0) else 0 := by
     intro d
     induction d with
     | zero =>
-      intro k hk; simp only [costFrom]
+      intro k hk; simp only [qq]
       symm; apply Finset.sum_eq_zero; intro x _
       have := x.isLt; rw [if_neg (by omega)]
     | succ d ih =>
       intro k hk
       have hkn : k < n := by omega
-      simp only [costFrom, dif_pos hkn, costRowFrom_eq_sum]
+      simp only [qq, dif_pos hkn, costRowFrom_eq_sum]
       rw [ih (k + 1) (by omega)]
       let x0 : Fin n := ⟨k, hkn⟩
       conv_rhs => rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ x0)]
@@ -5190,7 +5190,7 @@ private lemma costFrom_eq_cost {n : ℕ} (adj : Fin n → Fin n → Bool) (π : 
   rw [Finset.card_filter, Fintype.sum_prod_type]
   apply Finset.sum_congr rfl; intro x _; simp
 
-private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin n → Bool)
+private lemma zI (isCand : Bool) {n : ℕ} (adj : Fin n → Fin n → Bool)
     (π : Perm (Fin n)) (v0 : Reg) (s : K → List Γ')
     (harr : s (if isCand then .kPerm else .kBestPerm) = encList (List.ofFn fun v : Fin n => (π v).val))
     (hdst : s (if isCand then .kCurCost else .kBestCost) = [])
@@ -5206,7 +5206,7 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
   let L : List ℕ := List.ofFn fun v : Fin n => (π v).val
   have hLlen : L.length = n := by simp [L]
   have hLenc : (encList L).length ≤ n * (n + 1) := by
-    have h1 := encList_length_le (L := L) (M := n) (fun x hx => by
+    have h1 := qT                (L := L) (M := n) (fun x hx => by
       simp only [L, List.mem_ofFn] at hx; obtain ⟨v, rfl⟩ := hx; exact le_of_lt (π v).isLt)
     simpa [hLlen] using h1
   have harr_ne : arr ≠ .kI ∧ arr ≠ .kJ ∧ arr ≠ .kVal1 ∧ arr ≠ .kVal2 ∧ arr ≠ .kArrT ∧
@@ -5223,7 +5223,7 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       ∃ v', Reaches ⟨some (.ccLoopY isCand), v, st⟩
         ⟨some (.ccLoopX isCand), v',
           Function.update (Function.update (Function.update st .kJ []) .kI (uList (x.val + 1)))
-            dst (uList (acc + costRowFrom adj π x d y))⟩
+            dst (uList (acc + qb adj π x d y))⟩
         (d * (14 * (n + 1) ^ 2 + 28) + 3 * n + 8) := by
     intro x d
     induction d with
@@ -5232,17 +5232,17 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       have hy : y = n := by omega
       subst y
       have hst1 : Reaches ⟨some (.ccLoopY isCand), v, st⟩ ⟨some (.cmpU1 .kJ .kN (.ccCmpY isCand)), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kN) (by decide) (by decide) (by decide) (.ccCmpY isCand) v st n n hJ' hN' hT1'
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kN) (by decide) (by decide) (by decide) (.ccCmpY isCand) v st n n hJ' hN' hT1'
       have hst2 : Reaches ⟨some (.ret (.ccCmpY isCand)), v1, st⟩ ⟨some (.clear .kJ (.ccClrY isCand)), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2, hcl⟩ := reaches_clear .kJ (.ccClrY isCand) v1 st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2, hcl⟩ := qK .kJ (.ccClrY isCand) v1 st
       let st1 := Function.update st .kJ []
       have hseq : Function.update st1 .kI (.blank :: st1 .kI) =
           Function.update (Function.update (Function.update st .kJ []) .kI (uList (x.val + 1)))
-            dst (uList (acc + costRowFrom adj π x 0 n)) := by
+            dst (uList (acc + qb          adj π x 0 n)) := by
         funext j; by_cases hj1 : j = dst
-        · subst hj1; simp [st1, hdst', costRowFrom, hdst_ne.1, hdst_ne.2.1]
+        · subst hj1; simp [st1, hdst', qb, hdst_ne.1, hdst_ne.2.1]
         · by_cases hj2 : j = .kI
           · subst hj2; simp [st1, hj1, hI', uList, List.replicate_succ]
           · by_cases hj3 : j = .kJ
@@ -5251,22 +5251,22 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       have hst3 : Reaches ⟨some (.ret (.ccClrY isCand)), v2, st1⟩
           ⟨some (.ccLoopX isCand), v2,
             Function.update (Function.update (Function.update st .kJ []) .kI (uList (x.val + 1)))
-              dst (uList (acc + costRowFrom adj π x 0 n))⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+              dst (uList (acc + qb          adj π x 0 n))⟩ 1 := by
+        rw [← hseq]; apply qB; rfl
       have hlenJ : (st .kJ).length = n := by simp [hJ', uList]
-      exact ⟨v2, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans hcl hst3)) (by omega)⟩
+      exact ⟨v2, qC           (qA            (qA            (qA            hst1 hcm) hst2) (qA            hcl hst3)) (by omega)⟩
     | succ d ih =>
       intro y acc v st hyd harr' hdst' hN' hAdj' hI' hJ' hV1' hV2' hAT' hArT' hT1' hT2'
       have hy : y < n := by omega
       let yf : Fin n := ⟨y, hy⟩
       have hst1 : Reaches ⟨some (.ccLoopY isCand), v, st⟩ ⟨some (.cmpU1 .kJ .kN (.ccCmpY isCand)), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (by decide) (by decide) (by decide) (.ccCmpY isCand) v st y n hJ' hN' hT1'
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (by decide) (by decide) (by decide) (.ccCmpY isCand) v st y n hJ' hN' hT1'
       have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hy]; rfl
       have hst2 : Reaches ⟨some (.ret (.ccCmpY isCand)), v1, st⟩
           ⟨some (.getAdjRow .kI .kJ (.ccGotAdj isCand)), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
-      obtain ⟨v2, _, hbit, hadj⟩ := reaches_getAdj (by decide) (by decide) (by decide) (.ccGotAdj isCand)
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
+      obtain ⟨v2, _, hbit, hadj⟩ := qz             (by decide) (by decide) (by decide) (.ccGotAdj isCand)
         v1 st adj x yf hN' hAdj' hAT' hI' hJ' hT1' hT2'
       let delta := if adj x yf = true ∧ π yf < π x then 1 else 0
       have hstepY : ∃ v3, Reaches ⟨some (.ret (.ccGotAdj isCand)), v2, st⟩
@@ -5276,9 +5276,9 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
         cases hax : adj x yf
         · have hdelta0 : delta = 0 := by simp [delta, hax]
           refine ⟨v2, ?_⟩
-          apply reaches_mono (reaches_step ?_) (by omega)
-          rw [step_some, denseProg, retStmt, stepAux_branch, hbit, hax]
-          simp only [cond_false, stepAux_push, stepAux_goto, hdelta0, Nat.add_zero]
+          apply qC           (qB           ?_) (by omega)
+          rw [qF, qE, retStmt, qD, hbit, hax]
+          simp only [cond_false, qL, qI, hdelta0, Nat.add_zero]
           congr 2; funext j; by_cases hj1 : j = .kJ
           · subst hj1; simp [hJ', uList, List.replicate_succ]
           · by_cases hj2 : j = dst
@@ -5286,23 +5286,23 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
             · simp [hj1, hj2]
         · have hst3 : Reaches ⟨some (.ret (.ccGotAdj isCand)), v2, st⟩
               ⟨some (.getListIdx arr .kI .kVal1 (.ccGotPX isCand)), v2, st⟩ 1 := by
-            apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hbit, hax]; rfl
-          obtain ⟨v3, hg1⟩ := reaches_getList harr_ne.1 harr_ne.2.2.1 harr_ne.2.2.2.2.1 harr_ne.2.2.2.2.2.1
+            apply qB; rw [qF, qE, retStmt, qD, hbit, hax]; rfl
+          obtain ⟨v3, hg1⟩ := qn harr_ne.1 harr_ne.2.2.1 harr_ne.2.2.2.2.1 harr_ne.2.2.2.2.2.1
             (by decide) (by decide) (by decide) (by decide) (by decide) (.ccGotPX isCand)
             v2 st L x.val (by omega) harr' hI' hV1' hArT' hT1'
           let st1 := Function.update st .kVal1 (uList L[x.val])
           have hst4 : Reaches ⟨some (.ret (.ccGotPX isCand)), v3, st1⟩
               ⟨some (.getListIdx arr .kJ .kVal2 (.ccGotPY isCand)), v3, st1⟩ 1 := by
-            apply reaches_step; rfl
-          obtain ⟨v4, hg2⟩ := reaches_getList harr_ne.2.1 harr_ne.2.2.2.1 harr_ne.2.2.2.2.1 harr_ne.2.2.2.2.2.1
+            apply qB; rfl
+          obtain ⟨v4, hg2⟩ := qn harr_ne.2.1 harr_ne.2.2.2.1 harr_ne.2.2.2.2.1 harr_ne.2.2.2.2.2.1
             (by decide) (by decide) (by decide) (by decide) (by decide) (.ccGotPY isCand)
             v3 st1 L y (by omega) (by simp [st1, harr_ne.2.2.1, harr']) (by simp [st1, hJ'])
             (by simp [st1, hV2']) (by simp [st1, hArT']) (by simp [st1, hT1'])
           let st2 := Function.update st1 .kVal2 (uList L[y])
           have hst5 : Reaches ⟨some (.ret (.ccGotPY isCand)), v4, st2⟩
               ⟨some (.cmpU1 .kVal2 .kVal1 (.ccCmpP isCand)), v4, st2⟩ 1 := by
-            apply reaches_step; rfl
-          obtain ⟨v5, hcmpP, hcmP⟩ := reaches_cmpU (a := .kVal2) (b := .kVal1) (by decide) (by decide) (by decide) (.ccCmpP isCand)
+            apply qB; rfl
+          obtain ⟨v5, hcmpP, hcmP⟩ := qR           (a := .kVal2) (b := .kVal1) (by decide) (by decide) (by decide) (.ccCmpP isCand)
             v4 st2 L[y] L[x.val] (by simp [st2]) (by simp [st2, st1]) (by simp [st2, st1, hT1'])
           have hLx : L[x.val] = (π x).val := by simp [L]
           have hLy : L[y] = (π yf).val := by simp [L, yf]
@@ -5318,27 +5318,27 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
           let st3 := Function.update st2 dst (uList (acc + delta))
           have hst6 : Reaches ⟨some (.ret (.ccCmpP isCand)), v5, st2⟩
               ⟨some (.clear .kVal2 (.ccClrV2 isCand)), v5, st3⟩ 1 := by
-            apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hlt_iff]
+            apply qB; rw [qF, qE, retStmt, qD, hlt_iff]
             by_cases hlt : π yf < π x
             · have hd1 : delta = 1 := by simp [delta, hax, hlt]
-              simp only [decide_eq_true_eq.mpr hlt, cond_true, stepAux_push, stepAux_goto, st3, hd1]
+              simp only [decide_eq_true_eq.mpr hlt, cond_true, qL, qI, st3, hd1]
               congr 2; funext j; by_cases hj : j = dst
               · subst hj; simp [st2, st1, dst, hdst_ne.2.2.1, hdst_ne.2.2.2.1, hdst', uList, List.replicate_succ]
               · simp [dst, hj]
             · have hd0 : delta = 0 := by simp [delta, hax, hlt]
-              simp only [decide_eq_false hlt, cond_false, stepAux_goto, st3, hd0, Nat.add_zero]
+              simp only [decide_eq_false hlt, cond_false, qI, st3, hd0, Nat.add_zero]
               congr 2; funext j; by_cases hj : j = dst
               · subst hj; simp [st2, st1, dst, hdst_ne.2.2.1, hdst_ne.2.2.2.1, hdst']
               · simp [dst, hj]
-          obtain ⟨v6, hcl2⟩ := reaches_clear .kVal2 (.ccClrV2 isCand) v5 st3
+          obtain ⟨v6, hcl2⟩ := qK .kVal2 (.ccClrV2 isCand) v5 st3
           let st4 := Function.update st3 .kVal2 []
           have hst7 : Reaches ⟨some (.ret (.ccClrV2 isCand)), v6, st4⟩
-              ⟨some (.clear .kVal1 (.ccClrV1 isCand)), v6, st4⟩ 1 := by apply reaches_step; rfl
-          obtain ⟨v7, hcl1⟩ := reaches_clear .kVal1 (.ccClrV1 isCand) v6 st4
+              ⟨some (.clear .kVal1 (.ccClrV1 isCand)), v6, st4⟩ 1 := by apply qB; rfl
+          obtain ⟨v7, hcl1⟩ := qK .kVal1 (.ccClrV1 isCand) v6 st4
           let st5 := Function.update st4 .kVal1 []
           have hst8 : Reaches ⟨some (.ret (.ccClrV1 isCand)), v7, st5⟩
               ⟨some (.ccLoopY isCand), v7, Function.update st5 .kJ (.blank :: st5 .kJ)⟩ 1 := by
-            apply reaches_step; rfl
+            apply qB; rfl
           have hseq5 : Function.update st5 .kJ (.blank :: st5 .kJ) =
               Function.update (Function.update st dst (uList (acc + delta))) .kJ (uList (y + 1)) := by
             funext j; by_cases hj1 : j = .kJ
@@ -5363,8 +5363,8 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
               ((st3 .kVal2).length + 1) + 1 + ((st4 .kVal1).length + 1) + 1 ≤
               6 * (n + 1) ^ 2 + 16 := by
             have hxlt := x.isLt; nlinarith
-          exact ⟨v7, reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-            (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst3 hg1) hst4) hg2) hst5) hcmP) hst6) hcl2) hst7) (reaches_trans hcl1 hst8)) hbound_y⟩
+          exact ⟨v7, qC (qA (qA (qA (qA
+            (qA (qA (qA (qA (qA hst3 hg1) hst4) hg2) hst5) hcmP) hst6) hcl2) hst7) (qA hcl1 hst8)) hbound_y⟩
       obtain ⟨v3, hsy⟩ := hstepY
       let st_next := Function.update (Function.update st dst (uList (acc + delta))) .kJ (uList (y + 1))
       obtain ⟨v4, hrec⟩ := ih (y + 1) (acc + delta) v3 st_next (by omega)
@@ -5380,13 +5380,13 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
         (by simp [st_next, hdst_ne.2.2.2.2.1.symm, hArT'])
         (by simp [st_next, hdst_ne.2.2.2.2.2.1.symm, hT1'])
         (by simp [st_next, hdst_ne.2.2.2.2.2.2.1.symm, hT2'])
-      have hcost_step : acc + delta + costRowFrom adj π x d (y + 1) = acc + costRowFrom adj π x (d + 1) y := by
-        simp only [costRowFrom, dif_pos hy, delta, yf]; omega
+      have hcost_step : acc + delta + qb          adj π x d (y + 1) = acc + qb          adj π x (d + 1) y := by
+        simp only [qb, dif_pos hy, delta, yf]; omega
       have hseq_end :
           Function.update (Function.update (Function.update st_next .kJ []) .kI (uList (x.val + 1)))
-            dst (uList (acc + delta + costRowFrom adj π x d (y + 1))) =
+            dst (uList (acc + delta + qb adj π x d (y + 1))) =
           Function.update (Function.update (Function.update st .kJ []) .kI (uList (x.val + 1)))
-            dst (uList (acc + costRowFrom adj π x (d + 1) y)) := by
+            dst (uList (acc + qb          adj π x (d + 1) y)) := by
         rw [hcost_step]
         funext j; by_cases hj1 : j = dst
         · subst hj1; simp
@@ -5400,7 +5400,7 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       have hbound : 1 + (2 * min y n + 2) + 1 + (6 * (n + 1) ^ 2 + 10) + (6 * (n + 1) ^ 2 + 16) +
           (d * (14 * (n + 1) ^ 2 + 28) + 3 * n + 8) ≤
           (d + 1) * (14 * (n + 1) ^ 2 + 28) + 3 * n + 8 := by nlinarith
-      exact ⟨v4, reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hadj) hsy) hrec) hbound⟩
+      exact ⟨v4, qC (qA (qA (qA (qA (qA hst1 hcm) hst2) hadj) hsy) hrec) hbound⟩
   -- Outer loop over x = 0..n-1
   have hX : ∀ (d x acc : ℕ) (v : Reg) (st : K → List Γ'),
       x + d = n →
@@ -5409,7 +5409,7 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       st .kAdjT = [] → st .kArrT = [] → st .kT1 = [] → st .kT2 = [] →
       ∃ v', Reaches ⟨some (.ccLoopX isCand), v, st⟩
         ⟨some (if isCand then .ret .ecGotCost else .p3Loop), v',
-          Function.update (Function.update st .kI []) dst (uList (acc + costFrom adj π d x))⟩
+          Function.update (Function.update st .kI []) dst (uList (acc + qq adj π d x))⟩
         (d * (18 * (n + 1) ^ 3 + 30) + 3 * n + 10) := by
     intro d
     induction d with
@@ -5418,39 +5418,39 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       have hx : x = n := by omega
       subst x
       have hst1 : Reaches ⟨some (.ccLoopX isCand), v, st⟩ ⟨some (.cmpU1 .kI .kN (.ccCmpX isCand)), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide) (.ccCmpX isCand) v st n n hI' hN' hT1'
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide) (.ccCmpX isCand) v st n n hI' hN' hT1'
       have hst2 : Reaches ⟨some (.ret (.ccCmpX isCand)), v1, st⟩ ⟨some (.clear .kI (.ccClrX isCand)), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2, hcl⟩ := reaches_clear .kI (.ccClrX isCand) v1 st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2, hcl⟩ := qK .kI (.ccClrX isCand) v1 st
       let st1 := Function.update st .kI []
-      have hseq : st1 = Function.update (Function.update st .kI []) dst (uList (acc + costFrom adj π 0 n)) := by
+      have hseq : st1 = Function.update (Function.update st .kI []) dst (uList (acc + qq       adj π 0 n)) := by
         funext j; by_cases hj1 : j = dst
-        · subst hj1; simp [st1, hdst', costFrom, hdst_ne.1]
+        · subst hj1; simp [st1, hdst', qq, hdst_ne.1]
         · by_cases hj2 : j = .kI
           · subst hj2; simp [st1, hj1]
           · simp [st1, hj1, hj2]
       have hst3 : Reaches ⟨some (.ret (.ccClrX isCand)), v2, st1⟩
           ⟨some (if isCand then .ret .ecGotCost else .p3Loop), v2,
-            Function.update (Function.update st .kI []) dst (uList (acc + costFrom adj π 0 n))⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+            Function.update (Function.update st .kI []) dst (uList (acc + qq       adj π 0 n))⟩ 1 := by
+        rw [← hseq]; apply qB; rfl
       have hlenI : (st .kI).length = n := by simp [hI', uList]
-      exact ⟨v2, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans hcl hst3)) (by omega)⟩
+      exact ⟨v2, qC           (qA            (qA            (qA            hst1 hcm) hst2) (qA            hcl hst3)) (by omega)⟩
     | succ d ih =>
       intro x acc v st hxd harr' hdst' hN' hAdj' hI' hJ' hV1' hV2' hAT' hArT' hT1' hT2'
       have hx : x < n := by omega
       let xf : Fin n := ⟨x, hx⟩
       have hst1 : Reaches ⟨some (.ccLoopX isCand), v, st⟩ ⟨some (.cmpU1 .kI .kN (.ccCmpX isCand)), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (by decide) (by decide) (by decide) (.ccCmpX isCand) v st x n hI' hN' hT1'
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (by decide) (by decide) (by decide) (.ccCmpX isCand) v st x n hI' hN' hT1'
       have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hx]; rfl
       have hst2 : Reaches ⟨some (.ret (.ccCmpX isCand)), v1, st⟩ ⟨some (.ccLoopY isCand), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
       obtain ⟨v2, hyL⟩ := hY xf n 0 acc v1 st (by omega) harr' hdst' hN' hAdj' hI'
         (by simpa [uList] using hJ') hV1' hV2' hAT' hArT' hT1' hT2'
       let st1 := Function.update (Function.update (Function.update st .kJ []) .kI (uList (x + 1)))
-        dst (uList (acc + costRowFrom adj π xf n 0))
-      obtain ⟨v3, hrec⟩ := ih (x + 1) (acc + costRowFrom adj π xf n 0) v2 st1 (by omega)
+        dst (uList (acc + qb adj π xf n 0))
+      obtain ⟨v3, hrec⟩ := ih (x + 1) (acc + qb          adj π xf n 0) v2 st1 (by omega)
         (by simp [st1, harr_ne.2.2.2.2.2.2.2.2.2.2, harr_ne.1, harr_ne.2.1, harr'])
         (by simp [st1])
         (by simp [st1, hdst_ne.2.2.2.2.2.2.2.1.symm, hN'])
@@ -5463,12 +5463,12 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
         (by simp [st1, hdst_ne.2.2.2.2.1.symm, hArT'])
         (by simp [st1, hdst_ne.2.2.2.2.2.1.symm, hT1'])
         (by simp [st1, hdst_ne.2.2.2.2.2.2.1.symm, hT2'])
-      have hcost_step : acc + costRowFrom adj π xf n 0 + costFrom adj π d (x + 1) =
-          acc + costFrom adj π (d + 1) x := by
-        simp only [costFrom, dif_pos hx, xf]; omega
+      have hcost_step : acc + qb adj π xf n 0 + qq adj π d (x + 1) =
+          acc + qq       adj π (d + 1) x := by
+        simp only [qq, dif_pos hx, xf]; omega
       have hseq_end :
-          Function.update (Function.update st1 .kI []) dst (uList (acc + costRowFrom adj π xf n 0 + costFrom adj π d (x + 1))) =
-          Function.update (Function.update st .kI []) dst (uList (acc + costFrom adj π (d + 1) x)) := by
+          Function.update (Function.update st1 .kI []) dst (uList (acc + qb adj π xf n 0 + qq adj π d (x + 1))) =
+          Function.update (Function.update st .kI []) dst (uList (acc + qq       adj π (d + 1) x)) := by
         rw [hcost_step]
         funext j; by_cases hj1 : j = dst
         · subst hj1; simp
@@ -5479,10 +5479,10 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
             · simp [st1, hj1, hj2, hj3]
       rw [hseq_end] at hrec
       have hminX : min x n ≤ n := min_le_right _ _
-      exact ⟨v3, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans hyL hrec)) (by nlinarith)⟩
+      exact ⟨v3, qC           (qA            (qA            (qA            hst1 hcm) hst2) (qA            hyL hrec)) (by nlinarith)⟩
   obtain ⟨v', hr⟩ := hX n 0 0 v0 s (by omega) harr (by simpa [uList] using hdst) hN hAdj
     (by simpa [uList] using hI) hJ hV1 hV2 hAT hArT hT1 hT2
-  have hseq : Function.update (Function.update s .kI []) dst (uList (0 + costFrom adj π n 0)) =
+  have hseq : Function.update (Function.update s .kI []) dst (uList (0 + qq adj π n 0)) =
       Function.update s dst (uList (cost adj π)) := by
     rw [Nat.zero_add, costFrom_eq_cost]
     funext j; by_cases hj1 : j = dst
@@ -5492,11 +5492,11 @@ private lemma reaches_computeCost (isCand : Bool) {n : ℕ} (adj : Fin n → Fin
       · simp [hj1, hj2]
   rw [hseq] at hr
   have hbound : n * (18 * (n + 1) ^ 3 + 30) + 3 * n + 10 ≤ 20 * (n + 1) ^ 4 + 30 := by nlinarith
-  exact ⟨v', reaches_mono hr hbound⟩
+  exact ⟨v', qC hr hbound⟩
 
 /-! #### Phase 1: Input Parsing, Parameter Computation (`B`, `s`), and Initialization -/
 
-private def initStacks (w : List Γ') : K → List Γ' :=
+private def qP (w : List Γ') : K → List Γ' :=
   fun k => if k = .kIn then w else []
 
 private def p3State (δ : Tolerance) (input : Input)
@@ -5515,7 +5515,7 @@ private def p3State (δ : Tolerance) (input : Input)
     | _ => []
 
 private lemma reaches_phase1_zero (δ : Tolerance) (input : Input) (h0 : input.1 = 0) :
-    ∃ v', Reaches ⟨some denseTM.main, initReg, initStacks (encodeInput δ input)⟩
+    ∃ v', Reaches ⟨some denseTM.main, initReg, qP (encodeInput δ input)⟩
       ⟨some .p4Next, v', fun k => match k with
         | .kN => uList input.1
         | .kAdj => adjList input.2
@@ -5527,63 +5527,63 @@ private lemma reaches_phase1_zero (δ : Tolerance) (input : Input) (h0 : input.1
   have hw : encodeInput δ input =
       encodeNatural num ++ (encodeNatural den ++ (encodeNatural input.1 ++ adjList input.2)) := by
     simp [encodeInput, adjList, num, den, List.append_assoc]
-  obtain ⟨v1, h1⟩ := reaches_p1ReadNat (dst := .kI) (by decide) (by decide) (by decide) .p1GotNum
+  obtain ⟨v1, h1⟩ := qm                (dst := .kI) (by decide) (by decide) (by decide) .p1GotNum
     num (encodeNatural den ++ (encodeNatural input.1 ++ adjList input.2))
-    initReg (initStacks (encodeInput δ input)) (by simp [initStacks, hw]) (by simp [initStacks])
-    (by simp [initStacks]) (by simp [initStacks])
-  let s1 := Function.update (Function.update (initStacks (encodeInput δ input)) .kIn
+    initReg (qP         (encodeInput δ input)) (by simp [qP        , hw]) (by simp [qP])
+    (by simp [qP        ]) (by simp [qP])
+  let s1 := Function.update (Function.update (qP (encodeInput δ input)) .kIn
     (encodeNatural den ++ (encodeNatural input.1 ++ adjList input.2))) .kI (uList num)
   have hs1_step : Reaches ⟨some (.ret .p1GotNum), v1, s1⟩ ⟨some (.p1ReadNat .kJ .p1GotDen), v1, s1⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v2, h2⟩ := reaches_p1ReadNat (dst := .kJ) (by decide) (by decide) (by decide) .p1GotDen
+    apply qB; rfl
+  obtain ⟨v2, h2⟩ := qm                (dst := .kJ) (by decide) (by decide) (by decide) .p1GotDen
     den (encodeNatural input.1 ++ adjList input.2) v1 s1
-    (by simp [s1]) (by simp [s1, initStacks]) (by simp [s1, initStacks]) (by simp [s1, initStacks])
+    (by simp [s1]) (by simp [s1, qP        ]) (by simp [s1, qP        ]) (by simp [s1, qP])
   let s2 := Function.update (Function.update s1 .kIn (encodeNatural input.1 ++ adjList input.2)) .kJ (uList den)
   have hs2_step : Reaches ⟨some (.ret .p1GotDen), v2, s2⟩ ⟨some (.p1ReadNat .kN .p1GotN), v2, s2⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v3, h3⟩ := reaches_p1ReadNat (dst := .kN) (by decide) (by decide) (by decide) .p1GotN
+    apply qB; rfl
+  obtain ⟨v3, h3⟩ := qm                (dst := .kN) (by decide) (by decide) (by decide) .p1GotN
     input.1 (adjList input.2) v2 s2
-    (by simp [s2]) (by simp [s2, s1, initStacks]) (by simp [s2, s1, initStacks]) (by simp [s2, s1, initStacks])
+    (by simp [s2]) (by simp [s2, s1, qP        ]) (by simp [s2, s1, qP        ]) (by simp [s2, s1, qP])
   let s3 := Function.update (Function.update s2 .kIn (adjList input.2)) .kN (uList input.1)
   have hs3_step : Reaches ⟨some (.ret .p1GotN), v3, s3⟩ ⟨some (.revMove .kIn .kAdjT .p1RevAdj1), v3, s3⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v4, h4⟩ := reaches_revMove (by decide : K.kIn ≠ K.kAdjT) .p1RevAdj1 v3 s3
+    apply qB; rfl
+  obtain ⟨v4, h4⟩ := qa              (by decide : K.kIn ≠ K.kAdjT) .p1RevAdj1 v3 s3
   let s4 := Function.update (Function.update s3 .kIn []) .kAdjT ((s3 .kIn).reverse ++ s3 .kAdjT)
   have hs4_step : Reaches ⟨some (.ret .p1RevAdj1), v4, s4⟩ ⟨some (.revMove .kAdjT .kAdj .p1RevAdj2), v4, s4⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v5, h5⟩ := reaches_revMove (by decide : K.kAdjT ≠ K.kAdj) .p1RevAdj2 v4 s4
+    apply qB; rfl
+  obtain ⟨v5, h5⟩ := qa              (by decide : K.kAdjT ≠ K.kAdj) .p1RevAdj2 v4 s4
   let s5 := Function.update (Function.update s4 .kAdjT []) .kAdj ((s4 .kAdjT).reverse ++ s4 .kAdj)
   have hs5_n : s5 .kN = [] := by simp [s5, s4, s3, h0, uList]
   have hs5_step : Reaches ⟨some (.ret .p1RevAdj2), v5, s5⟩
       ⟨some (.clear .kI .p1ZeroClrI), { v5 with bit := false }, s5⟩ 1 := by
-    apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_peek, hs5_n]; rfl
-  obtain ⟨v6, h6⟩ := reaches_clear .kI .p1ZeroClrI { v5 with bit := false } s5
+    apply qB; rw [qF, qE, retStmt, qg, hs5_n]; rfl
+  obtain ⟨v6, h6⟩ := qK .kI .p1ZeroClrI { v5 with bit := false } s5
   let s6 := Function.update s5 .kI []
   have hs6_step : Reaches ⟨some (.ret .p1ZeroClrI), v6, s6⟩ ⟨some (.clear .kJ .p1ZeroClrJ), v6, s6⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v7, h7⟩ := reaches_clear .kJ .p1ZeroClrJ v6 s6
+    apply qB; rfl
+  obtain ⟨v7, h7⟩ := qK .kJ .p1ZeroClrJ v6 s6
   let s7 := Function.update s6 .kJ []
   have hs7_eq : s7 = fun k => match k with
       | .kN => uList input.1
       | .kAdj => adjList input.2
       | .kBestPerm => encList []
       | _ => [] := by
-    funext k; cases k <;> simp [s7, s6, s5, s4, s3, s2, s1, initStacks, encList]
+    funext k; cases k <;> simp [s7, s6, s5, s4, s3, s2, s1, qP, encList]
   have hs7_step : Reaches ⟨some (.ret .p1ZeroClrJ), v7, s7⟩
       ⟨some .p4Next, v7, fun k => match k with
         | .kN => uList input.1
         | .kAdj => adjList input.2
         | .kBestPerm => encList []
         | _ => []⟩ 1 := by
-    rw [← hs7_eq]; apply reaches_step; rfl
-  have hl3 : (s3 .kIn).length = 0 := by simp [s3, adjList_length, h0]
-  have hl4 : (s4 .kAdjT).length = 0 := by simp [s4, s3, s2, s1, initStacks, adjList_length, h0]
+    rw [← hs7_eq]; apply qB; rfl
+  have hl3 : (s3 .kIn).length = 0 := by simp [s3, qx, h0]
+  have hl4 : (s4 .kAdjT).length = 0 := by simp [s4, s3, s2, s1, qP, qx, h0]
   have hl5 : (s5 .kI).length = num := by simp [s5, s4, s3, s2, s1, uList]
   have hl6 : (s6 .kJ).length = den := by simp [s6, s5, s4, s3, s2, uList]
-  exact ⟨v7, reaches_mono
-    (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-      (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-        (reaches_trans h1 hs1_step) h2) hs2_step) h3) hs3_step) h4) hs4_step) h5) hs5_step) h6) hs6_step) h7) hs7_step)
+  exact ⟨v7, qC
+    (qA (qA (qA (qA (qA (qA
+      (qA (qA (qA (qA (qA (qA
+        (qA h1 hs1_step) h2) hs2_step) h3) hs3_step) h4) hs4_step) h5) hs5_step) h6) hs6_step) h7) hs7_step)
     (by
       rw [hl3, hl4, hl5, hl6, h0]
       dsimp only [num, den]
@@ -5595,7 +5595,7 @@ private lemma reaches_phase1_zero (δ : Tolerance) (input : Input) (h0 : input.1
         Nat.le_self_pow (by decide) _
       omega)⟩
 
-private def p1MidState (δ : Tolerance) (input : Input) : K → List Γ' :=
+private def qV (δ : Tolerance) (input : Input) : K → List Γ' :=
   let B := paramB δ.val.num.natAbs δ.val.den
   let s := paramS B
   fun k => match k with
@@ -5605,12 +5605,12 @@ private def p1MidState (δ : Tolerance) (input : Input) : K → List Γ' :=
     | .kSlen => uList s
     | _ => []
 
-private def p1S10State (δ : Tolerance) (input : Input) : K → List Γ' :=
+private def ql (δ : Tolerance) (input : Input) : K → List Γ' :=
   let B := paramB δ.val.num.natAbs δ.val.den
   fun k => match k with
     | .kN => uList input.1 | .kAdj => adjList input.2 | .kB => uList B | _ => []
 
-private def p1S5State (δ : Tolerance) (input : Input) : K → List Γ' :=
+private def qj (δ : Tolerance) (input : Input) : K → List Γ' :=
   fun k => match k with
     | .kI => uList δ.val.num.natAbs | .kJ => uList δ.val.den
     | .kN => uList input.1 | .kAdj => adjList input.2 | _ => []
@@ -5703,8 +5703,8 @@ private lemma p1B2_bound (num den B n : ℕ) (hBp : 1 ≤ B) :
 
 private lemma reaches_phase1_paramsA1 (δ : Tolerance) (input : Input) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some denseTM.main, initReg, initStacks (encodeInput δ input)⟩
-      ⟨some (.ret .p1RevAdj2), v', p1S5State δ input⟩
+    ∃ v', Reaches ⟨some denseTM.main, initReg, qP (encodeInput δ input)⟩
+      ⟨some (.ret .p1RevAdj2), v', qj δ input⟩
       (7 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 40) := by
   intro B
   let num := δ.val.num.natAbs
@@ -5712,253 +5712,253 @@ private lemma reaches_phase1_paramsA1 (δ : Tolerance) (input : Input) :
   have hw : encodeInput δ input =
       encodeNatural num ++ (encodeNatural den ++ (encodeNatural input.1 ++ adjList input.2)) := by
     simp [encodeInput, adjList, num, den, List.append_assoc]
-  obtain ⟨v1, h1⟩ := reaches_p1ReadNat (dst := .kI) (by decide) (by decide) (by decide) .p1GotNum
+  obtain ⟨v1, h1⟩ := qm                (dst := .kI) (by decide) (by decide) (by decide) .p1GotNum
     num (encodeNatural den ++ (encodeNatural input.1 ++ adjList input.2))
-    initReg (initStacks (encodeInput δ input)) (by simp [initStacks, hw]) (by simp [initStacks])
-    (by simp [initStacks]) (by simp [initStacks])
-  let s1 := Function.update (Function.update (initStacks (encodeInput δ input)) .kIn
+    initReg (qP         (encodeInput δ input)) (by simp [qP        , hw]) (by simp [qP])
+    (by simp [qP        ]) (by simp [qP])
+  let s1 := Function.update (Function.update (qP (encodeInput δ input)) .kIn
     (encodeNatural den ++ (encodeNatural input.1 ++ adjList input.2))) .kI (uList num)
   have hs1_st : Reaches ⟨some (.ret .p1GotNum), v1, s1⟩ ⟨some (.p1ReadNat .kJ .p1GotDen), v1, s1⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v2, h2⟩ := reaches_p1ReadNat (dst := .kJ) (by decide) (by decide) (by decide) .p1GotDen
+    apply qB; rfl
+  obtain ⟨v2, h2⟩ := qm                (dst := .kJ) (by decide) (by decide) (by decide) .p1GotDen
     den (encodeNatural input.1 ++ adjList input.2) v1 s1
-    (by simp [s1]) (by simp [s1, initStacks]) (by simp [s1, initStacks]) (by simp [s1, initStacks])
+    (by simp [s1]) (by simp [s1, qP        ]) (by simp [s1, qP        ]) (by simp [s1, qP])
   let s2 := Function.update (Function.update s1 .kIn (encodeNatural input.1 ++ adjList input.2)) .kJ (uList den)
   have hs2_st : Reaches ⟨some (.ret .p1GotDen), v2, s2⟩ ⟨some (.p1ReadNat .kN .p1GotN), v2, s2⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v3, h3⟩ := reaches_p1ReadNat (dst := .kN) (by decide) (by decide) (by decide) .p1GotN
+    apply qB; rfl
+  obtain ⟨v3, h3⟩ := qm                (dst := .kN) (by decide) (by decide) (by decide) .p1GotN
     input.1 (adjList input.2) v2 s2
-    (by simp [s2]) (by simp [s2, s1, initStacks]) (by simp [s2, s1, initStacks]) (by simp [s2, s1, initStacks])
+    (by simp [s2]) (by simp [s2, s1, qP        ]) (by simp [s2, s1, qP        ]) (by simp [s2, s1, qP])
   let s3 := Function.update (Function.update s2 .kIn (adjList input.2)) .kN (uList input.1)
   have hs3_st : Reaches ⟨some (.ret .p1GotN), v3, s3⟩ ⟨some (.revMove .kIn .kAdjT .p1RevAdj1), v3, s3⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v4, h4⟩ := reaches_revMove (by decide : K.kIn ≠ K.kAdjT) .p1RevAdj1 v3 s3
+    apply qB; rfl
+  obtain ⟨v4, h4⟩ := qa              (by decide : K.kIn ≠ K.kAdjT) .p1RevAdj1 v3 s3
   let s4 := Function.update (Function.update s3 .kIn []) .kAdjT ((s3 .kIn).reverse ++ s3 .kAdjT)
   have hs4_st : Reaches ⟨some (.ret .p1RevAdj1), v4, s4⟩ ⟨some (.revMove .kAdjT .kAdj .p1RevAdj2), v4, s4⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v5, h5⟩ := reaches_revMove (by decide : K.kAdjT ≠ K.kAdj) .p1RevAdj2 v4 s4
+    apply qB; rfl
+  obtain ⟨v5, h5⟩ := qa              (by decide : K.kAdjT ≠ K.kAdj) .p1RevAdj2 v4 s4
   let s5 := Function.update (Function.update s4 .kAdjT []) .kAdj ((s4 .kAdjT).reverse ++ s4 .kAdj)
-  have hs5_eq : s5 = p1S5State δ input := by
-    funext k; cases k <;> simp [s5, p1S5State, s4, s3, s2, s1, initStacks, num, den]
+  have hs5_eq : s5 = qj        δ input := by
+    funext k; cases k <;> simp [s5, qj, s4, s3, s2, s1, qP, num, den]
   have h5' : Reaches ⟨some (.revMove .kAdjT .kAdj .p1RevAdj2), v4, s4⟩
-      ⟨some (.ret .p1RevAdj2), v5, p1S5State δ input⟩ ((s4 .kAdjT).length + 1) := by
+      ⟨some (.ret .p1RevAdj2), v5, qj        δ input⟩ ((s4 .kAdjT).length + 1) := by
     rw [← hs5_eq]; exact h5
-  have hl3 : (s3 .kIn).length = input.1 * input.1 := by simp [s3, adjList_length]
-  have hl4 : (s4 .kAdjT).length = input.1 * input.1 := by simp [s4, s3, s2, s1, initStacks, adjList_length]
-  have ht1 := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans (reaches_trans (reaches_trans h1 hs1_st) h2) hs2_st) h3) hs3_st) h4) hs4_st) h5'
-  exact ⟨v5, reaches_mono ht1 (by
+  have hl3 : (s3 .kIn).length = input.1 * input.1 := by simp [s3, qx]
+  have hl4 : (s4 .kAdjT).length = input.1 * input.1 := by simp [s4, s3, s2, s1, qP, qx]
+  have ht1 := qA (qA (qA (qA (qA
+    (qA (qA (qA h1 hs1_st) h2) hs2_st) h3) hs3_st) h4) hs4_st) h5'
+  exact ⟨v5, qC           ht1 (by
     rw [hl3, hl4]
-    exact p1A1_bound num den B input.1 (paramB_pos num den))⟩
+    exact p1A1_bound num den B input.1 (qt num den))⟩
 
 private lemma reaches_phase1_paramsA2 (δ : Tolerance) (input : Input) (hn : 0 < input.1) (v5 : Reg) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some (.ret .p1RevAdj2), v5, p1S5State δ input⟩
-      ⟨some (.ret .p1ClrJ), v', p1S10State δ input⟩
+    ∃ v', Reaches ⟨some (.ret .p1RevAdj2), v5, qj δ input⟩
+      ⟨some (.ret .p1ClrJ), v', ql δ input⟩
       (5 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 30) := by
   intro B
   let num := δ.val.num.natAbs
   let den := δ.val.den
   have hnum_pos : 0 < num := Int.natAbs_pos.mpr (ne_of_gt (Rat.num_pos.mpr δ.2))
-  let s5c := p1S5State δ input
+  let s5c := qj δ input
   have hs5_n_ne : (s5c .kN).head?.isSome = true := by
-    simp only [s5c, p1S5State, uList]; cases h : input.1 with | zero => omega | succ k => simp [List.replicate_succ]
+    simp only [s5c, qj, uList]; cases h : input.1 with | zero => omega | succ k => simp [List.replicate_succ]
   have hs5_st : Reaches ⟨some (.ret .p1RevAdj2), v5, s5c⟩
       ⟨some (.copyU1 .kJ .kVal1 .p1DblDen1), { v5 with bit := true }, s5c⟩ 1 := by
-    apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_peek]; simp [hs5_n_ne]
-  obtain ⟨v6, h6⟩ := reaches_copyU (src := .kJ) (dst := .kVal1) (by decide) (by decide) (by decide)
+    apply qB; rw [qF, qE, retStmt, qg]; simp [hs5_n_ne]
+  obtain ⟨v6, h6⟩ := qh            (src := .kJ) (dst := .kVal1) (by decide) (by decide) (by decide)
     .p1DblDen1 { v5 with bit := true } s5c den rfl rfl
   let s6 := Function.update s5c .kVal1 (uList den ++ s5c .kVal1)
   have hs6_st : Reaches ⟨some (.ret .p1DblDen1), v6, s6⟩ ⟨some (.copyU1 .kJ .kVal1 .p1DblDen2), v6, s6⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v7, h7⟩ := reaches_copyU (src := .kJ) (dst := .kVal1) (by decide) (by decide) (by decide)
-    .p1DblDen2 v6 s6 den (by simp [s6, s5c, p1S5State, den]) (by simp [s6, s5c, p1S5State])
+    apply qB; rfl
+  obtain ⟨v7, h7⟩ := qh            (src := .kJ) (dst := .kVal1) (by decide) (by decide) (by decide)
+    .p1DblDen2 v6 s6 den (by simp [s6, s5c, qj       , den]) (by simp [s6, s5c, qj])
   let s7 := Function.update s6 .kVal1 (uList den ++ s6 .kVal1)
   have hs7_v1 : s7 .kVal1 = uList (2 * den) := by
-    simp only [s7, s6, s5c, p1S5State, Function.update_self, List.append_nil, uList, ← List.replicate_add]
+    simp only [s7, s6, s5c, qj, Function.update_self, List.append_nil, uList, ← List.replicate_add]
     congr 1; omega
   have hs7_st : Reaches ⟨some (.ret .p1DblDen2), v7, s7⟩ ⟨some (.divUCmp1 .kVal1 .kI .kB .p1GotDiv), v7, s7⟩ 1 := by
-    apply reaches_step; rfl
+    apply qB; rfl
   obtain ⟨v8, h8⟩ := reaches_divU (a := .kVal1) (b := .kI) (q := .kB) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) .p1GotDiv v7 s7 (2 * den) num hnum_pos
-    hs7_v1 (by simp [s7, s6, s5c, p1S5State, num]) (by simp [s7, s6, s5c, p1S5State]) (by simp [s7, s6, s5c, p1S5State])
+    hs7_v1 (by simp [s7, s6, s5c, qj       , num]) (by simp [s7, s6, s5c, qj       ]) (by simp [s7, s6, s5c, qj])
   let s8 := Function.update (Function.update s7 .kVal1 []) .kB (uList (2 * den / num) ++ s7 .kB)
   let s8' := Function.update s8 .kB (uList B)
   have hs8_st : Reaches ⟨some (.ret .p1GotDiv), v8, s8⟩ ⟨some (.clear .kI .p1ClrI), v8, s8'⟩ 1 := by
-    apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_push, stepAux_goto]
+    apply qB; rw [qF, qE, retStmt, qL, qI]
     congr 2; funext j; by_cases hj : j = .kB
-    · subst hj; simp [s8', s8, s7, s6, s5c, p1S5State, B, paramB, num, den, uList, List.replicate_succ]
+    · subst hj; simp [s8', s8, s7, s6, s5c, qj, B, paramB, num, den, uList, List.replicate_succ]
     · simp [s8', hj]
-  obtain ⟨v9, h9⟩ := reaches_clear .kI .p1ClrI v8 s8'
+  obtain ⟨v9, h9⟩ := qK .kI .p1ClrI v8 s8'
   let s9 := Function.update s8' .kI []
   have hs9_st : Reaches ⟨some (.ret .p1ClrI), v9, s9⟩ ⟨some (.clear .kJ .p1ClrJ), v9, s9⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v10, h10⟩ := reaches_clear .kJ .p1ClrJ v9 s9
+    apply qB; rfl
+  obtain ⟨v10, h10⟩ := qK .kJ .p1ClrJ v9 s9
   let s10 := Function.update s9 .kJ []
-  have hs10_eq : s10 = p1S10State δ input := by
-    funext k; cases k <;> simp [s10, p1S10State, s9, s8', s8, s7, s6, s5c, p1S5State, B]
-  have h10' : Reaches ⟨some (.clear .kJ .p1ClrJ), v9, s9⟩ ⟨some (.ret .p1ClrJ), v10, p1S10State δ input⟩ ((s9 .kJ).length + 1) := by
+  have hs10_eq : s10 = ql         δ input := by
+    funext k; cases k <;> simp [s10, ql, s9, s8', s8, s7, s6, s5c, qj, B]
+  have h10' : Reaches ⟨some (.clear .kJ .p1ClrJ), v9, s9⟩ ⟨some (.ret .p1ClrJ), v10, ql         δ input⟩ ((s9 .kJ).length + 1) := by
     rw [← hs10_eq]; exact h10
-  have hl8' : (s8' .kI).length = num := by simp [s8', s8, s7, s6, s5c, p1S5State, uList, num]
-  have hl9 : (s9 .kJ).length = den := by simp [s9, s8', s8, s7, s6, s5c, p1S5State, uList, den]
-  have ht2 := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans (reaches_trans (reaches_trans (reaches_trans hs5_st h6) hs6_st) h7) hs7_st) h8) hs8_st) h9) hs9_st) h10'
-  exact ⟨v10, reaches_mono ht2 (by
+  have hl8' : (s8' .kI).length = num := by simp [s8', s8, s7, s6, s5c, qj, uList, num]
+  have hl9 : (s9 .kJ).length = den := by simp [s9, s8', s8, s7, s6, s5c, qj, uList, den]
+  have ht2 := qA (qA (qA (qA (qA
+    (qA (qA (qA (qA hs5_st h6) hs6_st) h7) hs7_st) h8) hs8_st) h9) hs9_st) h10'
+  exact ⟨v10, qC           ht2 (by
     rw [hl8', hl9]
-    exact p1A2_bound num den B input.1 (paramB_pos num den))⟩
+    exact p1A2_bound num den B input.1 (qt num den))⟩
 
 private lemma reaches_phase1_paramsA (δ : Tolerance) (input : Input) (hn : 0 < input.1) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some denseTM.main, initReg, initStacks (encodeInput δ input)⟩
-      ⟨some (.ret .p1ClrJ), v', p1S10State δ input⟩
+    ∃ v', Reaches ⟨some denseTM.main, initReg, qP (encodeInput δ input)⟩
+      ⟨some (.ret .p1ClrJ), v', ql δ input⟩
       (12 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 70) := by
   intro B
   obtain ⟨v5, h1⟩ := reaches_phase1_paramsA1 δ input
   obtain ⟨v10, h2⟩ := reaches_phase1_paramsA2 δ input hn v5
-  exact ⟨v10, reaches_mono (reaches_trans h1 h2) (by dsimp only [B]; omega)⟩
+  exact ⟨v10, qC           (qA            h1 h2) (by dsimp only [B]; omega)⟩
 
-private def p1S17State (δ : Tolerance) (input : Input) : K → List Γ' :=
+private def qe (δ : Tolerance) (input : Input) : K → List Γ' :=
   let B := paramB δ.val.num.natAbs δ.val.den
   fun k => match k with
     | .kN => uList input.1 | .kAdj => adjList input.2 | .kB => uList B | .kVal2 => uList (B ^ 4) | _ => []
 
 private lemma reaches_phase1_paramsB1 (δ : Tolerance) (input : Input) (v10 : Reg) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some (.ret .p1ClrJ), v10, p1S10State δ input⟩
-      ⟨some (.copyU1 .kVal2 .kSlen .p1AddS1), v', p1S17State δ input⟩
+    ∃ v', Reaches ⟨some (.ret .p1ClrJ), v10, ql δ input⟩
+      ⟨some (.copyU1 .kVal2 .kSlen .p1AddS1), v', qe δ input⟩
       (5 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 30) := by
   intro B
   let num := δ.val.num.natAbs
   let den := δ.val.den
-  let s10c := p1S10State δ input
+  let s10c := ql δ input
   have hs10_st : Reaches ⟨some (.ret .p1ClrJ), v10, s10c⟩ ⟨some (.copyU1 .kB .kI .p1MulB), v10, s10c⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v11, h11⟩ := reaches_copyU (src := .kB) (dst := .kI) (by decide) (by decide) (by decide) .p1MulB v10 s10c B rfl rfl
+    apply qB; rfl
+  obtain ⟨v11, h11⟩ := qh            (src := .kB) (dst := .kI) (by decide) (by decide) (by decide) .p1MulB v10 s10c B rfl rfl
   let s11 := Function.update s10c .kI (uList B ++ s10c .kI)
   have hs11_st : Reaches ⟨some (.ret .p1MulB), v11, s11⟩ ⟨some (.mulULoop .kB .kI .kVal1 .p1GotB2), v11, s11⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v12, h12⟩ := reaches_mulU (a := .kB) (b := .kI) (dst := .kVal1) (by decide) (by decide) (by decide) (by decide) (by decide)
+    apply qB; rfl
+  obtain ⟨v12, h12⟩ := zd           (a := .kB) (b := .kI) (dst := .kVal1) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) .p1GotB2 v11 s11 B B
-    (by simp [s11, s10c, p1S10State, B]) (by simp [s11, s10c, p1S10State]) (by simp [s11, s10c, p1S10State]) (by simp [s11, s10c, p1S10State])
+    (by simp [s11, s10c, ql        , B]) (by simp [s11, s10c, ql        ]) (by simp [s11, s10c, ql        ]) (by simp [s11, s10c, ql])
   let s12 := Function.update s11 .kVal1 (uList (B * B) ++ s11 .kVal1)
   have hs12_st : Reaches ⟨some (.ret .p1GotB2), v12, s12⟩ ⟨some (.clear .kI .p1ClrIB2), v12, s12⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v13, h13⟩ := reaches_clear .kI .p1ClrIB2 v12 s12
+    apply qB; rfl
+  obtain ⟨v13, h13⟩ := qK .kI .p1ClrIB2 v12 s12
   let s13 := Function.update s12 .kI []
   let s13c : K → List Γ' := fun k => match k with
     | .kN => uList input.1 | .kAdj => adjList input.2 | .kB => uList B | .kVal1 => uList (B * B) | _ => []
   have hs13_eq : s13 = s13c := by
-    funext k; cases k <;> simp [s13, s13c, s12, s11, s10c, p1S10State, B]
+    funext k; cases k <;> simp [s13, s13c, s12, s11, s10c, ql, B]
   have h13' : Reaches ⟨some (.clear .kI .p1ClrIB2), v12, s12⟩ ⟨some (.ret .p1ClrIB2), v13, s13c⟩ ((s12 .kI).length + 1) := by
     rw [← hs13_eq]; exact h13
   have hs13_st : Reaches ⟨some (.ret .p1ClrIB2), v13, s13c⟩ ⟨some (.copyU1 .kVal1 .kI .p1MulB2), v13, s13c⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v14, h14⟩ := reaches_copyU (src := .kVal1) (dst := .kI) (by decide) (by decide) (by decide) .p1MulB2 v13 s13c (B * B) rfl rfl
+    apply qB; rfl
+  obtain ⟨v14, h14⟩ := qh            (src := .kVal1) (dst := .kI) (by decide) (by decide) (by decide) .p1MulB2 v13 s13c (B * B) rfl rfl
   let s14 := Function.update s13c .kI (uList (B * B) ++ s13c .kI)
   have hs14_st : Reaches ⟨some (.ret .p1MulB2), v14, s14⟩ ⟨some (.mulULoop .kVal1 .kI .kVal2 .p1GotB4), v14, s14⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v15, h15⟩ := reaches_mulU (a := .kVal1) (b := .kI) (dst := .kVal2) (by decide) (by decide) (by decide) (by decide) (by decide)
+    apply qB; rfl
+  obtain ⟨v15, h15⟩ := zd           (a := .kVal1) (b := .kI) (dst := .kVal2) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (by decide) .p1GotB4 v14 s14 (B * B) (B * B)
     (by simp [s14, s13c]) (by simp [s14, s13c]) (by simp [s14, s13c]) (by simp [s14, s13c])
   let s15 := Function.update s14 .kVal2 (uList (B * B * (B * B)) ++ s14 .kVal2)
   have hs15_st : Reaches ⟨some (.ret .p1GotB4), v15, s15⟩ ⟨some (.clear .kI .p1ClrIB4), v15, s15⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v16, h16⟩ := reaches_clear .kI .p1ClrIB4 v15 s15
+    apply qB; rfl
+  obtain ⟨v16, h16⟩ := qK .kI .p1ClrIB4 v15 s15
   let s16 := Function.update s15 .kI []
   have hs16_st : Reaches ⟨some (.ret .p1ClrIB4), v16, s16⟩ ⟨some (.clear .kVal1 .p1ClrVal1), v16, s16⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v17, h17⟩ := reaches_clear .kVal1 .p1ClrVal1 v16 s16
+    apply qB; rfl
+  obtain ⟨v17, h17⟩ := qK .kVal1 .p1ClrVal1 v16 s16
   let s17 := Function.update s16 .kVal1 []
-  have hs17_eq : s17 = p1S17State δ input := by
+  have hs17_eq : s17 = qe         δ input := by
     have hB4 : B * B * (B * B) = B ^ 4 := by ring
-    funext k; cases k <;> simp [s17, p1S17State, s16, s15, s14, s13c, hB4, B]
-  have h17' : Reaches ⟨some (.clear .kVal1 .p1ClrVal1), v16, s16⟩ ⟨some (.ret .p1ClrVal1), v17, p1S17State δ input⟩ ((s16 .kVal1).length + 1) := by
+    funext k; cases k <;> simp [s17, qe, s16, s15, s14, s13c, hB4, B]
+  have h17' : Reaches ⟨some (.clear .kVal1 .p1ClrVal1), v16, s16⟩ ⟨some (.ret .p1ClrVal1), v17, qe         δ input⟩ ((s16 .kVal1).length + 1) := by
     rw [← hs17_eq]; exact h17
-  have hs17_st : Reaches ⟨some (.ret .p1ClrVal1), v17, p1S17State δ input⟩ ⟨some (.copyU1 .kVal2 .kSlen .p1AddS1), v17, p1S17State δ input⟩ 1 := by
-    apply reaches_step; rfl
-  have hl12 : (s12 .kI).length = B := by simp [s12, s11, s10c, p1S10State, uList]
+  have hs17_st : Reaches ⟨some (.ret .p1ClrVal1), v17, qe         δ input⟩ ⟨some (.copyU1 .kVal2 .kSlen .p1AddS1), v17, qe         δ input⟩ 1 := by
+    apply qB; rfl
+  have hl12 : (s12 .kI).length = B := by simp [s12, s11, s10c, ql, uList]
   have hl15 : (s15 .kI).length = B * B := by simp [s15, s14, s13c, uList]
   have hl16 : (s16 .kVal1).length = B * B := by simp [s16, s15, s14, s13c, uList]
-  have htB := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans (reaches_trans (reaches_trans
+  have htB := qA (qA (qA (qA (qA
+    (qA (qA (qA (qA (qA (qA
+    (qA (qA (qA
       hs10_st h11) hs11_st) h12) hs12_st) h13') hs13_st) h14) hs14_st) h15) hs15_st) h16) hs16_st) h17') hs17_st
-  exact ⟨v17, reaches_mono htB (by
+  exact ⟨v17, qC           htB (by
     rw [hl12, hl15, hl16]
-    exact p1B1_bound num den B input.1 (paramB_pos num den))⟩
+    exact p1B1_bound num den B input.1 (qt num den))⟩
 
 private lemma reaches_phase1_paramsB2 (δ : Tolerance) (input : Input) (v17 : Reg) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some (.copyU1 .kVal2 .kSlen .p1AddS1), v17, p1S17State δ input⟩
-      ⟨some .p1InitSG, v', p1MidState δ input⟩
+    ∃ v', Reaches ⟨some (.copyU1 .kVal2 .kSlen .p1AddS1), v17, qe δ input⟩
+      ⟨some .p1InitSG, v', qV δ input⟩
       (3 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 20) := by
   intro B
   let s := paramS B
   let num := δ.val.num.natAbs
   let den := δ.val.den
-  let s17c := p1S17State δ input
-  obtain ⟨v18, h18⟩ := reaches_copyU (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS1 v17 s17c (B ^ 4) rfl rfl
+  let s17c := qe δ input
+  obtain ⟨v18, h18⟩ := qh            (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS1 v17 s17c (B ^ 4) rfl rfl
   let s18 := Function.update s17c .kSlen (uList (B ^ 4) ++ s17c .kSlen)
   have hs18_st : Reaches ⟨some (.ret .p1AddS1), v18, s18⟩ ⟨some (.copyU1 .kVal2 .kSlen .p1AddS2), v18, s18⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v19, h19⟩ := reaches_copyU (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS2 v18 s18 (B ^ 4)
-    (by simp [s18, s17c, p1S17State, B]) (by simp [s18, s17c, p1S17State])
+    apply qB; rfl
+  obtain ⟨v19, h19⟩ := qh            (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS2 v18 s18 (B ^ 4)
+    (by simp [s18, s17c, qe        , B]) (by simp [s18, s17c, qe])
   let s19 := Function.update s18 .kSlen (uList (B ^ 4) ++ s18 .kSlen)
   have hs19_st : Reaches ⟨some (.ret .p1AddS2), v19, s19⟩ ⟨some (.copyU1 .kVal2 .kSlen .p1AddS3), v19, s19⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v20, h20⟩ := reaches_copyU (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS3 v19 s19 (B ^ 4)
-    (by simp [s19, s18, s17c, p1S17State, B]) (by simp [s19, s18, s17c, p1S17State])
+    apply qB; rfl
+  obtain ⟨v20, h20⟩ := qh            (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS3 v19 s19 (B ^ 4)
+    (by simp [s19, s18, s17c, qe        , B]) (by simp [s19, s18, s17c, qe])
   let s20 := Function.update s19 .kSlen (uList (B ^ 4) ++ s19 .kSlen)
   have hs20_st : Reaches ⟨some (.ret .p1AddS3), v20, s20⟩ ⟨some (.copyU1 .kVal2 .kSlen .p1AddS4), v20, s20⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v21, h21⟩ := reaches_copyU (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS4 v20 s20 (B ^ 4)
-    (by simp [s20, s19, s18, s17c, p1S17State, B]) (by simp [s20, s19, s18, s17c, p1S17State])
+    apply qB; rfl
+  obtain ⟨v21, h21⟩ := qh            (src := .kVal2) (dst := .kSlen) (by decide) (by decide) (by decide) .p1AddS4 v20 s20 (B ^ 4)
+    (by simp [s20, s19, s18, s17c, qe        , B]) (by simp [s20, s19, s18, s17c, qe])
   let s21 := Function.update s20 .kSlen (uList (B ^ 4) ++ s20 .kSlen)
   have hs21_st : Reaches ⟨some (.ret .p1AddS4), v21, s21⟩ ⟨some (.clear .kVal2 .p1ClrVal2), v21, s21⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v22, h22⟩ := reaches_clear .kVal2 .p1ClrVal2 v21 s21
+    apply qB; rfl
+  obtain ⟨v22, h22⟩ := qK .kVal2 .p1ClrVal2 v21 s21
   let s22 := Function.update s21 .kVal2 []
-  have hs22_eq : s22 = p1MidState δ input := by
+  have hs22_eq : s22 = qV         δ input := by
     have hs21_sl : s21 .kSlen = uList s := by
-      simp only [s21, s20, s19, s18, s17c, p1S17State, Function.update_self, List.append_nil, uList, ← List.replicate_add]
+      simp only [s21, s20, s19, s18, s17c, qe, Function.update_self, List.append_nil, uList, ← List.replicate_add]
       congr 1; dsimp [s, paramS]; ring
     funext k; cases k
-    case kSlen => simp only [s22, p1MidState, Function.update_of_ne (by decide : K.kSlen ≠ K.kVal2), hs21_sl, B, s]
-    all_goals simp [s22, p1MidState, s21, s20, s19, s18, s17c, p1S17State, B]
-  have hs22_st : Reaches ⟨some (.ret .p1ClrVal2), v22, s22⟩ ⟨some .p1InitSG, v22, p1MidState δ input⟩ 1 := by
-    rw [← hs22_eq]; apply reaches_step; rfl
-  have hl21 : (s21 .kVal2).length = B ^ 4 := by simp [s21, s20, s19, s18, s17c, p1S17State, uList, B]
-  have htC := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans (reaches_trans (reaches_trans (reaches_trans
+    case kSlen => simp only [s22, qV        , Function.update_of_ne (by decide : K.kSlen ≠ K.kVal2), hs21_sl, B, s]
+    all_goals simp [s22, qV, s21, s20, s19, s18, s17c, qe, B]
+  have hs22_st : Reaches ⟨some (.ret .p1ClrVal2), v22, s22⟩ ⟨some .p1InitSG, v22, qV         δ input⟩ 1 := by
+    rw [← hs22_eq]; apply qB; rfl
+  have hl21 : (s21 .kVal2).length = B ^ 4 := by simp [s21, s20, s19, s18, s17c, qe, uList, B]
+  have htC := qA (qA (qA (qA (qA
+    (qA (qA (qA (qA
       h18 hs18_st) h19) hs19_st) h20) hs20_st) h21) hs21_st) h22) hs22_st
-  exact ⟨v22, reaches_mono htC (by
+  exact ⟨v22, qC           htC (by
     rw [hl21]
-    exact p1B2_bound num den B input.1 (paramB_pos num den))⟩
+    exact p1B2_bound num den B input.1 (qt num den))⟩
 
 private lemma reaches_phase1_paramsB (δ : Tolerance) (input : Input) (v10 : Reg) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some (.ret .p1ClrJ), v10, p1S10State δ input⟩
-      ⟨some .p1InitSG, v', p1MidState δ input⟩
+    ∃ v', Reaches ⟨some (.ret .p1ClrJ), v10, ql δ input⟩
+      ⟨some .p1InitSG, v', qV δ input⟩
       (8 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 50) := by
   intro B
   obtain ⟨v17, h1⟩ := reaches_phase1_paramsB1 δ input v10
   obtain ⟨v22, h2⟩ := reaches_phase1_paramsB2 δ input v17
-  exact ⟨v22, reaches_mono (reaches_trans h1 h2) (by dsimp only [B]; omega)⟩
+  exact ⟨v22, qC           (qA            h1 h2) (by dsimp only [B]; omega)⟩
 
 private lemma reaches_phase1_params (δ : Tolerance) (input : Input) (hn : 0 < input.1) :
     let B := paramB δ.val.num.natAbs δ.val.den
-    ∃ v', Reaches ⟨some denseTM.main, initReg, initStacks (encodeInput δ input)⟩
-      ⟨some .p1InitSG, v', p1MidState δ input⟩
+    ∃ v', Reaches ⟨some denseTM.main, initReg, qP (encodeInput δ input)⟩
+      ⟨some .p1InitSG, v', qV δ input⟩
       (20 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 120) := by
   intro B
   obtain ⟨v10, hA⟩ := reaches_phase1_paramsA δ input hn
   obtain ⟨v22, hB⟩ := reaches_phase1_paramsB δ input v10
-  exact ⟨v22, reaches_mono (reaches_trans hA hB) (by dsimp only [B]; omega)⟩
+  exact ⟨v22, qC           (qA            hA hB) (by dsimp only [B]; omega)⟩
 
 private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < input.1) :
     let B := paramB δ.val.num.natAbs δ.val.den
     let s := paramS B
-    ∃ v', Reaches ⟨some denseTM.main, initReg, initStacks (encodeInput δ input)⟩
+    ∃ v', Reaches ⟨some denseTM.main, initReg, qP (encodeInput δ input)⟩
       ⟨some .p3Loop, v', p3State δ input (List.replicate s 0) (List.replicate s 0)
         (List.ofFn fun v : Fin input.1 => v.val) (cost input.2 1)⟩
       (70 * (δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1) ^ 4 + 200) := by
@@ -5977,9 +5977,9 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
     | zero =>
       intro a v st hSL hT1 hS hG
       have hst : Reaches ⟨some .p1InitSG, v, st⟩ ⟨some (.revMove .kT1 .kSlen .p1InitSGRest), { v with bit := false }, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hSL]
-        simp [uList, update_self_list st .kSlen [] hSL]
-      obtain ⟨v1', hmv⟩ := reaches_revMove (by decide : K.kT1 ≠ K.kSlen) .p1InitSGRest { v with bit := false } st
+        apply qB; rw [qF, qE, qG, hSL]
+        simp [uList, qH st .kSlen [] hSL]
+      obtain ⟨v1', hmv⟩ := qa              (by decide : K.kT1 ≠ K.kSlen) .p1InitSGRest { v with bit := false } st
       let st1 := Function.update (Function.update st .kT1 []) .kSlen ((st .kT1).reverse ++ st .kSlen)
       have hseq : st1 = Function.update (Function.update (Function.update (Function.update st .kT1 [])
             .kSlen (uList (0 + a))) .kS (List.replicate (0 + a) .comma)) .kG (List.replicate (0 + a) .comma) := by
@@ -5996,15 +5996,15 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
           ⟨some .p1InitPermLoop, v1',
             Function.update (Function.update (Function.update (Function.update st .kT1 [])
               .kSlen (uList (0 + a))) .kS (List.replicate (0 + a) .comma)) .kG (List.replicate (0 + a) .comma)⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+        rw [← hseq]; apply qB; rfl
       have hlenT : (st .kT1).length = a := by simp [hT1, uList]
-      exact ⟨v1', reaches_mono (reaches_trans (reaches_trans hst hmv) hret) (by omega)⟩
+      exact ⟨v1', qC           (qA            (qA            hst hmv) hret) (by omega)⟩
     | succ k ih =>
       intro a v st hSL hT1 hS hG
       let st1 := Function.update (Function.update (Function.update (Function.update st .kSlen (uList k))
         .kT1 (uList (a + 1))) .kS (List.replicate (a + 1) .comma)) .kG (List.replicate (a + 1) .comma)
       have hst : Reaches ⟨some .p1InitSG, v, st⟩ ⟨some .p1InitSG, { v with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, stepAux_pop, hSL]
+        apply qB; rw [qF, qE, qG, hSL]
         simp [uList, List.replicate_succ, hT1, hS, hG, st1]
       obtain ⟨v', hr⟩ := ih (a + 1) { v with bit := true } st1 (by simp [st1]) (by simp [st1]) (by simp [st1]) (by simp [st1])
       have hseq :
@@ -6023,10 +6023,10 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
               · subst hj4; simp [hj1, hj2, hj3]
               · simp [st1, hj1, hj2, hj3, hj4]
       rw [hseq] at hr
-      exact ⟨v', reaches_mono (reaches_trans hst hr) (by omega)⟩
-  obtain ⟨v23, h23⟩ := hinitSG s 0 v22 (p1MidState δ input) (by simp [p1MidState, B, s])
-    (by simp [p1MidState, uList]) (by simp [p1MidState]) (by simp [p1MidState])
-  let s23 := Function.update (Function.update (Function.update (Function.update (p1MidState δ input) .kT1 [])
+      exact ⟨v', qC           (qA            hst hr) (by omega)⟩
+  obtain ⟨v23, h23⟩ := hinitSG s 0 v22 (qV         δ input) (by simp [qV, B, s])
+    (by simp [qV        , uList]) (by simp [qV        ]) (by simp [qV])
+  let s23 := Function.update (Function.update (Function.update (Function.update (qV δ input) .kT1 [])
     .kSlen (uList (s + 0))) .kS (List.replicate (s + 0) .comma)) .kG (List.replicate (s + 0) .comma)
   -- Initialize kBestPerm = [0, 1, ..., n-1]
   have hinitPerm : ∀ (d i : ℕ) (v : Reg) (st : K → List Γ'),
@@ -6043,12 +6043,12 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
       have hi : i = input.1 := by omega
       subst hi
       have hst1 : Reaches ⟨some .p1InitPermLoop, v, st⟩ ⟨some (.cmpU1 .kI .kN .p1InitPermCmp), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1', hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1', hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
         .p1InitPermCmp v st input.1 input.1 hI' hN' hT1'
       have hst2 : Reaches ⟨some (.ret .p1InitPermCmp), v1', st⟩ ⟨some (.clear .kI .p1InitPermClrI), v1', st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2', hcl⟩ := reaches_clear .kI .p1InitPermClrI v1' st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2', hcl⟩ := qK .kI .p1InitPermClrI v1' st
       let st1 := Function.update st .kI []
       have hseq : st1 = Function.update (Function.update st .kI []) .kBestPerm (encList (List.range input.1)) := by
         funext j; by_cases hj : j = .kBestPerm
@@ -6056,25 +6056,25 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
         · simp [st1, hj]
       have hst3 : Reaches ⟨some (.ret .p1InitPermClrI), v2', st1⟩
           ⟨some (.ccLoopX false), v2', Function.update (Function.update st .kI []) .kBestPerm (encList (List.range input.1))⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+        rw [← hseq]; apply qB; rfl
       have hlenI : (st .kI).length = input.1 := by simp [hI', uList]
-      exact ⟨v2', reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans hcl hst3)) (by omega)⟩
+      exact ⟨v2', qC           (qA            (qA            (qA            hst1 hcm) hst2) (qA            hcl hst3)) (by omega)⟩
     | succ d ih =>
       intro i v st hid hN' hI' hBP hAT' hT1'
       have hi : i < input.1 := by omega
       have hst1 : Reaches ⟨some .p1InitPermLoop, v, st⟩ ⟨some (.cmpU1 .kI .kN .p1InitPermCmp), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1', hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1', hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
         .p1InitPermCmp v st i input.1 hI' hN' hT1'
       have hcmp_ne : (v1'.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hi]; rfl
       have hst2 : Reaches ⟨some (.ret .p1InitPermCmp), v1', st⟩ ⟨some (.appURev1 .kBestPerm .kI .p1InitPermApp), v1', st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
-      obtain ⟨v2', happ⟩ := reaches_appendU (arr := .kBestPerm) (src := .kI) (by decide) (by decide) (by decide)
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
+      obtain ⟨v2', happ⟩ := zG              (arr := .kBestPerm) (src := .kI) (by decide) (by decide) (by decide)
         (by decide) (by decide) .p1InitPermApp v1' st (List.range i) i hBP hI' hAT' hT1'
       let st1 := Function.update st .kBestPerm (encList (List.range i ++ [i]))
       have hst3 : Reaches ⟨some (.ret .p1InitPermApp), v2', st1⟩
           ⟨some .p1InitPermLoop, v2', Function.update st1 .kI (.blank :: st1 .kI)⟩ 1 := by
-        apply reaches_step; rfl
+        apply qB; rfl
       let st2 := Function.update st1 .kI (.blank :: st1 .kI)
       have hrange : List.range i ++ [i] = List.range (i + 1) := List.range_succ.symm
       obtain ⟨v3', hrec⟩ := ih (i + 1) v2' st2 (by omega)
@@ -6089,23 +6089,23 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
           · simp [st2, st1, hj1, hj2]
       rw [hseq] at hrec
       have hlen_r : (encList (List.range i)).length ≤ input.1 * (input.1 + 1) := by
-        have h1' := encList_length_le (L := List.range i) (M := input.1) (fun x hx => by
+        have h1' := qT                (L := List.range i) (M := input.1) (fun x hx => by
           rw [List.mem_range] at hx; omega)
         simp only [List.length_range] at h1'; nlinarith
       have hmin_i : min i input.1 ≤ input.1 := min_le_right _ _
-      exact ⟨v3', reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans happ hst3)) hrec) (by nlinarith)⟩
-  obtain ⟨v24, h24⟩ := hinitPerm input.1 0 v23 s23 (by omega) (by simp [s23, p1MidState])
-    (by simp [s23, p1MidState, uList]) (by simp [s23, p1MidState, encList]) (by simp [s23, p1MidState]) (by simp [s23])
+      exact ⟨v3', qC           (qA            (qA            (qA            (qA            hst1 hcm) hst2) (qA            happ hst3)) hrec) (by nlinarith)⟩
+  obtain ⟨v24, h24⟩ := hinitPerm input.1 0 v23 s23 (by omega) (by simp [s23, qV])
+    (by simp [s23, qV        , uList]) (by simp [s23, qV        , encList]) (by simp [s23, qV        ]) (by simp [s23])
   let s24 := Function.update (Function.update s23 .kI []) .kBestPerm (encList (List.range input.1))
   have hrange_eq : List.range input.1 = List.ofFn (fun v : Fin input.1 => ((1 : Perm (Fin input.1)) v).val) := by
     apply List.ext_getElem
     · simp
     · intro i hi _; simp
-  obtain ⟨v25, h25⟩ := reaches_computeCost false input.2 1 v24 s24
-    (by simp [s24, hrange_eq]) (by simp [s24, s23, p1MidState]) (by simp [s24, s23, p1MidState])
-    (by simp [s24, s23, p1MidState]) (by simp [s24]) (by simp [s24, s23, p1MidState])
-    (by simp [s24, s23, p1MidState]) (by simp [s24, s23, p1MidState]) (by simp [s24, s23, p1MidState])
-    (by simp [s24, s23, p1MidState]) (by simp [s24, s23]) (by simp [s24, s23, p1MidState])
+  obtain ⟨v25, h25⟩ := zI false input.2 1 v24 s24
+    (by simp [s24, hrange_eq]) (by simp [s24, s23, qV        ]) (by simp [s24, s23, qV])
+    (by simp [s24, s23, qV        ]) (by simp [s24]) (by simp [s24, s23, qV])
+    (by simp [s24, s23, qV        ]) (by simp [s24, s23, qV        ]) (by simp [s24, s23, qV])
+    (by simp [s24, s23, qV        ]) (by simp [s24, s23]) (by simp [s24, s23, qV])
   have henc0 : encList (List.replicate s 0) = List.replicate s .comma := by
     induction s with
     | zero => simp [encList]
@@ -6116,10 +6116,10 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
   have hs25_eq : Function.update s24 .kBestCost (uList (cost input.2 1)) =
       p3State δ input (List.replicate s 0) (List.replicate s 0)
         (List.ofFn fun v : Fin input.1 => v.val) (cost input.2 1) := by
-    funext k; cases k <;> simp [s24, s23, p1MidState, p3State, henc0, hrange_eq, B, s]
+    funext k; cases k <;> simp [s24, s23, qV, p3State, henc0, hrange_eq, B, s]
   simp only [Bool.false_eq_true, ↓reduceIte] at h25
   rw [hs25_eq] at h25
-  exact ⟨v25, reaches_mono (reaches_trans (reaches_trans (reaches_trans hparams h23) h24) h25) (by
+  exact ⟨v25, qC           (qA            (qA            (qA            hparams h23) h24) h25) (by
     let M := δ.val.num.natAbs + δ.val.den + B ^ 4 + input.1 + 1
     have hM1 : input.1 + 1 ≤ M := by omega
     have hM2 : B ^ 4 ≤ M := by omega
@@ -6137,19 +6137,19 @@ private lemma reaches_phase1_pos (δ : Tolerance) (input : Input) (hn : 0 < inpu
 
 /-! ### Section 6: Phase 2 (`greedyBuckets`, `bucketsToPerm`, `evalCand`) -/
 
-private def pastScoreFrom {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) :
+private def qc {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) :
     ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, w =>
     (if hw : w < n then
       (if b ⟨w, hw⟩ ≤ β ∧ adj u ⟨w, hw⟩ = true then 1 else 0) +
       (if β < b ⟨w, hw⟩ ∧ adj ⟨w, hw⟩ u = true then 1 else 0)
-    else 0) + pastScoreFrom adj b u β d (w + 1)
+    else 0) + qc adj b u β d (w + 1)
 
 private lemma pastScoreFrom_eq {n : ℕ} (adj : Fin n → Fin n → Bool) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) :
-    pastScoreFrom adj b u β u.val 0 = pastScore adj b u β := by
+    qc            adj b u β u.val 0 = qX        adj b u β := by
   have hgen : ∀ d k, k + d = u.val →
-      pastScoreFrom adj b u β d k =
+      qc adj b u β d k =
         ∑ w : Fin n, if k ≤ w.val ∧ w < u then
           (if b w ≤ β ∧ adj u w = true then 1 else 0) +
           (if β < b w ∧ adj w u = true then 1 else 0)
@@ -6157,14 +6157,14 @@ private lemma pastScoreFrom_eq {n : ℕ} (adj : Fin n → Fin n → Bool) (b : F
     intro d
     induction d with
     | zero =>
-      intro k hk; simp only [pastScoreFrom]
+      intro k hk; simp only [qc]
       symm; apply Finset.sum_eq_zero; intro w _
       rw [if_neg (by intro ⟨h1, h2⟩; have : w.val < u.val := h2; omega)]
     | succ d ih =>
       intro k hk
       have hkn : k < n := by have := u.isLt; omega
       have hku : (⟨k, hkn⟩ : Fin n) < u := by show k < u.val; omega
-      simp only [pastScoreFrom, dif_pos hkn]
+      simp only [qc, dif_pos hkn]
       rw [ih (k + 1) (by omega)]
       let w0 : Fin n := ⟨k, hkn⟩
       conv_rhs => rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ w0)]
@@ -6187,10 +6187,10 @@ private lemma pastScoreFrom_eq {n : ℕ} (adj : Fin n → Fin n → Bool) (b : F
       · rw [if_pos ⟨by omega, h1.2⟩, if_pos h1]
       · rw [if_neg (by intro ⟨ha, hb⟩; exact h1 ⟨by omega, hb⟩), if_neg h1]
   rw [hgen u.val 0 (by omega)]
-  unfold pastScore
+  unfold qX
   apply Finset.sum_congr rfl; intro w _; simp
 
-private def empFutScoreFrom {n s : ℕ} (adj : Fin n → Fin n → Bool)
+private def qY {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (u : Fin n) (β : ℕ) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, j =>
@@ -6199,13 +6199,13 @@ private def empFutScoreFrom {n s : ℕ} (adj : Fin n → Fin n → Bool)
         (if g ⟨j, hj⟩ < β ∧ adj u (S ⟨j, hj⟩) = true then 1 else 0) +
         (if β ≤ g ⟨j, hj⟩ ∧ adj (S ⟨j, hj⟩) u = true then 1 else 0)
       else 0
-    else 0) + empFutScoreFrom adj S g u β d (j + 1)
+    else 0) + qY adj S g u β d (j + 1)
 
 private lemma empFutScoreFrom_eq {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (u : Fin n) (β : ℕ) :
-    empFutScoreFrom adj S g u β s 0 = empFutScore adj S g u β := by
+    qY              adj S g u β s 0 = qU          adj S g u β := by
   have hgen : ∀ d k, k + d = s →
-      empFutScoreFrom adj S g u β d k =
+      qY adj S g u β d k =
         ∑ j : Fin s, if k ≤ j.val then
           if u < S j then
             (if g j < β ∧ adj u (S j) = true then 1 else 0) +
@@ -6215,13 +6215,13 @@ private lemma empFutScoreFrom_eq {n s : ℕ} (adj : Fin n → Fin n → Bool)
     intro d
     induction d with
     | zero =>
-      intro k hk; simp only [empFutScoreFrom]
+      intro k hk; simp only [qY]
       symm; apply Finset.sum_eq_zero; intro j _
       have := j.isLt; rw [if_neg (by omega)]
     | succ d ih =>
       intro k hk
       have hks : k < s := by omega
-      simp only [empFutScoreFrom, dif_pos hks]
+      simp only [qY, dif_pos hks]
       rw [ih (k + 1) (by omega)]
       let j0 : Fin s := ⟨k, hks⟩
       conv_rhs => rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ j0)]
@@ -6249,7 +6249,7 @@ private lemma empFutScoreFrom_eq {n s : ℕ} (adj : Fin n → Fin n → Bool)
       · rw [if_pos (by omega), if_pos h1]
       · rw [if_neg (by omega), if_neg h1]
   rw [hgen s 0 (by omega)]
-  unfold empFutScore
+  unfold qU
   apply Finset.sum_congr rfl; intro j _; simp
 
 private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
@@ -6262,12 +6262,12 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
     (hAT : st .kAdjT = []) (hArT : st .kArrT = []) (hT1 : st .kT1 = []) (hT2 : st .kT2 = []) :
     ∃ v', Reaches ⟨some .gbPastLoop, v, st⟩
       ⟨some .gbFutLoop, v',
-        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + s * pastScoreFrom adj b u β d w))⟩
+        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + s * qc adj b u β d w))⟩
       (d * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) + 3 * n + 10) := by
   let L := List.ofFn (fun i : Fin u.val => b ⟨i.val, lt_trans i.isLt u.isLt⟩)
   have hLlen : L.length = u.val := by simp [L]
   have hLenc : (encList L).length ≤ n * (B + 1) := by
-    have h1 := encList_length_le (L := L) (M := B) (fun x hx => by
+    have h1 := qT                (L := L) (M := B) (fun x hx => by
       simp only [L, List.mem_ofFn] at hx; obtain ⟨i, rfl⟩ := hx; exact le_of_lt (hb _))
     have hu : u.val ≤ n := le_of_lt u.isLt
     rw [hLlen] at h1; nlinarith
@@ -6276,44 +6276,44 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
     have hw : w = u.val := by omega
     subst w
     have hst1 : Reaches ⟨some .gbPastLoop, v, st⟩ ⟨some (.cmpU1 .kJ .kI .gbPastCmpW), v, st⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kI) (by decide) (by decide) (by decide)
+      apply qB; rfl
+    obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kI) (by decide) (by decide) (by decide)
       .gbPastCmpW v st u.val u.val hJ hI hT1
     have hst2 : Reaches ⟨some (.ret .gbPastCmpW), v1, st⟩ ⟨some (.clear .kJ .gbPastDone), v1, st⟩ 1 := by
-      apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-    obtain ⟨v2, hcl⟩ := reaches_clear .kJ .gbPastDone v1 st
+      apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+    obtain ⟨v2, hcl⟩ := qK .kJ .gbPastDone v1 st
     let st1 := Function.update st .kJ []
-    have hseq : st1 = Function.update (Function.update st .kJ []) .kCurSc (uList (acc + s * pastScoreFrom adj b u β 0 u.val)) := by
+    have hseq : st1 = Function.update (Function.update st .kJ []) .kCurSc (uList (acc + s * qc            adj b u β 0 u.val)) := by
       funext j; by_cases hj : j = .kCurSc
-      · subst hj; simp [st1, hSc, pastScoreFrom]
+      · subst hj; simp [st1, hSc, qc]
       · simp [st1, hj]
     have hst3 : Reaches ⟨some (.ret .gbPastDone), v2, st1⟩
         ⟨some .gbFutLoop, v2, Function.update (Function.update st .kJ []) .kCurSc
-          (uList (acc + s * pastScoreFrom adj b u β 0 u.val))⟩ 1 := by
-      rw [← hseq]; apply reaches_step; rfl
+          (uList (acc + s * qc            adj b u β 0 u.val))⟩ 1 := by
+      rw [← hseq]; apply qB; rfl
     have hlenJ : (st .kJ).length ≤ n := by rw [hJ, uList, List.length_replicate]; exact le_of_lt u.isLt
     have hminU : min u.val u.val ≤ n := by rw [min_self]; exact le_of_lt u.isLt
-    exact ⟨v2, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans hcl hst3)) (by omega)⟩
+    exact ⟨v2, qC           (qA            (qA            (qA            hst1 hcm) hst2) (qA            hcl hst3)) (by omega)⟩
   | succ d ih =>
     have hwu : w < u.val := by omega
     have hwn : w < n := lt_trans hwu u.isLt
     let wf : Fin n := ⟨w, hwn⟩
     have hst1 : Reaches ⟨some .gbPastLoop, v, st⟩ ⟨some (.cmpU1 .kJ .kI .gbPastCmpW), v, st⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kI) (by decide) (by decide) (by decide)
+      apply qB; rfl
+    obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kI) (by decide) (by decide) (by decide)
       .gbPastCmpW v st w u.val hJ hI hT1
     have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hwu]; rfl
     have hst2 : Reaches ⟨some (.ret .gbPastCmpW), v1, st⟩ ⟨some (.getListIdx .kBuckets .kJ .kVal1 .gbPastGotBW), v1, st⟩ 1 := by
-      apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
-    obtain ⟨v2, hgl⟩ := reaches_getList (arr := .kBuckets) (idx := .kJ) (dst := .kVal1)
+      apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
+    obtain ⟨v2, hgl⟩ := qn (arr := .kBuckets) (idx := .kJ) (dst := .kVal1)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       .gbPastGotBW v1 st L w (by omega) hBk hJ hV1 hArT hT1
     have hLw : L[w]'(by omega) = b wf := by simp [L, wf]
     let st1 := Function.update st .kVal1 (uList (b wf))
     rw [hLw] at hgl
     have hst3 : Reaches ⟨some (.ret .gbPastGotBW), v2, st1⟩ ⟨some (.cmpU1 .kBeta .kVal1 .gbPastCmpBW), v2, st1⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v3, hcmpB, hcmB⟩ := reaches_cmpU (a := .kBeta) (b := .kVal1) (by decide) (by decide) (by decide)
+      apply qB; rfl
+    obtain ⟨v3, hcmpB, hcmB⟩ := qR           (a := .kBeta) (b := .kVal1) (by decide) (by decide) (by decide)
       .gbPastCmpBW v2 st1 β (b wf) (by simp [st1, hBeta]) (by simp [st1]) (by simp [st1, hT1])
     let hit : Bool := if β < b wf then adj wf u else adj u wf
     have hadj_step : ∃ v4, v4.bit = hit ∧
@@ -6322,11 +6322,11 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
       by_cases hlt : β < b wf
       · have hclt : (v3.cmp == .lt) = true := by rw [hcmpB, Nat.compare_eq_lt.mpr hlt]; rfl
         have hst4 : Reaches ⟨some (.ret .gbPastCmpBW), v3, st1⟩ ⟨some (.getAdjRow .kJ .kI .gbPastAdj), v3, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hclt]; rfl
-        obtain ⟨v4, _, hbit, hadj⟩ := reaches_getAdj (row := .kJ) (col := .kI) (by decide) (by decide) (by decide)
+          apply qB; rw [qF, qE, retStmt, qD, hclt]; rfl
+        obtain ⟨v4, _, hbit, hadj⟩ := qz             (row := .kJ) (col := .kI) (by decide) (by decide) (by decide)
           .gbPastAdj v3 st1 adj wf u (by simp [st1, hN]) (by simp [st1, hAdj]) (by simp [st1, hAT])
           (by simp [st1, hJ, wf]) (by simp [st1, hI]) (by simp [st1, hT1]) (by simp [st1, hT2])
-        exact ⟨v4, by simp [hit, hlt, hbit], reaches_mono (reaches_trans hst4 hadj) (by omega)⟩
+        exact ⟨v4, by simp [hit, hlt, hbit], qC           (qA            hst4 hadj) (by omega)⟩
       · have hcnlt : (v3.cmp == .lt) = false := by
           rw [hcmpB]
           have hge : b wf ≤ β := not_lt.mp hlt
@@ -6334,11 +6334,11 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           · rw [Nat.compare_eq_gt.mpr hgt]; rfl
           · rw [heq, Nat.compare_eq_eq.mpr rfl]; rfl
         have hst4 : Reaches ⟨some (.ret .gbPastCmpBW), v3, st1⟩ ⟨some (.getAdjRow .kI .kJ .gbPastAdj), v3, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcnlt]; rfl
-        obtain ⟨v4, _, hbit, hadj⟩ := reaches_getAdj (row := .kI) (col := .kJ) (by decide) (by decide) (by decide)
+          apply qB; rw [qF, qE, retStmt, qD, hcnlt]; rfl
+        obtain ⟨v4, _, hbit, hadj⟩ := qz             (row := .kI) (col := .kJ) (by decide) (by decide) (by decide)
           .gbPastAdj v3 st1 adj u wf (by simp [st1, hN]) (by simp [st1, hAdj]) (by simp [st1, hAT])
           (by simp [st1, hI]) (by simp [st1, hJ, wf]) (by simp [st1, hT1]) (by simp [st1, hT2])
-        exact ⟨v4, by simp [hit, hlt, hbit], reaches_mono (reaches_trans hst4 hadj) (by omega)⟩
+        exact ⟨v4, by simp [hit, hlt, hbit], qC           (qA            hst4 hadj) (by omega)⟩
     obtain ⟨v4, hbit4, hadj4⟩ := hadj_step
     let delta : ℕ := if hit then 1 else 0
     have hdelta_eq : delta = (if b wf ≤ β ∧ adj u wf = true then 1 else 0) +
@@ -6358,11 +6358,11 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           · subst hj; simp [st2, st1, delta, hh, hSc]
           · simp [st2, hj]
         refine ⟨v4, ?_⟩
-        apply reaches_mono (reaches_step ?_) (by omega)
-        rw [← hseq2, step_some, denseProg, retStmt, stepAux_branch, hbit4, hh]; rfl
+        apply qC           (qB           ?_) (by omega)
+        rw [← hseq2, qF, qE, retStmt, qD, hbit4, hh]; rfl
       · have hst5 : Reaches ⟨some (.ret .gbPastAdj), v4, st1⟩ ⟨some (.copyU1 .kSlen .kCurSc .gbPastAddS), v4, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hbit4, hh]; rfl
-        obtain ⟨v5, hcp⟩ := reaches_copyU (src := .kSlen) (dst := .kCurSc) (by decide) (by decide) (by decide)
+          apply qB; rw [qF, qE, retStmt, qD, hbit4, hh]; rfl
+        obtain ⟨v5, hcp⟩ := qh            (src := .kSlen) (dst := .kCurSc) (by decide) (by decide) (by decide)
           .gbPastAddS v4 st1 s (by simp [st1, hSL]) (by simp [st1, hT1])
         have hseq2 : Function.update st1 .kCurSc (uList s ++ st1 .kCurSc) = st2 := by
           funext j; by_cases hj : j = .kCurSc
@@ -6373,14 +6373,14 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           · simp [st2, hj]
         rw [hseq2] at hcp
         have hst6 : Reaches ⟨some (.ret .gbPastAddS), v5, st2⟩ ⟨some (.clear .kVal1 .gbPastClrV1), v5, st2⟩ 1 := by
-          apply reaches_step; rfl
-        exact ⟨v5, reaches_mono (reaches_trans (reaches_trans hst5 hcp) hst6) (by omega)⟩
+          apply qB; rfl
+        exact ⟨v5, qC           (qA            (qA            hst5 hcp) hst6) (by omega)⟩
     obtain ⟨v5, hadd5⟩ := hadd_step
-    obtain ⟨v6, hcl6⟩ := reaches_clear .kVal1 .gbPastClrV1 v5 st2
+    obtain ⟨v6, hcl6⟩ := qK .kVal1 .gbPastClrV1 v5 st2
     let st3 := Function.update st2 .kVal1 []
     have hst7 : Reaches ⟨some (.ret .gbPastClrV1), v6, st3⟩
         ⟨some .gbPastLoop, v6, Function.update st3 .kJ (.blank :: st3 .kJ)⟩ 1 := by
-      apply reaches_step; rfl
+      apply qB; rfl
     let st4 := Function.update (Function.update st .kCurSc (uList (acc + s * delta))) .kJ (uList (w + 1))
     have hseq4 : Function.update st3 .kJ (.blank :: st3 .kJ) = st4 := by
       funext j; by_cases hj1 : j = .kJ
@@ -6395,12 +6395,12 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
       (by simp [st4, hN]) (by simp [st4, hAdj]) (by simp [st4, hSL]) (by simp [st4, hBk])
       (by simp [st4, hI]) (by simp [st4]) (by simp [st4, hBeta]) (by simp [st4])
       (by simp [st4, hV1]) (by simp [st4, hAT]) (by simp [st4, hArT]) (by simp [st4, hT1]) (by simp [st4, hT2])
-    have hsc_eq : acc + s * delta + s * pastScoreFrom adj b u β d (w + 1) =
-        acc + s * pastScoreFrom adj b u β (d + 1) w := by
-      simp only [pastScoreFrom, dif_pos hwn, ← hdelta_eq, wf]; ring
+    have hsc_eq : acc + s * delta + s * qc adj b u β d (w + 1) =
+        acc + s * qc            adj b u β (d + 1) w := by
+      simp only [qc, dif_pos hwn, ← hdelta_eq, wf]; ring
     have hseq_end :
-        Function.update (Function.update st4 .kJ []) .kCurSc (uList (acc + s * delta + s * pastScoreFrom adj b u β d (w + 1))) =
-        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + s * pastScoreFrom adj b u β (d + 1) w)) := by
+        Function.update (Function.update st4 .kJ []) .kCurSc (uList (acc + s * delta + s * qc adj b u β d (w + 1))) =
+        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + s * qc            adj b u β (d + 1) w)) := by
       rw [hsc_eq]
       funext j; by_cases hj1 : j = .kCurSc
       · subst hj1; simp
@@ -6414,10 +6414,10 @@ private lemma reaches_gbPastLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
     have hminW : min w u.val ≤ n := le_trans (min_le_right _ _) (le_of_lt u.isLt)
     have hminB : min β (b wf) ≤ B := le_trans (min_le_right _ _) (le_of_lt (hb wf))
     have hw_le : w ≤ n := le_of_lt hwn
-    have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-      (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hgl) hst3) hcmB)
+    have htot := qA (qA (qA (qA (qA
+      (qA (qA (qA (qA (qA hst1 hcm) hst2) hgl) hst3) hcmB)
       hadj4) hadd5) hcl6) hst7) hrec
-    exact ⟨v7, reaches_mono htot (by
+    exact ⟨v7, qC           htot (by
       have hL2 : 2 * (encList L).length ≤ 2 * n * (B + 1) := by nlinarith
       have hsq : 6 * (n + 1) ^ 2 = 6 * n * n + 12 * n + 6 := by ring
       have : (d + 1) * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) =
@@ -6436,18 +6436,18 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
     (hAT : st .kAdjT = []) (hArT : st .kArrT = []) (hT1 : st .kT1 = []) (hT2 : st .kT2 = []) :
     ∃ v', Reaches ⟨some .gbFutLoop, v, st⟩
       ⟨some (.ret .gbFutDone), v',
-        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + n * empFutScoreFrom adj S g u β d j))⟩
+        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + n * qY adj S g u β d j))⟩
       (d * (2 * s * (n + 1) + 2 * s * (B + 1) + 6 * (n + 1) ^ 2 + 6 * s + 6 * n + 4 * B + 50) + 3 * s + 10) := by
   let LS := List.ofFn (fun i : Fin s => (S i).val)
   let LG := List.ofFn g
   have hLSlen : LS.length = s := by simp [LS]
   have hLGlen : LG.length = s := by simp [LG]
   have hLSenc : (encList LS).length ≤ s * (n + 1) := by
-    have h1 := encList_length_le (L := LS) (M := n) (fun x hx => by
+    have h1 := qT                (L := LS) (M := n) (fun x hx => by
       simp only [LS, List.mem_ofFn] at hx; obtain ⟨i, rfl⟩ := hx; exact le_of_lt (S i).isLt)
     simpa [hLSlen] using h1
   have hLGenc : (encList LG).length ≤ s * (B + 1) := by
-    have h1 := encList_length_le (L := LG) (M := B) (fun x hx => by
+    have h1 := qT                (L := LG) (M := B) (fun x hx => by
       simp only [LG, List.mem_ofFn] at hx; obtain ⟨i, rfl⟩ := hx; exact le_of_lt (hg i))
     simpa [hLGlen] using h1
   induction d generalizing j acc v st with
@@ -6455,39 +6455,39 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
     have hj : j = s := by omega
     subst j
     have hst1 : Reaches ⟨some .gbFutLoop, v, st⟩ ⟨some (.cmpU1 .kJ .kSlen .gbFutCmpJ), v, st⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kSlen) (by decide) (by decide) (by decide)
+      apply qB; rfl
+    obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kSlen) (by decide) (by decide) (by decide)
       .gbFutCmpJ v st s s hJ hSL hT1
     have hst2 : Reaches ⟨some (.ret .gbFutCmpJ), v1, st⟩ ⟨some (.clear .kJ .gbFutDone), v1, st⟩ 1 := by
-      apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-    obtain ⟨v2, hcl⟩ := reaches_clear .kJ .gbFutDone v1 st
+      apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+    obtain ⟨v2, hcl⟩ := qK .kJ .gbFutDone v1 st
     have hseq : Function.update st .kJ [] =
-        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + n * empFutScoreFrom adj S g u β 0 s)) := by
+        Function.update (Function.update st .kJ []) .kCurSc (uList (acc + n * qY              adj S g u β 0 s)) := by
       funext k; by_cases hk : k = .kCurSc
-      · subst hk; simp [hSc, empFutScoreFrom]
+      · subst hk; simp [hSc, qY]
       · simp [hk]
     rw [hseq] at hcl
     have hlenJ : (st .kJ).length = s := by simp [hJ, uList]
-    exact ⟨v2, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hcl) (by omega)⟩
+    exact ⟨v2, qC           (qA            (qA            (qA            hst1 hcm) hst2) hcl) (by omega)⟩
   | succ d ih =>
     have hjs : j < s := by omega
     let jf : Fin s := ⟨j, hjs⟩
     have hst1 : Reaches ⟨some .gbFutLoop, v, st⟩ ⟨some (.cmpU1 .kJ .kSlen .gbFutCmpJ), v, st⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kSlen) (by decide) (by decide) (by decide)
+      apply qB; rfl
+    obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kSlen) (by decide) (by decide) (by decide)
       .gbFutCmpJ v st j s hJ hSL hT1
     have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hjs]; rfl
     have hst2 : Reaches ⟨some (.ret .gbFutCmpJ), v1, st⟩ ⟨some (.getListIdx .kS .kJ .kVal1 .gbFutGotS), v1, st⟩ 1 := by
-      apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
-    obtain ⟨v2, hgl1⟩ := reaches_getList (arr := .kS) (idx := .kJ) (dst := .kVal1)
+      apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
+    obtain ⟨v2, hgl1⟩ := qn (arr := .kS) (idx := .kJ) (dst := .kVal1)
       (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
       .gbFutGotS v1 st LS j (by omega) hS hJ hV1 hArT hT1
     have hLSj : LS[j]'(by omega) = (S jf).val := by simp [LS, jf]
     rw [hLSj] at hgl1
     let st1 := Function.update st .kVal1 (uList (S jf).val)
     have hst3 : Reaches ⟨some (.ret .gbFutGotS), v2, st1⟩ ⟨some (.cmpU1 .kI .kVal1 .gbFutCmpUS), v2, st1⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v3, hcmpUS, hcmUS⟩ := reaches_cmpU (a := .kI) (b := .kVal1) (by decide) (by decide) (by decide)
+      apply qB; rfl
+    obtain ⟨v3, hcmpUS, hcmUS⟩ := qR           (a := .kI) (b := .kVal1) (by decide) (by decide) (by decide)
       .gbFutCmpUS v2 st1 u.val (S jf).val (by simp [st1, hI]) (by simp [st1]) (by simp [st1, hT1])
     let delta : ℕ :=
       if u < S jf then
@@ -6501,8 +6501,8 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
       by_cases huS : u < S jf
       · have hclt : (v3.cmp == .lt) = true := by rw [hcmpUS, Nat.compare_eq_lt.mpr huS]; rfl
         have hst4 : Reaches ⟨some (.ret .gbFutCmpUS), v3, st1⟩ ⟨some (.getListIdx .kG .kJ .kVal2 .gbFutGotG), v3, st1⟩ 1 := by
-          apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hclt]; rfl
-        obtain ⟨v4, hgl2⟩ := reaches_getList (arr := .kG) (idx := .kJ) (dst := .kVal2)
+          apply qB; rw [qF, qE, retStmt, qD, hclt]; rfl
+        obtain ⟨v4, hgl2⟩ := qn (arr := .kG) (idx := .kJ) (dst := .kVal2)
           (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
           .gbFutGotG v3 st1 LG j (by omega) (by simp [st1, hG, LG]) (by simp [st1, hJ]) (by simp [st1, hV2])
           (by simp [st1, hArT]) (by simp [st1, hT1])
@@ -6510,8 +6510,8 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
         rw [hLGj] at hgl2
         let st2 := Function.update st1 .kVal2 (uList (g jf))
         have hst5 : Reaches ⟨some (.ret .gbFutGotG), v4, st2⟩ ⟨some (.cmpU1 .kVal2 .kBeta .gbFutCmpGB), v4, st2⟩ 1 := by
-          apply reaches_step; rfl
-        obtain ⟨v5, hcmpGB, hcmGB⟩ := reaches_cmpU (a := .kVal2) (b := .kBeta) (by decide) (by decide) (by decide)
+          apply qB; rfl
+        obtain ⟨v5, hcmpGB, hcmGB⟩ := qR           (a := .kVal2) (b := .kBeta) (by decide) (by decide) (by decide)
           .gbFutCmpGB v4 st2 (g jf) β (by simp [st2]) (by simp [st2, st1, hBeta]) (by simp [st2, st1, hT1])
         let hit : Bool := if g jf < β then adj u (S jf) else adj (S jf) u
         have hadj_st : ∃ v6, v6.bit = hit ∧
@@ -6520,11 +6520,11 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           by_cases hltg : g jf < β
           · have hcg : (v5.cmp == .lt) = true := by rw [hcmpGB, Nat.compare_eq_lt.mpr hltg]; rfl
             have hst6 : Reaches ⟨some (.ret .gbFutCmpGB), v5, st2⟩ ⟨some (.getAdjRow .kI .kVal1 .gbFutAdj), v5, st2⟩ 1 := by
-              apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcg]; rfl
-            obtain ⟨v6, _, hbit, hadj⟩ := reaches_getAdj (row := .kI) (col := .kVal1) (by decide) (by decide) (by decide)
+              apply qB; rw [qF, qE, retStmt, qD, hcg]; rfl
+            obtain ⟨v6, _, hbit, hadj⟩ := qz             (row := .kI) (col := .kVal1) (by decide) (by decide) (by decide)
               .gbFutAdj v5 st2 adj u (S jf) (by simp [st2, st1, hN]) (by simp [st2, st1, hAdj]) (by simp [st2, st1, hAT])
               (by simp [st2, st1, hI]) (by simp [st2, st1]) (by simp [st2, st1, hT1]) (by simp [st2, st1, hT2])
-            exact ⟨v6, by simp [hit, hltg, hbit], reaches_mono (reaches_trans hst6 hadj) (by omega)⟩
+            exact ⟨v6, by simp [hit, hltg, hbit], qC           (qA            hst6 hadj) (by omega)⟩
           · have hcg : (v5.cmp == .lt) = false := by
               rw [hcmpGB]
               have hge : β ≤ g jf := not_lt.mp hltg
@@ -6532,11 +6532,11 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
               · rw [Nat.compare_eq_gt.mpr hgt]; rfl
               · rw [heq, Nat.compare_eq_eq.mpr rfl]; rfl
             have hst6 : Reaches ⟨some (.ret .gbFutCmpGB), v5, st2⟩ ⟨some (.getAdjRow .kVal1 .kI .gbFutAdj), v5, st2⟩ 1 := by
-              apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcg]; rfl
-            obtain ⟨v6, _, hbit, hadj⟩ := reaches_getAdj (row := .kVal1) (col := .kI) (by decide) (by decide) (by decide)
+              apply qB; rw [qF, qE, retStmt, qD, hcg]; rfl
+            obtain ⟨v6, _, hbit, hadj⟩ := qz             (row := .kVal1) (col := .kI) (by decide) (by decide) (by decide)
               .gbFutAdj v5 st2 adj (S jf) u (by simp [st2, st1, hN]) (by simp [st2, st1, hAdj]) (by simp [st2, st1, hAT])
               (by simp [st2, st1]) (by simp [st2, st1, hI]) (by simp [st2, st1, hT1]) (by simp [st2, st1, hT2])
-            exact ⟨v6, by simp [hit, hltg, hbit], reaches_mono (reaches_trans hst6 hadj) (by omega)⟩
+            exact ⟨v6, by simp [hit, hltg, hbit], qC           (qA            hst6 hadj) (by omega)⟩
         obtain ⟨v6, hbit6, hadj6⟩ := hadj_st
         have hdelta_hit : delta = if hit then 1 else 0 := by
           dsimp only [delta, hit]; rw [if_pos huS]
@@ -6554,11 +6554,11 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
               · subst hk; simp [st3, st2, st1, hdelta_hit, hh, hSc]
               · simp [st3, hk]
             refine ⟨v6, ?_⟩
-            apply reaches_mono (reaches_step ?_) (by omega)
-            rw [← hseq3, step_some, denseProg, retStmt, stepAux_branch, hbit6, hh]; rfl
+            apply qC           (qB           ?_) (by omega)
+            rw [← hseq3, qF, qE, retStmt, qD, hbit6, hh]; rfl
           · have hst7 : Reaches ⟨some (.ret .gbFutAdj), v6, st2⟩ ⟨some (.copyU1 .kN .kCurSc .gbFutAddN), v6, st2⟩ 1 := by
-              apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hbit6, hh]; rfl
-            obtain ⟨v7, hcp⟩ := reaches_copyU (src := .kN) (dst := .kCurSc) (by decide) (by decide) (by decide)
+              apply qB; rw [qF, qE, retStmt, qD, hbit6, hh]; rfl
+            obtain ⟨v7, hcp⟩ := qh            (src := .kN) (dst := .kCurSc) (by decide) (by decide) (by decide)
               .gbFutAddN v6 st2 n (by simp [st2, st1, hN]) (by simp [st2, st1, hT1])
             have hseq3 : Function.update st2 .kCurSc (uList n ++ st2 .kCurSc) = st3 := by
               funext k; by_cases hk : k = .kCurSc
@@ -6569,10 +6569,10 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
               · simp [st3, hk]
             rw [hseq3] at hcp
             have hst8 : Reaches ⟨some (.ret .gbFutAddN), v7, st3⟩ ⟨some (.clear .kVal2 .gbFutClrV2), v7, st3⟩ 1 := by
-              apply reaches_step; rfl
-            exact ⟨v7, reaches_mono (reaches_trans (reaches_trans hst7 hcp) hst8) (by omega)⟩
+              apply qB; rfl
+            exact ⟨v7, qC           (qA            (qA            hst7 hcp) hst8) (by omega)⟩
         obtain ⟨v7, hadd7⟩ := hadd_st
-        obtain ⟨v8, hcl8⟩ := reaches_clear .kVal2 .gbFutClrV2 v7 st3
+        obtain ⟨v8, hcl8⟩ := qK .kVal2 .gbFutClrV2 v7 st3
         let st4 := Function.update st3 .kVal2 []
         have hseq4 : st4 = st_mid := by
           funext k; by_cases hk1 : k = .kCurSc
@@ -6581,14 +6581,14 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
             · subst hk2; simp [st4, st_mid, st1, hV2]
             · simp [st4, st3, st2, st_mid, hk1, hk2]
         have hst9 : Reaches ⟨some (.ret .gbFutClrV2), v8, st4⟩ ⟨some (.clear .kVal1 .gbFutClrV1), v8, st_mid⟩ 1 := by
-          rw [← hseq4]; apply reaches_step; rfl
+          rw [← hseq4]; apply qB; rfl
         have hlenV2 : (st3 .kVal2).length ≤ B := by
           have : st3 .kVal2 = uList (g jf) := by simp [st3, st2]
           rw [this]; simp [uList]; exact le_of_lt (hg jf)
         have hminGB : min (g jf) β ≤ B := le_trans (min_le_left _ _) (le_of_lt (hg jf))
-        have htotB := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-          (reaches_trans (reaches_trans hst4 hgl2) hst5) hcmGB) hadj6) hadd7) hcl8) hst9
-        exact ⟨v8, reaches_mono htotB (by nlinarith)⟩
+        have htotB := qA (qA (qA (qA (qA
+          (qA (qA hst4 hgl2) hst5) hcmGB) hadj6) hadd7) hcl8) hst9
+        exact ⟨v8, qC           htotB (by nlinarith)⟩
       · have hcnlt : (v3.cmp == .lt) = false := by
           rw [hcmpUS]
           have hge : (S jf).val ≤ u.val := not_lt.mp huS
@@ -6600,10 +6600,10 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           · subst hk; simp [st_mid, st1, delta, huS, hSc]
           · simp [st_mid, hk]
         refine ⟨v3, ?_⟩
-        apply reaches_mono (reaches_step ?_) (by omega)
-        rw [← hseq_m, step_some, denseProg, retStmt, stepAux_branch, hcnlt]; rfl
+        apply qC           (qB           ?_) (by omega)
+        rw [← hseq_m, qF, qE, retStmt, qD, hcnlt]; rfl
     obtain ⟨v5, hbr⟩ := hbranch
-    obtain ⟨v6, hcl6⟩ := reaches_clear .kVal1 .gbFutClrV1 v5 st_mid
+    obtain ⟨v6, hcl6⟩ := qK .kVal1 .gbFutClrV1 v5 st_mid
     let st_c := Function.update st_mid .kVal1 []
     let st_next := Function.update (Function.update st .kCurSc (uList (acc + n * delta))) .kJ (uList (j + 1))
     have hseq_next : Function.update st_c .kJ (.blank :: st_c .kJ) = st_next := by
@@ -6615,21 +6615,21 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           · subst hk3; simp [st_next, st_c, hk1, hk2, hV1]
           · simp [st_next, st_c, st_mid, st1, hk1, hk2, hk3]
     have hst_n : Reaches ⟨some (.ret .gbFutClrV1), v6, st_c⟩ ⟨some .gbFutLoop, v6, st_next⟩ 1 := by
-      rw [← hseq_next]; apply reaches_step; rfl
+      rw [← hseq_next]; apply qB; rfl
     obtain ⟨v7, hrec⟩ := ih (j + 1) (acc + n * delta) (by omega) v6 st_next
       (by simp [st_next, hN]) (by simp [st_next, hAdj]) (by simp [st_next, hSL])
       (by simp [st_next, hS]) (by simp [st_next, hG]) (by simp [st_next, hI])
       (by simp [st_next]) (by simp [st_next, hBeta]) (by simp [st_next])
       (by simp [st_next, hV1]) (by simp [st_next, hV2]) (by simp [st_next, hAT])
       (by simp [st_next, hArT]) (by simp [st_next, hT1]) (by simp [st_next, hT2])
-    have hsc_eq : acc + n * delta + n * empFutScoreFrom adj S g u β d (j + 1) =
-        acc + n * empFutScoreFrom adj S g u β (d + 1) j := by
-      simp only [empFutScoreFrom, dif_pos hjs, delta, jf]; ring
+    have hsc_eq : acc + n * delta + n * qY adj S g u β d (j + 1) =
+        acc + n * qY              adj S g u β (d + 1) j := by
+      simp only [qY, dif_pos hjs, delta, jf]; ring
     have hseq_end :
         Function.update (Function.update st_next .kJ []) .kCurSc
-          (uList (acc + n * delta + n * empFutScoreFrom adj S g u β d (j + 1))) =
+          (uList (acc + n * delta + n * qY adj S g u β d (j + 1))) =
         Function.update (Function.update st .kJ []) .kCurSc
-          (uList (acc + n * empFutScoreFrom adj S g u β (d + 1) j)) := by
+          (uList (acc + n * qY              adj S g u β (d + 1) j)) := by
       rw [hsc_eq]
       funext k; by_cases hk1 : k = .kCurSc
       · subst hk1; simp
@@ -6642,10 +6642,10 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
       rw [this, uList, List.length_replicate]; exact le_of_lt (S jf).isLt
     have hminJ : min j s ≤ s := min_le_right _ _
     have hminU : min u.val (S jf).val ≤ n := le_trans (min_le_left _ _) (le_of_lt u.isLt)
-    have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-      (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hgl1) hst3) hcmUS) hbr) hcl6)
-      (reaches_trans hst_n hrec)
-    exact ⟨v7, reaches_mono htot (by
+    have htot := qA (qA (qA (qA (qA
+      (qA (qA (qA hst1 hcm) hst2) hgl1) hst3) hcmUS) hbr) hcl6)
+      (qA hst_n hrec)
+    exact ⟨v7, qC           htot (by
       have hLS2 : 2 * (encList LS).length ≤ 2 * s * (n + 1) := by nlinarith
       have hLG2 : 2 * (encList LG).length ≤ 2 * s * (B + 1) := by nlinarith
       have hj_le : j ≤ s := le_of_lt hjs
@@ -6654,11 +6654,11 @@ private lemma reaches_gbFutLoop {n B s : ℕ} (adj : Fin n → Fin n → Bool)
           (2 * s * (n + 1) + 2 * s * (B + 1) + 6 * (n + 1) ^ 2 + 6 * s + 6 * n + 4 * B + 50) := by ring
       omega)⟩
 
-private lemma hybridScore_le {n s : ℕ} (adj : Fin n → Fin n → Bool)
+private lemma zM {n s : ℕ} (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (b : Fin n → ℕ) (u : Fin n) (β : ℕ) :
-    hybridScore adj S g b u β ≤ 2 * s * n := by
-  have hp : pastScore adj b u β ≤ n := by
-    unfold pastScore
+    qS          adj S g b u β ≤ 2 * s * n := by
+  have hp : qX        adj b u β ≤ n := by
+    unfold qX
     calc ∑ w : Fin n, (if w < u then (if b w ≤ β ∧ adj u w = true then 1 else 0) +
             (if β < b w ∧ adj w u = true then 1 else 0) else 0)
         ≤ ∑ _w : Fin n, 1 := Finset.sum_le_sum (fun w _ => by
@@ -6671,8 +6671,8 @@ private lemma hybridScore_le {n s : ℕ} (adj : Fin n → Fin n → Bool)
               by_cases h3 : adj w u = true <;> simp [h2, this, h3]
           · rw [if_neg h1]; omega)
       _ = n := by simp
-  have hf : empFutScore adj S g u β ≤ s := by
-    unfold empFutScore
+  have hf : qU          adj S g u β ≤ s := by
+    unfold qU
     calc ∑ j : Fin s, (if u < S j then (if g j < β ∧ adj u (S j) = true then 1 else 0) +
             (if β ≤ g j ∧ adj (S j) u = true then 1 else 0) else 0)
         ≤ ∑ _j : Fin s, 1 := Finset.sum_le_sum (fun j _ => by
@@ -6685,7 +6685,7 @@ private lemma hybridScore_le {n s : ℕ} (adj : Fin n → Fin n → Bool)
               by_cases h3 : adj (S j) u = true <;> simp [h2, this, h3]
           · rw [if_neg h1]; omega)
       _ = s := by simp
-  unfold hybridScore; nlinarith
+  unfold qS; nlinarith
 
 private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n → Bool)
     (S : Fin s → Fin n) (g : Fin s → ℕ) (hg : ∀ j : Fin s, g j < B)
@@ -6702,7 +6702,7 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
     ∃ v', Reaches ⟨some .gbLoopB, v0, st0⟩
       ⟨some .gbLoopU, v',
         Function.update (Function.update st0 .kBuckets
-          (encList (List.ofFn (fun i : Fin u.val => b ⟨i.val, lt_trans i.isLt u.isLt⟩) ++ [bestBucket B adj S g b u])))
+          (encList (List.ofFn (fun i : Fin u.val => b ⟨i.val, lt_trans i.isLt u.isLt⟩) ++ [qv B adj S g b u])))
           .kI (uList (u.val + 1))⟩
       (B * (n * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) +
             s * (2 * s * (n + 1) + 2 * s * (B + 1) + 6 * (n + 1) ^ 2 + 6 * s + 6 * n + 4 * B + 50) +
@@ -6720,7 +6720,7 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
       st .kCurSc = [] → st .kVal1 = [] → st .kVal2 = [] →
       st .kAdjT = [] → st .kArrT = [] → st .kT1 = [] → st .kT2 = [] →
       ∃ v', Reaches ⟨some .gbPastLoop, v, st⟩
-        ⟨some (.ret .gbFutDone), v', Function.update st .kCurSc (uList (hybridScore adj S g b u β))⟩
+        ⟨some (.ret .gbFutDone), v', Function.update st .kCurSc (uList (qS adj S g b u β))⟩
         (n * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) +
          s * (2 * s * (n + 1) + 2 * s * (B + 1) + 6 * (n + 1) ^ 2 + 6 * s + 6 * n + 4 * B + 50) +
          4 * n + 4 * s + 25) := by
@@ -6728,19 +6728,19 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
     obtain ⟨v1, hp⟩ := reaches_gbPastLoop adj b hb u β u.val 0 0 (by omega) v st
       hN' hAdj' hSL' hBk' hI' (by simpa [uList] using hJ') hBeta' (by simpa [uList] using hSc')
       hV1' hAT' hArT' hT1' hT2'
-    let st1 := Function.update (Function.update st .kJ []) .kCurSc (uList (0 + s * pastScoreFrom adj b u β u.val 0))
-    obtain ⟨v2, hf⟩ := reaches_gbFutLoop adj S g hg u β s 0 (s * pastScore adj b u β) (by omega) v1 st1
+    let st1 := Function.update (Function.update st .kJ []) .kCurSc (uList (0 + s * qc adj b u β u.val 0))
+    obtain ⟨v2, hf⟩ := reaches_gbFutLoop adj S g hg u β s 0 (s * qX        adj b u β) (by omega) v1 st1
       (by simp [st1, hN']) (by simp [st1, hAdj']) (by simp [st1, hSL'])
       (by simp [st1, hS']) (by simp [st1, hG']) (by simp [st1, hI'])
       (by simp [st1, uList]) (by simp [st1, hBeta'])
       (by simp [st1, pastScoreFrom_eq]) (by simp [st1, hV1']) (by simp [st1, hV2'])
       (by simp [st1, hAT']) (by simp [st1, hArT']) (by simp [st1, hT1']) (by simp [st1, hT2'])
     have hseq : Function.update (Function.update st1 .kJ []) .kCurSc
-          (uList (s * pastScore adj b u β + n * empFutScoreFrom adj S g u β s 0)) =
-        Function.update st .kCurSc (uList (hybridScore adj S g b u β)) := by
+          (uList (s * qX adj b u β + n * qY adj S g u β s 0)) =
+        Function.update st .kCurSc (uList (qS          adj S g b u β)) := by
       rw [empFutScoreFrom_eq]
       funext k; by_cases hk1 : k = .kCurSc
-      · subst hk1; simp [hybridScore]
+      · subst hk1; simp [qS]
       · by_cases hk2 : k = .kJ
         · subst hk2; simp [hk1, hJ']
         · simp [st1, hk1, hk2]
@@ -6749,7 +6749,7 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
     have hmul : u.val * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) ≤
         n * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) :=
       Nat.mul_le_mul_right _ hu_le
-    exact ⟨v2, reaches_mono (reaches_trans hp hf) (by omega)⟩
+    exact ⟨v2, qC           (qA            hp hf) (by omega)⟩
   -- Inductive loop for β = 1..B-1 (matching bestBucketFrom)
   have hfrom : ∀ (d cur bestB bestSc : ℕ) (v : Reg) (st : K → List Γ'),
       cur + d = B → 0 < cur → bestB < B → bestSc ≤ 2 * s * n →
@@ -6763,7 +6763,7 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
         ⟨some .gbLoopU, v',
           Function.update (Function.update (Function.update (Function.update (Function.update st .kBeta [])
             .kBestSc []) .kBestB [])
-            .kBuckets (encList (L ++ [bestBucketFrom adj S g b u d cur bestB bestSc])))
+            .kBuckets (encList (L ++ [qW adj S g b u d cur bestB bestSc])))
             .kI (uList (u.val + 1))⟩
         (d * stepCost + 2 * n * (B + 1) + 4 * s * n + 10 * B + 30) := by
     intro d
@@ -6773,36 +6773,36 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
       have hcur : cur = B := by omega
       subst cur
       have hst1 : Reaches ⟨some .gbLoopB, v, st⟩ ⟨some (.cmpU1 .kBeta .kB .gbCmpB), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kBeta) (b := .kB) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kBeta) (b := .kB) (by decide) (by decide) (by decide)
         .gbCmpB v st B B hBeta' hB'' hT1'
       have hst2 : Reaches ⟨some (.ret .gbCmpB), v1, st⟩ ⟨some (.clear .kBeta .gbDoneB1), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2, hcl1⟩ := reaches_clear .kBeta .gbDoneB1 v1 st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2, hcl1⟩ := qK .kBeta .gbDoneB1 v1 st
       let st1 := Function.update st .kBeta []
       have hst3 : Reaches ⟨some (.ret .gbDoneB1), v2, st1⟩ ⟨some (.clear .kBestSc .gbDoneB2), v2, st1⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v3, hcl2⟩ := reaches_clear .kBestSc .gbDoneB2 v2 st1
+        apply qB; rfl
+      obtain ⟨v3, hcl2⟩ := qK .kBestSc .gbDoneB2 v2 st1
       let st2 := Function.update st1 .kBestSc []
       have hst4 : Reaches ⟨some (.ret .gbDoneB2), v3, st2⟩ ⟨some (.appURev1 .kBuckets .kBestB .gbAppB), v3, st2⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v4, happ⟩ := reaches_appendU (arr := .kBuckets) (src := .kBestB) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v4, happ⟩ := zG              (arr := .kBuckets) (src := .kBestB) (by decide) (by decide) (by decide)
         (by decide) (by decide) .gbAppB v3 st2 L bestB (by simp [st2, st1, hBk']) (by simp [st2, st1, hBestB'])
         (by simp [st2, st1, hArT']) (by simp [st2, st1, hT1'])
       let st3 := Function.update st2 .kBuckets (encList (L ++ [bestB]))
       have hst5 : Reaches ⟨some (.ret .gbAppB), v4, st3⟩ ⟨some (.clear .kBestB .gbClrBestB), v4, st3⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v5, hcl3⟩ := reaches_clear .kBestB .gbClrBestB v4 st3
+        apply qB; rfl
+      obtain ⟨v5, hcl3⟩ := qK .kBestB .gbClrBestB v4 st3
       let st4 := Function.update st3 .kBestB []
       have hseq : Function.update st4 .kI (.blank :: st4 .kI) =
           Function.update (Function.update (Function.update (Function.update (Function.update st .kBeta [])
             .kBestSc []) .kBestB [])
-            .kBuckets (encList (L ++ [bestBucketFrom adj S g b u 0 B bestB bestSc])))
+            .kBuckets (encList (L ++ [qW adj S g b u 0 B bestB bestSc])))
             .kI (uList (u.val + 1)) := by
         funext k; by_cases hk1 : k = .kI
         · subst hk1; simp [st4, st3, st2, st1, hI', uList, List.replicate_succ]
         · by_cases hk2 : k = .kBuckets
-          · subst hk2; simp [st4, st3, bestBucketFrom, hk1]
+          · subst hk2; simp [st4, st3, qW, hk1]
           · by_cases hk3 : k = .kBestB
             · subst hk3; simp [st4, hk1, hk2]
             · by_cases hk4 : k = .kBestSc
@@ -6814,11 +6814,11 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
           ⟨some .gbLoopU, v5,
             Function.update (Function.update (Function.update (Function.update (Function.update st .kBeta [])
               .kBestSc []) .kBestB [])
-              .kBuckets (encList (L ++ [bestBucketFrom adj S g b u 0 B bestB bestSc])))
+              .kBuckets (encList (L ++ [qW adj S g b u 0 B bestB bestSc])))
               .kI (uList (u.val + 1))⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+        rw [← hseq]; apply qB; rfl
       have hLenc : (encList L).length ≤ n * (B + 1) := by
-        have h1 := encList_length_le (L := L) (M := B) (fun x hx => by
+        have h1 := qT                (L := L) (M := B) (fun x hx => by
           simp only [L, List.mem_ofFn] at hx; obtain ⟨i, rfl⟩ := hx; exact le_of_lt (hb _))
         have hu : u.val ≤ n := le_of_lt u.isLt
         have hLl : L.length = u.val := by simp [L]
@@ -6827,10 +6827,10 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
       have hl2 : (st1 .kBestSc).length ≤ 2 * s * n := by simp [st1, hBestSc', uList]; exact hbs
       have hl3 : (st3 .kBestB).length ≤ B := by simp [st3, st2, st1, hBestB', uList]; exact le_of_lt hbb
       have hminBB : min B B = B := min_self B
-      have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-        (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hcl1) hst3) hcl2) hst4) happ) hst5)
-        (reaches_trans hcl3 hst6)
-      exact ⟨v5, reaches_mono htot (by
+      have htot := qA (qA (qA (qA (qA
+        (qA (qA (qA (qA hst1 hcm) hst2) hcl1) hst3) hcl2) hst4) happ) hst5)
+        (qA hcl3 hst6)
+      exact ⟨v5, qC           htot (by
         have hL2 : 2 * (encList L).length ≤ 2 * n * (B + 1) := by nlinarith
         have hsn : 2 * s * n ≤ 4 * s * n := by nlinarith
         rw [hminBB]; omega)⟩
@@ -6838,22 +6838,22 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
       intro cur bestB bestSc v st hcd hcur_pos hbb hbs hN' hAdj' hB'' hSL' hS' hG' hBk' hI' hJ' hBeta' hBestB' hCurSc' hBestSc' hV1' hV2' hAT' hArT' hT1' hT2'
       have hcur_lt : cur < B := by omega
       have hst1 : Reaches ⟨some .gbLoopB, v, st⟩ ⟨some (.cmpU1 .kBeta .kB .gbCmpB), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kBeta) (b := .kB) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kBeta) (b := .kB) (by decide) (by decide) (by decide)
         .gbCmpB v st cur B hBeta' hB'' hT1'
       have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hcur_lt]; rfl
       have hst2 : Reaches ⟨some (.ret .gbCmpB), v1, st⟩ ⟨some .gbPastLoop, v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
       obtain ⟨v2, hev⟩ := hevalB cur v1 st hN' hAdj' hSL' hS' hG' hBk' hI' hJ' hBeta' hCurSc' hV1' hV2' hAT' hArT' hT1' hT2'
-      let sc := hybridScore adj S g b u cur
-      have hsc_le : sc ≤ 2 * s * n := hybridScore_le adj S g b u cur
+      let sc := qS adj S g b u cur
+      have hsc_le : sc ≤ 2 * s * n := zM adj S g b u cur
       let st1 := Function.update st .kCurSc (uList sc)
       have hbeta_ne : (st1 .kBeta).head?.isSome = true := by
         have : st1 .kBeta = uList cur := by simp [st1, hBeta']
         rw [this]; cases cur with | zero => omega | succ k => simp [uList, List.replicate_succ]
       have hst3 : Reaches ⟨some (.ret .gbFutDone), v2, st1⟩ ⟨some (.cmpU1 .kCurSc .kBestSc .gbCmpSc), { v2 with bit := true }, st1⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_peek]; simp [hbeta_ne]
-      obtain ⟨v3, hcmpSc, hcmSc⟩ := reaches_cmpU (a := .kCurSc) (b := .kBestSc) (by decide) (by decide) (by decide)
+        apply qB; rw [qF, qE, retStmt, qg]; simp [hbeta_ne]
+      obtain ⟨v3, hcmpSc, hcmSc⟩ := qR           (a := .kCurSc) (b := .kBestSc) (by decide) (by decide) (by decide)
         .gbCmpSc { v2 with bit := true } st1 sc bestSc (by simp [st1]) (by simp [st1, hBestSc']) (by simp [st1, hT1'])
       let newBestB := if sc < bestSc then cur else bestB
       let newBestSc := if sc < bestSc then sc else bestSc
@@ -6864,40 +6864,40 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
         by_cases hlt : sc < bestSc
         · have hclt : (v3.cmp == .lt) = true := by rw [hcmpSc, Nat.compare_eq_lt.mpr hlt]; rfl
           have hu1 : Reaches ⟨some (.ret .gbCmpSc), v3, st1⟩ ⟨some (.clear .kBestSc .gbUpdClrSc), v3, st1⟩ 1 := by
-            apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hclt]; rfl
-          obtain ⟨v4, hcl1⟩ := reaches_clear .kBestSc .gbUpdClrSc v3 st1
+            apply qB; rw [qF, qE, retStmt, qD, hclt]; rfl
+          obtain ⟨v4, hcl1⟩ := qK .kBestSc .gbUpdClrSc v3 st1
           let st2 := Function.update st1 .kBestSc []
           have hu2 : Reaches ⟨some (.ret .gbUpdClrSc), v4, st2⟩ ⟨some (.revMove .kCurSc .kBestSc .gbUpdMovSc), v4, st2⟩ 1 := by
-            apply reaches_step; rfl
-          obtain ⟨v5, hmv⟩ := reaches_revMove (by decide : K.kCurSc ≠ K.kBestSc) .gbUpdMovSc v4 st2
+            apply qB; rfl
+          obtain ⟨v5, hmv⟩ := qa              (by decide : K.kCurSc ≠ K.kBestSc) .gbUpdMovSc v4 st2
           let st3 := Function.update (Function.update st2 .kCurSc []) .kBestSc ((st2 .kCurSc).reverse ++ st2 .kBestSc)
           have hu3 : Reaches ⟨some (.ret .gbUpdMovSc), v5, st3⟩ ⟨some (.clear .kBestB .gbUpdClrB), v5, st3⟩ 1 := by
-            apply reaches_step; rfl
-          obtain ⟨v6, hcl2⟩ := reaches_clear .kBestB .gbUpdClrB v5 st3
+            apply qB; rfl
+          obtain ⟨v6, hcl2⟩ := qK .kBestB .gbUpdClrB v5 st3
           let st4 := Function.update st3 .kBestB []
           have hu4 : Reaches ⟨some (.ret .gbUpdClrB), v6, st4⟩ ⟨some (.copyU1 .kBeta .kBestB .gbUpdCopyB), v6, st4⟩ 1 := by
-            apply reaches_step; rfl
-          obtain ⟨v7, hcp⟩ := reaches_copyU (src := .kBeta) (dst := .kBestB) (by decide) (by decide) (by decide)
+            apply qB; rfl
+          obtain ⟨v7, hcp⟩ := qh            (src := .kBeta) (dst := .kBestB) (by decide) (by decide) (by decide)
             .gbUpdCopyB v6 st4 cur (by simp [st4, st3, st2, st1, hBeta']) (by simp [st4, st3, st2, st1, hT1'])
           let st5 := Function.update st4 .kBestB (uList cur ++ st4 .kBestB)
           have hseq5 : Function.update st5 .kBeta (.blank :: st5 .kBeta) = st_next := by
             funext k; by_cases hk1 : k = .kBeta
             · subst hk1; simp [st_next, st5, st4, st3, st2, st1, hBeta', uList, List.replicate_succ]
             · by_cases hk2 : k = .kBestSc
-              · subst hk2; simp [st_next, newBestSc, hlt, st5, st4, st3, st2, st1, uList_reverse]
+              · subst hk2; simp [st_next, newBestSc, hlt, st5, st4, st3, st2, st1, qp]
               · by_cases hk3 : k = .kBestB
                 · subst hk3; simp [st_next, newBestB, hlt, st5, st4]
                 · by_cases hk4 : k = .kCurSc
                   · subst hk4; simp [st_next, st5, st4, st3, hCurSc', hk1, hk2, hk3]
                   · simp [st_next, st5, st4, st3, st2, st1, hk1, hk2, hk3, hk4]
           have hu5 : Reaches ⟨some (.ret .gbUpdCopyB), v7, st5⟩ ⟨some .gbLoopB, v7, st_next⟩ 1 := by
-            rw [← hseq5]; apply reaches_step; rfl
+            rw [← hseq5]; apply qB; rfl
           have hl1 : (st1 .kBestSc).length ≤ 2 * s * n := by simp [st1, hBestSc', uList]; exact hbs
           have hl2 : (st2 .kCurSc).length ≤ 2 * s * n := by simp [st2, st1, uList]; exact hsc_le
           have hl3 : (st3 .kBestB).length ≤ B := by simp [st3, st2, st1, hBestB', uList]; exact le_of_lt hbb
-          have htotU := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-            (reaches_trans (reaches_trans (reaches_trans hu1 hcl1) hu2) hmv) hu3) hcl2) hu4) hcp) hu5
-          exact ⟨v7, reaches_mono htotU (by nlinarith)⟩
+          have htotU := qA (qA (qA (qA (qA
+            (qA (qA (qA hu1 hcl1) hu2) hmv) hu3) hcl2) hu4) hcp) hu5
+          exact ⟨v7, qC           htotU (by nlinarith)⟩
         · have hcnlt : (v3.cmp == .lt) = false := by
             rw [hcmpSc]
             have hge : bestSc ≤ sc := not_lt.mp hlt
@@ -6905,8 +6905,8 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
             · rw [Nat.compare_eq_gt.mpr hgt]; rfl
             · rw [heq, Nat.compare_eq_eq.mpr rfl]; rfl
           have hu1 : Reaches ⟨some (.ret .gbCmpSc), v3, st1⟩ ⟨some (.clear .kCurSc .gbSkipClrSc), v3, st1⟩ 1 := by
-            apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcnlt]; rfl
-          obtain ⟨v4, hcl1⟩ := reaches_clear .kCurSc .gbSkipClrSc v3 st1
+            apply qB; rw [qF, qE, retStmt, qD, hcnlt]; rfl
+          obtain ⟨v4, hcl1⟩ := qK .kCurSc .gbSkipClrSc v3 st1
           let st2 := Function.update st1 .kCurSc []
           have hseq2 : Function.update st2 .kBeta (.blank :: st2 .kBeta) = st_next := by
             funext k; by_cases hk1 : k = .kBeta
@@ -6919,9 +6919,9 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
                   · subst hk4; simp [st_next, st2, hCurSc', hk1, hk2, hk3]
                   · simp [st_next, st2, st1, hk1, hk2, hk3, hk4]
           have hu2 : Reaches ⟨some (.ret .gbSkipClrSc), v4, st2⟩ ⟨some .gbLoopB, v4, st_next⟩ 1 := by
-            rw [← hseq2]; apply reaches_step; rfl
+            rw [← hseq2]; apply qB; rfl
           have hl1 : (st1 .kCurSc).length ≤ 2 * s * n := by simp [st1, uList]; exact hsc_le
-          exact ⟨v4, reaches_mono (reaches_trans (reaches_trans hu1 hcl1) hu2) (by nlinarith)⟩
+          exact ⟨v4, qC           (qA            (qA            hu1 hcl1) hu2) (by nlinarith)⟩
       obtain ⟨v4, hup⟩ := hupd_step
       have hnb_lt : newBestB < B := by dsimp [newBestB]; split_ifs <;> omega
       have hns_le : newBestSc ≤ 2 * s * n := by dsimp [newBestSc]; split_ifs <;> omega
@@ -6931,18 +6931,18 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
         (by simp [st_next, hJ']) (by simp [st_next]) (by simp [st_next]) (by simp [st_next, hCurSc'])
         (by simp [st_next]) (by simp [st_next, hV1']) (by simp [st_next, hV2'])
         (by simp [st_next, hAT']) (by simp [st_next, hArT']) (by simp [st_next, hT1']) (by simp [st_next, hT2'])
-      have hbb_eq : bestBucketFrom adj S g b u d (cur + 1) newBestB newBestSc =
-          bestBucketFrom adj S g b u (d + 1) cur bestB bestSc := by
-        simp only [bestBucketFrom, newBestB, newBestSc, sc]
+      have hbb_eq : qW adj S g b u d (cur + 1) newBestB newBestSc =
+          qW             adj S g b u (d + 1) cur bestB bestSc := by
+        simp only [qW, newBestB, newBestSc, sc]
         split_ifs <;> rfl
       have hseq_end :
           Function.update (Function.update (Function.update (Function.update (Function.update st_next .kBeta [])
             .kBestSc []) .kBestB [])
-            .kBuckets (encList (L ++ [bestBucketFrom adj S g b u d (cur + 1) newBestB newBestSc])))
+            .kBuckets (encList (L ++ [qW adj S g b u d (cur + 1) newBestB newBestSc])))
             .kI (uList (u.val + 1)) =
           Function.update (Function.update (Function.update (Function.update (Function.update st .kBeta [])
             .kBestSc []) .kBestB [])
-            .kBuckets (encList (L ++ [bestBucketFrom adj S g b u (d + 1) cur bestB bestSc])))
+            .kBuckets (encList (L ++ [qW adj S g b u (d + 1) cur bestB bestSc])))
             .kI (uList (u.val + 1)) := by
         rw [hbb_eq]
         funext k; by_cases hk1 : k = .kI
@@ -6959,38 +6959,38 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
       rw [hseq_end] at hrec
       have hmin_cur : min cur B ≤ B := min_le_right _ _
       have hmin_sc : min sc bestSc ≤ 2 * s * n := le_trans (min_le_left _ _) hsc_le
-      have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-        (reaches_trans (reaches_trans hst1 hcm) hst2) hev) hst3) hcmSc) hup) hrec
-      exact ⟨v5, reaches_mono htot (by dsimp only [stepCost]; nlinarith)⟩
+      have htot := qA (qA (qA (qA (qA
+        (qA (qA hst1 hcm) hst2) hev) hst3) hcmSc) hup) hrec
+      exact ⟨v5, qC           htot (by dsimp only [stepCost]; nlinarith)⟩
   -- Initial step β = 0 -> then hfrom (B - 1) 1 0 (hybridScore 0)
   have hst1 : Reaches ⟨some .gbLoopB, v0, st0⟩ ⟨some (.cmpU1 .kBeta .kB .gbCmpB), v0, st0⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kBeta) (b := .kB) (by decide) (by decide) (by decide)
+    apply qB; rfl
+  obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kBeta) (b := .kB) (by decide) (by decide) (by decide)
     .gbCmpB v0 st0 0 B (by simpa [uList] using hBeta) hB' hT1
   have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hB]; rfl
   have hst2 : Reaches ⟨some (.ret .gbCmpB), v1, st0⟩ ⟨some .gbPastLoop, v1, st0⟩ 1 := by
-    apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
+    apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
   obtain ⟨v2, hev⟩ := hevalB 0 v1 st0 hN hAdj hSL hS hG hBk hI hJ (by simpa [uList] using hBeta)
     hCurSc hV1 hV2 hAT hArT hT1 hT2
-  let sc0 := hybridScore adj S g b u 0
+  let sc0 := qS adj S g b u 0
   let st1 := Function.update st0 .kCurSc (uList sc0)
   have hst3 : Reaches ⟨some (.ret .gbFutDone), v2, st1⟩
       ⟨some (.revMove .kCurSc .kBestSc .gbInitSc), { v2 with bit := false }, st1⟩ 1 := by
-    apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_peek]; simp [st1, hBeta]
-  obtain ⟨v3, hmv⟩ := reaches_revMove (by decide : K.kCurSc ≠ K.kBestSc) .gbInitSc { v2 with bit := false } st1
+    apply qB; rw [qF, qE, retStmt, qg]; simp [st1, hBeta]
+  obtain ⟨v3, hmv⟩ := qa              (by decide : K.kCurSc ≠ K.kBestSc) .gbInitSc { v2 with bit := false } st1
   let st2 := Function.update (Function.update st1 .kCurSc []) .kBestSc ((st1 .kCurSc).reverse ++ st1 .kBestSc)
   let st3 := Function.update (Function.update st0 .kBestSc (uList sc0)) .kBeta (uList 1)
   have hseq3 : Function.update st2 .kBeta (.blank :: st2 .kBeta) = st3 := by
     funext k; by_cases hk1 : k = .kBeta
     · subst hk1; simp [st3, st2, st1, hBeta, uList]
     · by_cases hk2 : k = .kBestSc
-      · subst hk2; simp [st3, st2, st1, hBestSc, uList_reverse]
+      · subst hk2; simp [st3, st2, st1, hBestSc, qp]
       · by_cases hk3 : k = .kCurSc
         · subst hk3; simp [st3, st2, hCurSc, hk1, hk2]
         · simp [st3, st2, st1, hk1, hk2, hk3]
   have hst4 : Reaches ⟨some (.ret .gbInitSc), v3, st2⟩ ⟨some .gbLoopB, v3, st3⟩ 1 := by
-    rw [← hseq3]; apply reaches_step; rfl
-  obtain ⟨v4, hfr⟩ := hfrom (B - 1) 1 0 sc0 v3 st3 (by omega) (by omega) hB (hybridScore_le adj S g b u 0)
+    rw [← hseq3]; apply qB; rfl
+  obtain ⟨v4, hfr⟩ := hfrom (B - 1) 1 0 sc0 v3 st3 (by omega) (by omega) hB (zM adj S g b u 0)
     (by simp [st3, hN]) (by simp [st3, hAdj]) (by simp [st3, hB']) (by simp [st3, hSL])
     (by simp [st3, hS]) (by simp [st3, hG]) (by simp [st3, hBk, L]) (by simp [st3, hI])
     (by simp [st3, hJ]) (by simp [st3]) (by simp [st3, hBestB, uList]) (by simp [st3, hCurSc])
@@ -6999,14 +6999,14 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
   have hseq_final :
       Function.update (Function.update (Function.update (Function.update (Function.update st3 .kBeta [])
         .kBestSc []) .kBestB [])
-        .kBuckets (encList (L ++ [bestBucketFrom adj S g b u (B - 1) 1 0 sc0])))
+        .kBuckets (encList (L ++ [qW adj S g b u (B - 1) 1 0 sc0])))
         .kI (uList (u.val + 1)) =
-      Function.update (Function.update st0 .kBuckets (encList (L ++ [bestBucket B adj S g b u])))
+      Function.update (Function.update st0 .kBuckets (encList (L ++ [qv B adj S g b u])))
         .kI (uList (u.val + 1)) := by
     funext k; by_cases hk1 : k = .kI
     · subst hk1; simp
     · by_cases hk2 : k = .kBuckets
-      · subst hk2; simp [bestBucket, sc0, hk1]
+      · subst hk2; simp [qv, sc0, hk1]
       · by_cases hk3 : k = .kBestB
         · subst hk3; simp [hBestB, hk1, hk2]
         · by_cases hk4 : k = .kBestSc
@@ -7016,13 +7016,13 @@ private lemma reaches_gbLoopB {n B s : ℕ} (hB : 0 < B) (adj : Fin n → Fin n 
             · simp [st3, hk1, hk2, hk3, hk4, hk5]
   rw [hseq_final] at hfr
   have hl_sc0 : (st1 .kCurSc).length ≤ 2 * s * n := by
-    simp [st1, uList]; exact hybridScore_le adj S g b u 0
+    simp [st1, uList]; exact zM adj S g b u 0
   have hB_split : (B - 1) * stepCost + stepCost = B * stepCost := by
     have : B = (B - 1) + 1 := by omega
     conv_rhs => rw [this, add_mul, one_mul]
-  have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans hst1 hcm) hst2) hev) hst3) (reaches_trans hmv hst4)) hfr
-  exact ⟨v4, reaches_mono htot (by
+  have htot := qA (qA (qA (qA (qA
+    (qA hst1 hcm) hst2) hev) hst3) (qA hmv hst4)) hfr
+  exact ⟨v4, qC           htot (by
     have hmul : (B - 1) * stepCost + stepCost = B * stepCost := hB_split
     have hmin0 : min 0 B = 0 := Nat.zero_min B
     have hsn : 2 * s * n ≤ 16 * s * n := by nlinarith
@@ -7042,7 +7042,7 @@ private lemma reaches_greedyBuckets {n B s : ℕ} (hB : 0 < B) (adj : Fin n → 
     (hV1 : st0 .kVal1 = []) (hV2 : st0 .kVal2 = [])
     (hAT : st0 .kAdjT = []) (hArT : st0 .kArrT = []) (hT1 : st0 .kT1 = []) (hT2 : st0 .kT2 = []) :
     ∃ v', Reaches ⟨some .gbLoopU, v0, st0⟩
-      ⟨some .bpLoopV, v', Function.update st0 .kBuckets (encList (List.ofFn (greedyBuckets B adj S g)))⟩
+      ⟨some .bpLoopV, v', Function.update st0 .kBuckets (encList (List.ofFn (qQ B adj S g)))⟩
       (n * (B * (n * (2 * n * (B + 1) + 6 * (n + 1) ^ 2 + 2 * s + 4 * n + 4 * B + 40) +
                  s * (2 * s * (n + 1) + 2 * s * (B + 1) + 6 * (n + 1) ^ 2 + 6 * s + 6 * n + 4 * B + 50) +
                  16 * s * n + 10 * n + 10 * s + 10 * B + 80) +
@@ -7060,7 +7060,7 @@ private lemma reaches_greedyBuckets {n B s : ℕ} (hB : 0 < B) (adj : Fin n → 
       ∃ v', Reaches ⟨some .gbLoopU, v, st⟩
         ⟨some .bpLoopV, v',
           Function.update (Function.update st .kI []) .kBuckets
-            (encList (List.ofFn (greedyBucketsFrom B adj S g d u b)))⟩
+            (encList (List.ofFn (qN B adj S g d u b)))⟩
         (d * uStep + 3 * n + 10) := by
     intro d
     induction d with
@@ -7069,43 +7069,43 @@ private lemma reaches_greedyBuckets {n B s : ℕ} (hB : 0 < B) (adj : Fin n → 
       have hun : u = n := by omega
       subst u
       have hst1 : Reaches ⟨some .gbLoopU, v, st⟩ ⟨some (.cmpU1 .kI .kN .gbCmpU), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
         .gbCmpU v st n n hI' hN' hT1'
       have hst2 : Reaches ⟨some (.ret .gbCmpU), v1, st⟩ ⟨some (.clear .kI .gbDoneU), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2, hcl⟩ := reaches_clear .kI .gbDoneU v1 st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2, hcl⟩ := qK .kI .gbDoneU v1 st
       let st1 := Function.update st .kI []
       have hseq : st1 = Function.update (Function.update st .kI []) .kBuckets
-          (encList (List.ofFn (greedyBucketsFrom B adj S g 0 n b))) := by
+          (encList (List.ofFn (qN                B adj S g 0 n b))) := by
         funext k; by_cases hk : k = .kBuckets
-        · subst hk; simp [st1, hBk', greedyBucketsFrom]
+        · subst hk; simp [st1, hBk', qN]
         · simp [st1, hk]
       have hst3 : Reaches ⟨some (.ret .gbDoneU), v2, st1⟩
           ⟨some .bpLoopV, v2, Function.update (Function.update st .kI []) .kBuckets
-            (encList (List.ofFn (greedyBucketsFrom B adj S g 0 n b)))⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+            (encList (List.ofFn (qN                B adj S g 0 n b)))⟩ 1 := by
+        rw [← hseq]; apply qB; rfl
       have hlI : (st .kI).length = n := by simp [hI', uList]
       have hminN : min n n = n := min_self n
-      exact ⟨v2, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) (reaches_trans hcl hst3)) (by rw [hminN]; omega)⟩
+      exact ⟨v2, qC           (qA            (qA            (qA            hst1 hcm) hst2) (qA            hcl hst3)) (by rw [hminN]; omega)⟩
     | succ d ih =>
       intro u b hu hb v st hN' hAdj' hB'' hSL' hS' hG' hBk' hI' hJ' hBeta' hBestB' hCurSc' hBestSc' hV1' hV2' hAT' hArT' hT1' hT2'
       have hun : u < n := by omega
       let uf : Fin n := ⟨u, hun⟩
       have hst1 : Reaches ⟨some .gbLoopU, v, st⟩ ⟨some (.cmpU1 .kI .kN .gbCmpU), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
         .gbCmpU v st u n hI' hN' hT1'
       have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hun]; rfl
       have hst2 : Reaches ⟨some (.ret .gbCmpU), v1, st⟩ ⟨some .gbLoopB, v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
       obtain ⟨v2, hlb⟩ := reaches_gbLoopB hB adj S g hg b hb uf v1 st hN' hAdj' hB'' hSL' hS' hG'
         hBk' hI' hJ' hBeta' hBestB' hCurSc' hBestSc' hV1' hV2' hAT' hArT' hT1' hT2'
-      let β := bestBucket B adj S g b uf
+      let β := qv B adj S g b uf
       let b' := Function.update b uf β
       have hb' : ∀ w : Fin n, b' w < B := by
         intro w; by_cases hw : w = uf
-        · subst hw; simp [b', β, (bestBucket_spec hB adj S g b uf).1]
+        · subst hw; simp [b', β, (zY hB adj S g b uf).1]
         · simp [b', hw, hb w]
       have hlist_upd : List.ofFn (fun i : Fin u => b ⟨i.val, by omega⟩) ++ [β] =
           List.ofFn (fun i : Fin (u + 1) => b' ⟨i.val, by omega⟩) := by
@@ -7129,11 +7129,11 @@ private lemma reaches_greedyBuckets {n B s : ℕ} (hB : 0 < B) (adj : Fin n → 
         (by simp [st1, hJ']) (by simp [st1, hBeta']) (by simp [st1, hBestB']) (by simp [st1, hCurSc'])
         (by simp [st1, hBestSc']) (by simp [st1, hV1']) (by simp [st1, hV2']) (by simp [st1, hAT'])
         (by simp [st1, hArT']) (by simp [st1, hT1']) (by simp [st1, hT2'])
-      have hgb_eq : greedyBucketsFrom B adj S g d (u + 1) b' = greedyBucketsFrom B adj S g (d + 1) u b := by
-        simp only [greedyBucketsFrom, dif_pos hun, b', β, uf]
+      have hgb_eq : qN                B adj S g d (u + 1) b' = qN                B adj S g (d + 1) u b := by
+        simp only [qN, dif_pos hun, b', β, uf]
       have hseq :
-          Function.update (Function.update st1 .kI []) .kBuckets (encList (List.ofFn (greedyBucketsFrom B adj S g d (u + 1) b'))) =
-          Function.update (Function.update st .kI []) .kBuckets (encList (List.ofFn (greedyBucketsFrom B adj S g (d + 1) u b))) := by
+          Function.update (Function.update st1 .kI []) .kBuckets (encList (List.ofFn (qN B adj S g d (u + 1) b'))) =
+          Function.update (Function.update st .kI []) .kBuckets (encList (List.ofFn (qN                B adj S g (d + 1) u b))) := by
         rw [hgb_eq]
         funext k; by_cases hk1 : k = .kBuckets
         · subst hk1; simp
@@ -7142,44 +7142,44 @@ private lemma reaches_greedyBuckets {n B s : ℕ} (hB : 0 < B) (adj : Fin n → 
           · simp [st1, hk1, hk2]
       rw [hseq] at hrec
       have hminU : min u n ≤ n := min_le_right _ _
-      have htot := reaches_trans (reaches_trans (reaches_trans hst1 hcm) (reaches_trans hst2 hlb)) hrec
-      exact ⟨v3, reaches_mono htot (by
+      have htot := qA (qA (qA hst1 hcm) (qA hst2 hlb)) hrec
+      exact ⟨v3, qC           htot (by
         have : (d + 1) * uStep = d * uStep + uStep := by ring
         dsimp only [uStep] at this ⊢; omega)⟩
   obtain ⟨v', hr⟩ := hgen n 0 (fun _ => 0) (by omega) (fun _ => hB) v0 st0
     hN hAdj hB' hSL hS hG (by simp [hBk, encList]) (by simp [hI, uList])
     hJ hBeta hBestB hCurSc hBestSc hV1 hV2 hAT hArT hT1 hT2
   have hseq : Function.update (Function.update st0 .kI []) .kBuckets
-      (encList (List.ofFn (greedyBucketsFrom B adj S g n 0 (fun _ => 0)))) =
-      Function.update st0 .kBuckets (encList (List.ofFn (greedyBuckets B adj S g))) := by
+      (encList (List.ofFn (qN B adj S g n 0 (fun _ => 0)))) =
+      Function.update st0 .kBuckets (encList (List.ofFn (qQ            B adj S g))) := by
     funext k; by_cases hk1 : k = .kBuckets
-    · subst hk1; simp [greedyBuckets]
+    · subst hk1; simp [qQ]
     · by_cases hk2 : k = .kI
       · subst hk2; simp [hk1, hI]
       · simp [hk1, hk2]
   rw [hseq] at hr
   exact ⟨v', hr⟩
 
-private def rankOfFrom {n : ℕ} (b : Fin n → ℕ) (v : Fin n) : ℕ → ℕ → ℕ
+private def qk {n : ℕ} (b : Fin n → ℕ) (v : Fin n) : ℕ → ℕ → ℕ
   | 0, _ => 0
   | d + 1, w =>
     (if hw : w < n then if b ⟨w, hw⟩ < b v ∨ (b ⟨w, hw⟩ = b v ∧ (⟨w, hw⟩ : Fin n) < v) then 1 else 0 else 0) +
-    rankOfFrom b v d (w + 1)
+    qk b v d (w + 1)
 
-private lemma rankOfFrom_eq {n : ℕ} (b : Fin n → ℕ) (v : Fin n) :
-    rankOfFrom b v n 0 = (permOfBuckets b v).val := by
+private lemma zc {n : ℕ} (b : Fin n → ℕ) (v : Fin n) :
+    qk         b v n 0 = (permOfBuckets b v).val := by
   have hgen : ∀ d k, k + d = n →
-      rankOfFrom b v d k =
+      qk b v d k =
         ∑ w : Fin n, if k ≤ w.val then (if keyLt b w v then 1 else 0) else 0 := by
     intro d
     induction d with
     | zero =>
-      intro k hk; simp only [rankOfFrom]
+      intro k hk; simp only [qk]
       symm; apply Finset.sum_eq_zero; intro w _; have := w.isLt; rw [if_neg (by omega)]
     | succ d ih =>
       intro k hk
       have hkn : k < n := by omega
-      simp only [rankOfFrom, dif_pos hkn]
+      simp only [qk, dif_pos hkn]
       rw [ih (k + 1) (by omega)]
       let w0 : Fin n := ⟨k, hkn⟩
       conv_rhs => rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ w0)]
@@ -7215,7 +7215,7 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
   let LB := List.ofFn b
   have hLBlen : LB.length = n := by simp [LB]
   have hLBenc : (encList LB).length ≤ n * (B + 1) := by
-    have h1 := encList_length_le (L := LB) (M := B) (fun x hx => by
+    have h1 := qT                (L := LB) (M := B) (fun x hx => by
       simp only [LB, List.mem_ofFn] at hx; obtain ⟨w, rfl⟩ := hx; exact le_of_lt (hb w))
     simpa [hLBlen] using h1
   let wStep := 2 * n * (B + 1) + 8 * n + 4 * B + 30
@@ -7225,7 +7225,7 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
       st .kArrT = [] → st .kT1 = [] →
       ∃ v', Reaches ⟨some .bpLoopW, v, st⟩
         ⟨some (.ret .bpDoneW1), v',
-          Function.update (Function.update st .kJ []) .kCurSc (uList (acc + rankOfFrom b vf d w))⟩
+          Function.update (Function.update st .kJ []) .kCurSc (uList (acc + qk b vf d w))⟩
         (d * wStep + 3 * n + 10) := by
     intro vf d
     induction d with
@@ -7234,41 +7234,41 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
       have hwn : w = n := by omega
       subst w
       have hst1 : Reaches ⟨some .bpLoopW, v, st⟩ ⟨some (.cmpU1 .kJ .kN .bpCmpW), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kN) (by decide) (by decide) (by decide)
         .bpCmpW v st n n hJ' hN' hT1'
       have hst2 : Reaches ⟨some (.ret .bpCmpW), v1, st⟩ ⟨some (.clear .kJ .bpDoneW1), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2, hcl⟩ := reaches_clear .kJ .bpDoneW1 v1 st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2, hcl⟩ := qK .kJ .bpDoneW1 v1 st
       have hseq : Function.update st .kJ [] =
-          Function.update (Function.update st .kJ []) .kCurSc (uList (acc + rankOfFrom b vf 0 n)) := by
+          Function.update (Function.update st .kJ []) .kCurSc (uList (acc + qk         b vf 0 n)) := by
         funext k; by_cases hk : k = .kCurSc
-        · subst hk; simp [hSc', rankOfFrom]
+        · subst hk; simp [hSc', qk]
         · simp [hk]
       rw [hseq] at hcl
       have hlJ : (st .kJ).length = n := by simp [hJ', uList]
       have hminN : min n n = n := min_self n
-      exact ⟨v2, reaches_mono (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hcl) (by rw [hminN]; omega)⟩
+      exact ⟨v2, qC           (qA            (qA            (qA            hst1 hcm) hst2) hcl) (by rw [hminN]; omega)⟩
     | succ d ih =>
       intro w acc hwd v st hN' hBk' hI' hJ' hV1' hV2' hSc' hArT' hT1'
       have hwn : w < n := by omega
       let wf : Fin n := ⟨w, hwn⟩
       have hst1 : Reaches ⟨some .bpLoopW, v, st⟩ ⟨some (.cmpU1 .kJ .kN .bpCmpW), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kJ) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kJ) (b := .kN) (by decide) (by decide) (by decide)
         .bpCmpW v st w n hJ' hN' hT1'
       have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hwn]; rfl
       have hst2 : Reaches ⟨some (.ret .bpCmpW), v1, st⟩ ⟨some (.getListIdx .kBuckets .kJ .kVal2 .bpGotBW), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
-      obtain ⟨v2, hgl⟩ := reaches_getList (arr := .kBuckets) (idx := .kJ) (dst := .kVal2)
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
+      obtain ⟨v2, hgl⟩ := qn (arr := .kBuckets) (idx := .kJ) (dst := .kVal2)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
         .bpGotBW v1 st LB w (by omega) hBk' hJ' hV2' hArT' hT1'
       have hLBw : LB[w]'(by omega) = b wf := by simp [LB, wf]
       rw [hLBw] at hgl
       let st1 := Function.update st .kVal2 (uList (b wf))
       have hst3 : Reaches ⟨some (.ret .bpGotBW), v2, st1⟩ ⟨some (.cmpU1 .kVal2 .kVal1 .bpCmpB), v2, st1⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v3, hcmpB, hcmB⟩ := reaches_cmpU (a := .kVal2) (b := .kVal1) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v3, hcmpB, hcmB⟩ := qR           (a := .kVal2) (b := .kVal1) (by decide) (by decide) (by decide)
         .bpCmpB v2 st1 (b wf) (b vf) (by simp [st1]) (by simp [st1, hV1']) (by simp [st1, hT1'])
       let delta := if b wf < b vf ∨ (b wf = b vf ∧ wf < vf) then 1 else 0
       let st2 := Function.update st1 .kCurSc (uList (acc + delta))
@@ -7278,27 +7278,27 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
         · have hclt : (v3.cmp == .lt) = true := by rw [hcmpB, Nat.compare_eq_lt.mpr hlt]; rfl
           have hd1 : delta = 1 := by simp [delta, hlt]
           refine ⟨v3, ?_⟩
-          apply reaches_mono (reaches_step ?_) (by omega)
-          rw [step_some, denseProg, retStmt, stepAux_branch, hclt]
-          simp only [cond_true, stepAux_push, stepAux_goto, st2, hd1]
+          apply qC           (qB           ?_) (by omega)
+          rw [qF, qE, retStmt, qD, hclt]
+          simp only [cond_true, qL, qI, st2, hd1]
           congr 2; funext k; by_cases hk : k = .kCurSc
           · subst hk; simp [st1, hSc', uList, List.replicate_succ]
           · simp [hk]
         · have hceq : v3.cmp = .eq := by rw [hcmpB, heq, Nat.compare_eq_eq.mpr rfl]
           have hst4 : Reaches ⟨some (.ret .bpCmpB), v3, st1⟩ ⟨some (.cmpU1 .kJ .kI .bpCmpTie), v3, st1⟩ 1 := by
-            apply reaches_step
+            apply qB
             have h1 : (Ordering.eq == Ordering.lt) = false := rfl
             have h2 : (Ordering.eq == Ordering.eq) = true := rfl
-            rw [step_some, denseProg, retStmt, stepAux_branch, hceq, h1, cond_false, stepAux_branch, hceq, h2, cond_true, stepAux_goto]
-          obtain ⟨v4, hcmpT, hcmT⟩ := reaches_cmpU (a := .kJ) (b := .kI) (by decide) (by decide) (by decide)
+            rw [qF, qE, retStmt, qD, hceq, h1, cond_false, qD, hceq, h2, cond_true, qI]
+          obtain ⟨v4, hcmpT, hcmT⟩ := qR           (a := .kJ) (b := .kI) (by decide) (by decide) (by decide)
             .bpCmpTie v3 st1 w vf.val (by simp [st1, hJ']) (by simp [st1, hI']) (by simp [st1, hT1'])
           have hst5 : Reaches ⟨some (.ret .bpCmpTie), v4, st1⟩ ⟨some (.clear .kVal2 .bpClrV2), v4, st2⟩ 1 := by
-            apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]
+            apply qB; rw [qF, qE, retStmt, qD]
             by_cases hltw : wf < vf
             · have hltw' : w < vf.val := hltw
               have hct : (v4.cmp == .lt) = true := by rw [hcmpT, Nat.compare_eq_lt.mpr hltw']; rfl
               have hd1 : delta = 1 := by simp [delta, heq, hltw]
-              simp only [hct, cond_true, stepAux_push, stepAux_goto, st2, hd1]
+              simp only [hct, cond_true, qL, qI, st2, hd1]
               congr 2; funext k; by_cases hk : k = .kCurSc
               · subst hk; simp [st1, hSc', uList, List.replicate_succ]
               · simp [hk]
@@ -7309,25 +7309,25 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
                 · rw [Nat.compare_eq_gt.mpr hgtw]; rfl
                 · rw [heqw, Nat.compare_eq_eq.mpr rfl]; rfl
               have hd0 : delta = 0 := by simp [delta, heq, hltw]
-              simp only [hcf, cond_false, stepAux_goto, st2, hd0, Nat.add_zero]
+              simp only [hcf, cond_false, qI, st2, hd0, Nat.add_zero]
               congr 2; funext k; by_cases hk : k = .kCurSc
               · subst hk; simp [st1, hSc']
               · simp [hk]
           have hminW : min w vf.val ≤ n := le_trans (min_le_left _ _) (le_of_lt hwn)
-          exact ⟨v4, reaches_mono (reaches_trans (reaches_trans hst4 hcmT) hst5) (by omega)⟩
+          exact ⟨v4, qC           (qA            (qA            hst4 hcmT) hst5) (by omega)⟩
         · have hcgt : v3.cmp = .gt := by rw [hcmpB, Nat.compare_eq_gt.mpr hgt]
           have hd0 : delta = 0 := by simp [delta, not_lt.mpr (le_of_lt hgt), ne_of_gt hgt]
           refine ⟨v3, ?_⟩
-          apply reaches_mono (reaches_step ?_) (by omega)
+          apply qC           (qB           ?_) (by omega)
           have h1 : (Ordering.gt == Ordering.lt) = false := rfl
           have h2 : (Ordering.gt == Ordering.eq) = false := rfl
-          rw [step_some, denseProg, retStmt, stepAux_branch, hcgt, h1, cond_false, stepAux_branch, hcgt, h2, cond_false, stepAux_goto]
+          rw [qF, qE, retStmt, qD, hcgt, h1, cond_false, qD, hcgt, h2, cond_false, qI]
           simp only [st2, hd0, Nat.add_zero]
           congr 2; funext k; by_cases hk : k = .kCurSc
           · subst hk; simp [st1, hSc']
           · simp [hk]
       obtain ⟨v4, hcs⟩ := hcmp_step
-      obtain ⟨v5, hcl5⟩ := reaches_clear .kVal2 .bpClrV2 v4 st2
+      obtain ⟨v5, hcl5⟩ := qK .kVal2 .bpClrV2 v4 st2
       let st3 := Function.update st2 .kVal2 []
       let st_next := Function.update (Function.update st .kCurSc (uList (acc + delta))) .kJ (uList (w + 1))
       have hseq_n : Function.update st3 .kJ (.blank :: st3 .kJ) = st_next := by
@@ -7339,16 +7339,16 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
             · subst hk3; simp [st_next, st3, hk1, hk2, hV2']
             · simp [st_next, st3, st2, st1, hk1, hk2, hk3]
       have hst_n : Reaches ⟨some (.ret .bpClrV2), v5, st3⟩ ⟨some .bpLoopW, v5, st_next⟩ 1 := by
-        rw [← hseq_n]; apply reaches_step; rfl
+        rw [← hseq_n]; apply qB; rfl
       obtain ⟨v6, hrec⟩ := ih (w + 1) (acc + delta) (by omega) v5 st_next
         (by simp [st_next, hN']) (by simp [st_next, hBk']) (by simp [st_next, hI'])
         (by simp [st_next]) (by simp [st_next, hV1']) (by simp [st_next, hV2'])
         (by simp [st_next]) (by simp [st_next, hArT']) (by simp [st_next, hT1'])
-      have hrk_eq : acc + delta + rankOfFrom b vf d (w + 1) = acc + rankOfFrom b vf (d + 1) w := by
-        simp only [rankOfFrom, dif_pos hwn, delta, wf]; omega
+      have hrk_eq : acc + delta + qk         b vf d (w + 1) = acc + qk         b vf (d + 1) w := by
+        simp only [qk, dif_pos hwn, delta, wf]; omega
       have hseq_end :
-          Function.update (Function.update st_next .kJ []) .kCurSc (uList (acc + delta + rankOfFrom b vf d (w + 1))) =
-          Function.update (Function.update st .kJ []) .kCurSc (uList (acc + rankOfFrom b vf (d + 1) w)) := by
+          Function.update (Function.update st_next .kJ []) .kCurSc (uList (acc + delta + qk b vf d (w + 1))) =
+          Function.update (Function.update st .kJ []) .kCurSc (uList (acc + qk         b vf (d + 1) w)) := by
         rw [hrk_eq]
         funext k; by_cases hk1 : k = .kCurSc
         · subst hk1; simp
@@ -7362,10 +7362,10 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
       have hminW : min w n ≤ n := min_le_right _ _
       have hminB : min (b wf) (b vf) ≤ B := le_trans (min_le_left _ _) (le_of_lt (hb wf))
       have hw_le : w ≤ n := le_of_lt hwn
-      have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-        (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hgl) hst3) hcmB) hcs) hcl5)
-        (reaches_trans hst_n hrec)
-      exact ⟨v6, reaches_mono htot (by
+      have htot := qA (qA (qA (qA (qA
+        (qA (qA (qA hst1 hcm) hst2) hgl) hst3) hcmB) hcs) hcl5)
+        (qA hst_n hrec)
+      exact ⟨v6, qC           htot (by
         have hLB2 : 2 * (encList LB).length ≤ 2 * n * (B + 1) := by nlinarith
         have : (d + 1) * wStep = d * wStep + wStep := by ring
         dsimp only [wStep] at this ⊢; omega)⟩
@@ -7388,16 +7388,16 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
       have hin : i = n := by omega
       subst i
       have hst1 : Reaches ⟨some .bpLoopV, v, st⟩ ⟨some (.cmpU1 .kI .kN .bpCmpV), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
         .bpCmpV v st n n hI' hN' hT1'
       have hst2 : Reaches ⟨some (.ret .bpCmpV), v1, st⟩ ⟨some (.clear .kI .bpDoneV1), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch]; simp [hcmp]
-      obtain ⟨v2, hcl1⟩ := reaches_clear .kI .bpDoneV1 v1 st
+        apply qB; rw [qF, qE, retStmt, qD]; simp [hcmp]
+      obtain ⟨v2, hcl1⟩ := qK .kI .bpDoneV1 v1 st
       let st1 := Function.update st .kI []
       have hst3 : Reaches ⟨some (.ret .bpDoneV1), v2, st1⟩ ⟨some (.clear .kBuckets .bpDoneV2), v2, st1⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v3, hcl2⟩ := reaches_clear .kBuckets .bpDoneV2 v2 st1
+        apply qB; rfl
+      obtain ⟨v3, hcl2⟩ := qK .kBuckets .bpDoneV2 v2 st1
       let st2 := Function.update st1 .kBuckets []
       have hseq : st2 = Function.update (Function.update (Function.update st .kI []) .kBuckets []) .kPerm
           (encList (List.ofFn (fun x : Fin n => (permOfBuckets b x).val))) := by
@@ -7408,49 +7408,49 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
           ⟨some (.ccLoopX true), v3,
             Function.update (Function.update (Function.update st .kI []) .kBuckets []) .kPerm
               (encList (List.ofFn (fun x : Fin n => (permOfBuckets b x).val)))⟩ 1 := by
-        rw [← hseq]; apply reaches_step; rfl
+        rw [← hseq]; apply qB; rfl
       have hlI : (st .kI).length = n := by simp [hI', uList]
       have hlBk : (st1 .kBuckets).length ≤ n * (B + 1) := by simp [st1, hBk']; exact hLBenc
       have hminN : min n n = n := min_self n
-      exact ⟨v3, reaches_mono (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hcl1) hst3) (reaches_trans hcl2 hst4)) (by rw [hminN]; omega)⟩
+      exact ⟨v3, qC           (qA            (qA            (qA            (qA            (qA            hst1 hcm) hst2) hcl1) hst3) (qA            hcl2 hst4)) (by rw [hminN]; omega)⟩
     | succ d ih =>
       intro i hid v st hN' hBk' hP' hI' hJ' hSc' hV1' hV2' hArT' hT1'
       have hin : i < n := by omega
       let vf : Fin n := ⟨i, hin⟩
       have hst1 : Reaches ⟨some .bpLoopV, v, st⟩ ⟨some (.cmpU1 .kI .kN .bpCmpV), v, st⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v1, hcmp, hcm⟩ := reaches_cmpU (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
+        apply qB; rfl
+      obtain ⟨v1, hcmp, hcm⟩ := qR           (a := .kI) (b := .kN) (by decide) (by decide) (by decide)
         .bpCmpV v st i n hI' hN' hT1'
       have hcmp_ne : (v1.cmp == .eq) = false := by rw [hcmp, Nat.compare_eq_lt.mpr hin]; rfl
       have hst2 : Reaches ⟨some (.ret .bpCmpV), v1, st⟩ ⟨some (.getListIdx .kBuckets .kI .kVal1 .bpGotBV), v1, st⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_ne]; rfl
-      obtain ⟨v2, hgl⟩ := reaches_getList (arr := .kBuckets) (idx := .kI) (dst := .kVal1)
+        apply qB; rw [qF, qE, retStmt, qD, hcmp_ne]; rfl
+      obtain ⟨v2, hgl⟩ := qn (arr := .kBuckets) (idx := .kI) (dst := .kVal1)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
         .bpGotBV v1 st LB i (by omega) hBk' hI' hV1' hArT' hT1'
       have hLBi : LB[i]'(by omega) = b vf := by simp [LB, vf]
       rw [hLBi] at hgl
       let st1 := Function.update st .kVal1 (uList (b vf))
       have hst3 : Reaches ⟨some (.ret .bpGotBV), v2, st1⟩ ⟨some .bpLoopW, v2, st1⟩ 1 := by
-        apply reaches_step; rfl
+        apply qB; rfl
       obtain ⟨v3, hlw⟩ := hLoopW vf n 0 0 (by omega) v2 st1
         (by simp [st1, hN']) (by simp [st1, hBk']) (by simp [st1, hI', vf]) (by simp [st1, hJ', uList])
         (by simp [st1]) (by simp [st1, hV2']) (by simp [st1, hSc', uList]) (by simp [st1, hArT']) (by simp [st1, hT1'])
-      let st2 := Function.update (Function.update st1 .kJ []) .kCurSc (uList (0 + rankOfFrom b vf n 0))
+      let st2 := Function.update (Function.update st1 .kJ []) .kCurSc (uList (0 + qk b vf n 0))
       have hst4 : Reaches ⟨some (.ret .bpDoneW1), v3, st2⟩ ⟨some (.clear .kVal1 .bpDoneW2), v3, st2⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v4, hcl1⟩ := reaches_clear .kVal1 .bpDoneW2 v3 st2
+        apply qB; rfl
+      obtain ⟨v4, hcl1⟩ := qK .kVal1 .bpDoneW2 v3 st2
       let st3 := Function.update st2 .kVal1 []
       have hst5 : Reaches ⟨some (.ret .bpDoneW2), v4, st3⟩ ⟨some (.appURev1 .kPerm .kCurSc .bpAppRank), v4, st3⟩ 1 := by
-        apply reaches_step; rfl
+        apply qB; rfl
       let LP := List.ofFn (fun x : Fin i => (permOfBuckets b ⟨x.val, by omega⟩).val)
-      obtain ⟨v5, happ⟩ := reaches_appendU (arr := .kPerm) (src := .kCurSc) (by decide) (by decide) (by decide)
+      obtain ⟨v5, happ⟩ := zG              (arr := .kPerm) (src := .kCurSc) (by decide) (by decide) (by decide)
         (by decide) (by decide) .bpAppRank v4 st3 LP (permOfBuckets b vf).val
-        (by simp [st3, st2, st1, hP', LP]) (by simp [st3, st2, rankOfFrom_eq])
+        (by simp [st3, st2, st1, hP', LP]) (by simp [st3, st2, zc])
         (by simp [st3, st2, st1, hArT']) (by simp [st3, st2, st1, hT1'])
       let st4 := Function.update st3 .kPerm (encList (LP ++ [(permOfBuckets b vf).val]))
       have hst6 : Reaches ⟨some (.ret .bpAppRank), v5, st4⟩ ⟨some (.clear .kCurSc .bpClrRank), v5, st4⟩ 1 := by
-        apply reaches_step; rfl
-      obtain ⟨v6, hcl2⟩ := reaches_clear .kCurSc .bpClrRank v5 st4
+        apply qB; rfl
+      obtain ⟨v6, hcl2⟩ := qK .kCurSc .bpClrRank v5 st4
       let st5 := Function.update st4 .kCurSc []
       let st_next := Function.update (Function.update st .kPerm (encList (LP ++ [(permOfBuckets b vf).val]))) .kI (uList (i + 1))
       have hseq_n : Function.update st5 .kI (.blank :: st5 .kI) = st_next := by
@@ -7466,7 +7466,7 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
                 · subst hk5; simp [st_next, st5, st4, st3, st2, hk1, hk2, hk3, hk4, hJ']
                 · simp [st_next, st5, st4, st3, st2, st1, hk1, hk2, hk3, hk4, hk5]
       have hst7 : Reaches ⟨some (.ret .bpClrRank), v6, st5⟩ ⟨some .bpLoopV, v6, st_next⟩ 1 := by
-        rw [← hseq_n]; apply reaches_step; rfl
+        rw [← hseq_n]; apply qB; rfl
       have hLP_upd : LP ++ [(permOfBuckets b vf).val] =
           List.ofFn (fun x : Fin (i + 1) => (permOfBuckets b ⟨x.val, by omega⟩).val) := by
         apply List.ext_getElem
@@ -7498,7 +7498,7 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
             · simp [st_next, hk1, hk2, hk3]
       rw [hseq_end] at hrec
       have hLPenc : (encList LP).length ≤ n * (n + 1) := by
-        have h1 := encList_length_le (L := LP) (M := n) (fun x hx => by
+        have h1 := qT                (L := LP) (M := n) (fun x hx => by
           simp only [LP, List.mem_ofFn] at hx; obtain ⟨w, rfl⟩ := hx; exact le_of_lt (permOfBuckets b _).isLt)
         have hlen : LP.length = i := by simp [LP]
         rw [hlen] at h1; nlinarith
@@ -7506,14 +7506,14 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
         have : st2 .kVal1 = uList (b vf) := by simp [st2, st1]
         rw [this, uList, List.length_replicate]; exact le_of_lt (hb vf)
       have hlSc : (st4 .kCurSc).length ≤ n := by
-        have : st4 .kCurSc = uList (permOfBuckets b vf).val := by simp [st4, st3, st2, rankOfFrom_eq]
+        have : st4 .kCurSc = uList (permOfBuckets b vf).val := by simp [st4, st3, st2, zc]
         rw [this, uList, List.length_replicate]; exact le_of_lt (permOfBuckets b vf).isLt
       have hminI : min i n ≤ n := min_le_right _ _
       have hrk_le : (permOfBuckets b vf).val ≤ n := le_of_lt (permOfBuckets b vf).isLt
-      have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-        (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hcm) hst2) hgl) hst3) hlw)
-        hst4) hcl1) hst5) (reaches_trans (reaches_trans happ hst6) (reaches_trans hcl2 hst7))) hrec
-      exact ⟨v7, reaches_mono htot (by
+      have htot := qA (qA (qA (qA (qA
+        (qA (qA (qA (qA (qA hst1 hcm) hst2) hgl) hst3) hlw)
+        hst4) hcl1) hst5) (qA (qA happ hst6) (qA hcl2 hst7))) hrec
+      exact ⟨v7, qC           htot (by
         have hLB4 : 2 * (encList LB).length ≤ 4 * n * (B + 1) := by nlinarith
         have hLP2 : 2 * (encList LP).length ≤ 2 * n * (n + 1) := by nlinarith
         have hi_le : i ≤ n := le_of_lt hin
@@ -7537,7 +7537,7 @@ private lemma reaches_bucketsToPerm {n B : ℕ} (b : Fin n → ℕ) (hb : ∀ w 
 
 /-! ### Section 7: `evalCand`, Phase 3 (Odometer Loop), Polynomial Time Bound, and `OMA.solution` -/
 
-private lemma cost_le_sq {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) :
+private lemma zW {n : ℕ} (adj : Fin n → Fin n → Bool) (π : Perm (Fin n)) :
     cost adj π ≤ n * n := by
   unfold cost
   calc (Finset.univ.filter _).card ≤ (Finset.univ : Finset (Fin n × Fin n)).card := Finset.card_filter_le _ _
@@ -7730,14 +7730,14 @@ private lemma evalCand_pre_bound (B s n m : ℕ) (hB : 0 < B) (hm : m ≤ n * n)
       _ = 150 * (M ^ 4 * N ^ 4) := by ring
   simpa only [Nat.add_assoc] using hsum
 
-private lemma reaches_evalCand (δ : Tolerance) (input : Input)
+private lemma zR (δ : Tolerance) (input : Input)
     (S : Fin (paramS (paramB δ.val.num.natAbs δ.val.den)) → Fin input.1)
     (g : Fin (paramS (paramB δ.val.num.natAbs δ.val.den)) → ℕ)
     (hg : ∀ j, g j < paramB δ.val.num.natAbs δ.val.den)
     (bestP : Perm (Fin input.1)) (bestC : ℕ) (hbc : bestC ≤ input.1 * input.1) (v0 : Reg) :
     let B := paramB δ.val.num.natAbs δ.val.den
     let s := paramS B
-    let π := permOfBuckets (greedyBuckets B input.2 S g)
+    let π := permOfBuckets (qQ B input.2 S g)
     let c := cost input.2 π
     let nextP := if c < bestC then π else bestP
     let nextC := if c < bestC then c else bestC
@@ -7749,14 +7749,14 @@ private lemma reaches_evalCand (δ : Tolerance) (input : Input)
           (List.ofFn fun v => (nextP v).val) nextC⟩
       (200 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4) := by
   intro B s π c nextP nextC
-  have hB : 0 < B := paramB_pos _ _
+  have hB : 0 < B := qt _ _
   let SList := List.ofFn fun i => (S i).val
   let gList := List.ofFn g
   let bestPList := List.ofFn fun v : Fin input.1 => (bestP v).val
   let PList := List.ofFn fun v : Fin input.1 => (π v).val
   let st0 := p3State δ input SList gList bestPList bestC
   have hst1 : Reaches ⟨some .p3Loop, v0, st0⟩ ⟨some .gbLoopU, v0, st0⟩ 1 := by
-    apply reaches_step; rfl
+    apply qB; rfl
   obtain ⟨v1, hgb⟩ := reaches_greedyBuckets hB input.2 S g hg v0 st0
     (by simp [st0, p3State]) (by simp [st0, p3State]) (by simp [st0, p3State, B])
     (by simp [st0, p3State]) (by simp [st0, p3State, SList]) (by simp [st0, p3State, gList])
@@ -7764,14 +7764,14 @@ private lemma reaches_evalCand (δ : Tolerance) (input : Input)
     (by simp [st0, p3State]) (by simp [st0, p3State]) (by simp [st0, p3State]) (by simp [st0, p3State])
     (by simp [st0, p3State]) (by simp [st0, p3State])
     (by simp [st0, p3State]) (by simp [st0, p3State]) (by simp [st0, p3State]) (by simp [st0, p3State])
-  let st1 := Function.update st0 .kBuckets (encList (List.ofFn (greedyBuckets B input.2 S g)))
-  obtain ⟨v2, hbp⟩ := reaches_bucketsToPerm (B := B) (greedyBuckets B input.2 S g)
-    (fun v => (greedyBuckets_step_opt hB input.2 S g v).1) v1 st1
+  let st1 := Function.update st0 .kBuckets (encList (List.ofFn (qQ B input.2 S g)))
+  obtain ⟨v2, hbp⟩ := reaches_bucketsToPerm (B := B) (qQ B input.2 S g)
+    (fun v => (zC hB input.2 S g v).1) v1 st1
     (by simp [st1, st0, p3State]) (by simp [st1]) (by simp [st1, st0, p3State])
     (by simp [st1, st0, p3State]) (by simp [st1, st0, p3State]) (by simp [st1, st0, p3State])
     (by simp [st1, st0, p3State]) (by simp [st1, st0, p3State]) (by simp [st1, st0, p3State]) (by simp [st1, st0, p3State])
   let st2 := Function.update (Function.update st1 .kBuckets []) .kPerm (encList PList)
-  obtain ⟨v3, hcc⟩ := reaches_computeCost true input.2 π v2 st2
+  obtain ⟨v3, hcc⟩ := zI true input.2 π v2 st2
     (by simp [st2, PList]) (by simp [st2, st1, st0, p3State])
     (by simp [st2, st1, st0, p3State]) (by simp [st2, st1, st0, p3State])
     (by simp [st2, st1, st0, p3State]) (by simp [st2, st1, st0, p3State])
@@ -7780,62 +7780,62 @@ private lemma reaches_evalCand (δ : Tolerance) (input : Input)
     (by simp [st2, st1, st0, p3State]) (by simp [st2, st1, st0, p3State])
   let st3 := Function.update st2 .kCurCost (uList c)
   have hst4 : Reaches ⟨some (.ret .ecGotCost), v3, st3⟩ ⟨some (.cmpU1 .kCurCost .kBestCost .ecCmpCost), v3, st3⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v4, hcmp, hcm⟩ := reaches_cmpU (a := .kCurCost) (b := .kBestCost) (by decide) (by decide) (by decide)
+    apply qB; rfl
+  obtain ⟨v4, hcmp, hcm⟩ := qR           (a := .kCurCost) (b := .kBestCost) (by decide) (by decide) (by decide)
     .ecCmpCost v3 st3 c bestC (by simp [st3]) (by simp [st3, st2, st1, st0, p3State])
     (by simp [st3, st2, st1, st0, p3State])
-  have hc_le : c ≤ input.1 * input.1 := cost_le_sq input.2 π
+  have hc_le : c ≤ input.1 * input.1 := zW input.2 π
   have hPenc : (encList PList).length ≤ input.1 * (input.1 + 1) := by
-    have h1 := encList_length_le (L := PList) (M := input.1) (fun x hx => by
+    have h1 := qT                (L := PList) (M := input.1) (fun x hx => by
       simp only [PList, List.mem_ofFn] at hx; obtain ⟨w, rfl⟩ := hx; exact le_of_lt (π w).isLt)
     have hlen : PList.length = input.1 := by simp [PList]
     simpa [hlen] using h1
   have hBPenc : (encList bestPList).length ≤ input.1 * (input.1 + 1) := by
-    have h1 := encList_length_le (L := bestPList) (M := input.1) (fun x hx => by
+    have h1 := qT                (L := bestPList) (M := input.1) (fun x hx => by
       simp only [bestPList, List.mem_ofFn] at hx; obtain ⟨w, rfl⟩ := hx; exact le_of_lt (bestP w).isLt)
     have hlen : bestPList.length = input.1 := by simp [bestPList]
     simpa [hlen] using h1
   have hpre : Reaches ⟨some .p3Loop, v0, st0⟩ ⟨some (.ret .ecCmpCost), v4, st3⟩
       (150 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4) := by
-    have hcomb := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hst1 hgb) hbp) hcc) hst4) hcm
-    exact reaches_mono hcomb (evalCand_pre_bound B s input.1 (min c bestC) hB (le_trans (min_le_left _ _) hc_le))
+    have hcomb := qA (qA (qA (qA (qA hst1 hgb) hbp) hcc) hst4) hcm
+    exact qC hcomb (evalCand_pre_bound B s input.1 (min c bestC) hB (le_trans (min_le_left _ _) hc_le))
   by_cases hlt : c < bestC
   · have hcmp_lt : (v4.cmp == .lt) = true := by rw [hcmp, Nat.compare_eq_lt.mpr hlt]; rfl
     have hst5 : Reaches ⟨some (.ret .ecCmpCost), v4, st3⟩ ⟨some (.clear .kBestCost .ecUpdClrBC), v4, st3⟩ 1 := by
-      apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_lt]; rfl
-    obtain ⟨v5, hcl1⟩ := reaches_clear .kBestCost .ecUpdClrBC v4 st3
+      apply qB; rw [qF, qE, retStmt, qD, hcmp_lt]; rfl
+    obtain ⟨v5, hcl1⟩ := qK .kBestCost .ecUpdClrBC v4 st3
     let st4 := Function.update st3 .kBestCost []
     have hst6 : Reaches ⟨some (.ret .ecUpdClrBC), v5, st4⟩ ⟨some (.revMove .kCurCost .kBestCost .ecUpdMovC), v5, st4⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v6, hmv1⟩ := reaches_revMove (by decide : K.kCurCost ≠ K.kBestCost) .ecUpdMovC v5 st4
+      apply qB; rfl
+    obtain ⟨v6, hmv1⟩ := qa              (by decide : K.kCurCost ≠ K.kBestCost) .ecUpdMovC v5 st4
     let st5 := Function.update (Function.update st4 .kCurCost []) .kBestCost ((st4 .kCurCost).reverse ++ st4 .kBestCost)
     have hst7 : Reaches ⟨some (.ret .ecUpdMovC), v6, st5⟩ ⟨some (.clear .kBestPerm .ecUpdClrBP), v6, st5⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v7, hcl2⟩ := reaches_clear .kBestPerm .ecUpdClrBP v6 st5
+      apply qB; rfl
+    obtain ⟨v7, hcl2⟩ := qK .kBestPerm .ecUpdClrBP v6 st5
     let st6 := Function.update st5 .kBestPerm []
     have hst8 : Reaches ⟨some (.ret .ecUpdClrBP), v7, st6⟩ ⟨some (.revMove .kPerm .kArrT .ecUpdMovP1), v7, st6⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v8, hmv2⟩ := reaches_revMove (by decide : K.kPerm ≠ K.kArrT) .ecUpdMovP1 v7 st6
+      apply qB; rfl
+    obtain ⟨v8, hmv2⟩ := qa              (by decide : K.kPerm ≠ K.kArrT) .ecUpdMovP1 v7 st6
     let st7 := Function.update (Function.update st6 .kPerm []) .kArrT ((st6 .kPerm).reverse ++ st6 .kArrT)
     have hst9 : Reaches ⟨some (.ret .ecUpdMovP1), v8, st7⟩ ⟨some (.revMove .kArrT .kBestPerm .ecUpdMovP2), v8, st7⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v9, hmv3⟩ := reaches_revMove (by decide : K.kArrT ≠ K.kBestPerm) .ecUpdMovP2 v8 st7
+      apply qB; rfl
+    obtain ⟨v9, hmv3⟩ := qa              (by decide : K.kArrT ≠ K.kBestPerm) .ecUpdMovP2 v8 st7
     let st8 := Function.update (Function.update st7 .kArrT []) .kBestPerm ((st7 .kArrT).reverse ++ st7 .kBestPerm)
     have hseq : st8 = p3State δ input SList gList (List.ofFn fun v => (nextP v).val) nextC := by
       funext k; cases k <;> simp [st8, st7, st6, st5, st4, st3, st2, st1, st0, p3State, nextP, nextC, hlt, uList, PList]
     have hst10 : Reaches ⟨some (.ret .ecUpdMovP2), v9, st8⟩
         ⟨some (.incOdomLoop .kG .kB .p3AfterIncG), v9,
           p3State δ input SList gList (List.ofFn fun v => (nextP v).val) nextC⟩ 1 := by
-      rw [← hseq]; apply reaches_step; rfl
+      rw [← hseq]; apply qB; rfl
     have hl1 : (st3 .kBestCost).length ≤ input.1 * input.1 := by simp [st3, st2, st1, st0, p3State, uList]; exact hbc
     have hl2 : (st4 .kCurCost).length ≤ input.1 * input.1 := by simp [st4, st3, uList]; exact hc_le
     have hl3 : (st5 .kBestPerm).length ≤ input.1 * (input.1 + 1) := by simp [st5, st4, st3, st2, st1, st0, p3State]; exact hBPenc
     have hl4 : (st6 .kPerm).length ≤ input.1 * (input.1 + 1) := by simp [st6, st5, st4, st3, st2]; exact hPenc
     have hl5 : (st7 .kArrT).length ≤ input.1 * (input.1 + 1) := by simp [st7, st6, st5, st4, st3, st2, st1, st0, p3State]; exact hPenc
-    have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-      (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-        (reaches_trans hpre hst5) hcl1) hst6) hmv1) hst7) hcl2) hst8) hmv2) hst9) hmv3) hst10
-    exact ⟨v9, reaches_mono htot (by
+    have htot := qA (qA (qA (qA (qA
+      (qA (qA (qA (qA (qA
+        (qA hpre hst5) hcl1) hst6) hmv1) hst7) hcl2) hst8) hmv2) hst9) hmv3) hst10
+    exact ⟨v9, qC           htot (by
       have hM : 2 ≤ B + s + 1 := by omega
       have hM4 : 16 ≤ (B + s + 1) ^ 4 := calc 16 = 2 ^ 4 := by decide
         _ ≤ (B + s + 1) ^ 4 := Nat.pow_le_pow_left hM 4
@@ -7857,23 +7857,23 @@ private lemma reaches_evalCand (δ : Tolerance) (input : Input)
       · rw [hcmp, heq, Nat.compare_eq_eq.mpr rfl]; rfl
       · rw [hcmp, Nat.compare_eq_gt.mpr (by omega)]; rfl
     have hst5 : Reaches ⟨some (.ret .ecCmpCost), v4, st3⟩ ⟨some (.clear .kCurCost .ecSkipClrC), v4, st3⟩ 1 := by
-      apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hcmp_nlt]; rfl
-    obtain ⟨v5, hcl1⟩ := reaches_clear .kCurCost .ecSkipClrC v4 st3
+      apply qB; rw [qF, qE, retStmt, qD, hcmp_nlt]; rfl
+    obtain ⟨v5, hcl1⟩ := qK .kCurCost .ecSkipClrC v4 st3
     let st4 := Function.update st3 .kCurCost []
     have hst6 : Reaches ⟨some (.ret .ecSkipClrC), v5, st4⟩ ⟨some (.clear .kPerm .ecSkipClrP), v5, st4⟩ 1 := by
-      apply reaches_step; rfl
-    obtain ⟨v6, hcl2⟩ := reaches_clear .kPerm .ecSkipClrP v5 st4
+      apply qB; rfl
+    obtain ⟨v6, hcl2⟩ := qK .kPerm .ecSkipClrP v5 st4
     let st5 := Function.update st4 .kPerm []
     have hseq : st5 = p3State δ input SList gList (List.ofFn fun v => (nextP v).val) nextC := by
       funext k; cases k <;> simp [st5, st4, st3, st2, st1, st0, p3State, nextP, nextC, hlt, bestPList]
     have hst7 : Reaches ⟨some (.ret .ecSkipClrP), v6, st5⟩
         ⟨some (.incOdomLoop .kG .kB .p3AfterIncG), v6,
           p3State δ input SList gList (List.ofFn fun v => (nextP v).val) nextC⟩ 1 := by
-      rw [← hseq]; apply reaches_step; rfl
+      rw [← hseq]; apply qB; rfl
     have hl1 : (st3 .kCurCost).length ≤ input.1 * input.1 := by simp [st3, uList]; exact hc_le
     have hl2 : (st4 .kPerm).length ≤ input.1 * (input.1 + 1) := by simp [st4, st3, st2]; exact hPenc
-    have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hpre hst5) hcl1) hst6) hcl2) hst7
-    exact ⟨v6, reaches_mono htot (by
+    have htot := qA (qA (qA (qA (qA hpre hst5) hcl1) hst6) hcl2) hst7
+    exact ⟨v6, qC           htot (by
       have hM : 2 ≤ B + s + 1 := by omega
       have hM4 : 16 ≤ (B + s + 1) ^ 4 := calc 16 = 2 ^ 4 := by decide
         _ ≤ (B + s + 1) ^ 4 := Nat.pow_le_pow_left hM 4
@@ -7890,7 +7890,7 @@ private lemma reaches_evalCand (δ : Tolerance) (input : Input)
           200 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 := by ring
       omega)⟩
 
-private lemma odomG_time_bound (B s n Llen : ℕ) (hB : 0 < B) (hL : Llen ≤ s * (B + 1)) :
+private lemma zT (B s n Llen : ℕ) (hB : 0 < B) (hL : Llen ≤ s * (B + 1)) :
     3 * Llen + 4 * s * (B + 2) + 2 * B + 10 + 1 ≤ 50 * (B + s + 1) ^ 4 * (n + 1) ^ 4 := by
   let M := B + s + 1
   have hM2 : 2 ≤ M := by omega
@@ -7910,7 +7910,7 @@ private lemma odomG_time_bound (B s n Llen : ℕ) (hB : 0 < B) (hL : Llen ≤ s 
   have hrhs : 50 * (B + s + 1) ^ 4 * (n + 1) ^ 4 = 50 * (M ^ 4 * (n + 1) ^ 4) := by dsimp only [M]; ring
   rw [hrhs]; omega
 
-private lemma odomS_time_bound (B s n Llen : ℕ) (hB : 0 < B) (hL : Llen ≤ s * (n + 1)) :
+private lemma zS (B s n Llen : ℕ) (hB : 0 < B) (hL : Llen ≤ s * (n + 1)) :
     3 * Llen + 4 * s * (n + 2) + 2 * n + 10 + 1 ≤ 30 * B ^ s * (B + s + 1) ^ 4 * (n + 1) ^ 4 := by
   let M := B + s + 1
   let N := n + 1
@@ -7951,14 +7951,14 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
         | _ => []⟩
       (300 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ (s + 4) + 100) := by
   intro B s
-  have hB : 0 < B := paramB_pos _ _
+  have hB : 0 < B := qt _ _
   let gStep := 250 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4
   have hLoopG : ∀ (S : Fin s → Fin input.1) (d idxG : ℕ) (bestP : Perm (Fin input.1)) (bestC : ℕ) (v : Reg),
       idxG + (d + 1) = B ^ s → bestC ≤ input.1 * input.1 →
       let res := bestOverG B s input.2 S (d + 1) idxG bestP bestC
       ∃ v', res.2 ≤ input.1 * input.1 ∧
         Reaches
-          ⟨some .p3Loop, v, p3State δ input (List.ofFn fun i => (S i).val) (tupleList B s idxG)
+          ⟨some .p3Loop, v, p3State δ input (List.ofFn fun i => (S i).val) (qJ B s idxG)
             (List.ofFn fun x => (bestP x).val) bestC⟩
           ⟨some (.incOdomLoop .kS .kN .p3AfterIncS), v',
             p3State δ input (List.ofFn fun i => (S i).val) (List.replicate s 0)
@@ -7969,25 +7969,25 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
     | zero =>
       intro idxG bestP bestC v hidx hbc
       have hidx_lt : idxG < B ^ s := by omega
-      let g := tupleOfNat B s idxG
-      let π := permOfBuckets (greedyBuckets B input.2 S g)
+      let g := qZ B s idxG
+      let π := permOfBuckets (qQ B input.2 S g)
       let c := cost input.2 π
       let nextP := if c < bestC then π else bestP
       let nextC := if c < bestC then c else bestC
       have hnextC_le : nextC ≤ input.1 * input.1 := by
         dsimp only [nextC]; split_ifs
-        · exact cost_le_sq input.2 π
+        · exact zW input.2 π
         · exact hbc
-      obtain ⟨v1, hev⟩ := reaches_evalCand δ input S g (fun j => tupleOfNat_lt hB j) bestP bestC hbc v
-      let st1 := p3State δ input (List.ofFn fun i => (S i).val) (tupleList B s idxG)
+      obtain ⟨v1, hev⟩ := zR δ input S g (fun j => qf hB j) bestP bestC hbc v
+      let st1 := p3State δ input (List.ofFn fun i => (S i).val) (qJ B s idxG)
         (List.ofFn fun x => (nextP x).val) nextC
-      obtain ⟨v2, hvf, hinc⟩ := reaches_incOdom (arr := .kG) (base := .kB)
+      obtain ⟨v2, hvf, hinc⟩ := zA (arr := .kG) (base := .kB)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        .p3AfterIncG v1 st1 (tupleList B s idxG) B
+        .p3AfterIncG v1 st1 (qJ B s idxG) B
         (by simp [st1, p3State]) (by simp [st1, p3State, B])
         (by simp [st1, p3State]) (by simp [st1, p3State]) (by simp [st1, p3State])
-      have hodom : odomNext B (tupleList B s idxG) = (List.replicate s 0, true) := by
-        rw [odomNext_tupleList hB idxG hidx_lt, if_neg (by omega)]
+      have hodom : qd       B (qJ        B s idxG) = (List.replicate s 0, true) := by
+        rw [qy                 hB idxG hidx_lt, if_neg (by omega)]
       rw [hodom] at hvf hinc
       have hseq : Function.update st1 .kG (encList (List.replicate s 0)) =
           p3State δ input (List.ofFn fun i => (S i).val) (List.replicate s 0)
@@ -8000,20 +8000,20 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
           ⟨some (.incOdomLoop .kS .kN .p3AfterIncS), v2,
             p3State δ input (List.ofFn fun i => (S i).val) (List.replicate s 0)
               (List.ofFn fun x => (nextP x).val) nextC⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hvf]; rfl
+        apply qB; rw [qF, qE, retStmt, qD, hvf]; rfl
       have hres : bestOverG B s input.2 S 1 idxG bestP bestC = (nextP, nextC) := by
         simp only [bestOverG, nextP, nextC, π, c, g]; split_ifs <;> rfl
-      have hGenc : (encList (tupleList B s idxG)).length ≤ s * (B + 1) := by
-        have h1 := encList_length_le (L := tupleList B s idxG) (M := B) (fun x hx => by
-          simp only [tupleList, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (tupleOfNat_lt hB j))
-        have hlen : (tupleList B s idxG).length = s := by simp [tupleList]
+      have hGenc : (encList (qJ        B s idxG)).length ≤ s * (B + 1) := by
+        have h1 := qT                (L := qJ        B s idxG) (M := B) (fun x hx => by
+          simp only [qJ, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (qf hB j))
+        have hlen : (qJ        B s idxG).length = s := by simp [qJ]
         simpa [hlen] using h1
-      have hGlen : (tupleList B s idxG).length = s := by simp [tupleList]
-      have hodom_le : 3 * (encList (tupleList B s idxG)).length + 4 * (tupleList B s idxG).length * (B + 2) + 2 * B + 10 + 1 ≤
+      have hGlen : (qJ        B s idxG).length = s := by simp [qJ]
+      have hodom_le : 3 * (encList (qJ B s idxG)).length + 4 * (qJ B s idxG).length * (B + 2) + 2 * B + 10 + 1 ≤
           50 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 := by
-        rw [hGlen]; exact odomG_time_bound B s input.1 _ hB hGenc
+        rw [hGlen]; exact zT B s input.1 _ hB hGenc
       rw [hres]
-      exact ⟨v2, hnextC_le, reaches_mono (reaches_trans (reaches_trans hev hinc) hst_br) (by
+      exact ⟨v2, hnextC_le, qC           (qA            (qA            hev hinc) hst_br) (by
         have hsum : 200 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 + 50 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 = gStep := by
           dsimp only [gStep]; ring
         dsimp only [B, s] at hsum hodom_le ⊢
@@ -8021,53 +8021,53 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
     | succ d ih =>
       intro idxG bestP bestC v hidx hbc
       have hidx_lt : idxG < B ^ s := by omega
-      let g := tupleOfNat B s idxG
-      let π := permOfBuckets (greedyBuckets B input.2 S g)
+      let g := qZ B s idxG
+      let π := permOfBuckets (qQ B input.2 S g)
       let c := cost input.2 π
       let nextP := if c < bestC then π else bestP
       let nextC := if c < bestC then c else bestC
       have hnextC_le : nextC ≤ input.1 * input.1 := by
         dsimp only [nextC]; split_ifs
-        · exact cost_le_sq input.2 π
+        · exact zW input.2 π
         · exact hbc
-      obtain ⟨v1, hev⟩ := reaches_evalCand δ input S g (fun j => tupleOfNat_lt hB j) bestP bestC hbc v
-      let st1 := p3State δ input (List.ofFn fun i => (S i).val) (tupleList B s idxG)
+      obtain ⟨v1, hev⟩ := zR δ input S g (fun j => qf hB j) bestP bestC hbc v
+      let st1 := p3State δ input (List.ofFn fun i => (S i).val) (qJ B s idxG)
         (List.ofFn fun x => (nextP x).val) nextC
-      obtain ⟨v2, hvf, hinc⟩ := reaches_incOdom (arr := .kG) (base := .kB)
+      obtain ⟨v2, hvf, hinc⟩ := zA (arr := .kG) (base := .kB)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        .p3AfterIncG v1 st1 (tupleList B s idxG) B
+        .p3AfterIncG v1 st1 (qJ B s idxG) B
         (by simp [st1, p3State]) (by simp [st1, p3State, B])
         (by simp [st1, p3State]) (by simp [st1, p3State]) (by simp [st1, p3State])
-      have hodom : odomNext B (tupleList B s idxG) = (tupleList B s (idxG + 1), false) := by
-        rw [odomNext_tupleList hB idxG hidx_lt, if_pos (by omega)]
+      have hodom : qd       B (qJ        B s idxG) = (qJ        B s (idxG + 1), false) := by
+        rw [qy                 hB idxG hidx_lt, if_pos (by omega)]
       rw [hodom] at hvf hinc
-      have hseq : Function.update st1 .kG (encList (tupleList B s (idxG + 1))) =
-          p3State δ input (List.ofFn fun i => (S i).val) (tupleList B s (idxG + 1))
+      have hseq : Function.update st1 .kG (encList (qJ B s (idxG + 1))) =
+          p3State δ input (List.ofFn fun i => (S i).val) (qJ B s (idxG + 1))
             (List.ofFn fun x => (nextP x).val) nextC := by
         funext k; cases k <;> simp [st1, p3State]
       rw [hseq] at hinc
       have hst_br : Reaches ⟨some (.ret .p3AfterIncG), v2,
-            p3State δ input (List.ofFn fun i => (S i).val) (tupleList B s (idxG + 1))
+            p3State δ input (List.ofFn fun i => (S i).val) (qJ B s (idxG + 1))
               (List.ofFn fun x => (nextP x).val) nextC⟩
           ⟨some .p3Loop, v2,
-            p3State δ input (List.ofFn fun i => (S i).val) (tupleList B s (idxG + 1))
+            p3State δ input (List.ofFn fun i => (S i).val) (qJ B s (idxG + 1))
               (List.ofFn fun x => (nextP x).val) nextC⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hvf]; rfl
+        apply qB; rw [qF, qE, retStmt, qD, hvf]; rfl
       obtain ⟨v3, hrec_le, hrec⟩ := ih (idxG + 1) nextP nextC v2 (by omega) hnextC_le
       have hres : bestOverG B s input.2 S (d + 2) idxG bestP bestC =
           bestOverG B s input.2 S (d + 1) (idxG + 1) nextP nextC := by
         simp only [bestOverG, nextP, nextC, π, c, g]; split_ifs <;> rfl
-      have hGenc : (encList (tupleList B s idxG)).length ≤ s * (B + 1) := by
-        have h1 := encList_length_le (L := tupleList B s idxG) (M := B) (fun x hx => by
-          simp only [tupleList, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (tupleOfNat_lt hB j))
-        have hlen : (tupleList B s idxG).length = s := by simp [tupleList]
+      have hGenc : (encList (qJ        B s idxG)).length ≤ s * (B + 1) := by
+        have h1 := qT                (L := qJ        B s idxG) (M := B) (fun x hx => by
+          simp only [qJ, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (qf hB j))
+        have hlen : (qJ        B s idxG).length = s := by simp [qJ]
         simpa [hlen] using h1
-      have hGlen : (tupleList B s idxG).length = s := by simp [tupleList]
-      have hodom_le : 3 * (encList (tupleList B s idxG)).length + 4 * (tupleList B s idxG).length * (B + 2) + 2 * B + 10 + 1 ≤
+      have hGlen : (qJ        B s idxG).length = s := by simp [qJ]
+      have hodom_le : 3 * (encList (qJ B s idxG)).length + 4 * (qJ B s idxG).length * (B + 2) + 2 * B + 10 + 1 ≤
           50 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 := by
-        rw [hGlen]; exact odomG_time_bound B s input.1 _ hB hGenc
+        rw [hGlen]; exact zT B s input.1 _ hB hGenc
       rw [hres]
-      exact ⟨v3, hrec_le, reaches_mono (reaches_trans (reaches_trans (reaches_trans hev hinc) hst_br) hrec) (by
+      exact ⟨v3, hrec_le, qC           (qA            (qA            (qA            hev hinc) hst_br) hrec) (by
         have hsum : 200 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 + 50 * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 = gStep := by
           dsimp only [gStep]; ring
         have : (d + 1 + 1) * gStep = gStep + (d + 1) * gStep := by ring
@@ -8079,7 +8079,7 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
       let res := bestOverSG hn B s input.2 (d + 1) idxS bestP bestC
       ∃ v', res.2 ≤ input.1 * input.1 ∧
         Reaches
-          ⟨some .p3Loop, v, p3State δ input (tupleList input.1 s idxS) (List.replicate s 0)
+          ⟨some .p3Loop, v, p3State δ input (qJ input.1 s idxS) (List.replicate s 0)
             (List.ofFn fun x => (bestP x).val) bestC⟩
           ⟨some (.clear .kS .p3ClrS), v',
             p3State δ input (List.replicate s 0) (List.replicate s 0)
@@ -8090,23 +8090,23 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
     | zero =>
       intro idxS bestP bestC v hidx hbc
       have hidx_lt : idxS < input.1 ^ s := by omega
-      let S : Fin s → Fin input.1 := fun j => ⟨tupleOfNat input.1 s idxS j, tupleOfNat_lt hn j⟩
-      have hSlist : (List.ofFn fun i => (S i).val) = tupleList input.1 s idxS := rfl
-      have hG0 : List.replicate s 0 = tupleList B s 0 := (tupleList_zero hB).symm
+      let S : Fin s → Fin input.1 := fun j => ⟨qZ input.1 s idxS j, qf hn j⟩
+      have hSlist : (List.ofFn fun i => (S i).val) = qJ input.1 s idxS := rfl
+      have hG0 : List.replicate s 0 = qJ B s 0 := (zL hB).symm
       obtain ⟨v1, hresG_le, hG⟩ := hLoopG S (B ^ s - 1) 0 bestP bestC v (by omega) hbc
       have hBs_eq : B ^ s - 1 + 1 = B ^ s := by omega
       rw [hBs_eq] at hresG_le hG
       rw [hSlist, ← hG0] at hG
       let resG := bestOverG B s input.2 S (B ^ s) 0 bestP bestC
-      let st1 := p3State δ input (tupleList input.1 s idxS) (List.replicate s 0)
+      let st1 := p3State δ input (qJ input.1 s idxS) (List.replicate s 0)
         (List.ofFn fun x => (resG.1 x).val) resG.2
-      obtain ⟨v2, hvf, hinc⟩ := reaches_incOdom (arr := .kS) (base := .kN)
+      obtain ⟨v2, hvf, hinc⟩ := zA (arr := .kS) (base := .kN)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        .p3AfterIncS v1 st1 (tupleList input.1 s idxS) input.1
+        .p3AfterIncS v1 st1 (qJ input.1 s idxS) input.1
         (by simp [st1, p3State]) (by simp [st1, p3State])
         (by simp [st1, p3State]) (by simp [st1, p3State]) (by simp [st1, p3State])
-      have hodom : odomNext input.1 (tupleList input.1 s idxS) = (List.replicate s 0, true) := by
-        rw [odomNext_tupleList hn idxS hidx_lt, if_neg (by omega)]
+      have hodom : qd       input.1 (qJ        input.1 s idxS) = (List.replicate s 0, true) := by
+        rw [qy                 hn idxS hidx_lt, if_neg (by omega)]
       rw [hodom] at hvf hinc
       have hseq : Function.update st1 .kS (encList (List.replicate s 0)) =
           p3State δ input (List.replicate s 0) (List.replicate s 0)
@@ -8119,77 +8119,77 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
           ⟨some (.clear .kS .p3ClrS), v2,
             p3State δ input (List.replicate s 0) (List.replicate s 0)
               (List.ofFn fun x => (resG.1 x).val) resG.2⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hvf]; rfl
-      have hSenc : (encList (tupleList input.1 s idxS)).length ≤ s * (input.1 + 1) := by
-        have h1 := encList_length_le (L := tupleList input.1 s idxS) (M := input.1) (fun x hx => by
-          simp only [tupleList, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (tupleOfNat_lt hn j))
-        have hlen : (tupleList input.1 s idxS).length = s := by simp [tupleList]
+        apply qB; rw [qF, qE, retStmt, qD, hvf]; rfl
+      have hSenc : (encList (qJ        input.1 s idxS)).length ≤ s * (input.1 + 1) := by
+        have h1 := qT                (L := qJ        input.1 s idxS) (M := input.1) (fun x hx => by
+          simp only [qJ, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (qf hn j))
+        have hlen : (qJ        input.1 s idxS).length = s := by simp [qJ]
         simpa [hlen] using h1
-      have hSlen : (tupleList input.1 s idxS).length = s := by simp [tupleList]
-      have hodom_le : 3 * (encList (tupleList input.1 s idxS)).length + 4 * (tupleList input.1 s idxS).length * (input.1 + 2) + 2 * input.1 + 10 + 1 ≤
+      have hSlen : (qJ        input.1 s idxS).length = s := by simp [qJ]
+      have hodom_le : 3 * (encList (qJ input.1 s idxS)).length + 4 * (qJ input.1 s idxS).length * (input.1 + 2) + 2 * input.1 + 10 + 1 ≤
           30 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 := by
-        rw [hSlen]; exact odomS_time_bound B s input.1 _ hB hSenc
+        rw [hSlen]; exact zS B s input.1 _ hB hSenc
       have hres : bestOverSG hn B s input.2 1 idxS bestP bestC = resG := rfl
       rw [hres]
-      exact ⟨v2, hresG_le, reaches_mono (reaches_trans (reaches_trans hG hinc) hst_br) (by
+      exact ⟨v2, hresG_le, qC           (qA            (qA            hG hinc) hst_br) (by
         have hsum : B ^ s * gStep + 30 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 = sStep := by
           dsimp only [sStep, gStep]; ring
         omega)⟩
     | succ d ih =>
       intro idxS bestP bestC v hidx hbc
       have hidx_lt : idxS < input.1 ^ s := by omega
-      let S : Fin s → Fin input.1 := fun j => ⟨tupleOfNat input.1 s idxS j, tupleOfNat_lt hn j⟩
-      have hSlist : (List.ofFn fun i => (S i).val) = tupleList input.1 s idxS := rfl
-      have hG0 : List.replicate s 0 = tupleList B s 0 := (tupleList_zero hB).symm
+      let S : Fin s → Fin input.1 := fun j => ⟨qZ input.1 s idxS j, qf hn j⟩
+      have hSlist : (List.ofFn fun i => (S i).val) = qJ input.1 s idxS := rfl
+      have hG0 : List.replicate s 0 = qJ B s 0 := (zL hB).symm
       obtain ⟨v1, hresG_le, hG⟩ := hLoopG S (B ^ s - 1) 0 bestP bestC v (by omega) hbc
       have hBs_eq : B ^ s - 1 + 1 = B ^ s := by omega
       rw [hBs_eq] at hresG_le hG
       rw [hSlist, ← hG0] at hG
       let resG := bestOverG B s input.2 S (B ^ s) 0 bestP bestC
-      let st1 := p3State δ input (tupleList input.1 s idxS) (List.replicate s 0)
+      let st1 := p3State δ input (qJ input.1 s idxS) (List.replicate s 0)
         (List.ofFn fun x => (resG.1 x).val) resG.2
-      obtain ⟨v2, hvf, hinc⟩ := reaches_incOdom (arr := .kS) (base := .kN)
+      obtain ⟨v2, hvf, hinc⟩ := zA (arr := .kS) (base := .kN)
         (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-        .p3AfterIncS v1 st1 (tupleList input.1 s idxS) input.1
+        .p3AfterIncS v1 st1 (qJ input.1 s idxS) input.1
         (by simp [st1, p3State]) (by simp [st1, p3State])
         (by simp [st1, p3State]) (by simp [st1, p3State]) (by simp [st1, p3State])
-      have hodom : odomNext input.1 (tupleList input.1 s idxS) = (tupleList input.1 s (idxS + 1), false) := by
-        rw [odomNext_tupleList hn idxS hidx_lt, if_pos (by omega)]
+      have hodom : qd       input.1 (qJ        input.1 s idxS) = (qJ        input.1 s (idxS + 1), false) := by
+        rw [qy                 hn idxS hidx_lt, if_pos (by omega)]
       rw [hodom] at hvf hinc
-      have hseq : Function.update st1 .kS (encList (tupleList input.1 s (idxS + 1))) =
-          p3State δ input (tupleList input.1 s (idxS + 1)) (List.replicate s 0)
+      have hseq : Function.update st1 .kS (encList (qJ input.1 s (idxS + 1))) =
+          p3State δ input (qJ input.1 s (idxS + 1)) (List.replicate s 0)
             (List.ofFn fun x => (resG.1 x).val) resG.2 := by
         funext k; cases k <;> simp [st1, p3State]
       rw [hseq] at hinc
       have hst_br : Reaches ⟨some (.ret .p3AfterIncS), v2,
-            p3State δ input (tupleList input.1 s (idxS + 1)) (List.replicate s 0)
+            p3State δ input (qJ input.1 s (idxS + 1)) (List.replicate s 0)
               (List.ofFn fun x => (resG.1 x).val) resG.2⟩
           ⟨some .p3Loop, v2,
-            p3State δ input (tupleList input.1 s (idxS + 1)) (List.replicate s 0)
+            p3State δ input (qJ input.1 s (idxS + 1)) (List.replicate s 0)
               (List.ofFn fun x => (resG.1 x).val) resG.2⟩ 1 := by
-        apply reaches_step; rw [step_some, denseProg, retStmt, stepAux_branch, hvf]; rfl
+        apply qB; rw [qF, qE, retStmt, qD, hvf]; rfl
       obtain ⟨v3, hrec_le, hrec⟩ := ih (idxS + 1) resG.1 resG.2 v2 (by omega) hresG_le
-      have hSenc : (encList (tupleList input.1 s idxS)).length ≤ s * (input.1 + 1) := by
-        have h1 := encList_length_le (L := tupleList input.1 s idxS) (M := input.1) (fun x hx => by
-          simp only [tupleList, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (tupleOfNat_lt hn j))
-        have hlen : (tupleList input.1 s idxS).length = s := by simp [tupleList]
+      have hSenc : (encList (qJ        input.1 s idxS)).length ≤ s * (input.1 + 1) := by
+        have h1 := qT                (L := qJ        input.1 s idxS) (M := input.1) (fun x hx => by
+          simp only [qJ, List.mem_ofFn] at hx; obtain ⟨j, rfl⟩ := hx; exact le_of_lt (qf hn j))
+        have hlen : (qJ        input.1 s idxS).length = s := by simp [qJ]
         simpa [hlen] using h1
-      have hSlen : (tupleList input.1 s idxS).length = s := by simp [tupleList]
-      have hodom_le : 3 * (encList (tupleList input.1 s idxS)).length + 4 * (tupleList input.1 s idxS).length * (input.1 + 2) + 2 * input.1 + 10 + 1 ≤
+      have hSlen : (qJ        input.1 s idxS).length = s := by simp [qJ]
+      have hodom_le : 3 * (encList (qJ input.1 s idxS)).length + 4 * (qJ input.1 s idxS).length * (input.1 + 2) + 2 * input.1 + 10 + 1 ≤
           30 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 := by
-        rw [hSlen]; exact odomS_time_bound B s input.1 _ hB hSenc
+        rw [hSlen]; exact zS B s input.1 _ hB hSenc
       have hres : bestOverSG hn B s input.2 (d + 2) idxS bestP bestC =
           bestOverSG hn B s input.2 (d + 1) (idxS + 1) resG.1 resG.2 := rfl
       rw [hres]
-      exact ⟨v3, hrec_le, reaches_mono (reaches_trans (reaches_trans (reaches_trans hG hinc) hst_br) hrec) (by
+      exact ⟨v3, hrec_le, qC           (qA            (qA            (qA            hG hinc) hst_br) hrec) (by
         have hsum : B ^ s * gStep + 30 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ 4 = sStep := by
           dsimp only [sStep, gStep]; ring
         have : (d + 1 + 1) * sStep = sStep + (d + 1) * sStep := by ring
         omega)⟩
   -- Run hLoopS from idxS = 0 for input.1 ^ s iterations
   have hns_pos : 0 < input.1 ^ s := pow_pos hn s
-  have hS0 : List.replicate s 0 = tupleList input.1 s 0 := (tupleList_zero hn).symm
-  obtain ⟨v1, hres_le, hSrun⟩ := hLoopS (input.1 ^ s - 1) 0 1 (cost input.2 1) v0 (by omega) (cost_le_sq input.2 1)
+  have hS0 : List.replicate s 0 = qJ input.1 s 0 := (zL hn).symm
+  obtain ⟨v1, hres_le, hSrun⟩ := hLoopS (input.1 ^ s - 1) 0 1 (cost input.2 1) v0 (by omega) (zW input.2 1)
   have hns_eq : input.1 ^ s - 1 + 1 = input.1 ^ s := by omega
   rw [hns_eq] at hres_le hSrun
   rw [← hS0] at hSrun
@@ -8201,23 +8201,23 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
   rw [h1_list, hres_rank] at hSrun
   -- Cleanup: .p3ClrS -> .p3ClrG -> .p3ClrB -> .p3ClrSlen -> .p3ClrBC -> .p4Next
   let st0 := p3State δ input (List.replicate s 0) (List.replicate s 0) (denseRank δ input) res.2
-  obtain ⟨v2, hclS⟩ := reaches_clear .kS .p3ClrS v1 st0
+  obtain ⟨v2, hclS⟩ := qK .kS .p3ClrS v1 st0
   let st1 := Function.update st0 .kS []
   have hst1 : Reaches ⟨some (.ret .p3ClrS), v2, st1⟩ ⟨some (.clear .kG .p3ClrG), v2, st1⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v3, hclG⟩ := reaches_clear .kG .p3ClrG v2 st1
+    apply qB; rfl
+  obtain ⟨v3, hclG⟩ := qK .kG .p3ClrG v2 st1
   let st2 := Function.update st1 .kG []
   have hst2 : Reaches ⟨some (.ret .p3ClrG), v3, st2⟩ ⟨some (.clear .kB .p3ClrB), v3, st2⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v4, hclB⟩ := reaches_clear .kB .p3ClrB v3 st2
+    apply qB; rfl
+  obtain ⟨v4, hclB⟩ := qK .kB .p3ClrB v3 st2
   let st3 := Function.update st2 .kB []
   have hst3 : Reaches ⟨some (.ret .p3ClrB), v4, st3⟩ ⟨some (.clear .kSlen .p3ClrSlen), v4, st3⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v5, hclSL⟩ := reaches_clear .kSlen .p3ClrSlen v4 st3
+    apply qB; rfl
+  obtain ⟨v5, hclSL⟩ := qK .kSlen .p3ClrSlen v4 st3
   let st4 := Function.update st3 .kSlen []
   have hst4 : Reaches ⟨some (.ret .p3ClrSlen), v5, st4⟩ ⟨some (.clear .kBestCost .p3ClrBC), v5, st4⟩ 1 := by
-    apply reaches_step; rfl
-  obtain ⟨v6, hclBC⟩ := reaches_clear .kBestCost .p3ClrBC v5 st4
+    apply qB; rfl
+  obtain ⟨v6, hclBC⟩ := qK .kBestCost .p3ClrBC v5 st4
   let st5 := Function.update st4 .kBestCost []
   have hst5_eq : st5 = fun k => match k with
       | .kN => uList input.1
@@ -8231,7 +8231,7 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
         | .kAdj => adjList input.2
         | .kBestPerm => encList (denseRank δ input)
         | _ => []⟩ 1 := by
-    rw [← hst5_eq]; apply reaches_step; rfl
+    rw [← hst5_eq]; apply qB; rfl
   have hlS : (st0 .kS).length = s := by
     have : encList (List.replicate s 0) = List.replicate s .comma := by
       clear * -; induction s with
@@ -8279,22 +8279,22 @@ private lemma reaches_phase3 (δ : Tolerance) (input : Input) (hn : 0 < input.1)
     have h20 : 20 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ (s + 4) =
         20 * (B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ (s + 4)) := by ring
     rw [h20]; omega
-  have htot := reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans
-    (reaches_trans (reaches_trans (reaches_trans (reaches_trans (reaches_trans hSrun hclS) hst1) hclG) hst2)
+  have htot := qA (qA (qA (qA (qA
+    (qA (qA (qA (qA (qA hSrun hclS) hst1) hclG) hst2)
       hclB) hst3) hclSL) hst4) hclBC) hst5
-  exact ⟨v6, reaches_mono htot (by
+  exact ⟨v6, qC           htot (by
     have h300 : 280 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ (s + 4) +
         20 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ (s + 4) =
         300 * B ^ s * (B + s + 1) ^ 4 * (input.1 + 1) ^ (s + 4) := by ring
     omega)⟩
 
 private lemma initList_eq_initStacks (w : List Γ') :
-    initList denseTM w = ⟨some denseTM.main, initReg, initStacks w⟩ := by
+    initList denseTM w = ⟨some denseTM.main, initReg, qP         w⟩ := by
   dsimp only [initList, denseTM]
   exact congrArg (TM2.Cfg.mk _ _) (funext fun k : K => by
     by_cases hk : k = .kIn
     · subst k; rfl
-    · simp only [hk, ↓reduceDIte, initStacks, ↓reduceIte])
+    · simp only [hk, ↓reduceDIte, qP, ↓reduceIte])
 
 private lemma haltList_eq (r : List Γ') :
     haltList denseTM r = ⟨none, initReg, fun k : K => if k = .kOut then r else []⟩ := by
@@ -8425,7 +8425,7 @@ lemma denseTM_outputs_in_time (δ : Tolerance) (input : Input) :
   have hpoly : (densePoly δ).eval w.length = C * (w.length + 1) ^ (s + 4) := by
     simp [densePoly, C, B, s, Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_add]
   rw [hpoly]
-  have hB : 0 < B := paramB_pos _ _
+  have hB : 0 < B := qt _ _
   have hBs : 1 ≤ B ^ s := pow_pos hB s
   have hM1 : 1 ≤ (δ.val.num.natAbs + δ.val.den + B ^ 4 + 1) ^ 4 := Nat.one_le_pow 4 _ (by omega)
   have hM2 : 1 ≤ (B + s + 1) ^ 4 := Nat.one_le_pow 4 _ (by omega)
@@ -8442,19 +8442,19 @@ lemma denseTM_outputs_in_time (δ : Tolerance) (input : Input) :
   by_cases hn : 0 < input.1
   · obtain ⟨v1, hp1⟩ := reaches_phase1_pos δ input hn
     obtain ⟨v2, hp3⟩ := reaches_phase3 δ input hn v1
-    have hp4 := reaches_phase4 input.1 input.2 (denseRank δ input) v2 _ rfl hrank_le
-    have htot := reaches_trans (reaches_trans hp1 hp3) hp4
+    have hp4 := zZ input.1 input.2 (denseRank δ input) v2 _ rfl hrank_le
+    have htot := qA (qA hp1 hp3) hp4
     rw [hrank_len] at htot
-    exact reaches_mono htot (dense_total_bound_pos δ.val.num.natAbs δ.val.den B s input.1 w.length hB hn_le_w)
+    exact qC htot (dense_total_bound_pos δ.val.num.natAbs δ.val.den B s input.1 w.length hB hn_le_w)
   · have h0 : input.1 = 0 := by omega
     obtain ⟨v1, hp1⟩ := reaches_phase1_zero δ input h0
     have hrank0 : denseRank δ input = [] := by
       rw [← List.length_eq_zero_iff, hrank_len, h0]
-    have hp4 := reaches_phase4 input.1 input.2 (denseRank δ input) v1 _ (by rw [hrank0]) hrank_le
-    have htot := reaches_trans hp1 hp4
+    have hp4 := zZ             input.1 input.2 (denseRank δ input) v1 _ (by rw [hrank0]) hrank_le
+    have htot := qA hp1 hp4
     have hlen0 : (denseRank δ input).length = 0 := by rw [hrank_len, h0]
     rw [hlen0, h0] at htot
-    exact reaches_mono htot (dense_total_bound_zero δ.val.num.natAbs δ.val.den B s w.length hB)
+    exact qC htot (dense_total_bound_zero δ.val.num.natAbs δ.val.den B s w.length hB)
 
 end OMA.P_opg_ptas_for_feedback_arc_set_in_tournaments_R1_H2
 
