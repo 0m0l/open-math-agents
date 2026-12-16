@@ -15,19 +15,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a158233.main := by
   obtain ⟨m, k⟩ := q
   simp only at this ⊢
   have v : ∀ z : ℕ, z % 9 = (z : ZMod 9).val := fun z => (ZMod.val_natCast 9 z).symm
-  rw [v]
-  split_ifs with h
-  · rw [Nat.cast_mul, Nat.cast_sub (Nat.pow_le_pow_left this.2.le 2),
-      Nat.cast_sub (Nat.pow_le_pow_left h.le 2)]
+  rw [v, Nat.cast_mul]
+  split_ifs with h <;> rw [Nat.cast_sub (Nat.pow_le_pow_left this.2.le 2)]
+  · rw [Nat.cast_sub (Nat.pow_le_pow_left h.le 2)]
     push_cast
     generalize (m : ZMod 9) = x
     generalize (k : ZMod 9) = y
     revert x y
     decide +kernel
   · obtain rfl : m = k + 1 := by omega
-    rw [Nat.cast_mul, Nat.cast_sub (Nat.pow_le_pow_left this.2.le 2),
-      Nat.cast_sub (Nat.pow_le_pow_left (by omega : 1 ≤ k + 1 + 1) 2)]
+    rw [Nat.cast_sub (Nat.pow_le_pow_left (by omega : 1 ≤ k + 1 + 1) 2)]
     push_cast
     generalize (k : ZMod 9) = y
     revert y
     decide +kernel
+

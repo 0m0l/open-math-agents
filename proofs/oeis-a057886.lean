@@ -190,6 +190,49 @@ lemma fixT (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 0) = f i} = #{f
 
 def Cset (n : ℕ) : Finset ℕ := (Icc 1 n).filter (fun c => 4 * c = n)
 
+/-- Precomposing with a permutation `ρ` matches the condition `f (τ i) = f i` with `f (τ' i) = f i`
+when `ρ (τ' i) = τ (ρ i)`. -/
+lemma card_conj (n : ℕ) (τ τ' : Fin 4 → Fin 4) (ρ : Equiv.Perm (Fin 4))
+    (hρ : ∀ i, ρ (τ' i) = τ (ρ i)) :
+    #{f ∈ SS n | good n f ∧ ∀ i, f (τ i) = f i} =
+      #{f ∈ SS n | good n f ∧ ∀ i, f (τ' i) = f i} := by
+  have hSS : ∀ f : Fin 4 → ℕ, f ∈ SS n ↔ ∀ i, f i < n + 1 := by
+    intro f
+    simp only [SS, Fintype.mem_piFinset, mem_range]
+  have hgood : ∀ f : Fin 4 → ℕ, good n f →
+      good n (fun i => f (ρ i)) := by
+    intro f hg
+    unfold good at hg ⊢
+    obtain ⟨h1, h2, h3⟩ := hg
+    exact ⟨fun i => h1 (ρ i), (Equiv.sum_comp ρ f).trans h2, fun i => h3 (ρ i)⟩
+  refine Finset.card_nbij' (fun f i => f (ρ i)) (fun g i => g (ρ.symm i)) ?_ ?_ ?_ ?_
+  · intro f hf
+    simp only [coe_filter, Set.mem_ofPred_eq] at hf ⊢
+    obtain ⟨hm, hg, h⟩ := hf
+    exact ⟨(hSS _).2 fun i => (hSS f).1 hm (ρ i), hgood f hg,
+      fun i => by rw [hρ i]; exact h (ρ i)⟩
+  · intro g hg
+    simp only [coe_filter, Set.mem_ofPred_eq] at hg ⊢
+    obtain ⟨hm, hg, h⟩ := hg
+    have hg' : good n (fun i => g (ρ.symm i)) := by
+      unfold good at hg ⊢
+      obtain ⟨h1, h2, h3⟩ := hg
+      exact ⟨fun i => h1 (ρ.symm i), (Equiv.sum_comp ρ.symm g).trans h2,
+        fun i => h3 (ρ.symm i)⟩
+    refine ⟨(hSS _).2 fun i => (hSS g).1 hm (ρ.symm i), hg', fun i => ?_⟩
+    have e2 : ρ (τ' (ρ.symm i)) = τ i := by
+      rw [hρ (ρ.symm i), Equiv.apply_symm_apply]
+    have e : ρ.symm (τ i) = τ' (ρ.symm i) := by
+      rw [← e2, Equiv.symm_apply_apply]
+    rw [e]; exact h (ρ.symm i)
+  · intro f hf
+    funext i
+    simp
+  · intro g hg
+    funext i
+    simp
+
+
 lemma fixR1 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 1) = f i} = #(Cset n) := by
   refine Finset.card_nbij' (fun f => f 0) (fun p => ![p, p, p, p]) ?_ ?_ ?_ ?_
   · intro f hf
@@ -215,30 +258,10 @@ lemma fixR1 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 1) = f i} = #(
   · intro p hp
     simp
 
-lemma fixR3 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 3) = f i} = #(Cset n) := by
-  refine Finset.card_nbij' (fun f => f 0) (fun p => ![p, p, p, p]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 3 = f 0 := h 0; have h1 : f 0 = f 1 := h 1; have h2 : f 1 = f 2 := h 2; have h3 : f 2 = f 3 := h 3
-    simp only [Cset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range]
-    omega
-  · intro p hp
-    simp only [Cset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range] at hp
-    simp only [coe_filter, Set.mem_ofPred_eq]
-    refine ⟨((mem_SS_good n _).2 ?_).1, ((mem_SS_good n _).2 ?_).2, fun i => ?_⟩
-    · simp; omega
-    · simp; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 3 = f 0 := h 0; have h1 : f 0 = f 1 := h 1; have h2 : f 1 = f 2 := h 2; have h3 : f 2 = f 3 := h 3
-    funext i; fin_cases i <;> simp <;> omega
-  · intro p hp
-    simp
+lemma fixR3 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 3) = f i} = #(Cset n) :=
+  ((card_conj n (fun i : Fin 4 => i + 1) (fun i : Fin 4 => i + 3)
+    (Function.Involutive.toPerm (fun i : Fin 4 => 1 - i) (by intro i; fin_cases i <;> decide))
+    (by intro i; fin_cases i <;> decide)).symm.trans (fixR1 n))
 
 lemma fixR2 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 2) = f i} = #(Eset n) := by
   refine Finset.card_nbij' (fun f => f 0) (fun p => ![p, n / 2 - p, p, n / 2 - p]) ?_ ?_ ?_ ?_
@@ -265,55 +288,13 @@ lemma fixR2 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (i + 2) = f i} = #(
   · intro p hp
     simp
 
-lemma fixS1 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (1 - i) = f i} = #(Eset n) := by
-  refine Finset.card_nbij' (fun f => f 0) (fun p => ![p, p, n / 2 - p, n / 2 - p]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 1 = f 0 := h 0; have h1 : f 0 = f 1 := h 1; have h2 : f 3 = f 2 := h 2; have h3 : f 2 = f 3 := h 3
-    simp only [Eset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range]
-    omega
-  · intro p hp
-    simp only [Eset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range] at hp
-    simp only [coe_filter, Set.mem_ofPred_eq]
-    refine ⟨((mem_SS_good n _).2 ?_).1, ((mem_SS_good n _).2 ?_).2, fun i => ?_⟩
-    · simp; omega
-    · simp; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 1 = f 0 := h 0; have h1 : f 0 = f 1 := h 1; have h2 : f 3 = f 2 := h 2; have h3 : f 2 = f 3 := h 3
-    funext i; fin_cases i <;> simp <;> omega
-  · intro p hp
-    simp
+lemma fixS1 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (1 - i) = f i} = #(Eset n) :=
+  ((card_conj n (fun i : Fin 4 => i + 2) (fun i : Fin 4 => 1 - i) (Equiv.swap 1 2)
+    (by intro i; fin_cases i <;> decide)).symm.trans (fixR2 n))
 
-lemma fixS3 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (3 - i) = f i} = #(Eset n) := by
-  refine Finset.card_nbij' (fun f => f 0) (fun p => ![p, n / 2 - p, n / 2 - p, p]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 3 = f 0 := h 0; have h1 : f 2 = f 1 := h 1; have h2 : f 1 = f 2 := h 2; have h3 : f 0 = f 3 := h 3
-    simp only [Eset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range]
-    omega
-  · intro p hp
-    simp only [Eset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range] at hp
-    simp only [coe_filter, Set.mem_ofPred_eq]
-    refine ⟨((mem_SS_good n _).2 ?_).1, ((mem_SS_good n _).2 ?_).2, fun i => ?_⟩
-    · simp; omega
-    · simp; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 3 = f 0 := h 0; have h1 : f 2 = f 1 := h 1; have h2 : f 1 = f 2 := h 2; have h3 : f 0 = f 3 := h 3
-    funext i; fin_cases i <;> simp <;> omega
-  · intro p hp
-    simp
+lemma fixS3 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (3 - i) = f i} = #(Eset n) :=
+  ((card_conj n (fun i : Fin 4 => i + 2) (fun i : Fin 4 => 3 - i) (Equiv.swap 2 3)
+    (by intro i; fin_cases i <;> decide)).symm.trans (fixR2 n))
 
 lemma fixS0 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (0 - i) = f i} = #(Vset n) := by
   refine Finset.card_nbij' (fun f => (f 0, f 1, f 2)) (fun p => ![p.1, p.2.1, p.2.2, p.2.1]) ?_ ?_ ?_ ?_
@@ -340,30 +321,10 @@ lemma fixS0 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (0 - i) = f i} = #(
   · intro p hp
     simp
 
-lemma fixS2 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (2 - i) = f i} = #(Vset n) := by
-  refine Finset.card_nbij' (fun f => (f 1, f 0, f 3)) (fun p => ![p.2.1, p.1, p.2.1, p.2.2]) ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 2 = f 0 := h 0; have h1 : f 1 = f 1 := h 1; have h2 : f 0 = f 2 := h 2; have h3 : f 3 = f 3 := h 3
-    simp only [Vset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range]
-    omega
-  · intro p hp
-    simp only [Vset, coe_filter, Set.mem_ofPred_eq, mem_Icc, mem_product, mem_range] at hp
-    simp only [coe_filter, Set.mem_ofPred_eq]
-    refine ⟨((mem_SS_good n _).2 ?_).1, ((mem_SS_good n _).2 ?_).2, fun i => ?_⟩
-    · simp; omega
-    · simp; omega
-    · fin_cases i <;> simp
-  · intro f hf
-    simp only [coe_filter, Set.mem_ofPred_eq] at hf
-    obtain ⟨hm, hg, h⟩ := hf
-    have hc := (mem_SS_good n f).1 ⟨hm, hg⟩
-    have h0 : f 2 = f 0 := h 0; have h1 : f 1 = f 1 := h 1; have h2 : f 0 = f 2 := h 2; have h3 : f 3 = f 3 := h 3
-    funext i; fin_cases i <;> simp <;> omega
-  · intro p hp
-    simp
+lemma fixS2 (n : ℕ) : #{f ∈ SS n | good n f ∧ ∀ i, f (2 - i) = f i} = #(Vset n) :=
+  ((card_conj n (fun i : Fin 4 => 0 - i) (fun i : Fin 4 => 2 - i)
+    (Function.Involutive.toPerm (fun i : Fin 4 => 1 - i) (by intro i; fin_cases i <;> decide))
+    (by intro i; fin_cases i <;> decide)).symm.trans (fixS0 n))
 
 lemma card_C (n : ℕ) : #(Cset n) = if 4 ∣ n ∧ 0 < n then 1 else 0 := by
   split_ifs with h

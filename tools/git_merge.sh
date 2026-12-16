@@ -44,6 +44,13 @@ printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]
 # the head may not have moved since the check
 # The optional narrow advertisement still reads the live remote. Only a complete
 # positive reply can replace ls-remote. Shadow mode always uses the ordinary read.
+# 16 Dec: a read GitHub refused with gitmon fail-fast is noted for the dispatcher at once (tools/merger_backoff.sh
+# github_failfast_update pauses new admissions). The read's stderr goes to its own file, not the worker log, so the
+# end-of-worker log scan does not note it again.
+note_failfast() {  # $1 the read's stderr file
+  [[ -n ${OMA_FAILFAST_FILE:-} && -s $1 ]] && grep -qE 'gitmon refuses to schedule us|fail-fast:network' "$1" 2>/dev/null || return 0
+  date -u +%s >> "$OMA_FAILFAST_FILE" 2>/dev/null || :
+}
 alternate_head=0 current_seen=""
 verify_current_head() {
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-head-reads"
@@ -70,7 +77,7 @@ verify_current_head() {
      (pool_checked_addition); then
     read_slow_group_head || return 1
   else
-    current=$(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
+    current=$(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2> gm_ls.err | cut -f1) || { note_failfast gm_ls.err; return 1; }
   fi
   if [[ $mode == shadow && $matched == yes && $current != "$HEAD_SHA" ]]; then
     echo "$(date -u +%H:%M:%S) writer head: shadow disagreement for #$PR" >> "$GITHUB_WORKSPACE/merger_out.txt"
@@ -146,6 +153,7 @@ read_slow_group_head() {
     fi
     if wait "$probe"; then api_rc=0; fi
   fi
+  note_failfast gm_head.err
   if [[ $result == g ]]; then
     # Git always wins, including an empty reply (the alternate-head path).
     if current=$(cut -f1 gm_head.out); then status=0; fi

@@ -234,6 +234,8 @@ read_api_checkpoint() {
   if recent_checkpoint; then
     timeout 60 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/queue.tsv?ref=$STATE_SHA" > "$T/queue.tmp" &&
       mv "$T/queue.tmp" "$T/merger-queue" || return 1
+    timeout 3 gh api -H 'Accept: application/vnd.github.raw+json' "repos/$REPO/contents/flaghold.tsv?ref=$STATE_SHA" > "$T/holds.tmp" 2>/dev/null &&
+      mv "$T/holds.tmp" "$T/merger-holds" || true
   fi
 }
 read_git_checkpoint() {
@@ -251,10 +253,12 @@ read_git_checkpoint() {
   if recent_checkpoint; then
     git -C "$store" cat-file blob "$revision:queue.tsv" > "$T/queue.tmp" &&
       mv "$T/queue.tmp" "$T/merger-queue" || return 1
+    git -C "$store" cat-file blob "$revision:flaghold.tsv" > "$T/holds.tmp" 2>/dev/null &&
+      mv "$T/holds.tmp" "$T/merger-holds" || true
   fi
   echo "census: read merger checkpoint $revision through git"
 }
-rm -f "$T/merger-done" "$T/merger-queue"
+rm -f "$T/merger-done" "$T/merger-queue" "$T/merger-holds"
 read_api_checkpoint || read_git_checkpoint || true
 if [[ -f "$T/merger-done" ]]; then
   LC_ALL=C sed -nE 's/^pr\.([0-9]+)\.([0-9a-f]{40})$/\1\t\2/p' "$T/merger-done" > "$OUT/reviewed.tsv"
@@ -264,7 +268,7 @@ fi
 : > "$OUT/green-queue.tsv"
 export REJ_FROM
 CHECKPOINT_TIME="${CHECKPOINT_SAVED:-0}" python3 -I - "$T" "$OUT" "$REJECTION_FILE" "$(dirname "$0")" <<'PY' || exit 1
-import datetime, json, os, re, sys, time
+import datetime, json, os, re, subprocess, sys, time
 t, out = sys.argv[1], sys.argv[2]
 sys.path.insert(0, sys.argv[4])
 from batch_routes import latest_answers
@@ -352,13 +356,83 @@ for key, updated in passed.items():
         when, mark = success, "green"
     done[key] = when, mark or "green"
 
+# A deliberate hold is not a lost verdict. Confirm it against the trusted
+# census checkout (sparse, so read the commit), never a submission's tree.
+# Keep the answer and its timestamp so lifting the flag restores recovery.
+def active_holds():
+    path = os.path.join(t, "merger-holds")
+    def git(*args):
+        return subprocess.check_output(["git", "-C", os.environ["GITHUB_WORKSPACE"], *args], timeout=15)
+    try:
+        if not os.path.getsize(path):
+            return set()
+        rev = git("rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+        proofs = set(git("ls-tree", "-z", "--name-only", rev + ":proofs").split(b"\0"))
+        flagged = set()
+        for name in ("open_review", "community_review"):
+            review = json.loads(git("show", f"{rev}:content/{name}.json"))
+            flags = review.get("flagged", {})
+            if not isinstance(flags, dict):
+                raise ValueError("invalid review flags")
+            flagged.update(flags)
+        checkpoint_time = int(os.environ["CHECKPOINT_TIME"])
+        held, seen = set(), set()
+        with open(path) as rows:
+            for row in rows:
+                # The checkpoint has one row per revision. Conflicting rows
+                # cannot establish which statement or timestamp is current.
+                identity = row.partition("\t")[0]
+                if identity in seen:
+                    held.discard(tuple(identity.split(".", 1)))
+                    continue
+                seen.add(identity)
+                m = re.fullmatch(r"([1-9][0-9]{0,8})\.([0-9a-f]{40})\t([A-Za-z0-9_.'-]+)\t"
+                                 r"v1 \1 \2 \3 [0-9a-f]{40} (?:-|[0-9a-f]{40}) - ([0-9]{10})\n", row)
+                if not m:
+                    continue
+                pr, head, problem, stamp = m.groups()
+                key = pr, head
+                if f"fault.{pr}.{head}" in markers:
+                    continue  # explicit technical recovery takes precedence
+                when, mark = done.get(key, (0, ""))
+                if mark not in ("green", f"proofs/{problem}.lean"):
+                    continue
+                stamp = int(stamp)
+                if not (0 < when <= checkpoint_time and stamp <= checkpoint_time):
+                    continue
+                # For green, when is first observation, which can lag the hold.
+                # A path can be a later batch answer, so keep its time bound.
+                if mark != "green" and when > stamp:
+                    continue
+                # The picker can replace green with a verified path while
+                # preserving the original timestamp. Check later runs too.
+                if mark == "green" or key in passed:
+                    try:
+                        success = datetime.datetime.fromisoformat(passed[key].replace("Z", "+00:00"))
+                        if success.tzinfo is None or not 0 < success.timestamp() <= stamp:
+                            continue
+                    except (KeyError, ValueError, OverflowError, OSError):
+                        continue
+                if problem in flagged and f"{problem}.lean".encode() not in proofs:
+                    held.add(key)
+        return held
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, AttributeError):
+        print("census: could not confirm flagged holds, using ordinary recovery", file=sys.stderr)
+        return set()
+
 with open(os.path.join(out, "recheck.tsv"), "w") as recovery:
     if checkpoint:
+        held = active_holds()
+        skipped = 0
         for (pr, head), (when, mark) in done.items():
             if ((when < time.time() - 6 * 3600 or when > time.time() + 300)
                     and (pr, head) not in queued and head not in ambiguous
                     and (mark not in ("", "failed") or f"b{pr}-{head[:12]}.3" in markers) and f"pr.{pr}.{head}" not in markers):
+                if (pr, head) in held:
+                    skipped += 1
+                    continue
                 recovery.write(f"{pr}\t{head}\t{when}\n")
+        print(f"census: skipped {skipped} rechecks for flagged statements")
 seen, lines, now = set(), [], time.time()
 for line in open(os.path.join(t, "verdicts.jsonl"), encoding="utf-8"):
     try:
