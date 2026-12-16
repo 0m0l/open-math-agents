@@ -1,4 +1,5 @@
 import "server-only";
+import { edgeCache, inBackground, jsonCacheRequest } from "@/lib/edgecache";
 import { readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
 import { readLedger, type LedgerEntry } from "@/lib/ledger";
@@ -73,7 +74,10 @@ export async function getPrList(): Promise<PrList | null> {
   let list: PrList | null = null;
   try {
     const kv = pendingKv();
-    list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs");
+    const cache = edgeCache();
+    list = kv && await readSnapshot<PublishedPr, "prs", PrList>(kv, PRS_KEY, "prs", cache ? {
+      cache, request: jsonCacheRequest, defer: p => inBackground(p, "pending page cache"),
+    } : undefined);
   } catch {
     // Immutable overflow pages can reach a colo after their root: the last good list below, while it is fresh.
   }
