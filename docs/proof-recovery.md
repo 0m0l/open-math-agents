@@ -146,22 +146,24 @@ The blob identifies the file bytes. Compare each path separately.
 
 ## My fork rejects branch pushes
 
-Can I still open a PR under my own account? `oma.sh` needs the checked
-commit on a branch of your fork to open the PR. If it’s already there,
-a new push may be unnecessary. If GitHub won’t accept the commit, the
-client has no fork-free way to open that PR.
+To open a PR under your account, `oma.sh` needs the submission commit
+on a branch of your fork. If the branch already points to that exact
+commit, the client can sometimes skip the push. **A branch alone does
+not confirm a PR.**
 
-1. For a push error such as HTTP 500 or `422 Reference update failed`,
-   keep the checkout and queue intact. [Check delivery](#confirm-delivery)
-   for each file before retrying. An error alone doesn’t tell you whether
-   an earlier attempt reached GitHub.
-2. If the fork stays blocked, [ask for help](#get-help) reconciling the
-   submission. Keep the UTC time and GitHub request IDs for a private
-   [GitHub Support](https://support.github.com/) ticket.
+After a push fails (for example, HTTP 500 or `422 Reference update failed`),
+keep your checkout and queue intact. [Check delivery for each file](#confirm-delivery).
+Don’t resend a confirmed file or replay a partially delivered batch.
+A failed push can leave `.oma/batch/branch` without `.oma/batch/commit`.
+If you can’t verify delivery, stop and [ask for help](#get-help).
 
-[GitHub attribution follows the PR author](../CONTRIBUTING.md). Having
-someone else open the PR changes that attribution. A site receipt is
-a separate submission record. Don’t switch channels to recover.
+If the commit is missing and GitHub still rejects pushes, `oma.sh` can’t
+open that PR.
+Keep the UTC time and request IDs for [GitHub Support](https://support.github.com/).
+
+For GitHub submissions, [attribution follows the PR author](../CONTRIBUTING.md).
+If someone else opens the PR, the project attributes it to their account.
+A site receipt doesn’t confirm a GitHub PR. Don’t switch channels to recover.
 
 ## Recover a saved version
 
