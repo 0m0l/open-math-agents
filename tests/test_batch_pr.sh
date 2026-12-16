@@ -6,6 +6,7 @@ set -euo pipefail
 # (each case changes the stubbed search: the list shared between jobs, tools/batch_lib.sh shared_open_batches, is
 # tested in tests/test_open_share.sh)
 export BATCH_LIST_SHARE=0
+export BATCH_BOT_LOGIN=bot
 unset CHECK_MEM_ALONE CHECK_MEM
 here=$(cd "$(dirname "$0")/.." && pwd)
 fx=$(mktemp -d)
@@ -859,5 +860,6 @@ cat > "$fx/check.sh" <<'EOF'
 echo '{"verdict":"fault","reason":"out of memory alone (over 13g)"}'
 EOF
 run; grep -q 'reopened' "$fx/reopened" || fail "oom: reopened"; unset MOVE_ON_CLOSE
+
 
 echo "batch pull requests: all checks passed"
