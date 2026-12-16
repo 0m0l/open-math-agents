@@ -1,5 +1,8 @@
 """Reuse file routing derived from immutable merge commits (or, with no merge ref, heads) in trusted artifacts."""
 
+from collections import Counter, deque
+import hashlib
+import time
 import json
 from pathlib import Path
 import re
@@ -10,6 +13,30 @@ import zlib
 OID = re.compile(rb"[0-9a-f]{40}")
 FILE = re.compile(rb"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
 PR = re.compile(rb"[1-9][0-9]*")
+
+
+def latest_answers(directory, active=None):
+    """Keep the newest answer per revision. A verified path wins same-second ties."""
+    rank = {"": 0, "failed": 1, "fault": 2, "green": 3}
+    answers = {}
+    with open(Path(directory) / "done.tsv", errors="replace") as source:
+        for line in source:
+            if active is not None and line.partition("\t")[0] not in active:
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) not in (3, 4):
+                continue
+            pr, head, stamp, *status = fields
+            if not pr.isdigit() or not re.fullmatch(r"[0-9a-f]{40}", head):
+                continue
+            when = int(stamp) if re.fullmatch(r"[0-9]{1,10}", stamp) else 0
+            mark = status[0] if status else ""
+            if mark not in rank and not mark.startswith("proofs/"):
+                mark = ""
+            previous, prior = answers.get((pr, head), (-1, ""))
+            if (when, rank.get(mark, 4)) > (previous, rank.get(prior, 4)):
+                answers[pr, head] = when, mark
+    return answers
 
 
 def routes(source, publishing, shard, shards):
@@ -123,6 +150,95 @@ def early_candidates(seed, live, catalog, limit, shards):
         yield b" ".join((pr, head, merge, file)) + b"\n"
         if len(seen) == limit:
             break
+
+
+# 2026-12-18 00:00 UTC. Missing, stale or partial lists have no effect.
+EXPIRES = 1797552000
+DIGEST = '57024ee4049e256b1f2d46f1bd042dbe703ae65d73e7e316b9cf45f2e3210a3b'
+
+
+def hints(now):
+    if now >= EXPIRES:
+        return set()
+    try:
+        raw = (Path(__file__).resolve().parents[1] / 'data' / 'verification_priority.txt').read_bytes()
+    except OSError:
+        return set()
+    if hashlib.sha256(raw).hexdigest() != DIGEST:
+        return set()
+    return {tuple(line.split()) for line in raw.decode('ascii').splitlines()}
+
+
+def prefer(default, candidates, awaiting, now, hold):
+    wanted = hints(now)
+    if not wanted:
+        return default
+    return min((row for row in candidates
+                if (str(row[1]), row[2]) in wanted and not awaiting(row)
+                and f'|{row[1]}@{row[2]}|' not in hold),
+               key=lambda row: row[1], default=default)
+
+
+def ordered(rows, heads, blockers, shards, shard, sweep, wanted):
+    if not wanted or not (0 <= blockers <= len(rows) and 0 <= shard < shards):
+        return rows
+    if sweep and shards > 1:
+        if shard == 0:
+            return rows
+        shards, shard = shards - 1, shard - 1
+    current = {}
+    for line in heads:
+        match = re.fullmatch(r'([a-f0-9]{40})\s+refs/pull/([1-9][0-9]*)/head', line.strip())
+        if not match:
+            return rows
+        sha, number = match.groups()
+        if number in current:
+            return rows
+        current[number] = sha
+    slots, preferred, seen = [], deque(), set()
+    # Do not promote a later submission by the same author over their first.
+    for index, line in enumerate(rows):
+        fields = line.split()
+        if len(fields) < 2 or not fields[0].isdigit():
+            return rows
+        number, author = fields[0].decode('ascii'), fields[1].lower()
+        if number not in current:
+            return rows
+        first = author not in seen
+        seen.add(author)
+        if int(number) % shards != shard:
+            continue
+        if index >= blockers:
+            slots.append(index)
+            if first and (number, current.get(number)) in wanted:
+                preferred.append(index)
+    result = rows.copy()
+    promoted = set()
+    ordinary = deque(slots)
+    for position, index in enumerate(slots):
+        while ordinary and ordinary[0] in promoted:
+            ordinary.popleft()
+        while preferred and preferred[0] < ordinary[0]:
+            preferred.popleft()
+        if position % 3 == 1 and preferred:
+            source = preferred.popleft()
+            promoted.add(source)
+        else:
+            source = ordinary.popleft()
+        result[index] = rows[source]
+    if Counter(result) != Counter(rows):
+        return rows
+    return result
+
+
+if __name__ == '__main__' and sys.argv[1:2] == ['priority']:
+    order, head_file, *args = sys.argv[2:]
+    rows = Path(order).read_bytes().splitlines(keepends=True)
+    if not rows or not all(row.endswith(b'\n') for row in rows):
+        sys.exit(1)
+    result = ordered(rows, Path(head_file).read_text().splitlines(), *map(int, args), hints(time.time()))
+    sys.stdout.buffer.writelines(result)
+    sys.exit(0)
 
 
 if __name__ == "__main__":
