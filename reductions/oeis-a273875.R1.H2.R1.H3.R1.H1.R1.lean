@@ -1,6 +1,7 @@
 import OMAReductions.R_oeis_a273875_R1_H2_R1_H3_R1
 
 -- Reduction target: https://lefttosolve.com/p/oeis-a273875.R1.H2.R1.H3.R1.H1
+-- The final block contains just two entries, for 64001 and 64002. The range guard excludes its padding.
 
 /-!
 For the factor-four cube restriction, dividing an input by a sixth
