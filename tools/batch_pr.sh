@@ -237,6 +237,18 @@ case "${1:-}" in
       if (( sweep_only )); then cp -f "$BC.queue" "$BC.order"; BLOCKERS=0   # (it takes no batch: no blockers asked for)
       else blockers_order "$BC.queue" "$BC.order"; fi
       did=0; declare -A this_pass=(); li=0; blk_taken=0; ord_taken=0
+      # Leave the blocker prefix and the filing-order map intact. Rank only
+      # the normal work of this shard after a complete, fresh map.
+      if (( ! NOLOCAL && ! sweep_only && BATCH_OPEN_PATHS_AT > 0 )) &&
+         [[ ! -e $BC.open-paths.partial &&
+            -f $BC.open-paths.missing && ! -s $BC.open-paths.missing &&
+            -f $BC.open-paths.nohead && ! -s $BC.open-paths.nohead &&
+            -s $BC.open-paths.heads && -f $ROOT/tools/batch_routes.py ]]; then
+        if python3 -IB "$ROOT/tools/batch_routes.py" priority "$BC.order" "$BC.open-paths.heads" \
+            "$BLOCKERS" "$shards" "$shard" "${BATCH_SWEEP_ALONE:-0}" > "$BC.priority.tmp"; then
+          mv -f "$BC.priority.tmp" "$BC.order" || echo "keeping original batch order" >&2
+        fi
+      fi
       blk_cap=${BATCH_BLOCKERS_PER_PASS:-4}; [[ $blk_cap =~ ^[0-9]{1,4}$ ]] || blk_cap=4; blk_cap=$(( 10#$blk_cap ))
       blk_share=${BATCH_BLOCKERS_SHARE:-50}; [[ $blk_share =~ ^[0-9]{1,2}$|^100$ ]] || blk_share=50; blk_share=$(( 10#$blk_share ))
       # (the first pass's extra claim, before its batches; shard 0 sweeping alone takes no batch, so its pass's own
