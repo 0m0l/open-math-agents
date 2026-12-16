@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos943_erdos_943_R1_H2_R1
 import Mathlib
 
+-- Reduction target: https://lefttosolve.com/p/Erdos943.erdos_943.R1.H2.R1.H1
+
 /-!
 The coprime powerful representations in which both summands are squares
 have cardinality at most the divisor count, apart from the trivial small
