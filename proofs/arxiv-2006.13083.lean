@@ -1,56 +1,41 @@
 import OMAStatements.S_arxiv_2006_13083
 import Mathlib
 
-open Polynomial
-
-theorem OMA.vanish (g : ℤ[X]) (hg : g.coeff 0 = 0) (m k : ℕ) (h : k < m) :
-    (g ^ m).coeff k = 0 := by
-  have hX : X ∣ g := X_dvd_iff.mpr hg
-  obtain ⟨q, hq⟩ := pow_dvd_pow_of_dvd hX m
-  rw [hq, coeff_X_pow_mul']
-  simp [show ¬ m ≤ k by omega]
-
-theorem OMA.expand (g : ℤ[X]) (hg : g.coeff 0 = 0) (k n : ℕ) (hn : k ≤ n) :
-    ((g + 1) ^ n).coeff k = ∑ m ∈ Finset.range (k+1), (g ^ m).coeff k * (n.choose m : ℤ) := by
-  rw [add_pow, finsetSum_coeff]
-  have : ∀ m, (g ^ m * 1 ^ (n - m) * (n.choose m : ℤ[X])).coeff k = (g ^ m).coeff k * (n.choose m : ℤ) := by
-    intro m
-    rw [one_pow, mul_one, ← Polynomial.C_eq_natCast, coeff_mul_C]
-  simp only [this]
-  symm
-  apply Finset.sum_subset
-  · intro x hx; simp at hx ⊢; omega
-  · intro x hx hx'
-    simp at hx hx'
-    rw [OMA.vanish g hg x k (by omega), zero_mul]
-
-theorem OMA.coeffPoly : ∀ f : Polynomial ℤ, (f.coeff 0 = 0 ∨ f.coeff 0 = 1) →
-    ∀ k : ℕ, ∃ p : Polynomial ℚ, ∃ N : ℕ, ∀ n ≥ N,
-      p.eval (n : ℚ) = (((f ^ n).coeff k : ℤ) : ℚ) := by
-  intro f hf k
-  rcases hf with h0 | h1
-  · refine ⟨0, k+1, fun n hn => ?_⟩
-    rw [OMA.vanish f h0 n k (by omega)]
-    simp
-  · set g := f - 1 with hgdef
-    have hg : g.coeff 0 = 0 := by simp [g, h1]
-    have hf : f = g + 1 := by simp [g]
-    refine ⟨∑ m ∈ Finset.range (k+1), C (((g ^ m).coeff k : ℚ) / (m.factorial : ℚ)) * descPochhammer ℚ m, k, fun n hn => ?_⟩
-    rw [hf, OMA.expand g hg k n hn, eval_finsetSum]
-    push_cast
-    apply Finset.sum_congr rfl
-    intro m hm
-    rw [eval_mul, eval_C, descPochhammer_eval_eq_descFactorial, Nat.descFactorial_eq_factorial_mul_choose]
-    push_cast
-    have : (m.factorial : ℚ) ≠ 0 := by positivity
-    field_simp
+open OMA.S_arxiv_2006_13083 Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2006_13083.main := by
   intro f hf j
-  rcases lt_or_ge j 0 with hj | hj
+  by_cases hj : j < 0
   · refine ⟨0, 0, fun n _ => ?_⟩
-    simp [OMA.S_arxiv_2006_13083.integerCoeff, not_le.mpr hj]
-  · obtain ⟨p, N, hp⟩ := OMA.coeffPoly f hf j.toNat
-    refine ⟨p, N, fun n hn => ?_⟩
-    rw [hp n hn]
-    simp [OMA.S_arxiv_2006_13083.integerCoeff, hj]
+    simp [integerCoeff, not_le.2 hj]
+  push_neg at hj
+  set k := j.toNat
+  have hcoef : ∀ n : ℕ, (integerCoeff (f ^ n) j : ℚ) = ((f ^ n).coeff k : ℚ) := by
+    intro n; simp [integerCoeff, hj, k]
+  have vanish : ∀ g : Polynomial ℤ, g.coeff 0 = 0 → ∀ m, k < m → (g ^ m).coeff k = 0 := by
+    intro g hg m hm
+    obtain ⟨h, rfl⟩ := Polynomial.X_dvd_iff.2 hg
+    rw [mul_pow, Polynomial.coeff_X_pow_mul', if_neg (by omega)]
+  rcases hf with h0 | h1
+  · exact ⟨0, k + 1, fun n hn => by rw [hcoef, vanish f h0 n (by omega)]; simp⟩
+  · set g := f - 1 with hgdef
+    have hg : g.coeff 0 = 0 := by simp [g, h1]
+    refine ⟨∑ i ∈ Finset.range (k + 1),
+      Polynomial.C (((g ^ i).coeff k : ℚ) / (i.factorial : ℚ)) * descPochhammer ℚ i, k,
+      fun n hn => ?_⟩
+    rw [hcoef]
+    have hf' : f = g + 1 := by simp [g]
+    rw [hf', add_pow]
+    simp only [one_pow, mul_one, Polynomial.finset_sum_coeff, Polynomial.coeff_mul_natCast]
+    push_cast
+    rw [Polynomial.eval_finset_sum]
+    simp only [Polynomial.eval_mul, Polynomial.eval_C, descPochhammer_eval_eq_descFactorial]
+    have hsub : Finset.range (k + 1) ⊆ Finset.range (n + 1) :=
+      Finset.range_subset_range.2 (by omega)
+    rw [← Finset.sum_subset hsub (fun m _ hm => by
+      rw [vanish g hg m (by simp at hm; omega)]; simp)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Nat.descFactorial_eq_factorial_mul_choose]
+    push_cast
+    have : (i.factorial : ℚ) ≠ 0 := by positivity
+    field_simp
