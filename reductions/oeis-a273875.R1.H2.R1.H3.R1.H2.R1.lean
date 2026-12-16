@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a273875_R1_H2_R1_H3_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a273875.R1.H2.R1.H3.R1.H2
+
 /-!
 For the four-times-a-cube branch of Sun's conjecture, the equation in the
 class 3 modulo 8 is equivalent to factoring `x^2 + 2*t^3` into the two odd
