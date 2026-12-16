@@ -82,3 +82,16 @@ test("sorted by severity; summary line", () => {
   assert.match(summarize(c), /^1 high, 2 medium/);
   assert.equal(summarize([]), "");
 });
+
+test("arithmetic hints qualify defaults by type and order", () => {
+  const msg = (src, id) => staticChecks(src).find(c => c.id === id).message;
+  assert.match(msg("theorem t (a b : ℤ) : a / b ≤ a := sorry", "division"), /negative divisor.*up/);
+  assert.match(msg("(1 : Float) / 0", "division"), /On ℕ, ℤ, ℚ, ℝ and ℂ/);
+  assert.match(msg("(0 : ℚ)⁻¹", "inverse"), /In a field, the inverse of 0 is 0/);
+  for (const op of ["sSup", "sInf", "iSup", "iInf", "⨆", "⨅"]) {
+    const bounds = msg(op, "supremum-default");
+    assert.match(bounds, /In ℝ, .*empty sets or families are 0/);
+    assert.match(bounds, /Suprema .*unbounded above.*infima .*unbounded below/);
+  }
+  assert.match(msg("theorem t (a : ZMod 0) : a = a := sorry", "modular-wrap"), /ZMod 0.*integer/);
+});
