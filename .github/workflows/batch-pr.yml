@@ -230,7 +230,7 @@ jobs:
       - name: Main with history, for the checks and the batch commit
         run: |
           git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$WS"
-          git -C "$WS" sparse-checkout set tools data reductions statements
+          git -C "$WS" sparse-checkout set tools data reductions statements .github
           git -C "$WS" checkout -q main
       # The shared open-batch map (tools/batch_lib.sh build_open_paths): the file lists of the batch heads read by the
       # last jobs on main that saved it (the loop's shard 0 and the site lanes, below), so this job does not start by reading ~4,000 heads again
@@ -543,15 +543,17 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false
+          # (.github: the land audit's switch and stop, read by tools/site_batch.sh from this checkout)
           sparse-checkout: |
             tools
             data
+            .github
       - name: Main with history, for the rules
         run: |
           sudo mkdir -p /mnt/oma && sudo chown "$(id -u):$(id -g)" /mnt/oma
           mkdir -p "$RUNNER_TEMP/split"
           git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
-          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # the shared open-batch map (the batch job's), for the filing order; restored only: the loop's shard 0 saves it
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830   # v4
@@ -715,15 +717,17 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false
+          # (.github: the land audit's switch and stop, read by tools/site_batch.sh from this checkout)
           sparse-checkout: |
             tools
             data
+            .github
       - name: Main with history, for the landing
         if: ${{ needs.site_claim.outputs.work == '1' }}
         run: |
           mkdir -p "$RUNNER_TEMP/split"
           git clone -q --single-branch --branch main --no-tags --filter=blob:none --no-checkout "https://github.com/${{ github.repository }}" "$RUNNER_TEMP/split/ws"
-          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements
+          git -C "$RUNNER_TEMP/split/ws" sparse-checkout set tools data reductions statements .github
           git -C "$RUNNER_TEMP/split/ws" checkout -q main
       # (claim.json, from this run's claim job; checked against its digest. Missing or changed: the claim is given back
       # from the claim job's outputs)

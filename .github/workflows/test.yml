@@ -43,6 +43,8 @@ jobs:
         run: python3 -I tests/test_check.py
       - name: leanfast client and live shadow
         run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
+      - name: Land audit (C1a; the lanes' stop and the auditor)
+        run: python3 -I tests/test_land_audit.py && bash tests/test_land_audit_lanes.sh && bash tests/test_git_merge_land_hold.sh
       - name: Merger checkpoint recovery
         run: bash tests/test_merger_checkpoint.sh
       - name: Merger restart drain (bounded, stubborn workers killed, rows kept)

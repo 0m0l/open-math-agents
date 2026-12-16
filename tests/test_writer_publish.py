@@ -214,6 +214,55 @@ class PublisherTest(unittest.TestCase):
             self.assertEqual(self.git('rev-parse', f"{member['merge']}:{row['path']}"), row['blob'])
             before = member['merge']
 
+    def test_land_audit_marks_name_remote_accepts_and_hold_them_under_the_stop(self):
+        # (Phase C C1a, round 2: the checker comes from this runner's trusted batch verdict file, never from the row)
+        env = 'e' * 40
+        for row in self.rows:
+            vid = f"b{row['pr']}-{row['head'][:12]}"
+            row['queue_row'] = f"{vid}\t{row['head']}\t3\turl\ttime\tsuccess\tbatch #{row['pr']}\tbatch"
+            verdict = dict(verdict='accepted', problem=f"known{row['pr']}")
+            if row['pr'] == 2:
+                verdict.update(checker='remote', env_commit=env)
+            if row['pr'] != 3:
+                (self.root / 'batch' / vid).mkdir(parents=True)
+                (self.root / 'batch' / vid / 'verdict.json').write_text(json.dumps(verdict))
+        marks = writer.land_audit_marks(self.root, self.rows)
+        self.assertEqual(marks, {2: env, 3: None})
+        self.assertFalse(writer.land_stopped(self.root, self.repo, self.main))
+        read = lambda members: self.read(members)
+        for scratch in ('s1', 's2'):
+            (self.root / scratch).mkdir()
+        plan, rows = writer.prepare(self.repo, self.github, self.tips, self.rows, read, lambda row: True, {},
+                                    self.root / 's1', audit=(marks, False))
+        self.assertEqual([row['pr'] for row in rows], [1, 2, 3])
+        messages = [self.git('show', '-s', '--format=%B', member['merge']) for member in plan['members']]
+        self.assertNotIn('Land-audit:', messages[0])
+        self.assertIn(f'Land-audit: leanfast proofs/known2.lean {env}', messages[1])
+        # (round 3: not known on this runner (no verdict file): taken as the server's accept, named with no main, so it
+        # is audited all the same; held under the stop)
+        self.assertEqual(messages[2].strip().splitlines()[-1], 'Land-audit: leanfast proofs/known3.lean')
+        returned = []
+        plan, rows = writer.prepare(self.repo, self.github, self.tips, self.rows, read, lambda row: True, {},
+                                    self.root / 's2', returned, audit=(marks, True), hold_root=self.root)
+        self.assertEqual([row['pr'] for row in rows], [1])
+        self.assertEqual(sorted(row['pr'] for row in returned), [2, 3])
+        # (round 4: held under the stop, they are marked as tools/merger_loop.sh marks a review verdict_one.sh held
+        # (done/landhold.<pr>.<head>), so a handover keeps their place (tools/merger_order.sh) and the census lists
+        # their heads for the stock check at once; the row landed is not marked)
+        held = sorted(p.name for p in (self.root / 'done').glob('landhold.*'))
+        self.assertEqual(held, sorted(f"landhold.{row['pr']}.{row['head']}" for row in self.rows if row['pr'] in (2, 3)))
+        source = (TOOLS / 'writer_publish.py').read_text()
+        self.assertIn('self.validated_inputs, audit, root)', source)
+        self.assertTrue(all('Land-audit:' not in self.git('show', '-s', '--format=%B', member['merge'])
+                            for member in plan['members']))
+        self.git('switch', '-q', '--detach', self.main)
+        (self.repo / '.github').mkdir(exist_ok=True)
+        (self.repo / '.github/land-audit-stop').write_text('stop\n')
+        self.git('add', '.github/land-audit-stop')
+        self.git('commit', '-qm', 'stop')
+        self.assertTrue(writer.land_stopped(self.root, self.repo, self.git('rev-parse', 'HEAD')))
+        self.git('switch', '-q', 'main')
+
     def test_growing_group_reuses_only_positive_checks_for_identical_inputs(self):
         validated = set()
 

@@ -14448,6 +14448,112 @@
     "tox5tox5"
    ],
    "issue": 186249
+  },
+  "mo-36361": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/172046"
+   ],
+   "reason": "Community review (issue 172046): **Statement.** `statements/mo-36361.lean` asks whether a continuous union L of submodules with L₀ and every L_{α+1}/L_α of projective dimension ≤ n again has projective dimension ≤ n, and `main` asserts yes. Its header says: \"The score-two answer gives a dimension-shifting proof using compatible free presentations.\" **Source.** On MO 36361 (SE API), answer 36416 by Leonid Positselski reads: \"When n = 0, the module L is isomorphic to the direct sum of L_{α+1}/L_α, so it is projective. For an arbitrary natural number n, argue by induction. Let P_α denote the free R-module with generators indexed by the elements of L_α …\". It is a complete dimension-shifting proof. This is the projective-dimension case of Auslander's lemma on filtrations, a classical result. So `main` was settled on the source page (and in the literature). The Lean proof uses a different but standard Ext-shifting route.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "RoaringRagnar"
+   ],
+   "issue": 172046
+  },
+  "mo-330529": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/172741"
+   ],
+   "reason": "Community review (issue 172741): **Statement.** `statements/mo-330529.lean`: for g ∈ L¹((a,b)²) with ∫∫ g ∂²φ/∂x∂y = 0 for all test functions φ, g = p(x) + q(y) almost everywhere (the two-dimensional du Bois-Reymond lemma). Its header says: \"The score-1 answer gives the additive decomposition by interpreting the hypothesis distributionally. The proof here realizes that argument\". **Source.** On MO 330529 (SE API): - Answer 330546 (Bazin) reads: \"Your condition means that on (a,b)², you have ∂²g/∂x∂y = 0 in the distribution sense. As a result you have ∂g/∂y = 1 ⊗ β(y) … which implies that g = A(x) ⊗ 1 + 1 ⊗ B(y) … Since g belongs to L¹((a,b)²), this implies that both A, B belong to L¹((a,b)).\" - Liviu Nicolaescu comments: \"The answer is yes; see Theorem 3.1.4' the volume 1 of Hörmander's book The Analysis of Linear Partial Differential Operators\". So the affirmative answer was given on the source page, with a textbook reference, and the Lean proof formalizes that argument, as its own header says.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "sturdy4days"
+   ],
+   "issue": 172741
+  },
+  "mo-509987": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://mathoverflow.net/questions/509987",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175639"
+   ],
+   "reason": "Community review (issue 175639): The question (https://mathoverflow.net/questions/509987) asks for a sharper, more uniform lower bound for |η(z)| as y → 0. `statements/mo-509987.lean` states (i) for every y 0 the minimum over real x of |η(x+iy)| is |η(i/y)|/√y, attained at x = 0, and (ii) the uniform bound |η(x+iy)| ≥ c·e^{−π/(12y)}/√y for 0 y ≤ 1, with c = `lowerConstant`. Both parts are the answer on the page (user45564, 2026-04-19, score 2), posted months before the PR (2026-11-29). It says: \"The key observation, due to Noam D. Elkies, is that the q-expansion of 1/η(τ) has nonnegative coefficients … |1/η(x+iy)| ≤ r^{−1/24} Σ p(m) r^m = |1/η(iy)| … Therefore |η(x+iy)| ≥ |η(iy)| … equality holds for x ∈ ℤ\". It then uses \"η(iy) = y^{−1/2} η(i/y)\" and the product formula to get |η(iy)| ∼ y^{−1/2} e^{−π/(12y)}, \"Combining the two facts, we obtain the uniform\" lower bound. The statement header itself describes the result as this minimum at x = 0 followed by the explicit constant. Known, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "RoaringRagnar"
+   ],
+   "issue": 175639
+  },
+  "mo-302955": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://mathoverflow.net/questions/302955",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175817"
+   ],
+   "reason": "Community review (issue 175817): The question (https://mathoverflow.net/questions/302955) asks to show that sup_i |X^{(i)} − E X^{(i)}| → 0 in probability for uniform order statistics. `statements/mo-302955.lean` states exactly that convergence (TendstoInMeasure of the finite supremum). The statement's own header acknowledges the page answer: \"The top answer establishes the limit via fourth moments of beta order statistics. The proof here uses the strong law for empirical distribution functions …\". The top answer (Iosif Pinelis, 2018-06-17, score 2) proves the limit. The formal result re-proves an answered question by a different route, which does not make it new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "dchaplinsky",
+    "jwiedeman"
+   ],
+   "issue": 175817
+  },
+  "mo-443415": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://mathoverflow.net/questions/443415",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175824"
+   ],
+   "reason": "Community review (issue 175824): The question (https://mathoverflow.net/questions/443415) asks whether, in the plane, the logarithmic potential U of a positive measure can be shown to be upper semicontinuous (better than a difference of two u.s.c. functions). `main` states that U is upper semicontinuous. The header states: \"The score-2 answer explains that subtracting a finite local bound from the logarithmic kernel allows the upper semicontinuity argument in the plane. The proof uses the equivalent approach …\". The answer (Alexandre Eremenko, 2023-03-25) gives the standard fact, with references (Landkof, Ransford, Hayman–Kennedy): \"Let u be a distribution with Δu ≥ 0 … this locally integrable function is equal to a unique upper semicontinuous\" function. This is classical potential theory, answered on the page. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "dchaplinsky",
+    "jwiedeman"
+   ],
+   "issue": 175824
+  },
+  "mo-405065": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://mathoverflow.net/questions/405065",
+    "https://github.com/lefttosolve2/open-math-agents/issues/175833"
+   ],
+   "reason": "Community review (issue 175833): `statements/mo-405065.lean` formalizes \"is it true that any group of order n has at least d(n) subgroups\": `∀ G finite, (Nat.card G).divisors.card ≤ Nat.card (Subgroup G)`. On the question page (https://mathoverflow.net/questions/405065), Zach Teitler's comment (score 3) already records the answer: \"There's an answer to this on Math Stack Exchange, by Derek Holt. (The answer is yes, any group of order n has at least d(n) subgroups.)\" The precise claim formalized here was therefore answered affirmatively, with a proof on Math.SE, before the PR. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "PRabahy"
+   ],
+   "issue": 175833
+  },
+  "mo-514742": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://arxiv.org/abs/2610.22410",
+    "https://mathoverflow.net/questions/514742",
+    "https://github.com/lefttosolve2/open-math-agents/issues/176961"
+   ],
+   "reason": "Community review (issue 176961): `statements/mo-514742.lean` states that in the square achievement game the first player wins on n × n boards for 6 ≤ n ≤ 14 (`∀ n, 6 ≤ n → n ≤ 14 → ∃ fuel, firstWins n fuel [] []`). Its own header says this is \"as established for this range by Sean Reid (https://arxiv.org/abs/2610.22410)\". The top answer on https://mathoverflow.net/questions/514742 (Sean Reid, 2026-10-19, score 4) settles it: \"Yes. The first player wins for every n ≥ 5, and for n ≥ 6 a single explicit strategy wins on every board. I have written this up in arXiv:2610.22410, with the proofs formalized in Lean 4 (code and development at github.com/sean-reid/square-achievement, tag v1.0.0).\" The answer describes the strategy and says a checker verifies it on boards of size 6 to 17. So the formal result covers a subrange of a theorem published, with a Lean development, about six weeks before this batch. It is not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "PRabahy",
+    "tox5tox5"
+   ],
+   "issue": 176961
   }
  },
  "checked": {
@@ -15594,6 +15700,21 @@
     "jswiergo"
    ],
    "issue": 187026
+  },
+  "mo-385910": {
+   "date": "2026-12-16",
+   "evidence": [
+    "https://mathoverflow.net/questions/385910",
+    "https://github.com/lefttosolve2/open-math-agents/issues/165067"
+   ],
+   "reason": "Community review (issue 165067): **Statement: faithful.** Question 2 of https://mathoverflow.net/questions/385910 (2021) asks whether there is f(n) such that P(x)P″(x) ≤ (1 + P′(x)² + Σ_{i=0}^{f(n)} P(i)²)² for every real polynomial of degree n and every x. The asker guesses yes, maybe with f(n) = n + 1. Lean `main` states exactly this, with f applied to `P.natDegree`. Questions 1 and 1a are not formalized here. **Counterexample re-checked.** P_r(x) = (9/r²)x⁴ − (20/r)x³ + 12x², of degree 4 for r 0. With x = ry, P_r = r²(9y⁴ − 20y³ + 12y²) and P_r′ = 12r·y(3y − 2)(y − 1), so at x = r: P_r(r) = r², P_r′(r) = 0, P_r″(r) = 12, hence LHS = 12r² → ∞. On the right, for any fixed f(4), each P_r(i) → 12i² as r → ∞, so the RHS stays bounded. Numerically, for f(4) = 10 the RHS tends to about 1.3·10¹³, while the LHS is 12r², so the inequality fails once r is above about 10⁶. Any choice of f(4) is beaten the same way. **Prior art.** The question has no answer. The comments refute Question 1 (Pietro Majer, with P(0) = P′(1) = 0) and Question 1a (fedja, with A + x² − x⁴), not Question 2. I found no earlier counterexample to Question 2. Checked with the help of Claude Code.",
+   "reporter": "ValentinStrach",
+   "confirmed_by": [
+    "PRabahy",
+    "jswiergo",
+    "tox5tox5"
+   ],
+   "issue": 165067
   }
  }
 }
