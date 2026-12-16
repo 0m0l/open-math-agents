@@ -3,7 +3,7 @@ import Mathlib
 
 namespace OMA.S_oeis_a140356
 open Filter Topology
-lemma summand_le (n m : ℕ) (hm : m≤n) : summand n m ≤ 0 := by
+lemma s (n m : ℕ) (hm : m≤n) : summand n m ≤ 0 := by
   have hc : (1:ℝ) ≤ (n.choose m : ℝ) := mod_cast Nat.choose_pos hm
   have ht : (1:ℝ) ≤ (triangle n m : ℝ) := by
     unfold triangle
@@ -11,7 +11,7 @@ lemma summand_le (n m : ℕ) (hm : m≤n) : summand n m ≤ 0 := by
   have hr : (1:ℝ) / (n.choose m : ℝ) ≤ 1 := (div_le_one₀ (by positivity)).2 hc
   unfold summand
   linarith
-lemma special_le (n : ℕ) (hn : 4≤n) : summand n 2 ≤ -1 := by
+lemma t (n : ℕ) (hn : 4≤n) : summand n 2 ≤ -1 := by
   have hc : (1:ℝ) ≤ (n.choose 2 : ℝ) := mod_cast Nat.choose_pos (show 2≤n by omega)
   have hr : (1:ℝ) / (n.choose 2 : ℝ) ≤ 1 := (div_le_one₀ (by positivity)).2 hc
   have he : triangle n 2 = 2 := by simp [triangle, show 2 ≤ n/2 by omega]
@@ -20,7 +20,7 @@ lemma special_le (n : ℕ) (hn : 4≤n) : summand n 2 ≤ -1 := by
   norm_num
   simp only [one_div] at hr
   linarith
-lemma bound (n : ℕ) (hn : 4≤n) : rowSum n ≤ -1 := by
+lemma b (n : ℕ) (hn : 4≤n) : rowSum n ≤ -1 := by
   unfold rowSum
   calc
     (∑ m ∈ Finset.range (n+1), summand n m) ≤
@@ -28,14 +28,14 @@ lemma bound (n : ℕ) (hn : 4≤n) : rowSum n ≤ -1 := by
           apply Finset.sum_le_sum
           intro m hm
           by_cases h : m=2
-          · subst m; simp only [if_true]; exact special_le n hn
-          · simp only [h,if_false]; exact summand_le n m (by simp only [Finset.mem_range] at hm; omega)
+          · subst m; simp only [if_true]; exact t n hn
+          · simp only [h,if_false]; exact s n m (by simpa using hm)
     _ = -1 := by simp [show 2<n+1 by omega]
-lemma disproof : ¬ (type_of% @OMA.S_oeis_a140356.main) := by
+lemma d : ¬ (type_of% @OMA.S_oeis_a140356.main) := by
   intro h
   have he : ∀ᶠ n in atTop, -(1/2:ℝ) < rowSum n := h.eventually (Ioi_mem_nhds (by norm_num))
   obtain ⟨n,hn,ht⟩ := (he.and (eventually_ge_atTop 4)).exists
-  linarith [bound n ht]
+  linarith [b n ht]
 end OMA.S_oeis_a140356
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a140356.main) := OMA.S_oeis_a140356.disproof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a140356.main) := OMA.S_oeis_a140356.d

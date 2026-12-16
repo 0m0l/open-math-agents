@@ -1,186 +1,139 @@
 import OMAStatements.S_mo_52643
-import Mathlib
--- Credit: @pankajarm
-namespace OMA.S_mo_52643.Aux
-open Polynomial Module Matrix
 
--- trace part over ℂ
-theorem trace_part {n : ℕ} (B : Matrix (Fin n) (Fin n) ℂ) (m : ℕ) (hm : 0 < m) (hB : B ^ m = 1) :
-    (∑ k ∈ Finset.range (2 * m), (-B) ^ k).trace =
-      (2 * m : ℂ) * (finrank ℂ (Module.End.eigenspace (Matrix.toLin' B) (-1)) : ℂ) := by
-  set Q := ∑ k ∈ Finset.range (2 * m), (-B) ^ k with hQ
-  set p := Module.End.eigenspace (Matrix.toLin' B) (-1) with hp
-  have hm' : (2 * m : ℂ) ≠ 0 := by
-    have : (2 * m : ℕ) ≠ 0 := by omega
-    exact_mod_cast this
-  have hBQ : (1 + B) * Q = 0 := by
-    have := mul_neg_geom_sum (-B) (2 * m)
-    rw [sub_neg_eq_add] at this
-    rw [hQ, this, pow_mul, neg_sq, ← pow_mul, mul_comm 2 m, pow_mul, hB, one_pow, sub_self]
-  set P : Module.End ℂ (Fin n → ℂ) := (2 * m : ℂ)⁻¹ • Matrix.toLin' Q with hP
-  have hproj : LinearMap.IsProj p P := by
+/-!
+# A real proof of the cyclic determinant test
+
+Source: https://mathoverflow.net/questions/52643
+Credit: @Qianfanshuihe
+
+Average the powers of T = -ρ(g) to project onto its fixed subspace.
+The trace of the projection gives the alternating character sum.
+On the complementary invariant subspace T has no positive real eigenvalue,
+so its monic characteristic polynomial is positive at zero. This determines
+the sign of the determinant without extending scalars.
+-/
+
+open LinearMap Module Module.End Filter
+
+namespace CyclicDeterminant
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [FiniteDimensional ℝ V]
+
+/-- The real characteristic polynomial is positive at zero if there is
+no positive eigenvalue. For a periodic map only 1 has to be excluded. -/
+private theorem det_complement (T : End ℝ V) (m : ℕ) (hm : 0 < m)
+    (hT : T ^ (2 * m) = 1)
+    (hfix : ∀ x, T x = x → x = 0) : LinearMap.det (-T) = 1 := by
+  have hpos : 0 ≤ LinearMap.det (-T) := by
+    by_cases hv : Nontrivial V
+    · have hdeg : 0 < T.charpoly.degree := by
+        rw [← Polynomial.natDegree_pos_iff_degree_pos, T.charpoly_natDegree]
+        exact Module.finrank_pos
+      have ht := T.charpoly.tendsto_atTop_of_leadingCoeff_nonneg hdeg
+        (by rw [T.charpoly_monic.leadingCoeff]; exact zero_le_one)
+      obtain ⟨t, ht₁, ht₂⟩ :=
+        ((eventually_gt_atTop (0 : ℝ)).and (ht.eventually_gt_atTop 0)).exists
+      by_contra! h
+      have h0 : T.charpoly.eval 0 < 0 := by
+        rw [LinearMap.eval_charpoly, map_zero, zero_sub]
+        exact h
+      obtain ⟨r, hr, heval⟩ := intermediate_value_Icc ht₁.le
+        T.charpoly.continuous.continuousOn (show (0 : ℝ) ∈ Set.Icc _ _ from ⟨h0.le, ht₂.le⟩)
+      have he : T.HasEigenvalue r := (hasEigenvalue_iff_isRoot_charpoly T r).mpr heval
+      have hr1 : r = 1 := by
+        apply (pow_left_inj₀ hr.1 zero_le_one (show 2 * m ≠ 0 from by omega)).mp
+        obtain ⟨w, hw⟩ := (he.pow (2 * m)).exists_hasEigenvector
+        apply smul_left_injective ℝ hw.2
+        simpa [hT] using hw.apply_eq_smul.symm
+      obtain ⟨v, hv⟩ := he.exists_hasEigenvector
+      exact hv.2 (hfix v (by simpa [hr1] using hv.apply_eq_smul))
+    · let := not_nontrivial_iff_subsingleton.mp hv
+      rw [LinearMap.det_eq_one_of_subsingleton]
+      exact zero_le_one
+  apply (pow_left_inj₀ hpos zero_le_one (show 2 * m ≠ 0 from by omega)).mp
+  rw [← map_pow, Even.neg_pow (even_two_mul m), hT, map_one, one_pow]
+
+private theorem alternating (T : End ℝ V) (m : ℕ) (hm : 0 < m)
+    (hT : T ^ (2 * m) = 1) :
+    ∃ N : ℕ, 2 * (m : ℝ) * N =
+        ∑ k ∈ Finset.range (2 * m), LinearMap.trace ℝ V (T ^ k) ∧
+      LinearMap.det (-T) = (-1 : ℝ) ^ N := by
+  let W := LinearMap.ker (T - 1)
+  let P : End ℝ V := (2 * (m : ℝ))⁻¹ • ∑ k ∈ Finset.range (2 * m), T ^ k
+  have hm' : 2 * (m : ℝ) ≠ 0 := by positivity
+  have hW (x : V) : x ∈ W ↔ T x = x := by
+    simp [W, sub_eq_zero]
+  have hP : LinearMap.IsProj W P := by
     constructor
     · intro x
-      rw [hp, Module.End.mem_eigenspace_iff, hP]
-      simp only [LinearMap.smul_apply, Matrix.toLin'_apply, map_smul]
-      rw [Matrix.mulVec_mulVec]
-      have : B * Q = -Q := by
-        have h2 : B * Q = (1 + B) * Q - Q := by noncomm_ring
-        rw [h2, hBQ, zero_sub]
-      rw [this, Matrix.neg_mulVec, smul_neg, neg_smul, one_smul]
+      apply LinearMap.mem_ker.mpr
+      rw [← Module.End.mul_apply]
+      simp only [P, mul_smul_comm, mul_geom_sum, hT, sub_self, smul_zero, LinearMap.zero_apply]
     · intro x hx
-      rw [hp, Module.End.mem_eigenspace_iff, Matrix.toLin'_apply] at hx
-      have hk : ∀ k : ℕ, (-B) ^ k *ᵥ x = x := by
-        intro k
+      have hpow (k : ℕ) : (T ^ k) x = x := by
+        induction k with
+        | zero => simp
+        | succ k ih => rw [pow_succ', Module.End.mul_apply, ih, (hW x).mp hx]
+      simp only [P, LinearMap.smul_apply, LinearMap.sum_apply, hpow,
+        Finset.sum_const, Finset.card_range, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_mul,
+        Nat.cast_ofNat, inv_smul_smul₀ hm']
+  refine ⟨Module.finrank ℝ W, ?_, ?_⟩
+  · rw [← hP.trace]
+    simp only [P, map_smul, map_sum, smul_eq_mul, mul_inv_cancel_left₀ hm']
+  · have hpT : P * (T - 1) = 0 := by
+      simp only [P, smul_mul_assoc, geom_sum_mul, hT, sub_self, smul_zero]
+    have hinv : ∀ x ∈ LinearMap.ker P, T x ∈ LinearMap.ker P := by
+      intro x hx
+      apply LinearMap.mem_ker.mpr
+      have aux := DFunLike.congr_fun hpT x
+      simpa only [Module.End.mul_apply, LinearMap.sub_apply, Module.End.one_apply, map_sub,
+        LinearMap.mem_ker.mp hx, sub_zero, LinearMap.zero_apply] using aux
+    let U : End ℝ (LinearMap.ker P) := T.restrict hinv
+    have hU : U ^ (2 * m) = 1 := by
+      have aux (k : ℕ) (x : LinearMap.ker P) : ((U ^ k) x : V) = (T ^ k) x := by
         induction k with
         | zero => simp
         | succ k ih =>
-          rw [pow_succ, ← Matrix.mulVec_mulVec, Matrix.neg_mulVec, hx, neg_one_smul, neg_neg, ih]
-      have hQx : Q *ᵥ x = (2 * m : ℂ) • x := by
-        rw [hQ, Matrix.sum_mulVec]
-        simp only [hk, Finset.sum_const, Finset.card_range]
-        rw [← Nat.cast_smul_eq_nsmul ℂ]; push_cast; rfl
-      rw [hP, LinearMap.smul_apply, Matrix.toLin'_apply, hQx, smul_smul, inv_mul_cancel₀ hm',
-        one_smul]
-  have ht := hproj.trace
-  rw [hP, map_smul, Matrix.trace_toLin'_eq, smul_eq_mul] at ht
-  rw [← ht, ← mul_assoc, mul_inv_cancel₀ hm', one_mul]
+          rw [pow_succ', pow_succ' T, Module.End.mul_apply, Module.End.mul_apply, ← ih]
+          rfl
+      apply LinearMap.ext
+      intro x
+      exact Subtype.ext (by rw [aux, hT]; rfl)
+    have hfix : ∀ x, U x = x → x = 0 := by
+      intro x hx
+      have hx' : T (x : V) = x := congrArg Subtype.val hx
+      apply Subtype.ext
+      exact (hP.map_id x ((hW _).mpr hx')).symm.trans (LinearMap.mem_ker.mp x.property)
+    let e := W.prodEquivOfIsCompl _ hP.isCompl
+    have he : -T = e.conj (LinearMap.prodMap ((-1 : ℝ) • (1 : End ℝ W)) (-U)) := by
+      apply LinearMap.ext
+      intro x
+      obtain ⟨⟨a, b⟩, rfl⟩ := e.surjective x
+      rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply]
+      change -T ((a : V) + b) = (((-1 : ℝ) • a : W) : V) + ((-(U b) : LinearMap.ker P) : V)
+      rw [map_add, (hW a).mp a.property, neg_one_smul, neg_add]
+      rfl
+    rw [he, LinearEquiv.conj_apply, LinearMap.comp_assoc, LinearMap.det_conj, LinearMap.det_prodMap,
+      LinearMap.det_smul, map_one, det_complement U m hm hU hfix, mul_one, mul_one]
 
-end OMA.S_mo_52643.Aux
-namespace OMA.S_mo_52643.Aux
-open Polynomial Module Matrix ComplexConjugate
-
-theorem roots_pow {n : ℕ} (B : Matrix (Fin n) (Fin n) ℂ) (m : ℕ) (hB : B ^ m = 1) (z : ℂ)
-    (hz : z ∈ B.charpoly.roots) : z ^ m = 1 := by
-  have hne : B.charpoly ≠ 0 := (Matrix.charpoly_monic B).ne_zero
-  rw [Polynomial.mem_roots hne, ← Matrix.charpoly_toLin',
-    ← Module.End.hasEigenvalue_iff_isRoot_charpoly] at hz
-  obtain ⟨v, hv⟩ := hz.exists_hasEigenvector
-  have hk : ∀ k : ℕ, (Matrix.toLin' B ^ k) v = z ^ k • v := by
-    intro k
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [pow_succ', Module.End.mul_apply, ih, map_smul, hv.apply_eq_smul, smul_smul]
-      ring_nf
-  have h := hk m
-  rw [← Matrix.toLin'_pow, hB, Matrix.toLin'_one, LinearMap.id_apply] at h
-  have h2 : (z ^ m - 1) • v = 0 := by rw [sub_smul, ← h, one_smul, sub_self]
-  rcases smul_eq_zero.mp h2 with h3 | h3
-  · exact sub_eq_zero.mp h3
-  · exact absurd h3 hv.2
-
-theorem det_part {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (m : ℕ) (hm : 0 < m) (hA : A ^ m = 1) :
-    (A.map Complex.ofRealHom).det =
-      (-1) ^ (finrank ℂ (Module.End.eigenspace (Matrix.toLin' (A.map Complex.ofRealHom)) (-1))) := by
-  set B := A.map Complex.ofRealHom with hBdef
-  have hB : B ^ m = 1 := by rw [hBdef, ← Matrix.map_pow, hA, Matrix.map_one] <;> simp
-  set f := Matrix.toLin' B with hf
-  have hfm : f ^ m = 1 := by rw [hf, ← Matrix.toLin'_pow, hB, Matrix.toLin'_one]; rfl
-  have hsq : Squarefree (X ^ m - C (1:ℂ)) :=
-    (Polynomial.separable_X_pow_sub_C (1:ℂ) (by exact_mod_cast hm.ne') one_ne_zero).squarefree
-  have hss : Module.End.IsSemisimple f := by
-    apply Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq
-    simp [hfm]
-  have hfs := hss.isFinitelySemisimple
-  set R := B.charpoly.roots with hRdef
-  have hN : finrank ℂ (Module.End.eigenspace f (-1)) = R.count (-1) := by
-    rw [← hfs.maxGenEigenspace_eq_eigenspace, LinearMap.finrank_maxGenEigenspace_eq, hf,
-      Matrix.charpoly_toLin', hRdef, Polynomial.count_roots]
-  rw [hN, Matrix.det_eq_prod_roots_charpoly, ← hRdef,
-    ← Multiset.prod_filter_mul_prod_filter_not (· = (-1 : ℂ)), Multiset.filter_eq',
-    Multiset.prod_replicate]
-  set R' := R.filter (fun x => ¬ x = (-1 : ℂ)) with hR'
-  suffices hR'1 : R'.prod = 1 by rw [hR'1, mul_one]
-  -- conj invariance
-  have hconjR : R.map conj = R := by
-    have hc : B.charpoly = A.charpoly.map Complex.ofRealHom := by
-      rw [hBdef, Matrix.charpoly_map]
-    rw [hRdef, Polynomial.roots_map_of_injective_of_card_eq_natDegree (RingHom.injective _)
-      IsAlgClosed.card_roots_eq_natDegree, hc, Polynomial.map_map]
-    congr 2
-    ext x
-    simp
-  have hconjR' : R'.map conj = R' := by
-    symm
-    conv_lhs => rw [hR', ← hconjR]
-    rw [Multiset.filter_map]
-    congr 1
-    apply Multiset.filter_congr
-    intro x _
-    simp only [Function.comp]
-    constructor
-    · intro h h'; apply h; rw [h']; simp
-    · intro h h'; apply h; have := congrArg conj h'; simpa using this
-  have hunit : ∀ x ∈ R', x * conj x = 1 := by
-    intro x hx
-    have hx1 : x ^ m = 1 := roots_pow B m hB x (Multiset.mem_of_mem_filter hx)
-    have hn : ‖x‖ = 1 := by
-      have : ‖x‖ ^ m = 1 := by rw [← norm_pow, hx1, norm_one]
-      exact (pow_eq_one_iff_of_nonneg (norm_nonneg _) hm.ne').mp this
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hn]; simp
-  set w := (R'.map (fun x => 1 + x)).prod with hw
-  have hw0 : w ≠ 0 := by
-    rw [hw]
-    apply Multiset.prod_ne_zero
-    intro h0
-    obtain ⟨x, hx, hx0⟩ := Multiset.mem_map.mp h0
-    have : x = -1 := by linear_combination hx0
-    exact (Multiset.of_mem_filter hx) this
-  have hcw : conj w = (R'.map (fun x => 1 + conj x)).prod := by
-    rw [hw, map_multiset_prod, Multiset.map_map]
-    congr 1
-    apply Multiset.map_congr rfl
-    intro x _
-    simp
-  have hconjw : conj w = w := by
-    rw [hcw]
-    conv_rhs => rw [hw, ← hconjR', Multiset.map_map]
-    rfl
-  have hrel : w = R'.prod * conj w := by
-    rw [hcw]
-    conv_lhs => rw [hw]
-    rw [show R'.map (fun x => 1 + x) = R'.map (fun x => x * (1 + conj x)) from
-      Multiset.map_congr rfl (fun x hx => by linear_combination -(hunit x hx))]
-    rw [Multiset.prod_map_mul, Multiset.map_id']
-  have : R'.prod * w = 1 * w := by rw [← hconjw, ← hrel, hconjw, one_mul]
-  exact mul_right_cancel₀ hw0 this
-
-end OMA.S_mo_52643.Aux
-
-theorem OMA.S_mo_52643.Aux.assemble (G : Type) [Group G] [Finite G] (n : ℕ) (ρ : G →* GL (Fin n) ℝ)
-    (g : G) : ∃ N : ℕ,
-      (2 * (orderOf g : ℝ) * N =
-        ∑ k ∈ Finset.range (2 * orderOf g),
-          (-1 : ℝ) ^ k * Matrix.trace ((ρ (g ^ k) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ)) ∧
-      Matrix.det ((ρ g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) = (-1 : ℝ) ^ N := by
-  set m := orderOf g with hmdef
-  have hm : 0 < m := orderOf_pos g
-  set A : Matrix (Fin n) (Fin n) ℝ := ((ρ g : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) with hAdef
-  have hpow : ∀ k : ℕ, ((ρ (g ^ k) : GL (Fin n) ℝ) : Matrix (Fin n) (Fin n) ℝ) = A ^ k := by
-    intro k; rw [map_pow, Units.val_pow_eq_pow_val]
-  have hA : A ^ m = 1 := by
-    rw [← hpow, hmdef, pow_orderOf_eq_one, map_one, Units.val_one]
-  set B := A.map Complex.ofRealHom with hBdef
-  have hB : B ^ m = 1 := by rw [hBdef, ← Matrix.map_pow, hA, Matrix.map_one] <;> simp
-  refine ⟨Module.finrank ℂ (Module.End.eigenspace (Matrix.toLin' B) (-1)), ?_, ?_⟩
-  · apply Complex.ofReal_injective
-    have ht := OMA.S_mo_52643.Aux.trace_part B m hm hB
-    simp only [hpow]
-    push_cast
-    rw [← ht, Matrix.trace_sum]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [← neg_one_smul ℂ B, smul_pow, Matrix.trace_smul, smul_eq_mul, hBdef, ← Matrix.map_pow]
-    · congr 1
-      simp [Matrix.trace]
-  · have hd := OMA.S_mo_52643.Aux.det_part A m hm hA
-    apply Complex.ofReal_injective
-    rw [← hBdef] at hd
-    push_cast
-    rw [← hd, hBdef]
-    exact RingHom.map_det Complex.ofRealHom A
+end CyclicDeterminant
 
 theorem OMA.solution : type_of% @OMA.S_mo_52643.main := by
   intro G _ _ n ρ g
-  exact OMA.S_mo_52643.Aux.assemble G n ρ g
+  let A : Matrix (Fin n) (Fin n) ℝ := ρ g
+  have hA : A ^ orderOf g = 1 := by
+    change (↑(ρ g) : Matrix (Fin n) (Fin n) ℝ) ^ orderOf g = 1
+    rw [← Units.val_pow_eq_pow_val, ← map_pow, pow_orderOf_eq_one, map_one]
+    rfl
+  have hT : (-(Matrix.toLin' A : End ℝ (Fin n → ℝ))) ^ (2 * orderOf g) = 1 := by
+    have hA' : Matrix.toLin' A ^ (2 * orderOf g) = (1 : End ℝ (Fin n → ℝ)) := by
+      rw [← Matrix.toLin'_pow, mul_comm, pow_mul, hA, one_pow, Matrix.toLin'_one]
+      rfl
+    exact ((even_two_mul (orderOf g)).neg_pow (Matrix.toLin' A : End ℝ (Fin n → ℝ))).trans hA'
+  obtain ⟨N, hn, hd⟩ := CyclicDeterminant.alternating _ _ (orderOf_pos g) hT
+  refine ⟨N, hn.trans ?_, by simpa [A] using hd⟩
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [← neg_one_smul ℝ (Matrix.toLin' A), smul_pow, map_smul, smul_eq_mul,
+    ← Matrix.toLin'_pow, Matrix.trace_toLin'_eq, map_pow]
+  rfl
