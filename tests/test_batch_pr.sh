@@ -825,7 +825,7 @@ rc=0; SITE_NO_LOCAL_LEAN=0 OMA_NO_LOCAL_CHECKS=0 BATCH_DEFER=1 BATCH_PR_DEADLINE
 
 # Out of memory at every turn: every fault is the memory cap, so the third such report at one head closes the
 # batch. The marker is in the report, so the earlier reports are the batch's own comments.
-setup; oom() { jq -n --arg h "$HEAD" '[{user: {login: "bot"}, body: ("<!-- batch-report a1 -->\n<!-- batch-oom: " + $h + " -->")},
+setup; oom() { jq -n --arg h "$head" '[{user: {login: "bot"}, body: ("<!-- batch-report a1 -->\n<!-- batch-oom: " + $h + " -->")},
   {user: {login: "bot"}, body: ("<!-- batch-report b2 -->\n<!-- batch-oom: " + $h + " -->")},
   {user: {login: "someone"}, body: ("<!-- batch-oom: " + $h + " -->")}]' > "$fx/comments.json"; }
 # the checker faults every file for memory; the report says so and the batch is closed
