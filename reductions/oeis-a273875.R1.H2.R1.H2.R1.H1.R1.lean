@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a273875_R1_H2_R1_H2_R1
 import Mathlib.NumberTheory.SumTwoSquares
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a273875.R1.H2.R1.H2.R1.H1
+
 /-!
 For the even factor-two branch, the cube-zero construction covers sums of
 two squares and several binary quadratic families. Multiplication by a
