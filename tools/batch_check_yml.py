@@ -70,6 +70,18 @@ jobs:
           # (the census waits for the route discovery up to this long from its start, then stops it: tools/batch_census.sh)
           CENSUS_DISCOVERY_WAIT: ${{{{ vars.CENSUS_DISCOVERY_WAIT || '480' }}}}
         run: bash tools/batch_census.sh
+      - name: Stage the authenticated HF routing index once
+        if: vars.BATCH_HF_INDEX_SHA256 != ''
+        env:
+          OUT: ${{{{ runner.temp }}}}/bcensus
+          BATCH_HF_HOLD: ${{{{ vars.BATCH_HF_HOLD || '' }}}}
+          BATCH_HF_CAMPAIGN_SHA256: ${{{{ vars.BATCH_HF_CAMPAIGN_SHA256 || '' }}}}
+          BATCH_HF_INDEX_SHA256: ${{{{ vars.BATCH_HF_INDEX_SHA256 || '' }}}}
+          BATCH_HF_MODE: ${{{{ vars.BATCH_HF_MODE || 'off' }}}}
+          BATCH_HF_RECEIPT: ${{{{ vars.BATCH_HF_RECEIPT || '' }}}}
+        run: |
+          # Missing or invalid index keeps every reservation pending. Ordinary work continues.
+          timeout -k 1 5 python3 -IB tools/hf_gate.py --stage-index || echo "HF index unavailable"
       - uses: actions/upload-artifact@v4
         with:
           name: bcensus
@@ -186,7 +198,8 @@ START = f"""\
           GH_TOKEN: ${{{{ github.token }}}}
           # BATCH_REMOTE=1 (repository variable): each check goes first to the checking server, and only its clear
           # accept is kept (tools/batch_check.sh remote_check); its own key, unset: checked here
-          # Campaign digest pins both public keys before dispatch. No Hub token on runners.
+          # Exactly one digest pins a campaign or a complete routing index before dispatch.
+          BATCH_HF_INDEX_SHA256: ${{{{ vars.BATCH_HF_INDEX_SHA256 || '' }}}}
           BATCH_HF_CAMPAIGN_SHA256: ${{{{ vars.BATCH_HF_CAMPAIGN_SHA256 || '' }}}}
           BATCH_HF_MODE: ${{{{ vars.BATCH_HF_MODE || 'off' }}}}
           BATCH_HF_RECEIPT: ${{{{ vars.BATCH_HF_RECEIPT || '' }}}}
@@ -199,20 +212,32 @@ START = f"""\
           if [ "${{BATCH_REMOTE:-0}}" != 1 ]; then unset LEANFAST_KEY_ID LEANFAST_SECRET; fi
           export WS="$GITHUB_WORKSPACE"
           export BATCH_DEADLINE=$(( $(date -u +%s) + {JOB_MINUTES} * 60 ))
+          unset BATCH_HF_LOCAL_HOLD
+          if [[ -n $BATCH_HF_INDEX_SHA256 ]] &&
+             local_hold=$(timeout -k 1 5 python3 -IB tools/hf_gate.py --shard-hold); then
+            export BATCH_HF_LOCAL_HOLD="$local_hold"
+          fi
           nohup setsid bash "$BC/batch_check.sh" worker > "$BC/worker.log" 2>&1 < /dev/null &
           worker_pid=$!
           echo "BV_STARTED=1" >> "$GITHUB_ENV"
           sleep 5; cat "$BC/worker.log"
           # A trusted main worker acknowledges its actual run configuration.
           # Only a one-way digest leaves this step. No permission is granted here.
-          if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 &&
-                $BATCH_HF_MODE == reuse && $BATCH_HF_CAMPAIGN_SHA256 =~ ^[0-9a-f]{{64}}$ &&
+          if [[ $GITHUB_REF == refs/heads/main && $GITHUB_RUN_ATTEMPT == 1 && $BATCH_HF_MODE == reuse &&
                 -n $BATCH_HF_HOLD && -z $BATCH_HF_RECEIPT && ! -e /mnt/oma/census/rejection-gaps.tsv ]] &&
              kill -0 "$worker_pid" 2>/dev/null &&
              blobs=$(git hash-object "$BC/batch_check.sh" tools/hf_gate.py tools/hf_scope.txt tools/hf_campaign.json tools/batch_routes.py); then
-            ready=$(printf '%s\\n' 'hf-delivery/1' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \\
-              "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_CAMPAIGN_SHA256" "$BATCH_HF_HOLD" "$blobs" | sha256sum)
-            echo "hf_ready=${{ready%% *}}" >> "$GITHUB_OUTPUT"
+            if [[ -z $BATCH_HF_INDEX_SHA256 && $BATCH_HF_CAMPAIGN_SHA256 =~ ^[0-9a-f]{{64}}$ ]]; then
+              ready=$(printf '%s\\n' 'hf-delivery/1' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \\
+                "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_CAMPAIGN_SHA256" "$BATCH_HF_HOLD" "$blobs" | sha256sum)
+              echo "hf_ready=${{ready%% *}}" >> "$GITHUB_OUTPUT"
+            elif [[ -z $BATCH_HF_CAMPAIGN_SHA256 && $BATCH_HF_INDEX_SHA256 =~ ^[0-9a-f]{{64}}$ &&
+                    -n ${{BATCH_HF_LOCAL_HOLD:-}} ]]; then
+              ready=$(printf '%s\\n' 'hf-delivery/2' "$GITHUB_WORKFLOW_REF" "$GITHUB_SHA" "$GITHUB_RUN_ID" \\
+                "$GITHUB_RUN_ATTEMPT" "$SHARD" "$SHARDS" "$BATCH_HF_INDEX_SHA256" "$BATCH_HF_HOLD" \\
+                "$BATCH_HF_LOCAL_HOLD" "$blobs" | sha256sum)
+              echo "hf_ready=${{ready%% *}}" >> "$GITHUB_OUTPUT"
+            fi
           fi
       - name: HF receipt readiness ${{{{ steps.start_worker.outputs.hf_ready }}}}
         if: steps.start_worker.outputs.hf_ready != ''

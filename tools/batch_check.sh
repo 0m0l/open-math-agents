@@ -696,6 +696,18 @@ load_worker_routes() {
   fi
 }
 
+# Only an authenticated index may narrow the extra Git window. The full
+# run-level hold remains the authority for preventing a second compilation.
+hf_dynamic() {
+  [[ ${BATCH_HF_MODE:-} == reuse && -n ${BATCH_HF_HOLD:-} ]] || return 1
+  if [[ -n ${BATCH_HF_INDEX_SHA256:-} ]]; then
+    [[ -z ${BATCH_HF_CAMPAIGN_SHA256:-} && ${BATCH_HF_INDEX_SHA256} =~ ^[0-9a-f]{64}$ &&
+       -n ${BATCH_HF_LOCAL_HOLD:-} && ${BATCH_HF_LOCAL_HOLD:-} != '|' ]]
+  else
+    [[ ${BATCH_HF_CAMPAIGN_SHA256:-} =~ ^[0-9a-f]{64}$ ]]
+  fi
+}
+
 # Fetch the immutable merge commits from one trusted ls-remote listing. If a
 # commit is no longer advertised, use the ordinary named-ref reads for that
 # chunk. describe() always checks what arrived against the original listing.
@@ -714,8 +726,7 @@ fetch_batch_refs() {
   }' "$BC/missing.txt")
   # A receipt-enabled window can add up to 48 references. Keep its one fetch.
   local chunk_size=400
-  if [[ $CMD == worker && ${BATCH_HF_MODE:-} == reuse && ${BATCH_HF_CAMPAIGN_SHA256:-} =~ ^[0-9a-f]{64}$ &&
-        -n ${BATCH_HF_HOLD:-} ]] && (( ${#refs[@]} <= 448 )); then chunk_size=448; fi
+  if [[ $CMD == worker ]] && hf_dynamic && (( ${#refs[@]} <= 448 )); then chunk_size=448; fi
   for (( offset=0; offset<${#refs[@]}; offset+=chunk_size )); do
     if past_deadline; then log "batch: deadline reached, $(( ${#refs[@]} - offset )) merge refs left unfetched"; return 0; fi
     chunk=("${refs[@]:offset:chunk_size}")
@@ -809,9 +820,21 @@ describe_window() {
   head -n "$max" "$BC/new_window.txt" > "$BC/new.txt.w" || return 0
   # Include up to 48 extra held revisions, without removing ordinary oldest
   # entries. These are still subject to the same diff, ownership and pick rules.
-  if [[ ${BATCH_HF_MODE:-} == reuse && ${BATCH_HF_CAMPAIGN_SHA256:-} =~ ^[0-9a-f]{64}$ && -n ${BATCH_HF_HOLD:-} ]]; then
-    awk -v limit="$max" 'NR > limit && n < 48 && index(ENVIRON["BATCH_HF_HOLD"], "|" $1 "@" $2 "|") {print; n++}' \
-      "$BC/new_window.txt" >> "$BC/new.txt.w" || return 0
+  if hf_dynamic; then
+    if [[ -n ${BATCH_HF_INDEX_SHA256:-} ]]; then
+      # Incomplete, duplicate or reordered lines suppress only extra hints.
+      awk -v limit="$max" '
+        NF != 3 || $1 !~ /^[1-9][0-9]*$/ || $1 + 0 <= last || length($2) != 40 || length($3) != 40 ||
+          $2 !~ /^[0-9a-f]+$/ || $3 !~ /^[0-9a-f]+$/ {bad = 1; exit}
+        {last = $1 + 0}
+        NR > limit && index(ENVIRON["BATCH_HF_LOCAL_HOLD"], "|" $1 "@" $2 "|") &&
+          index(ENVIRON["BATCH_HF_HOLD"], "|" $1 "@" $2 "|") {extra[++n] = $0}
+        END {if (!bad && n <= 48) for (i = 1; i <= n; i++) print extra[i]}' \
+        "$BC/new_window.txt" >> "$BC/new.txt.w" || return 0
+    else
+      awk -v limit="$max" 'NR > limit && n < 48 && index(ENVIRON["BATCH_HF_HOLD"], "|" $1 "@" $2 "|") {print; n++}' \
+        "$BC/new_window.txt" >> "$BC/new.txt.w" || return 0
+    fi
   fi
   mv "$BC/new.txt.w" "$BC/new.txt" &&
     awk '{print $1 " " $3}' "$BC/new.txt" >> "$tried"
@@ -1023,15 +1046,25 @@ receipt = re.compile(r"[1-9][0-9]*\t[0-9a-f]{40}\n")
 reviewed = set()
 if os.path.isfile(os.path.join(bc, "reviewed.tsv")):
     with open(os.path.join(bc, "reviewed.tsv"), errors="replace") as source:
-        reviewed = {tuple(line.split()) for line in source if receipt.fullmatch(line)}
+        # Only opened PRs are queried below. Keep the first valid receipt
+        # even if it is closed, preserving the global snapshot-presence test.
+        indexed = bool(os.environ.get('BATCH_HF_INDEX_SHA256'))
+        for line in source:
+            if indexed and reviewed and line.partition("\t")[0] not in active:
+                continue
+            if receipt.fullmatch(line):
+                reviewed.add(tuple(line.split()))
 done.update(reviewed)
 running = {r[0] for r in rows("running.txt", 1)}
 deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
-hf_paths = {}
+hf_paths, last_wait = {}, {}
 for r in rows("hf-wait.tsv", 3):
-    if r[2].isdigit() and int(r[2]) > now:
-        deferred.add((r[0], r[1]))
+    if r[2].isdigit():
+        revision = (r[0], r[1])
+        last_wait[revision] = max(last_wait.get(revision, 0), int(r[2]))
+        if last_wait[revision] > now:
+            deferred.add(revision)
     if len(r) == 4 and r[3]:
         hf_paths[r[0], r[1]] = r[3]
 groups = {}
@@ -1114,9 +1147,17 @@ if cands:
             # Deliver only after all the normal filters, using the same settled
             # pool, preserving first filings, active checks and pending merges.
             hold = os.environ.get('BATCH_HF_HOLD', '')
-            for item in sorted(settled(cands), key=lambda row: row[1]):
+            indexed = bool(os.environ.get('BATCH_HF_INDEX_SHA256'))
+            local_hold = os.environ.get('BATCH_HF_LOCAL_HOLD', '') if indexed else hold
+            def priority(item):
+                # Each path has just its first filing in cands. A missing
+                # packet must not keep other files waiting behind its retries.
+                _, p, h, _ = item
+                retry = last_wait.get((str(p), h), 0) if indexed else 0
+                return retry, p
+            for item in sorted(settled(cands), key=priority):
                 _, p, h, m = item
-                if f'|{p}@{h}|' in hold and not awaiting_merge(item):
+                if f'|{p}@{h}|' in hold and f'|{p}@{h}|' in local_hold and not awaiting_merge(item):
                     print(p, h, m)
                     break
             sys.exit(0)
@@ -1272,8 +1313,9 @@ hf_route() {
     miss=20
   fi
   local wait=4
-  if [[ $miss == 20 && -n ${BATCH_HF_CAMPAIGN_SHA256:-} ]]; then
-    [[ ${BATCH_HF_MODE:-} == reuse && ${BATCH_HF_CAMPAIGN_SHA256} =~ ^[0-9a-f]{64}$ ]] || return 20
+  if [[ $miss == 20 && ( -n ${BATCH_HF_CAMPAIGN_SHA256:-} || -n ${BATCH_HF_INDEX_SHA256:-} ) ]]; then
+    hf_dynamic || return 20
+    [[ -z ${BATCH_HF_INDEX_SHA256:-} || ${BATCH_HF_LOCAL_HOLD:-} == *"|$P@$H|"* ]] || return 20
     wait=8
   else
     [[ -f $tools/hf_scope.txt && -s $tools/hf_scope.txt ]] || return "$miss"
@@ -1331,12 +1373,14 @@ reuse_hf_check() {  # work dir, PR, head, whether census history is partial
 # Never call sandbox, accept a local short circuit or alter the ordinary turn counter.
 hf_delivery_tick() {
   local selection p h m extra w="$BC/hf-delivery"
+  HF_RECEIPT_SELECTED=0
   [[ -s $BC/open.txt && -s $BC/meta.tsv ]] || return 0
   selection=$(pick 0 receipt) || return 0
   [[ -n $selection ]] || return 0
   read -r p h m extra <<< "$selection"
   [[ $p =~ ^[1-9][0-9]{0,8}$ && $h =~ ^[0-9a-f]{40}$ && $m =~ ^[0-9a-f]{40}$ &&
      -z $extra && ${BATCH_HF_HOLD:-} == *"|$p@$h|"* ]] || return 0
+  HF_RECEIPT_SELECTED=1
   if ! prepare "$w" "$p" "$m" && hf_route "$w" "$p" "$h" "$m" worker 0; then
     [[ ! -e $BC/stop ]] && ! past_deadline || return 0
     record "$w" "$p" "$m" "$h"
@@ -1346,6 +1390,22 @@ hf_delivery_tick() {
     fi
   fi
   hf_hold "$p" "$h" "$w"
+}
+
+# The index can assign several receipts to a busy shard. Re-run the full
+# selection after each attempt. Stop the burst when a normal lane is free.
+hf_delivery_wave() {
+  local HF_RECEIPT_SELECTED=0 iteration started=$EPOCHSECONDS pid
+  for (( iteration=0; iteration<4; iteration++ )); do
+    if (( iteration )); then
+      [[ -n ${BATCH_HF_INDEX_SHA256:-} && ! -e $BC/stop ]] || break
+      (( HF_RECEIPT_SELECTED && EPOCHSECONDS - started < 4 && $(busy) >= LANES )) || break
+      past_deadline && break
+      for pid in "${LANE_PID[@]}"; do kill -0 "$pid" 2>/dev/null || return 0; done
+    fi
+    hf_delivery_tick || return 1
+  done
+  return 0
 }
 
 worker() {
@@ -1397,10 +1457,9 @@ worker() {
       (refresh_reviewed_heads || log "batch: keeping the census receipts") &
     fi
     if (( degraded == 0 && LAST_REFS > 0 && EPOCHSECONDS >= hf_next )) &&
-       [[ ${BATCH_HF_MODE:-} == reuse && ${BATCH_HF_CAMPAIGN_SHA256:-} =~ ^[0-9a-f]{64}$ &&
-          -n ${BATCH_HF_HOLD:-} && ${GITHUB_RUN_ATTEMPT:-} == 1 ]]; then
+       [[ ${GITHUB_RUN_ATTEMPT:-} == 1 ]] && hf_dynamic; then
       hf_next=$(( EPOCHSECONDS + 45 ))
-      hf_delivery_tick || return 1
+      hf_delivery_wave || return 1
       if past_deadline || [[ -e "$BC/stop" ]]; then continue; fi
     fi
     # a check to repeat alone: wait until the runner is free, then run it in the foreground
