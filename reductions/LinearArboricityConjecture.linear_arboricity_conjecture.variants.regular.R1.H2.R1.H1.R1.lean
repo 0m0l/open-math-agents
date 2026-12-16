@@ -1,5 +1,7 @@
 import OMAReductions.R_LinearArboricityConjecture_linear_arboricity_conjecture_variants_regular_R1_H2_R1
 
+-- Reduction target: https://lefttosolve.com/p/LinearArboricityConjecture.linear_arboricity_conjecture.variants.regular.R1.H2.R1.H1
+
 /-!
 When an odd-regular graph decomposes into Hamilton cycles and a perfect
 matching, cut one edge from each cycle. Reserve its endpoints and their
