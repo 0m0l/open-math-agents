@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a232802_R1_H1_R1
 
+-- Reduction target: https://lefttosolve.com/p/oeis-a232802.R1.H1.R1.H1
+
 /-!
 Among the prime successors for indices 65 through 4160, the Wilson
 condition leaves only 563. The shifted prime 569 rules out that index.
