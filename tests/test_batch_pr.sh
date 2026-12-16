@@ -822,4 +822,42 @@ rc=0; SITE_NO_LOCAL_LEAN=0 OMA_NO_LOCAL_CHECKS=0 BATCH_DEFER=1 BATCH_PR_DEADLINE
 [[ -e $fx/bc/fault-once ]] && grep -q 'proofs/s2.lean: again, alone' "$fx/err" && grep -qE ' proofs/s2.lean: accepted' "$fx/err" ||
   fail "deadline run, the control (switches off): the fault not checked again alone: exit $rc: $(grep 'proofs/s2.lean' "$fx/err" | tail -3)"
 
+# Out of memory at every turn: every fault is the memory cap, so the third such report at one head closes the
+# batch. The marker is in the report, so the earlier reports are the batch's own comments.
+setup; oom() { jq -n --arg h "$HEAD" '[{user: {login: "bot"}, body: ("<!-- batch-report a1 -->\n<!-- batch-oom: " + $h + " -->")},
+  {user: {login: "bot"}, body: ("<!-- batch-report b2 -->\n<!-- batch-oom: " + $h + " -->")},
+  {user: {login: "someone"}, body: ("<!-- batch-oom: " + $h + " -->")}]' > "$fx/comments.json"; }
+# the checker faults every file for memory; the report says so and the batch is closed
+cat > "$fx/check.sh" <<'EOF'
+echo '{"verdict":"fault","reason":"out of memory alone (over 13g)"}'
+EOF
+run; grep -q 'closed' "$fx/closed" || fail "oom: closed"
+grep -q 'batch-oom' "$fx/comment.json" || fail "oom: marker"
+grep -q 'Closed: this batch ran out of memory' "$fx/comment.json" || fail "oom: report"
+# two earlier reports are not enough: the first such report leaves it open
+setup; oom; jq 'del(.[1])' "$fx/comments.json" > "$fx/c.json" && mv "$fx/c.json" "$fx/comments.json"
+cat > "$fx/check.sh" <<'EOF'
+echo '{"verdict":"fault","reason":"out of memory alone (over 13g)"}'
+EOF
+run; [[ ! -e $fx/closed ]] || fail "oom: left open"
+grep -q 'Out of memory on every run' "$fx/comment.json" || fail "oom: first report"
+# a fault that is not the cap clears it
+setup; oom
+cat > "$fx/check.sh" <<'EOF'
+echo '{"verdict":"fault","reason":"timed out"}'
+EOF
+run; [[ ! -e $fx/closed ]] || fail "oom: other fault"
+# a file checked again alone clears it
+setup; oom; export CHECK_NEW_ALONE=1
+cat > "$fx/check.sh" <<'EOF'
+echo '{"verdict":"fault","reason":"out of memory alone (over 13g)"}'
+EOF
+run; [[ ! -e $fx/closed ]] || fail "oom: checked again alone"; unset CHECK_NEW_ALONE
+# it changed while it was being checked: left open
+setup; oom; export MOVE_ON_CLOSE=1
+cat > "$fx/check.sh" <<'EOF'
+echo '{"verdict":"fault","reason":"out of memory alone (over 13g)"}'
+EOF
+run; grep -q 'reopened' "$fx/reopened" || fail "oom: reopened"; unset MOVE_ON_CLOSE
+
 echo "batch pull requests: all checks passed"
