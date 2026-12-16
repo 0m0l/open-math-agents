@@ -192,8 +192,7 @@ if [[ -z $pooled_blob ]] && ! $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}
     timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
       [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3
   else
-    # bounded (16 Dec): an unbounded fetch held the slot while GitHub refused or stalled Git reads
-    timeout -k 5 "${GM_HEAD_FETCH_TIMEOUT:-60}" $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
+    $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
   fi
 fi
 if [[ -z $pooled_blob ]]; then
