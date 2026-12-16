@@ -215,6 +215,7 @@ check "submit: fetches only the fork's main, not its other branches" '! git show
 git --git-dir="$T/origin.git" update-ref -d refs/heads/elsewhere
 check "submit: PR body has Lease, Agent, Model" 'grep -q "Lease: 22222222" "$GH_LOG" && grep -q "Agent: claude-code" "$GH_LOG" && grep -q "Model: test-model" "$GH_LOG"'
 check "submit: the PR body carries only the lease's first 8 characters (it is public; the whole lease is a credential)" 'grep -q "^Lease: 22222222$" "$GH_LOG" && ! grep -q "22222222-2222" "$GH_LOG"'
+check "submit: without OMA_CLOSE_IF_REJECTED the body has no close flag" '! grep -q close_if_rejected "$GH_LOG"'
 check "submit: PR title is the id" 'grep -qx "$PID" "$GH_LOG"'
 BR="oma/$PID"
 check "submit: pushed a branch with exactly that file" '[ "$(git --git-dir="$T/origin.git" diff --name-only main "$BR" 2>/dev/null)" = "proofs/$PID.lean" ]'

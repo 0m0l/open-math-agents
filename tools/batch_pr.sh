@@ -999,6 +999,22 @@ if (( HEAD_MOVED )) && [[ -n ${BATCH_MOVED_DIR:-} ]]; then
   CLOSE_MOVED=1
   printf '\nThis batch changed three times while it waited, so it is closed: please send a new batch and do not push to it while it waits.\n' >> "$BC/report.md"
 fi
+# close_if_rejected=true (one line in the body, any letter case): close when every file was rejected or has already
+# landed, so nothing left in this pull request can merge. A fault, a deferred check, a file not checked, or an
+# accepted file that did not land stays open (it may merge on a retry). A batch with nothing merged and no fault is
+# closed below either way, flag or not.
+FLAG_CLOSE=0
+if [[ -r $BC/pr.json ]] && jq -e '(.body // "") | test("(?i)(^|[^A-Za-z0-9_])close_if_rejected[[:space:]]*=[[:space:]]*true([^A-Za-z0-9_]|$)")' "$BC/pr.json" >/dev/null 2>&1; then
+  FLAG_CLOSE=1
+  if (( TOO_MANY || HEAD_MOVED || PUSH_FAILED || CREDIT_ONLY || N == 0 )); then FLAG_CLOSE=0; fi
+  for (( i = 0; i < N; i++ )); do
+    if (( ${#LANDED[@]} )) && printf '%s\n' "${LANDED[@]}" | grep -qx "$i"; then continue; fi
+    [[ ${VERDICT[$i]} == rejected ]] || FLAG_CLOSE=0
+  done
+  if (( FLAG_CLOSE && ${#LANDED[@]} > 0 )); then
+    printf '\nClosed: this pull request set `close_if_rejected=true`, and nothing left in it can merge (every file was merged or rejected). Send a rejected file again in a new pull request if you fix it.\n' >> "$BC/report.md"
+  fi
+fi
 # A timeout or a lost response may follow a successful POST. Give this publication a
 # unique receipt so an older identical report cannot stand in for the missing reply.
 receipt=$(python3 -I -c 'import uuid; print(uuid.uuid4().hex)') || die "cannot identify the report"
@@ -1024,10 +1040,10 @@ done
 # Closed only when every file was turned away for a reason of its own: never after a refused push, a moved head, or a
 # checker fault, which a maintainer can retry. TOO_SLOW (above) deliberately overrides the fault rule: its faults are
 # files the run had no time for, and checking it again would take a shard's run again and again.
-if (( CLOSE_MOVED )) || [[ -z $MERGED && $CREDIT_ONLY == 0 && $HEAD_MOVED == 0 && $PUSH_FAILED == 0 ]]; then
+if (( CLOSE_MOVED || FLAG_CLOSE )) || [[ -z $MERGED && $CREDIT_ONLY == 0 && $HEAD_MOVED == 0 && $PUSH_FAILED == 0 ]]; then
   # (defer: the checker could not read main, tools/batch_check.sh prepare: as a fault, tried again)
   faults=0; for (( i = 0; i < N; i++ )); do [[ ${VERDICT[$i]} == fault || ${VERDICT[$i]} == defer ]] && faults=1; done
-  if (( ! faults || CLOSE_MOVED || TOO_SLOW )); then
+  if (( ! faults || CLOSE_MOVED || TOO_SLOW || FLAG_CLOSE )); then
     for t in 1 2 3; do timeout 60 gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null 2>&1 && break; sleep $(( 10 * t )); done
   fi
 fi

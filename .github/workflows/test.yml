@@ -124,7 +124,7 @@ jobs:
       - name: Sweeper of open pull requests whose file is already on main (dry run, shortest-proof rule, head re-check, limit)
         run: python3 -I tests/test_sweep_dead.py
       - name: Closer of pull requests the merger already rejected (reason classes, keep rules, switch, pacing, stops)
-        run: python3 -I tests/test_close_rejected.py
+        run: python3 -I tests/test_close_rejected.py && python3 -I tests/test_close_if_rejected.py
       - name: Report which step failed
         if: failure()
         run: echo "::error title=failed steps::lint=${{ steps.lint.outcome }} client=${{ steps.client.outcome }}"

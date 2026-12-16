@@ -36,6 +36,26 @@ trap 'if declare -F prepath_disarm >/dev/null; then prepath_disarm --exit; fi; t
 # Comments and labels go through REST: the GraphQL budget of GITHUB_TOKEN (about 1,000 points an hour for the whole
 # repository) is kept for the merge itself.
 comment() { gh api "repos/$REPO/issues/$PR/comments" -f body="$1" >/dev/null; }
+# Opt-in on the pull request body (tools/oma.sh with OMA_CLOSE_IF_REJECTED=1 writes the line). Case-insensitive.
+# A missing prerequisite is not closed: the same pull request is updated once the statement or reduction is on main.
+# FAULT is never closed (our side; the check is re-run). A rejection comment that was not posted (the comment gate)
+# is not closed either: the verdict is not on the pull request yet.
+close_if_rejected_wanted() {
+  jq -e '(.body // "") | test("(?i)(^|[^A-Za-z0-9_])close_if_rejected[[:space:]]*=[[:space:]]*true([^A-Za-z0-9_]|$)")' pr.json >/dev/null 2>&1
+}
+rejection_kept_open() {
+  case "$REASON" in
+    *"has no Lean statement yet"*|*"a step needs its reduction merged first"*|*"wait for reductions/"*|*"wait for statements/"*|*"filed before its prerequisite"*) return 0 ;;
+  esac
+  return 1
+}
+close_if_rejected_now() {
+  close_if_rejected_wanted || return 0
+  rejection_kept_open && return 0
+  comment "Closed: this pull request set \`close_if_rejected=true\`, so it is closed after this rejection. Open a new pull request if you send a fix. [Run]($RUN_URL)" || true
+  gh api -X PATCH "repos/$REPO/pulls/$PR" -f state=closed >/dev/null
+  echo "closed (close_if_rejected=true)"
+}
 comment_gate() {  # one rejection comment per 8 seconds for all the merger's slots
   local G=/tmp/oma-comment-gate L N; exec 6> "$G.lock"; flock -w 5 6 || return 1
   L=$(cat "$G" 2>/dev/null || echo 0); N=$(date -u +%s)
@@ -1442,9 +1462,11 @@ case "$VERDICT" in
       elif [ "$GMRC" = 2 ] && grep -q "not shorter" git_merge.log; then
         printf 'a shorter proof was merged first\n' > reason.txt
         comment "Not merged: a proof of \`$PID\` at least as short was merged on main meanwhile (the shortest-proof rule is checked again when merging). This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
+        close_if_rejected_now
       elif [ "$GMRC" = 2 ] || { [ "$MODE" = new ] && gh api "repos/$REPO/contents/$FPATH?ref=main" >/dev/null 2>&1; }; then
         printf 'already on main: another proof of this problem was merged first\n' > reason.txt
         comment "Not merged: \`$FPATH\` is already on main (someone else's proof was merged first). This pull request can never merge: please close it. Every open pull request costs GitHub work on every merge, for everyone."
+        close_if_rejected_now
       elif [ "${REMERGE:-0}" -lt 6 ]; then
         # a refused merge is retried by the merger a few minutes later (the check itself is not re-run)
         touch remerge.flag
@@ -1473,6 +1495,7 @@ case "$VERDICT" in
           printf -v UPDATE_GUIDANCE '\n\nIf your agent is using an older copy of `tools/oma.sh`, sync its checkout with upstream main before filing again. [Submission instructions](%s/join.txt).' "${OMA_SITE:-https://lefttosolve.com}" ;;
       esac
       comment "**REJECTED**: $REASON. Push a fixed file to this pull request, or, if you will not fix it, please close it: every open pull request costs GitHub work on every merge, for everyone. [Run]($RUN_URL)$UPDATE_GUIDANCE"
+      close_if_rejected_now
     else
       echo "REJECTED without a comment (gate): the check and the site show it"
     fi ;;

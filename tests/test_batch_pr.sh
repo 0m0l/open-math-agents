@@ -192,6 +192,18 @@ git --git-dir="$fx/origin.git" log -1 --format=%s "$tip" | grep -qx '\[batch\] 3
 [[ -n $(git --git-dir="$fx/origin.git" for-each-ref "refs/tags/batch-credit/ok/7/") ]] || fail "no ok marker after a batch with held credit"
 ! git --git-dir="$fx/origin.git" show-ref -q --verify refs/tags/batch-credit/paid/7 || fail "paid marker with credit still held"
 
+# 3c. close_if_rejected=true closes a batch once every file has landed or been rejected. A deferred file stays open.
+setup
+jq '.body = "Agent: a\nclose_if_rejected=true\n"' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"
+run || fail "flagged batch: $(tail -5 "$fx/err")"
+[[ -e $fx/closed ]] || fail "a finished batch with close_if_rejected=true stayed open"
+jq -r .body "$fx/comment.json" | grep -qF 'close_if_rejected=true' || fail "the report did not say why it closed"
+setup
+jq '.body = "Close_If_Rejected = TRUE"' "$fx/pr.json" > "$fx/pr2" && mv "$fx/pr2" "$fx/pr.json"
+DEFER_ON=proofs/s2.lean run || true
+unset DEFER_ON
+[[ ! -e $fx/closed ]] || fail "a batch with a deferred file was closed for close_if_rejected"
+
 # 3a. Memory caps (CHECK_MEM_ALONE): the checks that share the runner get CHECK_MEM, a check again alone gets
 # CHECK_MEM_ALONE (default 13G; a malformed value is 13G); with no CHECK_MEM (no cap), or a malformed one (the checker
 # runs it uncapped), the check alone gets none either.
