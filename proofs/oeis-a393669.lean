@@ -152,14 +152,6 @@ lemma liftVal_himp (a b : H) : liftVal (a ⇨ b) = liftVal a ⇨ liftVal b := by
       change coe (a ⇨ b) = himpOp (coe a) (coe b)
       simp [himpOp, hab]
 
-lemma liftVal_eq_top_iff (a : H) : liftVal a = ⊤ ↔ a = ⊤ := by
-  unfold liftVal
-  split_ifs with h
-  · simp [h]
-  · constructor
-    · intro hc; exact nomatch hc
-    · intro ha; exact absurd ha h
-
 lemma coatom_himp_coe {a : H} (ha : a ≠ ⊤) : (coatom : WithTopH H) ⇨ coe a = coe a := by
   have hle : ¬ ((⊤ : H) ≤ a) := fun h => ha (top_unique h)
   change (if (⊤ : H) ≤ a then top else coe ((⊤ : H) ⇨ a)) = coe a
@@ -332,21 +324,7 @@ lemma himp_himp_F {n : ℕ} (u a b : F n) : (u ⇨ a) ⇨ (u ⇨ b) = u ⇨ (a �
   apply ext
   intro H _ v
   simp only [eval_himp]
-  apply le_antisymm
-  · rw [le_himp_iff, le_himp_iff]
-    calc ((eval v u ⇨ eval v a) ⇨ (eval v u ⇨ eval v b)) ⊓ eval v u ⊓ eval v a
-        ≤ ((eval v u ⇨ eval v a) ⇨ (eval v u ⇨ eval v b)) ⊓ (eval v u ⇨ eval v a) ⊓ eval v u := by
-          refine le_inf (le_inf (inf_le_left.trans inf_le_left) ?_) (inf_le_left.trans inf_le_right)
-          exact le_himp_iff.mpr (inf_le_left.trans inf_le_right)
-      _ ≤ (eval v u ⇨ eval v b) ⊓ eval v u := inf_le_inf himp_inf_le le_rfl
-      _ ≤ eval v b := himp_inf_le
-  · rw [le_himp_iff, le_himp_iff]
-    calc (eval v u ⇨ (eval v a ⇨ eval v b)) ⊓ (eval v u ⇨ eval v a) ⊓ eval v u
-        ≤ ((eval v u ⇨ (eval v a ⇨ eval v b)) ⊓ eval v u) ⊓ ((eval v u ⇨ eval v a) ⊓ eval v u) :=
-          le_inf (le_inf (inf_le_left.trans inf_le_left) inf_le_right)
-            (le_inf (inf_le_left.trans inf_le_right) inf_le_right)
-      _ ≤ (eval v a ⇨ eval v b) ⊓ eval v a := inf_le_inf himp_inf_le himp_inf_le
-      _ ≤ eval v b := himp_inf_le
+  rw [himp_himp, himp_inf_self, inf_comm, ← himp_himp]
 
 lemma himp_inf_F {n : ℕ} (u a b : F n) : u ⇨ (a ⊓ b) = (u ⇨ a) ⊓ (u ⇨ b) := by
   apply ext
@@ -424,15 +402,6 @@ def liftTerm {n : ℕ} (i : Fin (n + 1)) : Term n → Term (n + 1)
   | .top => .top
   | .meet s t => .meet (liftTerm i s) (liftTerm i t)
   | .implies s t => .implies (liftTerm i s) (liftTerm i t)
-
-lemma evaluate_liftTerm {n : ℕ} {H : Type} [HeytingAlgebra H] (i : Fin (n + 1))
-    (v : Fin (n + 1) → H) (t : Term n) :
-    evaluate v (liftTerm i t) = evaluate (fun k => v (i.succAbove k)) t := by
-  induction t with
-  | generator k => rfl
-  | top => rfl
-  | meet s t ihs iht => simp [liftTerm, evaluate, ihs, iht]
-  | implies s t ihs iht => simp [liftTerm, evaluate, ihs, iht]
 
 def substTop {n : ℕ} (k : Fin (n + 1)) : Term (n + 1) → Term n
   | .generator i => k.succAboveCases .top .generator i
@@ -769,15 +738,7 @@ lemma two_pow_le_count {n : ℕ} [Finite (F n)] [Finite (F (n + 1))] :
 /-! ### Section 7: Final asymptotic contradiction -/
 
 lemma real_log_two_ge_half : (1 / 2 : ℝ) ≤ Real.log 2 := by
-  have h : (2 : ℝ) ≥ Real.exp (1 / 2) := by
-    have h1 : Real.exp (1 / 2) < 2 := by
-      have hsq : Real.exp (1 / 2) ^ 2 = Real.exp 1 := by
-        rw [← Real.exp_nat_mul]; norm_num
-      have he1 : Real.exp 1 < 4 := lt_trans Real.exp_one_lt_d9 (by norm_num)
-      nlinarith [Real.exp_pos (1 / 2)]
-    exact h1.le
-  calc (1 / 2 : ℝ) = Real.log (Real.exp (1 / 2)) := (Real.log_exp _).symm
-    _ ≤ Real.log 2 := Real.log_le_log (Real.exp_pos _) h
+  linarith [Real.log_two_gt_d9]
 
 end OMA.D_oeis_a393669
 
