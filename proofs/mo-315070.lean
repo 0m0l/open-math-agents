@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_315070
-import Mathlib
 open OMA.S_mo_315070
 noncomputable section
 private def augmentation (X : Type) : C₀ X →+ ℤ :=
@@ -11,7 +10,7 @@ private theorem aug_boundary (X : Type) [TopologicalSpace X] (b : C₁ X) :
   | zero => simp
   | single_add p n b hp hn ih =>
     rw [map_add, map_add, ih, add_zero, boundary, Finsupp.liftAddHom_apply_single]
-    change augmentation X ((Finsupp.single (p 1) n) - Finsupp.single (p 0) n) = 0
+    change augmentation X (Finsupp.single (p 1) n - Finsupp.single (p 0) n) = 0
     rw [map_sub]
     simp [augmentation]
 
@@ -31,6 +30,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_315070.main := by
   obtain ⟨b, hb⟩ := (QuotientAddGroup.eq_zero_iff a).1 hq
   have h := aug_boundary unitInterval b
   rw [hb] at h
-  have ha : augmentation unitInterval a = 1 := by
-    simp [augmentation, a]
-  omega
+  simp [augmentation, a] at h
+
