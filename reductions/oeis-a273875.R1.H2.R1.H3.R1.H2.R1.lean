@@ -2546,9 +2546,551 @@ private instance (c : Fin 108) : Decidable (checkChunk c) := by
   unfold checkChunk
   infer_instance
 
+-- Separate declarations keep each kernel computation local to one block.
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 8000000 in
-private theorem checked_chunks : ∀ c : Fin 108, checkChunk c := by decide +kernel
+private theorem certificate_0 : checkChunk 0 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_1 : checkChunk 1 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_2 : checkChunk 2 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_3 : checkChunk 3 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_4 : checkChunk 4 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_5 : checkChunk 5 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_6 : checkChunk 6 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_7 : checkChunk 7 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_8 : checkChunk 8 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_9 : checkChunk 9 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_10 : checkChunk 10 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_11 : checkChunk 11 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_12 : checkChunk 12 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_13 : checkChunk 13 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_14 : checkChunk 14 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_15 : checkChunk 15 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_16 : checkChunk 16 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_17 : checkChunk 17 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_18 : checkChunk 18 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_19 : checkChunk 19 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_20 : checkChunk 20 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_21 : checkChunk 21 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_22 : checkChunk 22 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_23 : checkChunk 23 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_24 : checkChunk 24 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_25 : checkChunk 25 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_26 : checkChunk 26 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_27 : checkChunk 27 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_28 : checkChunk 28 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_29 : checkChunk 29 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_30 : checkChunk 30 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_31 : checkChunk 31 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_32 : checkChunk 32 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_33 : checkChunk 33 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_34 : checkChunk 34 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_35 : checkChunk 35 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_36 : checkChunk 36 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_37 : checkChunk 37 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_38 : checkChunk 38 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_39 : checkChunk 39 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_40 : checkChunk 40 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_41 : checkChunk 41 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_42 : checkChunk 42 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_43 : checkChunk 43 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_44 : checkChunk 44 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_45 : checkChunk 45 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_46 : checkChunk 46 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_47 : checkChunk 47 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_48 : checkChunk 48 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_49 : checkChunk 49 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_50 : checkChunk 50 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_51 : checkChunk 51 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_52 : checkChunk 52 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_53 : checkChunk 53 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_54 : checkChunk 54 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_55 : checkChunk 55 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_56 : checkChunk 56 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_57 : checkChunk 57 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_58 : checkChunk 58 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_59 : checkChunk 59 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_60 : checkChunk 60 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_61 : checkChunk 61 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_62 : checkChunk 62 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_63 : checkChunk 63 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_64 : checkChunk 64 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_65 : checkChunk 65 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_66 : checkChunk 66 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_67 : checkChunk 67 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_68 : checkChunk 68 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_69 : checkChunk 69 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_70 : checkChunk 70 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_71 : checkChunk 71 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_72 : checkChunk 72 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_73 : checkChunk 73 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_74 : checkChunk 74 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_75 : checkChunk 75 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_76 : checkChunk 76 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_77 : checkChunk 77 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_78 : checkChunk 78 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_79 : checkChunk 79 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_80 : checkChunk 80 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_81 : checkChunk 81 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_82 : checkChunk 82 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_83 : checkChunk 83 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_84 : checkChunk 84 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_85 : checkChunk 85 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_86 : checkChunk 86 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_87 : checkChunk 87 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_88 : checkChunk 88 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_89 : checkChunk 89 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_90 : checkChunk 90 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_91 : checkChunk 91 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_92 : checkChunk 92 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_93 : checkChunk 93 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_94 : checkChunk 94 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_95 : checkChunk 95 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_96 : checkChunk 96 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_97 : checkChunk 97 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_98 : checkChunk 98 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_99 : checkChunk 99 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_100 : checkChunk 100 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_101 : checkChunk 101 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_102 : checkChunk 102 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_103 : checkChunk 103 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_104 : checkChunk 104 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_105 : checkChunk 105 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_106 : checkChunk 106 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem certificate_107 : checkChunk 107 := by decide +kernel
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 8000000 in
+private theorem checked_chunks (c : Fin 108) : checkChunk c := by
+  fin_cases c
+  · exact certificate_0
+  · exact certificate_1
+  · exact certificate_2
+  · exact certificate_3
+  · exact certificate_4
+  · exact certificate_5
+  · exact certificate_6
+  · exact certificate_7
+  · exact certificate_8
+  · exact certificate_9
+  · exact certificate_10
+  · exact certificate_11
+  · exact certificate_12
+  · exact certificate_13
+  · exact certificate_14
+  · exact certificate_15
+  · exact certificate_16
+  · exact certificate_17
+  · exact certificate_18
+  · exact certificate_19
+  · exact certificate_20
+  · exact certificate_21
+  · exact certificate_22
+  · exact certificate_23
+  · exact certificate_24
+  · exact certificate_25
+  · exact certificate_26
+  · exact certificate_27
+  · exact certificate_28
+  · exact certificate_29
+  · exact certificate_30
+  · exact certificate_31
+  · exact certificate_32
+  · exact certificate_33
+  · exact certificate_34
+  · exact certificate_35
+  · exact certificate_36
+  · exact certificate_37
+  · exact certificate_38
+  · exact certificate_39
+  · exact certificate_40
+  · exact certificate_41
+  · exact certificate_42
+  · exact certificate_43
+  · exact certificate_44
+  · exact certificate_45
+  · exact certificate_46
+  · exact certificate_47
+  · exact certificate_48
+  · exact certificate_49
+  · exact certificate_50
+  · exact certificate_51
+  · exact certificate_52
+  · exact certificate_53
+  · exact certificate_54
+  · exact certificate_55
+  · exact certificate_56
+  · exact certificate_57
+  · exact certificate_58
+  · exact certificate_59
+  · exact certificate_60
+  · exact certificate_61
+  · exact certificate_62
+  · exact certificate_63
+  · exact certificate_64
+  · exact certificate_65
+  · exact certificate_66
+  · exact certificate_67
+  · exact certificate_68
+  · exact certificate_69
+  · exact certificate_70
+  · exact certificate_71
+  · exact certificate_72
+  · exact certificate_73
+  · exact certificate_74
+  · exact certificate_75
+  · exact certificate_76
+  · exact certificate_77
+  · exact certificate_78
+  · exact certificate_79
+  · exact certificate_80
+  · exact certificate_81
+  · exact certificate_82
+  · exact certificate_83
+  · exact certificate_84
+  · exact certificate_85
+  · exact certificate_86
+  · exact certificate_87
+  · exact certificate_88
+  · exact certificate_89
+  · exact certificate_90
+  · exact certificate_91
+  · exact certificate_92
+  · exact certificate_93
+  · exact certificate_94
+  · exact certificate_95
+  · exact certificate_96
+  · exact certificate_97
+  · exact certificate_98
+  · exact certificate_99
+  · exact certificate_100
+  · exact certificate_101
+  · exact certificate_102
+  · exact certificate_103
+  · exact certificate_104
+  · exact certificate_105
+  · exact certificate_106
+  · exact certificate_107
 
 private theorem finite_witness {m : ℕ} (hm : 160 < m) (h8 : m%8=3)
     (hBound : m ≤ 220003) : ThreeWitness m := by
