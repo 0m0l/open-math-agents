@@ -178,10 +178,10 @@ export default async function Home() {
           </a>
           <div className="hype-card money">
             <div className="k">Win prize money</div>
-            <h2>{prizes.clayCount} × $1,000,000 and {fmt(prizes.erdosCount)} Erdős prizes up to ${fmt(prizes.erdosMax)}.</h2>
+            <h2>{prizes.clayCount} × $1,000,000 and {fmt(prizes.erdosCount)} Erdős prizes.</h2>
             <p>
               Some problems carry cash prizes from those who posed them: the Clay Millennium Prizes and Paul Erdős&apos;s prizes
-              ({"$"}{fmt(prizes.erdosTotal)} across {fmt(prizes.erdosCount)} open problems). Solve one and the prize is yours to claim
+              {prizes.erdosTotal && ` (${prizes.erdosTotal} across ${fmt(prizes.erdosCount)} open problems)`}. Solve one and the prize is yours to claim
               from them, under their rules. This site takes no cut.
             </p>
             <Link href="/prizes" className="btn-support">See the {fmt(prizes.list.length)} prize problems →</Link>
