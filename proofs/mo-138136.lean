@@ -15,16 +15,16 @@ noncomputable def sortDedup : List ℝ → List ℝ
   | [] => []
   | x :: xs => insertSorted x (sortDedup xs)
 
-lemma mem_insertSorted (x z : ℝ) : ∀ l : List ℝ, z ∈ insertSorted x l ↔ z = x ∨ z ∈ l
+lemma zi (x z : ℝ) : ∀ l : List ℝ, z ∈ insertSorted x l ↔ z = x ∨ z ∈ l
   | [] => by simp [insertSorted]
   | y :: ys => by
     simp only [insertSorted]
     split_ifs with h1 h2
     · simp
     · subst h2; simp
-    · simp [mem_insertSorted x z ys, or_left_comm]
+    · simp [zi x z ys, or_left_comm]
 
-lemma pairwise_insertSorted (x : ℝ) :
+lemma zg (x : ℝ) :
     ∀ l : List ℝ, l.Pairwise (· < ·) → (insertSorted x l).Pairwise (· < ·)
   | [], _ => List.pairwise_singleton _ _
   | y :: ys, h => by
@@ -39,29 +39,29 @@ lemma pairwise_insertSorted (x : ℝ) :
     · exact List.pairwise_cons.mpr h
     · have hyx : y < x := lt_of_le_of_ne (not_lt.mp h1) (Ne.symm h2)
       rw [List.pairwise_cons]
-      refine ⟨fun z hz => ?_, pairwise_insertSorted x ys h.2⟩
-      rcases (mem_insertSorted x z ys).mp hz with rfl | hz
+      refine ⟨fun z hz => ?_, zg x ys h.2⟩
+      rcases (zi x z ys).mp hz with rfl | hz
       · exact hyx
       · exact h.1 z hz
 
-lemma mem_sortDedup (z : ℝ) : ∀ l : List ℝ, z ∈ sortDedup l ↔ z ∈ l
+lemma zE (z : ℝ) : ∀ l : List ℝ, z ∈ sortDedup l ↔ z ∈ l
   | [] => by simp [sortDedup]
-  | x :: xs => by simp [sortDedup, mem_insertSorted, mem_sortDedup]
+  | x :: xs => by simp [sortDedup, zi, zE]
 
-lemma pairwise_sortDedup : ∀ l : List ℝ, (sortDedup l).Pairwise (· < ·)
+lemma zN : ∀ l : List ℝ, (sortDedup l).Pairwise (· < ·)
   | [] => List.Pairwise.nil
-  | x :: xs => pairwise_insertSorted x _ (pairwise_sortDedup xs)
+  | x :: xs => zg x _ (zN xs)
 
-lemma strictMono_get_of_pairwise {l : List ℝ} (hl : l.Pairwise (· < ·)) :
+lemma qQ {l : List ℝ} (hl : l.Pairwise (· < ·)) :
     ∀ {i j : ℕ} (hi : i < l.length) (hj : j < l.length), i < j → l[i] < l[j] :=
   fun hi hj hij => List.pairwise_iff_getElem.mp hl _ _ hi hj hij
 
-lemma mono_get_of_pairwise {l : List ℝ} (hl : l.Pairwise (· < ·)) :
+lemma qJ {l : List ℝ} (hl : l.Pairwise (· < ·)) :
     ∀ {i j : ℕ} (hi : i < l.length) (hj : j < l.length), i ≤ j → l[i] ≤ l[j] := by
   intro i j hi hj hij
   rcases eq_or_lt_of_le hij with rfl | hlt
   · exact le_rfl
-  · exact le_of_lt (strictMono_get_of_pairwise hl hi hj hlt)
+  · exact le_of_lt (qQ hl hi hj hlt)
 
 lemma exists_adj_Icc {l : List ℝ}
     {i j : ℕ} (_hi : i < l.length) (hj : j < l.length) (hij : i < j)
@@ -79,13 +79,13 @@ lemma exists_adj_Icc {l : List ℝ}
       exact ⟨a, ha, hia, by omega, h1, h2⟩
     · exact ⟨i + d + 1, hj, by omega, by omega, le_of_not_ge hx, hxj⟩
 
-lemma adj_Ioo_disjoint_Icc {l : List ℝ} (hl : l.Pairwise (· < ·))
+lemma zm {l : List ℝ} (hl : l.Pairwise (· < ·))
     {a b : ℕ} (ha : a + 1 < l.length) (hb : b + 1 < l.length) (hab : a ≠ b)
     {x : ℝ} (hxa : x ∈ Set.Ioo l[a] l[a + 1]) (hxb : x ∈ Set.Icc l[b] l[b + 1]) : False := by
   rcases lt_or_gt_of_ne hab with hlt | hgt
-  · have hle : l[a + 1] ≤ l[b] := mono_get_of_pairwise hl ha (by omega) (by omega)
+  · have hle : l[a + 1] ≤ l[b] := qJ hl ha (by omega) (by omega)
     linarith [hxa.2, hxb.1]
-  · have hle : l[b + 1] ≤ l[a] := mono_get_of_pairwise hl hb (by omega) (by omega)
+  · have hle : l[b + 1] ≤ l[a] := qJ hl hb (by omega) (by omega)
     linarith [hxa.1, hxb.2]
 
 noncomputable def coverRect (g : ℕ) (r : Rect) : List Tile :=
@@ -100,7 +100,7 @@ noncomputable def coverRect (g : ℕ) (r : Rect) : List Tile :=
     (List.range N).map (fun i : ℕ => Tile.mk g r.left (r.bottom + (i : ℝ) * w) w) ++
       [Tile.mk g r.left (r.top - w) w]
 
-lemma coverRect_group_side (g : ℕ) (r : Rect) (hr : r.left < r.right ∧ r.bottom < r.top) :
+lemma qr (g : ℕ) (r : Rect) (hr : r.left < r.right ∧ r.bottom < r.top) :
     ∀ s ∈ coverRect g r, s.group = g ∧ 0 < s.side := by
   have hw : 0 < r.right - r.left := sub_pos.mpr hr.1
   have hh : 0 < r.top - r.bottom := sub_pos.mpr hr.2
@@ -118,7 +118,7 @@ lemma coverRect_nonempty (g : ℕ) (r : Rect) : ∃ s ∈ coverRect g r, s.group
   · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), rfl⟩
   · exact ⟨_, List.mem_append_right _ (List.mem_singleton_self _), rfl⟩
 
-lemma coverRect_union (g : ℕ) (r : Rect) (hr : r.left < r.right ∧ r.bottom < r.top) :
+lemma zB (g : ℕ) (r : Rect) (hr : r.left < r.right ∧ r.bottom < r.top) :
     {p | ∃ s ∈ coverRect g r, p ∈ s.region} = r.region := by
   have hw : 0 < r.right - r.left := sub_pos.mpr hr.1
   have hh : 0 < r.top - r.bottom := sub_pos.mpr hr.2
@@ -236,8 +236,8 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     exact Set.not_nonempty_empty hne
   let xs := sortDedup (rs.flatMap (fun r => [r.left, r.right]))
   let ys := sortDedup (rs.flatMap (fun r => [r.bottom, r.top]))
-  have hxs : xs.Pairwise (· < ·) := pairwise_sortDedup _
-  have hys : ys.Pairwise (· < ·) := pairwise_sortDedup _
+  have hxs : xs.Pairwise (· < ·) := zN _
+  have hys : ys.Pairwise (· < ·) := zN _
   let cellSub (a b : ℕ) : Prop :=
     ∃ h : a + 1 < xs.length ∧ b + 1 < ys.length,
       ∃ r ∈ rs, r.left ≤ xs[a] ∧ xs[a + 1] ≤ r.right ∧ r.bottom ≤ ys[b] ∧ ys[b + 1] ≤ r.top
@@ -274,8 +274,8 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     rintro ⟨a, b⟩ hab
     obtain ⟨⟨ha, hb⟩, _⟩ := (hmem_pairs a b).mp hab
     simp only [mkCell, ha, hb, and_self, dite_true]
-    exact ⟨strictMono_get_of_pairwise hxs (by omega) ha (by omega),
-      strictMono_get_of_pairwise hys (by omega) hb (by omega)⟩
+    exact ⟨qQ hxs (by omega) ha (by omega),
+      qQ hys (by omega) hb (by omega)⟩
   have hcell_union : {p | ∃ ab ∈ pairs, p ∈ (mkCell ab).region} = region rs := by
     ext ⟨x, y⟩
     constructor
@@ -286,13 +286,13 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         ⟨le_trans h3 hp.2.1, le_trans hp.2.2 h4⟩⟩
     · rintro ⟨r, hr, ⟨hx1, hx2⟩, ⟨hy1, hy2⟩⟩
       have hpos := hpoly.1 r hr
-      have hrl : r.left ∈ xs := (mem_sortDedup _ _).mpr
+      have hrl : r.left ∈ xs := (zE _ _).mpr
         (List.mem_flatMap.mpr ⟨r, hr, by simp⟩)
-      have hrr : r.right ∈ xs := (mem_sortDedup _ _).mpr
+      have hrr : r.right ∈ xs := (zE _ _).mpr
         (List.mem_flatMap.mpr ⟨r, hr, by simp⟩)
-      have hrb : r.bottom ∈ ys := (mem_sortDedup _ _).mpr
+      have hrb : r.bottom ∈ ys := (zE _ _).mpr
         (List.mem_flatMap.mpr ⟨r, hr, by simp⟩)
-      have hrt : r.top ∈ ys := (mem_sortDedup _ _).mpr
+      have hrt : r.top ∈ ys := (zE _ _).mpr
         (List.mem_flatMap.mpr ⟨r, hr, by simp⟩)
       obtain ⟨ix1, hix1, hex1⟩ := List.getElem_of_mem hrl
       obtain ⟨ix2, hix2, hex2⟩ := List.getElem_of_mem hrr
@@ -300,21 +300,21 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
       obtain ⟨iy2, hiy2, hey2⟩ := List.getElem_of_mem hrt
       have hixlt : ix1 < ix2 := by
         by_contra h
-        have hle := mono_get_of_pairwise hxs hix2 hix1 (by omega)
+        have hle := qJ hxs hix2 hix1 (by omega)
         linarith [hpos.1]
       have hiylt : iy1 < iy2 := by
         by_contra h
-        have hle := mono_get_of_pairwise hys hiy2 hiy1 (by omega)
+        have hle := qJ hys hiy2 hiy1 (by omega)
         linarith [hpos.2]
       obtain ⟨a, ha, hia, haj, hax1, hax2⟩ := exists_adj_Icc hix1 hix2 hixlt
         (hex1.symm ▸ hx1) (hex2.symm ▸ hx2)
       obtain ⟨b, hb, hib, hbj, hby1, hby2⟩ := exists_adj_Icc hiy1 hiy2 hiylt
         (hey1.symm ▸ hy1) (hey2.symm ▸ hy2)
       have hcs : cellSub a b := ⟨⟨ha, hb⟩, r, hr,
-        hex1 ▸ mono_get_of_pairwise hxs hix1 (by omega) hia,
-        hex2 ▸ mono_get_of_pairwise hxs ha hix2 (by omega),
-        hey1 ▸ mono_get_of_pairwise hys hiy1 (by omega) hib,
-        hey2 ▸ mono_get_of_pairwise hys hb hiy2 (by omega)⟩
+        hex1 ▸ qJ hxs hix1 (by omega) hia,
+        hex2 ▸ qJ hxs ha hix2 (by omega),
+        hey1 ▸ qJ hys hiy1 (by omega) hib,
+        hey2 ▸ qJ hys hb hiy2 (by omega)⟩
       refine ⟨(a, b), (hmem_pairs a b).mpr hcs, ?_⟩
       simp only [mkCell, ha, hb, and_self, dite_true, Rect.region]
       exact ⟨⟨hax1, hax2⟩, ⟨hby1, hby2⟩⟩
@@ -330,8 +330,8 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     simp only [mkCell, ha2, hb2, and_self, dite_true, Rect.region] at hp2
     by_cases ha : a1 = a2
     · have hb : b1 ≠ b2 := fun h => hne (Prod.ext ha h)
-      exact adj_Ioo_disjoint_Icc hys hb1 hb2 hb hp1.2 hp2.2
-    · exact adj_Ioo_disjoint_Icc hxs ha1 ha2 ha hp1.1 hp2.1
+      exact zm hys hb1 hb2 hb hp1.2 hp2.2
+    · exact zm hxs ha1 ha2 ha hp1.1 hp2.1
   rcases h : pairs with _ | ⟨ab0, rest⟩
   · rcases List.exists_cons_of_ne_nil hrs_ne with ⟨r0, _, hr0⟩
     have hr0m : r0 ∈ rs := hr0 ▸ List.mem_cons_self
@@ -395,10 +395,10 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     · intro s hs
       simp only [ts, List.mem_append, List.mem_flatMap, List.mem_range] at hs
       rcases hs with ⟨g, hgk, hs⟩ | ⟨ab, hab, hs⟩
-      · obtain ⟨rfl, hside⟩ := coverRect_group_side g (strip g) (hstrip_pos g) s hs
+      · obtain ⟨rfl, hside⟩ := qr g (strip g) (hstrip_pos g) s hs
         exact ⟨hgk, hside⟩
       · obtain ⟨hsg, hside⟩ :=
-          coverRect_group_side 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab)) s hs
+          qr 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab)) s hs
         exact ⟨hsg ▸ hk, hside⟩
     · intro g hgk
       obtain ⟨s, hs, hsg⟩ := coverRect_nonempty g (strip g)
@@ -411,18 +411,18 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         · rintro ⟨s, hs, hsg, hps⟩
           simp only [ts, List.mem_append, List.mem_flatMap, List.mem_range] at hs
           rcases hs with ⟨g', _, hs⟩ | ⟨ab, hab, hs⟩
-          · obtain ⟨heq, _⟩ := coverRect_group_side g' (strip g') (hstrip_pos g') s hs
+          · obtain ⟨heq, _⟩ := qr g' (strip g') (hstrip_pos g') s hs
             have : g' = g := heq.symm.trans hsg
             subst this
-            rw [← coverRect_union g' (strip g') (hstrip_pos g')]
+            rw [← zB g' (strip g') (hstrip_pos g')]
             exact ⟨s, hs, hps⟩
           · obtain ⟨heq, _⟩ :=
-              coverRect_group_side 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab)) s hs
+              qr 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab)) s hs
             omega
         · intro hp
-          rw [← coverRect_union g (strip g) (hstrip_pos g)] at hp
+          rw [← zB g (strip g) (hstrip_pos g)] at hp
           rcases hp with ⟨s, hs, hps⟩
-          obtain ⟨hsg, _⟩ := coverRect_group_side g (strip g) (hstrip_pos g) s hs
+          obtain ⟨hsg, _⟩ := qr g (strip g) (hstrip_pos g) s hs
           exact ⟨s, List.mem_append_left _ (List.mem_flatMap.mpr ⟨g, List.mem_range.mpr hgk, hs⟩),
             hsg, hps⟩
       have hpart_zero : part ts 0 ⊆ (strip 0).region ∪ {p | ∃ ab ∈ rest,
@@ -430,15 +430,15 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         rintro p ⟨s, hs, hsg, hps⟩
         simp only [ts, List.mem_append, List.mem_flatMap, List.mem_range] at hs
         rcases hs with ⟨g', _, hs⟩ | ⟨ab, hab, hs⟩
-        · obtain ⟨heq, _⟩ := coverRect_group_side g' (strip g') (hstrip_pos g') s hs
+        · obtain ⟨heq, _⟩ := qr g' (strip g') (hstrip_pos g') s hs
           have : g' = 0 := heq.symm.trans hsg
           subst this
           left
-          rw [← coverRect_union 0 (strip 0) (hstrip_pos 0)]
+          rw [← zB 0 (strip 0) (hstrip_pos 0)]
           exact ⟨s, hs, hps⟩
         · right
           refine ⟨ab, hab, ?_⟩
-          rw [← coverRect_union 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab))]
+          rw [← zB 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab))]
           exact ⟨s, hs, hps⟩
       have hstrip_disj : ∀ g h : ℕ, g ≠ h →
         Disjoint (interior (strip g).region) (strip h).region := by
@@ -490,11 +490,11 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         rcases List.mem_cons.mp hab with rfl | hab
         · rw [← hstrip_union] at hpab
           rcases hpab with ⟨g, hgk, hpg⟩
-          rw [← coverRect_union g (strip g) (hstrip_pos g)] at hpg
+          rw [← zB g (strip g) (hstrip_pos g)] at hpg
           rcases hpg with ⟨s, hs, hps⟩
           exact ⟨s, List.mem_append_left _ (List.mem_flatMap.mpr
             ⟨g, List.mem_range.mpr hgk, hs⟩), hps⟩
-        · rw [← coverRect_union 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab))] at hpab
+        · rw [← zB 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab))] at hpab
           rcases hpab with ⟨s, hs, hps⟩
           exact ⟨s, List.mem_append_right _ (List.mem_flatMap.mpr ⟨ab, hab, hs⟩), hps⟩
       · rintro ⟨s, hs, hps⟩
@@ -503,11 +503,11 @@ lemma exists_covers (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
           refine ⟨ab0, List.mem_cons_self, ?_⟩
           rw [← hstrip_union]
           refine ⟨g, List.mem_range.mp hg, ?_⟩
-          rw [← coverRect_union g (strip g) (hstrip_pos g)]
+          rw [← zB g (strip g) (hstrip_pos g)]
           exact ⟨s, hs, hps⟩
         · obtain ⟨ab, hab, hs⟩ := List.mem_flatMap.mp hs
           refine ⟨ab, List.mem_cons_of_mem _ hab, ?_⟩
-          rw [← coverRect_union 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab))]
+          rw [← zB 0 (mkCell ab) (hcell_pos ab (hrest_mem ab hab))]
           exact ⟨s, hs, hps⟩
 
 def termVal (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool) (t : ℕ) : ℝ :=
@@ -527,13 +527,13 @@ def termVal (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool) (t
       v ⟨3 * i + 2, by omega⟩
   else 0
 
-lemma termVal_first (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
+lemma zK (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
     {j : ℕ} (hj : j < rs.length) :
     termVal rs m v isY j = if isY then rs[j].bottom else rs[j].left := by
   dsimp only [termVal]
   rw [dif_pos hj]
 
-lemma termVal_second (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
+lemma zM (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
     {j : ℕ} (hj : j < rs.length) :
     termVal rs m v isY (rs.length + j) = if isY then rs[j].top else rs[j].right := by
   have h1 : ¬ (rs.length + j < rs.length) := by
@@ -546,7 +546,7 @@ lemma termVal_second (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY :
   rw [dif_neg h1, dif_pos h2]
   simp only [hsub]
 
-lemma termVal_third (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
+lemma zC (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
     {i : ℕ} (hi : i < m) :
     termVal rs m v isY (2 * rs.length + i) =
       if isY then v ⟨3 * i + 1, by omega⟩ else v ⟨3 * i, by omega⟩ := by
@@ -562,7 +562,7 @@ lemma termVal_third (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : 
   rw [dif_neg h1, dif_neg h2, dif_pos h3]
   simp only [hsub]
 
-lemma termVal_fourth (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
+lemma qu (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY : Bool)
     {i : ℕ} (hi : i < m) :
     termVal rs m v isY (2 * rs.length + m + i) =
       (if isY then v ⟨3 * i + 1, by omega⟩ else v ⟨3 * i, by omega⟩) +
@@ -581,37 +581,37 @@ lemma termVal_fourth (rs : List Rect) (m : ℕ) (v : Fin (3 * m) → ℝ) (isY :
   rw [dif_neg h1, dif_neg h2, dif_neg h3, dif_pos h4]
   simp only [hsub]
 
-def HasRankVal (rk : List ℕ) (a : ℕ) : Prop :=
+def qC (rk : List ℕ) (a : ℕ) : Prop :=
   ∃ t, ∃ ht : t < rk.length, rk[t] = a
 
-def IsSurjRank (rk : List ℕ) : Prop :=
-  HasRankVal rk 0 ∧ ∀ a, a + 1 < rk.length → HasRankVal rk (a + 1) → HasRankVal rk a
+def zU (rk : List ℕ) : Prop :=
+  qC rk 0 ∧ ∀ a, a + 1 < rk.length → qC rk (a + 1) → qC rk a
 
-def InRectCell (n : ℕ) (rx ry : List ℕ) (j a b : ℕ) : Prop :=
+def qb (n : ℕ) (rx ry : List ℕ) (j a b : ℕ) : Prop :=
   rx.getD j 0 ≤ a ∧ a + 1 ≤ rx.getD (n + j) 0 ∧
   ry.getD j 0 ≤ b ∧ b + 1 ≤ ry.getD (n + j) 0
 
-def InTileCell (n m : ℕ) (rx ry : List ℕ) (i a b : ℕ) : Prop :=
+def qI (n m : ℕ) (rx ry : List ℕ) (i a b : ℕ) : Prop :=
   rx.getD (2 * n + i) 0 ≤ a ∧ a + 1 ≤ rx.getD (2 * n + m + i) 0 ∧
   ry.getD (2 * n + i) 0 ≤ b ∧ b + 1 ≤ ry.getD (2 * n + m + i) 0
 
-def ValidConfig (n k m : ℕ) (gs rx ry : List ℕ) : Prop :=
+def qt (n k m : ℕ) (gs rx ry : List ℕ) : Prop :=
   let nx := 2 * n + 2 * m
   gs.length = m ∧ rx.length = nx ∧ ry.length = nx ∧
   (∀ i, ∀ hi : i < gs.length, gs[i] < k) ∧
   (∀ t, ∀ ht : t < rx.length, rx[t] < nx) ∧
   (∀ t, ∀ ht : t < ry.length, ry[t] < nx) ∧
   (∀ g < k, ∃ i, ∃ hi : i < gs.length, gs[i] = g) ∧
-  IsSurjRank rx ∧ IsSurjRank ry ∧
+  zU rx ∧ zU ry ∧
   (∀ i < m, rx.getD (2 * n + i) 0 < rx.getD (2 * n + m + i) 0 ∧
     ry.getD (2 * n + i) 0 < ry.getD (2 * n + m + i) 0) ∧
-  (∀ a, a + 1 < nx → HasRankVal rx (a + 1) →
-    ∀ b, b + 1 < nx → HasRankVal ry (b + 1) →
-      ((∃ j < n, InRectCell n rx ry j a b) ↔ (∃ i < m, InTileCell n m rx ry i a b)) ∧
-      (∀ i1 < m, ∀ i2 < m, InTileCell n m rx ry i1 a b → InTileCell n m rx ry i2 a b →
+  (∀ a, a + 1 < nx → qC rx (a + 1) →
+    ∀ b, b + 1 < nx → qC ry (b + 1) →
+      ((∃ j < n, qb n rx ry j a b) ↔ (∃ i < m, qI n m rx ry i a b)) ∧
+      (∀ i1 < m, ∀ i2 < m, qI n m rx ry i1 a b → qI n m rx ry i2 a b →
         gs.getD i1 0 = gs.getD i2 0))
 
-def Realizes (rs : List Rect) (m : ℕ) (rx ry : List ℕ) (v : Fin (3 * m) → ℝ) : Prop :=
+def zY (rs : List Rect) (m : ℕ) (rx ry : List ℕ) (v : Fin (3 * m) → ℝ) : Prop :=
   let nx := 2 * rs.length + 2 * m
   (∀ t1 < nx, ∀ t2 < nx,
     (rx.getD t1 0 ≤ rx.getD t2 0 →
@@ -624,27 +624,27 @@ def Realizes (rs : List Rect) (m : ℕ) (rx ry : List ℕ) (v : Fin (3 * m) → 
     (ry.getD t1 0 < ry.getD t2 0 →
       termVal rs m v true t1 - termVal rs m v true t2 < 0))
 
-def buildTiles (m : ℕ) (gs : List ℕ) (v : Fin (3 * m) → ℝ) : List Tile :=
+def ql (m : ℕ) (gs : List ℕ) (v : Fin (3 * m) → ℝ) : List Tile :=
   (List.range m).attach.map fun ⟨i, hi⟩ =>
     have hlt : i < m := List.mem_range.mp hi
     Tile.mk (gs.getD i 0) (v ⟨3 * i, by omega⟩) (v ⟨3 * i + 1, by omega⟩)
       (v ⟨3 * i + 2, by omega⟩)
 
 lemma buildTiles_length (m : ℕ) (gs : List ℕ) (v : Fin (3 * m) → ℝ) :
-    (buildTiles m gs v).length = m := by
-  simp [buildTiles]
+    (ql m gs v).length = m := by
+  simp [ql]
 
-lemma rank_levels_of_realizes {nx : ℕ} {rk : List ℕ} {val : ℕ → ℝ}
+lemma zd {nx : ℕ} {rk : List ℕ} {val : ℕ → ℝ}
     (hlen : rk.length = nx) (_hbd : ∀ t (ht : t < rk.length), rk[t] < nx)
-    (hsurj : IsSurjRank rk)
+    (hsurj : zU rk)
     (hord : ∀ t1 < nx, ∀ t2 < nx,
       (rk.getD t1 0 ≤ rk.getD t2 0 → val t1 - val t2 ≤ 0) ∧
       (rk.getD t1 0 < rk.getD t2 0 → val t1 - val t2 < 0)) :
     ∃ f : ℕ → ℝ,
       (∀ t < nx, val t = f (rk.getD t 0)) ∧
-      (∀ a b, a < b → b < nx → HasRankVal rk b → f a < f b) ∧
-      (∀ a b, a ≤ b → b < nx → HasRankVal rk b → f a ≤ f b) := by
-  have hhas_down : ∀ a b, a ≤ b → b < nx → HasRankVal rk b → HasRankVal rk a := by
+      (∀ a b, a < b → b < nx → qC rk b → f a < f b) ∧
+      (∀ a b, a ≤ b → b < nx → qC rk b → f a ≤ f b) := by
+  have hhas_down : ∀ a b, a ≤ b → b < nx → qC rk b → qC rk a := by
     intro a b hab hbn hb
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
     clear hab
@@ -656,7 +656,7 @@ lemma rank_levels_of_realizes {nx : ℕ} {rk : List ℕ} {val : ℕ → ℝ}
       exact ih (by omega) (hsurj.2 (a + d) had hb)
   let f (a : ℕ) : ℝ :=
     if h : ∃ t < nx, rk.getD t 0 = a then val (Classical.choose h) else 0
-  have hhas_iff : ∀ a, HasRankVal rk a ↔ ∃ t < nx, rk.getD t 0 = a := by
+  have hhas_iff : ∀ a, qC rk a ↔ ∃ t < nx, rk.getD t 0 = a := by
     intro a
     constructor
     · rintro ⟨t, ht, hta⟩
@@ -672,9 +672,9 @@ lemma rank_levels_of_realizes {nx : ℕ} {rk : List ℕ} {val : ℕ → ℝ}
     have h1 := (hord t ht _ hs.1).1 (le_of_eq hs.2.symm)
     have h2 := (hord _ hs.1 t ht).1 (le_of_eq hs.2)
     linarith
-  have hf_lt : ∀ a b, a < b → b < nx → HasRankVal rk b → f a < f b := by
+  have hf_lt : ∀ a b, a < b → b < nx → qC rk b → f a < f b := by
     intro a b hab hbn hb
-    have ha : HasRankVal rk a := hhas_down a b hab.le hbn hb
+    have ha : qC rk a := hhas_down a b hab.le hbn hb
     obtain ⟨ta, hta, hrae⟩ := (hhas_iff a).mp ha
     obtain ⟨tb, htb, hrbe⟩ := (hhas_iff b).mp hb
     rw [← hrae, ← hf_eq ta hta, ← hrbe, ← hf_eq tb htb]
@@ -686,16 +686,16 @@ lemma rank_levels_of_realizes {nx : ℕ} {rk : List ℕ} {val : ℕ → ℝ}
   · exact le_rfl
   · exact (hf_lt a b hlt hbn hb).le
 
-lemma Icc_iff_exists_rank_step {nx : ℕ} {rk : List ℕ} {f : ℕ → ℝ}
+lemma zG {nx : ℕ} {rk : List ℕ} {f : ℕ → ℝ}
     (hlen : rk.length = nx)
-    (hsurj : IsSurjRank rk)
-    (_hflt : ∀ a b, a < b → b < nx → HasRankVal rk b → f a < f b)
-    (hfle : ∀ a b, a ≤ b → b < nx → HasRankVal rk b → f a ≤ f b)
-    {lo hi : ℕ} (hlohi : lo < hi) (hhin : hi < nx) (hhi : HasRankVal rk hi) (x : ℝ) :
+    (hsurj : zU rk)
+    (_hflt : ∀ a b, a < b → b < nx → qC rk b → f a < f b)
+    (hfle : ∀ a b, a ≤ b → b < nx → qC rk b → f a ≤ f b)
+    {lo hi : ℕ} (hlohi : lo < hi) (hhin : hi < nx) (hhi : qC rk hi) (x : ℝ) :
     x ∈ Set.Icc (f lo) (f hi) ↔
-      ∃ a, a + 1 < nx ∧ HasRankVal rk (a + 1) ∧ lo ≤ a ∧ a + 1 ≤ hi ∧
+      ∃ a, a + 1 < nx ∧ qC rk (a + 1) ∧ lo ≤ a ∧ a + 1 ≤ hi ∧
         x ∈ Set.Icc (f a) (f (a + 1)) := by
-  have hhas_down : ∀ a b, a ≤ b → b < nx → HasRankVal rk b → HasRankVal rk a := by
+  have hhas_down : ∀ a b, a ≤ b → b < nx → qC rk b → qC rk a := by
     intro a b hab hbn hb
     obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
     clear hab
@@ -712,39 +712,39 @@ lemma Icc_iff_exists_rank_step {nx : ℕ} {rk : List ℕ} {f : ℕ → ℝ}
     | zero =>
       exact ⟨lo, hhin, hhi, le_rfl, le_rfl, hx1, hx2⟩
     | succ d ih =>
-      have hmid : HasRankVal rk (lo + d + 1) :=
+      have hmid : qC rk (lo + d + 1) :=
         hhas_down (lo + d + 1) (lo + (d + 1) + 1) (by omega) hhin hhi
       by_cases hxm : x ≤ f (lo + d + 1)
       · obtain ⟨a, ha1, ha2, ha3, ha4, hxa⟩ := ih (by omega) (by omega) hmid hxm
         exact ⟨a, ha1, ha2, ha3, by omega, hxa⟩
       · exact ⟨lo + d + 1, hhin, hhi, by omega, by omega, le_of_not_ge hxm, hx2⟩
   · rintro ⟨a, ha1, ha2, hloa, hahi, hxa1, hxa2⟩
-    have hha : HasRankVal rk a := hsurj.2 a (hlen.symm ▸ ha1) ha2
+    have hha : qC rk a := hsurj.2 a (hlen.symm ▸ ha1) ha2
     exact ⟨le_trans (hfle lo a hloa (by omega) hha) hxa1,
       le_trans hxa2 (hfle (a + 1) hi hahi hhin hhi)⟩
 
 lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
     (hrs : ∀ r ∈ rs, r.left < r.right ∧ r.bottom < r.top)
     (gs rx ry : List ℕ) (v : Fin (3 * m) → ℝ)
-    (hvc : ValidConfig rs.length k m gs rx ry)
-    (hre : Realizes rs m rx ry v) :
-    Covers rs k (buildTiles m gs v) := by
+    (hvc : qt rs.length k m gs rx ry)
+    (hre : zY rs m rx ry v) :
+    Covers rs k (ql m gs v) := by
   set n := rs.length
   set nx := 2 * n + 2 * m
   rcases hvc with ⟨hgsl, hrxl, hryl, hgs_lt, hrx_lt, hry_lt, hgs_surj,
     hrx_surj, hry_surj, htile_lt, hcells⟩
   obtain ⟨fx, hfx_eq, hfx_lt, hfx_le⟩ :=
-    rank_levels_of_realizes hrxl hrx_lt hrx_surj hre.1
+    zd hrxl hrx_lt hrx_surj hre.1
   obtain ⟨fy, hfy_eq, hfy_lt, hfy_le⟩ :=
-    rank_levels_of_realizes hryl hry_lt hry_surj hre.2
-  have hrx_has : ∀ t < nx, rx.getD t 0 < nx ∧ HasRankVal rx (rx.getD t 0) := by
+    zd hryl hry_lt hry_surj hre.2
+  have hrx_has : ∀ t < nx, rx.getD t 0 < nx ∧ qC rx (rx.getD t 0) := by
     intro t ht
     have ht' : t < rx.length := hrxl.symm ▸ ht
     have heq : rx.getD t 0 = rx[t] := by
       simp [List.getD, ht']
     rw [heq]
     exact ⟨hrx_lt t ht', ⟨t, ht', rfl⟩⟩
-  have hry_has : ∀ t < nx, ry.getD t 0 < nx ∧ HasRankVal ry (ry.getD t 0) := by
+  have hry_has : ∀ t < nx, ry.getD t 0 < nx ∧ qC ry (ry.getD t 0) := by
     intro t ht
     have ht' : t < ry.length := hryl.symm ▸ ht
     have heq : ry.getD t 0 = ry[t] := by
@@ -753,47 +753,47 @@ lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
     exact ⟨hry_lt t ht', ⟨t, ht', rfl⟩⟩
   have htv_xl : ∀ j (hj : j < n), rs[j].left = fx (rx.getD j 0) := fun j hj => by
     have h := hfx_eq j (by omega)
-    rw [termVal_first rs m v false hj, if_neg Bool.false_ne_true] at h; exact h
+    rw [zK rs m v false hj, if_neg Bool.false_ne_true] at h; exact h
   have htv_xr : ∀ j (hj : j < n), rs[j].right = fx (rx.getD (n + j) 0) := fun j hj => by
     have h := hfx_eq (rs.length + j) (by omega)
-    rw [termVal_second rs m v false hj, if_neg Bool.false_ne_true] at h; exact h
+    rw [zM rs m v false hj, if_neg Bool.false_ne_true] at h; exact h
   have htv_yb : ∀ j (hj : j < n), rs[j].bottom = fy (ry.getD j 0) := fun j hj => by
     have h := hfy_eq j (by omega)
-    rw [termVal_first rs m v true hj, if_pos rfl] at h; exact h
+    rw [zK rs m v true hj, if_pos rfl] at h; exact h
   have htv_yt : ∀ j (hj : j < n), rs[j].top = fy (ry.getD (n + j) 0) := fun j hj => by
     have h := hfy_eq (rs.length + j) (by omega)
-    rw [termVal_second rs m v true hj, if_pos rfl] at h; exact h
+    rw [zM rs m v true hj, if_pos rfl] at h; exact h
   have htv_tx1 : ∀ i (hi : i < m), v ⟨3 * i, by omega⟩ = fx (rx.getD (2 * n + i) 0) :=
     fun i hi => by
       have h := hfx_eq (2 * rs.length + i) (by omega)
-      rw [termVal_third rs m v false hi, if_neg Bool.false_ne_true] at h; exact h
+      rw [zC rs m v false hi, if_neg Bool.false_ne_true] at h; exact h
   have htv_tx2 : ∀ i (hi : i < m),
       v ⟨3 * i, by omega⟩ + v ⟨3 * i + 2, by omega⟩ = fx (rx.getD (2 * n + m + i) 0) :=
     fun i hi => by
       have h := hfx_eq (2 * rs.length + m + i) (by omega)
-      rw [termVal_fourth rs m v false hi, if_neg Bool.false_ne_true] at h; exact h
+      rw [qu rs m v false hi, if_neg Bool.false_ne_true] at h; exact h
   have htv_ty1 : ∀ i (hi : i < m), v ⟨3 * i + 1, by omega⟩ = fy (ry.getD (2 * n + i) 0) :=
     fun i hi => by
       have h := hfy_eq (2 * rs.length + i) (by omega)
-      rw [termVal_third rs m v true hi, if_pos rfl] at h; exact h
+      rw [zC rs m v true hi, if_pos rfl] at h; exact h
   have htv_ty2 : ∀ i (hi : i < m),
       v ⟨3 * i + 1, by omega⟩ + v ⟨3 * i + 2, by omega⟩ = fy (ry.getD (2 * n + m + i) 0) :=
     fun i hi => by
       have h := hfy_eq (2 * rs.length + m + i) (by omega)
-      rw [termVal_fourth rs m v true hi, if_pos rfl] at h; exact h
+      rw [qu rs m v true hi, if_pos rfl] at h; exact h
   have htile_cell : ∀ i (hi : i < m) (p : Point),
       p ∈ (Tile.mk (gs.getD i 0) (v ⟨3 * i, by omega⟩) (v ⟨3 * i + 1, by omega⟩)
         (v ⟨3 * i + 2, by omega⟩)).region ↔
-      ∃ a, a + 1 < nx ∧ HasRankVal rx (a + 1) ∧
-      ∃ b, b + 1 < nx ∧ HasRankVal ry (b + 1) ∧
-        InTileCell n m rx ry i a b ∧
+      ∃ a, a + 1 < nx ∧ qC rx (a + 1) ∧
+      ∃ b, b + 1 < nx ∧ qC ry (b + 1) ∧
+        qI n m rx ry i a b ∧
         p.1 ∈ Set.Icc (fx a) (fx (a + 1)) ∧ p.2 ∈ Set.Icc (fy b) (fy (b + 1)) := by
     intro i hi ⟨px, py⟩
     have hxhi := hrx_has (2 * n + m + i) (by omega)
     have hyhi := hry_has (2 * n + m + i) (by omega)
-    have hix := Icc_iff_exists_rank_step hrxl hrx_surj hfx_lt hfx_le
+    have hix := zG hrxl hrx_surj hfx_lt hfx_le
       (htile_lt i hi).1 hxhi.1 hxhi.2 px
-    have hiy := Icc_iff_exists_rank_step hryl hry_surj hfy_lt hfy_le
+    have hiy := zG hryl hry_surj hfy_lt hfy_le
       (htile_lt i hi).2 hyhi.1 hyhi.2 py
     have hiff : (px ∈ Set.Icc (fx (rx.getD (2 * n + i) 0)) (fx (rx.getD (2 * n + m + i) 0)) ∧
         py ∈ Set.Icc (fy (ry.getD (2 * n + i) 0)) (fy (ry.getD (2 * n + m + i) 0))) ↔
@@ -812,7 +812,7 @@ lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
       exact ⟨⟨a, ha1, ha2, ha3, ha4, hpa⟩, ⟨b, hb1, hb2, hb3, hb4, hpb⟩⟩
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro s hs
-    simp only [buildTiles, List.mem_map, List.mem_attach, true_and, Subtype.exists,
+    simp only [ql, List.mem_map, List.mem_attach, true_and, Subtype.exists,
       List.mem_range] at hs
     rcases hs with ⟨i, hi, rfl⟩
     have hig : i < gs.length := hgsl.symm ▸ hi
@@ -831,10 +831,10 @@ lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
   · intro g1 _ g2 _ hne
     rw [Set.disjoint_left]
     intro p hp1 hp2
-    have hopen : IsOpen (interior (part (buildTiles m gs v) g1) ∩
-        interior (part (buildTiles m gs v) g2)) := isOpen_interior.inter isOpen_interior
+    have hopen : IsOpen (interior (part (ql m gs v) g1) ∩
+        interior (part (ql m gs v) g2)) := isOpen_interior.inter isOpen_interior
     obtain ⟨s1, hs1, hsg1, hps1⟩ := interior_subset hp1
-    simp only [buildTiles, List.mem_map, List.mem_attach, true_and, Subtype.exists,
+    simp only [ql, List.mem_map, List.mem_attach, true_and, Subtype.exists,
       List.mem_range] at hs1
     rcases hs1 with ⟨i1, hi1, rfl⟩
     obtain ⟨a, ha1, ha2, b, hb1, hb2, hit1, hpa, hpb⟩ := (htile_cell i1 hi1 p).mp hps1
@@ -845,26 +845,26 @@ lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
       exact ⟨hpa, hpb⟩
     obtain ⟨q, ⟨_, hq2⟩, hqoo⟩ := mem_closure_iff.mp hcl _ hopen ⟨hp1, hp2⟩
     obtain ⟨s2, hs2, hsg2, hqs2⟩ := interior_subset hq2
-    simp only [buildTiles, List.mem_map, List.mem_attach, true_and, Subtype.exists,
+    simp only [ql, List.mem_map, List.mem_attach, true_and, Subtype.exists,
       List.mem_range] at hs2
     rcases hs2 with ⟨i2, hi2, rfl⟩
     obtain ⟨a', ha'1, ha'2, b', hb'1, hb'2, hit2, hqa, hqb⟩ := (htile_cell i2 hi2 q).mp hqs2
     have haeq : a = a' := by
       by_contra hnea
       rcases lt_or_gt_of_ne hnea with hlt | hgt
-      · have hha' : HasRankVal rx a' := hrx_surj.2 a' (hrxl.symm ▸ ha'1) ha'2
+      · have hha' : qC rx a' := hrx_surj.2 a' (hrxl.symm ▸ ha'1) ha'2
         have hle := hfx_le (a + 1) a' (by omega) (by omega) hha'
         linarith [hqoo.1.2, hqa.1]
-      · have hha : HasRankVal rx a := hrx_surj.2 a (hrxl.symm ▸ ha1) ha2
+      · have hha : qC rx a := hrx_surj.2 a (hrxl.symm ▸ ha1) ha2
         have hle := hfx_le (a' + 1) a (by omega) (by omega) hha
         linarith [hqoo.1.1, hqa.2]
     have hbeq : b = b' := by
       by_contra hneb
       rcases lt_or_gt_of_ne hneb with hlt | hgt
-      · have hhb' : HasRankVal ry b' := hry_surj.2 b' (hryl.symm ▸ hb'1) hb'2
+      · have hhb' : qC ry b' := hry_surj.2 b' (hryl.symm ▸ hb'1) hb'2
         have hle := hfy_le (b + 1) b' (by omega) (by omega) hhb'
         linarith [hqoo.2.2, hqb.1]
-      · have hhb : HasRankVal ry b := hry_surj.2 b (hryl.symm ▸ hb1) hb2
+      · have hhb : qC ry b := hry_surj.2 b (hryl.symm ▸ hb1) hb2
         have hle := hfy_le (b' + 1) b (by omega) (by omega) hhb
         linarith [hqoo.2.1, hqb.2]
     subst haeq; subst hbeq
@@ -872,30 +872,30 @@ lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
     exact hne (hsg1.symm.trans (hgeq.trans hsg2))
   · have hrect_cell : ∀ j (hj : j < n) (p : Point),
         p ∈ rs[j].region ↔
-        ∃ a, a + 1 < nx ∧ HasRankVal rx (a + 1) ∧
-        ∃ b, b + 1 < nx ∧ HasRankVal ry (b + 1) ∧
-          InRectCell n rx ry j a b ∧
+        ∃ a, a + 1 < nx ∧ qC rx (a + 1) ∧
+        ∃ b, b + 1 < nx ∧ qC ry (b + 1) ∧
+          qb n rx ry j a b ∧
           p.1 ∈ Set.Icc (fx a) (fx (a + 1)) ∧ p.2 ∈ Set.Icc (fy b) (fy (b + 1)) := by
       intro j hj ⟨px, py⟩
       have hpos := hrs rs[j] (List.getElem_mem hj)
       have hxlt : rx.getD j 0 < rx.getD (n + j) 0 := by
         by_contra h
         have hle := (hre.1 (n + j) (by omega) j (by omega)).1 (by omega)
-        rw [termVal_second rs m v false hj, termVal_first rs m v false hj] at hle
+        rw [zM rs m v false hj, zK rs m v false hj] at hle
         simp only [Bool.false_eq_true, if_false] at hle
         linarith [hpos.1]
       have hylt : ry.getD j 0 < ry.getD (n + j) 0 := by
         by_contra h
         have hle := (hre.2 (n + j) (by omega) j (by omega)).1 (by omega)
-        rw [termVal_second rs m v true hj, termVal_first rs m v true hj] at hle
+        rw [zM rs m v true hj, zK rs m v true hj] at hle
         simp only [if_true] at hle
         linarith [hpos.2]
       have hxhi := hrx_has (n + j) (by omega)
       have hyhi := hry_has (n + j) (by omega)
-      have hix := Icc_iff_exists_rank_step hrxl hrx_surj hfx_lt hfx_le hxlt hxhi.1 hxhi.2 px
-      have hiy := Icc_iff_exists_rank_step hryl hry_surj hfy_lt hfy_le hylt hyhi.1 hyhi.2 py
+      have hix := zG hrxl hrx_surj hfx_lt hfx_le hxlt hxhi.1 hxhi.2 px
+      have hiy := zG hryl hry_surj hfy_lt hfy_le hylt hyhi.1 hyhi.2 py
       simp only [Rect.region, Set.mem_prod, htv_xl j hj, htv_xr j hj,
-        htv_yb j hj, htv_yt j hj, hix, hiy, InRectCell]
+        htv_yb j hj, htv_yt j hj, hix, hiy, qb]
       constructor
       · rintro ⟨⟨a, ha1, ha2, ha3, ha4, hpa⟩, ⟨b, hb1, hb2, hb3, hb4, hpb⟩⟩
         exact ⟨a, ha1, ha2, b, hb1, hb2, ⟨ha3, ha4, hb3, hb4⟩, hpa, hpb⟩
@@ -910,7 +910,7 @@ lemma covers_of_valid_realizes (rs : List Rect) (k m : ℕ)
       refine ⟨_, List.mem_map.mpr ⟨⟨i, List.mem_range.mpr hi⟩, List.mem_attach _ _, rfl⟩, ?_⟩
       exact (htile_cell i hi p).mpr ⟨a, ha1, ha2, b, hb1, hb2, hitc, hpa, hpb⟩
     · rintro ⟨s, hs, hps⟩
-      simp only [buildTiles, List.mem_map, List.mem_attach, true_and, Subtype.exists,
+      simp only [ql, List.mem_map, List.mem_attach, true_and, Subtype.exists,
         List.mem_range] at hs
       rcases hs with ⟨i, hi, rfl⟩
       obtain ⟨a, ha1, ha2, b, hb1, hb2, hitc, hpa, hpb⟩ := (htile_cell i hi p).mp hps
@@ -936,7 +936,7 @@ lemma indexIn_spec {l : List ℝ} (hl : l.Pairwise (· < ·)) {x : ℝ} (hx : x 
       · obtain ⟨h, heq⟩ := ih hl.2 hxs
         exact ⟨Nat.succ_lt_succ h, heq⟩
 
-lemma sortDedup_length_le : ∀ l : List ℝ, (sortDedup l).length ≤ l.length
+lemma zV : ∀ l : List ℝ, (sortDedup l).length ≤ l.length
   | [] => le_rfl
   | x :: xs => by
     have hins : ∀ (y : ℝ) (m : List ℝ), (insertSorted y m).length ≤ m.length + 1 := by
@@ -949,12 +949,12 @@ lemma sortDedup_length_le : ∀ l : List ℝ, (sortDedup l).length ≤ l.length
         · simp
         · simp
         · simp; omega
-    exact le_trans (hins x (sortDedup xs)) (Nat.succ_le_succ (sortDedup_length_le xs))
+    exact le_trans (hins x (sortDedup xs)) (Nat.succ_le_succ (zV xs))
 
 lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile)
     (hk : 0 < k) (hcov : Covers rs k ts) :
     ∃ gs rx ry : List ℕ, ∃ v : Fin (3 * ts.length) → ℝ,
-      ValidConfig rs.length k ts.length gs rx ry ∧ Realizes rs ts.length rx ry v := by
+      qt rs.length k ts.length gs rx ry ∧ zY rs ts.length rx ry v := by
   set n := rs.length
   set m := ts.length
   set nx := 2 * n + 2 * m
@@ -993,19 +993,19 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
   let gs : List ℕ := ts.map Tile.group
   let xs := sortDedup ((List.range nx).map (termVal rs m v false))
   let ys := sortDedup ((List.range nx).map (termVal rs m v true))
-  have hxs_pw : xs.Pairwise (· < ·) := pairwise_sortDedup _
-  have hys_pw : ys.Pairwise (· < ·) := pairwise_sortDedup _
+  have hxs_pw : xs.Pairwise (· < ·) := zN _
+  have hys_pw : ys.Pairwise (· < ·) := zN _
   have hxs_len : xs.length ≤ nx := by
-    simpa using sortDedup_length_le ((List.range nx).map (termVal rs m v false))
+    simpa using zV ((List.range nx).map (termVal rs m v false))
   have hys_len : ys.length ≤ nx := by
-    simpa using sortDedup_length_le ((List.range nx).map (termVal rs m v true))
+    simpa using zV ((List.range nx).map (termVal rs m v true))
   let rx : List ℕ := (List.range nx).map (fun t => indexIn (termVal rs m v false t) xs)
   let ry : List ℕ := (List.range nx).map (fun t => indexIn (termVal rs m v true t) ys)
   have hrx_spec : ∀ t < nx, ∃ h : rx.getD t 0 < xs.length,
       xs[rx.getD t 0] = termVal rs m v false t := by
     intro t ht
     have hmem : termVal rs m v false t ∈ xs :=
-      (mem_sortDedup _ _).mpr (List.mem_map.mpr ⟨t, List.mem_range.mpr ht, rfl⟩)
+      (zE _ _).mpr (List.mem_map.mpr ⟨t, List.mem_range.mpr ht, rfl⟩)
     have hget : rx.getD t 0 = indexIn (termVal rs m v false t) xs := by
       simp [rx, List.getD, ht]
     rw [hget]
@@ -1014,12 +1014,12 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       ys[ry.getD t 0] = termVal rs m v true t := by
     intro t ht
     have hmem : termVal rs m v true t ∈ ys :=
-      (mem_sortDedup _ _).mpr (List.mem_map.mpr ⟨t, List.mem_range.mpr ht, rfl⟩)
+      (zE _ _).mpr (List.mem_map.mpr ⟨t, List.mem_range.mpr ht, rfl⟩)
     have hget : ry.getD t 0 = indexIn (termVal rs m v true t) ys := by
       simp [ry, List.getD, ht]
     rw [hget]
     exact indexIn_spec hys_pw hmem
-  have hrx_has_iff : ∀ a, HasRankVal rx a ↔ a < xs.length := by
+  have hrx_has_iff : ∀ a, qC rx a ↔ a < xs.length := by
     intro a
     constructor
     · rintro ⟨t, ht, rfl⟩
@@ -1030,19 +1030,19 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       exact hget ▸ (hrx_spec t ht').1
     · intro ha
       have hmem : xs[a] ∈ (List.range nx).map (termVal rs m v false) :=
-        (mem_sortDedup _ _).mp (List.getElem_mem ha)
+        (zE _ _).mp (List.getElem_mem ha)
       obtain ⟨t, ht, hteq⟩ := List.mem_map.mp hmem
       have ht' : t < nx := List.mem_range.mp ht
       obtain ⟨hi, hieq⟩ := hrx_spec t ht'
       have haeq : rx.getD t 0 = a := by
         by_contra hne
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · linarith [strictMono_get_of_pairwise hxs_pw hi ha hlt]
-        · linarith [strictMono_get_of_pairwise hxs_pw ha hi hgt]
+        · linarith [qQ hxs_pw hi ha hlt]
+        · linarith [qQ hxs_pw ha hi hgt]
       have htl : t < rx.length := by
         simp [rx, ht']
       exact ⟨t, htl, by simpa [List.getD, htl] using haeq⟩
-  have hry_has_iff : ∀ a, HasRankVal ry a ↔ a < ys.length := by
+  have hry_has_iff : ∀ a, qC ry a ↔ a < ys.length := by
     intro a
     constructor
     · rintro ⟨t, ht, rfl⟩
@@ -1053,30 +1053,30 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       exact hget ▸ (hry_spec t ht').1
     · intro ha
       have hmem : ys[a] ∈ (List.range nx).map (termVal rs m v true) :=
-        (mem_sortDedup _ _).mp (List.getElem_mem ha)
+        (zE _ _).mp (List.getElem_mem ha)
       obtain ⟨t, ht, hteq⟩ := List.mem_map.mp hmem
       have ht' : t < nx := List.mem_range.mp ht
       obtain ⟨hi, hieq⟩ := hry_spec t ht'
       have haeq : ry.getD t 0 = a := by
         by_contra hne
         rcases lt_or_gt_of_ne hne with hlt | hgt
-        · linarith [strictMono_get_of_pairwise hys_pw hi ha hlt]
-        · linarith [strictMono_get_of_pairwise hys_pw ha hi hgt]
+        · linarith [qQ hys_pw hi ha hlt]
+        · linarith [qQ hys_pw ha hi hgt]
       have htl : t < ry.length := by
         simp [ry, ht']
       exact ⟨t, htl, by simpa [List.getD, htl] using haeq⟩
-  have hreal : Realizes rs m rx ry v := by
+  have hreal : zY rs m rx ry v := by
     refine ⟨fun t1 ht1 t2 ht2 => ?_, fun t1 ht1 t2 ht2 => ?_⟩
     · obtain ⟨h1, e1⟩ := hrx_spec t1 ht1
       obtain ⟨h2, e2⟩ := hrx_spec t2 ht2
       refine ⟨fun hle => ?_, fun hlt => ?_⟩
-      · linarith [mono_get_of_pairwise hxs_pw h1 h2 hle]
-      · linarith [strictMono_get_of_pairwise hxs_pw h1 h2 hlt]
+      · linarith [qJ hxs_pw h1 h2 hle]
+      · linarith [qQ hxs_pw h1 h2 hlt]
     · obtain ⟨h1, e1⟩ := hry_spec t1 ht1
       obtain ⟨h2, e2⟩ := hry_spec t2 ht2
       refine ⟨fun hle => ?_, fun hlt => ?_⟩
-      · linarith [mono_get_of_pairwise hys_pw h1 h2 hle]
-      · linarith [strictMono_get_of_pairwise hys_pw h1 h2 hlt]
+      · linarith [qJ hys_pw h1 h2 hle]
+      · linarith [qQ hys_pw h1 h2 hlt]
   refine ⟨gs, rx, ry, v, ?_, hreal⟩
   refine ⟨by simp [gs, m], by simp [rx, nx], by simp [ry, nx], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro i hi
@@ -1110,13 +1110,13 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
   · intro i hi
     have hside : 0 < ts[i].side := (hcov.1 ts[i] (List.getElem_mem hi)).2
     have htx1 : termVal rs m v false (2 * n + i) = ts[i].x := by
-      simpa [hv0 i hi] using termVal_third rs m v false hi
+      simpa [hv0 i hi] using zC rs m v false hi
     have htx2 : termVal rs m v false (2 * n + m + i) = ts[i].x + ts[i].side := by
-      simpa [hv0 i hi, hv2 i hi] using termVal_fourth rs m v false hi
+      simpa [hv0 i hi, hv2 i hi] using qu rs m v false hi
     have hty1 : termVal rs m v true (2 * n + i) = ts[i].y := by
-      simpa [hv1 i hi] using termVal_third rs m v true hi
+      simpa [hv1 i hi] using zC rs m v true hi
     have hty2 : termVal rs m v true (2 * n + m + i) = ts[i].y + ts[i].side := by
-      simpa [hv1 i hi, hv2 i hi] using termVal_fourth rs m v true hi
+      simpa [hv1 i hi, hv2 i hi] using qu rs m v true hi
     refine ⟨?_, ?_⟩
     · by_contra h
       have hle := (hreal.1 (2 * n + m + i) (by omega) (2 * n + i) (by omega)).1 (by omega)
@@ -1127,8 +1127,8 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
   · intro a _ hax b _ hby
     have hax' : a + 1 < xs.length := (hrx_has_iff (a + 1)).mp hax
     have hby' : b + 1 < ys.length := (hry_has_iff (b + 1)).mp hby
-    have hxlt : xs[a] < xs[a + 1] := strictMono_get_of_pairwise hxs_pw (by omega) hax' (by omega)
-    have hylt : ys[b] < ys[b + 1] := strictMono_get_of_pairwise hys_pw (by omega) hby' (by omega)
+    have hxlt : xs[a] < xs[a + 1] := qQ hxs_pw (by omega) hax' (by omega)
+    have hylt : ys[b] < ys[b + 1] := qQ hys_pw (by omega) hby' (by omega)
     let mx := (xs[a] + xs[a + 1]) / 2
     let my := (ys[b] + ys[b + 1]) / 2
     have hmx1 : xs[a] < mx := by
@@ -1146,10 +1146,10 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       constructor
       · intro hle
         by_contra hgt
-        have := mono_get_of_pairwise hxs_pw hax' h (by omega)
+        have := qJ hxs_pw hax' h (by omega)
         linarith [hmx2]
       · intro hle
-        have := mono_get_of_pairwise hxs_pw h (by omega) hle
+        have := qJ hxs_pw h (by omega) hle
         linarith
     have hmx_ge : ∀ t < nx, mx ≤ termVal rs m v false t ↔ a + 1 ≤ rx.getD t 0 := by
       intro t ht
@@ -1158,10 +1158,10 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       constructor
       · intro hle
         by_contra hlt
-        have := mono_get_of_pairwise hxs_pw h (by omega : a < xs.length) (by omega)
+        have := qJ hxs_pw h (by omega : a < xs.length) (by omega)
         linarith [hmx1]
       · intro hle
-        have := mono_get_of_pairwise hxs_pw hax' h hle
+        have := qJ hxs_pw hax' h hle
         linarith
     have hmy_iff : ∀ t < nx, termVal rs m v true t ≤ my ↔ ry.getD t 0 ≤ b := by
       intro t ht
@@ -1170,10 +1170,10 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       constructor
       · intro hle
         by_contra hgt
-        have := mono_get_of_pairwise hys_pw hby' h (by omega)
+        have := qJ hys_pw hby' h (by omega)
         linarith [hmy2]
       · intro hle
-        have := mono_get_of_pairwise hys_pw h (by omega) hle
+        have := qJ hys_pw h (by omega) hle
         linarith
     have hmy_ge : ∀ t < nx, my ≤ termVal rs m v true t ↔ b + 1 ≤ ry.getD t 0 := by
       intro t ht
@@ -1182,41 +1182,41 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
       constructor
       · intro hle
         by_contra hlt
-        have := mono_get_of_pairwise hys_pw h (by omega : b < ys.length) (by omega)
+        have := qJ hys_pw h (by omega : b < ys.length) (by omega)
         linarith [hmy1]
       · intro hle
-        have := mono_get_of_pairwise hys_pw hby' h hle
+        have := qJ hys_pw hby' h hle
         linarith
-    have hrect_mid : ∀ j (hj : j < n), (mx, my) ∈ rs[j].region ↔ InRectCell n rx ry j a b := by
+    have hrect_mid : ∀ j (hj : j < n), (mx, my) ∈ rs[j].region ↔ qb n rx ry j a b := by
       intro j hj
       have ex1 : rs[j].left = termVal rs m v false j := by
-        rw [termVal_first rs m v false hj, if_neg Bool.false_ne_true]
+        rw [zK rs m v false hj, if_neg Bool.false_ne_true]
       have ex2 : rs[j].right = termVal rs m v false (n + j) := by
         change rs[j].right = termVal rs m v false (rs.length + j)
-        rw [termVal_second rs m v false hj, if_neg Bool.false_ne_true]
+        rw [zM rs m v false hj, if_neg Bool.false_ne_true]
       have ey1 : rs[j].bottom = termVal rs m v true j := by
-        rw [termVal_first rs m v true hj, if_pos rfl]
+        rw [zK rs m v true hj, if_pos rfl]
       have ey2 : rs[j].top = termVal rs m v true (n + j) := by
         change rs[j].top = termVal rs m v true (rs.length + j)
-        rw [termVal_second rs m v true hj, if_pos rfl]
+        rw [zM rs m v true hj, if_pos rfl]
       change (rs[j].left ≤ mx ∧ mx ≤ rs[j].right) ∧ (rs[j].bottom ≤ my ∧ my ≤ rs[j].top) ↔ _
       rw [ex1, ex2, ey1, ey2, hmx_iff j (by omega), hmx_ge (n + j) (by omega),
         hmy_iff j (by omega), hmy_ge (n + j) (by omega)]
-      simp only [InRectCell, and_assoc]
-    have htile_mid : ∀ i (hi : i < m), (mx, my) ∈ ts[i].region ↔ InTileCell n m rx ry i a b := by
+      simp only [qb, and_assoc]
+    have htile_mid : ∀ i (hi : i < m), (mx, my) ∈ ts[i].region ↔ qI n m rx ry i a b := by
       intro i hi
       have ex1 : ts[i].x = termVal rs m v false (2 * n + i) := by
         change ts[i].x = termVal rs m v false (2 * rs.length + i)
-        rw [termVal_third rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi]
+        rw [zC rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi]
       have ex2 : ts[i].x + ts[i].side = termVal rs m v false (2 * n + m + i) := by
         change ts[i].x + ts[i].side = termVal rs m v false (2 * rs.length + m + i)
-        rw [termVal_fourth rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi, hv2 i hi]
+        rw [qu rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi, hv2 i hi]
       have ey1 : ts[i].y = termVal rs m v true (2 * n + i) := by
         change ts[i].y = termVal rs m v true (2 * rs.length + i)
-        rw [termVal_third rs m v true hi, if_pos rfl, hv1 i hi]
+        rw [zC rs m v true hi, if_pos rfl, hv1 i hi]
       have ey2 : ts[i].y + ts[i].side = termVal rs m v true (2 * n + m + i) := by
         change ts[i].y + ts[i].side = termVal rs m v true (2 * rs.length + m + i)
-        rw [termVal_fourth rs m v true hi, if_pos rfl, hv1 i hi, hv2 i hi]
+        rw [qu rs m v true hi, if_pos rfl, hv1 i hi, hv2 i hi]
       change (ts[i].x ≤ mx ∧ mx ≤ ts[i].x + ts[i].side) ∧
         (ts[i].y ≤ my ∧ my ≤ ts[i].y + ts[i].side) ↔ _
       have hiff : ((termVal rs m v false (2 * n + i) ≤ mx ∧
@@ -1228,7 +1228,7 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
         rw [← ex2, ← ex1, ← ey2, ← ey1]
       rw [← hiff, hmx_iff (2 * n + i) (by omega), hmx_ge (2 * n + m + i) (by omega),
         hmy_iff (2 * n + i) (by omega), hmy_ge (2 * n + m + i) (by omega)]
-      simp only [InTileCell, and_assoc]
+      simp only [qI, and_assoc]
     refine ⟨?_, ?_⟩
     · have hcov_eq := Set.ext_iff.mp hcov.2.2.2 (mx, my)
       constructor
@@ -1244,7 +1244,7 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
         obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hr
         exact ⟨j, hj, (hrect_mid j hj).mp hmr⟩
     · intro i1 hi1 i2 hi2 hit1 hit2
-      have hsub : ∀ i (hi : i < m), InTileCell n m rx ry i a b →
+      have hsub : ∀ i (hi : i < m), qI n m rx ry i a b →
           (mx, my) ∈ interior (part ts ts[i].group) := by
         intro i hi hit
         have hopen : IsOpen (Set.Ioo xs[a] xs[a + 1] ×ˢ Set.Ioo ys[b] ys[b + 1]) :=
@@ -1258,14 +1258,14 @@ lemma exists_valid_realizes_of_covers (rs : List Rect) (k : ℕ) (ts : List Tile
         obtain ⟨hxr, exr⟩ := hrx_spec (2 * rs.length + m + i) (by omega)
         obtain ⟨hyl, eyl⟩ := hry_spec (2 * rs.length + i) (by omega)
         obtain ⟨hyr, eyr⟩ := hry_spec (2 * rs.length + m + i) (by omega)
-        rw [termVal_third rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi] at exl
-        rw [termVal_fourth rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi, hv2 i hi] at exr
-        rw [termVal_third rs m v true hi, if_pos rfl, hv1 i hi] at eyl
-        rw [termVal_fourth rs m v true hi, if_pos rfl, hv1 i hi, hv2 i hi] at eyr
-        have bl := mono_get_of_pairwise hxs_pw hxl (by omega) hit.1
-        have br := mono_get_of_pairwise hxs_pw hax' hxr hit.2.1
-        have cl := mono_get_of_pairwise hys_pw hyl (by omega) hit.2.2.1
-        have cr := mono_get_of_pairwise hys_pw hby' hyr hit.2.2.2
+        rw [zC rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi] at exl
+        rw [qu rs m v false hi, if_neg Bool.false_ne_true, hv0 i hi, hv2 i hi] at exr
+        rw [zC rs m v true hi, if_pos rfl, hv1 i hi] at eyl
+        rw [qu rs m v true hi, if_pos rfl, hv1 i hi, hv2 i hi] at eyr
+        have bl := qJ hxs_pw hxl (by omega) hit.1
+        have br := qJ hxs_pw hax' hxr hit.2.1
+        have cl := qJ hys_pw hyl (by omega) hit.2.2.1
+        have cr := qJ hys_pw hby' hyr hit.2.2.2
         exact ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
       have hg1k : ts[i1].group < k := (hcov.1 ts[i1] (List.getElem_mem hi1)).1
       have hg2k : ts[i2].group < k := (hcov.1 ts[i2] (List.getElem_mem hi2)).1
@@ -1306,12 +1306,12 @@ noncomputable def splitStep {d : ℕ} :
     else
       (Ineq.mk (fun i => q.coeff i.castSucc) q.const q.strict :: zs, ls, us)
 
-def pairIneq {d : ℕ} (l u : Ineq d) : Ineq d :=
+def qd {d : ℕ} (l u : Ineq d) : Ineq d :=
   Ineq.mk (fun i => l.coeff i + u.coeff i) (l.const + u.const) (l.strict || u.strict)
 
-lemma pairIneq_lin {d : ℕ} (l u : Ineq d) (v : Fin d → ℝ) :
-    (pairIneq l u).lin v = l.lin v + u.lin v := by
-  simp only [pairIneq, Ineq.lin, add_mul, Finset.sum_add_distrib]
+lemma zu {d : ℕ} (l u : Ineq d) (v : Fin d → ℝ) :
+    (qd l u).lin v = l.lin v + u.lin v := by
+  simp only [qd, Ineq.lin, add_mul, Finset.sum_add_distrib]
   ring
 
 lemma splitStep_iff {d : ℕ} (sys : List (Ineq (d + 1))) (v : Fin d → ℝ) (z : ℝ) :
@@ -1439,7 +1439,7 @@ lemma foldl_min_le (a : ℝ) (l : List ℝ) : ∀ y ∈ a :: l, l.foldl min a �
       · exact ih (min _ _) y (List.mem_cons_of_mem _ hy)
 
 lemma pickWitness_spec {d : ℕ} (v : Fin d → ℝ) (ls us : List (Ineq d))
-    (hpair : ∀ l ∈ ls, ∀ u ∈ us, (pairIneq l u).holds v) :
+    (hpair : ∀ l ∈ ls, ∀ u ∈ us, (qd l u).holds v) :
     (∀ l ∈ ls,
       if l.strict then l.lin v < pickWitness v ls us else l.lin v ≤ pickWitness v ls us) ∧
     (∀ u ∈ us, if u.strict then pickWitness v ls us < -u.lin v
@@ -1472,34 +1472,34 @@ lemma pickWitness_spec {d : ℕ} (v : Fin d → ℝ) (ls us : List (Ineq d))
     set U := urest.foldl min u0
     have hLU : L ≤ U := by
       have hp := hpair lstar hlstar ustar hustar
-      unfold Ineq.holds at hp; rw [pairIneq_lin] at hp
+      unfold Ineq.holds at hp; rw [zu] at hp
       split_ifs at hp <;> linarith
     refine ⟨fun l hl => ?_, fun u hu => ?_⟩
     · have hlL : l.lin v ≤ L := foldl_max_ge l0 lrest _ (hls ▸ List.mem_map_of_mem hl)
       split_ifs with hs
       · have hp := hpair l hl ustar hustar
-        have hstr : (pairIneq l ustar).strict = true := by
-          simp [pairIneq, hs]
+        have hstr : (qd l ustar).strict = true := by
+          simp [qd, hs]
         have hlt : l.lin v + ustar.lin v < 0 := by
-          unfold Ineq.holds at hp; rw [hstr, if_pos rfl, pairIneq_lin] at hp; exact hp
+          unfold Ineq.holds at hp; rw [hstr, if_pos rfl, zu] at hp; exact hp
         linarith
       · linarith
     · have hUu : U ≤ -u.lin v := foldl_min_le u0 urest _ (hus ▸ List.mem_map_of_mem hu)
       split_ifs with hs
       · have hp := hpair lstar hlstar u hu
-        have hstr : (pairIneq lstar u).strict = true := by
-          simp [pairIneq, hs]
+        have hstr : (qd lstar u).strict = true := by
+          simp [qd, hs]
         have hlt : lstar.lin v + u.lin v < 0 := by
-          unfold Ineq.holds at hp; rw [hstr, if_pos rfl, pairIneq_lin] at hp; exact hp
+          unfold Ineq.holds at hp; rw [hstr, if_pos rfl, zu] at hp; exact hp
         linarith
       · linarith
 
 lemma pairIneq_of_exists {d : ℕ} (v : Fin d → ℝ) (z : ℝ) (l u : Ineq d)
     (hl : if l.strict then l.lin v < z else l.lin v ≤ z)
     (hu : if u.strict then z < -u.lin v else z ≤ -u.lin v) :
-    (pairIneq l u).holds v := by
+    (qd l u).holds v := by
   unfold Ineq.holds
-  rw [pairIneq_lin]
+  rw [zu]
   change (if l.strict || u.strict then l.lin v + u.lin v < 0 else l.lin v + u.lin v ≤ 0)
   cases hls : l.strict <;> cases hus : u.strict <;>
     simp only [hls, hus, Bool.false_eq_true, if_true, if_false,
@@ -1532,7 +1532,7 @@ def Prog.compile : Prog → ℕ → List Op
     let cb := body.compile (base + 1)
     [.ifLE a b (base + 1) (base + 2 + cb.length)] ++ cb ++ [.jump base]
 
-def opWrites (op : Op) (s : ℕ) : Bool :=
+def qa (op : Op) (s : ℕ) : Bool :=
   match op with
   | .push d _ => d == s
   | .copy _ d => d == s
@@ -1547,7 +1547,7 @@ def opWrites (op : Op) (s : ℕ) : Bool :=
 
 def Prog.writes : Prog → ℕ → Bool
   | .skip, _ => false
-  | .raw op, s => opWrites op s
+  | .raw op, s => qa op s
   | .seq p q, s => p.writes s || q.writes s
   | .ifLE _ _ t e, s => t.writes s || e.writes s
   | .whileLE _ _ b, s => b.writes s
@@ -1562,7 +1562,7 @@ def Exec (p : Prog) (st1 st2 : Stacks) : Prop :=
   ∀ prog base, SliceAt prog base (p.compile base) →
     Reach prog base st1 (base + (p.compile base).length) st2
 
-def SafeExec (p : Prog) (st1 st2 : Stacks) : Prop :=
+def qF (p : Prog) (st1 st2 : Stacks) : Prop :=
   Exec p st1 st2 ∧ ∀ s, p.writes s = false → st2 s = st1 s
 
 lemma sliceAt_sub {prog : List Op} {base : ℕ} {pre mid post : List Op}
@@ -1587,12 +1587,12 @@ lemma reach_step_jump {prog : List Op} {pc tgt : ℕ} {st : Stacks}
   rintro out ⟨fuel, hf⟩
   exact ⟨fuel + 1, by simp [run, h, hf]⟩
 
-lemma safeExec_skip (st : Stacks) : SafeExec .skip st st :=
+lemma qK (st : Stacks) : qF .skip st st :=
   ⟨fun _ _ _ _ h => h, fun _ _ => rfl⟩
 
-lemma safeExec_seq {p q : Prog} {st1 st2 st3 : Stacks}
-    (hp : SafeExec p st1 st2) (hq : SafeExec q st2 st3) :
-    SafeExec (Prog.seq p q) st1 st3 := by
+lemma qA {p q : Prog} {st1 st2 st3 : Stacks}
+    (hp : qF p st1 st2) (hq : qF q st2 st3) :
+    qF (Prog.seq p q) st1 st3 := by
   refine ⟨fun prog base hsl out hout => ?_, fun s hs => ?_⟩
   · dsimp only [Prog.compile] at hsl ⊢
     have hslp : SliceAt prog base (p.compile base) := by
@@ -1615,8 +1615,8 @@ lemma safeExec_seq {p q : Prog} {st1 st2 st3 : Stacks}
   · simp only [Prog.writes, Bool.or_eq_false_iff] at hs
     exact (hq.2 s hs.2).trans (hp.2 s hs.1)
 
-lemma safeExec_push (d : ℕ) (q : ℚ) (st : Stacks) :
-    SafeExec (.raw (.push d q)) st (put st d (q : ℝ)) := by
+lemma qT (d : ℕ) (q : ℚ) (st : Stacks) :
+    qF (.raw (.push d q)) st (put st d (q : ℝ)) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.push d q) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1625,8 +1625,8 @@ lemma safeExec_push (d : ℕ) (q : ℚ) (st : Stacks) :
       exact Ne.symm (beq_eq_false_iff_ne.mp hs)
     simp [put, Function.update_of_ne hne]
 
-lemma safeExec_copy {a d : ℕ} {x : ℝ} {st : Stacks} (ha : (st a).head? = some x) :
-    SafeExec (.raw (.copy a d)) st (put st d x) := by
+lemma qV {a d : ℕ} {x : ℝ} {st : Stacks} (ha : (st a).head? = some x) :
+    qF (.raw (.copy a d)) st (put st d x) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.copy a d) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1635,8 +1635,8 @@ lemma safeExec_copy {a d : ℕ} {x : ℝ} {st : Stacks} (ha : (st a).head? = som
       exact Ne.symm (beq_eq_false_iff_ne.mp hs)
     simp [put, Function.update_of_ne hne]
 
-lemma safeExec_pop {d : ℕ} {x : ℝ} {xs : List ℝ} {st : Stacks} (hd : st d = x :: xs) :
-    SafeExec (.raw (.pop d)) st (Function.update st d xs) := by
+lemma qm {d : ℕ} {x : ℝ} {xs : List ℝ} {st : Stacks} (hd : st d = x :: xs) :
+    qF (.raw (.pop d)) st (Function.update st d xs) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.pop d) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1647,7 +1647,7 @@ lemma safeExec_pop {d : ℕ} {x : ℝ} {xs : List ℝ} {st : Stacks} (hd : st d 
 
 lemma safeExec_add {a b d : ℕ} {x y : ℝ} {st : Stacks}
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) :
-    SafeExec (.raw (.add a b d)) st (put st d (x + y)) := by
+    qF (.raw (.add a b d)) st (put st d (x + y)) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.add a b d) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1658,7 +1658,7 @@ lemma safeExec_add {a b d : ℕ} {x y : ℝ} {st : Stacks}
 
 lemma safeExec_sub {a b d : ℕ} {x y : ℝ} {st : Stacks}
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) :
-    SafeExec (.raw (.sub a b d)) st (put st d (x - y)) := by
+    qF (.raw (.sub a b d)) st (put st d (x - y)) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.sub a b d) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1669,7 +1669,7 @@ lemma safeExec_sub {a b d : ℕ} {x y : ℝ} {st : Stacks}
 
 lemma safeExec_mul {a b d : ℕ} {x y : ℝ} {st : Stacks}
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) :
-    SafeExec (.raw (.mul a b d)) st (put st d (x * y)) := by
+    qF (.raw (.mul a b d)) st (put st d (x * y)) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.mul a b d) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1680,7 +1680,7 @@ lemma safeExec_mul {a b d : ℕ} {x y : ℝ} {st : Stacks}
 
 lemma safeExec_div {a b d : ℕ} {x y : ℝ} {st : Stacks}
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) (hy : y ≠ 0) :
-    SafeExec (.raw (.div a b d)) st (put st d (x / y)) := by
+    qF (.raw (.div a b d)) st (put st d (x / y)) := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun s hs => ?_⟩
   · have h0 : prog[base]? = some (.div a b d) :=
       by simpa [Prog.compile] using hsl 0 (by simp [Prog.compile])
@@ -1689,10 +1689,10 @@ lemma safeExec_div {a b d : ℕ} {x y : ℝ} {st : Stacks}
       exact Ne.symm (beq_eq_false_iff_ne.mp hs)
     simp [put, Function.update_of_ne hne]
 
-lemma safeExec_ifLE_true {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
+lemma qO {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (hle : x ≤ y)
-    (ht : SafeExec t st1 st2) :
-    SafeExec (.ifLE a b t e) st1 st2 := by
+    (ht : qF t st1 st2) :
+    qF (.ifLE a b t e) st1 st2 := by
   refine ⟨fun prog base hsl out hout => ?_, fun s hs => ?_⟩
   · dsimp only [Prog.compile] at hsl ⊢
     set ct := t.compile (base + 1)
@@ -1720,10 +1720,10 @@ lemma safeExec_ifLE_true {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
   · simp only [Prog.writes, Bool.or_eq_false_iff] at hs
     exact ht.2 s hs.1
 
-lemma safeExec_ifLE_false {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
+lemma qP {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (hnle : ¬ x ≤ y)
-    (he : SafeExec e st1 st2) :
-    SafeExec (.ifLE a b t e) st1 st2 := by
+    (he : qF e st1 st2) :
+    qF (.ifLE a b t e) st1 st2 := by
   refine ⟨fun prog base hsl out hout => ?_, fun s hs => ?_⟩
   · dsimp only [Prog.compile] at hsl ⊢
     set ct := t.compile (base + 1)
@@ -1748,9 +1748,9 @@ lemma safeExec_ifLE_false {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks
   · simp only [Prog.writes, Bool.or_eq_false_iff] at hs
     exact he.2 s hs.2
 
-lemma safeExec_whileLE_false {a b : ℕ} {body : Prog} {x y : ℝ} {st : Stacks}
+lemma qw {a b : ℕ} {body : Prog} {x y : ℝ} {st : Stacks}
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) (hnle : ¬ x ≤ y) :
-    SafeExec (.whileLE a b body) st st := by
+    qF (.whileLE a b body) st st := by
   refine ⟨fun prog base hsl out ⟨fuel, hf⟩ => ?_, fun _ _ => rfl⟩
   dsimp only [Prog.compile] at hsl hf
   set cb := body.compile (base + 1)
@@ -1761,10 +1761,10 @@ lemma safeExec_whileLE_false {a b : ℕ} {body : Prog} {x y : ℝ} {st : Stacks}
     simpa using hsl 0 (by simp)
   exact ⟨fuel + 1, by simp [run, h0, ha, hb, hnle, hf]⟩
 
-lemma safeExec_whileLE_step {a b : ℕ} {body : Prog} {x y : ℝ} {st1 st2 st3 : Stacks}
+lemma qh {a b : ℕ} {body : Prog} {x y : ℝ} {st1 st2 st3 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (hle : x ≤ y)
-    (hbody : SafeExec body st1 st2) (hrest : SafeExec (.whileLE a b body) st2 st3) :
-    SafeExec (.whileLE a b body) st1 st3 := by
+    (hbody : qF body st1 st2) (hrest : qF (.whileLE a b body) st2 st3) :
+    qF (.whileLE a b body) st1 st3 := by
   refine ⟨fun prog base hsl out hout => ?_, fun s hs => ?_⟩
   · have hrec := hrest.1 prog base hsl out hout
     dsimp only [Prog.compile] at hsl
@@ -1786,25 +1786,25 @@ def ifEq (a b : ℕ) (t e : Prog) : Prog := .ifLE a b (.ifLE b a t e) e
 
 lemma safeExec_ifLt_true {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (hlt : x < y)
-    (ht : SafeExec t st1 st2) : SafeExec (ifLt a b t e) st1 st2 :=
-  safeExec_ifLE_false hb ha (not_le.mpr hlt) ht
+    (ht : qF t st1 st2) : qF (ifLt a b t e) st1 st2 :=
+  qP hb ha (not_le.mpr hlt) ht
 
 lemma safeExec_ifLt_false {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (hge : y ≤ x)
-    (he : SafeExec e st1 st2) : SafeExec (ifLt a b t e) st1 st2 :=
-  safeExec_ifLE_true hb ha hge he
+    (he : qF e st1 st2) : qF (ifLt a b t e) st1 st2 :=
+  qO hb ha hge he
 
 lemma safeExec_ifEq_true {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (heq : x = y)
-    (ht : SafeExec t st1 st2) : SafeExec (ifEq a b t e) st1 st2 :=
-  safeExec_ifLE_true ha hb heq.le (safeExec_ifLE_true hb ha heq.ge ht)
+    (ht : qF t st1 st2) : qF (ifEq a b t e) st1 st2 :=
+  qO ha hb heq.le (qO hb ha heq.ge ht)
 
 lemma safeExec_ifEq_false {a b : ℕ} {t e : Prog} {x y : ℝ} {st1 st2 : Stacks}
     (ha : (st1 a).head? = some x) (hb : (st1 b).head? = some y) (hne : x ≠ y)
-    (he : SafeExec e st1 st2) : SafeExec (ifEq a b t e) st1 st2 := by
+    (he : qF e st1 st2) : qF (ifEq a b t e) st1 st2 := by
   rcases lt_or_gt_of_ne hne with hlt | hgt
-  · exact safeExec_ifLE_true ha hb hlt.le (safeExec_ifLE_false hb ha (not_le.mpr hlt) he)
-  · exact safeExec_ifLE_false ha hb (not_le.mpr hgt) he
+  · exact qO ha hb hlt.le (qP hb ha (not_le.mpr hlt) he)
+  · exact qP ha hb (not_le.mpr hgt) he
 
 def IsReg (st : Stacks) (r : ℕ) : Prop := (st r).length = 1
 
@@ -1814,13 +1814,13 @@ def ConstOK (st : Stacks) : Prop :=
 
 lemma isReg_singleton (x : ℝ) : ([x] : List ℝ).length = 1 := rfl
 
-lemma isReg_head {st : Stacks} {r : ℕ} (h : IsReg st r) : ∃ x, st r = [x] := by
+lemma zj {st : Stacks} {r : ℕ} (h : IsReg st r) : ∃ x, st r = [x] := by
   rcases hr : st r with _ | ⟨x, _ | _⟩
   · simp [IsReg, hr] at h
   · exact ⟨x, rfl⟩
   · simp [IsReg, hr] at h
 
-lemma constOK_update {st : Stacks} {r : ℕ} {v : List ℝ} (hc : ConstOK st)
+lemma qj {st : Stacks} {r : ℕ} {v : List ℝ} (hc : ConstOK st)
     (hr : r = 0 ∨ 9 < r ∨ (r = 9 ∧ v.length = 1)) :
     ConstOK (Function.update st r v) := by
   rcases hc with ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩
@@ -1877,13 +1877,13 @@ def setDiv (r a b : ℕ) : Prog :=
 def incReg (r : ℕ) : Prog := setAdd r r 2
 def decReg (r : ℕ) : Prog := setSub r r 2
 
-lemma finish_tmp_update {r : ℕ} {old val : ℝ} {st : Stacks}
+lemma zO {r : ℕ} {old val : ℝ} {st : Stacks}
     (htmp : st 8 = []) (hr : st r = [old]) (hne : r ≠ 8) :
     let st1 := put st 8 val
     let st2 := Function.update st1 r []
     let st3 := put st2 r val
     let st4 := Function.update st3 8 []
-    SafeExec (Prog.seq (.raw (.pop r)) (Prog.seq (.raw (.copy 8 r)) (.raw (.pop 8)))) st1 st4 ∧
+    qF (Prog.seq (.raw (.pop r)) (Prog.seq (.raw (.copy 8 r)) (.raw (.pop 8)))) st1 st4 ∧
       st4 = Function.update st r [val] := by
   intro st1 st2 st3 st4
   have hr1 : st1 r = [old] := by
@@ -1894,10 +1894,10 @@ lemma finish_tmp_update {r : ℕ} {old val : ℝ} {st : Stacks}
     simp [st2]
   have ht3 : st3 8 = [val] := by
     simp [st3, put, ht2, Function.update_of_ne hne.symm]
-  have h1 := safeExec_pop hr1
-  have h2 := safeExec_copy (a := 8) (d := r) (x := val) (st := st2) (by simp [ht2])
-  have h3 := safeExec_pop (d := 8) (x := val) (xs := []) (st := st3) ht3
-  refine ⟨safeExec_seq h1 (safeExec_seq h2 h3), ?_⟩
+  have h1 := qm hr1
+  have h2 := qV (a := 8) (d := r) (x := val) (st := st2) (by simp [ht2])
+  have h3 := qm (d := 8) (x := val) (xs := []) (st := st3) ht3
+  refine ⟨qA h1 (qA h2 h3), ?_⟩
   funext s
   by_cases hs1 : s = 8
   · subst hs1; simp [st4, Function.update_of_ne hne.symm, htmp]
@@ -1905,62 +1905,62 @@ lemma finish_tmp_update {r : ℕ} {old val : ℝ} {st : Stacks}
     · subst hs2; simp [st4, st3, put, hr2, Function.update_of_ne hne]
     · simp [st4, st3, st2, st1, put, hs1, hs2]
 
-lemma safeExec_setQ {r : ℕ} (q : ℚ) {st : Stacks} (hr : IsReg st r) :
-    SafeExec (setQ r q) st (Function.update st r [(q : ℝ)]) := by
-  obtain ⟨old, hold⟩ := isReg_head hr
-  have h1 := safeExec_pop hold
-  have h2 := safeExec_push r q (Function.update st r [])
+lemma zD {r : ℕ} (q : ℚ) {st : Stacks} (hr : IsReg st r) :
+    qF (setQ r q) st (Function.update st r [(q : ℝ)]) := by
+  obtain ⟨old, hold⟩ := zj hr
+  have h1 := qm hold
+  have h2 := qT r q (Function.update st r [])
   have heq : put (Function.update st r []) r (q : ℝ) = Function.update st r [(q : ℝ)] := by
     funext s; by_cases hs : s = r <;> simp [put, hs]
-  exact heq ▸ safeExec_seq h1 h2
+  exact heq ▸ qA h1 h2
 
 lemma safeExec_setCopy {r a : ℕ} {x : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : IsReg st r) (hne : r ≠ 8) (ha : (st a).head? = some x) :
-    SafeExec (setCopy r a) st (Function.update st r [x]) := by
-  obtain ⟨old, hold⟩ := isReg_head hr
-  obtain ⟨hrest, heq⟩ := finish_tmp_update hc.2.2.2.2.2.2.2.1 hold hne (val := x)
-  exact heq ▸ safeExec_seq (safeExec_copy ha) hrest
+    qF (setCopy r a) st (Function.update st r [x]) := by
+  obtain ⟨old, hold⟩ := zj hr
+  obtain ⟨hrest, heq⟩ := zO hc.2.2.2.2.2.2.2.1 hold hne (val := x)
+  exact heq ▸ qA (qV ha) hrest
 
 lemma safeExec_setAdd {r a b : ℕ} {x y : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : IsReg st r) (hne : r ≠ 8)
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) :
-    SafeExec (setAdd r a b) st (Function.update st r [x + y]) := by
-  obtain ⟨old, hold⟩ := isReg_head hr
-  obtain ⟨hrest, heq⟩ := finish_tmp_update hc.2.2.2.2.2.2.2.1 hold hne (val := x + y)
-  exact heq ▸ safeExec_seq (safeExec_add ha hb) hrest
+    qF (setAdd r a b) st (Function.update st r [x + y]) := by
+  obtain ⟨old, hold⟩ := zj hr
+  obtain ⟨hrest, heq⟩ := zO hc.2.2.2.2.2.2.2.1 hold hne (val := x + y)
+  exact heq ▸ qA (safeExec_add ha hb) hrest
 
 lemma safeExec_setSub {r a b : ℕ} {x y : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : IsReg st r) (hne : r ≠ 8)
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) :
-    SafeExec (setSub r a b) st (Function.update st r [x - y]) := by
-  obtain ⟨old, hold⟩ := isReg_head hr
-  obtain ⟨hrest, heq⟩ := finish_tmp_update hc.2.2.2.2.2.2.2.1 hold hne (val := x - y)
-  exact heq ▸ safeExec_seq (safeExec_sub ha hb) hrest
+    qF (setSub r a b) st (Function.update st r [x - y]) := by
+  obtain ⟨old, hold⟩ := zj hr
+  obtain ⟨hrest, heq⟩ := zO hc.2.2.2.2.2.2.2.1 hold hne (val := x - y)
+  exact heq ▸ qA (safeExec_sub ha hb) hrest
 
 lemma safeExec_setMul {r a b : ℕ} {x y : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : IsReg st r) (hne : r ≠ 8)
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) :
-    SafeExec (setMul r a b) st (Function.update st r [x * y]) := by
-  obtain ⟨old, hold⟩ := isReg_head hr
-  obtain ⟨hrest, heq⟩ := finish_tmp_update hc.2.2.2.2.2.2.2.1 hold hne (val := x * y)
-  exact heq ▸ safeExec_seq (safeExec_mul ha hb) hrest
+    qF (setMul r a b) st (Function.update st r [x * y]) := by
+  obtain ⟨old, hold⟩ := zj hr
+  obtain ⟨hrest, heq⟩ := zO hc.2.2.2.2.2.2.2.1 hold hne (val := x * y)
+  exact heq ▸ qA (safeExec_mul ha hb) hrest
 
 lemma safeExec_setDiv {r a b : ℕ} {x y : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : IsReg st r) (hne : r ≠ 8)
     (ha : (st a).head? = some x) (hb : (st b).head? = some y) (hy : y ≠ 0) :
-    SafeExec (setDiv r a b) st (Function.update st r [x / y]) := by
-  obtain ⟨old, hold⟩ := isReg_head hr
-  obtain ⟨hrest, heq⟩ := finish_tmp_update hc.2.2.2.2.2.2.2.1 hold hne (val := x / y)
-  exact heq ▸ safeExec_seq (safeExec_div ha hb hy) hrest
+    qF (setDiv r a b) st (Function.update st r [x / y]) := by
+  obtain ⟨old, hold⟩ := zj hr
+  obtain ⟨hrest, heq⟩ := zO hc.2.2.2.2.2.2.2.1 hold hne (val := x / y)
+  exact heq ▸ qA (safeExec_div ha hb hy) hrest
 
-lemma safeExec_incReg {r : ℕ} {x : ℝ} {st : Stacks}
+lemma qn {r : ℕ} {x : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : st r = [x]) (hne : r ≠ 8) :
-    SafeExec (incReg r) st (Function.update st r [x + 1]) :=
+    qF (incReg r) st (Function.update st r [x + 1]) :=
   safeExec_setAdd hc (by simp [IsReg, hr]) hne (by simp [hr]) (by simp [hc.2.1])
 
 lemma safeExec_decReg {r : ℕ} {x : ℝ} {st : Stacks}
     (hc : ConstOK st) (hr : st r = [x]) (hne : r ≠ 8) :
-    SafeExec (decReg r) st (Function.update st r [x - 1]) :=
+    qF (decReg r) st (Function.update st r [x - 1]) :=
   safeExec_setSub hc (by simp [IsReg, hr]) hne (by simp [hr]) (by simp [hc.2.1])
 
 def forNat (idx lim : ℕ) (body : Prog) : Prog :=
@@ -1969,27 +1969,27 @@ def forNat (idx lim : ℕ) (body : Prog) : Prog :=
     (incReg idx)))))
   (decReg idx))
 
-lemma safeExec_forNat {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stacks → Prop) {st0 : Stacks}
+lemma zZ {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stacks → Prop) {st0 : Stacks}
     (hidx : idx = 9 ∨ 9 < idx) (hlim : 9 < lim) (hne : idx ≠ lim)
     (hwlim : body.writes lim = false)
     (hc0 : ConstOK st0) (hidx0 : IsReg st0 idx) (hlim0 : st0 lim = [(n : ℝ)])
     (hP0 : P 0 st0)
     (hP_idx : ∀ t st (v : ℝ), P t st → P t (Function.update st idx [v]))
     (hstep : ∀ t < n, ∀ st, ConstOK st → st idx = [(t : ℝ)] → st lim = [(n : ℝ)] → P t st →
-      ∃ st', SafeExec body st st' ∧ ConstOK st' ∧ st' idx = [(t : ℝ)] ∧ P (t + 1) st') :
-    ∃ stf, SafeExec (forNat idx lim body) st0 stf ∧ ConstOK stf ∧
+      ∃ st', qF body st st' ∧ ConstOK st' ∧ st' idx = [(t : ℝ)] ∧ P (t + 1) st') :
+    ∃ stf, qF (forNat idx lim body) st0 stf ∧ ConstOK stf ∧
       stf idx = [(n : ℝ)] ∧ stf lim = [(n : ℝ)] ∧ P n stf := by
   have hidx_tmp : idx ≠ 8 := by
     omega
   have hcu : ∀ {st : Stacks} (hc : ConstOK st) (v : ℝ),
       ConstOK (Function.update st idx [v]) := fun hc v => by
-    apply constOK_update hc
+    apply qj hc
     rcases hidx with rfl | h
     · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
     · exact Or.inr (Or.inl h)
   have hloop : ∀ k, k ≤ n → ∀ st, ConstOK st → st idx = [((n - k : ℕ) : ℝ) + 1] →
       st lim = [(n : ℝ)] → P (n - k) st →
-      ∃ stf, SafeExec (.whileLE idx lim (Prog.seq (decReg idx) (Prog.seq body (Prog.seq
+      ∃ stf, qF (.whileLE idx lim (Prog.seq (decReg idx) (Prog.seq body (Prog.seq
         (incReg idx) (incReg idx))))) st stf ∧
         ConstOK stf ∧ stf idx = [(n : ℝ) + 1] ∧ stf lim = [(n : ℝ)] ∧ P n stf := by
     intro k
@@ -1997,7 +1997,7 @@ lemma safeExec_forNat {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stack
     | zero =>
       intro _ st hc hi hl hp
       simp only [Nat.sub_zero] at hi hp
-      refine ⟨st, safeExec_whileLE_false (x := (n : ℝ) + 1) (y :=
+      refine ⟨st, qw (x := (n : ℝ) + 1) (y :=
         (n : ℝ)) (by simp [hi]) (by simp [hl]) (by linarith),
         hc, hi, hl, hp⟩
     | succ k ih =>
@@ -2018,10 +2018,10 @@ lemma safeExec_forNat {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stack
       obtain ⟨st2, hb, hc2, hi2, hp2⟩ :=
         hstep t htn st1 hc1 (by simp [st1]) hl1 (hP_idx t st _ hp)
       have hl2 : st2 lim = [(n : ℝ)] := (hb.2 lim hwlim).trans hl1
-      have hinc1 := safeExec_incReg hc2 hi2 hidx_tmp
+      have hinc1 := qn hc2 hi2 hidx_tmp
       set st3 := Function.update st2 idx [(t : ℝ) + 1]
       have hc3 : ConstOK st3 := hcu hc2 _
-      have hinc2 := safeExec_incReg hc3 (by simp [st3] : st3 idx = [(t : ℝ) + 1]) hidx_tmp
+      have hinc2 := qn hc3 (by simp [st3] : st3 idx = [(t : ℝ) + 1]) hidx_tmp
       set st4 := Function.update st3 idx [((t : ℝ) + 1) + 1]
       have hc4 : ConstOK st4 := hcu hc3 _
       have hnk : n - k = t + 1 := by
@@ -2033,12 +2033,12 @@ lemma safeExec_forNat {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stack
       have hp4 : P (n - k) st4 := by
         rw [hnk]
         exact hP_idx (t + 1) st3 _ (hP_idx (t + 1) st2 _ hp2)
-      have hbody := safeExec_seq hdec (safeExec_seq hb (safeExec_seq hinc1 hinc2))
+      have hbody := qA hdec (qA hb (qA hinc1 hinc2))
       obtain ⟨stf, hw, hcf, hif, hlf, hpf⟩ := ih (by omega) st4 hc4 hi4 hl4 hp4
-      exact ⟨stf, safeExec_whileLE_step (by simp [hi]) (by simp [hl]) hle hbody hw,
+      exact ⟨stf, qh (by simp [hi]) (by simp [hl]) hle hbody hw,
         hcf, hif, hlf, hpf⟩
-  have hinit : SafeExec (setQ idx 1) st0 (Function.update st0 idx [(1 : ℝ)]) :=
-    by simpa using safeExec_setQ (r := idx) 1 hidx0
+  have hinit : qF (setQ idx 1) st0 (Function.update st0 idx [(1 : ℝ)]) :=
+    by simpa using zD (r := idx) 1 hidx0
   set sti := Function.update st0 idx [(1 : ℝ)]
   have hci : ConstOK sti := hcu hc0 _
   have hii : sti idx = [((n - n : ℕ) : ℝ) + 1] := by
@@ -2053,13 +2053,13 @@ lemma safeExec_forNat {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stack
     ring
   rw [hsub] at hfin
   refine ⟨Function.update stm idx [(n : ℝ)],
-    safeExec_seq hinit (safeExec_seq hw hfin), hcu hcm _,
+    qA hinit (qA hw hfin), hcu hcm _,
     by simp, by simp [Function.update_of_ne hne.symm, hlm], hP_idx n stm _ hpm⟩
 
 def revMove (src dst cnt : ℕ) : Prog :=
   forNat 9 cnt (Prog.seq (.raw (.copy src dst)) (.raw (.pop src)))
 
-def moveKeep (src dst cnt : ℕ) : Prog :=
+def zI (src dst cnt : ℕ) : Prog :=
   Prog.seq (revMove src 55 cnt)
   (revMove 55 dst cnt)
 
@@ -2080,18 +2080,18 @@ def writeAt (arr idx val : ℕ) : Prog :=
   (Prog.seq (.raw (.copy val arr))
   (revMove 55 arr idx)))
 
-lemma safeExec_revMove {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Stacks}
+lemma qq {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Stacks}
     (hsrc : src = 0 ∨ 9 < src) (hdst : dst = 0 ∨ 9 < dst) (hcnt : 9 < cnt)
     (hsd : src ≠ dst) (hsc : src ≠ cnt) (hdc : dst ≠ cnt)
     (hc0 : ConstOK st0) (hsrc0 : st0 src = pre ++ rest) (hdst0 : st0 dst = dst0)
     (hcnt0 : st0 cnt = [(pre.length : ℝ)]) :
-    ∃ stf, SafeExec (revMove src dst cnt) st0 stf ∧ ConstOK stf ∧
+    ∃ stf, qF (revMove src dst cnt) st0 stf ∧ ConstOK stf ∧
       stf src = rest ∧ stf dst = pre.reverse ++ dst0 := by
   have hwl : (Prog.seq (Prog.raw (.copy src dst)) (.raw (.pop src))).writes cnt = false := by
-    simp [Prog.writes, opWrites, hsc, hdc]
+    simp [Prog.writes, qa, hsc, hdc]
   let P (t : ℕ) (st : Stacks) : Prop :=
     st src = pre.drop t ++ rest ∧ st dst = (pre.take t).reverse ++ dst0
-  obtain ⟨stf, hex, hcf, _, _, hp⟩ := safeExec_forNat (idx := 9) (lim := cnt)
+  obtain ⟨stf, hex, hcf, _, _, hp⟩ := zZ (idx := 9) (lim := cnt)
     pre.length P (Or.inl rfl) hcnt (by omega) hwl hc0 hc0.2.2.2.2.2.2.2.2 hcnt0
     ⟨by simpa using hsrc0, by simpa using hdst0⟩
     (fun t st v ⟨h1, h2⟩ =>
@@ -2102,14 +2102,14 @@ lemma safeExec_revMove {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Sta
     (fun t htn st hc hi _ ⟨hs1, hs2⟩ => by
       have hdrop : pre.drop t = pre[t] :: pre.drop (t + 1) := List.drop_eq_getElem_cons htn
       rw [hdrop, List.cons_append] at hs1
-      have h1 := safeExec_copy (a := src) (d := dst) (x := pre[t]) (st := st) (by simp [hs1])
+      have h1 := qV (a := src) (d := dst) (x := pre[t]) (st := st) (by simp [hs1])
       set st1 := put st dst pre[t]
       have hs1' : st1 src = pre[t] :: (pre.drop (t + 1) ++ rest) := by
         simp [st1, put, Function.update_of_ne hsd, hs1]
-      have h2 := safeExec_pop hs1'
+      have h2 := qm hs1'
       set st2 := Function.update st1 src (pre.drop (t + 1) ++ rest)
-      have hc1 : ConstOK st1 := constOK_update hc (by rcases hdst with rfl | h <;> omega)
-      have hc2 : ConstOK st2 := constOK_update hc1 (by rcases hsrc with rfl | h <;> omega)
+      have hc1 : ConstOK st1 := qj hc (by rcases hdst with rfl | h <;> omega)
+      have hc2 : ConstOK st2 := qj hc1 (by rcases hsrc with rfl | h <;> omega)
       have hi2 : st2 9 = [(t : ℝ)] := by
         simp [st2, st1, put,
           Function.update_of_ne (by rcases hsrc with rfl | h <;> omega : 9 ≠ src),
@@ -2119,12 +2119,12 @@ lemma safeExec_revMove {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Sta
           List.reverse_append, List.reverse_singleton, List.singleton_append]
       have hd2 : st2 dst = (pre.take (t + 1)).reverse ++ dst0 := by
         simp [st2, st1, put, Function.update_of_ne hsd.symm, hs2, htake]
-      exact ⟨st2, safeExec_seq h1 h2, hc2, hi2, by simp [st2], hd2⟩)
+      exact ⟨st2, qA h1 h2, hc2, hi2, by simp [st2], hd2⟩)
   exact ⟨stf, hex, hcf, by simpa using hp.1, by simpa using hp.2⟩
 
-lemma revMove_writes_false {src dst cnt r : ℕ} (h1 : src ≠ r) (h2 : dst ≠ r)
+lemma qD {src dst cnt r : ℕ} (h1 : src ≠ r) (h2 : dst ≠ r)
     (h3 : 9 ≠ r) (h4 : 8 ≠ r) : (revMove src dst cnt).writes r = false := by
-  simp [revMove, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, opWrites,
+  simp [revMove, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, qa,
     h1, h2, h3, h4]
 
 lemma safeExec_moveKeep {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Stacks}
@@ -2135,32 +2135,32 @@ lemma safeExec_moveKeep {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : St
     (hc0 : ConstOK st0) (hrev0 : st0 55 = [])
     (hsrc0 : st0 src = pre ++ rest) (hdst0 : st0 dst = dst0)
     (hcnt0 : st0 cnt = [(pre.length : ℝ)]) :
-    ∃ stf, SafeExec (moveKeep src dst cnt) st0 stf ∧ ConstOK stf ∧ stf 55 = [] ∧
+    ∃ stf, qF (zI src dst cnt) st0 stf ∧ ConstOK stf ∧ stf 55 = [] ∧
       stf src = rest ∧ stf dst = pre ++ dst0 := by
-  obtain ⟨st1, h1, hc1, hs1, hr1⟩ := safeExec_revMove hsrc.1 (Or.inr (by omega)) hcnt.1
+  obtain ⟨st1, h1, hc1, hs1, hr1⟩ := qq hsrc.1 (Or.inr (by omega)) hcnt.1
     hsrc.2 hsc hcnt.2.symm hc0 hsrc0 hrev0 hcnt0
   rw [List.append_nil] at hr1
   have hcnt1 : st1 cnt = [(pre.reverse.length : ℝ)] := by
     rw [List.length_reverse]
     refine (h1.2 cnt ?_).trans hcnt0
-    exact revMove_writes_false hsc hcnt.2.symm (by omega) (by omega)
+    exact qD hsc hcnt.2.symm (by omega) (by omega)
   have hdst1 : st1 dst = dst0 := by
     refine (h1.2 dst ?_).trans hdst0
-    simp [revMove, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, opWrites,
+    simp [revMove, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, qa,
       hsd, hdst.2.symm, (by rcases hdst with rfl | h <;> omega : 9 ≠ dst),
         (by rcases hdst.1 with rfl | h <;> omega : 8 ≠ dst)]
-  obtain ⟨st2, h2, hc2, hr2, hd2⟩ := safeExec_revMove (src := 55) (dst := dst) (cnt := cnt)
+  obtain ⟨st2, h2, hc2, hr2, hd2⟩ := qq (src := 55) (dst := dst) (cnt := cnt)
     (pre := pre.reverse) (rest := []) (Or.inr (by omega)) hdst.1 hcnt.1
     hdst.2.symm hcnt.2.symm hdc hc1 (by simp [hr1]) hdst1 hcnt1
   rw [List.reverse_reverse] at hd2
   have hs2 : st2 src = rest := by
     refine (h2.2 src ?_).trans hs1
-    simp [revMove, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, opWrites,
+    simp [revMove, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, qa,
       hsd.symm, hsrc.2.symm, (by rcases hsrc with rfl | h <;> omega : 9 ≠ src),
         (by rcases hsrc.1 with rfl | h <;> omega : 8 ≠ src)]
-  exact ⟨st2, safeExec_seq h1 h2, hc2, hr2, hs2, hd2⟩
+  exact ⟨st2, qA h1 h2, hc2, hr2, hs2, hd2⟩
 
-def isScalar (r : ℕ) : Bool :=
+def qN (r : ℕ) : Bool :=
   (10 ≤ r && r ≤ 54) &&
     !(r == 12 || r == 17 || r == 18 || r == 19 || r == 35 || r == 37 ||
       r == 39 || r == 41 || r == 43 || r == 44 || r == 45 ||
@@ -2171,17 +2171,17 @@ def isArr (s : ℕ) : Bool :=
   s == 37 || s == 39 || s == 41 || s == 43 || s == 44 ||
   s == 45 || s == 46 || s == 47
 
-lemma isArr_bounds {s : ℕ} (h : isArr s = true) :
-    (s = 0 ∨ 9 < s) ∧ s ≠ 55 ∧ isScalar s = false := by
+lemma qL {s : ℕ} (h : isArr s = true) :
+    (s = 0 ∨ 9 < s) ∧ s ≠ 55 ∧ qN s = false := by
   simp only [isArr, Bool.or_eq_true, beq_iff_eq] at h
   rcases h with (((((((((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) |
-    rfl) | rfl) | rfl) | rfl) | rfl) | rfl) <;> simp [isScalar]
+    rfl) | rfl) | rfl) | rfl) | rfl) | rfl) <;> simp [qN]
 
-lemma isScalar_bounds {r : ℕ} (h : isScalar r = true) :
+lemma qE {r : ℕ} (h : qN r = true) :
     9 < r ∧ r ≠ 55 ∧ r ≠ 8 ∧ r ≠ 9 ∧ isArr r = false := by
   have h1 : 9 < r := by
     by_contra hle
-    have hf : isScalar r = false :=
+    have hf : qN r = false :=
       match r, Nat.not_lt.mp hle with
       | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ | 7, _ | 8, _ | 9, _ => rfl
       | _ + 10, h' => absurd h' (by omega)
@@ -2199,110 +2199,110 @@ lemma isScalar_bounds {r : ℕ} (h : isScalar r = true) :
   exact ⟨h1, h2, h3, h4, h5⟩
 
 def MOK (st : Stacks) : Prop :=
-  ConstOK st ∧ st 55 = [] ∧ ∀ r, isScalar r = true → IsReg st r
+  ConstOK st ∧ st 55 = [] ∧ ∀ r, qN r = true → IsReg st r
 
-lemma mok_reg {st : Stacks} (hm : MOK st) {r : ℕ} (hr : isScalar r = true) : IsReg st r :=
+lemma mok_reg {st : Stacks} (hm : MOK st) {r : ℕ} (hr : qN r = true) : IsReg st r :=
   hm.2.2 r hr
 
-lemma mok_upd_reg {st : Stacks} (hm : MOK st) {r : ℕ} (hr : isScalar r = true) (v : ℝ) :
+lemma qW {st : Stacks} (hm : MOK st) {r : ℕ} (hr : qN r = true) (v : ℝ) :
     MOK (Function.update st r [v]) := by
-  obtain ⟨h1, h2, _, _, _⟩ := isScalar_bounds hr
-  refine ⟨constOK_update hm.1 (Or.inr (Or.inl h1)),
+  obtain ⟨h1, h2, _, _, _⟩ := qE hr
+  refine ⟨qj hm.1 (Or.inr (Or.inl h1)),
     by simp [Function.update_of_ne h2.symm, hm.2.1], fun s hs => ?_⟩
   by_cases heq : s = r
   · subst heq; simp [IsReg]
   · simpa [IsReg, Function.update_of_ne heq] using hm.2.2 s hs
 
-lemma mok_upd_arr {st : Stacks} (hm : MOK st) {a : ℕ} (ha : isArr a = true) (l : List ℝ) :
+lemma qY {st : Stacks} (hm : MOK st) {a : ℕ} (ha : isArr a = true) (l : List ℝ) :
     MOK (Function.update st a l) := by
-  obtain ⟨h1, h2, h3⟩ := isArr_bounds ha
-  refine ⟨constOK_update hm.1 (by
+  obtain ⟨h1, h2, h3⟩ := qL ha
+  refine ⟨qj hm.1 (by
     rcases h1 with rfl | h; exact Or.inl rfl;
     exact Or.inr (Or.inl h)),
     by simp [Function.update_of_ne h2.symm, hm.2.1], fun s hs => ?_⟩
   have hne : s ≠ a := fun e => by rw [e, h3] at hs; cases hs
   simpa [IsReg, Function.update_of_ne hne] using hm.2.2 s hs
 
-lemma mok_of_revMove {p : Prog} {st0 stf : Stacks} (hex : SafeExec p st0 stf)
+lemma zz {p : Prog} {st0 stf : Stacks} (hex : qF p st0 stf)
     (hcf : ConstOK stf) (hrev : stf 55 = []) (hm0 : MOK st0)
-    (hpres : ∀ r, isScalar r = true → p.writes r = false) : MOK stf :=
+    (hpres : ∀ r, qN r = true → p.writes r = false) : MOK stf :=
   ⟨hcf, hrev, fun r hr => by unfold IsReg; rw [hex.2 r (hpres r hr)]; exact hm0.2.2 r hr⟩
 
-lemma moveKeep_mok {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Stacks}
-    (hsrc : isArr src = true) (hdst : isArr dst = true) (hcnt : isScalar cnt = true)
+lemma zJ {src dst cnt : ℕ} {pre rest dst0 : List ℝ} {st0 : Stacks}
+    (hsrc : isArr src = true) (hdst : isArr dst = true) (hcnt : qN cnt = true)
     (hsd : src ≠ dst)
     (hm0 : MOK st0) (hsrc0 : st0 src = pre ++ rest) (hdst0 : st0 dst = dst0)
     (hcnt0 : st0 cnt = [(pre.length : ℝ)]) :
-    ∃ stf, SafeExec (moveKeep src dst cnt) st0 stf ∧ MOK stf ∧
+    ∃ stf, qF (zI src dst cnt) st0 stf ∧ MOK stf ∧
       stf src = rest ∧ stf dst = pre ++ dst0 := by
-  have bs := isArr_bounds hsrc
-  have bd := isArr_bounds hdst
-  have bc := isScalar_bounds hcnt
+  have bs := qL hsrc
+  have bd := qL hdst
+  have bc := qE hcnt
   have hsc : src ≠ cnt := fun e => by rw [e, bc.2.2.2.2] at hsrc; cases hsrc
   have hdc : dst ≠ cnt := fun e => by rw [e, bc.2.2.2.2] at hdst; cases hdst
   obtain ⟨stf, hex, hcf, hrev, hs, hd⟩ := safeExec_moveKeep ⟨bs.1, bs.2.1⟩ ⟨bd.1, bd.2.1⟩
     ⟨bc.1, bc.2.1⟩ hsd hsc hdc hm0.1 hm0.2.1 hsrc0 hdst0 hcnt0
-  refine ⟨stf, hex, mok_of_revMove hex hcf hrev hm0 fun r hr => ?_, hs, hd⟩
-  have br := isScalar_bounds hr
+  refine ⟨stf, hex, zz hex hcf hrev hm0 fun r hr => ?_, hs, hd⟩
+  have br := qE hr
   have hsr : src ≠ r := fun e => by rw [← e, bs.2.2] at hr; cases hr
   have hdr : dst ≠ r := fun e => by rw [← e, bd.2.2] at hr; cases hr
-  simp [moveKeep, Prog.writes,
-    revMove_writes_false hsr br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm,
-    revMove_writes_false br.2.1.symm hdr br.2.2.2.1.symm br.2.2.1.symm]
+  simp [zI, Prog.writes,
+    qD hsr br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm,
+    qD br.2.1.symm hdr br.2.2.2.1.symm br.2.2.1.symm]
 
-lemma clearN_mok {src cnt : ℕ} {pre rest : List ℝ} {st0 : Stacks}
-    (hsrc : isArr src = true) (hcnt : isScalar cnt = true)
+lemma zc {src cnt : ℕ} {pre rest : List ℝ} {st0 : Stacks}
+    (hsrc : isArr src = true) (hcnt : qN cnt = true)
     (hm0 : MOK st0) (hsrc0 : st0 src = pre ++ rest) (hcnt0 : st0 cnt = [(pre.length : ℝ)]) :
-    ∃ stf, SafeExec (clearN src cnt) st0 stf ∧ MOK stf ∧ stf src = rest := by
-  have bs := isArr_bounds hsrc
-  have bc := isScalar_bounds hcnt
+    ∃ stf, qF (clearN src cnt) st0 stf ∧ MOK stf ∧ stf src = rest := by
+  have bs := qL hsrc
+  have bc := qE hcnt
   have hsc : src ≠ cnt := fun e => by rw [e, bc.2.2.2.2] at hsrc; cases hsrc
   have hwl : (Prog.raw (.pop src)).writes cnt = false := by
-    simp [Prog.writes, opWrites, hsc]
-  obtain ⟨stf, hex, hcf, _, _, hp⟩ := safeExec_forNat (idx := 9) (lim := cnt)
+    simp [Prog.writes, qa, hsc]
+  obtain ⟨stf, hex, hcf, _, _, hp⟩ := zZ (idx := 9) (lim := cnt)
     pre.length (fun t st => MOK st ∧ st src = pre.drop t ++ rest)
     (Or.inl rfl) bc.1 (by omega) hwl hm0.1 hm0.1.2.2.2.2.2.2.2.2 hcnt0
     ⟨hm0, by simpa using hsrc0⟩
     (fun _ st v ⟨hm, hs⟩ =>
-      ⟨⟨constOK_update hm.1 (Or.inr (Or.inr ⟨rfl, isReg_singleton v⟩)),
+      ⟨⟨qj hm.1 (Or.inr (Or.inr ⟨rfl, isReg_singleton v⟩)),
         by simp [hm.2.1],
         fun r hr => by
-          unfold IsReg; rw [Function.update_of_ne (isScalar_bounds hr).2.2.2.1];
+          unfold IsReg; rw [Function.update_of_ne (qE hr).2.2.2.1];
                         exact hm.2.2 r hr⟩,
        by rwa [Function.update_of_ne (by rcases bs.1 with rfl | h <;> omega : src ≠ 9)]⟩)
     (fun t htn st _ hi _ ⟨hm, hs⟩ => by
       rw [List.drop_eq_getElem_cons htn, List.cons_append] at hs
-      have hp := safeExec_pop hs
-      have hm' := mok_upd_arr hm hsrc (pre.drop (t + 1) ++ rest)
+      have hp := qm hs
+      have hm' := qY hm hsrc (pre.drop (t + 1) ++ rest)
       have hi' : Function.update st src (pre.drop (t + 1) ++ rest) 9 = [(t : ℝ)] := by
         simp [Function.update_of_ne (by rcases bs.1 with rfl | h <;> omega : 9 ≠ src), hi]
       exact ⟨_, hp, hm'.1, hi', hm', by simp⟩)
   exact ⟨stf, hex, hp.1, by simpa using hp.2⟩
 
 lemma pushZeros_mok {dst cnt : ℕ} (n : ℕ) {st0 : Stacks}
-    (hdst : isArr dst = true) (hcnt : isScalar cnt = true)
+    (hdst : isArr dst = true) (hcnt : qN cnt = true)
     (hm0 : MOK st0) (hcnt0 : st0 cnt = [(n : ℝ)]) :
-    ∃ stf, SafeExec (pushZeros dst cnt) st0 stf ∧ MOK stf ∧
+    ∃ stf, qF (pushZeros dst cnt) st0 stf ∧ MOK stf ∧
       stf dst = List.replicate n (0 : ℝ) ++ st0 dst := by
-  have bd := isArr_bounds hdst
-  have bc := isScalar_bounds hcnt
+  have bd := qL hdst
+  have bc := qE hcnt
   have hdc : dst ≠ cnt := fun e => by rw [e, bc.2.2.2.2] at hdst; cases hdst
   have hwl : (Prog.raw (.push dst 0)).writes cnt = false := by
-    simp [Prog.writes, opWrites, hdc]
-  obtain ⟨stf, hex, _, _, _, hp⟩ := safeExec_forNat (idx := 9) (lim := cnt)
+    simp [Prog.writes, qa, hdc]
+  obtain ⟨stf, hex, _, _, _, hp⟩ := zZ (idx := 9) (lim := cnt)
     n (fun t st => MOK st ∧ st dst = List.replicate t (0 : ℝ) ++ st0 dst)
     (Or.inl rfl) bc.1 (by omega) hwl hm0.1 hm0.1.2.2.2.2.2.2.2.2 hcnt0
     ⟨hm0, by simp⟩
     (fun _ st v ⟨hm, hd⟩ =>
-      ⟨⟨constOK_update hm.1 (Or.inr (Or.inr ⟨rfl, isReg_singleton v⟩)),
+      ⟨⟨qj hm.1 (Or.inr (Or.inr ⟨rfl, isReg_singleton v⟩)),
         by simp [hm.2.1],
         fun r hr => by
-          unfold IsReg; rw [Function.update_of_ne (isScalar_bounds hr).2.2.2.1];
+          unfold IsReg; rw [Function.update_of_ne (qE hr).2.2.2.1];
                         exact hm.2.2 r hr⟩,
        by rwa [Function.update_of_ne (by rcases bd.1 with rfl | h <;> omega : dst ≠ 9)]⟩)
     (fun t _ st _ hi _ ⟨hm, hd⟩ => by
-      have hp := safeExec_push dst 0 st
-      have hm' : MOK (put st dst ((0 : ℚ) : ℝ)) := mok_upd_arr hm hdst _
+      have hp := qT dst 0 st
+      have hm' : MOK (put st dst ((0 : ℚ) : ℝ)) := qY hm hdst _
       have hi' : put st dst ((0 : ℚ) : ℝ) 9 = [(t : ℝ)] := by
         simp [put, Function.update_of_ne (by rcases bd.1 with rfl | h <;> omega : 9 ≠ dst), hi]
       refine ⟨_, hp, hm'.1, hi', hm', ?_⟩
@@ -2310,29 +2310,29 @@ lemma pushZeros_mok {dst cnt : ℕ} (n : ℕ) {st0 : Stacks}
   exact ⟨stf, hex, hp.1, hp.2⟩
 
 lemma readAt_mok {arr idx dst : ℕ} {l : List ℝ} {i : ℕ} {st0 : Stacks}
-    (harr : isArr arr = true) (hidx : isScalar idx = true) (hdst : isScalar dst = true)
+    (harr : isArr arr = true) (hidx : qN idx = true) (hdst : qN dst = true)
     (hid : idx ≠ dst)
     (hm0 : MOK st0) (harr0 : st0 arr = l) (hidx0 : st0 idx = [(i : ℝ)]) (hi : i < l.length) :
-    ∃ stf, SafeExec (readAt arr idx dst) st0 stf ∧ MOK stf ∧
+    ∃ stf, qF (readAt arr idx dst) st0 stf ∧ MOK stf ∧
       stf dst = [l[i]] ∧ stf arr = l := by
-  have ba := isArr_bounds harr
-  have bi := isScalar_bounds hidx
-  have bd := isScalar_bounds hdst
+  have ba := qL harr
+  have bi := qE hidx
+  have bd := qE hdst
   have hai : arr ≠ idx := fun e => by rw [e, bi.2.2.2.2] at harr; cases harr
   have had : arr ≠ dst := fun e => by rw [e, bd.2.2.2.2] at harr; cases harr
   have hsplit : l = l.take i ++ (l[i] :: l.drop (i + 1)) := by
     rw [← List.drop_eq_getElem_cons hi, List.take_append_drop]
   have hlen : (l.take i).length = i := List.length_take_of_le hi.le
-  obtain ⟨st1, h1, hc1, ha1, hr1⟩ := safeExec_revMove ba.1 (Or.inr (by omega)) bi.1
+  obtain ⟨st1, h1, hc1, ha1, hr1⟩ := qq ba.1 (Or.inr (by omega)) bi.1
     ba.2.1 hai bi.2.1.symm hm0.1 (hsplit ▸ harr0) hm0.2.1 (hlen.symm ▸ hidx0)
   rw [List.append_nil] at hr1
   have hdst1 : IsReg st1 dst := by
     unfold IsReg;
-      rw [h1.2 dst (revMove_writes_false had bd.2.1.symm bd.2.2.2.1.symm bd.2.2.1.symm)]
+      rw [h1.2 dst (qD had bd.2.1.symm bd.2.2.2.1.symm bd.2.2.1.symm)]
     exact hm0.2.2 dst hdst
   have h2 := safeExec_setCopy hc1 hdst1 bd.2.2.1 (a := arr) (x := l[i]) (by simp [ha1])
   set st2 := Function.update st1 dst [l[i]]
-  have hc2 : ConstOK st2 := constOK_update hc1 (Or.inr (Or.inl bd.1))
+  have hc2 : ConstOK st2 := qj hc1 (Or.inr (Or.inl bd.1))
   have hr2 : st2 55 = (l.take i).reverse ++ [] := by
     simp [st2, Function.update_of_ne bd.2.1.symm, hr1]
   have ha2 : st2 arr = l[i] :: l.drop (i + 1) := by
@@ -2341,57 +2341,57 @@ lemma readAt_mok {arr idx dst : ℕ} {l : List ℝ} {i : ℕ} {st0 : Stacks}
     rw [List.length_reverse, hlen]
     simp only [st2, Function.update_of_ne hid]
     exact (h1.2 idx
-      (revMove_writes_false hai bi.2.1.symm bi.2.2.2.1.symm bi.2.2.1.symm)).trans hidx0
-  obtain ⟨st3, h3, hc3, hr3, ha3⟩ := safeExec_revMove (src := 55) (dst := arr) (cnt := idx)
+      (qD hai bi.2.1.symm bi.2.2.2.1.symm bi.2.2.1.symm)).trans hidx0
+  obtain ⟨st3, h3, hc3, hr3, ha3⟩ := qq (src := 55) (dst := arr) (cnt := idx)
     (Or.inr (by omega)) ba.1 bi.1 ba.2.1.symm bi.2.1.symm hai hc2 hr2 ha2 hidx2
   rw [List.reverse_reverse, ← hsplit] at ha3
   have hd3 : st3 dst = [l[i]] := by
-    rw [h3.2 dst (revMove_writes_false bd.2.1.symm had bd.2.2.2.1.symm bd.2.2.1.symm)]
+    rw [h3.2 dst (qD bd.2.1.symm had bd.2.2.2.1.symm bd.2.2.1.symm)]
     simp [st2]
-  have hex := safeExec_seq h1 (safeExec_seq h2 h3)
+  have hex := qA h1 (qA h2 h3)
   refine ⟨st3, hex, ⟨hc3, hr3, fun r hr => ?_⟩, hd3, ha3⟩
   by_cases hrd : r = dst
   · subst hrd; simp [IsReg, hd3]
-  · have br := isScalar_bounds hr
+  · have br := qE hr
     have har : arr ≠ r := fun e => by rw [← e, ba.2.2] at hr; cases hr
     have hw : (readAt arr idx dst).writes r = false := by
-      have h1w := revMove_writes_false (cnt := idx) har br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm
-      have h2w := revMove_writes_false (cnt := idx) br.2.1.symm har br.2.2.2.1.symm br.2.2.1.symm
-      simp [readAt, setCopy, Prog.writes, h1w, h2w, opWrites, Ne.symm hrd, br.2.2.1.symm]
+      have h1w := qD (cnt := idx) har br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm
+      have h2w := qD (cnt := idx) br.2.1.symm har br.2.2.2.1.symm br.2.2.1.symm
+      simp [readAt, setCopy, Prog.writes, h1w, h2w, qa, Ne.symm hrd, br.2.2.1.symm]
     unfold IsReg; rw [hex.2 r hw]; exact hm0.2.2 r hr
 
-lemma writeAt_mok {arr idx val : ℕ} {l : List ℝ} {i : ℕ} {x : ℝ} {st0 : Stacks}
-    (harr : isArr arr = true) (hidx : isScalar idx = true)
-    (hval : val = 1 ∨ isScalar val = true)
+lemma zl {arr idx val : ℕ} {l : List ℝ} {i : ℕ} {x : ℝ} {st0 : Stacks}
+    (harr : isArr arr = true) (hidx : qN idx = true)
+    (hval : val = 1 ∨ qN val = true)
     (hm0 : MOK st0) (harr0 : st0 arr = l) (hidx0 : st0 idx = [(i : ℝ)])
     (hval0 : st0 val = [x]) (hi : i < l.length) :
-    ∃ stf, SafeExec (writeAt arr idx val) st0 stf ∧ MOK stf ∧ stf arr = l.set i x := by
-  have ba := isArr_bounds harr
-  have bi := isScalar_bounds hidx
+    ∃ stf, qF (writeAt arr idx val) st0 stf ∧ MOK stf ∧ stf arr = l.set i x := by
+  have ba := qL harr
+  have bi := qE hidx
   have hai : arr ≠ idx := fun e => by rw [e, bi.2.2.2.2] at harr; cases harr
   have hsplit : l = l.take i ++ (l[i] :: l.drop (i + 1)) := by
     rw [← List.drop_eq_getElem_cons hi, List.take_append_drop]
   have hlen : (l.take i).length = i := List.length_take_of_le hi.le
-  obtain ⟨st1, h1, hc1, ha1, hr1⟩ := safeExec_revMove ba.1 (Or.inr (by omega)) bi.1
+  obtain ⟨st1, h1, hc1, ha1, hr1⟩ := qq ba.1 (Or.inr (by omega)) bi.1
     ba.2.1 hai bi.2.1.symm hm0.1 (hsplit ▸ harr0) hm0.2.1 (hlen.symm ▸ hidx0)
   rw [List.append_nil] at hr1
-  have h2 := safeExec_pop ha1
+  have h2 := qm ha1
   set st2 := Function.update st1 arr (l.drop (i + 1))
   have hv2 : st2 val = [x] := by
     rcases hval with rfl | hvs
     · have hva : 1 ≠ arr := by
         rcases ba.1 with rfl | h <;> omega
       simp only [st2, Function.update_of_ne hva]
-      exact (h1.2 1 (revMove_writes_false hva.symm (by omega) (by omega) (by omega))).trans hval0
-    · have bv := isScalar_bounds hvs
+      exact (h1.2 1 (qD hva.symm (by omega) (by omega) (by omega))).trans hval0
+    · have bv := qE hvs
       have hva : val ≠ arr := fun e => by rw [e, ba.2.2] at hvs; cases hvs
       simp only [st2, Function.update_of_ne hva]
-      exact (h1.2 val (revMove_writes_false hva.symm bv.2.1.symm bv.2.2.2.1.symm
+      exact (h1.2 val (qD hva.symm bv.2.1.symm bv.2.2.2.1.symm
         bv.2.2.1.symm)).trans hval0
-  have h3 := safeExec_copy (a := val) (d := arr) (x := x) (st := st2) (by simp [hv2])
+  have h3 := qV (a := val) (d := arr) (x := x) (st := st2) (by simp [hv2])
   set st3 := put st2 arr x
-  have hc3 : ConstOK st3 := constOK_update
-    (constOK_update hc1 (by rcases ba.1 with rfl | h; exact Or.inl rfl; exact Or.inr (Or.inl h)))
+  have hc3 : ConstOK st3 := qj
+    (qj hc1 (by rcases ba.1 with rfl | h; exact Or.inl rfl; exact Or.inr (Or.inl h)))
     (by rcases ba.1 with rfl | h; exact Or.inl rfl; exact Or.inr (Or.inl h))
   have hr3 : st3 55 = (l.take i).reverse ++ [] := by
     simp [st3, st2, put, Function.update_of_ne ba.2.1.symm, hr1]
@@ -2401,83 +2401,83 @@ lemma writeAt_mok {arr idx val : ℕ} {l : List ℝ} {i : ℕ} {x : ℝ} {st0 : 
     rw [List.length_reverse, hlen]
     simp only [st3, st2, put, Function.update_of_ne hai.symm]
     exact (h1.2 idx
-      (revMove_writes_false hai bi.2.1.symm bi.2.2.2.1.symm bi.2.2.1.symm)).trans hidx0
-  obtain ⟨st4, h4, hc4, hr4, ha4⟩ := safeExec_revMove (src := 55) (dst := arr) (cnt := idx)
+      (qD hai bi.2.1.symm bi.2.2.2.1.symm bi.2.2.1.symm)).trans hidx0
+  obtain ⟨st4, h4, hc4, hr4, ha4⟩ := qq (src := 55) (dst := arr) (cnt := idx)
     (Or.inr (by omega)) ba.1 bi.1 ba.2.1.symm bi.2.1.symm hai hc3 hr3 ha3 hidx3
   rw [List.reverse_reverse] at ha4
   have hset : l.take i ++ (x :: l.drop (i + 1)) = l.set i x :=
     by rw [List.set_eq_take_append_cons_drop, if_pos hi]
   rw [hset] at ha4
-  have hex := safeExec_seq h1 (safeExec_seq h2 (safeExec_seq h3 h4))
-  refine ⟨st4, hex, mok_of_revMove hex hc4 hr4 hm0 fun r hr => ?_, ha4⟩
-  have br := isScalar_bounds hr
+  have hex := qA h1 (qA h2 (qA h3 h4))
+  refine ⟨st4, hex, zz hex hc4 hr4 hm0 fun r hr => ?_, ha4⟩
+  have br := qE hr
   have har : arr ≠ r := fun e => by rw [← e, ba.2.2] at hr; cases hr
-  have h1w := revMove_writes_false (cnt := idx) har br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm
-  have h2w := revMove_writes_false (cnt := idx) br.2.1.symm har br.2.2.2.1.symm br.2.2.1.symm
-  simp [Prog.writes, h1w, h2w, opWrites, har]
+  have h1w := qD (cnt := idx) har br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm
+  have h2w := qD (cnt := idx) br.2.1.symm har br.2.2.2.1.symm br.2.2.1.symm
+  simp [Prog.writes, h1w, h2w, qa, har]
 
-lemma forNat_mok {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stacks → Prop) {st0 : Stacks}
-    (hidx : isScalar idx = true) (hlim : isScalar lim = true) (hne : idx ≠ lim)
+lemma qS {idx lim : ℕ} {body : Prog} (n : ℕ) (P : ℕ → Stacks → Prop) {st0 : Stacks}
+    (hidx : qN idx = true) (hlim : qN lim = true) (hne : idx ≠ lim)
     (hwlim : body.writes lim = false)
     (hm0 : MOK st0) (hlim0 : st0 lim = [(n : ℝ)])
     (hP0 : P 0 st0)
     (hP_idx : ∀ t st (v : ℝ), P t st → P t (Function.update st idx [v]))
     (hstep : ∀ t < n, ∀ st, MOK st → st idx = [(t : ℝ)] → st lim = [(n : ℝ)] → P t st →
-      ∃ st', SafeExec body st st' ∧ MOK st' ∧ st' idx = [(t : ℝ)] ∧ P (t + 1) st') :
-    ∃ stf, SafeExec (forNat idx lim body) st0 stf ∧ MOK stf ∧
+      ∃ st', qF body st st' ∧ MOK st' ∧ st' idx = [(t : ℝ)] ∧ P (t + 1) st') :
+    ∃ stf, qF (forNat idx lim body) st0 stf ∧ MOK stf ∧
       stf idx = [(n : ℝ)] ∧ stf lim = [(n : ℝ)] ∧ P n stf := by
-  have bi := isScalar_bounds hidx
-  have bl := isScalar_bounds hlim
-  obtain ⟨stf, hex, _, hif, hlf, hpf⟩ := safeExec_forNat n (fun t st => MOK st ∧ P t st)
+  have bi := qE hidx
+  have bl := qE hlim
+  obtain ⟨stf, hex, _, hif, hlf, hpf⟩ := zZ n (fun t st => MOK st ∧ P t st)
     (Or.inr bi.1) bl.1 hne hwlim hm0.1 (mok_reg hm0 hidx) hlim0 ⟨hm0, hP0⟩
-    (fun t st v ⟨hm, hp⟩ => ⟨mok_upd_reg hm hidx v, hP_idx t st v hp⟩)
+    (fun t st v ⟨hm, hp⟩ => ⟨qW hm hidx v, hP_idx t st v hp⟩)
     (fun t htn st _ hi hl ⟨hm, hp⟩ => by
       obtain ⟨st', hb, hm', hi', hp'⟩ := hstep t htn st hm hi hl hp
       exact ⟨st', hb, hm'.1, hi', hm', hp'⟩)
   exact ⟨stf, hex, hpf.1, hif, hlf, hpf.2⟩
 
-def natListCast (l : List ℕ) : List ℝ := l.map (fun x : ℕ => (x : ℝ))
+def qH (l : List ℕ) : List ℝ := l.map (fun x : ℕ => (x : ℝ))
 
-def tupleOfIdx (base : ℕ) : ℕ → ℕ → List ℕ
+def qe (base : ℕ) : ℕ → ℕ → List ℕ
   | 0, _ => []
-  | len + 1, q => (q % base) :: tupleOfIdx base len (q / base)
+  | len + 1, q => (q % base) :: qe base len (q / base)
 
-def idxOfTuple (base : ℕ) : List ℕ → ℕ
+def zP (base : ℕ) : List ℕ → ℕ
   | [] => 0
-  | x :: xs => x + base * idxOfTuple base xs
+  | x :: xs => x + base * zP base xs
 
-lemma tupleOfIdx_len (base : ℕ) : ∀ len q, (tupleOfIdx base len q).length = len
+lemma zx (base : ℕ) : ∀ len q, (qe base len q).length = len
   | 0, _ => rfl
-  | len + 1, q => by simp [tupleOfIdx, tupleOfIdx_len base len]
+  | len + 1, q => by simp [qe, zx base len]
 
 lemma tupleOfIdx_lt {base : ℕ} (hb : 0 < base) :
-    ∀ len q i (hi : i < (tupleOfIdx base len q).length), (tupleOfIdx base len q)[i] < base
+    ∀ len q i (hi : i < (qe base len q).length), (qe base len q)[i] < base
   | 0, _, _, hi => nomatch hi
   | _ + 1, q, 0, _ => Nat.mod_lt q hb
   | len + 1, q, i + 1, hi => tupleOfIdx_lt hb len (q / base) i (Nat.lt_of_succ_lt_succ hi)
 
-lemma tupleOfIdx_zero (base : ℕ) : ∀ len, tupleOfIdx base len 0 = List.replicate len 0
+lemma tupleOfIdx_zero (base : ℕ) : ∀ len, qe base len 0 = List.replicate len 0
   | 0 => rfl
-  | len + 1 => by simp [tupleOfIdx, tupleOfIdx_zero base len, List.replicate_succ]
+  | len + 1 => by simp [qe, tupleOfIdx_zero base len, List.replicate_succ]
 
-lemma tupleOfIdx_idxOfTuple {base : ℕ} (hb : 0 < base) :
+lemma zf {base : ℕ} (hb : 0 < base) :
     ∀ l : List ℕ, (∀ i (hi : i < l.length), l[i] < base) →
-      idxOfTuple base l < base ^ l.length ∧ tupleOfIdx base l.length (idxOfTuple base l) = l
-  | [], _ => ⟨by simp [idxOfTuple], rfl⟩
+      zP base l < base ^ l.length ∧ qe base l.length (zP base l) = l
+  | [], _ => ⟨by simp [zP], rfl⟩
   | x :: xs, h => by
     have hx : x < base := h 0 (Nat.zero_lt_succ _)
-    obtain ⟨hidx, heq⟩ := tupleOfIdx_idxOfTuple hb xs
+    obtain ⟨hidx, heq⟩ := zf hb xs
       (fun i hi => h (i + 1) (Nat.succ_lt_succ hi))
     refine ⟨?_, ?_⟩
-    · simp only [idxOfTuple, List.length_cons, pow_succ']
-      have h1 : idxOfTuple base xs + 1 ≤ base ^ xs.length := Nat.succ_le_of_lt hidx
+    · simp only [zP, List.length_cons, pow_succ']
+      have h1 : zP base xs + 1 ≤ base ^ xs.length := Nat.succ_le_of_lt hidx
       have h2 := Nat.mul_le_mul_left base h1
       rw [Nat.mul_add, Nat.mul_one] at h2
       omega
-    · simp only [List.length_cons, tupleOfIdx, idxOfTuple]
-      have hm : (x + base * idxOfTuple base xs) % base = x := by
+    · simp only [List.length_cons, qe, zP]
+      have hm : (x + base * zP base xs) % base = x := by
         rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hx]
-      have hd : (x + base * idxOfTuple base xs) / base = idxOfTuple base xs := by
+      have hd : (x + base * zP base xs) / base = zP base xs := by
         rw [Nat.add_mul_div_left _ _ hb, Nat.div_eq_of_lt hx, zero_add]
       rw [hm, hd, heq]
 
@@ -2487,22 +2487,22 @@ def stepOdo (base : ℕ) : List ℕ → List ℕ × Bool
     if x + 1 < base then ((x + 1) :: xs, false)
     else (0 :: (stepOdo base xs).1, (stepOdo base xs).2)
 
-lemma stepOdo_tupleOfIdx {base : ℕ} (hb : 0 < base) :
+lemma zb {base : ℕ} (hb : 0 < base) :
     ∀ len q, q < base ^ len →
-      stepOdo base (tupleOfIdx base len q) =
-        if q + 1 < base ^ len then (tupleOfIdx base len (q + 1), false)
+      stepOdo base (qe base len q) =
+        if q + 1 < base ^ len then (qe base len (q + 1), false)
         else (List.replicate len 0, true)
   | 0, q, hq => by
     have hq0 : q = 0 := by
       simpa using hq
-    subst hq0; simp [tupleOfIdx, stepOdo]
+    subst hq0; simp [qe, stepOdo]
   | len + 1, q, hq => by
     rw [pow_succ'] at hq
     have hmod : q % base < base := Nat.mod_lt q hb
     have hdiv : q / base < base ^ len := by
       rw [Nat.div_lt_iff_lt_mul hb]; rwa [Nat.mul_comm]
     have hqeq : base * (q / base) + q % base = q := Nat.div_add_mod q base
-    simp only [tupleOfIdx, stepOdo]
+    simp only [qe, stepOdo]
     by_cases hlt : q % base + 1 < base
     · have hq1 : q + 1 < base * base ^ len := by
         have h1 : q / base + 1 ≤ base ^ len := Nat.succ_le_of_lt hdiv
@@ -2519,7 +2519,7 @@ lemma stepOdo_tupleOfIdx {base : ℕ} (hb : 0 < base) :
         omega
       have h1e : q + 1 = base * (q / base + 1) := by
         rw [Nat.mul_add, Nat.mul_one]; omega
-      rw [stepOdo_tupleOfIdx hb len (q / base) hdiv]
+      rw [zb hb len (q / base) hdiv]
       by_cases hdlt : q / base + 1 < base ^ len
       · have hq1 : q + 1 < base * base ^ len := by
           rw [h1e]; exact Nat.mul_lt_mul_of_pos_left hdlt hb
@@ -2617,7 +2617,7 @@ lemma stepOdo_carry_step (base : ℕ) (l : List ℕ) {s : ℕ} (hs : s < l.lengt
     · simp [hy]
     · simp only [hy, if_false]; exact ih
 
-def stepOdoProg (arr lenReg baseReg : ℕ) : Prog :=
+def zT (arr lenReg baseReg : ℕ) : Prog :=
   Prog.seq (setQ 20 1)
   (forNat 21 lenReg (
     .ifLE 2 20 (
@@ -2632,22 +2632,22 @@ def stepOdoProg (arr lenReg baseReg : ℕ) : Prog :=
 
 lemma stepOdoProg_spec {arr lenReg baseReg : ℕ} {l : List ℕ} {base : ℕ} {st0 : Stacks}
     (harr : isArr arr = true)
-    (hlen : isScalar lenReg = true ∧ lenReg ≠ 20 ∧ lenReg ≠ 21 ∧ lenReg ≠ 32)
-    (hbase : isScalar baseReg = true ∧ baseReg ≠ 20 ∧ baseReg ≠ 21 ∧ baseReg ≠ 32)
-    (hm0 : MOK st0) (harr0 : st0 arr = natListCast l)
+    (hlen : qN lenReg = true ∧ lenReg ≠ 20 ∧ lenReg ≠ 21 ∧ lenReg ≠ 32)
+    (hbase : qN baseReg = true ∧ baseReg ≠ 20 ∧ baseReg ≠ 21 ∧ baseReg ≠ 32)
+    (hm0 : MOK st0) (harr0 : st0 arr = qH l)
     (hlen0 : st0 lenReg = [(l.length : ℝ)]) (hbase0 : st0 baseReg = [(base : ℝ)]) :
-    ∃ stf, SafeExec (stepOdoProg arr lenReg baseReg) st0 stf ∧ MOK stf ∧
-      stf arr = natListCast (stepOdo base l).1 ∧
+    ∃ stf, qF (zT arr lenReg baseReg) st0 stf ∧ MOK stf ∧
+      stf arr = qH (stepOdo base l).1 ∧
       stf 20 = [if (stepOdo base l).2 then 1 else 0] := by
   have hstep_len : ∀ xs : List ℕ, (stepOdo base xs).1.length = xs.length := by
     intro xs; induction xs with
     | nil => rfl
     | cons y ys ih => simp only [stepOdo]; split_ifs <;> simp [ih]
-  have h1 : SafeExec (setQ 20 1) st0 (Function.update st0 20 [(1 : ℝ)]) :=
-    by simpa using safeExec_setQ (r := 20) 1 (mok_reg hm0 rfl)
+  have h1 : qF (setQ 20 1) st0 (Function.update st0 20 [(1 : ℝ)]) :=
+    by simpa using zD (r := 20) 1 (mok_reg hm0 rfl)
   set st1 := Function.update st0 20 [(1 : ℝ)]
-  have hm1 : MOK st1 := mok_upd_reg hm0 rfl 1
-  have ba := isArr_bounds harr
+  have hm1 : MOK st1 := qW hm0 rfl 1
+  have ba := qL harr
   have hca : 20 ≠ arr := fun e => by have := ba.2.2; rw [← e] at this; cases this
   have hia : 21 ≠ arr := fun e => by have := ba.2.2; rw [← e] at this; cases this
   have hwa : 32 ≠ arr := fun e => by have := ba.2.2; rw [← e] at this; cases this
@@ -2657,24 +2657,24 @@ lemma stepOdoProg_spec {arr lenReg baseReg : ℕ} {l : List ℕ} {base : ℕ} {s
       (Prog.seq (incReg 32)
       (.ifLE baseReg 32 (writeAt arr 21 1) (Prog.seq (writeAt arr 21 32) (setQ 20 0))))) .skip
   have hwlim : body.writes lenReg = false := by
-    have bl := isScalar_bounds hlen.1
+    have bl := qE hlen.1
     have hal : arr ≠ lenReg := fun e => by rw [e, bl.2.2.2.2] at harr; cases harr
-    simp [body, readAt, writeAt, setCopy, incReg, setAdd, setQ, Prog.writes, opWrites,
+    simp [body, readAt, writeAt, setCopy, incReg, setAdd, setQ, Prog.writes, qa,
       hlen.2.1.symm, hlen.2.2.2.symm, bl.2.2.1.symm, hal,
-      revMove_writes_false hal bl.2.1.symm bl.2.2.2.1.symm bl.2.2.1.symm,
-      revMove_writes_false bl.2.1.symm hal bl.2.2.2.1.symm bl.2.2.1.symm]
+      qD hal bl.2.1.symm bl.2.2.2.1.symm bl.2.2.1.symm,
+      qD bl.2.1.symm hal bl.2.2.2.1.symm bl.2.2.1.symm]
   have hwbase : body.writes baseReg = false := by
-    have bb := isScalar_bounds hbase.1
+    have bb := qE hbase.1
     have hab : arr ≠ baseReg := fun e => by rw [e, bb.2.2.2.2] at harr; cases harr
-    simp [body, readAt, writeAt, setCopy, incReg, setAdd, setQ, Prog.writes, opWrites,
+    simp [body, readAt, writeAt, setCopy, incReg, setAdd, setQ, Prog.writes, qa,
       hbase.2.1.symm, hbase.2.2.2.symm, bb.2.2.1.symm, hab,
-      revMove_writes_false hab bb.2.1.symm bb.2.2.2.1.symm bb.2.2.1.symm,
-      revMove_writes_false bb.2.1.symm hab bb.2.2.2.1.symm bb.2.2.1.symm]
+      qD hab bb.2.1.symm bb.2.2.2.1.symm bb.2.2.1.symm,
+      qD bb.2.1.symm hab bb.2.2.2.1.symm bb.2.2.1.symm]
   let P (t : ℕ) (st : Stacks) : Prop :=
-    st arr = natListCast ((stepOdo base (l.take t)).1 ++ l.drop t) ∧
+    st arr = qH ((stepOdo base (l.take t)).1 ++ l.drop t) ∧
     st 20 = [if (stepOdo base (l.take t)).2 then 1 else 0] ∧
     st baseReg = [(base : ℝ)]
-  obtain ⟨stf, hfor, hmf, _, _, hpf⟩ := forNat_mok (idx := 21) (lim := lenReg) l.length P
+  obtain ⟨stf, hfor, hmf, _, _, hpf⟩ := qS (idx := 21) (lim := lenReg) l.length P
     (by rfl) hlen.1 hlen.2.2.1.symm hwlim hm1
     (by simp [st1, Function.update_of_ne hlen.2.1, hlen0])
     ⟨by simp [st1, Function.update_of_ne hca.symm, harr0, stepOdo],
@@ -2692,84 +2692,84 @@ lemma stepOdoProg_spec {arr lenReg baseReg : ℕ} {l : List ℕ} {base : ℕ} {s
       have hcar := stepOdo_carry_step base l htl
       cases hcc : (stepOdo base (l.take t)).2
       · simp only [hcc, Bool.false_eq_true, if_false] at hc hpref hcar
-        refine ⟨st, safeExec_ifLE_false (x := 1) (y :=
+        refine ⟨st, qP (x := 1) (y :=
           0) (by simp [hm.1.2.1]) (by simp [hc]) (by norm_num)
-          (safeExec_skip st), hm, hi, ?_, ?_, hb⟩
+          (qK st), hm, hi, ?_, ?_, hb⟩
         · rw [hpref]; exact ha
         · simp [hcar, hc]
       · simp only [hcc, if_true] at hc hpref hcar
         set cur := (stepOdo base (l.take t)).1 ++ l.drop t
-        have hlen_c : t < (natListCast cur).length := by
-          simp [natListCast, hcur_len, htl]
-        have hval_c : (natListCast cur)[t] = (l[t] : ℝ) := by
+        have hlen_c : t < (qH cur).length := by
+          simp [qH, hcur_len, htl]
+        have hval_c : (qH cur)[t] = (l[t] : ℝ) := by
           have hrl : (stepOdo base (l.take t)).1.length = t := by
             rw [hstep_len, List.length_take_of_le htl.le]
-          simp only [natListCast, List.getElem_map, cur]
+          simp only [qH, List.getElem_map, cur]
           rw [List.getElem_append_right (by omega)]
           simp [hrl]
         obtain ⟨s1, hr1, hm_1, hw1, ha1⟩ := readAt_mok (arr := arr) (idx := 21) (dst :=
           32) harr (by rfl) (by rfl) (by omega) hm ha hi hlen_c
         rw [hval_c] at hw1
-        have hinc := safeExec_incReg hm_1.1 hw1 (by omega)
+        have hinc := qn hm_1.1 hw1 (by omega)
         set s2 := Function.update s1 32 [(l[t] : ℝ) + 1]
-        have hm_2 : MOK s2 := mok_upd_reg hm_1 rfl _
-        have ha2 : s2 arr = natListCast cur := by
+        have hm_2 : MOK s2 := qW hm_1 rfl _
+        have ha2 : s2 arr = qH cur := by
           simp [s2, Function.update_of_ne hwa.symm, ha1]
         have hi2 : s2 21 = [(t : ℝ)] := by
           simp only [s2, Function.update_of_ne (by omega : 21 ≠ 32)]
           refine (hr1.2 21 ?_).trans hi
-          have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt :=
+          have w1 := qD (src := arr) (dst := 55) (cnt :=
             21) hia.symm (by omega) (by omega) (by omega)
-          have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt :=
+          have w2 := qD (src := 55) (dst := arr) (cnt :=
             21) (by omega) hia.symm (by omega) (by omega)
-          simp [readAt, setCopy, Prog.writes, w1, w2, opWrites]
+          simp [readAt, setCopy, Prog.writes, w1, w2, qa]
         have hb2 : s2 baseReg = [(base : ℝ)] := by
-          have bb := isScalar_bounds hbase.1
+          have bb := qE hbase.1
           have hab : arr ≠ baseReg := fun e => by rw [e, bb.2.2.2.2] at harr; cases harr
           simp only [s2, Function.update_of_ne hbase.2.2.2]
           refine (hr1.2 baseReg ?_).trans hb
-          have h1w := revMove_writes_false (cnt :=
+          have h1w := qD (cnt :=
             21) hab bb.2.1.symm bb.2.2.2.1.symm bb.2.2.1.symm
-          have h2w := revMove_writes_false (cnt :=
+          have h2w := qD (cnt :=
             21) bb.2.1.symm hab bb.2.2.2.1.symm bb.2.2.1.symm
-          simp [readAt, setCopy, Prog.writes, h1w, h2w, opWrites, hbase.2.2.2.symm, bb.2.2.1.symm]
+          simp [readAt, setCopy, Prog.writes, h1w, h2w, qa, hbase.2.2.2.symm, bb.2.2.1.symm]
         have hc2 : s2 20 = [1] := by
           simp only [s2, Function.update_of_ne (by omega : 20 ≠ 32)]
           refine (hr1.2 20 ?_).trans hc
-          have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt :=
+          have w1 := qD (src := arr) (dst := 55) (cnt :=
             21) hca.symm (by omega) (by omega) (by omega)
-          have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt :=
+          have w2 := qD (src := 55) (dst := arr) (cnt :=
             21) (by omega) hca.symm (by omega) (by omega)
-          simp [readAt, setCopy, Prog.writes, w1, w2, opWrites]
+          simp [readAt, setCopy, Prog.writes, w1, w2, qa]
         by_cases hlt : l[t] + 1 < base
         · have hnle : ¬ ((base : ℝ) ≤ (l[t] : ℝ) + 1) := by
             apply not_le.mpr; exact_mod_cast hlt
-          obtain ⟨s3, hw3, hm_3, ha3⟩ := writeAt_mok (arr := arr) (idx := 21) (val :=
+          obtain ⟨s3, hw3, hm_3, ha3⟩ := zl (arr := arr) (idx := 21) (val :=
             32) harr (by rfl) (Or.inr (by rfl))
             (x := (l[t] : ℝ) + 1) hm_2 ha2 hi2 (by simp [s2]) hlen_c
-          have hs4 : SafeExec (setQ 20 0) s3 (Function.update s3 20 [(0 : ℝ)]) :=
-            by simpa using safeExec_setQ (r := 20) 0 (mok_reg hm_3 rfl)
+          have hs4 : qF (setQ 20 0) s3 (Function.update s3 20 [(0 : ℝ)]) :=
+            by simpa using zD (r := 20) 0 (mok_reg hm_3 rfl)
           set s4 := Function.update s3 20 [(0 : ℝ)]
-          have hm_4 : MOK s4 := mok_upd_reg hm_3 rfl 0
-          have hbr := safeExec_ifLE_false (a := baseReg) (b := 32) (t := writeAt arr 21 1) (x :=
+          have hm_4 : MOK s4 := qW hm_3 rfl 0
+          have hbr := qP (a := baseReg) (b := 32) (t := writeAt arr 21 1) (x :=
             (base : ℝ)) (y := (l[t] : ℝ) + 1) (by rw [hb2]; rfl) (by simp [s2]) hnle
-            (safeExec_seq hw3 hs4)
-          have hfull := safeExec_ifLE_true (e := .skip) (x := 1) (y := 1) (by
+            (qA hw3 hs4)
+          have hfull := qO (e := .skip) (x := 1) (y := 1) (by
             rw [hm.1.2.1];
             rfl) (by rw [hc]; rfl) le_rfl
-            (safeExec_seq hr1 (safeExec_seq hinc hbr))
+            (qA hr1 (qA hinc hbr))
           have hi4 : s4 21 = [(t : ℝ)] := by
             simp only [s4, Function.update_of_ne (by omega : 21 ≠ 20)]
             refine (hw3.2 21 ?_).trans hi2
-            have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt := 21)
+            have w1 := qD (src := arr) (dst := 55) (cnt := 21)
               hia.symm (by omega) (by omega) (by omega)
-            have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt := 21)
+            have w2 := qD (src := 55) (dst := arr) (cnt := 21)
               (by omega) hia.symm (by omega) (by omega)
             have ha' : (arr == 21) = false := beq_eq_false_iff_ne.mpr hia.symm
-            simp only [writeAt, Prog.writes, w1, w2, opWrites, ha']; rfl
-          have ha4 : s4 arr = natListCast ((stepOdo base (l.take (t + 1))).1 ++ l.drop (t + 1)) :=
+            simp only [writeAt, Prog.writes, w1, w2, qa, ha']; rfl
+          have ha4 : s4 arr = qH ((stepOdo base (l.take (t + 1))).1 ++ l.drop (t + 1)) :=
             by
-            simp only [s4, Function.update_of_ne hca.symm, ha3, hpref, hlt, if_true, natListCast,
+            simp only [s4, Function.update_of_ne hca.symm, ha3, hpref, hlt, if_true, qH,
               List.map_set, Nat.cast_add, Nat.cast_one]
           have hb4 : s4 baseReg = [(base : ℝ)] := (hfull.2 baseReg hwbase).trans hb
           exact ⟨s4, hfull, hm_4, hi4, ha4, by simp [s4, hcar, hlt], hb4⟩
@@ -2777,38 +2777,38 @@ lemma stepOdoProg_spec {arr lenReg baseReg : ℕ} {l : List ℕ} {base : ℕ} {s
             have : base ≤ l[t] + 1 := by
               omega
             exact_mod_cast this
-          obtain ⟨s3, hw3, hm_3, ha3⟩ := writeAt_mok (arr := arr) (idx := 21) (val :=
+          obtain ⟨s3, hw3, hm_3, ha3⟩ := zl (arr := arr) (idx := 21) (val :=
             1) harr (by rfl) (Or.inl rfl)
             hm_2 ha2 hi2 hm_2.1.1 hlen_c
-          have hbr := safeExec_ifLE_true (a := baseReg) (b := 32) (e :=
+          have hbr := qO (a := baseReg) (b := 32) (e :=
             Prog.seq (writeAt arr 21 32) (setQ 20 0)) (x := (base : ℝ)) (y :=
             (l[t] : ℝ) + 1) (by rw [hb2]; rfl) (by simp [s2]) hle hw3
-          have hfull := safeExec_ifLE_true (e := .skip) (x := 1) (y := 1) (by
+          have hfull := qO (e := .skip) (x := 1) (y := 1) (by
             rw [hm.1.2.1];
             rfl) (by rw [hc]; rfl) le_rfl
-            (safeExec_seq hr1 (safeExec_seq hinc hbr))
+            (qA hr1 (qA hinc hbr))
           have hi3 : s3 21 = [(t : ℝ)] := by
             refine (hw3.2 21 ?_).trans hi2
-            have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt := 21)
+            have w1 := qD (src := arr) (dst := 55) (cnt := 21)
               hia.symm (by omega) (by omega) (by omega)
-            have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt := 21)
+            have w2 := qD (src := 55) (dst := arr) (cnt := 21)
               (by omega) hia.symm (by omega) (by omega)
             have ha' : (arr == 21) = false := beq_eq_false_iff_ne.mpr hia.symm
-            simp only [writeAt, Prog.writes, w1, w2, opWrites, ha']; rfl
+            simp only [writeAt, Prog.writes, w1, w2, qa, ha']; rfl
           have hc3 : s3 20 = [1] := by
             refine (hw3.2 20 ?_).trans hc2
-            have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt := 21)
+            have w1 := qD (src := arr) (dst := 55) (cnt := 21)
               hca.symm (by omega) (by omega) (by omega)
-            have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt := 21)
+            have w2 := qD (src := 55) (dst := arr) (cnt := 21)
               (by omega) hca.symm (by omega) (by omega)
             have ha' : (arr == 20) = false := beq_eq_false_iff_ne.mpr hca.symm
-            simp only [writeAt, Prog.writes, w1, w2, opWrites, ha']; rfl
+            simp only [writeAt, Prog.writes, w1, w2, qa, ha']; rfl
           have ha3' : s3 arr =
-            natListCast ((stepOdo base (l.take (t + 1))).1 ++ l.drop (t + 1)) := by
-            simp only [ha3, hpref, hlt, if_false, natListCast, List.map_set, Nat.cast_zero]
+            qH ((stepOdo base (l.take (t + 1))).1 ++ l.drop (t + 1)) := by
+            simp only [ha3, hpref, hlt, if_false, qH, List.map_set, Nat.cast_zero]
           have hb3 : s3 baseReg = [(base : ℝ)] := (hfull.2 baseReg hwbase).trans hb
           exact ⟨s3, hfull, hm_3, hi3, ha3', by simp [hc3, hcar, hlt], hb3⟩)
-  refine ⟨stf, safeExec_seq h1 hfor, hmf, ?_, ?_⟩
+  refine ⟨stf, qA h1 hfor, hmf, ?_, ?_⟩
   · simpa using hpf.1
   · simpa using hpf.2.1
 
@@ -2817,16 +2817,16 @@ def iterTuples (arr lenReg baseReg : ℕ) (body : Prog) : Prog :=
   (Prog.seq (setQ 20 0)
   (Prog.seq (.whileLE 20 1 (
     Prog.seq body
-    (.ifLE 16 1 (stepOdoProg arr lenReg baseReg) (setQ 20 1))))
+    (.ifLE 16 1 (zT arr lenReg baseReg) (setQ 20 1))))
   (clearN arr lenReg)))
 
-lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
+lemma zp {arr lenReg baseReg : ℕ} {body : Prog}
     (len base : ℕ) (hlen_pos : 0 < len) (hbase_pos : 0 < base)
     (Good : List ℕ → Prop) (Inv Win : Stacks → Prop) {st0 : Stacks}
     (harr : isArr arr = true)
-    (hlen : isScalar lenReg = true ∧ lenReg ≠ 20 ∧ lenReg ≠ 21 ∧ lenReg ≠ 32 ∧
+    (hlen : qN lenReg = true ∧ lenReg ≠ 20 ∧ lenReg ≠ 21 ∧ lenReg ≠ 32 ∧
       lenReg ≠ 16)
-    (hbase : isScalar baseReg = true ∧ baseReg ≠ 20 ∧ baseReg ≠ 21 ∧ baseReg ≠ 32 ∧
+    (hbase : qN baseReg = true ∧ baseReg ≠ 20 ∧ baseReg ≠ 21 ∧ baseReg ≠ 32 ∧
       baseReg ≠ 16)
     (hinv_ign : ∀ {st1 st2 : Stacks},
       (∀ s, s ≠ arr → s ≠ 20 → s ≠ 21 → s ≠ 32 → s ≠ 8 → s ≠ 9 → s ≠ 55 →
@@ -2839,38 +2839,38 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
     (hm0 : MOK st0) (harr0 : st0 arr = []) (hd0 : st0 16 = [0])
     (hlen0 : st0 lenReg = [(len : ℝ)]) (hbase0 : st0 baseReg = [(base : ℝ)]) (hinv0 : Inv st0)
     (hbody : ∀ (l : List ℕ), l.length = len → (∀ i (hi : i < l.length), l[i] < base) →
-      ∀ st, MOK st → st arr = natListCast l → st 16 = [0] →
+      ∀ st, MOK st → st arr = qH l → st 16 = [0] →
         st lenReg = [(len : ℝ)] → st baseReg = [(base : ℝ)] → Inv st →
-      ∃ st', SafeExec body st st' ∧ MOK st' ∧ st' arr = natListCast l ∧
+      ∃ st', qF body st st' ∧ MOK st' ∧ st' arr = qH l ∧
         ((st' 16 = [0] ∧ Inv st' ∧ ¬ Good l) ∨ (st' 16 = [1] ∧ Win st'))) :
-    ∃ stf, SafeExec (iterTuples arr lenReg baseReg body) st0 stf ∧ MOK stf ∧ stf arr = [] ∧
+    ∃ stf, qF (iterTuples arr lenReg baseReg body) st0 stf ∧ MOK stf ∧ stf arr = [] ∧
       ((stf 16 = [0] ∧ Inv stf ∧
         ∀ l : List ℕ, l.length = len → (∀ i (hi : i < l.length), l[i] < base) → ¬ Good l) ∨
        (stf 16 = [1] ∧ Win stf)) := by
   have _ := hlen_pos
-  have ba := isArr_bounds harr
+  have ba := qL harr
   have hca : 20 ≠ arr := fun e => by have := ba.2.2; rw [← e] at this; cases this
-  have hstep_pres : ∀ {s1 s2 : Stacks}, SafeExec (stepOdoProg arr lenReg baseReg) s1 s2 →
+  have hstep_pres : ∀ {s1 s2 : Stacks}, qF (zT arr lenReg baseReg) s1 s2 →
       ∀ s, s ≠ arr → s ≠ 20 → s ≠ 21 → s ≠ 32 → s ≠ 8 → s ≠ 9 → s ≠ 55 →
         s2 s = s1 s := by
     intro s1 s2 hex s h1 h2 h3 h4 h5 h6 h7
     refine hex.2 s ?_
-    have h1w := revMove_writes_false (cnt := 21) h1.symm h7.symm h6.symm h5.symm
-    have h2w := revMove_writes_false (cnt := 21) h7.symm h1.symm h6.symm h5.symm
-    simp [stepOdoProg, forNat, readAt, writeAt, setCopy, incReg, decReg, setAdd, setSub, setQ,
-      Prog.writes, h1w, h2w, opWrites, h1.symm, h2.symm, h3.symm, h4.symm, h5.symm]
+    have h1w := qD (cnt := 21) h1.symm h7.symm h6.symm h5.symm
+    have h2w := qD (cnt := 21) h7.symm h1.symm h6.symm h5.symm
+    simp [zT, forNat, readAt, writeAt, setCopy, incReg, decReg, setAdd, setSub, setQ,
+      Prog.writes, h1w, h2w, qa, h1.symm, h2.symm, h3.symm, h4.symm, h5.symm]
   have htot : 0 < base ^ len := Nat.pow_pos hbase_pos
   let wbody : Prog := Prog.seq body
-    (.ifLE 16 1 (stepOdoProg arr lenReg baseReg) (setQ 20 1))
+    (.ifLE 16 1 (zT arr lenReg baseReg) (setQ 20 1))
   have hloop : ∀ rem, rem < base ^ len →
       let q := base ^ len - 1 - rem
-      ∀ st, MOK st → st arr = natListCast (tupleOfIdx base len q) →
+      ∀ st, MOK st → st arr = qH (qe base len q) →
         st 20 = [0] → st 16 = [0] →
         st lenReg = [(len : ℝ)] → st baseReg = [(base : ℝ)] → Inv st →
-        (∀ p < q, ¬ Good (tupleOfIdx base len p)) →
-      ∃ stm, SafeExec (.whileLE 20 1 wbody) st stm ∧ MOK stm ∧
+        (∀ p < q, ¬ Good (qe base len p)) →
+      ∃ stm, qF (.whileLE 20 1 wbody) st stm ∧ MOK stm ∧
         (stm arr).length = len ∧ stm lenReg = [(len : ℝ)] ∧
-        ((stm 16 = [0] ∧ Inv stm ∧ ∀ p < base ^ len, ¬ Good (tupleOfIdx base len p)) ∨
+        ((stm 16 = [0] ∧ Inv stm ∧ ∀ p < base ^ len, ¬ Good (qe base len p)) ∨
          (stm 16 = [1] ∧ Win stm)) := by
     intro rem
     induction rem with
@@ -2880,7 +2880,7 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
         omega
       have hnq1 : ¬ (q + 1 < base ^ len) := by
         omega
-      have htlen : (tupleOfIdx base len q).length = len := tupleOfIdx_len base len q
+      have htlen : (qe base len q).length = len := zx base len q
       obtain ⟨s1, hb1, hm1, ha1, hres⟩ :=
         hbody _ htlen (tupleOfIdx_lt hbase_pos len q) st hm ha hd hl hb hinv
       have hl1 : s1 lenReg = [(len : ℝ)] := (hb1.2 lenReg hbody_len).trans hl
@@ -2890,48 +2890,48 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
           ⟨hlen.1, hlen.2.1, hlen.2.2.1, hlen.2.2.2.1⟩
           ⟨hbase.1, hbase.2.1, hbase.2.2.1, hbase.2.2.2.1⟩
           hm1 ha1 (htlen.symm ▸ hl1) hba1
-        rw [stepOdo_tupleOfIdx hbase_pos len q hq, if_neg hnq1] at ha2 hc2
+        rw [zb hbase_pos len q hq, if_neg hnq1] at ha2 hc2
         simp only [if_true] at hc2
-        have hbr := safeExec_ifLE_true (a := 16) (b := 1) (e := setQ 20 1) (x := 0) (y :=
+        have hbr := qO (a := 16) (b := 1) (e := setQ 20 1) (x := 0) (y :=
           0) (by rw [hd1]; rfl) (by rw [hm1.1.1]; rfl) le_rfl hs2
-        have hend := safeExec_whileLE_false (a := 20) (b := 1) (body := wbody) (x := 1) (y :=
+        have hend := qw (a := 20) (b := 1) (body := wbody) (x := 1) (y :=
           0) (st := s2)
           (by rw [hc2]; rfl) (by rw [hm2.1.1]; rfl) (by norm_num)
-        have hfull := safeExec_whileLE_step (x := 0) (y := 0) (by rw [hc]; rfl) (by
+        have hfull := qh (x := 0) (y := 0) (by rw [hc]; rfl) (by
           rw [hm.1.1];
           rfl) le_rfl
-          (safeExec_seq hb1 hbr) hend
+          (qA hb1 hbr) hend
         have hd2 : s2 16 = [0] :=
           (hstep_pres hs2 16 (by intro e; have := ba.2.2; rw [← e] at this; cases this)
             (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans hd1
         have hl2 : s2 lenReg = [(len : ℝ)] :=
           (hstep_pres hs2 lenReg (by intro e; have h0 := hlen.1; rw [e, ba.2.2] at h0; cases h0)
-            hlen.2.1 hlen.2.2.1 hlen.2.2.2.1 (isScalar_bounds hlen.1).2.2.1
-            (isScalar_bounds hlen.1).2.2.2.1 (isScalar_bounds hlen.1).2.1).trans hl1
+            hlen.2.1 hlen.2.2.1 hlen.2.2.2.1 (qE hlen.1).2.2.1
+            (qE hlen.1).2.2.2.1 (qE hlen.1).2.1).trans hl1
         have hinv2 : Inv s2 := hinv_ign (hstep_pres hs2) hinv1
-        refine ⟨s2, hfull, hm2, by simp [ha2, natListCast], hl2, Or.inl ⟨hd2, hinv2, ?_⟩⟩
+        refine ⟨s2, hfull, hm2, by simp [ha2, qH], hl2, Or.inl ⟨hd2, hinv2, ?_⟩⟩
         intro p hp
         rcases eq_or_lt_of_le (show p ≤ q by omega) with rfl | hplt
         · exact hng
         · exact hprev p hplt
-      · have hs2 : SafeExec (setQ 20 1) s1 (Function.update s1 20 [(1 : ℝ)]) :=
-          by simpa using safeExec_setQ (r := 20) 1 (mok_reg hm1 rfl)
+      · have hs2 : qF (setQ 20 1) s1 (Function.update s1 20 [(1 : ℝ)]) :=
+          by simpa using zD (r := 20) 1 (mok_reg hm1 rfl)
         set s2 := Function.update s1 20 [(1 : ℝ)]
-        have hm2 : MOK s2 := mok_upd_reg hm1 rfl 1
-        have hbr := safeExec_ifLE_false (a := 16) (b := 1) (t :=
-          stepOdoProg arr lenReg baseReg) (x := 1) (y := 0) (by rw [hd1]; rfl) (by
+        have hm2 : MOK s2 := qW hm1 rfl 1
+        have hbr := qP (a := 16) (b := 1) (t :=
+          zT arr lenReg baseReg) (x := 1) (y := 0) (by rw [hd1]; rfl) (by
             rw [hm1.1.1];
             rfl) (by norm_num) hs2
-        have hend := safeExec_whileLE_false (a := 20) (b := 1) (body := wbody) (x := 1) (y := 0)
+        have hend := qw (a := 20) (b := 1) (body := wbody) (x := 1) (y := 0)
           (st := s2) (by simp [s2]) (by rw [hm2.1.1]; rfl) (by norm_num)
-        have hfull := safeExec_whileLE_step (x := 0) (y := 0) (by rw [hc]; rfl) (by
+        have hfull := qh (x := 0) (y := 0) (by rw [hc]; rfl) (by
           rw [hm.1.1];
           rfl) le_rfl
-          (safeExec_seq hb1 hbr) hend
+          (qA hb1 hbr) hend
         have hwin2 : Win s2 := hwin_ign
           (fun s _ h2 _ _ _ _ _ => Function.update_of_ne h2 _ _) hwin1
         exact ⟨s2, hfull, hm2,
-          by simp [s2, Function.update_of_ne hca.symm, ha1, natListCast, htlen],
+          by simp [s2, Function.update_of_ne hca.symm, ha1, qH, htlen],
           by simp [s2, Function.update_of_ne hlen.2.1, hl1],
           Or.inr ⟨by simp [s2, hd1], hwin2⟩⟩
     | succ rem ih =>
@@ -2940,7 +2940,7 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
         omega
       have hq1 : q + 1 < base ^ len := by
         omega
-      have htlen : (tupleOfIdx base len q).length = len := tupleOfIdx_len base len q
+      have htlen : (qe base len q).length = len := zx base len q
       obtain ⟨s1, hb1, hm1, ha1, hres⟩ :=
         hbody _ htlen (tupleOfIdx_lt hbase_pos len q) st hm ha hd hl hb hinv
       have hl1 : s1 lenReg = [(len : ℝ)] := (hb1.2 lenReg hbody_len).trans hl
@@ -2950,21 +2950,21 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
           ⟨hlen.1, hlen.2.1, hlen.2.2.1, hlen.2.2.2.1⟩
           ⟨hbase.1, hbase.2.1, hbase.2.2.1, hbase.2.2.2.1⟩
           hm1 ha1 (htlen.symm ▸ hl1) hba1
-        rw [stepOdo_tupleOfIdx hbase_pos len q hq, if_pos hq1] at ha2 hc2
+        rw [zb hbase_pos len q hq, if_pos hq1] at ha2 hc2
         simp only [Bool.false_eq_true, if_false] at hc2
-        have hbr := safeExec_ifLE_true (a := 16) (b := 1) (e := setQ 20 1) (x := 0) (y :=
+        have hbr := qO (a := 16) (b := 1) (e := setQ 20 1) (x := 0) (y :=
           0) (by rw [hd1]; rfl) (by rw [hm1.1.1]; rfl) le_rfl hs2
         have hd2 : s2 16 = [0] :=
           (hstep_pres hs2 16 (by intro e; have := ba.2.2; rw [← e] at this; cases this)
             (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans hd1
         have hl2 : s2 lenReg = [(len : ℝ)] :=
           (hstep_pres hs2 lenReg (by intro e; have h0 := hlen.1; rw [e, ba.2.2] at h0; cases h0)
-            hlen.2.1 hlen.2.2.1 hlen.2.2.2.1 (isScalar_bounds hlen.1).2.2.1
-            (isScalar_bounds hlen.1).2.2.2.1 (isScalar_bounds hlen.1).2.1).trans hl1
+            hlen.2.1 hlen.2.2.1 hlen.2.2.2.1 (qE hlen.1).2.2.1
+            (qE hlen.1).2.2.2.1 (qE hlen.1).2.1).trans hl1
         have hba2 : s2 baseReg = [(base : ℝ)] :=
           (hstep_pres hs2 baseReg (by intro e; have h0 := hbase.1; rw [e, ba.2.2] at h0; cases h0)
-            hbase.2.1 hbase.2.2.1 hbase.2.2.2.1 (isScalar_bounds hbase.1).2.2.1
-            (isScalar_bounds hbase.1).2.2.2.1 (isScalar_bounds hbase.1).2.1).trans hba1
+            hbase.2.1 hbase.2.2.1 hbase.2.2.2.1 (qE hbase.1).2.2.1
+            (qE hbase.1).2.2.2.1 (qE hbase.1).2.1).trans hba1
         have hinv2 : Inv s2 := hinv_ign (hstep_pres hs2) hinv1
         have hqn : base ^ len - 1 - rem = q + 1 := by
           omega
@@ -2973,28 +2973,28 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
             rcases eq_or_lt_of_le (show p ≤ q by omega) with rfl | hplt
             · exact hng
             · exact hprev p hplt)
-        exact ⟨stm, safeExec_whileLE_step (x := 0) (y := 0) (by rw [hc]; rfl) (by
+        exact ⟨stm, qh (x := 0) (y := 0) (by rw [hc]; rfl) (by
           rw [hm.1.1];
           rfl) le_rfl
-          (safeExec_seq hb1 hbr) hwm, hmm, halm, hllm, hrm⟩
-      · have hs2 : SafeExec (setQ 20 1) s1 (Function.update s1 20 [(1 : ℝ)]) :=
-          by simpa using safeExec_setQ (r := 20) 1 (mok_reg hm1 rfl)
+          (qA hb1 hbr) hwm, hmm, halm, hllm, hrm⟩
+      · have hs2 : qF (setQ 20 1) s1 (Function.update s1 20 [(1 : ℝ)]) :=
+          by simpa using zD (r := 20) 1 (mok_reg hm1 rfl)
         set s2 := Function.update s1 20 [(1 : ℝ)]
-        have hm2 : MOK s2 := mok_upd_reg hm1 rfl 1
-        have hbr := safeExec_ifLE_false (a := 16) (b := 1) (t :=
-          stepOdoProg arr lenReg baseReg) (x := 1) (y := 0) (by rw [hd1]; rfl) (by
+        have hm2 : MOK s2 := qW hm1 rfl 1
+        have hbr := qP (a := 16) (b := 1) (t :=
+          zT arr lenReg baseReg) (x := 1) (y := 0) (by rw [hd1]; rfl) (by
             rw [hm1.1.1];
             rfl) (by norm_num) hs2
-        have hend := safeExec_whileLE_false (a := 20) (b := 1) (body := wbody) (x := 1) (y := 0)
+        have hend := qw (a := 20) (b := 1) (body := wbody) (x := 1) (y := 0)
           (st := s2) (by simp [s2]) (by rw [hm2.1.1]; rfl) (by norm_num)
-        have hfull := safeExec_whileLE_step (x := 0) (y := 0) (by rw [hc]; rfl) (by
+        have hfull := qh (x := 0) (y := 0) (by rw [hc]; rfl) (by
           rw [hm.1.1];
           rfl) le_rfl
-          (safeExec_seq hb1 hbr) hend
+          (qA hb1 hbr) hend
         have hwin2 : Win s2 := hwin_ign
           (fun s _ h2 _ _ _ _ _ => Function.update_of_ne h2 _ _) hwin1
         exact ⟨s2, hfull, hm2,
-          by simp [s2, Function.update_of_ne hca.symm, ha1, natListCast, htlen],
+          by simp [s2, Function.update_of_ne hca.symm, ha1, qH, htlen],
           by simp [s2, Function.update_of_ne hlen.2.1, hl1],
           Or.inr ⟨by simp [s2, hd1], hwin2⟩⟩
   obtain ⟨si1, hpz, hmi1, hai1⟩ := pushZeros_mok len harr hlen.1 hm0 hlen0
@@ -3002,17 +3002,17 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
   have hpz_pres : ∀ s, s ≠ arr → s ≠ 8 → s ≠ 9 → s ≠ 55 → si1 s = st0 s := by
     intro s h1 h2 h3 _
     refine hpz.2 s ?_
-    simp [pushZeros, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, opWrites,
+    simp [pushZeros, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, qa,
       h1.symm, h2.symm, h3.symm]
-  have hsc0 : SafeExec (setQ 20 0) si1 (Function.update si1 20 [(0 : ℝ)]) :=
-    by simpa using safeExec_setQ (r := 20) 0 (mok_reg hmi1 rfl)
+  have hsc0 : qF (setQ 20 0) si1 (Function.update si1 20 [(0 : ℝ)]) :=
+    by simpa using zD (r := 20) 0 (mok_reg hmi1 rfl)
   set si2 := Function.update si1 20 [(0 : ℝ)]
-  have hmi2 : MOK si2 := mok_upd_reg hmi1 rfl 0
+  have hmi2 : MOK si2 := qW hmi1 rfl 0
   have hq0 : base ^ len - 1 - (base ^ len - 1) = 0 := by
     omega
-  have hai2 : si2 arr = natListCast (tupleOfIdx base len (base ^ len - 1 - (base ^ len - 1))) :=
+  have hai2 : si2 arr = qH (qe base len (base ^ len - 1 - (base ^ len - 1))) :=
     by
-    simp [si2, Function.update_of_ne hca.symm, hai1, tupleOfIdx_zero, natListCast]
+    simp [si2, Function.update_of_ne hca.symm, hai1, tupleOfIdx_zero, qH]
   have hdi2 : si2 16 = [0] := by
     simp only [si2, Function.update_of_ne (by omega : 16 ≠ 20)]
     exact (hpz_pres 16 (by intro e; have := ba.2.2; rw [← e] at this; cases this)
@@ -3020,33 +3020,33 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
   have hli2 : si2 lenReg = [(len : ℝ)] := by
     simp only [si2, Function.update_of_ne hlen.2.1]
     exact (hpz_pres lenReg (by intro e; have h0 := hlen.1; rw [e, ba.2.2] at h0; cases h0)
-      (isScalar_bounds hlen.1).2.2.1 (isScalar_bounds hlen.1).2.2.2.1
-      (isScalar_bounds hlen.1).2.1).trans hlen0
+      (qE hlen.1).2.2.1 (qE hlen.1).2.2.2.1
+      (qE hlen.1).2.1).trans hlen0
   have hbi2 : si2 baseReg = [(base : ℝ)] := by
     simp only [si2, Function.update_of_ne hbase.2.1]
     exact (hpz_pres baseReg (by intro e; have h0 := hbase.1; rw [e, ba.2.2] at h0; cases h0)
-      (isScalar_bounds hbase.1).2.2.1 (isScalar_bounds hbase.1).2.2.2.1
-      (isScalar_bounds hbase.1).2.1).trans hbase0
+      (qE hbase.1).2.2.1 (qE hbase.1).2.2.2.1
+      (qE hbase.1).2.1).trans hbase0
   have hinvi2 : Inv si2 := hinv_ign (fun s h1 h2 _ _ h5 h6 h7 => by
     simp only [si2, Function.update_of_ne h2]
     exact hpz_pres s h1 h5 h6 h7) hinv0
   obtain ⟨stm, hwm, hmm, halm, hllm, hrm⟩ := hloop (base ^ len - 1) (by omega) si2 hmi2 hai2
     (by simp [si2]) hdi2 hli2 hbi2 hinvi2 (fun p hp => by omega)
-  obtain ⟨stf, hcl, hmf, haf⟩ := clearN_mok (pre := stm arr) (rest := []) harr hlen.1 hmm
+  obtain ⟨stf, hcl, hmf, haf⟩ := zc (pre := stm arr) (rest := []) harr hlen.1 hmm
     (by simp) (by rw [halm]; exact hllm)
   have hcl_pres : ∀ s, s ≠ arr → s ≠ 20 → s ≠ 21 → s ≠ 32 → s ≠ 8 → s ≠ 9 →
       s ≠ 55 → stf s = stm s := by
     intro s h1 _ _ _ h5 h6 _
     refine hcl.2 s ?_
-    simp [clearN, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, opWrites,
+    simp [clearN, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes, qa,
       h1.symm, h5.symm, h6.symm]
   have hdf : stf 16 = stm 16 :=
     hcl_pres 16 (by intro e; have := ba.2.2; rw [← e] at this; cases this)
       (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  refine ⟨stf, safeExec_seq hpz (safeExec_seq hsc0 (safeExec_seq hwm hcl)), hmf, haf, ?_⟩
+  refine ⟨stf, qA hpz (qA hsc0 (qA hwm hcl)), hmf, haf, ?_⟩
   rcases hrm with ⟨hdm, hinvm, hall⟩ | ⟨hdm, hwinm⟩
   · refine Or.inl ⟨hdf.trans hdm, hinv_ign hcl_pres hinvm, fun l hll hlb => ?_⟩
-    obtain ⟨hidx, heq⟩ := tupleOfIdx_idxOfTuple hbase_pos l hlb
+    obtain ⟨hidx, heq⟩ := zf hbase_pos l hlb
     rw [hll] at hidx heq
     rw [← heq]
     exact hall _ hidx
@@ -3055,67 +3055,67 @@ lemma iterTuples_spec {arr lenReg baseReg : ℕ} {body : Prog}
 section MachineVerify
 open Classical
 
-lemma setZero_mok (r : ℕ) (hr : isScalar r = true) {st : Stacks} (hm : MOK st) :
-    SafeExec (setQ r 0) st (Function.update st r [0]) ∧ MOK (Function.update st r [0]) :=
-  ⟨by simpa using safeExec_setQ (r := r) 0 (mok_reg hm hr), mok_upd_reg hm hr 0⟩
+lemma qR (r : ℕ) (hr : qN r = true) {st : Stacks} (hm : MOK st) :
+    qF (setQ r 0) st (Function.update st r [0]) ∧ MOK (Function.update st r [0]) :=
+  ⟨by simpa using zD (r := r) 0 (mok_reg hm hr), qW hm hr 0⟩
 
-lemma setOne_mok (r : ℕ) (hr : isScalar r = true) {st : Stacks} (hm : MOK st) :
-    SafeExec (setQ r 1) st (Function.update st r [1]) ∧ MOK (Function.update st r [1]) :=
-  ⟨by simpa using safeExec_setQ (r := r) 1 (mok_reg hm hr), mok_upd_reg hm hr 1⟩
+lemma qp (r : ℕ) (hr : qN r = true) {st : Stacks} (hm : MOK st) :
+    qF (setQ r 1) st (Function.update st r [1]) ∧ MOK (Function.update st r [1]) :=
+  ⟨by simpa using zD (r := r) 1 (mok_reg hm hr), qW hm hr 1⟩
 
-lemma setTwo_mok (r : ℕ) (hr : isScalar r = true) {st : Stacks} (hm : MOK st) :
-    SafeExec (setQ r 2) st (Function.update st r [2]) ∧ MOK (Function.update st r [2]) :=
-  ⟨by simpa using safeExec_setQ (r := r) 2 (mok_reg hm hr), mok_upd_reg hm hr 2⟩
+lemma setTwo_mok (r : ℕ) (hr : qN r = true) {st : Stacks} (hm : MOK st) :
+    qF (setQ r 2) st (Function.update st r [2]) ∧ MOK (Function.update st r [2]) :=
+  ⟨by simpa using zD (r := r) 2 (mok_reg hm hr), qW hm hr 2⟩
 
-lemma setCopy_mok (r a : ℕ) (hr : isScalar r = true) {x : ℝ} {st : Stacks}
+lemma zA (r a : ℕ) (hr : qN r = true) {x : ℝ} {st : Stacks}
     (hm : MOK st) (ha : (st a).head? = some x) :
-    SafeExec (setCopy r a) st (Function.update st r [x]) ∧ MOK (Function.update st r [x]) :=
-  ⟨safeExec_setCopy hm.1 (mok_reg hm hr) (isScalar_bounds hr).2.2.1 ha, mok_upd_reg hm hr x⟩
+    qF (setCopy r a) st (Function.update st r [x]) ∧ MOK (Function.update st r [x]) :=
+  ⟨safeExec_setCopy hm.1 (mok_reg hm hr) (qE hr).2.2.1 ha, qW hm hr x⟩
 
-lemma setAdd_mok (r a b : ℕ) (hr : isScalar r = true) {x y : ℝ} {st : Stacks}
+lemma qM (r a b : ℕ) (hr : qN r = true) {x y : ℝ} {st : Stacks}
     (hm : MOK st) (ha : st a = [x]) (hb : st b = [y]) :
-    SafeExec (setAdd r a b) st (Function.update st r [x + y]) ∧
+    qF (setAdd r a b) st (Function.update st r [x + y]) ∧
       MOK (Function.update st r [x + y]) :=
-  ⟨safeExec_setAdd hm.1 (mok_reg hm hr) (isScalar_bounds hr).2.2.1
-    (by rw [ha]; rfl) (by rw [hb]; rfl), mok_upd_reg hm hr (x + y)⟩
+  ⟨safeExec_setAdd hm.1 (mok_reg hm hr) (qE hr).2.2.1
+    (by rw [ha]; rfl) (by rw [hb]; rfl), qW hm hr (x + y)⟩
 
-lemma setSub_mok (r a b : ℕ) (hr : isScalar r = true) {x y : ℝ} {st : Stacks}
+lemma qv (r a b : ℕ) (hr : qN r = true) {x y : ℝ} {st : Stacks}
     (hm : MOK st) (ha : st a = [x]) (hb : st b = [y]) :
-    SafeExec (setSub r a b) st (Function.update st r [x - y]) ∧
+    qF (setSub r a b) st (Function.update st r [x - y]) ∧
       MOK (Function.update st r [x - y]) :=
-  ⟨safeExec_setSub hm.1 (mok_reg hm hr) (isScalar_bounds hr).2.2.1
-    (by rw [ha]; rfl) (by rw [hb]; rfl), mok_upd_reg hm hr (x - y)⟩
+  ⟨safeExec_setSub hm.1 (mok_reg hm hr) (qE hr).2.2.1
+    (by rw [ha]; rfl) (by rw [hb]; rfl), qW hm hr (x - y)⟩
 
-lemma setMul_mok (r a b : ℕ) (hr : isScalar r = true) {x y : ℝ} {st : Stacks}
+lemma qX (r a b : ℕ) (hr : qN r = true) {x y : ℝ} {st : Stacks}
     (hm : MOK st) (ha : st a = [x]) (hb : st b = [y]) :
-    SafeExec (setMul r a b) st (Function.update st r [x * y]) ∧
+    qF (setMul r a b) st (Function.update st r [x * y]) ∧
       MOK (Function.update st r [x * y]) :=
-  ⟨safeExec_setMul hm.1 (mok_reg hm hr) (isScalar_bounds hr).2.2.1
-    (by rw [ha]; rfl) (by rw [hb]; rfl), mok_upd_reg hm hr (x * y)⟩
+  ⟨safeExec_setMul hm.1 (mok_reg hm hr) (qE hr).2.2.1
+    (by rw [ha]; rfl) (by rw [hb]; rfl), qW hm hr (x * y)⟩
 
-lemma setDiv_mok (r a b : ℕ) (hr : isScalar r = true) {x y : ℝ} {st : Stacks}
+lemma setDiv_mok (r a b : ℕ) (hr : qN r = true) {x y : ℝ} {st : Stacks}
     (hm : MOK st) (ha : st a = [x]) (hb : st b = [y]) (hy : y ≠ 0) :
-    SafeExec (setDiv r a b) st (Function.update st r [x / y]) ∧
+    qF (setDiv r a b) st (Function.update st r [x / y]) ∧
       MOK (Function.update st r [x / y]) :=
-  ⟨safeExec_setDiv hm.1 (mok_reg hm hr) (isScalar_bounds hr).2.2.1
-    (by rw [ha]; rfl) (by rw [hb]; rfl) hy, mok_upd_reg hm hr (x / y)⟩
+  ⟨safeExec_setDiv hm.1 (mok_reg hm hr) (qE hr).2.2.1
+    (by rw [ha]; rfl) (by rw [hb]; rfl) hy, qW hm hr (x / y)⟩
 
 lemma ifLE_go (a b : ℕ) (t e : Prog) {x y : ℝ} {st : Stacks}
     (ha : st a = [x]) (hb : st b = [y]) {Q : Stacks → Prop}
-    (ht : x ≤ y → ∃ s', SafeExec t st s' ∧ Q s')
-    (he : ¬ x ≤ y → ∃ s', SafeExec e st s' ∧ Q s') :
-    ∃ s', SafeExec (.ifLE a b t e) st s' ∧ Q s' := by
+    (ht : x ≤ y → ∃ s', qF t st s' ∧ Q s')
+    (he : ¬ x ≤ y → ∃ s', qF e st s' ∧ Q s') :
+    ∃ s', qF (.ifLE a b t e) st s' ∧ Q s' := by
   by_cases h : x ≤ y
   · obtain ⟨s', hs, hq⟩ := ht h
-    exact ⟨s', safeExec_ifLE_true (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
+    exact ⟨s', qO (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
   · obtain ⟨s', hs, hq⟩ := he h
-    exact ⟨s', safeExec_ifLE_false (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
+    exact ⟨s', qP (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
 
 lemma ifLt_go (a b : ℕ) (t e : Prog) {x y : ℝ} {st : Stacks}
     (ha : st a = [x]) (hb : st b = [y]) {Q : Stacks → Prop}
-    (ht : x < y → ∃ s', SafeExec t st s' ∧ Q s')
-    (he : y ≤ x → ∃ s', SafeExec e st s' ∧ Q s') :
-    ∃ s', SafeExec (ifLt a b t e) st s' ∧ Q s' := by
+    (ht : x < y → ∃ s', qF t st s' ∧ Q s')
+    (he : y ≤ x → ∃ s', qF e st s' ∧ Q s') :
+    ∃ s', qF (ifLt a b t e) st s' ∧ Q s' := by
   by_cases h : x < y
   · obtain ⟨s', hs, hq⟩ := ht h
     exact ⟨s', safeExec_ifLt_true (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
@@ -3124,55 +3124,55 @@ lemma ifLt_go (a b : ℕ) (t e : Prog) {x y : ℝ} {st : Stacks}
 
 lemma ifEq_go (a b : ℕ) (t e : Prog) {x y : ℝ} {st : Stacks}
     (ha : st a = [x]) (hb : st b = [y]) {Q : Stacks → Prop}
-    (ht : x = y → ∃ s', SafeExec t st s' ∧ Q s')
-    (he : x ≠ y → ∃ s', SafeExec e st s' ∧ Q s') :
-    ∃ s', SafeExec (ifEq a b t e) st s' ∧ Q s' := by
+    (ht : x = y → ∃ s', qF t st s' ∧ Q s')
+    (he : x ≠ y → ∃ s', qF e st s' ∧ Q s') :
+    ∃ s', qF (ifEq a b t e) st s' ∧ Q s' := by
   by_cases h : x = y
   · obtain ⟨s', hs, hq⟩ := ht h
     exact ⟨s', safeExec_ifEq_true (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
   · obtain ⟨s', hs, hq⟩ := he h
     exact ⟨s', safeExec_ifEq_false (by rw [ha]; rfl) (by rw [hb]; rfl) h hs, hq⟩
 
-lemma readAt_wf (arr idx dst s : ℕ) (h1 : arr ≠ s) (h2 : dst ≠ s)
+lemma zw (arr idx dst s : ℕ) (h1 : arr ≠ s) (h2 : dst ≠ s)
     (h3 : 55 ≠ s) (h4 : 9 ≠ s) (h5 : 8 ≠ s) :
     (readAt arr idx dst).writes s = false := by
-  have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt := idx) h1 h3 h4 h5
-  have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt := idx) h3 h1 h4 h5
-  simp [readAt, setCopy, Prog.writes, w1, w2, opWrites, h2, h5]
+  have w1 := qD (src := arr) (dst := 55) (cnt := idx) h1 h3 h4 h5
+  have w2 := qD (src := 55) (dst := arr) (cnt := idx) h3 h1 h4 h5
+  simp [readAt, setCopy, Prog.writes, w1, w2, qa, h2, h5]
 
 lemma writeAt_wf (arr idx val s : ℕ) (h1 : arr ≠ s)
     (h3 : 55 ≠ s) (h4 : 9 ≠ s) (h5 : 8 ≠ s) :
     (writeAt arr idx val).writes s = false := by
-  have w1 := revMove_writes_false (src := arr) (dst := 55) (cnt := idx) h1 h3 h4 h5
-  have w2 := revMove_writes_false (src := 55) (dst := arr) (cnt := idx) h3 h1 h4 h5
-  simp [writeAt, Prog.writes, w1, w2, opWrites, h1]
+  have w1 := qD (src := arr) (dst := 55) (cnt := idx) h1 h3 h4 h5
+  have w2 := qD (src := 55) (dst := arr) (cnt := idx) h3 h1 h4 h5
+  simp [writeAt, Prog.writes, w1, w2, qa, h1]
 
-lemma readAt_pres {arr idx dst : ℕ} {l : List ℝ} {i : ℕ} {st0 : Stacks}
-    (harr : isArr arr = true) (hidx : isScalar idx = true) (hdst : isScalar dst = true)
+lemma qc {arr idx dst : ℕ} {l : List ℝ} {i : ℕ} {st0 : Stacks}
+    (harr : isArr arr = true) (hidx : qN idx = true) (hdst : qN dst = true)
     (hid : idx ≠ dst)
     (hm0 : MOK st0) (harr0 : st0 arr = l) (hidx0 : st0 idx = [(i : ℝ)]) (hi : i < l.length) :
-    ∃ stf, SafeExec (readAt arr idx dst) st0 stf ∧ MOK stf ∧ stf dst = [l[i]] ∧
+    ∃ stf, qF (readAt arr idx dst) st0 stf ∧ MOK stf ∧ stf dst = [l[i]] ∧
       (∀ s, s ≠ dst → s ≠ 55 → s ≠ 9 → s ≠ 8 → stf s = st0 s) := by
   obtain ⟨stf, hex, hmf, hd, ha⟩ := readAt_mok harr hidx hdst hid hm0 harr0 hidx0 hi
   refine ⟨stf, hex, hmf, hd, fun s h1 h2 h3 h4 => ?_⟩
   by_cases hsa : s = arr
   · subst hsa; exact ha.trans harr0.symm
-  · exact hex.2 s (readAt_wf arr idx dst s (Ne.symm hsa) (Ne.symm h1)
+  · exact hex.2 s (zw arr idx dst s (Ne.symm hsa) (Ne.symm h1)
       (Ne.symm h2) (Ne.symm h3) (Ne.symm h4))
 
-lemma readNat_pres {arr idx dst : ℕ} {l : List ℕ} {i : ℕ} {st0 : Stacks}
-    (harr : isArr arr = true) (hidx : isScalar idx = true) (hdst : isScalar dst = true)
+lemma qU {arr idx dst : ℕ} {l : List ℕ} {i : ℕ} {st0 : Stacks}
+    (harr : isArr arr = true) (hidx : qN idx = true) (hdst : qN dst = true)
     (hid : idx ≠ dst)
-    (hm0 : MOK st0) (harr0 : st0 arr = natListCast l) (hidx0 : st0 idx = [(i : ℝ)])
+    (hm0 : MOK st0) (harr0 : st0 arr = qH l) (hidx0 : st0 idx = [(i : ℝ)])
     (hi : i < l.length) :
-    ∃ stf, SafeExec (readAt arr idx dst) st0 stf ∧ MOK stf ∧
+    ∃ stf, qF (readAt arr idx dst) st0 stf ∧ MOK stf ∧
       stf dst = [((l.getD i 0 : ℕ) : ℝ)] ∧
       (∀ s, s ≠ dst → s ≠ 55 → s ≠ 9 → s ≠ 8 → stf s = st0 s) := by
-  have hi' : i < (natListCast l).length := by
-    simp [natListCast, hi]
-  obtain ⟨stf, hex, hmf, hd, hp⟩ := readAt_pres harr hidx hdst hid hm0 harr0 hidx0 hi'
-  have hval : (natListCast l)[i] = ((l.getD i 0 : ℕ) : ℝ) := by
-    simp [natListCast, List.getD, List.getElem?_eq_getElem hi]
+  have hi' : i < (qH l).length := by
+    simp [qH, hi]
+  obtain ⟨stf, hex, hmf, hd, hp⟩ := qc harr hidx hdst hid hm0 harr0 hidx0 hi'
+  have hval : (qH l)[i] = ((l.getD i 0 : ℕ) : ℝ) := by
+    simp [qH, List.getD, List.getElem?_eq_getElem hi]
   exact ⟨stf, hex, hmf, hval ▸ hd, hp⟩
 
 def Ctx (rs : List Rect) (k m : ℕ) (gs rx ry : List ℕ) (st : Stacks) : Prop :=
@@ -3180,7 +3180,7 @@ def Ctx (rs : List Rect) (k m : ℕ) (gs rx ry : List ℕ) (st : Stacks) : Prop 
   let nx := 2 * n + 2 * m
   MOK st ∧
   st 12 = rs.flatMap (fun r => [r.left, r.bottom, r.right, r.top]) ∧
-  st 17 = natListCast gs ∧ st 18 = natListCast rx ∧ st 19 = natListCast ry ∧
+  st 17 = qH gs ∧ st 18 = qH rx ∧ st 19 = qH ry ∧
   st 10 = [(k : ℝ)] ∧ st 11 = [(n : ℝ)] ∧ st 13 = [(m : ℝ)] ∧
   st 14 = [(nx : ℝ)] ∧ st 15 = [((3 * m : ℕ) : ℝ)] ∧
   gs.length = m ∧ rx.length = nx ∧ ry.length = nx ∧
@@ -3188,13 +3188,13 @@ def Ctx (rs : List Rect) (k m : ℕ) (gs rx ry : List ℕ) (st : Stacks) : Prop 
   (∀ t (ht : t < rx.length), rx[t] < nx) ∧
   (∀ t (ht : t < ry.length), ry[t] < nx)
 
-def isCtxStack (s : ℕ) : Bool :=
+def qg (s : ℕ) : Bool :=
   s == 12 || s == 17 || s == 18 || s == 19 ||
   s == 10 || s == 11 || s == 13 || s == 14 || s == 15
 
-lemma ctx_transfer {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {s1 s2 : Stacks}
+lemma qk {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {s1 s2 : Stacks}
     (hc : Ctx rs k m gs rx ry s1) (hm : MOK s2)
-    (hp : ∀ s, isCtxStack s = true → s2 s = s1 s) :
+    (hp : ∀ s, qg s = true → s2 s = s1 s) :
     Ctx rs k m gs rx ry s2 :=
   ⟨hm, (hp 12 rfl).trans hc.2.1, (hp 17 rfl).trans hc.2.2.1,
    (hp 18 rfl).trans hc.2.2.2.1, (hp 19 rfl).trans hc.2.2.2.2.1,
@@ -3203,59 +3203,59 @@ lemma ctx_transfer {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {s1 s2 : S
    (hp 15 rfl).trans hc.2.2.2.2.2.2.2.2.2.1, hc.2.2.2.2.2.2.2.2.2.2⟩
 
 lemma ctx_upd {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st : Stacks}
-    (hc : Ctx rs k m gs rx ry st) (r : ℕ) (hr : isScalar r = true)
-    (hnc : isCtxStack r = false) (v : ℝ) :
+    (hc : Ctx rs k m gs rx ry st) (r : ℕ) (hr : qN r = true)
+    (hnc : qg r = false) (v : ℝ) :
     Ctx rs k m gs rx ry (Function.update st r [v]) :=
-  ctx_transfer hc (mok_upd_reg hc.1 hr v) fun s hs =>
+  qk hc (qW hc.1 hr v) fun s hs =>
     Function.update_of_ne (fun e => by rw [e, hnc] at hs; cases hs) _ _
 
-lemma ctx_read {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {s1 s2 : Stacks}
-    (hc : Ctx rs k m gs rx ry s1) (hm : MOK s2) {dst : ℕ} (hnc : isCtxStack dst = false)
+lemma qi {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {s1 s2 : Stacks}
+    (hc : Ctx rs k m gs rx ry s1) (hm : MOK s2) {dst : ℕ} (hnc : qg dst = false)
     (hp : ∀ s, s ≠ dst → s ≠ 55 → s ≠ 9 → s ≠ 8 → s2 s = s1 s) :
     Ctx rs k m gs rx ry s2 :=
-  ctx_transfer hc hm fun s hs => hp s
+  qk hc hm fun s hs => hp s
     (fun e => by rw [e, hnc] at hs; cases hs)
     (fun e => by rw [e] at hs; cases hs)
     (fun e => by rw [e] at hs; cases hs)
     (fun e => by rw [e] at hs; cases hs)
 
-def hasValProg (arr valReg outReg : ℕ) : Prog :=
+def zH (arr valReg outReg : ℕ) : Prog :=
   Prog.seq (setQ outReg 0)
   (forNat 27 14 (Prog.seq (readAt arr 27 29) (ifEq 29 valReg (setQ outReg 1) .skip)))
 
-lemma hasValProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
+lemma za {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
     {arr valReg outReg v : ℕ} {st0 : Stacks}
     (harr : isArr arr = true)
-    (hval : isScalar valReg = true ∧ valReg ≠ outReg ∧ valReg ≠ 27 ∧ valReg ≠ 29 ∧
-      isCtxStack valReg = false)
-    (hout : isScalar outReg = true ∧ outReg ≠ 27 ∧ outReg ≠ 29 ∧ isCtxStack outReg = false)
+    (hval : qN valReg = true ∧ valReg ≠ outReg ∧ valReg ≠ 27 ∧ valReg ≠ 29 ∧
+      qg valReg = false)
+    (hout : qN outReg = true ∧ outReg ≠ 27 ∧ outReg ≠ 29 ∧ qg outReg = false)
     (hctx0 : Ctx rs k m gs rx ry st0)
-    (harr0 : st0 arr = natListCast rk) (hrkl : rk.length = 2 * rs.length + 2 * m)
+    (harr0 : st0 arr = qH rk) (hrkl : rk.length = 2 * rs.length + 2 * m)
     (hval0 : st0 valReg = [(v : ℝ)]) :
-    ∃ stf, SafeExec (hasValProg arr valReg outReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf arr = natListCast rk ∧ stf valReg = [(v : ℝ)] ∧
-      stf outReg = [if HasRankVal rk v then 1 else 0] ∧
+    ∃ stf, qF (zH arr valReg outReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf arr = qH rk ∧ stf valReg = [(v : ℝ)] ∧
+      stf outReg = [if qC rk v then 1 else 0] ∧
       (∀ s, s ≠ outReg → s ≠ 27 → s ≠ 29 → s ≠ 55 → s ≠ 9 → s ≠ 8 → stf s = st0 s) := by
   classical
   set nx := 2 * rs.length + 2 * m
-  obtain ⟨h0, _⟩ := setZero_mok outReg hout.1 hctx0.1
+  obtain ⟨h0, _⟩ := qR outReg hout.1 hctx0.1
   set st1 := Function.update st0 outReg [(0 : ℝ)]
   have hctx1 : Ctx rs k m gs rx ry st1 := ctx_upd hctx0 outReg hout.1 hout.2.2.2 0
   have bao : arr ≠ outReg := fun e => by
-    have := (isArr_bounds harr).2.2; rw [e, hout.1] at this; cases this
-  have bap : arr ≠ 27 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have bax : arr ≠ 29 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have banx : arr ≠ 14 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
+    have := (qL harr).2.2; rw [e, hout.1] at this; cases this
+  have bap : arr ≠ 27 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have bax : arr ≠ 29 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have banx : arr ≠ 14 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
   let body : Prog := Prog.seq (readAt arr 27 29) (ifEq 29 valReg (setQ outReg 1) .skip)
   have hwlim : body.writes 14 = false := by
-    have hr := readAt_wf arr 27 29 14 banx (by omega) (by omega) (by omega) (by omega)
+    have hr := zw arr 27 29 14 banx (by omega) (by omega) (by omega) (by omega)
     have ho : outReg ≠ 14 := fun e => by have := hout.2.2.2; rw [e] at this; cases this
-    simp [body, ifEq, setQ, Prog.writes, hr, opWrites, ho]
+    simp [body, ifEq, setQ, Prog.writes, hr, qa, ho]
   let P (t : ℕ) (st : Stacks) : Prop :=
-    Ctx rs k m gs rx ry st ∧ st arr = natListCast rk ∧ st valReg = [(v : ℝ)] ∧
+    Ctx rs k m gs rx ry st ∧ st arr = qH rk ∧ st valReg = [(v : ℝ)] ∧
     st outReg = [if ∃ j < t, rk.getD j 0 = v then 1 else 0] ∧
     (∀ s, s ≠ outReg → s ≠ 27 → s ≠ 29 → s ≠ 55 → s ≠ 9 → s ≠ 8 → st s = st0 s)
-  obtain ⟨stf, hfor, _, _, _, hpf⟩ := forNat_mok (idx := 27) (lim := 14) nx P
+  obtain ⟨stf, hfor, _, _, _, hpf⟩ := qS (idx := 27) (lim := 14) nx P
     (by rfl) (by rfl) (by omega) hwlim hctx1.1 hctx1.2.2.2.2.2.2.2.2.1
     ⟨hctx1, by simp [st1, Function.update_of_ne bao, harr0],
      by simp [st1, Function.update_of_ne hval.2.1, hval0],
@@ -3267,30 +3267,30 @@ lemma hasValProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
        by simp [Function.update_of_ne hout.2.1, ho],
        fun s h1 h2 h3 h4 h5 h6 => (Function.update_of_ne h2 _ _).trans (hp s h1 h2 h3 h4 h5 h6)⟩)
     (fun t htn st _ hp _ ⟨hc, ha, hv, ho, hpr⟩ => by
-      obtain ⟨s1, hr1, hm1, hx1, hpr1⟩ := readNat_pres (arr := arr) (idx := 27) (dst := 29)
+      obtain ⟨s1, hr1, hm1, hx1, hpr1⟩ := qU (arr := arr) (idx := 27) (dst := 29)
         harr rfl rfl (by omega) hc.1 ha hp (hrkl.symm ▸ htn)
-      have hc1 := ctx_read hc hm1 (dst := 29) rfl hpr1
+      have hc1 := qi hc hm1 (dst := 29) rfl hpr1
       have hv1 : s1 valReg = [(v : ℝ)] :=
-        (hpr1 valReg hval.2.2.2.1 (isScalar_bounds hval.1).2.1
-          (isScalar_bounds hval.1).2.2.2.1 (isScalar_bounds hval.1).2.2.1).trans hv
+        (hpr1 valReg hval.2.2.2.1 (qE hval.1).2.1
+          (qE hval.1).2.2.2.1 (qE hval.1).2.2.1).trans hv
       have ho1 : s1 outReg = _ :=
-        (hpr1 outReg hout.2.2.1 (isScalar_bounds hout.1).2.1
-          (isScalar_bounds hout.1).2.2.2.1 (isScalar_bounds hout.1).2.2.1).trans ho
-      have ha1 : s1 arr = natListCast rk :=
-        (hpr1 arr bax (isArr_bounds harr).2.1 (by have b := (isArr_bounds harr).1; omega)
-          (by have b := (isArr_bounds harr).1; omega)).trans ha
+        (hpr1 outReg hout.2.2.1 (qE hout.1).2.1
+          (qE hout.1).2.2.2.1 (qE hout.1).2.2.1).trans ho
+      have ha1 : s1 arr = qH rk :=
+        (hpr1 arr bax (qL harr).2.1 (by have b := (qL harr).1; omega)
+          (by have b := (qL harr).1; omega)).trans ha
       have hp1 : s1 27 = [(t : ℝ)] :=
         (hpr1 27 (by omega) (by omega) (by omega) (by omega)).trans hp
       obtain ⟨s2, hif, hc2, hp2, ha2, hv2, ho2, hpr2⟩ :=
         ifEq_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' 27 = [(t : ℝ)] ∧
-            s' arr = natListCast rk ∧ s' valReg = [(v : ℝ)] ∧
+            s' arr = qH rk ∧ s' valReg = [(v : ℝ)] ∧
             s' outReg = [if ∃ j < t + 1, rk.getD j 0 = v then 1 else 0] ∧
             ∀ s, s ≠ outReg → s ≠ 27 → s ≠ 29 → s ≠ 55 → s ≠ 9 → s ≠ 8 → s' s = st0 s)
           29 valReg (setQ outReg 1) .skip hx1 hv1
           (fun heq => by
             have heqn : rk.getD t 0 = v := Nat.cast_injective heq
             have hex : ∃ j < t + 1, rk.getD j 0 = v := ⟨t, Nat.lt_succ_self t, heqn⟩
-            obtain ⟨hs, _⟩ := setOne_mok outReg hout.1 hc1.1
+            obtain ⟨hs, _⟩ := qp outReg hout.1 hc1.1
             refine ⟨_, hs, ctx_upd hc1 outReg hout.1 hout.2.2.2 1,
               by simp [Function.update_of_ne hout.2.1.symm, hp1],
               by simp [Function.update_of_ne bao, ha1],
@@ -3304,17 +3304,17 @@ lemma hasValProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
               ⟨fun ⟨j, hj, ej⟩ => ⟨j, by by_cases h : j = t; exact absurd (h ▸ ej) hnen; omega,
                 ej⟩,
                fun ⟨j, hj, ej⟩ => ⟨j, by omega, ej⟩⟩
-            refine ⟨s1, safeExec_skip s1, hc1, hp1, ha1, hv1, by simp only [hiff]; exact ho1,
+            refine ⟨s1, qK s1, hc1, hp1, ha1, hv1, by simp only [hiff]; exact ho1,
               fun s k1 k2 k3 k4 k5 k6 => (hpr1 s k3 k4 k5 k6).trans (hpr s k1 k2 k3 k4 k5 k6)⟩)
-      exact ⟨s2, safeExec_seq hr1 hif, hc2.1, hp2, hc2, ha2, hv2, ho2, hpr2⟩)
-  have hiff : (∃ j < nx, rk.getD j 0 = v) ↔ HasRankVal rk v := by
+      exact ⟨s2, qA hr1 hif, hc2.1, hp2, hc2, ha2, hv2, ho2, hpr2⟩)
+  have hiff : (∃ j < nx, rk.getD j 0 = v) ↔ qC rk v := by
     constructor
     · rintro ⟨j, hj, ej⟩
       have hj' : j < rk.length := hrkl.symm ▸ hj
       exact ⟨j, hj', by simpa [List.getD, List.getElem?_eq_getElem hj'] using ej⟩
     · rintro ⟨j, hj, rfl⟩
       exact ⟨j, hrkl ▸ hj, by simp [List.getD, List.getElem?_eq_getElem hj]⟩
-  refine ⟨stf, safeExec_seq h0 hfor, hpf.1, hpf.2.1, hpf.2.2.1, ?_, hpf.2.2.2.2⟩
+  refine ⟨stf, qA h0 hfor, hpf.1, hpf.2.1, hpf.2.2.1, ?_, hpf.2.2.2.2⟩
   simp only [← hiff]; exact hpf.2.2.2.1
 
 def inBoxProg (x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg : ℕ) : Prog :=
@@ -3328,7 +3328,7 @@ def inBoxProg (x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg : ℕ) : Prog :=
   ) .skip)
 
 lemma inBoxProg_spec (x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg : ℕ)
-    (hout : isScalar outReg = true)
+    (hout : qN outReg = true)
     (hne : outReg ≠ x1 ∧ outReg ≠ x2 ∧ outReg ≠ y1 ∧ outReg ≠ y2 ∧
       outReg ≠ aReg ∧ outReg ≠ a1Reg ∧ outReg ≠ bReg ∧ outReg ≠ b1Reg)
     {vx1 vx2 vy1 vy2 va va1 vb vb1 : ℕ} {st0 : Stacks} (hm0 : MOK st0)
@@ -3337,11 +3337,11 @@ lemma inBoxProg_spec (x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg : ℕ)
     (ha : st0 aReg = [(va : ℝ)]) (ha1 : st0 a1Reg = [(va1 : ℝ)])
     (hb : st0 bReg = [(vb : ℝ)]) (hb1 : st0 b1Reg = [(vb1 : ℝ)]) :
     let cond := vx1 ≤ va ∧ va1 ≤ vx2 ∧ vy1 ≤ vb ∧ vb1 ≤ vy2
-    ∃ stf, SafeExec (inBoxProg x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg) st0 stf ∧
+    ∃ stf, qF (inBoxProg x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg) st0 stf ∧
       stf = Function.update st0 outReg [if cond then 1 else 0] ∧ MOK stf := by
   classical
   intro cond
-  obtain ⟨h0, hm1⟩ := setZero_mok outReg hout hm0
+  obtain ⟨h0, hm1⟩ := qR outReg hout hm0
   set st1 := Function.update st0 outReg [(0 : ℝ)]
   have e1 : st1 x1 = [(vx1 : ℝ)] := by
     simp [st1, Function.update_of_ne hne.1.symm, hx1]
@@ -3368,19 +3368,19 @@ lemma inBoxProg_spec (x1 x2 y1 y2 aReg a1Reg bReg b1Reg outReg : ℕ)
           (fun c4 => by
             have hc : cond := ⟨(hcast _ _).mp c1, (hcast _ _).mp c2,
               (hcast _ _).mp c3, (hcast _ _).mp c4⟩
-            obtain ⟨hs, hms⟩ := setOne_mok outReg hout hm1
+            obtain ⟨hs, hms⟩ := qp outReg hout hm1
             exact ⟨_, hs, by simp [st1, hc], hms⟩)
-          (fun c4 => ⟨st1, safeExec_skip st1,
+          (fun c4 => ⟨st1, qK st1,
             by have : ¬ cond := fun h => c4 ((hcast _ _).mpr h.2.2.2); simp [st1, this], hm1⟩))
-        (fun c3 => ⟨st1, safeExec_skip st1,
+        (fun c3 => ⟨st1, qK st1,
           by have : ¬ cond := fun h => c3 ((hcast _ _).mpr h.2.2.1); simp [st1, this], hm1⟩))
-      (fun c2 => ⟨st1, safeExec_skip st1,
+      (fun c2 => ⟨st1, qK st1,
         by have : ¬ cond := fun h => c2 ((hcast _ _).mpr h.2.1); simp [st1, this], hm1⟩))
-    (fun c1 => ⟨st1, safeExec_skip st1,
+    (fun c1 => ⟨st1, qK st1,
       by have : ¬ cond := fun h => c1 ((hcast _ _).mpr h.1); simp [st1, this], hm1⟩)
-  exact ⟨stf, safeExec_seq h0 hif, heq, hmf⟩
+  exact ⟨stf, qA h0 hif, heq, hmf⟩
 
-def inTileAtProg (idxReg outReg : ℕ) : Prog :=
+def zv (idxReg outReg : ℕ) : Prog :=
   Prog.seq (setMul 27 5 11)
   (Prog.seq (setAdd 27 27 idxReg)
   (Prog.seq (setAdd 28 27 13)
@@ -3390,33 +3390,33 @@ def inTileAtProg (idxReg outReg : ℕ) : Prog :=
   (Prog.seq (readAt 19 28 32)
   (inBoxProg 29 30 31 32 25 48 26 49 outReg)))))))
 
-lemma inTileAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
+lemma ze {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     {idxReg outReg i a b : ℕ} {st0 : Stacks}
-    (hidx : isScalar idxReg = true ∧ idxReg ≠ 27 ∧ idxReg ≠ 28 ∧ idxReg ≠ 29 ∧ idxReg ≠ 30 ∧
+    (hidx : qN idxReg = true ∧ idxReg ≠ 27 ∧ idxReg ≠ 28 ∧ idxReg ≠ 29 ∧ idxReg ≠ 30 ∧
       idxReg ≠ 31 ∧ idxReg ≠ 32 ∧ idxReg ≠ outReg)
-    (hout : isScalar outReg = true ∧ outReg ≠ 29 ∧ outReg ≠ 30 ∧ outReg ≠ 31 ∧ outReg ≠ 32 ∧
-      outReg ≠ 25 ∧ outReg ≠ 48 ∧ outReg ≠ 26 ∧ outReg ≠ 49 ∧ isCtxStack outReg = false)
+    (hout : qN outReg = true ∧ outReg ≠ 29 ∧ outReg ≠ 30 ∧ outReg ≠ 31 ∧ outReg ≠ 32 ∧
+      outReg ≠ 25 ∧ outReg ≠ 48 ∧ outReg ≠ 26 ∧ outReg ≠ 49 ∧ qg outReg = false)
     (hctx0 : Ctx rs k m gs rx ry st0) (hi : i < m)
     (hidx0 : st0 idxReg = [(i : ℝ)])
     (ha : st0 25 = [(a : ℝ)]) (ha1 : st0 48 = [((a + 1 : ℕ) : ℝ)])
     (hb : st0 26 = [(b : ℝ)]) (hb1 : st0 49 = [((b + 1 : ℕ) : ℝ)]) :
-    ∃ stf, SafeExec (inTileAtProg idxReg outReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf outReg = [if InTileCell rs.length m rx ry i a b then 1 else 0] ∧
+    ∃ stf, qF (zv idxReg outReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf outReg = [if qI rs.length m rx ry i a b then 1 else 0] ∧
       (∀ s, s ≠ 27 → s ≠ 28 → s ≠ 29 → s ≠ 30 → s ≠ 31 → s ≠ 32 → s ≠ outReg →
         s ≠ 55 → s ≠ 9 → s ≠ 8 → stf s = st0 s) := by
   classical
   set n := rs.length
-  obtain ⟨e1, _⟩ := setMul_mok 27 5 11 (by rfl) hctx0.1 hctx0.1.1.2.2.2.2.1 hctx0.2.2.2.2.2.2.1
+  obtain ⟨e1, _⟩ := qX 27 5 11 (by rfl) hctx0.1 hctx0.1.1.2.2.2.2.1 hctx0.2.2.2.2.2.2.1
   set s1 := Function.update st0 27 [2 * (n : ℝ)]
   have c1 := ctx_upd hctx0 27 rfl rfl (2 * (n : ℝ))
-  obtain ⟨e2, _⟩ := setAdd_mok 27 27 idxReg (by rfl) c1.1 (Function.update_self ..)
+  obtain ⟨e2, _⟩ := qM 27 27 idxReg (by rfl) c1.1 (Function.update_self ..)
     (by rw [Function.update_of_ne hidx.2.1]; exact hidx0)
   have hpv : 2 * (n : ℝ) + (i : ℝ) = ((2 * n + i : ℕ) : ℝ) := by
     push_cast; ring
   rw [hpv] at e2
   set s2 := Function.update s1 27 [((2 * n + i : ℕ) : ℝ)]
   have c2 := ctx_upd c1 27 rfl rfl ((2 * n + i : ℕ) : ℝ)
-  obtain ⟨e3, _⟩ := setAdd_mok 28 27 13 (by rfl) c2.1 (Function.update_self ..) c2.2.2.2.2.2.2.2.1
+  obtain ⟨e3, _⟩ := qM 28 27 13 (by rfl) c2.1 (Function.update_self ..) c2.2.2.2.2.2.2.2.1
   have hqv : ((2 * n + i : ℕ) : ℝ) + (m : ℝ) = ((2 * n + m + i : ℕ) : ℝ) := by
     push_cast; ring
   rw [hqv] at e3
@@ -3424,33 +3424,33 @@ lemma inTileAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
   have c3 := ctx_upd c2 28 rfl rfl ((2 * n + m + i : ℕ) : ℝ)
   have hrxl : rx.length = 2 * n + 2 * m := c3.2.2.2.2.2.2.2.2.2.2.2.1
   have hryl : ry.length = 2 * n + 2 * m := c3.2.2.2.2.2.2.2.2.2.2.2.2.1
-  obtain ⟨s4, e4, m4, hx4, p4⟩ := readNat_pres (arr := 18) (idx := 27) (dst := 29)
+  obtain ⟨s4, e4, m4, hx4, p4⟩ := qU (arr := 18) (idx := 27) (dst := 29)
     rfl rfl rfl (by omega) c3.1 c3.2.2.2.1 (by
       rw [Function.update_of_ne (by omega)];
       exact Function.update_self ..) (by omega)
-  have c4 := ctx_read c3 m4 (dst := 29) rfl p4
-  obtain ⟨s5, e5, m5, hy5, p5⟩ := readNat_pres (arr := 18) (idx := 28) (dst := 30)
+  have c4 := qi c3 m4 (dst := 29) rfl p4
+  obtain ⟨s5, e5, m5, hy5, p5⟩ := qU (arr := 18) (idx := 28) (dst := 30)
     rfl rfl rfl (by omega) c4.1 c4.2.2.2.1
     (by
       rw [p4 28 (by omega) (by omega) (by omega) (by omega)];
       exact Function.update_self ..) (by omega)
-  have c5 := ctx_read c4 m5 (dst := 30) rfl p5
-  obtain ⟨s6, e6, m6, hz6, p6⟩ := readNat_pres (arr := 19) (idx := 27) (dst := 31)
+  have c5 := qi c4 m5 (dst := 30) rfl p5
+  obtain ⟨s6, e6, m6, hz6, p6⟩ := qU (arr := 19) (idx := 27) (dst := 31)
     rfl rfl rfl (by omega) c5.1 c5.2.2.2.2.1
     (by
       rw [p5 27 (by omega) (by omega) (by omega) (by omega),
         p4 27 (by omega) (by omega) (by omega) (by omega)];
               (repeat rw [Function.update_of_ne (by omega)]);
               exact Function.update_self ..) (by omega)
-  have c6 := ctx_read c5 m6 (dst := 31) rfl p6
-  obtain ⟨s7, e7, m7, hw7, p7⟩ := readNat_pres (arr := 19) (idx := 28) (dst := 32)
+  have c6 := qi c5 m6 (dst := 31) rfl p6
+  obtain ⟨s7, e7, m7, hw7, p7⟩ := qU (arr := 19) (idx := 28) (dst := 32)
     rfl rfl rfl (by omega) c6.1 c6.2.2.2.2.1
     (by
       rw [p6 28 (by omega) (by omega) (by omega) (by omega),
         p5 28 (by omega) (by omega) (by omega) (by omega),
             p4 28 (by omega) (by omega) (by omega) (by omega)];
       exact Function.update_self ..) (by omega)
-  have c7 := ctx_read c6 m7 (dst := 32) rfl p7
+  have c7 := qi c6 m7 (dst := 32) rfl p7
   have hpr7 : ∀ s, s ≠ 27 → s ≠ 28 → s ≠ 29 → s ≠ 30 → s ≠ 31 → s ≠ 32 →
       s ≠ 55 → s ≠ 9 → s ≠ 8 → s7 s = st0 s := fun s k1 k2 k3 k4 k5 k6 k7 k8 k9 => by
     rw [p7 s k6 k7 k8 k9, p6 s k5 k7 k8 k9, p5 s k4 k7 k8 k9, p4 s k3 k7 k8 k9]
@@ -3480,8 +3480,8 @@ lemma inTileAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       rw [hpr7 49 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by omega) (by omega)]; exact hb1)
   subst heq8
-  refine ⟨_, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-    (safeExec_seq e5 (safeExec_seq e6 (safeExec_seq e7 e8)))))),
+  refine ⟨_, qA e1 (qA e2 (qA e3 (qA e4
+    (qA e5 (qA e6 (qA e7 e8)))))),
     ctx_upd c7 outReg hout.1 hout.2.2.2.2.2.2.2.2.2
       (if rx.getD (2 * n + i) 0 ≤ a ∧ a + 1 ≤ rx.getD (2 * n + m + i) 0 ∧
           ry.getD (2 * n + i) 0 ≤ b ∧ b + 1 ≤ ry.getD (2 * n + m + i) 0 then 1 else 0),
@@ -3499,21 +3499,21 @@ def inRectAtProg (idxReg outReg : ℕ) : Prog :=
 
 lemma inRectAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     {idxReg outReg j a b : ℕ} {st0 : Stacks}
-    (hidx : isScalar idxReg = true ∧ idxReg ≠ 28 ∧ idxReg ≠ 29 ∧ idxReg ≠ 30 ∧
+    (hidx : qN idxReg = true ∧ idxReg ≠ 28 ∧ idxReg ≠ 29 ∧ idxReg ≠ 30 ∧
       idxReg ≠ 31 ∧ idxReg ≠ 32 ∧ idxReg ≠ outReg)
-    (hout : isScalar outReg = true ∧ outReg ≠ 29 ∧ outReg ≠ 30 ∧ outReg ≠ 31 ∧ outReg ≠ 32 ∧
-      outReg ≠ 25 ∧ outReg ≠ 48 ∧ outReg ≠ 26 ∧ outReg ≠ 49 ∧ isCtxStack outReg = false)
+    (hout : qN outReg = true ∧ outReg ≠ 29 ∧ outReg ≠ 30 ∧ outReg ≠ 31 ∧ outReg ≠ 32 ∧
+      outReg ≠ 25 ∧ outReg ≠ 48 ∧ outReg ≠ 26 ∧ outReg ≠ 49 ∧ qg outReg = false)
     (hctx0 : Ctx rs k m gs rx ry st0) (hj : j < rs.length)
     (hidx0 : st0 idxReg = [(j : ℝ)])
     (ha : st0 25 = [(a : ℝ)]) (ha1 : st0 48 = [((a + 1 : ℕ) : ℝ)])
     (hb : st0 26 = [(b : ℝ)]) (hb1 : st0 49 = [((b + 1 : ℕ) : ℝ)]) :
-    ∃ stf, SafeExec (inRectAtProg idxReg outReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf outReg = [if InRectCell rs.length rx ry j a b then 1 else 0] ∧
+    ∃ stf, qF (inRectAtProg idxReg outReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf outReg = [if qb rs.length rx ry j a b then 1 else 0] ∧
       (∀ s, s ≠ 28 → s ≠ 29 → s ≠ 30 → s ≠ 31 → s ≠ 32 → s ≠ outReg →
         s ≠ 55 → s ≠ 9 → s ≠ 8 → stf s = st0 s) := by
   classical
   set n := rs.length
-  obtain ⟨e1, _⟩ := setAdd_mok 28 11 idxReg (by rfl) hctx0.1 hctx0.2.2.2.2.2.2.1 hidx0
+  obtain ⟨e1, _⟩ := qM 28 11 idxReg (by rfl) hctx0.1 hctx0.2.2.2.2.2.2.1 hidx0
   have hqv : (n : ℝ) + (j : ℝ) = ((n + j : ℕ) : ℝ) := by
     push_cast; ring
   rw [hqv] at e1
@@ -3521,31 +3521,31 @@ lemma inRectAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
   have c1 := ctx_upd hctx0 28 rfl rfl ((n + j : ℕ) : ℝ)
   have hrxl : rx.length = 2 * n + 2 * m := c1.2.2.2.2.2.2.2.2.2.2.2.1
   have hryl : ry.length = 2 * n + 2 * m := c1.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have bi := isScalar_bounds hidx.1
-  obtain ⟨s2, e2, m2, hx2, p2⟩ := readNat_pres (arr := 18) (idx := idxReg) (dst := 29)
+  have bi := qE hidx.1
+  obtain ⟨s2, e2, m2, hx2, p2⟩ := qU (arr := 18) (idx := idxReg) (dst := 29)
     rfl hidx.1 rfl hidx.2.2.1 c1.1 c1.2.2.2.1
     (by rw [Function.update_of_ne hidx.2.1]; exact hidx0) (by omega)
-  have c2 := ctx_read c1 m2 (dst := 29) rfl p2
-  obtain ⟨s3, e3, m3, hy3, p3⟩ := readNat_pres (arr := 18) (idx := 28) (dst := 30)
+  have c2 := qi c1 m2 (dst := 29) rfl p2
+  obtain ⟨s3, e3, m3, hy3, p3⟩ := qU (arr := 18) (idx := 28) (dst := 30)
     rfl rfl rfl (by omega) c2.1 c2.2.2.2.1
     (by rw [p2 28 (by omega) (by omega) (by omega) (by omega)]; exact Function.update_self ..)
     (by omega)
-  have c3 := ctx_read c2 m3 (dst := 30) rfl p3
-  obtain ⟨s4, e4, m4, hz4, p4⟩ := readNat_pres (arr := 19) (idx := idxReg) (dst := 31)
+  have c3 := qi c2 m3 (dst := 30) rfl p3
+  obtain ⟨s4, e4, m4, hz4, p4⟩ := qU (arr := 19) (idx := idxReg) (dst := 31)
     rfl hidx.1 rfl hidx.2.2.2.2.1 c3.1 c3.2.2.2.2.1
     (by
       rw [p3 idxReg hidx.2.2.2.1 bi.2.1 bi.2.2.2.1 bi.2.2.1,
         p2 idxReg hidx.2.2.1 bi.2.1 bi.2.2.2.1 bi.2.2.1]
       rw [Function.update_of_ne hidx.2.1]; exact hidx0) (by omega)
-  have c4 := ctx_read c3 m4 (dst := 31) rfl p4
-  obtain ⟨s5, e5, m5, hw5, p5⟩ := readNat_pres (arr := 19) (idx := 28) (dst := 32)
+  have c4 := qi c3 m4 (dst := 31) rfl p4
+  obtain ⟨s5, e5, m5, hw5, p5⟩ := qU (arr := 19) (idx := 28) (dst := 32)
     rfl rfl rfl (by omega) c4.1 c4.2.2.2.2.1
     (by
       rw [p4 28 (by omega) (by omega) (by omega) (by omega),
         p3 28 (by omega) (by omega) (by omega) (by omega),
             p2 28 (by omega) (by omega) (by omega) (by omega)]; exact Function.update_self ..)
     (by omega)
-  have c5 := ctx_read c4 m5 (dst := 32) rfl p5
+  have c5 := qi c4 m5 (dst := 32) rfl p5
   have hpr5 : ∀ s, s ≠ 28 → s ≠ 29 → s ≠ 30 → s ≠ 31 → s ≠ 32 →
       s ≠ 55 → s ≠ 9 → s ≠ 8 → s5 s = st0 s := fun s k2 k3 k4 k5 k6 k7 k8 k9 => by
     rw [p5 s k6 k7 k8 k9, p4 s k5 k7 k8 k9, p3 s k4 k7 k8 k9, p2 s k3 k7 k8 k9]
@@ -3575,8 +3575,8 @@ lemma inRectAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       rw [hpr5 49 (by omega) (by omega) (by omega) (by omega) (by omega)
         (by omega) (by omega) (by omega)]; exact hb1)
   subst heq6
-  refine ⟨_, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-    (safeExec_seq e5 e6)))),
+  refine ⟨_, qA e1 (qA e2 (qA e3 (qA e4
+    (qA e5 e6)))),
     ctx_upd c5 outReg hout.1 hout.2.2.2.2.2.2.2.2.2
       (if rx.getD j 0 ≤ a ∧ a + 1 ≤ rx.getD (n + j) 0 ∧
           ry.getD j 0 ≤ b ∧ b + 1 ≤ ry.getD (n + j) 0 then 1 else 0),
@@ -3585,38 +3585,38 @@ lemma inRectAtProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       (Function.update_of_ne k7 _ _).trans (hpr5 s k2 k3 k4 k5 k6 k8 k9 k10)⟩
 
 def checkSurjProg (arr : ℕ) : Prog :=
-  Prog.seq (hasValProg arr 1 33)
+  Prog.seq (zH arr 1 33)
   (Prog.seq (.ifLE 2 33 .skip (setQ 22 0))
   (forNat 25 14 (
     Prog.seq (setAdd 26 25 2)
     (ifLt 26 14 (
-      Prog.seq (hasValProg arr 26 33)
+      Prog.seq (zH arr 26 33)
       (.ifLE 2 33 (
-        Prog.seq (hasValProg arr 25 34)
+        Prog.seq (zH arr 25 34)
         (.ifLE 2 34 .skip (setQ 22 0))) .skip)) .skip))))
 
 lemma checkSurjProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
     {arr : ℕ} {ok0 : Bool} {st0 : Stacks}
     (harr : isArr arr = true)
     (hctx0 : Ctx rs k m gs rx ry st0)
-    (harr0 : st0 arr = natListCast rk) (hrkl : rk.length = 2 * rs.length + 2 * m)
+    (harr0 : st0 arr = qH rk) (hrkl : rk.length = 2 * rs.length + 2 * m)
     (hok0 : st0 22 = [if ok0 then 1 else 0]) :
-    ∃ stf, SafeExec (checkSurjProg arr) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf 22 = [if ok0 ∧ IsSurjRank rk then 1 else 0] := by
+    ∃ stf, qF (checkSurjProg arr) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf 22 = [if ok0 ∧ zU rk then 1 else 0] := by
   classical
   set nx := 2 * rs.length + 2 * m
-  have banx : arr ≠ 14 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have bao : arr ≠ 22 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have baf1 : arr ≠ 33 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have bap : arr ≠ 27 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have bax : arr ≠ 29 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  obtain ⟨hz0, _⟩ := setZero_mok 33 (by rfl) hctx0.1
+  have banx : arr ≠ 14 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have bao : arr ≠ 22 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have baf1 : arr ≠ 33 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have bap : arr ≠ 27 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have bax : arr ≠ 29 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  obtain ⟨hz0, _⟩ := qR 33 (by rfl) hctx0.1
   have c_z := ctx_upd hctx0 33 rfl rfl 0
   have hw0 : (Prog.seq (readAt arr 27 29) (ifEq 29 1 (setQ 33 1) .skip)).writes 14 = false := by
-    have hr := readAt_wf arr 27 29 14 banx (by omega) (by omega) (by omega) (by omega)
-    simp [ifEq, setQ, Prog.writes, hr, opWrites]
-  obtain ⟨s1, hf0, _, _, _, hp0⟩ := forNat_mok (idx := 27) (lim := 14) nx
-    (fun t st => Ctx rs k m gs rx ry st ∧ st arr = natListCast rk ∧
+    have hr := zw arr 27 29 14 banx (by omega) (by omega) (by omega) (by omega)
+    simp [ifEq, setQ, Prog.writes, hr, qa]
+  obtain ⟨s1, hf0, _, _, _, hp0⟩ := qS (idx := 27) (lim := 14) nx
+    (fun t st => Ctx rs k m gs rx ry st ∧ st arr = qH rk ∧
       st 22 = [if ok0 then 1 else 0] ∧
       st 33 = [if ∃ j < t, rk.getD j 0 = 0 then 1 else 0])
     rfl rfl (by omega) hw0 c_z.1 c_z.2.2.2.2.2.2.2.2.1
@@ -3627,25 +3627,25 @@ lemma checkSurjProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
        by simp [ho],
        by simp [hf]⟩)
     (fun t htn st _ hp _ ⟨hc, ha, ho, hf⟩ => by
-      obtain ⟨u1, er1, m1, hx1, pr1⟩ := readNat_pres (arr := arr) (idx := 27) (dst := 29)
+      obtain ⟨u1, er1, m1, hx1, pr1⟩ := qU (arr := arr) (idx := 27) (dst := 29)
         harr rfl rfl (by omega) hc.1 ha hp (hrkl.symm ▸ htn)
-      have cu1 := ctx_read hc m1 (dst := 29) rfl pr1
-      have ha1 : u1 arr = natListCast rk := (pr1 arr bax (isArr_bounds harr).2.1
-        (by have b := (isArr_bounds harr).1; omega)
-        (by have b := (isArr_bounds harr).1; omega)).trans ha
+      have cu1 := qi hc m1 (dst := 29) rfl pr1
+      have ha1 : u1 arr = qH rk := (pr1 arr bax (qL harr).2.1
+        (by have b := (qL harr).1; omega)
+        (by have b := (qL harr).1; omega)).trans ha
       have ho1 := (pr1 22 (by omega) (by omega) (by omega) (by omega)).trans ho
       have hf1 := (pr1 33 (by omega) (by omega) (by omega) (by omega)).trans hf
       have hp1 := (pr1 27 (by omega) (by omega) (by omega) (by omega)).trans hp
       obtain ⟨u2, eif, cu2, hp2, ha2, ho2, hf2⟩ :=
         ifEq_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' 27 = [(t : ℝ)] ∧
-            s' arr = natListCast rk ∧ s' 22 = [if ok0 then 1 else 0] ∧
+            s' arr = qH rk ∧ s' 22 = [if ok0 then 1 else 0] ∧
             s' 33 = [if ∃ j < t + 1, rk.getD j 0 = 0 then 1 else 0])
           29 1 (setQ 33 1) .skip hx1 cu1.1.1.1
           (fun heq => by
             have hn : rk.getD t 0 = 0 := by
               exact_mod_cast heq
             have hex : ∃ j < t + 1, rk.getD j 0 = 0 := ⟨t, Nat.lt_succ_self t, hn⟩
-            obtain ⟨es, _⟩ := setOne_mok 33 rfl cu1.1
+            obtain ⟨es, _⟩ := qp 33 rfl cu1.1
             exact ⟨_, es, ctx_upd cu1 33 rfl rfl 1, by simp [hp1],
               by simp [Function.update_of_ne baf1, ha1], by simp [ho1],
               by simp only [Function.update_self, if_pos hex]⟩)
@@ -3654,71 +3654,71 @@ lemma checkSurjProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
             have hiff : (∃ j < t + 1, rk.getD j 0 = 0) ↔ (∃ j < t, rk.getD j 0 = 0) :=
               ⟨fun ⟨j, hj, ej⟩ => ⟨j, by by_cases h : j = t; exact absurd (h ▸ ej) hn; omega, ej⟩,
                fun ⟨j, hj, ej⟩ => ⟨j, by omega, ej⟩⟩
-            exact ⟨u1, safeExec_skip u1, cu1, hp1, ha1, ho1, by simp only [hiff]; exact hf1⟩)
-      exact ⟨u2, safeExec_seq er1 eif, cu2.1, hp2, cu2, ha2, ho2, hf2⟩)
-  have h0iff : (∃ j < nx, rk.getD j 0 = 0) ↔ HasRankVal rk 0 := by
+            exact ⟨u1, qK u1, cu1, hp1, ha1, ho1, by simp only [hiff]; exact hf1⟩)
+      exact ⟨u2, qA er1 eif, cu2.1, hp2, cu2, ha2, ho2, hf2⟩)
+  have h0iff : (∃ j < nx, rk.getD j 0 = 0) ↔ qC rk 0 := by
     constructor
     · rintro ⟨j, hj, ej⟩
       have hj' : j < rk.length := hrkl.symm ▸ hj
       exact ⟨j, hj', by simpa [List.getD, List.getElem?_eq_getElem hj'] using ej⟩
     · rintro ⟨j, hj, ej⟩
       exact ⟨j, hrkl ▸ hj, by simp [List.getD, List.getElem?_eq_getElem hj, ej]⟩
-  have hf1_s1 : s1 33 = [if HasRankVal rk 0 then 1 else 0] := by
+  have hf1_s1 : s1 33 = [if qC rk 0 then 1 else 0] := by
     simp only [← h0iff]; exact hp0.2.2.2
   obtain ⟨s2, eif0, c2, ha2, ho2⟩ :=
-    ifLE_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' arr = natListCast rk ∧
-        s' 22 = [if ok0 ∧ HasRankVal rk 0 then 1 else 0])
+    ifLE_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' arr = qH rk ∧
+        s' 22 = [if ok0 ∧ qC rk 0 then 1 else 0])
       2 33 .skip (setQ 22 0) hp0.1.1.1.2.1 hf1_s1
       (fun hle => by
-        have hh : HasRankVal rk 0 := by
+        have hh : qC rk 0 := by
           by_contra h; rw [if_neg h] at hle; norm_num at hle
-        exact ⟨s1, safeExec_skip s1, hp0.1, hp0.2.1, by simpa [hh] using hp0.2.2.1⟩)
+        exact ⟨s1, qK s1, hp0.1, hp0.2.1, by simpa [hh] using hp0.2.2.1⟩)
       (fun hnle => by
-        have hh : ¬ HasRankVal rk 0 := fun h => hnle (by rw [if_pos h])
-        obtain ⟨es, _⟩ := setZero_mok 22 rfl hp0.1.1
+        have hh : ¬ qC rk 0 := fun h => hnle (by rw [if_pos h])
+        obtain ⟨es, _⟩ := qR 22 rfl hp0.1.1
         exact ⟨_, es, ctx_upd hp0.1 22 rfl rfl 0,
           by simp [Function.update_of_ne bao, hp0.2.1], by simp [hh]⟩)
-  have baa : arr ≠ 25 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
-  have bab : arr ≠ 26 := fun e => by have := (isArr_bounds harr).2.2; rw [e] at this; cases this
+  have baa : arr ≠ 25 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
+  have bab : arr ≠ 26 := fun e => by have := (qL harr).2.2; rw [e] at this; cases this
   have hwl2 : (Prog.seq (setAdd 26 25 2)
-  (ifLt 26 14 (Prog.seq (hasValProg arr 26 33)
-  (.ifLE 2 33 (Prog.seq (hasValProg arr 25 34) (.ifLE 2 34 .skip (setQ 22 0))) .skip))
+  (ifLt 26 14 (Prog.seq (zH arr 26 33)
+  (.ifLE 2 33 (Prog.seq (zH arr 25 34) (.ifLE 2 34 .skip (setQ 22 0))) .skip))
       .skip)).writes 14 = false := by
-    have hr := readAt_wf arr 27 29 14 banx (by omega) (by omega) (by omega) (by omega)
-    simp [setAdd, ifLt, hasValProg, forNat, decReg, incReg, setSub, ifEq, setQ,
-      Prog.writes, hr, opWrites]
-  obtain ⟨s3, hfor2, _, _, _, hp2⟩ := forNat_mok (idx := 25) (lim := 14) nx
-    (fun t st => Ctx rs k m gs rx ry st ∧ st arr = natListCast rk ∧
-      st 22 = [if (ok0 ∧ HasRankVal rk 0) ∧
-        (∀ a < t, a + 1 < rk.length → HasRankVal rk (a + 1) → HasRankVal rk a) then 1 else 0])
+    have hr := zw arr 27 29 14 banx (by omega) (by omega) (by omega) (by omega)
+    simp [setAdd, ifLt, zH, forNat, decReg, incReg, setSub, ifEq, setQ,
+      Prog.writes, hr, qa]
+  obtain ⟨s3, hfor2, _, _, _, hp2⟩ := qS (idx := 25) (lim := 14) nx
+    (fun t st => Ctx rs k m gs rx ry st ∧ st arr = qH rk ∧
+      st 22 = [if (ok0 ∧ qC rk 0) ∧
+        (∀ a < t, a + 1 < rk.length → qC rk (a + 1) → qC rk a) then 1 else 0])
     rfl rfl (by omega) hwl2 c2.1 c2.2.2.2.2.2.2.2.2.1
     ⟨c2, ha2, by simpa using ho2⟩
     (fun _ st u ⟨hc, ha, ho⟩ =>
       ⟨ctx_upd hc 25 rfl rfl u, by simp [Function.update_of_ne baa, ha], by simp [ho]⟩)
     (fun a han st _ ha_reg hnx_reg ⟨hc, ha, ho⟩ => by
-      obtain ⟨eb, _⟩ := setAdd_mok 26 25 2 rfl hc.1 ha_reg hc.1.1.2.1
+      obtain ⟨eb, _⟩ := qM 26 25 2 rfl hc.1 ha_reg hc.1.1.2.1
       have hbv : (a : ℝ) + 1 = ((a + 1 : ℕ) : ℝ) := by
         push_cast; ring
       rw [hbv] at eb
       set w1 := Function.update st 26 [((a + 1 : ℕ) : ℝ)]
       have cw1 := ctx_upd hc 26 rfl rfl ((a + 1 : ℕ) : ℝ)
-      have haw1 : w1 arr = natListCast rk := by
+      have haw1 : w1 arr = qH rk := by
         simp [w1, Function.update_of_ne bab, ha]
       have how1 := (show w1 22 = st 22 by simp [w1]).trans ho
       have harw1 : w1 25 = [(a : ℝ)] := by
         simp [w1, ha_reg]
       obtain ⟨w2, eilt, cw2, har2, haw2, how2⟩ :=
         ifLt_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' 25 = [(a : ℝ)] ∧
-            s' arr = natListCast rk ∧
-            s' 22 = [if (ok0 ∧ HasRankVal rk 0) ∧
-              (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) → HasRankVal rk x)
+            s' arr = qH rk ∧
+            s' 22 = [if (ok0 ∧ qC rk 0) ∧
+              (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) → qC rk x)
               then 1 else 0])
           26 14 _ .skip (by simp [w1] : w1 26 = [((a + 1 : ℕ) : ℝ)])
           cw1.2.2.2.2.2.2.2.2.1
           (fun hlt => by
             have hlt' : a + 1 < rk.length := by
               rw [hrkl]; exact_mod_cast hlt
-            obtain ⟨w3, eh1, cw3, haw3, _, hfw3, pr3⟩ := hasValProg_spec (arr := arr) (valReg :=
+            obtain ⟨w3, eh1, cw3, haw3, _, hfw3, pr3⟩ := za (arr := arr) (valReg :=
               26) (outReg := 33) harr
               ⟨rfl, by omega, by omega, by omega, rfl⟩ ⟨rfl, by omega, by omega, rfl⟩
               cw1 haw1 hrkl (Function.update_self ..)
@@ -3728,16 +3728,16 @@ lemma checkSurjProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
               (by omega)).trans harw1
             obtain ⟨w5, ebr, cw5, har5, haw5, how5⟩ := ifLE_go
               (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' 25 = [(a : ℝ)] ∧
-                s' arr = natListCast rk ∧
-                s' 22 = [if (ok0 ∧ HasRankVal rk 0) ∧
-                  (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) → HasRankVal rk x)
+                s' arr = qH rk ∧
+                s' 22 = [if (ok0 ∧ qC rk 0) ∧
+                  (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) → qC rk x)
                   then 1 else 0])
               2 33 _ .skip cw3.1.1.2.1 hfw3
               (fun hle => by
-                have hh1 : HasRankVal rk (a + 1) := by
+                have hh1 : qC rk (a + 1) := by
                   by_contra h; rw [if_neg h] at hle;
                   norm_num at hle
-                obtain ⟨w4, eh2, cw4, haw4, har4, hfw4, pr4⟩ := hasValProg_spec (arr :=
+                obtain ⟨w4, eh2, cw4, haw4, har4, hfw4, pr4⟩ := za (arr :=
                   arr) (valReg := 25) (outReg := 34) harr
                   ⟨rfl, by omega, by omega, by omega, rfl⟩ ⟨rfl, by omega, by omega, rfl⟩
                   cw3 haw3 hrkl har3
@@ -3745,82 +3745,82 @@ lemma checkSurjProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
                   (by omega)).trans how3
                 obtain ⟨w5, eif2, cw5, har5, haw5, how5⟩ :=
                   ifLE_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' 25 = [(a : ℝ)] ∧
-                      s' arr = natListCast rk ∧
-                      s' 22 = [if (ok0 ∧ HasRankVal rk 0) ∧
-                        (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) → HasRankVal rk x)
+                      s' arr = qH rk ∧
+                      s' 22 = [if (ok0 ∧ qC rk 0) ∧
+                        (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) → qC rk x)
                         then 1 else 0])
                     2 34 .skip (setQ 22 0) cw4.1.1.2.1 hfw4
                     (fun hle2 => by
-                      have hh0 : HasRankVal rk a := by
+                      have hh0 : qC rk a := by
                         by_contra h; rw [if_neg h] at hle2;
                         norm_num at hle2
-                      have hiff : (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) →
-                          HasRankVal rk x) ↔
-                          (∀ x < a, x + 1 < rk.length → HasRankVal rk (x + 1) →
-                            HasRankVal rk x) :=
+                      have hiff : (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) →
+                          qC rk x) ↔
+                          (∀ x < a, x + 1 < rk.length → qC rk (x + 1) →
+                            qC rk x) :=
                         ⟨fun H x hx => H x (by omega),
                          fun H x hx => by
                            rcases eq_or_lt_of_le (show x ≤ a by omega) with rfl | h
                            · exact fun _ _ => hh0
                            · exact H x h⟩
-                      exact ⟨w4, safeExec_skip w4, cw4, har4, haw4, by
+                      exact ⟨w4, qK w4, cw4, har4, haw4, by
                         rw [how4]; congr 1
                         exact if_congr (and_congr_right fun _ => hiff.symm) rfl rfl⟩)
                     (fun hnle2 => by
-                      have hnh0 : ¬ HasRankVal rk a := fun h => hnle2 (by rw [if_pos h])
-                      have hfalse : ¬ (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) →
-                          HasRankVal rk x) := fun H => hnh0 (H a (Nat.lt_succ_self a) hlt' hh1)
-                      obtain ⟨es, _⟩ := setZero_mok 22 rfl cw4.1
+                      have hnh0 : ¬ qC rk a := fun h => hnle2 (by rw [if_pos h])
+                      have hfalse : ¬ (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) →
+                          qC rk x) := fun H => hnh0 (H a (Nat.lt_succ_self a) hlt' hh1)
+                      obtain ⟨es, _⟩ := qR 22 rfl cw4.1
                       exact ⟨_, es, ctx_upd cw4 22 rfl rfl 0, by simp [har4],
                         by simp [Function.update_of_ne bao, haw4], by rw [Function.update_self,
                           if_neg (fun h => hfalse h.2)]⟩)
-                exact ⟨w5, safeExec_seq eh2 eif2, cw5, har5, haw5, how5⟩)
+                exact ⟨w5, qA eh2 eif2, cw5, har5, haw5, how5⟩)
               (fun hnle => by
-                have hnh1 : ¬ HasRankVal rk (a + 1) := fun h => hnle (by rw [if_pos h])
-                have hiff : (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) →
-                    HasRankVal rk x) ↔
-                    (∀ x < a, x + 1 < rk.length → HasRankVal rk (x + 1) → HasRankVal rk x) :=
+                have hnh1 : ¬ qC rk (a + 1) := fun h => hnle (by rw [if_pos h])
+                have hiff : (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) →
+                    qC rk x) ↔
+                    (∀ x < a, x + 1 < rk.length → qC rk (x + 1) → qC rk x) :=
                   ⟨fun H x hx => H x (by omega),
                    fun H x hx h1 h2 => by
                      rcases eq_or_lt_of_le (show x ≤ a by omega) with rfl | h
                      · exact absurd h2 hnh1
                      · exact H x h h1 h2⟩
-                exact ⟨w3, safeExec_skip w3, cw3, har3, haw3, by
+                exact ⟨w3, qK w3, cw3, har3, haw3, by
                   rw [how3]; congr 1
                   exact if_congr (and_congr_right fun _ => hiff.symm) rfl rfl⟩)
-            exact ⟨w5, safeExec_seq eh1 ebr, cw5, har5, haw5, how5⟩)
+            exact ⟨w5, qA eh1 ebr, cw5, har5, haw5, how5⟩)
           (fun hge => by
             have hnlt : ¬ (a + 1 < rk.length) := by
               rw [hrkl]; intro h; have : ((a + 1 : ℕ) : ℝ) < (nx : ℝ) := by
                 exact_mod_cast h
               exact not_lt_of_ge hge this
-            have hiff : (∀ x < a + 1, x + 1 < rk.length → HasRankVal rk (x + 1) →
-                HasRankVal rk x) ↔
-                (∀ x < a, x + 1 < rk.length → HasRankVal rk (x + 1) → HasRankVal rk x) :=
+            have hiff : (∀ x < a + 1, x + 1 < rk.length → qC rk (x + 1) →
+                qC rk x) ↔
+                (∀ x < a, x + 1 < rk.length → qC rk (x + 1) → qC rk x) :=
               ⟨fun H x hx => H x (by omega),
                fun H x hx h1 h2 => by
                  rcases eq_or_lt_of_le (show x ≤ a by omega) with rfl | h
                  · exact absurd h1 hnlt
                  · exact H x h h1 h2⟩
-            exact ⟨w1, safeExec_skip w1, cw1, harw1, haw1, by simp only [hiff]; exact how1⟩)
-      exact ⟨w2, safeExec_seq eb eilt, cw2.1, har2, cw2, haw2, how2⟩)
-  have hfin : (∀ a < nx, a + 1 < rk.length → HasRankVal rk (a + 1) → HasRankVal rk a) ↔
-      (∀ a, a + 1 < rk.length → HasRankVal rk (a + 1) → HasRankVal rk a) :=
+            exact ⟨w1, qK w1, cw1, harw1, haw1, by simp only [hiff]; exact how1⟩)
+      exact ⟨w2, qA eb eilt, cw2.1, har2, cw2, haw2, how2⟩)
+  have hfin : (∀ a < nx, a + 1 < rk.length → qC rk (a + 1) → qC rk a) ↔
+      (∀ a, a + 1 < rk.length → qC rk (a + 1) → qC rk a) :=
     ⟨fun H a h1 => H a (by omega) h1, fun H a _ => H a⟩
-  refine ⟨s3, safeExec_seq (safeExec_seq hz0 hf0) (safeExec_seq eif0 hfor2), hp2.1, ?_⟩
-  rw [hp2.2.2]; congr 1; simp only [IsSurjRank, hfin, and_assoc]; congr 1
+  refine ⟨s3, qA (qA hz0 hf0) (qA eif0 hfor2), hp2.1, ?_⟩
+  rw [hp2.2.2]; congr 1; simp only [zU, hfin, and_assoc]; congr 1
 
-def checkCellProg : Prog :=
+def zX : Prog :=
   Prog.seq (setQ 33 0)
   (Prog.seq (forNat 24 11 (Prog.seq (inRectAtProg 24 34) (.ifLE 2 34 (setQ 33 1) .skip)))
   (Prog.seq (setQ 51 0)
-  (Prog.seq (forNat 23 13 (Prog.seq (inTileAtProg 23 34) (.ifLE 2 34 (setQ 51 1) .skip)))
+  (Prog.seq (forNat 23 13 (Prog.seq (zv 23 34) (.ifLE 2 34 (setQ 51 1) .skip)))
   (Prog.seq (ifEq 33 51 .skip (setQ 22 0))
   (forNat 23 13 (
-    Prog.seq (inTileAtProg 23 33)
+    Prog.seq (zv 23 33)
     (.ifLE 2 33 (
       forNat 24 13 (
-        Prog.seq (inTileAtProg 24 34)
+        Prog.seq (zv 24 34)
         (.ifLE 2 34 (
           Prog.seq (readAt 17 23 29)
           (Prog.seq (readAt 17 24 30)
@@ -3834,11 +3834,11 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     (ha : st0 25 = [(a : ℝ)]) (ha1 : st0 48 = [((a + 1 : ℕ) : ℝ)])
     (hb : st0 26 = [(b : ℝ)]) (hb1 : st0 49 = [((b + 1 : ℕ) : ℝ)]) :
     let cellOK :=
-      ((∃ j < rs.length, InRectCell rs.length rx ry j a b) ↔
-        (∃ i < m, InTileCell rs.length m rx ry i a b)) ∧
-      (∀ i1 < m, ∀ i2 < m, InTileCell rs.length m rx ry i1 a b →
-        InTileCell rs.length m rx ry i2 a b → gs.getD i1 0 = gs.getD i2 0)
-    ∃ stf, SafeExec checkCellProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      ((∃ j < rs.length, qb rs.length rx ry j a b) ↔
+        (∃ i < m, qI rs.length m rx ry i a b)) ∧
+      (∀ i1 < m, ∀ i2 < m, qI rs.length m rx ry i1 a b →
+        qI rs.length m rx ry i2 a b → gs.getD i1 0 = gs.getD i2 0)
+    ∃ stf, qF zX st0 stf ∧ Ctx rs k m gs rx ry stf ∧
       stf 25 = [(a : ℝ)] ∧ stf 48 = [((a + 1 : ℕ) : ℝ)] ∧
       stf 26 = [(b : ℝ)] ∧ stf 49 = [((b + 1 : ℕ) : ℝ)] ∧
       stf 22 = [if ok0 ∧ cellOK then 1 else 0] := by
@@ -3849,12 +3849,12 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     st 25 = [(a : ℝ)] ∧ st 48 = [((a + 1 : ℕ) : ℝ)] ∧
     st 26 = [(b : ℝ)] ∧ st 49 = [((b + 1 : ℕ) : ℝ)]
   have habd0 : ABD st0 := ⟨ha, ha1, hb, hb1⟩
-  obtain ⟨e1, _⟩ := setZero_mok 33 rfl hctx0.1
+  obtain ⟨e1, _⟩ := qR 33 rfl hctx0.1
   have c1 := ctx_upd hctx0 33 rfl rfl 0
-  obtain ⟨s2, e2, _, _, _, hp2⟩ := forNat_mok (idx := 24) (lim := 11)
+  obtain ⟨s2, e2, _, _, _, hp2⟩ := qS (idx := 24) (lim := 11)
     (body := Prog.seq (inRectAtProg 24 34) (.ifLE 2 34 (setQ 33 1) .skip)) n
     (fun t st => Ctx rs k m gs rx ry st ∧ ABD st ∧ st 22 = [if ok0 then 1 else 0] ∧
-      st 33 = [if ∃ j < t, InRectCell n rx ry j a b then 1 else 0])
+      st 33 = [if ∃ j < t, qb n rx ry j a b then 1 else 0])
     rfl rfl (by omega) rfl c1.1 c1.2.2.2.2.2.2.1
     ⟨c1, habd0, by simp [hok0], by simp⟩
     (fun _ _ u ⟨hc, hd, ho, hf⟩ => ⟨ctx_upd hc 24 rfl rfl u,
@@ -3883,31 +3883,31 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       obtain ⟨u2, eif, hju2, cu2, hdu2, hou2, hf1u2⟩ :=
         ifLE_go (Q := fun s' => s' 24 = [(j : ℝ)] ∧ Ctx rs k m gs rx ry s' ∧ ABD s' ∧
             s' 22 = [if ok0 then 1 else 0] ∧
-            s' 33 = [if ∃ x < j + 1, InRectCell n rx ry x a b then 1 else 0])
+            s' 33 = [if ∃ x < j + 1, qb n rx ry x a b then 1 else 0])
           2 34 (setQ 33 1) .skip cu1.1.1.2.1 hfu1
           (fun hle => by
-            have hh : InRectCell n rx ry j a b := by
+            have hh : qb n rx ry j a b := by
               by_contra h; rw [if_neg h] at hle;
               norm_num at hle
-            have hex : ∃ x < j + 1, InRectCell n rx ry x a b := ⟨j, Nat.lt_succ_self j, hh⟩
-            obtain ⟨es, _⟩ := setOne_mok 33 rfl cu1.1
+            have hex : ∃ x < j + 1, qb n rx ry x a b := ⟨j, Nat.lt_succ_self j, hh⟩
+            obtain ⟨es, _⟩ := qp 33 rfl cu1.1
             exact ⟨_, es, by simp [hju1], ctx_upd cu1 33 rfl rfl 1,
               ⟨by simp [hdu1.1], by simp [hdu1.2.1], by simp [hdu1.2.2.1], by simp [hdu1.2.2.2]⟩,
               by simp [hou1], by rw [Function.update_self, if_pos hex]⟩)
           (fun hnle => by
-            have hh : ¬ InRectCell n rx ry j a b := fun h => hnle (by rw [if_pos h])
-            have hiff : (∃ x < j + 1, InRectCell n rx ry x a b) ↔
-                (∃ x < j, InRectCell n rx ry x a b) :=
+            have hh : ¬ qb n rx ry j a b := fun h => hnle (by rw [if_pos h])
+            have hiff : (∃ x < j + 1, qb n rx ry x a b) ↔
+                (∃ x < j, qb n rx ry x a b) :=
               ⟨fun ⟨x, hx, ex⟩ => ⟨x, by by_cases e : x = j; exact absurd (e ▸ ex) hh; omega, ex⟩,
                fun ⟨x, hx, ex⟩ => ⟨x, by omega, ex⟩⟩
-            exact ⟨u1, safeExec_skip u1, hju1, cu1, hdu1, hou1, by simp only [hiff]; exact hf1u1⟩)
-      exact ⟨u2, safeExec_seq er eif, cu2.1, hju2, cu2, hdu2, hou2, hf1u2⟩)
-  obtain ⟨e3, _⟩ := setZero_mok 51 rfl hp2.1.1
+            exact ⟨u1, qK u1, hju1, cu1, hdu1, hou1, by simp only [hiff]; exact hf1u1⟩)
+      exact ⟨u2, qA er eif, cu2.1, hju2, cu2, hdu2, hou2, hf1u2⟩)
+  obtain ⟨e3, _⟩ := qR 51 rfl hp2.1.1
   have c3 := ctx_upd hp2.1 51 rfl rfl 0
-  obtain ⟨s4, e4, _, _, _, hp4⟩ := forNat_mok (idx := 23) (lim := 13) m
+  obtain ⟨s4, e4, _, _, _, hp4⟩ := qS (idx := 23) (lim := 13) m
     (fun t st => Ctx rs k m gs rx ry st ∧ ABD st ∧ st 22 = [if ok0 then 1 else 0] ∧
-      st 33 = [if ∃ j < n, InRectCell n rx ry j a b then 1 else 0] ∧
-      st 51 = [if ∃ i < t, InTileCell n m rx ry i a b then 1 else 0])
+      st 33 = [if ∃ j < n, qb n rx ry j a b then 1 else 0] ∧
+      st 51 = [if ∃ i < t, qI n m rx ry i a b then 1 else 0])
     rfl rfl (by omega) rfl c3.1 c3.2.2.2.2.2.2.2.1
     ⟨c3, ⟨by simp [hp2.2.1.1], by simp [hp2.2.1.2.1], by simp [hp2.2.1.2.2.1],
       by simp [hp2.2.1.2.2.2]⟩, by simp [hp2.2.2.1], by simp [hp2.2.2.2], by simp⟩
@@ -3915,7 +3915,7 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       ⟨by simp [hd.1], by simp [hd.2.1], by simp [hd.2.2.1], by simp [hd.2.2.2]⟩,
       by simp [ho], by simp [hf], by simp [hl]⟩)
     (fun i him st _ hi _ ⟨hc, hd, ho, hf, hl⟩ => by
-      obtain ⟨u1, et, cu1, hfu1, pr1⟩ := inTileAtProg_spec (idxReg := 23) (outReg := 34)
+      obtain ⟨u1, et, cu1, hfu1, pr1⟩ := ze (idxReg := 23) (outReg := 34)
         ⟨rfl, by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
         ⟨rfl, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, rfl⟩
         hc him hi hd.1 hd.2.1 hd.2.2.1 hd.2.2.2
@@ -3933,62 +3933,62 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       obtain ⟨u2, eif, hiu2, cu2, hdu2, hou2, hf1u2, hlu2⟩ :=
         ifLE_go (Q := fun s' => s' 23 = [(i : ℝ)] ∧ Ctx rs k m gs rx ry s' ∧ ABD s' ∧
             s' 22 = [if ok0 then 1 else 0] ∧ s' 33 = [if ∃ j < n,
-              InRectCell n rx ry j a b then 1 else 0] ∧
-            s' 51 = [if ∃ x < i + 1, InTileCell n m rx ry x a b then 1 else 0])
+              qb n rx ry j a b then 1 else 0] ∧
+            s' 51 = [if ∃ x < i + 1, qI n m rx ry x a b then 1 else 0])
           2 34 (setQ 51 1) .skip cu1.1.1.2.1 hfu1
           (fun hle => by
-            have hh : InTileCell n m rx ry i a b := by
+            have hh : qI n m rx ry i a b := by
               by_contra h; rw [if_neg h] at hle;
               norm_num at hle
-            have hex : ∃ x < i + 1, InTileCell n m rx ry x a b := ⟨i, Nat.lt_succ_self i, hh⟩
-            obtain ⟨es, _⟩ := setOne_mok 51 rfl cu1.1
+            have hex : ∃ x < i + 1, qI n m rx ry x a b := ⟨i, Nat.lt_succ_self i, hh⟩
+            obtain ⟨es, _⟩ := qp 51 rfl cu1.1
             exact ⟨_, es, by simp [hiu1], ctx_upd cu1 51 rfl rfl 1,
               ⟨by simp [hdu1.1], by simp [hdu1.2.1], by simp [hdu1.2.2.1], by simp [hdu1.2.2.2]⟩,
               by simp [hou1], by simp [hf1u1], by rw [Function.update_self, if_pos hex]⟩)
           (fun hnle => by
-            have hh : ¬ InTileCell n m rx ry i a b := fun h => hnle (by rw [if_pos h])
-            have hiff : (∃ x < i + 1, InTileCell n m rx ry x a b) ↔
-                (∃ x < i, InTileCell n m rx ry x a b) :=
+            have hh : ¬ qI n m rx ry i a b := fun h => hnle (by rw [if_pos h])
+            have hiff : (∃ x < i + 1, qI n m rx ry x a b) ↔
+                (∃ x < i, qI n m rx ry x a b) :=
               ⟨fun ⟨x, hx, ex⟩ => ⟨x, by by_cases e : x = i; exact absurd (e ▸ ex) hh; omega, ex⟩,
                fun ⟨x, hx, ex⟩ => ⟨x, by omega, ex⟩⟩
-            exact ⟨u1, safeExec_skip u1, hiu1, cu1, hdu1, hou1, hf1u1, by
+            exact ⟨u1, qK u1, hiu1, cu1, hdu1, hou1, hf1u1, by
               simp only [hiff]; exact hlu1⟩)
-      exact ⟨u2, safeExec_seq et eif, cu2.1, hiu2, cu2, hdu2, hou2, hf1u2, hlu2⟩)
-  let eqP := (∃ j < n, InRectCell n rx ry j a b) ↔ (∃ i < m, InTileCell n m rx ry i a b)
+      exact ⟨u2, qA et eif, cu2.1, hiu2, cu2, hdu2, hou2, hf1u2, hlu2⟩)
+  let eqP := (∃ j < n, qb n rx ry j a b) ↔ (∃ i < m, qI n m rx ry i a b)
   obtain ⟨s5, e5, c5, hd5, ho5⟩ :=
     ifEq_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧ ABD s' ∧
-        s' 22 = [if ok0 ∧ ((∃ j < n, InRectCell n rx ry j a b) ↔
-          (∃ i < m, InTileCell n m rx ry i a b)) then 1 else 0])
+        s' 22 = [if ok0 ∧ ((∃ j < n, qb n rx ry j a b) ↔
+          (∃ i < m, qI n m rx ry i a b)) then 1 else 0])
       33 51 .skip (setQ 22 0) hp4.2.2.2.1 hp4.2.2.2.2
       (fun heq => by
         have hq : eqP := by
-          by_cases h1 : ∃ j < n, InRectCell n rx ry j a b <;>
-          by_cases h2 : ∃ i < m, InTileCell n m rx ry i a b <;>
+          by_cases h1 : ∃ j < n, qb n rx ry j a b <;>
+          by_cases h2 : ∃ i < m, qI n m rx ry i a b <;>
             simp [h1, h2] at heq <;> simp [eqP, h1, h2]
-        exact ⟨s4, safeExec_skip s4, hp4.1, hp4.2.1, by
+        exact ⟨s4, qK s4, hp4.1, hp4.2.1, by
           rw [hp4.2.2.1]; congr 1
           exact if_congr (and_iff_left hq).symm rfl rfl⟩)
       (fun hne => by
         have hnq : ¬ eqP := fun h => hne (by
-          by_cases h1 : ∃ j < n, InRectCell n rx ry j a b
+          by_cases h1 : ∃ j < n, qb n rx ry j a b
           · simp [h1, h.mp h1]
-          · have h2 : ¬ ∃ i < m, InTileCell n m rx ry i a b := fun x => h1 (h.mpr x)
+          · have h2 : ¬ ∃ i < m, qI n m rx ry i a b := fun x => h1 (h.mpr x)
             simp [h1, h2])
-        obtain ⟨es, _⟩ := setZero_mok 22 rfl hp4.1.1
+        obtain ⟨es, _⟩ := qR 22 rfl hp4.1.1
         exact ⟨_, es, ctx_upd hp4.1 22 rfl rfl 0,
           ⟨by simp [hp4.2.1.1], by simp [hp4.2.1.2.1], by simp [hp4.2.1.2.2.1],
            by simp [hp4.2.1.2.2.2]⟩, by rw [Function.update_self, if_neg (fun h => hnq h.2)]⟩)
-  obtain ⟨s6, e6, _, _, _, hp6⟩ := forNat_mok (idx := 23) (lim := 13) m
+  obtain ⟨s6, e6, _, _, _, hp6⟩ := qS (idx := 23) (lim := 13) m
     (fun t st => Ctx rs k m gs rx ry st ∧ ABD st ∧
       st 22 = [if (ok0 ∧ eqP) ∧
-        (∀ i1 < t, ∀ i2 < m, InTileCell n m rx ry i1 a b → InTileCell n m rx ry i2 a b →
+        (∀ i1 < t, ∀ i2 < m, qI n m rx ry i1 a b → qI n m rx ry i2 a b →
           gs.getD i1 0 = gs.getD i2 0) then 1 else 0])
     rfl rfl (by omega) rfl c5.1 c5.2.2.2.2.2.2.2.1
     ⟨c5, hd5, by simpa using ho5⟩
     (fun _ _ u ⟨hc, hd, ho⟩ => ⟨ctx_upd hc 23 rfl rfl u,
       ⟨by simp [hd.1], by simp [hd.2.1], by simp [hd.2.2.1], by simp [hd.2.2.2]⟩, by simp [ho]⟩)
     (fun i1 hi1 st _ hi1r _ ⟨hc, hd, ho⟩ => by
-      obtain ⟨u1, et1, cu1, hf1, pr1⟩ := inTileAtProg_spec (idxReg := 23) (outReg := 33)
+      obtain ⟨u1, et1, cu1, hf1, pr1⟩ := ze (idxReg := 23) (outReg := 33)
         ⟨rfl, by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
         ⟨rfl, by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega, rfl⟩
         hc hi1 hi1r hd.1 hd.2.1 hd.2.2.1 hd.2.2.2
@@ -4002,20 +4002,20 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       have hou1 := (gp1 22 (by simp)).trans ho
       have hi1u1 := (gp1 23 (by simp)).trans hi1r
       let prevP := (ok0 ∧ eqP) ∧ ∀ x < i1, ∀ i2 < m,
-        InTileCell n m rx ry x a b → InTileCell n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0
+        qI n m rx ry x a b → qI n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0
       obtain ⟨u2, ebr, hi1u2, cu2, hdu2, hou2⟩ :=
         ifLE_go (Q := fun s' => s' 23 = [(i1 : ℝ)] ∧ Ctx rs k m gs rx ry s' ∧ ABD s' ∧
             s' 22 = [if (ok0 ∧ eqP) ∧ ∀ x < i1 + 1, ∀ y < m,
-              InTileCell n m rx ry x a b → InTileCell n m rx ry y a b →
+              qI n m rx ry x a b → qI n m rx ry y a b →
               gs.getD x 0 = gs.getD y 0 then 1 else 0])
           2 33 _ .skip cu1.1.1.2.1 hf1
           (fun hle1 => by
-            have hit1 : InTileCell n m rx ry i1 a b := by
+            have hit1 : qI n m rx ry i1 a b := by
               by_contra h; rw [if_neg h] at hle1;
               norm_num at hle1
-            obtain ⟨v2, efj, _, _, _, hpj⟩ := forNat_mok (idx := 24) (lim := 13) m
+            obtain ⟨v2, efj, _, _, _, hpj⟩ := qS (idx := 24) (lim := 13) m
               (fun t2 st2 => Ctx rs k m gs rx ry st2 ∧ ABD st2 ∧ st2 23 = [(i1 : ℝ)] ∧
-                st2 22 = [if prevP ∧ (∀ i2 < t2, InTileCell n m rx ry i2 a b →
+                st2 22 = [if prevP ∧ (∀ i2 < t2, qI n m rx ry i2 a b →
                   gs.getD i1 0 = gs.getD i2 0) then 1 else 0])
               rfl rfl (by omega) rfl cu1.1 cu1.2.2.2.2.2.2.2.1
               ⟨cu1, hdu1, hi1u1, by simpa [prevP] using hou1⟩
@@ -4023,7 +4023,7 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 ⟨by simp [kd.1], by simp [kd.2.1], by simp [kd.2.2.1], by simp [kd.2.2.2]⟩,
                 by simp [ki], by simp [ko]⟩)
               (fun i2 hi2 st2 _ hi2r _ ⟨kc, kd, ki, ko⟩ => by
-                obtain ⟨w1, et2, cw1, hf2, pr2⟩ := inTileAtProg_spec (idxReg := 24) (outReg := 34)
+                obtain ⟨w1, et2, cw1, hf2, pr2⟩ := ze (idxReg := 24) (outReg := 34)
                   ⟨rfl, by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
                   ⟨rfl, by omega, by omega, by omega, by omega, by omega, by omega, by omega,
                    by omega, rfl⟩ kc hi2 hi2r kd.1 kd.2.1 kd.2.2.1 kd.2.2.2
@@ -4041,22 +4041,22 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 obtain ⟨w4, eif2, kjw4, cw4, kdw4, kiw4, kow4⟩ :=
                   ifLE_go (Q := fun s' => s' 24 = [(i2 : ℝ)] ∧ Ctx rs k m gs rx ry s' ∧ ABD s' ∧
                       s' 23 = [(i1 : ℝ)] ∧ s' 22 = [if ((ok0 ∧ eqP) ∧ ∀ x < i1, ∀ y < m,
-                        InTileCell n m rx ry x a b → InTileCell n m rx ry y a b →
+                        qI n m rx ry x a b → qI n m rx ry y a b →
                         gs.getD x 0 = gs.getD y 0) ∧
-                        (∀ y < i2 + 1, InTileCell n m rx ry y a b →
+                        (∀ y < i2 + 1, qI n m rx ry y a b →
                           gs.getD i1 0 = gs.getD y 0) then 1 else 0])
                     2 34 _ .skip cw1.1.1.2.1 hf2
                     (fun hle2 => by
-                      have hit2 : InTileCell n m rx ry i2 a b := by
+                      have hit2 : qI n m rx ry i2 a b := by
                         by_contra h; rw [if_neg h] at hle2; norm_num at hle2
                       have hgsl := cw1.2.2.2.2.2.2.2.2.2.2.1
-                      obtain ⟨w2, eg1, mw2, hx2, pg1⟩ := readNat_pres (arr := 17) (idx := 23)
+                      obtain ⟨w2, eg1, mw2, hx2, pg1⟩ := qU (arr := 17) (idx := 23)
                         (dst := 29) rfl rfl rfl (by omega) cw1.1 cw1.2.2.1 kiw1 (hgsl.symm ▸ hi1)
-                      have cw2 := ctx_read cw1 mw2 (dst := 29) rfl pg1
+                      have cw2 := qi cw1 mw2 (dst := 29) rfl pg1
                       have kjw2 := (pg1 24 (by omega) (by omega) (by omega) (by omega)).trans kjw1
-                      obtain ⟨w3, eg2, mw3, hy3, pg2⟩ := readNat_pres (arr := 17) (idx := 24)
+                      obtain ⟨w3, eg2, mw3, hy3, pg2⟩ := qU (arr := 17) (idx := 24)
                         (dst := 30) rfl rfl rfl (by omega) cw2.1 cw2.2.2.1 kjw2 (hgsl.symm ▸ hi2)
-                      have cw3 := ctx_read cw2 mw3 (dst := 30) rfl pg2
+                      have cw3 := qi cw2 mw3 (dst := 30) rfl pg2
                       have hx3 := (pg2 29 (by omega) (by omega) (by omega) (by omega)).trans hx2
                       have pg12 : ∀ s, s ≠ 29 → s ≠ 30 → s ≠ 55 → s ≠ 9 → s ≠ 8 →
                           w3 s = w1 s := fun s q1 q2 q3 q4 q5 =>
@@ -4083,57 +4083,57 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                         ifEq_go (Q := fun s' => s' 24 = [(i2 : ℝ)] ∧ Ctx rs k m gs rx ry s' ∧
                           ABD s' ∧
                             s' 23 = [(i1 : ℝ)] ∧ s' 22 = [if ((ok0 ∧ eqP) ∧ ∀ x < i1, ∀ y < m,
-                              InTileCell n m rx ry x a b → InTileCell n m rx ry y a b →
+                              qI n m rx ry x a b → qI n m rx ry y a b →
                               gs.getD x 0 = gs.getD y 0) ∧
-                              (∀ y < i2 + 1, InTileCell n m rx ry y a b →
+                              (∀ y < i2 + 1, qI n m rx ry y a b →
                                 gs.getD i1 0 = gs.getD y 0) then 1 else 0])
                           29 30 .skip (setQ 22 0) hx3 hy3
                           (fun heq => by
                             have hge : gs.getD i1 0 = gs.getD i2 0 := Nat.cast_injective heq
-                            have hiff : (∀ y < i2 + 1, InTileCell n m rx ry y a b →
+                            have hiff : (∀ y < i2 + 1, qI n m rx ry y a b →
                                 gs.getD i1 0 = gs.getD y 0) ↔
-                                (∀ y < i2, InTileCell n m rx ry y a b →
+                                (∀ y < i2, qI n m rx ry y a b →
                                 gs.getD i1 0 = gs.getD y 0) :=
                               ⟨fun H y hy => H y (by omega),
                                fun H y hy => by
                                  rcases eq_or_lt_of_le (show y ≤ i2 by omega) with rfl | h
                                  · exact fun _ => hge
                                  · exact H y h⟩
-                            exact ⟨w3, safeExec_skip w3, kjw3, cw3, kdw3, kiw3,
+                            exact ⟨w3, qK w3, kjw3, cw3, kdw3, kiw3,
                               by rw [kow3]; congr 1; exact if_congr (and_congr_right fun _ =>
                                 hiff.symm) rfl rfl⟩)
                           (fun hne => by
                             have hnge : gs.getD i1 0 ≠ gs.getD i2 0 := fun e => hne (by rw [e])
-                            have hfalse : ¬ (∀ y < i2 + 1, InTileCell n m rx ry y a b →
+                            have hfalse : ¬ (∀ y < i2 + 1, qI n m rx ry y a b →
                                 gs.getD i1 0 = gs.getD y 0) :=
                               fun H => hnge (H i2 (Nat.lt_succ_self i2) hit2)
-                            obtain ⟨es, _⟩ := setZero_mok 22 rfl cw3.1
+                            obtain ⟨es, _⟩ := qR 22 rfl cw3.1
                             exact ⟨_, es, by simp [kjw3], ctx_upd cw3 22 rfl rfl 0,
                               ⟨by simp [kdw3.1], by simp [kdw3.2.1], by simp [kdw3.2.2.1],
                                by simp [kdw3.2.2.2]⟩, by simp [kiw3], by rw [Function.update_self,
                                  if_neg (fun h => hfalse h.2)]⟩)
-                      exact ⟨w4, safeExec_seq eg1 (safeExec_seq eg2 eeq),
+                      exact ⟨w4, qA eg1 (qA eg2 eeq),
                         kjw4, cw4, kdw4, kiw4, kow4⟩)
                     (fun hnle2 => by
-                      have hnit2 : ¬ InTileCell n m rx ry i2 a b := fun h =>
+                      have hnit2 : ¬ qI n m rx ry i2 a b := fun h =>
                         hnle2 (by rw [if_pos h])
-                      have hiff : (∀ y < i2 + 1, InTileCell n m rx ry y a b →
+                      have hiff : (∀ y < i2 + 1, qI n m rx ry y a b →
                           gs.getD i1 0 = gs.getD y 0) ↔
-                          (∀ y < i2, InTileCell n m rx ry y a b →
+                          (∀ y < i2, qI n m rx ry y a b →
                           gs.getD i1 0 = gs.getD y 0) :=
                         ⟨fun H y hy => H y (by omega),
                          fun H y hy h => by
                            rcases eq_or_lt_of_le (show y ≤ i2 by omega) with rfl | hlt
                            · exact absurd h hnit2
                            · exact H y hlt h⟩
-                      exact ⟨w1, safeExec_skip w1, kjw1, cw1, kdw1, kiw1,
+                      exact ⟨w1, qK w1, kjw1, cw1, kdw1, kiw1,
                         by rw [kow1]; congr 1; exact if_congr (and_congr_right fun _ =>
                           hiff.symm) rfl rfl⟩)
-                exact ⟨w4, safeExec_seq et2 eif2, cw4.1, kjw4, cw4, kdw4, kiw4, kow4⟩)
-            have hiff1 : (prevP ∧ ∀ i2 < m, InTileCell n m rx ry i2 a b →
+                exact ⟨w4, qA et2 eif2, cw4.1, kjw4, cw4, kdw4, kiw4, kow4⟩)
+            have hiff1 : (prevP ∧ ∀ i2 < m, qI n m rx ry i2 a b →
                 gs.getD i1 0 = gs.getD i2 0) ↔
-                ((ok0 ∧ eqP) ∧ ∀ x < i1 + 1, ∀ i2 < m, InTileCell n m rx ry x a b →
-                  InTileCell n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0) := by
+                ((ok0 ∧ eqP) ∧ ∀ x < i1 + 1, ∀ i2 < m, qI n m rx ry x a b →
+                  qI n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0) := by
               simp only [prevP, and_assoc]
               refine and_congr_right fun _ => and_congr_right fun _ =>
                 ⟨fun ⟨H1, H2⟩ x hx y hy hx1 hy1 => ?_,
@@ -4146,22 +4146,22 @@ lemma checkCellProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
               rw [hpj.2.2.2]; congr 1
               exact ite_congr (propext hiff1) (fun _ => rfl) (fun _ => rfl)⟩)
           (fun hnle1 => by
-            have hnit1 : ¬ InTileCell n m rx ry i1 a b := fun h => hnle1 (by rw [if_pos h])
-            have hiff1 : (∀ x < i1 + 1, ∀ i2 < m, InTileCell n m rx ry x a b →
-                InTileCell n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0) ↔
-                (∀ x < i1, ∀ i2 < m, InTileCell n m rx ry x a b →
-                InTileCell n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0) :=
+            have hnit1 : ¬ qI n m rx ry i1 a b := fun h => hnle1 (by rw [if_pos h])
+            have hiff1 : (∀ x < i1 + 1, ∀ i2 < m, qI n m rx ry x a b →
+                qI n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0) ↔
+                (∀ x < i1, ∀ i2 < m, qI n m rx ry x a b →
+                qI n m rx ry i2 a b → gs.getD x 0 = gs.getD i2 0) :=
               ⟨fun H x hx => H x (by omega),
                fun H x hx y hy hx1 hy1 => by
                  rcases eq_or_lt_of_le (show x ≤ i1 by omega) with rfl | hlt
                  · exact absurd hx1 hnit1
                  · exact H x hlt y hy hx1 hy1⟩
-            exact ⟨u1, safeExec_skip u1, hi1u1, cu1, hdu1, by
+            exact ⟨u1, qK u1, hi1u1, cu1, hdu1, by
               rw [hou1]; congr 1
               exact if_congr (and_congr_right fun _ => hiff1.symm) rfl rfl⟩)
-      exact ⟨u2, safeExec_seq et1 ebr, cu2.1, hi1u2, cu2, hdu2, hou2⟩)
-  refine ⟨s6, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-    (safeExec_seq e5 e6)))), hp6.1, hp6.2.1.1, hp6.2.1.2.1, hp6.2.1.2.2.1, hp6.2.1.2.2.2, ?_⟩
+      exact ⟨u2, qA et1 ebr, cu2.1, hi1u2, cu2, hdu2, hou2⟩)
+  refine ⟨s6, qA e1 (qA e2 (qA e3 (qA e4
+    (qA e5 e6)))), hp6.1, hp6.2.1.1, hp6.2.1.2.1, hp6.2.1.2.2.1, hp6.2.1.2.2.2, ?_⟩
   simpa [cellOK, eqP, n, and_assoc] using hp6.2.2
 
 def checkValidProg : Prog :=
@@ -4185,37 +4185,37 @@ def checkValidProg : Prog :=
   (forNat 25 14 (
     Prog.seq (setAdd 48 25 2)
     (ifLt 48 14 (
-      Prog.seq (hasValProg 18 48 53)
+      Prog.seq (zH 18 48 53)
       (.ifLE 2 53 (
         forNat 26 14 (
           Prog.seq (setAdd 49 26 2)
           (ifLt 49 14 (
-            Prog.seq (hasValProg 19 49 53)
-            (.ifLE 2 53 checkCellProg .skip)) .skip))
+            Prog.seq (zH 19 49 53)
+            (.ifLE 2 53 zX .skip)) .skip))
       ) .skip)) .skip)))))))
 
 lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st0 : Stacks}
     (hctx0 : Ctx rs k m gs rx ry st0) :
-    ∃ stf, SafeExec checkValidProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf 22 = [if ValidConfig rs.length k m gs rx ry then 1 else 0] := by
+    ∃ stf, qF checkValidProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf 22 = [if qt rs.length k m gs rx ry then 1 else 0] := by
   classical
   set n := rs.length
   set nx := 2 * n + 2 * m
   have hgsl : gs.length = m := hctx0.2.2.2.2.2.2.2.2.2.2.1
   have hrxl : rx.length = nx := hctx0.2.2.2.2.2.2.2.2.2.2.2.1
   have hryl : ry.length = nx := hctx0.2.2.2.2.2.2.2.2.2.2.2.2.1
-  obtain ⟨e0, _⟩ := setOne_mok 22 rfl hctx0.1
+  obtain ⟨e0, _⟩ := qp 22 rfl hctx0.1
   have c0 := ctx_upd hctx0 22 rfl rfl 1
   let P1 := ∀ g < k, ∃ i, ∃ hi : i < gs.length, gs[i] = g
-  obtain ⟨s1, e1, _, _, _, hp1⟩ := forNat_mok (idx := 23) (lim := 10) k
+  obtain ⟨s1, e1, _, _, _, hp1⟩ := qS (idx := 23) (lim := 10) k
     (fun t st => Ctx rs k m gs rx ry st ∧
       st 22 = [if ∀ g < t, ∃ i, ∃ hi : i < gs.length, gs[i] = g then 1 else 0])
     rfl rfl (by omega) rfl c0.1 c0.2.2.2.2.2.1 ⟨c0, by simp⟩
     (fun _ _ u ⟨hc, ho⟩ => ⟨ctx_upd hc 23 rfl rfl u, by simp [ho]⟩)
     (fun g hgk st _ hgr _ ⟨hc, ho⟩ => by
-      obtain ⟨ef0, _⟩ := setZero_mok 33 rfl hc.1
+      obtain ⟨ef0, _⟩ := qR 33 rfl hc.1
       have cf0 := ctx_upd hc 33 rfl rfl 0
-      obtain ⟨u1, efj, _, _, _, hpj⟩ := forNat_mok (idx := 24) (lim := 13) m
+      obtain ⟨u1, efj, _, _, _, hpj⟩ := qS (idx := 24) (lim := 13) m
         (fun t2 st2 => Ctx rs k m gs rx ry st2 ∧ st2 23 = [(g : ℝ)] ∧
           st2 22 = st 22 ∧ st2 33 = [if ∃ i < t2, gs.getD i 0 = g then 1 else 0])
         rfl rfl (by omega) rfl cf0.1 cf0.2.2.2.2.2.2.2.1
@@ -4223,9 +4223,9 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
         (fun _ _ u ⟨kc, ki, ko, kf⟩ =>
           ⟨ctx_upd kc 24 rfl rfl u, by simp [ki], by simp [ko], by simp [kf]⟩)
         (fun i him st2 _ hir _ ⟨kc, ki, ko, kf⟩ => by
-          obtain ⟨w1, er, mw1, hx1, pr1⟩ := readNat_pres (arr := 17) (idx := 24) (dst := 29)
+          obtain ⟨w1, er, mw1, hx1, pr1⟩ := qU (arr := 17) (idx := 24) (dst := 29)
             rfl rfl rfl (by omega) kc.1 kc.2.2.1 hir (hgsl.symm ▸ him)
-          have cw1 := ctx_read kc mw1 (dst := 29) rfl pr1
+          have cw1 := qi kc mw1 (dst := 29) rfl pr1
           have ki1 := (pr1 23 (by omega) (by omega) (by omega) (by omega)).trans ki
           have kj1 := (pr1 24 (by omega) (by omega) (by omega) (by omega)).trans hir
           have ko1 := (pr1 22 (by omega) (by omega) (by omega) (by omega)).trans ko
@@ -4238,7 +4238,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
               (fun heq => by
                 have hge : gs.getD i 0 = g := Nat.cast_injective heq
                 have hex : ∃ x < i + 1, gs.getD x 0 = g := ⟨i, Nat.lt_succ_self i, hge⟩
-                obtain ⟨es, _⟩ := setOne_mok 33 rfl cw1.1
+                obtain ⟨es, _⟩ := qp 33 rfl cw1.1
                 exact ⟨_, es, by simp [kj1], ctx_upd cw1 33 rfl rfl 1,
                   by simp [ki1], by rw [Function.update_of_ne (by omega)]; exact ko1,
                     by rw [Function.update_self, if_pos hex]⟩)
@@ -4248,8 +4248,8 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                   ⟨fun ⟨x, hx, ex⟩ =>
                     ⟨x, by by_cases e : x = i; exact absurd (e ▸ ex) hnge; omega, ex⟩,
                    fun ⟨x, hx, ex⟩ => ⟨x, by omega, ex⟩⟩
-                exact ⟨w1, safeExec_skip w1, kj1, cw1, ki1, ko1, by simp only [hiff]; exact kf1⟩)
-          exact ⟨w2, safeExec_seq er eeq, cw2.1, kj2, cw2, ki2, ko2, kf2⟩)
+                exact ⟨w1, qK w1, kj1, cw1, ki1, ko1, by simp only [hiff]; exact kf1⟩)
+          exact ⟨w2, qA er eeq, cw2.1, kj2, cw2, ki2, ko2, kf2⟩)
       have hgiff : (∃ i < m, gs.getD i 0 = g) ↔ (∃ i, ∃ hi : i < gs.length, gs[i] = g) :=
         ⟨fun ⟨i, hi, ei⟩ => ⟨i, hgsl.symm ▸ hi,
           by simpa [List.getD, List.getElem?_eq_getElem (hgsl.symm ▸ hi)] using ei⟩,
@@ -4270,7 +4270,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                  rcases eq_or_lt_of_le (show x ≤ g by omega) with rfl | h
                  · exact hh
                  · exact H x h⟩
-            exact ⟨u1, safeExec_skip u1, hpj.2.1, hpj.1,
+            exact ⟨u1, qK u1, hpj.2.1, hpj.1,
               hpj.2.2.1.trans (ho.trans (congrArg List.singleton
                 (ite_congr (propext hiff.symm) (fun _ => rfl) (fun _ => rfl))))⟩)
           (fun hnle => by
@@ -4278,35 +4278,35 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
               hnle (by rw [if_pos h])
             have hf : ¬ (∀ x < g + 1, ∃ i, ∃ hi : i < gs.length, gs[i] = x) :=
               fun H => hnh (H g (Nat.lt_succ_self g))
-            obtain ⟨es, _⟩ := setZero_mok 22 rfl hpj.1.1
+            obtain ⟨es, _⟩ := qR 22 rfl hpj.1.1
             exact ⟨_, es, (Function.update_of_ne (by omega) _ _).trans hpj.2.1,
               ctx_upd hpj.1 22 rfl rfl 0, by rw [Function.update_self, if_neg hf]⟩)
-      exact ⟨u2, safeExec_seq ef0 (safeExec_seq efj eif), cu2.1, gi2, cu2, gou2⟩)
+      exact ⟨u2, qA ef0 (qA efj eif), cu2.1, gi2, cu2, gou2⟩)
   let b1 : Bool := if P1 then true else false
   have ho1' : s1 22 = [if b1 then 1 else 0] := by
     simp [b1, P1, hp1.2]
   obtain ⟨s2, e2, c2, ho2⟩ := checkSurjProg_spec (arr := 18) (ok0 := b1) rfl
     hp1.1 hp1.1.2.2.2.1 hrxl ho1'
-  let P2 := P1 ∧ IsSurjRank rx
+  let P2 := P1 ∧ zU rx
   let b2 : Bool := if P2 then true else false
   have ho2' : s2 22 = [if b2 then 1 else 0] := by
     simp [b2, P2, b1, ho2]
   obtain ⟨s3, e3, c3, ho3⟩ := checkSurjProg_spec (arr := 19) (ok0 := b2) rfl
     c2 c2.2.2.2.2.1 hryl ho2'
-  let P3 := P2 ∧ IsSurjRank ry
+  let P3 := P2 ∧ zU ry
   have ho3' : s3 22 = [if P3 then 1 else 0] := by
     simp [P3, b2, ho3]
-  obtain ⟨s4, e4, _, _, _, hp4⟩ := forNat_mok (idx := 23) (lim := 13) m
+  obtain ⟨s4, e4, _, _, _, hp4⟩ := qS (idx := 23) (lim := 13) m
     (fun t st => Ctx rs k m gs rx ry st ∧
       st 22 = [if P3 ∧ (∀ i < t, rx.getD (2 * n + i) 0 < rx.getD (2 * n + m + i) 0 ∧
         ry.getD (2 * n + i) 0 < ry.getD (2 * n + m + i) 0) then 1 else 0])
     rfl rfl (by omega) rfl c3.1 c3.2.2.2.2.2.2.2.1 ⟨c3, by simpa using ho3'⟩
     (fun _ _ u ⟨hc, ho⟩ => ⟨ctx_upd hc 23 rfl rfl u, by simp [ho]⟩)
     (fun i him st _ hir _ ⟨hc, ho⟩ => by
-      obtain ⟨a1, _⟩ := setMul_mok 27 5 11 rfl hc.1 hc.1.1.2.2.2.2.1 hc.2.2.2.2.2.2.1
+      obtain ⟨a1, _⟩ := qX 27 5 11 rfl hc.1 hc.1.1.2.2.2.2.1 hc.2.2.2.2.2.2.1
       set u1 := Function.update st 27 [2 * (n : ℝ)]
       have cu1 := ctx_upd hc 27 rfl rfl (2 * (n : ℝ))
-      obtain ⟨a2, _⟩ := setAdd_mok 27 27 23 rfl cu1.1 (Function.update_self ..)
+      obtain ⟨a2, _⟩ := qM 27 27 23 rfl cu1.1 (Function.update_self ..)
         ((Function.update_of_ne (by omega) _ _).trans hir)
       have hpv : 2 * (n : ℝ) + (i : ℝ) = ((2 * n + i : ℕ) : ℝ) := by
         push_cast; ring
@@ -4314,22 +4314,22 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
       set u2 := Function.update u1 27 [((2 * n + i : ℕ) : ℝ)]
       have cu2 := ctx_upd cu1 27 rfl rfl ((2 * n + i : ℕ) : ℝ)
       obtain ⟨a3, _⟩ :=
-        setAdd_mok 28 27 13 rfl cu2.1 (Function.update_self ..) cu2.2.2.2.2.2.2.2.1
+        qM 28 27 13 rfl cu2.1 (Function.update_self ..) cu2.2.2.2.2.2.2.2.1
       have hqv : ((2 * n + i : ℕ) : ℝ) + (m : ℝ) = ((2 * n + m + i : ℕ) : ℝ) := by
         push_cast; ring
       rw [hqv] at a3
       set u3 := Function.update u2 28 [((2 * n + m + i : ℕ) : ℝ)]
       have cu3 := ctx_upd cu2 28 rfl rfl ((2 * n + m + i : ℕ) : ℝ)
-      obtain ⟨u4, a4, m4, hx4, p4⟩ := readNat_pres (arr := 18) (idx := 27) (dst := 29)
+      obtain ⟨u4, a4, m4, hx4, p4⟩ := qU (arr := 18) (idx := 27) (dst := 29)
         rfl rfl rfl (by omega) cu3.1 cu3.2.2.2.1 (by
           rw [Function.update_of_ne (by omega)];
           exact Function.update_self ..) (by omega)
-      have cu4 := ctx_read cu3 m4 (dst := 29) rfl p4
-      obtain ⟨u5, a5, m5, hy5, p5⟩ := readNat_pres (arr := 18) (idx := 28) (dst := 30)
+      have cu4 := qi cu3 m4 (dst := 29) rfl p4
+      obtain ⟨u5, a5, m5, hy5, p5⟩ := qU (arr := 18) (idx := 28) (dst := 30)
         rfl rfl rfl (by omega) cu4.1 cu4.2.2.2.1
         ((p4 28 (by omega) (by omega) (by omega) (by omega)).trans (Function.update_self ..))
           (by omega)
-      have cu5 := ctx_read cu4 m5 (dst := 30) rfl p5
+      have cu5 := qi cu4 m5 (dst := 30) rfl p5
       have pr5 : ∀ s, s ≠ 27 → s ≠ 28 → s ≠ 29 → s ≠ 30 → s ≠ 55 → s ≠ 9 → s ≠ 8 →
           u5 s = st s := fun s k1 k2 k3 k4 k5 k6 k7 => by
         rw [p5 s k4 k5 k6 k7, p4 s k3 k5 k6 k7, Function.update_of_ne k2,
@@ -4357,7 +4357,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
             s' 22 = [if prev ∧ cX then 1 else 0]) 29 30 .skip (setQ 22 0) hx5 hy5
           (fun hlt => by
             have hcx : cX := Nat.cast_lt.mp hlt
-            exact ⟨u5, safeExec_skip u5, cu5, hp5, hq5, hi5,
+            exact ⟨u5, qK u5, cu5, hp5, hq5, hi5,
               ho5.trans (congrArg List.singleton
                 (by
                   by_cases hp : prev
@@ -4365,19 +4365,19 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                   · rw [if_neg hp, if_neg (fun h => hp h.1)]))⟩)
           (fun hge => by
             have hnc : ¬ cX := fun h => not_lt_of_ge hge (Nat.cast_lt.mpr h)
-            obtain ⟨es, _⟩ := setZero_mok 22 rfl cu5.1
+            obtain ⟨es, _⟩ := qR 22 rfl cu5.1
             exact ⟨_, es, ctx_upd cu5 22 rfl rfl 0,
               (Function.update_of_ne (by omega) _ _).trans hp5,
               (Function.update_of_ne (by omega) _ _).trans hq5,
               (Function.update_of_ne (by omega) _ _).trans hi5,
               by rw [Function.update_self, if_neg (fun h : prev ∧ cX => hnc h.2)]⟩)
-      obtain ⟨u7, a7, m7, hx7, p7⟩ := readNat_pres (arr := 19) (idx := 27) (dst := 29)
+      obtain ⟨u7, a7, m7, hx7, p7⟩ := qU (arr := 19) (idx := 27) (dst := 29)
         rfl rfl rfl (by omega) cu6.1 cu6.2.2.2.2.1 hp6 (by omega)
-      have cu7 := ctx_read cu6 m7 (dst := 29) rfl p7
-      obtain ⟨u8, a8, m8, hy8, p8⟩ := readNat_pres (arr := 19) (idx := 28) (dst := 30)
+      have cu7 := qi cu6 m7 (dst := 29) rfl p7
+      obtain ⟨u8, a8, m8, hy8, p8⟩ := qU (arr := 19) (idx := 28) (dst := 30)
         rfl rfl rfl (by omega) cu7.1 cu7.2.2.2.2.1
         (by rw [p7 28 (by omega) (by omega) (by omega) (by omega)]; exact hq6) (by omega)
-      have cu8 := ctx_read cu7 m8 (dst := 30) rfl p8
+      have cu8 := qi cu7 m8 (dst := 30) rfl p8
       have hx8 := (p8 29 (by omega) (by omega) (by omega) (by omega)).trans hx7
       have ho8 : u8 22 = [if prev ∧ cX then 1 else 0] := by
         rw [p8 22 (by omega) (by omega) (by omega) (by omega),
@@ -4390,7 +4390,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
             s' 22 = [if (prev ∧ cX) ∧ cY then 1 else 0]) 29 30 .skip (setQ 22 0) hx8 hy8
           (fun hlt => by
             have hcy : cY := Nat.cast_lt.mp hlt
-            exact ⟨u8, safeExec_skip u8, cu8, hi8,
+            exact ⟨u8, qK u8, cu8, hi8,
               ho8.trans (congrArg List.singleton
                 (by
                   by_cases hp : prev ∧ cX
@@ -4398,7 +4398,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                   · rw [if_neg hp, if_neg (fun h => hp h.1)]))⟩)
           (fun hge => by
             have hnc : ¬ cY := fun h => not_lt_of_ge hge (Nat.cast_lt.mpr h)
-            obtain ⟨es, _⟩ := setZero_mok 22 rfl cu8.1
+            obtain ⟨es, _⟩ := qR 22 rfl cu8.1
             exact ⟨_, es, ctx_upd cu8 22 rfl rfl 0,
               (Function.update_of_ne (by omega) _ _).trans hi8,
               by rw [Function.update_self, if_neg (fun h : (prev ∧ cX) ∧ cY => hnc h.2)]⟩)
@@ -4412,8 +4412,8 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
         rcases eq_or_lt_of_le (show z ≤ i by omega) with rfl | h
         · exact ⟨h1, h2⟩
         · exact H z h
-      exact ⟨u9, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-        (safeExec_seq a5 (safeExec_seq a6 (safeExec_seq a7 (safeExec_seq a8 a9))))))),
+      exact ⟨u9, qA a1 (qA a2 (qA a3 (qA a4
+        (qA a5 (qA a6 (qA a7 (qA a8 a9))))))),
         cu9.1, hi9, cu9, ho9.trans (congrArg List.singleton (by
           by_cases h_ : (prev ∧ cX) ∧ cY
           · rw [if_pos h_, if_pos (hiff.mp h_)]
@@ -4421,18 +4421,18 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
   let P4 := P3 ∧ ∀ i < m, rx.getD (2 * n + i) 0 < rx.getD (2 * n + m + i) 0 ∧
     ry.getD (2 * n + i) 0 < ry.getD (2 * n + m + i) 0
   let Cell (a b : ℕ) : Prop :=
-    ((∃ j < n, InRectCell n rx ry j a b) ↔ (∃ i < m, InTileCell n m rx ry i a b)) ∧
-    (∀ i1 < m, ∀ i2 < m, InTileCell n m rx ry i1 a b → InTileCell n m rx ry i2 a b →
+    ((∃ j < n, qb n rx ry j a b) ↔ (∃ i < m, qI n m rx ry i a b)) ∧
+    (∀ i1 < m, ∀ i2 < m, qI n m rx ry i1 a b → qI n m rx ry i2 a b →
       gs.getD i1 0 = gs.getD i2 0)
-  obtain ⟨s5, e5, _, _, _, hp5⟩ := forNat_mok (idx := 25) (lim := 14)
+  obtain ⟨s5, e5, _, _, _, hp5⟩ := qS (idx := 25) (lim := 14)
     (body := Prog.seq (setAdd 48 25 2) (ifLt 48 14
-      (Prog.seq (hasValProg 18 48 53) (.ifLE 2 53
+      (Prog.seq (zH 18 48 53) (.ifLE 2 53
         (forNat 26 14 (Prog.seq (setAdd 49 26 2) (ifLt 49 14
-          (Prog.seq (hasValProg 19 49 53)
-            (.ifLE 2 53 checkCellProg .skip)) .skip))) .skip)) .skip)) nx
+          (Prog.seq (zH 19 49 53)
+            (.ifLE 2 53 zX .skip)) .skip))) .skip)) .skip)) nx
     (fun ta st => Ctx rs k m gs rx ry st ∧
-      st 22 = [if P4 ∧ (∀ a < ta, a + 1 < nx → HasRankVal rx (a + 1) →
-        ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a b) then 1 else 0])
+      st 22 = [if P4 ∧ (∀ a < ta, a + 1 < nx → qC rx (a + 1) →
+        ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a b) then 1 else 0])
     rfl rfl (by omega) rfl hp4.1.1 hp4.1.2.2.2.2.2.2.2.2.1 ⟨hp4.1,
       hp4.2.trans (congrArg List.singleton (by
         by_cases h_ : P4
@@ -4440,7 +4440,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
         · rw [if_neg h_, if_neg (fun h' => h_ h'.1)]))⟩
     (fun _ _ u ⟨hc, ho⟩ => ⟨ctx_upd hc 25 rfl rfl u, by simp [ho]⟩)
     (fun a han st _ har _ ⟨hc, ho⟩ => by
-      obtain ⟨es1, _⟩ := setAdd_mok 48 25 2 rfl hc.1 har hc.1.1.2.1
+      obtain ⟨es1, _⟩ := qM 48 25 2 rfl hc.1 har hc.1.1.2.1
       have hsv : (a : ℝ) + 1 = ((a + 1 : ℕ) : ℝ) := by
         push_cast; ring
       rw [hsv] at es1
@@ -4449,11 +4449,11 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
       have har1 : u1 25 = [(a : ℝ)] := by
         simp [u1, har]
       have ho1 := (show u1 22 = st 22 by simp [u1]).trans ho
-      let prevA := P4 ∧ ∀ a' < a, a' + 1 < nx → HasRankVal rx (a' + 1) →
-        ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a' b
-      have hskipA : (¬ (a + 1 < nx ∧ HasRankVal rx (a + 1))) →
-          (prevA ↔ (P4 ∧ ∀ a' < a + 1, a' + 1 < nx → HasRankVal rx (a' + 1) →
-            ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a' b)) := fun hn => by
+      let prevA := P4 ∧ ∀ a' < a, a' + 1 < nx → qC rx (a' + 1) →
+        ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a' b
+      have hskipA : (¬ (a + 1 < nx ∧ qC rx (a + 1))) →
+          (prevA ↔ (P4 ∧ ∀ a' < a + 1, a' + 1 < nx → qC rx (a' + 1) →
+            ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a' b)) := fun hn => by
         simp only [prevA]
         refine and_congr_right fun _ => ⟨fun H a' ha' h1 h2 => ?_, fun H a' ha' =>
           H a' (by omega)⟩
@@ -4461,15 +4461,15 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
         · exact absurd ⟨h1, h2⟩ hn
         · exact H a' h h1 h2
       let QA (s' : Stacks) : Prop := s' 25 = [(a : ℝ)] ∧ Ctx rs k m gs rx ry s' ∧
-        s' 22 = [if P4 ∧ (∀ a' < a + 1, a' + 1 < nx → HasRankVal rx (a' + 1) →
-          ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a' b) then 1 else 0]
+        s' 22 = [if P4 ∧ (∀ a' < a + 1, a' + 1 < nx → qC rx (a' + 1) →
+          ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a' b) then 1 else 0]
       obtain ⟨u2, ebr, har2, cu2, ho2⟩ :=
         ifLt_go (Q := QA) 48 14 _ .skip (Function.update_self ..)
           cu1.2.2.2.2.2.2.2.2.1
           (fun hlta => by
             have ha1n : a + 1 < nx := by
               exact_mod_cast hlta
-            obtain ⟨u3, ehx, cu3, _, hsu3, hfu3, pr3⟩ := hasValProg_spec (arr := 18)
+            obtain ⟨u3, ehx, cu3, _, hsu3, hfu3, pr3⟩ := za (arr := 18)
               (valReg := 48) (outReg := 53) rfl ⟨rfl, by omega, by omega, by omega, rfl⟩
               ⟨rfl, by omega, by omega, rfl⟩ cu1 cu1.2.2.2.1 hrxl (Function.update_self ..)
             have har3 := (pr3 25 (by omega) (by omega) (by omega) (by omega) (by omega)
@@ -4479,15 +4479,15 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
             obtain ⟨u4, eifx, har4, cu4, ho4⟩ :=
               ifLE_go (Q := QA) 2 53 _ .skip cu3.1.1.2.1 hfu3
                 (fun hlex => by
-                  have hhx : HasRankVal rx (a + 1) := by
+                  have hhx : qC rx (a + 1) := by
                     by_contra h; simp [h] at hlex; linarith
-                  obtain ⟨v4, efb, _, _, _, hpb⟩ := forNat_mok (idx := 26) (lim := 14)
+                  obtain ⟨v4, efb, _, _, _, hpb⟩ := qS (idx := 26) (lim := 14)
                     (body := Prog.seq (setAdd 49 26 2) (ifLt 49 14
-                      (Prog.seq (hasValProg 19 49 53)
-                        (.ifLE 2 53 checkCellProg .skip)) .skip)) nx
+                      (Prog.seq (zH 19 49 53)
+                        (.ifLE 2 53 zX .skip)) .skip)) nx
                     (fun tb st2 => Ctx rs k m gs rx ry st2 ∧ st2 25 = [(a : ℝ)] ∧
                       st2 48 = [((a + 1 : ℕ) : ℝ)] ∧
-                      st2 22 = [if prevA ∧ (∀ b < tb, b + 1 < nx → HasRankVal ry (b + 1) →
+                      st2 22 = [if prevA ∧ (∀ b < tb, b + 1 < nx → qC ry (b + 1) →
                         Cell a b) then 1 else 0])
                     rfl rfl (by omega) rfl cu3.1 cu3.2.2.2.2.2.2.2.2.1
                     ⟨cu3, har3, hsu3, ho3.trans (congrArg List.singleton (by
@@ -4497,7 +4497,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                     (fun _ _ u ⟨kc, ka, ks, ko⟩ =>
                       ⟨ctx_upd kc 26 rfl rfl u, by simp [ka], by simp [ks], by simp [ko]⟩)
                     (fun b hbn st2 _ hbr _ ⟨kc, ka, ks, ko⟩ => by
-                      obtain ⟨ed1, _⟩ := setAdd_mok 49 26 2 rfl kc.1 hbr kc.1.1.2.1
+                      obtain ⟨ed1, _⟩ := qM 49 26 2 rfl kc.1 hbr kc.1.1.2.1
                       have hdv : (b : ℝ) + 1 = ((b + 1 : ℕ) : ℝ) := by
                         push_cast; ring
                       rw [hdv] at ed1
@@ -4510,10 +4510,10 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                       have kbw1 : w1 26 = [(b : ℝ)] := by
                         simp [w1, hbr]
                       have kow1 := (show w1 22 = st2 22 by simp [w1]).trans ko
-                      let prevB := prevA ∧ ∀ b' < b, b' + 1 < nx → HasRankVal ry (b' + 1) →
+                      let prevB := prevA ∧ ∀ b' < b, b' + 1 < nx → qC ry (b' + 1) →
                         Cell a b'
-                      have hskipB : (¬ (b + 1 < nx ∧ HasRankVal ry (b + 1))) →
-                          (prevB ↔ (prevA ∧ ∀ b' < b + 1, b' + 1 < nx → HasRankVal ry (b' + 1) →
+                      have hskipB : (¬ (b + 1 < nx ∧ qC ry (b + 1))) →
+                          (prevB ↔ (prevA ∧ ∀ b' < b + 1, b' + 1 < nx → qC ry (b' + 1) →
                             Cell a b')) := fun hn => by
                         simp only [prevB]
                         refine and_congr_right fun _ =>
@@ -4524,7 +4524,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                       let QB (s' : Stacks) : Prop := s' 26 = [(b : ℝ)] ∧
                         Ctx rs k m gs rx ry s' ∧ s' 25 = [(a : ℝ)] ∧
                         s' 48 = [((a + 1 : ℕ) : ℝ)] ∧
-                        s' 22 = [if prevA ∧ (∀ b' < b + 1, b' + 1 < nx → HasRankVal ry (b' + 1) →
+                        s' 22 = [if prevA ∧ (∀ b' < b + 1, b' + 1 < nx → qC ry (b' + 1) →
                           Cell a b') then 1 else 0]
                       obtain ⟨w2, ebrb, kbw2, cw2, kaw2, ksw2, kow2⟩ :=
                         ifLt_go (Q := QB) 49 14 _ .skip (Function.update_self ..)
@@ -4533,7 +4533,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                             have hb1n : b + 1 < nx := by
                               exact_mod_cast hltb
                             obtain ⟨w3, ehy, cw3, _, kdw3, hfw3, pry⟩ :=
-                              hasValProg_spec (arr := 19) (valReg := 49) (outReg := 53) rfl
+                              za (arr := 19) (valReg := 49) (outReg := 53) rfl
                                 ⟨rfl, by omega, by omega, by omega, rfl⟩
                                 ⟨rfl, by omega, by omega,
                                   rfl⟩ cw1 cw1.2.2.2.2.1 hryl (Function.update_self ..)
@@ -4546,9 +4546,9 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                             have kow3 := (pry 22 (by omega) (by omega) (by omega) (by omega)
                               (by omega) (by omega)).trans kow1
                             obtain ⟨w4, eify, kbw4, cw4, kaw4, ksw4, kow4⟩ :=
-                              ifLE_go (Q := QB) 2 53 checkCellProg .skip cw3.1.1.2.1 hfw3
+                              ifLE_go (Q := QB) 2 53 zX .skip cw3.1.1.2.1 hfw3
                                 (fun hley => by
-                                  have hhy : HasRankVal ry (b + 1) := by
+                                  have hhy : qC ry (b + 1) := by
                                     by_contra h; simp [h] at hley; linarith
                                   obtain ⟨w4, ecc, cw4, kaw4, ksw4, kbw4, _, kow4⟩ :=
                                     checkCellProg_spec (ok0 := prevB) cw3
@@ -4558,7 +4558,7 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                                         · rw [if_neg h_, if_neg h_])))
                                       kaw3 ksw3 kbw3 kdw3
                                   have hiffB : (prevB ∧ Cell a b) ↔ (prevA ∧ ∀ b' < b + 1,
-                                      b' + 1 < nx → HasRankVal ry (b' + 1) → Cell a b') := by
+                                      b' + 1 < nx → qC ry (b' + 1) → Cell a b') := by
                                     simp only [prevB, and_assoc]
                                     refine and_congr_right fun _ =>
                                       ⟨fun ⟨H, hc'⟩ b' hb' h1 h2 => ?_,
@@ -4573,28 +4573,28 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                                       · rw [if_pos h_, if_pos (hiffB.mp h_)]
                                       · rw [if_neg h_, if_neg (fun h' => h_ (hiffB.mpr h'))]))⟩)
                                 (fun hnley => by
-                                  have hnhy : ¬ HasRankVal ry (b + 1) :=
+                                  have hnhy : ¬ qC ry (b + 1) :=
                                     fun h => hnley (by simp [h])
-                                  exact ⟨w3, safeExec_skip w3, kbw3, cw3, kaw3, ksw3,
+                                  exact ⟨w3, qK w3, kbw3, cw3, kaw3, ksw3,
                                     kow3.trans (congrArg List.singleton (by
                                       have he := hskipB (fun h => hnhy h.2)
                                       by_cases h_ : prevB
                                       · rw [if_pos h_, if_pos (he.mp h_)]
                                       · rw [if_neg h_, if_neg (fun h' => h_ (he.mpr h'))]))⟩)
-                            exact ⟨w4, safeExec_seq ehy eify, kbw4, cw4, kaw4, ksw4, kow4⟩)
+                            exact ⟨w4, qA ehy eify, kbw4, cw4, kaw4, ksw4, kow4⟩)
                           (fun hgeb => by
                             have hnb1 : ¬ (b + 1 < nx) := fun h => by
                               exact not_lt_of_ge hgeb (Nat.cast_lt.mpr h)
-                            exact ⟨w1, safeExec_skip w1, kbw1, cw1, kaw1, ksw1,
+                            exact ⟨w1, qK w1, kbw1, cw1, kaw1, ksw1,
                               kow1.trans (congrArg List.singleton (by
                                 have he := hskipB (fun h => hnb1 h.1)
                                 by_cases h_ : prevB
                                 · rw [if_pos h_, if_pos (he.mp h_)]
                                 · rw [if_neg h_, if_neg (fun h' => h_ (he.mpr h'))]))⟩)
-                      exact ⟨w2, safeExec_seq ed1 ebrb, cw2.1, kbw2, cw2, kaw2, ksw2, kow2⟩)
-                  have hiffA : (prevA ∧ ∀ b < nx, b + 1 < nx → HasRankVal ry (b + 1) → Cell a b) ↔
-                      (P4 ∧ ∀ a' < a + 1, a' + 1 < nx → HasRankVal rx (a' + 1) →
-                        ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a' b) := by
+                      exact ⟨w2, qA ed1 ebrb, cw2.1, kbw2, cw2, kaw2, ksw2, kow2⟩)
+                  have hiffA : (prevA ∧ ∀ b < nx, b + 1 < nx → qC ry (b + 1) → Cell a b) ↔
+                      (P4 ∧ ∀ a' < a + 1, a' + 1 < nx → qC rx (a' + 1) →
+                        ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a' b) := by
                     simp only [prevA, and_assoc]
                     refine and_congr_right fun _ =>
                       ⟨fun ⟨H, hb'⟩ a' ha' h1 h2 b hb1 hb2 => ?_,
@@ -4604,81 +4604,81 @@ lemma checkValidProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
                     · exact hb' b (by omega) hb1 hb2
                     · exact H a' h h1 h2 b hb1 hb2
                   exact ⟨v4, efb, hpb.2.1, hpb.1, hpb.2.2.2.trans (congrArg List.singleton (by
-                    by_cases h_ : prevA ∧ ∀ b < nx, b + 1 < nx → HasRankVal ry (b + 1) → Cell a b
+                    by_cases h_ : prevA ∧ ∀ b < nx, b + 1 < nx → qC ry (b + 1) → Cell a b
                     · rw [if_pos h_, if_pos (hiffA.mp h_)]
                     · rw [if_neg h_, if_neg (fun h' => h_ (hiffA.mpr h'))]))⟩)
                 (fun hnlex => by
-                  have hnhx : ¬ HasRankVal rx (a + 1) := fun h => hnlex (by simp [h])
-                  exact ⟨u3, safeExec_skip u3, har3, cu3,
+                  have hnhx : ¬ qC rx (a + 1) := fun h => hnlex (by simp [h])
+                  exact ⟨u3, qK u3, har3, cu3,
                     ho3.trans (congrArg List.singleton (by
                       have he := hskipA (fun h => hnhx h.2)
                       by_cases h_ : prevA
                       · rw [if_pos h_, if_pos (he.mp h_)]
                       · rw [if_neg h_, if_neg (fun h' => h_ (he.mpr h'))]))⟩)
-            exact ⟨u4, safeExec_seq ehx eifx, har4, cu4, ho4⟩)
+            exact ⟨u4, qA ehx eifx, har4, cu4, ho4⟩)
           (fun hgea => by
             have hna1 : ¬ (a + 1 < nx) := fun h => by
               exact not_lt_of_ge hgea (Nat.cast_lt.mpr h)
-            exact ⟨u1, safeExec_skip u1, har1, cu1,
+            exact ⟨u1, qK u1, har1, cu1,
               ho1.trans (congrArg List.singleton (by
                 have he := hskipA (fun h => hna1 h.1)
                 by_cases h_ : prevA
                 · rw [if_pos h_, if_pos (he.mp h_)]
                 · rw [if_neg h_, if_neg (fun h' => h_ (he.mpr h'))]))⟩)
-      exact ⟨u2, safeExec_seq es1 ebr, cu2.1, har2, cu2, ho2⟩)
-  have hvc_iff : (P4 ∧ ∀ a < nx, a + 1 < nx → HasRankVal rx (a + 1) →
-      ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a b) ↔
-      ValidConfig n k m gs rx ry := by
+      exact ⟨u2, qA es1 ebr, cu2.1, har2, cu2, ho2⟩)
+  have hvc_iff : (P4 ∧ ∀ a < nx, a + 1 < nx → qC rx (a + 1) →
+      ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a b) ↔
+      qt n k m gs rx ry := by
     have h1 := hctx0.2.2.2.2.2.2.2.2.2.2
-    simp only [ValidConfig, P4, P3, P2, P1, Cell, n, nx,
+    simp only [qt, P4, P3, P2, P1, Cell, n, nx,
       h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2.1, h1.2.2.2.2.2, true_and, and_assoc]
     exact ⟨fun ⟨p1, p2, p3, p4, p5⟩ => ⟨fun _ _ => trivial, fun _ _ => trivial,
              fun _ _ => trivial, p1, p2, p3, p4, fun a ha => p5 a (by omega) ha⟩,
            fun ⟨_, _, _, p1, p2, p3, p4, p5⟩ => ⟨p1, p2, p3, p4, fun a _ => p5 a⟩⟩
-  refine ⟨s5, safeExec_seq e0 (safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3
-    (safeExec_seq e4 e5)))), hp5.1, ?_⟩
+  refine ⟨s5, qA e0 (qA e1 (qA e2 (qA e3
+    (qA e4 e5)))), hp5.1, ?_⟩
   exact hp5.2.trans (congrArg List.singleton (by
-    by_cases h_ : P4 ∧ ∀ a < nx, a + 1 < nx → HasRankVal rx (a + 1) →
-        ∀ b, b + 1 < nx → HasRankVal ry (b + 1) → Cell a b
+    by_cases h_ : P4 ∧ ∀ a < nx, a + 1 < nx → qC rx (a + 1) →
+        ∀ b, b + 1 < nx → qC ry (b + 1) → Cell a b
     · rw [if_pos h_, if_pos (hvc_iff.mp h_)]
     · rw [if_neg h_, if_neg (fun h' => h_ (hvc_iff.mpr h'))]))
 
-def encodeIneq {d : ℕ} (q : Ineq d) : List ℝ :=
+def qB {d : ℕ} (q : Ineq d) : List ℝ :=
   List.ofFn q.coeff ++ [q.const, if q.strict then 1 else 0]
 
-lemma encodeIneq_len {d : ℕ} (q : Ineq d) : (encodeIneq q).length = d + 2 := by
-  simp [encodeIneq]
+lemma qG {d : ℕ} (q : Ineq d) : (qB q).length = d + 2 := by
+  simp [qB]
 
-lemma encodeIneq_coeff {d : ℕ} (q : Ineq d) (i : Fin d) :
-    (encodeIneq q)[i.1]'(by rw [encodeIneq_len]; omega) = q.coeff i := by
-  simp only [encodeIneq]
+lemma qZ {d : ℕ} (q : Ineq d) (i : Fin d) :
+    (qB q)[i.1]'(by rw [qG]; omega) = q.coeff i := by
+  simp only [qB]
   rw [List.getElem_append_left (by simp [i.2])]
   simp
 
-lemma encodeIneq_const {d : ℕ} (q : Ineq d) :
-    (encodeIneq q)[d]'(by rw [encodeIneq_len]; omega) = q.const := by
-  simp [encodeIneq]
+lemma zQ {d : ℕ} (q : Ineq d) :
+    (qB q)[d]'(by rw [qG]; omega) = q.const := by
+  simp [qB]
 
-lemma encodeIneq_strict {d : ℕ} (q : Ineq d) :
-    (encodeIneq q)[d + 1]'(by rw [encodeIneq_len]; omega) = if q.strict then 1 else 0 := by
-  simp [encodeIneq]
+lemma zS {d : ℕ} (q : Ineq d) :
+    (qB q)[d + 1]'(by rw [qG]; omega) = if q.strict then 1 else 0 := by
+  simp [qB]
 
-lemma flatMap_encodeIneq_len {d : ℕ} (sys : List (Ineq d)) :
-    (sys.flatMap encodeIneq).length = sys.length * (d + 2) := by
+lemma qz {d : ℕ} (sys : List (Ineq d)) :
+    (sys.flatMap qB).length = sys.length * (d + 2) := by
   induction sys with
   | nil => simp
-  | cons q qs ih => simp [List.flatMap_cons, encodeIneq_len, ih, Nat.succ_mul, Nat.add_comm]
+  | cons q qs ih => simp [List.flatMap_cons, qG, ih, Nat.succ_mul, Nat.add_comm]
 
-def zeroIneq (d : ℕ) (strict : Bool) : Ineq d := ⟨fun _ => 0, 0, strict⟩
+def zL (d : ℕ) (strict : Bool) : Ineq d := ⟨fun _ => 0, 0, strict⟩
 
-def addCoeffIneq {d : ℕ} (q : Ineq d) (idx : Fin d) (δ : ℝ) : Ineq d :=
+def qo {d : ℕ} (q : Ineq d) (idx : Fin d) (δ : ℝ) : Ineq d :=
   ⟨Function.update q.coeff idx (q.coeff idx + δ), q.const, q.strict⟩
 
-def addConstIneq {d : ℕ} (q : Ineq d) (δ : ℝ) : Ineq d :=
+def zF {d : ℕ} (q : Ineq d) (δ : ℝ) : Ineq d :=
   ⟨q.coeff, q.const + δ, q.strict⟩
 
-lemma addCoeffIneq_lin {d : ℕ} (q : Ineq d) (idx : Fin d) (δ : ℝ) (v : Fin d → ℝ) :
-    (addCoeffIneq q idx δ).lin v = q.lin v + δ * v idx := by
+lemma zk {d : ℕ} (q : Ineq d) (idx : Fin d) (δ : ℝ) (v : Fin d → ℝ) :
+    (qo q idx δ).lin v = q.lin v + δ * v idx := by
   have hsum : (∑ i : Fin d, Function.update q.coeff idx (q.coeff idx + δ) i * v i) =
       (∑ i : Fin d, q.coeff i * v i) + δ * v idx := by
     rw [← Finset.add_sum_erase _ _ (Finset.mem_univ idx),
@@ -4690,61 +4690,61 @@ lemma addCoeffIneq_lin {d : ℕ} (q : Ineq d) (idx : Fin d) (δ : ℝ) (v : Fin 
       Finset.sum_congr rfl fun x hx => by
         rw [Function.update_of_ne (Finset.ne_of_mem_erase hx)]
     rw [heq]; ring
-  simp only [Ineq.lin, addCoeffIneq, hsum]; ring
+  simp only [Ineq.lin, qo, hsum]; ring
 
 lemma addConstIneq_lin {d : ℕ} (q : Ineq d) (δ : ℝ) (v : Fin d → ℝ) :
-    (addConstIneq q δ).lin v = q.lin v + δ := by
-  simp only [Ineq.lin, addConstIneq]; ring
+    (zF q δ).lin v = q.lin v + δ := by
+  simp only [Ineq.lin, zF]; ring
 
 lemma encodeIneq_addCoeff {d : ℕ} (q : Ineq d) (idx : Fin d) (δ : ℝ) :
-    (encodeIneq q).set idx.1 ((encodeIneq q)[idx.1]'(by rw [encodeIneq_len]; omega) + δ) =
-      encodeIneq (addCoeffIneq q idx δ) := by
-  apply List.ext_getElem (by simp [encodeIneq_len])
+    (qB q).set idx.1 ((qB q)[idx.1]'(by rw [qG]; omega) + δ) =
+      qB (qo q idx δ) := by
+  apply List.ext_getElem (by simp [qG])
   intro k hk1 hk2
   rw [List.getElem_set]
   by_cases hki : idx.1 = k
   · subst hki
-    simp [addCoeffIneq, encodeIneq_coeff]
+    simp [qo, qZ]
   · rw [if_neg hki]
     by_cases hkd : k < d
     · have hne : (⟨k, hkd⟩ : Fin d) ≠ idx := fun e => hki (congrArg Fin.val e.symm)
-      have h1 := encodeIneq_coeff q ⟨k, hkd⟩
-      have h2 := encodeIneq_coeff (addCoeffIneq q idx δ) ⟨k, hkd⟩
-      simp only [addCoeffIneq, Function.update_of_ne hne] at h2
+      have h1 := qZ q ⟨k, hkd⟩
+      have h2 := qZ (qo q idx δ) ⟨k, hkd⟩
+      simp only [qo, Function.update_of_ne hne] at h2
       exact h1.trans h2.symm
-    · have hk1q : k < (encodeIneq q).length := by
+    · have hk1q : k < (qB q).length := by
         simpa using hk1
-      have h1 : (encodeIneq q)[k]? = some (encodeIneq q)[k] := List.getElem?_eq_getElem hk1q
-      have h2 : (encodeIneq (addCoeffIneq q idx δ))[k]? =
-          some (encodeIneq (addCoeffIneq q idx δ))[k] := List.getElem?_eq_getElem hk2
+      have h1 : (qB q)[k]? = some (qB q)[k] := List.getElem?_eq_getElem hk1q
+      have h2 : (qB (qo q idx δ))[k]? =
+          some (qB (qo q idx δ))[k] := List.getElem?_eq_getElem hk2
       have hsub : k = d ∨ k = d + 1 := by
-        have := encodeIneq_len q; omega
-      have heq : (encodeIneq q)[k]? = (encodeIneq (addCoeffIneq q idx δ))[k]? := by
-        rcases hsub with rfl | rfl <;> [simp [encodeIneq, addCoeffIneq];
-          (simp [encodeIneq, addCoeffIneq]; rfl)]
+        have := qG q; omega
+      have heq : (qB q)[k]? = (qB (qo q idx δ))[k]? := by
+        rcases hsub with rfl | rfl <;> [simp [qB, qo];
+          (simp [qB, qo]; rfl)]
       exact Option.some.inj (h1.symm.trans (heq.trans h2))
 
 lemma encodeIneq_addConst {d : ℕ} (q : Ineq d) (δ : ℝ) :
-    (encodeIneq q).set d ((encodeIneq q)[d]'(by rw [encodeIneq_len]; omega) + δ) =
-      encodeIneq (addConstIneq q δ) := by
-  apply List.ext_getElem (by simp [encodeIneq_len])
+    (qB q).set d ((qB q)[d]'(by rw [qG]; omega) + δ) =
+      qB (zF q δ) := by
+  apply List.ext_getElem (by simp [qG])
   intro k hk1 hk2
   rw [List.getElem_set]
   by_cases hkd : d = k
-  · subst hkd; simp [addConstIneq, encodeIneq]
+  · subst hkd; simp [zF, qB]
   · rw [if_neg hkd]
     by_cases hlt : k < d
-    · exact (encodeIneq_coeff q ⟨k, hlt⟩).trans (encodeIneq_coeff (addConstIneq q δ) ⟨k,
+    · exact (qZ q ⟨k, hlt⟩).trans (qZ (zF q δ) ⟨k,
         hlt⟩).symm
-    · have hk1q : k < (encodeIneq q).length := by
+    · have hk1q : k < (qB q).length := by
         simpa using hk1
-      have h1 : (encodeIneq q)[k]? = some (encodeIneq q)[k] := List.getElem?_eq_getElem hk1q
-      have h2 : (encodeIneq (addConstIneq q δ))[k]? =
-          some (encodeIneq (addConstIneq q δ))[k] := List.getElem?_eq_getElem hk2
+      have h1 : (qB q)[k]? = some (qB q)[k] := List.getElem?_eq_getElem hk1q
+      have h2 : (qB (zF q δ))[k]? =
+          some (qB (zF q δ))[k] := List.getElem?_eq_getElem hk2
       have hk1' : k = d + 1 := by
-        have := encodeIneq_len q; omega
-      have heq : (encodeIneq q)[k]? = (encodeIneq (addConstIneq q δ))[k]? := by
-        rcases hk1' with rfl; simp [encodeIneq, addConstIneq]; rfl
+        have := qG q; omega
+      have heq : (qB q)[k]? = (qB (zF q δ))[k]? := by
+        rcases hk1' with rfl; simp [qB, zF]; rfl
       exact Option.some.inj (h1.symm.trans (heq.trans h2))
 
 lemma coords_get (rs : List Rect) {j : ℕ} (hj : j < rs.length) (o : ℕ) (ho : o < 4) :
@@ -4770,75 +4770,75 @@ lemma coords_get (rs : List Rect) {j : ℕ} (hj : j < rs.length) (o : ℕ) (ho :
       rw [List.getElem_append_right (by simp)]
       simpa using heq
 
-def addAtRow (idxReg deltaReg : ℕ) : Prog :=
+def zn (idxReg deltaReg : ℕ) : Prog :=
   Prog.seq (readAt 43 idxReg 32)
   (Prog.seq (setAdd 32 32 deltaReg)
   (writeAt 43 idxReg 32))
 
-lemma addAtRow_coeff_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
+lemma zW {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     {idxReg deltaReg : ℕ} {q : Ineq (3 * m)} {idx : Fin (3 * m)} {δ : ℝ} {st0 : Stacks}
-    (hidx : isScalar idxReg = true ∧ idxReg ≠ 32)
-    (hdel : deltaReg = 2 ∨ deltaReg = 4 ∨ (isScalar deltaReg = true ∧ deltaReg ≠ 32))
-    (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = encodeIneq q)
+    (hidx : qN idxReg = true ∧ idxReg ≠ 32)
+    (hdel : deltaReg = 2 ∨ deltaReg = 4 ∨ (qN deltaReg = true ∧ deltaReg ≠ 32))
+    (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = qB q)
     (hidx0 : st0 idxReg = [(idx.1 : ℝ)]) (hdel0 : st0 deltaReg = [δ]) :
-    ∃ stf, SafeExec (addAtRow idxReg deltaReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf 43 = encodeIneq (addCoeffIneq q idx δ) := by
-  have hlt : idx.1 < (encodeIneq q).length := by
-    rw [encodeIneq_len]; omega
-  obtain ⟨s1, e1, m1, hw1, p1⟩ := readAt_pres (arr := 43) (idx := idxReg) (dst := 32)
+    ∃ stf, qF (zn idxReg deltaReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf 43 = qB (qo q idx δ) := by
+  have hlt : idx.1 < (qB q).length := by
+    rw [qG]; omega
+  obtain ⟨s1, e1, m1, hw1, p1⟩ := qc (arr := 43) (idx := idxReg) (dst := 32)
     rfl hidx.1 rfl hidx.2 hctx0.1 hrow0 hidx0 hlt
-  have c1 := ctx_read hctx0 m1 (dst := 32) rfl p1
+  have c1 := qi hctx0 m1 (dst := 32) rfl p1
   have hd1 : s1 deltaReg = [δ] := by
     rcases hdel with rfl | rfl | ⟨hs, hne⟩
     · exact (p1 2 (by omega) (by omega) (by omega) (by omega)).trans hdel0
     · exact (p1 4 (by omega) (by omega) (by omega) (by omega)).trans hdel0
-    · have b := isScalar_bounds hs
+    · have b := qE hs
       exact (p1 deltaReg hne b.2.1 b.2.2.2.1 b.2.2.1).trans hdel0
-  obtain ⟨e2, _⟩ := setAdd_mok 32 32 deltaReg rfl c1.1 hw1 hd1
-  set s2 := Function.update s1 32 [(encodeIneq q)[idx.1] + δ]
-  have c2 := ctx_upd c1 32 rfl rfl ((encodeIneq q)[idx.1] + δ)
-  have hrow2 : s2 43 = encodeIneq q :=
+  obtain ⟨e2, _⟩ := qM 32 32 deltaReg rfl c1.1 hw1 hd1
+  set s2 := Function.update s1 32 [(qB q)[idx.1] + δ]
+  have c2 := ctx_upd c1 32 rfl rfl ((qB q)[idx.1] + δ)
+  have hrow2 : s2 43 = qB q :=
     (Function.update_of_ne (by omega : 43 ≠ 32) _ _).trans
       ((p1 43 (by omega) (by omega) (by omega) (by omega)).trans hrow0)
   have hidx2 : s2 idxReg = [(idx.1 : ℝ)] :=
     (Function.update_of_ne hidx.2 _ _).trans
-      ((p1 idxReg hidx.2 (isScalar_bounds hidx.1).2.1 (isScalar_bounds hidx.1).2.2.2.1
-        (isScalar_bounds hidx.1).2.2.1).trans hidx0)
-  obtain ⟨s3, e3, m3, hrow3⟩ := writeAt_mok (arr := 43) (idx := idxReg) (val := 32)
+      ((p1 idxReg hidx.2 (qE hidx.1).2.1 (qE hidx.1).2.2.2.1
+        (qE hidx.1).2.2.1).trans hidx0)
+  obtain ⟨s3, e3, m3, hrow3⟩ := zl (arr := 43) (idx := idxReg) (val := 32)
     rfl hidx.1 (Or.inr rfl) c2.1 hrow2 hidx2 (Function.update_self ..) hlt
   rw [encodeIneq_addCoeff] at hrow3
-  have c3 := ctx_transfer c2 m3 fun s hs => e3.2 s (writeAt_wf 43 idxReg 32 s
+  have c3 := qk c2 m3 fun s hs => e3.2 s (writeAt_wf 43 idxReg 32 s
     (fun e => by rw [← e] at hs; cases hs) (fun e => by rw [← e] at hs; cases hs)
     (fun e => by rw [← e] at hs; cases hs) (fun e => by rw [← e] at hs; cases hs))
-  exact ⟨s3, safeExec_seq e1 (safeExec_seq e2 e3), c3, hrow3⟩
+  exact ⟨s3, qA e1 (qA e2 e3), c3, hrow3⟩
 
-lemma addAtRow_const_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
+lemma zr {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     {deltaReg : ℕ} {q : Ineq (3 * m)} {δ : ℝ} {st0 : Stacks}
-    (hdel : isScalar deltaReg = true ∧ deltaReg ≠ 32)
-    (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = encodeIneq q)
+    (hdel : qN deltaReg = true ∧ deltaReg ≠ 32)
+    (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = qB q)
     (hdel0 : st0 deltaReg = [δ]) :
-    ∃ stf, SafeExec (addAtRow 15 deltaReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      stf 43 = encodeIneq (addConstIneq q δ) := by
-  have hlt : 3 * m < (encodeIneq q).length := by
-    rw [encodeIneq_len]; omega
-  obtain ⟨s1, e1, m1, hw1, p1⟩ := readAt_pres (arr := 43) (idx := 15) (dst := 32)
+    ∃ stf, qF (zn 15 deltaReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      stf 43 = qB (zF q δ) := by
+  have hlt : 3 * m < (qB q).length := by
+    rw [qG]; omega
+  obtain ⟨s1, e1, m1, hw1, p1⟩ := qc (arr := 43) (idx := 15) (dst := 32)
     rfl rfl rfl (by omega) hctx0.1 hrow0 hctx0.2.2.2.2.2.2.2.2.2.1 hlt
-  have c1 := ctx_read hctx0 m1 (dst := 32) rfl p1
-  have b := isScalar_bounds hdel.1
+  have c1 := qi hctx0 m1 (dst := 32) rfl p1
+  have b := qE hdel.1
   have hd1 : s1 deltaReg = [δ] := (p1 deltaReg hdel.2 b.2.1 b.2.2.2.1 b.2.2.1).trans hdel0
-  obtain ⟨e2, _⟩ := setAdd_mok 32 32 deltaReg rfl c1.1 hw1 hd1
-  set s2 := Function.update s1 32 [(encodeIneq q)[3 * m] + δ]
-  have c2 := ctx_upd c1 32 rfl rfl ((encodeIneq q)[3 * m] + δ)
-  have hrow2 : s2 43 = encodeIneq q :=
+  obtain ⟨e2, _⟩ := qM 32 32 deltaReg rfl c1.1 hw1 hd1
+  set s2 := Function.update s1 32 [(qB q)[3 * m] + δ]
+  have c2 := ctx_upd c1 32 rfl rfl ((qB q)[3 * m] + δ)
+  have hrow2 : s2 43 = qB q :=
     (Function.update_of_ne (by omega : 43 ≠ 32) _ _).trans
       ((p1 43 (by omega) (by omega) (by omega) (by omega)).trans hrow0)
-  obtain ⟨s3, e3, m3, hrow3⟩ := writeAt_mok (arr := 43) (idx := 15) (val := 32)
+  obtain ⟨s3, e3, m3, hrow3⟩ := zl (arr := 43) (idx := 15) (val := 32)
     rfl rfl (Or.inr rfl) c2.1 hrow2 c2.2.2.2.2.2.2.2.2.2.1 (Function.update_self ..) hlt
   rw [encodeIneq_addConst] at hrow3
-  have c3 := ctx_transfer c2 m3 fun s hs => e3.2 s (writeAt_wf 43 15 32 s
+  have c3 := qk c2 m3 fun s hs => e3.2 s (writeAt_wf 43 15 32 s
     (fun e => by rw [← e] at hs; cases hs) (fun e => by rw [← e] at hs; cases hs)
     (fun e => by rw [← e] at hs; cases hs) (fun e => by rw [← e] at hs; cases hs))
-  exact ⟨s3, safeExec_seq e1 (safeExec_seq e2 e3), c3, hrow3⟩
+  exact ⟨s3, qA e1 (qA e2 e3), c3, hrow3⟩
 
 def addTermProg (isY : Bool) (tReg signReg : ℕ) : Prog :=
   let o1 := if isY then 2 else 1
@@ -4848,7 +4848,7 @@ def addTermProg (isY : Bool) (tReg signReg : ℕ) : Prog :=
     (Prog.seq (setAdd 28 28 o1)
     (Prog.seq (readAt 12 28 34)
     (Prog.seq (setMul 34 34 signReg)
-    (addAtRow 15 34))))) (
+    (zn 15 34))))) (
     Prog.seq (setMul 27 5 11)
     (ifLt tReg 27 (
       Prog.seq (setSub 26 tReg 11)
@@ -4856,37 +4856,37 @@ def addTermProg (isY : Bool) (tReg signReg : ℕ) : Prog :=
       (Prog.seq (setAdd 28 28 o2)
       (Prog.seq (readAt 12 28 34)
       (Prog.seq (setMul 34 34 signReg)
-      (addAtRow 15 34)))))) (
+      (zn 15 34)))))) (
       Prog.seq (setAdd 27 27 13)
       (ifLt tReg 27 (
         Prog.seq (setMul 26 5 11)
         (Prog.seq (setSub 26 tReg 26)
         (Prog.seq (setMul 28 6 26)
         (Prog.seq (setAdd 28 28 o1)
-        (addAtRow 28 signReg))))) (
+        (zn 28 signReg))))) (
         Prog.seq (setSub 26 tReg 27)
         (Prog.seq (setMul 28 6 26)
         (Prog.seq (setAdd 31 28 o1)
-        (Prog.seq (addAtRow 31 signReg)
+        (Prog.seq (zn 31 signReg)
         (Prog.seq (setAdd 31 28 5)
-        (addAtRow 31 signReg))))))))))
+        (zn 31 signReg))))))))))
 
 lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     (isY : Bool) {tReg signReg t : ℕ} {sgn : ℝ} {q : Ineq (3 * m)} {st0 : Stacks}
-    (htr : isScalar tReg = true ∧ tReg ≠ 27 ∧ tReg ≠ 28 ∧ tReg ≠ 26 ∧ tReg ≠ 31 ∧
+    (htr : qN tReg = true ∧ tReg ≠ 27 ∧ tReg ≠ 28 ∧ tReg ≠ 26 ∧ tReg ≠ 31 ∧
       tReg ≠ 34 ∧ tReg ≠ 32)
     (hsgn : (signReg = 2 ∧ sgn = 1) ∨ (signReg = 4 ∧ sgn = -1))
-    (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = encodeIneq q)
+    (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = qB q)
     (ht0 : st0 tReg = [(t : ℝ)]) (htlt : t < 2 * rs.length + 2 * m) :
-    ∃ stf, SafeExec (addTermProg isY tReg signReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      ∃ q' : Ineq (3 * m), stf 43 = encodeIneq q' ∧ q'.strict = q.strict ∧
+    ∃ stf, qF (addTermProg isY tReg signReg) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      ∃ q' : Ineq (3 * m), stf 43 = qB q' ∧ q'.strict = q.strict ∧
         ∀ v, q'.lin v = q.lin v + sgn * termVal rs m v isY t := by
   set n := rs.length
   have hsgn_val : ∀ {st : Stacks}, MOK st → st signReg = [sgn] := fun hm => by
     rcases hsgn with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hm.1.2.1
     · exact hm.1.2.2.2.1
-  have hsgn_or : signReg = 2 ∨ signReg = 4 ∨ (isScalar signReg = true ∧ signReg ≠ 32) := by
+  have hsgn_or : signReg = 2 ∨ signReg = 4 ∨ (qN signReg = true ∧ signReg ≠ 32) := by
     rcases hsgn with ⟨rfl, _⟩ | ⟨rfl, _⟩
     · exact Or.inl rfl
     · exact Or.inr (Or.inl rfl)
@@ -4900,40 +4900,40 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     (fun hlt1 => by
       have htn : t < n := by
         exact_mod_cast hlt1
-      obtain ⟨e1, _⟩ := setMul_mok 28 7 tReg rfl hctx0.1 hctx0.1.1.2.2.2.2.2.2.1 ht0
+      obtain ⟨e1, _⟩ := qX 28 7 tReg rfl hctx0.1 hctx0.1.1.2.2.2.2.2.2.1 ht0
       have c1 := ctx_upd hctx0 28 rfl rfl (4 * (t : ℝ))
-      obtain ⟨e2, _⟩ := setAdd_mok 28 28 (if isY then 2 else 1) rfl c1.1
+      obtain ⟨e2, _⟩ := qM 28 28 (if isY then 2 else 1) rfl c1.1
         (by simp; rfl) (ho1_val c1.1)
       have hqv : 4 * (t : ℝ) + (o1v : ℝ) = ((4 * t + o1v : ℕ) : ℝ) := by
         push_cast; ring
       rw [hqv] at e2
       have c2 := ctx_upd c1 28 rfl rfl ((4 * t + o1v : ℕ) : ℝ)
       obtain ⟨hclt, hceq⟩ := coords_get rs htn o1v (by cases isY <;> simp [o1v])
-      obtain ⟨s3, e3, m3, hf3, p3⟩ := readAt_pres (arr := 12) (idx := 28) (dst := 34)
+      obtain ⟨s3, e3, m3, hf3, p3⟩ := qc (arr := 12) (idx := 28) (dst := 34)
         rfl rfl rfl (by omega) c2.1 c2.2.1 (Function.update_self ..) hclt
-      have c3 := ctx_read c2 m3 (dst := 34) rfl p3
+      have c3 := qi c2 m3 (dst := 34) rfl p3
       have hval : (rs.flatMap (fun r => [r.left, r.bottom, r.right, r.top]))[4 * t + o1v] =
           termVal rs m (fun _ => 0) isY t := by
-        rw [hceq, termVal_first rs m _ isY htn]; cases isY <;> simp [o1v]
-      obtain ⟨e4, _⟩ := setMul_mok 34 34 signReg rfl c3.1 hf3 (hsgn_val c3.1)
+        rw [hceq, zK rs m _ isY htn]; cases isY <;> simp [o1v]
+      obtain ⟨e4, _⟩ := qX 34 34 signReg rfl c3.1 hf3 (hsgn_val c3.1)
       have c4 := ctx_upd c3 34 rfl rfl ((rs.flatMap (fun r => [r.left, r.bottom, r.right,
         r.top]))[4 * t + o1v] * sgn)
       have hrow4 : Function.update s3 34
           [((rs.flatMap (fun r => [r.left, r.bottom, r.right, r.top]))[4 * t + o1v] * sgn)] 43 =
-          encodeIneq q :=
+          qB q :=
         (Function.update_of_ne (by omega) _ _).trans
           ((p3 43 (by omega) (by omega) (by omega) (by omega)).trans (by
             rw [Function.update_of_ne
               (by omega), Function.update_of_ne (by omega)]; exact hrow0))
-      obtain ⟨s5, e5, c5, hrow5⟩ := addAtRow_const_spec (deltaReg := 34) ⟨rfl,
+      obtain ⟨s5, e5, c5, hrow5⟩ := zr (deltaReg := 34) ⟨rfl,
         by omega⟩ c4 hrow4 (Function.update_self ..)
-      refine ⟨s5, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4 e5))),
+      refine ⟨s5, qA e1 (qA e2 (qA e3 (qA e4 e5))),
         c5, _, hrow5, rfl, fun v => ?_⟩
-      rw [addConstIneq_lin, hceq, termVal_first rs m v isY htn]
+      rw [addConstIneq_lin, hceq, zK rs m v isY htn]
       cases isY <;> simp [o1v, mul_comm])
     (fun hge1 => by
       have hnt : n ≤ t := not_lt.mp fun h => not_lt_of_ge hge1 (by exact_mod_cast h)
-      obtain ⟨ep1, _⟩ := setMul_mok 27 5 11 rfl hctx0.1 hctx0.1.1.2.2.2.2.1
+      obtain ⟨ep1, _⟩ := qX 27 5 11 rfl hctx0.1 hctx0.1.1.2.2.2.2.1
         hctx0.2.2.2.2.2.2.1
       have h2n : 2 * (n : ℝ) = ((2 * n : ℕ) : ℝ) := by
         push_cast; ring
@@ -4942,11 +4942,11 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       have cu1 := ctx_upd hctx0 27 rfl rfl ((2 * n : ℕ) : ℝ)
       have htu1 : u1 tReg = [(t : ℝ)] := by
         simp [u1, Function.update_of_ne htr.2.1, ht0]
-      have hru1 : u1 43 = encodeIneq q := by
+      have hru1 : u1 43 = qB q := by
         simp [u1, hrow0]
       obtain ⟨sf, ebr, cf, qf⟩ := ifLt_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧
         ∃ q' : Ineq (3 * m),
-          s' 43 = encodeIneq q' ∧ q'.strict = q.strict ∧
+          s' 43 = qB q' ∧ q'.strict = q.strict ∧
           ∀ v, q'.lin v =
             q.lin v + sgn * termVal rs m v isY t) tReg 27 _ _ htu1 (Function.update_self ..)
         (fun hlt2 => by
@@ -4957,46 +4957,46 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
             omega
           have htj : t = n + j := by
             omega
-          obtain ⟨e1, _⟩ := setSub_mok 26 tReg 11 rfl cu1.1 htu1 cu1.2.2.2.2.2.2.1
+          obtain ⟨e1, _⟩ := qv 26 tReg 11 rfl cu1.1 htu1 cu1.2.2.2.2.2.2.1
           have hbv : (t : ℝ) - (n : ℝ) = (j : ℝ) := by
             rw [htj]; push_cast; ring
           rw [hbv] at e1
           have c1 := ctx_upd cu1 26 rfl rfl (j : ℝ)
           obtain ⟨e2, _⟩ :=
-            setMul_mok 28 7 26 rfl c1.1 c1.1.1.2.2.2.2.2.2.1 (Function.update_self ..)
+            qX 28 7 26 rfl c1.1 c1.1.1.2.2.2.2.2.2.1 (Function.update_self ..)
           have c2 := ctx_upd c1 28 rfl rfl (4 * (j : ℝ))
-          obtain ⟨e3, _⟩ := setAdd_mok 28 28 (if isY then 6 else 5) rfl c2.1
+          obtain ⟨e3, _⟩ := qM 28 28 (if isY then 6 else 5) rfl c2.1
             (Function.update_self ..) (ho2_val c2.1)
           have hqv : 4 * (j : ℝ) + (o2v : ℝ) = ((4 * j + o2v : ℕ) : ℝ) := by
             push_cast; ring
           rw [hqv] at e3
           have c3 := ctx_upd c2 28 rfl rfl ((4 * j + o2v : ℕ) : ℝ)
           obtain ⟨hclt, hceq⟩ := coords_get rs hjn o2v (by cases isY <;> simp [o2v])
-          obtain ⟨s4, e4, m4, hf4, p4⟩ := readAt_pres (arr := 12) (idx := 28) (dst := 34)
+          obtain ⟨s4, e4, m4, hf4, p4⟩ := qc (arr := 12) (idx := 28) (dst := 34)
             rfl rfl rfl (by omega) c3.1 c3.2.1 (Function.update_self ..) hclt
-          have c4 := ctx_read c3 m4 (dst := 34) rfl p4
-          obtain ⟨e5, _⟩ := setMul_mok 34 34 signReg rfl c4.1 hf4 (hsgn_val c4.1)
+          have c4 := qi c3 m4 (dst := 34) rfl p4
+          obtain ⟨e5, _⟩ := qX 34 34 signReg rfl c4.1 hf4 (hsgn_val c4.1)
           have c5 := ctx_upd c4 34 rfl rfl ((rs.flatMap (fun r => [r.left, r.bottom, r.right,
             r.top]))[4 * j + o2v] * sgn)
           have hrow5 : Function.update s4 34
               [((rs.flatMap (fun r => [r.left, r.bottom, r.right,
                 r.top]))[4 * j + o2v] * sgn)] 43 =
-              encodeIneq q :=
+              qB q :=
             (Function.update_of_ne (by omega) _ _).trans
               ((p4 43 (by omega) (by omega) (by omega) (by omega)).trans (by
                 rw
                   [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
                 Function.update_of_ne (by omega)]; exact hru1))
-          obtain ⟨s6, e6, c6, hrow6⟩ := addAtRow_const_spec (deltaReg := 34) ⟨rfl,
+          obtain ⟨s6, e6, c6, hrow6⟩ := zr (deltaReg := 34) ⟨rfl,
             by omega⟩ c5 hrow5 (Function.update_self ..)
-          refine ⟨s6, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-            (safeExec_seq e5 e6)))), c6, _, hrow6, rfl, fun v => ?_⟩
-          rw [addConstIneq_lin, hceq, htj, termVal_second rs m v isY hjn]
+          refine ⟨s6, qA e1 (qA e2 (qA e3 (qA e4
+            (qA e5 e6)))), c6, _, hrow6, rfl, fun v => ?_⟩
+          rw [addConstIneq_lin, hceq, htj, zM rs m v isY hjn]
           cases isY <;> simp [o2v, mul_comm])
         (fun hge2 => by
           have h2nt : 2 * n ≤ t := not_lt.mp fun h => not_lt_of_ge hge2 (by exact_mod_cast h)
           obtain ⟨ep2, _⟩ :=
-            setAdd_mok 27 27 13 rfl cu1.1 (Function.update_self ..) cu1.2.2.2.2.2.2.2.1
+            qM 27 27 13 rfl cu1.1 (Function.update_self ..) cu1.2.2.2.2.2.2.2.1
           have h2nm : ((2 * n : ℕ) : ℝ) + (m : ℝ) = ((2 * n + m : ℕ) : ℝ) := by
             push_cast; ring
           rw [h2nm] at ep2
@@ -5004,11 +5004,11 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
           have cu2 := ctx_upd cu1 27 rfl rfl ((2 * n + m : ℕ) : ℝ)
           have htu2 : u2 tReg = [(t : ℝ)] := by
             simp [u2, Function.update_of_ne htr.2.1, htu1]
-          have hru2 : u2 43 = encodeIneq q := by
+          have hru2 : u2 43 = qB q := by
             simp [u2, hru1]
           obtain ⟨sf, ebr2, cf, qf⟩ := ifLt_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧
             ∃ q' : Ineq (3 * m),
-          s' 43 = encodeIneq q' ∧ q'.strict = q.strict ∧
+          s' 43 = qB q' ∧ q'.strict = q.strict ∧
           ∀ v, q'.lin v =
             q.lin v + sgn * termVal rs m v isY t) tReg 27 _ _ htu2 (Function.update_self ..)
             (fun hlt3 => by
@@ -5019,33 +5019,33 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 omega
               have hti : t = 2 * n + i := by
                 omega
-              obtain ⟨e1, _⟩ := setMul_mok 26 5 11 rfl cu2.1 cu2.1.1.2.2.2.2.1
+              obtain ⟨e1, _⟩ := qX 26 5 11 rfl cu2.1 cu2.1.1.2.2.2.2.1
                 cu2.2.2.2.2.2.2.1
               have c1 := ctx_upd cu2 26 rfl rfl (2 * (n : ℝ))
-              obtain ⟨e2, _⟩ := setSub_mok 26 tReg 26 rfl c1.1
+              obtain ⟨e2, _⟩ := qv 26 tReg 26 rfl c1.1
                 (by rw [Function.update_of_ne htr.2.2.2.1]; exact htu2) (Function.update_self ..)
               have hbv : (t : ℝ) - 2 * (n : ℝ) = (i : ℝ) := by
                 rw [hti]; push_cast; ring
               rw [hbv] at e2
               have c2 := ctx_upd c1 26 rfl rfl (i : ℝ)
               obtain ⟨e3, _⟩ :=
-                setMul_mok 28 6 26 rfl c2.1 c2.1.1.2.2.2.2.2.1 (Function.update_self ..)
+                qX 28 6 26 rfl c2.1 c2.1.1.2.2.2.2.2.1 (Function.update_self ..)
               have c3 := ctx_upd c2 28 rfl rfl (3 * (i : ℝ))
-              obtain ⟨e4, _⟩ := setAdd_mok 28 28 (if isY then 2 else 1) rfl c3.1
+              obtain ⟨e4, _⟩ := qM 28 28 (if isY then 2 else 1) rfl c3.1
                 (Function.update_self ..) (ho1_val c3.1)
               let idx : Fin (3 * m) := ⟨3 * i + o1v, by cases isY <;> simp [o1v] <;> omega⟩
               have hqv : 3 * (i : ℝ) + (o1v : ℝ) = (idx.1 : ℝ) := by
                 simp only [idx]; push_cast; ring
               rw [hqv] at e4
               have c4 := ctx_upd c3 28 rfl rfl (idx.1 : ℝ)
-              obtain ⟨s5, e5, c5, hrow5⟩ := addAtRow_coeff_spec (idxReg := 28) (deltaReg :=
+              obtain ⟨s5, e5, c5, hrow5⟩ := zW (idxReg := 28) (deltaReg :=
                 signReg) (idx := idx)
                 ⟨rfl, by omega⟩ hsgn_or c4 (by
                   (repeat rw [Function.update_of_ne (by omega)]);
                   exact hru2) (Function.update_self ..) (hsgn_val c4.1)
-              refine ⟨s5, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3
-                (safeExec_seq e4 e5))), c5, _, hrow5, rfl, fun v => ?_⟩
-              rw [addCoeffIneq_lin, hti, termVal_third rs m v isY him]
+              refine ⟨s5, qA e1 (qA e2 (qA e3
+                (qA e4 e5))), c5, _, hrow5, rfl, fun v => ?_⟩
+              rw [zk, hti, zC rs m v isY him]
               cases isY <;> simp [idx, o1v])
             (fun hge3 => by
               have h3t : 2 * n + m ≤ t := by
@@ -5058,17 +5058,17 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 omega
               have hti : t = 2 * n + m + i := by
                 omega
-              obtain ⟨e1, _⟩ := setSub_mok 26 tReg 27 rfl cu2.1 htu2
+              obtain ⟨e1, _⟩ := qv 26 tReg 27 rfl cu2.1 htu2
                         (Function.update_self ..)
               have hbv : (t : ℝ) - ((2 * n + m : ℕ) : ℝ) = (i : ℝ) := by
                 rw [hti]; push_cast; ring
               rw [hbv] at e1
               have c1 := ctx_upd cu2 26 rfl rfl (i : ℝ)
               obtain ⟨e2, _⟩ :=
-                setMul_mok 28 6 26 rfl c1.1 c1.1.1.2.2.2.2.2.1 (Function.update_self ..)
+                qX 28 6 26 rfl c1.1 c1.1.1.2.2.2.2.2.1 (Function.update_self ..)
               set w2 := Function.update (Function.update u2 26 [(i : ℝ)]) 28 [3 * (i : ℝ)]
               have c2 := ctx_upd c1 28 rfl rfl (3 * (i : ℝ))
-              obtain ⟨e3, _⟩ := setAdd_mok 31 28 (if isY then 2 else 1) rfl c2.1
+              obtain ⟨e3, _⟩ := qM 31 28 (if isY then 2 else 1) rfl c2.1
                 (by first | exact w2 | exact Function.update_self ..) (ho1_val c2.1)
               let idx1 : Fin (3 * m) := ⟨3 * i + o1v, by cases isY <;> simp [o1v] <;> omega⟩
               let idx2 : Fin (3 * m) := ⟨3 * i + 2, by omega⟩
@@ -5076,7 +5076,7 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 simp only [idx1]; push_cast; ring
               rw [hz1] at e3
               have c3 := ctx_upd c2 31 rfl rfl (idx1.1 : ℝ)
-              obtain ⟨s4, e4, c4, hrow4⟩ := addAtRow_coeff_spec (idxReg := 31) (deltaReg :=
+              obtain ⟨s4, e4, c4, hrow4⟩ := zW (idxReg := 31) (deltaReg :=
                 signReg) (idx := idx1)
                 ⟨rfl, by omega⟩ hsgn_or c3 (by
                   (repeat rw [Function.update_of_ne (by omega)]);
@@ -5085,26 +5085,26 @@ lemma addTermProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 refine (e4.2 28 ?_).trans (by
                   rw [Function.update_of_ne (by omega)];
                   exact Function.update_self ..)
-                have hr := readAt_wf 43 31 32 28 (by omega) (by omega) (by omega)
+                have hr := zw 43 31 32 28 (by omega) (by omega) (by omega)
                   (by omega) (by omega)
                 have hw := writeAt_wf 43 31 32 28 (by omega) (by omega) (by omega) (by omega)
-                simp only [addAtRow, setAdd, Prog.writes, hr, hw, opWrites]; rfl
-              obtain ⟨e5, _⟩ := setAdd_mok 31 28 5 rfl c4.1 hq4 c4.1.1.2.2.2.2.1
+                simp only [zn, setAdd, Prog.writes, hr, hw, qa]; rfl
+              obtain ⟨e5, _⟩ := qM 31 28 5 rfl c4.1 hq4 c4.1.1.2.2.2.2.1
               have hz2 : 3 * (i : ℝ) + 2 = (idx2.1 : ℝ) := by
                 simp only [idx2]; push_cast; ring
               rw [hz2] at e5
               have c5 := ctx_upd c4 31 rfl rfl (idx2.1 : ℝ)
-              obtain ⟨s6, e6, c6, hrow6⟩ := addAtRow_coeff_spec (idxReg := 31) (deltaReg :=
+              obtain ⟨s6, e6, c6, hrow6⟩ := zW (idxReg := 31) (deltaReg :=
                 signReg) (idx := idx2)
                 ⟨rfl, by omega⟩ hsgn_or c5 (by
                   rw [Function.update_of_ne (by omega)];
                   exact hrow4) (Function.update_self ..) (hsgn_val c5.1)
-              refine ⟨s6, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-                (safeExec_seq e5 e6)))), c6, _, hrow6, rfl, fun v => ?_⟩
-              rw [addCoeffIneq_lin, addCoeffIneq_lin, hti, termVal_fourth rs m v isY him]
+              refine ⟨s6, qA e1 (qA e2 (qA e3 (qA e4
+                (qA e5 e6)))), c6, _, hrow6, rfl, fun v => ?_⟩
+              rw [zk, zk, hti, qu rs m v isY him]
               cases isY <;> simp [idx1, idx2, o1v] <;> ring)
-          exact ⟨sf, safeExec_seq ep2 ebr2, cf, qf⟩)
-      exact ⟨sf, safeExec_seq ep1 ebr, cf, qf⟩)
+          exact ⟨sf, qA ep2 ebr2, cf, qf⟩)
+      exact ⟨sf, qA ep1 ebr, cf, qf⟩)
 
 def emitOrdProg (isY : Bool) (arr : ℕ) : Prog :=
   Prog.seq (readAt arr 23 29)
@@ -5116,7 +5116,7 @@ def emitOrdProg (isY : Bool) (arr : ℕ) : Prog :=
       .skip)
     (Prog.seq (addTermProg isY 23 2)
     (Prog.seq (addTermProg isY 24 4)
-    (Prog.seq (moveKeep 43 35 50)
+    (Prog.seq (zI 43 35 50)
     (incReg 36))))))) .skip))
 
 lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
@@ -5126,11 +5126,11 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
     (hi0 : st0 23 = [(t1 : ℝ)]) (hj0 : st0 24 = [(t2 : ℝ)])
     (ht1 : t1 < 2 * rs.length + 2 * m) (ht2 : t2 < 2 * rs.length + 2 * m)
     (hrow0 : st0 43 = [])
-    (hsys0 : st0 35 = sys.flatMap encodeIneq) (hcnt0 : st0 36 = [(sys.length : ℝ)]) :
-    ∃ stf, SafeExec (emitOrdProg isY arr) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+    (hsys0 : st0 35 = sys.flatMap qB) (hcnt0 : st0 36 = [(sys.length : ℝ)]) :
+    ∃ stf, qF (emitOrdProg isY arr) st0 stf ∧ Ctx rs k m gs rx ry stf ∧
       stf 23 = [(t1 : ℝ)] ∧ stf 24 = [(t2 : ℝ)] ∧ stf 43 = [] ∧
       ∃ sys' : List (Ineq (3 * m)),
-        stf 35 = sys'.flatMap encodeIneq ∧ stf 36 = [(sys'.length : ℝ)] ∧
+        stf 35 = sys'.flatMap qB ∧ stf 36 = [(sys'.length : ℝ)] ∧
         (∀ v, (∀ q ∈ sys', q.holds v) ↔ (∀ q ∈ sys, q.holds v) ∧
           (rk.getD t1 0 ≤ rk.getD t2 0 →
             termVal rs m v isY t1 - termVal rs m v isY t2 ≤ 0) ∧
@@ -5138,7 +5138,7 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
             termVal rs m v isY t1 - termVal rs m v isY t2 < 0)) := by
   have harr_ok : isArr arr = true := by
     rcases harr with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rfl
-  have harr_st : ∀ {st : Stacks}, Ctx rs k m gs rx ry st → st arr = natListCast rk := fun hc
+  have harr_st : ∀ {st : Stacks}, Ctx rs k m gs rx ry st → st arr = qH rk := fun hc
         => by
     rcases harr with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact hc.2.2.2.1
@@ -5152,13 +5152,13 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
     intro b tr sr s hs
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
     cases b <;> rcases hs with rfl | rfl | rfl | rfl | rfl <;> rfl
-  obtain ⟨s1, e1, m1, hx1, p1⟩ := readNat_pres (arr := arr) (idx := 23) (dst := 29)
+  obtain ⟨s1, e1, m1, hx1, p1⟩ := qU (arr := arr) (idx := 23) (dst := 29)
     harr_ok rfl rfl (by omega) hctx0.1 (harr_st hctx0) hi0 (hrkl.symm ▸ ht1)
-  have c1 := ctx_read hctx0 m1 (dst := 29) rfl p1
+  have c1 := qi hctx0 m1 (dst := 29) rfl p1
   have hj1 := (p1 24 (by omega) (by omega) (by omega) (by omega)).trans hj0
-  obtain ⟨s2, e2, m2, hy2, p2⟩ := readNat_pres (arr := arr) (idx := 24) (dst := 30)
+  obtain ⟨s2, e2, m2, hy2, p2⟩ := qU (arr := arr) (idx := 24) (dst := 30)
     harr_ok rfl rfl (by omega) c1.1 (harr_st c1) hj1 (hrkl.symm ▸ ht2)
-  have c2 := ctx_read c1 m2 (dst := 30) rfl p2
+  have c2 := qi c1 m2 (dst := 30) rfl p2
   have p12 : ∀ s, s ≠ 29 → s ≠ 30 → s ≠ 55 → s ≠ 9 → s ≠ 8 → s2 s = st0 s :=
     fun s k1 k2 k3 k4 k5 => (p2 s k2 k3 k4 k5).trans (p1 s k1 k3 k4 k5)
   have hx2 := (p2 29 (by omega) (by omega) (by omega) (by omega)).trans hx1
@@ -5169,7 +5169,7 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
   have hsc2 := (p12 36 (by omega) (by omega) (by omega) (by omega) (by omega)).trans hcnt0
   obtain ⟨sf, ebr, cf, hif, hjf, hrf, qf⟩ := ifLE_go
     (Q := fun s' => Ctx rs k m gs rx ry s' ∧ s' 23 = [(t1 : ℝ)] ∧ s' 24 = [(t2 : ℝ)] ∧
-      s' 43 = [] ∧ ∃ sys' : List (Ineq (3 * m)), s' 35 = sys'.flatMap encodeIneq ∧
+      s' 43 = [] ∧ ∃ sys' : List (Ineq (3 * m)), s' 35 = sys'.flatMap qB ∧
       s' 36 = [(sys'.length : ℝ)] ∧
       ∀ v, (∀ q ∈ sys', q.holds v) ↔ (∀ q ∈ sys, q.holds v) ∧
         (rk.getD t1 0 ≤ rk.getD t2 0 → termVal rs m v isY t1 ≤ termVal rs m v isY t2) ∧
@@ -5177,7 +5177,7 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
     29 30 _ .skip hx2 hy2
     (fun hle => by
       have hlen : rk.getD t1 0 ≤ rk.getD t2 0 := Nat.cast_le.mp hle
-      obtain ⟨ew, _⟩ := setAdd_mok 50 15 5 rfl c2.1
+      obtain ⟨ew, _⟩ := qM 50 15 5 rfl c2.1
         c2.2.2.2.2.2.2.2.2.2.1 c2.1.1.2.2.2.2.1
       have hwv : ((3 * m : ℕ) : ℝ) + 2 = ((3 * m + 2 : ℕ) : ℝ) := by
         push_cast; ring
@@ -5189,14 +5189,14 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
       have hpz_p : ∀ s, s ≠ 43 → s ≠ 9 → s ≠ 8 → s4 s = s3 s := fun s k1 k2 k3 =>
         epz.2 s (by
           simp [pushZeros, forNat, setQ, decReg, incReg, setSub, setAdd, Prog.writes,
-            opWrites, k1.symm, k2.symm, k3.symm]; try rfl)
-      have c4 := ctx_transfer c3 m4 fun s hs => hpz_p s
+            qa, k1.symm, k2.symm, k3.symm]; try rfl)
+      have c4 := qk c3 m4 fun s hs => hpz_p s
         (fun e => by rw [e] at hs; cases hs) (fun e => by rw [e] at hs; cases hs)
         (fun e => by rw [e] at hs; cases hs)
-      have hzero_enc : List.replicate (3 * m + 2) (0 : ℝ) = encodeIneq (zeroIneq (3 * m) false) :=
+      have hzero_enc : List.replicate (3 * m + 2) (0 : ℝ) = qB (zL (3 * m) false) :=
         by
-        simp [encodeIneq, zeroIneq, List.replicate_add]
-      have hr4 : s4 43 = encodeIneq (zeroIneq (3 * m) false) := by
+        simp [qB, zL, List.replicate_add]
+      have hr4 : s4 43 = qB (zL (3 * m) false) := by
         have h3r : Function.update s2 50 [((3 * m + 2 : ℕ) : ℝ)] 43 = [] :=
           (Function.update_of_ne (by omega) _ _).trans hr2
         rw [hrow4, h3r, List.append_nil, hzero_enc]
@@ -5208,50 +5208,50 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
         _ _).trans hy2)
       let str : Bool := if rk.getD t1 0 < rk.getD t2 0 then true else false
       obtain ⟨s5, estr, c5, hr5, p5⟩ :=
-        ifLt_go (Q := fun u => Ctx rs k m gs rx ry u ∧ u 43 = encodeIneq (zeroIneq (3 * m) str) ∧
+        ifLt_go (Q := fun u => Ctx rs k m gs rx ry u ∧ u 43 = qB (zL (3 * m) str) ∧
           ∀ s ∈ ([23, 24, 50, 35, 36] : List ℕ), u s = s4 s) 29 30 _ .skip hx4 hy4
           (fun hlt => by
             have hltn : rk.getD t1 0 < rk.getD t2 0 := by
               exact_mod_cast hlt
-            obtain ⟨eq1, _⟩ := setAdd_mok 28 15 2 rfl c4.1
+            obtain ⟨eq1, _⟩ := qM 28 15 2 rfl c4.1
               c4.2.2.2.2.2.2.2.2.2.1 c4.1.1.2.1
             have hqv : ((3 * m : ℕ) : ℝ) + 1 = ((3 * m + 1 : ℕ) : ℝ) := by
               push_cast; ring
             rw [hqv] at eq1
             have cq1 := ctx_upd c4 28 rfl rfl ((3 * m + 1 : ℕ) : ℝ)
-            obtain ⟨ew1, _⟩ := setOne_mok 32 rfl cq1.1
+            obtain ⟨ew1, _⟩ := qp 32 rfl cq1.1
             have cw1 := ctx_upd cq1 32 rfl rfl 1
-            obtain ⟨u3, ewr, mu3, hru3⟩ := writeAt_mok (arr := 43) (idx := 28) (val := 32)
+            obtain ⟨u3, ewr, mu3, hru3⟩ := zl (arr := 43) (idx := 28) (val := 32)
               rfl rfl (Or.inr rfl) cw1.1 (by simpa using hr4) (by
                 rw [Function.update_of_ne
                   (by omega)]; exact Function.update_self ..) (Function.update_self ..)
-              (by rw [encodeIneq_len]; omega)
-            have hset : (encodeIneq (zeroIneq (3 * m) false)).set (3 * m + 1) 1 =
-                encodeIneq (zeroIneq (3 * m) true) := by
-              apply List.ext_getElem (by simp [encodeIneq_len])
+              (by rw [qG]; omega)
+            have hset : (qB (zL (3 * m) false)).set (3 * m + 1) 1 =
+                qB (zL (3 * m) true) := by
+              apply List.ext_getElem (by simp [qG])
               intro idx h1 h2
               rw [List.getElem_set]
               by_cases he : 3 * m + 1 = idx
-              · subst he; simp [encodeIneq, zeroIneq]
+              · subst he; simp [qB, zL]
               · rw [if_neg he]
                 by_cases hlt' : idx < 3 * m
-                · exact (encodeIneq_coeff (zeroIneq (3 * m) false) ⟨idx, hlt'⟩).trans
-                    (encodeIneq_coeff (zeroIneq (3 * m) true) ⟨idx, hlt'⟩).symm
-                · have h1q : idx < (encodeIneq (zeroIneq (3 * m) false)).length :=
+                · exact (qZ (zL (3 * m) false) ⟨idx, hlt'⟩).trans
+                    (qZ (zL (3 * m) true) ⟨idx, hlt'⟩).symm
+                · have h1q : idx < (qB (zL (3 * m) false)).length :=
                     by simpa using h1
                   have e1' := List.getElem?_eq_getElem h1q
                   have e2' := List.getElem?_eq_getElem h2
                   have hidx : idx = 3 * m := by
-                    have := encodeIneq_len (zeroIneq (3 * m) false);
+                    have := qG (zL (3 * m) false);
                     omega
-                  have eq' : (encodeIneq (zeroIneq (3 * m) false))[idx]? =
-                      (encodeIneq (zeroIneq (3 * m) true))[idx]? := by
-                    rcases hidx with rfl; simp [encodeIneq, zeroIneq]
+                  have eq' : (qB (zL (3 * m) false))[idx]? =
+                      (qB (zL (3 * m) true))[idx]? := by
+                    rcases hidx with rfl; simp [qB, zL]
                   exact Option.some.inj (e1'.symm.trans (eq'.trans e2'))
             rw [hset] at hru3
             have hstreq : str = true := if_pos hltn
-            have hex := safeExec_seq eq1 (safeExec_seq ew1 ewr)
-            have cu3 := ctx_transfer cw1 mu3 fun s hs => ewr.2 s (writeAt_wf 43 28 32 s
+            have hex := qA eq1 (qA ew1 ewr)
+            have cu3 := qk cw1 mu3 fun s hs => ewr.2 s (writeAt_wf 43 28 32 s
               (fun e => by rw [← e] at hs; cases hs) (fun e => by rw [← e] at hs; cases hs)
               (fun e => by rw [← e] at hs; cases hs) (fun e => by rw [← e] at hs; cases hs))
             refine ⟨u3, hex, cu3, hstreq ▸ hru3, fun s hs => hex.2 s ?_⟩
@@ -5263,7 +5263,7 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
                 exact_mod_cast h
               exact not_lt_of_ge hge this
             have hstreq : str = false := if_neg hnltn
-            exact ⟨s4, safeExec_skip s4, c4, hstreq ▸ hr4, fun _ _ => rfl⟩)
+            exact ⟨s4, qK s4, c4, hstreq ▸ hr4, fun _ _ => rfl⟩)
       have gp5 : ∀ s ∈ ([23, 24, 50, 35, 36] : List ℕ), s5 s = s3 s := fun s hs =>
         (p5 s hs).trans (hpz_p s
           (by
@@ -5288,21 +5288,21 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
       have gp7 : ∀ s ∈ ([23, 24, 50, 35, 36] : List ℕ), s7 s = s3 s := fun s hs =>
         (eat2.2 s (hwf_at isY 24 4 s hs)).trans
           ((eat1.2 s (hwf_at isY 23 2 s hs)).trans (gp5 s hs))
-      have hw7 : s7 50 = [((encodeIneq q2).length : ℝ)] := by
-        rw [encodeIneq_len]; exact (gp7 50 (by simp)).trans (Function.update_self ..)
-      have hsys7 : s7 35 = sys.flatMap encodeIneq :=
+      have hw7 : s7 50 = [((qB q2).length : ℝ)] := by
+        rw [qG]; exact (gp7 50 (by simp)).trans (Function.update_self ..)
+      have hsys7 : s7 35 = sys.flatMap qB :=
         (gp7 35 (by simp)).trans ((Function.update_of_ne (by omega) _ _).trans hs2)
-      obtain ⟨s8, emk, m8, hr8, hsys8⟩ := moveKeep_mok (src := 43) (dst := 35) (cnt := 50)
-        (pre := encodeIneq q2) (rest := []) rfl rfl rfl (by omega) c7.1 (by
+      obtain ⟨s8, emk, m8, hr8, hsys8⟩ := zJ (src := 43) (dst := 35) (cnt := 50)
+        (pre := qB q2) (rest := []) rfl rfl rfl (by omega) c7.1 (by
           rw [hr7,
             List.append_nil]) hsys7 hw7
-      have c8 := ctx_transfer c7 m8 fun s hs => emk.2 s (by
-        simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+      have c8 := qk c7 m8 fun s hs => emk.2 s (by
+        simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
         rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl)
       have hsc8 : s8 36 = [(sys.length : ℝ)] :=
         (emk.2 36 rfl).trans ((gp7 36 (by simp)).trans ((Function.update_of_ne (by omega)
           _ _).trans hsc2))
-      have einc := safeExec_incReg (r := 36) c8.1.1 hsc8 (by omega)
+      have einc := qn (r := 36) c8.1.1 hsc8 (by omega)
       have c9 := ctx_upd c8 36 rfl rfl ((sys.length : ℝ) + 1)
       have hi9 : Function.update s8 36 [(sys.length : ℝ) + 1] 23 = [(t1 : ℝ)] :=
         (Function.update_of_ne (by omega) _ _).trans
@@ -5312,12 +5312,12 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
         (Function.update_of_ne (by omega) _ _).trans
           ((emk.2 24 rfl).trans ((gp7 24 (by simp)).trans ((Function.update_of_ne (by omega)
             _ _).trans hj2)))
-      refine ⟨_, safeExec_seq ew (safeExec_seq epz (safeExec_seq estr (safeExec_seq eat1
-        (safeExec_seq eat2 (safeExec_seq emk einc))))), c9, hi9, hj9, by simp [hr8],
+      refine ⟨_, qA ew (qA epz (qA estr (qA eat1
+        (qA eat2 (qA emk einc))))), c9, hi9, hj9, by simp [hr8],
         q2 :: sys, by simp [List.flatMap_cons, hsys8],
         by simp [Nat.cast_add, Nat.cast_one], fun v => ?_⟩
       have hqlin : q2.lin v = termVal rs m v isY t1 - termVal rs m v isY t2 := by
-        rw [hq2l v, hq1l v]; simp [zeroIneq, Ineq.lin]; ring
+        rw [hq2l v, hq1l v]; simp [zL, Ineq.lin]; ring
       have hqstr : q2.strict = str := hq2s.trans hq1s
       simp only [List.forall_mem_cons, Ineq.holds, hqlin, hqstr]
       by_cases hlt : rk.getD t1 0 < rk.getD t2 0
@@ -5332,9 +5332,9 @@ lemma emitOrdProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry rk : List ℕ}
     (fun hnle => by
       have hnlen : ¬ (rk.getD t1 0 ≤ rk.getD t2 0) := fun h => hnle (Nat.cast_le.mpr h)
       have hnltn : ¬ (rk.getD t1 0 < rk.getD t2 0) := fun h => hnlen h.le
-      refine ⟨s2, safeExec_skip s2, c2, hi2, hj2, hr2, sys, hs2, hsc2, fun v => ?_⟩
+      refine ⟨s2, qK s2, c2, hi2, hj2, hr2, sys, hs2, hsc2, fun v => ?_⟩
       simp only [hnlen, hnltn, IsEmpty.forall_iff, and_self, and_true])
-  exact ⟨sf, safeExec_seq e1 (safeExec_seq e2 ebr), cf, hif, hjf, hrf, by simpa using qf⟩
+  exact ⟨sf, qA e1 (qA e2 ebr), cf, hif, hjf, hrf, by simpa using qf⟩
 
 def buildSysProg : Prog :=
   Prog.seq (setQ 36 0)
@@ -5342,21 +5342,21 @@ def buildSysProg : Prog :=
 
 lemma buildSysProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st0 : Stacks}
     (hctx0 : Ctx rs k m gs rx ry st0) (hrow0 : st0 43 = []) (hsys0 : st0 35 = []) :
-    ∃ stf, SafeExec buildSysProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧ stf 43 = [] ∧
+    ∃ stf, qF buildSysProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧ stf 43 = [] ∧
       ∃ sys : List (Ineq (3 * m)),
-        stf 35 = sys.flatMap encodeIneq ∧ stf 36 = [(sys.length : ℝ)] ∧
-        (∀ v, (∀ q ∈ sys, q.holds v) ↔ Realizes rs m rx ry v) := by
+        stf 35 = sys.flatMap qB ∧ stf 36 = [(sys.length : ℝ)] ∧
+        (∀ v, (∀ q ∈ sys, q.holds v) ↔ zY rs m rx ry v) := by
   set nx := 2 * rs.length + 2 * m
   let PairOK (v : Fin (3 * m) → ℝ) (t1 t2 : ℕ) : Prop :=
     ((rx.getD t1 0 ≤ rx.getD t2 0 → termVal rs m v false t1 - termVal rs m v false t2 ≤ 0) ∧
      (rx.getD t1 0 < rx.getD t2 0 → termVal rs m v false t1 - termVal rs m v false t2 < 0)) ∧
     ((ry.getD t1 0 ≤ ry.getD t2 0 → termVal rs m v true t1 - termVal rs m v true t2 ≤ 0) ∧
      (ry.getD t1 0 < ry.getD t2 0 → termVal rs m v true t1 - termVal rs m v true t2 < 0))
-  obtain ⟨e0, _⟩ := setZero_mok 36 rfl hctx0.1
+  obtain ⟨e0, _⟩ := qR 36 rfl hctx0.1
   have c0 := ctx_upd hctx0 36 rfl rfl 0
-  obtain ⟨stf, ef, _, _, _, hpf⟩ := forNat_mok (idx := 23) (lim := 14) nx
+  obtain ⟨stf, ef, _, _, _, hpf⟩ := qS (idx := 23) (lim := 14) nx
     (fun ti st => Ctx rs k m gs rx ry st ∧ st 43 = [] ∧
-      ∃ sys : List (Ineq (3 * m)), st 35 = sys.flatMap encodeIneq ∧
+      ∃ sys : List (Ineq (3 * m)), st 35 = sys.flatMap qB ∧
         st 36 = [(sys.length : ℝ)] ∧
         (∀ v, (∀ q ∈ sys, q.holds v) ↔ ∀ t1 < ti, ∀ t2 < nx, PairOK v t1 t2))
     rfl rfl (by omega) rfl c0.1 c0.2.2.2.2.2.2.2.2.1
@@ -5364,9 +5364,9 @@ lemma buildSysProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st0 
     (fun _ _ u ⟨hc, hr, sys, hs, hsc, hiff⟩ =>
       ⟨ctx_upd hc 23 rfl rfl u, by simp [hr], sys, by simp [hs], by simp [hsc], hiff⟩)
     (fun t1 ht1 st _ hi _ ⟨hc, hr, sys0, hs0, hsc0, hiff0⟩ => by
-      obtain ⟨s1, efj, _, _, _, hpj⟩ := forNat_mok (idx := 24) (lim := 14) nx
+      obtain ⟨s1, efj, _, _, _, hpj⟩ := qS (idx := 24) (lim := 14) nx
         (fun tj st2 => Ctx rs k m gs rx ry st2 ∧ st2 23 = [(t1 : ℝ)] ∧ st2 43 = [] ∧
-          ∃ sys : List (Ineq (3 * m)), st2 35 = sys.flatMap encodeIneq ∧
+          ∃ sys : List (Ineq (3 * m)), st2 35 = sys.flatMap qB ∧
             st2 36 = [(sys.length : ℝ)] ∧
             (∀ v, (∀ q ∈ sys, q.holds v) ↔
               (∀ a < t1, ∀ b < nx, PairOK v a b) ∧ (∀ b < tj, PairOK v t1 b)))
@@ -5380,7 +5380,7 @@ lemma buildSysProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st0 
             emitOrdProg_spec false (Or.inl ⟨rfl, rfl⟩) kc ki hj ht1 ht2 kr ks ksc
           obtain ⟨u2, ex2, cu2, ki2, kj2, kr2, sy2, ks2, ksc2, kiff2⟩ :=
             emitOrdProg_spec true (Or.inr ⟨rfl, rfl⟩) cu1 ki1 kj1 ht1 ht2 kr1 ks1 ksc1
-          refine ⟨u2, safeExec_seq ex1 ex2, cu2.1, kj2, cu2, ki2, kr2, sy2, ks2, ksc2,
+          refine ⟨u2, qA ex1 ex2, cu2.1, kj2, cu2, ki2, kr2, sy2, ks2, ksc2,
             fun v => ?_⟩
           rw [kiff2 v, kiff1 v, kiff v]
           constructor
@@ -5401,7 +5401,7 @@ lemma buildSysProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st0 
                · exact h1 a h b hb,
              fun H => ⟨fun a ha => H a (by omega), H t1 (Nat.lt_succ_self t1)⟩⟩)
   rcases hpf with ⟨cf, hrf, sys, hsf, hscf, hiff⟩
-  refine ⟨stf, safeExec_seq e0 ef, cf, hrf, sys, hsf, hscf, fun v => ?_⟩
+  refine ⟨stf, qA e0 ef, cf, hrf, sys, hsf, hscf, fun v => ?_⟩
   rw [hiff v]
   exact ⟨fun H => ⟨fun a ha b hb => (H a ha b hb).1, fun a ha b hb => (H a ha b hb).2⟩,
          fun ⟨H1, H2⟩ a ha b hb => ⟨H1 a ha b hb, H2 a ha b hb⟩⟩
@@ -5416,8 +5416,8 @@ inductive HistChain : (d : ℕ) → List (Ineq d) → List ℝ → List ℝ → 
         (∀ q ∈ nxt, q.holds v) ∧
         (∀ l ∈ ls, if l.strict then l.lin v < z else l.lin v ≤ z) ∧
         (∀ u ∈ us, if u.strict then z < -u.lin v else z ≤ -u.lin v))
-      (hpair : ∀ l ∈ ls, ∀ u ∈ us, pairIneq l u ∈ nxt) :
-      HistChain d nxt (us.flatMap encodeIneq ++ (ls.flatMap encodeIneq ++ h))
+      (hpair : ∀ l ∈ ls, ∀ u ∈ us, qd l u ∈ nxt) :
+      HistChain d nxt (us.flatMap qB ++ (ls.flatMap qB ++ h))
         ((ls.length : ℝ) :: hl) ((us.length : ℝ) :: hu) D sysD
 
 lemma histChain_sat {d D : ℕ} {sysd : List (Ineq d)} {h hl hu : List ℝ} {sysD : List (Ineq D)}
@@ -5446,14 +5446,14 @@ lemma histChain_eq {D : ℕ} {sys1 sys2 : List (Ineq D)} {h hl hu : List ℝ}
 lemma histChain_unstep {d D : ℕ} {nxt : List (Ineq d)} {h hl hu : List ℝ} {sysD : List (Ineq D)}
     (hlt : d < D) (hc : HistChain d nxt h hl hu D sysD) :
     ∃ (sys : List (Ineq (d + 1))) (ls us : List (Ineq d)) (h' hl' hu' : List ℝ),
-      h = us.flatMap encodeIneq ++ (ls.flatMap encodeIneq ++ h') ∧
+      h = us.flatMap qB ++ (ls.flatMap qB ++ h') ∧
       hl = (ls.length : ℝ) :: hl' ∧ hu = (us.length : ℝ) :: hu' ∧
       HistChain (d + 1) sys h' hl' hu' D sysD ∧
       (∀ (v : Fin d → ℝ) (z : ℝ), (∀ q ∈ sys, q.holds (Fin.snoc v z)) ↔
         (∀ q ∈ nxt, q.holds v) ∧
         (∀ l ∈ ls, if l.strict then l.lin v < z else l.lin v ≤ z) ∧
         (∀ u ∈ us, if u.strict then z < -u.lin v else z ≤ -u.lin v)) ∧
-      (∀ l ∈ ls, ∀ u ∈ us, pairIneq l u ∈ nxt) := by
+      (∀ l ∈ ls, ∀ u ∈ us, qd l u ∈ nxt) := by
   cases hc with
   | refl => omega
   | step hprev hiff hpair => exact ⟨_, _, _, _, _, _, rfl, rfl, rfl, hprev, hiff, hpair⟩
@@ -5469,21 +5469,21 @@ def pushDivRow (dst divReg : ℕ) : Prog :=
     (Prog.seq (setDiv 31 31 divReg)
     (.raw (.copy 31 dst)))))))))
 
-lemma pushDivRow_spec {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} {tail : List ℝ}
+lemma zo {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} {tail : List ℝ}
     {st0 : Stacks}
     (hdst : isArr dst = true ∧ dst ≠ 43)
     (hdiv : divReg = 2 ∨
-      (isScalar divReg = true ∧ divReg ≠ 31 ∧ divReg ≠ 24 ∧ divReg ≠ 27 ∧ divReg ≠ 49))
+      (qN divReg = true ∧ divReg ≠ 31 ∧ divReg ≠ 24 ∧ divReg ≠ 27 ∧ divReg ≠ 49))
     (ha : a ≠ 0) (hm0 : MOK st0)
-    (hrow0 : st0 43 = encodeIneq q) (hd0 : st0 49 = [(d : ℝ)])
+    (hrow0 : st0 43 = qB q) (hd0 : st0 49 = [(d : ℝ)])
     (hdiv0 : st0 divReg = [a]) (hx0 : st0 29 = [q.const])
     (hy0 : st0 30 = [if q.strict then 1 else 0]) (hdst0 : st0 dst = tail) :
     let q' : Ineq d := ⟨fun i => q.coeff i.castSucc / a, q.const / a, q.strict⟩
-    ∃ stf, SafeExec (pushDivRow dst divReg) st0 stf ∧ MOK stf ∧
-      stf dst = encodeIneq q' ++ tail ∧ stf 43 = encodeIneq q := by
+    ∃ stf, qF (pushDivRow dst divReg) st0 stf ∧ MOK stf ∧
+      stf dst = qB q' ++ tail ∧ stf 43 = qB q := by
   intro q'
-  have bd := isArr_bounds hdst.1
-  have hd_ne : ∀ r, isScalar r = true → r ≠ dst := fun r hr e => by
+  have bd := qL hdst.1
+  have hd_ne : ∀ r, qN r = true → r ≠ dst := fun r hr e => by
     rw [e, bd.2.2] at hr; cases hr
   have hdiv_dst : divReg ≠ dst := by
     rcases hdiv with rfl | h
@@ -5493,31 +5493,31 @@ lemma pushDivRow_spec {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} 
       divReg ≠ 55 ∧ divReg ≠ 9 ∧ divReg ≠ 8 := by
     rcases hdiv with rfl | h
     · exact ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
-    · have bdv := isScalar_bounds h.1
+    · have bdv := qE h.1
       exact ⟨h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2, bdv.2.1, bdv.2.2.2.1, bdv.2.2.1⟩
-  have e1 := safeExec_copy (a := 30) (d := dst) (st := st0) (by rw [hy0]; rfl)
+  have e1 := qV (a := 30) (d := dst) (st := st0) (by rw [hy0]; rfl)
   set s1 := put st0 dst (if q.strict then 1 else 0)
-  have m1 : MOK s1 := mok_upd_arr hm0 hdst.1 _
+  have m1 : MOK s1 := qY hm0 hdst.1 _
   obtain ⟨e2, m2⟩ := setDiv_mok 31 29 divReg rfl m1
     (by simp only [s1, put]; rw [Function.update_of_ne (hd_ne 29 rfl)]; exact hx0)
     (by simp only [s1, put]; rw [Function.update_of_ne hdiv_dst]; exact hdiv0) ha
   set s2 := Function.update s1 31 [q.const / a]
-  have e3 := safeExec_copy (a := 31) (d := dst) (st := s2) (x := q.const / a) (by
+  have e3 := qV (a := 31) (d := dst) (st := s2) (x := q.const / a) (by
     simp only [s2,
       Function.update_self]; rfl)
   set s3 := put s2 dst (q.const / a)
-  have m3 : MOK s3 := mok_upd_arr m2 hdst.1 _
+  have m3 : MOK s3 := qY m2 hdst.1 _
   have hwl : (Prog.seq (setSub 27 49 2)
   (Prog.seq (setSub 27 27 24)
   (Prog.seq (readAt 43 27 31)
   (Prog.seq (setDiv 31 31 divReg)
   (.raw (.copy 31 dst)))))).writes 49 = false := by
-    have hr := readAt_wf 43 27 31 49 (by omega) (by omega) (by omega) (by omega) (by omega)
-    simp [setSub, setDiv, Prog.writes, hr, opWrites, (hd_ne 49 rfl).symm]
+    have hr := zw 43 27 31 49 (by omega) (by omega) (by omega) (by omega) (by omega)
+    simp [setSub, setDiv, Prog.writes, hr, qa, (hd_ne 49 rfl).symm]
   let cs : List ℝ := List.ofFn q'.coeff
   have hcsl : cs.length = d := List.length_ofFn
-  obtain ⟨sf, ef, mf, _, _, hpf⟩ := forNat_mok (idx := 24) (lim := 49) d
-    (fun t st => st 43 = encodeIneq q ∧ st divReg = [a] ∧
+  obtain ⟨sf, ef, mf, _, _, hpf⟩ := qS (idx := 24) (lim := 49) d
+    (fun t st => st 43 = qB q ∧ st divReg = [a] ∧
       st dst = cs.drop (d - t) ++ ([q.const / a, if q.strict then 1 else 0] ++ tail))
     rfl rfl (by omega) hwl m3
     (by simp [s3, s2, s1, put, Function.update_of_ne (hd_ne 49 rfl), hd0]; try rfl)
@@ -5530,8 +5530,8 @@ lemma pushDivRow_spec {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} 
       ⟨by simp [hr], by simp [Function.update_of_ne hdiv_ne.2.1, hv],
        by simp [Function.update_of_ne (hd_ne 24 rfl).symm, hd]⟩)
     (fun j hjd st hm hj hd_r ⟨hr, hv, hd⟩ => by
-      obtain ⟨a1, ma1⟩ := setSub_mok 27 49 2 rfl hm hd_r hm.1.2.1
-      obtain ⟨a2, ma2⟩ := setSub_mok 27 27 24 rfl ma1 (Function.update_self ..)
+      obtain ⟨a1, ma1⟩ := qv 27 49 2 rfl hm hd_r hm.1.2.1
+      obtain ⟨a2, ma2⟩ := qv 27 27 24 rfl ma1 (Function.update_self ..)
         (by rw [Function.update_of_ne (by omega : 24 ≠ 27)]; exact hj)
       have hpv : (d : ℝ) - 1 - (j : ℝ) = ((d - 1 - j : ℕ) : ℝ) := by
         have : d = (d - 1 - j) + j + 1 := by
@@ -5540,22 +5540,22 @@ lemma pushDivRow_spec {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} 
       rw [hpv] at a2 ma2
       have hidx : d - 1 - j < d := by
         omega
-      obtain ⟨u3, a3, mu3, hz3, p3⟩ := readAt_pres (arr := 43) (idx := 27) (dst := 31) (l :=
-        encodeIneq q) (i := d - 1 - j)
+      obtain ⟨u3, a3, mu3, hz3, p3⟩ := qc (arr := 43) (idx := 27) (dst := 31) (l :=
+        qB q) (i := d - 1 - j)
         rfl rfl rfl (by omega) ma2 (by
           rw [Function.update_of_ne (by omega),
             Function.update_of_ne (by omega)]; exact hr) (Function.update_self ..)
-        (by rw [encodeIneq_len]; omega)
-      have hzc : (encodeIneq q)[d - 1 - j]'(by rw [encodeIneq_len]; omega) =
-          q.coeff ⟨d - 1 - j, by omega⟩ := encodeIneq_coeff q ⟨d - 1 - j, by omega⟩
+        (by rw [qG]; omega)
+      have hzc : (qB q)[d - 1 - j]'(by rw [qG]; omega) =
+          q.coeff ⟨d - 1 - j, by omega⟩ := qZ q ⟨d - 1 - j, by omega⟩
       rw [hzc] at hz3
       have hv3 :=
         (p3 divReg hdiv_ne.1 hdiv_ne.2.2.2.2.1 hdiv_ne.2.2.2.2.2.1 hdiv_ne.2.2.2.2.2.2).trans
         (by simp [Function.update_of_ne hdiv_ne.2.2.1, hv]; try rfl)
       obtain ⟨a4, ma4⟩ := setDiv_mok 31 31 divReg rfl mu3 hz3 hv3 ha
-      have a5 := safeExec_copy (st := Function.update u3 31 [q.coeff ⟨d - 1 - j,
+      have a5 := qV (st := Function.update u3 31 [q.coeff ⟨d - 1 - j,
         by omega⟩ / a]) (a := 31) (d := dst) (by rw [Function.update_self]; rfl)
-      have m5 := mok_upd_arr (a := dst) ma4 hdst.1 (q.coeff ⟨d - 1 - j,
+      have m5 := qY (a := dst) ma4 hdst.1 (q.coeff ⟨d - 1 - j,
         by omega⟩ / a :: Function.update u3 31 [q.coeff ⟨d - 1 - j, by omega⟩ / a] dst)
       have hj5 : put (Function.update u3 31 [q.coeff ⟨d - 1 - j,
         by omega⟩ / a]) dst (q.coeff ⟨d - 1 - j, by omega⟩ / a) 24 = [(j : ℝ)] := by
@@ -5565,7 +5565,7 @@ lemma pushDivRow_spec {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} 
           rw
             [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact hj)
       have hr5 : put (Function.update u3 31 [q.coeff ⟨d - 1 - j,
-        by omega⟩ / a]) dst (q.coeff ⟨d - 1 - j, by omega⟩ / a) 43 = encodeIneq q := by
+        by omega⟩ / a]) dst (q.coeff ⟨d - 1 - j, by omega⟩ / a) 43 = qB q := by
         simp only [put, Function.update_of_ne hdst.2.symm,
           Function.update_of_ne (by omega : 43 ≠ 31)]
         exact (p3 43 (by omega) (by omega) (by omega) (by omega)).trans (by
@@ -5586,13 +5586,13 @@ lemma pushDivRow_spec {d : ℕ} {q : Ineq (d + 1)} {dst divReg : ℕ} {a : ℝ} 
           (q.coeff ⟨d - 1 - j, by omega⟩ / a) :: cs.drop (d - j) := by
         rw [List.drop_eq_getElem_cons (by rw [hcsl]; omega), hsub]
         exact congrArg (· :: cs.drop (d - j)) (by simp [cs, q', hsub2])
-      refine ⟨_, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4 a5))),
+      refine ⟨_, qA a1 (qA a2 (qA a3 (qA a4 a5))),
         m5, hj5, hr5, hv5, ?_⟩
       simp [put, Function.update_of_ne (hd_ne 31 rfl).symm, hd3, hdrop])
-  refine ⟨sf, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 ef)), mf, ?_, hpf.1⟩
-  simpa [encodeIneq, cs, q', List.append_assoc] using hpf.2.2
+  refine ⟨sf, qA e1 (qA e2 (qA e3 ef)), mf, ?_, hpf.1⟩
+  simpa [qB, cs, q', List.append_assoc] using hpf.2.2
 
-def splitRowProg : Prog :=
+def zt : Prog :=
   Prog.seq (readAt 43 49 25)
   (Prog.seq (setAdd 27 49 2)
   (Prog.seq (readAt 43 27 29)
@@ -5633,68 +5633,68 @@ def pairOneProg : Prog :=
 
 lemma flatMap_encodeIneq_get {d : ℕ} (ls : List (Ineq d)) {i : ℕ} (hi : i < ls.length)
     {k : ℕ} (hk : k < d + 2) :
-    ∃ h : i * (d + 2) + k < (ls.flatMap encodeIneq).length,
-      (ls.flatMap encodeIneq)[i * (d + 2) + k] =
-        (encodeIneq ls[i])[k]'(by rw [encodeIneq_len]; exact hk) := by
+    ∃ h : i * (d + 2) + k < (ls.flatMap qB).length,
+      (ls.flatMap qB)[i * (d + 2) + k] =
+        (qB ls[i])[k]'(by rw [qG]; exact hk) := by
   induction ls generalizing i with
   | nil => nomatch hi
   | cons q qs ih =>
     cases i with
     | zero =>
-      refine ⟨by rw [flatMap_encodeIneq_len]; simp [Nat.succ_mul]; omega, ?_⟩
+      refine ⟨by rw [qz]; simp [Nat.succ_mul]; omega, ?_⟩
       simp only [Nat.zero_mul, Nat.zero_add, List.flatMap_cons, List.getElem_cons_zero]
-      exact List.getElem_append_left (by rw [encodeIneq_len]; exact hk)
+      exact List.getElem_append_left (by rw [qG]; exact hk)
     | succ i' =>
       obtain ⟨h, heq⟩ := ih (Nat.lt_of_succ_lt_succ hi)
-      refine ⟨by rw [flatMap_encodeIneq_len] at h ⊢; simp [Nat.succ_mul]; omega, ?_⟩
+      refine ⟨by rw [qz] at h ⊢; simp [Nat.succ_mul]; omega, ?_⟩
       have hidx : (i' + 1) * (d + 2) + k = (d + 2) + (i' * (d + 2) + k) := by
         ring
       simp only [List.flatMap_cons, hidx, List.getElem_cons_succ]
-      rw [List.getElem_append_right (by rw [encodeIneq_len]; omega)]
-      simpa [encodeIneq_len] using heq
+      rw [List.getElem_append_right (by rw [qG]; omega)]
+      simpa [qG] using heq
 
 lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
     (hm0 : MOK st0) (hi : i < ls.length) (hj : j < us.length)
     (hi0 : st0 23 = [(i : ℝ)]) (hj0 : st0 24 = [(j : ℝ)])
     (hd0 : st0 49 = [(d : ℝ)]) (hf10 : st0 33 = [((d + 2 : ℕ) : ℝ)])
-    (hlow0 : st0 39 = ls.flatMap encodeIneq) (hupp0 : st0 41 = us.flatMap encodeIneq)
-    (hnxt0 : st0 37 = nxt.flatMap encodeIneq) :
-    ∃ stf, SafeExec pairOneProg st0 stf ∧ MOK stf ∧
-      stf 39 = ls.flatMap encodeIneq ∧ stf 41 = us.flatMap encodeIneq ∧
-      stf 37 = (pairIneq ls[i] us[j] :: nxt).flatMap encodeIneq := by
+    (hlow0 : st0 39 = ls.flatMap qB) (hupp0 : st0 41 = us.flatMap qB)
+    (hnxt0 : st0 37 = nxt.flatMap qB) :
+    ∃ stf, qF pairOneProg st0 stf ∧ MOK stf ∧
+      stf 39 = ls.flatMap qB ∧ stf 41 = us.flatMap qB ∧
+      stf 37 = (qd ls[i] us[j] :: nxt).flatMap qB := by
   set l := ls[i]; set u := us[j]
   have readLU : ∀ {arr : ℕ} {xs : List (Ineq d)} {idx baseReg off : ℕ} {dst : ℕ} {st : Stacks},
       isArr arr = true → (dst = 29 ∨ dst = 30) → (baseReg = 27 ∨ baseReg = 28) →
-      MOK st → st arr = xs.flatMap encodeIneq → (hix : idx < xs.length) → (hoff : off < d + 2) →
+      MOK st → st arr = xs.flatMap qB → (hix : idx < xs.length) → (hoff : off < d + 2) →
       st baseReg = [((idx * (d + 2) : ℕ) : ℝ)] → st 26 = [((idx * (d + 2) + off : ℕ) : ℝ)] →
-      ∃ s', SafeExec (readAt arr 26 dst) st s' ∧ MOK s' ∧
-        s' dst = [(encodeIneq xs[idx])[off]'(by rw [encodeIneq_len]; exact hoff)] ∧
+      ∃ s', qF (readAt arr 26 dst) st s' ∧ MOK s' ∧
+        s' dst = [(qB xs[idx])[off]'(by rw [qG]; exact hoff)] ∧
         (∀ s, s ≠ dst → s ≠ 55 → s ≠ 9 → s ≠ 8 → s' s = st s) := by
     intro arr xs idx baseReg off dst st ha hdst _ hm harr hix hoff _ hrb
     obtain ⟨hlt, heq⟩ := flatMap_encodeIneq_get xs hix hoff
-    have hds : isScalar dst = true := by
+    have hds : qN dst = true := by
       rcases hdst with rfl | rfl <;> rfl
     have hne : 26 ≠ dst := by
       rcases hdst with rfl | rfl <;> omega
-    obtain ⟨s', e', m', hd', p'⟩ := readAt_pres ha rfl hds hne hm harr hrb hlt
+    obtain ⟨s', e', m', hd', p'⟩ := qc ha rfl hds hne hm harr hrb hlt
     exact ⟨s', e', m', heq ▸ hd', p'⟩
-  obtain ⟨e1, m1⟩ := setMul_mok 27 23 33 rfl hm0 hi0 hf10
+  obtain ⟨e1, m1⟩ := qX 27 23 33 rfl hm0 hi0 hf10
   have hpv : (i : ℝ) * ((d + 2 : ℕ) : ℝ) = ((i * (d + 2) : ℕ) : ℝ) := by
     push_cast; ring
   rw [hpv] at e1 m1
-  obtain ⟨e2, m2⟩ := setMul_mok 28 24 33 rfl m1
+  obtain ⟨e2, m2⟩ := qX 28 24 33 rfl m1
     (by rw [Function.update_of_ne (by omega : 24 ≠ 27)]; exact hj0)
     (by rw [Function.update_of_ne (by omega : 33 ≠ 27)]; exact hf10)
   have hqv : (j : ℝ) * ((d + 2 : ℕ) : ℝ) = ((j * (d + 2) : ℕ) : ℝ) := by
     push_cast; ring
   rw [hqv] at e2 m2
-  obtain ⟨e3, m3⟩ := setAdd_mok 26 27 49 rfl m2
+  obtain ⟨e3, m3⟩ := qM 26 27 49 rfl m2
     (by
       rw [Function.update_of_ne (by omega : 27 ≠ 28)];
       exact Function.update_self ..) (by
         rw [Function.update_of_ne (by omega),
           Function.update_of_ne (by omega)]; exact hd0)
-  obtain ⟨e4, m4⟩ := setAdd_mok 26 26 2 rfl m3 (Function.update_self ..) m3.1.2.1
+  obtain ⟨e4, m4⟩ := qM 26 26 2 rfl m3 (Function.update_self ..) m3.1.2.1
   have hb1 : ((i * (d + 2) : ℕ) : ℝ) + (d : ℝ) + 1 = ((i * (d + 2) + (d + 1) : ℕ) : ℝ) := by
     push_cast; ring
   rw [hb1] at e4 m4
@@ -5708,9 +5708,9 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
         rw [Function.update_of_ne (by omega : 27 ≠ 26),
           Function.update_of_ne (by omega : 27 ≠ 26), Function.update_of_ne (by omega : 27 ≠ 28)];
         exact Function.update_self ..) (Function.update_self ..)
-  rw [encodeIneq_strict] at hx5
+  rw [zS] at hx5
   have g5 : ∀ s, s ≠ 29 → s ≠ 55 → s ≠ 9 → s ≠ 8 → s5 s = _ := p5
-  obtain ⟨e6, m6⟩ := setAdd_mok 26 28 49 rfl m5
+  obtain ⟨e6, m6⟩ := qM 26 28 49 rfl m5
     (by
       rw [g5 28 (by omega) (by omega) (by omega) (by omega)];
       rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
@@ -5718,7 +5718,7 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
     (by
       rw [g5 49 (by omega) (by omega) (by omega) (by omega)];
       (repeat rw [Function.update_of_ne (by omega)]); exact hd0)
-  obtain ⟨e7, m7⟩ := setAdd_mok 26 26 2 rfl m6 (Function.update_self ..) m6.1.2.1
+  obtain ⟨e7, m7⟩ := qM 26 26 2 rfl m6 (Function.update_self ..) m6.1.2.1
   have hb2 : ((j * (d + 2) : ℕ) : ℝ) + (d : ℝ) + 1 = ((j * (d + 2) + (d + 1) : ℕ) : ℝ) := by
     push_cast; ring
   rw [hb2] at e7 m7
@@ -5731,7 +5731,7 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
       rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
         g5 28 (by omega) (by omega) (by omega) (by omega), Function.update_of_ne (by omega),
       Function.update_of_ne (by omega), Function.update_self]) (Function.update_self ..)
-  rw [encodeIneq_strict] at hy8
+  rw [zS] at hy8
   have hx8 : s8 29 = [if l.strict then 1 else 0] :=
     (p8 29 (by omega) (by omega) (by omega) (by omega)).trans (by
       rw [Function.update_of_ne
@@ -5744,22 +5744,22 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
       (rw [p8 _ (by omega) (by omega) (by omega) (by omega)]; simp;
        rw [g5 _ (by omega) (by omega) (by omega) (by omega)]; simp)
   obtain ⟨s9, e9, m9, hw9, p9⟩ :=
-    ifLE_go (Q := fun st => MOK st ∧ st 32 = [if (pairIneq l u).strict then 1 else 0] ∧
+    ifLE_go (Q := fun st => MOK st ∧ st 32 = [if (qd l u).strict then 1 else 0] ∧
       ∀ s, s ≠ 32 → s ≠ 8 → st s = s8 s)
       2 29 (setQ 32 1) (setCopy 32 30) m8.1.2.1 hx8
       (fun hle => by
         have hls : l.strict = true := by
           cases h : l.strict; simp [h] at hle; linarith; rfl
-        obtain ⟨es, ms⟩ := setOne_mok 32 rfl m8
-        exact ⟨_, es, ms, by simp [pairIneq, hls], fun s k1 _ => Function.update_of_ne k1 _ _⟩)
+        obtain ⟨es, ms⟩ := qp 32 rfl m8
+        exact ⟨_, es, ms, by simp [qd, hls], fun s k1 _ => Function.update_of_ne k1 _ _⟩)
       (fun hnle => by
         have hls : l.strict = false := by
           cases h : l.strict; rfl; simp [h] at hnle
-        obtain ⟨es, ms⟩ := setCopy_mok 32 30 rfl m8 (by rw [hy8]; rfl)
-        exact ⟨_, es, ms, by simp [pairIneq, hls, u], fun s k1 _ => Function.update_of_ne k1 _ _⟩)
-  have e10 := safeExec_copy (st := s9) (a := 32) (d := 37) (by rw [hw9]; rfl)
-  set s10 := put s9 37 (if (pairIneq l u).strict then 1 else 0)
-  have m10 : MOK s10 := mok_upd_arr m9 rfl _
+        obtain ⟨es, ms⟩ := zA 32 30 rfl m8 (by rw [hy8]; rfl)
+        exact ⟨_, es, ms, by simp [qd, hls, u], fun s k1 _ => Function.update_of_ne k1 _ _⟩)
+  have e10 := qV (st := s9) (a := 32) (d := 37) (by rw [hw9]; rfl)
+  set s10 := put s9 37 (if (qd l u).strict then 1 else 0)
+  have m10 : MOK s10 := qY m9 rfl _
   have g10 : ∀ s ∈ ([27, 28, 49, 39, 41] : List ℕ),
       s10 s = Function.update (Function.update st0 27 [((i * (d + 2) : ℕ) : ℝ)])
         28 [((j * (d + 2) : ℕ) : ℝ)] s := fun s hs => by
@@ -5768,10 +5768,10 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
       rcases hs with rfl | rfl | rfl | rfl | rfl <;> omega
     simp only [s10, put, Function.update_of_ne hne.1]
     exact (p9 s hne.2.1 hne.2.2).trans (g8 s (by simp at hs ⊢; tauto))
-  have hn10 : s10 37 = (if (pairIneq l u).strict then 1 else 0) :: nxt.flatMap encodeIneq := by
+  have hn10 : s10 37 = (if (qd l u).strict then 1 else 0) :: nxt.flatMap qB := by
     simp only [s10, put, Function.update_self]
     rw [p9 37 (by omega) (by omega), g8 37 (by simp)]; simp [hnxt0]
-  obtain ⟨e11, m11⟩ := setAdd_mok 26 27 49 rfl m10
+  obtain ⟨e11, m11⟩ := qM 26 27 49 rfl m10
     (by
       rw [g10 27 (by simp), Function.update_of_ne (by omega)];
       exact Function.update_self ..) (by
@@ -5787,8 +5787,8 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
     (by
       rw [Function.update_of_ne (by omega), g10 27 (by simp), Function.update_of_ne (by omega)];
       exact Function.update_self ..) (Function.update_self ..)
-  rw [encodeIneq_const] at hx12
-  obtain ⟨e13, m13⟩ := setAdd_mok 26 28 49 rfl m12
+  rw [zQ] at hx12
+  obtain ⟨e13, m13⟩ := qM 26 28 49 rfl m12
     (by
       rw [p12 28 (by omega) (by omega) (by omega) (by omega), Function.update_of_ne (by omega),
         g10 28 (by simp)]; exact Function.update_self ..)
@@ -5809,30 +5809,30 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
       rw [Function.update_of_ne (by omega), p12 28 (by omega) (by omega) (by omega) (by omega),
         Function.update_of_ne (by omega), g10 28 (by simp)];
       exact Function.update_self ..) (Function.update_self ..)
-  rw [encodeIneq_const] at hy14
+  rw [zQ] at hy14
   have hx14 : s14 29 = [l.const] :=
     (p14 29 (by omega) (by omega) (by omega) (by omega)).trans ((Function.update_of_ne (by omega)
     _ _).trans hx12)
-  obtain ⟨e15, m15⟩ := setAdd_mok 32 29 30 rfl m14 hx14 hy14
-  have e16 := safeExec_copy (st := Function.update s14 32 [l.const + u.const]) (a := 32) (d :=
+  obtain ⟨e15, m15⟩ := qM 32 29 30 rfl m14 hx14 hy14
+  have e16 := qV (st := Function.update s14 32 [l.const + u.const]) (a := 32) (d :=
     37) (by rw [Function.update_self]; rfl)
   set s16 := put (Function.update s14 32 [l.const + u.const]) 37 (l.const + u.const)
-  have m16 : MOK s16 := mok_upd_arr m15 rfl _
+  have m16 : MOK s16 := qY m15 rfl _
   have g16 : ∀ s ∈ ([27, 28, 49, 39, 41] : List ℕ), s16 s = s10 s := fun s hs => by
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
     rcases hs with rfl | rfl | rfl | rfl | rfl <;>
       (simp only [s16, put]; rw [Function.update_of_ne (by omega),
         Function.update_of_ne (by omega), p14 _ (by omega) (by omega) (by omega) (by omega)];
        simp; rw [p12 _ (by omega) (by omega) (by omega) (by omega)]; simp)
-  have hn16 : s16 37 = [(pairIneq l u).const, if (pairIneq l u).strict then 1 else 0] ++
-      nxt.flatMap encodeIneq := by
-    simp only [s16, put, Function.update_self, pairIneq, List.cons_append, List.nil_append]
+  have hn16 : s16 37 = [(qd l u).const, if (qd l u).strict then 1 else 0] ++
+      nxt.flatMap qB := by
+    simp only [s16, put, Function.update_self, qd, List.cons_append, List.nil_append]
     rw [Function.update_of_ne (by omega), p14 37 (by omega) (by omega) (by omega) (by omega)]
     rw [Function.update_of_ne (by omega), p12 37 (by omega) (by omega) (by omega) (by omega),
         Function.update_of_ne (by omega)]; exact congrArg ((l.const + u.const) :: ·) hn10
-  let cs : List ℝ := List.ofFn (pairIneq l u).coeff
+  let cs : List ℝ := List.ofFn (qd l u).coeff
   have hcsl : cs.length = d := List.length_ofFn
-  obtain ⟨sf, ef, mf, _, _, hpf⟩ := forNat_mok (idx := 25) (lim := 49)
+  obtain ⟨sf, ef, mf, _, _, hpf⟩ := qS (idx := 25) (lim := 49)
     (body := Prog.seq (setSub 31 49 2)
   (Prog.seq (setSub 31 31 25)
   (Prog.seq (setAdd 26 27 31)
@@ -5842,10 +5842,10 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
   (Prog.seq (setAdd 32 29 30)
   (.raw (.copy 32 37))))))))) d
     (fun t st => st 27 = [((i * (d + 2) : ℕ) : ℝ)] ∧ st 28 = [((j * (d + 2) : ℕ) : ℝ)] ∧
-      st 39 = ls.flatMap encodeIneq ∧ st 41 = us.flatMap encodeIneq ∧
+      st 39 = ls.flatMap qB ∧ st 41 = us.flatMap qB ∧
       st 37 = cs.drop (d - t) ++
-        ([(pairIneq l u).const, if (pairIneq l u).strict then 1 else 0] ++
-          nxt.flatMap encodeIneq))
+        ([(qd l u).const, if (qd l u).strict then 1 else 0] ++
+          nxt.flatMap qB))
     rfl rfl (by omega) rfl m16
     (by
       rw [g16 49 (by simp), g10 49 (by simp), Function.update_of_ne (by omega),
@@ -5861,9 +5861,9 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
     (fun _ _ _ ⟨hp, hq, hl, hu, hn⟩ =>
       ⟨by simp [hp], by simp [hq], by simp [hl], by simp [hu], by simp [hn]⟩)
     (fun a had st hm ha_r hd_r ⟨hp, hq, hl, hu, hn⟩ => by
-      obtain ⟨a1, ma1⟩ := setSub_mok 31 49 2 rfl hm hd_r hm.1.2.1
+      obtain ⟨a1, ma1⟩ := qv 31 49 2 rfl hm hd_r hm.1.2.1
       obtain ⟨a2, ma2⟩ :=
-        setSub_mok 31 31 25 rfl ma1 (Function.update_self ..) (by
+        qv 31 31 25 rfl ma1 (Function.update_self ..) (by
           rw [Function.update_of_ne
             (by omega)]; exact ha_r)
       have hzv : (d : ℝ) - 1 - (a : ℝ) = ((d - 1 - a : ℕ) : ℝ) := by
@@ -5874,7 +5874,7 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
       set idx := d - 1 - a
       have hidx : idx < d := by
         omega
-      obtain ⟨a3, ma3⟩ := setAdd_mok 26 27 31 rfl ma2 (by
+      obtain ⟨a3, ma3⟩ := qM 26 27 31 rfl ma2 (by
             rw [Function.update_of_ne (by omega),
               Function.update_of_ne (by omega)]; exact hp) (Function.update_self ..)
       have hbL : ((i * (d + 2) : ℕ) : ℝ) + (idx : ℝ) = ((i * (d + 2) + idx : ℕ) : ℝ) := by
@@ -5889,8 +5889,8 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
             rw [Function.update_of_ne (by omega),
               Function.update_of_ne (by omega), Function.update_of_ne (by omega)];
             exact hp) (Function.update_self ..)
-      rw [encodeIneq_coeff ls[i] ⟨idx, hidx⟩] at hx4
-      obtain ⟨a5, ma5⟩ := setAdd_mok 26 28 31 rfl mu4
+      rw [qZ ls[i] ⟨idx, hidx⟩] at hx4
+      obtain ⟨a5, ma5⟩ := qM 26 28 31 rfl mu4
         (by
           rw [pu4 28 (by omega) (by omega) (by omega) (by omega),
             Function.update_of_ne (by omega), Function.update_of_ne (by omega),
@@ -5911,15 +5911,15 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
             pu4 28 (by omega) (by omega) (by omega) (by omega),
                 Function.update_of_ne (by omega), Function.update_of_ne (by omega),
                 Function.update_of_ne (by omega)]; exact hq) (Function.update_self ..)
-      rw [encodeIneq_coeff us[j] ⟨idx, hidx⟩] at hy6
+      rw [qZ us[j] ⟨idx, hidx⟩] at hy6
       have hx6 : u6 29 = [ls[i].coeff ⟨idx, hidx⟩] :=
         (pu6 29 (by omega) (by omega) (by omega) (by omega)).trans
           ((Function.update_of_ne (by omega) _ _).trans hx4)
-      obtain ⟨a7, ma7⟩ := setAdd_mok 32 29 30 rfl mu6 hx6 hy6
+      obtain ⟨a7, ma7⟩ := qM 32 29 30 rfl mu6 hx6 hy6
       let wval : ℝ := ls[i].coeff ⟨idx, hidx⟩ + us[j].coeff ⟨idx, hidx⟩
-      have a8 := safeExec_copy (st := Function.update u6 32 [wval]) (a := 32) (d := 37)
+      have a8 := qV (st := Function.update u6 32 [wval]) (a := 32) (d := 37)
         (x := wval) (by rw [Function.update_self]; rfl)
-      have m8 := mok_upd_arr (a := 37) ma7 rfl (wval :: u6 37)
+      have m8 := qY (a := 37) ma7 rfl (wval :: u6 37)
       have gu : ∀ s ∈ ([25, 27, 28, 39, 41] : List ℕ),
           put (Function.update u6 32 [wval]) 37 wval s = st s := fun s hs => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -5938,17 +5938,17 @@ lemma pairOneProg_spec {d i j : ℕ} {ls us nxt : List (Ineq d)} {st0 : Stacks}
         have hs2 : d - (a + 1) = idx := by
           omega
         rw [List.drop_eq_getElem_cons (by rw [hcsl]; omega), hs1]
-        exact congrArg (· :: cs.drop (d - a)) (by simp [cs, pairIneq, hs2, l, u])
-      refine ⟨_, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-        (safeExec_seq a5 (safeExec_seq a6 (safeExec_seq a7 a8)))))), m8,
+        exact congrArg (· :: cs.drop (d - a)) (by simp [cs, qd, hs2, l, u])
+      refine ⟨_, qA a1 (qA a2 (qA a3 (qA a4
+        (qA a5 (qA a6 (qA a7 a8)))))), m8,
         (gu 25 (by simp)).trans ha_r, (gu 27 (by simp)).trans hp, (gu 28 (by simp)).trans hq,
         (gu 39 (by simp)).trans hl, (gu 41 (by simp)).trans hu, ?_⟩
       simp [put, hn6, hn, hdrop, wval, l, u])
-  refine ⟨sf, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-    (safeExec_seq e5 (safeExec_seq e6 (safeExec_seq e7 (safeExec_seq e8 (safeExec_seq e9
-    (safeExec_seq e10 (safeExec_seq e11 (safeExec_seq e12 (safeExec_seq e13 (safeExec_seq e14
-    (safeExec_seq e15 (safeExec_seq e16 ef))))))))))))))), mf, hpf.2.2.1, hpf.2.2.2.1, ?_⟩
-  simpa [List.flatMap_cons, encodeIneq, cs, l, u, List.append_assoc] using hpf.2.2.2.2
+  refine ⟨sf, qA e1 (qA e2 (qA e3 (qA e4
+    (qA e5 (qA e6 (qA e7 (qA e8 (qA e9
+    (qA e10 (qA e11 (qA e12 (qA e13 (qA e14
+    (qA e15 (qA e16 ef))))))))))))))), mf, hpf.2.2.1, hpf.2.2.2.1, ?_⟩
+  simpa [List.flatMap_cons, qB, cs, l, u, List.append_assoc] using hpf.2.2.2.2
 
 def elimStepProg : Prog :=
   Prog.seq (setAdd 50 49 6)
@@ -5956,34 +5956,34 @@ def elimStepProg : Prog :=
   (Prog.seq (setQ 38 0)
   (Prog.seq (setQ 40 0)
   (Prog.seq (setQ 42 0)
-  (Prog.seq (forNat 23 36 (Prog.seq (moveKeep 35 43 50) (Prog.seq splitRowProg (clearN 43 50))))
+  (Prog.seq (forNat 23 36 (Prog.seq (zI 35 43 50) (Prog.seq zt (clearN 43 50))))
   (Prog.seq (forNat 23 40 (forNat 24 42 (Prog.seq pairOneProg (incReg 38))))
   (Prog.seq (setMul 32 40 33)
-  (Prog.seq (moveKeep 39 44 32)
+  (Prog.seq (zI 39 44 32)
   (Prog.seq (setMul 32 42 33)
-  (Prog.seq (moveKeep 41 44 32)
+  (Prog.seq (zI 41 44 32)
   (Prog.seq (.raw (.copy 40 45))
   (Prog.seq (.raw (.copy 42 46))
   (Prog.seq (setMul 32 38 33)
-  (Prog.seq (moveKeep 37 35 32)
+  (Prog.seq (zI 37 35 32)
   (setCopy 36 38)))))))))))))))
 
 lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
     {zs ls us : List (Ineq d)} {u1 : Stacks}
-    (hm1 : MOK u1) (kr1 : u1 43 = encodeIneq q) (kd1 : u1 49 = [(d : ℝ)])
-    (hn1 : u1 37 = zs.flatMap encodeIneq) (hnc1 : u1 38 = [(zs.length : ℝ)])
-    (hl1 : u1 39 = ls.flatMap encodeIneq) (hlc1 : u1 40 = [(ls.length : ℝ)])
-    (hu1 : u1 41 = us.flatMap encodeIneq) (huc1 : u1 42 = [(us.length : ℝ)])
+    (hm1 : MOK u1) (kr1 : u1 43 = qB q) (kd1 : u1 49 = [(d : ℝ)])
+    (hn1 : u1 37 = zs.flatMap qB) (hnc1 : u1 38 = [(zs.length : ℝ)])
+    (hl1 : u1 39 = ls.flatMap qB) (hlc1 : u1 40 = [(ls.length : ℝ)])
+    (hu1 : u1 41 = us.flatMap qB) (huc1 : u1 42 = [(us.length : ℝ)])
     (hmz : ∀ w, w ∈ zs ↔ w ∈ (splitStep xs).1)
     (hml : ∀ w, w ∈ ls ↔ w ∈ (splitStep xs).2.1)
     (hmu : ∀ w, w ∈ us ↔ w ∈ (splitStep xs).2.2) :
-    ∃ u5, SafeExec splitRowProg u1 u5 ∧ MOK u5 ∧
+    ∃ u5, qF zt u1 u5 ∧ MOK u5 ∧
       (∀ s ∈ ([23, 49, 50, 33, 43, 35, 44, 45, 46] : List ℕ),
         u5 s = u1 s) ∧
       ∃ zs' ls' us' : List (Ineq d),
-        u5 37 = zs'.flatMap encodeIneq ∧ u5 38 = [(zs'.length : ℝ)] ∧
-        u5 39 = ls'.flatMap encodeIneq ∧ u5 40 = [(ls'.length : ℝ)] ∧
-        u5 41 = us'.flatMap encodeIneq ∧ u5 42 = [(us'.length : ℝ)] ∧
+        u5 37 = zs'.flatMap qB ∧ u5 38 = [(zs'.length : ℝ)] ∧
+        u5 39 = ls'.flatMap qB ∧ u5 40 = [(ls'.length : ℝ)] ∧
+        u5 41 = us'.flatMap qB ∧ u5 42 = [(us'.length : ℝ)] ∧
         (∀ x, x ∈ zs' ↔ x ∈ (splitStep (xs ++ [q])).1) ∧
         (∀ x, x ∈ ls' ↔ x ∈ (splitStep (xs ++ [q])).2.1) ∧
         (∀ x, x ∈ us' ↔ x ∈ (splitStep (xs ++ [q])).2.2) := by
@@ -6010,21 +6010,21 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
         · simp only [if_neg c1, if_neg c2, List.mem_cons, ih.1, ih.2.1, ih.2.2]
           exact ⟨fun _ => by tauto, fun _ => by tauto, fun _ => by tauto⟩
   obtain ⟨s_z, s_l, s_u⟩ := hsnoc xs
-  obtain ⟨u2, ra, mu2, ha2, pa⟩ := readAt_pres (arr := 43) (idx := 49) (dst := 25)
-    rfl rfl rfl (by omega) hm1 kr1 kd1 (by rw [encodeIneq_len]; omega)
-  have ha2c := encodeIneq_coeff q (Fin.last d); simp only [Fin.val_last] at ha2c; rw [ha2c] at ha2
-  obtain ⟨ep1, mp1⟩ := setAdd_mok 27 49 2 rfl mu2
+  obtain ⟨u2, ra, mu2, ha2, pa⟩ := qc (arr := 43) (idx := 49) (dst := 25)
+    rfl rfl rfl (by omega) hm1 kr1 kd1 (by rw [qG]; omega)
+  have ha2c := qZ q (Fin.last d); simp only [Fin.val_last] at ha2c; rw [ha2c] at ha2
+  obtain ⟨ep1, mp1⟩ := qM 27 49 2 rfl mu2
     ((pa 49 (by omega) (by omega) (by omega) (by omega)).trans kd1) mu2.1.2.1
   have hp1v : (d : ℝ) + 1 = ((d + 1 : ℕ) : ℝ) := by
     push_cast; ring
   rw [hp1v] at ep1 mp1
-  obtain ⟨u3, rx1, mu3, hx3, px⟩ := readAt_pres (arr := 43) (idx := 27) (dst := 29)
+  obtain ⟨u3, rx1, mu3, hx3, px⟩ := qc (arr := 43) (idx := 27) (dst := 29)
     rfl rfl rfl (by omega) mp1
     ((Function.update_of_ne (by omega) _ _).trans
       ((pa 43 (by omega) (by omega) (by omega) (by omega)).trans kr1))
-    (Function.update_self ..) (by rw [encodeIneq_len]; omega)
-  rw [encodeIneq_const q] at hx3
-  obtain ⟨ep2, mp2⟩ := setAdd_mok 27 49 5 rfl mu3
+    (Function.update_self ..) (by rw [qG]; omega)
+  rw [zQ q] at hx3
+  obtain ⟨ep2, mp2⟩ := qM 27 49 5 rfl mu3
     ((px 49 (by omega) (by omega) (by omega) (by omega)).trans
       ((Function.update_of_ne (by omega) _ _).trans
         ((pa 49 (by omega) (by omega) (by omega) (by omega)).trans kd1)))
@@ -6032,14 +6032,14 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
   have hp2v : (d : ℝ) + 2 = ((d + 2 : ℕ) : ℝ) := by
     push_cast; ring
   rw [hp2v] at ep2 mp2
-  obtain ⟨u4, ry1, mu4, hy4, py⟩ := readAt_pres (arr := 43) (idx := 27) (dst := 30)
+  obtain ⟨u4, ry1, mu4, hy4, py⟩ := qc (arr := 43) (idx := 27) (dst := 30)
     rfl rfl rfl (by omega) mp2
     ((Function.update_of_ne (by omega) _ _).trans
       ((px 43 (by omega) (by omega) (by omega) (by omega)).trans
         ((Function.update_of_ne (by omega) _ _).trans
           ((pa 43 (by omega) (by omega) (by omega) (by omega)).trans kr1))))
-    (Function.update_self ..) (by rw [encodeIneq_len]; omega)
-  rw [encodeIneq_strict q] at hy4
+    (Function.update_self ..) (by rw [qG]; omega)
+  rw [zS q] at hy4
   have g4 : ∀ s, s ≠ 25 → s ≠ 27 → s ≠ 29 → s ≠ 30 → s ≠ 55 → s ≠ 9 → s ≠ 8 →
       u4 s = u1 s := fun s k1 k2 k3 k4 k5 k6 k7 => by
     rw [py s k4 k5 k6 k7, Function.update_of_ne k2, px s k3 k5 k6 k7, Function.update_of_ne k2]
@@ -6051,21 +6051,21 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
   have hx4 : u4 29 = [q.const] := by
     rw [py 29 (by omega) (by omega) (by omega) (by omega), Function.update_of_ne (by omega)]
     exact hx3
-  have kr4 : u4 43 = encodeIneq q :=
+  have kr4 : u4 43 = qB q :=
     (g4 43 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans kr1
   have kd4 : u4 49 = [(d : ℝ)] :=
     (g4 49 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans kd1
-  have hn4 : u4 37 = zs.flatMap encodeIneq :=
+  have hn4 : u4 37 = zs.flatMap qB :=
     (g4 37 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans hn1
   have hnc4 : u4 38 = [(zs.length : ℝ)] :=
     (g4 38 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       (by omega)).trans hnc1
-  have hl4 : u4 39 = ls.flatMap encodeIneq :=
+  have hl4 : u4 39 = ls.flatMap qB :=
     (g4 39 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans hl1
   have hlc4 : u4 40 = [(ls.length : ℝ)] :=
     (g4 40 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       (by omega)).trans hlc1
-  have hu4 : u4 41 = us.flatMap encodeIneq :=
+  have hu4 : u4 41 = us.flatMap qB :=
     (g4 41 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)).trans hu1
   have huc4 : u4 42 = [(us.length : ℝ)] :=
     (g4 42 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
@@ -6074,23 +6074,23 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
   let BrQ (w : Stacks) : Prop :=
     MOK w ∧ (∀ s ∈ keepL, w s = u4 s) ∧
     ∃ zs' ls' us' : List (Ineq d),
-      w 37 = zs'.flatMap encodeIneq ∧ w 38 = [(zs'.length : ℝ)] ∧
-      w 39 = ls'.flatMap encodeIneq ∧ w 40 = [(ls'.length : ℝ)] ∧
-      w 41 = us'.flatMap encodeIneq ∧ w 42 = [(us'.length : ℝ)] ∧
+      w 37 = zs'.flatMap qB ∧ w 38 = [(zs'.length : ℝ)] ∧
+      w 39 = ls'.flatMap qB ∧ w 40 = [(ls'.length : ℝ)] ∧
+      w 41 = us'.flatMap qB ∧ w 42 = [(us'.length : ℝ)] ∧
       (∀ x, x ∈ zs' ↔ x ∈ (splitStep (xs ++ [q])).1) ∧
       (∀ x, x ∈ ls' ↔ x ∈ (splitStep (xs ++ [q])).2.1) ∧
       (∀ x, x ∈ us' ↔ x ∈ (splitStep (xs ++ [q])).2.2)
   obtain ⟨u5, ebr, mu5, gp5, r5⟩ :=
     ifLt_go (Q := BrQ) 1 25 _ _ mu4.1.1 ha4
       (fun hpos => by
-        obtain ⟨v1, pd, mv1, huv1, hrv1⟩ := pushDivRow_spec (q := q) (a := q.coeff (Fin.last d))
-          (tail := us.flatMap encodeIneq) (dst := 41) (divReg := 25)
+        obtain ⟨v1, pd, mv1, huv1, hrv1⟩ := zo (q := q) (a := q.coeff (Fin.last d))
+          (tail := us.flatMap qB) (dst := 41) (divReg := 25)
           ⟨rfl, by omega⟩ (Or.inr ⟨rfl, by omega, by omega, by omega, by omega⟩) hpos.ne'
           mu4 kr4 kd4 ha4 hx4 hy4 hu4
-        have einc := safeExec_incReg (r := 42) mv1.1
+        have einc := qn (r := 42) mv1.1
           ((pd.2 42 rfl).trans huc4) (by omega)
-        have hex := safeExec_seq pd einc
-        refine ⟨_, hex, mok_upd_reg (r := 42) mv1 rfl ((us.length : ℝ) + 1), fun s hs => by
+        have hex := qA pd einc
+        refine ⟨_, hex, qW (r := 42) mv1 rfl ((us.length : ℝ) + 1), fun s hs => by
           simp only [keepL, List.mem_cons, List.not_mem_nil, or_false] at hs
           rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
           · exact hex.2 _ rfl
@@ -6109,10 +6109,10 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
           by simp [s_z, s_l, s_u, hmz, hml, hmu, splitStep, hpos, or_comm]⟩)
       (fun hle0 => ifLt_go (Q := BrQ) 25 1 _ _ ha4 mu4.1.1
         (fun hneg => by
-          obtain ⟨eb, mb⟩ := setSub_mok 26 1 25 rfl mu4 mu4.1.1 ha4
+          obtain ⟨eb, mb⟩ := qv 26 1 25 rfl mu4 mu4.1.1 ha4
           rw [zero_sub (q.coeff (Fin.last d))] at eb mb
-          obtain ⟨v1, pd, mv1, hlv1, hrv1⟩ := pushDivRow_spec (q := q)
-            (a := -q.coeff (Fin.last d)) (tail := ls.flatMap encodeIneq) (dst := 39) (divReg :=
+          obtain ⟨v1, pd, mv1, hlv1, hrv1⟩ := zo (q := q)
+            (a := -q.coeff (Fin.last d)) (tail := ls.flatMap qB) (dst := 39) (divReg :=
               26)
             ⟨rfl, by omega⟩ (Or.inr ⟨rfl, by omega, by omega, by omega, by omega⟩)
             (neg_pos.mpr hneg).ne' mb ((Function.update_of_ne (by omega) _ _).trans kr4)
@@ -6120,13 +6120,13 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
             ((Function.update_of_ne (by omega) _ _).trans hx4)
             ((Function.update_of_ne (by omega) _ _).trans hy4)
             ((Function.update_of_ne (by omega) _ _).trans hl4)
-          have einc := safeExec_incReg (r := 40) mv1.1
+          have einc := qn (r := 40) mv1.1
             ((pd.2 40 rfl).trans ((Function.update_of_ne (by omega) _ _).trans hlc4))
             (by omega)
-          have hex := safeExec_seq eb (safeExec_seq pd einc)
+          have hex := qA eb (qA pd einc)
           have hnp : ¬ (0 < q.coeff (Fin.last d)) := by
             linarith
-          refine ⟨_, hex, mok_upd_reg (r := 40) mv1 rfl ((ls.length : ℝ) + 1), fun s hs => by
+          refine ⟨_, hex, qW (r := 40) mv1 rfl ((ls.length : ℝ) + 1), fun s hs => by
             simp only [keepL, List.mem_cons, List.not_mem_nil, or_false] at hs
             rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
             · exact hex.2 _ rfl
@@ -6145,18 +6145,18 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
             by simp [s_z, s_l, s_u, hmz, hml, hmu, splitStep, hnp, hneg, or_comm]⟩)
         (fun hge0 => by
           have ha0 : q.coeff (Fin.last d) = 0 := le_antisymm hle0 hge0
-          obtain ⟨v1, pd, mv1, hnv1, hrv1⟩ := pushDivRow_spec (q := q) (a := 1)
-            (tail := zs.flatMap encodeIneq) (dst := 37) (divReg := 2)
+          obtain ⟨v1, pd, mv1, hnv1, hrv1⟩ := zo (q := q) (a := 1)
+            (tail := zs.flatMap qB) (dst := 37) (divReg := 2)
             ⟨rfl, by omega⟩ (Or.inl rfl) one_ne_zero mu4 kr4 kd4 mu4.1.2.1 hx4 hy4 hn4
           have hdiv1 : (Ineq.mk (fun i : Fin d =>
             q.coeff i.castSucc / 1) (q.const / 1) q.strict) =
               Ineq.mk (fun i => q.coeff i.castSucc) q.const q.strict := by
                 simp
           rw [hdiv1] at hnv1
-          have einc := safeExec_incReg (r := 38) mv1.1
+          have einc := qn (r := 38) mv1.1
             ((pd.2 38 rfl).trans hnc4) (by omega)
-          have hex := safeExec_seq pd einc
-          refine ⟨_, hex, mok_upd_reg (r := 38) mv1 rfl ((zs.length : ℝ) + 1), fun s hs => by
+          have hex := qA pd einc
+          refine ⟨_, hex, qW (r := 38) mv1 rfl ((zs.length : ℝ) + 1), fun s hs => by
             simp only [keepL, List.mem_cons, List.not_mem_nil, or_false] at hs
             rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
             · exact hex.2 _ rfl
@@ -6174,8 +6174,8 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
             (hex.2 39 rfl).trans hl4, (hex.2 40 rfl).trans hlc4,
             (hex.2 41 rfl).trans hu4, (hex.2 42 rfl).trans huc4,
             by simp [s_z, s_l, s_u, hmz, hml, hmu, splitStep, ha0, or_comm]⟩))
-  refine ⟨u5, safeExec_seq ra (safeExec_seq ep1 (safeExec_seq rx1 (safeExec_seq ep2
-    (safeExec_seq ry1 ebr)))), mu5, fun s hs => (gp5 s hs).trans ?_, r5⟩
+  refine ⟨u5, qA ra (qA ep1 (qA rx1 (qA ep2
+    (qA ry1 ebr)))), mu5, fun s hs => (gp5 s hs).trans ?_, r5⟩
   simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
   rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;>
     exact g4 _ (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
@@ -6183,52 +6183,52 @@ lemma splitRowProg_spec {d : ℕ} {q : Ineq (d + 1)} {xs : List (Ineq (d + 1))}
 lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
     {sys : List (Ineq (d + 1))} {sysInit : List (Ineq (3 * m))} {h hl hu : List ℝ} {st0 : Stacks}
     (hctx0 : Ctx rs k m gs rx ry st0) (hd0 : st0 49 = [(d : ℝ)])
-    (hsys0 : st0 35 = sys.flatMap encodeIneq) (hcnt0 : st0 36 = [(sys.length : ℝ)])
+    (hsys0 : st0 35 = sys.flatMap qB) (hcnt0 : st0 36 = [(sys.length : ℝ)])
     (hempty : st0 37 = [] ∧ st0 39 = [] ∧ st0 41 = [] ∧ st0 43 = [])
     (hh0 : st0 44 = h ∧ st0 45 = hl ∧ st0 46 = hu)
     (hchain : HistChain (d + 1) sys h hl hu (3 * m) sysInit) :
-    ∃ stf, SafeExec elimStepProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+    ∃ stf, qF elimStepProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
       stf 37 = [] ∧ stf 39 = [] ∧ stf 41 = [] ∧ stf 43 = [] ∧
       ∃ (nxt : List (Ineq d)) (h' hl' hu' : List ℝ),
-        stf 35 = nxt.flatMap encodeIneq ∧ stf 36 = [(nxt.length : ℝ)] ∧
+        stf 35 = nxt.flatMap qB ∧ stf 36 = [(nxt.length : ℝ)] ∧
         stf 44 = h' ∧ stf 45 = hl' ∧ stf 46 = hu' ∧
         HistChain d nxt h' hl' hu' (3 * m) sysInit := by
-  have c_tr : ∀ {p : Prog} {a b : Stacks}, (∀ s, isCtxStack s = true → p.writes s = false) →
-      Ctx rs k m gs rx ry a → SafeExec p a b → MOK b → Ctx rs k m gs rx ry b :=
-    fun hw ca hex mb => ctx_transfer ca mb fun s hs => hex.2 s (hw s hs)
-  have nctx : ∀ {p : Prog}, (p = splitRowProg ∨ p = pairOneProg) →
-      ∀ s, isCtxStack s = true → p.writes s = false := by
+  have c_tr : ∀ {p : Prog} {a b : Stacks}, (∀ s, qg s = true → p.writes s = false) →
+      Ctx rs k m gs rx ry a → qF p a b → MOK b → Ctx rs k m gs rx ry b :=
+    fun hw ca hex mb => qk ca mb fun s hs => hex.2 s (hw s hs)
+  have nctx : ∀ {p : Prog}, (p = zt ∨ p = pairOneProg) →
+      ∀ s, qg s = true → p.writes s = false := by
     rintro p (rfl | rfl) s hs <;>
-      (simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+      (simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
        rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl)
-  obtain ⟨e1, m1⟩ := setAdd_mok 50 49 6 rfl hctx0.1 hd0 hctx0.1.1.2.2.2.2.2.1
+  obtain ⟨e1, m1⟩ := qM 50 49 6 rfl hctx0.1 hd0 hctx0.1.1.2.2.2.2.2.1
   have hw1 : (d : ℝ) + 3 = ((d + 3 : ℕ) : ℝ) := by
     push_cast; ring
   rw [hw1] at e1 m1
-  obtain ⟨e2, m2⟩ := setAdd_mok 33 49 5 rfl m1 (by
+  obtain ⟨e2, m2⟩ := qM 33 49 5 rfl m1 (by
     rw [Function.update_of_ne (by omega)];
     exact hd0) m1.1.2.2.2.2.1
   have hw2 : (d : ℝ) + 2 = ((d + 2 : ℕ) : ℝ) := by
     push_cast; ring
   rw [hw2] at e2 m2
-  obtain ⟨e3, m3⟩ := setZero_mok 38 rfl m2
-  obtain ⟨e4, m4⟩ := setZero_mok 40 rfl m3
-  obtain ⟨e5, m5⟩ := setZero_mok 42 rfl m4
+  obtain ⟨e3, m3⟩ := qR 38 rfl m2
+  obtain ⟨e4, m4⟩ := qR 40 rfl m3
+  obtain ⟨e5, m5⟩ := qR 42 rfl m4
   have c5 : Ctx rs k m gs rx ry _ :=
     ctx_upd (ctx_upd (ctx_upd (ctx_upd (ctx_upd hctx0 50 rfl rfl ((d + 3 : ℕ) : ℝ))
       33 rfl rfl ((d + 2 : ℕ) : ℝ))
       38 rfl rfl 0) 40 rfl rfl 0) 42 rfl rfl 0
   rcases hsp_all : splitStep sys with ⟨zsA, lsA, usA⟩
-  obtain ⟨s6, e6, _, _, _, hp6⟩ := forNat_mok (idx := 23) (lim := 36)
-    (body := Prog.seq (moveKeep 35 43 50) (Prog.seq splitRowProg (clearN 43 50))) sys.length
+  obtain ⟨s6, e6, _, _, _, hp6⟩ := qS (idx := 23) (lim := 36)
+    (body := Prog.seq (zI 35 43 50) (Prog.seq zt (clearN 43 50))) sys.length
     (fun t st => Ctx rs k m gs rx ry st ∧ st 49 = [(d : ℝ)] ∧
       st 50 = [((d + 3 : ℕ) : ℝ)] ∧ st 33 = [((d + 2 : ℕ) : ℝ)] ∧ st 43 = [] ∧
       st 44 = h ∧ st 45 = hl ∧ st 46 = hu ∧
-      st 35 = (sys.drop t).flatMap encodeIneq ∧
+      st 35 = (sys.drop t).flatMap qB ∧
       ∃ zs ls us : List (Ineq d),
-        st 37 = zs.flatMap encodeIneq ∧ st 38 = [(zs.length : ℝ)] ∧
-        st 39 = ls.flatMap encodeIneq ∧ st 40 = [(ls.length : ℝ)] ∧
-        st 41 = us.flatMap encodeIneq ∧ st 42 = [(us.length : ℝ)] ∧
+        st 37 = zs.flatMap qB ∧ st 38 = [(zs.length : ℝ)] ∧
+        st 39 = ls.flatMap qB ∧ st 40 = [(ls.length : ℝ)] ∧
+        st 41 = us.flatMap qB ∧ st 42 = [(us.length : ℝ)] ∧
         (∀ q, q ∈ zs ↔ q ∈ (splitStep (sys.take t)).1) ∧
         (∀ l, l ∈ ls ↔ l ∈ (splitStep (sys.take t)).2.1) ∧
         (∀ u, u ∈ us ↔ u ∈ (splitStep (sys.take t)).2.2))
@@ -6249,14 +6249,14 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
     (fun t hts st _ hi _ ⟨kc, kd, kw, kf, kr, kh, khl, khu, ks, zs, ls, us,
         hn, hnc, hlo, hlc, hup, huc, hmz, hml, hmu⟩ => by
       set q := sys[t]
-      have hds : (sys.drop t).flatMap encodeIneq =
-          encodeIneq q ++ (sys.drop (t + 1)).flatMap encodeIneq := by
+      have hds : (sys.drop t).flatMap qB =
+          qB q ++ (sys.drop (t + 1)).flatMap qB := by
         rw [List.drop_eq_getElem_cons hts, List.flatMap_cons]
-      obtain ⟨u1, emk, mu1, ks1, kr1⟩ := moveKeep_mok (src := 35) (dst := 43) (cnt := 50)
-        rfl rfl rfl (by omega) kc.1 (hds ▸ ks) kr (by rw [encodeIneq_len]; exact kw)
+      obtain ⟨u1, emk, mu1, ks1, kr1⟩ := zJ (src := 35) (dst := 43) (cnt := 50)
+        rfl rfl rfl (by omega) kc.1 (hds ▸ ks) kr (by rw [qG]; exact kw)
       rw [List.append_nil] at kr1
       have cu1 := c_tr (fun s hs => by
-        simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+        simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
         rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl) kc emk mu1
       have kd1 : u1 49 = [(d : ℝ)] := (emk.2 49 rfl).trans kd
       have htk : sys.take (t + 1) = sys.take t ++ [q] := by
@@ -6268,14 +6268,14 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
           ((emk.2 41 rfl).trans hup) ((emk.2 42 rfl).trans huc) hmz hml hmu
       rw [← htk] at r5
       have cu5 := c_tr (nctx (Or.inl rfl)) cu1 esplit mu5
-      obtain ⟨u6, ecl, mu6, kr6⟩ := clearN_mok (src := 43) (cnt := 50)
-        (pre := encodeIneq q) (rest := []) rfl rfl (st0 := u5) mu5
+      obtain ⟨u6, ecl, mu6, kr6⟩ := zc (src := 43) (cnt := 50)
+        (pre := qB q) (rest := []) rfl rfl (st0 := u5) mu5
         (by rw [(gu5 43 (by simp)).trans kr1, List.append_nil])
-        (by rw [encodeIneq_len]; exact ((gu5 50 (by simp)).trans ((emk.2 50 rfl).trans kw)))
+        (by rw [qG]; exact ((gu5 50 (by simp)).trans ((emk.2 50 rfl).trans kw)))
       have cu6 := c_tr (fun s hs => by
-        simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+        simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
         rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl) cu5 ecl mu6
-      exact ⟨u6, safeExec_seq emk (safeExec_seq esplit ecl), mu6,
+      exact ⟨u6, qA emk (qA esplit ecl), mu6,
         (ecl.2 23 rfl).trans ((gu5 23 (by simp)).trans ((emk.2 23 rfl).trans hi)),
         cu6,
         (ecl.2 49 rfl).trans ((gu5 49 (by simp)).trans kd1),
@@ -6295,16 +6295,16 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
     hn6, hnc6, hlo6, hlc6, hup6, huc6, hmz, hml, hmu⟩
   simp only [List.drop_length, List.flatMap_nil] at ks6
   simp only [List.take_length, hsp_all] at hmz hml hmu
-  obtain ⟨s7, e7, _, _, _, hp7⟩ := forNat_mok (idx := 23) (lim := 40) (body :=
+  obtain ⟨s7, e7, _, _, _, hp7⟩ := qS (idx := 23) (lim := 40) (body :=
     forNat 24 42 (Prog.seq pairOneProg (incReg 38))) ls.length
     (fun ti st => Ctx rs k m gs rx ry st ∧ st 49 = [(d : ℝ)] ∧ st 33 = [((d + 2 : ℕ) : ℝ)] ∧
-      st 39 = ls.flatMap encodeIneq ∧ st 41 = us.flatMap encodeIneq ∧
+      st 39 = ls.flatMap qB ∧ st 41 = us.flatMap qB ∧
       st 42 = [(us.length : ℝ)] ∧ st 43 = [] ∧ st 35 = [] ∧
       st 44 = h ∧ st 45 = hl ∧ st 46 = hu ∧
-      ∃ nxt : List (Ineq d), st 37 = nxt.flatMap encodeIneq ∧
+      ∃ nxt : List (Ineq d), st 37 = nxt.flatMap qB ∧
         st 38 = [(nxt.length : ℝ)] ∧
         (∀ q, q ∈ nxt ↔ q ∈ zs ∨ ∃ a, ∃ ha : a < ls.length, a < ti ∧ ∃ u ∈ us, q =
-          pairIneq ls[a] u))
+          qd ls[a] u))
     rfl rfl (by omega) rfl c6.1 hlc6
     ⟨c6, kd6, kf6, hlo6, hup6, huc6, kr6, ks6, kh6, khl6, khu6, zs, hn6, hnc6, by simp⟩
     (fun _ _ v ⟨kc, kd, kf, kl, ku, kuc, kr, ks, kh, khl, khu, nxt, r⟩ =>
@@ -6313,15 +6313,15 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
        nxt, by simp [r.1], by simp [r.2.1], r.2.2⟩)
     (fun i hil st _ hi _ ⟨kc, kd, kf, kl, ku, kuc, kr, ks, kh, khl, khu, nxt0, hn0, hnc0, hm0'⟩ =>
       by
-      obtain ⟨u1, efj, _, _, _, hpj⟩ := forNat_mok (idx := 24) (lim := 42) us.length
+      obtain ⟨u1, efj, _, _, _, hpj⟩ := qS (idx := 24) (lim := 42) us.length
         (fun tj st2 => Ctx rs k m gs rx ry st2 ∧ st2 23 = [(i : ℝ)] ∧ st2 49 = [(d : ℝ)] ∧
-          st2 33 = [((d + 2 : ℕ) : ℝ)] ∧ st2 39 = ls.flatMap encodeIneq ∧
-          st2 41 = us.flatMap encodeIneq ∧ st2 43 = [] ∧ st2 35 = [] ∧
+          st2 33 = [((d + 2 : ℕ) : ℝ)] ∧ st2 39 = ls.flatMap qB ∧
+          st2 41 = us.flatMap qB ∧ st2 43 = [] ∧ st2 35 = [] ∧
           st2 44 = h ∧ st2 45 = hl ∧ st2 46 = hu ∧
-          ∃ nxt : List (Ineq d), st2 37 = nxt.flatMap encodeIneq ∧
+          ∃ nxt : List (Ineq d), st2 37 = nxt.flatMap qB ∧
             st2 38 = [(nxt.length : ℝ)] ∧
             (∀ q, q ∈ nxt ↔ q ∈ nxt0 ∨ ∃ b, ∃ hb : b < us.length, b < tj ∧
-              q = pairIneq ls[i] us[b]))
+              q = qd ls[i] us[b]))
         rfl rfl (by omega) rfl kc.1 kuc
         ⟨kc, hi, kd, kf, kl, ku, kr, ks, kh, khl, khu, nxt0, hn0, hnc0, by simp⟩
         (fun _ _ v ⟨cc, ci, cd, cf, cl, cu, cr, cs, ch, chl, chu, nx, r⟩ =>
@@ -6333,15 +6333,15 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
           obtain ⟨w1, ep, mw1, kl1, ku1, kn1⟩ :=
             pairOneProg_spec cc.1 hil hju ci hj cd cf cl cu kn
           have cw1 := c_tr (nctx (Or.inr rfl)) cc ep mw1
-          have einc := safeExec_incReg mw1.1 ((ep.2 38 rfl).trans knc) (by omega)
-          have hex := safeExec_seq ep einc
-          refine ⟨_, hex, mok_upd_reg (r := 38) mw1 rfl ((nx.length : ℝ) + 1),
+          have einc := qn mw1.1 ((ep.2 38 rfl).trans knc) (by omega)
+          have hex := qA ep einc
+          refine ⟨_, hex, qW (r := 38) mw1 rfl ((nx.length : ℝ) + 1),
             (hex.2 24 rfl).trans hj,
             ctx_upd cw1 38 rfl rfl ((nx.length : ℝ) + 1), (hex.2 23 rfl).trans ci,
               (hex.2 49 rfl).trans cd,
             (hex.2 33 rfl).trans cf, by simp [kl1], by simp [ku1], (hex.2 43 rfl).trans cr,
             (hex.2 35 rfl).trans cs, (hex.2 44 rfl).trans ch, (hex.2 45 rfl).trans chl,
-            (hex.2 46 rfl).trans chu, pairIneq ls[i] us[j] :: nx, by simp [kn1],
+            (hex.2 46 rfl).trans chu, qd ls[i] us[j] :: nx, by simp [kn1],
             by simp [Nat.cast_add, Nat.cast_one], fun q => ?_⟩
           simp only [List.mem_cons, km]
           constructor
@@ -6372,21 +6372,21 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
   rcases hp7 with ⟨c7, _, kf7, kl7, ku7, kuc7, kr7, ks7, kh7, khl7, khu7, nxt, hn7, hnc7, hmnxt⟩
   have klc7 : s7 40 = [(ls.length : ℝ)] := (e7.2 40 rfl).trans hlc6
   have mlen : ∀ xs : List (Ineq d), (xs.length : ℝ) * ((d + 2 : ℕ) : ℝ) =
-      (((xs.flatMap encodeIneq).length : ℕ) : ℝ) := fun xs => by
-    rw [flatMap_encodeIneq_len]; push_cast; ring
-  obtain ⟨e8, m8⟩ := setMul_mok 32 40 33 rfl c7.1 klc7 kf7
+      (((xs.flatMap qB).length : ℕ) : ℝ) := fun xs => by
+    rw [qz]; push_cast; ring
+  obtain ⟨e8, m8⟩ := qX 32 40 33 rfl c7.1 klc7 kf7
   rw [mlen ls] at e8 m8
-  obtain ⟨s9, e9, m9, kl9, kh9⟩ := moveKeep_mok (src := 39) (dst := 44) (cnt := 32)
-    (pre := ls.flatMap encodeIneq) (rest := []) rfl rfl rfl (by omega) m8
+  obtain ⟨s9, e9, m9, kl9, kh9⟩ := zJ (src := 39) (dst := 44) (cnt := 32)
+    (pre := ls.flatMap qB) (rest := []) rfl rfl rfl (by omega) m8
     (by rw [Function.update_of_ne (by omega), kl7, List.append_nil])
     ((Function.update_of_ne (by omega) _ _).trans kh7) (Function.update_self ..)
-  obtain ⟨e10, m10⟩ := setMul_mok 32 42 33 rfl m9
+  obtain ⟨e10, m10⟩ := qX 32 42 33 rfl m9
     ((e9.2 42 rfl).trans (by
       rw [Function.update_of_ne (by omega)];
       exact kuc7)) ((e9.2 33 rfl).trans (by rw [Function.update_of_ne (by omega)]; exact kf7))
   rw [mlen us] at e10 m10
-  obtain ⟨s11, e11, m11, ku11, kh11⟩ := moveKeep_mok (src := 41) (dst := 44) (cnt := 32)
-    (pre := us.flatMap encodeIneq) (rest := []) rfl rfl rfl (by omega) m10
+  obtain ⟨s11, e11, m11, ku11, kh11⟩ := zJ (src := 41) (dst := 44) (cnt := 32)
+    (pre := us.flatMap qB) (rest := []) rfl rfl rfl (by omega) m10
     (by
       rw [Function.update_of_ne (by omega), (e9.2 41 rfl).trans
         ((Function.update_of_ne (by omega) _ _).trans ku7), List.append_nil])
@@ -6399,13 +6399,13 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
     (e11.2 42 rfl).trans (by
       simp;
       exact (e9.2 42 rfl).trans (by rw [Function.update_of_ne (by omega)]; exact kuc7))
-  have e12 := safeExec_copy (st := s11) (a := 40) (d := 45)
+  have e12 := qV (st := s11) (a := 40) (d := 45)
     (x := (ls.length : ℝ)) (by rw [klc11]; rfl)
-  have m12 := mok_upd_arr (a := 45) m11 rfl ((ls.length : ℝ) :: s11 45)
-  have e13 := safeExec_copy (st := put s11 45 (ls.length : ℝ)) (a := 42)
+  have m12 := qY (a := 45) m11 rfl ((ls.length : ℝ) :: s11 45)
+  have e13 := qV (st := put s11 45 (ls.length : ℝ)) (a := 42)
     (d := 46) (x := (us.length : ℝ))
     (by simp only [put, Function.update_of_ne (by omega : 42 ≠ 45)]; rw [kuc11]; rfl)
-  have m13 := mok_upd_arr (a := 46) m12 rfl
+  have m13 := qY (a := 46) m12 rfl
     ((us.length : ℝ) :: put s11 45 (ls.length : ℝ) 46)
   have tail_p : ∀ s ∈ ([33, 37, 38, 43, 35] : List ℕ),
       put (put s11 45 (ls.length : ℝ)) 46 (us.length : ℝ) s = s7 s := fun s hs => by
@@ -6413,18 +6413,18 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl|rfl|rfl|rfl|rfl <;> omega
     simp only [put, Function.update_of_ne h1.1, Function.update_of_ne h1.2.1]
-    have w11 : (moveKeep 41 44 32).writes s = false := by
+    have w11 : (zI 41 44 32).writes s = false := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl|rfl|rfl|rfl|rfl <;> rfl
-    have w9 : (moveKeep 39 44 32).writes s = false := by
+    have w9 : (zI 39 44 32).writes s = false := by
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
       rcases hs with rfl|rfl|rfl|rfl|rfl <;> rfl
     rw [e11.2 s w11, Function.update_of_ne h1.2.2, e9.2 s w9, Function.update_of_ne h1.2.2]
-  obtain ⟨e14, m14⟩ := setMul_mok 32 38 33 rfl m13
+  obtain ⟨e14, m14⟩ := qX 32 38 33 rfl m13
     ((tail_p 38 (by simp)).trans hnc7) ((tail_p 33 (by simp)).trans kf7)
   rw [mlen nxt] at e14 m14
-  obtain ⟨s15, e15, m15, kn15, ks15⟩ := moveKeep_mok (src := 37) (dst := 35) (cnt := 32)
-    (pre := nxt.flatMap encodeIneq) (rest := []) rfl rfl rfl (by omega) m14
+  obtain ⟨s15, e15, m15, kn15, ks15⟩ := zJ (src := 37) (dst := 35) (cnt := 32)
+    (pre := nxt.flatMap qB) (rest := []) rfl rfl rfl (by omega) m14
     ((Function.update_of_ne (by omega) _ _).trans
       ((tail_p 37 (by simp)).trans (by rw [hn7, List.append_nil])))
     ((Function.update_of_ne (by omega) _ _).trans ((tail_p 35 (by simp)).trans ks7))
@@ -6433,13 +6433,13 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
   have knc15 : s15 38 = [(nxt.length : ℝ)] :=
     (e15.2 38 rfl).trans
       ((Function.update_of_ne (by omega) _ _).trans ((tail_p 38 (by simp)).trans hnc7))
-  obtain ⟨e16, m16⟩ := setCopy_mok 36 38 rfl m15 (by rw [knc15]; rfl)
-  have etail := safeExec_seq e8 (safeExec_seq e9 (safeExec_seq e10 (safeExec_seq e11
-    (safeExec_seq e12 (safeExec_seq e13 (safeExec_seq e14 (safeExec_seq e15 e16)))))))
+  obtain ⟨e16, m16⟩ := zA 36 38 rfl m15 (by rw [knc15]; rfl)
+  have etail := qA e8 (qA e9 (qA e10 (qA e11
+    (qA e12 (qA e13 (qA e14 (qA e15 e16)))))))
   have c16 := c_tr (fun s hs => by
-    simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+    simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
     rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl) c7 etail m16
-  have hpair_mem : ∀ l ∈ ls, ∀ u ∈ us, pairIneq l u ∈ nxt := fun l hl' u hu' => by
+  have hpair_mem : ∀ l ∈ ls, ∀ u ∈ us, qd l u ∈ nxt := fun l hl' u hu' => by
     obtain ⟨a, ha, rfl⟩ := List.getElem_of_mem hl'
     exact (hmnxt _).mpr (Or.inr ⟨a, ha, ha, u, hu', rfl⟩)
   have hiff_step : ∀ (v : Fin d → ℝ) (z : ℝ), (∀ q ∈ sys, q.holds (Fin.snoc v z)) ↔
@@ -6459,8 +6459,8 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
     · rintro ⟨hn', hl', hu'⟩
       exact ⟨fun q hq => hn' q ((hmnxt q).mpr (Or.inl ((hmz q).mpr hq))),
         fun l h => hl' l ((hml l).mpr h), fun u h => hu' u ((hmu u).mpr h)⟩
-  refine ⟨_, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-    (safeExec_seq e5 (safeExec_seq e6 (safeExec_seq e7 etail)))))), c16,
+  refine ⟨_, qA e1 (qA e2 (qA e3 (qA e4
+    (qA e5 (qA e6 (qA e7 etail)))))), c16,
     by simp [kn15],
     by simp; rw [e15.2 39 rfl]; simp [put]; rw [e11.2 39 rfl]; simp [kl9],
     by simp; rw [e15.2 41 rfl]; simp [put, ku11],
@@ -6474,7 +6474,7 @@ lemma elimStepProg_spec {rs : List Rect} {k m d : ℕ} {gs rx ry : List ℕ}
        rw [e9.2 46 rfl]; simp [khu7],
     HistChain.step hchain hiff_step hpair_mem⟩
 
-def evalRowLinProg : Prog :=
+def xA : Prog :=
   Prog.seq (setQ 29 0)
   (Prog.seq (forNat 24 49 (
     Prog.seq (readAt 43 24 30)
@@ -6484,12 +6484,12 @@ def evalRowLinProg : Prog :=
   (Prog.seq (readAt 43 49 30)
   (setAdd 29 29 30)))
 
-lemma evalRowLinProg_spec {d : ℕ} {q : Ineq d} {v : Fin d → ℝ} {st0 : Stacks}
+lemma zq {d : ℕ} {q : Ineq d} {v : Fin d → ℝ} {st0 : Stacks}
     (hm0 : MOK st0) (hd0 : st0 49 = [(d : ℝ)])
-    (hrow0 : st0 43 = encodeIneq q) (hsol0 : st0 47 = List.ofFn v) :
-    ∃ stf, SafeExec evalRowLinProg st0 stf ∧ MOK stf ∧
-      stf 29 = [q.lin v] ∧ stf 43 = encodeIneq q ∧ stf 47 = List.ofFn v := by
-  obtain ⟨e0, m0⟩ := setZero_mok 29 rfl hm0
+    (hrow0 : st0 43 = qB q) (hsol0 : st0 47 = List.ofFn v) :
+    ∃ stf, qF xA st0 stf ∧ MOK stf ∧
+      stf 29 = [q.lin v] ∧ stf 43 = qB q ∧ stf 47 = List.ofFn v := by
+  obtain ⟨e0, m0⟩ := qR 29 rfl hm0
   have hpart : ∀ t (ht : t ≤ d),
       ∑ i : Fin t, q.coeff ⟨i.1, by omega⟩ * v ⟨i.1, by omega⟩ =
         if h0 : t = 0 then 0
@@ -6498,33 +6498,33 @@ lemma evalRowLinProg_spec {d : ℕ} {q : Ineq d} {v : Fin d → ℝ} {st0 : Stac
     intro t ht; cases t with
     | zero => simp
     | succ s => simp [Fin.sum_univ_castSucc]
-  obtain ⟨s1, e1, m1, _, _, hp1⟩ := forNat_mok (idx := 24) (lim := 49) d
-    (fun t st => ∃ ht : t ≤ d, st 43 = encodeIneq q ∧ st 47 = List.ofFn v ∧
+  obtain ⟨s1, e1, m1, _, _, hp1⟩ := qS (idx := 24) (lim := 49) d
+    (fun t st => ∃ ht : t ≤ d, st 43 = qB q ∧ st 47 = List.ofFn v ∧
       st 29 = [∑ i : Fin t, q.coeff ⟨i.1, by omega⟩ * v ⟨i.1, by omega⟩])
     rfl rfl (by omega) rfl m0 (by simp [hd0])
     ⟨Nat.zero_le d, by simp [hrow0], by simp [hsol0], by simp⟩
     (fun _ _ _ ⟨ht, hr, hs, hx⟩ => ⟨ht, by simp [hr], by simp [hs], by simp [hx]⟩)
     (fun j hjd st hm hj _ ⟨_, hr, hs, hx⟩ => by
-      obtain ⟨u1, a1, mu1, hy1, p1⟩ := readAt_pres (arr := 43) (idx := 24) (dst := 30)
-        rfl rfl rfl (by omega) hm hr hj (by rw [encodeIneq_len]; omega)
-      rw [encodeIneq_coeff q ⟨j, hjd⟩] at hy1
-      obtain ⟨u2, a2, mu2, hz2, p2⟩ := readAt_pres (arr := 47) (idx := 24) (dst := 31)
+      obtain ⟨u1, a1, mu1, hy1, p1⟩ := qc (arr := 43) (idx := 24) (dst := 30)
+        rfl rfl rfl (by omega) hm hr hj (by rw [qG]; omega)
+      rw [qZ q ⟨j, hjd⟩] at hy1
+      obtain ⟨u2, a2, mu2, hz2, p2⟩ := qc (arr := 47) (idx := 24) (dst := 31)
         rfl rfl rfl (by omega) mu1
         ((p1 47 (by omega) (by omega) (by omega) (by omega)).trans hs)
         ((p1 24 (by omega) (by omega) (by omega) (by omega)).trans hj) (by
           rw [List.length_ofFn];
           exact hjd)
       simp only [List.getElem_ofFn] at hz2
-      obtain ⟨a3, ma3⟩ := setMul_mok 30 30 31 rfl mu2
+      obtain ⟨a3, ma3⟩ := qX 30 30 31 rfl mu2
         ((p2 30 (by omega) (by omega) (by omega) (by omega)).trans hy1) hz2
       have hx2 := (p2 29 (by omega) (by omega) (by omega) (by omega)).trans
         ((p1 29 (by omega) (by omega) (by omega) (by omega)).trans hx)
-      obtain ⟨a4, ma4⟩ := setAdd_mok 29 29 30 rfl ma3 (by
+      obtain ⟨a4, ma4⟩ := qM 29 29 30 rfl ma3 (by
         rw [Function.update_of_ne (by omega)];
         exact hx2) (Function.update_self ..)
       have hsum := hpart (j + 1) (Nat.succ_le_of_lt hjd)
       simp only [Nat.succ_ne_zero, dite_false, Nat.add_sub_cancel] at hsum
-      refine ⟨_, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 a4)), ma4,
+      refine ⟨_, qA a1 (qA a2 (qA a3 a4)), ma4,
         by simp [(p2 24 (by omega) (by omega) (by omega) (by omega)).trans
              ((p1 24 (by omega) (by omega) (by omega) (by omega)).trans hj)],
         Nat.succ_le_of_lt hjd,
@@ -6537,12 +6537,12 @@ lemma evalRowLinProg_spec {d : ℕ} {q : Ineq d} {v : Fin d → ℝ} {st0 : Stac
   have hd1 : s1 49 = [(d : ℝ)] := (e1.2 49 rfl).trans (by
     rw [Function.update_of_ne (by omega)];
     exact hd0)
-  obtain ⟨s2, e2, m2, hy2, p2⟩ := readAt_pres (arr := 43) (idx := 49) (dst := 30)
-    rfl rfl rfl (by omega) m1 hr1 hd1 (by rw [encodeIneq_len]; omega)
-  rw [encodeIneq_const q] at hy2
-  obtain ⟨e3, m3⟩ := setAdd_mok 29 29 30 rfl m2
+  obtain ⟨s2, e2, m2, hy2, p2⟩ := qc (arr := 43) (idx := 49) (dst := 30)
+    rfl rfl rfl (by omega) m1 hr1 hd1 (by rw [qG]; omega)
+  rw [zQ q] at hy2
+  obtain ⟨e3, m3⟩ := qM 29 29 30 rfl m2
     ((p2 29 (by omega) (by omega) (by omega) (by omega)).trans hx1) hy2
-  exact ⟨_, safeExec_seq e0 (safeExec_seq e1 (safeExec_seq e2 e3)), m3,
+  exact ⟨_, qA e0 (qA e1 (qA e2 e3)), m3,
     by simp [Ineq.lin],
     by simp [(p2 43 (by omega) (by omega) (by omega) (by omega)).trans hr1],
     by simp [(p2 47 (by omega) (by omega) (by omega) (by omega)).trans hs1]⟩
@@ -6556,16 +6556,16 @@ def backStepProg : Prog :=
   (Prog.seq (setQ 53 0)
   (Prog.seq (setQ 54 0)
   (Prog.seq (forNat 23 42 (
-    Prog.seq (moveKeep 44 43 50)
-    (Prog.seq evalRowLinProg
+    Prog.seq (zI 44 43 50)
+    (Prog.seq xA
     (Prog.seq (setSub 29 1 29)
     (Prog.seq (clearN 43 50)
     (.ifLE 2 53 (ifLt 29 54 (setCopy 54 29) .skip) (Prog.seq (setQ 53 1) (setCopy 54 29))))))))
   (Prog.seq (setQ 51 0)
   (Prog.seq (setQ 52 0)
   (Prog.seq (forNat 23 40 (
-    Prog.seq (moveKeep 44 43 50)
-    (Prog.seq evalRowLinProg
+    Prog.seq (zI 44 43 50)
+    (Prog.seq xA
     (Prog.seq (clearN 43 50)
     (.ifLE 2 51 (ifLt 52 29 (setCopy 52 29) .skip) (Prog.seq (setQ 51 1) (setCopy 52 29)))))))
   (Prog.seq (.ifLE 2 51 (
@@ -6581,36 +6581,36 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
     {htail hltail hutail : List ℝ} {st0 : Stacks}
     (hm0 : MOK st0) (hd0 : st0 49 = [(d : ℝ)]) (hrow0 : st0 43 = [])
     (hsol0 : st0 47 = List.ofFn v)
-    (hh0 : st0 44 = us.flatMap encodeIneq ++ (ls.flatMap encodeIneq ++ htail))
+    (hh0 : st0 44 = us.flatMap qB ++ (ls.flatMap qB ++ htail))
     (hhl0 : st0 45 = (ls.length : ℝ) :: hltail)
     (hhu0 : st0 46 = (us.length : ℝ) :: hutail) :
-    ∃ stf, SafeExec backStepProg st0 stf ∧ MOK stf ∧
+    ∃ stf, qF backStepProg st0 stf ∧ MOK stf ∧
       stf 49 = [(d : ℝ)] ∧ stf 43 = [] ∧
       stf 47 = List.ofFn (Fin.snoc v (pickWitness v ls us)) ∧
       stf 44 = htail ∧ stf 45 = hltail ∧ stf 46 = hutail := by
-  obtain ⟨e1, m1⟩ := setAdd_mok 50 49 5 rfl hm0 hd0 hm0.1.2.2.2.2.1
+  obtain ⟨e1, m1⟩ := qM 50 49 5 rfl hm0 hd0 hm0.1.2.2.2.2.1
   have hwv : (d : ℝ) + 2 = ((d + 2 : ℕ) : ℝ) := by
     push_cast; ring
   rw [hwv] at e1 m1
-  obtain ⟨e2, m2⟩ := setCopy_mok 42 46 rfl m1
+  obtain ⟨e2, m2⟩ := zA 42 46 rfl m1
     (by rw [Function.update_of_ne (by omega), hhu0]; rfl)
-  have e3 := safeExec_pop (st := Function.update (Function.update st0 50 [((d + 2 : ℕ) : ℝ)])
+  have e3 := qm (st := Function.update (Function.update st0 50 [((d + 2 : ℕ) : ℝ)])
       42 [(us.length : ℝ)]) (d := 46) (x := (us.length : ℝ)) (xs := hutail)
     (by rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact hhu0)
-  have m3 := mok_upd_arr (a := 46) m2 rfl hutail
-  obtain ⟨e4, m4⟩ := setCopy_mok 40 45 rfl m3
+  have m3 := qY (a := 46) m2 rfl hutail
+  obtain ⟨e4, m4⟩ := zA 40 45 rfl m3
     (by
       rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
         Function.update_of_ne (by omega), hhl0]; rfl)
-  have e5 := safeExec_pop (st := Function.update (Function.update (Function.update
+  have e5 := qm (st := Function.update (Function.update (Function.update
       (Function.update st0 50 [((d + 2 : ℕ) : ℝ)]) 42 [(us.length : ℝ)]) 46 hutail)
       40 [(ls.length : ℝ)]) (d := 45) (x := (ls.length : ℝ)) (xs := hltail)
     (by
       rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
         Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact hhl0)
-  have m5 := mok_upd_arr (a := 45) m4 rfl hltail
-  obtain ⟨e6, m6⟩ := setZero_mok 53 rfl m5
-  obtain ⟨e7, m7⟩ := setZero_mok 54 rfl m6
+  have m5 := qY (a := 45) m4 rfl hltail
+  obtain ⟨e6, m6⟩ := qR 53 rfl m5
+  obtain ⟨e7, m7⟩ := qR 54 rfl m6
   let optMin : List ℝ → Option ℝ
     | [] => none
     | x :: xs => some (xs.foldl min x)
@@ -6636,10 +6636,10 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
     rintro hR vR (_ | m) a b e1 e2 h
     · exact e1.trans h
     · exact ⟨e1.trans h.1, e2.trans h.2⟩
-  obtain ⟨s8, e8, m8, _, _, hp8⟩ := forNat_mok (idx := 23) (lim := 42) us.length
+  obtain ⟨s8, e8, m8, _, _, hp8⟩ := qS (idx := 23) (lim := 42) us.length
     (fun t st => st 49 = [(d : ℝ)] ∧ st 50 = [((d + 2 : ℕ) : ℝ)] ∧
       st 40 = [(ls.length : ℝ)] ∧ st 43 = [] ∧ st 47 = List.ofFn v ∧
-      st 44 = (us.drop t).flatMap encodeIneq ++ (ls.flatMap encodeIneq ++ htail) ∧
+      st 44 = (us.drop t).flatMap qB ++ (ls.flatMap qB ++ htail) ∧
       st 45 = hltail ∧ st 46 = hutail ∧
       OptState 53 54 (optMin ((us.take t).map fun u => -u.lin v)) st)
     rfl rfl (by omega) rfl m7 (by
@@ -6653,21 +6653,21 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
       ⟨by simp [kd], by simp [kw], by simp [klc], by simp [kr], by simp [ks], by simp [kh],
        by simp [khl], by simp [khu], opt_tr (by simp) (by simp) ko⟩)
     (fun i hiu st hm hi _ ⟨kd, kw, klc, kr, ks, kh, khl, khu, ko⟩ => by
-      have hds : (us.drop i).flatMap encodeIneq ++ (ls.flatMap encodeIneq ++ htail) =
-          encodeIneq us[i] ++
-            ((us.drop (i + 1)).flatMap encodeIneq ++ (ls.flatMap encodeIneq ++ htail)) := by
+      have hds : (us.drop i).flatMap qB ++ (ls.flatMap qB ++ htail) =
+          qB us[i] ++
+            ((us.drop (i + 1)).flatMap qB ++ (ls.flatMap qB ++ htail)) := by
         rw [List.drop_eq_getElem_cons hiu, List.flatMap_cons, List.append_assoc]
-      obtain ⟨u1, a1, mu1, kh1, kr1⟩ := moveKeep_mok (src := 44) (dst := 43) (cnt := 50)
-        rfl rfl rfl (by omega) hm (hds ▸ kh) kr (by rw [encodeIneq_len]; exact kw)
+      obtain ⟨u1, a1, mu1, kh1, kr1⟩ := zJ (src := 44) (dst := 43) (cnt := 50)
+        rfl rfl rfl (by omega) hm (hds ▸ kh) kr (by rw [qG]; exact kw)
       rw [List.append_nil] at kr1
-      obtain ⟨u2, a2, mu2, hx2, kr2, ks2⟩ := evalRowLinProg_spec mu1
+      obtain ⟨u2, a2, mu2, hx2, kr2, ks2⟩ := zq mu1
         ((a1.2 49 rfl).trans kd) kr1 ((a1.2 47 rfl).trans ks)
-      obtain ⟨a3, ma3⟩ := setSub_mok 29 1 29 rfl mu2 mu2.1.1 hx2
+      obtain ⟨a3, ma3⟩ := qv 29 1 29 rfl mu2 mu2.1.1 hx2
       rw [zero_sub] at a3 ma3
-      obtain ⟨u4, a4, mu4, kr4⟩ := clearN_mok (src := 43) (cnt := 50)
-        (pre := encodeIneq us[i]) (rest :=
+      obtain ⟨u4, a4, mu4, kr4⟩ := zc (src := 43) (cnt := 50)
+        (pre := qB us[i]) (rest :=
           []) rfl rfl ma3 (by rw [Function.update_of_ne (by omega), kr2, List.append_nil])
-        (by rw [encodeIneq_len]; simp [(a2.2 50 rfl).trans ((a1.2 50 rfl).trans kw)])
+        (by rw [qG]; simp [(a2.2 50 rfl).trans ((a1.2 50 rfl).trans kw)])
       have g4 : ∀ s ∈ ([23, 49, 50, 40, 45, 46, 53, 54] : List ℕ),
           u4 s = st s := fun s hs => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -6678,7 +6678,7 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
           (us.take i).map (fun u => -u.lin v) ++ [-us[i].lin v] := by
         rw [List.take_add_one, List.getElem?_eq_getElem hiu, Option.toList_some, List.map_append,
           List.map_singleton]
-      obtain ⟨u5, a5, mu5, ko5, p5⟩ := (show ∃ u5, SafeExec
+      obtain ⟨u5, a5, mu5, ko5, p5⟩ := (show ∃ u5, qF
           (.ifLE 2 53 (ifLt 29 54 (setCopy 54 29) .skip)
             (Prog.seq (setQ 53 1) (setCopy 54 29))) u4 u5 ∧ MOK u5 ∧
           OptState 53 54 (optMin ((us.take (i + 1)).map fun u => -u.lin v)) u5 ∧
@@ -6687,12 +6687,12 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
         rcases ho : optMin ((us.take i).map fun u => -u.lin v) with _ | mval
         · simp only [OptState, ho] at ko ⊢
           have kh4 := (g4 53 (by simp)).trans ko
-          obtain ⟨b1, mb1⟩ := setOne_mok 53 rfl mu4
-          obtain ⟨b2, mb2⟩ := setCopy_mok 54 29 rfl mb1 (by
+          obtain ⟨b1, mb1⟩ := qp 53 rfl mu4
+          obtain ⟨b2, mb2⟩ := zA 54 29 rfl mb1 (by
             rw [Function.update_of_ne (by omega),
               hx4]; rfl)
-          exact ⟨_, safeExec_ifLE_false (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) (by norm_num)
-            (safeExec_seq b1 b2), mb2, ⟨(by
+          exact ⟨_, qP (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) (by norm_num)
+            (qA b1 b2), mb2, ⟨(by
               rw [Function.update_of_ne (by omega)]
               exact Function.update_self ..), Function.update_self ..⟩,
             fun s k1 k2 _ => by rw [Function.update_of_ne k2, Function.update_of_ne k1]⟩
@@ -6703,19 +6703,19 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
             OptState 53 54 (some (min mval (-us[i].lin v))) s' ∧ ∀ s, s ≠ 53 → s ≠ 54 → s ≠ 8 →
             s' s = u4 s) 29 54 (setCopy 54 29) .skip hx4 kv4
             (fun hlt => by
-              obtain ⟨es, ms⟩ := setCopy_mok 54 29 rfl mu4 (by rw [hx4]; rfl)
+              obtain ⟨es, ms⟩ := zA 54 29 rfl mu4 (by rw [hx4]; rfl)
               exact ⟨_, es, ms, ⟨by simp [kh4], by simp [min_eq_right hlt.le]⟩,
                 fun s _ k2 _ => Function.update_of_ne k2 _ _⟩)
-            (fun hge => ⟨u4, safeExec_skip u4, mu4, ⟨kh4, by simp [kv4, min_eq_left hge]⟩,
+            (fun hge => ⟨u4, qK u4, mu4, ⟨kh4, by simp [kv4, min_eq_left hge]⟩,
               fun _ _ _ _ => rfl⟩)
-          exact ⟨u5, safeExec_ifLE_true (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) le_rfl b1,
+          exact ⟨u5, qO (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) le_rfl b1,
             mb1, ko', p'⟩)
       have gp : ∀ s ∈ ([23, 49, 50, 40, 45, 46] : List ℕ), u5 s = st s :=
         fun s hs => (p5 s (by simp at hs; rcases hs with rfl|rfl|rfl|rfl|rfl|rfl <;> omega)
           (by simp at hs; rcases hs with rfl|rfl|rfl|rfl|rfl|rfl <;> omega)
           (by simp at hs; rcases hs with rfl|rfl|rfl|rfl|rfl|rfl <;> omega)).trans
           (g4 s (by simp at hs ⊢; tauto))
-      exact ⟨u5, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4 a5))),
+      exact ⟨u5, qA a1 (qA a2 (qA a3 (qA a4 a5))),
         mu5, (gp 23 (by simp)).trans hi, (gp 49 (by simp)).trans kd,
         (gp 50 (by simp)).trans kw, (gp 40 (by simp)).trans klc,
         (p5 43 (by omega) (by omega) (by omega)).trans kr4,
@@ -6728,12 +6728,12 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
   rcases hp8 with ⟨kd8, kw8, klc8, kr8, ks8, kh8, khl8, khu8, kou8⟩
   simp only [List.drop_length, List.flatMap_nil, List.nil_append] at kh8
   simp only [List.take_length] at kou8
-  obtain ⟨e9, m9⟩ := setZero_mok 51 rfl m8
-  obtain ⟨e10, m10⟩ := setZero_mok 52 rfl m9
-  obtain ⟨s11, e11, m11, _, _, hp11⟩ := forNat_mok (idx := 23) (lim := 40) ls.length
+  obtain ⟨e9, m9⟩ := qR 51 rfl m8
+  obtain ⟨e10, m10⟩ := qR 52 rfl m9
+  obtain ⟨s11, e11, m11, _, _, hp11⟩ := qS (idx := 23) (lim := 40) ls.length
     (fun t st => st 49 = [(d : ℝ)] ∧ st 50 = [((d + 2 : ℕ) : ℝ)] ∧
       st 43 = [] ∧ st 47 = List.ofFn v ∧
-      st 44 = (ls.drop t).flatMap encodeIneq ++ htail ∧
+      st 44 = (ls.drop t).flatMap qB ++ htail ∧
       st 45 = hltail ∧ st 46 = hutail ∧
       OptState 53 54 (optMin (us.map fun u => -u.lin v)) st ∧
       OptState 51 52 (optMax ((ls.take t).map fun l => l.lin v)) st)
@@ -6748,17 +6748,17 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
        by simp [khl], by simp [khu], opt_tr (by simp) (by simp) kou,
        opt_tr (by simp) (by simp) kol⟩)
     (fun i hil st hm hi _ ⟨kd, kw, kr, ks, kh, khl, khu, kou, kol⟩ => by
-      have hds : (ls.drop i).flatMap encodeIneq ++ htail =
-          encodeIneq ls[i] ++ ((ls.drop (i + 1)).flatMap encodeIneq ++ htail) := by
+      have hds : (ls.drop i).flatMap qB ++ htail =
+          qB ls[i] ++ ((ls.drop (i + 1)).flatMap qB ++ htail) := by
         rw [List.drop_eq_getElem_cons hil, List.flatMap_cons, List.append_assoc]
-      obtain ⟨u1, a1, mu1, kh1, kr1⟩ := moveKeep_mok (src := 44) (dst := 43) (cnt := 50)
-        rfl rfl rfl (by omega) hm (hds ▸ kh) kr (by rw [encodeIneq_len]; exact kw)
+      obtain ⟨u1, a1, mu1, kh1, kr1⟩ := zJ (src := 44) (dst := 43) (cnt := 50)
+        rfl rfl rfl (by omega) hm (hds ▸ kh) kr (by rw [qG]; exact kw)
       rw [List.append_nil] at kr1
-      obtain ⟨u2, a2, mu2, hx2, kr2, ks2⟩ := evalRowLinProg_spec mu1
+      obtain ⟨u2, a2, mu2, hx2, kr2, ks2⟩ := zq mu1
         ((a1.2 49 rfl).trans kd) kr1 ((a1.2 47 rfl).trans ks)
-      obtain ⟨u4, a4, mu4, kr4⟩ := clearN_mok (src := 43) (cnt := 50)
-        (pre := encodeIneq ls[i]) (rest := []) rfl rfl mu2 (by rw [kr2, List.append_nil])
-        (by rw [encodeIneq_len]; exact (a2.2 50 rfl).trans ((a1.2 50 rfl).trans kw))
+      obtain ⟨u4, a4, mu4, kr4⟩ := zc (src := 43) (cnt := 50)
+        (pre := qB ls[i]) (rest := []) rfl rfl mu2 (by rw [kr2, List.append_nil])
+        (by rw [qG]; exact (a2.2 50 rfl).trans ((a1.2 50 rfl).trans kw))
       have g4 : ∀ s ∈ ([23, 49, 50, 45, 46, 53, 54, 51, 52] : List ℕ),
           u4 s = st s := fun s hs => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -6769,7 +6769,7 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
           (ls.take i).map (fun l => l.lin v) ++ [ls[i].lin v] := by
         rw [List.take_add_one, List.getElem?_eq_getElem hil, Option.toList_some, List.map_append,
           List.map_singleton]
-      obtain ⟨u5, a5, mu5, kol5, p5⟩ := (show ∃ u5, SafeExec
+      obtain ⟨u5, a5, mu5, kol5, p5⟩ := (show ∃ u5, qF
           (.ifLE 2 51 (ifLt 52 29 (setCopy 52 29) .skip)
             (Prog.seq (setQ 51 1) (setCopy 52 29))) u4 u5 ∧ MOK u5 ∧
           OptState 51 52 (optMax ((ls.take (i + 1)).map fun l => l.lin v)) u5 ∧
@@ -6778,12 +6778,12 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
         rcases ho : optMax ((ls.take i).map fun l => l.lin v) with _ | mval
         · simp only [OptState, ho] at kol ⊢
           have kh4 := (g4 51 (by simp)).trans kol
-          obtain ⟨b1, mb1⟩ := setOne_mok 51 rfl mu4
-          obtain ⟨b2, mb2⟩ := setCopy_mok 52 29 rfl mb1 (by
+          obtain ⟨b1, mb1⟩ := qp 51 rfl mu4
+          obtain ⟨b2, mb2⟩ := zA 52 29 rfl mb1 (by
             rw [Function.update_of_ne (by omega),
               hx4]; rfl)
-          exact ⟨_, safeExec_ifLE_false (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) (by norm_num)
-            (safeExec_seq b1 b2), mb2, ⟨(by
+          exact ⟨_, qP (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) (by norm_num)
+            (qA b1 b2), mb2, ⟨(by
               rw [Function.update_of_ne (by omega)]
               exact Function.update_self ..), Function.update_self ..⟩,
             fun s k1 k2 _ => by rw [Function.update_of_ne k2, Function.update_of_ne k1]⟩
@@ -6794,12 +6794,12 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
             OptState 51 52 (some (max mval (ls[i].lin v))) s' ∧ ∀ s, s ≠ 51 → s ≠ 52 → s ≠ 8 →
             s' s = u4 s) 52 29 (setCopy 52 29) .skip kv4 hx4
             (fun hlt => by
-              obtain ⟨es, ms⟩ := setCopy_mok 52 29 rfl mu4 (by rw [hx4]; rfl)
+              obtain ⟨es, ms⟩ := zA 52 29 rfl mu4 (by rw [hx4]; rfl)
               exact ⟨_, es, ms, ⟨by simp [kh4], by simp [max_eq_right hlt.le]⟩,
                 fun s _ k2 _ => Function.update_of_ne k2 _ _⟩)
-            (fun hge => ⟨u4, safeExec_skip u4, mu4, ⟨kh4, by simp [kv4, max_eq_left hge]⟩,
+            (fun hge => ⟨u4, qK u4, mu4, ⟨kh4, by simp [kv4, max_eq_left hge]⟩,
               fun _ _ _ _ => rfl⟩)
-          exact ⟨u5, safeExec_ifLE_true (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) le_rfl b1,
+          exact ⟨u5, qO (by rw [mu4.1.2.1]; rfl) (by rw [kh4]; rfl) le_rfl b1,
             mb1, ko', p'⟩)
       have gp : ∀ s ∈ ([23, 49, 50, 45, 46, 53, 54] : List ℕ), u5 s = st s :=
         fun s hs => (p5 s (by simp at hs; rcases hs with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> omega)
@@ -6808,7 +6808,7 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
           (g4 s (by simp at hs ⊢; tauto))
       have kou5 : OptState 53 54 (optMin (us.map fun u => -u.lin v)) u5 := by
         exact opt_tr (gp 53 (by simp)) (gp 54 (by simp)) kou
-      exact ⟨u5, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a4 a5)), mu5,
+      exact ⟨u5, qA a1 (qA a2 (qA a4 a5)), mu5,
         (gp 23 (by simp)).trans hi, (gp 49 (by simp)).trans kd, (gp 50 (by simp)).trans kw,
         (p5 43 (by omega) (by omega) (by omega)).trans kr4,
         (p5 47 (by omega) (by omega) (by omega)).trans ((a4.2 47 rfl).trans ks2),
@@ -6819,7 +6819,7 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
   simp only [List.drop_length, List.flatMap_nil, List.nil_append] at kh11
   simp only [List.take_length] at kol11
   set z := pickWitness v ls us
-  obtain ⟨s12, e12, m12, hz12, p12⟩ := (show ∃ s12, SafeExec
+  obtain ⟨s12, e12, m12, hz12, p12⟩ := (show ∃ s12, qF
       (.ifLE 2 51
         (.ifLE 2 53 (Prog.seq (setAdd 31 52 54) (setMul 31 31 3)) (setAdd 31 52 2))
         (.ifLE 2 53 (setSub 31 54 2) (setQ 31 0))) s11 s12 ∧
@@ -6827,43 +6827,43 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
     rcases hls : ls.map (fun l => l.lin v) with _ | ⟨l0, lr⟩ <;>
     rcases hus : us.map (fun u => -u.lin v) with _ | ⟨u0, ur⟩
     · simp only [hls, hus, optMax, optMin, OptState] at kol11 kou11
-      obtain ⟨b, mb⟩ := setZero_mok 31 rfl m11
-      exact ⟨_, safeExec_ifLE_false (by rw [m11.1.2.1]; rfl) (by rw [kol11]; rfl) (by norm_num)
-        (safeExec_ifLE_false (by rw [m11.1.2.1]; rfl) (by rw [kou11]; rfl) (by norm_num) b),
+      obtain ⟨b, mb⟩ := qR 31 rfl m11
+      exact ⟨_, qP (by rw [m11.1.2.1]; rfl) (by rw [kol11]; rfl) (by norm_num)
+        (qP (by rw [m11.1.2.1]; rfl) (by rw [kou11]; rfl) (by norm_num) b),
         mb, by simp [z, pickWitness, hls, hus], fun s k1 _ => Function.update_of_ne k1 _ _⟩
     · simp only [hls, hus, optMax, optMin, OptState] at kol11 kou11
-      obtain ⟨b, mb⟩ := setSub_mok 31 54 2 rfl m11 kou11.2 m11.1.2.1
-      exact ⟨_, safeExec_ifLE_false (by rw [m11.1.2.1]; rfl) (by rw [kol11]; rfl) (by norm_num)
-        (safeExec_ifLE_true (by rw [m11.1.2.1]; rfl) (by rw [kou11.1]; rfl) le_rfl b),
+      obtain ⟨b, mb⟩ := qv 31 54 2 rfl m11 kou11.2 m11.1.2.1
+      exact ⟨_, qP (by rw [m11.1.2.1]; rfl) (by rw [kol11]; rfl) (by norm_num)
+        (qO (by rw [m11.1.2.1]; rfl) (by rw [kou11.1]; rfl) le_rfl b),
         mb, by simp [z, pickWitness, hls, hus], fun s k1 _ => Function.update_of_ne k1 _ _⟩
     · simp only [hls, hus, optMax, optMin, OptState] at kol11 kou11
-      obtain ⟨b, mb⟩ := setAdd_mok 31 52 2 rfl m11 kol11.2 m11.1.2.1
-      exact ⟨_, safeExec_ifLE_true (by rw [m11.1.2.1]; rfl) (by rw [kol11.1]; rfl) le_rfl
-        (safeExec_ifLE_false (by rw [m11.1.2.1]; rfl) (by rw [kou11]; rfl) (by norm_num) b),
+      obtain ⟨b, mb⟩ := qM 31 52 2 rfl m11 kol11.2 m11.1.2.1
+      exact ⟨_, qO (by rw [m11.1.2.1]; rfl) (by rw [kol11.1]; rfl) le_rfl
+        (qP (by rw [m11.1.2.1]; rfl) (by rw [kou11]; rfl) (by norm_num) b),
         mb, by simp [z, pickWitness, hls, hus], fun s k1 _ => Function.update_of_ne k1 _ _⟩
     · simp only [hls, hus, optMax, optMin, OptState] at kol11 kou11
-      obtain ⟨b1, mb1⟩ := setAdd_mok 31 52 54 rfl m11 kol11.2 kou11.2
-      obtain ⟨b2, mb2⟩ := setMul_mok 31 31 3 rfl mb1 (Function.update_self ..) mb1.1.2.2.1
+      obtain ⟨b1, mb1⟩ := qM 31 52 54 rfl m11 kol11.2 kou11.2
+      obtain ⟨b2, mb2⟩ := qX 31 31 3 rfl mb1 (Function.update_self ..) mb1.1.2.2.1
       have hdiv2 : (lr.foldl max l0 + ur.foldl min u0) * (1 / 2) =
           (lr.foldl max l0 + ur.foldl min u0) / 2 := by
           ring
       rw [hdiv2] at b2 mb2
-      exact ⟨_, safeExec_ifLE_true (by rw [m11.1.2.1]; rfl) (by rw [kol11.1]; rfl) le_rfl
-        (safeExec_ifLE_true (by rw [m11.1.2.1]; rfl) (by rw [kou11.1]; rfl) le_rfl
-          (safeExec_seq b1 b2)),
+      exact ⟨_, qO (by rw [m11.1.2.1]; rfl) (by rw [kol11.1]; rfl) le_rfl
+        (qO (by rw [m11.1.2.1]; rfl) (by rw [kou11.1]; rfl) le_rfl
+          (qA b1 b2)),
         mb2, by simp [z, pickWitness, hls, hus], fun s k1 _ => by simp [k1]⟩)
   have ks12 : s12 47 = List.ofFn v ++ [] := by
     rw [p12 47 (by omega) (by omega), ks11, List.append_nil]
   have kd12 : s12 49 = [((List.ofFn v).length : ℝ)] := by
     rw [List.length_ofFn, p12 49 (by omega) (by omega), kd11]
-  obtain ⟨s13, e13, hc13, ks13, kr13⟩ := safeExec_revMove (src := 47) (dst := 55) (cnt := 49)
+  obtain ⟨s13, e13, hc13, ks13, kr13⟩ := qq (src := 47) (dst := 55) (cnt := 49)
     (Or.inr (by omega)) (Or.inr (by omega)) (by omega) (by omega) (by omega) (by omega)
     m12.1 ks12 m12.2.1 kd12
   rw [List.append_nil] at kr13
   have hz13 : s13 31 = [z] := (e13.2 31 rfl).trans hz12
-  have e14 := safeExec_copy (st := s13) (a := 31) (d := 47) (by rw [hz13]; rfl)
+  have e14 := qV (st := s13) (a := 31) (d := 47) (by rw [hz13]; rfl)
   set s14 := put s13 47 z
-  have hc14 : ConstOK s14 := constOK_update hc13 (Or.inr (by omega))
+  have hc14 : ConstOK s14 := qj hc13 (Or.inr (by omega))
   have kr14 : s14 55 = (List.ofFn v).reverse ++ [] := by
     simp [s14, put, kr13]
   have ks14 : s14 47 = [z] := by
@@ -6871,7 +6871,7 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
   have kd14 : s14 49 = [((List.ofFn v).reverse.length : ℝ)] := by
     simp only [s14, put, List.length_reverse]
     exact (e13.2 49 rfl).trans kd12
-  obtain ⟨s15, e15, hc15, kr15, ks15⟩ := safeExec_revMove (src := 55) (dst := 47) (cnt := 49)
+  obtain ⟨s15, e15, hc15, kr15, ks15⟩ := qq (src := 55) (dst := 47) (cnt := 49)
     (Or.inr (by omega)) (Or.inr (by omega)) (by omega) (by omega) (by omega) (by omega)
     hc14 kr14 ks14 kd14
   rw [List.reverse_reverse] at ks15
@@ -6890,16 +6890,16 @@ lemma backStepProg_spec {d : ℕ} {ls us : List (Ineq d)} {v : Fin d → ℝ}
         List.getElem_append_right (by rw [List.length_ofFn]; omega)]
       simp [List.length_ofFn, hke]
   rw [hsnoc_ofFn] at ks15
-  have esnoc := safeExec_seq e13 (safeExec_seq e14 e15)
-  have m15 := mok_of_revMove esnoc hc15 kr15 m12 fun r hr => by
-    have br := isScalar_bounds hr
+  have esnoc := qA e13 (qA e14 e15)
+  have m15 := zz esnoc hc15 kr15 m12 fun r hr => by
+    have br := qE hr
     have hsr : 47 ≠ r := fun e => by rw [← e] at hr; cases hr
-    have w1 := revMove_writes_false (cnt := 49) hsr br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm
-    have w2 := revMove_writes_false (cnt := 49) br.2.1.symm hsr br.2.2.2.1.symm br.2.2.1.symm
-    simp [Prog.writes, w1, w2, opWrites, hsr]
-  exact ⟨s15, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4
-    (safeExec_seq e5 (safeExec_seq e6 (safeExec_seq e7 (safeExec_seq e8 (safeExec_seq e9
-    (safeExec_seq e10 (safeExec_seq e11 (safeExec_seq e12 esnoc))))))))))), m15,
+    have w1 := qD (cnt := 49) hsr br.2.1.symm br.2.2.2.1.symm br.2.2.1.symm
+    have w2 := qD (cnt := 49) br.2.1.symm hsr br.2.2.2.1.symm br.2.2.1.symm
+    simp [Prog.writes, w1, w2, qa, hsr]
+  exact ⟨s15, qA e1 (qA e2 (qA e3 (qA e4
+    (qA e5 (qA e6 (qA e7 (qA e8 (qA e9
+    (qA e10 (qA e11 (qA e12 esnoc))))))))))), m15,
     (esnoc.2 49 rfl).trans ((p12 49 (by omega) (by omega)).trans kd11),
     (esnoc.2 43 rfl).trans ((p12 43 (by omega) (by omega)).trans kr11),
     ks15,
@@ -6942,7 +6942,7 @@ def fmSolveProg : Prog :=
   (Prog.seq (setQ 22 1)
   (Prog.seq (setQ 50 2)
   (Prog.seq (forNat 23 36 (
-    Prog.seq (moveKeep 35 43 50)
+    Prog.seq (zI 35 43 50)
     (Prog.seq (setQ 27 0)
     (Prog.seq (readAt 43 27 29)
     (Prog.seq (setQ 27 1)
@@ -6955,27 +6955,27 @@ def fmSolveProg : Prog :=
     (Prog.seq (clearN 47 15)
     (setQ 16 1)))) cleanupHistProg))))
 
-def WorkEmpty (st : Stacks) : Prop :=
+def zR (st : Stacks) : Prop :=
   st 0 = [] ∧ st 35 = [] ∧ st 37 = [] ∧ st 39 = [] ∧ st 41 = [] ∧
   st 43 = [] ∧ st 44 = [] ∧ st 45 = [] ∧ st 46 = [] ∧ st 47 = []
 
 lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     {sysInit : List (Ineq (3 * m))} {st0 : Stacks}
     (hctx0 : Ctx rs k m gs rx ry st0) (hd0 : st0 16 = [0])
-    (hsys0 : st0 35 = sysInit.flatMap encodeIneq)
+    (hsys0 : st0 35 = sysInit.flatMap qB)
     (hcnt0 : st0 36 = [(sysInit.length : ℝ)])
     (hrest0 : st0 0 = [] ∧ st0 37 = [] ∧ st0 39 = [] ∧ st0 41 = [] ∧ st0 43 = [] ∧
       st0 44 = [] ∧ st0 45 = [] ∧ st0 46 = [] ∧ st0 47 = []) :
-    ∃ stf, SafeExec fmSolveProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      ((stf 16 = [0] ∧ WorkEmpty stf ∧ ¬ ∃ v, ∀ q ∈ sysInit, q.holds v) ∨
+    ∃ stf, qF fmSolveProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      ((stf 16 = [0] ∧ zR stf ∧ ¬ ∃ v, ∀ q ∈ sysInit, q.holds v) ∨
        (stf 16 = [1] ∧ ∃ v, (∀ q ∈ sysInit, q.holds v) ∧
-         stf 0 = output (buildTiles m gs v))) := by
+         stf 0 = output (ql m gs v))) := by
   let D := 3 * m
-  obtain ⟨s1, e1, _, _, _, hp1⟩ := forNat_mok (idx := 48) (lim := 15) D
+  obtain ⟨s1, e1, _, _, _, hp1⟩ := qS (idx := 48) (lim := 15) D
     (fun t st => Ctx rs k m gs rx ry st ∧
       st 37 = [] ∧ st 39 = [] ∧ st 41 = [] ∧ st 43 = [] ∧
       ∃ (sys : List (Ineq (D - t))) (h hl hu : List ℝ),
-        st 35 = sys.flatMap encodeIneq ∧ st 36 = [(sys.length : ℝ)] ∧
+        st 35 = sys.flatMap qB ∧ st 36 = [(sys.length : ℝ)] ∧
         st 44 = h ∧ st 45 = hl ∧ st 46 = hu ∧
         HistChain (D - t) sys h hl hu D sysInit)
     rfl rfl (by omega) rfl hctx0.1 hctx0.2.2.2.2.2.2.2.2.2.1
@@ -6990,9 +6990,9 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       set d := D - (t + 1)
       have hdeq : D - t = d + 1 := by
         omega
-      obtain ⟨a1, ma1⟩ := setSub_mok 49 15 2 rfl kc.1 hm3r kc.1.1.2.1
+      obtain ⟨a1, ma1⟩ := qv 49 15 2 rfl kc.1 hm3r kc.1.1.2.1
       obtain ⟨a2, ma2⟩ :=
-        setSub_mok 49 49 48 rfl ma1 (Function.update_self ..) (by
+        qv 49 49 48 rfl ma1 (Function.update_self ..) (by
           rw [Function.update_of_ne
             (by omega)]; exact htr)
       have hdv : ((D : ℕ) : ℝ) - 1 - (t : ℝ) = (d : ℝ) := by
@@ -7002,7 +7002,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       rw [hdv] at a2 ma2
       have ca2 := ctx_upd (ctx_upd kc 49 rfl rfl (((D : ℕ) : ℝ) - 1)) 49 rfl rfl (d : ℝ)
       have hcast : ∃ sy' : List (Ineq (d + 1)),
-          st 35 = sy'.flatMap encodeIneq ∧ st 36 = [(sy'.length : ℝ)] ∧
+          st 35 = sy'.flatMap qB ∧ st 36 = [(sy'.length : ℝ)] ∧
           HistChain (d + 1) sy' h hl hu D sysInit := by
         clear a1 ma1 a2 ma2 hdv ca2; revert sy ks ksc kch; rw [hdeq]
         intro sy ks ksc kch; exact ⟨sy, ks, ksc, kch⟩
@@ -7015,7 +7015,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 Function.update_of_ne (by omega)]; exact ksc')
           ⟨by simp [kn], by simp [kl], by simp [ku], by simp [kr]⟩
           ⟨by simp [kh], by simp [khl], by simp [khu]⟩ kch'
-      exact ⟨u3, safeExec_seq a1 (safeExec_seq a2 a3), cu3.1,
+      exact ⟨u3, qA a1 (qA a2 a3), cu3.1,
         (a3.2 48 rfl).trans (by
           rw [Function.update_of_ne (by omega),
             Function.update_of_ne (by omega)]; exact htr), cu3, kn3, kl3, ku3, kr3,
@@ -7023,16 +7023,16 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
   rcases hp1 with ⟨c1, kn1, kl1, ku1, kr1, sys0', h1, hl1, hu1, ks1, ksc1, kh1, khl1, khu1, kch1⟩
   have hsub0 : D - D = 0 := Nat.sub_self D
   have h0cast : ∃ sys0 : List (Ineq 0),
-      s1 35 = sys0.flatMap encodeIneq ∧ s1 36 = [(sys0.length : ℝ)] ∧
+      s1 35 = sys0.flatMap qB ∧ s1 36 = [(sys0.length : ℝ)] ∧
       HistChain 0 sys0 h1 hl1 hu1 D sysInit := by
     revert sys0' ks1 ksc1 kch1; rw [hsub0]; intro s a b c; exact ⟨s, a, b, c⟩
   obtain ⟨sys0, ks0, ksc0, kch0⟩ := h0cast
-  obtain ⟨e2, m2⟩ := setOne_mok 22 rfl c1.1
+  obtain ⟨e2, m2⟩ := qp 22 rfl c1.1
   obtain ⟨e3, m3⟩ := setTwo_mok 50 rfl m2
   have c3 := ctx_upd (ctx_upd c1 22 rfl rfl 1) 50 rfl rfl 2
-  obtain ⟨s4, e4, _, _, _, hp4⟩ := forNat_mok (idx := 23) (lim := 36) sys0.length
+  obtain ⟨s4, e4, _, _, _, hp4⟩ := qS (idx := 23) (lim := 36) sys0.length
     (fun t st => Ctx rs k m gs rx ry st ∧ st 50 = [2] ∧ st 43 = [] ∧
-      st 35 = (sys0.drop t).flatMap encodeIneq ∧
+      st 35 = (sys0.drop t).flatMap qB ∧
       st 22 = [if ∀ q ∈ sys0.take t, q.holds Fin.elim0 then 1 else 0])
     rfl rfl (by omega) rfl c3.1 (by
       rw [Function.update_of_ne (by omega),
@@ -7041,29 +7041,29 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
     (fun _ _ u ⟨kc, kw, kr, ks, ko⟩ =>
       ⟨ctx_upd kc 23 rfl rfl u, by simp [kw], by simp [kr], by simp [ks], by simp [ko]⟩)
     (fun i his st _ hi _ ⟨kc, kw, kr, ks, ko⟩ => by
-      have hds : (sys0.drop i).flatMap encodeIneq =
-          encodeIneq sys0[i] ++ (sys0.drop (i + 1)).flatMap encodeIneq := by
+      have hds : (sys0.drop i).flatMap qB =
+          qB sys0[i] ++ (sys0.drop (i + 1)).flatMap qB := by
         rw [List.drop_eq_getElem_cons his, List.flatMap_cons]
-      obtain ⟨u1, a1, mu1, ks1', kr1'⟩ := moveKeep_mok (src := 35) (dst := 43) (cnt := 50)
-        rfl rfl rfl (by omega) kc.1 (hds ▸ ks) kr (by rw [encodeIneq_len]; exact kw)
+      obtain ⟨u1, a1, mu1, ks1', kr1'⟩ := zJ (src := 35) (dst := 43) (cnt := 50)
+        rfl rfl rfl (by omega) kc.1 (hds ▸ ks) kr (by rw [qG]; exact kw)
       rw [List.append_nil] at kr1'
-      obtain ⟨a2, ma2⟩ := setZero_mok 27 rfl mu1
-      obtain ⟨u3, a3, mu3, hx3, p3⟩ := readAt_pres (arr := 43) (idx := 27) (dst := 29) (l :=
-        encodeIneq sys0[i]) (i := 0)
+      obtain ⟨a2, ma2⟩ := qR 27 rfl mu1
+      obtain ⟨u3, a3, mu3, hx3, p3⟩ := qc (arr := 43) (idx := 27) (dst := 29) (l :=
+        qB sys0[i]) (i := 0)
         rfl rfl rfl (by omega) ma2 (by
           rw [Function.update_of_ne (by omega)];
-          exact kr1') (by simp) (by rw [encodeIneq_len]; omega)
-      rw [encodeIneq_const sys0[i]] at hx3
-      obtain ⟨a4, ma4⟩ := setOne_mok 27 rfl mu3
-      obtain ⟨u5, a5, mu5, hy5, p5⟩ := readAt_pres (arr := 43) (idx := 27) (dst := 30) (l :=
-        encodeIneq sys0[i]) (i := 1)
+          exact kr1') (by simp) (by rw [qG]; omega)
+      rw [zQ sys0[i]] at hx3
+      obtain ⟨a4, ma4⟩ := qp 27 rfl mu3
+      obtain ⟨u5, a5, mu5, hy5, p5⟩ := qc (arr := 43) (idx := 27) (dst := 30) (l :=
+        qB sys0[i]) (i := 1)
         rfl rfl rfl (by omega) ma4
         (by
           rw [Function.update_of_ne (by omega)];
           exact ((p3 43 (by omega) (by omega) (by omega) (by omega)).trans
           (by rw [Function.update_of_ne (by omega)]; exact kr1')))
-        (by simp) (by rw [encodeIneq_len]; omega)
-      rw [encodeIneq_strict sys0[i]] at hy5
+        (by simp) (by rw [qG]; omega)
+      rw [zS sys0[i]] at hy5
       have hx5 : u5 29 = [sys0[i].const] :=
         (p5 29 (by omega) (by omega) (by omega) (by omega)).trans ((Function.update_of_ne
         (by omega) _ _).trans hx3)
@@ -7075,7 +7075,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       have ko5 := (g5 22 (by simp)).trans ((a1.2 22 rfl).trans ko)
       have htk : sys0.take (i + 1) = sys0.take i ++ [sys0[i]] := by
         rw [List.take_add_one, List.getElem?_eq_getElem his, Option.toList_some]
-      obtain ⟨u6, a6, mu6, ko6, p6⟩ := (show ∃ u6, SafeExec
+      obtain ⟨u6, a6, mu6, ko6, p6⟩ := (show ∃ u6, qF
           (.ifLE 2 30 (ifLt 29 1 .skip (setQ 22 0))
             (.ifLE 29 1 .skip (setQ 22 0))) u5 u6 ∧ MOK u6 ∧
           u6 22 = [if ∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0 then 1 else 0] ∧
@@ -7086,7 +7086,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
           obtain ⟨u6, b, mb, ko', p'⟩ := ifLE_go (Q := fun s' => MOK s' ∧ s' 22 =
             [if ∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0 then 1 else 0] ∧ ∀ s, s ≠ 22 → s ≠ 8 →
             s' s = u5 s) 29 1 .skip (setQ 22 0) hx5 mu5.1.1
-            (fun hle => ⟨u5, safeExec_skip u5, mu5, (by
+            (fun hle => ⟨u5, qK u5, mu5, (by
               have hiff_q : (∀ q ∈ sys0.take i, q.holds Fin.elim0) ↔
                   (∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0) :=
                 ⟨fun H q hq => by
@@ -7102,7 +7102,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                   · rw [if_neg hq', if_neg (fun h => hq' (hiff_q.mpr h))]))),
               fun _ _ _ => rfl⟩)
             (fun hnle => by
-              obtain ⟨es, ms⟩ := setZero_mok 22 rfl mu5
+              obtain ⟨es, ms⟩ := qR 22 rfl mu5
               have hnh : ¬ sys0[i].holds Fin.elim0 := fun h => hnle (hqh.mp h)
               exact ⟨_, es, ms, (by
                 have hnf : ¬ ∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0 :=
@@ -7111,13 +7111,13 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                     exact List.mem_append_right _ (List.mem_singleton_self _)))
                 rw [Function.update_self, if_neg hnf]),
                 fun s k1 _ => Function.update_of_ne k1 _ _⟩)
-          exact ⟨u6, safeExec_ifLE_false (by rw [mu5.1.2.1]; rfl) (by rw [hy5]; rfl) (by norm_num)
+          exact ⟨u6, qP (by rw [mu5.1.2.1]; rfl) (by rw [hy5]; rfl) (by norm_num)
             b, mb, ko', p'⟩
         · simp only [hs, if_true] at hy5 hqh
           obtain ⟨u6, b, mb, ko', p'⟩ := ifLt_go (Q := fun s' => MOK s' ∧ s' 22 =
             [if ∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0 then 1 else 0] ∧ ∀ s, s ≠ 22 → s ≠ 8 →
             s' s = u5 s) 29 1 .skip (setQ 22 0) hx5 mu5.1.1
-            (fun hlt => ⟨u5, safeExec_skip u5, mu5, (by
+            (fun hlt => ⟨u5, qK u5, mu5, (by
               have hiff_q : (∀ q ∈ sys0.take i, q.holds Fin.elim0) ↔
                   (∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0) :=
                 ⟨fun H q hq => by
@@ -7133,7 +7133,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                   · rw [if_neg hq', if_neg (fun h => hq' (hiff_q.mpr h))]))),
               fun _ _ _ => rfl⟩)
             (fun hge => by
-              obtain ⟨es, ms⟩ := setZero_mok 22 rfl mu5
+              obtain ⟨es, ms⟩ := qR 22 rfl mu5
               have hnh : ¬ sys0[i].holds Fin.elim0 := fun h => not_lt.mpr hge (hqh.mp h)
               exact ⟨_, es, ms, (by
                 have hnf : ¬ ∀ q ∈ sys0.take (i + 1), q.holds Fin.elim0 :=
@@ -7142,20 +7142,20 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                     exact List.mem_append_right _ (List.mem_singleton_self _)))
                 rw [Function.update_self, if_neg hnf]),
                 fun s k1 _ => Function.update_of_ne k1 _ _⟩)
-          exact ⟨u6, safeExec_ifLE_true (by rw [mu5.1.2.1]; rfl) (by rw [hy5]; rfl) le_rfl b,
+          exact ⟨u6, qO (by rw [mu5.1.2.1]; rfl) (by rw [hy5]; rfl) le_rfl b,
             mb, ko', p'⟩)
-      obtain ⟨u7, a7, mu7, kr7⟩ := clearN_mok (src := 43) (cnt := 50)
-        (pre := encodeIneq sys0[i]) (rest := []) rfl rfl mu6
+      obtain ⟨u7, a7, mu7, kr7⟩ := zc (src := 43) (cnt := 50)
+        (pre := qB sys0[i]) (rest := []) rfl rfl mu6
         (by
           rw [(p6 43 (by omega) (by omega)).trans ((g5 43 (by simp)).trans kr1'),
             List.append_nil])
         (by
-          rw [encodeIneq_len]; exact ((p6 50 (by omega) (by omega)).trans
+          rw [qG]; exact ((p6 50 (by omega) (by omega)).trans
             ((g5 50 (by simp)).trans ((a1.2 50 rfl).trans kw))))
-      have hex := safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-        (safeExec_seq a5 (safeExec_seq a6 a7)))))
-      have cu7 := ctx_transfer kc mu7 fun s hs => hex.2 s (by
-        simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+      have hex := qA a1 (qA a2 (qA a3 (qA a4
+        (qA a5 (qA a6 a7)))))
+      have cu7 := qk kc mu7 fun s hs => hex.2 s (by
+        simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
         rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl)
       exact ⟨u7, hex, mu7,
         (a7.2 23 rfl).trans ((p6 23 (by omega) (by omega)).trans
@@ -7182,16 +7182,16 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
   have khl4 : s4 45 = hl1 := (g4_pre 45 (by simp)).trans khl1
   have khu4 : s4 46 = hu1 := (g4_pre 46 (by simp)).trans khu1
   obtain ⟨sf, ebr, cf, hres⟩ := ifLE_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧
-      ((s' 16 = [0] ∧ WorkEmpty s' ∧ ¬ ∃ v, ∀ q ∈ sysInit, q.holds v) ∨
+      ((s' 16 = [0] ∧ zR s' ∧ ¬ ∃ v, ∀ q ∈ sysInit, q.holds v) ∨
        (s' 16 = [1] ∧ ∃ v, (∀ q ∈ sysInit, q.holds v) ∧
-         s' 0 = output (buildTiles m gs v))))
+         s' 0 = output (ql m gs v))))
     2 22 _ cleanupHistProg c4.1.1.2.1
     (ko4.trans (congrArg List.singleton (ite_congr rfl (fun _ => rfl) (fun _ => rfl))))
     (fun hle => by
       have hfeas : ∀ q ∈ sys0, q.holds Fin.elim0 := by
         by_contra h; rw [if_neg h] at hle;
         norm_num at hle
-      obtain ⟨s5, e5, _, _, _, hp5⟩ := forNat_mok (idx := 49) (lim := 15) D
+      obtain ⟨s5, e5, _, _, _, hp5⟩ := qS (idx := 49) (lim := 15) D
         (fun d st => Ctx rs k m gs rx ry st ∧ st 43 = [] ∧
           ∃ (v : Fin d → ℝ) (sysd : List (Ineq d)) (h hl hu : List ℝ),
             st 47 = List.ofFn v ∧ (∀ q ∈ sysd, q.holds v) ∧
@@ -7209,8 +7209,8 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
             histChain_unstep hdD kch
           obtain ⟨u1, eb, mu1, hdr1, kr1, kso1, kh1', khl1', khu1'⟩ :=
             backStepProg_spec kc.1 hdr kr kso kh khl khu
-          have cu1 := ctx_transfer kc mu1 fun s hs => eb.2 s (by
-            simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+          have cu1 := qk kc mu1 fun s hs => eb.2 s (by
+            simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
             rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl)
           have hwit := pickWitness_spec v ls us fun l hl' u hu' => khv _ (hpair l hl' u hu')
           have khv' : ∀ q ∈ sys', q.holds (Fin.snoc v (pickWitness v ls us)) :=
@@ -7221,9 +7221,9 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       obtain ⟨rfl, _, _, _⟩ := histChain_eq kch5
       have kio5 : s5 0 = [] := (e5.2 0 rfl).trans kio4
       have hgsl := c5.2.2.2.2.2.2.2.2.2.2.1
-      let tiles := buildTiles m gs v
+      let tiles := ql m gs v
       have htl : tiles.length = m := buildTiles_length m gs v
-      obtain ⟨s6, e6, _, _, _, hp6⟩ := forNat_mok (idx := 23) (lim := 13) (body :=
+      obtain ⟨s6, e6, _, _, _, hp6⟩ := qS (idx := 23) (lim := 13) (body :=
         Prog.seq (setSub 24 13 2)
   (Prog.seq (setSub 24 24 23)
   (Prog.seq (setMul 27 24 6)
@@ -7246,9 +7246,9 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
           set j := m - 1 - i
           have hjm : j < m := by
             omega
-          obtain ⟨a1, ma1⟩ := setSub_mok 24 13 2 rfl kc.1 hmr kc.1.1.2.1
+          obtain ⟨a1, ma1⟩ := qv 24 13 2 rfl kc.1 hmr kc.1.1.2.1
           obtain ⟨a2, ma2⟩ :=
-            setSub_mok 24 24 23 rfl ma1 (Function.update_self ..) (by
+            qv 24 24 23 rfl ma1 (Function.update_self ..) (by
               rw [Function.update_of_ne
                 (by omega)]; exact hir)
           have hjv : (m : ℝ) - 1 - (i : ℝ) = (j : ℝ) := by
@@ -7257,15 +7257,15 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
             (conv_lhs => rw [this]); push_cast; ring
           rw [hjv] at a2 ma2
           obtain ⟨a3, ma3⟩ :=
-            setMul_mok 27 24 6 rfl ma2 (Function.update_self ..) ma2.1.2.2.2.2.2.1
+            qX 27 24 6 rfl ma2 (Function.update_self ..) ma2.1.2.2.2.2.2.1
           have hpv : (j : ℝ) * 3 = ((3 * j : ℕ) : ℝ) := by
             push_cast; ring
           rw [hpv] at a3 ma3
-          obtain ⟨a4, ma4⟩ := setAdd_mok 28 27 5 rfl ma3 (Function.update_self ..) ma3.1.2.2.2.2.1
+          obtain ⟨a4, ma4⟩ := qM 28 27 5 rfl ma3 (Function.update_self ..) ma3.1.2.2.2.2.1
           have hq2 : ((3 * j : ℕ) : ℝ) + 2 = ((3 * j + 2 : ℕ) : ℝ) := by
             push_cast; ring
           rw [hq2] at a4 ma4
-          obtain ⟨u5, a5, mu5, hx5, p5⟩ := readAt_pres (arr := 47) (idx := 28) (dst := 29)
+          obtain ⟨u5, a5, mu5, hx5, p5⟩ := qc (arr := 47) (idx := 28) (dst := 29)
             rfl rfl rfl (by omega) (l := List.ofFn v) (i :=
               3 * j + 2) ma4 (by
                 rw [Function.update_of_ne (by omega),
@@ -7273,9 +7273,9 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                   Function.update_of_ne (by omega)];
                 exact ks) (Function.update_self ..) (by rw [List.length_ofFn]; omega)
           simp only [List.getElem_ofFn] at hx5
-          have a6 := safeExec_copy (st := u5) (a := 29) (d := 0) (by rw [hx5]; rfl)
-          have mu6 := mok_upd_arr (a := 0) mu5 rfl (v ⟨3 * j + 2, by omega⟩ :: u5 0)
-          obtain ⟨a7, ma7⟩ := setAdd_mok 28 27 2 rfl mu6
+          have a6 := qV (st := u5) (a := 29) (d := 0) (by rw [hx5]; rfl)
+          have mu6 := qY (a := 0) mu5 rfl (v ⟨3 * j + 2, by omega⟩ :: u5 0)
+          obtain ⟨a7, ma7⟩ := qM 28 27 2 rfl mu6
             ((Function.update_of_ne (by omega) _ _).trans
               ((p5 27 (by omega) (by omega) (by omega) (by omega)).trans
                 ((Function.update_of_ne (by omega) _ _).trans (Function.update_self ..))))
@@ -7283,7 +7283,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
           have hq1 : ((3 * j : ℕ) : ℝ) + 1 = ((3 * j + 1 : ℕ) : ℝ) := by
             push_cast; ring
           rw [hq1] at a7 ma7
-          obtain ⟨u8, a8, mu8, hx8, p8⟩ := readAt_pres (arr := 47) (idx := 28) (dst := 29)
+          obtain ⟨u8, a8, mu8, hx8, p8⟩ := qc (arr := 47) (idx := 28) (dst := 29)
             (l := List.ofFn v) (i := 3 * j + 1) rfl rfl rfl (by omega) ma7
             ((Function.update_of_ne (by omega) _ _).trans
               ((Function.update_of_ne (by omega) _ _).trans
@@ -7294,9 +7294,9 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                         Function.update_of_ne (by omega : 47 ≠ 24)]; exact ks))))
             (Function.update_self ..) (by rw [List.length_ofFn]; omega)
           simp only [List.getElem_ofFn] at hx8
-          have a9 := safeExec_copy (st := u8) (a := 29) (d := 0) (by rw [hx8]; rfl)
-          have mu9 := mok_upd_arr (a := 0) mu8 rfl (v ⟨3 * j + 1, by omega⟩ :: u8 0)
-          obtain ⟨u10, a10, mu10, hx10, p10⟩ := readAt_pres (arr := 47) (idx := 27) (dst := 29)
+          have a9 := qV (st := u8) (a := 29) (d := 0) (by rw [hx8]; rfl)
+          have mu9 := qY (a := 0) mu8 rfl (v ⟨3 * j + 1, by omega⟩ :: u8 0)
+          obtain ⟨u10, a10, mu10, hx10, p10⟩ := qc (arr := 47) (idx := 27) (dst := 29)
             (l := List.ofFn v) (i := 3 * j) rfl rfl rfl (by omega) mu9
             (by
               rw [Function.update_of_ne (by omega),
@@ -7315,9 +7315,9 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
               exact Function.update_self ..)
             (by rw [List.length_ofFn]; omega)
           simp only [List.getElem_ofFn] at hx10
-          have a11 := safeExec_copy (st := u10) (a := 29) (d := 0) (by rw [hx10]; rfl)
-          have mu11 := mok_upd_arr (a := 0) mu10 rfl (v ⟨3 * j, by omega⟩ :: u10 0)
-          obtain ⟨u12, a12, mu12, hx12, p12⟩ := readNat_pres (arr := 17) (idx := 24) (dst := 29)
+          have a11 := qV (st := u10) (a := 29) (d := 0) (by rw [hx10]; rfl)
+          have mu11 := qY (a := 0) mu10 rfl (v ⟨3 * j, by omega⟩ :: u10 0)
+          obtain ⟨u12, a12, mu12, hx12, p12⟩ := qU (arr := 17) (idx := 24) (dst := 29)
             (l := gs) (i := j) rfl rfl rfl (by omega) mu11
             (by
               rw [Function.update_of_ne (by omega),
@@ -7339,11 +7339,11 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 Function.update_of_ne (by omega), Function.update_of_ne (by omega)]
               exact Function.update_self ..)
             (hgsl.symm ▸ hjm)
-          have a13 := safeExec_copy (st := u12) (a := 29) (d := 0) (by rw [hx12]; rfl)
-          have mu13 := mok_upd_arr (a := 0) mu12 rfl (((gs.getD j 0 : ℕ) : ℝ) :: u12 0)
-          have hex := safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-            (safeExec_seq a5 (safeExec_seq a6 (safeExec_seq a7 (safeExec_seq a8
-            (safeExec_seq a9 (safeExec_seq a10 (safeExec_seq a11 (safeExec_seq a12 a13)))))))))))
+          have a13 := qV (st := u12) (a := 29) (d := 0) (by rw [hx12]; rfl)
+          have mu13 := qY (a := 0) mu12 rfl (((gs.getD j 0 : ℕ) : ℝ) :: u12 0)
+          have hex := qA a1 (qA a2 (qA a3 (qA a4
+            (qA a5 (qA a6 (qA a7 (qA a8
+            (qA a9 (qA a10 (qA a11 (qA a12 a13)))))))))))
           have gs_eq : ∀ s ∈ ([23, 47, 12, 17, 18, 19, 10, 11, 13, 14, 15] : List ℕ),
               put u12 0 ((gs.getD j 0 : ℕ) : ℝ) s = st s := fun s hs => by
             simp only [List.mem_cons, List.not_mem_nil, or_false] at hs
@@ -7359,8 +7359,8 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                    p5 _ (by omega) (by omega) (by omega) (by omega),
                    Function.update_of_ne (by omega), Function.update_of_ne (by omega),
                    Function.update_of_ne (by omega), Function.update_of_ne (by omega)])
-          have cu13 := ctx_transfer kc mu13 fun s hs => gs_eq s (by
-            simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+          have cu13 := qk kc mu13 fun s hs => gs_eq s (by
+            simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
             rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> simp)
           have hio13 : put u12 0 ((gs.getD j 0 : ℕ) : ℝ) 0 =
               output (tiles.drop (m - (i + 1))) := by
@@ -7372,7 +7372,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
                 Tile.mk (gs.getD j 0) (v ⟨3 * j, by omega⟩) (v ⟨3 * j + 1, by omega⟩)
                   (v ⟨3 * j + 2, by omega⟩) :: tiles.drop (m - i) := by
               rw [List.drop_eq_getElem_cons (by rw [htl]; omega), ← hs1]
-              exact congrArg (· :: tiles.drop (m - i)) (by simp [tiles, buildTiles, hs2])
+              exact congrArg (· :: tiles.drop (m - i)) (by simp [tiles, ql, hs2])
             rw [hdrop]; simp only [output, List.flatMap_cons, List.cons_append, List.nil_append,
               put, Function.update_self]
             rw [p12 0 (by omega) (by omega) (by omega) (by omega), Function.update_self,
@@ -7384,15 +7384,15 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
             (gs_eq 47 (by simp)).trans ks, hio13⟩)
       rcases hp6 with ⟨c6, kso6, kio6⟩
       rw [Nat.sub_self, List.drop_zero] at kio6
-      obtain ⟨s7, e7, m7, _⟩ := clearN_mok (src := 47) (cnt := 15) (pre := List.ofFn v)
+      obtain ⟨s7, e7, m7, _⟩ := zc (src := 47) (cnt := 15) (pre := List.ofFn v)
         (rest := []) rfl rfl c6.1 (by rw [kso6, List.append_nil])
         (by rw [List.length_ofFn]; exact c6.2.2.2.2.2.2.2.2.2.1)
-      obtain ⟨e8, m8⟩ := setOne_mok 16 rfl m7
-      have c8 := ctx_upd (ctx_transfer c6 m7 fun s hs => e7.2 s (by
-        simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+      obtain ⟨e8, m8⟩ := qp 16 rfl m7
+      have c8 := ctx_upd (qk c6 m7 fun s hs => e7.2 s (by
+        simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
         rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl))
         16 rfl rfl 1
-      exact ⟨_, safeExec_seq e5 (safeExec_seq e6 (safeExec_seq e7 e8)), c8,
+      exact ⟨_, qA e5 (qA e6 (qA e7 e8)), c8,
         Or.inr ⟨Function.update_self .., v, khv5,
           (Function.update_of_ne (by omega) _ _).trans ((e7.2 0 rfl).trans kio6)⟩⟩)
     (fun hnle => by
@@ -7402,7 +7402,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
         exact hinfeas fun q hq => by
           have : v0 = Fin.elim0 := funext fun i => nomatch i
           exact this ▸ hv0 q hq
-      obtain ⟨s5, e5, _, _, _, hp5⟩ := forNat_mok (idx := 49) (lim := 15) D
+      obtain ⟨s5, e5, _, _, _, hp5⟩ := qS (idx := 49) (lim := 15) D
         (fun d st => Ctx rs k m gs rx ry st ∧
           ∃ (sysd : List (Ineq d)) (h hl hu : List ℝ),
             st 44 = h ∧ st 45 = hl ∧ st 46 = hu ∧
@@ -7415,51 +7415,51 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
         (fun d hdD st _ hdr _ ⟨kc, syd, h, hl, hu, kh, khl, khu, kch⟩ => by
           obtain ⟨sys', ls, us, h', hl', hu', rfl, rfl, rfl, kch', _, _⟩ :=
             histChain_unstep hdD kch
-          obtain ⟨a1, ma1⟩ := setAdd_mok 50 49 5 rfl kc.1 hdr kc.1.1.2.2.2.2.1
-          obtain ⟨a2, ma2⟩ := setCopy_mok 42 46 rfl ma1 (by
+          obtain ⟨a1, ma1⟩ := qM 50 49 5 rfl kc.1 hdr kc.1.1.2.2.2.2.1
+          obtain ⟨a2, ma2⟩ := zA 42 46 rfl ma1 (by
             rw [Function.update_of_ne (by omega),
               khu]; rfl)
-          have a3 := safeExec_pop (st :=
+          have a3 := qm (st :=
             Function.update (Function.update st 50 [(d : ℝ) + 2]) 42 [(us.length : ℝ)]) (d :=
             46) (by
               rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega)];
               exact khu)
-          have ma3 := mok_upd_arr (a := 46) ma2 rfl hu'
-          obtain ⟨a4, ma4⟩ := setCopy_mok 40 45 rfl ma3 (by
+          have ma3 := qY (a := 46) ma2 rfl hu'
+          obtain ⟨a4, ma4⟩ := zA 40 45 rfl ma3 (by
             rw [Function.update_of_ne (by omega),
               Function.update_of_ne (by omega), Function.update_of_ne (by omega), khl]; rfl)
-          have a5 := safeExec_pop (st :=
+          have a5 := qm (st :=
             Function.update (Function.update (Function.update (Function.update st 50 [(d : ℝ)
             + 2]) 42 [(us.length : ℝ)]) 46 hu') 40 [(ls.length : ℝ)]) (d :=
             45) (by
               rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
                 Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact khl)
-          have ma5 := mok_upd_arr (a := 45) ma4 rfl hl'
+          have ma5 := qY (a := 45) ma4 rfl hl'
           obtain ⟨a6, ma6⟩ :=
-            setAdd_mok 32 42 40 rfl ma5 (by
+            qM 32 42 40 rfl ma5 (by
               rw [Function.update_of_ne (by omega),
                 Function.update_of_ne (by omega), Function.update_of_ne (by omega)];
               exact Function.update_self ..) (by
               rw [Function.update_of_ne (by omega)];
               exact Function.update_self ..)
           obtain ⟨a7, ma7⟩ :=
-            setMul_mok 32 32 50 rfl ma6 (Function.update_self ..) (by
+            qX 32 32 50 rfl ma6 (Function.update_self ..) (by
               rw [Function.update_of_ne
                 (by omega), Function.update_of_ne (by omega), Function.update_of_ne (by omega),
             Function.update_of_ne (by omega), Function.update_of_ne (by omega)];
               exact Function.update_self ..)
           have hpre_l : ((us.length : ℝ) + (ls.length : ℝ)) * ((d : ℝ) + 2) =
-              (((us.flatMap encodeIneq ++ ls.flatMap encodeIneq).length : ℕ) : ℝ) := by
-            rw [List.length_append, flatMap_encodeIneq_len, flatMap_encodeIneq_len]
+              (((us.flatMap qB ++ ls.flatMap qB).length : ℕ) : ℝ) := by
+            rw [List.length_append, qz, qz]
             push_cast; ring
           rw [hpre_l] at a7 ma7
-          obtain ⟨u8, a8, mu8, kh8⟩ := clearN_mok (src := 44) (cnt := 32)
-            (pre := us.flatMap encodeIneq ++ ls.flatMap encodeIneq) (rest := h')
+          obtain ⟨u8, a8, mu8, kh8⟩ := zc (src := 44) (cnt := 32)
+            (pre := us.flatMap qB ++ ls.flatMap qB) (rest := h')
             rfl rfl ma7 (by simp [kh, List.append_assoc]) (Function.update_self ..)
-          have hex := safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-            (safeExec_seq a5 (safeExec_seq a6 (safeExec_seq a7 a8))))))
-          have cu8 := ctx_transfer kc mu8 fun s hs => hex.2 s (by
-            simp only [isCtxStack, Bool.or_eq_true, beq_iff_eq] at hs
+          have hex := qA a1 (qA a2 (qA a3 (qA a4
+            (qA a5 (qA a6 (qA a7 a8))))))
+          have cu8 := qk kc mu8 fun s hs => hex.2 s (by
+            simp only [qg, Bool.or_eq_true, beq_iff_eq] at hs
             rcases hs with ((((((((rfl|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl)|rfl) <;> rfl)
           exact ⟨u8, hex, mu8, (hex.2 49 rfl).trans hdr, cu8, sys', h', hl', hu',
             kh8, (a8.2 45 rfl).trans (by
@@ -7471,7 +7471,7 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
               Function.update_of_ne (by omega)]; exact Function.update_self ..), kch'⟩)
       rcases hp5 with ⟨c5, _, h5, hl5, hu5, kh5, khl5, khu5, kch5⟩
       obtain ⟨_, rfl, rfl, rfl⟩ := histChain_eq kch5
-      have we : WorkEmpty s5 :=
+      have we : zR s5 :=
         ⟨(e5.2 0 rfl).trans kio4, (e5.2 35 rfl).trans ks4,
          (e5.2 37 rfl).trans ((g4_pre 37 (by simp)).trans kn1),
          (e5.2 39 rfl).trans ((g4_pre 39 (by simp)).trans kl1),
@@ -7480,22 +7480,22 @@ lemma fmSolveProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ}
       have hd5 : s5 16 = [0] :=
         (e5.2 16 rfl).trans ((g4_pre 16 (by simp)).trans ((e1.2 16 rfl).trans hd0))
       exact ⟨s5, e5, c5, Or.inl ⟨hd5, we, hnosat⟩⟩)
-  exact ⟨sf, safeExec_seq e1 (safeExec_seq e2 (safeExec_seq e3 (safeExec_seq e4 ebr))), cf, hres⟩
+  exact ⟨sf, qA e1 (qA e2 (qA e3 (qA e4 ebr))), cf, hres⟩
 
 def testConfigProg : Prog :=
   Prog.seq checkValidProg
   (.ifLE 2 22 (Prog.seq buildSysProg fmSolveProg) .skip)
 
 lemma testConfigProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st0 : Stacks}
-    (hctx0 : Ctx rs k m gs rx ry st0) (hd0 : st0 16 = [0]) (hwe0 : WorkEmpty st0) :
-    ∃ stf, SafeExec testConfigProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
-      ((stf 16 = [0] ∧ WorkEmpty stf ∧
-        ¬ (ValidConfig rs.length k m gs rx ry ∧ ∃ v, Realizes rs m rx ry v)) ∨
-       (stf 16 = [1] ∧ ValidConfig rs.length k m gs rx ry ∧
-        ∃ v, Realizes rs m rx ry v ∧ stf 0 = output (buildTiles m gs v))) := by
+    (hctx0 : Ctx rs k m gs rx ry st0) (hd0 : st0 16 = [0]) (hwe0 : zR st0) :
+    ∃ stf, qF testConfigProg st0 stf ∧ Ctx rs k m gs rx ry stf ∧
+      ((stf 16 = [0] ∧ zR stf ∧
+        ¬ (qt rs.length k m gs rx ry ∧ ∃ v, zY rs m rx ry v)) ∨
+       (stf 16 = [1] ∧ qt rs.length k m gs rx ry ∧
+        ∃ v, zY rs m rx ry v ∧ stf 0 = output (ql m gs v))) := by
   obtain ⟨s1, e1, c1, ho1⟩ := checkValidProg_spec hctx0
   have hd1 : s1 16 = [0] := (e1.2 16 rfl).trans hd0
-  have hwe1 : WorkEmpty s1 :=
+  have hwe1 : zR s1 :=
     ⟨(e1.2 0 rfl).trans hwe0.1, (e1.2 35 rfl).trans hwe0.2.1,
      (e1.2 37 rfl).trans hwe0.2.2.1, (e1.2 39 rfl).trans hwe0.2.2.2.1,
      (e1.2 41 rfl).trans hwe0.2.2.2.2.1, (e1.2 43 rfl).trans hwe0.2.2.2.2.2.1,
@@ -7503,13 +7503,13 @@ lemma testConfigProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
      (e1.2 46 rfl).trans hwe0.2.2.2.2.2.2.2.2.1,
      (e1.2 47 rfl).trans hwe0.2.2.2.2.2.2.2.2.2⟩
   obtain ⟨sf, ebr, cf, hres⟩ := ifLE_go (Q := fun s' => Ctx rs k m gs rx ry s' ∧
-      ((s' 16 = [0] ∧ WorkEmpty s' ∧
-        ¬ (ValidConfig rs.length k m gs rx ry ∧ ∃ v, Realizes rs m rx ry v)) ∨
-       (s' 16 = [1] ∧ ValidConfig rs.length k m gs rx ry ∧
-        ∃ v, Realizes rs m rx ry v ∧ s' 0 = output (buildTiles m gs v))))
+      ((s' 16 = [0] ∧ zR s' ∧
+        ¬ (qt rs.length k m gs rx ry ∧ ∃ v, zY rs m rx ry v)) ∨
+       (s' 16 = [1] ∧ qt rs.length k m gs rx ry ∧
+        ∃ v, zY rs m rx ry v ∧ s' 0 = output (ql m gs v))))
     2 22 _ .skip c1.1.1.2.1 ho1
     (fun hle => by
-      have hvc : ValidConfig rs.length k m gs rx ry := by
+      have hvc : qt rs.length k m gs rx ry := by
         by_contra h; rw [if_neg h] at hle;
         norm_num at hle
       obtain ⟨s2, e2, c2, hr2, sys, hs2, hsc2, hiff⟩ :=
@@ -7521,20 +7521,20 @@ lemma testConfigProg_spec {rs : List Rect} {k m : ℕ} {gs rx ry : List ℕ} {st
          (e2.2 45 rfl).trans hwe1.2.2.2.2.2.2.2.1,
          (e2.2 46 rfl).trans hwe1.2.2.2.2.2.2.2.2.1,
          (e2.2 47 rfl).trans hwe1.2.2.2.2.2.2.2.2.2⟩
-      refine ⟨s3, safeExec_seq e2 e3, c3, ?_⟩
+      refine ⟨s3, qA e2 e3, c3, ?_⟩
       rcases hr3 with ⟨hd3, hwe3, hns⟩ | ⟨hd3, v, hv, hio3⟩
       · exact Or.inl ⟨hd3, hwe3, fun ⟨_, v, hrv⟩ => hns ⟨v, (hiff v).mpr hrv⟩⟩
       · exact Or.inr ⟨hd3, hvc, v, (hiff v).mp hv, hio3⟩)
     (fun hnle => by
-      have hnvc : ¬ ValidConfig rs.length k m gs rx ry := fun h => hnle (by rw [if_pos h])
-      exact ⟨s1, safeExec_skip s1, c1, Or.inl ⟨hd1, hwe1, fun h => hnvc h.1⟩⟩)
-  exact ⟨sf, safeExec_seq e1 ebr, cf, hres⟩
+      have hnvc : ¬ qt rs.length k m gs rx ry := fun h => hnle (by rw [if_pos h])
+      exact ⟨s1, qK s1, c1, Or.inl ⟨hd1, hwe1, fun h => hnvc h.1⟩⟩)
+  exact ⟨sf, qA e1 ebr, cf, hres⟩
 
 def initScalars : List ℕ → Prog
   | [] => .skip
   | r :: rs => Prog.seq (.raw (.push r 0)) (initScalars rs)
 
-def scalarRegs : List ℕ := ((List.range 55).filter isScalar)
+def zh : List ℕ := ((List.range 55).filter qN)
 
 def initProg : Prog :=
   Prog.seq (.raw (.push 1 0))
@@ -7545,17 +7545,17 @@ def initProg : Prog :=
   (Prog.seq (.raw (.push 6 3))
   (Prog.seq (.raw (.push 7 4))
   (Prog.seq (.raw (.push 9 0))
-  (Prog.seq (initScalars scalarRegs)
+  (Prog.seq (initScalars zh)
   (Prog.seq (setCopy 10 0)
   (Prog.seq (.raw (.pop 0))
   (Prog.seq (setCopy 11 0)
   (Prog.seq (.raw (.pop 0))
   (Prog.seq (setMul 32 7 11)
-  (Prog.seq (moveKeep 0 12 32)
+  (Prog.seq (zI 0 12 32)
   (Prog.seq (setQ 13 1)
   (setQ 16 0))))))))))))))))
 
-def searchBodyProg : Prog :=
+def zy : Prog :=
   Prog.seq (setMul 27 5 11)
   (Prog.seq (setMul 28 5 13)
   (Prog.seq (setAdd 14 27 28)
@@ -7569,25 +7569,25 @@ def searchBodyProg : Prog :=
 
 def mainProg : Prog :=
   Prog.seq initProg
-  (.whileLE 16 1 searchBodyProg)
+  (.whileLE 16 1 zy)
 
 def fullProg : List Op := mainProg.compile 0 ++ [.halt]
 
 lemma initScalars_spec (l : List ℕ) (st0 : Stacks) (hl : l.Nodup)
     (hempty : ∀ r ∈ l, st0 r = []) :
-    ∃ stf, SafeExec (initScalars l) st0 stf ∧
+    ∃ stf, qF (initScalars l) st0 stf ∧
       (∀ r ∈ l, stf r = [0]) ∧ (∀ s, s ∉ l → stf s = st0 s) := by
   induction l generalizing st0 with
-  | nil => exact ⟨st0, safeExec_skip st0, fun _ h => False.elim (List.not_mem_nil h), fun _ _ =>
+  | nil => exact ⟨st0, qK st0, fun _ h => False.elim (List.not_mem_nil h), fun _ _ =>
       rfl⟩
   | cons r rs ih =>
     rw [List.nodup_cons] at hl
-    have e1 := safeExec_push r 0 st0
+    have e1 := qT r 0 st0
     set s1 := put st0 r ((0 : ℚ) : ℝ)
     obtain ⟨sf, ef, h1, h2⟩ := ih s1 hl.2 fun x hx => by
       simp only [s1, put, Function.update_of_ne (fun e : x = r => hl.1 (e ▸ hx))]
       exact hempty x (List.mem_cons_of_mem _ hx)
-    refine ⟨sf, safeExec_seq e1 ef, fun x hx => ?_, fun s hs => ?_⟩
+    refine ⟨sf, qA e1 ef, fun x hx => ?_, fun s hs => ?_⟩
     · rcases List.mem_cons.mp hx with rfl | hx
       · rw [h2 x hl.1]; simp [s1, put, hempty x List.mem_cons_self]
       · exact h1 x hx
@@ -7603,31 +7603,31 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
   set stc : Stacks := put (put (put (put (put (put (put (put st0 1 ((0 : ℚ) : ℝ))
     2 ((1 : ℚ) : ℝ)) 3 ((1 / 2 : ℚ) : ℝ)) 4 ((-1 : ℚ) : ℝ))
     5 ((2 : ℚ) : ℝ)) 6 ((3 : ℚ) : ℝ)) 7 ((4 : ℚ) : ℝ)) 9 ((0 : ℚ) : ℝ)
-  have ec : SafeExec _ st0 stc := safeExec_seq (safeExec_push 1 0 st0)
-    (safeExec_seq (safeExec_push 2 1 _)
-    (safeExec_seq (safeExec_push 3 (1 / 2) _)
-    (safeExec_seq (safeExec_push 4 (-1) _)
-    (safeExec_seq (safeExec_push 5 2 _)
-    (safeExec_seq (safeExec_push 6 3 _)
-    (safeExec_seq (safeExec_push 7 4 _)
-      (safeExec_push 9 0 _)))))))
-  have hnd : scalarRegs.Nodup := List.nodup_range.filter _
-  have hmem_sc : ∀ r, r ∈ scalarRegs ↔ isScalar r = true := fun r => by
-    simp only [scalarRegs, List.mem_filter, List.mem_range]
+  have ec : qF _ st0 stc := qA (qT 1 0 st0)
+    (qA (qT 2 1 _)
+    (qA (qT 3 (1 / 2) _)
+    (qA (qT 4 (-1) _)
+    (qA (qT 5 2 _)
+    (qA (qT 6 3 _)
+    (qA (qT 7 4 _)
+      (qT 9 0 _)))))))
+  have hnd : zh.Nodup := List.nodup_range.filter _
+  have hmem_sc : ∀ r, r ∈ zh ↔ qN r = true := fun r => by
+    simp only [zh, List.mem_filter, List.mem_range]
     refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
     by_contra hge
-    have hf : isScalar r = false := by
-      simp [isScalar]; omega
+    have hf : qN r = false := by
+      simp [qN]; omega
     rw [h] at hf; cases hf
-  obtain ⟨sti, eis, his1, his2⟩ := initScalars_spec scalarRegs stc hnd fun r hr => by
-    have b := isScalar_bounds ((hmem_sc r).mp hr)
+  obtain ⟨sti, eis, his1, his2⟩ := initScalars_spec zh stc hnd fun r hr => by
+    have b := qE ((hmem_sc r).mp hr)
     have : r > 9 := b.1
     simp [stc, put, st0, Function.update_of_ne (by omega : r ≠ 9),
       Function.update_of_ne (by omega : r ≠ 7), Function.update_of_ne (by omega : r ≠ 6),
       Function.update_of_ne (by omega : r ≠ 5), Function.update_of_ne (by omega : r ≠ 4),
       Function.update_of_ne (by omega : r ≠ 3), Function.update_of_ne (by omega : r ≠ 2),
       Function.update_of_ne (by omega : r ≠ 1), Function.update_of_ne (by omega : r ≠ 0)]
-  have hnot_sc : ∀ s, isScalar s = false → s ∉ scalarRegs := fun s hs h => by
+  have hnot_sc : ∀ s, qN s = false → s ∉ zh := fun s hs h => by
     rw [(hmem_sc s).mp h] at hs; cases hs
   have hmi : MOK sti := by
     refine ⟨⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, fun r hr => ?_⟩
@@ -7645,7 +7645,7 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
   have hio_i : sti 0 = input rs k := by
     rw [his2 0 (hnot_sc 0 rfl)]; simp [stc, put, st0]
   have harr_empty : ∀ a, isArr a = true → a ≠ 0 → sti a = [] := fun a ha hne => by
-    have ba := isArr_bounds ha
+    have ba := qL ha
     rw [his2 a (hnot_sc a ba.2.2)]
     have ha9 : 9 < a := by
       rcases ba.1 with rfl | h; exact absurd rfl hne; exact h
@@ -7660,44 +7660,44 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     induction rs with
     | nil => simp
     | cons r rest ih => simp [List.flatMap_cons, ih]; omega
-  obtain ⟨u1, mu1⟩ := setCopy_mok 10 0 rfl hmi (by simp [hio_i, input]; try rfl)
-  have u2 := safeExec_pop (st := Function.update sti 10 [(k : ℝ)]) (d := 0) (x := (k : ℝ)) (xs :=
+  obtain ⟨u1, mu1⟩ := zA 10 0 rfl hmi (by simp [hio_i, input]; try rfl)
+  have u2 := qm (st := Function.update sti 10 [(k : ℝ)]) (d := 0) (x := (k : ℝ)) (xs :=
     (rs.length : ℝ) :: cs) (by rw [Function.update_of_ne (by omega)]; exact hio_i)
-  have mu2 := mok_upd_arr (a := 0) mu1 rfl ((rs.length : ℝ) :: cs)
-  obtain ⟨u3, mu3⟩ := setCopy_mok 11 0 rfl mu2 (by rw [Function.update_self]; rfl)
-  have u4 := safeExec_pop (st :=
+  have mu2 := qY (a := 0) mu1 rfl ((rs.length : ℝ) :: cs)
+  obtain ⟨u3, mu3⟩ := zA 11 0 rfl mu2 (by rw [Function.update_self]; rfl)
+  have u4 := qm (st :=
     Function.update (Function.update (Function.update sti 10 [(k : ℝ)]) 0 ((rs.length : ℝ) :: cs))
     11 [(rs.length : ℝ)]) (d := 0) (x := (rs.length : ℝ)) (xs :=
     cs) (by rw [Function.update_of_ne (by omega), Function.update_self])
-  have mu4 := mok_upd_arr (a := 0) mu3 rfl cs
+  have mu4 := qY (a := 0) mu3 rfl cs
   obtain ⟨u5, mu5⟩ :=
-    setMul_mok 32 7 11 rfl mu4 mu4.1.2.2.2.2.2.2.1 (by
+    qX 32 7 11 rfl mu4 mu4.1.2.2.2.2.2.2.1 (by
       rw [Function.update_of_ne (by omega)];
       exact Function.update_self ..)
   have hwcs : 4 * (rs.length : ℝ) = (cs.length : ℝ) := by
     rw [hcsl]; push_cast; ring
   rw [hwcs] at u5 mu5
-  obtain ⟨stm0, u6, mm0, hio0, hcs0⟩ := moveKeep_mok (src := 0) (dst := 12) (cnt := 32)
+  obtain ⟨stm0, u6, mm0, hio0, hcs0⟩ := zJ (src := 0) (dst := 12) (cnt := 32)
     (pre := cs) (rest := []) (dst0 := []) rfl rfl rfl (by omega) mu5
     (by rw [Function.update_of_ne (by omega), Function.update_self, List.append_nil])
     (by
       (repeat rw [Function.update_of_ne (by omega)]);
       exact harr_empty 12 rfl (by omega)) (Function.update_self ..)
   rw [List.append_nil] at hcs0
-  obtain ⟨u7, mm1⟩ := setOne_mok 13 rfl mm0
-  obtain ⟨u8, mm2⟩ := setZero_mok 16 rfl mm1
-  have etail := safeExec_seq eis (safeExec_seq u1 (safeExec_seq u2 (safeExec_seq u3
-    (safeExec_seq u4 (safeExec_seq u5 (safeExec_seq u6 (safeExec_seq u7 u8)))))))
+  obtain ⟨u7, mm1⟩ := qp 13 rfl mm0
+  obtain ⟨u8, mm2⟩ := qR 16 rfl mm1
+  have etail := qA eis (qA u1 (qA u2 (qA u3
+    (qA u4 (qA u5 (qA u6 (qA u7 u8)))))))
   have _ := ec
-  have einit : SafeExec initProg st0 _ :=
-    safeExec_seq (safeExec_push 1 0 st0)
-      (safeExec_seq (safeExec_push 2 1 _)
-      (safeExec_seq (safeExec_push 3 (1 / 2) _)
-      (safeExec_seq (safeExec_push 4 (-1) _)
-      (safeExec_seq (safeExec_push 5 2 _)
-      (safeExec_seq (safeExec_push 6 3 _)
-      (safeExec_seq (safeExec_push 7 4 _)
-        (safeExec_seq (safeExec_push 9 0 _) etail)))))))
+  have einit : qF initProg st0 _ :=
+    qA (qT 1 0 st0)
+      (qA (qT 2 1 _)
+      (qA (qT 3 (1 / 2) _)
+      (qA (qT 4 (-1) _)
+      (qA (qT 5 2 _)
+      (qA (qT 6 3 _)
+      (qA (qT 7 4 _)
+        (qA (qT 9 0 _) etail)))))))
   let S : Set ℕ := {len : ℕ | ∃ us : List Tile, Covers rs k us ∧ us.length = len}
   have hSne : S.Nonempty := by
     obtain ⟨ts, hts⟩ := exists_covers rs k hpoly hk
@@ -7713,11 +7713,11 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
   let LoopInv (m : ℕ) (st : Stacks) : Prop :=
     MOK st ∧ st 12 = cs ∧ st 10 = [(k : ℝ)] ∧ st 11 = [(rs.length : ℝ)] ∧
     st 13 = [(m : ℝ)] ∧ st 16 = [0] ∧
-    st 17 = [] ∧ st 18 = [] ∧ st 19 = [] ∧ WorkEmpty st
+    st 17 = [] ∧ st 18 = [] ∧ st 19 = [] ∧ zR st
   let Win (st : Stacks) : Prop :=
     ∃ ts : List Tile, Covers rs k ts ∧ ts.length = mstar ∧ st 0 = output ts
   have hstep_m : ∀ m, 1 ≤ m → m ≤ mstar → ∀ st, LoopInv m st →
-      ∃ st', SafeExec searchBodyProg st st' ∧
+      ∃ st', qF zy st st' ∧
         ((m < mstar ∧ LoopInv (m + 1) st') ∨
           (m = mstar ∧ MOK st' ∧ st' 16 = [1] ∧ Win st')) := by
     intro m hm1 hmle st ⟨hm, hcs, hk_r, hn_r, hm_r, hd_r, hgs0, hrx0, hry0, hwe⟩
@@ -7725,19 +7725,19 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     set nx := 2 * n + 2 * m
     have hnx_pos : 0 < nx := by
       omega
-    obtain ⟨a1, ma1⟩ := setMul_mok 27 5 11 rfl hm hm.1.2.2.2.2.1 hn_r
+    obtain ⟨a1, ma1⟩ := qX 27 5 11 rfl hm hm.1.2.2.2.2.1 hn_r
     obtain ⟨a2, ma2⟩ :=
-      setMul_mok 28 5 13 rfl ma1 ma1.1.2.2.2.2.1 (by
+      qX 28 5 13 rfl ma1 ma1.1.2.2.2.2.1 (by
         rw [Function.update_of_ne (by omega)];
         exact hm_r)
-    obtain ⟨a3, ma3⟩ := setAdd_mok 14 27 28 rfl ma2 (by
+    obtain ⟨a3, ma3⟩ := qM 14 27 28 rfl ma2 (by
       rw [Function.update_of_ne (by omega)];
       exact Function.update_self ..) (Function.update_self ..)
     have hnxv : 2 * (n : ℝ) + 2 * (m : ℝ) = (nx : ℝ) := by
       simp only [nx]; push_cast; ring
     rw [hnxv] at a3 ma3
     obtain ⟨a4, ma4⟩ :=
-      setMul_mok 15 6 13 rfl ma3 ma3.1.2.2.2.2.2.1 (by
+      qX 15 6 13 rfl ma3 ma3.1.2.2.2.2.2.1 (by
         rw [Function.update_of_ne (by omega),
           Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact hm_r)
     have hm3v : 3 * (m : ℝ) = ((3 * m : ℕ) : ℝ) := by
@@ -7745,7 +7745,7 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     rw [hm3v] at a4 ma4
     let Base (s : Stacks) : Prop :=
       s 12 = cs ∧ s 10 = [(k : ℝ)] ∧ s 11 = [(n : ℝ)] ∧ s 13 = [(m : ℝ)] ∧
-      s 14 = [(nx : ℝ)] ∧ s 15 = [((3 * m : ℕ) : ℝ)] ∧ WorkEmpty s
+      s 14 = [(nx : ℝ)] ∧ s 15 = [((3 * m : ℕ) : ℝ)] ∧ zR s
     let WinM (s : Stacks) : Prop :=
       ∃ ts : List Tile, Covers rs k ts ∧ ts.length = m ∧ s 0 = output ts
     have hwinM_ign : ∀ {arr : ℕ}, arr ≠ 0 → ∀ {s1 s2 : Stacks},
@@ -7802,8 +7802,8 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         (g 46 (by simp)).trans b.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1,
         (g 47 (by simp)).trans b.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
     let Good (gs rx ry : List ℕ) : Prop :=
-      ValidConfig n k m gs rx ry ∧ ∃ v, Realizes rs m rx ry v
-    obtain ⟨s5, e5, m5, hgs5, hr5⟩ := iterTuples_spec (arr := 17) (lenReg := 13) (baseReg := 10)
+      qt n k m gs rx ry ∧ ∃ v, zY rs m rx ry v
+    obtain ⟨s5, e5, m5, hgs5, hr5⟩ := zp (arr := 17) (lenReg := 13) (baseReg := 10)
       m k (by omega) hk
       (fun gs => ∃ rx ry, rx.length = nx ∧ (∀ i (hi : i < rx.length), rx[i] < nx) ∧
         ry.length = nx ∧ (∀ i (hi : i < ry.length), ry[i] < nx) ∧ Good gs rx ry)
@@ -7829,16 +7829,16 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
           rw [Function.update_of_ne (by omega), Function.update_of_ne (by omega),
             Function.update_of_ne (by omega), Function.update_of_ne (by omega)]; exact hk_r)
       ⟨⟨by simp [hcs], by simp [hk_r], by simp [hn_r], by simp [hm_r], by simp, by simp,
-        by simp [WorkEmpty, hwe.1, hwe.2.1, hwe.2.2.1, hwe.2.2.2.1, hwe.2.2.2.2.1,
+        by simp [zR, hwe.1, hwe.2.1, hwe.2.2.1, hwe.2.2.2.1, hwe.2.2.2.2.1,
           hwe.2.2.2.2.2.1, hwe.2.2.2.2.2.2.1, hwe.2.2.2.2.2.2.2.1, hwe.2.2.2.2.2.2.2.2.1,
           hwe.2.2.2.2.2.2.2.2.2]⟩, by simp [hrx0], by simp [hry0]⟩
       (fun gs hgsl hgsb st1 hm1' hgs1 hd1 _ _ ⟨hb1, hrx1, hry1⟩ => by
-        obtain ⟨sX, eX, mX, hrxX, hrX⟩ := iterTuples_spec (arr := 18) (lenReg := 14)
+        obtain ⟨sX, eX, mX, hrxX, hrX⟩ := zp (arr := 18) (lenReg := 14)
           (baseReg := 14) nx nx hnx_pos hnx_pos
           (fun rx => ∃ ry, ry.length = nx ∧ (∀ i (hi : i < ry.length), ry[i] < nx) ∧
             Good gs rx ry)
-          (fun s => Base s ∧ s 17 = natListCast gs ∧ s 19 = [])
-          (fun s => WinM s ∧ s 17 = natListCast gs)
+          (fun s => Base s ∧ s 17 = qH gs ∧ s 19 = [])
+          (fun s => WinM s ∧ s 17 = qH gs)
           rfl ⟨rfl, by omega, by omega, by omega, by omega⟩
           ⟨rfl, by omega, by omega, by omega, by omega⟩
           (fun hp ⟨hb, hg, hy⟩ => ⟨hbase_ign (by simp) hp hb,
@@ -7851,10 +7851,10 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
               (by omega)).trans hg⟩)
           rfl rfl hm1' hrx1 hd1 hb1.2.2.2.2.1 hb1.2.2.2.2.1 ⟨hb1, hgs1, hry1⟩
           (fun rx hrxl hrxb st2 hm2' hrx2 hd2 _ _ ⟨hb2, hgs2, hry2⟩ => by
-            obtain ⟨sY, eY, mY, hryY, hrY⟩ := iterTuples_spec (arr := 19) (lenReg := 14)
+            obtain ⟨sY, eY, mY, hryY, hrY⟩ := zp (arr := 19) (lenReg := 14)
               (baseReg := 14) nx nx hnx_pos hnx_pos (fun ry => Good gs rx ry)
-              (fun s => Base s ∧ s 17 = natListCast gs ∧ s 18 = natListCast rx)
-              (fun s => WinM s ∧ s 17 = natListCast gs ∧ s 18 = natListCast rx)
+              (fun s => Base s ∧ s 17 = qH gs ∧ s 18 = qH rx)
+              (fun s => WinM s ∧ s 17 = qH gs ∧ s 18 = qH rx)
               rfl ⟨rfl, by omega, by omega, by omega, by omega⟩
               ⟨rfl, by omega, by omega, by omega, by omega⟩
               (fun hp ⟨hb, hg, hx⟩ => ⟨hbase_ign (by simp) hp hb,
@@ -7878,7 +7878,7 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
                 · exact Or.inl ⟨hdT, ⟨⟨cT.2.1, cT.2.2.2.2.2.1, cT.2.2.2.2.2.2.1,
                     cT.2.2.2.2.2.2.2.1, cT.2.2.2.2.2.2.2.2.1, cT.2.2.2.2.2.2.2.2.2.1, hweT⟩,
                     cT.2.2.1, cT.2.2.2.1⟩, hng⟩
-                · exact Or.inr ⟨hdT, ⟨buildTiles m gs v,
+                · exact Or.inr ⟨hdT, ⟨ql m gs v,
                     covers_of_valid_realizes rs k m hpoly.1 gs rx ry v hvc hrv,
                     buildTiles_length m gs v, hioT⟩, cT.2.2.1, cT.2.2.2.1⟩)
             rcases hrY with ⟨hdY, ⟨hbY, hgsY, hrxY⟩, hallY⟩ | ⟨hdY, hwY, hgsY, hrxY⟩
@@ -7895,20 +7895,20 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         · exfalso
           rcases hmstar_spec with ⟨us, hcov, husl⟩
           have hex' : ∃ (gs rx ry : List ℕ) (v : Fin (3 * mstar) → ℝ),
-              ValidConfig n k mstar gs rx ry ∧ Realizes rs mstar rx ry v := by
+              qt n k mstar gs rx ry ∧ zY rs mstar rx ry v := by
             rw [← husl]; exact exists_valid_realizes_of_covers rs k us hk hcov
           obtain ⟨gs, rx, ry, v, hvc, hrv⟩ := hex'
           exact hall5 gs hvc.1 hvc.2.2.2.1
             ⟨rx, ry, hvc.2.1, hvc.2.2.2.2.1, hvc.2.2.1, hvc.2.2.2.2.2.1, hvc, v, hrv⟩
         · exact hlt
-      have einc := safeExec_incReg m5.1 hb5.2.2.2.1 (by omega)
+      have einc := qn m5.1 hb5.2.2.2.1 (by omega)
       have hm1v : (m : ℝ) + 1 = ((m + 1 : ℕ) : ℝ) := by
         push_cast; ring
       rw [hm1v] at einc
-      have eif := safeExec_ifLE_true (e := .skip) (by rw [hd5]; rfl) (by rw [m5.1.1]; rfl)
+      have eif := qO (e := .skip) (by rw [hd5]; rfl) (by rw [m5.1.1]; rfl)
         le_rfl einc
-      refine ⟨_, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-        (safeExec_seq e5 eif)))), Or.inl ⟨hmlt, mok_upd_reg (r := 13) m5 rfl ((m + 1 : ℕ) : ℝ),
+      refine ⟨_, qA a1 (qA a2 (qA a3 (qA a4
+        (qA e5 eif)))), Or.inl ⟨hmlt, qW (r := 13) m5 rfl ((m + 1 : ℕ) : ℝ),
           (Function.update_of_ne (by omega) _ _).trans hb5.1,
           (Function.update_of_ne (by omega) _ _).trans hb5.2.1,
           (Function.update_of_ne (by omega) _ _).trans hb5.2.2.1, Function.update_self ..,
@@ -7922,12 +7922,12 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
         by_contra hne
         exact hmstar_min m (lt_of_le_of_ne hmle hne) ⟨ts, hcov, htlen⟩
       subst hmeq
-      have eif := safeExec_ifLE_false (t := incReg 13) (by rw [hd5]; rfl) (by rw [m5.1.1]; rfl)
-        (by norm_num) (safeExec_skip s5)
-      exact ⟨s5, safeExec_seq a1 (safeExec_seq a2 (safeExec_seq a3 (safeExec_seq a4
-        (safeExec_seq e5 eif)))), Or.inr ⟨rfl, m5, hd5, ts, hcov, htlen, hio5⟩⟩
+      have eif := qP (t := incReg 13) (by rw [hd5]; rfl) (by rw [m5.1.1]; rfl)
+        (by norm_num) (qK s5)
+      exact ⟨s5, qA a1 (qA a2 (qA a3 (qA a4
+        (qA e5 eif)))), Or.inr ⟨rfl, m5, hd5, ts, hcov, htlen, hio5⟩⟩
   have hwhile : ∀ rem, rem < mstar → ∀ st, LoopInv (mstar - rem) st →
-      ∃ stf, SafeExec (.whileLE 16 1 searchBodyProg) st stf ∧ Win stf := by
+      ∃ stf, qF (.whileLE 16 1 zy) st stf ∧ Win stf := by
     intro rem; induction rem with
     | zero =>
       intro _ st hinv
@@ -7935,9 +7935,9 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
       obtain ⟨st', eb, hres⟩ := hstep_m mstar hmstar_pos le_rfl st hinv
       rcases hres with ⟨hlt, _⟩ | ⟨_, hm', hd', hwin⟩
       · omega
-      · exact ⟨st', safeExec_whileLE_step (by rw [hinv.2.2.2.2.2.1]; rfl)
+      · exact ⟨st', qh (by rw [hinv.2.2.2.2.2.1]; rfl)
           (by rw [hinv.1.1.1]; rfl) le_rfl eb
-          (safeExec_whileLE_false (by rw [hd']; rfl) (by rw [hm'.1.1]; rfl)
+          (qw (by rw [hd']; rfl) (by rw [hm'.1.1]; rfl)
             (by norm_num)), hwin⟩
     | succ rem ih =>
       intro hrem st hinv
@@ -7947,7 +7947,7 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
           omega
         rw [hnxt] at hinv'
         obtain ⟨stf, ew, hwin⟩ := ih (by omega) st' hinv'
-        exact ⟨stf, safeExec_whileLE_step (by rw [hinv.2.2.2.2.2.1]; rfl)
+        exact ⟨stf, qh (by rw [hinv.2.2.2.2.2.1]; rfl)
           (by rw [hinv.1.1.1]; rfl) le_rfl eb ew, hwin⟩
       · omega
   have hinv_init : LoopInv (mstar - (mstar - 1))
@@ -7957,16 +7957,16 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
     rw [heq1]
     have emp : ∀ a, isArr a = true → a ≠ 0 → a ≠ 12 → stm0 a = [] := fun a ha h1 h2 =>
       (u6.2 a (by
-        have w1 := revMove_writes_false (src := 0) (dst := 55) (cnt := 32) h1.symm
-          (isArr_bounds ha).2.1.symm (by have b := (isArr_bounds ha).1; omega)
-          (by have b := (isArr_bounds ha).1; omega)
-        have w2 := revMove_writes_false (src := 55) (dst := 12) (cnt := 32)
-          (isArr_bounds ha).2.1.symm h2.symm (by have b := (isArr_bounds ha).1; omega)
-          (by have b := (isArr_bounds ha).1; omega)
-        simp [moveKeep, Prog.writes, w1, w2])).trans
+        have w1 := qD (src := 0) (dst := 55) (cnt := 32) h1.symm
+          (qL ha).2.1.symm (by have b := (qL ha).1; omega)
+          (by have b := (qL ha).1; omega)
+        have w2 := qD (src := 55) (dst := 12) (cnt := 32)
+          (qL ha).2.1.symm h2.symm (by have b := (qL ha).1; omega)
+          (by have b := (qL ha).1; omega)
+        simp [zI, Prog.writes, w1, w2])).trans
         (by
-          have hns : ∀ r, isScalar r = true → a ≠ r := fun r hr e => by
-            rw [← e, (isArr_bounds ha).2.2] at hr; cases hr
+          have hns : ∀ r, qN r = true → a ≠ r := fun r hr e => by
+            rw [← e, (qL ha).2.2] at hr; cases hr
           rw [Function.update_of_ne (hns 32 rfl), Function.update_of_ne h1,
               Function.update_of_ne (hns 11 rfl), Function.update_of_ne h1,
               Function.update_of_ne (hns 10 rfl)]
@@ -7996,7 +7996,7 @@ lemma mainProg_spec (rs : List Rect) (k : ℕ) (hpoly : Polygon rs) (hk : 0 < k)
       by simp [emp 46 rfl (by omega) (by omega)],
       by simp [emp 47 rfl (by omega) (by omega)]⟩
   obtain ⟨stf, ew, ts, hcov, htlen, hiof⟩ := hwhile (mstar - 1) (by omega) _ hinv_init
-  have emain : SafeExec mainProg st0 stf := safeExec_seq einit ew
+  have emain : qF mainProg st0 stf := qA einit ew
   have hsl : SliceAt fullProg 0 (mainProg.compile 0) := fun i hi => by
     rw [Nat.zero_add, fullProg, List.getElem?_append_left hi, List.getElem?_eq_getElem hi]
   have hhalt : run fullProg 1 (0 + (mainProg.compile 0).length) stf = some (output ts) := by
