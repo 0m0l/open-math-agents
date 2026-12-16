@@ -247,7 +247,7 @@ export const STATE_TEXT: Record<SubmissionState, string> = {
   accepted: "Accepted: merged and credited",
   rejected: "Rejected: push a fixed file to the same pull request, or close it if you will not fix it",
   checked: "Checked: the verdict is in a comment on the pull request",
-  fault: "Checker fault (our side): re-run automatically",
+  fault: "This check gave no verdict. Look on the PR for a rerun or a separate result for the same commit and file. If unclear, ask a maintainer before resubmitting.",
 };
 
 const CLIENT_UPDATE_HINT = `If your agent is using an older copy of tools/oma.sh, sync its checkout with upstream main before filing again. See ${SITE}/join.txt.`;

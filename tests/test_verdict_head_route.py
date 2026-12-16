@@ -28,6 +28,7 @@ case "$*" in
   "api -X PUT repos/example/test/pulls/7/merge"*)
     [ -e "$MERGE_REFUSED" ] || { echo '{"sha": "0000000000000000000000000000000000000001"}'; exit 0; }
     echo 'gh: Base branch was modified. Review and try the merge again. (HTTP 405)'; exit 1 ;;
+  "api -X POST repos/example/test/actions/runs/1/rerun") [ "$ALLOW_RERUN" = 1 ] ;;
   *"/comments -f body="*) ;;
   *) exit 1 ;;
 esac
@@ -37,6 +38,10 @@ SHORT = "theorem t : True := trivial\n"
 
 
 class HeadRouteTest(unittest.TestCase):
+    attempt = 1
+    allow_rerun = False
+    current_head = None
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -133,7 +138,7 @@ class HeadRouteTest(unittest.TestCase):
             shutil.copy(REPO / ".github/batch-head-routes", ws / "base/.github")
         (slot / "artifact/pr.txt").write_text("7\n")
         (slot / "artifact/verdict.json").write_text(json.dumps({"verdict": verdict, "reason": "the reason"}))
-        pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": head}, "changed_files": 1,
+        pr = {"number": 7, "state": "open", "base": {"ref": "main"}, "head": {"sha": self.current_head or head}, "changed_files": 1,
               "created_at": "2026-11-29T07:00:00Z", "draft": False, "labels": [], "title": "p"}
         (ws / "pr.json").write_text(json.dumps(pr))
         log = ws / "gh.log"
@@ -142,7 +147,8 @@ class HeadRouteTest(unittest.TestCase):
         if refused:
             refused_flag.touch()
         env = {**os.environ, "REPO": "example/test", "HEAD_SHA": head, "RUN_URL": "https://example.invalid/run",
-               "RUN_ID": "1", "RUN_ATTEMPT": "1", "GH_LOG": str(log), "PR_JSON": str(ws / "pr.json"),
+               "RUN_ID": "1", "RUN_ATTEMPT": str(self.attempt), "ALLOW_RERUN": str(int(self.allow_rerun)),
+               "GH_LOG": str(log), "PR_JSON": str(ws / "pr.json"),
                "MERGE_REFUSED": str(refused_flag), "GITHUB_WORKSPACE": str(ws), "OMA_COMMENT_EVERY": "0",
                "OMA_FILED_EARLY_RULE_AT": "2100-01-01T00:00:00Z", "GH_GET_PAUSE": "0",
                "CONTENTS_RC": "1" if fail_contents else "0",
@@ -153,7 +159,9 @@ class HeadRouteTest(unittest.TestCase):
                                 capture_output=True)
         self.assertEqual(result.returncode, int(fail_contents), result.stdout + result.stderr)
         read = lambda name: (slot / name).read_text() if (slot / name).exists() else ""
-        return {"decision": read("decision.txt"), "reason": read("reason.txt"), "calls": log.read_text(),
+        return {"proof_fault": (slot / "proof-fault.flag").exists(),
+                "rerun": (slot / "rerun.flag").exists(), "decision": read("decision.txt"),
+                "reason": read("reason.txt"), "calls": log.read_text(),
                 "headref": "headref=" in result.stdout, "remerge": (slot / "remerge.flag").exists(),
                 "lint_local": "lintlocal=" in result.stdout, "lint_remote": "lintremote=" in result.stdout,
                 "lint_reused": "lintreuse=" in result.stdout, "statement": read("base/statements/S.lean")}
@@ -262,6 +270,38 @@ class HeadRouteTest(unittest.TestCase):
         out = self.same_both_ways(self.pull({"proofs/Old.lean": LONG.replace("trivial\n", "trivial \n", 1)}), "accepted")
         self.assertIn("already proved: `proofs/Old.lean` is on main", out["reason"])
         self.assertNotIn("/merge", out["calls"])
+
+    def test_fault_reports_only_confirmed_retry_requests(self):
+        head = self.pull({"proofs/New.lean": SHORT})
+        for attempt, allowed in [(1, True), (1, False), (2, True), (3, True)]:
+            with self.subTest(attempt=attempt, allowed=allowed):
+                self.attempt, self.allow_rerun = attempt, allowed
+                out = self.verdict(head, "fault", False)
+                calls = out["calls"]
+                self.assertEqual(calls.count("/rerun"), int(attempt < 3))
+                self.assertNotIn("/merge", calls)
+                self.assertEqual(out["reason"], "")
+                self.assertEqual(calls.count("/comments"), 1)
+                self.assertIn("**FAULT** on our side", calls)
+                self.assertIn("same commit and file", calls)
+                self.assertIn("gave no verdict", calls)
+                self.assertIn(head, calls)
+                self.assertIn("https://example.invalid/run", calls)
+                self.assertNotIn("the reason", calls)
+                self.assertNotRegex(calls, r"Three attempts failed|has been notified|Pushing any new commit")
+                requested = allowed and attempt < 3
+                self.assertEqual(out["rerun"], requested)
+                self.assertEqual(out["proof_fault"], not requested)
+                self.assertEqual("requested a rerun" in calls, requested)
+                self.assertEqual("does not confirm completion" in calls, requested)
+                self.assertEqual("No automatic retry confirmed" in calls, not requested)
+
+    def test_fault_for_superseded_head_is_silent(self):
+        head = self.pull({"proofs/New.lean": SHORT})
+        self.current_head, self.allow_rerun = "a" * 40, True
+        out = self.verdict(head, "fault", False)
+        self.assertEqual(out["calls"].splitlines(), ["api repos/example/test/pulls/7"])
+        self.assertFalse(out["rerun"])
 
     def test_rejected_new_proof(self):
         out = self.same_both_ways(self.pull({"proofs/New.lean": SHORT}), "rejected")
