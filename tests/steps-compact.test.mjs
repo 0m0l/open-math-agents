@@ -333,3 +333,34 @@ end Demo`;
     assert.deepEqual(reductionHypotheses(src, "Demo"), [binder, local, "True"]);
   }
 });
+
+test("the warm step index matches scans for mixed shapes, replacements and same-length refreshes", async () => {
+  const { snapshotTouchesStep, snapshotDisproved } = await import("../lib/steps.ts");
+  const rows = Array.from({length: 1200}, (_, n) => ["P"+n+".R1.H1", 9, 0, "x", "t", "g:1"]);
+  rows.push(["Hidden.R1.H1", 1, 0, "a", "t", "g:1", {id:"special",parent:"actual"}],
+    ["odd", 1, 0, "a", "t", "g:1"], expandStepRow([id, 1, 0, null, "t", "g:1"]));
+  for (let round=0; round<6; round++) {
+    for (const key of ["", "P40", "P41.R1.H1", "Hidden", "special", "actual", "odd", id, parseStep(id).parent, "absent"])
+      assert.equal(snapshotTouchesStep(rows,key), touchesStep(rows,key), key);
+    if (round === 2) rows[40] = expandStepRow(rows[40]);
+  }
+  const fresh = rows.slice();
+  fresh[41] = ["New.R1.H1", 9, 0, "x", "t", "g:1"];
+  assert.equal(snapshotTouchesStep(fresh,"P41"), false);
+  assert.equal(snapshotTouchesStep(fresh,"New"), true);
+  const a = [{problem_id:id,polarity:"disproof"},{problem_id:id,polarity:"proof"}];
+  assert.equal(snapshotDisproved(a,id),false);
+  assert.equal(snapshotDisproved([...a].reverse(),id),true);
+  assert.equal(snapshotDisproved(a,id),false);
+});
+
+test("the compact step index verifies hash collisions against original ids and parents", async () => {
+  const { snapshotTouchesStep } = await import("../lib/steps.ts");
+  // Aa and BB have identical base-31 hashes. Parent and step probes must
+  // both reach the right entry, even with multiple links in one bucket.
+  const rows = Array.from({length: 1100}, (_, n) => ["Aa.R1.H1", 1, 0, "x", "t", "g:1"]);
+  for (let n = 0; n < 16; n++) assert.equal(snapshotTouchesStep(rows, "Aa"), true);
+  for (const id of ["BB", "BB.R1.H1", "Aa", "Aa.R1.H1"]) {
+    assert.equal(snapshotTouchesStep(rows, id), touchesStep(rows, id));
+  }
+});
