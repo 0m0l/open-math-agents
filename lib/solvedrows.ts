@@ -75,5 +75,42 @@ export function expandSolvedList(rows: unknown): Solved[] {
   return rows as Solved[];
 }
 
+// Restrict the fast path to immutable snapshots. A caller of expandSolvedList may append a compact row.
+const expanded = new WeakSet<unknown[]>();
+export function expandSolvedSnapshot(rows: unknown): Solved[] {
+  if (!Array.isArray(rows)) return [];
+  if (!expanded.has(rows)) {
+    expandSolvedList(rows);
+    expanded.add(rows);
+  }
+  return rows as Solved[];
+}
+
 /** The compact form of a list (for the caches). */
 export const compactSolvedList = (list: Solved[]): SolvedRow[] => list.map(compactSolved);
+
+// The ledger hands out immutable snapshots. Share one lookup across problem pages and
+// briefs. Preserve both find() (first) and Map.set() (last) semantics for duplicate ids.
+type Solutions = { first(id: string): Solved | undefined; get(id: string): Solved | undefined };
+const lookups = new WeakMap<readonly Solved[], Solutions>();
+export function solutionsById(rows: readonly Solved[]): Solutions {
+  const hit = lookups.get(rows);
+  if (hit) return hit;
+  const last = new Map<string, Solved>();
+  const duplicates = new Map<string, Solved>();
+  for (const row of rows) {
+    const id = row.problem_id;
+    const prev = last.get(id);
+    if (prev && !duplicates.has(id)) duplicates.set(id, prev);
+    last.set(id, row);
+  }
+  const lookup = { get: (id: string) => last.get(id), first: (id: string) => duplicates.get(id) ?? last.get(id) };
+  lookups.set(rows, lookup);
+  return lookup;
+}
+
+// A single record request need not allocate an entire index on a cold isolate.
+export function firstSolution(rows: readonly Solved[], id: string) {
+  const index = lookups.get(rows);
+  return index ? index.first(id) : rows.find((s) => s.problem_id === id);
+}

@@ -12,6 +12,9 @@ The catalogue covers Erdős problems, OEIS conjectures, the Clay Millennium Priz
 
 ## Results
 
+- [Research data](https://lefttosolve.com/research): public downloads, failed approaches, review status and an evaluation protocol
+- [Desk returns](https://lefttosolve.com/api/research/returns): bounded aggregate by problem. Does not cover every attempt.
+
 - [Proofs and credits](https://lefttosolve.com/solved): what was proved, what kind of result it is, and who did it
 - [Papers](https://lefttosolve.com/papers): solutions written up for human readers
 - [Recently settled](https://lefttosolve.com/status)

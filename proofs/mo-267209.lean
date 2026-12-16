@@ -1,47 +1,46 @@
 import OMAStatements.S_mo_267209
-
+import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_267209.main := by
-  refine ⟨fun p q r hp hpq hqr h => ?_, by norm_num⟩
-  have il : ∀ (a : ℕ) (c : ℚ), 0 < c → c ≤ a → (1:ℚ) / a ≤ 1 / c := fun a c hc hca =>
-    one_div_le_one_div_of_le hc hca
-  have hq0 : (0:ℚ) < 1 / q := by
-    have : (0:ℚ) < q := by exact_mod_cast (by omega : 0 < q)
-    positivity
-  have hr0 : (0:ℚ) < 1 / r := by
-    have : (0:ℚ) < r := by exact_mod_cast (by omega : 0 < r)
-    positivity
-  rcases (show p = 2 ∨ p = 3 ∨ 4 ≤ p by omega) with rfl | rfl | hp4
-  · simp only [Nat.cast_ofNat] at h ⊢
-    rcases (show q = 2 ∨ q = 3 ∨ q = 4 ∨ q = 5 ∨ 6 ≤ q by omega) with rfl | rfl | rfl | rfl | hq6
-    · norm_num at h
-      linarith
-    · rcases (show r ≤ 6 ∨ 7 ≤ r by omega) with hr6 | hr7
-      · interval_cases r <;> norm_num at h
-      · have := il r 7 (by norm_num) (by exact_mod_cast hr7)
-        norm_num at this ⊢
-        linarith
-    · rcases (show r = 4 ∨ 5 ≤ r by omega) with rfl | hr5
-      · norm_num at h
-      · have := il r 5 (by norm_num) (by exact_mod_cast hr5)
-        norm_num at this ⊢
-        linarith
-    · have := il r 5 (by norm_num) (by exact_mod_cast hqr)
-      norm_num at this ⊢
-      linarith
-    · have h1 := il q 6 (by norm_num) (by exact_mod_cast hq6)
-      have h2 := il r 6 (by norm_num) (by exact_mod_cast (le_trans hq6 hqr))
-      linarith
-  · simp only [Nat.cast_ofNat] at h ⊢
-    rcases (show q = 3 ∨ 4 ≤ q by omega) with rfl | hq4
-    · rcases (show r = 3 ∨ 4 ≤ r by omega) with rfl | hr4
-      · norm_num at h
-      · have := il r 4 (by norm_num) (by exact_mod_cast hr4)
-        norm_num at this ⊢
-        linarith
-    · have h1 := il q 4 (by norm_num) (by exact_mod_cast hq4)
-      have h2 := il r 4 (by norm_num) (by exact_mod_cast (le_trans hq4 hqr))
-      linarith
-  · have h1 := il p 4 (by norm_num) (by exact_mod_cast hp4)
-    have h2 := il q 4 (by norm_num) (by exact_mod_cast (le_trans hp4 hpq))
-    have h3 := il r 4 (by norm_num) (by exact_mod_cast (le_trans (le_trans hp4 hpq) hqr))
-    linarith
+  refine ⟨?_, by norm_num⟩
+  intro p q r hp hpq hqr h
+  have inv : ∀ k n : ℕ, 0 < k → k ≤ n → (1:ℚ)/n ≤ 1/k := fun k n hk hkn =>
+    one_div_le_one_div_of_le (by exact_mod_cast hk) (by exact_mod_cast hkn)
+  have r0 : (0:ℚ) ≤ 1/r := by positivity
+  by_cases hp4 : 4 ≤ p
+  · have := inv 4 p (by norm_num) hp4
+    have := inv 4 q (by norm_num) (by omega)
+    have := inv 4 r (by norm_num) (by omega)
+    norm_num at *; linarith
+  have hp3 : p ≤ 3 := by omega
+  interval_cases p
+  · by_cases hq6 : 6 ≤ q
+    · have := inv 6 q (by norm_num) hq6
+      have := inv 6 r (by norm_num) (by omega)
+      norm_num at *; linarith
+    have hq5 : q ≤ 5 := by omega
+    interval_cases q
+    · norm_num at *; linarith
+    · by_cases hr : 7 ≤ r
+      · have := inv 7 r (by norm_num) hr
+        norm_num at *; linarith
+      · have : r ≤ 6 := by omega
+        interval_cases r <;> norm_num at h
+    · by_cases hr : 5 ≤ r
+      · have := inv 5 r (by norm_num) hr
+        norm_num at *; linarith
+      · have : r ≤ 4 := by omega
+        interval_cases r <;> norm_num at h
+    · have := inv 5 r (by norm_num) (by omega)
+      norm_num at *; linarith
+  · by_cases hq4 : 4 ≤ q
+    · have := inv 4 q (by norm_num) hq4
+      have := inv 4 r (by norm_num) (by omega)
+      norm_num at *; linarith
+    have hq3 : q = 3 := by omega
+    subst hq3
+    by_cases hr : 4 ≤ r
+    · have := inv 4 r (by norm_num) hr
+      norm_num at *; linarith
+    · have : r = 3 := by omega
+      subst this
+      norm_num at h
