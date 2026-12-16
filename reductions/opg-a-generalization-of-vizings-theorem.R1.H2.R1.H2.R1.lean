@@ -9,6 +9,11 @@ such facet contributes at most r - 1 other edges, so a greedy coloring
 works whenever the product of those two bounds is smaller than the palette
 at every edge. The remaining cases both have a hyperedge whose product
 reaches the palette size.
+
+Scope: the grid counterexample in upstream PR #252142 disproves the
+unrestricted conjecture. The small-facet coloring bound below remains
+valid. The conditional reduction does not assert that both remaining
+hypotheses hold.
 -/
 
 namespace OMA.R_opg_a_generalization_of_vizings_theorem_R1_H2_R1_H2_R1
@@ -117,8 +122,13 @@ private theorem color_with_few_facets {V : Type} [DecidableEq V] (d r : ℕ)
   have hIr : Irreflexive (conflict d : Finset V → Finset V → Prop) :=
     fun _ h => h.1 rfl
   have hDegree (e : Finset V) (he : e ∈ E) :
-      (E.filter (conflict d e)).card < r + d - 1 :=
-    (conflict_bound d r E hcode e he).trans_lt (hsmall e he)
+      (E.filter (conflict d e)).card < r + d - 1 := by
+    have hfilter : E.filter (conflict d e) =
+        E.filter (fun f => e ≠ f ∧ (e ∩ f).card = d - 1) := by
+      ext f
+      simp only [Finset.mem_filter, conflict]
+    rw [hfilter]
+    exact (conflict_bound d r E hcode e he).trans_lt (hsmall e he)
   obtain ⟨c, hc⟩ := greedy E (r + d - 1) hpos (conflict d) hSym hIr hDegree
   exact ⟨c, fun e he f hf hne hint => hc e he f hf ⟨hne, hint⟩⟩
 
