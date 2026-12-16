@@ -818,9 +818,19 @@ local_lint_main() (
      -f $root/base.lock && ! base -ef $root/base && ${MERGER_LOCAL_LINT:-1} == 1 ]] || return 1
   exec 7>> "$root/base.lock" || return 1
   flock -s -n 7 || exit 2   # 2: a refresh holds base.lock (lintmiss_lockbusy)
-  [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] &&
-    timeout -k 1 6 git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
-      --no-auto-maintenance --depth=1 "file://$root/base" "$sha" &&
+  # 6: the dispatcher's checkout is no longer this commit (a refresh moved it): not a failed copy (lintmiss_basemoved)
+  [[ $(git -C "$root/base" rev-parse --verify HEAD) == "$sha" ]] || exit 6
+  # 4: the dispatcher no longer has this slot's main (it keeps recent mains as refs/oma/recent-main/*), so the copy
+  # would send all of main and time out (lintmiss_oldhead): skip it at once. The commit found is the only one offered
+  # (--negotiation-tip): offering every inherited ref cost 1.4 s instead of 0.35 s, and a detached HEAD timed out.
+  local have found=0
+  for have in $(git --no-lazy-fetch -C base rev-list --first-parent -n 20 HEAD 2>/dev/null) \
+      $(git --no-lazy-fetch -C base rev-parse --verify -q 'refs/oma/review/main^{commit}' 2>/dev/null); do
+    git --no-lazy-fetch -C "$root/base" cat-file -e "$have^{commit}" 2>/dev/null && { found=1; break; }
+  done
+  (( found )) || exit 4
+  timeout -k 1 6 git -C base fetch -q --no-tags --no-recurse-submodules --no-write-fetch-head \
+      --no-auto-maintenance --depth=1 --negotiation-tip="$have" "file://$root/base" "$sha" &&
     git --no-lazy-fetch -C base cat-file -e "$sha^{commit}"
 )
 # The runner's main as the dispatcher read it less than MERGER_LOCAL_MAIN_AGE (300) seconds ago (merger_loop.sh stamps
@@ -919,7 +929,7 @@ if [ "$VERDICT" = "accepted" ]; then
   # main moves every few seconds (merges): lint against its latest statements, reductions and catalogue, so a proof of a
   # problem whose statement was merged minutes ago is not refused for a missing statement
   # lint_main_live: the lint tree is live main's (set once its checkout is complete); only then may lint reject
-  lint_base_ready=0; lint_props=0; lint_main=""; lint_main_live=0; lint_live_main=1
+  lint_base_ready=0; lint_props=0; lint_main=""; lint_main_live=0; lint_live_main=1; local_lint_failed="" local_lint_rc=0
   # The files API fallback can also have the current main on disk.
   # Use only an exact, successful live advertisement and a local commit.
   # A previous merge ref's first parent alone cannot authorize reuse.
@@ -928,18 +938,27 @@ if [ "$VERDICT" = "accepted" ]; then
       candidate=${advertised%%$'\t'*} && [[ $candidate =~ ^[0-9a-f]{40}$ && $advertised == "$candidate"$'\t'refs/heads/main ]]; then
     if git --no-lazy-fetch -C base cat-file -e "$candidate^{commit}" 2>/dev/null; then
       lint_main=$candidate; tick lintreuse
-    elif local_lint_main "$candidate" 2>/dev/null; then
-      lint_main=$candidate; tick lintlocal
+    else
+      llrc=0; local_lint_main "$candidate" 2>/dev/null || llrc=$?
+      if (( llrc == 0 )); then lint_main=$candidate; tick lintlocal
+      elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc   # not tried again below
+      fi
     fi
   fi
   if [[ -z $lint_main ]]; then
     # Why the runner's recent main was not used is logged as a tick (lintmiss_<reason>), on good runs too
     if recent_runner_main; then
       lrc=0
-      git --no-lazy-fetch -C base cat-file -e "$RECENT_MAIN^{commit}" 2>/dev/null || local_lint_main "$RECENT_MAIN" 2>/dev/null || lrc=$?
+      if ! git --no-lazy-fetch -C base cat-file -e "$RECENT_MAIN^{commit}" 2>/dev/null; then
+        if [[ $RECENT_MAIN == "${local_lint_failed:-}" ]]; then lrc=$local_lint_rc   # same commit: same reason, no 2nd try
+        else local_lint_main "$RECENT_MAIN" 2>/dev/null || lrc=$?
+        fi
+      fi
       if (( lrc == 0 )); then
         lint_main=$RECENT_MAIN; lint_live_main=0; tick lintrecent
       elif (( lrc == 2 )); then tick lintmiss_lockbusy
+      elif (( lrc == 4 )); then tick lintmiss_oldhead
+      elif (( lrc == 6 )); then tick lintmiss_basemoved
       else tick lintmiss_localfail
       fi
     else
