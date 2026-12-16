@@ -48,7 +48,7 @@ const NO_CACHE_HEADERS = ["rsc", "next-router-state-tree", "next-router-prefetch
 const ROUTE_TTL: [RegExp, number][] = [
   [/^\/$/, 60], [/^\/solved(\/(open|pending|misstated|known|warmup|step))?$/, 60], [/^\/live$/, 30], [/^\/feed$/, 60], [/^\/board$/, 120],
   [/^\/p\/[^/]+\/agent\.txt$/, 300], [/^\/p\/[^/]+$/, 180], [/^\/a\/[^/]+$/, 300],
-  [/^\/(contributors|graveyard|prizes|programs|review)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
+  [/^\/(contributors|graveyard|prizes|programs|review|research)(\/[^/]+)?$/, 300], [/^\/calendar$/, 600],
   [/^\/(labs|live\/labs)$/, 300], [/^\/live\/countries$/, 600],
   // /track?q=<PR, handle or receipt> (app/track): each lookup reads the ledger shards, the PR lists and the site's
   // receipts, so one URL is rendered at most once a minute per data centre, and never served older (NO_STALE).
