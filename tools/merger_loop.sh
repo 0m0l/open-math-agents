@@ -407,6 +407,18 @@ state_save() {
       python3 -I "$ROOT/base/tools/merger_turn.py" checkpoint "$ORDER_ROWS" "$D" || exit 1
     fi
   ) 9>> "$ROOT/review-checkpoint.lock" || return 1
+  # Workers record publication before marking a review done. Snapshot in
+  # reverse order so a completed review cannot lose its confirmation.
+  (
+    flock -s -w 15 9 || exit 1
+    python3 -IS -c '
+import re, sys, time
+now = int(time.time())
+record = re.compile(rb"[1-9][0-9]{9}\t[0-9a-f]{40}\t(?:statements|reductions)/[^/\t\r\n]+\.lean\n")
+for line in sys.stdin.buffer:
+    if record.fullmatch(line) and now - 604800 < int(line[:10]) <= now:
+        sys.stdout.buffer.write(line)' < "$ROOT/publications.tsv" > "$D/publications.tsv"
+  ) 9>> "$ROOT/publications.tsv" || return 1
   (cd "$ROOT/remerge" || exit 1
    shopt -s nullglob
    for F in *; do
@@ -453,7 +465,7 @@ state_save() {
   if [[ -f "$ROOT/writer-selection.json" ]]; then
     cp "$ROOT/writer-selection.json" "$D/writer-selection.json" || return 1
   else : > "$D/writer-selection.json" || return 1; fi
-  T=$(for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
+  T=$(for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv flaghold.tsv saved vlog.txt status.txt writer-decisions.log writer-selection.json; do
         printf '100644 blob %s\t%s\n' "$($G hash-object -w "$D/$F")" "$F"; done | $G mktree) || return 0
   C=$($G -c user.name=oma-merger -c user.email=oma-merger@users.noreply.github.com commit-tree "$T" -m "merger state") || return 0
   timeout 60 $G push -q --force origin "$C:refs/heads/merger-state" 2>/dev/null && echo "merger: state saved ($(wc -l < "$D/queue.tsv") queued)"
@@ -476,7 +488,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   [ $(( $(date -u +%s) - S )) -lt 43200 ] || { echo "merger: saved state too old, ignored"; return 0; }
   D=$(mktemp -d "$ROOT/state-load.XXXXXXXX") || return 1
   files=$($G ls-tree --name-only "$ref") || return 1
-  for F in queue.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
+  for F in queue.tsv publications.tsv done.list remerge.tsv rejected.txt credit_retry.txt credit_tries.txt credit_backfill.state writer-receipt.cursor writer-turns.tsv writer-decisions.log flaghold.tsv; do
     if grep -Fqx "$F" <<< "$files"; then $G show "$ref:$F" > "$D/$F" || return 1
     elif [[ $F == queue.tsv || $F == done.list ]]; then return 1
     else : > "$D/$F" || return 1; fi   # older checkpoints predate some of the retry files
@@ -484,6 +496,7 @@ state_load() {  # a new merger (not a restart in place): what the previous one l
   if [[ -s "$D/writer-turns.tsv" ]]; then
     python3 -I "$ROOT/base/tools/merger_turn.py" restore-writer "$D/writer-turns.tsv" "$ROOT/writer-turns" || return 1
   fi
+  mv "$D/publications.tsv" "$ROOT/publications.tsv" || return 1
   cat "$D/queue.tsv" >> "$ROOT/queue.tsv" || return 1
   (cd "$ROOT/done" && awk '/^[A-Za-z0-9._-]+$/' "$D/done.list" | xargs -r touch --) || return 1
   while IFS=$'\t' read -r F N; do
@@ -668,7 +681,9 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   # --try: give up at once (return 3) while base.lock is held, so the dispatcher does not wait behind a slot copy or the
   # backlog copy (11 Dec: 12 dispatcher freezes of 28-202 s in 30 min, no review admitted meanwhile).
   # Returns 0 once main is fetched and checked out, 1 when the lock wait timed out, 2 when the fetch or reset failed.
-  local rc=0 wait=${MERGER_REFRESH_LOCK_WAIT:-300}
+  # read_at: taken before the lock wait and the fetch, so the stamp below is never newer than the main it names
+  local rc=0 wait=${MERGER_REFRESH_LOCK_WAIT:-300} read_at
+  read_at=$(date -u +%s)
   [[ $wait =~ ^[0-9]{1,4}$ ]] && wait=$(( 10#$wait )) || wait=300
   ( if [[ ${1:-} == --try ]]; then flock -n 7 || exit 3; else flock -w "$wait" 7 || exit 1; fi
     # Bounded: a hung fetch held base.lock (and the dispatcher) for minutes. TERM first: git removes its own lock files
@@ -689,7 +704,7 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
       timeout -k 30 "${MERGER_REFRESH_FETCH_TIMEOUT:-90}" git -C "$ROOT/base" fetch -q --no-tags --depth 1 origin refs/heads/main || frc=$?
     fi
     if (( frc == 0 )); then
-      git -C "$ROOT/base" reset -q --hard "$target" || frc=2
+      git -C "$ROOT/base" reset -q --hard "$target" || { frc=2; rm -f "$ROOT/base_refreshed_at"; }   # half-reset tree: no lint use
     else
       echo "$(date -u +%H:%M:%S) refresh: fetch of main failed (exit $frc), base kept at $(git -C "$ROOT/base" rev-parse --short HEAD 2>/dev/null)" >> "$ROOT/merger_out.txt"
     fi
@@ -715,6 +730,10 @@ refresh() {  # main moved on (merges): pull it; each verdict slot's copy is sync
   ) 7> "$ROOT/base.lock" || rc=$?
   (( rc != 3 )) || return 3
   BASE_REV=$(git -C "$ROOT/base" rev-parse HEAD 2>/dev/null || date +%s%N)
+  # when main was last read, for the reviews' lint (verdict_one.sh recent_runner_main); a failed read keeps the old stamp
+  if (( rc == 0 )) && [[ $BASE_REV =~ ^[0-9a-f]{40}$ ]]; then
+    printf '%s %s\n' "$read_at" "$BASE_REV" > "$ROOT/base_refreshed_at.tmp" && mv -f "$ROOT/base_refreshed_at.tmp" "$ROOT/base_refreshed_at"
+  fi
   TOOLS_REV=$(review_tools_rev "$ROOT/base" || git -C "$ROOT/base" rev-parse HEAD:tools 2>/dev/null || echo "$BASE_REV")
   use_reviewed_checkout_revision
   load_held_batch_rows
@@ -1108,11 +1127,22 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   fi
   local VT0; VT0=$(date +%s)
   ( cd "$W" && VERDICT_MODE="$MODE" OMA_GONE_DIR="$ROOT/gone-prs" RELINT="$W/relint.json" RUN_ID="$ID" RUN_ATTEMPT="$ATT" HEAD_SHA="$SHA" RUN_URL="$URL" REMERGE="$RM" \
-      OMA_SITE_YIELD_DIR="$ROOT/siteyield" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
+      OMA_SITE_YIELD_DIR="$ROOT/siteyield" OMA_FAILFAST_FILE="$ROOT/gh-failfast.tsv" timeout -k "${MERGER_WORKER_KILL_GRACE:-30}" 1200 bash "$B/tools/verdict_one.sh" ) > "$W/log.txt" 2>&1
   local RC=$? SUM VT; VT=$(( $(date +%s) - VT0 ))
   # GitHub health for the dispatcher's back-off (tools/merger_backoff.sh)
   if declare -F github_backoff_record >/dev/null; then github_backoff_record "$RC" "$W/log.txt" || true; fi
-  SUM="#$PR run $ID.$ATT: ${VT}s ${STEP_NOTE}$(grep -m1 'group commit:' "$W/git_merge.log" 2>/dev/null | sed -E 's/ in one push \([0-9a-f]+\)//') $(grep -m1 -oE '^T[a-z_]+=[0-9 a-z_=]+' "$W/log.txt" 2>/dev/null)exit $RC $(grep -m1 -oiE 'merged by git|comment deferred|without a comment|skip: stale|rate limit|ACCEPTED|REJECTED|FAULT|already on main|not into main|secondary' "$W/log.txt" || true)"
+  local OUTCOME FLAGGED_ID=""
+  if [ -e "$W/order_hold.flag" ] && [ ! -e "$W/writer-pending.flag" ] && [ ! -e "$W/stale.flag" ]; then
+    FLAGGED_ID=$(grep -m1 -oE '^held: statement [A-Za-z0-9_.'"'"'-]+ is flagged' "$W/log.txt" 2>/dev/null | cut -d' ' -f3 || true)
+  fi
+  if [ -n "$FLAGGED_ID" ]; then
+    OUTCOME="held: statement $FLAGGED_ID is flagged, no verdict yet"
+  else
+    OUTCOME=$(grep -m1 -oiE 'merged by git|comment deferred|without a comment|skip: stale|rate limit|ACCEPTED|REJECTED|FAULT|already on main|not into main|secondary' "$W/log.txt" || true)
+  fi
+  # Argument 10 is the dispatch epoch when supplied by the dispatcher.
+  SUM="#$PR run $ID.$ATT: ${VT}s ${STEP_NOTE}head=$SHA dispatched_at=${10:-unknown} verdict_started_at=$VT0 order_mode=${OMA_ORDER_MODE:-off}"
+  SUM="$SUM $(grep -m1 'group commit:' "$W/git_merge.log" 2>/dev/null | sed -E 's/ in one push \([0-9a-f]+\)//' || true) $(grep -m1 -oE '^T[a-z_]+=[0-9 a-z_=]+' "$W/log.txt" 2>/dev/null || true)exit $RC $OUTCOME"
   # a rejection whose comment GitHub refused (secondary rate limit on comments): the verdict is not given yet, retry
   # it later (three times at most), instead of marking it given with nobody told
   if [ "$RC" != 0 ] && [ -s "$W/reason.txt" ] && [ ! -e "$W/remerge.flag" ]; then
@@ -1134,11 +1164,10 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
   # itself goes to a comment). The pull request leaves the pending list and its reason is published (publish_pending).
   if [ -e "$W/order_hold.flag" ]; then
     # held for a flagged statement: remember the id for this head, so the next scans hold it without the API
-    FH=$(grep -m1 -oE '^held: statement [A-Za-z0-9_.'"'"'-]+ is flagged' "$W/log.txt" 2>/dev/null | cut -d' ' -f3 || true)
-    if [ -n "$FH" ]; then
-      mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FH" > "$ROOT/flaghold/$PR.$SHA"
-      echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: held: statement $FH is flagged, no verdict yet" >> "$ROOT/vlog.txt"
-      if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FH" || true; fi
+    if [ -n "$FLAGGED_ID" ]; then
+      mkdir -p "$ROOT/flaghold" && printf '%s\n' "$FLAGGED_ID" > "$ROOT/flaghold/$PR.$SHA"
+      echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: $OUTCOME" >> "$ROOT/vlog.txt"
+      if declare -F flaghold_note >/dev/null; then flaghold_note "$ROOT" "$PR" "$SHA" "$FLAGGED_ID" || true; fi
     fi
     rm -f "$ROOT/done/$ID.$ATT"; return 0
   fi
@@ -1159,8 +1188,12 @@ verdict() {  # $1 run id, $2 head sha, $3 attempt, $4 url, $5 old (1/0), $6 slot
     ORDER_RETRY=1
     note_review_failure "$ID.$ATT" "$W/log.txt"
     echo "$(date -u +%H:%M:%S) #$PR run $ID.$ATT: worker failed before a decision, retained for retry" >> "$ROOT/vlog.txt"
+  elif [[ -e "$W/proof-fault.flag" ]]; then
+    # Keep the run marker but let the census recover this exact revision.
+    touch "$ROOT/done/fault.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
   elif [[ ! -e "$W/remerge.flag" && ! -e "$W/rerun.flag" ]]; then
     touch "$ROOT/done/pr.$PR.$SHA" || { ORDER_RETRY=1; return 1; }
+    if [[ -e "$ROOT/done/fault.$PR.$SHA" ]]; then rm -f "$ROOT/done/fault.$PR.$SHA"; fi
     echo "$(date -u +%s) $PR" >> "$ROOT/verdicts.log"
   fi
   git -C "$B" clean -fdq -- proofs reductions statements 2>/dev/null || true
@@ -1354,9 +1387,23 @@ fast_poll() {
     local L=$(( 15 - $(date -u +%s) + T )); [ "$L" -gt 0 ] && sleep "$L"
   done
 }
+backlog_due() {
+  local every=900
+  [[ ! -s queue.tsv ]] || every=3600
+  (( NOW - LAST_BACKLOG >= every && NOW - LAST_BACKLOG_COPY >= 60 )) &&
+    [[ ! -e "$ROOT/writer-has-claims" && ! -e "$ROOT/writer-block-main" ]] &&
+    { [[ -z "$BPID" ]] || ! kill -0 "$BPID" 2>/dev/null; }
+}
+backlog_ready() {
+  local rem
+  # Skip the GitHub read on ineligible ticks. Queue and writer state can change
+  # during a slow request, so check both again before attempting the copy.
+  backlog_due || return 1
+  read -r rem _ < <(remaining) && [[ $rem =~ ^[0-9]+$ ]] && [ "$rem" -gt 1500 ] && backlog_due
+}
 slow_poll() {
   local LAST_WRITER_RECEIPTS=0
-  local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_SUCC=0 LAST_DEPLOY=0 LAST_BCHK=0 DEP="" DCH=0 N="" P="" SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW REM B LAST_PROP=0 LAST_REVIEW_VOTE=0 RV_EVERY=1800 RV_MAX=1200 RV_RUN=0 LAST_BACKLOG_COPY=0 LAST_REDO=0 LAST_BACKFILL=0 BFPID=""
+  local LAST_SCAN=0 LAST_BATCH=0 LAST_OLD=0 OLDJOBS=1 LAST_CREDIT=0 LAST_SUCC=0 LAST_DEPLOY=0 LAST_BCHK=0 DEP="" DCH=0 N="" P="" SUCC_N="" LAST_LAT=0 LAT="" LATS="" LATC="" REQ_SHA="" CPID="" NOW B LAST_PROP=0 LAST_REVIEW_VOTE=0 RV_EVERY=1800 RV_MAX=1200 RV_RUN=0 LAST_BACKLOG_COPY=0 LAST_REDO=0 LAST_BACKFILL=0 BFPID=""
   while [ "$(date -u +%s)" -lt "$END" ]; do
     NOW=$(date -u +%s)
     if [ $(( NOW - LAST_SCAN )) -ge 600 ]; then LAST_SCAN=$NOW; scan 10800 | spool; fi
@@ -1482,11 +1529,7 @@ slow_poll() {
     # backlog: only when no pass is running and with budget to spare for the verdicts; every 15 minutes while the
     # verdict queue is empty, and at least once an hour otherwise (29 Nov: the queue never empties at ~14,000 pull
     # requests, so the pass had not run since 27 Nov and ~470 labelled pull requests waited for nobody)
-    read -r REM _ < <(remaining)
-    BACKLOG_EVERY=900; [ -s queue.tsv ] && BACKLOG_EVERY=3600
-    if [[ ! -e "$ROOT/writer-has-claims" && ! -e "$ROOT/writer-block-main" ]] &&
-       { [ -z "$BPID" ] || ! kill -0 "$BPID" 2>/dev/null; } && [ $(( NOW - LAST_BACKLOG )) -ge $BACKLOG_EVERY ] &&
-       [ $(( NOW - LAST_BACKLOG_COPY )) -ge 60 ] && [ "${REM:-0}" -gt 1500 ]; then
+    if backlog_ready; then
       LAST_BACKLOG_COPY=$NOW; B="$ROOT/backlog"
       if ( flock -w 300 7 && rm -rf "$B" && review_disk_fits "$SZ" &&
             mkdir -p "$B" && cp -a "$ROOT/base" "$B/base" ) 7> "$ROOT/base.lock"; then
@@ -1600,7 +1643,11 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
   finish_slot_sync
   reclaim_review_disk
   running_reviews
-  if declare -F github_backoff_update >/dev/null; then github_backoff_update "$NOW" "$TARGET_SLOTS"; fi
+  if declare -F github_backoff_update >/dev/null; then
+    NOW=$(date -u +%s)   # read the clock here: NOW can be 20 s old, the length of a fail-fast pause
+    github_backoff_update "$NOW" "$TARGET_SLOTS"
+    if declare -F github_failfast_update >/dev/null; then github_failfast_update "$NOW"; fi
+  fi
   NEW_CHECKOUT=0
   for (( i=1; i<=HIGH_SLOT; i++ )); do
     if [ -n "${SPID[$i]:-}" ] && kill -0 "${SPID[$i]}" 2>/dev/null; then continue; fi
@@ -1609,12 +1656,13 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
       rm -f -- "${SLOT_TICKET[$i]}" "${SLOT_TICKET[$i]}.path" "${SLOT_TICKET[$i]}.path.tmp" "${SLOT_TICKET[$i]}.row"
     fi
     unset "SLOT_HEADS[$i]" "SLOT_TICKET[$i]" "SLOT_ROW[$i]" "SLOT_FAST[$i]"
-    # 13 Dec: no new review in the last MERGER_ADMIT_STOP_BEFORE_END seconds (180: two 90 s GitHub reads of a worker's
-    # preparation come before its 1200 s limit starts), so every worker ends before the final drain's deadline
-    [[ -z ${END:-} ]] || (( $(date -u +%s) < END - ${MERGER_ADMIT_STOP_BEFORE_END:-180} )) || continue
     (( QI < ${#QL[@]} && NOW >= ORDER_ADMIT_AFTER )) && can_admit_review_slot "$i" || continue
     # While GitHub fails most worker reads, admit fewer reviews and pause (tools/merger_backoff.sh)
     if declare -F github_backoff_admits >/dev/null && ! github_backoff_admits "$NOW"; then continue; fi
+    # Read the live clock only for a slot that could start work.
+    # 13 Dec: no new review in the last MERGER_ADMIT_STOP_BEFORE_END seconds (180: two 90 s GitHub reads of a worker's
+    # preparation come before its 1200 s limit starts), so every worker ends before the final drain's deadline
+    [[ -z ${END:-} ]] || (( $(date -u +%s) < END - ${MERGER_ADMIT_STOP_BEFORE_END:-180} )) || continue
     ready_review_slot "$i" || continue
     PICKED_HEAD=""; PICKED_SETTLED=0
     if [[ "$OMA_ORDER_MODE" = use ]] || (( COALESCE_REVIEWS || ${#HELD_BATCH_ROWS[@]} || ${#DURABLE_WRITER_HEADS[@]} )); then pick_merger_row || continue; fi
@@ -1667,13 +1715,15 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     fi
     # Clear the previous occupant's marker before the child can be counted.
     rm -f -- "$ROOT/work_$i/writer-waiting"
-    OLD=0; [ "$(date -u -d "$UPD" +%s 2>/dev/null || echo 0)" -lt "$START" ] && OLD=1
-    [ -n "${MODE:-}" ] && OLD=0   # requeued runs: checked by hand to have no verdict (or a refused merge)
+    # Explicit modes (including batch and requeued runs) always use OLD=0.
+    OLD=0
+    if [[ -z ${MODE:-} ]] && [ "$(date -u -d "$UPD" +%s 2>/dev/null || echo 0)" -lt "$START" ]; then OLD=1; fi
     SLOT_ROW[$i]="$ID.$ATT"
     SLOT_TICKET[$i]=$OMA_ORDER_TICKET
     if [[ "$OMA_ORDER_MODE" = use ]]; then SLOT_FAST[$i]=1; fi
     if [[ -n "$PICKED_HEAD" ]]; then SLOT_HEADS[$i]=$PICKED_HEAD; fi
-    ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" & SPID[$i]=$!
+    REVIEW_DISPATCHED_AT=${EPOCHSECONDS:-$(date +%s)}
+    ordered_verdict "$ID" "$SHA" "$ATT" "$URL" "$OLD" "$i" "$CONC" "$TITLE" "${MODE:-}" "$REVIEW_DISPATCHED_AT" & SPID[$i]=$!
     exec {ORDER_FD}>&-
     RUNNING_REVIEWS=$(( RUNNING_REVIEWS + 1 ))
   done
