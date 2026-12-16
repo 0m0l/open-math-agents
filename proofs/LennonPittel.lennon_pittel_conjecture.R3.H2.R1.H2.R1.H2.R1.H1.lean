@@ -8844,3 +8844,4 @@ set_option maxRecDepth 30000 in
 theorem OMA.solution : OMA.R_LennonPittel_lennon_pittel_conjecture_R3_H2_R1_H2_R1_H2_R1.H1 := by
   intro b A hb hA
   exact StepA.eventually_lintegral_card_incomparableEligibleAnchorMarks_le hb hA
+
