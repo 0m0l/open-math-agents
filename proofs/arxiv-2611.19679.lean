@@ -1,51 +1,44 @@
 import OMAStatements.S_arxiv_2611_19679
-import Mathlib
 
-namespace OMA.P_arxiv_2611_19679
-open OMA.S_arxiv_2611_19679
-
-theorem ttc_eq (Z : Prediction) (T s : ℝ) (x : State) (c : ℝ) (hc : firstContact Z T s x c) :
-    ttc Z T s x = c - s := by
-  obtain ⟨⟨⟨hcI, hcz⟩, hcmin⟩, hcT, hcv⟩ := hc
-  unfold ttc
-  congr 1
-  apply IsLeast.csInf_eq
-  refine ⟨Set.mem_insert_of_mem _ ⟨hcI, hcz, hcv⟩, ?_⟩
-  rintro r (rfl | ⟨hrI, hrz, -⟩)
-  · exact hcT.le
-  · exact hcmin ⟨hrI, hrz⟩
-
-end OMA.P_arxiv_2611_19679
-
-open OMA.S_arxiv_2611_19679 OMA.P_arxiv_2611_19679 in
+open OMA.S_arxiv_2611_19679 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2611_19679.main := by
-  intro Z T hinit hcoc hcont s x hdom k hk0 hk
+  intro Z T hid hflow hcont s x hdom k hk0 hkt
   obtain ⟨hs0, hsT, hx1, c, hc⟩ := hdom
+  have httc : ∀ s' x' c', firstContact Z T s' x' c' → ttc Z T s' x' = c' - s' := by
+    rintro s' x' c' ⟨hl, hcT, hc2⟩
+    unfold ttc
+    congr 1
+    apply IsLeast.csInf_eq
+    refine ⟨Set.mem_insert_of_mem _ ⟨hl.1.1, hl.1.2, hc2⟩, ?_⟩
+    rintro r (rfl | ⟨hr1, hr2, _⟩)
+    · exact hcT.le
+    · exact hl.2 ⟨hr1, hr2⟩
   have hc' := hc
-  obtain ⟨⟨⟨hcI, hcz⟩, hcmin⟩, hcT, hcv⟩ := hc'
-  rw [ttc_eq Z T s x c hc] at hk ⊢
+  rw [httc s x c hc] at hkt
+  obtain ⟨hl, hcT, hc2⟩ := hc
+  have hcs : s ≤ c := hl.1.1.1
+  have hcT' : c ≤ T := hl.1.1.2
   have hsI : s ∈ Set.Icc 0 (T + 1) := ⟨hs0, by linarith⟩
-  have hs'I : s + k ∈ Set.Icc 0 (T + 1) := ⟨by linarith, by linarith [hcI.2]⟩
-  have hcoc' : ∀ u ∈ Set.Icc (0:ℝ) (T + 1), Z (s + k) (Z s x (s + k)) u = Z s x u :=
-    fun u hu => hcoc s hsI x (s + k) hs'I u hu
-  have hcI' : c ∈ Set.Icc (0:ℝ) (T + 1) := ⟨by linarith [hcI.1], by linarith [hcI.2]⟩
+  have hskI : s + k ∈ Set.Icc 0 (T + 1) := ⟨by linarith, by linarith⟩
+  have hZ : ∀ u ∈ Set.Icc 0 (T + 1), Z (s + k) (Z s x (s + k)) u = Z s x u :=
+    fun u hu => hflow s hsI x (s + k) hskI u hu
   have hfc : firstContact Z T (s + k) (Z s x (s + k)) c := by
-    refine ⟨⟨⟨⟨by linarith, hcI.2⟩, by rw [hcoc' c hcI']; exact hcz⟩, ?_⟩, hcT,
-      by rw [hcoc' c hcI']; exact hcv⟩
-    rintro r ⟨hrI, hrz⟩
-    have hrI' : r ∈ Set.Icc (0:ℝ) (T + 1) := ⟨by linarith [hrI.1], by linarith [hrI.2]⟩
-    rw [hcoc' r hrI'] at hrz
-    exact hcmin ⟨⟨by linarith [hrI.1], hrI.2⟩, hrz⟩
+    refine ⟨⟨⟨⟨by linarith, hcT'⟩, ?_⟩, ?_⟩, hcT, ?_⟩
+    · rw [hZ c ⟨by linarith, by linarith⟩]; exact hl.1.2
+    · rintro r ⟨⟨hr1, hr2⟩, hr3⟩
+      rw [hZ r ⟨by linarith, by linarith⟩] at hr3
+      exact hl.2 ⟨⟨by linarith, hr2⟩, hr3⟩
+    · rw [hZ c ⟨by linarith, by linarith⟩]; exact hc2
   have hpos : 0 < (Z s x (s + k)).1 := by
     by_contra hneg
     push Not at hneg
-    have hcon : ContinuousOn (fun r => (Z s x r).1) (Set.Icc s (s + k)) :=
-      (hcont s hsI x).mono (fun r hr => ⟨by linarith [hr.1], by linarith [hr.2, hcI.2]⟩)
-    have hx0 : (Z s x s).1 = x.1 := by rw [hinit s hsI x]
-    obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' (by linarith) hcon
-      ⟨hneg, by rw [hx0]; exact hx1.le⟩
-    have := hcmin ⟨⟨hr.1, by linarith [hr.2]⟩, hr0⟩
+    have hsub : Set.Icc s (s + k) ⊆ Set.Icc 0 (T + 1) := fun r hr => ⟨by linarith [hr.1], by linarith [hr.2]⟩
+    have hf := (hcont s hsI x).mono hsub
+    have h0 : (0 : ℝ) ∈ Set.Icc ((Z s x (s + k)).1) ((Z s x s).1) := by
+      rw [hid s hsI x]; exact ⟨hneg, hx1.le⟩
+    obtain ⟨r, hr, hr0⟩ := intermediate_value_Icc' (by linarith : s ≤ s + k) hf h0
+    have := hl.2 ⟨⟨hr.1, by linarith [hr.2]⟩, hr0⟩
     linarith [hr.2]
   refine ⟨⟨by linarith, by linarith, hpos, c, hfc⟩, ?_⟩
-  rw [ttc_eq Z T (s + k) _ c hfc]
+  rw [httc _ _ c hfc, httc s x c hc']
   ring
