@@ -28,6 +28,9 @@ class Receipt(unittest.TestCase):
             sp.check_call(['git', 'init', '-q', repo])
             for folder in ('tools', 'data', 'statements', 'reductions'):
                 self.commit(repo, folder)
+        (self.repo / '.github').mkdir()
+        (self.repo / '.github/land-audit').write_text('shadow\n')
+        self.commit(self.repo, '.github')
         self.base = sp.check_output(['git', '-C', self.repo, 'rev-parse', 'HEAD']).decode()
         (self.work / 'main_commit').write_text(self.base)
         (self.work / 'submission.lean').write_bytes(b'import Mathlib\n')
@@ -43,12 +46,15 @@ class Receipt(unittest.TestCase):
         shutil.copyfile(TOOLS / 'hf_receipt.py', self.tools / 'hf_receipt.py')
         shell = (TOOLS / 'batch_check.sh').read_text()
         self.hook = 'reuse_hf_check() {' + shell.split('reuse_hf_check() {', 1)[1].split('\nworker() {', 1)[0]
+        for name in ('land_audit_on','land_stopped','hf_audit_ready','hf_audit_accept'):
+            start = shell.index('\n' + name + '() {')
+            self.hook = shell[start:shell.index('\n}',start)+2] + '\n' + self.hook
         self.hook += '\nlog() { :; }\nreuse_hf_check "$@"\n'
         now = int(time.time())
         self.obj = dict(schema=reader['SCHEMA'], issued=now - 10, expires=now + 90,
                         job='a'*24, runner='c'*40, checks=['compile','guard','axioms'],
                         parity='reviewed', accepted=[self.fingerprint()])
-        self.env = dict(PATH=os.environ['PATH'], WS=str(self.repo), OMA_FC=str(self.fc), CMD='worker',
+        self.env = dict(BC=str(self.work), PATH=os.environ['PATH'], WS=str(self.repo), OMA_FC=str(self.fc), CMD='worker',
                         BATCH_HF_MODE='reuse', BATCH_HF_RECEIPT=self.sign())
 
     def commit(self, repo, folder):
@@ -70,6 +76,9 @@ class Receipt(unittest.TestCase):
         return reader['input_key'](self.work, '42', self.head, self.repo, self.fc)[0]
 
     def hook_result(self, expected=False, pr='42', head=None, degraded='0', **overrides):
+        marker = self.work / 'remote.accept'
+        if marker.exists():
+            marker.unlink()
         verdict = self.work / 'verdict.json'
         if verdict.exists():
             verdict.unlink()
@@ -77,9 +86,34 @@ class Receipt(unittest.TestCase):
                    env=dict(self.env, **overrides), timeout=8)
         self.assertEqual(p.returncode, 0 if expected else 1)
         self.assertEqual(verdict.exists(), expected)
+        self.assertEqual(marker.exists(), expected)
         if expected:
+            self.assertEqual(marker.read_text(), (self.work / 'main_commit').read_text())
             self.assertEqual(json.loads(verdict.read_text()),
                              dict(self.lint, verdict='accepted', reason='', checker='remote'))
+
+    def test_signed_match_under_stop(self):
+        (self.work/'main-refresh-failed').touch()
+        self.assertEqual(sp.run(['bash','-eu','-c',self.hook,'check',self.work,'42',self.head,'0'],
+                         env=self.env,timeout=8).returncode,20)
+        self.assertFalse((self.work/'remote.accept').exists())
+        self.hook_result(head='e'*40)
+
+    def test_signed_match_failed_move(self):
+        cmd = 'mv() { return 1; }\n' + self.hook
+        self.assertEqual(sp.run(['bash','-eu','-c',cmd,'check',self.work,'42',self.head,'0'],
+                         env=self.env,timeout=8).returncode,20)
+        self.assertFalse((self.work/'remote.accept').exists())
+        self.assertFalse((self.work/'verdict.json').exists())
+
+    def test_legacy_record_requires_marker(self):
+        shell = (TOOLS/'batch_check.sh').read_text()
+        start = shell.index('\nrecord() {')
+        cmd = shell[start:shell.index('\n}',start)+2] + '\n' + self.hook
+        cmd += 'rm "$1/remote.accept"\nrecord "$1" "$2" "$3" "$3" hf\n[[ $RECORDED == 0 ]]\n'
+        sp.run(['bash','-eu','-c',cmd,'check',self.work,'42',self.head,'0'],env=self.env,timeout=8,check=True)
+        self.assertFalse((self.work/'verdicts.jsonl').exists())
+        self.assertFalse((self.work/'done.tsv').exists())
 
     def test_exact(self):
         self.hook_result(True)

@@ -203,7 +203,7 @@ land_stopped() {  # $1 the main the file was prepared on: 0 when the stop holds
   return 1
 }
 remote_check() {  # $1 work dir; 0: $1/verdict.json is the server's accept; 1: check here
-  rm -f -- "$1/remote.accept"   # (record's only source of "checker": written below, outside any sandbox's reach)
+  rm -f -- "$1/remote.accept"   # trusted remote markers are never inherited from a prior attempt
   [[ ${CMD:-} == worker && ${BATCH_REMOTE:-0} == 1 && -n ${LEANFAST_URL:-} && -n ${LEANFAST_KEY_ID:-} && -n ${LEANFAST_SECRET:-} ]] || return 1
   local W="$1" F C D out left wait
   [[ $W == /* && -s $W/submission.lean && -s $W/lint.json && -s $W/main_commit && -f $W/root/tools/leanfast.py ]] || return 1
@@ -432,8 +432,14 @@ check_tail() { [[ -s $1/tail ]] && echo "check tail: $(<"$1/tail")"; }
 # Only the fields the merger reads, with their types checked; the pull request and commits come from here, never from
 # the file a check wrote. A fault is retried (up to 3 checks) before it is published.
 record() {  # $1 work dir, $2 PR, $3 merge, $4 head; sets RECORDED=1 once the verdict is kept for publishing
-  local W="$1" PR="$2" M="$3" H="$4" OUT V; RECORDED=0
-  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" "$W/remote.accept" <<'PY'
+  local W="$1" PR="$2" M="$3" H="$4" OUT V expected=""; RECORDED=0
+  if [[ ${5:-} == hf ]]; then
+    # Consume the worker's in-memory binding once, even on an I/O failure.
+    expected=${HF_AUDIT_BASE:-}; HF_AUDIT_BASE=""
+    [[ -f $W/remote.accept && ! -L $W/remote.accept ]] || return 0
+    hf_audit_ready "$expected" || return 0
+  fi
+  OUT=$(BC="$BC" PR="$PR" M="$M" H="$H" python3 -I - "$W/verdict.json" "$W/remote.accept" "${5:-}" "$expected" <<'PY'
 import json, os, re, sys, time
 try:
     d = json.load(open(sys.argv[1]))
@@ -451,6 +457,10 @@ try:
     remote = remote if re.fullmatch(r"[0-9a-f]{40}", remote) else ""
 except OSError:
     remote = None
+# Never publish a verified HF result as stock if the trusted marker was lost.
+if sys.argv[3] == "hf" and (not remote or remote != sys.argv[4] or
+                            v != "accepted" or d.get("checker") != "remote"):
+    sys.exit(0)
 retry = os.path.join(os.environ["BC"], "recheck.tsv")
 rechecked = False
 if os.path.isfile(retry):
@@ -460,7 +470,7 @@ print(json.dumps({"pr": int(os.environ["PR"]), "head": os.environ["H"], "merge":
                   "reason": (s("reason") or "")[:2000], "problem": s("problem"), "kind": s("kind"),
                   "polarity": s("polarity"), **({"rechecked": True} if rechecked else {}),
                   # (the checking server's accept, remote_check: named for the land audit, which reads the census's copy.
-                  # Believed only from remote_check's own mark, remote.accept, never from the verdict file's words)
+                  # Believed only from the trusted worker mark (remote_check or hf_audit_accept), never from the verdict file)
                   **({"checker": "remote"} if v == "accepted" and remote is not None else {}),
                   **({"env_commit": remote} if v == "accepted" and remote else {}),
                   "t": int(time.time())}, ensure_ascii=False))
@@ -1354,6 +1364,30 @@ reuse_early_check() {  # work dir, PR, head, merge, whether census history is pa
   log "early shard 0: reused acceptance for #$P ${H:0:10}"
 }
 
+# Only the trusted worker writes remote.accept. Keep verified HF results on
+# the land-audit path, including a stop arriving during receipt validation.
+# The binding is the exact main whose checker inputs the gate reconstructed.
+hf_audit_ready() {
+  local base="$1" rc=0
+  [[ $base =~ ^[0-9a-f]{40}$ && ! -e $BC/main-refresh-failed ]] || return 1
+  land_audit_on || return 1
+  land_stopped "$base" || rc=$?
+  [[ $rc == 1 && $(git -C "$WS" rev-parse --verify HEAD 2>/dev/null) == "$base" ]]
+}
+
+hf_audit_accept() {
+  local W="$1" base="$2" result="$3"
+  HF_AUDIT_BASE=""
+  hf_audit_ready "$base" || return 1
+  [[ ! -e $W/verdict.json && ! -L $W/verdict.json ]] || return 1
+  [[ ! -e $W/remote.accept && ! -L $W/remote.accept ]] || return 1
+  # A failed move cannot leave a marker. A failed marker write keeps
+  # the validated file local, never eligible for a stock verdict.
+  mv "$result" "$W/verdict.json" || return 1
+  (set -C; printf '%s\n' "$base" > "$W/remote.accept") || return 1
+  HF_AUDIT_BASE="$base"
+}
+
 # Scope and gate are from the same trusted main snapshot linked by prepare().
 # The worker refreshes main synchronously between picks, never during this call.
 # 10 resumes the unchanged native path. Only 0 with a verified acceptance may
@@ -1381,7 +1415,10 @@ hf_route() {
   local judged
   judged=$(judged_commit "$M") || return 20
   [[ $judged == "$M" || $judged == "$H" ]] || return 20
-  git -C "$WS" rev-parse --verify HEAD > "$W/hf_base" 2>/dev/null || return 20
+  local base
+  base=$(git -C "$WS" rev-parse --verify HEAD 2>/dev/null) || return 20
+  hf_audit_ready "$base" || return 20
+  printf '%s\n' "$base" > "$W/hf_base" || return 20
   timeout -k 1 "$wait" python3 -IB "$tools/hf_gate.py" "$W" "$P" "$H" "$WS" "${OMA_FC:-}" "$judged" "$mode" "$degraded" \
       > "$W/hf_gate.tmp" 2>/dev/null || rc=$?
   if (( rc == 10 )); then return "$miss"; fi
@@ -1392,7 +1429,7 @@ hf_route() {
     $lint[0].file == $file and $lint[0].errors == [] and
     .[0] == ($lint[0] + {verdict:"accepted",reason:"",checker:"remote"})' \
     "$W/hf_gate.tmp" >/dev/null 2>&1 || return 20
-  mv "$W/hf_gate.tmp" "$W/verdict.json" || return 20
+  hf_audit_accept "$W" "$base" "$W/hf_gate.tmp" || return 20
   return 0
 }
 
@@ -1412,6 +1449,11 @@ reuse_hf_check() {  # work dir, PR, head, whether census history is partial
   [[ ${CMD:-} == worker && $4 == 0 && ${BATCH_HF_MODE:-} =~ ^(observe|reuse)$ &&
      -n ${BATCH_HF_RECEIPT:-} && -s $W/main_commit && -s $W/lint.json &&
      -f $W/root/tools/hf_reviewer.pub && -f $W/root/tools/hf_receipt.py ]] || return 1
+  local base blocked=0
+  base=$(<"$W/main_commit") || return 1
+  # A local signed lookup distinguishes a true miss from a verified
+  # match. A match under the stop waits, never falling back to Lean.
+  hf_audit_ready "$base" || blocked=1
   timeout -k 1 4 python3 -IB "$W/root/tools/hf_receipt.py" "$W" "$P" "$H" "$WS" "$OMA_FC" \
     > "$W/hf.tmp" 2>/dev/null || return 1
   [[ -s $W/hf.tmp ]] || return 1
@@ -1419,7 +1461,7 @@ reuse_hf_check() {  # work dir, PR, head, whether census history is partial
     log "HF: reviewed match for #$P ${H:0:10}, checking as usual"
     return 1
   fi
-  mv "$W/hf.tmp" "$W/verdict.json" || return 1
+  (( ! blocked )) && hf_audit_accept "$W" "$base" "$W/hf.tmp" || return 20
   log "HF: reused reviewed acceptance for #$P ${H:0:10}"
   return 0
 }
@@ -1438,7 +1480,7 @@ hf_delivery_tick() {
   HF_RECEIPT_SELECTED=1
   if ! prepare "$w" "$p" "$m" && hf_route "$w" "$p" "$h" "$m" worker 0; then
     [[ ! -e $BC/stop ]] && ! past_deadline || return 0
-    record "$w" "$p" "$m" "$h"
+    record "$w" "$p" "$m" "$h" hf
     if [[ ${RECORDED:-0} == 1 ]]; then
       log "#$p: reviewed HF acceptance"
       return 0
@@ -1603,8 +1645,13 @@ worker() {
     hf_rc=0; hf_route "$BC/w$L" "$P" "$H" "$M" worker "$degraded" || hf_rc=$?
     if (( hf_rc != 10 )); then
       if (( hf_rc == 0 )); then
-        record "$BC/w$L" "$P" "$M" "$H"
-        log "#$P: reviewed HF acceptance"
+        record "$BC/w$L" "$P" "$M" "$H" hf
+        if [[ $RECORDED == 1 ]]; then
+          log "#$P: reviewed HF acceptance"
+        else
+          PICKS=$(( PICKS - 1 ))
+          hf_hold "$P" "$H" "$BC/w$L" || return 1
+        fi
       else
         PICKS=$(( PICKS - 1 ))
         hf_hold "$P" "$H" "$BC/w$L" || return 1
@@ -1615,9 +1662,21 @@ worker() {
     # Selection used the current census, complete local diffs and the normal
     # filing order. The provisional artifact cannot add new picks or receipts.
     # Nothing is compiled here, so no check times line: early_check logged the check's own when it ran it.
-    if reuse_early_check "$BC/w$L" "$P" "$H" "$M" "$degraded" ||
-       reuse_hf_check "$BC/w$L" "$P" "$H" "$degraded"; then
+    if reuse_early_check "$BC/w$L" "$P" "$H" "$M" "$degraded"; then
       record "$BC/w$L" "$P" "$M" "$H"
+      unset "LANE_ITEM[$L]" "LANE_T0[$L]"
+      continue
+    elif reuse_hf_check "$BC/w$L" "$P" "$H" "$degraded"; then
+      record "$BC/w$L" "$P" "$M" "$H" hf
+      if [[ $RECORDED != 1 ]]; then
+        PICKS=$(( PICKS - 1 ))
+        hf_hold "$P" "$H" "$BC/w$L" || return 1
+      fi
+      unset "LANE_ITEM[$L]" "LANE_T0[$L]"
+      continue
+    elif [[ $? == 20 ]]; then
+      PICKS=$(( PICKS - 1 ))
+      hf_hold "$P" "$H" "$BC/w$L" || return 1
       unset "LANE_ITEM[$L]" "LANE_T0[$L]"
       continue
     fi

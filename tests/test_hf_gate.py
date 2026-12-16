@@ -82,6 +82,8 @@ class Gate(unittest.TestCase):
         if old is not None:
             (self.repo/name).write_bytes(old)
             (self.work/'old.lean').write_bytes(old)
+        (self.repo/'.github').mkdir()
+        (self.repo/'.github/land-audit').write_text('shadow\n')
         self.base = self.commit()
         for d in ('tools','data'):
             shutil.copytree(self.repo/d,self.root/d)
@@ -453,17 +455,58 @@ class Gate(unittest.TestCase):
         self.env['BATCH_HF_LOCAL_HOLD'] = os.environ['BATCH_HF_LOCAL_HOLD']
         self.record_once(self.packet)
 
-    def record_once(self, packet):
+    def test_delivery_audit_stop(self):
+        packet = self.dynamic()
+        (self.repo/'.github/land-audit-stop').write_text('stop')
+        self.commit()
+        self.record_once(packet, held=True)
+
+    def test_delivery_refresh_failed(self):
+        packet = self.dynamic()
+        (self.work/'main-refresh-failed').touch()
+        self.record_once(packet, held=True)
+
+    def test_delivery_marker_collision(self):
+        packet = self.dynamic()
+        (self.work/'remote.accept').write_text('untrusted')
+        self.record_once(packet, held=True)
+
+    def test_delivery_audit_off(self):
+        packet = self.dynamic()
+        (self.repo/'.github/land-audit').write_text('off')
+        self.commit()
+        self.record_once(packet, held=True)
+
+    def test_delivery_unreadable_marker(self):
+        self.record_once(self.dynamic(), held=True, lose_marker=True)
+
+    def test_delivery_new_stop_during_verification(self):
+        self.record_once(self.dynamic(), held=True, late_stop=True)
+
+    def test_delivery_move_failure(self):
+        self.record_once(self.dynamic(), held=True, fail_move=True)
+        self.assertFalse((self.work/'remote.accept').exists())
+
+    def test_delivery_wrong_marker(self):
+        self.record_once(self.dynamic(), held=True, replace_marker=True)
+
+    def test_delivery_stop_before_record(self):
+        self.record_once(self.dynamic(), held=True, stop_before_record=True)
+
+    def record_once(self, packet, held=False, lose_marker=False, late_stop=False,
+                    fail_move=False, replace_marker=False, stop_before_record=False):
         # A local fixture replaces only the GET. All cryptographic checks, the
         # worker gate, file comparison and ordinary verdict writer are real.
         gate = self.root/'tools/hf_gate.py'
         header = "def fetch_packet(pin, folder='campaigns', *, window=None):"
         self.assertIn(header, GATE.read_text())
         source = GATE.read_text().replace(header, header + '\n    return ' + repr(packet))
+        if late_stop:
+            source = source.replace(header, header+"\n    (Path(os.environ['BC'])/'main-refresh-failed').touch()")
         gate.write_text(source)
         shell = (TOOLS/'batch_check.sh').read_text()
         functions = []
-        for name in ('judged_commit','hf_dynamic','hf_route','record','hf_hold','hf_delivery_tick','past_deadline','log'):
+        for name in ('land_audit_on','land_stopped','hf_audit_ready','hf_audit_accept','judged_commit','hf_dynamic','hf_route','record','hf_hold','hf_delivery_tick','past_deadline','log'):
             start = shell.index('\n'+name+'() {')
             end = shell.index('\n', start+1) if name=='log' else shell.index('\n}',start)+2
             functions.append(shell[start:end])
@@ -474,6 +517,15 @@ sandbox() { touch "$BC/unexpected-compile"; }
 hf_delivery_tick
 hf_delivery_tick
 '''
+        if fail_move:
+            cmd = 'mv() { return 1; }\n' + cmd
+        if lose_marker or replace_marker or stop_before_record:
+            anchor = '    record "$w" "$p" "$m" "$h" hf'
+            self.assertIn(anchor,cmd)
+            action = ('rm "$w/remote.accept"' if lose_marker else
+                      'echo '+('0'*40)+' > "$w/remote.accept"' if replace_marker else
+                      'touch "$BC/main-refresh-failed"')
+            cmd = cmd.replace(anchor, '    '+action+'\n'+anchor)
         (self.work/'open.txt').write_text('open\n')
         (self.work/'meta.tsv').write_text('meta\n')
         (self.work/'hf-delivery').symlink_to(self.work, target_is_directory=True)
@@ -481,10 +533,18 @@ hf_delivery_tick
                       WS=str(self.repo),BC=str(self.work),OMA_FC=str(self.repo)))
         self.assertEqual(proc.returncode,0,proc.stderr)
         self.assertFalse((self.work/'unexpected-compile').exists())
+        if held:
+            self.assertTrue((self.work/'hf-wait.tsv').exists())
+            self.assertFalse((self.work/'verdicts.jsonl').exists())
+            self.assertFalse((self.work/'done.tsv').exists())
+            return
         self.assertFalse((self.work/'hf-wait.tsv').exists(),proc.stdout)
         lines=(self.work/'verdicts.jsonl').read_text().splitlines()
         self.assertEqual(len(lines),1)
         verdict=json.loads(lines[0])
+        self.assertEqual((verdict.get('checker'), verdict.get('env_commit')), ('remote', self.base))
+        audit=runpy.run_path(str(TOOLS/'land_audit.py'))['census_remote']
+        self.assertEqual(audit(self.work/'verdicts.jsonl'), {(42,self.merge):(verdict['t'],self.base)})
         self.assertEqual((verdict['pr'],verdict['head'],verdict['verdict']),(42,self.merge,'accepted'))
         self.assertEqual(len((self.work/'done.tsv').read_text().splitlines()),1)
 
@@ -614,7 +674,7 @@ hf_delivery_tick
         shutil.copyfile(GATE, self.root/'tools/hf_gate.py')
         shell = (TOOLS/'batch_check.sh').read_text()
         functions = []
-        for name in ('judged_commit', 'hf_route'):
+        for name in ('land_audit_on','land_stopped','hf_audit_ready','hf_audit_accept','judged_commit', 'hf_route'):
             start = shell.index('\n' + name + '() {')
             functions.append(shell[start:shell.index('\n}', start) + 2])
         cmd = '\n'.join(functions) + '\nhf_route "$@"'
