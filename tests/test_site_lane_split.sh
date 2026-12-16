@@ -658,7 +658,7 @@ DLIVE=$mb dok "$(mk "$mb" -- proofs/s2.lean p2 100644)" 1 && fail "11: a replaci
 DLIVE=$mb DSTAT="A M A" dok "$(mk "$mb" -- proofs/s2.lean evil 100644)" 1 && fail "11: a replacing proof with other bytes let through"
 DLIVE=$mbs DSTAT="M A A" dok "$(mk "$mbs" -- statements/d0.lean d0 100644)" 0 && fail "11: a replaced statement let through"
 # (and the land job runs it on the commit it pushes, after commit-tree, before the push)
-awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
+awk '/^land_accepted\(\)/ { f = 1 } f && /commit-tree/ { c = 1 } f && c && /\[\[ \$SPLIT != land \]\] \|\| split_diff_ok "\$LIVE" "\$C" "\$\{LANDED\[@\]\}" \|\| die/ { d = 1 } f && /push -q origin --force-with-lease="refs\/heads\/main:\$LIVE" "\$C:refs\/heads\/main"/ { p = 1; if (!d) bad = 1 } END { exit !(d && p && !bad) }' \
   "$here/tools/site_batch.sh" || fail "11: the land job does not check the landing commit before its push"
 
 # 12. batch-pr.yml and rented-lane.yml: the switch, each job's permissions, runner and secrets, what the land job reads.
@@ -725,7 +725,9 @@ assert ld["if"] == "${{ !cancelled() && needs.site_claim.result == 'success' && 
 clr = [s for s in J["site_claim"]["steps"] if s.get("id") == "claim"][0]["run"]
 assert "if (( rc == 0 )) && ! grep -qE '^(work|emptynote)=' \"$SITE_SPLIT_OUT\" 2> /dev/null; then printf 'claimed=0\\nwork=0\\n' >> \"$GITHUB_OUTPUT\"; fi" in clr, clr
 # (the tries' time gate, read once as "more": no other try without it, after an emptynote answer or a plain empty one)
-assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 75 * 60 )) && more=1" in clr and cl["timeout-minutes"] == 75, clr
+assert "more=0; (( try < 4 && $(date +%s) + 300 + 55 * 60 <= CLAIM_T0 + 100 * 60 )) && more=1" in clr and cl["timeout-minutes"] == 100, clr
+assert "--single-branch --branch main --no-tags --filter=blob:none --no-checkout" in st["Main with history, for the rules"]["run"]
+assert "::warning title=Unconfirmed site claim::" in clr
 assert "if (( ! more )); then echo" in clr and "(( more )) || break" in clr, clr
 assert '"$SITE_SPLIT_OUT" || (( $? == 1 )); } >> "$GITHUB_OUTPUT"' in clr and '"$GITHUB_OUTPUT" || true' not in clr, clr
 assert cl["steps"][0]["run"] == 'echo "CLAIM_T0=$(date +%s)" >> "$GITHUB_ENV"', cl["steps"][0]
