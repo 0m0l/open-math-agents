@@ -961,14 +961,14 @@ if [[ -n $MERGED ]]; then
   fi
 fi
 
-# Out of memory at every turn: a batch whose faults are all the memory cap, its files checked again alone
-# (CHECK_NEW_ALONE), fails the same way in every run (Dec 1-13: #174441, one proof, 90 reports of "out of memory
-# (over 13g)"). The job keeps its reports in the pull request, so the third such report at one head closes it,
-# after that report is posted (oom_close above). A fault that is not the cap, a file accepted, or one checked
-# again alone clears it. A file only `fault` because its run was killed for memory elsewhere is not this: that
-# batch is checked again.
+# Out of memory at every turn: every fault is the memory cap and no file was accepted, so the batch cannot be
+# checked as it is and another run at this head only spends the runner (#174441: one proof, reported out of
+# memory 90 times in twelve days). The reports are the record: the third such report at one head closes the
+# batch, after that report is posted (oom_close above). A file checked again alone (CHECK_MEM_ALONE), one
+# accepted, or a fault that is not the cap clears it; so does a file killed for memory elsewhere, which is
+# checked again.
 OOM_ONLY=0; OOM_STOP=0; OOM_MARK=""
-if (( N > 0 && ! accepted_any && ! CHECK_NEW_ALONE && ! HEAD_MOVED && ! PUSH_FAILED && ! NOTHING_LEFT && ! TOO_SLOW )); then
+if (( N > 0 && ! accepted_any && ! CHECK_MEM_ALONE && ! HEAD_MOVED && ! PUSH_FAILED && ! NOTHING_LEFT && ! TOO_SLOW )); then
   OOM_ONLY=1
   for (( i = 0; i < N; i++ )); do
     case ${VERDICT[$i]} in
@@ -979,6 +979,7 @@ if (( N > 0 && ! accepted_any && ! CHECK_NEW_ALONE && ! HEAD_MOVED && ! PUSH_FAI
   done
 fi
 if (( OOM_ONLY )); then
+  oom_max=$(printf '%s\n' "${REASON[@]}" | grep -oE '[0-9]+ MiB' | sort -n | tail -1)
   # Two earlier reports of this head, each out of memory alone in every file, and this one make three. The
   # marker is in the report itself, so it is counted from the batch's own comments (the bot's, one per head:
   # a report edited or posted again for the same head is still one).
@@ -989,9 +990,9 @@ if (( OOM_ONLY )); then
   [[ $seen =~ ^[0-9]+$ ]] || seen=0
   if (( seen >= 2 )); then
     OOM_STOP=1
-    OOM_MARK="**Closed: this batch ran out of memory on every run.** Every file, checked alone, ran out of memory, and nothing was rejected: three reports at this head now say so. The batch cannot be checked as it is and another run at this head would only fail the same way, so it is closed. That says nothing about the statements -- a batch can run out of memory whatever it holds. Send the files again in a new batch, or reopen this one after a change. <!-- batch-oom: $HEAD_SHA -->"
+    OOM_MARK="**Closed: this batch ran out of memory on every run.** Every file, checked alone, ran out of memory (the most a file reached was ${oom_max:-unknown}) and nothing was rejected; three reports at this head now say so. Another run at this head would only spend the runner, so the batch is closed. That says nothing about the statements: a batch can run out of memory whatever it holds. Send the files again in a new batch, or reopen this one after a change. <!-- batch-oom: $HEAD_SHA -->"
   else
-    OOM_MARK="Every file in this batch ran out of memory when checked alone and nothing was rejected, so it cannot be checked as it is. That says nothing about the statements: a batch can run out of memory whatever its contents. It is checked again when it changes; if this happens three times at one head, the batch is closed. <!-- batch-oom: $HEAD_SHA -->"
+    OOM_MARK="**Out of memory on every run.** Every file in this batch, checked alone, ran out of memory (the most a file reached was ${oom_max:-unknown}) and nothing was rejected, so it cannot be checked as it is. That says nothing about the statements: a batch can run out of memory whatever it holds. If this happens three times at one head, the batch is closed. <!-- batch-oom: $HEAD_SHA -->"
   fi
 fi
 
