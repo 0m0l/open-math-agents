@@ -118,6 +118,80 @@ lease() { echo "${2:-22222222-2222-2222-2222-222222222222}" > ".oma/leases/$1"; 
 remote_branch() { git --git-dir="$T/origin.git" for-each-ref --format='%(refname:short)' 'refs/heads/oma/batch-*'; }
 mkdir -p .oma/leases
 
+# An interrupted write can leave a short row. Neither submit nor send may replace it.
+mkdir -p .oma/batch
+echo 'theorem safe : True := trivial' > proofs/safe.lean
+printf '123\tproofs/safe.lean\t%s\tsafe\n' "$(git hash-object proofs/safe.lean)" > "$T/short"
+cp "$T/short" .oma/batch/queue.tsv
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+check "submit: preserve an incomplete queue before replacing the same path" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && cmp -s "$T/short" .oma/batch/queue.tsv'
+rm -f .oma/batch/queue.tsv
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+cp .oma/batch/queue.tsv "$T/waiting"
+printf 'private-lease\377\n' > .oma/leases/safe
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+rm -f .oma/leases/safe
+check "submit: an invalid UTF-8 lease cannot replace the checked row" \
+  '[ $RC -ne 0 ] && [[ "$OUT" != *private-lease* ]] && cmp -s "$T/waiting" .oma/batch/queue.tsv'
+tr -d '\n' < "$T/waiting" > "$T/partial"
+cp "$T/partial" .oma/batch/sending.tsv
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: keep both manifests when an active record is incomplete" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"sending.tsv"* ]] && cmp -s "$T/partial" .oma/batch/sending.tsv && cmp -s "$T/waiting" .oma/batch/queue.tsv && [ -z "$(remote_branch)" ]'
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+check "submit: preserve both manifests on a malformed active row" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"sending.tsv"* ]] && cmp -s "$T/partial" .oma/batch/sending.tsv && cmp -s "$T/waiting" .oma/batch/queue.tsv'
+check "rejected submit and send leave no temporary files that block recover" \
+  '[ ! -e .oma/batch/queue.tmp ] && [ ! -e .oma/batch/sending.tsv.tmp ] && [ ! -e .oma/batch/lock ]'
+rm -f .oma/batch/sending.tsv
+printf '123\tproofs/safe.lean\t\tsafe\tnone\n' > "$T/bad-blob"
+cat "$T/waiting" "$T/bad-blob" > "$T/mixed"
+cp "$T/mixed" .oma/batch/queue.tsv
+# Interrupted bookkeeping from an earlier operation is evidence for recover.
+for f in queue.tmp sending.tsv.tmp sending.tsv.dropped; do echo previous > ".oma/batch/$f"; done
+cp -R .oma/batch "$T/before-rejection"
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: an empty checked object ID must not consume the queue" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && cmp -s "$T/mixed" .oma/batch/queue.tsv'
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+check "rejected send and submit keep prior recovery evidence and checked copies" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* ]] && diff -qr "$T/before-rejection" .oma/batch'
+# A missing timestamp shifts the path into the first column when Bash reads the row.
+for bad in empty-time bad-time empty-path bad-path empty-problem empty-lease carriage-return invalid-utf8; do
+  stamp=123; path=proofs/safe.lean; problem=safe; token=private-lease
+  case "$bad" in
+    empty-time) stamp= ;;
+    bad-time) stamp=12x ;;
+    empty-path) path= ;;
+    bad-path) path=proofs/subdir/safe.lean ;;
+    empty-problem) problem= ;;
+    empty-lease) token= ;;
+    carriage-return) token+=$'\rmore' ;;
+    invalid-utf8) token+=$'\377' ;;
+  esac
+  printf '%s\t%s\t%s\t%s\t%s\n' "$stamp" "$path" "$(git hash-object proofs/safe.lean)" "$problem" "$token" > "$T/bad"
+  cp "$T/bad" .oma/batch/queue.tsv
+  OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+  check "send: preserve the queue on $bad without disclosing the lease" \
+    '[ $RC -ne 0 ] && [[ "$OUT" == *"queue.tsv"* && "$OUT" != *private-lease* ]] && cmp -s "$T/bad" .oma/batch/queue.tsv && [ -z "$(remote_branch)" ]'
+done
+# Fail the clock only under the batch lock, after the normal preflight.
+cp "$T/waiting" .oma/batch/queue.tsv
+echo '-- edited' >> proofs/safe.lean
+cat > "$T/bin/date" <<'CLOCK'
+#!/bin/sh
+if [ "$1" = +%s ] && [ -d .oma/batch/lock ]; then exit 1; fi
+exec /bin/date "$@"
+CLOCK
+chmod +x "$T/bin/date"
+OUT="$(tools/oma.sh submit safe 2>&1)"; RC=$?
+rm -f "$T/bin/date"
+check "submit: a failed clock cannot replace the earlier checked row" \
+  '[ $RC -ne 0 ] && [[ "$OUT" == *"timestamp"* ]] && cmp -s "$T/waiting" .oma/batch/queue.tsv'
+rm -rf .oma/batch
+rm -f proofs/safe.lean
+
 # 1. A proof that passes waits in the batch: no push, no pull request; its lease is kept until the file goes out.
 echo 'theorem a : True := trivial' > proofs/p-a.lean; lease p-a
 : > "$GH_LOG"; : > "$MOCK_LOG"
@@ -198,10 +272,20 @@ check "send: a failed creation keeps the batch and its branch" '[ $RC -ne 0 ] &&
 echo 'theorem c : True := trivial' > proofs/p-c.lean; lease p-c
 tools/oma.sh submit p-c > /dev/null 2>&1
 check "submit: counts the unconfirmed batch too" '[ "$(tools/oma.sh status | grep -o "batch: [0-9]* files")" = "batch: 2 files" ]'
+# A stale cleanup must preserve a replacement. A broken lock for the other
+# problem must not turn a confirmed pull request into a retry.
+lease p-c replacement
+mkdir -p .oma/lease-locks/p-b
 : > "$GH_LOG"
 OUT="$(PR_NUMBER=78 tools/oma.sh send 2>&1)"; RC=$?
 check "send: again, on the same branch, with the file queued since" \
   '[ $RC -eq 0 ] && [[ "$OUT" == *"Batch of 2 files sent"*"/pull/78"* ]] && [ "$(git --git-dir="$T/origin.git" diff --name-only "$(git --git-dir="$T/upstream.git" rev-parse main)" "refs/heads/$BR2" | paste -sd" " -)" = "proofs/p-b.lean proofs/p-c.lean" ]'
+
+check "send: warn on local cleanup failure and keep the replacement" \
+  '[[ "$OUT" == *"local lease cleanup failed"* ]] && [ "$(cat .oma/leases/p-c)" = replacement ] && [ ! -e .oma/batch/sending.tsv ]'
+rmdir .oma/lease-locks/p-b
+OUT="$(tools/oma.sh send 2>&1)"; RC=$?
+check "send: no resend after cleanup failure" '[ $RC -eq 0 ] && [[ "$OUT" == *"no file waits"* ]]'
 
 # 8. A creation whose answer was lost but which GitHub made: the open pull request is found, not made twice.
 echo 'theorem d : True := trivial' > proofs/p-d.lean; lease p-d

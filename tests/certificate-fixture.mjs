@@ -96,7 +96,7 @@ function prepare(phase) {
   if (phase !== "initial" && phase !== "transition") throw new Error("Expected initial or transition.");
   const catalog = JSON.parse(readFileSync("data/catalog.json", "utf8"));
   const problems = Object.entries(ids).filter(([name]) => name !== "step").map(([name, id]) => ({
-    id, title: name === "refutation" ? "Fixture parent — higher dimensions" : "Fixture " + name,
+    id, title: name === "pending" ? "Fixture $a_{1234567890123456789012345678901234567890123456789012345678901234567890}$" : name === "refutation" ? "Fixture parent — higher dimensions" : "Fixture " + name,
     source: "Erdős Problems", kind: name === "warmup" ? "warmup" : "open",
     fields: [], tags: [], difficulty: 30, decl: id, lean: "theorem fixture : True", statement: "Fixture statement.",
     erdosState: "open",

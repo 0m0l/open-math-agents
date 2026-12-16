@@ -1,145 +1,106 @@
 import OMAStatements.S_mo_300604
-import Mathlib
+
+namespace OMA
+
+lemma conjugateSqrtTwo : ∃ T : ℝ →+ ℝ,
+    T 1 = 1 ∧ ∀ x : ℝ, T (Real.sqrt 2 * x) = -Real.sqrt 2 * T x := by
+  let p := Submodule.span ℚ ({1} : Set ℝ)
+  have hr : Real.sqrt 2 ∉ p := by
+    intro h
+    obtain ⟨q, hq⟩ := Submodule.mem_span_singleton.mp h
+    exact irrational_sqrt_two ⟨q, by simpa [Rat.smul_def] using hq⟩
+  obtain ⟨L, hL, hLr⟩ := LinearMap.exists_extend_of_notMem (0 : p →ₗ[ℚ] ℚ) hr 1
+  have hL1 : L 1 = 0 := by
+    let u : p := ⟨1, Submodule.subset_span (by simp)⟩
+    exact LinearMap.congr_fun hL u
+  let T : ℝ →+ ℝ :=
+    { toFun := fun x => (L (Real.sqrt 2 * x) : ℝ) - Real.sqrt 2 * (L x : ℝ)
+      map_zero' := by simp
+      map_add' := by intros; simp only [mul_add, map_add, Rat.cast_add]; ring }
+  refine ⟨T, ?_, ?_⟩
+  · change (L (Real.sqrt 2 * 1) : ℝ) - Real.sqrt 2 * (L 1 : ℝ) = 1
+    simp [hL1, hLr]
+  · intro x
+    change (L (Real.sqrt 2 * (Real.sqrt 2 * x)) : ℝ) - Real.sqrt 2 * (L (Real.sqrt 2 * x) : ℝ) = _
+    have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+    rw [← mul_assoc, hsq, two_mul, map_add, Rat.cast_add]
+    change _ = -Real.sqrt 2 * ((L (Real.sqrt 2 * x) : ℝ) - Real.sqrt 2 * (L x : ℝ))
+    linear_combination -(L x : ℝ) * hsq
+
+lemma conjugateBlend (T : ℝ →+ ℝ)
+    (hT : ∀ x : ℝ, T (Real.sqrt 2 * x) = -Real.sqrt 2 * T x) (a b : ℝ) :
+    T ((-1 - Real.sqrt 2) * a + b) =
+      (2 - Real.sqrt 2) * T b + (Real.sqrt 2 - 1) * T (a + b) := by
+  rw [show (-1 - Real.sqrt 2) * a + b = -a + -(Real.sqrt 2 * a) + b by ring]
+  simp only [map_add, map_neg, hT]
+  ring
+
+end OMA
 
 theorem OMA.solution : type_of% @OMA.S_mo_300604.main := by
+  classical
   intro d hd h
-  obtain ⟨φ, hφ⟩ := LinearMap.exists_leftInverse_of_injective (Algebra.linearMap ℚ ℝ) (by
-    rw [LinearMap.ker_eq_bot]; exact (algebraMap ℚ ℝ).injective)
-  have hφ1 : φ 1 = 1 := by
-    have := congrArg (fun L => L (1 : ℚ)) hφ
-    simpa using this
-  have hs2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-  have hs2lt : Real.sqrt 2 < 2 := by
-    nlinarith [Real.sqrt_nonneg 2]
-  have hs2gt : 1 < Real.sqrt 2 := by
-    nlinarith [Real.sqrt_nonneg 2]
-  let g : ℝ → ℝ := fun x => (φ (Real.sqrt 2 * x) : ℝ) - Real.sqrt 2 * (φ x : ℝ)
-  have hadd : ∀ x y, g (x + y) = g x + g y := by
-    intro x y
-    simp only [g, mul_add, map_add]
-    push_cast
-    ring
-  have hsub : ∀ x y, g (x - y) = g x - g y := by
-    intro x y
-    have := hadd (x - y) y
-    rw [sub_add_cancel] at this
+  obtain ⟨T, hT1, hT⟩ := OMA.conjugateSqrtTwo
+  let E := EuclideanSpace ℝ (Fin d)
+  let i : Fin d := ⟨0, hd⟩
+  let P : E →ₗ[ℝ] ℝ := (EuclideanSpace.proj i).toLinearMap
+  let v : E := WithLp.toLp 2 (fun _ : Fin d => (1 : ℝ))
+  have hPv : P v = 1 := rfl
+  let t : ℝ := -1 - Real.sqrt 2
+  let S : Finset E := {0, v}
+  let c : E → Fin 2 := fun z => if 0 ≤ T (P z) then 0 else 1
+  have hc0 (z : E) : c z = 0 ↔ 0 ≤ T (P z) := by
+    by_cases hz : 0 ≤ T (P z) <;> simp [c, hz]
+  have hc1 (z : E) : c z = 1 ↔ T (P z) < 0 := by
+    by_cases hz : 0 ≤ T (P z) <;> simp [c, hz, not_lt.mpr, not_le.mp]
+  have hnon : ∃ x y, c x ≠ c y := by
+    refine ⟨0, -v, ?_⟩
+    rw [(hc0 0).2 (by simp), (hc1 (-v)).2 (by simp [hPv, hT1])]
+    decide
+  have ht : t < 0 := by dsimp [t]; linarith [Real.sqrt_nonneg 2]
+  have hout : t • v ∉ convexHull ℝ (S : Set E) := by
+    rw [show (S : Set E) = ({0, v} : Set E) by simp [S], convexHull_pair]
+    rintro ⟨a, b, ha, hb, _, he⟩
+    have hp := congrArg (fun z : E => P z) he
+    simp only [map_smul, smul_zero, zero_add, hPv, smul_eq_mul, mul_one] at hp
     linarith
-  have hneg : ∀ x, g (-x) = - g x := by
-    intro x
-    have h0 := hsub x x
-    have h1 := hsub 0 x
-    simp only [sub_self, zero_sub] at h0 h1
-    rw [h1, h0]; ring
-  have hmul : ∀ x, g ((2 + Real.sqrt 2) * x) = (2 - Real.sqrt 2) * g x := by
-    intro x
-    have e1 : Real.sqrt 2 * ((2 + Real.sqrt 2) * x)
-        = (Real.sqrt 2 * x + Real.sqrt 2 * x) + (x + x) := by
-      have : Real.sqrt 2 * ((2 + Real.sqrt 2) * x)
-          = 2 * (Real.sqrt 2 * x) + (Real.sqrt 2 * Real.sqrt 2) * x := by ring
-      rw [this, hs2]; ring
-    have e2 : (2 + Real.sqrt 2) * x = (x + x) + Real.sqrt 2 * x := by ring
-    simp only [g]
-    rw [e1, e2]
-    simp only [map_add]
-    push_cast
-    linear_combination (-(φ x : ℝ)) * hs2
-  have hg1 : g 1 ≠ 0 := by
-    intro h0
-    simp only [g, mul_one, hφ1] at h0
-    have hirr : Irrational (Real.sqrt 2) := irrational_sqrt_two
-    apply hirr
-    refine ⟨φ (Real.sqrt 2), ?_⟩
-    push_cast at h0
-    linarith
-  let i₀ : Fin d := ⟨0, hd⟩
-  let e : EuclideanSpace ℝ (Fin d) := EuclideanSpace.single i₀ (1 : ℝ)
-  have he0 : e i₀ = 1 := by simp [e]
-  have hne : ‖e‖ = 1 := by simp [e]
-  let c : EuclideanSpace ℝ (Fin d) → Fin 2 := fun x => if 0 < g (x i₀) then 1 else 0
-  have hc1 : ∀ x, 0 < g (x i₀) → c x = 1 := fun x hx => by simp [c, hx]
-  have hc0 : ∀ x, ¬ 0 < g (x i₀) → c x = 0 := fun x hx => by simp [c, hx]
-  have h10 : (1 : Fin 2) ≠ 0 := by decide
-  have hnonmono : ∃ x y, c x ≠ c y := by
-    refine ⟨e, -e, ?_⟩
-    have hme : (-e) i₀ = -1 := by simp [e]
-    rcases lt_or_gt_of_ne hg1 with hlt | hgt
-    · rw [hc0 e (by rw [he0]; linarith), hc1 (-e) (by rw [hme, hneg]; linarith)]
-      exact h10.symm
-    · rw [hc1 e (by rw [he0]; exact hgt), hc0 (-e) (by rw [hme, hneg]; linarith)]
-      exact h10
-  set t : ℝ := 2 + Real.sqrt 2 with ht
-  have hnotin : t • e ∉ convexHull ℝ
-      (((({0, e} : Finset (EuclideanSpace ℝ (Fin d))) : Finset (EuclideanSpace ℝ (Fin d))) :
-        Set (EuclideanSpace ℝ (Fin d)))) := by
-    rw [Finset.coe_pair, convexHull_pair]
-    rintro ⟨a, b, ha, hb, hab, habe⟩
-    have := congrArg (fun x : EuclideanSpace ℝ (Fin d) => x i₀) habe
-    simp [he0] at this
-    linarith
-  obtain ⟨f, hf, hmono, hdiff⟩ := h 2 c hnonmono {0, e} (t • e) hnotin
-  have hkey : f (t • e) = f 0 + t • (f e - f 0) := by
-    rcases hf with ⟨a, ha, b, hab⟩ | hiso
-    · rw [hab, hab, hab]
-      simp only [smul_zero, zero_add, add_sub_cancel_right]
-      rw [smul_comm, add_comm]
-    · have hu : ‖f e - f 0‖ = 1 := by
-        rw [← dist_eq_norm, hiso.dist_eq, dist_eq_norm, sub_zero, hne]
-      have hw : ‖f (t • e) - f 0‖ = t := by
-        rw [← dist_eq_norm, hiso.dist_eq, dist_eq_norm, sub_zero, norm_smul, hne, mul_one,
-          Real.norm_eq_abs, abs_of_pos (by linarith)]
-      have hwu : ‖(f (t • e) - f 0) - (f e - f 0)‖ = t - 1 := by
-        have : (f (t • e) - f 0) - (f e - f 0) = f (t • e) - f e := by abel
-        rw [this, ← dist_eq_norm, hiso.dist_eq, dist_eq_norm]
-        have : t • e - e = (t - 1) • e := by rw [sub_smul, one_smul]
-        rw [this, norm_smul, hne, mul_one, Real.norm_eq_abs, abs_of_pos (by linarith)]
-      have h1 := norm_sub_sq_real (f (t • e) - f 0) (f e - f 0)
-      have h2 := norm_sub_sq_real (f (t • e) - f 0) (t • (f e - f 0))
-      rw [inner_smul_right, norm_smul, hu, hw, Real.norm_eq_abs,
-        abs_of_pos (by linarith : (0:ℝ) < t)] at h2
-      rw [hu, hw, hwu] at h1
-      have h3 : ‖f (t • e) - f 0 - t • (f e - f 0)‖ ^ 2 = 0 := by
-        rw [h2]; nlinarith
-      have h4 : f (t • e) - f 0 - t • (f e - f 0) = 0 := by
-        rwa [sq_eq_zero_iff, norm_eq_zero] at h3
-      have h5 : f (t • e) = f 0 + t • (f e - f 0) := by
-        rw [sub_sub, sub_eq_zero] at h4
-        exact h4
-      exact h5
-  have hcoord : g ((f (t • e)) i₀) =
-      (1 - (2 - Real.sqrt 2)) * g ((f 0) i₀) + (2 - Real.sqrt 2) * g ((f e) i₀) := by
-    rw [hkey]
-    have : (f 0 + t • (f e - f 0)) i₀ = (f 0) i₀ + t * ((f e) i₀ - (f 0) i₀) := by
-      simp
-    rw [this, hadd, hmul, hsub]
-    ring
-  have h0S : (0 : EuclideanSpace ℝ (Fin d)) ∈ ({0, e} : Finset (EuclideanSpace ℝ (Fin d))) := by
-    simp
-  have heS : e ∈ ({0, e} : Finset (EuclideanSpace ℝ (Fin d))) := by
-    simp
-  have hm := hmono 0 h0S e heS
-  have hd0 := hdiff 0 h0S
-  by_cases hpos : 0 < g ((f 0) i₀)
-  · have hc := hc1 _ hpos
-    have hpos' : 0 < g ((f e) i₀) := by
-      by_contra hcon
-      rw [hc, hc0 _ hcon] at hm
-      exact h10 hm
-    have : 0 < g ((f (t • e)) i₀) := by
-      rw [hcoord]
-      have h1 : 0 < (1 - (2 - Real.sqrt 2)) * g ((f 0) i₀) := mul_pos (by linarith) hpos
-      have h2 : 0 < (2 - Real.sqrt 2) * g ((f e) i₀) := mul_pos (by linarith) hpos'
-      linarith
-    exact hd0 (by rw [hc1 _ this, hc])
-  · have hc := hc0 _ hpos
-    have hpos' : ¬ 0 < g ((f e) i₀) := by
-      intro hcon
-      rw [hc, hc1 _ hcon] at hm
-      exact h10 hm.symm
-    have : ¬ 0 < g ((f (t • e)) i₀) := by
-      rw [hcoord]
-      have h1 : (1 - (2 - Real.sqrt 2)) * g ((f 0) i₀) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by linarith) (not_lt.mp hpos)
-      have h2 : (2 - Real.sqrt 2) * g ((f e) i₀) ≤ 0 :=
-        mul_nonpos_of_nonneg_of_nonpos (by linarith) (not_lt.mp hpos')
-      linarith
-    exact hd0 (by rw [hc0 _ this, hc])
+  have hs : 1 < Real.sqrt 2 ∧ Real.sqrt 2 < 2 := by
+    constructor
+    · exact (Real.lt_sqrt (by norm_num)).2 (by norm_num)
+    · exact (Real.sqrt_lt (by norm_num) (by norm_num)).2 (by norm_num)
+  have same (f : E →ᵃ[ℝ] E) (hcol : c (f v) = c (f 0)) : c (f (t • v)) = c (f 0) := by
+    have hf (w : E) : f w = f.linear w + f 0 := by
+      simpa only [vadd_eq_add, add_zero] using f.map_vadd (0 : E) w
+    have hl : f.linear v = f v - f 0 := eq_sub_of_add_eq (hf v).symm
+    have hbar : f (t • v) = t • (f v - f 0) + f 0 := by
+      rw [hf (t • v), map_smul, hl]
+    have hblend : T (P (f (t • v))) =
+        (2 - Real.sqrt 2) * T (P (f 0)) + (Real.sqrt 2 - 1) * T (P (f v)) := by
+      rw [hbar, map_add, map_smul, map_sub, smul_eq_mul]
+      simpa only [sub_add_cancel] using
+        OMA.conjugateBlend T hT (P (f v) - P (f 0)) (P (f 0))
+    by_cases hsign : 0 ≤ T (P (f 0))
+    · have hz := (hc0 _).2 hsign
+      have hsign' := (hc0 _).1 (hcol.trans hz)
+      rw [hz]
+      apply (hc0 _).2
+      rw [hblend]
+      exact add_nonneg (mul_nonneg (by linarith [hs.2]) hsign)
+        (mul_nonneg (by linarith [hs.1]) hsign')
+    · have hneg := lt_of_not_ge hsign
+      have hz := (hc1 _).2 hneg
+      have hneg' := (hc1 _).1 (hcol.trans hz)
+      rw [hz]
+      apply (hc1 _).2
+      rw [hblend]
+      exact add_neg (mul_neg_of_pos_of_neg (by linarith [hs.2]) hneg)
+        (mul_neg_of_pos_of_neg (by linarith [hs.1]) hneg')
+  obtain ⟨f, hf, hsame, hdiff⟩ := h 2 c hnon S (t • v) hout
+  have hcol := hsame v (by simp [S]) 0 (by simp [S])
+  apply hdiff 0 (by simp [S])
+  rcases hf with ⟨a, _, b, hab⟩ | hi
+  · let g : E →ᵃ[ℝ] E := a • AffineMap.id ℝ E + AffineMap.const ℝ E b
+    have hg (x : E) : g x = f x := (hab x).symm
+    rw [← hg (t • v), ← hg 0]
+    exact same g (by simpa only [hg] using hcol)
+  · exact same hi.affineIsometryOfStrictConvexSpace.toAffineMap hcol

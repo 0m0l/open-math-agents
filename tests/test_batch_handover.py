@@ -147,13 +147,16 @@ esac
             self.assertEqual(poll(), "")
             self.assertNotIn("artifacts/24/zip", (root / "api-calls").read_text())
             (root / "run").write_text(json.dumps(run))
-            # Even a plausible prefix cannot authorize recovery. Cleanup must see no old refs during Git.
-            git.write_text('#!/bin/sh\n[ ! -s "$ROOT/batchv/refs.txt" ] || touch "$ROOT/stale"\n'
-                           'head -2 "$ROOT/refs"\nexit 1\n')
+            # Even valid-looking output from an interrupted read cannot
+            # authorize historical recovery. Empty success publishes zero bytes.
+            refs = root / "batchv/refs.txt"
+            git.write_text('#!/bin/sh\ncat "$ROOT/refs"\nexit 128\n')
             self.assertEqual(poll(), "")
-            self.assertFalse((root / "stale").exists())
-            self.assertEqual((root / "batchv/refs.txt").read_text(), "")
-            self.assertFalse((root / "batch" / f"b1-{head[:12]}").exists())
+            self.assertFalse(refs.exists())
+            self.assertFalse((root / "batchv/refs.tmp").exists())
+            git.write_text('#!/bin/sh\nexit 0\n')
+            self.assertEqual(poll(), "")
+            self.assertEqual(refs.read_bytes(), b"")
             git.write_text('#!/bin/sh\ncat "$ROOT/refs"\n')
             self.assertEqual(poll(), row(2))
             self.assertEqual({p.name for p in (root / "batch").iterdir()}, {f"b1-{head[:12]}", f"b2-{head[:12]}"})

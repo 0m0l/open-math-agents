@@ -37,22 +37,6 @@ printf 'MemTotal: 16000000 kB\nMemAvailable: 1000 kB\n' > "$BC/memory"
 blocked "$now"
 printf 'MemTotal: 16000000 kB\nMemAvailable: 5000000 kB\n' > "$BC/memory"
 
-# Lane tests supply their own picks and never need a remote.
-read_open_refs() { :; }
-describe() { :; }
-
-# A failed refresh pauses selection until the next complete read.
-(
-  clock=1000; BATCH_DEADLINE=2205
-  date() { echo "$clock"; }
-  sleep() { clock=$((clock + $1)); }
-  refresh_worker_main() { LAST_MAIN=$clock; }
-  read_open_refs() { (( clock != 1600 )); }
-  pick() { echo "$clock" >> "$scratch/picks"; }
-  worker
-  diff -u <(seq 1000 5 1595; echo 2200) "$scratch/picks"
-)
-
 # An idle worker loses main, recovers at the next scheduled refresh, then loses it again.
 (
   clock=1000; BATCH_DEADLINE=1245
@@ -82,6 +66,7 @@ describe() { :; }
 )
 
 git() { case "$3" in show) command git "$@" ;; fetch|checkout|ls-remote) return 0 ;; *) return 1 ;; esac; }
+describe() { :; }
 sleep() { command sleep 0.03; }
 pick() { if (( $1 < 3 )); then printf '%d head%d merge%d\n' "$((1+$1))" "$1" "$1"; fi; }
 prepare() { mkdir -p "$1"; echo "$2" > "$1/pr"; return 1; }

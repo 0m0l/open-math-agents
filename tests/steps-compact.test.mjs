@@ -1,9 +1,10 @@
+import { reductionHypotheses } from "../lib/auditstatic.ts";
 // The compact list of every step (lib/steps.ts expandStepRow; supabase oma_steps_compact_raw), read since 11 Dec 2026
 // instead of the 28 MB list of objects that made pages exceed the Worker's memory. Checked against 400 real rows of the
 // old format on 11 Dec (no difference). Run: node --experimental-strip-types --no-warnings --test tests/steps-compact.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
+import { reductionNamespace, stepTitles, ledgerStepIndex, touchesStep, snapshotRefutations, expandStepRow, parseStep, reductionModule } from "../lib/steps.ts";
 
 const id = "Erdos470.erdos_470.parts.ii.R3.H2.R1.H2";
 const red = "Erdos470.erdos_470.parts.ii.R3.H2.R1";
@@ -70,4 +71,265 @@ test("ledger and title indexes match expansion, without replacing the cached com
   assert.deepEqual(ledgerStepIndex(rows), new Map(full.map((s) => [s.id, { points: s.points, reduction: s.reduction }])));
   assert.deepEqual(stepTitles(rows), new Map(full.map((s) => [s.id, { k: s.k, parent: s.parent }])));
   assert.equal(rows[0], row);
+});
+
+
+test("embedded reductions cannot replace the requested hypotheses", () => {
+  const block = (n, v) => `namespace OMA.R_demo_R${n} /- the selected block -/
+def H1 : Prop := ${v} < 2
+def H2 : Prop := ${v} ≤ 3
+end OMA.R_demo_R${n}
+`;
+  const src = block(2, 0) + block(4, 1) + block(3, 2) + "/-\n" + block(4, 9) + "-/";
+  assert.deepEqual(reductionHypotheses(src, reductionNamespace("demo.R4")), ["1 < 2", "1 ≤ 3"]);
+  assert.deepEqual(reductionHypotheses(src, reductionNamespace("demo.R2")), ["0 < 2", "0 ≤ 3"]);
+  assert.deepEqual(reductionHypotheses(src, reductionNamespace("demo.R1")), []);
+});
+
+test("an anonymous end leaves the following hypothesis visible and gaps never renumber", () => {
+  const ns = reductionNamespace("demo.R1");
+  const src = `namespace ${ns}
+section
+end
+
+/- end ${ns} -/
+def H1 : Prop := True
+/-
+end ${ns}
+-/
+def H2 : Prop := False
+end ${ns}`;
+  assert.equal(reductionHypotheses(src, ns)[1], "False");
+  assert.deepEqual(reductionHypotheses(src.replace("def H1", "def H3"), ns), []);
+});
+
+test("term-level open is part of the hypothesis", () => {
+  const ns = reductionNamespace("demo.R1");
+  const body = "open scoped Classical in\n  True";
+  assert.deepEqual(reductionHypotheses(`namespace ${ns}\ndef H1 : Prop :=\n  ${body}\ndef H2 : Prop := False\nend ${ns}`, ns), [body, "False"]);
+});
+
+test("nested scopes and comments inside a term cannot alter selected hypotheses", () => {
+  const ns = reductionNamespace("demo.R1");
+  const body = `∀ x : ℕ, /-
+end ${ns}
+-/
+  open scoped Classical in
+  x < x+1`;
+  const src = `namespace ${ns}
+namespace Inner
+def H1 : Prop := False
+end Inner
+def H1 : Prop := ${body}
+/-- next -/
+def H2 : Prop :=
+  -- here
+  open Classical in
+  True
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), [body, "-- here\n  open Classical in\n  True"]);
+});
+
+test("module comments and command-level open in delimit hypotheses", () => {
+  const ns = reductionNamespace("demo.R1");
+  const src = `namespace
+  ${ns}
+def H1 : Prop := True
+/-!
+lemma example
+-/
+def H2 : Prop := False
+open Classical in
+theorem main : True := by trivial
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), ["True", "False"]);
+});
+
+test("later commands do not become hypotheses, while local directives stay inside them", () => {
+  const ns = reductionNamespace("demo.R1");
+  for (const command of ["private lemma next : True := trivial", "set_option maxHeartbeats 200000 in",
+    "abbrev Witness := True", "universe u v", "attribute [local simp] Nat.add_zero", "noncomputable def f := 0"]) {
+    const term = "set_option pp.universes true in\n  ∀ (T : Type) [Inhabited T], ∃ t : T, t = t";
+    const src = `namespace ${ns}
+def H1 : Prop :=
+  ${term}
+${command}
+def H2 : Prop :=
+open Nat in
+  ∀ n : ℕ, succ n > n
+end ${ns}`;
+    assert.deepEqual(reductionHypotheses(src, ns), [term, "open Nat in\n  ∀ n : ℕ, succ n > n"]);
+  }
+});
+
+test("only complete command names end a term and only trailing comments are trimmed", () => {
+  const ns = reductionNamespace("demo.R1");
+  const body = `∀ end₁ : Nat,
+  end₁ < end₁ + 2 ∧ '"' ≠ '«' ∧ "--" = "--"`;
+  const src = `namespace ${ns}
+def H1 : Prop := ${body} -- followed by a directive
+  open Nat in
+def H2 : Prop := succ 0 = 1
+/- nested /- credit -/ on the next helper -/
+private theorem ok : True := trivial
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), [body, "succ 0 = 1"]);
+});
+
+test("dotted namespaces can close one component at a time", () => {
+  const ns = reductionNamespace("demo.R1");
+  const src = `namespace ${ns}
+namespace A.B
+def H1 : Prop := False
+end B
+def H2 : Prop := False
+end A
+def H1 : Prop := True
+def H2 : Prop := True
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), ["True", "True"]);
+});
+
+test("chained directives bind to the following term or command", () => {
+  const ns = reductionNamespace("demo.R1");
+  const wrap = "open Nat in\n  set_option pp.universes true in\n  ";
+  const term = wrap + "succ 0 = 1";
+  const src = `namespace ${ns}
+def H1 : Prop :=
+  ${term}
+${wrap}def H2 : Prop := True
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), [term, "True"]);
+});
+
+test("mutual definitions and multiline open directives preserve scope", () => {
+  const ns = reductionNamespace("demo.R1");
+  const term = "open\n    Nat in\n  succ 2 < 5";
+  const src = `namespace ${ns}
+def H1 : Prop := 1 < 2
+mutual
+  def aux : Nat := 17
+end
+open
+  Nat in
+def H2 : Prop := aux < 20
+def H3 : Prop :=
+  ${term}
+def H4 : Prop := 2 < 4
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), ["1 < 2", "aux < 20", term, "2 < 4"]);
+});
+
+test("named sections participate in qualified ends without changing the namespace", () => {
+  const ns = reductionNamespace("demo.R1");
+  for (const gap of [" ", "\n  "]) {
+    const src = `namespace ${ns}
+namespace Tmp
+section${gap}Inner
+def leaf := 6
+end${gap}Tmp.Inner
+section Detail
+def H1 : Prop := True
+end Detail
+def H2 : Prop := False
+end ${ns}`;
+    assert.deepEqual(reductionHypotheses(src, ns), ["True", "False"]);
+  }
+});
+
+test("one dotted end may close multiple nested namespaces", () => {
+  const ns = reductionNamespace("demo.R4");
+  const src = `namespace ${ns}
+namespace Tmp
+namespace Aux
+def leaf := 4
+end Tmp.Aux
+def H1 : Prop := 2 < 5
+def H2 : Prop := 1 < 4
+end ${ns}`;
+  assert.deepEqual(reductionHypotheses(src, ns), ["2 < 5", "1 < 4"]);
+});
+
+test("public sections balance and inline commands end hypotheses without splitting binders", () => {
+  const ns = reductionNamespace("demo.R5");
+  const body = "∀ («def» public₁ variables : Nat),\n  «def» + public₁ < variables + 2";
+  for (const prefix of ["public section", "public noncomputable section"]) {
+    for (const boundary of ["\npublic def aux := 3", " def aux := 3", " public def aux := 3", "\nopen Nat in def aux := 3", ""]) {
+      const src = `namespace ${ns}
+${prefix}
+def leaf := 4
+end
+def H1 : Prop := ${body}${boundary} def H2 : Prop := open Nat in succ 0 < 5
+end ${ns}`;
+      assert.deepEqual(reductionHypotheses(src, ns), [body, "open Nat in succ 0 < 5"]);
+    }
+  }
+});
+
+test("contextual names on their own lines are terms and later doc comments are separate", () => {
+  for (const name of ["variables", "lemma", "universes"]) {
+    const body = "∀ (" + name + " : Nat),\n    " + name + " ≠ 0 → " + name + " > 0";
+    for (const next of ["\nlemma aux {x : Nat} (h : x > 0) : x > 0 := h", " /-- helper -/\ntheorem aux : True := trivial", "\n#check H1"]) {
+      const src = "namespace Demo\ndef H1 : Prop := " + body + next + "\nend Demo";
+      assert.deepEqual(reductionHypotheses(src, "Demo"), [body]);
+    }
+  }
+});
+
+test("inline helper attributes end the preceding hypothesis, except inside literals and comments", () => {
+  const prop = "∀ n : Nat, n ≤ 2*n";
+  const quoted = '"@[simp]" = "@[simp]" /- @[simp] -/ ∧ True';
+  const local = "let rec @[simp] count : Nat → Nat | 0 => 0 | n+1 => count n + 1; ∀ n, count n = n";
+  const nested = 's!"{"@[simp]"}" = "@[simp]"';
+  for (const attr of ["@[simp]", "@[local simp]", "@[simp 100]", "\n@[simp 100]\n"]) {
+    const src = `namespace Demo
+def H1 : Prop := ${prop} ${attr} theorem aux (n : Nat) : n+0=n := rfl
+def H2 : Prop := ${quoted}
+def H3 : Prop := ${local}
+def H4 : Prop := ${nested}
+end Demo`;
+    assert.deepEqual(reductionHypotheses(src, "Demo"), [prop, quoted, local, nested]);
+  }
+});
+
+test("an inline Mathlib lemma belongs to the next declaration", () => {
+  const term = "∀ lemma n : Nat, lemma = n";
+  assert.deepEqual(reductionHypotheses("namespace Demo\ndef H1 : Prop := " + term + "\nend Demo", "Demo"), [term]);
+  for (const attr of ["", "@[simp] ", "@[local simp] "]) {
+    const src = `import Mathlib.Tactic.Lemma
+namespace Demo
+def H1 : Prop := True ${attr}lemma aux (n : Nat) : n+0=n := rfl
+def H2 : Prop := False
+end Demo`;
+    assert.deepEqual(reductionHypotheses(src, "Demo"), ["True", "False"]);
+  }
+});
+
+test("reject ambiguous closes and invalid or repeated slot numbers", () => {
+  const pair = "def H1 : Prop := True\ndef H2 : Prop := False";
+  for (const body of ["namespace Other\nend Wrong\n" + pair, pair + "\ndef H1 : Prop := False",
+    pair + "\ndef H5 : Prop := True", pair + "\ndef H02 : Prop := False"]) {
+    assert.deepEqual(reductionHypotheses("namespace Demo\n" + body + "\nend Demo", "Demo"), []);
+  }
+  const src = "namespace Demo.A\nnamespace B.C\nend A.B.C\n" + pair + "\nend Demo";
+  assert.deepEqual(reductionHypotheses(src, "Demo"), ["True", "False"]);
+});
+
+test("slots follow their numbers even in reverse order and raw strings cannot change scope", () => {
+  const prop = 'r#"end Demo namespace Other def H1 : Prop := Bad"# ≠ ""';
+  const src = "namespace Demo\ndef H2 : Prop := " + prop + "\ndef H1 : Prop := False\nend Demo";
+  assert.deepEqual(reductionHypotheses(src, "Demo"), ["False", prop]);
+});
+
+test("multiline binders and local attributes stay inside terms, inline commands do not", () => {
+  const binder = "∀\n  lemma n : Nat, lemma = n";
+  const local = "let rec\n  @[simp] count : Nat → Nat | 0 => 0 | n+1 => count n + 1\n∀ n, count n = n";
+  for (const command of ["opaque helper : Nat := 1", "#check H1", "variable (a : Nat)", "universe u", "local instance : Inhabited Nat := ⟨0⟩"]) {
+    const src = `namespace Demo
+def H1 : Prop := ${binder}
+def H2 : Prop := ${local}
+def H3 : Prop := True ${command}
+end Demo`;
+    assert.deepEqual(reductionHypotheses(src, "Demo"), [binder, local, "True"]);
+  }
 });

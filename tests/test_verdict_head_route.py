@@ -20,7 +20,9 @@ printf '%s\\n' "$*" >> "$GH_LOG"
 case "$*" in
   "api repos/example/test/pulls/7") cat "$PR_JSON" ;;
   "api repos/example/test/pulls/7/files") echo '[{"filename":"proofs/New.lean","status":"added"}]' ;;
-  "api repos/example/test/contents/proofs/New.lean?ref=$HEAD_SHA --jq .content")
+  "api repos/example/test/contents/proofs/New.lean?ref=$HEAD_SHA --jq "*)
+    echo 5389ecd09caee5c664540519f308971acf38f614
+    echo base64
     echo dGhlb3JlbSB0IDogVHJ1ZSA6PSB0cml2aWFsCg==
     exit "$CONTENTS_RC" ;;
   "api -X PUT repos/example/test/pulls/7/merge"*)
@@ -49,6 +51,8 @@ class HeadRouteTest(unittest.TestCase):
         self.write("README", "main\n")
         self.write("proofs/Old.lean", LONG)
         self.write("statements/S.lean", "theorem s : True := trivial\n")
+        for d in ("reductions", "data"):   # main always has these: lint checks them out from main
+            self.write(d + "/.keep", "")
         self.commit("main")
         self.write("statements/T.lean", "theorem t : True := trivial\n")
         self.commit("main moves")
