@@ -112,4 +112,25 @@ echo "ok 6 decimal settings"
 grep -q 'flock -w 300 7 && rm -rf "$B"' "$ROOT_REPO/tools/merger_loop.sh" || fail "backlog copy not exclusive"
 grep -q '(( ! ${REFRESH_YIELD:-0} )) || return 1' "$ROOT_REPO/tools/merger_workers.sh" || fail "slot copies do not yield to a starved refresh"
 echo "ok 7 backlog copy exclusive, slot copies yield"
+# 8. Live confirmation of this exact main skips even a broken transport.
+# A stale FETCH_HEAD, sibling ref, failed advertisement or moved tip cannot.
+mkdir -p "$ROOT/base/tools"
+stub="$ROOT/base/tools/verify_writer_head.py"
+advertise() { printf "print('%s\\t%s')\n" "$1" "$2" > "$stub"; }
+printf '%s\n' "$one" > "$ROOT/base/.git/FETCH_HEAD"
+printf '#!/usr/bin/env bash\n[[ " $* " == *" fetch "* ]] && exit 1\nexec %s "$@"\n' "$(command -v git)" > "$T/bin/git"
+advertise "$three" refs/heads/main
+stamp_ago 130; PATH="$T/bin:$PATH" dispatcher_refresh || fail "unchanged main fetched"
+[[ $(git -C "$ROOT/base" rev-parse HEAD) == "$three" ]] || fail "stale FETCH_HEAD used"
+grep -q 'refresh: unchanged main confirmed' "$ROOT/merger_out.txt" || fail "reuse not logged"
+for ref in refs/heads/main-old refs/heads/main; do
+  mkdir -p "$ROOT/base/tools"; advertise "$three" "$ref"
+  if [[ $ref == refs/heads/main ]]; then echo 'raise SystemExit(1)' >> "$stub"; fi
+  stamp_ago 130
+  if PATH="$T/bin:$PATH" dispatcher_refresh; then fail "invalid advertisement used"; fi
+done
+four=$(advance four); mkdir -p "$ROOT/base/tools"; advertise "$four" refs/heads/main
+stamp_ago 130; dispatcher_refresh || fail "new tip not fetched"
+[[ $(git -C "$ROOT/base" rev-parse HEAD) == "$four" ]] || fail "did not apply new tip"
+echo "ok 8 unchanged main avoids fetch only on exact successful live confirmation"
 echo "all passed"

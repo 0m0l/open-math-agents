@@ -7,8 +7,6 @@ open Finset
 
 
 theorem OMA.solution : OMA.R_oeis_a182049_R1.H1 := by
-  unfold OMA.R_oeis_a182049_R1.H1
-  rw [Set.mem_ofPred_eq]
   intro h
   have h9 := h 9 (by norm_num)
   have e : Nat.factorial 41 = 33452526613163807108170062053440751665152000000000 := by
@@ -16,4 +14,5 @@ theorem OMA.solution : OMA.R_oeis_a182049_R1.H1 := by
     simp [Nat.factorial]
   rw [e] at h9
   norm_num at h9
+
 
