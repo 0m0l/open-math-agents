@@ -4,6 +4,11 @@ import OMAReductions.R_AlspachConjecture_alspach_conjecture_variants_even_R2_H3_
    proofs/AlspachConjecture.alspach_conjecture.R1.H3.R1.H1.R1.H2.lean
 -/
 
+/- Shorter version of the community proof from @AlexZander-666, PR #184010.
+   Generate the two triangle families by cyclic translation. The three
+   Hamilton cycles and the edge masks for each order remain unchanged.
+   Use the same decision procedure for both adjacency checks. -/
+
 namespace TailCertificate
 
 open SimpleGraph AlspachConjecture
@@ -253,29 +258,8 @@ private theorem certify {n w : Nat} [NeZero n] (hn : Even n) (mask : Nat)
       rfl
     exact hlenD.trans hlen
 
-private def rows22 : List (Code 22) := [
-  (0, [5, 12]),
-  (1, [6, 13]),
-  (2, [7, 14]),
-  (3, [8, 15]),
-  (4, [9, 16]),
-  (5, [10, 17]),
-  (6, [11, 18]),
-  (7, [12, 19]),
-  (8, [13, 20]),
-  (9, [14, 21]),
-  (10, [15, 0]),
-  (11, [16, 1]),
-  (12, [17, 2]),
-  (13, [18, 3]),
-  (14, [19, 4]),
-  (15, [20, 5]),
-  (16, [21, 6]),
-  (17, [0, 7]),
-  (18, [1, 8]),
-  (19, [2, 9]),
-  (20, [3, 10]),
-  (21, [4, 11]),
+private def rows22 : List (Code 22) :=
+  ((List.finRange 22).map fun i => (i, [i + 5, i + 12])) ++ [
   (0, [16, 10, 4, 17, 1, 7, 13, 19, 3, 9, 15, 21, 5, 11, 20, 14, 8, 2, 18, 12, 6]),
   (0, [8, 16, 2, 10, 18, 4, 12, 20, 6, 14, 1, 15, 7, 21, 13, 5, 19, 11, 3, 17, 9]),
   (0, [13, 4, 20, 7, 16, 3, 12, 21, 8, 17, 11, 2, 15, 6, 19, 10, 1, 9, 18, 5, 14])]
@@ -286,40 +270,12 @@ private theorem finite22 : FiniteGoal 22 (Finset.Icc 1 4)
   apply certify (by decide) 738377289043967537494868174479936237756426842088540187048875673079471445983133725790668844494787095414704572532926394222341542906358136832 rows22
   · decide
   · rfl
-  · unfold smallAdj diamAdj
-    decide
-  · unfold smallAdj diamAdj
+  all_goals
+    unfold smallAdj diamAdj
     decide
 
-private def rows28 : List (Code 28) := [
-  (0, [8, 17]),
-  (1, [9, 18]),
-  (2, [10, 19]),
-  (3, [11, 20]),
-  (4, [12, 21]),
-  (5, [13, 22]),
-  (6, [14, 23]),
-  (7, [15, 24]),
-  (8, [16, 25]),
-  (9, [17, 26]),
-  (10, [18, 27]),
-  (11, [19, 0]),
-  (12, [20, 1]),
-  (13, [21, 2]),
-  (14, [22, 3]),
-  (15, [23, 4]),
-  (16, [24, 5]),
-  (17, [25, 6]),
-  (18, [26, 7]),
-  (19, [27, 8]),
-  (20, [0, 9]),
-  (21, [1, 10]),
-  (22, [2, 11]),
-  (23, [3, 12]),
-  (24, [4, 13]),
-  (25, [5, 14]),
-  (26, [6, 15]),
-  (27, [7, 16]),
+private def rows28 : List (Code 28) :=
+  ((List.finRange 28).map fun i => (i, [i + 8, i + 17])) ++ [
   (0, [13, 3, 21, 11, 1, 19, 9, 25, 7, 17, 27, 15, 5, 23, 10, 20, 2, 12, 22, 4, 14, 24, 8, 26, 16, 6, 18]),
   (0, [16, 4, 20, 5, 17, 1, 13, 25, 15, 3, 19, 7, 23, 11, 24, 6, 22, 10, 26, 14, 2, 18, 8, 21, 9, 27, 12]),
   (0, [10, 25, 12, 24, 9, 22, 7, 20, 8, 23, 13, 26, 11, 27, 14, 1, 16, 3, 18, 5, 21, 6, 19, 4, 17, 2, 15])]
@@ -330,9 +286,8 @@ private theorem finite28 : FiniteGoal 28 (Finset.Icc 1 7)
   apply certify (by decide) 2937697464629975663581260398513714823403258124621956712516878750312447081638036499690424844827073939473209897615335416658686485201826136813839784548939429936757600354028778425220112401014419182465901037210543221206484969848832 rows28
   · decide
   · rfl
-  · unfold smallAdj diamAdj
-    decide
-  · unfold smallAdj diamAdj
+  all_goals
+    unfold smallAdj diamAdj
     decide
 
 end TailCertificate
