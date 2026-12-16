@@ -23,70 +23,70 @@ open scoped Topology
 
 noncomputable section
 
-def reciprocalLogPhase (a n x : ℝ) : ℝ := a / Real.log (n * x)
+def qs (a n x : ℝ) : ℝ := a / Real.log (n * x)
 
-def reciprocalLogSlope (a n x : ℝ) : ℝ := -a / (x * Real.log (n * x) ^ 2)
+def qm (a n x : ℝ) : ℝ := -a / (x * Real.log (n * x) ^ 2)
 
-def logCurvature (z : ℝ) : ℝ := 1 / z ^ 2 + 2 / z ^ 3
+def qP (z : ℝ) : ℝ := 1 / z ^ 2 + 2 / z ^ 3
 
-def logCurvatureRate (z : ℝ) : ℝ := 2 / z ^ 3 + 6 / z ^ 4
+def qw (z : ℝ) : ℝ := 2 / z ^ 3 + 6 / z ^ 4
 
-def reciprocalLogCorrelation (a n₁ n₂ x : ℝ) : ℝ :=
-  reciprocalLogPhase a n₁ x - reciprocalLogPhase a n₂ x
+def qQ (a n₁ n₂ x : ℝ) : ℝ :=
+  qs a n₁ x - qs a n₂ x
 
-theorem hasDerivAt_log_mul (n x : ℝ) (hn : n ≠ 0) (hx : x ≠ 0) :
+theorem zu (n x : ℝ) (hn : n ≠ 0) (hx : x ≠ 0) :
     HasDerivAt (fun y ↦ Real.log (n * y)) (1 / x) x := by
   have h := ((hasDerivAt_id x).const_mul n).log (mul_ne_zero hn hx)
   convert h using 1 <;> first | rfl | (dsimp only [id_eq]; field_simp)
 
-theorem hasDerivAt_reciprocalLogPhase (a n x : ℝ) (hn : 0 < n)
+theorem qh (a n x : ℝ) (hn : 0 < n)
     (hx : 0 < x) (hnx : 1 < n * x) :
-    HasDerivAt (reciprocalLogPhase a n) (reciprocalLogSlope a n x) x := by
+    HasDerivAt (qs                 a n) (qm                 a n x) x := by
   have hl : Real.log (n * x) ≠ 0 := (Real.log_pos hnx).ne'
-  have h := (hasDerivAt_const x a).div (hasDerivAt_log_mul n x hn.ne' hx.ne') hl
-  convert h using 1 <;> first | rfl | (unfold reciprocalLogSlope; ring)
+  have h := (hasDerivAt_const x a).div (zu n x hn.ne' hx.ne') hl
+  convert h using 1 <;> first | rfl | (unfold qm; ring)
 
-theorem hasDerivAt_reciprocalLogSlope (a n x : ℝ) (hn : 0 < n)
+theorem qg (a n x : ℝ) (hn : 0 < n)
     (hx : 0 < x) (hnx : 1 < n * x) :
-    HasDerivAt (reciprocalLogSlope a n)
-      (a / x ^ 2 * logCurvature (Real.log (n * x))) x := by
+    HasDerivAt (qm a n)
+      (a / x ^ 2 * qP           (Real.log (n * x))) x := by
   have hl : Real.log (n * x) ≠ 0 := (Real.log_pos hnx).ne'
-  have hden := (hasDerivAt_id x).mul ((hasDerivAt_log_mul n x hn.ne' hx.ne').pow 2)
+  have hden := (hasDerivAt_id x).mul ((zu n x hn.ne' hx.ne').pow 2)
   have h := (hasDerivAt_const x (-a)).div hden (mul_ne_zero hx.ne' (pow_ne_zero 2 hl))
   convert h using 1 <;> first | rfl |
-    (unfold logCurvature; dsimp; field_simp; ring)
+    (unfold qP; dsimp; field_simp; ring)
 
-theorem deriv2_reciprocalLogCorrelation (a n₁ n₂ x : ℝ)
+theorem zP (a n₁ n₂ x : ℝ)
     (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (hx : 0 < x)
     (hprod₁ : 1 < n₁ * x) (hprod₂ : 1 < n₂ * x) :
-    deriv (deriv (reciprocalLogCorrelation a n₁ n₂)) x =
-      a / x ^ 2 * (logCurvature (Real.log (n₁ * x)) -
-        logCurvature (Real.log (n₂ * x))) := by
-  have hs := (hasDerivAt_reciprocalLogSlope a n₁ x hn₁ hx hprod₁).sub
-    (hasDerivAt_reciprocalLogSlope a n₂ x hn₂ hx hprod₂)
-  have heq : deriv (reciprocalLogCorrelation a n₁ n₂) =ᶠ[𝓝 x]
-      (fun y ↦ reciprocalLogSlope a n₁ y - reciprocalLogSlope a n₂ y) := by
+    deriv (deriv (qQ a n₁ n₂)) x =
+      a / x ^ 2 * (qP (Real.log (n₁ * x)) -
+        qP           (Real.log (n₂ * x))) := by
+  have hs := (qg a n₁ x hn₁ hx hprod₁).sub
+    (qg a n₂ x hn₂ hx hprod₂)
+  have heq : deriv (qQ a n₁ n₂) =ᶠ[𝓝 x]
+      (fun y ↦ qm                 a n₁ y - qm                 a n₂ y) := by
     have hp₁ : ∀ᶠ y in 𝓝 x, 1 < n₁ * y :=
       (continuousAt_const.mul continuousAt_id).eventually_const_lt hprod₁
     have hp₂ : ∀ᶠ y in 𝓝 x, 1 < n₂ * y :=
       (continuousAt_const.mul continuousAt_id).eventually_const_lt hprod₂
     filter_upwards [eventually_gt_nhds hx, hp₁, hp₂] with y hy h₁ h₂
-    exact ((hasDerivAt_reciprocalLogPhase a n₁ y hn₁ hy h₁).sub
-      (hasDerivAt_reciprocalLogPhase a n₂ y hn₂ hy h₂)).deriv
+    exact ((qh a n₁ y hn₁ hy h₁).sub
+      (qh a n₂ y hn₂ hy h₂)).deriv
   rw [heq.deriv_eq]
   calc
-    _ = a / x ^ 2 * logCurvature (Real.log (n₁ * x)) -
-        a / x ^ 2 * logCurvature (Real.log (n₂ * x)) := hs.deriv
+    _ = a / x ^ 2 * qP (Real.log (n₁ * x)) -
+        a / x ^ 2 * qP (Real.log (n₂ * x)) := hs.deriv
     _ = _ := by ring
 
-theorem hasDerivAt_logCurvature (z : ℝ) (hz : 0 < z) :
-    HasDerivAt logCurvature (-logCurvatureRate z) z := by
+theorem zn (z : ℝ) (hz : 0 < z) :
+    HasDerivAt qP           (-qw               z) z := by
   have h₂ := (hasDerivAt_const z (1 : ℝ)).div ((hasDerivAt_id z).pow 2)
     (pow_ne_zero 2 hz.ne')
   have h₃ := (hasDerivAt_const z (2 : ℝ)).div ((hasDerivAt_id z).pow 3)
     (pow_ne_zero 3 hz.ne')
   convert h₂.add h₃ using 1 <;> first | rfl |
-    (unfold logCurvatureRate; dsimp; field_simp; ring)
+    (unfold qw; dsimp; field_simp; ring)
 
 end
 
@@ -104,7 +104,7 @@ noncomputable section
 
 theorem logCurvature_bounds (L z : ℝ) (hL : 1 ≤ L) (hzL : L ≤ z)
     (hzU : z ≤ 2 * L) :
-    1 / (4 * L ^ 2) ≤ logCurvature z ∧ logCurvature z ≤ 3 / L ^ 2 := by
+    1 / (4 * L ^ 2) ≤ qP           z ∧ qP           z ≤ 3 / L ^ 2 := by
   have hLpos : 0 < L := lt_of_lt_of_le zero_lt_one hL
   have hzpos : 0 < z := hLpos.trans_le hzL
   have hl : 1 / (2 * L) ^ 2 ≤ 1 / z ^ 2 :=
@@ -121,15 +121,15 @@ theorem logCurvature_bounds (L z : ℝ) (hL : 1 ≤ L) (hzL : L ≤ z)
   · calc
       1 / (4 * L ^ 2) = 1 / (2 * L) ^ 2 := by ring
       _ ≤ 1 / z ^ 2 := hl
-      _ ≤ logCurvature z := le_add_of_nonneg_right (by positivity)
-  · unfold logCurvature
+      _ ≤ qP           z := le_add_of_nonneg_right (by positivity)
+  · unfold qP
     calc
       1 / z ^ 2 + 2 / z ^ 3 ≤ 1 / L ^ 2 + 2 / L ^ 2 := add_le_add hu₂ hu₃
       _ = 3 / L ^ 2 := by ring
 
 theorem logCurvatureRate_bounds (L z : ℝ) (hL : 1 ≤ L) (hzL : L ≤ z)
     (hzU : z ≤ 2 * L) :
-    1 / (4 * L ^ 3) ≤ logCurvatureRate z ∧ logCurvatureRate z ≤ 8 / L ^ 3 := by
+    1 / (4 * L ^ 3) ≤ qw               z ∧ qw               z ≤ 8 / L ^ 3 := by
   have hLpos : 0 < L := lt_of_lt_of_le zero_lt_one hL
   have hzpos : 0 < z := hLpos.trans_le hzL
   have hlower : 2 / (2 * L) ^ 3 ≤ 2 / z ^ 3 :=
@@ -146,25 +146,25 @@ theorem logCurvatureRate_bounds (L z : ℝ) (hL : 1 ≤ L) (hzL : L ≤ z)
   · calc
       1 / (4 * L ^ 3) = 2 / (2 * L) ^ 3 := by ring
       _ ≤ 2 / z ^ 3 := hlower
-      _ ≤ logCurvatureRate z := le_add_of_nonneg_right (by positivity)
-  · unfold logCurvatureRate
+      _ ≤ qw               z := le_add_of_nonneg_right (by positivity)
+  · unfold qw
     calc
       2 / z ^ 3 + 6 / z ^ 4 ≤ 2 / L ^ 3 + 6 / L ^ 3 := add_le_add hu₃ hu₄
       _ = 8 / L ^ 3 := by ring
 
 theorem logCurvature_sub_bounds (L s t : ℝ) (hL : 1 ≤ L) (hs : L ≤ s)
     (hst : s ≤ t) (ht : t ≤ 2 * L) :
-    (t - s) / (4 * L ^ 3) ≤ logCurvature s - logCurvature t ∧
-      logCurvature s - logCurvature t ≤ 8 * (t - s) / L ^ 3 := by
+    (t - s) / (4 * L ^ 3) ≤ qP s - qP t ∧
+      qP           s - qP           t ≤ 8 * (t - s) / L ^ 3 := by
   rcases lt_or_eq_of_le hst with hst' | rfl
   · have hspos : 0 < s := (lt_of_lt_of_le zero_lt_one hL).trans_le hs
-    have hcont : ContinuousOn logCurvature (Icc s t) := by
+    have hcont : ContinuousOn qP           (Icc s t) := by
       intro z hz
-      exact (hasDerivAt_logCurvature z (hspos.trans_le hz.1)).continuousAt.continuousWithinAt
-    obtain ⟨z, hz, he⟩ := exists_hasDerivAt_eq_slope logCurvature
-      (fun z ↦ -logCurvatureRate z) hst' hcont
-      (fun z hz ↦ hasDerivAt_logCurvature z (hspos.trans hz.1))
-    have heq : logCurvature s - logCurvature t = logCurvatureRate z * (t - s) := by
+      exact (zn z (hspos.trans_le hz.1)).continuousAt.continuousWithinAt
+    obtain ⟨z, hz, he⟩ := exists_hasDerivAt_eq_slope qP
+      (fun z ↦ -qw z) hst' hcont
+      (fun z hz ↦ zn z (hspos.trans hz.1))
+    have heq : qP           s - qP           t = qw               z * (t - s) := by
       have hh := (eq_div_iff (sub_ne_zero.mpr hst'.ne')).mp he
       nlinarith [hh]
     have hb := logCurvatureRate_bounds L z hL (hs.trans hz.1.le) (hz.2.le.trans ht)
@@ -198,8 +198,8 @@ theorem logCurvature_log_gap_bounds (L N n₁ n₂ x : ℝ) (hL : 1 ≤ L)
     (hN : 0 < N) (hn₁ : N ≤ n₁) (hn₁₂ : n₁ ≤ n₂) (hn₂ : n₂ ≤ 2 * N)
     (hx : 0 < x) (hlow : L ≤ Real.log (n₁ * x)) (hhigh : Real.log (n₂ * x) ≤ 2 * L) :
     (n₂ - n₁) / (8 * N * L ^ 3) ≤
-        logCurvature (Real.log (n₁ * x)) - logCurvature (Real.log (n₂ * x)) ∧
-      logCurvature (Real.log (n₁ * x)) - logCurvature (Real.log (n₂ * x)) ≤
+        qP (Real.log (n₁ * x)) - qP (Real.log (n₂ * x)) ∧
+      qP (Real.log (n₁ * x)) - qP (Real.log (n₂ * x)) ≤
         8 * (n₂ - n₁) / (N * L ^ 3) := by
   have hn₁pos := hN.trans_le hn₁
   have hn₂pos := hn₁pos.trans_le hn₁₂
@@ -230,8 +230,8 @@ theorem deriv2_reciprocalLogCorrelation_bounds (a L M N n₁ n₂ x : ℝ)
     (hnlo : N ≤ n₁) (hnord : n₁ ≤ n₂) (hnhi : n₂ ≤ 2 * N)
     (hloglo : L ≤ Real.log (n₁ * x)) (hloghi : Real.log (n₂ * x) ≤ 2 * L) :
     a * (n₂ - n₁) / (32 * N * M ^ 2 * L ^ 3) ≤
-        deriv (deriv (reciprocalLogCorrelation a n₁ n₂)) x ∧
-      deriv (deriv (reciprocalLogCorrelation a n₁ n₂)) x ≤
+        deriv (deriv (qQ a n₁ n₂)) x ∧
+      deriv (deriv (qQ a n₁ n₂)) x ≤
         8 * a * (n₂ - n₁) / (N * M ^ 2 * L ^ 3) := by
   have hx := hM.trans_le hxlo
   have hn₁ := hN.trans_le hnlo
@@ -240,10 +240,10 @@ theorem deriv2_reciprocalLogCorrelation_bounds (a L M N n₁ n₂ x : ℝ)
   have hprod₁ : 1 < n₁ * x :=
     (Real.log_pos_iff (mul_nonneg hn₁.le hx.le)).mp (hLpos.trans_le hloglo)
   have hprod₂ : 1 < n₂ * x := hprod₁.trans_le (mul_le_mul_of_nonneg_right hnord hx.le)
-  rw [deriv2_reciprocalLogCorrelation a n₁ n₂ x hn₁ hn₂ hx hprod₁ hprod₂]
+  rw [zP a n₁ n₂ x hn₁ hn₂ hx hprod₁ hprod₂]
   have hw := logCurvature_log_gap_bounds L N n₁ n₂ x hL hN hnlo hnord hnhi hx hloglo hloghi
   have hd : 0 ≤ n₂ - n₁ := sub_nonneg.mpr hnord
-  have hwpos : 0 ≤ logCurvature (Real.log (n₁ * x)) - logCurvature (Real.log (n₂ * x)) :=
+  have hwpos : 0 ≤ qP (Real.log (n₁ * x)) - qP (Real.log (n₂ * x)) :=
     (by positivity : 0 ≤ (n₂ - n₁) / (8 * N * L ^ 3)).trans hw.1
   have hl : a / (4 * M ^ 2) ≤ a / x ^ 2 := by
     calc
@@ -307,7 +307,7 @@ theorem muLE_add_muGT (U : ℕ) :
   · have hlt : U < n := lt_of_not_ge hn
     simp [hn, hlt]
 
-theorem lambdaLE_add_lambdaGT (V : ℕ) :
+theorem zs (V : ℕ) :
     lambdaLE V + lambdaGT V =
       (ArithmeticFunction.vonMangoldt : ArithmeticFunction ℝ) := by
   ext n
@@ -348,7 +348,7 @@ theorem vaughan_identity_function (U V : ℕ) :
     have hLambdaHighEq :
         lambdaGT V =
           (ArithmeticFunction.vonMangoldt : ArithmeticFunction ℝ) - lambdaLE V := by
-      have hsplit := lambdaLE_add_lambdaGT V
+      have hsplit := zs V
       rw [← hsplit]
       abel
     have hFirst :
@@ -358,7 +358,7 @@ theorem vaughan_identity_function (U V : ℕ) :
       unfold vaughanTypeILog vaughanTypeILambda
       ring
     rw [hExpand, hDistribute, hFirst]
-  rw [← lambdaLE_add_lambdaGT V, hLambdaHigh]
+  rw [← zs V, hLambdaHigh]
   abel
 
 theorem vaughan_identity (U V n : ℕ) :
@@ -418,7 +418,7 @@ open Finset
 
 noncomputable section
 
-theorem sum_Icc_inv_le_one_add_log (N : ℕ) :
+theorem ze (N : ℕ) :
     ∑ d ∈ Finset.Icc 1 N, ((d : ℝ))⁻¹ ≤ 1 + Real.log N := by
   have h := harmonic_le_one_add_log N
   have heq : ((harmonic N : ℚ) : ℝ) = ∑ d ∈ Finset.Icc 1 N, ((d : ℝ))⁻¹ := by
@@ -458,7 +458,7 @@ theorem sum_Ioc_card_divisors_sq_le (N : ℕ) :
   classical
   set H : ℝ := ∑ e ∈ Finset.Icc 1 N, ((e : ℝ))⁻¹ with hH
   have hH_nonneg : 0 ≤ H := Finset.sum_nonneg fun e _ => by positivity
-  have hH_le : H ≤ 1 + Real.log N := sum_Icc_inv_le_one_add_log N
+  have hH_le : H ≤ 1 + Real.log N := ze N
   
   set A : ℕ → ℝ := fun g => ∑ d ∈ Finset.Icc 1 N,
     (if g ∣ d then ((d : ℝ))⁻¹ else 0) with hA
@@ -738,7 +738,7 @@ theorem abs_typeIICoeff_le_card_divisors (U n : ℕ) :
       Finset.sum_le_sum fun d _ ↦ abs_muGT_le_one U d
     _ = _ := by simp
 
-theorem typeIICoeff_eq_zero_of_le (U n : ℕ) (hn : n ≤ U) :
+theorem zh (U n : ℕ) (hn : n ≤ U) :
     typeIICoeff U n = 0 := by
   rw [typeIICoeff, ArithmeticFunction.coe_mul_zeta_apply]
   apply Finset.sum_eq_zero
@@ -887,7 +887,7 @@ theorem sum_Ioc_eq_one_add_dyadic {A : Type*} [AddCommMonoid A]
   rw [Ioc_zero_eq_dyadic_biUnion N hN, sum_insert hnot,
     sum_biUnion (dyadic_blocks_pairwiseDisjoint N)]
 
-theorem sum_Ioc_eq_dyadic_of_one_eq_zero {A : Type*} [AddCommMonoid A]
+theorem zL {A : Type*} [AddCommMonoid A]
     (f : ℕ → A) (N : ℕ) (hf : f 1 = 0) :
     (∑ n ∈ Ioc 0 N, f n) =
       ∑ j ∈ range (Nat.log 2 N + 1),
@@ -902,11 +902,11 @@ theorem sum_sum_Ioc_eq_dyadic (f : ℕ → ℕ → ℂ) (X Y : ℕ)
       ∑ i ∈ range (Nat.log 2 X + 1), ∑ j ∈ range (Nat.log 2 Y + 1),
         ∑ m ∈ Ioc (2 ^ i) (min (2 ^ (i + 1)) X),
           ∑ n ∈ Ioc (2 ^ j) (min (2 ^ (j + 1)) Y), f m n := by
-  rw [sum_Ioc_eq_dyadic_of_one_eq_zero (fun m ↦ ∑ n ∈ Ioc 0 Y, f m n)
+  rw [zL (fun m ↦ ∑ n ∈ Ioc 0 Y, f m n)
     X (by simp [hleft])]
   apply sum_congr rfl
   intro i _
-  simp_rw [sum_Ioc_eq_dyadic_of_one_eq_zero (f _) Y (hright _)]
+  simp_rw [zL (f _) Y (hright _)]
   rw [sum_comm]
 
 theorem correlation_product_filter_eq_Ioc (M B P Y n₁ n₂ : ℕ)
@@ -1013,21 +1013,21 @@ theorem Ioc_div_eq_product_filter (Y m : ℕ) (hm : 0 < m) :
   · rintro ⟨⟨hn, _⟩, h⟩
     exact ⟨hn, (Nat.le_div_iff_mul_le hm).mpr (by simpa [Nat.mul_comm] using h)⟩
 
-def productBandTerm (a b : ArithmeticFunction ℝ) (P Y : ℕ) (w : ℕ → ℂ)
+def qO (a b : ArithmeticFunction ℝ) (P Y : ℕ) (w : ℕ → ℂ)
     (m n : ℕ) : ℂ :=
   if P < m * n ∧ m * n ≤ Y then (a m : ℂ) * (b n : ℂ) * w (m * n) else 0
 
 theorem productBandTerm_swap (a b : ArithmeticFunction ℝ) (P Y : ℕ)
     (w : ℕ → ℂ) (m n : ℕ) :
-    productBandTerm a b P Y w m n = productBandTerm b a P Y w n m := by
-  unfold productBandTerm
+    qO              a b P Y w m n = qO              b a P Y w n m := by
+  unfold qO
   rw [Nat.mul_comm n m]
   split_ifs <;> ring
 
 theorem sum_productBandTerm_swap (a b : ArithmeticFunction ℝ) (P Y : ℕ)
     (w : ℕ → ℂ) (I J : Finset ℕ) :
-    (∑ m ∈ I, ∑ n ∈ J, productBandTerm a b P Y w m n) =
-      ∑ n ∈ J, ∑ m ∈ I, productBandTerm b a P Y w n m := by
+    (∑ m ∈ I, ∑ n ∈ J, qO a b P Y w m n) =
+      ∑ n ∈ J, ∑ m ∈ I, qO              b a P Y w n m := by
   rw [sum_comm]
   apply sum_congr rfl
   intro n _
@@ -1035,10 +1035,10 @@ theorem sum_productBandTerm_swap (a b : ArithmeticFunction ℝ) (P Y : ℕ)
   intro m _
   exact productBandTerm_swap a b P Y w m n
 
-theorem weightedArithmeticSum_convolution_band
+theorem zE
     (a b : ArithmeticFunction ℝ) (P Y : ℕ) (w : ℕ → ℂ) :
     weightedArithmeticSum (Ioc P Y) w (a * b) =
-      ∑ m ∈ Ioc 0 Y, ∑ n ∈ Ioc 0 Y, productBandTerm a b P Y w m n := by
+      ∑ m ∈ Ioc 0 Y, ∑ n ∈ Ioc 0 Y, qO              a b P Y w m n := by
   have hband : {n ∈ Ioc 0 Y | P < n} = Ioc P Y := by
     ext n
     simp only [mem_filter, mem_Ioc]
@@ -1057,7 +1057,7 @@ theorem weightedArithmeticSum_convolution_band
   rw [Ioc_div_eq_product_filter Y m (mem_Ioc.mp hm).1, sum_filter]
   apply sum_congr rfl
   intro n _
-  unfold productBandTerm
+  unfold qO
   by_cases hlo : P < m * n <;> by_cases hhi : m * n ≤ Y <;> simp [hlo, hhi]
 
 theorem weightedArithmeticSum_typeII_eq_dyadic (U V P Y : ℕ) (hU : 1 ≤ U)
@@ -1066,14 +1066,14 @@ theorem weightedArithmeticSum_typeII_eq_dyadic (U V P Y : ℕ) (hU : 1 ≤ U)
       ∑ i ∈ range (Nat.log 2 Y + 1), ∑ j ∈ range (Nat.log 2 Y + 1),
         ∑ m ∈ Ioc (2 ^ i) (min (2 ^ (i + 1)) Y),
           ∑ n ∈ Ioc (2 ^ j) (min (2 ^ (j + 1)) Y),
-            productBandTerm (lambdaGT V) (typeIICoeff U) P Y w m n := by
+            qO              (lambdaGT V) (typeIICoeff U) P Y w m n := by
   change weightedArithmeticSum (Ioc P Y) w (lambdaGT V * typeIICoeff U) = _
-  rw [weightedArithmeticSum_convolution_band]
+  rw [zE]
   apply sum_sum_Ioc_eq_dyadic
   · intro n
-    simp [productBandTerm, lambdaGT_apply]
+    simp [qO, lambdaGT_apply]
   · intro m
-    simp [productBandTerm, typeIICoeff_eq_zero_of_le U 1 hU]
+    simp [qO, zh U 1 hU]
 
 theorem norm_weightedArithmeticSum_typeII_le_dyadic (U V P Y : ℕ) (hU : 1 ≤ U)
     (w : ℕ → ℂ) :
@@ -1081,7 +1081,7 @@ theorem norm_weightedArithmeticSum_typeII_le_dyadic (U V P Y : ℕ) (hU : 1 ≤ 
       ∑ i ∈ range (Nat.log 2 Y + 1), ∑ j ∈ range (Nat.log 2 Y + 1),
         ‖∑ m ∈ Ioc (2 ^ i) (min (2 ^ (i + 1)) Y),
           ∑ n ∈ Ioc (2 ^ j) (min (2 ^ (j + 1)) Y),
-            productBandTerm (lambdaGT V) (typeIICoeff U) P Y w m n‖ := by
+            qO              (lambdaGT V) (typeIICoeff U) P Y w m n‖ := by
   rw [weightedArithmeticSum_typeII_eq_dyadic U V P Y hU w]
   exact (norm_sum_le _ _).trans (sum_le_sum fun _ _ ↦ norm_sum_le _ _)
 
@@ -1091,7 +1091,7 @@ theorem norm_weightedArithmeticSum_typeII_le_of_box_bound
     (hbox : ∀ i ∈ range (Nat.log 2 Y + 1), ∀ j ∈ range (Nat.log 2 Y + 1),
       ‖∑ m ∈ Ioc (2 ^ i) (min (2 ^ (i + 1)) Y),
         ∑ n ∈ Ioc (2 ^ j) (min (2 ^ (j + 1)) Y),
-          productBandTerm (lambdaGT V) (typeIICoeff U) P Y w m n‖ ≤ B) :
+          qO (lambdaGT V) (typeIICoeff U) P Y w m n‖ ≤ B) :
     ‖weightedArithmeticSum (Ioc P Y) w (vaughanTypeII U V)‖ ≤
       9 * Real.log (Y : ℝ) ^ 2 * B := by
   calc
@@ -1123,19 +1123,19 @@ open scoped ComplexConjugate
 
 noncomputable section
 
-def phaseCharacter (t : ℝ) : ℂ := Complex.exp ((2 * Real.pi * t : ℝ) * Complex.I)
+def qA (t : ℝ) : ℂ := Complex.exp ((2 * Real.pi * t : ℝ) * Complex.I)
 
-def reciprocalLogWeight (a : ℝ) (n : ℕ) : ℂ := phaseCharacter (a / Real.log (n : ℝ))
+def qC (a : ℝ) (n : ℕ) : ℂ := qA (a / Real.log (n : ℝ))
 
-@[simp] theorem norm_phaseCharacter (t : ℝ) : ‖phaseCharacter t‖ = 1 := by
-  simp [phaseCharacter, Complex.norm_exp]
+@[simp] theorem norm_phaseCharacter (t : ℝ) : ‖qA             t‖ = 1 := by
+  simp [qA, Complex.norm_exp]
 
-@[simp] theorem norm_reciprocalLogWeight (a : ℝ) (n : ℕ) : ‖reciprocalLogWeight a n‖ = 1 :=
+@[simp] theorem norm_reciprocalLogWeight (a : ℝ) (n : ℕ) : ‖qC a n‖ = 1 :=
   norm_phaseCharacter _
 
-theorem phaseCharacter_mul_conj (s t : ℝ) :
-    phaseCharacter s * conj (phaseCharacter t) = phaseCharacter (s - t) := by
-  unfold phaseCharacter
+theorem zS (s t : ℝ) :
+    qA             s * conj (qA             t) = qA             (s - t) := by
+  unfold qA
   rw [← Complex.exp_conj, ← Complex.exp_add]
   congr 1
   simp only [map_mul, Complex.conj_ofReal, Complex.conj_I, Complex.ofReal_sub,
@@ -1143,37 +1143,37 @@ theorem phaseCharacter_mul_conj (s t : ℝ) :
   ring
 
 theorem reciprocalLogWeight_mul_conj (a : ℝ) (m n₁ n₂ : ℕ) :
-    reciprocalLogWeight a (m * n₁) * conj (reciprocalLogWeight a (m * n₂)) =
-      phaseCharacter (reciprocalLogCorrelation a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ)) := by
-  unfold reciprocalLogWeight reciprocalLogCorrelation reciprocalLogPhase
-  rw [phaseCharacter_mul_conj]
+    qC a (m * n₁) * conj (qC a (m * n₂)) =
+      qA             (qQ                       a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ)) := by
+  unfold qC qQ qs
+  rw [zS]
   simp only [Nat.cast_mul, mul_comm (m : ℝ)]
 
-def bandPhase (a : ℝ) (P Y m n : ℕ) : ℂ :=
-  if P < m * n ∧ m * n ≤ Y then reciprocalLogWeight a (m * n) else 0
+def qR (a : ℝ) (P Y m n : ℕ) : ℂ :=
+  if P < m * n ∧ m * n ≤ Y then qC a (m * n) else 0
 
 theorem bandPhase_mul_conj (a : ℝ) (P Y m n₁ n₂ : ℕ) :
-    bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂) =
+    qR a P Y m n₁ * conj (qR a P Y m n₂) =
       if P < m * n₁ ∧ m * n₁ ≤ Y ∧ P < m * n₂ ∧ m * n₂ ≤ Y then
-        phaseCharacter (reciprocalLogCorrelation a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ)) else 0 := by
+        qA             (qQ                       a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ)) else 0 := by
   have hcond : (P < m * n₁ ∧ m * n₁ ≤ Y ∧ P < m * n₂ ∧ m * n₂ ≤ Y) =
       ((P < m * n₁ ∧ m * n₁ ≤ Y) ∧ (P < m * n₂ ∧ m * n₂ ≤ Y)) :=
     propext and_assoc.symm
   simp only [hcond]
   by_cases h₁ : P < m * n₁ ∧ m * n₁ ≤ Y <;>
     by_cases h₂ : P < m * n₂ ∧ m * n₂ ≤ Y <;>
-    simp [bandPhase, h₁, h₂, reciprocalLogWeight_mul_conj]
+    simp [qR, h₁, h₂, reciprocalLogWeight_mul_conj]
 
 theorem sum_bandPhase_correlation (a : ℝ) (M B P Y n₁ n₂ : ℕ)
     (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) :
-    (∑ m ∈ Ioc M B, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)) =
+    (∑ m ∈ Ioc M B, qR a P Y m n₁ * conj (qR a P Y m n₂)) =
       ∑ m ∈ Ioc (max M (max (P / n₁) (P / n₂)))
         (min B (min (Y / n₁) (Y / n₂))),
-          phaseCharacter (reciprocalLogCorrelation a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ)) := by
+          qA             (qQ                       a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ)) := by
   simp_rw [bandPhase_mul_conj]
   exact sum_correlation_product_filter_eq_Ioc M B P Y n₁ n₂ hn₁ hn₂ _
 
-theorem real_product_bounds_of_div_hull (P Y n : ℕ) (hn : 0 < n) (x : ℝ)
+theorem zC (P Y n : ℕ) (hn : 0 < n) (x : ℝ)
     (hlo : ((P / n + 1 : ℕ) : ℝ) ≤ x) (hhi : x ≤ ((Y / n : ℕ) : ℝ)) :
     (P : ℝ) < (n : ℝ) * x ∧ (n : ℝ) * x ≤ (Y : ℝ) := by
   have hnR : (0 : ℝ) ≤ n := Nat.cast_nonneg n
@@ -1185,7 +1185,7 @@ theorem real_product_bounds_of_div_hull (P Y n : ℕ) (hn : 0 < n) (x : ℝ)
     have hreal : (n : ℝ) * ((Y / n : ℕ) : ℝ) ≤ (Y : ℝ) := by exact_mod_cast hnat
     exact (mul_le_mul_of_nonneg_left hhi hnR).trans hreal
 
-theorem correlation_real_hull_bounds (M B P Y n₁ n₂ : ℕ)
+theorem za (M B P Y n₁ n₂ : ℕ)
     (hn₁ : 0 < n₁) (hn₂ : 0 < n₂) (x : ℝ)
     (hlo : ((max M (max (P / n₁) (P / n₂)) + 1 : ℕ) : ℝ) ≤ x)
     (hhi : x ≤ ((min B (min (Y / n₁) (Y / n₂)) : ℕ) : ℝ)) :
@@ -1200,8 +1200,8 @@ theorem correlation_real_hull_bounds (M B P Y n₁ n₂ : ℕ)
     hhi.trans (Nat.cast_le.mpr ((min_le_right _ _).trans (min_le_left _ _)))
   have hhi₂ : x ≤ ((Y / n₂ : ℕ) : ℝ) :=
     hhi.trans (Nat.cast_le.mpr ((min_le_right _ _).trans (min_le_right _ _)))
-  have hb₁ := real_product_bounds_of_div_hull P Y n₁ hn₁ x hlo₁ hhi₁
-  have hb₂ := real_product_bounds_of_div_hull P Y n₂ hn₂ x hlo₂ hhi₂
+  have hb₁ := zC P Y n₁ hn₁ x hlo₁ hhi₁
+  have hb₂ := zC P Y n₂ hn₂ x hlo₂ hhi₂
   refine ⟨?_, hhi.trans (Nat.cast_le.mpr (min_le_left _ _)), hb₁.1, hb₁.2, hb₂.1, hb₂.2⟩
   have hnat : M < max M (max (P / n₁) (P / n₂)) + 1 :=
     Nat.lt_succ_of_le (le_max_left _ _)
@@ -1221,44 +1221,44 @@ open Finset
 
 noncomputable section
 
-theorem phaseCharacter_add (s t : ℝ) :
-    phaseCharacter (s + t) = phaseCharacter s * phaseCharacter t := by
-  unfold phaseCharacter
+theorem zU (s t : ℝ) :
+    qA             (s + t) = qA             s * qA             t := by
+  unfold qA
   rw [← Complex.exp_add]
   congr 1
   push_cast
   ring
 
-def phaseResolvent (t : ℝ) : ℂ := (1 - phaseCharacter t)⁻¹
+def qH (t : ℝ) : ℂ := (1 - qA t)⁻¹
 
-def halfCotPhase (t : ℝ) : ℝ := Real.cos (Real.pi * t) / (2 * Real.sin (Real.pi * t))
+def qX (t : ℝ) : ℝ := Real.cos (Real.pi * t) / (2 * Real.sin (Real.pi * t))
 
-theorem sin_pi_pos_of_unit (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
+theorem zI (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
     0 < Real.sin (Real.pi * t) :=
   Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht)
     (by nlinarith [Real.pi_pos])
 
-theorem norm_one_sub_phaseCharacter (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
-    ‖1 - phaseCharacter t‖ = 2 * Real.sin (Real.pi * t) := by
+theorem zb (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
+    ‖1 - qA             t‖ = 2 * Real.sin (Real.pi * t) := by
   rw [norm_sub_rev]
-  unfold phaseCharacter
+  unfold qA
   rw [mul_comm _ Complex.I, Complex.norm_exp_I_mul_ofReal_sub_one]
   have he : 2 * Real.pi * t / 2 = Real.pi * t := by ring
   rw [he, Real.norm_eq_abs, abs_of_pos (mul_pos (by norm_num)
-    (sin_pi_pos_of_unit t ht ht1))]
+    (zI t ht ht1))]
 
-theorem one_sub_phaseCharacter_ne_zero (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
-    1 - phaseCharacter t ≠ 0 := by
+theorem zD (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
+    1 - qA             t ≠ 0 := by
   apply norm_pos_iff.mp
-  rw [norm_one_sub_phaseCharacter t ht ht1]
-  exact mul_pos (by norm_num) (sin_pi_pos_of_unit t ht ht1)
+  rw [zb t ht ht1]
+  exact mul_pos (by norm_num) (zI t ht ht1)
 
-theorem phaseResolvent_eq (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
-    phaseResolvent t = (1 / 2 : ℂ) + (halfCotPhase t : ℂ) * Complex.I := by
-  have hs := (sin_pi_pos_of_unit t ht ht1).ne'
+theorem zp (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
+    qH             t = (1 / 2 : ℂ) + (qX           t : ℂ) * Complex.I := by
+  have hs := (zI t ht ht1).ne'
   have he : 2 * Real.pi * t = 2 * (Real.pi * t) := by ring
-  apply (mul_eq_one_iff_inv_eq₀ (one_sub_phaseCharacter_ne_zero t ht ht1)).mp
-  unfold phaseCharacter halfCotPhase
+  apply (mul_eq_one_iff_inv_eq₀ (zD t ht ht1)).mp
+  unfold qA qX
   rw [Complex.exp_ofReal_mul_I, he, Real.cos_two_mul, Real.sin_two_mul]
   rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num]
   apply Complex.ext <;>
@@ -1273,16 +1273,16 @@ theorem phaseResolvent_eq (t : ℝ) (ht : 0 < t) (ht1 : t < 1) :
     nlinarith
 
 theorem halfCotPhase_antitone (s t : ℝ) (hs : 0 < s) (hst : s ≤ t) (ht : t < 1) :
-    halfCotPhase t ≤ halfCotPhase s := by
+    qX           t ≤ qX           s := by
   have hs1 : s < 1 := hst.trans_lt ht
   have ht0 : 0 < t := hs.trans_le hst
-  have hsin_s := sin_pi_pos_of_unit s hs hs1
-  have hsin_t := sin_pi_pos_of_unit t ht0 ht
+  have hsin_s := zI s hs hs1
+  have hsin_t := zI t ht0 ht
   have hd : 0 ≤ Real.sin (Real.pi * t - Real.pi * s) :=
     Real.sin_nonneg_of_nonneg_of_le_pi (by nlinarith [Real.pi_pos])
       (by nlinarith [Real.pi_pos])
   rw [Real.sin_sub] at hd
-  unfold halfCotPhase
+  unfold qX
   apply (div_le_div_iff₀ (by positivity) (by positivity)).2
   nlinarith
 
@@ -1301,11 +1301,11 @@ theorem two_mul_le_sin_pi (δ t : ℝ) (hδ : 0 < δ) (hlo : δ ≤ t) (hhi : t 
       Real.sin_pi_sub] at h
     linarith
 
-theorem norm_phaseResolvent_le (δ t : ℝ) (hδ : 0 < δ)
-    (hlo : δ ≤ t) (hhi : t ≤ 1 - δ) : ‖phaseResolvent t‖ ≤ 1 / (4 * δ) := by
+theorem zV (δ t : ℝ) (hδ : 0 < δ)
+    (hlo : δ ≤ t) (hhi : t ≤ 1 - δ) : ‖qH             t‖ ≤ 1 / (4 * δ) := by
   have ht0 := hδ.trans_le hlo
   have ht1 : t < 1 := by linarith
-  rw [phaseResolvent, norm_inv, norm_one_sub_phaseCharacter t ht0 ht1, ← one_div]
+  rw [qH, norm_inv, zb t ht0 ht1, ← one_div]
   apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
   linarith [two_mul_le_sin_pi δ t hδ hlo hhi]
 
@@ -1334,12 +1334,12 @@ theorem sum_range_mul_sub_identity (c z : ℕ → ℂ) (N : ℕ) :
     ring
 
 theorem norm_phaseResolvent_sub (s t : ℝ) (hs : 0 < s) (hst : s ≤ t) (ht : t < 1) :
-    ‖phaseResolvent t - phaseResolvent s‖ = halfCotPhase s - halfCotPhase t := by
-  rw [phaseResolvent_eq t (hs.trans_le hst) ht,
-    phaseResolvent_eq s hs (hst.trans_lt ht)]
-  have he : (1 / 2 : ℂ) + (halfCotPhase t : ℂ) * Complex.I -
-      ((1 / 2 : ℂ) + (halfCotPhase s : ℂ) * Complex.I) =
-      ((halfCotPhase t - halfCotPhase s : ℝ) : ℂ) * Complex.I := by
+    ‖qH             t - qH             s‖ = qX           s - qX           t := by
+  rw [zp t (hs.trans_le hst) ht,
+    zp s hs (hst.trans_lt ht)]
+  have he : (1 / 2 : ℂ) + (qX t : ℂ) * Complex.I -
+      ((1 / 2 : ℂ) + (qX s : ℂ) * Complex.I) =
+      ((qX           t - qX           s : ℝ) : ℂ) * Complex.I := by
     push_cast
     ring
   rw [he, norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
@@ -1349,8 +1349,8 @@ theorem norm_phaseResolvent_sub (s t : ℝ) (hs : 0 < s) (hst : s ≤ t) (ht : t
 theorem sum_norm_phaseResolvent_sub (d : ℕ → ℝ) (N : ℕ)
     (hpos : ∀ k ≤ N, 0 < d k) (hlt : ∀ k ≤ N, d k < 1)
     (hmono : MonotoneOn d (Set.Icc 0 N)) :
-    (∑ k ∈ range N, ‖phaseResolvent (d (k + 1)) - phaseResolvent (d k)‖) =
-      halfCotPhase (d 0) - halfCotPhase (d N) := by
+    (∑ k ∈ range N, ‖qH (d (k + 1)) - qH (d k)‖) =
+      qX           (d 0) - qX           (d N) := by
   induction N with
   | zero => simp
   | succ N ih =>
@@ -1364,67 +1364,67 @@ theorem sum_norm_phaseResolvent_sub (d : ℕ → ℝ) (N : ℕ)
 
 theorem phaseCharacter_eq_resolvent_mul_sub (s t : ℝ)
     (hpos : 0 < t - s) (hlt : t - s < 1) :
-    phaseCharacter s = phaseResolvent (t - s) * (phaseCharacter s - phaseCharacter t) := by
-  have hstep : phaseCharacter t = phaseCharacter s * phaseCharacter (t - s) := by
-    rw [← phaseCharacter_add]
+    qA             s = qH             (t - s) * (qA             s - qA             t) := by
+  have hstep : qA             t = qA             s * qA             (t - s) := by
+    rw [← zU]
     congr 1
     ring
-  rw [hstep, phaseResolvent, ← mul_one_sub]
-  rw [mul_left_comm, inv_mul_cancel₀ (one_sub_phaseCharacter_ne_zero _ hpos hlt), mul_one]
+  rw [hstep, qH, ← mul_one_sub]
+  rw [mul_left_comm, inv_mul_cancel₀ (zD _ hpos hlt), mul_one]
 
 theorem norm_sum_phaseCharacter_le_of_monotone_increments
     (u : ℕ → ℝ) (N : ℕ) (δ : ℝ) (hδ : 0 < δ)
     (hlo : ∀ k ≤ N, δ ≤ u (k + 1) - u k)
     (hhi : ∀ k ≤ N, u (k + 1) - u k ≤ 1 - δ)
     (hmono : MonotoneOn (fun k => u (k + 1) - u k) (Set.Icc 0 N)) :
-    ‖∑ k ∈ range (N + 1), phaseCharacter (u k)‖ ≤ 1 / δ := by
+    ‖∑ k ∈ range (N + 1), qA             (u k)‖ ≤ 1 / δ := by
   let d : ℕ → ℝ := fun k => u (k + 1) - u k
   have hpos (k : ℕ) (hk : k ≤ N) : 0 < d k := hδ.trans_le (hlo k hk)
   have hlt (k : ℕ) (hk : k ≤ N) : d k < 1 := by dsimp [d]; linarith [hhi k hk]
-  have he : (∑ k ∈ range (N + 1), phaseCharacter (u k)) =
-      phaseResolvent (d 0) * phaseCharacter (u 0) -
-        phaseResolvent (d N) * phaseCharacter (u (N + 1)) +
-        ∑ k ∈ range N, (phaseResolvent (d (k + 1)) - phaseResolvent (d k)) *
-          phaseCharacter (u (k + 1)) := by
+  have he : (∑ k ∈ range (N + 1), qA (u k)) =
+      qH (d 0) * qA (u 0) -
+        qH (d N) * qA (u (N + 1)) +
+        ∑ k ∈ range N, (qH (d (k + 1)) - qH (d k)) *
+          qA             (u (k + 1)) := by
     calc
-      _ = ∑ k ∈ range (N + 1), phaseResolvent (d k) *
-          (phaseCharacter (u k) - phaseCharacter (u (k + 1))) := by
+      _ = ∑ k ∈ range (N + 1), qH (d k) *
+          (qA             (u k) - qA             (u (k + 1))) := by
         apply sum_congr rfl
         intro k hk
         exact phaseCharacter_eq_resolvent_mul_sub _ _ (hpos k (by simpa using hk))
           (hlt k (by simpa using hk))
       _ = _ := sum_range_mul_sub_identity _ _ N
   have hvar := sum_norm_phaseResolvent_sub d N hpos hlt hmono
-  have hq (k : ℕ) (hk : k ≤ N) : |halfCotPhase (d k)| ≤ ‖phaseResolvent (d k)‖ := by
-    have h := Complex.abs_im_le_norm (phaseResolvent (d k))
-    simpa [phaseResolvent_eq _ (hpos k hk) (hlt k hk)] using h
-  have hvarle : halfCotPhase (d 0) - halfCotPhase (d N) ≤
-      ‖phaseResolvent (d 0)‖ + ‖phaseResolvent (d N)‖ := by
+  have hq (k : ℕ) (hk : k ≤ N) : |qX           (d k)| ≤ ‖qH             (d k)‖ := by
+    have h := Complex.abs_im_le_norm (qH (d k))
+    simpa [zp _ (hpos k hk) (hlt k hk)] using h
+  have hvarle : qX (d 0) - qX (d N) ≤
+      ‖qH             (d 0)‖ + ‖qH             (d N)‖ := by
     have h0 := (abs_le.mp (hq 0 (Nat.zero_le N))).2
     have hN := (abs_le.mp (hq N le_rfl)).1
     linarith
   rw [he]
   calc
-    _ ≤ ‖phaseResolvent (d 0) * phaseCharacter (u 0) -
-          phaseResolvent (d N) * phaseCharacter (u (N + 1))‖ +
-        ‖∑ k ∈ range N, (phaseResolvent (d (k + 1)) - phaseResolvent (d k)) *
-          phaseCharacter (u (k + 1))‖ := norm_add_le _ _
-    _ ≤ (‖phaseResolvent (d 0)‖ + ‖phaseResolvent (d N)‖) +
-        ∑ k ∈ range N, ‖phaseResolvent (d (k + 1)) - phaseResolvent (d k)‖ := by
+    _ ≤ ‖qH (d 0) * qA (u 0) -
+          qH (d N) * qA (u (N + 1))‖ +
+        ‖∑ k ∈ range N, (qH (d (k + 1)) - qH (d k)) *
+          qA (u (k + 1))‖ := norm_add_le _ _
+    _ ≤ (‖qH (d 0)‖ + ‖qH (d N)‖) +
+        ∑ k ∈ range N, ‖qH             (d (k + 1)) - qH             (d k)‖ := by
       apply add_le_add
       · simpa only [norm_mul, norm_phaseCharacter, mul_one] using norm_sub_le
-          (phaseResolvent (d 0) * phaseCharacter (u 0))
-          (phaseResolvent (d N) * phaseCharacter (u (N + 1)))
+          (qH (d 0) * qA (u 0))
+          (qH (d N) * qA (u (N + 1)))
       · simpa only [norm_mul, norm_phaseCharacter, mul_one] using norm_sum_le (range N)
-          (fun k => (phaseResolvent (d (k + 1)) - phaseResolvent (d k)) *
-            phaseCharacter (u (k + 1)))
-    _ = (‖phaseResolvent (d 0)‖ + ‖phaseResolvent (d N)‖) +
-        (halfCotPhase (d 0) - halfCotPhase (d N)) := by rw [hvar]
-    _ ≤ 2 * (‖phaseResolvent (d 0)‖ + ‖phaseResolvent (d N)‖) := by linarith
+          (fun k => (qH (d (k + 1)) - qH (d k)) *
+            qA (u (k + 1)))
+    _ = (‖qH (d 0)‖ + ‖qH (d N)‖) +
+        (qX           (d 0) - qX           (d N)) := by rw [hvar]
+    _ ≤ 2 * (‖qH             (d 0)‖ + ‖qH             (d N)‖) := by linarith
     _ ≤ 2 * (1 / (4 * δ) + 1 / (4 * δ)) := by
       gcongr
-      · exact norm_phaseResolvent_le δ _ hδ (hlo 0 (Nat.zero_le N)) (hhi 0 (Nat.zero_le N))
-      · exact norm_phaseResolvent_le δ _ hδ (hlo N le_rfl) (hhi N le_rfl)
+      · exact zV δ _ hδ (hlo 0 (Nat.zero_le N)) (hhi 0 (Nat.zero_le N))
+      · exact zV δ _ hδ (hlo N le_rfl) (hhi N le_rfl)
     _ = 1 / δ := by ring
 
 theorem norm_sum_phaseCharacter_le_of_monotone_increments_closed
@@ -1432,7 +1432,7 @@ theorem norm_sum_phaseCharacter_le_of_monotone_increments_closed
     (hlo : ∀ k < N, δ ≤ u (k + 1) - u k)
     (hhi : ∀ k < N, u (k + 1) - u k ≤ 1 - δ)
     (hmono : MonotoneOn (fun k => u (k + 1) - u k) (Set.Ico 0 N)) :
-    ‖∑ k ∈ range (N + 1), phaseCharacter (u k)‖ ≤ 1 + 1 / δ := by
+    ‖∑ k ∈ range (N + 1), qA             (u k)‖ ≤ 1 + 1 / δ := by
   cases N with
   | zero => simpa using (show (1 : ℝ) ≤ 1 + 1 / δ from le_add_of_nonneg_right (by positivity))
   | succ N =>
@@ -1442,8 +1442,8 @@ theorem norm_sum_phaseCharacter_le_of_monotone_increments_closed
         ⟨hj.1, Nat.lt_succ_of_le hj.2⟩ hij)
     rw [sum_range_succ]
     calc
-      _ ≤ ‖∑ k ∈ range (N + 1), phaseCharacter (u k)‖ +
-          ‖phaseCharacter (u (N + 1))‖ := norm_add_le _ _
+      _ ≤ ‖∑ k ∈ range (N + 1), qA (u k)‖ +
+          ‖qA (u (N + 1))‖ := norm_add_le _ _
       _ ≤ 1 / δ + 1 := add_le_add h (le_of_eq (norm_phaseCharacter _))
       _ = 1 + 1 / δ := add_comm _ _
 
@@ -1461,16 +1461,16 @@ open Finset Set
 
 noncomputable section
 
-@[simp] theorem phaseCharacter_int (z : ℤ) : phaseCharacter (z : ℝ) = 1 := by
-  unfold phaseCharacter
+@[simp] theorem phaseCharacter_int (z : ℤ) : qA             (z : ℝ) = 1 := by
+  unfold qA
   convert Complex.exp_int_mul_two_pi_mul_I z using 1
   congr 1
   push_cast
   ring
 
-theorem phaseCharacter_sub_int (s : ℝ) (z : ℤ) :
-    phaseCharacter (s - z) = phaseCharacter s := by
-  have h := (phaseCharacter_add (s - z) z).symm
+theorem zq (s : ℝ) (z : ℤ) :
+    qA             (s - z) = qA             s := by
+  have h := (zU (s - z) z).symm
   simpa only [sub_add_cancel, phaseCharacter_int, mul_one] using h
 
 theorem norm_sum_phaseCharacter_le_of_monotone_deriv
@@ -1480,7 +1480,7 @@ theorem norm_sum_phaseCharacter_le_of_monotone_deriv
     (hm : MonotoneOn f' (Set.Ioo a (a + N)))
     (hlo : ∀ x ∈ Set.Ioo a (a + N), δ ≤ f' x)
     (hhi : ∀ x ∈ Set.Ioo a (a + N), f' x ≤ 1 - δ) :
-    ‖∑ k ∈ Finset.range (N + 1), phaseCharacter (f (a + k))‖ ≤ 1 + 1 / δ := by
+    ‖∑ k ∈ Finset.range (N + 1), qA             (f (a + k))‖ ≤ 1 + 1 / δ := by
   have hw (k : ℕ) (hk : k < N) : ∃ x ∈ Set.Ioo (a + k) (a + (k + 1 : ℕ)),
       f' x = f (a + (k + 1 : ℕ)) - f (a + k) := by
     have hkn : (k + 1 : ℝ) ≤ N := by exact_mod_cast hk
@@ -1529,7 +1529,7 @@ theorem norm_sum_phaseCharacter_le_of_monotone_deriv_strip
     (hm : MonotoneOn f' (Set.Ioo a (a + N)))
     (hlo : ∀ x ∈ Set.Ioo a (a + N), (z : ℝ) + δ ≤ f' x)
     (hhi : ∀ x ∈ Set.Ioo a (a + N), f' x ≤ (z : ℝ) + 1 - δ) :
-    ‖∑ k ∈ Finset.range (N + 1), phaseCharacter (f (a + k))‖ ≤ 1 + 1 / δ := by
+    ‖∑ k ∈ Finset.range (N + 1), qA             (f (a + k))‖ ≤ 1 + 1 / δ := by
   have h := norm_sum_phaseCharacter_le_of_monotone_deriv
     (fun x => f x - (z : ℝ) * (x - a)) (fun x => f' x - z) a N δ hδ
     (hc.sub (continuous_const.mul (continuous_id.sub continuous_const)).continuousOn)
@@ -1538,11 +1538,11 @@ theorem norm_sum_phaseCharacter_le_of_monotone_deriv_strip
         first | rfl | simp only [mul_one])
     (fun x hx y hy hxy => sub_le_sub_right (hm hx hy hxy) _)
     (fun x hx => by linarith [hlo x hx]) (fun x hx => by linarith [hhi x hx])
-  have he (k : ℕ) : phaseCharacter (f (a + k) - (z : ℝ) * (a + k - a)) =
-      phaseCharacter (f (a + k)) := by
+  have he (k : ℕ) : qA (f (a + k) - (z : ℝ) * (a + k - a)) =
+      qA             (f (a + k)) := by
     rw [add_sub_cancel_left]
     simpa only [Int.cast_mul, Int.cast_natCast] using
-      phaseCharacter_sub_int (f (a + k)) (z * (k : ℤ))
+      zq (f (a + k)) (z * (k : ℤ))
   simpa only [he] using h
 
 end
@@ -1559,7 +1559,7 @@ open Finset Set
 
 noncomputable section
 
-theorem sub_bounds_of_hasDerivAt_bounds (h h' : ℝ → ℝ) (a b l v s t : ℝ)
+theorem zB (h h' : ℝ → ℝ) (a b l v s t : ℝ)
     (hc : ContinuousOn h (Set.Icc a b))
     (hd : ∀ x ∈ Set.Ioo a b, HasDerivAt h (h' x) x)
     (hb : ∀ x ∈ Set.Ioo a b, l ≤ h' x ∧ h' x ≤ v)
@@ -1653,14 +1653,14 @@ open Finset Set
 
 noncomputable section
 
-def derivativeNear (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ) : Finset ℕ :=
+def zF (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ) : Finset ℕ :=
   (Finset.range (N + 1)).filter (fun k => ⌊d k + δ⌋ = z ∧ d k < (z : ℝ) + δ)
 
-def derivativeFar (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ) : Finset ℕ :=
+def zM (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ) : Finset ℕ :=
   (Finset.range (N + 1)).filter (fun k => ⌊d k + δ⌋ = z ∧ (z : ℝ) + δ ≤ d k)
 
-theorem derivativeNear_bounds (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ)
-    {k : ℕ} (hk : k ∈ derivativeNear d N δ z) :
+theorem zJ (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ)
+    {k : ℕ} (hk : k ∈ zF d N δ z) :
     k ≤ N ∧ (z : ℝ) - δ ≤ d k ∧ d k < (z : ℝ) + δ := by
   obtain ⟨hk, he, hlt⟩ := Finset.mem_filter.mp hk
   have hfloor := Int.floor_le (d k + δ)
@@ -1668,10 +1668,10 @@ theorem derivativeNear_bounds (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ)
   exact ⟨Nat.lt_succ_iff.mp (Finset.mem_range.mp hk), by linarith, hlt⟩
 
 theorem derivativeFar_eq_band (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (z : ℤ) (hδ : 0 ≤ δ) :
-    derivativeFar d N δ z = (Finset.range (N + 1)).filter
+    zM d N δ z = (Finset.range (N + 1)).filter
       (fun k => (z : ℝ) + δ ≤ d k ∧ d k < (z : ℝ) + 1 - δ) := by
   ext k
-  simp only [derivativeFar, Finset.mem_filter]
+  simp only [zM, Finset.mem_filter]
   constructor
   · rintro ⟨hk, he, hlo⟩
     have hfloor := Int.lt_floor_add_one (d k + δ)
@@ -1705,7 +1705,7 @@ theorem monotone_band_eq_Icc (d : ℕ → ℝ) (N : ℕ) (A B : ℝ)
 theorem sum_eq_derivative_near_add_far (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (w : ℕ → ℂ) :
     (∑ k ∈ Finset.range (N + 1), w k) =
       ∑ z ∈ (Finset.range (N + 1)).image (fun k => ⌊d k + δ⌋),
-        ((∑ k ∈ derivativeNear d N δ z, w k) + (∑ k ∈ derivativeFar d N δ z, w k)) := by
+        ((∑ k ∈ zF             d N δ z, w k) + (∑ k ∈ zM            d N δ z, w k)) := by
   classical
   rw [← Finset.sum_fiberwise_of_maps_to (fun k hk =>
     Finset.mem_image_of_mem (fun k => ⌊d k + δ⌋) hk) w]
@@ -1714,18 +1714,18 @@ theorem sum_eq_derivative_near_add_far (d : ℕ → ℝ) (N : ℕ) (δ : ℝ) (w
   have h := Finset.sum_filter_add_sum_filter_not
     ((Finset.range (N + 1)).filter (fun k => ⌊d k + δ⌋ = z))
     (fun k => d k < (z : ℝ) + δ) w
-  simpa only [Finset.filter_filter, not_lt, derivativeNear, derivativeFar] using h.symm
+  simpa only [Finset.filter_filter, not_lt, zF, zM] using h.symm
 
 theorem card_derivativeNear_le (d : ℕ → ℝ) (N : ℕ) (δ l : ℝ) (z : ℤ)
     (hδ : 0 ≤ δ) (hl : 0 < l)
     (hsep : ∀ i ≤ N, ∀ j ≤ N, i ≤ j → l * ((j : ℝ) - i) ≤ d j - d i) :
-    ((derivativeNear d N δ z).card : ℝ) ≤ 2 * δ / l + 1 := by
-  have h := card_le_of_separated_band (derivativeNear d N δ z) d l
+    ((zF             d N δ z).card : ℝ) ≤ 2 * δ / l + 1 := by
+  have h := card_le_of_separated_band (zF d N δ z) d l
     ((z : ℝ) - δ) ((z : ℝ) + δ) hl (by linarith)
-    (fun i hi j hj hij => hsep i (derivativeNear_bounds d N δ z hi).1
-      j (derivativeNear_bounds d N δ z hj).1 hij)
-    (fun i hi => ⟨(derivativeNear_bounds d N δ z hi).2.1,
-      (derivativeNear_bounds d N δ z hi).2.2.le⟩)
+    (fun i hi j hj hij => hsep i (zJ d N δ z hi).1
+      j (zJ d N δ z hj).1 hij)
+    (fun i hi => ⟨(zJ d N δ z hi).2.1,
+      (zJ d N δ z hi).2.2.le⟩)
   convert h using 1
   ring
 
@@ -1733,7 +1733,7 @@ theorem norm_sum_derivativeFar_le (f h : ℝ → ℝ) (a : ℝ) (N : ℕ) (δ : 
     (hδ : 0 < δ) (hc : ContinuousOn f (Set.Icc a (a + N)))
     (hd : ∀ x ∈ Set.Ioo a (a + N), HasDerivAt f (h x) x)
     (hm : MonotoneOn h (Set.Icc a (a + N))) :
-    ‖∑ k ∈ derivativeFar (fun k => h (a + k)) N δ z, phaseCharacter (f (a + k))‖ ≤
+    ‖∑ k ∈ zM (fun k => h (a + k)) N δ z, qA (f (a + k))‖ ≤
       1 + 1 / δ := by
   rw [derivativeFar_eq_band _ _ _ _ hδ.le]
   let S := (Finset.range (N + 1)).filter
@@ -1798,9 +1798,9 @@ open Finset Set
 noncomputable section
 
 theorem norm_sum_phaseCharacter_le_card (S : Finset ℕ) (u : ℕ → ℝ) :
-    ‖∑ k ∈ S, phaseCharacter (u k)‖ ≤ (S.card : ℝ) := by
+    ‖∑ k ∈ S, qA             (u k)‖ ≤ (S.card : ℝ) := by
   simpa only [norm_phaseCharacter, Finset.sum_const, nsmul_eq_mul, mul_one] using
-    norm_sum_le S (fun k => phaseCharacter (u k))
+    norm_sum_le S (fun k => qA (u k))
 
 theorem norm_sum_le_of_derivative_separation (f h : ℝ → ℝ) (a : ℝ) (N : ℕ)
     (δ l A B : ℝ) (hδ : 0 < δ) (hl : 0 < l) (hAB : A ≤ B)
@@ -1810,7 +1810,7 @@ theorem norm_sum_le_of_derivative_separation (f h : ℝ → ℝ) (a : ℝ) (N : 
     (hsep : ∀ i ≤ N, ∀ j ≤ N, i ≤ j →
       l * ((j : ℝ) - i) ≤ h (a + j) - h (a + i))
     (hband : ∀ k ≤ N, A ≤ h (a + k) ∧ h (a + k) ≤ B) :
-    ‖∑ k ∈ Finset.range (N + 1), phaseCharacter (f (a + k))‖ ≤
+    ‖∑ k ∈ Finset.range (N + 1), qA (f (a + k))‖ ≤
       (B - A + 2) * (2 * δ / l + 2 + 1 / δ) := by
   let d : ℕ → ℝ := fun k => h (a + k)
   let K := (Finset.range (N + 1)).image (fun k => ⌊d k + δ⌋)
@@ -1818,17 +1818,17 @@ theorem norm_sum_le_of_derivative_separation (f h : ℝ → ℝ) (a : ℝ) (N : 
     card_image_floor_le (Finset.range (N + 1)) d δ A B hAB
       (fun k hk => hband k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)))
   have hfiber (z : ℤ) :
-      ‖(∑ k ∈ derivativeNear d N δ z, phaseCharacter (f (a + k))) +
-        (∑ k ∈ derivativeFar d N δ z, phaseCharacter (f (a + k)))‖ ≤
+      ‖(∑ k ∈ zF d N δ z, qA (f (a + k))) +
+        (∑ k ∈ zM d N δ z, qA (f (a + k)))‖ ≤
         2 * δ / l + 2 + 1 / δ := by
-    have hn := (norm_sum_phaseCharacter_le_card (derivativeNear d N δ z)
+    have hn := (norm_sum_phaseCharacter_le_card (zF d N δ z)
       (fun k => f (a + k))).trans (card_derivativeNear_le d N δ l z hδ.le hl hsep)
     have hf := norm_sum_derivativeFar_le f h a N δ z hδ hc hd hm
     exact (norm_add_le _ _).trans (by linarith)
   rw [sum_eq_derivative_near_add_far d N δ]
   calc
-    _ ≤ ∑ z ∈ K, ‖(∑ k ∈ derivativeNear d N δ z, phaseCharacter (f (a + k))) +
-        (∑ k ∈ derivativeFar d N δ z, phaseCharacter (f (a + k)))‖ := norm_sum_le _ _
+    _ ≤ ∑ z ∈ K, ‖(∑ k ∈ zF d N δ z, qA (f (a + k))) +
+        (∑ k ∈ zM d N δ z, qA (f (a + k)))‖ := norm_sum_le _ _
     _ ≤ ∑ _z ∈ K, (2 * δ / l + 2 + 1 / δ) := Finset.sum_le_sum (fun z _ => hfiber z)
     _ = (K.card : ℝ) * (2 * δ / l + 2 + 1 / δ) := by simp only [Finset.sum_const, nsmul_eq_mul]
     _ ≤ _ := mul_le_mul_of_nonneg_right hcount (by positivity)
@@ -1840,25 +1840,25 @@ theorem second_derivative_test_parameterized (f h h' : ℝ → ℝ) (a : ℝ) (N
     (hhc : ContinuousOn h (Set.Icc a (a + N)))
     (hhd : ∀ x ∈ Set.Ioo a (a + N), HasDerivAt h (h' x) x)
     (hcurv : ∀ x ∈ Set.Ioo a (a + N), l ≤ h' x ∧ h' x ≤ v) :
-    ‖∑ k ∈ Finset.range (N + 1), phaseCharacter (f (a + k))‖ ≤
+    ‖∑ k ∈ Finset.range (N + 1), qA (f (a + k))‖ ≤
       (v * N + 2) * (2 * δ / l + 2 + 1 / δ) := by
   have hab : a ≤ a + (N : ℝ) := by linarith [Nat.cast_nonneg (α := ℝ) N]
   have hsamp (k : ℕ) (hk : k ≤ N) : a + (k : ℝ) ∈ Set.Icc a (a + N) :=
     ⟨by linarith [Nat.cast_nonneg (α := ℝ) k], by linarith [show (k : ℝ) ≤ N by exact_mod_cast hk]⟩
   have hmono : MonotoneOn h (Set.Icc a (a + N)) := by
     intro s hs t ht hst
-    have hb := (sub_bounds_of_hasDerivAt_bounds h h' a (a + N) l v s t hhc hhd hcurv hs ht hst).1
+    have hb := (zB h h' a (a + N) l v s t hhc hhd hcurv hs ht hst).1
     have hh := mul_nonneg hl.le (sub_nonneg.mpr hst)
     linarith
   have hbound := norm_sum_le_of_derivative_separation f h a N δ l (h a) (h (a + N)) hδ hl
     (hmono ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab) hc hd hmono
     (fun i hi j hj hij => by
-      have hb := (sub_bounds_of_hasDerivAt_bounds h h' a (a + N) l v (a + i) (a + j)
+      have hb := (zB h h' a (a + N) l v (a + i) (a + j)
         hhc hhd hcurv (hsamp i hi) (hsamp j hj) (by linarith [show (i : ℝ) ≤ j by exact_mod_cast hij])).1
       simpa only [add_sub_add_left_eq_sub] using hb)
     (fun k hk => ⟨hmono ⟨le_rfl, hab⟩ (hsamp k hk) (hsamp k hk).1,
       hmono (hsamp k hk) ⟨hab, le_rfl⟩ (hsamp k hk).2⟩)
-  have hspan := (sub_bounds_of_hasDerivAt_bounds h h' a (a + N) l v a (a + N)
+  have hspan := (zB h h' a (a + N) l v a (a + N)
     hhc hhd hcurv ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab).2
   rw [add_sub_cancel_left] at hspan
   exact hbound.trans (mul_le_mul_of_nonneg_right (by linarith) (by positivity))
@@ -1885,14 +1885,14 @@ theorem second_derivative_parameter_bound (l A n : ℝ)
   simp only [div_eq_mul_inv, one_mul] at hinv ⊢
   nlinarith only [hscale, hinv, hpos]
 
-theorem second_derivative_test_small (f h h' : ℝ → ℝ) (a : ℝ) (N : ℕ)
+theorem zZ (f h h' : ℝ → ℝ) (a : ℝ) (N : ℕ)
     (l A : ℝ) (hl : 0 < l) (hl1 : l ≤ 1) (hA : 0 ≤ A)
     (hc : ContinuousOn f (Set.Icc a (a + N)))
     (hd : ∀ x ∈ Set.Ioo a (a + N), HasDerivAt f (h x) x)
     (hhc : ContinuousOn h (Set.Icc a (a + N)))
     (hhd : ∀ x ∈ Set.Ioo a (a + N), HasDerivAt h (h' x) x)
     (hcurv : ∀ x ∈ Set.Ioo a (a + N), l ≤ h' x ∧ h' x ≤ A * l) :
-    ‖∑ k ∈ Finset.range (N + 1), phaseCharacter (f (a + k))‖ ≤
+    ‖∑ k ∈ Finset.range (N + 1), qA (f (a + k))‖ ≤
       10 * (A * N * Real.sqrt l + 1 / Real.sqrt l) := by
   exact (second_derivative_test_parameterized f h h' a N (Real.sqrt l) l (A * l)
     (Real.sqrt_pos.mpr hl) hl hc hd hhc hhd hcurv).trans
@@ -1912,7 +1912,7 @@ open Finset Set
 
 noncomputable section
 
-theorem sum_Icc_eq_sum_range_shift {R : Type*} [AddCommMonoid R]
+theorem qz {R : Type*} [AddCommMonoid R]
     (u : ℕ → R) (A B : ℕ) (hAB : A ≤ B) :
     (∑ k ∈ Finset.Icc A B, u k) = ∑ k ∈ Finset.range (B - A + 1), u (A + k) := by
   calc
@@ -1936,7 +1936,7 @@ theorem norm_sum_reciprocalLogCorrelation_Icc_le
     (hlog : ∀ x ∈ Set.Icc (A : ℝ) (B : ℝ),
       L ≤ Real.log (n₁ * x) ∧ Real.log (n₂ * x) ≤ 2 * L) :
     ‖∑ k ∈ Finset.Icc A B,
-        phaseCharacter (reciprocalLogCorrelation a n₁ n₂ k)‖ ≤
+        qA (qQ a n₁ n₂ k)‖ ≤
       10 * (256 * (B - A : ℕ) *
           Real.sqrt (a * (n₂ - n₁) / (32 * N * M ^ 2 * L ^ 3)) +
         1 / Real.sqrt (a * (n₂ - n₁) / (32 * N * M ^ 2 * L ^ 3))) := by
@@ -1949,9 +1949,9 @@ theorem norm_sum_reciprocalLogCorrelation_Icc_le
     ring
   have hmem {x : ℝ} (hx : x ∈ Set.Icc (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :
       x ∈ Set.Icc (A : ℝ) (B : ℝ) := by rwa [hend] at hx
-  let slope : ℝ → ℝ := fun x => reciprocalLogSlope a n₁ x - reciprocalLogSlope a n₂ x
+  let slope : ℝ → ℝ := fun x => qm a n₁ x - qm a n₂ x
   let curve : ℝ → ℝ := fun x => a / x ^ 2 *
-    (logCurvature (Real.log (n₁ * x)) - logCurvature (Real.log (n₂ * x)))
+    (qP (Real.log (n₁ * x)) - qP (Real.log (n₂ * x)))
   have hdomain (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :
       0 < x ∧ 1 < n₁ * x ∧ 1 < n₂ * x := by
     have hm := (hbox x (hmem hx)).1
@@ -1962,15 +1962,15 @@ theorem norm_sum_reciprocalLogCorrelation_Icc_le
         ((lt_of_lt_of_le zero_lt_one hL).trans_le hl)
     exact ⟨hxp, hp₁, hp₁.trans_le (mul_le_mul_of_nonneg_right hnord.le hxp.le)⟩
   have hfirst (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :
-      HasDerivAt (reciprocalLogCorrelation a n₁ n₂) (slope x) x := by
+      HasDerivAt (qQ                       a n₁ n₂) (slope x) x := by
     have hd := hdomain x hx
-    exact (hasDerivAt_reciprocalLogPhase a n₁ x hn₁ hd.1 hd.2.1).sub
-      (hasDerivAt_reciprocalLogPhase a n₂ x hn₂ hd.1 hd.2.2)
+    exact (qh a n₁ x hn₁ hd.1 hd.2.1).sub
+      (qh a n₂ x hn₂ hd.1 hd.2.2)
   have hsecond (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :
       HasDerivAt slope (curve x) x := by
     have hd := hdomain x hx
-    convert (hasDerivAt_reciprocalLogSlope a n₁ x hn₁ hd.1 hd.2.1).sub
-      (hasDerivAt_reciprocalLogSlope a n₂ x hn₂ hd.1 hd.2.2) using 1 <;>
+    convert (qg a n₁ x hn₁ hd.1 hd.2.1).sub
+      (qg a n₂ x hn₂ hd.1 hd.2.2) using 1 <;>
       first | rfl | (dsimp [slope, curve]; ring)
   have hcurv (x : ℝ) (hx : x ∈ Set.Ioo (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :
       lam ≤ curve x ∧ curve x ≤ 256 * lam := by
@@ -1979,17 +1979,17 @@ theorem norm_sum_reciprocalLogCorrelation_Icc_le
     have hb := deriv2_reciprocalLogCorrelation_bounds a L M N n₁ n₂ x ha.le hL hM hN
       hm.1 hm.2 hnlo hnord.le hnhi hlg.1 hlg.2
     have hd := hdomain x (Set.Ioo_subset_Icc_self hx)
-    rw [deriv2_reciprocalLogCorrelation a n₁ n₂ x hn₁ hn₂ hd.1 hd.2.1 hd.2.2] at hb
+    rw [zP a n₁ n₂ x hn₁ hn₂ hd.1 hd.2.1 hd.2.2] at hb
     dsimp [lam, curve]
     refine ⟨hb.1, hb.2.trans_eq ?_⟩
     ring
-  have ht := second_derivative_test_small (reciprocalLogCorrelation a n₁ n₂)
+  have ht := zZ (qQ a n₁ n₂)
     slope curve (A : ℝ) (B - A) lam 256 hlampos hlam (by norm_num)
     (fun x hx => (hfirst x hx).continuousAt.continuousWithinAt)
     (fun x hx => hfirst x (Set.Ioo_subset_Icc_self hx))
     (fun x hx => (hsecond x hx).continuousAt.continuousWithinAt)
     (fun x hx => hsecond x (Set.Ioo_subset_Icc_self hx)) hcurv
-  rw [sum_Icc_eq_sum_range_shift _ A B hAB]
+  rw [qz _ A B hAB]
   simpa only [Nat.cast_add] using ht
 
 end
@@ -2008,7 +2008,7 @@ open scoped ComplexConjugate
 
 noncomputable section
 
-theorem sum_Ioc_eq_sum_Icc_succ {R : Type*} [AddCommMonoid R]
+theorem zG {R : Type*} [AddCommMonoid R]
     (u : ℕ → R) (A B : ℕ) :
     (∑ k ∈ Finset.Ioc A B, u k) = ∑ k ∈ Finset.Icc (A + 1) B, u k := by
   apply Finset.sum_congr
@@ -2031,7 +2031,7 @@ theorem norm_sum_bandPhase_correlation_le
     let lam := a * ((n₂ : ℝ) - n₁) /
       (32 * (N : ℝ) * (M : ℝ) ^ 2 * (Real.log (P : ℝ)) ^ 3)
     ‖∑ m ∈ Finset.Ioc M B,
-        bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ ≤
+        qR a P Y m n₁ * conj (qR a P Y m n₂)‖ ≤
       10 * (256 * (hi - (lo + 1) : ℕ) * Real.sqrt lam + 1 / Real.sqrt lam) := by
   dsimp only
   let lo := max M (max (P / n₁) (P / n₂))
@@ -2050,9 +2050,9 @@ theorem norm_sum_bandPhase_correlation_le
     exact div_pos (mul_pos ha (sub_pos.mpr hnordreal)) (by positivity)
   rw [sum_bandPhase_correlation a M B P Y n₁ n₂ hn₁ hn₂]
   change ‖∑ m ∈ Finset.Ioc lo hi,
-    phaseCharacter (reciprocalLogCorrelation a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ))‖ ≤ _
+    qA (qQ a (n₁ : ℝ) (n₂ : ℝ) (m : ℝ))‖ ≤ _
   by_cases hli : lo < hi
-  · rw [sum_Ioc_eq_sum_Icc_succ]
+  · rw [zG]
     apply norm_sum_reciprocalLogCorrelation_Icc_le a (Real.log (P : ℝ))
       (M : ℝ) (N : ℝ) (n₁ : ℝ) (n₂ : ℝ) (lo + 1) hi
       ha hPlog hMreal hNreal
@@ -2063,7 +2063,7 @@ theorem norm_sum_bandPhase_correlation_le
         simpa only [lo] using hx.1
       have hxhi : x ≤ ((min B (min (Y / n₁) (Y / n₂)) : ℕ) : ℝ) := by
         simpa only [hi] using hx.2
-      rcases correlation_real_hull_bounds M B P Y n₁ n₂ hn₁ hn₂ x hxlo hxhi with
+      rcases za M B P Y n₁ n₂ hn₁ hn₂ x hxlo hxhi with
         ⟨hxM, hxB, hp₁lo, hp₁hi, hp₂lo, hp₂hi⟩
       refine ⟨hxM.le, hxB.trans ?_⟩
       exact_mod_cast hB
@@ -2072,7 +2072,7 @@ theorem norm_sum_bandPhase_correlation_le
         simpa only [lo] using hx.1
       have hxhi : x ≤ ((min B (min (Y / n₁) (Y / n₂)) : ℕ) : ℝ) := by
         simpa only [hi] using hx.2
-      rcases correlation_real_hull_bounds M B P Y n₁ n₂ hn₁ hn₂ x hxlo hxhi with
+      rcases za M B P Y n₁ n₂ hn₁ hn₂ x hxlo hxhi with
         ⟨hxM, hxB, hp₁lo, hp₁hi, hp₂lo, hp₂hi⟩
       constructor
       · exact Real.log_le_log hPreal hp₁lo.le
@@ -2167,7 +2167,7 @@ theorem norm_sum_Icc_log_mul_le
       ‖∑ i ∈ Finset.range r, u (A + i)‖ ≤ E) :
     ‖∑ k ∈ Finset.Icc A B, (Real.log (k : ℝ) : ℂ) * u k‖ ≤
       2 * Real.log (B + 1 : ℕ) * E := by
-  rw [sum_Icc_eq_sum_range_shift _ A B hAB]
+  rw [qz _ A B hAB]
   have h := norm_sum_range_log_mul_le A (B - A + 1) (fun i => u (A + i)) E
     hA hE hpartial
   convert h using 1
@@ -2270,15 +2270,15 @@ theorem norm_sq_sum_mul_sum_le_sq_sum_mul_correlation
       mul_le_mul_of_nonneg_left hcorr (Finset.sum_nonneg fun _ _ => sq_nonneg _)
 
 @[simp] theorem norm_bandPhase_le_one (a : ℝ) (P Y m n : ℕ) :
-    ‖bandPhase a P Y m n‖ ≤ 1 := by
-  unfold bandPhase
+    ‖qR        a P Y m n‖ ≤ 1 := by
+  unfold qR
   split_ifs <;> simp
 
 theorem norm_sum_bandPhase_correlation_le_card
     (a : ℝ) (P Y n₁ n₂ : ℕ) (I : Finset ℕ) :
-    ‖∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ ≤ I.card := by
+    ‖∑ m ∈ I, qR        a P Y m n₁ * conj (qR        a P Y m n₂)‖ ≤ I.card := by
   calc
-    _ ≤ ∑ m ∈ I, ‖bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ :=
+    _ ≤ ∑ m ∈ I, ‖qR a P Y m n₁ * conj (qR a P Y m n₂)‖ :=
       norm_sum_le _ _
     _ ≤ ∑ _m ∈ I, (1 : ℝ) := by
       apply Finset.sum_le_sum
@@ -2290,11 +2290,11 @@ theorem norm_sum_bandPhase_correlation_le_card
 
 theorem norm_sum_bandPhase_correlation_comm
     (a : ℝ) (P Y n₁ n₂ : ℕ) (I : Finset ℕ) :
-    ‖∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ =
-      ‖∑ m ∈ I, bandPhase a P Y m n₂ * conj (bandPhase a P Y m n₁)‖ := by
+    ‖∑ m ∈ I, qR a P Y m n₁ * conj (qR a P Y m n₂)‖ =
+      ‖∑ m ∈ I, qR        a P Y m n₂ * conj (qR        a P Y m n₁)‖ := by
   have hconj :
-      conj (∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)) =
-        ∑ m ∈ I, bandPhase a P Y m n₂ * conj (bandPhase a P Y m n₁) := by
+      conj (∑ m ∈ I, qR a P Y m n₁ * conj (qR a P Y m n₂)) =
+        ∑ m ∈ I, qR        a P Y m n₂ * conj (qR        a P Y m n₁) := by
     rw [map_sum]
     apply Finset.sum_congr rfl
     intro m hm
@@ -2302,7 +2302,7 @@ theorem norm_sum_bandPhase_correlation_comm
     ring
   calc
     _ = ‖conj (∑ m ∈ I,
-        bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂))‖ :=
+        qR a P Y m n₁ * conj (qR a P Y m n₂))‖ :=
       (Complex.norm_conj _).symm
     _ = _ := congrArg norm hconj
 
@@ -2326,7 +2326,7 @@ theorem norm_sum_bandPhase_correlation_le_symmetric
     (hlam : a * (((max n₁ n₂ : ℕ) : ℝ) - min n₁ n₂) /
       (32 * (N : ℝ) * (M : ℝ) ^ 2 * (Real.log (P : ℝ)) ^ 3) ≤ 1) :
     ‖∑ m ∈ Finset.Ioc M B,
-        bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ ≤
+        qR a P Y m n₁ * conj (qR a P Y m n₂)‖ ≤
       typeIICorrelationBound a M B P Y N n₁ n₂ := by
   have hord : min n₁ n₂ < max n₁ n₂ := min_lt_max.mpr hne
   have hlo : N ≤ min n₁ n₂ := le_min hn₁lo hn₂lo
@@ -2342,9 +2342,9 @@ theorem norm_sum_bandPhase_correlation_le_symmetric
 theorem sum_abs_mul_norm_bandPhase_correlation_le_ite
     (a : ℝ) (P Y : ℕ) (I J : Finset ℕ) (b : ℕ → ℝ) (K : ℕ → ℕ → ℝ)
     (hoff : ∀ n₁ ∈ J, ∀ n₂ ∈ J, n₁ ≠ n₂ →
-      ‖∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ ≤ K n₁ n₂) :
+      ‖∑ m ∈ I, qR a P Y m n₁ * conj (qR a P Y m n₂)‖ ≤ K n₁ n₂) :
     (∑ n₁ ∈ J, ∑ n₂ ∈ J, |b n₁| * |b n₂| *
-        ‖∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖) ≤
+        ‖∑ m ∈ I, qR a P Y m n₁ * conj (qR a P Y m n₂)‖) ≤
       ∑ n₁ ∈ J, ∑ n₂ ∈ J, |b n₁| * |b n₂| *
         (if n₁ = n₂ then (I.card : ℝ) else K n₁ n₂) := by
   apply Finset.sum_le_sum
@@ -2403,22 +2403,22 @@ open Finset
 
 noncomputable section
 
-def typeIIUpperPairs (J : Finset ℕ) : Finset (ℕ × ℕ) :=
+def qt (J : Finset ℕ) : Finset (ℕ × ℕ) :=
   (J ×ˢ J).filter fun p => p.1 < p.2
 
-def typeIIShiftPairs (N : ℕ) (J : Finset ℕ) : Finset (ℕ × ℕ) :=
+def zR (N : ℕ) (J : Finset ℕ) : Finset (ℕ × ℕ) :=
   (Finset.Ioc 0 N ×ˢ J).filter fun p => p.2 + p.1 ∈ J
 
 theorem sum_typeIIUpperPairs_eq_sum_typeIIShiftPairs
     {R : Type*} [AddCommMonoid R] (N : ℕ) (J : Finset ℕ)
     (F : ℕ → ℕ → R) (hJ : J ⊆ Finset.Ioc N (2 * N)) :
-    ∑ p ∈ typeIIUpperPairs J, F p.1 p.2 =
-      ∑ p ∈ typeIIShiftPairs N J, F p.2 (p.2 + p.1) := by
+    ∑ p ∈ qt J, F p.1 p.2 =
+      ∑ p ∈ zR               N J, F p.2 (p.2 + p.1) := by
   refine Finset.sum_nbij'
     (i := fun p : ℕ × ℕ => (p.2 - p.1, p.1))
     (j := fun p : ℕ × ℕ => (p.2, p.2 + p.1)) ?_ ?_ ?_ ?_ ?_
   · rintro ⟨n₁, n₂⟩ hp
-    simp only [typeIIUpperPairs, typeIIShiftPairs, Finset.mem_filter,
+    simp only [qt, zR, Finset.mem_filter,
       Finset.mem_product, Finset.mem_Ioc] at hp ⊢
     obtain ⟨⟨hn₁, hn₂⟩, hlt⟩ := hp
     have hn₁Ioc := Finset.mem_Ioc.mp (hJ hn₁)
@@ -2427,32 +2427,32 @@ theorem sum_typeIIUpperPairs_eq_sum_typeIIShiftPairs
     · omega
     · simpa [Nat.add_sub_of_le hlt.le] using hn₂
   · rintro ⟨d, n⟩ hp
-    simp only [typeIIUpperPairs, typeIIShiftPairs, Finset.mem_filter,
+    simp only [qt, zR, Finset.mem_filter,
       Finset.mem_product, Finset.mem_Ioc] at hp ⊢
     obtain ⟨⟨hd, hn⟩, hnd⟩ := hp
     exact ⟨⟨hn, hnd⟩, by omega⟩
   · rintro ⟨n₁, n₂⟩ hp
-    simp only [typeIIUpperPairs, Finset.mem_filter, Finset.mem_product] at hp
+    simp only [qt, Finset.mem_filter, Finset.mem_product] at hp
     obtain ⟨_, hlt⟩ := hp
     simp [Nat.add_sub_of_le hlt.le]
   · rintro ⟨d, n⟩ hp
     simp
   · rintro ⟨n₁, n₂⟩ hp
-    simp only [typeIIUpperPairs, Finset.mem_filter, Finset.mem_product] at hp
+    simp only [qt, Finset.mem_filter, Finset.mem_product] at hp
     obtain ⟨_, hlt⟩ := hp
     simp [Nat.add_sub_of_le hlt.le]
 
 theorem sum_typeIIUpperPairs_eq_sum_lt
     {R : Type*} [AddCommMonoid R] (J : Finset ℕ) (F : ℕ → ℕ → R) :
-    ∑ p ∈ typeIIUpperPairs J, F p.1 p.2 =
+    ∑ p ∈ qt J, F p.1 p.2 =
       ∑ n₁ ∈ J, ∑ n₂ ∈ J, if n₁ < n₂ then F n₁ n₂ else 0 := by
-  rw [typeIIUpperPairs, Finset.sum_filter, Finset.sum_product]
+  rw [qt, Finset.sum_filter, Finset.sum_product]
 
 theorem sum_offDiagonal_eq_two_mul_sum_typeIIUpperPairs
     {R : Type*} [CommSemiring R] (J : Finset ℕ) (F : ℕ → ℕ → R)
     (hsymm : ∀ n₁ ∈ J, ∀ n₂ ∈ J, F n₁ n₂ = F n₂ n₁) :
     (∑ n₁ ∈ J, ∑ n₂ ∈ J, if n₁ = n₂ then 0 else F n₁ n₂) =
-      2 * ∑ p ∈ typeIIUpperPairs J, F p.1 p.2 := by
+      2 * ∑ p ∈ qt               J, F p.1 p.2 := by
   have hsplit :
       (∑ n₁ ∈ J, ∑ n₂ ∈ J, if n₁ = n₂ then 0 else F n₁ n₂) =
         (∑ n₁ ∈ J, ∑ n₂ ∈ J, if n₁ < n₂ then F n₁ n₂ else 0) +
@@ -2487,10 +2487,10 @@ theorem sum_offDiagonal_eq_two_mul_sum_typeIIUpperPairs
 theorem sum_typeIIShiftPairs_eq_sum_shift
     {R : Type*} [AddCommMonoid R] (N : ℕ) (J : Finset ℕ)
     (G : ℕ → ℕ → R) :
-    ∑ p ∈ typeIIShiftPairs N J, G p.1 p.2 =
+    ∑ p ∈ zR N J, G p.1 p.2 =
       ∑ d ∈ Finset.Ioc 0 N, ∑ n ∈ J,
         if n + d ∈ J then G d n else 0 := by
-  rw [typeIIShiftPairs, Finset.sum_filter, Finset.sum_product]
+  rw [zR, Finset.sum_filter, Finset.sum_product]
 
 theorem sum_offDiagonal_eq_two_mul_sum_shifts
     {R : Type*} [CommSemiring R] (N : ℕ) (J : Finset ℕ)
@@ -2604,7 +2604,7 @@ noncomputable def typeIIDistanceBound
     (32 * (N : ℝ) * (M : ℝ) ^ 2 * (Real.log (P : ℝ)) ^ 3)
   10 * (512 * (M : ℝ) * Real.sqrt lam + 1 / Real.sqrt lam)
 
-theorem typeIIDistanceBound_nonneg
+theorem zd
     (a : ℝ) (M P N d : ℕ) :
     0 ≤ typeIIDistanceBound a M P N d := by
   dsimp [typeIIDistanceBound]
@@ -2842,25 +2842,25 @@ theorem norm_sq_productBand_box_le_moments
     (hJ : J ⊆ Ioc N (2 * N))
     (hscale : a ≤ 32 * (M : ℝ) ^ 2 * (Real.log (P : ℝ)) ^ 3) :
     ‖∑ m ∈ Ioc M B, ∑ n ∈ J,
-        productBandTerm A D P Y (reciprocalLogWeight a) m n‖ ^ 2 ≤
+        qO A D P Y (qC a) m n‖ ^ 2 ≤
       (∑ m ∈ Ioc M B, A m ^ 2) * (∑ n ∈ J, D n ^ 2) *
         ((M : ℝ) + 2 * ∑ d ∈ Ioc 0 N, typeIIDistanceBound a M P N d) := by
   let I := Ioc M B
   let K := fun n₁ n₂ => typeIIDistanceBound a M P N (max n₁ n₂ - min n₁ n₂)
   have hcauchy := norm_sq_sum_mul_sum_le_sq_sum_mul_correlation I J A D
-    (bandPhase a P Y)
+    (qR a P Y)
   have hrewrite :
-      (∑ m ∈ I, ∑ n ∈ J, productBandTerm A D P Y (reciprocalLogWeight a) m n) =
-        ∑ m ∈ I, (A m : ℂ) * ∑ n ∈ J, (D n : ℂ) * bandPhase a P Y m n := by
+      (∑ m ∈ I, ∑ n ∈ J, qO A D P Y (qC a) m n) =
+        ∑ m ∈ I, (A m : ℂ) * ∑ n ∈ J, (D n : ℂ) * qR        a P Y m n := by
     simp_rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro m hm
     apply Finset.sum_congr rfl
     intro n hn
-    unfold productBandTerm bandPhase
+    unfold qO qR
     split_ifs <;> simp [mul_assoc]
   have hoff : ∀ n₁ ∈ J, ∀ n₂ ∈ J, n₁ ≠ n₂ →
-      ‖∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖ ≤ K n₁ n₂ := by
+      ‖∑ m ∈ I, qR        a P Y m n₁ * conj (qR        a P Y m n₂)‖ ≤ K n₁ n₂ := by
     intro n₁ hn₁ n₂ hn₂ hne
     have h₁ := Finset.mem_Ioc.mp (hJ hn₁)
     have h₂ := Finset.mem_Ioc.mp (hJ hn₂)
@@ -2872,13 +2872,13 @@ theorem norm_sq_productBand_box_le_moments
   have hcorr := sum_abs_mul_norm_bandPhase_correlation_le_ite a P Y I J D K hoff
   rw [sum_abs_mul_ite_eq_diagonal_add_offDiagonal] at hcorr
   have hdist := sum_offDiagonal_distanceKernel_le N J D (typeIIDistanceBound a M P N)
-    hJ (fun d hd => typeIIDistanceBound_nonneg a M P N d)
+    hJ (fun d hd => zd a M P N d)
   have hcard : (I.card : ℝ) ≤ M := by
     simp only [I, Nat.card_Ioc]
     exact_mod_cast (show B - M ≤ M by omega)
   have hinner :
       (∑ n₁ ∈ J, ∑ n₂ ∈ J, |D n₁| * |D n₂| *
-        ‖∑ m ∈ I, bandPhase a P Y m n₁ * conj (bandPhase a P Y m n₂)‖) ≤
+        ‖∑ m ∈ I, qR a P Y m n₁ * conj (qR a P Y m n₂)‖) ≤
         (∑ n ∈ J, D n ^ 2) *
           ((M : ℝ) + 2 * ∑ d ∈ Ioc 0 N, typeIIDistanceBound a M P N d) := by
     refine hcorr.trans ?_
@@ -2888,30 +2888,30 @@ theorem norm_sq_productBand_box_le_moments
         add_le_add (mul_le_mul_of_nonneg_right hcard (Finset.sum_nonneg fun n hn => sq_nonneg _))
           hdist
       _ = _ := by ring
-  change ‖∑ m ∈ I, ∑ n ∈ J, productBandTerm A D P Y (reciprocalLogWeight a) m n‖ ^ 2 ≤ _
+  change ‖∑ m ∈ I, ∑ n ∈ J, qO A D P Y (qC a) m n‖ ^ 2 ≤ _
   rw [hrewrite]
   refine hcauchy.trans ?_
   simpa only [mul_assoc] using mul_le_mul_of_nonneg_left hinner
     (Finset.sum_nonneg fun m hm => sq_nonneg (A m))
 
-def typeIICommonLog (Y : ℕ) : ℝ := 1 + Real.log (2 * (Y : ℝ) + 1)
+def qE (Y : ℕ) : ℝ := 1 + Real.log (2 * (Y : ℝ) + 1)
 
-theorem one_le_typeIICommonLog (Y : ℕ) : 1 ≤ typeIICommonLog Y := by
+theorem qi                     (Y : ℕ) : 1 ≤ qE              Y := by
   have h : 0 ≤ Real.log (2 * (Y : ℝ) + 1) := Real.log_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) Y])
-  dsimp [typeIICommonLog]
+  dsimp [qE]
   linarith
 
-theorem sum_typeIICoeff_sq_le_common
+theorem zY
     (U M Y : ℕ) (I : Finset ℕ) (hI : I ⊆ Ioc M (2 * M)) (hMY : M ≤ Y) :
-    (∑ m ∈ I, typeIICoeff U m ^ 2) ≤ 2 * (M : ℝ) * typeIICommonLog Y ^ 3 := by
-  have hlog : 1 + Real.log (2 * (M : ℝ)) ≤ typeIICommonLog Y := by
+    (∑ m ∈ I, typeIICoeff U m ^ 2) ≤ 2 * (M : ℝ) * qE              Y ^ 3 := by
+  have hlog : 1 + Real.log (2 * (M : ℝ)) ≤ qE              Y := by
     rcases Nat.eq_zero_or_pos M with rfl | hM
-    · simpa [typeIICommonLog] using one_le_typeIICommonLog Y
+    · simpa [qE] using qi Y
     · have hMr : (0 : ℝ) < M := by exact_mod_cast hM
       have hMYr : (M : ℝ) ≤ Y := by exact_mod_cast hMY
       have h := Real.log_le_log (by positivity : (0 : ℝ) < 2 * M)
         (show 2 * (M : ℝ) ≤ 2 * Y + 1 by linarith)
-      dsimp [typeIICommonLog]
+      dsimp [qE]
       linarith
   have hnonneg : 0 ≤ 1 + Real.log (2 * (M : ℝ)) := by
     rcases Nat.eq_zero_or_pos M with rfl | hM
@@ -2921,44 +2921,44 @@ theorem sum_typeIICoeff_sq_le_common
   exact (sum_typeIICoeff_sq_le_on_dyadic U M I hI).trans
     (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hnonneg hlog 3) (by positivity))
 
-theorem sum_lambdaGT_sq_le_common
+theorem zj
     (V M Y : ℕ) (I : Finset ℕ) (hI : I ⊆ Ioc M (2 * M)) (hMY : M ≤ Y) :
-    (∑ m ∈ I, lambdaGT V m ^ 2) ≤ 2 * (M : ℝ) * typeIICommonLog Y ^ 3 := by
+    (∑ m ∈ I, lambdaGT V m ^ 2) ≤ 2 * (M : ℝ) * qE              Y ^ 3 := by
   have hMYr : (M : ℝ) ≤ Y := by exact_mod_cast hMY
   have hlog0 : 0 ≤ Real.log (2 * (M : ℝ) + 1) := Real.log_nonneg (by linarith [Nat.cast_nonneg (α := ℝ) M])
-  have hlog : Real.log (2 * (M : ℝ) + 1) ≤ typeIICommonLog Y := by
+  have hlog : Real.log (2 * (M : ℝ) + 1) ≤ qE              Y := by
     have h := Real.log_le_log (by positivity : (0 : ℝ) < 2 * M + 1)
       (show 2 * (M : ℝ) + 1 ≤ 2 * Y + 1 by linarith)
-    dsimp [typeIICommonLog]
+    dsimp [qE]
     linarith
-  have hH := one_le_typeIICommonLog Y
+  have hH := qi Y
   have hsquare := pow_le_pow_left₀ hlog0 hlog 2
-  have hcube : typeIICommonLog Y ^ 2 ≤ typeIICommonLog Y ^ 3 := by
-    nlinarith [sq_nonneg (typeIICommonLog Y),
-      mul_nonneg (sq_nonneg (typeIICommonLog Y)) (show 0 ≤ typeIICommonLog Y - 1 by linarith)]
-  have hbound : Real.log (2 * (M : ℝ) + 1) ^ 2 ≤ 2 * typeIICommonLog Y ^ 3 := by
+  have hcube : qE              Y ^ 2 ≤ qE              Y ^ 3 := by
+    nlinarith [sq_nonneg (qE Y),
+      mul_nonneg (sq_nonneg (qE              Y)) (show 0 ≤ qE              Y - 1 by linarith)]
+  have hbound : Real.log (2 * (M : ℝ) + 1) ^ 2 ≤ 2 * qE              Y ^ 3 := by
     nlinarith
   calc
     _ ≤ (M : ℝ) * Real.log (2 * (M : ℝ) + 1) ^ 2 := sum_lambdaGT_sq_le_on_dyadic V M I hI
-    _ ≤ (M : ℝ) * (2 * typeIICommonLog Y ^ 3) :=
+    _ ≤ (M : ℝ) * (2 * qE Y ^ 3) :=
       mul_le_mul_of_nonneg_left hbound (Nat.cast_nonneg _)
     _ = _ := by ring
 
-def typeIIFrequencyRoot (a : ℝ) (P : ℕ) : ℝ :=
+def qF (a : ℝ) (P : ℕ) : ℝ :=
   Real.sqrt (a / (32 * Real.log (P : ℝ) ^ 3))
 
-theorem typeIIFrequencyRoot_pos (a : ℝ) (P : ℕ)
+theorem qu (a : ℝ) (P : ℕ)
     (ha : 0 < a) (hPlog : 1 ≤ Real.log (P : ℝ)) :
-    0 < typeIIFrequencyRoot a P := by
+    0 < qF                  a P := by
   have hlog : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le hPlog
-  unfold typeIIFrequencyRoot
+  unfold qF
   positivity
 
 theorem sqrt_typeIILambdaScale_eq (a : ℝ) (M P N : ℕ)
     (ha : 0 < a) (hM : 0 < M) (hN : 0 < N)
     (hPlog : 1 ≤ Real.log (P : ℝ)) :
     Real.sqrt (typeIILambdaScale a M P N) =
-      typeIIFrequencyRoot a P / ((M : ℝ) * Real.sqrt (N : ℝ)) := by
+      qF                  a P / ((M : ℝ) * Real.sqrt (N : ℝ)) := by
   have hMr : (0 : ℝ) < M := by exact_mod_cast hM
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have hlog : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le hPlog
@@ -2973,12 +2973,12 @@ theorem sum_typeIIDistanceBound_le_frequency
     (a : ℝ) (M P N : ℕ) (ha : 0 < a) (hM : 0 < M) (hN : 0 < N)
     (hPlog : 1 ≤ Real.log (P : ℝ)) :
     (∑ d ∈ Ioc 0 N, typeIIDistanceBound a M P N d) ≤
-      5120 * (N : ℝ) * typeIIFrequencyRoot a P +
-        20 * (M : ℝ) * N / typeIIFrequencyRoot a P := by
+      5120 * (N : ℝ) * qF a P +
+        20 * (M : ℝ) * N / qF                  a P := by
   have hMr : (0 : ℝ) < M := by exact_mod_cast hM
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have hsN : Real.sqrt (N : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.2 hNr)
-  have hg := typeIIFrequencyRoot_pos a P ha hPlog
+  have hg := qu a P ha hPlog
   have hsquare := Real.sq_sqrt hNr.le
   refine (sum_typeIIDistanceBound_le_explicit_sqrt a M P N ha hM hN hPlog).trans_eq ?_
   rw [sqrt_typeIILambdaScale_eq a M P N ha hM hN hPlog]
@@ -2992,43 +2992,43 @@ theorem norm_sq_productBand_box_le_common_moments
     (hM : 0 < M) (hB : B ≤ 2 * M) (hN : 0 < N)
     (hJ : J ⊆ Ioc N (2 * N))
     (hscale : a ≤ 32 * (M : ℝ) ^ 2 * (Real.log (P : ℝ)) ^ 3)
-    (hA : (∑ m ∈ Ioc M B, A m ^ 2) ≤ 2 * (M : ℝ) * typeIICommonLog Y ^ 3)
-    (hD : (∑ n ∈ J, D n ^ 2) ≤ 2 * (N : ℝ) * typeIICommonLog Y ^ 3) :
+    (hA : (∑ m ∈ Ioc M B, A m ^ 2) ≤ 2 * (M : ℝ) * qE Y ^ 3)
+    (hD : (∑ n ∈ J, D n ^ 2) ≤ 2 * (N : ℝ) * qE Y ^ 3) :
     ‖∑ m ∈ Ioc M B, ∑ n ∈ J,
-        productBandTerm A D P Y (reciprocalLogWeight a) m n‖ ^ 2 ≤
-      4 * (M : ℝ) * N * typeIICommonLog Y ^ 6 *
-        ((M : ℝ) + 10240 * N * typeIIFrequencyRoot a P +
-          40 * (M : ℝ) * N / typeIIFrequencyRoot a P) := by
+        qO A D P Y (qC a) m n‖ ^ 2 ≤
+      4 * (M : ℝ) * N * qE Y ^ 6 *
+        ((M : ℝ) + 10240 * N * qF a P +
+          40 * (M : ℝ) * N / qF                  a P) := by
   have hbase := norm_sq_productBand_box_le_moments A D a C M B P Y N J
     ha hC hP hPlog hCP hY hM hB hN hJ hscale
   have hsum := sum_typeIIDistanceBound_le_frequency a M P N ha hM hN hPlog
-  have hH : 0 ≤ typeIICommonLog Y := zero_le_one.trans (one_le_typeIICommonLog Y)
+  have hH : 0 ≤ qE Y := zero_le_one.trans (qi Y)
   have hS : 0 ≤ (M : ℝ) + 2 * ∑ d ∈ Ioc 0 N, typeIIDistanceBound a M P N d := by
     exact add_nonneg (Nat.cast_nonneg _) (mul_nonneg (by norm_num)
-      (Finset.sum_nonneg fun d hd => typeIIDistanceBound_nonneg a M P N d))
+      (Finset.sum_nonneg fun d hd => zd a M P N d))
   calc
     _ ≤ (∑ m ∈ Ioc M B, A m ^ 2) * (∑ n ∈ J, D n ^ 2) *
         ((M : ℝ) + 2 * ∑ d ∈ Ioc 0 N, typeIIDistanceBound a M P N d) := hbase
-    _ ≤ (2 * (M : ℝ) * typeIICommonLog Y ^ 3) *
-        (2 * (N : ℝ) * typeIICommonLog Y ^ 3) *
+    _ ≤ (2 * (M : ℝ) * qE Y ^ 3) *
+        (2 * (N : ℝ) * qE Y ^ 3) *
         ((M : ℝ) + 2 * ∑ d ∈ Ioc 0 N, typeIIDistanceBound a M P N d) := by
       exact mul_le_mul_of_nonneg_right
         (mul_le_mul hA hD (Finset.sum_nonneg fun n hn => sq_nonneg _) (by positivity)) hS
-    _ ≤ (2 * (M : ℝ) * typeIICommonLog Y ^ 3) *
-        (2 * (N : ℝ) * typeIICommonLog Y ^ 3) *
-        ((M : ℝ) + 2 * (5120 * (N : ℝ) * typeIIFrequencyRoot a P +
-          20 * (M : ℝ) * N / typeIIFrequencyRoot a P)) := by
+    _ ≤ (2 * (M : ℝ) * qE Y ^ 3) *
+        (2 * (N : ℝ) * qE Y ^ 3) *
+        ((M : ℝ) + 2 * (5120 * (N : ℝ) * qF a P +
+          20 * (M : ℝ) * N / qF                  a P)) := by
       apply mul_le_mul_of_nonneg_left (add_le_add_right (mul_le_mul_of_nonneg_left hsum (by norm_num)) _)
       positivity
     _ = _ := by ring
 
-def typeIIUniformError (a : ℝ) (P K : ℕ) : ℝ :=
-  2 / (K : ℝ) + 20480 * typeIIFrequencyRoot a P / Real.sqrt (P : ℝ) +
-    40 / typeIIFrequencyRoot a P
+def qV (a : ℝ) (P K : ℕ) : ℝ :=
+  2 / (K : ℝ) + 20480 * qF a P / Real.sqrt (P : ℝ) +
+    40 / qF a P
 
-theorem typeIIUniformError_nonneg (a : ℝ) (P K : ℕ) :
-    0 ≤ typeIIUniformError a P K := by
-  unfold typeIIUniformError typeIIFrequencyRoot
+theorem zg (a : ℝ) (P K : ℕ) :
+    0 ≤ qV                 a P K := by
+  unfold qV qF
   positivity
 
 theorem typeII_scale_of_long_box (a : ℝ) (M P : ℕ)
@@ -3043,8 +3043,8 @@ theorem typeII_scale_of_long_box (a : ℝ) (M P : ℕ)
 theorem typeII_normalized_error_le
     (a : ℝ) (M N P K : ℕ) (hM : 0 < M) (hN : 0 < N)
     (hP : 0 < P) (hK : 0 < K) (hKN : K ≤ 2 * N) (hgeom : P ≤ 4 * M ^ 2) :
-    1 / (N : ℝ) + 10240 * typeIIFrequencyRoot a P / M +
-        40 / typeIIFrequencyRoot a P ≤ typeIIUniformError a P K := by
+    1 / (N : ℝ) + 10240 * qF a P / M +
+        40 / qF                  a P ≤ qV                 a P K := by
   have hMr : (0 : ℝ) < M := by exact_mod_cast hM
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have hKr : (0 : ℝ) < K := by exact_mod_cast hK
@@ -3057,23 +3057,23 @@ theorem typeII_normalized_error_le
     constructor
     · positivity
     · nlinarith
-  have hg : 0 ≤ typeIIFrequencyRoot a P := Real.sqrt_nonneg _
+  have hg : 0 ≤ qF a P := Real.sqrt_nonneg _
   have hdiag : 1 / (N : ℝ) ≤ 2 / K := by
     apply (div_le_div_iff₀ hNr hKr).2
     nlinarith
-  have hcurv : 10240 * typeIIFrequencyRoot a P / M ≤
-      20480 * typeIIFrequencyRoot a P / Real.sqrt (P : ℝ) := by
+  have hcurv : 10240 * qF a P / M ≤
+      20480 * qF                  a P / Real.sqrt (P : ℝ) := by
     apply (div_le_div_iff₀ hMr hsP).2
     nlinarith [mul_le_mul_of_nonneg_left hsPM (mul_nonneg (by norm_num : (0 : ℝ) ≤ 10240) hg)]
   exact add_le_add (add_le_add hdiag hcurv) le_rfl
 
-def typeIIUniformBoxBound (a : ℝ) (P Y K : ℕ) : ℝ :=
-  Real.sqrt (4 * (Y : ℝ) ^ 2 * typeIICommonLog Y ^ 6 * typeIIUniformError a P K)
+def qj (a : ℝ) (P Y K : ℕ) : ℝ :=
+  Real.sqrt (4 * (Y : ℝ) ^ 2 * qE Y ^ 6 * qV a P K)
 
-theorem typeIIUniformBoxBound_nonneg (a : ℝ) (P Y K : ℕ) :
-    0 ≤ typeIIUniformBoxBound a P Y K := Real.sqrt_nonneg _
+theorem zX (a : ℝ) (P Y K : ℕ) :
+    0 ≤ qj a P Y K := Real.sqrt_nonneg _
 
-theorem norm_productBand_box_le_uniform
+theorem zO
     (A D : ArithmeticFunction ℝ) (a C : ℝ) (M B P Y N K : ℕ) (J : Finset ℕ)
     (ha : 0 < a) (haP : a ≤ (P : ℝ))
     (hC : 0 < C) (hP : 0 < P) (hPlog : 1 ≤ Real.log (P : ℝ))
@@ -3081,54 +3081,54 @@ theorem norm_productBand_box_le_uniform
     (hM : 0 < M) (hB : B ≤ 2 * M) (hN : 0 < N) (hK : 0 < K)
     (hJ : J ⊆ Ioc N (2 * N)) (hKN : K ≤ 2 * N)
     (hgeom : P ≤ 4 * M ^ 2) (hprod : M * N ≤ Y)
-    (hA : (∑ m ∈ Ioc M B, A m ^ 2) ≤ 2 * (M : ℝ) * typeIICommonLog Y ^ 3)
-    (hD : (∑ n ∈ J, D n ^ 2) ≤ 2 * (N : ℝ) * typeIICommonLog Y ^ 3) :
+    (hA : (∑ m ∈ Ioc M B, A m ^ 2) ≤ 2 * (M : ℝ) * qE Y ^ 3)
+    (hD : (∑ n ∈ J, D n ^ 2) ≤ 2 * (N : ℝ) * qE Y ^ 3) :
     ‖∑ m ∈ Ioc M B, ∑ n ∈ J,
-        productBandTerm A D P Y (reciprocalLogWeight a) m n‖ ≤
-      typeIIUniformBoxBound a P Y K := by
+        qO A D P Y (qC a) m n‖ ≤
+      qj                    a P Y K := by
   have hMr : (0 : ℝ) < M := by exact_mod_cast hM
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have hprodR : (M : ℝ) * N ≤ Y := by exact_mod_cast hprod
-  have hg := typeIIFrequencyRoot_pos a P ha hPlog
+  have hg := qu a P ha hPlog
   have hbase := norm_sq_productBand_box_le_common_moments A D a C M B P Y N J
     ha hC hP hPlog hCP hY hM hB hN hJ
     (typeII_scale_of_long_box a M P haP hgeom hPlog) hA hD
   have heq :
-      4 * (M : ℝ) * N * typeIICommonLog Y ^ 6 *
-        ((M : ℝ) + 10240 * N * typeIIFrequencyRoot a P +
-          40 * (M : ℝ) * N / typeIIFrequencyRoot a P) =
-      4 * ((M : ℝ) * N) ^ 2 * typeIICommonLog Y ^ 6 *
-        (1 / (N : ℝ) + 10240 * typeIIFrequencyRoot a P / M +
-          40 / typeIIFrequencyRoot a P) := by
+      4 * (M : ℝ) * N * qE Y ^ 6 *
+        ((M : ℝ) + 10240 * N * qF a P +
+          40 * (M : ℝ) * N / qF a P) =
+      4 * ((M : ℝ) * N) ^ 2 * qE Y ^ 6 *
+        (1 / (N : ℝ) + 10240 * qF a P / M +
+          40 / qF                  a P) := by
     field_simp
   rw [heq] at hbase
   have herr := typeII_normalized_error_le a M N P K hM hN hP hK hKN hgeom
   have hsq : ((M : ℝ) * N) ^ 2 ≤ (Y : ℝ) ^ 2 :=
     pow_le_pow_left₀ (by positivity) hprodR 2
   apply (Real.le_sqrt (norm_nonneg _) (by
-    exact mul_nonneg (by positivity) (typeIIUniformError_nonneg a P K))).2
+    exact mul_nonneg (by positivity) (zg a P K))).2
   refine hbase.trans ?_
   calc
-    _ ≤ 4 * ((M : ℝ) * N) ^ 2 * typeIICommonLog Y ^ 6 * typeIIUniformError a P K :=
+    _ ≤ 4 * ((M : ℝ) * N) ^ 2 * qE Y ^ 6 * qV a P K :=
       mul_le_mul_of_nonneg_left herr (by positivity)
     _ ≤ _ := mul_le_mul_of_nonneg_right
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hsq (by norm_num))
-        (by positivity)) (typeIIUniformError_nonneg a P K)
+        (by positivity)) (zg a P K)
 
 theorem productBandTerm_typeII_ne_zero_properties
     (U V P Y m n : ℕ) (w : ℕ → ℂ)
-    (ht : productBandTerm (lambdaGT V) (typeIICoeff U) P Y w m n ≠ 0) :
+    (ht : qO (lambdaGT V) (typeIICoeff U) P Y w m n ≠ 0) :
     (P < m * n ∧ m * n ≤ Y) ∧ V < m ∧ U < n := by
   have hb : P < m * n ∧ m * n ≤ Y := by
     by_contra h
-    simp [productBandTerm, h] at ht
+    simp [qO, h] at ht
   have hm : V < m := by
     by_contra h
-    simp [productBandTerm, lambdaGT_apply, h] at ht
+    simp [qO, lambdaGT_apply, h] at ht
   have hn : U < n := by
     by_contra h
-    have hz := typeIICoeff_eq_zero_of_le U n (by omega)
-    simp [productBandTerm, hz] at ht
+    have hz := zh                        U n (by omega)
+    simp [qO, hz] at ht
   exact ⟨hb, hm, hn⟩
 
 theorem norm_typeII_productBand_box_le_uniform
@@ -3139,13 +3139,13 @@ theorem norm_typeII_productBand_box_le_uniform
     (hU : 0 < U) (hV : 0 < V) (hM : 0 < M) (hN : 0 < N)
     (hB : B ≤ 2 * M) (hD : D ≤ 2 * N) :
     ‖∑ m ∈ Ioc M B, ∑ n ∈ Ioc N D,
-        productBandTerm (lambdaGT V) (typeIICoeff U) P Y (reciprocalLogWeight a) m n‖ ≤
-      typeIIUniformBoxBound a P Y (min U V) := by
+        qO (lambdaGT V) (typeIICoeff U) P Y (qC a) m n‖ ≤
+      qj                    a P Y (min U V) := by
   by_cases hactive : ∃ m ∈ Ioc M B, ∃ n ∈ Ioc N D,
-      productBandTerm (lambdaGT V) (typeIICoeff U) P Y (reciprocalLogWeight a) m n ≠ 0
+      qO (lambdaGT V) (typeIICoeff U) P Y (qC a) m n ≠ 0
   · obtain ⟨m, hm, n, hn, ht⟩ := hactive
     obtain ⟨⟨hlo, hhi⟩, hVm, hUn⟩ :=
-      productBandTerm_typeII_ne_zero_properties U V P Y m n (reciprocalLogWeight a) ht
+      productBandTerm_typeII_ne_zero_properties U V P Y m n (qC a) ht
     obtain ⟨hMm, hmB⟩ := Finset.mem_Ioc.mp hm
     obtain ⟨hNn, hnD⟩ := Finset.mem_Ioc.mp hn
     have hm2 : m ≤ 2 * M := hmB.trans hB
@@ -3164,22 +3164,22 @@ theorem norm_typeII_productBand_box_le_uniform
     by_cases hNM : N ≤ M
     · have hgeom : P ≤ 4 * M ^ 2 := by
         nlinarith [Nat.mul_le_mul_left M hNM]
-      exact norm_productBand_box_le_uniform (lambdaGT V) (typeIICoeff U)
+      exact zO (lambdaGT V) (typeIICoeff U)
         a C M B P Y N (min U V) (Ioc N D) ha haP hC hP hPlog hCP hY
         hM hB hN hK hJ hKN hgeom hMN
-        (sum_lambdaGT_sq_le_common V M Y (Ioc M B) hI hMY)
-        (sum_typeIICoeff_sq_le_common U N Y (Ioc N D) hJ hNY)
+        (zj V M Y (Ioc M B) hI hMY)
+        (zY U N Y (Ioc N D) hJ hNY)
     · have hMN' : M ≤ N := by omega
       have hgeom : P ≤ 4 * N ^ 2 := by
         nlinarith [Nat.mul_le_mul_left N hMN']
       rw [sum_productBandTerm_swap]
-      exact norm_productBand_box_le_uniform (typeIICoeff U) (lambdaGT V)
+      exact zO (typeIICoeff U) (lambdaGT V)
         a C N D P Y M (min U V) (Ioc M B) ha haP hC hP hPlog hCP hY
         hN hD hM hK hI hKM hgeom (by simpa [Nat.mul_comm] using hMN)
-        (sum_typeIICoeff_sq_le_common U N Y (Ioc N D) hJ hNY)
-        (sum_lambdaGT_sq_le_common V M Y (Ioc M B) hI hMY)
+        (zY U N Y (Ioc N D) hJ hNY)
+        (zj V M Y (Ioc M B) hI hMY)
   · have hz : (∑ m ∈ Ioc M B, ∑ n ∈ Ioc N D,
-        productBandTerm (lambdaGT V) (typeIICoeff U) P Y (reciprocalLogWeight a) m n) = 0 := by
+        qO              (lambdaGT V) (typeIICoeff U) P Y (qC                  a) m n) = 0 := by
       apply Finset.sum_eq_zero
       intro m hm
       apply Finset.sum_eq_zero
@@ -3187,7 +3187,7 @@ theorem norm_typeII_productBand_box_le_uniform
       by_contra ht
       exact hactive ⟨m, hm, n, hn, ht⟩
     rw [hz, norm_zero]
-    exact typeIIUniformBoxBound_nonneg a P Y (min U V)
+    exact zX a P Y (min U V)
 
 theorem norm_weightedArithmeticSum_typeII_le_explicit
     (a C : ℝ) (U V P Y : ℕ)
@@ -3195,11 +3195,11 @@ theorem norm_weightedArithmeticSum_typeII_le_explicit
     (hC : 0 < C) (hP : 0 < P) (hPlog : 1 ≤ Real.log (P : ℝ))
     (hCP : C ≤ (P : ℝ)) (hY : (Y : ℝ) ≤ C * P)
     (hU : 0 < U) (hV : 0 < V) (hY2 : 2 ≤ Y) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeII U V)‖ ≤
-      9 * Real.log (Y : ℝ) ^ 2 * typeIIUniformBoxBound a P Y (min U V) := by
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeII U V)‖ ≤
+      9 * Real.log (Y : ℝ) ^ 2 * qj                    a P Y (min U V) := by
   apply norm_weightedArithmeticSum_typeII_le_of_box_bound U V P Y hU hY2
-    (reciprocalLogWeight a) (typeIIUniformBoxBound a P Y (min U V))
-    (typeIIUniformBoxBound_nonneg a P Y (min U V))
+    (qC a) (qj a P Y (min U V))
+    (zX a P Y (min U V))
   intro i hi j hj
   apply norm_typeII_productBand_box_le_uniform a C U V
     (2 ^ i) (min (2 ^ (i + 1)) Y) (2 ^ j) (min (2 ^ (j + 1)) Y) P Y
@@ -3212,13 +3212,13 @@ theorem norm_weightedArithmeticSum_typeII_le_explicit
       _ = 2 * 2 ^ j := by rw [pow_succ]; omega
 
 theorem typeIIUniformBoxBound_eq (a : ℝ) (P Y K : ℕ) :
-    typeIIUniformBoxBound a P Y K =
-      2 * (Y : ℝ) * typeIICommonLog Y ^ 3 * Real.sqrt (typeIIUniformError a P K) := by
-  have hH : 0 ≤ typeIICommonLog Y := zero_le_one.trans (one_le_typeIICommonLog Y)
-  have hfactor : 0 ≤ 2 * (Y : ℝ) * typeIICommonLog Y ^ 3 := by positivity
-  unfold typeIIUniformBoxBound
-  rw [show 4 * (Y : ℝ) ^ 2 * typeIICommonLog Y ^ 6 * typeIIUniformError a P K =
-    (2 * (Y : ℝ) * typeIICommonLog Y ^ 3) ^ 2 * typeIIUniformError a P K by ring]
+    qj a P Y K =
+      2 * (Y : ℝ) * qE              Y ^ 3 * Real.sqrt (qV                 a P K) := by
+  have hH : 0 ≤ qE Y := zero_le_one.trans (qi Y)
+  have hfactor : 0 ≤ 2 * (Y : ℝ) * qE              Y ^ 3 := by positivity
+  unfold qj
+  rw [show 4 * (Y : ℝ) ^ 2 * qE Y ^ 6 * qV a P K =
+    (2 * (Y : ℝ) * qE              Y ^ 3) ^ 2 * qV                 a P K by ring]
   rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq hfactor]
 
 theorem norm_weightedArithmeticSum_typeII_le_normalized
@@ -3227,9 +3227,9 @@ theorem norm_weightedArithmeticSum_typeII_le_normalized
     (hC : 0 < C) (hP : 0 < P) (hPlog : 1 ≤ Real.log (P : ℝ))
     (hCP : C ≤ (P : ℝ)) (hY : (Y : ℝ) ≤ C * P)
     (hU : 0 < U) (hV : 0 < V) (hY2 : 2 ≤ Y) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeII U V)‖ ≤
-      18 * (Y : ℝ) * Real.log (Y : ℝ) ^ 2 * typeIICommonLog Y ^ 3 *
-        Real.sqrt (typeIIUniformError a P (min U V)) := by
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeII U V)‖ ≤
+      18 * (Y : ℝ) * Real.log (Y : ℝ) ^ 2 * qE Y ^ 3 *
+        Real.sqrt (qV                 a P (min U V)) := by
   have h := norm_weightedArithmeticSum_typeII_le_explicit
     a C U V P Y ha haP hC hP hPlog hCP hY hU hV hY2
   rw [typeIIUniformBoxBound_eq] at h
@@ -3242,21 +3242,21 @@ theorem norm_weightedArithmeticSum_typeII_le_uniform_endpoint
     (hC : 0 < C) (hP : 0 < P) (hPlog : 1 ≤ Real.log (P : ℝ))
     (hCP : C ≤ (P : ℝ)) (hX : (X : ℝ) ≤ C * P) (hYX : Y ≤ X)
     (hU : 0 < U) (hV : 0 < V) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeII U V)‖ ≤
-      18 * (X : ℝ) * Real.log (X : ℝ) ^ 2 * typeIICommonLog X ^ 3 *
-        Real.sqrt (typeIIUniformError a P (min U V)) := by
-  have hHX : 0 ≤ typeIICommonLog X := zero_le_one.trans (one_le_typeIICommonLog X)
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeII U V)‖ ≤
+      18 * (X : ℝ) * Real.log (X : ℝ) ^ 2 * qE X ^ 3 *
+        Real.sqrt (qV                 a P (min U V)) := by
+  have hHX : 0 ≤ qE X := zero_le_one.trans (qi X)
   by_cases hY2 : 2 ≤ Y
   · have hYXr : (Y : ℝ) ≤ X := by exact_mod_cast hYX
     have hYr : (0 : ℝ) < Y := by exact_mod_cast (show 0 < Y by omega)
     have hlogY : 0 ≤ Real.log (Y : ℝ) :=
       Real.log_nonneg (by exact_mod_cast (show 1 ≤ Y by omega))
     have hlogs : Real.log (Y : ℝ) ≤ Real.log (X : ℝ) := Real.log_le_log hYr hYXr
-    have hHY : 0 ≤ typeIICommonLog Y := zero_le_one.trans (one_le_typeIICommonLog Y)
-    have hHs : typeIICommonLog Y ≤ typeIICommonLog X := by
+    have hHY : 0 ≤ qE Y := zero_le_one.trans (qi Y)
+    have hHs : qE              Y ≤ qE              X := by
       have h := Real.log_le_log (by positivity : (0 : ℝ) < 2 * Y + 1)
         (show 2 * (Y : ℝ) + 1 ≤ 2 * X + 1 by linarith)
-      dsimp [typeIICommonLog]
+      dsimp [qE]
       linarith
     refine (norm_weightedArithmeticSum_typeII_le_normalized a C U V P Y
       ha haP hC hP hPlog hCP (hYXr.trans hX) hU hV hY2).trans ?_
@@ -3290,13 +3290,13 @@ theorem reciprocalLogPhase_curvature_of_ratio (a n L R C x : ℝ)
     (hxlo : R ≤ x) (hxhi : x ≤ C * R)
     (hloglo : L ≤ Real.log (n * x)) (hloghi : Real.log (n * x) ≤ 2 * L) :
     a / (4 * (C * R) ^ 2 * L ^ 2) ≤
-        a / x ^ 2 * logCurvature (Real.log (n * x)) ∧
-      a / x ^ 2 * logCurvature (Real.log (n * x)) ≤
+        a / x ^ 2 * qP (Real.log (n * x)) ∧
+      a / x ^ 2 * qP (Real.log (n * x)) ≤
         (12 * C ^ 2) * (a / (4 * (C * R) ^ 2 * L ^ 2)) := by
   have hx : 0 < x := hR.trans_le hxlo
   have hLp : 0 < L := zero_lt_one.trans_le hL
   have hw := logCurvature_bounds L (Real.log (n * x)) hL hloglo hloghi
-  have hw0 : 0 ≤ logCurvature (Real.log (n * x)) := (by positivity : 0 ≤ 1 / (4*L^2)).trans hw.1
+  have hw0 : 0 ≤ qP           (Real.log (n * x)) := (by positivity : 0 ≤ 1 / (4*L^2)).trans hw.1
   have hlo := div_le_div_of_nonneg_left ha (pow_pos hx 2)
     (pow_le_pow_left₀ hx.le hxhi 2)
   have hhi := div_le_div_of_nonneg_left ha (pow_pos hR 2)
@@ -3314,7 +3314,7 @@ theorem norm_sum_reciprocalLogPhase_Icc_le_of_ratio
     (hbox : ∀ x ∈ Set.Icc (A : ℝ) (B : ℝ), R ≤ x ∧ x ≤ C * R)
     (hlog : ∀ x ∈ Set.Icc (A : ℝ) (B : ℝ),
       L ≤ Real.log (n * x) ∧ Real.log (n * x) ≤ 2 * L) :
-    ‖∑ k ∈ Icc A B, phaseCharacter (reciprocalLogPhase a n k)‖ ≤
+    ‖∑ k ∈ Icc A B, qA (qs a n k)‖ ≤
       10 * ((12 * C ^ 2) * (B - A : ℕ) *
           Real.sqrt (a / (4 * (C * R) ^ 2 * L ^ 2)) +
         1 / Real.sqrt (a / (4 * (C * R) ^ 2 * L ^ 2))) := by
@@ -3330,11 +3330,11 @@ theorem norm_sum_reciprocalLogPhase_Icc_le_of_ratio
     exact ⟨hxp, (Real.log_pos_iff (mul_nonneg hn.le hxp.le)).mp
       (hLp.trans_le (hlog x (hmem hx)).1)⟩
   have hf (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :=
-    hasDerivAt_reciprocalLogPhase a n x hn (hdom x hx).1 (hdom x hx).2
+    qh a n x hn (hdom x hx).1 (hdom x hx).2
   have hh (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) ((A : ℝ) + (B - A : ℕ))) :=
-    hasDerivAt_reciprocalLogSlope a n x hn (hdom x hx).1 (hdom x hx).2
-  have ht := second_derivative_test_small (reciprocalLogPhase a n)
-    (reciprocalLogSlope a n) (fun x => a / x ^ 2 * logCurvature (Real.log (n*x)))
+    qg a n x hn (hdom x hx).1 (hdom x hx).2
+  have ht := zZ (qs a n)
+    (qm a n) (fun x => a / x ^ 2 * qP (Real.log (n*x)))
     (A : ℝ) (B-A) lam (12*C^2) hlampos hlam (by positivity)
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => hf x (Set.Ioo_subset_Icc_self hx))
@@ -3344,17 +3344,17 @@ theorem norm_sum_reciprocalLogPhase_Icc_le_of_ratio
       have hx' := hmem (Set.Ioo_subset_Icc_self hx)
       exact reciprocalLogPhase_curvature_of_ratio a n L R C x ha.le hn hL hR hC
         (hbox x hx').1 (hbox x hx').2 (hlog x hx').1 (hlog x hx').2)
-  rw [sum_Icc_eq_sum_range_shift _ A B hAB]
+  rw [qz _ A B hAB]
   simpa only [Nat.cast_add] using ht
 
-def typeIInnerBound (a C : ℝ) (P n : ℕ) : ℝ :=
+def qT (a C : ℝ) (P n : ℕ) : ℝ :=
   60 * C ^ 2 * Real.sqrt a / Real.log (P : ℝ) +
     20 * C * P * Real.log (P : ℝ) / ((n : ℝ) * Real.sqrt a)
 
-theorem typeIInnerBound_nonneg (a C : ℝ) (P n : ℕ) (hC : 0 ≤ C) :
-    0 ≤ typeIInnerBound a C P n := by
+theorem zT (a C : ℝ) (P n : ℕ) (hC : 0 ≤ C) :
+    0 ≤ qT              a C P n := by
   have hlog := Real.log_natCast_nonneg P
-  unfold typeIInnerBound
+  unfold qT
   positivity
 
 theorem typeI_lambda_le_one (a C : ℝ) (P n : ℕ)
@@ -3398,7 +3398,7 @@ theorem typeI_scalar_bound (a C t : ℝ) (P n : ℕ)
     10 * ((12*C^2) * t *
         Real.sqrt (a / (4 * (C * ((P : ℝ) / n)) ^ 2 * Real.log (P : ℝ) ^ 2)) +
       1 / Real.sqrt (a / (4 * (C * ((P : ℝ) / n)) ^ 2 * Real.log (P : ℝ) ^ 2))) ≤
-      typeIInnerBound a C P n := by
+      qT              a C P n := by
   have hPr : (0 : ℝ) < P := by exact_mod_cast hP
   have hnr : (0 : ℝ) < n := by exact_mod_cast hn
   have hLr : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le hlog
@@ -3410,23 +3410,23 @@ theorem typeI_scalar_bound (a C t : ℝ) (P n : ℕ)
       gcongr
     _ = _ := by
       rw [sqrt_typeI_lambda a C P n ha hC hP hn hlog]
-      unfold typeIInnerBound
+      unfold qT
       field_simp
       ring
 
-theorem norm_sum_reciprocalLogWeight_subinterval_le
+theorem qy
     (a C : ℝ) (P Y n A B : ℕ)
     (ha : 0 < a) (haP : a ≤ (P : ℝ)) (hC : 1 ≤ C) (hP : 0 < P)
     (hPlog : 1 ≤ Real.log (P : ℝ)) (hCP : C ≤ (P : ℝ))
     (hY : (Y : ℝ) ≤ C * P) (hn : 0 < n) (hnP : n ^ 2 ≤ P)
     (hA : P / n + 1 ≤ A) (hB : B ≤ Y / n) (hAB : A ≤ B) :
-    ‖∑ k ∈ Icc A B, reciprocalLogWeight a (n*k)‖ ≤ typeIInnerBound a C P n := by
+    ‖∑ k ∈ Icc A B, qC                  a (n*k)‖ ≤ qT              a C P n := by
   have hCr : 0 < C := zero_lt_one.trans_le hC
   have hPr : (0 : ℝ) < P := by exact_mod_cast hP
   have hnr : (0 : ℝ) < n := by exact_mod_cast hn
   have hbound (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) (B : ℝ)) :
       (P : ℝ) < (n : ℝ)*x ∧ (n : ℝ)*x ≤ Y :=
-    real_product_bounds_of_div_hull P Y n hn x
+    zC P Y n hn x
       ((show ((P/n+1 : ℕ) : ℝ) ≤ A by exact_mod_cast hA).trans hx.1)
       (hx.2.trans (by exact_mod_cast hB))
   have hbox (x : ℝ) (hx : x ∈ Set.Icc (A : ℝ) (B : ℝ)) :
@@ -3460,21 +3460,21 @@ theorem norm_sum_reciprocalLogWeight_subinterval_le
       _ ≤ (C*(P : ℝ))/n := div_le_div_of_nonneg_right hY hnr.le
       _ = _ := by ring
   have hs := ht.trans (typeI_scalar_bound a C ((B-A : ℕ) : ℝ) P n ha hCr hP hn hPlog hlen)
-  simpa only [reciprocalLogWeight, reciprocalLogPhase, Nat.cast_mul] using hs
+  simpa only [qC, qs, Nat.cast_mul] using hs
 
 theorem norm_sum_reciprocalLogWeight_quotient_le
     (a C : ℝ) (P Y n : ℕ)
     (ha : 0 < a) (haP : a ≤ (P : ℝ)) (hC : 1 ≤ C) (hP : 0 < P)
     (hPlog : 1 ≤ Real.log (P : ℝ)) (hCP : C ≤ (P : ℝ))
     (hY : (Y : ℝ) ≤ C * P) (hn : 0 < n) (hnP : n ^ 2 ≤ P) :
-    ‖∑ k ∈ Ioc (P/n) (Y/n), reciprocalLogWeight a (n*k)‖ ≤
-      typeIInnerBound a C P n := by
+    ‖∑ k ∈ Ioc (P/n) (Y/n), qC a (n*k)‖ ≤
+      qT              a C P n := by
   by_cases h : P/n < Y/n
-  · rw [sum_Ioc_eq_sum_Icc_succ]
-    exact norm_sum_reciprocalLogWeight_subinterval_le a C P Y n (P/n+1) (Y/n)
+  · rw [zG]
+    exact qy a C P Y n (P/n+1) (Y/n)
       ha haP hC hP hPlog hCP hY hn hnP le_rfl le_rfl (by omega)
   · rw [Ioc_eq_empty (by omega), sum_empty, norm_zero]
-    exact typeIInnerBound_nonneg a C P n (by linarith)
+    exact zT                     a C P n (by linarith)
 
 theorem norm_sum_log_mul_reciprocalLogWeight_quotient_le
     (a C : ℝ) (P Y n : ℕ)
@@ -3482,14 +3482,14 @@ theorem norm_sum_log_mul_reciprocalLogWeight_quotient_le
     (hPlog : 1 ≤ Real.log (P : ℝ)) (hCP : C ≤ (P : ℝ))
     (hY : (Y : ℝ) ≤ C * P) (hn : 0 < n) (hnP : n ^ 2 ≤ P) :
     ‖∑ k ∈ Ioc (P/n) (Y/n), (Real.log (k : ℝ) : ℂ) *
-      reciprocalLogWeight a (n*k)‖ ≤
-      2 * Real.log (Y+1 : ℕ) * typeIInnerBound a C P n := by
-  have hE := typeIInnerBound_nonneg a C P n (show 0 ≤ C by linarith)
+      qC a (n*k)‖ ≤
+      2 * Real.log (Y+1 : ℕ) * qT              a C P n := by
+  have hE := zT                     a C P n (show 0 ≤ C by linarith)
   have hlogY := Real.log_natCast_nonneg (Y+1)
   by_cases h : P/n < Y/n
-  · rw [sum_Ioc_eq_sum_Icc_succ]
-    have ht := norm_sum_Icc_log_mul_le (fun k => reciprocalLogWeight a (n*k))
-      (P/n+1) (Y/n) (typeIInnerBound a C P n) (Nat.le_add_left 1 (P/n))
+  · rw [zG]
+    have ht := norm_sum_Icc_log_mul_le (fun k => qC a (n*k))
+      (P/n+1) (Y/n) (qT a C P n) (Nat.le_add_left 1 (P/n))
       (Nat.succ_le_iff.mpr h) hE ?_
     · refine ht.trans ?_
       gcongr
@@ -3502,36 +3502,36 @@ theorem norm_sum_log_mul_reciprocalLogWeight_quotient_le
         have hAB : P/n+1 ≤ B := by dsimp [B]; omega
         have hBY : B ≤ Y/n := by dsimp [B]; omega
         have hlen : B-(P/n+1)+1 = r := by dsimp [B]; omega
-        rw [← hlen, ← sum_Icc_eq_sum_range_shift
-          (fun k => reciprocalLogWeight a (n*k)) _ _ hAB]
-        exact norm_sum_reciprocalLogWeight_subinterval_le a C P Y n (P/n+1) B
+        rw [← hlen, ← qz
+          (fun k => qC a (n*k)) _ _ hAB]
+        exact qy a C P Y n (P/n+1) B
           ha haP hC hP hPlog hCP hY hn hnP le_rfl hBY hAB
   · rw [Ioc_eq_empty (by omega), sum_empty, norm_zero]
     positivity
 
-def typeIOuterBound (a C : ℝ) (P D : ℕ) : ℝ :=
+def qd (a C : ℝ) (P D : ℕ) : ℝ :=
   60 * C ^ 2 * Real.sqrt a / Real.log (P : ℝ) * D +
     (20 * C * P * Real.log (P : ℝ) / Real.sqrt a) * (1 + Real.log (D : ℝ))
 
-theorem typeIOuterBound_nonneg (a C : ℝ) (P D : ℕ) (hC : 0 ≤ C) :
-    0 ≤ typeIOuterBound a C P D := by
+theorem zo (a C : ℝ) (P D : ℕ) (hC : 0 ≤ C) :
+    0 ≤ qd              a C P D := by
   have hPlog := Real.log_natCast_nonneg P
   have hDlog := Real.log_natCast_nonneg D
-  unfold typeIOuterBound
+  unfold qd
   positivity
 
 theorem sum_typeIInnerBound_le (a C : ℝ) (P D : ℕ) (hC : 0 ≤ C) :
-    (∑ n ∈ Ioc 0 D, typeIInnerBound a C P n) ≤ typeIOuterBound a C P D := by
+    (∑ n ∈ Ioc 0 D, qT              a C P n) ≤ qd              a C P D := by
   have hPlog := Real.log_natCast_nonneg P
   have hsum : (∑ n ∈ Ioc 0 D, (n : ℝ)⁻¹) ≤ 1+Real.log (D : ℝ) := by
-    simpa only [sum_Ioc_eq_sum_Icc_succ, zero_add] using sum_Icc_inv_le_one_add_log D
-  simp only [typeIInnerBound, sum_add_distrib,
+    simpa only [zG, zero_add] using ze D
+  simp only [qT, sum_add_distrib,
     sum_const, Nat.card_Ioc, Nat.sub_zero, nsmul_eq_mul]
   have hsplit (n : ℕ) : 20*C*P*Real.log (P : ℝ)/((n : ℝ)*Real.sqrt a) =
       (20*C*P*Real.log (P : ℝ)/Real.sqrt a) * (n : ℝ)⁻¹ := by ring
   simp_rw [hsplit]
   rw [← mul_sum]
-  unfold typeIOuterBound
+  unfold qd
   nlinarith [mul_le_mul_of_nonneg_left hsum
     (show 0 ≤ 20*C*P*Real.log (P : ℝ)/Real.sqrt a by positivity)]
 
@@ -3540,7 +3540,7 @@ theorem weightedArithmeticSum_convolution_band_eq_quotient
     weightedArithmeticSum (Ioc P Y) w (c*b) =
       ∑ n ∈ Ioc 0 Y, (c n : ℂ) *
         ∑ k ∈ Ioc (P/n) (Y/n), (b k : ℂ) * w (n*k) := by
-  rw [weightedArithmeticSum_convolution_band]
+  rw [zE]
   apply sum_congr rfl
   intro n hn
   have hn0 := (mem_Ioc.mp hn).1
@@ -3559,45 +3559,45 @@ theorem weightedArithmeticSum_convolution_band_eq_quotient
   rw [hfilter, sum_filter, mul_sum]
   apply sum_congr rfl
   intro k _
-  unfold productBandTerm
+  unfold qO
   split_ifs <;> simp [mul_assoc]
 
-theorem norm_weightedArithmeticSum_short_convolution_le
+theorem qp
     (c b : ArithmeticFunction ℝ) (a C K H : ℝ) (P Y D : ℕ)
     (hC : 0 ≤ C) (hK : 0 ≤ K) (hH : 0 ≤ H)
     (hsupport : ∀ n, D < n → c n = 0)
     (hcoeff : ∀ n ∈ Ioc 0 D, |c n| ≤ K)
     (hinner : ∀ n ∈ Ioc 0 D,
-      ‖∑ k ∈ Ioc (P/n) (Y/n), (b k : ℂ) * reciprocalLogWeight a (n*k)‖ ≤
-        H * typeIInnerBound a C P n) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (c*b)‖ ≤
-      K * H * typeIOuterBound a C P D := by
+      ‖∑ k ∈ Ioc (P/n) (Y/n), (b k : ℂ) * qC a (n*k)‖ ≤
+        H * qT a C P n) :
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (c*b)‖ ≤
+      K * H * qd              a C P D := by
   rw [weightedArithmeticSum_convolution_band_eq_quotient]
   calc
     _ ≤ ∑ n ∈ Ioc 0 Y, ‖(c n : ℂ) *
-        ∑ k ∈ Ioc (P/n) (Y/n), (b k : ℂ) * reciprocalLogWeight a (n*k)‖ :=
+        ∑ k ∈ Ioc (P/n) (Y/n), (b k : ℂ) * qC a (n*k)‖ :=
       norm_sum_le _ _
-    _ ≤ ∑ n ∈ Ioc 0 Y, if n ≤ D then K*H*typeIInnerBound a C P n else 0 := by
+    _ ≤ ∑ n ∈ Ioc 0 Y, if n ≤ D then K*H*qT              a C P n else 0 := by
       apply sum_le_sum
       intro n hn
       by_cases hnD : n ≤ D
       · rw [if_pos hnD, norm_mul, Complex.norm_real, Real.norm_eq_abs]
         have hn' : n ∈ Ioc 0 D := mem_Ioc.mpr ⟨(mem_Ioc.mp hn).1, hnD⟩
         calc
-          _ ≤ K * (H*typeIInnerBound a C P n) :=
+          _ ≤ K * (H*qT a C P n) :=
             mul_le_mul (hcoeff n hn') (hinner n hn') (norm_nonneg _) hK
           _ = _ := by ring
       · simp [hnD, hsupport n (by omega)]
-    _ = ∑ n ∈ {n ∈ Ioc 0 Y | n ≤ D}, K*H*typeIInnerBound a C P n :=
+    _ = ∑ n ∈ {n ∈ Ioc 0 Y | n ≤ D}, K*H*qT a C P n :=
       (sum_filter _ _).symm
-    _ ≤ ∑ n ∈ Ioc 0 D, K*H*typeIInnerBound a C P n := by
+    _ ≤ ∑ n ∈ Ioc 0 D, K*H*qT              a C P n := by
       apply sum_le_sum_of_subset_of_nonneg
       · intro n hn
         obtain ⟨hnY, hnD⟩ := mem_filter.mp hn
         exact mem_Ioc.mpr ⟨(mem_Ioc.mp hnY).1, hnD⟩
       · intro n _ _
-        exact mul_nonneg (mul_nonneg hK hH) (typeIInnerBound_nonneg a C P n hC)
-    _ = K*H*∑ n ∈ Ioc 0 D, typeIInnerBound a C P n := (mul_sum _ _ _).symm
+        exact mul_nonneg (mul_nonneg hK hH) (zT a C P n hC)
+    _ = K*H*∑ n ∈ Ioc 0 D, qT a C P n := (mul_sum _ _ _).symm
     _ ≤ _ := mul_le_mul_of_nonneg_left (sum_typeIInnerBound_le a C P D hC)
       (mul_nonneg hK hH)
 
@@ -3606,10 +3606,10 @@ theorem norm_weightedArithmeticSum_typeILog_le
     (ha : 0 < a) (haP : a ≤ (P : ℝ)) (hC : 1 ≤ C) (hP : 0 < P)
     (hPlog : 1 ≤ Real.log (P : ℝ)) (hCP : C ≤ (P : ℝ))
     (hY : (Y : ℝ) ≤ C * P) (hUP : U ^ 2 ≤ P) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeILog U)‖ ≤
-      2 * Real.log (Y+1 : ℕ) * typeIOuterBound a C P U := by
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeILog U)‖ ≤
+      2 * Real.log (Y+1 : ℕ) * qd              a C P U := by
   have hH : 0 ≤ 2*Real.log (Y+1 : ℕ) := by positivity
-  have ht := norm_weightedArithmeticSum_short_convolution_le
+  have ht := qp
     (muLE U) ArithmeticFunction.log a C 1 (2*Real.log (Y+1 : ℕ)) P Y U
     (by linarith) zero_le_one hH
     (fun n hn => by simp [not_le.mpr hn])
@@ -3626,10 +3626,10 @@ theorem norm_weightedArithmeticSum_typeILambda_le
     (ha : 0 < a) (haP : a ≤ (P : ℝ)) (hC : 1 ≤ C) (hP : 0 < P)
     (hPlog : 1 ≤ Real.log (P : ℝ)) (hCP : C ≤ (P : ℝ))
     (hY : (Y : ℝ) ≤ C * P) (hUVP : (U*V) ^ 2 ≤ P) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeILambda U V)‖ ≤
-      Real.log (U*V : ℕ) * typeIOuterBound a C P (U*V) := by
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeILambda U V)‖ ≤
+      Real.log (U*V : ℕ) * qd              a C P (U*V) := by
   rw [vaughanTypeILambda_eq]
-  have ht := norm_weightedArithmeticSum_short_convolution_le
+  have ht := qp
     (typeICoeff U V) (ArithmeticFunction.zeta : ArithmeticFunction ℝ)
     a C (Real.log (U*V : ℕ)) 1 P Y (U*V)
     (by linarith) (Real.log_natCast_nonneg _) zero_le_one
@@ -3643,8 +3643,8 @@ theorem norm_weightedArithmeticSum_typeILambda_le
     obtain ⟨hn0, hnUV⟩ := mem_Ioc.mp hn
     have heq : (∑ k ∈ Ioc (P/n) (Y/n),
         ((ArithmeticFunction.zeta : ArithmeticFunction ℝ) k : ℂ) *
-          reciprocalLogWeight a (n*k)) =
-        ∑ k ∈ Ioc (P/n) (Y/n), reciprocalLogWeight a (n*k) := by
+          qC a (n*k)) =
+        ∑ k ∈ Ioc (P/n) (Y/n), qC                  a (n*k) := by
       apply sum_congr rfl
       intro k hk
       have hk0 : k ≠ 0 := ne_of_gt ((Nat.zero_le _).trans_lt (mem_Ioc.mp hk).1)
@@ -3681,52 +3681,52 @@ open Filter
 
 noncomputable section
 
-def trackBCutoff (P : ℕ) : ℕ := ⌈Real.log (P : ℝ) ^ 64⌉₊
+def qS (P : ℕ) : ℕ := ⌈Real.log (P : ℝ) ^ 64⌉₊
 
-def trackBScaleCondition (P : ℕ) : Prop :=
+def qI (P : ℕ) : Prop :=
   1 ≤ Real.log (P : ℝ) ∧ 16 * Real.log (P : ℝ) ^ 400 ≤ (P : ℝ)
 
-theorem trackBCutoff_bounds (P : ℕ) (hL : 1 ≤ Real.log (P : ℝ)) :
-    Real.log (P : ℝ) ^ 64 ≤ (trackBCutoff P : ℝ) ∧
-      (trackBCutoff P : ℝ) ≤ 2 * Real.log (P : ℝ) ^ 64 := by
+theorem zQ (P : ℕ) (hL : 1 ≤ Real.log (P : ℝ)) :
+    Real.log (P : ℝ) ^ 64 ≤ (qS P : ℝ) ∧
+      (qS           P : ℝ) ≤ 2 * Real.log (P : ℝ) ^ 64 := by
   have hpow : (1 : ℝ) ≤ Real.log (P : ℝ) ^ 64 := one_le_pow₀ hL
   refine ⟨Nat.le_ceil _, ?_⟩
   have ht := Nat.ceil_lt_add_one (show 0 ≤ Real.log (P : ℝ)^64 by positivity)
-  dsimp [trackBCutoff]
+  dsimp [qS]
   linarith
 
-theorem trackBCutoff_pos (P : ℕ) (hL : 1 ≤ Real.log (P : ℝ)) :
-    0 < trackBCutoff P := by
-  have h := (one_le_pow₀ hL (n := 64)).trans (trackBCutoff_bounds P hL).1
-  have : 1 ≤ trackBCutoff P := by exact_mod_cast h
+theorem zf (P : ℕ) (hL : 1 ≤ Real.log (P : ℝ)) :
+    0 < qS           P := by
+  have h := (one_le_pow₀ hL (n := 64)).trans (zQ P hL).1
+  have : 1 ≤ qS           P := by exact_mod_cast h
   omega
 
-theorem trackBScaleCondition_sixteen_le (P : ℕ) (h : trackBScaleCondition P) :
+theorem qK (P : ℕ) (h : qI P) :
     16 ≤ P := by
   have hpow : (1 : ℝ) ≤ Real.log (P : ℝ)^400 := one_le_pow₀ h.1
   have : (16 : ℝ) ≤ P := by linarith [h.2]
   exact_mod_cast this
 
-theorem trackBCutoff_sq_sq_le (P : ℕ) (h : trackBScaleCondition P) :
-    (trackBCutoff P * trackBCutoff P)^2 ≤ P := by
-  have hb := (trackBCutoff_bounds P h.1).2
-  have he : (trackBCutoff P : ℝ)^4 ≤ (P : ℝ) := by
+theorem zr (P : ℕ) (h : qI P) :
+    (qS           P * qS           P)^2 ≤ P := by
+  have hb := (zQ P h.1).2
+  have he : (qS           P : ℝ)^4 ≤ (P : ℝ) := by
     calc
       _ ≤ (2*Real.log (P : ℝ)^64)^4 := pow_le_pow_left₀ (Nat.cast_nonneg _) hb 4
       _ = 16*Real.log (P : ℝ)^256 := by ring
       _ ≤ 16*Real.log (P : ℝ)^400 := mul_le_mul_of_nonneg_left
         (pow_le_pow_right₀ h.1 (by decide)) (by norm_num)
       _ ≤ _ := h.2
-  have he' : ((trackBCutoff P : ℝ)*trackBCutoff P)^2 ≤ (P : ℝ) := by
+  have he' : ((qS           P : ℝ)*qS           P)^2 ≤ (P : ℝ) := by
     convert he using 1; ring
   exact_mod_cast he'
 
-theorem trackBScaleCondition_sqrt_lower (P : ℕ) (h : trackBScaleCondition P) :
+theorem qk (P : ℕ) (h : qI P) :
     4 * Real.log (P : ℝ)^200 ≤ Real.sqrt (P : ℝ) := by
   apply (Real.le_sqrt (by positivity) (Nat.cast_nonneg P)).2
   convert h.2 using 1; ring
 
-theorem eventually_trackBScaleCondition : ∀ᶠ P : ℕ in atTop, trackBScaleCondition P := by
+theorem qc                              : ∀ᶠ P : ℕ in atTop, qI                   P := by
   have hsmall := (Real.isLittleO_pow_log_id_atTop (n := 400)).bound
     (show (0 : ℝ) < 1/16 by norm_num)
   have hn : Tendsto (fun P : ℕ => (P : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
@@ -3754,16 +3754,16 @@ open Filter Finset
 
 noncomputable section
 
-theorem trackBFrequency_positive_le (a : ℝ) (P : ℕ) (h : trackBScaleCondition P)
+theorem qx (a : ℝ) (P : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120) : 0 < a ∧ a ≤ (P : ℝ) := by
   have hP : (0 : ℝ) < P := by exact_mod_cast (show 0 < P by
-    have := trackBScaleCondition_sixteen_le P h; omega)
+    have := qK P h; omega)
   have hL : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le h.1
   exact ⟨(div_pos hP (pow_pos hL _)).trans_le hlo,
     hhi.trans (div_le_self hP.le (one_le_pow₀ h.1))⟩
 
-theorem trackBFrequency_sqrt_lower (a : ℝ) (P : ℕ) (h : trackBScaleCondition P)
+theorem trackBFrequency_sqrt_lower (a : ℝ) (P : ℕ) (h : qI P)
     (ha : 0 < a) (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a) :
     Real.sqrt (P : ℝ) ≤ Real.sqrt a * Real.log (P : ℝ)^65 := by
   have hL : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le h.1
@@ -3773,14 +3773,14 @@ theorem trackBFrequency_sqrt_lower (a : ℝ) (P : ℕ) (h : trackBScaleCondition
     _ ≤ a * Real.log (P : ℝ)^130 := (div_le_iff₀ (pow_pos hL _)).mp hlo
     _ = _ := by rw [mul_pow, Real.sq_sqrt ha.le]; ring
 
-theorem trackBFrequencyRoot_upper (a : ℝ) (P : ℕ) (h : trackBScaleCondition P)
+theorem trackBFrequencyRoot_upper (a : ℝ) (P : ℕ) (h : qI P)
     (ha : 0 < a) (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120) :
-    typeIIFrequencyRoot a P * Real.log (P : ℝ)^61 ≤ Real.sqrt (P : ℝ) := by
+    qF                  a P * Real.log (P : ℝ)^61 ≤ Real.sqrt (P : ℝ) := by
   let L := Real.log (P : ℝ)
   have hL : 0 < L := zero_lt_one.trans_le h.1
-  have hg := typeIIFrequencyRoot_pos a P ha h.1
-  have hg2 : typeIIFrequencyRoot a P ^ 2 = a/(32*L^3) := Real.sq_sqrt (by positivity)
-  have he : (typeIIFrequencyRoot a P * L^61)^2 = a*L^119/32 := by
+  have hg := qu a P ha h.1
+  have hg2 : qF                  a P ^ 2 = a/(32*L^3) := Real.sq_sqrt (by positivity)
+  have he : (qF                  a P * L^61)^2 = a*L^119/32 := by
     rw [mul_pow, hg2]
     field_simp
   have ha120 : a*L^120 ≤ (P : ℝ) := (le_div_iff₀ (pow_pos hL _)).mp hhi
@@ -3788,43 +3788,43 @@ theorem trackBFrequencyRoot_upper (a : ℝ) (P : ℕ) (h : trackBScaleCondition 
     (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h.1 (show 119 ≤ 120 by decide)) ha.le).trans ha120
   have hs := Real.sq_sqrt (Nat.cast_nonneg P : (0 : ℝ) ≤ P)
   have hS := Real.sqrt_nonneg (P : ℝ)
-  change typeIIFrequencyRoot a P * L^61 ≤ Real.sqrt (P : ℝ)
+  change qF a P * L^61 ≤ Real.sqrt (P : ℝ)
   nlinarith
 
-theorem trackBFrequencyRoot_lower (a : ℝ) (P : ℕ) (h : trackBScaleCondition P)
+theorem trackBFrequencyRoot_lower (a : ℝ) (P : ℕ) (h : qI P)
     (ha : 0 < a) (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a) :
-    Real.sqrt (P : ℝ) ≤ 6 * typeIIFrequencyRoot a P * Real.log (P : ℝ)^67 := by
+    Real.sqrt (P : ℝ) ≤ 6 * qF                  a P * Real.log (P : ℝ)^67 := by
   let L := Real.log (P : ℝ)
   have hL : 0 < L := zero_lt_one.trans_le h.1
-  have hg := typeIIFrequencyRoot_pos a P ha h.1
-  have hg2 : typeIIFrequencyRoot a P ^ 2 = a/(32*L^3) := Real.sq_sqrt (by positivity)
-  have he : (6*typeIIFrequencyRoot a P * L^67)^2 = (36/32 : ℝ)*(a*L^130)*L := by
+  have hg := qu a P ha h.1
+  have hg2 : qF                  a P ^ 2 = a/(32*L^3) := Real.sq_sqrt (by positivity)
+  have he : (6*qF                  a P * L^67)^2 = (36/32 : ℝ)*(a*L^130)*L := by
     rw [mul_pow, mul_pow, hg2]
     field_simp
     ring
   have ha130 : (P : ℝ) ≤ a*L^130 := (div_le_iff₀ (pow_pos hL _)).mp hlo
   apply Real.sqrt_le_iff.mpr
   refine ⟨by positivity, ?_⟩
-  change (P : ℝ) ≤ (6*typeIIFrequencyRoot a P * L^67)^2
+  change (P : ℝ) ≤ (6*qF a P * L^67)^2
   rw [he]
   have hm := mul_le_mul_of_nonneg_left h.1 (show 0 ≤ a*L^130 by positivity)
   nlinarith
 
-theorem typeIIUniformError_logSaving_le (a : ℝ) (P : ℕ) (h : trackBScaleCondition P)
+theorem typeIIUniformError_logSaving_le (a : ℝ) (P : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120) :
-    typeIIUniformError a P (trackBCutoff P) ≤ 22500 / Real.log (P : ℝ)^60 := by
+    qV                 a P (qS           P) ≤ 22500 / Real.log (P : ℝ)^60 := by
   let L := Real.log (P : ℝ)
-  let g := typeIIFrequencyRoot a P
+  let g := qF a P
   have hL : 0 < L := zero_lt_one.trans_le h.1
-  have ha := (trackBFrequency_positive_le a P h hlo hhi).1
-  have hg : 0 < g := typeIIFrequencyRoot_pos a P ha h.1
+  have ha := (qx a P h hlo hhi).1
+  have hg : 0 < g := qu a P ha h.1
   have hP : (0 : ℝ) < P := by exact_mod_cast (show 0 < P by
-    have := trackBScaleCondition_sixteen_le P h; omega)
+    have := qK P h; omega)
   have hS : 0 < Real.sqrt (P : ℝ) := Real.sqrt_pos.mpr hP
-  have hK : L^60 ≤ (trackBCutoff P : ℝ) :=
-    (pow_le_pow_right₀ h.1 (show 60 ≤ 64 by decide)).trans (trackBCutoff_bounds P h.1).1
-  have hd : 2/(trackBCutoff P : ℝ) ≤ 2/L^60 :=
+  have hK : L^60 ≤ (qS P : ℝ) :=
+    (pow_le_pow_right₀ h.1 (show 60 ≤ 64 by decide)).trans (zQ P h.1).1
+  have hd : 2/(qS P : ℝ) ≤ 2/L^60 :=
     div_le_div_of_nonneg_left (by norm_num) (pow_pos hL _) hK
   have hgu : g*L^60 ≤ Real.sqrt (P : ℝ) :=
     (mul_le_mul_of_nonneg_left (pow_le_pow_right₀ h.1 (show 60 ≤ 61 by decide)) hg.le).trans
@@ -3836,36 +3836,36 @@ theorem typeIIUniformError_logSaving_le (a : ℝ) (P : ℕ) (h : trackBScaleCond
     calc
       _ ≤ 4*L^200 := mul_le_mul_of_nonneg_left
         (pow_le_pow_right₀ h.1 (by decide)) (by norm_num)
-      _ ≤ Real.sqrt (P : ℝ) := trackBScaleCondition_sqrt_lower P h
+      _ ≤ Real.sqrt (P : ℝ) := qk P h
       _ ≤ _ := trackBFrequencyRoot_lower a P h ha hlo
   have hp' : (4*L^60)*L^67 ≤ (6*g)*L^67 := by convert hp using 1; ring
   have hgl := le_of_mul_le_mul_right hp' (pow_pos hL 67)
   have hl : 40/g ≤ 60/L^60 := by
     apply (div_le_div_iff₀ hg (pow_pos hL _)).2
     nlinarith
-  change 2/(trackBCutoff P : ℝ) + 20480*g/Real.sqrt (P : ℝ) + 40/g ≤ 22500/L^60
+  change 2/(qS P : ℝ) + 20480*g/Real.sqrt (P : ℝ) + 40/g ≤ 22500/L^60
   have hsum := add_le_add (add_le_add hd hu) hl
   have hden : 0 < L^60 := pow_pos hL _
   calc
     _ ≤ 2/L^60 + 20480/L^60 + 60/L^60 := hsum
     _ ≤ _ := by rw [← add_div, ← add_div]; exact div_le_div_of_nonneg_right (by norm_num) hden.le
 
-theorem sqrt_typeIIUniformError_logSaving_le (a : ℝ) (P : ℕ) (h : trackBScaleCondition P)
+theorem sqrt_typeIIUniformError_logSaving_le (a : ℝ) (P : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120) :
-    Real.sqrt (typeIIUniformError a P (trackBCutoff P)) ≤ 150/Real.log (P : ℝ)^30 := by
+    Real.sqrt (qV                 a P (qS           P)) ≤ 150/Real.log (P : ℝ)^30 := by
   have hL : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le h.1
   apply Real.sqrt_le_iff.mpr
   refine ⟨by positivity, (typeIIUniformError_logSaving_le a P h hlo hhi).trans_eq ?_⟩
   field_simp
   ring
 
-theorem trackBEndpoint_log_bounds (C : ℝ) (P X : ℕ) (h : trackBScaleCondition P)
+theorem qY (C : ℝ) (P X : ℕ) (h : qI P)
     (hCP : C ≤ (P : ℝ)) (hPX : P ≤ X) (hX : (X : ℝ) ≤ C*P) :
     Real.log (X : ℝ) ≤ 2*Real.log (P : ℝ) ∧
     Real.log (X+1 : ℕ) ≤ 3*Real.log (P : ℝ) ∧
-    typeIICommonLog X ≤ 4*Real.log (P : ℝ) := by
-  have hP16 : (16 : ℝ) ≤ P := by exact_mod_cast trackBScaleCondition_sixteen_le P h
+    qE              X ≤ 4*Real.log (P : ℝ) := by
+  have hP16 : (16 : ℝ) ≤ P := by exact_mod_cast qK P h
   have hP1 : (1 : ℝ) ≤ P := by linarith
   have hP0 : (0 : ℝ) < P := by linarith
   have hX0 : (0 : ℝ) < X := hP0.trans_le (by exact_mod_cast hPX)
@@ -3883,47 +3883,47 @@ theorem trackBEndpoint_log_bounds (C : ℝ) (P X : ℕ) (h : trackBScaleConditio
       _ = _ := by rw [Real.log_pow]; norm_num
   · have ht := Real.log_le_log (by positivity : (0 : ℝ) < 2*X+1) hX23
     rw [Real.log_pow] at ht
-    dsimp [typeIICommonLog]
+    dsimp [qE]
     norm_num at ht
     linarith [h.1]
 
 theorem norm_weightedArithmeticSum_typeII_le_logSaving
-    (a C : ℝ) (P Y X : ℕ) (h : trackBScaleCondition P)
+    (a C : ℝ) (P Y X : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120)
     (hC : 1 ≤ C) (hCP : C ≤ (P : ℝ))
     (hPX : P ≤ X) (hX : (X : ℝ) ≤ C*P) (hYX : Y ≤ X) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a)
-      (vaughanTypeII (trackBCutoff P) (trackBCutoff P))‖ ≤
+    ‖weightedArithmeticSum (Ioc P Y) (qC a)
+      (vaughanTypeII (qS P) (qS P))‖ ≤
       691200 * C * P / Real.log (P : ℝ)^25 := by
-  have ha := trackBFrequency_positive_le a P h hlo hhi
+  have ha := qx a P h hlo hhi
   have hL : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le h.1
   have hCr : 0 < C := zero_lt_one.trans_le hC
-  have hP : 0 < P := by have := trackBScaleCondition_sixteen_le P h; omega
+  have hP : 0 < P := by have := qK P h; omega
   have ht := norm_weightedArithmeticSum_typeII_le_uniform_endpoint a C
-    (trackBCutoff P) (trackBCutoff P) P Y X ha.1 ha.2 hCr hP h.1 hCP hX hYX
-    (trackBCutoff_pos P h.1) (trackBCutoff_pos P h.1)
+    (qS P) (qS P) P Y X ha.1 ha.2 hCr hP h.1 hCP hX hYX
+    (zf P h.1) (zf P h.1)
   simp only [min_self] at ht
-  obtain ⟨hlogX, hlogX1, hHX⟩ := trackBEndpoint_log_bounds C P X h hCP hPX hX
+  obtain ⟨hlogX, hlogX1, hHX⟩ := qY C P X h hCP hPX hX
   have herr := sqrt_typeIIUniformError_logSaving_le a P h hlo hhi
   have hlogX0 := Real.log_natCast_nonneg X
-  have hHX0 : 0 ≤ typeIICommonLog X := zero_le_one.trans (one_le_typeIICommonLog X)
+  have hHX0 : 0 ≤ qE X := zero_le_one.trans (qi X)
   refine ht.trans ?_
   calc
     _ ≤ 18*(C*P)*(2*Real.log (P : ℝ))^2*(4*Real.log (P : ℝ))^3*
         (150/Real.log (P : ℝ)^30) := by gcongr
     _ = _ := by field_simp; ring
 
-theorem typeIOuterBound_le_polylog (a C : ℝ) (P D : ℕ) (h : trackBScaleCondition P)
+theorem zc (a C : ℝ) (P D : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120)
     (hC : 1 ≤ C) (hD : 0 < D) (hDP : D ≤ P)
     (hDb : (D : ℝ) ≤ 4*Real.log (P : ℝ)^128) :
-    typeIOuterBound a C P D ≤
+    qd a C P D ≤
       280*C^2*Real.sqrt (P : ℝ)*Real.log (P : ℝ)^128 := by
   let L := Real.log (P : ℝ)
   let S := Real.sqrt (P : ℝ)
-  have ha := trackBFrequency_positive_le a P h hlo hhi
+  have ha := qx a P h hlo hhi
   have hL : 0 < L := zero_lt_one.trans_le h.1
   have hC0 : 0 < C := zero_lt_one.trans_le hC
   have hCC : C ≤ C^2 := by nlinarith
@@ -3959,7 +3959,7 @@ theorem typeIOuterBound_le_polylog (a C : ℝ) (P D : ℕ) (h : trackBScaleCondi
     _ ≤ 240*C^2*S*L^128 + 40*C^2*S*L^128 := add_le_add hfirst hsecond
     _ = _ := by ring
 
-theorem sqrt_mul_log_pow_le_logSaving (P : ℕ) (h : trackBScaleCondition P) :
+theorem sqrt_mul_log_pow_le_logSaving (P : ℕ) (h : qI P) :
     Real.sqrt (P : ℝ)*Real.log (P : ℝ)^129 ≤ (P : ℝ)/Real.log (P : ℝ)^25 := by
   let L := Real.log (P : ℝ)
   have hL : 0 < L := zero_lt_one.trans_le h.1
@@ -3967,7 +3967,7 @@ theorem sqrt_mul_log_pow_le_logSaving (P : ℕ) (h : trackBScaleCondition P) :
     calc
       _ ≤ L^200 := pow_le_pow_right₀ h.1 (by decide)
       _ ≤ 4*L^200 := by nlinarith [pow_nonneg hL.le 200]
-      _ ≤ _ := trackBScaleCondition_sqrt_lower P h
+      _ ≤ _ := qk P h
   apply (le_div_iff₀ (pow_pos hL 25)).2
   calc
     _ = Real.sqrt (P : ℝ)*L^154 := by ring
@@ -3975,25 +3975,25 @@ theorem sqrt_mul_log_pow_le_logSaving (P : ℕ) (h : trackBScaleCondition P) :
     _ = _ := Real.sq_sqrt (Nat.cast_nonneg P)
 
 theorem norm_weightedArithmeticSum_typeI_le_logSaving
-    (a C : ℝ) (P Y X : ℕ) (h : trackBScaleCondition P)
+    (a C : ℝ) (P Y X : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120)
     (hC : 1 ≤ C) (hCP : C ≤ (P : ℝ))
     (hPX : P ≤ X) (hX : (X : ℝ) ≤ C*P) (hYX : Y ≤ X) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeILog (trackBCutoff P))‖ +
-      ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a)
-        (vaughanTypeILambda (trackBCutoff P) (trackBCutoff P))‖ ≤
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeILog (qS P))‖ +
+      ‖weightedArithmeticSum (Ioc P Y) (qC a)
+        (vaughanTypeILambda (qS P) (qS P))‖ ≤
       1960*C^2*P/Real.log (P : ℝ)^25 := by
-  let K := trackBCutoff P
+  let K := qS P
   let L := Real.log (P : ℝ)
   let B := 280*C^2*Real.sqrt (P : ℝ)*L^128
   have hL : 0 < L := zero_lt_one.trans_le h.1
   have hC0 : 0 < C := zero_lt_one.trans_le hC
-  have ha := trackBFrequency_positive_le a P h hlo hhi
-  have hP : 0 < P := by have := trackBScaleCondition_sixteen_le P h; omega
-  have hK : 0 < K := trackBCutoff_pos P h.1
+  have ha := qx a P h hlo hhi
+  have hP : 0 < P := by have := qK P h; omega
+  have hK : 0 < K := zf P h.1
   have hKK : 0 < K*K := Nat.mul_pos hK hK
-  have hKKsq : (K*K)^2 ≤ P := trackBCutoff_sq_sq_le P h
+  have hKKsq : (K*K)^2 ≤ P := zr P h
   have hKKP : K*K ≤ P := (Nat.le_self_pow (by decide) (K*K)).trans hKKsq
   have hKK' : K^2 ≤ P := by simpa [pow_two] using hKKP
   have hKleKK : K ≤ K*K := Nat.le_mul_of_pos_right K hK
@@ -4001,18 +4001,18 @@ theorem norm_weightedArithmeticSum_typeI_le_logSaving
   have hKKb : (K*K : ℕ) ≤ 4*L^128 := by
     calc
       ((K*K : ℕ) : ℝ) = (K : ℝ)^2 := by push_cast; ring
-      _ ≤ (2*L^64)^2 := pow_le_pow_left₀ (Nat.cast_nonneg _) (trackBCutoff_bounds P h.1).2 2
+      _ ≤ (2*L^64)^2 := pow_le_pow_left₀ (Nat.cast_nonneg _) (zQ P h.1).2 2
       _ = _ := by ring
   have hKb : (K : ℝ) ≤ 4*L^128 := (by exact_mod_cast hKleKK : (K : ℝ) ≤ (K*K : ℕ)).trans hKKb
-  have hB1 : typeIOuterBound a C P K ≤ B := typeIOuterBound_le_polylog a C P K
+  have hB1 : qd a C P K ≤ B := zc a C P K
     h hlo hhi hC hK hKP hKb
-  have hB2 : typeIOuterBound a C P (K*K) ≤ B := typeIOuterBound_le_polylog a C P (K*K)
+  have hB2 : qd a C P (K*K) ≤ B := zc a C P (K*K)
     h hlo hhi hC hKK hKKP hKKb
   have hB0 : 0 ≤ B := by dsimp [B]; positivity
-  have hB10 := typeIOuterBound_nonneg a C P K hC0.le
-  have hB20 := typeIOuterBound_nonneg a C P (K*K) hC0.le
+  have hB10 := zo a C P K hC0.le
+  have hB20 := zo a C P (K*K) hC0.le
   have hY : (Y : ℝ) ≤ C*P := (show (Y : ℝ) ≤ X by exact_mod_cast hYX).trans hX
-  have hlogX1 := (trackBEndpoint_log_bounds C P X h hCP hPX hX).2.1
+  have hlogX1 := (qY C P X h hCP hPX hX).2.1
   have hlogY1 : Real.log (Y+1 : ℕ) ≤ 3*L :=
     (Real.log_le_log (by positivity) (by exact_mod_cast Nat.add_le_add_right hYX 1)).trans hlogX1
   have hlogKK : Real.log (K*K : ℕ) ≤ L :=
@@ -4024,8 +4024,8 @@ theorem norm_weightedArithmeticSum_typeI_le_logSaving
   have hI2 := norm_weightedArithmeticSum_typeILambda_le a C K K P Y
     ha.1 ha.2 hC hP h.1 hCP hY hKKsq
   calc
-    _ ≤ 2*Real.log (Y+1 : ℕ)*typeIOuterBound a C P K +
-        Real.log (K*K : ℕ)*typeIOuterBound a C P (K*K) := add_le_add hI1 hI2
+    _ ≤ 2*Real.log (Y+1 : ℕ)*qd a C P K +
+        Real.log (K*K : ℕ)*qd a C P (K*K) := add_le_add hI1 hI2
     _ ≤ 2*(3*L)*B + L*B := by gcongr
     _ = 1960*C^2*(Real.sqrt (P : ℝ)*L^129) := by dsimp [B]; ring
     _ ≤ 1960*C^2*((P : ℝ)/L^25) := mul_le_mul_of_nonneg_left
@@ -4033,27 +4033,27 @@ theorem norm_weightedArithmeticSum_typeI_le_logSaving
     _ = _ := by ring
 
 theorem norm_weightedArithmeticSum_vonMangoldt_le_logSaving
-    (a C : ℝ) (P Y X : ℕ) (h : trackBScaleCondition P)
+    (a C : ℝ) (P Y X : ℕ) (h : qI P)
     (hlo : (P : ℝ)/Real.log (P : ℝ)^130 ≤ a)
     (hhi : a ≤ (P : ℝ)/Real.log (P : ℝ)^120)
     (hC : 1 ≤ C) (hCP : C ≤ (P : ℝ))
     (hPX : P ≤ X) (hX : (X : ℝ) ≤ C*P) (hYX : Y ≤ X) :
-    ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) ArithmeticFunction.vonMangoldt‖ ≤
+    ‖weightedArithmeticSum (Ioc P Y) (qC a) ArithmeticFunction.vonMangoldt‖ ≤
       1000000*C^2*P/Real.log (P : ℝ)^25 := by
-  let K := trackBCutoff P
-  have hK : 0 < K := trackBCutoff_pos P h.1
+  let K := qS P
+  have hK : 0 < K := zf P h.1
   have hKKP : K*K ≤ P :=
-    (Nat.le_self_pow (by decide) (K*K)).trans (trackBCutoff_sq_sq_le P h)
+    (Nat.le_self_pow (by decide) (K*K)).trans (zr P h)
   have hKP : K ≤ P := (Nat.le_mul_of_pos_right K hK).trans hKKP
-  have hlow := weightedArithmeticSum_lambdaLE_eq_zero K (Ioc P Y) (reciprocalLogWeight a)
+  have hlow := weightedArithmeticSum_lambdaLE_eq_zero K (Ioc P Y) (qC a)
     (fun n hn => hKP.trans_lt (mem_Ioc.mp hn).1)
   have hI := norm_weightedArithmeticSum_typeI_le_logSaving a C P Y X h hlo hhi hC hCP hPX hX hYX
   have hII := norm_weightedArithmeticSum_typeII_le_logSaving a C P Y X h hlo hhi hC hCP hPX hX hYX
   rw [vaughan_weighted_sum K K, hlow, zero_add]
   have ht := (norm_add_le
-    (weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeILog K) -
-      weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeILambda K K))
-    (weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) (vaughanTypeII K K))).trans
+    (weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeILog K) -
+      weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeILambda K K))
+    (weightedArithmeticSum (Ioc P Y) (qC a) (vaughanTypeII K K))).trans
     (add_le_add ((norm_sub_le _ _).trans hI) hII)
   refine ht.trans ?_
   rw [← add_div]
@@ -4066,11 +4066,11 @@ theorem eventually_vonMangoldt_logSaving (C : ℝ) (hC : 1 ≤ C) :
     ∀ᶠ P : ℕ in atTop, ∀ a : ℝ,
       (P : ℝ)/Real.log (P : ℝ)^130 ≤ a → a ≤ (P : ℝ)/Real.log (P : ℝ)^120 →
       ∀ Y X : ℕ, P ≤ X → (X : ℝ) ≤ C*P → Y ≤ X →
-      ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) ArithmeticFunction.vonMangoldt‖ ≤
+      ‖weightedArithmeticSum (Ioc P Y) (qC a) ArithmeticFunction.vonMangoldt‖ ≤
         1000000*C^2*P/Real.log (P : ℝ)^25 := by
   have hCP : ∀ᶠ P : ℕ in atTop, C ≤ (P : ℝ) :=
     tendsto_natCast_atTop_atTop.eventually (eventually_ge_atTop C)
-  filter_upwards [eventually_trackBScaleCondition, hCP] with P hp hcp
+  filter_upwards [qc, hCP] with P hp hcp
   intro a hlo hhi Y X hPX hX hYX
   exact norm_weightedArithmeticSum_vonMangoldt_le_logSaving a C P Y X hp hlo hhi hC hcp hPX hX hYX
 
@@ -4090,20 +4090,20 @@ open scoped ComplexConjugate
 
 noncomputable section
 
-theorem phaseCharacter_neg_eq_conj (a : ℝ) : phaseCharacter (-a) = conj (phaseCharacter a) := by
-  have h := (phaseCharacter_mul_conj 0 a).symm
-  simpa only [show phaseCharacter 0 = 1 by simp [phaseCharacter], one_mul, zero_sub] using h
+theorem phaseCharacter_neg_eq_conj (a : ℝ) : qA             (-a) = conj (qA             a) := by
+  have h := (zS 0 a).symm
+  simpa only [show qA             0 = 1 by simp [qA], one_mul, zero_sub] using h
 
 theorem weightedArithmeticSum_neg_frequency (A : ArithmeticFunction ℝ) (a : ℝ) (I : Finset ℕ) :
-    weightedArithmeticSum I (reciprocalLogWeight (-a)) A =
-      conj (weightedArithmeticSum I (reciprocalLogWeight a) A) := by
+    weightedArithmeticSum I (qC (-a)) A =
+      conj (weightedArithmeticSum I (qC                  a) A) := by
   unfold weightedArithmeticSum
-  simp only [map_sum, map_mul, Complex.conj_ofReal, reciprocalLogWeight, neg_div,
+  simp only [map_sum, map_mul, Complex.conj_ofReal, qC, neg_div,
     phaseCharacter_neg_eq_conj]
 
 theorem norm_weightedArithmeticSum_abs_frequency (A : ArithmeticFunction ℝ) (a : ℝ) (I : Finset ℕ) :
-    ‖weightedArithmeticSum I (reciprocalLogWeight |a|) A‖ =
-      ‖weightedArithmeticSum I (reciprocalLogWeight a) A‖ := by
+    ‖weightedArithmeticSum I (qC |a|) A‖ =
+      ‖weightedArithmeticSum I (qC                  a) A‖ := by
   by_cases ha : 0 ≤ a
   · rw [abs_of_nonneg ha]
   · rw [abs_of_neg (lt_of_not_ge ha), weightedArithmeticSum_neg_frequency, Complex.norm_conj]
@@ -4112,7 +4112,7 @@ theorem eventually_vonMangoldt_signed_logSaving (C : ℝ) (hC : 1 ≤ C) :
     ∀ᶠ P : ℕ in atTop, ∀ a : ℝ,
       (P : ℝ)/Real.log (P : ℝ)^130 ≤ |a| → |a| ≤ (P : ℝ)/Real.log (P : ℝ)^120 →
       ∀ Y X : ℕ, P ≤ X → (X : ℝ) ≤ C*P → Y ≤ X →
-      ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight a) ArithmeticFunction.vonMangoldt‖ ≤
+      ‖weightedArithmeticSum (Ioc P Y) (qC a) ArithmeticFunction.vonMangoldt‖ ≤
         1000000*C^2*P/Real.log (P : ℝ)^25 := by
   filter_upwards [eventually_vonMangoldt_logSaving C hC] with P hp
   intro a hlo hhi Y X hPX hX hYX
@@ -4123,13 +4123,13 @@ theorem eventually_vonMangoldt_harmonics_logSaving (C : ℝ) (hC : 1 ≤ C) :
       (P : ℝ)/Real.log (P : ℝ)^130 ≤ t → t ≤ (P : ℝ)/Real.log (P : ℝ)^126 →
       ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| ≤ Real.log (P : ℝ)^6 →
       ∀ Y X : ℕ, P ≤ X → (X : ℝ) ≤ C*P → Y ≤ X →
-      ‖weightedArithmeticSum (Ioc P Y) (reciprocalLogWeight ((k : ℝ)*t))
+      ‖weightedArithmeticSum (Ioc P Y) (qC ((k : ℝ)*t))
         ArithmeticFunction.vonMangoldt‖ ≤ 1000000*C^2*P/Real.log (P : ℝ)^25 := by
   filter_upwards [eventually_vonMangoldt_signed_logSaving C hC,
-    eventually_trackBScaleCondition] with P hp hs
+    qc] with P hp hs
   intro t htlo hthi k hk hkhi Y X hPX hX hYX
   have hP : (0 : ℝ) < P := by exact_mod_cast (show 0 < P by
-    have := trackBScaleCondition_sixteen_le P hs; omega)
+    have := qK P hs; omega)
   have hL : 0 < Real.log (P : ℝ) := zero_lt_one.trans_le hs.1
   have ht : 0 < t := (div_pos hP (pow_pos hL _)).trans_le htlo
   have hklo : (1 : ℝ) ≤ |(k : ℝ)| := by exact_mod_cast Int.one_le_abs hk
@@ -4160,25 +4160,25 @@ open scoped ComplexConjugate
 
 noncomputable section
 
-def fejerPhaseSum (K : ℕ) (u : ℝ) : ℂ :=
-  ∑ j ∈ range K, phaseCharacter ((j : ℝ)*u)
+def qo (K : ℕ) (u : ℝ) : ℂ :=
+  ∑ j ∈ range K, qA ((j : ℝ)*u)
 
-def finiteFejerKernel (K : ℕ) (u : ℝ) : ℝ := ‖fejerPhaseSum K u‖^2 / (K : ℝ)^2
+def qb (K : ℕ) (u : ℝ) : ℝ := ‖qo K u‖^2 / (K : ℝ)^2
 
-def inPhaseWindow (c b u : ℝ) : Prop :=
+def qq (c b u : ℝ) : Prop :=
   Int.fract (u-c) ≤ b ∨ 1-b ≤ Int.fract (u-c)
 
-instance (c b u : ℝ) : Decidable (inPhaseWindow c b u) :=
+instance (c b u : ℝ) : Decidable (qq c b u) :=
   inferInstanceAs (Decidable (Int.fract (u-c) ≤ b ∨ 1-b ≤ Int.fract (u-c)))
 
-def fejerLeakage (K : ℕ) (b : ℝ) : ℝ := 1 / (4*(K : ℝ)^2*b^2)
+def qr (K : ℕ) (b : ℝ) : ℝ := 1 / (4*(K : ℝ)^2*b^2)
 
-def finiteFejerMinorant (K : ℕ) (c b u : ℝ) : ℝ :=
-  finiteFejerKernel K (u-c) - fejerLeakage K b
+def zA (K : ℕ) (c b u : ℝ) : ℝ :=
+  qb K (u-c) - qr K b
 
 theorem inPhaseWindow_iff_fract_mem (c b u : ℝ) (hb : 0 < b)
     (hlo : 0 < c-b) (hhi : c+b < 1) :
-    inPhaseWindow c b u ↔ c-b ≤ Int.fract u ∧ Int.fract u ≤ c+b := by
+    qq            c b u ↔ c-b ≤ Int.fract u ∧ Int.fract u ≤ c+b := by
   let f := Int.fract u
   have hf0 : 0 ≤ f := Int.fract_nonneg u
   have hf1 : f < 1 := Int.fract_lt_one u
@@ -4187,7 +4187,7 @@ theorem inPhaseWindow_iff_fract_mem (c b u : ℝ) (hb : 0 < b)
     refine ⟨⌊u⌋, ?_⟩
     change (u-c)-(Int.fract u-c) = (⌊u⌋ : ℝ)
     linarith [Int.fract_add_floor u]
-  unfold inPhaseWindow
+  unfold qq
   rw [hfract]
   change Int.fract (f-c) ≤ b ∨ 1-b ≤ Int.fract (f-c) ↔ c-b ≤ f ∧ f ≤ c+b
   by_cases hfc : c ≤ f
@@ -4207,50 +4207,50 @@ theorem inPhaseWindow_iff_fract_mem (c b u : ℝ) (hb : 0 < b)
       right
       linarith
 
-theorem phaseCharacter_fract (u : ℝ) : phaseCharacter (Int.fract u) = phaseCharacter u := by
-  exact phaseCharacter_sub_int u ⌊u⌋
+theorem zt                   (u : ℝ) : qA             (Int.fract u) = qA             u := by
+  exact zq u ⌊u⌋
 
 theorem fejerPhaseSum_mul_one_sub (K : ℕ) (u : ℝ) :
-    fejerPhaseSum K u * (1-phaseCharacter u) = 1-phaseCharacter ((K : ℝ)*u) := by
+    qo            K u * (1-qA             u) = 1-qA             ((K : ℝ)*u) := by
   induction K with
-  | zero => simp [fejerPhaseSum, phaseCharacter]
+  | zero => simp [qo, qA]
   | succ K ih =>
-    have hphase : phaseCharacter (((K+1 : ℕ) : ℝ)*u) =
-        phaseCharacter ((K : ℝ)*u) * phaseCharacter u := by
-      rw [show (((K+1 : ℕ) : ℝ)*u) = (K : ℝ)*u+u by push_cast; ring, phaseCharacter_add]
-    simp only [fejerPhaseSum, sum_range_succ] at ih ⊢
+    have hphase : qA (((K+1 : ℕ) : ℝ)*u) =
+        qA             ((K : ℝ)*u) * qA             u := by
+      rw [show (((K+1 : ℕ) : ℝ)*u) = (K : ℝ)*u+u by push_cast; ring, zU]
+    simp only [qo, sum_range_succ] at ih ⊢
     rw [hphase, add_mul, ih]
     ring
 
-theorem norm_fejerPhaseSum_le (K : ℕ) (u : ℝ) : ‖fejerPhaseSum K u‖ ≤ K := by
+theorem norm_fejerPhaseSum_le (K : ℕ) (u : ℝ) : ‖qo            K u‖ ≤ K := by
   calc
-    _ ≤ ∑ j ∈ range K, ‖phaseCharacter ((j : ℝ)*u)‖ := norm_sum_le _ _
+    _ ≤ ∑ j ∈ range K, ‖qA ((j : ℝ)*u)‖ := norm_sum_le _ _
     _ = _ := by simp
 
-theorem finiteFejerKernel_le_one (K : ℕ) (u : ℝ) : finiteFejerKernel K u ≤ 1 := by
+theorem finiteFejerKernel_le_one (K : ℕ) (u : ℝ) : qb                K u ≤ 1 := by
   by_cases hK : K = 0
-  · simp [finiteFejerKernel, hK]
+  · simp [qb, hK]
   · have hKr : (0 : ℝ) < K := by exact_mod_cast Nat.pos_of_ne_zero hK
     apply (div_le_one (pow_pos hKr 2)).2
     exact pow_le_pow_left₀ (norm_nonneg _) (norm_fejerPhaseSum_le K u) 2
 
 theorem norm_fejerPhaseSum_le_of_far (K : ℕ) (u b : ℝ) (hb : 0 < b)
     (hlo : b ≤ Int.fract u) (hhi : Int.fract u ≤ 1-b) :
-    ‖fejerPhaseSum K u‖ ≤ 1/(2*b) := by
+    ‖qo            K u‖ ≤ 1/(2*b) := by
   have hf0 : 0 < Int.fract u := hb.trans_le hlo
   have hf1 : Int.fract u < 1 := by linarith
-  have hne : 1-phaseCharacter u ≠ 0 := by
-    rw [← phaseCharacter_fract u]
-    exact one_sub_phaseCharacter_ne_zero _ hf0 hf1
-  have he : fejerPhaseSum K u = (1-phaseCharacter ((K : ℝ)*u))*phaseResolvent u := by
-    have ht := congrArg (fun z : ℂ => z * (1-phaseCharacter u)⁻¹)
+  have hne : 1-qA             u ≠ 0 := by
+    rw [← zt u]
+    exact zD _ hf0 hf1
+  have he : qo            K u = (1-qA             ((K : ℝ)*u))*qH             u := by
+    have ht := congrArg (fun z : ℂ => z * (1-qA u)⁻¹)
       (fejerPhaseSum_mul_one_sub K u)
-    simpa only [mul_assoc, mul_inv_cancel₀ hne, mul_one, phaseResolvent] using ht
-  have hr : ‖phaseResolvent u‖ ≤ 1/(4*b) := by
-    have ht := norm_phaseResolvent_le b (Int.fract u) hb hlo hhi
-    simpa only [phaseResolvent, phaseCharacter_fract] using ht
-  have hnum : ‖1-phaseCharacter ((K : ℝ)*u)‖ ≤ 2 := by
-    convert norm_sub_le (1 : ℂ) (phaseCharacter ((K : ℝ)*u)) using 1; norm_num
+    simpa only [mul_assoc, mul_inv_cancel₀ hne, mul_one, qH] using ht
+  have hr : ‖qH             u‖ ≤ 1/(4*b) := by
+    have ht := zV b (Int.fract u) hb hlo hhi
+    simpa only [qH, zt] using ht
+  have hnum : ‖1-qA             ((K : ℝ)*u)‖ ≤ 2 := by
+    convert norm_sub_le (1 : ℂ) (qA ((K : ℝ)*u)) using 1; norm_num
   rw [he, norm_mul]
   calc
     _ ≤ 2*(1/(4*b)) := mul_le_mul hnum hr (norm_nonneg _) (by norm_num)
@@ -4258,32 +4258,32 @@ theorem norm_fejerPhaseSum_le_of_far (K : ℕ) (u b : ℝ) (hb : 0 < b)
 
 theorem finiteFejerKernel_le_leakage (K : ℕ) (u b : ℝ) (hK : 0 < K) (hb : 0 < b)
     (hlo : b ≤ Int.fract u) (hhi : Int.fract u ≤ 1-b) :
-    finiteFejerKernel K u ≤ fejerLeakage K b := by
+    qb                K u ≤ qr           K b := by
   have hKr : (0 : ℝ) < K := by exact_mod_cast hK
   calc
     _ ≤ (1/(2*b))^2/(K : ℝ)^2 := div_le_div_of_nonneg_right
       (pow_le_pow_left₀ (norm_nonneg _) (norm_fejerPhaseSum_le_of_far K u b hb hlo hhi) 2)
       (sq_nonneg _)
-    _ = _ := by unfold fejerLeakage; field_simp; ring
+    _ = _ := by unfold qr; field_simp; ring
 
 theorem finiteFejerMinorant_le_indicator (K : ℕ) (c b u : ℝ) (hK : 0 < K) (hb : 0 < b) :
-    finiteFejerMinorant K c b u ≤ if inPhaseWindow c b u then 1 else 0 := by
+    zA                  K c b u ≤ if qq            c b u then 1 else 0 := by
   classical
-  have he0 : 0 ≤ fejerLeakage K b := by unfold fejerLeakage; positivity
-  by_cases hw : inPhaseWindow c b u
-  · simp only [if_pos hw, finiteFejerMinorant]
+  have he0 : 0 ≤ qr           K b := by unfold qr; positivity
+  by_cases hw : qq c b u
+  · simp only [if_pos hw, zA]
     linarith [finiteFejerKernel_le_one K (u-c)]
-  · simp only [if_neg hw, finiteFejerMinorant]
+  · simp only [if_neg hw, zA]
     have hfar : b ≤ Int.fract (u-c) ∧ Int.fract (u-c) ≤ 1-b := by
-      simp only [inPhaseWindow, not_or] at hw
+      simp only [qq, not_or] at hw
       exact ⟨(lt_of_not_ge hw.1).le, (lt_of_not_ge hw.2).le⟩
     linarith [finiteFejerKernel_le_leakage K (u-c) b hK hb hfar.1 hfar.2]
 
 theorem fejer_constant_coefficient_lower (K : ℕ) (b : ℝ) (hK : 0 < K) (_hb : 0 < b)
     (hwidth : 1 ≤ 2*(K : ℝ)*b^2) :
-    1/(2*(K : ℝ)) ≤ 1/(K : ℝ) - fejerLeakage K b := by
+    1/(2*(K : ℝ)) ≤ 1/(K : ℝ) - qr           K b := by
   have hKr : (0 : ℝ) < K := by exact_mod_cast hK
-  have he : fejerLeakage K b ≤ 1/(2*(K : ℝ)) := by
+  have he : qr           K b ≤ 1/(2*(K : ℝ)) := by
     apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
     nlinarith [mul_le_mul_of_nonneg_left hwidth (show 0 ≤ 2*(K : ℝ) by positivity)]
   have hid : 1/(K : ℝ) = 1/(2*(K : ℝ)) + 1/(2*(K : ℝ)) := by ring
@@ -4305,43 +4305,43 @@ open scoped ComplexConjugate
 
 noncomputable section
 
-def weightedPhaseSum {α : Type*} (I : Finset α) (w u : α → ℝ) (k : ℤ) : ℂ :=
-  ∑ r ∈ I, (w r : ℂ)*phaseCharacter ((k : ℝ)*u r)
+def qe {α : Type*} (I : Finset α) (w u : α → ℝ) (k : ℤ) : ℂ :=
+  ∑ r ∈ I, (w r : ℂ)*qA ((k : ℝ)*u r)
 
 theorem weightedPhaseSum_shift {α : Type*} (I : Finset α) (w u : α → ℝ) (k : ℤ) (c : ℝ) :
-    weightedPhaseSum I w (fun r => u r-c) k =
-      phaseCharacter (-(k : ℝ)*c)*weightedPhaseSum I w u k := by
-  unfold weightedPhaseSum
+    qe I w (fun r => u r-c) k =
+      qA             (-(k : ℝ)*c)*qe               I w u k := by
+  unfold qe
   rw [mul_sum]
   apply sum_congr rfl
   intro r _
-  rw [show (k : ℝ)*(u r-c) = -(k : ℝ)*c+(k : ℝ)*u r by ring, phaseCharacter_add]
+  rw [show (k : ℝ)*(u r-c) = -(k : ℝ)*c+(k : ℝ)*u r by ring, zU]
   ring
 
 theorem norm_weightedPhaseSum_shift {α : Type*} (I : Finset α) (w u : α → ℝ) (k : ℤ) (c : ℝ) :
-    ‖weightedPhaseSum I w (fun r => u r-c) k‖ = ‖weightedPhaseSum I w u k‖ := by
+    ‖qe               I w (fun r => u r-c) k‖ = ‖qe               I w u k‖ := by
   rw [weightedPhaseSum_shift, norm_mul, norm_phaseCharacter, one_mul]
 
 theorem fejerPhaseSum_sq_expand (K : ℕ) (u : ℝ) :
-    ((‖fejerPhaseSum K u‖^2 : ℝ) : ℂ) =
-      ∑ i ∈ range K, ∑ j ∈ range K, phaseCharacter (((i : ℝ)-(j : ℝ))*u) := by
+    ((‖qo K u‖^2 : ℝ) : ℂ) =
+      ∑ i ∈ range K, ∑ j ∈ range K, qA             (((i : ℝ)-(j : ℝ))*u) := by
   rw [Complex.ofReal_pow, ← Complex.mul_conj']
-  simp only [fejerPhaseSum, map_sum]
+  simp only [qo, map_sum]
   rw [sum_mul]
   simp only [mul_sum]
   apply sum_congr rfl
   intro i _
   apply sum_congr rfl
   intro j _
-  rw [phaseCharacter_mul_conj]
+  rw [zS]
   congr 1
   ring
 
 theorem weighted_fejerPhaseSum_sq_expand {α : Type*}
     (I : Finset α) (w u : α → ℝ) (K : ℕ) (c : ℝ) :
-    ((∑ r ∈ I, w r*‖fejerPhaseSum K (u r-c)‖^2 : ℝ) : ℂ) =
+    ((∑ r ∈ I, w r*‖qo K (u r-c)‖^2 : ℝ) : ℂ) =
       ∑ i ∈ range K, ∑ j ∈ range K,
-        ∑ r ∈ I, (w r : ℂ)*phaseCharacter (((i : ℝ)-(j : ℝ))*(u r-c)) := by
+        ∑ r ∈ I, (w r : ℂ)*qA             (((i : ℝ)-(j : ℝ))*(u r-c)) := by
   simp only [Complex.ofReal_sum, Complex.ofReal_mul, fejerPhaseSum_sq_expand, mul_sum]
   rw [sum_comm]
   apply sum_congr rfl
@@ -4362,12 +4362,12 @@ theorem fejer_pair_frequency (K i j : ℕ) (hi : i ∈ range K) (hj : j ∈ rang
 
 theorem abs_weighted_finiteFejerKernel_sub_mean_le {α : Type*}
     (I : Finset α) (w u : α → ℝ) (K : ℕ) (c E : ℝ) (hK : 0 < K) (hE : 0 ≤ E)
-    (hfreq : ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| < (K : ℝ) → ‖weightedPhaseSum I w u k‖ ≤ E) :
-    |(∑ r ∈ I, w r*finiteFejerKernel K (u r-c)) - (∑ r ∈ I, w r)/(K : ℝ)| ≤ E := by
+    (hfreq : ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| < (K : ℝ) → ‖qe I w u k‖ ≤ E) :
+    |(∑ r ∈ I, w r*qb                K (u r-c)) - (∑ r ∈ I, w r)/(K : ℝ)| ≤ E := by
   classical
   let M : ℝ := ∑ r ∈ I, w r
-  let Q := fun i j : ℕ => ∑ r ∈ I, (w r : ℂ)*phaseCharacter (((i : ℝ)-(j : ℝ))*(u r-c))
-  have hdiag (i : ℕ) : Q i i = (M : ℂ) := by simp [Q, M, phaseCharacter]
+  let Q := fun i j : ℕ => ∑ r ∈ I, (w r : ℂ)*qA (((i : ℝ)-(j : ℝ))*(u r-c))
+  have hdiag (i : ℕ) : Q i i = (M : ℂ) := by simp [Q, M, qA]
   have hdiagSum : (∑ i ∈ range K, ∑ j ∈ range K, if i=j then (M : ℂ) else 0) = (K : ℂ)*M := by
     calc
       _ = ∑ _i ∈ range K, (M : ℂ) := by
@@ -4388,7 +4388,7 @@ theorem abs_weighted_finiteFejerKernel_sub_mean_le {α : Type*}
       have hk := fejer_pair_frequency K i j hi hj hij
       have ht := (norm_weightedPhaseSum_shift I w u ((i : ℤ)-(j : ℤ)) c).trans_le
         (hfreq _ hk.1 hk.2)
-      simpa only [weightedPhaseSum, Int.cast_sub, Int.cast_natCast] using ht
+      simpa only [qe, Int.cast_sub, Int.cast_natCast] using ht
   have hc : ‖(∑ i ∈ range K, ∑ j ∈ range K, Q i j) - (K : ℂ)*M‖ ≤ (K : ℝ)^2*E := by
     rw [hcenter]
     calc
@@ -4397,35 +4397,35 @@ theorem abs_weighted_finiteFejerKernel_sub_mean_le {α : Type*}
       _ ≤ ∑ _i ∈ range K, ∑ _j ∈ range K, E :=
         sum_le_sum fun i hi => sum_le_sum fun j hj => hterm i hi j hj
       _ = _ := by simp; ring
-  have hr : |(∑ r ∈ I, w r*‖fejerPhaseSum K (u r-c)‖^2) - (K : ℝ)*M| ≤ (K : ℝ)^2*E := by
+  have hr : |(∑ r ∈ I, w r*‖qo            K (u r-c)‖^2) - (K : ℝ)*M| ≤ (K : ℝ)^2*E := by
     rw [← weighted_fejerPhaseSum_sq_expand I w u K c] at hc
     rw [show (K : ℂ) = ((K : ℝ) : ℂ) by norm_cast] at hc
     simpa only [← Complex.ofReal_mul, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] using hc
   have hKr : (0 : ℝ) < K := by exact_mod_cast hK
-  have hmean : (∑ r ∈ I, w r*finiteFejerKernel K (u r-c)) - M/(K : ℝ) =
-      ((∑ r ∈ I, w r*‖fejerPhaseSum K (u r-c)‖^2) - (K : ℝ)*M)/(K : ℝ)^2 := by
-    simp only [finiteFejerKernel, ← mul_div_assoc, ← sum_div]
+  have hmean : (∑ r ∈ I, w r*qb K (u r-c)) - M/(K : ℝ) =
+      ((∑ r ∈ I, w r*‖qo            K (u r-c)‖^2) - (K : ℝ)*M)/(K : ℝ)^2 := by
+    simp only [qb, ← mul_div_assoc, ← sum_div]
     field_simp
-  change |(∑ r ∈ I, w r*finiteFejerKernel K (u r-c)) - M/(K : ℝ)| ≤ E
+  change |(∑ r ∈ I, w r*qb K (u r-c)) - M/(K : ℝ)| ≤ E
   rw [hmean, abs_div, abs_of_nonneg (sq_nonneg (K : ℝ))]
   exact (div_le_iff₀ (pow_pos hKr 2)).2 (by simpa only [mul_comm] using hr)
 
 theorem weighted_phaseWindow_mass_lower {α : Type*}
     (I : Finset α) (w u : α → ℝ) (K : ℕ) (c b E : ℝ)
     (hK : 0 < K) (hb : 0 < b) (hE : 0 ≤ E) (hw : ∀ r ∈ I, 0 ≤ w r)
-    (hfreq : ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| < (K : ℝ) → ‖weightedPhaseSum I w u k‖ ≤ E) :
-    (1/(K : ℝ)-fejerLeakage K b)*(∑ r ∈ I, w r)-E ≤
-      ∑ r ∈ I with inPhaseWindow c b (u r), w r := by
+    (hfreq : ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| < (K : ℝ) → ‖qe I w u k‖ ≤ E) :
+    (1/(K : ℝ)-qr K b)*(∑ r ∈ I, w r)-E ≤
+      ∑ r ∈ I with qq            c b (u r), w r := by
   classical
   have he := abs_weighted_finiteFejerKernel_sub_mean_le I w u K c E hK hE hfreq
-  have hm : (∑ r ∈ I, w r)/(K : ℝ)-E ≤ ∑ r ∈ I, w r*finiteFejerKernel K (u r-c) := by
+  have hm : (∑ r ∈ I, w r)/(K : ℝ)-E ≤ ∑ r ∈ I, w r*qb                K (u r-c) := by
     linarith [(abs_le.mp he).1]
-  have hsum : (∑ r ∈ I, w r*finiteFejerMinorant K c b (u r)) =
-      (∑ r ∈ I, w r*finiteFejerKernel K (u r-c))-fejerLeakage K b*(∑ r ∈ I, w r) := by
-    simp only [finiteFejerMinorant, mul_sub, sum_sub_distrib, ← sum_mul]
+  have hsum : (∑ r ∈ I, w r*zA K c b (u r)) =
+      (∑ r ∈ I, w r*qb                K (u r-c))-qr           K b*(∑ r ∈ I, w r) := by
+    simp only [zA, mul_sub, sum_sub_distrib, ← sum_mul]
     ring
-  have hcount : (∑ r ∈ I, w r*finiteFejerMinorant K c b (u r)) ≤
-      ∑ r ∈ I with inPhaseWindow c b (u r), w r := by
+  have hcount : (∑ r ∈ I, w r*zA K c b (u r)) ≤
+      ∑ r ∈ I with qq            c b (u r), w r := by
     rw [sum_filter]
     apply sum_le_sum
     intro r hr
@@ -4433,8 +4433,8 @@ theorem weighted_phaseWindow_mass_lower {α : Type*}
       (finiteFejerMinorant_le_indicator K c b (u r) hK hb) (hw r hr)
     split_ifs at ht ⊢ <;> simpa only [mul_one, mul_zero] using ht
   calc
-    _ = (∑ r ∈ I, w r)/(K : ℝ)-E-fejerLeakage K b*(∑ r ∈ I, w r) := by ring
-    _ ≤ (∑ r ∈ I, w r*finiteFejerKernel K (u r-c))-fejerLeakage K b*(∑ r ∈ I, w r) :=
+    _ = (∑ r ∈ I, w r)/(K : ℝ)-E-qr           K b*(∑ r ∈ I, w r) := by ring
+    _ ≤ (∑ r ∈ I, w r*qb K (u r-c))-qr K b*(∑ r ∈ I, w r) :=
       sub_le_sub_right hm _
     _ = _ := hsum.symm
     _ ≤ _ := hcount
@@ -4443,12 +4443,12 @@ theorem weighted_phaseWindow_mass_lower_half {α : Type*}
     (I : Finset α) (w u : α → ℝ) (K : ℕ) (c b E : ℝ)
     (hK : 0 < K) (hb : 0 < b) (hwidth : 1 ≤ 2*(K : ℝ)*b^2)
     (hE : 0 ≤ E) (hw : ∀ r ∈ I, 0 ≤ w r)
-    (hfreq : ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| < (K : ℝ) → ‖weightedPhaseSum I w u k‖ ≤ E) :
-    (∑ r ∈ I, w r)/(2*(K : ℝ))-E ≤ ∑ r ∈ I with inPhaseWindow c b (u r), w r := by
+    (hfreq : ∀ k : ℤ, k ≠ 0 → |(k : ℝ)| < (K : ℝ) → ‖qe I w u k‖ ≤ E) :
+    (∑ r ∈ I, w r)/(2*(K : ℝ))-E ≤ ∑ r ∈ I with qq            c b (u r), w r := by
   have hm : 0 ≤ ∑ r ∈ I, w r := sum_nonneg hw
   calc
     _ = (1/(2*(K : ℝ)))*(∑ r ∈ I, w r)-E := by ring
-    _ ≤ (1/(K : ℝ)-fejerLeakage K b)*(∑ r ∈ I, w r)-E :=
+    _ ≤ (1/(K : ℝ)-qr K b)*(∑ r ∈ I, w r)-E :=
       sub_le_sub_right (mul_le_mul_of_nonneg_right (fejer_constant_coefficient_lower K b hK hb hwidth) hm) E
     _ ≤ _ := weighted_phaseWindow_mass_lower I w u K c b E hK hb hE hw hfreq
 
@@ -4467,9 +4467,9 @@ open Filter Finset
 noncomputable section
 
 theorem weightedPhaseSum_reciprocalLog (I : Finset ℕ) (A : ArithmeticFunction ℝ) (t : ℝ) (k : ℤ) :
-    weightedPhaseSum I A (fun r => t/Real.log (r : ℝ)) k =
-      weightedArithmeticSum I (reciprocalLogWeight ((k : ℝ)*t)) A := by
-  simp only [weightedPhaseSum, weightedArithmeticSum, reciprocalLogWeight, mul_div_assoc]
+    qe I A (fun r => t/Real.log (r : ℝ)) k =
+      weightedArithmeticSum I (qC                  ((k : ℝ)*t)) A := by
+  simp only [qe, weightedArithmeticSum, qC, mul_div_assoc]
 
 theorem eventually_vonMangoldt_phaseWindow_mass_lower (C : ℝ) (hC : 1 ≤ C) :
     ∀ᶠ P : ℕ in atTop, ∀ t : ℝ,
@@ -4479,7 +4479,7 @@ theorem eventually_vonMangoldt_phaseWindow_mass_lower (C : ℝ) (hC : 1 ≤ C) :
       ∀ c b : ℝ, 0 < b → 1 ≤ 2*(K : ℝ)*b^2 →
       (∑ r ∈ Ioc P Y, ArithmeticFunction.vonMangoldt r)/(2*(K : ℝ)) -
           1000000*C^2*P/Real.log (P : ℝ)^25 ≤
-        ∑ r ∈ (Ioc P Y).filter (fun r : ℕ => inPhaseWindow c b (t/Real.log (r : ℝ))),
+        ∑ r ∈ (Ioc P Y).filter (fun r : ℕ => qq c b (t/Real.log (r : ℝ))),
           ArithmeticFunction.vonMangoldt r := by
   filter_upwards [eventually_vonMangoldt_harmonics_logSaving C hC] with P hp
   intro t htlo hthi Y X hPX hX hYX K hK hKL c b hb hwidth
@@ -4491,32 +4491,32 @@ theorem eventually_vonMangoldt_phaseWindow_mass_lower (C : ℝ) (hC : 1 ≤ C) :
   rw [weightedPhaseSum_reciprocalLog]
   exact hp t htlo hthi k hk (hkK.le.trans hKL) Y X hPX hX hYX
 
-def trackBFejerOrder (P : ℕ) : ℕ := ⌊Real.log (P : ℝ)^6⌋₊
+def qv (P : ℕ) : ℕ := ⌊Real.log (P : ℝ)^6⌋₊
 
-theorem trackBFejerOrder_bounds (P : ℕ) (hL : 2 ≤ Real.log (P : ℝ)) :
-    0 < trackBFejerOrder P ∧ (trackBFejerOrder P : ℝ) ≤ Real.log (P : ℝ)^6 ∧
-      Real.log (P : ℝ)^6/2 ≤ (trackBFejerOrder P : ℝ) := by
+theorem zm (P : ℕ) (hL : 2 ≤ Real.log (P : ℝ)) :
+    0 < qv P ∧ (qv P : ℝ) ≤ Real.log (P : ℝ)^6 ∧
+      Real.log (P : ℝ)^6/2 ≤ (qv               P : ℝ) := by
   have hpow := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 2) hL 6
   norm_num at hpow
   have hfloor := Nat.lt_floor_add_one (Real.log (P : ℝ)^6)
-  have hlo : Real.log (P : ℝ)^6/2 ≤ (trackBFejerOrder P : ℝ) := by
-    dsimp [trackBFejerOrder]
+  have hlo : Real.log (P : ℝ)^6/2 ≤ (qv               P : ℝ) := by
+    dsimp [qv]
     linarith
   refine ⟨?_, Nat.floor_le (by positivity), hlo⟩
-  have hK : (0 : ℝ) < trackBFejerOrder P := by linarith
+  have hK : (0 : ℝ) < qv               P := by linarith
   exact_mod_cast hK
 
 theorem trackBFejerOrder_width (P : ℕ) (hL : 2 ≤ Real.log (P : ℝ)) :
-    1 ≤ 2*(trackBFejerOrder P : ℝ)*(1/(2*Real.log (P : ℝ)^2))^2 := by
+    1 ≤ 2*(qv               P : ℝ)*(1/(2*Real.log (P : ℝ)^2))^2 := by
   have hLp : 0 < Real.log (P : ℝ) := by linarith
-  have hK := (trackBFejerOrder_bounds P hL).2.2
+  have hK := (zm P hL).2.2
   calc
     1 ≤ Real.log (P : ℝ)^2/4 := by apply (le_div_iff₀ (by norm_num)).2; nlinarith
     _ = 2*(Real.log (P : ℝ)^6/2)*(1/(2*Real.log (P : ℝ)^2))^2 := by field_simp; ring
     _ ≤ _ := by gcongr
 
 theorem inPhaseWindow_log_squared_iff (P : ℕ) (u : ℝ) (hL : 2 ≤ Real.log (P : ℝ)) :
-    inPhaseWindow (3/(2*Real.log (P : ℝ)^2)) (1/(2*Real.log (P : ℝ)^2)) u ↔
+    qq (3/(2*Real.log (P : ℝ)^2)) (1/(2*Real.log (P : ℝ)^2)) u ↔
       1/Real.log (P : ℝ)^2 ≤ Int.fract u ∧ Int.fract u ≤ 2/Real.log (P : ℝ)^2 := by
   have hLp : 0 < Real.log (P : ℝ) := by linarith
   have helo : 3/(2*Real.log (P : ℝ)^2)-1/(2*Real.log (P : ℝ)^2) = 1/Real.log (P : ℝ)^2 := by ring
@@ -4542,9 +4542,9 @@ theorem eventually_vonMangoldt_logSquaredWindow_mass_lower (C : ℝ) (hC : 1 ≤
     (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop 2)
   filter_upwards [eventually_vonMangoldt_phaseWindow_mass_lower C hC, hlog] with P hp hL
   intro t htlo hthi Y X hPX hX hYX
-  obtain ⟨hK, hKhi, _⟩ := trackBFejerOrder_bounds P hL
+  obtain ⟨hK, hKhi, _⟩ := zm P hL
   have hb : 0 < 1/(2*Real.log (P : ℝ)^2) := by positivity
-  have ht := hp t htlo hthi Y X hPX hX hYX (trackBFejerOrder P) hK hKhi
+  have ht := hp t htlo hthi Y X hPX hX hYX (qv P) hK hKhi
     (3/(2*Real.log (P : ℝ)^2)) (1/(2*Real.log (P : ℝ)^2)) hb (trackBFejerOrder_width P hL)
   simp_rw [inPhaseWindow_log_squared_iff P _ hL] at ht
   refine le_trans ?_ ht
@@ -4566,13 +4566,13 @@ open Filter Finset
 
 noncomputable section
 
-def logSquaredGoodSet (P : ℕ) (t : ℝ) : Finset ℕ :=
+def qa (P : ℕ) (t : ℝ) : Finset ℕ :=
   (Ioc P (16*P)).filter (fun r : ℕ =>
     1/Real.log (P : ℝ)^2 ≤ Int.fract (t/Real.log (r : ℝ)) ∧
       Int.fract (t/Real.log (r : ℝ)) ≤ 2/Real.log (P : ℝ)^2)
 
-def logSquaredGoodPrimes (P : ℕ) (t : ℝ) : Finset ℕ :=
-  (logSquaredGoodSet P t).filter Nat.Prime
+def qJ (P : ℕ) (t : ℝ) : Finset ℕ :=
+  (qa P t).filter Nat.Prime
 
 theorem sum_prime_vonMangoldt_Ioc_eq_theta_sub (P Q : ℕ) (hPQ : P ≤ Q) :
     (∑ n ∈ (Ioc P Q).filter Nat.Prime, ArithmeticFunction.vonMangoldt n) =
@@ -4595,20 +4595,20 @@ theorem sum_prime_vonMangoldt_Ioc_eq_theta_sub (P Q : ℕ) (hPQ : P ≤ Q) :
   simp only [Chebyshev.theta, Nat.floor_natCast] at hs ⊢
   linarith
 
-theorem sum_vonMangoldt_wide_band_lower (P : ℕ) (h : trackBScaleCondition P) :
+theorem sum_vonMangoldt_wide_band_lower (P : ℕ) (h : qI P) :
     5*(P : ℝ) ≤ ∑ n ∈ Ioc P (16*P), ArithmeticFunction.vonMangoldt n := by
   let L := Real.log (P : ℝ)
   let S := Real.sqrt (P : ℝ)
-  have hP16 := trackBScaleCondition_sixteen_le P h
+  have hP16 := qK P h
   have hP : 0 < P := by omega
   have hPr : (0 : ℝ) < P := by exact_mod_cast hP
   have hL : 0 < L := zero_lt_one.trans_le h.1
   have hlog16 : Real.log ((16*P+1 : ℕ) : ℝ) ≤ 3*L := by
     simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using
-      (trackBEndpoint_log_bounds 16 P (16*P) h (by exact_mod_cast hP16) (by omega) (by norm_num)).2.1
+      (qY                        16 P (16*P) h (by exact_mod_cast hP16) (by omega) (by norm_num)).2.1
   have hlog16P : Real.log ((16*P : ℕ) : ℝ) ≤ 2*L := by
     simpa only [Nat.cast_mul, Nat.cast_ofNat] using
-      (trackBEndpoint_log_bounds 16 P (16*P) h (by exact_mod_cast hP16) (by omega) (by norm_num)).1
+      (qY                        16 P (16*P) h (by exact_mod_cast hP16) (by omega) (by norm_num)).1
   have hsqrt16 : Real.sqrt ((16*P : ℕ) : ℝ) = 4*S := by
     have hsqrt_four : Real.sqrt (16 : ℝ) = 4 := by
       rw [show (16 : ℝ) = (4 : ℝ)^2 by norm_num, Real.sqrt_sq_eq_abs]
@@ -4630,7 +4630,7 @@ theorem sum_vonMangoldt_wide_band_lower (P : ℕ) (h : trackBScaleCondition P) :
       _ = 4*L^1 := by ring
       _ ≤ 4*L^200 := mul_le_mul_of_nonneg_left
         (show L^1 ≤ L^200 by exact pow_le_pow_right₀ h.1 (by decide)) (by norm_num)
-      _ ≤ _ := trackBScaleCondition_sqrt_lower P h
+      _ ≤ _ := qk P h
   have hsqrterr : 2*Real.sqrt ((16*P : ℕ) : ℝ)*Real.log ((16*P : ℕ) : ℝ) ≤ 4*(P : ℝ) := by
     rw [hsqrt16]
     have hSS := Real.sq_sqrt (Nat.cast_nonneg P : (0 : ℝ) ≤ P)
@@ -4657,19 +4657,19 @@ theorem sum_vonMangoldt_wide_band_lower (P : ℕ) (h : trackBScaleCondition P) :
   exact hprime.trans (sum_le_sum_of_subset_of_nonneg (filter_subset _ _)
       (fun n _ _ => ArithmeticFunction.vonMangoldt_nonneg))
 
-theorem sum_nonprime_vonMangoldt_wide_upper (P : ℕ) (h : trackBScaleCondition P)
+theorem sum_nonprime_vonMangoldt_wide_upper (P : ℕ) (h : qI P)
     (hL2 : 2 ≤ Real.log (P : ℝ)) :
     (∑ n ∈ (Ioc 0 (16*P)).filter (fun n => ¬n.Prime), ArithmeticFunction.vonMangoldt n) ≤
       (P : ℝ)/(2*Real.log (P : ℝ)^6) := by
   let L := Real.log (P : ℝ)
   let S := Real.sqrt (P : ℝ)
-  have hP : 0 < P := by have := trackBScaleCondition_sixteen_le P h; omega
+  have hP : 0 < P := by have := qK P h; omega
   have hPr : (0 : ℝ) < P := by exact_mod_cast hP
   have hL : 0 < L := by linarith
   have hlog16P : Real.log ((16*P : ℕ) : ℝ) ≤ 2*L := by
     simpa only [Nat.cast_mul, Nat.cast_ofNat] using
-      (trackBEndpoint_log_bounds 16 P (16*P) h
-        (by exact_mod_cast trackBScaleCondition_sixteen_le P h) (by omega) (by norm_num)).1
+      (qY 16 P (16*P) h
+        (by exact_mod_cast qK                              P h) (by omega) (by norm_num)).1
   have hsqrt16 : Real.sqrt ((16*P : ℕ) : ℝ) = 4*S := by
     have hsqrt_four : Real.sqrt (16 : ℝ) = 4 := by
       rw [show (16 : ℝ) = (4 : ℝ)^2 by norm_num, Real.sqrt_sq_eq_abs]
@@ -4689,7 +4689,7 @@ theorem sum_nonprime_vonMangoldt_wide_upper (P : ℕ) (h : trackBScaleCondition 
       _ = 4*(8*L^7) := by ring
       _ ≤ 4*(L^193*L^7) := mul_le_mul_of_nonneg_left ht (by norm_num)
       _ = 4*L^200 := by ring
-      _ ≤ _ := trackBScaleCondition_sqrt_lower P h
+      _ ≤ _ := qk P h
   have he := Chebyshev.psi_sub_theta_eq_sum_not_prime ((16*P : ℕ) : ℝ)
   simp only [Nat.floor_natCast] at he
   rw [← he]
@@ -4714,16 +4714,16 @@ theorem sum_nonprime_vonMangoldt_wide_upper (P : ℕ) (h : trackBScaleCondition 
   nlinarith
 
 theorem logSquaredGoodSet_sum_split (P : ℕ) (t : ℝ) :
-    (∑ n ∈ logSquaredGoodSet P t, ArithmeticFunction.vonMangoldt n) =
-      (∑ p ∈ logSquaredGoodPrimes P t, ArithmeticFunction.vonMangoldt p) +
-        ∑ n ∈ (logSquaredGoodSet P t).filter (fun n => ¬n.Prime),
+    (∑ n ∈ qa P t, ArithmeticFunction.vonMangoldt n) =
+      (∑ p ∈ qJ P t, ArithmeticFunction.vonMangoldt p) +
+        ∑ n ∈ (qa P t).filter (fun n => ¬n.Prime),
           ArithmeticFunction.vonMangoldt n := by
-  rw [logSquaredGoodPrimes]
-  exact (sum_filter_add_sum_filter_not (logSquaredGoodSet P t) Nat.Prime
+  rw [qJ]
+  exact (sum_filter_add_sum_filter_not (qa P t) Nat.Prime
     ArithmeticFunction.vonMangoldt).symm
 
 theorem logSquaredGoodSet_nonprime_subset (P : ℕ) (t : ℝ) :
-    (logSquaredGoodSet P t).filter (fun n => ¬n.Prime) ⊆
+    (qa P t).filter (fun n => ¬n.Prime) ⊆
       (Ioc 0 (16*P)).filter (fun n => ¬n.Prime) := by
   intro n hn
   rw [mem_filter] at hn ⊢
@@ -4738,26 +4738,26 @@ theorem eventually_goodPrime_vonMangoldt_mass_lower :
       (P : ℝ)/Real.log (P : ℝ)^130 ≤ t →
       t ≤ (P : ℝ)/Real.log (P : ℝ)^126 →
       (P : ℝ)/Real.log (P : ℝ)^6 ≤
-        ∑ p ∈ logSquaredGoodPrimes P t, ArithmeticFunction.vonMangoldt p := by
+        ∑ p ∈ qJ                   P t, ArithmeticFunction.vonMangoldt p := by
   have hlog : ∀ᶠ P : ℕ in atTop, 3 ≤ Real.log (P : ℝ) :=
     (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
       (eventually_ge_atTop 3)
   filter_upwards [eventually_vonMangoldt_logSquaredWindow_mass_lower 16 (by norm_num),
-    eventually_trackBScaleCondition, hlog] with P hwindow hscale hL3
+    qc, hlog] with P hwindow hscale hL3
   intro t htlo hthi
   let L := Real.log (P : ℝ)
-  have hP : 0 < P := by have := trackBScaleCondition_sixteen_le P hscale; omega
+  have hP : 0 < P := by have := qK P hscale; omega
   have hPr : (0 : ℝ) < P := by exact_mod_cast hP
   have hL : 0 < L := by dsimp [L]; linarith
   have hwide := sum_vonMangoldt_wide_band_lower P hscale
   have hwindow' :
       (∑ n ∈ Ioc P (16*P), ArithmeticFunction.vonMangoldt n)/(2*L^6) -
           256000000*(P : ℝ)/L^25 ≤
-        ∑ n ∈ logSquaredGoodSet P t, ArithmeticFunction.vonMangoldt n := by
+        ∑ n ∈ qa                P t, ArithmeticFunction.vonMangoldt n := by
     have hw := hwindow t htlo hthi (16*P) (16*P) (by omega) (by norm_num) (by omega)
     have hc : (1000000 : ℝ)*16^2 = 256000000 := by norm_num
     rw [hc] at hw
-    simpa only [logSquaredGoodSet, L] using hw
+    simpa only [qa, L] using hw
   have hpow19 : (512000000 : ℝ) ≤ L^19 := by
     calc
       _ ≤ (3 : ℝ)^19 := by norm_num
@@ -4776,14 +4776,14 @@ theorem eventually_goodPrime_vonMangoldt_mass_lower :
       (∑ n ∈ Ioc P (16*P), ArithmeticFunction.vonMangoldt n)/(2*L^6) :=
     div_le_div_of_nonneg_right hwide (by positivity)
   have hgood : 2*(P : ℝ)/L^6 ≤
-      ∑ n ∈ logSquaredGoodSet P t, ArithmeticFunction.vonMangoldt n := by
+      ∑ n ∈ qa                P t, ArithmeticFunction.vonMangoldt n := by
     calc
       2*(P : ℝ)/L^6 = 5*(P : ℝ)/(2*L^6) - (P : ℝ)/(2*L^6) := by field_simp; ring
       _ ≤ (∑ n ∈ Ioc P (16*P), ArithmeticFunction.vonMangoldt n)/(2*L^6) -
           256000000*(P : ℝ)/L^25 := sub_le_sub hmain herr
       _ ≤ _ := hwindow'
   have hnonprime :
-      (∑ n ∈ (logSquaredGoodSet P t).filter (fun n => ¬n.Prime),
+      (∑ n ∈ (qa P t).filter (fun n => ¬n.Prime),
         ArithmeticFunction.vonMangoldt n) ≤ (P : ℝ)/(2*L^6) := by
     exact (sum_le_sum_of_subset_of_nonneg (logSquaredGoodSet_nonprime_subset P t)
       (fun n _ _ => ArithmeticFunction.vonMangoldt_nonneg)).trans
@@ -4799,13 +4799,13 @@ theorem eventually_goodPrime_vonMangoldt_mass_lower :
   calc
     (P : ℝ)/Real.log (P : ℝ)^6 = (P : ℝ)/L^6 := by rfl
     _ ≤ 2*(P : ℝ)/L^6 - (P : ℝ)/(2*L^6) := hsafe
-    _ ≤ (∑ n ∈ logSquaredGoodSet P t, ArithmeticFunction.vonMangoldt n) -
-        ∑ n ∈ (logSquaredGoodSet P t).filter (fun n => ¬n.Prime),
+    _ ≤ (∑ n ∈ qa P t, ArithmeticFunction.vonMangoldt n) -
+        ∑ n ∈ (qa P t).filter (fun n => ¬n.Prime),
           ArithmeticFunction.vonMangoldt n := sub_le_sub hgood hnonprime
-    _ = ∑ p ∈ logSquaredGoodPrimes P t, ArithmeticFunction.vonMangoldt p := by linarith
+    _ = ∑ p ∈ qJ                   P t, ArithmeticFunction.vonMangoldt p := by linarith
 
 theorem goodPrime_vonMangoldt_le_two_log (P : ℕ) (t : ℝ)
-    (hscale : trackBScaleCondition P) (p : ℕ) (hp : p ∈ logSquaredGoodPrimes P t) :
+    (hscale : qI P) (p : ℕ) (hp : p ∈ qJ P t) :
     ArithmeticFunction.vonMangoldt p ≤ 2*Real.log (P : ℝ) := by
   have hpfilter := mem_filter.mp hp
   have hpprime : p.Prime := hpfilter.2
@@ -4813,7 +4813,7 @@ theorem goodPrime_vonMangoldt_le_two_log (P : ℕ) (t : ℝ)
   have hp_le : p ≤ 16*P := (mem_Ioc.mp hpband).2
   have hp_pos : (0 : ℝ) < p := by exact_mod_cast hpprime.pos
   have hP_pos : (0 : ℝ) < P := by
-    exact_mod_cast (show 0 < P by have := trackBScaleCondition_sixteen_le P hscale; omega)
+    exact_mod_cast (show 0 < P by have := qK P hscale; omega)
   have hlogmono : Real.log (p : ℝ) ≤ Real.log ((16*P : ℕ) : ℝ) :=
     Real.strictMonoOn_log.monotoneOn
       (show (p : ℝ) ∈ Set.Ioi 0 by exact hp_pos)
@@ -4824,8 +4824,8 @@ theorem goodPrime_vonMangoldt_le_two_log (P : ℕ) (t : ℝ)
       (by exact_mod_cast hp_le)
   have hlogendpoint : Real.log ((16*P : ℕ) : ℝ) ≤ 2*Real.log (P : ℝ) := by
     simpa only [Nat.cast_mul, Nat.cast_ofNat] using
-      (trackBEndpoint_log_bounds 16 P (16*P) hscale
-        (by exact_mod_cast trackBScaleCondition_sixteen_le P hscale) (by omega) (by norm_num)).1
+      (qY 16 P (16*P) hscale
+        (by exact_mod_cast qK                              P hscale) (by omega) (by norm_num)).1
   rw [ArithmeticFunction.vonMangoldt_apply_prime hpprime]
   exact hlogmono.trans hlogendpoint
 
@@ -4833,38 +4833,38 @@ theorem eventually_logSquaredGoodPrimes_card_lower :
     ∀ᶠ P : ℕ in atTop, ∀ t : ℝ,
       (P : ℝ)/Real.log (P : ℝ)^130 ≤ t →
       t ≤ (P : ℝ)/Real.log (P : ℝ)^126 →
-      (P : ℝ)/(2*Real.log (P : ℝ)^7) ≤ (logSquaredGoodPrimes P t).card := by
+      (P : ℝ)/(2*Real.log (P : ℝ)^7) ≤ (qJ                   P t).card := by
   have hlog : ∀ᶠ P : ℕ in atTop, 3 ≤ Real.log (P : ℝ) :=
     (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
       (eventually_ge_atTop 3)
   filter_upwards [eventually_goodPrime_vonMangoldt_mass_lower,
-    eventually_trackBScaleCondition, hlog] with P hmass hscale hL3
+    qc, hlog] with P hmass hscale hL3
   intro t htlo hthi
   let L := Real.log (P : ℝ)
   have hL : 0 < L := by dsimp [L]; linarith
   have hmass' : (P : ℝ)/L^6 ≤
-      ∑ p ∈ logSquaredGoodPrimes P t, ArithmeticFunction.vonMangoldt p := by
+      ∑ p ∈ qJ                   P t, ArithmeticFunction.vonMangoldt p := by
     simpa only [L] using hmass t htlo hthi
-  have hsum : (∑ p ∈ logSquaredGoodPrimes P t, ArithmeticFunction.vonMangoldt p) ≤
-      (logSquaredGoodPrimes P t).card*(2*L) := by
+  have hsum : (∑ p ∈ qJ P t, ArithmeticFunction.vonMangoldt p) ≤
+      (qJ                   P t).card*(2*L) := by
     calc
-      _ ≤ ∑ _p ∈ logSquaredGoodPrimes P t, 2*L := by
+      _ ≤ ∑ _p ∈ qJ                   P t, 2*L := by
         apply sum_le_sum
         intro p hp
         simpa only [L] using goodPrime_vonMangoldt_le_two_log P t hscale p hp
       _ = _ := by simp [mul_comm]
-  have hmassCard : (P : ℝ)/L^6 ≤ (logSquaredGoodPrimes P t).card*(2*L) :=
+  have hmassCard : (P : ℝ)/L^6 ≤ (qJ P t).card*(2*L) :=
     hmass'.trans hsum
-  have hmul : (P : ℝ) ≤ (logSquaredGoodPrimes P t).card*(2*L)*L^6 :=
+  have hmul : (P : ℝ) ≤ (qJ P t).card*(2*L)*L^6 :=
     (div_le_iff₀ (pow_pos hL 6)).mp hmassCard
   apply (div_le_iff₀ (mul_pos (by norm_num) (pow_pos hL 7))).2
   calc
-    (P : ℝ) ≤ (logSquaredGoodPrimes P t).card*(2*L)*L^6 := hmul
-    _ = ((logSquaredGoodPrimes P t).card : ℝ)*(2*L^7) := by ring
+    (P : ℝ) ≤ (qJ P t).card*(2*L)*L^6 := hmul
+    _ = ((qJ                   P t).card : ℝ)*(2*L^7) := by ring
 
 theorem exists_logSquaredGoodPrime_family_of_card_le (P N : ℕ) (t : ℝ)
-    (hN : N ≤ (logSquaredGoodPrimes P t).card) :
-    ∃ S : Finset ℕ, S ⊆ logSquaredGoodPrimes P t ∧ S.card = N ∧
+    (hN : N ≤ (qJ P t).card) :
+    ∃ S : Finset ℕ, S ⊆ qJ P t ∧ S.card = N ∧
       ∀ p ∈ S, p.Prime ∧ P < p ∧ p ≤ 16*P ∧
         1/Real.log (P : ℝ)^2 ≤ Int.fract (t/Real.log (p : ℝ)) ∧
         Int.fract (t/Real.log (p : ℝ)) ≤ 2/Real.log (P : ℝ)^2 := by
@@ -4881,7 +4881,7 @@ theorem eventually_exists_logSquaredGoodPrime_family :
       (P : ℝ)/Real.log (P : ℝ)^130 ≤ t →
       t ≤ (P : ℝ)/Real.log (P : ℝ)^126 →
       ∀ N : ℕ, (N : ℝ) ≤ (P : ℝ)/(2*Real.log (P : ℝ)^7) →
-      ∃ S : Finset ℕ, S ⊆ logSquaredGoodPrimes P t ∧ S.card = N ∧
+      ∃ S : Finset ℕ, S ⊆ qJ P t ∧ S.card = N ∧
         ∀ p ∈ S, p.Prime ∧ P < p ∧ p ≤ 16*P ∧
           1/Real.log (P : ℝ)^2 ≤ Int.fract (t/Real.log (p : ℝ)) ∧
           Int.fract (t/Real.log (p : ℝ)) ≤ 2/Real.log (P : ℝ)^2 := by
@@ -4904,20 +4904,20 @@ open Filter Finset
 
 noncomputable section
 
-def phaseExponent (t : ℝ) (p : ℕ) : ℕ :=
+def qn (t : ℝ) (p : ℕ) : ℕ :=
   ⌊t/Real.log (p : ℝ)⌋₊
 
 theorem phaseExponent_mul_log (t : ℝ) {p : ℕ} (hp : 1 < p) (ht : 0 ≤ t) :
-    (phaseExponent t p : ℝ)*Real.log (p : ℝ) =
+    (qn t p : ℝ)*Real.log (p : ℝ) =
       t - Int.fract (t/Real.log (p : ℝ))*Real.log (p : ℝ) := by
   have hpR : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
   have hlog : 0 < Real.log (p : ℝ) := Real.log_pos (by exact_mod_cast hp)
   have hu : 0 ≤ t/Real.log (p : ℝ) := div_nonneg ht hlog.le
-  have hfloor : (phaseExponent t p : ℝ) =
+  have hfloor : (qn t p : ℝ) =
       ((⌊t/Real.log (p : ℝ)⌋ : ℤ) : ℝ) := by
     exact natCast_floor_eq_intCast_floor hu
   calc
-    (phaseExponent t p : ℝ)*Real.log (p : ℝ) =
+    (qn t p : ℝ)*Real.log (p : ℝ) =
         ((⌊t/Real.log (p : ℝ)⌋ : ℤ) : ℝ)*Real.log (p : ℝ) := by rw [hfloor]
     _ = (t/Real.log (p : ℝ) - Int.fract (t/Real.log (p : ℝ)))*
           Real.log (p : ℝ) := by
@@ -4927,24 +4927,24 @@ theorem phaseExponent_mul_log (t : ℝ) {p : ℕ} (hp : 1 < p) (ht : 0 ≤ t) :
     _ = _ := by rw [sub_mul, div_mul_cancel₀ t hlog.ne']
 
 theorem phaseExponent_power_eq_exp (t : ℝ) {p : ℕ} (hp : 1 < p) (ht : 0 ≤ t) :
-    ((p : ℝ)^phaseExponent t p) =
+    ((p : ℝ)^qn t p) =
       Real.exp (t - Int.fract (t/Real.log (p : ℝ))*Real.log (p : ℝ)) := by
   have hpR : (0 : ℝ) < p := by exact_mod_cast (show 0 < p by omega)
   calc
-    ((p : ℝ)^phaseExponent t p) =
-        Real.exp (Real.log ((p : ℝ)^phaseExponent t p)) :=
+    ((p : ℝ)^qn t p) =
+        Real.exp (Real.log ((p : ℝ)^qn t p)) :=
       (Real.exp_log (pow_pos hpR _)).symm
-    _ = Real.exp ((phaseExponent t p : ℝ)*Real.log (p : ℝ)) := by
+    _ = Real.exp ((qn            t p : ℝ)*Real.log (p : ℝ)) := by
       rw [Real.log_pow]
     _ = _ := congrArg Real.exp (phaseExponent_mul_log t hp ht)
 
-theorem goodPrime_phaseExponent_power_bounds (P : ℕ) (t : ℝ)
-    (hscale : trackBScaleCondition P) (ht : 0 ≤ t) {p : ℕ}
-    (hp : p ∈ logSquaredGoodPrimes P t) :
-    Real.exp (t - 4/Real.log (P : ℝ)) ≤ ((p : ℝ)^phaseExponent t p) ∧
-      ((p : ℝ)^phaseExponent t p) ≤ Real.exp (t - 1/Real.log (P : ℝ)) := by
+theorem zH (P : ℕ) (t : ℝ)
+    (hscale : qI P) (ht : 0 ≤ t) {p : ℕ}
+    (hp : p ∈ qJ P t) :
+    Real.exp (t - 4/Real.log (P : ℝ)) ≤ ((p : ℝ)^qn t p) ∧
+      ((p : ℝ)^qn            t p) ≤ Real.exp (t - 1/Real.log (P : ℝ)) := by
   let L := Real.log (P : ℝ)
-  have hP : 0 < P := by have := trackBScaleCondition_sixteen_le P hscale; omega
+  have hP : 0 < P := by have := qK P hscale; omega
   have hPr : (0 : ℝ) < P := by exact_mod_cast hP
   have hL : 0 < L := by dsimp [L]; exact zero_lt_one.trans_le hscale.1
   have hpfilter := mem_filter.mp hp
@@ -4969,8 +4969,8 @@ theorem goodPrime_phaseExponent_power_bounds (P : ℕ) (t : ℝ)
         (by exact_mod_cast hp_le)
     exact hmono.trans (by
       simpa only [L, Nat.cast_mul, Nat.cast_ofNat] using
-        (trackBEndpoint_log_bounds 16 P (16*P) hscale
-          (by exact_mod_cast trackBScaleCondition_sixteen_le P hscale)
+        (qY 16 P (16*P) hscale
+          (by exact_mod_cast qK P hscale)
           (by omega) (by norm_num)).1)
   have hphaseLower : 1/L^2 ≤ Int.fract (t/Real.log (p : ℝ)) := by
     simpa only [L] using hpbase.2.1
@@ -4993,16 +4993,16 @@ theorem goodPrime_phaseExponent_power_bounds (P : ℕ) (t : ℝ)
   · apply Real.exp_le_exp.mpr
     linarith
 
-theorem sum_phaseExponent_power_lower {P : ℕ} {t : ℝ} (hscale : trackBScaleCondition P)
-    (ht : 0 ≤ t) {S : Finset ℕ} (hS : S ⊆ logSquaredGoodPrimes P t) :
+theorem sum_phaseExponent_power_lower {P : ℕ} {t : ℝ} (hscale : qI P)
+    (ht : 0 ≤ t) {S : Finset ℕ} (hS : S ⊆ qJ P t) :
     (S.card : ℝ)*Real.exp (t - 4/Real.log (P : ℝ)) ≤
-      ∑ p ∈ S, ((p : ℝ)^phaseExponent t p) := by
+      ∑ p ∈ S, ((p : ℝ)^qn            t p) := by
   calc
     _ = ∑ _p ∈ S, Real.exp (t - 4/Real.log (P : ℝ)) := by simp
     _ ≤ _ := by
       apply sum_le_sum
       intro p hp
-      exact (goodPrime_phaseExponent_power_bounds P t hscale ht (hS hp)).1
+      exact (zH P t hscale ht (hS hp)).1
 
 end
 
@@ -5349,7 +5349,7 @@ noncomputable def primeProduct (S : Finset ℕ) : ℕ := ∏ p ∈ S, p
 noncomputable def multipleBelow (X : ℕ) (S : Finset ℕ) : ℕ :=
   primeProduct S * (X / primeProduct S)
 
-theorem primeProduct_pos {S : Finset ℕ} (hprime : ∀ p ∈ S, p.Prime) :
+theorem zv {S : Finset ℕ} (hprime : ∀ p ∈ S, p.Prime) :
     0 < primeProduct S := by
   unfold primeProduct
   exact Finset.prod_pos fun p hp ↦ (hprime p hp).pos
@@ -5366,7 +5366,7 @@ theorem multipleBelow_le (X : ℕ) (S : Finset ℕ) : multipleBelow X S ≤ X :=
 theorem multipleBelow_add_primeProduct_gt (X : ℕ) {S : Finset ℕ}
     (hprime : ∀ p ∈ S, p.Prime) :
     X < multipleBelow X S + primeProduct S := by
-  have hprodPos : 0 < primeProduct S := primeProduct_pos hprime
+  have hprodPos : 0 < primeProduct S := zv hprime
   have hmod : X % primeProduct S < primeProduct S := Nat.mod_lt X hprodPos
   have hdecomp := Nat.mod_add_div X (primeProduct S)
   unfold multipleBelow
@@ -5376,7 +5376,7 @@ theorem sum_primePower_le_maxUpTo_f_of_selected_primes
     {X : ℕ} (S : Finset ℕ) (hprime : ∀ p ∈ S, p.Prime)
     (hprod : primeProduct S ≤ X) :
     (∑ p ∈ S, p ^ Nat.log p (multipleBelow X S)) ≤ maxUpTo f X := by
-  have hprodPos : 0 < primeProduct S := primeProduct_pos hprime
+  have hprodPos : 0 < primeProduct S := zv hprime
   have hquotPos : 0 < X / primeProduct S := Nat.div_pos hprod hprodPos
   have hn : multipleBelow X S ≠ 0 := by
     unfold multipleBelow
@@ -5423,42 +5423,42 @@ open Filter Finset
 
 noncomputable section
 
-theorem goodPrime_family_prime {P : ℕ} {t : ℝ} {S : Finset ℕ}
-    (hS : S ⊆ logSquaredGoodPrimes P t) : ∀ p ∈ S, p.Prime := by
+theorem zW {P : ℕ} {t : ℝ} {S : Finset ℕ}
+    (hS : S ⊆ qJ                   P t) : ∀ p ∈ S, p.Prime := by
   intro p hp
   exact (mem_filter.mp (hS hp)).2
 
 theorem goodPrime_family_product_le {P : ℕ} {t : ℝ} {S : Finset ℕ}
-    (hS : S ⊆ logSquaredGoodPrimes P t) :
+    (hS : S ⊆ qJ P t) :
     Local878.primeProduct S ≤ (16*P)^S.card := by
   apply Local878.primeProduct_le_pow_card
   intro p hp
   exact (mem_Ioc.mp (mem_filter.mp (mem_filter.mp (hS hp)).1).1).2
 
 theorem phaseExponent_le_log_multipleBelow {X P : ℕ} {t : ℝ} {S : Finset ℕ}
-    (hscale : trackBScaleCondition P) (ht : 0 ≤ t)
-    (hS : S ⊆ logSquaredGoodPrimes P t)
+    (hscale : qI P) (ht : 0 ≤ t)
+    (hS : S ⊆ qJ P t)
     (hmultiple : Real.exp (t - 1/Real.log (P : ℝ)) ≤
       (Local878.multipleBelow X S : ℝ)) :
-    ∀ p ∈ S, phaseExponent t p ≤ Nat.log p (Local878.multipleBelow X S) := by
+    ∀ p ∈ S, qn            t p ≤ Nat.log p (Local878.multipleBelow X S) := by
   intro p hp
-  have hprime := goodPrime_family_prime hS p hp
+  have hprime := zW hS p hp
   apply Nat.le_log_of_pow_le hprime.one_lt
-  exact_mod_cast (goodPrime_phaseExponent_power_bounds P t hscale ht (hS hp)).2.trans hmultiple
+  exact_mod_cast (zH P t hscale ht (hS hp)).2.trans hmultiple
 
 theorem card_mul_exp_le_maxUpTo_f_of_goodPrime_family
     {X P : ℕ} {t : ℝ} {S : Finset ℕ}
-    (hscale : trackBScaleCondition P) (ht : 0 ≤ t)
-    (hS : S ⊆ logSquaredGoodPrimes P t)
+    (hscale : qI P) (ht : 0 ≤ t)
+    (hS : S ⊆ qJ P t)
     (hprod : Local878.primeProduct S ≤ X)
     (hmultiple : Real.exp (t - 1/Real.log (P : ℝ)) ≤
       (Local878.multipleBelow X S : ℝ)) :
     (S.card : ℝ)*Real.exp (t - 4/Real.log (P : ℝ)) ≤
       (Local878.maxUpTo Local878.f X : ℝ) := by
-  have hprime := goodPrime_family_prime hS
+  have hprime := zW hS
   have hexponents := phaseExponent_le_log_multipleBelow hscale ht hS hmultiple
   have hphase := sum_phaseExponent_power_lower hscale ht hS
-  have hsum : (∑ p ∈ S, ((p : ℝ)^phaseExponent t p)) ≤
+  have hsum : (∑ p ∈ S, ((p : ℝ)^qn t p)) ≤
       ∑ p ∈ S, ((p ^ Nat.log p (Local878.multipleBelow X S) : ℕ) : ℝ) := by
     apply sum_le_sum
     intro p hp
@@ -5472,13 +5472,13 @@ theorem card_mul_exp_le_maxUpTo_f_of_goodPrime_family
 
 theorem card_mul_exp_le_maxUpTo_f_of_goodPrime_family_of_additive_budget
     {X P : ℕ} {t : ℝ} {S : Finset ℕ}
-    (hscale : trackBScaleCondition P) (ht : 0 ≤ t)
-    (hS : S ⊆ logSquaredGoodPrimes P t)
+    (hscale : qI P) (ht : 0 ≤ t)
+    (hS : S ⊆ qJ P t)
     (hbudget : Real.exp (t - 1/Real.log (P : ℝ)) +
       (((16*P)^S.card : ℕ) : ℝ) ≤ (X : ℝ)) :
     (S.card : ℝ)*Real.exp (t - 4/Real.log (P : ℝ)) ≤
       (Local878.maxUpTo Local878.f X : ℝ) := by
-  have hprime := goodPrime_family_prime hS
+  have hprime := zW hS
   have hprodNat := goodPrime_family_product_le hS
   have hprod : Local878.primeProduct S ≤ X := by
     have hpowReal : ((((16*P)^S.card : ℕ) : ℝ)) ≤ (X : ℝ) :=
@@ -5507,7 +5507,7 @@ open Filter Finset
 
 noncomputable section
 
-def endpointConditions (ε : ℝ) (X P N : ℕ) (t : ℝ) : Prop :=
+def zl (ε : ℝ) (X P N : ℕ) (t : ℝ) : Prop :=
   0 ≤ t ∧
   (P : ℝ)/Real.log (P : ℝ)^130 ≤ t ∧
   t ≤ (P : ℝ)/Real.log (P : ℝ)^126 ∧
@@ -5520,11 +5520,11 @@ def endpointConditions (ε : ℝ) (X P N : ℕ) (t : ℝ) : Prop :=
 theorem eventually_maxUpTo_ratio_ge_one_sub_of_endpointConditions
     (ε : ℝ) (P N : ℕ → ℕ) (t : ℕ → ℝ)
     (hP : Tendsto P atTop atTop)
-    (hcond : ∀ᶠ X : ℕ in atTop, endpointConditions ε X (P X) (N X) (t X)) :
+    (hcond : ∀ᶠ X : ℕ in atTop, zl ε X (P X) (N X) (t X)) :
     ∀ᶠ X : ℕ in atTop,
       1-ε ≤ (Local878.maxUpTo Local878.f X : ℝ) / Local878.maximalOrderScale X := by
   have hselect := hP.eventually eventually_exists_logSquaredGoodPrime_family
-  have hscale := hP.eventually eventually_trackBScaleCondition
+  have hscale := hP.eventually qc
   filter_upwards [hselect, hscale, hcond] with X hselectX hscaleX hX
   rcases hX with ⟨ht0, htlo, hthi, hN, hbudget, hscalePos, hnormalized⟩
   obtain ⟨S, hsubset, hcard, _⟩ := hselectX (t X) htlo hthi (N X) hN
@@ -5546,7 +5546,7 @@ theorem second_question_of_endpointParameters
     (hparams : ∀ ε : ℝ, 0 < ε →
       ∃ (P N : ℕ → ℕ) (t : ℕ → ℝ),
         Tendsto P atTop atTop ∧
-        ∀ᶠ X : ℕ in atTop, endpointConditions ε X (P X) (N X) (t X)) :
+        ∀ᶠ X : ℕ in atTop, zl ε X (P X) (N X) (t X)) :
     proof_targets.parts_ii := by
   apply Local878.second_question_iff.mpr
   apply Local878.tendsto_maximalOrder_of_eventually_one_sub_le
@@ -5570,189 +5570,189 @@ open scoped Topology
 
 noncomputable section
 
-def endpointT (X : ℕ) : ℝ := Real.log (X : ℝ)
+def qM (X : ℕ) : ℝ := Real.log (X : ℝ)
 
-def endpointV (X : ℕ) : ℝ := Real.log (endpointT X)
+def qL (X : ℕ) : ℝ := Real.log (qM X)
 
-def endpointPrimeReal (X : ℕ) : ℝ := endpointT X * endpointV X ^ 128
+def qG (X : ℕ) : ℝ := qM X * qL X ^ 128
 
-def endpointPrimeScale (X : ℕ) : ℕ := Nat.ceil (endpointPrimeReal X)
+def qB (X : ℕ) : ℕ := Nat.ceil (qG X)
 
-def endpointLogScale (X : ℕ) : ℝ := Real.log (endpointPrimeScale X : ℝ)
+def qN (X : ℕ) : ℝ := Real.log (qB X : ℝ)
 
-def endpointSelectedCount (δ : ℝ) (X : ℕ) : ℕ :=
-  Nat.floor ((1-δ)*endpointT X / Real.log ((16*endpointPrimeScale X : ℕ) : ℝ))
+def qD (δ : ℝ) (X : ℕ) : ℕ :=
+  Nat.floor ((1-δ)*qM X / Real.log ((16*qB X : ℕ) : ℝ))
 
-theorem tendsto_endpointT : Tendsto endpointT atTop atTop := by
+theorem qZ                : Tendsto qM        atTop atTop := by
   change Tendsto (fun X : ℕ => Real.log (X : ℝ)) atTop atTop
   exact Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
 
-theorem tendsto_endpointV : Tendsto endpointV atTop atTop := by
-  change Tendsto (fun X : ℕ => Real.log (endpointT X)) atTop atTop
-  exact Real.tendsto_log_atTop.comp tendsto_endpointT
+theorem qU                : Tendsto qL        atTop atTop := by
+  change Tendsto (fun X : ℕ => Real.log (qM X)) atTop atTop
+  exact Real.tendsto_log_atTop.comp qZ
 
-theorem tendsto_endpointV_div_endpointT :
-    Tendsto (fun X : ℕ => endpointV X / endpointT X) atTop (𝓝 0) := by
-  simpa only [Function.comp_def, id_eq, endpointV] using
-    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_endpointT
+theorem zN :
+    Tendsto (fun X : ℕ => qL        X / qM        X) atTop (𝓝 0) := by
+  simpa only [Function.comp_def, id_eq, qL] using
+    Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp qZ
 
 theorem eventually_endpointPrimeReal_ge_endpointT :
-    ∀ᶠ X : ℕ in atTop, endpointT X ≤ endpointPrimeReal X := by
-  filter_upwards [tendsto_endpointT.eventually (eventually_ge_atTop (0 : ℝ)),
-    tendsto_endpointV.eventually (eventually_ge_atTop (1 : ℝ))] with X hT hV
-  rw [endpointPrimeReal]
+    ∀ᶠ X : ℕ in atTop, qM        X ≤ qG                X := by
+  filter_upwards [qZ.eventually (eventually_ge_atTop (0 : ℝ)),
+    qU.eventually (eventually_ge_atTop (1 : ℝ))] with X hT hV
+  rw [qG]
   exact le_mul_of_one_le_right hT (one_le_pow₀ hV)
 
-theorem tendsto_endpointPrimeReal : Tendsto endpointPrimeReal atTop atTop :=
-  Filter.tendsto_atTop_mono' atTop eventually_endpointPrimeReal_ge_endpointT tendsto_endpointT
+theorem zi : Tendsto qG atTop atTop :=
+  Filter.tendsto_atTop_mono' atTop eventually_endpointPrimeReal_ge_endpointT qZ
 
-theorem tendsto_endpointPrimeScale : Tendsto endpointPrimeScale atTop atTop := by
-  change Tendsto (fun X : ℕ => Nat.ceil (endpointPrimeReal X)) atTop atTop
-  exact tendsto_nat_ceil_atTop.comp tendsto_endpointPrimeReal
+theorem qW                         : Tendsto qB                 atTop atTop := by
+  change Tendsto (fun X : ℕ => Nat.ceil (qG X)) atTop atTop
+  exact tendsto_nat_ceil_atTop.comp zi
 
-theorem endpointPrimeScale_bounds {X : ℕ} (hA : 0 ≤ endpointPrimeReal X) :
-    endpointPrimeReal X ≤ (endpointPrimeScale X : ℝ) ∧
-      (endpointPrimeScale X : ℝ) < endpointPrimeReal X + 1 := by
-  exact ⟨Nat.le_ceil _, by simpa only [endpointPrimeScale] using Nat.ceil_lt_add_one hA⟩
+theorem zK {X : ℕ} (hA : 0 ≤ qG X) :
+    qG X ≤ (qB X : ℝ) ∧
+      (qB                 X : ℝ) < qG                X + 1 := by
+  exact ⟨Nat.le_ceil _, by simpa only [qB] using Nat.ceil_lt_add_one hA⟩
 
-theorem tendsto_endpointLogScale : Tendsto endpointLogScale atTop atTop := by
-  change Tendsto (fun X : ℕ => Real.log (endpointPrimeScale X : ℝ)) atTop atTop
+theorem zk                       : Tendsto qN               atTop atTop := by
+  change Tendsto (fun X : ℕ => Real.log (qB X : ℝ)) atTop atTop
   exact Real.tendsto_log_atTop.comp
-    (tendsto_natCast_atTop_atTop.comp tendsto_endpointPrimeScale)
+    (tendsto_natCast_atTop_atTop.comp qW)
 
 theorem tendsto_log_endpointPrimeReal_div_endpointV :
-    Tendsto (fun X : ℕ => Real.log (endpointPrimeReal X) / endpointV X)
+    Tendsto (fun X : ℕ => Real.log (qG X) / qL X)
       atTop (𝓝 1) := by
   have hlogdiv : Tendsto
-      (fun X : ℕ => Real.log (endpointV X) / endpointV X) atTop (𝓝 0) := by
+      (fun X : ℕ => Real.log (qL        X) / qL        X) atTop (𝓝 0) := by
     simpa [Function.comp_def] using
-      Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp tendsto_endpointV
+      Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.comp qU
   have hmain : Tendsto
-      (fun X : ℕ => 1 + 128*(Real.log (endpointV X)/endpointV X))
+      (fun X : ℕ => 1 + 128*(Real.log (qL X)/qL X))
       atTop (𝓝 1) := by
     simpa using (tendsto_const_nhds.add (hlogdiv.const_mul 128))
   apply hmain.congr'
-  filter_upwards [tendsto_endpointT.eventually (eventually_gt_atTop (0 : ℝ)),
-    tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ))] with X hT hV
-  rw [endpointPrimeReal, Real.log_mul hT.ne' (pow_ne_zero 128 hV.ne'), Real.log_pow]
-  have hTV : Real.log (endpointT X) = endpointV X := by rfl
+  filter_upwards [qZ.eventually (eventually_gt_atTop (0 : ℝ)),
+    qU.eventually (eventually_gt_atTop (0 : ℝ))] with X hT hV
+  rw [qG, Real.log_mul hT.ne' (pow_ne_zero 128 hV.ne'), Real.log_pow]
+  have hTV : Real.log (qM        X) = qL        X := by rfl
   rw [hTV]
   field_simp
   ring
 
-theorem tendsto_endpointLogScale_div_endpointV :
-    Tendsto (fun X : ℕ => endpointLogScale X / endpointV X) atTop (𝓝 1) := by
+theorem ql :
+    Tendsto (fun X : ℕ => qN               X / qL        X) atTop (𝓝 1) := by
   have hlower := tendsto_log_endpointPrimeReal_div_endpointV
-  have hinv : Tendsto (fun X : ℕ => (endpointV X)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_endpointV
-  have hconst : Tendsto (fun X : ℕ => Real.log 2 / endpointV X) atTop (𝓝 0) := by
+  have hinv : Tendsto (fun X : ℕ => (qL X)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp qU
+  have hconst : Tendsto (fun X : ℕ => Real.log 2 / qL        X) atTop (𝓝 0) := by
     have hc : Tendsto (fun _X : ℕ => Real.log 2) atTop (𝓝 (Real.log 2)) :=
       tendsto_const_nhds
     simpa only [div_eq_mul_inv, mul_zero] using hc.mul hinv
   have hupper : Tendsto (fun X : ℕ =>
-      Real.log (endpointPrimeReal X) / endpointV X + Real.log 2 / endpointV X)
+      Real.log (qG X) / qL X + Real.log 2 / qL X)
       atTop (𝓝 1) := by
     simpa using hlower.add hconst
   have hbounds : ∀ᶠ X : ℕ in atTop,
-      Real.log (endpointPrimeReal X) / endpointV X ≤
-        endpointLogScale X / endpointV X ∧
-      endpointLogScale X / endpointV X ≤
-        Real.log (endpointPrimeReal X) / endpointV X + Real.log 2 / endpointV X := by
-    filter_upwards [tendsto_endpointPrimeReal.eventually (eventually_ge_atTop (1 : ℝ)),
-      tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ))] with X hA hV
-    have hA0 : 0 ≤ endpointPrimeReal X := hA.trans' zero_le_one
-    obtain ⟨hceilLo, hceilHi⟩ := endpointPrimeScale_bounds hA0
-    have hceilUpper : (endpointPrimeScale X : ℝ) ≤ 2*endpointPrimeReal X := by linarith
-    have hPpos : (0 : ℝ) < endpointPrimeScale X :=
+      Real.log (qG X) / qL X ≤
+        qN X / qL X ∧
+      qN X / qL X ≤
+        Real.log (qG                X) / qL        X + Real.log 2 / qL        X := by
+    filter_upwards [zi.eventually (eventually_ge_atTop (1 : ℝ)),
+      qU.eventually (eventually_gt_atTop (0 : ℝ))] with X hA hV
+    have hA0 : 0 ≤ qG X := hA.trans' zero_le_one
+    obtain ⟨hceilLo, hceilHi⟩ := zK hA0
+    have hceilUpper : (qB                 X : ℝ) ≤ 2*qG                X := by linarith
+    have hPpos : (0 : ℝ) < qB X :=
       zero_lt_one.trans_le (hA.trans hceilLo)
-    have hlogLo : Real.log (endpointPrimeReal X) ≤
-        Real.log (endpointPrimeScale X : ℝ) :=
+    have hlogLo : Real.log (qG X) ≤
+        Real.log (qB X : ℝ) :=
       Real.log_le_log (zero_lt_one.trans_le hA) hceilLo
-    have hlogHi : Real.log (endpointPrimeScale X : ℝ) ≤
-        Real.log (2*endpointPrimeReal X) := Real.log_le_log hPpos hceilUpper
-    have hlogMul : Real.log (2*endpointPrimeReal X) =
-        Real.log 2 + Real.log (endpointPrimeReal X) :=
+    have hlogHi : Real.log (qB X : ℝ) ≤
+        Real.log (2*qG X) := Real.log_le_log hPpos hceilUpper
+    have hlogMul : Real.log (2*qG X) =
+        Real.log 2 + Real.log (qG X) :=
       Real.log_mul (by norm_num) (zero_lt_one.trans_le hA).ne'
     constructor
     · exact div_le_div_of_nonneg_right hlogLo hV.le
     · calc
-        endpointLogScale X / endpointV X ≤
-            Real.log (2*endpointPrimeReal X) / endpointV X := by
-          exact div_le_div_of_nonneg_right (by simpa only [endpointLogScale] using hlogHi) hV.le
-        _ = Real.log (endpointPrimeReal X) / endpointV X +
-            Real.log 2 / endpointV X := by rw [hlogMul]; ring
+        qN X / qL X ≤
+            Real.log (2*qG                X) / qL        X := by
+          exact div_le_div_of_nonneg_right (by simpa only [qN] using hlogHi) hV.le
+        _ = Real.log (qG X) / qL X +
+            Real.log 2 / qL        X := by rw [hlogMul]; ring
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hupper
     (hbounds.mono fun _ h => h.1) (hbounds.mono fun _ h => h.2)
 
 theorem tendsto_endpointBandLog_div_endpointV :
     Tendsto (fun X : ℕ =>
-      Real.log ((16*endpointPrimeScale X : ℕ) : ℝ) / endpointV X)
+      Real.log ((16*qB X : ℕ) : ℝ) / qL X)
       atTop (𝓝 1) := by
-  have hinv : Tendsto (fun X : ℕ => (endpointV X)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_endpointV
-  have hc : Tendsto (fun X : ℕ => Real.log 16 / endpointV X) atTop (𝓝 0) := by
+  have hinv : Tendsto (fun X : ℕ => (qL X)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp qU
+  have hc : Tendsto (fun X : ℕ => Real.log 16 / qL        X) atTop (𝓝 0) := by
     have hconst : Tendsto (fun _X : ℕ => Real.log 16) atTop (𝓝 (Real.log 16)) :=
       tendsto_const_nhds
     simpa only [div_eq_mul_inv, mul_zero] using hconst.mul hinv
   have hmain : Tendsto (fun X : ℕ =>
-      endpointLogScale X / endpointV X + Real.log 16 / endpointV X)
+      qN X / qL X + Real.log 16 / qL X)
       atTop (𝓝 1) := by
-    simpa using tendsto_endpointLogScale_div_endpointV.add hc
+    simpa using ql.add hc
   refine hmain.congr' ?_
-  filter_upwards [tendsto_endpointPrimeScale.eventually (eventually_gt_atTop 0)] with X hP
-  have hPr : (0 : ℝ) < endpointPrimeScale X := by exact_mod_cast hP
-  rw [show (((16*endpointPrimeScale X : ℕ) : ℝ)) =
-    (16 : ℝ)*(endpointPrimeScale X : ℝ) by norm_num, Real.log_mul (by norm_num) hPr.ne']
-  simp only [endpointLogScale]
+  filter_upwards [qW.eventually (eventually_gt_atTop 0)] with X hP
+  have hPr : (0 : ℝ) < qB                 X := by exact_mod_cast hP
+  rw [show (((16*qB X : ℕ) : ℝ)) =
+    (16 : ℝ)*(qB                 X : ℝ) by norm_num, Real.log_mul (by norm_num) hPr.ne']
+  simp only [qN]
   ring
 
-theorem eventually_endpointLogScale_between_half_two :
+theorem qf :
     ∀ᶠ X : ℕ in atTop,
-      endpointV X/2 ≤ endpointLogScale X ∧ endpointLogScale X ≤ 2*endpointV X := by
+      qL        X/2 ≤ qN               X ∧ qN               X ≤ 2*qL        X := by
   have hlo : ∀ᶠ X : ℕ in atTop,
-      (1/2 : ℝ) < endpointLogScale X / endpointV X :=
-    (tendsto_order.1 tendsto_endpointLogScale_div_endpointV).1 _ (by norm_num)
+      (1/2 : ℝ) < qN X / qL X :=
+    (tendsto_order.1 ql                                    ).1 _ (by norm_num)
   have hhi : ∀ᶠ X : ℕ in atTop,
-      endpointLogScale X / endpointV X < 2 :=
-    (tendsto_order.1 tendsto_endpointLogScale_div_endpointV).2 _ (by norm_num)
+      qN X / qL X < 2 :=
+    (tendsto_order.1 ql                                    ).2 _ (by norm_num)
   filter_upwards [hlo, hhi,
-    tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ))] with X hlo hhi hV
+    qU.eventually (eventually_gt_atTop (0 : ℝ))] with X hlo hhi hV
   have hlo' := (lt_div_iff₀ hV).mp hlo
   have hhi' := (div_lt_iff₀ hV).mp hhi
   constructor <;> nlinarith
 
 theorem eventually_endpointT_in_frequencyWindow :
     ∀ᶠ X : ℕ in atTop,
-      (endpointPrimeScale X : ℝ)/endpointLogScale X^130 ≤ endpointT X ∧
-      endpointT X ≤ (endpointPrimeScale X : ℝ)/endpointLogScale X^126 := by
-  filter_upwards [tendsto_endpointT.eventually (eventually_ge_atTop (1 : ℝ)),
-    tendsto_endpointV.eventually (eventually_ge_atTop ((2 : ℝ)^66)),
-    eventually_endpointLogScale_between_half_two] with X hT hV hLbounds
-  let v := endpointV X
-  let L := endpointLogScale X
+      (qB X : ℝ)/qN X^130 ≤ qM X ∧
+      qM        X ≤ (qB                 X : ℝ)/qN               X^126 := by
+  filter_upwards [qZ.eventually (eventually_ge_atTop (1 : ℝ)),
+    qU.eventually (eventually_ge_atTop ((2 : ℝ)^66)),
+    qf] with X hT hV hLbounds
+  let v := qL X
+  let L := qN X
   have hv0 : 0 < v := by dsimp [v]; positivity
   have hL0 : 0 < L := by dsimp [L]; nlinarith [hLbounds.1]
   have hvv : (2 : ℝ)^132 ≤ v^2 := by
     have hm := mul_le_mul hV hV (by positivity : (0 : ℝ) ≤ (2 : ℝ)^66)
-      (by positivity : 0 ≤ endpointV X)
+      (by positivity : 0 ≤ qL X)
     calc
       (2 : ℝ)^132 = (2 : ℝ)^66*(2 : ℝ)^66 := by ring
-      _ ≤ endpointV X*endpointV X := hm
+      _ ≤ qL X*qL X := hm
       _ = v^2 := by simp only [v]; ring
-  have hA0 : 0 ≤ endpointPrimeReal X := by
-    rw [endpointPrimeReal]
+  have hA0 : 0 ≤ qG                X := by
+    rw [qG]
     positivity
-  obtain ⟨hPlo, hPhi⟩ := endpointPrimeScale_bounds hA0
-  have hAone : 1 ≤ endpointPrimeReal X := by
-    rw [endpointPrimeReal]
-    have hvpow : 1 ≤ endpointV X^128 := one_le_pow₀ (le_trans (by norm_num) hV)
+  obtain ⟨hPlo, hPhi⟩ := zK hA0
+  have hAone : 1 ≤ qG                X := by
+    rw [qG]
+    have hvpow : 1 ≤ qL        X^128 := one_le_pow₀ (le_trans (by norm_num) hV)
     nlinarith [mul_le_mul hT hvpow (by norm_num : (0 : ℝ) ≤ 1)
       (zero_le_one.trans hT)]
-  have hPupper : (endpointPrimeScale X : ℝ) ≤
-      2*endpointT X*v^128 := by
+  have hPupper : (qB X : ℝ) ≤
+      2*qM        X*v^128 := by
     calc
-      (endpointPrimeScale X : ℝ) ≤ 2*endpointPrimeReal X := by linarith
-      _ = 2*endpointT X*v^128 := by simp only [endpointPrimeReal, v]; ring
+      (qB                 X : ℝ) ≤ 2*qG                X := by linarith
+      _ = 2*qM        X*v^128 := by simp only [qG, v]; ring
   have h2lo : (2 : ℝ)^131 ≤ v^2 :=
     (show (2 : ℝ)^131 ≤ (2 : ℝ)^132 by norm_num).trans hvv
   have hcoefLower : 2*v^128 ≤ (v/2)^130 := by
@@ -5764,12 +5764,12 @@ theorem eventually_endpointT_in_frequencyWindow :
       _ = v^130 := by ring
   have hpowLower : 2*v^128 ≤ L^130 := by
     exact hcoefLower.trans (pow_le_pow_left₀ (by positivity) (by simpa only [v, L] using hLbounds.1) 130)
-  have hfrequencyLower : (endpointPrimeScale X : ℝ)/L^130 ≤ endpointT X := by
+  have hfrequencyLower : (qB                 X : ℝ)/L^130 ≤ qM        X := by
     apply (div_le_iff₀ (pow_pos hL0 130)).2
     calc
-      (endpointPrimeScale X : ℝ) ≤ 2*endpointT X*v^128 := hPupper
-      _ = endpointT X*(2*v^128) := by ring
-      _ ≤ endpointT X*L^130 := mul_le_mul_of_nonneg_left hpowLower (zero_le_one.trans hT)
+      (qB X : ℝ) ≤ 2*qM X*v^128 := hPupper
+      _ = qM        X*(2*v^128) := by ring
+      _ ≤ qM X*L^130 := mul_le_mul_of_nonneg_left hpowLower (zero_le_one.trans hT)
   have h2hi : (2 : ℝ)^126 ≤ v^2 :=
     (show (2 : ℝ)^126 ≤ (2 : ℝ)^132 by norm_num).trans hvv
   have hcoefUpper : (2*v)^126 ≤ v^128 := by
@@ -5781,33 +5781,33 @@ theorem eventually_endpointT_in_frequencyWindow :
   have hpowUpper : L^126 ≤ v^128 := by
     exact (pow_le_pow_left₀ hL0.le (by simpa only [v, L] using hLbounds.2) 126).trans
       hcoefUpper
-  have hfrequencyUpper : endpointT X ≤ (endpointPrimeScale X : ℝ)/L^126 := by
+  have hfrequencyUpper : qM        X ≤ (qB                 X : ℝ)/L^126 := by
     apply (le_div_iff₀ (pow_pos hL0 126)).2
     calc
-      endpointT X*L^126 ≤ endpointT X*v^128 :=
+      qM X*L^126 ≤ qM X*v^128 :=
         mul_le_mul_of_nonneg_left hpowUpper (zero_le_one.trans hT)
-      _ = endpointPrimeReal X := by rw [endpointPrimeReal]
-      _ ≤ (endpointPrimeScale X : ℝ) := hPlo
+      _ = qG                X := by rw [qG]
+      _ ≤ (qB X : ℝ) := hPlo
   simpa only [L] using And.intro hfrequencyLower hfrequencyUpper
 
 theorem eventually_endpointSelectedCount_le_primeCapacity
     {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1) :
     ∀ᶠ X : ℕ in atTop,
-      (endpointSelectedCount δ X : ℝ) ≤
-        (endpointPrimeScale X : ℝ) / (2 * endpointLogScale X ^ 7) := by
-  filter_upwards [tendsto_endpointT.eventually (eventually_ge_atTop (1 : ℝ)),
-    tendsto_endpointV.eventually (eventually_ge_atTop (2 : ℝ)),
-    eventually_endpointLogScale_between_half_two,
-    tendsto_endpointPrimeScale.eventually (eventually_gt_atTop 0)] with
+      (qD δ X : ℝ) ≤
+        (qB                 X : ℝ) / (2 * qN               X ^ 7) := by
+  filter_upwards [qZ.eventually (eventually_ge_atTop (1 : ℝ)),
+    qU.eventually (eventually_ge_atTop (2 : ℝ)),
+    qf,
+    qW.eventually (eventually_gt_atTop 0)] with
       X hT hV hLbounds hPnat
-  let v := endpointV X
-  let L := endpointLogScale X
-  let B := Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)
+  let v := qL X
+  let L := qN X
+  let B := Real.log ((16 * qB X : ℕ) : ℝ)
   have hv0 : 0 < v := by dsimp [v]; linarith
   have hL0 : 0 < L := by dsimp [L]; nlinarith [hLbounds.1]
-  have hPr : (0 : ℝ) < endpointPrimeScale X := by exact_mod_cast hPnat
+  have hPr : (0 : ℝ) < qB                 X := by exact_mod_cast hPnat
   have hBformula : B = Real.log 16 + L := by
-    dsimp only [B, L, endpointLogScale]
+    dsimp only [B, L, qN]
     rw [Nat.cast_mul, Nat.cast_ofNat]
     exact Real.log_mul (by norm_num) hPr.ne'
   have hLB : L ≤ B := by
@@ -5815,80 +5815,80 @@ theorem eventually_endpointSelectedCount_le_primeCapacity
     nlinarith [Real.log_pos (by norm_num : (1 : ℝ) < 16)]
   have hvB : v / 2 ≤ B := hLbounds.1.trans hLB
   have hB0 : 0 < B := lt_of_lt_of_le (by positivity : 0 < v / 2) hvB
-  have hnum0 : 0 ≤ (1 - δ) * endpointT X :=
+  have hnum0 : 0 ≤ (1 - δ) * qM X :=
     mul_nonneg (sub_nonneg.mpr hδ1) (zero_le_one.trans hT)
-  have hnum_le : (1 - δ) * endpointT X ≤ endpointT X := by
+  have hnum_le : (1 - δ) * qM        X ≤ qM        X := by
     have := mul_le_mul_of_nonneg_right (by linarith : 1 - δ ≤ 1)
       (zero_le_one.trans hT)
     simpa using this
-  have hraw0 : 0 ≤ (1 - δ) * endpointT X / B := div_nonneg hnum0 hB0.le
-  have hfloor : (endpointSelectedCount δ X : ℝ) ≤
-      (1 - δ) * endpointT X / B := by
-    simpa only [endpointSelectedCount, B] using Nat.floor_le hraw0
-  have hraw_le : (1 - δ) * endpointT X / B ≤ 2 * endpointT X / v := by
+  have hraw0 : 0 ≤ (1 - δ) * qM X / B := div_nonneg hnum0 hB0.le
+  have hfloor : (qD δ X : ℝ) ≤
+      (1 - δ) * qM        X / B := by
+    simpa only [qD, B] using Nat.floor_le hraw0
+  have hraw_le : (1 - δ) * qM        X / B ≤ 2 * qM        X / v := by
     calc
-      (1 - δ) * endpointT X / B ≤ endpointT X / B :=
+      (1 - δ) * qM X / B ≤ qM X / B :=
         div_le_div_of_nonneg_right hnum_le hB0.le
-      _ ≤ endpointT X / (v / 2) :=
+      _ ≤ qM X / (v / 2) :=
         div_le_div_of_nonneg_left (zero_le_one.trans hT) (by positivity) hvB
-      _ = 2 * endpointT X / v := by field_simp
+      _ = 2 * qM        X / v := by field_simp
   have hv122 : (512 : ℝ) ≤ v ^ 122 := by
     calc
       (512 : ℝ) ≤ (2 : ℝ) ^ 122 := by norm_num
       _ ≤ v ^ 122 := pow_le_pow_left₀ (by norm_num) (by simpa only [v] using hV) 122
   have hwideDen0 : 0 < 2 * (2 * v) ^ 7 := by positivity
-  have hcompare : 2 * endpointT X / v ≤
-      endpointT X * v ^ 128 / (2 * (2 * v) ^ 7) := by
+  have hcompare : 2 * qM X / v ≤
+      qM        X * v ^ 128 / (2 * (2 * v) ^ 7) := by
     apply (div_le_div_iff₀ hv0 hwideDen0).2
     have hm := mul_le_mul_of_nonneg_left hv122
       (mul_nonneg (zero_le_one.trans hT) (pow_nonneg hv0.le 7))
     calc
-      (2 * endpointT X) * (2 * (2 * v) ^ 7) =
-          (endpointT X * v ^ 7) * 512 := by ring
-      _ ≤ (endpointT X * v ^ 7) * v ^ 122 := hm
-      _ = (endpointT X * v ^ 128) * v := by ring
-  have hA0 : 0 ≤ endpointPrimeReal X := by
-    rw [endpointPrimeReal]
+      (2 * qM X) * (2 * (2 * v) ^ 7) =
+          (qM        X * v ^ 7) * 512 := by ring
+      _ ≤ (qM X * v ^ 7) * v ^ 122 := hm
+      _ = (qM        X * v ^ 128) * v := by ring
+  have hA0 : 0 ≤ qG                X := by
+    rw [qG]
     positivity
-  have hPlo : endpointT X * v ^ 128 ≤ (endpointPrimeScale X : ℝ) := by
-    have := (endpointPrimeScale_bounds hA0).1
-    simpa only [endpointPrimeReal, v] using this
+  have hPlo : qM        X * v ^ 128 ≤ (qB                 X : ℝ) := by
+    have := (zK hA0).1
+    simpa only [qG, v] using this
   have hLpow : L ^ 7 ≤ (2 * v) ^ 7 :=
     pow_le_pow_left₀ hL0.le (by simpa only [L, v] using hLbounds.2) 7
   have hnarrowDen0 : 0 < 2 * L ^ 7 := by positivity
   have hden : 2 * L ^ 7 ≤ 2 * (2 * v) ^ 7 :=
     mul_le_mul_of_nonneg_left hLpow (by norm_num)
-  have hcapacityLower : endpointT X * v ^ 128 / (2 * (2 * v) ^ 7) ≤
-      (endpointPrimeScale X : ℝ) / (2 * L ^ 7) := by
+  have hcapacityLower : qM X * v ^ 128 / (2 * (2 * v) ^ 7) ≤
+      (qB                 X : ℝ) / (2 * L ^ 7) := by
     apply (div_le_div_iff₀ hwideDen0 hnarrowDen0).2
     calc
-      (endpointT X * v ^ 128) * (2 * L ^ 7) ≤
-          (endpointPrimeScale X : ℝ) * (2 * L ^ 7) :=
+      (qM X * v ^ 128) * (2 * L ^ 7) ≤
+          (qB X : ℝ) * (2 * L ^ 7) :=
         mul_le_mul_of_nonneg_right hPlo hnarrowDen0.le
-      _ ≤ (endpointPrimeScale X : ℝ) * (2 * (2 * v) ^ 7) :=
+      _ ≤ (qB X : ℝ) * (2 * (2 * v) ^ 7) :=
         mul_le_mul_of_nonneg_left hden hPr.le
   simpa only [L] using hfloor.trans (hraw_le.trans (hcompare.trans hcapacityLower))
 
 theorem eventually_endpoint_additiveBudget
     {δ : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) :
     ∀ᶠ X : ℕ in atTop,
-      Real.exp (endpointT X - 1 / endpointLogScale X) +
-          ((((16 * endpointPrimeScale X) ^ endpointSelectedCount δ X : ℕ) : ℝ)) ≤
+      Real.exp (qM X - 1 / qN X) +
+          ((((16 * qB X) ^ qD δ X : ℕ) : ℝ)) ≤
         (X : ℝ) := by
   have hsmall : ∀ᶠ X : ℕ in atTop,
-      endpointV X / endpointT X < δ / 4 :=
-    (tendsto_order.1 tendsto_endpointV_div_endpointT).2 _ (by linarith)
+      qL X / qM X < δ / 4 :=
+    (tendsto_order.1 zN                             ).2 _ (by linarith)
   filter_upwards [hsmall,
-    tendsto_endpointT.eventually (eventually_gt_atTop (0 : ℝ)),
-    tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ)),
-    tendsto_endpointLogScale.eventually (eventually_ge_atTop (1 : ℝ)),
-    eventually_endpointLogScale_between_half_two,
-    tendsto_endpointPrimeScale.eventually (eventually_gt_atTop 0),
+    qZ.eventually (eventually_gt_atTop (0 : ℝ)),
+    qU.eventually (eventually_gt_atTop (0 : ℝ)),
+    zk.eventually (eventually_ge_atTop (1 : ℝ)),
+    qf,
+    qW.eventually (eventually_gt_atTop 0),
     eventually_gt_atTop (0 : ℕ)] with X hsmallX hT hV hLone hLbounds hPnat hXnat
-  let T := endpointT X
-  let v := endpointV X
-  let L := endpointLogScale X
-  let B := Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)
+  let T := qM X
+  let v := qL X
+  let L := qN X
+  let B := Real.log ((16 * qB X : ℕ) : ℝ)
   let a := 1 / L
   have hT0 : 0 < T := by simpa only [T] using hT
   have hv0 : 0 < v := by simpa only [v] using hV
@@ -5897,13 +5897,13 @@ theorem eventually_endpoint_additiveBudget
   have ha1 : a ≤ 1 := by
     dsimp [a]
     exact (div_le_one hL0).2 hLone
-  have hPr : (0 : ℝ) < endpointPrimeScale X := by exact_mod_cast hPnat
-  have hQnat : 0 < 16 * endpointPrimeScale X := Nat.mul_pos (by norm_num) hPnat
-  have hQr : (0 : ℝ) < ((16 * endpointPrimeScale X : ℕ) : ℝ) := by
+  have hPr : (0 : ℝ) < qB                 X := by exact_mod_cast hPnat
+  have hQnat : 0 < 16 * qB                 X := Nat.mul_pos (by norm_num) hPnat
+  have hQr : (0 : ℝ) < ((16 * qB                 X : ℕ) : ℝ) := by
     exact_mod_cast hQnat
   have hB0 : 0 < B := by
     dsimp only [B]
-    exact Real.log_pos (by exact_mod_cast (show 1 < 16 * endpointPrimeScale X by omega))
+    exact Real.log_pos (by exact_mod_cast (show 1 < 16 * qB                 X by omega))
   have hfourv : 4 * v ≤ δ * T := by
     have hratio : v / T < δ / 4 := by simpa only [v, T] using hsmallX
     have hmul := (div_lt_iff₀ hT0).mp hratio
@@ -5942,25 +5942,25 @@ theorem eventually_endpoint_additiveBudget
     exact mul_le_mul_of_nonneg_left hexpNegA (Real.exp_pos T).le
   have hraw0 : 0 ≤ (1 - δ) * T / B :=
     div_nonneg (mul_nonneg (sub_nonneg.mpr hδ1) hT0.le) hB0.le
-  have hfloor : (endpointSelectedCount δ X : ℝ) ≤ (1 - δ) * T / B := by
-    simpa only [endpointSelectedCount, T, B] using Nat.floor_le hraw0
-  have hexponent : B * (endpointSelectedCount δ X : ℝ) ≤ (1 - δ) * T := by
+  have hfloor : (qD                    δ X : ℝ) ≤ (1 - δ) * T / B := by
+    simpa only [qD, T, B] using Nat.floor_le hraw0
+  have hexponent : B * (qD                    δ X : ℝ) ≤ (1 - δ) * T := by
     have := mul_le_mul_of_nonneg_left hfloor hB0.le
     field_simp at this
     exact this
   have hproduct :
-      ((((16 * endpointPrimeScale X) ^ endpointSelectedCount δ X : ℕ) : ℝ)) ≤
+      ((((16 * qB X) ^ qD δ X : ℕ) : ℝ)) ≤
         Real.exp ((1 - δ) * T) := by
     calc
-      ((((16 * endpointPrimeScale X) ^ endpointSelectedCount δ X : ℕ) : ℝ)) =
-          ((16 * endpointPrimeScale X : ℕ) : ℝ) ^ endpointSelectedCount δ X := by
+      ((((16 * qB X) ^ qD δ X : ℕ) : ℝ)) =
+          ((16 * qB                 X : ℕ) : ℝ) ^ qD                    δ X := by
             norm_num
-      _ = Real.exp ((endpointSelectedCount δ X : ℝ) * B) := by
+      _ = Real.exp ((qD                    δ X : ℝ) * B) := by
         symm
         rw [Real.exp_nat_mul]
         dsimp only [B]
         rw [Real.exp_log hQr]
-      _ = Real.exp (B * (endpointSelectedCount δ X : ℝ)) := by
+      _ = Real.exp (B * (qD                    δ X : ℝ)) := by
         congr 1
         exact mul_comm _ _
       _ ≤ Real.exp ((1 - δ) * T) := Real.exp_le_exp.mpr hexponent
@@ -5973,119 +5973,119 @@ theorem eventually_endpoint_additiveBudget
       _ ≤ Real.exp T * (a / 2) :=
         mul_le_mul_of_nonneg_left hexpNegDelta (Real.exp_pos T).le
   have hsum : Real.exp (T - a) +
-      ((((16 * endpointPrimeScale X) ^ endpointSelectedCount δ X : ℕ) : ℝ)) ≤
+      ((((16 * qB X) ^ qD δ X : ℕ) : ℝ)) ≤
       Real.exp T := by
     calc
       Real.exp (T - a) +
-          ((((16 * endpointPrimeScale X) ^ endpointSelectedCount δ X : ℕ) : ℝ)) ≤
+          ((((16 * qB X) ^ qD δ X : ℕ) : ℝ)) ≤
           Real.exp T * (1 - a / 2) + Real.exp ((1 - δ) * T) :=
         add_le_add hmain hproduct
       _ ≤ Real.exp T * (1 - a / 2) + Real.exp T * (a / 2) :=
         add_le_add_right hsecondary _
       _ = Real.exp T := by ring
   have hexpT : Real.exp T = (X : ℝ) := by
-    dsimp only [T, endpointT]
+    dsimp only [T, qM]
     exact Real.exp_log (by exact_mod_cast hXnat)
   simpa only [T, L, a, hexpT] using hsum
 
 theorem tendsto_endpointV_div_endpointBandLog :
-    Tendsto (fun X : ℕ => endpointV X /
-      Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)) atTop (𝓝 1) := by
+    Tendsto (fun X : ℕ => qL X /
+      Real.log ((16 * qB                 X : ℕ) : ℝ)) atTop (𝓝 1) := by
   have hinv := tendsto_endpointBandLog_div_endpointV.inv₀
     (by norm_num : (1 : ℝ) ≠ 0)
   have hinv' : Tendsto (fun X : ℕ =>
-      (Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ) / endpointV X)⁻¹)
+      (Real.log ((16 * qB X : ℕ) : ℝ) / qL X)⁻¹)
       atTop (𝓝 1) := by simpa using hinv
   apply hinv'.congr'
-  filter_upwards [tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ)),
-    tendsto_endpointPrimeScale.eventually (eventually_gt_atTop 0)] with X hV hP
-  have hQ : (0 : ℝ) < ((16 * endpointPrimeScale X : ℕ) : ℝ) := by positivity
-  have hlogQ : 0 < Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ) := by
+  filter_upwards [qU.eventually (eventually_gt_atTop (0 : ℝ)),
+    qW.eventually (eventually_gt_atTop 0)] with X hV hP
+  have hQ : (0 : ℝ) < ((16 * qB                 X : ℕ) : ℝ) := by positivity
+  have hlogQ : 0 < Real.log ((16 * qB                 X : ℕ) : ℝ) := by
     apply Real.log_pos
-    exact_mod_cast (show 1 < 16 * endpointPrimeScale X by omega)
+    exact_mod_cast (show 1 < 16 * qB                 X by omega)
   field_simp
 
 theorem tendsto_endpointSelectedCount_normalized
     {δ : ℝ} (hδ1 : δ ≤ 1) :
     Tendsto (fun X : ℕ =>
-      (endpointSelectedCount δ X : ℝ) * endpointV X / endpointT X)
+      (qD δ X : ℝ) * qL X / qM X)
       atTop (𝓝 (1 - δ)) := by
   have hupper : Tendsto (fun X : ℕ =>
-      (1 - δ) * (endpointV X /
-        Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)))
+      (1 - δ) * (qL X /
+        Real.log ((16 * qB X : ℕ) : ℝ)))
       atTop (𝓝 (1 - δ)) := by
     simpa using tendsto_const_nhds.mul tendsto_endpointV_div_endpointBandLog
   have hlower : Tendsto (fun X : ℕ =>
-      (1 - δ) * (endpointV X /
-        Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)) -
-        endpointV X / endpointT X)
+      (1 - δ) * (qL X /
+        Real.log ((16 * qB X : ℕ) : ℝ)) -
+        qL X / qM X)
       atTop (𝓝 (1 - δ)) := by
-    simpa using hupper.sub tendsto_endpointV_div_endpointT
+    simpa using hupper.sub zN
   have hbounds : ∀ᶠ X : ℕ in atTop,
-      (1 - δ) * (endpointV X /
-          Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)) -
-          endpointV X / endpointT X ≤
-        (endpointSelectedCount δ X : ℝ) * endpointV X / endpointT X ∧
-      (endpointSelectedCount δ X : ℝ) * endpointV X / endpointT X ≤
-        (1 - δ) * (endpointV X /
-          Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)) := by
-    filter_upwards [tendsto_endpointT.eventually (eventually_gt_atTop (0 : ℝ)),
-      tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ)),
-      tendsto_endpointPrimeScale.eventually (eventually_gt_atTop 0)] with X hT hV hPnat
-    let T := endpointT X
-    let v := endpointV X
-    let B := Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)
+      (1 - δ) * (qL X /
+          Real.log ((16 * qB X : ℕ) : ℝ)) -
+          qL X / qM X ≤
+        (qD δ X : ℝ) * qL X / qM X ∧
+      (qD δ X : ℝ) * qL X / qM X ≤
+        (1 - δ) * (qL X /
+          Real.log ((16 * qB                 X : ℕ) : ℝ)) := by
+    filter_upwards [qZ.eventually (eventually_gt_atTop (0 : ℝ)),
+      qU.eventually (eventually_gt_atTop (0 : ℝ)),
+      qW.eventually (eventually_gt_atTop 0)] with X hT hV hPnat
+    let T := qM X
+    let v := qL X
+    let B := Real.log ((16 * qB X : ℕ) : ℝ)
     have hT0 : 0 < T := by simpa only [T] using hT
     have hv0 : 0 < v := by simpa only [v] using hV
     have hB0 : 0 < B := by
       dsimp only [B]
       apply Real.log_pos
-      exact_mod_cast (show 1 < 16 * endpointPrimeScale X by omega)
+      exact_mod_cast (show 1 < 16 * qB                 X by omega)
     have hraw0 : 0 ≤ (1 - δ) * T / B :=
       div_nonneg (mul_nonneg (sub_nonneg.mpr hδ1) hT0.le) hB0.le
-    have hfloorUpper : (endpointSelectedCount δ X : ℝ) ≤ (1 - δ) * T / B := by
-      simpa only [endpointSelectedCount, T, B] using Nat.floor_le hraw0
+    have hfloorUpper : (qD                    δ X : ℝ) ≤ (1 - δ) * T / B := by
+      simpa only [qD, T, B] using Nat.floor_le hraw0
     have hfloorLower : (1 - δ) * T / B - 1 ≤
-        (endpointSelectedCount δ X : ℝ) := by
+        (qD                    δ X : ℝ) := by
       have hlt := Nat.lt_floor_add_one ((1 - δ) * T / B)
       have hlt' : (1 - δ) * T / B <
-          (endpointSelectedCount δ X : ℝ) + 1 := by
-        simpa only [endpointSelectedCount, T, B] using hlt
+          (qD                    δ X : ℝ) + 1 := by
+        simpa only [qD, T, B] using hlt
       linarith
     have hfactor0 : 0 ≤ v / T := div_nonneg hv0.le hT0.le
     have hlo := mul_le_mul_of_nonneg_right hfloorLower hfactor0
     have hhi := mul_le_mul_of_nonneg_right hfloorUpper hfactor0
     constructor
     · calc
-        (1 - δ) * (endpointV X /
-            Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)) -
-            endpointV X / endpointT X =
+        (1 - δ) * (qL X /
+            Real.log ((16 * qB X : ℕ) : ℝ)) -
+            qL X / qM X =
             ((1 - δ) * T / B - 1) * (v / T) := by
               simp only [T, v, B]
               field_simp
-        _ ≤ (endpointSelectedCount δ X : ℝ) * (v / T) := hlo
-        _ = (endpointSelectedCount δ X : ℝ) * endpointV X / endpointT X := by
+        _ ≤ (qD δ X : ℝ) * (v / T) := hlo
+        _ = (qD                    δ X : ℝ) * qL        X / qM        X := by
           simp only [T, v]
           ring
     · calc
-        (endpointSelectedCount δ X : ℝ) * endpointV X / endpointT X =
-            (endpointSelectedCount δ X : ℝ) * (v / T) := by
+        (qD δ X : ℝ) * qL X / qM X =
+            (qD                    δ X : ℝ) * (v / T) := by
           simp only [T, v]
           ring
         _ ≤ ((1 - δ) * T / B) * (v / T) := hhi
-        _ = (1 - δ) * (endpointV X /
-            Real.log ((16 * endpointPrimeScale X : ℕ) : ℝ)) := by
+        _ = (1 - δ) * (qL X /
+            Real.log ((16 * qB                 X : ℕ) : ℝ)) := by
           simp only [T, v, B]
           field_simp
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hupper
     (hbounds.mono fun _ h => h.1) (hbounds.mono fun _ h => h.2)
 
 theorem tendsto_endpointExpShift :
-    Tendsto (fun X : ℕ => Real.exp (-4 / endpointLogScale X))
+    Tendsto (fun X : ℕ => Real.exp (-4 / qN X))
       atTop (𝓝 1) := by
-  have hinv : Tendsto (fun X : ℕ => (endpointLogScale X)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp tendsto_endpointLogScale
-  have harg : Tendsto (fun X : ℕ => -4 / endpointLogScale X) atTop (𝓝 0) := by
+  have hinv : Tendsto (fun X : ℕ => (qN X)⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp zk
+  have harg : Tendsto (fun X : ℕ => -4 / qN               X) atTop (𝓝 0) := by
     simpa only [div_eq_mul_inv, mul_zero] using hinv.const_mul (-4)
   simpa only [Function.comp_def, Real.exp_zero] using
     Real.continuous_exp.continuousAt.tendsto.comp harg
@@ -6093,28 +6093,28 @@ theorem tendsto_endpointExpShift :
 theorem tendsto_endpointNormalizedWeight
     {δ : ℝ} (hδ1 : δ ≤ 1) :
     Tendsto (fun X : ℕ =>
-      (endpointSelectedCount δ X : ℝ) *
-          Real.exp (endpointT X - 4 / endpointLogScale X) /
+      (qD δ X : ℝ) *
+          Real.exp (qM X - 4 / qN X) /
         Local878.maximalOrderScale X)
       atTop (𝓝 (1 - δ)) := by
   have hprod := (tendsto_endpointSelectedCount_normalized hδ1).mul
     tendsto_endpointExpShift
   have hprod' : Tendsto (fun X : ℕ =>
-      ((endpointSelectedCount δ X : ℝ) * endpointV X / endpointT X) *
-        Real.exp (-4 / endpointLogScale X)) atTop (𝓝 (1 - δ)) := by
+      ((qD δ X : ℝ) * qL X / qM X) *
+        Real.exp (-4 / qN               X)) atTop (𝓝 (1 - δ)) := by
     simpa using hprod
   apply hprod'.congr'
   filter_upwards [eventually_gt_atTop (0 : ℕ),
-    tendsto_endpointT.eventually (eventually_gt_atTop (0 : ℝ)),
-    tendsto_endpointV.eventually (eventually_gt_atTop (0 : ℝ))] with X hX hT hV
-  let T := endpointT X
-  let v := endpointV X
-  let L := endpointLogScale X
+    qZ.eventually (eventually_gt_atTop (0 : ℝ)),
+    qU.eventually (eventually_gt_atTop (0 : ℝ))] with X hX hT hV
+  let T := qM X
+  let v := qL X
+  let L := qN X
   have hXr : (0 : ℝ) < X := by exact_mod_cast hX
   have hT0 : 0 < T := by simpa only [T] using hT
   have hv0 : 0 < v := by simpa only [v] using hV
   have hexpT : Real.exp T = (X : ℝ) := by
-    dsimp only [T, endpointT]
+    dsimp only [T, qM]
     exact Real.exp_log hXr
   have hshift : Real.exp (T - 4 / L) =
       (X : ℝ) * Real.exp (-4 / L) := by
@@ -6129,8 +6129,8 @@ theorem eventually_endpointNormalizedWeight_ge_one_sub
     {δ ε : ℝ} (hδ1 : δ ≤ 1) (hδε : δ < ε) :
     ∀ᶠ X : ℕ in atTop,
       1 - ε ≤
-        (endpointSelectedCount δ X : ℝ) *
-            Real.exp (endpointT X - 4 / endpointLogScale X) /
+        (qD δ X : ℝ) *
+            Real.exp (qM X - 4 / qN X) /
           Local878.maximalOrderScale X := by
   have hstrict : 1 - ε < 1 - δ := by linarith
   exact ((tendsto_order.1 (tendsto_endpointNormalizedWeight hδ1)).1 _ hstrict).mono
@@ -6139,9 +6139,9 @@ theorem eventually_endpointNormalizedWeight_ge_one_sub
 theorem eventually_endpointConditions_concrete
     {δ ε : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) (hδε : δ < ε) :
     ∀ᶠ X : ℕ in atTop,
-      endpointConditions ε X (endpointPrimeScale X)
-        (endpointSelectedCount δ X) (endpointT X) := by
-  filter_upwards [tendsto_endpointT.eventually (eventually_ge_atTop (0 : ℝ)),
+      zl ε X (qB X)
+        (qD                    δ X) (qM        X) := by
+  filter_upwards [qZ.eventually (eventually_ge_atTop (0 : ℝ)),
     eventually_endpointT_in_frequencyWindow,
     eventually_endpointSelectedCount_le_primeCapacity hδ0.le hδ1,
     eventually_endpoint_additiveBudget hδ0 hδ1,
@@ -6161,8 +6161,8 @@ theorem second_question_of_concreteEndpoints : proof_targets.parts_ii := by
     exact (min_le_right (ε / 2) (1 / 2)).trans (by norm_num)
   have hδε : δ < ε := by
     exact (min_le_left (ε / 2) (1 / 2)).trans_lt (half_lt_self hε)
-  exact ⟨endpointPrimeScale, endpointSelectedCount δ, endpointT,
-    tendsto_endpointPrimeScale,
+  exact ⟨qB, qD δ, qM,
+    qW,
     eventually_endpointConditions_concrete hδ0 hδ1 hδε⟩
 
 theorem erdos_878_parts_ii_proved : proof_targets.parts_ii := by
