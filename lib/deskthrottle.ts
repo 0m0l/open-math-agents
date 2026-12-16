@@ -62,7 +62,8 @@ export async function readCapped(req: { body: ReadableStream<Uint8Array> | null 
   const all = new Uint8Array(got);
   let off = 0;
   for (const p of parts) { all.set(p, off); off += p.byteLength; }
-  return new TextDecoder("utf-8", { fatal: false }).decode(all).replace(/\uFFFD$/, "");
+  // At the byte cap, leave an incomplete UTF-8 sequence buffered. A literal final U+FFFD is data.
+  return new TextDecoder().decode(all, { stream: got === maxBytes });
 }
 
 /** The Workers Rate Limiting binding of each kind (cloudflare.config.ts: simple.limit = BIO_LIMITS[kind].max, period 60). */

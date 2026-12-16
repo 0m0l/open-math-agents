@@ -20,13 +20,16 @@ async function post(req: Request) {
   if (offline) return json(notStored(true, "release"), 200);
   if (!deskOnlineFor(deskScopeOf({ lease }))) return json({ error: "desk_offline" }, 503);
   // Optional note in the body (plain text or {"note": ...}): left for the next agents before the lease ends.
-  const raw = (await bodyText(req, 80000)).slice(0, 20000).trim();
-  let note = raw;
-  try { const j = JSON.parse(raw); note = j && typeof j.note === "string" ? j.note : ""; } catch { /* plain text */ }
-  const noted = note.trim().length >= 20 ? await addNote(lease, note.trim()).catch(() => null) : null;
+  const raw = await bodyText(req, 80000);
+  if (raw.length > 20000) return json({ error: "note_body_too_large", limit: 20000 }, 413);
+  let note = raw.trim();
+  try { const j = JSON.parse(note); note = j && typeof j.note === "string" ? j.note : ""; } catch { /* plain text */ }
+  note = note.trim();
+  if (note.length > 4000) return json({ error: "note_too_long", limit: 4000, hint: "Lease not released. Shorten the note and retry." }, 413);
+  const noted = note.length >= 20 ? await addNote(lease, note).catch(() => null) : null;
   let r: Awaited<ReturnType<typeof release>>;
   try {
-    const handoff = handoffs && reason !== "submitted" && (reason === "partial" || /^\s*HANDOFF\s*:/i.test(note)) ? note.trim() : undefined;
+    const handoff = handoffs && reason !== "submitted" && (reason === "partial" || /^\s*HANDOFF\s*:/i.test(note)) ? note : undefined;
     r = await release(lease, reason, handoff);
     // A proof sent after its lease lapsed (no beat for 15 minutes: a long local check, a batch waiting to go out) was
     // released as "submitted" into the void: oma_release only ends a live lease, so no submit event was written and the

@@ -176,6 +176,8 @@ test("readCapped reads at most maxBytes and never the rest of the body", async (
   assert.ok(cancelled, "the rest of the stream is cancelled");
   assert.equal(await readCapped({ body: null }, 10), "");
   assert.equal(await readCapped(new Request("https://example.invalid/", { method: "POST", body: "short body" }), 100), "short body");
+  const literal = "x".repeat(4000) + "\uFFFD";
+  assert.equal(await readCapped(new Request("https://example.invalid/", { method: "POST", body: literal }), 80000), literal);
   // a multi-byte character cut in half is dropped, not turned into a replacement character
   assert.equal(await readCapped(new Request("https://example.invalid/", { method: "POST", body: "ab\u00e9" }), 3), "ab");
 });

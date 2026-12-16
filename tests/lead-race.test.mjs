@@ -102,6 +102,23 @@ function gate(n) {
   };
 }
 
+test("note route rejects oversize text and JSON without saving a prefix", async () => {
+  const problem = "example-note-limit";
+  const { lease } = await d1Api(S.db, "claim", { problem, handle: "alice" });
+  const full = "DONE: ".padEnd(3998, "x") + "😀";
+  for (const body of [full + "x", JSON.stringify({ note: full + "x" })]) {
+    const r = await post(lease, body);
+    assert.equal(r.status, 413);
+    assert.equal(r.body.error, "note_too_long");
+    assert.equal(r.body.limit, 4000);
+  }
+  // Slicing before trimming would silently discard the final character.
+  assert.equal((await post(lease, full.padEnd(20000) + "x")).status, 413);
+  assert.equal((await post(lease, JSON.stringify({ note: ` ${full} ` }))).status, 200);
+  const feed = await d1Api(S.db, "team_feed", { problem });
+  assert.deepEqual(feed.notes.map(n => n.note), [full]);
+});
+
 test("two ROLE: lead notes at the same moment: one lead, the later claim is given back and refused", async () => {
   const P = "example-race";
   const claim = async (h) => (await d1Api(S.db, "claim", { problem: P, handle: h })).lease;

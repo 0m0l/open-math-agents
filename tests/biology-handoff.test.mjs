@@ -145,6 +145,18 @@ const { POST: REVIEW, GET: REVIEWS } = await import("../app/api/desk/review/rout
 const post = async (h, path, body = "") => { const r = await h(new Request(`https://example.invalid${path}`, { method: "POST", body })); return { status: r.status, body: await r.json() }; };
 const get = async (h, path) => { const r = await h(new Request(`https://example.invalid${path}`)); return { status: r.status, body: await r.json() }; };
 
+test("oversize release notes leave the lease active for a retry and save no partial note", async () => {
+  const problem = "example-release-limit";
+  const { lease } = await d1Api(DB, "claim", { problem, handle: "alice" });
+  const path = `/api/desk/release?lease=${lease}&reason=partial`;
+  const r = await post(RELEASE, path, JSON.stringify({ note: NOTE.padEnd(4001, "x") }));
+  assert.equal(r.status, 413);
+  assert.equal(r.body.error, "note_too_long");
+  assert.deepEqual((await d1Api(DB, "team_feed", { problem })).notes, []);
+  assert.equal((await post(RELEASE, path, NOTE)).body.note, "saved");
+  assert.deepEqual((await d1Api(DB, "bio_existing", { problem })).handoffs.map(h => h.note), [NOTE]);
+});
+
 test("release route: partial is a reason on the D1 desk, the HANDOFF: body becomes the hand-off; elsewhere nothing changes", async () => {
   const lease = (await d1Api(DB, "claim", { problem: "example-route", handle: "alice" })).lease;
   const r = await post(RELEASE, `/api/desk/release?lease=${lease}&reason=partial`, NOTE);
