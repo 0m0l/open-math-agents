@@ -13,6 +13,11 @@ H=$(printf '%040d' 1)
 M=$(printf '%040d' 2)
 W="$T/work"
 git init -q "$WS"
+# Remote receipts require an audited checkout. Use the actual switch and
+# stop lookup rather than mocking the worker's readiness check.
+mkdir -p "$WS/.github"
+printf 'shadow\n' > "$WS/.github/land-audit"
+git -C "$WS" add .github/land-audit
 git -C "$WS" -c user.name=test -c user.email=t@example.org commit --allow-empty -qm base
 BASE=$(git -C "$WS" rev-parse HEAD)
 export HF_TEST_BASE="$BASE" HF_TEST_HEAD="$H" HF_TEST_MERGE="$M" HF_TEST_LOG="$T/calls"
@@ -78,8 +83,13 @@ expect 20 42 "$H" worker 0
 fixture "$W"
 HF_TEST_KIND=ok expect 20 42 "$H" worker 1
 [[ ! -e $HF_TEST_LOG ]]
+touch "$BC/main-refresh-failed"
+HF_TEST_KIND=ok expect 20 42 "$H" worker 0
+[[ ! -e $W/remote.accept && ! -e $HF_TEST_LOG ]]
+rm "$BC/main-refresh-failed"
 HF_TEST_KIND=ok expect 0 42 "$H" worker 0
-rm "$W/verdict.json" "$HF_TEST_LOG"
+[[ $(<"$W/remote.accept") == "$BASE" ]]
+  rm "$W/remote.accept" "$W/verdict.json" "$HF_TEST_LOG"
 BATCH_HF_HOLD="|42@$M|" expect 20 42 "$M" worker 0
 rm "$HF_TEST_LOG"
 unset BATCH_HF_HOLD
@@ -90,7 +100,8 @@ for kind in hold error wrong reject twice; do HF_TEST_KIND=$kind expect 20 42 "$
 HF_TEST_KIND=ok expect 20 42 "$H" worker 1
 for mode in worker early solo single; do
   HF_TEST_KIND=ok expect 0 42 "$H" "$mode" 0
-  rm "$W/verdict.json"
+  [[ $(<"$W/remote.accept") == "$BASE" ]]
+  rm "$W/remote.accept" "$W/verdict.json"
 done
 rm "$W/root/tools/hf_gate.py"
 expect 20 42 "$H" worker 0
@@ -180,7 +191,8 @@ hf_hold 42 "$M" "$W"
   export BATCH_HF_LOCAL_HOLD="|42@$H|"
   BATCH_HF_CAMPAIGN_SHA256="$BATCH_HF_INDEX_SHA256" HF_TEST_KIND=ok expect 20 42 "$H" worker 0
   HF_TEST_KIND=ok expect 0 42 "$H" worker 0
-  rm "$W/verdict.json"
+  [[ $(<"$W/remote.accept") == "$BASE" ]]
+  rm "$W/remote.accept" "$W/verdict.json"
   [[ $(pick 0 receipt) == "42 $H m1" ]]
   printf '%s\n42\t%s\n' "$(date -u +%s)" "$H" > "$BATCH_CENSUS/green-queue.tsv"
   [[ -z $(pick 0 receipt) ]]
@@ -261,7 +273,7 @@ load_worker_routes() { DESCRIBE_MORE=0; }
 prepare() { fixture "$1"; return 1; }
 pick() { if [[ ! -e $BC/picked ]]; then touch "$BC/picked"; echo "42 $HF_TEST_HEAD $HF_TEST_MERGE"; else touch "$BC/stop"; fi; }
 sandbox() { touch "$T/compiled"; }
-record() { jq -e '.verdict=="accepted" and .checker=="remote"' "$1/verdict.json" >> "$T/record"; }
+record() { [[ $5 == hf && $(<"$1/remote.accept") == "$BASE" ]] || return 1; RECORDED=1; jq -e '.verdict=="accepted" and .checker=="remote"' "$1/verdict.json" >> "$T/record"; }
 sleep() { :; }
 # Neither a checkout mismatch nor a short-circuit local result is publishable for a held head.
 (

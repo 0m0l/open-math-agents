@@ -477,6 +477,74 @@ print(json.dumps({"pr": int(os.environ["PR"]), "head": os.environ["H"], "merge":
 PY
 )
   [ -n "$OUT" ] || return 0
+  if [[ ${5:-} == hf ]]; then
+    # Append only. Never replace a shared journal or roll it back over another writer.
+    # An ambiguous write quarantines this revision for reconciliation, never retry it here.
+    python3 -IB - "$BC" "$W" "$OUT" <<'PY' || return 0
+import json, os, re, stat, sys, time
+from contextlib import ExitStack
+from pathlib import Path
+root, work = map(Path, sys.argv[1:3])
+row = json.loads(sys.argv[3])
+pr, head = str(row['pr']), row['head']
+if not re.fullmatch('[1-9][0-9]*', pr) or not re.fullmatch('[a-f0-9]{40}', head):
+    sys.exit(1)
+with os.fdopen(os.open(work / 'file', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), 'rb') as f:
+    info = os.fstat(f.fileno())
+    if not stat.S_ISREG(info.st_mode) or not info.st_mode & 0o444:
+        sys.exit(1)
+    path = f.read(256).decode('ascii')
+if not re.fullmatch(r"(?:proofs|reductions)/[A-Za-z0-9_.'-]{1,204}\.lean", path):
+    sys.exit(1)
+if json.loads((work / 'verdict.json').read_bytes()).get('file') != path:
+    sys.exit(1)
+mark = '\t' + path if path.startswith('proofs/') else ''
+done = f"{pr}\t{head}\t{int(time.time())}{mark}\n".encode()
+verdict = (sys.argv[3] + '\n').encode()
+def journal(name):
+    fd = os.open(root / name, os.O_CREAT | os.O_RDWR | os.O_APPEND | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    stack.callback(os.close, fd)
+    info = os.fstat(fd)
+    if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+        sys.exit(1)
+    if info.st_size and os.pread(fd, 1, info.st_size-1) != b'\n':
+        sys.exit(1)
+    return fd
+def append(fd, line):
+    if os.write(fd, line) != len(line):
+        raise OSError('incomplete HF journal append')
+    os.fsync(fd)
+with ExitStack() as stack:
+    # A restored archive can have a done row but no surviving verdict.
+    d = journal('done.tsv')
+    with os.fdopen(os.dup(d), 'rb') as previous:
+        pair = (pr + '\t' + head).encode()
+        for line in previous:
+            if line.startswith(pair + b'\t'):
+                sys.exit(1)
+    # Same-worker retries cannot produce a second verdict, even if done.tsv failed.
+    guard = root / ('hf-record.' + pr + '.' + head)
+    try:
+        guard.mkdir(mode=0o700)
+    except FileExistsError:
+        sys.exit(1)
+    v = journal('verdicts.jsonl')
+    if os.path.samestat(os.fstat(v), os.fstat(d)):
+        sys.exit(1)
+    # A previous artifact may have a verdict but no corresponding done row.
+    key = head.encode()
+    with os.fdopen(os.dup(v), 'rb') as previous:
+        for line in previous:
+            if key in line:
+                old = json.loads(line)
+                if old.get('head') == head and str(old.get('pr')) == pr:
+                    sys.exit(1)
+    append(v, verdict)
+    append(d, done)
+PY
+    RECORDED=1
+    return 0
+  fi
   V=$(printf '%s' "$OUT" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["verdict"])')
   # A worker may have copied main just before a prerequisite landed. Its presence
   # in the merge's first parent is a reason to refresh main. Only a complete

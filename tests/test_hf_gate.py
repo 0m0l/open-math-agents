@@ -493,8 +493,41 @@ class Gate(unittest.TestCase):
     def test_delivery_stop_before_record(self):
         self.record_once(self.dynamic(), held=True, stop_before_record=True)
 
+    def test_delivery_write_verdict_error(self):
+        self.record_once(self.dynamic(), write_failure='verdict')
+
+    def test_delivery_write_done_error(self):
+        self.record_once(self.dynamic(), write_failure='done')
+
+    def test_delivery_write_verdict_short(self):
+        self.record_once(self.dynamic(), write_failure='short')
+
+    def test_delivery_write_fsync_error(self):
+        self.record_once(self.dynamic(), write_failure='fsync')
+
+    def test_delivery_write_io_success(self):
+        self.record_once(self.dynamic(), write_failure='success')
+
+    def test_delivery_prior_done_without_verdict(self):
+        self.record_once(self.dynamic(), write_failure='archive')
+
+    def test_delivery_lost_file(self):
+        self.record_once(self.dynamic(), write_failure='missing')
+
+    def test_delivery_unreadable_file(self):
+        self.record_once(self.dynamic(), write_failure='unreadable')
+
+    def test_delivery_file_tab(self):
+        self.record_once(self.dynamic(), write_failure='tab')
+
+    def test_delivery_file_newline(self):
+        self.record_once(self.dynamic(), write_failure='newline')
+
+    def test_delivery_different_valid_file(self):
+        self.record_once(self.dynamic(), write_failure='different')
+
     def record_once(self, packet, held=False, lose_marker=False, late_stop=False,
-                    fail_move=False, replace_marker=False, stop_before_record=False):
+                    fail_move=False, replace_marker=False, stop_before_record=False, write_failure=None):
         # A local fixture replaces only the GET. All cryptographic checks, the
         # worker gate, file comparison and ordinary verdict writer are real.
         gate = self.root/'tools/hf_gate.py'
@@ -517,6 +550,35 @@ sandbox() { touch "$BC/unexpected-compile"; }
 hf_delivery_tick
 hf_delivery_tick
 '''
+        if write_failure:
+            # Repeat with a fresh work file, as prepare would, against the same journals.
+            cmd = cmd.replace('prepare() { return 1; }',
+                              'prepare() { rm -f "$BC/remote.accept" "$BC/verdict.json"; return 1; }')
+            cmd = cmd.replace('[[ -s $BC/done.tsv ]] || echo', 'echo')
+            attacks = {
+                'missing': 'rm "$w/file"',
+                'unreadable': 'chmod 000 "$w/file"',
+                'tab': r'''printf 'proofs/A\tB.lean' > "$w/file"''',
+                'newline': r'''printf 'proofs/A\nB.lean' > "$w/file"''',
+                'different': r'''printf 'proofs/B.lean' > "$w/file"''',
+            }
+            if write_failure in attacks:
+                anchor = '    record "$w" "$p" "$m" "$h" hf'
+                self.assertIn(anchor, cmd)
+                cmd = cmd.replace(anchor, '    '+attacks[write_failure]+'\n'+anchor)
+            if write_failure == 'archive':
+                old = '42\t'+self.merge+'\t1234567890\tproofs/A.lean\n'
+                (self.work/'done.tsv').write_text(old)
+            anchor = 'def append(fd, line):'
+            self.assertIn(anchor, cmd)
+            fault = {
+                'verdict': "if fd == v: raise OSError('injected verdict failure')",
+                'done': "if fd == d: raise OSError('injected done failure')",
+                'short': "os.write = lambda fd, line: 0",
+                'fsync': "os.fsync = lambda fd: sys.exit(1)",
+                'success': 'pass',
+            }.get(write_failure, 'pass')
+            cmd = cmd.replace(anchor, anchor+'\n    '+fault)
         if fail_move:
             cmd = 'mv() { return 1; }\n' + cmd
         if lose_marker or replace_marker or stop_before_record:
@@ -533,6 +595,29 @@ hf_delivery_tick
                       WS=str(self.repo),BC=str(self.work),OMA_FC=str(self.repo)))
         self.assertEqual(proc.returncode,0,proc.stderr)
         self.assertFalse((self.work/'unexpected-compile').exists())
+        if write_failure:
+            if write_failure in attacks or write_failure == 'archive':
+                self.assertNotIn(b'reviewed HF acceptance', proc.stdout)
+                self.assertTrue((self.work/'hf-wait.tsv').exists())
+                self.assertFalse((self.work/'verdicts.jsonl').exists())
+                if write_failure == 'archive':
+                    self.assertEqual((self.work/'done.tsv').read_text(), old)
+                    self.assertFalse((self.work/('hf-record.42.'+self.merge)).exists())
+                else:
+                    self.assertFalse((self.work/'done.tsv').exists())
+                return
+            verdicts = (self.work/'verdicts.jsonl').read_bytes().splitlines()
+            marks = (self.work/'done.tsv').read_bytes().splitlines()
+            valid = write_failure == 'success'
+            self.assertEqual(len(verdicts), int(write_failure in ('done','fsync','success')))
+            self.assertEqual(len(marks), int(valid))
+            self.assertEqual(proc.stdout.count(b'reviewed HF acceptance'), int(valid))
+            self.assertTrue((self.work/'hf-wait.tsv').exists())
+            self.assertTrue((self.work/('hf-record.42.'+self.merge)).is_dir())
+            for line in verdicts:
+                row = json.loads(line)
+                self.assertEqual((row['checker'], row['env_commit'], row['head']), ('remote', self.base, self.merge))
+            return
         if held:
             self.assertTrue((self.work/'hf-wait.tsv').exists())
             self.assertFalse((self.work/'verdicts.jsonl').exists())
