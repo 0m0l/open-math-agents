@@ -1,50 +1,43 @@
 import OMAStatements.S_arxiv_1909_05456
-import Mathlib
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_1909_05456.main := by
-  intro G Ω _ _ _ _ htr P hP g
-  have hne : ∀ B ∈ P.parts, B.Nonempty := fun B hB => P.nonempty_of_mem_parts hB
-  have hsame : ∀ B ∈ P.parts, ∀ B' ∈ P.parts, B'.card = B.card := by
-    intro B hB B' hB'
-    obtain ⟨x, hx⟩ := hne B hB
-    obtain ⟨y, hy⟩ := hne B' hB'
+  intro G Ω _ _ _ _ hpre P hP g
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · have : Fintype.card Ω = 0 := Fintype.card_eq_zero
+    rw [this, Nat.cast_zero, div_zero]
+    positivity
+  obtain ⟨x0⟩ := hΩ
+  have hsize : ∀ B ∈ P.parts, ∀ C ∈ P.parts, C.card = B.card := by
+    intro B hB C hC
+    obtain ⟨x, hx⟩ := P.nonempty_of_mem_parts hB
+    obtain ⟨y, hy⟩ := P.nonempty_of_mem_parts hC
     obtain ⟨h, hh⟩ := MulAction.exists_smul_eq G x y
     have hmem : y ∈ B.image (fun z => h • z) := Finset.mem_image.2 ⟨x, hx, hh⟩
-    have heq : B.image (fun z => h • z) = B' := P.eq_of_mem_parts (hP h B hB) hB' hmem hy
-    rw [← heq, Finset.card_image_of_injective _ (MulAction.injective h)]
-  rcases Nat.eq_zero_or_pos (Fintype.card Ω) with h0 | hpos
-  · rw [h0]
-    simp only [Nat.cast_zero, div_zero]
-    positivity
-  obtain ⟨x0⟩ : Nonempty Ω := Fintype.card_pos_iff.mp hpos
-  obtain ⟨B0, hB0, -⟩ := P.exists_mem (Finset.mem_univ x0)
-  have hcard : Fintype.card Ω = P.parts.card * B0.card := by
-    have := P.sum_card_parts
-    rw [Finset.sum_congr rfl (fun B hB => hsame B0 hB0 B hB), Finset.sum_const, smul_eq_mul,
-      Finset.card_univ] at this
-    exact this.symm
-  have hfix : (Finset.univ.filter (fun x : Ω => g • x = x)).card ≤
-      (P.parts.filter (fun B => B.image (fun x => g • x) = B)).card * B0.card := by
-    calc (Finset.univ.filter (fun x : Ω => g • x = x)).card
-        ≤ ((P.parts.filter (fun B => B.image (fun x => g • x) = B)).biUnion id).card := by
-          apply Finset.card_le_card
-          intro x hx
-          have hfx : g • x = x := (Finset.mem_filter.1 hx).2
-          obtain ⟨B, hB, hxB⟩ := P.exists_mem (Finset.mem_univ x)
-          refine Finset.mem_biUnion.2 ⟨B, Finset.mem_filter.2 ⟨hB, ?_⟩, hxB⟩
-          exact P.eq_of_mem_parts (hP g B hB) hB (Finset.mem_image.2 ⟨x, hxB, hfx⟩) hxB
-      _ ≤ ∑ B ∈ P.parts.filter (fun B => B.image (fun x => g • x) = B), (id B).card :=
-          Finset.card_biUnion_le
-      _ = _ := by
-          simp only [id]
-          rw [Finset.sum_congr rfl (fun B hB => hsame B0 hB0 B (Finset.mem_filter.1 hB).1),
-            Finset.sum_const, smul_eq_mul]
-  have hb : 0 < B0.card := Finset.card_pos.2 (hne B0 hB0)
+    have := P.eq_of_mem_parts (hP h B hB) hC hmem hy
+    rw [← this, Finset.card_image_of_injective _ (MulAction.injective h)]
+  set B0 := P.part x0
+  have hB0 : B0 ∈ P.parts := P.part_mem.2 (Finset.mem_univ x0)
+  set b := B0.card
+  have hb : 0 < b := Finset.card_pos.2 (P.nonempty_of_mem_parts hB0)
+  have htot : Fintype.card Ω = P.parts.card * b := by
+    rw [← Finset.card_univ, ← P.sum_card_parts, Finset.sum_const_nat (fun C hC => hsize B0 hB0 C hC)]
+  set F := P.parts.filter (fun B => B.image (fun x => g • x) = B)
+  have hfix : (Finset.univ.filter (fun x : Ω => g • x = x)) ⊆ F.biUnion id := by
+    intro x hx
+    rw [Finset.mem_filter] at hx
+    rw [Finset.mem_biUnion]
+    have hpx : P.part x ∈ P.parts := P.part_mem.2 (Finset.mem_univ x)
+    have hxp : x ∈ P.part x := P.mem_part_self.2 (Finset.mem_univ x)
+    refine ⟨P.part x, Finset.mem_filter.2 ⟨hpx, ?_⟩, hxp⟩
+    exact P.eq_of_mem_parts (hP g _ hpx) hpx (Finset.mem_image.2 ⟨x, hxp, hx.2⟩) hxp
+  have hcard : (Finset.univ.filter (fun x : Ω => g • x = x)).card ≤ F.card * b := by
+    refine (Finset.card_le_card hfix).trans ((Finset.card_biUnion_le).trans ?_)
+    simp only [id]
+    rw [Finset.sum_const_nat (fun C hC => hsize B0 hB0 C (Finset.mem_filter.1 hC).1)]
+  rw [htot]
   have hp : 0 < P.parts.card := Finset.card_pos.2 ⟨B0, hB0⟩
-  rw [hcard]
-  push_cast
   rw [div_le_div_iff₀ (by positivity) (by positivity)]
-  have h1 : ((Finset.univ.filter (fun x : Ω => g • x = x)).card : ℚ) ≤
-      ((P.parts.filter (fun B => B.image (fun x => g • x) = B)).card : ℚ) * B0.card := by
-    exact_mod_cast hfix
-  have h2 : (0 : ℚ) ≤ P.parts.card := by positivity
-  nlinarith [mul_le_mul_of_nonneg_right h1 h2]
+  have : ((Finset.univ.filter (fun x : Ω => g • x = x)).card : ℚ) ≤ F.card * b := by
+    exact_mod_cast hcard
+  push_cast
+  nlinarith [this, (Nat.cast_nonneg (α := ℚ) P.parts.card)]

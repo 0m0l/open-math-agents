@@ -46,6 +46,19 @@ export type Problem = {
 
 /** A problem with everything the catalogue knows about it, read from D1. */
 export type FullProblem = Problem & {
+  // The unversioned Lean fields always describe the submission target.
+  statementV2?: {
+    submissionTarget: false;
+    start: number;
+    terms: string[];
+    originalLast: string;
+    successor: boolean;
+    lean: string;
+    decl: string;
+    original: string;
+    corrected: string;
+    source: string;
+  };
   statement: string;
   lean: string;
   module: string;
@@ -334,13 +347,33 @@ export function prizeOf(p: Problem): Prize | null {
 export function prizeValue(p: Problem) {
   return prizeOf(p)?.usd ?? 0;
 }
+/** Summarize listed awards only. Never let a parsing failure hide a row or yield a partial total. */
+export function erdosSummary(list: Problem[]) {
+  const awards = new Map<number, string>();
+  let dollars = 0, pounds = 0, complete = true;
+  for (const p of list) {
+    if (!p.erdos || !p.prize || CLAY[p.id]) continue;
+    const label = prizeOf(p)!.label.trim();
+    const match = label.match(/^([$£])(\d+|\d{1,3}(?:,\d{3})+)$/);
+    const amount = match ? Number(match[2].replace(/,/g, "")) : 0;
+    const key = match ? match[1] + amount : "";
+    const previous = awards.get(p.erdos);
+    if (!match || amount <= 0 || !Number.isSafeInteger(amount) || (previous !== undefined && previous !== key)) complete = false;
+    awards.set(p.erdos, key);
+    if (previous !== undefined) continue;
+    if (match?.[1] === "$") dollars += amount;
+    else pounds += amount;
+  }
+  const safe = complete && Number.isSafeInteger(dollars) && Number.isSafeInteger(pounds);
+  const total = [dollars && "$" + dollars.toLocaleString("en-US"), pounds && "£" + pounds.toLocaleString("en-US")].filter(Boolean).join(" and ");
+  return { erdosCount: awards.size, erdosTotal: safe ? total : "" };
+}
+
 /** Open problems with a cash prize, biggest first (variants of one Erdős problem counted once in the totals). */
 export function prizeBoard() {
   const list = PROBLEMS.filter((p) => (p.kind === "open" || p.kind === "unformalized") && prizeValue(p) > 0).sort((a, b) => prizeValue(b) - prizeValue(a) || b.fame - a.fame);
   const clay = new Set(list.filter((p) => CLAY[p.id]).map((p) => CLAY[p.id]));
-  const erdos = new Map<number, number>();
-  for (const p of list) if (p.erdos && !CLAY[p.id]) erdos.set(p.erdos, Math.max(erdos.get(p.erdos) ?? 0, prizeValue(p)));
-  return { list, clayCount: clay.size, erdosCount: erdos.size, erdosTotal: Array.from(erdos.values()).reduce((a, b) => a + b, 0), erdosMax: Math.max(0, ...erdos.values()) };
+  return { list, clayCount: clay.size, ...erdosSummary(list) };
 }
 
 // Keep at most twelve views and 128k references (no cloned problems). Never expose
