@@ -18,26 +18,22 @@ lemma bw (d : ℕ) (hd : d < 9) : ∀ k x, (d+1) * 10^k ≤ x → x < (d+2) * 10
   | 0, x, h1, h2 => by simp at h1 h2; rw [beginsWith, Nat.digits_of_lt 10 x (by omega) (by omega)]; simp; omega
   | k+1, x, h1, h2 => by
     rw [pow_succ, ← mul_assoc] at h1 h2
-    rw [beginsWith, Nat.digits_def' (by norm_num) (lt_of_lt_of_le (by positivity) h1), List.getLast?_cons,
+    rw [beginsWith, Nat.digits_def' (by omega) (lt_of_lt_of_le (by positivity) h1), List.getLast?_cons,
       bw d hd k (x/10) (by omega) (by omega)]; rfl
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a236043.main := by
-  have e1 : 5 ≤ a 1 := lo 0 _ _ (by decide)
-  have e2 : a 1 ≤ 6 - 1 := up 0 _ _ fun m h => by nlinarith
-  have e3 : 4 ≤ b 1 := lo 1 _ _ (by decide)
-  have e4 : b 1 ≤ 5 - 1 := up 1 _ _ fun m h => by nlinarith
+  have e : 5 ≤ a 1 ∧ a 1 ≤ 6 - 1 ∧ 4 ≤ b 1 ∧ b 1 ≤ 5 - 1 :=
+    ⟨lo 0 _ _ (by decide), up 0 _ _ fun m h => by nlinarith, lo 1 _ _ (by decide), up 1 _ _ fun m h => by nlinarith⟩
   have H : ∀ n, 1 ≤ n → ∀ x, x = a n ∧ x ≠ 5 ∨ x = b n → beginsWith x 4 ∨ beginsWith x 1 := by
     rintro n hn x h
     have : b n ≤ a n := Set.ncard_le_ncard (fun t h => ⟨h.1.le, h.2⟩) ((Set.finite_Iic _).subset fun t h => h.1)
-    rcases eq_or_ne n 1 with rfl | hn1
-    · exact .inl (bw 3 (by norm_num) 0 x (by simp; omega) (by simp; omega))
-    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-    · have := Nat.le_self_pow (by omega : k ≠ 0) 10
-      have h3 : 10^k ≤ b (2*k) := lo 1 _ _ fun m hm => by rw [pow_mul']; nlinarith
-      have h4 : a (2*k) ≤ 2*10^k - 1 := up 0 _ _ fun m hm => by rw [pow_mul'] at hm; nlinarith
-      exact .inr (bw 0 (by norm_num) k x (by omega) (by omega))
-    · have := Nat.le_self_pow (by omega : k ≠ 0) 10
-      have h3 : 4*10^k ≤ b (2*k+1) := lo 1 _ _ fun m hm => by rw [pow_succ, pow_mul']; nlinarith
-      have h4 : a (2*k+1) ≤ 5*10^k - 1 := up 0 _ _ fun m hm => by rw [pow_succ, pow_mul'] at hm; nlinarith
-      exact .inl (bw 3 (by norm_num) k x (by omega) (by omega))
-  exact ⟨fun n hn h => H n hn _ (.inl ⟨rfl, h⟩), ⟨by omega, by omega⟩, fun n hn => H n hn _ (.inr rfl)⟩
+    obtain rfl | hn1 := eq_or_ne n 1
+    · exact .inl (bw 3 (by omega) 0 x (by omega) (by omega))
+    obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n <;> have := Nat.le_self_pow (by omega : k ≠ 0) 10
+    · have : 10^k ≤ b (2*k) := lo 1 _ _ fun m h => by rw [pow_mul']; nlinarith
+      have : a (2*k) ≤ 2*10^k - 1 := up 0 _ _ fun m h => by rw [pow_mul'] at h; nlinarith
+      exact .inr (bw 0 (by omega) k x (by omega) (by omega))
+    · have : 4*10^k ≤ b (2*k+1) := lo 1 _ _ fun m h => by rw [pow_succ, pow_mul']; nlinarith
+      have : a (2*k+1) ≤ 5*10^k - 1 := up 0 _ _ fun m h => by rw [pow_succ, pow_mul'] at h; nlinarith
+      exact .inl (bw 3 (by omega) k x (by omega) (by omega))
+  exact ⟨fun n hn h => H n hn _ (.inl ⟨rfl, h⟩), by omega, fun n hn => H n hn _ (.inr rfl)⟩
