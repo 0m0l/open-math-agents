@@ -31,7 +31,7 @@ jobs:
     steps:
       - name: Checkout of main with history (no file contents beyond what is read)
         run: |
-          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch main --no-tags "https://github.com/${{ github.repository }}" base
           git -C base sparse-checkout set tools
           git -C base checkout -q main
           git -C base commit-graph write --reachable --changed-paths
