@@ -33,7 +33,10 @@ cp "$Q/req/live1" "$Q/req/vanished"
 printf '%s' "$(request 3 "$h")" > "$Q/req/partial"
 request 4 "$h" 999999999 > "$Q/req/dead"
 printf '5\t%s\n' "$h" > "$Q/req/short"
-REQS=(absent live1 vanished partial dead short duplicate live2)
+request 6 invalid > "$Q/req/badhead"
+request 7 "$h" | sed 's/new/invalid/' > "$Q/req/badmode"
+request 8 "$h" | cut -f1-6 > "$Q/req/nosource"
+REQS=(absent live1 vanished partial dead short duplicate badhead badmode nosource live2)
 rm "$Q/req/vanished"
 TIP=$main
 build_group
@@ -46,6 +49,9 @@ partial DEFER
 dead DEFER
 short DEFER
 duplicate DEFER
+badhead DEFER
+badmode DEFER
+nosource DEFER
 live2 OK
 EXPECTED
 [[ $($G rev-list --first-parent --count "$main..$TIP") == 2 ]]
@@ -57,7 +63,7 @@ REQS=(live1)
 build_group
 grep -Fxq $'live1\tRULE\talready on main' gm_results
 # No stale SHA is probed on the fetch path. Keep Git offline.
-REQS=(absent live1 vanished partial dead short live2)
+REQS=(absent live1 vanished partial dead short badhead badmode nosource live2)
 G=probe
 transfer_note=""
 group_builder_enabled() { return 1; }
