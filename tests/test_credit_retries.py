@@ -59,6 +59,31 @@ class RetryRecovery(unittest.TestCase):
             subprocess.run([*cmd, "retry"], env=env, check=True)
             self.assertEqual(snapshot(), "")
 
+    def test_stalled_github_read_queues_credit_for_retry(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inbox = root / "credit_retry.txt"
+            # Shorten the real deadline and exercise the merger's exported gh function.
+            script = """
+                gh() { echo "$@" >> calls; sleep 4; return 1; }
+                timeout() {
+                    [[ "$1 $2 $3" == "-k 1 15" ]] || return 1
+                    shift 3
+                    command timeout -k 1 0.3 "$@"
+                }
+                export -f gh timeout
+                bash "$1" 17
+            """
+            env = {"PATH": os.environ["PATH"], "REPO": "owner/repo",
+                   "CREDIT_EXPECT_HEAD": "a" * 40, "CREDIT_EXPECT_MERGE": "b" * 40,
+                   "CREDIT_RETRY_FILE": str(inbox), "OMA_SITE": "http://127.0.0.1:1"}
+            result = subprocess.run(["bash", "-c", script, "_", HELPER.with_name("credit.sh")],
+                                    cwd=root, env=env, timeout=3)
+            self.assertEqual(result.returncode, 124)
+            self.assertEqual((root / "calls").read_text(), "api repos/owner/repo/pulls/17\n")
+            self.assertEqual(inbox.read_text(), "17\n")
+            self.assertFalse((root / "credit.json").exists())
+
     def test_initial_credit_records_a_failed_file_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
