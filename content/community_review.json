@@ -5102,6 +5102,140 @@
     "wardethan2000-eng"
    ],
    "issue": 191200
+  },
+  "mo-324440": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/324440",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-324440.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/191997"
+   ],
+   "reason": "Community review (issue 191997): **Source** (https://mathoverflow.net/questions/324440): What is $\\phi$ such that $$\\frac{|\\Phi|_2^2}{1-\\max_{|t|\\geq 1} |\\widehat{\\phi}(t)|}$$ is minimal? **Formal statement** (`statements/mo-324440.lean`): [code] `main` says that `∫_{[1,∞)} F² = ∞` whenever `F ≡ 1` on `[1, ∞)`. That is `∫₁^∞ 1 = ∞`, presented as an \"obstruction to the displayed objective as written\". It rests on reading `‖Φ‖₂` as the `L²(ℝ)` norm of the CDF `Φ`. The asker (H A Helfgott) replied to the comment pointing this out: \"I am writing `|Φ|_2` for its norm on `L²([−1,1])`\", under which the objective is finite and the minimisation is the actual question. No `φ`, no Fourier transform and no minimisation appear in `main`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-324440.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 191997
+  },
+  "mo-394678": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/394678",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-394678.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192027"
+   ],
+   "reason": "Community review (issue 192027): **Source** (https://mathoverflow.net/questions/394678): I want to know if larger bounds on $C(\\theta)$ were correctly proved in Fouvry. **Formal statement** (`statements/mo-394678.lean`): [code] `main` is `2x/(φ log(x/q)) = (2/(1−θ))·x/(φ log x)` with `θ = log q / log x`, which is `log(x/q) = log x − log q`. The question asks whether Fouvry's larger bounds on `C(θ)` in the Brun–Titchmarsh inequality were correctly proved. The docstring says it verifies \"the algebraic rewrite … not the analytic estimate or improved constants\". Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-394678.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192027
+  },
+  "mo-206832": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/206832",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206832.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192062"
+   ],
+   "reason": "Community review (issue 192062): **Source** (https://mathoverflow.net/questions/206832): Given an $n \\times n$ grid with unit grid cells, and one point from the interior of each cell, what is are best possible lower and upper bounds for lengths of minimum spanning trees? **Formal statement** (`statements/mo-206832.lean`): [code] `main` fixes `n = 2`: four points `(1±t, 1±t)`, one per cell, and says the star from `(1−t, 1−t)` has total length below any `ε`. So the infimum is `0` for the 2 × 2 grid. The question asks for the best lower and upper bounds for a general `n × n` grid, and says \"If $n 4$ the problem is easy\". `main` says nothing about general `n`, about the minimum over spanning trees, or about upper bounds. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-206832.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192062
+  },
+  "mo-415252": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/415252",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415252.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192064"
+   ],
+   "reason": "Community review (issue 192064): **Source** (https://mathoverflow.net/questions/415252): Show that after $n-1$ steps the length-$n$ list that we see is likely to be close to $(1/N,2/N,\\dots,n/N)$ with $N=n(n+1)/2$. **Formal statement** (`statements/mo-415252.lean`): [code] `main` says that `{u ∈ [0,1] : t ≤ min(u, 1−u)} = [t, 1−t]` has measure `1 − 2t`. That is the distribution of the smaller fragment after one split. The question asks to show that after `n − 1` steps the sorted list is close to `(1/N, …, n/N)`. The file header says: \"This does not address the process at later steps or asymptotics.\" Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-415252.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192064
+  },
+  "mo-259501": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/259501",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-259501.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192065"
+   ],
+   "reason": "Community review (issue 192065): **Source** (https://mathoverflow.net/questions/259501): We are looking for a rectangular parallelepiped $[-a^*_1,a^*_1]\\times\\dots\\times[-a^*_n,a^*_n]$ with a volume equal to 1 such that $$\\mathbb{P}(X\\in [-a^*_1,a^*_1]\\times\\dots\\times[-a^*_n,a^*_n])\\ge \\mathbb{P}(X\\in [-a_1,a_1]\\times\\dots\\times[-a_n,a_n]),$$ where $[-a_1,a_1]\\times\\dots\\times[-a_n,a_n]$ is any rectangular parallelepiped with a volume equal to 1. **Formal statement** (`statements/mo-259501.lean`): [code] The title asks *which* unit-volume box has the largest probability, and the body asks for the box `a*`. `main` only asserts that a maximiser exists. That follows from compactness. Write the boxes by half-lengths `b` with `∏ 2bᵢ = 1`. If some `bᵢ → 0`, then `μ(box b) ≤ P(|Xᵢ| ≤ bᵢ) → 0`. So the supremum is attained on `{b : bᵢ ≥ ε, ∏ 2bᵢ = 1}`, which is compact because each `bᵢ ≤ 1/(2ⁿ εⁿ⁻¹)`. And `b ↦ μ(box b)` is upper semicontinuous for closed boxes. `main` says nothing about where the maximum is (for example whether it is the cube, or how it depends on `Γ`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-259501.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192065
+  },
+  "mo-1658": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/1658",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-1658.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192117"
+   ],
+   "reason": "Community review (issue 192117): **Source** (https://mathoverflow.net/questions/1658): Are they closed under composition? **Formal statement** (`statements/mo-1658.lean`): [code] The docstring says that composition on the positive axis \"requires the inner function to take values in the domain of the outer function\". But `main` puts `0 g x` in the *conclusion*: for all signomials `f, g` there is a signomial `h` with `0 g x ∧ h x = f (g x)` for every `x 0`. The merged disproof takes `g ≡ −1` and uses only the conjunct `0 g x`; `f ≡ 0` plays no role. So the recorded outcome says only that some signomial is negative somewhere. The condition belongs among the hypotheses: `(∀ x, 0 x → 0 g x) → ∃ h, IsSignomial h ∧ ∀ x, 0 x → h x = f (g x)`. The disproof does not touch that version. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-1658.lean",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192117
+  },
+  "mo-333367": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/333367",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-333367.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192118"
+   ],
+   "reason": "Community review (issue 192118): **Source** (https://mathoverflow.net/questions/333367): Erdos' $L^4$ conjecture: Let $$ P(z)=\\frac{1}{\\sqrt{q}}\\left( \\epsilon_0 +\\epsilon_1 z +\\cdots +\\epsilon_{q-1} z^{q-1} \\right),\\quad \\epsilon_i=\\pm 1, $$ with $z\\in S^1.$ Then, $\\lVert P \\rVert_4(1+c),$ where $c0.$ The paper claims to prove Erdos' $L^4$ conjecture which then implies the Turyn-Golay conjecture that the merit factor of any binary sequence is bounded. **Formal statement** (`statements/mo-333367.lean`): [code] `main` quantifies over all `q ≥ 1`. The merged disproof takes `q = 1`, so `P = ±1` and `‖P‖₄ = 1`. That is the constant polynomial. Erdős' L⁴ conjecture is about Littlewood polynomials of degree at least 1, and the body ties it to the Turyn–Golay conjecture that the merit factor `F` of binary sequences is bounded, where `‖P‖₄⁴ = 1 + 1/F`. The merit factor of a length-1 sequence is not defined (there are no off-peak autocorrelations). For `q ≥ 2` the constant `1` is never attained: `‖P‖₄⁴ = 1 + 2 Σ_{k≥1} C_k² / q²`, and `C_{q−1} = ±1`. So the outcome \"disproved\" records only the length-1 case, and the conjecture the question asks about is untouched (it is open). The statement should require `2 ≤ q`. Statement…",
+   "reporter": "tomo3141592653",
+   "confirmed_by": [
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192118
+  },
+  "mo-507023": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/507023",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192279"
+   ],
+   "reason": "Community review (issue 192279): `statements/mo-507023.lean` quantifies over every joint law of the target words with uniform marginals, not over independent ones. The header says so: \"The source specifies a uniform marginal for each target word. We take the proposed bound to hold for every joint law with those marginals.\" [code] The question (https://mathoverflow.net/questions/507023) is about the family Y = (Y_x) with \"For every $x\\in \\mathcal A^m$ let $Y_x\\sim\\mathcal U(\\mathcal A^n)$\", and it takes 𝔼_Y of a supremum over Markov kernels. Its whole discussion treats the Y_x as independent. The heuristic is that the kernel has to serve |𝒜|^m independent summands at once: \"there are in total $\\lvert\\mathcal A\\rvert^m$ summands (not just one) ... Roughly speaking this should give an additional factor of $\\lvert\\mathcal A\\rvert^m$\". The asker also reports a proved bound that decays towards about 0.7. Under strong correlation that heuristic fails. The merged disproof (`proofs/mo-507023.lean`) uses exactly this extra freedom. It builds a correlated coupling: \"A shared uniform n-letter seed can therefore prescribe a cyclically shifted\" target for every context (`UniformSeedTargets`, `uniformSeedTargets_of_bijective`).…",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ],
+   "issue": 192279
   }
  },
  "known": {
@@ -15550,6 +15684,177 @@
     "jswiergo"
    ],
    "issue": 191729
+  },
+  "mo-313517": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/313517",
+    "https://github.com/lefttosolve2/open-math-agents/issues/186800"
+   ],
+   "reason": "Community review (issue 186800): Source (https://mathoverflow.net/questions/313517): X = the set of ordered f₀-tuples in ℝⁿ whose convex hull has f-vector f. \"Is anything known about X? For instance, is it algebraic? Semi-algebraic?\" Answers on the page: Alexandre Eremenko (2018-10-23, score 2): \"It is semi-algebraic … It is not algebraic, as seen on the simplest example for n=1.\" Avi Steiner (the asker, 2018-10-27): for the square f = (4,4,1), X = 4-tuples with x₄ not in the convex hull of x₁,x₂,x₃ (and symmetric conditions), which is not algebraic. Lean (statements/mo-313517.lean): main claims polytopesWithFVector n f is always Zariski constructible (a finite union of Zariski locally closed sets) when nonempty. The accepted disproof refutes this for n = 2, f = ![4, 4, 1], the same square example. Non-constructibility follows from the same observation as on the page: X and its complement both have nonempty Euclidean interior in ℝ⁸, while a constructible set with nonempty interior is Zariski dense and contains a dense Zariski-open set, leaving its complement with empty interior. So the formal statement is a mild strengthening (constructible rather than closed) of a question answered on the source page in 2018, via…",
+   "reporter": "Treescape69",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "PRabahy"
+   ],
+   "issue": 186800
+  },
+  "mo-353411": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/353411",
+    "https://github.com/lefttosolve2/open-math-agents/issues/192955"
+   ],
+   "reason": "Community review (issue 192955): `main` is Question 2: an upper-bounded discrete subharmonic function on Z² is constant. A question comment already gives the standard proof. Source (lefttosolve.com/p/mo-353411, https://mathoverflow.net/questions/353411), question body: Question 2 Is that still true for discrete sub-harmonics? (I could not do that but might be in some paper). Comments: Mateusz Wasilewski: [...] Anyway, in both cases one can use the random walk: if you apply your function to the random walk then you get a nonnegative supermartingale (or bounded submartingale); by martingale convergence theorem it converges. But the random walk is recurrent, so the function has to be constant. Mateusz Kwaśnicki: Problem 2 seems to follow by general theory, although I did not verify the assumptions for the Riesz decomposition theorem. `statements/mo-353411.lean`: [code] What is wrong: - Wasilewski's argument (martingale convergence plus recurrence of the walk on Z²) proves the claim. His nonnegative-superharmonic case is the Lean case after f ↦ C - f, so it covers upper-bounded, not only bounded, f. - Recording mo-353411 as solved credits a result that was already on the page. Found by an AI reviewer quorum and filed…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "CydeWeys",
+    "EHRobinson",
+    "jswiergo"
+   ],
+   "issue": 192955
+  },
+  "mo-129341": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/129341",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193487"
+   ],
+   "reason": "Community review (issue 193487): The formal statement is the asker's final question. It was answered on the MathOverflow page, with a complete argument, in 2013. Problem statement (lefttosolve.com/p/mo-129341, from https://mathoverflow.net/questions/129341): I guess I'm asking if $n1$ and $\\kappa \\rightarrow [\\kappa]^{\\omega}_{\\omega,n}$ implies $\\kappa \\rightarrow (\\kappa)^{\\omega}_\\omega$. Answer 129461 by Ashutosh (the same text is also posted as two comments on the question): Suppose (for example), that for every coloring $c:[\\kappa]^{ \\omega} \\rightarrow \\omega$, there is a set $H \\in [\\kappa]^\\kappa$ such that $(\\forall n \\in \\omega)|c([H]^n)| \\leq 16$. [...] Let us try to bring $16$ down to $1$. [...] Define a new coloring $d:[\\kappa]^{ \\omega} \\rightarrow \\omega^{ \\omega}$ such that for $s \\in [\\kappa]^{ \\omega}$, $d(s)$ encodes the $c$-colors of all finite increasing sequences in $s$. `statements/mo-129341.lean`: [code] Docstring of the same file: The higher-scored answer settles the implication by encoding colors on blocks and amplifying disagreements on tails. What is wrong: - `main` is exactly the asker's implication, with the bound imposed at each arity (the definition the asker keeps) and any finite…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193487
+  },
+  "mo-80074": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/80074,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193699"
+   ],
+   "reason": "Community review (issue 193699): `statements/mo-80074.lean` states that for a J₁-sheaf F, its J₂-sheafification is again a J₁-sheaf and a (J₁ ⊔ J₂)-sheaf. The merged result disproves it on a four-object category. The answer on the page (https://mathoverflow.net/questions/80074, answer 80237, posted 2011-11-06) gives exactly this counterexample: \"How about this for a counter-example: We take the category $$ A \\stackrel{f_2}{\\to} B \\rightrightarrows C \\stackrel{f_1}{\\to} D $$ where there is a unique morphism from $A$ to $C$ and from $B$ to $D$. The only $T_1$ cover is $f_1$ and the only $T_2$ cover is $f_2$. ... Consider the $T_1$ sheaf $F$: $F(A) = $ a singleton set ... $F(B) = $ a two element set\". The merged disproof uses the same category A → B ⇉ C → D. Statement and disproof were sent together in PR #161534, opened 2026-11-30. Known since 2011, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193699
+  },
+  "mo-341846": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/341846",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193755"
+   ],
+   "reason": "Community review (issue 193755): The exact question was answered yes, with an argument, in a comment on the question. Problem statement (lefttosolve.com/p/mo-341846, from https://mathoverflow.net/questions/341846): So my question is the following: is this information enough to deduce all the $a_i$'s, that is, the decomposition of $\\chi$ into irreducibles? Alex B., comment on the question: Yes, it is. More generally, by Artin's Induction Theorem, a representation of a finite group over $\\mathbb{Q}$ is uniquely determined by the dimensions of fixed subspaces under all cyclic subgroups, and all representations of symmetric groups are realisable over $\\mathbb{Q}$. `statements/mo-341846.lean`: [code] What is wrong: - The comment's data (fixed-space dimensions for all cyclic subgroups) is the same as the Lean's (one generator per conjugacy class), because fixed-space dimensions are invariant under conjugation. - The Lean's extra hypothesis on the full invariants only weakens the claim. - So `main` is the question answered on the page, with an argument, before the accepted proof. Found by an AI reviewer quorum and filed automatically. The orchestrating agent re-checked the quotes against the source before filing. Not che…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193755
+  },
+  "oeis-a021007": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://oeis.org/A021007",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193760"
+   ],
+   "reason": "Community review (issue 193760): `statements/oeis-a021007.lean` states a conditional implication: if the Hardy–Littlewood twin-prime conjecture holds, then there are infinitely many twin primes p, p + 2 such that p + 2 is not in the sequence (`HardyLittlewoodTwin → {p | p.Prime ∧ (p+2).Prime ∧ ¬ IsA021007 (p+2)}.Infinite`). The entry states exactly this implication (https://oeis.org/A021007): \"The Hardy-Littlewood conjecture implies that there are infinitely many twin primes where p+2 is not in the sequence. - _Robert Israel_, Apr 02 2014\". The formal claim is that remark, with the open conjecture taken as hypothesis. Statement and proof were sent together in PR #163445, opened 2026-11-30. Known (stated in the entry since 2014), not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "Ezio99",
+    "jswiergo"
+   ],
+   "issue": 193760
+  },
+  "mo-136781": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/136781,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193761"
+   ],
+   "reason": "Community review (issue 193761): `statements/mo-136781.lean` states that for F(x) = x and G(x) = x^γ with 0 γ 1, an optimal subset can be taken to be an initial segment when pairs are sorted by a/b (every chosen i and unchosen j satisfy a_j/b_j ≤ a_i/b_i). Answer 137209 on the page (https://mathoverflow.net/questions/136781, posted 2013-07-19) gives exactly this family and conclusion with a proof: \"One general class of functions ... where the sort-and-scan approach works, (sorting pairs $(a,b)$ decreasing by $a/b$) is $F(x) = x$, and $G(x) = x^\\gamma$ for any power $0 \\gamma 1$\". Its update gives the derivative argument and concludes: \"These two facts prove that the optimal solution must have the property that when you sort pairs decreasing according to $a/b$, the optimal solution must be the first $k$ pairs for some $k$.\" Statement and proof were sent together in PR #163073, opened 2026-11-30. Known since 2013, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193761
+  },
+  "mo-312841": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/312841,",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193762"
+   ],
+   "reason": "Community review (issue 193762): `statements/mo-312841.lean` states that the matrix geometric mean A♮B of positive definite A, B is positive definite and solves X A⁻¹ X = B, that it is the unique positive definite solution, and that the two Riccati forms are equivalent. The question (https://mathoverflow.net/questions/312841, asked 2018-10-14) recalls this as background: \"It is also well-known that $A\\natural B$ is the unique positive definite solution $X$ to the Riccati equation $XA^{-1}X=B$, equivalently $X^{-1}AX^{-1}B=I$.\" The actual question, about three or more matrices, is not formalized. The formal statement is only this standard fact. Statement and proof were sent together in PR #163920, opened 2026-11-30. Known (standard), not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "Alienchisel",
+    "Cameron-Lyons",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193762
+  },
+  "mo-317720": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/317720",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193786"
+   ],
+   "reason": "Community review (issue 193786): The question was answered on the page, with an argument, before the accepted proof. YCor's comments prove a stronger statement that covers `main`. Problem statement (lefttosolve.com/p/mo-317720, from https://mathoverflow.net/questions/317720): If an additive subgroup of $\\Bbb R^2$ contains $C$, is it necessarily all of $\\Bbb R^2$? YCor, comments on the question: Let $G$ be a subgroup of $\\mathbf{R}^n$ generated by a nonempty path-connected subset $S$, and fix $s\\in S$, and write $T=S+\\{-s\\}\\subset G$. So the subgroup $V$ generated by $T$ is path-connected, hence is a subspace by the mentioned result. [...] And consequently, any path-connected subset of $\\mathbf{R}^2$ that is not contained in any affine line, generates $\\mathbf{R}^2$ as an additive group. `statements/mo-317720.lean`: [code] What is wrong: - `main` says that an additive subgroup of ℝ × ℝ containing the image of the curve γ (smoothly homotopic in ℝ² \\ {0} to the unit circle) is everything. - The image of γ is path-connected and cannot lie in an affine line: a loop in an affine line avoiding 0 is null-homotopic in ℝ² \\ {0}, while the unit circle is not. So YCor's result applies, up to this routine winding-number remark…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193786
+  },
+  "mo-316028": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/316028",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193800"
+   ],
+   "reason": "Community review (issue 193800): `main` is offered as the answer to an open-ended question, but both of its conjuncts were already stated, with arguments, in the question comments. Problem statement (lefttosolve.com/p/mo-316028, from https://mathoverflow.net/questions/316028), Leonid Positselski's comment: If $M'$ is a submodule in $M$ and $N$ is $M$-flat, then $N$ is also $M'$-flat. It follows that if $R$ is a submodule in $M$ and $N$ is $M$-flat, then $N$ is flat. Hailong Dao, comment on the question: Obviously, one can replace $R$ by $R/ann(M)$, so we can assume $M$ is faithful. Also from that observation, flat modules over quotients of $R$ are self flat. What about the converse? Leonid's comment shows that if $R$ embeds into $M$, $M$ must be flat `statements/mo-316028.lean`: [code] What is wrong: - Conjunct 1 (flat modules over a quotient R/I are self-flat) is Dao's observation, through the reduction to R/ann(M): tensor products of modules killed by I agree over R and over R/I. - Conjunct 2 (a self-flat module containing a copy of R is flat) is Positselski's argument with N = M. - `main` collects these observations in the same generality. The accepted proof adds no result beyond what the page already contained…",
+   "reporter": "LordMike",
+   "confirmed_by": [
+    "Alienchisel",
+    "CydeWeys",
+    "jswiergo"
+   ],
+   "issue": 193800
+  },
+  "mo-460641": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://mathoverflow.net/questions/460641",
+    "https://github.com/lefttosolve2/open-math-agents/issues/187644",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-460641.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-460641.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/193825"
+   ],
+   "reason": "Community review (issue 193825): The question on https://mathoverflow.net/questions/460641 asks about a step in Proposition 4.3.8 / Lemma 4.3.7 of Qing Liu's textbook *Algebraic Geometry and Arithmetic Curves* (2002), and Laurent Moret-Bailly directly resolved the exact point in the MathOverflow comment thread via flatness and going-down (confirmed resolved by the asker Ricky Bern). Accordingly, the formalized statement in `statements/mo-460641.lean` is an already-settled textbook lemma rather than an open problem (superseding closed mis-categorized report https://github.com/lefttosolve2/open-math-agents/issues/187644 ). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-460641.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-460641.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Alienchisel",
+    "jswiergo",
+    "scott-cmd11"
+   ],
+   "issue": 193825
   }
  },
  "checked": {
@@ -16803,6 +17108,32 @@
     "PRabahy"
    ],
    "issue": 173897
+  },
+  "oeis-a353657": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/186985"
+   ],
+   "reason": "Community review (issue 186985): **Finding, in detail.** The statement captures all three of Kimberling's conjectures (zeros infinitely often, unbounded above, unbounded below) with the OEIS definitions of the two greedy alternating representations. The proof rests on two exact identities for the counting function. I checked both identities independently on thousands of cases, and the witnesses they produce, with my own code. I found no earlier proof. I am fairly confident in this confirmation. **Pull request.** #130143 (nijv, merged 2026-12-02 06:28 UTC). The statement was added in commit 33e613f692 (Sudharsan Rajendiran, 2026-11-29). **Source.** OEIS A353657 (Clark Kimberling, May 04 2022), \"a(n) = A353655(n) - A353656(n).\", offset 1. The entry's only comment, unsigned, so by the entry author: Conjectures: a(n) = 0 for infinitely many n, and (a(n)) is unbounded below and above. **Statement.** [code] These definitions match the OEIS definitions. Fibonacci numbers start at F(2) = 1. The Lucas numbers exclude L(0) = 2, so they are 1, 3, 4, 7, ...; the entry's own example \"FL(7) = 5 + 1 + 1\" confirms this, since with L(0) = 2 allowed it would read 5 + 2. The search ranges `range (n+2)` and `range (n+1)` are large en…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 186985
+  },
+  "oeis-a277161": {
+   "date": "2026-12-17",
+   "evidence": [
+    "https://github.com/lefttosolve2/open-math-agents/issues/187132"
+   ],
+   "reason": "Community review (issue 187132): **Finding, in detail.** `main` is exactly Eric Rowland's formula conjecture for the lexicographically least 15/8-power-free word over the natural numbers. It uses the same notion of a/b-power as Pudwell and Rowland. The proof certifies a 22763-uniform morphism with an 88-letter transient. I recomputed 360,000 terms, and they agree with the identity and with the morphism's column structure. The Pudwell-Rowland paper does not settle 15/8, and I found no other proof. **Pull request.** #125614 (AndrewG179, merged 2026-12-02 02:33:18 UTC). The statement was added in commit 7026940bee by Sudharsan Rajendiran (2026-11-29). **Source.** OEIS A277161 (Eric Rowland, Oct 01 2016), \"Lexicographically least sequence of nonnegative integers that avoids 15/8-powers.\", offset 0. The comment \"This sequence is conjecturally 22763-regular.\" and the formula line are unsigned. The history page could not be retrieved: Conjecture: a(22763 n + 22850) = a(n) + 2. **Statement.** [code] Pudwell and Rowland (arXiv:1510.02807v2, p. 2) define v^{a/b} for a word v with |v| divisible by b. A 15/8-power is therefore a factor of length 15m with period 8m, which is exactly what `Avoids` excludes. The `getD` default i…",
+   "reporter": "dnsll0507",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "jswiergo"
+   ],
+   "issue": 187132
   }
  }
 }
