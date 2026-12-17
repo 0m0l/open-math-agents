@@ -45,9 +45,18 @@ jobs:
       # The latest main, not the commit that triggered the run: a run waits up to an hour behind the proof checks in
       # the runner queue, and deploying its own (old) commit then rolled the site back over newer code that Workers
       # Builds had deployed meanwhile (on 27 Nov, 23:46 UTC, a run of 23:07 undid three fixes pushed at 23:37).
+      # Sparse blobless: site dirs + statements/ contents (build_statements reads them), data/, content/.
+      # proofs/ is name-only for the build (build_data provedHere, now via git ls-tree) and reductions/
+      # is never read: both excluded. cloudflare_deploy_state.sh already fingerprints via git ls-tree.
       - uses: actions/checkout@v4
         with:
           ref: main
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/proofs/
+            !/reductions/
+          sparse-checkout-cone-mode: false
       - name: Check deployed inputs
         id: inputs
         env:
