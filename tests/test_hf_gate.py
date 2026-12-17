@@ -529,6 +529,16 @@ class Gate(unittest.TestCase):
     def test_delivery_prior_done_without_verdict(self):
         self.record_once(self.dynamic(), write_failure='archive')
 
+    def test_delivery_prior_verdict_without_done(self):
+        # A previous worker wrote the verdict but never committed its done row.
+        # The local guard directory is absent after an artifact restore.
+        packet = self.dynamic()
+        line = enc(dict(pr=42, head=self.merge, verdict='accepted')) + b'\n'
+        journal = self.work/'verdicts.jsonl'
+        journal.write_bytes(line)
+        self.record_once(packet, write_failure='restored_verdict')
+        self.assertEqual(journal.read_bytes(), line)
+
     def test_delivery_lost_file(self):
         self.record_once(self.dynamic(), write_failure='missing')
 
@@ -614,6 +624,11 @@ hf_delivery_tick
         self.assertEqual(proc.returncode,0,proc.stderr)
         self.assertFalse((self.work/'unexpected-compile').exists())
         if write_failure:
+            if write_failure == 'restored_verdict':
+                self.assertNotIn(b'reviewed HF acceptance', proc.stdout)
+                self.assertTrue((self.work/'hf-wait.tsv').exists())
+                self.assertEqual((self.work/'done.tsv').read_bytes(), b'')
+                return
             if write_failure in attacks or write_failure == 'archive':
                 self.assertNotIn(b'reviewed HF acceptance', proc.stdout)
                 self.assertTrue((self.work/'hf-wait.tsv').exists())
