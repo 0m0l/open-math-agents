@@ -93,3 +93,17 @@ touch "$ROOT/finish"; wait
 load_manual_pr_holds; QL+=("$manual_row"); source ./admit.sh
 [[ $QI == ${#QL[@]} && $ORDER_SEQ == $(( before + 3 )) && -e done/$id.3 ]] || exit 1
 echo "dispatcher: manual batch hold leaves both slots available and releases the original run."
+
+# Even without either review trial, do not let an individual rejection enter
+# a second slot before the batch worker can write its receipt.
+wait; source ./admit.sh
+rm "$ROOT/finish" base/.github/merger-review-order
+sha=$(printf '%040x' 30); id="b30-${sha:0:12}"
+printf -v batch_row '%s\t%s\t3\turl\t2026-01-01T00:00:00Z\tsuccess\tbatch #30\tbatch' "$id" "$sha"
+printf -v failed_row '31\t%s\t1\turl\t2026-01-01T00:00:00Z\tfailure\tcheck-proof #30' "$sha"
+QL+=("$batch_row" "$failed_row")
+source ./admit.sh
+[[ $OMA_ORDER_MODE == off && -e done/$id.3 && ! -e done/31.1 && ${QL[QI]} == "$failed_row" ]] || exit 1
+touch "$ROOT/finish"; wait
+source ./admit.sh
+[[ $QI == ${#QL[@]} && -e done/31.1 ]] || exit 1

@@ -1723,8 +1723,7 @@ while [ "$(date -u +%s)" -lt "$END" ]; do
     # preparation come before its 1200 s limit starts), so every worker ends before the final drain's deadline
     [[ -z ${END:-} ]] || (( $(date -u +%s) < END - ${MERGER_ADMIT_STOP_BEFORE_END:-180} )) || continue
     ready_review_slot "$i" || continue
-    PICKED_HEAD=""; PICKED_SETTLED=0
-    if [[ "$OMA_ORDER_MODE" = use ]] || (( COALESCE_REVIEWS || ${#HELD_BATCH_ROWS[@]} || ${#DURABLE_WRITER_HEADS[@]} )); then pick_merger_row || continue; fi
+    pick_merger_row || continue
     ROW=${QL[$QI]}
     IFS=$'\t' read -r ID SHA ATT URL UPD CONC TITLE MODE <<< "$ROW"; QI=$((QI + 1))
     [ -e "done/$ID.$ATT" ] && continue

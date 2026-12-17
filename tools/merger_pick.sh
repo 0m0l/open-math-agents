@@ -127,7 +127,7 @@ load_durable_writer_hints() {
   return 0
 }
 
-# Select one queue row without dispatching a second green check for a busy PR revision.
+# Keep conflicting verdicts for one PR revision out of concurrent review slots.
 # QL[QI:] stays checkpointable. Only the selected row advances past the cursor.
 pick_merger_row() {
   local pos index row id sha attempt url updated conclusion title mode number active
@@ -153,9 +153,8 @@ pick_merger_row() {
       [[ -f "$ROOT/done/pr.$number.$sha" ]] || continue
       PICKED_SETTLED=1
     fi
-    if [[ ( ${OMA_ORDER_MODE:-use} == use || ${COALESCE_REVIEWS:-0} == 1 ) &&
-          $conclusion == success && $sha =~ ^[a-f0-9]{40}$ ]]; then
-      if [[ -z $mode && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([0-9]+)$ ]]; then
+    if [[ ( $conclusion == success || $conclusion == failure ) && $sha =~ ^[a-f0-9]{40}$ ]]; then
+      if [[ ( -z $mode || $mode == remerge ) && $id =~ ^[0-9]+$ && $title =~ ^check-proof\ \#([0-9]+)$ ]]; then
         PICKED_HEAD="${BASH_REMATCH[1]}.$sha"
       elif [[ $mode == batch && $title =~ ^batch\ \#([0-9]+)$ ]]; then
         number=${BASH_REMATCH[1]}
@@ -165,9 +164,16 @@ pick_merger_row() {
       fi
     fi
     if [[ -n $PICKED_HEAD ]]; then
+      # Both workers would check the receipt before either could write it.
+      # Only green/green coalescing depends on the trial or filing order.
       for active in "${SLOT_HEADS[@]}"; do
-        [[ $active == "$PICKED_HEAD" ]] && continue 2
+        [[ ${active%:failure} == "$PICKED_HEAD" ]] || continue
+        if [[ $conclusion == failure || $active == *:failure ||
+              ${OMA_ORDER_MODE:-use} == use || ${COALESCE_REVIEWS:-0} == 1 ]]; then
+          continue 2
+        fi
       done
+      if [[ $conclusion == failure ]]; then PICKED_HEAD+=:failure; fi
     fi
     # Move the selected item to the cursor. Deferred items retain their order,
     # their run IDs and their original completion markers (if any).

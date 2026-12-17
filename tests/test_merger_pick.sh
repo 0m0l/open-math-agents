@@ -86,10 +86,31 @@ QL=(); while IFS= read -r line; do QL+=("$line"); done <<< "$saved"
 QI=0; SLOT_HEADS=("")
 expect "$batch" "10.$SHA_A"; expect "$other" "11.$SHA_A"
 
-# Failures, explicit retries, legacy or malformed metadata keep their original dispatch order.
+# A failure and a success can both pass the receipt check if dispatched together.
+# Either can arrive first. Keep its peer queued until the slot is released,
+# even with filing order and the optional green-review trial both off.
+(
+  COALESCE_REVIEWS=0
+  for OMA_ORDER_MODE in use off; do
+    for first in "$batch" "$bad"; do
+      second=$bad; [[ $first == "$batch" ]] || second=$batch
+      QL=("$first" "$second" "$other" "$revised"); QI=0; SLOT_HEADS=()
+      pick_merger_row
+      [[ ${QL[QI]} == "$first" ]]; SLOT_HEADS[1]=$PICKED_HEAD; QI=1
+      expect "$other" "11.$SHA_A"; expect "$revised" "10.$SHA_B"
+      if pick_merger_row; then echo 'overlapping conflicting verdicts' >&2; exit 1; fi
+      [[ $(checkpoint) == "$second" ]]
+      unset 'SLOT_HEADS[1]'
+      pick_merger_row
+      [[ ${QL[QI]} == "$second" ]]
+    done
+  done
+)
+
+# Legacy or malformed metadata keep their original dispatch order.
 QL=("$batch" "$bad" "$retry" "$legacy" "$wrong_batch" "$unknown"); QI=0; SLOT_HEADS=("" "10.$SHA_A")
-for item in "$bad" "$retry" "$legacy" "$wrong_batch" "$unknown"; do expect "$item" ""; done
-[[ $(checkpoint) == "$batch" ]]
+for item in "$legacy" "$wrong_batch" "$unknown"; do expect "$item" ""; done
+[[ $(checkpoint) == "$(printf '%s\n' "$batch" "$bad" "$retry")" ]]
 echo 'Passed merger queue selection, fallback and checkpoint checks.'
 
 # A standalone trial coalesces only concurrent green reviews for the same
@@ -106,15 +127,15 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   review_coalescing_mode; [[ $COALESCE_REVIEWS == 1 ]]
   QL=("$check" "$batch" "$bad" "$other"); QI=0; SLOT_HEADS=()
   expect "$check" "10.$SHA_A"; SLOT_HEADS[1]=$PICKED_HEAD
-  expect "$bad" ""; expect "$other" "11.$SHA_A"
-  [[ $(checkpoint) == "$batch" ]]
+  expect "$other" "11.$SHA_A"
+  [[ $(checkpoint) == "$(printf '%s\n' "$batch" "$bad")" ]]
   if pick_merger_row; then exit 1; fi
   unset 'SLOT_HEADS[1]'
   expect "$batch" "10.$SHA_A"
   NOW=1900000030
   review_coalescing_mode; [[ $COALESCE_REVIEWS == 0 ]]
   QL=("$batch"); QI=0; SLOT_HEADS=("10.$SHA_A")
-  expect "$batch" ""
+  expect "$batch" "10.$SHA_A"
 )
 
 # A diagnosed negative remains byte-for-byte checkpointable. Only an
@@ -301,8 +322,8 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   load_durable_writer_hints
   valid_batch=$(row b10-aaaaaaaaaaaa "$SHA_A" success 'batch #10' batch)
   QL=("$legacy" "$valid_batch" "$check" "$wrong_batch" "$revised"); QI=0
-  expect "$wrong_batch" ''; expect "$revised" ''
+  expect "$wrong_batch" ''; expect "$revised" "10.$SHA_B"
   [[ $(checkpoint) == "$(printf '%s\n' "$legacy" "$valid_batch" "$check")" ]]
   : > "$ROOT/writer-pending.tsv"; load_durable_writer_hints
-  expect "$legacy" ''; expect "$valid_batch" ''; expect "$check" ''
+  expect "$legacy" ''; expect "$valid_batch" "10.$SHA_A"; expect "$check" "10.$SHA_A"
 )
