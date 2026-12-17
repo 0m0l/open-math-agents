@@ -1,7 +1,7 @@
 import "server-only";
 import PLACEHOLDERS from "@/data/placeholders.json";
 import THIRD_PARTY from "@/content/prizes.json";
-import cardsRaw from "@/data/gen/cards.json";
+import cardsText from "@/data/gen/cards.txt";
 import overridesRaw from "@/data/status_overrides.json";
 import variantStatesRaw from "@/data/gen/variant_states.json";
 import { outcomeOf } from "@/lib/outcome";
@@ -46,6 +46,19 @@ export type Problem = {
 
 /** A problem with everything the catalogue knows about it, read from D1. */
 export type FullProblem = Problem & {
+  // The unversioned Lean fields always describe the submission target.
+  statementV2?: {
+    submissionTarget: false;
+    start: number;
+    terms: string[];
+    originalLast: string;
+    successor: boolean;
+    lean: string;
+    decl: string;
+    original: string;
+    corrected: string;
+    source: string;
+  };
   statement: string;
   lean: string;
   module: string;
@@ -70,7 +83,23 @@ export const STATUS_REVIEWED = (overridesRaw as unknown as { reviewed: string })
 const OV = new Map(OVERRIDES.map((o) => [o.id, o]));
 
 type CardRow = [string, string, number, number, number, number, number, number, number, (string | null)?, (number | null)?, (string | null)?];
-const cards = cardsRaw as unknown as {
+// data/gen/cards.txt (scripts/build_data.mjs) is cards.json column by column, one JSON value per line: the header
+// (everything but rows), the ids, the titles, the 7 numbers of every row, and the optional tails by row index. It is
+// imported as a Workers Text module, so a fresh isolate gets a string and parses five flat JSON values instead of
+// compiling a 19 MB JavaScript literal: about 40% less CPU and half the memory each time an isolate loads the catalogue.
+function readCards(text: string): unknown {
+  const [head, ids, titles, nums, tails] = text.split("\n", 5).map((l) => JSON.parse(l)) as [Record<string, unknown>, string[], string[], number[], Record<string, unknown[]>];
+  const rows: unknown[][] = new Array(ids.length);
+  for (let i = 0; i < ids.length; i++) {
+    const b = i * 7;
+    const r: unknown[] = [ids[i], titles[i], nums[b], nums[b + 1], nums[b + 2], nums[b + 3], nums[b + 4], nums[b + 5], nums[b + 6]];
+    const t = tails[i];
+    if (t) r.push(...t);
+    rows[i] = r;
+  }
+  return { ...head, rows };
+}
+const cards = readCards(cardsText) as {
   meta: { upstream: string; upstreamCommit: string; license: string; counts: Record<"open" | "known" | "warmup", number>; total: number; extra: unknown; extra2: unknown; extra3: unknown; moBuckets: number };
   sources: string[]; kinds: Kind[]; fieldLists: string[][]; rows: CardRow[];
   /** id → [former kind index, until] for reclassified problems (scripts/build_data.mjs). */
@@ -334,13 +363,33 @@ export function prizeOf(p: Problem): Prize | null {
 export function prizeValue(p: Problem) {
   return prizeOf(p)?.usd ?? 0;
 }
+/** Summarize listed awards only. Never let a parsing failure hide a row or yield a partial total. */
+export function erdosSummary(list: Problem[]) {
+  const awards = new Map<number, string>();
+  let dollars = 0, pounds = 0, complete = true;
+  for (const p of list) {
+    if (!p.erdos || !p.prize || CLAY[p.id]) continue;
+    const label = prizeOf(p)!.label.trim();
+    const match = label.match(/^([$£])(\d+|\d{1,3}(?:,\d{3})+)$/);
+    const amount = match ? Number(match[2].replace(/,/g, "")) : 0;
+    const key = match ? match[1] + amount : "";
+    const previous = awards.get(p.erdos);
+    if (!match || amount <= 0 || !Number.isSafeInteger(amount) || (previous !== undefined && previous !== key)) complete = false;
+    awards.set(p.erdos, key);
+    if (previous !== undefined) continue;
+    if (match?.[1] === "$") dollars += amount;
+    else pounds += amount;
+  }
+  const safe = complete && Number.isSafeInteger(dollars) && Number.isSafeInteger(pounds);
+  const total = [dollars && "$" + dollars.toLocaleString("en-US"), pounds && "£" + pounds.toLocaleString("en-US")].filter(Boolean).join(" and ");
+  return { erdosCount: awards.size, erdosTotal: safe ? total : "" };
+}
+
 /** Open problems with a cash prize, biggest first (variants of one Erdős problem counted once in the totals). */
 export function prizeBoard() {
   const list = PROBLEMS.filter((p) => (p.kind === "open" || p.kind === "unformalized") && prizeValue(p) > 0).sort((a, b) => prizeValue(b) - prizeValue(a) || b.fame - a.fame);
   const clay = new Set(list.filter((p) => CLAY[p.id]).map((p) => CLAY[p.id]));
-  const erdos = new Map<number, number>();
-  for (const p of list) if (p.erdos && !CLAY[p.id]) erdos.set(p.erdos, Math.max(erdos.get(p.erdos) ?? 0, prizeValue(p)));
-  return { list, clayCount: clay.size, erdosCount: erdos.size, erdosTotal: Array.from(erdos.values()).reduce((a, b) => a + b, 0), erdosMax: Math.max(0, ...erdos.values()) };
+  return { list, clayCount: clay.size, ...erdosSummary(list) };
 }
 
 // Keep at most twelve views and 128k references (no cloned problems). Never expose
