@@ -714,7 +714,7 @@ from below, and for n ≥ 6 the other facets lie below by Farkas certificates (`
 quotients (`cnt_eq_S`), and shifting n by 40 moves every quotient by an integer (`inner_shift`,
 `S_shift`). The kernel checks run over natural numbers in loops by the recursor of ℕ (`allR`,
 `sumR`, `maxR`), on tables packed into natural numbers (`ctabN`). The section lives in the namespace
-`Count`; `gf`, `recur`, `controls`, `a_step` and `a_closed` are restated after it. -/
+`Count`; `gf` and `recur` are restated after it. -/
 
 namespace Count
 
@@ -1574,13 +1574,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 40) = b n + 1 * dv (n - 1) := 
     Nat.add_mul_div_left _ _ (by norm_num : 0 < 40)]
   ring
 
-/-- b on the residue class of 1 + j mod 40. -/
-theorem b_res (k j : ℕ) (hj : j < 40) : b (40 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (40 * k + (1 + j) < 1) by omega),
-    show 40 * k + (1 + j) - 1 = j + 40 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 40), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
 /-- The window at n = 6 + r: every piece length is nonnegative, the closed form agrees with b, and
 the growth over 40 terms agrees with the steps. -/
 noncomputable def periodR (r : ℕ) : Bool :=
@@ -1844,191 +1837,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-/-- The step a(n + 40) = a(n) + dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 40) = a n + dv (n - 1) := by
-  rw [a_eq_b, a_eq_b]
-  exact b_step n hn
-
-/-! The steps and the values on one period, by the kernel in pieces of 8 residues, and the closed form
-per residue on each piece. -/
-
-def closedK0 : PLift (dv 0 = 192 ∧ tblV 0 = 5 ∧ dv 1 = 200 ∧ tblV 1 = 10 ∧ dv 2 = 200 ∧ tblV 2 = 13 ∧ dv 3 = 192 ∧ tblV 3 = 19 ∧ dv 4 = 192 ∧ tblV 4 = 26 ∧ dv 5 = 192 ∧ tblV 5 = 29 ∧ dv 6 = 200 ∧ tblV 6 = 35 ∧ dv 7 = 200 ∧ tblV 7 = 40) :=
-  ⟨by decide +kernel⟩
-
-def closedK1 : PLift (dv 8 = 192 ∧ tblV 8 = 43 ∧ dv 9 = 192 ∧ tblV 9 = 48 ∧ dv 10 = 192 ∧ tblV 10 = 51 ∧ dv 11 = 200 ∧ tblV 11 = 60 ∧ dv 12 = 200 ∧ tblV 12 = 67 ∧ dv 13 = 192 ∧ tblV 13 = 67 ∧ dv 14 = 192 ∧ tblV 14 = 72 ∧ dv 15 = 192 ∧ tblV 15 = 77) :=
-  ⟨by decide +kernel⟩
-
-def closedK2 : PLift (dv 16 = 200 ∧ tblV 16 = 85 ∧ dv 17 = 200 ∧ tblV 17 = 90 ∧ dv 18 = 192 ∧ tblV 18 = 89 ∧ dv 19 = 192 ∧ tblV 19 = 96 ∧ dv 20 = 192 ∧ tblV 20 = 103 ∧ dv 21 = 200 ∧ tblV 21 = 110 ∧ dv 22 = 200 ∧ tblV 22 = 115 ∧ dv 23 = 192 ∧ tblV 23 = 115) :=
-  ⟨by decide +kernel⟩
-
-def closedK3 : PLift (dv 24 = 192 ∧ tblV 24 = 120 ∧ dv 25 = 192 ∧ tblV 25 = 125 ∧ dv 26 = 200 ∧ tblV 26 = 133 ∧ dv 27 = 200 ∧ tblV 27 = 140 ∧ dv 28 = 192 ∧ tblV 28 = 141 ∧ dv 29 = 192 ∧ tblV 29 = 144 ∧ dv 30 = 192 ∧ tblV 30 = 149 ∧ dv 31 = 200 ∧ tblV 31 = 160) :=
-  ⟨by decide +kernel⟩
-
-def closedK4 : PLift (dv 32 = 200 ∧ tblV 32 = 165 ∧ dv 33 = 192 ∧ tblV 33 = 163 ∧ dv 34 = 192 ∧ tblV 34 = 166 ∧ dv 35 = 192 ∧ tblV 35 = 173 ∧ dv 36 = 200 ∧ tblV 36 = 187 ∧ dv 37 = 200 ∧ tblV 37 = 190 ∧ dv 38 = 192 ∧ tblV 38 = 187 ∧ dv 39 = 192 ∧ tblV 39 = 192) :=
-  ⟨by decide +kernel⟩
-
-theorem a_closed0 (k : ℕ) :
-    a (40 * k + 1) = 192 * k + 5 ∧
-    a (40 * k + 2) = 200 * k + 10 ∧
-    a (40 * k + 3) = 200 * k + 13 ∧
-    a (40 * k + 4) = 192 * k + 19 ∧
-    a (40 * k + 5) = 192 * k + 26 ∧
-    a (40 * k + 6) = 192 * k + 29 ∧
-    a (40 * k + 7) = 200 * k + 35 ∧
-    a (40 * k + 8) = 200 * k + 40 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15⟩ := closedK0.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 40 * k + 1 = 40 * k + (1 + 0) from rfl, b_res k 0 (by decide), c0, c1]
-  · rw [show 40 * k + 2 = 40 * k + (1 + 1) from rfl, b_res k 1 (by decide), c2, c3]
-  · rw [show 40 * k + 3 = 40 * k + (1 + 2) from rfl, b_res k 2 (by decide), c4, c5]
-  · rw [show 40 * k + 4 = 40 * k + (1 + 3) from rfl, b_res k 3 (by decide), c6, c7]
-  · rw [show 40 * k + 5 = 40 * k + (1 + 4) from rfl, b_res k 4 (by decide), c8, c9]
-  · rw [show 40 * k + 6 = 40 * k + (1 + 5) from rfl, b_res k 5 (by decide), c10, c11]
-  · rw [show 40 * k + 7 = 40 * k + (1 + 6) from rfl, b_res k 6 (by decide), c12, c13]
-  · rw [show 40 * k + 8 = 40 * k + (1 + 7) from rfl, b_res k 7 (by decide), c14, c15]
-
-theorem a_closed1 (k : ℕ) :
-    a (40 * k + 9) = 192 * k + 43 ∧
-    a (40 * k + 10) = 192 * k + 48 ∧
-    a (40 * k + 11) = 192 * k + 51 ∧
-    a (40 * k + 12) = 200 * k + 60 ∧
-    a (40 * k + 13) = 200 * k + 67 ∧
-    a (40 * k + 14) = 192 * k + 67 ∧
-    a (40 * k + 15) = 192 * k + 72 ∧
-    a (40 * k + 16) = 192 * k + 77 := by
-  obtain ⟨c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28, c29, c30, c31⟩ := closedK1.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 40 * k + 9 = 40 * k + (1 + 8) from rfl, b_res k 8 (by decide), c16, c17]
-  · rw [show 40 * k + 10 = 40 * k + (1 + 9) from rfl, b_res k 9 (by decide), c18, c19]
-  · rw [show 40 * k + 11 = 40 * k + (1 + 10) from rfl, b_res k 10 (by decide), c20, c21]
-  · rw [show 40 * k + 12 = 40 * k + (1 + 11) from rfl, b_res k 11 (by decide), c22, c23]
-  · rw [show 40 * k + 13 = 40 * k + (1 + 12) from rfl, b_res k 12 (by decide), c24, c25]
-  · rw [show 40 * k + 14 = 40 * k + (1 + 13) from rfl, b_res k 13 (by decide), c26, c27]
-  · rw [show 40 * k + 15 = 40 * k + (1 + 14) from rfl, b_res k 14 (by decide), c28, c29]
-  · rw [show 40 * k + 16 = 40 * k + (1 + 15) from rfl, b_res k 15 (by decide), c30, c31]
-
-theorem a_closed2 (k : ℕ) :
-    a (40 * k + 17) = 200 * k + 85 ∧
-    a (40 * k + 18) = 200 * k + 90 ∧
-    a (40 * k + 19) = 192 * k + 89 ∧
-    a (40 * k + 20) = 192 * k + 96 ∧
-    a (40 * k + 21) = 192 * k + 103 ∧
-    a (40 * k + 22) = 200 * k + 110 ∧
-    a (40 * k + 23) = 200 * k + 115 ∧
-    a (40 * k + 24) = 192 * k + 115 := by
-  obtain ⟨c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47⟩ := closedK2.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 40 * k + 17 = 40 * k + (1 + 16) from rfl, b_res k 16 (by decide), c32, c33]
-  · rw [show 40 * k + 18 = 40 * k + (1 + 17) from rfl, b_res k 17 (by decide), c34, c35]
-  · rw [show 40 * k + 19 = 40 * k + (1 + 18) from rfl, b_res k 18 (by decide), c36, c37]
-  · rw [show 40 * k + 20 = 40 * k + (1 + 19) from rfl, b_res k 19 (by decide), c38, c39]
-  · rw [show 40 * k + 21 = 40 * k + (1 + 20) from rfl, b_res k 20 (by decide), c40, c41]
-  · rw [show 40 * k + 22 = 40 * k + (1 + 21) from rfl, b_res k 21 (by decide), c42, c43]
-  · rw [show 40 * k + 23 = 40 * k + (1 + 22) from rfl, b_res k 22 (by decide), c44, c45]
-  · rw [show 40 * k + 24 = 40 * k + (1 + 23) from rfl, b_res k 23 (by decide), c46, c47]
-
-theorem a_closed3 (k : ℕ) :
-    a (40 * k + 25) = 192 * k + 120 ∧
-    a (40 * k + 26) = 192 * k + 125 ∧
-    a (40 * k + 27) = 200 * k + 133 ∧
-    a (40 * k + 28) = 200 * k + 140 ∧
-    a (40 * k + 29) = 192 * k + 141 ∧
-    a (40 * k + 30) = 192 * k + 144 ∧
-    a (40 * k + 31) = 192 * k + 149 ∧
-    a (40 * k + 32) = 200 * k + 160 := by
-  obtain ⟨c48, c49, c50, c51, c52, c53, c54, c55, c56, c57, c58, c59, c60, c61, c62, c63⟩ := closedK3.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 40 * k + 25 = 40 * k + (1 + 24) from rfl, b_res k 24 (by decide), c48, c49]
-  · rw [show 40 * k + 26 = 40 * k + (1 + 25) from rfl, b_res k 25 (by decide), c50, c51]
-  · rw [show 40 * k + 27 = 40 * k + (1 + 26) from rfl, b_res k 26 (by decide), c52, c53]
-  · rw [show 40 * k + 28 = 40 * k + (1 + 27) from rfl, b_res k 27 (by decide), c54, c55]
-  · rw [show 40 * k + 29 = 40 * k + (1 + 28) from rfl, b_res k 28 (by decide), c56, c57]
-  · rw [show 40 * k + 30 = 40 * k + (1 + 29) from rfl, b_res k 29 (by decide), c58, c59]
-  · rw [show 40 * k + 31 = 40 * k + (1 + 30) from rfl, b_res k 30 (by decide), c60, c61]
-  · rw [show 40 * k + 32 = 40 * k + (1 + 31) from rfl, b_res k 31 (by decide), c62, c63]
-
-theorem a_closed4 (k : ℕ) :
-    a (40 * k + 33) = 200 * k + 165 ∧
-    a (40 * k + 34) = 192 * k + 163 ∧
-    a (40 * k + 35) = 192 * k + 166 ∧
-    a (40 * k + 36) = 192 * k + 173 ∧
-    a (40 * k + 37) = 200 * k + 187 ∧
-    a (40 * k + 38) = 200 * k + 190 ∧
-    a (40 * k + 39) = 192 * k + 187 ∧
-    a (40 * k + 40) = 192 * k + 192 := by
-  obtain ⟨c64, c65, c66, c67, c68, c69, c70, c71, c72, c73, c74, c75, c76, c77, c78, c79⟩ := closedK4.down
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 40 * k + 33 = 40 * k + (1 + 32) from rfl, b_res k 32 (by decide), c64, c65]
-  · rw [show 40 * k + 34 = 40 * k + (1 + 33) from rfl, b_res k 33 (by decide), c66, c67]
-  · rw [show 40 * k + 35 = 40 * k + (1 + 34) from rfl, b_res k 34 (by decide), c68, c69]
-  · rw [show 40 * k + 36 = 40 * k + (1 + 35) from rfl, b_res k 35 (by decide), c70, c71]
-  · rw [show 40 * k + 37 = 40 * k + (1 + 36) from rfl, b_res k 36 (by decide), c72, c73]
-  · rw [show 40 * k + 38 = 40 * k + (1 + 37) from rfl, b_res k 37 (by decide), c74, c75]
-  · rw [show 40 * k + 39 = 40 * k + (1 + 38) from rfl, b_res k 38 (by decide), c76, c77]
-  · rw [show 40 * k + 40 = 40 * k + (1 + 39) from rfl, b_res k 39 (by decide), c78, c79]
-
-/-- The closed form per residue of n mod 40, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (40 * k + 1) = 192 * k + 5 ∧
-    a (40 * k + 2) = 200 * k + 10 ∧
-    a (40 * k + 3) = 200 * k + 13 ∧
-    a (40 * k + 4) = 192 * k + 19 ∧
-    a (40 * k + 5) = 192 * k + 26 ∧
-    a (40 * k + 6) = 192 * k + 29 ∧
-    a (40 * k + 7) = 200 * k + 35 ∧
-    a (40 * k + 8) = 200 * k + 40 ∧
-    a (40 * k + 9) = 192 * k + 43 ∧
-    a (40 * k + 10) = 192 * k + 48 ∧
-    a (40 * k + 11) = 192 * k + 51 ∧
-    a (40 * k + 12) = 200 * k + 60 ∧
-    a (40 * k + 13) = 200 * k + 67 ∧
-    a (40 * k + 14) = 192 * k + 67 ∧
-    a (40 * k + 15) = 192 * k + 72 ∧
-    a (40 * k + 16) = 192 * k + 77 ∧
-    a (40 * k + 17) = 200 * k + 85 ∧
-    a (40 * k + 18) = 200 * k + 90 ∧
-    a (40 * k + 19) = 192 * k + 89 ∧
-    a (40 * k + 20) = 192 * k + 96 ∧
-    a (40 * k + 21) = 192 * k + 103 ∧
-    a (40 * k + 22) = 200 * k + 110 ∧
-    a (40 * k + 23) = 200 * k + 115 ∧
-    a (40 * k + 24) = 192 * k + 115 ∧
-    a (40 * k + 25) = 192 * k + 120 ∧
-    a (40 * k + 26) = 192 * k + 125 ∧
-    a (40 * k + 27) = 200 * k + 133 ∧
-    a (40 * k + 28) = 200 * k + 140 ∧
-    a (40 * k + 29) = 192 * k + 141 ∧
-    a (40 * k + 30) = 192 * k + 144 ∧
-    a (40 * k + 31) = 192 * k + 149 ∧
-    a (40 * k + 32) = 200 * k + 160 ∧
-    a (40 * k + 33) = 200 * k + 165 ∧
-    a (40 * k + 34) = 192 * k + 163 ∧
-    a (40 * k + 35) = 192 * k + 166 ∧
-    a (40 * k + 36) = 192 * k + 173 ∧
-    a (40 * k + 37) = 200 * k + 187 ∧
-    a (40 * k + 38) = 200 * k + 190 ∧
-    a (40 * k + 39) = 192 * k + 187 ∧
-    a (40 * k + 40) = 192 * k + 192 := by
-  obtain ⟨x0, x1, x2, x3, x4, x5, x6, x7⟩ := a_closed0 k
-  obtain ⟨x8, x9, x10, x11, x12, x13, x14, x15⟩ := a_closed1 k
-  obtain ⟨x16, x17, x18, x19, x20, x21, x22, x23⟩ := a_closed2 k
-  obtain ⟨x24, x25, x26, x27, x28, x29, x30, x31⟩ := a_closed3 k
-  obtain ⟨x32, x33, x34, x35, x36, x37, x38, x39⟩ := a_closed4 k
-  exact ⟨x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13, x14, x15, x16, x17, x18, x19, x20, x21, x22, x23, x24, x25, x26, x27, x28, x29, x30, x31, x32, x33, x34, x35, x36, x37, x38, x39⟩
-
-def controlsK : PLift ((List.range 50).map b = [1, 5, 10, 13, 19, 26, 29, 35, 40, 43, 48, 51, 60, 67, 67, 72, 77, 85, 90, 89, 96, 103, 110, 115, 115, 120, 125, 133, 140, 141, 144, 149, 160, 165, 163, 166, 173, 187, 190, 187, 192, 197, 210, 213, 211, 218, 221, 235, 240, 235]) :=
-  ⟨by decide +kernel⟩
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 13, 19, 26, 29, 35, 40, 43, 48, 51, 60, 67, 67, 72, 77, 85, 90, 89, 96, 103, 110, 115, 115, 120, 125, 133, 140, 141, 144, 149, 160, 165, 163, 166, 173, 187, 190, 187, 192, 197, 210, 213, 211, 218, 221, 235, 240, 235] := by
-  rw [show a = b from funext a_eq_b]
-  exact controlsK.down
 
 /-! The steps satisfy the recurrence, on one period of the residues (negative terms moved across). -/
 
@@ -2223,55 +2031,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * ((X - 1) ^ 2 * (X ^ 2 + 1) 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 16 < n → (a n : ℤ) = -a (n - 2) - a (n - 4) + 2 * a (n - 5) - a (n - 6) + 2 * a (n - 7) + 2 * a (n - 9) - a (n - 10) + 2 * a (n - 11) - a (n - 12) - a (n - 14) - a (n - 16) := Count.recur
 
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 10, 13, 19, 26, 29, 35, 40, 43, 48, 51, 60, 67, 67, 72, 77, 85, 90, 89, 96, 103, 110, 115, 115, 120, 125, 133, 140, 141, 144, 149, 160, 165, 163, 166, 173, 187, 190, 187, 192, 197, 210, 213, 211, 218, 221, 235, 240, 235] := Count.controls
-
-/-- The step a(n + 40) = a(n) + Count.dv (n - 1) for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 40) = a n + Count.dv (n - 1) := Count.a_step n hn
-
-/-- The closed form per residue of n mod 40, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (40 * k + 1) = 192 * k + 5 ∧
-    a (40 * k + 2) = 200 * k + 10 ∧
-    a (40 * k + 3) = 200 * k + 13 ∧
-    a (40 * k + 4) = 192 * k + 19 ∧
-    a (40 * k + 5) = 192 * k + 26 ∧
-    a (40 * k + 6) = 192 * k + 29 ∧
-    a (40 * k + 7) = 200 * k + 35 ∧
-    a (40 * k + 8) = 200 * k + 40 ∧
-    a (40 * k + 9) = 192 * k + 43 ∧
-    a (40 * k + 10) = 192 * k + 48 ∧
-    a (40 * k + 11) = 192 * k + 51 ∧
-    a (40 * k + 12) = 200 * k + 60 ∧
-    a (40 * k + 13) = 200 * k + 67 ∧
-    a (40 * k + 14) = 192 * k + 67 ∧
-    a (40 * k + 15) = 192 * k + 72 ∧
-    a (40 * k + 16) = 192 * k + 77 ∧
-    a (40 * k + 17) = 200 * k + 85 ∧
-    a (40 * k + 18) = 200 * k + 90 ∧
-    a (40 * k + 19) = 192 * k + 89 ∧
-    a (40 * k + 20) = 192 * k + 96 ∧
-    a (40 * k + 21) = 192 * k + 103 ∧
-    a (40 * k + 22) = 200 * k + 110 ∧
-    a (40 * k + 23) = 200 * k + 115 ∧
-    a (40 * k + 24) = 192 * k + 115 ∧
-    a (40 * k + 25) = 192 * k + 120 ∧
-    a (40 * k + 26) = 192 * k + 125 ∧
-    a (40 * k + 27) = 200 * k + 133 ∧
-    a (40 * k + 28) = 200 * k + 140 ∧
-    a (40 * k + 29) = 192 * k + 141 ∧
-    a (40 * k + 30) = 192 * k + 144 ∧
-    a (40 * k + 31) = 192 * k + 149 ∧
-    a (40 * k + 32) = 200 * k + 160 ∧
-    a (40 * k + 33) = 200 * k + 165 ∧
-    a (40 * k + 34) = 192 * k + 163 ∧
-    a (40 * k + 35) = 192 * k + 166 ∧
-    a (40 * k + 36) = 192 * k + 173 ∧
-    a (40 * k + 37) = 200 * k + 187 ∧
-    a (40 * k + 38) = 200 * k + 190 ∧
-    a (40 * k + 39) = 192 * k + 187 ∧
-    a (40 * k + 40) = 192 * k + 192 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

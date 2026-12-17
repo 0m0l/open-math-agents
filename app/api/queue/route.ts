@@ -39,7 +39,7 @@ async function get(req: Request) {
   }
   if (!store) return json({ enabled: false, live: false });
   // Only the aggregate is shared. The live switch, restore guard and all claim decisions stay independent.
-  const [live, counts] = await Promise.all([submitLive(), cachedJSON("submit-counts-v1", 30, () => store.counts())]);
+  const [live, counts] = await Promise.all([submitLive(), cachedJSON("submit-counts-v1", 30, () => store.counts(), { global: true })]);
   return json({ enabled: true, live, counts });
 }
 
@@ -115,9 +115,10 @@ async function post(req: Request) {
       // one still open are not claimed only to be deferred again (lib/submitstore.ts ORDER_HOLD_SECONDS)
       const openPrs = openPrSet(list!.open);
       const started = Date.now();
-      let replay = false;
+      let replay = false, unserved = 0;
+      // (unserved: files of submissions whose bodies the files' bucket could not serve, given back to the queue: lib/submitstore.ts serveClaim)
       const files = await store.claim(n, MAX_BYTES, b.claim, LEASE_SECONDS, now, new Date(cutoff).toISOString(),
-        { main, noLocal, needsLocalOnly, openPrs, onReplay: () => { replay = true; } }).catch((e: unknown) => {
+        { main, noLocal, needsLocalOnly, openPrs, onReplay: () => { replay = true; }, onUnserved: (k) => { unserved += k; } }).catch((e: unknown) => {
         // Keep payloads, tokens, file names and raw D1 errors out of this diagnostic.
         const message = String(e);
         const reason = /time.?out|timed out/i.test(message) ? "timeout" : /overload|busy/i.test(message) ? "busy"
@@ -127,10 +128,12 @@ async function post(req: Request) {
       });
       // A repeated id with no current files can also mean an interrupted or still running
       // request. Never tell the lane that the entire queue is empty in that case.
-      const state = files.length ? "assigned" : replay ? "unconfirmed" : "empty";
+      // (nor when files were left out because their bodies could not be read: the queue is not empty)
+      const state = files.length ? "assigned" : replay || unserved ? "unconfirmed" : "empty";
       return json({ live: true, claim: b.claim, leaseSeconds: LEASE_SECONDS, listAt: list!.at, files,
-        claimState: state, claimMs: Date.now() - started,
-        ...(state === "unconfirmed" ? { note: "Repeated claim has no confirmed files. Preserve its lease and retry with a fresh id." } : {}),
+        claimState: state, claimMs: Date.now() - started, ...(unserved ? { unserved } : {}),
+        ...(state === "unconfirmed" ? { note: unserved && !replay ? "Some files could not be read from storage and went back to the queue; retry later with a fresh id."
+          : "Repeated claim has no confirmed files. Preserve its lease and retry with a fresh id." } : {}),
         ...(noLocal ? { noLocal: true } : {}), ...(needsLocalOnly ? { needsLocalOnly: true } : {}) });
     }
     case "renew": {
