@@ -1371,14 +1371,58 @@ lemma compact_cover {c : Nat → Bool} :
     omega
 
 
+-- Pack once during propagation so later rounds work on fewer lanes.
+private def earlyRounds (r : Nat) := Nat.min r 3
+
+private def prune (g sz r : Nat) (s : State) : Block :=
+  let u := earlyRounds r
+  let f := compact g sz (advance (tiles g (low 216)) u s)
+  match Nat.beq f.size 0 with
+  | true => f
+  | false =>
+    let k := ceilLog2 12 f.size
+    match Nat.ble f.size (Nat.shiftLeft 1 k) with
+    | false => f
+    | true =>
+      let M := tiles k (low 216)
+      let cut := low (Nat.mul 338 f.size)
+      let ss := (Nat.land (Nat.land f.red M) cut,Nat.land (Nat.land f.blue M) cut)
+      compact k f.size (advance M (Nat.sub r u) ss)
+
+private lemma prune_cover {c : Nat → Bool} (hn : ¬ Goal 216 c) {g sz r j s}
+    (hj : j < sz) (hsz : sz ≤ 2 ^ g) (hs : ValidM 216 c g j s) :
+    ∃ i < (prune g sz r s).size, Valid 216 c i ((prune g sz r s).red,(prune g sz r s).blue) := by
+  have hN : 216 ≤ 218 := by decide
+  let u := earlyRounds r
+  let f := compact g sz (advance (tiles g (low 216)) u s)
+  have ha := advance_sound hN (lt_of_lt_of_le hj hsz) hn u s hs
+  obtain ⟨i,hi,hv⟩ := compact_cover g sz j _ hj hsz ha.1
+  change i < f.size at hi
+  unfold prune
+  dsimp only
+  cases h0 : Nat.beq f.size 0
+  · let k := ceilLog2 12 f.size
+    dsimp only
+    cases hk : Nat.ble f.size (Nat.shiftLeft 1 k)
+    · exact ⟨i,hi,hv⟩
+    · have hfk := Nat.le_of_ble_eq_true hk
+      rw [diffuse_shift_eq] at hfk
+      let M := tiles k (low 216)
+      let cut := low (Nat.mul 338 f.size)
+      let ss := (Nat.land (Nat.land f.red M) cut,Nat.land (Nat.land f.blue M) cut)
+      have hsv : ValidM 216 c k i ss :=
+        ⟨⟨fact_and_left (fact_and_left hv.1),fact_and_left (fact_and_left hv.2)⟩,
+          masked_and_left (masked_and_M hN),masked_and_left (masked_and_M hN)⟩
+      exact compact_cover k f.size i _ hi hfk
+        (advance_sound hN (lt_of_lt_of_le hi hfk) hn (Nat.sub r u) ss hsv).1
+  · exact ⟨i,hi,hv⟩
+
 def probeClose (r2 : Nat) : Nat → Nat → Nat → Nat → State → Bool
   | 0, g, sz, rStep, s =>
     let M := tiles g (low 216)
     closed g sz M (advance M rStep s)
   | d + 1, g, sz, rStep, s =>
-    let M := tiles g (low 216)
-    let s1 := advance M rStep s
-    let f := compact g sz s1
+    let f := prune g sz rStep s
     match Nat.beq f.size 0 with
     | true => true
     | false =>
@@ -1408,10 +1452,8 @@ lemma probeClose_false {c : Nat → Bool} (hn : ¬ Goal 216 c) (r2 : Nat) :
     intro g sz rStep j s hjsz hsz hs h
     have hN : 216 ≤ 218 := by decide
     have hjg : j < 2 ^ g := lt_of_lt_of_le hjsz hsz
-    let s1 := advance (tiles g (low 216)) rStep s
-    have hs1 : ValidM 216 c g j s1 := advance_sound hN hjg hn rStep s hs
-    obtain ⟨jf, hjf, hvf⟩ := compact_cover g sz j s1 hjsz hsz hs1.1
-    let f := compact g sz s1
+    let f := prune g sz rStep s
+    obtain ⟨jf, hjf, hvf⟩ := prune_cover (r := rStep) hn hjsz hsz hs
     change jf < f.size at hjf
     unfold probeClose at h
     dsimp only at h
