@@ -207,7 +207,9 @@ private theorem residual_degrees {C D : Type} [Fintype C] [Fintype D]
     constructor
     · rintro ⟨i, h1, h2⟩
       have e : (σ i).symm u = x.1 := by rw [← h1, (σ i).symm_apply_apply]
-      exact ⟨i, Prod.ext e (by rw [e]; exact h2)⟩
+      refine ⟨i, Prod.ext e ?_⟩
+      change sh i ((σ i).symm u) = x.2
+      exact (congrArg (sh i) e).trans h2
     · rintro ⟨i, h⟩
       have h1 : (σ i).symm u = x.1 := congrArg Prod.fst h
       refine ⟨i, ?_, ?_⟩
@@ -229,12 +231,12 @@ private theorem residual_degrees {C D : Type} [Fintype C] [Fintype D]
           {x : C × D // x ∉ Set.range leftTag} :=
     { toFun := fun e => ⟨e.val.val.2, by
         intro h
-        have hUsed := (leftUsed _).2 h
-        exact e.val.property (by
-          rcases e with ⟨⟨⟨a,b,c⟩,ha⟩, h⟩
-          change a = u at h
-          subst a
-          exact hUsed)⟩
+        apply e.val.property
+        have hUsed : used (u, e.val.val.2) := (leftUsed _).2 h
+        have hs : e.val.val.1 = u := e.property
+        change used (e.val.val.1, e.val.val.2)
+        rw [hs]
+        exact hUsed⟩
       invFun := fun x => ⟨⟨(u, x.val), fun he => x.property ((leftUsed _).1 he)⟩,rfl⟩
       left_inv := by rintro ⟨⟨⟨a,b,c⟩,ha⟩,h⟩; change a = u at h; subst a; rfl
       right_inv := by rintro ⟨⟨a,b⟩,h⟩; rfl }
@@ -242,12 +244,12 @@ private theorem residual_degrees {C D : Type} [Fintype C] [Fintype D]
           {x : C × D // x ∉ Set.range rightTag} :=
     { toFun := fun e => ⟨(e.val.val.1,e.val.val.2.2), by
         intro h
-        have hUsed := (rightUsed _).2 h
-        exact e.val.property (by
-          rcases e with ⟨⟨⟨a,b,c⟩,ha⟩, h⟩
-          change b = u at h
-          subst b
-          exact hUsed)⟩
+        apply e.val.property
+        have hUsed : used (e.val.val.1, u, e.val.val.2.2) := (rightUsed _).2 h
+        have hs : e.val.val.2.1 = u := e.property
+        change used (e.val.val.1, e.val.val.2.1, e.val.val.2.2)
+        rw [hs]
+        exact hUsed⟩
       invFun := fun x =>
         ⟨⟨(x.val.1, u, x.val.2), fun he => x.property ((rightUsed _).1 he)⟩,rfl⟩
       left_inv := by rintro ⟨⟨⟨a,b,c⟩,ha⟩,h⟩; change b = u at h; subst b; rfl
@@ -328,11 +330,17 @@ private theorem complete_wreath_rows {C D : Type} [Fintype C] [Fintype D]
       (τ i x.1, x.2 + b i x.1) = y ↔ (τ i x.1, b i x.1) = (y.1, -x.2 + y.2) := by
     constructor
     · intro h
-      have k : x.2 + b i x.1 = y.2 := congrArg Prod.snd h
-      exact Prod.ext (congrArg Prod.fst h) (by rw [← k, neg_add_cancel_left])
+      have hfst : τ i x.1 = y.1 := congrArg (fun z : C × D => z.1) h
+      have k : x.2 + b i x.1 = y.2 := congrArg (fun z : C × D => z.2) h
+      refine Prod.ext hfst ?_
+      change b i x.1 = -x.2 + y.2
+      rw [← k, neg_add_cancel_left]
     · intro h
-      have k : b i x.1 = -x.2 + y.2 := congrArg Prod.snd h
-      exact Prod.ext (congrArg Prod.fst h) (by rw [k, add_neg_cancel_left])
+      have hfst : τ i x.1 = y.1 := congrArg (fun z : C × D => z.1) h
+      have k : b i x.1 = -x.2 + y.2 := congrArg (fun z : C × D => z.2) h
+      refine Prod.ext hfst ?_
+      change x.2 + b i x.1 = y.2
+      rw [k, add_neg_cancel_left]
   obtain ⟨i,hi,huniq⟩ := hs x.1 (y.1, -x.2 + y.2)
   exact ⟨i, (iff i).2 hi, fun j hj => huniq j ((iff j).1 hj)⟩
 
@@ -380,7 +388,8 @@ private theorem wreath_lift_sharp {C D : Type} [Fintype C] [Fintype D] [AddGroup
   let index : J ≃ Fin n := Equiv.ofBijective _ reindex_bij
   let P : Fin n → Equiv.Perm (Fin n) := fun i => Q (index.symm i)
   have pres (i : Fin 3) : Q (Sum.inl i) = gen i := by
-    ext v
+    apply Equiv.ext
+    intro v
     apply e.injective
     rw [hEval (Sum.inl i) v, hτ i, hb i, hcoords i v]
   have hpres (i : Fin 3) : gen i ∈ Set.range P := by
