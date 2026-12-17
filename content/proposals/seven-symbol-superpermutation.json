@@ -1,0 +1,15 @@
+{
+  "id": "seven-symbol-superpermutation",
+  "title": "Minimum length of a seven-symbol superpermutation (the Haruhi problem)",
+  "statement": "Let $A=\\{0,1,2,3,4,5,6\\}$ and let $L(7)$ be the minimum length of a finite word over $A$ in which every permutation of $A$ occurs as a contiguous block of seven letters. In other words, for every bijection $\\pi:\\{0,\\ldots,6\\}\\to A$, there is an index $i$ such that $w_{i+j}=\\pi(j)$ for every $j\\in\\{0,\\ldots,6\\}$. Overlaps between these blocks are allowed. Is $L(7)=5905$?",
+  "why_open": "Andrei Teodorescu exhibited a word of length 5905 in August 2026. Jakub Halfar reports a computer-assisted lower bound of 5901. The two bounds leave open whether a word of length 5904 exists (a shorter one could be padded to that length). The linked X Girls repository collects reproducible partial results and restricted-case searches; it does not claim to settle the unrestricted problem.",
+  "references": [
+    "https://groups.google.com/g/superpermutators/c/D5sKkV2jBuc",
+    "https://github.com/jhalfar/superpermutations/blob/main/proofs/n7_5901/README.md",
+    "https://github.com/xgirls-dev/seven-episode-haruhi-problem"
+  ],
+  "fields": [
+    "Combinatorics"
+  ],
+  "proposer": "xgirls-dev"
+}
