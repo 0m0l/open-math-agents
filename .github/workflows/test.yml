@@ -40,7 +40,7 @@ jobs:
         id: lint
         run: python3 -I tests/test_lint.py
       - name: Proof checker verdicts
-        run: python3 -I tests/test_check.py
+        run: python3 -I tests/test_check.py && python3 -I tests/test_check_proof_workflow.py
       - name: leanfast client and live shadow
         run: python3 -I tests/test_leanfast_sign.py && python3 -I tests/test_leanfast_shadow_live.py
       - name: Land audit (C1a; the lanes' stop and the auditor)
