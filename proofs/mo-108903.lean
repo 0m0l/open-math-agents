@@ -1,11 +1,9 @@
 import OMAStatements.S_mo_108903
 import Mathlib
-
 namespace OMA.MO108903
 
 open OMA.S_mo_108903
 
-open OMA.S_mo_108903
 
 theorem main' : 
     ∀ (L : Type) [Field L],
@@ -22,5 +20,5 @@ theorem main' :
 
 end OMA.MO108903
 
-theorem OMA.solution : type_of% @OMA.S_mo_108903.main := by
-  exact OMA.MO108903.main'
+theorem OMA.solution : type_of% @OMA.S_mo_108903.main :=
+  OMA.MO108903.main'
